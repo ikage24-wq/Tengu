@@ -149,6 +149,78 @@ function camPoint(world, target, up = 0) {
   return a ? { x: a.x, y: a.y - 30 } : null;
 }
 
+// The close-up scenes' own steps (they come first: a cut-in's `face` is its boss's face, not a turn).
+function closeStep(world, step) {
+  const c = world.cine;
+  // The close-up scenes' moments (ui/closeup.js): an extreme close-up cut in across the screen, and a
+  // boss's title card; each holds for its `dur`.
+  if (step.cutin || step.title) {
+    const key = step.cutin ? 'cutin' : 'title';
+    const dur = step.dur ?? (step.cutin ? 1.6 : 2.8);
+    const shown = { who: step[key], face: step.face ?? null, line: step.line ?? null, epithet: step.epithet, sub: step.sub, name: step.name, with: step.with ?? null, t: 0, dur };
+    c[key] = shown;
+    return (dt, skip) => {
+      shown.t = skip ? dur : shown.t + dt;
+      if (shown.t < dur) return false;
+      if (c[key] === shown) c[key] = null;
+      return true;
+    };
+  }
+  // The group walking in together for a boss's entrance (the player, 2026-11-28: "it just becomes a
+  // cutscene and they just walk into the room, epic style"): out of a fade, side by side a step apart,
+  // the camera with them, each stopping at their place to watch (set by world/dungeon.js, walkIn).
+  {
+    const w = world.walkIn;
+    world.walkIn = null;
+    if (!w?.members.length) return () => true;
+    const back = step.from ?? 150;
+    const speed = step.speed ?? 66;
+    const mem = w.members.map((q, i) => {
+      const x = w.clamp(q.to + w.side * back);
+      q.body.x = x;
+      q.body.y = w.floorY(x);
+      q.body.vx = 0;
+      q.body.facing = -w.side;
+      return { ...q, v: 0, wait: i * 0.16 };
+    });
+    c.fade.a = 1;
+    c.fade.color = '#140a1c';
+    const centre = () => ({ x: mem.reduce((s, q) => s + q.body.x, 0) / mem.length - w.side * 40, y: w.floorY(mem[0].body.x) - 46 });
+    c.cam = centre();
+    let t = 0;
+    return (dt, skip) => {
+      t = skip ? 99 : t + dt;
+      c.fade.a = Math.max(0, 1 - t / 0.6);
+      let all = true;
+      for (const q of mem) {
+        const b = q.body;
+        if (skip) b.x = q.to;
+        const left = q.to - b.x;
+        if (t < q.wait || Math.abs(left) < 0.5) {
+          b.vx = 0;
+          if (Math.abs(left) >= 0.5) all = false;
+          else b.facing = Math.sign(w.bossX - b.x) || b.facing;
+          continue;
+        }
+        all = false;
+        q.v = easedPace(q.v, speed, Math.abs(left), dt);
+        const step1 = Math.min(Math.abs(left), q.v * dt);
+        b.x += Math.sign(left) * step1;
+        b.y = w.floorY(b.x);
+        b.vx = Math.sign(left) * speed;
+        b.facing = Math.sign(left);
+      }
+      const p = centre();
+      c.cam = { x: c.cam.x + (p.x - c.cam.x) * Math.min(1, dt * 4), y: p.y };
+      if (all) for (const q of mem) {
+        q.body.vx = 0;
+        q.body.facing = Math.sign(w.bossX - q.body.x) || q.body.facing;
+      }
+      return all && t > 0.7;
+    };
+  }
+}
+
 // ---------- The steps ----------
 
 // Each step becomes a runner: update(dt, skip) returns true once it's done.
@@ -161,6 +233,7 @@ function runner(world, step) {
   // The scene's own cast and sets (world/cast.js), and ordinary steps aimed at its cast.
   const own = castStep(world, step);
   if (own) return own;
+  if (step.cutin || step.title || step.walkin) return closeStep(world, step);
   if (step.cam !== undefined) {
     const to = camPoint(world, step.cam, step.up ?? 0);
     if (!to) return () => true;

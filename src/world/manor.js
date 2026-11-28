@@ -12,8 +12,9 @@
 //   The Ballroom          Dame Rondo and Dame Minuet, the Mirror Twins (2026-11-28): one on the floor,
 //                         one hanging from the ceiling; a hidden red eye that stops time while they
 //                         trade places (world/twins.js).
-//   The Library           the lost books flutter along the shelves: catch them; page storms blow
-//                         through the stacks and push everyone on that floor.
+//   The Library           (2026-11-28 rebuild) catch a lost book as it settles and it follows you;
+//                         carry it to its own glowing gap on the shelves and shelve it; page storms
+//                         blow across a floor and knock a carried book loose unless you brace (Down).
 //   The Endless Hallway   the chase: Madame Velvet's tea trolley rumbles after the group; doors bar
 //                         the way until their levers are pulled; at the end, in her own hall,
 //                         Madame Velvet herself (2026-11-28: Inspection Hour, Spring Cleaning,
@@ -72,7 +73,14 @@ export function manorSetup(world, room) {
     map.galleryCrest = order;
     for (const o of room.objects) if (o.kind === 'portrait') jumble(room, o);
   }
-  for (const o of room.objects) if (o.kind === 'book') o.home = o.x;
+  // (the library's lost books: where each perches, who carries it; the render reads map.libBooks)
+  for (const o of room.objects) {
+    if (o.kind !== 'book') continue;
+    o.home = o.x;
+    o.perch = o.y;
+    o.carrier = null;
+  }
+  map.libBooks = room.objects.filter((o) => o.kind === 'book');
   room.storm = map.storms ? { t: 9, on: null } : null;
   room.chase = map.chase ? { state: 'waiting', x: map.chase.from, speed: map.chase.speed, plateIn: 3, hitAt: {} } : null;
   // The hostess isn't out on the roof yet: she makes her entrance down the moon's beam in her scene
@@ -130,9 +138,20 @@ export function tickManor(world, dt, group, up) {
   const map = world.map;
   if (map.dungeon !== 'manor' || !room) return;
   tickFountains(world, room, dt, up);
-  // The lost books flutter back and forth over their shelves, and hold still to be caught.
+  // The lost books flutter back and forth over their shelves, and hold still to be caught; one that's
+  // been caught follows whoever carries it (dropped back to its perch if they go down or leave).
   for (const o of room.objects) {
     if (o.kind !== 'book' || o.done) continue;
+    if (o.carrier) {
+      const g = group.find((m) => m.id === o.carrier);
+      if (!g || !up.includes(g)) {
+        loseBook(world, o, 'drops');
+        continue;
+      }
+      o.fx = g.body.x;
+      o.fy = g.body.y;
+      continue;
+    }
     const held = world.channel?.obj === o || group.some((g) => g.bot?.brain?.task === o && Math.abs(g.body.x - o.x) < 22);
     if (!held) o.x = o.home + Math.sin((world.now + o.id * 1.7) * ((Math.PI * 2) / (o.period ?? 7))) * (o.dx ?? 40);
   }
@@ -186,14 +205,53 @@ function tickFountains(world, room, dt, up) {
   }
 }
 
-// Page storms: a gust tears through one floor of the stacks, pushing everyone on it one way.
+// The library's books: catching one (it follows you, and its use point moves to its gap on the shelves)
+// or shelving it (only its carrier can). Returns whether that shelved it.
+export const BOOK_SIGNS = ['rose', 'moon', 'star'];
+export function shelveBook(world, o, id, who) {
+  if (!o.carrier) {
+    o.carrier = id;
+    o.caughtAt = world.now;
+    o.progress = 0;
+    [o.x, o.y] = o.gap;
+    world.log(`${who} caught the ${BOOK_SIGNS[o.sign]} book! Take it to its gap on the shelves.`, '#c9b6ff');
+    return false;
+  }
+  o.carrier = null;
+  o.shelvedAt = world.now;
+  return true;
+}
+// Who carries a book (by group id), so no one else can use it and nobody carries two.
+export const carrying = (room, id) => room.objects.find((o) => o.kind === 'book' && !o.done && o.carrier === id) ?? null;
+// A carried book lost: blown out of their hands, or dropped; it flutters back to its perch.
+function loseBook(world, o, how) {
+  if (o.fx != null) world.juice.push({ type: 'loot', x: o.fx, y: o.fy - 40, color: '#e8dcff' });
+  o.carrier = null;
+  o.lostAt = world.now;
+  o.lostFrom = [o.fx ?? o.home, o.fy ?? o.perch];
+  o.x = o.home;
+  o.y = o.perch;
+  if (how === 'blown') callout(world, `The ${BOOK_SIGNS[o.sign]} book is blown away!`, 'Hold Down to brace when the pages blow');
+}
+
+// Page storms: a gust tears through one floor of the stacks, pushing everyone on it one way, and
+// tearing a carried book out of their hands; bracing (the player holding Down; the helpers brace
+// when they carry one) stands firm.
 function tickStorm(world, room, dt, up) {
   const s = room.storm;
   if (!s) return;
   const map = world.map;
   if (s.on) {
     s.on.t += dt;
-    if (s.on.t > s.on.warn) for (const g of up) if (Math.abs(g.body.y - s.on.y) < 40 && !g.body.rope) g.body.x = Math.max(24, Math.min(map.width - 24, g.body.x + s.on.dir * 150 * dt));
+    const braced = (g) => (g.id === 'you' ? Boolean(world.intent?.down) : Boolean(g.bot && carrying(room, g.id)));
+    if (s.on.t > s.on.warn) {
+      for (const g of up) {
+        if (Math.abs(g.body.y - s.on.y) >= 40 || g.body.rope || braced(g)) continue;
+        g.body.x = Math.max(24, Math.min(map.width - 24, g.body.x + s.on.dir * 150 * dt));
+        const book = carrying(room, g.id);
+        if (book) loseBook(world, book, 'blown');
+      }
+    }
     if (s.on.t > s.on.warn + 2.6) {
       s.on = null;
       s.t = 8 + Math.random() * 5;
@@ -204,7 +262,7 @@ function tickStorm(world, room, dt, up) {
   if (s.t > 0 || !up.length) return;
   const g = pick(up);
   s.on = { y: floorY(world, g.body), dir: Math.random() < 0.5 ? -1 : 1, t: 0, warn: 1.2 };
-  callout(world, 'Page Storm!', s.on.dir > 0 ? 'The pages blow right: brace or ride it' : 'The pages blow left: brace or ride it');
+  callout(world, 'Page Storm!', 'Hold Down to brace, or it blows you and your book away');
 }
 
 // The chase: once anyone is past the start line, the trolley comes, faster and faster, and runs

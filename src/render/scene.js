@@ -74,6 +74,7 @@ import { shock, starFlash, puff } from './fxkit.js';
 import { snap, gfx, footShadow, slopeAt } from './pixel.js';
 import { drawGlowing, drawLighting, drawNight, drawTimeTint } from './post.js';
 import { coopBosses } from '../world/coopboss.js';
+import { drawLurkBack, drawLurkFront, lurkLook } from './manorlurk.js';
 
 // Render-side state that persists between frames: the player's animation and the particles.
 const feel = { anim: createAnim(), fx: createParticles(), last: null, world: null };
@@ -476,8 +477,13 @@ function drawNpcs(ctx, world, cam, time) {
 // (`late`: only the monsters drawn over everything else just now, the Mirror Twins while time is stopped:
 // render/twins/fight.js; otherwise everyone but them.)
 function drawMobs(ctx, world, cam, time, late = false) {
+  // (the manor's residents' disguises behind them: render/manorlurk.js)
+  if (!late && world.map.dungeon === 'manor') drawLurkBack(ctx, world, cam, time);
   for (const m of world.mobs) {
     if (twinsLate(world, m) !== late) continue;
+    // (one still waiting in its disguise is only its prop; one coming out of it is drawn as it comes)
+    const lurk = lurkLook(m);
+    if (lurk?.hide) continue;
     const x = m.x - cam.x;
     // A monster hopping in a cutscene (world/director.js) is lifted off its feet.
     const y = m.y - cam.y - (m.cine?.lift ?? 0);
@@ -521,7 +527,20 @@ function drawMobs(ctx, world, cam, time, late = false) {
       ctx.scale(ek, ek);
       ctx.translate(-x, -y);
     }
+    if (lurk) {
+      ctx.save();
+      ctx.globalAlpha *= lurk.a;
+      ctx.translate(x, y + lurk.dy);
+      if (lurk.clipY != null) {
+        ctx.beginPath();
+        ctx.rect(-60, lurk.clipY - lurk.dy - 200, 120, 200);
+        ctx.clip();
+      }
+      ctx.scale(lurk.s, lurk.s);
+      ctx.translate(-x, -y);
+    }
     drawMonster(ctx, m, x + lean + sign * amp * Math.cos(ang), y + sink + sign * amp * Math.sin(ang) + (1 - under) * 34, time, now);
+    if (lurk) ctx.restore();
     if (ek !== 1) ctx.restore();
     if (m.def.elite && m.hp > 0) eliteCrown(ctx, m, x, y - m.def.h * ek * 0.86, time);
     if (sink > 0) ctx.restore();
@@ -532,6 +551,7 @@ function drawMobs(ctx, world, cam, time, late = false) {
     // their cast bar: drawBossPlaque.)
     if (settings.monsterHp && !m.def.boss && !m.def.elite) drawMobBar(ctx, m, x, y - m.def.h - 7, time);
   }
+  if (!late && world.map.dungeon === 'manor') drawLurkFront(ctx, world, cam, time);
 }
 
 // An elite's aura: a soft ring of light on the ground under it, breathing; red once it's enraged.

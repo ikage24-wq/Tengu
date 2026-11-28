@@ -20,6 +20,8 @@ import { babbleAlong } from '../audio/babble.js';
 import { drawHero } from '../render/hero.js';
 import { drawMonster, rigTop, ARTS } from '../render/monsters.js';
 import { drawFawnelleFace } from '../render/fawnelle/index.js';
+import { drawCloseLine, drawCutin, drawTitle, closeBars } from './closeup.js';
+import { CLOSEUP_SCENES } from '../data/scenes.js';
 import { COLORS, THEMES, text, wrap, box, softShadow, roundRect, sparkle, font } from './kit.js';
 
 const BAR = 34;
@@ -116,14 +118,36 @@ export function drawScene(ui, world, cam) {
       ctx.fillRect(0, 0, 640, 360);
     }
   }
+  // The close-up scenes (ui/closeup.js): a boss's title card, a cut-in.
+  const close = CLOSEUP_SCENES.has(sc.id);
+  if (c?.cutin) drawCutin(ctx, world, c.cutin, BAR);
+  if (c?.title) drawTitle(ctx, world, c.title);
   // Letterbox bars slide in at the start.
   const bar = BAR * easeOut(Math.min(1, (real - (c?.shownAt ?? real - 1)) / 0.35));
-  ctx.fillStyle = 'rgba(30,20,48,0.94)';
-  ctx.fillRect(0, 0, 640, bar);
-  ctx.fillRect(0, 360 - bar, 640, bar);
+  if (close) closeBars(ctx, bar);
+  else {
+    ctx.fillStyle = 'rgba(30,20,48,0.94)';
+    ctx.fillRect(0, 0, 640, bar);
+    ctx.fillRect(0, 360 - bar, 640, bar);
+  }
   const filled = { ...step, text: fillScene(world, step.text), sub: fillScene(world, step.sub) };
   if (step.card) drawCard(ctx, filled, sc.t);
-  else if (!isStaging(step)) drawLine(ctx, world, filled, sc.t, lineAtTop(world, step, cam));
+  else if (!isStaging(step) && close) {
+    const prev = SCENES[sc.id][sc.i - 1];
+    const rate = TYPE * (step.mood === 'sleepy' ? 0.45 : 1);
+    if (step.who) babble(world, `line|${sc.i}`, step.who, step.mood, filled.text, Math.floor(sc.t * rate));
+    drawCloseLine(ctx, world, filled, sc.t, {
+      bar: BAR, type: rate, name: nameOf(world, step.who), nod: Boolean(prev && prev.who === step.who && prev.text !== undefined && !isStaging(prev)),
+      // (someone without a bust of their own, a Mochi or Hayate: their portrait face, bigger)
+      fallback: (who, x, y) => {
+        ctx.save();
+        ctx.translate(x, y + 10);
+        ctx.scale(2.2, 2.2);
+        drawSpeaker(ctx, world, { ...filled, who, text: who === step.who ? filled.text : '' }, 0, 0, sc.t, false);
+        ctx.restore();
+      },
+    });
+  } else if (!isStaging(step)) drawLine(ctx, world, filled, sc.t, lineAtTop(world, step, cam));
   // Where you are in the scene, and how to skip it.
   const n = SCENES[sc.id].length;
   if (n > 40) {
@@ -611,6 +635,11 @@ function babble(world, key, who, mood, words, chars) {
 // whole body). The box rises into place when a line follows staging; a new speaker's face slides in
 // and the same speaker's gives a little nod on each new line.
 const PORTRAIT = 70;
+function nameOf(world, who) {
+  if (!who) return '';
+  const cast = castOf(world, who);
+  return who === 'player' ? world.char.name : NPCS[who] ? NPCS[who].name : MOBS[who] ? MOBS[who].name.split(',')[0] : cast?.name ?? (who === 'hayate' ? 'Hayate' : '');
+}
 const hexMix = (a, b, k) => {
   const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const [x, y] = [p(a), p(b)];
@@ -623,7 +652,7 @@ function drawLine(ctx, world, step, t, atTop = false) {
   const mob = who && MOBS[who];
   const narration = !who;
   const cast = castOf(world, who);
-  const name = who === 'player' ? world.char.name : npc ? npc.name : mob ? mob.name.split(',')[0] : cast?.name ?? (who === 'hayate' ? 'Hayate' : '');
+  const name = nameOf(world, who);
   const color = cast?.color ?? COLORS_OF[who] ?? (who === 'player' ? '#ff8fc1' : THEMES.pink.main);
   // What came before: another line (the box stays put), or staging and cards (it rises in).
   const sc = world.scene;

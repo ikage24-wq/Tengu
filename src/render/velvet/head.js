@@ -259,6 +259,10 @@ const EXPR = {
   hurt: { closed: 'hurt', mouth: 'grit', brow: [0.6, 0.6], knit: 0.4, sad: 1.2, blush: 0.3 },
   dizzy: { closed: 'dizzy', mouth: 'wave', brow: [0.8, 0.8], sad: 0.8, blush: 0.3 },
   sleep: { closed: 'down', mouth: 'parted', brow: [0, 0], blush: 0.35 },
+  // (for the cutscene close-ups, 2026-11-28: the lines asked for them)
+  smug: { eye: [{ lid: 0.5, lift: 0.06, ik: 0.9, look: [0.12, 0] }, { lid: 0.42, lift: 0.08, ik: 0.9, look: [0.12, 0] }], mouth: 'smirk', brow: [1.3, -0.3], knit: 0, blush: 0.4 },
+  sigh: { closed: 'down', mouth: 'parted', brow: [0.9, 0.9], knit: -0.2, sad: 0.9, blush: 0.3 },
+  flustered: { eye: { lid: 0.08, lift: -0.04, ik: 0.86, look: [-0.32, 0.12] }, mouth: 'wave', brow: [1.5, 1.5], knit: -0.3, sad: 0.7, blush: 1.15 },
 };
 export const VV_FACES = Object.keys(EXPR);
 function eyeGeom(x, y, w, h0, o, sp) {
@@ -444,6 +448,18 @@ function mouth(P, clip, kind) {
     P.stroke([[-2.6, my + 0.5], [2.6, my + 0.5]], rgba(SK.lipDk, 0.5), 0.3, { clip: p });
   } else if (kind === 'wave') P.band(clip, [[-2.6, my + 0.4], [-1.3, my - 0.4], [0, my + 0.4], [1.3, my - 0.4], [2.6, my + 0.4]], () => 0.5, SK.lipDk, { n: 4 });
   else if (kind === 'parted') lips(P, clip, my, 2.6, 0, 0.5);
+  else if (kind === 'smirk') {
+    lips(P, clip, my, 2.7, 0.15);
+    P.band(clip, [[2.5, my + 0.1], [3.2, my - 0.5], [3.7, my - 1.1]], swell(0.32, 0.08), SK.lipDk, { n: 3 });
+  }
+  // The close-ups' talking mouths, read off the letters as a line types out (ui/closeup.js): pressed
+  // on m b p, a little open, ah, oh, ee (the top teeth showing), and a shout.
+  else if (kind === 'say-m') lips(P, clip, my, 2.5, 0.25, -0.15);
+  else if (kind === 'say-s') openMouth(P, clip, [[-2, my - 0.4], [0, my - 0.6], [2, my - 0.4], [1.6, my + 1.2], [0, my + 1.8], [-1.6, my + 1.2]]);
+  else if (kind === 'say-a') openMouth(P, clip, [[-2.6, my - 0.5], [0, my - 0.7], [2.6, my - 0.5], [2.1, my + 2.4], [0, my + 3.4], [-2.1, my + 2.4]]);
+  else if (kind === 'say-o') openMouth(P, clip, [[-1.3, my - 0.2], [0, my - 0.9], [1.3, my - 0.2], [1.5, my + 1.4], [0, my + 2.6], [-1.5, my + 1.4]], false);
+  else if (kind === 'say-e') openMouth(P, clip, [[-3, my - 0.2], [0, my - 0.5], [3, my - 0.2], [2.4, my + 1.1], [0, my + 1.5], [-2.4, my + 1.1]], false, true);
+  else if (kind === 'say-!') openMouth(P, clip, [[-3, my + 0.9], [-1.6, my - 0.6], [0, my - 0.9], [1.6, my - 0.6], [3, my + 0.9], [2.2, my + 2.8], [0, my + 3.2], [-2.2, my + 2.8]], true, true);
   else if (kind === 'talk1') openMouth(P, clip, [[-2, my - 0.4], [0, my - 0.6], [2, my - 0.4], [1.6, my + 1.2], [0, my + 1.8], [-1.6, my + 1.2]]);
   else if (kind === 'talk2') openMouth(P, clip, [[-2.4, my - 0.5], [0, my - 0.7], [2.4, my - 0.5], [1.9, my + 2], [0, my + 2.8], [-1.9, my + 2]]);
 }
@@ -481,7 +497,7 @@ export function facePiece(name, blink = false, talk = 0) {
     });
     brows(P, head, ex);
     nose(P, head);
-    mouth(P, head, talk ? `talk${talk}` : ex.mouth);
+    mouth(P, head, typeof talk === 'string' ? talk : talk ? `talk${talk}` : ex.mouth);
     // her beauty mark, by her lip on her lit side
     P.detail(ell(5.6, 21.8, 0.5, 0.5), '#5a3a6a', { clip: head });
   }, { out: OUT, lw: LWD });
@@ -506,7 +522,8 @@ export function drawHeadFront(ctx, a, mode, q, flash) {
   const t = a.t ?? 0;
   const f = VV_FACES.includes(q.face) ? q.face : 'stern';
   const blink = (f === 'stern' || f === 'focus' || f === 'tsk') && ((t + (a.mo?.uid ?? 0) * 0.37) % 5.1) < 0.13;
-  const talk = (q.talk ?? 0) > 0.05 && !['scandal', 'shout'].includes(f) ? 1 + (Math.sin(t * 15) > 0.2 ? 1 : 0) : 0;
+  // q.mouth: a mouth shape named outright (a cutscene's lip-sync), over the face's own
+  const talk = q.mouth ? q.mouth : (q.talk ?? 0) > 0.05 && !['scandal', 'shout'].includes(f) ? 1 + (Math.sin(t * 15) > 0.2 ? 1 : 0) : 0;
   drawPiece(ctx, facePiece(f, blink, talk), mode, flash);
   // the pearls at her ears, swinging
   for (const s of [-1, 1]) {

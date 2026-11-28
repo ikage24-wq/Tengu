@@ -1401,6 +1401,7 @@ function pose(m, a, out, c) {
     if (st.mgCast === 'steps') q.hum = Math.max(q.hum ?? 0, cw);
   }
   if (m.faceTest) q.face = m.faceTest;
+  if (m.sayMouth) q.mouth = m.sayMouth;
   springs(m, a, out, st, dt);
 }
 // Her act's extras: what she says, a little note as she hums her waltz, a heart as she presses her card

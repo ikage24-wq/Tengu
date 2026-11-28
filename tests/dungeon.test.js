@@ -184,7 +184,9 @@ function pilot(world) {
   } else {
     const key = room.keys.find((k) => !k.got);
     const asleep = world.mobs.filter((m) => m.hp > 0 && !m.engaged);
-    const obj = room.objects.find((o) => !o.done && (o.kind !== 'clam' || room.bell.order[room.bell.next] === o.id) && (o.kind !== 'starlamp' || room.lamps.press.has(o.id)) && (o.kind !== 'dispenser' || (room.recipe.need[o.colour] ?? 0) > (room.recipe.have[o.colour] ?? 0)) && (o.kind !== 'cue' || room.cues.seq[room.cues.next] === o.id) && (o.kind !== 'portrait' || o.face !== room.crest[o.slot]) && !asleep.some((m) => Math.abs(m.x - o.x) < 170 && Math.abs(m.y - o.y) < 60));
+    // (a lost book you carry first, off to its gap; never one someone else carries, or a second one)
+    const mine = room.objects.find((o) => o.kind === 'book' && !o.done && o.carrier === 'you');
+    const obj = mine ?? room.objects.find((o) => !o.done && (o.kind !== 'book' || (!o.carrier && !mine)) && (o.kind !== 'clam' || room.bell.order[room.bell.next] === o.id) && (o.kind !== 'starlamp' || room.lamps.press.has(o.id)) && (o.kind !== 'dispenser' || (room.recipe.need[o.colour] ?? 0) > (room.recipe.have[o.colour] ?? 0)) && (o.kind !== 'cue' || room.cues.seq[room.cues.next] === o.id) && (o.kind !== 'portrait' || o.face !== room.crest[o.slot]) && !asleep.some((m) => Math.abs(m.x - o.x) < 170 && Math.abs(m.y - o.y) < 60));
     if (key) goTo(key.x, key.y);
     else if (obj) {
       goTo(obj.x, obj.y);
@@ -302,6 +304,35 @@ test('the gallery portraits check themselves: the right keepsake smiles and lock
   assert.equal(room.adds.length, adds + 1);
   assert.equal(room.adds.at(-1).def.id, 'ghostmaid');
   assert.notEqual(o.face, room.crest[o.slot], 'it jumbles to a wrong picture again');
+});
+
+test('the library books: caught, carried to their gap, shelved only by their carrier; a storm blows one loose unless you brace', async () => {
+  const { shelveBook, carrying } = await import('../src/world/manor.js');
+  const { loadMap } = await import('../src/world/world.js');
+  const rng = seeded(29);
+  const world = heroAt(rng, 18, ['tidemage'], 'manor_gate');
+  assert.equal(startRun(world, 'manor'), null);
+  loadMap(world, 'manor4', 'west');
+  const room = world.dungeon.room;
+  const book = room.objects.find((o) => o.kind === 'book');
+  // caught: it's yours, and its use point is its gap now
+  assert.equal(shelveBook(world, book, 'you', 'You'), false);
+  assert.equal(carrying(room, 'you'), book);
+  assert.deepEqual([book.x, book.y], book.gap);
+  // a storm on your floor while you carry it: it's blown back to its perch...
+  Object.assign(world.body, { x: 600, y: 740, onGround: true });
+  room.storm = { t: 99, on: { y: 740, dir: 1, t: 2, warn: 1.2 } };
+  world.intent = { down: false };
+  updateWorld(world, 1 / 60, { held: new Set(), pressed: new Set(), locked: false });
+  assert.equal(book.carrier, null, 'blown out of your hands');
+  assert.equal(book.x, book.home);
+  // ...unless you brace
+  shelveBook(world, book, 'you', 'You');
+  room.storm = { t: 99, on: { y: 740, dir: 1, t: 2, warn: 1.2 } };
+  updateWorld(world, 1 / 60, { held: new Set(['ArrowDown']), pressed: new Set(), locked: false });
+  assert.equal(book.carrier, 'you', 'held on while bracing');
+  // shelved by its carrier
+  assert.equal(shelveBook(world, book, 'you', 'You'), true);
 });
 
 test('a group dives the Sunken Aquarium Palace: corals, currents, the clam vault, the morays, the abyss, the queen', () => {
@@ -694,4 +725,26 @@ test("Tide's Return and Moon Tide bring the fallen back up", async () => {
   assert.ok(r.ok, JSON.stringify(r));
   for (let i = 0; i < 90; i++) updateWorld(world, 1 / 60, idle);
   assert.ok(!friend.down && friend.hp > 0, 'back on their feet');
+});
+
+// The Moonlit Manor's residents (2026-11-29): each waits disguised as part of its room (a hedge ball,
+// a lamp, a painting, an alcove, a sewing box, a teacup, dust on a shelf), its pack on a floor of its
+// own, standing on that floor; found, the pack gives itself away a beat apart, and acts once it's out.
+test('the manor residents wait in their disguises and come out when found', async () => {
+  const { LURK_TIME } = await import('../src/world/dungeon.js');
+  const KINDS = { hedge: 'topiarydryad', lamp: 'lanternghost', frame: 'ghostmaid', alcove: 'candlebride', sewing: 'porcelaindoll', cup: 'teahatter', dust: 'ghostmaid' };
+  for (const id of ['manor1', 'manor2', 'manor4']) {
+    const spawns = MAPS[id].spawns;
+    assert.ok(spawns.length >= 10, `${id} has its residents`);
+    for (const s of spawns) {
+      assert.ok(LURK_TIME[s.lurk], `${id}: ${s.mob} waits in a known disguise (${s.lurk})`);
+      assert.equal(KINDS[s.lurk], s.mob, `${id}: a ${s.lurk} hides a ${KINDS[s.lurk]}`);
+      const nav = navOf(MAPS[id]);
+      assert.ok(nav.surfaces.some((f) => s.x >= f.x1 && s.x <= f.x2 && Math.abs(f.yAt(s.x) - s.y) < 2), `${id}: ${s.mob} at ${s.x} stands on a floor`);
+    }
+    // a pack a floor
+    const floors = new Map();
+    for (const s of spawns) floors.set(s.pack, s.y);
+    assert.equal(new Set(floors.values()).size, floors.size, `${id}: each pack on a floor of its own`);
+  }
 });

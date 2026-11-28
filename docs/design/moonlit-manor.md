@@ -26,8 +26,8 @@ Entry from level 15; the finder brings players of 15-19.
 | 1 | The Moonlit Garden | Four terraces climbed in a switchback (rebuilt 2026-11-28, render/moongarden/): the Lantern Walk, the Rose Terrace, the Cascade with its self-playing bandstand, the Front Steps under the manor's front | Light the garden lanterns (3): each wakes its tier's fountain, which keeps the waltz and on three jets you up to the next terrace (the only way up) | |
 | 2 | The Portrait Gallery | A tall wine-red hall on four floors round an atrium (rebuilt 2026-11-28, render/gallery/): velvet bell-pull cords, gliding paintings across the atrium, the great family portrait | **Puzzle:** the great portrait shows who of the family holds which keepsake (new each run); set each member's own portrait (one per floor) to it. A portrait checks itself a moment after it's last turned: right, it smiles and locks; wrong, the sitter pouts and a ghost maid steps out | Puzzle room |
 | 3 | The Ballroom | The Mirrored Ballroom: a marble floor below, the same floor upside down overhead, mirrors and moonlit windows, a great clock stopped at twelve, a crystal chandelier, balconies | **Mid-boss: Dame Rondo and Dame Minuet, the Mirror Twins** (twin ghost ladies, one on the floor, one hanging from the ceiling) | |
-| 4 | The Library | Shelves to the ceiling, rolling ladders, floating books | Return the lost books (3) to their shelves | |
-| 5 | The Endless Hallway | A long corridor | **Chase:** Madame Velvet's tea trolley rumbles after the group; run, jump the flying plates, pull the door levers; at the end, **mid-boss: Madame Velvet** | Chase room |
+| 4 | The Library | Four floors of shelves round a tall hall (rebuilt 2026-11-28, render/library/): rolling ladders, the Reading Room's fireplace, the Map Room, the Rare Books under the great round window | Catch the three lost books as they settle, carry each to its own glowing gap and shelve it; page storms blow a carried book loose unless you brace (hold Down) | |
+| 5 | The Endless Hallway | Its corridor rebuilt 2026-11-28 (render/hallway/): three halls (the Portrait, Clock and Linen Corridors), each its own look, endless mirrors by the doors; Madame Velvet's own hall at the end unchanged | The trolley chase: hop the things in the way (footstool, rolled rugs, fallen chair, basket, toppled clock, linen), pull each hall's lever up on its landing to open its door, dodge the plates | Boss: Madame Velvet |
 | 6 | The Moonlit Rooftop | The roof under a huge moon, chimneys and weathervanes | **Final boss: Lady Marigold, the Eternal Hostess** | |
 
 ## Monsters (levels 15-20)
@@ -50,6 +50,15 @@ own), and the bosses at the quality of the queens or better (render/mobs/queens.
   her (the ballroom's guards).
 - **Teacup Hermit** (was the Tea Party Hatter; remade 2026-11-26): Pemberton, a little rose-pink hermit crab
   living in a porcelain teacup, monocle and moustache; lobs sugar cubes, pinches, clonks with his cup.
+
+- **Where they live, and how they wait** (2026-11-29): each room its own residents, a pack a floor. The
+  Garden: Topiary Hedgehogs and Lantern Wisps; the Gallery: Ghost Maids, Candle Brides and Pinsworth;
+  the Library: Teacup Hermits and Ghost Maids. They wait disguised as part of the room and give
+  themselves away when found (render/manorlurk.js, data/maps.js lurkAt): a hedge ball in its urn, a
+  garden lamp, a maid painted in a frame, a candle alcove, a sewing box, a teacup, dust on a shelf.
+- **Cutscenes** (2026-11-28): the manor's boss scenes play as close-ups (ui/closeup.js): busts on
+  each character's own pattern, lip-sync, a face and a reaction on every line, cut-ins, title cards,
+  and the group walking in together.
 
 ## Bosses
 
@@ -94,7 +103,7 @@ more. Its own gear set, **Moonlit Masquerade** (a masquerade outfit), like the H
   Velvet with her trolley, Lady Marigold in her gown of marigold petals.
 - (2026-11-03/04: the monsters and bosses were redrawn as chibi creatures in render/mobs/manorfolk.js
   and manorfolkboss.js on the boss rig; the first art and its rig were removed, and
-  render/mobs/manorboss.js keeps only the trolley for the hallway chase.)
+  the hallway's tea trolley is drawn with its corridor now, render/hallway/.)
 - **Rooms** (data/maps.js, world/manor.js, render/manor.js): the gate is Manor Hill, off the top
   bough of Mossy Woods, with Mr. Pumpkins (rebuilt 2026-11-28 as the first room of the manor's rework,
   render/manorgate/: three tiers by height, the Lane over the old stone bridge, the Carriage Court with

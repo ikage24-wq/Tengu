@@ -1175,6 +1175,17 @@ export function getMap(id) {
 const G = 380; // every room's floor
 const pack = (id, x, ...mobs) => mobs.map((mob, i) => ({ mob, x: x + (i - (mobs.length - 1) / 2) * 34, y: G, pack: id }));
 const packAt = (id, x, y, ...mobs) => mobs.map((mob, i) => ({ mob, x: x + (i - (mobs.length - 1) / 2) * 34, y, pack: id }));
+// A pack that waits disguised as part of its room and gives itself away as you come near (the Moonlit
+// Manor's residents, 2026-11-29): each [mob, lurk], a little wider apart so their props stand clear
+// (world/dungeon.js engage, render/manorlurk.js).
+const lurkAt = (id, x, y, ...mobs) => mobs.map(([mob, lurk], i) => ({ mob, lurk, x: x + (i - (mobs.length - 1) / 2) * 50, y, pack: id }));
+const HEDGE = ['topiarydryad', 'hedge'];
+const LAMP = ['lanternghost', 'lamp'];
+const FRAME = ['ghostmaid', 'frame'];
+const ALCOVE = ['candlebride', 'alcove'];
+const SEWING = ['porcelaindoll', 'sewing'];
+const CUP = ['teahatter', 'cup'];
+const DUST = ['ghostmaid', 'dust'];
 
 MAPS.canyon.portals.push({ id: 'hollow', x: 2100, y: 1000, to: 'hollow_gate', toPortal: 'south', label: 'Rootwood Hollow', mouth: 38, labelAt: 104 });
 
@@ -1485,10 +1496,11 @@ Object.assign(MAPS, {
     objects: [{ kind: 'lantern', x: 560, y: 1000 }, { kind: 'lantern', x: 1240, y: 830 }, { kind: 'lantern', x: 1170, y: 660 }],
     npcs: [],
     spawns: [
-      ...packAt('a', 920, 1000, 'topiarydryad', 'lanternghost', 'topiarydryad'),
-      ...packAt('b', 760, 830, 'porcelaindoll', 'topiarydryad', 'lanternghost'),
-      ...packAt('c', 560, 660, 'topiarydryad', 'porcelaindoll', 'lanternghost'),
-      ...packAt('d', 960, 660, 'porcelaindoll', 'lanternghost', 'topiarydryad', 'porcelaindoll'),
+      // (2026-11-29: the garden's own residents, a pack a terrace, waiting as hedge balls and lamps)
+      ...lurkAt('a', 900, 1000, HEDGE, LAMP, HEDGE),
+      ...lurkAt('b', 760, 830, HEDGE, HEDGE, HEDGE),
+      ...lurkAt('c', 640, 660, LAMP, HEDGE, LAMP),
+      ...lurkAt('d', 640, 490, LAMP, HEDGE, LAMP),
     ],
   },
 
@@ -1537,10 +1549,12 @@ Object.assign(MAPS, {
     ],
     npcs: [],
     spawns: [
-      ...packAt('a', 860, 1120, 'ghostmaid', 'candlebride', 'ghostmaid'),
-      ...packAt('b', 300, 940, 'teahatter', 'ghostmaid'),
-      ...packAt('c', 1080, 760, 'porcelaindoll', 'teahatter', 'candlebride'),
-      ...packAt('d', 320, 580, 'ghostmaid', 'teahatter'),
+      // (2026-11-29: maids in picture frames, brides in candle alcoves, Pinsworth in his sewing box;
+      // a pack a floor, swapping sides, clear of the portraits)
+      ...lurkAt('a', 800, 1120, FRAME, ALCOVE, FRAME),
+      ...lurkAt('b', 300, 940, SEWING, FRAME),
+      ...lurkAt('c', 1100, 760, ALCOVE, SEWING),
+      ...lurkAt('d', 330, 580, FRAME, SEWING, FRAME),
     ],
   },
 
@@ -1570,68 +1584,100 @@ Object.assign(MAPS, {
     spawns: [{ mob: 'waltzrondo', x: 690, y: G, pack: 'pair' }, { mob: 'waltzminuet', x: 810, y: G, pack: 'pair' }],
   },
 
-  // The Library: shelves to the ceiling on five floors joined by rolling ladders. The three lost
-  // books flutter along the shelves (catch them); page storms blow through one floor at a time.
+  // The Library (rebuilt 2026-11-28 for the manor's rework, from the player's OK'd concept): four floors of
+  // shelves to the ceiling round a tall hall, rolling ladders on brass rails between them, a great round
+  // window at the top. The Reading Room (a fireplace, armchairs, green reading lamps, the globe), the
+  // Stacks, the Map Room's long walk across the hall, the Rare Books under the window. Three lost books
+  // flap about the shelves, each its own colour and sign: catch one as it settles and it follows you;
+  // carry it to its own glowing gap on a shelf (`gap`) and shelve it. Page storms blow across a floor
+  // from a window banging open: a book you carry is blown out of your hands unless you brace (hold
+  // Down). (world/manor.js; render/library/)
   manor4: {
     id: 'manor4', name: 'The Library', theme: 'manor', town: 'harbor', dungeon: 'manor',
     ...lay({
-      width: 1500, ground: 1000, by: 'y',
+      width: 1500, ground: 1100, by: 'y',
       ledges: [
-        { x: 80, y: 840, w: 640 }, { x: 860, y: 840, w: 560 },
-        { x: 300, y: 680, w: 900 },
-        { x: 80, y: 520, w: 520 }, { x: 760, y: 520, w: 660 },
-        { x: 400, y: 380, w: 1020, thick: 44 },
-        { x: 80, y: 270, w: 100 },
+        { x: 60, y: 920, w: 560, noRope: true, style: 'lbWalk' }, { x: 880, y: 920, w: 560, noRope: true, style: 'lbWalk' },
+        { x: 200, y: 740, w: 1100, noRope: true, style: 'lbWalk' },
+        { x: 60, y: 560, w: 580, noRope: true, style: 'lbWalk' }, { x: 860, y: 560, w: 580, noRope: true, style: 'lbWalk' },
+      ],
+      ropes: [
+        { x: 560, top: 920, bottom: 1100, ladder: true }, { x: 300, top: 740, bottom: 920, ladder: true }, { x: 940, top: 740, bottom: 920, ladder: true },
+        { x: 250, top: 560, bottom: 740, ladder: true }, { x: 1250, top: 560, bottom: 740, ladder: true },
       ],
       zones: [
         { name: 'The Reading Room', color: '#ffd88a', mobs: [] },
-        { name: 'The Stacks', color: '#c9a6ff', from: 760, mobs: [] },
-        { name: 'The Rare Books', color: '#8fd8e8', from: 450, mobs: [] },
+        { name: 'The Stacks', color: '#c9a6ff', from: 930, mobs: [] },
+        { name: 'The Map Room', color: '#9ad8a0', from: 750, mobs: [] },
+        { name: 'The Rare Books', color: '#8fd8e8', from: 570, mobs: [] },
       ],
     }),
-    look: { sky: ['#20183a', '#3e2e5e', '#8a6aa0'], far: '#3a2a4a', mid: '#6a4a5a', midTrim: '#ffd36b', ...MANOR_IN, skyline: 'library' },
-    task: { kind: 'light', object: 'book', label: 'Catch the lost books' },
+    height: 1140,
+    look: { sky: ['#1e140e', '#3a2618', '#4a3020'], far: '#3a2618', mid: '#4a3020', midTrim: '#ffd36b', ...MANOR_IN, painted: 'library', floor: 'painted', ropes: 'library', ceiling: null, skyline: 'library', clouds: false, props: [], light: 'library' },
+    task: { kind: 'light', object: 'book', label: 'Shelve the lost books' },
     storms: true,
     portals: [
-      { id: 'west', x: 40, y: 1000, to: 'manor3', toPortal: 'east' },
-      { id: 'east', x: 1380, y: 380, to: 'manor5', toPortal: 'west', sealed: true },
+      { id: 'west', x: 40, y: 1100, to: 'manor3', toPortal: 'east' },
+      { id: 'east', x: 1400, y: 560, to: 'manor5', toPortal: 'west', sealed: true },
     ],
+    // (`sign`: which book it is, 0 the rose, 1 the moon, 2 the star; `gap`: where on the shelves it goes)
     objects: [
-      { kind: 'book', x: 400, y: 840, dx: 50, period: 7 }, { kind: 'book', x: 1000, y: 680, dx: 60, period: 8 }, { kind: 'book', x: 1100, y: 520, dx: 50, period: 6.5 },
+      { kind: 'book', sign: 0, x: 380, y: 920, dx: 60, period: 7, gap: [1180, 560] },
+      { kind: 'book', sign: 1, x: 1080, y: 740, dx: 70, period: 8, gap: [180, 920] },
+      { kind: 'book', sign: 2, x: 1000, y: 1100, dx: 60, period: 6.5, gap: [440, 740] },
     ],
     npcs: [],
     spawns: [
-      ...packAt('a', 700, 1000, 'teahatter', 'lanternghost', 'ghostmaid'),
-      ...packAt('b', 1100, 840, 'lanternghost', 'teahatter', 'lanternghost'),
-      ...packAt('c', 520, 680, 'ghostmaid', 'porcelaindoll', 'teahatter', 'ghostmaid'),
-      ...packAt('d', 340, 520, 'teahatter', 'lanternghost'),
+      // (2026-11-29: hermits in teacups by the fire and in the Map Room, maids in the dust on the
+      // shelves; a pack a floor, clear of the books' gaps)
+      ...lurkAt('a', 700, 1100, CUP, DUST, CUP),
+      ...lurkAt('b', 1160, 920, DUST, CUP, DUST),
+      ...lurkAt('c', 760, 740, CUP, DUST, CUP),
+      ...lurkAt('d', 380, 560, DUST, CUP, DUST),
     ],
   },
 
-  // The Endless Hallway: a long, long corridor of rugs, side tables and grandfather clocks. Past the
-  // start line Madame Velvet's tea trolley comes rolling; three doors bar the way until their levers
-  // are pulled. At the far end the trolley stops, and its owner is waiting.
+
+  // The Endless Hallway (its corridor rebuilt 2026-11-28 for the manor's rework, from the player's OK'd
+  // concept; Madame Velvet's own hall at the end, from x 2930, is hers and stays): three halls, each its
+  // own look, the Portrait Corridor, the Clock Corridor, the Linen Corridor, run end to end with Madame
+  // Velvet's tea trolley rolling after the group and plates flying. Low things to hop over on the way
+  // (a footstool, a rolled rug, a fallen chair, a laundry basket, a toppled clock, a pile of linen: the
+  // trolley rumbles over them); each hall's door shut until its lever is pulled, up a few steps on a
+  // little landing; beside each door a tall mirror showing the hall again and again, endlessly.
+  // (render/hallway/; the chase, world/manor.js)
   manor5: {
     id: 'manor5', name: 'The Endless Hallway', theme: 'manor', town: 'harbor', dungeon: 'manor',
     width: 3600, height: 420, groundY: G,
+    // (the obstacles are steps in the floor you hop, the landings rise and fall in slopes: keep with
+    // render/hallway/ HOPS and LANDINGS)
+    terrain: [
+      [0, G], [380, G], [380, G - 22], [406, G - 22], [406, G], [600, G], [600, G - 16], [680, G - 16], [680, G],
+      [820, G], [820, G - 26], [866, G - 26], [866, G], [970, G], [1000, G - 40], [1110, G - 40], [1140, G],
+      [1380, G], [1380, G - 24], [1430, G - 24], [1430, G], [1600, G], [1600, G - 22], [1626, G - 22], [1626, G],
+      [1780, G], [1780, G - 20], [1852, G - 20], [1852, G], [1890, G], [1920, G - 40], [2030, G - 40], [2060, G],
+      [2230, G], [2230, G - 24], [2280, G - 24], [2280, G], [2440, G], [2440, G - 22], [2500, G - 22], [2500, G],
+      [2600, G], [2600, G - 16], [2670, G - 16], [2670, G], [2690, G], [2720, G - 40], [2790, G - 40], [2820, G], [3600, G],
+    ],
     // (her end of the hall, render/velvet/room.js: the sideboard, the plate shelf over the clock, the
     // linen press, whose tops you stand on)
-    platforms: [{ x: 640, y: 320, w: 80 }, { x: 1460, y: 320, w: 80 }, { x: 2360, y: 320, w: 80 }, { x: 3010, y: 318, w: 110, style: 'vvSideboard', noProps: true }, { x: 3146, y: 252, w: 104, style: 'vvShelf', noProps: true }, { x: 3450, y: 300, w: 90, style: 'vvPress', noProps: true }],
+    platforms: [{ x: 3010, y: 318, w: 110, style: 'vvSideboard', noProps: true }, { x: 3146, y: 252, w: 104, style: 'vvShelf', noProps: true }, { x: 3450, y: 300, w: 90, style: 'vvPress', noProps: true }],
     ropes: [],
-    look: { sky: ['#1e1838', '#3e2e60', '#7a5aa0'], far: '#36284e', mid: '#5a3e6a', midTrim: '#ffb3cf', ...MANOR_IN, skyline: 'hallway' },
+    look: { sky: ['#1e1838', '#3e2e60', '#7a5aa0'], far: '#36284e', mid: '#5a3e6a', midTrim: '#ffb3cf', ...MANOR_IN, skyline: 'hallway', painted: 'hallway', floor: 'painted', clouds: false, props: [] },
     task: { kind: 'light', object: 'lever', label: 'Pull the door levers' },
     // (her end of the hall is drawn as a set, render/velvet/room.js: its floor kept bare)
-    propClear: [[2900, 3620]],
+    propClear: [[0, 3620]],
     chase: { start: 300, from: -40, to: 3000, speed: 80, speedUp: 4, top: 128, damage: 120, plates: 3.6 },
-    doors: [{ x: 1120, lever: 0 }, { x: 2040, lever: 1 }, { x: 2860, lever: 2 }],
+    doors: [{ x: 1180, lever: 0 }, { x: 2100, lever: 1 }, { x: 2860, lever: 2 }],
     portals: [
       { id: 'west', x: 40, y: G, to: 'manor4', toPortal: 'east' },
       { id: 'east', x: 3560, y: G, to: 'manor6', toPortal: 'west', sealed: true },
     ],
-    objects: [{ kind: 'lever', x: 1060, y: G }, { kind: 'lever', x: 1980, y: G }, { kind: 'lever', x: 2800, y: G }],
+    objects: [{ kind: 'lever', x: 1055, y: G - 40 }, { kind: 'lever', x: 1975, y: G - 40 }, { kind: 'lever', x: 2755, y: G - 40 }],
     npcs: [],
     spawns: [{ mob: 'velvet', x: 3330, y: G }],
   },
+
 
   // The Moonlit Rooftop: the slate roof under a moon far too big, chimneys to stand on, a
   // weathervane at the top. Lady Marigold is waiting, and at a little tea table by the far chimney
@@ -3374,7 +3420,6 @@ const INTERIORS = {
   // The manor's halls: galleries on gilded chains.
   // (The gallery, ballroom and hallway's ledges are marble balconies on columns, 2026-11-18.)
   manor3: { islands: 'balcony', ...MANOR_HALL_PROPS },
-  manor4: { islands: 'gallery', ...MANOR_HALL_PROPS, props: ['books', 'books', 'candle'] }, manor5: { islands: 'balcony', ...MANOR_HALL_PROPS },
   // The palace's inner halls in sea-glass marble, their ledges Queen Coralie's display tanks; the
   // grotto is a cave.
   aquarium3: { ...SEA_HALL, islands: 'tank', ledgeProp: null }, aquarium6: { ...SEA_HALL, islands: 'tank', ledgeProp: null }, aquarium4: { ceiling: true, props: ['rock', 'crystal', 'rock'], ledgeProp: 'crystal' },

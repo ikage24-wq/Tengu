@@ -36,7 +36,7 @@ test('the story chains from Mira at level 1 to the Crystal King, every step real
   for (const id of ids) assert.ok(ids.filter((o) => QUESTS[o].prereq === id).length <= 1, `${id} branches`);
   // Every step is a card, a line, or staging (world/director.js) that names real people and known
   // emotes and bursts.
-  const STAGING = ['cam', 'walk', 'face', 'jump', 'emote', 'say', 'wait', 'fade', 'flash', 'shake', 'fx', 'spawn', 'leave', 'act', 'mood', 'free', 'spot', 'ride', 'trip', 'place', 'wind', 'night', 'perform', 'expr', 'together',
+  const STAGING = ['walkin', 'cutin', 'title', 'cam', 'walk', 'face', 'jump', 'emote', 'say', 'wait', 'fade', 'flash', 'shake', 'fx', 'spawn', 'leave', 'act', 'mood', 'free', 'spot', 'ride', 'trip', 'place', 'wind', 'night', 'perform', 'expr', 'together',
     // A scene's own cast and sets (world/cast.js).
     'set', 'cast', 'show', 'hide', 'peek', 'pose', 'carry', 'crown', 'sprout', 'slump', 'flag', 'play', 'dress', 'duck', 'toss', 'blow', 'sound', 'music', 'amb'];
   const EMOTES = ['!', '?', 'heart', 'note', 'sweat', 'anger', 'zzz', 'sparkle', 'idea'];
@@ -58,6 +58,11 @@ test('the story chains from Mira at level 1 to the Crystal King, every step real
     const kind = STAGING.find((k) => st[k] !== undefined);
     assert.ok(kind, `a staging step of a known kind: ${JSON.stringify(st)}`);
     if (kind === 'together') return st.together.forEach(check);
+    // (the close-ups' cut-in and title card name a boss: ui/closeup.js)
+    if (kind === 'cutin' || kind === 'title') {
+      assert.ok(MOBS[st[kind]] && (!st.with || MOBS[st.with]), `${kind} names a real monster: ${st[kind]}`);
+      return;
+    }
     for (const k of ['act', 'mood', 'free']) if (st[k] !== undefined) assert.ok(MOBS[st[k]] || (k === 'mood' && cast.has(st[k])), `${k} names a real monster: ${st[k]}`);
     for (const k of ['walk', 'face', 'jump', 'emote', 'say', 'away', 'trip', 'place']) if (st[k] !== undefined) assert.ok(actor(st[k]), `${k} names a real actor: ${st[k]}`);
     if (st.fx && typeof st.at === 'object') assert.ok(Number.isFinite(st.at.x) && Number.isFinite(st.at.y), 'a burst at a real place');
@@ -166,4 +171,29 @@ test('The Wind Returns: at level 50, a title, Hayate\'s Feather, and the wind ba
   assert.ok(char.titles.includes('the One Who Showed Up'));
   assert.equal(char.windBack, true);
   assert.ok(char.inventory.equip.some((e) => e.id === 'hayate_feather'));
+});
+
+// The close-up scenes (ui/closeup.js): every line's face (`feel`) is one its speaker has, and every
+// reaction (`react`) one the listener could make; the bosses' talking mouths are drawn.
+test('the close-up scenes ask only for faces their characters have', async () => {
+  const { CLOSEUP_SCENES } = await import('../src/data/scenes.js');
+  const { VV_FACES } = await import('../src/render/velvet/head.js');
+  const { TWIN_FACES } = await import('../src/render/twins/head.js');
+  const { MG_FACES } = await import('../src/render/hostess/head.js');
+  const { FACE_STYLES } = await import('../src/render/hero.js');
+  const { sayMouth } = await import('../src/ui/closeup.js');
+  const OWN = { velvet: VV_FACES, waltzrondo: TWIN_FACES.rondo, waltzminuet: TWIN_FACES.minuet, marigold: MG_FACES };
+  const all = new Set([...FACE_STYLES, ...Object.values(OWN).flat()]);
+  for (const id of CLOSEUP_SCENES) {
+    assert.ok(SCENES[id], `a close-up scene is a scene: ${id}`);
+    for (const st of SCENES[id]) {
+      if (st.feel) assert.ok((OWN[st.who] ?? FACE_STYLES).includes(st.feel), `${id}: ${st.who} has the face ${st.feel}`);
+      if (st.react) assert.ok(all.has(st.react), `${id}: someone has the face ${st.react}`);
+      if (st.cutin && st.face) assert.ok(OWN[st.cutin]?.includes(st.face), `${id}: ${st.cutin} has the face ${st.face}`);
+    }
+  }
+  // the lip-sync reads the letters
+  assert.equal(sayMouth('Mud', 1, 0, 55), 'say-m');
+  assert.equal(sayMouth('On MY runner', 5, 1, 55), 'say-!');
+  assert.equal(sayMouth('Tea', 3, 0, 55), null);
 });

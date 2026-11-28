@@ -16,6 +16,7 @@ import { drawVelvetLedge } from './velvet/room.js';
 import { drawTwinsLedge, TWINS_LEDGES } from './twins/room.js';
 import { drawGardenLedge } from './moongarden/index.js';
 import { drawGalleryLedge, GALLERY_LEDGES } from './gallery/index.js';
+import { drawLibraryLedge } from './library/index.js';
 import { drawCoralShelf, drawKelpRock, drawAbyssLedge, drawTank } from './aquapalace.js';
 import { drawBooth, drawTrestle, drawGondola, drawPony, drawCarousel, drawFunFloor } from './fairground.js';
 import { drawStarBalcony, drawGantry, drawPlanet } from './starlight.js';
@@ -2628,6 +2629,8 @@ export function drawIsland(ctx, theme, p, cam, time, pi, look = null, map = null
     else if (style === 'mgTier') drawGardenLedge();
     // (the Portrait Gallery's balconies and gliding paintings, render/gallery/)
     else if (GALLERY_LEDGES.has(style)) drawGalleryLedge(ctx, x, y, w, time, style, map, cam, p);
+    // (the Library's catwalks, render/library/)
+    else if (style === 'lbWalk') drawLibraryLedge(ctx, x, y, w);
     else if (style === 'coral') drawCoralShelf(ctx, x, y, w, time, pi, map, cam);
     else if (style === 'kelprock') drawKelpRock(ctx, x, y, w, time, pi, map, cam);
     else if (style === 'abyss') drawAbyssLedge(ctx, x, y, w, time, pi, map, cam);

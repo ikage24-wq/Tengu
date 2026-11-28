@@ -481,13 +481,32 @@ function mouth(P, T, clip, kind) {
   } else if (kind === 'pout') {
     P.detail(ell(0, y + 0.6, 1.7, 1.2), SK.lip, { clip });
     P.detail(ell(-0.4, y + 0.3, 0.6, 0.3), rgba('#ffffff', 0.6), { clip });
+  } else if (kind.startsWith('say-')) {
+    // The close-ups' talking mouths, read off the letters as a line types out (ui/closeup.js): pressed
+    // on m b p, a little open, ah, oh, ee (the top teeth showing), and a shout.
+    const open = (pts, tongue = true, teeth = false) => {
+      const mo = poly(cr(pts, true, 4));
+      P.detail(mo, SK.mouth, { clip, stroke: SK.lipDk, slw: 0.4 });
+      const ys = pts.map((q) => q[1]);
+      if (teeth) P.detail(poly([[-5, Math.min(...ys) - 1], [5, Math.min(...ys) - 1], [5, Math.min(...ys) + 0.9], [-5, Math.min(...ys) + 0.9]]), '#ffffff', { clip: [mo] });
+      if (tongue) P.detail(ell(0, Math.max(...ys) - 0.5, 1.7, 0.9), rgba('#ff8ab4', 0.9), { clip: [mo] });
+    };
+    const k = kind.slice(4);
+    if (k === 'm') {
+      m([[-2.4, y + 0.4], [0, y + 0.6], [2.4, y + 0.4]], 0.9);
+      P.detail(ell(0, y + 1.5, 1.5, 0.5), rgba(SK.lip, 0.45), { clip, blur: 0.4 });
+    } else if (k === 's') open([[-2, y - 0.2], [0, y + 0.1], [2, y - 0.2], [1.5, y + 1.3], [0, y + 1.8], [-1.5, y + 1.3]]);
+    else if (k === 'a') open([[-2.6, y - 0.4], [0, y], [2.6, y - 0.4], [2, y + 2.3], [0, y + 3.2], [-2, y + 2.3]]);
+    else if (k === 'o') open([[-1.3, y - 0.1], [0, y - 0.6], [1.3, y - 0.1], [1.5, y + 1.4], [0, y + 2.5], [-1.5, y + 1.4]], false);
+    else if (k === 'e') open([[-3, y - 0.1], [0, y + 0.1], [3, y - 0.1], [2.4, y + 1.2], [0, y + 1.6], [-2.4, y + 1.2]], false, true);
+    else open([[-3.4, y - 0.2], [0, y + 0.1], [3.4, y - 0.2], [2.5, y + 3.2], [0, y + 4.2], [-2.5, y + 3.2]], true, true);
   }
 }
-export function facePiece(who, name, blink = false) {
+export function facePiece(who, name, blink = false, say = null) {
   const T = TWINS[who];
   const ex = EXPR[who][name] ?? Object.values(EXPR[who])[0];
   const { SK, s } = T;
-  return piece(`tw:face:${who}:${name}:${blink ? 1 : 0}`, [-23, -26, 23, 28], (P) => {
+  return piece(`tw:face:${who}:${name}:${blink ? 1 : 0}:${say ?? ''}`, [-23, -26, 23, 28], (P) => {
     const head = HEAD();
     P.add(head, lin(0, -23, 0, 25, [[0, SK.hi], [0.55, SK.base], [1, mixHex(SK.base, SK.sh1, 0.45)]]), true, { stroke: rgba(SK.deep, 0.35), slw: 0.5 });
     // lit from the upper right: the light across the forehead and that cheek, the shade down the other side
@@ -519,7 +538,7 @@ export function facePiece(who, name, blink = false) {
     // the nose: a soft shade on its shadow side and a tip of light
     P.detail(ell(-0.8, 12.6, 1, 1.7), rgba(SK.sh2, 0.45), { clip: head, blur: 0.5 });
     P.detail(ell(0.3, 13.6, 0.7, 0.5), rgba('#ffffff', 0.85), { clip: head });
-    mouth(P, T, head, ex.mouth);
+    mouth(P, T, head, say ?? ex.mouth);
   }, { out: T.out, lw: LWD });
 }
 
@@ -594,7 +613,8 @@ export function drawHeadFront(ctx, who, a, mode, q, flash) {
   const faces = TWIN_FACES[who];
   const f = faces.includes(q.face) ? q.face : faces[0];
   const blink = !EXPR[who][f].closed && ((t + (who === 'minuet' ? 1.7 : 0)) % 4.9) < 0.13;
-  drawPiece(ctx, facePiece(who, f, blink), mode, flash);
+  // (q.mouth: a close-up's lip-sync names the mouth outright, ui/closeup.js)
+  drawPiece(ctx, facePiece(who, f, blink, q.mouth ?? null), mode, flash);
   // (the hidden red eye, under the hair, as it opens)
   const eye = clamp(q.eye ?? 0, 0, 1);
   if (eye > 0.002 && mode === 'fill') drawRedEye(ctx, who, a, eye, q.eyeSpin ?? 0);

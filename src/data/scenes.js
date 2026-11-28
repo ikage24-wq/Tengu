@@ -1437,6 +1437,12 @@ export const HOLLOW_RADIO = {
 export const SAKURA = { seed: 57, genes: { dough: '#ffe4ec', hairColor: 'sakura' }, wear: { dress: 'elderrobe', hat: 'elderhat', face: 'fakebeard' } };
 const SAKURA_CAST = { kind: 'mochi', seed: SAKURA.seed, size: 'grown', name: 'Elder Sakura', color: '#e86f8f', genes: SAKURA.genes, wear: SAKURA.wear, idles: ['lookaround'] };
 
+// The scenes played as close-ups (ui/closeup.js, 2026-11-28, tried on the Moonlit Manor first): busts
+// on their own patterns, lip-sync, cut-ins (`cutin`), title cards (`title`), and the group walking in
+// together for a boss's entrance (`walkin`). A line's `feel` is the speaker's face for it, `react` the
+// listener's.
+export const CLOSEUP_SCENES = new Set(['manor_twins', 'manor_velvet', 'manor_marigold', 'manor_freed']);
+
 export const MANOR_SCENES = {
   manor_results: [
     { card: 'Moonlit Manor', sub: 'Rank {grade}  ·  {time}' },
@@ -1452,7 +1458,8 @@ export const MANOR_SCENES = {
   // 'away', 'chime', 'mirror', 'stepout', 'curtsy', 'reveal', 'stopped'; the room answers them,
   // render/twins/room.js; the stopped time, render/twins/fight.js.)
   manor_twins: [
-    { together: [{ act: 'waltzrondo', move: 'away', dur: 0.1 }, { act: 'waltzminuet', move: 'away', dur: 0.1 }, { place: 'waltzrondo', x: 600 }, { place: 'waltzminuet', x: 900 }, { face: 'waltzrondo', to: -1 }, { face: 'waltzminuet', to: 1 }, { cam: { x: 750, y: 236 }, dur: 2.2, zoom: 0.8 }, { walk: 'player', to: 430, speed: 90 }] },
+    { walkin: true },
+    { together: [{ act: 'waltzrondo', move: 'away', dur: 0.1 }, { act: 'waltzminuet', move: 'away', dur: 0.1 }, { place: 'waltzrondo', x: 600 }, { place: 'waltzminuet', x: 900 }, { face: 'waltzrondo', to: -1 }, { face: 'waltzminuet', to: 1 }, { cam: { x: 750, y: 236 }, dur: 2.2, zoom: 0.8 }] },
     { who: null, text: 'The ballroom lies dark and still. Only the great clock is awake, its hands creeping toward twelve...' },
     { together: [{ act: 'waltzrondo', move: 'chime', dur: 4.2 }, { act: 'waltzminuet', move: 'chime', dur: 4.2 }, { shake: 2, dur: 0.6 }] },
     { who: null, text: 'It strikes twelve. The candles light themselves, one by one, and somewhere a harp and a violin begin a waltz.' },
@@ -1460,26 +1467,33 @@ export const MANOR_SCENES = {
     { who: null, text: 'In the mirrors, two ladies are dancing. But there is no one on the floor.' },
     { together: [{ act: 'waltzrondo', move: 'stepout', dur: 1.8 }, { act: 'waltzminuet', move: 'stepout', dur: 1.8 }, { fx: 'sparkle', at: 'waltzrondo' }, { fx: 'sparkle', at: { x: 900, y: 200 } }] },
     { together: [{ act: 'waltzrondo', move: 'curtsy', dur: 1.8 }, { act: 'waltzminuet', move: 'curtsy', dur: 1.8 }] },
-    { who: 'waltzrondo', text: 'Guests? At this hour? How dreadfully—', mood: 'angry' },
-    { who: 'waltzminuet', text: '—DELIGHTFUL! Sister, look! They came all this way to dance with us!', mood: 'happy' },
-    { who: 'waltzrondo', text: 'Then they shall keep time. Ours.' },
+    { title: 'waltzrondo', with: 'waltzminuet', name: 'The Mirror Twins', epithet: 'Dame Rondo & Dame Minuet', sub: 'The Mirrored Ballroom', dur: 3 },
+    { who: 'waltzrondo', text: 'Guests? At this hour? How dreadfully—', mood: 'angry', feel: 'stern', react: 'shock' },
+    { who: 'waltzminuet', text: '—DELIGHTFUL! Sister, look! They came all this way to dance with us!', mood: 'happy', feel: 'delight', react: 'stern' },
+    { who: 'waltzrondo', text: 'Then they shall keep time. Ours.', feel: 'counting', react: 'sly' },
     { together: [{ act: 'waltzrondo', move: 'reveal', dur: 2.2 }, { act: 'waltzminuet', move: 'reveal', dur: 2.2 }, { fx: 'sparkle', at: 'waltzrondo' }] },
-    { who: 'waltzminuet', text: 'One, two... and STOP!', mood: 'happy' },
+    { cutin: 'waltzminuet', face: 'wicked', line: 'One, two...', dur: 1.5 },
+    { who: 'waltzminuet', text: 'One, two... and STOP!', mood: 'happy', feel: 'wicked', react: 'glare' },
     { together: [{ act: 'waltzrondo', move: 'stopped', dur: 1.4 }, { act: 'waltzminuet', move: 'stopped', dur: 1.4 }, { flash: '#ffd0d4' }, { cam: { x: 750, y: 236 }, dur: 1.4, zoom: 1 }] },
   ],
   // Madame Velvet, staged (restaged 2026-11-28 for her remake, render/velvet/): she's on her knees
-  // polishing her hall when you walk in; she peers over her spectacles at your boots, reads you the house
+  // polishing her hall as the group comes in (they stop where they are and watch); she peers over her spectacles at your boots, reads you the house
   // rules, jingles her ring of keys as she locks you in, and serves the tea: scalding, at your feet.
   manor_velvet: [
-    { together: [{ cam: 'velvet', dur: 1.1 }, { walk: 'player', to: 'velvet', gap: 160, speed: 110 }, { act: 'velvet', move: 'polish', dur: 2.4 }] },
+    { walkin: true },
+    { together: [{ cam: 'velvet', dur: 1.1 }, { act: 'velvet', move: 'polish', dur: 2.4 }] },
+    { title: 'velvet', epithet: 'The Head Housekeeper', sub: 'The Endless Hallway', dur: 2.8 },
     { together: [{ act: 'velvet', move: 'inspect', dur: 2.2 }, { face: 'velvet', to: 'player' }, { emote: 'velvet', kind: '!' }, { mood: 'velvet', as: 'angry' }] },
-    { who: 'velvet', text: 'Mud. On MY runner. Do you know how long it takes to beat a hundred-year-old rug?', mood: 'angry' },
+    { cutin: 'velvet', face: 'inspect', line: 'Inspection.', dur: 1.6 },
+    { who: 'velvet', text: 'Mud. On MY runner.', mood: 'angry', feel: 'scandal', react: 'nervous' },
+    { who: 'velvet', text: 'Do you know how long it takes to beat a hundred-year-old rug?', mood: 'angry', feel: 'tsk', react: 'sad' },
     { together: [{ act: 'velvet', move: 'rules', dur: 1.8 }, { emote: 'velvet', kind: 'anger', dur: 1.6 }] },
     { together: [{ emote: 'player', kind: 'sweat', dur: 1.2 }, { face: 'player', to: -1 }] },
     { face: 'player', to: 'velvet' },
-    { who: 'player', text: "We're here for the guests. They need to go home." },
+    { who: 'player', text: "We're here for the guests. They need to go home.", feel: 'determined', react: 'inspect' },
     { together: [{ act: 'velvet', move: 'keys', dur: 2 }, { shake: 2, dur: 0.25 }] },
-    { who: 'velvet', text: "Nobody leaves the party before the hostess says so. House rules. Tea, anyone? It's scalding.", mood: 'angry' },
+    { who: 'velvet', text: 'Nobody leaves the party before the hostess says so. House rules.', mood: 'angry', feel: 'smug', react: 'angry' },
+    { who: 'velvet', text: "Tea, anyone? It's scalding.", feel: 'fond', react: 'shock' },
     { act: 'velvet', move: 'tea', dur: 1 },
     { act: 'velvet', move: 'attack', dur: 0.9, async: true },
     { wait: 0.32 },
@@ -1495,24 +1509,27 @@ export const MANOR_SCENES = {
   // (Her rig acts out 'away', 'arrive', 'curtsey' and her casts by name.)
   manor_marigold: [
     { cast: 'sakura', x: 1460, facing: -1, ...SAKURA_CAST },
-    { together: [{ act: 'marigold', move: 'away', dur: 0.1 }, { cam: { x: 800, y: 230 }, dur: 2.2 }, { walk: 'player', to: 'marigold', gap: 170, speed: 100 }] },
+    { walkin: true },
+    { together: [{ act: 'marigold', move: 'away', dur: 0.1 }, { cam: { x: 800, y: 230 }, dur: 2.2 }] },
     { who: null, text: 'The roof, under a moon far too big. A table laid for two. One tiny guest, asleep on her feet.' },
     { who: null, text: 'A marigold petal drifts down out of the moonlight. Then another. Then a hundred.' },
     { together: [{ act: 'marigold', move: 'arrive', dur: 3.2 }, { fx: 'petals', at: 'marigold', top: true, n: 30 }, { cam: 'marigold', up: 50, dur: 3 }, { mood: 'marigold', as: 'happy' }] },
     { together: [{ act: 'marigold', move: 'lanterns', dur: 1.8 }, { fx: 'sparkle', at: 'marigold', top: true, n: 14 }, { fx: 'notes', at: 'marigold', top: true, n: 6 }] },
     { together: [{ act: 'marigold', move: 'curtsey', dur: 1.6 }, { face: 'marigold', to: 'player' }, { fx: 'petals', at: 'marigold', top: true }] },
     { together: [{ act: 'marigold', move: 'clap', dur: 1.2 }, { emote: 'marigold', kind: 'heart', dur: 1.6 }, { cam: 'marigold', up: 30, dur: 0.8 }] },
-    { who: 'marigold', text: 'GUESTS! Sakura, look! More guests!' },
+    { title: 'marigold', epithet: 'The Hostess of Moonlit Manor', sub: 'The Roof', dur: 2.8 },
+    { who: 'marigold', text: 'GUESTS! Sakura, look! More guests!', mood: 'happy', feel: 'delighted', react: 'shock' },
     { together: [{ cam: 'sakura', up: 16, dur: 1 }, { emote: 'sakura', kind: 'zzz', dur: 1.4 }] },
-    { who: 'sakura', text: "...that's nice, dear. May I go home now?" },
-    { who: 'marigold', text: "Home? The party's only just started!" },
-    { who: 'sakura', text: 'It started on festival night.' },
+    { who: 'sakura', text: "...that's nice, dear. May I go home now?", react: 'pleading' },
+    { who: 'marigold', text: "Home? The party's only just started!", feel: 'pleading' },
+    { who: 'sakura', text: 'It started on festival night.', react: 'wistful' },
     { together: [{ cam: ['player', 'marigold'], up: 20, dur: 0.9 }, { mood: 'marigold', as: 'sad' }, { act: 'marigold', move: 'twelve', dur: 3.2 }, { fx: 'petals', at: 'marigold', top: true, n: 8 }] },
-    { who: 'marigold', text: 'A hundred years of parties. Nobody ever came. Then she did.', mood: 'sad' },
-    { who: 'player', text: 'She wants to go home, Lady Marigold.' },
-    { who: 'marigold', text: "...Then dance with me. Keep up with my waltz, and I'll think about it.", mood: 'sad' },
+    { who: 'marigold', text: 'A hundred years of parties. Nobody ever came. Then she did.', mood: 'sad', feel: 'teary', react: 'sad' },
+    { who: 'player', text: 'She wants to go home, Lady Marigold.', feel: 'determined', react: 'wistful' },
+    { who: 'marigold', text: "...Then dance with me. Keep up with my waltz, and I'll think about it.", mood: 'sad', feel: 'wistful', react: 'nervous' },
     { together: [{ mood: 'marigold', as: 'happy' }, { act: 'marigold', move: 'partners', dur: 2.2 }, { walk: 'marigold', to: 'player', gap: 90, speed: 50 }, { fx: 'notes', at: 'marigold', top: true }, { emote: 'player', kind: 'sweat', dur: 1.2 }] },
-    { who: 'marigold', text: 'One, two, THREE!', mood: 'happy' },
+    { who: 'marigold', text: 'One, two, THREE!', mood: 'happy', feel: 'delighted', react: 'shock' },
+    { cutin: 'marigold', face: 'delighted', line: 'Keep up!', dur: 1.4 },
     { act: 'marigold', move: 'attack', dur: 1, async: true },
     { wait: 0.35 },
     { together: [{ flash: '#fff2c8' }, { fx: 'petals', at: 'marigold', n: 36 }, { shake: 2, dur: 0.4 }, { walk: 'player', away: 'marigold', by: 30, speed: 150 }] },
@@ -1525,14 +1542,14 @@ export const MANOR_SCENES = {
     { cast: 'sakura', x: 1460, facing: -1, ...SAKURA_CAST },
     { together: [{ free: 'marigold', as: 'sad' }, { cam: ['marigold', 'player'], dur: 1.2 }, { walk: 'player', to: 'marigold', gap: 80, speed: 70 }] },
     { together: [{ face: 'player', to: 'marigold' }, { face: 'marigold', to: 'player' }] },
-    { who: 'marigold', text: '...You kept up. Every single step.', mood: 'sad' },
+    { who: 'marigold', text: '...You kept up. Every single step.', mood: 'sad', feel: 'teary', react: 'proud' },
     { together: [{ walk: 'sakura', to: 'marigold', gap: 60, speed: 50 }, { jump: 'sakura', height: 14 }, { emote: 'sakura', kind: 'heart' }] },
     { who: 'sakura', text: 'Best party I was ever stuck at. Truly.' },
     { together: [{ act: 'marigold', move: 'sway', amp: 0.08, speed: 2, dur: 2 }, { fx: 'petals', at: 'marigold', top: true, n: 6 }] },
-    { who: 'marigold', text: '...Could you... come again next year?', mood: 'sad' },
+    { who: 'marigold', text: '...Could you... come again next year?', mood: 'sad', feel: 'pleading' },
     { who: 'sakura', text: 'Send an invitation. A proper one. Everybody loves an invitation.' },
     { together: [{ mood: 'marigold', as: 'happy' }, { jump: 'marigold', height: 16 }, { emote: 'marigold', kind: 'heart', dur: 1.6 }, { fx: 'notes', at: 'marigold', top: true }] },
-    { who: 'marigold', text: "I'll write a hundred! A THOUSAND! Oh, I need more ink.", mood: 'happy' },
+    { who: 'marigold', text: "I'll write a hundred! A THOUSAND! Oh, I need more ink.", mood: 'happy', feel: 'delighted', react: 'giggle' },
     { together: [{ act: 'marigold', move: 'fade', dur: 2.6 }, { fx: 'petals', at: 'marigold' }] },
     { who: null, text: 'Lady Marigold waltzes off into the moonlight, humming, to find some ink.' },
     { hide: 'sakura', dur: 0.4 },
@@ -1559,7 +1576,7 @@ export const MANOR_RADIO = {
   'enter:manor1': ['Lanterns! Three of them in the garden. Light them so I can see you!', 'Mind the fountains: they spout when they please. Use them to get up the terraces!'],
   'enter:manor2': ["The gallery. Her Ladyship's family, all four of them, and none of them ever smiled.", 'See the big painting? Set each little portrait to what they hold in it. Guess wrong and they sulk... and send a maid after you!'],
   'enter:manor3': ["The ballroom! Dame Rondo and Dame Minuet, the twins, dancing since before I was born. One on the floor, one hanging from the ceiling, and you can only reach the one down here. And watch that clock: when it stops, so do you!"],
-  'enter:manor4': ['Books flying about again. Catch the three lost ones. And hold on to something when the pages blow!'],
+  'enter:manor4': ['Books flying about again! Catch the three lost ones and put each back in its own gap. They glow, you can\'t miss them.', 'And when the pages blow, hold Down, or you\'ll lose the book!'],
   'enter:manor5': ["The long hall. Madame Velvet's trolley... when it starts rolling, you RUN. Levers open the doors!"],
   'enter:manor6': ["The roof. She's up there, with poor Elder Sakura. Be gentle... she's only lonely."],
   'clear:manor1': ['Ooh, lovely lanterns. Go on in. Wipe your feet.'],

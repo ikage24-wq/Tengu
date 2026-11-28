@@ -1073,6 +1073,8 @@ function pose(m, a, out, c) {
     if (c === 'rules') q.talk = cw * (0.5 + 0.5 * Math.sin(t * 12));
   }
   if (m.faceTest) q.face = m.faceTest;
+  // (a close-up's lip-sync names her mouth outright: ui/closeup.js)
+  if (m.sayMouth) q.mouth = m.sayMouth;
   springs(m, a, out, st, dt);
   q.bunBob = (a.vvBun ?? 0) * 0.8;
 }

@@ -1579,6 +1579,7 @@ function makeTwin(who) {
     else if (hurt) face = 'hurt';
     if (face) q.face = face;
     if (m.faceTest) q.face = m.faceTest;
+    if (m.sayMouth) q.mouth = m.sayMouth;
     handRig(m, a, st, dt, walk, dead, beat, hands);
     q.jig = jolt(m, a, st, dt);
     // the gown's gores, each lagging a little more than the last, swinging after her sway and steps

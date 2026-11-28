@@ -520,6 +520,23 @@ function mouth(P, clip, kind) {
     P.stroke([[-2.6, my + 0.6], [2.6, my + 0.6]], rgba(SK.lipDk, 0.5), 0.3, { clip: p });
   } else if (kind === 'wave') {
     lips([[-2.8, my + 0.4], [-1.4, my - 0.4], [0, my + 0.4], [1.4, my - 0.4], [2.8, my + 0.4]], () => 0.45);
+  } else if (kind.startsWith('say-')) {
+    // The close-ups' talking mouths, read off the letters as a line types out (ui/closeup.js): pressed
+    // on m b p, a little open, ah, oh, ee (the top teeth showing), and a shout.
+    const k = kind.slice(4);
+    if (k === 'm') {
+      lips([[-2.4, my + 0.1], [0, my + 0.3], [2.4, my + 0.1]], swell(0.55, 0.12));
+      under(0.4);
+    } else if (k === 's') open([[-2, my - 0.4], [0, my - 0.3], [2, my - 0.4], [1.6, my + 1], [0, my + 1.5], [-1.6, my + 1]]);
+    else if (k === 'a') open([[-2.6, my - 0.5], [0, my - 0.4], [2.6, my - 0.5], [2.1, my + 2.2], [0, my + 3.2], [-2.1, my + 2.2]]);
+    else if (k === 'o') open([[-1.3, my - 0.3], [0, my - 0.8], [1.3, my - 0.3], [1.5, my + 1.4], [0, my + 2.5], [-1.5, my + 1.4]], false);
+    else if (k === 'e') {
+      const p = smooth([[-3, my - 0.3], [0, my - 0.4], [3, my - 0.3], [2.4, my + 1.1], [0, my + 1.5], [-2.4, my + 1.1]], 4);
+      P.detail(p, SK.mouth, { clip, stroke: SK.lipDk, slw: 0.45 });
+      const t = new Path2D();
+      t.rect(-5, my - 1, 10, 1.3);
+      P.detail(t, '#ffffff', { clip: [clip, p] });
+    } else open([[-3.2, my - 0.6], [0, my - 0.3], [3.2, my - 0.6], [2.4, my + 2.8], [0, my + 3.8], [-2.4, my + 2.8]]);
   } else if (kind === 'talk1') {
     open([[-2, my - 0.4], [0, my - 0.3], [2, my - 0.4], [1.6, my + 1], [0, my + 1.5], [-1.6, my + 1]]);
   } else if (kind === 'talk2') {
@@ -575,7 +592,7 @@ export function facePiece(name, blink = false, talk = 0) {
     }
     brows(P, head, ex.brow);
     nose(P, head);
-    mouth(P, head, talk ? `talk${talk}` : ex.mouth);
+    mouth(P, head, typeof talk === 'string' ? talk : talk ? `talk${talk}` : ex.mouth);
   }, { out: OUT, lw: LWD });
 }
 
@@ -620,7 +637,8 @@ export function drawHeadFront(ctx, a, mode, q, flash) {
   const t = a.t ?? 0;
   const f = MG_FACES.includes(q.face) ? q.face : 'gracious';
   const blink = (f === 'gracious' || f === 'delighted' || f === 'focus' || f === 'wistful') && ((t + (a.mo?.uid ?? 0) * 0.41) % 4.7) < 0.13;
-  const talk = (q.talk ?? 0) > 0.05 ? 1 + (Math.sin(t * 15) > 0.2 ? 1 : 0) : 0;
+  // (q.mouth: a close-up's lip-sync names the mouth outright, ui/closeup.js)
+  const talk = q.mouth ? q.mouth : (q.talk ?? 0) > 0.05 ? 1 + (Math.sin(t * 15) > 0.2 ? 1 : 0) : 0;
   drawPiece(ctx, facePiece(f, blink, talk), mode, flash);
   for (const s of [-1, 1]) {
     const r = [s * 18.2, -12];

@@ -31,7 +31,7 @@ import { botChat, sayOneOf } from './chatlog.js';
 import { placeInGroup, focusOf, behindSide, shared, callout as callOut } from './botfight.js';
 import { loadMap, killMob } from './world.js';
 import { radio, roomSetup, tickRoom, cheerOf, capperPhases, sporeSprout, pillarHit, boarPhases, gnarlPhases, GNARL_WORDS, hollowCalmed, floodComing, onFloor } from './hollow.js';
-import { MANOR_MECHS, MANOR_CHANNEL, manorSetup, tickManor, manorBoss, manorHitMul, manorKilled, turnPortrait, checkPortraits, portraitWant, CREST, FAMILY } from './manor.js';
+import { MANOR_MECHS, MANOR_CHANNEL, manorSetup, tickManor, manorBoss, manorHitMul, manorKilled, turnPortrait, checkPortraits, portraitWant, CREST, FAMILY, shelveBook, carrying, BOOK_SIGNS } from './manor.js';
 import { AQUA_MECHS, AQUA_CHANNEL, aquaSetup, tickAqua, aquaBoss, aquaHitMul, aquaKilled, openClam, bellWords } from './aquarium.js';
 import { CARNIVAL_MECHS, CARNIVAL_CHANNEL, carnivalSetup, tickCarnival, carnivalBoss, carnivalHitMul, carnivalKilled } from './carnival.js';
 import { OBS_MECHS, OBS_CHANNEL, obsSetup, tickObs, obsBoss, obsHitMul, obsKilled, pressLamp, lampsLit } from './observatory.js';
@@ -40,6 +40,7 @@ import { VOLCANO_MECHS, VOLCANO_CHANNEL, volcanoSetup, tickVolcano, volcanoBoss,
 import { THEATRE_MECHS, THEATRE_CHANNEL, theatreSetup, tickTheatre, theatreBoss, theatreHitMul, theatreKilled, pressCue, cueCount, nextCue } from './theatre.js';
 import { WHALE_MECHS, WHALE_CHANNEL, whaleSetup, tickWhale, whaleBoss, whaleHitMul, whaleKilled, tendBloom, bloomOpen } from './skywhale.js';
 import { playScene } from './story.js';
+import { SCENES } from '../data/story.js';
 import { SETS, SET_SLOTS, setPieceId } from '../data/sets.js';
 import { today } from '../core/quests.js';
 import { HARD_PARTY, CLEAR_TOKENS } from '../data/coop.js';
@@ -49,6 +50,8 @@ const pick = (list, rng = Math.random) => list[Math.floor(rng() * list.length)];
 
 const AGGRO = 110; // how close you can get to a pack before it notices you
 const BOSS_AGGRO = 190;
+// How long each disguise takes to give itself away (render/manorlurk.js plays it).
+export const LURK_TIME = { hedge: 1.1, lamp: 1.2, frame: 1.3, alcove: 1.5, sewing: 1.1, cup: 1.0, dust: 1.2 };
 const LEASH = 50; // how far an idle monster strays from its spot
 const STAND_UP = 4; // seconds after a fight before the fallen get back up on their own
 const WIPE_DELAY = 2.5;
@@ -364,7 +367,7 @@ export function portalSealed(world, portal) {
 
 const CHANNEL = { glowcap: 1, cage: 1.5, ...MANOR_CHANNEL, ...AQUA_CHANNEL, ...CARNIVAL_CHANNEL, ...OBS_CHANNEL, ...VOLCANO_CHANNEL, ...THEATRE_CHANNEL, ...WHALE_CHANNEL };
 // What the log says when someone finishes one (the cages and portraits have their own).
-const DONE_LINE = { glowcap: ['lit a glowcap', '#ffe9a0'], lantern: ['lit a garden lantern', '#ffe9a0'], book: ['caught a lost book', '#c9b6ff'], lever: ['pulled a door lever', '#ffd66b'], coral: ['lit a lantern coral', '#9fe8ff'], clam: ['opened a giant clam', '#ffe6f2'], fishtank: ['let the fish out of a tank', '#9fe6f6'], windbox: ['wound a music box', '#ffd36b'], prize: ['popped a prize balloon', '#ff9ab8'], starlamp: ['lit the last star lamp', '#fff3a6'], starlamp1: ['lit a star lamp', '#fff3a6'], crystal: ['gathered a sugar crystal', '#ff9ad8'], dispenser: ['finished the recipe', '#ffd36b'], ticket: ['found a lost ticket', '#ffd0e4'], cue: ['hit the last cue', '#ffe08a'], mooring: ['tied down a mooring', '#c8a070'], airbloom: ['tended an air-bloom', '#9fe8ff'] };
+const DONE_LINE = { glowcap: ['lit a glowcap', '#ffe9a0'], lantern: ['lit a garden lantern', '#ffe9a0'], book: ['shelved a lost book', '#c9b6ff'], lever: ['pulled a door lever', '#ffd66b'], coral: ['lit a lantern coral', '#9fe8ff'], clam: ['opened a giant clam', '#ffe6f2'], fishtank: ['let the fish out of a tank', '#9fe6f6'], windbox: ['wound a music box', '#ffd36b'], prize: ['popped a prize balloon', '#ff9ab8'], starlamp: ['lit the last star lamp', '#fff3a6'], starlamp1: ['lit a star lamp', '#fff3a6'], crystal: ['gathered a sugar crystal', '#ff9ad8'], dispenser: ['finished the recipe', '#ffd36b'], ticket: ['found a lost ticket', '#ffd0e4'], cue: ['hit the last cue', '#ffe08a'], mooring: ['tied down a mooring', '#c8a070'], airbloom: ['tended an air-bloom', '#9fe8ff'] };
 
 function objectNear(world, body, reach = 26) {
   const room = world.dungeon?.room;
@@ -376,12 +379,18 @@ function objectNear(world, body, reach = 26) {
 export function dungeonInteract(world) {
   const o = objectNear(world, world.body);
   if (!o) return false;
+  if (o.kind === 'book' && !bookFor(world.dungeon.room, o, 'you')) return false;
   if (world.dungeon.room.objects.some((x) => x.engagedBy && x !== o)) return true;
   world.channel = { obj: o, t: o.progress * CHANNEL[o.kind], dur: CHANNEL[o.kind], x: world.body.x };
   return true;
 }
 
-function finish(world, o, who) {
+// Whether member `id` can use book `o`: their own (at its gap), or a flying one while carrying nothing.
+function bookFor(room, o, id) {
+  return o.carrier ? o.carrier === id : !carrying(room, id);
+}
+
+function finish(world, o, who, id = 'you') {
   // A candy goes in the pot; the room is done once the recipe is exact.
   if (o.kind === 'dispenser' && !addCandy(world, o)) {
     world.juice.push({ type: 'loot', x: o.x, y: o.y - 30, color: '#ffd36b' });
@@ -403,6 +412,11 @@ function finish(world, o, who) {
   if (o.kind === 'clam' && !openClam(world, o)) return;
   // Queen Coralie's fish tanks: when they were let out (render/aquarium.js swirls them away).
   if (o.kind === 'fishtank') o.openAt = world.now;
+  // A lost book: caught (it follows its carrier), or shelved by its carrier at its gap.
+  if (o.kind === 'book' && !shelveBook(world, o, id, who)) {
+    world.juice.push({ type: 'loot', x: o.fx ?? o.x, y: (o.fy ?? o.y) - 30, color: '#c9b6ff' });
+    return;
+  }
   // A portrait turns to its next picture; it checks itself a moment later (checkPortraits), which
   // comes back here with `checked` to lock it.
   if (o.kind === 'portrait' && !o.checked) {
@@ -466,7 +480,7 @@ function tickChannels(world, dt, group) {
     o.progress = Math.max(o.progress, Math.min(1, br.taskT / CHANNEL[o.kind]));
     if (!g.bot.attack) g.bot.attack = { pose: 'pray', t: 0, dur: 0.6 };
     if (br.taskT >= CHANNEL[o.kind]) {
-      finish(world, o, g.name);
+      finish(world, o, g.name, g.id);
       br.task = null;
       br.taskT = 0;
     }
@@ -582,14 +596,20 @@ function engage(world, m, by = null) {
   if (!m.engaged) {
     const pack = m.spawn?.pack;
     const list = pack ? world.mobs.filter((o) => o.spawn?.pack === pack && o.hp > 0 && !o.engaged) : [m];
-    for (const o of list) {
+    list.forEach((o, k) => {
+      // (One waiting disguised as part of the room gives itself away first, its pack a beat apart:
+      // the Moonlit Manor's residents, data/maps.js lurkAt, render/manorlurk.js.)
+      if (o.spawn?.lurk && !o.revealed) {
+        o.revealed = true;
+        o.appear = { t: 0, delay: k * 0.18, dur: LURK_TIME[o.spawn.lurk] ?? 1.2 };
+      }
       o.engaged = true;
       o.threat ??= {};
       o.x1 = o.fx1 ?? o.x1;
       o.x2 = o.fx2 ?? o.x2;
       o.atkT = between(0.5, 1.1);
       if (by) o.threat[by] = Math.max(o.threat[by] ?? 0, 1);
-    }
+    });
     if (m.def.boss) {
       callout(world, m.def.name, BOSS_LINES[m.def.mech] ?? '');
       // Each boss meets the group with a scene, once a run.
@@ -597,11 +617,65 @@ function engage(world, m, by = null) {
       run.met ??= {};
       if (!run.met[m.def.mech]) {
         run.met[m.def.mech] = true;
-        playScene(world, `${run.id}_${m.def.mech}`);
+        // The whole group is set down at once on a safe spot to watch it together (the player,
+        // 2026-11-28: "Players need to instantly teleport and stop on a safe spot to watch the
+        // entrance"), turned to face the boss, the helpers' plans dropped.
+        // (Or, for a scene that opens with the group walking in, set down a little way back and
+        // walked in together: the scene's `walkin`, world/director.js.)
+        const id = `${run.id}_${m.def.mech}`;
+        const walk = Boolean(SCENES[id]?.slice(0, 3).some((st) => st.walkin));
+        haltForScene(world, m, walk);
+        playScene(world, id);
+        // (dark from the very first frame, so nobody is seen stepping back)
+        if (walk && world.cine) world.cine.fade = { a: 1, color: '#140a1c' };
       }
     }
   }
   if (by) m.threat[by] = Math.max(m.threat[by] ?? 0, 1);
+}
+
+// Where the group watches a boss's entrance from: on the boss's own floor, a fair way back from it on
+// the side the group came from (the map can name its own, `watchSpot: { x }`), clear of furniture and
+// ledges. Each member stands a step behind the one before.
+const WATCH_BACK = 230;
+const WATCH_GAP = 30;
+function haltForScene(world, m, walkIn = false) {
+  const nav = navOf(world.map);
+  const run = world.dungeon;
+  const floor = nav.surfaces[surfaceBelow(nav, m.x, m.y - 4)] ?? nav.surfaces[nav.ground];
+  const group = groupOf(world).filter((g) => g.body);
+  const you = group.find((g) => g.id === 'you');
+  const side = Math.sign((you?.body.x ?? m.x - 1) - m.x) || -1;
+  const clampX = (x) => Math.max(floor.x1 + 16, Math.min(floor.x2 - 16, x));
+  const spot = clampX(world.map.watchSpot?.x ?? m.x + side * WATCH_BACK);
+  // the player in front, the helpers lined up behind (further from the boss)
+  const order = [...group].sort((p, q) => (p.id === 'you' ? -1 : q.id === 'you' ? 1 : 0));
+  if (walkIn) world.walkIn = { side, bossX: m.x, clamp: clampX, floorY: (x) => floor.yAt(x), members: [] };
+  order.forEach((g, i) => {
+    const b = g.body;
+    const x = clampX(spot + side * WATCH_GAP * i);
+    if (walkIn) world.walkIn.members.push({ body: b, to: x });
+    else if (Math.abs(b.x - x) > 4 || Math.abs(b.y - floor.yAt(x)) > 2) {
+      world.juice.push({ type: 'loot', x: b.x, y: b.y - 24, color: '#f4eaff' });
+      world.juice.push({ type: 'loot', x, y: floor.yAt(x) - 24, color: '#f4eaff' });
+    }
+    b.x = x;
+    b.y = floor.yAt(x);
+    b.vx = 0;
+    b.vy = 0;
+    b.rope = null;
+    b.onGround = true;
+    b.dropTimer = 0;
+    b.facing = Math.sign(m.x - x) || b.facing;
+    const br = g.bot?.brain;
+    if (br) {
+      br.goal = null;
+      br.path = null;
+    }
+  });
+  // nothing left waiting to go off on them
+  if (run) run.zones = run.zones.filter((z) => z.from === m);
+  world.channel = null;
 }
 
 const BOSS_LINES = {
@@ -936,6 +1010,16 @@ function fight(world, m, up, dt) {
   m.flash = Math.max(0, m.flash - dt);
   m.age += dt;
   m.lunge = Math.max(0, (m.lunge ?? 0) - dt);
+  // (Giving itself away, out of its disguise: it acts once it's out.)
+  if (m.appear) {
+    m.appear.t += dt;
+    m.phase += dt;
+    if (m.appear.t < m.appear.delay + m.appear.dur) {
+      m.state = 'idle';
+      return;
+    }
+    m.appear = null;
+  }
   // (Knocked up or pulled out of the floor mid-burrow: dug up, the burrow's over.)
   if (m.move?.kind === 'burrow' && (m.air > 0 || m.airV > 0 || m.yank)) m.move = null;
   if (tickYank(m, dt) || tickAir(m, dt) || tickHop(m, dt)) return;
@@ -1633,7 +1717,7 @@ export function leaderAct(world, msg, id) {
     for (const g of groupOf(world)) if (g.id !== id && isUp(world, g) && inBox(g.body, msg.box)) giveBuff(world, g, msg.id, msg.name, msg.params.buff, msg.params.duration);
   } else if (msg.op === 'obj') {
     const o = world.dungeon.room.objects.find((x) => x.id === msg.i);
-    if (o && !o.done) finish(world, o, me.name);
+    if (o && !o.done) finish(world, o, me.name, id);
   }
 }
 
@@ -1649,6 +1733,12 @@ export function joinRun(world, msg) {
 function idle(m, dt, now) {
   m.flash = Math.max(0, m.flash - dt);
   m.age += dt;
+  // (still in its disguise: it keeps its place, part of the room, until someone comes near)
+  if (m.spawn?.lurk && !m.revealed) {
+    m.phase += dt;
+    m.state = 'idle';
+    return;
+  }
   if (tickYank(m, dt) || tickAir(m, dt)) return;
   m.phase += dt;
   if (m.def.speed <= 0) return;
@@ -1908,8 +1998,9 @@ function thinkRole(bot, world, rng) {
       return;
     }
     const busy = new Set(group.filter((g) => g.bot && g.bot !== bot).map((g) => g.bot.brain?.task));
-    const todo = room.objects.filter((o) => !o.done && !busy.has(o) && safe(o.x) && world.channel?.obj !== o && nextClam(room, o, world.now, world) && !(o.kind === 'portrait' && o.face === portraitWant(room, o)));
-    const o = role === 'dps' ? nearest(todo, body) : null;
+    const todo = room.objects.filter((o) => !o.done && !busy.has(o) && safe(o.x) && world.channel?.obj !== o && nextClam(room, o, world.now, world) && !(o.kind === 'portrait' && o.face === portraitWant(room, o)) && (o.kind !== 'book' || bookFor(room, o, me.id)));
+    // (a book they carry first: off to its gap)
+    const o = carrying(room, me.id) ?? (role === 'dps' ? nearest(todo, body) : null);
     if (o) {
       br.task = o;
       br.goal = goalAt(world, o.x, o.y, 'fight');

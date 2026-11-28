@@ -21,6 +21,8 @@ import { drawPaintedCrystalCave } from './cavecrystal.js';
 import { drawPaintedManorRoof } from './manorhill.js';
 import { drawGardenBack, drawGardenGround } from './moongarden/index.js';
 import { drawGalleryBack, drawGalleryGround, drawVelvetCord } from './gallery/index.js';
+import { drawLibraryBack, drawLibraryGround, drawLibraryLadder } from './library/index.js';
+import { drawHallBack, drawHallGround } from './hallway/index.js';
 import { drawGateBack, drawGateGround, drawGateLife } from './manorgate/index.js';
 import { drawPaintedAquaGate, drawPaintedAquaKelp, drawPaintedAquaHall, drawPaintedAquaAbyss, drawPaintedTidePier } from './aquapalace.js';
 import { drawPaintedFairGate, drawPaintedMidway, drawPaintedCoasterYard, drawPaintedFerrisWheel } from './fairground.js';
@@ -5188,6 +5190,11 @@ function drawRopes(ctx, map, cam, time = 0) {
       drawVine(ctx, r, cam, time);
       continue;
     }
+    // (the Library's rolling ladders, render/library/)
+    if (ropeLook === 'library') {
+      drawLibraryLadder(ctx, r, cam);
+      continue;
+    }
     // (the Portrait Gallery's velvet bell-pull cords, render/gallery/)
     if (ropeLook === 'velvet') {
       drawVelvetCord(ctx, r, cam, time);
@@ -5872,6 +5879,10 @@ BEHIND_GROUND.push(drawGateGround);
 BEHIND_GROUND.push(drawGardenGround);
 // (the Portrait Gallery's hall: render/gallery/.)
 BEHIND_GROUND.push(drawGalleryGround);
+// (the Library's hall: render/library/.)
+BEHIND_GROUND.push(drawLibraryGround);
+// (the Endless Hallway's corridor: render/hallway/.)
+BEHIND_GROUND.push(drawHallGround);
 // Backdrops of their own (the Mochi race courses: render/courseart.js), registered by the code
 // that draws them so this file needn't load it: { far(ctx, t, cam, width, y0, time), mid(...) },
 // each returning true if it drew that plane for this look.
@@ -5911,6 +5922,8 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
     else if (t.painted === 'manorgate') drawGateBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'moongarden') drawGardenBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'gallery') drawGalleryBack(g, t, cam, width, height, time, layerY, air, map);
+    else if (t.painted === 'library') drawLibraryBack(g, t, cam, width, height, time, layerY, air, map);
+    else if (t.painted === 'hallway') drawHallBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'manorroof') drawPaintedManorRoof(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'aquagate') drawPaintedAquaGate(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'aquakelp') drawPaintedAquaKelp(g, t, cam, width, height, time, layerY, air, map);
@@ -5957,7 +5970,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
       veil = null;
     }
     // (A painted backdrop lays its own haze at each plane's foot.)
-    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
+    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
   };
   backdrop(ctx);
   drawDrift(ctx, t, cam, width, height, time, 'back');

@@ -5,14 +5,15 @@
 // Mirrored Ballroom, the Mirror Twins' own room, is in render/twins/room.js.
 // (x, y) is the bottom center on the floor; `time` (seconds) animates.
 
-import { R, E, T, F, sprite, blit, mix, snap } from './pixel.js';
+import { R, E, T, F } from './pixel.js';
 import { art, place, BEHIND_GROUND } from './scenery.js';
 import { drawVelvetHall, drawVelvetDoors } from './velvet/room.js';
 import { drawMarigoldRoof, drawMarigoldFront } from './hostess/room.js';
 import { drawTwinsHall, drawTwinsFloor } from './twins/room.js';
 import { drawGardenLife, drawGardenLantern } from './moongarden/index.js';
 import { drawGalleryPortrait } from './gallery/index.js';
-import { trolleyArt } from './mobs/manorboss.js';
+import { drawLibraryBook, drawLibraryStorm } from './library/index.js';
+import { drawHallLever, drawHallTrolley, noteHall } from './hallway/index.js';
 import { doorOpen } from '../world/manor.js';
 import { drawMochiAnim } from './mochi-anim.js';
 import { rollMochi } from '../data/mochi-genes.js';
@@ -61,67 +62,10 @@ function shadow(ctx, x, y, rx) {
 
 // ---------- Lost books ----------
 
-function bookArt(open, c) {
-  return art(`mn-book|${open}|${c}`, 24, 18, () => {
-    const cover = c;
-    const page = '#fff8ec';
-    // The covers flap like wings: open (pages fanning) or near-closed.
-    const k = open / 2;
-    return [
-      T([[12, 14], [1, 6 + k * 8], [3, 2 + k * 8], [12, 9]], cover), T([[12, 14], [23, 6 + k * 8], [21, 2 + k * 8], [12, 9]], cover),
-      F(T([[12, 13], [3, 6 + k * 7], [4.4, 3.4 + k * 7], [12, 9.6]], page)), F(T([[12, 13], [21, 6 + k * 7], [19.6, 3.4 + k * 7], [12, 9.6]], page)),
-      F(R(11.4, 8, 1.2, 7, mix(cover, '#000000', 0.25))),
-      F(E(8, 7 + k * 6, 0.8, 0.8, '#3a2d4f')), F(E(16, 7 + k * 6, 0.8, 0.8, '#3a2d4f')),
-    ];
-  });
-}
-function drawBook(ctx, x, y, o, time) {
-  const c = ['#ff8fb8', '#7fb8ff', '#9ad8a0'][o.id % 3];
-  if (o.done) return;
-  const bob = Math.sin(time * 3 + o.id) * 3;
-  const flap = Math.round((Math.sin(time * 10 + o.id) + 1));
-  shadow(ctx, x, y, 7);
-  glow(ctx, x, y - 30 + bob, 20, '#fff6dc', 0.35);
-  place(ctx, bookArt(flap, c), x, y - 22 + bob);
-  // Loose pages trailing behind it.
-  ctx.save();
-  ctx.globalAlpha = 0.7;
-  ctx.fillStyle = '#fff8ec';
-  for (let k = 0; k < 2; k++) {
-    const u = (time * 0.8 + k * 0.5 + o.id) % 1;
-    ctx.fillRect(Math.round(x - 10 - u * 16), Math.round(y - 30 + bob + Math.sin(u * 8) * 4 + u * 10), 3, 2);
-  }
-  ctx.restore();
-}
+// (the Library's lost books, rebuilt with it 2026-11-28: render/library/)
 
 // ---------- Levers and doors ----------
-
-function leverArt(on) {
-  return art(`mn-lever|${on}`, 20, 34, () => [
-    R(4, 26, 12, 8, '#5a4a7a'), F(R(4, 26, 12, 2, '#8a7aa8')),
-    T(on ? [[9, 28], [11, 28], [18, 12], [16, 11]] : [[9, 28], [11, 28], [4, 12], [2, 13]], '#c8b4e6'),
-    E(on ? 17 : 3, 11, 3, 3, on ? '#7fe0a0' : '#ff8fa8'), F(E(on ? 16 : 2, 10, 1, 1, '#ffffff')),
-  ]);
-}
-function drawLever(ctx, x, y, on, time) {
-  shadow(ctx, x, y, 8);
-  if (!on) glow(ctx, x - 7, y - 24, 14, '#ffb3cf', 0.3 + 0.2 * Math.sin(time * 5));
-  place(ctx, leverArt(on), x, y);
-}
-function doorArt(open) {
-  return art(`mn-door|${open}`, 48, 110, () => {
-    const wood = '#7a4a8a';
-    const out = [R(0, 0, 48, 6, '#5a3e6a'), R(0, 0, 6, 110, '#5a3e6a'), R(42, 0, 6, 110, '#5a3e6a'), T([[0, 6], [24, -8], [48, 6]], '#5a3e6a')];
-    if (!open) {
-      out.push(R(6, 6, 18, 104, wood), R(24, 6, 18, 104, mix(wood, '#000000', 0.1)));
-      for (const yy of [20, 56, 88]) out.push(F(R(9, yy, 12, 18, mix(wood, '#ffffff', 0.15))), F(R(27, yy, 12, 18, mix(wood, '#ffffff', 0.08))));
-      out.push(E(21, 64, 1.6, 1.6, GOLD), E(27, 64, 1.6, 1.6, GOLD));
-    } else {
-      out.push(T([[6, 6], [12, 10], [12, 106], [6, 110]], wood), T([[42, 6], [36, 10], [36, 106], [42, 110]], mix(wood, '#000000', 0.1)));
-    }
-    return out;
-  });
-}
+// (the Endless Hallway's, rebuilt with its corridor 2026-11-28: render/hallway/)
 
 // ---------- Elder Sakura's tea table ----------
 // A little round table on the roof, laid for two: a lace cloth, a cake stand, the teapot and two
@@ -184,11 +128,8 @@ export function drawManorBack(ctx, world, cam, time) {
   if (map.teaParty) drawTeaParty(ctx, world, cam, time);
   if (map.id === 'manor5') drawVelvetDoors(ctx, world, cam, time);
   if (map.id === 'manor6') drawMarigoldFront(ctx, world, cam, time);
-  for (const d of map.doors ?? []) {
-    const x = d.x - cam.x;
-    if (x < -60 || x > 700) continue;
-    place(ctx, doorArt(doorOpen(room, d)), x - 4, map.groundY - cam.y);
-  }
+  // (the Endless Hallway's doors are drawn with its corridor, render/hallway/: it reads which are open)
+  if (map.id === 'manor5') noteHall(world, (map.doors ?? []).map((d) => doorOpen(room, d)));
 }
 
 // ---------- In front of the group ----------
@@ -199,46 +140,11 @@ export function drawManorFront(ctx, world, cam, time) {
   const map = world.map;
   if (map.dungeon !== 'manor') return;
   // The trolley, rattling along the hallway.
+  // Madame Velvet's tea trolley, rumbling along the hallway (render/hallway/).
   const c = room.chase;
-  if (c && c.state !== 'waiting') {
-    const x = c.x - cam.x;
-    const y = map.groundY - cam.y;
-    const f = Math.floor(time * 10) % 4;
-    const s = sprite(`mn-trolley|${f}`, () => ({ soft: 'cel', crisp: true, ink: 'dark', selout: true, pad: 4, ...trolleyArt(f) }));
-    blit(ctx, s, x - s.w / 2, y - s.h + 2 + (c.state === 'rolling' ? (f % 2) : 0));
-    if (c.state === 'rolling') {
-      // Dust kicked up behind, and rattling teacups.
-      for (let k = 0; k < 3; k++) {
-        const u = (time * 2 + k / 3) % 1;
-        ctx.save();
-        ctx.globalAlpha = (1 - u) * 0.5;
-        ctx.fillStyle = '#e6dcf0';
-        ctx.beginPath();
-        ctx.arc(x - 30 - u * 30, y - 4 - u * 6, 3 + u * 4, 0, TAU);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-  }
-  // Page storm: pages streaming across the floor the wind blows through.
-  const st = room.storm?.on;
-  if (st) {
-    const y = st.y - cam.y;
-    const on = st.t > st.warn;
-    ctx.save();
-    for (let k = 0; k < (on ? 26 : 8); k++) {
-      const u = (time * (on ? 1.4 : 0.5) + k * 0.137) % 1;
-      const px = st.dir > 0 ? u * 680 - 20 : 660 - u * 680;
-      ctx.globalAlpha = on ? 0.85 : 0.4;
-      ctx.fillStyle = k % 3 ? '#fff8ec' : '#e6dcfa';
-      ctx.save();
-      ctx.translate(px, y - 10 - ((k * 37) % 50) + Math.sin(time * 6 + k) * 4);
-      ctx.rotate(time * 4 + k);
-      ctx.fillRect(-3, -2, 6, 4);
-      ctx.restore();
-    }
-    ctx.restore();
-  }
+  if (c && c.state !== 'waiting') drawHallTrolley(ctx, map, c, cam, time);
+  // (the Library's page storms, with their windows: render/library/)
+  if (map.id === 'manor4') drawLibraryStorm(ctx, world, cam, time);
 }
 
 // ---------- The room's things, drawn with the other dungeon objects ----------
@@ -247,8 +153,8 @@ export function drawManorFront(ctx, world, cam, time) {
 export function drawManorObject(ctx, o, x, y, time, now = time) {
   if (o.kind === 'lantern') drawGardenLantern(ctx, x, y, o.done, time);
   else if (o.kind === 'portrait') drawGalleryPortrait(ctx, x, y, o, time, now);
-  else if (o.kind === 'book') drawBook(ctx, x, y, o, time);
-  else if (o.kind === 'lever') drawLever(ctx, x, y, o.done, time);
+  else if (o.kind === 'book') drawLibraryBook(ctx, x, y, o, time, now);
+  else if (o.kind === 'lever') drawHallLever(ctx, x, y, o.done, time);
   else return false;
   return true;
 }
