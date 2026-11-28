@@ -149,7 +149,10 @@ function tick() {
     w.scene = null;
     w.cine = null;
   }
-  const { held, pressed } = pilot(w);
+  // (window.manual = { held: Set, pressed: [] }: the hero is played by those keys instead, through the
+  // game's own input, the way a player's key presses arrive; `pressed` keys go in for one tick)
+  const man = window.manual;
+  const { held, pressed } = man ? { held: new Set(man.held), pressed: new Set(man.pressed.splice(0)) } : pilot(w);
   updateWorld(w, 1 / 60, { held, pressed, locked: false });
   updateBots(w.bots, w, 1 / 60);
 }

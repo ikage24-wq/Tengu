@@ -31,7 +31,7 @@ import { botChat, sayOneOf } from './chatlog.js';
 import { placeInGroup, focusOf, behindSide, shared, callout as callOut } from './botfight.js';
 import { loadMap, killMob } from './world.js';
 import { radio, roomSetup, tickRoom, cheerOf, capperPhases, sporeSprout, pillarHit, boarPhases, gnarlPhases, GNARL_WORDS, hollowCalmed, floodComing, onFloor } from './hollow.js';
-import { MANOR_MECHS, MANOR_CHANNEL, manorSetup, tickManor, manorBoss, manorHitMul, manorKilled, turnPortrait, crestWords, CREST } from './manor.js';
+import { MANOR_MECHS, MANOR_CHANNEL, manorSetup, tickManor, manorBoss, manorHitMul, manorKilled, turnPortrait, checkPortraits, portraitWant, CREST, FAMILY } from './manor.js';
 import { AQUA_MECHS, AQUA_CHANNEL, aquaSetup, tickAqua, aquaBoss, aquaHitMul, aquaKilled, openClam, bellWords } from './aquarium.js';
 import { CARNIVAL_MECHS, CARNIVAL_CHANNEL, carnivalSetup, tickCarnival, carnivalBoss, carnivalHitMul, carnivalKilled } from './carnival.js';
 import { OBS_MECHS, OBS_CHANNEL, obsSetup, tickObs, obsBoss, obsHitMul, obsKilled, pressLamp, lampsLit } from './observatory.js';
@@ -271,7 +271,7 @@ export function onMapLoaded(world) {
     theatreSetup(world, room);
     whaleSetup(world, room);
     radio(world, `enter:${map.id}`);
-    if (room.crest) callout(world, 'The family crest', crestWords(room));
+    if (room.crest) callout(world, 'The Family Portrait', 'Set each portrait to the keepsake they hold in the great portrait');
     if (room.bell) callout(world, 'Ding... ding...', bellWords(room));
     if (room.recipe) callout(world, 'The cauldron bubbles', recipeWords(room));
     for (const m of world.mobs) {
@@ -403,8 +403,10 @@ function finish(world, o, who) {
   if (o.kind === 'clam' && !openClam(world, o)) return;
   // Queen Coralie's fish tanks: when they were let out (render/aquarium.js swirls them away).
   if (o.kind === 'fishtank') o.openAt = world.now;
-  // A portrait turns to its next picture, and only locks in once it shows the crest's.
-  if (o.kind === 'portrait' && !turnPortrait(world, o)) {
+  // A portrait turns to its next picture; it checks itself a moment later (checkPortraits), which
+  // comes back here with `checked` to lock it.
+  if (o.kind === 'portrait' && !o.checked) {
+    turnPortrait(world, o);
     o.progress = 0;
     world.juice.push({ type: 'loot', x: o.x, y: o.y - 30, color: '#c9b6ff' });
     return;
@@ -416,8 +418,8 @@ function finish(world, o, who) {
   const count = task ? ` (${task.have}/${task.need})` : '';
   if (DONE_LINE[o.kind]) world.log(`${who} ${DONE_LINE[o.kind][0]}${count}.`, DONE_LINE[o.kind][1]);
   if (o.kind === 'portrait') {
-    world.log(`${who} set a portrait to the ${CREST[o.face]}${count}. It clicks into place!`, '#c9b6ff');
-    if (task && task.have >= task.need) callout(world, 'The portraits smile!', 'A hidden door swings open');
+    world.log(`${FAMILY[o.slot]} smiles: the ${CREST[o.face]}${count}. The portrait clicks into place!`, '#c9b6ff');
+    if (task && task.have >= task.need) callout(world, 'The whole family smiles!', 'The door to the ballroom swings open');
   }
   if (o.kind === 'cage') {
     world.log(`${who} freed a Sprout${count}!`, '#bff0dc');
@@ -432,6 +434,11 @@ function finish(world, o, who) {
 
 function tickChannels(world, dt, group) {
   const run = world.dungeon;
+  // (the gallery's portraits check themselves a moment after they're last turned: world/manor.js)
+  if (run.room?.crest) checkPortraits(world, run.room, (o) => {
+    o.checked = true;
+    finish(world, o, 'The portrait');
+  });
   const ch = world.channel;
   if (ch) {
     const b = world.body;
@@ -1156,10 +1163,10 @@ export function addZone(world, z) {
   if (leading(world)) world.net.runAll(world, { op: 'zone', z: { ...z, from: z.from ? z.from.net ?? null : null } });
 }
 
-export function adds(world, boss, mob, xs, threatOn) {
+export function adds(world, boss, mob, xs, threatOn, y = world.map.groundY) {
   const room = world.dungeon.room;
   for (const x of xs) {
-    const m = spawnMob(world.map, { mob, x: Math.max(40, Math.min(world.map.width - 40, x)), y: world.map.groundY });
+    const m = spawnMob(world.map, { mob, x: Math.max(40, Math.min(world.map.width - 40, x)), y });
     m.home = m.x;
     m.fx1 = m.x1;
     m.fx2 = m.x2;
@@ -1901,7 +1908,7 @@ function thinkRole(bot, world, rng) {
       return;
     }
     const busy = new Set(group.filter((g) => g.bot && g.bot !== bot).map((g) => g.bot.brain?.task));
-    const todo = room.objects.filter((o) => !o.done && !busy.has(o) && safe(o.x) && world.channel?.obj !== o && nextClam(room, o, world.now, world));
+    const todo = room.objects.filter((o) => !o.done && !busy.has(o) && safe(o.x) && world.channel?.obj !== o && nextClam(room, o, world.now, world) && !(o.kind === 'portrait' && o.face === portraitWant(room, o)));
     const o = role === 'dps' ? nearest(todo, body) : null;
     if (o) {
       br.task = o;

@@ -174,6 +174,20 @@ export function navOf(map) {
       else nav.edges[d].push(...list);
     }
   });
+  // A garden fountain (world/manor.js) carries whoever stands in its basin up to the floor right over
+  // it, on its beat, once it's awake: a move `spout` from its floor to that one (findPath only takes
+  // it while `map.spoutAwake` says it's awake).
+  (map.fountains ?? []).forEach((f, i) => {
+    if (f.lantern == null) return;
+    const bottom = nav.surfaces.findIndex((s) => contains(s, f.x) && Math.abs(s.yAt(f.x) - f.y) < 2);
+    let top = -1;
+    nav.surfaces.forEach((s, j) => {
+      if (j !== bottom && contains(s, f.x) && s.yAt(f.x) < f.y - 20 && s.yAt(f.x) > f.y - 200 && (top < 0 || s.yAt(f.x) > nav.surfaces[top].yAt(f.x))) top = j;
+    });
+    if (bottom < 0 || top < 0) return;
+    const s = nav.surfaces[top];
+    nav.edges[bottom].push({ to: top, kind: 'spout', lo: f.x, hi: f.x, land: Math.max(s.x1 + INSET, Math.min(s.x2 - INSET, f.x)), fountain: i });
+  });
   for (const r of map.ropes) {
     const bottom = nav.surfaces.findIndex((s) => contains(s, r.x) && Math.abs(s.yAt(r.x) - r.bottom) < 2);
     const top = nav.surfaces.indexOf(ropeTop(map, r));
@@ -187,7 +201,7 @@ export function navOf(map) {
 }
 
 // Seconds each kind of move costs on top of the walk to it.
-const MOVE_COST = { jump: 0.5, drop: 0.4, walk: 0.3 };
+const MOVE_COST = { jump: 0.5, drop: 0.4, walk: 0.3, spout: 2.5 };
 
 // The cheapest path from surface `from` (standing at x) to x `tx` on surface `to`: a list of
 // steps { from, to, kind, x, land, rope }. Empty when already there; null when unreachable.
@@ -210,6 +224,7 @@ export function findPath(nav, from, x, to, tx) {
     if (i === to) break;
     done[i] = true;
     for (const e of nav.edges[i]) {
+      if (e.kind === 'spout' && !nav.map.spoutAwake?.[e.fountain]) continue;
       const sx = Math.max(e.lo, Math.min(e.hi, at[i]));
       const land = e.land ?? sx;
       // (Onto or off a cloud: plus a wait for it to come round.)
@@ -284,7 +299,7 @@ export function followPath(nav, body, path, tx, near = 4) {
       toward(Math.max(last.x1 + 10, Math.min(last.x2 - 10, tx)), 3);
       return { intent, lost: false };
     }
-    const s = step && (step.kind === 'jump' || step.kind === 'walk') ? nav.surfaces[step.to] : null;
+    const s = step && (step.kind === 'jump' || step.kind === 'walk' || step.kind === 'spout') ? nav.surfaces[step.to] : null;
     const onto = s ? Math.max(s.x1 + 10, Math.min(s.x2 - 10, body.x)) : 0;
     if (s && body.y < s.yAt(onto) - 4 && Math.abs(onto - body.x) > 4) toward(onto, 3);
     else if (s) toward(step.land ?? step.x, 3);
@@ -326,6 +341,11 @@ export function followPath(nav, body, path, tx, near = 4) {
   }
   if (step.kind === 'walk') {
     toward(step.x, 0);
+    return { intent, lost: false };
+  }
+  // A fountain: stand in its basin and wait for the spout to carry you up.
+  if (step.kind === 'spout') {
+    toward(step.x, 4);
     return { intent, lost: false };
   }
   // Line up with the takeoff spot (exactly, for ropes), then make the move.

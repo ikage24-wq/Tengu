@@ -19,7 +19,6 @@ import { RIDGE_KINDS } from './ridgeart.js';
 import { SPRING_KINDS } from './springart.js';
 import { HARBOR_KINDS } from './harborart.js';
 import { GATE_KINDS } from './gateart.js';
-import { MANORHILL_KINDS } from './manorhill.js';
 import { AQUA_KINDS } from './aquapalace.js';
 import { FAIR_KINDS } from './fairground.js';
 import { STAR_KINDS } from './starlight.js';
@@ -3376,8 +3375,6 @@ const KINDS = {
   ...HARBOR_KINDS,
   // (The dungeon gate maps' landmarks: render/gateart.js.)
   ...GATE_KINDS,
-  // (Manor Hill's gates, the pumpkin coach, lamp posts, rose hedges, topiaries: render/manorhill.js.)
-  ...MANORHILL_KINDS,
   ...AQUA_KINDS,
   ...FAIR_KINDS,
   ...STAR_KINDS,

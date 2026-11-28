@@ -18,7 +18,10 @@ import { drawPaintedCanyon, drawCanyonLife, drawCanyonFront } from './canyon.js'
 import { drawPaintedHollowGate } from './hollowgate.js';
 import { drawPaintedRuins } from './ruinsart.js';
 import { drawPaintedCrystalCave } from './cavecrystal.js';
-import { drawPaintedManorHill, drawManorHillLife, drawPaintedManorGarden, drawPaintedManorRoof } from './manorhill.js';
+import { drawPaintedManorRoof } from './manorhill.js';
+import { drawGardenBack, drawGardenGround } from './moongarden/index.js';
+import { drawGalleryBack, drawGalleryGround, drawVelvetCord } from './gallery/index.js';
+import { drawGateBack, drawGateGround, drawGateLife } from './manorgate/index.js';
 import { drawPaintedAquaGate, drawPaintedAquaKelp, drawPaintedAquaHall, drawPaintedAquaAbyss, drawPaintedTidePier } from './aquapalace.js';
 import { drawPaintedFairGate, drawPaintedMidway, drawPaintedCoasterYard, drawPaintedFerrisWheel } from './fairground.js';
 import { drawPaintedStarGate, drawPaintedStarStair, drawPaintedStarCrown } from './starlight.js';
@@ -4944,7 +4947,7 @@ const BUILDINGS = {
 // washed toward the sky like the backdrop, so the ledge reads as passing in front of it.
 // Waterfalls pour off a ledge, and cloud pillars, the watchtower and Mossy Woods' giant trees
 // (whose branches are its ledges) hold one up, on purpose.
-const MEETS_LEDGE = new Set(['fishmast', 'skyboat', 'balloondock', 'postercolumn', 'stagetrunks', 'grandentrance', 'gingerhut', 'giantcupcake', 'cakecave', 'greatscope', 'orrery', 'startent', 'carousel', 'windkiosk', 'diveshop', 'quaycrates', 'bellcrane', 'bathhouse', 'terraces', 'aqueduct', 'rosearch', 'serpentstone', 'moongate', 'wolfden', 'wolfrock', 'pagoda', 'sacredtree', 'toriistair', 'foxshrine', 'fallenstar', 'mooncradle', 'icefall', 'skyisland', 'rainbowarch', 'roosttower', 'glowcap', 'geode', 'crystalcolumn', 'ruintower', 'moonmaiden', 'ruinportico', 'woodtree', 'gladecliff', 'waterfall', 'cloudpillar', 'watchtower', 'canyonwall', 'canyonspire', 'canyonarch', 'canyoncave', 'canyonstub', 'canyonwalllow', 'greattree', 'rootarch', 'trunkwall', 'hollowstump', 'rootwall', 'rootceiling', 'rootpillar', 'greatcap', 'manorgates', 'pumpkincoach', 'partylamp', 'rosehedge', 'topiary', 'coralclump', 'shellpile', 'kelpclump', 'divingbell']);
+const MEETS_LEDGE = new Set(['fishmast', 'skyboat', 'balloondock', 'postercolumn', 'stagetrunks', 'grandentrance', 'gingerhut', 'giantcupcake', 'cakecave', 'greatscope', 'orrery', 'startent', 'carousel', 'windkiosk', 'diveshop', 'quaycrates', 'bellcrane', 'bathhouse', 'terraces', 'aqueduct', 'rosearch', 'serpentstone', 'moongate', 'wolfden', 'wolfrock', 'pagoda', 'sacredtree', 'toriistair', 'foxshrine', 'fallenstar', 'mooncradle', 'icefall', 'skyisland', 'rainbowarch', 'roosttower', 'glowcap', 'geode', 'crystalcolumn', 'ruintower', 'moonmaiden', 'ruinportico', 'woodtree', 'gladecliff', 'waterfall', 'cloudpillar', 'watchtower', 'canyonwall', 'canyonspire', 'canyonarch', 'canyoncave', 'canyonstub', 'canyonwalllow', 'greattree', 'rootarch', 'trunkwall', 'hollowstump', 'rootwall', 'rootceiling', 'rootpillar', 'greatcap', 'coralclump', 'shellpile', 'kelpclump', 'divingbell']);
 const decoSize = (kind, seed) => {
   const b = BUILDINGS[kind];
   if (b) {
@@ -5183,6 +5186,11 @@ function drawRopes(ctx, map, cam, time = 0) {
     const ropeLook = r.style ?? map.look?.ropes;
     if (ropeLook === 'vine' && !r.ladder) {
       drawVine(ctx, r, cam, time);
+      continue;
+    }
+    // (the Portrait Gallery's velvet bell-pull cords, render/gallery/)
+    if (ropeLook === 'velvet') {
+      drawVelvetCord(ctx, r, cam, time);
       continue;
     }
     if (ropeLook === 'root' && !r.ladder) {
@@ -5552,7 +5560,8 @@ function drawCritters(ctx, t, map, cam, width, height, time) {
   else if (t.painted === 'forest') drawWoodlandLife(ctx, map, cam, width, height, time);
   if (t.painted === 'meadow') drawMeadowLife(ctx, map, cam, width, height, time, groundAt);
   if (t.painted === 'canyon') drawCanyonLife(ctx, map, cam, width, height, time, groundAt);
-  if (t.painted === 'manorhill' || t.painted === 'manorgarden') drawManorHillLife(ctx, map, cam, width, height, time);
+  // (Manor Hill's own: its lamps, lantern strings, fountain, stream and gates: render/manorgate/.)
+  if (t.painted === 'manorgate') drawGateLife(ctx, map, cam, width, height, time);
   // (Not in the Mochi places, the Garden, the stadium and its courses: their life is the Mochi.)
   if (t.painted === 'town' && !(map.garden || map.mochiRace || map.mochiTown)) {
     drawVillageLife(ctx, map, cam, width, height, time, groundAt);
@@ -5857,6 +5866,12 @@ function nightLook(t, k) {
 // Things a map's own pieces draw just behind the ground's front edge, so the grass lip overlaps their
 // foot (render/garden.js: the fruit trees, growing up out of the ground rather than stood on it).
 export const BEHIND_GROUND = [];
+// (Manor Hill's whole hill, its painted floor: render/manorgate/.)
+BEHIND_GROUND.push(drawGateGround);
+// (the Moonlit Garden's tiers: render/moongarden/.)
+BEHIND_GROUND.push(drawGardenGround);
+// (the Portrait Gallery's hall: render/gallery/.)
+BEHIND_GROUND.push(drawGalleryGround);
 // Backdrops of their own (the Mochi race courses: render/courseart.js), registered by the code
 // that draws them so this file needn't load it: { far(ctx, t, cam, width, y0, time), mid(...) },
 // each returning true if it drew that plane for this look.
@@ -5893,8 +5908,9 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
     else if (t.painted === 'hollowgate') drawPaintedHollowGate(g, t, cam, width, height, time, layerY, air);
     else if (t.painted === 'ruins') drawPaintedRuins(g, t, cam, width, height, time, layerY, air);
     else if (t.painted === 'crystalcave') drawPaintedCrystalCave(g, t, cam, width, height, time, layerY, air);
-    else if (t.painted === 'manorhill') drawPaintedManorHill(g, t, cam, width, height, time, layerY, air, map);
-    else if (t.painted === 'manorgarden') drawPaintedManorGarden(g, t, cam, width, height, time, layerY, air, map);
+    else if (t.painted === 'manorgate') drawGateBack(g, t, cam, width, height, time, layerY, air, map);
+    else if (t.painted === 'moongarden') drawGardenBack(g, t, cam, width, height, time, layerY, air, map);
+    else if (t.painted === 'gallery') drawGalleryBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'manorroof') drawPaintedManorRoof(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'aquagate') drawPaintedAquaGate(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'aquakelp') drawPaintedAquaKelp(g, t, cam, width, height, time, layerY, air, map);
@@ -5941,7 +5957,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
       veil = null;
     }
     // (A painted backdrop lays its own haze at each plane's foot.)
-    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorhill' && t.painted !== 'manorgarden' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
+    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
   };
   backdrop(ctx);
   drawDrift(ctx, t, cam, width, height, time, 'back');

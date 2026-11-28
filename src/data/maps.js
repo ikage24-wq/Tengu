@@ -1407,139 +1407,143 @@ const MANOR_IN = { skyline: 'manorhall', material: 'manor', critters: [], drift:
 MAPS.woods.portals.push({ id: 'manor', x: 250, y: 520, to: 'manor_gate', toPortal: 'south', label: 'Moonlit Manor' });
 
 Object.assign(MAPS, {
-  // Manor Hill: the garden path up from the treetops of Mossy Woods to the manor's iron gates, where
-  // old Mr. Pumpkins keeps the gate and finds groups. The manor looms on the hill behind.
-  // Manor Hill (remade 2026-11-18, Chapter 4): the road up to Lady Marigold's manor, where the party
-  // has gone on for a hundred years with no guests. The road climbs the hill in two slopes to the
-  // gates at the top (Mr. Pumpkins, the door into the garden); stone terraces stand over the road on
-  // ivy-covered retaining walls; lamp posts strung with paper lanterns; the pumpkin coach waits at
-  // the turn. (render/manorhill.js)
+  // Manor Hill (rebuilt 2026-11-28 for the manor's rework, from the player's OK'd concept): the hill
+  // the party climbs to Lady Marigold's manor, in three tiers by height. The Lane, out of Mossy Woods
+  // along a moonlit stream and over the old humped stone bridge; a wide stone stair up to the Carriage
+  // Court on its ivy-hung retaining wall (the round fountain with its little stone lady holding a
+  // marigold, the pumpkin coach waiting a hundred years); a grand stair up to the Gate Terrace, where
+  // the tall iron gates with the gold heart crest stand between lantern piers, Mr. Pumpkins keeps the
+  // gate by his pumpkin-roofed lodge, and the manor looms behind against a huge moon. No monsters: the
+  // group meets here before a run. The gates swing open as you come up to them. (render/manorgate/)
   manor_gate: {
     id: 'manor_gate', name: 'Manor Hill', theme: 'manor', town: 'harbor', world: { x: 262, y: 150 }, music: 'manor',
     ...lay({
-      width: 1500, ground: 780, by: 'x',
-      terrain: [[0, 780], [260, 780], [700, 650], [900, 650], [1180, 540], [1500, 540]],
-      ledges: [
-        { x: 990, y: 452, w: 170 },
-        { x: 560, y: 560, w: 170 },
-        { x: 250, y: 690, w: 160 },
-      ],
+      width: 1960, ground: 1000, by: 'x',
+      // the lane (humped over the stream at the bridge), the first stair, the court, the grand stair, the terrace
+      terrain: [[0, 1000], [240, 1000], [290, 994], [370, 990], [450, 994], [500, 1000], [620, 1000], [820, 830], [1220, 830], [1440, 640], [1960, 640]],
+      ledges: [],
       zones: [
-        { name: 'The Hill Road', color: '#c9a6ff', mobs: [] },
-        { name: 'The Carriage Turn', color: '#ffb36b', from: 700, mobs: [] },
-        { name: 'The Gates', color: '#ffd88a', from: 1180, mobs: [] },
+        { name: 'The Lane', color: '#c9a6ff', mobs: [] },
+        { name: 'The Carriage Court', color: '#ffb36b', from: 820, mobs: [] },
+        { name: 'The Gates', color: '#ffd88a', from: 1440, mobs: [] },
       ],
     }),
+    height: 1090,
     look: {
-      painted: 'manorhill', sky: ['#2e2860', '#6a54a8', '#e8a8c8'], far: '#5a4a8a', mid: '#6e5aa0', midTrim: '#c9a6ff', ...MANOR_OUT,
-      material: 'manorhill', islands: 'terrace', ropes: 'vine', clouds: false, stars: true, faceAt: 0.24, props: [],
+      painted: 'manorgate', floor: 'painted', sky: ['#1e1846', '#4a3a88', '#b88cc4'], far: '#4a3a82', mid: '#5a4892', midTrim: '#c9a6ff', ...MANOR_OUT,
+      material: 'manorhill', ropes: 'vine', clouds: false, stars: true, face: null, critters: [], props: [], light: 'manorhill',
     },
-    deco: [
-      ['signpost', 180, 0, 780],
-      ['partylamp', 236, 1, 780], ['partylamp', 520, 2, 703], ['partylamp', 740, 3, 650], ['partylamp', 1010, 4, 607], ['partylamp', 1250, 5, 540],
-      ['rosehedge', 300, 1, 690],
-      ['topiary', 600, 0, 560], ['topiary', 690, 0, 560],
-      ['pumpkincoach', 840, 0, 650],
-      ['topiary', 1015, 0, 452],
-      ['rosehedge', 1340, 3, 540],
-      ['manorgates', 1410, 0, 540],
-    ],
+    deco: [],
     portals: [
-      { id: 'start', x: 1200, y: 540, hidden: true },
-      { id: 'south', x: 60, y: 780, to: 'woods', toPortal: 'manor' },
-      { id: 'door', x: 1410, y: 540, to: 'manor1', toPortal: 'start', label: 'Moonlit Manor', dungeon: 'manor', mouth: 46, labelAt: 150 },
+      { id: 'start', x: 1600, y: 640, hidden: true },
+      { id: 'south', x: 60, y: 1000, to: 'woods', toPortal: 'manor' },
+      { id: 'door', x: 1680, y: 640, to: 'manor1', toPortal: 'start', label: 'Moonlit Manor', dungeon: 'manor', mouth: 60, labelAt: 196 },
     ],
-    npcs: [{ id: 'pumpkins', x: 1300 }],
+    npcs: [{ id: 'pumpkins', x: 1545 }],
     spawns: [],
-    nodes: [{ x: 382, y: 690, kind: 'herb' }, { x: 610, y: 560, kind: 'night' }, { x: 1120, y: 452, kind: 'fiber' }],
+    nodes: [{ x: 560, y: 1000, kind: 'herb' }, { x: 870, y: 830, kind: 'night' }, { x: 1500, y: 640, kind: 'fiber' }],
   },
 
-  // The Moonlit Garden: hedges and topiaries climbing in terraces to the front steps. The fountains
-  // spout on a beat and throw you up a terrace (the first one, by the gate, up to a hidden ledge).
-  // Light the three garden lanterns; the front door waits at the top. (Remade 2026-11-18: stone
-  // terraces on retaining walls like a giant garden staircase, party lights strung across them, the
-  // manor facade lit up behind with one figure waltzing alone past its windows: render/manorhill.js.)
+  // The Moonlit Garden (rebuilt 2026-11-28 for the manor's rework, from the player's OK'd concept): a tall
+  // garden in four tiers by height, climbed in a switchback. Each tier's fountain sleeps until its
+  // lantern is lit; then water pours down the wall into its basin and it keeps the waltz, three lilies
+  // on its rim opening one to a beat, and on three it jets up and carries whoever stands in the basin up
+  // to the next terrace (world/manor.js; the bots ride it too, world/nav.js). The Lantern Walk under
+  // rose arbours, the Rose Terrace of moonflowers and clipped topiaries, the Cascade with its bandstand
+  // where the instruments play themselves, the Front Steps under the manor's lit front, its door into the
+  // Portrait Gallery. (render/moongarden/)
   manor1: {
     id: 'manor1', name: 'The Moonlit Garden', theme: 'manor', town: 'harbor', dungeon: 'manor', ownLight: true,
     ...lay({
-      width: 2200, ground: 760,
+      width: 1600, ground: 1000, by: 'y',
       ledges: [
-        { x: 520, y: 640, w: 520 }, { x: 1040, y: 520, w: 520 }, { x: 1560, y: 400, w: 640, thick: 44 },
-        { x: 120, y: 570, w: 110 },
+        { x: 200, y: 830, w: 1320, noRope: true, style: 'mgTier' },
+        { x: 120, y: 660, w: 1300, noRope: true, style: 'mgTier' },
+        { x: 400, y: 490, w: 980, noRope: true, style: 'mgTier' },
       ],
       zones: [
         { name: 'The Lantern Walk', color: '#ffd88a', mobs: [] },
-        { name: 'The Fountain Terraces', color: '#8fd8e8', from: 900, mobs: [] },
-        { name: 'The Front Steps', color: '#c9a6ff', from: 1560, mobs: [] },
+        { name: 'The Rose Terrace', color: '#ffb3cf', from: 840, mobs: [] },
+        { name: 'The Cascade', color: '#8fd8e8', from: 670, mobs: [] },
+        { name: 'The Front Steps', color: '#c9a6ff', from: 500, mobs: [] },
       ],
     }),
+    height: 1080,
     look: {
-      painted: 'manorgarden', sky: ['#2a2458', '#5a4a96', '#c890c8'], far: '#4a3a7a', mid: '#5a7a6a', midTrim: '#9ad8a0', ...MANOR_OUT,
-      material: 'manorhill', islands: 'terrace', ropes: 'vine', clouds: false, stars: true, faceAt: 0.12, props: [],
+      painted: 'moongarden', floor: 'painted', sky: ['#1a1640', '#3a3274', '#7a5aa0'], far: '#3a3070', mid: '#2e4a52', midTrim: '#9ad8a0', ...MANOR_OUT,
+      material: 'manorhill', ropes: 'vine', clouds: false, stars: true, face: null, critters: [], props: [], light: 'manorhill',
     },
-    deco: [
-      ['rosehedge', 300, 1, 760], ['partylamp', 360, 1, 760],
-      ['partylamp', 560, 2, 640], ['topiary', 700, 0, 640], ['topiary', 860, 0, 640], ['partylamp', 1010, 3, 640],
-      ['partylamp', 1080, 4, 520], ['topiary', 1180, 0, 520], ['rosehedge', 1400, 3, 520], ['partylamp', 1530, 5, 520],
-      ['partylamp', 1600, 6, 400], ['topiary', 1700, 0, 400], ['rosehedge', 1830, 4, 400], ['topiary', 1960, 0, 400], ['partylamp', 2060, 7, 400],
-    ],
+    deco: [],
     task: { kind: 'light', object: 'lantern', label: 'Light the garden lanterns' },
-    fountains: [{ x: 200, y: 760, every: 6 }, { x: 960, y: 640, every: 7 }, { x: 1500, y: 520, every: 6.5 }],
+    // (`lantern`: which of the room's lanterns wakes it)
+    fountains: [{ x: 1390, y: 1000, lantern: 0 }, { x: 290, y: 830, lantern: 1 }, { x: 1310, y: 660, lantern: 2 }],
     portals: [
-      { id: 'out', x: 50, y: 760, to: 'manor_gate', toPortal: 'door', label: 'Leave' },
-      { id: 'start', x: 110, y: 760, hidden: true },
-      { id: 'east', x: 2140, y: 400, to: 'manor2', toPortal: 'west', sealed: true },
+      { id: 'out', x: 50, y: 1000, to: 'manor_gate', toPortal: 'door', label: 'Leave' },
+      { id: 'start', x: 110, y: 1000, hidden: true },
+      { id: 'east', x: 890, y: 490, to: 'manor2', toPortal: 'west', sealed: true, mouth: 58, labelAt: 120 },
     ],
-    objects: [{ kind: 'lantern', x: 440, y: 760 }, { kind: 'lantern', x: 760, y: 640 }, { kind: 'lantern', x: 1300, y: 520 }],
+    objects: [{ kind: 'lantern', x: 560, y: 1000 }, { kind: 'lantern', x: 1240, y: 830 }, { kind: 'lantern', x: 1170, y: 660 }],
     npcs: [],
     spawns: [
-      ...packAt('a', 640, 760, 'topiarydryad', 'lanternghost', 'topiarydryad'),
-      ...packAt('b', 880, 640, 'porcelaindoll', 'topiarydryad', 'lanternghost'),
-      ...packAt('c', 1220, 520, 'topiarydryad', 'porcelaindoll', 'lanternghost', 'topiarydryad'),
-      ...packAt('d', 1800, 400, 'porcelaindoll', 'lanternghost', 'porcelaindoll'),
+      ...packAt('a', 920, 1000, 'topiarydryad', 'lanternghost', 'topiarydryad'),
+      ...packAt('b', 760, 830, 'porcelaindoll', 'topiarydryad', 'lanternghost'),
+      ...packAt('c', 560, 660, 'topiarydryad', 'porcelaindoll', 'lanternghost'),
+      ...packAt('d', 960, 660, 'porcelaindoll', 'lanternghost', 'topiarydryad', 'porcelaindoll'),
     ],
   },
 
-  // The Portrait Gallery: a tall hall on four floors with the family's portraits on every wall. The
-  // puzzle: four of them turn (one on each floor); set each to its picture in the family crest over
-  // the stair. Picture frames drift across the gap on the top floor.
+
+  // The Portrait Gallery (rebuilt 2026-11-28 for the manor's rework, from the player's OK'd concept): a
+  // tall wine-red hall on four floors round an open atrium, where the great family portrait hangs: the
+  // family of the house, each holding a keepsake (moon, rose, key, teacup; who holds which, new each
+  // run). Each of them has a portrait of their own, one on each floor, that turns through the
+  // keepsakes; set each to what they hold in the great portrait. A portrait checks itself a moment
+  // after it's last turned: right, the sitter smiles and it locks; wrong, they pout, a ghost maid steps
+  // out of the frame, and the picture jumbles (world/manor.js). Up the floors by red velvet bell-pull
+  // cords; across the atrium on big paintings gliding along their picture rails. (render/gallery/)
   manor2: {
     id: 'manor2', name: 'The Portrait Gallery', theme: 'manor', town: 'harbor', dungeon: 'manor',
     ...lay({
-      width: 1400, ground: 900, by: 'y',
+      width: 1400, ground: 1120, by: 'y',
       ledges: [
-        { x: 60, y: 740, w: 560 }, { x: 780, y: 740, w: 560 },
-        { x: 200, y: 580, w: 1000 },
-        { x: 60, y: 420, w: 420 }, { x: 900, y: 420, w: 440 },
-        { x: 520, y: 410, w: 100, drift: { dx: 220, period: 8 } },
-        { x: 650, y: 300, w: 90 },
+        { x: 60, y: 940, w: 480, noRope: true, style: 'gbBalcony' }, { x: 860, y: 940, w: 480, noRope: true, style: 'gbBalcony' },
+        { x: 60, y: 760, w: 480, noRope: true, style: 'gbBalcony' }, { x: 860, y: 760, w: 480, noRope: true, style: 'gbBalcony' },
+        { x: 60, y: 580, w: 480, noRope: true, style: 'gbBalcony' }, { x: 860, y: 580, w: 480, noRope: true, style: 'gbBalcony' },
+        // (the gliding paintings across the atrium, one on each floor)
+        { x: 500, y: 940, w: 110, drift: { dx: 260, period: 9 }, style: 'gbGlider' },
+        { x: 500, y: 760, w: 110, drift: { dx: 260, period: 10 }, style: 'gbGlider' },
+        { x: 500, y: 580, w: 110, drift: { dx: 260, period: 9.5 }, style: 'gbGlider' },
       ],
+      ropes: [{ x: 500, top: 940, bottom: 1120 }, { x: 900, top: 760, bottom: 940 }, { x: 110, top: 580, bottom: 760 }],
       zones: [
         { name: 'The Entrance Hall', color: '#c9a6ff', mobs: [] },
-        { name: 'The Long Gallery', color: '#ffb3cf', from: 760, mobs: [] },
-        { name: 'The Family Wing', color: '#ffd88a', from: 600, mobs: [] },
+        { name: 'The Long Gallery', color: '#ffb3cf', from: 950, mobs: [] },
+        { name: 'The Family Wing', color: '#ffd88a', from: 770, mobs: [] },
+        { name: 'The Upper Landing', color: '#ffc8a0', from: 590, mobs: [] },
       ],
     }),
-    look: { sky: ['#1e1a3e', '#3a2e66', '#7a62b0'], far: '#3a2e5e', mid: '#5a4a86', midTrim: '#ffd36b', ...MANOR_IN },
-    task: { kind: 'light', object: 'portrait', label: 'Set the portraits to the crest' },
+    height: 1160,
+    look: { sky: ['#1e1426', '#3a1a30', '#5a2440'], far: '#3a1a30', mid: '#5a2440', midTrim: '#ffd36b', ...MANOR_IN, painted: 'gallery', floor: 'painted', ropes: 'velvet', ceiling: null, skyline: 'gallery', clouds: false, props: [] },
+    task: { kind: 'light', object: 'portrait', label: 'Match the portraits to the family' },
     puzzle: true,
-    crest: { x: 700, y: 580 },
     portals: [
-      { id: 'west', x: 50, y: 900, to: 'manor1', toPortal: 'east' },
-      { id: 'east', x: 1300, y: 420, to: 'manor3', toPortal: 'west', sealed: true },
+      { id: 'west', x: 50, y: 1120, to: 'manor1', toPortal: 'east' },
+      { id: 'east', x: 1290, y: 580, to: 'manor3', toPortal: 'west', sealed: true },
     ],
+    // (`slot`: which of the family it is, its place in the great portrait, left to right)
     objects: [
-      { kind: 'portrait', slot: 0, x: 340, y: 900 }, { kind: 'portrait', slot: 1, x: 1160, y: 740 },
-      { kind: 'portrait', slot: 2, x: 320, y: 580 }, { kind: 'portrait', slot: 3, x: 1060, y: 420 },
+      { kind: 'portrait', slot: 0, x: 300, y: 1120 }, { kind: 'portrait', slot: 1, x: 1100, y: 940 },
+      { kind: 'portrait', slot: 2, x: 300, y: 760 }, { kind: 'portrait', slot: 3, x: 1100, y: 580 },
     ],
     npcs: [],
     spawns: [
-      ...packAt('a', 820, 900, 'ghostmaid', 'candlebride', 'ghostmaid'),
-      ...packAt('b', 420, 740, 'teahatter', 'ghostmaid'),
-      ...packAt('c', 880, 580, 'porcelaindoll', 'teahatter', 'candlebride'),
-      ...packAt('d', 260, 420, 'ghostmaid', 'teahatter'),
+      ...packAt('a', 860, 1120, 'ghostmaid', 'candlebride', 'ghostmaid'),
+      ...packAt('b', 300, 940, 'teahatter', 'ghostmaid'),
+      ...packAt('c', 1080, 760, 'porcelaindoll', 'teahatter', 'candlebride'),
+      ...packAt('d', 320, 580, 'ghostmaid', 'teahatter'),
     ],
   },
+
 
   // The Mirrored Ballroom (2026-11-28, remade with the Mirror Twins: render/twins/room.js): Rondo's
   // black-and-white marble floor below, Minuet's lilac marble floor overhead (she hangs from it), mirrors
@@ -3369,7 +3373,7 @@ const INTERIORS = {
   // (Rootwood Hollow's rooms draw their own root ceiling as scenery, not the cave's stone one.)
   // The manor's halls: galleries on gilded chains.
   // (The gallery, ballroom and hallway's ledges are marble balconies on columns, 2026-11-18.)
-  manor2: { islands: 'balcony', ...MANOR_HALL_PROPS }, manor3: { islands: 'balcony', ...MANOR_HALL_PROPS },
+  manor3: { islands: 'balcony', ...MANOR_HALL_PROPS },
   manor4: { islands: 'gallery', ...MANOR_HALL_PROPS, props: ['books', 'books', 'candle'] }, manor5: { islands: 'balcony', ...MANOR_HALL_PROPS },
   // The palace's inner halls in sea-glass marble, their ledges Queen Coralie's display tanks; the
   // grotto is a cave.

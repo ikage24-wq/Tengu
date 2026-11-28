@@ -184,7 +184,7 @@ function pilot(world) {
   } else {
     const key = room.keys.find((k) => !k.got);
     const asleep = world.mobs.filter((m) => m.hp > 0 && !m.engaged);
-    const obj = room.objects.find((o) => !o.done && (o.kind !== 'clam' || room.bell.order[room.bell.next] === o.id) && (o.kind !== 'starlamp' || room.lamps.press.has(o.id)) && (o.kind !== 'dispenser' || (room.recipe.need[o.colour] ?? 0) > (room.recipe.have[o.colour] ?? 0)) && (o.kind !== 'cue' || room.cues.seq[room.cues.next] === o.id) && !asleep.some((m) => Math.abs(m.x - o.x) < 170 && Math.abs(m.y - o.y) < 60));
+    const obj = room.objects.find((o) => !o.done && (o.kind !== 'clam' || room.bell.order[room.bell.next] === o.id) && (o.kind !== 'starlamp' || room.lamps.press.has(o.id)) && (o.kind !== 'dispenser' || (room.recipe.need[o.colour] ?? 0) > (room.recipe.have[o.colour] ?? 0)) && (o.kind !== 'cue' || room.cues.seq[room.cues.next] === o.id) && (o.kind !== 'portrait' || o.face !== room.crest[o.slot]) && !asleep.some((m) => Math.abs(m.x - o.x) < 170 && Math.abs(m.y - o.y) < 60));
     if (key) goTo(key.x, key.y);
     else if (obj) {
       goTo(obj.x, obj.y);
@@ -268,22 +268,40 @@ test('a group clears Moonlit Manor: lanterns, the portrait puzzle, the Mirror Tw
   }
 });
 
-test("the gallery portraits lock in only on the crest's picture", async () => {
-  const { turnPortrait, CREST } = await import('../src/world/manor.js');
+test('the gallery portraits check themselves: the right keepsake smiles and locks, a wrong one pouts out a ghost maid', async () => {
+  const { turnPortrait, checkPortraits, PORTRAIT_CHECK, CREST } = await import('../src/world/manor.js');
   const { loadMap } = await import('../src/world/world.js');
   const rng = seeded(23);
   const world = heroAt(rng, 18, ['tidemage'], 'manor_gate');
   assert.equal(startRun(world, 'manor'), null);
   loadMap(world, 'manor2', 'west');
   const room = world.dungeon.room;
-  assert.equal(room.crest.length, 4);
-  for (const o of room.objects.filter((x) => x.kind === 'portrait')) {
+  // who holds which keepsake in the great portrait: each a different one
+  assert.deepEqual([...room.crest].sort(), [0, 1, 2, 3]);
+  const portraits = room.objects.filter((x) => x.kind === 'portrait');
+  const locked = [];
+  for (const o of portraits) {
     assert.notEqual(o.face, room.crest[o.slot], 'starts on a wrong picture');
     let turns = 0;
     while (!turnPortrait(world, o)) turns++;
     assert.ok(turns < CREST.length);
-    assert.equal(o.face, room.crest[o.slot]);
+    assert.ok(!o.done, 'turning alone never locks it');
   }
+  world.now += PORTRAIT_CHECK + 0.1;
+  checkPortraits(world, room, (o) => locked.push(o));
+  assert.equal(locked.length, portraits.length, 'each on its keepsake smiles and locks');
+  // A wrong one: it pouts, a ghost maid steps out on that floor, and it jumbles.
+  const o = portraits[3];
+  const adds = room.adds.length;
+  o.face = (room.crest[o.slot] + 1) % CREST.length;
+  o.turnedAt = world.now;
+  world.now += PORTRAIT_CHECK + 0.1;
+  checkPortraits(world, room, (p) => locked.push(p));
+  assert.equal(locked.length, portraits.length, 'a wrong one does not lock');
+  assert.ok(o.poutAt != null);
+  assert.equal(room.adds.length, adds + 1);
+  assert.equal(room.adds.at(-1).def.id, 'ghostmaid');
+  assert.notEqual(o.face, room.crest[o.slot], 'it jumbles to a wrong picture again');
 });
 
 test('a group dives the Sunken Aquarium Palace: corals, currents, the clam vault, the morays, the abyss, the queen', () => {

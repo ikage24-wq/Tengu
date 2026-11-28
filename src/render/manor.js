@@ -10,8 +10,10 @@ import { art, place, BEHIND_GROUND } from './scenery.js';
 import { drawVelvetHall, drawVelvetDoors } from './velvet/room.js';
 import { drawMarigoldRoof, drawMarigoldFront } from './hostess/room.js';
 import { drawTwinsHall, drawTwinsFloor } from './twins/room.js';
+import { drawGardenLife, drawGardenLantern } from './moongarden/index.js';
+import { drawGalleryPortrait } from './gallery/index.js';
 import { trolleyArt } from './mobs/manorboss.js';
-import { CREST, doorOpen } from '../world/manor.js';
+import { doorOpen } from '../world/manor.js';
 import { drawMochiAnim } from './mochi-anim.js';
 import { rollMochi } from '../data/mochi-genes.js';
 import { SAKURA } from '../data/scenes.js';
@@ -51,112 +53,11 @@ function shadow(ctx, x, y, rx) {
   ctx.restore();
 }
 
-// ---------- The crest's four pictures, small, for portraits and the crest ----------
-
-function emblem(kind, cx, cy, s, c) {
-  if (kind === 'moon') return [T([[cx - 3 * s, cy - 3 * s], [cx + 1 * s, cy - 4 * s], [cx + 4 * s, cy - 1 * s], [cx + 3 * s, cy + 3 * s], [cx - 1 * s, cy + 4 * s], [cx + 1 * s, cy + 1 * s], [cx, cy - 2 * s]], c)];
-  if (kind === 'rose') return [E(cx, cy - 0.6 * s, 3 * s, 2.8 * s, c), F(E(cx, cy - 0.6 * s, 1.6 * s, 1.4 * s, mix(c, '#ffffff', 0.4))), F(R(cx - 0.4 * s, cy + 2 * s, 0.8 * s, 3 * s, '#6ab07a'))];
-  if (kind === 'key') return [E(cx - 2 * s, cy, 2 * s, 2 * s, c), F(E(cx - 2 * s, cy, 0.8 * s, 0.8 * s, '#ffffff')), R(cx - 0.4 * s, cy - 0.6 * s, 5 * s, 1.2 * s, c), R(cx + 2.6 * s, cy, 1 * s, 2 * s, c)];
-  return [T([[cx - 3 * s, cy - 2 * s], [cx + 3 * s, cy - 2 * s], [cx + 2.2 * s, cy + 2.4 * s], [cx - 2.2 * s, cy + 2.4 * s]], c), F(E(cx + 3.4 * s, cy, 1.2 * s, 1.4 * s, c)), F(E(cx, cy - 2 * s, 3 * s, 0.6 * s, mix(c, '#ffffff', 0.4)))];
-}
-const EMBLEM_C = { moon: '#ffe9a0', rose: '#ff7aa0', key: GOLD, cup: '#bfe2ff' };
-
 // ---------- Garden lantern ----------
+// (the Moonlit Garden's, rebuilt with it 2026-11-28: render/moongarden/)
 
-function lanternArt(lit) {
-  return art(`mn-lantern|${lit}`, 22, 52, () => [
-    R(9.6, 20, 2.8, 30, '#4a3a6a'), E(11, 50, 6, 1.6, '#4a3a6a'), R(5, 46, 12, 4, '#5a4a7a'),
-    T([[3, 20], [19, 20], [16, 8], [6, 8]], '#4a3a6a'),
-    R(5, 9, 12, 11, lit ? '#ffe2a0' : '#8a7aa8'), F(R(6, 10, 4, 9, lit ? '#fff6dc' : '#a89ac4')),
-    F(R(10.4, 9, 1.2, 11, '#4a3a6a')), T([[2, 8], [20, 8], [11, 1]], '#5a4a7a'), F(E(11, 1.6, 1.4, 1.4, GOLD)),
-    ...(lit ? [F(E(11, 15, 2, 3, '#ffb35a')), F(E(11, 15.6, 1, 1.6, '#ffffff'))] : []),
-  ]);
-}
-function drawLantern(ctx, x, y, lit, time, id) {
-  shadow(ctx, x, y, 8);
-  if (lit) {
-    const p = 0.5 + 0.5 * Math.sin(time * 3 + id);
-    glow(ctx, x, y - 38, 34 + p * 6, '#ffd27a', 0.5);
-  }
-  place(ctx, lanternArt(lit), x, y);
-  // Moths round a lit lantern; a ghostly wisp curls from a dark one.
-  if (lit) {
-    for (let k = 0; k < 2; k++) {
-      const a = time * (2.4 + k) + id + k * 3;
-      ctx.fillStyle = '#fff6dc';
-      ctx.fillRect(Math.round(x + Math.cos(a) * 12), Math.round(y - 40 + Math.sin(a * 1.3) * 6), 2, 1);
-    }
-  } else {
-    ctx.save();
-    ctx.globalAlpha = 0.5;
-    sparkle(ctx, x + Math.sin(time * 1.5 + id) * 3, y - 54 - ((time * 6 + id * 3) % 10), 1.4, '#c9b6ff');
-    ctx.restore();
-  }
-}
-
-// ---------- Portraits and the crest ----------
-
-function portraitArt(face, done, slot) {
-  return art(`mn-portrait|${face}|${done}|${slot}`, 34, 44, () => {
-    const kind = CREST[face];
-    // A carved frame (lit top and left, shadowed bottom and right, rosettes at the corners) round
-    // a painted panel: a dark ground with a soft halo behind the emblem, which is painted large.
-    const frame = done ? GOLD : '#c8a870';
-    const ground = done ? '#6a52b0' : '#3e2e5e';
-    const out = [
-      R(0, 0, 34, 44, frame), F(R(0, 0, 34, 2, '#fff2b0')), F(R(0, 0, 2, 44, '#fff2b0')), F(R(0, 42, 34, 2, GOLD_DK)), F(R(32, 0, 2, 44, GOLD_DK)),
-      F(R(3, 3, 28, 33, GOLD_DK)), F(R(4, 4, 26, 31, ground)), F(E(17, 18, 11, 11, mix(ground, EMBLEM_C[kind], 0.28))), F(E(17, 17, 7, 7, mix(ground, EMBLEM_C[kind], 0.45))),
-    ];
-    for (const [x, y] of [[2, 2], [32, 2], [2, 42], [32, 42]]) out.push(F(E(x, y, 2, 2, '#fff2b0')), F(E(x + 0.3, y + 0.3, 0.9, 0.9, GOLD_DK)));
-    out.push(...emblem(kind, 17, 18, 2.4, EMBLEM_C[kind]));
-    // A brass plaque with the slot's number in dots (1 to 4).
-    out.push(R(9, 36, 16, 5, GOLD));
-    for (let k = 0; k <= slot; k++) out.push(F(E(17 - slot * 1.6 + k * 3.2, 38.5, 0.9, 0.9, PLUM)));
-    return out;
-  });
-}
-function drawPortrait(ctx, x, y, o, time) {
-  // It hangs on the wall above the floor; turning it spins it round on its nail.
-  const since = time - (o.turnSeen ?? -9);
-  if (o.turnedAt && o.turnedAt !== o.turnMark) {
-    o.turnMark = o.turnedAt;
-    o.turnSeen = time;
-  }
-  const spin = since < 0.35 ? since / 0.35 : 1;
-  const k = Math.abs(Math.cos(spin * Math.PI));
-  if (o.done) glow(ctx, x, y - 48, 30, '#ffe9a0', 0.4 + 0.1 * Math.sin(time * 2));
-  ctx.save();
-  ctx.translate(x, y - 26);
-  // (The turn is the picture itself swapping as it swings past edge-on, a mirror flip, never a squash.)
-  if (spin < 1 && spin > 0.5) ctx.scale(-1, 1);
-  ctx.globalAlpha = 0.6 + 0.4 * k;
-  place(ctx, portraitArt(o.face ?? 0, o.done, o.slot ?? 0), 0, 0);
-  ctx.restore();
-  ctx.fillStyle = GOLD_DK;
-  ctx.fillRect(snap(x) - 1, snap(y - 74), 2, 4);
-}
-function crestArt(crest) {
-  return art(`mn-crest|${crest.join('')}`, 76, 54, () => {
-    const out = [T([[4, 4], [72, 4], [72, 30], [38, 52], [4, 30]], '#6a4aa8'), F(T([[8, 8], [68, 8], [68, 28], [38, 47], [8, 28]], '#8a6ac8')), F(R(4, 3, 68, 3, GOLD))];
-    crest.forEach((c, i) => out.push(...emblem(CREST[c], 14 + i * 16, 20, 1.5, EMBLEM_C[CREST[c]])));
-    return out;
-  });
-}
-function drawCrest(ctx, x, y, crest, time) {
-  glow(ctx, x, y - 70, 50, '#c9b6ff', 0.3 + 0.08 * Math.sin(time * 1.6));
-  place(ctx, crestArt(crest), x, y - 46);
-  // Candles under it, one per picture, flickering.
-  for (let i = 0; i < 4; i++) {
-    const cx = x - 24 + i * 16;
-    ctx.fillStyle = '#fff6dc';
-    ctx.fillRect(cx - 1.5, y - 42, 3, 6);
-    const f = Math.sin(time * 9 + i * 2) * 0.6;
-    ctx.fillStyle = '#ffb35a';
-    ctx.beginPath();
-    ctx.ellipse(cx + f * 0.4, y - 45, 1.6, 2.6 + f * 0.4, 0, 0, TAU);
-    ctx.fill();
-  }
-}
+// ---------- Portraits ----------
+// (the Portrait Gallery's, the family's own, rebuilt with it 2026-11-28: render/gallery/)
 
 // ---------- Lost books ----------
 
@@ -267,55 +168,7 @@ function drawTeaParty(ctx, world, cam, time) {
 }
 
 // ---------- Fountains ----------
-
-function fountainArt() {
-  return art('mn-fountain', 60, 40, () => [
-    E(30, 34, 28, 6, '#c4b4e6'), E(30, 31, 24, 4, '#8fd8e8'), F(E(24, 30, 10, 1.6, '#dff6ff')),
-    R(26, 14, 8, 18, '#c4b4e6'), F(R(26, 14, 3, 18, '#e6dcfa')), E(30, 14, 10, 3, '#c4b4e6'), F(E(30, 13, 8, 1.6, '#8fd8e8')),
-    E(30, 6, 4, 5, '#c4b4e6'), F(E(29, 4.6, 1.4, 1.6, '#ffffff')),
-  ]);
-}
-function drawFountain(ctx, f, x, y, time) {
-  place(ctx, fountainArt(), x, y + 2);
-  const water = (h, a) => {
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.fillStyle = '#bfeeff';
-    ctx.beginPath();
-    ctx.moveTo(x - 4, y - 30);
-    ctx.quadraticCurveTo(x - 6 + Math.sin(time * 12) * 1.5, y - 30 - h * 0.6, x - 2, y - 30 - h);
-    ctx.lineTo(x + 2, y - 30 - h);
-    ctx.quadraticCurveTo(x + 6 + Math.sin(time * 11) * 1.5, y - 30 - h * 0.6, x + 4, y - 30);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(x - 1, y - 30 - h, 2, h * 0.8);
-    ctx.restore();
-    for (let k = 0; k < 5; k++) {
-      const u = (time * 1.6 + k * 0.2) % 1;
-      const s = k % 2 ? 1 : -1;
-      ctx.fillStyle = '#dff6ff';
-      ctx.fillRect(Math.round(x + s * u * 18), Math.round(y - 30 - h + u * u * (h + 10)), 2, 2);
-    }
-  };
-  // A trickle while calm, bubbling as it builds, then the spout.
-  if (f.state === 'calm') water(6 + Math.sin(time * 3) * 2, 0.8);
-  else if (f.state === 'bubbling') {
-    water(10 + f.since * 10, 0.9);
-    for (let k = 0; k < 4; k++) {
-      const u = (time * 3 + k * 0.25) % 1;
-      ctx.strokeStyle = '#ffffff';
-      ctx.globalAlpha = 1 - u;
-      ctx.beginPath();
-      ctx.arc(x - 14 + k * 9, y - 4 - u * 6, 1.5 + u * 1.5, 0, TAU);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-  } else {
-    const h = 150 * Math.min(1, f.since / 0.15) * (f.t < 0.2 ? f.t / 0.2 : 1);
-    glow(ctx, x, y - 40 - h * 0.5, 30, '#bfeeff', 0.35);
-    water(h, 0.95);
-  }
-}
+// (the Moonlit Garden's, with their waltz: render/moongarden/)
 
 // ---------- Behind the group ----------
 
@@ -326,11 +179,11 @@ export function drawManorBack(ctx, world, cam, time) {
   if (map.dungeon !== 'manor') return;
   // (the Mirror Twins' Mirrored Ballroom: its polished marble floor, render/twins/room.js)
   if (map.id === 'manor3') drawTwinsFloor(ctx, world, cam, time);
-  for (const f of room.fountains ?? []) drawFountain(ctx, f, f.x - cam.x, f.y - cam.y, time);
+  // (the Moonlit Garden's fountains, bandstand and moonflowers: render/moongarden/)
+  if (map.id === 'manor1') drawGardenLife(ctx, map, cam, 640, 360, time, world);
   if (map.teaParty) drawTeaParty(ctx, world, cam, time);
   if (map.id === 'manor5') drawVelvetDoors(ctx, world, cam, time);
   if (map.id === 'manor6') drawMarigoldFront(ctx, world, cam, time);
-  if (map.crest && room.crest) drawCrest(ctx, map.crest.x - cam.x, map.crest.y - cam.y, room.crest, time);
   for (const d of map.doors ?? []) {
     const x = d.x - cam.x;
     if (x < -60 || x > 700) continue;
@@ -391,9 +244,9 @@ export function drawManorFront(ctx, world, cam, time) {
 // ---------- The room's things, drawn with the other dungeon objects ----------
 
 // Draws a manor object; returns false for kinds it doesn't know.
-export function drawManorObject(ctx, o, x, y, time) {
-  if (o.kind === 'lantern') drawLantern(ctx, x, y, o.done, time, o.id);
-  else if (o.kind === 'portrait') drawPortrait(ctx, x, y, o, time);
+export function drawManorObject(ctx, o, x, y, time, now = time) {
+  if (o.kind === 'lantern') drawGardenLantern(ctx, x, y, o.done, time);
+  else if (o.kind === 'portrait') drawGalleryPortrait(ctx, x, y, o, time, now);
   else if (o.kind === 'book') drawBook(ctx, x, y, o, time);
   else if (o.kind === 'lever') drawLever(ctx, x, y, o.done, time);
   else return false;

@@ -1557,7 +1557,7 @@ export const MANOR_SCENES = {
 // Mr. Pumpkins shouting through the keyhole as the group goes (world/manor.js).
 export const MANOR_RADIO = {
   'enter:manor1': ['Lanterns! Three of them in the garden. Light them so I can see you!', 'Mind the fountains: they spout when they please. Use them to get up the terraces!'],
-  'enter:manor2': ["The gallery. Her Ladyship's family, all four of them, and none of them ever smiled. Set them to the crest!", 'Each portrait turns. Match them to the crest on the wall and they click into place.'],
+  'enter:manor2': ["The gallery. Her Ladyship's family, all four of them, and none of them ever smiled.", 'See the big painting? Set each little portrait to what they hold in it. Guess wrong and they sulk... and send a maid after you!'],
   'enter:manor3': ["The ballroom! Dame Rondo and Dame Minuet, the twins, dancing since before I was born. One on the floor, one hanging from the ceiling, and you can only reach the one down here. And watch that clock: when it stops, so do you!"],
   'enter:manor4': ['Books flying about again. Catch the three lost ones. And hold on to something when the pages blow!'],
   'enter:manor5': ["The long hall. Madame Velvet's trolley... when it starts rolling, you RUN. Levers open the doors!"],

@@ -11,9 +11,11 @@ import { drawRockShelf } from './canyon.js';
 import { drawTempleLedge } from './ruinsart.js';
 import { drawGeodeLedgeRooted } from './cavecrystal.js';
 import { drawLimb, drawRootShelf } from './hollowrooms.js';
-import { drawTerrace, drawChimney, drawBalcony } from './manorhill.js';
+import { drawChimney, drawBalcony } from './manorhill.js';
 import { drawVelvetLedge } from './velvet/room.js';
 import { drawTwinsLedge, TWINS_LEDGES } from './twins/room.js';
+import { drawGardenLedge } from './moongarden/index.js';
+import { drawGalleryLedge, GALLERY_LEDGES } from './gallery/index.js';
 import { drawCoralShelf, drawKelpRock, drawAbyssLedge, drawTank } from './aquapalace.js';
 import { drawBooth, drawTrestle, drawGondola, drawPony, drawCarousel, drawFunFloor } from './fairground.js';
 import { drawStarBalcony, drawGantry, drawPlanet } from './starlight.js';
@@ -2616,13 +2618,16 @@ export function drawIsland(ctx, theme, p, cam, time, pi, look = null, map = null
     else if (style === 'geode') drawGeodeLedgeRooted(ctx, x, y, w, time, pi, p.root);
     else if (style === 'limb') drawLimb(ctx, x, y, w, time, pi, p.root, cam.x);
     else if (style === 'rootshelf') drawRootShelf(ctx, x, y, w, time, pi, p, cam, map);
-    else if (style === 'terrace') drawTerrace(ctx, x, y, w, time, pi, map, cam);
     else if (style === 'chimney') drawChimney(ctx, x, y, w, time, pi, map, cam);
     else if (style === 'balcony') drawBalcony(ctx, x, y, w, time, pi, map, cam);
     // (Madame Velvet's hall: her furniture, render/velvet/room.js)
     else if (style === 'vvSideboard' || style === 'vvShelf' || style === 'vvPress') drawVelvetLedge(ctx, x, y, w, time, style, map, cam);
     // (the Mirror Twins' Mirrored Ballroom: its balconies, pedestals and the chandelier's crown)
     else if (TWINS_LEDGES.has(style)) drawTwinsLedge(ctx, x, y, w, time, style, map, cam);
+    // (the Moonlit Garden's terraces: their walls and copings are painted with the garden, render/moongarden/)
+    else if (style === 'mgTier') drawGardenLedge();
+    // (the Portrait Gallery's balconies and gliding paintings, render/gallery/)
+    else if (GALLERY_LEDGES.has(style)) drawGalleryLedge(ctx, x, y, w, time, style, map, cam, p);
     else if (style === 'coral') drawCoralShelf(ctx, x, y, w, time, pi, map, cam);
     else if (style === 'kelprock') drawKelpRock(ctx, x, y, w, time, pi, map, cam);
     else if (style === 'abyss') drawAbyssLedge(ctx, x, y, w, time, pi, map, cam);

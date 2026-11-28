@@ -2,10 +2,13 @@
 // described in data/maps.js), and its three boss fights. world/dungeon.js calls in here; the
 // drawing is in render/manor.js.
 //
-//   The Moonlit Garden    fountains spout on a beat and throw whoever stands in the basin up to the
-//                         high terraces; light the three garden lanterns.
-//   The Portrait Gallery  the puzzle: four portraits on three floors, each turned through its four
-//                         pictures; set them to the family crest shown in the hall (moon, rose...).
+//   The Moonlit Garden    four tiers; each tier's fountain sleeps until its lantern is lit, then keeps
+//                         the waltz (one, two...) and on three jets whoever stands in its basin up to
+//                         the next terrace: the only way up (2026-11-28 rebuild).
+//   The Portrait Gallery  the puzzle (2026-11-28 rebuild): the great family portrait shows who holds
+//                         which keepsake; each of the family's own portraits (one per floor) turns
+//                         through them; it checks itself a moment after it's last turned: right, it
+//                         smiles and locks; wrong, the sitter pouts and a ghost maid steps out.
 //   The Ballroom          Dame Rondo and Dame Minuet, the Mirror Twins (2026-11-28): one on the floor,
 //                         one hanging from the ceiling; a hidden red eye that stops time while they
 //                         trade places (world/twins.js).
@@ -29,12 +32,18 @@ import { twins } from './twins.js';
 
 export const MANOR_MECHS = new Set(['twins', 'velvet', 'marigold', 'butler']);
 
-// The crest's pictures, in the order a portrait turns through them.
+// The keepsakes, in the order a portrait turns through them.
 export const CREST = ['moon', 'rose', 'key', 'cup'];
+// The family in the great portrait, left to right (render/gallery/ paints them).
+export const FAMILY = ['Lord Ambrose', 'little Marigold', 'Dame Primrose', 'Master Pip'];
+// How long after its last turn a portrait checks itself.
+export const PORTRAIT_CHECK = 1.6;
 // How long each manor thing takes to use.
 export const MANOR_CHANNEL = { lantern: 1, portrait: 0.45, book: 0.7, lever: 0.6 };
-// How high a fountain's spout throws you (about the same as a Hollow bounce cap).
+// How hard a fountain's spout throws you: about 190 px up, enough for the next terrace (170 above).
 export const SPOUT = 760;
+// The fountains' waltz, in seconds: a rest, then one, two, and the spout on three.
+export const WALTZ = { rest: 1.3, beat: 0.6, spout: 1 };
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const floorY = (world, body) => {
@@ -47,15 +56,21 @@ const floorY = (world, body) => {
 export function manorSetup(world, room) {
   const map = world.map;
   if (map.dungeon !== 'manor') return;
-  room.fountains = (map.fountains ?? []).map((f, i) => ({ ...f, t: (f.every * i) / Math.max(1, map.fountains.length), state: 'calm', since: 0 }));
-  // The gallery: a fresh crest each run, and every portrait starting on a wrong picture.
+  // (asleep until their lantern is lit; the bots' way-finding reads `spoutAwake`, world/nav.js)
+  room.fountains = (map.fountains ?? []).map((f, i) => ({ ...f, i, t: 0, state: f.lantern == null ? 'rest' : 'asleep', since: 0, woke: null }));
+  map.spoutAwake = room.fountains.map((f) => f.state !== 'asleep');
+  // The gallery: who holds which keepsake in the great portrait, new each run (each holds a different
+  // one), and every portrait starting on a wrong picture.
   if (map.puzzle) {
-    room.crest = [0, 1, 2, 3].map(() => Math.floor(Math.random() * CREST.length));
-    for (const o of room.objects) {
-      if (o.kind !== 'portrait') continue;
-      const want = room.crest[o.slot];
-      o.face = (want + 1 + Math.floor(Math.random() * 3)) % CREST.length;
+    const order = [0, 1, 2, 3];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
     }
+    room.crest = order;
+    // (for the great portrait to show, render/gallery/)
+    map.galleryCrest = order;
+    for (const o of room.objects) if (o.kind === 'portrait') jumble(room, o);
   }
   for (const o of room.objects) if (o.kind === 'book') o.home = o.x;
   room.storm = map.storms ? { t: 9, on: null } : null;
@@ -66,16 +81,42 @@ export function manorSetup(world, room) {
   for (const m of world.mobs) if (m.def.mech === 'marigold' || m.def.mech === 'twins') m.offstage = true;
 }
 
-// The crest's names, for the callout as you walk in.
-export const crestWords = (room) => room.crest.map((i) => CREST[i][0].toUpperCase() + CREST[i].slice(1)).join(' · ');
+// A portrait on to a wrong picture, any of the three.
+function jumble(room, o) {
+  const want = room.crest[o.slot];
+  o.face = (want + 1 + Math.floor(Math.random() * 3)) % CREST.length;
+}
+// What a portrait should show (what its sitter holds in the great portrait).
+export const portraitWant = (room, o) => room.crest[o.slot];
 
-// Turning a portrait on to its next picture; it locks in place once it shows the crest's.
-// Returns whether it's now right.
+// Turning a portrait on to its next picture. It doesn't lock now: it checks itself a moment later
+// (checkPortraits). Returns whether it now shows the right one.
 export function turnPortrait(world, o) {
   const room = world.dungeon.room;
   o.face = (o.face + 1) % CREST.length;
   o.turnedAt = world.now;
   return o.face === room.crest[o.slot];
+}
+
+// Each portrait turned and then left alone a moment checks itself: on the right keepsake the sitter
+// smiles and it locks (`finish` is the run's own, for the log and the count); on a wrong one they
+// pout, a ghost maid steps out of the frame right there, and the picture jumbles again.
+export function checkPortraits(world, room, finish) {
+  for (const o of room.objects) {
+    if (o.kind !== 'portrait' || o.done || o.turnedAt == null || world.now - o.turnedAt < PORTRAIT_CHECK) continue;
+    if (world.channel?.obj === o) continue;
+    o.turnedAt = null;
+    if (o.face === room.crest[o.slot]) {
+      o.smiledAt = world.now;
+      finish(o);
+      continue;
+    }
+    o.poutAt = world.now;
+    o.poutFace = o.face;
+    jumble(room, o);
+    adds(world, null, 'ghostmaid', [o.x + 46], null, o.y);
+    callout(world, `${FAMILY[o.slot][0].toUpperCase()}${FAMILY[o.slot].slice(1)} pouts!`, 'Wrong keepsake: a ghost maid steps out of the frame');
+  }
 }
 
 // A door in the hallway is open once its lever is pulled.
@@ -107,21 +148,28 @@ export function tickManor(world, dt, group, up) {
   }
 }
 
+// A garden fountain: asleep (dry) until its lantern is lit; then water pours down the wall into its
+// basin and it keeps the waltz: a rest, 'one', 'two' (a lily on its rim opening on each), and on
+// three the spout (render/moongarden/).
+const NEXT = { rest: ['one', 'beat'], one: ['two', 'beat'], two: ['spout', 'spout'], spout: ['rest', 'rest'] };
 function tickFountains(world, room, dt, up) {
   for (const f of room.fountains ?? []) {
-    f.t -= dt;
     f.since += dt;
-    if (f.t > 0) continue;
-    if (f.state === 'calm') {
-      f.state = 'bubbling';
-      f.t = 0.9;
-    } else if (f.state === 'bubbling') {
-      f.state = 'spout';
-      f.t = 1.1;
-    } else {
-      f.state = 'calm';
-      f.t = f.every - 2;
+    if (f.state === 'asleep') {
+      if (!room.objects.filter((o) => o.kind === 'lantern')[f.lantern]?.done) continue;
+      f.state = 'rest';
+      f.t = 1.6;
+      f.since = 0;
+      f.woke = world.now;
+      world.map.spoutAwake[f.i] = true;
+      callout(world, 'The Fountain Wakes!', 'Stand in its basin: on the third beat it carries you up');
+      continue;
     }
+    f.t -= dt;
+    if (f.t > 0) continue;
+    const [next, len] = NEXT[f.state];
+    f.state = next;
+    f.t = WALTZ[len];
     f.since = 0;
   }
   // The spout throws whoever stands in the basin up to the terraces.

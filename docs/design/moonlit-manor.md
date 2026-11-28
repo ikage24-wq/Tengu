@@ -23,8 +23,8 @@ Entry from level 15; the finder brings players of 15-19.
 
 | # | Room | Shape | Task | Set-piece |
 |---|---|---|---|---|
-| 1 | The Moonlit Garden | Hedges and topiaries climbing to the front steps, fountains, lanterns | Light the garden lanterns (3) | |
-| 2 | The Portrait Gallery | A tall hall on three floors, portraits on every wall | **Puzzle:** turn the four portraits to match the family crest, shown by candles; the group splits across the floors | Puzzle room |
+| 1 | The Moonlit Garden | Four terraces climbed in a switchback (rebuilt 2026-11-28, render/moongarden/): the Lantern Walk, the Rose Terrace, the Cascade with its self-playing bandstand, the Front Steps under the manor's front | Light the garden lanterns (3): each wakes its tier's fountain, which keeps the waltz and on three jets you up to the next terrace (the only way up) | |
+| 2 | The Portrait Gallery | A tall wine-red hall on four floors round an atrium (rebuilt 2026-11-28, render/gallery/): velvet bell-pull cords, gliding paintings across the atrium, the great family portrait | **Puzzle:** the great portrait shows who of the family holds which keepsake (new each run); set each member's own portrait (one per floor) to it. A portrait checks itself a moment after it's last turned: right, it smiles and locks; wrong, the sitter pouts and a ghost maid steps out | Puzzle room |
 | 3 | The Ballroom | The Mirrored Ballroom: a marble floor below, the same floor upside down overhead, mirrors and moonlit windows, a great clock stopped at twelve, a crystal chandelier, balconies | **Mid-boss: Dame Rondo and Dame Minuet, the Mirror Twins** (twin ghost ladies, one on the floor, one hanging from the ceiling) | |
 | 4 | The Library | Shelves to the ceiling, rolling ladders, floating books | Return the lost books (3) to their shelves | |
 | 5 | The Endless Hallway | A long corridor | **Chase:** Madame Velvet's tea trolley rumbles after the group; run, jump the flying plates, pull the door levers; at the end, **mid-boss: Madame Velvet** | Chase room |
@@ -96,8 +96,11 @@ more. Its own gear set, **Moonlit Masquerade** (a masquerade outfit), like the H
   and manorfolkboss.js on the boss rig; the first art and its rig were removed, and
   render/mobs/manorboss.js keeps only the trolley for the hallway chase.)
 - **Rooms** (data/maps.js, world/manor.js, render/manor.js): the gate is Manor Hill, off the top
-  bough of Mossy Woods, with Mr. Pumpkins. Garden fountains spout on a beat and throw you up the
-  terraces; the gallery's portraits turn and lock on the crest's picture (a new crest each run);
+  bough of Mossy Woods, with Mr. Pumpkins (rebuilt 2026-11-28 as the first room of the manor's rework,
+  render/manorgate/: three tiers by height, the Lane over the old stone bridge, the Carriage Court with
+  the fountain and the pumpkin coach, the Gate Terrace with the iron gates that swing open as you come
+  up, Mr. Pumpkins' lodge, and the manor looming behind against a huge moon; no monsters). Each garden fountain sleeps until its lantern is lit, then keeps the waltz and
+  on three jets whoever stands in its basin up to the next terrace (the bots ride them too, world/nav.js); the gallery's family portraits are matched to the great family portrait (a wrong one pouts out a ghost maid);
   the Mirrored Ballroom (render/twins/room.js) is the twins' own room, its chandelier's crown the ledge
   up in the dome (its chain is the climb to the room's secret); the
   library's lost books flutter along the shelves and page storms push one floor at a time; the

@@ -31,6 +31,8 @@ const LOOKS = {
   springs: { light: '#fff2dc', shade: '#3c6c78', rays: 0.7, sun: 0.75, pool: 0.08 },
   snow: { light: '#ffffff', shade: '#7a8ad0', rays: 0.4, sun: 0.9, pool: 0.05 },
   starfall: { light: '#e2d8ff', shade: '#2a2266', rays: 0.15, sun: 0.6, pool: 0.18, warm: '#fff0c8' },
+  // (Manor Hill at night, render/manorgate/: moonlight from up right, warm lamplight, hardly any rays.)
+  manorhill: { light: '#e6dcff', shade: '#2c2260', rays: 0.1, sun: 0.6, pool: 0.18, warm: '#ffdcae' },
   throne: { light: '#c9b6ff', shade: '#1f1846', rays: 0, sun: 0.5, pool: 0.22, warm: '#e6dcff' },
   // (The Mochi Show's hall, world/mochi-show.js: a theatre - no daylight, darker toward its edges.)
   showhall: { light: '#ffe2c8', shade: '#160a1e', rays: 0, sun: 0.5, pool: 0, top: false },
