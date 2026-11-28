@@ -639,6 +639,13 @@ function engage(world, m, by = null) {
 // ledges. Each member stands a step behind the one before.
 const WATCH_BACK = 230;
 const WATCH_GAP = 30;
+// A boss not yet met, whose entrance scene is still to come: out of sight until it plays (the player,
+// 2026-11-29: "bosses shouldn't show before entrance"); its scene brings it on.
+export function bossWaiting(world, m) {
+  const run = world.dungeon;
+  return Boolean(run && m.def.boss && !m.engaged && !run.met?.[m.def.mech] && SCENES[`${run.id}_${m.def.mech}`]);
+}
+
 function haltForScene(world, m, walkIn = false) {
   const nav = navOf(world.map);
   const run = world.dungeon;

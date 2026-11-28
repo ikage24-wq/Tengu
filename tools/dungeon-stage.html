@@ -113,11 +113,25 @@ function pilot(world) {
   } else {
     const key = room.keys.find((k) => !k.got);
     const asleep = world.mobs.filter((m) => m.hp > 0 && !m.engaged);
-    const obj = room.objects.find((o) => !o.done && o.kind !== 'chest' && o.kind !== 'cache' && !asleep.some((m) => Math.abs(m.x - o.x) < 170 && Math.abs(m.y - o.y) < 60));
+    // (the same task choices as the dungeon test's pilot, tests/dungeon.test.js: a carried book first,
+    // a portrait only while it doesn't show its answer, each room's own order)
+    const mine = room.objects.find((o) => o.kind === 'book' && !o.done && o.carrier === 'you');
+    const obj = mine ?? room.objects.find((o) => !o.done && o.kind !== 'chest' && o.kind !== 'cache' && (o.kind !== 'book' || (!o.carrier && !mine)) && (o.kind !== 'clam' || room.bell.order[room.bell.next] === o.id) && (o.kind !== 'starlamp' || room.lamps.press.has(o.id)) && (o.kind !== 'dispenser' || (room.recipe.need[o.colour] ?? 0) > (room.recipe.have[o.colour] ?? 0)) && (o.kind !== 'cue' || room.cues.seq[room.cues.next] === o.id) && (o.kind !== 'portrait' || o.face !== room.crest[o.slot]) && !asleep.some((m) => Math.abs(m.x - o.x) < 170 && Math.abs(m.y - o.y) < 60));
     if (key) goTo(key.x, key.y);
     else if (obj) {
       goTo(obj.x, obj.y);
       if (Math.abs(obj.x - b.x) < 8 && Math.abs(obj.y - b.y) < 4 && !world.channel && b.onGround && Math.abs(b.vx) < 1) pressed.add('ArrowUp');
+    } else if (asleep.length) {
+      // (monsters left idle keep the room shut: go and wake them, the small ones first)
+      const pool = asleep.some((m) => !m.def.boss) ? asleep.filter((m) => !m.def.boss) : asleep;
+      const t = pool.reduce((a, m) => (Math.abs(m.x - b.x) + Math.abs(m.y - b.y) < Math.abs(a.x - b.x) + Math.abs(a.y - b.y) ? m : a));
+      const spot = t.x + (Math.sign(b.x - t.x) || -1) * 60;
+      if (Math.abs(t.y - b.y) > 4 || b.rope) goTo(spot, t.y);
+      else if (Math.abs(b.x - spot) > 20) go(spot);
+      else {
+        b.facing = Math.sign(t.x - b.x) || 1;
+        held.add('KeyZ');
+      }
     } else {
       const tank = groupOf(world).find((g) => g.role === 'tank' && isUp(world, g));
       if (tank) goTo(tank.body.x - 60, tank.body.y);

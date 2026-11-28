@@ -17,6 +17,7 @@
 
 import { font, roundRect, sparkle, lighten, darken } from '../ui/kit.js';
 import { gfx, mix } from './pixel.js';
+import { bossWaiting } from '../world/dungeon.js';
 import { usingSkin } from '../data/cosmetics.js';
 import { numberDeco } from './cosmetics.js';
 
@@ -272,7 +273,7 @@ const splitName = (name) => {
 // never jumps.
 function bossesFor(world, cam, hidden) {
   if (hidden) return [];
-  const live = world.mobs.filter((m) => (m.def.boss || (m.def.elite && m.hp > 0)) && m.hp > 0 && (m.engaged || Math.abs(m.x - cam.x - VIEW / 2) < VIEW / 2 + 240));
+  const live = world.mobs.filter((m) => (m.def.boss || (m.def.elite && m.hp > 0)) && m.hp > 0 && !bossWaiting(world, m) && (m.engaged || Math.abs(m.x - cam.x - VIEW / 2) < VIEW / 2 + 240));
   if (!live.length) return [];
   // (Whoever's already on it stays while the fight goes on: a sister wandering off the screen, or
   // fallen.)

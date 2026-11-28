@@ -75,6 +75,7 @@ import { snap, gfx, footShadow, slopeAt } from './pixel.js';
 import { drawGlowing, drawLighting, drawNight, drawTimeTint } from './post.js';
 import { coopBosses } from '../world/coopboss.js';
 import { drawLurkBack, drawLurkFront, lurkLook } from './manorlurk.js';
+import { bossWaiting } from '../world/dungeon.js';
 
 // Render-side state that persists between frames: the player's animation and the particles.
 const feel = { anim: createAnim(), fx: createParticles(), last: null, world: null };
@@ -188,7 +189,7 @@ export function updateCamera(cam, world, dt) {
       cam.turned = 0;
     }
   } else cam.turned = 0;
-  const boss = world.mobs.find((m) => m.def.boss && m.hp > 0 && Math.abs(m.x - b.x) < 300 && Math.abs(m.y - b.y) < 160);
+  const boss = world.mobs.find((m) => m.def.boss && m.hp > 0 && !bossWaiting(world, m) && Math.abs(m.x - b.x) < 300 && Math.abs(m.y - b.y) < 160);
   const lookTo = boss ? Math.max(-90, Math.min(90, (boss.x - b.x) * 0.3)) : (cam.face ?? 1) * LOOKAHEAD;
   cam.look = fresh ? lookTo : cam.look + (lookTo - cam.look) * (1 - Math.exp(-dt * 2.2));
   const tx = Math.max(0, Math.min(map.width - VIEW_W, b.x + cam.look - VIEW_W / 2));
@@ -484,6 +485,8 @@ function drawMobs(ctx, world, cam, time, late = false) {
     // (one still waiting in its disguise is only its prop; one coming out of it is drawn as it comes)
     const lurk = lurkLook(m);
     if (lurk?.hide) continue;
+    // (a boss waiting for its entrance isn't there yet)
+    if (bossWaiting(world, m)) continue;
     const x = m.x - cam.x;
     // A monster hopping in a cutscene (world/director.js) is lifted off its feet.
     const y = m.y - cam.y - (m.cine?.lift ?? 0);
