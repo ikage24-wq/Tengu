@@ -180,9 +180,10 @@ test('the close-up scenes ask only for faces their characters have', async () =>
   const { VV_FACES } = await import('../src/render/velvet/head.js');
   const { TWIN_FACES } = await import('../src/render/twins/head.js');
   const { MG_FACES } = await import('../src/render/hostess/head.js');
+  const { FACES: CH_FACES } = await import('../src/render/chanterelle/head.js');
   const { FACE_STYLES } = await import('../src/render/hero.js');
   const { sayMouth } = await import('../src/ui/closeup.js');
-  const OWN = { velvet: VV_FACES, waltzrondo: TWIN_FACES.rondo, waltzminuet: TWIN_FACES.minuet, marigold: MG_FACES };
+  const OWN = { velvet: VV_FACES, waltzrondo: TWIN_FACES.rondo, waltzminuet: TWIN_FACES.minuet, marigold: MG_FACES, chanterelle: CH_FACES };
   const all = new Set([...FACE_STYLES, ...Object.values(OWN).flat()]);
   for (const id of CLOSEUP_SCENES) {
     assert.ok(SCENES[id], `a close-up scene is a scene: ${id}`);

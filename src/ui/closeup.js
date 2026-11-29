@@ -40,6 +40,8 @@ const THEME = {
   waltzrondo: { bg: ['#3a2e58', '#16121f'], pat: 'mirror', trim: 'mirror', name: '#33284e', ink: '#eef0ff', hi: '#ff8a9a', box: 'rgba(24,20,40,0.94)', up: 80, k: 3, eye: 82, cut: 2.6 },
   waltzminuet: { bg: ['#d8c8f0', '#8a70b8'], pat: 'mirror', trim: 'mirror', name: '#8a5aa8', ink: '#fdf6ff', hi: '#ffb0d0', box: 'rgba(70,46,100,0.94)', up: 80, k: 3, eye: 73, cut: 2.6, fx: 13 },
   marigold: { bg: ['#ffcf7a', '#c8602e'], pat: 'petal', trim: 'petal', name: '#c8602e', ink: '#fff8ec', hi: '#ffe36b', box: 'rgba(96,40,30,0.93)', up: 92, k: 2.8, eye: 98, fx: 15 },
+  // (Lady Chanterelle: her basket cloth's gingham on chanterelle gold, little chanterelles drifting)
+  chanterelle: { bg: ['#ffd27a', '#a8562a'], pat: 'gingham', trim: 'gingham', name: '#a8462a', ink: '#fff8ec', hi: '#ffe08a', box: 'rgba(86,42,26,0.94)', up: 86, k: 2.9, eye: 71 },
   sakura: { bg: ['#ffd6e4', '#e86f8f'], pat: 'sakura', trim: 'petal', name: '#e86f8f', ink: '#fff6f8', hi: '#ffe36b', box: 'rgba(110,40,64,0.93)' },
 };
 // The hero's panel follows their job's line: water for mages, storm for warriors, moths for thieves,
@@ -66,6 +68,7 @@ const MOOD_FACE = {
   waltzrondo: { rest: 'poised', angry: 'stern', happy: 'satisfied', surprised: 'shock', sad: 'poised' },
   waltzminuet: { rest: 'sly', angry: 'pout', happy: 'giggle', surprised: 'boo', sad: 'pout' },
   marigold: { rest: 'gracious', angry: 'focus', happy: 'delighted', sad: 'wistful', surprised: 'pleading' },
+  chanterelle: { rest: 'prim', angry: 'cross', happy: 'pleased', sad: 'fluster', surprised: 'gasp' },
 };
 // The hero's (and islanders') faces by mood: render/hero.js's face styles.
 const HERO_FACE = { happy: 'excited', sad: 'sad', surprised: 'shock', angry: 'angry', smug: 'smug' };
@@ -172,6 +175,34 @@ function pattern(ctx, th, x0, y0, w, h, t, k = 1) {
       ctx.beginPath();
       ctx.arc(x, y, 2.4 * k, 0, TAU);
       ctx.fill();
+    }
+  } else if (th.pat === 'gingham') {
+    // her basket cloth's gingham, soft rust checks over the gold, and little chanterelles drifting down
+    const s = 22 * k;
+    const off = (drift * k * 0.5) % (s * 2);
+    ctx.fillStyle = 'rgba(200,80,50,0.1)';
+    for (let x = x0 - s * 2 + off; x < x0 + w + s; x += s * 2) ctx.fillRect(x, y0, s, h);
+    for (let y = y0 - s * 2 + off; y < y0 + h + s; y += s * 2) ctx.fillRect(x0, y, w, s);
+    ctx.fillStyle = 'rgba(255,250,235,0.08)';
+    for (let x = x0 - s * 2 + off; x < x0 + w + s; x += s * 2) ctx.fillRect(x + s, y0, s * 0.12, h);
+    const m = 60 * k;
+    for (let y = y0 - m + ((drift * 1.6 * k) % m); y < y0 + h + m; y += m) {
+      for (let x = x0 + (Math.round(y / m) % 2) * m * 0.5; x < x0 + w + m; x += m) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.sin(y * 0.05 + x * 0.02 + t) * 0.4);
+        ctx.fillStyle = 'rgba(255,236,170,0.32)';
+        ctx.beginPath();
+        ctx.moveTo(-1.4 * k, 4 * k);
+        ctx.lineTo(-1.8 * k, -1 * k);
+        ctx.quadraticCurveTo(-6 * k, -3 * k, -6.4 * k, -5 * k);
+        ctx.quadraticCurveTo(0, -3.6 * k, 6.4 * k, -5 * k);
+        ctx.quadraticCurveTo(6 * k, -3 * k, 1.8 * k, -1 * k);
+        ctx.lineTo(1.4 * k, 4 * k);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
     }
   } else if (th.pat === 'waves') {
     ctx.strokeStyle = 'rgba(190,230,255,0.18)';
@@ -357,6 +388,34 @@ function trimEdge(ctx, kind, x, y, w, t) {
       ctx.fillStyle = q % 2 ? '#ffd27a' : '#ffb24a';
       ctx.beginPath();
       ctx.ellipse(0, 0, 4.2, 2.4, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (kind === 'gingham') {
+    // a band of her red gingham along the top, a little chanterelle button at each end
+    const g0 = x + 14;
+    const g1 = x + w - 14;
+    ctx.fillStyle = 'rgba(255,246,232,0.95)';
+    ctx.fillRect(g0, y - 2, g1 - g0, 4);
+    ctx.fillStyle = 'rgba(210,70,50,0.85)';
+    for (let px = g0; px < g1; px += 8) ctx.fillRect(px, y - 2, 4, 2);
+    for (let px = g0 + 4; px < g1; px += 8) ctx.fillRect(px, y, 4, 2);
+    for (const cx of [g0, g1]) {
+      ctx.save();
+      ctx.translate(cx, y + Math.sin(t * 2 + cx) * 0.5);
+      ctx.fillStyle = '#e8a040';
+      ctx.beginPath();
+      ctx.moveTo(-1.4, 4);
+      ctx.lineTo(-1.8, -1);
+      ctx.quadraticCurveTo(-6, -3, -6.4, -5);
+      ctx.quadraticCurveTo(0, -3.6, 6.4, -5);
+      ctx.quadraticCurveTo(6, -3, 1.8, -1);
+      ctx.lineTo(1.4, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fff2bc';
+      ctx.beginPath();
+      ctx.ellipse(0, -4.8, 6, 1.4, 0, 0, TAU);
       ctx.fill();
       ctx.restore();
     }

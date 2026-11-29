@@ -1341,6 +1341,40 @@ export const HOLLOW_SCENES = {
 
 // The bosses meet the group (each once a run), before the fight.
 export const HOLLOW_BOSS_SCENES = {
+  // Lady Chanterelle, staged (2026-11-30, her own entrance in her Kitchen Garden: "Tea for Two"): the root
+  // cellar swept spotless, tea laid for two; she's at her beds with her back to the door, sorting the day's
+  // finds by nose: one sniffed and pronounced Good, one pointed out as Bad; she turns, sees visitors at last
+  // and lights up (she lays the second cup every afternoon); then she sees their boots: mud on her
+  // flagstones, a squashed chanterelle on a heel; her finger wags; visitors wipe their paws, and since you
+  // didn't, she'll sort you: her trowel jab sends you hopping back. (Her rig acts her casts' poses out by
+  // name as scene moves: render/chanterelle/index.js.)
+  hollow_chanterelle: [
+    { walkin: true },
+    { together: [{ face: 'chanterelle', to: 1 }, { cam: 'chanterelle', up: 20, dur: 1.8 }, { act: 'chanterelle', move: 'sniff', dur: 2.8 }] },
+    { who: null, text: 'A root cellar, swept spotless. A table laid for two. Somewhere among the beds, someone is humming.' },
+    { together: [{ act: 'chanterelle', move: 'sniff', dur: 2.4 }, { fx: 'spores', at: 'chanterelle', top: true, n: 8 }] },
+    { who: 'chanterelle', text: 'Mm. Good.', feel: 'sniffing', react: 'smile' },
+    { act: 'chanterelle', move: 'judge', dur: 1.8 },
+    { who: 'chanterelle', text: '...And BAD. Honestly.', feel: 'disgust', react: 'nervous' },
+    { together: [{ face: 'chanterelle', to: 'player' }, { emote: 'chanterelle', kind: '!', dur: 0.9 }, { mood: 'chanterelle', as: 'surprised' }, { cam: ['player', 'chanterelle'], up: 16, dur: 0.9 }] },
+    { title: 'chanterelle', epithet: 'The Prim Forager', sub: 'The Kitchen Garden', dur: 2.8 },
+    { together: [{ emote: 'chanterelle', kind: 'heart', dur: 1.4 }, { mood: 'chanterelle', as: 'happy' }] },
+    { who: 'chanterelle', text: 'Oh! VISITORS! At last! I lay the second cup every afternoon, you know, just in case someone—', mood: 'happy', feel: 'aha', react: 'excited' },
+    { together: [{ cam: 'player', up: 10, dur: 0.8 }, { emote: 'player', kind: 'sweat', dur: 1.2 }] },
+    { cutin: 'chanterelle', face: 'gasp', line: 'Are those... BOOTS?', dur: 1.6 },
+    { together: [{ cam: ['player', 'chanterelle'], up: 16, dur: 0.8 }, { mood: 'chanterelle', as: 'angry' }] },
+    { who: 'chanterelle', text: 'Mud. On my flagstones. And is that a SQUASHED chanterelle on your heel?!', mood: 'angry', feel: 'disgust', react: 'nervous' },
+    { who: 'player', text: "Sorry! We're only passing through, to help Gnarlroot sleep.", feel: 'nervous', react: 'hmph' },
+    { together: [{ act: 'chanterelle', move: 'tsk', dur: 2.2 }, { emote: 'chanterelle', kind: 'anger', dur: 1.8 }] },
+    { who: 'chanterelle', text: 'Tsk. Tsk. TSK.', mood: 'angry', feel: 'tsk', react: 'sad' },
+    { who: 'chanterelle', text: "Visitors WIPE THEIR PAWS. Since you didn't... I shall simply have to sort you.", mood: 'angry', feel: 'smug', react: 'shock' },
+    { cutin: 'chanterelle', face: 'cross', line: 'Out of my beds!', dur: 1.4 },
+    { act: 'chanterelle', move: 'attack', dur: 0.9, async: true },
+    { wait: 0.45 },
+    { together: [{ fx: 'crumbs', at: 'player', n: 16 }, { shake: 3, dur: 0.3 }, { jump: 'player', height: 20 }, { emote: 'player', kind: '!' }, { walk: 'player', away: 'chanterelle', by: 30, speed: 150 }] },
+    { wait: 0.6 },
+    { cam: 'player', dur: 0.7 },
+  ],
   // Tuskar, staged: you come up on the young mammoth standing guard in his den. He salutes himself,
   // sniffs you out, and gives his Trumpet Call (reared back, trunk high, one foot up: BWAAOOO!) till
   // dust, bark and leaves rain from the roof; then he lowers his tusks and charges, skidding to a
@@ -1418,7 +1452,7 @@ const SAKURA_CAST = { kind: 'mochi', seed: SAKURA.seed, size: 'grown', name: 'El
 // on their own patterns, lip-sync, cut-ins (`cutin`), title cards (`title`), and the group walking in
 // together for a boss's entrance (`walkin`). A line's `feel` is the speaker's face for it, `react` the
 // listener's.
-export const CLOSEUP_SCENES = new Set(['manor_twins', 'manor_velvet', 'manor_marigold', 'manor_freed']);
+export const CLOSEUP_SCENES = new Set(['manor_twins', 'manor_velvet', 'manor_marigold', 'manor_freed', 'hollow_chanterelle']);
 
 export const MANOR_SCENES = {
   manor_results: [

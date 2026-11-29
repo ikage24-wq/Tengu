@@ -2006,6 +2006,8 @@ function jolt(m, a, st, dt) {
   st.chJV = (st.chJV ?? 0) + kick;
   return clamp(spring(st, 'chJ', 0, 170, 9.5, dt), -1, 1);
 }
+// (her casts' poses a cutscene can ask her to act out by name: her entrance, data/scenes.js hollow_chanterelle)
+const SCENE_POSES = new Set(['sniff', 'judge', 'tsk', 'tsk3', 'shake', 'tip', 'stamp', 'dust', 'jab']);
 function pose(m, a, out) {
   // ---------- Her animation, made fresh (2026-11-29, the player: "pls scrap the whole animation and make it
   // from scratch, need to be smooth a bit bouncy and expressive but not over aniamted"). How it is built:
@@ -2144,6 +2146,11 @@ function pose(m, a, out) {
   } else if (!dead && m.castTest) {
     castWant = m.castTest;
     ccu = ((now * 0.3) % 1 + 1) % 1;
+  } else if (!dead && m.cine?.act && SCENE_POSES.has(m.cine.act.move) && now >= m.cine.act.at && now < m.cine.act.at + m.cine.act.dur) {
+    // (a cutscene's own moment (data/scenes.js { act, move }): the pose, props and face of the cast it's
+    // named after, played over the scene step's length)
+    castWant = m.cine.act.move;
+    ccu = (now - m.cine.act.at) / Math.max(0.2, m.cine.act.dur);
   }
   if (castWant) {
     st.chCast = castWant;
