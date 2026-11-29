@@ -1798,12 +1798,12 @@ function throat(ctx, a, mode) {
 // Every loose piece, by name, each on its own spring (bossart/parts.js says how to drive them). Angles in
 // radians about the part's own root, + clockwise on screen unless the doc says otherwise.
 export const CH_PARTS = makeParts({
-  earL: { k: 170, z: 0.3, min: -0.7, max: 0.7, chain: 3, lag: 0.5, seg: 0.32, doc: 'left ear: three joints up from where it sits on her head (earL, earL#1, earL#2); - flicks out, + folds in' },
-  earR: { k: 170, z: 0.3, min: -0.7, max: 0.7, chain: 3, lag: 0.5, seg: 0.32, doc: 'right ear: three joints up (earR, earR#1, earR#2); + flicks out, - folds in' },
-  sideL: { k: 90, z: 0.4, min: -0.25, max: 0.25, chain: 3, lag: 0.6, seg: 0.16, doc: 'left charcoal side lock: three joints down from her temple (sideL, sideL#1, sideL#2)' },
-  sideR: { k: 90, z: 0.4, min: -0.25, max: 0.25, chain: 3, lag: 0.6, seg: 0.16, doc: 'right charcoal side lock: three joints down from her temple (sideR, sideR#1, sideR#2)' },
-  fringe: { k: 110, z: 0.45, min: -0.2, max: 0.2, doc: 'crown and fringe about the top of her head' },
-  backHair: { k: 70, z: 0.4, min: -0.16, max: 0.16, doc: 'the fluffy back hair about her crown' },
+  earL: { k: 170, z: 0.45, min: -0.3, max: 0.3, chain: 3, lag: 0.4, seg: 0.07, doc: 'left ear: three joints up from where it sits on her head (earL, earL#1, earL#2); - flicks out, + folds in' },
+  earR: { k: 170, z: 0.45, min: -0.3, max: 0.3, chain: 3, lag: 0.4, seg: 0.07, doc: 'right ear: three joints up (earR, earR#1, earR#2); + flicks out, - folds in' },
+  sideL: { k: 130, z: 0.6, min: -0.09, max: 0.09, chain: 3, lag: 0.35, seg: 0.06, doc: 'left charcoal side lock: three joints down from her temple (sideL, sideL#1, sideL#2)' },
+  sideR: { k: 130, z: 0.6, min: -0.09, max: 0.09, chain: 3, lag: 0.35, seg: 0.06, doc: 'right charcoal side lock: three joints down from her temple (sideR, sideR#1, sideR#2)' },
+  fringe: { k: 150, z: 0.6, min: -0.1, max: 0.1, doc: 'crown and fringe about the top of her head' },
+  backHair: { k: 120, z: 0.65, min: -0.06, max: 0.06, doc: 'the fluffy back hair about her crown' },
   bow: { k: 90, z: 0.3, min: -0.6, max: 0.6, doc: 'the rust bow at her throat about its knot' },
   // (2026-11-29, more bones: each loop and tail of the bow on its own about the knot)
   bowLoopL: { k: 140, z: 0.32, min: -0.4, max: 0.4, doc: 'left loop of the bow, about the knot' },
@@ -1814,8 +1814,8 @@ export const CH_PARTS = makeParts({
   // (2026-11-29, more bones: her clothes and forearms)
   puffN: { k: 170, z: 0.32, min: -0.6, max: 0.6, doc: 'her near puff sleeve swelling (+) or squashing (-)' },
   puffF: { k: 170, z: 0.32, min: -0.6, max: 0.6, doc: 'her far puff sleeve swelling (+) or squashing (-)' },
-  frillN: { k: 90, z: 0.3, min: -0.5, max: 0.5, chain: 5, lag: 0.7, seg: 0.4, doc: 'the near shorts frill: five scallops along it (frillN, frillN#1..#4)' },
-  frillF: { k: 90, z: 0.3, min: -0.5, max: 0.5, chain: 5, lag: 0.7, seg: 0.4, doc: 'the far shorts frill: five scallops along it' },
+  frillN: { k: 110, z: 0.45, min: -0.3, max: 0.3, chain: 5, lag: 0.45, seg: 0.16, doc: 'the near shorts frill: five scallops along it (frillN, frillN#1..#4)' },
+  frillF: { k: 110, z: 0.45, min: -0.3, max: 0.3, chain: 5, lag: 0.45, seg: 0.16, doc: 'the far shorts frill: five scallops along it' },
   cuffN: { k: 130, z: 0.4, min: -0.35, max: 0.35, doc: 'her near boot cuff flexing' },
   cuffF: { k: 130, z: 0.4, min: -0.35, max: 0.35, doc: 'her far boot cuff flexing' },
   strapN: { k: 140, z: 0.5, min: -1.2, max: 1.2, doc: 'the near strap\'s top sliding with her shoulder (px)' },
@@ -1827,19 +1827,22 @@ export const CH_PARTS = makeParts({
   wristN: { k: 120, z: 0.55, min: -0.3, max: 0.3, doc: 'her near wrist tipping the hand toward (+) or away (-)' },
   wristF: { k: 120, z: 0.55, min: -0.2, max: 0.2, doc: 'her far wrist tipping the hand toward (+) or away (-)' },
   trugLoad: { k: 90, z: 0.28, min: -1.2, max: 1.2, doc: 'her finds bouncing in the trug (+ down)' },
-  tail: { k: 40, z: 0.44, min: -0.9, max: 0.9, chain: 5, lag: 0.55, seg: 0.32, doc: 'her bushy tail: five joints from its root to its tip (tail, tail#1..#4, each about the last)' },
+  tail: { k: 48, z: 0.5, min: -0.7, max: 0.7, chain: 5, lag: 0.45, seg: 0.24, doc: 'her bushy tail: five joints from its root to its tip (tail, tail#1..#4, each about the last)' },
   trug: { k: 30, z: 0.4, min: -0.9, max: 0.9, doc: 'the trug swinging on her forearm' },
   trowel: { k: 90, z: 0.7, min: -2, max: 2, doc: 'the trowel turned in her fist' },
   spores: { k: 20, z: 0.8, min: 0, max: 2, rest: 1, doc: 'how many spores drift from the trug (1 normal)' },
   pouch: { k: 24, z: 0.25, min: -0.8, max: 0.8, doc: 'the hip pouch swinging on its loop' },
   trowelOut: { k: 22, z: 0.95, min: 0, max: 1, doc: 'the trowel: 0 tucked in the trug, 1 in her near hand' },
   mush: { k: 30, z: 0.9, min: 0, max: 1, doc: 'a chanterelle in her near hand (picked from the trug to sniff), 0 none' },
-  cloth: { k: 28, z: 0.25, min: -0.7, max: 0.7, chain: 3, lag: 0.6, seg: 0.4, doc: 'the checked cloth over the trug rim: three joints from where it is tucked in (cloth, cloth#1, cloth#2)' },
+  cloth: { k: 36, z: 0.4, min: -0.28, max: 0.28, chain: 3, lag: 0.45, seg: 0.09, doc: 'the checked cloth over the trug rim: three joints from where it is tucked in (cloth, cloth#1, cloth#2)' },
   // (2026-11-29, more bones: every lock of her hair its own chain: the eight fringe locks two joints each,
   // fr0..fr7 (each about its root at the top of her head, then fr#1 halfway down), the six back locks three
   // joints each, bh0..bh5)
-  ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((i) => [`fr${i}`, { k: 120 + (i % 4) * 12, z: 0.42, min: -0.16, max: 0.16, chain: 2, lag: 0.55, seg: 0.14, doc: `fringe lock ${i}: two joints, root to tip` }])),
-  ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [`bh${i}`, { k: 64 + (i % 3) * 8, z: 0.38, min: -0.14, max: 0.14, chain: 3, lag: 0.6, seg: 0.12, doc: `back lock ${i}: three joints, crown to curled tip` }])),
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((i) => [`fr${i}`, { k: 170 + (i % 4) * 12, z: 0.6, min: -0.07, max: 0.07, chain: 2, lag: 0.35, seg: 0.05, doc: `fringe lock ${i}: two joints, root to tip` }])),
+  // (2026-11-29, the player: "back hair moves to much needs to be pinned, if u find anything that moves a lot pin
+  // it also": the hair is pinned, stiff, well damped springs and small limits, so it only stirs; the ears, frill,
+  // cloth and tail calmer too)
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [`bh${i}`, { k: 120 + (i % 3) * 10, z: 0.65, min: -0.045, max: 0.045, chain: 3, lag: 0.3, seg: 0.035, doc: `back lock ${i}: three joints, crown to curled tip` }])),
 });
 
 // ---------- Pose ----------
@@ -2108,44 +2111,44 @@ function pose(m, a, out) {
   // a light toss on a blow and on a cast's big moment.
   const prick = fw * 0.12 + tskC * 0.15 - sniff * 0.2 - hmph * 0.1;
   const flick = Math.floor((t + (m.uid % 7)) / 5.1);
-  if (st.chFl !== flick && !dead) CH_PARTS.kick(st, flick % 2 ? 'earL' : 'earR', flick % 2 ? -4 : 4);
+  if (st.chFl !== flick && !dead) CH_PARTS.kick(st, flick % 2 ? 'earL' : 'earR', flick % 2 ? -2 : 2);
   st.chFl = flick;
   const beat = (ap.strike ?? 0) > 0.35 || castLate > 0.35 || pointW > 0.6;
   if (beat && !st.chBeat && !dead) {
     for (let i = 0; i < 8; i++) {
-      CH_PARTS.kick(st, `fr${i}`, (i % 2 ? -1 : 1) * 1.1);
-      CH_PARTS.kick(st, `fr${i}#1`, (i % 2 ? 1 : -1) * 1.2);
+      CH_PARTS.kick(st, `fr${i}`, (i % 2 ? -1 : 1) * 0.3);
+      CH_PARTS.kick(st, `fr${i}#1`, (i % 2 ? 1 : -1) * 0.3);
     }
     for (let i = 0; i < 6; i++) {
-      CH_PARTS.kick(st, `bh${i}`, (i < 3 ? -1 : 1) * 1);
-      CH_PARTS.kick(st, `bh${i}#1`, (i < 3 ? 1 : -1) * 0.9);
-      CH_PARTS.kick(st, `bh${i}#2`, (i < 3 ? -1 : 1) * 0.9);
+      CH_PARTS.kick(st, `bh${i}`, (i < 3 ? -1 : 1) * 0.22);
+      CH_PARTS.kick(st, `bh${i}#1`, (i < 3 ? 1 : -1) * 0.18);
+      CH_PARTS.kick(st, `bh${i}#2`, (i < 3 ? -1 : 1) * 0.18);
     }
-    for (const n of ['sideL', 'sideR']) CH_PARTS.kick(st, `${n}#2`, n === 'sideL' ? 1.4 : -1.4);
+    for (const n of ['sideL', 'sideR']) CH_PARTS.kick(st, `${n}#2`, n === 'sideL' ? 0.4 : -0.4);
   }
-  if (beat && !st.chBeat && !dead) for (const [n, v] of [['puffN', 3], ['puffF', 2.4], ['frillN', 2.2], ['frillF', 2], ['cuffN', 1.6], ['cuffF', 1.6], ['pouchFlap', 3], ['bowLoopL', -3], ['bowLoopR', 3], ['bowTailL', 3], ['bowTailR', 2.6], ['bowLoopL', -2], ['bowLoopR', 2], ['pouchFlap', 3], ['trugLoad', 6], ['sideL', 1.4], ['sideR', -1.4], ['backHair', -1.5], ['fringe', -1.1], ['bow', -2.4], ['earL', -3], ['earR', 3], ['trug', 1.6], ['cloth', -1.8], ['fr1', -0.9], ['fr2', -0.7], ['fr5', 0.9], ['fr6', 0.7], ['bh0', -0.8], ['bh1', -0.7], ['bh3', 0.8], ['bh4', 0.7]]) CH_PARTS.kick(st, n, v);
+  if (beat && !st.chBeat && !dead) for (const [n, v] of [['puffN', 3], ['puffF', 2.4], ['frillN', 1], ['frillF', 0.9], ['cuffN', 1.6], ['cuffF', 1.6], ['pouchFlap', 3], ['bowLoopL', -3], ['bowLoopR', 3], ['bowTailL', 3], ['bowTailR', 2.6], ['bowLoopL', -2], ['bowLoopR', 2], ['pouchFlap', 3], ['trugLoad', 6], ['sideL', 0.45], ['sideR', -0.45], ['backHair', -0.4], ['fringe', -0.45], ['bow', -2.4], ['earL', -1.4], ['earR', 1.4], ['trug', 1.6], ['cloth', -0.9], ['fr1', -0.25], ['fr2', -0.2], ['fr5', 0.25], ['fr6', 0.2], ['bh0', -0.18], ['bh1', -0.15], ['bh3', 0.18], ['bh4', 0.15]]) CH_PARTS.kick(st, n, v);
   st.chBeat = beat;
   const goal = {
-    earL: -(prick + jig * 0.2) + step * 0.04 + earsBack * 0.35,
-    earR: prick + jig * 0.2 + step * 0.04 - earsBack * 0.35,
-    sideL: -lean * 0.02 + jig * 0.05 + step * 0.03 - (out.neckR ?? 0) * 0.01,
-    sideR: -lean * 0.02 - jig * 0.05 + step * 0.03 - (out.neckR ?? 0) * 0.01,
-    fringe: -lean * 0.01 - (out.head ?? 0) * 0.007,
-    backHair: lean * 0.02 + step * 0.03 + (out.tilt ?? 0) * 0.004,
+    earL: (-(prick + jig * 0.2) + step * 0.04 + earsBack * 0.35) * 0.6,
+    earR: (prick + jig * 0.2 + step * 0.04 - earsBack * 0.35) * 0.6,
+    sideL: (-lean * 0.02 + jig * 0.05 + step * 0.03 - (out.neckR ?? 0) * 0.01) * 0.4,
+    sideR: (-lean * 0.02 - jig * 0.05 + step * 0.03 - (out.neckR ?? 0) * 0.01) * 0.4,
+    fringe: (-lean * 0.01 - (out.head ?? 0) * 0.007) * 0.5,
+    backHair: (lean * 0.02 + step * 0.03 + (out.tilt ?? 0) * 0.004) * 0.35,
     ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => {
       const sd = i < 4 ? 1 : -1;
-      const g = -lean * 0.012 - (out.head ?? 0) * 0.008 + (out.neckR ?? 0) * 0.008 * sd + jig * 0.04;
-      return [[`fr${i}`, g + Math.sin(t * 1.3 + i * 0.9) * 0.03], [`fr${i}#1`, g * 0.6 + Math.sin(t * 1.7 + i * 1.3) * 0.045]];
+      const g = (-lean * 0.012 - (out.head ?? 0) * 0.008 + (out.neckR ?? 0) * 0.008 * sd + jig * 0.04) * 0.35;
+      return [[`fr${i}`, g + Math.sin(t * 1.3 + i * 0.9) * 0.01], [`fr${i}#1`, g * 0.6 + Math.sin(t * 1.7 + i * 1.3) * 0.014]];
     })),
     ...Object.fromEntries([0, 1, 2, 3, 4, 5].flatMap((i) => {
       const sd = i < 3 ? -1 : 1;
-      const g = lean * 0.02 * sd + step * 0.04 + jig * 0.05 - (out.neckR ?? 0) * 0.006 + (out.tilt ?? 0) * 0.003;
-      return [[`bh${i}`, g + Math.sin(t * 1.1 + i) * 0.04], [`bh${i}#1`, g * 0.6 + Math.sin(t * 1.3 - 0.8 + i) * 0.04], [`bh${i}#2`, g * 0.4 + Math.sin(t * 1.3 - 1.6 + i) * 0.04]];
+      const g = (lean * 0.02 * sd + step * 0.04 + jig * 0.05 - (out.neckR ?? 0) * 0.006 + (out.tilt ?? 0) * 0.003) * 0.25;
+      return [[`bh${i}`, g + Math.sin(t * 1.1 + i) * 0.008], [`bh${i}#1`, g * 0.6 + Math.sin(t * 1.3 - 0.8 + i) * 0.01], [`bh${i}#2`, g * 0.4 + Math.sin(t * 1.3 - 1.6 + i) * 0.01]];
     })),
-    'sideL#1': Math.sin(t * 1.4) * 0.04 - lean * 0.01,
-    'sideL#2': Math.sin(t * 1.4 - 0.8) * 0.05 - lean * 0.01,
-    'sideR#1': Math.sin(t * 1.4 + 1) * 0.04 - lean * 0.01,
-    'sideR#2': Math.sin(t * 1.4 + 0.2) * 0.05 - lean * 0.01,
+    'sideL#1': Math.sin(t * 1.4) * 0.012 - lean * 0.004,
+    'sideL#2': Math.sin(t * 1.4 - 0.8) * 0.016 - lean * 0.004,
+    'sideR#1': Math.sin(t * 1.4 + 1) * 0.012 - lean * 0.004,
+    'sideR#2': Math.sin(t * 1.4 + 0.2) * 0.016 - lean * 0.004,
     bow: lean * 0.06 + step * 0.14,
     bowLoopL: -lean * 0.06 + jig * 0.25 - step * 0.08 + Math.sin(t * 1.5) * 0.04,
     bowLoopR: lean * 0.06 - jig * 0.25 + step * 0.08 + Math.sin(t * 1.5 + 1.4) * 0.04,
@@ -2160,7 +2163,7 @@ function pose(m, a, out) {
     puffF: jig * 0.35 + breath * 0.05 + (cue.puffF ?? 0),
     frillN: step * 0.4 + jig * 0.25 + (cue.frillN ?? 0),
     frillF: step * 0.35 - jig * 0.2 + (cue.frillF ?? 0),
-    ...Object.fromEntries([1, 2, 3, 4].flatMap((i) => [[`frillN#${i}`, Math.sin(t * 2.6 - i * 0.9) * 0.06], [`frillF#${i}`, Math.sin(t * 2.4 - i * 0.9 + 1) * 0.06]])),
+    ...Object.fromEntries([1, 2, 3, 4].flatMap((i) => [[`frillN#${i}`, Math.sin(t * 2.6 - i * 0.9) * 0.03], [`frillF#${i}`, Math.sin(t * 2.4 - i * 0.9 + 1) * 0.03]])),
     cuffN: step * 0.25 + (out.fyN ?? 0) * 0.5 + (cue.cuffN ?? 0),
     cuffF: -step * 0.25 + (out.fyF ?? 0) * 0.5 + (cue.cuffF ?? 0),
     strapN: (out.shrugN ?? 0) * 0.05,

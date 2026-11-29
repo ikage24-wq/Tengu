@@ -490,6 +490,10 @@ Lady Marigold, 2026-11-28)
         jaw and each mouth corner, cheeks, nose, springing between expressions instead of swapping drawings;
       - clothes as parts: sleeves that swell and squash, straps, bibs, frills scallop by scallop, cuffs;
       and her moves cue these bones on purpose (rule 17). Keep the drawing cost close to the Manor bosses'.
+      Bones are not a licence to flop about ("back hair moves to much needs to be pinned, if u find anything
+      that moves a lot pin it also"): hair is pinned, stiff and well damped, only stirring (her back locks'
+      tips a few degrees over a whole fight); ribbons, cloth, frills and ears settle quickly; check each
+      part's range with tools/zz-riguse.mjs and on film, and pin whatever swings a lot.
 - **Only hanging locks are outlined:** never the hairline of hair swept back off the face (Madame Velvet:
   an outline round her hairline framed her face like a hood and she "looks worse"; reverted).
 - **No loops at the parting:** any fine line between locks runs down each lock's sides only, starting
@@ -578,6 +582,15 @@ Lady Marigold, 2026-11-28)
   who they are; bots draw from a pool of personality idles (the crowd's loops stay in the cache).
 - **Eyes are alive:** each blinks at its own rhythm (set from its id, never a random number), glances
   around and looks at you when you come near.
+- **Shutting eyes: close, then swap, never fade** (the player, 2026-11-29, on Lady Chanterelle: "found a bug
+  with eyes", then "this fix is good save it in the rules it should always be done"). An open eye never
+  cross-fades into a shut-eye drawing (happy arcs, > <, a squeeze): two different line drawings half see-through
+  read as doubled ghost lines, and a fade that never quite finishes leaves the open eye faintly under the shut
+  one. Always: the lids close almost wholly on the open eye; then in one frame the shut eye replaces it, growing
+  from a flat line into its curve; opening, it flattens back to a line, swaps, and the lids open from there.
+  One drawing or the other, each wholly drawn, at every frame (Chanterelle's `drawFaceBones` is the model).
+  The same for any two expressions drawn as different pictures: swap at a moment they look alike, never
+  blend them.
 - **Breathing and weight:** everything living breathes and shifts its weight; nothing stands like a statue.
 - **Secondary motion:** hair, ears, tails, capes, sleeves, ribbons and dangling gear trail and settle on
   their own timing, never in lockstep with the body.

@@ -135,7 +135,8 @@ function earPiece(sdOnly) {
         const r = 5.6 + 0.3 * Math.sin(k * 2.4);
         rim.push(E(Math.cos(an) * r, Math.sin(an) * r * 0.95 + 0.6));
       }
-      const ear = poly(cr([E(-5.4, 5), ...rim, E(5.4, 5)], true, 3));
+      // (its base runs well down under the crown, so it is never seen however the ear turns: 2026-11-29)
+      const ear = poly(cr([E(-5.4, 9), E(-5.5, 5), ...rim, E(5.5, 5), E(5.4, 9)], true, 3));
       P.add(ear, lin(ex, ey - 6, ex, ey + 5, [[0, HC.lt], [0.5, HC.base], [1, HC.sh1]]), true, { lc: HC.out });
       const bowl = poly(cr([E(-3.4, 4.4), E(-3.6, 0.4), E(-2.2, -2.6), E(0, -3.6), E(2.2, -2.8), E(3.6, -0.2), E(3.2, 4.4)], true, 4));
       P.detail(bowl, lin(0, ey - 3, 0, ey + 4, [[0, '#fffdf8'], [0.55, '#f4ead6'], [1, '#d8c4a6']]), { clip: ear });
@@ -802,12 +803,17 @@ function drawFaceBones(ctx, a, mode, B, flash) {
   ctx.restore();
   // eyes: the open eye on its lids (live), its iris moved by its look and clipped to its white; a shut-eyed
   // expression fading in over lids that have closed
+  // (2026-11-29, the player: "found a bug with eyes": the shut eye faded in over the open one, both showing
+  // half see-through at once, and the open eye stayed faintly under the shut one for nearly half a second.
+  // Never a fade between the two now: her lids close almost wholly on the open eye, then in one frame the shut
+  // eye takes its place, growing from a flat line to its curve; opening, it flattens back to a line and her
+  // lids open from there. Always one or the other, wholly drawn)
   for (const [x, o] of EYES) {
     const i = o < 0 ? 0 : 1;
     const sp = { lid: B.lid[i], bot: B.bot[i], lift: B.lift[i], wide: B.wide, look: [0, 0], ik: 1 };
-    if (B.shut < 0.999) {
+    const su = clamp((Math.min(B.shut, B.lid[i]) - 0.9) / 0.09, 0, 1);
+    if (su <= 0) {
       ctx.save();
-      ctx.globalAlpha *= 1 - B.shut * 0.85;
       const P = new Painter({ out: T.out, lw: LWD });
       openEye(P, head, x, EYE_Y, o, sp, 'under');
       P.paint(ctx, k, 'fill');
@@ -829,9 +835,12 @@ function drawFaceBones(ctx, a, mode, B, flash) {
       P2.paint(ctx, k, 'fill');
       ctx.restore();
     }
-    if (B.shut > 0.001) {
+    else {
       ctx.save();
-      ctx.globalAlpha *= B.shut;
+      const sy = 0.25 + 0.75 * su * su * (3 - 2 * su);
+      ctx.translate(0, EYE_Y);
+      ctx.scale(1, sy);
+      ctx.translate(0, -EYE_Y);
       drawPiece(ctx, closedPiece(B.shutKind, o), 'fill', flash);
       ctx.restore();
     }
@@ -903,12 +912,33 @@ export function facePiece(name, blink = false, say = null, hs = null) {
 // q: { face, jig (the soft-body jolt), sway (the hair and hat's lag), mouth }
 // (for trying back-hair samples on her: a piece drawn in place of her back hair)
 export const BACK_TRY = { piece: null };
+// (2026-11-29, the player: the ears were "off centre and poking out": drawn between her crown and her back
+// hair, each ear's outer side stood out over the back hair. Now they're drawn behind all her hair, seated a
+// little in on her head and tilted out with its curve, so each rises from behind her hair line, its base
+// never seen; each still turns and bends along its three joints from its root)
+const EARS = [
+  ['earL', -1],
+  ['earR', 1],
+];
+function drawEars(ctx, a, mode, flash) {
+  const P = a.parts ?? {};
+  for (const [part, sd] of EARS) {
+    ctx.save();
+    ctx.translate(sd * 13.4, -26.6);
+    ctx.rotate(sd * 0.24);
+    ctx.translate(-sd * 16.2, 25);
+    const chain = P[`${part}Chain`] ?? [P[part] ?? 0];
+    bentPiece(ctx, earPiece(sd), mode, flash, [[sd * 16.2, -25], [sd * 16.2, -29.2], [sd * 16.2, -33.4]], chain);
+    ctx.restore();
+  }
+}
 export function drawHeadBack(ctx, a, mode, q, flash) {
   const j = clamp(q.jig ?? 0, -1, 1);
+  drawEars(ctx, a, mode, flash);
   ctx.save();
-  // (the waves give softly about their roots, keeping their volume)
+  // (the waves give softly about their roots, keeping their volume; pinned, 2026-11-29: only a hint)
   ctx.translate(0, -10);
-  ctx.scale(1 + j * 0.03, 1 / (1 + j * 0.03));
+  ctx.scale(1 + j * 0.01, 1 / (1 + j * 0.01));
   ctx.translate(0, 10);
   aboutPivot(ctx, 0, -24, a.parts?.backHair ?? 0);
   drawPiece(ctx, BACK_TRY.piece ?? backPiece(), mode, flash);
@@ -929,7 +959,7 @@ export function drawHeadFront(ctx, a, mode, q, flash) {
   const sw = clamp(q.sway ?? 0, -0.08, 0.08);
   const hairAt = () => {
     ctx.translate(6, -30);
-    ctx.rotate(sw * 0.35);
+    ctx.rotate(sw * 0.2);
     ctx.translate(-6, 30);
   };
   // (the side panels, her ears, then the crown and fringe; each hair piece's outline drawn again over her
@@ -940,8 +970,6 @@ export function drawHeadFront(ctx, a, mode, q, flash) {
   const list = [
     [sidePiece(-1), 'sideL', -18.6, -12],
     [sidePiece(1), 'sideR', 18.6, -12],
-    [earPiece(-1), 'earL', -16.2, -25],
-    [earPiece(1), 'earR', 16.2, -25],
     [topPiece(), 'fringe', 0, -30],
     ...FRINGE_LOCKS.map((l, i) => [fringeLockPiece(i), `fr${i}`, 0, -30]),
     [pinPiece(), 'fr0', 0, -30],
@@ -949,8 +977,6 @@ export function drawHeadFront(ctx, a, mode, q, flash) {
   // (2026-11-29, more bones: each ear in three joints up from its root, each side lock in three down from her
   // temple; each bends along itself, its picture drawn in thin bands that follow its joints)
   const BEND = {
-    earL: { joints: [[-16.2, -25], [-16.2, -29.2], [-16.2, -33.4]] },
-    earR: { joints: [[16.2, -25], [16.2, -29.2], [16.2, -33.4]] },
     sideL: { joints: [SIDE(-1)[0], alongLine(SIDE(-1), 0.45), alongLine(SIDE(-1), 0.8)] },
     sideR: { joints: [SIDE(1)[0], alongLine(SIDE(1), 0.45), alongLine(SIDE(1), 0.8)] },
   };
