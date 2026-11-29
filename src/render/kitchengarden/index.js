@@ -626,7 +626,7 @@ export function drawKitchenGround(ctx, map, cam, width, time) {
 export function drawKitchenLedge(ctx, x, y, w, style) {
   ctx.save();
   ctx.translate(x, y);
-  // (y here is on screen: the rack's legs are the shelf height, 90, down to the floor)
-  both(ctx, style === 'kgRack' ? rackPiece(Math.round(w), 90) : shelfPiece(Math.round(w)));
+  // (y here is on screen: the rack's legs are the shelf height, 78, down to the floor)
+  both(ctx, style === 'kgRack' ? rackPiece(Math.round(w), 78) : shelfPiece(Math.round(w)));
   ctx.restore();
 }

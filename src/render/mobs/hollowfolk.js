@@ -8,11 +8,6 @@
 //   thornback     Bramble Bear: Varro the moss-stone guardian, a chibi stone lion-dog with a mane of
 //                 carved curls, a vermilion bib and its carved temple ball; Temple Ball, rides its
 //                 ball along the floor (render/thornback/, 2026-11-26)
-//   sporeling     Spore Mite: the Puffball Mouse, a fluffy cream mouse with a mushroom sprouting from
-//                 its crown and a puffball tail; sneezes spores (sporemiterig.js, 2026-11-24)
-//   mothercapper  The Myconid Queen: Hazel Hoardwell the Pantry Hamster, a big golden hamster in a
-//                 mint gingham apron who keeps the garden as her pantry; stuffs her cheek pouches,
-//                 spits seeds, bowls into you curled in a ball (render/mothercapper/, 2026-11-26)
 //   tuskar        Tuskar the Behemoth: the woolly mammoth calf, a puffed-up young gate guard with
 //                 snowy wool, a trunk he toots like a bugle and two ivory tusks; charges, crashes
 //                 into pillars, belly-flops (render/tuskar/, 2026-11-26)
@@ -26,9 +21,7 @@
 import { SHAMAN } from '../shaman/index.js';
 import { ROOTIMP } from '../rootimp/index.js';
 import { THORNBACK } from '../thornback/index.js';
-import { SPORE_MITE } from './sporemiterig.js';
 import { TUSKAR_ART, TUSKAR_SIZE } from '../tuskar/index.js';
-import { HAZEL_ART, HAZEL_SIZE } from '../mothercapper/index.js';
 import { DRYAD_ART, DRYAD_SIZE } from '../dryad/index.js';
 import { GNARL_ART } from '../gnarlroot/index.js';
 // (the Hollow's new bosses, 2026-11-29: their art first, their fights to follow)
@@ -40,10 +33,8 @@ export const ART = {
   rootling: ROOTIMP.art,
   sporecap: SHAMAN.art,
   thornback: THORNBACK.art,
-  sporeling: SPORE_MITE.art,
   sapling: DRYAD_ART,
   leafling: DRYAD_ART,
-  mothercapper: HAZEL_ART,
   tuskar: TUSKAR_ART,
   gnarlroot: GNARL_ART,
   chanterelle: CHANTERELLE_ART,
@@ -55,10 +46,8 @@ export const INFO = {
   rootling: { name: 'Root Imp', w: ROOTIMP.w, h: ROOTIMP.h },
   sporecap: { name: 'Myconid Shaman', w: SHAMAN.w, h: SHAMAN.h },
   thornback: { name: 'Bramble Bear', w: THORNBACK.w, h: THORNBACK.h },
-  sporeling: { name: 'Spore Mite', w: SPORE_MITE.w, h: SPORE_MITE.h },
   sapling: { name: 'Root Tendril', w: DRYAD_SIZE.w, h: DRYAD_SIZE.h },
   leafling: { name: 'Rootling Dryad', w: DRYAD_SIZE.w, h: DRYAD_SIZE.h },
-  mothercapper: { name: 'Myconid Queen', w: HAZEL_SIZE.w, h: HAZEL_SIZE.h },
   tuskar: { name: 'Tuskar the Behemoth', w: TUSKAR_SIZE.w, h: TUSKAR_SIZE.h },
   gnarlroot: { name: 'Gnarlroot, the Oldest Tree', w: 120, h: 150 },
   chanterelle: { name: 'Lady Chanterelle', w: CHANTERELLE_SIZE.w, h: CHANTERELLE_SIZE.h },

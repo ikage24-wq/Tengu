@@ -1281,8 +1281,10 @@ Object.assign(MAPS, {
     ...lay({
       width: 1400, ground: 540,
       ledges: [
-        { x: 60, y: 450, w: 220, noRope: true, style: 'kgShelf' },
-        { x: 1120, y: 450, w: 220, noRope: true, style: 'kgRack' },
+        // (78 up: in a jump's sure reach, 86)
+        // (her potting shelf beside the door, under the window: never across the doorway)
+        { x: 160, y: 462, w: 140, noRope: true, style: 'kgShelf' },
+        { x: 1120, y: 462, w: 220, noRope: true, style: 'kgRack' },
       ],
       zones: [{ name: "Chanterelle's Kitchen Garden", color: '#ffd270', mobs: [] }],
     }),

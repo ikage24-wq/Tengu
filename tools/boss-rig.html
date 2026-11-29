@@ -5,7 +5,7 @@
 // Dev tool: a rigged boss (render/mobs/rig.js) side by side with its old frames, both acting out the
 // same little script on a loop: standing, walking each way, two slams, two hits taken. For checking
 // the rig's motion and for before/after videos (tools/record-rig.cjs).
-// ?boss=mothercapper (any monster id), &die to end on its death. From outside: window.step(secs) plays and draws,
+// ?boss=chanterelle (any monster id), &die to end on its death. From outside: window.step(secs) plays and draws,
 // window.frame() gives the picture, window.length is the script's length in seconds.
 import { MOBS } from '../src/data/mobs.js';
 import { drawMonster } from '../src/render/monsters.js';
@@ -15,7 +15,7 @@ import { VW, VH } from '../src/input.js';
 import { text, box } from '../src/ui/kit.js';
 
 const q = new URLSearchParams(location.search);
-const def = MOBS[q.get('boss') ?? 'mothercapper'];
+const def = MOBS[q.get('boss') ?? 'chanterelle'];
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 const SCALE = 2;

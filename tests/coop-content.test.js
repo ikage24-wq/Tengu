@@ -169,8 +169,8 @@ test('a defend quest sends waves at the calm stone, and holding them off counts'
 // ---------- Boss mechanics ----------
 
 test('every area boss and dungeon boss has a co-op mechanic, and Hard adds one more', () => {
-  for (const id of ['queenbee', 'macgoblin', 'mothercapper', 'tuskar', 'gnarlroot']) assert.ok(COOP_MECHS[id]?.length, id);
-  for (const id of ['mothercapper', 'tuskar', 'gnarlroot']) {
+  for (const id of ['queenbee', 'macgoblin', 'tuskar', 'gnarlroot']) assert.ok(COOP_MECHS[id]?.length, id);
+  for (const id of ['tuskar', 'gnarlroot']) {
     assert.ok(HARD_MECHS[id], id);
     assert.ok(!COOP_MECHS[id].some((d) => d.kind === HARD_MECHS[id].kind), `${id}: Hard's is a different one`);
   }
@@ -320,18 +320,24 @@ test("Gnarlroot's armour is down only while someone holds the Root Seal, and a b
   assert.equal(coopHit(world, boss, { damage: 100, fromX: boss.x - 40 }), 100);
 });
 
-// (2026-11-29: her room is Lady Chanterelle's now; the Queen is set down in it here to keep her twins tested)
-const withQueen = (world) => {
-  const q = spawnMob(world.map, { mob: 'mothercapper', x: 760, y: 540 });
-  world.mobs.push(q);
-  return q;
+// (2026-11-30: the Myconid Queen, whose Hard-mode mechanic they were, is gone; no boss has twins now, so a
+// stand-in pair is given to Lady Chanterelle for this test only, to keep the mechanic itself tested)
+const TWINS = { kind: 'twins', name: 'Test Twins', mob: 'rootling', at: 0.6, revive: 4, hp: 3 };
+const withTwins = (fn) => {
+  HARD_MECHS.chanterelle = TWINS;
+  try {
+    fn();
+  } finally {
+    delete HARD_MECHS.chanterelle;
+  }
 };
-test('Hard mode: the Myconid Queen adds tethered twins that must fall together', () => {
+const herIn = (world) => world.mobs.find((m) => m.def.id === 'chanterelle');
+test('Hard mode: a tethered pair of adds must fall together', () => withTwins(() => {
   const normal = hollowAt('hollow2');
-  const q0 = withQueen(normal);
+  const q0 = herIn(normal);
   assert.ok(!mechsFor(normal, q0).some((d) => d.kind === 'twins'));
   const world = hollowAt('hollow2', { hard: true });
-  const queen = withQueen(world);
+  const queen = herIn(world);
   assert.ok(mechsFor(world, queen).some((d) => d.kind === 'twins'));
   noteHit(world, queen, { damage: 1 });
   armBoss(world, queen);
@@ -352,7 +358,7 @@ test('Hard mode: the Myconid Queen adds tethered twins that must fall together',
   world.now += s.def.revive + 1;
   tickCoopBosses(world, DT);
   assert.ok(s.done && s.pair.every((a) => a.hp <= 0));
-});
+}));
 
 // ---------- Hard mode ----------
 

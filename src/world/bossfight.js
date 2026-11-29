@@ -41,8 +41,6 @@ export const LOOK_HOLD = { overdue: 0.9, books: 0.8, study: 0.9, bookmark: 0.7, 
   drizzle: 0.7, bolt: 0.6, downpour: 0.8, grumble: 1, forked: 0.6, cloudburst: 1.1, umbrella: 0.9,
   // (the Myconid Shaman's Feather Flurry: render/shaman/fx.js)
   feathers: 1.4,
-  // (the Myconid Queen's Seed Spit, Hoarder's Whirl and Pouch Burst: render/mothercapper/fx.js HAZEL_HOLD)
-  seedspit: 0.7, seedsprout: 1, whirl: 0.8, pouchburst: 1.3,
   // (Madame Velvet's: render/velvet/looks.js VELVET_HOLD)
   vvRunner: 0.8, vvTea: 0.8, vvInspect: 0.8, vvPour: 0.8, vvDust: 0.8, vvDustLow: 0.8, vvKeys: 0.8, vvPolish: 1, vvRules: 1.1,
   // (Lady Chanterelle's: render/chanterelle/looks.js CH_HOLD)

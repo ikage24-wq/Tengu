@@ -319,11 +319,6 @@ export const MOBS = {
     speed: 27, w: 54, h: 48, art: 'thornback', moves: ['pound', 'butt'], drops: [{ id: 'hollow_acorn', chance: 0.4 }, { id: 'bramble_claw', chance: 0.4 }, { id: 'silkmoss', chance: 0.08 }],
     fight: { every: 1.8, reach: 32, windup: 0.45, move: { kind: 'roll', every: 10, first: 3, warn: 0.9, dist: 200, speed: 260, mul: 1.6 } },
   }),
-  sporeling: mob({
-    id: 'sporeling', name: 'Spore Mite', level: 10, hp: 160, atk: 22, def: 2, acc: 28, eva: 4, exp: 40, gold: [1, 2],
-    speed: 72, gait: 'dart', w: 22, h: 20, art: 'sporeling', drops: [],
-    fight: { every: 1.2, reach: 22, windup: 0.25 },
-  }),
   sapling: mob({
     id: 'sapling', name: 'Root Tendril', level: 12, hp: 700, atk: 0, def: 10, acc: 0, eva: 0, exp: 160, gold: [1, 3],
     speed: 0, w: 30, h: 56, art: 'sapling', drops: [],
@@ -339,17 +334,6 @@ export const MOBS = {
     speed: 40, w: 68, h: 96, art: 'chanterelle', boss: true,
     drops: [{ id: 'hollow_acorn', chance: 1, qty: 2 }, { id: 'orange_potion', chance: 1, qty: 10 }],
     fight: { every: 1.8, reach: 44, windup: 0.5 }, mech: 'chanterelle',
-  }),
-  mothercapper: mob({
-    // (Health sized from a live run, 2026-11-19: a level-13 group does about 220 a second to her;
-    // 18k is a fight of about a minute and a half.)
-    // (Hazel Hoardwell the Pantry Hamster since 2026-11-26, on the rodent base (render/mothercapper/):
-    // sat up she's 90 x 100 as drawn; she scurries on all fours at 44, her steps from the distance
-    // walked, about 1.3 a second each foot. Her swings in turn: Nibble, Hoard Toss, Seed Spit, Bowl Roll.)
-    id: 'mothercapper', name: 'Myconid Queen', level: 12, hp: 18000, atk: 84, def: 16, acc: 40, eva: 2, exp: 3000, gold: [120, 190],
-    speed: 44, w: 90, h: 100, art: 'mothercapper', boss: true,
-    drops: [{ id: 'hollow_acorn', chance: 1, qty: 2 }, { id: 'orange_potion', chance: 1, qty: 10 }],
-    fight: { every: 1.8, reach: 52, windup: 0.5 }, mech: 'capper',
   }),
   tuskar: mob({
     // (Health sized from a live run, 2026-11-19: about 215 a second from a level-14 group, his

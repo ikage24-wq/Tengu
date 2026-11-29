@@ -34,8 +34,7 @@
 //                                 'hoist' (up on a thread `from` px at once), 'descend' (lowers
 //                                 on it to the floor), 'float' (drifts up and down, `height` px,
 //                                 easing in and out); a rig may act out moves of its own from
-//                                 m.cine.act { move, at, dur } (the Myconid Queen: 'dive' into her
-//                                 hoard, 'burst' up out of it, 'ptoo' a stream of seeds)
+//                                 m.cine.act { move, at, dur }
 //   { free: monster, as }         a beaten boss stands back up for its farewell (no longer falling),
 //                                 wearing the face `as`; then it can act like any actor, and leave
 //                                 with 'fade' (fades where it stands), 'ascend' (rises `height` px
@@ -528,7 +527,7 @@ function runner(world, step) {
     const dur = step.dur ?? (step.move === 'attack' ? 0.9 : 1);
     let t = 0;
     if (step.move === 'attack') m.attackAt = world.now + (c.clock ?? 0);
-    // (Any move, for a rig that acts it out itself: the Myconid Queen's dive, burst and ptoo.)
+    // (Any move, for a rig that acts it out itself.)
     m.cine.act = { move: step.move, at: world.now + (c.clock ?? 0), dur };
     // (Handing something over: the rig holds it out, then lets it go, e.g. Prismaris's clock.)
     if (step.move === 'give') m.cine.gave = world.now + (c.clock ?? 0);

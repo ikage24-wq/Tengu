@@ -106,8 +106,7 @@ test('Gnarlroot says a word with every move, hugs from 60%, and at a third holds
   assert.ok(g.hp <= 0, 'the fight is over');
 });
 
-// (2026-11-29: the Myconid Queen's room is Lady Chanterelle's Kitchen Garden now; the Queen's lights-out went
-// with her. The Sprouts' cheer still counts against whoever keeps the room.)
+// (The Sprouts' cheer counts against whoever keeps the room: Lady Chanterelle's Kitchen Garden.)
 test('Lady Chanterelle keeps her Kitchen Garden, and every freed Sprout cheers the group on', () => {
   const w = run();
   loadMap(w, 'hollow2', 'west');

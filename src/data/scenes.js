@@ -1341,27 +1341,6 @@ export const HOLLOW_SCENES = {
 
 // The bosses meet the group (each once a run), before the fight.
 export const HOLLOW_BOSS_SCENES = {
-  // The Myconid Queen (Hazel Hoardwell, the Pantry Hamster), staged: the camera finds her counting
-  // her seeds; she spots you and dives into her hoard; the heap wobbles while you wonder; she bursts
-  // up out of the top of it, cheeks stuffed, and spits a stream of seeds at you (PTOO! PTOO!) as you
-  // hop back; the two of you square up, and she sets her pocket pests on you.
-  hollow_capper: [
-    { together: [{ cam: 'mothercapper', dur: 1.1 }, { walk: 'player', to: 'mothercapper', gap: 110, speed: 110 }] },
-    { together: [{ face: 'mothercapper', to: 'player' }, { emote: 'mothercapper', kind: '!', dur: 0.9 }] },
-    { who: 'mothercapper', text: 'Eep! Feet! In my PANTRY!', mood: 'angry' },
-    { act: 'mothercapper', move: 'dive', dur: 0.7 },
-    { together: [{ emote: 'player', kind: '?', dur: 1.2 }, { wait: 1.2 }] },
-    { together: [{ act: 'mothercapper', move: 'burst', dur: 0.8 }, { shake: 4, dur: 0.5 }, { fx: 'crumbs', at: 'mothercapper', n: 16 }, { emote: 'player', kind: '!' }] },
-    { who: 'mothercapper', text: 'Mmf! Who is TRAMPLING my garden? My darlings were SLEEPING! And every seed in here is COUNTED!', mood: 'angry' },
-    { together: [{ act: 'mothercapper', move: 'ptoo', dur: 1.4 }, { jump: 'player', height: 16 }, { walk: 'player', away: 'mothercapper', by: 30, speed: 120 }] },
-    { together: [{ cam: ['player', 'mothercapper'], dur: 0.8 }, { face: 'player', to: 'mothercapper' }] },
-    { emote: 'player', kind: 'sweat', dur: 1.2, hold: true },
-    { who: 'player', text: "We're sorry! We're here to help Gnarlroot sleep." },
-    { emote: 'mothercapper', kind: '?', dur: 1, hold: true },
-    { who: 'mothercapper', text: 'Help? HELP? The last helper ate three of my acorns. THREE. Out, out, out! Pocket pests, get them!', mood: 'angry' },
-    { together: [{ jump: 'mothercapper', height: 18 }, { fx: 'crumbs', at: 'mothercapper', n: 24 }, { shake: 3, dur: 0.4 }] },
-    { cam: 'player', dur: 0.7 },
-  ],
   // Tuskar, staged: you come up on the young mammoth standing guard in his den. He salutes himself,
   // sniffs you out, and gives his Trumpet Call (reared back, trunk high, one foot up: BWAAOOO!) till
   // dust, bark and leaves rain from the roof; then he lowers his tusks and charges, skidding to a
@@ -1420,8 +1399,6 @@ export const HOLLOW_RADIO = {
   'clear:hollow5': ['The Root Gate is open. The Heart is just ahead...'],
   wipe: ["Up you get! Everyone stumbles in the dark. Try again.", "That's alright. Catch your breath and go again."],
   flood: ['Sap rising! Get up high!', 'Here comes the sap! Ledges, now!'],
-  lightsout: ["She's stuffed the lamp in her cheek! Follow the pink glow, and stay close!"],
-  tide: ['Seed-fluff all over the floor! Use the bounce mushrooms!'],
   pillar: ['CLONK! Right into the pillar! Hit him while he sees stars!'],
   wargs: ['He bugled for his Wargs! Tank, catch them!'],
   stampede: ["He's stampeding, trumpeting at every turn! Watch both ways!"],

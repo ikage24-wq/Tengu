@@ -30,7 +30,7 @@ import { speak, contextOf } from './chatter.js';
 import { botChat, sayOneOf } from './chatlog.js';
 import { placeInGroup, focusOf, behindSide, shared, callout as callOut } from './botfight.js';
 import { loadMap, killMob } from './world.js';
-import { radio, roomSetup, tickRoom, cheerOf, capperPhases, sporeSprout, pillarHit, boarPhases, gnarlPhases, GNARL_WORDS, hollowCalmed, floodComing, onFloor } from './hollow.js';
+import { radio, roomSetup, tickRoom, cheerOf, pillarHit, boarPhases, gnarlPhases, GNARL_WORDS, hollowCalmed, floodComing, onFloor } from './hollow.js';
 import { CHANTERELLE_MECHS, chanterelleBoss } from './chanterelle.js';
 import { MANOR_MECHS, MANOR_CHANNEL, manorSetup, tickManor, manorBoss, manorHitMul, manorKilled, turnPortrait, checkPortraits, portraitWant, CREST, FAMILY, shelveBook, carrying, BOOK_SIGNS } from './manor.js';
 import { AQUA_MECHS, AQUA_CHANNEL, aquaSetup, tickAqua, aquaBoss, aquaHitMul, aquaKilled, openClam, bellWords } from './aquarium.js';
@@ -693,7 +693,6 @@ function haltForScene(world, m, walkIn = false) {
 }
 
 const BOSS_LINES = {
-  capper: '"Who is trampling my garden?! Those seeds are COUNTED!"',
   chanterelle: '"Boots OFF my mushroom beds! Honestly, the manners these days."',
   boar: '"HALT! Who goes there?! ...You smell like acorns."',
   gnarl: '"Hrrmm... too noisy... far too noisy..."',
@@ -1293,58 +1292,6 @@ function bossMove(world, m, up, dt) {
   if (VOLCANO_MECHS.has(m.def.mech)) return volcanoBoss(world, m, up, dt);
   if (THEATRE_MECHS.has(m.def.mech)) return theatreBoss(world, m, up, dt);
   if (WHALE_MECHS.has(m.def.mech)) return whaleBoss(world, m, up, dt);
-  if (m.def.mech === 'capper') {
-    // (The Myconid Queen, Hazel Hoardwell the Pantry Hamster: render/mothercapper/. Each named move
-    // shows on the cast bar while it gathers; its zones carry her own looks, render/mothercapper/fx.js.)
-    const s = (m.mech ??= { rain: 7, adds: [0.85, 0.5], twirl: 5 });
-    capperPhases(world, m, dt);
-    m.hideUntil = world.dungeon.room.darkUntil ?? 0;
-    if (m.cast && world.now > m.cast.t0 + m.cast.dur) m.cast = null;
-    // Hoarder's Whirl: she curls up into a ball and whirls on the spot (turning to face one way,
-    // then the other), flinging seeds off all round her.
-    if (m.move?.kind === 'spin') {
-      const mv = m.move;
-      mv.t += dt;
-      m.state = 'idle';
-      m.dir = mv.dir0 * (Math.floor(Math.max(0, mv.t - 0.25) / 0.16) % 2 ? -1 : 1);
-      if (mv.t > mv.warn + 0.45) {
-        m.dir = mv.dir0;
-        m.move = null;
-      }
-      return true;
-    }
-    s.twirl = (s.twirl ?? 5) - dt;
-    if (s.twirl <= 0 && !m.windup && up.length) {
-      s.twirl = 15;
-      addZone(world, { kind: 'circle', x: m.x, y: m.y, w: 190, warn: 1.5, damage: 150, from: m, noSprout: true, look: 'whirl' });
-      m.move = { kind: 'spin', t: 0, at: world.now, warn: 1.5, dir0: m.dir || 1 };
-      m.cast = { name: "Hoarder's Whirl", t0: world.now, dur: 1.5 };
-      callout(world, "Hoarder's Whirl!", 'Step away from the Queen!');
-      return true;
-    }
-    s.rain -= dt;
-    if (s.rain <= 0 && up.length) {
-      s.rain = 10;
-      m.castAt = world.now;
-      // (after the lights first go out, the seeds sprout where they land: world/hollow.js sporeSprout)
-      const look = (m.mech.phase ?? 1) >= 2 ? 'seedsprout' : 'seedspit';
-      const victims = [...(nonTanks.length ? nonTanks : up)].sort(() => Math.random() - 0.5).slice(0, 3);
-      for (const g of victims) {
-        const surf = navOf(map).surfaces[Math.max(0, surfaceBelow(navOf(map), g.body.x, g.body.y))];
-        addZone(world, { kind: 'circle', x: g.body.x, y: surf.y, w: 66, warn: 1.7, damage: 135, from: m, look });
-      }
-      if (!m.cast) m.cast = { name: 'Seed Spit', t0: world.now, dur: 1.7 };
-      callout(world, 'Seed Spit!', 'Step out of the patches before the seeds come down');
-    }
-    if (s.adds.length && frac <= s.adds[0]) {
-      s.adds.shift();
-      const healer = up.find((g) => g.role === 'healer') ?? pick(nonTanks.length ? nonTanks : up);
-      adds(world, m, 'sporeling', [m.x - 90, m.x + 90, m.x - 150], healer?.id);
-      m.callAt = world.now;
-      callout(world, 'Pocket Pests!', 'Spore Mites tumble out of her pocket and swarm the healer: Tank, War Cry! DPS, kill them!');
-    }
-    return false;
-  }
   if (m.def.mech === 'boar') {
     // (Tuskar the Behemoth, the woolly mammoth calf: render/tuskar/. Each named move shows on the cast
     // bar while it gathers; its zones carry his own looks, render/tuskar/fx.js.)
@@ -1562,7 +1509,6 @@ function tickZones(world, up, dt) {
       continue;
     }
     run.vfx.push({ kind: 'zonehit', zone: z.kind, root: z.root, x: z.x, y: z.y, w: z.w, t: 0, dur: 0.5 });
-    if (z.kind === 'circle' && !z.noSprout) sporeSprout(world, z);
     if (z.kind === 'floor') world.juice.push({ type: 'shake', mag: 7, dur: 0.6 });
     // (Friends online step out of these in their own games.)
     if (z.kind === 'raid') world.juice.push({ type: 'shake', mag: 4, dur: 0.4 });

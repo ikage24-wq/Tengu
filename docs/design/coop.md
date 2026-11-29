@@ -62,8 +62,8 @@ player before it is merged.
   stands on the Root Seal. Party members crowd into the ring, take the empty side (hopping over the
   boss), hold the seal, and call it out through the chat gate. Alone they're all still winnable.
 - **Hard mode is party-only** (two or more, after a first clear): each Hollow boss gets one more
-  mechanic (tethered Pantry Twins, an Earthquake Stomp to share, a Bark Ward to break from both
-  sides), and the clear pays three times the tokens and Gnarlroot's Leaf Crown, a Hard-only look.
+  mechanic (an Earthquake Stomp to share, a Bark Ward to break from both sides; the Myconid Queen's
+  tethered Pantry Twins went with her, 2026-11-30: Lady Chanterelle has none yet), and the clear pays three times the tokens and Gnarlroot's Leaf Crown, a Hard-only look.
 - tools/coop-stage.html stages each of these for pictures and videos.
 
 ## Built: team moves (wave 1, part 1)
