@@ -31,6 +31,10 @@ import { TUSKAR_ART, TUSKAR_SIZE } from '../tuskar/index.js';
 import { HAZEL_ART, HAZEL_SIZE } from '../mothercapper/index.js';
 import { DRYAD_ART, DRYAD_SIZE } from '../dryad/index.js';
 import { GNARL_ART } from '../gnarlroot/index.js';
+// (the Hollow's new bosses, 2026-11-29: their art first, their fights to follow)
+import { CHANTERELLE_ART, CHANTERELLE_SIZE } from '../chanterelle/index.js';
+import { NIGHTQUILL_ART, NIGHTQUILL_SIZE } from '../nightquill/index.js';
+import { ALDER_ART, ALDER_SIZE } from '../alder/index.js';
 
 export const ART = {
   rootling: ROOTIMP.art,
@@ -42,6 +46,9 @@ export const ART = {
   mothercapper: HAZEL_ART,
   tuskar: TUSKAR_ART,
   gnarlroot: GNARL_ART,
+  chanterelle: CHANTERELLE_ART,
+  nightquill: NIGHTQUILL_ART,
+  alder: ALDER_ART,
 };
 
 export const INFO = {
@@ -54,4 +61,7 @@ export const INFO = {
   mothercapper: { name: 'Myconid Queen', w: HAZEL_SIZE.w, h: HAZEL_SIZE.h },
   tuskar: { name: 'Tuskar the Behemoth', w: TUSKAR_SIZE.w, h: TUSKAR_SIZE.h },
   gnarlroot: { name: 'Gnarlroot, the Oldest Tree', w: 120, h: 150 },
+  chanterelle: { name: 'Lady Chanterelle', w: CHANTERELLE_SIZE.w, h: CHANTERELLE_SIZE.h },
+  nightquill: { name: 'Warden Nightquill', w: NIGHTQUILL_SIZE.w, h: NIGHTQUILL_SIZE.h },
+  alder: { name: 'Mother Alder', w: ALDER_SIZE.w, h: ALDER_SIZE.h },
 };

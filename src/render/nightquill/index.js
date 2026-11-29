@@ -1,0 +1,1647 @@
+// Warden Nightquill, final art (2026-11-29; drawn from scratch after the concept, built the way Lady
+// Chanterelle was, to the Manor bosses' finish). The owl who kept the canopy watch in Rootwood Hollow when the
+// others left: sleepy, dutiful, startled awake by every visitor. On her own dressed copy of the blank bases'
+// rig (rig.js) on the winged build (body.js), her own folded owl wings on its wing bones; her head painted in
+// head.js. Her outfit:
+//   A dark chocolate double-breasted watch coat to the hips, gold piping, its hem cut in soft feather scallops
+//   of rounded feather tips; on its front a cream breast panel marked with soft owl chevrons; a leather belt
+//   with a brass crescent-moon buckle. Long midnight sleeves with cream feather cuffs; brown leather gloves,
+//   every finger rigged. Over her shoulders a capelet of umber feathers in three rows, the tips pale. Dark
+//   tights, tan boots with fluffy cream tops.
+//   Wings: an owl's, folded down her back, barred umber and cream, their flight feathers' tips rounded; they
+//   breathe at rest, lift with her steps, open on a wind-up.
+//   A short fan of tail feathers peeking under the tunic behind.
+//   Her crook staff in her near hand, its lantern hanging from the hook, swinging, glowing warm.
+import { dressRig } from './rig.js';
+import { makeParts, aboutPivot } from '../bossart/parts.js';
+import { drawHeadBack, drawHeadFront, G as HG, FACES } from './head.js';
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mix = (a, b, u) => a + (b - a) * u;
+const e2 = (u) => {
+  const v = clamp(u, 0, 1);
+  return v * v * (3 - 2 * v);
+};
+const hold = (x, a0, a1, b0, b1) => (x <= a0 || x >= b1 ? 0 : x < a1 ? e2((x - a0) / (a1 - a0)) : x <= b0 ? 1 : e2((b1 - x) / (b1 - b0)));
+const ell = (ctx, x, y, rx, ry, r = 0) => {
+  ctx.beginPath();
+  ctx.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), r, 0, TAU);
+};
+function smooth(ctx, pts) {
+  ctx.beginPath();
+  const n = pts.length;
+  const mid = (i) => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2];
+  ctx.moveTo(...mid(0));
+  for (let i = 1; i <= n; i++) ctx.quadraticCurveTo(...pts[i % n], ...mid(i));
+  ctx.closePath();
+}
+const rgbaOf = (hex, al) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${al})`;
+};
+const flashed = (a, c) => {
+  const f = clamp((a.flash ?? 0) * 6, 0, 0.85);
+  if (f <= 0.01 || c[0] !== '#') return c;
+  const n = parseInt(c.slice(1), 16);
+  const m = (v) => Math.round(v + (255 - v) * f);
+  return `rgb(${m((n >> 16) & 255)},${m((n >> 8) & 255)},${m(n & 255)})`;
+};
+function glow(ctx, x, y, r, col, al) {
+  if (al <= 0.01 || r <= 0) return;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, rgbaOf(col, al));
+  g.addColorStop(1, rgbaOf(col, 0));
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+const line = (ctx, pts, col, w) => {
+  ctx.beginPath();
+  ctx.moveTo(...pts[0]);
+  if (pts.length === 3) ctx.quadraticCurveTo(...pts[1], ...pts[2]);
+  else for (const p of pts.slice(1)) ctx.lineTo(...p);
+  ctx.strokeStyle = col;
+  ctx.lineWidth = w;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+};
+function spring(st, key, goal, k, c, dt) {
+  const v = (st[key + 'V'] ?? 0) + ((goal - (st[key] ?? goal)) * k - (st[key + 'V'] ?? 0) * c) * dt;
+  st[key + 'V'] = v;
+  st[key] = (st[key] ?? goal) + v * dt;
+  return st[key];
+}
+
+const L = {
+  ink: '#5e4a58',
+  skin: ['#fffaf6', '#fbebe2', '#efccc2', '#d8a89e'],
+  // (2026-11-29, the player: blue or purple "doesn't fit": a dark warm chocolate now, darker than her hood)
+  tunic: ['#7a4e3a', '#5a3628', '#42261c', '#2c1812'],
+  cream: ['#fffcf4', '#f6ecd8', '#e6d4b4', '#c8b08c'],
+  tawny: ['#ecd0a8', '#c49a70', '#94704e', '#664830'],
+  feather: ['#ecd6b6', '#a8825e', '#7c5a40', '#5e422e', '#3a2618'],
+  leather: ['#c8946a', '#9a6a44', '#6e462a', '#46281a'],
+  brass: ['#fff2b8', '#f0c860', '#c8962c', '#8a5e18'],
+  tights: ['#4a4c66', '#30324a', '#202236'],
+  wood: ['#c89a68', '#9a6c40', '#6a4424', '#3e2614'],
+  lamp: ['#fffbe0', '#ffe48a', '#ffb648', '#e88a2a'],
+};
+const INK = L.ink;
+const BIGK = 1.84;
+const LW = 2 / BIGK;
+// (her legs 10 longer than the base's in body.js, the ankle lowered: the rig drawn LIFT higher so her feet stay
+// on the ground)
+const LIFT_BODY = 10 / Math.max(240 / 160, 206 / 148);
+const paint = (ctx, a, mode, col, ink = INK, w = LW) => {
+  if (mode === 'line') {
+    ctx.lineWidth = w;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = typeof col === 'string' ? flashed(a, col) : col;
+    ctx.fill();
+  }
+};
+function enter(ctx, a, D, bone) {
+  D.frame(ctx, a, bone);
+  const p = D.J[D.PIV[bone]];
+  ctx.scale(D.SC, D.SC);
+  ctx.translate(-p[0], -p[1]);
+}
+const ptOf = (a, D, bone, p) => D.at(a, bone, [(p[0] - D.J[D.PIV[bone]][0]) * D.SC, (p[1] - D.J[D.PIV[bone]][1]) * D.SC]);
+const bodyPath = (ctx, a) => {
+  const pts = a.blTorsoPts;
+  ctx.beginPath();
+  ctx.moveTo(...pts[0]);
+  for (const p of pts.slice(1)) ctx.lineTo(...p);
+  ctx.closePath();
+};
+
+// ---------- Head ----------
+const HCX = 80.7;
+// (2026-11-29: lowered with the hood gone, the player: "now the head is floating"; her chin sits just over
+// the cravat's knot, the bob's ends on her shoulders)
+const HCY = 50.6;
+const HS = 1.24;
+function head(ctx, a, mode, D, part) {
+  ctx.save();
+  enter(ctx, a, D, 'head');
+  const n = D.J.neck;
+  ctx.translate(n[0], n[1]);
+  ctx.scale(HS, HS);
+  ctx.translate(-n[0], -n[1]);
+  ctx.translate(HCX, HCY);
+  ctx.scale(HG, HG);
+  const q = a.nq ?? {};
+  const flash = Math.min(0.85, Math.max(0, (a.flash ?? 0) * 6));
+  if (part === 'back') drawHeadBack(ctx, a, mode, q, flash);
+  else drawHeadFront(ctx, a, mode, q, flash);
+  ctx.restore();
+}
+
+// ---------- The tunic's skirt: to the knee in soft gores, each hem point led by the nearer leg and lagging
+// on its own spring; its hem cut in soft feather scallops over a cream underlayer of rounded feather tips ----------
+const GORES = 8;
+function skirtGeo(a, D) {
+  const st = a.mo?.rig ?? {};
+  const wl = ptOf(a, D, 'torso', [71.4, 86.8]);
+  const wr = ptOf(a, D, 'torso', [90, 86.8]);
+  const kf = ptOf(a, D, 'shinF', D.J.kneeF);
+  const kn = ptOf(a, D, 'shinN', D.J.kneeN);
+  // (2026-11-29, the player: "not everyone should be wearing a dress": no skirt now, a short coat hem
+  // flaring over her hips, a third of the way to the knee, her puffed owl breeches below it)
+  const top0 = (wl[1] + wr[1]) / 2;
+  const hemY = mix(top0, Math.max(kf[1], kn[1]), 0.15);
+  const cx = mix((kf[0] + kn[0]) / 2, (wl[0] + wr[0]) / 2, 0.5);
+  const hw = 9.6 + Math.abs(kf[0] - kn[0]) * 0.1 + (a.nqBell ?? 0) * 0.4;
+  const waist = [];
+  const hem = [];
+  for (let i = 0; i <= GORES; i++) {
+    const u = i / GORES;
+    waist.push([mix(wl[0], wr[0], u), mix(wl[1], wr[1], u) + Math.sin(u * Math.PI) * 0.8]);
+    const lead = u < 0.5 ? kf[0] - cx : kn[0] - cx;
+    const sw = st[`nqG${i}`] ?? 0;
+    hem.push([cx + (u - 0.5) * 2 * hw + lead * 0.12 * Math.sin(u * Math.PI) + sw * 0.5, hemY + Math.sin(u * Math.PI) * 0.8]);
+  }
+  return { waist, hem, hemY, cx, hw, top: (wl[1] + wr[1]) / 2 };
+}
+function sideEdge(ctx, w, h, sd) {
+  ctx.bezierCurveTo(w[0] + sd * 3.2, mix(w[1], h[1], 0.22), h[0] - sd * 1, mix(w[1], h[1], 0.6), h[0], h[1]);
+}
+// a feather scallop between two hem points: a rounded tip hanging between them
+function hemEdge(ctx, p0, p1, dip = 2.2) {
+  ctx.quadraticCurveTo((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + dip, p1[0], p1[1]);
+}
+function gorePath(ctx, g, i) {
+  const a0 = g.waist[i];
+  const a1 = g.waist[i + 1];
+  const b0 = g.hem[i];
+  const b1 = g.hem[i + 1];
+  ctx.beginPath();
+  ctx.moveTo(...a0);
+  ctx.quadraticCurveTo(mix(a0[0], b0[0], 0.5) + (i === 0 ? -3.2 : 0), mix(a0[1], b0[1], 0.5), b0[0], b0[1]);
+  hemEdge(ctx, b0, b1);
+  ctx.quadraticCurveTo(mix(a1[0], b1[0], 0.5) + (i === GORES - 1 ? 3.2 : 0), mix(a1[1], b1[1], 0.5), a1[0], a1[1]);
+  ctx.closePath();
+}
+function skirtPath(ctx, g, drop = 0) {
+  const H = g.hem.map(([x, y]) => [x, y + drop]);
+  ctx.beginPath();
+  ctx.moveTo(...g.waist[0]);
+  sideEdge(ctx, g.waist[0], H[0], -1);
+  for (let i = 0; i < GORES; i++) hemEdge(ctx, H[i], H[i + 1]);
+  const w = g.waist[GORES];
+  ctx.bezierCurveTo(H[GORES][0] - 1, mix(w[1], H[GORES][1], 0.6), w[0] + 3.2, mix(w[1], H[GORES][1], 0.22), ...w);
+  for (let i = GORES - 1; i > 0; i--) ctx.lineTo(...g.waist[i]);
+  ctx.closePath();
+}
+function fillGore(ctx, a, g, i, cols) {
+  gorePath(ctx, g, i);
+  const x0 = (g.waist[i][0] + g.hem[i][0]) / 2;
+  const x1 = (g.waist[i + 1][0] + g.hem[i + 1][0]) / 2;
+  const side = (i + 0.5) / GORES;
+  const lit = 1 - Math.abs(side - 0.62) * 1.6;
+  const gr = ctx.createLinearGradient(x0, 0, x1, 0);
+  gr.addColorStop(0, flashed(a, cols[3]));
+  gr.addColorStop(0.45, flashed(a, lit > 0.5 ? cols[0] : cols[1]));
+  gr.addColorStop(0.62, flashed(a, cols[1]));
+  gr.addColorStop(1, flashed(a, cols[2]));
+  ctx.fillStyle = gr;
+  ctx.fill();
+  const c0 = [mix(g.waist[i][0], g.waist[i + 1][0], 0.45), mix(g.waist[i][1], g.waist[i + 1][1], 0.45) + 3];
+  const c1 = [mix(g.hem[i][0], g.hem[i + 1][0], 0.45), g.hemY - 2];
+  const sg = ctx.createLinearGradient(0, c0[1], 0, c1[1]);
+  sg.addColorStop(0, rgbaOf('#f0c8a8', 0.4 * Math.max(0.2, lit)));
+  sg.addColorStop(1, rgbaOf('#f0c8a8', 0.05));
+  line(ctx, [c0, [mix(c0[0], c1[0], 0.5) + 0.3, mix(c0[1], c1[1], 0.5)], c1], sg, 0.8);
+}
+function skirt(ctx, a, mode, D) {
+  const g = skirtGeo(a, D);
+  // the cream underlayer: a row of rounded feather tips showing under the scallops
+  const under = () => {
+    const H = g.hem.map(([x, y]) => [x, y + 2.4]);
+    ctx.beginPath();
+    ctx.moveTo(g.hem[0][0] + 0.6, g.hem[0][1] - 2);
+    ctx.lineTo(H[0][0] - 0.2, H[0][1] - 0.6);
+    for (let i = 0; i < GORES; i++) {
+      const m0 = [(H[i][0] + H[i + 1][0]) / 2, (H[i][1] + H[i + 1][1]) / 2];
+      hemEdge(ctx, H[i], m0, 1.6);
+      hemEdge(ctx, m0, H[i + 1], 1.6);
+    }
+    ctx.lineTo(g.hem[GORES][0] - 0.6, g.hem[GORES][1] - 2);
+    ctx.closePath();
+  };
+  const showUnder = false;
+  if (showUnder) under();
+  if (showUnder) paint(ctx, a, mode, L.cream[1]);
+  if (showUnder && mode === 'fill') {
+    ctx.save();
+    under();
+    ctx.clip();
+    const pg = ctx.createLinearGradient(0, g.hemY - 1, 0, g.hemY + 5);
+    pg.addColorStop(0, flashed(a, L.cream[3]));
+    pg.addColorStop(1, flashed(a, L.cream[0]));
+    ctx.fillStyle = pg;
+    ctx.fillRect(g.cx - g.hw - 4, g.hemY - 3, g.hw * 2 + 8, 10);
+    ctx.restore();
+  }
+  skirtPath(ctx, g);
+  paint(ctx, a, mode, L.tunic[1]);
+  if (mode === 'fill') {
+    ctx.save();
+    skirtPath(ctx, g);
+    ctx.clip();
+    for (let i = 0; i < GORES; i++) fillGore(ctx, a, g, i, L.tunic);
+    const hg = ctx.createLinearGradient(0, g.hemY - 7, 0, g.hemY + 2);
+    hg.addColorStop(0, rgbaOf(L.tunic[3], 0));
+    hg.addColorStop(1, rgbaOf(L.tunic[3], 0.5));
+    ctx.fillStyle = hg;
+    ctx.fillRect(g.cx - g.hw - 6, g.hemY - 7, g.hw * 2 + 12, 11);
+    ctx.restore();
+    // a fine cream edge along the scallops
+    ctx.beginPath();
+    ctx.moveTo(g.hem[0][0], g.hem[0][1] - 0.8);
+    for (let i = 0; i < GORES; i++) hemEdge(ctx, [g.hem[i][0], g.hem[i][1] - 0.8], [g.hem[i + 1][0], g.hem[i + 1][1] - 0.8]);
+    ctx.strokeStyle = flashed(a, L.brass[2]);
+    ctx.lineWidth = 0.36;
+    ctx.stroke();
+  }
+  belt(ctx, a, mode, g);
+}
+// The leather belt at her waist, a brass crescent-moon buckle at the front.
+function belt(ctx, a, mode, g) {
+  const W = g.waist;
+  const up = W.map(([x, y]) => [x, y - 1.1]);
+  const dn = W.map(([x, y]) => [x, y + 1.1]);
+  ctx.beginPath();
+  ctx.moveTo(up[0][0] - 0.4, up[0][1]);
+  for (const p of up.slice(1)) ctx.lineTo(...p);
+  ctx.lineTo(up[up.length - 1][0] + 0.4, up[up.length - 1][1]);
+  for (const p of dn.slice().reverse()) ctx.lineTo(...p);
+  ctx.closePath();
+  paint(ctx, a, mode, L.leather[2]);
+  if (mode !== 'fill') return;
+  line(ctx, W.map(([x, y]) => [x, y - 0.6]), rgbaOf(L.leather[0], 0.8), 0.3);
+  ctx.setLineDash([0.5, 0.5]);
+  line(ctx, W.map(([x, y]) => [x, y + 0.6]), rgbaOf(L.leather[3], 0.8), 0.18);
+  ctx.setLineDash([]);
+  const c = W[Math.round(GORES * 0.6)];
+  // the buckle: a brass crescent moon
+  ctx.beginPath();
+  ctx.arc(c[0], c[1], 1.9, 0, TAU);
+  ctx.arc(c[0] + 0.9, c[1] - 0.5, 1.6, 0, TAU, true);
+  const bg = ctx.createLinearGradient(c[0] - 2, c[1] - 2, c[0] + 2, c[1] + 2);
+  bg.addColorStop(0, flashed(a, L.brass[0]));
+  bg.addColorStop(0.5, flashed(a, L.brass[1]));
+  bg.addColorStop(1, flashed(a, L.brass[3]));
+  ctx.fillStyle = bg;
+  ctx.fill('evenodd');
+  ell(ctx, c[0] - 1.2, c[1] - 0.6, 0.35, 0.22);
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.fill();
+}
+
+// ---------- The bodice: midnight, a cream breast panel with soft owl chevrons (clipped to her body) ----------
+function bodice(ctx, a, mode, S, D) {
+  if (mode === 'line' || !a.blTorsoPts) {
+    skirt(ctx, a, mode, D);
+    return;
+  }
+  ctx.save();
+  bodyPath(ctx, a);
+  ctx.clip();
+  ctx.fillStyle = flashed(a, L.tunic[1]);
+  ctx.fillRect(-500, -500, 1000, 1000);
+  ctx.save();
+  enter(ctx, a, D, 'chest');
+  const cx = 80.7;
+  const bg = ctx.createLinearGradient(62, 0, 100, 0);
+  bg.addColorStop(0, rgbaOf(L.tunic[3], 0.7));
+  bg.addColorStop(0.45, rgbaOf(L.tunic[1], 0));
+  bg.addColorStop(0.8, rgbaOf(L.tunic[0], 0.5));
+  bg.addColorStop(1, rgbaOf(L.tunic[3], 0.4));
+  ctx.fillStyle = bg;
+  ctx.fillRect(50, 50, 62, 50);
+  for (const sd of [-1, 1]) {
+    const bx = cx + sd * 4.4;
+    ctx.save();
+    ctx.translate(bx, 78.4);
+    ctx.scale(1, 0.42);
+    glow(ctx, 0, 0, 4.6, L.tunic[3], 0.3);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(bx - sd * 0.4, 74.6);
+    ctx.scale(1, 0.75);
+    glow(ctx, 0, 0, 3.6, '#e8b898', 0.3);
+    ctx.restore();
+  }
+  // (2026-11-29, the player: "the shirt" (still not good): one clean garment now, a closed double-breasted
+  // watch coat, its front panel crossing over to her near side under a fine gold piping, two rows of brass
+  // buttons, soft folds; the cravat falls over its top)
+  const flap = () => {
+    ctx.beginPath();
+    ctx.moveTo(cx - 7, 65.8);
+    ctx.quadraticCurveTo(cx - 1, 66.6, cx + 3.6, 68);
+    ctx.quadraticCurveTo(cx + 2.6, 78, cx + 2.2, 88.4);
+    ctx.lineTo(cx - 12, 88.4);
+    ctx.lineTo(cx - 12, 65);
+    ctx.closePath();
+  };
+  // (the panel underneath, in the shade the flap casts)
+  const ug = ctx.createLinearGradient(cx + 2, 0, cx + 6, 0);
+  ug.addColorStop(0, rgbaOf(L.tunic[3], 0.55));
+  ug.addColorStop(1, rgbaOf(L.tunic[3], 0));
+  ctx.fillStyle = ug;
+  ctx.fillRect(cx + 2, 64, 5, 26);
+  flap();
+  const fg = ctx.createLinearGradient(cx - 10, 0, cx + 4, 0);
+  fg.addColorStop(0, flashed(a, L.tunic[2]));
+  fg.addColorStop(0.55, flashed(a, L.tunic[1]));
+  fg.addColorStop(0.85, flashed(a, L.tunic[0]));
+  fg.addColorStop(1, flashed(a, L.tunic[1]));
+  ctx.fillStyle = fg;
+  ctx.fill();
+  // the gold piping down its edge
+  line(ctx, [[cx + 3.6, 68], [cx + 2.6, 78], [cx + 2.2, 88.4]], flashed(a, L.brass[2]), 0.42);
+  line(ctx, [[cx + 3.3, 69], [cx + 2.35, 78]], rgbaOf(L.brass[0], 0.7), 0.16);
+  // soft folds from the belt
+  for (const k of [-6.4, -2.2]) line(ctx, [[cx + k + 0.4, 80], [cx + k, 87.6]], rgbaOf(L.tunic[3], 0.45), 0.5);
+  // two rows of brass buttons, the rows closing toward the waist
+  for (const [yy, sp] of [[74.4, 3.4], [79.4, 3], [84.2, 2.7]]) {
+    for (const xx of [cx - sp * 1.15, cx + sp * 0.55]) {
+      ell(ctx, xx, yy, 0.62, 0.62);
+      ctx.fillStyle = flashed(a, L.brass[2]);
+      ctx.fill();
+      ell(ctx, xx - 0.18, yy - 0.2, 0.26, 0.26);
+      ctx.fillStyle = flashed(a, L.brass[0]);
+      ctx.fill();
+    }
+  }
+  // (2026-11-29, "very detailed") a stitched line beside the piping; a buttonhole beside each button of the
+  // under row; the warden's badge (a brass shield with a crescent moon) high on her far breast; a brass
+  // whistle on a fine chain from the top button, tucked toward her near side
+  ctx.setLineDash([0.45, 0.35]);
+  line(ctx, [[cx + 4.6, 68.6], [cx + 3.6, 78], [cx + 3.2, 88]], rgbaOf(L.tunic[0], 0.55), 0.14);
+  ctx.setLineDash([]);
+  for (const [yy, sp] of [[74.4, 3.4], [79.4, 3], [84.2, 2.7]]) line(ctx, [[cx + sp * 0.55 + 0.8, yy], [cx + sp * 0.55 + 1.8, yy]], rgbaOf(L.tunic[3], 0.8), 0.28);
+  const bdx = cx - 7.2;
+  const bdy = 72.6;
+  ctx.beginPath();
+  ctx.moveTo(bdx - 1.3, bdy - 1.2);
+  ctx.lineTo(bdx + 1.3, bdy - 1.2);
+  ctx.quadraticCurveTo(bdx + 1.3, bdy + 0.8, bdx, bdy + 1.8);
+  ctx.quadraticCurveTo(bdx - 1.3, bdy + 0.8, bdx - 1.3, bdy - 1.2);
+  ctx.closePath();
+  const bdg = ctx.createLinearGradient(bdx - 1.3, bdy - 1.2, bdx + 1.3, bdy + 1.8);
+  bdg.addColorStop(0, flashed(a, L.brass[0]));
+  bdg.addColorStop(0.6, flashed(a, L.brass[1]));
+  bdg.addColorStop(1, flashed(a, L.brass[3]));
+  ctx.fillStyle = bdg;
+  ctx.fill();
+  ctx.strokeStyle = flashed(a, L.brass[3]);
+  ctx.lineWidth = 0.18;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(bdx, bdy + 0.1, 0.7, 0, TAU);
+  ctx.arc(bdx + 0.32, bdy - 0.1, 0.58, 0, TAU, true);
+  ctx.fillStyle = flashed(a, L.tunic[2]);
+  ctx.fill('evenodd');
+  // the whistle: a fine chain draped from the top button, the whistle at its end
+  // (on the parts rig, whistle: it swings about the button it hangs from)
+  const w0 = [cx + 3.4 * 0.55, 74.4];
+  const wsw = a.parts?.whistle ?? 0;
+  const rot = (p) => [w0[0] + (p[0] - w0[0]) * Math.cos(wsw) - (p[1] - w0[1]) * Math.sin(wsw), w0[1] + (p[0] - w0[0]) * Math.sin(wsw) + (p[1] - w0[1]) * Math.cos(wsw)];
+  const w1 = rot([cx + 5.6, 79.6]);
+  ctx.setLineDash([0.22, 0.18]);
+  line(ctx, [w0, rot([cx + 4.6, 78.6]), w1], flashed(a, L.brass[1]), 0.22);
+  ctx.setLineDash([]);
+  ctx.save();
+  ctx.translate(...w1);
+  ctx.rotate(0.5 + wsw * 1.4);
+  ctx.beginPath();
+  ctx.roundRect(-0.5, 0, 1, 2.6, 0.4);
+  ctx.fillStyle = flashed(a, L.brass[1]);
+  ctx.fill();
+  ell(ctx, 0, 2.6, 0.75, 0.75);
+  ctx.fill();
+  line(ctx, [[-0.2, 0.3], [-0.2, 2.4]], rgbaOf(L.brass[0], 0.8), 0.15);
+  ctx.restore();
+  ctx.save();
+  glow(ctx, cx - 3, 72, 4, '#e8b898', 0.18);
+  ctx.restore();
+  ctx.restore();
+  ctx.save();
+  enter(ctx, a, D, 'torso');
+  // (below the belt: the breeches' seat, the same tawny feathers as the legs)
+  const sg = ctx.createLinearGradient(66, 0, 96, 0);
+  sg.addColorStop(0, flashed(a, L.tawny[3]));
+  sg.addColorStop(0.55, flashed(a, L.tawny[1]));
+  sg.addColorStop(1, flashed(a, L.tawny[2]));
+  ctx.fillStyle = sg;
+  ctx.fillRect(40, 87.4, 82, 60);
+  for (let yy = 91; yy < 104; yy += 3.2) for (let xx = 70 + ((yy * 0.31) % 1) * 3; xx < 94; xx += 4.4) line(ctx, [[xx - 1.1, yy - 0.4], [xx, yy + 0.6], [xx + 1.1, yy - 0.4]], rgbaOf(L.tawny[3], 0.45), 0.4);
+  ctx.restore();
+  ctx.restore();
+  skirt(ctx, a, mode, D);
+}
+
+// ---------- The feather capelet over her shoulders: three rows of rounded feathers, umber with pale tips,
+// following her chest (drawn after her near arm, so it lies over both shoulders) ----------
+function capelet(ctx, a, mode, D) {
+  ctx.save();
+  enter(ctx, a, D, 'chest');
+  const cx = 80.7;
+  // (two broad rows over the shoulders, the upper shorter, never a ruff stacked up her neck)
+  const rows = [[72.4, 18.6, 6]];
+  const fp = (x, y, r) => {
+    ctx.moveTo(x - r, y - r * 1.2);
+    ctx.lineTo(x - r * 1.02, y);
+    ctx.quadraticCurveTo(x - r, y + r * 1.15, x, y + r * 1.3);
+    ctx.quadraticCurveTo(x + r, y + r * 1.15, x + r * 1.02, y);
+    ctx.lineTo(x + r, y - r * 1.2);
+    ctx.closePath();
+  };
+  const sway = a.nqCape ?? 0;
+  for (const [y, half, n] of rows) {
+    ctx.beginPath();
+    const r = half / n;
+    for (let i = 0; i < n; i++) {
+      const x = cx - half + r + i * 2 * r + sway * (1 - Math.abs(i - (n - 1) / 2) / n) * 0.4;
+      fp(x, y - Math.abs(x - cx) * 0.12, r * 1.22);
+    }
+    paint(ctx, a, mode, L.feather[2], INK);
+    if (mode !== 'fill') continue;
+    for (let i = 0; i < n; i++) {
+      const x = cx - half + r + i * 2 * r + sway * (1 - Math.abs(i - (n - 1) / 2) / n) * 0.4;
+      const yy = y - Math.abs(x - cx) * 0.12;
+      ctx.save();
+      ctx.beginPath();
+      fp(x, yy, r * 1.22);
+      ctx.clip();
+      const g = ctx.createLinearGradient(0, yy - r * 1.2, 0, yy + r * 1.3);
+      g.addColorStop(0, flashed(a, L.feather[3]));
+      g.addColorStop(0.55, flashed(a, L.feather[2]));
+      g.addColorStop(0.85, flashed(a, L.feather[1]));
+      g.addColorStop(1, flashed(a, L.feather[0]));
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r * 1.4, yy - r * 1.4, r * 2.8, r * 3);
+      // its shaft, lit, and a soft shade down its far side
+      line(ctx, [[x, yy - r], [x + 0.1, yy + r * 1.1]], rgbaOf(L.feather[0], 0.5), 0.22);
+      glow(ctx, x + r * 0.5, yy, r, L.feather[4], 0.3);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+// ---------- Sleeves: long midnight sleeves, cream feather cuffs ----------
+function sleeve(ctx, a, mode, D, side) {
+  const sh = a.blShapes?.[`arm${side}`];
+  if (!sh) return;
+  const n = sh.pts.length;
+  ctx.beginPath();
+  D.skin.tubePath(ctx, sh.pts, sh.wl.map((w) => w + 0.7));
+  paint(ctx, a, mode, side === 'F' ? L.tunic[2] : L.tunic[1]);
+  if (mode === 'fill') {
+    ctx.save();
+    ctx.beginPath();
+    D.skin.tubePath(ctx, sh.pts, sh.wl.map((w) => w + 0.7));
+    ctx.clip();
+    line(ctx, sh.pts.slice(1, Math.max(3, n - 3)).map(([x, y]) => [x + 0.5, y]), rgbaOf('#b07a60', side === 'N' ? 0.22 : 0.12), 1.6);
+    const e = sh.el;
+    for (const k of [-1.5, 0, 1.5]) line(ctx, [[e[0] - 1.8, e[1] + k - 0.4], [e[0], e[1] + k + 0.4], [e[0] + 1.8, e[1] + k - 0.2]], rgbaOf(L.tunic[3], 0.7), 0.36);
+    ctx.restore();
+  }
+  // the cuff: a soft band of rounded cream feathers at the wrist, square to the arm
+  const W = sh.pts[n - 1];
+  const Pb = sh.pts[Math.max(0, n - 4)];
+  const ang = Math.atan2(W[1] - Pb[1], W[0] - Pb[0]);
+  const hw = sh.wl[n - 1] / 2 + 0.8;
+  const cuff = () => {
+    ctx.save();
+    ctx.translate(...W);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(-2.2, -hw);
+    ctx.lineTo(-2.2, hw);
+    for (let k = 3; k >= 0; k--) {
+      const y0 = mix(-hw, hw, (k + 1) / 4);
+      const y1 = mix(-hw, hw, k / 4);
+      ctx.quadraticCurveTo(0.9, (y0 + y1) / 2, 0, y1);
+    }
+    ctx.closePath();
+    ctx.restore();
+  };
+  cuff();
+  paint(ctx, a, mode, side === 'F' ? L.cream[2] : L.cream[1]);
+  if (mode === 'fill') {
+    ctx.save();
+    cuff();
+    ctx.clip();
+    glow(ctx, W[0], W[1] - 0.5, hw, '#ffffff', side === 'N' ? 0.6 : 0.3);
+    ctx.restore();
+  }
+}
+
+// ---------- Hands: every finger rigged (brown leather gloves) ----------
+const HAND_SHAPES = {
+  relaxed: { c: [0.25, 0.15, 0.2, 0.26, 0.34], s: 0 },
+  open: { c: [0, 0, 0, 0, 0], s: 1 },
+  fist: { c: [1, 1, 1, 1, 1], s: -0.4 },
+  point: { c: [0.85, 0, 1, 1, 1], s: -0.2 },
+  grip: { c: [0.7, 0.78, 0.84, 0.88, 0.92], s: -0.3 },
+  limp: { c: [0.15, 0.3, 0.35, 0.4, 0.45], s: 0.25 },
+  rub: { c: [0.3, 0.45, 0.55, 0.62, 0.7], s: -0.2 },
+};
+function handTargets(m, a, dead, posed) {
+  const test = m.handTest;
+  if (test) return typeof test === 'string' ? { F: test, N: test } : test;
+  if (dead) return { F: 'limp', N: 'limp' };
+  if ((a.hurtAgo ?? 9) < 0.5) return { F: 'open', N: 'grip' };
+  if (posed) return posed;
+  return { F: 'relaxed', N: 'grip' };
+}
+function handRig(m, a, st, dt, dead, posed) {
+  const tg = handTargets(m, a, dead, posed);
+  const out = {};
+  for (const side of ['F', 'N']) {
+    const sh = HAND_SHAPES[tg[side]] ?? HAND_SHAPES.relaxed;
+    const c = [];
+    for (let i = 0; i < 5; i++) {
+      const k = i === 0 ? 60 : 64 + i * 12;
+      c.push(clamp(spring(st, `nqH${side}${i}`, sh.c[i], k, 2 * Math.sqrt(k) * 0.72, dt), -0.05, 1.05));
+    }
+    out[side] = { c, s: spring(st, `nqHs${side}`, sh.s, 120, 2 * Math.sqrt(120) * 0.75, dt) };
+  }
+  a.nqHands = out;
+}
+function digit(ctx, kx, ky0, ang, len, w0, w1, curl) {
+  const x0 = kx - Math.sin(ang) * w0 * 0.45;
+  const y0 = ky0 - Math.cos(ang) * w0 * 0.45;
+  const th1 = curl * 1.4;
+  const th2 = th1 + curl * 1.65;
+  const seg1 = len * 0.55 * Math.cos(th1);
+  const seg2 = len * 0.45 * Math.cos(th2);
+  const root = w0 * 0.45;
+  const ext = root + Math.max(w0 * 0.8, seg1 + Math.max(0, seg2));
+  const wt = mix(w1, w0 * 0.98, clamp(curl * 1.3, 0, 1));
+  const dx = Math.sin(ang);
+  const dy = Math.cos(ang);
+  const nx = dy;
+  const ny = -dx;
+  const bendK = 0.08 + 0.22 * Math.sin(clamp(curl, 0, 1) * Math.PI);
+  const pts = [];
+  const N = 10;
+  const along = (u, sd) => {
+    const w = mix(w0, wt, u) / 2;
+    const bend = u * u * ext * bendK;
+    return [x0 + dx * ext * u - nx * bend + nx * w * sd, y0 + dy * ext * u - ny * bend + ny * w * sd];
+  };
+  for (let i = 0; i <= N; i++) pts.push(along(i / N, 1));
+  const tip = [x0 + dx * ext - nx * ext * bendK, y0 + dy * ext - ny * ext * bendK];
+  const ta = Math.atan2(ny, nx);
+  for (let i = 1; i < 12; i++) {
+    const t = ta + (Math.PI * i) / 12;
+    pts.push([tip[0] + (Math.cos(t) * wt) / 2, tip[1] + (Math.sin(t) * wt) / 2]);
+  }
+  for (let i = N; i >= 0; i--) pts.push(along(i / N, -1));
+  const ba = ta + Math.PI;
+  for (let i = 1; i < 12; i++) {
+    const t = ba + (Math.PI * i) / 12;
+    pts.push([x0 + (Math.cos(t) * w0) / 2, y0 + (Math.sin(t) * w0) / 2]);
+  }
+  ctx.moveTo(...pts[0]);
+  for (const p of pts.slice(1)) ctx.lineTo(...p);
+  ctx.closePath();
+  const sm = root + Math.max(0, seg1) * 0.98;
+  return { tip, ext, dx, dy, mid: [x0 + dx * sm, y0 + dy * sm] };
+}
+const DIGITS = [
+  { x: 0.47, len: 0.78, w: 0.41, ang: 0.07 },
+  { x: 0.16, len: 0.86, w: 0.42, ang: 0.02 },
+  { x: -0.16, len: 0.8, w: 0.42, ang: -0.03 },
+  { x: -0.48, len: 0.64, w: 0.39, ang: -0.1 },
+];
+function handInfo(a, side) {
+  const hs = a.blShapes?.[`hand${side}`];
+  if (!hs) return null;
+  const hd = a.nqHands?.[side] ?? { c: HAND_SHAPES.relaxed.c, s: 0 };
+  const [cx, cy] = hs.c;
+  const r = hs.r * 1.04;
+  return { hs, hd, cx, cy, r, ky: cy + r * 0.05 };
+}
+// An owl's talon at a gloved fingertip: short, curved, dark, peeking past the glove; hidden once the finger
+// folds into the palm.
+function talonPath(ctx, info, w) {
+  const [tx, ty] = info.tip;
+  const dx = info.dx;
+  const dy = info.dy;
+  const nx = dy;
+  const ny = -dx;
+  const b = w * 0.24;
+  const L0 = w * 0.55;
+  const p0 = [tx - dx * w * 0.1 + nx * b, ty - dy * w * 0.1 + ny * b];
+  const p1 = [tx - dx * w * 0.1 - nx * b, ty - dy * w * 0.1 - ny * b];
+  const tip = [tx + dx * L0 - nx * w * 0.22, ty + dy * L0 - ny * w * 0.22];
+  ctx.moveTo(...p0);
+  ctx.bezierCurveTo(tx + dx * L0 * 0.5 + nx * b * 1.05, ty + dy * L0 * 0.5 + ny * b * 1.05, tip[0] + nx * b * 0.5, tip[1] + ny * b * 0.5, ...tip);
+  ctx.bezierCurveTo(tip[0] - nx * b * 0.3, tip[1] - ny * b * 0.3, tx + dx * L0 * 0.4 - nx * b * 1.1, ty + dy * L0 * 0.4 - ny * b * 1.1, ...p1);
+  ctx.closePath();
+  return { tip, nx, ny };
+}
+function glove(ctx, a, mode, side) {
+  const H = handInfo(a, side);
+  if (!H) return;
+  const { hs, hd, cx, cy, r, ky } = H;
+  ctx.save();
+  ctx.transform(...hs.M);
+  const sp = hd.s;
+  const fist = clamp((hd.c[1] + hd.c[2] + hd.c[3] + hd.c[4]) / 4, 0, 1);
+  const palm = () => {
+    const kb = r * (0.08 + fist * 0.08);
+    ctx.moveTo(cx - r * 0.5, cy - r * 0.92);
+    ctx.bezierCurveTo(cx - r * 0.72, cy - r * 0.6, cx - r * 0.76, cy - r * 0.15, cx - r * 0.64, ky - r * 0.02);
+    ctx.quadraticCurveTo(cx, ky + kb, cx + r * 0.64, ky - r * 0.02);
+    ctx.bezierCurveTo(cx + r * 0.76, cy - r * 0.15, cx + r * 0.68, cy - r * 0.62, cx + r * 0.5, cy - r * 0.92);
+    ctx.closePath();
+  };
+  const fingerAt = (i) => {
+    const f = DIGITS[i];
+    return { x: cx + f.x * r * (1 + sp * 0.12), y: ky - Math.abs(f.x) * r * 0.08, ang: f.ang * (1 + sp * 2.2) + sp * f.x * 0.25, len: f.len * r, w: f.w * r, curl: hd.c[i + 1] };
+  };
+  const finger = (i) => {
+    const f = fingerAt(i);
+    return digit(ctx, f.x, f.y, f.ang, f.len, f.w, f.w * 0.9, f.curl);
+  };
+  const tc = hd.c[0];
+  const thumb = () => digit(ctx, cx + r * 0.5, cy - r * 0.4, mix(0.75 + sp * 0.25, -0.55, clamp(tc, 0, 1)), r * 0.64 * (1 - tc * 0.12), r * 0.46, r * 0.4, tc * 0.35);
+  const order = [3, 2, 1, 0];
+  const pieces = [...order.map((i) => () => finger(i)), thumb, palm];
+  const col = side === 'F' ? L.leather[2] : L.leather[1];
+  const clawOn = (n) => (n < 4 ? fingerAt(order[n]).curl : tc) < 0.55;
+  const clawW = (n) => (n < 4 ? fingerAt(order[n]).w : r * 0.46);
+  if (mode === 'line') {
+    ctx.beginPath();
+    for (const p of pieces) p();
+    paint(ctx, a, mode, col);
+    for (let n = 0; n < 5; n++) {
+      ctx.beginPath();
+      const info = pieces[n]();
+      if (!clawOn(n)) continue;
+      ctx.beginPath();
+      talonPath(ctx, info, clawW(n));
+      paint(ctx, a, mode, '#3a3038', '#2a2228', LW * 0.8);
+    }
+    ctx.restore();
+    return;
+  }
+  for (let n = 0; n < pieces.length; n++) {
+    ctx.beginPath();
+    const info = pieces[n]();
+    paint(ctx, a, mode, col);
+    ctx.save();
+    ctx.beginPath();
+    pieces[n]();
+    ctx.clip();
+    if (n === 5) {
+      glow(ctx, cx + r * 0.1, cy - r * 0.15, r * 0.7, L.leather[0], 0.5);
+      glow(ctx, cx - r * 0.7, cy + r * 0.2, r * 0.9, L.leather[3], 0.4);
+      ctx.restore();
+      continue;
+    }
+    const f = n < 4 ? fingerAt(order[n]) : null;
+    const b0 = f ? [f.x, f.y] : [cx + r * 0.5, cy - r * 0.4];
+    const w = f ? f.w : r * 0.46;
+    const cu = f ? f.curl : tc;
+    const nx = info.dy;
+    const ny = -info.dx;
+    line(ctx, [[b0[0] - nx * w * 0.42, b0[1] - ny * w * 0.42], [info.tip[0] - nx * w * 0.4, info.tip[1] - ny * w * 0.4]], rgbaOf(L.leather[3], 0.55), r * 0.07);
+    line(ctx, [[b0[0] + nx * w * 0.12 + info.dx * r * 0.08, b0[1] + ny * w * 0.12 + info.dy * r * 0.08], [mix(b0[0], info.tip[0], 0.75) + nx * w * 0.12, mix(b0[1], info.tip[1], 0.75) + ny * w * 0.12]], rgbaOf(L.leather[0], 0.6), r * 0.05);
+    glow(ctx, b0[0] + r * 0.03, b0[1] - r * 0.04, r * 0.16, L.leather[0], 0.5);
+    if (f && cu > 0.25) {
+      const k = clamp((cu - 0.25) * 2, 0, 1);
+      line(ctx, [[info.mid[0] - nx * w * 0.35, info.mid[1] - ny * w * 0.35], [info.mid[0] + nx * w * 0.35, info.mid[1] + ny * w * 0.35]], rgbaOf(L.leather[3], 0.5 * k), r * 0.045);
+    }
+    ctx.restore();
+    if (clawOn(n)) {
+      ctx.beginPath();
+      const cl = talonPath(ctx, info, w);
+      ctx.fillStyle = flashed(a, '#3a3038');
+      ctx.fill();
+      line(ctx, [[info.tip[0] + cl.nx * w * 0.08, info.tip[1] + cl.ny * w * 0.08], [mix(info.tip[0], cl.tip[0], 0.6), mix(info.tip[1], cl.tip[1], 0.6)]], 'rgba(200,190,220,0.6)', w * 0.06);
+    }
+  }
+  ctx.restore();
+}
+
+// ---------- Her crook staff (in her near hand) and its lantern, hanging from the hook ----------
+function staff(ctx, a, mode, side) {
+  const H = handInfo(a, 'N');
+  if (!H) return;
+  const { hs, cx, cy, r } = H;
+  ctx.save();
+  ctx.transform(...hs.M);
+  ctx.translate(cx - r * 0.05, cy + r * 0.25);
+  // (through her fist, the long end up: the thumb side is +x, the staff runs along it, then turned up)
+  ctx.rotate(Math.PI / 2 + (a.parts?.staff ?? 0));
+  const s = r * 0.42;
+  const len = 30;
+  const top = -len;
+  const pole = () => {
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.9, 6);
+    ctx.lineTo(-s * 0.85, top + 3);
+    ctx.quadraticCurveTo(-s * 0.9, top - 5, 4.4, top - 5.6);
+    ctx.quadraticCurveTo(9.6, top - 5.4, 9.4, top + 0.4);
+    ctx.quadraticCurveTo(9.2, top + 3.6, 6.4, top + 3.4);
+    ctx.lineTo(6.4, top + 1.8);
+    ctx.quadraticCurveTo(7.8, top + 1.6, 7.7, top + 0.2);
+    ctx.quadraticCurveTo(7.6, top - 3.6, 4.4, top - 3.8);
+    ctx.quadraticCurveTo(s * 0.9, top - 3.4, s * 0.85, top + 3);
+    ctx.lineTo(s * 0.9, 6);
+    ctx.closePath();
+  };
+  pole();
+  paint(ctx, a, mode, L.wood[1], '#3e2614');
+  if (mode === 'fill') {
+    ctx.save();
+    pole();
+    ctx.clip();
+    const g = ctx.createLinearGradient(-s, 0, s, 0);
+    g.addColorStop(0, flashed(a, L.wood[2]));
+    g.addColorStop(0.45, flashed(a, L.wood[0]));
+    g.addColorStop(1, flashed(a, L.wood[2]));
+    ctx.fillStyle = g;
+    ctx.fillRect(-s * 1.2, top - 7, s * 2.4, len + 14);
+    ctx.fillStyle = flashed(a, L.wood[1]);
+    ctx.fillRect(s * 1.2, top - 7, 10, 12);
+    line(ctx, [[-s * 0.3, top + 4], [-s * 0.3, 4]], rgbaOf(L.wood[0], 0.8), s * 0.35);
+    // (a brass band where her hand holds it, and one under the crook)
+    ctx.restore();
+    // (2026-11-29, "very detailed") a leather grip wound round where her hand holds it, two carved rings
+    // under the crook
+    ctx.beginPath();
+    ctx.roundRect(-s * 1.08, -4.6, s * 2.16, 9.4, 0.4);
+    ctx.fillStyle = flashed(a, L.leather[2]);
+    ctx.fill();
+    for (let yy = -4.2; yy < 4.6; yy += 0.9) line(ctx, [[-s * 1.05, yy], [s * 1.05, yy + 0.6]], rgbaOf(L.leather[0], 0.55), 0.18);
+    for (const yy of [top + 7, top + 8.2]) {
+      line(ctx, [[-s * 0.95, yy], [s * 0.95, yy]], rgbaOf(L.wood[3], 0.8), 0.28);
+      line(ctx, [[-s * 0.9, yy + 0.3], [s * 0.9, yy + 0.3]], rgbaOf(L.wood[0], 0.6), 0.16);
+    }
+    for (const y of [top + 4, 5.2]) {
+      ctx.beginPath();
+      ctx.roundRect(-s * 1.05, y - 0.6, s * 2.1, 1.2, 0.4);
+      ctx.fillStyle = flashed(a, L.brass[1]);
+      ctx.fill();
+    }
+  }
+  // the lantern: hanging straight down from the hook's tip whatever the staff's tilt, swinging on its spring
+  const hookX = 8.6;
+  const hookY = top + 2.8;
+  ctx.translate(hookX, hookY);
+  // (the turn that brings this frame's down to the world's down, mirrored or not)
+  const M = ctx.getTransform();
+  let turn = Math.atan2(M.c, M.a);
+  if (-M.b * Math.sin(turn) + M.d * Math.cos(turn) < 0) turn += Math.PI;
+  ctx.rotate(turn + (a.parts?.lamp ?? 0));
+  // (2026-11-29, polish: her signature, bigger and finer) the lantern: a brass ring and chain from the hook, a
+  // domed brass cap with a crescent-moon finial, a six-sided cage of brass bars round warm glass, a little
+  // flame inside flickering, a footed base; its warm light falling on her
+  const LK = 1.45;
+  ctx.scale(LK, LK);
+  const ink = mode === 'line' ? INK : flashed(a, L.brass[3]);
+  line(ctx, [[0, 0], [0, 1.8]], ink, mode === 'line' ? 0.9 / LK : 0.3);
+  const cage = () => {
+    ctx.beginPath();
+    ctx.moveTo(-1.9, 3.6);
+    ctx.lineTo(1.9, 3.6);
+    ctx.lineTo(2.6, 5.4);
+    ctx.lineTo(2.3, 9.2);
+    ctx.lineTo(-2.3, 9.2);
+    ctx.lineTo(-2.6, 5.4);
+    ctx.closePath();
+  };
+  const capP = () => {
+    ctx.beginPath();
+    ctx.moveTo(-2.4, 3.8);
+    ctx.quadraticCurveTo(-2.2, 2, 0, 1.7);
+    ctx.quadraticCurveTo(2.2, 2, 2.4, 3.8);
+    ctx.closePath();
+  };
+  const baseP = () => {
+    ctx.beginPath();
+    ctx.roundRect(-2.7, 9, 5.4, 1, 0.35);
+    ctx.moveTo(-2, 10);
+    ctx.lineTo(-1.6, 10.8);
+    ctx.lineTo(-1.1, 10);
+    ctx.moveTo(2, 10);
+    ctx.lineTo(1.6, 10.8);
+    ctx.lineTo(1.1, 10);
+  };
+  if (mode === 'line') {
+    glow(ctx, 0, 6.4, 10, L.lamp[2], 0.3);
+    cage();
+    paint(ctx, a, mode, L.lamp[1], INK, LW / LK);
+    capP();
+    paint(ctx, a, mode, L.brass[1], INK, LW / LK);
+    baseP();
+    paint(ctx, a, mode, L.brass[1], INK, LW / LK);
+  } else {
+    // (the ring at the chain's top)
+    ctx.beginPath();
+    ctx.arc(0, 0.2, 0.6, 0, TAU);
+    ctx.strokeStyle = flashed(a, L.brass[2]);
+    ctx.lineWidth = 0.3;
+    ctx.stroke();
+    cage();
+    const lg = ctx.createRadialGradient(0, 6.4, 0, 0, 6.4, 3.8);
+    lg.addColorStop(0, flashed(a, L.lamp[0]));
+    lg.addColorStop(0.55, flashed(a, L.lamp[1]));
+    lg.addColorStop(1, flashed(a, L.lamp[3]));
+    ctx.fillStyle = lg;
+    ctx.fill();
+    ctx.save();
+    cage();
+    ctx.clip();
+    const fl = Math.sin((a.t ?? 0) * 7.3) * 0.12 + Math.sin((a.t ?? 0) * 11.1) * 0.08;
+    glow(ctx, 0, 6.8, 2.6, '#ffffff', (0.55 + fl) * Math.min(1.4, Math.max(0, a.parts?.glow ?? 1)));
+    // the flame: a small teardrop on its wick
+    ctx.beginPath();
+    ctx.moveTo(0, 4.8 - fl * 2);
+    ctx.quadraticCurveTo(0.9, 6.6, 0, 7.6);
+    ctx.quadraticCurveTo(-0.9, 6.6, 0, 4.8 - fl * 2);
+    ctx.fillStyle = 'rgba(255,255,235,0.95)';
+    ctx.fill();
+    line(ctx, [[0, 7.6], [0, 8.4]], flashed(a, L.brass[3]), 0.25);
+    // its brass bars and a glint on the glass
+    for (const x of [-1.2, 1.2]) line(ctx, [[x * 0.95, 3.6], [x * 1.1, 9.2]], flashed(a, L.brass[2]), 0.28);
+    line(ctx, [[-2.6, 5.4], [2.6, 5.4]], flashed(a, L.brass[2]), 0.3);
+    line(ctx, [[-1.8, 4.4], [-2, 8.4]], 'rgba(255,255,255,0.7)', 0.22);
+    ctx.restore();
+    capP();
+    const cg = ctx.createLinearGradient(-2.4, 2, 2.4, 3.8);
+    cg.addColorStop(0, flashed(a, L.brass[3]));
+    cg.addColorStop(0.6, flashed(a, L.brass[1]));
+    cg.addColorStop(1, flashed(a, L.brass[0]));
+    ctx.fillStyle = cg;
+    ctx.fill();
+    // the crescent-moon finial on the cap
+    ctx.beginPath();
+    ctx.arc(0, 1.3, 0.75, 0, TAU);
+    ctx.arc(0.35, 1.1, 0.62, 0, TAU, true);
+    ctx.fillStyle = flashed(a, L.brass[0]);
+    ctx.fill('evenodd');
+    baseP();
+    ctx.fillStyle = flashed(a, L.brass[2]);
+    ctx.fill();
+    // its warm light, added over whatever is near it (her coat, her hand, her hair)
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, 0, 6.4, 16 * Math.max(0.3, a.parts?.glow ?? 1), '#ff9a3a', (0.16 + fl * 0.1) * Math.max(0, a.parts?.glow ?? 1));
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ---------- Her wings: an owl's, folded down her back from the shoulder blades (in each wing bone's frame) ----------
+// (2026-11-29, polish: "messy blobs" before.) One clean folded owl wing: a teardrop from a rounded shoulder to a
+// point low at her back; rows of small rounded covert feathers over the shoulder, each with a pale tip and a
+// soft shade beneath; below them the long flight feathers lying close and parallel, their edges fine lines,
+// barred across in soft cream bands the owl's way; a pale tip, a rim of light down its outer edge.
+function wing(ctx, a, mode, D, side) {
+  ctx.save();
+  enter(ctx, a, D, `wing${side}`);
+  const [x0, y0] = D.J[`wing${side}`];
+  const s = side === 'F' ? -1 : 1;
+  const X = (dx) => x0 + dx * s;
+  const near = side === 'N';
+  // (its part, wingF / wingN: + spreads it out and back from her shoulder)
+  aboutPivot(ctx, x0, y0, (a.parts?.[`wing${side}`] ?? 0) * s);
+  const outline = [[X(-1), y0 - 3], [X(8), y0 - 4.4], [X(15.6), y0 + 1.6], [X(18), y0 + 12], [X(16.6), y0 + 25], [X(13.4), y0 + 36], [X(9.6), y0 + 44], [X(7.4), y0 + 45], [X(5.4), y0 + 38], [X(2), y0 + 26], [X(-1.6), y0 + 12]];
+  const shape = () => smooth(ctx, outline);
+  shape();
+  paint(ctx, a, mode, L.feather[2], INK);
+  if (mode === 'fill') {
+    ctx.save();
+    shape();
+    ctx.clip();
+    const g = ctx.createLinearGradient(0, y0 - 4, 0, y0 + 46);
+    g.addColorStop(0, flashed(a, L.feather[1]));
+    g.addColorStop(0.35, flashed(a, L.feather[2]));
+    g.addColorStop(0.8, flashed(a, L.feather[3]));
+    g.addColorStop(1, flashed(a, L.feather[1]));
+    ctx.fillStyle = g;
+    ctx.fillRect(X(-4) - 30, y0 - 6, 60, 54);
+    // the flight feathers: close parallel quills from under the coverts to the point, fine dark edges with a
+    // light line beside each
+    const quills = [];
+    for (let i = 0; i < 5; i++) {
+      const u = i / 4;
+      const top = [X(mix(2, 15, u)), y0 + 16 + u * 2];
+      const tip = [X(mix(6.4, 11.4, u)), y0 + 45 - u * 9];
+      quills.push([top, tip]);
+    }
+    for (const [p0, p1] of quills) {
+      line(ctx, [p0, [mix(p0[0], p1[0], 0.5) + s * 0.6, mix(p0[1], p1[1], 0.5)], p1], rgbaOf(L.feather[4], 0.32), 0.3);
+      line(ctx, [[p0[0] + s * 0.5, p0[1]], [mix(p0[0], p1[0], 0.5) + s * 1.1, mix(p0[1], p1[1], 0.5)], [p1[0] + s * 0.4, p1[1]]], rgbaOf(L.feather[0], 0.18), 0.25);
+    }
+    // the barring: soft cream bands across the flight feathers, gently curved
+    // (soft and wide, blurred, so they read as barring and never cross the quills as a plaid)
+    ctx.save();
+    ctx.filter = `blur(${(0.7 * Math.hypot(ctx.getTransform().a, ctx.getTransform().b)).toFixed(1)}px)`;
+    for (const v of [0.5, 0.66, 0.82]) {
+      const y = y0 + v * 46;
+      line(ctx, [[X(-2), y + 1.6], [X(9), y - 0.6], [X(19), y + 1.2]], rgbaOf(L.feather[0], 0.26), 2.2);
+    }
+    ctx.restore();
+    // the coverts: three rows of small rounded feathers over the shoulder, pale tips, a shade beneath each
+    for (const [ry, n, xa, xb] of [[3, 3, 1, 14], [8.6, 4, 0, 16.4], [14, 4, 0.6, 16.6]]) {
+      for (let i = 0; i < n; i++) {
+        const fx = X(mix(xa, xb, (i + 0.5) / n));
+        const fy = y0 + ry + Math.abs(i - (n - 1) / 2) * 0.5;
+        const rr = (xb - xa) / n / 2 + 0.4;
+        ctx.beginPath();
+        ctx.ellipse(fx, fy + rr * 0.9, rr * 0.95, rr * 0.55, 0, 0, Math.PI);
+        ctx.fillStyle = rgbaOf(L.feather[4], 0.35);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(fx, fy + rr * 0.45, rr * 0.9, rr * 0.5, 0, 0.15, Math.PI - 0.15);
+        ctx.strokeStyle = rgbaOf(L.feather[0], 0.6);
+        ctx.lineWidth = 0.45;
+        ctx.stroke();
+      }
+    }
+    // a rim of light down its outer edge, and the lit shoulder
+    line(ctx, [[X(9), y0 - 3.6], [X(16.4), y0 + 3], [X(17.4), y0 + 14], [X(15.6), y0 + 27]], rgbaOf(L.feather[0], near ? 0.55 : 0.3), 0.7);
+    glow(ctx, X(7), y0 + 2, 8, L.feather[0], near ? 0.4 : 0.2);
+    glow(ctx, X(8), y0 + 44, 3, L.feather[0], 0.5);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ---------- Her tail: a neat fan of barred owl tail feathers under her coat tails ----------
+function tail(ctx, a, mode, D) {
+  const root = ptOf(a, D, 'torso', [72.4, 99]);
+  ctx.save();
+  ctx.translate(...root);
+  ctx.rotate(0.62 + (a.parts?.tail ?? 0));
+  for (const ang of [-0.3, 0.3, -0.15, 0.15, 0]) {
+    const len = 15.6 - Math.abs(ang) * 6;
+    ctx.save();
+    ctx.rotate(ang);
+    const f = () => smooth(ctx, [[-1.8, 0], [-2.5, len * 0.5], [-2, len * 0.9], [0, len + 0.6], [2, len * 0.9], [2.5, len * 0.5], [1.8, 0]]);
+    f();
+    paint(ctx, a, mode, L.feather[2], INK);
+    if (mode === 'fill') {
+      ctx.save();
+      f();
+      ctx.clip();
+      const g = ctx.createLinearGradient(-2.5, 0, 2.5, 0);
+      g.addColorStop(0, flashed(a, L.feather[3]));
+      g.addColorStop(0.6, flashed(a, L.feather[2]));
+      g.addColorStop(1, flashed(a, L.feather[1]));
+      ctx.fillStyle = g;
+      ctx.fillRect(-3, 0, 6, len + 1);
+      for (const u of [0.32, 0.52, 0.72]) line(ctx, [[-2.5, len * u + 0.7], [0, len * u], [2.5, len * u + 0.7]], rgbaOf(L.feather[0], 0.4), 0.9);
+      line(ctx, [[0, 0.5], [0, len - 1]], rgbaOf(L.feather[0], 0.35), 0.22);
+      glow(ctx, 0, len, 2.6, L.feather[0], 0.7);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ---------- Her coat tails (2026-11-29, polish): her watch coat splits at the back into two long tails, like an
+// owl's tail feathers, from her waist to her knee, chocolate edged in gold piping, their ends rounded; they
+// swing behind her legs on a spring ----------
+function coatTails(ctx, a, mode, D) {
+  const w0 = ptOf(a, D, 'torso', [70.6, 88]);
+  const w1 = ptOf(a, D, 'torso', [76.4, 88.6]);
+  const kf = ptOf(a, D, 'shinF', D.J.kneeF);
+  const kn = ptOf(a, D, 'shinN', D.J.kneeN);
+  const hy = Math.max(kf[1], kn[1]) - 2;
+  const sw = a.parts?.coat ?? 0;
+  for (const [k, root, wd, lag] of [[0, w0, 5.6, 1], [1, w1, 5.2, 0.7]]) {
+    const tip = [root[0] - 3.4 - k * 0.6 + sw * lag, hy - k * 1.6];
+    const path = () => {
+      ctx.beginPath();
+      ctx.moveTo(root[0] - wd * 0.5, root[1]);
+      ctx.quadraticCurveTo(root[0] - wd * 0.9, mix(root[1], tip[1], 0.5), tip[0] - wd * 0.4, tip[1] - 1.4);
+      ctx.quadraticCurveTo(tip[0] + 0.4, tip[1] + 1.6, tip[0] + wd * 0.5, tip[1] - 1);
+      ctx.quadraticCurveTo(root[0] + wd * 0.3, mix(root[1], tip[1], 0.5), root[0] + wd * 0.5, root[1]);
+      ctx.closePath();
+    };
+    path();
+    paint(ctx, a, mode, L.tunic[2]);
+    if (mode !== 'fill') continue;
+    ctx.save();
+    path();
+    ctx.clip();
+    const g = ctx.createLinearGradient(root[0] - wd, 0, root[0] + wd, 0);
+    g.addColorStop(0, flashed(a, L.tunic[3]));
+    g.addColorStop(0.6, flashed(a, L.tunic[2]));
+    g.addColorStop(1, flashed(a, L.tunic[1]));
+    ctx.fillStyle = g;
+    ctx.fillRect(root[0] - wd * 2, root[1] - 2, wd * 4 + 8, hy - root[1] + 6);
+    line(ctx, [[root[0] - wd * 0.2, root[1] + 2], [mix(root[0], tip[0], 0.6), mix(root[1], tip[1], 0.6)]], rgbaOf(L.tunic[0], 0.35), 0.5);
+    ctx.restore();
+    // its gold piping round the hem
+    ctx.beginPath();
+    ctx.moveTo(tip[0] - wd * 0.4, tip[1] - 1.4);
+    ctx.quadraticCurveTo(tip[0] + 0.4, tip[1] + 1.6, tip[0] + wd * 0.5, tip[1] - 1);
+    ctx.strokeStyle = flashed(a, L.brass[2]);
+    ctx.lineWidth = 0.4;
+    ctx.stroke();
+  }
+}
+
+// ---------- Her legs and feet (2026-11-29, the player: "add owl anthro features"): feathered legs, cream
+// barred with soft umber chevrons; an owl's feet: three toes forward and one back, scaled, each ending in a
+// curved dark talon, a fluffy cuff of down at the ankle over their roots ----------
+function tights(ctx, a, mode, D, side) {
+  const lg = a.blShapes?.[`leg${side}`];
+  if (!lg) return;
+  ctx.beginPath();
+  D.skin.tubePath(ctx, lg.pts, lg.wl.map((w) => w + 0.5));
+  paint(ctx, a, mode, side === 'F' ? L.cream[3] : L.cream[2]);
+  if (mode !== 'fill') return;
+  ctx.save();
+  ctx.beginPath();
+  D.skin.tubePath(ctx, lg.pts, lg.wl.map((w) => w + 0.5));
+  ctx.clip();
+  const n = lg.pts.length;
+  const g = ctx.createLinearGradient(...lg.pts[0], ...lg.pts[n - 1]);
+  g.addColorStop(0, flashed(a, side === 'F' ? L.cream[3] : L.cream[2]));
+  g.addColorStop(1, flashed(a, side === 'F' ? L.cream[2] : L.cream[1]));
+  ctx.fillStyle = g;
+  ctx.fillRect(-500, -500, 1000, 1000);
+  // soft umber chevrons down the leg, the owl's barring
+  for (let i = 2; i < n - 1; i += 2) {
+    const p0 = lg.pts[i];
+    const p1 = lg.pts[i + 1] ?? p0;
+    const d = [p1[0] - p0[0], p1[1] - p0[1]];
+    const l = Math.hypot(...d) || 1;
+    const nx = -d[1] / l;
+    const ny = d[0] / l;
+    const hw = lg.wl[i] * 0.4;
+    line(ctx, [[p0[0] + nx * hw, p0[1] + ny * hw], [p0[0] + (d[0] / l) * 0.8, p0[1] + (d[1] / l) * 0.8], [p0[0] - nx * hw, p0[1] - ny * hw]], rgbaOf(L.feather[2], 0.35), 0.5);
+  }
+  line(ctx, lg.pts.slice(Math.round(n * 0.3), n - 1).map(([x, y]) => [x + 0.5, y]), 'rgba(255,255,255,0.4)', 0.7);
+  ctx.restore();
+}
+// ---------- Her breeches (2026-11-29, in place of the skirt): puffed owl "trousers" of tawny feathers to
+// the knee, like the feathered legs of an owl, barred with soft umber chevrons, gathered at the knee in a
+// midnight cuff with a brass button; her cream feathered shins and owl feet below ----------
+function breeches(ctx, a, mode, D, side) {
+  const lg = a.blShapes?.[`leg${side}`];
+  if (!lg) return;
+  const { pts, wl, knee } = lg;
+  let ki = 0;
+  for (let i = 1; i < pts.length; i++) if (Math.hypot(pts[i][0] - knee[0], pts[i][1] - knee[1]) < Math.hypot(pts[ki][0] - knee[0], pts[ki][1] - knee[1])) ki = i;
+  const end = Math.min(pts.length - 1, ki + 1);
+  const P = pts.slice(0, end + 1);
+  const n = P.length;
+  // (the puff: fullest low on the thigh, gathered in at the knee)
+  const W = P.map((p, i) => {
+    const u = i / (n - 1);
+    return wl[i] * (1.2 + 0.8 * Math.sin(Math.PI * Math.min(1, u ** 0.8 * 1.04)));
+  });
+  const near = side === 'N';
+  const cols = near ? L.tawny : L.tawny.slice(1).concat(['#4a2814']);
+  D.skin.tubePath(ctx, P, W);
+  paint(ctx, a, mode, cols[2]);
+  // the cuff at the knee
+  const e0 = P[n - 2];
+  const e1 = P[n - 1];
+  const dl = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]) || 1;
+  const dx = (e1[0] - e0[0]) / dl;
+  const dy = (e1[1] - e0[1]) / dl;
+  const cw = W[n - 1] * 0.92;
+  // (a flat band across the leg, its ends softly rounded, never a disc)
+  const cuff = () => {
+    const hw = cw * 0.5;
+    const h = 0.8;
+    const pa = (u, v) => [e1[0] - dy * u * hw + dx * v * h, e1[1] + dx * u * hw + dy * v * h];
+    ctx.beginPath();
+    ctx.moveTo(...pa(-1, -1));
+    ctx.lineTo(...pa(1, -1));
+    ctx.quadraticCurveTo(...pa(1.18, 0), ...pa(1, 1));
+    ctx.lineTo(...pa(-1, 1));
+    ctx.quadraticCurveTo(...pa(-1.18, 0), ...pa(-1, -1));
+    ctx.closePath();
+  };
+  if (mode !== 'fill') {
+    cuff();
+    paint(ctx, a, mode, L.tunic[1]);
+    return;
+  }
+  ctx.save();
+  D.skin.tubePath(ctx, P, W);
+  ctx.clip();
+  // (lit toward the front, soft and round: two smaller tubes laid in lighter tones)
+  D.skin.tubePath(ctx, P.map(([x, y]) => [x + 0.5, y]), W.map((w) => w * 0.74));
+  ctx.fillStyle = flashed(a, cols[1]);
+  ctx.fill();
+  D.skin.tubePath(ctx, P.map(([x, y]) => [x + 0.9, y - 0.3]), W.map((w) => w * 0.36));
+  ctx.fillStyle = rgbaOf(cols[0], 0.45);
+  ctx.fill();
+  // the owl's barring: soft umber chevrons in rows down the puff
+  for (let i = 2; i < n - 1; i += 2) {
+    const p0 = P[i];
+    const p1 = P[i + 1] ?? p0;
+    const d0 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
+    const tx = (p1[0] - p0[0]) / d0;
+    const ty = (p1[1] - p0[1]) / d0;
+    const hw = W[i] * 0.3;
+    for (const k of [-1, 0, 1]) {
+      const ox = p0[0] - ty * k * hw * 0.9 * -1;
+      const oy = p0[1] + tx * k * hw * 0.9 * -1;
+      line(ctx, [[ox - ty * hw * 0.35 - tx * 0.3, oy + tx * hw * 0.35 - ty * 0.3], [ox + tx * 0.5, oy + ty * 0.5], [ox + ty * hw * 0.35 - tx * 0.3, oy - tx * hw * 0.35 - ty * 0.3]], rgbaOf(cols[3], 0.45), 0.4);
+    }
+  }
+  // the gathered folds into the cuff
+  for (const k of [-0.5, 0, 0.5]) {
+    const b = [e0[0] - dy * k * W[n - 2] * 0.8, e0[1] + dx * k * W[n - 2] * 0.8];
+    line(ctx, [[b[0] - dx * 2.6, b[1] - dy * 2.6], [b[0], b[1]]], rgbaOf(cols[3], 0.4), 0.35);
+  }
+  ctx.restore();
+  cuff();
+  ctx.fillStyle = flashed(a, near ? L.tunic[1] : L.tunic[2]);
+  ctx.fill();
+  ctx.save();
+  cuff();
+  ctx.clip();
+  line(ctx, [[e1[0] - dx * 0.4 - dy * cw * 0.5, e1[1] - dy * 0.4 + dx * cw * 0.5], [e1[0] - dx * 0.4 + dy * cw * 0.5, e1[1] - dy * 0.4 - dx * cw * 0.5]], rgbaOf(L.tunic[0], 0.6), 0.3);
+  ctx.restore();
+  // a brass buckle on its outer side (2026-11-29, "very detailed"): a small frame, its prong, the strap's end
+  const bx = e1[0] - dy * cw * 0.28 - dx * 0.2;
+  const by = e1[1] + dx * cw * 0.28 - dy * 0.2;
+  ctx.save();
+  ctx.translate(bx, by);
+  ctx.rotate(Math.atan2(dy, dx) - Math.PI / 2);
+  ctx.beginPath();
+  ctx.roundRect(-0.75, -0.65, 1.5, 1.3, 0.3);
+  ctx.strokeStyle = flashed(a, L.brass[1]);
+  ctx.lineWidth = 0.32;
+  ctx.stroke();
+  line(ctx, [[0, -0.6], [0, 0.6]], flashed(a, L.brass[0]), 0.16);
+  line(ctx, [[0.75, -0.3], [1.6, -0.3]], flashed(a, L.tunic[0]), 0.4);
+  ctx.restore();
+}
+function boot(ctx, a, mode, D, side) {
+  const fs0 = a.blShapes?.[`foot${side}`];
+  if (!fs0) return;
+  ctx.save();
+  ctx.transform(...fs0.M);
+  const c = fs0.pts.reduce((acc, p) => [acc[0] + p[0] / fs0.pts.length, acc[1] + p[1] / fs0.pts.length], [0, 0]);
+  const xs = fs0.pts.map((p) => p[0]);
+  const ys = fs0.pts.map((p) => p[1]);
+  const x0 = Math.min(...xs);
+  const x1 = Math.max(...xs);
+  const top = Math.min(...ys);
+  const bot = Math.max(...ys);
+  const len = x1 - x0;
+  const by = bot - 1.2;
+  // each toe: [root x, angle (0 forward, PI back), length]
+  const toes = [[c[0] - len * 0.15, Math.PI - 0.25, len * 0.34], [c[0] - len * 0.05, -0.28, len * 0.5], [c[0] + len * 0.02, 0.04, len * 0.62], [c[0] + len * 0.06, 0.32, len * 0.5]];
+  const toeEnd = (tx, an, tl) => [tx + Math.cos(an) * tl, by + Math.sin(an) * tl * 0.35, Math.cos(an), Math.sin(an)];
+  const toe = (tx, an, tl) => {
+    const [ex, ey, ca] = toeEnd(tx, an, tl);
+    ctx.moveTo(tx, by - 1);
+    ctx.quadraticCurveTo((tx + ex) / 2, (by + ey) / 2 - 1.2, ex, ey - 0.6);
+    ctx.quadraticCurveTo(ex + ca * 0.7, ey + 0.1, ex, ey + 0.7);
+    ctx.quadraticCurveTo((tx + ex) / 2, (by + ey) / 2 + 1.1, tx, by + 1);
+    ctx.closePath();
+  };
+  const talon = (tx, an, tl) => {
+    const [ex, ey, ca] = toeEnd(tx, an, tl);
+    ctx.moveTo(ex, ey - 0.6);
+    ctx.quadraticCurveTo(ex + ca * 1.1, ey - 0.4, ex + ca * 1.25, ey + 0.8);
+    ctx.quadraticCurveTo(ex + ca * 0.7, ey + 0.5, ex, ey + 0.6);
+    ctx.closePath();
+  };
+  // (the foot itself under the toes, scaled like them, so none of the mannequin's foot shows between them)
+  smooth(ctx, fs0.pts.map(([x, y]) => [c[0] + (x - c[0]) * 0.92, c[1] + (y - c[1]) * 0.92]));
+  paint(ctx, a, mode, '#b8986a', '#5a4430');
+  for (const [tx, an, tl] of toes) {
+    ctx.beginPath();
+    toe(tx, an, tl);
+    paint(ctx, a, mode, '#c8a874', '#5a4430');
+    ctx.beginPath();
+    talon(tx, an, tl);
+    paint(ctx, a, mode, '#5a4a4c', '#3a2e30');
+    if (mode !== 'fill') continue;
+    const [ex, ey, ca] = toeEnd(tx, an, tl);
+    ctx.save();
+    ctx.beginPath();
+    toe(tx, an, tl);
+    ctx.clip();
+    const g = ctx.createLinearGradient(0, by - 2, 0, by + 1.4);
+    g.addColorStop(0, flashed(a, '#ecd29c'));
+    g.addColorStop(1, flashed(a, '#a8885a'));
+    ctx.fillStyle = g;
+    ctx.fillRect(x0 - 10, by - 3, len + 20, 6);
+    // its scales: soft rings across it
+    for (const u of [0.35, 0.6, 0.82]) line(ctx, [[mix(tx, ex, u), mix(by, ey, u) - 1], [mix(tx, ex, u) + ca * 0.3, mix(by, ey, u) + 1]], 'rgba(120,90,50,0.4)', 0.22);
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath();
+    talon(tx, an, tl);
+    ctx.clip();
+    line(ctx, [[ex, ey - 0.4], [ex + ca * 0.9, ey - 0.15]], 'rgba(220,210,230,0.6)', 0.22);
+    ctx.restore();
+  }
+  // the fluffy cuff of down at the ankle, over the toes' roots
+  const fluff = () => smooth(ctx, [[x0 + len * 0.08, top - 2.2], [c[0] - len * 0.12, top - 4.2], [c[0] + len * 0.1, top - 3.2], [c[0] + len * 0.28, top - 4], [c[0] + len * 0.36, top - 1.2], [c[0] + len * 0.3, by - 0.4], [c[0] + len * 0.04, by + 0.4], [c[0] - len * 0.28, by - 0.2], [x0 + len * 0.04, top + 0.6]]);
+  fluff();
+  paint(ctx, a, mode, side === 'F' ? L.cream[2] : L.cream[1]);
+  if (mode === 'fill') {
+    ctx.save();
+    fluff();
+    ctx.clip();
+    glow(ctx, c[0], top - 2, len * 0.5, '#ffffff', 0.6);
+    for (const k of [-0.2, 0.08, 0.28]) line(ctx, [[c[0] + k * len - 0.8, by - 1.6], [c[0] + k * len, by - 0.6], [c[0] + k * len + 0.8, by - 1.6]], rgbaOf(L.feather[2], 0.3), 0.35);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ---------- The neck, shaded round ----------
+function neckShade(ctx, a, mode) {
+  const nk = a.blShapes?.neck;
+  if (!nk || mode !== 'fill' || !nk.outline) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(...nk.outline[0]);
+  for (const q of nk.outline.slice(1)) ctx.lineTo(...q);
+  ctx.closePath();
+  ctx.clip('nonzero');
+  const body = a.blTorsoPts;
+  if (body) {
+    ctx.beginPath();
+    ctx.rect(-4000, -4000, 8000, 8000);
+    ctx.moveTo(...body[0]);
+    for (const p of body.slice(1)) ctx.lineTo(...p);
+    ctx.closePath();
+    ctx.clip('evenodd');
+  }
+  const M0 = ctx.getTransform();
+  const n = nk.pts.length - 1;
+  const top = nk.pts[n];
+  const bot = nk.pts[0];
+  const d = [top[0] - bot[0], top[1] - bot[1]];
+  const Ld = Math.hypot(...d) || 1;
+  const nx = -d[1] / Ld;
+  const ny = d[0] / Ld;
+  const side = (k, u) => {
+    const i = Math.round(u * n);
+    const p = nk.pts[i];
+    return [p[0] + nx * nk.wl[i] * 0.5 * k, p[1] + ny * nk.wl[i] * 0.5 * k];
+  };
+  for (const k of [-1, 1]) {
+    const a0 = side(k * 0.6, 0.3);
+    const a1 = side(k * 0.62, 1);
+    const g = ctx.createLinearGradient(a0[0], a0[1], a1[0], a1[1]);
+    g.addColorStop(0, rgbaOf(L.skin[2], 0));
+    g.addColorStop(0.35, rgbaOf(L.skin[3], k < 0 ? 0.4 : 0.24));
+    g.addColorStop(1, rgbaOf(L.skin[3], k < 0 ? 0.4 : 0.24));
+    ctx.save();
+    ctx.filter = `blur(${(nk.wl[n] * 0.12 * Math.hypot(M0.a, M0.b)).toFixed(1)}px)`;
+    line(ctx, [a0, side(k * 0.64, 0.62), a1], g, nk.wl[n] * 0.3);
+    ctx.restore();
+  }
+  ctx.save();
+  const chin = side(0, 0.82);
+  ctx.translate(chin[0], chin[1]);
+  ctx.scale(1, 0.55);
+  glow(ctx, 0, 0, nk.wl[n] * 1.05, L.skin[2], 0.6);
+  ctx.restore();
+  ctx.restore();
+}
+
+// ---------- Her throat: a soft cream ruff of down at her neck, an owl's white throat patch, over the neck
+// between the hood's sides ----------
+function throat(ctx, a, mode) {
+  const nk = a.blShapes?.neck;
+  if (!nk) return;
+  const n = nk.pts.length - 1;
+  const p = nk.pts[Math.round(n * 0.12)];
+  const q = nk.pts[Math.round(n * 0.12) + 1];
+  const an = Math.atan2(q[1] - p[1], q[0] - p[0]);
+  const hw = nk.wl[Math.round(n * 0.4)] / 2 + 1.4;
+  ctx.save();
+  ctx.translate(...p);
+  ctx.rotate(an + Math.PI / 2);
+  // (2026-11-29, the player didn't know what the throat patch was: now a soft cream cravat tied at her
+  // throat, a small knot with a brass moon pin and two tiers of ruffles falling onto her shirt; x across
+  // the throat, y down it)
+  // the coat's stand collar (2026-11-29, the player: "now the head is floating"): chocolate, rising round her
+  // neck to under her chin and flaring out onto her shoulders, so her head sits on her body; lit along its top
+  const collar = () => smooth(ctx, [[-hw * 1.2, -6.4], [hw * 1.2, -6.4], [hw * 1.45, -3.6], [hw * 2.1, -1.6], [hw * 2.5, -0.4], [hw * 1.3, -0.2], [0, -1], [-hw * 1.3, -0.2], [-hw * 2.5, -0.4], [-hw * 2.1, -1.6], [-hw * 1.45, -3.6]]);
+  collar();
+  paint(ctx, a, mode, L.tunic[1]);
+  if (mode === 'fill') {
+    ctx.save();
+    collar();
+    ctx.clip();
+    const cg = ctx.createLinearGradient(-hw * 2.6, 0, hw * 2.6, 0);
+    cg.addColorStop(0, flashed(a, L.tunic[2]));
+    cg.addColorStop(0.6, flashed(a, L.tunic[1]));
+    cg.addColorStop(0.85, flashed(a, L.tunic[0]));
+    cg.addColorStop(1, flashed(a, L.tunic[1]));
+    ctx.fillStyle = cg;
+    ctx.fillRect(-hw * 3.2, -8, hw * 6.4, 14);
+    // (its fold where it turns from her neck to her shoulders, and gold piping along its top)
+    for (const sd of [-1, 1]) line(ctx, [[sd * hw * 1.3, -5], [sd * hw * 1.5, -3.2], [sd * hw * 2.2, -1]], rgbaOf(L.tunic[3], 0.6), 0.45);
+    ctx.restore();
+    line(ctx, [[-hw * 1.15, -6.2], [hw * 1.15, -6.2]], flashed(a, L.brass[2]), 0.36);
+  }
+  const knot = () => smooth(ctx, [[-hw * 0.5, -5.6], [hw * 0.5, -5.6], [hw * 0.62, -3.6], [hw * 0.36, -2.4], [-hw * 0.36, -2.4], [-hw * 0.62, -3.6]]);
+  // a tier of ruffles: from y0 to y1, half-width w0 at the top, w1 at the hem, `n` rounded scallops
+  const tier = (y0, y1, w0, w1, n) => {
+    ctx.beginPath();
+    ctx.moveTo(-w0, y0);
+    ctx.lineTo(w0, y0);
+    ctx.quadraticCurveTo(w1 * 0.95, mix(y0, y1, 0.5), w1, y1);
+    for (let i = n; i > 0; i--) {
+      const x0 = mix(-w1, w1, i / n);
+      const x1 = mix(-w1, w1, (i - 1) / n);
+      ctx.quadraticCurveTo((x0 + x1) / 2, y1 + 0.9, x1, y1);
+    }
+    ctx.quadraticCurveTo(-w1 * 0.95, mix(y0, y1, 0.5), -w0, y0);
+    ctx.closePath();
+  };
+  const tiers = [[-2, 1.6, hw * 0.5, hw * 1.05, 4], [-2.8, -0.4, hw * 0.44, hw * 0.8, 3]];
+  // (its part, cravat: the ruffles and knot swing about the knot)
+  ctx.save();
+  aboutPivot(ctx, 0, -4.4, a.parts?.cravat ?? 0);
+  for (const [y0, y1, w0, w1, nn] of tiers) {
+    tier(y0, y1, w0, w1, nn);
+    paint(ctx, a, mode, L.cream[1]);
+    if (mode !== 'fill') continue;
+    ctx.save();
+    tier(y0, y1, w0, w1, nn);
+    ctx.clip();
+    const g = ctx.createLinearGradient(-w1, 0, w1, 0);
+    g.addColorStop(0, flashed(a, L.cream[2]));
+    g.addColorStop(0.55, flashed(a, L.cream[0]));
+    g.addColorStop(1, flashed(a, L.cream[2]));
+    ctx.fillStyle = g;
+    ctx.fillRect(-w1 - 2, y0 - 1, w1 * 2 + 4, y1 - y0 + 4);
+    // its soft folds, fanning from the knot to each scallop's dip
+    for (let i = 1; i < nn; i++) {
+      const x = mix(-w1, w1, i / nn);
+      line(ctx, [[x * 0.3, y0 + 0.6], [x * 0.8, mix(y0, y1, 0.6)], [x, y1 + 0.4]], rgbaOf(L.cream[3], 0.55), 0.3);
+    }
+    // (2026-11-29, "very detailed") a lace edge: tiny loops along its scalloped hem
+    for (let i = 0; i <= nn * 3; i++) {
+      const x = mix(-w1, w1, i / (nn * 3));
+      ctx.beginPath();
+      ctx.arc(x, y1 + 0.35 + Math.abs(Math.sin((i / 3) * Math.PI)) * 0.5, 0.22, 0, TAU);
+      ctx.strokeStyle = rgbaOf(L.cream[3], 0.7);
+      ctx.lineWidth = 0.1;
+      ctx.stroke();
+    }
+    // a shade under the tier above
+    const sg = ctx.createLinearGradient(0, y0, 0, y0 + 2.4);
+    sg.addColorStop(0, rgbaOf(L.cream[3], 0.6));
+    sg.addColorStop(1, rgbaOf(L.cream[3], 0));
+    ctx.fillStyle = sg;
+    ctx.fillRect(-w1 - 2, y0, w1 * 2 + 4, 2.4);
+    ctx.restore();
+  }
+  knot();
+  paint(ctx, a, mode, L.cream[1]);
+  if (mode === 'fill') {
+    ctx.save();
+    knot();
+    ctx.clip();
+    glow(ctx, hw * 0.1, -4.4, hw * 0.6, '#ffffff', 0.6);
+    ctx.restore();
+    // the brass crescent pin on the knot
+    ctx.beginPath();
+    ctx.arc(0, -4, 1.15, 0, TAU);
+    ctx.arc(0.55, -4.35, 0.95, 0, TAU, true);
+    ctx.fillStyle = flashed(a, L.brass[1]);
+    ctx.fill('evenodd');
+    ell(ctx, -0.6, -4.4, 0.25, 0.18);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+// ---------- Her parts rig (2026-11-29, the player: "rig pretty much everything for easier animations") ----------
+// Every loose piece, by name, each on its own spring (bossart/parts.js says how to drive them). Angles in
+// radians about the part's own root, + clockwise on screen unless the doc says otherwise.
+export const NQ_PARTS = makeParts({
+  tuftL: { k: 150, z: 0.32, min: -0.9, max: 0.9, doc: 'left ear tuft about its root in her crown; - leans out, + droops in' },
+  tuftR: { k: 150, z: 0.32, min: -0.9, max: 0.9, doc: 'right ear tuft; + leans out, - droops in' },
+  sideL: { k: 90, z: 0.4, min: -0.25, max: 0.25, doc: 'left side lock about her temple' },
+  sideR: { k: 90, z: 0.4, min: -0.25, max: 0.25, doc: 'right side lock about her temple' },
+  fringe: { k: 110, z: 0.45, min: -0.25, max: 0.25, doc: 'the bangs about her crown' },
+  backHair: { k: 70, z: 0.4, min: -0.16, max: 0.16, doc: 'the bob behind her head about her crown' },
+  glasses: { k: 140, z: 0.35, min: -0.5, max: 0.5, doc: 'glasses tilt about her nose' },
+  glassesY: { k: 120, z: 0.4, min: -2, max: 4, doc: 'glasses slide, head units, + down her nose' },
+  cravat: { k: 80, z: 0.3, min: -0.6, max: 0.6, doc: 'the cravat ruffles swinging about the knot' },
+  tail: { k: 40, z: 0.44, min: -0.9, max: 0.9, doc: 'the tail fan about its root' },
+  coat: { k: 30, z: 0.42, min: -8, max: 8, doc: 'the coat tails swing, units sideways at the hem' },
+  wingF: { k: 90, z: 0.5, min: -0.5, max: 1.2, doc: 'far wing, + spreads out and back' },
+  wingN: { k: 90, z: 0.5, min: -0.5, max: 1.2, doc: 'near wing, + spreads out and back' },
+  staff: { k: 80, z: 0.7, min: -2, max: 2, doc: 'the staff turned in her fist' },
+  lamp: { k: 18, z: 0.28, min: -1.4, max: 1.4, doc: 'the lantern swinging on its hook' },
+  glow: { k: 30, z: 0.6, min: 0, max: 3, rest: 1, doc: 'the lantern light strength (1 normal)' },
+  whistle: { k: 22, z: 0.22, min: -0.9, max: 0.9, doc: 'the whistle swinging on its chain from her top button' },
+  glassChain: { k: 18, z: 0.22, min: -1, max: 1, doc: "the glasses' bead chain swaying (+ forward)" },
+});
+
+// ---------- Pose ----------
+function jolt(m, a, st, dt) {
+  const walk = clamp(a.walkW ?? 0, 0, 1);
+  const U = a.tknightquillU ?? 0;
+  const prev = st.nqJU ?? U;
+  st.nqJU = U;
+  let kick = 0;
+  if (walk > 0.25 && Math.floor(U * 2) !== Math.floor(prev * 2)) kick += 3 * walk;
+  const hurt = a.hurtAgo ?? 9;
+  if (hurt < (st.nqJH ?? 9) - 0.02) kick += 5;
+  st.nqJH = hurt;
+  st.nqJV = (st.nqJV ?? 0) + kick;
+  return clamp(spring(st, 'nqJ', 0, 170, 9.5, dt), -1, 1);
+}
+function pose(m, a, out) {
+  const st = (a.mo.rig ??= {});
+  const dt = clamp(a.dt ?? 0, 0, 0.05);
+  const t = a.t ?? 0;
+  const now = a.now ?? t;
+  const dead = m.hp <= 0;
+  const hurt = (a.hurtAgo ?? 9) < 0.45;
+  const q = { face: 'sleepy', jig: 0, sway: 0 };
+  a.nq = q;
+  const walk = clamp(a.walkW ?? 0, 0, 1);
+  const fighting = !dead && (m.fightTest || (m.aggroUntil ?? 0) > now || now - (m.attackAt ?? -99) < 4 || (a.hurtAgo ?? 9) < 3 || Boolean(m.cast) || Boolean(m.castTest));
+  const fwant = fighting ? 1 - walk * 0.7 : 0;
+  st.nqFW = Number.isFinite(st.nqFW) ? st.nqFW + clamp(fwant - st.nqFW, -dt * 2.2, dt * 1.6) : fwant;
+  const fw = e2(st.nqFW);
+  const calm = (1 - walk) * (dead ? 0 : 1) * (1 - fw);
+  const go = (p, k) => {
+    if (k > 0.001) for (const [ch, v] of Object.entries(p)) out[ch] = (out[ch] ?? 0) + (v - (out[ch] ?? 0)) * k;
+  };
+  const br = Math.sin(t * 1.4);
+  let face = null;
+  let hands = null;
+  // (idle: held upright beside her, the lantern up by her shoulder)
+  let staffGoal = -0.45;
+  // Out of a fight: standing her watch, the staff upright in her near hand, the far hand relaxed; her eyes
+  // heavy; every so often she nods off, her head sinking slowly, and jolts awake with a start
+  go({ shF: 6, elF: -12, shN: -10 + br * 1.2, elN: -64, hwN: 4, head: -2 + br * 0.8, chest: -br * 0.6, wing: 3 + br * 2 }, calm);
+  const cu = ((t + (m.uid % 5) * 1.7) % 12 + 12) % 12;
+  const nod = hold(cu, 5, 7.6, 8.4, 8.6) * calm;
+  const jolt2 = hold(cu, 8.5, 8.65, 9.3, 9.9) * calm;
+  go({ head: 14, tilt: 3, chest: 4, shF: 10, elF: -6 }, nod);
+  go({ head: -8, tilt: -2, wing: 14 }, jolt2);
+  if (nod > 0.3) face = nod > 0.8 ? 'drowsy' : 'sleepy';
+  if (jolt2 > 0.3) face = 'alert';
+  const yawn = hold(cu, 1.4, 1.8, 2.8, 3.3) * calm;
+  go({ head: -6, shF: -150, elF: -60, tilt: -2 }, yawn);
+  if (yawn > 0.4) {
+    face = 'yawn';
+    hands = { F: 'relaxed', N: 'grip' };
+  }
+  // Walking: a steady patrol, the lantern swinging
+  go({ shF: 10, elF: -14, shN: -12, elN: -62, head: -2, wing: 6 }, walk * (dead ? 0 : 1));
+  // Fight idle: alert, the staff held out before her, the lantern raised to see you; wings half open
+  if (fw > 0.01) {
+    const fb = t * (TAU / 1.6);
+    go({ shN: -58 + Math.sin(fb) * 6, elN: -48, shF: -30, elF: -40, tilt: -2 + Math.sin(fb) * 1.2, head: -3, wing: 12 + Math.sin(fb) * 4 }, fw);
+    face = 'stern';
+    hands = { F: 'open', N: 'grip' };
+    staffGoal = 0.35 + Math.sin(fb) * 0.05;
+    const fu = (((t + (m.uid % 3) * 2.1) % 8) + 8) % 8;
+    const hoot = hold(fu, 4.6, 4.8, 5.6, 6) * fw;
+    go({ head: -8, wing: 22, chest: -3 }, hoot);
+    if (hoot > 0.4) face = 'hoot';
+  }
+  // The basic attack: the staff drawn back, then swept round at you
+  const ap = a.ph ?? { antic: 0, strike: 0 };
+  if (!dead && ap.antic > 0.01) {
+    go({ shN: 24, elN: -90, tilt: -6, head: -6, x: -0.012, wing: 24 }, ap.antic);
+    face = 'stern';
+    staffGoal = -0.8;
+  }
+  if (!dead && ap.strike > 0.01) {
+    go({ shN: -96, elN: -10, tilt: 8, head: 2, x: 0.025, fxN: 0.08, wing: 8 }, ap.strike);
+    face = 'alert';
+    staffGoal = 1.1;
+  }
+  if (dead) face = 'dizzy';
+  else if (hurt) face = 'hurt';
+  if (face) q.face = face;
+  if (m.faceTest && FACES.includes(m.faceTest)) q.face = m.faceTest;
+  if (m.sayMouth) q.mouth = m.sayMouth;
+  handRig(m, a, st, dt, dead, hands);
+  q.jig = jolt(m, a, st, dt);
+  const lean = br * 0.25 + walk * Math.sin(t * 7) * 1.1 + (out.x ?? 0) * 20 + (out.tilt ?? 0) * 0.1;
+  for (let i = 0; i <= GORES; i++) spring(st, `nqG${i}`, lean * (0.6 + 0.5 * Math.sin((i / GORES) * Math.PI)), 48 - i * 1.6, 6.6, dt);
+  a.nqBell = q.jig;
+  a.nqCape = spring(st, 'nqCp', lean * 0.8, 38, 5.6, dt);
+  // her parts: each piece's follow-through, then any animation's own goals (goal.<part> above, or m.parts)
+  const jig = q.jig;
+  const perk = fw * 0.16 + jolt2 * 0.4 - nod * 0.3 - yawn * 0.1;
+  const step = walk * Math.sin(t * 7);
+  // (now and then a tuft twitches on its own)
+  const tw = Math.floor((t + (m.uid % 7)) / 4.7);
+  if (st.nqTw !== tw && calm > 0.5) NQ_PARTS.kick(st, tw % 2 ? 'tuftL' : 'tuftR', tw % 2 ? -5 : 5);
+  st.nqTw = tw;
+  const goal = {
+    tuftL: -(perk + jig * 0.22) + step * 0.05,
+    tuftR: perk + jig * 0.22 + step * 0.05,
+    sideL: -lean * 0.02 + jig * 0.05 + step * 0.03,
+    sideR: -lean * 0.02 - jig * 0.05 + step * 0.03,
+    fringe: -lean * 0.012,
+    backHair: lean * 0.02 + step * 0.03,
+    glasses: nod * 0.1 - jolt2 * 0.06,
+    glassesY: nod * 1.6 - jolt2 * 0.6,
+    cravat: lean * 0.05 + step * 0.12,
+    tail: lean * 0.04 + step * 0.08,
+    coat: -lean * 0.5 - step * 0.8,
+    wingF: fw * 0.06 + (ap.antic ?? 0) * 0.2,
+    wingN: fw * 0.06 + (ap.antic ?? 0) * 0.2,
+    staff: staffGoal,
+    lamp: -(out.x ?? 0) * 8 - step * 0.25 - (st.pt_staff ?? 0) * 0.4,
+    glow: 1 + fw * 0.25,
+    whistle: -lean * 0.06 - step * 0.3 + jig * 0.2,
+    glassChain: -lean * 0.08 - step * 0.35 + nod * 0.4,
+  };
+  if (face === 'hoot') goal.glow = 1.6;
+  a.parts = NQ_PARTS.step(m, a, st, goal, dt);
+  q.sway = spring(st, 'nqSw', -lean * 0.04, 34, 6, dt);
+}
+
+const DRESS = {
+  id: 'nightquill',
+  skin: { lt: L.skin[0], base: L.skin[1], sh: L.skin[2], deep: L.skin[3], ink: INK, guides: false, out: LW },
+  liveHead: true,
+  liveWings: true,
+  noMoves: true,
+  under: {
+    // (behind her whole body: her tail, her coat tails, and her hair behind her head)
+    armF: (ctx, a, mode, S, D) => {
+      tail(ctx, a, mode, D);
+      coatTails(ctx, a, mode, D);
+      head(ctx, a, mode, D, 'back');
+    },
+  },
+  over: {
+    wingF: (ctx, a, mode, S, D) => wing(ctx, a, mode, D, 'F'),
+    wingN: (ctx, a, mode, S, D) => wing(ctx, a, mode, D, 'N'),
+    legF: (ctx, a, mode, S, D) => {
+      tights(ctx, a, mode, D, 'F');
+      breeches(ctx, a, mode, D, 'F');
+    },
+    legN: (ctx, a, mode, S, D) => {
+      tights(ctx, a, mode, D, 'N');
+      breeches(ctx, a, mode, D, 'N');
+    },
+    footFskin: (ctx, a, mode, S, D) => boot(ctx, a, mode, D, 'F'),
+    footNskin: (ctx, a, mode, S, D) => boot(ctx, a, mode, D, 'N'),
+    torsoSkin: (ctx, a, mode, S, D) => bodice(ctx, a, mode, S, D),
+    armF: (ctx, a, mode, S, D) => sleeve(ctx, a, mode, D, 'F'),
+    armN: (ctx, a, mode, S, D) => {
+      sleeve(ctx, a, mode, D, 'N');
+    },
+    handFskin: (ctx, a, mode) => glove(ctx, a, mode, 'F'),
+    handNskin: (ctx, a, mode) => {
+      staff(ctx, a, mode);
+      glove(ctx, a, mode, 'N');
+    },
+    neckSkin: (ctx, a, mode, S, D) => {
+      neckShade(ctx, a, mode);
+      throat(ctx, a, mode);
+    },
+    head: (ctx, a, mode, S, D) => head(ctx, a, mode, D, 'front'),
+  },
+  pose,
+};
+const R = dressRig('winged', DRESS);
+const rig = R.rig;
+const LIFT = LIFT_BODY * R.D.SC;
+const draw0 = rig.draw;
+rig.draw = (ctx, m, a) => {
+  ctx.save();
+  ctx.scale(BIGK, BIGK);
+  ctx.translate(0, -LIFT);
+  a.gaitScale = BIGK;
+  draw0(ctx, m, a);
+  ctx.restore();
+};
+rig.w = Math.round(rig.w * BIGK * 1.3);
+rig.h = Math.round(rig.h * BIGK * 1.3);
+export const NIGHTQUILL_ART = { pad: 16, walk: 8, idle: 8, attack: 5, stride: R.stride * BIGK, atkMs: [120, 420, 220, 260], draw: R.still, rig, noHop: true };
+export const NIGHTQUILL_SIZE = { w: Math.round(R.w * BIGK * 0.94), h: Math.round((R.h + LIFT) * BIGK), speed: Math.round(R.speed * BIGK) };

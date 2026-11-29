@@ -313,21 +313,128 @@ Lady Marigold, 2026-11-28)
   The costume's lighter ink round dark hair reads as a pale halo, not a line.
 - **Glows go under the outlines:** a glow or aura behind a figure is drawn in the outline pass, before
   any outline, never in the fill pass, where it would lie over the outlines like a haze.
-- **Bangs and side locks keep their outline over the face:** the face's fill covers the outline pass,
-  so locks that hang down over the face draw their outline again in the fill pass, clipped to the face
-  shape. Still outer edge only: draw the front hair as one piece, or put every front piece's outline
-  down first and all their fills after, never piece by piece (each piece's redrawn outline then lies
-  over the hair already painted and shows as a dark seam inside the hair; the Mirror Twins, "the inner
-  outline is still bad").
-- **Polished hair is a few big clumps:** sleek hair is drawn as a few large smooth clumps tapering to
-  clean points, cel-shaded along their undersides, separated by light (a slim streak down each clump's
-  lit side), with one band of shine whose lower edge breaks into points; never a bundle of thin locks
-  with dark lines between them. Only hanging locks: never the hairline of hair swept back off the face (Madame Velvet: an
-  outline round her hairline framed her face like a hood and she "looks worse"; reverted).
-- **No loops at the parting:** the fine line between locks runs down each lock's sides only, starting
+- **Hair is designed, then drawn** (the player, 2026-11-29, Lady Chanterelle: "the hair is incoherent
+  ... this is the weakest part"; these rules replaced older ones that pushed toward lock-by-lock line
+  work). In this order:
+  1. **Silhouette first:** the hair's whole outer shape is designed as one mass before any lock: simple,
+     recognisable, with real volume above the skull and sides that curve with the head (never straight
+     walls like a helmet). Check it as one solid fill.
+  2. **Flow from the parting:** every clump grows from the parting or crown and follows the skull's curve
+     outward and down, like water from a fountain. Fringe, side locks and back hair continue one another
+     as one head of hair; never separate pieces stacked on a cap.
+  3. **A few big clumps:** each area (fringe, each side, back) is 3 to 5 clumps of clearly different
+     sizes, one dominant; a clump may split into a smaller lock near its end. Never an even row of
+     same-size locks (a comb or a curtain).
+  4. **Shade in masses, not lines:** the form is carried by value: a big shadow under the fringe and
+     inside the hair at the nape and behind the face, a lit top, a rim of light on the lit side, one
+     shine band. A clump is told from the one behind it by its own shadow on it, never by a drawn line;
+     at most one fine separation line per clump, and none on light hair at game size.
+  5. **Light hair gets strong shadows:** white, blonde and pastel hair uses a clearly darker, hue-shifted
+     shade (warm or cool, never grey) for its shadow masses, or its shape vanishes.
+  6. **Lady Marigold's art style is the model** (the player, 2026-11-29: "i meant marigold art style";
+     her code is render/hostess/head.js): the hair is outlined in its own deep colour round the outside
+     of each front piece drawn as one piece, and that outline is drawn again over the face in the fill
+     pass (clipped to the face); no line ever crosses inside the hair. Locks are lit and shaded by the
+     kit's hlock, a fine line down each main lock's sides from a third of the way down (stopping before
+     the tip), fine locks laid over the big ones without outlines, one ring of shine broken into a
+     two-layer glint on each lock (a highlight band, a crisp white line), a shine ring and rim on the
+     crown, baby hairs at the temples, a rich palette whose shades warm and deepen.
+  7. **Tips are soft and round:** a fringe lock keeps its width and eases into a soft round tip (the
+     kit's `taper(w0, w1)`), the tips of overlapping locks stacking into one soft wavy edge. Rejected on
+     Lady Chanterelle: needle points with skin showing between them, V-shaped leaf points with thick ink,
+     round blobs on thin locks (drips), stubs turning back up (claws), radial spikes.
+  Each new head's hair is planned in a short hair brief with the concept (silhouette, parting, flow
+  direction, clump plan, where the shadow masses go), and a boss's hair is tried as 4 to 6 samples on
+  the same face for the player to pick, the way the Mirror Twins' style E was chosen.
+- **No stray lines in hair** (the player, 2026-11-29: "Please add the lines rule it keeps coming"; it came
+  back on Lady Chanterelle four rounds running). Every line inside the hair belongs to one lock: it is
+  drawn right after that lock, clipped to that lock, and before the locks in front of it, so they cover
+  it. So no line ever crosses another lock, runs past a lock's edge, dangles outside the hair, or
+  reaches the tip (side lines stop at about four fifths of the lock). Never a pass that strokes every
+  lock's lines after all the locks are filled (each behind lock's line then lies over the ones in
+  front). No decorative scratches: no combed strands on the crown, no loose wisps hanging free, no
+  strand lines on light hair at game size. Before showing any head, look at the hair alone at 10x on a
+  plain background and check for any line that crosses, floats, dangles or ends in a dark mark.
+- **Hurt eyes are > <** (the player, 2026-11-29: "fix all the hurt eyes from < > to > <"): squeezed-shut
+  eyes point toward the nose, the left eye > and the right eye <, never < >. Every new or remade boss.
+- **Every loose part rigged** (the player, 2026-11-29: "rig pretty much everything for easier animations"):
+  each boss gets a parts rig from `render/bossart/parts.js` (`makeParts`): ears, tufts, each side lock,
+  fringe, back hair, glasses, bows, tails, coat tails, wings, props, effect strengths, each a named part
+  with its own pivot and spring (follow-through, small idle twitches), driven in pose() by `goal.<part>`,
+  from outside by `m.parts`, jolted by `kick`. Head hair pieces are split a piece per side so each turns
+  about its own root. Check every part at both ends of its range with `tools/zz-partsheet.js`.
+  Every small detail that would hang or sway in life is on it too (the player, 2026-11-29: "rig
+  everything so detailed and perfect smooth"): chains, charms, whistles, pouches, cloths, tassels, lockets,
+  each swinging about the point it hangs from like a little pendulum (low stiffness, light damping),
+  driven by her lean, steps and jolts; never drawn fixed. Anything inside a cached head piece that must
+  move is drawn live beside the piece, never keyed by its angle. Perfectly smooth: eased goals, springs that
+  settle without wobble or pops, nothing snapping; the motion probe shows 0 jumps and only intended
+  effects never settle.
+- **Boss build rules** (the player, 2026-11-29, on Mother Alder's first final art: "the 2 other bosses are
+  way better they should have rules to build her better ... look at how the manor bosses were made ... also
+  from the 2 new made bosses ... newer > manor in that order"). Taken from how Lady Chanterelle and Warden
+  Nightquill (render/chanterelle, render/nightquill: first) and the Manor bosses (render/marigold, velvet,
+  twins: second) were built and fixed. Where they differ, the newer two win. Every boss's final art:
+  1. *Start from the newest approved boss's files, not a blank page.* Copy its rig/body/skin (the polished
+     maiden-line copies), its painting kit use, its hand rig, parts rig and head structure; then design the
+     new character on them. Never a quick from-scratch build at a lower level of finish.
+  2. *A real body.* A legged human-style build unless the concept truly can't stand (Marigold floats on a
+     train: a ghost). A trunk or wisp under a painted head reads as a costume column.
+  3. *Her own height and build*, set with the leg length (`fbot`, the rig shifted so feet stay on the
+     ground) and BIGK; widths for stocky or slim; never the same as the last boss.
+  4. *Real clothes with structure, not a dress by default*: Chanterelle's dungarees (bib, straps, stitched
+     seams, pocket, brass buttons, turned-up cuffs, laced boots with eyelets), Nightquill's double-breasted
+     coat (gold piping, two rows of buttons, cravat, stand collar, split coat tails), breeches gathered in
+     banded cuffs; the Manor's boning seams, lapels stitched at their edges, pleated shirt fronts, satin
+     gloves with a sheen line and cuff, cuff links. Folds shaded as cloth; every hem finished (piping,
+     scallops, a stitched line).
+  5. *Three values*: one main colour (usually the hair), one light neutral, one dark neutral, one small
+     accent; hair, skin and the biggest garment clearly apart in value at game size. Clothes in her own
+     colour family. (Rejected: Chanterelle orange-on-orange, Alder green-on-green, Nightquill's navy.)
+  6. *Motifs as accents only*: leaves, feathers, petals, scales and chevrons on trims, cuffs, hems, a
+     pocket, a capelet's edge, in low contrast; big areas smooth. No stripes on skin or sleeves; no two
+     line patterns crossing (plaid).
+  7. *Nature or animal features that read at game size*: ears, tufts, tails, wings, feet (big, placed in
+     the silhouette, each with its own form: coverts, barring, grizzle, talons).
+  8. *A signature prop, large and finely detailed, in the near hand* (the far arm hides behind the body),
+     with its own light or effect (Nightquill's lantern: cap, finial, bars, flame, warm glow on her;
+     Chanterelle's trug of different mushrooms). Small accessories with a story (Marigold's dance card and
+     stopped watch, Velvet's spectacles and keys, the Twins' metronome and badge).
+  9. *Hair at the newer bosses' finish*: bangs covering the forehead, defined locks each with its own
+     light and lines inside it, crown shine, back hair shaped in locks; one hue a little apart from the
+     clothes. Head on the body (a neck, a collar or hair joining it; never floating).
+  10. *A face of her own*: own face shape, own nose, a full set of faces (hurt is > <); and never generic
+      eyes, brows or mouth (the player, 2026-11-29: "special iris rule, mouth rule, eyebrows rule, it
+      shouldnt be generic"):
+      - *Iris*: its own pattern built from her theme, not rings + fibres + a round glint on every boss: its
+        structure (Nightquill's owl disc, Alder's tree rings), its colour story, its pupil's shape and its
+        glint's shape (Nightquill a crescent moon, Chanterelle a leaf, Alder a dewdrop) all hers. No two
+        bosses share a glint or a pupil shape.
+      - *Brows*: their own shape family from her theme and character (Chanterelle small round soft badger
+        brows, Alder willow leaves with a lit midrib), each expression bending that shape, never a plain
+        line.
+      - *Mouth*: her own vocabulary: lip shape, how its corners turn, the outline of every open mouth and
+        talking vowel drawn for her (never the shared small/o/frown/smile set copied from another boss).
+  11. *Everything that hangs moves*: every loose piece on the parts rig (each lock, ear, tuft, tail, coat
+      tail, sash tail, skirt panel, prop), each on its own spring like Marigold's petals, train and sash
+      tails; small idle twitches.
+  12. *Presence*: a signature idle the newer way (near arm, readable at game size: Chanterelle sniffing her
+      trug, Nightquill nodding off and jolting awake) grown toward the Manor's acts (named beats with
+      props and moods, Marigold's 30 s act); one soft ambient effect in her own style (spores, lantern
+      light, petals); her own fight idle and attack poses.
+  13. *Very detailed* (the player, 2026-11-29: "they need to be very detailed"): every boss carries the small
+      true-to-life details a costume designer would add, each fitting her story: hardware (buckles with
+      prongs, rivets, eyelets, buttonholes, clasps), seams and stitching, pockets with flaps, a patch or a
+      darn, trims and lace edges, a few accessories (a pin in the hair, a pouch, a whistle on a chain, an
+      eyeglass chain, a charm on a sash), and texture on props (a leather-wrapped grip, carved bands, woven
+      cloth). Fine, low-contrast, never noise: they reward a close look without cluttering the game-size read.
+  14. *Check before showing*: side by side with Chanterelle, Nightquill and a Manor boss at game size and
+      at 3x; the motion probe, the parts sheet, the layer and art tests; fix anything plainer, busier or
+      flatter than them first.
+- **Only hanging locks are outlined:** never the hairline of hair swept back off the face (Madame Velvet:
+  an outline round her hairline framed her face like a hood and she "looks worse"; reverted).
+- **No loops at the parting:** any fine line between locks runs down each lock's sides only, starting
   below its root, never all the way round its rounded start.
-- **Lock tips taper to a soft point:** a lock ends narrowing smoothly; never a stub that turns back up,
-  which reads as a claw beside the face.
 - **No stray lines across the face:** loose wisps sit at the temples and hairline edge, never across
   the forehead or brows, where they read as cracks.
 - **Define a cute head with shading, not length:** a soft heart jaw, light on the cheekbone and chin,
