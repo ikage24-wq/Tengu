@@ -292,9 +292,12 @@ and Madame Velvet are the model)
   jumps of its own. (test: `tests/boss-jitter.test.js` for the remade bosses)
 
 **Boss fights look alive** (the player, 2026-11-28, after watching Lady Marigold's full fight)
-- **Super armor:** a party's blows only flash a boss. It staggers (flinch and hurt face) at most once
-  in 10 s, never mid-cast or mid-strike (render/monsters.js `mo.stagT`), so its own idles, faces and
-  attacks show through the fight. Never a boss stuck in hurt poses.
+- **Super armor:** a party's blows only light a living boss up. Never a stagger, a flinch, a jolt of its
+  springs or loose parts, a hurt face or a hit-stop shudder (2026-11-29, the player: "hitting her shakes
+  her a lot, all bosses should have super armor", "bosses should never stagger"): render/monsters.js
+  passes no hit to a boss's rig (`mo.flashT` only), render/scene.js skips its shudder, and
+  tests/boss-armor.test.js checks every rigged boss. Its own idles, faces and attacks show through the
+  whole fight.
 - **A fight idle of its own:** between casts a boss keeps acting in character (Marigold's waltz sway,
   giggle, flourish and watch glance; Velvet's tapping toe, spectacles push, finger wag), with faces
   that change as the fight goes on and darken with each phase. Never standing still with one face.
@@ -444,6 +447,49 @@ Lady Marigold, 2026-11-28)
   15. *Check before showing*: side by side with Chanterelle, Nightquill and a Manor boss at game size and
       at 3x; the motion probe, the parts sheet, the layer and art tests; fix anything plainer, busier or
       flatter than them first.
+  16. *Held things point the right way* (the player, 2026-11-29, on Lady Chanterelle holding her trowel
+      blade-back toward her own face through her whole fight: "How did u not catch this? can u add a check to
+      always find these erros"). A blade, tool or wand has its working end out ahead of the hand, toward
+      whoever she faces, the handle's butt back toward her; a staff or held-up thing stands up from the hand;
+      a basket or lantern hangs down. Every held or hung prop marks itself as it's drawn
+      (render/bossart/held.js `heldMark(ctx, a, name, 'point' | 'up' | 'hang', grip, end, shown)`), and the
+      boss goes into tests/held-props.test.js with its props and cast poses: it plays her through idle, walk,
+      fight idle, wind-up, strike and every cast, facing both ways, and fails on any frame pointing wrong or
+      any listed prop that never marks itself. Beyond the test, every pose sheet gets a close-up of each hand
+      holding something, and it is judged as a prop in use: which end is gripped, which end does the work.
+  17. *Act with the whole rig* (the player, 2026-11-29, on Lady Chanterelle's fight: "Her own animations are
+      a bit generic and bland, could use waaaay more expressive fitting animations", "could look better feels
+      stiff", "wasnt she fully rigged part by part?", "please in the rules, u must use all of her rig"). A boss
+      is rigged part by part so that every part acts: her own animations (fight idle and its moments, every
+      basic attack, every cast, phase moments) drive ALL of it on purpose, not just a lean, the head and two
+      arm angles blended between held poses:
+      - the body as separate joints: hips (pelvis, turnP), waist, chest (turnC), shoulders (shrug, reach),
+        neck (neckR) and head, each with its own timing, a move rolling up through them (hips lead, the head
+        last, each overshooting and settling);
+      - the legs and feet: weight shifting through the knees, steps, rising onto the toes, a heel lift, a
+        stomp, a hop, never planted still through a fight;
+      - both arms through shoulder, elbow and wrist (hw), and the hands finger by finger: their own shapes
+        for each beat (a fist, a point, a fussy flutter, a pinch, a grip tightening), moving, not three fixed
+        grips;
+      - every sprung part cued as an actor in the beat, not only following: ears flick, prick and pin back,
+        the tail lashes or lifts, hair and ribbons are tossed, a held prop swings, jostles or is brandished;
+      - her face changing with the beat.
+      Acting harder must never break her: an arm drawn in front of her body comes round her side (never out of
+      her chest: "arms enters her body"), and a far arm never reaches past her middle.
+      tests/rig-use.test.js plays her through her fight and fails if any joint, finger or part she has
+      barely moves, or a front-drawn arm starts inside her outline (each boss lists only the parts its body truly lacks, saying why); each boss's rig reports
+      its final pose every frame (`a.mo.rigOut`, `a.mo.handsOut`). Then judge it on film, moving, not on stills.
+  18. *Many bones, every body part* (the player, 2026-11-29: "the rig is very simple, it needs to have waaay
+      more bones that can cover each body part"; Lady Chanterelle's rebuild approved "Looks good"). A boss rig
+      is not a body plus a few swinging parts. Like hers, every boss gets:
+      - hair locks, ears, tails, ribbons and cloth as jointed chains (`chain`, 2-5 joints), drawn bending
+        seamlessly (`bendMap` for live shapes, `bendPiece` for cached pieces), so a flick runs down them;
+      - every finger and the thumb in three joints, each its own spring (tips settling last), wrists that tip
+        the hand both ways, forearms that twist;
+      - face bones (`faceBones`): each brow's inner and outer end, upper and lower lids, eye widening and look,
+        jaw and each mouth corner, cheeks, nose, springing between expressions instead of swapping drawings;
+      - clothes as parts: sleeves that swell and squash, straps, bibs, frills scallop by scallop, cuffs;
+      and her moves cue these bones on purpose (rule 17). Keep the drawing cost close to the Manor bosses'.
 - **Only hanging locks are outlined:** never the hairline of hair swept back off the face (Madame Velvet:
   an outline round her hairline framed her face like a hood and she "looks worse"; reverted).
 - **No loops at the parting:** any fine line between locks runs down each lock's sides only, starting

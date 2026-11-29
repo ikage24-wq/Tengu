@@ -195,7 +195,7 @@ function shelfWarn(ctx, z, x, y, p, time) {
   const rise = sstep(p / 0.35);
   const h = 104 * rise;
   const d = z.dir ?? 1;
-  const wob = Math.sin(time * (6 + p * 10) + (z.seed ?? 0)) * 0.03 * p * p;
+  const wob = Math.sin((time * 6 + 10 * p * p * (z.warn ?? 2.5) * 0.5) + (z.seed ?? 0)) * 0.03 * p * p;
   const lean = d * (0.02 + 0.1 * sstep((p - 0.7) / 0.3)) + wob;
   ctx.save();
   ctx.globalAlpha = 0.2 + 0.16 * p;

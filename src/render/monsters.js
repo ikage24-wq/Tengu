@@ -293,8 +293,9 @@ function motionOf(m, time) {
   mo.dt = Math.max(0, Math.min(0.1, time - mo.t));
   // (a clock gone back, as when a stage or a film replays from the start, forgets a hit still to
   // come: without it every frame up to that hit drew flashed white with a hurt face)
-  if (time < mo.hitT) {
+  if (time < mo.hitT || time < (mo.flashT ?? -9)) {
     mo.hitT = -9;
+    mo.flashT = -9;
     mo.hurtUntil = -9;
   }
   mo.t = time;
@@ -402,12 +403,15 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   const dt = frozen ? 0 : mo.dt;
   const boss = Boolean(m.def.boss);
   // A new hit: the flash timer jumps back up.
-  // (Bosses have super armor (2026-11-28, the player: "bosses should have super armor most of that fight
-  // she was in hurt animations never did another expression"): a party's blows only flash them. They
-  // stagger, with the flinch and the hurt face, at most once in 10 s, and never mid-cast or mid-strike,
-  // so their own idles, faces and attacks play through the fight. mo.stagT is that stagger's time.)
-  const armored = boss && m.hp > 0 && (time - (mo.stagT ?? -99) < 10 || Boolean(m.cast) || now - (m.attackAt ?? -99) < 1.2);
-  if (m.flash > mo.flash + 0.02 && armored) mo.hitT = time;
+  // (Bosses have full super armor (2026-11-28, the player: "bosses should have super armor most of that
+  // fight she was in hurt animations never did another expression"; 2026-11-29, on Lady Chanterelle:
+  // "hitting her shakes her a lot, all bosses should have super armor", then "no bosses should never
+  // stagger"): a party's blows only light them up, never a flinch, a jolt, a hurt face or a stagger, so
+  // their own idles, faces and attacks play through the whole fight. An armored blow sets mo.flashT only;
+  // mo.hitT, which every rig's flinch and loose-part kick answers (render/mobs/rig.js spec.kick, the blank
+  // bases' body bounces), and mo.stagT, their hurt time, never move for a living boss.)
+  const armored = boss && m.hp > 0;
+  if (m.flash > mo.flash + 0.02 && armored) mo.flashT = time;
   else if (m.flash > mo.flash + 0.02) {
     mo.hitT = time;
     if (boss) {
@@ -566,7 +570,7 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   }
   ctx.scale(sx, sy);
   // The hit flash: one white frame, then a quick fade, so the hurt face reads through it.
-  const since = time - mo.hitT;
+  const since = time - Math.max(mo.hitT, mo.flashT ?? -9);
   // A light tint rather than solid white, so a crowd hit at once doesn't turn into white blobs.
   // A very large monster (a boss like Gnarlroot) gets a shorter, fainter flash: a full white frame on
   // something that fills the screen reads as a blink of the whole picture, not a hit.

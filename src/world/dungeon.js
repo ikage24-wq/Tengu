@@ -31,6 +31,7 @@ import { botChat, sayOneOf } from './chatlog.js';
 import { placeInGroup, focusOf, behindSide, shared, callout as callOut } from './botfight.js';
 import { loadMap, killMob } from './world.js';
 import { radio, roomSetup, tickRoom, cheerOf, capperPhases, sporeSprout, pillarHit, boarPhases, gnarlPhases, GNARL_WORDS, hollowCalmed, floodComing, onFloor } from './hollow.js';
+import { CHANTERELLE_MECHS, chanterelleBoss } from './chanterelle.js';
 import { MANOR_MECHS, MANOR_CHANNEL, manorSetup, tickManor, manorBoss, manorHitMul, manorKilled, turnPortrait, checkPortraits, portraitWant, CREST, FAMILY, shelveBook, carrying, BOOK_SIGNS } from './manor.js';
 import { AQUA_MECHS, AQUA_CHANNEL, aquaSetup, tickAqua, aquaBoss, aquaHitMul, aquaKilled, openClam, bellWords } from './aquarium.js';
 import { CARNIVAL_MECHS, CARNIVAL_CHANNEL, carnivalSetup, tickCarnival, carnivalBoss, carnivalHitMul, carnivalKilled } from './carnival.js';
@@ -693,6 +694,7 @@ function haltForScene(world, m, walkIn = false) {
 
 const BOSS_LINES = {
   capper: '"Who is trampling my garden?! Those seeds are COUNTED!"',
+  chanterelle: '"Boots OFF my mushroom beds! Honestly, the manners these days."',
   boar: '"HALT! Who goes there?! ...You smell like acorns."',
   gnarl: '"Hrrmm... too noisy... far too noisy..."',
   twins: '"Guests, Minuet." "Ooh, LOVELY! One, two... BOO!"',
@@ -1283,6 +1285,7 @@ function bossMove(world, m, up, dt) {
   const map = world.map;
   const frac = m.hp / m.def.hp;
   const nonTanks = up.filter((g) => g.role !== 'tank');
+  if (CHANTERELLE_MECHS.has(m.def.mech)) return chanterelleBoss(world, m, up, dt);
   if (MANOR_MECHS.has(m.def.mech)) return manorBoss(world, m, up, dt);
   if (AQUA_MECHS.has(m.def.mech)) return aquaBoss(world, m, up, dt);
   if (CARNIVAL_MECHS.has(m.def.mech)) return carnivalBoss(world, m, up, dt);

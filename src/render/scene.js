@@ -498,7 +498,9 @@ function drawMobs(ctx, world, cam, time, late = false) {
     const lean = m.windup > 0 ? -m.dir * 2.5 : m.lunge > 0 ? m.dir * 6 * (m.lunge / 0.18) : 0;
     // During hit-stop the monster just struck shudders in place, harder than anyone else and
     // dying away as the stop runs out (Sakurai): sideways on the ground, every which way in the air.
-    const struck = world.hitstop > 0 && m.flash > 0;
+    // (Never a boss: full super armor, a blow only lights it up; 2026-11-29, the player: "hitting her shakes
+    // her a lot, all bosses should have super armor", "bosses should never stagger".)
+    const struck = world.hitstop > 0 && m.flash > 0 && !(m.def.boss && m.hp > 0);
     if (struck && !(m.stopPeak >= world.hitstop)) m.stopPeak = world.hitstop;
     if (!struck) m.stopPeak = 0;
     const amp = struck ? Math.min(2.5, 0.8 + m.stopPeak * 18) * (world.hitstop / m.stopPeak) : 0;

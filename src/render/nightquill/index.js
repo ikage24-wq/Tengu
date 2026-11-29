@@ -13,6 +13,7 @@
 //   A short fan of tail feathers peeking under the tunic behind.
 //   Her crook staff in her near hand, its lantern hanging from the hook, swinging, glowing warm.
 import { dressRig } from './rig.js';
+import { heldMark } from '../bossart/held.js';
 import { makeParts, aboutPivot } from '../bossart/parts.js';
 import { drawHeadBack, drawHeadFront, G as HG, FACES } from './head.js';
 
@@ -776,6 +777,7 @@ function staff(ctx, a, mode, side) {
   const s = r * 0.42;
   const len = 30;
   const top = -len;
+  heldMark(ctx, a, 'staff', 'up', [0, 0], [0, top]);
   const pole = () => {
     ctx.beginPath();
     ctx.moveTo(-s * 0.9, 6);
@@ -834,6 +836,7 @@ function staff(ctx, a, mode, side) {
   let turn = Math.atan2(M.c, M.a);
   if (-M.b * Math.sin(turn) + M.d * Math.cos(turn) < 0) turn += Math.PI;
   ctx.rotate(turn + (a.parts?.lamp ?? 0));
+  heldMark(ctx, a, 'lantern', 'hang', [0, 0], [0, 10]);
   // (2026-11-29, polish: her signature, bigger and finer) the lantern: a brass ring and chain from the hook, a
   // domed brass cap with a crescent-moon finial, a six-sided cage of brass bars round warm glass, a little
   // flame inside flickering, a footed base; its warm light falling on her

@@ -21,6 +21,7 @@ import { dreamWarn, dreamHit, DREAM_HOLD } from './dreamfx.js';
 import { MARIGOLD_OWN_WARN } from './marigold/looks.js';
 import { VELVET_OWN_WARN } from './velvet/looks.js';
 import { HOSTESS_OWN_WARN } from './hostess/looks.js';
+import { CH_OWN_WARN } from './chanterelle/looks.js';
 import { TWINS_OWN_WARN } from './twins/looks.js';
 import { MORAY_OWN_WARN } from './moray/looks.js';
 import { ABYSSIA_OWN_WARN } from './abyssia/looks.js';
@@ -47,7 +48,7 @@ export const HOLD = { bags: 0.7, sprinkles: 0.7, cherry: 0.9, overdue: 0.9, book
 // Looks that draw their own warning instead of the standard one.
 // (Lady Marigold's draw their whole telegraph themselves: render/marigold/looks.js)
 // (and the Grand Kettle's, drawn over a field floor: render/grandkettle/looks.js, render/trial.js)
-export const OWN_WARN = new Set(['lines', ...MARIGOLD_OWN_WARN, ...VELVET_OWN_WARN, ...HOSTESS_OWN_WARN, ...TWINS_OWN_WARN, ...MORAY_OWN_WARN, ...ABYSSIA_OWN_WARN, ...CORALIE_OWN_WARN, ...GK_OWN_WARN, ...CARNIVAL_OWN_WARN, ...CANDY_OWN_WARN, ...SKY_OWN_WARN, ...FOLIO_OWN_WARN, ...ECLIPSE_OWN_WARN, ...ASTRAEA_OWN_WARN, ...MANAGER_OWN_WARN, ...NOODLE_OWN_WARN, ...MONDAY_OWN_WARN, ...PRISMARIS_OWN_WARN, ...REVEILLE_OWN_WARN]);
+export const OWN_WARN = new Set(['lines', ...MARIGOLD_OWN_WARN, ...VELVET_OWN_WARN, ...HOSTESS_OWN_WARN, ...CH_OWN_WARN, ...TWINS_OWN_WARN, ...MORAY_OWN_WARN, ...ABYSSIA_OWN_WARN, ...CORALIE_OWN_WARN, ...GK_OWN_WARN, ...CARNIVAL_OWN_WARN, ...CANDY_OWN_WARN, ...SKY_OWN_WARN, ...FOLIO_OWN_WARN, ...ECLIPSE_OWN_WARN, ...ASTRAEA_OWN_WARN, ...MANAGER_OWN_WARN, ...NOODLE_OWN_WARN, ...MONDAY_OWN_WARN, ...PRISMARIS_OWN_WARN, ...REVEILLE_OWN_WARN]);
 
 // ---------- Little drawing helpers ----------
 function star(ctx, x, y, r, c, rot = 0) {
@@ -434,7 +435,7 @@ export function castWarn(ctx, z, x, y, p, time) {
     // Moonlit water swirling in the ring.
     const R = z.w / 2;
     for (let k = 0; k < 4; k++) {
-      const u = 1 - ((time * (0.6 + p * 0.8) + k / 4) % 1);
+      const u = 1 - (((time * 0.6 + 0.8 * p * p * (z.warn ?? 2.5) * 0.5) + k / 4) % 1);
       ctx.globalAlpha = (0.25 + p * 0.5) * Math.sin(u * Math.PI);
       ctx.strokeStyle = k % 2 ? '#9fd8ff' : '#e8f4ff';
       ctx.lineWidth = 2.2;

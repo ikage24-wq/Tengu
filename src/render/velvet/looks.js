@@ -411,7 +411,7 @@ function dustWarn(ctx, z, x, y, p, time) {
   const r = z.w / 2;
   floorRing(ctx, x, y, r, 'rgba(216,205,242,0.24)', 'rgba(126,58,108,0.9)', 0.6 + 0.4 * p, 2);
   for (let i = 0; i < 10; i++) {
-    const an = time * (2 + p * 4) + (i / 10) * TAU;
+    const an = (time * 2 + 4 * p * p * (z.warn ?? 2.5) * 0.5) + (i / 10) * TAU;
     const fx = x + Math.cos(an) * r * 0.9;
     const fy = y - 48 + Math.sin(an) * r * 0.22;
     feather(ctx, fx, fy, 3.4, an * 2, (0.5 + 0.5 * p) * (Math.sin(an) > -0.2 ? 1 : 0.55));
@@ -542,7 +542,7 @@ function polishWarn(ctx, z, x, y, p, time) {
   ctx.fillRect(x, y - 14, w, 18);
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 6; i++) {
-    const v = (time * (0.3 + p * 0.6) + i / 6) % 1;
+    const v = ((time * 0.3 + 0.6 * p * p * (z.warn ?? 2.5) * 0.5) + i / 6) % 1;
     const sx = x + v * w;
     const sg = ctx.createLinearGradient(sx - 20, 0, sx + 20, 0);
     sg.addColorStop(0, 'rgba(255,255,255,0)');

@@ -648,6 +648,8 @@ export function dressRig(kind = 'kid', opts = {}) {
       const shown = isBow(weaponNow) && mv && inWindow(mv.drawn, mt) ? 'bowDrawn' : weaponNow;
       a.blWeapon = weaponNow === 'ball' && mv?.ball && !inWindow(mv.ball, mt) ? null : shown;
       a.blMove = mv ? { mv, t: mt } : null;
+      // (its final pose, for checks: tests/rig-use.test.js, CLAUDE.md boss rule 17)
+      if (a.mo) a.mo.rigOut = res;
       return res;
     },
     // (Each frame the bones are placed first, so the skin can follow them.)

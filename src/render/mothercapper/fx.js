@@ -374,7 +374,7 @@ function whirlWarn(ctx, z, x, y, p, time) {
   const R = z.w / 2;
   const n = 10;
   for (let k = 0; k < n; k++) {
-    const an = (k / n) * TAU + time * (2 + p * 6);
+    const an = (k / n) * TAU + (time * 2 + 6 * p * p * (z.warn ?? 2.5) * 0.5);
     const sx = x + Math.cos(an) * R * 0.92;
     const sy = y - 8 + Math.sin(an) * 9;
     seed(ctx, sx, sy, 2.8, an + Math.PI / 2, 0.35 + 0.65 * p);

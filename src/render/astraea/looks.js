@@ -398,7 +398,7 @@ function carryWarn(ctx, z, x, y, p, time) {
     const k = d > 0 ? i : n - 1 - i;
     const on = sstep(p * 1.6 - k / n);
     const bx = x + ((i + 0.5) / n) * w;
-    bigBead(ctx, bx + Math.sin(time * (8 + p * 10) + i) * 1.6 * p, y - 22, 6, on, null, p);
+    bigBead(ctx, bx + Math.sin((time * 8 + 10 * p * p * (z.warn ?? 2.5) * 0.5) + i) * 1.6 * p, y - 22, 6, on, null, p);
   }
   // (the arc they'll fly in)
   ctx.save();

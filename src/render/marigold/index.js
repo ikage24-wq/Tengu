@@ -1773,7 +1773,7 @@ function fxIn(ctx, m, a, D, q) {
     // her train swirling: a ribbon of petals round her
     const k = X.kind === 'castRoom' ? sstep(u / 0.5) : 1 - sstep(u / 0.9);
     for (let i = 0; i < 14; i++) {
-      const an = t * (X.kind === 'castRoom' ? 3 + u * 3 : 7) + (i / 14) * TAU;
+      const an = (X.kind === 'castRoom' ? t * 3 + 3 * u * u * (m.cast?.dur ?? 3) * 0.5 : t * 7) + (i / 14) * TAU;
       const r = X.kind === 'castRoom' ? 46 : 46 + u * 90;
       const front = Math.sin(an) > 0;
       mgPetal(ctx, Math.cos(an) * r, -40 + Math.sin(an) * 12 - (i % 3) * 14, 2.2, an * 1.5, k * (front ? 1 : 0.5), i % 2 ? PETAL[1] : PETAL[2]);

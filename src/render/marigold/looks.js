@@ -285,7 +285,7 @@ function roomWarn(ctx, z, x, y, p, time) {
   floorRing(ctx, x, y, r, 'rgba(255,190,90,0.22)', 'rgba(208,106,36,0.95)', 0.6 + 0.4 * p, 2);
   // the ribbon of her train running round the edge, faster as it nears
   for (let k = 0; k < 2; k++) {
-    const a0 = time * (2 + p * 4) + k * Math.PI;
+    const a0 = (time * 2 + 4 * p * p * (z.warn ?? 2.5) * 0.5) + k * Math.PI;
     ctx.save();
     ctx.globalAlpha = 0.5 + 0.5 * p;
     ctx.beginPath();

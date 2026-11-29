@@ -256,9 +256,13 @@ const centroid = (P) => {
 };
 
 // ---------- The stage's script ----------
+// (--casts=jab,tsk,...: a boss's cast poses too, each held through a cast of 2.8 s with a beat between,
+// the way world/bossfight.js sets m.cast and m.castPose)
+const CASTS = process.argv.find((v) => v.startsWith('--casts='))?.slice(8).split(',').filter(Boolean) ?? [];
 function scriptOf(def, IDLE) {
+  const casts = CASTS.flatMap((c) => [[2.8, `cast:${c}`], [1.4, 'fightidle']]);
   return def.boss
-    ? [[IDLE, 'idle'], [2.6, 'walk', 1], [2.6, 'walk', -1], [0.8, 'idle'], [1.2, 'windup'], [1.6, 'blow'], [0.7, 'hit'], [0.9, 'hit'], [1, 'idle'], [3, 'freed:sad'], [2.6, 'freed:happy'], [1.6, 'give'], [2.4, 'after'], [2.2, 'die']]
+    ? [[IDLE, 'idle'], ...casts, [2.6, 'walk', 1], [2.6, 'walk', -1], [0.8, 'idle'], [1.2, 'windup'], [1.6, 'blow'], [0.7, 'hit'], [0.9, 'hit'], [1, 'idle'], [3, 'freed:sad'], [2.6, 'freed:happy'], [1.6, 'give'], [2.4, 'after'], [2.2, 'die']]
     : [[IDLE, 'idle'], [2.6, 'walk', 1], [2.6, 'walk', -1], [0.8, 'idle'], [0.6, 'windup'], [1.3, 'blow'], [0.6, 'windup'], [1.3, 'blow'], [1.2, 'touch'], [0.7, 'hit'], [0.9, 'hit'], [1.2, 'idle'], [4.5, 'nap'], [1, 'idle'], [2.2, 'die']];
 }
 const freshMob = (def) => ({ def, x: 0, y: 0, hp: def.hp, dir: 1, state: 'idle', flash: 0, stagger: 0, phase: 0, age: 9, dying: 0, uid: 0, aggroUntil: 0, attackAt: -9, gloatAt: -9, windup: 0, odo: 0, spawn: { x: 0, y: 0 } });
@@ -329,7 +333,14 @@ async function play(id, sched, IDLE) {
     } else if (m.cine && what !== 'die') m.cine = null;
     m.hp = what === 'die' || m.cine?.freed ? 0 : def.hp;
     m.dying = what === 'die' ? Math.min(at, 0.5) : 0;
-    m.aggroUntil = what === 'windup' || what === 'blow' || what === 'touch' || what === 'hit' ? now + 2 : 0;
+    m.aggroUntil = what === 'windup' || what === 'blow' || what === 'touch' || what === 'hit' || what.startsWith('cast:') || what === 'fightidle' ? now + 2 : 0;
+    if (what.startsWith('cast:')) {
+      if (fresh) m.cast = { name: what, t0: now, dur };
+      m.castPose = what.slice(5);
+    } else {
+      m.cast = null;
+      m.castPose = null;
+    }
     return { what, at, i };
   }
   const dtOf = dtFor(sched);

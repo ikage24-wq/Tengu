@@ -434,6 +434,45 @@ export function drawPiece(ctx, pc, mode, flash = 0) {
     }
   }
 }
+// Draws only the rows y0..y1 (in the piece's own units) of a piece, as drawPiece would draw them: a slice of
+// its picture, no clipping (for bending a piece along its joints: bossart/parts.js bendPiece).
+export function drawPieceRows(ctx, pc, mode, flash, y0, y1) {
+  const T = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
+  const s = T && Number.isFinite(T.a) ? Math.hypot(T.a, T.b) : 3;
+  const k = LODS.find((v) => v >= s * 0.92) ?? LODS[LODS.length - 1];
+  let L = pc.lods.get(k);
+  if (!L) {
+    L = render(pc, k);
+    pc.lods.set(k, L);
+  }
+  const c = mode === 'line' ? L.line : L.fill;
+  if (!c) return;
+  const a = Math.max(L.y, Math.min(y0, y1));
+  const b = Math.min(L.y + L.h, Math.max(y0, y1));
+  if (b <= a) return;
+  const ky = c.height / L.h;
+  const sy = (a - L.y) * ky;
+  const sh = Math.max(1, (b - a) * ky);
+  ctx.drawImage(c, 0, sy, c.width, sh, L.x, a, L.w, sh / ky);
+  if (mode === 'fill' && flash > 0.01) {
+    if (!L.flash) {
+      L.flash = canvasOf(c.width, c.height);
+      const g = L.flash?.getContext('2d');
+      if (g) {
+        g.drawImage(c, 0, 0);
+        g.globalCompositeOperation = 'source-atop';
+        g.fillStyle = '#ffffff';
+        g.fillRect(0, 0, c.width, c.height);
+      }
+    }
+    if (L.flash) {
+      ctx.save();
+      ctx.globalAlpha *= flash;
+      ctx.drawImage(L.flash, 0, sy, c.width, sh, L.x, a, L.w, sh / ky);
+      ctx.restore();
+    }
+  }
+}
 // (the tests' screen: no pictures to paint into)
 export function piecesCanvas(fn) {
   canvasOf = fn;

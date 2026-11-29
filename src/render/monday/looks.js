@@ -295,7 +295,7 @@ function offHit(ctx, z, x, y, u, e, fade, time) {
 function alarmWarn(ctx, z, x0, y, p, time) {
   clock(ctx, SW / 2, 64, 18, p, sstep(p / 0.2));
   for (let k = 0; k < 3; k++) {
-    const v = (time * (1 + p * 2) + k / 3) % 1;
+    const v = ((time * 1 + 2 * p * p * (z.warn ?? 2.5) * 0.5) + k / 3) % 1;
     ctx.save();
     ctx.globalAlpha = sstep(p / 0.3) * (1 - v) * 0.7;
     pen(ctx, GOLD.sh, 2);

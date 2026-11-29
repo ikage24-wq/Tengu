@@ -446,7 +446,7 @@ function bowlWarn(ctx, z, x0, y, p, time) {
   pen(ctx, rgba(BROTH.lt, 0.9), 1.6);
   ctx.beginPath();
   for (let i = 0; i <= 40; i++) {
-    const an = time * (3 + p * 6) + (i / 40) * TAU * 2;
+    const an = (time * 3 + 6 * p * p * (z.warn ?? 2.5) * 0.5) + (i / 40) * TAU * 2;
     const r = 4 + (i / 40) * 52;
     const px = cx + Math.cos(an) * r;
     const py = cy + Math.sin(an) * r * 0.26;

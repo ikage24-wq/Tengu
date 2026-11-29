@@ -330,6 +330,16 @@ export const MOBS = {
     // Saplings don't fight: they feed their life to Gnarlroot.
     fight: { mender: true },
   }),
+  chanterelle: mob({
+    // (Lady Chanterelle, the Prim Forager: Rootwood Hollow's first boss remade 2026-11-29, a badger lady
+    // with her trug and trowel (render/chanterelle/), her fight in world/chanterelle.js. Size from her
+    // drawing; health sized from a live run in the boss test room, tools/zz-bossroom.html, 2026-11-29: three
+    // level 11-12 helpers did about 190 a second to her, a player about 60 more: 28k is about 1 min 50.)
+    id: 'chanterelle', name: 'Lady Chanterelle', level: 12, hp: 28000, atk: 84, def: 16, acc: 40, eva: 2, exp: 3000, gold: [120, 190],
+    speed: 40, w: 68, h: 96, art: 'chanterelle', boss: true,
+    drops: [{ id: 'hollow_acorn', chance: 1, qty: 2 }, { id: 'orange_potion', chance: 1, qty: 10 }],
+    fight: { every: 1.8, reach: 44, windup: 0.5 }, mech: 'chanterelle',
+  }),
   mothercapper: mob({
     // (Health sized from a live run, 2026-11-19: a level-13 group does about 220 a second to her;
     // 18k is a fight of about a minute and a half.)

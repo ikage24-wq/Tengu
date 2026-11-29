@@ -16,6 +16,7 @@
 //   curling tendril rising from it, its light falling warm on her. Leaves fall behind her.
 //   Every loose piece is on her parts rig (AL_PARTS); her idle act has three beats (tend, doze, hum).
 import { dressRig } from './rig.js';
+import { heldMark } from '../bossart/held.js';
 import { drawHeadBack, drawHeadFront, G as HG, FACES } from './head.js';
 import { makeParts } from '../bossart/parts.js';
 
@@ -1074,6 +1075,7 @@ function heartSeed(ctx, a, mode) {
   ctx.translate(cx, cy + r * 0.1);
   ctx.rotate(turn);
   const k = r * 2.1;
+  heldMark(ctx, a, 'heartSeed', 'up', [0, 0], [0, -k * 1.3 - (P.seed ?? 0) * r * 0.5]);
   ctx.translate(0, -k * 1.3 - (P.seed ?? 0) * r * 0.5);
   const gl = Math.max(0, P.glow ?? 1);
   const t = a.t ?? 0;

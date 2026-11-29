@@ -174,7 +174,7 @@ function floorRing(ctx, x, y, r, w, col, al) {
 
 // The area a circle covers, filled and rimmed brightly enough to read on any floor, day or night.
 function area(ctx, x, y, r, p, time, fill, rim) {
-  const pulse = 0.5 + 0.5 * Math.sin(time * (8 + p * 14));
+  const pulse = 0.5 + 0.5 * Math.sin((time * 8 + 14 * p * p * 2.5 * 0.5));
   ctx.save();
   glow(ctx, x, y - 2, r * 1.1, rim, 0.25 + 0.25 * p);
   ctx.globalAlpha = 0.3 + 0.35 * p;
@@ -203,7 +203,7 @@ function whiskWarn(ctx, z, x, y, p, time) {
   floorRing(ctx, x, y, r, 2.2, MATCHA, 0.7 + 0.3 * p);
   // froth bubbles riding round its edge
   for (let i = 0; i < 22; i++) {
-    const an = (i / 22) * TAU + time * (1 + p * 2);
+    const an = (i / 22) * TAU + (time * 1 + 2 * p * p * (z.warn ?? 2.5) * 0.5);
     const bx = x + Math.cos(an) * r;
     const by = y + Math.sin(an) * r * 0.26;
     puff(ctx, bx, by - 2, 2.4 + hash(i) * 2 + p * 1.5, 0.6 + 0.4 * p, FROTH);
@@ -212,7 +212,7 @@ function whiskWarn(ctx, z, x, y, p, time) {
   ctx.save();
   ctx.lineCap = 'round';
   for (let k = 0; k < 9; k++) {
-    const an = time * (2.4 + p * 4) + k * 0.12;
+    const an = (time * 2.4 + 4 * p * p * (z.warn ?? 2.5) * 0.5) + k * 0.12;
     const bx = x + Math.cos(an) * r * 0.92;
     const by = y + Math.sin(an) * r * 0.24;
     ctx.globalAlpha = (0.25 + 0.6 * p) * (1 - k / 10);

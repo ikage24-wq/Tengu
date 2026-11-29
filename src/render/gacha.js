@@ -1048,7 +1048,9 @@ function wingStars(ctx, pts, t, seed) {
     const ys = pts.map((p) => p[1]);
     const x = Math.min(...xs) + u * (Math.max(...xs) - Math.min(...xs));
     const y = Math.min(...ys) + v * (Math.max(...ys) - Math.min(...ys));
-    const tw = 0.4 + 0.6 * Math.max(0, Math.sin(t * (1.5 + u * 2) + k * 1.7));
+    // (each star twinkles at its own steady pace, fixed by where it sits)
+    const pace = 1.5 + u * 2;
+    const tw = 0.4 + 0.6 * Math.max(0, Math.sin(t * pace + k * 1.7));
     const r = (k % 4 === 0 ? 1.3 : 0.6) * tw;
     ctx.fillStyle = k % 3 ? '#e8f0ff' : '#a8f0ff';
     ctx.beginPath();

@@ -146,7 +146,7 @@ function kissWarn(ctx, z, x, y, p, time) {
   floorRing(ctx, x, y, r, rgba(LIP.lt, 0.16 + 0.16 * p), rgba(LIP.base, 0.85), 1, 1.6);
   // hearts circling in, faster as it comes
   for (let i = 0; i < 6; i++) {
-    const an = time * (1.4 + p * 2) + (i / 6) * TAU;
+    const an = (time * 1.4 + 2 * p * p * (z.warn ?? 2.5) * 0.5) + (i / 6) * TAU;
     const rr = r * (1 - 0.45 * p);
     heart(ctx, x + Math.cos(an) * rr, y - 26 + Math.sin(an) * rr * 0.3, 3.2, 0.6 + 0.25 * Math.sin(an));
   }
@@ -409,14 +409,14 @@ function flounceWarn(ctx, z, x, y, p, time) {
   ctx.save();
   pen(ctx, rgba(INKY.lt, 0.75 * (0.4 + 0.6 * p)), 3);
   for (let k = 0; k < 3; k++) {
-    const a0 = time * (2 + p * 4) + (k / 3) * TAU;
+    const a0 = (time * 2 + 4 * p * p * (z.warn ?? 2.5) * 0.5) + (k / 3) * TAU;
     ctx.beginPath();
     ctx.ellipse(x, y - 1, r * (0.55 + k * 0.15), r * (0.12 + k * 0.03), 0, a0, a0 + 1.6);
     ctx.stroke();
   }
   ctx.restore();
   for (let i = 0; i < 8; i++) {
-    const an = time * (2 + p * 4) + (i / 8) * TAU;
+    const an = (time * 2 + 4 * p * p * (z.warn ?? 2.5) * 0.5) + (i / 8) * TAU;
     drop(ctx, x + Math.cos(an) * r * 0.85, y - 4 + Math.sin(an) * r * 0.2, 2.4, an, (Math.sin(an) > 0 ? 1 : 0.5) * (0.4 + 0.6 * p));
   }
 }

@@ -138,7 +138,7 @@ function tapWarn(ctx, z, x, y, p, time) {
   for (let k = 0; k < 3; k++) floorCog(ctx, x, y, r * (1 - k * 0.3), k % 2 ? 'rgba(92,196,192,0.25)' : 'rgba(244,154,180,0.25)', k % 2 ? TEAL[3] : ROSE[3], 0.5 + 0.5 * p, -time * (k + 1) * 0.4, 1.2);
   const yy = y - 120 + 80 * ease(p);
   glow(ctx, x, yy, 18, '#fff4f0', 0.4 * p);
-  pinwheel(ctx, x, yy, 10, time * (6 + p * 10), 0.8 + 0.2 * p);
+  pinwheel(ctx, x, yy, 10, (time * 6 + 10 * p * p * (z.warn ?? 2.5) * 0.5), 0.8 + 0.2 * p);
 }
 function tapHit(ctx, z, x, y, u, e, fade, time) {
   const r = z.w / 2;

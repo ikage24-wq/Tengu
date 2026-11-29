@@ -482,7 +482,7 @@ function bloomWarn(ctx, z, x, y, p, time) {
   ell(ctx, 0, 0, r, r);
   ctx.fill();
   ctx.restore();
-  const beat = 0.5 + 0.5 * Math.sin(time * (4 + p * 10));
+  const beat = 0.5 + 0.5 * Math.sin((time * 4 + 10 * p * p * (z.warn ?? 2.5) * 0.5));
   scallopRing(ctx, x, y, r, 'rgba(255,236,170,0.9)', 4.5, 0.25 + 0.35 * beat * p, time * 0.15);
   scallopRing(ctx, x, y, r, DEEP, 2, 0.7 + 0.3 * p, time * 0.15);
   // the flower opening round her
