@@ -23,7 +23,7 @@ const FAMILIES = {
   Stone: ['crystalslime', 'gearheart', 'alarm', 'gretel'],
   Ghost: ['ghostmaid', 'candlebride', 'geminighosts', 'understudy', 'yukionna', 'marionetta', 'persona', 'playwright'],
   Sea: ['rootling', 'keepsake', 'jellymaid', 'anglerlamp', 'octoscholar', 'moraymurri', 'morayena', 'seahorseknight', 'pearldiver', 'barnacleknight', 'matriarch', 'whaledream', 'starspirit'],
-  People: ['pebblet', 'wisp', 'meteorgolem', 'crystalking', 'nightking', 'kitsunemiko', 'lamia', 'velvet', 'marigold', 'chanterelle', 'puddlekid', 'blossomfairy', 'abyssia', 'coralie', 'nebulawitch', 'peppermint', 'eclipsesol', 'eclipseluna', 'astraea', 'toffee', 'bonbon', 'directrice', 'gale', 'tamamo', 'lilith', 'selene', 'mugboss'],
+  People: ['pebblet', 'wisp', 'meteorgolem', 'crystalking', 'nightking', 'kitsunemiko', 'lamia', 'velvet', 'marigold', 'chanterelle', 'nightquill', 'puddlekid', 'blossomfairy', 'abyssia', 'coralie', 'nebulawitch', 'peppermint', 'eclipsesol', 'eclipseluna', 'astraea', 'toffee', 'bonbon', 'directrice', 'gale', 'tamamo', 'lilith', 'selene', 'mugboss'],
 };
 const OF = new Map();
 for (const [family, ids] of Object.entries(FAMILIES)) for (const id of ids) OF.set(id, family);

@@ -51,6 +51,10 @@ const LACKS = {
     'face:mouth.dx': 'only her tsk pushes her mouth aside',
     'face:mouth.teeth': 'only when she shouts or grits',
   },
+  nightquill: {
+    'face:mouth.teeth': 'only when she grits her teeth, hurt',
+    'face:mouth.wave': 'only when she is dizzy, beaten',
+  },
 };
 const MIN_FACES = 6;
 

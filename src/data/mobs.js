@@ -335,6 +335,15 @@ export const MOBS = {
     drops: [{ id: 'hollow_acorn', chance: 1, qty: 2 }, { id: 'orange_potion', chance: 1, qty: 10 }],
     fight: { every: 1.8, reach: 44, windup: 0.5 }, mech: 'chanterelle',
   }),
+  nightquill: mob({
+    // (Warden Nightquill, the Canopy Watch: Rootwood Hollow's second boss remade 2026-11-30, the owl warden
+    // with her crook and lantern (render/nightquill/), her fight in world/nightquill.js; in place of Tuskar,
+    // with his level and rewards.)
+    id: 'nightquill', name: 'Warden Nightquill', level: 13, hp: 40000, atk: 94, def: 18, acc: 42, eva: 2, exp: 4500, gold: [150, 240],
+    speed: 38, w: 64, h: 112, art: 'nightquill', boss: true,
+    drops: [{ id: 'hollow_acorn', chance: 1, qty: 3 }, { id: 'white_potion', chance: 1, qty: 10 }],
+    fight: { every: 2, reach: 50, windup: 0.5 }, mech: 'nightquill',
+  }),
   tuskar: mob({
     // (Health sized from a live run, 2026-11-19: about 215 a second from a level-14 group, his
     // dizzy spells included; 20k is a fight of about a minute and a half.)

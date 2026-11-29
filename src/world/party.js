@@ -17,7 +17,7 @@ import { WEAPON_TYPES } from '../core/formulas.js';
 import { speak, contextOf } from './chatter.js';
 import { botChat, sayOver } from './chatlog.js';
 import { navOf, findPath, followPath, surfaceBelow, surfaceOf } from './nav.js';
-import { roleThink, healerTurn, jumpNow } from './dungeon.js';
+import { roleThink, healerTurn, jumpNow, gazeNow } from './dungeon.js';
 import { COMBOS, PATH_VARIANTS, AFTER, planCombo, pathOf, botProcs } from './melee.js';
 import { pickTargets } from './combat.js';
 import { SKILLS } from '../data/skills.js';
@@ -624,6 +624,12 @@ function fight(bot, m, world, intent, rng) {
     f.queue = [];
   }
   const toward = m.x < body.x ? -1 : 1;
+  // (a gaze about to land: back turned on it, no attacking till it has: Warden Nightquill's Who Goes There?)
+  const gz = world.dungeon ? gazeNow(world) : null;
+  if (gz != null) {
+    if (!intent.left && !intent.right) body.facing = gz < body.x ? 1 : -1;
+    return;
+  }
   if (!intent.left && !intent.right) body.facing = toward;
   if (world.now < f.readyAt || body.facing !== toward) return;
   // Air steps whose moment has passed (they came down, or never got up) are dropped.
@@ -933,7 +939,9 @@ function live(bot, world, peers, dt, rng, o) {
   }
   // On a mount when they're getting about, off it to fight or work (world/botride.js).
   const rideK = botRide(bot, world, intent, dt, { fighting: Boolean(br.target) && !map.isTown, busy: Boolean(bot.attack) });
-  stepBody(body, map, intent, dt, { speed: Math.min(135, (bot.stats.speed + 8) * bot.ai.speed) * rideK, jump: 100, rider: true });
+  // (drowsy from a boss's yawn: slow for a while, world/nightquill.js)
+  const drowsy = body.drowsyUntil > world.now ? 0.55 : 1;
+  stepBody(body, map, intent, dt, { speed: Math.min(135, (bot.stats.speed + 8) * bot.ai.speed) * rideK * drowsy, jump: 100, rider: true });
   carry(bot, world, dt, rng);
   airborne(bot, world);
   br.stopped = body.onGround && Math.abs(body.vx) < 8 ? (br.stopped ?? 0) + dt : 0;

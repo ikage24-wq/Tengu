@@ -231,7 +231,8 @@ export function dressRig(kind = 'kid', opts = {}) {
   const stride = (horse ? hLF : leg) * 1.15;
   const key = `tk${opts.id ?? kind}`;
   const walkSpeed = stride * 1.4;
-  const WK = blankGait(K, { stride, kick: leg * 0.24, key, walkSpeed, lean: rootAng });
+  // (opts.kick: how high each foot lifts on the walk, in leg lengths; a lower one shuffles)
+  const WK = blankGait(K, { stride, kick: leg * (opts.kick ?? 0.24), key, walkSpeed, lean: rootAng });
   const tail = Boolean(groups.tail);
   const dist = (p, q) => Math.hypot(J[q][0] - J[p][0], J[q][1] - J[p][1]) * SC;
   const sub = (p, q) => [(J[p][0] - J[q][0]) * SC, (J[p][1] - J[q][1]) * SC];

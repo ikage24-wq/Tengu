@@ -802,22 +802,39 @@ function letters(ctx, word, x, y, size, col, fill, fn) {
   ctx.save();
   ctx.font = `900 ${size}px "Trebuchet MS", sans-serif`;
   const total = ctx.measureText(word).width;
-  ctx.restore();
+  const marks = [];
   let acc = 0;
   for (let j = 0; j < word.length; j++) {
-    ctx.save();
-    ctx.font = `900 ${size}px "Trebuchet MS", sans-serif`;
     const w = ctx.measureText(word[j]).width;
-    ctx.restore();
     const cx = x - total / 2 + acc + w / 2;
     acc += w;
     if (word[j] === ' ') continue;
     const m = fn(j, cx);
-    if ((m.al ?? 1) <= 0.01) continue;
-    ctx.save();
-    ctx.globalAlpha *= m.al ?? 1;
-    cue(ctx, word[j], cx + (m.dx ?? 0), y + (m.dy ?? 0), size * (m.sc ?? 1), 1, m.rot ?? 0, col, fill);
-    ctx.restore();
+    if ((m.al ?? 1) > 0.01) marks.push([word[j], cx, m]);
+  }
+  ctx.restore();
+  // (every letter's outline first, then every letter's fill: no outline over the letter before it)
+  for (const pass of ['stroke', 'fill']) {
+    for (const [ch, cx, m] of marks) {
+      ctx.save();
+      ctx.globalAlpha *= m.al ?? 1;
+      const sz = size * (m.sc ?? 1);
+      ctx.translate(cx + (m.dx ?? 0), y + (m.dy ?? 0));
+      ctx.rotate(m.rot ?? 0);
+      ctx.font = `900 ${sz}px "Trebuchet MS", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      if (pass === 'stroke') {
+        ctx.strokeStyle = fill;
+        ctx.lineWidth = sz * 0.38;
+        ctx.strokeText(ch, 0, 0);
+      } else {
+        ctx.fillStyle = col;
+        ctx.fillText(ch, 0, 0);
+      }
+      ctx.restore();
+    }
   }
 }
 
@@ -2077,3 +2094,5 @@ export const CH_FX = {
 export const CH_HOLD = { chJab: 1.1, chTsk: 1.5, chSpore: 1.2, chTruffle: 1.4, chMound: 1.3, chJudge: 2.2, chTip: 1.4, chCrop: 1.2 };
 // (they draw their own floor markers: render/bossfx.js leaves out the plain one under them)
 export const CH_OWN_WARN = Object.keys(CH_FX);
+// (the effect toolkit, shared with Warden Nightquill's looks: render/nightquill/looks.js)
+export { W as fxWin, S as fxStage, band as fxBand, twang as fxTwang, streak, shock, burst, flake, wisp, letters, rgbaH, ease as fxEase, easeIn as fxEaseIn, springy as fxSpringy, mote, puff, partial };

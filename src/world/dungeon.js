@@ -32,6 +32,7 @@ import { placeInGroup, focusOf, behindSide, shared, callout as callOut } from '.
 import { loadMap, killMob } from './world.js';
 import { radio, roomSetup, tickRoom, cheerOf, pillarHit, boarPhases, gnarlPhases, GNARL_WORDS, hollowCalmed, floodComing, onFloor } from './hollow.js';
 import { CHANTERELLE_MECHS, chanterelleBoss } from './chanterelle.js';
+import { NIGHTQUILL_MECHS, nightquillBoss } from './nightquill.js';
 import { MANOR_MECHS, MANOR_CHANNEL, manorSetup, tickManor, manorBoss, manorHitMul, manorKilled, turnPortrait, checkPortraits, portraitWant, CREST, FAMILY, shelveBook, carrying, BOOK_SIGNS } from './manor.js';
 import { AQUA_MECHS, AQUA_CHANNEL, aquaSetup, tickAqua, aquaBoss, aquaHitMul, aquaKilled, openClam, bellWords } from './aquarium.js';
 import { CARNIVAL_MECHS, CARNIVAL_CHANNEL, carnivalSetup, tickCarnival, carnivalBoss, carnivalHitMul, carnivalKilled } from './carnival.js';
@@ -694,6 +695,7 @@ function haltForScene(world, m, walkIn = false) {
 
 const BOSS_LINES = {
   chanterelle: '"Boots OFF my mushroom beds! Honestly, the manners these days."',
+  nightquill: '"Hoo-- WHO goes there?! ...Oh. Visitors. At this hour."',
   boar: '"HALT! Who goes there?! ...You smell like acorns."',
   gnarl: '"Hrrmm... too noisy... far too noisy..."',
   twins: '"Guests, Minuet." "Ooh, LOVELY! One, two... BOO!"',
@@ -1285,6 +1287,7 @@ function bossMove(world, m, up, dt) {
   const frac = m.hp / m.def.hp;
   const nonTanks = up.filter((g) => g.role !== 'tank');
   if (CHANTERELLE_MECHS.has(m.def.mech)) return chanterelleBoss(world, m, up, dt);
+  if (NIGHTQUILL_MECHS.has(m.def.mech)) return nightquillBoss(world, m, up, dt);
   if (MANOR_MECHS.has(m.def.mech)) return manorBoss(world, m, up, dt);
   if (AQUA_MECHS.has(m.def.mech)) return aquaBoss(world, m, up, dt);
   if (CARNIVAL_MECHS.has(m.def.mech)) return carnivalBoss(world, m, up, dt);
@@ -1538,6 +1541,13 @@ export function safeX(world, body) {
     for (const x of [body.x - d, body.x + d]) if (x > 24 && x < world.map.width - 24 && !bad(x)) return x;
   }
   return body.x;
+}
+
+// A gaze about to land (Warden Nightquill's Who Goes There?): where it's from, so party members turn their
+// backs on it a beat before it does (world/party.js), else null.
+export function gazeNow(world) {
+  const z = world.dungeon?.zones.find((o) => !o.hit && o.gaze && o.warn - o.t < 0.9);
+  return z ? z.x : null;
 }
 
 // Party members jump the Root Slam at the last moment.

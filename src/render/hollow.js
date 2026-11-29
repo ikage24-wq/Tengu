@@ -427,6 +427,8 @@ export function drawDarkness(ctx, world, cam, time) {
     hole(o.x - cam.x, (o.y ?? world.map.groundY) - 24 - cam.y, o.done ? 190 * flick : 34, o.done ? 1 : 0.6);
   }
   for (const z of world.dungeon.zones) if (!z.hit && z.kind === 'circle') hole(z.x - cam.x, z.y - cam.y, z.w / 2 + 26, 0.8);
+  // (pools of lantern light set down in the dark: Warden Nightquill's Curfew)
+  for (const z of world.dungeon.zones) if (!z.hit && z.light) hole(z.x - cam.x, z.y - 20 - cam.y, z.w / 2 + 30, 1);
   for (const p of world.map.portals) if (!p.hidden) hole(p.x - cam.x, p.y - 30 - cam.y, 60, 0.7);
   // A boss's eyes glint in the dark.
   for (const m of world.mobs) if (m.hp > 0 && m.def.boss) hole(m.x - cam.x, m.y - m.def.h * 0.7 - cam.y, 40, 0.5);

@@ -10,6 +10,7 @@ gfx.noBudget = true;
 
 export const FIGHTS = {
   chanterelle: { parts: async () => (await import('../../src/render/chanterelle/index.js')).CH_PARTS.defs, attacks: ['jab'], casts: [['jab', 2.6], ['tsk', 2.8], ['tsk3', 3], ['shake', 3], ['sniff', 3.4], ['judge', 3.2], ['tip', 3.2], ['stamp', 2.4], ['dust', 1.6]] },
+  nightquill: { parts: async () => (await import('../../src/render/nightquill/index.js')).NQ_PARTS.defs, attacks: ['hook'], casts: [['hook', 2.6], ['sweep', 2.8], ['gaze', 2.6], ['wings', 2.6], ['shutter', 2.4], ['swoop', 2.4], ['swoophi', 2.4], ['rounds', 2.6], ['doze', 4.4], ['yawn', 3], ['plant', 4]] },
 };
 
 export async function playFight(id) {

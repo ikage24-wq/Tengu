@@ -14,8 +14,8 @@
 //   Her crook staff in her near hand, its lantern hanging from the hook, swinging, glowing warm.
 import { dressRig } from './rig.js';
 import { heldMark } from '../bossart/held.js';
-import { makeParts, aboutPivot } from '../bossart/parts.js';
-import { drawHeadBack, drawHeadFront, G as HG, FACES } from './head.js';
+import { makeParts, aboutPivot, bendDraw } from '../bossart/parts.js';
+import { drawHeadBack, drawHeadFront, G as HG, FACES, faceBones } from './head.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -492,18 +492,27 @@ function capelet(ctx, a, mode, D) {
     ctx.closePath();
   };
   const sway = a.nqCape ?? 0;
+  // (2026-11-30, more bones: each feather of the row a joint of a chain, cape: a ruffle runs along the row,
+  // each feather lifting and settling a beat after the one before it)
+  const cch = a.parts?.capeChain ?? [];
+  const lift = [];
+  let acc = 0;
+  for (let i = 0; i < 6; i++) {
+    acc += cch[i] ?? 0;
+    lift.push(acc);
+  }
   for (const [y, half, n] of rows) {
     ctx.beginPath();
     const r = half / n;
     for (let i = 0; i < n; i++) {
       const x = cx - half + r + i * 2 * r + sway * (1 - Math.abs(i - (n - 1) / 2) / n) * 0.4;
-      fp(x, y - Math.abs(x - cx) * 0.12, r * 1.22);
+      fp(x, y - Math.abs(x - cx) * 0.12 - (lift[i] ?? 0) * 1.4, r * 1.22);
     }
     paint(ctx, a, mode, L.feather[2], INK);
     if (mode !== 'fill') continue;
     for (let i = 0; i < n; i++) {
       const x = cx - half + r + i * 2 * r + sway * (1 - Math.abs(i - (n - 1) / 2) / n) * 0.4;
-      const yy = y - Math.abs(x - cx) * 0.12;
+      const yy = y - Math.abs(x - cx) * 0.12 - (lift[i] ?? 0) * 1.4;
       ctx.save();
       ctx.beginPath();
       fp(x, yy, r * 1.22);
@@ -547,6 +556,8 @@ function sleeve(ctx, a, mode, D, side) {
   const Pb = sh.pts[Math.max(0, n - 4)];
   const ang = Math.atan2(W[1] - Pb[1], W[0] - Pb[0]);
   const hw = sh.wl[n - 1] / 2 + 0.8;
+  // (2026-11-30, more bones: the feather cuff flexing, its scallops fluffing out, cuffN/F)
+  const cf = clamp(a.parts?.[`cuff${side}`] ?? 0, -0.4, 0.6);
   const cuff = () => {
     ctx.save();
     ctx.translate(...W);
@@ -557,7 +568,7 @@ function sleeve(ctx, a, mode, D, side) {
     for (let k = 3; k >= 0; k--) {
       const y0 = mix(-hw, hw, (k + 1) / 4);
       const y1 = mix(-hw, hw, k / 4);
-      ctx.quadraticCurveTo(0.9, (y0 + y1) / 2, 0, y1);
+      ctx.quadraticCurveTo(0.9 + cf * 1.4, (y0 + y1) / 2, cf * 0.3, y1);
     }
     ctx.closePath();
     ctx.restore();
@@ -582,6 +593,11 @@ const HAND_SHAPES = {
   grip: { c: [0.7, 0.78, 0.84, 0.88, 0.92], s: -0.3 },
   limp: { c: [0.15, 0.3, 0.35, 0.4, 0.45], s: 0.25 },
   rub: { c: [0.3, 0.45, 0.55, 0.62, 0.7], s: -0.2 },
+  // (2026-11-30, for her fight's acting: a hand raised to hush, a claw-curl for a hoot, a sleepy loose fall)
+  hush: { c: [0.5, [0, 0, 0.05], [0.1, 0.05, 0.1], [0.75, 0.9, 0.9], [0.8, 0.95, 0.95]], s: -0.1 },
+  claw: { c: [0.35, [0.55, 0.7, 0.5], [0.6, 0.72, 0.52], [0.62, 0.74, 0.54], [0.66, 0.78, 0.58]], s: 0.35 },
+  loose: { c: [0.2, [0.3, 0.3, 0.2], [0.35, 0.36, 0.24], [0.4, 0.42, 0.3], [0.45, 0.48, 0.34]], s: 0.1 },
+  clutch: { c: [0.6, [0.85, 0.9, 0.7], [0.9, 0.94, 0.74], [0.92, 0.96, 0.78], [0.94, 0.98, 0.82]], s: -0.35 },
 };
 function handTargets(m, a, dead, posed) {
   const test = m.handTest;
@@ -591,50 +607,86 @@ function handTargets(m, a, dead, posed) {
   if (posed) return posed;
   return { F: 'relaxed', N: 'grip' };
 }
+// (2026-11-30, more bones, as Lady Chanterelle's: every finger and the thumb in three joints, knuckle, middle
+// and tip, each on its own spring: the knuckle firmest, the tip loosest, so a finger curls in a wave from its
+// knuckle and its tip settles last. A shape's finger is one curl (shared out the way a hand curls) or
+// [knuckle, middle, tip] of its own.)
+const JOINT_SHARE = [1, 1, 0.85];
+const jointsOf = (v) => (Array.isArray(v) ? v : JOINT_SHARE.map((k) => v * k));
 function handRig(m, a, st, dt, dead, posed) {
   const tg = handTargets(m, a, dead, posed);
   const out = {};
   for (const side of ['F', 'N']) {
     const sh = HAND_SHAPES[tg[side]] ?? HAND_SHAPES.relaxed;
     const c = [];
+    const j = [];
     for (let i = 0; i < 5; i++) {
-      const k = i === 0 ? 60 : 64 + i * 12;
-      c.push(clamp(spring(st, `nqH${side}${i}`, sh.c[i], k, 2 * Math.sqrt(k) * 0.72, dt), -0.05, 1.05));
+      const goal = jointsOf(sh.c[i]);
+      const base = i === 0 ? 60 : 64 + i * 12;
+      const js = goal.map((g, q) => {
+        const k = base * [1.1, 0.85, 0.65][q];
+        return clamp(spring(st, `nqH${side}${i}_${q}`, g, k, 2 * Math.sqrt(k) * [0.74, 0.66, 0.6][q], dt), -0.08, 1.08);
+      });
+      j.push(js);
+      c.push((js[0] + js[1] + js[2] * 0.85) / 2.85);
     }
-    out[side] = { c, s: spring(st, `nqHs${side}`, sh.s, 120, 2 * Math.sqrt(120) * 0.75, dt) };
+    out[side] = { c, j, s: spring(st, `nqHs${side}`, sh.s, 120, 2 * Math.sqrt(120) * 0.75, dt) };
   }
   a.nqHands = out;
+  if (a.mo) a.mo.handsOut = out;
 }
+// One finger from its knuckle, along its three joints (2026-11-30, more bones): knuckle, middle and tip each fold
+// on their own toward the palm; seen from the back of the hand each bone shortens as it turns away and the
+// finger curves a little sideways as it curls; tapering to a round tip. `curl`: one number or [k, m, t].
 function digit(ctx, kx, ky0, ang, len, w0, w1, curl) {
+  const J = jointsOf(curl);
   const x0 = kx - Math.sin(ang) * w0 * 0.45;
   const y0 = ky0 - Math.cos(ang) * w0 * 0.45;
-  const th1 = curl * 1.4;
-  const th2 = th1 + curl * 1.65;
-  const seg1 = len * 0.55 * Math.cos(th1);
-  const seg2 = len * 0.45 * Math.cos(th2);
+  const th1 = J[0] * 1.35;
+  const th2 = th1 + J[1] * 1.6;
+  const th3 = th2 + J[2] * 1.1;
+  const L3 = [len * 0.44, len * 0.32, len * 0.24];
+  const seg = [L3[0] * Math.cos(th1), L3[1] * Math.cos(th2), L3[2] * Math.cos(th3)];
   const root = w0 * 0.45;
-  const ext = root + Math.max(w0 * 0.8, seg1 + Math.max(0, seg2));
-  const wt = mix(w1, w0 * 0.98, clamp(curl * 1.3, 0, 1));
+  const cu = clamp((J[0] + J[1] + J[2] * 0.85) / 2.85, 0, 1);
+  const wt = mix(w1, w0 * 0.98, clamp(cu * 1.3, 0, 1));
   const dx = Math.sin(ang);
   const dy = Math.cos(ang);
   const nx = dy;
   const ny = -dx;
-  const bendK = 0.08 + 0.22 * Math.sin(clamp(curl, 0, 1) * Math.PI);
-  const pts = [];
-  const N = 10;
-  const along = (u, sd) => {
-    const w = mix(w0, wt, u) / 2;
-    const bend = u * u * ext * bendK;
-    return [x0 + dx * ext * u - nx * bend + nx * w * sd, y0 + dy * ext * u - ny * bend + ny * w * sd];
+  const side = (q) => -Math.sin(q) * 0.2;
+  const cen = [[0, 0]];
+  let along = root;
+  let across = 0;
+  for (let q = 0; q < 3; q++) {
+    along = Math.max(along + seg[q], root + w0 * (0.3 + 0.25 * q));
+    across += L3[q] * side([th1, th2, th3][q]);
+    cen.push([along, across]);
+  }
+  const ext = cen[3][0];
+  const P = (u, v) => [x0 + dx * u + nx * v, y0 + dy * u + ny * v];
+  const N = 12;
+  const at = (f) => {
+    const t = f * 3;
+    const q = Math.min(2, Math.floor(t));
+    const r = t - q;
+    return [mix(cen[q][0], cen[q + 1][0], r), mix(cen[q][1], cen[q + 1][1], r)];
   };
-  for (let i = 0; i <= N; i++) pts.push(along(i / N, 1));
-  const tip = [x0 + dx * ext - nx * ext * bendK, y0 + dy * ext - ny * ext * bendK];
+  const pts = [];
+  const edge = (f, sd) => {
+    const [u, v] = at(f);
+    const w = mix(w0, wt, f) / 2;
+    return P(u, v + w * sd);
+  };
+  for (let i = 0; i <= N; i++) pts.push(edge(i / N, 1));
+  const [tu, tv] = at(1);
+  const tip = P(tu, tv);
   const ta = Math.atan2(ny, nx);
   for (let i = 1; i < 12; i++) {
     const t = ta + (Math.PI * i) / 12;
     pts.push([tip[0] + (Math.cos(t) * wt) / 2, tip[1] + (Math.sin(t) * wt) / 2]);
   }
-  for (let i = N; i >= 0; i--) pts.push(along(i / N, -1));
+  for (let i = N; i >= 0; i--) pts.push(edge(i / N, -1));
   const ba = ta + Math.PI;
   for (let i = 1; i < 12; i++) {
     const t = ba + (Math.PI * i) / 12;
@@ -643,8 +695,8 @@ function digit(ctx, kx, ky0, ang, len, w0, w1, curl) {
   ctx.moveTo(...pts[0]);
   for (const p of pts.slice(1)) ctx.lineTo(...p);
   ctx.closePath();
-  const sm = root + Math.max(0, seg1) * 0.98;
-  return { tip, ext, dx, dy, mid: [x0 + dx * sm, y0 + dy * sm] };
+  const [mu, mv] = cen[1];
+  return { tip, ext, dx, dy, mid: P(mu, mv), joint2: P(...cen[2]) };
 }
 const DIGITS = [
   { x: 0.47, len: 0.78, w: 0.41, ang: 0.07 },
@@ -685,7 +737,17 @@ function glove(ctx, a, mode, side) {
   const { hs, hd, cx, cy, r, ky } = H;
   ctx.save();
   ctx.transform(...hs.M);
+  // (the wrist's second way: the hand tipped toward or away from her, foreshortening it from the wrist)
+  const fx = clamp(a.parts?.[`wrist${side}`] ?? 0, -0.35, 0.35);
+  if (Math.abs(fx) > 1e-4) {
+    const wy = cy - r * 0.92;
+    ctx.translate(cx, wy);
+    ctx.transform(1, 0, fx * 0.18, 1 - Math.abs(fx) * 0.3, 0, 0);
+    ctx.translate(-cx, -wy);
+  }
   const sp = hd.s;
+  // (the forearm's twist turning the hand: the thumb coming round, the fingers bunching)
+  const tw = clamp(a.parts?.[`twist${side}`] ?? 0, -0.5, 0.5);
   const fist = clamp((hd.c[1] + hd.c[2] + hd.c[3] + hd.c[4]) / 4, 0, 1);
   const palm = () => {
     const kb = r * (0.08 + fist * 0.08);
@@ -697,14 +759,15 @@ function glove(ctx, a, mode, side) {
   };
   const fingerAt = (i) => {
     const f = DIGITS[i];
-    return { x: cx + f.x * r * (1 + sp * 0.12), y: ky - Math.abs(f.x) * r * 0.08, ang: f.ang * (1 + sp * 2.2) + sp * f.x * 0.25, len: f.len * r, w: f.w * r, curl: hd.c[i + 1] };
+    return { x: cx + f.x * r * (1 + sp * 0.12) * (1 - Math.abs(tw) * 0.3) - tw * r * 0.12, y: ky - Math.abs(f.x) * r * 0.08, ang: f.ang * (1 + sp * 2.2) + sp * f.x * 0.25, len: f.len * r, w: f.w * r, curl: hd.c[i + 1], joints: hd.j?.[i + 1] ?? hd.c[i + 1] };
   };
   const finger = (i) => {
     const f = fingerAt(i);
-    return digit(ctx, f.x, f.y, f.ang, f.len, f.w, f.w * 0.9, f.curl);
+    return digit(ctx, f.x, f.y, f.ang, f.len, f.w, f.w * 0.9, f.joints);
   };
   const tc = hd.c[0];
-  const thumb = () => digit(ctx, cx + r * 0.5, cy - r * 0.4, mix(0.75 + sp * 0.25, -0.55, clamp(tc, 0, 1)), r * 0.64 * (1 - tc * 0.12), r * 0.46, r * 0.4, tc * 0.35);
+  const tj = jointsOf(hd.j?.[0] ?? tc);
+  const thumb = () => digit(ctx, cx + r * (0.5 - tw * 0.5), cy - r * 0.4, mix(0.75 + sp * 0.25, -0.55, clamp(tj[0], 0, 1)), r * 0.64 * (1 - tc * 0.12), r * 0.46, r * 0.4, [tj[0] * 0.3, tj[1] * 0.4, tj[2] * 0.4]);
   const order = [3, 2, 1, 0];
   const pieces = [...order.map((i) => () => finger(i)), thumb, palm];
   const col = side === 'F' ? L.leather[2] : L.leather[1];
@@ -950,6 +1013,11 @@ function wing(ctx, a, mode, D, side) {
   const near = side === 'N';
   // (its part, wingF / wingN: + spreads it out and back from her shoulder)
   aboutPivot(ctx, x0, y0, (a.parts?.[`wing${side}`] ?? 0) * s);
+  // (2026-11-30, more bones: the wing bends where the flight feathers leave the coverts, wingN/F's second
+  // joint; drawn in a few bands about it)
+  const wch = a.parts?.[`wing${side}Chain`] ?? [0, 0];
+  const wbend = (wch[1] ?? 0) * s;
+  const body = () => {
   const outline = [[X(-1), y0 - 3], [X(8), y0 - 4.4], [X(15.6), y0 + 1.6], [X(18), y0 + 12], [X(16.6), y0 + 25], [X(13.4), y0 + 36], [X(9.6), y0 + 44], [X(7.4), y0 + 45], [X(5.4), y0 + 38], [X(2), y0 + 26], [X(-1.6), y0 + 12]];
   const shape = () => smooth(ctx, outline);
   shape();
@@ -1010,6 +1078,9 @@ function wing(ctx, a, mode, D, side) {
     glow(ctx, X(8), y0 + 44, 3, L.feather[0], 0.5);
     ctx.restore();
   }
+  };
+  if (Math.abs(wbend) < 0.01) body();
+  else bendDraw(ctx, [X(7), y0], [0, 1], [0, 18], [0, wbend], body, { soft: 3, ov: 0.4, steps: 1 });
   ctx.restore();
 }
 
@@ -1019,6 +1090,9 @@ function tail(ctx, a, mode, D) {
   ctx.save();
   ctx.translate(...root);
   ctx.rotate(0.62 + (a.parts?.tail ?? 0));
+  // (2026-11-30, more bones: the fan bends along itself at two joints, tail#1 and tail#2)
+  const tch = a.parts?.tailChain ?? [0, 0, 0];
+  const fan = () => {
   for (const ang of [-0.3, 0.3, -0.15, 0.15, 0]) {
     const len = 15.6 - Math.abs(ang) * 6;
     ctx.save();
@@ -1043,6 +1117,9 @@ function tail(ctx, a, mode, D) {
     }
     ctx.restore();
   }
+  };
+  if (Math.abs(tch[1] ?? 0) + Math.abs(tch[2] ?? 0) < 0.012) fan();
+  else bendDraw(ctx, [0, 0], [0, 1], [0, 5, 10], [0, tch[1] ?? 0, tch[2] ?? 0], fan, { soft: 2, ov: 0.3, steps: 1 });
   ctx.restore();
 }
 
@@ -1504,24 +1581,37 @@ function nightSparkles(ctx, a, mode, D, front) {
 // Every loose piece, by name, each on its own spring (bossart/parts.js says how to drive them). Angles in
 // radians about the part's own root, + clockwise on screen unless the doc says otherwise.
 export const NQ_PARTS = makeParts({
-  tuftL: { k: 150, z: 0.32, min: -0.9, max: 0.9, doc: 'left ear tuft about its root in her crown; - leans out, + droops in' },
-  tuftR: { k: 150, z: 0.32, min: -0.9, max: 0.9, doc: 'right ear tuft; + leans out, - droops in' },
-  sideL: { k: 90, z: 0.4, min: -0.25, max: 0.25, doc: 'left side lock about her temple' },
-  sideR: { k: 90, z: 0.4, min: -0.25, max: 0.25, doc: 'right side lock about her temple' },
-  fringe: { k: 110, z: 0.45, min: -0.25, max: 0.25, doc: 'the bangs about her crown' },
-  backHair: { k: 70, z: 0.4, min: -0.16, max: 0.16, doc: 'the bob behind her head about her crown' },
+  // (2026-11-30, more bones, as Lady Chanterelle's, and pinned the same way: hair stiff and well damped, only
+  // stirring; the tufts settle quickly)
+  tuftL: { k: 170, z: 0.45, min: -0.4, max: 0.4, chain: 2, lag: 0.4, seg: 0.1, doc: 'left ear tuft, two joints up from her crown; - leans out, + droops in' },
+  tuftR: { k: 170, z: 0.45, min: -0.4, max: 0.4, chain: 2, lag: 0.4, seg: 0.1, doc: 'right ear tuft, two joints; + leans out, - droops in' },
+  sideL: { k: 130, z: 0.6, min: -0.09, max: 0.09, chain: 3, lag: 0.35, seg: 0.06, doc: 'left side lock: three joints down from her temple' },
+  sideR: { k: 130, z: 0.6, min: -0.09, max: 0.09, chain: 3, lag: 0.35, seg: 0.06, doc: 'right side lock: three joints down from her temple' },
+  fringe: { k: 150, z: 0.6, min: -0.1, max: 0.1, doc: 'the crown and bangs about her crown' },
+  backHair: { k: 120, z: 0.65, min: -0.06, max: 0.06, doc: 'the bob behind her head about her crown' },
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [`fr${i}`, { k: 170 + (i % 4) * 12, z: 0.6, min: -0.07, max: 0.07, chain: 2, lag: 0.35, seg: 0.05, doc: `fringe lock ${i}: two joints, root to tip` }])),
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [`bh${i}`, { k: 120 + (i % 3) * 10, z: 0.65, min: -0.045, max: 0.045, chain: 3, lag: 0.3, seg: 0.035, doc: `back lock ${i}: three joints, crown to curled tip` }])),
+  wristN: { k: 120, z: 0.55, min: -0.3, max: 0.3, doc: 'her near wrist tipping the hand toward (+) or away (-)' },
+  wristF: { k: 120, z: 0.55, min: -0.3, max: 0.3, doc: 'her far wrist tipping the hand toward (+) or away (-)' },
+  twistN: { k: 100, z: 0.6, min: -0.5, max: 0.5, doc: 'her near forearm twisting, turning the hand' },
+  twistF: { k: 100, z: 0.6, min: -0.5, max: 0.5, doc: 'her far forearm twisting, turning the hand' },
   glasses: { k: 140, z: 0.35, min: -0.5, max: 0.5, doc: 'glasses tilt about her nose' },
   glassesY: { k: 120, z: 0.4, min: -2, max: 4, doc: 'glasses slide, head units, + down her nose' },
   cravat: { k: 80, z: 0.3, min: -0.6, max: 0.6, doc: 'the cravat ruffles swinging about the knot' },
-  tail: { k: 40, z: 0.44, min: -0.9, max: 0.9, doc: 'the tail fan about its root' },
+  tail: { k: 48, z: 0.5, min: -0.6, max: 0.6, chain: 3, lag: 0.45, seg: 0.16, doc: 'the tail fan: three joints along it (tail, tail#1, tail#2)' },
   coat: { k: 30, z: 0.42, min: -8, max: 8, doc: 'the coat tails swing, units sideways at the hem' },
-  wingF: { k: 90, z: 0.5, min: -0.5, max: 1.2, doc: 'far wing, + spreads out and back' },
-  wingN: { k: 90, z: 0.5, min: -0.5, max: 1.2, doc: 'near wing, + spreads out and back' },
+  wingF: { k: 90, z: 0.5, min: -0.5, max: 1.2, chain: 2, lag: 0.5, seg: 0.3, doc: 'far wing, + spreads out and back; wingF#1 its flight feathers bending at the coverts' },
+  wingN: { k: 90, z: 0.5, min: -0.5, max: 1.2, chain: 2, lag: 0.5, seg: 0.3, doc: 'near wing, + spreads out and back; wingN#1 its flight feathers bending' },
+  cape: { k: 100, z: 0.45, min: -0.6, max: 0.6, chain: 6, lag: 0.6, seg: 0.3, doc: 'the capelet row: six feathers along it, each lifting (+) a beat after the last' },
+  cuffN: { k: 140, z: 0.45, min: -0.4, max: 0.6, doc: 'her near feather cuff fluffing out (+)' },
+  cuffF: { k: 140, z: 0.45, min: -0.4, max: 0.6, doc: 'her far feather cuff fluffing out (+)' },
   staff: { k: 80, z: 0.7, min: -2, max: 2, doc: 'the staff turned in her fist' },
-  lamp: { k: 18, z: 0.28, min: -1.4, max: 1.4, doc: 'the lantern swinging on its hook' },
+  // (its swing a little quicker and better damped than it was: at k 18 it rang at the very pace of her stride,
+  // her steps rocking it up into her face, 2026-11-30)
+  lamp: { k: 34, z: 0.42, min: -1.4, max: 1.4, doc: 'the lantern swinging on its hook' },
   glow: { k: 30, z: 0.6, min: 0, max: 3, rest: 1, doc: 'the lantern light strength (1 normal)' },
   whistle: { k: 22, z: 0.22, min: -0.9, max: 0.9, doc: 'the whistle swinging on its chain from her top button' },
-  braid: { k: 40, z: 0.3, min: -0.4, max: 0.4, doc: 'her slim braid swinging about her temple' },
+  braid: { k: 90, z: 0.55, min: -0.2, max: 0.2, chain: 3, lag: 0.4, seg: 0.08, doc: 'her slim braid: three joints down from her temple' },
   sparkles: { k: 14, z: 0.9, min: 0, max: 3, rest: 1, doc: 'the ring of night sparkles round her (1 normal)' },
   glassChain: { k: 18, z: 0.22, min: -1, max: 1, doc: "the glasses' bead chain swaying (+ forward)" },
 });
@@ -1540,6 +1630,9 @@ function jolt(m, a, st, dt) {
   st.nqJV = (st.nqJV ?? 0) + kick;
   return clamp(spring(st, 'nqJ', 0, 170, 9.5, dt), -1, 1);
 }
+// her casts' poses (world/nightquill.js), and those a cutscene can ask her to act out by name
+const CASTS = ['hook', 'sweep', 'gaze', 'wings', 'shutter', 'swoop', 'swoophi', 'rounds', 'doze', 'yawn', 'plant'];
+const SCENE_POSES = new Set(CASTS);
 function pose(m, a, out) {
   const st = (a.mo.rig ??= {});
   const dt = clamp(a.dt ?? 0, 0, 0.05);
@@ -1579,8 +1672,49 @@ function pose(m, a, out) {
     face = 'yawn';
     hands = { F: 'relaxed', N: 'grip' };
   }
-  // Walking: a steady patrol, the lantern swinging
-  go({ shF: 10, elF: -14, shN: -12, elN: -62, head: -2, wing: 6 }, walk * (dead ? 0 : 1));
+  // Walking (2026-11-30, the player: "the walk cycle needs to be improved it looks stiff"): an owl's
+  // unhurried patrol, timed to her own steps (the gait's phase, never the clock): her body rolls a little
+  // over each foot as it takes her weight (a soft waddle), dips as it lands and rises as she passes over
+  // it, her head riding level a beat behind; her staff walks with her, swung forward and planted with each
+  // far step, the lantern swaying from it; her free arm swings easy and loose against her stride; her
+  // folded wings and feathers lift with each footfall
+  const wk = walk * (dead ? 0 : 1);
+  const gp = (a.tknightquillU ?? 0) * TAU;
+  // (taking her arms over quickly as the walk eases in: the plain walk's arm swing showing through at half
+  // weight lurched her staff out as she set off)
+  const wkA = Math.min(1, wk * 2.2);
+  if (wk > 0.001) {
+    const roll = Math.sin(gp);
+    const land = Math.cos(gp * 2);
+    const swing = Math.cos(gp - 0.2);
+    const plant = Math.sin(gp - 0.5);
+    go({
+      tilt: 3.5 + roll * 3.4,
+      pelvis: roll * 5,
+      waist: -roll * 3.2,
+      chest: -Math.sin(gp - 0.5) * 2.4 + 1,
+      neckR: roll * 2,
+      head: -2 - Math.sin(gp - 0.9) * 2.4 + land * 0.8,
+      lift: -0.008 + land * 0.011,
+      turnC: -swing * 0.06,
+      turnP: swing * 0.05,
+    }, wk);
+    go({
+      shF: 8 - swing * 22,
+      elF: -16 - (1 - Math.cos(gp - 0.6)) * 9,
+      hwF: -6 + swing * 6,
+      shrugF: 1.5 - swing * 1.2,
+      shN: -18 + plant * 3.5,
+      elN: -60 - plant * 2.5,
+      hwN: 4,
+      shrugN: 1.5 + swing * 1,
+      wing: 6 + Math.max(0, land) * 5,
+    }, wkA);
+    // (her staff walks with her like a walking stick: swung forward with each far step, then drawn back
+    // to her side as it plants; always forward of her idle hold, never back toward her face)
+    staffGoal = mix(staffGoal, -0.42 + (0.5 + 0.5 * plant) * 0.2, wkA);
+    hands ??= wk > 0.5 ? { N: 'grip', F: 'loose' } : null;
+  }
   // Fight idle: alert, the staff held out before her, the lantern raised to see you; wings half open
   if (fw > 0.01) {
     const fb = t * (TAU / 1.6);
@@ -1605,21 +1739,213 @@ function pose(m, a, out) {
     face = 'alert';
     staffGoal = 1.1;
   }
+  // (2026-11-30, a lazy owl's end lag: after the swing she follows through and sags, the crook drooping, her
+  // eyes heavy, before she gathers herself back up)
+  const swingLag = !dead && (ap.since ?? -1) >= 0 ? hold(ap.since, 0.18, 0.5, 1.05, 1.7) * (1 - (ap.strike ?? 0)) : 0;
+  if (swingLag > 0.01) {
+    go({ shN: -62, elN: -34, head: 10, tilt: 6, chest: 5, drop: 0.035, wing: 2, shF: 12, elF: -8, x: 0.012 }, swingLag);
+    staffGoal = mix(staffGoal, 0.7, swingLag);
+    if (swingLag > 0.5) face = 'drowsy';
+  }
+  // ---------- Her casts (world/nightquill.js) and a cutscene's own moments (2026-11-30): each its own pose on
+  // its own weight, each weight on its own soft spring (a pose arrives with a small bounce and leaves gently;
+  // one cast never swaps under another still fading). Each: an anticipation, the beat, a settle. Her small
+  // bones are cued with each (cue): her wrists and forearms, her cuffs, her capelet's feathers, her wing tips. ----------
+  const W = (key, goal, k = 46, zz = 0.62) => spring(st, `nqW_${key}`, goal, k, 2 * Math.sqrt(k) * zz, dt);
+  const cue = {};
+  const addCue = (k, v, w = 1) => {
+    cue[k] = (cue[k] ?? 0) + v * w;
+  };
+  let castWant = null;
+  let ccu = 0;
+  if (!dead && m.cast && m.castPose) {
+    castWant = m.castPose;
+    ccu = clamp((now - m.cast.t0) / Math.max(0.2, m.cast.dur), 0, 1);
+  } else if (!dead && m.phaseAt != null && now - m.phaseAt < 1.6) {
+    castWant = (m.mech?.phase ?? 1) >= 3 ? 'yawn' : 'shutter';
+    ccu = (now - m.phaseAt) / 1.6;
+  } else if (!dead && m.castTest) {
+    castWant = m.castTest;
+    ccu = ((now * 0.3) % 1 + 1) % 1;
+  } else if (!dead && m.cine?.act && SCENE_POSES.has(m.cine.act.move) && now >= m.cine.act.at && now < m.cine.act.at + m.cine.act.dur) {
+    castWant = m.cine.act.move;
+    ccu = (now - m.cine.act.at) / Math.max(0.2, m.cine.act.dur);
+  }
+  let glowGoal = null;
+  let wingsOut = 0;
+  let castLate = 0;
+  for (const name of CASTS) {
+    // (arriving softly, leaving slowly: a lazy owl lets a pose go in her own time)
+    const w = castWant === name ? W(`c_${name}`, 1, 30, 0.72) : W(`c_${name}`, 0, 14, 0.85);
+    if (Math.abs(w) < 0.002) continue;
+    const u = castWant === name ? ccu : 1;
+    const early = e2(u / 0.25);
+    const late = e2((u - 0.62) / 0.28);
+    const A = (pa, pb, k) => {
+      const o = {};
+      for (const key of new Set([...Object.keys(pa), ...Object.keys(pb)])) o[key] = mix(pa[key] ?? 0, pb[key] ?? 0, k);
+      return o;
+    };
+    let P = null;
+    let f = null;
+    let h = null;
+    if (name === 'hook') {
+      // the crook drawn back over her shoulder, the lantern swinging behind it; then swung round and down
+      P = A({ shN: 62, elN: -96, tilt: -8, head: -6, chest: -3, turnC: -0.26, wing: 22, drop: 0.03, shF: -20, elF: -50 }, { shN: -96, elN: -18, tilt: 10, head: 3, chest: 3, x: 0.03, turnC: 0.2, wing: 6, fxN: 0.1, shF: 10, elF: -30 }, late);
+      staffGoal = mix(-0.95, 1.2, late);
+      f = late > 0.3 ? 'hoot' : 'stern';
+      h = { N: 'clutch', F: late > 0.3 ? 'open' : 'claw' };
+      addCue('twistN', -0.3 + late * 0.6, w);
+      addCue('wristN', -0.2 + late * 0.4, w);
+      addCue('cuffN', late * 0.5, w);
+    } else if (name === 'sweep') {
+      // the lantern held out at arm's length and swept slowly round from behind her to before her, her body
+      // turning with it, her eyes on the light
+      const sw = e2((u - 0.18) / 0.72);
+      P = { shN: mix(18, -88, sw), elN: mix(-64, -26, sw), turnC: mix(-0.35, 0.3, sw), turnP: mix(-0.15, 0.12, sw), tilt: mix(-5, 6, sw), head: mix(-3, 2, sw), neckR: mix(-10, 8, sw), wing: 16, shF: -26, elF: -60, fyN: 0.06 * Math.sin(Math.PI * sw) };
+      staffGoal = mix(-0.3, 0.7, sw);
+      glowGoal = 1 + 1.4 * early;
+      f = 'stern';
+      h = { N: 'clutch', F: 'open' };
+      addCue('wristN', mix(-0.15, 0.25, sw), w);
+      addCue('twistN', mix(0.2, -0.3, sw), w);
+    } else if (name === 'gaze') {
+      // her head swivels right round, one way then the other (an owl's turn), hooting; then snaps front, eyes
+      // wide as they flash
+      const swiv = Math.sin(u * TAU * 1.5) * (1 - late);
+      P = { neckR: swiv * 26, head: -4 + Math.abs(swiv) * 10 - late * 8, tilt: swiv * 4, chest: -2, wing: 10 + late * 22, shF: -10, elF: -70, shN: -40, elN: -60 };
+      f = late > 0.2 ? 'alert' : 'hoot';
+      h = { N: 'grip', F: 'hush' };
+      addCue('cape', late * 0.5, w);
+    } else if (name === 'wings') {
+      // wings flung wide, up on her toes, every feather shaken out
+      const fl = Math.sin(u * TAU * 3) * (1 - late) * early;
+      P = { wing: 44 + fl * 6, shN: -42, elN: -40, shF: -48, elF: -30, lift: 0.035 * early, toeN: 10 * early, toeF: 10 * early, head: -6, chest: -4, tilt: -2 };
+      wingsOut = 1.1 * early * (1 - late * 0.4) + fl * 0.15;
+      f = 'hoot';
+      h = { N: 'grip', F: 'open' };
+      addCue('cape', 0.4 * early + fl * 0.3, w);
+      addCue('cuffF', 0.5 * early, w);
+    } else if (name === 'shutter') {
+      // the lantern brought close to her face, her far hand reaching round to shutter it; the light dies
+      P = { shN: -34, elN: -118, shF: -72 * early, elF: -64, reachF: 2 * early, head: 4 * early, tilt: 3, chest: 2, wing: 4 };
+      staffGoal = 0.2;
+      glowGoal = mix(1.2, 0.12, late);
+      f = late > 0.4 ? 'sleepy' : 'stern';
+      h = { N: 'clutch', F: late > 0.2 ? 'clutch' : 'open' };
+      addCue('wristF', 0.25 * early, w);
+      addCue('twistF', -0.3 * late, w);
+    } else if (name === 'swoop' || name === 'swoophi') {
+      // a crouch, then up off her feet with her wings spread, leaning into the swoop, and down again
+      const hi = name === 'swoophi';
+      const crouch = e2(u / 0.3) * (1 - e2((u - 0.3) / 0.12));
+      const air = Math.sin(Math.PI * clamp((u - 0.36) / 0.5, 0, 1));
+      P = { drop: 0.12 * crouch, tilt: 8 * crouch + 18 * air, hop: (hi ? 0.38 : 0.2) * air, wing: 14 + 40 * air, shN: -30 - 30 * air, elN: -50, shF: -40 * air, elF: -40, fyN: 0.2 * air, fyF: 0.24 * air, head: -6 * air };
+      wingsOut = 1.15 * air;
+      f = air > 0.3 ? 'alert' : 'stern';
+      h = { N: 'grip', F: 'open' };
+      addCue('cape', 0.5 * air, w);
+      addCue('tail', -0.3 * air, w);
+    } else if (name === 'rounds') {
+      // her lantern raised high, her head following its beam as it sweeps the floor; her far hand shading
+      // her eyes
+      const sc = Math.sin(u * TAU * 1.2);
+      P = { shN: -150, elN: -22, shF: -100, elF: -128, head: 2 + sc * 3, neckR: sc * 18, tilt: sc * 3, turnC: sc * 0.15, wing: 12, lift: 0.02 };
+      staffGoal = 1.15 + sc * 0.12;
+      glowGoal = 2.4;
+      f = 'alert';
+      h = { N: 'clutch', F: 'hush' };
+      addCue('wristN', sc * 0.2, w);
+    } else if (name === 'doze') {
+      // she nods off on her feet: sinking, swaying, her head dropping in nods; then HOO! she snaps awake,
+      // wings flaring, the staff thumped down
+      const sl = e2(u / 0.3) * (1 - late);
+      const nod = Math.max(0, Math.sin(u * TAU * 2.2)) * sl;
+      P = A({ drop: 0.07 * sl, head: 14 * sl + nod * 8, tilt: 4 * sl + Math.sin(u * TAU) * 2 * sl, chest: 5 * sl, wing: -6 * sl, shN: -20, elN: -50, shF: 8, elF: -10, x: Math.sin(u * TAU * 0.8) * 0.01 * sl }, { head: -10, tilt: -3, chest: -5, wing: 50, shN: -60, elN: -40, shF: -60, elF: -30, fyN: -0.05, hop: 0.06 }, late);
+      wingsOut = late * 1.2;
+      staffGoal = mix(-0.2, 0.1, late);
+      glowGoal = mix(0.6, 2.6, late);
+      f = late > 0.2 ? 'hoot' : sl > 0.6 ? 'sleepy' : 'drowsy';
+      h = { N: late > 0.2 ? 'clutch' : 'loose', F: late > 0.2 ? 'claw' : 'loose' };
+      addCue('cape', late * 0.6, w);
+      addCue('cuffN', late * 0.5, w);
+      addCue('cuffF', late * 0.5, w);
+    } else if (name === 'yawn') {
+      // a huge stretch: arms and wings up, head back, a yawn that rolls right through her
+      const y0 = Math.sin(Math.PI * clamp(u / 0.85, 0, 1));
+      P = { shF: -160 * y0, elF: -30, shN: -120 * y0 - 20, elN: -40, head: -14 * y0, chest: -6 * y0, tilt: -2, wing: 34 * y0, toeN: 8 * y0, toeF: 8 * y0, lift: 0.02 * y0 };
+      wingsOut = 0.6 * y0;
+      f = y0 > 0.3 ? 'yawn' : 'drowsy';
+      h = { N: 'grip', F: 'loose' };
+      addCue('wristF', -0.3 * y0, w);
+    } else if (name === 'plant') {
+      // the staff raised high, then planted, its lantern set down: the last light
+      P = A({ shN: -150, elN: -30, head: -6, chest: -3, wing: 20, shF: -30, elF: -60, tilt: -3 }, { shN: -42, elN: -14, head: 4, chest: 3, drop: 0.07, tilt: 6, wing: 10, shF: 6, elF: -20, fyN: -0.04 }, late);
+      staffGoal = mix(0.9, -0.6, late);
+      glowGoal = mix(1.6, 2.8, late);
+      f = late > 0.3 ? 'stern' : 'alert';
+      h = { N: 'clutch', F: 'open' };
+      addCue('cuffN', late * 0.4, w);
+    }
+    if (P) go(P, clamp(w, 0, 1.15));
+    if (w > 0.45) {
+      if (f) face = f;
+      if (h) hands = h;
+    }
+    castLate = Math.max(castLate, late * clamp(w, 0, 1));
+  }
+  // ---------- Her end lags (2026-11-30, the player: "she needs few end lags since its a lazy owl"): after a
+  // cast she lingers, then slumps out of it, slowly: a sigh and a droop; after a flight or a flurry an eye rubbed
+  // with her free hand; after the lantern work she leans on her staff and a small yawn escapes her ----------
+  // (her rig notices a cast ending on its own: the pose she was in, and when)
+  if (m.cast && m.castPose) st.nqLastCast = m.castPose;
+  else if (st.nqLastCast) {
+    st.nqLag = { pose: st.nqLastCast, at: now, dur: 1.6 };
+    st.nqLastCast = null;
+  }
+  if (st.nqLag && now > st.nqLag.at + st.nqLag.dur) st.nqLag = null;
+  const lag = st.nqLag;
+  if (!dead && lag && !castWant) {
+    const lt = now - lag.at;
+    const k = hold(lt, 0.15, 0.55, lag.dur - 0.55, lag.dur);
+    const kind = ['swoop', 'swoophi', 'wings', 'doze', 'gaze'].includes(lag.pose) ? 'rub' : ['sweep', 'rounds', 'plant', 'shutter', 'hook'].includes(lag.pose) ? 'lean' : 'sigh';
+    if (kind === 'rub') {
+      const rub = Math.sin(lt * 9) * hold(lt, 0.4, 0.6, lag.dur - 0.7, lag.dur - 0.4);
+      go({ shF: -126, elF: -142 + rub * 8, head: 8, tilt: 5, chest: 4, drop: 0.025, wing: -2, shN: -30, elN: -60, neckR: 4 }, k);
+      if (k > 0.5) {
+        face = 'sleepy';
+        hands = { N: 'grip', F: 'loose' };
+      }
+    } else if (kind === 'lean') {
+      const yw = hold(lt, 0.5, 0.75, 1.0, 1.25);
+      go({ shN: -32, elN: -72, tilt: 7, head: 9 - yw * 14, chest: 4 - yw * 5, drop: 0.03, wing: -3 + yw * 10, shF: 6 - yw * 60, elF: -12 }, k);
+      staffGoal = mix(staffGoal, -0.25, k);
+      if (k > 0.5) face = yw > 0.4 ? 'yawn' : 'drowsy';
+    } else {
+      const sg = Math.sin(Math.PI * clamp(lt / 0.8, 0, 1));
+      go({ shrugN: 4 * sg - 3, shrugF: 4 * sg - 3, head: 11, tilt: 4, chest: 5 - sg * 3, drop: 0.035, wing: -4, shN: -20, elN: -56, shF: 10, elF: -6 }, k);
+      if (k > 0.5) face = 'drowsy';
+    }
+  }
   if (dead) face = 'dizzy';
   else if (hurt) face = 'hurt';
   if (face) q.face = face;
   if (m.faceTest && FACES.includes(m.faceTest)) q.face = m.faceTest;
   if (m.sayMouth) q.mouth = m.sayMouth;
+  if (a.mo) a.mo.faceOut = q.face;
+  // (her face on its bones, eased toward the face she's making: head.js faceBones)
+  faceBones(st, q, t, dt);
+  if (a.mo) a.mo.faceBonesOut = q.bones;
   handRig(m, a, st, dt, dead, hands);
   q.jig = jolt(m, a, st, dt);
-  const lean = br * 0.25 + walk * Math.sin(t * 7) * 1.1 + (out.x ?? 0) * 20 + (out.tilt ?? 0) * 0.1;
+  const lean = br * 0.25 + walk * Math.sin(gp) * 1.1 + (out.x ?? 0) * 20 + (out.tilt ?? 0) * 0.1;
   for (let i = 0; i <= GORES; i++) spring(st, `nqG${i}`, lean * (0.6 + 0.5 * Math.sin((i / GORES) * Math.PI)), 48 - i * 1.6, 6.6, dt);
   a.nqBell = q.jig;
   a.nqCape = spring(st, 'nqCp', lean * 0.8, 38, 5.6, dt);
   // her parts: each piece's follow-through, then any animation's own goals (goal.<part> above, or m.parts)
   const jig = q.jig;
   const perk = fw * 0.16 + jolt2 * 0.4 - nod * 0.3 - yawn * 0.1;
-  const step = walk * Math.sin(t * 7);
+  const step = walk * Math.sin(gp);
   // (now and then a tuft twitches on its own)
   const tw = Math.floor((t + (m.uid % 7)) / 4.7);
   if (st.nqTw !== tw && calm > 0.5) NQ_PARTS.kick(st, tw % 2 ? 'tuftL' : 'tuftR', tw % 2 ? -5 : 5);
@@ -1639,7 +1965,8 @@ function pose(m, a, out) {
     wingF: fw * 0.06 + (ap.antic ?? 0) * 0.2,
     wingN: fw * 0.06 + (ap.antic ?? 0) * 0.2,
     staff: staffGoal,
-    lamp: -(out.x ?? 0) * 8 - step * 0.25 - (st.pt_staff ?? 0) * 0.4,
+    // (walking, only a gentle sway: pushed in time with each step, it rocked up into her face)
+    lamp: -(out.x ?? 0) * (8 - walk * 6) - step * 0.07 - (st.pt_staff ?? 0) * 0.4 - walk * 0.06,
     glow: 1 + fw * 0.25,
     whistle: -lean * 0.06 - step * 0.3 + jig * 0.2,
     braid: -lean * 0.02 + jig * 0.06 + step * 0.04,
@@ -1647,12 +1974,56 @@ function pose(m, a, out) {
     glassChain: -lean * 0.08 - step * 0.35 + nod * 0.4,
   };
   if (face === 'hoot') goal.glow = 1.6;
+  if (glowGoal != null) goal.glow = glowGoal;
+  // (2026-11-30, more bones: her wrists, forearms, cuffs, capelet and wing tips, from her pose and her casts'
+  // cues; her pinned hair only stirring)
+  Object.assign(goal, {
+    wristN: (out.hwN ?? 0) * 0.006 + (cue.wristN ?? 0),
+    wristF: cue.wristF ?? 0,
+    twistN: ((out.elN ?? -90) + 90) * -0.003 + (ap.strike ?? 0) * 0.3 + (cue.twistN ?? 0),
+    twistF: ((out.elF ?? -90) + 90) * -0.002 + (cue.twistF ?? 0),
+    cuffN: jig * 0.3 + Math.abs(step) * 0.15 + (cue.cuffN ?? 0),
+    cuffF: -jig * 0.25 + Math.abs(step) * 0.15 + (cue.cuffF ?? 0),
+    cape: step * 0.2 + jig * 0.3 + br * 0.05 + (cue.cape ?? 0),
+    ...Object.fromEntries([1, 2, 3, 4, 5].map((i) => [`cape#${i}`, Math.sin(t * 2.2 - i * 0.8) * 0.04])),
+    tail: goal.tail + (cue.tail ?? 0),
+    // (the tail and wing tips bend only when she moves or a cast asks: drawn in bands, so never idly)
+    'tail#1': step * 0.06 + (cue.tail ?? 0) * 0.4,
+    'tail#2': step * 0.05 + (cue.tail ?? 0) * 0.3,
+    wingF: goal.wingF + wingsOut,
+    wingN: goal.wingN + wingsOut,
+    'wingF#1': -wingsOut * 0.25,
+    'wingN#1': -wingsOut * 0.25,
+    ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((i) => {
+      const g = (-lean * 0.012 - (out.head ?? 0) * 0.008 + jig * 0.04) * 0.35;
+      return [[`fr${i}`, g + Math.sin(t * 1.3 + i * 0.9) * 0.01], [`fr${i}#1`, g * 0.6 + Math.sin(t * 1.7 + i * 1.3) * 0.014]];
+    })),
+    ...Object.fromEntries([0, 1, 2, 3, 4, 5].flatMap((i) => {
+      const sd = i < 3 ? -1 : 1;
+      const g = (lean * 0.02 * sd + step * 0.04 + jig * 0.05 - (out.neckR ?? 0) * 0.006) * 0.25;
+      return [[`bh${i}`, g + Math.sin(t * 1.1 + i) * 0.008], [`bh${i}#1`, g * 0.6 + Math.sin(t * 1.3 - 0.8 + i) * 0.01], [`bh${i}#2`, g * 0.4 + Math.sin(t * 1.3 - 1.6 + i) * 0.01]];
+    })),
+    'sideL#1': Math.sin(t * 1.4) * 0.012,
+    'sideL#2': Math.sin(t * 1.4 - 0.8) * 0.016,
+    'sideR#1': Math.sin(t * 1.4 + 1) * 0.012,
+    'sideR#2': Math.sin(t * 1.4 + 0.2) * 0.016,
+    'braid#1': Math.sin(t * 1.5) * 0.03 + step * 0.03,
+    'braid#2': Math.sin(t * 1.5 - 0.7) * 0.04 + step * 0.03,
+    'tuftL#1': -perk * 0.3 + Math.sin(t * 2) * 0.02,
+    'tuftR#1': perk * 0.3 + Math.sin(t * 2 + 1) * 0.02,
+  });
+  // (a cast's big beat tosses her feathers: the capelet, the cuffs, a lantern swing)
+  const beat = castLate > 0.35 || (ap.strike ?? 0) > 0.35;
+  if (beat && !st.nqBeat && !dead) for (const [n, v] of [['cape', 2.4], ['cuffN', 2], ['cuffF', 1.6], ['lamp', 3], ['tuftL', -1.2], ['tuftR', 1.2], ['tail', 1.4]]) NQ_PARTS.kick(st, n, v);
+  st.nqBeat = beat;
   a.parts = NQ_PARTS.step(m, a, st, goal, dt);
   q.sway = spring(st, 'nqSw', -lean * 0.04, 34, 6, dt);
 }
 
 const DRESS = {
   id: 'nightquill',
+  // (a lazy owl's shuffle: her feet lift lower than the kid walk's, never flicking up behind her)
+  kick: 0.13,
   skin: { lt: L.skin[0], base: L.skin[1], sh: L.skin[2], deep: L.skin[3], ink: INK, guides: false, out: LW },
   liveHead: true,
   liveWings: true,

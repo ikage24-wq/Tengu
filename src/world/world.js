@@ -967,7 +967,8 @@ export function updateWorld(world, dt, input) {
   } else if (!(pressed.has('ArrowUp') && interact(world))) {
     // (A thief is light on her feet: she runs THIEF_FEET faster. Yours only: the crowd's thieves walk
     // with their groups.)
-    const feet = JOBS[char.job]?.family === 'thief' ? THIEF_FEET : 1;
+    // (drowsy from a boss's yawn: slow for a while, world/nightquill.js)
+    const feet = (JOBS[char.job]?.family === 'thief' ? THIEF_FEET : 1) * (world.body.drowsyUntil > world.now ? 0.55 : 1);
     stepBody(world.body, world.map, bodyIntent, dt, { ...world.stats, speed: world.stats.speed * feet, wade: WADE, ...(streaming ? { speed: world.stats.speed * BARRAGE_WALK * feet } : null), ...(ride ?? null), rider: true });
   }
   if (aloft && !world.riding && !rooted && (pressed.has('Space') || pressed.has('AltLeft') || pressed.has('AltRight'))) flutterJump(world, intent);

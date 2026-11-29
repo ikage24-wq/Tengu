@@ -45,6 +45,8 @@ export const LOOK_HOLD = { overdue: 0.9, books: 0.8, study: 0.9, bookmark: 0.7, 
   vvRunner: 0.8, vvTea: 0.8, vvInspect: 0.8, vvPour: 0.8, vvDust: 0.8, vvDustLow: 0.8, vvKeys: 0.8, vvPolish: 1, vvRules: 1.1,
   // (Lady Chanterelle's: render/chanterelle/looks.js CH_HOLD)
   chJab: 1.1, chTsk: 1.5, chSpore: 1.2, chTruffle: 1.4, chMound: 1.3, chJudge: 2.2, chTip: 1.4, chCrop: 1.2,
+  // (Warden Nightquill's: render/nightquill/looks.js NQ_HOLD)
+  nqHook: 1.1, nqSweep: 1.2, nqGaze: 1.3, nqFeather: 1, nqPool: 0.8, nqDark: 0.6, nqSwoopLo: 1.2, nqSwoopHi: 1.2, nqBeam: 0.9, nqHoo: 1.4, nqYawn: 1.4, nqLast: 1.5,
   // (Lady Marigold's new fight: render/hostess/looks.js HOSTESS_HOLD)
   mgCards: 0.8, mgPartners: 0.8, mgSteps: 0.7, mgToes: 0.8, mgLanterns: 0.8, mgBloom: 1.3, mgTwelve: 1.2,
   // (the Mirror Twins': render/twins/looks.js TWINS_HOLD)
