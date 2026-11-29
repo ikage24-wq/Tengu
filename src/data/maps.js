@@ -1269,33 +1269,31 @@ Object.assign(MAPS, {
     spawns: [...packAt('a', 470, 300, 'rootling', 'sporecap'), ...packAt('b', 400, 540, 'rootling', 'leafling', 'rootling'), ...packAt('c', 1110, 790, 'rootling', 'sporecap', 'rootling'), ...packAt('d', 1080, 1040, 'sporecap', 'rootling', 'sporecap')],
   },
 
-  // Capper's Garden (remade 2026-11-18; art in render/hollowrooms.js): a root chamber under the trunk
-  // where the Myconid Queen keeps her garden, lit pink by it. Root shelves step up both earthen walls
-  // (the high ones hang from the roots above), and her great mushroom stands in the middle, its broad
-  // cap the middle ledge; bounce caps throw you up out of her Pouch Burst.
+  // Lady Chanterelle's Kitchen Garden (rebuilt 2026-11-29 from the player's OK'd concept, in place of Capper's
+  // Garden; art in render/kitchengarden/): a root cellar under the oldest tree where the prim badger keeps
+  // her garden, tidy to a fault, for visitors who never come: her potting shed in the west root wall (the way
+  // in), her raised beds up the back wall (GOOD and BAD! stakes), tea laid for two (one cup never used), the
+  // drying rack and the root door east. Flat and open, laid like the boss test room she was tuned in
+  // (tools/zz-bossroom.html): her whole fight is played on its floor, a low shelf at each end. The light of
+  // her day turns with her phases (map.kgDay, world/chanterelle.js).
   hollow2: {
-    id: 'hollow2', name: "Capper's Garden", theme: 'hollow', town: 'crag', dungeon: 'hollow',
+    id: 'hollow2', name: "Chanterelle's Kitchen Garden", theme: 'hollow', town: 'crag', dungeon: 'hollow',
     ...lay({
       width: 1400, ground: 540,
       ledges: [
-        { x: 60, y: 460, w: 230, root: 'left' }, { x: 60, y: 380, w: 160, root: 'left' }, { x: 170, y: 300, w: 210, hang: true },
-        { x: 1110, y: 460, w: 230, root: 'right' }, { x: 1180, y: 380, w: 160, root: 'right' }, { x: 1020, y: 300, w: 210, hang: true },
-        // (The great mushroom's cap: the mushroom draws it.)
-        { x: 600, y: 320, w: 200, bare: true },
-        { x: 90, y: 220, w: 100, hang: true },
+        { x: 60, y: 450, w: 220, noRope: true, style: 'kgShelf' },
+        { x: 1120, y: 450, w: 220, noRope: true, style: 'kgRack' },
       ],
-      zones: [{ name: "Capper's Garden", color: '#ffb0d0', mobs: [] }],
+      zones: [{ name: "Chanterelle's Kitchen Garden", color: '#ffd270', mobs: [] }],
     }),
-    look: { painted: 'rootroom', glow: '#ff9ec8', glowAt: [700, 540], sky: ['#4a2a5a', '#8a4a80', '#d890b8'], far: '#5a3460', mid: '#8a5480', midTrim: '#c890b8', material: 'rootfloor', islands: 'rootshelf', ropes: 'root', props: [], clouds: false, critters: ['firefly'], light: 'grove', drift: 'spore', shrooms: ['#ff9ec8', '#ffd0e8', '#c9a6ff'] },
-    bouncers: [{ x: 440 }, { x: 960 }],
-    deco: [['rootwall', 30, 0], ['rootwall', 1370, 1], ['rootceiling', 210, 0, 96, { under: true }], ['rootceiling', 630, 1, 96, { under: true }], ['rootceiling', 1050, 2, 96, { under: true }], ['rootceiling', 1470, 3, 96, { under: true }], ['greatcap', 700]],
+    look: { sky: ['#22141a', '#3e2620', '#6a4430'], far: '#3e2620', mid: '#5a3a28', midTrim: '#ffd270', painted: 'kitchengarden', floor: 'painted', islands: 'kgShelf', ropes: 'root', ceiling: null, clouds: false, props: [], critters: [], light: 'kitchengarden', drift: false },
     portals: [
       { id: 'west', x: 40, y: 540, to: 'hollow1', toPortal: 'east' },
       { id: 'east', x: 1360, y: 540, to: 'hollow3', toPortal: 'west', sealed: true },
     ],
     objects: [],
     npcs: [],
-    spawns: [{ mob: 'mothercapper', x: 760, y: 540 }],
+    spawns: [{ mob: 'chanterelle', x: 900, y: 540 }],
   },
 
   // Bramble Tunnels (rebuilt 2026-11-29 for the Hollow's remake, from the player's OK'd concept:
@@ -1437,8 +1435,6 @@ Object.assign(MAPS, {
   },
 });
 
-// (Up the great mushroom's stalk in Capper's Garden you climb a vine, not a root.)
-for (const r of MAPS.hollow2.ropes) if (r.x === 700) r.style = 'vine';
 
 // ---------- Moonlit Manor (the levels 15-20 group dungeon, docs/design/moonlit-manor.md) ----------
 //

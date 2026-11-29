@@ -106,15 +106,16 @@ test('Gnarlroot says a word with every move, hugs from 60%, and at a third holds
   assert.ok(g.hp <= 0, 'the fight is over');
 });
 
-test('the Myconid Queen puts the lights out at 70%, and every freed Sprout cheers the group on', () => {
+// (2026-11-29: the Myconid Queen's room is Lady Chanterelle's Kitchen Garden now; the Queen's lights-out went
+// with her. The Sprouts' cheer still counts against whoever keeps the room.)
+test('Lady Chanterelle keeps her Kitchen Garden, and every freed Sprout cheers the group on', () => {
   const w = run();
   loadMap(w, 'hollow2', 'west');
-  const q = w.mobs.find((m) => m.def.id === 'mothercapper');
+  const q = w.mobs.find((m) => m.def.id === 'chanterelle');
+  assert.ok(q, 'she is in her garden');
   q.engaged = true;
   q.threat = { you: 10 };
-  q.hp = q.def.hp * 0.65;
   step(w, 0.1);
-  assert.ok(w.dungeon.room.darkUntil > w.now, 'lights out');
   const plain = noteHit(w, q, { damage: 100, party: null });
   w.dungeon.cheer = 4;
   const cheered = noteHit(w, q, { damage: 100, party: null });

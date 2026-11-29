@@ -20,6 +20,7 @@ import { drawLibraryLedge } from './library/index.js';
 import { drawCanopyLedge } from './canopydoor/index.js';
 import { drawBrambleLedge } from './brambletunnels/index.js';
 import { drawRootGateLedge } from './rootgate/index.js';
+import { drawKitchenLedge } from './kitchengarden/index.js';
 import { drawCoralShelf, drawKelpRock, drawAbyssLedge, drawTank } from './aquapalace.js';
 import { drawBooth, drawTrestle, drawGondola, drawPony, drawCarousel, drawFunFloor } from './fairground.js';
 import { drawStarBalcony, drawGantry, drawPlanet } from './starlight.js';
@@ -2640,6 +2641,8 @@ export function drawIsland(ctx, theme, p, cam, time, pi, look = null, map = null
     else if (style === 'btRoot' || style === 'btEarth') drawBrambleLedge(ctx, x, y, w, style);
     // (the Root Gate's root shelves and sap lily pads, render/rootgate/)
     else if (style === 'rgShelf' || style === 'rgPad') drawRootGateLedge(ctx, x, y, w, style, time);
+    // (Lady Chanterelle's potting shelf and drying rack, render/kitchengarden/)
+    else if (style === 'kgShelf' || style === 'kgRack') drawKitchenLedge(ctx, x, y, w, style);
     else if (style === 'coral') drawCoralShelf(ctx, x, y, w, time, pi, map, cam);
     else if (style === 'kelprock') drawKelpRock(ctx, x, y, w, time, pi, map, cam);
     else if (style === 'abyss') drawAbyssLedge(ctx, x, y, w, time, pi, map, cam);

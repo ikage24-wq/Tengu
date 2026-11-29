@@ -1170,8 +1170,155 @@ function trowel(ctx, a, mode) {
     ctx.beginPath();
     ctx.ellipse(-s * 0.9, s * 3.4, s * 0.35, s * 1.1, 0.2, 0, TAU);
     ctx.fill();
+    // (where its blade's tip and heel are on screen this frame, for her swing's smear: swingFx)
+    if (a.mo?.rig && typeof ctx.getTransform === 'function') {
+      const M = ctx.getTransform();
+      const at = (px, py) => [M.a * px + M.c * py + M.e, M.b * px + M.d * py + M.f];
+      a.mo.rig.chBlade = [...at(0, s * 8.6), ...at(0, s * 2.2)];
+    }
   }
   ctx.restore();
+}
+// ---------- Her swing's effect (2026-11-29, "polish the attack effects"): as her trowel jabs out, a smear of
+// light trails its blade (a ribbon over where the blade has just been, brightest at its edge, fading behind);
+// at full reach a little burst at its tip (a star, soil crumbs and rust sparks flying, a puff of dust), all
+// eased out over the blow. Drawn over her, in her own frame. ----------
+function swingFx(ctx, m, a) {
+  const st = a.mo?.rig;
+  if (!st || typeof ctx.getTransform !== 'function') return;
+  const ap = a.ph ?? {};
+  const since = ap.since ?? -1;
+  const live = since >= 0 && since < 0.42 && m.hp > 0;
+  if (!live) {
+    st.chTrail = null;
+    st.chImpact = null;
+    return;
+  }
+  const T0 = ctx.getTransform();
+  const det = T0.a * T0.d - T0.b * T0.c;
+  if (!det) return;
+  // (the frame's matrix inverted by hand: screen points back into her frame)
+  const loc = (px, py) => {
+    const qx = px - T0.e;
+    const qy = py - T0.f;
+    return [(T0.d * qx - T0.c * qy) / det, (-T0.b * qx + T0.a * qy) / det];
+  };
+  const tr = (st.chTrail ??= []);
+  const bl = st.chBlade;
+  if (bl && since < 0.26 && (!tr.length || tr[tr.length - 1].t !== a.now)) {
+    const [tx, ty] = loc(bl[0], bl[1]);
+    const [hx, hy] = loc(bl[2], bl[3]);
+    tr.push({ t: a.now, tx, ty, hx, hy });
+  }
+  while (tr.length && a.now - tr[0].t > 0.11) tr.shift();
+  // the smear: a ribbon between the blade's tip and heel over its last moments, fading back
+  if (tr.length >= 2) {
+    const fadeOut = 1 - clamp((since - 0.18) / 0.14, 0, 1);
+    for (let i = 1; i < tr.length; i++) {
+      const q0 = tr[i - 1];
+      const q1 = tr[i];
+      const k = i / (tr.length - 1);
+      const m0 = (q) => [mix(q.hx, q.tx, -0.25), mix(q.hy, q.ty, -0.25)];
+      const [ax, ay] = m0(q0);
+      const [bx, by] = m0(q1);
+      ctx.save();
+      ctx.globalAlpha *= fadeOut * (0.25 + 0.75 * k);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(q0.tx, q0.ty);
+      ctx.lineTo(q1.tx, q1.ty);
+      ctx.lineTo(bx, by);
+      ctx.closePath();
+      const g = ctx.createLinearGradient(bx, by, q1.tx, q1.ty);
+      g.addColorStop(0, 'rgba(255,226,180,0)');
+      g.addColorStop(0.55, 'rgba(255,232,196,0.6)');
+      g.addColorStop(1, 'rgba(255,255,250,1)');
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.restore();
+    }
+    // its bright leading edge
+    const q = tr[tr.length - 1];
+    ctx.save();
+    ctx.globalAlpha *= fadeOut;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,250,236,0.9)';
+    ctx.lineWidth = Math.hypot(q.tx - q.hx, q.ty - q.hy) * 0.14;
+    ctx.beginPath();
+    ctx.moveTo(tr[0].tx, tr[0].ty);
+    for (const p of tr.slice(1)) ctx.lineTo(p.tx, p.ty);
+    ctx.stroke();
+    ctx.restore();
+  }
+  // the burst at full reach
+  if (since >= 0.07 && !st.chImpact && tr.length) {
+    const q = tr[tr.length - 1];
+    st.chImpact = { x: q.tx, y: q.ty, L: Math.hypot(q.tx - q.hx, q.ty - q.hy), dx: Math.sign(q.tx - q.hx) || 1 };
+  }
+  const im = st.chImpact;
+  if (im) {
+    const u = clamp((since - 0.07) / 0.35, 0, 1);
+    const L = im.L;
+    const fl = clamp(u / 0.08, 0, 1) * (1 - clamp((u - 0.12) / 0.3, 0, 1));
+    if (fl > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= fl;
+      const gl = ctx.createRadialGradient(im.x, im.y, 0, im.x, im.y, L * 1.4);
+      gl.addColorStop(0, 'rgba(255,240,200,1)');
+      gl.addColorStop(1, 'rgba(255,244,214,0)');
+      ctx.fillStyle = gl;
+      ctx.fillRect(im.x - L * 1.4, im.y - L * 1.4, L * 2.8, L * 2.8);
+      ctx.translate(im.x, im.y);
+      ctx.rotate(u * 1.2);
+      ctx.fillStyle = 'rgba(255,255,250,0.95)';
+      for (let i = 0; i < 8; i++) {
+        const R = L * (0.55 + 0.55 * clamp(u / 0.15, 0, 1)) * (i % 2 ? 0.6 : 1);
+        const w = L * 0.09;
+        ctx.rotate(TAU / 8);
+        ctx.beginPath();
+        ctx.moveTo(0, -w);
+        ctx.quadraticCurveTo(R * 0.5, -w * 0.5, R, 0);
+        ctx.quadraticCurveTo(R * 0.5, w * 0.5, 0, w);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    // soil crumbs and rust sparks flying on, falling
+    for (let i = 0; i < 16; i++) {
+      const v = clamp(u * 1.3 - ((i * 0.37) % 1) * 0.25, 0, 1);
+      if (v <= 0 || v >= 1) continue;
+      const an = -1 + (i / 15) * 1.7;
+      const d = L * (0.4 + v * (1.3 + (i % 3) * 0.5));
+      const px = im.x + im.dx * Math.cos(an) * d;
+      const py = im.y + Math.sin(an) * d + v * v * L * 1.6;
+      ctx.save();
+      ctx.globalAlpha *= 1 - v;
+      ctx.beginPath();
+      if (i % 3 === 0) {
+        ctx.ellipse(px, py, L * 0.09, L * 0.09, 0, 0, TAU);
+        ctx.fillStyle = '#ffe2a0';
+      } else {
+        ctx.ellipse(px, py, L * 0.11, L * 0.09, v * 4, 0, TAU);
+        ctx.fillStyle = i % 2 ? '#82593a' : '#b0825a';
+      }
+      ctx.fill();
+      ctx.restore();
+    }
+    // a puff of dust
+    const pv = clamp((u - 0.05) / 0.9, 0, 1);
+    if (pv > 0 && pv < 1) {
+      ctx.save();
+      ctx.globalAlpha *= (1 - pv) * 0.85;
+      for (const [ox, oy, k, c] of [[0, 0.06, 1, '#d8b48a'], [0.5, 0.26, 0.7, '#d8b48a'], [-0.4, 0.3, 0.65, '#d8b48a'], [0, 0, 0.9, '#f6e8d0'], [0.5, 0.2, 0.62, '#f6e8d0'], [-0.4, 0.24, 0.58, '#f6e8d0']]) {
+        ctx.beginPath();
+        ctx.ellipse(im.x + im.dx * (ox + pv * 0.6) * L, im.y + (oy - pv * 0.3) * L, L * k * (0.3 + pv * 0.45), L * k * (0.25 + pv * 0.38), 0, 0, TAU);
+        ctx.fillStyle = c;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
 }
 function trug(ctx, a, mode, D) {
   // (2026-11-29, the player: "it should be rigged fingers holding the basket"): out of a fight its handle runs
@@ -2250,6 +2397,7 @@ rig.draw = (ctx, m, a) => {
   ctx.translate(0, DROP);
   a.gaitScale = BIGK;
   draw0(ctx, m, a);
+  swingFx(ctx, m, a);
   ctx.restore();
 };
 rig.w = Math.round(rig.w * BIGK * 1.3);

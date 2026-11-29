@@ -1408,13 +1408,13 @@ export const HOLLOW_BOSS_SCENES = {
 // Each key has a few lines; one is picked.
 export const HOLLOW_RADIO = {
   'enter:hollow1': ["In through the knothole and down the trunk. Hear those bark trumpets? Stand by one and wait. He talks slow.", 'The roots carry my voice. His too, if you listen long enough.'],
-  'enter:hollow2': ['The Myconid Queen keeps a garden there. A pantry, she calls it. She counts every seed.'],
+  'enter:hollow2': ["Lady Chanterelle's kitchen garden. Wipe your paws. She WILL notice.", 'She lays tea for two every afternoon. Nobody has ever come for the second cup.'],
   'enter:hollow3': ['His tossing in his sleep caught the little Sprouts in bramble. Untangle them and they will cheer you on!', 'Follow the mugwort leaves down. The spore pools at the bottom lift you back up.'],
   'enter:hollow4': ["Tuskar's den. He's a young mammoth who thinks he's a gate. Those stone pillars are older than me: let him crash into them, not you!"],
   'enter:hollow5': ['His heart is through that big door at the top. When he breathes in, the sap rises: climb!', 'The moss-stone guardians keep the acorn keys in their balls. Take them, gently.'],
   'enter:hollow6': ['This is it. The Heart of the Hollow. Gnarlroot is just... tired. Be kind, be strong.'],
   'clear:hollow1': ['Lovely light! On you go.', 'The entrance glows again. Well done.'],
-  'clear:hollow2': ["The garden's quiet. She'll forgive you. Once she's counted everything twice."],
+  'clear:hollow2': ["The garden's quiet. She'll forgive you, once she's re-sorted every bed. Twice."],
   'clear:hollow3': ['Listen to those Sprouts cheer! They will follow you all the way down.'],
   'clear:hollow4': ["Tuskar's sniffling into his wool. He'll be fine. On to the Root Gate."],
   'clear:hollow5': ['The Root Gate is open. The Heart is just ahead...'],

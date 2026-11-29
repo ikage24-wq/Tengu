@@ -320,12 +320,18 @@ test("Gnarlroot's armour is down only while someone holds the Root Seal, and a b
   assert.equal(coopHit(world, boss, { damage: 100, fromX: boss.x - 40 }), 100);
 });
 
+// (2026-11-29: her room is Lady Chanterelle's now; the Queen is set down in it here to keep her twins tested)
+const withQueen = (world) => {
+  const q = spawnMob(world.map, { mob: 'mothercapper', x: 760, y: 540 });
+  world.mobs.push(q);
+  return q;
+};
 test('Hard mode: the Myconid Queen adds tethered twins that must fall together', () => {
   const normal = hollowAt('hollow2');
-  const q0 = normal.mobs.find((m) => m.def.id === 'mothercapper');
+  const q0 = withQueen(normal);
   assert.ok(!mechsFor(normal, q0).some((d) => d.kind === 'twins'));
   const world = hollowAt('hollow2', { hard: true });
-  const queen = world.mobs.find((m) => m.def.id === 'mothercapper');
+  const queen = withQueen(world);
   assert.ok(mechsFor(world, queen).some((d) => d.kind === 'twins'));
   noteHit(world, queen, { damage: 1 });
   armBoss(world, queen);

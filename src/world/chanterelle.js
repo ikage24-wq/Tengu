@@ -109,9 +109,12 @@ const HARVEST = [CROP, JUDGE(true, 3.2), TIP, JAB, TSK3, TRUFFLE(6, 3), SPORES];
 
 export function chanterelleBoss(world, m, up, dt) {
   const now = world.now;
+  if (!m.mech && world.map) world.map.kgDay = 0;
   const s = (m.mech ??= { phase: 1 });
   const frac = m.hp / m.def.hp;
   const phase = frac > 0.65 ? 1 : frac > 0.3 ? 2 : 3;
+  // (her Kitchen Garden's light turns with her day, eased over a few seconds: render/kitchengarden/)
+  if (world.map) world.map.kgDay = (world.map.kgDay ?? 0) + ((s.phase - 1) - (world.map.kgDay ?? 0)) * Math.min(1, dt * 0.8);
   if (phase > s.phase && !m.cast) {
     s.phase = phase;
     m.phaseAt = now;
