@@ -105,6 +105,29 @@ function backPiece() {
   }, { out: T.HR.out, lw: LWD });
 }
 // One side's long locks (each side its own part: sideL, sideR).
+// Her flower braid (2026-11-29, richer; its own part, braid): a slim braid falling in front of her far side lock
+// from her temple to past her shoulder, its plaits lit along their tops, tiny blossoms woven in, tied off with
+// a rose ribbon.
+function braidPiece() {
+  const { HR } = T;
+  return piece('al:braid', [-26, -16, -6, 40], (P) => {
+    const n = 9;
+    const pts = [];
+    for (let k = 0; k <= n; k++) pts.push([lerp(-17.2, -15.4, k / n) + Math.sin(k * 0.8) * 0.4, lerp(-6, 30, k / n)]);
+    for (let k = 0; k < n; k++) {
+      const [x, y] = pts[k];
+      const sd = k % 2 ? 1 : -1;
+      const pl = poly(cr([[x + sd * 1.6, y - 0.6], [x + sd * 0.2, y - 1.6], [x - sd * 1.4, y + 1.2], [x - sd * 0.2, y + 3.6], [x + sd * 1.4, y + 2.4]], true, 3));
+      P.add(pl, lin(x, y - 1.6, x, y + 3.6, [[0, mixHex(HR.base, HR.hi, 0.25)], [0.5, HR.base], [1, HR.sh1]]), true, { lc: HR.out, lw: LWD * 0.8 });
+      P.stroke([[x + sd * 1, y - 0.6], [x - sd * 0.6, y + 1]], rgba(HR.hi, 0.6), 0.25, { clip: pl });
+    }
+    for (const k of [2, 5]) blossom(P, pts[k][0] + 1.2, pts[k][1] + 1, 1.1, k * 0.7);
+    const e = pts[n];
+    P.add(ell(e[0] - 1, e[1] - 0.4, 1.2, 0.7, 0.4), '#ec8aa6', true, { lc: '#a04a62', lw: LWD * 0.6 });
+    P.add(ell(e[0] + 1, e[1] - 0.4, 1.2, 0.7, -0.4), '#ec8aa6', true, { lc: '#a04a62', lw: LWD * 0.6 });
+    P.add(poly(cr([[e[0] - 0.8, e[1]], [e[0] + 0.8, e[1]], [e[0] + 0.5, e[1] + 3.2], [e[0] - 0.6, e[1] + 2.6]], true, 2)), lin(e[0], e[1], e[0], e[1] + 3, [[0, HR.base], [1, '#d4ecd8']]), true, { lc: HR.out, lw: LWD * 0.7 });
+  }, { out: T.HR.out, lw: LWD });
+}
 function sidePiece(s) {
   const { HR } = T;
   return piece(`al:side:${s}`, [-30, -20, 30, 40], (P) => {
@@ -118,6 +141,21 @@ function sidePiece(s) {
     leaf(P, ml[2][0] - s * 0.6, ml[2][1] + 1, 2.6, s > 0 ? 0.6 : Math.PI - 0.6);
     leaf(P, ml[3][0] - s * 0.4, ml[3][1] - 1, 2.2, s > 0 ? 1.9 : Math.PI - 1.9);
     if (s < 0) blossom(P, ml[2][0] + 0.6, ml[2][1] + 3.2, 1.3, 0.4);
+    // (2026-11-29, "plain" -> richer) an ivy vine winding down the long lock from her crown, small heart-
+    // shaped ivy leaves along it
+    const ivy = [];
+    for (let k = 0; k <= 14; k++) {
+      const u = k / 14;
+      const i = Math.min(ml.length - 2, Math.floor(u * (ml.length - 1)));
+      const f = u * (ml.length - 1) - i;
+      ivy.push([lerp(ml[i][0], ml[i + 1][0], f) + Math.sin(u * Math.PI * 5) * 1.6 * s, lerp(ml[i][1], ml[i + 1][1], f)]);
+    }
+    P.stroke(ivy, '#4e7a34', 0.35);
+    for (let k = 2; k < 14; k += 3) {
+      const [x, y] = ivy[k];
+      const hp = poly(cr([[x, y + 1.3], [x - 1.2, y], [x - 0.7, y - 1], [x, y - 0.5], [x + 0.7, y - 1], [x + 1.2, y]], true, 3));
+      P.add(hp, lin(x, y - 1, x, y + 1.3, [[0, '#a8d070'], [1, '#5e9038']]), true, { lc: '#2e5420', lw: LWD * 0.5 });
+    }
   }, { out: T.HR.out, lw: LWD });
 }
 // Her leaf ears (each its own part: earL, earR): long and leaf-shaped, pointing out and up from under her hair,
@@ -530,12 +568,13 @@ export function drawHeadFront(ctx, a, mode, q, flash) {
   const list = [
     [sidePiece(-1), 0.3, 'sideL', -18.4, -12],
     [sidePiece(1), 0.3, 'sideR', 18.4, -12],
+    [braidPiece(), 0.3, 'braid', -17.2, -6],
     [fringePiece(), 0.35, 'fringe', 0, -28],
     [crownPiece(), 0.3, 'crown', 0, -30],
   ];
   for (const [pc, k, part, px, py] of list) {
     const ang = P[part] ?? 0;
-    if (mode === 'fill' && pc.key !== 'al:crown') {
+    if (mode === 'fill' && pc.key !== 'al:crown' && pc.key !== 'al:braid') {
       ctx.save();
       ctx.clip(HEAD());
       at(k);

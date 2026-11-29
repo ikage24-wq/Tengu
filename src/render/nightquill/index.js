@@ -267,6 +267,31 @@ function skirt(ctx, a, mode, D) {
     ctx.strokeStyle = flashed(a, L.brass[2]);
     ctx.lineWidth = 0.36;
     ctx.stroke();
+    // (2026-11-29, "rich, never plain") an embroidered band above the hem: tiny gold crescents and four-point
+    // stars in turn between two fine gold lines
+    const off = (d) => g.hem.map(([x, y]) => [x, y - d]);
+    line(ctx, off(3.2), rgbaOf(L.brass[1], 0.6), 0.16);
+    line(ctx, off(1.6), rgbaOf(L.brass[1], 0.6), 0.16);
+    for (let i = 0; i < GORES; i++) {
+      const m0 = [(g.hem[i][0] + g.hem[i + 1][0]) / 2, (g.hem[i][1] + g.hem[i + 1][1]) / 2 - 2.4];
+      if (i % 2) {
+        ctx.beginPath();
+        ctx.arc(m0[0], m0[1], 0.55, 0, TAU);
+        ctx.arc(m0[0] + 0.25, m0[1] - 0.15, 0.46, 0, TAU, true);
+        ctx.fillStyle = flashed(a, L.brass[1]);
+        ctx.fill('evenodd');
+      } else {
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const an = (k / 8) * TAU;
+          const rr = k % 2 ? 0.18 : 0.62;
+          ctx.lineTo(m0[0] + Math.cos(an) * rr, m0[1] + Math.sin(an) * rr);
+        }
+        ctx.closePath();
+        ctx.fillStyle = flashed(a, L.brass[0]);
+        ctx.fill();
+      }
+    }
   }
   belt(ctx, a, mode, g);
 }
@@ -363,6 +388,8 @@ function bodice(ctx, a, mode, S, D) {
   fg.addColorStop(1, flashed(a, L.tunic[1]));
   ctx.fillStyle = fg;
   ctx.fill();
+  // (2026-11-29, "rich, never plain") a sliver of the cream lining turned back along the front edge
+  line(ctx, [[cx + 4.3, 68.4], [cx + 3.3, 78], [cx + 2.9, 88.2]], flashed(a, L.cream[1]), 0.7);
   // the gold piping down its edge
   line(ctx, [[cx + 3.6, 68], [cx + 2.6, 78], [cx + 2.2, 88.4]], flashed(a, L.brass[2]), 0.42);
   line(ctx, [[cx + 3.3, 69], [cx + 2.35, 78]], rgbaOf(L.brass[0], 0.7), 0.16);
@@ -1049,6 +1076,8 @@ function coatTails(ctx, a, mode, D) {
     ctx.fillStyle = g;
     ctx.fillRect(root[0] - wd * 2, root[1] - 2, wd * 4 + 8, hy - root[1] + 6);
     line(ctx, [[root[0] - wd * 0.2, root[1] + 2], [mix(root[0], tip[0], 0.6), mix(root[1], tip[1], 0.6)]], rgbaOf(L.tunic[0], 0.35), 0.5);
+    // (2026-11-29, "rich, never plain") its cream lining showing along the inner edge as it swings
+    line(ctx, [[root[0] + wd * 0.42, root[1] + 1], [mix(root[0] + wd * 0.3, tip[0] + wd * 0.5, 0.5), mix(root[1], tip[1], 0.5)], [tip[0] + wd * 0.4, tip[1] - 1.4]], flashed(a, L.cream[1]), 0.9);
     ctx.restore();
     // its gold piping round the hem
     ctx.beginPath();
@@ -1437,6 +1466,37 @@ function throat(ctx, a, mode) {
   ctx.restore();
 }
 
+// ---------- Night sparkles (2026-11-29, "rich, never plain"): a slow tilted ring of tiny gold and white
+// four-point stars twinkling round her, passing behind and in front of her (drawn in both layers and cross-
+// faded, so they never pop); sparkles: how many ----------
+function nightSparkles(ctx, a, mode, D, front) {
+  if (mode !== 'fill') return;
+  const k = clamp(a.parts?.sparkles ?? 1, 0, 3);
+  if (k < 0.05) return;
+  const t = a.t ?? 0;
+  const c = ptOf(a, D, 'torso', [80.7, 76]);
+  for (let i = 0; i < 9; i++) {
+    const vis = clamp(5 + 4 * k - i, 0, 1);
+    const th = t * 0.32 + (i / 9) * TAU;
+    const wf = clamp(0.5 + Math.sin(th) * 3, 0, 1);
+    const x = c[0] + Math.cos(th) * 26;
+    const y = c[1] + Math.sin(th) * 7 - 4 + Math.sin(t * 0.8 + i * 1.9) * 5;
+    const tw = 0.5 + 0.5 * Math.sin(t * 3 + i * 2.1);
+    const al = vis * tw * (front ? wf : 1 - wf) * 0.9;
+    const r = (0.6 + (i % 3) * 0.25) * (0.7 + tw * 0.4);
+    glow(ctx, x, y, r * 3, i % 2 ? '#fff2b0' : '#ffffff', al * 0.35);
+    ctx.beginPath();
+    for (let q = 0; q < 8; q++) {
+      const an = (q / 8) * TAU;
+      const rr = q % 2 ? r * 0.25 : r;
+      ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr);
+    }
+    ctx.closePath();
+    ctx.fillStyle = i % 2 ? `rgba(255,236,160,${al.toFixed(2)})` : `rgba(255,255,255,${al.toFixed(2)})`;
+    ctx.fill();
+  }
+}
+
 // ---------- Her parts rig (2026-11-29, the player: "rig pretty much everything for easier animations") ----------
 // Every loose piece, by name, each on its own spring (bossart/parts.js says how to drive them). Angles in
 // radians about the part's own root, + clockwise on screen unless the doc says otherwise.
@@ -1458,6 +1518,8 @@ export const NQ_PARTS = makeParts({
   lamp: { k: 18, z: 0.28, min: -1.4, max: 1.4, doc: 'the lantern swinging on its hook' },
   glow: { k: 30, z: 0.6, min: 0, max: 3, rest: 1, doc: 'the lantern light strength (1 normal)' },
   whistle: { k: 22, z: 0.22, min: -0.9, max: 0.9, doc: 'the whistle swinging on its chain from her top button' },
+  braid: { k: 40, z: 0.3, min: -0.4, max: 0.4, doc: 'her slim braid swinging about her temple' },
+  sparkles: { k: 14, z: 0.9, min: 0, max: 3, rest: 1, doc: 'the ring of night sparkles round her (1 normal)' },
   glassChain: { k: 18, z: 0.22, min: -1, max: 1, doc: "the glasses' bead chain swaying (+ forward)" },
 });
 
@@ -1577,6 +1639,8 @@ function pose(m, a, out) {
     lamp: -(out.x ?? 0) * 8 - step * 0.25 - (st.pt_staff ?? 0) * 0.4,
     glow: 1 + fw * 0.25,
     whistle: -lean * 0.06 - step * 0.3 + jig * 0.2,
+    braid: -lean * 0.02 + jig * 0.06 + step * 0.04,
+    sparkles: 1 + fw * 0.5 + jolt2 * 0.8,
     glassChain: -lean * 0.08 - step * 0.35 + nod * 0.4,
   };
   if (face === 'hoot') goal.glow = 1.6;
@@ -1593,6 +1657,7 @@ const DRESS = {
   under: {
     // (behind her whole body: her tail, her coat tails, and her hair behind her head)
     armF: (ctx, a, mode, S, D) => {
+      nightSparkles(ctx, a, mode, D, false);
       tail(ctx, a, mode, D);
       coatTails(ctx, a, mode, D);
       head(ctx, a, mode, D, 'back');
@@ -1617,9 +1682,10 @@ const DRESS = {
       sleeve(ctx, a, mode, D, 'N');
     },
     handFskin: (ctx, a, mode) => glove(ctx, a, mode, 'F'),
-    handNskin: (ctx, a, mode) => {
+    handNskin: (ctx, a, mode, S, D) => {
       staff(ctx, a, mode);
       glove(ctx, a, mode, 'N');
+      nightSparkles(ctx, a, mode, D, true);
     },
     neckSkin: (ctx, a, mode, S, D) => {
       neckShade(ctx, a, mode);

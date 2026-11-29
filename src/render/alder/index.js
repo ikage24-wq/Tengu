@@ -88,6 +88,9 @@ const L = {
   leaf: ['#f0fac0', '#c0e070', '#8cbc44', '#5e8c2c'],
   fresh: ['#fcffe0', '#e0f4a0', '#9ccc5c', '#6a9a38'],
   sage: ['#e4ecd4', '#c4d4ac', '#9cb084'],
+  // (2026-11-29, "plain" -> her sheer sleeves and sage capelet)
+  gauze: ['#f4faea', '#dcecc8', '#c4d8ac', '#94ac7c'],
+  sageCloth: ['#dcead0', '#a8c294', '#82a06e', '#5c7a4c'],
   rose: ['#ffd0dc', '#ec8aa6', '#c0607e'],
   moss: ['#a8c470', '#6e9244', '#4a6c2e'],
   bloom: ['#ffffff', '#ffe0ea', '#f6aac0'],
@@ -280,15 +283,42 @@ function robePanel(ctx, a, mode, g, i0, i1, cols) {
   hg.addColorStop(1, rgbaOf(cols[3], 0.45));
   ctx.fillStyle = hg;
   ctx.fillRect(Math.min(x0, x1) - 20, g.hemY - 8, Math.abs(x1 - x0) + 40, 12);
-  for (let i = i0; i < i1; i++) {
-    const m0 = [(g.hem[i][0] + g.hem[i + 1][0]) / 2, (g.hem[i][1] + g.hem[i + 1][1]) / 2 - 3.6];
-    for (const sd of [-1, 1]) {
-      leafPath(ctx, m0[0], m0[1], 2.4, -Math.PI / 2 + sd * 0.7, 0.32);
-      ctx.fillStyle = rgbaOf(L.sage[1], 0.55);
-      ctx.fill();
-    }
-    line(ctx, [[m0[0], m0[1] + 1.2], [m0[0], m0[1] - 0.6]], rgbaOf(L.sage[2], 0.5), 0.25);
+  // (2026-11-29, richer) an embroidered border above the hem: a band a shade deeper between two fine green
+  // lines, a vine scrolling along it with tiny leaves and, now and then, a blossom
+  const off = (d) => {
+    const pts = [];
+    for (let i = i0; i <= i1; i++) pts.push([g.hem[i][0], g.hem[i][1] - d]);
+    return pts;
+  };
+  const bandTop = off(5.2);
+  const bandBot = off(2);
+  ctx.beginPath();
+  ctx.moveTo(...bandTop[0]);
+  for (const q of bandTop.slice(1)) ctx.lineTo(...q);
+  for (const q of bandBot.slice().reverse()) ctx.lineTo(...q);
+  ctx.closePath();
+  ctx.fillStyle = rgbaOf(cols[2], 0.55);
+  ctx.fill();
+  line(ctx, bandTop, rgbaOf(L.fresh[2], 0.7), 0.25);
+  line(ctx, bandBot, rgbaOf(L.fresh[2], 0.7), 0.25);
+  const vp = [];
+  const steps = (i1 - i0) * 6;
+  for (let k = 0; k <= steps; k++) {
+    const u = k / steps;
+    const fi = i0 + u * (i1 - i0);
+    const j = Math.min(i1 - 1, Math.floor(fi));
+    const f = fi - j;
+    const x = mix(g.hem[j][0], g.hem[j + 1][0], f);
+    const y = mix(g.hem[j][1], g.hem[j + 1][1], f) - 3.6 + Math.sin(u * Math.PI * (i1 - i0) * 2) * 0.9;
+    vp.push([x, y]);
   }
+  line(ctx, vp, rgbaOf(L.leaf[3], 0.7), 0.22);
+  for (let k = 2; k < vp.length - 1; k += 3) {
+    leafPath(ctx, vp[k][0], vp[k][1], 1.2, k % 2 ? -0.8 : -2.3, 0.4);
+    ctx.fillStyle = rgbaOf(L.leaf[2], 0.8);
+    ctx.fill();
+  }
+  for (let k = 6; k < vp.length - 1; k += 12) blossom2(ctx, a, vp[k][0], vp[k][1], 0.7);
   ctx.restore();
   // the fresh-green trim along the scalloped hem
   ctx.beginPath();
@@ -301,12 +331,15 @@ function robePanel(ctx, a, mode, g, i0, i1, cols) {
 // the robe's back and inside, behind her legs (seen through the opening and round her sides)
 function robeBack(ctx, a, mode, D) {
   const g = robeGeo(a, D);
+  underlayer(ctx, a, mode, g, 0, GORES);
   robePanel(ctx, a, mode, g, 0, GORES, L.inside);
 }
 // its front: the far side's gores and the near side's, open between them over her trousers; the opening's
 // edges turned back in a fresh-green facing
 function robeFront(ctx, a, mode, D) {
   const g = robeGeo(a, D);
+  underlayer(ctx, a, mode, g, 0, 3);
+  underlayer(ctx, a, mode, g, 6, GORES);
   robePanel(ctx, a, mode, g, 0, 3, L.robe);
   robePanel(ctx, a, mode, g, 6, GORES, L.robe);
   if (mode !== 'fill') return;
@@ -544,6 +577,295 @@ function sleeve(ctx, a, mode, D, side) {
   }
 }
 
+// ---------- Her flowing sleeves (2026-11-29, "Alder looks kinda plain"): long sheer sage sleeves from the
+// shoulder, close over the upper arm and flaring past the elbow into a wide bell that hangs below her forearm
+// (its drape swinging on the parts rig, sleeveF / sleeveN); her bark forearm faintly through the gauze; the
+// bell's edge cut in small leaf scallops trimmed in fresh green ----------
+function flowSleeve(ctx, a, mode, D, side) {
+  const sh = a.blShapes?.[`arm${side}`];
+  if (!sh) return;
+  const n = sh.pts.length;
+  let ke = 0;
+  let bd = Infinity;
+  sh.pts.forEach((p, i) => {
+    const d = Math.hypot(p[0] - sh.el[0], p[1] - sh.el[1]);
+    if (d < bd) {
+      bd = d;
+      ke = i;
+    }
+  });
+  const end = Math.max(ke + 2, n - 2);
+  const P = sh.pts.slice(0, end + 1);
+  const m = P.length;
+  const near = side === 'N';
+  const sw = a.parts?.[`sleeve${side}`] ?? 0;
+  // its two edges along the arm: the upper close, the lower dropping into the bell past the elbow
+  const up = [];
+  const lo = [];
+  for (let i = 0; i < m; i++) {
+    const p0 = P[Math.max(0, i - 1)];
+    const p1 = P[Math.min(m - 1, i + 1)];
+    const l = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
+    const nx = -(p1[1] - p0[1]) / l;
+    const ny = (p1[0] - p0[0]) / l;
+    const u = Math.max(0, (i - ke) / Math.max(1, m - 1 - ke));
+    const w = sh.wl[i] / 2 + 0.9 + u * 2.2;
+    up.push([P[i][0] + nx * w, P[i][1] + ny * w]);
+    const q = [P[i][0] - nx * w, P[i][1] - ny * w];
+    // (the bell hangs down in the world, whatever the arm's angle, swinging)
+    lo.push([q[0] + sw * u * u * 3, q[1] + u ** 1.4 * 7.4]);
+  }
+  const hem = [];
+  const eU = up[m - 1];
+  const eL = lo[m - 1];
+  for (let k = 0; k <= 4; k++) hem.push([mix(eU[0], eL[0], k / 4), mix(eU[1], eL[1], k / 4)]);
+  const shape = () => {
+    ctx.beginPath();
+    ctx.moveTo(...up[0]);
+    for (const p of up.slice(1)) ctx.lineTo(...p);
+    for (let k = 0; k < 4; k++) {
+      const a0 = hem[k];
+      const a1 = hem[k + 1];
+      const d = [a1[0] - a0[0], a1[1] - a0[1]];
+      const l = Math.hypot(...d) || 1;
+      ctx.quadraticCurveTo((a0[0] + a1[0]) / 2 + (d[1] / l) * 1.2, (a0[1] + a1[1]) / 2 - (d[0] / l) * 1.2, ...a1);
+    }
+    for (const p of lo.slice().reverse()) ctx.lineTo(...p);
+    ctx.closePath();
+  };
+  shape();
+  paint(ctx, a, mode, near ? L.gauze[1] : L.gauze[2]);
+  if (mode !== 'fill') return;
+  // (sheer: its fill let a little of the arm through, its folds falling into the bell)
+  ctx.save();
+  ctx.globalAlpha *= 0.78;
+  shape();
+  const g = ctx.createLinearGradient(...P[0], eL[0], eL[1]);
+  g.addColorStop(0, flashed(a, L.gauze[0]));
+  g.addColorStop(0.5, flashed(a, near ? L.gauze[1] : L.gauze[2]));
+  g.addColorStop(1, flashed(a, L.gauze[2]));
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  shape();
+  ctx.clip();
+  for (const k of [0.3, 0.6, 0.85]) {
+    const i0 = Math.round(mix(ke, m - 1, 0.1));
+    line(ctx, [[mix(up[i0][0], lo[i0][0], k), mix(up[i0][1], lo[i0][1], k)], [mix(eU[0], eL[0], k), mix(eU[1], eL[1], k)]], rgbaOf(L.gauze[3], 0.4), 0.45);
+  }
+  line(ctx, up.map(([x, y]) => [x, y + 0.6]), rgbaOf('#ffffff', near ? 0.5 : 0.25), 0.8);
+  ctx.restore();
+  // its scalloped edge: fresh-green trim and a row of tiny leaves
+  ctx.beginPath();
+  ctx.moveTo(...hem[0]);
+  for (let k = 0; k < 4; k++) {
+    const a0 = hem[k];
+    const a1 = hem[k + 1];
+    const d = [a1[0] - a0[0], a1[1] - a0[1]];
+    const l = Math.hypot(...d) || 1;
+    ctx.quadraticCurveTo((a0[0] + a1[0]) / 2 + (d[1] / l) * 1.2, (a0[1] + a1[1]) / 2 - (d[0] / l) * 1.2, ...a1);
+  }
+  ctx.strokeStyle = flashed(a, L.fresh[2]);
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
+  for (let k = 0; k < 4; k++) {
+    const c = [(hem[k][0] + hem[k + 1][0]) / 2, (hem[k][1] + hem[k + 1][1]) / 2];
+    leafPath(ctx, c[0], c[1], 1.5, Math.atan2(eL[1] - eU[1], eL[0] - eU[0]) - Math.PI / 2, 0.4);
+    ctx.fillStyle = flashed(a, L.fresh[2]);
+    ctx.fill();
+  }
+}
+
+// ---------- Her capelet: a short cape of sage over her shoulders from the collar, its hem cut in leaf scallops
+// trimmed in fresh green with a vine embroidered above it, parted a little at the front; it sways on the parts
+// rig (capelet) ----------
+function capelet(ctx, a, mode, D) {
+  ctx.save();
+  enter(ctx, a, D, 'chest');
+  const cx = 80.7;
+  const sw = a.parts?.capelet ?? 0;
+  const N = 9;
+  const hemPt = (u) => {
+    const x = cx + (u - 0.5) * 2 * 17.4 + sw * Math.sin(u * Math.PI) * 1.4;
+    return [x, 72.6 + Math.abs(u - 0.5) * 2.4 - Math.sin(u * Math.PI) * 0.6];
+  };
+  const shape = () => {
+    ctx.beginPath();
+    ctx.moveTo(cx - 6.6, 64.2);
+    ctx.quadraticCurveTo(cx - 13, 64.8, ...hemPt(0));
+    for (let k = 0; k < N; k++) {
+      const p0 = hemPt(k / N);
+      const p1 = hemPt((k + 1) / N);
+      if (k === Math.floor(N / 2)) {
+        // (the parting at the front: a small V)
+        ctx.lineTo(cx + 1, 69.4);
+        ctx.lineTo(...p1);
+        continue;
+      }
+      ctx.quadraticCurveTo((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + 1.8, ...p1);
+    }
+    ctx.quadraticCurveTo(cx + 13, 64.8, cx + 6.6, 64.2);
+    ctx.quadraticCurveTo(cx, 66, cx - 6.6, 64.2);
+    ctx.closePath();
+  };
+  shape();
+  paint(ctx, a, mode, L.sageCloth[1]);
+  if (mode === 'fill') {
+    ctx.save();
+    shape();
+    ctx.clip();
+    const g = ctx.createLinearGradient(cx - 18, 0, cx + 18, 0);
+    g.addColorStop(0, flashed(a, L.sageCloth[3]));
+    g.addColorStop(0.55, flashed(a, L.sageCloth[1]));
+    g.addColorStop(0.82, flashed(a, L.sageCloth[0]));
+    g.addColorStop(1, flashed(a, L.sageCloth[2]));
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - 20, 60, 40, 16);
+    // soft folds falling from the collar
+    for (const k of [-11, -6, 5, 10]) line(ctx, [[cx + k * 0.55, 65.4], [cx + k * 0.85, 69], [cx + k, 72.4]], rgbaOf(L.sageCloth[3], 0.45), 0.55);
+    // the embroidered vine above the hem
+    const vp = [];
+    for (let k = 0; k <= 24; k++) {
+      const u = k / 24;
+      const p = hemPt(u);
+      vp.push([p[0], p[1] - 2.2 + Math.sin(u * Math.PI * 10) * 0.4]);
+    }
+    line(ctx, vp, rgbaOf(L.fresh[1], 0.7), 0.2);
+    for (let k = 1; k < 24; k += 3) {
+      leafPath(ctx, vp[k][0], vp[k][1], 1.1, k % 2 ? -0.6 : -2.5, 0.4);
+      ctx.fillStyle = rgbaOf(L.fresh[1], 0.8);
+      ctx.fill();
+    }
+    ctx.restore();
+    // the fresh-green trim along the scallops
+    ctx.beginPath();
+    ctx.moveTo(...hemPt(0));
+    for (let k = 0; k < N; k++) {
+      const p0 = hemPt(k / N);
+      const p1 = hemPt((k + 1) / N);
+      if (k === Math.floor(N / 2)) {
+        ctx.moveTo(...p1);
+        continue;
+      }
+      ctx.quadraticCurveTo((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + 1.8 - 0.5, ...p1);
+    }
+    ctx.strokeStyle = flashed(a, L.fresh[2]);
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ---------- Her train: the robe's back running on behind her along the floor, tapering, its end trailing off
+// into roots that curl (train: it sways) ----------
+function robeTrain(ctx, a, mode, D) {
+  const g = robeGeo(a, D);
+  const b0 = g.hem[0];
+  const sw = a.parts?.train ?? 0;
+  const gy = -0.2;
+  const tip = [b0[0] - 6 - sw * 1.6, gy - 0.4];
+  const shape = () => {
+    ctx.beginPath();
+    ctx.moveTo(b0[0] + 2.4, b0[1] - 7);
+    ctx.bezierCurveTo(b0[0] - 1.6, b0[1] - 1, tip[0] + 1.6, gy - 3.4, tip[0], tip[1] - 1);
+    ctx.quadraticCurveTo(tip[0] - 0.6, gy, tip[0] + 2.4, gy);
+    ctx.lineTo(b0[0] + 4, gy);
+    ctx.quadraticCurveTo(b0[0] + 4, b0[1] + 1, b0[0] + 6, b0[1] - 2);
+    ctx.closePath();
+  };
+  // its roots first, curling off the tip along the floor
+  for (const [dx, len, cu] of [[0, 3.6, 1], [2.4, 2.6, 0.6]]) {
+    const r0 = [tip[0] + dx + 1, gy - 0.6];
+    ctx.beginPath();
+    ctx.moveTo(r0[0] + 1, gy - 1.6);
+    ctx.quadraticCurveTo(r0[0] - len * 0.5, gy - 1.2, r0[0] - len, gy - 0.8 - cu);
+    ctx.quadraticCurveTo(r0[0] - len - 0.9, gy - 1.6 - cu * 1.4, r0[0] - len - 0.3, gy - 2.2 - cu * 1.6);
+    ctx.quadraticCurveTo(r0[0] - len + 0.2, gy - 0.4, r0[0] - len * 0.5, gy + 0.1);
+    ctx.lineTo(r0[0] + 1.2, gy);
+    ctx.closePath();
+    paint(ctx, a, mode, L.bark[2], L.barkInk);
+  }
+  shape();
+  paint(ctx, a, mode, L.inside[1]);
+  if (mode !== 'fill') return;
+  ctx.save();
+  shape();
+  ctx.clip();
+  const gr = ctx.createLinearGradient(b0[0], 0, tip[0], 0);
+  gr.addColorStop(0, flashed(a, L.inside[1]));
+  gr.addColorStop(0.7, flashed(a, L.inside[2]));
+  gr.addColorStop(1, flashed(a, L.bark[1]));
+  ctx.fillStyle = gr;
+  ctx.fillRect(tip[0] - 4, b0[1] - 6, b0[0] - tip[0] + 12, 12);
+  line(ctx, [[b0[0] - 1, b0[1]], [mix(b0[0], tip[0], 0.6), gy - 1.6], [tip[0] + 1, gy - 1]], rgbaOf(L.inside[3], 0.5), 0.6);
+  ctx.restore();
+}
+// the robe's rose underlayer: petal scallops peeking below the hem of a run of gores
+function underlayer(ctx, a, mode, g, i0, i1) {
+  const path = () => {
+    ctx.beginPath();
+    ctx.moveTo(g.hem[i0][0], g.hem[i0][1] - 1.4);
+    for (let i = i0; i < i1; i++) {
+      const p0 = g.hem[i];
+      const p1 = g.hem[i + 1];
+      const mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + 2.6];
+      ctx.quadraticCurveTo((p0[0] + mid[0]) / 2, mid[1] + 0.6, ...mid);
+      ctx.quadraticCurveTo((mid[0] + p1[0]) / 2, mid[1] + 0.6, p1[0], p1[1] + 2.2);
+    }
+    ctx.lineTo(g.hem[i1][0], g.hem[i1][1] - 1.4);
+    ctx.closePath();
+  };
+  path();
+  paint(ctx, a, mode, L.rose[0]);
+  if (mode !== 'fill') return;
+  ctx.save();
+  path();
+  ctx.clip();
+  const ug = ctx.createLinearGradient(0, g.hemY - 1, 0, g.hemY + 4);
+  ug.addColorStop(0, flashed(a, L.rose[1]));
+  ug.addColorStop(1, flashed(a, L.rose[0]));
+  ctx.fillStyle = ug;
+  ctx.fillRect(Math.min(g.hem[i0][0], g.hem[i1][0]) - 4, g.hemY - 3, Math.abs(g.hem[i1][0] - g.hem[i0][0]) + 8, 9);
+  ctx.restore();
+}
+
+// ---------- A slow ring of leaves round her (her presence): leaves drifting on a tilted ring about her waist,
+// those behind her drawn behind, those in front in front; glowing pollen motes among them (orbit: how strong)
+// ----------
+function orbitLeaves(ctx, a, mode, D, front) {
+  if (mode !== 'fill') return;
+  const k = clamp(a.parts?.orbit ?? 1, 0, 3);
+  if (k < 0.05) return;
+  const t = a.t ?? 0;
+  const c = ptOf(a, D, 'torso', [80.7, 84]);
+  for (let i = 0; i < 8; i++) {
+    const vis = clamp(4 + 4 * k - i, 0, 1);
+    if (vis <= 0) continue;
+    const th = t * 0.45 + (i / 8) * TAU;
+    // (drawn in both layers, cross-fading as it passes her sides, so it never pops from one to the other)
+    const wf = clamp(0.5 + Math.sin(th) * 3, 0, 1);
+    const x = c[0] + Math.cos(th) * 24;
+    const y = c[1] + Math.sin(th) * 6 - 6 + Math.sin(t * 1.2 + i) * 1.6;
+    ctx.save();
+    ctx.globalAlpha *= vis * (front ? 0.95 * wf : 0.7 * (1 - wf));
+    paintLeaf(ctx, a, 'fill', x, y, 3.2, th + Math.PI / 2 + Math.sin(t + i) * 0.5, i % 2 ? L.fresh : L.leaf, 0.36);
+    ctx.restore();
+  }
+  // pollen: small warm glowing motes on a wider, slower ring
+  for (let i = 0; i < 10; i++) {
+    const th = -t * 0.3 + (i / 10) * TAU + i * 0.3;
+    const wf = clamp(0.5 + Math.sin(th) * 3, 0, 1);
+    const x = c[0] + Math.cos(th) * 28;
+    const y = c[1] + Math.sin(th) * 8 - 14 + Math.sin(t * 0.9 + i * 1.7) * 6;
+    const al = (0.35 + 0.3 * Math.sin(t * 2 + i)) * Math.min(1, k) * (front ? wf : 1 - wf);
+    glow(ctx, x, y, 2, '#fff4b0', al * 0.6);
+    ell(ctx, x, y, 0.35, 0.35);
+    ctx.fillStyle = `rgba(255,252,220,${Math.max(0, al).toFixed(2)})`;
+    ctx.fill();
+  }
+}
+
 // ---------- Hands: every finger rigged (her own hands) ----------
 const HAND_SHAPES = {
   relaxed: { c: [0.25, 0.15, 0.2, 0.26, 0.34], s: 0 },
@@ -751,7 +1073,7 @@ function heartSeed(ctx, a, mode) {
   if (-M.b * Math.sin(turn) + M.d * Math.cos(turn) < 0) turn += Math.PI;
   ctx.translate(cx, cy + r * 0.1);
   ctx.rotate(turn);
-  const k = r * 1.7;
+  const k = r * 2.1;
   ctx.translate(0, -k * 1.3 - (P.seed ?? 0) * r * 0.5);
   const gl = Math.max(0, P.glow ?? 1);
   const t = a.t ?? 0;
@@ -783,7 +1105,7 @@ function heartSeed(ctx, a, mode) {
   // its light on her and round it
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  glow(ctx, 0, k * 0.4, k * 6 * Math.max(0.4, gl), L.seed[2], 0.2 * Math.min(2, gl));
+  glow(ctx, 0, k * 0.4, k * 7 * Math.max(0.4, gl), L.seed[2], 0.26 * Math.min(2, gl));
   ctx.restore();
   // the body: glowing gold-green, a bright core, fine veins
   body();
@@ -976,7 +1298,7 @@ function fallingLeaves(ctx, a, mode, D) {
   const t = a.t ?? 0;
   const top = ptOf(a, D, 'torso', [80.7, 40]);
   for (let i = 0; i < 12; i++) {
-    const vis = clamp(5 * k - i, 0, 1);
+    const vis = clamp(3 * k - i, 0, 1);
     if (vis <= 0) continue;
     const ph = (t * 0.09 + i * 0.2 + ((i * 0.37) % 0.13)) % 1;
     const al = Math.min(1, ph * 6, (1 - ph) * 5) * vis;
@@ -1118,6 +1440,12 @@ export const AL_PARTS = makeParts({
   leaves: { k: 12, z: 0.9, min: 0, max: 3, rest: 1, doc: 'how many leaves fall round her (1 normal)' },
   charmA: { k: 26, z: 0.22, min: -1, max: 1, doc: "the acorn charm on the sash's long tail swinging" },
   charmB: { k: 30, z: 0.22, min: -1, max: 1, doc: "the acorn charm on the sash's short tail swinging" },
+  sleeveF: { k: 26, z: 0.3, min: -1.5, max: 1.5, doc: "the far sleeve's bell swinging, + forward" },
+  sleeveN: { k: 26, z: 0.3, min: -1.5, max: 1.5, doc: "the near sleeve's bell swinging, + forward" },
+  capelet: { k: 34, z: 0.35, min: -1.5, max: 1.5, doc: 'the capelet swaying, units sideways at its hem' },
+  train: { k: 18, z: 0.4, min: -2, max: 2, doc: 'the train swaying behind her along the floor' },
+  braid: { k: 40, z: 0.3, min: -0.4, max: 0.4, doc: 'her flower braid swinging about her temple' },
+  orbit: { k: 14, z: 0.9, min: 0, max: 3, rest: 1, doc: 'the ring of leaves and pollen round her (1 normal)' },
 });
 
 // ---------- Pose ----------
@@ -1253,6 +1581,12 @@ function pose(m, a, out) {
     locket: lean * 0.06 + step * 0.12,
     charmA: -lean * 0.1 - step * 0.4 + q.jig * 0.3,
     charmB: -lean * 0.12 - step * 0.45 - q.jig * 0.25,
+    sleeveF: -lean * 0.3 - step * 0.6,
+    sleeveN: -lean * 0.3 - step * 0.6,
+    capelet: -lean * 0.4 - step * 0.6,
+    train: -lean * 0.5 - step * 1,
+    braid: -lean * 0.02 + q.jig * 0.06 + step * 0.04,
+    orbit: 1 + fw * 0.6,
   });
   a.parts = AL_PARTS.step(m, a, st, goal, dt);
   q.sway = spring(st, 'alSw', -lean * 0.04, 30, 6, dt);
@@ -1267,6 +1601,8 @@ const DRESS = {
     // (behind her whole body: the falling leaves, her robe's back, the hair behind her head)
     armF: (ctx, a, mode, S, D) => {
       fallingLeaves(ctx, a, mode, D);
+      orbitLeaves(ctx, a, mode, D, false);
+      robeTrain(ctx, a, mode, D);
       robeBack(ctx, a, mode, D);
       head(ctx, a, mode, D, 'back');
     },
@@ -1281,15 +1617,23 @@ const DRESS = {
       robeFront(ctx, a, mode, D);
       sash(ctx, a, mode, D);
     },
-    armF: (ctx, a, mode, S, D) => sleeve(ctx, a, mode, D, 'F'),
-    armN: (ctx, a, mode, S, D) => sleeve(ctx, a, mode, D, 'N'),
+    armF: (ctx, a, mode, S, D) => {
+      sleeve(ctx, a, mode, D, 'F');
+      flowSleeve(ctx, a, mode, D, 'F');
+    },
+    armN: (ctx, a, mode, S, D) => {
+      sleeve(ctx, a, mode, D, 'N');
+      flowSleeve(ctx, a, mode, D, 'N');
+    },
     handFskin: (ctx, a, mode) => glove(ctx, a, mode, 'F'),
-    handNskin: (ctx, a, mode) => {
+    handNskin: (ctx, a, mode, S, D) => {
       glove(ctx, a, mode, 'N');
       heartSeed(ctx, a, mode);
+      orbitLeaves(ctx, a, mode, D, true);
     },
-    neckSkin: (ctx, a, mode) => {
+    neckSkin: (ctx, a, mode, S, D) => {
       neckShade(ctx, a, mode);
+      capelet(ctx, a, mode, D);
       collar(ctx, a, mode);
     },
     head: (ctx, a, mode, S, D) => head(ctx, a, mode, D, 'front'),

@@ -132,6 +132,19 @@ function sidePiece(s) {
       const shape = hlock(P, HC, SIDE(s), SIDE_W, { shade: -s, fy: [-14, 34], gy: [-6, 2], strands: 1, rim: 0.7, edge: 0.45 });
       P.detail(ell(s * 18.8, -9, 6, 4.4), rgba(HC.sh2, 0.45), { clip: shape, blur: 0.9 });
     }
+    // (2026-11-29, "rich, never plain") on her near lock a rust ribbon wound round it, its two short tails
+    // hanging, a little acorn bead on one
+    if (s > 0) {
+      const band = poly(cr([[16.2, 10.4], [22.6, 11.4], [22.4, 13.6], [16, 12.8]], true, 2));
+      P.add(band, lin(16, 10.4, 16, 13.6, [[0, '#f08a6a'], [1, '#9a3a26']]), true, { lc: '#6a2416', lw: LWD * 0.7 });
+      P.stroke([[16.6, 11.4], [22.2, 12.3]], 'rgba(255,220,200,0.7)', 0.25, { clip: band });
+      for (const [tx, ty] of [[23.4, 18.4], [21.4, 18.8]]) {
+        const tail = poly(cr([[21.6, 12.6], [22.6, 12.8], [tx + 0.6, ty], [tx - 0.4, ty + 0.4]], true, 2));
+        P.add(tail, '#cc5a40', true, { lc: '#6a2416', lw: LWD * 0.6 });
+      }
+      P.add(ell(23.6, 19.6, 0.9, 1.1), lin(23.6, 18.5, 23.6, 20.7, [[0, '#d8a870'], [1, '#8a5a30']]), true, { lc: '#4e3018', lw: LWD * 0.5 });
+      P.add(ell(23.6, 18.7, 1, 0.55), '#6e4426', true, { lc: '#4e3018', lw: LWD * 0.5 });
+    }
   }, { out: T.HC.out, lw: LWD });
 }
 // The crown and the fringe, as one piece: the crown lit from above with a ring of shine and a rim of light;

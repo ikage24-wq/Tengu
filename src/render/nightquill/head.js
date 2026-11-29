@@ -87,6 +87,31 @@ function backPiece() {
     }
   }, { out: T.HR.out, lw: LWD });
 }
+// Her slim braid (2026-11-29, "rich, never plain"; its own part, braid): a thin braid falling in front of her
+// far side lock from her temple to her jaw, its plaits lit along their tops, tied off with a cream ribbon and a
+// little gold crescent bead.
+function braidPiece() {
+  const { HR } = T;
+  return piece('nq:braid', [-28, -12, -10, 30], (P) => {
+    const n = 7;
+    const pts = [];
+    for (let k = 0; k <= n; k++) pts.push([lerp(-20.2, -18.8, k / n) + Math.sin(k * 0.8) * 0.3, lerp(-4, 17, k / n)]);
+    for (let k = 0; k < n; k++) {
+      const [x, y] = pts[k];
+      const sd = k % 2 ? 1 : -1;
+      const pl = poly(cr([[x + sd * 1.4, y - 0.5], [x + sd * 0.2, y - 1.4], [x - sd * 1.3, y + 1.1], [x - sd * 0.2, y + 3.2], [x + sd * 1.3, y + 2.2]], true, 3));
+      P.add(pl, lin(x, y - 1.4, x, y + 3.2, [[0, mixHex(HR.base, HR.hi, 0.25)], [0.5, HR.base], [1, HR.sh1]]), true, { lc: HR.out, lw: LWD * 0.8 });
+      P.stroke([[x + sd * 0.9, y - 0.5], [x - sd * 0.5, y + 0.9]], rgba(HR.hi, 0.6), 0.25, { clip: pl });
+    }
+    const e = pts[n];
+    P.add(ell(e[0] - 0.9, e[1] - 0.3, 1.1, 0.6, 0.4), T.DISC[0], true, { lc: T.HD.out, lw: LWD * 0.6 });
+    P.add(ell(e[0] + 0.9, e[1] - 0.3, 1.1, 0.6, -0.4), T.DISC[0], true, { lc: T.HD.out, lw: LWD * 0.6 });
+    const moon = new Path2D();
+    moon.ellipse(e[0], e[1] + 1.4, 0.9, 0.9, 0, 0, TAU);
+    moon.ellipse(e[0] + 0.4, e[1] + 1.2, 0.75, 0.75, 0, 0, TAU);
+    P.detail(moon, '#f4c450', { rule: 'evenodd' });
+  }, { out: T.HR.out, lw: LWD });
+}
 // The locks either side of her face, a piece each (each its own part: sideL, sideR).
 function sidePiece(s) {
   const { HR } = T;
@@ -585,13 +610,14 @@ export function drawHeadFront(ctx, a, mode, q, flash) {
   const list = [
     [sidePiece(-1), 0.3, 'sideL', -18, -14],
     [sidePiece(1), 0.3, 'sideR', 18, -14],
+    [braidPiece(), 0.3, 'braid', -20.2, -4],
     [tuftPiece(-1), 0.2, 'tuftL', -13.4, -24.6],
     [tuftPiece(1), 0.2, 'tuftR', 13.4, -24.6],
     [fringePiece(), 0.35, 'fringe', 0, -27],
   ];
   for (const [pc, k, part, px, py] of list) {
     const ang = P[part] ?? 0;
-    if (mode === 'fill' && !pc.key.startsWith('nq:tuft')) {
+    if (mode === 'fill' && !pc.key.startsWith('nq:tuft') && pc.key !== 'nq:braid') {
       ctx.save();
       ctx.clip(HEAD());
       at(k);

@@ -428,7 +428,20 @@ Lady Marigold, 2026-11-28)
       darn, trims and lace edges, a few accessories (a pin in the hair, a pouch, a whistle on a chain, an
       eyeglass chain, a charm on a sash), and texture on props (a leather-wrapped grip, carved bands, woven
       cloth). Fine, low-contrast, never noise: they reward a close look without cluttering the game-size read.
-  14. *Check before showing*: side by side with Chanterelle, Nightquill and a Manor boss at game size and
+  14. *Rich, never plain* (the player, 2026-11-29, on Mother Alder: "looks kinda plain", then after the
+      upgrade "save that rule and apply it to all bosses"). Beyond clothes that are correct, every boss has:
+      - a *flowing secondary shape* that changes her silhouette and moves on its own springs: bell or long
+        sleeves, a capelet or cape, a train, coat tails, wings, a long tail;
+      - *layered garments*: an underlayer peeking out (petal scallops, a lining at the turn), an embroidered
+        border along hems and front edges (a band between fine lines with a motif scrolling inside);
+      - *hair ornaments woven in*, not just sitting on top: vines, a braid with blossoms or beads and a tied
+        ribbon, pins, charms;
+      - a *presence effect around her* in her own style (a slow ring of leaves and pollen, drifting spores,
+        lantern light), drawn in both layers and cross-faded as it passes behind and in front of her, so it
+        never pops;
+      - a *signature prop big enough to read at game size* and glowing or moving.
+      Compare her with the approved bosses in the line-up; if she's the plainest there, she isn't done.
+  15. *Check before showing*: side by side with Chanterelle, Nightquill and a Manor boss at game size and
       at 3x; the motion probe, the parts sheet, the layer and art tests; fix anything plainer, busier or
       flatter than them first.
 - **Only hanging locks are outlined:** never the hairline of hair swept back off the face (Madame Velvet:
