@@ -365,9 +365,10 @@ export function portalSealed(world, portal) {
 
 // ---------- Talking to the room: glowcaps, cages ----------
 
-const CHANNEL = { glowcap: 1, cage: 1.5, ...MANOR_CHANNEL, ...AQUA_CHANNEL, ...CARNIVAL_CHANNEL, ...OBS_CHANNEL, ...VOLCANO_CHANNEL, ...THEATRE_CHANNEL, ...WHALE_CHANNEL };
+// (the Canopy Door's trumpets, render/canopydoor/: his words come slowly, so you wait and listen)
+const CHANNEL = { glowcap: 1, cage: 1.5, trumpet: 4.5, ...MANOR_CHANNEL, ...AQUA_CHANNEL, ...CARNIVAL_CHANNEL, ...OBS_CHANNEL, ...VOLCANO_CHANNEL, ...THEATRE_CHANNEL, ...WHALE_CHANNEL };
 // What the log says when someone finishes one (the cages and portraits have their own).
-const DONE_LINE = { glowcap: ['lit a glowcap', '#ffe9a0'], lantern: ['lit a garden lantern', '#ffe9a0'], book: ['shelved a lost book', '#c9b6ff'], lever: ['pulled a door lever', '#ffd66b'], coral: ['lit a lantern coral', '#9fe8ff'], clam: ['opened a giant clam', '#ffe6f2'], fishtank: ['let the fish out of a tank', '#9fe6f6'], windbox: ['wound a music box', '#ffd36b'], prize: ['popped a prize balloon', '#ff9ab8'], starlamp: ['lit the last star lamp', '#fff3a6'], starlamp1: ['lit a star lamp', '#fff3a6'], crystal: ['gathered a sugar crystal', '#ff9ad8'], dispenser: ['finished the recipe', '#ffd36b'], ticket: ['found a lost ticket', '#ffd0e4'], cue: ['hit the last cue', '#ffe08a'], mooring: ['tied down a mooring', '#c8a070'], airbloom: ['tended an air-bloom', '#9fe8ff'] };
+const DONE_LINE = { glowcap: ['lit a glowcap', '#ffe9a0'], trumpet: ['heard a word from the old tree', '#ffe9a0'], lantern: ['lit a garden lantern', '#ffe9a0'], book: ['shelved a lost book', '#c9b6ff'], lever: ['pulled a door lever', '#ffd66b'], coral: ['lit a lantern coral', '#9fe8ff'], clam: ['opened a giant clam', '#ffe6f2'], fishtank: ['let the fish out of a tank', '#9fe6f6'], windbox: ['wound a music box', '#ffd36b'], prize: ['popped a prize balloon', '#ff9ab8'], starlamp: ['lit the last star lamp', '#fff3a6'], starlamp1: ['lit a star lamp', '#fff3a6'], crystal: ['gathered a sugar crystal', '#ff9ad8'], dispenser: ['finished the recipe', '#ffd36b'], ticket: ['found a lost ticket', '#ffd0e4'], cue: ['hit the last cue', '#ffe08a'], mooring: ['tied down a mooring', '#c8a070'], airbloom: ['tended an air-bloom', '#9fe8ff'] };
 
 function objectNear(world, body, reach = 26) {
   const room = world.dungeon?.room;
@@ -427,6 +428,7 @@ function finish(world, o, who, id = 'you') {
   }
   o.done = true;
   o.progress = 1;
+  o.doneAt = world.now;
   if (following(world)) world.net.runLeader(world, { op: 'obj', map: world.map.id, i: o.id });
   const task = taskProgress(world);
   const count = task ? ` (${task.have}/${task.need})` : '';
@@ -435,6 +437,8 @@ function finish(world, o, who, id = 'you') {
     world.log(`${FAMILY[o.slot]} smiles: the ${CREST[o.face]}${count}. The portrait clicks into place!`, '#c9b6ff');
     if (task && task.have >= task.need) callout(world, 'The whole family smiles!', 'The door to the ballroom swings open');
   }
+  // (his whole sentence heard: the root door at the bottom of the trunk opens with the room)
+  if (o.kind === 'trumpet' && task && task.have >= task.need) callout(world, '"...you... came... back..."', 'The old tree remembers you');
   if (o.kind === 'cage') {
     world.log(`${who} freed a Sprout${count}!`, '#bff0dc');
     // Every Sprout freed follows the group and cheers it on for the rest of the run.
@@ -495,9 +499,11 @@ function tickChannels(world, dt, group) {
     k.got = true;
     room.keysGot++;
     const task = taskProgress(world);
-    world.log(`${g.bot ? g.name : 'You'} found a Root Key (${task.have}/${task.need}).`, '#ffd66b');
+    world.log(`${g.bot ? g.name : 'You'} found an acorn key (${task.have}/${task.need}). It flies up to the heartwood door!`, '#ffd66b');
+    // (it flies to its keyhole in the door: render/rootgate/ fills one more)
+    world.juice.push({ type: 'loot', x: 800 + (task.have - 2) * 66, y: 356, color: '#ffe68c' });
     world.juice.push({ type: 'loot', x: k.x, y: k.y - 10, color: '#ffd66b' });
-    if (task.have >= task.need) callout(world, 'The Root Gate unlocks!', 'Clear the rest and head through');
+    if (task.have >= task.need) callout(world, 'The heartwood door unlocks!', 'Clear the rest and head through');
   }
 }
 

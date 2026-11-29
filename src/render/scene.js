@@ -58,6 +58,9 @@ import { drawZonesBack, drawZonesFront, drawCallout, drawTrialSet } from './tria
 import { drawMobBar, drawBossPlaque } from './fightui.js';
 import { drawHollowBack, drawHollowFront, drawDarkness } from './hollow.js';
 import { drawManorBack, drawManorFront, drawManorObject, MANOR_HINT } from './manor.js';
+import { drawCanopyObject } from './canopydoor/index.js';
+import { drawBrambleObject } from './brambletunnels/index.js';
+import { drawAcornKey } from './rootgate/index.js';
 import { twinsLate, drawTwinsUnder, drawTwinsOver } from './twins/fight.js';
 import { drawAquaBack, drawAquaFront, drawAquaObject, AQUA_HINT } from './aquarium.js';
 import { drawCarnivalBack, drawCarnivalFront, drawCarnivalObject, CARNIVAL_HINT } from './carnival.js';
@@ -1198,26 +1201,41 @@ function drawDungeonBack(ctx, world, cam, time) {
   const run = world.dungeon;
   const room = run.room;
   const gy = world.map.groundY - cam.y;
+  // (the Root Gate's heartwood door is its own seal, drawn with the room: render/rootgate/)
+  if (world.map.id === 'hollow5') {
+    world.map.rootKeys = room.keysGot;
+    const f = room.flood;
+    world.map.sapRise = !f || f.state === 'calm' ? 0 : f.state === 'rising' ? f.since / world.map.flood.warn : Math.min(1, f.t);
+    if (room.cleared && !world.map.rootGateOpen) world.map.rootGateAt = time;
+    world.map.rootGateOpen = room.cleared;
+  }
   for (const p of world.map.portals) {
-    if (!p.sealed) continue;
+    if (!p.sealed || p.bare) continue;
     const x = p.x - cam.x;
     if (x > -40 && x < VIEW_W + 40) drawSeal(ctx, x, p.y - cam.y, room.cleared, time, world.map.dungeon);
   }
+  // (the Bramble Tunnels' stump house lights a window for each Sprout home: render/brambletunnels/)
+  if (world.map.id === 'hollow3') world.map.sproutsHome = room.objects.filter((o) => o.kind === 'cage' && o.done).length;
   for (const o of room.objects) {
     const x = o.x - cam.x;
     if (x < -40 || x > VIEW_W + 40) continue;
     const gy = (o.y ?? world.map.groundY) - cam.y;
     if (o.kind === 'glowcap') drawGlowcap(ctx, x, gy, o.done, time + o.id);
+    // (the Canopy Door's Listening Trumpets, render/canopydoor/)
+    else if (drawCanopyObject(ctx, o, x, gy, time)) {
+      // (drawn)
+    }
+    else if (o.kind === 'cage' && world.map.id === 'hollow3') drawBrambleObject(ctx, o, x, gy, time, world.now);
     else if (o.kind === 'cage') drawCage(ctx, x, gy, o.done, o.done ? 1 : o.progress, time + o.id);
     else if (!drawManorObject(ctx, o, x, gy, time, world.now) && !drawAquaObject(ctx, o, x, gy, time, world.now) && !drawCarnivalObject(ctx, o, x, gy, time, world.now) && !drawObsObject(ctx, o, x, gy, time, world.now) && !drawVolcanoObject(ctx, o, x, gy, time, world.now) && !drawTheatreObject(ctx, o, x, gy, time, world.now)) drawWhaleObject(ctx, o, x, gy, time, world.now);
     // A hint over what you can use.
     const near = !o.done && Math.abs(o.x - world.body.x) < 26 && Math.abs((o.y ?? world.map.groundY) - world.body.y) <= 4 && world.body.onGround && !world.channel;
     if (near) {
       box(ctx, x - 24, gy - 62, 48, 12, { fill: '#ffffff', edge: COLORS.accent, r: 6 });
-      text(ctx, o.kind === 'cage' ? '▲ Free' : MANOR_HINT[o.kind] ?? AQUA_HINT[o.kind] ?? CARNIVAL_HINT[o.kind] ?? OBS_HINT[o.kind] ?? VOLCANO_HINT[o.kind] ?? THEATRE_HINT[o.kind] ?? WHALE_HINT[o.kind] ?? '▲ Light', x, gy - 53, { size: 8, bold: true, align: 'center', color: COLORS.accent });
+      text(ctx, o.kind === 'cage' ? '▲ Free' : o.kind === 'trumpet' ? '▲ Listen' : MANOR_HINT[o.kind] ?? AQUA_HINT[o.kind] ?? CARNIVAL_HINT[o.kind] ?? OBS_HINT[o.kind] ?? VOLCANO_HINT[o.kind] ?? THEATRE_HINT[o.kind] ?? WHALE_HINT[o.kind] ?? '▲ Light', x, gy - 53, { size: 8, bold: true, align: 'center', color: COLORS.accent });
     }
   }
-  for (const k of room.keys) if (!k.got) drawRootKey(ctx, k.x - cam.x, k.y - cam.y, time + k.t);
+  for (const k of room.keys) if (!k.got) (world.map.id === 'hollow5' ? drawAcornKey : drawRootKey)(ctx, k.x - cam.x, k.y - cam.y, time + k.t);
   // Saplings feeding the boss: a green ribbon of life.
   const boss = world.mobs.find((m) => m.def.mech === 'gnarl' && m.hp > 0);
   if (boss) {

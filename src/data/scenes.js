@@ -1407,11 +1407,11 @@ export const HOLLOW_BOSS_SCENES = {
 // Bramble on the root radio: short lines over the group's heads as they go (world/hollow.js).
 // Each key has a few lines; one is picked.
 export const HOLLOW_RADIO = {
-  'enter:hollow1': ["It's dark in there. Light the glowcaps and stick together.", 'Hear me? Good. The roots carry my voice. Mind the dark.'],
+  'enter:hollow1': ["In through the knothole and down the trunk. Hear those bark trumpets? Stand by one and wait. He talks slow.", 'The roots carry my voice. His too, if you listen long enough.'],
   'enter:hollow2': ['The Myconid Queen keeps a garden there. A pantry, she calls it. She counts every seed.'],
-  'enter:hollow3': ['Little Sprouts are trapped in those cages. Free them and they will cheer you on!', 'Low ceiling in the tunnels. Watch for falling roots.'],
+  'enter:hollow3': ['His tossing in his sleep caught the little Sprouts in bramble. Untangle them and they will cheer you on!', 'Follow the mugwort leaves down. The spore pools at the bottom lift you back up.'],
   'enter:hollow4': ["Tuskar's den. He's a young mammoth who thinks he's a gate. Those stone pillars are older than me: let him crash into them, not you!"],
-  'enter:hollow5': ['The sap rises from the floor in that chamber. When it bubbles, climb!', 'Bramble Bears hold the Root Keys. Take them, gently.'],
+  'enter:hollow5': ['His heart is through that big door at the top. When he breathes in, the sap rises: climb!', 'The moss-stone guardians keep the acorn keys in their balls. Take them, gently.'],
   'enter:hollow6': ['This is it. The Heart of the Hollow. Gnarlroot is just... tired. Be kind, be strong.'],
   'clear:hollow1': ['Lovely light! On you go.', 'The entrance glows again. Well done.'],
   'clear:hollow2': ["The garden's quiet. She'll forgive you. Once she's counted everything twice."],

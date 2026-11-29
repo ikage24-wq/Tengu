@@ -17,6 +17,9 @@ import { drawTwinsLedge, TWINS_LEDGES } from './twins/room.js';
 import { drawGardenLedge } from './moongarden/index.js';
 import { drawGalleryLedge, GALLERY_LEDGES } from './gallery/index.js';
 import { drawLibraryLedge } from './library/index.js';
+import { drawCanopyLedge } from './canopydoor/index.js';
+import { drawBrambleLedge } from './brambletunnels/index.js';
+import { drawRootGateLedge } from './rootgate/index.js';
 import { drawCoralShelf, drawKelpRock, drawAbyssLedge, drawTank } from './aquapalace.js';
 import { drawBooth, drawTrestle, drawGondola, drawPony, drawCarousel, drawFunFloor } from './fairground.js';
 import { drawStarBalcony, drawGantry, drawPlanet } from './starlight.js';
@@ -2631,6 +2634,12 @@ export function drawIsland(ctx, theme, p, cam, time, pi, look = null, map = null
     else if (GALLERY_LEDGES.has(style)) drawGalleryLedge(ctx, x, y, w, time, style, map, cam, p);
     // (the Library's catwalks, render/library/)
     else if (style === 'lbWalk') drawLibraryLedge(ctx, x, y, w);
+    // (the Canopy Door's limbs and shelf fungus, render/canopydoor/)
+    else if (style === 'cdLimb' || style === 'cdFungus') drawCanopyLedge(ctx, x, y, w, style);
+    // (the Bramble Tunnels' root logs and earth shelves, render/brambletunnels/)
+    else if (style === 'btRoot' || style === 'btEarth') drawBrambleLedge(ctx, x, y, w, style);
+    // (the Root Gate's root shelves and sap lily pads, render/rootgate/)
+    else if (style === 'rgShelf' || style === 'rgPad') drawRootGateLedge(ctx, x, y, w, style, time);
     else if (style === 'coral') drawCoralShelf(ctx, x, y, w, time, pi, map, cam);
     else if (style === 'kelprock') drawKelpRock(ctx, x, y, w, time, pi, map, cam);
     else if (style === 'abyss') drawAbyssLedge(ctx, x, y, w, time, pi, map, cam);

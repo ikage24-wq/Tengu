@@ -1224,35 +1224,49 @@ Object.assign(MAPS, {
   // one of the trunk's walls. One glowcap waits on each level; vines join every level so nobody is
   // ever stuck.
   hollow1: {
+    // The Canopy Door (rebuilt 2026-11-29 for the Hollow's remake, from the player's OK'd concept:
+    // render/canopydoor/): in through the knothole door high in the oldest tree and down its hollow
+    // trunk, four tiers by height: the Knothole Landing (moonlight pouring in), the Ring Gallery (the
+    // cut-branch rings in the wall, each with the one word he said that day), the Owls' Loft (old nests,
+    // shelf fungus) and the Sap Well among his roots, the root door out. The task, the Listening
+    // Trumpets: bark ear-trumpets in the wall; stand by one and wait, and his word comes out of it a
+    // letter at a time ("you... came... back..."); the root door opens on the sentence.
     id: 'hollow1', name: 'The Canopy Door', theme: 'hollow', town: 'crag', dungeon: 'hollow',
     ...lay({
-      width: 1900, ground: 860, by: 'y',
+      width: 1600, ground: 1040, by: 'y',
       ledges: [
-        { x: 40, y: 260, w: 700, root: 'left' }, { x: 780, y: 250, w: 120, style: 'leaf', drift: { dx: 300, period: 9 } }, { x: 1200, y: 300, w: 660, root: 'right' },
-        { x: 960, y: 480, w: 900, root: 'right' }, { x: 40, y: 580, w: 800, root: 'left' },
-        // (The old stump's top: the stump draws it.)
-        { x: 900, y: 720, w: 160, bare: true },
-        { x: 1780, y: 216, w: 80, root: 'right' },
+        { x: 40, y: 300, w: 620, noRope: true, style: 'cdLimb' }, { x: 700, y: 250, w: 170, noRope: true, style: 'leaf', drift: { dx: 110, period: 8 } }, { x: 960, y: 300, w: 600, noRope: true, style: 'cdFungus' },
+        { x: 80, y: 540, w: 560, noRope: true, style: 'cdFungus' }, { x: 720, y: 540, w: 820, noRope: true, style: 'cdLimb' },
+        { x: 40, y: 790, w: 700, noRope: true, style: 'cdLimb' }, { x: 900, y: 790, w: 420, noRope: true, style: 'cdFungus' }, { x: 1380, y: 790, w: 180, noRope: true, style: 'cdFungus' },
+      ],
+      ropes: [
+        { x: 600, top: 300, bottom: 540 }, { x: 1200, top: 300, bottom: 540 },
+        { x: 300, top: 540, bottom: 790 }, { x: 1000, top: 540, bottom: 790 },
+        { x: 560, top: 790, bottom: 1040 }, { x: 1250, top: 790, bottom: 1040 }, { x: 1440, top: 790, bottom: 1040 },
       ],
       zones: [
-        { name: 'Trunk Floor', color: '#8fe0c8', mobs: [], look: { sky: ['#1e1a2e', '#33284a', '#4a3a5a'] } },
-        { name: 'Hollow Limb', color: '#b08ad8', from: 640, mobs: [], look: { sky: ['#2a2a4a', '#45406a', '#6a5a80'] } },
-        { name: 'Canopy', color: '#9fd88a', from: 380, mobs: [], look: { sky: ['#1e3a5a', '#3a6a7a', '#8ab8a8'] } },
+        { name: 'The Sap Well', color: '#ffc870', mobs: [] },
+        { name: "The Owls' Loft", color: '#c8a070', from: 920, mobs: [] },
+        { name: 'The Ring Gallery', color: '#e8c08a', from: 680, mobs: [] },
+        { name: 'The Knothole Landing', color: '#a8c8ff', from: 430, mobs: [] },
       ],
     }),
-    look: { painted: 'hollowtrunk', sky: ['#1e3a5a', '#3a6a7a', '#8ab8a8'], far: '#2a4a4a', mid: '#3a5a4a', midTrim: '#5a8a6a', material: 'rootfloor', islands: 'limb', ropes: 'vine', props: [], clouds: false, light: 'ridge', drift: 'leaf', critters: ['firefly'] },
-    task: { kind: 'light', label: 'Light the glowcaps' },
-    dark: true,
-    darkDepth: [0.45, 1],
-    deco: [['trunkwall', 5, 0], ['trunkwall', 1895, 1], ['hollowstump', 980], ['owlnest', 520, 0, 260]],
+    height: 1080,
+    look: { sky: ['#2a2038', '#4a3226', '#6a4228'], far: '#4a3226', mid: '#5a3a26', midTrim: '#8ad46a', painted: 'canopydoor', floor: 'painted', islands: 'cdLimb', ropes: 'vine', ceiling: null, clouds: false, props: [], light: 'canopydoor', drift: 'leaf', critters: ['firefly'] },
+    task: { kind: 'light', object: 'trumpet', label: 'Listen at the bark trumpets' },
     portals: [
-      { id: 'out', x: 60, y: 260, to: 'hollow_gate', toPortal: 'door', label: 'Leave' },
-      { id: 'start', x: 160, y: 260, hidden: true },
-      { id: 'east', x: 1850, y: 860, to: 'hollow2', toPortal: 'west', sealed: true },
+      { id: 'out', x: 60, y: 300, to: 'hollow_gate', toPortal: 'door', label: 'Leave' },
+      { id: 'start', x: 170, y: 300, hidden: true },
+      { id: 'east', x: 1500, y: 1040, to: 'hollow2', toPortal: 'west', sealed: true },
     ],
-    objects: [{ kind: 'glowcap', x: 1660, y: 300 }, { kind: 'glowcap', x: 240, y: 580 }, { kind: 'glowcap', x: 1500, y: 860 }],
+    // (`word`: what comes out of it, a letter at a time; together top to bottom, his sentence)
+    objects: [
+      { kind: 'trumpet', word: 'you...', x: 1420, y: 300 },
+      { kind: 'trumpet', word: 'came...', x: 980, y: 540 },
+      { kind: 'trumpet', word: 'back...', x: 320, y: 790 },
+    ],
     npcs: [],
-    spawns: [...packAt('a', 1420, 300, 'rootling', 'sporecap'), ...packAt('b', 560, 580, 'rootling', 'leafling', 'rootling'), ...packAt('c', 1060, 860, 'rootling', 'sporecap', 'rootling', 'sporecap')],
+    spawns: [...packAt('a', 470, 300, 'rootling', 'sporecap'), ...packAt('b', 400, 540, 'rootling', 'leafling', 'rootling'), ...packAt('c', 1110, 790, 'rootling', 'sporecap', 'rootling'), ...packAt('d', 1080, 1040, 'sporecap', 'rootling', 'sporecap')],
   },
 
   // Capper's Garden (remade 2026-11-18; art in render/hollowrooms.js): a root chamber under the trunk
@@ -1284,35 +1298,48 @@ Object.assign(MAPS, {
     spawns: [{ mob: 'mothercapper', x: 760, y: 540 }],
   },
 
-  // Bramble Tunnels (remade 2026-11-18): a floor of great roots on top, held up on root pillars, with
-  // holes dropping into the earthen tunnels beneath. The trapped Sprouts are caged on both levels;
-  // spores rise through the first hole to carry you back up, the Sprouts' stump house stands on top,
-  // and roots fall from the low tunnel roof in a fight.
+  // Bramble Tunnels (rebuilt 2026-11-29 for the Hollow's remake, from the player's OK'd concept:
+  // render/brambletunnels/): down under the oldest tree's roots, four levels by height: the Root
+  // Floor (the way in, and the Sprouts' stump house, a window lit for each Sprout home), the Mole
+  // Burrows (cosy, long-empty diggings), the Bramble Tangle (soft bramble, berries and blossom) and the
+  // Spore Pools at the bottom, whose rising spores lift you back up; the way out down there. Yomogi's
+  // trail of mugwort leaves leads all the way down. The task: free the four Sprouts his sleep-tossing
+  // caught in bramble cocoons (each cheers the group on for the rest of the run, as ever).
   hollow3: {
     id: 'hollow3', name: 'Bramble Tunnels', theme: 'hollow', town: 'crag', dungeon: 'hollow',
     ...lay({
-      width: 2400, ground: 700, by: 'y',
+      width: 1800, ground: 1080, by: 'y',
       ledges: [
-        { x: 40, y: 420, w: 560, root: 'left' }, { x: 700, y: 420, w: 620 }, { x: 1420, y: 420, w: 560 }, { x: 2060, y: 420, w: 300, root: 'right' },
-        { x: 1080, y: 580, w: 160, hang: true },
+        { x: 40, y: 300, w: 760, noRope: true, style: 'btRoot' }, { x: 940, y: 300, w: 820, noRope: true, style: 'btRoot' },
+        { x: 80, y: 560, w: 1640, noRope: true, style: 'btEarth' },
+        { x: 40, y: 820, w: 1720, noRope: true, style: 'btRoot' },
+      ],
+      ropes: [
+        { x: 760, top: 300, bottom: 560 }, { x: 1120, top: 300, bottom: 560 },
+        { x: 140, top: 560, bottom: 820 }, { x: 1000, top: 560, bottom: 820 }, { x: 1300, top: 560, bottom: 820 },
+        { x: 600, top: 820, bottom: 1080 }, { x: 1640, top: 820, bottom: 1080 },
       ],
       zones: [
-        { name: 'The Tunnels', color: '#b08ad8', mobs: [], look: { sky: ['#1e1418', '#2e2026', '#45302e'] } },
-        { name: 'The Root Floor', color: '#9fd88a', from: 500, mobs: [], look: { sky: ['#2a3a2a', '#45583a', '#6a7a4a'] } },
+        { name: 'The Spore Pools', color: '#9ff0e0', mobs: [] },
+        { name: 'The Bramble Tangle', color: '#ffb8d0', from: 960, mobs: [] },
+        { name: 'The Mole Burrows', color: '#e8c08a', from: 700, mobs: [] },
+        { name: 'The Root Floor', color: '#9fd88a', from: 440, mobs: [] },
       ],
     }),
-    look: { painted: 'rootroom', glow: '#e8b070', glowAt: [1200, 700], sky: ['#1e1418', '#2e2026', '#45302e'], far: '#2e2226', mid: '#4a3434', midTrim: '#6a4a44', material: 'rootfloor', islands: 'rootshelf', ropes: 'root', props: [], clouds: false, critters: ['firefly'], light: 'cave', drift: 'spore', shrooms: ['#7fe6d6', '#ffb0d0', '#ffd68a'] },
+    height: 1120,
+    look: { sky: ['#5a3a28', '#4a2e22', '#3a2430'], far: '#4a2e22', mid: '#4a3434', midTrim: '#6ab85a', painted: 'brambletunnels', floor: 'painted', islands: 'btRoot', ropes: 'root', ceiling: null, props: [], clouds: false, critters: ['firefly'], light: 'brambletunnels', drift: false },
     task: { kind: 'free', label: 'Free the trapped Sprouts' },
     rootfall: true,
-    updrafts: [{ x: 650, w: 56, top: 400, bottom: 700, kind: 'spores' }],
-    deco: [['rootwall', 10, 2], ['rootwall', 2390, 3], ['rootceiling', 210, 0, 96, { under: true }], ['rootceiling', 630, 1, 96, { under: true }], ['rootceiling', 1050, 2, 96, { under: true }], ['rootceiling', 1470, 3, 96, { under: true }], ['rootceiling', 1890, 0, 96, { under: true }], ['rootceiling', 2310, 1, 96, { under: true }], ['rootpillar', 760], ['rootpillar', 1040], ['rootpillar', 1500], ['rootpillar', 1920], ['stumphouse', 1560, 0, 420]],
+    // the spore pools: press Up in their rising spores and float back up to the burrows
+    updrafts: [{ x: 860, w: 70, top: 560, bottom: 1080, kind: 'spores' }, { x: 1380, w: 64, top: 560, bottom: 1080, kind: 'spores' }],
     portals: [
-      { id: 'west', x: 60, y: 420, to: 'hollow2', toPortal: 'east' },
-      { id: 'east', x: 2350, y: 700, to: 'hollow4', toPortal: 'west', sealed: true },
+      { id: 'west', x: 60, y: 300, to: 'hollow2', toPortal: 'east' },
+      { id: 'east', x: 1740, y: 1080, to: 'hollow4', toPortal: 'west', sealed: true },
     ],
-    objects: [{ kind: 'cage', x: 320, y: 420 }, { kind: 'cage', x: 880, y: 700 }, { kind: 'cage', x: 1780, y: 420 }, { kind: 'cage', x: 2160, y: 700 }],
+    // (the Sprouts in their bramble cocoons: render/brambletunnels/ draws the cages here as those)
+    objects: [{ kind: 'cage', x: 1000, y: 560 }, { kind: 'cage', x: 420, y: 820 }, { kind: 'cage', x: 1500, y: 820 }, { kind: 'cage', x: 400, y: 1080 }],
     npcs: [],
-    spawns: [...packAt('a', 1000, 420, 'leafling', 'thornback', 'rootling'), ...packAt('b', 1340, 700, 'sporecap', 'rootling', 'sporecap'), ...packAt('c', 1880, 700, 'thornback', 'sporecap', 'rootling')],
+    spawns: [...packAt('a', 450, 300, 'leafling', 'rootling', 'sporecap'), ...packAt('b', 1460, 560, 'sporecap', 'rootling', 'sporecap'), ...packAt('c', 950, 820, 'thornback', 'rootling'), ...packAt('d', 1180, 1080, 'thornback', 'sporecap', 'rootling')],
   },
 
   // Boar Den (remade 2026-11-18): a long, low den dug in under the roots, warm and earthy, room for
@@ -1337,40 +1364,52 @@ Object.assign(MAPS, {
     spawns: [{ mob: 'tuskar', x: 900, y: 460 }],
   },
 
-  // The Root Gate (remade 2026-11-18): a tall climb out of the sap, through a chamber lit amber from
-  // below. The sap surges over the floor now and then, so the group climbs root shelves hung from the
-  // roots above (the Sap Pools, the Root Stair, then the Gate Ledge with the Root Gate on top). The
-  // keys are on the Thornbacks, one on each level, and a column of spores lifts you up the middle.
+  // The Root Gate (rebuilt 2026-11-29 for the Hollow's remake, from the player's OK'd concept:
+  // render/rootgate/): the last climb before his heart, a tall cavern woven of his roots and lit amber
+  // by the sap below, four levels by height: the Sap Pools (when he breathes in his sleep the sap rises
+  // over the floor; sap lily pads float above it), the Root Stair, the Lantern Roots and the Gate Ledge,
+  // where the great heartwood door into his heart stands (sap lily pads bob on the sap below: render/rootgate/), his sentence carved round it with its last
+  // word still to come. The task: the three acorn keys, each the ball of a moss-stone guardian (the
+  // Bramble Bears); beat one and its ball cracks open on its key; walk over it and it flies to its
+  // keyhole in the door. A spore lift rises up the right side.
   hollow5: {
     id: 'hollow5', name: 'The Root Gate', theme: 'hollow', town: 'crag', dungeon: 'hollow',
     ...lay({
-      width: 2000, ground: 1000, by: 'y',
+      width: 1600, ground: 1040, by: 'y',
       ledges: [
-        { x: 80, y: 920, w: 360, root: 'left' }, { x: 1500, y: 920, w: 420, root: 'right' }, { x: 560, y: 860, w: 300, hang: true }, { x: 1080, y: 850, w: 320, hang: true },
-        { x: 200, y: 770, w: 260, hang: true }, { x: 1340, y: 760, w: 300, hang: true }, { x: 760, y: 720, w: 240, hang: true }, { x: 100, y: 680, w: 300, root: 'left' }, { x: 1600, y: 680, w: 280, hang: true },
-        { x: 520, y: 620, w: 260, hang: true }, { x: 1220, y: 610, w: 240, hang: true }, { x: 820, y: 530, w: 420, thick: 44, hang: true },
-        { x: 120, y: 600, w: 130, root: 'left' },
+        { x: 560, y: 380, w: 480, noRope: true, style: 'rgShelf' },
+        { x: 120, y: 560, w: 420, noRope: true, style: 'rgShelf' }, { x: 1060, y: 560, w: 480, noRope: true, style: 'rgShelf' },
+        { x: 420, y: 740, w: 340, noRope: true, style: 'rgShelf' }, { x: 900, y: 700, w: 300, noRope: true, style: 'rgShelf' },
+        { x: 80, y: 820, w: 280, noRope: true, style: 'rgShelf' }, { x: 1240, y: 820, w: 300, noRope: true, style: 'rgShelf' },
+      ],
+      ropes: [
+        { x: 600, top: 380, bottom: 740 }, { x: 960, top: 380, bottom: 700 },
+        { x: 480, top: 560, bottom: 740 }, { x: 1140, top: 560, bottom: 700 },
+        { x: 200, top: 560, bottom: 820 }, { x: 1400, top: 560, bottom: 820 },
+        { x: 300, top: 820, bottom: 1040 }, { x: 1300, top: 820, bottom: 1040 }, { x: 700, top: 740, bottom: 1040 },
       ],
       zones: [
-        { name: 'The Sap Pools', color: '#e8c070', mobs: [], look: { sky: ['#4a2a14', '#8a5220', '#d8903a'] } },
-        { name: 'The Root Stair', color: '#b08ad8', from: 800, mobs: [] },
-        { name: 'The Gate Ledge', color: '#9fd88a', from: 650, mobs: [], look: { sky: ['#3a3a2a', '#6a6a3a', '#b8b060'] } },
+        { name: 'The Sap Pools', color: '#ffc870', mobs: [] },
+        { name: 'The Root Stair', color: '#e8c08a', from: 900, mobs: [] },
+        { name: 'The Lantern Roots', color: '#ffd98a', from: 640, mobs: [] },
+        { name: 'The Gate Ledge', color: '#9fd88a', from: 460, mobs: [] },
       ],
     }),
-    look: { painted: 'rootroom', glow: '#ffc860', glowAt: [1000, 1000], sky: ['#4a2e1a', '#9a6028', '#e8a850'], far: '#5a3a20', mid: '#7a5030', midTrim: '#b88048', material: 'rootfloor', islands: 'rootshelf', ropes: 'root', props: [], clouds: false, critters: ['firefly'], light: 'crag', drift: 'spore', shrooms: ['#7fe6d6', '#ffb0d0', '#ffd68a'] },
-    task: { kind: 'keys', label: 'Find the Root Keys', count: 3 },
-    flood: { every: 24, warn: 3, last: 7, damage: 40 },
-    updrafts: [{ x: 1040, w: 60, top: 540, bottom: 1000, kind: 'spores' }],
-    deco: [['rootwall', 60, 2], ['rootwall', 1950, 3], ['rootceiling', 210, 0, 96, { under: true }], ['rootceiling', 630, 1, 96, { under: true }], ['rootceiling', 1050, 2, 96, { under: true }], ['rootceiling', 1470, 3, 96, { under: true }], ['rootceiling', 1890, 0, 96, { under: true }], ['rootgate', 1160, 0, 530]],
+    height: 1080,
+    look: { sky: ['#2a1e2a', '#4a2e22', '#8a5226'], far: '#4a2e22', mid: '#6a4428', midTrim: '#ffc870', painted: 'rootgate', floor: 'painted', islands: 'rgShelf', ropes: 'root', ceiling: null, props: [], clouds: false, critters: ['firefly'], light: 'rootgate', drift: false },
+    task: { kind: 'keys', label: 'Find the acorn keys', count: 3 },
+    flood: { every: 24, warn: 3, last: 7, damage: 40, name: 'He breathes in... the sap rises!' },
+    updrafts: [{ x: 1500, w: 60, top: 560, bottom: 1040, kind: 'spores' }],
     portals: [
-      { id: 'west', x: 40, y: 1000, to: 'hollow4', toPortal: 'east' },
-      { id: 'east', x: 1160, y: 530, to: 'hollow6', toPortal: 'west', sealed: true },
+      { id: 'west', x: 40, y: 1040, to: 'hollow4', toPortal: 'east' },
+      // (the heartwood door itself: render/rootgate/ draws it, shut and open)
+      { id: 'east', x: 800, y: 380, to: 'hollow6', toPortal: 'west', sealed: true, bare: true, door: true, labelAt: 210 },
     ],
     objects: [],
     npcs: [],
     spawns: [
-      ...packAt('a', 800, 1000, 'rootling', 'thornback', 'sporecap'), ...packAt('b', 1240, 850, 'sporecap', 'thornback', 'leafling', 'rootling'),
-      ...packAt('c', 1740, 680, 'rootling', 'sporecap', 'thornback', 'sporecap'),
+      ...packAt('a', 1000, 1040, 'rootling', 'thornback', 'sporecap'), ...packAt('b', 1050, 700, 'sporecap', 'rootling'),
+      ...packAt('c', 330, 560, 'thornback', 'leafling', 'sporecap'), ...packAt('d', 1300, 560, 'rootling', 'thornback', 'sporecap'),
     ].map((sp) => (sp.mob === 'thornback' ? { ...sp, key: true } : sp)),
   },
 

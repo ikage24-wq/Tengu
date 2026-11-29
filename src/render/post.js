@@ -33,6 +33,12 @@ const LOOKS = {
   starfall: { light: '#e2d8ff', shade: '#2a2266', rays: 0.15, sun: 0.6, pool: 0.18, warm: '#fff0c8' },
   // (the Library, render/library/: warm amber firelight and lamplight, deep walnut shade.)
   library: { light: '#ffdcae', shade: '#3a2014', rays: 0, sun: 0.45, pool: 0.22, warm: '#ffd8a0' },
+  // (the Canopy Door, inside the oldest tree, render/canopydoor/: moonlight above, amber sap below.)
+  // (the Bramble Tunnels, under his roots, render/brambletunnels/: warm earth above, cool spore light below.)
+  // (the Root Gate, render/rootgate/: amber sap light from below, deep root shade above.)
+  rootgate: { light: '#ffd8a0', shade: '#2a1e2a', rays: 0, sun: 0.4, pool: 0.24, warm: '#ffc878' },
+  brambletunnels: { light: '#ffe0b8', shade: '#22182e', rays: 0, sun: 0.4, pool: 0.22, warm: '#ffd8a8' },
+  canopydoor: { light: '#ffe2b0', shade: '#2e1a10', rays: 0, sun: 0.4, pool: 0.2, warm: '#ffd290' },
   // (Manor Hill at night, render/manorgate/: moonlight from up right, warm lamplight, hardly any rays.)
   manorhill: { light: '#e6dcff', shade: '#2c2260', rays: 0.1, sun: 0.6, pool: 0.18, warm: '#ffdcae' },
   throne: { light: '#c9b6ff', shade: '#1f1846', rays: 0, sun: 0.5, pool: 0.22, warm: '#e6dcff' },
