@@ -169,8 +169,8 @@ test('a defend quest sends waves at the calm stone, and holding them off counts'
 // ---------- Boss mechanics ----------
 
 test('every area boss and dungeon boss has a co-op mechanic, and Hard adds one more', () => {
-  for (const id of ['queenbee', 'macgoblin', 'tuskar', 'gnarlroot']) assert.ok(COOP_MECHS[id]?.length, id);
-  for (const id of ['tuskar', 'gnarlroot']) {
+  for (const id of ['queenbee', 'macgoblin', 'gnarlroot']) assert.ok(COOP_MECHS[id]?.length, id);
+  for (const id of ['gnarlroot']) {
     assert.ok(HARD_MECHS[id], id);
     assert.ok(!COOP_MECHS[id].some((d) => d.kind === HARD_MECHS[id].kind), `${id}: Hard's is a different one`);
   }

@@ -30,7 +30,7 @@ import { speak, contextOf } from './chatter.js';
 import { botChat, sayOneOf } from './chatlog.js';
 import { placeInGroup, focusOf, behindSide, shared, callout as callOut } from './botfight.js';
 import { loadMap, killMob } from './world.js';
-import { radio, roomSetup, tickRoom, cheerOf, pillarHit, boarPhases, gnarlPhases, GNARL_WORDS, hollowCalmed, floodComing, onFloor } from './hollow.js';
+import { radio, roomSetup, tickRoom, cheerOf, gnarlPhases, GNARL_WORDS, hollowCalmed, floodComing, onFloor } from './hollow.js';
 import { CHANTERELLE_MECHS, chanterelleBoss } from './chanterelle.js';
 import { NIGHTQUILL_MECHS, nightquillBoss } from './nightquill.js';
 import { MANOR_MECHS, MANOR_CHANNEL, manorSetup, tickManor, manorBoss, manorHitMul, manorKilled, turnPortrait, checkPortraits, portraitWant, CREST, FAMILY, shelveBook, carrying, BOOK_SIGNS } from './manor.js';
@@ -1295,106 +1295,6 @@ function bossMove(world, m, up, dt) {
   if (VOLCANO_MECHS.has(m.def.mech)) return volcanoBoss(world, m, up, dt);
   if (THEATRE_MECHS.has(m.def.mech)) return theatreBoss(world, m, up, dt);
   if (WHALE_MECHS.has(m.def.mech)) return whaleBoss(world, m, up, dt);
-  if (m.def.mech === 'boar') {
-    // (Tuskar the Behemoth, the woolly mammoth calf: render/tuskar/. Each named move shows on the cast
-    // bar while it gathers; its zones carry his own looks, render/tuskar/fx.js.)
-    const s = (m.mech ??= { charge: 8, gore: 5, flop: 4 });
-    boarPhases(world, m);
-    if (m.cast && world.now > m.cast.t0 + m.cast.dur) m.cast = null;
-    // Belly Flop: a wiggle, a starfish leap, and down on his belly, the floor shaking round him.
-    if (m.move?.kind === 'flop') {
-      const mv = m.move;
-      const was = mv.t;
-      mv.t += dt;
-      m.state = 'idle';
-      if (was < mv.warn && mv.t >= mv.warn) world.juice.push({ type: 'shake', mag: 6, dur: 0.5 });
-      if (mv.t > mv.warn + 0.7) m.move = null;
-      return true;
-    }
-    if (m.charging) {
-      const c = m.charging;
-      m.state = 'walk';
-      m.dir = c.dir;
-      // A stone pillar in the way stops him cold: dazed, and the pillar comes down.
-      const next = m.x + c.dir * 520 * dt;
-      const pillar = pillarHit(world, m, next);
-      if (pillar) {
-        m.x = pillar.x - c.dir * (m.def.w / 2 + 12);
-        m.charging = null;
-        m.frozenUntil = world.now + 4;
-        m.hold = 'stun';
-        m.vulnUntil = world.now + 4;
-        world.juice.push({ type: 'shake', mag: 8, dur: 0.6 });
-        run.vfx.push({ kind: 'crash', x: pillar.x, y: m.y, t: 0, dur: 0.6 });
-        callout(world, 'CLONK! Tuskar hit a pillar!', "He's seeing stars: hit him hard!");
-        radio(world, 'pillar');
-        return true;
-      }
-      m.x = next;
-      for (const g of up) {
-        if (c.hit.has(g.id) || Math.abs(g.body.x - m.x) > m.def.w / 2 + 8 || Math.abs(g.body.y - m.y) > 50) continue;
-        c.hit.add(g.id);
-        hurtMember(world, g, 190, m.x - c.dir * 40, { knock: true });
-      }
-      const wall = c.dir > 0 ? m.fx2 : m.fx1;
-      if ((c.dir > 0 && m.x >= wall) || (c.dir < 0 && m.x <= wall)) {
-        m.x = wall;
-        m.charging = null;
-        // Stampeding, he turns and charges straight back the other way once.
-        if (s.stampede && !c.back) {
-          m.charging = { dir: -c.dir, hit: new Set(), back: true };
-          world.juice.push({ type: 'shake', mag: 5, dur: 0.4 });
-          return true;
-        }
-        m.frozenUntil = world.now + 3;
-        m.hold = 'stun';
-        m.vulnUntil = world.now + 3;
-        world.juice.push({ type: 'shake', mag: 6, dur: 0.5 });
-        run.vfx.push({ kind: 'crash', x: m.x + c.dir * m.def.w / 2, y: m.y, t: 0, dur: 0.6 });
-        callout(world, 'CLONK! Tuskar hit the wall!', "He's dazed: hit him hard!");
-      }
-      return true;
-    }
-    if (m.aim) return true;
-    s.charge -= dt;
-    s.gore -= dt;
-    s.flop = (s.flop ?? 4) - dt;
-    if (s.flop <= 0 && s.charge > 2.5 && !m.windup && up.length) {
-      s.flop = 17;
-      addZone(world, { kind: 'circle', x: m.x, y: m.y, w: 210, warn: 1.4, damage: 160, from: m, noSprout: true, look: 'bellyflop' });
-      m.move = { kind: 'flop', t: 0, at: world.now, warn: 1.4 };
-      m.cast = { name: 'Belly Flop', t0: world.now, dur: 1.4 };
-      callout(world, 'Belly Flop!', 'Get clear of Tuskar!');
-      return true;
-    }
-    if (s.charge <= 0 && !m.windup && up.length) {
-      s.charge = 13;
-      const victim = pick(nonTanks.length ? nonTanks : up);
-      const dir = Math.sign(victim.body.x - m.x) || 1;
-      const x = dir > 0 ? m.x : m.fx1 - m.def.w / 2;
-      const w = dir > 0 ? m.fx2 + m.def.w / 2 - m.x : m.x - x;
-      m.aim = { dir };
-      m.dir = dir;
-      m.state = 'idle';
-      addZone(world, { kind: 'lane', x, w, warn: 1.6, from: m, dir, look: 'tuskcharge' });
-      m.cast = { name: s.stampede ? 'Stampede' : 'Tusk Charge', t0: world.now, dur: 1.6 };
-      callout(world, `Tuskar lowers his tusks at ${victim.bot ? victim.name : 'you'}!`, 'Get out of the lane!');
-      return true;
-    }
-    if (s.gore <= 0 && !m.windup && m.target) {
-      const g = up.find((o) => o.id === m.target);
-      if (g && Math.abs(g.body.x - m.x) <= reachOf(m) + 6) {
-        s.gore = 7;
-        m.windup = 0.9;
-        m.atkT = m.def.fight.every;
-        m.swingAt = g.id;
-        m.swingMul = 2.3;
-        m.big = world.now + 0.9;
-        m.cast = { name: 'Gore', t0: world.now, dur: 0.9 };
-      }
-    }
-    return false;
-  }
   if (m.def.mech === 'gnarl') {
     // Gnarlroot says one word a day. Each of his moves comes with the next word of his sentence,
     // crawling out over his head (render/hollow.js); when the word is done, the move lands.

@@ -6,8 +6,7 @@
 //   Kitchen Garden    Lady Chanterelle's room: her fight is her own (world/chanterelle.js).
 //   Bramble Tunnels   roots fall from the low ceiling during fights; every Sprout you free cheers
 //                     the group on (more damage) for the rest of the run.
-//   Boar Den          Tuskar charges; a stone pillar in his way stops him cold (dazed, and the
-//                     pillar breaks). Then he calls his Wargs, then he stampedes there and back.
+//   Watch Loft        Warden Nightquill's room: her fight is her own (world/nightquill.js).
 //   The Root Gate     sap surges over the floor now and then: get up on a ledge.
 //   Heart of the Hollow  Gnarlroot, the oldest tree, who says one word a day: each move comes with
 //                     the next word of his sentence crawling out over his head (slam, thorns, and
@@ -38,11 +37,11 @@ const SPROUT_CHEER = 0.04;
 // A room's own state, set up the first time the group walks in.
 export function roomSetup(world, room) {
   const map = world.map;
-  room.pillars = (map.pillars ?? []).map((p) => ({ x: p.x, up: true, fellAt: null }));
   room.flood = map.flood ? { t: map.flood.every * 0.55, state: 'calm', since: 0 } : null;
   room.rootIn = map.rootfall ? 3 : null;
   room.walls = null;
   room.darkUntil = 0;
+  room.darkFrom = null;
 }
 
 // Damage multiplier the Sprouts' cheering adds (each one freed this run).
@@ -142,39 +141,6 @@ export const onFloor = (world, body) => body.onGround && Math.abs(body.y - world
 export const floodComing = (world) => ['rising', 'flooded'].includes(world.dungeon?.room?.flood?.state);
 
 // ---------- The bosses' phases ----------
-
-// Tuskar: crashing into a pillar instead of the wall, calling his Wargs, and stampeding back.
-// `next` is where he's about to be this tick. Returns the pillar he hit, or null.
-export function pillarHit(world, m, next) {
-  const room = world.dungeon.room;
-  for (const p of room.pillars ?? []) {
-    if (!p.up) continue;
-    const between = (m.x - p.x) * (next - p.x) <= 0 || Math.abs(next - p.x) < m.def.w / 2;
-    if (!between) continue;
-    p.up = false;
-    p.fellAt = world.now;
-    return p;
-  }
-  return null;
-}
-
-export function boarPhases(world, m) {
-  const s = m.mech;
-  const frac = m.hp / m.def.hp;
-  if (!s.wargs && frac <= 0.6) {
-    s.wargs = true;
-    adds(world, m, 'boarlet', [m.x - 300, m.x + 300], null);
-    m.callAt = world.now;
-    callout(world, 'Tuskar bugles for his Wargs!', 'Tank, grab them! Damage, bring them down!');
-    radio(world, 'wargs');
-  }
-  if (!s.stampede && frac <= 0.3) {
-    s.stampede = true;
-    s.charge = Math.min(s.charge, 2);
-    callout(world, 'STAMPEDE!', 'He charges there and back now, trumpeting at every turn. Watch both ways!');
-    radio(world, 'stampede');
-  }
-}
 
 // Gnarlroot's sentence, one word per move, through the whole fight (he finishes it at the end:
 // data/scenes.js hollow_sleep).

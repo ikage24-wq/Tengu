@@ -155,7 +155,8 @@ export const MOBS = {
   boarlet: mob({
     id: 'boarlet', name: 'Warg', level: 14, hp: 330, atk: 43, def: 12, acc: 34, eva: 5, exp: 240, gold: [4, 10],
     speed: 26, w: 48, h: 43, art: 'boarlet', drops: [{ id: 'tusk', chance: 0.45 }, { id: 'silkmoss', chance: 0.08 }, { id: 'puffer_jacket', chance: 0.01 }],
-    // (Tuskar calls them into his den in Rootwood Hollow, where they fight like its own.)
+    // (Tuskar called them into his den in Rootwood Hollow; he was retired 2026-11-30 for Warden Nightquill,
+    // and the Warg kept for a home of its own.)
     // (Speed 26, a steady walk with no creep-and-run: it walks the wolf base's own walk at that pace,
     // chasing too, 2026-11-25; faster, it trots and gallops in a tangle of legs.)
     fight: { every: 1.6, reach: 30, windup: 0.4 },
@@ -343,18 +344,6 @@ export const MOBS = {
     speed: 38, w: 64, h: 112, art: 'nightquill', boss: true,
     drops: [{ id: 'hollow_acorn', chance: 1, qty: 3 }, { id: 'white_potion', chance: 1, qty: 10 }],
     fight: { every: 2, reach: 50, windup: 0.5 }, mech: 'nightquill',
-  }),
-  tuskar: mob({
-    // (Health sized from a live run, 2026-11-19: about 215 a second from a level-14 group, his
-    // dizzy spells included; 20k is a fight of about a minute and a half.)
-    // (Tuskar the woolly mammoth calf since 2026-11-26, on the creature base (render/tuskar/):
-    // standing he's 80 x 107 as drawn; he walks at his base's own pace, 28, his steps from the
-    // distance walked; the Charge is 520 (world/dungeon.js). His swings in turn: Tusk Toss, Trunk
-    // Slap, Shoulder Barge; the Gore a two-tusk lunge.)
-    id: 'tuskar', name: 'Tuskar the Behemoth', level: 13, hp: 20000, atk: 94, def: 18, acc: 42, eva: 2, exp: 4500, gold: [150, 240],
-    speed: 28, w: 80, h: 107, art: 'tuskar', boss: true,
-    drops: [{ id: 'hollow_acorn', chance: 1, qty: 3 }, { id: 'white_potion', chance: 1, qty: 10 }],
-    fight: { every: 2, reach: 56, windup: 0.5 }, mech: 'boar',
   }),
   gnarlroot: mob({
     // (Health sized from a live run, 2026-11-19: 16k took a level-14 group about 55 s, ten of them

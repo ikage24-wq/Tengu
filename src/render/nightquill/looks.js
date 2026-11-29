@@ -1444,10 +1444,28 @@ function poolWarn(ctx, z, x, y, p, time) {
     ctx.restore();
   }
   nightRing(ctx, x, y, r, lit, time + seed, 4, GOLD[2], 0.15);
-  // the little lantern set down in its middle, landing with a bump as the pool comes
-  const drop = springy(W(tt, 0, 0.8));
-  lantern(ctx, x, y - (1 - Math.min(1, drop)) * 40, 6.4, lit, clamp(tt * 3, 0, 1), time + seed);
-  if (tt > 0.5 && tt < 1.1) dust(ctx, x, y - 1, 3 + (tt - 0.5) * 8, (1.1 - tt) * 1.2);
+  // the little lantern set down in its middle, landing with a bump as the pool comes (in her Watch Loft the
+  // post's own lantern lights instead, z.post: render/watchloft/; a cone of its light falls to the pool)
+  if (z.post) {
+    ctx.save();
+    ctx.globalAlpha *= lit * 0.5;
+    const cg = ctx.createLinearGradient(0, y - 104, 0, y);
+    cg.addColorStop(0, 'rgba(255,236,180,0.7)');
+    cg.addColorStop(1, 'rgba(255,220,150,0.15)');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.moveTo(x - 8, y - 104);
+    ctx.lineTo(x + 8, y - 104);
+    ctx.lineTo(x + r * 0.9, y);
+    ctx.lineTo(x - r * 0.9, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  } else {
+    const drop = springy(W(tt, 0, 0.8));
+    lantern(ctx, x, y - (1 - Math.min(1, drop)) * 40, 6.4, lit, clamp(tt * 3, 0, 1), time + seed);
+    if (tt > 0.5 && tt < 1.1) dust(ctx, x, y - 1, 3 + (tt - 0.5) * 8, (1.1 - tt) * 1.2);
+  }
   // motes spiralling up round it, the odd ember
   for (let i = 0; i < 8; i++) {
     const v = loop(time * 0.35 + hash(i * 2.9 + seed));
@@ -1457,7 +1475,7 @@ function poolWarn(ctx, z, x, y, p, time) {
     else mote(ctx, x + Math.cos(an) * rr, y - 6 - v * 46 + Math.sin(an) * 4, 1, sinp(v) * lit);
   }
   // guttering: curls of smoke off the lantern
-  const gk = S(p, 0.88, 1);
+  const gk = z.post ? 0 : S(p, 0.88, 1);
   if (gk > 0.01) {
     for (let i = 0; i < 2; i++) {
       const v = loop(time * 0.8 + i * 0.5);
@@ -1474,6 +1492,7 @@ function poolHit(ctx, z, x, y, u, e, fade, time) {
     if (v <= 0 || v >= 1) continue;
     sparkle(ctx, x + (hash(i * 3.3) - 0.5) * r * 1.4, y - 10 - v * 34, 2.4 * sinp(v), sinp(v), GOLD[1]);
   }
+  if (z.post) return;
   lantern(ctx, x, y, 6.4, 1 - u, 1 - S(u, 0.5, 1), time);
   for (let i = 0; i < 2; i++) {
     const v = W(u, 0.2 + i * 0.15, 1);

@@ -87,11 +87,14 @@ function curfew(w, m, dur) {
   const F = floorOf(w);
   const room = w.dungeon.room;
   room.darkUntil = w.now + dur + CURFEW_LONG;
+  room.darkFrom = w.now + dur;
   const gy = w.map.groundY;
   const r = 62;
   const span = F.x1 - F.x0;
-  const pools = [0.18, 0.5, 0.82].map((k) => F.x0 + span * k + (Math.random() - 0.5) * span * 0.08);
-  pools.forEach((x, i) => addZone(w, { kind: 'raid', x, y: gy, w: r * 2, warn: dur + CURFEW_LONG, damage: 0, from: m, look: 'nqPool', light: true, seed: i }));
+  // (in her Watch Loft, at its three lantern posts: map.nqPosts; anywhere else, spread across the floor)
+  const posts = w.map.nqPosts;
+  const pools = posts ?? [0.18, 0.5, 0.82].map((k) => F.x0 + span * k + (Math.random() - 0.5) * span * 0.08);
+  pools.forEach((x, i) => addZone(w, { kind: 'raid', x, y: gy, w: r * 2, warn: dur + CURFEW_LONG, damage: 0, from: m, look: 'nqPool', light: true, seed: i, post: Boolean(posts) }));
   // the dark between them, a beat at a time
   const edges = [F.x0 - 60, ...pools.flatMap((x) => [x - r, x + r]), F.x1 + 60];
   for (let k = 0; k < Math.floor(CURFEW_LONG / 1.5); k++) {
@@ -172,9 +175,18 @@ const DAWN = [WINKS, YAWN, SWEEP, LAST, ROUNDS, HOOK, FEATHERS, GAZE];
 
 export function nightquillBoss(world, m, up, dt) {
   const now = world.now;
+  if (!m.mech && world.map) Object.assign(world.map, { nqNight: 0, nqLit: 0 });
   const s = (m.mech ??= { phase: 1 });
   const frac = m.hp / m.def.hp;
   const phase = frac > 0.65 ? 1 : frac > 0.3 ? 2 : 3;
+  // (her Watch Loft's light turns with her night, eased over a few seconds: moonlight, lights out, first
+  // light; its lantern posts lit while Curfew's dark lasts: render/watchloft/)
+  if (world.map) {
+    const M = world.map;
+    M.nqNight = (M.nqNight ?? 0) + ((s.phase - 1) - (M.nqNight ?? 0)) * Math.min(1, dt * 0.8);
+    const dark = (world.dungeon?.room?.darkUntil ?? 0) > now ? 1 : 0;
+    M.nqLit = (M.nqLit ?? 0) + (dark - (M.nqLit ?? 0)) * Math.min(1, dt * 4);
+  }
   if (phase > s.phase && !m.cast) {
     s.phase = phase;
     m.phaseAt = now;

@@ -8,6 +8,7 @@ import { createBots, makeBotCharacter, recruitBot } from '../src/world/bots.js';
 import { joinParty } from '../src/world/party.js';
 import { startRun, gradeOf, noteHit, HARD } from '../src/world/dungeon.js';
 import { MOBS } from '../src/data/mobs.js';
+import { NQ_ROTATIONS } from '../src/world/nightquill.js';
 
 const DT = 1 / 60;
 const idle = { held: new Set(), pressed: new Set(), locked: false };
@@ -36,19 +37,23 @@ const step = (w, secs) => {
   }
 };
 
-test('Tuskar charging into a stone pillar is dazed, and the pillar comes down', () => {
+test("Warden Nightquill's Curfew sets its pools of light at her Watch Loft's lantern posts", () => {
   const w = run();
   loadMap(w, 'hollow4', 'west');
-  const room = w.dungeon.room;
-  assert.equal(room.pillars.length, 2);
-  const tuskar = w.mobs.find((m) => m.def.id === 'tuskar');
-  tuskar.engaged = true;
-  tuskar.threat = { you: 10 };
-  tuskar.x = 700;
-  tuskar.charging = { dir: -1, hit: new Set() };
-  step(w, 1);
-  assert.equal(room.pillars[0].up, false, 'the pillar at 420 fell');
-  assert.ok(tuskar.frozenUntil > w.now, 'dazed');
+  const m = w.mobs.find((x) => x.def.id === 'nightquill');
+  assert.ok(m, 'she keeps the Watch Loft');
+  m.engaged = true;
+  m.threat = { you: 10 };
+  m.mech ??= { phase: 2 };
+  const curfew = NQ_ROTATIONS.LIGHTS_OUT.find((c) => c.cast === 'Curfew!');
+  curfew.run(w, m, []);
+  const pools = w.dungeon.zones.filter((z) => z.look === 'nqPool');
+  assert.deepEqual(pools.map((z) => z.x), w.map.nqPosts, 'one pool under each lantern');
+  assert.ok(pools.every((z) => z.post && z.light));
+  assert.ok(w.dungeon.room.darkUntil > w.now, 'lights out');
+  // (the lanterns light up while the dark lasts: render/watchloft/)
+  for (let i = 0; i < 60; i++) updateWorld(w, DT, idle);
+  assert.ok(w.map.nqLit > 0.5);
 });
 
 test('the sap floods the Root Gate floor now and then, and only the floor', () => {

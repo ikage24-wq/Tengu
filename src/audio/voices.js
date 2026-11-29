@@ -14,7 +14,7 @@
 //   People   witches, ladies, captains: anime fight voices
 const FAMILIES = {
   Critter: ['puffle', 'mosstort', 'redpanda', 'strawhog', 'snailbun', 'harvmouse', 'lambkin', 'scorpip', 'cloudsheep', 'nekomata', 'starcarto', 'cometcourier', 'cottoncandy', 'stagehand', 'sleepysheep', 'chorusgirl', 'prompter', 'paperdragon', 'primadonna', 'pumpkinbutler', 'balloonseller', 'boneknight', 'shade', 'jellyninja', 'lollipopwitch', 'gummybear', 'kiterider', 'shepherdess', 'gunner', 'harpist', 'monk'],
-  Beast: ['boarlet', 'rockgolem', 'thornback', 'macgoblin', 'lupina', 'teddystrong', 'jackbox', 'tuskar', 'leonie', 'tanukipicker', 'kettletanuki', 'lantertanuki', 'grandkettle', 'whalestorm', 'noodledragon', 'monday', 'chocoknight'],
+  Beast: ['boarlet', 'rockgolem', 'thornback', 'macgoblin', 'lupina', 'teddystrong', 'jackbox', 'leonie', 'tanukipicker', 'kettletanuki', 'lantertanuki', 'grandkettle', 'whalestorm', 'noodledragon', 'monday', 'chocoknight'],
   Bird: ['sporecap', 'mossowlet', 'windbird', 'mothlibrarian', 'folio', 'waltzrondo', 'waltzminuet'],
   Buzz: ['bumble', 'queenbee'],
   Sprite: ['petalsprite', 'lanternghost', 'stardancer', 'musicballerina', 'marionette'],

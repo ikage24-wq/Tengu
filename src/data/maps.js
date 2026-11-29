@@ -1342,26 +1342,32 @@ Object.assign(MAPS, {
     spawns: [...packAt('a', 450, 300, 'leafling', 'rootling', 'sporecap'), ...packAt('b', 1460, 560, 'sporecap', 'rootling', 'sporecap'), ...packAt('c', 950, 820, 'thornback', 'rootling'), ...packAt('d', 1180, 1080, 'thornback', 'sporecap', 'rootling')],
   },
 
-  // Boar Den (remade 2026-11-18): a long, low den dug in under the roots, warm and earthy, room for
-  // Tuskar's charges: his mud wallow, old bones, two stone pillars to trick him into, a root arching
-  // up out of the floor in the middle and root shelves along both walls to dodge onto.
+  // Warden Nightquill's Watch Loft (built 2026-11-30 in place of Tuskar's Boar Den, from the player's OK'd concept;
+  // art in render/watchloft/): a watch post high inside the old tree's trunk where the owl warden keeps the
+  // night watch over his sleep. Flat and open, her whole fight on its floor; the great knothole above it lets
+  // her night in (moonlight, lights out, first light: map.nqNight, world/nightquill.js); Curfew sets its pools
+  // of light at the three lantern posts (nqPosts).
   hollow4: {
-    id: 'hollow4', name: 'Boar Den', theme: 'hollow', town: 'crag', dungeon: 'hollow',
+    id: 'hollow4', name: "Nightquill's Watch Loft", theme: 'hollow', town: 'crag', dungeon: 'hollow',
     ...lay({
-      width: 1500, ground: 460,
-      ledges: [{ x: 60, y: 380, w: 200, root: 'left' }, { x: 1240, y: 380, w: 200, root: 'right' }, { x: 660, y: 340, w: 180, bare: true }, { x: 1360, y: 300, w: 100, root: 'right' }],
-      zones: [{ name: 'Boar Den', color: '#d8a878', mobs: [] }],
+      width: 1400, ground: 540,
+      ledges: [
+        // (78 up: in a jump's sure reach, 86)
+        // (her tall watch desk beside the door, never across the doorway; the low branch under her roost)
+        { x: 172, y: 462, w: 140, noRope: true, style: 'nqDesk' },
+        { x: 1084, y: 462, w: 190, noRope: true, style: 'nqPerch' },
+      ],
+      zones: [{ name: "Nightquill's Watch Loft", color: '#b8b0f0', mobs: [] }],
     }),
-    look: { painted: 'rootroom', glow: '#ffb070', glowAt: [750, 460], sky: ['#3a2420', '#6a4232', '#a8704e'], far: '#4a2e26', mid: '#6a4636', midTrim: '#9a6a4e', material: 'rootfloor', islands: 'rootshelf', ropes: 'root', props: [], clouds: false, critters: ['firefly'], light: 'dusk', drift: 'spore', shrooms: ['#7fe6d6', '#ffb0d0', '#ffd68a'] },
-    pillars: [{ x: 420 }, { x: 1250 }],
-    deco: [['rootwall', 30, 0], ['rootwall', 1470, 1], ['rootceiling', 210, 0, 96, { under: true }], ['rootceiling', 630, 1, 96, { under: true }], ['rootceiling', 1050, 2, 96, { under: true }], ['rootceiling', 1470, 3, 96, { under: true }], ['rootarch', 750, 120], ['bones', 300], ['pond', 980]],
+    look: { sky: ['#120c1a', '#261a24', '#3a2826'], far: '#261a24', mid: '#3a2826', midTrim: '#b8b0f0', painted: 'watchloft', floor: 'painted', islands: 'nqDesk', ropes: 'root', ceiling: null, clouds: false, props: [], critters: [], light: 'watchloft', drift: false },
+    nqPosts: [380, 700, 1020],
     portals: [
-      { id: 'west', x: 40, y: 460, to: 'hollow3', toPortal: 'east' },
-      { id: 'east', x: 1460, y: 460, to: 'hollow5', toPortal: 'west', sealed: true },
+      { id: 'west', x: 40, y: 540, to: 'hollow3', toPortal: 'east' },
+      { id: 'east', x: 1360, y: 540, to: 'hollow5', toPortal: 'west', sealed: true },
     ],
     objects: [],
     npcs: [],
-    spawns: [{ mob: 'tuskar', x: 900, y: 460 }],
+    spawns: [{ mob: 'nightquill', x: 900, y: 540 }],
   },
 
   // The Root Gate (rebuilt 2026-11-29 for the Hollow's remake, from the player's OK'd concept:

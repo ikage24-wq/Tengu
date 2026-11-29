@@ -1,15 +1,13 @@
 // The two-person boss mechanics on screen (world/coopboss.js) and a defend quest's calm stone
 // (world/partyquest.js). The telegraphs are Tengu's own effect art (tools/fx-art.js, the `celco*`
 // strips), each in its boss's own colour and shapes: the shared blow's gold ring with the Queen
-// Bee's honeycomb and bees or Tuskar's stomping rocks, with a gold star pip over it for each player standing in it; the two-sided guard built of
-// pieces laid round the boss (Old MacGoblin's barn-door planks, Tuskar's Woolly Wall of soft wool
-// clouds, drawn live by render/tuskar/fx.js, Gnarlroot's bark plates) that crack when a side is struck and break apart; Gnarlroot's Root Seal,
+// Bee's honeycomb and bees, with a gold star pip over it for each player standing in it; the two-sided guard built of
+// pieces laid round the boss (Old MacGoblin's barn-door planks, Gnarlroot's bark plates) that crack when a side is struck and break apart; Gnarlroot's Root Seal,
 // a rune circle of roots with its stone, and the ribbon of light chained from it to him while it's
 // held; and the twins' tether, fraying red once one falls. Everything eases in and
 // out on time; nothing pops.
 
 import { fxSprite } from './fx-sprites.js';
-import { woolPiece, woolBurst } from './tuskar/fx.js';
 import { coopBosses, inRing, membersHere } from '../world/coopboss.js';
 
 const TAU = Math.PI * 2;
@@ -17,13 +15,12 @@ const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const ease = (v, to, k) => v + (to - v) * k;
 
 // Each boss's look: the motif of its share ring and the pieces of its guard.
-const RING_OF = { queenbee: 'celcohoney', tuskar: 'celcostomp' };
+const RING_OF = { queenbee: 'celcohoney' };
 // (bosses whose ring is drawn live in their own shapes)
 const LIVE_RING = {};
 const HIT_OF = { celcohoney: 'celcohoneyhit', celcospore: 'celcosporehit', celcostomp: 'celcostomphit' };
 const GUARD_OF = {
   macgoblin: { idle: 'celcobarn', crack: 'celcobarncrack', broke: 'celcobarnbreak', gap: 21, brace: true },
-  tuskar: { live: { piece: woolPiece, burst: woolBurst }, gap: 20, upright: true },
   gnarlroot: { idle: 'celcobark', crack: 'celcobarkcrack', broke: 'celcobarkbreak', gap: 22 },
 };
 const ringOf = (id) => RING_OF[id] ?? 'celcohoney';
