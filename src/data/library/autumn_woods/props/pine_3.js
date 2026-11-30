@@ -1,0 +1,31 @@
+// Dark pine: a saved item of the art library's Autumn woods theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "pine_3",
+  light: -116,
+  name: "Dark pine",
+  cat: "Trees",
+  rests: "floor",
+  layer: "mid",
+  main: "autumn_pine",
+  accent: "autumn_brown",
+  size: [64,109],
+  detail: 10,
+  season: "all",
+  theme: "autumn_woods",
+  tags: ["trees","pine","autumn woods","evergreen"],
+  family: "pine",
+  seed: 3,
+  shapes: [
+    {"id":"s1","name":"Trunk","type":"path","pts":[[-8.2,0],[-3.5,-3.8],[-2.8,-31.5],[2.8,-31.5],[3.5,-3.8],[8.2,0]],"sharp":[0,5],"ramp":"autumn_brown","tone":1.1,"shade":0.7,"rim":0.35,"texture":"grain","seed":96},
+    {"id":"s2","name":"Boughs","type":"path","pts":[[0,-52.5],[32.1,-21],[24.1,-23.6],[16.1,-19.6],[8,-23.3],[0,-19],[-8,-24.6],[-16.1,-19.6],[-24.1,-24.6],[-32.1,-21]],"sharp":[0,1,9],"ramp":"autumn_pine","tone":1.25,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":37,"cast":0},
+    {"id":"s3","name":"Bough shade","type":"path","pts":[[-32.1,-21],[32.1,-21],[16.1,-32],[-19.3,-27.3]],"ramp":"autumn_pine","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s2"},
+    {"id":"s4","name":"Boughs","type":"path","pts":[[0,-71.4],[25.5,-41.3],[19.1,-44.9],[12.7,-39.9],[6.4,-43.6],[0,-39.3],[-6.4,-44.1],[-12.7,-39.9],[-19.1,-44.3],[-25.5,-41.3]],"sharp":[0,1,9],"ramp":"autumn_pine","tone":1.0833333333333333,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":74,"cast":0.5},
+    {"id":"s5","name":"Bough shade","type":"path","pts":[[-25.5,-41.3],[25.5,-41.3],[12.7,-51.8],[-15.3,-47.3]],"ramp":"autumn_pine","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s4"},
+    {"id":"s6","name":"Boughs","type":"path","pts":[[0,-90.3],[18.9,-61.6],[12.6,-64.7],[6.3,-59.9],[0,-64.5],[-6.3,-59.9],[-12.6,-64.2],[-18.9,-61.6]],"sharp":[0,1,7],"ramp":"autumn_pine","tone":0.9166666666666667,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":8,"cast":0.5},
+    {"id":"s7","name":"Bough shade","type":"path","pts":[[-18.9,-61.6],[18.9,-61.6],[9.4,-71.7],[-11.3,-67.3]],"ramp":"autumn_pine","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s6"},
+    {"id":"s8","name":"Boughs","type":"path","pts":[[0,-109.2],[12.2,-81.9],[9.2,-84.5],[6.1,-80.5],[3.1,-84.5],[0,-79.9],[-3.1,-85.4],[-6.1,-80.5],[-9.2,-84.4],[-12.2,-81.9]],"sharp":[0,1,9],"ramp":"autumn_pine","tone":0.75,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":57,"cast":0.5},
+    {"id":"s9","name":"Bough shade","type":"path","pts":[[-12.2,-81.9],[12.2,-81.9],[6.1,-91.5],[-7.3,-87.4]],"ramp":"autumn_pine","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s8"},
+    {"id":"s10","name":"Grass","type":"path","pts":[[-9.5,0],[-14.3,-5.2],[-6.3,-2],[-9.6,-8.1],[-3.2,-1.4],[-3.3,-8.6],[0,-2.2],[4.2,-9.7],[3.2,-1.7],[9,-8.7],[6.3,-1.1],[14.5,-5.6],[9.5,0]],"sharp":[0,1,3,5,7,9,11,12],"ramp":"autumn_olive","tone":0.8,"shade":0.55,"rim":0.4,"cast":0.25},
+  ],
+};

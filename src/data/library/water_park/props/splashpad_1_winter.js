@@ -1,0 +1,32 @@
+// Mushroom fountain: a saved prop of the art library's Water park theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "splashpad_1_winter",
+  name: "Mushroom fountain",
+  theme: "water_park",
+  family: "splashpad",
+  seed: 1,
+  params: {"style":"mushroom","col":0},
+  cat: "Splash pad",
+  tags: ["fountain","water","play","mushroom","winter"],
+  season: "winter",
+  variantOf: "splashpad_1",
+  size: [64,64],
+  detail: 7,
+  rests: "floor",
+  layer: "mid",
+  hint: "mushroom fountain, water park",
+  main: "water_park_sun",
+  accent: "water_park_aqua",
+  light: -115,
+  contact: {"w":50,"a":0.22},
+  shapes: [
+    {"id":"s1","name":"Splash mat","type":"ellipse","e":{"cx":0,"cy":-0.6,"rx":30,"ry":2.6},"ramp":"water_park_snow","tone":0.8,"shade":0.3,"rim":0.4,"gloss":0.3,"outline":false},
+    {"id":"s2","name":"Stem","type":"path","pts":[[0,-40],[-4,-40],[-3.6,-14],[-6,-3],[-7,0],[0,0],[7,0],[6,-3],[3.6,-14],[4,-40]],"ramp":"cream","tone":0.5,"shade":0.6,"rim":0.5,"gloss":0.45,"cast":0.3},
+    {"id":"s3","name":"Cap","type":"path","pts":[[-26,-38],[-22,-48],[-10,-55],[10,-55],[22,-48],[26,-38],[0,-41]],"ramp":"water_park_coral","tone":0.85,"shade":0.6,"rim":0.5,"gloss":0.45,"cast":0.4},
+    {"id":"s4","name":"Cap spot","type":"ellipse","e":{"cx":-12,"cy":-47,"rx":3.9,"ry":3},"ramp":"cream","tone":0.3,"shade":0.2,"outline":false,"clip":"s3"},
+    {"id":"s5","name":"Cap spot","type":"ellipse","e":{"cx":5,"cy":-50,"rx":4.7,"ry":3.6},"ramp":"cream","tone":0.3,"shade":0.2,"outline":false,"clip":"s3"},
+    {"id":"s6","name":"Cap spot","type":"ellipse","e":{"cx":16,"cy":-44,"rx":2.9,"ry":2.2},"ramp":"cream","tone":0.3,"shade":0.2,"outline":false,"clip":"s3"},
+    {"id":"s7","name":"Snow","type":"path","pts":[[-24.4,-43],[-21.4,-50],[-18.3,-52],[-15.3,-54.2],[-12.2,-56.2],[-9.2,-57.5],[-6.1,-57.7],[-3.1,-57.7],[0,-57.7],[3.1,-57.5],[6.1,-57.4],[9.2,-57.3],[12.2,-56],[15.3,-53.9],[18.3,-52.2],[21.4,-50.1],[24.4,-43],[24.4,-41.5],[21.4,-47.8],[18.3,-49.5],[15.3,-51.2],[12.2,-52.9],[9.2,-54.1],[6.1,-54.1],[3.1,-52.8],[0,-52.7],[-3.1,-54.1],[-6.1,-54.1],[-9.2,-54.1],[-12.2,-52.9],[-15.3,-51.2],[-18.3,-49.5],[-21.4,-47.8],[-24.4,-41.5]],"ramp":"water_park_snow","tone":0.15,"shade":0.4,"rim":0.6,"cast":0.3},
+  ],
+};

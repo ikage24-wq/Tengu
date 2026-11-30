@@ -1,0 +1,33 @@
+// Foraging basket: a saved item of the art library's Mushroom forest theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "basket_1",
+  light: -116,
+  name: "Foraging basket",
+  cat: "Picnic things",
+  rests: "floor",
+  layer: "mid",
+  main: "mushroom_wood",
+  accent: "mushroom_red",
+  contact: {"w":28,"a":0.3},
+  size: [33,25],
+  detail: 11,
+  tags: ["picnic things","basket","mushroom forest","gather","carry"],
+  theme: "mushroom_forest",
+  season: "all",
+  family: "basket",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Handle","type":"line","pts":[[-11,-11],[-9,-21],[0,-24.6],[9,-21],[11,-11]],"ramp":"oak","tone":1.2,"w":2.2},
+    {"id":"s2","name":"Mushroom stem","type":"path","pts":[[-7.4,-12],[-7.3,-12.3],[-7.1,-12.5],[-6.8,-12.6],[-5.2,-12.6],[-4.9,-12.5],[-4.7,-12.3],[-4.6,-12],[-4.6,-9.2],[-4.7,-8.9],[-4.9,-8.7],[-5.2,-8.6],[-6.8,-8.6],[-7.1,-8.7],[-7.3,-8.9],[-7.4,-9.2]],"soft":false,"ramp":"cream","tone":0.5,"shade":0.4,"rim":0.3},
+    {"id":"s3","name":"Mushroom cap","type":"path","pts":[[-8.8,-12],[-8.2,-14.5],[-6,-15.4],[-3.8,-14.5],[-3.2,-12]],"sharp":[0,4],"ramp":"mushroom_red","tone":0.75,"shade":0.55,"rim":0.5,"gloss":0.4,"cast":0.4},
+    {"id":"s4","name":"Mushroom stem","type":"path","pts":[[0.6,-13.4],[0.7,-13.7],[0.9,-13.9],[1.2,-14],[2.8,-14],[3.1,-13.9],[3.3,-13.7],[3.4,-13.4],[3.4,-10.6],[3.3,-10.3],[3.1,-10.1],[2.8,-10],[1.2,-10],[0.9,-10.1],[0.7,-10.3],[0.6,-10.6]],"soft":false,"ramp":"cream","tone":0.5,"shade":0.4,"rim":0.3},
+    {"id":"s5","name":"Mushroom cap","type":"path","pts":[[-1.2,-13.4],[-0.6,-16.2],[2,-17.2],[4.6,-16.2],[5.2,-13.4]],"sharp":[0,4],"ramp":"mushroom_orange","tone":0.75,"shade":0.55,"rim":0.5,"gloss":0.4,"cast":0.4},
+    {"id":"s6","name":"Mushroom stem","type":"path","pts":[[6.6,-11.4],[6.7,-11.7],[6.9,-11.9],[7.2,-12],[8.8,-12],[9.1,-11.9],[9.3,-11.7],[9.4,-11.4],[9.4,-8.6],[9.3,-8.3],[9.1,-8.1],[8.8,-8],[7.2,-8],[6.9,-8.1],[6.7,-8.3],[6.6,-8.6]],"soft":false,"ramp":"cream","tone":0.5,"shade":0.4,"rim":0.3},
+    {"id":"s7","name":"Mushroom cap","type":"path","pts":[[5.6,-11.4],[6.1,-13.6],[8,-14.4],[9.9,-13.6],[10.4,-11.4]],"sharp":[0,4],"ramp":"mushroom_brown","tone":0.75,"shade":0.55,"rim":0.5,"gloss":0.4,"cast":0.4},
+    {"id":"s8","name":"Cloth","type":"path","pts":[[-12,-10],[-15.6,-14.6],[-10,-13.4],[-8,-10]],"ramp":"mushroom_red","tone":0.8,"shade":0.45,"rim":0.4,"texture":"stripes","seed":1,"cast":0.35},
+    {"id":"s9","name":"Basket","type":"path","pts":[[-12,-11],[-10.4,-1.6],[-8.6,0],[8.6,0],[10.4,-1.6],[12,-11]],"sharp":[0,5],"ramp":"oak","tone":0.9,"shade":0.6,"rim":0.45,"texture":"weave","seed":13,"cast":0.4},
+    {"id":"s10","name":"Rim","type":"path","pts":[[-12.6,-11.4],[-12.5,-11.9],[-12.1,-12.3],[-11.6,-12.4],[11.6,-12.4],[12.1,-12.3],[12.5,-11.9],[12.6,-11.4],[12.6,-11],[12.5,-10.5],[12.1,-10.1],[11.6,-10],[-11.6,-10],[-12.1,-10.1],[-12.5,-10.5],[-12.6,-11]],"soft":false,"ramp":"oak","tone":0.6,"shade":0.4,"rim":0.45,"cast":0.3},
+    {"id":"s11","name":"Grass","type":"path","pts":[[8,0],[7.1,-4.6],[10.7,-1.5],[11.6,-5],[13.3,-1.1],[17.7,-4.8],[16,0]],"sharp":[0,1,3,5,6],"ramp":"mushroom_moss","tone":0.75,"shade":0.55,"rim":0.4,"cast":0.25},
+  ],
+};

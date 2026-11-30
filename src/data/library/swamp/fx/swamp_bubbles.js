@@ -1,0 +1,7 @@
+// Bog bubbles: a saved item of the art library's Swamp and bog theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "swamp_bubbles", "name": "Bog bubbles", "dur": 4, "theme": "swamp", "tags": [ "bubbles", "water" ], "cat": "ambient", "element": "water", "size": "hit", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Bubbles", "kind": "bubbles", "t0": 0, "t1": 4, "x": 0, "y": -2, "s0": 4.6, "s1": 5.6, "a0": 0.9, "a1": 0.7, "color": "#b8e0c8", "core": "#ffffff", "n": 3, "seed": 5, "spread0": 4.8, "spread1": 16, "rise": 30, "fall": 0, "sway": 3, "swayHz": 0.8, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l2", "name": "Bubbles (between)", "kind": "bubbles", "t0": -2, "t1": 2, "x": 0, "y": -2, "s0": 4.6, "s1": 5.6, "a0": 0.9, "a1": 0.7, "color": "#b8e0c8", "core": "#ffffff", "n": 3, "seed": 55, "spread0": 4.8, "spread1": 16, "rise": 30, "fall": 0, "sway": 3, "swayHz": 0.8, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l3", "name": "Bubbles (between)", "kind": "bubbles", "t0": 2, "t1": 6, "x": 0, "y": -2, "s0": 4.6, "s1": 5.6, "a0": 0.9, "a1": 0.7, "color": "#b8e0c8", "core": "#ffffff", "n": 3, "seed": 55, "spread0": 4.8, "spread1": 16, "rise": 30, "fall": 0, "sway": 3, "swayHz": 0.8, "stagger": 0.55, "squash": 0.5, "ease": "linear" } ] };

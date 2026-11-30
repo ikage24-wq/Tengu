@@ -1,0 +1,7 @@
+// Fireflies: a saved item of the art library's Enchanted forest theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "enchanted_fireflies", "name": "Fireflies", "dur": 6, "theme": "enchanted_forest", "tags": [ "night", "glow" ], "cat": "ambient", "element": "stars", "size": "big", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Fireflies", "kind": "motes", "t0": 0, "t1": 6, "x": 0, "y": -40, "s0": 4.4, "s1": 4.4, "a0": 1, "a1": 0.7, "color": "#fff2a8", "core": "#ffffff", "n": 9, "seed": 3, "spread0": 30, "spread1": 100, "rise": 18, "fall": 0, "sway": 14, "swayHz": 0.45, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l2", "name": "Fireflies (between)", "kind": "motes", "t0": -3, "t1": 3, "x": 0, "y": -40, "s0": 4.4, "s1": 4.4, "a0": 1, "a1": 0.7, "color": "#fff2a8", "core": "#ffffff", "n": 9, "seed": 53, "spread0": 30, "spread1": 100, "rise": 18, "fall": 0, "sway": 14, "swayHz": 0.45, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l3", "name": "Fireflies (between)", "kind": "motes", "t0": 3, "t1": 9, "x": 0, "y": -40, "s0": 4.4, "s1": 4.4, "a0": 1, "a1": 0.7, "color": "#fff2a8", "core": "#ffffff", "n": 9, "seed": 53, "spread0": 30, "spread1": 100, "rise": 18, "fall": 0, "sway": 14, "swayHz": 0.45, "stagger": 0.55, "squash": 0.5, "ease": "linear" } ] };

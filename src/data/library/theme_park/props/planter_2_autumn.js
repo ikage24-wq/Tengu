@@ -1,0 +1,33 @@
+// Topiary cone: a saved prop of the art library's Theme park theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "planter_2_autumn",
+  name: "Topiary cone",
+  theme: "theme_park",
+  family: "planter",
+  seed: 2,
+  params: {"style":"cone","pot":"urn","w":23.02},
+  cat: "Plants",
+  tags: ["plant","planter","cone","urn","autumn"],
+  season: "autumn",
+  variantOf: "planter_2",
+  size: [31,69],
+  detail: 8,
+  rests: "floor",
+  layer: "mid",
+  hint: "topiary cone, theme park",
+  main: "theme_park_blue",
+  accent: "theme_park_leaf",
+  light: -115,
+  contact: {"w":29,"a":0.3},
+  shapes: [
+    {"id":"s1","name":"Urn","type":"path","pts":[[0,-15],[-9.4,-15],[-8,-9],[-4.8,-3.7],[-3.9,-2.5],[-6.3,0],[0,0],[6.3,0],[3.9,-2.5],[4.8,-3.7],[8,-9],[9.4,-15]],"ramp":"theme_park_stone","tone":0.85,"shade":0.6,"rim":0.35,"texture":"speckle","seed":79,"gloss":0.15,"cast":0.3},
+    {"id":"s2","name":"Urn lip","type":"path","soft":false,"pts":[[9.3,-17.4],[9.8,-17.3],[10.2,-16.8],[10.4,-16.3],[10.4,-15.5],[10.2,-14.9],[9.8,-14.5],[9.3,-14.4],[-9.2,-14.4],[-9.8,-14.5],[-10.2,-14.9],[-10.3,-15.5],[-10.3,-16.3],[-10.2,-16.8],[-9.8,-17.3],[-9.2,-17.4]],"ramp":"theme_park_stone","tone":0.7,"shade":0.6,"rim":0.35,"texture":"speckle","seed":7,"cast":0.4},
+    {"id":"s3","name":"Soil","type":"ellipse","e":{"cx":0,"cy":-16.8,"rx":9.2,"ry":1.3},"ramp":"theme_park_wood","tone":2.6,"flat":true,"outline":false},
+    {"id":"s4","name":"Topiary cone","type":"path","pts":[[0,-56.5],[-4.4,-43.2],[-9.2,-26],[-9.8,-18.4],[9.8,-18.4],[9.2,-26],[4.4,-43.2]],"ramp":"theme_park_autumn","tone":1.15,"shade":0.6,"rim":0.5,"texture":"leaves","seed":73,"cast":0.3},
+    {"id":"s5","name":"Spiral","type":"line","pts":[[0,-19.4],[6,-21.1],[8.6,-22.8],[6.5,-24.4],[1.2,-26.1],[-4.3,-27.8],[-7.2,-29.5],[-6.1,-31.1],[-2,-32.8],[2.8,-34.5],[5.7,-36.2],[5.4,-37.8],[2.4,-39.5],[-1.5,-41.2],[-4.2,-42.9],[-4.5,-44.5],[-2.4,-46.2],[0.6,-47.9],[2.9,-49.6],[3.4,-51.2],[2.1,-52.9],[0,-54.6]],"ramp":"theme_park_autumn","tone":2.2,"w":1.1,"alpha":0.7,"clip":"s4"},
+    {"id":"s6","name":"Leaf clump","type":"ellipse","e":{"cx":-3.4,"cy":-29.9,"rx":3.7,"ry":5.5},"ramp":"theme_park_autumn","tone":0.75,"shade":0.3,"rim":0.4,"texture":"leaves","seed":93,"outline":false,"clip":"s4"},
+    {"id":"s7","name":"Leaf clump","type":"ellipse","e":{"cx":-1.4,"cy":-43.2,"rx":2.3,"ry":3.9},"ramp":"theme_park_autumn","tone":0.7,"shade":0.3,"rim":0.4,"texture":"leaves","seed":84,"outline":false,"clip":"s4"},
+    {"id":"s8","name":"Top ball","type":"ellipse","e":{"cx":0,"cy":-59.1,"rx":3,"ry":3},"ramp":"theme_park_sun","tone":0.7,"shade":0.4,"rim":0.4,"gloss":0.55,"cast":0.3},
+  ],
+};

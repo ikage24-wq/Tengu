@@ -1,0 +1,31 @@
+// Garden pine: a saved item of the art library's Bamboo grove theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "pine_2",
+  light: -116,
+  name: "Garden pine",
+  cat: "Trees",
+  rests: "floor",
+  layer: "mid",
+  main: "bamboo_leaf",
+  accent: "bamboo_wood",
+  size: [72,116],
+  detail: 10,
+  season: "all",
+  theme: "bamboo_grove",
+  tags: ["trees","pine","bamboo grove","evergreen"],
+  family: "pine",
+  seed: 2,
+  shapes: [
+    {"id":"s1","name":"Trunk","type":"path","pts":[[-8.7,0],[-3.7,-4],[-3,-33.3],[3,-33.3],[3.7,-4],[8.7,0]],"sharp":[0,5],"ramp":"bamboo_wood","tone":1.1,"shade":0.7,"rim":0.35,"texture":"grain","seed":34},
+    {"id":"s2","name":"Boughs","type":"path","pts":[[0,-55.5],[35.8,-22.2],[26.9,-24.8],[17.9,-20.8],[9,-25.8],[0,-20.2],[-9,-24.7],[-17.9,-20.8],[-26.9,-25.8],[-35.8,-22.2]],"sharp":[0,1,9],"ramp":"bamboo_leaf","tone":1.25,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":84,"cast":0},
+    {"id":"s3","name":"Bough shade","type":"path","pts":[[-35.8,-22.2],[35.8,-22.2],[17.9,-33.9],[-21.5,-28.9]],"ramp":"bamboo_leaf","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s2"},
+    {"id":"s4","name":"Boughs","type":"path","pts":[[0,-75.5],[28.4,-43.7],[21.3,-47.1],[14.2,-42.3],[7.1,-47.1],[0,-41.7],[-7.1,-46.9],[-14.2,-42.3],[-21.3,-45.9],[-28.4,-43.7]],"sharp":[0,1,9],"ramp":"bamboo_leaf","tone":1.0833333333333333,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":63,"cast":0.5},
+    {"id":"s5","name":"Bough shade","type":"path","pts":[[-28.4,-43.7],[28.4,-43.7],[14.2,-54.8],[-17.1,-50]],"ramp":"bamboo_leaf","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s4"},
+    {"id":"s6","name":"Boughs","type":"path","pts":[[0,-95.5],[21,-65.1],[15.8,-67.6],[10.5,-63.7],[5.3,-67.9],[0,-63.1],[-5.3,-67.5],[-10.5,-63.7],[-15.8,-67.5],[-21,-65.1]],"sharp":[0,1,9],"ramp":"bamboo_leaf","tone":0.9166666666666667,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":89,"cast":0.5},
+    {"id":"s7","name":"Bough shade","type":"path","pts":[[-21,-65.1],[21,-65.1],[10.5,-75.7],[-12.6,-71.2]],"ramp":"bamboo_leaf","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s6"},
+    {"id":"s8","name":"Boughs","type":"path","pts":[[0,-115.5],[13.6,-86.6],[9.1,-89.7],[4.5,-84.9],[0,-89.4],[-4.5,-84.9],[-9.1,-89.8],[-13.6,-86.6]],"sharp":[0,1,7],"ramp":"bamboo_leaf","tone":0.75,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":76,"cast":0.5},
+    {"id":"s9","name":"Bough shade","type":"path","pts":[[-13.6,-86.6],[13.6,-86.6],[6.8,-96.7],[-8.2,-92.4]],"ramp":"bamboo_leaf","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s8"},
+    {"id":"s10","name":"Grass","type":"path","pts":[[-10,0],[-14.8,-6.8],[-6.7,-2.5],[-9.3,-8.5],[-3.3,-3.1],[-3.8,-10.3],[0,-2.4],[2.6,-9.8],[3.3,-1.7],[9,-9.9],[6.7,-1.3],[16.4,-7.5],[10,0]],"sharp":[0,1,3,5,7,9,11,12],"ramp":"bamboo_stalk","tone":0.8,"shade":0.55,"rim":0.4,"cast":0.25},
+  ],
+};

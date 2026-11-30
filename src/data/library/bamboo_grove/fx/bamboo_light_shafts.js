@@ -1,0 +1,9 @@
+// Striped light: a saved item of the art library's Bamboo grove theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "bamboo_light_shafts", "name": "Striped light", "dur": 6, "theme": "bamboo_grove", "tags": [ "light", "calm" ], "cat": "ambient", "element": "holy", "size": "big", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Shaft", "kind": "glow", "ease": "smooth", "add": true, "x": -26, "y": -70, "squash": 3.4, "s0": 16, "s1": 18, "a0": 0.24, "a1": 0.16, "color": "#f4f8c8", "core": "#ffffff", "t1": 6 }, 
+    { "id": "l2", "name": "Shaft", "kind": "glow", "ease": "smooth", "add": true, "x": 18, "y": -66, "squash": 3.6, "s0": 12, "s1": 14, "a0": 0.2, "a1": 0.14, "color": "#f4f8c8", "core": "#ffffff", "t1": 6 }, 
+    { "id": "l3", "name": "Motes in the light", "kind": "motes", "t0": 0, "t1": 6, "x": 0, "y": -40, "s0": 3, "s1": 3, "a0": 0.8, "a1": 0.5, "color": "#f8f4c8", "core": "#ffffff", "n": 8, "seed": 5, "spread0": 15, "spread1": 50, "rise": 20, "fall": 0, "sway": 5, "swayHz": 0.3, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l4", "name": "Motes in the light (between)", "kind": "motes", "t0": -3, "t1": 3, "x": 0, "y": -40, "s0": 3, "s1": 3, "a0": 0.8, "a1": 0.5, "color": "#f8f4c8", "core": "#ffffff", "n": 8, "seed": 55, "spread0": 15, "spread1": 50, "rise": 20, "fall": 0, "sway": 5, "swayHz": 0.3, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l5", "name": "Motes in the light (between)", "kind": "motes", "t0": 3, "t1": 9, "x": 0, "y": -40, "s0": 3, "s1": 3, "a0": 0.8, "a1": 0.5, "color": "#f8f4c8", "core": "#ffffff", "n": 8, "seed": 55, "spread0": 15, "spread1": 50, "rise": 20, "fall": 0, "sway": 5, "swayHz": 0.3, "stagger": 0.55, "squash": 0.5, "ease": "linear" } ] };

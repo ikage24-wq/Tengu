@@ -1,0 +1,32 @@
+// Wave pool beach: a saved prop of the art library's Water park theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "pooledge_3_winter",
+  name: "Wave pool beach",
+  theme: "water_park",
+  family: "pooledge",
+  seed: 3,
+  params: {"style":"beach"},
+  cat: "Pool",
+  tags: ["pool","water","edge","beach","winter"],
+  season: "winter",
+  variantOf: "pooledge_3",
+  size: [75,24],
+  detail: 7,
+  rests: "floor",
+  layer: "mid",
+  hint: "wave pool beach, water park",
+  main: "water_park_tile",
+  accent: "water_park_steel",
+  light: -115,
+  contact: {"w":68,"a":0.2},
+  shapes: [
+    {"id":"s1","name":"Beach slope","type":"path","pts":[[-34,-14],[-8,-12],[14,-6],[34,-2],[34,0],[-34,0]],"sharp":[3,4,5],"ramp":"water_park_sand","tone":0.8,"shade":0.6,"rim":0.35,"texture":"speckle","seed":46,"cast":0.25},
+    {"id":"s2","name":"Shell","type":"path","pts":[[-22,-13.7],[-24.1,-15.8],[-23.5,-17.3],[-22,-17.8],[-20.5,-17.3],[-19.9,-15.8]],"sharp":[0],"ramp":"water_park_coral","tone":0.6,"shade":0.4,"rim":0.4,"gloss":0.25,"cast":0.25},
+    {"id":"s3","name":"Shell rib","type":"line","pts":[[-22,-13.8],[-23.6,-17.3]],"ramp":"water_park_coral","tone":1.5,"w":0.6,"clip":"s2"},
+    {"id":"s4","name":"Shell rib","type":"line","pts":[[-22,-13.8],[-22.6,-17.3]],"ramp":"water_park_coral","tone":1.5,"w":0.6,"clip":"s2"},
+    {"id":"s5","name":"Shell rib","type":"line","pts":[[-22,-13.8],[-21.4,-17.3]],"ramp":"water_park_coral","tone":1.5,"w":0.6,"clip":"s2"},
+    {"id":"s6","name":"Shell rib","type":"line","pts":[[-22,-13.8],[-20.4,-17.3]],"ramp":"water_park_coral","tone":1.5,"w":0.6,"clip":"s2"},
+    {"id":"s7","name":"Snow","type":"path","pts":[[-33.2,-15],[-30.2,-15.3],[-27.1,-15.2],[-24.1,-15.2],[-21,-15],[-17.9,-14.7],[-14.9,-14.3],[-11.8,-14],[-8.8,-13.2],[-8.8,-11.8],[-11.8,-11.9],[-14.9,-10.8],[-17.9,-12.2],[-21,-12.4],[-24.1,-12.7],[-27.1,-13],[-30.2,-13.3],[-33.2,-13.7]],"ramp":"water_park_snow","tone":0.15,"shade":0.4,"rim":0.6,"cast":0.3},
+  ],
+};

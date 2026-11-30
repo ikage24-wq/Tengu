@@ -1,0 +1,8 @@
+// Bog mist: a saved item of the art library's Swamp and bog theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "swamp_mist", "name": "Bog mist", "dur": 8, "theme": "swamp", "tags": [ "mist", "hush" ], "cat": "weather", "element": "water", "size": "big", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Mist bank", "kind": "glow", "ease": "smooth", "add": false, "y": -8, "squash": 0.28, "s0": 76, "s1": 84, "a0": 0.26, "a1": 0.18, "color": "#e6f0e6", "core": "#ffffff", "t1": 8 }, 
+    { "id": "l2", "name": "Mist wisps", "kind": "motes", "t0": 0, "t1": 8, "x": 0, "y": -10, "s0": 16, "s1": 16, "a0": 0.45, "a1": 0.3, "color": "#eaf2ea", "core": "#ffffff", "n": 7, "seed": 3, "spread0": 33, "spread1": 110, "rise": 4, "fall": 0, "sway": 14, "swayHz": 0.2, "stagger": 0.55, "squash": 0.4, "ease": "linear" }, 
+    { "id": "l3", "name": "Mist wisps (between)", "kind": "motes", "t0": -4, "t1": 4, "x": 0, "y": -10, "s0": 16, "s1": 16, "a0": 0.45, "a1": 0.3, "color": "#eaf2ea", "core": "#ffffff", "n": 7, "seed": 53, "spread0": 33, "spread1": 110, "rise": 4, "fall": 0, "sway": 14, "swayHz": 0.2, "stagger": 0.55, "squash": 0.4, "ease": "linear" }, 
+    { "id": "l4", "name": "Mist wisps (between)", "kind": "motes", "t0": 4, "t1": 12, "x": 0, "y": -10, "s0": 16, "s1": 16, "a0": 0.45, "a1": 0.3, "color": "#eaf2ea", "core": "#ffffff", "n": 7, "seed": 53, "spread0": 33, "spread1": 110, "rise": 4, "fall": 0, "sway": 14, "swayHz": 0.2, "stagger": 0.55, "squash": 0.4, "ease": "linear" } ] };

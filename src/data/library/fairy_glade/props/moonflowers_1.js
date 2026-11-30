@@ -1,0 +1,32 @@
+// Moonflowers: a saved item of the art library's Fairy glade theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "moonflowers_1",
+  light: -116,
+  name: "Moonflowers",
+  cat: "Flowers",
+  rests: "floor",
+  layer: "mid",
+  main: "fairy_leaf",
+  accent: "cream",
+  contact: {"w":20,"a":0.22},
+  size: [20,36],
+  detail: 10,
+  season: "all",
+  tags: ["flowers","moonflowers","fairy glade","night bloom"],
+  theme: "fairy_glade",
+  family: "moonflowers",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Twining vine","type":"line","pts":[[-6,0],[-2,-8],[-7,-16],[-1,-24],[-5,-32]],"ramp":"fairy_leaf","tone":2,"w":1.4},
+    {"id":"s2","name":"Leaf","type":"path","pts":[[-4,-8],[-3.3,-11],[-1.7,-12.8],[0.7,-12.4],[3.1,-10.6],[2.5,-6.7],[0.8,-4.8],[-1.6,-5.8]],"sharp":[0,4],"ramp":"fairy_leaf","tone":0.85,"shade":0.55,"rim":0.4,"gloss":0.1,"cast":0.3},
+    {"id":"s3","name":"Midrib","type":"line","pts":[[-4,-8],[-0.4,-9.3],[1.9,-10.1]],"ramp":"fairy_leaf","tone":2.6,"w":0.6,"taper":true,"clip":"s2"},
+    {"id":"s4","name":"Leaf","type":"path","pts":[[-6,-18],[-8.5,-16.2],[-10.9,-15.8],[-12.5,-17.6],[-13.1,-20.6],[-10.2,-23.2],[-7.6,-23.5],[-6.4,-21.3]],"sharp":[0,4],"ramp":"fairy_leaf","tone":0.85,"shade":0.55,"rim":0.4,"gloss":0.1,"cast":0.3},
+    {"id":"s5","name":"Midrib","type":"line","pts":[[-6,-18],[-9.6,-19.3],[-11.9,-20.1]],"ramp":"fairy_leaf","tone":2.6,"w":0.6,"taper":true,"clip":"s4"},
+    {"id":"s6","name":"Leaf","type":"path","pts":[[-2,-26],[-1.8,-29.1],[-0.6,-31.1],[1.8,-31.2],[4.6,-29.8],[4.7,-25.9],[3.3,-23.7],[0.8,-24.2]],"sharp":[0,4],"ramp":"fairy_leaf","tone":0.85,"shade":0.55,"rim":0.4,"gloss":0.1,"cast":0.3},
+    {"id":"s7","name":"Midrib","type":"line","pts":[[-2,-26],[1.3,-27.9],[3.4,-29.1]],"ramp":"fairy_leaf","tone":2.6,"w":0.6,"taper":true,"clip":"s6"},
+    {"id":"s8","name":"Closed bud","type":"path","pts":[[1.6,-11],[2,-16],[4,-20],[6,-16],[6.4,-11]],"sharp":[2],"ramp":"cream","tone":0.5,"shade":0.5,"rim":0.45,"texture":"folds","seed":1,"cast":0.3},
+    {"id":"s9","name":"Closed bud","type":"path","pts":[[-12.4,-27],[-12,-32],[-10,-36],[-8,-32],[-7.6,-27]],"sharp":[2],"ramp":"cream","tone":0.5,"shade":0.5,"rim":0.45,"texture":"folds","seed":13,"cast":0.3},
+    {"id":"s10","name":"Grass","type":"path","pts":[[-10,0],[-11.2,-4.6],[-6.7,-1.5],[-5.4,-5],[-3.3,-1.1],[1.9,-4.8],[0,0]],"sharp":[0,1,3,5,6],"ramp":"fairy_mint","tone":0.75,"shade":0.55,"rim":0.4,"cast":0.25},
+  ],
+};

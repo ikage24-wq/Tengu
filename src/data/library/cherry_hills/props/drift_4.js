@@ -1,0 +1,33 @@
+// Petal drift: a saved item of the art library's Cherry blossom hills theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "drift_4",
+  light: -116,
+  name: "Petal drift",
+  cat: "Ground",
+  rests: "floor",
+  layer: "mid",
+  main: "cherry_pale",
+  accent: "cherry_pink",
+  contact: {"w":60,"a":0.12},
+  size: [65,13],
+  detail: 10,
+  tags: ["ground","drift","cherry hills","petals"],
+  moves: {"kind":"breakable","pieces":8,"sound":"soft","note":"scatters into petals"},
+  theme: "cherry_hills",
+  season: "all",
+  family: "drift",
+  seed: 4,
+  shapes: [
+    {"id":"s1","name":"Grass","type":"path","pts":[[32.9,-1.4],[28.4,-0.1],[20.6,0.6],[10.5,0.6],[0,0.6],[-12.5,0.6],[-23.3,0.6],[-30.3,-0.1],[-32.4,-1.4],[-28.2,-2.6],[-20.9,-3.6],[-12.3,-4.6],[0,-4.7],[11.2,-4.3],[22.5,-3.8],[29,-2.7]],"ramp":"cherry_grass","tone":1,"shade":0.45,"rim":0.4,"texture":"leaves","seed":46},
+    {"id":"s2","name":"Petal heap","type":"path","pts":[[19.9,-2],[19.5,0.4],[17.1,0.4],[10.9,0.4],[9.7,0.4],[8.3,0.4],[6.8,0.4],[5.2,0.4],[3.7,0.4],[2.1,0.4],[0.6,0.4],[-0.8,0.4],[-2,0.4],[-6.6,0.4],[-11.3,0.4],[-14,0.4],[-15,-2],[-14,-5.5],[-11.3,-8.2],[-6.6,-8.9],[-3,-8.7],[-1.7,-10],[-0.1,-11],[1.7,-11.7],[3.7,-12],[5.6,-11.9],[7.5,-11.3],[9.2,-10.3],[10.7,-9],[11.8,-7.4],[12.6,-5.7],[18.2,-4.9]],"ramp":"cherry_pale","tone":0.5,"shade":0.5,"rim":0.55,"gloss":0.15,"texture":"scales","seed":6,"cast":0.3},
+    {"id":"s3","name":"Heap top","type":"path","pts":[[6.9,-5],[5.9,-2.9],[4.1,-1.5],[2,-1],[0.1,-1.4],[-1.2,-2.2],[-2,-3],[-3,-1.4],[-4.8,-0.2],[-6.9,-0.1],[-8.8,-1.1],[-9.8,-2.9],[-9.9,-5],[-8.8,-6.8],[-7,-7.9],[-4.8,-7.8],[-3,-6.7],[-2.7,-7.7],[-2,-9],[-0.6,-10.3],[1.4,-11],[3.7,-10.7],[5.7,-9.4],[6.8,-7.4]],"ramp":"cherry_pink","tone":0.55,"shade":0.4,"rim":0.5,"cast":0.35},
+    {"id":"s4","name":"Loose petal","type":"path","pts":[[3.5,0.1],[4.7,-0.3],[5.8,-0.3],[6.5,0.2],[6.7,1],[5.2,1.4],[4,1.4],[3.5,0.8]],"sharp":[0,4],"ramp":"cherry_pale","tone":0.45,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s5","name":"Loose petal","type":"path","pts":[[-19.4,-0.5],[-20.5,0],[-21.6,0],[-22.4,-0.4],[-22.8,-1.1],[-21.4,-1.7],[-20.2,-1.8],[-19.6,-1.3]],"sharp":[0,4],"ramp":"cherry_pink","tone":0.45,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s6","name":"Loose petal","type":"path","pts":[[-26.1,-0.3],[-25,-0.8],[-23.9,-0.9],[-23.1,-0.5],[-22.7,0.3],[-24,0.9],[-25.1,0.9],[-25.8,0.4]],"sharp":[0,4],"ramp":"cherry_pale","tone":0.45,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s7","name":"Loose petal","type":"path","pts":[[-13.2,0],[-14.4,0.4],[-15.5,0.4],[-16.2,-0.1],[-16.5,-0.8],[-15,-1.4],[-13.9,-1.4],[-13.3,-0.8]],"sharp":[0,4],"ramp":"cherry_pink","tone":0.45,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s8","name":"Loose petal","type":"path","pts":[[25.2,0.3],[24.7,1],[23.8,1.4],[22.7,1.2],[21.7,0.7],[22.3,-0.2],[23.3,-0.6],[24.3,-0.3]],"sharp":[0,4],"ramp":"cherry_pale","tone":0.45,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s9","name":"Loose petal","type":"path","pts":[[17.8,-0.4],[18.3,-1.1],[19.2,-1.5],[20.3,-1.4],[21.3,-0.9],[20.8,0],[19.8,0.4],[18.8,0.2]],"sharp":[0,4],"ramp":"cherry_pink","tone":0.45,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s10","name":"Loose petal","type":"path","pts":[[16.4,-0.6],[16.1,0.1],[15.4,0.6],[14.3,0.5],[13.1,0.1],[13.4,-0.8],[14.2,-1.3],[15.3,-1.1]],"sharp":[0,4],"ramp":"cherry_pale","tone":0.45,"shade":0.4,"rim":0.4,"cast":0.25},
+  ],
+};

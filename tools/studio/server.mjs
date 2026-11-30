@@ -8,6 +8,9 @@
 //   GET  /api/outls?dir=<folder> an outbox folder's files (saved playtests)
 //   GET  /api/ping               who's serving what
 //   GET  /out/<file>             what's in the outbox (the studio previews what it saved)
+//   POST /api/library/save?path=   the Library tool (docs/library.md): a kept draft into a built theme's own folder
+//   POST /api/library/remove?path= (props/, backgrounds/, fx/ and its index), a background set added to the game
+//                                  (src/data/backdrops); never a theme's generators or the shared theme list (libPath)
 // Start it from the launch config "studio", or: node tools/studio/server.mjs --port 8790 --out C:/Users/admin/tv
 // (docs/studio.md has the whole studio: its parts, its plugins and how to add one.)
 
@@ -58,6 +61,24 @@ export function savable(rel) {
   if (!/\.(js|json|md)$/.test(clean)) return null;
   return inside(ROOT, clean);
 }
+// May the Library tool write this path? A built theme's items and its index (src/data/library/<theme>/index.js,
+// props/<id>.js, backgrounds/<id>.js, fx/<id>.js: data the game never loads), or a background set added to the
+// game (src/data/backdrops/<id>.js and its index). Never a theme's gen.js (code), never the shared theme list
+// (src/data/library/index.js), never a theme folder that isn't there yet. -> { file, theme } or null
+export function libPath(rel) {
+  const clean = String(rel ?? '').replace(/\\/g, '/').replace(/^\/+/, '');
+  if (clean.includes('..')) return null;
+  const m = /^src\/data\/library\/(_?[a-z][a-z0-9_]*)\/(index\.js|(props|backgrounds|fx)\/[A-Za-z_$][\w$]*\.js)$/.exec(clean);
+  if (m) {
+    const file = inside(ROOT, clean);
+    return file ? { file, theme: m[1], index: m[2] === 'index.js' } : null;
+  }
+  if (/^src\/data\/backdrops\/[A-Za-z_$][\w$]*\.js$/.test(clean)) {
+    const file = inside(ROOT, clean);
+    return file ? { file, theme: null, index: clean.endsWith('/index.js') } : null;
+  }
+  return null;
+}
 // A file name for the outbox: a plain name, in up to two plain folders (studio/hollow4/close-01.jpg).
 export function outName(name) {
   const clean = String(name ?? '').replace(/\\/g, '/');
@@ -101,6 +122,22 @@ export function createStudioServer({ out }) {
         const had = await stat(file).catch(() => null);
         if (had) await unlink(file);
         return send(res, 200, { ok: true, path: path.relative(ROOT, file).replace(/\\/g, '/'), removed: Boolean(had) });
+      }
+      if ((p === '/api/library/save' || p === '/api/library/remove') && req.method === 'POST') {
+        const lp = libPath(url.searchParams.get('path'));
+        if (!lp) return send(res, 403, { ok: false, why: "the Library tool only writes a theme's items and index, and backgrounds added to the game (src/data/backdrops)" });
+        // (a theme's folder must be there already: the tool fills built themes, it never starts one)
+        if (lp.theme && !(await stat(path.join(ROOT, 'src/data/library', lp.theme, 'index.js')).catch(() => null))) return send(res, 403, { ok: false, why: `there's no built theme ${lp.theme}` });
+        if (p === '/api/library/remove') {
+          if (lp.index && lp.theme) return send(res, 403, { ok: false, why: "a theme's index is never removed" });
+          const had = await stat(lp.file).catch(() => null);
+          if (had) await unlink(lp.file);
+          return send(res, 200, { ok: true, path: path.relative(ROOT, lp.file).replace(/\\/g, '/'), removed: Boolean(had) });
+        }
+        const data = await body(req);
+        await mkdir(path.dirname(lp.file), { recursive: true });
+        await writeFile(lp.file, data);
+        return send(res, 200, { ok: true, path: path.relative(ROOT, lp.file).replace(/\\/g, '/'), bytes: data.length });
       }
       if (p === '/api/out' && req.method === 'POST') {
         const name = outName(url.searchParams.get('name'));

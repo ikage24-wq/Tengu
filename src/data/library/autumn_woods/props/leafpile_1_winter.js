@@ -1,0 +1,33 @@
+// Leaf pile (winter): a saved item of the art library's Autumn woods theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "leafpile_1_winter",
+  light: -116,
+  name: "Leaf pile (winter)",
+  cat: "Ground",
+  rests: "floor",
+  layer: "mid",
+  main: "autumn_ember",
+  accent: "autumn_gold",
+  contact: {"w":44,"a":0.2},
+  size: [53,18],
+  detail: 10,
+  season: "winter",
+  tags: ["ground","leafpile","autumn woods","jump","play","winter"],
+  theme: "autumn_woods",
+  variantOf: "leafpile_1",
+  family: "leafpile",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Snowy heap","type":"path","pts":[[20.8,-3.7],[20.8,-0.5],[19.2,0.4],[15.8,0.4],[10,0.4],[8.6,0.4],[7.2,0.4],[5.7,0.4],[4.2,0.4],[2.7,0.4],[1.2,0.4],[-0.3,0.4],[-1.7,0.4],[-3.1,0.4],[-6.9,0.4],[-11.9,0.4],[-15.4,0.4],[-17.5,-0.1],[-18,-3.7],[-16.9,-7.1],[-14.2,-9.8],[-10,-11],[-6.6,-11.4],[-5.3,-13.2],[-3.7,-14.7],[-1.8,-15.9],[0.4,-16.7],[2.7,-17],[5,-16.8],[7.2,-16.2],[9.2,-15.1],[11,-13.6],[12.4,-11.8],[13.3,-9.8],[14.5,-8],[18.9,-6.5]],"ramp":"autumn_snow","tone":0.2,"shade":0.45,"rim":0.6,"cast":0.3},
+    {"id":"s2","name":"Leaf peeking out","type":"path","pts":[[-14,-2],[-13.3,-3.5],[-12,-4.6],[-10.3,-4.6],[-8.7,-3.9],[-9.5,-1.9],[-10.9,-0.8],[-12.5,-1]],"sharp":[0,4],"ramp":"autumn_ember","tone":0.8,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s3","name":"Leaf peeking out","type":"path","pts":[[8,-2],[8.7,-3.5],[10,-4.6],[11.7,-4.6],[13.3,-3.9],[12.5,-1.9],[11.1,-0.8],[9.5,-1]],"sharp":[0,4],"ramp":"autumn_crimson","tone":0.8,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s4","name":"Leaf peeking out","type":"path","pts":[[19,-2],[19.7,-3.5],[21,-4.6],[22.7,-4.6],[24.3,-3.9],[23.5,-1.9],[22.1,-0.8],[20.5,-1]],"sharp":[0,4],"ramp":"autumn_gold","tone":0.8,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s5","name":"Holly leaf","type":"path","pts":[[-18,-1],[-20,-0.1],[-22,-0.1],[-23.6,-1.5],[-24.6,-3.4],[-22.2,-4.9],[-19.9,-4.9],[-18.7,-3.3]],"sharp":[0,4],"ramp":"autumn_pine","tone":1.3,"shade":0.5,"rim":0.4,"gloss":0.3,"cast":0.3},
+    {"id":"s6","name":"Holly leaf","type":"path","pts":[[-18,-1],[-18,-3.6],[-17.1,-5.5],[-14.9,-5.9],[-12.4,-5.3],[-12.8,-2.9],[-14.2,-1.2],[-16,-0.7]],"sharp":[0,4],"ramp":"autumn_pine","tone":1.1,"shade":0.5,"rim":0.4,"gloss":0.3,"cast":0.3},
+    {"id":"s7","name":"Winter berry","type":"ellipse","e":{"cx":-19.4,"cy":-2,"rx":1.6,"ry":1.6},"ramp":"autumn_crimson","tone":0.7,"shade":0.5,"rim":0.3,"gloss":0.7,"cast":0.35},
+    {"id":"s8","name":"Winter berry","type":"ellipse","e":{"cx":-16.7,"cy":-2.2,"rx":1.6,"ry":1.6},"ramp":"autumn_crimson","tone":0.7,"shade":0.5,"rim":0.3,"gloss":0.7,"cast":0.35},
+    {"id":"s9","name":"Winter berry","type":"ellipse","e":{"cx":-18,"cy":-3.9,"rx":1.6,"ry":1.6},"ramp":"autumn_crimson","tone":0.7,"shade":0.5,"rim":0.3,"gloss":0.7,"cast":0.35},
+    {"id":"s10","name":"Snow drift","type":"path","pts":[[-24,0.8],[-15.3,-0.8],[-6.7,-1.4],[2,-1.3],[10.7,-1.3],[19.3,-0.9],[28,0.8]],"sharp":[0,6],"ramp":"autumn_snow","tone":0.15,"shade":0.45,"rim":0.6,"cast":0.3},
+  ],
+};

@@ -1,0 +1,33 @@
+// Rose bush (autumn): a saved item of the art library's Flower fields theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "rosebush_3_autumn",
+  light: -116,
+  name: "Rose bush (autumn)",
+  cat: "Bushes",
+  rests: "floor",
+  layer: "mid",
+  main: "flowers_leaf",
+  accent: "flowers_red",
+  contact: {"w":49.56438006833196,"a":0.3},
+  size: [53,33],
+  detail: 10,
+  season: "autumn",
+  theme: "flower_fields",
+  tags: ["bushes","rosebush","flower fields","roses","autumn"],
+  variantOf: "rosebush_3",
+  family: "rosebush",
+  seed: 3,
+  shapes: [
+    {"id":"s1","name":"Bush","type":"path","pts":[[25.6,-14.1],[26.3,-10.3],[25.5,-6.6],[23.1,-3.6],[19.5,-1.6],[14.5,-1.6],[10.6,-1.9],[7.7,-2.1],[5.9,-1.2],[4,-0.5],[2,-0.1],[0,0],[-2,-0.1],[-4,-0.5],[-5.9,-1.2],[-7.7,-2.1],[-10.6,-1.9],[-14.5,-1.6],[-19.5,-1.6],[-23.1,-3.6],[-25.5,-6.6],[-26.3,-10.3],[-25.6,-14.1],[-23.3,-17.5],[-21.1,-20.3],[-18.9,-22.8],[-16.3,-24.6],[-14.3,-26.5],[-12.1,-28.1],[-9.6,-29.1],[-7.1,-29.6],[-4.8,-30.4],[-2.4,-31],[0,-31.2],[2.4,-31],[4.8,-30.4],[7.1,-29.6],[9.6,-29.1],[12.1,-28.1],[14.3,-26.5],[16.3,-24.6],[18.9,-22.8],[21.1,-20.3],[23.3,-17.5]],"ramp":"flowers_autumn","tone":1.4,"shade":0.75,"rim":0.3,"texture":"leaves","seed":19},
+    {"id":"s2","name":"Underside","type":"path","pts":[[-23.6,0],[23.6,0],[23.6,-9.3],[-23.6,-7.5]],"ramp":"flowers_autumn","tone":3,"shade":0,"alpha":0.4,"outline":false,"blur":1.4,"clip":"s1"},
+    {"id":"s3","name":"Leaf puff","type":"path","pts":[[-8.7,-20.9],[-10.5,-17.9],[-13.2,-15.8],[-16.7,-14.8],[-20.5,-15.3],[-23.6,-17.6],[-24.5,-20.9],[-23.4,-24.1],[-20.5,-26.4],[-16.7,-27.2],[-12.9,-26.3],[-10.4,-23.9]],"ramp":"flowers_autumn","tone":0.9500000000000001,"shade":0.55,"rim":0.4,"texture":"leaves","seed":96,"cast":0.45},
+    {"id":"s4","name":"Leaf puff","type":"path","pts":[[0.4,-15.1],[-0.5,-11.9],[-3.3,-9.5],[-7.2,-9.2],[-10.7,-10],[-13.5,-12],[-14.5,-15.1],[-13.5,-18.1],[-10.7,-20.1],[-7.2,-20.9],[-3.7,-20.1],[-1.1,-18]],"ramp":"flowers_autumn","tone":1.05,"shade":0.55,"rim":0.4,"texture":"leaves","seed":59,"cast":0.45},
+    {"id":"s5","name":"Leaf puff","type":"path","pts":[[11.9,-12.9],[11.1,-9.6],[8.1,-7.1],[4.1,-6.7],[0.7,-7.9],[-2.3,-9.8],[-3.4,-12.9],[-2.4,-16.1],[0.4,-18.4],[4.1,-19.1],[7.7,-18],[10.5,-16]],"ramp":"flowers_autumn","tone":1.05,"shade":0.55,"rim":0.4,"texture":"leaves","seed":12,"cast":0.45},
+    {"id":"s6","name":"Leaf puff","type":"path","pts":[[20.5,-16.6],[19.8,-13.5],[16.8,-11.6],[13.3,-10.7],[9.6,-11.2],[6.8,-13.5],[5.9,-16.6],[7.1,-19.6],[9.8,-21.7],[13.3,-22.4],[16.8,-21.6],[19.6,-19.6]],"ramp":"flowers_autumn","tone":1.05,"shade":0.55,"rim":0.4,"texture":"leaves","seed":92,"cast":0.45},
+    {"id":"s7","name":"Fallen leaf","type":"path","pts":[[-15.4,-0.2],[-16.8,0],[-18.6,0.1],[-20.2,0],[-21.5,-0.8],[-19.9,-1.4],[-18,-1.8],[-16.6,-1.1]],"sharp":[0,4],"ramp":"flowers_autumn","tone":1.195262379734777,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s8","name":"Fallen leaf","type":"path","pts":[[-1.9,-0.6],[-2.9,0.5],[-4.3,0.8],[-5.8,0.8],[-7.2,0.1],[-6.1,-0.7],[-4.6,-1.5],[-3.1,-1.1]],"sharp":[0,4],"ramp":"flowers_gold","tone":0.9485915362136439,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s9","name":"Fallen leaf","type":"path","pts":[[-10.4,0],[-11.5,0.6],[-12.9,0.9],[-14.4,0.9],[-15.6,-0.2],[-14.4,-0.8],[-12.8,-1.6],[-11.5,-1.2]],"sharp":[0,4],"ramp":"flowers_autumn","tone":0.6811771905981004,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s10","name":"Fallen leaf","type":"path","pts":[[-20.9,-0.3],[-19.2,-0.4],[-17.3,-0.2],[-15.7,0.3],[-14.7,1],[-16.8,1.4],[-18.9,1.3],[-20.2,0.6]],"sharp":[0,4],"ramp":"flowers_gold","tone":1.0022715297061948,"shade":0.4,"rim":0.4,"cast":0.25},
+  ],
+};

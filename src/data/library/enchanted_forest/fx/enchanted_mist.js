@@ -1,0 +1,8 @@
+// Low mist: a saved item of the art library's Enchanted forest theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "enchanted_mist", "name": "Low mist", "dur": 8, "theme": "enchanted_forest", "tags": [ "mist", "hush" ], "cat": "weather", "element": "water", "size": "big", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Mist bank", "kind": "glow", "ease": "smooth", "add": false, "y": -6, "squash": 0.28, "s0": 70, "s1": 80, "a0": 0.22, "a1": 0.16, "color": "#e8f8f4", "core": "#ffffff", "t1": 8 }, 
+    { "id": "l2", "name": "Mist wisps", "kind": "motes", "t0": 0, "t1": 8, "x": 0, "y": -8, "s0": 16, "s1": 16, "a0": 0.45, "a1": 0.3, "color": "#eef8f6", "core": "#ffffff", "n": 6, "seed": 11, "spread0": 30, "spread1": 100, "rise": 4, "fall": 0, "sway": 14, "swayHz": 0.2, "stagger": 0.55, "squash": 0.4, "ease": "linear" }, 
+    { "id": "l3", "name": "Mist wisps (between)", "kind": "motes", "t0": -4, "t1": 4, "x": 0, "y": -8, "s0": 16, "s1": 16, "a0": 0.45, "a1": 0.3, "color": "#eef8f6", "core": "#ffffff", "n": 6, "seed": 61, "spread0": 30, "spread1": 100, "rise": 4, "fall": 0, "sway": 14, "swayHz": 0.2, "stagger": 0.55, "squash": 0.4, "ease": "linear" }, 
+    { "id": "l4", "name": "Mist wisps (between)", "kind": "motes", "t0": 4, "t1": 12, "x": 0, "y": -8, "s0": 16, "s1": 16, "a0": 0.45, "a1": 0.3, "color": "#eef8f6", "core": "#ffffff", "n": 6, "seed": 61, "spread0": 30, "spread1": 100, "rise": 4, "fall": 0, "sway": 14, "swayHz": 0.2, "stagger": 0.55, "squash": 0.4, "ease": "linear" } ] };

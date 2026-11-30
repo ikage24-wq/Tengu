@@ -1,0 +1,33 @@
+// Neon sign: a saved item of the art library's Fun city theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "neon_1",
+  light: -116,
+  cat: "Signs",
+  rests: "hang",
+  layer: "mid",
+  main: "fun_grape",
+  accent: "fun_pink",
+  size: [48,27],
+  detail: 10,
+  moves: {"kind":"pendulum","pivot":[0,0],"len":14,"period":1.2,"amount":0.25},
+  name: "Neon sign",
+  theme: "fun_city",
+  tags: ["signs","neon","sign","shop","city"],
+  season: "all",
+  family: "neon",
+  seed: 1,
+  params: {"word":"YAY","mark":"heart"},
+  shapes: [
+    {"id":"s1","name":"Chain","type":"line","pts":[[-17.9,0],[-17.9,7]],"ramp":"fun_grape","tone":1.2,"w":0.7},
+    {"id":"s2","name":"Chain","type":"line","pts":[[17.9,0],[17.9,7]],"ramp":"fun_grape","tone":1.2,"w":0.7},
+    {"id":"s3","name":"Backing","type":"path","pts":[[-23.9,10],[-23.3,8],[-21.9,6.5],[-19.9,6],[19.9,6],[21.9,6.5],[23.3,8],[23.9,10],[23.9,22],[23.3,24],[21.9,25.5],[19.9,26],[-19.9,26],[-21.9,25.5],[-23.3,24],[-23.9,22]],"soft":false,"ramp":"fun_grape","tone":1.6,"shade":0.4,"rim":0.4,"gloss":0.15},
+    {"id":"s4","name":"Frame","type":"line","pts":[[-22.3,10.6],[-21.9,9.1],[-20.8,8],[-19.3,7.6],[19.3,7.6],[20.8,8],[21.9,9.1],[22.3,10.6],[22.3,21.4],[21.9,22.9],[20.8,24],[19.3,24.4],[-19.3,24.4],[-20.8,24],[-21.9,22.9],[-22.3,21.4],[-22.3,10.6]],"soft":false,"ramp":"fun_grape","tone":0.9,"w":0.7},
+    {"id":"s5","name":"Transformer","type":"path","pts":[[14.9,3.4],[15,3],[15.3,2.7],[15.7,2.6],[20.1,2.6],[20.5,2.7],[20.8,3],[20.9,3.4],[20.9,5.6],[20.8,6],[20.5,6.3],[20.1,6.4],[15.7,6.4],[15.3,6.3],[15,6],[14.9,5.6]],"soft":false,"ramp":"fun_grape","tone":1,"shade":0.4,"rim":0.4},
+    {"id":"s6","name":"Cable","type":"line","pts":[[17.9,2.6],[19.9,-0.6],[22.9,0]],"ramp":"iron","tone":1.4,"w":0.6},
+    {"id":"s7","name":"Letter Y","type":"line","soft":false,"pts":[[-2.9,12],[-0.5,16],[1.9,12],[-0.5,16],[-0.5,20]],"ramp":"fun_pink","tone":0.45,"w":1.7},
+    {"id":"s8","name":"Letter A","type":"line","soft":false,"pts":[[3.5,20],[4.6,16.8],[7.4,16.8],[4.6,16.8],[6,12],[8.5,20]],"ramp":"fun_pink","tone":0.45,"w":1.7},
+    {"id":"s9","name":"Letter Y","type":"line","soft":false,"pts":[[10.1,12],[12.5,16],[14.9,12],[12.5,16],[12.5,20]],"ramp":"fun_pink","tone":0.45,"w":1.7},
+    {"id":"s10","name":"Tube heart","type":"line","pts":[[-14.9,14.2],[-14.6,13.3],[-13.2,12.2],[-11.1,12.5],[-10.1,14.5],[-11.1,16.6],[-13.2,18.5],[-14.6,20.1],[-14.9,20.8],[-15.1,20.1],[-16.6,18.5],[-18.7,16.6],[-19.7,14.5],[-18.7,12.5],[-16.6,12.2],[-15.1,13.3],[-14.9,14.2]],"sharp":[0,8,16],"ramp":"fun_mint","tone":0.45,"w":1.5},
+  ],
+};

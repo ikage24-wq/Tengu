@@ -1,0 +1,32 @@
+// Orange caps: a saved item of the art library's Jungle theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "mushrooms_4",
+  light: -116,
+  name: "Orange caps",
+  cat: "Mushrooms",
+  rests: "floor",
+  layer: "mid",
+  main: "jungle_orange",
+  accent: "cream",
+  contact: {"w":36,"a":0.3},
+  size: [38,27],
+  detail: 10,
+  season: "all",
+  theme: "jungle",
+  tags: ["mushrooms","jungle","gather"],
+  family: "mushrooms",
+  seed: 4,
+  shapes: [
+    {"id":"s1","name":"Stem","type":"path","pts":[[11.2,0],[11.9,-4.1],[12.1,-7.5],[15.9,-7.5],[16.2,-4.1],[16.9,0]],"sharp":[0,5],"ramp":"cream","tone":0.55,"shade":0.6,"rim":0.4},
+    {"id":"s2","name":"Gills","type":"path","pts":[[7.7,-6.7],[14,-4.1],[20.2,-6.7],[14,-7.9]],"ramp":"cream","tone":2.1,"shade":0.3,"outline":true},
+    {"id":"s3","name":"Cap","type":"path","pts":[[7.5,-6.5],[8,-8.7],[11.4,-9.8],[16.6,-9.8],[20,-8.7],[20.5,-6.5],[14,-5.3]],"sharp":[0,5],"ramp":"jungle_orange","tone":0.85,"shade":0.65,"rim":0.55,"gloss":0.45,"cast":0.45},
+    {"id":"s4","name":"Stem","type":"path","pts":[[-7.3,0],[-5.6,-10.9],[-5,-19.8],[5,-19.8],[5.9,-10.9],[7.6,0]],"sharp":[0,5],"ramp":"cream","tone":0.55,"shade":0.6,"rim":0.4},
+    {"id":"s5","name":"Ring","type":"path","pts":[[-8.2,-14.3],[0,-13.1],[8.2,-14.3],[6.4,-11.9],[0,-11.1],[-6.4,-11.9]],"ramp":"cream","tone":0.3,"shade":0.45,"rim":0.4,"cast":0.35},
+    {"id":"s6","name":"Gills","type":"path","pts":[[-16.5,-19],[0,-16.4],[16.5,-19],[0,-20.2]],"ramp":"cream","tone":2.1,"shade":0.3,"outline":true},
+    {"id":"s7","name":"Cap","type":"path","pts":[[-17.2,-18.8],[-15.8,-23.1],[-6.9,-25.9],[6.9,-25.9],[15.8,-23.1],[17.2,-18.8],[0,-17.6]],"sharp":[0,5],"ramp":"jungle_orange","tone":0.85,"shade":0.65,"rim":0.55,"gloss":0.45,"cast":0.45},
+    {"id":"s8","name":"Moss","type":"path","pts":[[19.9,-0.8],[16,0.2],[9.7,0.6],[2,0.6],[-6.7,0.6],[-12.8,0.3],[-12.9,-0.8],[-10.6,-1.7],[-5.7,-2.5],[2,-2.8],[10,-2.5],[16.4,-1.8]],"ramp":"jungle_lime","tone":1,"shade":0.4,"rim":0.4,"texture":"leaves","seed":34},
+    {"id":"s9","name":"Pebble","type":"path","pts":[[19.9,-1.4],[19.3,-0.3],[17.9,0],[16.1,0],[14.6,-0.3],[14,-1.4],[14.4,-2.6],[16.1,-3.3],[17.9,-3.3],[19.3,-2.5]],"ramp":"jungle_stone","tone":0.8,"shade":0.55,"rim":0.4,"gloss":0.2,"cast":0.3},
+    {"id":"s10","name":"Grass","type":"path","pts":[[-14.4,0],[-15.6,-4.3],[-11.4,-1.7],[-10.4,-6.4],[-8.4,-1.5],[-3.2,-5],[-5.4,0]],"sharp":[0,1,3,5,6],"ramp":"jungle_lime","tone":0.8,"shade":0.55,"rim":0.4,"cast":0.25},
+  ],
+};

@@ -1,0 +1,30 @@
+// Info plaque: a saved prop of the art library's Aquarium theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "fitting_1",
+  name: "Info plaque",
+  theme: "aquarium",
+  family: "fitting",
+  seed: 1,
+  params: {"style":"plaque"},
+  cat: "Fittings",
+  tags: ["furniture","indoor","plaque"],
+  season: "all",
+  size: [42,40],
+  detail: 7,
+  rests: "wall",
+  layer: "mid",
+  hint: "info plaque, aquarium",
+  main: "aquarium_navy",
+  accent: "aquarium_gold",
+  light: -115,
+  shapes: [
+    {"id":"s1","name":"Plaque","type":"path","soft":false,"pts":[[15,-40],[16.5,-39.6],[17.6,-38.5],[18,-37],[18,-17],[17.6,-15.5],[16.5,-14.4],[15,-14],[-15,-14],[-16.5,-14.4],[-17.6,-15.5],[-18,-17],[-18,-37],[-17.6,-38.5],[-16.5,-39.6],[-15,-40]],"ramp":"aquarium_teal","tone":0.85,"shade":0.55,"rim":0.45,"gloss":0.18,"cast":0.3},
+    {"id":"s2","name":"Plaque frame","type":"line","pts":[[14,-38],[15,-37.7],[15.7,-37],[16,-36],[16,-18],[15.7,-17],[15,-16.3],[14,-16],[-14,-16],[-15,-16.3],[-15.7,-17],[-16,-18],[-16,-36],[-15.7,-37],[-15,-37.7],[-14,-38]],"ramp":"aquarium_gold","tone":0.8,"w":1.2},
+    {"id":"s3","name":"Wave","type":"path","pts":[[-13,-24],[-12.5,-27],[-10,-30],[-6.5,-30.6],[-3.9,-28.5],[-5.5,-27.2],[-7,-28.6],[-8.7,-27],[-3,-24]],"sharp":[0,8],"ramp":"aquarium_ice","tone":0.9,"shade":0.4,"rim":0.4,"gloss":0.25,"cast":0.25},
+    {"id":"s4","name":"Text line","type":"line","pts":[[0,-33],[12,-33]],"ramp":"cream","tone":0.3,"w":1.1,"alpha":0.85},
+    {"id":"s5","name":"Text line","type":"line","pts":[[0,-28],[9,-28]],"ramp":"cream","tone":0.3,"w":1.1,"alpha":0.85},
+    {"id":"s6","name":"Text line","type":"line","pts":[[0,-23],[12,-23]],"ramp":"cream","tone":0.3,"w":1.1,"alpha":0.85},
+    {"id":"s7","name":"Spot lamp","type":"path","pts":[[-4,-48],[4,-48],[6,-44],[-6,-44]],"sharp":[0,1],"ramp":"aquarium_gold","tone":0.85,"shade":0.6,"rim":0.55,"gloss":0.55},
+  ],
+};

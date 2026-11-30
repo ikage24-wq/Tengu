@@ -1,0 +1,32 @@
+// Pink bromeliad: a saved item of the art library's Jungle theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "pinkbromeliad_3",
+  light: -116,
+  name: "Pink bromeliad",
+  cat: "Plants",
+  rests: "floor",
+  layer: "mid",
+  main: "jungle_teal",
+  accent: "jungle_pink",
+  contact: {"w":28,"a":0.24},
+  size: [25,22],
+  detail: 10,
+  season: "all",
+  theme: "jungle",
+  tags: ["plants","pinkbromeliad","jungle","bright"],
+  family: "pinkbromeliad",
+  seed: 3,
+  shapes: [
+    {"id":"s1","name":"Strap leaf","type":"path","pts":[[0.3,-2.5],[-3,-2.3],[-6.4,-1.6],[-9.5,-0.4],[-12.2,1.3],[-12,1.9],[-8.9,1.2],[-6,1.1],[-3.2,1.6],[-0.3,2.5]],"sharp":[4],"ramp":"jungle_teal","tone":1.1600000000000001,"shade":0.55,"rim":0.5,"gloss":0.2,"cast":0.3},
+    {"id":"s2","name":"Strap leaf","type":"path","pts":[[0.3,2.5],[3.2,1.6],[6,1.1],[8.9,1.2],[12,1.9],[12.2,1.3],[9.5,-0.4],[6.4,-1.6],[3,-2.3],[-0.3,-2.5]],"sharp":[4],"ramp":"jungle_teal","tone":1.1600000000000001,"shade":0.55,"rim":0.5,"gloss":0.2,"cast":0.3},
+    {"id":"s3","name":"Strap leaf","type":"path","pts":[[1.4,-2.1],[-1.8,-3.6],[-5.2,-4.8],[-8.7,-5.6],[-12.1,-6],[-12.3,-5.4],[-9.2,-4],[-6.4,-2.3],[-3.8,-0.3],[-1.4,2.1]],"sharp":[4],"ramp":"jungle_teal","tone":1.04,"shade":0.55,"rim":0.5,"gloss":0.2,"cast":0.3},
+    {"id":"s4","name":"Strap leaf","type":"path","pts":[[1.4,2.1],[3.8,-0.3],[6.4,-2.3],[9.2,-4],[12.3,-5.4],[12.1,-6],[8.7,-5.6],[5.2,-4.8],[1.8,-3.6],[-1.4,-2.1]],"sharp":[4],"ramp":"jungle_teal","tone":1.04,"shade":0.55,"rim":0.5,"gloss":0.2,"cast":0.3},
+    {"id":"s5","name":"Strap leaf","type":"path","pts":[[2.2,-1.2],[0,-4.2],[-2.4,-7.2],[-5,-10],[-7.7,-12.6],[-8.2,-12.3],[-6.4,-9],[-4.8,-5.7],[-3.4,-2.3],[-2.2,1.2]],"sharp":[4],"ramp":"jungle_teal","tone":0.92,"shade":0.55,"rim":0.5,"gloss":0.2,"cast":0.3},
+    {"id":"s6","name":"Strap leaf","type":"path","pts":[[2.2,1.2],[3.4,-2.3],[4.8,-5.7],[6.4,-9],[8.2,-12.3],[7.7,-12.6],[5,-10],[2.4,-7.2],[0,-4.2],[-2.2,-1.2]],"sharp":[4],"ramp":"jungle_teal","tone":0.92,"shade":0.55,"rim":0.5,"gloss":0.2,"cast":0.3},
+    {"id":"s7","name":"Strap leaf","type":"path","pts":[[2.5,0],[2,-4],[1.4,-8],[0.9,-12],[0.3,-16],[-0.3,-16],[-0.8,-12],[-1.4,-8],[-1.9,-4],[-2.5,0]],"sharp":[4],"ramp":"jungle_teal","tone":0.8,"shade":0.55,"rim":0.5,"gloss":0.2,"cast":0.3},
+    {"id":"s8","name":"Bright heart","type":"path","pts":[[-3.4,-6],[-4.4,-12],[-2,-16],[0,-19],[2,-16],[4.4,-12],[3.4,-6]],"sharp":[3],"ramp":"jungle_pink","tone":0.75,"shade":0.5,"rim":0.5,"gloss":0.4,"texture":"scales","seed":65,"cast":0.4},
+    {"id":"s9","name":"Bract","type":"path","pts":[[0,-10],[-2.6,-10.1],[-4.7,-11.3],[-5.5,-13.6],[-5.1,-16.1],[-2.7,-15.6],[-0.8,-14],[0,-12.1]],"sharp":[0,4],"ramp":"jungle_pink","tone":0.9,"shade":0.5,"rim":0.45,"cast":0.3},
+    {"id":"s10","name":"Bract","type":"path","pts":[[0,-10],[0.1,-12.2],[1,-14.4],[2.9,-15.7],[5.1,-16.1],[5.4,-13.3],[4.4,-11],[2.4,-10.1]],"sharp":[0,4],"ramp":"jungle_pink","tone":0.9,"shade":0.5,"rim":0.45,"cast":0.3},
+  ],
+};

@@ -1,0 +1,33 @@
+// Pizza slice (Pizza place): a prop drafted by its generator (slice, seed 1) and kept in the art library
+// (docs/library.md). Written by the pack's save script as the studio's Library tool writes a kept draft.
+export default {
+  id: "pizza_place_slice_1",
+  name: "Pizza slice",
+  theme: "pizza_place",
+  family: "slice",
+  seed: 1,
+  cat: "Food",
+  tags: ["food", "pizza", "slice", "snack"],
+  season: "all",
+  size: [37, 22],
+  detail: 12,
+  rests: "shelf",
+  layer: "mid",
+  hint: "pizza slice, pizza place",
+  light: -115,
+  params: { kind: "pepperoni", plate: "marble", two: false },
+  shapes: [
+    { id: "s1", name: "Paper plate", type: "ellipse", e: { cx: 0, cy: -1.6, rx: 15, ry: 4 }, tone: 0.2, shade: 0.4, rim: 0.4, ramp: "marble" },
+    { id: "s2", name: "Plate ridge", type: "line", pts: [[12.6, -1.8], [12, -0.9], [10.2, 0], [7.4, 0.6], [3.9, 1.1], [0, 1.2], [-3.9, 1.1], [-7.4, 0.6], [-10.2, 0], [-12, -0.9], [-12.6, -1.8], [-12, -2.7], [-10.2, -3.6], [-7.4, -4.2], [-3.9, -4.7], [0, -4.8], [3.9, -4.7], [7.4, -4.2], [10.2, -3.6], [12, -2.7], [12.6, -1.8]], w: 0.7, tone: 1, ramp: "marble", alpha: 0.7 },
+    { id: "s3", name: "Napkin", type: "path", soft: false, pts: [[-16, -1], [-6, -4.6], [2, -2.6], [-8, 1.4]], tone: 0.4, shade: 0.4, rim: 0.3, ramp: "tomato", texture: "folds" },
+    { id: "s4", name: "Napkin fold", type: "line", pts: [[-13, -1.4], [-1, -3]], w: 0.6, tone: 1, ramp: "tomato", alpha: 0.7 },
+    { id: "s5", name: "Slice", type: "path", soft: false, pts: [[9, -4], [-8, -9.8], [-8.7, -5.7], [-8, -0.6], [-7, 0.4]], tone: 0.9, shade: 0.45, rim: 0.3, ramp: "tomato", gloss: 0.4 },
+    { id: "s6", name: "Cheese", type: "path", soft: false, pts: [[7, -4.3], [-6.3, -9.1], [-6.3, -0.9], [0.5, -2.3], [2.2, 0.1], [4.8, -3.1]], tone: 0.6, shade: 0.4, rim: 0.3, ramp: "cheese", gloss: 0.5, clip: "s5" },
+    { id: "s7", name: "Crust edge", type: "path", soft: false, pts: [[-9, -10.6], [-10.7, -5], [-9, 1], [-8.6, 1.6], [-7.9, 1.9], [-7.3, 1.9], [-6.8, 1.6], [-6.3, 0.9], [-6.4, 0.2], [-8, -5], [-6.4, -9.7], [-6.3, -10.4], [-6.7, -11.1], [-7.2, -11.4], [-7.8, -11.5], [-8.6, -11.1]], tone: 0.7, shade: 0.5, rim: 0.4, ramp: "dough", gloss: 0.2 },
+    { id: "s8", name: "Cheese drip", type: "path", soft: false, pts: [[1.9, -0.3], [2.9, 3.1], [2.5, 3.8], [2.8, 4.4], [3.4, 4.7], [4, 4.4], [4.2, 3.8], [4.2, -0.6]], tone: 0.5, shade: 0.4, rim: 0.4, ramp: "cheese", gloss: 0.6 },
+    { id: "s9", name: "Pepperoni", type: "ellipse", e: { cx: -1.2, cy: -6, rx: 1.5, ry: 1 }, tone: 1.4, shade: 0.4, rim: 0.4, ramp: "tomato", gloss: 0.5, cast: 0.3 },
+    { id: "s10", name: "Pepperoni", type: "ellipse", e: { cx: 3.1, cy: -3.7, rx: 1.5, ry: 1 }, tone: 1.4, shade: 0.4, rim: 0.4, ramp: "tomato", gloss: 0.5, cast: 0.3 },
+    { id: "s11", name: "Pepperoni", type: "ellipse", e: { cx: -3.7, cy: -2, rx: 1.5, ry: 1 }, tone: 1.4, shade: 0.4, rim: 0.4, ramp: "tomato", gloss: 0.5, cast: 0.3 },
+    { id: "s12", name: "Shine", type: "line", pts: [[-7.4, -9], [-1, -9.6]], w: 0.8, color: "#fffdf6", alpha: 0.6, taper: true },
+  ],
+};

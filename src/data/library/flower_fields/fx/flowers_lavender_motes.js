@@ -1,0 +1,7 @@
+// Lavender haze: a saved item of the art library's Flower fields theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "flowers_lavender_motes", "name": "Lavender haze", "dur": 6, "theme": "flower_fields", "tags": [ "lavender", "calm" ], "cat": "ambient", "element": "nature", "size": "big", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Lilac motes", "kind": "motes", "t0": 0, "t1": 6, "x": 0, "y": -30, "s0": 5, "s1": 5, "a0": 0.75, "a1": 0.5, "color": "#c8b0f0", "core": "#f6f0ff", "n": 10, "seed": 7, "spread0": 30, "spread1": 100, "rise": 20, "fall": 0, "sway": 9, "swayHz": 0.35, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l2", "name": "Lilac motes (between)", "kind": "motes", "t0": -3, "t1": 3, "x": 0, "y": -30, "s0": 5, "s1": 5, "a0": 0.75, "a1": 0.5, "color": "#c8b0f0", "core": "#f6f0ff", "n": 10, "seed": 57, "spread0": 30, "spread1": 100, "rise": 20, "fall": 0, "sway": 9, "swayHz": 0.35, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l3", "name": "Lilac motes (between)", "kind": "motes", "t0": 3, "t1": 9, "x": 0, "y": -30, "s0": 5, "s1": 5, "a0": 0.75, "a1": 0.5, "color": "#c8b0f0", "core": "#f6f0ff", "n": 10, "seed": 57, "spread0": 30, "spread1": 100, "rise": 20, "fall": 0, "sway": 9, "swayHz": 0.35, "stagger": 0.55, "squash": 0.5, "ease": "linear" } ] };

@@ -36,7 +36,8 @@
 // stretch up toward the sun, a shake (its leaves rustle), a glance back, a happy arm sway. Poses
 // (m.pose): plant (rooted half in the ground, still), sit, sleep (also its nap).
 
-import { makeRig, clamp, TAU } from './rig.js';
+import { makeRig, clamp, TAU } from '../rig2/makerig.js';
+import { bone, makeLoose, drawBones } from '../rig2/swim.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
@@ -101,48 +102,6 @@ function bendAlong(base, th, curl, len) {
     return [c[0] - Math.sin(an) * v, c[1] + Math.cos(an) * v];
   };
 }
-// (an angle on a damped spring, in small steps; `push` is what the body's moves add to it)
-function swing(s, goal, k, c, push, dt, lim = 0) {
-  const n = Math.max(1, Math.ceil(dt * 240));
-  const h = dt / n;
-  for (let i = 0; i < n; i++) {
-    s.v += (k * wrapPi(goal - s.x) - c * s.v + push) * h;
-    s.x += s.v * h;
-  }
-  if (lim) {
-    const e = wrapPi(s.x - goal);
-    if (Math.abs(e) > lim) {
-      s.x = goal + Math.sign(e) * lim;
-      if (s.v * e > 0) s.v *= -0.25;
-    }
-  }
-  if (!Number.isFinite(s.x) || !Number.isFinite(s.v)) {
-    s.x = goal;
-    s.v = 0;
-  }
-  return s.x;
-}
-// (what a point riding on the body feels: its acceleration through the world, smoothed over a few
-// frames so a landing is a firm push, never a one-frame spike)
-function feel(st, key, p, dt, flip) {
-  const f = (st[key] ??= {});
-  if (!(dt > 0)) return { ax: f.ax ?? 0, ay: f.ay ?? 0 };
-  if (f.px !== undefined && f.flip === flip && Math.hypot(p[0] - f.px, p[1] - f.py) < 30) {
-    const vx = (p[0] - f.px) / dt;
-    const vy = (p[1] - f.py) / dt;
-    if (f.vx !== undefined) {
-      const k = Math.min(1, dt * 18);
-      f.ax = mix(f.ax ?? 0, clamp((vx - f.vx) / dt, -700, 700), k);
-      f.ay = mix(f.ay ?? 0, clamp((vy - f.vy) / dt, -700, 700), k);
-    }
-    f.vx = vx;
-    f.vy = vy;
-  } else Object.assign(f, { vx: undefined, ax: 0, ay: 0 });
-  Object.assign(f, { px: p[0], py: p[1], flip });
-  return { ax: f.ax ?? 0, ay: f.ay ?? 0 };
-}
-// (how hard a pushed point turns something hanging off it at angle `th`)
-const shove = (th, acc, g) => g * (Math.sin(th) * acc.ax - Math.cos(th) * acc.ay);
 
 // ---------- The veggies (units: game px at scale 1; the body's frame is about the middle of its
 // bottom, x forward, y down) ----------
@@ -479,6 +438,86 @@ function veggieRig(kind) {
     return { K: side(k1) > side(k2) ? k1 : k2, A };
   }
 
+  // ---------- (Rig 2) The bones and the physics ----------
+  // The hips (the root, the middle of its bottom), the top half on them (bending back as it trails), the
+  // legs (thigh, shin, foot: two-bone IK to their planted steps), the arm nubs; and its crown, all loose:
+  // a turnip's leaves (a stem bone and a blade bone each) and its root-tail (three links), a mushroom's
+  // cap (tilting on its bone, bobbing on the stalk as a soft mass), a sprout's stem and its two seed-
+  // leaves. Every loose part on Rig 2's physics clock with a strong pull back to its pose.
+  const BONES = [['hips', null], ['top', 'hips'], ['topTip', 'top']];
+  for (const s of ['F', 'N']) BONES.push([`thigh${s}`, 'hips'], [`shin${s}`, `thigh${s}`], [`foot${s}`, `shin${s}`], [`arm${s}`, 'top'], [`arm${s}Tip`, `arm${s}`]);
+  const PH = {
+    body: { top: { segs: [P.top * 0.85], strength: 340, damping: 28, inertia: 0.055 * P.top * 0.85, limit: 0.12, wind: 0.1 } },
+    crown: {},
+    seeds: {},
+  };
+  for (const s of ['F', 'N']) PH.crown[`arm${s}`] = { segs: [P.arm.len], strength: 520, damping: 30, inertia: 0.1 * P.arm.len, limit: 0.9, wind: 0.2 };
+  (P.leaves ?? []).forEach((L, i) => {
+    PH.crown[`leaf${i}`] = { segs: [L.stem, L.len], strength: 340, damping: 23, inertia: 0.24 * L.stem, react: [1, 1.25], limit: [0.8, 1.1], wind: 0.6 };
+    BONES.push([`leaf${i}_0`, 'top'], [`leaf${i}_1`, `leaf${i}_0`], [`leaf${i}_Tip`, `leaf${i}_1`]);
+  });
+  if (P.stem) {
+    PH.crown.stem = { segs: [P.stem.len], strength: 420, damping: 24, inertia: 0.22 * P.stem.len, limit: 0.8, wind: 0.4 };
+    BONES.push(['stem', 'top'], ['stemTip', 'stem']);
+    P.seeds.forEach((L, i) => {
+      PH.seeds[`seed${i}`] = { segs: [L.len], strength: 320, damping: 21, inertia: 0.085 * L.len, limit: 1.1, wind: 0.6 };
+      BONES.push([`seed${i}_0`, 'stem'], [`seed${i}_Tip`, `seed${i}_0`]);
+    });
+  }
+  if (P.cap) {
+    PH.crown.cap = { segs: [8], strength: 280, damping: 19, inertia: 0.1 * 8, limit: 0.45, wind: 0.3 };
+    PH.crown.capBob = { kind: 'jiggle', strength: 480, damping: 28, inertia: 0.3, limit: 1.6, len: 2 };
+    BONES.push(['cap', 'top']);
+  }
+  if (P.tail) {
+    PH.crown.tail = { segs: Array.from({ length: P.tail.n }, () => P.tail.seg), strength: 400, damping: 22, inertia: 0.18 * P.tail.seg, react: [1, 1.15, 1.3], limit: 1, wind: 0.3 };
+    for (let i = 0; i < P.tail.n; i++) BONES.push([`tail${i}`, i ? `tail${i - 1}` : 'hips']);
+    BONES.push(['tailTip', `tail${P.tail.n - 1}`]);
+  }
+  const LOOSE = makeLoose(PH);
+  const LOOSE_BONES = new Set(BONES.map(([b]) => b).filter((b) => !/^(hips|thigh|shin|foot)/.test(b)));
+  // Each frame: the bones placed from the skeleton (every bone's joint and angle in its parent's frame).
+  function placeBones(bk, a) {
+    const B = (a.r2b = {});
+    const put = (name, par, p, an) => {
+      B[name] = { at: par ? turn([p[0] - par.p[0], p[1] - par.p[1]], -par.a) : p, rot: an - (par ? par.a : 0) };
+      return { p, a: an };
+    };
+    const dirTo = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]);
+    const hips = put('hips', null, bk.pivot, bk.ang);
+    const top = put('top', hips, bk.pivot, bk.topAng);
+    put('topTip', top, bk.bodyPt([0, -P.top]), bk.topAng);
+    for (const s of ['F', 'N']) {
+      const L = bk.legs[s];
+      const th = put(`thigh${s}`, hips, L.H, dirTo(L.H, L.K));
+      const sh = put(`shin${s}`, th, L.K, dirTo(L.K, L.A));
+      put(`foot${s}`, sh, L.A, L.fa);
+      const A = bk.arms[s];
+      const ar = put(`arm${s}`, top, A.S, A.th);
+      put(`arm${s}Tip`, ar, A.Hd, A.th);
+    }
+    bk.leaves.forEach((l, i) => {
+      const s0 = put(`leaf${i}_0`, top, l.root, l.sa);
+      const s1 = put(`leaf${i}_1`, s0, l.stemEnd, l.ba);
+      put(`leaf${i}_Tip`, s1, l.tip, l.ba);
+    });
+    if (bk.stem) {
+      const st = put('stem', top, bk.stem.root, bk.stem.a);
+      put('stemTip', st, bk.stem.tip, bk.stem.a);
+      bk.seeds.forEach((l, i) => {
+        const s0 = put(`seed${i}_0`, st, l.root, l.ba);
+        put(`seed${i}_Tip`, s0, l.tip, l.ba);
+      });
+    }
+    if (bk.cap) put('cap', top, bk.cap.at, bk.cap.ang);
+    if (bk.tail) {
+      let f = hips;
+      bk.tail.forEach((p, i) => {
+        f = i < bk.tail.length - 1 ? put(`tail${i}`, f, p, dirTo(p, bk.tail[i + 1])) : put('tailTip', f, p, f.a);
+      });
+    }
+  }
+
   function skeleton(S, a, m) {
     const st = a.mo.rig;
     const dt = Math.min(0.05, Math.max(0, a.dt ?? 0));
@@ -502,12 +541,12 @@ function veggieRig(kind) {
     if (down > 0) py = mix(py, -lowest(ang) + 0.15, down);
     py += -S.hop + sinkDepth * sink;
     const pivot = [S.x, py];
-    // The soft body: its top trails every push (a start, a stop, a footfall, a landing).
-    const sx = a.flip ? -1 : 1;
-    const top0 = plus(pivot, turn([0, -P.top * 0.85], ang));
-    const acc = feel(st, 'vgFeel', [top0[0] + sx * (m.x ?? 0), top0[1] + (m.y ?? 0)], dt, a.flip);
-    const bs = (st.vgBend ??= { x: S.bend * D2R, v: 0 });
-    const B = swing(bs, S.bend * D2R, 340, 28, shove(ang - Math.PI / 2, acc, 0.055), dt, 0.12);
+    // The soft body: its top trails every push (a start, a stop, a footfall, a landing): ((Rig 2) the top
+    // half's bone on the physics clock, pulled back hard).
+    const bind = Boolean(a.vgBind);
+    LOOSE.begin(st, m, a);
+    const topSw = LOOSE.step(st, a, 'body', { top: { root: pivot, pose: [ang + S.bend * D2R - Math.PI / 2] } }, { wind: m.r2wind ?? 0 }).top[0];
+    const B = S.bend * D2R + topSw;
     const bodyPt = (p) => plus(pivot, turn(p, ang + B * sstep(-p[1] / P.top)));
     const topAng = ang + B;
     const upTop = topAng - Math.PI / 2;
@@ -541,11 +580,13 @@ function veggieRig(kind) {
       const ph = now * 9 + (side === 'N' ? 0 : Math.PI);
       ank = toward(ank, bodyPt(plus(P.hip[side], [0.6 + Math.sin(ph) * 0.8 * S.paddle, 3.3 + Math.cos(ph) * 0.5 * S.paddle])), lie);
       fa = mix(fa, ang + 0.2, lie);
+      // (two bones from the hip to the ankle, the knee bent forward: IK)
       const { K, A } = limb(hip, ank, P.leg.l1, P.leg.l2, fwd);
       legs[side] = { H: hip, K, A, fa };
     }
-    // The arms: swinging against the legs; a light spring of their own.
-    const arms = {};
+    // The arms: swinging against the legs, ((Rig 2) each a loose bone of its own on the physics).
+    const chains = {};
+    const armAt = {};
     for (const side of ['F', 'N']) {
       // (the near arm comes out of the front side, the far one out of the back: the far arm's
       // angle is mirrored, so + lifts it out behind; on the walk they swing against the legs.
@@ -556,93 +597,117 @@ function veggieRig(kind) {
       const shL = toward(P.arm[side], P.arm.up[side], raise);
       const sh = bodyPt(shL);
       const goal = ang + B * sstep(-shL[1] / P.top) + (90 - deg) * D2R;
-      const s = (st[`vgArm${side}`] ??= { x: goal, v: 0 });
-      const th = swing(s, goal, 520, 30, shove(s.x, acc, 0.1), dt, 0.9);
-      arms[side] = { S: sh, Hd: plus(sh, [Math.cos(th) * P.arm.len, Math.sin(th) * P.arm.len]), th };
+      armAt[side] = { sh, goal };
+      chains[`arm${side}`] = { root: sh, pose: [goal] };
     }
     // The crown's own life: each part swaying slowly on its own.
-    const sway = (i) => (Math.sin(t * 0.9 + i * 1.9) * 2.4 + Math.sin(t * 1.63 + i * 0.7) * 1.2) * (1 - lie * 0.6);
-    const cr = (st.vgCrown ??= {});
-    // A leaf: its stem on a spring from its root, its blade on another from the stem's end, bending
-    // further as it lags (so a lash cracks like a whip).
-    // (a whirl of the leaves turns the stems straight round with it; only the blades trail)
+    const sway = (i) => (bind ? 0 : (Math.sin(t * 0.9 + i * 1.9) * 2.4 + Math.sin(t * 1.63 + i * 0.7) * 1.2) * (1 - lie * 0.6));
+    // A leaf: its stem and its blade two loose bones, the blade bending further as it lags behind the
+    // stem (so a lash cracks like a whip); a whirl of the leaves turns the stems straight round with it,
+    // only the blades trail.
     const whirl = twirl * D2R;
-    const frond = (key, L, root, baseUp, rel, i, tpl) => {
-      const goalS = baseUp + rel * D2R;
-      const ss = (cr[`s${key}`] ??= { x: goalS, v: 0 });
-      swing(ss, goalS, 360, 21, shove(ss.x + whirl, acc, 0.34), dt);
-      const sa = ss.x + whirl;
-      const stemEnd = L.stem ? plus(root, [Math.cos(sa) * L.stem, Math.sin(sa) * L.stem]) : root;
-      const bl = (cr[`b${key}`] ??= { x: sa, v: 0 });
-      swing(bl, sa, 300, 15, shove(bl.x, acc, 0.42), dt, 1.2);
-      const lag = clamp(wrapPi(bl.x - sa) * 0.9, -0.9, 0.9);
-      const sideK = Math.sign(L.rest) || 1;
-      const curl = (L.curl + sideK * S.droop * 26) * D2R + lag;
-      const f = bendAlong(stemEnd, bl.x, curl, L.len);
-      // (a leaf that reaches the ground lies along it, never through it)
-      const shape = tpl.map(([q, v]) => {
-        const p = f(q * L.len, v * L.w * 0.5);
-        if (sink < 0.02 && p[1] > -0.3) p[1] = -0.3 - 0.4 * (1 - Math.exp(-(p[1] + 0.3)));
-        return p;
-      });
-      return { L, root, stemEnd, sa, shape, tip: f(L.len, 0), f, i };
+    const fronds = [];
+    const frondPose = (key, L, root, baseUp, rel) => {
+      const sa = baseUp + rel * D2R + whirl;
+      chains[key] = L.stem ? { root, pose: [sa, sa] } : { root, pose: [sa] };
+      return { key, L, root, sa };
     };
-    let leaves = [];
-    let stem = null;
-    let seeds = [];
-    let cap = null;
-    let tail = null;
     if (P.leaves) {
-      leaves = P.leaves.map((L, i) => {
+      P.leaves.forEach((L, i) => {
         const sideK = Math.sign(L.rest) || (i % 2 ? 1 : -1);
         const rel = L.rest * (1 + 0.45 * S.spread) + S.crown + sideK * S.droop * 48 + sway(i);
-        return frond(i, L, bodyPt(L.root), upTop, rel, i, LEAF);
+        fronds.push({ ...frondPose(`leaf${i}`, L, bodyPt(L.root), upTop, rel), i, tpl: LEAF });
       });
     }
+    let stemPose = null;
     if (P.stem) {
       const root = bodyPt(P.stem.root);
       const goal = upTop + (P.stem.rest + S.crown * 0.6 + S.droop * 18 + sway(3) * 0.6) * D2R;
-      const ss = (cr.stem ??= { x: goal, v: 0 });
-      swing(ss, goal, 420, 24, shove(ss.x, acc, 0.22), dt);
-      const tip = plus(root, [Math.cos(ss.x) * P.stem.len, Math.sin(ss.x) * P.stem.len]);
-      stem = { root, tip };
-      const up2 = ss.x;
-      seeds = P.seeds.map((L, i) => {
+      stemPose = { root, goal };
+      chains.stem = { root, pose: [goal] };
+    }
+    let capPose = null;
+    if (P.cap) {
+      // The cap: tilting on its own about the stalk's top, and bobbing on it.
+      const goal = topAng + (S.capTilt + S.shake * 7 * Math.sin(now * 37) + S.crown * 0.5 + sway(0) * 0.6 + S.droop * 12) * D2R;
+      const c0 = bodyPt(P.cap.at);
+      capPose = { goal, c0 };
+      chains.cap = { root: c0, pose: [goal - Math.PI / 2] };
+      chains.capBob = { root: c0 };
+    }
+    let tailPose = null;
+    if (P.tail) {
+      // The root-tail: a few loose links, curling up, never through the ground.
+      const T = P.tail;
+      let prev = ang + (T.ang - S.droop * 10) * D2R;
+      const pose = [prev];
+      for (let i = 1; i < T.n; i++) pose.push((prev += (T.curl + (bind ? 0 : Math.sin(t * 1.3 - i) * 4)) * D2R));
+      tailPose = { root: bodyPt(T.root), pose };
+      chains.tail = { root: tailPose.root, pose };
+    }
+    const out = LOOSE.step(st, a, 'crown', chains, { wind: m.r2wind ?? 0 });
+    const arms = {};
+    for (const side of ['F', 'N']) {
+      const { sh, goal } = armAt[side];
+      const th = goal + out[`arm${side}`][0];
+      arms[side] = { S: sh, Hd: plus(sh, [Math.cos(th) * P.arm.len, Math.sin(th) * P.arm.len]), th };
+    }
+    // (a leaf's shape along its two bones: the blade's lag curling it; a leaf that reaches the ground
+    // lies along it, never through it)
+    const shapeOf = (f, sa, bladeA, tpl) => {
+      const L = f.L;
+      const stemEnd = L.stem ? plus(f.root, [Math.cos(sa) * L.stem, Math.sin(sa) * L.stem]) : f.root;
+      const lag = clamp(wrapPi(bladeA - sa) * 0.9, -0.9, 0.9);
+      const sideK = Math.sign(L.rest) || 1;
+      const curl = (L.curl + sideK * S.droop * 26) * D2R + lag;
+      const fb = bendAlong(stemEnd, bladeA, curl, L.len);
+      const shape = tpl.map(([q, v]) => {
+        const p = fb(q * L.len, v * L.w * 0.5);
+        if (sink < 0.02 && p[1] > -0.3) p[1] = -0.3 - 0.4 * (1 - Math.exp(-(p[1] + 0.3)));
+        return p;
+      });
+      return { L, root: f.root, stemEnd, sa, ba: bladeA, shape, tip: fb(L.len, 0), f: fb, i: f.i };
+    };
+    const leaves = fronds.map((f) => {
+      const o = out[f.key];
+      return shapeOf(f, f.sa + o[0], f.sa + o[1], f.tpl);
+    });
+    let stem = null;
+    let seeds = [];
+    if (P.stem) {
+      const sx = stemPose.goal + out.stem[0];
+      const tip = plus(stemPose.root, [Math.cos(sx) * P.stem.len, Math.sin(sx) * P.stem.len]);
+      stem = { root: stemPose.root, tip, a: sx };
+      // the two seed-leaves on the stem's tip, loose on their own
+      const sch = {};
+      const sf = P.seeds.map((L, i) => {
         const sideK = Math.sign(L.rest);
         const rel = L.rest + sideK * (S.droop * 50 + S.spread * 14 - S.flap) + S.crown * 0.4 + sway(i + 5);
-        return frond(`seed${i}`, { ...L, stem: 0 }, tip, up2, rel, i, PADDLE);
+        const f = frondPose(`seed${i}`, { ...L, stem: 0 }, tip, sx, rel);
+        sch[f.key] = chains[f.key];
+        return { ...f, i };
       });
+      const so = LOOSE.step(st, a, 'seeds', sch, { wind: m.r2wind ?? 0 });
+      seeds = sf.map((f) => shapeOf(f, f.sa, f.sa + so[f.key][0], PADDLE));
     }
+    let cap = null;
     if (P.cap) {
-      // The cap: tilting on its own spring about the stalk's top, and bobbing on it.
-      const cs = (cr.cap ??= { x: topAng, v: 0, d: 0, dv: 0 });
-      const goal = topAng + (S.capTilt + S.shake * 7 * Math.sin(now * 37) + S.crown * 0.5 + sway(0) * 0.6 + S.droop * 12) * D2R;
-      swing(cs, goal, 280, 17, shove(cs.x - Math.PI / 2, acc, 0.13), dt, 0.45);
+      const ca = capPose.goal + out.cap[0];
       const upv = [Math.sin(topAng), -Math.cos(topAng)];
-      const accUp = acc.ax * upv[0] + acc.ay * upv[1];
-      const n = Math.max(1, Math.ceil(dt * 240));
-      for (let i = 0; i < n; i++) {
-        cs.dv += (-(cs.d - S.capDrop) * 480 - cs.dv * 22 + accUp * 0.6) * (dt / n);
-        cs.d += cs.dv * (dt / n);
-      }
-      if (!Number.isFinite(cs.d)) Object.assign(cs, { d: 0, dv: 0 });
-      cs.d = clamp(cs.d, -1, 1.6);
-      const c0 = bodyPt(P.cap.at);
-      const capAt = [c0[0] - upv[0] * cs.d, c0[1] - upv[1] * cs.d];
-      cap = { at: capAt, ang: cs.x, shape: capLoop.map((p) => plus(capAt, turn(p, cs.x))) };
+      // (its bob along the stalk: the soft mass's lag, on top of a drop it's posed with)
+      const lagUp = out.capBob[0] * upv[0] + out.capBob[1] * upv[1];
+      const d = clamp(S.capDrop - lagUp, -1, 1.6);
+      const capAt = [capPose.c0[0] - upv[0] * d, capPose.c0[1] - upv[1] * d];
+      cap = { at: capAt, ang: ca, shape: capLoop.map((p) => plus(capAt, turn(p, ca))) };
     }
+    let tail = null;
     if (P.tail) {
-      // The root-tail: a few links on springs, curling up, never through the ground.
       const T = P.tail;
-      const ch = (cr.tail ??= []);
-      let p = bodyPt(T.root);
+      let p = tailPose.root;
       tail = [p];
-      let prev = 0;
       for (let i = 0; i < T.n; i++) {
-        const goal = i === 0 ? ang + (T.ang - S.droop * 10) * D2R : prev + (T.curl + Math.sin(t * 1.3 - i) * 4) * D2R;
-        const s = (ch[i] ??= { x: goal, v: 0 });
-        prev = swing(s, goal, 460 - i * 70, 22 - i * 3, shove(s.x, acc, 0.22), dt, 1);
-        p = plus(p, [Math.cos(prev) * T.seg, Math.sin(prev) * T.seg]);
+        const an = tailPose.pose[i] + out.tail[i];
+        p = plus(p, [Math.cos(an) * T.seg, Math.sin(an) * T.seg]);
         if (sink < 0.02) p[1] = Math.min(p[1], -0.6);
         tail.push(p);
       }
@@ -1232,7 +1297,7 @@ function veggieRig(kind) {
   ];
   // (sunk into the ground, nothing below it shows)
   const layer = (name, fn, mode) => ({
-    name: mode === 'line' ? name : `${name}~b`,
+    name: mode === 'line' ? 'skin:' + name : 'skin:' + `${name}~b`,
     parent: null,
     at: () => [0, 0],
     pivot: [0, 0],
@@ -1249,7 +1314,8 @@ function veggieRig(kind) {
       ctx.restore();
     },
   });
-  const parts = [...order.map(([n, f]) => layer(n, f, 'line')), ...order.map(([n, f]) => layer(n, f, 'fill'))];
+  // ((Rig 2) the bones first (no picture of their own), then the skin's two passes)
+  const parts = [...BONES.map(([nm, par]) => bone(nm, par)), ...order.map(([n, f]) => layer(n, f, 'line')), ...order.map(([n, f]) => layer(n, f, 'fill'))];
   const W = Math.round(hw * 2 + 8);
   const rig = makeRig({
     w: W,
@@ -1292,6 +1358,15 @@ function veggieRig(kind) {
       const mood = m.cine?.mood ?? (a.mood === 'happy' ? 'happy' : null);
       if (mood === 'sad') Object.assign(base, { droop: 0.7, lean: base.lean + 6, armN: 2, armF: 2, look: 0.3, flap: -10 });
       else if (mood === 'happy') Object.assign(base, { spread: 0.5, armN: base.armN + 25, armF: base.armF + 20, flap: base.flap + 10, mouth: 0.3, lift: base.lift + 0.5 * (0.5 - 0.5 * Math.cos(t * 10)) });
+      // ((Rig 2) the bind pose: every bone at its zero (standing, the arms hanging, the crown at rest),
+      // nothing moving but the physics settling; for checking the rig, never played)
+      a.vgBind = m.pose === 'bind';
+      if (a.vgBind) {
+        st.vgActive = false;
+        a.vgMove = null;
+        a.vgTwirl = 0;
+        return Object.fromEntries(CH.map((c) => [c, 0]));
+      }
       const cur = moveNow(m, a, st);
       const out = cur ? poseAt(cur.mv, cur.t, cur.antic, base) : { ...base };
       // Poses: planted half in the ground, sat, asleep (also its nap).
@@ -1311,11 +1386,18 @@ function veggieRig(kind) {
       for (const c of CH) res[c] = out[c] ?? 0;
       return res;
     },
+    // ((Rig 2) each frame the skeleton is posed with its loose parts' physics, then the bones placed from it)
     under: (ctx, m, a, S) => {
       a.bk = skeleton(S, a, m);
+      placeBones(a.bk, a);
+      a.mo.rig.r2loose = [...LOOSE_BONES];
     },
     parts,
-    fx: (ctx, m, a) => drawFx(ctx, m, a),
+    fx: (ctx, m, a, S, matOf) => {
+      drawFx(ctx, m, a);
+      // ((Rig 2) dev only: the bones over the body, the loose ones in teal)
+      if (m.r2show) drawBones(ctx, matOf, BONES, LOOSE_BONES, Math.max(0.3, H * 0.018));
+    },
   });
   // (a still for the Monster Book: the body and its crown at rest, plain)
   const still = () => {

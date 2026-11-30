@@ -1,0 +1,33 @@
+// Traffic drum: a saved item of the art library's Downtown city theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "drum_1",
+  light: -116,
+  cat: "Traffic",
+  rests: "floor",
+  layer: "mid",
+  main: "downtown_orange",
+  accent: "cream",
+  size: [20,40],
+  detail: 10,
+  contact: {"w":19,"a":0.3},
+  name: "Traffic drum",
+  theme: "downtown",
+  tags: ["traffic","drum","road","works","light","city"],
+  season: "all",
+  family: "drum",
+  seed: 1,
+  params: {"kind":"drum"},
+  shapes: [
+    {"id":"s1","name":"Drum foot","type":"path","pts":[[-10,-1.8],[-9.8,-2.4],[-9.4,-2.8],[-8.8,-3],[8.8,-3],[9.4,-2.8],[9.8,-2.4],[10,-1.8],[10,-1.2],[9.8,-0.6],[9.4,-0.2],[8.8,0],[-8.8,0],[-9.4,-0.2],[-9.8,-0.6],[-10,-1.2]],"soft":false,"ramp":"iron","tone":1.5,"shade":0.4,"rim":0.3},
+    {"id":"s2","name":"Drum","type":"path","pts":[[-8.4,-2.4],[-9,-14],[-8.2,-27],[-6.6,-28.6],[6.6,-28.6],[8.2,-27],[9,-14],[8.4,-2.4]],"sharp":[0,7],"ramp":"downtown_orange","tone":0.8,"shade":0.6,"rim":0.5,"gloss":0.35},
+    {"id":"s3","name":"Reflective band","type":"path","pts":[[-10,-24],[-9.9,-24.2],[-9.8,-24.3],[-9.6,-24.4],[9.6,-24.4],[9.8,-24.3],[9.9,-24.2],[10,-24],[10,-20],[9.9,-19.8],[9.8,-19.7],[9.6,-19.6],[-9.6,-19.6],[-9.8,-19.7],[-9.9,-19.8],[-10,-20]],"soft":false,"ramp":"cream","tone":0.1,"shade":0.4,"gloss":0.5,"clip":"s2"},
+    {"id":"s4","name":"Reflective band","type":"path","pts":[[-10,-14.5],[-9.9,-14.7],[-9.8,-14.8],[-9.6,-14.9],[9.6,-14.9],[9.8,-14.8],[9.9,-14.7],[10,-14.5],[10,-10.5],[9.9,-10.3],[9.8,-10.2],[9.6,-10.1],[-9.6,-10.1],[-9.8,-10.2],[-9.9,-10.3],[-10,-10.5]],"soft":false,"ramp":"cream","tone":0.1,"shade":0.4,"gloss":0.5,"clip":"s2"},
+    {"id":"s5","name":"Drum top","type":"ellipse","e":{"cx":0,"cy":-28.6,"rx":6.8,"ry":1.3},"ramp":"downtown_orange","tone":0.5,"shade":0.4,"rim":0.4},
+    {"id":"s6","name":"Handle","type":"line","pts":[[-4.6,-28.6],[-3.6,-31.4],[3.6,-31.4],[4.6,-28.6]],"ramp":"iron","tone":1.3,"w":1.2},
+    {"id":"s7","name":"Foot ring","type":"path","pts":[[-9.2,-4.6],[-9.1,-5.1],[-8.7,-5.5],[-8.2,-5.6],[8.2,-5.6],[8.7,-5.5],[9.1,-5.1],[9.2,-4.6],[9.2,-4],[9.1,-3.5],[8.7,-3.1],[8.2,-3],[-8.2,-3],[-8.7,-3.1],[-9.1,-3.5],[-9.2,-4]],"soft":false,"ramp":"downtown_orange","tone":1.2,"shade":0.4,"rim":0.3,"clip":"s2"},
+    {"id":"s8","name":"Lamp post","type":"path","pts":[[-1,-32.6],[-0.9,-32.8],[-0.8,-32.9],[-0.6,-33],[0.6,-33],[0.8,-32.9],[0.9,-32.8],[1,-32.6],[1,-28.4],[0.9,-28.2],[0.8,-28.1],[0.6,-28],[-0.6,-28],[-0.8,-28.1],[-0.9,-28.2],[-1,-28.4]],"soft":false,"ramp":"iron","tone":1.2},
+    {"id":"s9","name":"Lamp","type":"path","pts":[[-0.4,-32.4],[-1.9,-32.8],[-3,-33.9],[-3.4,-35.4],[-3,-36.9],[-1.9,-38],[-0.4,-38.4],[0.4,-38.4],[1.9,-38],[3,-36.9],[3.4,-35.4],[3,-33.9],[1.9,-32.8],[0.4,-32.4]],"ramp":"downtown_orange","tone":0.6,"shade":0.3,"rim":0.4,"gloss":0.6},
+    {"id":"s10","name":"Lamp cap","type":"path","pts":[[-2.4,-38.8],[-2.3,-39.2],[-2,-39.5],[-1.6,-39.6],[1.6,-39.6],[2,-39.5],[2.3,-39.2],[2.4,-38.8],[2.4,-38.6],[2.3,-38.2],[2,-37.9],[1.6,-37.8],[-1.6,-37.8],[-2,-37.9],[-2.3,-38.2],[-2.4,-38.6]],"soft":false,"ramp":"iron","tone":1.1,"shade":0.3,"rim":0.4},
+  ],
+};

@@ -1,0 +1,31 @@
+// Lone pine: a saved item of the art library's Meadow theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "pine_1",
+  light: -116,
+  name: "Lone pine",
+  cat: "Trees",
+  rests: "floor",
+  layer: "mid",
+  main: "meadow_deep",
+  accent: "meadow_wood",
+  size: [62,96],
+  detail: 10,
+  season: "all",
+  theme: "meadow",
+  tags: ["trees","pine","meadow","evergreen"],
+  family: "pine",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Trunk","type":"path","pts":[[-7.2,0],[-3,-3.3],[-2.5,-27.6],[2.5,-27.6],[3,-3.3],[7.2,0]],"sharp":[0,5],"ramp":"meadow_wood","tone":1.1,"shade":0.7,"rim":0.35,"texture":"grain","seed":56},
+    {"id":"s2","name":"Boughs","type":"path","pts":[[0,-46],[31.2,-18.4],[20.8,-21.8],[10.4,-16.7],[0,-22],[-10.4,-16.7],[-20.8,-21.1],[-31.2,-18.4]],"sharp":[0,1,7],"ramp":"meadow_deep","tone":1.25,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":75,"cast":0},
+    {"id":"s3","name":"Bough shade","type":"path","pts":[[-31.2,-18.4],[31.2,-18.4],[15.6,-28.1],[-18.7,-23.9]],"ramp":"meadow_deep","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s2"},
+    {"id":"s4","name":"Boughs","type":"path","pts":[[0,-62.6],[24.7,-36.2],[16.5,-39.5],[8.2,-34.5],[0,-38.5],[-8.2,-34.5],[-16.5,-38.6],[-24.7,-36.2]],"sharp":[0,1,7],"ramp":"meadow_deep","tone":1.0833333333333333,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":84,"cast":0.5},
+    {"id":"s5","name":"Bough shade","type":"path","pts":[[-24.7,-36.2],[24.7,-36.2],[12.4,-45.4],[-14.8,-41.5]],"ramp":"meadow_deep","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s4"},
+    {"id":"s6","name":"Boughs","type":"path","pts":[[0,-79.1],[18.3,-54],[13.7,-56.9],[9.1,-52.6],[4.6,-56.9],[0,-52],[-4.6,-56.3],[-9.1,-52.6],[-13.7,-57],[-18.3,-54]],"sharp":[0,1,9],"ramp":"meadow_deep","tone":0.9166666666666667,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":93,"cast":0.5},
+    {"id":"s7","name":"Bough shade","type":"path","pts":[[-18.3,-54],[18.3,-54],[9.1,-62.8],[-11,-59]],"ramp":"meadow_deep","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s6"},
+    {"id":"s8","name":"Boughs","type":"path","pts":[[0,-95.7],[11.9,-71.8],[7.9,-75.3],[4,-70],[0,-74.9],[-4,-70],[-7.9,-74.1],[-11.9,-71.8]],"sharp":[0,1,7],"ramp":"meadow_deep","tone":0.75,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":55,"cast":0.5},
+    {"id":"s9","name":"Bough shade","type":"path","pts":[[-11.9,-71.8],[11.9,-71.8],[5.9,-80.1],[-7.1,-76.6]],"ramp":"meadow_deep","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s8"},
+    {"id":"s10","name":"Grass","type":"path","pts":[[-8.3,0],[-11.8,-5.9],[-5,-1.5],[-7,-8.2],[-1.7,-1.7],[-0.8,-7.3],[1.7,-2],[5.4,-8.5],[5,-1.4],[12.7,-6.1],[8.3,0]],"sharp":[0,1,3,5,7,9,10],"ramp":"meadow_grass","tone":0.8,"shade":0.55,"rim":0.4,"cast":0.25},
+  ],
+};

@@ -1,0 +1,31 @@
+// Mossy pine: a saved item of the art library's Mushroom forest theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "pine_2",
+  light: -116,
+  name: "Mossy pine",
+  cat: "Trees",
+  rests: "floor",
+  layer: "mid",
+  main: "mushroom_leaf",
+  accent: "mushroom_wood",
+  size: [71,116],
+  detail: 10,
+  season: "all",
+  theme: "mushroom_forest",
+  tags: ["trees","pine","mushroom forest","evergreen"],
+  family: "pine",
+  seed: 2,
+  shapes: [
+    {"id":"s1","name":"Trunk","type":"path","pts":[[-8.7,0],[-3.7,-4],[-3,-33.3],[3,-33.3],[3.7,-4],[8.7,0]],"sharp":[0,5],"ramp":"mushroom_wood","tone":1.1,"shade":0.7,"rim":0.35,"texture":"grain","seed":82},
+    {"id":"s2","name":"Boughs","type":"path","pts":[[0,-55.5],[35.6,-22.2],[26.7,-25.6],[17.8,-20.8],[8.9,-24.8],[0,-20.2],[-8.9,-25.8],[-17.8,-20.8],[-26.7,-24.7],[-35.6,-22.2]],"sharp":[0,1,9],"ramp":"mushroom_leaf","tone":1.25,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":95,"cast":0},
+    {"id":"s3","name":"Bough shade","type":"path","pts":[[-35.6,-22.2],[35.6,-22.2],[17.8,-33.9],[-21.3,-28.9]],"ramp":"mushroom_leaf","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s2"},
+    {"id":"s4","name":"Boughs","type":"path","pts":[[0,-75.5],[28.2,-43.7],[18.8,-47.1],[9.4,-41.9],[0,-47.1],[-9.4,-41.9],[-18.8,-46.9],[-28.2,-43.7]],"sharp":[0,1,7],"ramp":"mushroom_leaf","tone":1.0833333333333333,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":63,"cast":0.5},
+    {"id":"s5","name":"Bough shade","type":"path","pts":[[-28.2,-43.7],[28.2,-43.7],[14.1,-54.8],[-16.9,-50]],"ramp":"mushroom_leaf","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s4"},
+    {"id":"s6","name":"Boughs","type":"path","pts":[[0,-95.5],[20.9,-65.1],[15.7,-67.6],[10.4,-63.7],[5.2,-67.9],[0,-63.1],[-5.2,-67.5],[-10.4,-63.7],[-15.7,-67.5],[-20.9,-65.1]],"sharp":[0,1,9],"ramp":"mushroom_leaf","tone":0.9166666666666667,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":89,"cast":0.5},
+    {"id":"s7","name":"Bough shade","type":"path","pts":[[-20.9,-65.1],[20.9,-65.1],[10.4,-75.7],[-12.5,-71.2]],"ramp":"mushroom_leaf","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s6"},
+    {"id":"s8","name":"Boughs","type":"path","pts":[[0,-115.5],[13.5,-86.6],[9,-89.7],[4.5,-84.9],[0,-89.4],[-4.5,-84.9],[-9,-89.8],[-13.5,-86.6]],"sharp":[0,1,7],"ramp":"mushroom_leaf","tone":0.75,"shade":0.7,"rim":0.5,"gloss":0.06,"texture":"leaves","seed":76,"cast":0.5},
+    {"id":"s9","name":"Bough shade","type":"path","pts":[[-13.5,-86.6],[13.5,-86.6],[6.8,-96.7],[-8.1,-92.4]],"ramp":"mushroom_leaf","tone":2.8,"shade":0,"alpha":0.35,"outline":false,"blur":1.2,"clip":"s8"},
+    {"id":"s10","name":"Grass","type":"path","pts":[[-10,0],[-14.8,-6.8],[-6.7,-2.5],[-9.3,-8.5],[-3.3,-3.1],[-3.8,-10.3],[0,-2.4],[2.6,-9.8],[3.3,-1.7],[9,-9.9],[6.7,-1.3],[16.4,-7.5],[10,0]],"sharp":[0,1,3,5,7,9,11,12],"ramp":"mushroom_moss","tone":0.8,"shade":0.55,"rim":0.4,"cast":0.25},
+  ],
+};

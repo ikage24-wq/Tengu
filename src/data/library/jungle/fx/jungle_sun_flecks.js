@@ -1,0 +1,7 @@
+// Sun flecks: a saved item of the art library's Jungle theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "jungle_sun_flecks", "name": "Sun flecks", "dur": 6, "theme": "jungle", "tags": [ "light", "canopy" ], "cat": "ambient", "element": "holy", "size": "big", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Flecks of sun", "kind": "motes", "t0": 0, "t1": 6, "x": 0, "y": -50, "s0": 5, "s1": 5, "a0": 0.75, "a1": 0.45, "color": "#fff2b0", "core": "#ffffff", "n": 9, "seed": 7, "spread0": 30, "spread1": 100, "rise": 8, "fall": 0, "sway": 4, "swayHz": 0.3, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l2", "name": "Flecks of sun (between)", "kind": "motes", "t0": -3, "t1": 3, "x": 0, "y": -50, "s0": 5, "s1": 5, "a0": 0.75, "a1": 0.45, "color": "#fff2b0", "core": "#ffffff", "n": 9, "seed": 57, "spread0": 30, "spread1": 100, "rise": 8, "fall": 0, "sway": 4, "swayHz": 0.3, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l3", "name": "Flecks of sun (between)", "kind": "motes", "t0": 3, "t1": 9, "x": 0, "y": -50, "s0": 5, "s1": 5, "a0": 0.75, "a1": 0.45, "color": "#fff2b0", "core": "#ffffff", "n": 9, "seed": 57, "spread0": 30, "spread1": 100, "rise": 8, "fall": 0, "sway": 4, "swayHz": 0.3, "stagger": 0.55, "squash": 0.5, "ease": "linear" } ] };

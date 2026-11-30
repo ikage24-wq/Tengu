@@ -1,0 +1,32 @@
+// Mirror pond: a saved item of the art library's Mini city theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "pond_1",
+  light: -116,
+  cat: "Model parks",
+  rests: "floor",
+  layer: "back",
+  main: "sky",
+  accent: "mini_flock",
+  size: [69,15],
+  detail: 11,
+  name: "Mirror pond",
+  theme: "mini_city",
+  tags: ["model parks","pond","water","model","city"],
+  season: "all",
+  family: "pond",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Bank","type":"path","pts":[[34.8,-2.6],[32.5,-0.9],[25.1,0.4],[12.7,0.4],[0,0.4],[-13,0.4],[-24.4,0.4],[-32.3,-0.9],[-34.3,-2.6],[-30.8,-4.3],[-22.6,-5.5],[-12.8,-6.6],[0,-7],[13.5,-6.8],[24.8,-5.8],[32.3,-4.3]],"ramp":"mini_flock","tone":0.8,"shade":0.45,"rim":0.4,"texture":"leaves","seed":65},
+    {"id":"s2","name":"Mirror water","type":"path","pts":[[25,-3],[22.3,-1.9],[16.1,-1],[5.9,-0.4],[-5.9,-0.4],[-16.3,-1],[-23.2,-1.9],[-26.1,-3],[-23.4,-4.1],[-15.5,-4.9],[-5.8,-5.5],[6,-5.6],[15.7,-5],[22.9,-4.1]],"ramp":"sky","tone":0.4,"shade":0.3,"rim":0.6,"gloss":0.8},
+    {"id":"s3","name":"Glint","type":"line","pts":[[-14,-3.6],[-6,-4]],"color":"#ffffff","w":0.7,"alpha":0.8},
+    {"id":"s4","name":"Reed","type":"path","pts":[[-24.8,-3],[-24,-13],[-23.2,-3]],"sharp":[1],"ramp":"mini_pine","tone":0.8,"shade":0.4,"rim":0.4},
+    {"id":"s5","name":"Reed","type":"path","pts":[[-21.8,-3],[-21,-13],[-20.2,-3]],"sharp":[1],"ramp":"mini_pine","tone":0.8,"shade":0.4,"rim":0.4},
+    {"id":"s6","name":"Reed","type":"path","pts":[[22.2,-3],[23,-15],[23.8,-3]],"sharp":[1],"ramp":"mini_pine","tone":0.8,"shade":0.4,"rim":0.4},
+    {"id":"s7","name":"Cattail","type":"path","pts":[[-21.8,-12.8],[-21.7,-13.2],[-21.4,-13.5],[-21,-13.6],[-20.6,-13.5],[-20.3,-13.2],[-20.2,-12.8],[-20.2,-10.4],[-20.3,-10],[-20.6,-9.7],[-21,-9.6],[-21.4,-9.7],[-21.7,-10],[-21.8,-10.4]],"ramp":"mini_wood","tone":0.9,"shade":0.4},
+    {"id":"s8","name":"Footbridge","type":"path","pts":[[4,-3],[8,-7.6],[18,-7.6],[22,-3],[19,-3],[16,-5.6],[10,-5.6],[7,-3]],"soft":false,"ramp":"mini_wood","tone":0.7,"shade":0.5,"rim":0.45,"texture":"grain","seed":35,"cast":0.3},
+    {"id":"s9","name":"Bridge rail","type":"line","pts":[[7,-11],[9,-12],[17,-12],[19,-11]],"ramp":"mini_wood","tone":1,"w":0.8},
+    {"id":"s10","name":"Rail post","type":"line","pts":[[8,-7.6],[8,-11.6]],"ramp":"mini_wood","tone":1.1,"w":0.8},
+    {"id":"s11","name":"Rail post","type":"line","pts":[[18,-7.6],[18,-11.6]],"ramp":"mini_wood","tone":1.1,"w":0.8},
+  ],
+};

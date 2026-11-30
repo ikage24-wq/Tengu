@@ -1,0 +1,8 @@
+// Sunbeam: a saved item of the art library's Meadow theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "meadow_sunbeam", "name": "Sunbeam", "dur": 6, "theme": "meadow", "tags": [ "light", "sun" ], "cat": "ambient", "element": "nature", "size": "big", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Beam", "kind": "glow", "ease": "smooth", "add": true, "y": -60, "squash": 2.8, "s0": 26, "s1": 30, "a0": 0.28, "a1": 0.18, "color": "#fff2b0", "core": "#fffbe8", "t1": 6 }, 
+    { "id": "l2", "name": "Motes in the beam", "kind": "motes", "t0": 0, "t1": 6, "x": 0, "y": -30, "s0": 3.12, "s1": 3.12, "a0": 0.8, "a1": 0.5, "color": "#fff2c0", "core": "#ffffff", "n": 8, "seed": 2, "spread0": 5.4, "spread1": 18, "rise": 30, "fall": 0, "sway": 4, "swayHz": 0.3, "stagger": 0.55, "squash": 2.4, "ease": "linear" }, 
+    { "id": "l3", "name": "Motes in the beam (between)", "kind": "motes", "t0": -3, "t1": 3, "x": 0, "y": -30, "s0": 3.12, "s1": 3.12, "a0": 0.8, "a1": 0.5, "color": "#fff2c0", "core": "#ffffff", "n": 8, "seed": 52, "spread0": 5.4, "spread1": 18, "rise": 30, "fall": 0, "sway": 4, "swayHz": 0.3, "stagger": 0.55, "squash": 2.4, "ease": "linear" }, 
+    { "id": "l4", "name": "Motes in the beam (between)", "kind": "motes", "t0": 3, "t1": 9, "x": 0, "y": -30, "s0": 3.12, "s1": 3.12, "a0": 0.8, "a1": 0.5, "color": "#fff2c0", "core": "#ffffff", "n": 8, "seed": 52, "spread0": 5.4, "spread1": 18, "rise": 30, "fall": 0, "sway": 4, "swayHz": 0.3, "stagger": 0.55, "squash": 2.4, "ease": "linear" } ] };

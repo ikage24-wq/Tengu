@@ -1,0 +1,33 @@
+// Shell wall lamp: a saved prop of the art library's Aquarium theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "feature_4_night",
+  name: "Shell wall lamp",
+  theme: "aquarium",
+  family: "feature",
+  seed: 4,
+  params: {"style":"sconce","col":1},
+  cat: "Features",
+  tags: ["feature","water","sconce","night"],
+  season: "all",
+  variantOf: "feature_4",
+  time: "night",
+  size: [27,27],
+  detail: 6,
+  rests: "wall",
+  layer: "mid",
+  hint: "shell wall lamp, aquarium",
+  main: "aquarium_navy",
+  accent: "aquarium_ice",
+  light: -115,
+  glow: [{"x":8,"y":-32,"r":46,"c":"#ffc8e8","k":0.5}],
+  moves: {"kind":"glow","amount":0.12},
+  shapes: [
+    {"id":"s1","name":"Back plate","type":"path","soft":false,"pts":[[3,-44],[4.5,-43.6],[5.6,-42.5],[6,-41],[6,-27],[5.6,-25.5],[4.5,-24.4],[3,-24],[-3,-24],[-4.5,-24.4],[-5.6,-25.5],[-6,-27],[-6,-41],[-5.6,-42.5],[-4.5,-43.6],[-3,-44]],"ramp":"aquarium_gold","tone":0.9,"shade":0.6,"rim":0.55,"gloss":0.55,"cast":0.25},
+    {"id":"s2","name":"Arm","type":"path","pts":[[-0.6,-27.2],[0.5,-26.4],[2.1,-25.4],[4.2,-25],[6.2,-26.3],[7.7,-28.1],[8.8,-29.4],[9,-30],[8.6,-30.8],[7.8,-31],[7.2,-30.6],[6.2,-29.4],[4.8,-27.8],[3.8,-27],[2.9,-27.2],[1.6,-28.1],[0.6,-28.8],[-0.1,-29],[-0.8,-28.6],[-1,-27.8]],"ramp":"aquarium_gold","tone":0.85,"shade":0.6,"rim":0.55,"gloss":0.55},
+    {"id":"s3","name":"Shell shade","type":"path","pts":[[8,-22],[0,-32],[2,-40],[8,-43],[14,-40],[16,-32]],"sharp":[0],"ramp":"aquarium_pink","tone":0.15,"shade":0.4,"rim":0.6,"gloss":0.4,"cast":0.3},
+    {"id":"s4","name":"Shell rib","type":"line","pts":[[8,-23],[2,-41]],"ramp":"aquarium_pink","tone":1.2,"w":0.6,"clip":"s3"},
+    {"id":"s5","name":"Shell rib","type":"line","pts":[[8,-23],[8,-41]],"ramp":"aquarium_pink","tone":1.2,"w":0.6,"clip":"s3"},
+    {"id":"s6","name":"Shell rib","type":"line","pts":[[8,-23],[14,-41]],"ramp":"aquarium_pink","tone":1.2,"w":0.6,"clip":"s3"},
+  ],
+};

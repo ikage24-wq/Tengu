@@ -1,0 +1,32 @@
+// Woods signpost: a saved item of the art library's Autumn woods theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "signpost_3",
+  light: -116,
+  name: "Woods signpost",
+  cat: "Signs",
+  rests: "floor",
+  layer: "mid",
+  main: "autumn_brown",
+  accent: "autumn_brown",
+  contact: {"w":22,"a":0.28},
+  size: [31,46],
+  detail: 10,
+  season: "all",
+  theme: "autumn_woods",
+  tags: ["signs","signpost","autumn woods","read"],
+  family: "signpost",
+  seed: 3,
+  shapes: [
+    {"id":"s1","name":"Post","type":"path","pts":[[-2.5,0],[-2.5,-43],[0,-46],[2.5,-43],[2.5,0]],"sharp":[0,2,4],"soft":true,"ramp":"autumn_brown","tone":1.15,"shade":0.6,"rim":0.45,"texture":"grain","seed":65,"cast":0},
+    {"id":"s2","name":"Arrow board","type":"path","pts":[[-5,-40.4],[12.4,-40.4],[17,-36],[12.4,-31.6],[-5,-31.6]],"sharp":[0,2,4],"ramp":"autumn_brown","tone":0.75,"shade":0.55,"rim":0.5,"texture":"grain","seed":11,"cast":0.45},
+    {"id":"s3","name":"Petals","type":"path","pts":[[5.2,-36.8],[6,-37.6],[7,-36.5],[6.5,-35.2],[5.5,-35.6],[6.5,-35.1],[5.8,-33.8],[4.3,-33.8],[4.4,-34.9],[4.2,-33.8],[2.8,-34.1],[2.4,-35.5],[3.4,-35.8],[2.4,-35.6],[2.1,-37.1],[3.3,-37.9],[4,-36.9],[3.5,-37.9],[4.8,-38.6],[5.9,-37.7]],"sharp":[0,4,8,12,16],"ramp":"autumn_ember","tone":0.5,"shade":0.5,"rim":0.45,"gloss":0.12,"cast":0},
+    {"id":"s4","name":"Petal shade","type":"ellipse","e":{"cx":4.9,"cy":-35.7,"rx":1.5,"ry":1.5},"ramp":"autumn_ember","tone":2.2,"shade":0,"alpha":0.4,"outline":false,"blur":0.5,"clip":"s3"},
+    {"id":"s5","name":"Middle","type":"ellipse","e":{"cx":4.5,"cy":-36,"rx":0.9,"ry":0.9},"ramp":"butter","tone":1,"shade":0.5,"gloss":0.35,"rim":0.3,"cast":0.3,"texture":"speckle","seed":5},
+    {"id":"s6","name":"Nail","type":"ellipse","e":{"cx":-2.8,"cy":-36,"rx":0.9,"ry":0.9},"ramp":"iron","tone":1.4,"shade":0.4,"gloss":0.6,"outline":false},
+    {"id":"s7","name":"Arrow board","type":"path","pts":[[5,-20.6],[-9.4,-20.6],[-14,-25],[-9.4,-29.4],[5,-29.4]],"sharp":[0,2,4],"ramp":"autumn_brown","tone":0.95,"shade":0.55,"rim":0.5,"texture":"grain","seed":30,"cast":0.45},
+    {"id":"s8","name":"Little house","type":"path","pts":[[-5.6,-22.4],[-5.6,-25.6],[-3,-28.2],[-0.4,-25.6],[-0.4,-22.4]],"sharp":[0,1,2,3,4],"soft":false,"ramp":"autumn_brown","tone":0.3,"shade":0.3,"outline":false,"clip":"s7"},
+    {"id":"s9","name":"Nail","type":"ellipse","e":{"cx":2.8,"cy":-25,"rx":0.9,"ry":0.9},"ramp":"iron","tone":1.4,"shade":0.4,"gloss":0.6,"outline":false},
+    {"id":"s10","name":"Grass","type":"path","pts":[[-6,0],[-7.5,-5.1],[-3,-1.3],[-3,-7.7],[0,-1.5],[3.4,-8.6],[3,-1.3],[8.5,-5],[6,0]],"sharp":[0,1,3,5,7,8],"ramp":"autumn_olive","tone":0.75,"shade":0.55,"rim":0.4,"cast":0.25},
+  ],
+};

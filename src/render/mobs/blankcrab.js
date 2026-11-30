@@ -15,9 +15,12 @@
 //             the ground; the far side's legs behind the body a shade darker, the near side's
 //             coming out from under it with no root showing
 //   gait      crabs walk sideways, so it scuttles along its path with one side's legs leading and the
-//             other's trailing; an alternating pattern (legs 1 and 3 of one side with 2 and 4 of the
-//             other), driven by the distance walked (and by its own sideways lunges), so a planted tip
-//             never slides; the body rides level with a tiny bob and sway
+//             other's trailing. (Rig 2) Every tip is set down in the world and stays exactly there
+//             until the body has carried it far enough, then steps along an eased arc onto where its
+//             home will be when it lands (rig2/legs.js): creeping, one leg at a time in a wave;
+//             scuttling on, the alternating sets (legs 1 and 3 of one side with 2 and 4 of the other);
+//             stopped, a settle step home for any tip left out of place; turned round, a patter in
+//             place; the body rides level with a tiny bob and sway
 //   claws     two claws on two-boned arms coming out from under the front: a round palm, a fixed
 //             finger and a hinged one that opens and closes; held in front, pointed the way it faces
 //   eyes      two short stalks on the front of the dome, plain stubs with round caps, turning on their
@@ -31,11 +34,19 @@
 // (flipped onto its back, legs waving, rolling back up); a happy claw-clack dance (the fiddler waves
 // its big claw instead). Poses (m.pose): rest (body down on the ground, legs folded), tuck (claws
 // folded in front; a hermit hides in its shell), sleep (rest, stalks down, a slow bubble).
+// (Rig 2, 2026-11-30, docs/rigging.md) On bones: the carapace (the root); each leg four bones (upper,
+// middle, tip, the tip's end) from its root under the rim, reaching its tip by IK (rig2/ik.js); each claw
+// a chain (upper arm, forearm by IK to the wrist, the palm, the hinged finger) posed by its channels; the
+// eye stalks loose parts on the fixed-clock physics (they bob and settle as the body scuttles and stops);
+// the hermit's shell a loose part too, swaying on the body. m.pose = 'bind' is the rest pose they're
+// placed on (standing, level, every tip on its home, the claws and stalks at rest).
 
-import { makeRig, clamp, TAU } from './rig.js';
+import { makeRig, clamp, TAU } from '../rig2/makerig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
+import { twoBone } from '../rig2/ik.js';
+import { makeFeet, gait8, gait4, boneParts, chainFrames, chainList, jointOf } from '../rig2/legs.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299' };
@@ -459,8 +470,8 @@ function crabRig(kind) {
   // (a point on the dome above x, z)
   const domeY = (x, z) => DOME * Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - (z / B) ** 2));
 
-  // The legs: each one's root under the rim, the way it points out, its rest tip, its step's phase
-  // (the alternating pattern: 1 and 3 of one side with 2 and 4 of the other).
+  // The legs: each one's root under the rim, the way it points out, its rest tip ((Rig 2) its home on the
+  // ground, where it stands at rest and steps back to).
   const LG = P.legs;
   const [l1, l2, l3] = LG.bones.map(sc);
   const LW = LG.w.map(sc);
@@ -469,26 +480,32 @@ function crabRig(kind) {
     LG.n.forEach(([z, az, k = 1], i) => {
       const root = [side * A * LG.root[0], sc(LG.root[1]), sc(z)];
       const out = [side * Math.cos(az * D2R), 0, Math.sin(az * D2R)];
-      const four = LG.n.length === 4 ? i : i + 1;
-      legs.push({ side, i, root, out, k, reach: sc(LG.reach) * k, lens: [l1 * k, l2 * k, l3 * mix(1, k, 0.5)], tip: add3(root, scale3(out, sc(LG.reach) * k)), ph: ((four + (side > 0 ? 0 : 1)) % 2) * 0.5 + four * 0.035, key: `${side > 0 ? 'L' : 'T'}${i}` });
+      legs.push({ side, i, root, out, k, reach: sc(LG.reach) * k, lens: [l1 * k, l2 * k, l3 * mix(1, k, 0.5)], tip: add3(root, scale3(out, sc(LG.reach) * k)), key: `${side > 0 ? 'L' : 'T'}${i}` });
     });
   }
   const G = { half: sc(P.gait.half), lift: sc(P.gait.lift), duty: P.gait.duty };
   const cycle = (2 * G.half) / G.duty;
   const walkSpeed = cycle * 2.1;
-  // A tip's place through its step at phase q: planted (sliding back under the body exactly as far
-  // as the body goes), then lifted in an eased arc and set down ahead.
-  const stepAt = (u, ph) => {
-    const q = cycleOf(u + ph);
-    if (q < G.duty) {
-      const k = q / G.duty;
-      return { dx: G.half - 2 * G.half * k, lift: 0, v: -1 };
-    }
-    const v = (q - G.duty) / (1 - G.duty);
-    return { dx: -G.half + 2 * G.half * (0.5 - 0.5 * Math.cos(Math.PI * v)), lift: G.lift * Math.sin(Math.PI * v) ** 0.85, v };
+  // ((Rig 2) the feet in the world, rig2/legs.js: one leg at a time creeping, the alternating sets
+  // scuttling on; the leading side's legs are its "front" ones for the gait)
+  const FOUR = LG.n.length === 4;
+  const FEET = {
+    homes: legs.map(() => [0, 0]),
+    ...(FOUR ? gait8 : gait4)(legs),
+    waveDuty: FOUR ? 0.88 : 0.76,
+    fastDuty: G.duty,
+    pace: [walkSpeed * 0.22, walkSpeed * 0.5],
+    stance: 2 * G.half,
+    reach: 1.2 * G.half + sc(0.5),
+    lift: G.lift,
+    swing: [0.1, 0.28],
+    settle: sc(0.45),
   };
+  // (which set each leg steps with, for the body's sway)
+  const SETS = legs.map((L) => ((L.i + (L.side > 0 ? 0 : 1)) % 2 ? -1 : 1));
   // A leg's three segments reaching its tip (`foot`, model), the tip segment slanting `a3` out from
-  // straight down: worked out in the upright plane through its root and its tip, the knee arching up.
+  // straight down: worked out in the upright plane through its root and its tip, the knee arching up
+  // ((Rig 2) the upper and middle segments reach the ankle by rig2's two-bone IK).
   const legBones = (L, foot, a3) => {
     const R = L.root;
     const [l1, l2, l3] = L.lens;
@@ -499,13 +516,9 @@ function crabRig(kind) {
     const fv = foot[1] - R[1];
     const jh = hd + Math.sin(a3) * l3;
     const jv = fv + Math.cos(a3) * l3;
-    const d0 = Math.hypot(jh, jv) || 1e-3;
-    const d = clamp(d0, 0.5, l1 + l2 - 0.01);
-    const phi = Math.atan2(jv, jh);
-    const bend = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
-    const k = phi + bend;
-    const J1 = [Math.cos(k) * l1, Math.sin(k) * l1];
-    const J2 = [Math.cos(phi) * d, Math.sin(phi) * d];
+    const ik = twoBone([0, 0], [jh, jv], l1, l2, { bend: -1, soft: 0.01 });
+    const J1 = ik.mid;
+    const J2 = ik.end;
     const T = [J2[0] - Math.sin(a3) * l3, J2[1] - Math.cos(a3) * l3];
     const to = ([h, v]) => [R[0] + e[0] * h, R[1] + v, R[2] + e[1] * h];
     return [R, to(J1), to(J2), to(T)];
@@ -549,33 +562,65 @@ function crabRig(kind) {
   // (resting: the underside down on the ground)
   const GY_LOW = hullLow + sc(0.3);
 
-  function skeleton(S, a, m) {
+  // ((Rig 2) The bones (rig2/legs.js boneParts): the carapace the root; four bones a leg from its root under
+  // the rim; each claw's chain (upper arm, forearm, palm, the hinged finger); the eye stalks and the
+  // hermit's shell loose parts on makerig's fixed-clock physics (a stalk's posed turn its own bone, the
+  // loose part on it only swings), each stalk's cap on its tip.)
+  const BONES = [
+    ['cara', null],
+    ...legs.flatMap((L) => chainList(`leg${L.key}`, 4, 'cara')),
+    ...['L', 'T'].flatMap((k) => chainList(`claw${k}`, 3, 'cara')),
+    ['clawLf', 'clawL2'],
+    ['clawTf', 'clawT2'],
+    ['eyeL0', 'cara'],
+    ['eyeL', 'eyeL0'],
+    ['eyeLcap', 'eyeL'],
+    ['eyeT0', 'cara'],
+    ['eyeT', 'eyeT0'],
+    ['eyeTcap', 'eyeT'],
+    ...(SH ? [['shellB', 'cara']] : []),
+  ];
+  const EYE_SOFT = { dir: [sc(EY.len), 0], k: 210, c: 11, gain: 0.55, turn: 0.3, max: 22 };
+  const boneSet = boneParts(BONES, (a) => a.crFr, { eyeL: EYE_SOFT, eyeT: EYE_SOFT, shellB: SH ? { dir: SH.c, k: 160, c: 13, gain: 0.05, turn: 0.4, max: 7 } : null });
+  // (a model point from where it is on the screen in the body's own projected frame, `zp` its depth there)
+  const fromScreen = (q, zp, cy, sy) => {
+    const xp = q[0];
+    const y = (zp * SP - q[1]) / CP;
+    return [xp * cy - zp * sy, y, xp * sy + zp * cy];
+  };
+
+  function skeleton(S, a, m, matOf) {
     const st = a.mo.rig;
     const t = a.t + (m.uid % 7) * 1.3;
     const dt = clamp(a.dt ?? 0, 0, 0.05);
+    const bind = m.pose === 'bind';
+    const yawR = (P.yaw + S.turn) * D2R;
+    const cy = Math.cos(yawR);
+    const sy = Math.sin(yawR);
     const { proj, along } = viewOf(P.yaw + S.turn);
-    // The step: its phase from the distance walked and from its own lunges, so planted tips stay put.
-    const odo = m.odo ?? 0;
-    const dO = odo - (st.crOdo ?? odo);
-    st.crOdo = odo;
-    const dX = S.x - (st.crX ?? S.x);
-    st.crX = S.x;
-    const went = (Math.abs(dO) < 40 ? dO : 0) + dX;
-    st.crU = cycleOf((st.crU ?? 0) + went / cycle);
-    const u = st.crU;
-    const pace = dt > 0 ? Math.abs(went) / dt : 0;
-    st.crPace = (st.crPace ?? 0) + (pace - (st.crPace ?? 0)) * Math.min(1, dt * 9);
-    const wGoal = clamp(st.crPace / (walkSpeed * 0.3), 0, 1);
-    st.crW = (st.crW ?? 0) + (wGoal - (st.crW ?? 0)) * Math.min(1, dt * 10);
-    const w = st.crW;
-    // The body: its height (crouched, rested, hidden in its shell), a tiny bob as each set of legs
-    // takes the weight, a small sway; rolled (tilt, and right over onto its back); never into the
-    // ground, however it rolls.
+    // ((Rig 2) The feet, set down in the world (rig2/legs.js): each one's home on the ground (where its tip
+    // stands at rest, drawn in as it folds), along the path and across it; a tip held up by a pose (tucked,
+    // waving, rolled over) is carried with the body and set down on its home after.)
     const flip = clamp(S.flip, -0.2, 1.2);
     const hide = SH ? clamp(S.hide, 0, 1) : 0;
+    const fold = clamp(S.fold, 0, 1);
+    const tuck = Math.max(clamp(S.tuckL, 0, 1), ease(hide) * 0.95);
+    const wave = ease(S.wave);
+    const plant = 1 - clamp(Math.abs(flip) * 2.5, 0, 1);
+    const air = clamp((S.hop - sc(2)) / sc(3), 0, 1);
+    const toGround = (p) => [p[0] * cy + p[2] * sy, -p[0] * sy + p[2] * cy];
+    const homes = legs.map((L) => toGround(lerp3(L.tip, [L.root[0] + L.out[0] * L.reach * 0.62, 0, L.root[2] + L.out[2] * L.reach * 0.62], fold)));
+    const free = legs.map(() => Math.max(tuck, wave, 1 - plant, air));
+    const feet = (st.crFeet ??= makeFeet({ ...FEET, homes }));
+    const sx = a.flip ? -1 : 1;
+    const mx = m.x ?? 0;
+    feet.step(dt, { x: mx, dir: sx, ahead: S.x, homes, free, hold: bind });
+    const w = feet.walk;
+    // The body: its height (crouched, rested, hidden in its shell), a tiny bob as each set of legs lifts,
+    // a small sway; rolled (tilt, and right over onto its back); never into the ground, however it rolls.
     const shift = SH ? times(minus(SH.apC, [sc(1.2), sc(-0.4)]), ease(hide)) : [0, 0];
-    const bob = w * sc(0.3) * Math.cos(2 * TAU * (u - G.duty / 2));
-    const sway = w * 1.1 * Math.sin(TAU * (u - G.duty / 2));
+    const bob = w * sc(0.3) * (2 * feet.bob(FOUR ? 4 : 2) - 1);
+    const sway = w * 1.1 * feet.sway(SETS);
     const roll = (S.tilt + sway) * D2R - flip * Math.PI;
     let gy = mix(GY, GY_LOW, clamp(S.crouch, -0.3, 1.1)) + S.lift + bob;
     if (SH) gy = mix(gy, SH.bottom + sc(0.2), ease(hide));
@@ -587,41 +632,44 @@ function crabRig(kind) {
     const pivot = [S.x, -gy - S.hop];
     const world = (p) => plus(pivot, turnBy(p, roll));
     const body = (p3) => world(plus(proj(p3), shift));
-    // (a planted tip is held where it is on the ground, whatever the body does above it)
     const groundY = -gy / CP;
-    const plant = 1 - clamp(Math.abs(flip) * 2.5, 0, 1);
-    const anchor = (F) => {
-      const fs = proj(F);
-      const want = minus(turnBy(fs, -roll), shift);
-      const dx = (want[0] - fs[0]) * plant;
-      const dy = (want[1] - fs[1]) * plant;
-      return [F[0] + along[0] * dx, F[1] - dy / CP, F[2] + along[2] * dx];
-    };
-    // The legs.
-    const fold = clamp(S.fold, 0, 1);
-    const tuck = Math.max(clamp(S.tuckL, 0, 1), ease(hide) * 0.95);
-    const wave = ease(S.wave);
-    const tap = a.crTap ?? 0;
+    // (the bones' frames: the carapace first)
+    const fr = { cara: [pivot[0], pivot[1], roll] };
+    a.crFr = fr;
+    // The legs: each tip where its foot is in the world (held exactly there on the ground, whatever the
+    // body does above it), or where a pose holds it; the bones reach it.
+    const tap = bind ? 0 : a.crTap ?? 0;
     const LEG = [];
-    for (const L of legs) {
-      const g = stepAt(u, L.ph);
-      let F = [L.tip[0] + along[0] * g.dx * w, groundY + (g.lift * w) / CP, L.tip[2] + along[2] * g.dx * w];
-      F = lerp3(F, [L.root[0] + L.out[0] * L.reach * 0.62, groundY, L.root[2] + L.out[2] * L.reach * 0.62], fold * (1 - w));
-      if (L.side < 0 && L.i === 0) F[1] += (tap * sc(1.6)) / CP;
-      F = anchor(F);
+    const FOOT = [];
+    legs.forEach((L, li) => {
+      const ft = feet.foot(li);
+      const [ra, rb, ry] = feet.rel(li, mx, sx);
+      const lift = ry + (L.side < 0 && L.i === 0 ? tap * sc(1.6) : 0);
+      // (its place on the screen, the ground there, in the body's own turned frame: a model point)
+      const q = minus(turnBy(minus([ra, rb * SP - lift], pivot), -roll), shift);
+      const Fw = fromScreen(q, rb, cy, sy);
+      // (rolled over, the tips ride the body instead: in its own frame)
+      const Fb = lerp3([L.tip[0], groundY, L.tip[2]], [L.root[0] + L.out[0] * L.reach * 0.62, groundY, L.root[2] + L.out[2] * L.reach * 0.62], fold);
+      let F = lerp3(Fw, Fb, 1 - plant);
       F = lerp3(F, add3(L.root, [L.out[0] * L.reach * 0.55, -sc(2.4), L.out[2] * L.reach * 0.55]), tuck);
       const wv = Math.sin(t * 12 + L.i * 1.9 + (L.side > 0 ? 0.8 : 0));
       const waveTip = add3(L.root, [L.out[0] * L.reach * 0.72 + along[0] * wv * sc(1.6), -sc(8.6) + Math.cos(t * 12 + L.i * 1.9) * sc(2), L.out[2] * L.reach * 0.72 + along[2] * wv * sc(1.6)]);
       F = lerp3(F, waveTip, wave);
-      const a3 = 0.28 + (g.v >= 0 ? 0.3 * Math.sin(Math.PI * g.v) * w : 0) - tuck * 0.6 - wave * 0.4 + fold * 0.15;
+      const swing = ft.swing >= 0 ? Math.sin(Math.PI * ft.swing) : 0;
+      const a3 = 0.28 + 0.3 * swing - tuck * 0.6 - wave * 0.4 + fold * 0.15;
       const bones = legBones(L, F, a3);
       const pts = bones.map((p) => body(p));
+      chainFrames(fr, `leg${L.key}`, pts);
       LEG.push({ L, pts, depth: proj(bones[1])[2] + proj(bones[3])[2] });
-    }
+      // (for a dev page's foot check: where the tip is drawn, and whether it's down on its place)
+      FOOT.push({ key: L.key, at: pts[3], planted: ft.planted && free[li] <= 0.02 && lift < 1e-3 });
+    });
+    a.r2feet = FOOT;
     const legsOf = (side) => LEG.filter((g) => g.L.side === side).sort((p, q) => p.depth - q.depth);
-    // The claws: each wrist where its pose puts it (never under the ground), the arm's two bones
-    // reaching it (the elbow out and down), the hand turned as the pose turns it, but never bent back
-    // too far against the forearm.
+    // The claws: each wrist where its pose puts it (never under the ground), the arm's two bones reaching
+    // it ((Rig 2) rig2's two-bone IK; the elbow on the side of a pole out and down from the shoulder, the
+    // side kept unless the other is clearly nearer, so it never flips), the hand turned as the pose turns
+    // it, but never bent back too far against the forearm.
     const CLW = {};
     const flail = wave;
     for (const k of ['lead', 'trail']) {
@@ -636,16 +684,15 @@ function crabRig(kind) {
       const door = SH ? ease(hide) : 0;
       if (door > 0) ws = mix2(ws, plus(SH.apC, k === 'lead' ? [sc(2.4), sc(0.8)] : [-sc(2.8), sc(2.6)]), door);
       const [a1, a2] = c.arm;
-      const dv = minus(ws, rs);
-      const d0 = Math.hypot(dv[0], dv[1]) || 1e-3;
-      const d = clamp(d0, Math.abs(a1 - a2) + 0.3, a1 + a2 - 0.02);
-      const phi = Math.atan2(dv[1], dv[0]);
-      const bend = Math.acos(clamp((a1 * a1 + d * d - a2 * a2) / (2 * a1 * d), -1, 1));
-      // (the elbow on the side of a pole out and down from the shoulder)
       const pole = plus(rs, [c.side * sc(6), sc(8)]);
-      const cand = [phi + bend, phi - bend].map((q) => plus(rs, [Math.cos(q) * a1, Math.sin(q) * a1]));
-      const elbow = Math.hypot(...minus(cand[0], pole)) < Math.hypot(...minus(cand[1], pole)) ? cand[0] : cand[1];
-      const wrist = plus(rs, [Math.cos(phi) * d, Math.sin(phi) * d]);
+      const cand = [1, -1].map((b) => twoBone(rs, ws, a1, a2, { bend: b, soft: 0.02 }));
+      const dist = cand.map((r) => Math.hypot(...minus(r.mid, pole)));
+      const bs = (st.crBend ??= {});
+      const was = bs[k] ?? (dist[0] <= dist[1] ? 0 : 1);
+      const pick = dist[1 - was] < dist[was] - sc(0.6) ? 1 - was : was;
+      bs[k] = pick;
+      const elbow = cand[pick].mid;
+      const wrist = cand[pick].end;
       const fore = Math.atan2(wrist[1] - elbow[1], wrist[0] - elbow[0]);
       const want = (k === 'lead' ? S.lA : S.tA) * D2R;
       let ang = fore + softLimit(wrapAngle(want - fore), 1.9);
@@ -653,11 +700,21 @@ function crabRig(kind) {
       let open = clamp(k === 'lead' ? S.lO : S.tO, 0, 1.15) * (1 - door);
       open = mix(open, 0.5 + 0.45 * Math.sin(t * 10 + (k === 'lead' ? 0 : 1.7)), flail * 0.8);
       CLW[k] = { c, S: world(rs), E: world(elbow), W: world(wrist), ang: ang + roll, open };
+      // (its bones: the upper arm, the forearm, the palm out to its tip, the hinged finger from its hinge)
+      const cw = CLW[k];
+      const hand = (p) => plus(cw.W, turnBy(p, cw.ang));
+      const key = k === 'lead' ? 'L' : 'T';
+      chainFrames(fr, `claw${key}`, [cw.S, cw.E, cw.W, hand([c.L, 0])]);
+      fr[`claw${key}2`] = [cw.W[0], cw.W[1], cw.ang];
+      const hinge = hand([0.47 * c.L, -0.24 * c.W]);
+      fr[`claw${key}f`] = [hinge[0], hinge[1], cw.ang - cw.open * 0.78 - 0.18];
     }
-    // The eye stalks: up from the front of the dome, splayed a little, each turning on its own,
-    // folding out and down flat.
+    // The eye stalks: up from the front of the dome, splayed a little, each turning on its own, folding out
+    // and down flat. ((Rig 2) Each stalk a loose part on the fixed-clock physics: it bobs as the body
+    // scuttles, stops and is hit, and settles; folded down it lies still.)
     const EYE = [];
-    const look = a.crLook ?? [0, 0];
+    const look = bind ? [0, 0] : a.crLook ?? [0, 0];
+    const eyePose = {};
     for (const side of [1, -1]) {
       const r = eyeRoot(side);
       const f = clamp(S.eyeF, 0, 1);
@@ -667,7 +724,21 @@ function crabRig(kind) {
       let dvec = [side * Math.sin(sp) * Math.cos(lean), Math.cos(sp) * Math.cos(lean), Math.sin(lean)];
       dvec = [dvec[0] * Math.cos(lk) + dvec[2] * Math.sin(lk), dvec[1], -dvec[0] * Math.sin(lk) + dvec[2] * Math.cos(lk)];
       const tip = add3(r, scale3(dvec, sc(EY.len)));
-      EYE.push({ side, root: body(r), tip: body(tip), mid: body(lerp3(r, tip, 0.5)) });
+      const R0 = body(r);
+      const T0 = body(tip);
+      const key = side > 0 ? 'eyeL' : 'eyeT';
+      fr[key] = [R0[0], R0[1], Math.atan2(T0[1] - R0[1], T0[0] - R0[0])];
+      fr[`${key}0`] = fr[key];
+      fr[`${key}cap`] = [T0[0], T0[1], fr[key][2]];
+      eyePose[key] = { R0, T0, f };
+    }
+    for (const side of [1, -1]) {
+      const key = side > 0 ? 'eyeL' : 'eyeT';
+      const { R0, T0, f } = eyePose[key];
+      const J = bind ? null : jointOf(matOf, key);
+      const swing = J ? wrapAngle(J[2] - fr[key][2]) * (1 - 0.8 * ease(f)) : 0;
+      const tip = plus(R0, turnBy(minus(T0, R0), swing));
+      EYE.push({ side, root: R0, tip, mid: mix2(R0, tip, 0.5) });
     }
     // The carapace's outline, its rim, the shell.
     const hullW = hullB.map((p) => world(plus(p, shift)));
@@ -683,15 +754,12 @@ function crabRig(kind) {
     const rimW = sameWay(rimP.map((p) => world(plus(p, shift))));
     let shell = null;
     if (SH) {
-      // (the shell sways a touch on the abdomen, a damped spring jolted as the body moves)
-      const sw = (st.crShell ??= { x: 0, v: 0, px: pivot[0], vx: 0 });
-      const vx = dt > 0 ? (pivot[0] - sw.px) / dt : 0;
-      const ax = dt > 0 ? (vx - sw.vx) / dt : 0;
-      sw.px = pivot[0];
-      sw.vx = vx;
-      sw.v += (-sw.x * 160 - sw.v * 17 - clamp(ax, -2000, 2000) * 0.00035) * dt;
-      sw.x = clamp(sw.x + sw.v * dt, -0.12, 0.12);
-      const sR = roll + sw.x;
+      // ((Rig 2) the shell sways a touch on the abdomen: a loose part on the fixed-clock physics, turning
+      // about the body's middle as the body moves)
+      fr.shellB = [pivot[0], pivot[1], roll];
+      const J = bind ? null : jointOf(matOf, 'shellB');
+      const swing = J ? clamp(wrapAngle(J[2] - roll), -0.14, 0.14) : 0;
+      const sR = roll + swing;
       const sW = (p) => plus(pivot, turnBy(p, sR));
       // (the curtain: as it hides, whatever is above it and over the shell is inside the shell)
       const cut = mix(SH.top - sc(4), SH.bottom + sc(5), ease(hide));
@@ -712,7 +780,7 @@ function crabRig(kind) {
       return plus(c.W, turnBy([c.c.L * 0.92, 0], c.ang));
     };
     return {
-      pivot, roll, world, body, gy, flip, hide, shift,
+      pivot, roll, world, body, gy, flip, hide, shift, fr,
       hull: hullW, rim: rimW, front,
       top: body([0, DOME * 0.82, -B * 0.12]), far: body([A * 0.9, 0, -B * 0.2]), under: body([0, sc(K.under[2]), sc(K.under[1]) * 0.9]),
       ridge: [0.95, 0.7, 0.4, 0, -0.45].map((k) => body([0, domeY(0, B * k) + sc(0.05), B * k])),
@@ -1282,7 +1350,10 @@ function crabRig(kind) {
     ['clawLead', (ctx, a, mode) => drawClaw(ctx, a, mode, 'lead')],
     ['clawTrail', (ctx, a, mode) => drawClaw(ctx, a, mode, 'trail')],
   ];
+  // ((Rig 2) the bones first: joints with no picture, carried by the rig's own hierarchy; then the live
+  // drawing, an outline pass and a fill pass, laid over them)
   const parts = [
+    ...boneSet,
     ...seq.map(([name, draw]) => ({ name, parent: null, at: () => [0, 0], pivot: [0, 0], s: NOTHING, paint: (ctx, a) => draw(ctx, a, 'line') })),
     ...seq.map(([name, draw]) => ({ name: `${name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: NOTHING, paint: (ctx, a) => draw(ctx, a, 'fill') })),
   ];
@@ -1303,6 +1374,16 @@ function crabRig(kind) {
     turnKick: { turn: 240, lift: -20 },
     pose(m, a) {
       const st = (a.mo.rig ??= {});
+      // ((Rig 2) the rest pose the bones are placed on: standing at its height, level, every tip on its
+      // home, the claws held at rest a little open, the stalks up, nothing breathing)
+      if (m.pose === 'bind') {
+        st.crActive = false;
+        a.crMove = null;
+        a.crTap = 0;
+        a.crBubble = null;
+        const rest = Object.fromEntries(CH.map((c) => [c, 0]));
+        return { ...rest, lA: REST.lA, tA: REST.tA, lO: 0.25, tO: 0.25 };
+      }
       const t = a.t + (m.uid % 7) * 1.3;
       const rnd = (n) => {
         const q = Math.sin(n * 12.9898 + (m.uid % 97) * 78.233) * 43758.5453;
@@ -1357,8 +1438,8 @@ function crabRig(kind) {
       res.hop = out.hop * H;
       return res;
     },
-    under: (ctx, m, a, S) => {
-      a.bk = skeleton(S, a, m);
+    under: (ctx, m, a, S, matOf) => {
+      a.bk = skeleton(S, a, m, matOf);
     },
     parts,
     fx: (ctx, m, a) => drawFx(ctx, m, a),

@@ -36,7 +36,8 @@
 // pleased. Poses (m.pose): rest (settled down, legs out flat), hide (pulled in, peeking out now and
 // then), sleep (settled, the head drawn half in). A nap (m.habit nap) sleeps.
 
-import { makeRig, clamp, TAU } from './rig.js';
+import { makeRig, clamp, TAU } from '../rig2/makerig.js';
+import { bone, makeLoose, drawBones } from '../rig2/swim.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
@@ -152,22 +153,6 @@ function follow(st, key, goal, k, c, dt) {
   }
   if (!Number.isFinite(s.x)) Object.assign(s, { x: goal, v: 0 });
   return s.x;
-}
-// The same for a point (a stalk's tip, a tail's tip).
-function followPt(st, key, goal, k, c, dt) {
-  const s = (st[key] ??= { p: [...goal], v: [0, 0] });
-  if (dt > 0) {
-    const n = Math.max(1, Math.ceil(dt / (1 / 240)));
-    const h = dt / n;
-    for (let i = 0; i < n; i++) {
-      for (const j of [0, 1]) {
-        s.v[j] += ((goal[j] - s.p[j]) * k - s.v[j] * c) * h;
-        s.p[j] += s.v[j] * h;
-      }
-    }
-  }
-  if (!Number.isFinite(s.p[0] + s.p[1]) || dist(s.p, goal) > 12) Object.assign(s, { p: [...goal], v: [0, 0] });
-  return s.p;
 }
 
 // ---------- The crawlers (units: game px at scale 1; x forward, y down, the ground at y = 0) ----------
@@ -548,23 +533,111 @@ function shellRig(kind) {
     sk.rollA = rollA;
     sk.lift = shift + S.hop;
     sk.top = top ? (a.shSpinning ?? 0) : 0;
-    sk.mirror = sk.top > 0.5 && Math.floor(frac(spun) * 2) === 1;
     sk.sweep = frac(spun * 2);
+    // ((Rig 2) a sea turtle's half turn about is the whole rig drawn the other way round (`a.shMirror`, set
+    // in `pose`), about the shell's middle: its root placed on the far side of the rig's own middle)
+    sk.cx = a.shMirror ? -c[0] : c[0];
     sk.X = (p) => {
-      const q = sk.mirror ? [2 * c[0] - p[0], p[1]] : p;
-      return add(c, turn(sub(q, c), rollA)).map((v, i) => (i ? v - sk.lift : v));
+      const q = turn(sub(p, c), rollA);
+      return [sk.cx + q[0], c[1] + q[1] - sk.lift];
     };
     sk.t = t;
     return sk;
   }
-  // (draws in the skeleton's upright frame: the turn over and the hop applied)
+  // (draws in the skeleton's upright frame: the turn over and the hop applied; its root bone, 'roll')
   const upright = (ctx, sk) => {
     const c = sk.sc;
-    ctx.translate(c[0], c[1] - sk.lift);
+    ctx.translate(sk.cx, c[1] - sk.lift);
     ctx.rotate(sk.rollA);
-    if (sk.mirror) ctx.scale(-1, 1);
     ctx.translate(-c[0], -c[1]);
   };
+
+  // ---------- (Rig 2) The bones and the physics ----------
+  // The root ('roll') is the shell's middle, carrying the turn over and the hop; under it, upright: the
+  // shell (rigid; a snail's pivoting on its seat on the foot), a snail's foot as a row of bones along the
+  // sole (the ripples lifting its joints as they pass), its neck's two bones up to the head and the four
+  // eye stalks on the head (two bones each); a tortoise's or a sea turtle's legs (thigh, shin, a flat pad:
+  // plantigrade, reaching their planted spots by two-bone IK) or flippers, the neck sliding out through
+  // the shell's front as four bones and the head on its end, the tortoise's little tail.
+  const BONES = [['roll', null], ['shell', 'roll']];
+  if (snail) {
+    for (let i = 0; i < 4; i++) BONES.push([`foot${i}`, i ? `foot${i - 1}` : 'roll']);
+    BONES.push(['footTip', 'foot3'], ['neck0', 'roll'], ['neck1', 'neck0'], ['head', 'neck1']);
+    P.stalks.forEach((_, i) => BONES.push([`stalk${i}_0`, 'head'], [`stalk${i}_1`, `stalk${i}_0`], [`stalk${i}_Tip`, `stalk${i}_1`]));
+  } else {
+    for (const k of Object.keys(P.legs)) {
+      if (T === 'seaturtle' && !k.startsWith('fore')) BONES.push([`${k}1`, 'shell'], [`${k}Tip`, `${k}1`]);
+      else BONES.push([`${k}0`, 'shell'], [`${k}1`, `${k}0`], [T === 'seaturtle' ? `${k}Tip` : `${k}Pad`, `${k}1`]);
+    }
+    for (let i = 0; i < 4; i++) BONES.push([`neck${i}`, i ? `neck${i - 1}` : 'shell']);
+    BONES.push(['head', 'neck3']);
+    if (P.tail) BONES.push(['tail0', 'shell'], ['tailTip', 'tail0']);
+  }
+  // The loose parts on the physics clock: the head a soft mass (it lags the body a touch and settles), a
+  // snail's stalks two-bone chains (trailing the head, overshooting, settling), the tortoise's tail.
+  const PH = { head: { head: { kind: 'jiggle', strength: 220, damping: 24, inertia: 0.35, limit: snail ? 1.4 : 1.2, len: 3 } } };
+  if (snail) PH.stalks = Object.fromEntries(P.stalks.map((K, i) => [`stalk${i}`, { segs: [K.len / 2, K.len / 2], strength: 230, damping: 19, inertia: 0.35, react: [1, 1.15], limit: 0.6, wind: 0.3 }]));
+  if (P.tail) PH.tail = { tail: { segs: [P.tail.len], strength: 200, damping: 13, inertia: 0.6, limit: 0.8, wind: 0.3 } };
+  const LOOSE = makeLoose(PH);
+  const LOOSE_BONES = new Set(BONES.map(([b]) => b).filter((b) => b === 'head' || b.startsWith('stalk') || b.startsWith('tail')));
+  const headLag = (st, a, p) => {
+    const o = LOOSE.step(st, a, 'head', { head: { root: p } }).head;
+    const lim = snail ? 1.4 : 1.2;
+    return [clamp(o[0], -lim, lim), clamp(o[1], -lim, lim)];
+  };
+  // Each frame: the bones placed from the skeleton (every bone's joint and angle in its parent's frame).
+  function placeBones(sk, a) {
+    const B = (a.r2b = {});
+    const c = sk.sc;
+    B.roll = { at: [sk.cx, c[1] - sk.lift], rot: sk.rollA };
+    const R0 = { p: c, a: 0 };
+    const put = (name, par, p, an) => {
+      B[name] = { at: turn(sub(p, par.p), -par.a), rot: an - par.a };
+      return { p, a: an };
+    };
+    const dirTo = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]);
+    if (snail) {
+      put('shell', R0, sk.seat, sk.shA);
+      let f = R0;
+      sk.soleJ.forEach((p, i) => {
+        f = i < 4 ? put(`foot${i}`, f, p, dirTo(p, sk.soleJ[i + 1])) : put('footTip', f, p, f.a);
+      });
+      const [n0, n1, n2] = sk.neckJ;
+      const k0 = put('neck0', R0, n0, dirTo(n0, n1));
+      const k1 = put('neck1', k0, n1, dirTo(n1, n2));
+      const hd = put('head', k1, sk.hc, sk.ha);
+      for (const s of Object.values(sk.stalks)) {
+        const b0 = put(`stalk${s.i}_0`, hd, s.root, s.a1);
+        const b1 = put(`stalk${s.i}_1`, b0, s.mid, s.a2);
+        put(`stalk${s.i}_Tip`, b1, s.tip, s.a2);
+      }
+      return;
+    }
+    const shf = put('shell', R0, sk.sc, sk.ang);
+    for (const [k, L] of Object.entries(sk.legs)) {
+      if (L.flipper && !L.fore) {
+        const b1 = put(`${k}1`, shf, L.root, L.be);
+        put(`${k}Tip`, b1, L.F, L.be);
+      } else if (L.flipper) {
+        const b0 = put(`${k}0`, shf, L.root, dirTo(L.root, L.J));
+        const b1 = put(`${k}1`, b0, L.J, L.be);
+        put(`${k}Tip`, b1, L.F, L.be);
+      } else {
+        const b0 = put(`${k}0`, shf, L.root, dirTo(L.root, L.J));
+        const b1 = put(`${k}1`, b0, L.J, dirTo(L.J, L.F));
+        put(`${k}Pad`, b1, L.F, L.fa);
+      }
+    }
+    const sp = sk.spine;
+    const idx = [0, 4, 8, 12, 14];
+    let f = shf;
+    for (let i = 0; i < 4; i++) f = put(`neck${i}`, f, sp[idx[i]], dirTo(sp[idx[i]], sp[idx[i + 1]]));
+    put('head', f, sk.hp, sk.ha);
+    if (sk.tail) {
+      const t0 = put('tail0', shf, sk.tail.root, dirTo(sk.tail.root, sk.tail.tip));
+      put('tailTip', t0, sk.tail.tip, t0.a);
+    }
+  }
 
   // A snail: the shell riding on its back, the foot along the ground, the neck rising to the head.
   function snailBones(S, a, st, t, dt, w, hide, peek, crouch) {
@@ -601,10 +674,8 @@ function shellRig(kind) {
     const peekC = add(sc, [R * 0.96 + 1.4, 1.2]);
     hc = mix(hc, mix(inC, peekC, peek), hide);
     nb = mix(nb, add(sc, [1.6, R * 0.5]), hide);
-    // (the head lags the body a touch and settles: a spring on where it's carried)
-    const wx = (a.flip ? -1 : 1) * (a.shM?.x ?? 0);
-    const lagX = clamp(follow(st, 'shLagX', wx + hc[0], 150, 17, dt) - (wx + hc[0]), -1.4, 1.4);
-    const lagY = clamp(follow(st, 'shLagY', hc[1], 170, 15, dt) - hc[1], -1.4, 1.4);
+    // (the head lags the body a touch and settles: (Rig 2) a soft mass on the physics clock)
+    const [lagX, lagY] = headLag(st, a, hc);
     hc = add(hc, [lagX * (1 - hide), lagY * (1 - hide)]);
     const ha = (P.head.tilt + S.head - S.nAng * 0.35 + lagY * 4) * D2R;
     // The neck: a soft curve up from its base into the head, a little thinner the further it reaches.
@@ -649,31 +720,44 @@ function shellRig(kind) {
       [lerp(nb[0], xf, 0.62), -fh * 0.72],
     ];
     const body = loopThrough(ring, 3);
-    // The stalks: roots on the head, tips on springs (trailing the head, overshooting, settling),
-    // each wandering on its own, now and then drawn in for a moment; telescoped into the head as it
-    // hides.
+    // The stalks: roots on the head, ((Rig 2) each a two-bone loose chain on the physics: trailing the
+    // head, overshooting, settling), each wandering on its own, now and then drawn in for a moment;
+    // telescoped into the head as it hides.
     const stalks = {};
+    const chains = {};
     for (const [i, K] of P.stalks.entries()) {
       const blk = Math.floor(t / 3.3 + i * 0.37);
       const rnd = (n) => frac(Math.sin(n * 12.9898 + i * 41.7 + (a.shM?.uid ?? 0) * 7.1) * 43758.5453);
       const roam = lerp(rnd(blk - 1), rnd(blk), sstep(frac(t / 3.3 + i * 0.37) / 0.3)) * 2 - 1;
-      const wander = (roam * 14 + Math.sin(t * 1.3 + i * 2.1) * 4) * (K.up ? 1 : 0.5) * (1 - hide);
-      const twitch = K.up ? hold(frac(t / (6.9 + i * 1.3)) * (6.9 + i * 1.3), 3, 3.12, 3.35, 3.8) * 0.6 : 0;
+      const wander = (roam * 14 + Math.sin(t * 1.3 + i * 2.1) * 4) * (K.up ? 1 : 0.5) * (1 - hide) * (a.shBind ? 0 : 1);
+      const twitch = a.shBind ? 0 : K.up ? hold(frac(t / (6.9 + i * 1.3)) * (6.9 + i * 1.3), 3, 3.12, 3.35, 3.8) * 0.6 : 0;
       const lean = K.up ? -S.stalkA : S.stalkA * 0.4;
       const droop = clamp(S.droop, 0, 1) * (K.up ? 62 : 20);
       const ang = ha + (K.ang + lean + wander + droop) * D2R;
       const ext = clamp(S.stalk, 0, 1) * (1 - twitch) * (1 - hide * (1 - peek * 0.7));
       const root = add(hc, turn(K.root, ha));
       const L = K.len * ext;
-      const goal = add(root, mul(unit(ang + droop * 0.4 * D2R), L));
-      let tip = followPt(st, `shStalk${i}`, goal, 230, 15, dt);
-      const d = sub(tip, root);
-      const dl = Math.hypot(d[0], d[1]) || 1;
-      tip = add(root, mul(d, L / dl));
-      stalks[K.id] = { root, ang, tip, L, ext, K };
+      const aim = ang + droop * 0.4 * D2R;
+      chains[`stalk${i}`] = { root, pose: [aim, aim] };
+      stalks[K.id] = { root, ang, aim, L, ext, K, i };
+    }
+    const swing = LOOSE.step(st, a, 'stalks', chains, { wind: a.shM?.r2wind ?? 0 });
+    for (const s of Object.values(stalks)) {
+      const [o0, o1] = swing[`stalk${s.i}`];
+      s.a1 = s.aim + o0;
+      s.a2 = s.aim + o1;
+      s.mid = add(s.root, mul(unit(s.a1), s.L / 2));
+      s.tip = add(s.mid, mul(unit(s.a2), s.L / 2));
     }
     const mouth = add(hc, turn([P.head.rx * 0.78, P.head.ry * 0.5], ha));
-    return { sc, shA, shellPts, body, nb, hc, ha, stalks, xf, xb, fh, mouth, rip: ph, rw, front: add(hc, turn([P.head.rx, 0], ha)), jaw: clamp(S.jaw, 0, 1) };
+    // ((Rig 2) where its bones go: the shell's seat on the foot, the sole's joints (the ripples lifting
+    // them), the neck's two bones up its curve)
+    const soleJ = Array.from({ length: 5 }, (_, i) => {
+      const x = lerp(xb + 0.6, xf - 0.6, i / 4);
+      return [x, -0.3 * rw * sstep((x - xb - 2) / 4) * sstep((xf - 2 - x) / 4) * crest(x)];
+    });
+    const neckJ = [nb, bez3(nb, c1, c2, hc, 0.42), bez3(nb, c1, c2, hc, 0.84)];
+    return { sc, shA, shellPts, body, nb, hc, ha, stalks, xf, xb, fh, mouth, rip: ph, rw, front: add(hc, turn([P.head.rx, 0], ha)), jaw: clamp(S.jaw, 0, 1), seat, soleJ, neckJ };
   }
 
   const toward = (a, b, k) => a + (((((b - a) % 360) + 540) % 360) - 180) * k;
@@ -827,24 +911,23 @@ function shellRig(kind) {
       spine.push(p);
     }
     let hp = spine[spine.length - 1];
-    // (the head lags the body a touch, and settles)
-    const wx = (a.flip ? -1 : 1) * (a.shM?.x ?? 0);
-    const lagX = clamp(follow(st, 'shLagX', wx + hp[0], 150, 17, dt) - (wx + hp[0]), -1.2, 1.2);
-    const lagY = clamp(follow(st, 'shLagY', hp[1], 170, 15, dt) - hp[1], -1.2, 1.2);
+    // (the head lags the body a touch, and settles: (Rig 2) a soft mass on the physics clock)
+    const [lagX, lagY] = headLag(st, a, hp);
     const out = sstep((L0 + ext) / 4);
     hp = add(hp, mul([lagX, lagY], out));
     spine[spine.length - 1] = hp;
     const ha = ang * 0.5 + (P.head.tilt + S.head - S.nAng * 0.45 + lagY * 5) * D2R;
     const mouth = add(hp, turn([P.head.snout[0] + P.head.snout[2] * 0.7, P.head.snout[1] + P.head.snout[3] * 0.55], ha));
     const front = add(hp, turn([P.head.snout[0] + P.head.snout[2], P.head.snout[1]], ha));
-    // The tail: a little cone from under the back of the shell, its tip on a spring.
+    // The tail: a little cone from under the back of the shell, ((Rig 2) a loose bone on the physics).
     let tail = null;
     if (P.tail) {
       const Tl = P.tail;
       const root = B(add(Tl.root, mul([2.6, -1.4], hide)));
       const flick = (a.shTail ?? 0) + clamp(S.tail, -1, 1) * 0.6;
-      const goal = add(root, mul(unit(ang + (Tl.ang - flick * 26) * D2R), Tl.len * (1 - 0.3 * hide)));
-      const tip = followPt(st, 'shTail', goal, 200, 11, dt);
+      const aim = ang + (Tl.ang - flick * 26) * D2R;
+      const sw = LOOSE.step(st, a, 'tail', { tail: { root, pose: [aim] } }, { wind: a.shM?.r2wind ?? 0 }).tail[0];
+      const tip = add(root, mul(unit(aim + sw), Tl.len * (1 - 0.3 * hide)));
       tail = { root, tip, mid: add(mix(root, tip, 0.5), mul(unit(ang + Math.PI / 2), 0.5)) };
     }
     return { sc, ang, B, shellPts, legs, spine, hp, ha, mouth, front, tail, jaw: clamp(S.jaw, 0, 1), O };
@@ -1075,7 +1158,8 @@ function shellRig(kind) {
     const K = s.K;
     const dR = unit(s.ang);
     const p0 = sub(s.root, mul(dR, 1.6));
-    const ctl = add(s.root, mul(dR, s.L * 0.5));
+    // ((Rig 2) its curve through its two bones: bent by how far its tip lags)
+    const ctl = s.mid ? sub(mul(s.mid, 2), mul(add(p0, s.tip), 0.5)) : add(s.root, mul(dR, s.L * 0.5));
     const pts = Array.from({ length: 7 }, (_, i) => bez2(p0, ctl, s.tip, i / 6));
     const ws = pts.map((_, i) => K.w * (i === 6 && K.up ? 1.3 : lerp(1.08, 0.92, i / 6)));
     const out = tubeOutline(pts, ws);
@@ -1533,9 +1617,11 @@ function shellRig(kind) {
       // (a sea turtle's near front flipper again, over the shell: raised, it shows in front of it)
       ...(T === 'seaturtle' ? [['foreNover', (ctx, a, mode) => drawFlipper(ctx, a, mode, 'foreN', true)]] : []),
     ];
+  // ((Rig 2) the bones first (no picture of their own), then the skin's two passes)
   const parts = [
-    ...layers.map(([name, fn]) => ({ name, parent: null, at: () => [0, 0], pivot: [0, 0], s: BLANK, paint: (ctx, a) => fn(ctx, a, 'line') })),
-    ...layers.map(([name, fn]) => ({ name: `${name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: BLANK, paint: (ctx, a) => fn(ctx, a, 'fill') })),
+    ...BONES.map(([nm, par]) => bone(nm, par)),
+    ...layers.map(([name, fn]) => ({ name: 'skin:' + name, parent: null, at: () => [0, 0], pivot: [0, 0], s: BLANK, paint: (ctx, a) => a.bk && fn(ctx, a, 'line') })),
+    ...layers.map(([name, fn]) => ({ name: 'skin:' + `${name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: BLANK, paint: (ctx, a) => a.bk && fn(ctx, a, 'fill') })),
   ];
   const RW = Math.ceil(length * 2.6 + 24);
   const RH = Math.ceil(H * 2.2);
@@ -1590,6 +1676,14 @@ function shellRig(kind) {
         flipN: T === 'seaturtle' ? hold(t % 9.7, 6.2, 6.6, 6.8, 7.3) * 0.28 : 0, tail: 0,
       };
       const walk = { ...idle, neck: 0.2, nAng: -3 + look * 2, head: 2, jaw: 0, stalkA: 12, stretch: 0.12, flipN: 0, lift: 0 };
+      // ((Rig 2) the bind pose: every bone at its zero (standing, the neck and the stalks out at rest),
+      // nothing moving but the physics settling; for checking the rig, never played)
+      a.shBind = m.pose === 'bind';
+      if (a.shBind) {
+        st.shActive = false;
+        Object.assign(a, { shMove: null, shSpin: 0, shSpinning: 0, shMirror: false, shTail: 0, shRipW: 0, shTrail: 0 });
+        return { ...Object.fromEntries(CH.map((c) => [c, 0])), stalk: 1 };
+      }
       const [mv, mt, anticW] = moveNow(m, a, st);
       const base = {};
       for (const c of CH) base[c] = idle[c] * (1 - a.walkW) + walk[c] * a.walkW;
@@ -1620,6 +1714,10 @@ function shellRig(kind) {
       st.shSpinT = lerp(st.shSpinT ?? spinGoal, spinGoal, Math.min(1, dt * 30 + (dt === 0 ? 1 : 0)));
       a.shSpin = st.shSpinT;
       a.shSpinning = mv?.spin ? sstep((mt - mv.spin[0][0] + 0.05) / 0.1) * (1 - sstep((mt - mv.spin[mv.spin.length - 1][1] + 0.05) / 0.1)) : 0;
+      // ((Rig 2) a sea turtle spinning like a top shows each other half turn the other way round: the
+      // whole rig, its bones and their physics, drawn the other way)
+      a.shMirror = T === 'seaturtle' && a.shSpinning > 0.5 && Math.floor(frac(a.shSpin) * 2) === 1;
+      if (a.shMirror) a.flip = !a.flip;
       // (the ripples show as it glides; a faint shine on the ground behind a charge)
       const gliding = mv && (mv.trail ? mt >= mv.trail[0] && mt <= mv.trail[1] : false);
       a.shRipW = follow(st, 'shRipW', snail && (a.moving || gliding) ? 1 : 0, 60, 15, dt);
@@ -1630,11 +1728,19 @@ function shellRig(kind) {
       res.hop = out.hop * H;
       return res;
     },
+    // ((Rig 2) each frame the skeleton is posed with its loose parts' physics, then the bones placed from it)
     under: (ctx, m, a, S) => {
+      LOOSE.begin(a.mo.rig, m, a);
       a.bk = skeleton(S, a);
+      placeBones(a.bk, a);
+      a.mo.rig.r2loose = [...LOOSE_BONES];
     },
     parts,
-    fx: (ctx, m, a) => drawFx(ctx, m, a),
+    fx: (ctx, m, a, S, matOf) => {
+      drawFx(ctx, m, a);
+      // ((Rig 2) dev only: the bones over the body, the loose ones in teal)
+      if (m.r2show) drawBones(ctx, matOf, BONES, LOOSE_BONES, Math.max(0.3, H * 0.02));
+    },
   });
   // (a still for the Monster Book: the shell and the head at rest, plain)
   const still = () => {

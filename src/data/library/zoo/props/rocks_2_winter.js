@@ -1,0 +1,32 @@
+// Little pond: a saved prop of the art library's Zoo theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "rocks_2_winter",
+  name: "Little pond",
+  theme: "zoo",
+  family: "rocks",
+  seed: 2,
+  params: {"style":"pond","w":54.12},
+  cat: "Rocks",
+  tags: ["rock","nature","pond","winter"],
+  season: "winter",
+  variantOf: "rocks_2",
+  size: [72,28],
+  detail: 7,
+  rests: "floor",
+  layer: "mid",
+  hint: "little pond, zoo",
+  main: "zoo_stone",
+  accent: "zoo_grass",
+  light: -115,
+  contact: {"w":54,"a":0.25},
+  shapes: [
+    {"id":"s1","name":"Pond","type":"ellipse","e":{"cx":0,"cy":-3,"rx":27,"ry":4.4},"ramp":"zoo_snow","tone":0.25,"shade":0.35,"rim":0.5,"gloss":0.5},
+    {"id":"s2","name":"Edge stone","type":"path","pts":[[-18.6,-3],[-19.8,-0.5],[-23.1,0],[-27,0],[-31,0],[-34.3,-0.5],[-35.7,-3],[-34.5,-5.6],[-31.2,-7.3],[-27,-7.6],[-23.3,-6.9],[-20.6,-5.2]],"ramp":"zoo_stone","tone":0.9,"shade":0.6,"rim":0.35,"texture":"speckle","seed":75,"cast":0.3},
+    {"id":"s3","name":"Edge stone","type":"path","pts":[[32.2,-3],[30.9,-0.9],[28.6,0],[25,0],[21.5,0],[18.7,-0.8],[17.6,-3],[18.9,-5.1],[21.5,-6.6],[25,-7.1],[28.6,-6.7],[31.2,-5.1]],"ramp":"zoo_stone","tone":0.9,"shade":0.6,"rim":0.35,"texture":"speckle","seed":18,"cast":0.3},
+    {"id":"s4","name":"Edge stone","type":"path","pts":[[-0.6,-3],[-0.9,-1.4],[-2.9,-0.4],[-5.4,-0.1],[-7.9,-0.5],[-9.6,-1.5],[-10.3,-3],[-9.8,-4.5],[-8,-5.7],[-5.4,-5.8],[-3.1,-5.4],[-1.4,-4.4]],"ramp":"zoo_stone","tone":0.9,"shade":0.6,"rim":0.35,"texture":"speckle","seed":2,"cast":0.3},
+    {"id":"s5","name":"Reed","type":"path","pts":[[21,-3],[19.8,-5.9],[18.8,-9.7],[18.4,-13.6],[18.6,-16.8],[20.4,-13.5],[21.5,-9.5],[21.5,-5.9]],"ramp":"zoo_grass","tone":1,"shade":0.4,"rim":0.3},
+    {"id":"s6","name":"Reed","type":"path","pts":[[23,-3],[22.4,-6.7],[22.1,-11.5],[22.4,-16.3],[23,-20],[24.3,-15.7],[24.7,-10.6],[24.1,-6.4]],"ramp":"zoo_grass","tone":1,"shade":0.4,"rim":0.3},
+    {"id":"s7","name":"Reed","type":"path","pts":[[25,-3],[25.2,-7.4],[25.9,-13],[27.1,-18.5],[28.5,-22.7],[28.9,-17.5],[28.3,-11.6],[26.8,-6.7]],"ramp":"zoo_grass","tone":1,"shade":0.4,"rim":0.3},
+  ],
+};

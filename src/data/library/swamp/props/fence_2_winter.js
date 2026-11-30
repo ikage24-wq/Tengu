@@ -1,0 +1,33 @@
+// Crooked wattle fence (winter): a saved item of the art library's Swamp and bog theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "fence_2_winter",
+  light: -116,
+  name: "Crooked wattle fence (winter)",
+  cat: "Fences",
+  rests: "floor",
+  layer: "mid",
+  main: "swamp_mud",
+  accent: "swamp_moss",
+  contact: {"w":56,"a":0.26},
+  size: [54,26],
+  detail: 10,
+  season: "winter",
+  theme: "swamp",
+  tags: ["fences","fence","swamp","winter"],
+  variantOf: "fence_2",
+  family: "fence",
+  seed: 2,
+  shapes: [
+    {"id":"s1","name":"Woven wands","type":"path","pts":[[-26,-2],[-26,-20],[-13,-21.5],[0,-20.6],[13,-21.6],[26,-20],[26,-2]],"sharp":[0,6],"ramp":"swamp_mud","tone":0.95,"shade":0.6,"rim":0.4,"texture":"weave","seed":95},
+    {"id":"s2","name":"Wand","type":"line","pts":[[-26,-5],[-13,-6.4],[0,-5],[13,-6.2],[26,-5]],"ramp":"swamp_mud","tone":2.6,"w":0.8,"clip":"s1"},
+    {"id":"s3","name":"Wand","type":"line","pts":[[-26,-9.4],[-13,-10.8],[0,-9.4],[13,-10.6],[26,-9.4]],"ramp":"swamp_mud","tone":2.6,"w":0.8,"clip":"s1"},
+    {"id":"s4","name":"Wand","type":"line","pts":[[-26,-13.8],[-13,-15.2],[0,-13.8],[13,-15],[26,-13.8]],"ramp":"swamp_mud","tone":2.6,"w":0.8,"clip":"s1"},
+    {"id":"s5","name":"Wand","type":"line","pts":[[-26,-18.2],[-13,-19.6],[0,-18.2],[13,-19.4],[26,-18.2]],"ramp":"swamp_mud","tone":2.6,"w":0.8,"clip":"s1"},
+    {"id":"s6","name":"Stake","type":"path","pts":[[-26.8,0],[-26.8,-22.6],[-25,-24.8],[-23.2,-22.6],[-23.2,0]],"sharp":[0,2,4],"soft":true,"ramp":"swamp_mud","tone":1.2,"shade":0.6,"rim":0.45,"texture":"grain","seed":34,"cast":0.35},
+    {"id":"s7","name":"Stake","type":"path","pts":[[-10.5,0],[-10.5,-23.5],[-8.7,-25.6],[-6.9,-23.5],[-6.9,0]],"sharp":[0,2,4],"soft":true,"ramp":"swamp_mud","tone":1.2,"shade":0.6,"rim":0.45,"texture":"grain","seed":97,"cast":0.35},
+    {"id":"s8","name":"Stake","type":"path","pts":[[6.9,0],[6.9,-22.2],[8.7,-24.4],[10.5,-22.2],[10.5,0]],"sharp":[0,2,4],"soft":true,"ramp":"swamp_mud","tone":1.2,"shade":0.6,"rim":0.45,"texture":"grain","seed":96,"cast":0.35},
+    {"id":"s9","name":"Stake","type":"path","pts":[[23.2,0],[23.2,-22.4],[25,-24.5],[26.8,-22.4],[26.8,0]],"sharp":[0,2,4],"soft":true,"ramp":"swamp_mud","tone":1.2,"shade":0.6,"rim":0.45,"texture":"grain","seed":84,"cast":0.35},
+    {"id":"s10","name":"Snow","type":"path","pts":[[-26,-21.5],[-13,-23.8],[0,-24],[13,-24.3],[26,-21.5],[26,-19.8],[13,-21.3],[0,-20.5],[-0.6,-19.4],[-13,-21.3],[-26,-19.8]],"sharp":[0,4],"ramp":"swamp_snow","tone":0.12,"shade":0.4,"rim":0.6},
+  ],
+};

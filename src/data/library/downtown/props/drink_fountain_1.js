@@ -1,0 +1,33 @@
+// Drinking fountain: a saved item of the art library's Downtown city theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "drink_fountain_1",
+  light: -116,
+  cat: "Street",
+  rests: "floor",
+  layer: "mid",
+  main: "downtown_stone",
+  accent: "downtown_glass",
+  size: [26,34],
+  detail: 11,
+  contact: {"x":4,"w":21,"a":0.3},
+  name: "Drinking fountain",
+  theme: "downtown",
+  tags: ["street","drink fountain","water","drink","park","city"],
+  season: "all",
+  family: "drink_fountain",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Base","type":"path","pts":[[-7,-2],[-6.9,-2.5],[-6.5,-2.9],[-6,-3],[6,-3],[6.5,-2.9],[6.9,-2.5],[7,-2],[7,-1],[6.9,-0.5],[6.5,-0.1],[6,0],[-6,0],[-6.5,-0.1],[-6.9,-0.5],[-7,-1]],"soft":false,"ramp":"downtown_stone","tone":1.2,"shade":0.5,"rim":0.4},
+    {"id":"s2","name":"Pedestal","type":"path","pts":[[0,-3],[-4.4,-3],[-3.4,-18],[-4.6,-24],[0,-24]],"mirror":true,"ramp":"downtown_stone","tone":0.9,"shade":0.6,"rim":0.45,"texture":"speckle","seed":1},
+    {"id":"s3","name":"Bowl","type":"path","pts":[[0,-23],[-9.4,-25.4],[-10,-28],[0,-28]],"mirror":true,"ramp":"slate","tone":0.6,"shade":0.5,"rim":0.55,"gloss":0.5,"cast":0.4},
+    {"id":"s4","name":"Spout","type":"path","pts":[[-1.2,-30.4],[-1.1,-30.7],[-0.9,-30.9],[-0.6,-31],[0.6,-31],[0.9,-30.9],[1.1,-30.7],[1.2,-30.4],[1.2,-28],[1.1,-27.7],[0.9,-27.5],[0.6,-27.4],[-0.6,-27.4],[-0.9,-27.5],[-1.1,-27.7],[-1.2,-28]],"soft":false,"ramp":"slate","tone":0.4,"gloss":0.6},
+    {"id":"s5","name":"Jet","type":"line","pts":[[0.4,-31],[2.6,-34],[4.6,-32.4],[5.6,-28.4]],"ramp":"downtown_glass","tone":0.2,"w":1.1,"alpha":0.85},
+    {"id":"s6","name":"Button","type":"path","pts":[[-8.6,-23.8],[-8.5,-24.2],[-8.2,-24.5],[-7.8,-24.6],[-6.4,-24.6],[-6,-24.5],[-5.7,-24.2],[-5.6,-23.8],[-5.6,-23],[-5.7,-22.6],[-6,-22.3],[-6.4,-22.2],[-7.8,-22.2],[-8.2,-22.3],[-8.5,-22.6],[-8.6,-23]],"soft":false,"ramp":"downtown_red","tone":0.5,"gloss":0.5,"cast":0.3},
+    {"id":"s7","name":"Dog bowl","type":"path","pts":[[8,-0.2],[7,-3.2],[15,-3.2],[14,-0.2]],"soft":false,"ramp":"downtown_blue","tone":0.6,"shade":0.5,"rim":0.5,"gloss":0.3},
+    {"id":"s8","name":"Bowl water","type":"path","pts":[[7.6,-3.2],[7.7,-3.4],[7.8,-3.5],[8,-3.6],[14,-3.6],[14.2,-3.5],[14.3,-3.4],[14.4,-3.2],[14.4,-3],[14.3,-2.8],[14.2,-2.7],[14,-2.6],[8,-2.6],[7.8,-2.7],[7.7,-2.8],[7.6,-3]],"soft":false,"ramp":"downtown_glass","tone":0.2,"gloss":0.6},
+    {"id":"s9","name":"Bowl rim","type":"path","pts":[[-10.6,-27.8],[-10.5,-28.2],[-10.2,-28.5],[-9.8,-28.6],[9.8,-28.6],[10.2,-28.5],[10.5,-28.2],[10.6,-27.8],[10.6,-27.6],[10.5,-27.2],[10.2,-26.9],[9.8,-26.8],[-9.8,-26.8],[-10.2,-26.9],[-10.5,-27.2],[-10.6,-27.6]],"soft":false,"ramp":"slate","tone":0.4,"shade":0.3,"rim":0.5,"gloss":0.5},
+    {"id":"s10","name":"Plaque","type":"path","pts":[[-2.4,-15.4],[-2.3,-15.7],[-2.1,-15.9],[-1.8,-16],[1.8,-16],[2.1,-15.9],[2.3,-15.7],[2.4,-15.4],[2.4,-11.6],[2.3,-11.3],[2.1,-11.1],[1.8,-11],[-1.8,-11],[-2.1,-11.1],[-2.3,-11.3],[-2.4,-11.6]],"soft":false,"ramp":"brass","tone":0.6,"gloss":0.5,"shade":0.3},
+    {"id":"s11","name":"Pipe","type":"line","pts":[[3.6,-4],[6.4,-3.4],[8,-2.6]],"ramp":"slate","tone":1,"w":1},
+  ],
+};

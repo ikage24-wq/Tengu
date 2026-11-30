@@ -1,0 +1,33 @@
+// Mesh fence: a saved prop of the art library's Water park theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "fence_1",
+  name: "Mesh fence",
+  theme: "water_park",
+  family: "fence",
+  seed: 1,
+  params: {"style":"panel","w":52.66},
+  cat: "Fences",
+  tags: ["fence","edge","panel"],
+  season: "all",
+  size: [59,42],
+  detail: 9,
+  rests: "floor",
+  layer: "mid",
+  hint: "mesh fence, water park",
+  main: "water_park_teak",
+  accent: "water_park_steel",
+  light: -115,
+  contact: {"w":53,"a":0.22},
+  shapes: [
+    {"id":"s1","name":"Fence post","type":"path","soft":false,"pts":[[-24.2,-34],[-23.8,-33.9],[-23.5,-33.6],[-23.4,-33.2],[-23.4,-0.8],[-23.5,-0.4],[-23.8,-0.1],[-24.2,0],[-25.8,0],[-26.2,-0.1],[-26.5,-0.4],[-26.6,-0.8],[-26.6,-33.2],[-26.5,-33.6],[-26.2,-33.9],[-25.8,-34]],"ramp":"water_park_steel","tone":1.1,"shade":0.6,"rim":0.55,"gloss":0.55},
+    {"id":"s2","name":"Fence post","type":"path","soft":false,"pts":[[25.8,-34],[26.2,-33.9],[26.5,-33.6],[26.6,-33.2],[26.6,-0.8],[26.5,-0.4],[26.2,-0.1],[25.8,0],[24.2,0],[23.8,-0.1],[23.5,-0.4],[23.4,-0.8],[23.4,-33.2],[23.5,-33.6],[23.8,-33.9],[24.2,-34]],"ramp":"water_park_steel","tone":1.1,"shade":0.6,"rim":0.55,"gloss":0.55},
+    {"id":"s3","name":"Top rail","type":"path","soft":false,"pts":[[25.5,-34],[26,-33.9],[26.4,-33.5],[26.5,-33],[26.5,-32.4],[26.4,-31.9],[26,-31.5],[25.5,-31.4],[-25.5,-31.4],[-26,-31.5],[-26.4,-31.9],[-26.5,-32.4],[-26.5,-33],[-26.4,-33.5],[-26,-33.9],[-25.5,-34]],"ramp":"water_park_steel","tone":1,"shade":0.6,"rim":0.55,"gloss":0.55},
+    {"id":"s4","name":"Mesh","type":"path","soft":false,"pts":[[-23.5,-31.4],[-23.5,-1],[23.5,-1],[23.5,-31.4]],"ramp":"water_park_steel","tone":1.3,"shade":0.3,"alpha":0.6,"texture":"weave","seed":2,"outline":false},
+    {"id":"s5","name":"Bottom rail","type":"path","soft":false,"pts":[[25.7,-3],[26.1,-2.9],[26.4,-2.6],[26.5,-2.2],[26.5,-1.8],[26.4,-1.4],[26.1,-1.1],[25.7,-1],[-25.7,-1],[-26.1,-1.1],[-26.4,-1.4],[-26.5,-1.8],[-26.5,-2.2],[-26.4,-2.6],[-26.1,-2.9],[-25.7,-3]],"ramp":"water_park_steel","tone":1.2,"shade":0.6,"rim":0.55,"gloss":0.55},
+    {"id":"s6","name":"Post cap","type":"ellipse","e":{"cx":-25,"cy":-35,"rx":2.4,"ry":1.8},"ramp":"water_park_coral","tone":0.9,"shade":0.4,"gloss":0.5},
+    {"id":"s7","name":"Post cap","type":"ellipse","e":{"cx":25,"cy":-35,"rx":2.4,"ry":1.8},"ramp":"water_park_coral","tone":0.9,"shade":0.4,"gloss":0.5},
+    {"id":"s8","name":"Plaque","type":"path","soft":false,"pts":[[5.4,-24],[6.2,-23.8],[6.8,-23.2],[7,-22.4],[7,-15.6],[6.8,-14.8],[6.2,-14.2],[5.4,-14],[-5.4,-14],[-6.2,-14.2],[-6.8,-14.8],[-7,-15.6],[-7,-22.4],[-6.8,-23.2],[-6.2,-23.8],[-5.4,-24]],"ramp":"water_park_aqua","tone":0.8,"shade":0.55,"rim":0.45,"gloss":0.18,"cast":0.35},
+    {"id":"s9","name":"Wave","type":"path","pts":[[-3.5,-16.9],[-3.1,-19],[-1.4,-21.1],[1.1,-21.5],[2.9,-20],[1.8,-19.2],[0.7,-20.1],[-0.5,-19],[3.5,-16.9]],"sharp":[0,8],"ramp":"cream","tone":0.25,"shade":0.4,"rim":0.4,"gloss":0.25,"cast":0.25},
+  ],
+};

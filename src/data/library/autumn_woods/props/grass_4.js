@@ -1,0 +1,32 @@
+// Golden grass: a saved item of the art library's Autumn woods theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "grass_4",
+  light: -116,
+  name: "Golden grass",
+  cat: "Grasses",
+  rests: "floor",
+  layer: "mid",
+  main: "autumn_gold",
+  accent: "autumn_plum",
+  contact: {"w":31.015475836582482,"a":0.22},
+  size: [45,42],
+  detail: 10,
+  season: "all",
+  theme: "autumn_woods",
+  tags: ["grasses","grass","autumn woods","bend"],
+  family: "grass",
+  seed: 4,
+  shapes: [
+    {"id":"s1","name":"Grass behind","type":"path","pts":[[-16.6,0],[-25.7,-18.6],[-12.6,-5.4],[-19,-26],[-8.6,-4.5],[-9.8,-27.4],[-4.6,-7.5],[-3,-27.6],[-0.7,-7.4],[5.1,-24.8],[3.3,-7.6],[13.3,-25.7],[7.3,-4.8],[19.4,-17.3],[11.3,0]],"sharp":[0,1,3,5,7,9,11,13,14],"ramp":"autumn_gold","tone":1.6,"shade":0.6,"rim":0.25},
+    {"id":"s2","name":"Grass","type":"path","pts":[[-12.5,0],[-18,-13.9],[-7.8,-3.3],[-9.2,-18.6],[-3.2,-4.2],[-1.1,-20.2],[1.5,-3.4],[8.9,-17.7],[6.1,-3.7],[17.2,-13.5],[10.8,0]],"sharp":[0,1,3,5,7,9,10],"ramp":"autumn_gold","tone":1,"shade":0.55,"rim":0.45,"cast":0.35},
+    {"id":"s3","name":"Seed stalk","type":"line","pts":[[-3.5,0],[-6.9,-21.4],[-8.8,-35.6]],"ramp":"autumn_gold","tone":2,"w":0.9},
+    {"id":"s4","name":"Seed head","type":"path","pts":[[-7.6,-36.1],[-8.2,-37.8],[-9.2,-39.4],[-10.5,-40.8],[-12,-41.8],[-12.6,-41.3],[-11.9,-39.7],[-11.3,-38.1],[-10.7,-36.7],[-10,-35.1]],"sharp":[4],"ramp":"autumn_gold","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":82,"cast":0.25},
+    {"id":"s5","name":"Seed stalk","type":"line","pts":[[-0.6,0],[-1.1,-19.8],[-1.6,-33]],"ramp":"autumn_gold","tone":2,"w":0.9},
+    {"id":"s6","name":"Seed head","type":"path","pts":[[-0.3,-33.4],[-0.9,-35.1],[-1.9,-36.8],[-3.2,-38.1],[-4.8,-39.2],[-5.4,-38.7],[-4.7,-37.1],[-4.1,-35.5],[-3.4,-34],[-2.8,-32.5]],"sharp":[4],"ramp":"autumn_gold","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":86,"cast":0.25},
+    {"id":"s7","name":"Seed stalk","type":"line","pts":[[3,0],[6,-18.9],[7.4,-31.5]],"ramp":"autumn_gold","tone":2,"w":0.9},
+    {"id":"s8","name":"Seed head","type":"path","pts":[[8.6,-31],[9.2,-32.6],[9.9,-34],[10.5,-35.6],[11.2,-37.2],[10.6,-37.7],[9.1,-36.7],[7.7,-35.3],[6.8,-33.7],[6.2,-32]],"sharp":[4],"ramp":"autumn_gold","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":38,"cast":0.25},
+    {"id":"s9","name":"Grass at the side","type":"path","pts":[[7.1,0],[5.7,-7.9],[10.2,-2.3],[11.4,-12.1],[13.3,-2.3],[16.8,-7.8],[16.4,0]],"sharp":[0,1,3,5,6],"ramp":"autumn_gold","tone":0.8,"shade":0.5,"rim":0.45,"cast":0.3},
+    {"id":"s10","name":"Grass in front","type":"path","pts":[[-9.9,0],[-14.6,-10.5],[-7.1,-3.5],[-10,-13.5],[-4.2,-4.9],[-3.1,-18.2],[-1.4,-4.9],[0.5,-18.2],[1.5,-3.2],[6.2,-15.7],[4.3,-2.7],[10.8,-11.5],[7.2,0]],"sharp":[0,1,3,5,7,9,11,12],"ramp":"autumn_gold","tone":0.55,"shade":0.5,"rim":0.55,"gloss":0.06,"cast":0.4},
+  ],
+};

@@ -1,0 +1,33 @@
+// Saucer sled: a saved item of the art library's Snowfields theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "saucer_1",
+  light: -116,
+  name: "Saucer sled",
+  cat: "Sleds",
+  rests: "floor",
+  layer: "mid",
+  main: "snowfields_teal",
+  accent: "snowfields_snow",
+  contact: {"w":33,"a":0.24},
+  size: [47,30],
+  detail: 10,
+  season: "all",
+  theme: "snowfields",
+  tags: ["sleds","saucer","snowfields","ride","play","sled"],
+  family: "saucer",
+  seed: 1,
+  params: {"c":"snowfields_gold","R":14.7,"tilt":-20.7},
+  shapes: [
+    {"id":"s1","name":"Snow bank","type":"path","pts":[[-13.2,1],[-9.1,-7.1],[-5,-10.5],[-0.9,-10.9],[3.2,-11.4],[7.4,-14],[11.5,-15.5],[15.6,-13.2],[19.7,-8.7],[23.8,-5.2],[27.9,1]],"sharp":[0,10],"ramp":"snowfields_snow","tone":0.18,"shade":0.45,"rim":0.55,"gloss":0.1,"cast":0.25},
+    {"id":"s2","name":"Saucer","type":"ellipse","e":{"cx":0,"cy":-10.6,"rx":14.7,"ry":9.7,"a":-21},"ramp":"snowfields_gold","tone":0.85,"shade":0.55,"rim":0.6,"gloss":0.55,"cast":0.45},
+    {"id":"s3","name":"Dish","type":"ellipse","e":{"cx":-0.9,"cy":-11.2,"rx":10.6,"ry":6.5,"a":-21},"ramp":"snowfields_gold","tone":0.4,"shade":0.35,"gloss":0.4,"clip":"s2"},
+    {"id":"s4","name":"Dish rim","type":"line","pts":[[10.7,-14.6],[11,-12],[9.9,-9.3],[7.6,-6.7],[4.4,-4.5],[0.7,-3.1],[-3.1,-2.6],[-6.5,-3.1],[-9.2,-4.4],[-10.7,-6.5],[-11,-9.1],[-9.9,-11.9],[-7.6,-14.5],[-4.4,-16.7],[-0.7,-18.1],[3.1,-18.6],[6.5,-18.1],[9.2,-16.7],[10.7,-14.6]],"ramp":"snowfields_gold","tone":1.6,"w":0.8,"clip":"s2"},
+    {"id":"s5","name":"Star sticker","type":"path","pts":[[-2.4,-15.3],[-0.3,-13.3],[2.6,-13.9],[1.3,-11.3],[2.8,-8.8],[-0.1,-9.1],[-2,-6.9],[-2.6,-9.8],[-5.3,-11],[-2.7,-12.4]],"sharp":[0,2,4,6,8],"ramp":"cream","tone":0.2,"shade":0.4,"rim":0.55,"gloss":0.5,"cast":0.3},
+    {"id":"s6","name":"Star sticker heart","type":"ellipse","e":{"cx":-1.3,"cy":-11.7,"rx":1.3,"ry":1.3},"color":"#fffbe8","flat":true,"alpha":0.5,"blur":1,"outline":false,"clip":"s5"},
+    {"id":"s7","name":"Handle","type":"line","pts":[[-13.5,-3.5],[-14.7,-3.8],[-15.6,-4.5],[-15.9,-5.5],[-15.6,-6.5],[-14.7,-7.2],[-13.5,-7.5]],"ramp":"iron","tone":1.2,"w":1.2},
+    {"id":"s8","name":"Handle","type":"line","pts":[[13.5,-17.7],[14.7,-17.4],[15.6,-16.7],[15.9,-15.7],[15.6,-14.7],[14.7,-13.9],[13.5,-13.7]],"ramp":"iron","tone":1.2,"w":1.2},
+    {"id":"s9","name":"Snow","type":"path","pts":[[-18.7,-29.3],[18.7,-29.3],[18.7,-16.8],[14.7,-16.8],[12.7,-17],[10.8,-16.5],[8.8,-16.1],[6.9,-16],[4.9,-16.8],[2.9,-17],[1,-16.4],[-1,-16.2],[-2.9,-16.4],[-4.9,-16.8],[-6.9,-17],[-8.8,-16.2],[-10.8,-16],[-12.7,-16.4],[-14.7,-16.8],[-18.7,-16.8]],"sharp":[0,1,2,19],"ramp":"snowfields_snow","tone":0.12,"shade":0.3,"rim":0.6,"gloss":0.12,"edge":0.35,"clip":"s2"},
+    {"id":"s10","name":"Snow drift","type":"path","pts":[[-16.2,1],[-13.8,-1.3],[-11.5,-2.1],[-9.1,-3.2],[-6.8,-3.8],[-4.4,-3.4],[-2.1,-2.8],[0.3,-2.7],[2.6,-2.6],[5,-1.7],[7.4,1]],"sharp":[0,10],"ramp":"snowfields_snow","tone":0.18,"shade":0.45,"rim":0.55,"gloss":0.1,"cast":0.25},
+  ],
+};

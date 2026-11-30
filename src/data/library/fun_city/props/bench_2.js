@@ -1,0 +1,33 @@
+// Candy bench: a saved item of the art library's Fun city theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "bench_2",
+  light: -116,
+  cat: "Benches",
+  rests: "floor",
+  layer: "mid",
+  main: "fun_choc",
+  accent: "fun_grape",
+  size: [48,27],
+  detail: 10,
+  contact: {"w":42,"a":0.3},
+  name: "Candy bench",
+  theme: "fun_city",
+  tags: ["benches","bench","sit","city"],
+  season: "all",
+  family: "bench",
+  seed: 2,
+  params: {"style":"slats","w":48},
+  shapes: [
+    {"id":"s1","name":"Back leg","type":"path","pts":[[-18.6,0],[-19.4,-12],[-17.4,-27],[-19.6,-27.4],[-21.6,-12],[-21.4,0]],"sharp":[0,5],"ramp":"fun_grape","tone":1.35,"shade":0.5,"rim":0.4,"gloss":0.2},
+    {"id":"s2","name":"Back leg","type":"path","pts":[[18.6,0],[19.4,-12],[17.4,-27],[19.6,-27.4],[21.6,-12],[21.4,0]],"sharp":[0,5],"ramp":"fun_grape","tone":1.35,"shade":0.5,"rim":0.4,"gloss":0.2},
+    {"id":"s3","name":"Back slat","type":"path","pts":[[-23,-25.8],[-22.8,-26.4],[-22.4,-26.8],[-21.8,-27],[21.8,-27],[22.4,-26.8],[22.8,-26.4],[23,-25.8],[23,-24.8],[22.8,-24.2],[22.4,-23.8],[21.8,-23.6],[-21.8,-23.6],[-22.4,-23.8],[-22.8,-24.2],[-23,-24.8]],"soft":false,"ramp":"fun_choc","tone":0.85,"shade":0.55,"rim":0.45,"texture":"grain","seed":95,"cast":0.35},
+    {"id":"s4","name":"Back slat","type":"path","pts":[[-23,-20.4],[-22.8,-21],[-22.4,-21.4],[-21.8,-21.6],[21.8,-21.6],[22.4,-21.4],[22.8,-21],[23,-20.4],[23,-19.4],[22.8,-18.8],[22.4,-18.4],[21.8,-18.2],[-21.8,-18.2],[-22.4,-18.4],[-22.8,-18.8],[-23,-19.4]],"soft":false,"ramp":"fun_choc","tone":1,"shade":0.55,"rim":0.45,"texture":"grain","seed":38,"cast":0.35},
+    {"id":"s5","name":"Seat","type":"path","pts":[[-24,-11.8],[-23.8,-12.5],[-23.3,-13],[-22.6,-13.2],[22.6,-13.2],[23.3,-13],[23.8,-12.5],[24,-11.8],[24,-11],[23.8,-10.3],[23.3,-9.8],[22.6,-9.6],[-22.6,-9.6],[-23.3,-9.8],[-23.8,-10.3],[-24,-11]],"soft":false,"ramp":"fun_choc","tone":0.72,"shade":0.55,"rim":0.45,"texture":"grain","seed":34,"cast":0.4},
+    {"id":"s6","name":"Seat front","type":"path","pts":[[-24,-8.8],[-23.8,-9.4],[-23.4,-9.8],[-22.8,-10],[22.8,-10],[23.4,-9.8],[23.8,-9.4],[24,-8.8],[24,-8.6],[23.8,-8],[23.4,-7.6],[22.8,-7.4],[-22.8,-7.4],[-23.4,-7.6],[-23.8,-8],[-24,-8.6]],"soft":false,"ramp":"fun_choc","tone":1.35,"shade":0.4,"rim":0.2,"texture":"grain","seed":82},
+    {"id":"s7","name":"Leg","type":"path","pts":[[-20.8,-7.6],[-17.2,-7.6],[-17.6,-2.4],[-22,-1.2],[-22,0],[-21,0],[-20.4,-2.4]],"soft":false,"ramp":"fun_grape","tone":1,"shade":0.55,"rim":0.45,"gloss":0.3,"cast":0.35},
+    {"id":"s8","name":"Armrest","type":"line","pts":[[-17,-22],[-19.8,-18],[-20.6,-14],[-21.6,-13]],"ramp":"fun_grape","tone":0.9,"w":1.8},
+    {"id":"s9","name":"Leg","type":"path","pts":[[17.2,-7.6],[20.8,-7.6],[20.4,-2.4],[22,-1.2],[22,0],[17,0],[17.6,-2.4]],"soft":false,"ramp":"fun_grape","tone":1,"shade":0.55,"rim":0.45,"gloss":0.3,"cast":0.35},
+    {"id":"s10","name":"Armrest","type":"line","pts":[[17,-22],[19.8,-18],[20.6,-14],[21.6,-13]],"ramp":"fun_grape","tone":0.9,"w":1.8},
+  ],
+};

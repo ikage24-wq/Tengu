@@ -1,0 +1,33 @@
+// Rock pile: a saved item of the art library's Meadow theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "rockpile_3",
+  light: -116,
+  name: "Rock pile",
+  cat: "Rocks",
+  rests: "floor",
+  layer: "mid",
+  main: "meadow_stone",
+  accent: "meadow_fresh",
+  contact: {"w":48.077195826545356,"a":0.32},
+  size: [53,28],
+  detail: 11,
+  season: "all",
+  theme: "meadow",
+  tags: ["rocks","rockpile","meadow"],
+  family: "rockpile",
+  seed: 3,
+  shapes: [
+    {"id":"s1","name":"Stone","type":"path","pts":[[4.2,-8.8],[2.5,-5],[-1.8,-2.5],[-6.4,-0.6],[-12.1,-0.2],[-17.7,-1.6],[-21.2,-4.9],[-21.9,-8.8],[-20.3,-12.4],[-16.8,-15.3],[-12,-17.1],[-6.2,-17.5],[-0.6,-16.1],[2.1,-12.5]],"ramp":"meadow_stone","tone":1.2,"shade":0.7,"rim":0.45,"gloss":0.12,"texture":"speckle","seed":96,"cast":0},
+    {"id":"s2","name":"Lit face","type":"path","pts":[[-22.2,-9.7],[-13.1,-18.4],[-1.4,-16.7],[-7.9,-10.9],[-17,-6.7]],"ramp":"meadow_stone","tone":0.2,"shade":0.2,"alpha":0.55,"outline":false,"blur":0.6,"clip":"s1"},
+    {"id":"s3","name":"Shade face","type":"path","pts":[[-6.6,0],[5.1,-3.5],[3.8,-12.3],[-2.7,-7.9],[-11.8,-2.6]],"ramp":"meadow_stone","tone":2.6,"shade":0,"alpha":0.45,"outline":false,"blur":0.8,"clip":"s1"},
+    {"id":"s4","name":"Stone","type":"path","pts":[[22.2,-7.1],[19.8,-4.2],[16.9,-2],[13.1,-0.4],[8.5,0],[3.9,-1.1],[1,-3.9],[0,-7.1],[1.3,-10.3],[4.2,-12.8],[8.5,-14.1],[13.1,-13.8],[17.5,-12.8],[20.7,-10.3]],"ramp":"meadow_stone","tone":1,"shade":0.7,"rim":0.45,"gloss":0.12,"texture":"speckle","seed":96,"cast":0.45},
+    {"id":"s5","name":"Lit face","type":"path","pts":[[0.4,-7.8],[7.7,-14.9],[17.1,-13.5],[11.9,-8.8],[4.6,-5.4]],"ramp":"meadow_stone","tone":0.2,"shade":0.2,"alpha":0.55,"outline":false,"blur":0.6,"clip":"s4"},
+    {"id":"s6","name":"Shade face","type":"path","pts":[[13,0],[22.4,-2.8],[21.3,-9.9],[16.1,-6.4],[8.8,-2.1]],"ramp":"meadow_stone","tone":2.6,"shade":0,"alpha":0.45,"outline":false,"blur":0.8,"clip":"s4"},
+    {"id":"s7","name":"Top stone","type":"path","pts":[[8,-21.7],[6.9,-18.7],[3.6,-16.4],[-0.8,-15.8],[-5.2,-16.6],[-8.4,-18.8],[-9.8,-21.7],[-8.8,-24.9],[-5.6,-27.3],[-0.8,-28.3],[4.1,-27.6],[6.8,-24.7]],"ramp":"meadow_stone","tone":0.75,"shade":0.6,"rim":0.5,"gloss":0.15,"texture":"speckle","seed":37,"cast":0.5},
+    {"id":"s8","name":"Pebble","type":"path","pts":[[25.9,-1.7],[25.5,-0.7],[24.2,-0.1],[22.6,-0.1],[21.4,-0.7],[20.8,-1.7],[21.3,-2.8],[22.7,-3.4],[24.1,-3.3],[25.4,-2.7]],"ramp":"meadow_stone","tone":0.8,"shade":0.55,"rim":0.4,"gloss":0.2,"cast":0.3},
+    {"id":"s9","name":"Pebble","type":"path","pts":[[-23,-1.4],[-23.5,-0.6],[-24.5,-0.1],[-25.7,-0.1],[-26.7,-0.6],[-27.1,-1.4],[-26.8,-2.3],[-25.7,-2.7],[-24.5,-2.7],[-23.5,-2.2]],"ramp":"meadow_stone","tone":0.8,"shade":0.55,"rim":0.4,"gloss":0.2,"cast":0.3},
+    {"id":"s10","name":"Moss","type":"path","pts":[[-18.8,-16.3],[-12.5,-18.8],[-6.3,-17.1],[-6.3,-13.9],[-12.5,-13.8],[-18.8,-13.1]],"ramp":"meadow_fresh","tone":0.8,"shade":0.45,"rim":0.5,"texture":"leaves","seed":97,"cast":0.35},
+    {"id":"s11","name":"Grass","type":"path","pts":[[-22.1,0],[-24.2,-5.5],[-19.1,-1.6],[-17.6,-6.3],[-16.1,-0.8],[-10.8,-4.4],[-13.1,0]],"sharp":[0,1,3,5,6],"ramp":"meadow_grass","tone":0.75,"shade":0.55,"rim":0.4,"cast":0.25},
+  ],
+};

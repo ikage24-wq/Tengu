@@ -1,0 +1,33 @@
+// Mossy grass (autumn): a saved item of the art library's Enchanted forest theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "grass_2_autumn",
+  light: -116,
+  name: "Mossy grass (autumn)",
+  cat: "Grasses",
+  rests: "floor",
+  layer: "mid",
+  main: "enchanted_gold",
+  accent: "enchanted_pink",
+  contact: {"w":41.40651519410312,"a":0.22},
+  size: [61,35],
+  detail: 10,
+  season: "autumn",
+  theme: "enchanted_forest",
+  tags: ["grasses","grass","enchanted forest","bend","autumn"],
+  variantOf: "grass_2",
+  family: "grass",
+  seed: 2,
+  shapes: [
+    {"id":"s1","name":"Grass behind","type":"path","pts":[[-16.7,0],[-28.6,-12.7],[-12,-5],[-20.3,-16.9],[-7.4,-5.2],[-11.8,-18.5],[-2.7,-6.5],[-3.6,-25.8],[1.9,-4.5],[4.3,-20.7],[6.6,-4],[15.1,-19.4],[11.3,-4.9],[22.8,-19.5],[15.9,-4.4],[32.4,-15.2],[20.6,0]],"sharp":[0,1,3,5,7,9,11,13,15,16],"ramp":"enchanted_gold","tone":1.6,"shade":0.6,"rim":0.25},
+    {"id":"s2","name":"Grass","type":"path","pts":[[-16.5,0],[-26.2,-13.6],[-11.3,-3.2],[-15.4,-14.9],[-6.1,-4.9],[-6.5,-17.2],[-1,-5.3],[1.9,-17.6],[4.2,-4.3],[11.9,-17.4],[9.4,-3.3],[21.8,-12.7],[14.6,0]],"sharp":[0,1,3,5,7,9,11,12],"ramp":"enchanted_gold","tone":1,"shade":0.55,"rim":0.45,"cast":0.35},
+    {"id":"s3","name":"Seed stalk","type":"line","pts":[[-5.3,0],[-10.6,-16],[-13.9,-26.6]],"ramp":"enchanted_gold","tone":2,"w":0.9},
+    {"id":"s4","name":"Seed head","type":"path","pts":[[-12.7,-27.1],[-13.3,-28.8],[-14.2,-30.4],[-15.6,-31.8],[-17.1,-32.8],[-17.7,-32.3],[-17,-30.7],[-16.4,-29.2],[-15.8,-27.7],[-15.1,-26.1]],"sharp":[4],"ramp":"enchanted_gold","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":30,"cast":0.25},
+    {"id":"s5","name":"Seed stalk","type":"line","pts":[[0.1,0],[0.2,-17.3],[-0.4,-28.9]],"ramp":"enchanted_gold","tone":2,"w":0.9},
+    {"id":"s6","name":"Seed head","type":"path","pts":[[0.8,-28.4],[1.4,-29.9],[2.1,-31.4],[2.7,-33],[3.4,-34.6],[2.8,-35.1],[1.2,-34],[-0.1,-32.7],[-1,-31],[-1.7,-29.3]],"sharp":[4],"ramp":"enchanted_gold","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":2,"cast":0.25},
+    {"id":"s7","name":"Seed stalk","type":"line","pts":[[5.1,0],[10.1,-17],[12,-28.3]],"ramp":"enchanted_gold","tone":2,"w":0.9},
+    {"id":"s8","name":"Seed head","type":"path","pts":[[13.3,-27.8],[13.9,-29.4],[14.6,-30.9],[15.2,-32.4],[15.9,-34],[15.3,-34.6],[13.7,-33.5],[12.4,-32.1],[11.4,-30.5],[10.8,-28.8]],"sharp":[4],"ramp":"enchanted_gold","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":17,"cast":0.25},
+    {"id":"s9","name":"Grass at the side","type":"path","pts":[[-21.9,0],[-24,-7.4],[-17.8,-2.1],[-16.6,-11.4],[-13.7,-1.7],[-7.6,-6.6],[-9.5,0]],"sharp":[0,1,3,5,6],"ramp":"enchanted_gold","tone":0.8,"shade":0.5,"rim":0.45,"cast":0.3},
+    {"id":"s10","name":"Grass in front","type":"path","pts":[[-13.1,0],[-19.3,-9.7],[-8.6,-2.1],[-10.7,-12.6],[-4,-2.8],[-1.8,-13.1],[0.5,-3.7],[5.4,-13.1],[5.1,-1.6],[14.6,-7.9],[9.7,0]],"sharp":[0,1,3,5,7,9,10],"ramp":"enchanted_gold","tone":0.55,"shade":0.5,"rim":0.55,"gloss":0.06,"cast":0.4},
+  ],
+};

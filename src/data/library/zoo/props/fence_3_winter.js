@@ -1,0 +1,30 @@
+// Low hedge: a saved prop of the art library's Zoo theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "fence_3_winter",
+  name: "Low hedge",
+  theme: "zoo",
+  family: "fence",
+  seed: 3,
+  params: {"style":"hedge","w":60.05},
+  cat: "Fences",
+  tags: ["fence","edge","hedge","winter"],
+  season: "winter",
+  variantOf: "fence_3",
+  size: [74,30],
+  detail: 5,
+  rests: "floor",
+  layer: "mid",
+  hint: "low hedge, zoo",
+  main: "zoo_bark",
+  accent: "iron",
+  light: -115,
+  contact: {"w":60,"a":0.22},
+  shapes: [
+    {"id":"s1","name":"Hedge","type":"path","pts":[[-30,0],[-31,-14],[-28,-20],[-9,-21.5],[9,-21],[28,-20.5],[31,-14],[30,0]],"ramp":"zoo_jungle","tone":1.15,"shade":0.6,"rim":0.5,"texture":"leaves","seed":56,"cast":0.3},
+    {"id":"s2","name":"Hedge top light","type":"path","pts":[[-29,-15],[-27,-19.6],[27,-20],[29,-15.5],[0,-16.5]],"ramp":"zoo_jungle","tone":0.7,"shade":0.2,"outline":false,"texture":"leaves","seed":29,"clip":"s1"},
+    {"id":"s3","name":"Leaf clump","type":"ellipse","e":{"cx":-13.5,"cy":-14,"rx":9.6,"ry":5},"ramp":"zoo_jungle","tone":0.8,"shade":0.3,"rim":0.4,"texture":"leaves","seed":61,"outline":false,"clip":"s1"},
+    {"id":"s4","name":"Edging","type":"path","soft":false,"pts":[[30.5,-3],[31,-2.9],[31.4,-2.5],[31.5,-2],[31.5,-1],[31.4,-0.5],[31,-0.1],[30.5,0],[-30.5,0],[-31,-0.1],[-31.4,-0.5],[-31.5,-1],[-31.5,-2],[-31.4,-2.5],[-31,-2.9],[-30.5,-3]],"ramp":"zoo_bark","tone":1.1,"shade":0.55,"rim":0.35,"texture":"grain","seed":1},
+    {"id":"s5","name":"Snow","type":"path","pts":[[-29.1,-18.8],[-26.1,-21.7],[-23,-22.1],[-19.9,-22.5],[-16.9,-22.7],[-13.8,-23.1],[-10.7,-23.1],[-7.7,-23.5],[-4.6,-23.4],[-1.5,-23.8],[1.5,-23.8],[4.6,-23.6],[7.7,-23.6],[10.7,-23.5],[13.8,-23.2],[16.9,-22.9],[19.9,-22.8],[23,-22.5],[26.1,-22.2],[29.1,-19.1],[29.1,-17.7],[26.1,-20],[23,-20],[19.9,-20],[16.9,-20],[13.8,-20.1],[10.7,-19.6],[7.7,-18.3],[4.6,-19.3],[1.5,-20.3],[-1.5,-20.3],[-4.6,-20.2],[-7.7,-20.1],[-10.7,-19.9],[-13.8,-19.8],[-16.9,-19.7],[-19.9,-19.6],[-23,-19.6],[-26.1,-19.5],[-29.1,-17.4]],"ramp":"zoo_snow","tone":0.15,"shade":0.4,"rim":0.6,"cast":0.3},
+  ],
+};

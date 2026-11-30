@@ -1,0 +1,32 @@
+// Basket of shoots: a saved item of the art library's Bamboo grove theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "basket_1",
+  light: -116,
+  name: "Basket of shoots",
+  cat: "Picnic things",
+  rests: "floor",
+  layer: "mid",
+  main: "bamboo_stalk",
+  accent: "bamboo_gold",
+  contact: {"w":26,"a":0.3},
+  size: [42,33],
+  detail: 10,
+  tags: ["picnic things","basket","bamboo grove","gather","carry"],
+  theme: "bamboo_grove",
+  season: "all",
+  family: "basket",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Shoot","type":"path","pts":[[-8,-10],[-6.4,-17.2],[-5,-22],[-3.6,-17.2],[-2,-10]],"sharp":[2],"ramp":"bamboo_gold","tone":0.75,"shade":0.55,"rim":0.5,"texture":"stripes","seed":1,"cast":0.35},
+    {"id":"s2","name":"Shoot","type":"path","pts":[[-2,-10],[-0.4,-19],[1,-25],[2.4,-19],[4,-10]],"sharp":[2],"ramp":"bamboo_gold","tone":0.75,"shade":0.55,"rim":0.5,"texture":"stripes","seed":13,"cast":0.35},
+    {"id":"s3","name":"Shoot","type":"path","pts":[[4,-10],[5.6,-16.6],[7,-21],[8.4,-16.6],[10,-10]],"sharp":[2],"ramp":"bamboo_gold","tone":0.75,"shade":0.55,"rim":0.5,"texture":"stripes","seed":65,"cast":0.35},
+    {"id":"s4","name":"Basket","type":"path","pts":[[-11,-11],[-9.6,-1.4],[-8,0],[8,0],[9.6,-1.4],[11,-11]],"sharp":[0,5],"ramp":"bamboo_gold","tone":0.9,"shade":0.6,"rim":0.45,"texture":"weave","seed":56,"cast":0.4},
+    {"id":"s5","name":"Rim","type":"path","pts":[[-11.6,-11.4],[-11.5,-11.9],[-11.1,-12.3],[-10.6,-12.4],[10.6,-12.4],[11.1,-12.3],[11.5,-11.9],[11.6,-11.4],[11.6,-11],[11.5,-10.5],[11.1,-10.1],[10.6,-10],[-10.6,-10],[-11.1,-10.1],[-11.5,-10.5],[-11.6,-11]],"soft":false,"ramp":"bamboo_gold","tone":0.6,"shade":0.4,"rim":0.45,"cast":0.3},
+    {"id":"s6","name":"Strap","type":"line","pts":[[-11,-9],[-14,-4],[-12.6,2]],"ramp":"bamboo_gold","tone":1.4,"w":1.4},
+    {"id":"s7","name":"Leaf","type":"path","pts":[[3,-24],[2.6,-26.3],[3.1,-28.6],[4.8,-30.2],[7,-30.9],[7.4,-28.4],[6.7,-26],[5,-24.7]],"sharp":[0,4],"ramp":"bamboo_light","tone":0.6,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s8","name":"Grass","type":"path","pts":[[8,0],[6.6,-3.7],[10.7,-1.8],[12.8,-6.7],[13.3,-0.7],[16.1,-4.3],[16,0]],"sharp":[0,1,3,5,6],"ramp":"bamboo_stalk","tone":0.75,"shade":0.55,"rim":0.4,"cast":0.25},
+    {"id":"s9","name":"Spare shoot","type":"path","pts":[[-16,0],[-19,-2.6],[-23,-3.4],[-19.6,-0.4]],"sharp":[2],"ramp":"bamboo_gold","tone":0.8,"shade":0.5,"rim":0.45,"texture":"stripes","seed":82,"cast":0.3},
+    {"id":"s10","name":"Pebble","type":"path","pts":[[18.5,-1.2],[18,-0.2],[16.8,0],[15.2,0],[14,-0.2],[13.5,-1.2],[14.1,-2.1],[15.3,-2.7],[16.7,-2.7],[17.9,-2.1]],"ramp":"bamboo_stone","tone":0.8,"shade":0.5,"rim":0.4,"gloss":0.2,"cast":0.3},
+  ],
+};

@@ -1,3 +1,21 @@
+// (Rig 2, 2026-11-30: docs/rigging.md sections 3, 9b, 11 and 14) The bunny now stands on real bones: a
+// skeleton of parented makeRig parts on a clean rest pose (`m.pose = 'bind'`: standing square, the back level,
+// the head level, the ears up (a lop's hanging), the tail straight back), every part pivoting at its real
+// joint and rooted inside the body:
+//   body (the loin, mid-back: the root) -> hips -> each hind leg's thigh, shank, foot (to its toe) and the tail;
+//   body -> chest -> withers -> each foreleg's upper arm, forearm, paw; chest -> two neck bones -> the head at
+//   the skull's base (behind and under the ear line, so a nod turns the face down about it, never spinning the
+//   head about its middle) -> the jaw's hinge, the nose, the whiskers, each ear's base (its turn: perked, laid
+//   back, swivelling to listen, twitching) and its two loose halves.
+// Every frame the hop (unchanged) places the feet; each leg reaches its foot by Rig 2's IK (rig2/smallrig.js
+// leg3: the lowest bone at its slant, the knee forward, the elbow back, never stretched). The body's one smooth
+// shape is drawn over the bones (its back and haunch on the loin, its chest on the ribs, the shoulder and the
+// haunch following the legs' top bones), so the look is unchanged. The loose parts swing on the fixed physics
+// clock from the body's real motion (makeRig's soft layers): the ears, stiff enough to only flop a little as it
+// launches and lands, the tips a beat behind; the cotton tail bouncing; the whiskers stirring. They replace the
+// hand-written ear and tail springs and the hop's scripted ear sweep. Idle fidgets wait for it to stand still a
+// moment, so everything loose settles first. Dev: `m.r2show` draws the bones, `m.r2draw` a test drawing.
+//
 // The bunny base (2026-11-23, the player: "NEVER reuse another base when making a new one ... redo
 // this to be perfect"): a blank chibi rabbit made for a rabbit from the start, nothing carried
 // over from another base; only the engine is shared (rig.js's springs, and blankquad.js's
@@ -28,13 +46,17 @@
 // (upright, paws up), loaf (a round lump, every paw tucked), lie (a sploot: flat out, the hind legs
 // stretched straight back).
 
-import { makeRig, clamp, TAU } from './rig.js';
+import { makeRig, clamp, TAU } from '../rig2/makerig.js';
+import { boneParts, localOf, frameOf, leg3, keepReach, follower, stillFor, drawBones, wrapPi, heldFoot, smallCtrlInfo } from '../rig2/smallrig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { OUTLINE, sprite } from '../pixel.js';
-import { legDefs as legDefsOf, placeLeg, legDrawer } from './blankquad.js';
+import { legDefs as legDefsOf, legDrawer } from './blankquad.js';
 
 const D2R = Math.PI / 180;
+const sub = (p, q) => [p[0] - q[0], p[1] - q[1]];
+const mul = (p, k) => [p[0] * k, p[1] * k];
+const dir = (an) => [Math.cos(an), Math.sin(an)];
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#9c8fb8', inner: '#dcc9e2' };
 const smoothstep = (u) => {
   const v = Math.min(1, Math.max(0, u));
@@ -390,10 +412,63 @@ function bunnyRig(kind) {
   const LIE_H = Math.max(...P.body.map((p) => p[1])) * 0.9;
   const LOAF_H = Math.max(...P.body.map((p) => p[1])) * 0.98;
 
-  function skeleton(S, a) {
-    const t = a.t;
-    const w = a.walkW ?? 0;
-    const st = a.mo.rig;
+  // ---------- The skeleton (Rig 2) ----------
+  // Landmarks on the rest pose (body units): the hips between the hind legs' tops, the withers between the
+  // forelegs'; the tail's root sunk in the rump under its puff; the neck from its root on the chest up to the
+  // skull's base, which sits behind and under the head's middle (the head turns about it); the jaw's hinge at
+  // the back of the cheek; the whiskers' root on the muzzle; each ear's base sunk inside the skull under it.
+  const scp = (p) => [sc(p[0]), sc(p[1])];
+  const mid2 = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const HIPS = mid2(legDefs.hindN.top, legDefs.hindF.top);
+  const WITHERS = mid2(legDefs.foreN.top, legDefs.foreF.top);
+  const TAIL_IN = add(P.tail.at, [P.tail.r * 0.65, P.tail.r * 0.15]);
+  const HP0 = add(P.neck.base, mul(dir(P.neck.ang * D2R), P.neck.len));
+  const SKB = sub(add(lerp2(P.neck.base, HP0, 0.5), [-P.head.skull[2] * 0.12, 0]), HP0);
+  const NECK = (() => {
+    const d = sub(add(HP0, SKB), P.neck.base);
+    return { len: Math.hypot(d[0], d[1]), a: Math.atan2(d[1], d[0]) };
+  })();
+  const Hd0 = P.head;
+  const JAW = [Hd0.cheek[0] - Hd0.cheek[2] * 0.25, Hd0.cheek[1] - Hd0.cheek[3] * 0.25];
+  const JAW_OPEN = 0.3;
+  const WHISK = [Hd0.muzzle[0] + Hd0.muzzle[2] * 0.2, Hd0.muzzle[1]];
+  const EAR_IN = 1.6;
+  const E0 = P.ears;
+  // The bones, parents first. The loose ones (soft: makeRig's soft layers on the fixed clock): each ear's two
+  // halves (stiff, so they only flop a little; a lop's a touch heavier and looser), the cotton tail, the
+  // whiskers. Their natural swings (3.3 to 3.9 a second) stay well clear of the hop's (2 to 2.8).
+  const earSoft = E0.hang
+    ? [{ k: 480, c: 18, gain: 0.35, turn: 0.45, max: 16 }, { k: 430, c: 15, gain: 0.45, turn: 0.55, max: 18 }]
+    : [{ k: 560, c: 20, gain: 0.28, turn: 0.4, max: 14 }, { k: 480, c: 17, gain: 0.36, turn: 0.5, max: 16 }];
+  const legBones = (parent) => (k) => [{ name: `${k}1`, parent }, { name: `${k}2`, parent: `${k}1` }, { name: `${k}3`, parent: `${k}2` }, { name: `${k}Tip`, parent: `${k}3` }];
+  const BONES = [
+    { name: 'body' },
+    { name: 'hips', parent: 'body' },
+    { name: 'tail', parent: 'hips', soft: { dir: [sc(P.tail.r * 0.67), 0], k: 520, c: 17, gain: 0.35, turn: 0.5, max: 26 } },
+    { name: 'tailTip', parent: 'tail' },
+    ...['hindF', 'hindN'].flatMap(legBones('hips')),
+    { name: 'chest', parent: 'body' },
+    { name: 'withers', parent: 'chest' },
+    ...['foreF', 'foreN'].flatMap(legBones('withers')),
+    { name: 'neck1', parent: 'chest' },
+    { name: 'neck2', parent: 'neck1' },
+    { name: 'head', parent: 'neck2' },
+    { name: 'jaw', parent: 'head' },
+    { name: 'nose', parent: 'head' },
+    { name: 'whisk', parent: 'head', soft: { dir: [sc(Hd0.muzzle[2] * 1.2), 0], k: 600, c: 18, gain: 0.4, turn: 0.45, max: 8 } },
+    ...['F', 'N'].flatMap((K) => [
+      { name: `ear${K}0`, parent: 'head' },
+      { name: `ear${K}1`, parent: `ear${K}0`, soft: { dir: [sc(E0.len[0]) * 0.75, 0], ...earSoft[0] } },
+      { name: `ear${K}2`, parent: `ear${K}1`, soft: { dir: [sc(E0.len[1]) * 0.6, 0], ...earSoft[1] } },
+      { name: `ear${K}Tip`, parent: `ear${K}2` },
+    ]),
+  ];
+  const LOOSE = new Set(BONES.filter((b) => b.soft).map((b) => b.name));
+
+  // Where every bone is this frame (the rig's space: its joint and its angle), from the hop, the move and
+  // the pose; `bind`: the rest pose the bones are placed on (no hop, no fidgets).
+  function solve(S, a, st, bind) {
+    const w = bind ? 0 : a.walkW ?? 0;
     const run = st.bnRun ?? 0;
     const u = st.bnU ?? 0;
     const sit = clamp(S.sit, 0, 1);
@@ -415,22 +490,16 @@ function bunnyRig(kind) {
     const gather0 = (bump(u, 0.06, 0.52) * 14 - bump(u, push - 0.16, push + 0.24) * 12) * w;
     const tilt0 = (bump(u, push - 0.16, push + 0.2) * 12 - bump(u, 0.86, 1.18) * 10) * (1 + 0.4 * run) * w;
     // (End lag: the body doesn't hit each pose of the hop dead on; it follows a beat behind and
-    // settles, so a landing sinks a touch past and comes back up, and every change eases in.)
+    // settles, so a landing sinks a touch past and comes back up, and every change eases in. Stepped
+    // finely, so it's the same at any frame rate.)
     const dt = Math.min(0.05, Math.max(0, a.dt ?? 0));
-    const F = (st.bnF ??= {});
-    const follow = (key, goal, k, c) => {
-      const f = (F[key] ??= [goal, 0]);
-      for (let n = 0; n < 2; n++) {
-        f[1] += ((goal - f[0]) * k - f[1] * c) * (dt / 2);
-        f[0] += f[1] * (dt / 2);
-      }
-      return f[0];
-    };
-    const tilt = follow('tilt', tilt0, 230, 21);
-    const arc = follow('arc', arc0, 300, 23);
-    const surge = follow('surge', surge0, 260, 28);
-    const gather = follow('gather', gather0, 200, 21);
-    // The spine: tipped, hunched (the back rounded up) or stretched; sitting up, lying, loafing.
+    const fo = follower((st.bnF ??= {}), dt);
+    const tilt = fo('tilt', tilt0, 230, 21);
+    const arc = fo('arc', arc0, 300, 23);
+    const surge = fo('surge', surge0, 260, 28);
+    const gather = fo('gather', gather0, 200, 21);
+    // The spine: tipped, hunched (the back rounded up) or stretched; sitting up, lying, loafing. The loin
+    // (the body's root) carries the lumbar half, the chest the thoracic half.
     let aL = (S.pitch - tilt - (S.hunch + gather) / 2) * D2R;
     let aT = (S.pitch - tilt + (S.hunch + gather) / 2) * D2R;
     aL = lerp(aL, SIT.aL, sit);
@@ -443,40 +512,81 @@ function bunnyRig(kind) {
     pH = lerp(pH, sc(LOAF_H), loaf);
     const pivot = [S.x + surge, -pH - S.hop - arc];
     const at = (p) => add(pivot, spineAt([sc(p[0]), sc(p[1])], aL, aT));
-    // The head, on its short neck, held fairly level; its nose and mouth.
+    const W = {};
+    W.body = { p: pivot, a: aL };
+    W.chest = { p: pivot, a: aT };
+    W.hips = { p: at(HIPS), a: aL };
+    W.withers = { p: at(WITHERS), a: aT };
+    const tr = at(TAIL_IN);
+    const tp = at(P.tail.at);
+    W.tail = { p: tr, a: Math.atan2(tp[1] - tr[1], tp[0] - tr[0]) };
+    W.tailTip = { p: tp, a: W.tail.a };
+    // The neck from its root on the chest to the skull's base, turning with the chest and by `neck`, shared
+    // over its two bones; the head on it, steadier than the body (it rides the hop, tipping a little less than
+    // the back) and a beat behind it, nodding about the skull's base.
     const nb = at(P.neck.base);
-    const na = aT * 0.6 + (P.neck.ang + S.neck) * D2R;
-    const hp = add(nb, [Math.cos(na) * sc(P.neck.len), Math.sin(na) * sc(P.neck.len)]);
-    // (the head steadier than the body: it rides the hop, tipping a little less than the back)
-    // (and the head a beat behind the body again, settling after it)
-    const ha = follow('head', aT * 0.45 + (S.head + S.neck * 0.3 + sit * 30) * D2R + tilt * 0.2 * D2R, 200, 22);
-    const H0 = P.head;
-    const mouth = add(hp, rot([sc(H0.muzzle[0] + 0.6), sc(H0.muzzle[1] + H0.muzzle[3] * 0.85)], ha));
-    const brow = add(hp, rot([sc(H0.skull[2] * 0.95), -sc(H0.skull[3] * 0.2)], ha));
-    // The legs.
+    const turn = aT * 0.6 + S.neck * D2R;
+    const n1a = NECK.a + turn * 0.5;
+    const n2a = NECK.a + turn;
+    const n2 = add(nb, mul(dir(n1a), sc(NECK.len) / 2));
+    const skull = add(n2, mul(dir(n2a), sc(NECK.len) / 2));
+    W.neck1 = { p: nb, a: n1a };
+    W.neck2 = { p: n2, a: n2a };
+    const ha = fo('head', aT * 0.45 + (sit * 30 + tilt * 0.2) * D2R, 200, 22) + fo('nod', (S.head + S.neck * 0.3) * D2R, 200, 22);
+    W.head = { p: skull, a: ha };
+    // (a point given in head units about the head's middle, where it is now)
+    const hpt = (q) => add(skull, rot(scp(sub(q, SKB)), ha));
+    W.jaw = { p: hpt(JAW), a: ha + clamp(S.jaw, 0, 1) * JAW_OPEN };
+    W.nose = { p: hpt(Hd0.nose), a: ha };
+    W.whisk = { p: hpt(WHISK), a: ha };
+    // Each ear's base turns it (perked up or laid back by `ears`, a lop's lifted or flattened; swivelling to
+    // listen; twitching now and then); its two halves hang loose from it on the physics.
+    const twitch = bind ? [0, 0] : a.bnTwitch ?? [0, 0];
+    const swivel = bind ? [0, 0] : a.bnSwivel ?? [0, 0];
+    for (const [side, i, K] of [['near', 0, 'N'], ['far', 1, 'F']]) {
+      const lay = E0.hang ? S.ears * 14 : -Math.max(0, -S.ears) * 62 + Math.max(0, S.ears) * 6;
+      const a1 = ha + (E0.ang + (side === 'far' ? -E0.spread : E0.spread * 0.4) + lay - twitch[i] * 14 + swivel[i]) * D2R;
+      const a2 = a1 + E0.bend * D2R * (E0.hang ? 1 : -1);
+      const root = hpt(E0[side]);
+      const mid = add(root, mul(dir(a1), sc(E0.len[0])));
+      W[`ear${K}0`] = { p: sub(root, mul(dir(a1), sc(EAR_IN))), a: a1 };
+      W[`ear${K}1`] = { p: root, a: a1 };
+      W[`ear${K}2`] = { p: mid, a: a2 };
+      W[`ear${K}Tip`] = { p: add(mid, mul(dir(a2), sc(E0.len[1]))), a: a2 };
+    }
+    // The legs: each foot's place from the hop or the pose, then the leg's bones reaching it by IK.
     const tuck = clamp(S.hop / (hb * 0.5), 0, 1) * (1 - clamp(S.fly, 0, 1));
     const ground = -sc(P.paw.up);
-    const Lg = {};
+    const flat = {};
     for (const [k, L] of Object.entries(legDefs)) {
       const g = steps[k];
       const T = at(L.top);
       // (a lifted foot rides up with the body through the flight, so the legs keep their shape and
       // never dangle; a planted one stays on the ground)
-      let paw = [sc(L.rest[3][0]) + S.x * 0.35 * (1 - w) + g.dx * w, Math.min(ground, ground - g.lift * w - S.hop - (g.v < 0 ? 0 : arc))];
+      // ((Rig 2) its ride eased in after it leaves and out before it lands: it used to switch on and off in
+      // one frame, snapping the foot down onto the ground at every landing)
+      const ride = g.v < 0 ? 0 : arc * smoothstep(Math.min(g.v, 1 - g.v) / 0.25);
+      let paw = [sc(L.rest[3][0]) + S.x * 0.35 * (1 - w) + g.dx * w, Math.min(ground, ground - g.lift * w - S.hop - ride)];
       let a3 = lerp(L.a3, hopSlant(L, g), w);
       if (L.hind && g.v >= 0) {
         // (Through the middle of its swing a hind leg holds a clear pose on the body, never folded
         // away inside the haunch: stretched out long behind as it leaves, the soles back, then swung
         // forward and tucked under the belly, the foot flat, to land; at the very start and end of
         // the swing it's the foot's own path, so it leaves and lands smoothly.)
+        // ((Rig 2) eased in and out of the pose: it used to start and end on a curve with no ease at all, a jolt
+        // up the leg at every lift-off and landing)
         const v = g.v;
-        const b = Math.sin(Math.PI * v) ** 0.7 * w * (1 - sit);
+        const b = smoothstep(Math.min(v, 1 - v) / 0.26) * w * (1 - sit);
         const ext = 1 - smoothstep((v - 0.28) / 0.4);
         const rel = lerp2(add(T, [LH * 0.2, LH * 0.44]), add(T, [-LH * 0.7, LH * 0.38]), ext);
         paw = lerp2(paw, rel, b);
         paw[1] = Math.min(paw[1], ground);
         a3 = lerp(a3, lerp(L.a3 + 0.1, -0.95, ext), b);
       }
+      // ((Rig 2) A hind foot rolls up onto its toes, and trails out behind in the flight, only as far as keeps
+      // the hock clear of the hip, so the leg extends as it pushes: further, the old hop folded the leg shut at
+      // every push-off and the knee whipped round the hip.)
+      if (L.hind && w > 0) a3 = keepReach(T, paw, a3, L.lens[2], (L.lens[0] + L.lens[1]) * 0.6);
       const to = (q, an, k2) => {
         if (!(k2 > 0)) return;
         paw = lerp2(paw, q, k2);
@@ -494,78 +604,68 @@ function bunnyRig(kind) {
       to(L.hind ? [T[0] - LH * 0.92, ground] : [T[0] + LF * 0.9, ground], L.hind ? -1.5 : 1.45, lie);
       // (a loaf: a round lump, the forepaws tucked under the chest, the hind feet under the haunch)
       to(L.hind ? [T[0] + LH * 0.3, ground] : [T[0] + LF * 0.15, ground], L.hind ? L.a3 : -2.2, loaf);
-      const bones = placeLeg(L, T, paw, a3);
-      const flat = g.v < 0 && Math.max(sit, lie, loaf, tuck) < 0.5 ? (L.hind ? 0.05 : 0.2) : 0.55;
-      Lg[k] = { hind: L.hind, ...bones, rot: (a3 - L.a3) * flat, w: L.w };
+      // (the knee forward, the elbow back)
+      // ((control rigs, opt-in) a control rig holding the base places the foot: rig2/smallrig.js heldFoot)
+      const g3 = leg3(T, ...heldFoot(k, paw, a3, S, a, bind), L.lens, L.hind ? 1 : -1);
+      W[`${k}1`] = { p: T, a: g3.a1 };
+      W[`${k}2`] = { p: g3.J1, a: g3.a2 };
+      W[`${k}3`] = { p: g3.J2, a: g3.a3 };
+      W[`${k}Tip`] = { p: g3.P, a: g3.a3 };
+      // (how much a foot's pad turns with its slant: flat to the ground mid-stride, eased in and out of each
+      // landing and lift-off so it never flicks round)
+      const contact = g.v < 0 ? smoothstep(Math.min(g.s, 1 - g.s) / 0.12) : 0;
+      flat[k] = lerp(0.55, L.hind ? 0.05 : 0.2, contact * w * (1 - smoothstep((Math.max(sit, lie, loaf, tuck) - 0.35) / 0.3)));
     }
-    const dF = (Lg.foreN.up - (legDefs.foreN.up + aT)) * 0.5;
-    const dH = (Lg.hindN.up - (legDefs.hindN.up + aL)) * 0.4;
+    return { W, flat };
+  }
+
+  // What the drawing needs, read back off the bones as the engine placed them (the loose ones swung): the body's
+  // shape over the loin and the chest (the shoulder and the haunch following the legs' top bones), the legs, the
+  // head about its middle, the ears, the tail's puff, the whiskers' stir, the jaw.
+  function drawData(F, sol) {
+    const aL = F.A('body');
+    const aT = F.A('chest');
+    const at = (p) => {
+      const q = [sc(p[0]), sc(p[1])];
+      return lerp2(F.pt('body', q), F.pt('chest', q), kOf(p[0]));
+    };
+    const legs = {};
+    for (const [k, L] of Object.entries(legDefs)) {
+      const J2 = F.J(`${k}3`);
+      const P0 = F.J(`${k}Tip`);
+      legs[k] = { hind: L.hind, T: F.J(`${k}1`), J1: F.J(`${k}2`), J2, P: P0, up: F.A(`${k}1`), rot: (Math.atan2(P0[0] - J2[0], P0[1] - J2[1]) - L.a3) * sol.flat[k], w: L.w };
+    }
+    const dF = (legs.foreN.up - (legDefs.foreN.up + aT)) * 0.5;
+    const dH = (legs.hindN.up - (legDefs.hindN.up + aL)) * 0.4;
     const turnAbout = (q, c, an) => add(c, rot([q[0] - c[0], q[1] - c[1]], an));
     const bodyPt = (p) => {
       let q = at(p);
-      if (p[2]) q = lerp2(q, turnAbout(q, Lg.foreN.T, dF), p[2]);
-      if (p[3]) q = lerp2(q, turnAbout(q, Lg.hindN.T, dH), p[3]);
+      if (p[2]) q = lerp2(q, turnAbout(q, legs.foreN.T, dF), p[2]);
+      if (p[3]) q = lerp2(q, turnAbout(q, legs.hindN.T, dH), p[3]);
       return q;
     };
-    // The ears: two springs each (the base, then the tip), swinging with the head's turn and the
-    // body's rise and fall, the tip a beat behind; up or laid back by `ears`; twitching now and then.
-    const E0 = P.ears;
-    const bob = (st.bnBob ??= { py: pivot[1], vy: 0, last: ha });
-    const vy = dt > 0 ? (pivot[1] - bob.py) / dt : 0;
-    const ay0 = dt > 0 ? (vy - bob.vy) / dt : 0;
-    // (the rise and fall felt smoothly, never as a jolt)
-    bob.ay = (bob.ay ?? 0) + (clamp(ay0, -1600, 1600) - (bob.ay ?? 0)) * Math.min(1, dt * 14);
-    const ay = bob.ay;
-    const spin = dt > 0 ? (ha - bob.last) / dt : 0;
-    // (its speeding up and slowing down, felt smoothly: setting off, the ears and the tail swing
-    // back; stopping, they swing on forward and settle)
-    const vx = (st.bnV ?? 0) + (dt > 0 ? (surge - (bob.sx ?? surge)) / dt : 0);
-    bob.sx = surge;
-    const ax0 = dt > 0 ? (vx - (bob.vx ?? vx)) / dt : 0;
-    bob.vx = vx;
-    bob.ax = (bob.ax ?? 0) + (clamp(ax0, -1600, 1600) - (bob.ax ?? 0)) * Math.min(1, dt * 10);
-    const ax = bob.ax;
-    bob.py = pivot[1];
-    bob.vy = vy;
-    bob.last = ha;
-    // (the hop sweeps the ears back as it launches and flops them forward as it lands, the tips a
-    // beat behind; hanging ears swing out and back)
-    const sweep = (x) => (bump(x, push - 0.04, push + 0.3) * 16 - bump(x, 0.9, 1.2) * 13) * w * (1 + 0.5 * run);
-    const swBase = sweep(u) * (E0.hang ? -0.7 : 1);
-    const swTip = sweep(u - 0.06) * (E0.hang ? -0.9 : 1.3);
+    const ha = F.A('head');
+    const hpt = (q) => F.pt('head', scp(sub(q, SKB)));
     const ears = {};
-    for (const [side, i] of [['near', 0], ['far', 1]]) {
-      const es = (st.bnEar ??= [{ a: 0, v: 0, b: 0, w: 0 }, { a: 0, v: 0, b: 0, w: 0 }])[i];
-      const tw = (a.bnTwitch ?? [0, 0])[i];
-      // (for upright ears `ears` + perks them up and forward, - lays them back along the back; for
-      // hanging ears it lifts or flattens them a little)
-      const lay = E0.hang ? S.ears * 14 : -Math.max(0, -S.ears) * 62 + Math.max(0, S.ears) * 6;
-      const swivel = (a.bnSwivel ?? [0, 0])[i];
-      const goal = (E0.ang + (side === 'far' ? -E0.spread : E0.spread * 0.4) + lay - tw * 14 + swivel - swBase) * D2R;
-      const force = ay * 0.0016 * (E0.hang ? -1 : 1) + spin * 0.08 - ax * 0.0012;
-      for (let n = 0; n < 2; n++) {
-        es.v += (-es.a * 130 - es.v * 13 + force) * (dt / 2);
-        es.a += es.v * (dt / 2);
-        es.w += (-es.b * 95 - es.w * 10 + force * 1.5 - es.v * 2.5) * (dt / 2);
-        es.b += es.w * (dt / 2);
-      }
-      es.a = clamp(es.a, -0.6, 0.6);
-      es.b = clamp(es.b, -0.8, 0.8);
-      const root = add(hp, rot(E0[side].map(sc), ha));
-      const a1 = ha + goal + es.a;
-      const a2 = a1 + (E0.bend * D2R) * (E0.hang ? 1 : -1) + es.b - (swTip - swBase) * D2R;
-      const mid = add(root, [Math.cos(a1) * sc(E0.len[0]), Math.sin(a1) * sc(E0.len[0])]);
-      const tip = add(mid, [Math.cos(a2) * sc(E0.len[1]), Math.sin(a2) * sc(E0.len[1])]);
-      ears[side] = { root, mid, tip, a1, a2 };
-    }
-    // The tail: a puff on a spring, bouncing as it lands.
-    const tl = (st.bnTail ??= { y: 0, v: 0, x: 0, u: 0 });
-    tl.v += (-tl.y * 200 - tl.v * 13 + ay * 0.004) * dt;
-    tl.y = clamp(tl.y + tl.v * dt, -sc(1.6), sc(1.6));
-    tl.u += (-tl.x * 180 - tl.u * 13 - ax * 0.003) * dt;
-    tl.x = clamp(tl.x + tl.u * dt, -sc(1.4), sc(1.4));
-    const tail = add(bodyPt(P.tail.at), [tl.x, tl.y]);
-    return { pivot, aL, aT, at, bodyPt, legs: Lg, nb, hp, ha, mouth, brow, jaw: clamp(S.jaw, 0, 1), ears, tail };
+    for (const [side, K] of [['near', 'N'], ['far', 'F']]) ears[side] = { root: F.J(`ear${K}1`), mid: F.J(`ear${K}2`), tip: F.J(`ear${K}Tip`), a1: F.A(`ear${K}1`), a2: F.A(`ear${K}2`) };
+    return {
+      F,
+      pivot: F.J('body'),
+      aL,
+      aT,
+      at,
+      bodyPt,
+      legs,
+      nb: F.J('neck1'),
+      hp: hpt([0, 0]),
+      ha,
+      mouth: hpt([Hd0.muzzle[0] + 0.6, Hd0.muzzle[1] + Hd0.muzzle[3] * 0.85]),
+      brow: hpt([Hd0.skull[2] * 0.95, -Hd0.skull[3] * 0.2]),
+      jaw: clamp(wrapPi(F.A('jaw') - ha) / JAW_OPEN, 0, 1),
+      ears,
+      tail: F.J('tailTip'),
+      whisk: wrapPi(F.A('whisk') - ha),
+    };
   }
 
   // ---------- Drawing ----------
@@ -730,7 +830,12 @@ function bunnyRig(kind) {
     ctx.moveTo(sc(nx - nr * 0.7), sc(lipY + nr * 1.3));
     ctx.quadraticCurveTo(sc(nx - nr * 0.3), sc(lipY + nr * 2.1 + sk.jaw * 1.2), sc(nx + nr * 0.2), sc(lipY + nr * 1.7));
     ctx.stroke();
+    // ((Rig 2) the whiskers on their own loose bone, stirring about their root as the head moves)
+    ctx.save();
     ctx.globalAlpha *= 0.6;
+    ctx.translate(sc(WHISK[0]), sc(WHISK[1]));
+    ctx.rotate(sk.whisk);
+    ctx.translate(-sc(WHISK[0]), -sc(WHISK[1]));
     for (let i = 0; i < (Hd.whiskers ?? 0); i++) {
       const y0 = my + mry * (-0.15 + i * 0.3);
       ctx.beginPath();
@@ -738,7 +843,7 @@ function bunnyRig(kind) {
       ctx.quadraticCurveTo(sc(mx + mrx * 1.4), sc(y0 - 0.5 + i * 0.5), sc(mx + mrx * 2.2), sc(y0 - 0.2 + i * 1));
       ctx.stroke();
     }
-    ctx.globalAlpha /= 0.6;
+    ctx.restore();
     ctx.beginPath();
     ctx.moveTo(sc(srx * 0.05), sc(-sry * 0.1));
     ctx.quadraticCurveTo(sc(srx * 0.42), sc(-sry * 0.24), sc(srx * 0.74), sc(-sry * 0.05));
@@ -968,7 +1073,10 @@ function bunnyRig(kind) {
     live('head', drawHead),
     live('earN', (ctx, a, mode) => drawEar(ctx, a, mode, 'near')),
   ];
-  const parts = [...seq.map((p) => ({ name: p.name, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a) => p.draw(ctx, a, 'line') })), ...seq.map((p) => ({ name: `${p.name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a) => p.draw(ctx, a, 'fill') }))];
+  // (Rig 2) The bones first (they carry no picture), then the drawing in two passes over them, every outline
+  // first ('<'), then every fill ('>'), so only the body's outer edge keeps a line.
+  const layer = (mode, mark) => seq.map((p) => ({ name: `${p.name}${mark}`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a) => a.bk?.F && p.draw(ctx, a, mode) }));
+  const parts = [...boneParts(BONES), ...layer('line', '<'), ...layer('fill', '>')];
   const rig = makeRig({
     w: Math.ceil(bodyLen * 2.4 + sc(34)),
     h: Math.ceil(H * 1.4 + sc(earTall)),
@@ -988,13 +1096,27 @@ function bunnyRig(kind) {
       const odo = m.odo ?? 0;
       const raw = Math.min(400, Math.abs(odo - (st.bnOdo ?? odo)) / dt);
       st.bnOdo = odo;
-      st.bnV = (st.bnV ?? 0) + (raw - (st.bnV ?? 0)) * Math.min(1, dt * 5);
+      // ((Rig 2) eased by the clock, not the frame, and the stride's phase stepped on the frame's average pace,
+      // so the hop keeps its timing at any frame rate)
+      const v0 = st.bnV ?? 0;
+      const r0 = st.bnRun ?? 0;
+      st.bnV = v0 + (raw - v0) * (1 - Math.exp(-dt * 5));
       const v = st.bnV;
       const runGoal = a.moving ? clamp((v - walkSpeed * 1.3) / (walkSpeed * 0.6), 0, 1) : 0;
-      st.bnRun = (st.bnRun ?? 0) + (runGoal - (st.bnRun ?? 0)) * Math.min(1, dt * 4);
-      st.bnU = ((st.bnU ?? 0) + (v / cycle(st.bnRun)) * dt) % 1;
+      st.bnRun = r0 + (runGoal - r0) * (1 - Math.exp(-dt * 4));
+      st.bnU = ((st.bnU ?? 0) + ((v0 / cycle(r0) + v / cycle(st.bnRun)) / 2) * dt) % 1;
+      // ((Rig 2) the rest pose the bones are placed on: standing square, nothing moving)
+      if (m.pose === 'bind') {
+        st.bnActive = false;
+        a.bnMove = null;
+        return Object.fromEntries(CH.map((c) => [c, 0]));
+      }
+      const [mv, mt, anticW] = moveNow(m, a, st);
       // Sitting about: breathing quick and light, a slow look round now and then, each ear turning
       // on its own, the nose twitching (drawn), now and then sitting up to look.
+      // ((Rig 2) The fidgets wait until it has stood still a moment after moving or a move, then fade in, so
+      // its loose parts come to rest first.)
+      const fidget = smoothstep((stillFor(st, a.moving || Boolean(mv) || m.hp <= 0, a.now ?? 0) - 1.2) / 0.8);
       const breath = Math.sin(t * 2.6);
       const rnd = (n) => {
         const q = Math.sin(n * 12.9898 + (m.uid % 97) * 78.233) * 43758.5453;
@@ -1002,23 +1124,22 @@ function bunnyRig(kind) {
       };
       const blk = Math.floor(t / 4.6);
       const turn = smoothstep(((t / 4.6) % 1) / 0.2);
-      const look = lerp(rnd(blk - 1), rnd(blk), turn) * 2 - 1;
-      a.bnTwitch = [hold(t % 5.1, 2, 2.06, 2.14, 2.36), hold(t % 6.7, 3.1, 3.16, 3.24, 3.46)];
+      const look = (lerp(rnd(blk - 1), rnd(blk), turn) * 2 - 1) * fidget;
+      a.bnTwitch = [hold(t % 5.1, 2, 2.06, 2.14, 2.36) * fidget, hold(t % 6.7, 3.1, 3.16, 3.24, 3.46) * fidget];
       // (each ear turning on its own, listening: a new way every few seconds, eased round to it)
       const ear = (i, per) => {
         const b2 = Math.floor(t / per);
         return lerp(rnd(b2 * 3 + i * 17 - 3), rnd(b2 * 3 + i * 17), smoothstep(((t / per) % 1) / 0.25)) * 2 - 1;
       };
-      a.bnSwivel = [ear(0, 3.3) * 14, ear(1, 4.1) * 16];
+      a.bnSwivel = [ear(0, 3.3) * 14 * fidget, ear(1, 4.1) * 16 * fidget];
       // (now and then it sits up a little to look round, ears up, then settles)
-      const peek = hold(t % 11, 6, 6.6, 8.2, 8.9);
+      const peek = hold(t % 11, 6, 6.6, 8.2, 8.9) * fidget;
       const idle = {
         x: 0, lift: breath * 0.12, hop: 0, pitch: -peek * 6, hunch: 4 + breath * 0.6 - peek * 6, crouch: 0, sit: peek * 0.35, lie: 0, loaf: 0, fly: 0, kick: 0, stamp: 0, paws: 0,
         neck: look * 3 - peek * 8, head: look * 3 + peek * 4, jaw: 0, ears: 0.3 + peek * 0.5,
       };
       const r = st.bnRun;
       const walk = { ...idle, pitch: 0, sit: 0, hunch: 0, neck: -2, head: 2, ears: 0.15 - r * 0.45 };
-      const [mv, mt, anticW] = moveNow(m, a, st);
       const base = {};
       for (const c of CH) base[c] = idle[c] * (1 - a.walkW) + walk[c] * a.walkW;
       base.x /= H;
@@ -1036,20 +1157,32 @@ function bunnyRig(kind) {
       res.hop = out.hop * H;
       return res;
     },
-    under: (ctx, m, a, S) => {
-      a.bk = skeleton(S, a);
+    // ((Rig 2) each frame: where every bone goes, handed to the engine as each one's place on its parent; the
+    // engine places them all (swinging the loose ones), and the drawing reads them back)
+    under: (ctx, m, a, S, matOf) => {
+      const st = (a.mo.rig ??= {});
+      const sol = solve(S, a, st, m.pose === 'bind');
+      a.bk = { L: localOf(BONES, sol.W) };
+      Object.assign(a.bk, drawData(frameOf(matOf, BONES), sol));
+      if (m.r2draw) m.r2draw(ctx, { m, a, S, matOf, F: a.bk.F, layer: 'under' });
     },
     parts,
-    fx: (ctx, m, a) => drawFx(ctx, m, a),
+    fx: (ctx, m, a, S, matOf) => {
+      drawFx(ctx, m, a);
+      if (m.r2draw) m.r2draw(ctx, { m, a, S, matOf, F: a.bk.F, layer: 'over' });
+      if (m.r2show) drawBones(ctx, BONES, a.bk.F, { loose: LOOSE });
+    },
   });
   const still = () => ({ w: Math.ceil(bodyLen * 2.4 + sc(34)), h: Math.ceil(H * 1.4 + sc(earTall)), res: 3, shapes: [E(bodyLen * 1.2, H * 1.4 + sc(earTall) - hb, bodyLen * 0.5, sc(8.5), C.base), E(bodyLen * 1.2 + sc(10), H * 1.4 + sc(earTall) - hb - sc(14), sc(P.head.skull[2]), sc(P.head.skull[3]), C.base)] });
-  return { rig, still, stride, speed: walkSpeed, H: H + sc(earTall * 0.6), w: Math.round(bodyLen * 1.4), h: Math.round(H * 1.1), moves: P.moves };
+  // ((control rigs) what the studio's control rig reads)
+  const r2 = smallCtrlInfo({ family: 'bunny', CH, solve: (S, a) => solve(S, a, {}, false), H, legs: Object.keys(legDefs) });
+  return { rig, still, stride, speed: walkSpeed, H: H + sc(earTall * 0.6), w: Math.round(bodyLen * 1.4), h: Math.round(H * 1.1), moves: P.moves, r2 };
 }
 
 export const BUNNY_ARTS = {};
 export const BUNNY_DEFS = {};
 for (const kind of BUNNY_KINDS) {
   const r = bunnyRig(kind);
-  BUNNY_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
+  BUNNY_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig, r2: r.r2 };
   BUNNY_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, beast: true, moves: r.moves };
 }

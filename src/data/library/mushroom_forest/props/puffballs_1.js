@@ -1,0 +1,33 @@
+// Puffballs: a saved item of the art library's Mushroom forest theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "puffballs_1",
+  light: -116,
+  name: "Puffballs",
+  cat: "Mushrooms",
+  rests: "floor",
+  layer: "mid",
+  main: "mushroom_cream",
+  accent: "mushroom_moss",
+  contact: {"w":44,"a":0.24},
+  size: [48,25],
+  detail: 11,
+  season: "all",
+  tags: ["mushrooms","puffballs","mushroom forest","gather","puff"],
+  theme: "mushroom_forest",
+  family: "puffballs",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Moss","type":"path","pts":[[22.9,-1.4],[21,0],[14.8,0.6],[4.7,0.6],[-4.6,0.6],[-13.7,0.6],[-20.4,-0.1],[-23,-1.4],[-20.1,-2.7],[-13.3,-3.7],[-4.4,-4],[4.7,-4.2],[13.8,-3.8],[21,-2.8]],"ramp":"mushroom_moss","tone":1,"shade":0.45,"rim":0.45,"texture":"leaves","seed":65},
+    {"id":"s2","name":"Puffball","type":"path","pts":[[-4.8,-4.9],[-5.4,-2.9],[-6.7,-1.2],[-8.8,-0.1],[-11.2,-0.2],[-13.4,-1.1],[-14.8,-2.8],[-15.4,-4.9],[-14.9,-6.9],[-13.2,-8.4],[-11.2,-9.5],[-8.8,-9.7],[-6.7,-8.5],[-5.2,-6.9]],"ramp":"mushroom_cream","tone":0.5,"shade":0.6,"rim":0.5,"gloss":0.35,"texture":"speckle","seed":35,"cast":0.4},
+    {"id":"s3","name":"Puff top","type":"ellipse","e":{"cx":-10.5,"cy":-8.4,"rx":1.6,"ry":0.9},"ramp":"mushroom_cream","tone":1.4,"shade":0.2,"outline":false,"clip":"s2"},
+    {"id":"s4","name":"Puffball","type":"path","pts":[[12.5,-7.6],[11.7,-4.3],[9.3,-1.7],[5.9,-0.4],[2.2,-0.4],[-1.2,-1.8],[-3.8,-4.2],[-4.7,-7.6],[-3.8,-10.9],[-1.4,-13.5],[2.1,-14.9],[5.9,-14.8],[9.3,-13.4],[11.6,-10.8]],"ramp":"mushroom_cream","tone":0.5,"shade":0.6,"rim":0.5,"gloss":0.35,"texture":"speckle","seed":75,"cast":0.4},
+    {"id":"s5","name":"Puff top","type":"ellipse","e":{"cx":3.2,"cy":-13,"rx":2.5,"ry":1.3},"ramp":"mushroom_cream","tone":1.4,"shade":0.2,"outline":false,"clip":"s4"},
+    {"id":"s6","name":"Puffball","type":"path","pts":[[19.3,-3.8],[18.8,-2.2],[17.6,-1],[15.9,-0.3],[14.1,-0.3],[12.5,-1],[11.3,-2.2],[10.8,-3.8],[11.2,-5.4],[12.3,-6.7],[14.1,-7.4],[15.9,-7.4],[17.6,-6.7],[18.6,-5.3]],"ramp":"mushroom_cream","tone":0.5,"shade":0.6,"rim":0.5,"gloss":0.35,"texture":"speckle","seed":7,"cast":0.4},
+    {"id":"s7","name":"Puff top","type":"ellipse","e":{"cx":14.6,"cy":-6.5,"rx":1.3,"ry":0.7},"ramp":"mushroom_cream","tone":1.4,"shade":0.2,"outline":false,"clip":"s6"},
+    {"id":"s8","name":"Soft puff","type":"ellipse","e":{"cx":6,"cy":-20,"rx":4,"ry":3},"ramp":"cream","tone":0.1,"shade":0,"alpha":0.55,"blur":1.2,"outline":false},
+    {"id":"s9","name":"Grass","type":"path","pts":[[-22,0],[-22.2,-4.8],[-19.3,-1.2],[-17.8,-6.7],[-16.7,-1.3],[-12.9,-4.4],[-14,0]],"sharp":[0,1,3,5,6],"ramp":"mushroom_moss","tone":0.75,"shade":0.55,"rim":0.4,"cast":0.25},
+    {"id":"s10","name":"Fern sprig","type":"path","pts":[[21.1,-0.7],[19.6,-2.5],[17.8,-4.1],[15.9,-5.5],[13.9,-6.5],[13.5,-6],[15.2,-4.6],[16.7,-3],[17.9,-1.2],[18.9,0.7]],"sharp":[4],"ramp":"mushroom_moss","tone":0.9,"shade":0.5,"rim":0.4,"texture":"leaves","seed":39},
+    {"id":"s11","name":"Fern sprig","type":"path","pts":[[21.2,0.5],[21.8,-1.6],[22.7,-3.5],[23.9,-5.4],[25.3,-7.1],[24.9,-7.5],[23.1,-6.1],[21.4,-4.4],[20,-2.5],[18.8,-0.5]],"sharp":[4],"ramp":"mushroom_moss","tone":0.9,"shade":0.5,"rim":0.4,"texture":"leaves","seed":9},
+  ],
+};

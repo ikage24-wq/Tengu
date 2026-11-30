@@ -1,0 +1,33 @@
+// Wave pool beach: a saved prop of the art library's Water park theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "pooledge_3",
+  name: "Wave pool beach",
+  theme: "water_park",
+  family: "pooledge",
+  seed: 3,
+  params: {"style":"beach"},
+  cat: "Pool",
+  tags: ["pool","water","edge","beach"],
+  season: "all",
+  size: [75,24],
+  detail: 9,
+  rests: "floor",
+  layer: "mid",
+  hint: "wave pool beach, water park",
+  main: "water_park_tile",
+  accent: "water_park_steel",
+  light: -115,
+  contact: {"w":68,"a":0.2},
+  shapes: [
+    {"id":"s1","name":"Beach slope","type":"path","pts":[[-34,-14],[-8,-12],[14,-6],[34,-2],[34,0],[-34,0]],"sharp":[3,4,5],"ramp":"water_park_sand","tone":0.8,"shade":0.6,"rim":0.35,"texture":"speckle","seed":46,"cast":0.25},
+    {"id":"s2","name":"Shallow water","type":"path","pts":[[-6,-11],[14,-5.4],[34,-1.6],[34,0],[-6,0]],"sharp":[2,3,4],"ramp":"water_park_aqua","tone":0.6,"shade":0.3,"alpha":0.7,"gloss":0.4,"outline":false},
+    {"id":"s3","name":"Foam","type":"path","pts":[[-6.2,-9.9],[-4.1,-9.5],[-1.2,-9],[1.6,-8.2],[4.5,-6.9],[7.4,-5.3],[9.5,-4.2],[10.2,-4.1],[11,-4.7],[11,-5.6],[10.5,-6.2],[8.4,-7.3],[5.4,-8.9],[2.4,-10.2],[-0.7,-11.1],[-3.7,-11.7],[-5.8,-12.1],[-6.5,-12],[-7.1,-11.2],[-6.8,-10.3]],"ramp":"cream","tone":0.05,"shade":0.2,"outline":false},
+    {"id":"s4","name":"Foam","type":"path","pts":[[7.8,-5.7],[10.1,-5.3],[13.4,-4.6],[16.6,-3.7],[19.9,-2.3],[23.2,-0.6],[25.5,0.6],[26.2,0.7],[27,0.1],[27,-0.8],[26.5,-1.4],[24.2,-2.6],[20.8,-4.3],[17.4,-5.7],[13.9,-6.7],[10.6,-7.4],[8.2,-7.9],[7.5,-7.8],[6.9,-7],[7.1,-6.1]],"ramp":"cream","tone":0.05,"shade":0.2,"outline":false},
+    {"id":"s5","name":"Shell","type":"path","pts":[[-22,-13.7],[-24.1,-15.8],[-23.5,-17.3],[-22,-17.8],[-20.5,-17.3],[-19.9,-15.8]],"sharp":[0],"ramp":"water_park_coral","tone":0.6,"shade":0.4,"rim":0.4,"gloss":0.25,"cast":0.25},
+    {"id":"s6","name":"Shell rib","type":"line","pts":[[-22,-13.8],[-23.6,-17.3]],"ramp":"water_park_coral","tone":1.5,"w":0.6,"clip":"s5"},
+    {"id":"s7","name":"Shell rib","type":"line","pts":[[-22,-13.8],[-22.6,-17.3]],"ramp":"water_park_coral","tone":1.5,"w":0.6,"clip":"s5"},
+    {"id":"s8","name":"Shell rib","type":"line","pts":[[-22,-13.8],[-21.4,-17.3]],"ramp":"water_park_coral","tone":1.5,"w":0.6,"clip":"s5"},
+    {"id":"s9","name":"Shell rib","type":"line","pts":[[-22,-13.8],[-20.4,-17.3]],"ramp":"water_park_coral","tone":1.5,"w":0.6,"clip":"s5"},
+  ],
+};

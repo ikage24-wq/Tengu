@@ -1,0 +1,33 @@
+// Tulip pot (Sample: garden nook): a prop drafted by its generator (pot, seed 2) and kept in Tengu Studio's Library tool
+// (docs/library.md). The studio writes this file (never by hand).
+export default {
+  id: "pot_2_winter",
+  light: -115,
+  name: "Tulip pot",
+  cat: "Plants",
+  rests: "floor",
+  layer: "mid",
+  main: "apricot",
+  accent: "cream",
+  contact: { w: 22.8, a: 0.32 },
+  shapes: [
+    { id: "s1", name: "Pot", type: "path", pts: [[0, 0], [-5.6, 0], [-6.4, -1.4], [-9.1, -15], [0, -15]], sharp: [1], mirror: true, ramp: "main", tone: 1, shade: 0.6, rim: 0.4, gloss: 0.25, seed: 41 },
+    { id: "s2", name: "Rim", type: "path", pts: [[0, -14.5], [-11.2, -14.5], [-11.8, -17], [-11.3, -19.4], [0, -19.4]], mirror: true, ramp: "main", tone: 0.75, shade: 0.5, rim: 0.5, gloss: 0.2, cast: 0.45 },
+    { id: "s3", name: "Soil", type: "ellipse", e: { cx: 0, cy: -18.8, rx: 9.7, ry: 1.6 }, ramp: "timber", tone: 3, shade: 0, outline: false, clip: "s2" },
+    { id: "s4", name: "Evergreen sprig", type: "path", pts: [[-1.2, -18.3], [-3.3, -19.3], [-5.3, -21.2], [-6.3, -23.6], [-6.6, -26], [-3.5, -25.2], [-1.3, -23.3], [-0.8, -20.8]], ramp: "mint", tone: 1.9, shade: 0.5, rim: 0.3, cast: 0.3 },
+    { id: "s5", name: "Evergreen sprig", type: "path", pts: [[1.2, -18.3], [1.4, -20.7], [2.5, -23.1], [4.4, -24.9], [6.6, -26], [6.9, -22.9], [5.9, -20.2], [3.7, -18.8]], ramp: "mint", tone: 1.9, shade: 0.5, rim: 0.3, cast: 0.3 },
+    { id: "s6", name: "Berry", type: "ellipse", e: { cx: 1.4, cy: -23.9, rx: 1.9, ry: 1.8 }, ramp: "petal", tone: 1.6, shade: 0.4, gloss: 0.6, cast: 0.4 },
+    { id: "s7", name: "Snow on the soil", type: "path", pts: [[0, -20.3], [-4.4, -20.9], [-11.1, -19.7], [-11.5, -17.9], [0, -17.7]], mirror: true, ramp: "cream", tone: 0.15, shade: 0.3, rim: 0.5, cast: 0.25 },
+    { id: "s8", name: "Snow on the rim", type: "path", pts: [[0, -19.5], [-11.4, -19.2], [-12.1, -17.2], [-11.1, -16.3], [-5.9, -17.3], [0, -16.9]], mirror: true, ramp: "cream", tone: 0.1, shade: 0.25, rim: 0.4, gloss: 0.2 },
+  ],
+  theme: "_sample",
+  tags: ["plant", "flowers", "pot", "garden", "breakable", "tulip"],
+  season: "winter",
+  family: "pot",
+  seed: 2,
+  params: { h: 18.7, w: 1.06, flare: 0.09, blooms: 4.65, leaves: 3.94, bloom: "tulip", size: 3.37, pot: "apricot", flower: "cream", band: false },
+  variantOf: "pot_2",
+  size: [29, 32],
+  detail: 8,
+  moves: { kind: "breakable", breakAt: 60 },
+};

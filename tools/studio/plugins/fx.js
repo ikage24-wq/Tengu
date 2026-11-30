@@ -12,7 +12,7 @@ import { MANIFEST } from '../../../src/audio/manifest.js';
 import { sfx } from '../../../src/audio/sfx.js';
 import { unlock } from '../../../src/audio/engine.js';
 import { section, slider, toggle, picker, button, buttons, note, facts, text, h } from '../core/ui.js';
-import { fxRecipe, particlePreset, ELEMENTS, SIZES, SHAPES, PARTICLES } from '../core/fxgen.js';
+import { fxRecipe, particlePreset, ELEMENTS, SIZES, SHAPES, PARTICLES, NEW_KINDS } from '../core/fxgen.js';
 
 const copy = (v) => structuredClone(v);
 // Every sound the game can play by name (its recipes and its recorded library).
@@ -46,6 +46,11 @@ const NEW_LAYER = {
   motes: { n: 8, s0: 3.6, s1: 3, a0: 0.9, a1: 0.7, spread0: 4, spread1: 26, rise: 10, sway: 5, color: '#ffe9a8', core: '#fffbe8', seed: 1 },
   feathers: { n: 4, s0: 3.6, s1: 3.2, a0: 1, a1: 0.9, spread0: 2, spread1: 20, rise: 2, fall: 30, sway: 9, color: '#fffaf2', core: '#d8cfe6', seed: 1 },
 };
+// (the painter's newer kinds, made for the art library: their names and starting layers)
+for (const [k, v] of Object.entries(NEW_KINDS)) {
+  KIND_NAMES[k] = v.name;
+  NEW_LAYER[k] = v.layer;
+}
 // Whole effects to start from.
 const TEMPLATES = {
   hit: { name: 'Soft hit', dur: 0.45, layers: [

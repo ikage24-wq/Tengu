@@ -1,0 +1,7 @@
+// Dew glints: a saved item of the art library's Fairy glade theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "fairy_dew_glints", "name": "Dew glints", "dur": 4, "theme": "fairy_glade", "tags": [ "dew", "morning" ], "cat": "ambient", "element": "water", "size": "big", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Glints", "kind": "sparkles", "t0": 0, "t1": 4, "x": 0, "y": -6, "s0": 6, "s1": 6, "a0": 1, "a1": 0.3, "color": "#d8f0ff", "core": "#ffffff", "n": 4, "seed": 7, "spread0": 30, "spread1": 100, "rise": 2, "fall": 0, "sway": 6, "swayHz": 0.8, "stagger": 0.55, "squash": 0.3, "ease": "linear" }, 
+    { "id": "l2", "name": "Glints (between)", "kind": "sparkles", "t0": -2, "t1": 2, "x": 0, "y": -6, "s0": 6, "s1": 6, "a0": 1, "a1": 0.3, "color": "#d8f0ff", "core": "#ffffff", "n": 4, "seed": 57, "spread0": 30, "spread1": 100, "rise": 2, "fall": 0, "sway": 6, "swayHz": 0.8, "stagger": 0.55, "squash": 0.3, "ease": "linear" }, 
+    { "id": "l3", "name": "Glints (between)", "kind": "sparkles", "t0": 2, "t1": 6, "x": 0, "y": -6, "s0": 6, "s1": 6, "a0": 1, "a1": 0.3, "color": "#d8f0ff", "core": "#ffffff", "n": 4, "seed": 57, "spread0": 30, "spread1": 100, "rise": 2, "fall": 0, "sway": 6, "swayHz": 0.8, "stagger": 0.55, "squash": 0.3, "ease": "linear" } ] };

@@ -1,0 +1,7 @@
+// Drifting spores: a saved item of the art library's Mushroom forest theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "mushroom_spores", "name": "Drifting spores", "dur": 6, "theme": "mushroom_forest", "tags": [ "spores", "cosy" ], "cat": "ambient", "element": "nature", "size": "big", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Warm spores", "kind": "motes", "t0": 0, "t1": 6, "x": 0, "y": -20, "s0": 3.6, "s1": 3.6, "a0": 0.85, "a1": 0.5, "color": "#ffd8a0", "core": "#fffbe8", "n": 12, "seed": 3, "spread0": 27, "spread1": 90, "rise": 30, "fall": 0, "sway": 9, "swayHz": 0.4, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l2", "name": "Warm spores (between)", "kind": "motes", "t0": -3, "t1": 3, "x": 0, "y": -20, "s0": 3.6, "s1": 3.6, "a0": 0.85, "a1": 0.5, "color": "#ffd8a0", "core": "#fffbe8", "n": 12, "seed": 53, "spread0": 27, "spread1": 90, "rise": 30, "fall": 0, "sway": 9, "swayHz": 0.4, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l3", "name": "Warm spores (between)", "kind": "motes", "t0": 3, "t1": 9, "x": 0, "y": -20, "s0": 3.6, "s1": 3.6, "a0": 0.85, "a1": 0.5, "color": "#ffd8a0", "core": "#fffbe8", "n": 12, "seed": 53, "spread0": 27, "spread1": 90, "rise": 30, "fall": 0, "sway": 9, "swayHz": 0.4, "stagger": 0.55, "squash": 0.5, "ease": "linear" } ] };

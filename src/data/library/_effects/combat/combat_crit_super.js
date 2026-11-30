@@ -1,0 +1,31 @@
+// Critical hit (super): a shared effect in the art library (docs/library.md "Effects"), first drafted by ./gen.js (family
+// crit, seed 2) and saved; painted by render/madefx.js. Nothing plays it until the player adds it.
+export default {
+  id: 'combat_crit_super',
+  name: 'Critical hit (super)',
+  dur: 1.21,
+  theme: 'shared',
+  group: 'combat',
+  cat: 'impact',
+  size: 'big',
+  loop: false,
+  tags: ['combat', 'crit', 'super'],
+  family: 'crit',
+  seed: 2,
+  opts: { size: 'super' },
+  layers: [
+    { id: 'l1', name: 'Flash', kind: 'flash', t0: 0, t1: 0.19, s0: 1, s1: 1, a0: 0.16, a1: 0, color: '#fffbe8' },
+    { id: 'l2', name: 'Sunburst', kind: 'star', t0: 0, t1: 1.21, y: -22, n: 10, s0: 18, s1: 40, a0: 0.5, a1: 0, r0: 0, r1: 40, ease: 'smooth', color: '#fff2c0', core: '#ffffff' },
+    { id: 'l3', name: 'Burst', kind: 'star', t0: 0, t1: 0.51, y: -22, n: 8, s0: 10.2, s1: 51, a0: 1, a1: 0, r1: 15, color: '#ffd66b', core: '#fffbe8' },
+    { id: 'l4', name: 'Cut 1', kind: 'thrust', t0: 0, t1: 0.51, x: -30.6, y: -22, r0: 35, s0: 61.2, s1: 64.6, a0: 1, a1: 1, fadeOut: 0.3, thick: 6.8, sweep: 1.8, len: 0.7, color: '#ffb8d0', core: '#fffbe8', ease: 'out' },
+    { id: 'l5', name: 'Cut 2', kind: 'thrust', t0: 0.07, t1: 0.58, x: -30.6, y: -22, r0: -35, s0: 61.2, s1: 64.6, a0: 1, a1: 1, fadeOut: 0.3, thick: 6.8, sweep: 1.8, len: 0.7, color: '#ffb8d0', core: '#fffbe8', ease: 'out' },
+    { id: 'l6', name: 'Ring', kind: 'ring', t0: 0.05, t1: 0.73, y: -22, s0: 6.8, s1: 51, a0: 0.95, a1: 0, thick: 8.5, color: '#ffd66b', core: '#fffbe8' },
+    { id: 'l7', name: 'Shards', kind: 'shards', t0: 0.02, t1: 0.67, y: -22, n: 10, s0: 10.2, s1: 51, a0: 1, a1: 0, thick: 5.95, color: '#ffb8d0', seed: 38 },
+    { id: 'l8', name: 'Stars', kind: 'icons', t0: 0.07, t1: 1.21, y: -22, n: 9, s0: 3.6, s1: 3, a0: 1, a1: 0.5, spread0: 4, spread1: 54.4, spin: 1, shape: 'star', colors: ['#ffd66b', '#ffb8d0', '#fff2c0'], core: '#fffbe8', seed: 34 },
+    { id: 'l9', name: 'Word', kind: 'text', t0: 0.05, t1: 1.21, y: -66.2, dy: -8, s0: 6, s1: 12.4, a0: 1, a1: 1, fadeOut: 0.3, ease: 'pop', text: 'CRIT!', wave: 2, waveK: 2, color: '#ff9eb8', core: '#fff4f8' },
+    { id: 'l10', name: 'Second ring', kind: 'ring', t0: 0.19, t1: 1.03, y: -22, s0: 10.2, s1: 68, a0: 0.75, a1: 0, thick: 6.8, color: '#ffb8d0', core: '#fffbe8' },
+    { id: 'l11', name: 'Circle', kind: 'rune', t0: 0.05, t1: 1.03, y: -22, s0: 8, s1: 26, a0: 0.8, a1: 0.8, fadeOut: 0.4, ease: 'pop', spin: 0.3, spin2: 0.2, figure: 'star', n: 12, slots: 6, shape: 'star', color: '#ffd66b', core: '#fffbe8' },
+    { id: 'l12', name: 'Confetti', kind: 'icons', t0: 0.12, t1: 1.21, y: -22, n: 8, s0: 2.6, s1: 2.4, a0: 1, a1: 0.6, spread0: 6, spread1: 40, fall: 30, sway: 4, flip: 3, shape: 'confetti', colors: ['#ffb8d0', '#ffe08a', '#a8e8f0', '#c8b8ff'], core: '#ffffff', seed: 82 },
+    { id: 'l13', name: 'Sparkles', kind: 'sparkles', t0: 0.12, t1: 1.21, y: -22, n: 7, s0: 3, s1: 1.8, a0: 1, a1: 0.2, spread0: 6, spread1: 51, rise: 6, color: '#fff2c0', core: '#ffffff', seed: 97 },
+  ],
+};

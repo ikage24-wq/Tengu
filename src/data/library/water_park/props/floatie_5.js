@@ -1,0 +1,33 @@
+// Heart float: a saved prop of the art library's Water park theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "floatie_5",
+  name: "Heart float",
+  theme: "water_park",
+  family: "floatie",
+  seed: 5,
+  params: {"style":"heart","col":0},
+  cat: "Floats",
+  tags: ["float","toy","water","heart"],
+  season: "all",
+  size: [42,27],
+  detail: 8,
+  rests: "floor",
+  layer: "mid",
+  hint: "heart float, water park",
+  main: "water_park_coral",
+  accent: "cream",
+  light: -115,
+  contact: {"w":40,"a":0.26},
+  moves: {"kind":"water","amp":1.2,"period":3.2},
+  shapes: [
+    {"id":"s1","name":"Heart float","type":"path","pts":[[0,-5.5],[-9.3,-10.8],[-14.7,-15.6],[-11.7,-20.5],[-4.5,-21],[0,-17.8],[4.5,-21],[11.7,-20.5],[14.7,-15.6],[9.3,-10.8]],"ramp":"water_park_coral","tone":0.8,"shade":0.6,"rim":0.5,"gloss":0.45,"cast":0.3},
+    {"id":"s2","name":"Seam","type":"path","pts":[[0,-8.7],[-6.7,-12.6],[-10.6,-16],[-8.4,-19.5],[-3.2,-19.9],[0,-17.6],[3.2,-19.9],[8.4,-19.5],[10.6,-16],[6.7,-12.6]],"ramp":"water_park_coral","tone":0.45,"shade":0.2,"outline":false},
+    {"id":"s3","name":"Shine","type":"ellipse","e":{"cx":-6,"cy":-17,"rx":4,"ry":1.4,"a":-10},"ramp":"cream","tone":0,"flat":true,"alpha":0.6,"outline":false},
+    {"id":"s4","name":"Valve","type":"ellipse","e":{"cx":8,"cy":-13,"rx":1.2,"ry":1},"ramp":"water_park_coral","tone":1.8,"outline":false},
+    {"id":"s5","name":"Star","type":"path","pts":[[0,-18.6],[1,-16.5],[3.3,-16.2],[1.7,-14.6],[2.1,-12.3],[0,-13.4],[-2.1,-12.3],[-1.7,-14.6],[-3.3,-16.2],[-1,-16.5]],"ramp":"cream","tone":0.25,"shade":0.4,"rim":0.4,"gloss":0.45,"cast":0.25},
+    {"id":"s6","name":"Rope handle","type":"path","pts":[[-14.5,-9.7],[-15.7,-10],[-16.5,-10.5],[-17.1,-11.1],[-17.3,-11.8],[-17.2,-12.5],[-16.8,-13.2],[-16.1,-13.7],[-15.1,-14.2],[-14.7,-14.5],[-14.7,-15.1],[-15.2,-15.5],[-15.6,-15.5],[-16.9,-14.9],[-17.9,-14.1],[-18.6,-12.9],[-18.7,-11.7],[-18.3,-10.4],[-17.4,-9.4],[-16.2,-8.7],[-14.9,-8.4],[-14.4,-8.4],[-14,-8.9],[-14.1,-9.4]],"ramp":"water_park_sand","tone":1,"shade":0.4,"texture":"weave","seed":2},
+    {"id":"s7","name":"Rope handle","type":"path","pts":[[15.1,-14.2],[16.1,-13.7],[16.8,-13.2],[17.2,-12.5],[17.3,-11.8],[17.1,-11.1],[16.5,-10.5],[15.7,-10],[14.5,-9.7],[14.1,-9.4],[14,-8.9],[14.4,-8.4],[14.9,-8.4],[16.2,-8.7],[17.4,-9.4],[18.3,-10.4],[18.7,-11.7],[18.6,-12.9],[17.9,-14.1],[16.9,-14.9],[15.6,-15.5],[15.2,-15.5],[14.7,-15.1],[14.7,-14.5]],"ramp":"water_park_sand","tone":1,"shade":0.4,"texture":"weave","seed":3},
+    {"id":"s8","name":"Wet shine","type":"ellipse","e":{"cx":6,"cy":-11,"rx":2,"ry":0.8,"a":-10},"ramp":"cream","tone":0,"flat":true,"alpha":0.5,"outline":false},
+  ],
+};

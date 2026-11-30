@@ -1,0 +1,33 @@
+// Giant glue tube: a saved item of the art library's Mini city theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "glue_1",
+  light: -116,
+  cat: "Hobby things",
+  rests: "floor",
+  layer: "mid",
+  main: "mini_blue",
+  accent: "cream",
+  size: [98,17],
+  detail: 10,
+  contact: {"x":-3,"w":94,"a":0.3},
+  name: "Giant glue tube",
+  theme: "mini_city",
+  tags: ["hobby things","glue","giant","hobby","silly","city"],
+  season: "all",
+  family: "glue",
+  seed: 1,
+  params: {"paint":"blue"},
+  shapes: [
+    {"id":"s1","name":"Tube","type":"path","pts":[[-36,-2],[-38,-14],[-34,-16],[-10,-15],[-2,-10],[8,-12],[24,-11],[30,-9],[30,-3],[24,-1.4],[8,-2.6],[-2,-4],[-10,0],[-34,0]],"sharp":[0,1,2],"ramp":"mini_blue","tone":0.55,"shade":0.55,"rim":0.55,"gloss":0.55},
+    {"id":"s2","name":"Crimp","type":"path","pts":[[-40,-16],[-39.9,-16.3],[-39.7,-16.5],[-39.4,-16.6],[-34.6,-16.6],[-34.3,-16.5],[-34.1,-16.3],[-34,-16],[-34,-0.2],[-34.1,0.1],[-34.3,0.3],[-34.6,0.4],[-39.4,0.4],[-39.7,0.3],[-39.9,0.1],[-40,-0.2]],"soft":false,"ramp":"mini_blue","tone":1,"shade":0.4,"texture":"stripes","seed":3},
+    {"id":"s3","name":"Label","type":"path","pts":[[-26,-14.6],[-12,-14],[-12,-1.4],[-26,-0.8]],"soft":false,"ramp":"cream","tone":0.15,"shade":0.4,"clip":"s1"},
+    {"id":"s4","name":"Letter G","type":"line","soft":false,"pts":[[-22.4,-8.9],[-22.8,-9.4],[-23.2,-9.6],[-23.6,-9.6],[-24.1,-9.3],[-24.4,-8.9],[-24.6,-8.3],[-24.7,-7.6],[-24.6,-6.9],[-24.4,-6.3],[-24.1,-5.9],[-23.6,-5.6],[-23.2,-5.6],[-22.8,-5.8],[-22.4,-6.3],[-22.2,-7.4],[-23.2,-7.4]],"ramp":"mini_blue","tone":1.1,"w":0.8},
+    {"id":"s5","name":"Letter L","type":"line","soft":false,"pts":[[-21.4,-9.6],[-21.4,-5.6],[-19.4,-5.6]],"ramp":"mini_blue","tone":1.1,"w":0.8},
+    {"id":"s6","name":"Letter U","type":"line","soft":false,"pts":[[-18.6,-9.6],[-18.6,-6.9],[-18.6,-6.9],[-18.5,-6.5],[-18.4,-6.1],[-18.1,-5.8],[-17.8,-5.7],[-17.4,-5.6],[-17,-5.7],[-16.7,-5.8],[-16.4,-6.1],[-16.3,-6.5],[-16.2,-6.9],[-16.2,-9.6]],"ramp":"mini_blue","tone":1.1,"w":0.8},
+    {"id":"s7","name":"Letter E","type":"line","soft":false,"pts":[[-13.2,-9.6],[-15.4,-9.6],[-15.4,-7.6],[-13.7,-7.6],[-15.4,-7.6],[-15.4,-5.6],[-13.2,-5.6]],"ramp":"mini_blue","tone":1.1,"w":0.8},
+    {"id":"s8","name":"Nozzle","type":"path","pts":[[30,-9],[38,-7.4],[38,-4.6],[30,-3]],"soft":false,"ramp":"cream","tone":0.3,"shade":0.4,"rim":0.4},
+    {"id":"s9","name":"Glue blob","type":"path","pts":[[46.2,-2],[45.5,-0.5],[43.3,0.2],[40.8,0.2],[39,-0.7],[38,-2],[38.7,-3.5],[40.7,-4.4],[43.3,-4.3],[45.1,-3.4]],"ramp":"cream","tone":0.05,"shade":0.3,"gloss":0.8,"rim":0.4},
+    {"id":"s10","name":"Cap","type":"path","pts":[[-52,0],[-52,-7],[-49,-9],[-43,-9],[-43,0]],"soft":false,"ramp":"mini_roof","tone":0.6,"shade":0.5,"rim":0.5,"texture":"stripes","seed":4},
+  ],
+};

@@ -1,0 +1,33 @@
+// Mossy rocks: a saved item of the art library's Mushroom forest theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "pile_2",
+  light: -116,
+  name: "Mossy rocks",
+  cat: "Rocks",
+  rests: "floor",
+  layer: "mid",
+  main: "mushroom_stone",
+  accent: "mushroom_moss",
+  contact: {"w":52.217492473218584,"a":0.32},
+  size: [57,31],
+  detail: 11,
+  season: "all",
+  theme: "mushroom_forest",
+  tags: ["rocks","pile","mushroom forest"],
+  family: "pile",
+  seed: 2,
+  shapes: [
+    {"id":"s1","name":"Stone","type":"path","pts":[[3,-9.5],[3.6,-5.1],[-0.4,-1.4],[-6.6,0],[-13.2,0],[-18.8,-2.1],[-21.7,-5.7],[-23,-9.5],[-21.9,-13.4],[-19.1,-17.2],[-13.3,-19.4],[-6.6,-19.5],[-1,-17.2],[2.7,-13.7]],"ramp":"mushroom_stone","tone":1.2,"shade":0.7,"rim":0.45,"gloss":0.12,"texture":"speckle","seed":82,"cast":0},
+    {"id":"s2","name":"Lit face","type":"path","pts":[[-24.1,-10.5],[-14.2,-20],[-1.5,-18.1],[-8.6,-11.8],[-18.4,-7.2]],"ramp":"mushroom_stone","tone":0.2,"shade":0.2,"alpha":0.55,"outline":false,"blur":0.6,"clip":"s1"},
+    {"id":"s3","name":"Shade face","type":"path","pts":[[-7.2,0],[5.5,-3.8],[4.1,-13.3],[-3,-8.6],[-12.8,-2.9]],"ramp":"mushroom_stone","tone":2.6,"shade":0,"alpha":0.45,"outline":false,"blur":0.8,"clip":"s1"},
+    {"id":"s4","name":"Stone","type":"path","pts":[[23.3,-7.7],[21.8,-4.4],[19.1,-1.5],[14.5,0],[9.3,-0.2],[5,-1.9],[2.2,-4.6],[0,-7.7],[0.8,-11.3],[5.1,-13.4],[9.3,-15.1],[14.4,-15.6],[19.2,-14],[22.2,-11.1]],"ramp":"mushroom_stone","tone":1,"shade":0.7,"rim":0.45,"gloss":0.12,"texture":"speckle","seed":96,"cast":0.45},
+    {"id":"s5","name":"Lit face","type":"path","pts":[[0.5,-8.5],[8.4,-16.2],[18.6,-14.7],[12.9,-9.6],[5,-5.9]],"ramp":"mushroom_stone","tone":0.2,"shade":0.2,"alpha":0.55,"outline":false,"blur":0.6,"clip":"s4"},
+    {"id":"s6","name":"Shade face","type":"path","pts":[[14.1,0],[24.3,-3.1],[23.2,-10.8],[17.5,-6.9],[9.5,-2.3]],"ramp":"mushroom_stone","tone":2.6,"shade":0,"alpha":0.45,"outline":false,"blur":0.8,"clip":"s4"},
+    {"id":"s7","name":"Top stone","type":"path","pts":[[9.1,-23.6],[7.8,-20.2],[4.1,-17.7],[-0.9,-16.7],[-6.1,-17.5],[-9.6,-20.2],[-10.3,-23.6],[-9.3,-26.9],[-5.9,-29.5],[-0.9,-30.7],[4,-29.4],[7.3,-26.8]],"ramp":"mushroom_stone","tone":0.75,"shade":0.6,"rim":0.5,"gloss":0.15,"texture":"speckle","seed":95,"cast":0.5},
+    {"id":"s8","name":"Pebble","type":"path","pts":[[27.9,-1.7],[27.4,-0.7],[26.2,-0.1],[24.6,0],[23.3,-0.7],[22.8,-1.7],[23.4,-2.8],[24.7,-3.4],[26.2,-3.4],[27.4,-2.8]],"ramp":"mushroom_stone","tone":0.8,"shade":0.55,"rim":0.4,"gloss":0.2,"cast":0.3},
+    {"id":"s9","name":"Pebble","type":"path","pts":[[-25.3,-1.4],[-25.6,-0.6],[-26.6,0],[-27.9,-0.1],[-28.8,-0.6],[-29.3,-1.4],[-28.9,-2.3],[-27.9,-2.8],[-26.6,-2.8],[-25.6,-2.2]],"ramp":"mushroom_stone","tone":0.8,"shade":0.55,"rim":0.4,"gloss":0.2,"cast":0.3},
+    {"id":"s10","name":"Moss","type":"path","pts":[[-20.4,-17.5],[-13.6,-20.3],[-6.8,-18.5],[-6.8,-15.3],[-13.6,-15.3],[-20.4,-14.3]],"ramp":"mushroom_moss","tone":0.8,"shade":0.45,"rim":0.5,"texture":"leaves","seed":63,"cast":0.35},
+    {"id":"s11","name":"Grass","type":"path","pts":[[-23.6,0],[-25.6,-5.3],[-20.6,-1.1],[-19.3,-6],[-17.6,-1.5],[-13.8,-5.7],[-14.6,0]],"sharp":[0,1,3,5,6],"ramp":"mushroom_moss","tone":0.75,"shade":0.55,"rim":0.4,"cast":0.25},
+  ],
+};

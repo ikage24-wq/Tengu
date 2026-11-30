@@ -32,12 +32,19 @@
 // then the pounce), a hiss (arched back, up on its toes, the tail bottle-brushed), a bite, jump,
 // dash, dodge, hurt, knockdown; a big stretch and a yawn when pleased. Poses (m.pose): sit, loaf
 // (every paw tucked under), lie (a sphinx), groom (sitting, licking a forepaw).
+// Rig 2 (2026-11-30, docs/rigging.md sections 2, 3, 9b, 11): a real skeleton now (render/rig2/quadrig.js): the
+// pelvis, loin and ribs, two neck bones, the skull turning about its base behind the ears, the jaw, each leg's
+// shoulder blade (fore), three bones and its paw, placed by IK where the gait or the pose puts the foot (the
+// foot rolling over its toe as it lifts), the tail and the ears swinging on the physics clock; the drawing reads its
+// shapes off the bones. m.pose = 'bind' shows the rest pose the bones are placed on (standing square); m.r2show
+// draws the bones.
 
-import { makeRig, clamp, TAU } from './rig.js';
+import { makeRig, clamp, TAU } from '../rig2/makerig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { OUTLINE, sprite } from '../pixel.js';
-import { legDefs as legDefsOf, placeLeg, legDrawer } from './blankquad.js';
+import { legDefs as legDefsOf, legDrawer } from './blankquad.js';
+import { quadRig, pawRoll, rollAbout, NECK_BIND, heldLegs, quadCtrlInfo } from '../rig2/quadrig.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299' };
@@ -376,9 +383,55 @@ function catRig(kind) {
   // How low it lies: its belly on the ground.
   const LIE_H = Math.max(...P.body.map((p) => p[1])) * 0.92;
 
-  function skeleton(S, a) {
+  // ((Rig 2) The bones, docs/rigging.md sections 2, 3, 9b and 11: rig2/quadrig.js. The pelvis at the hip joints'
+  // centre, the loin from the lumbosacral joint, the ribs (the thoracic bone) from the middle of the back, where
+  // the lumbar and the thoracic meet; the neck's two bones from its root inside the chest to the skull's base,
+  // under and behind the ears; each foreleg's shoulder blade on the ribs, rolling up on the topline as its paw
+  // takes the weight; the legs' three bones and the paw; the tail rooted inside the rump; the ears inside the head.)
+  const hipC = [P.hind.top[0] + P.far[0] / 2, P.hind.top[1] + P.far[1] / 2];
+  const topY = Math.min(...P.body.filter((p) => p[0] > 0).map((p) => p[1]));
+  const tailIn = (() => {
+    const [rx, ry] = P.tail.root;
+    const d = Math.hypot(hipC[0] - rx, hipC[1] - ry) || 1;
+    return [rx + ((hipC[0] - rx) / d) * 2.2, ry + ((hipC[1] - ry) / d) * 2.2];
+  })();
+  const E0 = P.ears;
+  const earTip = E0.kind === 'round' ? [sc(E0.w) * 0.15, -sc(E0.h)] : [sc(E0.w) * 0.06, -sc(E0.h)];
+  const earBone = (root) => ({ root, len: Math.hypot(...earTip), dir: Math.atan2(earTip[1], earTip[0]) });
+  const [mx0, my0, mrx0, mry0] = P.head.muzzle;
+  const Q = quadRig({
+    sc,
+    hb,
+    waistK: kOf,
+    hip: hipC,
+    loin: [hipC[0] * 0.72, hipC[1] - 1.2],
+    legs: legDefs,
+    scap: { len: (P.fore.top[1] - topY) * 0.55, ang: 62 },
+    neck: P.neck,
+    skullBase: [-P.head.skull[2] * 0.45, P.head.skull[3] * 0.3],
+    jaw: [mx0 - mrx0 * 1.1, my0 + mry0 * 0.6],
+    tail: { base: tailIn, root: P.tail.root, segs: Array.from({ length: P.tail.n }, () => sc(P.tail.seg)) },
+    tailFloor: Array.from({ length: P.tail.n }, () => sc(P.tail.w[1]) * 0.5),
+    ears: { N: earBone(E0.near), F: earBone(E0.far) },
+    // (a long tail of short pieces: little of the body's bob feeds in, a firm, well-damped pull back to its pose,
+    // looser toward the tip, so a start, a stop, a pounce or a flick runs down it and trails at the tip; pricked
+    // ears only stir)
+    phys: {
+      tail: { strength: 150, damping: 16, inertia: 0.12, limit: 0.5, react: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7], wind: 0.3 },
+      ear: { strength: 340, damping: 18, inertia: 0.5, limit: 0.22, wind: 0.15 },
+    },
+  });
+  const pw0 = sc(P.paw.w);
+  const ph0 = sc(P.paw.h);
+  const toePivot = [pw0 * 0.56, ph0 * 0.4];
+
+  // The pose, worked out each frame from the channels (rig space: feet at 0, 0, y down): where the back goes and
+  // how its two bones turn, where each paw goes, the neck's and the head's angles, the ears' and the tail's pose
+  // before their swing. (Rig 2) The bones are placed from it (rig2/quadrig.js) and the drawing reads its shapes
+  // back off them (skinOf).
+  function posed(S, a, bind) {
     const t = a.t;
-    const w = a.walkW ?? 0;
+    const w = bind ? 0 : a.walkW ?? 0;
     const st = a.mo.rig;
     const run = st.ctRun ?? 0;
     const trot = st.ctTrot ?? 0;
@@ -417,34 +470,49 @@ function catRig(kind) {
     let pH = hb + S.lift - clamp(S.crouch, 0, 1.2) * hb * 0.34;
     pH = lerp(pH, sc(SIT.hM), sit);
     pH = lerp(pH, sc(LIE_H), down);
-    const pivot = [S.x, -pH - S.hop + ((fS + hS) * 0.35 - float) * w];
+    let pivot = [S.x, -pH - S.hop + ((fS + hS) * 0.35 - float) * w];
+    if (bind) {
+      // (the rest pose: the back level at its standing height)
+      aL = 0;
+      aT = 0;
+      pivot = [0, -hb];
+    }
     const at = (p) => add(pivot, spineAt([sc(p[0]), sc(p[1])], aL, aT));
     // The neck and the head, on the chest, the head held level as the body moves.
-    const nb = at(P.neck.base);
-    const na = aT * 0.55 + (P.neck.ang + S.neck) * D2R;
-    const hp = add(nb, [Math.cos(na) * sc(P.neck.len), Math.sin(na) * sc(P.neck.len)]);
-    const ha = aT * 0.3 + (S.head + S.neck * 0.35) * D2R + Math.sin(TAU * 2 * u - 1) * 1.2 * w * D2R;
+    const na = bind ? NECK_BIND : aT * 0.55 + (P.neck.ang + S.neck) * D2R;
+    const ha = bind ? 0 : aT * 0.3 + (S.head + S.neck * 0.35) * D2R + Math.sin(TAU * 2 * u - 1) * 1.2 * w * D2R;
     const H0 = P.head;
+    // ((Rig 2) where the bones will put the head, for the mouth a groomed paw reaches)
+    const hp = Q.head(pivot, aT, na, ha).hp;
     const mouth = add(hp, rot([sc(H0.muzzle[0]), sc(H0.muzzle[1] + H0.muzzle[3] * 0.8)], ha));
-    // Each leg: its paw's place (the step, or a pose), its foot's slant, then its upper bones.
+    // Each leg: its paw's place (the step, or a pose) and its foot's slant; the bones reach it by IK.
     const tuck = clamp(S.hop / (hb * 0.5), 0, 1) * (1 - clamp(S.fly, 0, 1));
     const ground = -sc(P.paw.up);
-    const Lg = {};
+    const legs = {};
+    const blades = {};
+    // (the shoulder blades roll up on the topline as a forepaw takes the weight)
+    const up = scap * sc(0.7) * w * (1 - run);
     for (const [k, L] of Object.entries(legDefs)) {
       const g = steps[k];
-      // (the shoulder blade slides along the ribs with the foreleg's swing)
-      const T = at(L.hind ? L.top : [L.top[0] + (g.dx / s) * 0.05 * w, L.top[1]]);
+      // (the shoulder blade slides along the ribs with the foreleg's swing; its roll up on the topline is the
+      // skin's, below, so the shoulder joint itself never jolts as the weight passes from paw to paw)
+      const slide = L.hind ? 0 : g.dx * 0.05 * w;
+      if (!L.hind) blades[k] = [slide, 0];
+      const T = at(L.hind ? L.top : [L.top[0] + slide / s, L.top[1]]);
       let paw = [sc(L.rest[3][0]) + S.x * 0.35 * (1 - w) + g.dx * w, ground - g.lift * w - S.hop];
       let a3 = lerp(L.a3, footAngle(L, g), w);
+      let held = 0;
       const to = (q, ang, k2) => {
         if (!(k2 > 0)) return;
         paw = lerp2(paw, q, k2);
         a3 = lerp(a3, ang, k2);
+        held = Math.max(held, k2);
       };
       const near = k === 'foreN';
       if (near && (S.fpX || S.fpY)) {
         paw = add(paw, [S.fpX * LF, -S.fpY * LF]);
         a3 = lerp(a3, 0.7, clamp(S.fpY, 0, 1));
+        held = Math.max(held, clamp(Math.hypot(S.fpX, S.fpY) * 2, 0, 1));
       }
       to(add(T, L.hind ? [-LH * 0.82, LH * 0.34] : [LF * 0.92, LF * 0.34]), L.hind ? -1.2 : 0.8, clamp(S.fly, 0, 1));
       to(add(T, L.hind ? [LH * 0.1, LH * 0.42] : [LF * 0.12, LF * 0.48]), L.hind ? -1.0 : -2.1, tuck);
@@ -454,42 +522,37 @@ function catRig(kind) {
       to(L.hind ? [T[0] + LH * 0.42, ground] : [T[0] + LF * 0.04, ground], L.hind ? 1.35 : L.a3, sit);
       // (grooming: the near forepaw up to its mouth)
       if (near) to(add(mouth, [-sc(1.2), sc(1.4)]), -1.7, clamp(S.groom, 0, 1));
-      const bones = placeLeg(L, T, paw, a3);
-      const flat = g.v < 0 && Math.max(sit, down, tuck) < 0.5 ? 0.22 : 0.62;
-      Lg[k] = { hind: L.hind, ...bones, rot: (a3 - L.a3) * flat, w: L.w };
+      // ((Rig 2) the paw's roll: flat while it carries the weight, peeling up over its toes as the body
+      // passes, the swing's curl, flat again to land; held in a pose, it tips with its bone)
+      const peel = (L.hind ? 0.34 : 0.44) * (1 - 0.5 * trot) * (1 - 0.6 * run);
+      const r0 = pawRoll(g, (footAngle(L, g) - L.a3) * 0.62, { peel }) * w;
+      const lift = g.v < 0 ? rollAbout([0, 0], toePivot, r0) : rollAbout([0, 0], toePivot, peel).map((v) => v * (1 - smoothstep(g.v / 0.6)) * w);
+      const free = 1 - clamp(held, 0, 1);
+      paw = add(paw, lift.map((v) => v * free));
+      // (the rest pose: each leg straight under its shoulder or hip, the paw flat)
+      if (bind) {
+        paw = [T[0], ground];
+        a3 = L.a3;
+      }
+      legs[k] = { paw, a3, roll: bind ? 0 : lerp(r0, (a3 - L.a3) * 0.62, clamp(held, 0, 1)) };
     }
-    // The outline: each point on the spine, near the near legs following their upper bones, and the
-    // shoulder blades rolling up on the topline as a forepaw takes the weight.
-    const dF = (Lg.foreN.up - (legDefs.foreN.up + aT)) * 0.5;
-    const dH = (Lg.hindN.up - (legDefs.hindN.up + aL)) * 0.5;
-    const turnAbout = (q, c, an) => add(c, rot([q[0] - c[0], q[1] - c[1]], an));
-    const up = scap * sc(0.7) * w * (1 - run);
-    const bodyPt = (p) => {
-      let q = at(p);
-      if (p[2]) q = lerp2(q, turnAbout(q, Lg.foreN.T, dF), p[2]);
-      if (p[3]) q = lerp2(q, turnAbout(q, Lg.hindN.T, dH), p[3]);
-      if (p[4]) q = add(q, rot([0, -up * p[4]], aT));
-      return q;
-    };
-    // The ears: a spring trailing the head's turn and bouncing with the body; each twitching alone.
-    const dt = Math.min(0.05, Math.max(0, a.dt ?? 0));
-    const e = (st.ctEar ??= { x: 0, v: 0, last: ha, py: pivot[1], vy: 0 });
-    const spin = dt > 0 ? (ha - e.last) / dt : 0;
-    e.last = ha;
-    const vy = dt > 0 ? (pivot[1] - e.py) / dt : 0;
-    const ay = dt > 0 ? (vy - e.vy) / dt : 0;
-    e.py = pivot[1];
-    e.vy = vy;
-    e.v += (-(e.x * 200) - e.v * 18 - spin * 2.5 + clamp(ay, -900, 900) * 0.0014) * dt;
-    e.x = clamp(e.x + e.v * dt, -0.3, 0.3);
-    // The tail: from the rump, a chain of springs (each following the one before, softer toward the
-    // tip); its curve a question mark (straight from the base, the tip hooked), swaying slowly, the
-    // tip flicking; trailing as it walks, streaming back as it runs.
-    const tr = bodyPt(P.tail.root);
-    const tail = [tr];
+    // ((control rigs, opt-in) a control rig holding the base places each paw itself: rig2/quadrig.js heldLegs)
+    heldLegs(legs, S, a, bind);
+    // The ears' pose on the head (their swing is the physics'): forward and up at +1, laid flat back at -1, a
+    // twitch back.
+    const tw = a.ctTwitch ?? [0, 0];
+    const flat = Math.max(0, -S.ears);
+    const earAng = (far) => E0.tilt + Math.max(0, S.ears) * 0.12 - flat * 1.15 - tw[far ? 1 : 0] * 0.35 - (far ? 0.14 : 0);
+    const ears = bind ? { N: 0, F: 0 } : { N: earAng(false), F: earAng(true) };
+    // The tail's pose: from the rump, its curve a question mark (straight from the base, the tip hooked),
+    // swaying slowly, the tip flicking; trailing as it walks, streaming back as it runs; its swing on top is the
+    // physics' (a chain of pendulums, looser toward the tip).
     const T0 = P.tail;
-    const ch = (st.ctTail ??= []);
-    let prev = null;
+    const tail = [];
+    // ((Rig 2) the tip's flick is played over the swing, so the physics settles under it)
+    const flick = [];
+    let prev = 0;
+    let fl = 0;
     for (let i = 1; i <= T0.n; i++) {
       const kf = i / T0.n;
       let goal;
@@ -502,25 +565,43 @@ function catRig(kind) {
         const downA = b0 < 0 ? -255 : 105;
         const b1 = lerp(lerp(b0, upA, clamp(S.tailRaise, 0, 1)), downA, clamp(S.tailDrop, 0, 1));
         goal = aL + (b1 + S.tailUp + (w * 10 + run * 50) * Math.sign(b0) * (1 - clamp(S.tailDrop, 0, 1))) * D2R;
-      }
-      else {
+      } else {
         const curl = (T0.curl0 * (1 - kf) + (T0.curl1 + S.tailCurl) * kf * kf) * D2R * (1 - run * 0.8) * (1 - w * 0.25);
-        goal = prev + curl + Math.sin(t * 0.9 - i * 0.55) * 0.035 + S.flick * Math.sin(t * 15 - i) * 0.32 * smoothstep((kf - 0.5) / 0.5);
+        goal = prev + curl + Math.sin(t * 0.9 - i * 0.55) * 0.035;
+        fl += S.flick * Math.sin(t * 15 - i) * 0.32 * smoothstep((kf - 0.5) / 0.5);
       }
-      const sp = (ch[i] ??= { x: goal, v: 0 });
-      const kk = 320 - kf * 140;
-      const cc = 24 - kf * 7;
-      for (let n = 0; n < 2; n++) {
-        sp.v += ((goal - sp.x) * kk - sp.v * cc) * (dt / 2);
-        sp.x += sp.v * (dt / 2);
-      }
-      if (!(Math.abs(sp.x - goal) < 1.2)) sp.x = goal + clamp(sp.x - goal, -1.2, 1.2);
-      prev = sp.x;
-      const next = add(tail[i - 1], [Math.cos(sp.x) * sc(T0.seg), Math.sin(sp.x) * sc(T0.seg)]);
-      next[1] = Math.min(next[1], -sc(T0.w[1]) * 0.5);
-      tail.push(next);
+      tail.push(goal);
+      flick.push(fl);
+      prev = goal;
     }
-    return { pivot, aL, aT, at, bodyPt, legs: Lg, nb, hp, ha, mouth, jaw: clamp(S.jaw, 0, 1), ears: S.ears, ear: e.x, twitch: a.ctTwitch ?? [0, 0], tail, puff: clamp(S.puff, 0, 1) };
+    if (bind) {
+      tail.fill(Math.PI);
+      flick.fill(0);
+    }
+    const jawOpen = bind ? 0 : clamp(S.jaw, 0, 1);
+    return { pivot, aL, aT, at, na, ha, mouth, jaw: jawOpen * 0.55, scap: blades, up, legs, ears, tail, tailOver: flick, bind, jawOpen, earCtl: bind ? 0 : S.ears, twitch: bind ? [0, 0] : tw, puff: clamp(S.puff, 0, 1) };
+  }
+  // The skeleton as the drawing reads it, off the bones: the outline (each point on the spine, near the near
+  // legs following their upper bones, the topline rolling up over the shoulder blades), each leg's joints, the
+  // neck's base, the head, the mouth, the tail.
+  const turnAbout = (q, c, an) => add(c, rot([q[0] - c[0], q[1] - c[1]], an));
+  function skinOf(v, z) {
+    const Lg = {};
+    for (const [k, D] of Object.entries(legDefs)) {
+      const b = v.leg(k);
+      Lg[k] = { hind: D.hind, T: b.T, J1: b.J1, J2: b.J2, P: b.P, up: b.up, rot: b.roll, w: D.w };
+    }
+    const dF = (Lg.foreN.up - (legDefs.foreN.up + z.aT)) * 0.5;
+    const dH = (Lg.hindN.up - (legDefs.hindN.up + z.aL)) * 0.5;
+    const bodyPt = (p) => {
+      let q = v.spine(p);
+      if (p[2]) q = lerp2(q, turnAbout(q, Lg.foreN.T, dF), p[2]);
+      if (p[3]) q = lerp2(q, turnAbout(q, Lg.hindN.T, dH), p[3]);
+      if (p[4]) q = add(q, rot([0, -z.up * p[4]], z.aT));
+      return q;
+    };
+    const mouth = add(v.hp, rot([sc(P.head.muzzle[0]), sc(P.head.muzzle[1] + P.head.muzzle[3] * 0.8)], v.ha));
+    return { pivot: z.pivot, aL: z.aL, aT: z.aT, at: v.spine, bodyPt, legs: Lg, nb: v.spine(P.neck.base), hp: v.hp, ha: v.ha, mouth, jaw: z.jawOpen, ears: z.earCtl, twitch: z.twitch, tail: v.tail(), puff: z.puff, earM: { N: v.M('earN'), F: v.M('earF') } };
   }
 
   // ---------- Drawing ----------
@@ -789,18 +870,14 @@ function catRig(kind) {
     const sk = a.bk;
     const E0 = P.ears;
     const far = which === 'far';
-    const root = E0[far ? 'far' : 'near'].map(sc);
-    const tw = sk.twitch[far ? 1 : 0];
-    // (forward and up at +1, laid flat back at -1; the spring's bounce; a twitch back)
+    // (laid flat back, it folds a little shorter)
     const flat = Math.max(0, -sk.ears);
-    const ang = E0.tilt + Math.max(0, sk.ears) * 0.12 - flat * 1.15 + sk.ear * 0.5 - tw * 0.35 - (far ? 0.14 : 0);
     const squash = 1 - flat * 0.22;
     const pts = ring(earShape(E0.kind, sc(E0.w), sc(E0.h) * squash), 3);
     ctx.save();
-    ctx.translate(...sk.hp);
-    ctx.rotate(sk.ha);
-    ctx.translate(...root);
-    ctx.rotate(ang);
+    // ((Rig 2) on the ear's bone: rooted inside the head, turned by the ear controls (forward and up, laid flat
+    // back, a twitch), swinging on the physics)
+    ctx.transform(...sk.earM[far ? 'F' : 'N']);
     poly(ctx, pts);
     if (E0.kind === 'tuft') {
       // (the tuft: a soft little flick off the tip, round-ended)
@@ -1018,11 +1095,18 @@ function catRig(kind) {
     live('head', drawHead),
     live('earN', (ctx, a, mode) => drawEar(ctx, a, mode, 'near')),
   ];
-  const parts = [...seq.map((p) => ({ name: p.name, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a) => p.draw(ctx, a, 'line') })), ...seq.map((p) => ({ name: `${p.name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a) => p.draw(ctx, a, 'fill') }))];
+  // ((Rig 2) the bones first (never drawn themselves), then the skin drawn off them in two passes: every
+  // outline, then every fill, so only the outer edge is outlined)
+  const parts = [
+    ...Q.bones,
+    ...seq.map((p) => ({ name: `skin.${p.name}`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a) => p.draw(ctx, a, 'line') })),
+    ...seq.map((p) => ({ name: `skin.${p.name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a) => p.draw(ctx, a, 'fill') })),
+  ];
   const rig = makeRig({
     w: Math.ceil(bodyLen * 2.4 + sc(34)),
     h: Math.ceil(H * 1.4),
     soft: true,
+    quad: Q,
     stride,
     recover: 1.4,
     springs: Object.fromEntries(CH.map((c) => [c, c === 'jaw' ? [400, 30] : c === 'flick' ? [80, 14] : c === 'neck' || c === 'head' || c === 'ears' ? [170, 23] : [170, 21]])),
@@ -1035,17 +1119,23 @@ function catRig(kind) {
       const st = (a.mo.rig ??= {});
       const t = a.t + (m.uid % 7) * 1.1;
       // The gait: its phase from the distance walked; trotting, then bounding, as it speeds up.
+      // ((Rig 2) the step's rate follows the speed within a few hundredths of a second, so a planted paw slides
+      // by no more than a pixel even when the speed jumps, and a lifted one never jerks; the speed and the
+      // gait's blends eased the same at any frame rate)
       const dt = Math.max(1e-3, a.dt);
       const odo = m.odo ?? 0;
-      const raw = Math.min(400, Math.abs(odo - (st.ctOdo ?? odo)) / dt);
+      let d = Math.abs(odo - (st.ctOdo ?? odo));
+      if (d > 40) d = 0;
+      const raw = Math.min(400, d / dt);
       st.ctOdo = odo;
-      st.ctV = (st.ctV ?? 0) + (raw - (st.ctV ?? 0)) * Math.min(1, dt * 5);
+      st.ctV = (st.ctV ?? 0) + (raw - (st.ctV ?? 0)) * (1 - Math.exp(-dt * 5));
+      st.ctVf = (st.ctVf ?? raw) + (raw - (st.ctVf ?? raw)) * (1 - Math.exp(-dt * 25));
       const v = st.ctV;
       const trotGoal = a.moving ? clamp((v - walkSpeed * 1.15) / (walkSpeed * 0.45), 0, 1) : 0;
       const runGoal = a.moving ? clamp((v - walkSpeed * 1.9) / (walkSpeed * 0.6), 0, 1) : 0;
-      st.ctTrot = (st.ctTrot ?? 0) + (trotGoal - (st.ctTrot ?? 0)) * Math.min(1, dt * 4);
-      st.ctRun = (st.ctRun ?? 0) + (runGoal - (st.ctRun ?? 0)) * Math.min(1, dt * 4);
-      st.ctU = ((st.ctU ?? 0) + (v / cycle(st.ctRun)) * dt) % 1;
+      st.ctTrot = (st.ctTrot ?? 0) + (trotGoal - (st.ctTrot ?? 0)) * (1 - Math.exp(-dt * 4));
+      st.ctRun = (st.ctRun ?? 0) + (runGoal - (st.ctRun ?? 0)) * (1 - Math.exp(-dt * 4));
+      st.ctU = ((st.ctU ?? 0) + (st.ctVf * dt) / cycle(st.ctRun)) % 1;
       // Standing about: breathing, a slow look round now and then (held, then turning), each ear
       // twitching on its own, the tail swaying slowly, its tip flicking.
       const breath = Math.sin(t * 1.4);
@@ -1075,6 +1165,8 @@ function catRig(kind) {
       else if (m.pose === 'loaf') Object.assign(out, { loaf: 1, neck: 4, head: 6, ears: 0.2, ...wrap });
       else if (m.pose === 'lie') Object.assign(out, { lie: 1, neck: -2, head: 4, ears: 0.25, tailUp: 0, tailRaise: 0, tailDrop: 0.85, tailCurl: -30 });
       if (m.hp <= 0) Object.assign(out, { lie: 1, neck: 14, head: 18, ears: -1, tailUp: 0, tailDrop: 1, tailCurl: -20, jaw: 0.2 });
+      // ((Rig 2) the rest pose the bones are placed on, every control at zero: for checking the rig, never played)
+      if (m.pose === 'bind') for (const c of CH) out[c] = 0;
       st.ctActive = Boolean(mv);
       a.ctMove = mv ? { mv, t: mt } : null;
       const res = {};
@@ -1083,21 +1175,30 @@ function catRig(kind) {
       res.hop = out.hop * H;
       return res;
     },
-    under: (ctx, m, a, S) => {
-      a.bk = skeleton(S, a);
+    // ((Rig 2) each frame the pose is laid on the bones first (the legs by IK, the tail and the ears through
+    // the physics), and the skin reads its shapes off them)
+    under: (ctx, m, a, S, matOf) => {
+      const z = posed(S, a, m.pose === 'bind');
+      a.bk = skinOf(Q.place(m, a, matOf, z), z);
     },
     parts,
-    fx: (ctx, m, a) => drawFx(ctx, m, a),
+    fx: (ctx, m, a, S, matOf) => {
+      drawFx(ctx, m, a);
+      // ((Rig 2) dev only: the bones, joints and loose parts drawn over the body)
+      if (m.r2show) Q.show(ctx, a, matOf);
+    },
   });
   // (a still for the Monster Book: the body and the head at rest, plain)
   const still = () => ({ w: Math.ceil(bodyLen * 2.4 + sc(34)), h: Math.ceil(H * 1.4), res: 3, shapes: [E(bodyLen * 1.2, H * 1.4 - hb, bodyLen * 0.5, sc(7.5), C.base), E(bodyLen * 1.2 + sc(14), H * 1.4 - hb - sc(15), sc(P.head.skull[2]), sc(P.head.skull[3]), C.base)] });
-  return { rig, still, stride, speed: walkSpeed, H, w: Math.round(bodyLen * 1.4), h: Math.round(H * 1.1), moves: P.moves };
+  // ((control rigs) what the studio's four-legged control rig reads)
+  const r2 = quadCtrlInfo({ family: 'cat', CH, posed, Q, H, hb, half: bodyLen / 2, LF });
+  return { rig, still, stride, speed: walkSpeed, H, w: Math.round(bodyLen * 1.4), h: Math.round(H * 1.1), moves: P.moves, r2 };
 }
 
 export const CAT_ARTS = {};
 export const CAT_DEFS = {};
 for (const kind of CAT_KINDS) {
   const r = catRig(kind);
-  CAT_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
+  CAT_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig, r2: r.r2 };
   CAT_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, beast: true, moves: r.moves };
 }

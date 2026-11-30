@@ -1,0 +1,33 @@
+// Spring grass (autumn): a saved item of the art library's Cherry blossom hills theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "grass_1_autumn",
+  light: -116,
+  name: "Spring grass (autumn)",
+  cat: "Grasses",
+  rests: "floor",
+  layer: "mid",
+  main: "sand",
+  accent: "cherry_pink",
+  contact: {"w":30.00604321807623,"a":0.22},
+  size: [42,32],
+  detail: 10,
+  season: "autumn",
+  theme: "cherry_hills",
+  tags: ["grasses","grass","cherry hills","bend","autumn"],
+  variantOf: "grass_1",
+  family: "grass",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Grass behind","type":"path","pts":[[-13.2,0],[-19.2,-12.8],[-8.7,-4.5],[-10.8,-20.1],[-4.2,-5.1],[-4,-18.5],[0.3,-5.7],[7,-23.3],[4.8,-3.7],[14.1,-15.9],[9.4,-2.6],[22.3,-15.3],[13.9,0]],"sharp":[0,1,3,5,7,9,11,12],"ramp":"sand","tone":1.6,"shade":0.6,"rim":0.25},
+    {"id":"s2","name":"Grass","type":"path","pts":[[-9.8,0],[-15.8,-10.7],[-6.5,-2.9],[-9.5,-15.6],[-3.3,-2.7],[-5,-14.8],[-0.1,-3.1],[3.2,-17.2],[3.1,-4],[9.1,-16.6],[6.3,-2.7],[15.3,-13.9],[9.5,-2.8],[19.8,-10.3],[12.7,0]],"sharp":[0,1,3,5,7,9,11,13,14],"ramp":"sand","tone":1,"shade":0.55,"rim":0.45,"cast":0.35},
+    {"id":"s3","name":"Seed stalk","type":"line","pts":[[-3.6,0],[-7.2,-15.3],[-8.4,-25.5]],"ramp":"sand","tone":2,"w":0.9},
+    {"id":"s4","name":"Seed head","type":"path","pts":[[-7.2,-26],[-7.8,-27.7],[-8.7,-29.4],[-10.1,-30.7],[-11.6,-31.8],[-12.2,-31.3],[-11.5,-29.6],[-10.9,-28.1],[-10.2,-26.6],[-9.6,-25.1]],"sharp":[4],"ramp":"sand","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":32,"cast":0.25},
+    {"id":"s5","name":"Seed stalk","type":"line","pts":[[0.7,0],[1.4,-12.9],[2.3,-21.5]],"ramp":"sand","tone":2,"w":0.9},
+    {"id":"s6","name":"Seed head","type":"path","pts":[[3.5,-21],[4.2,-22.6],[4.8,-24],[5.5,-25.6],[6.2,-27.2],[5.6,-27.7],[4,-26.7],[2.7,-25.3],[1.7,-23.7],[1.1,-22]],"sharp":[4],"ramp":"sand","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":47,"cast":0.25},
+    {"id":"s7","name":"Seed stalk","type":"line","pts":[[3.4,0],[6.8,-13.6],[9.1,-22.7]],"ramp":"sand","tone":2,"w":0.9},
+    {"id":"s8","name":"Seed head","type":"path","pts":[[10.3,-22.2],[11,-23.7],[11.6,-25.2],[12.2,-26.8],[12.9,-28.4],[12.3,-28.9],[10.8,-27.9],[9.5,-26.5],[8.5,-24.9],[7.9,-23.1]],"sharp":[4],"ramp":"sand","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":32,"cast":0.25},
+    {"id":"s9","name":"Grass at the side","type":"path","pts":[[-15.9,0],[-17.6,-7.8],[-12.9,-1.6],[-10.5,-8.2],[-9.9,-1.1],[-5.6,-6],[-6.9,0]],"sharp":[0,1,3,5,6],"ramp":"sand","tone":0.8,"shade":0.5,"rim":0.45,"cast":0.3},
+    {"id":"s10","name":"Grass in front","type":"path","pts":[[-7.9,0],[-11.8,-8.4],[-4.6,-1.9],[-5.1,-9.8],[-1.3,-1.9],[1.4,-11.9],[2,-2],[6.5,-10.3],[5.3,-1.6],[13.9,-7.6],[8.6,0]],"sharp":[0,1,3,5,7,9,10],"ramp":"sand","tone":0.55,"shade":0.5,"rim":0.55,"gloss":0.06,"cast":0.4},
+  ],
+};

@@ -1,0 +1,32 @@
+// Grove grass: a saved item of the art library's Bamboo grove theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "grass_3",
+  light: -116,
+  name: "Grove grass",
+  cat: "Grasses",
+  rests: "floor",
+  layer: "mid",
+  main: "bamboo_stalk",
+  accent: "rose",
+  contact: {"w":37.806257240474224,"a":0.22},
+  size: [56,33],
+  detail: 10,
+  season: "all",
+  theme: "bamboo_grove",
+  tags: ["grasses","grass","bamboo grove","bend"],
+  family: "grass",
+  seed: 3,
+  shapes: [
+    {"id":"s1","name":"Grass behind","type":"path","pts":[[-14.2,0],[-26.5,-15],[-10,-3.1],[-19.9,-14.6],[-5.7,-5],[-12.3,-22.7],[-1.5,-4.9],[-2.7,-18.7],[2.8,-4.3],[3.7,-19.1],[7,-6.1],[11,-20.9],[11.3,-3.1],[21.9,-15.3],[15.6,-2],[29.6,-12.2],[19.8,0]],"sharp":[0,1,3,5,7,9,11,13,15,16],"ramp":"bamboo_stalk","tone":1.6,"shade":0.6,"rim":0.25},
+    {"id":"s2","name":"Grass","type":"path","pts":[[-11.9,0],[-21.3,-10.2],[-7.1,-2.2],[-13.3,-13.5],[-2.4,-3.9],[-3.5,-17.5],[2.3,-3.6],[4.3,-18.2],[7,-2.6],[13.4,-13.7],[11.8,-3.6],[23.3,-12.5],[16.5,0]],"sharp":[0,1,3,5,7,9,11,12],"ramp":"bamboo_stalk","tone":1,"shade":0.55,"rim":0.45,"cast":0.35},
+    {"id":"s3","name":"Seed stalk","type":"line","pts":[[-4.5,0],[-9.1,-15.8],[-13,-26.3]],"ramp":"bamboo_stalk","tone":2,"w":0.9},
+    {"id":"s4","name":"Seed head","type":"path","pts":[[-11.7,-26.7],[-12.4,-28.5],[-13.3,-30.1],[-14.6,-31.5],[-16.2,-32.5],[-16.8,-32],[-16.1,-30.4],[-15.5,-28.8],[-14.8,-27.3],[-14.2,-25.8]],"sharp":[4],"ramp":"bamboo_gold","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":17,"cast":0.25},
+    {"id":"s5","name":"Seed stalk","type":"line","pts":[[-0.2,0],[-0.4,-15.4],[-2.1,-25.6]],"ramp":"bamboo_stalk","tone":2,"w":0.9},
+    {"id":"s6","name":"Seed head","type":"path","pts":[[-0.9,-26.1],[-1.5,-27.8],[-2.5,-29.4],[-3.8,-30.8],[-5.3,-31.9],[-5.9,-31.3],[-5.2,-29.7],[-4.6,-28.2],[-4,-26.7],[-3.3,-25.1]],"sharp":[4],"ramp":"bamboo_gold","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":28,"cast":0.25},
+    {"id":"s7","name":"Seed stalk","type":"line","pts":[[4.8,0],[9.6,-14.5],[10.4,-24.1]],"ramp":"bamboo_stalk","tone":2,"w":0.9},
+    {"id":"s8","name":"Seed head","type":"path","pts":[[11.6,-23.6],[12.3,-25.2],[12.9,-26.7],[13.5,-28.2],[14.3,-29.8],[13.6,-30.3],[12.1,-29.3],[10.8,-27.9],[9.8,-26.3],[9.2,-24.6]],"sharp":[4],"ramp":"bamboo_gold","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":52,"cast":0.25},
+    {"id":"s9","name":"Grass at the side","type":"path","pts":[[-20,0],[-22,-7.7],[-16.3,-2.7],[-15.9,-9.5],[-12.5,-1],[-7.3,-6.1],[-8.7,0]],"sharp":[0,1,3,5,6],"ramp":"bamboo_stalk","tone":0.8,"shade":0.5,"rim":0.45,"cast":0.3},
+    {"id":"s10","name":"Grass in front","type":"path","pts":[[-13.3,0],[-19.2,-7.7],[-8.1,-3.9],[-9.6,-13.9],[-2.9,-2.4],[-0.3,-11.3],[2.3,-1.4],[10.1,-8.5],[7.5,0]],"sharp":[0,1,3,5,7,8],"ramp":"bamboo_stalk","tone":0.55,"shade":0.5,"rim":0.55,"gloss":0.06,"cast":0.4},
+  ],
+};

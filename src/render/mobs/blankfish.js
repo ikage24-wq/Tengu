@@ -36,8 +36,28 @@
 // dash, dodge, hurt, knockdown (tumbling over backward, dazed, righting itself); a happy wiggle
 // when pleased. Poses (m.pose): rest (drifting, fins slow), curl (the seahorse curled up tight,
 // a fish curled round), sleep (sinking slowly, settled; a nap in the game is the same).
+//
+// Rig 2 (docs/rigging.md sections 2, 3, 9b and 11; 2026-11-30): rebuilt on real bones, the same look.
+//   bones   the spine is a chain of bones: the root ('body') is the middle joint, where it floats, its
+//           bone the piece toward the tail; the tail bones go on back from it joint by joint ('t<j>',
+//           a tip marker 'tTip' where the tail fin sits), the head bones forward ('h<i>', the nose's tip
+//           'hTip'; the seahorse's head on the top of its neck, 'head'); the jaw ('jaw') hinges inside
+//           the head; every fin is a bone rooted a little inside the body. The skin is drawn from the
+//           bones as makeRig places them, so it follows them exactly.
+//   rest    the bind pose (m.pose = 'bind') has the spine straight (the seahorse's straight down), every
+//           joint at 0; the drawn curve of the body (and the seahorse's curled tail) is the first pose
+//           over it, as the standing pose is over the human bases' T-pose
+//   swim    the wave travels from the middle down the tail bones, growing toward the tail; the head end
+//           is held steady (it counters most of the body's recoil)
+//   turning a lean up or down bends the chain: the head turns first and each joint behind follows it a
+//           moment later (follow-the-leader on the physics clock), so the body curves into a turn and
+//           straightens after it, never turned whole
+//   loose   the pectorals and the tail fin are two-bone loose chains, the dorsal and anal fins one-bone,
+//           on Rig 2's physics (rig2/sway.js, a fixed 120 Hz clock): the body's starts, stops, moves and
+//           its own tail beat swing them on, and they settle
 
-import { makeRig, clamp, TAU } from './rig.js';
+import { makeRig, clamp, TAU } from '../rig2/makerig.js';
+import { bone, jointOf, angleOf, apply, makeLoose, relSwing, lagChain, arcPoint, drawBones } from '../rig2/swim.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
@@ -434,45 +454,191 @@ function fishRig(kind) {
   const CYC = P.speed / P.swim.beats;
   const FLUT = P.speed / (P.swim.flutter ?? 6);
 
-  // ---------- The skeleton: the posed spine, its outline, the fins ----------
-  function skeleton(S, a, m) {
+  // ---------- (Rig 2) The bones ----------
+  // The spine: the root ('body') is the middle joint `pv`, its bone the piece toward the tail; the tail
+  // bones go back from it ('t<j>' over the piece from joint j to joint j + 1, 'tTip' at the last joint),
+  // the head bones forward ('h<i>' over the piece from joint i + 1 to joint i, the nose's tip 'hTip', or
+  // the seahorse's 'head'), each starting on the end of the one before.
+  const segBone = (i) => (i === pv ? 'body' : i > pv ? `t${i}` : `h${i}`);
+  const NOSE = P.head ? 'head' : 'hTip';
+  const jointBone = (j) => (j === pv ? 'body' : j > pv ? (j === n - 1 ? 'tTip' : `t${j}`) : j === 0 ? NOSE : `h${j - 1}`);
+  const BONES = [['body', null]];
+  for (let j = pv + 1; j < n - 1; j++) BONES.push([`t${j}`, segBone(j - 1)]);
+  BONES.push(['tTip', segBone(n - 2)]);
+  for (let i = pv - 1; i >= 0; i--) BONES.push([`h${i}`, i === pv - 1 ? 'body' : `h${i + 1}`]);
+  BONES.push([NOSE, 'h0']);
+  // (its girth at rest, `s` px along from the nose, over the back (+) or under the belly)
+  const girthRest = (sPos, side) => {
+    const R = side > 0 ? BACK : BELLY;
+    let i = 0;
+    while (i < n - 2 && sPos > SJ[i + 1]) i++;
+    return mix(R[i], R[i + 1], clamp((sPos - SJ[i]) / LEN[i], 0, 1));
+  };
+  // A place on the body, `s` px along the spine from the nose and `off` off its centre line (+ toward the
+  // back), as a point in the frame of the bone over it; `fwd` the forward way in that frame, `flipY` which
+  // way the back is (a tail bone's +y, a head bone's -y).
+  function attach(sPos, off) {
+    let i = 0;
+    while (i < n - 2 && sPos > SJ[i + 1]) i++;
+    const u = sPos - SJ[i];
+    if (i >= pv) return { bone: segBone(i), at: [u, off], fwd: Math.PI, flipY: 1 };
+    return { bone: segBone(i), at: [LEN[i] - u, -off], fwd: 0, flipY: -1 };
+  }
+  // The jaw hinges inside the head; every fin is a bone rooted a little inside the body (the pectorals and
+  // the tail fin two bones each, so their tips can lag).
+  const JAW = P.mouth ? attach(sc(P.mouth.hinge[0]), sc(P.mouth.hinge[1])) : null;
+  if (JAW) BONES.push(['jaw', JAW.bone]);
+  const PEC = {};
+  const PEC_L = P.pec ? sc(P.pec.len) : 0;
+  if (P.pec) {
+    for (const [k, far] of [['N', false], ['F', true]]) {
+      PEC[k] = attach(sc(P.pec.at[0] - (far ? 0.7 : 0)), sc(P.pec.at[1] + (far ? 1.1 : 0)));
+      BONES.push([`pec${k}0`, PEC[k].bone], [`pec${k}1`, `pec${k}0`], [`pec${k}Tip`, `pec${k}1`]);
+    }
+  }
+  const FAN_L = P.tail ? sc(P.tail.len) * 0.9 : 0;
+  if (P.tail) BONES.push(['fan0', 'tTip'], ['fan1', 'fan0'], ['fanTip', 'fan1']);
+  const SAIL = {};
+  for (const [key, F, side] of [['dorsal', P.dorsal, 1], ['anal', P.anal, -1]]) {
+    if (!F) continue;
+    const mid = sc((F.s0 + F.s1) / 2);
+    SAIL[key] = { ...attach(mid, side * (girthRest(mid, side) - sc(1.3))), side, F };
+    BONES.push([`${key}0`, SAIL[key].bone], [`${key}Tip`, `${key}0`]);
+  }
+  // The loose parts on the physics clock (tuned as their old springs: the pectorals and the tail fin pulled
+  // back hard, their tips a beat behind; the sails softer). The tail fin feels the body's travel, turns
+  // and moves fully but only a part of its own tail's beat (that lag is already drawn into the wave), so
+  // swimming never throws it about: its root for the physics rides the body (`FAN_REST`, where the tail's
+  // end is at rest, in the body bone's frame) with FAN_BEAT of the tail's own motion.
+  const PH = { fins: {} };
+  if (P.pec) for (const k of ['N', 'F']) PH.fins[`pec${k}`] = { segs: [PEC_L / 2, PEC_L / 2], strength: 150, damping: 11, inertia: 0.1, react: [1, 1.3], limit: [0.6, 0.5], wind: 0.25 };
+  if (P.tail) PH.fins.fan = { segs: [FAN_L / 2, FAN_L / 2], strength: 190, damping: 13, inertia: 0.1, react: [1, 1.25], limit: [0.6, 0.5], wind: 0.25 };
+  for (const [key, A0] of Object.entries(SAIL)) PH.fins[key] = { segs: [sc(A0.F.h)], strength: 120, damping: 9, inertia: 0.07, limit: 0.5, wind: 0.25 };
+  const FAN_REST = turned(minus(REST[n - 1], REST[pv]), -ANG[pv]);
+  const FAN_BEAT = 0.2;
+  const LOOSE = makeLoose(PH);
+  const LOOSE_BONES = new Set(Object.entries(PH.fins).flatMap(([c, d]) => [...d.segs.map((_, i) => `${c}${i}`), `${c}Tip`]));
+  // (follow-the-leader down the spine: each piece a beat behind the one in front of it)
+  const LAGS = Array.from({ length: n - 1 }, () => (P.upright ? 0.012 : 0.02));
+
+  // ---------- (Rig 2) Each frame: the bones posed, the loose parts' physics ----------
+  function place(S, a, m, matOf) {
     const st = a.mo.rig;
     const dt = Math.min(0.05, Math.max(0, a.dt ?? 0));
+    const bind = Boolean(a.fsBind);
+    // (the bind pose: the spine straight, nothing moving; the drawn curve of the body is the first pose
+    // over it)
+    const restK = bind ? 0 : 1;
     // (turning round: the swish before the flip and the wiggle after it, laid over the pose)
     const TB = st.fsTB ?? 0;
     const swim = ease(st.fsSwim ?? 0);
     const ph = st.fsPh ?? 0;
     const thr = clamp(S.thrash, 0, 1.5);
     // The wave down the body: small at rest (a scull), full swimming, bigger thrashing.
-    const amp = (P.swim.amp * mix(0.35, 1, swim) + P.swim.amp * 0.9 * thr) * (st.fsCalm ?? 1) * D2R;
+    const amp = bind ? 0 : (P.swim.amp * mix(0.35, 1, swim) + P.swim.amp * 0.9 * thr) * (st.fsCalm ?? 1) * D2R;
     const tumble = (a.fsTumble ?? 0) * TAU;
-    // (the head recoiling a touch against each beat)
-    const recoil = -P.swim.recoil * D2R * Math.sin(ph + 0.6) * mix(0.35, 1, swim);
+    // (the body recoiling a touch against each beat; the head counters most of it, so it stays steady)
+    const recoil = bind ? 0 : -P.swim.recoil * D2R * Math.sin(ph + 0.6) * mix(0.35, 1, swim);
     // The middle: floating at its height, bobbing with the beat as it swims.
-    const swimBob = Math.sin(ph * 2 - 0.4) * sc(P.swim.bob) * swim;
+    const swimBob = bind ? 0 : Math.sin(ph * 2 - 0.4) * sc(P.swim.bob) * swim;
     const px = REST[pv][0] + S.x;
-    // (rising a little as it turns over, so its tail clears the ground)
     const py = REST[pv][1] - FLOAT - S.rise - S.lift - swimBob + S.sink;
-    const angP = ANG[pv] + (S.pitch + (st.fsTP ?? 0)) * D2R + tumble + recoil;
     const curl = clamp(S.curl, -1, 1.5);
     const curlK = curl >= 0 ? 1 + curl * 0.45 : 1 + curl;
     const relAt = (j) => {
       if (j > pv) {
-        const restBend = REL[j] * (j >= tailFrom ? curlK : 1);
+        const restBend = REL[j] * restK * (j >= tailFrom ? curlK : 1);
         return restBend + ((S.bend + TB) * D2R * BENDW[j]) / BSUM + amp * WAVEW[j] * Math.sin(ph - P.swim.lag * (j - pv));
       }
       // (in front of the middle: the head nodding)
-      return REL[j] - (S.head * D2R) / Math.max(1, pv);
+      return REL[j] * restK - (S.head * D2R) / Math.max(1, pv);
     };
-    const ang = new Array(n - 1);
-    ang[pv] = angP;
-    for (let j = pv + 1; j < n - 1; j++) ang[j] = ang[j - 1] + relAt(j);
-    for (let i = pv - 1; i >= 0; i--) ang[i] = ang[i + 1] - relAt(i + 1);
-    const pos = new Array(n);
-    pos[pv] = [px, py];
-    for (let j = pv; j < n - 1; j++) pos[j + 1] = plus(pos[j], times(dirOf(ang[j]), LEN[j]));
-    for (let i = pv - 1; i >= 0; i--) pos[i] = minus(pos[i + 1], times(dirOf(ang[i]), LEN[i]));
-    const dirs = ang.map(dirOf);
+    // The lean, up or down: the head takes it first and each piece behind it follows a moment later, so the
+    // body bends into the turn and straightens out after it.
+    const lag = lagChain(st, 'fsLag', (S.pitch + (st.fsTP ?? 0)) * D2R, LAGS, dt);
+    const W = new Array(n - 1);
+    W[pv] = ANG[pv] + lag[pv] + tumble + recoil;
+    for (let j = pv + 1; j < n - 1; j++) W[j] = W[j - 1] + relAt(j) + lag[j] - lag[j - 1];
+    for (let i = pv - 1; i >= 0; i--) W[i] = W[i + 1] - relAt(i + 1) + lag[i] - lag[i + 1] - (i === pv - 1 ? recoil * 0.6 : 0);
+    const B = (a.r2b = {});
+    B.body = { at: [px, py], rot: W[pv] };
+    for (let j = pv + 1; j < n - 1; j++) B[`t${j}`] = { at: [LEN[j - 1], 0], rot: W[j] - W[j - 1] };
+    B.tTip = { at: [LEN[n - 2], 0], rot: 0 };
+    for (let i = pv - 1; i >= 0; i--) B[`h${i}`] = { at: i === pv - 1 ? [0, 0] : [LEN[i + 1], 0], rot: i === pv - 1 ? W[i] + Math.PI - W[pv] : W[i] - W[i + 1] };
+    // (the seahorse's head rides the top of its neck and nods on it)
+    B[NOSE] = { at: [LEN[0], 0], rot: P.head ? -ANG[0] - Math.PI + S.head * D2R : 0 };
+    if (JAW) B.jaw = { at: JAW.at, rot: clamp(S.jaw, 0, 1.2) * P.mouth.jaw * D2R };
+    // The pectorals: sculling slowly at rest (near and far out of step), tucked back and paddling a
+    // little in time with the tail swimming; spread or tucked by `fins`.
+    const fins = clamp(S.fins, -1, 1.2);
+    if (P.pec) {
+      const F = P.pec;
+      const fp = st.fsFp ?? 0;
+      for (const [k, far] of [['N', false], ['F', true]]) {
+        const stroke = bind ? 0 : Math.sin(fp + (far ? 2.1 : 0)) * F.scull * (1 - swim) * (st.fsCalm ?? 1) + Math.sin(ph - 1.2 + (far ? 1.4 : 0)) * P.swim.paddle * swim + Math.sin(ph * 2) * 10 * thr;
+        let goal = mix(F.ang, F.tuck, swim * 0.4) + stroke;
+        goal = fins > 0 ? mix(goal, F.out, fins * 0.75) : mix(goal, F.tuck, -fins);
+        goal += (far ? -9 : 0) + (st.fsTF ?? 0) * 30;
+        B[`pec${k}0`] = { at: PEC[k].at, rot: PEC[k].fwd + goal * D2R };
+        B[`pec${k}1`] = { at: [PEC_L / 2, 0], rot: 0 };
+        B[`pec${k}Tip`] = { at: [PEC_L / 2, 0], rot: 0 };
+      }
+    }
+    // The tail fin: the wave carried on into it, a beat behind the last joint.
+    if (P.tail) {
+      const waveFin = amp * P.swim.fin * Math.sin(ph - P.swim.lag * (n - pv));
+      const bendFin = (S.bend * D2R * 1.4) / WSUM;
+      B.fan0 = { at: [0, 0], rot: waveFin + bendFin };
+      B.fan1 = { at: [FAN_L / 2, 0], rot: 0 };
+      B.fanTip = { at: [FAN_L / 2, 0], rot: 0 };
+    }
+    // The sails (the dorsal, the round fish's anal fin): raised or folded flat, leaning back.
+    for (const [key, A0] of Object.entries(SAIL)) {
+      const raise = A0.side > 0 ? clamp(S.dorsal, -1, 1.2) : clamp(S.dorsal * 0.6 + 0.2, -1, 1);
+      const th = (A0.F.lean + ease((0.4 - raise) / 1.4) * 64) * D2R;
+      B[`${key}0`] = { at: A0.at, rot: Math.atan2(A0.side * A0.flipY * Math.cos(th), A0.flipY * Math.sin(th)) };
+      B[`${key}Tip`] = { at: [sc(A0.F.h), 0], rot: 0 };
+    }
+    // The loose parts, swung on by the body (their roots' motion through the world) and settling.
+    LOOSE.begin(st, m, a);
+    const ch = {};
+    const posed = (b0, parent) => {
+      const Mp = matOf(parent);
+      const an = angleOf(Mp) + b0.rot;
+      return { root: apply(Mp, b0.at), an };
+    };
+    if (P.pec) {
+      for (const k of ['N', 'F']) {
+        const q = posed(B[`pec${k}0`], PEC[k].bone);
+        ch[`pec${k}`] = { root: q.root, pose: [q.an, q.an] };
+      }
+    }
+    if (P.tail) {
+      const q = posed(B.fan0, 'tTip');
+      const carried = apply(matOf('body'), FAN_REST);
+      ch.fan = { root: between(carried, q.root, FAN_BEAT), pose: [q.an, q.an] };
+    }
+    for (const [key, A0] of Object.entries(SAIL)) {
+      const q = posed(B[`${key}0`], A0.bone);
+      ch[key] = { root: q.root, pose: [q.an] };
+    }
+    const out = LOOSE.step(st, a, 'fins', ch, { wind: m.r2wind ?? 0 });
+    for (const [name, v] of Object.entries(out)) relSwing(v).forEach((r, i) => (B[`${name}${i}`].rot += r));
+    a.fsSway = { dorsal: (out.dorsal?.[0] ?? 0) / D2R, anal: (out.anal?.[0] ?? 0) / D2R };
+    st.r2loose = [...LOOSE_BONES];
+  }
+
+  // ---------- The shape: the outline and the fins, read off the bones ----------
+  function geometry(S, a, m, matOf) {
+    const st = a.mo.rig;
+    const swim = ease(st.fsSwim ?? 0);
+    const ph = st.fsPh ?? 0;
+    const pos = Array.from({ length: n }, (_, j) => jointOf(matOf(jointBone(j))));
+    const dirs = Array.from({ length: n - 1 }, (_, i) => {
+      const Mi = matOf(segBone(i));
+      return i >= pv ? [Mi[0], Mi[1]] : [-Mi[0], -Mi[1]];
+    });
+    const ang = dirs.map((d) => Math.atan2(d[1], d[0]));
     const nrm = pos.map((_, j) => {
       const d = unit(plus(dirs[Math.max(0, j - 1)], dirs[Math.min(n - 2, j)]));
       return [-d[1], d[0]];
@@ -501,7 +667,7 @@ function fishRig(kind) {
       while (i < n - 2 && sPos > SJ[i + 1]) i++;
       return times(dirs[i], -1);
     };
-    // The front: round over the nose, the mouth in it; the jaw dropping about its hinge.
+    // The front: round over the nose, the mouth in it; the jaw dropping about its hinge (its bone).
     const f0 = times(dirs[0], -1);
     const n0 = nrm[0];
     const capAt = (deg) => {
@@ -513,8 +679,9 @@ function fishRig(kind) {
     let hinge = null;
     let jawA = 0;
     if (M) {
-      hinge = sk.along(sc(M.hinge[0]), sc(M.hinge[1]));
-      jawA = jaw * M.jaw * D2R;
+      const Mj = matOf('jaw');
+      hinge = jointOf(Mj);
+      jawA = wrapPi(angleOf(Mj) - angleOf(matOf(JAW.bone)));
     }
     const dropped = (q, w) => (M && w > 0 ? plus(hinge, turned(minus(q, hinge), jawA * w)) : q);
     const cap = [];
@@ -555,81 +722,24 @@ function fishRig(kind) {
     outl.push(...cap);
     sk.outline = outl;
 
-    // ---------- The fins: each on its own damped spring ----------
-    // The middle's push (its acceleration, worked out in the world, turned into the rig's way
-    // round) and the body's turning swing the fins on; they overshoot and settle.
-    const flipS = st.fsShown ? -1 : 1;
-    const wx = (m.x ?? 0) + flipS * px;
-    const wy = (m.y ?? 0) + py;
-    let ax = 0;
-    let ay = 0;
-    let al = 0;
-    const steady = dt > 0 && st.fsW !== undefined && Math.hypot(wx - st.fsW[0], wy - st.fsW[1]) < 30;
-    if (steady) {
-      const vx = (wx - st.fsW[0]) / dt;
-      const vy = (wy - st.fsW[1]) / dt;
-      const om = wrapPi(angP - st.fsA) / dt;
-      if (st.fsVel) {
-        const f = Math.min(1, dt * 20);
-        st.fsAcc = [mix(st.fsAcc[0], clamp((vx - st.fsVel[0]) / dt, -1800, 1800), f), mix(st.fsAcc[1], clamp((vy - st.fsVel[1]) / dt, -1800, 1800), f), mix(st.fsAcc[2], clamp((om - st.fsVel[2]) / dt, -300, 300), f)];
-        [ax, ay, al] = st.fsAcc;
-        ax *= flipS;
-      }
-      st.fsVel = [vx, vy, om];
-    } else {
-      st.fsVel = null;
-      st.fsAcc = [0, 0, 0];
-    }
-    st.fsW = [wx, wy];
-    st.fsA = angP;
-    const FS = (st.fsFin ??= {});
-    // (one fin: `u` the way it points; returns its swing, radians)
-    const swing = (key, u, k, c, gain, lag) => {
-      const f = (FS[key] ??= { o: 0, w: 0 });
-      if (!(dt > 0)) return f.o;
-      const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
-      const h = dt / steps;
-      const push = gain * (u[1] * -ax - u[0] * -ay) * -1 - lag * al;
-      for (let i = 0; i < steps; i++) {
-        f.w += (-k * f.o - c * f.w + push) * h;
-        f.o += f.w * h;
-        if (Math.abs(f.o) > 0.7) {
-          f.o = Math.sign(f.o) * 0.7;
-          f.w *= -0.3;
-        }
-      }
-      if (!Number.isFinite(f.o)) Object.assign(f, { o: 0, w: 0 });
-      return f.o;
-    };
-    const fins = clamp(S.fins, -1, 1.2);
-    // The pectorals: sculling slowly at rest (near and far out of step), tucked back and
-    // paddling a little in time with the tail swimming; spread or tucked by `fins`.
+    // ---------- The fins, from their bones ----------
     const pecs = {};
     if (P.pec) {
-      const F = P.pec;
-      const fp = st.fsFp ?? 0;
-      for (const side of ['near', 'far']) {
-        const far = side === 'far';
-        const stroke = Math.sin(fp + (far ? 2.1 : 0)) * F.scull * (1 - swim) * (st.fsCalm ?? 1) + Math.sin(ph - 1.2 + (far ? 1.4 : 0)) * P.swim.paddle * swim + Math.sin(ph * 2) * 10 * thr;
-        let goal = mix(F.ang, F.tuck, swim * 0.4) + stroke;
-        goal = fins > 0 ? mix(goal, F.out, fins * 0.75) : mix(goal, F.tuck, -fins);
-        goal += (far ? -9 : 0) + (st.fsTF ?? 0) * 30;
-        const root = sk.along(sc(F.at[0] - (far ? 0.7 : 0)), sc(F.at[1] + (far ? 1.1 : 0)));
-        const fwd = sk.fwdAt(sc(F.at[0]));
-        let an = Math.atan2(fwd[1], fwd[0]) + goal * D2R;
-        an += swing(`pec${side}`, dirOf(an), 150, 11, 0.03, 0.5);
-        pecs[side] = { root, ang: an, len: sc(F.len), w: sc(F.w) };
+      for (const [k, side] of [['N', 'near'], ['F', 'far']]) {
+        const M0 = matOf(`pec${k}0`);
+        const M1 = matOf(`pec${k}1`);
+        const root = jointOf(M0);
+        const a1 = angleOf(M0);
+        pecs[side] = { root, ang: a1, len: PEC_L, w: sc(P.pec.w), f: arcPoint(root, a1, angleOf(M1), PEC_L) };
       }
     }
     sk.pecs = pecs;
-    // The dorsal (and the round fish's anal fin): raised or folded flat, swaying a beat behind;
-    // the seahorse's fluttering in a ripple along its edge.
+    // The dorsal (and the round fish's anal fin): raised or folded flat, swaying (its physics); the
+    // seahorse's fluttering in a ripple along its edge.
     const sail = (F, side, key) => {
       const raise = side > 0 ? clamp(S.dorsal, -1, 1.2) : clamp(S.dorsal * 0.6 + 0.2, -1, 1);
       const fold = ease((0.4 - raise) / 1.4) * 64;
-      const mid0 = sk.along(sc((F.s0 + F.s1) / 2), 0);
-      const out0 = unit(minus(sk.along(sc((F.s0 + F.s1) / 2), side), mid0));
-      const sway = swing(key, out0, 120, 9, 0.025, 0.6) / D2R;
+      const sway = -(a.fsSway?.[key] ?? 0) * side;
       const pts = [];
       const prof = [0.7, 1, 0.82, 0.5];
       const tips = [];
@@ -639,8 +749,8 @@ function fishRig(kind) {
         const b = sk.along(sPos, side * (sk.girth(sPos, side) - inset));
         const nn = unit(minus(sk.along(sPos, side), sk.along(sPos, 0)));
         const tail = times(sk.fwdAt(sPos), -1);
-        const flut = F.flutter ? F.flutter * Math.sin((st.fsFl ?? 0) - i * 1.9) * mix(0.55, 1, swim) : 0;
-        const th = (F.lean + fold + sway * 0.6 + flut + (i - 1.5) * 4) * D2R;
+        const flut = F.flutter ? F.flutter * Math.sin((st.fsFl ?? 0) - i * 1.9) * mix(0.55, 1, swim) * (a.fsBind ? 0 : 1) : 0;
+        const th = (F.lean + fold + sway + flut + (i - 1.5) * 4) * D2R;
         const rd = unit(plus(times(nn, Math.cos(th)), times(tail, Math.sin(th))));
         tips.push(plus(b, times(rd, sc(F.h) * prof[i] + inset)));
       }
@@ -652,24 +762,22 @@ function fishRig(kind) {
     };
     sk.dorsal = P.dorsal ? sail(P.dorsal, 1, 'dorsal') : null;
     sk.anal = P.anal ? sail(P.anal, -1, 'anal') : null;
-    // The tail fin: the wave carried on into it, a beat behind the last joint, swung on by the
-    // body's moves; fanned open by `spread`.
+    // The tail fin, along its two bones; fanned open by `spread`.
     if (P.tail) {
       const T = P.tail;
-      const root = pos[n - 1];
-      const waveFin = amp * P.swim.fin * Math.sin(ph - P.swim.lag * (n - pv));
-      const bendFin = (S.bend * D2R * 1.4) / WSUM;
-      let ta = ang[n - 2] + waveFin + bendFin;
-      ta += swing('tail', dirOf(ta), 200, 13, 0.035, 0.9);
+      const M0 = matOf('fan0');
+      const root = jointOf(M0);
+      const a1 = angleOf(M0);
+      const f = arcPoint(root, a1, angleOf(matOf('fan1')), FAN_L);
       const half = (T.spread + clamp(S.spread, 0, 1.2) * T.spread * 0.45 - (1 - clamp(S.spread, 0, 1)) * 6) * D2R;
-      sk.tail = { root, ang: ta, half, tip: plus(root, times(dirOf(ta), sc(T.len) * 0.9)) };
+      sk.tail = { root, ang: a1, half, f, tip: f(sc(T.len) * 0.9, 0) };
     }
-    // The seahorse's head: a round skull, the tube snout, the little crown; it nods.
+    // The seahorse's head: a round skull, the tube snout, the little crown; it nods on its bone.
     if (P.head) {
       const Hd = P.head;
-      const restA = wrapPi(ang[0] - ANG[0]) + S.head * D2R;
-      const hA = restA;
-      const centre = plus(pos[0], turned([sc(Hd.at[0]), sc(Hd.at[1])], hA));
+      const Mh = matOf('head');
+      const hA = angleOf(Mh);
+      const centre = apply(Mh, [sc(Hd.at[0]), sc(Hd.at[1])]);
       const sn = hA + Hd.snout * D2R;
       const cr = hA + Hd.crown * D2R;
       const rx = sc(Hd.rx);
@@ -713,7 +821,7 @@ function fishRig(kind) {
       sk.jaw = clamp(S.jaw, 0, 1);
     }
     // (where the hits land and the spray comes from)
-    sk.slapPt = sk.tail ? plus(sk.tail.root, times(dirOf(sk.tail.ang), sc(P.tail.len) * 0.8)) : pos[n - 1];
+    sk.slapPt = sk.tail ? sk.tail.f(sc(P.tail.len) * 0.8, 0) : pos[n - 1];
     sk.tailPt = P.upright ? pos[n - 3] : sk.slapPt;
     sk.blowPt = P.guides.blowhole ? sk.along(sc(P.guides.blowhole), back[1] * 0.96) : sk.along(sc(4), back[0]);
     sk.pivot = pos[pv];
@@ -876,11 +984,10 @@ function fishRig(kind) {
       ctx.fill();
     } else guide(ctx, a, [plus(Hh.tip, plus(times(Hh.sv, sc(0.55)), times(Hh.sd, sc(0.6)))), plus(Hh.tip, plus(times(Hh.sv, -sc(0.55)), times(Hh.sd, sc(0.6))))], 1, C.sh, 0.5);
   }
-  // A pectoral fin: a rounded paddle from its root inside the body.
+  // A pectoral fin: a rounded paddle from its root inside the body, ((Rig 2) laid along its two bones,
+  // bending softly as its tip lags).
   const leafPts = (f) => {
-    const u = dirOf(f.ang);
-    const v = [-u[1], u[0]];
-    const at = (x, y) => plus(f.root, plus(times(u, x * f.len), times(v, y * f.w)));
+    const at = (x, y) => f.f(x * f.len, y * f.w);
     return [at(-0.3, 0), at(0.02, -0.44), at(0.5, -0.5), at(0.88, -0.32), at(1, 0.02), at(0.86, 0.36), at(0.48, 0.5), at(0.02, 0.42)];
   };
   function drawPec(ctx, a, mode, side) {
@@ -900,7 +1007,7 @@ function fishRig(kind) {
       ctx.clip();
       ctx.beginPath();
       ctx.rect(-1e4, -1e4, 2e4, 2e4);
-      const hole = plus(f.root, times(dirOf(f.ang), f.len * 0.12));
+      const hole = f.f(f.len * 0.12, 0);
       ctx.moveTo(hole[0] + f.len * 0.5, hole[1]);
       ctx.arc(hole[0], hole[1], f.len * 0.5, 0, TAU);
       ctx.clip('evenodd');
@@ -920,9 +1027,7 @@ function fishRig(kind) {
     ctx.beginPath();
     loopPath(ctx, pts);
     ctx.clip();
-    const u = dirOf(f.ang);
-    const v = [-u[1], u[0]];
-    if (!far) soft(ctx, plus(f.root, times(u, f.len * 0.3)), f.len * 0.6, C.lt, 0.75);
+    if (!far) soft(ctx, f.f(f.len * 0.3, 0), f.len * 0.6, C.lt, 0.75);
     // a few soft rays fanning out from the root
     ctx.strokeStyle = tone(a, far ? C.deep : C.sh);
     ctx.lineWidth = Math.max(0.35, sc(0.42));
@@ -930,8 +1035,8 @@ function fishRig(kind) {
     ctx.globalAlpha *= 0.8;
     for (const y of [-0.16, 0.18]) {
       ctx.beginPath();
-      ctx.moveTo(...plus(f.root, plus(times(u, f.len * 0.42), times(v, y * f.w * 0.4))));
-      ctx.lineTo(...plus(f.root, plus(times(u, f.len * 0.84), times(v, y * f.w))));
+      ctx.moveTo(...f.f(f.len * 0.42, y * f.w * 0.4));
+      ctx.lineTo(...f.f(f.len * 0.84, y * f.w));
       ctx.stroke();
     }
     ctx.restore();
@@ -964,19 +1069,19 @@ function fishRig(kind) {
     }
     ctx.restore();
   }
-  // The tail fin: a rounded fan, or a whale's flukes (two pointed lobes, a notch between).
+  // The tail fin: a rounded fan, or a whale's flukes (two pointed lobes, a notch between); ((Rig 2) worked
+  // out flat about its root, `s` along it and `v` across, then laid along its two bones).
+  const R2 = (half, L0) => (k, l) => [L0 * l * Math.cos(half * k), L0 * l * Math.sin(half * k)];
+  const midV = (p, q, u, dv) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u + dv];
   const tailPts = (sk) => {
     const T = P.tail;
-    const { root, ang, half } = sk.tail;
-    const L0 = sc(T.len);
-    const u = dirOf(ang);
-    const v = [-u[1], u[0]];
+    const { f, half } = sk.tail;
     const w0 = sc(T.w);
-    const ray = (k, l) => plus(root, times(dirOf(ang + half * k), L0 * l));
-    if (T.kind === 'flukes') {
-      return [plus(root, times(u, -w0)), plus(root, times(v, w0)), plus(between(plus(root, times(v, w0)), ray(1, 1), 0.5), times(v, sc(0.7))), ray(1.02, 1.02), ray(0.78, 0.9), ray(0.4, 0.78), ray(0, T.notch), ray(-0.4, 0.78), ray(-0.78, 0.9), ray(-1.02, 1.02), plus(between(plus(root, times(v, -w0)), ray(-1, 1), 0.5), times(v, -sc(0.7))), plus(root, times(v, -w0))];
-    }
-    return [plus(root, times(u, -w0)), plus(root, times(v, w0)), plus(between(plus(root, times(v, w0)), ray(1, 1), 0.55), times(v, -sc(0.3))), ray(1, 1), ray(0.62, 1.02), ray(0.22, 0.95), ray(0, T.notch), ray(-0.22, 0.95), ray(-0.62, 1.02), ray(-1, 1), plus(between(plus(root, times(v, -w0)), ray(-1, 1), 0.55), times(v, sc(0.3))), plus(root, times(v, -w0))];
+    const ray = R2(half, sc(T.len));
+    const L = T.kind === 'flukes'
+      ? [[-w0, 0], [0, w0], midV([0, w0], ray(1, 1), 0.5, sc(0.7)), ray(1.02, 1.02), ray(0.78, 0.9), ray(0.4, 0.78), ray(0, T.notch), ray(-0.4, 0.78), ray(-0.78, 0.9), ray(-1.02, 1.02), midV([0, -w0], ray(-1, 1), 0.5, -sc(0.7)), [0, -w0]]
+      : [[-w0, 0], [0, w0], midV([0, w0], ray(1, 1), 0.55, -sc(0.3)), ray(1, 1), ray(0.62, 1.02), ray(0.22, 0.95), ray(0, T.notch), ray(-0.22, 0.95), ray(-0.62, 1.02), ray(-1, 1), midV([0, -w0], ray(-1, 1), 0.55, sc(0.3)), [0, -w0]];
+    return L.map(([s0, v0]) => f(s0, v0));
   };
   function drawTail(ctx, a, mode) {
     const sk = a.fk;
@@ -992,16 +1097,18 @@ function fishRig(kind) {
     ctx.beginPath();
     loopPath(ctx, pts);
     ctx.clip();
-    const { root, ang, half } = sk.tail;
-    soft(ctx, plus(root, times(dirOf(ang), sc(P.tail.len) * 0.25)), sc(P.tail.len) * 0.75, whale ? C.lt : C.base, 0.9);
+    const { f, half } = sk.tail;
+    const L0 = sc(P.tail.len);
+    const ray = R2(half, L0);
+    soft(ctx, f(L0 * 0.25, 0), L0 * 0.75, whale ? C.lt : C.base, 0.9);
     if (!whale) {
       ctx.strokeStyle = tone(a, C.deep);
       ctx.lineWidth = Math.max(0.35, sc(0.42));
       ctx.lineCap = 'round';
       for (const k of [-0.62, -0.2, 0.2, 0.62]) {
         ctx.beginPath();
-        ctx.moveTo(...plus(root, times(dirOf(ang + half * k * 0.6), sc(P.tail.len) * 0.3)));
-        ctx.lineTo(...plus(root, times(dirOf(ang + half * k), sc(P.tail.len) * 0.82)));
+        ctx.moveTo(...f(...ray(k * 0.6, 0.3)));
+        ctx.lineTo(...f(...ray(k, 0.82)));
         ctx.stroke();
       }
     } else {
@@ -1009,8 +1116,8 @@ function fishRig(kind) {
       ctx.strokeStyle = tone(a, C.sh);
       ctx.lineWidth = Math.max(0.35, sc(0.45));
       ctx.beginPath();
-      ctx.moveTo(...plus(root, times(dirOf(ang), sc(1.5))));
-      ctx.lineTo(...plus(root, times(dirOf(ang), sc(P.tail.len) * P.tail.notch * 0.85)));
+      ctx.moveTo(...f(sc(1.5), 0));
+      ctx.lineTo(...f(L0 * P.tail.notch * 0.85, 0));
       ctx.stroke();
     }
     ctx.restore();
@@ -1304,7 +1411,6 @@ function fishRig(kind) {
     st.fsTP = mix(st.fsTP ?? 0, tp, f);
     st.fsTF = mix(st.fsTF ?? 0, tf, f);
   }
-  const mirrored = (a) => a.mo.rig?.fsShown !== undefined && a.mo.rig.fsShown !== a.flip;
   const live = (name, draw) => ({ name, draw });
   const seq = [
     live('pecF', (ctx, a, mode) => drawPec(ctx, a, mode, 'far')),
@@ -1317,16 +1423,11 @@ function fishRig(kind) {
     live('pecN', (ctx, a, mode) => drawPec(ctx, a, mode, 'near')),
   ];
   const paintOf = (draw, mode) => (ctx, a) => {
-    if (!a.fk) return;
-    const back = mirrored(a);
-    if (back) {
-      ctx.save();
-      ctx.scale(-1, 1);
-    }
-    draw(ctx, a, mode);
-    if (back) ctx.restore();
+    if (a.fk) draw(ctx, a, mode);
   };
-  const parts = [...seq.map((q) => ({ name: q.name, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: paintOf(q.draw, 'line') })), ...seq.map((q) => ({ name: `${q.name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: paintOf(q.draw, 'fill') }))];
+  // ((Rig 2) the bones first (no picture of their own: makeRig places them, the skin reads them), then the
+  // skin's two passes, every part's outline, then every part's fill)
+  const parts = [...BONES.map(([nm, par]) => bone(nm, par)), ...seq.map((q) => ({ name: `skin:${q.name}`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: paintOf(q.draw, 'line') })), ...seq.map((q) => ({ name: `skin:${q.name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: paintOf(q.draw, 'fill') }))];
   const BOX_W = Math.ceil(bodyLen * 2.6 + sc(30));
   const BOX_H = Math.ceil(H * 1.9 + sc(16));
   const rig = makeRig({
@@ -1362,6 +1463,9 @@ function fishRig(kind) {
       const t = a.t + (m.uid % 7) * 1.1;
       const dt = Math.min(0.05, Math.max(0, a.dt ?? 0));
       turning(st, a, m, dt);
+      // ((Rig 2) the way it's shown lags the way it faces while its tail swishes round: the whole rig, its
+      // bones and their physics, drawn the shown way)
+      if (st.fsShown !== undefined) a.flip = st.fsShown;
       // How fast it's swimming: from the distance it has travelled (flyers are always "moving").
       const odo = m.odo ?? 0;
       const step = Math.min(30, Math.abs(odo - (st.fsOdo ?? odo)));
@@ -1380,9 +1484,21 @@ function fishRig(kind) {
       st.fsMx = mx;
       const thr = clamp(st.thrash?.x ?? 0, 0, 1.5);
       const cm = st.fsCalm;
-      st.fsPh = ((st.fsPh ?? m.uid * 1.3) + TAU * ((step + moved) / CYC + dt * (P.swim.idle * (1 - swim) * cm + thr * P.swim.beats * 1.6))) % (TAU * 1000);
-      st.fsFp = ((st.fsFp ?? 0) + TAU * ((step / CYC) * 0.5 + dt * (P.swim.scull * (1 - swim) * cm + thr * 2))) % (TAU * 1000);
-      st.fsFl = ((st.fsFl ?? 0) + TAU * (step / FLUT + dt * (1.4 * (1 - swim) * cm + thr * 5))) % (TAU * 1000);
+      // ((Rig 2) going faster than a brisk swim, the beats stop quickening (it glides further on each), so a
+      // fast chase never buzzes)
+      const swum = Math.min(step, P.speed * 1.35 * dt);
+      st.fsPh = ((st.fsPh ?? m.uid * 1.3) + TAU * ((swum + moved) / CYC + dt * (P.swim.idle * (1 - swim) * cm + thr * P.swim.beats * 1.6))) % (TAU * 1000);
+      st.fsFp = ((st.fsFp ?? 0) + TAU * ((swum / CYC) * 0.5 + dt * (P.swim.scull * (1 - swim) * cm + thr * 2))) % (TAU * 1000);
+      st.fsFl = ((st.fsFl ?? 0) + TAU * (swum / FLUT + dt * (1.4 * (1 - swim) * cm + thr * 5))) % (TAU * 1000);
+      // ((Rig 2) the bind pose: every bone at its zero, the spine straight, nothing moving but the physics
+      // settling; for checking the rig, never played)
+      a.fsBind = m.pose === 'bind';
+      if (a.fsBind) {
+        st.fsActive = false;
+        a.fsMove = null;
+        a.fsTumble = 0;
+        return Object.fromEntries(CH.map((c) => [c, 0]));
+      }
       // At rest: breathing (the gills), a slow bob, an easy glance up or down, a flick of the tail
       // now and then, and every so often a playful little flip.
       const breath = Math.sin(t * (nap ? 1.2 : 2.1));
@@ -1418,14 +1534,17 @@ function fishRig(kind) {
       res.rise = out.rise * H;
       return res;
     },
-    under: (ctx, m, a, S) => {
-      a.fk = skeleton(S, a, m);
+    // ((Rig 2) each frame the bones are posed and their physics stepped first, then the shape is read off
+    // them, so the skin follows the bones)
+    under: (ctx, m, a, S, matOf) => {
+      place(S, a, m, matOf);
+      a.fk = geometry(S, a, m, matOf);
     },
     parts,
-    fx: (ctx, m, a) => {
-      const back = mirrored(a);
-      if (back) ctx.scale(-1, 1);
+    fx: (ctx, m, a, S, matOf) => {
       drawFx(ctx, m, a);
+      // ((Rig 2) dev only: the bones over the body, the loose ones in teal)
+      if (m.r2show) drawBones(ctx, matOf, BONES, LOOSE_BONES, Math.max(0.3, H * 0.018));
     },
   });
   // (a still for the Monster Book: the body plain)

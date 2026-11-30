@@ -1,0 +1,33 @@
+// Tall jungle grass (dry season): a saved item of the art library's Jungle theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "grass_2_autumn",
+  light: -116,
+  name: "Tall jungle grass (dry season)",
+  cat: "Grasses",
+  rests: "floor",
+  layer: "mid",
+  main: "jungle_yellow",
+  accent: "jungle_red",
+  contact: {"w":41.40651519410312,"a":0.22},
+  size: [63,41],
+  detail: 10,
+  season: "autumn",
+  theme: "jungle",
+  tags: ["grasses","grass","jungle","bend","autumn","dry season"],
+  variantOf: "grass_2",
+  family: "grass",
+  seed: 2,
+  shapes: [
+    {"id":"s1","name":"Grass behind","type":"path","pts":[[-19.6,0],[-33.5,-20.9],[-14.9,-7.6],[-24.8,-27.2],[-10.3,-8.4],[-16.7,-31.9],[-5.6,-8.4],[-5.9,-33.8],[-0.9,-5.6],[1.3,-31.6],[3.7,-7.8],[10.4,-27.2],[8.4,-5],[20.8,-22.6],[13,-4.8],[29.8,-19.2],[17.7,0]],"sharp":[0,1,3,5,7,9,11,13,15,16],"ramp":"jungle_yellow","tone":1.6,"shade":0.6,"rim":0.25},
+    {"id":"s2","name":"Grass","type":"path","pts":[[-12.2,0],[-20.9,-16],[-7,-6.4],[-13,-21.3],[-1.9,-5.8],[-3.2,-23.4],[3.3,-4.6],[6.6,-27.3],[8.5,-4.3],[17.6,-24.4],[13.7,-2.6],[27.7,-16.2],[18.8,0]],"sharp":[0,1,3,5,7,9,11,12],"ramp":"jungle_yellow","tone":1,"shade":0.55,"rim":0.45,"cast":0.35},
+    {"id":"s3","name":"Seed stalk","type":"line","pts":[[-4.6,0],[-9.2,-19.6],[-12,-32.6]],"ramp":"jungle_yellow","tone":2,"w":0.9},
+    {"id":"s4","name":"Seed head","type":"path","pts":[[-10.8,-33.1],[-11.4,-34.8],[-12.4,-36.5],[-13.7,-37.8],[-15.2,-38.9],[-15.9,-38.4],[-15.2,-36.7],[-14.5,-35.2],[-13.9,-33.7],[-13.2,-32.2]],"sharp":[4],"ramp":"jungle_yellow","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":52,"cast":0.25},
+    {"id":"s5","name":"Seed stalk","type":"line","pts":[[-0.3,0],[-0.6,-21],[-1.3,-34.9]],"ramp":"jungle_yellow","tone":2,"w":0.9},
+    {"id":"s6","name":"Seed head","type":"path","pts":[[-0.1,-35.4],[-0.7,-37.1],[-1.6,-38.7],[-3,-40.1],[-4.5,-41.2],[-5.1,-40.7],[-4.4,-39],[-3.8,-37.5],[-3.2,-36],[-2.5,-34.5]],"sharp":[4],"ramp":"jungle_yellow","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":84,"cast":0.25},
+    {"id":"s7","name":"Seed stalk","type":"line","pts":[[4.2,0],[8.4,-21],[10,-35.1]],"ramp":"jungle_yellow","tone":2,"w":0.9},
+    {"id":"s8","name":"Seed head","type":"path","pts":[[11.2,-34.6],[11.9,-36.1],[12.5,-37.6],[13.1,-39.2],[13.8,-40.8],[13.2,-41.3],[11.7,-40.3],[10.4,-38.9],[9.4,-37.3],[8.8,-35.5]],"sharp":[4],"ramp":"jungle_yellow","tone":0.6,"shade":0.5,"rim":0.5,"texture":"scales","seed":76,"cast":0.25},
+    {"id":"s9","name":"Grass at the side","type":"path","pts":[[-21.9,0],[-24.1,-9.2],[-17.8,-2.8],[-15.3,-13.1],[-13.7,-2.4],[-9.3,-8.9],[-9.5,0]],"sharp":[0,1,3,5,6],"ramp":"jungle_yellow","tone":0.8,"shade":0.5,"rim":0.45,"cast":0.3},
+    {"id":"s10","name":"Grass in front","type":"path","pts":[[-10,0],[-14.7,-11.9],[-4.3,-4.5],[-4.7,-18],[1.4,-4.1],[5.8,-15],[7.1,-2.2],[17.5,-12.1],[12.8,0]],"sharp":[0,1,3,5,7,8],"ramp":"jungle_yellow","tone":0.55,"shade":0.5,"rim":0.55,"gloss":0.06,"cast":0.4},
+  ],
+};

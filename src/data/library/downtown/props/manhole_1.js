@@ -1,0 +1,32 @@
+// Manhole and steam stack: a saved item of the art library's Downtown city theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "manhole_1",
+  light: -116,
+  cat: "Street",
+  rests: "floor",
+  layer: "back",
+  main: "downtown_road",
+  accent: "iron",
+  size: [46,39],
+  detail: 10,
+  name: "Manhole and steam stack",
+  theme: "downtown",
+  tags: ["street","manhole","road","steam","city"],
+  season: "all",
+  family: "manhole",
+  seed: 1,
+  params: {"stack":true},
+  shapes: [
+    {"id":"s1","name":"Road patch","type":"path","pts":[[22.5,-3],[20.4,-1.5],[14.2,-0.2],[4.8,0.2],[-4.7,0.2],[-13.7,-0.3],[-20.1,-1.5],[-22.5,-3],[-19.9,-4.5],[-13.5,-5.6],[-4.7,-6.2],[4.8,-6.3],[13.8,-5.7],[20.4,-4.5]],"ramp":"downtown_road","tone":1.3,"shade":0.4,"rim":0.2,"texture":"speckle","seed":65},
+    {"id":"s2","name":"Cover rim","type":"ellipse","e":{"cx":-6,"cy":-3,"rx":11,"ry":2.6},"ramp":"iron","tone":0.9,"shade":0.4,"rim":0.4,"gloss":0.3},
+    {"id":"s3","name":"Cover","type":"ellipse","e":{"cx":-6,"cy":-3.2,"rx":9.4,"ry":2},"ramp":"iron","tone":1.3,"shade":0.4,"rim":0.3,"texture":"weave","seed":56},
+    {"id":"s4","name":"Cover ring","type":"line","pts":[[-0.4,-3.2],[-1,-2.7],[-2.5,-2.3],[-4.8,-2.1],[-7.2,-2.1],[-9.5,-2.3],[-11,-2.7],[-11.6,-3.2],[-11,-3.7],[-9.5,-4.1],[-7.2,-4.3],[-4.8,-4.3],[-2.5,-4.1],[-1,-3.7],[-0.4,-3.2]],"ramp":"iron","tone":0.7,"w":0.6,"clip":"s3"},
+    {"id":"s5","name":"Puddle","type":"ellipse","e":{"cx":-18,"cy":-1.6,"rx":5,"ry":1.1},"ramp":"downtown_glass","tone":0.6,"shade":0.2,"gloss":0.6,"rim":0.3},
+    {"id":"s6","name":"Steam stack","type":"path","pts":[[8,-2],[8.6,-30],[9.6,-31.4],[16.4,-31.4],[17.4,-30],[18,-2]],"sharp":[0,5],"ramp":"downtown_orange","tone":0.75,"shade":0.6,"rim":0.5,"gloss":0.35,"cast":0.3},
+    {"id":"s7","name":"Stripe","type":"path","pts":[[6,-27],[6,-27.1],[6.1,-27.2],[6.2,-27.2],[19.8,-27.2],[19.9,-27.2],[20,-27.1],[20,-27],[20,-23],[20,-22.9],[19.9,-22.8],[19.8,-22.8],[6.2,-22.8],[6.1,-22.8],[6,-22.9],[6,-23]],"soft":false,"ramp":"cream","tone":0.1,"shade":0.4,"clip":"s6"},
+    {"id":"s8","name":"Stripe","type":"path","pts":[[6,-18],[6,-18.1],[6.1,-18.2],[6.2,-18.2],[19.8,-18.2],[19.9,-18.2],[20,-18.1],[20,-18],[20,-14],[20,-13.9],[19.9,-13.8],[19.8,-13.8],[6.2,-13.8],[6.1,-13.8],[6,-13.9],[6,-14]],"soft":false,"ramp":"cream","tone":0.1,"shade":0.4,"clip":"s6"},
+    {"id":"s9","name":"Stripe","type":"path","pts":[[6,-9],[6,-9.1],[6.1,-9.2],[6.2,-9.2],[19.8,-9.2],[19.9,-9.2],[20,-9.1],[20,-9],[20,-5],[20,-4.9],[19.9,-4.8],[19.8,-4.8],[6.2,-4.8],[6.1,-4.8],[6,-4.9],[6,-5]],"soft":false,"ramp":"cream","tone":0.1,"shade":0.4,"clip":"s6"},
+    {"id":"s10","name":"Stack foot","type":"path","pts":[[6,-2],[6.1,-2.5],[6.5,-2.9],[7,-3],[19,-3],[19.5,-2.9],[19.9,-2.5],[20,-2],[20,-0.6],[19.9,-0.1],[19.5,0.3],[19,0.4],[7,0.4],[6.5,0.3],[6.1,-0.1],[6,-0.6]],"soft":false,"ramp":"iron","tone":1.5,"shade":0.4,"rim":0.3},
+  ],
+};

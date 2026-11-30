@@ -1,0 +1,33 @@
+// Triple cone (Ice cream parlour): a prop drafted by its generator (cone, seed 2) and kept in the art library
+// (docs/library.md). Written by the pack's save script as the studio's Library tool writes a kept draft.
+export default {
+  id: "ice_cream_cone_2",
+  name: "Triple cone",
+  theme: "ice_cream",
+  family: "cone",
+  seed: 2,
+  cat: "Food",
+  tags: ["food", "ice cream", "cone", "sweet", "cold"],
+  season: "all",
+  size: [22, 53],
+  detail: 12,
+  rests: "shelf",
+  layer: "mid",
+  hint: "triple cone, ice cream",
+  light: -115,
+  params: { n: 2.82, a: "lemon", b: "vanilla", c: "mint", top: "wafer" },
+  shapes: [
+    { id: "s1", name: "Stand foot", type: "ellipse", e: { cx: 0, cy: -0.6, rx: 6, ry: 1.4 }, tone: 0.6, shade: 0.75, rim: 0.65, ramp: "chrome", gloss: 0.75 },
+    { id: "s2", name: "Stand stem", type: "path", soft: false, pts: [[-0.9, -6.5], [-0.8, -6.7], [-0.7, -6.9], [-0.4, -7], [0.4, -7], [0.7, -6.9], [0.8, -6.7], [0.9, -6.5], [0.9, -1.3], [0.8, -1], [0.7, -0.9], [0.4, -0.8], [-0.4, -0.8], [-0.6, -0.9], [-0.8, -1], [-0.9, -1.3]], tone: 0.6, shade: 0.75, rim: 0.65, ramp: "chrome", gloss: 0.75 },
+    { id: "s3", name: "Waffle cone", type: "path", soft: false, pts: [[-6.3, -23], [6.3, -23], [0.8, -7], [-0.8, -7]], tone: 0.8, shade: 0.55, rim: 0.4, ramp: "wafer", texture: "weave", seed: 3 },
+    { id: "s4", name: "Cone rim", type: "path", soft: false, pts: [[-7.1, -23.2], [-6.9, -23.9], [-6.4, -24.4], [-5.7, -24.6], [5.7, -24.6], [6.4, -24.4], [6.9, -23.9], [7.1, -23.2], [7.1, -22.8], [6.9, -22.1], [6.4, -21.6], [5.7, -21.4], [-5.7, -21.4], [-6.4, -21.6], [-6.9, -22.1], [-7.1, -22.8]], tone: 0.5, shade: 0.4, rim: 0.4, ramp: "wafer" },
+    { id: "s5", name: "Stand ring", type: "line", pts: [[3.3, -14.2], [3, -13.7], [2.1, -13.3], [0.7, -13], [-0.7, -13], [-2.1, -13.3], [-3, -13.7], [-3.3, -14.2], [-3, -14.7], [-2.1, -15.1], [-0.7, -15.4], [0.7, -15.4], [2.1, -15.1], [3, -14.7], [3.3, -14.2]], w: 1.2, tone: 0.6, ramp: "chrome" },
+    { id: "s6", name: "Scoop", type: "path", pts: [[6.1, -28.3], [5.6, -25.8], [3.8, -23.7], [1.1, -22.8], [-1.8, -23], [-4.6, -23.8], [-6.5, -25.8], [-7.2, -28.3], [-6.5, -30.8], [-4.6, -32.9], [-1.9, -33.8], [1.1, -33.9], [3.8, -32.8], [5.4, -30.7]], tone: 0.7, shade: 0.5, rim: 0.45, ramp: "lemon", gloss: 0.35, cast: 0.35 },
+    { id: "s7", name: "Scoop frill", type: "path", soft: false, pts: [[-7.1, -26.3], [-7.3, -24.1], [-5.4, -22.5], [-3.4, -24.1], [-1.4, -22.5], [0.6, -24.1], [2.6, -22.5], [4.5, -24.1], [6.5, -22.5], [6.3, -26.3]], tone: 0.85, shade: 0.5, rim: 0.3, ramp: "lemon", gloss: 0.2 },
+    { id: "s8", name: "Shine", type: "line", pts: [[-4, -30.3], [-1.4, -32.6]], w: 1.06, color: "#fffdf6", alpha: 0.75, taper: true, clip: "s6" },
+    { id: "s9", name: "Scoop", type: "path", pts: [[6.9, -36.8], [6.3, -34.4], [4.6, -32.5], [2, -31.5], [-0.8, -31.7], [-3, -32.8], [-4.6, -34.6], [-5.3, -36.8], [-5.2, -39.2], [-3.3, -41], [-0.8, -41.9], [2, -41.9], [4.5, -40.9], [6.3, -39.1]], tone: 0.25, shade: 0.5, rim: 0.45, ramp: "vanilla", gloss: 0.35, cast: 0.35 },
+    { id: "s10", name: "Scoop frill", type: "path", soft: false, pts: [[-5.6, -34.9], [-5.8, -32.9], [-4, -31.4], [-2.1, -32.9], [-0.3, -31.4], [1.5, -32.9], [3.3, -31.4], [5.2, -32.9], [7, -31.4], [6.8, -34.9]], tone: 0.4, shade: 0.5, rim: 0.3, ramp: "vanilla", gloss: 0.2 },
+    { id: "s11", name: "Shine", type: "line", pts: [[-2.7, -38.6], [-0.3, -40.7]], w: 0.97, color: "#fffdf6", alpha: 0.75, taper: true, clip: "s9" },
+    { id: "s12", name: "Wafer stick", type: "path", soft: false, pts: [[2, -34.1], [6, -46.1], [8.4, -45.1], [4.6, -33.1]], tone: 0.4, shade: 0.4, rim: 0.4, ramp: "wafer", texture: "stripes" },
+  ],
+};

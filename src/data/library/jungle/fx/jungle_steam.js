@@ -1,0 +1,8 @@
+// Jungle steam: a saved item of the art library's Jungle theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "jungle_steam", "name": "Jungle steam", "dur": 7, "theme": "jungle", "tags": [ "steam", "humid" ], "cat": "weather", "element": "water", "size": "big", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Steam bank", "kind": "glow", "ease": "smooth", "add": false, "y": -14, "squash": 0.35, "s0": 70, "s1": 80, "a0": 0.22, "a1": 0.16, "color": "#eef8f0", "core": "#ffffff", "t1": 7 }, 
+    { "id": "l2", "name": "Steam wisps", "kind": "motes", "t0": 0, "t1": 7, "x": 0, "y": -10, "s0": 15, "s1": 15, "a0": 0.42, "a1": 0.25, "color": "#f0faf4", "core": "#ffffff", "n": 6, "seed": 3, "spread0": 30, "spread1": 100, "rise": 26, "fall": 0, "sway": 12, "swayHz": 0.25, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l3", "name": "Steam wisps (between)", "kind": "motes", "t0": -3.5, "t1": 3.5, "x": 0, "y": -10, "s0": 15, "s1": 15, "a0": 0.42, "a1": 0.25, "color": "#f0faf4", "core": "#ffffff", "n": 6, "seed": 53, "spread0": 30, "spread1": 100, "rise": 26, "fall": 0, "sway": 12, "swayHz": 0.25, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l4", "name": "Steam wisps (between)", "kind": "motes", "t0": 3.5, "t1": 10.5, "x": 0, "y": -10, "s0": 15, "s1": 15, "a0": 0.42, "a1": 0.25, "color": "#f0faf4", "core": "#ffffff", "n": 6, "seed": 53, "spread0": 30, "spread1": 100, "rise": 26, "fall": 0, "sway": 12, "swayHz": 0.25, "stagger": 0.55, "squash": 0.5, "ease": "linear" } ] };

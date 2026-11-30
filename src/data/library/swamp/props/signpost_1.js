@@ -1,0 +1,32 @@
+// Bog signpost: a saved item of the art library's Swamp and bog theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "signpost_1",
+  light: -116,
+  name: "Bog signpost",
+  cat: "Signs",
+  rests: "floor",
+  layer: "mid",
+  main: "swamp_wood",
+  accent: "swamp_wood",
+  contact: {"w":22,"a":0.28},
+  size: [31,46],
+  detail: 10,
+  season: "all",
+  theme: "swamp",
+  tags: ["signs","signpost","swamp","read"],
+  family: "signpost",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Post","type":"path","pts":[[-2.5,0],[-2.5,-43],[0,-46],[2.5,-43],[2.5,0]],"sharp":[0,2,4],"soft":true,"ramp":"swamp_wood","tone":1.15,"shade":0.6,"rim":0.45,"texture":"grain","seed":1,"cast":0},
+    {"id":"s2","name":"Arrow board","type":"path","pts":[[-5,-40.4],[12.4,-40.4],[17,-36],[12.4,-31.6],[-5,-31.6]],"sharp":[0,2,4],"ramp":"swamp_wood","tone":0.75,"shade":0.55,"rim":0.5,"texture":"grain","seed":65,"cast":0.45},
+    {"id":"s3","name":"Petals","type":"path","pts":[[5.3,-36.8],[6.1,-37.5],[7.1,-36.5],[6.5,-35.1],[5.5,-35.5],[6.4,-35],[5.7,-33.7],[4.3,-33.8],[4.3,-34.9],[4.1,-33.8],[2.7,-34.1],[2.4,-35.6],[3.4,-35.8],[2.3,-35.7],[2.2,-37.1],[3.4,-37.9],[4,-37],[3.5,-38],[4.9,-38.6],[6,-37.6]],"sharp":[0,4,8,12,16],"ramp":"swamp_iris","tone":0.5,"shade":0.5,"rim":0.45,"gloss":0.12,"cast":0},
+    {"id":"s4","name":"Petal shade","type":"ellipse","e":{"cx":4.9,"cy":-35.7,"rx":1.5,"ry":1.5},"ramp":"swamp_iris","tone":2.2,"shade":0,"alpha":0.4,"outline":false,"blur":0.5,"clip":"s3"},
+    {"id":"s5","name":"Middle","type":"ellipse","e":{"cx":4.5,"cy":-36,"rx":0.9,"ry":0.9},"ramp":"butter","tone":1,"shade":0.5,"gloss":0.35,"rim":0.3,"cast":0.3,"texture":"speckle","seed":82},
+    {"id":"s6","name":"Nail","type":"ellipse","e":{"cx":-2.8,"cy":-36,"rx":0.9,"ry":0.9},"ramp":"iron","tone":1.4,"shade":0.4,"gloss":0.6,"outline":false},
+    {"id":"s7","name":"Arrow board","type":"path","pts":[[5,-20.6],[-9.4,-20.6],[-14,-25],[-9.4,-29.4],[5,-29.4]],"sharp":[0,2,4],"ramp":"swamp_wood","tone":0.95,"shade":0.55,"rim":0.5,"texture":"grain","seed":75,"cast":0.45},
+    {"id":"s8","name":"Little house","type":"path","pts":[[-5.6,-22.4],[-5.6,-25.6],[-3,-28.2],[-0.4,-25.6],[-0.4,-22.4]],"sharp":[0,1,2,3,4],"soft":false,"ramp":"swamp_wood","tone":0.3,"shade":0.3,"outline":false,"clip":"s7"},
+    {"id":"s9","name":"Nail","type":"ellipse","e":{"cx":2.8,"cy":-25,"rx":0.9,"ry":0.9},"ramp":"iron","tone":1.4,"shade":0.4,"gloss":0.6,"outline":false},
+    {"id":"s10","name":"Grass","type":"path","pts":[[-6,0],[-9.5,-5.3],[-3,-1.8],[-2.1,-6.5],[0,-1.5],[3.1,-8.6],[3,-1.6],[8.6,-5.4],[6,0]],"sharp":[0,1,3,5,7,8],"ramp":"swamp_lime","tone":0.75,"shade":0.55,"rim":0.4,"cast":0.25},
+  ],
+};

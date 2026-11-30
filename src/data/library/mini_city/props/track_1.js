@@ -1,0 +1,33 @@
+// Model track: a saved item of the art library's Mini city theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "track_1",
+  light: -116,
+  cat: "Model railway",
+  rests: "floor",
+  layer: "back",
+  main: "mini_ballast",
+  accent: "slate",
+  size: [78,34],
+  detail: 11,
+  name: "Model track",
+  theme: "mini_city",
+  tags: ["model railway","track","train","model","city"],
+  season: "all",
+  family: "track",
+  seed: 1,
+  params: {"kind":"straight","w":72},
+  shapes: [
+    {"id":"s1","name":"Ballast","type":"path","pts":[[-39,0],[-36,-4.4],[36,-4.4],[39,0]],"soft":false,"ramp":"mini_ballast","tone":1,"shade":0.4,"rim":0.4,"texture":"speckle","seed":1},
+    {"id":"s2","name":"Sleepers","type":"path","pts":[[-36,-5.8],[-35.9,-6],[-35.8,-6.1],[-35.6,-6.2],[35.6,-6.2],[35.8,-6.1],[35.9,-6],[36,-5.8],[36,-4.4],[35.9,-4.2],[35.8,-4.1],[35.6,-4],[-35.6,-4],[-35.8,-4.1],[-35.9,-4.2],[-36,-4.4]],"soft":false,"ramp":"mini_wood","tone":1.2,"shade":0.4,"rim":0.3,"texture":"blocks","seed":13},
+    {"id":"s3","name":"Rail","type":"path","pts":[[-37,-7.6],[-36.9,-7.8],[-36.8,-7.9],[-36.6,-8],[36.6,-8],[36.8,-7.9],[36.9,-7.8],[37,-7.6],[37,-6.6],[36.9,-6.4],[36.8,-6.3],[36.6,-6.2],[-36.6,-6.2],[-36.8,-6.3],[-36.9,-6.4],[-37,-6.6]],"soft":false,"ramp":"slate","tone":0.6,"shade":0.4,"rim":0.6,"gloss":0.6},
+    {"id":"s4","name":"Rail shine","type":"line","pts":[[-36,-7.8],[36,-7.8]],"color":"#ffffff","w":0.5,"alpha":0.6},
+    {"id":"s5","name":"Tuft","type":"path","pts":[[-17.5,-1.6],[-18.5,-0.6],[-20.5,-0.6],[-22.7,-0.6],[-24.8,-0.6],[-25.4,-1.6],[-24.7,-2.7],[-22.9,-3.6],[-20.4,-3.5],[-18.8,-2.6]],"ramp":"mini_flock","tone":0.8,"shade":0.4,"texture":"leaves","seed":5},
+    {"id":"s6","name":"Tuft","type":"path","pts":[[18.9,-1.6],[18,-0.6],[15.7,-0.6],[13.3,-0.6],[11.4,-0.6],[10.7,-1.6],[11.3,-2.7],[13.1,-3.5],[15.7,-3.6],[17.9,-2.9]],"ramp":"mini_flock","tone":0.8,"shade":0.4,"texture":"leaves","seed":82},
+    {"id":"s7","name":"Telegraph pole","type":"path","pts":[[30,-33.6],[30.1,-33.8],[30.2,-33.9],[30.4,-34],[31.2,-34],[31.4,-33.9],[31.5,-33.8],[31.6,-33.6],[31.6,-4.4],[31.5,-4.2],[31.4,-4.1],[31.2,-4],[30.4,-4],[30.2,-4.1],[30.1,-4.2],[30,-4.4]],"soft":false,"ramp":"mini_wood","tone":0.9,"shade":0.5,"rim":0.4},
+    {"id":"s8","name":"Cross arm","type":"path","pts":[[26,-31.3],[26,-31.4],[26.2,-31.6],[26.3,-31.6],[35.3,-31.6],[35.5,-31.6],[35.6,-31.4],[35.6,-31.3],[35.6,-30.3],[35.6,-30.1],[35.5,-30],[35.3,-30],[26.3,-30],[26.2,-30],[26,-30.1],[26,-30.3]],"soft":false,"ramp":"mini_wood","tone":0.8,"shade":0.4,"cast":0.3},
+    {"id":"s9","name":"Insulator","type":"ellipse","e":{"cx":27,"cy":-32.4,"rx":0.8,"ry":1},"ramp":"cream","tone":0.2,"gloss":0.5},
+    {"id":"s10","name":"Insulator","type":"ellipse","e":{"cx":34.6,"cy":-32.4,"rx":0.8,"ry":1},"ramp":"cream","tone":0.2,"gloss":0.5},
+    {"id":"s11","name":"Mile post","type":"path","pts":[[-28,-4.4],[-28,-11],[-26,-12.4],[-24,-11],[-24,-4.4]],"soft":false,"ramp":"cream","tone":0.15,"shade":0.4,"rim":0.4},
+  ],
+};

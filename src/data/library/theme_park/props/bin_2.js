@@ -1,0 +1,33 @@
+// Domed bin: a saved prop of the art library's Theme park theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "bin_2",
+  name: "Domed bin",
+  theme: "theme_park",
+  family: "bin",
+  seed: 2,
+  params: {"style":"dome"},
+  cat: "Street things",
+  tags: ["bin","tidy","dome"],
+  season: "all",
+  size: [28,43],
+  detail: 8,
+  rests: "floor",
+  layer: "mid",
+  hint: "domed bin, theme park",
+  main: "cream",
+  accent: "theme_park_pink",
+  light: -115,
+  contact: {"w":22,"a":0.3},
+  moves: {"kind":"breakable","pieces":4},
+  shapes: [
+    {"id":"s1","name":"Bin body","type":"path","pts":[[-8.5,-26],[-9.5,-14],[-8.5,-1],[8.5,-1],[9.5,-14],[8.5,-26]],"sharp":[0,5],"ramp":"cream","tone":0.95,"shade":0.55,"rim":0.45,"gloss":0.18,"cast":0.3},
+    {"id":"s2","name":"Hoop","type":"path","soft":false,"pts":[[-11,-23.3],[-11,-20.7],[11,-20.7],[11,-23.3]],"ramp":"theme_park_steel","tone":1.1,"shade":0.6,"rim":0.55,"gloss":0.55,"outline":false,"clip":"s1"},
+    {"id":"s3","name":"Hoop","type":"path","soft":false,"pts":[[-11,-7.3],[-11,-4.7],[11,-4.7],[11,-7.3]],"ramp":"theme_park_steel","tone":1.1,"shade":0.6,"rim":0.55,"gloss":0.55,"outline":false,"clip":"s1"},
+    {"id":"s4","name":"Foot","type":"path","soft":false,"pts":[[7.2,-2],[7.6,-1.9],[7.9,-1.6],[8,-1.2],[8,-0.8],[7.9,-0.4],[7.6,-0.1],[7.2,0],[-7.2,0],[-7.6,-0.1],[-7.9,-0.4],[-8,-0.8],[-8,-1.2],[-7.9,-1.6],[-7.6,-1.9],[-7.2,-2]],"ramp":"theme_park_steel","tone":1.5,"shade":0.6,"rim":0.55,"gloss":0.55},
+    {"id":"s5","name":"Lid","type":"path","pts":[[-10.5,-26],[-10,-28.8],[-8.5,-31.3],[-6.2,-33.3],[-3.2,-34.6],[0,-35],[3.2,-34.6],[6.2,-33.3],[8.5,-31.3],[10,-28.8],[10.5,-26],[10.5,-25],[-10.5,-25]],"ramp":"theme_park_pink","tone":0.9,"shade":0.55,"rim":0.45,"gloss":0.35,"cast":0.4},
+    {"id":"s6","name":"Lid slot","type":"path","soft":false,"pts":[[3.8,-31],[4.4,-30.8],[4.8,-30.4],[5,-29.8],[5,-29.6],[4.8,-29],[4.4,-28.6],[3.8,-28.4],[-3.8,-28.4],[-4.4,-28.6],[-4.8,-29],[-5,-29.6],[-5,-29.8],[-4.8,-30.4],[-4.4,-30.8],[-3.8,-31]],"ramp":"theme_park_pink","tone":2.8,"flat":true,"outline":false},
+    {"id":"s7","name":"Lid knob","type":"ellipse","e":{"cx":0,"cy":-35.6,"rx":2,"ry":1.8},"ramp":"theme_park_sun","tone":0.8,"gloss":0.6,"shade":0.3},
+    {"id":"s8","name":"Heart","type":"path","pts":[[0,-10.8],[-2.1,-12.8],[-3.3,-14.6],[-2.6,-16.4],[-1,-16.6],[0,-15.4],[1,-16.6],[2.6,-16.4],[3.3,-14.6],[2.1,-12.8]],"ramp":"theme_park_pink","tone":0.9,"shade":0.4,"rim":0.4,"gloss":0.45,"cast":0.25},
+  ],
+};

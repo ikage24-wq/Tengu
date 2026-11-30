@@ -15,13 +15,17 @@
 //   join     her hips run on down into the spider's front body (the cephalothorax) as ONE outline,
 //            skinned to her chest, waist and hips and to the spider body: no seam, no belt line;
 //            her light and shade ease away to its plain colour toward the hips
-//   spider   the cephalothorax under her waist, a big soft round abdomen behind on its own pivot (a
-//            damped spring jolted by every footfall, bobbing softly as it breathes), eight chunky
+//   spider   the cephalothorax under her waist, a big soft round abdomen behind on its own pivot ((Rig 2)
+//            a loose part on the fixed-clock physics, swinging and bending as the body bobs, lands and
+//            is hit, bobbing softly as it breathes), eight chunky
 //            legs, four a side, three rounded segments each (a long femur up to a knee raised high,
 //            a tibia down, a short tarsus to a round tip); the far side's legs behind, a shade darker
-//   gait     an alternating 4-4 walk (near 1 and 3 with far 2 and 4), driven by the distance walked
-//            (m.odo, and its own dashes), so a planted tip never slides; the body rocks a touch and
-//            the rider rides it, swaying at the waist, the arms easing with it
+//   gait     (Rig 2) every tip is set down in the world and stays exactly there until the body has
+//            carried it far enough, then steps along an eased arc onto where its home will be when it
+//            lands (rig2/legs.js): creeping, one leg at a time in a wave; walking on, the alternating
+//            4-4 (near 1 and 3 with far 2 and 4); stopped, a settle step home for any tip left out of
+//            place; turned round, a patter in place; the body rocks a touch and the rider rides it,
+//            upright (her head kept over her hips, shoulders down at rest), the arms easing with it
 // Presets: arachne (the Maidens' upper body), spiderkid (the Kid base's: a bigger head, short limbs,
 // on a smaller, rounder spider with chunkier legs).
 // Moves (ARACHNE_MOVES): webShot (both hands drawn back, then a throw: a soft silk line), legStab
@@ -30,11 +34,19 @@
 // spider tips back onto its abdomen, legs curling, then rolls back up), curtsy (a dip and a wave,
 // pleased). Poses (m.pose): sit (body lowered, legs folded), rest (lowered, hands in the lap), sleep
 // (slumped forward on folded arms; also a nap, m.habit.kind === 'nap').
+// (Rig 2, 2026-11-30, docs/rigging.md) On bones: the spider's front body (the root); the abdomen on the
+// pedicel (posed, a loose part swinging on it and a second bending it); each leg five bones (femur from its
+// root inside the body, patella, tibia, metatarsus, the tip's end) reaching its tip by IK (rig2/ik.js);
+// her waist, chest, neck and head up the spine, each arm's upper arm, forearm and hand. m.pose = 'bind' is
+// the rest pose they're placed on (the spider standing level, every tip on its home; her spine straight
+// and plumb, head level, arms straight out from the shoulders in a T).
 
-import { makeRig, clamp, TAU } from './rig.js';
+import { makeRig, clamp, TAU } from '../rig2/makerig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
+import { twoBone } from '../rig2/ik.js';
+import { makeFeet, gait8, boneParts, chainFrames, chainList, jointOf, frameOf } from '../rig2/legs.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299' };
@@ -68,6 +80,7 @@ const unit3 = (p) => {
 };
 const dot3 = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
 const frac = (x) => ((x % 1) + 1) % 1;
+const wrapPi = (v) => Math.atan2(Math.sin(v), Math.cos(v));
 const hex = (c) => {
   const n = parseInt(c.slice(1, 7), 16);
   return [n >> 16, (n >> 8) & 255, n & 255];
@@ -454,8 +467,8 @@ function arachneRig(kind) {
     return [d[0] / l, d[1] / l];
   })();
   const AXN = [-AXU[1], AXU[0]];
-  // The legs (side: 1 near, -1 far), their step's phase: 1 and 3 of one side with 2 and 4 of the
-  // other.
+  // The legs (side: 1 near, -1 far); (Rig 2) each tip's home on the ground, where it stands at rest and
+  // steps back to.
   const LG = P.legs;
   const LW = LG.w;
   const [KH, KF] = LG.knee;
@@ -479,83 +492,112 @@ function arachneRig(kind) {
       const L2 = len3(sub3(J2, K));
       const Lp = L2 * 0.27;
       const Lt = -Lp * Math.cos(B0) + Math.sqrt(Lp * Lp * Math.cos(B0) ** 2 - Lp * Lp + L2 * L2);
-      LEGS.push({ side, i, root: [x, y], rz: z * side, tip: [tx, tz * side], lens: [len3(sub3(K, R)), Lp, Lt, L3], ph: ((i + (side > 0 ? 0 : 1)) % 2) * 0.5 + i * 0.03, key: `${side > 0 ? 'N' : 'F'}${i}` });
+      LEGS.push({ side, i, root: [x, y], rz: z * side, tip: [tx, tz * side], lens: [len3(sub3(K, R)), Lp, Lt, L3], key: `${side > 0 ? 'N' : 'F'}${i}` });
     });
   }
   const GT = { half: P.gait.half, lift: P.gait.lift, duty: P.gait.duty };
   const cycle = (2 * GT.half) / GT.duty;
   const walkSpeed = cycle * 1.45;
-  // A tip's place through its step: planted (going back under the body exactly as far as the body
-  // goes on), then lifted in an eased arc and set down ahead.
-  const stepAt = (u, ph) => {
-    const q = frac(u + ph);
-    if (q < GT.duty) return { dx: GT.half - (2 * GT.half * q) / GT.duty, lift: 0, v: -1 };
-    const v = (q - GT.duty) / (1 - GT.duty);
-    return { dx: -GT.half + 2 * GT.half * ease(v), lift: GT.lift * Math.sin(Math.PI * v) ** 0.9, v };
+  // ((Rig 2) the feet in the world, rig2/legs.js: one leg at a time creeping, the sets of four walking on)
+  const FEET = {
+    homes: LEGS.map((L) => [L.tip[0], L.tip[1]]),
+    ...gait8(LEGS),
+    waveDuty: 0.88,
+    fastDuty: GT.duty,
+    pace: [walkSpeed * 0.25, walkSpeed * 0.55],
+    stance: 2 * GT.half,
+    reach: 1.3 * GT.half + k,
+    lift: GT.lift,
+    swing: [0.11, 0.32],
+    settle: 0.5 * k,
   };
+  const SETS = LEGS.map((L) => ((L.i + (L.side > 0 ? 0 : 1)) % 2 ? -1 : 1));
   // (the oblique view: a 3D point [x, height, out] on the screen)
   const view = (p) => [p[0] + p[2] * kx, -p[1] + (p[2] - zg) * ky];
   // A leg's bones from its root to its tip (3D): the femur up from the root (its coxa hidden in the
   // body) to the knee, bending toward `pole`; the patella and the tibia, bent `beta` at the joint
   // between them (more bend: the leg drawn in shorter); the metatarsus slanting `a3` out from `down`
   // to the round tip. Every segment keeps its length. Too far to reach, the tip is drawn in toward
-  // the root (off the ground).
+  // the root (off the ground). ((Rig 2) The femur and the patella-tibia run reach the ankle by rig2's
+  // two-bone IK in the plane through the root, the ankle and the pole; returns the stretch too.)
   const legBones = (Lg, R, T0, a3, beta, down, pole) => {
     const [L1, Lp, Lt] = Lg.lens;
     const L2 = Math.sqrt(Lp * Lp + Lt * Lt + 2 * Lp * Lt * Math.cos(beta));
     const flat = [T0[0] - R[0], 0, T0[2] - R[2]];
     const out = len3(flat) > 1e-3 ? unit3(flat) : [1, 0, 0];
-    const dT = unit3(add3(mul3(down, Math.cos(a3)), mul3(out, Math.sin(a3))));
-    let A = sub3(T0, mul3(dT, L3));
-    const D = sub3(A, R);
-    let d = len3(D);
-    const e = unit3(D);
-    const dc = clamp(d, Math.abs(L1 - L2) + 0.6, L1 + L2 - 0.05);
-    if (dc !== d) {
-      A = add3(R, mul3(e, dc));
-      d = dc;
-    }
-    let n = sub3(pole, mul3(e, dot3(pole, e)));
-    if (len3(n) < 1e-3) n = [0, 1, 0];
-    n = unit3(n);
-    const a = (L1 * L1 + d * d - L2 * L2) / (2 * d);
-    const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-    const K = add3(add3(R, mul3(e, a)), mul3(n, h));
+    // (the metatarsus never pulls the ankle in onto the leg's own root, where the leg would fold up on
+    // itself: near the root it stands straighter instead)
+    const room = Math.max(0, len3(flat) - (L1 + L2) * 0.42);
+    const a3c = Math.min(a3, Math.asin(clamp(room / L3, 0, 1)));
+    const dT = unit3(add3(mul3(down, Math.cos(a3c)), mul3(out, Math.sin(a3c))));
+    const A0 = sub3(T0, mul3(dT, L3));
+    const D = sub3(A0, R);
+    const d = len3(D);
+    // (solved in the leg's own upright plane, out toward its tip and up the pole, the knee always on the
+    // same side, up and out: it never flips over, however near its root a quick step brings the ankle)
+    const up = unit3(sub3(pole, mul3(out, dot3(pole, out))));
+    const pd = [dot3(D, out), dot3(D, up)];
+    const side = sub3(D, add3(mul3(out, pd[0]), mul3(up, pd[1])));
+    const ik = twoBone([0, 0], pd, L1, L2, { bend: -1, soft: 0.015 });
+    const inPlane = ([p, q]) => add3(R, add3(mul3(out, p), mul3(up, q)));
+    const K = add3(inPlane(ik.mid), mul3(side, 0.5));
+    const A = add3(inPlane(ik.end), side);
     // (the patella joint: on the outer side of the knee-to-ankle line, carrying on the femur's way)
     const e2 = unit3(sub3(A, K));
     const fem = unit3(sub3(K, R));
     let n2 = sub3(fem, mul3(e2, dot3(fem, e2)));
-    if (len3(n2) < 1e-3) n2 = n;
+    if (len3(n2) < 1e-3) n2 = up;
     n2 = unit3(n2);
     const a2 = (Lp * Lp + L2 * L2 - Lt * Lt) / (2 * L2);
     const h2 = Math.sqrt(Math.max(0, Lp * Lp - a2 * a2));
     const Pt = add3(add3(K, mul3(e2, a2)), mul3(n2, h2));
-    return [R, K, Pt, A, add3(A, mul3(dT, L3))];
+    return { pts: [R, K, Pt, A, add3(A, mul3(dT, L3))], strain: d / (L1 + L2) };
   };
+  // ((Rig 2) The bones (rig2/legs.js boneParts): the spider's front body the root; the abdomen posed on the
+  // pedicel with its loose parts (the swing, and the bend along it) on makerig's fixed-clock physics; five
+  // bones a leg; her spine (waist, chest, neck, head to the crown) and each arm (upper arm, forearm, hand).)
+  const BONES = [
+    ['ceph', null],
+    ['abdP', 'ceph'],
+    ['abdS', 'abdP'],
+    ['abdB', 'abdS'],
+    ...LEGS.flatMap((L) => chainList(`leg${L.key}`, 5, 'ceph')),
+    ['waist', 'ceph'],
+    ['chest', 'waist'],
+    ['neckB', 'chest'],
+    ['headB', 'neckB'],
+    ['crown', 'headB'],
+    ...['N', 'F'].flatMap((key) => [[`arm${key}0`, 'chest'], [`arm${key}1`, `arm${key}0`], [`hand${key}`, `arm${key}1`]]),
+  ];
+  const boneSet = boneParts(BONES, (a) => a.akFr, {
+    abdS: { dir: [AXL * 0.6, 0], k: 120, c: 9.5, gain: 0.06, turn: 0.3, max: 18 },
+    abdB: { dir: [AXL * 0.45, 0], k: 190, c: 11, gain: 0.08, turn: 0.5, max: 16 },
+  });
 
   // ---------- The skeleton, each frame ----------
-  function skeleton(S, a, m) {
+  function skeleton(S, a, m, matOf) {
     const st = a.mo.rig;
     const t = a.t + (m.uid % 7) * 1.3;
     const dt = clamp(a.dt ?? 0, 0, 0.05);
-    // The step's phase: from the distance walked and from its own dashes, so planted tips stay put.
-    const odo = m.odo ?? 0;
-    const dO = odo - (st.arOdo ?? odo);
-    st.arOdo = odo;
-    const dX = S.x - (st.arX ?? S.x);
-    st.arX = S.x;
-    const went = (Math.abs(dO) < 40 ? dO : 0) + dX;
-    st.arU = frac((st.arU ?? 0) + went / cycle);
-    const u = st.arU;
-    const pace = dt > 0 ? Math.abs(went) / dt : 0;
-    st.arPace = (st.arPace ?? 0) + (pace - (st.arPace ?? 0)) * Math.min(1, dt * 9);
-    st.arW = (st.arW ?? 0) + (clamp(st.arPace / (walkSpeed * 0.3), 0, 1) - (st.arW ?? 0)) * Math.min(1, dt * 10);
-    const w = st.arW;
-    // The body: a small bob as each set of legs takes the weight and a touch of rock, lowered by a
-    // crouch, up in a hop; turned nose up (pitch) about the middle of its front body.
-    const beat = 2 * TAU * (u - GT.duty / 2);
-    const bob = w * P.gait.bob * Math.cos(beat);
-    const rock = w * 0.7 * Math.sin(beat + 0.6);
+    const bind = m.pose === 'bind';
+    const fold = clamp(S.fold, 0, 1);
+    const curl = clamp(S.curl, 0, 1);
+    const air = ease(clamp(S.hop / (5 * k), 0, 1));
+    // ((Rig 2) The feet, set down in the world (rig2/legs.js): each one's home on the ground (drawn in as it
+    // folds to sit); a tip held up by a pose (curled up, in the air, the front pair rearing or stabbing) is
+    // carried with the body and set down on its home after.)
+    const homes = LEGS.map((L) => [mix(L.tip[0], mix(L.root[0], L.tip[0], 0.68), fold), L.tip[1] * mix(1, 0.82, fold)]);
+    const free = LEGS.map((L) => Math.max(curl, air, L.i === 0 ? Math.max(clamp(S.fFwd, 0, 1), clamp(S.fUp, 0, 1)) : 0));
+    const feet = (st.arFeet ??= makeFeet({ ...FEET, homes }));
+    const sx = a.flip ? -1 : 1;
+    const mx = m.x ?? 0;
+    const strain = (st.arStrain ??= LEGS.map(() => 0.6));
+    feet.step(dt, { x: mx, dir: sx, ahead: S.x, homes, free, strain, hold: bind });
+    const w = feet.walk;
+    // The body: a small bob as each set of legs lifts and a touch of rock, lowered by a crouch, up in a
+    // hop; turned nose up (pitch) about the middle of its front body.
+    const bob = w * P.gait.bob * (2 * feet.bob(4) - 1);
+    const rock = w * 0.7 * feet.sway(SETS);
     const pitch = S.pitch + rock;
     const rB = -pitch * D2R;
     const crouch = clamp(S.crouch, -0.3, 1.05);
@@ -563,49 +605,12 @@ function arachneRig(kind) {
     const cc = CEPH.c;
     const pivot = [S.x + cc[0], -hipH + cc[1] - Z0];
     const bw = (p) => add(pivot, spin(sub(p, cc), rB));
-    // How the body is being thrown about this frame (its speed along its way and up and down, and
-    // their change), and a blow landing: these jolt the legs' joints and the abdomen.
-    const bv = (st.arBV ??= { y: pivot[1], vx: 0, vy: 0, ax: 0, ay: 0, hit: a.mo.hitT });
-    let ax = 0;
-    let ay = 0;
-    let hit = false;
-    if (dt > 0) {
-      const vx = went / dt;
-      const vy = (pivot[1] - bv.y) / dt;
-      bv.ax += (clamp((vx - bv.vx) / dt, -4000, 4000) - bv.ax) * Math.min(1, dt * 30);
-      bv.ay += (clamp((vy - bv.vy) / dt, -4000, 4000) - bv.ay) * Math.min(1, dt * 30);
-      Object.assign(bv, { vx, vy });
-      ax = bv.ax;
-      ay = bv.ay;
-    }
-    bv.y = pivot[1];
-    if (bv.hit !== a.mo.hitT) {
-      bv.hit = a.mo.hitT;
-      hit = m.hp > 0;
-    }
-    const jKick = { b: clamp(-ay * dt * 0.02, -1.2, 1.2) + (hit ? 2.6 : 0), a: clamp(ax * dt * 0.012, -1, 1) - (hit ? 1.4 : 0) };
-    // The abdomen, a soft body (like Fawnelle's): it sways about its pedicel and bends along its
-    // length (the far end lagging, its area kept), each on its own damped spring, jolted by every
-    // footfall, by landing, by starting and stopping, by a blow; a soft bounce, one or two overshoots,
-    // then still.
-    const sw = (st.arAbd ??= { x: 0, v: 0, bx: 0, bv: 0, foot: 0 });
-    if (dt > 0) {
-      sw.v += clamp(ay * dt * 0.0016 - ax * dt * 0.0009, -0.6, 0.6) + sw.foot * 0.1 + (hit ? 1.8 : 0);
-      sw.bv += clamp((ay * dt * 0.012 - ax * dt * 0.0075) * k, -5, 5) + sw.foot * 1.6 * k + (hit ? 14 * k : 0);
-      const n = Math.max(1, Math.ceil(dt / (1 / 240)));
-      for (let i = 0; i < n; i++) {
-        const h = dt / n;
-        sw.v += (-sw.x * 120 - sw.v * 9.5) * h;
-        sw.x = clamp(sw.x + sw.v * h, -0.35, 0.35);
-        sw.bv += (-sw.bx * 190 - sw.bv * 11) * h;
-        sw.bx = clamp(sw.bx + sw.bv * h, -3.5 * k, 3.5 * k);
-      }
-    }
-    sw.foot = 0;
-    if (!Number.isFinite(sw.x + sw.bx)) Object.assign(sw, { x: 0, v: 0, bx: 0, bv: 0 });
-    const rA = (AB.rot + S.abd) * D2R + sw.x;
-    const bend = sw.bx;
-    const aw = (p) => {
+    // The abdomen, a soft body (like Fawnelle's): ((Rig 2) loose parts on the fixed-clock physics) it sways
+    // about its pedicel and bends along its length (the far end lagging, its area kept), lagging the body's
+    // bob, its landings, its starts and stops and a blow; a soft bounce, one or two overshoots, then still.
+    const rA0 = (AB.rot + S.abd) * D2R;
+    const sw0 = bind ? [0, 0] : st.arSw ?? [0, 0];
+    const awWith = (rA, bend) => (p) => {
       const d = sub(p, AB.ped);
       const s2 = clamp((d[0] * AXU[0] + d[1] * AXU[1]) / AXL, 0, 1.3);
       return bw(add(AB.ped, spin(add(d, mul(AXN, bend * s2 * s2)), rA)));
@@ -613,9 +618,28 @@ function arachneRig(kind) {
     // (never into the ground, however it tips: it rests on its lowest point instead)
     let low = -1e9;
     for (const p of CEPH.pts) low = Math.max(low, bw(p)[1]);
-    for (const p of abdRest) low = Math.max(low, aw(p)[1]);
+    const awLast = awWith(rA0 + sw0[0], sw0[1]);
+    for (const p of abdRest) low = Math.max(low, awLast(p)[1]);
     const floor = -Z0 + 4 * ky;
     if (low > floor) pivot[1] -= low - floor;
+    // ((Rig 2) the bones' frames so far: the front body, and the abdomen as its pose holds it; the physics
+    // then swings and bends it, read back for its shape)
+    const fr = {};
+    a.akFr = fr;
+    fr.ceph = [pivot[0], pivot[1], rB];
+    const pedW = bw(AB.ped);
+    const axW = spin(AXU, rB + rA0);
+    fr.abdP = [pedW[0], pedW[1], Math.atan2(axW[1], axW[0])];
+    fr.abdS = fr.abdP;
+    const midW = add(pedW, mul(axW, AXL * 0.55));
+    fr.abdB = [midW[0], midW[1], fr.abdP[2]];
+    const JS = bind ? null : jointOf(matOf, 'abdS');
+    const JB = bind ? null : jointOf(matOf, 'abdB');
+    const swing = JS ? clamp(wrapPi(JS[2] - fr.abdP[2]), -0.4, 0.4) : 0;
+    const bend = JB ? clamp(wrapPi(JB[2] - JS[2]) * AXL * 0.9, -3.5 * k, 3.5 * k) : 0;
+    st.arSw = [swing, bend];
+    const rA = rA0 + swing;
+    const aw = awWith(rA, bend);
     const groundGap = floor - low;
 
     // The rider: her hips ride the spider body; the waist bends at the navel, the chest at the ribs,
@@ -644,6 +668,14 @@ function arachneRig(kind) {
     const neckTopW = add(sternW, spin([0, U.neckTop - STERN], rN));
     const rH = rN + S.head * D2R;
     const headAt = (p) => add(neckTopW, spin(sub(p, [U.dx, U.neckTop]), rH));
+    // (her bones: each pointing up its own part of the spine)
+    const upAng = (r) => r - Math.PI / 2;
+    fr.waist = [navW[0], navW[1], upAng(rW)];
+    fr.chest = [ribW[0], ribW[1], upAng(rC)];
+    fr.neckB = [sternW[0], sternW[1], upAng(rN)];
+    fr.headB = [neckTopW[0], neckTopW[1], upAng(rH)];
+    const crownW = headAt([U.dx, headY - headRy]);
+    fr.crown = [crownW[0], crownW[1], upAng(rH)];
     // The arms: each from its shoulder joint (on its collarbone), the upper arm `sh` from hanging
     // toward the front, the forearm on from it by `el`; the hand on the wrist.
     const arms = {};
@@ -659,42 +691,41 @@ function arachneRig(kind) {
       const rHand = Math.atan2(-dir[0], dir[1]) + (key === 'N' ? S.hwN : S.hwF) * D2R;
       const handAt = (p) => add(wr, spin(p, rHand));
       arms[key] = { sj, inner, el, wr, rHand, handAt, hand: handAt([0, hr * 0.9]) };
+      fr[`arm${key}0`] = frameOf(sj, el);
+      fr[`arm${key}1`] = frameOf(el, wr);
+      fr[`hand${key}`] = frameOf(wr, arms[key].hand);
     }
 
-    // The legs. Each tip's place: planted on the ground (stepping as it walks; now and then, standing
-    // about, one tapping), drawn in folded (sitting), raised up in front (the front pair rearing),
-    // stabbing down ahead, curled up under the body (tipped over, leaping); its bones reach it.
+    // The legs. Each tip's place: planted on the ground where it was set down (stepping as it walks; now
+    // and then, standing about, one tapping), drawn in folded (sitting), raised up in front (the front pair
+    // rearing), stabbing down ahead, curled up under the body (tipped over, leaping); its bones reach it.
     const upB = spin([0, -1], rB);
     const bodyUp = [upB[0], -upB[1], 0];
     const to3 = (p, z) => {
       const s = bw(p);
       return [s[0], -s[1] - Z0, z];
     };
-    const calm = (1 - w) * (a.calm ?? 1) * (1 - clamp(S.curl * 3, 0, 1)) * (1 - clamp(S.fold * 2, 0, 1));
+    const calm = bind ? 0 : (1 - w) * (a.calm ?? 1) * (1 - clamp(S.curl * 3, 0, 1)) * (1 - clamp(S.fold * 2, 0, 1));
     // (the idle tap: every 2.6 s the next leg in turn lifts a little and sets down again, just ahead)
     const tapN = Math.floor(t / 2.6);
     const tapK = (t % 2.6) / 0.7;
     const tapOrder = [0, 5, 2, 7, 1, 4, 3, 6];
     const tapLeg = tapOrder[((tapN % 8) + 8) % 8];
-    const fold = clamp(S.fold, 0, 1);
-    const curl = clamp(S.curl, 0, 1);
     const jS = (st.arJoint ??= {});
-    const air = ease(clamp(S.hop / (5 * k), 0, 1));
-    let footfall = 0;
     const LEG = [];
+    const FOOT = [];
     LEGS.forEach((L, li) => {
-      const g = stepAt(u, L.ph);
+      const ft = feet.foot(li);
+      const [ra, rb, ry] = feet.rel(li, mx, sx);
       const R = to3(L.root, L.rz);
-      let T = [S.x + L.tip[0] + g.dx * w, g.lift * w, L.tip[1]];
-      if (li === tapLeg && tapK < 1) {
-        const e = Math.sin(Math.PI * ease(tapK));
-        T[1] += 1.5 * k * e * calm;
-        T[0] += 0.7 * k * e * calm * (L.tip[0] > 0 ? 1 : -1);
+      let T = [ra, ry, rb];
+      const tapE = li === tapLeg && tapK < 1 ? Math.sin(Math.PI * ease(tapK)) * calm : 0;
+      if (tapE > 0) {
+        T[1] += 1.5 * k * tapE;
+        T[0] += 0.7 * k * tapE * (L.tip[0] > 0 ? 1 : -1);
       }
       // (off the ground (leaping), the tips no longer reach for it: they hang with the body, bent)
       T = lerp3(T, [T[0] - (L.tip[0] - L.root[0]) * 0.12, R[1] - (P.hip - L.root[1]) + 3 * k, T[2] * 0.92], air);
-      // (folded: the tips drawn in toward the body, so the knees rise high)
-      T = lerp3(T, [mix(R[0], T[0], 0.68), 0, L.tip[1] * 0.82], fold);
       const front = L.i === 0;
       if (front) {
         // (stabbing: down onto the ground well ahead)
@@ -713,24 +744,19 @@ function arachneRig(kind) {
       const down = unit3(lerp3([0, -1, 0], mul3(bodyUp, -1), curl));
       // The joints' goals through the step: lifting, the knee joints bend and the tip curls in under;
       // swinging through, the metatarsus trails, then reaches out ahead; planted, the joints give as
-      // the weight comes on and straighten as it pushes off. Folding, curling, rearing fold them up;
-      // stabbing straightens them. Standing about, each flexes a little in its own time.
-      const sw2 = g.v >= 0 ? g.v : -1;
-      const sq = g.v >= 0 ? 0 : frac(u + L.ph) / GT.duty;
+      // the weight comes on. Folding, curling, rearing fold them up; stabbing straightens them. Standing
+      // about, each flexes a little in its own time.
+      const sw2 = ft.swing;
       const lift2 = sw2 >= 0 ? Math.sin(Math.PI * sw2) : 0;
-      const load = sw2 < 0 ? Math.sin(Math.PI * Math.min(1, sq * 1.7)) - 0.8 * ease((sq - 0.62) / 0.38) : 0;
-      const tapE = li === tapLeg && tapK < 1 ? Math.sin(Math.PI * ease(tapK)) * calm : 0;
       const fU = front ? ease(clamp(S.fUp, 0, 1)) : 0;
       const fF = front ? clamp(S.fFwd, 0, 1) : 0;
       const idleFlex = Math.sin(t * 1.3 + li * 0.9) * calm;
-      const bGoal = B0 + (0.38 * lift2 + 0.16 * load) * w + 0.4 * tapE + 0.35 * fold + 0.75 * ease(curl) + 0.65 * fU - 0.3 * fF + 0.35 * air + 0.05 * idleFlex;
-      const aGoal = A3 + (-0.38 * lift2 + 0.22 * Math.sin(TAU * Math.max(0, sw2)) + 0.1 * load) * w - 0.5 * tapE - 0.1 * fold - 0.7 * ease(curl) - 0.6 * fU - 0.3 * fF - 0.35 * air + 0.05 * idleFlex;
+      const bGoal = B0 + 0.38 * lift2 + 0.4 * tapE + 0.35 * fold + 0.75 * ease(curl) + 0.65 * fU - 0.3 * fF + 0.35 * air + 0.05 * idleFlex;
+      const aGoal = A3 - 0.38 * lift2 + 0.22 * Math.sin(TAU * Math.max(0, sw2)) - 0.5 * tapE - 0.1 * fold - 0.7 * ease(curl) - 0.6 * fU - 0.3 * fF - 0.35 * air + 0.05 * idleFlex;
       // (each on a damped spring, so the lower joints lag the upper a little and a jolt makes them
       // overshoot and settle)
       const J = (jS[L.key] ??= { b: { x: bGoal, v: 0 }, a: { x: aGoal, v: 0 } });
-      if (dt > 0) {
-        J.b.v += jKick.b * (0.8 + 0.4 * (L.i % 2));
-        J.a.v += jKick.a * (L.tip[0] > 0 ? 1 : -1) + jKick.b * -0.4;
+      if (dt > 0 && !bind) {
         const n2 = Math.max(1, Math.ceil(dt / (1 / 240)));
         for (let i2 = 0; i2 < n2; i2++) {
           const h2 = dt / n2;
@@ -742,17 +768,18 @@ function arachneRig(kind) {
         J.b.x = clamp(J.b.x, 0, 2.2);
         J.a.x = clamp(J.a.x, -1.6, 1.4);
         if (!Number.isFinite(J.b.x + J.a.x)) Object.assign(J, { b: { x: bGoal, v: 0 }, a: { x: aGoal, v: 0 } });
-      }
+      } else Object.assign(J, { b: { x: bGoal, v: 0 }, a: { x: aGoal, v: 0 } });
       const pole = unit3(add3(bodyUp, [0, 0, L.side * 0.15]));
       const bones = legBones(L, R, T, J.a.x, J.b.x, down, pole);
-      // (a footfall: the abdomen feels it)
-      const planted = g.v < 0 || w < 0.05;
-      if (planted && st.arPlant?.[L.key] === false) footfall += w;
-      (st.arPlant ??= {})[L.key] = planted;
-      LEG.push({ L, pts: bones.map(view), depth: bones[1][2] + bones[4][2] });
+      strain[li] = bones.strain;
+      const pts = bones.pts.map(view);
+      chainFrames(fr, `leg${L.key}`, pts);
+      LEG.push({ L, pts, depth: bones.pts[1][2] + bones.pts[4][2] });
+      // (for a dev page's foot check: where the tip is drawn, and whether it's down on its place)
+      FOOT.push({ key: L.key, at: pts[4], planted: ft.planted && free[li] <= 0.02 && tapE < 1e-3 && air < 1e-3 });
     });
-    sw.foot = footfall;
-    const legsOf = (side) => LEG.filter((g) => g.L.side === side).sort((p, q) => side > 0 ? p.depth - q.depth : p.depth - q.depth);
+    a.r2feet = FOOT;
+    const legsOf = (side) => LEG.filter((g) => g.L.side === side).sort((p, q) => p.depth - q.depth);
     // (the near side's legs all in front, fanning out along the front body's lower edge)
     const near = legsOf(1);
     const mid = [];
@@ -760,7 +787,7 @@ function arachneRig(kind) {
     const frontTip = LEG.find((g) => g.L.side > 0 && g.L.i === 0).pts[4];
     const hands = lerp2(arms.N.hand, arms.F.hand, 0.5);
     return {
-      pivot, rB, rA, bw, aw, trunk, abd, arms, near, mid, far,
+      pivot, rB, rA, bw, aw, trunk, abd, arms, near, mid, far, fr,
       chestAt, waistAt, headAt, rC, rH, sternW, neckTopW, look: S.look, turnC: S.turnC, groundGap,
       spots: { handN: arms.N.hand, handF: arms.F.hand, hands, front: frontTip, feet: [S.x, 0], body: [pivot[0], -Z0 * 0.5], web: null, cocoon: null },
     };
@@ -1513,7 +1540,10 @@ function arachneRig(kind) {
     ['near', drawNear],
     ['armN', (ctx, a, mode) => drawArm(ctx, a, mode, 'N')],
   ];
+  // ((Rig 2) the bones first: joints with no picture, carried by the rig's own hierarchy; then the live
+  // drawing, an outline pass and a fill pass, laid over them)
   const parts = [
+    ...boneSet,
     ...seq.map(([name, draw]) => ({ name, parent: null, at: () => [0, 0], pivot: [0, 0], s: NOTHING, paint: (ctx, a) => draw(ctx, a, 'line') })),
     ...seq.map(([name, draw]) => ({ name: `${name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: NOTHING, paint: (ctx, a) => draw(ctx, a, 'fill') })),
   ];
@@ -1535,6 +1565,15 @@ function arachneRig(kind) {
     turnKick: { waist: 45, head: -40, abd: -30 },
     pose(m, a) {
       const st = (a.mo.rig ??= {});
+      // ((Rig 2) the rest pose the bones are placed on: the spider standing level, every tip on its home,
+      // the abdomen at rest; her spine straight and plumb, head level and looking out, shoulders down, arms
+      // straight out from the shoulders in a T, the elbows a hair bent the way they fold)
+      if (m.pose === 'bind') {
+        st.arActive = false;
+        a.arMove = null;
+        const rest = Object.fromEntries(CH.map((c) => [c, 0]));
+        return { ...rest, shN: 90, elN: 4, shF: -90, elF: -4 };
+      }
       const t = a.t + (m.uid % 7) * 1.3;
       // Standing about: breathing (the chest, the shoulders, a soft bob of the abdomen); now and then
       // a glance back over the shoulder, a hand to the cheek, a stretch, each in its turn on a 24 s
@@ -1547,8 +1586,9 @@ function arachneRig(kind) {
       const calm = a.calm ?? 1;
       const idle = {
         x: 0, lift: breath * 0.12, hop: 0, crouch: 0.02, pitch: Math.sin(t * 0.5) * 0.6, abd: Math.sin(t * 1.5 - 0.9) * 1.6 + Math.sin(t * 0.37) * 1.2, curl: 0, fold: 0, fUp: 0, fFwd: 0, wave: 0,
-        waist: 1 + Math.sin(t * 0.45) * 0.8, chest: -breath * 0.7, neck: -breath * 0.3, head: 0.4 * breath, look: 0.38, turnC: 0.3 + Math.sin(t * 0.45) * 0.06,
-        shN: 6 + breath * 1.2, elN: 9 + breath, shF: -6 - breath * 1.2, elF: 7 + breath, hwN: 4, hwF: -4, shrugN: 0.15 + breath * 0.2, shrugF: 0.15 + breath * 0.2,
+        // ((Rig 2) upright: her head over her hips, the shoulders down at rest, breathing lifting them a hair)
+        waist: 0.4 + Math.sin(t * 0.45) * 0.4, chest: -breath * 0.5, neck: -breath * 0.3, head: 0.4 * breath, look: 0.38, turnC: 0.3 + Math.sin(t * 0.45) * 0.06,
+        shN: 6 + breath * 1.2, elN: 9 + breath, shF: -6 - breath * 1.2, elF: 7 + breath, hwN: 4, hwF: -4, shrugN: 0.03 + breath * 0.05, shrugF: 0.03 + breath * 0.05,
       };
       // (the glance: the head turns, the neck after it)
       idle.look -= glance * 0.95 * calm;
@@ -1575,11 +1615,12 @@ function arachneRig(kind) {
       idle.abd += 4 * sk2;
       idle.shrugN += 1.2 * sk2;
       idle.shrugF += 1.2 * sk2;
-      // Walking: the rider leans in a touch and rides the steps, swaying at the waist a beat behind
-      // the body's rock, her arms easing back and forth (never pumping).
-      const u = st.arU ?? 0;
+      // Walking: the rider rides the steps upright ((Rig 2) her head kept over her hips: the lean is a hair,
+      // the chest righting it), swaying at the waist a beat behind the body's rock, her arms easing back and
+      // forth (never pumping). (the step's phase: the feet's own gait clock)
+      const u = st.arFeet?.phase ?? 0;
       const sw = Math.sin(TAU * u);
-      const walk = { ...idle, x: 0, lift: 0, crouch: 0.05, pitch: 0.5, abd: Math.sin(2 * TAU * u - 1.2) * 1.4, waist: 4 + Math.sin(2 * TAU * u - 0.4) * 1.2, chest: 1 - Math.sin(2 * TAU * u - 0.9) * 0.8, neck: 0, head: -1 + Math.sin(2 * TAU * u - 1.3) * 0.8, look: 0.4, turnC: 0.32 + sw * 0.1, shN: 8 + sw * 9, elN: 14 + sw * 4, shF: -8 - sw * 9, elF: 12 - sw * 4, hwN: 6, hwF: -6 };
+      const walk = { ...idle, x: 0, lift: 0, crouch: 0.05, pitch: 0.5, abd: Math.sin(2 * TAU * u - 1.2) * 1.4, waist: 1.2 + Math.sin(2 * TAU * u - 0.4) * 0.6, chest: -0.4 - Math.sin(2 * TAU * u - 0.9) * 0.4, neck: 0, head: Math.sin(2 * TAU * u - 1.3) * 0.5, look: 0.4, turnC: 0.32 + sw * 0.1, shN: 8 + sw * 9, elN: 14 + sw * 4, shF: -8 - sw * 9, elF: 12 - sw * 4, hwN: 6, hwF: -6 };
       const [mv, mt, windW] = moveNow(m, a, st);
       const base = {};
       for (const c of CH) base[c] = mix(idle[c], walk[c], a.walkW);
@@ -1604,8 +1645,8 @@ function arachneRig(kind) {
       res.hop = out.hop * H;
       return res;
     },
-    under: (ctx, m, a, S) => {
-      a.ak = skeleton(S, a, m);
+    under: (ctx, m, a, S, matOf) => {
+      a.ak = skeleton(S, a, m, matOf);
     },
     parts,
     fx: (ctx, m, a) => drawFx(ctx, m, a),

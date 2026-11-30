@@ -1,0 +1,33 @@
+// Model tunnel (winter): a saved item of the art library's Mini city theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "tunnel_1_winter",
+  light: -116,
+  cat: "Model railway",
+  rests: "floor",
+  layer: "mid",
+  main: "mini_flock",
+  accent: "mini_stone",
+  size: [92,48],
+  detail: 11,
+  name: "Model tunnel (winter)",
+  theme: "mini_city",
+  tags: ["model railway","tunnel","hill","train","model","winter","city"],
+  season: "winter",
+  variantOf: "tunnel_1",
+  family: "tunnel",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Hill","type":"path","pts":[[-46,0],[-42,-14],[-30,-30],[-12,-40],[8,-42],[26,-34],[40,-18],[46,0]],"sharp":[0,7],"ramp":"mini_snow","tone":0.2,"shade":0.6,"rim":0.45,"texture":"speckle","seed":1},
+    {"id":"s2","name":"Rock face","type":"path","pts":[[-22,0],[-24,-12],[-18,-22],[-6,-26],[8,-24],[16,-14],[16,0]],"sharp":[0,6],"ramp":"mini_stone","tone":0.9,"shade":0.55,"rim":0.4,"texture":"speckle","seed":13},
+    {"id":"s3","name":"Portal","type":"path","pts":[[-16,0],[-16,-9],[-15.6,-12.4],[-14.3,-15.5],[-12.2,-18.2],[-9.5,-20.3],[-6.4,-21.6],[-3,-22],[0.4,-21.6],[3.5,-20.3],[6.2,-18.2],[8.3,-15.5],[9.6,-12.4],[10,-9],[10,0]],"soft":false,"ramp":"mini_stone","tone":0.7,"shade":0.5,"rim":0.5,"texture":"blocks","seed":65},
+    {"id":"s4","name":"Tunnel","type":"path","pts":[[-12,0],[-12,-9],[-11.6,-11.8],[-10.3,-14.3],[-8.3,-16.3],[-5.8,-17.6],[-3,-18],[-0.2,-17.6],[2.3,-16.3],[4.3,-14.3],[5.6,-11.8],[6,-9],[6,0]],"soft":false,"ramp":"iron","tone":2.6,"shade":0.2},
+    {"id":"s5","name":"Keystone","type":"path","pts":[[-5.6,-23],[-0.4,-23],[-1.4,-18.6],[-4.6,-18.6]],"soft":false,"ramp":"mini_stone","tone":0.5,"shade":0.4,"rim":0.5},
+    {"id":"s6","name":"Rails","type":"path","pts":[[-12,-1.9],[-12,-2.1],[-11.8,-2.2],[-11.7,-2.2],[5.7,-2.2],[5.9,-2.2],[6,-2.1],[6,-1.9],[6,-1.1],[6,-1],[5.9,-0.8],[5.7,-0.8],[-11.7,-0.8],[-11.8,-0.8],[-12,-1],[-12,-1.1]],"soft":false,"ramp":"slate","tone":0.5,"gloss":0.5},
+    {"id":"s7","name":"Little pine","type":"path","pts":[[22,-48.1],[27.1,-32.1],[16.9,-32.1]],"sharp":[0],"ramp":"mini_pine","tone":0.8,"shade":0.55,"rim":0.4,"texture":"leaves","seed":56,"cast":0.3},
+    {"id":"s8","name":"Little tree","type":"ellipse","e":{"cx":30,"cy":-35.2,"rx":5,"ry":5.8},"ramp":"mini_snow","tone":0.2,"shade":0.55,"rim":0.45,"texture":"leaves","seed":5,"cast":0.3},
+    {"id":"s9","name":"Little pine","type":"path","pts":[[-30,-42.2],[-25.8,-29.2],[-34.2,-29.2]],"sharp":[0],"ramp":"mini_pine","tone":0.8,"shade":0.55,"rim":0.4,"texture":"leaves","seed":35,"cast":0.3},
+    {"id":"s10","name":"Little tree","type":"ellipse","e":{"cx":8,"cy":-42.1,"rx":4.2,"ry":4.8},"ramp":"mini_snow","tone":0.2,"shade":0.55,"rim":0.45,"texture":"leaves","seed":97,"cast":0.3},
+    {"id":"s11","name":"Snow","type":"path","pts":[[-18,-23],[-3,-25.1],[10,-22.9],[10,-21.8],[-3,-23],[-18,-21.8]],"sharp":[0,2],"ramp":"mini_snow","tone":0.1,"shade":0.4,"rim":0.6},
+  ],
+};

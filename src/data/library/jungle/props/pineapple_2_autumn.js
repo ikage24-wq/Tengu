@@ -1,0 +1,33 @@
+// Pineapple plant (dry season): a saved item of the art library's Jungle theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "pineapple_2_autumn",
+  light: -116,
+  name: "Pineapple plant (dry season)",
+  cat: "Plants",
+  rests: "floor",
+  layer: "mid",
+  main: "jungle_teal",
+  accent: "jungle_yellow",
+  contact: {"w":30,"a":0.24},
+  size: [36,22],
+  detail: 10,
+  season: "autumn",
+  tags: ["plants","pineapple","jungle","fruit","gather","autumn","dry season"],
+  theme: "jungle",
+  variantOf: "pineapple_2",
+  family: "pineapple",
+  seed: 2,
+  shapes: [
+    {"id":"s1","name":"Spiky leaf","type":"path","pts":[[0.1,-1.8],[-3.5,-1.6],[-7.1,-0.6],[-10.3,1.1],[-13.1,3.4],[-12.8,3.7],[-9.8,2.2],[-6.6,1.3],[-3.4,1.2],[-0.1,1.8]],"sharp":[4],"ramp":"jungle_teal","tone":1.26,"shade":0.5,"rim":0.45,"cast":0.25},
+    {"id":"s2","name":"Spiky leaf","type":"path","pts":[[1,-1.5],[-2.6,-3.2],[-6.4,-4.5],[-10.2,-5.2],[-14.1,-5.3],[-14.1,-4.9],[-10.5,-4],[-7,-2.6],[-3.9,-0.8],[-1,1.5]],"sharp":[4],"ramp":"jungle_teal","tone":1.1400000000000001,"shade":0.5,"rim":0.45,"cast":0.25},
+    {"id":"s3","name":"Spiky leaf","type":"path","pts":[[1.6,-0.9],[-0.8,-4.4],[-3.5,-7.7],[-6.3,-10.8],[-9.4,-13.7],[-9.7,-13.4],[-7.2,-10],[-5.1,-6.5],[-3.2,-2.9],[-1.6,0.9]],"sharp":[4],"ramp":"jungle_teal","tone":1.02,"shade":0.5,"rim":0.45,"cast":0.25},
+    {"id":"s4","name":"Spiky leaf","type":"path","pts":[[1.8,0],[1.4,-4.5],[1,-9],[0.6,-13.5],[0.2,-18],[-0.2,-18],[-0.6,-13.5],[-1,-9],[-1.4,-4.5],[-1.8,0]],"sharp":[4],"ramp":"jungle_teal","tone":0.9,"shade":0.5,"rim":0.45,"cast":0.25},
+    {"id":"s5","name":"Spiky leaf","type":"path","pts":[[1.6,0.9],[3.2,-2.9],[5.1,-6.5],[7.2,-10],[9.7,-13.4],[9.4,-13.7],[6.3,-10.8],[3.5,-7.7],[0.8,-4.4],[-1.6,-0.9]],"sharp":[4],"ramp":"jungle_teal","tone":1.02,"shade":0.5,"rim":0.45,"cast":0.25},
+    {"id":"s6","name":"Spiky leaf","type":"path","pts":[[1,1.5],[3.9,-0.8],[7,-2.6],[10.5,-4],[14.1,-4.9],[14.1,-5.3],[10.2,-5.2],[6.4,-4.5],[2.6,-3.2],[-1,-1.5]],"sharp":[4],"ramp":"jungle_teal","tone":1.1400000000000001,"shade":0.5,"rim":0.45,"cast":0.25},
+    {"id":"s7","name":"Spiky leaf","type":"path","pts":[[0.1,1.8],[3.4,1.2],[6.6,1.3],[9.8,2.2],[12.8,3.7],[13.1,3.4],[10.3,1.1],[7.1,-0.6],[3.5,-1.6],[-0.1,-1.8]],"sharp":[4],"ramp":"jungle_teal","tone":1.26,"shade":0.5,"rim":0.45,"cast":0.25},
+    {"id":"s8","name":"Soil","type":"path","pts":[[15,-1],[13.7,0.1],[7.5,0.6],[0,0.6],[-8.6,0.6],[-13.8,0.1],[-14.7,-1],[-13.6,-2.1],[-8.1,-2.9],[0,-3.3],[7.8,-2.8],[13.3,-2.1]],"ramp":"jungle_bark","tone":1.4,"shade":0.4,"rim":0.3,"texture":"speckle","seed":34},
+    {"id":"s9","name":"Dry leaf","type":"path","pts":[[-12,-0.3],[-13.2,0.3],[-14.8,0.7],[-16.6,0.5],[-18,0],[-16.6,-0.9],[-14.9,-1.3],[-13.3,-1]],"sharp":[0,4],"ramp":"jungle_yellow","tone":0.9,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s10","name":"Dry leaf","type":"path","pts":[[12,-0.3],[13.4,-0.8],[15.1,-1],[16.8,-0.7],[18,0],[16.3,0.7],[14.5,0.9],[13.1,0.5]],"sharp":[0,4],"ramp":"jungle_yellow","tone":0.9,"shade":0.4,"rim":0.4,"cast":0.25},
+  ],
+};

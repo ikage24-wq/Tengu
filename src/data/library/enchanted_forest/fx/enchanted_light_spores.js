@@ -1,0 +1,7 @@
+// Spores of light: a saved item of the art library's Enchanted forest theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "enchanted_light_spores", "name": "Spores of light", "dur": 6, "theme": "enchanted_forest", "tags": [ "mushrooms", "glow" ], "cat": "ambient", "element": "nature", "size": "big", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Spores", "kind": "motes", "t0": 0, "t1": 6, "x": 0, "y": -10, "s0": 3.4, "s1": 3.4, "a0": 0.9, "a1": 0.5, "color": "#e0c8ff", "core": "#fbf6ff", "n": 12, "seed": 9, "spread0": 21, "spread1": 70, "rise": 40, "fall": 0, "sway": 8, "swayHz": 0.5, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l2", "name": "Spores (between)", "kind": "motes", "t0": -3, "t1": 3, "x": 0, "y": -10, "s0": 3.4, "s1": 3.4, "a0": 0.9, "a1": 0.5, "color": "#e0c8ff", "core": "#fbf6ff", "n": 12, "seed": 59, "spread0": 21, "spread1": 70, "rise": 40, "fall": 0, "sway": 8, "swayHz": 0.5, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l3", "name": "Spores (between)", "kind": "motes", "t0": 3, "t1": 9, "x": 0, "y": -10, "s0": 3.4, "s1": 3.4, "a0": 0.9, "a1": 0.5, "color": "#e0c8ff", "core": "#fbf6ff", "n": 12, "seed": 59, "spread0": 21, "spread1": 70, "rise": 40, "fall": 0, "sway": 8, "swayHz": 0.5, "stagger": 0.55, "squash": 0.5, "ease": "linear" } ] };

@@ -1,0 +1,33 @@
+// Tall plate stack (Sushi bar): a prop drafted by its generator (plate_stack, seed 2) and kept in the art library
+// (docs/library.md). Written by the pack's save script as the studio's Library tool writes a kept draft.
+export default {
+  id: "sushi_bar_plate_stack_2",
+  name: "Tall plate stack",
+  theme: "sushi_bar",
+  family: "plate_stack",
+  seed: 2,
+  cat: "Tableware",
+  tags: ["tableware", "plates", "counter", "fun"],
+  season: "all",
+  size: [29, 37],
+  detail: 12,
+  rests: "shelf",
+  layer: "mid",
+  hint: "tall plate stack, sushi bar",
+  light: -115,
+  params: { n: 8.18 },
+  shapes: [
+    { id: "s1", name: "Shadow", type: "ellipse", e: { cx: 0, cy: 0, rx: 10, ry: 1.6 }, color: "#5a4660", flat: true, shade: 0, outline: false, alpha: 0.22, blur: 1.2 },
+    { id: "s2", name: "Plate", type: "path", soft: false, pts: [[-9.1, -2.6], [-7.5, 0], [7.3, 0], [8.9, -2.6]], tone: 0.8, shade: 0.45, rim: 0.4, ramp: "tamago", gloss: 0.35, edge: 0.3 },
+    { id: "s3", name: "Plate", type: "path", soft: false, pts: [[-8.8, -5.3], [-7.2, -2.7], [7.6, -2.7], [9.2, -5.3]], tone: 0.8, shade: 0.45, rim: 0.4, ramp: "tamago", gloss: 0.35, edge: 0.3 },
+    { id: "s4", name: "Plate", type: "path", soft: false, pts: [[-8.6, -8], [-7, -5.4], [7.8, -5.4], [9.4, -8]], tone: 0.8, shade: 0.45, rim: 0.4, ramp: "tamago", gloss: 0.35, edge: 0.3 },
+    { id: "s5", name: "Plate", type: "path", soft: false, pts: [[-8.6, -10.7], [-7, -8.1], [7.8, -8.1], [9.4, -10.7]], tone: 0.8, shade: 0.45, rim: 0.4, ramp: "glaze", gloss: 0.35, edge: 0.3 },
+    { id: "s6", name: "Plate", type: "path", soft: false, pts: [[-9.7, -13.4], [-8.1, -10.8], [6.7, -10.8], [8.3, -13.4]], tone: 0.8, shade: 0.45, rim: 0.4, ramp: "sencha", gloss: 0.35, edge: 0.3 },
+    { id: "s7", name: "Plate", type: "path", soft: false, pts: [[-8.6, -16.1], [-7, -13.5], [7.8, -13.5], [9.4, -16.1]], tone: 0.8, shade: 0.45, rim: 0.4, ramp: "rose", gloss: 0.35, edge: 0.3 },
+    { id: "s8", name: "Plate", type: "path", soft: false, pts: [[-9.6, -18.8], [-8, -16.2], [6.8, -16.2], [8.4, -18.8]], tone: 0.8, shade: 0.45, rim: 0.4, ramp: "glaze", gloss: 0.35, edge: 0.3 },
+    { id: "s9", name: "Plate", type: "path", soft: false, pts: [[-9.5, -21.5], [-7.9, -18.9], [6.9, -18.9], [8.5, -21.5]], tone: 0.8, shade: 0.45, rim: 0.4, ramp: "rose", gloss: 0.35, edge: 0.3 },
+    { id: "s10", name: "Plate", type: "path", soft: false, pts: [[-9.6, -24.2], [-8, -21.6], [6.8, -21.6], [8.4, -24.2]], tone: 0.8, shade: 0.45, rim: 0.4, ramp: "sencha", gloss: 0.35, edge: 0.3 },
+    { id: "s11", name: "Top plate", type: "ellipse", e: { cx: -0.6, cy: -24.2, rx: 9, ry: 2 }, tone: 0.5, shade: 0.3, rim: 0.3, ramp: "sencha", gloss: 0.3 },
+    { id: "s12", name: "Plate well", type: "ellipse", e: { cx: -0.6, cy: -24.4, rx: 6, ry: 1.2 }, tone: 0.1, shade: 0.2, rim: 0, ramp: "rice", outline: false },
+  ],
+};

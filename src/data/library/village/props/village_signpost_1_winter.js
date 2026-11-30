@@ -1,0 +1,33 @@
+// Signpost (winter): a saved item of the art library's Cozy village theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "village_signpost_1_winter",
+  light: -116,
+  name: "Signpost (winter)",
+  cat: "Signs",
+  rests: "floor",
+  layer: "mid",
+  main: "village_wood",
+  accent: "village_mint",
+  contact: {"w":24,"a":0.28},
+  size: [52,71],
+  detail: 10,
+  theme: "village",
+  tags: ["signs","sign","path","read","village","winter"],
+  season: "winter",
+  variantOf: "village_signpost_1",
+  family: "signpost",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Post","type":"path","pts":[[-2.5,0],[-2.5,-62],[2.5,-62],[2.5,0]],"sharp":[0,1,2,3],"soft":false,"ramp":"village_wood","tone":1.2,"shade":0.6,"rim":0.45,"texture":"grain","seed":1,"cast":0},
+    {"id":"s2","name":"Ball top","type":"ellipse","e":{"cx":0,"cy":-64,"rx":3.6,"ry":3.6},"ramp":"village_mint","tone":0.9,"shade":0.5,"rim":0.4,"gloss":0.7,"cast":0.4},
+    {"id":"s3","name":"Arrow board","type":"path","pts":[[3,-60.6],[-21.9,-60.5],[-26.9,-55.9],[-21.9,-51.3],[3,-51.4]],"sharp":[0,2,4],"soft":false,"ramp":"village_wood","tone":0.9,"shade":0.5,"rim":0.45,"texture":"grain","seed":5,"cast":0.45},
+    {"id":"s4","name":"Nail","type":"ellipse","e":{"cx":0.5,"cy":-56,"rx":0.9,"ry":0.9},"ramp":"iron","tone":1.3,"shade":0.4,"gloss":0.6,"outline":false},
+    {"id":"s5","name":"House picture","type":"path","pts":[[-15.7,-53],[-15.7,-56.4],[-12.5,-59.4],[-9.3,-56.4],[-9.3,-53]],"sharp":[0,1,2,3,4],"ramp":"village_sun","tone":0.8,"shade":0.3,"outline":false,"clip":"s3"},
+    {"id":"s6","name":"Arrow board","type":"path","pts":[[-3,-47.6],[20.1,-46.8],[25.1,-42.1],[20.1,-37.6],[-3,-38.4]],"sharp":[0,2,4],"soft":false,"ramp":"village_mint","tone":0.9,"shade":0.5,"rim":0.45,"texture":"grain","seed":82,"cast":0.45},
+    {"id":"s7","name":"Nail","type":"ellipse","e":{"cx":-0.5,"cy":-43,"rx":0.9,"ry":0.9},"ramp":"iron","tone":1.3,"shade":0.4,"gloss":0.6,"outline":false},
+    {"id":"s8","name":"Tree picture","type":"ellipse","e":{"cx":11.6,"cy":-43.6,"rx":3.2,"ry":3.2},"ramp":"village_leaf","tone":0.9,"shade":0.3,"outline":false,"clip":"s6"},
+    {"id":"s9","name":"Snow","type":"path","pts":[[-3.6,-67.1],[0,-70.4],[3.6,-67],[3.6,-65.7],[0,-67.9],[-3.6,-65.7]],"sharp":[0,2],"ramp":"village_snow","tone":0.12,"shade":0.4,"rim":0.6},
+    {"id":"s10","name":"Snow drift","type":"path","pts":[[-11,0.8],[-7.3,-1.2],[-3.7,-2.6],[0,-3.1],[3.7,-2.8],[7.3,-1.4],[11,0.8]],"sharp":[0,6],"ramp":"village_snow","tone":0.15,"shade":0.45,"rim":0.6,"cast":0.3},
+  ],
+};

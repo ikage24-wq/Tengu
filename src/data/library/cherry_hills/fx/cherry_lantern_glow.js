@@ -1,0 +1,8 @@
+// Lantern glow: a saved item of the art library's Cherry blossom hills theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "cherry_lantern_glow", "name": "Lantern glow", "dur": 5, "theme": "cherry_hills", "tags": [ "lanterns", "evening" ], "cat": "ambient", "element": "fire", "size": "big", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Warm pool", "kind": "glow", "ease": "smooth", "add": true, "y": -40, "s0": 30, "s1": 34, "a0": 0.3, "a1": 0.24, "color": "#ffc890", "core": "#fff4e0", "t1": 5 }, 
+    { "id": "l2", "name": "Warm motes", "kind": "motes", "t0": 0, "t1": 5, "x": 0, "y": -36, "s0": 3.2, "s1": 3.2, "a0": 0.85, "a1": 0.5, "color": "#ffd8a8", "core": "#fffbe8", "n": 8, "seed": 5, "spread0": 18, "spread1": 60, "rise": 24, "fall": 0, "sway": 6, "swayHz": 0.4, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l3", "name": "Warm motes (between)", "kind": "motes", "t0": -2.5, "t1": 2.5, "x": 0, "y": -36, "s0": 3.2, "s1": 3.2, "a0": 0.85, "a1": 0.5, "color": "#ffd8a8", "core": "#fffbe8", "n": 8, "seed": 55, "spread0": 18, "spread1": 60, "rise": 24, "fall": 0, "sway": 6, "swayHz": 0.4, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l4", "name": "Warm motes (between)", "kind": "motes", "t0": 2.5, "t1": 7.5, "x": 0, "y": -36, "s0": 3.2, "s1": 3.2, "a0": 0.85, "a1": 0.5, "color": "#ffd8a8", "core": "#fffbe8", "n": 8, "seed": 55, "spread0": 18, "spread1": 60, "rise": 24, "fall": 0, "sway": 6, "swayHz": 0.4, "stagger": 0.55, "squash": 0.5, "ease": "linear" } ] };

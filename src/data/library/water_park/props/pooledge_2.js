@@ -1,0 +1,32 @@
+// Pool steps: a saved prop of the art library's Water park theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "pooledge_2",
+  name: "Pool steps",
+  theme: "water_park",
+  family: "pooledge",
+  seed: 2,
+  params: {"style":"steps"},
+  cat: "Pool",
+  tags: ["pool","water","edge","steps"],
+  season: "all",
+  size: [70,42],
+  detail: 8,
+  rests: "floor",
+  layer: "mid",
+  hint: "pool steps, water park",
+  main: "water_park_tile",
+  accent: "water_park_steel",
+  light: -115,
+  contact: {"w":68,"a":0.2},
+  shapes: [
+    {"id":"s1","name":"Pool step","type":"path","soft":false,"pts":[[29,-16],[29.5,-15.9],[29.9,-15.5],[30,-15],[30,-13],[29.9,-12.5],[29.5,-12.1],[29,-12],[-31,-12],[-31.5,-12.1],[-31.9,-12.5],[-32,-13],[-32,-15],[-31.9,-15.5],[-31.5,-15.9],[-31,-16]],"ramp":"water_park_tile","tone":0.7,"shade":0.6,"rim":0.35,"texture":"tiles","seed":1,"cast":0.3},
+    {"id":"s2","name":"Pool step","type":"path","soft":false,"pts":[[29,-12],[29.5,-11.9],[29.9,-11.5],[30,-11],[30,-9],[29.9,-8.5],[29.5,-8.1],[29,-8],[-22,-8],[-22.5,-8.1],[-22.9,-8.5],[-23,-9],[-23,-11],[-22.9,-11.5],[-22.5,-11.9],[-22,-12]],"ramp":"water_park_tile","tone":0.82,"shade":0.6,"rim":0.35,"texture":"tiles","seed":30,"cast":0.3},
+    {"id":"s3","name":"Pool step","type":"path","soft":false,"pts":[[29,-8],[29.5,-7.9],[29.9,-7.5],[30,-7],[30,-5],[29.9,-4.5],[29.5,-4.1],[29,-4],[-13,-4],[-13.5,-4.1],[-13.9,-4.5],[-14,-5],[-14,-7],[-13.9,-7.5],[-13.5,-7.9],[-13,-8]],"ramp":"water_park_tile","tone":0.94,"shade":0.6,"rim":0.35,"texture":"tiles","seed":75,"cast":0.3},
+    {"id":"s4","name":"Pool step","type":"path","soft":false,"pts":[[29,-4],[29.5,-3.9],[29.9,-3.5],[30,-3],[30,-1],[29.9,-0.5],[29.5,-0.1],[29,0],[-4,0],[-4.5,-0.1],[-4.9,-0.5],[-5,-1],[-5,-3],[-4.9,-3.5],[-4.5,-3.9],[-4,-4]],"ramp":"water_park_tile","tone":1.06,"shade":0.6,"rim":0.35,"texture":"tiles","seed":43,"cast":0.3},
+    {"id":"s5","name":"Step nosing","type":"line","pts":[[-32,-16],[30,-16]],"ramp":"water_park_aqua","tone":0.9,"w":1.2},
+    {"id":"s6","name":"Pool water","type":"path","soft":false,"pts":[[31,-9],[31.5,-8.9],[31.9,-8.5],[32,-8],[32,-1],[31.9,-0.5],[31.5,-0.1],[31,0],[-13,0],[-13.5,-0.1],[-13.9,-0.5],[-14,-1],[-14,-8],[-13.9,-8.5],[-13.5,-8.9],[-13,-9]],"ramp":"water_park_pool","tone":0.75,"shade":0.4,"rim":0.5,"gloss":0.5,"alpha":0.72},
+    {"id":"s7","name":"Water line","type":"line","pts":[[-14,-8.6],[32,-8.6]],"ramp":"cream","tone":0.1,"w":1,"alpha":0.8,"clip":"s6"},
+    {"id":"s8","name":"Handrail","type":"path","pts":[[-26.9,-16.1],[-27,-18.8],[-27.3,-22.8],[-27.3,-26.8],[-26.9,-29.8],[-26.3,-31.6],[-25.6,-32.8],[-24.7,-33.3],[-22.3,-32.9],[-17.7,-31.1],[-11.5,-27.9],[-5.3,-24.3],[-0.7,-21.1],[1.9,-18.5],[3.4,-15.8],[4.3,-13.4],[5,-11.6],[5.5,-11],[6.4,-11],[7,-11.7],[7,-12.4],[6.3,-14.1],[5.4,-16.7],[3.6,-19.8],[0.7,-22.9],[-4.2,-26.2],[-10.5,-29.8],[-16.8,-33.1],[-21.7,-35.1],[-24.9,-35.5],[-27.1,-34.4],[-28.3,-32.5],[-29.1,-30.2],[-29.5,-26.9],[-29.5,-22.7],[-29.2,-18.7],[-29.1,-15.9],[-28.8,-15.3],[-27.9,-14.9],[-27.1,-15.3]],"ramp":"water_park_steel","tone":0.7,"shade":0.6,"rim":0.55,"gloss":0.55,"cast":0.35},
+  ],
+};

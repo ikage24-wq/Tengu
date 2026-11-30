@@ -1,0 +1,32 @@
+// Bell lamp: a saved prop of the art library's Aquarium theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "feature_3",
+  name: "Bell lamp",
+  theme: "aquarium",
+  family: "feature",
+  seed: 3,
+  params: {"style":"jellylamp","col":1},
+  cat: "Features",
+  tags: ["feature","water","jellylamp"],
+  season: "all",
+  size: [33,73],
+  detail: 7,
+  rests: "floor",
+  layer: "mid",
+  hint: "bell lamp, aquarium",
+  main: "aquarium_navy",
+  accent: "aquarium_ice",
+  light: -115,
+  contact: {"w":22,"a":0.26},
+  moves: {"kind":"glow","amount":0.15},
+  shapes: [
+    {"id":"s1","name":"Lamp foot","type":"path","pts":[[-8,0],[-7,-3],[7,-3],[8,0]],"ramp":"aquarium_gold","tone":0.9,"shade":0.6,"rim":0.55,"gloss":0.55,"cast":0.2},
+    {"id":"s2","name":"Stem","type":"path","soft":false,"pts":[[0.5,-50],[0.8,-49.9],[0.9,-49.7],[1,-49.5],[1,-3.5],[0.9,-3.2],[0.8,-3.1],[0.5,-3],[-0.5,-3],[-0.7,-3.1],[-0.9,-3.2],[-1,-3.5],[-1,-49.5],[-0.9,-49.7],[-0.8,-49.9],[-0.5,-50]],"ramp":"aquarium_gold","tone":0.9,"shade":0.6,"rim":0.55,"gloss":0.55},
+    {"id":"s3","name":"Bell shade","type":"path","pts":[[-14,-50],[-13,-60],[-7,-67],[7,-67],[13,-60],[14,-50],[8,-52],[0,-50],[-8,-52]],"ramp":"aquarium_pink","tone":0.6,"shade":0.4,"rim":0.6,"gloss":0.5,"alpha":0.9,"cast":0.3},
+    {"id":"s4","name":"Bead string","type":"path","pts":[[-9.6,-51],[-10.5,-40],[-10.4,-39.7],[-9.9,-39.4],[-9.5,-39.6],[-9.3,-40],[-8.4,-51],[-8.5,-51.3],[-9,-51.6],[-9.4,-51.4]],"ramp":"aquarium_pink","tone":0.5,"shade":0.3,"alpha":0.85,"outline":false},
+    {"id":"s5","name":"Bead string","type":"path","pts":[[-3.6,-51],[-3.9,-40],[-3.8,-39.6],[-3.3,-39.4],[-2.9,-39.6],[-2.7,-40],[-2.4,-51],[-2.5,-51.4],[-3,-51.6],[-3.4,-51.4]],"ramp":"aquarium_pink","tone":0.5,"shade":0.3,"alpha":0.85,"outline":false},
+    {"id":"s6","name":"Bead string","type":"path","pts":[[2.4,-51],[2.7,-40],[2.9,-39.6],[3.3,-39.4],[3.8,-39.6],[3.9,-40],[3.6,-51],[3.4,-51.4],[3,-51.6],[2.5,-51.4]],"ramp":"aquarium_pink","tone":0.5,"shade":0.3,"alpha":0.85,"outline":false},
+    {"id":"s7","name":"Bead string","type":"path","pts":[[8.4,-51],[9.3,-40],[9.5,-39.6],[9.9,-39.4],[10.4,-39.7],[10.5,-40],[9.6,-51],[9.4,-51.4],[9,-51.6],[8.5,-51.3]],"ramp":"aquarium_pink","tone":0.5,"shade":0.3,"alpha":0.85,"outline":false},
+  ],
+};

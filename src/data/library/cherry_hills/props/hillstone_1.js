@@ -1,0 +1,32 @@
+// Blossom hill stone: a saved item of the art library's Cherry blossom hills theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "hillstone_1",
+  light: -116,
+  name: "Blossom hill stone",
+  cat: "Rocks",
+  rests: "floor",
+  layer: "mid",
+  main: "cherry_stone",
+  accent: "cherry_pink",
+  contact: {"w":30,"a":0.3},
+  size: [36,32],
+  detail: 10,
+  season: "all",
+  tags: ["rocks","hillstone","cherry hills","landmark","read"],
+  theme: "cherry_hills",
+  family: "hillstone",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Hill stone","type":"path","pts":[[-12,0],[-13,-14],[-10,-26],[0,-31],[10,-26],[13,-14],[12,0]],"sharp":[0,6],"ramp":"cherry_stone","tone":0.9,"shade":0.65,"rim":0.5,"gloss":0.12,"texture":"speckle","seed":1},
+    {"id":"s2","name":"Lit face","type":"path","pts":[[-13,-10],[-10,-26],[-2,-30],[-6,-14]],"ramp":"cherry_stone","tone":0.2,"shade":0.2,"alpha":0.5,"outline":false,"blur":0.6,"clip":"s1"},
+    {"id":"s3","name":"Carved blossom","type":"path","pts":[[-1.1,-18.5],[-2.5,-20.8],[0,-22.4],[2.5,-20.8],[1.1,-18.5],[2.8,-20.6],[5.1,-18.7],[4.4,-15.7],[1.7,-16.4],[4.3,-15.5],[3.2,-12.6],[0.1,-12.5],[0,-15.2],[-0.1,-12.5],[-3.2,-12.6],[-4.3,-15.5],[-1.7,-16.4],[-4.4,-15.7],[-5.1,-18.7],[-2.8,-20.6]],"sharp":[0,4,8,12,16],"ramp":"cherry_stone","tone":1.8,"shade":0.2,"outline":false,"clip":"s1"},
+    {"id":"s4","name":"Blossom paint","type":"path","pts":[[-0.9,-18.6],[-2.1,-20.5],[0,-21.8],[2.1,-20.5],[0.9,-18.6],[2.3,-20.3],[4.2,-18.8],[3.5,-16.4],[1.4,-16.9],[3.5,-16.1],[2.6,-13.8],[0.1,-13.7],[0,-15.9],[-0.1,-13.7],[-2.6,-13.8],[-3.5,-16.1],[-1.4,-16.9],[-3.5,-16.4],[-4.2,-18.8],[-2.3,-20.3]],"ramp":"cherry_pink","tone":0.8,"shade":0.3,"outline":false,"clip":"s1","alpha":0.85},
+    {"id":"s5","name":"Grass","type":"path","pts":[[-17,0],[-18,-4.5],[-13.7,-1.4],[-13.1,-6.9],[-10.3,-1.6],[-4.9,-5.8],[-7,0]],"sharp":[0,1,3,5,6],"ramp":"cherry_grass","tone":0.75,"shade":0.55,"rim":0.4,"cast":0.25},
+    {"id":"s6","name":"Grass","type":"path","pts":[[9,0],[7,-4.3],[11.7,-1.4],[13.8,-5],[14.3,-0.9],[18.3,-5],[17,0]],"sharp":[0,1,3,5,6],"ramp":"cherry_grass","tone":0.8,"shade":0.55,"rim":0.4,"cast":0.25},
+    {"id":"s7","name":"Fallen petal","type":"path","pts":[[1.6,-0.1],[0.8,0.4],[-0.1,0.6],[-1.1,0.4],[-1.8,-0.1],[-1,-0.8],[0.1,-1.1],[0.9,-0.7]],"sharp":[0,4],"ramp":"cherry_pale","tone":0.45,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s8","name":"Fallen petal","type":"path","pts":[[-3.7,-0.4],[-4.4,0.1],[-5.4,0.3],[-6.3,0.1],[-7.1,-0.4],[-6.2,-1.1],[-5.2,-1.4],[-4.4,-1]],"sharp":[0,4],"ramp":"cherry_pale","tone":0.45,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s9","name":"Fallen petal","type":"path","pts":[[15.3,-0.1],[14.5,0.4],[13.6,0.7],[12.6,0.4],[11.9,-0.1],[12.7,-0.8],[13.7,-1],[14.6,-0.7]],"sharp":[0,4],"ramp":"cherry_pale","tone":0.45,"shade":0.4,"rim":0.4,"cast":0.25},
+    {"id":"s10","name":"Fallen petal","type":"path","pts":[[11.1,0],[11.8,-0.5],[12.8,-0.8],[13.7,-0.5],[14.5,0],[13.6,0.7],[12.6,0.9],[11.8,0.6]],"sharp":[0,4],"ramp":"cherry_pale","tone":0.45,"shade":0.4,"rim":0.4,"cast":0.25},
+  ],
+};

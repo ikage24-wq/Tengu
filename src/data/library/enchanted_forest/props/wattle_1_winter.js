@@ -1,0 +1,33 @@
+// Woven willow fence (winter): a saved item of the art library's Enchanted forest theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "wattle_1_winter",
+  light: -116,
+  name: "Woven willow fence (winter)",
+  cat: "Fences",
+  rests: "floor",
+  layer: "mid",
+  main: "enchanted_wood",
+  accent: "enchanted_teal",
+  contact: {"w":56,"a":0.26},
+  size: [54,26],
+  detail: 10,
+  season: "winter",
+  theme: "enchanted_forest",
+  tags: ["fences","wattle","enchanted forest","fence","winter"],
+  variantOf: "wattle_1",
+  family: "wattle",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Woven wands","type":"path","pts":[[-26,-2],[-26,-20],[-13,-21.5],[0,-20.6],[13,-21.6],[26,-20],[26,-2]],"sharp":[0,6],"ramp":"enchanted_wood","tone":0.95,"shade":0.6,"rim":0.4,"texture":"weave","seed":1},
+    {"id":"s2","name":"Wand","type":"line","pts":[[-26,-5],[-13,-6.4],[0,-5],[13,-6.2],[26,-5]],"ramp":"enchanted_wood","tone":2.6,"w":0.8,"clip":"s1"},
+    {"id":"s3","name":"Wand","type":"line","pts":[[-26,-9.4],[-13,-10.8],[0,-9.4],[13,-10.6],[26,-9.4]],"ramp":"enchanted_wood","tone":2.6,"w":0.8,"clip":"s1"},
+    {"id":"s4","name":"Wand","type":"line","pts":[[-26,-13.8],[-13,-15.2],[0,-13.8],[13,-15],[26,-13.8]],"ramp":"enchanted_wood","tone":2.6,"w":0.8,"clip":"s1"},
+    {"id":"s5","name":"Wand","type":"line","pts":[[-26,-18.2],[-13,-19.6],[0,-18.2],[13,-19.4],[26,-18.2]],"ramp":"enchanted_wood","tone":2.6,"w":0.8,"clip":"s1"},
+    {"id":"s6","name":"Stake","type":"path","pts":[[-26.8,0],[-26.8,-22.1],[-25,-24.3],[-23.2,-22.1],[-23.2,0]],"sharp":[0,2,4],"soft":true,"ramp":"enchanted_wood","tone":1.2,"shade":0.6,"rim":0.45,"texture":"grain","seed":65,"cast":0.35},
+    {"id":"s7","name":"Stake","type":"path","pts":[[-10.5,0],[-10.5,-23],[-8.7,-25.1],[-6.9,-23],[-6.9,0]],"sharp":[0,2,4],"soft":true,"ramp":"enchanted_wood","tone":1.2,"shade":0.6,"rim":0.45,"texture":"grain","seed":5,"cast":0.35},
+    {"id":"s8","name":"Stake","type":"path","pts":[[6.9,0],[6.9,-22.5],[8.7,-24.7],[10.5,-22.5],[10.5,0]],"sharp":[0,2,4],"soft":true,"ramp":"enchanted_wood","tone":1.2,"shade":0.6,"rim":0.45,"texture":"grain","seed":97,"cast":0.35},
+    {"id":"s9","name":"Stake","type":"path","pts":[[23.2,0],[23.2,-23.5],[25,-25.7],[26.8,-23.5],[26.8,0]],"sharp":[0,2,4],"soft":true,"ramp":"enchanted_wood","tone":1.2,"shade":0.6,"rim":0.45,"texture":"grain","seed":75,"cast":0.35},
+    {"id":"s10","name":"Snow","type":"path","pts":[[-26,-21.4],[-13,-23.9],[0,-23.5],[13,-24.3],[26,-21.5],[26,-19.8],[13,-21.3],[12.4,-20.3],[0,-20.5],[-0.6,-18.9],[-13,-21.3],[-26,-19.8]],"sharp":[0,4],"ramp":"enchanted_snow","tone":0.12,"shade":0.4,"rim":0.6},
+  ],
+};

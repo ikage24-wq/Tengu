@@ -1,0 +1,8 @@
+// Campfire embers: a saved item of the art library's Autumn woods theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "autumn_campfire_embers", "name": "Campfire embers", "dur": 3, "theme": "autumn_woods", "tags": [ "fire", "warm" ], "cat": "ambient", "element": "fire", "size": "hit", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Fire glow", "kind": "glow", "ease": "smooth", "add": true, "y": -12, "s0": 22, "s1": 26, "a0": 0.4, "a1": 0.32, "color": "#ffb060", "core": "#fff2c0", "t1": 3 }, 
+    { "id": "l2", "name": "Embers", "kind": "embers", "t0": 0, "t1": 3, "x": 0, "y": -14, "s0": 2.4, "s1": 2.4, "a0": 1, "a1": 0.7, "color": "#ffb070", "core": "#fff4c8", "n": 9, "seed": 5, "spread0": 4.2, "spread1": 14, "rise": 50, "fall": 0, "sway": 5, "swayHz": 1.2, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l3", "name": "Embers (between)", "kind": "embers", "t0": -1.5, "t1": 1.5, "x": 0, "y": -14, "s0": 2.4, "s1": 2.4, "a0": 1, "a1": 0.7, "color": "#ffb070", "core": "#fff4c8", "n": 9, "seed": 55, "spread0": 4.2, "spread1": 14, "rise": 50, "fall": 0, "sway": 5, "swayHz": 1.2, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l4", "name": "Embers (between)", "kind": "embers", "t0": 1.5, "t1": 4.5, "x": 0, "y": -14, "s0": 2.4, "s1": 2.4, "a0": 1, "a1": 0.7, "color": "#ffb070", "core": "#fff4c8", "n": 9, "seed": 55, "spread0": 4.2, "spread1": 14, "rise": 50, "fall": 0, "sway": 5, "swayHz": 1.2, "stagger": 0.55, "squash": 0.5, "ease": "linear" } ] };

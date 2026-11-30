@@ -1,0 +1,8 @@
+// Will-o-wisps: a saved item of the art library's Swamp and bog theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "swamp_wisps", "name": "Will-o-wisps", "dur": 7, "theme": "swamp", "tags": [ "night", "glow" ], "cat": "ambient", "element": "stars", "size": "big", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Wisps", "kind": "motes", "t0": 0, "t1": 7, "x": 0, "y": -40, "s0": 12, "s1": 12, "a0": 0.95, "a1": 0.7, "color": "#c8f0d8", "core": "#f4fff8", "n": 3, "seed": 7, "spread0": 30, "spread1": 100, "rise": 20, "fall": 0, "sway": 22, "swayHz": 0.25, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l2", "name": "Wisps (between)", "kind": "motes", "t0": -3.5, "t1": 3.5, "x": 0, "y": -40, "s0": 12, "s1": 12, "a0": 0.95, "a1": 0.7, "color": "#c8f0d8", "core": "#f4fff8", "n": 3, "seed": 57, "spread0": 30, "spread1": 100, "rise": 20, "fall": 0, "sway": 22, "swayHz": 0.25, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l3", "name": "Wisps (between)", "kind": "motes", "t0": 3.5, "t1": 10.5, "x": 0, "y": -40, "s0": 12, "s1": 12, "a0": 0.95, "a1": 0.7, "color": "#c8f0d8", "core": "#f4fff8", "n": 3, "seed": 57, "spread0": 30, "spread1": 100, "rise": 20, "fall": 0, "sway": 22, "swayHz": 0.25, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l4", "name": "Wisp light", "kind": "glow", "ease": "smooth", "add": true, "y": -40, "s0": 30, "s1": 34, "a0": 0.16, "a1": 0.12, "color": "#c8f0d8", "core": "#f4fff8", "t1": 7 } ] };

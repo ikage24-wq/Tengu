@@ -1,0 +1,32 @@
+// Trail sign: a saved item of the art library's Jungle theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "signpost_2",
+  light: -116,
+  name: "Trail sign",
+  cat: "Signs",
+  rests: "floor",
+  layer: "mid",
+  main: "jungle_wood",
+  accent: "jungle_wood",
+  contact: {"w":22,"a":0.28},
+  size: [31,46],
+  detail: 10,
+  season: "all",
+  theme: "jungle",
+  tags: ["signs","signpost","jungle","read","path"],
+  family: "signpost",
+  seed: 2,
+  shapes: [
+    {"id":"s1","name":"Post","type":"path","pts":[[-2.5,0],[-2.5,-43],[0,-46],[2.5,-43],[2.5,0]],"sharp":[0,2,4],"soft":true,"ramp":"jungle_wood","tone":1.15,"shade":0.6,"rim":0.45,"texture":"grain","seed":95,"cast":0},
+    {"id":"s2","name":"Arrow board","type":"path","pts":[[-5,-40.4],[12.4,-40.4],[17,-36],[12.4,-31.6],[-5,-31.6]],"sharp":[0,2,4],"ramp":"jungle_wood","tone":0.75,"shade":0.55,"rim":0.5,"texture":"grain","seed":34,"cast":0.45},
+    {"id":"s3","name":"Petals","type":"path","pts":[[5.2,-36.8],[6,-37.6],[7,-36.5],[6.5,-35.2],[5.5,-35.5],[6.5,-35],[5.8,-33.7],[4.3,-33.8],[4.4,-34.9],[4.2,-33.8],[2.7,-34.1],[2.4,-35.5],[3.4,-35.8],[2.3,-35.6],[2.1,-37.1],[3.4,-37.9],[4,-37],[3.5,-37.9],[4.8,-38.6],[5.9,-37.7]],"sharp":[0,4,8,12,16],"ramp":"jungle_red","tone":0.5,"shade":0.5,"rim":0.45,"gloss":0.12,"cast":0},
+    {"id":"s4","name":"Petal shade","type":"ellipse","e":{"cx":4.9,"cy":-35.7,"rx":1.5,"ry":1.5},"ramp":"jungle_red","tone":2.2,"shade":0,"alpha":0.4,"outline":false,"blur":0.5,"clip":"s3"},
+    {"id":"s5","name":"Middle","type":"ellipse","e":{"cx":4.5,"cy":-36,"rx":0.9,"ry":0.9},"ramp":"butter","tone":1,"shade":0.5,"gloss":0.35,"rim":0.3,"cast":0.3,"texture":"speckle","seed":26},
+    {"id":"s6","name":"Nail","type":"ellipse","e":{"cx":-2.8,"cy":-36,"rx":0.9,"ry":0.9},"ramp":"iron","tone":1.4,"shade":0.4,"gloss":0.6,"outline":false},
+    {"id":"s7","name":"Arrow board","type":"path","pts":[[5,-20.6],[-9.4,-20.6],[-14,-25],[-9.4,-29.4],[5,-29.4]],"sharp":[0,2,4],"ramp":"jungle_wood","tone":0.95,"shade":0.55,"rim":0.5,"texture":"grain","seed":84,"cast":0.45},
+    {"id":"s8","name":"Little house","type":"path","pts":[[-5.6,-22.4],[-5.6,-25.6],[-3,-28.2],[-0.4,-25.6],[-0.4,-22.4]],"sharp":[0,1,2,3,4],"soft":false,"ramp":"jungle_wood","tone":0.3,"shade":0.3,"outline":false,"clip":"s7"},
+    {"id":"s9","name":"Nail","type":"ellipse","e":{"cx":2.8,"cy":-25,"rx":0.9,"ry":0.9},"ramp":"iron","tone":1.4,"shade":0.4,"gloss":0.6,"outline":false},
+    {"id":"s10","name":"Grass","type":"path","pts":[[-6,0],[-9.6,-6.1],[-3,-2.2],[-1.9,-8],[0,-1.4],[3.2,-7.8],[3,-0.9],[8.3,-4.7],[6,0]],"sharp":[0,1,3,5,7,8],"ramp":"jungle_lime","tone":0.75,"shade":0.55,"rim":0.4,"cast":0.25},
+  ],
+};

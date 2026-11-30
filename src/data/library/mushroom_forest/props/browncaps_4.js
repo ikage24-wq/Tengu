@@ -1,0 +1,32 @@
+// Bun caps: a saved item of the art library's Mushroom forest theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "browncaps_4",
+  light: -116,
+  name: "Bun caps",
+  cat: "Mushrooms",
+  rests: "floor",
+  layer: "mid",
+  main: "mushroom_brown",
+  accent: "cream",
+  contact: {"w":36,"a":0.3},
+  size: [36,29],
+  detail: 10,
+  season: "all",
+  theme: "mushroom_forest",
+  tags: ["mushrooms","browncaps","mushroom forest","gather"],
+  family: "browncaps",
+  seed: 4,
+  shapes: [
+    {"id":"s1","name":"Stem","type":"path","pts":[[11.7,0],[12.3,-3.5],[12.4,-6.4],[15.5,-6.4],[15.8,-3.5],[16.3,0]],"sharp":[0,5],"ramp":"cream","tone":0.55,"shade":0.6,"rim":0.4},
+    {"id":"s2","name":"Gills","type":"path","pts":[[8.9,-5.6],[14,-3],[19.1,-5.6],[14,-6.8]],"ramp":"cream","tone":2.1,"shade":0.3,"outline":true},
+    {"id":"s3","name":"Cap","type":"path","pts":[[8.5,-5.2],[9.1,-8.5],[11.4,-10.3],[14,-10.7],[16.5,-10.3],[18.9,-8.5],[19.5,-5.2],[14,-3.8]],"sharp":[0,6],"ramp":"mushroom_brown","tone":0.85,"shade":0.65,"rim":0.55,"gloss":0.45,"cast":0.45},
+    {"id":"s4","name":"Stem","type":"path","pts":[[-6,0],[-4.5,-9.4],[-4.1,-17.1],[4.1,-17.1],[4.8,-9.4],[6.2,0]],"sharp":[0,5],"ramp":"cream","tone":0.55,"shade":0.6,"rim":0.4},
+    {"id":"s5","name":"Ring","type":"path","pts":[[-6.7,-12.3],[0,-11.3],[6.7,-12.3],[5.3,-10.3],[0,-9.6],[-5.3,-10.3]],"ramp":"cream","tone":0.3,"shade":0.45,"rim":0.4,"cast":0.35},
+    {"id":"s6","name":"Gills","type":"path","pts":[[-13.5,-16.3],[0,-13.7],[13.5,-16.3],[0,-17.5]],"ramp":"cream","tone":2.1,"shade":0.3,"outline":true},
+    {"id":"s7","name":"Cap","type":"path","pts":[[-14.6,-15.9],[-12.9,-22.6],[-6.7,-27.3],[0,-28.4],[6.7,-27.3],[12.9,-22.6],[14.6,-15.9],[0,-14.5]],"sharp":[0,6],"ramp":"mushroom_brown","tone":0.85,"shade":0.65,"rim":0.55,"gloss":0.45,"cast":0.45},
+    {"id":"s8","name":"Moss","type":"path","pts":[[19.9,-0.8],[16,0.2],[9.7,0.6],[2,0.6],[-6.7,0.6],[-12.8,0.3],[-12.9,-0.8],[-10.6,-1.7],[-5.7,-2.5],[2,-2.8],[10,-2.5],[16.4,-1.8]],"ramp":"mushroom_moss","tone":1,"shade":0.4,"rim":0.4,"texture":"leaves","seed":34},
+    {"id":"s9","name":"Pebble","type":"path","pts":[[19.9,-1.4],[19.3,-0.3],[17.9,0],[16.1,0],[14.6,-0.3],[14,-1.4],[14.4,-2.6],[16.1,-3.3],[17.9,-3.3],[19.3,-2.5]],"ramp":"mushroom_stone","tone":0.8,"shade":0.55,"rim":0.4,"gloss":0.2,"cast":0.3},
+    {"id":"s10","name":"Grass","type":"path","pts":[[-14.4,0],[-15.6,-4.3],[-11.4,-1.7],[-10.4,-6.4],[-8.4,-1.5],[-3.2,-5],[-5.4,0]],"sharp":[0,1,3,5,6],"ramp":"mushroom_moss","tone":0.8,"shade":0.55,"rim":0.4,"cast":0.25},
+  ],
+};

@@ -1,0 +1,33 @@
+// Birdhouse: a saved item of the art library's Flower fields theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "birdhouse_2",
+  light: -116,
+  name: "Birdhouse",
+  cat: "Birdhouses",
+  rests: "floor",
+  layer: "mid",
+  main: "flowers_butter",
+  accent: "flowers_lilac",
+  contact: {"w":14,"a":0.26},
+  size: [23,64],
+  detail: 11,
+  season: "all",
+  theme: "flower_fields",
+  tags: ["birdhouses","birdhouse","flower fields","garden"],
+  family: "birdhouse",
+  seed: 2,
+  shapes: [
+    {"id":"s1","name":"Post","type":"path","pts":[[-2.3,0],[-2.3,-40],[2.3,-40],[2.3,0]],"sharp":[0,1,2,3],"soft":false,"ramp":"flowers_wood","tone":1.15,"shade":0.6,"rim":0.45,"texture":"grain","seed":95,"cast":0},
+    {"id":"s2","name":"Shelf","type":"path","pts":[[-9,-40.6],[-8.9,-41.1],[-8.5,-41.5],[-8,-41.6],[8,-41.6],[8.5,-41.5],[8.9,-41.1],[9,-40.6],[9,-39.6],[8.9,-39.1],[8.5,-38.7],[8,-38.6],[-8,-38.6],[-8.5,-38.7],[-8.9,-39.1],[-9,-39.6]],"soft":false,"ramp":"flowers_wood","tone":0.9,"shade":0.5,"rim":0.4,"cast":0.4},
+    {"id":"s3","name":"House","type":"path","pts":[[0,-41.5],[-7.5,-41.5],[-7.5,-55],[0,-61]],"mirror":true,"sharp":[1,2],"ramp":"flowers_butter","tone":0.8,"shade":0.6,"rim":0.45,"texture":"grain","seed":38,"cast":0.4},
+    {"id":"s4","name":"Doorway","type":"path","pts":[[0,-48.8],[-2.4,-48.8],[-2.4,-52],[-1.5,-53.8],[0,-54.3]],"mirror":true,"sharp":[1],"ramp":"flowers_butter","tone":3.4,"shade":0,"outline":false,"clip":"s3"},
+    {"id":"s5","name":"Perch","type":"path","pts":[[-1,-46.4],[-0.9,-46.8],[-0.6,-47.1],[-0.2,-47.2],[0.2,-47.2],[0.6,-47.1],[0.9,-46.8],[1,-46.4],[1,-44.8],[0.9,-44.4],[0.6,-44.1],[0.2,-44],[-0.2,-44],[-0.6,-44.1],[-0.9,-44.4],[-1,-44.8]],"soft":false,"ramp":"flowers_wood","tone":0.8,"shade":0.4,"rim":0.4,"cast":0.4},
+    {"id":"s6","name":"Roof","type":"path","pts":[[0,-63.6],[-11,-53.4],[-10,-51.8],[0,-60.6]],"mirror":true,"sharp":[1,2],"ramp":"flowers_lilac","tone":0.85,"shade":0.6,"rim":0.5,"texture":"tiles","seed":34,"cast":0.5},
+    {"id":"s7","name":"Petals","type":"path","pts":[[-4.5,-44.1],[-3.7,-44.7],[-2.7,-43.8],[-3.2,-42.7],[-4.2,-43],[-3.2,-42.6],[-3.9,-41.5],[-5.4,-41.6],[-5.3,-42.5],[-5.5,-41.6],[-7,-41.8],[-7.3,-43],[-6.3,-43.2],[-7.4,-43.1],[-7.6,-44.3],[-6.3,-44.9],[-5.7,-44.2],[-6.2,-45],[-4.9,-45.5],[-3.8,-44.8]],"sharp":[0,4,8,12,16],"ramp":"flowers_pink","tone":0.5,"shade":0.5,"rim":0.45,"gloss":0.12,"cast":0.35},
+    {"id":"s8","name":"Petal shade","type":"ellipse","e":{"cx":-4.8,"cy":-43.1,"rx":1.5,"ry":1.2},"ramp":"flowers_pink","tone":2.2,"shade":0,"alpha":0.4,"outline":false,"blur":0.5,"clip":"s7"},
+    {"id":"s9","name":"Middle","type":"ellipse","e":{"cx":-5.2,"cy":-43.4,"rx":0.9,"ry":0.7},"ramp":"butter","tone":1,"shade":0.5,"gloss":0.35,"rim":0.3,"cast":0.3,"texture":"speckle","seed":26},
+    {"id":"s10","name":"Leaf","type":"path","pts":[[-7,-42.6],[-8,-41],[-9.4,-40.2],[-11,-40.5],[-12.4,-41.6],[-11.3,-43.4],[-9.8,-44.1],[-8.3,-43.7]],"sharp":[0,4],"ramp":"flowers_leaf","tone":0.8,"shade":0.55,"rim":0.4,"gloss":0.1,"cast":0.3},
+    {"id":"s11","name":"Grass","type":"path","pts":[[-6,0],[-7.5,-5.9],[-3,-1.8],[-2.3,-6.4],[0,-2.1],[3.2,-8.3],[3,-1],[7.7,-4.8],[6,0]],"sharp":[0,1,3,5,7,8],"ramp":"flowers_grass","tone":0.75,"shade":0.55,"rim":0.4,"cast":0.25},
+  ],
+};

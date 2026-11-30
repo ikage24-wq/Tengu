@@ -1,0 +1,33 @@
+// Choc-drip mushrooms: a saved item of the art library's Candy land theme (docs/library.md), drafted by its
+// generators (gen.js) and kept by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "candymush_2",
+  name: "Choc-drip mushrooms",
+  cat: "Candy mushrooms",
+  rests: "floor",
+  layer: "mid",
+  light: -116,
+  main: "candy_cocoa",
+  accent: "candy_icing",
+  contact: {"w":33.480000000000004,"a":0.24},
+  size: [31,21],
+  detail: 10,
+  season: "all",
+  theme: "candy_land",
+  tags: ["mushroom","choc","sweet","candy land"],
+  family: "candymush",
+  seed: 2,
+  params: {"cap":"choc","count":1.15,"h":18.6},
+  shapes: [
+    {"id":"s1","name":"Meringue stem","type":"path","pts":[[-3.9,0],[-3.2,-13],[3.2,-13],[3.9,0]],"ramp":"candy_icing","tone":0.5,"shade":0.55,"rim":0.4,"texture":"folds","seed":4},
+    {"id":"s2","name":"Piped collar","type":"path","pts":[[-4.8,-6.3],[-4,-5.6],[-3.2,-5.3],[-2.4,-5.6],[-1.6,-6.3],[-0.8,-5.6],[0,-5.3],[0.8,-5.6],[1.6,-6.3],[2.4,-5.6],[3.2,-5.3],[4,-5.6],[4.8,-6.3],[3.9,-7.9],[-3.9,-7.9]],"ramp":"candy_pink","tone":0.6,"shade":0.4,"rim":0.4,"cast":0.3},
+    {"id":"s3","name":"Under the cap","type":"ellipse","e":{"cx":0,"cy":-10.1,"rx":7.7,"ry":1.8},"ramp":"candy_cocoa","tone":2.2,"shade":0.2,"cast":0.3},
+    {"id":"s4","name":"Cap","type":"path","pts":[[-10.7,-11.5],[-10.4,-14.4],[-9.7,-16.5],[-8.4,-18.2],[-6.6,-19.4],[-4.2,-20.2],[0,-20.5],[4.2,-20.2],[6.6,-19.4],[8.4,-18.2],[9.7,-16.5],[10.4,-14.4],[10.7,-11.5],[7.7,-9.3],[-7.7,-9.3]],"ramp":"candy_cocoa","tone":0.85,"shade":0.55,"rim":0.5,"gloss":0.5,"cast":0.35},
+    {"id":"s5","name":"Icing drip","type":"path","pts":[[-8.8,-14.3],[-7.8,-16.1],[-6.3,-17.6],[-4.4,-18.8],[-2.3,-19.5],[0,-19.7],[2.3,-19.5],[4.4,-18.8],[6.3,-17.6],[7.8,-16.1],[8.8,-14.3],[8.8,-15.4],[7.2,-15.1],[5.6,-14.9],[4,-12.6],[2.4,-11.9],[0.8,-15.6],[-0.8,-15.6],[-2.4,-15.4],[-4,-12.7],[-5.6,-14.2],[-7.2,-14.9],[-8.8,-15.3]],"ramp":"candy_icing","tone":0.3,"shade":0.4,"rim":0.4,"gloss":0.3,"clip":"s4"},
+    {"id":"s6","name":"Sprinkle","type":"line","pts":[[-2.2,-18.1],[0.4,-18.1]],"ramp":"candy_sky","tone":1.2,"w":1.1,"clip":"s5"},
+    {"id":"s7","name":"Sprinkle","type":"line","pts":[[-3.6,-18.7],[-5.9,-17.5]],"ramp":"candy_lemon","tone":1.2,"w":1.1,"clip":"s5"},
+    {"id":"s8","name":"Sprinkle","type":"line","pts":[[5.7,-19.4],[3.6,-17.4]],"ramp":"candy_pink","tone":1.2,"w":1.1,"clip":"s5"},
+    {"id":"s9","name":"Glint","type":"path","pts":[[-4.7,-18.6],[-4.4,-17.4],[-3.2,-17.1],[-4.4,-16.8],[-4.7,-15.6],[-5,-16.8],[-6.2,-17.1],[-5,-17.4]],"color":"#ffffff","flat":true,"outline":false},
+    {"id":"s10","name":"Candy grass","type":"path","pts":[[-13,0],[-12.7,-0.9],[-15.3,-2.3],[-13.5,-2.8],[-11.7,-2.3],[-8.2,-0.9],[-7.4,-1.1],[-8.6,-2.8],[-6.8,-3.3],[-5,-2.8],[-3,-1.1],[-2.2,-1.3],[-1.8,-3.5],[0,-4.2],[1.8,-3.5],[2.2,-1.3],[3,-1.2],[5,-3.2],[6.8,-3.8],[8.6,-3.2],[7.4,-1.2],[8.2,-1.1],[11.7,-2.8],[13.5,-3.4],[15.3,-2.8],[12.7,-1.1],[13,0]],"sharp":[0,26],"ramp":"candy_apple","tone":1,"shade":0.5,"rim":0.3},
+  ],
+};

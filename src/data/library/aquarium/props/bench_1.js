@@ -1,0 +1,33 @@
+// Cushioned bench: a saved prop of the art library's Aquarium theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "bench_1",
+  name: "Cushioned bench",
+  theme: "aquarium",
+  family: "bench",
+  seed: 1,
+  params: {"style":"cushion","col":0},
+  cat: "Benches",
+  tags: ["bench","sit","rest","cushion"],
+  season: "all",
+  size: [64,22],
+  detail: 9,
+  rests: "floor",
+  layer: "mid",
+  hint: "cushioned bench, aquarium",
+  main: "aquarium_navy",
+  accent: "aquarium_ice",
+  light: -115,
+  contact: {"w":58,"a":0.28},
+  shapes: [
+    {"id":"s1","name":"Bench base","type":"path","soft":false,"pts":[[26.4,-9],[27.2,-8.8],[27.8,-8.2],[28,-7.4],[28,-1.6],[27.8,-0.8],[27.2,-0.2],[26.4,0],[-26.4,0],[-27.2,-0.2],[-27.8,-0.8],[-28,-1.6],[-28,-7.4],[-27.8,-8.2],[-27.2,-8.8],[-26.4,-9]],"ramp":"aquarium_navy","tone":1,"shade":0.55,"rim":0.45,"gloss":0.18,"cast":0.25},
+    {"id":"s2","name":"Foot","type":"path","soft":false,"pts":[[-17.6,-1.6],[-17.3,-1.5],[-17.1,-1.3],[-17,-1],[-17,-0.6],[-17.1,-0.3],[-17.3,-0.1],[-17.6,0],[-22.4,0],[-22.7,-0.1],[-22.9,-0.3],[-23,-0.6],[-23,-1],[-22.9,-1.3],[-22.7,-1.5],[-22.4,-1.6]],"ramp":"aquarium_gold","tone":0.9,"shade":0.6,"rim":0.55,"gloss":0.55},
+    {"id":"s3","name":"Foot","type":"path","soft":false,"pts":[[22.4,-1.6],[22.7,-1.5],[22.9,-1.3],[23,-1],[23,-0.6],[22.9,-0.3],[22.7,-0.1],[22.4,0],[17.6,0],[17.3,-0.1],[17.1,-0.3],[17,-0.6],[17,-1],[17.1,-1.3],[17.3,-1.5],[17.6,-1.6]],"ramp":"aquarium_gold","tone":0.9,"shade":0.6,"rim":0.55,"gloss":0.55},
+    {"id":"s4","name":"Cushion","type":"path","soft":false,"pts":[[25.6,-15],[27.3,-14.5],[28.5,-13.3],[29,-11.6],[29,-11.4],[28.5,-9.7],[27.3,-8.5],[25.6,-8],[-25.6,-8],[-27.3,-8.5],[-28.5,-9.7],[-29,-11.4],[-29,-11.6],[-28.5,-13.3],[-27.3,-14.5],[-25.6,-15]],"ramp":"aquarium_teal","tone":0.85,"shade":0.5,"rim":0.55,"gloss":0.25,"cast":0.35},
+    {"id":"s5","name":"Button","type":"ellipse","e":{"cx":-14,"cy":-11.6,"rx":1,"ry":0.9},"ramp":"aquarium_teal","tone":2,"shade":0.2,"gloss":0.4,"outline":false},
+    {"id":"s6","name":"Button","type":"ellipse","e":{"cx":0,"cy":-11.6,"rx":1,"ry":0.9},"ramp":"aquarium_teal","tone":2,"shade":0.2,"gloss":0.4,"outline":false},
+    {"id":"s7","name":"Button","type":"ellipse","e":{"cx":14,"cy":-11.6,"rx":1,"ry":0.9},"ramp":"aquarium_teal","tone":2,"shade":0.2,"gloss":0.4,"outline":false},
+    {"id":"s8","name":"Piping","type":"line","pts":[[-28,-14.6],[28,-14.6]],"ramp":"aquarium_ice","tone":0.6,"w":1},
+    {"id":"s9","name":"Wave","type":"path","pts":[[-3,-2.8],[-2.7,-4.6],[-1.2,-6.4],[0.9,-6.8],[2.5,-5.5],[1.5,-4.7],[0.6,-5.6],[-0.4,-4.6],[3,-2.8]],"sharp":[0,8],"ramp":"aquarium_ice","tone":0.6,"shade":0.4,"rim":0.4,"gloss":0.25,"cast":0.25},
+  ],
+};

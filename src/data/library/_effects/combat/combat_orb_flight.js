@@ -1,0 +1,20 @@
+// Magic orb flight: a shared effect in the art library (docs/library.md "Effects"), first drafted by ./gen.js (family
+// projectile, seed 5) and saved; painted by render/madefx.js. Nothing plays it until the player adds it.
+export default {
+  id: 'combat_orb_flight',
+  name: 'Magic orb flight',
+  dur: 0.64,
+  theme: 'shared',
+  group: 'combat',
+  cat: 'projectile',
+  loop: false,
+  tags: ['combat', 'projectile', 'orb', 'flight'],
+  family: 'projectile',
+  seed: 5,
+  opts: { kind: 'orb', phase: 'flight' },
+  layers: [
+    { id: 'l1', name: 'Launch', kind: 'star', t0: 0, t1: 0.13, x: 10, y: -22, n: 4, s0: 2, s1: 9, a0: 1, a1: 0, color: '#ffc8e8', core: '#ffffff' },
+    { id: 'l2', name: 'Glints', kind: 'trail', t0: 0, t1: 0.64, x: 10, y: -22, dx: 168, lob: 0, go: 0.85, ease: 'linear', n: 6, life: 0.3, s0: 2.2, s1: 2.2, a0: 1, a1: 1, spread1: 6, shape: 'sparkle', color: '#ffc8e8', core: '#ffffff', seed: 88 },
+    { id: 'l3', name: 'Shot', kind: 'comet', t0: 0, t1: 0.64, x: 10, y: -22, dx: 168, lob: 0, go: 0.85, ease: 'linear', s0: 4, s1: 4, a0: 1, a1: 1, fadeOut: 0.12, len: 26, glow: 1.4, shape: 'orb', head: 1, upright: true, color: '#d8c8ff', core: '#ffffff', tint: '#c8b0ff' },
+  ],
+};

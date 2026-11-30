@@ -1,0 +1,33 @@
+// Plaza sculpture: a saved item of the art library's Downtown city theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "sculpture_4",
+  light: -116,
+  cat: "Sculptures",
+  rests: "floor",
+  layer: "mid",
+  main: "downtown_stone",
+  accent: "downtown_red",
+  size: [42,52],
+  detail: 10,
+  contact: {"x":3,"w":38,"a":0.3},
+  name: "Plaza sculpture",
+  theme: "downtown",
+  tags: ["sculptures","sculpture","art","silly","landmark","city"],
+  season: "all",
+  family: "sculpture",
+  seed: 4,
+  params: {"kind":"heart","paint":"paint"},
+  shapes: [
+    {"id":"s1","name":"Plinth","type":"path","pts":[[-13,-14.6],[-12.8,-15.3],[-12.3,-15.8],[-11.6,-16],[11.6,-16],[12.3,-15.8],[12.8,-15.3],[13,-14.6],[13,-1.4],[12.8,-0.7],[12.3,-0.2],[11.6,0],[-11.6,0],[-12.3,-0.2],[-12.8,-0.7],[-13,-1.4]],"soft":false,"ramp":"downtown_stone","tone":1,"shade":0.6,"rim":0.4,"texture":"speckle","seed":9},
+    {"id":"s2","name":"Plinth top","type":"path","pts":[[-15,-17.8],[-14.8,-18.4],[-14.4,-18.8],[-13.8,-19],[13.8,-19],[14.4,-18.8],[14.8,-18.4],[15,-17.8],[15,-16.2],[14.8,-15.6],[14.4,-15.2],[13.8,-15],[-13.8,-15],[-14.4,-15.2],[-14.8,-15.6],[-15,-16.2]],"soft":false,"ramp":"downtown_stone","tone":0.7,"shade":0.45,"rim":0.55,"cast":0.4},
+    {"id":"s3","name":"Plaque","type":"path","pts":[[-6,-10.4],[-5.9,-10.7],[-5.7,-10.9],[-5.4,-11],[5.4,-11],[5.7,-10.9],[5.9,-10.7],[6,-10.4],[6,-6.6],[5.9,-6.3],[5.7,-6.1],[5.4,-6],[-5.4,-6],[-5.7,-6.1],[-5.9,-6.3],[-6,-6.6]],"soft":false,"ramp":"brass","tone":0.6,"gloss":0.6,"shade":0.3,"texture":"stripes","seed":3},
+    {"id":"s4","name":"Step","type":"path","pts":[[-17,-1.8],[-16.9,-2.2],[-16.6,-2.5],[-16.2,-2.6],[16.2,-2.6],[16.6,-2.5],[16.9,-2.2],[17,-1.8],[17,-0.8],[16.9,-0.4],[16.6,-0.1],[16.2,0],[-16.2,0],[-16.6,-0.1],[-16.9,-0.4],[-17,-0.8]],"soft":false,"ramp":"downtown_stone","tone":1.2,"shade":0.4,"rim":0.4,"texture":"speckle","seed":95},
+    {"id":"s5","name":"Spotlight","type":"path","pts":[[19,0],[18,-3.6],[21.4,-6.4],[24,-4],[22.4,0]],"soft":false,"ramp":"iron","tone":1.1,"shade":0.4,"rim":0.4,"gloss":0.3},
+    {"id":"s6","name":"Spotlight lens","type":"path","pts":[[21.4,-6.4],[24,-4],[23,-3.4],[20.8,-5.6]],"soft":false,"ramp":"butter","tone":0.3,"gloss":0.6},
+    {"id":"s7","name":"Heart","type":"path","pts":[[0,-44.5],[1,-47.6],[6.4,-52],[14.3,-50.6],[18.1,-43.4],[14.3,-35.1],[6.4,-27.9],[1,-22.1],[0,-19.6],[-1,-22.1],[-6.4,-27.9],[-14.3,-35.1],[-18.1,-43.4],[-14.3,-50.6],[-6.4,-52],[-1,-47.6]],"sharp":[0,8],"ramp":"downtown_red","tone":0.55,"shade":0.55,"rim":0.55,"gloss":0.3},
+    {"id":"s8","name":"Glint","type":"path","pts":[[-4.6,-44],[-7.2,-43.2],[-8,-40.6],[-8.8,-43.2],[-11.4,-44],[-8.8,-44.8],[-8,-47.4],[-7.2,-44.8]],"color":"#ffffff","flat":true,"alpha":0.85,"outline":false},
+    {"id":"s9","name":"Heart shine","type":"line","pts":[[-12,-42.1],[-11.5,-43.1],[-10.8,-44.1],[-9.8,-44.9],[-8.8,-45.5],[-7.6,-45.9],[-6.4,-46]],"color":"#ffffff","w":1.4,"alpha":0.55},
+    {"id":"s10","name":"Heart stand","type":"path","pts":[[-3,-21],[-2.9,-21.5],[-2.5,-21.9],[-2,-22],[2,-22],[2.5,-21.9],[2.9,-21.5],[3,-21],[3,-19.6],[2.9,-19.1],[2.5,-18.7],[2,-18.6],[-2,-18.6],[-2.5,-18.7],[-2.9,-19.1],[-3,-19.6]],"soft":false,"ramp":"brass","tone":0.6,"gloss":0.5,"cast":0.3},
+  ],
+};

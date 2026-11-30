@@ -1,0 +1,33 @@
+// Glowing ice boulder: a saved item of the art library's Ice caves theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "iceboulder_1",
+  light: -116,
+  name: "Glowing ice boulder",
+  cat: "Ice",
+  rests: "floor",
+  layer: "mid",
+  main: "ice_caves_ice",
+  accent: "ice_caves_glow",
+  contact: {"w":40,"a":0.24},
+  size: [57,37],
+  detail: 10,
+  season: "all",
+  theme: "ice_caves",
+  tags: ["ice","iceboulder","ice caves","glow","rock"],
+  family: "iceboulder",
+  seed: 1,
+  params: {"w":42.43,"c":"ice_caves_glow"},
+  shapes: [
+    {"id":"s1","name":"Ice boulder","type":"path","pts":[[22.1,-15.3],[20.7,-9.1],[16.2,-3.6],[7.8,-1.7],[0,-1],[-8.1,-1.2],[-15.4,-4.2],[-20.5,-9.2],[-21.5,-15.3],[-19,-20.9],[-13.6,-25],[-7.9,-28.9],[0,-30.6],[8.6,-30.2],[15.8,-26.7],[20.5,-21.4]],"ramp":"ice_caves_glow","tone":0.4,"shade":0.55,"rim":0.6,"gloss":0.6,"cast":0.3},
+    {"id":"s2","name":"Facet","type":"path","pts":[[-21.2,-12.2],[-8.5,-30.5],[2.1,-30.5],[-9.3,-13.7],[-17.8,-3.1]],"sharp":[0,1,2,3,4],"color":"#ffffff","flat":true,"alpha":0.26,"outline":false,"clip":"s1"},
+    {"id":"s3","name":"Deep facet","type":"path","pts":[[4.2,0],[11.9,-15.3],[23.3,-12.2],[23.3,0]],"sharp":[0,1,2,3],"ramp":"ice_caves_glow","tone":1.4,"flat":true,"alpha":0.3,"outline":false,"clip":"s1"},
+    {"id":"s4","name":"Inner gleam","type":"ellipse","e":{"cx":-1.7,"cy":-13.4,"rx":9.3,"ry":6.7},"color":"#8af0e0","flat":true,"alpha":0.3,"blur":2,"outline":false,"clip":"s1"},
+    {"id":"s5","name":"Snow","type":"path","pts":[[-25.2,-36.5],[25.2,-36.5],[25.2,-24.3],[21.2,-24.3],[18.4,-24.4],[15.6,-24.6],[12.7,-25.4],[9.9,-24.9],[7.1,-24.2],[4.2,-24.2],[1.4,-24.7],[-1.4,-25.5],[-4.2,-24.9],[-7.1,-24.2],[-9.9,-23.9],[-12.7,-24.6],[-15.6,-25.5],[-18.4,-25],[-21.2,-24.3],[-25.2,-24.3]],"sharp":[0,1,2,19],"ramp":"ice_caves_frost","tone":0.12,"shade":0.3,"rim":0.6,"gloss":0.12,"edge":0.35,"clip":"s1"},
+    {"id":"s6","name":"Crack","type":"line","pts":[[5.1,-27.5],[8.5,-18.3],[4.2,-11]],"ramp":"ice_caves_glow","tone":1.6,"w":0.8,"taper":true,"clip":"s1"},
+    {"id":"s7","name":"Crack","type":"line","pts":[[8.5,-18.3],[14.4,-15.9]],"ramp":"ice_caves_glow","tone":1.6,"w":0.6,"taper":true,"clip":"s1"},
+    {"id":"s8","name":"Ice pebble","type":"path","pts":[[-20.4,-2.4],[-20.9,-1.1],[-22,-0.1],[-23.7,0.5],[-25.5,0.4],[-27.2,0],[-28.6,-1],[-28.6,-2.4],[-28.3,-3.7],[-27.3,-4.8],[-25.6,-5.5],[-23.6,-5.5],[-22,-4.8],[-20.7,-3.8]],"ramp":"ice_caves_glow","tone":0.4,"shade":0.45,"rim":0.55,"gloss":0.5,"cast":0.3},
+    {"id":"s9","name":"Ice pebble","type":"path","pts":[[28.7,-1.8],[28.6,-0.7],[27.5,0.1],[26.2,0.5],[24.7,0.5],[23.5,0.1],[22.7,-0.8],[22.4,-1.8],[22.7,-2.8],[23.5,-3.7],[24.8,-4],[26.1,-4],[27.4,-3.6],[28.4,-2.9]],"ramp":"ice_caves_glow","tone":0.5,"shade":0.45,"rim":0.55,"gloss":0.5,"cast":0.3},
+    {"id":"s10","name":"Glint","type":"path","pts":[[-6.8,-22.8],[-6.3,-20.6],[-4.2,-20.2],[-6.3,-19.7],[-6.8,-17.6],[-7.3,-19.7],[-9.4,-20.2],[-7.3,-20.6]],"sharp":[0,2,4,6],"color":"#ffffff","flat":true,"outline":false,"alpha":0.9},
+  ],
+};

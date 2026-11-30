@@ -1,0 +1,33 @@
+// Iron bench: a saved item of the art library's Cozy village theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default {
+  id: "village_iron_bench_1",
+  light: -116,
+  name: "Iron bench",
+  cat: "Benches",
+  rests: "floor",
+  layer: "mid",
+  main: "village_wood",
+  accent: "iron",
+  contact: {"w":56.00402881205082,"a":0.3},
+  size: [62,36],
+  detail: 11,
+  theme: "village",
+  tags: ["benches","sit","rest","street","village"],
+  season: "all",
+  family: "iron_bench",
+  seed: 1,
+  shapes: [
+    {"id":"s1","name":"Back leg","type":"path","pts":[[-22.6,-36],[-22.4,-0.2],[-19.6,-0.2],[-19.4,-36]],"sharp":[0,1,2,3],"soft":false,"ramp":"iron","tone":1.35,"shade":0.6,"rim":0.4,"texture":"grain","seed":13,"cast":0.3},
+    {"id":"s2","name":"Back leg","type":"path","pts":[[19.4,-36],[19.6,-0.2],[22.4,-0.2],[22.6,-36]],"sharp":[0,1,2,3],"soft":false,"ramp":"iron","tone":1.35,"shade":0.6,"rim":0.4,"texture":"grain","seed":65,"cast":0.3},
+    {"id":"s3","name":"Backrest","type":"path","pts":[[-25,-34],[-24.7,-35],[-24,-35.7],[-23,-36],[23,-36],[24,-35.7],[24.7,-35],[25,-34],[25,-23],[24.7,-22],[24,-21.3],[23,-21],[-23,-21],[-24,-21.3],[-24.7,-22],[-25,-23]],"soft":false,"ramp":"village_wood","tone":1,"shade":0.55,"rim":0.4,"texture":"grain","seed":56,"cast":0.3},
+    {"id":"s4","name":"Slat gap","type":"line","pts":[[-24,-31],[24,-31]],"ramp":"village_wood","tone":2.8,"w":0.8,"clip":"s3","taper":false},
+    {"id":"s5","name":"Slat gap","type":"line","pts":[[-24,-26],[24,-26]],"ramp":"village_wood","tone":2.8,"w":0.8,"clip":"s3","taper":false},
+    {"id":"s6","name":"Seat","type":"path","pts":[[-27,-14.9],[-26.8,-15.7],[-26.2,-16.3],[-25.4,-16.5],[25.4,-16.5],[26.2,-16.3],[26.8,-15.7],[27,-14.9],[27,-13.6],[26.8,-12.8],[26.2,-12.2],[25.4,-12],[-25.4,-12],[-26.2,-12.2],[-26.8,-12.8],[-27,-13.6]],"soft":false,"ramp":"village_wood","tone":0.75,"shade":0.5,"rim":0.5,"texture":"grain","seed":5,"cast":0.5},
+    {"id":"s7","name":"Slat gap","type":"line","pts":[[-26,-14.3],[26,-14.3]],"ramp":"village_wood","tone":2.6,"w":0.6,"clip":"s6","taper":false},
+    {"id":"s8","name":"Iron end","type":"path","pts":[[-21.5,0.1],[-21.2,-3.6],[-21.3,-7.4],[-21.6,-11.1],[-22.3,-14.8],[-23.3,-18.5],[-24.6,-22],[-26.7,-21.2],[-25.5,-17.8],[-24.7,-14.3],[-24.2,-10.8],[-24,-7.3],[-24.1,-3.7],[-24.5,-0.1]],"ramp":"iron","tone":1.1,"shade":0.45,"rim":0.45,"gloss":0.3,"cast":0.45},
+    {"id":"s9","name":"Arm curl","type":"path","pts":[[-24.1,-18.8],[-24.4,-17.3],[-25.2,-16.3],[-26.5,-15.9],[-27.8,-16.2],[-28.8,-17.2],[-29.2,-18.5],[-28.9,-19.9],[-27.9,-21],[-26.3,-21.4],[-26.7,-22.8],[-28.7,-22.3],[-30.3,-20.7],[-31,-18.5],[-30.4,-16.2],[-28.8,-14.5],[-26.5,-13.9],[-24.2,-14.4],[-22.4,-16.1],[-21.7,-18.2]],"ramp":"iron","tone":1,"shade":0.4,"rim":0.45,"gloss":0.3,"cast":0.4},
+    {"id":"s10","name":"Iron end","type":"path","pts":[[24.5,-0.1],[24.1,-3.7],[24,-7.3],[24.2,-10.8],[24.7,-14.3],[25.5,-17.8],[26.7,-21.2],[24.6,-22],[23.3,-18.5],[22.3,-14.8],[21.6,-11.1],[21.3,-7.4],[21.2,-3.6],[21.5,0.1]],"ramp":"iron","tone":1.1,"shade":0.45,"rim":0.45,"gloss":0.3,"cast":0.45},
+    {"id":"s11","name":"Arm curl","type":"path","pts":[[21.7,-18.2],[22.4,-16.1],[24.2,-14.4],[26.5,-13.9],[28.8,-14.5],[30.4,-16.2],[31,-18.5],[30.3,-20.7],[28.7,-22.3],[26.7,-22.8],[26.3,-21.4],[27.9,-21],[28.9,-19.9],[29.2,-18.5],[28.8,-17.2],[27.8,-16.2],[26.5,-15.9],[25.2,-16.3],[24.4,-17.3],[24.1,-18.8]],"ramp":"iron","tone":1,"shade":0.4,"rim":0.45,"gloss":0.3,"cast":0.4},
+  ],
+};

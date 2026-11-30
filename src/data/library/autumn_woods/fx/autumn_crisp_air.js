@@ -1,0 +1,7 @@
+// Crisp golden air: a saved item of the art library's Autumn woods theme (docs/library.md), drafted by its generators
+// (gen.js) and saved by its pack's session; painted by the game's own painters. Data only.
+export default 
+    { "id": "autumn_crisp_air", "name": "Crisp golden air", "dur": 6, "theme": "autumn_woods", "tags": [ "sun", "motes" ], "cat": "ambient", "element": "holy", "size": "big", "loop": true, "layers": [ 
+    { "id": "l1", "name": "Golden motes", "kind": "motes", "t0": 0, "t1": 6, "x": 0, "y": -40, "s0": 4, "s1": 4, "a0": 0.8, "a1": 0.5, "color": "#ffd890", "core": "#fffbe8", "n": 10, "seed": 7, "spread0": 30, "spread1": 100, "rise": 14, "fall": 0, "sway": 6, "swayHz": 0.4, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l2", "name": "Golden motes (between)", "kind": "motes", "t0": -3, "t1": 3, "x": 0, "y": -40, "s0": 4, "s1": 4, "a0": 0.8, "a1": 0.5, "color": "#ffd890", "core": "#fffbe8", "n": 10, "seed": 57, "spread0": 30, "spread1": 100, "rise": 14, "fall": 0, "sway": 6, "swayHz": 0.4, "stagger": 0.55, "squash": 0.5, "ease": "linear" }, 
+    { "id": "l3", "name": "Golden motes (between)", "kind": "motes", "t0": 3, "t1": 9, "x": 0, "y": -40, "s0": 4, "s1": 4, "a0": 0.8, "a1": 0.5, "color": "#ffd890", "core": "#fffbe8", "n": 10, "seed": 57, "spread0": 30, "spread1": 100, "rise": 14, "fall": 0, "sway": 6, "swayHz": 0.4, "stagger": 0.55, "squash": 0.5, "ease": "linear" } ] };
