@@ -22,6 +22,7 @@ import { drawBrambleLedge } from './brambletunnels/index.js';
 import { drawRootGateLedge } from './rootgate/index.js';
 import { drawKitchenLedge } from './kitchengarden/index.js';
 import { drawLoftLedge } from './watchloft/index.js';
+import { drawHeartLedge } from './alderheart/index.js';
 import { drawCoralShelf, drawKelpRock, drawAbyssLedge, drawTank } from './aquapalace.js';
 import { drawBooth, drawTrestle, drawGondola, drawPony, drawCarousel, drawFunFloor } from './fairground.js';
 import { drawStarBalcony, drawGantry, drawPlanet } from './starlight.js';
@@ -2646,6 +2647,8 @@ export function drawIsland(ctx, theme, p, cam, time, pi, look = null, map = null
     else if (style === 'kgShelf' || style === 'kgRack') drawKitchenLedge(ctx, x, y, w, style);
     // (Warden Nightquill's watch desk and the branch under her roost, render/watchloft/)
     else if (style === 'nqDesk' || style === 'nqPerch') drawLoftLedge(ctx, x, y, w, style);
+    // (Mother Alder's root balconies, render/alderheart/)
+    else if (style === 'alStem' || style === 'alBrace' || style === 'alHang') drawHeartLedge(ctx, x, y, w, style, p);
     else if (style === 'coral') drawCoralShelf(ctx, x, y, w, time, pi, map, cam);
     else if (style === 'kelprock') drawKelpRock(ctx, x, y, w, time, pi, map, cam);
     else if (style === 'abyss') drawAbyssLedge(ctx, x, y, w, time, pi, map, cam);

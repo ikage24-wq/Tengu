@@ -44,6 +44,8 @@ export function roomSetup(world, room) {
   room.walls = null;
   room.darkUntil = 0;
   room.darkFrom = null;
+  // (Mother Alder's room: its festival lanterns start from dark but two, whatever a last run left)
+  if (map.alLanterns) map.alGlow = null;
 }
 
 // Damage multiplier the Sprouts' cheering adds (each one freed this run).
@@ -79,6 +81,15 @@ export function tickRoom(world, dt, group, up) {
     }
   }
   tickFlood(world, dt, up);
+  // Mother Alder's room: a festival lantern lit again for each line of her lullaby sung back to her on the
+  // singing seats, every one once she sleeps (eased in; render/alderheart/ draws them in their lighting order).
+  if (map.alLanterns) {
+    const her = world.mobs.find((m) => m.def.mech === 'alder' && m.hp > 0);
+    map.alCalm = !her;
+    const want = her ? 2 + (her.mech?.stones?.sung ?? 0) : map.alLanterns;
+    const glow = (map.alGlow ??= Array.from({ length: map.alLanterns }, (_, i) => (i < 2 ? 1 : 0)));
+    for (let i = 0; i < glow.length; i++) glow[i] += ((i < want ? 1 : 0) - glow[i]) * Math.min(1, dt * 1.8);
+  }
   // Gnarlroot's closing roots keep everyone inside the shrinking ring.
   if (room.walls) {
     const w = room.walls;

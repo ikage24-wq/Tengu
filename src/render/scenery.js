@@ -36,6 +36,7 @@ import { drawBrambleBack, drawBrambleGround } from './brambletunnels/index.js';
 import { drawRootGateBack, drawRootGateGround } from './rootgate/index.js';
 import { drawKitchenBack, drawKitchenGround } from './kitchengarden/index.js';
 import { drawLoftBack, drawLoftGround } from './watchloft/index.js';
+import { drawHeartBack, drawHeartGround } from './alderheart/index.js';
 // (a room dressed in Tengu Studio: its own pieces, light and life, in three passes: render/roomsheet.js)
 import { drawRoomPass } from './roomsheet.js';
 import { drawFarRoom, drawFarWhaleRoom, drawMidRoom } from './rooms.js';
@@ -5905,6 +5906,8 @@ BEHIND_GROUND.push(drawRootGateGround);
 BEHIND_GROUND.push(drawKitchenGround);
 // (Warden Nightquill's Watch Loft, high in the trunk: render/watchloft/.)
 BEHIND_GROUND.push(drawLoftGround);
+// (the Heart of the Hollow, Mother Alder's room: render/alderheart/.)
+BEHIND_GROUND.push(drawHeartGround);
 // (the Endless Hallway's corridor: render/hallway/.)
 BEHIND_GROUND.push(drawHallGround);
 // Backdrops of their own (the Mochi race courses: render/courseart.js), registered by the code
@@ -5952,6 +5955,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
     else if (t.painted === 'rootgate') drawRootGateBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'kitchengarden') drawKitchenBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'watchloft') drawLoftBack(g, t, cam, width, height, time, layerY, air, map);
+    else if (t.painted === 'alderheart') drawHeartBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'hallway') drawHallBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'manorroof') drawPaintedManorRoof(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'aquagate') drawPaintedAquaGate(g, t, cam, width, height, time, layerY, air, map);
@@ -5999,7 +6003,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
       veil = null;
     }
     // (A painted backdrop lays its own haze at each plane's foot.)
-    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
+    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
   };
   backdrop(ctx);
   drawDrift(ctx, t, cam, width, height, time, 'back');

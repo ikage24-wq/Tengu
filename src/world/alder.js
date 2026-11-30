@@ -204,6 +204,17 @@ function stoneSpots(world, m) {
   const map = world.map;
   const G = map.groundY;
   const W = map.width;
+  // (her own room: the little ones' four singing seats, two on the floor and two up on the low balconies, one of
+  // each either side of her: data/maps.js hollow6 alSeats, render/alderheart/)
+  if (map.alSeats?.length === 4) {
+    const mid = map.alSeats.reduce((s, [x]) => s + x, 0) / 4;
+    const seat = (sd, up) => {
+      const p = map.alSeats.find(([x, y]) => Math.sign(x - mid) === sd && (y < G - 4) === up) ?? map.alSeats[0];
+      return { x: p[0], y: p[1] };
+    };
+    const a = Math.random() < 0.5 ? -1 : 1;
+    return [seat(a, false), seat(-a, true), seat(a, true), seat(-a, false)];
+  }
   const low = navOf(map).surfaces.filter((s) => !s.ground && G - s.y > 20 && G - s.y <= 110);
   const shelf = (sd) => {
     const c = low.map((s) => ({ x: (s.x1 + s.x2) / 2, y: s.y })).filter((p) => Math.sign(p.x - m.x) === sd && Math.abs(p.x - m.x) > 160).sort((p, q) => Math.abs(p.x - m.x) - Math.abs(q.x - m.x));

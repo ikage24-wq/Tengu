@@ -37,6 +37,8 @@ const LOOKS = {
   // (the Bramble Tunnels, under his roots, render/brambletunnels/: warm earth above, cool spore light below.)
   // (the Root Gate, render/rootgate/: amber sap light from below, deep root shade above.)
   rootgate: { light: '#ffd8a0', shade: '#2a1e2a', rays: 0, sun: 0.4, pool: 0.24, warm: '#ffc878' },
+  // (the Heart of the Hollow, Mother Alder's room, render/alderheart/: honey heartwood, one moonbeam, lantern light.)
+  alderheart: { light: '#ffe2b8', shade: '#2a1814', rays: 0, sun: 0.42, pool: 0.2, warm: '#ffd8a0' },
   // (Lady Chanterelle's Kitchen Garden, render/kitchengarden/: lantern light and the crack of day, a warm root cellar.)
   kitchengarden: { light: '#ffdcae', shade: '#2a1a1e', rays: 0, sun: 0.2, pool: 0.24, warm: '#ffd290' },
   // (Warden Nightquill's Watch Loft, render/watchloft/: cool moonlight through the knothole, warm candle and lantern light.)
