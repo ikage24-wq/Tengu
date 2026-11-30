@@ -117,7 +117,8 @@ export async function simFight(G, roomId, { limit = 300, ...o } = {}) {
 }
 
 // One fight filmed through the game's camera, `speed` times as fast (an MP4 into the outbox): { film, ...result }.
-export async function filmFight(S, roomId, { limit = 240, speed = 3, probe = null, ...o } = {}) {
+// (`bitrate`: lower for a film small enough to send to a phone, which takes 30 MB at most)
+export async function filmFight(S, roomId, { limit = 240, speed = 3, probe = null, bitrate = 4_000_000, ...o } = {}) {
   const { recordCanvas } = await import('./mp4.js');
   const F = beginFight(S.game, roomId, o);
   if (F.error) return { error: F.error };
@@ -139,7 +140,7 @@ export async function filmFight(S, roomId, { limit = 240, speed = 3, probe = nul
       S.render();
       probe?.(f, F);
       return f < limit * 60 || tail < 45;
-    });
+    }, { bitrate });
     res = F.result(f);
     const name = `studio/fights/${roomId}-pace-${o.gapK ?? 1}x${o.durK ?? 1}-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.mp4`;
     await S.api.out(name, blob);

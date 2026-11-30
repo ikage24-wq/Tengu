@@ -283,6 +283,14 @@ const EXPR = {
   stern: { eye: { lid: 0.36 }, mouth: 'flat', brow: -1, blush: 0.3 },
   hurt: { closed: 'hurt', mouth: 'grit', brow: 1, blush: 0.4 },
   dizzy: { closed: 'dizzy', mouth: 'wave', brow: 0.6, blush: 0.4 },
+  // (her lullaby fight, 2026-11-30: she fights asleep, singing, tossing in her sleep; her eyes open only to
+  // look on the tank tenderly, to plead and to let go)
+  troubled: { closed: 'down', mouth: 'frown', brow: 0.5, sad: true, blush: 0.35 },
+  restless: { closed: 'down', mouth: 'wave', brow: 0.85, sad: true, blush: 0.4 },
+  sing: { closed: 'down', mouth: 'o', brow: 0.55, blush: 0.55 },
+  tender: { eye: { lid: 0.52, look: [0, 0.16] }, mouth: 'soft', brow: 0.55, blush: 0.7 },
+  worried: { eye: { lid: 0.12, wide: 1.04, look: [0, 0.12] }, mouth: 'small', brow: 0.75, sad: true, blush: 0.45 },
+  plead: { eye: { lid: 0.06, wide: 1.08, ik: 1.04 }, mouth: 'o', brow: 0.85, sad: true, blush: 0.55 },
 };
 export const FACES = Object.keys(EXPR);
 const EYES = [[-9, -1], [9, 1]];

@@ -31,23 +31,25 @@ const JAB = { gap: 2.4, look: 'chJab', cast: 'Trowel Jab', dur: 2.6, pose: 'jab'
 const TSK = { gap: 2.4, look: 'chTsk', cast: 'Tsk, Tsk!', dur: 2.8, pose: 'tsk', sub: 'A scolding nobody can step out of: healer, ready!', run: (w, m) => raidwide(w, m, CH.raid, 2.8) };
 const SPORES = { gap: 2.4, look: 'chSpore', cast: 'Spore Shake', dur: 3, pose: 'shake', sub: 'A spore cloud settles on each of you: spread out!', run: (w, m, up) => spread(w, m, up, CH.spread, 3, 78) };
 
-// Truffle Hunt: the floor cut into equal plots, one of them (not right under her) her truffle's; a dirt
-// mound pushes up on every other plot. The truffle's plot is marked by a harmless zone of its own (a
-// 'raid' kind of no damage: nobody steps away from it, and it hurts no one) that draws the gold mound.
+// Truffle Hunt: the floor cut into equal plots, two of them her truffles', one each side of her, a plot over
+// (both in reach of a human on that side: the human dodge test, 2026-11-30, found one truffle anywhere in the
+// room could be too far to get to in time); a dirt mound pushes up on every other plot. Each truffle's plot is
+// marked by a harmless zone of its own (a 'raid' kind of no damage: nobody steps away from it, and it hurts no
+// one) that draws the gold mound.
 function truffleHunt(w, m, dur, plots) {
   const F = floorOf(w);
   const wd = (F.x1 - F.x0) / plots;
-  const mine = Math.floor((m.x - F.x0) / wd);
-  const choices = [...Array(plots).keys()].filter((k) => Math.abs(k - mine) >= 1);
-  const gold = pick(choices.length ? choices : [0]);
+  const mine = Math.max(0, Math.min(plots - 1, Math.floor((m.x - F.x0) / wd)));
+  // (a plot over on each side; at a wall, the next one in)
+  const golds = new Set([mine - 1 >= 0 ? mine - 1 : mine + 2, mine + 1 < plots ? mine + 1 : mine - 2].filter((k) => k >= 0 && k < plots));
   const gy = w.map.groundY;
   for (let k = 0; k < plots; k++) {
     const x = F.x0 + wd * (k + 0.5);
-    if (k === gold) addZone(w, { kind: 'raid', x, y: gy, w: wd, warn: dur, damage: 0, from: m, look: 'chTruffle', plot: k });
+    if (golds.has(k)) addZone(w, { kind: 'raid', x, y: gy, w: wd, warn: dur, damage: 0, from: m, look: 'chTruffle', plot: k });
     else addZone(w, { kind: 'circle', x, y: gy, w: wd + 14, warn: dur + (k % 2) * 0.12, damage: CH.mound, from: m, noSprout: true, look: 'chMound', plot: k });
   }
 }
-const TRUFFLE = (plots, dur) => ({ gap: 2.6, look: null, cast: 'Truffle Hunt', dur, pose: 'sniff', sub: 'Dirt mounds push up all over the floor: stand on the one glinting gold!', run: (w, m) => truffleHunt(w, m, dur, plots) });
+const TRUFFLE = (plots, dur) => ({ gap: 2.6, look: null, cast: 'Truffle Hunt', dur, pose: 'sniff', sub: 'Dirt mounds push up all over the floor: stand on a mound glinting gold!', run: (w, m) => truffleHunt(w, m, dur, plots) });
 
 // Good Mushroom, Bad Mushroom: the toadstool's side of the room, from her to the wall, is hit. With a
 // switch, the two swap sides late in the cast (`swapAt`, a fraction of it): the side that's hit is the

@@ -15,10 +15,16 @@
 //   In her near hand the Heart Seed: a big glowing acorn-shaped seed, its carved cap scaled, a sprout and a
 //   curling tendril rising from it, its light falling warm on her. Leaves fall behind her.
 //   Every loose piece is on her parts rig (AL_PARTS); her idle act has three beats (tend, doze, hum).
+//   Her fight (2026-11-30, world/alder.js, a lullaby in three seasons): she fights asleep on her feet, rocking
+//   and humming, tossing in her sleep; each cast its own pose (CASTS) with her eyes shut as she sings its line,
+//   opening them only to look on the tank tenderly, to plead and to let go; Elder Yomogi at her feet in her
+//   roots, in her arms while she holds on, and off to cheer once he's free.
 import { dressRig } from './rig.js';
 import { heldMark } from '../bossart/held.js';
 import { drawHeadBack, drawHeadFront, G as HG, FACES } from './head.js';
 import { makeParts } from '../bossart/parts.js';
+import { drawMochiAnim } from '../mochi-anim.js';
+import { rollMochi } from '../../data/mochi-genes.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1450,6 +1456,21 @@ export const AL_PARTS = makeParts({
   orbit: { k: 14, z: 0.9, min: 0, max: 3, rest: 1, doc: 'the ring of leaves and pollen round her (1 normal)' },
 });
 
+// ---------- Her casts (world/alder.js) ----------
+// Each cast's own pose (m.castPose), her season turns (m.phaseAt: Summer's bloom, gathering Elder Yomogi up as
+// she holds on, letting him go) and a scene's own moves by the same names (m.cine.act.move).
+const CASTS = ['pat', 'sow', 'leaves', 'hum', 'rings', 'tuck', 'bow', 'cradle', 'reach', 'release', 'hush', 'bloom', 'gather', 'letgo'];
+const SCENE_POSES = new Set(CASTS);
+// (her fight idle's shape, where her casts start and end; and her cradle, Elder Yomogi held at her chest)
+const READY = { shN: -40, elN: -84, hwN: 8, shF: 14, elF: -24, head: 6, chest: 1 };
+const HOLD = { shN: -50, elN: -86, hwN: 4, reachN: 1.5, shF: -40, elF: -96, reachF: 1, tilt: 2, head: 10, chest: 2 };
+// (one pose eased into another)
+const A = (pa, pb, k) => {
+  const o = {};
+  for (const key of new Set([...Object.keys(pa), ...Object.keys(pb)])) o[key] = mix(pa[key] ?? 0, pb[key] ?? 0, k);
+  return o;
+};
+
 // ---------- Pose ----------
 function jolt(m, a, st, dt) {
   const walk = clamp(a.walkW ?? 0, 0, 1);
@@ -1531,34 +1552,294 @@ function pose(m, a, out) {
   idleAct(m, a, go, q, calm, t, goal, st);
   // Walking: slow and stately, the seed held close, her robe trailing
   go({ shN: -20, elN: -76, shF: 10, elF: -16, head: -2 }, walk * (dead ? 0 : 1));
-  // Fight idle: grave, the seed held out and up before her, her far arm raised to the roots; a slow sway
+  // Fight idle (her lullaby fight, 2026-11-30): asleep on her feet and troubled, the Heart Seed held at her
+  // heart, her far hand keeping time to the song she hums; a slow rocking sway, a tree in the wind; now and then
+  // she tosses in her sleep: her head rolling, her shoulders lifting, a restless frown, then settling
   if (fw > 0.01) {
-    const fb = t * (TAU / 2.4);
-    go({ shN: -66 + Math.sin(fb) * 5, elN: -44, shF: -40, elF: -30, tilt: -1 + Math.sin(fb) * 1, head: -4 }, fw);
-    q.face = 'stern';
-    hands = { F: 'open', N: 'grip' };
-    goal.glow += 0.4 * fw;
-    goal.seed += 1 * fw;
-    goal.roots += 0.5 * fw;
-    goal.leaves += 0.6 * fw;
+    const fb = t * (TAU / 3.4);
+    const sw = Math.sin(fb);
+    const beat = Math.sin(fb * 2);
+    const lt = (t + (m.uid % 5) * 1.7) % 7.3;
+    const toss = hold(lt, 0, 0.25, 0.7, 1.2);
+    const roll = Math.sin(lt * 6.5) * toss;
+    go({ ...READY, shN: READY.shN + sw * 3, elN: READY.elN - beat * 6, hwN: READY.hwN + beat * 6, shF: READY.shF + beat * 10, elF: READY.elF - beat * 8, tilt: sw * 2.2, head: READY.head - sw * 2 - toss * 3, chest: READY.chest + sw * 0.6, turnC: sw * 0.05, neckR: -sw * 3 + roll * 7, shrugN: toss * 2.5, shrugF: toss * 2.5 }, fw);
+    q.face = toss > 0.35 ? 'restless' : 'troubled';
+    hands = { F: 'relaxed', N: 'grip' };
+    goal.glow += 0.2 * fw;
+    goal.seed += 0.6 * fw;
+    goal.roots += 0.3 * fw + toss * 0.8 * fw;
+    goal.leaves += 0.4 * fw;
   }
   // The basic attack: she lifts the seed high, then brings it down; the roots answer at her feet
   if (!dead && ap.antic > 0.01) {
     go({ shN: -130, elN: -30, shF: -110, elF: -30, tilt: -5, head: -8 }, ap.antic);
     q.face = 'stern';
-    goal.glow += 1 * ap.antic;
+    goal.glow += 0.4 * ap.antic;
   }
   if (!dead && ap.strike > 0.01) {
     go({ shN: -30, elN: -10, shF: -20, elF: -10, tilt: 6, head: 4 }, ap.strike);
     q.face = 'stern';
     goal.roots += 2.4 * ap.strike;
-    goal.glow += 1.4 * ap.strike;
+    goal.glow += 0.5 * ap.strike;
   }
+  // ---------- Her casts and her season turns (2026-11-30): each its own pose on its own weight, each weight on its
+  // own soft spring (a pose arrives with a small sway and leaves slowly, as a tree moves; one never swaps under
+  // another still fading). Each: a breath in, the beat, a settle. She sings with her eyes shut, asleep, singing her
+  // lullaby; she opens them only to look on the tank tenderly, to plead and when she lets go. ----------
+  const Wt = (key, g0, k = 26, zz = 0.74) => spring(st, `alW_${key}`, g0, k, 2 * Math.sqrt(k) * zz, dt);
+  const pg = {};
+  const addPg = (k, v) => {
+    pg[k] = (pg[k] ?? 0) + v;
+  };
+  let castWant = null;
+  let ccu = 0;
+  if (!dead && m.cast && m.castPose) {
+    castWant = m.castPose;
+    ccu = clamp((now - m.cast.t0) / Math.max(0.2, m.cast.dur), 0, 1);
+  } else if (!dead && m.phaseAt != null && now - m.phaseAt < 1.8) {
+    castWant = m.letGo != null && now - m.letGo < 1.8 ? 'letgo' : m.holding && now - m.holding.at < 1.8 ? 'gather' : 'bloom';
+    ccu = (now - m.phaseAt) / 1.8;
+  } else if (!dead && m.castTest) {
+    castWant = m.castTest;
+    ccu = (((now * 0.3) % 1) + 1) % 1;
+  } else if (!dead && m.cine?.act && SCENE_POSES.has(m.cine.act.move) && now >= m.cine.act.at && now < m.cine.act.at + m.cine.act.dur + (m.cine.act.hold ?? 0)) {
+    castWant = m.cine.act.move;
+    ccu = Math.min(1, (now - m.cine.act.at) / Math.max(0.2, m.cine.act.dur));
+  }
+  // her cradle: whenever she holds Elder Yomogi, her arms round him at her chest, rocking him (under her casts).
+  // Sing Her to Sleep (world/alder.js): each line sung back to her loosens her arms a little and draws a little
+  // smile out of her (m.holding.sung, lineAt); a stone missed and she clutches him tight, shoulders up, head
+  // bowed over him, restless (missAt)
+  const hw = Wt('hold', m.holding && !dead ? 1 : 0, 18, 0.8);
+  st.alHoldW = hw;
+  if (hw > 0.01) {
+    const rock = Math.sin(t * 1.7);
+    const H = m.holding;
+    const squeeze = H?.missAt != null ? hold(now - H.missAt, 0, 0.18, 0.7, 1.4) : 0;
+    const eased = H?.lineAt != null ? hold(now - H.lineAt, 0, 0.3, 0.6, 1.3) : 0;
+    const loose = Wt('loose', clamp((H?.sung ?? st.alSung ?? 0) / 4, 0, 1), 14, 0.9);
+    if (H) st.alSung = H.sung ?? 0;
+    go({ ...HOLD, shN: HOLD.shN + loose * 6, elN: HOLD.elN + rock * 4 - squeeze * 14 + loose * 10, elF: HOLD.elF - squeeze * 10, tilt: HOLD.tilt + rock * 1.5 + squeeze * 2, head: HOLD.head + rock * 2 + squeeze * 4 - eased * 5, chest: HOLD.chest + squeeze * 2, shrugN: squeeze * 3, shrugF: squeeze * 3, turnC: rock * 0.05, neckR: -rock * 3 + eased * 6 }, clamp(hw, 0, 1));
+    hands = { F: 'open', N: 'grip' };
+    addPg('glow', 0.1 * hw + 0.4 * eased);
+    addPg('sprout', 0.4 * eased);
+    if (hw > 0.5) q.face = squeeze > 0.3 ? 'restless' : eased > 0.3 ? 'smile' : loose >= 0.45 ? 'tender' : 'worried';
+  }
+  let castFace = null;
+  let castMouth = null;
+  for (const name of CASTS) {
+    const w = castWant === name ? Wt(`c_${name}`, 1, 24, 0.72) : Wt(`c_${name}`, 0, 11, 0.9);
+    if (Math.abs(w) < 0.002) continue;
+    const wk = clamp(w, 0, 1.12);
+    const u = castWant === name ? ccu : 1;
+    let P = null;
+    let f = null;
+    let h = null;
+    let mo = null;
+    // (her near arm does the big gestures, the Heart Seed in its hand, its light leading them; her far arm, hidden
+    // behind her whenever it reaches forward, swings back for balance where it shows)
+    if (name === 'pat') {
+      // There, There: the Heart Seed lifted high, then her near arm lowered slowly in a long arc toward the tank
+      // as she leans in to them (its light pats them: render/alder/looks.js), her eyes opening a little, tender;
+      // two soft pats at the last
+      const up = e2(u / 0.3);
+      const down = e2((u - 0.3) / 0.45);
+      const pats = u > 0.78 ? Math.sin(((u - 0.78) / 0.2) * TAU * 2) * (1 - e2((u - 0.96) / 0.04)) : 0;
+      P = A(A(READY, { shN: -150, elN: -30, hwN: 6, shF: 30, elF: -20, tilt: -3, head: -5, chest: -2, turnC: 0.1, neckR: 6 }, up), { shN: -72, elN: -12, hwN: 14, shF: 26, elF: -24, tilt: 9, waist: 4, head: 8, chest: 3, turnC: 0.06, x: 0.012, neckR: 4 }, down);
+      P.elN -= pats * 12;
+      P.hwN += pats * 8;
+      P.chest += pats * 1.2;
+      P.head += pats;
+      f = 'tender';
+      h = { F: 'relaxed', N: 'grip' };
+      addPg('glow', 0.3 * wk);
+      addPg('sleeveN', 0.6 * down * wk);
+      addPg('earL', 0.15 * wk);
+      addPg('earR', -0.15 * wk);
+    } else if (name === 'sow') {
+      // Seed Sowing: the Heart Seed drawn in to her chest as she turns in over it, gathering its light; then flung
+      // out in a long sowing arc, up and over, her body turning out with it, up on her toes, her far arm swinging
+      // back; a second, smaller toss
+      const gather = e2(u / 0.3) * (1 - e2((u - 0.3) / 0.12));
+      const fling = e2((u - 0.34) / 0.3);
+      const toss2 = hold(u, 0.72, 0.8, 0.86, 0.96);
+      P = A({ ...READY, shN: -20, elN: -122, hwN: 4, shF: -10, elF: -60, turnC: -0.2, tilt: 3, head: 9, drop: 0.012 }, { shN: -126, elN: -10, hwN: -6, shF: 56, elF: -14, turnC: 0.3, turnP: 0.1, tilt: -3, head: -6, x: 0.01, toeN: 6 }, fling);
+      P.shN += toss2 * 34;
+      P.elN -= toss2 * 30;
+      f = 'sing';
+      h = { F: fling > 0.2 ? 'open' : 'relaxed', N: 'grip' };
+      addPg('glow', (0.6 * gather + 0.15) * wk);
+      addPg('orbit', 1.2 * fling * wk);
+      addPg('sprout', 0.4 * wk);
+      addPg('sleeveN', 0.8 * fling * wk);
+      addPg('seed', 0.8 * fling * wk);
+    } else if (name === 'leaves') {
+      // Falling Leaves: her arms raised high and wide like boughs, the seed up front, her far arm up behind, on her
+      // toes, swaying side to side in a slow wind: the leaves let go
+      const rise = e2(u / 0.35);
+      const sway = Math.sin((u - 0.3) * TAU * 1.6) * hold(u, 0.3, 0.45, 0.85, 1);
+      P = A(READY, { shN: -164, elN: -20, shF: 128, elF: 12, lift: 0.022, toeN: 5, toeF: 5, head: -10, chest: -3, shrugF: 3, shrugN: 3 }, rise);
+      Object.assign(P, { shN: P.shN - sway * 8, elN: P.elN + sway * 10, shF: P.shF + sway * 10, elF: P.elF - sway * 10, head: P.head + sway * 3, tilt: sway * 4, turnC: sway * 0.08 });
+      f = 'sing';
+      h = { F: 'open', N: 'grip' };
+      addPg('leaves', 2.2 * rise * wk);
+      addPg('orbit', 0.8 * wk);
+      addPg('crown', 0.1 * sway * wk);
+      addPg('sleeveF', 0.8 * sway * wk);
+      addPg('sleeveN', -0.8 * sway * wk);
+    } else if (name === 'hum') {
+      // Sing Along: a breath in, her chest and shoulders lifting, head back; then she sings: the Heart Seed held
+      // out on her open palm to the one she sings to, inviting them in, swaying with the song
+      const breath = hold(u, 0, 0.18, 0.22, 0.34);
+      const sing = e2((u - 0.22) / 0.25);
+      const sw = Math.sin((u - 0.22) * TAU * 1.4) * sing;
+      P = { ...READY, chest: -4 * breath - sing, shrugN: 3 * breath, shrugF: 3 * breath, head: -8 * breath - 4 * sing + sw * 2, shN: mix(READY.shN, -80, sing) + sw * 4, elN: mix(READY.elN, -34, sing), hwN: -10 * sing, shF: 20 * sing, elF: -30, tilt: sw * 3 - 1, turnC: 0.08 * sing, neckR: sw * 4 };
+      f = 'sing';
+      h = { F: 'relaxed', N: 'grip' };
+      addPg('glow', (0.4 * sing + 0.2 * breath) * wk);
+      addPg('sprout', 0.4 * sing * wk);
+      addPg('orbit', 0.6 * sing * wk);
+      addPg('seed', 0.6 * sing * wk);
+    } else if (name === 'rings') {
+      // Growth Rings: up on her toes, her arms lifting out wide, front and back; then she sinks onto her heels and
+      // presses the seed down toward the floor, head bowed: her roots spread and the rings of new wood grow from her
+      // feet
+      const rise = e2(u / 0.4) * (1 - e2((u - 0.5) / 0.15));
+      const press = e2((u - 0.5) / 0.2);
+      P = A(A(READY, { shN: -100, elN: -18, shF: 86, elF: -8, lift: 0.03, toeN: 8, toeF: 8, head: -8, chest: -3, shrugF: 3, shrugN: 3 }, rise), { shN: -26, elN: -10, hwN: 22, shF: 34, elF: -8, drop: 0.012, head: 10, chest: 4, tilt: 4, waist: 3 }, press);
+      f = 'sing';
+      h = { F: 'open', N: 'grip' };
+      addPg('roots', 2.6 * press * wk);
+      addPg('glow', 0.2 * press * wk);
+      addPg('leaves', 0.8 * press * wk);
+    } else if (name === 'tuck') {
+      // Tuck In: her arms spread wide, front and back, as if shaking out a blanket, chest lifting; then drawn in
+      // and crossed at her chest as she bows, tucking the room in, her eyes half open, tender
+      const spread = e2(u / 0.35);
+      const tk = e2((u - 0.45) / 0.35);
+      P = A(A(READY, { shN: -112, elN: -10, shF: 104, elF: -4, chest: -4, head: -6, shrugF: 2, shrugN: 2 }, spread), { shN: -58, elN: -112, shF: -44, elF: -108, reachN: 2, reachF: 2, tilt: 7, waist: 6, chest: 4, head: 12 }, tk);
+      f = tk > 0.3 ? 'tender' : 'sing';
+      h = { F: tk > 0.3 ? 'relaxed' : 'open', N: 'grip' };
+      addPg('roots', 2.2 * tk * wk);
+      addPg('sleeveF', (spread - 1.2 * tk) * wk);
+      addPg('sleeveN', (spread - 1.2 * tk) * wk);
+    } else if (name === 'bow') {
+      // Undergrowth: a breath in, her arms lifting high and wide; then a deep bow from the waist, the seed swept
+      // down to the floor before her, her far arm back, coaxing the brambles up (a bow, never a kneel: bent knees
+      // splay her legs)
+      const inh = hold(u, 0, 0.2, 0.26, 0.38);
+      const bw = e2((u - 0.3) / 0.4);
+      P = A(A(READY, { shN: -150, elN: -20, shF: 118, elF: 0, head: -10, chest: -4, lift: 0.015 }, inh), { tilt: 14, waist: 16, chest: 8, head: 14, shN: -48, elN: -10, hwN: 18, shF: 40, elF: -10 }, bw);
+      f = 'sing';
+      mo = bw > 0.3 ? 'say-o' : null;
+      h = { F: 'open', N: 'grip' };
+      addPg('roots', 3 * bw * wk);
+      addPg('glow', 0.3 * bw * wk);
+      addPg('leaves', bw * wk);
+      addPg('crown', 0.15 * bw * wk);
+    } else if (name === 'cradle') {
+      // (her casts while she holds Elder Yomogi: sung from her cradle, rocking him a little harder with each line,
+      // her cheek bent to him)
+      const rk = Math.sin(u * TAU * 2) * hold(u, 0, 0.2, 0.8, 1);
+      P = { tilt: HOLD.tilt + 1 + rk * 3, head: HOLD.head + 2 + rk * 2, turnC: rk * 0.1, neckR: rk * 5, elN: HOLD.elN + rk * 5 };
+      // (her face is her cradle's: worried, softening with each line sung back, restless at a miss)
+      addPg('glow', 0.2 * wk);
+    } else if (name === 'reach') {
+      // Stay With Me: the Heart Seed drawn to her heart, gathering herself; then her near arm reached out for the
+      // one she wants to stay, the seed offered on her palm, her whole body leaning after it, her eyes open now,
+      // pleading; at the last her arm draws back in softly, as if to hold on
+      const draw = e2(u / 0.25) * (1 - e2((u - 0.28) / 0.15));
+      const rc = e2((u - 0.3) / 0.3);
+      const close = e2((u - 0.82) / 0.14);
+      P = A(A(READY, { shN: -30, elN: -124, hwN: 4, head: 8, chest: 3, tilt: 2, shF: -20, elF: -90 }, draw), { shN: -96, elN: -8, hwN: -8, reachN: 3, tilt: 8, waist: 4, chest: 2, head: -2, x: 0.018, shF: 34, elF: -26, turnC: 0.16, neckR: 4, toeN: 4 }, rc);
+      P.elN -= 34 * close;
+      P.shN += 14 * close;
+      f = rc > 0.2 ? 'plead' : 'worried';
+      h = { F: 'relaxed', N: 'grip' };
+      addPg('glow', 0.4 * rc * wk);
+      addPg('sleeveN', 1.2 * rc * wk);
+      addPg('seed', 0.8 * rc * wk);
+      addPg('earL', -0.2 * rc * wk);
+      addPg('earR', 0.2 * rc * wk);
+    } else if (name === 'release') {
+      // The Last Leaves: her arms crossed at her heart, holding something dear, head bowed; then thrown up and
+      // open, front and back, letting it all go, head back; a long sigh out, her arms floating down
+      const hi = e2(u / 0.25) * (1 - e2((u - 0.38) / 0.12));
+      const op = e2((u - 0.4) / 0.22);
+      const sigh = e2((u - 0.74) / 0.24);
+      P = A(A(A(READY, { shN: -52, elN: -116, shF: -44, elF: -108, reachN: 2, reachF: 2, head: 12, chest: 4, tilt: 3 }, hi), { shN: -156, elN: -14, shF: 132, elF: -6, head: -12, chest: -5, lift: 0.02, shrugF: 4, shrugN: 4 }, op), { shN: -64, elN: -30, shF: 40, elF: -10, head: 4, chest: 2, shrugF: -3, shrugN: -3, tilt: 1 }, sigh);
+      f = hi > 0.5 || sigh > 0.5 ? 'sad' : 'sing';
+      h = { F: op > 0.2 ? 'open' : 'relaxed', N: 'grip' };
+      addPg('leaves', 2.8 * op * (1 - 0.5 * sigh) * wk);
+      addPg('orbit', 1.4 * op * wk);
+      addPg('glow', 0.4 * op * wk);
+    } else if (name === 'hush') {
+      // Hush: the Heart Seed raised to her lips, her head bowed over it as she breathes her note into it (shh...),
+      // its light dimming low; then swept slowly out and down over the room, hushing it, its light breathing out
+      // with her note
+      const fin = e2(u / 0.3) * (1 - e2((u - 0.6) / 0.15));
+      const wave = e2((u - 0.6) / 0.35);
+      P = A(A(READY, { shN: -10, elN: -150, hwN: 30, reachN: 4, head: 12, tilt: 3, chest: 2, shF: 10, elF: -30 }, fin), { shN: -60, elN: -16, hwN: 16, head: 6, tilt: 5, turnC: 0.12, shF: 30, elF: -16 }, wave);
+      P.shN -= 36 * Math.sin(Math.PI * clamp((u - 0.6) / 0.35, 0, 1));
+      f = 'tender';
+      mo = fin > 0.5 ? 'small' : null;
+      h = { F: 'relaxed', N: 'grip' };
+      addPg('glow', (-0.5 * fin + 0.7 * wave) * wk);
+      addPg('orbit', -0.5 * fin * wk);
+    } else if (name === 'bloom') {
+      // Summer: she blossoms: up on her toes, arms flung wide and high, front and back, head back, the seed blazing,
+      // leaves and pollen whirling round her, a smile; then settling
+      const fl = e2(u / 0.35);
+      const set = e2((u - 0.7) / 0.3);
+      P = A(A(READY, { shN: -162, elN: -10, shF: 136, elF: -6, lift: 0.03, toeN: 8, toeF: 8, head: -14, chest: -6, shrugF: 4, shrugN: 4 }, fl), READY, set * 0.5);
+      f = 'smile';
+      h = { F: 'open', N: 'grip' };
+      addPg('glow', 0.5 * fl * wk);
+      addPg('leaves', 2.5 * fl * wk);
+      addPg('orbit', 2 * fl * wk);
+      addPg('sprout', 0.6 * fl * wk);
+    } else if (name === 'gather') {
+      // Holding on: frightened, she bends down to the little one at her feet, her eyes opening wide, and scoops
+      // him up to her chest on her arm, holding him tight; then her eyes soften as she rocks him
+      const bend = e2(u / 0.35) * (1 - e2((u - 0.45) / 0.3));
+      const up = e2((u - 0.45) / 0.3);
+      P = A(A(READY, { tilt: 12, waist: 14, chest: 6, head: 14, shN: -38, elN: -12, shF: 20, elF: -20 }, bend), HOLD, up);
+      f = u < 0.6 ? 'worried' : 'tender';
+      h = { F: 'open', N: 'grip' };
+      addPg('roots', 1.5 * bend * wk);
+    } else if (name === 'letgo') {
+      // Letting go: Elder Yomogi free, her arm lowers him to the floor (he hops down and away); her eyes open, a
+      // little lost; she straightens, the seed back at her heart
+      const op = e2(u / 0.35);
+      const up = e2((u - 0.6) / 0.35);
+      P = A(A(HOLD, { shN: -56, elN: -30, shF: 20, elF: -20, tilt: 8, waist: 6, head: 12, chest: 3 }, op), READY, up);
+      f = u < 0.5 ? 'waking' : 'sad';
+      h = { F: 'open', N: 'grip' };
+      addPg('glow', -0.3 * wk);
+    }
+    if (P) go(P, wk);
+    if (w > 0.5) {
+      if (f) castFace = f;
+      if (mo) castMouth = mo;
+      if (h) hands = h;
+    }
+  }
+  // (a pose tried live from the check page: globalThis.alTune { channel: value })
+  if (globalThis.alTune) go(globalThis.alTune, 1);
+  if (castFace) q.face = castFace;
+  // (full super armor: no flinch on a hit while she casts or holds him)
   if (dead) q.face = 'dizzy';
-  else if (hurt) q.face = 'hurt';
+  else if (hurt && !castWant && hw < 0.5) q.face = 'hurt';
   const cine = m.cine?.mood;
-  if (!dead && !hurt && cine) q.face = { happy: 'smile', sad: 'sad', angry: 'stern', surprised: 'waking' }[cine] ?? q.face;
+  if (!dead && !hurt && cine && !castWant) q.face = { happy: 'smile', sad: 'sad', angry: 'stern', surprised: 'waking', sleep: 'asleep', talk: 'drowsy' }[cine] ?? q.face;
   if (m.faceTest && FACES.includes(m.faceTest)) q.face = m.faceTest;
+  // her lullaby's line as she sings it (m.saying, world/alder.js; drawn over her head, render/hollow.js): her
+  // mouth shaping its sounds, a sound a beat
+  if (!dead && m.saying && now >= m.saying.at && now < m.saying.at + m.saying.dur * 0.86) {
+    const syl = Math.floor((now - m.saying.at) * 4.4);
+    q.mouth = ['say-o', 'say-a', 'say-m', 'say-e', 'say-o', 'say-s', 'say-a', 'say-m'][(syl + (m.saying.line?.length ?? 0)) % 8];
+  }
+  if (castMouth) q.mouth = castMouth;
   if (m.sayMouth) q.mouth = m.sayMouth;
   handRig(m, a, st, dt, dead, hands);
   q.jig = jolt(m, a, st, dt);
@@ -1590,8 +1871,101 @@ function pose(m, a, out) {
     braid: -lean * 0.02 + q.jig * 0.06 + step * 0.04,
     orbit: 1 + fw * 0.6,
   });
+  // (and her casts' own: the seed's light, her roots, the leaves, her sleeves...)
+  for (const [k, v] of Object.entries(pg)) goal[k] = (goal[k] ?? 0) + v;
   a.parts = AL_PARTS.step(m, a, st, goal, dt);
   q.sway = spring(st, 'alSw', -lean * 0.04, 30, 6, dt);
+}
+
+// ---------- Elder Yomogi (world/alder.js): the little Mochi elder she holds on to. At her feet, wound in her
+// roots ("a bit stuck": data/scenes.js hollow_alder has him there); lifted to her chest as she holds on
+// (m.holding, her cradle's weight st.alHoldW); when he's free (m.letGo), lowered, a hop down and off to where it's
+// safe (m.yomogiX), to sit and cheer her on now and then. Drawn at his own size over her (rig.draw below); gone
+// once she's asleep (the ending scene has him). ----------
+const YOMO = { seed: 41, force: { dough: '#d8efc0', hairColor: 'yomogi' }, wear: { dress: 'elderrobe', hat: 'elderhat', eyes: 'monocle', face: 'fakebeard' } };
+const YOMO_FEET = 46;
+function yomogi(ctx, m, a) {
+  if (!a.mo || (m.hp ?? 1) <= 0 || m.noYomogi) return;
+  const mo = a.mo;
+  const y = (mo.alYomo ??= (() => {
+    const genes = rollMochi(YOMO.seed, { ...YOMO.force });
+    genes.wear = { ...YOMO.wear };
+    return { genes, dir: -1, speed: 0, dist: 0, size: 'grown', runPoints: 300, easy: true, noIdle: true };
+  })());
+  const now = a.now ?? a.t ?? 0;
+  const fwd = a.flip ? -1 : 1;
+  const arms = [fwd * 17, -66];
+  let x = YOMO_FEET;
+  let yy = 0;
+  let dir = -1;
+  let speed = 0;
+  let wound = 1;
+  if (m.letGo != null) {
+    // free: lowered as her arms open, a hop down to the floor, then off to his safe spot, little hops, and there
+    // he sits, facing her, cheering her on now and then
+    const lt = now - m.letGo;
+    const to = (m.yomogiX ?? m.x - fwd * 150) - m.x;
+    const land = arms[0] + fwd * 22;
+    const dist = Math.abs(to - land);
+    const runT = Math.max(0.3, dist / 110);
+    const hop = clamp((lt - 0.5) / 0.4, 0, 1);
+    const run = clamp((lt - 0.95) / runT, 0, 1);
+    wound = 0;
+    if (hop <= 0) {
+      x = arms[0];
+      yy = mix(arms[1], -40, e2(lt / 0.5));
+      dir = fwd;
+    } else if (hop < 1) {
+      x = mix(arms[0], land, hop);
+      yy = mix(-40, 0, hop * hop) - Math.sin(hop * Math.PI) * 16;
+      dir = fwd;
+    } else if (run < 1) {
+      x = mix(land, to, e2(run));
+      yy = -Math.abs(Math.sin(((run * dist) / 26) * Math.PI)) * 4;
+      dir = to > land ? 1 : -1;
+      speed = 110;
+    } else {
+      x = to;
+      dir = x > 0 ? -1 : 1;
+      if (!y.action && now - (y.cheerAt ?? -9) > 5.5) {
+        y.action = { name: 'cheer', t0: now, hold: 1.4 };
+        y.cheerAt = now;
+      }
+    }
+  } else {
+    // at her feet, then lifted to her chest as she gathers him up
+    const lift = m.holding ? e2((now - m.holding.at - 0.55) / 0.75) : clamp(mo.rig?.alHoldW ?? 0, 0, 1);
+    wound = 1 - e2(lift * 3);
+    x = mix(YOMO_FEET, arms[0], lift);
+    yy = mix(0, arms[1], lift) + Math.sin(now * 1.7) * 1.2 * lift;
+    dir = lift > 0.5 ? fwd : -1;
+  }
+  y.dir = dir;
+  y.speed = speed;
+  if (speed > 0) y.dist = (y.dist ?? 0) + speed * clamp(a.dt ?? 0, 0, 0.05);
+  ctx.save();
+  ctx.globalAlpha *= clamp(a.alpha ?? 1, 0, 1);
+  drawMochiAnim(ctx, y, x, yy - 1, now);
+  if (wound > 0.01) {
+    // her roots wound softly round him (from her side), a leaf on each
+    ctx.globalAlpha *= wound;
+    ctx.lineCap = 'round';
+    const wob = Math.sin(now * 1.1) * 1.2;
+    for (const [c, lw] of [[L.bark[2], 4.2], [L.bark[1], 2.6], [L.bark[0], 0.8]]) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(x - 24, 0);
+      ctx.bezierCurveTo(x - 13, -3, x - 13, -12 + wob, x, -11 + wob);
+      ctx.bezierCurveTo(x + 11, -10 + wob, x + 12, -5, x + 6, -4);
+      ctx.moveTo(x - 20, 1);
+      ctx.bezierCurveTo(x - 8, 0, x - 6, -6 - wob, x + 6, -6 - wob);
+      ctx.stroke();
+    }
+    paintLeaf(ctx, a, 'fill', x - 12, -9 + wob, 6, -2.2, L.leaf);
+    paintLeaf(ctx, a, 'fill', x + 5, -7 - wob, 5, -0.9, L.fresh);
+  }
+  ctx.restore();
 }
 
 const DRESS = {
@@ -1653,6 +2027,7 @@ rig.draw = (ctx, m, a) => {
   a.gaitScale = BIGK;
   draw0(ctx, m, a);
   ctx.restore();
+  yomogi(ctx, m, a);
 };
 rig.w = Math.round(rig.w * BIGK * 1.3);
 rig.h = Math.round(rig.h * BIGK * 1.3);

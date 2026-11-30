@@ -287,9 +287,11 @@ function shellGame(w, m, up, dur, n, len) {
   const room = w.dungeon.room;
   const lo = (m.fx1 ?? 60) + 90;
   const hi = (m.fx2 ?? w.map.width - 60) - 90;
-  const cx = up.length ? up.reduce((s, g) => s + g.body.x, 0) / up.length : m.x;
-  const mid = Math.max(lo + 220, Math.min(hi - 220, cx));
-  const slots = [mid - 220, mid, mid + 220];
+  // (round the group and her both, the clams a short run apart: a human on her far side has to get to the
+  // last one in time, the human dodge test, 2026-11-30)
+  const cx = up.length ? (up.reduce((s, g) => s + g.body.x, 0) / up.length + m.x) / 2 : m.x;
+  const mid = Math.max(lo + 180, Math.min(hi - 180, cx));
+  const slots = [mid - 180, mid, mid + 180];
   const pearl = Math.floor(Math.random() * 3);
   // (where each clam sits, slot by slot: at[slot] = which clam)
   const at = [0, 1, 2];
@@ -322,8 +324,8 @@ const MA_BABIES = { gap: 2.4, look: 'maBabies', cast: 'Barnacle Babies', dur: 3,
 const MA_CLUSTER = { gap: 2.4, look: 'maCluster', cast: 'Cluster, Children!', dur: 3.2, pose: 'cluster', sub: 'Her children gather on one of you: everyone huddle up to share!', run: (w, m, up) => stack(w, m, healerOf(up) ?? dpsOf(up), MA.cluster, 3.2, Math.min(3, up.length), 104) };
 const MA_UNDERTOW = { gap: 2.6, look: 'maUndertow', cast: 'Undertow', dur: 3.2, pose: 'undertow', sub: 'The sea rushes over the whole deck: healer, ready!', run: (w, m) => raidwide(w, m, MA.undertow, 3.2) };
 const MA_CORAL = { gap: 2.4, look: 'maCoral', cast: 'Coral Bloom', dur: 3, pose: 'coral', sub: 'Coral grows out all round her, but not right beside her: get in close!', run: (w, m) => donut(w, m, 74, 460, MA.coral, 3) };
-const MA_PEARL = { gap: 2.4, look: 'maTide', cast: 'Find the Pearl', dur: 6, pose: 'pearl', sub: 'Watch the clam with her pearl! The tide floods everything but inside it!', run: (w, m, up) => shellGame(w, m, up, 6, 4, 0.75) };
-const MA_PEARL2 = { gap: 1.8, look: 'maTide', cast: 'Find the Pearl', dur: 6, pose: 'pearl', sub: 'Faster now! Keep your eye on the pearl!', run: (w, m, up) => shellGame(w, m, up, 6, 6, 0.55) };
+const MA_PEARL = { gap: 2.4, look: 'maTide', cast: 'Find the Pearl', dur: 6.6, pose: 'pearl', sub: 'Watch the clam with her pearl! The tide floods everything but inside it!', run: (w, m, up) => shellGame(w, m, up, 6.6, 4, 0.75) };
+const MA_PEARL2 = { gap: 1.8, look: 'maTide', cast: 'Find the Pearl', dur: 6.6, pose: 'pearl', sub: 'Faster now! Keep your eye on the pearl!', run: (w, m, up) => shellGame(w, m, up, 6.6, 6, 0.55) };
 const maFast = (st) => ({ ...st, gap: Math.max(1.6, st.gap - 0.6), dur: st.dur - 0.3, run: st.run });
 const MA_BABIES2 = { gap: 1.8, look: 'maBabies', cast: 'Barnacle Babies', dur: 2.8, pose: 'babies', sub: 'Her children on each of you AND coral round her: spread out, close to her!', run: (w, m, up) => {
   spread(w, m, up, MA.babies, 2.8, 70);

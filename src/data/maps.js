@@ -1375,7 +1375,7 @@ Object.assign(MAPS, {
 
   // The Root Gate (rebuilt 2026-11-29 for the Hollow's remake, from the player's OK'd concept:
   // render/rootgate/): the last climb before his heart, a tall cavern woven of his roots and lit amber
-  // by the sap below, four levels by height: the Sap Pools (when he breathes in his sleep the sap rises
+  // by the sap below, four levels by height: the Sap Pools (when she breathes in her sleep the sap rises
   // over the floor; sap lily pads float above it), the Root Stair, the Lantern Roots and the Gate Ledge,
   // where the great heartwood door into his heart stands (sap lily pads bob on the sap below: render/rootgate/), his sentence carved round it with its last
   // word still to come. The task: the three acorn keys, each the ball of a moss-stone guardian (the
@@ -1407,7 +1407,7 @@ Object.assign(MAPS, {
     height: 1080,
     look: { sky: ['#2a1e2a', '#4a2e22', '#8a5226'], far: '#4a2e22', mid: '#6a4428', midTrim: '#ffc870', painted: 'rootgate', floor: 'painted', islands: 'rgShelf', ropes: 'root', ceiling: null, props: [], clouds: false, critters: ['firefly'], light: 'rootgate', drift: false },
     task: { kind: 'keys', label: 'Find the acorn keys', count: 3 },
-    flood: { every: 24, warn: 3, last: 7, damage: 40, name: 'He breathes in... the sap rises!' },
+    flood: { every: 24, warn: 3, last: 7, damage: 40, name: 'She breathes in... the sap rises!' },
     updrafts: [{ x: 1500, w: 60, top: 560, bottom: 1040, kind: 'spores' }],
     portals: [
       { id: 'west', x: 40, y: 1040, to: 'hollow4', toPortal: 'east' },
@@ -1423,8 +1423,8 @@ Object.assign(MAPS, {
   },
 
   // Heart of the Hollow (remade 2026-11-18): the round chamber under the great tree's glowing heart,
-  // lit teal, ringed with two tiers of root shelves hung from the roots above. Gnarlroot's heart
-  // opens above him in his last phase: strike it from up high.
+  // lit teal, ringed with two tiers of root shelves hung from the roots above: Mother Alder's (since
+  // 2026-11-30, in place of Gnarlroot), the shelves the way up out of her Undergrowth.
   hollow6: {
     id: 'hollow6', name: 'Heart of the Hollow', theme: 'hollow', town: 'crag', dungeon: 'hollow',
     width: 1500, height: 420, groundY: G,
@@ -1442,7 +1442,7 @@ Object.assign(MAPS, {
     ],
     objects: [],
     npcs: [],
-    spawns: [{ mob: 'gnarlroot', x: 860, y: G }],
+    spawns: [{ mob: 'alder', x: 860, y: G }],
   },
 });
 

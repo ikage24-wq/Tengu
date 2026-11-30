@@ -303,7 +303,7 @@ export const SIDE_SCENES = {
     { who: 'lulu', text: 'Come back when the season turns. I am thinking... beachwear, for Lantern Lagoon. Start thinking about your shoulders.', mood: 'happy' },
   ],
   lookout_done: [
-    { who: 'bramble', text: 'Roots moving under the rock... rocks humming at night... Gnarlroot is restless.', mood: 'sad' },
+    { who: 'bramble', text: 'Roots moving under the rock... rocks humming at night... Mother Alder is restless.', mood: 'sad' },
     { who: 'bramble', text: "When you're ready, bring friends. The Hollow is no place to go alone." },
   ],
   rumor_done: [
@@ -1084,7 +1084,7 @@ export const SIDE_SCENES = {
     { who: 'bramble', text: "All of it. Everywhere. Rule one of the Hollow: no charging in. Rule two: see rule one. You pass. Barely. Go and find a group.", mood: 'happy' },
   ],
   hollow_open: [
-    { who: 'bramble', text: 'Down there, Gnarlroot tosses in his sleep, and every root in the Hollow tosses with him.' },
+    { who: 'bramble', text: 'Down there, Mother Alder tosses in her sleep, and every root in the Hollow tosses with her.' },
     { who: 'bramble', text: 'Bring a group of four. A tank to stand in front, a healer, and two to bring him down. Gently. And NOBODY charges in.' },
   ],
   bramble_hollow_done: [
@@ -1100,7 +1100,7 @@ export const SIDE_SCENES = {
     { together: [{ emote: 'bramble', kind: 'sweat', dur: 1.6 }, { jump: 'bramble', height: 8 }, { shake: 1, dur: 0.3 }] },
     { who: 'bramble', text: 'He does the voice? He does the VOICE?', mood: 'angry' },
     { together: [{ face: 'bramble', to: 1 }, { wait: 1 }, { face: 'bramble', to: 'player' }] },
-    { who: 'bramble', text: "Fine. It was me. I was new, I was excited, and I thought if I yelled loud enough I'd win. Gnarlroot woke up, the canyon shook for a month, and a goat fell on Brann.", mood: 'sad' },
+    { who: 'bramble', text: "Fine. It was me. I was new, I was excited, and I thought if I yelled loud enough I'd win. Mother Alder woke up, the canyon shook for a month, and a goat fell on Brann.", mood: 'sad' },
     { who: 'bramble', text: 'So I made rules. Lots of rules. Nobody else was ever going to get flattened on my watch.', mood: 'sad' },
     { who: 'bramble', text: "...I've also not had fun in about ten years. Come back when you're a bit bigger. I need to think.", mood: 'sad' },
   ],
@@ -1113,7 +1113,7 @@ export const SIDE_SCENES = {
     { together: [{ walk: 'bramble', to: 1010, speed: 230 }, { fx: 'dust', at: 'bramble', n: 10 }] },
     { together: [{ trip: 'bramble', dur: 2.4 }, { fx: 'dust', at: 'bramble', n: 14 }, { fx: 'leaves', at: 'bramble', n: 8 }, { shake: 3, dur: 0.5 }] },
     { emote: 'bramble', kind: 'sweat', dur: 1.2 },
-    { who: null, text: 'Bramble charges the Hollow door at full speed, trips over a root two steps short of it, and slides the rest of the way on his face. Somewhere far below, Gnarlroot snores on, undisturbed.' },
+    { who: null, text: 'Bramble charges the Hollow door at full speed, trips over a root two steps short of it, and slides the rest of the way on his face. Somewhere far below, Mother Alder snores on, undisturbed.' },
     { together: [{ walk: 'bramble', to: 900, speed: 60 }, { face: 'bramble', to: 'player' }, { emote: 'bramble', kind: 'note', dur: 1.6 }] },
     { who: 'bramble', text: "...That was GREAT. Ten years! I'd forgotten.", mood: 'happy' },
     { together: [{ emote: 'bramble', kind: 'heart', dur: 1.8 }, { fx: 'leaves', at: 'bramble', n: 12 }] },
@@ -1295,25 +1295,25 @@ export const SIDE_SCENES = {
 
 // ---------- Rootwood Hollow ----------
 export const HOLLOW_SCENES = {
-  // Gnarlroot, calmed at last: Elder Yomogi's tendrils cut, he finishes his sentence (it's taken him
-  // since festival night), Yomogi goes home to the Queen's bedchamber, and the Queen, asleep, says
-  // something kind about him. (Yomogi stays there from now on: char.elders, render/prologue.js.)
+  // Mother Alder, calmed at last: Elder Yomogi free, she sings her lullaby's last line (one a day since festival
+  // night: Mossback's sentence, hers since 2026-11-30), Yomogi goes home to the Queen's bedchamber, the Queen,
+  // asleep, says something kind about her, and she sinks back into her tree's roots to sleep. (Yomogi stays there from now on: char.elders, render/prologue.js.)
   hollow_sleep: [
-    { together: [{ free: 'gnarlroot', as: 'idle' }, { cam: ['gnarlroot', 'player'], dur: 1.2 }, { walk: 'player', to: 'gnarlroot', gap: 120, speed: 70 }] },
-    { cast: 'yomogi', near: 'gnarlroot', dx: 50, kind: 'mochi', seed: 41, size: 'grown', name: 'Elder Yomogi', color: '#6fa36a', genes: { dough: '#d8efc0', hairColor: 'yomogi' }, wear: { dress: 'elderrobe', hat: 'elderhat', eyes: 'monocle', face: 'fakebeard' }, idles: ['lookaround'] },
-    { together: [{ face: 'player', to: 'gnarlroot' }, { face: 'gnarlroot', to: 'player' }] },
-    { who: 'gnarlroot', text: '...thank...', mood: 'talk' },
+    { together: [{ free: 'alder', as: 'idle' }, { cam: ['alder', 'player'], dur: 1.2 }, { walk: 'player', to: 'alder', gap: 120, speed: 70 }] },
+    { cast: 'yomogi', near: 'alder', dx: 50, kind: 'mochi', seed: 41, size: 'grown', name: 'Elder Yomogi', color: '#6fa36a', genes: { dough: '#d8efc0', hairColor: 'yomogi' }, wear: { dress: 'elderrobe', hat: 'elderhat', eyes: 'monocle', face: 'fakebeard' }, idles: ['lookaround'] },
+    { together: [{ face: 'player', to: 'alder' }, { face: 'alder', to: 'player' }] },
+    { who: 'alder', text: '...thank...', mood: 'talk' },
     { wait: 1.2 },
-    { who: 'gnarlroot', text: '...thank... you...', mood: 'talk' },
+    { who: 'alder', text: '...thank... you...', mood: 'talk' },
     { wait: 1.4 },
-    { who: 'gnarlroot', text: '...thank... you... for...', mood: 'talk' },
+    { who: 'alder', text: '...thank... you... for...', mood: 'talk' },
     { wait: 1.6 },
-    { who: 'gnarlroot', text: '...thank... you... for... staying.', mood: 'happy' },
+    { who: 'alder', text: '...thank... you... for... staying.', mood: 'happy' },
     { together: [{ jump: 'yomogi', height: 16 }, { emote: 'yomogi', kind: 'heart' }] },
-    { who: 'yomogi', text: "He did it! The whole sentence! Since festival night, that's taken him." },
-    { who: 'yomogi', text: "Nobody ever stayed for the end of one. I did. So he held on to me. Big softie." },
+    { who: 'yomogi', text: "She did it! The whole lullaby! Since festival night, that's taken her." },
+    { who: 'yomogi', text: "Nobody ever stayed for the end of one. I did. So she held on to me. Big softie." },
     { who: 'yomogi', text: "I'd best get home. The Queen's elders are all over the island, and somebody has to be first." },
-    { together: [{ walk: 'yomogi', to: 'player', gap: 16, speed: 40 }, { fx: 'leaves', at: 'gnarlroot', top: true }] },
+    { together: [{ walk: 'yomogi', to: 'player', gap: 16, speed: 40 }, { fx: 'leaves', at: 'alder', top: true }] },
     { hide: 'yomogi', dur: 0.4 },
     { set: 'royal_bed' },
     { cast: 'hayate', kind: 'hayate', x: 300, y: 283, seat: 'bed', crown: true, sprout: true, name: 'Hayate', color: '#5aa8c8' },
@@ -1328,9 +1328,9 @@ export const HOLLOW_SCENES = {
     { who: 'hayate', text: '...mmn... good... tree...', mood: 'sleepy' },
     { who: 'translator', text: 'Her Majesty says: "good tree".' },
     { set: null },
-    { together: [{ cam: 'gnarlroot', up: 40, dur: 1.4 }, { fx: 'leaves', at: 'gnarlroot', top: true, n: 16 }, { act: 'gnarlroot', move: 'sway', amp: 0.05, speed: 1.4, dur: 2.6 }] },
-    { who: null, text: 'Down in the Hollow, a warm breeze finds the old tree. His leaves rustle. He smiles in his sleep.' },
-    { together: [{ act: 'gnarlroot', move: 'sinkaway', dur: 2.8 }, { emote: 'player', kind: 'zzz', dur: 1.6 }] },
+    { together: [{ cam: 'alder', up: 40, dur: 1.4 }, { fx: 'leaves', at: 'alder', top: true, n: 16 }, { act: 'alder', move: 'sway', amp: 0.05, speed: 1.4, dur: 2.6 }] },
+    { who: null, text: 'Down in the Hollow, a warm breeze finds the old tree. Her leaves rustle. She smiles in her sleep.' },
+    { together: [{ act: 'alder', move: 'sinkaway', dur: 2.8 }, { emote: 'player', kind: 'zzz', dur: 1.6 }] },
   ],
   // The run's result card ({grade}, {time}, {notes}, {bonus} filled in at the chest).
   hollow_results: [
@@ -1364,7 +1364,7 @@ export const HOLLOW_BOSS_SCENES = {
     { cutin: 'chanterelle', face: 'gasp', line: 'Are those... BOOTS?', dur: 1.6 },
     { together: [{ cam: ['player', 'chanterelle'], up: 16, dur: 0.8 }, { mood: 'chanterelle', as: 'angry' }] },
     { who: 'chanterelle', text: 'Mud. On my flagstones. And is that a SQUASHED chanterelle on your heel?!', mood: 'angry', feel: 'disgust', react: 'nervous' },
-    { who: 'player', text: "Sorry! We're only passing through, to help Gnarlroot sleep.", feel: 'nervous', react: 'hmph' },
+    { who: 'player', text: "Sorry! We're only passing through, to help Mother Alder sleep.", feel: 'nervous', react: 'hmph' },
     { together: [{ act: 'chanterelle', move: 'tsk', dur: 2.2 }, { emote: 'chanterelle', kind: 'anger', dur: 1.8 }] },
     { who: 'chanterelle', text: 'Tsk. Tsk. TSK.', mood: 'angry', feel: 'tsk', react: 'sad' },
     { who: 'chanterelle', text: "Visitors WIPE THEIR PAWS. Since you didn't... I shall simply have to sort you.", mood: 'angry', feel: 'smug', react: 'shock' },
@@ -1434,7 +1434,7 @@ export const HOLLOW_BOSS_SCENES = {
     { act: 'nightquill', move: 'scold', dur: 4, hold: 30, async: true },
     { wait: 2 },
     { who: 'nightquill', text: 'That bell was CURFEW. Quiet hours, dusk to dawn. It says so on the sign.', mood: 'angry', feel: 'stern', react: 'nervous' },
-    { who: 'player', text: "Sorry! We're only passing through, to help Gnarlroot sleep.", feel: 'nervous', react: 'peer' },
+    { who: 'player', text: "Sorry! We're only passing through, to help Mother Alder sleep.", feel: 'nervous', react: 'peer' },
     { who: 'nightquill', text: "He's asleep ALREADY. I've seen to it. Every night. On my own.", mood: 'angry', feel: 'stern', react: 'hmph' },
     // a quiet moment under the moon
     { together: [{ act: 'nightquill', move: 'lonely', dur: 5, hold: 30 }, { cam: 'nightquill', up: 40, dur: 1.6 }] },
@@ -1454,25 +1454,26 @@ export const HOLLOW_BOSS_SCENES = {
     { eyes: 'nightquill', dur: 2.4 },
     { together: [{ fade: 'in', dur: 0.9 }, { cam: 'player', dur: 0.9 }] },
   ],
-  // Gnarlroot, staged: the camera rises up the old tree, dozing; Elder Yomogi, tangled in his roots,
-  // explains he's in the middle of a sentence; he opens his eyes and says his next word. Very slowly.
-  hollow_gnarl: [
-    { together: [{ mood: 'gnarlroot', as: 'sleep' }, { emote: 'gnarlroot', kind: 'zzz', dur: 5 }, { cam: 'gnarlroot', up: 50, dur: 1.6 }] },
-    { cast: 'yomogi', near: 'gnarlroot', dx: 50, hidden: true, kind: 'mochi', seed: 41, size: 'grown', name: 'Elder Yomogi', color: '#6fa36a', genes: { dough: '#d8efc0', hairColor: 'yomogi' }, wear: { dress: 'elderrobe', hat: 'elderhat', eyes: 'monocle', face: 'fakebeard' } },
-    { who: null, text: 'The Heart of the Hollow. The oldest tree on the island, fast asleep. Mostly.' },
-    { together: [{ walk: 'player', to: 'gnarlroot', gap: 140, speed: 90 }, { cam: ['player', 'gnarlroot'], up: 20, dur: 0.9 }] },
-    { who: 'yomogi', text: "Oh! A visitor! Don't mind me, I'm a bit stuck. He's in the middle of a sentence." },
+  // Mother Alder, staged (hers since 2026-11-30, Gnarlroot's before: world/dungeon.js plays `hollow_<mech>`): the
+  // camera rises up the old tree to its dryad, dozing; Elder Yomogi, held in her arms, explains she's in the middle
+  // of a song; she opens her eyes and hums her next line. Very slowly. (Her close-up entrance comes later.)
+  hollow_alder: [
+    { together: [{ mood: 'alder', as: 'sleep' }, { emote: 'alder', kind: 'zzz', dur: 5 }, { cam: 'alder', up: 50, dur: 1.6 }] },
+    { cast: 'yomogi', near: 'alder', dx: 50, hidden: true, kind: 'mochi', seed: 41, size: 'grown', name: 'Elder Yomogi', color: '#6fa36a', genes: { dough: '#d8efc0', hairColor: 'yomogi' }, wear: { dress: 'elderrobe', hat: 'elderhat', eyes: 'monocle', face: 'fakebeard' } },
+    { who: null, text: 'The Heart of the Hollow, and the dryad of the oldest tree on the island, fast asleep. Mostly.' },
+    { together: [{ walk: 'player', to: 'alder', gap: 140, speed: 90 }, { cam: ['player', 'alder'], up: 20, dur: 0.9 }] },
+    { who: 'yomogi', text: "Oh! A visitor! Don't mind me, I'm a bit stuck. She's in the middle of a song." },
     { emote: 'player', kind: '?' },
-    { who: 'yomogi', text: 'He started it on festival night. He says one word a day. I like to hear how they end.' },
-    { together: [{ mood: 'gnarlroot', as: 'idle' }, { act: 'gnarlroot', move: 'sway', dur: 1.6, amp: 0.04, speed: 2 }] },
+    { who: 'yomogi', text: 'She started it on festival night. She sings one line a day. I like to hear how songs end.' },
+    { together: [{ mood: 'alder', as: 'idle' }, { act: 'alder', move: 'sway', dur: 1.6, amp: 0.04, speed: 2 }] },
     { wait: 0.8 },
-    { who: 'gnarlroot', text: '...', mood: 'talk' },
+    { who: 'alder', text: '...', mood: 'talk' },
     { wait: 1 },
-    { who: 'gnarlroot', text: '...hrrrm...', mood: 'talk' },
-    { who: 'yomogi', text: "Ooh, here comes the next one. Stand back. They're heavy." },
-    { act: 'gnarlroot', move: 'attack', dur: 1, async: true },
+    { who: 'alder', text: '...mmmm-mm...', mood: 'talk' },
+    { who: 'yomogi', text: "Ooh, here comes the next line. Stand back. They're heavy." },
+    { act: 'alder', move: 'attack', dur: 1, async: true },
     { wait: 0.3 },
-    { together: [{ shake: 6, dur: 0.6 }, { fx: 'leaves', at: 'gnarlroot', top: true, n: 20 }, { fx: 'rubble', at: 'gnarlroot' }, { emote: 'player', kind: '!' }, { jump: 'player', height: 14 }] },
+    { together: [{ shake: 6, dur: 0.6 }, { fx: 'leaves', at: 'alder', top: true, n: 20 }, { fx: 'rubble', at: 'alder' }, { emote: 'player', kind: '!' }, { jump: 'player', height: 14 }] },
     { wait: 0.4 },
     { cam: 'player', dur: 0.7 },
   ],
@@ -1481,12 +1482,12 @@ export const HOLLOW_BOSS_SCENES = {
 // Bramble on the root radio: short lines over the group's heads as they go (world/hollow.js).
 // Each key has a few lines; one is picked.
 export const HOLLOW_RADIO = {
-  'enter:hollow1': ["In through the knothole and down the trunk. Hear those bark trumpets? Stand by one and wait. He talks slow.", 'The roots carry my voice. His too, if you listen long enough.'],
+  'enter:hollow1': ["In through the knothole and down the trunk. Hear those bark trumpets? Stand by one and wait. She talks slow.", 'The roots carry my voice. Hers too, if you listen long enough.'],
   'enter:hollow2': ["Lady Chanterelle's kitchen garden. Wipe your paws. She WILL notice.", 'She lays tea for two every afternoon. Nobody has ever come for the second cup.'],
-  'enter:hollow3': ['His tossing in his sleep caught the little Sprouts in bramble. Untangle them and they will cheer you on!', 'Follow the mugwort leaves down. The spore pools at the bottom lift you back up.'],
+  'enter:hollow3': ['Her tossing in her sleep caught the little Sprouts in bramble. Untangle them and they will cheer you on!', 'Follow the mugwort leaves down. The spore pools at the bottom lift you back up.'],
   'enter:hollow4': ["Warden Nightquill's watch loft. She's kept the night watch up here longer than anyone remembers.", "Mind her curfew: when the lights go out, get under a lantern!"],
-  'enter:hollow5': ['His heart is through that big door at the top. When he breathes in, the sap rises: climb!', 'The moss-stone guardians keep the acorn keys in their balls. Take them, gently.'],
-  'enter:hollow6': ['This is it. The Heart of the Hollow. Gnarlroot is just... tired. Be kind, be strong.'],
+  'enter:hollow5': ['Her heart is through that big door at the top. When she breathes in, the sap rises: climb!', 'The moss-stone guardians keep the acorn keys in their balls. Take them, gently.'],
+  'enter:hollow6': ['This is it. The Heart of the Hollow. Mother Alder is just... tired. Be kind, be strong.'],
   'clear:hollow1': ['Lovely light! On you go.', 'The entrance glows again. Well done.'],
   'clear:hollow2': ["The garden's quiet. She'll forgive you, once she's re-sorted every bed. Twice."],
   'clear:hollow3': ['Listen to those Sprouts cheer! They will follow you all the way down.'],
@@ -1495,7 +1496,7 @@ export const HOLLOW_RADIO = {
   wipe: ["Up you get! Everyone stumbles in the dark. Try again.", "That's alright. Catch your breath and go again."],
   flood: ['Sap rising! Get up high!', 'Here comes the sap! Ledges, now!'],
   hug: ["He's going in for a hug! When he says it, find the gap!"],
-  yomogi: ["That's Elder Yomogi in his roots! Cut the tendrils. Gently!"],
+  yomogi: ["That's Elder Yomogi in her arms! Cut the tendrils. Gently!"],
   cheer: ['Another Sprout! Hear them cheering?', 'Free! Look at it go!'],
 };
 

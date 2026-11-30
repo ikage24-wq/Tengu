@@ -107,7 +107,7 @@ export const QUESTS = {
     rewards: { exp: 440, gold: 40, items: [] },
   },
   // Bramble's story: the Hollow Warden who checks everyone's gear, roles and "aggro" before he
-  // lets them in, because ten years ago he was the young warden who charged Gnarlroot alone
+  // lets them in, because ten years ago he was the young warden who charged the Hollow's heart alone
   // yelling his own name and woke the whole canyon. At the end he charges once more, for fun.
   bramble_check: {
     id: 'bramble_check', name: 'Gear Check', giver: 'bramble', minLevel: 10,
@@ -315,7 +315,7 @@ export const QUESTS = {
     text: "Something's stirring under that canyon. Climb to the very top ledge of Windy Canyon and take a good look, then tell Bramble at the Hollow Gate what you saw. He'll want to know.",
     objectives: [
       { type: 'visit', map: 'canyon', above: 430, place: 'the top of Windy Canyon' },
-      { type: 'talk', npc: 'bramble', say: "Roots moving under the rock? Then Gnarlroot's waking. Thank you: I'll need brave folk soon." },
+      { type: 'talk', npc: 'bramble', say: "Roots moving under the rock? Then Mother Alder's waking. Thank you: I'll need brave folk soon." },
     ],
     rewards: { exp: 6900, gold: 240, items: [{ id: 'hollow_acorn', qty: 3 }, { id: 'orange_potion', qty: 20 }] },
   },

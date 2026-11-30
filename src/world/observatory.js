@@ -174,7 +174,7 @@ function noted(world, m, up, dur) {
 const topShelf = (world, m, dur) => addZone(world, { kind: 'band', x: 0, w: world.map.width, dir: 1, high: true, warn: dur, damage: FO.top, from: m, look: 'foTop' });
 const bottomShelf = (world, m, dur) => addZone(world, { kind: 'floor', x: 0, w: world.map.width, warn: dur, damage: FO.bottom, from: m, look: 'foBottom' });
 const FO_HARDBACK = { gap: 2.4, look: 'foHardback', cast: 'Hardback', dur: 3, pose: 'hardback', sub: 'The Great Catalogue comes down on the tank: everyone else, step clear', run: (w, m, up) => buster(w, m, tankOf(up), FO.hardback, 3, 84) };
-const FO_STACKS = { gap: 2.4, cast: 'Toppling Stacks', dur: 3, pose: 'stacks', sub: 'The bookcases topple down the hall: get into the Reading Nook, or up on a ledge!', run: (w, m, up) => stacks(w, m, up, 3, false) };
+const FO_STACKS = { gap: 2.4, cast: 'Toppling Stacks', dur: 3.6, pose: 'stacks', sub: 'The bookcases topple down the hall: get into the Reading Nook, or up on a ledge!', run: (w, m, up) => stacks(w, m, up, 3.6, false) };
 const FO_RIFFLE = { gap: 2.4, look: 'foRiffle', cast: 'Riffle', dur: 3, pose: 'riffle', sub: 'A gust of pages over everyone: healer, ready', run: (w, m) => raidwide(w, m, FO.riffle, 3) };
 const FO_NOTED = { gap: 2.4, cast: 'Noted', dur: 2.8, pose: 'noted', sub: 'She writes down where you stand: the ink lands there, so move!', run: (w, m, up) => noted(w, m, up, 2.8) };
 const FO_TOP = { gap: 2.4, cast: 'Top Shelf', dur: 2.8, pose: 'top', sub: 'Books along the top shelves: keep your feet on the floor!', run: (w, m) => topShelf(w, m, 2.8) };
@@ -183,7 +183,7 @@ const FO_BOTH = { gap: 2.6, cast: 'Top Shelf, Bottom Shelf', dur: 4.2, pose: 'to
 const FO_QUIET = [FO_HARDBACK, FO_STACKS, FO_RIFFLE, FO_NOTED];
 const FO_SHELVES = [FO_TOP, FO_HARDBACK, FO_NOTED, FO_BOTTOM, FO_STACKS, FO_RIFFLE, FO_BOTH];
 const FO_CLOSING = [
-  { ...FO_STACKS, cast: 'Closing Stacks', sub: 'The stacks topple in from both ends: into the Reading Nook!', run: (w, m, up) => stacks(w, m, up, 3, true) },
+  { ...FO_STACKS, cast: 'Closing Stacks', sub: 'The stacks topple in from both ends: into the Reading Nook!', run: (w, m, up) => stacks(w, m, up, 3.6, true) },
   { gap: 2.4, cast: 'Noted, Then Filed', dur: 4, pose: 'noted', sub: 'Move off your mark, then jump the books on the floor!', run: (w, m, up) => { noted(w, m, up, 2.4); bottomShelf(w, m, 4); } },
   FO_HARDBACK,
   { gap: 2.4, look: 'foRiffle', cast: 'Speed Reading', dur: 4.2, pose: 'riffle', sub: 'Two gusts of pages, one after the other: healer, ready!', run: (w, m) => { raidwide(w, m, FO.riffle, 2.8); raidwide(w, m, FO.riffle, 4.2); } },

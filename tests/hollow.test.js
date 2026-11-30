@@ -3,12 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap, killMob } from '../src/world/world.js';
 import { createBots, makeBotCharacter, recruitBot } from '../src/world/bots.js';
 import { joinParty } from '../src/world/party.js';
 import { startRun, gradeOf, noteHit, HARD } from '../src/world/dungeon.js';
 import { MOBS } from '../src/data/mobs.js';
 import { NQ_ROTATIONS } from '../src/world/nightquill.js';
+import { AL_ROTATIONS, LULLABY, STONE_LINES, stayWith } from '../src/world/alder.js';
+import { AL_FX, AL_HOLD } from '../src/render/alder/looks.js';
 
 const DT = 1 / 60;
 const idle = { held: new Set(), pressed: new Set(), locked: false };
@@ -76,39 +78,90 @@ test('the sap floods the Root Gate floor now and then, and only the floor', () =
   assert.ok(w.char.hp >= up - 1);
 });
 
-test('Gnarlroot says a word with every move, hugs from 60%, and at a third holds on until the tendrils are cut', () => {
+test('Mother Alder sings a line of her lullaby with each cast, turns to Summer, holds on at a third till her lullaby is sung back to her on the note stones, and falls asleep at the end', () => {
   const w = run();
   loadMap(w, 'hollow6', 'west');
-  const g = w.mobs.find((m) => m.def.id === 'gnarlroot');
-  g.engaged = true;
-  g.threat = { you: 10 };
-  // Each move comes with the next word of his sentence, crawling out over its wind-up.
-  let said = null;
-  for (let k = 0; k < 120 && !said; k++) {
-    step(w, 0.1);
-    said = g.saying;
+  const m = w.mobs.find((x) => x.def.id === 'alder');
+  assert.ok(m, 'she keeps the Heart of the Hollow');
+  m.engaged = true;
+  m.threat = { you: 10 };
+  // Each cast is named on her cast bar and drawn in her own look, the next line of her lullaby over her head.
+  for (let k = 0; k < 120 && !m.cast; k++) step(w, 0.1);
+  assert.ok(m.cast && AL_ROTATIONS.spring.some((c) => c.cast === m.cast.name), 'a Spring cast');
+  assert.equal(m.saying?.line, LULLABY[0], 'her first line');
+  assert.ok(w.dungeon.zones.some((z) => !z.hit && z.look?.startsWith('al')), 'warned in her own look');
+  // Summer from 65%, once her cast is done.
+  m.hp = m.def.hp * 0.6;
+  for (let k = 0; k < 80 && m.mech.phase !== 2; k++) step(w, 0.1);
+  assert.equal(m.mech.phase, 2, 'Summer');
+  // Blows can't take her below a third...
+  const third = Math.ceil(m.def.hp / 3);
+  m.hp = third + 50;
+  const dealt = noteHit(w, m, { damage: 99999, party: null });
+  assert.equal(m.hp - dealt, third, 'no lower than a third');
+  m.hp -= dealt;
+  step(w, 0.1);
+  // ...where she clutches Elder Yomogi (her cast dropped) and nothing gets past her: Sing Her to Sleep.
+  assert.ok(m.holding && m.shield && m.mech.phase === 3, 'she holds on');
+  assert.ok(!w.dungeon.room.adds.length, "no Root Tendrils (they were Gnarlroot's)");
+  assert.equal(noteHit(w, m, { damage: 500, party: null }), 0, 'nothing gets past while she holds on');
+  // Note stones light one after another: to stand on, not to dodge. The first left alone: she holds on tighter,
+  // and it comes round again.
+  const lit = () => w.dungeon.zones.filter((z) => z.look === 'alStone' && !z.hit).sort((a, b) => b.t - a.t)[0] ?? null;
+  let first = null;
+  for (let i = 0; i < 60 * 5 && !first; i++) {
+    updateWorld(w, DT, idle);
+    first = lit();
   }
-  assert.ok(said && said.word === 'long' && said.dur >= 2, 'his first word, slowly');
-  assert.ok(w.dungeon.zones.some((z) => !z.hit), 'and its move is warned on the floor');
-  // From 60% the hug: the floor all round but one gap.
-  g.hp = g.def.hp * 0.55;
-  step(w, 0.1);
-  assert.ok(g.mech.hugs);
-  // Blows can't take him below a third...
-  g.hp = g.def.hp * 0.31;
-  const dealt = noteHit(w, g, { damage: 99999, party: null });
-  assert.ok(g.hp - dealt >= g.def.hp * 0.3 - 1, 'no lower than a third');
-  g.hp -= dealt;
-  step(w, 0.1);
-  // ...where he holds on to Elder Yomogi, and the Root Tendrils come up round him.
-  assert.ok(g.mech.untangle && g.swaying);
-  const tendrils = w.dungeon.room.adds.filter((a) => a.def.id === 'sapling');
-  assert.equal(tendrils.length, 4);
-  // Cut them all and he lets go: calmed, not beaten.
-  for (const t of tendrils) t.hp = 0;
-  step(w, 0.1);
-  assert.ok(g.yomogiFree);
-  assert.ok(g.hp <= 0, 'the fight is over');
+  assert.ok(first?.soak && first.warn >= 3, 'a note stone lights');
+  for (let i = 0; i < 60 * 6 && !first.hit; i++) {
+    Object.assign(w.body, { x: first.x + 300 });
+    updateWorld(w, DT, idle);
+  }
+  assert.ok(first.missed && m.holding.missAt != null, 'missed: she holds on tighter');
+  assert.ok(m.mech.stones.queue.some((q) => q.x === first.x && q.y === first.y), 'and it comes round again');
+  // Stand on each as it chimes: four lines sung back to her, in order, and she lets him go (he runs off to a
+  // safe spot): Winter, and blows land again.
+  const sung = [];
+  for (let i = 0; i < 60 * 40 && m.letGo == null; i++) {
+    const z = lit();
+    if (z) Object.assign(w.body, { x: z.x, y: z.y, vx: 0, vy: 0, onGround: true });
+    updateWorld(w, DT, idle);
+    if (w.scene) w.scene = null;
+    for (const o of w.dungeon.zones) if (o.look === 'alStone' && o.sung && !sung.includes(o)) sung.push(o);
+  }
+  assert.deepEqual(sung.map((o) => o.text), STONE_LINES, 'four lines sung back, in order');
+  assert.ok(m.letGo != null && !m.holding && !m.shield && m.mech.phase === 4, 'she lets him go');
+  assert.ok(m.yomogiX > 0 && m.yomogiX < w.map.width);
+  assert.ok(noteHit(w, m, { damage: 500, party: null }) > 0);
+  // Stay With Me: the group is told who she reaches for; staying in her arms to the end of the line is safe.
+  const stay = AL_ROTATIONS.winter.find((c) => c.cast === 'Stay With Me');
+  Object.assign(w.body, { x: m.x + 40, vx: 0 });
+  stay.run(w, m, [{ id: 'you', body: w.body, role: 'dps' }]);
+  assert.equal(stayWith(w)?.id, 'you', 'the group knows who she reaches for');
+  const z = w.dungeon.zones.find((o) => o.look === 'alEmbrace');
+  assert.ok(z && !z.target, 'her reach stays on her');
+  for (let i = 0; i < (z.warn + 0.2) * 60 && !z.hit; i++) {
+    Object.assign(w.body, { x: m.x + 40, vx: 0 });
+    updateWorld(w, DT, idle);
+    if (w.scene) w.scene = null;
+  }
+  assert.ok(z.hit && z.stayed && !z.broke, 'stayed with her to the end of the line');
+  // And at the end she falls asleep: the Hollow calmed, Elder Yomogi home.
+  m.hp = 0;
+  killMob(w, m, true);
+  assert.ok(w.char.elders?.yomogi, 'Elder Yomogi goes home');
+});
+
+// Her own look for every cast (render/alder/looks.js), each warned and landing on its own hold.
+test("every one of Mother Alder's casts is drawn in her own look", () => {
+  const looks = new Set();
+  for (const list of Object.values(AL_ROTATIONS)) for (const c of list) if (c.look) looks.add(c.look);
+  for (const k of ['alSeed', 'alRing', 'alRoot', 'alBramble', 'alEmbrace', 'alLast', 'alStone']) looks.add(k);
+  for (const k of looks) {
+    assert.ok(AL_FX[k]?.warn && AL_FX[k]?.hit, `${k} is drawn`);
+    assert.ok(AL_HOLD[k] > 0, `${k} lands for a while`);
+  }
 });
 
 // (The Sprouts' cheer counts against whoever keeps the room: Lady Chanterelle's Kitchen Garden.)

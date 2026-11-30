@@ -13,5 +13,5 @@ test('a card fills on the first defeat and masters at 100 (5 for a boss), with n
   for (let i = 1; i < masteryAt('snailbun') - 1; i++) assert.equal(recordBook(c, 'snailbun'), null);
   assert.equal(recordBook(c, 'snailbun'), 'master');
   assert.deepEqual(computeStats(c), before, 'cards are for collecting');
-  assert.equal(masteryAt('gnarlroot'), 5);
+  assert.equal(masteryAt('alder'), 5);
 });

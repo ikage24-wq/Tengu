@@ -147,7 +147,10 @@ function tossAnvil(w, m, up, dur) {
   if (s.anvilOut) return reelAnvil(w, m, dur);
   const others = up.filter((g) => g.role !== 'tank');
   const g = others.length ? others[Math.floor(Math.random() * others.length)] : up[0];
-  const x = Math.max((m.fx1 ?? 80) + 20, Math.min((m.fx2 ?? w.map.width - 80) - 20, g.body.x));
+  // (where they stand, but no more than a short run from her: the group gathers to it for the CLANG later, and a
+  // human on her other side has to get there in time: the human dodge test, 2026-11-30)
+  const near = Math.max(m.x - 220, Math.min(m.x + 220, g.body.x));
+  const x = Math.max((m.fx1 ?? 80) + 20, Math.min((m.fx2 ?? w.map.width - 80) - 20, near));
   addZone(w, { kind: 'circle', x, y: w.map.groundY, w: 120, warn: dur + 0.5, damage: TF.toss, from: m, noSprout: true });
   s.throwAt = w.now + dur;
   s.throwX = x;
@@ -178,12 +181,12 @@ const DRIZZLE = { gap: 2.4, look: 'tfDrizzle', cast: 'Caramel Drizzle', dur: 3, 
 const GLASS = { gap: 2.4, look: 'tfGlass', cast: 'Sugar Glass', dur: 3.2, pose: 'glass', sub: 'A pane of sugar glass over one of you: everyone under it!', run: (w, m, up) => stack(w, m, healerOf(up) ?? dpsOf(up), TF.glass, 3.2, Math.min(3, up.length), 104) };
 const QUENCH = { gap: 2.4, look: 'tfQuench', cast: 'Quench!', dur: 2.8, pose: 'quench', sub: 'Steam bursts up all round her: get out!', run: (w, m) => out(w, m, 150, TF.quench, 2.8) };
 const TOSS = { gap: 2.4, look: 'tfToss', cast: 'Anvil Toss', dur: 2.8, pose: 'toss', sub: 'Her anvil comes off her back: clear the spot where it lands!', run: (w, m, up) => tossAnvil(w, m, up, 2.8) };
-const RING = { gap: 2.2, look: 'tfRing', cast: 'Ring the Anvil', dur: 3.2, pose: 'ring', sub: 'The CLANG rolls everywhere but right beside her anvil: hug the anvil!', run: (w, m) => ringAnvil(w, m, 3.2) };
+const RING = { gap: 2.2, look: 'tfRing', cast: 'Ring the Anvil', dur: 4.2, pose: 'ring', sub: 'The CLANG rolls everywhere but right beside her anvil: hug the anvil!', run: (w, m) => ringAnvil(w, m, 4.2) };
 const REEL = { gap: 2.4, look: 'tfReel', cast: 'Taffy Pull', dur: 2.8, pose: 'reel', sub: 'She reels her anvil back on a strand of taffy: out of its path, or up high!', run: (w, m) => reelAnvil(w, m, 2.8) };
 const CRACK = { gap: 2.6, look: 'tfCrack', cast: 'Hard Crack!', dur: 3.2, pose: 'crack', sub: 'Every pane of sugar glass in the forge cracks: healer, ready!', run: (w, m) => raidwide(w, m, TF.crack, 3.2) };
 // (the finale's doubles: a drizzle on top of the toss, a quench round her as the anvil comes back)
 const TOSS2 = { gap: 1.8, look: ['tfToss', 'tfDrizzle'], cast: 'Anvil Toss', dur: 2.6, pose: 'toss', sub: 'The anvil AND a drizzle: clear its spot, and spread out!', run: (w, m, up) => { tossAnvil(w, m, up, 2.6); if (m.castPose === 'toss') spread(w, m, up, TF.drizzle, 2.6, 70); } };
-const RING2 = { ...RING, gap: 1.8, dur: 2.8, run: (w, m) => ringAnvil(w, m, 2.8) };
+const RING2 = { ...RING, gap: 1.8, dur: 4, run: (w, m) => ringAnvil(w, m, 4) };
 const REEL2 = { gap: 1.8, look: ['tfReel', 'tfQuench'], cast: 'Taffy Pull', dur: 2.6, pose: 'reel', sub: 'The anvil comes back AND steam all round her: behind the anvil, or up high!', run: (w, m) => { reelAnvil(w, m, 2.6); w.dungeon.nextLook = 'tfQuench'; out(w, m, 130, TF.quench, 2.6); } };
 const fast = (st) => ({ ...st, gap: Math.max(1.6, st.gap - 0.6), dur: st.dur - 0.3, run: st.run });
 const SOFT_BALL = [STRIKE, DRIZZLE, GLASS, QUENCH];

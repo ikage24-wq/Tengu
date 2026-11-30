@@ -378,11 +378,21 @@ const LINES = {
   share: ['in the circle with you', 'standing in it, come on', 'circle! get in', 'sharing the hit'],
   peel: ['its on me, bringing it to the tank', 'got one on me, running it back', '{boss} on me, tank grab it'],
   otherSide: ["I'll take the other side", 'going round the back', 'other side, go', 'hitting it from behind'],
+  // (a zone's own call, `z.call`: Mother Alder's, world/alder.js)
+  brambles: ['brambles coming, up on the shelves!', 'the floor is growing over, climb!', 'up on the roots, brambles!', 'off the floor, brambles'],
+  seeds: ['seed under you, step off!', 'its going to bloom on you, move', 'off the seed!', 'step off, its blooming'],
+  stone: ["I'll sing this one", 'got the note stone', 'on the stone, singing it back', 'this stones mine'],
+  // (the mechanics library's, world/mechanics.js)
+  low: ['low one, jump!', 'jump it!', 'along the floor, hop!', 'jump, its low'],
+  high: ['high one, stay down!', 'stay on the floor!', 'overhead, keep low', 'dont jump, its high'],
+  flood: ['its flooding, up on the ledges!', 'water! get up high', 'up, up, the floor is flooding', 'climb, its rising'],
+  cover: ['behind the stone!', 'hide behind the rock!', 'get in its shadow!', 'stone, now, hide!'],
+  tower: ["I'll take this tower", 'got this tower', 'on the tower', 'this ones mine'],
 };
 
 const CALL_GAP = 6; // a bot's own calls, at least this far apart
 const GROUP_GAP = 2; // anyone's, at least this far apart (urgent ones skip it)
-const URGENT = new Set(['slam', 'lane', 'windupYou', 'spores']);
+const URGENT = new Set(['slam', 'lane', 'windupYou', 'spores', 'brambles', 'seeds', 'stone', 'low', 'high', 'flood', 'cover', 'tower']);
 
 // `bot` calls out `kind`; `ctx` fills the blanks (a boss, a skill). Returns whether it was said.
 export function callout(world, bot, kind, ctx = {}, rng = world.bots?.rng ?? Math.random) {
@@ -430,7 +440,11 @@ export function tickCallouts(world, members) {
     called.add(z);
     const boss = z.from?.def?.name;
     const youIn = Math.abs(world.body.x - (z.kind === 'circle' ? z.x : z.x + (z.w ?? 0) / 2)) < (z.w ?? 60) / 2 + 6;
-    if (z.kind === 'floor') near(world.body.x).some((b) => callout(world, b, 'slam', { boss }));
+    // (a zone that says what it is: the helper picked for a note stone calls it; seeds only when they're under you)
+    if (z.call === 'stone' || z.call === 'tower') callout(world, up.find((b) => b.id === [z.by].flat()[0]), z.call);
+    else if (z.call === 'seeds') youIn && near(world.body.x).some((b) => callout(world, b, 'seeds'));
+    else if (z.call) near(world.body.x).some((b) => callout(world, b, z.call, { boss }));
+    else if (z.kind === 'floor') near(world.body.x).some((b) => callout(world, b, 'slam', { boss }));
     else if (z.kind === 'lane') near(world.body.x).some((b) => callout(world, b, 'lane', { boss }));
     else if (z.kind === 'circle' && youIn && !shared(z)) near(world.body.x).some((b) => callout(world, b, 'spores'));
     else if (z.kind === 'thorns' && youIn) near(world.body.x).some((b) => callout(world, b, 'thorns'));

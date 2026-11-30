@@ -348,6 +348,15 @@ export const MOBS = {
     drops: [{ id: 'hollow_acorn', chance: 1, qty: 3 }, { id: 'white_potion', chance: 1, qty: 10 }],
     fight: { every: 2, reach: 50, windup: 0.5 }, mech: 'nightquill',
   }),
+  alder: mob({
+    // (Mother Alder, Heart of the Hollow: Rootwood Hollow's last boss, 2026-11-30, the ancient dryad of its oldest
+    // tree (render/alder/), her fight a lullaby in three seasons in world/alder.js; in place of Gnarlroot, with
+    // his level and rewards. Health sized with Tengu Studio's pace tuner.)
+    id: 'alder', name: 'Mother Alder', level: 14, hp: 48000, atk: 98, def: 20, acc: 44, eva: 2, exp: 9000, gold: [240, 360],
+    speed: 14, w: 60, h: 132, art: 'alder', boss: true,
+    drops: [{ id: 'hollow_acorn', chance: 1, qty: 5 }],
+    fight: { every: 2.2, reach: 70, windup: 0.6 }, mech: 'alder',
+  }),
   gnarlroot: mob({
     // (Health sized from a live run, 2026-11-19: 16k took a level-14 group about 55 s, ten of them
     // cutting Yomogi free; 32k is a fight of about a minute and three quarters, the Hollow's last.)

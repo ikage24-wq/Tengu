@@ -18,6 +18,8 @@ import { navOf, surfaceBelow } from './nav.js';
 import { playScene } from './story.js';
 import { HOLLOW_RADIO, MANOR_RADIO, AQUA_RADIO, CARNIVAL_RADIO, OBS_RADIO, VOLCANO_RADIO, THEATRE_RADIO, WHALE_RADIO } from '../data/scenes.js';
 import { DUNGEONS } from '../data/dungeons.js';
+import { alderUndergrowth } from './alder.js';
+import { mechFlood } from './mechanics.js';
 
 // The warden on the radio (Bramble through the roots, Mr. Pumpkins through the keyhole): a line
 // from `key` shows over the group for a few seconds.
@@ -138,7 +140,8 @@ function tickFlood(world, dt, up) {
 
 export const onFloor = (world, body) => body.onGround && Math.abs(body.y - world.map.groundY) < 2;
 // Whether the sap is coming or here (party members head for the ledges).
-export const floodComing = (world) => ['rising', 'flooded'].includes(world.dungeon?.room?.flood?.state);
+// (Mother Alder's Undergrowth too: brambles over the floor for a few beats, world/alder.js.)
+export const floodComing = (world) => ['rising', 'flooded'].includes(world.dungeon?.room?.flood?.state) || alderUndergrowth(world) || mechFlood(world);
 
 // ---------- The bosses' phases ----------
 

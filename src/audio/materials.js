@@ -5,6 +5,6 @@ export const MATERIAL = {
   gloombat: 'matStone', thornback: 'matStone',
   crystalslime: 'matCrystal',
   boneknight: 'matArmor', scorpip: 'matArmor', rootling: 'matArmor',
-  sproutling: 'matWood', leafling: 'matWood', sapling: 'matWood', gnarlroot: 'matWood', pumpgob: 'matWood',
+  sproutling: 'matWood', leafling: 'matWood', sapling: 'matWood', gnarlroot: 'matWood', alder: 'matWood', pumpgob: 'matWood',
   puffle: 'matSlime', snailbun: 'matSlime',
 };

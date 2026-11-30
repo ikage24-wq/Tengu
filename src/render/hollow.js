@@ -79,6 +79,75 @@ function hugArm(ctx, root, to, u, gy, cam, time) {
 // Gnarlroot's words, in a speech bubble out in front of his mouth (mx, my): the last two faint, the
 // current one crawling out a letter at a time over its whole wind-up (each letter popping in), then
 // flashing as the move lands.
+// Mother Alder's lullaby (world/alder.js), a line a cast: in a soft ivory bubble edged in her moss green, the line
+// coming word by word over the cast as she sings it, each word settling in with a little bob, a few notes drifting
+// up off it; held a moment after, then fading. (Her own lettering: a gentle italic serif, like a song sheet.)
+function drawLullaby(ctx, say, now, mx, my, side, by) {
+  const since = now - say.at;
+  const after = since - say.dur;
+  if (after > 1.4 || since < 0) return;
+  const words = say.line.split(' ');
+  const u = Math.max(0, Math.min(1, since / (say.dur * 0.85)));
+  const shown = Math.ceil(words.length * u);
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.globalAlpha = after > 0 ? 1 - Math.max(0, (after - 0.8) / 0.6) : Math.min(1, since / 0.25);
+  ctx.font = 'italic 600 13px Lora, Georgia, serif';
+  const space = ctx.measureText(' ').width;
+  const ww = words.map((w) => ctx.measureText(w).width);
+  const full = ww.reduce((a, b) => a + b, 0) + space * (words.length - 1);
+  const bw = full + 30;
+  const bh = 26;
+  const x = mx + side * (bw / 2 - 30);
+  const y = by;
+  // the bubble, its tail curling down to her
+  ctx.fillStyle = '#fffaf0';
+  ctx.strokeStyle = '#3f7a62';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(x - bw / 2, y - bh / 2, bw, bh, 13);
+  const t1 = x - side * (bw / 2 - 22);
+  ctx.moveTo(t1 - 6, y + bh / 2 - 1);
+  ctx.quadraticCurveTo(t1 + side * 2, y + bh / 2 + 8, mx, my);
+  ctx.quadraticCurveTo(t1 + side * 8, y + bh / 2 + 4, t1 + 6, y + bh / 2 - 1);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillRect(t1 - 5, y + bh / 2 - 3, 10, 3);
+  // a little leaf at its corner
+  ctx.fillStyle = '#7fc48a';
+  ctx.beginPath();
+  ctx.ellipse(x + side * (bw / 2 - 6), y - bh / 2 + 2, 5, 2.6, side * -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  // the line, word by word
+  let cx = x - full / 2;
+  for (let k = 0; k < words.length; k++) {
+    if (k < shown) {
+      const when = (k / words.length) * say.dur * 0.85;
+      const pop = Math.min(1, (since - when) / 0.3);
+      const ly = y + 1 - (1 - pop) * 5 + Math.sin(now * 2.4 + k * 0.9) * 0.7;
+      ctx.globalAlpha *= 1;
+      ctx.fillStyle = k === shown - 1 && after <= 0 ? '#2f6f58' : '#4a3a44';
+      ctx.save();
+      ctx.globalAlpha = (after > 0 ? 1 - Math.max(0, (after - 0.8) / 0.6) : 1) * pop;
+      ctx.fillText(words[k], cx, ly);
+      ctx.restore();
+    }
+    cx += ww[k] + space;
+  }
+  // notes drifting up off it while she sings
+  if (after <= 0.6) {
+    ctx.font = '700 11px Nunito, sans-serif';
+    for (let i = 0; i < 3; i++) {
+      const v = ((now * 0.45 + i / 3) % 1 + 1) % 1;
+      ctx.save();
+      ctx.globalAlpha = Math.sin(v * Math.PI) * 0.8 * (after > 0 ? 1 - after / 0.6 : 1);
+      ctx.fillStyle = ['#e07a9a', '#5aa88a', '#d8a23e'][i];
+      ctx.fillText(i % 2 ? '♪' : '♫', x + side * (bw / 2 - 10) + (i - 1) * 9 + Math.sin(v * 6 + i) * 3, y - bh / 2 - 4 - v * 18);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
 function drawWords(ctx, say, now, mx, my, side, by) {
   const since = now - say.at;
   const after = since - say.dur;
@@ -293,6 +362,12 @@ export function drawHollowFront(ctx, world, cam, time) {
     // (In a bubble out in front of his mouth, below where the damage numbers fly.)
     const side = (tree.heading ?? tree.dir) < 0 ? -1 : 1;
     drawWords(ctx, tree.saying, world.now, tree.x - cam.x + side * 8, tree.y - cam.y - 38, side, tree.y - cam.y - 112);
+  }
+  // Mother Alder's lullaby, a line a cast, over her head (world/alder.js).
+  const alder = world.mobs.find((m) => m.def.mech === 'alder' && m.hp > 0 && m.saying);
+  if (alder) {
+    const side = (alder.heading ?? alder.dir) < 0 ? -1 : 1;
+    drawLullaby(ctx, alder.saying, world.now, alder.x - cam.x + side * 6, alder.y - cam.y - 118, side, alder.y - cam.y - 158);
   }
   // The Sprouts you've freed, cheering along behind you; once the Heart is calm, dancing round
   // you with little hearts.

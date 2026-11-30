@@ -33,7 +33,7 @@ const FACES = { happy: 'excited', sad: 'sad', surprised: 'shock', angry: 'angry'
   // Malvina's own faces (render/hero.js): her scheming smirk, the big laugh, a blush, a tantrum.
   scheme: 'scheme', ohoho: 'ohoho', fluster: 'fluster', tantrum: 'tantrum' };
 // The queens' and kings' name ribbons, in their own colours.
-const COLORS_OF = { sylvana: '#5fb87f', tamamo: '#f08a3a', lilith: '#e0507e', selene: '#7a96e0', crystalking: '#9a7ae0', gnarlroot: '#8a6a4a', hayate: '#5aa8c8' };
+const COLORS_OF = { sylvana: '#5fb87f', tamamo: '#f08a3a', lilith: '#e0507e', selene: '#7a96e0', crystalking: '#9a7ae0', gnarlroot: '#8a6a4a', alder: '#4f9a82', hayate: '#5aa8c8' };
 
 // Handles the controls while a scene plays. Returns true while one is on.
 export function sceneInput(world, input) {
@@ -871,7 +871,7 @@ const FACE_S = 2.15;
 // over its feet. (The queens are drawn small and tall, so the window closes right in on them.)
 const QUEEN_FACE = { at: 0.86, fit: 0.3, dx: -12 };
 const FACE_AT = {
-  gnarlroot: { at: 0.58, fit: 0.5 }, sylvana: QUEEN_FACE, tamamo: QUEEN_FACE, lilith: QUEEN_FACE, selene: QUEEN_FACE,
+  gnarlroot: { at: 0.58, fit: 0.5 }, alder: { at: 0.86, fit: 0.32 }, sylvana: QUEEN_FACE, tamamo: QUEEN_FACE, lilith: QUEEN_FACE, selene: QUEEN_FACE,
   crystalking: { at: 0.6, fit: 0.46, dx: 1 }, alarm: { at: 0.63, fit: 0.44, dx: 1 }, moraymurri: { at: 0.58, dx: -5 }, morayena: { at: 0.58, dx: -5 },
   gearheart: { at: 0.58, fit: 0.62 }, astraea: { at: 0.8, fit: 0.42, dx: 2 }, bonbon: { at: 0.5 }, persona: { at: 0.78 }, directrice: { at: 0.7, dx: -4 }, playwright: { at: 0.6, fit: 0.5 }, gale: { at: 0.7, dx: -3 },
   matriarch: { at: 0.8, dx: 1 }, whaledream: { at: 0.52, dx: -23 }, marigold: { at: 0.86 }, velvet: { at: 0.74, fit: 0.66 },

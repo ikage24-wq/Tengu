@@ -33,6 +33,9 @@ import { loadMap, killMob } from './world.js';
 import { radio, roomSetup, tickRoom, cheerOf, gnarlPhases, GNARL_WORDS, hollowCalmed, floodComing, onFloor } from './hollow.js';
 import { CHANTERELLE_MECHS, chanterelleBoss } from './chanterelle.js';
 import { NIGHTQUILL_MECHS, nightquillBoss } from './nightquill.js';
+import { ALDER_MECHS, alderBoss, alderDamage, stayWith, alderStoneFor } from './alder.js';
+// (the shared mechanics library: docs/mechanics.md)
+import { tickMechanics, mechDamage, mechGoal, mechJump, fixateTick, TRAINER_MECHS, trainerBoss, inLasting, inShadow } from './mechanics.js';
 import { MANOR_MECHS, MANOR_CHANNEL, manorSetup, tickManor, manorBoss, manorHitMul, manorKilled, turnPortrait, checkPortraits, portraitWant, CREST, FAMILY, shelveBook, carrying, BOOK_SIGNS } from './manor.js';
 import { AQUA_MECHS, AQUA_CHANNEL, aquaSetup, tickAqua, aquaBoss, aquaHitMul, aquaKilled, openClam, bellWords } from './aquarium.js';
 import { CARNIVAL_MECHS, CARNIVAL_CHANNEL, carnivalSetup, tickCarnival, carnivalBoss, carnivalHitMul, carnivalKilled } from './carnival.js';
@@ -698,6 +701,7 @@ const BOSS_LINES = {
   nightquill: '"Hoo-- WHO goes there?! ...Oh. Visitors. At this hour."',
   boar: '"HALT! Who goes there?! ...You smell like acorns."',
   gnarl: '"Hrrmm... too noisy... far too noisy..."',
+  alder: '"...mmm... hush now... the little ones are sleeping..."',
   twins: '"Guests, Minuet." "Ooh, LOVELY! One, two... BOO!"',
   moray: '"Sister, guests! Shall we share them?"',
   abyssia: '"Down here, darlings, the light is MINE."',
@@ -736,6 +740,10 @@ export function noteHit(world, m, h) {
   // (Gnarlroot can't be beaten, only calmed: blows bring him down to a third, no further, until the
   // tendrils holding Yomogi are cut.)
   if (m.def.mech === 'gnarl' && !m.mech?.freed) damage = Math.max(0, Math.min(damage, Math.ceil(m.hp - m.def.hp * 0.3)));
+  // (Mother Alder: never past a third till Elder Yomogi is free, world/alder.js)
+  damage = alderDamage(m, damage);
+  // (a shield to break, a break bar filling, dazed after one broke: world/mechanics.js)
+  damage = mechDamage(world, m, damage);
   engage(world, m, who);
   m.threat[who] = (m.threat[who] ?? 0) + Math.max(1, damage) * (run.roles[who] === 'tank' ? TANK_THREAT : 1);
   return damage;
@@ -1066,6 +1074,8 @@ function fight(world, m, up, dt) {
     m.knockVx *= 0.85;
     return;
   }
+  // (an add sent after one player: world/mechanics.js fixate)
+  if (m.fixate) return fixateTick(world, m, up, dt);
   if (m.def.mech && bossMove(world, m, up, dt)) return;
   const f = m.def.fight;
   const target = pickTarget(world, m, up);
@@ -1259,6 +1269,8 @@ export function addZone(world, z) {
   const nl = world.dungeon.nextLook;
   if (nl && !z.look) z = { ...z, look: Array.isArray(nl) ? nl[Math.min(nl.length - 1, world.dungeon.lookI++)] : nl };
   if (z.look && z.hold == null) z = { ...z, hold: LOOK_HOLD[z.look] ?? 0.6 };
+  // (her enrage: her hits grow, world/mechanics.js enrage)
+  if (z.damage && z.from?.enrage && world.now > z.from.enrage.soft) z = { ...z, damage: Math.round(z.damage * z.from.enrage.k) };
   world.dungeon.zones.push({ t: 0, hit: false, after: 0, y: world.map.groundY, ...z });
   if (leading(world)) world.net.runAll(world, { op: 'zone', z: { ...z, from: z.from ? z.from.net ?? null : null } });
 }
@@ -1288,6 +1300,8 @@ function bossMove(world, m, up, dt) {
   const nonTanks = up.filter((g) => g.role !== 'tank');
   if (CHANTERELLE_MECHS.has(m.def.mech)) return chanterelleBoss(world, m, up, dt);
   if (NIGHTQUILL_MECHS.has(m.def.mech)) return nightquillBoss(world, m, up, dt);
+  if (ALDER_MECHS.has(m.def.mech)) return alderBoss(world, m, up, dt);
+  if (TRAINER_MECHS.has(m.def.mech)) return trainerBoss(world, m, up, dt);
   if (MANOR_MECHS.has(m.def.mech)) return manorBoss(world, m, up, dt);
   if (AQUA_MECHS.has(m.def.mech)) return aquaBoss(world, m, up, dt);
   if (CARNIVAL_MECHS.has(m.def.mech)) return carnivalBoss(world, m, up, dt);
@@ -1362,7 +1376,10 @@ function bossMove(world, m, up, dt) {
 
 // A zone going off: whoever is standing in it gets hit.
 function inZone(world, z, body) {
-  if (z.kind === 'circle') return Math.abs(body.x - z.x) < z.w / 2 + 6 && Math.abs(body.y - z.y) < 16;
+  if (z.kind === 'circle' || z.kind === 'tower') return Math.abs(body.x - z.x) < z.w / 2 + 6 && Math.abs(body.y - z.y) < 16;
+  // (world/mechanics.js: a blast everywhere but in the shadow behind a stone; a sweep or a wave where its front is)
+  if (z.kind === 'cover') return !inShadow(z, body.x);
+  if (z.kind === 'sweep' || z.kind === 'wave') return inLasting(world, z, body);
   if (z.kind === 'floor') return body.onGround && Math.abs(body.y - world.map.groundY) < 2;
   // (world/bossfight.js's patterns: a hit on everyone; markers round a member; a ring with a safe middle.)
   if (z.kind === 'raid') return true;
@@ -1412,7 +1429,7 @@ function tickZones(world, up, dt) {
       continue;
     }
     run.vfx.push({ kind: 'zonehit', zone: z.kind, root: z.root, x: z.x, y: z.y, w: z.w, t: 0, dur: 0.5 });
-    if (z.kind === 'floor') world.juice.push({ type: 'shake', mag: 7, dur: 0.6 });
+    if (z.kind === 'floor' && !z.soft) world.juice.push({ type: 'shake', mag: 7, dur: 0.6 });
     // (Friends online step out of these in their own games.)
     if (z.kind === 'raid') world.juice.push({ type: 'shake', mag: 4, dur: 0.4 });
     for (const g of up) if (!g.remote && inZone(world, z, g.body)) hurtMember(world, g, z.damage, z.from?.x ?? z.x, { knock: z.kind !== 'circle' && z.kind !== 'raid' && z.kind !== 'spread' && z.kind !== 'stack' });
@@ -1428,7 +1445,12 @@ function tickZones(world, up, dt) {
 
 // Is (body) standing somewhere about to go off? Party members use it to dodge.
 // (Not a hit on everyone, which can't be dodged, nor the marker on yourself, which follows you.)
-const dodgeable = (world, z, body) => !z.hit && z.kind !== 'floor' && z.kind !== 'raid' && !shared(z) && !(z.target && groupOf(world).find((g) => g.body === body)?.id === z.target);
+// (A piece of a timed sequence, `dodgeIn`, is dodged only once it's that close to landing: a step out, then a
+// step back in, reads as two moves, not as nowhere to stand.)
+// (World/mechanics.js's too: a pool or a hedge still there after it landed is kept out of; a bait marker, once
+// it has fixed in place, is stepped out of by its own player; sweeps and waves are jumped, not walked from.)
+const lasting = (z) => z.hit && z.life && z.after < z.life;
+const dodgeable = (world, z, body) => (!z.hit || lasting(z)) && !z.soak && z.kind !== 'floor' && z.kind !== 'raid' && z.kind !== 'sweep' && z.kind !== 'wave' && !shared(z) && !(z.target && !(z.bait && z.t >= z.warn - (z.lock ?? 0.5)) && groupOf(world).find((g) => g.body === body)?.id === z.target) && (z.hit || z.dodgeIn == null || z.warn - z.t < z.dodgeIn);
 export function dangerFor(world, body) {
   return world.dungeon?.zones.find((z) => dodgeable(world, z, body) && inZone(world, z, body)) ?? null;
 }
@@ -1452,7 +1474,8 @@ export function gazeNow(world) {
 
 // Party members jump the Root Slam at the last moment.
 export function jumpNow(world, body) {
-  return Boolean(world.dungeon?.zones.some((z) => !z.hit && z.kind === 'floor' && z.warn - z.t < 0.32) && body.onGround && Math.abs(body.y - world.map.groundY) < 2);
+  if (world.dungeon && mechJump(world, body)) return true;
+  return Boolean(world.dungeon?.zones.some((z) => !z.hit && z.kind === 'floor' && !z.noJump && z.warn - z.t < 0.32) && body.onGround && Math.abs(body.y - world.map.groundY) < 2);
 }
 
 // ---------- The whole run, every tick ----------
@@ -1482,6 +1505,7 @@ export function tickDungeon(world, dt) {
   }
   run.combat = world.mobs.some((m) => m.hp > 0 && m.engaged && !m.def.fight?.mender);
   tickZones(world, up, dt);
+  tickMechanics(world, dt, group, up);
   tickRoom(world, dt, group, up);
   tickManor(world, dt, group, up);
   tickAqua(world, dt, group, up);
@@ -1674,6 +1698,11 @@ export function onMobKilled(world, m) {
     run.room.hug = null;
     hollowCalmed(world);
   }
+  // (Mother Alder's lullaby sung to its end: she falls asleep at last, world/hollow.js)
+  if (ALDER_MECHS.has(m.def.mech)) {
+    run.room.undergrowth = null;
+    hollowCalmed(world);
+  }
   manorKilled(world, m);
   aquaKilled(world, m);
   carnivalKilled(world, m);
@@ -1724,6 +1753,28 @@ export function roleThink(bot, world, rng) {
   // Where they stand in the fight, as a group: world/botfight.js.
   if (!dangerFor(world, bot.body)) placeInGroup(bot, world, role, navOf(world.map));
   if (floodComing(world)) br.goal = ledgeGoal(world, br.goal.x, 'fight');
+  // (Mother Alder's Stay With Me: the one she reaches for goes into her arms; everyone else out of her reach)
+  const stay = stayWith(world);
+  if (stay) {
+    const side = bot.body.x < stay.x ? -1 : 1;
+    const mine = (world.dungeon.roles && groupOf(world).find((g) => g.bot === bot)?.id) === stay.id;
+    if (mine) br.goal = goalAt(world, stay.x + side * 34, world.map.groundY, 'fight');
+    else if (Math.abs(bot.body.x - stay.x) < stay.r + 24) br.goal = goalAt(world, stay.x + side * (stay.r + 60), world.map.groundY, 'fight');
+  }
+  // (and her note stones: the one picked for a lit stone goes and stands on it till it chimes)
+  const stone = alderStoneFor(world, groupOf(world).find((g) => g.bot === bot)?.id);
+  if (stone) br.goal = goalAt(world, stone.x, stone.y, 'fight');
+  // (the shared mechanics library's: a tower, a bomb to carry off, a tether to stretch, their sun or moon half...)
+  const me = groupOf(world).find((g) => g.bot === bot);
+  const mg = me && mechGoal(world, me);
+  if (mg?.stay) br.goal = goalAt(world, bot.body.x, bot.body.y, 'fight');
+  else if (mg) br.goal = goalAt(world, mg.x, mg.y ?? world.map.groundY, 'fight');
+  // (and, nothing of the library's to do, never from a safe spot to one about to go off or still lying there: a
+  // pool, a hedge, the open room under a cover's blast; they stay put till it's gone, or they'd step out of it
+  // and straight back in, over and over)
+  else if (br.goal && !dangerFor(world, bot.body) && dangerFor(world, { x: br.goal.x, y: br.goal.y, onGround: true })) {
+    br.goal = goalAt(world, bot.body.x, bot.body.y, br.goal.mode);
+  }
 }
 
 // A spot near x on the same surface as the monster m (so a pack on a short ledge is approached on
