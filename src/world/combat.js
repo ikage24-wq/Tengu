@@ -276,7 +276,7 @@ export function cast(world, skillId, rng = Math.random) {
 
   if (type === 'revive') {
     reviveMember(world, reviveTarget(world, hitBox(body, params.range)), params.healPct);
-    world.fx.push({ kind: 'heal', x: body.x, y: body.y, t: 0, dur: 0.8 });
+    world.fx.push({ kind: 'heal', x: body.x, y: body.y, t: 0, dur: 1 });
     return { ok: true };
   }
 
@@ -284,7 +284,7 @@ export function cast(world, skillId, rng = Math.random) {
     const amount = Math.round(stats.maxHp * params.healPct);
     char.hp = Math.min(stats.maxHp, char.hp + amount);
     world.numbers.push({ x: body.x, y: body.y - body.h - 6, text: `+${amount}`, color: '#7ee081', t: 0, big: false });
-    world.fx.push({ kind: 'heal', x: body.x, y: body.y, t: 0, dur: 0.8 });
+    world.fx.push({ kind: 'heal', x: body.x, y: body.y, t: 0, dur: 1 });
     if (world.dungeon) healMembers(world, params.healPct, hitBox(body, area));
   }
 

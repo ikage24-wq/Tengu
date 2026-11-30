@@ -225,7 +225,7 @@ function helpers(bots, world) {
     const max = world.stats.maxHp;
     const amount = Math.round(max * 0.3);
     world.char.hp = Math.min(max, world.char.hp + amount);
-    world.fx.push({ kind: 'heal', x: b.x, y: b.y, t: 0, dur: 0.8 });
+    world.fx.push({ kind: 'heal', x: b.x, y: b.y, t: 0, dur: 1 });
     world.numbers.push({ x: b.x, y: b.y - 52, text: `+${amount}`, color: '#7ee081', t: 0 });
     // (Through the chat gate: two helpers never toss the same line, and a line said lately isn't
     // said again; one of the others is, or the potion just flies.)

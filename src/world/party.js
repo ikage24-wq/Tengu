@@ -835,7 +835,7 @@ function takeHits(bot, world, dt, rng) {
       bot.potions -= 1;
       const add = Math.round(max * 0.5);
       bot.hp = Math.min(max, bot.hp + add);
-      world.fx.push({ kind: 'heal', x: body.x, y: body.y, t: 0, dur: 0.6 });
+      world.fx.push({ kind: 'heal', x: body.x, y: body.y, t: 0, dur: 1 });
       world.numbers.push({ x: body.x, y: body.y - body.h - 14, text: `+${add}`, color: '#7ee081', t: 0, small: true });
       if (!bot.potions && !bot.bubble && rng() < 0.6) say(world, bot, pick2(['last pot...', 'out of pots uh oh', 'shouldve bought more pots']));
     } else if (!bot.bubble && rng() < 0.3) say(world, bot, pick2(['no pots!!', 'help', 'im gonna die lol', 'hp hp hp']));
@@ -879,7 +879,7 @@ function heal(bot, world, bots) {
     const who = bot.hp < own * 0.5 ? bot : mate;
     const add = Math.round(who.stats.maxHp * between(0.2, 0.3, bots.rng) + bot.stats.int * 2);
     who.hp = Math.min(who.stats.maxHp, who.hp + add);
-    world.fx.push({ kind: 'heal', x: who.body.x, y: who.body.y, t: 0, dur: 0.8 });
+    world.fx.push({ kind: 'heal', x: who.body.x, y: who.body.y, t: 0, dur: 1 });
     world.numbers.push({ x: who.body.x, y: who.body.y - 52, text: `+${add}`, color: '#7ee081', t: 0, small: true });
     bot.attack = { pose: 'pray', t: 0, dur: 0.7 };
     if (who === bot) callout(world, bot, 'healSelf');
@@ -889,7 +889,7 @@ function heal(bot, world, bots) {
   if (char.hp < max * 0.5) callout(world, bot, 'heal');
   const amount = Math.round(max * between(0.12, 0.2, bots.rng) + bot.stats.int * 2);
   char.hp = Math.min(max, char.hp + amount);
-  world.fx.push({ kind: 'heal', x: world.body.x, y: world.body.y, t: 0, dur: 0.8 });
+  world.fx.push({ kind: 'heal', x: world.body.x, y: world.body.y, t: 0, dur: 1 });
   world.numbers.push({ x: world.body.x, y: world.body.y - 52, text: `+${amount}`, color: '#7ee081', t: 0 });
   bot.attack = { pose: 'pray', t: 0, dur: 0.7 };
   if (char.hp >= max * 0.5 && bots.rng() < 0.3) say(world, bot, pick2(['heal!', 'healed u', 'careful!', 'got u {emote}'.replace('{emote}', ':)'), 'hp up!']));

@@ -145,7 +145,9 @@ const HCX = 80.7;
 // (2026-11-29: lowered with the hood gone, the player: "now the head is floating"; her chin sits just over
 // the cravat's knot, the bob's ends on her shoulders)
 const HCY = 48.6;
-const HS = 1.24;
+// (2026-11-30: 1.24 -> 1.1, the player: "alder needs a better head, seems too large and wide"; head.js NX the
+// narrower face)
+const HS = 1.1;
 function head(ctx, a, mode, D, part) {
   ctx.save();
   enter(ctx, a, D, 'head');
@@ -1110,10 +1112,12 @@ function heartSeed(ctx, a, mode) {
     ctx.restore();
     return;
   }
-  // its light on her and round it
+  // its light round it: a warm halo about the seed itself (it used to light everything within seven seeds of it,
+  // her face washed out white whenever she held it near: 2026-11-30, the player, "mother alder face get heavily
+  // lit up bug"; a stronger glow in a cast grows the halo a little, never over her face)
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  glow(ctx, 0, k * 0.4, k * 7 * Math.max(0.4, gl), L.seed[2], 0.26 * Math.min(2, gl));
+  glow(ctx, 0, k * 0.4, k * (2.4 + 0.9 * Math.min(1.6, Math.max(0.4, gl))), L.seed[2], 0.16 * Math.min(1.6, Math.max(0.4, gl)));
   ctx.restore();
   // the body: glowing gold-green, a bright core, fine veins
   body();
@@ -1459,7 +1463,8 @@ export const AL_PARTS = makeParts({
 // ---------- Her casts (world/alder.js) ----------
 // Each cast's own pose (m.castPose), her season turns (m.phaseAt: Summer's bloom, gathering Elder Yomogi up as
 // she holds on, letting him go) and a scene's own moves by the same names (m.cine.act.move).
-const CASTS = ['pat', 'sow', 'leaves', 'hum', 'rings', 'tuck', 'bow', 'cradle', 'reach', 'release', 'hush', 'bloom', 'gather', 'letgo'];
+// ('count': a scene's only, her entrance: data/scenes.js hollow_alder)
+const CASTS = ['pat', 'sow', 'leaves', 'hum', 'rings', 'tuck', 'bow', 'cradle', 'reach', 'release', 'hush', 'bloom', 'gather', 'letgo', 'count'];
 const SCENE_POSES = new Set(CASTS);
 // (her fight idle's shape, where her casts start and end; and her cradle, Elder Yomogi held at her chest)
 const READY = { shN: -40, elN: -84, hwN: 8, shF: 14, elF: -24, head: 6, chest: 1 };
@@ -1761,6 +1766,22 @@ function pose(m, a, out) {
       addPg('seed', 0.8 * rc * wk);
       addPg('earL', -0.2 * rc * wk);
       addPg('earR', 0.2 * rc * wk);
+    } else if (name === 'count') {
+      // Her entrance (data/scenes.js hollow_alder): counting her little ones' singing seats in her sleep. Her near
+      // arm drifts out toward one, the Heart Seed's glow lowered over it as if to find a small head there; a soft
+      // pat on nothing, then another; her head tipped after it, listening; eyes shut all the while; and the arm
+      // drawn slowly home again
+      const out = e2(u / 0.42) * (1 - e2((u - 0.8) / 0.2));
+      const pats = u > 0.46 && u < 0.78 ? Math.sin(((u - 0.46) / 0.32) * TAU * 2) * 0.6 : 0;
+      P = A(READY, { shN: -70, elN: -20, hwN: 16, reachN: 1.4, tilt: 10, waist: 4, chest: 3, head: 12, x: 0.012, turnC: 0.12, neckR: 8, shF: 24, elF: -22 }, out);
+      P.elN -= pats * 10;
+      P.hwN += pats * 8;
+      P.head += pats * 0.6;
+      f = 'asleep';
+      h = { F: 'relaxed', N: 'grip' };
+      addPg('glow', 0.25 * out * wk);
+      addPg('sleeveN', 0.8 * out * wk);
+      addPg('seed', 0.4 * out * wk);
     } else if (name === 'release') {
       // The Last Leaves: her arms crossed at her heart, holding something dear, head bowed; then thrown up and
       // open, front and back, letting it all go, head back; a long sigh out, her arms floating down

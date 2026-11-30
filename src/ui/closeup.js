@@ -45,6 +45,9 @@ const THEME = {
   // (Warden Nightquill: her roost's patchwork quilt, indigo and plum squares stitched with stars and moons,
   // on the night sky; lantern gold for her shouted words)
   nightquill: { bg: ['#6a5cb0', '#1c1636'], pat: 'quilt', trim: 'quilt', name: '#6a58b0', ink: '#f6f2ff', hi: '#ffd98a', box: 'rgba(30,24,60,0.94)', up: 92, k: 2.8, eye: 91 },
+  // (Mother Alder: her heartwood's honey growth rings, leaves drifting down and little lullaby notes floating up
+  // across them; moss green for her name, soft spring green for her shouted words)
+  alder: { bg: ['#f6cc88', '#7a4626'], pat: 'lullaby', trim: 'lullaby', name: '#5a8a46', ink: '#fff8ec', hi: '#d8f6b0', box: 'rgba(70,40,24,0.94)', up: 100, k: 2.85, eye: 97 },
   sakura: { bg: ['#ffd6e4', '#e86f8f'], pat: 'sakura', trim: 'petal', name: '#e86f8f', ink: '#fff6f8', hi: '#ffe36b', box: 'rgba(110,40,64,0.93)' },
 };
 // The hero's panel follows their job's line: water for mages, storm for warriors, moths for thieves,
@@ -73,6 +76,7 @@ const MOOD_FACE = {
   marigold: { rest: 'gracious', angry: 'focus', happy: 'delighted', sad: 'wistful', surprised: 'pleading' },
   chanterelle: { rest: 'prim', angry: 'cross', happy: 'pleased', sad: 'fluster', surprised: 'gasp' },
   nightquill: { rest: 'sleepy', angry: 'stern', happy: 'pleased', sad: 'drowsy', surprised: 'alert', sleep: 'asleep' },
+  alder: { rest: 'serene', angry: 'stern', happy: 'smile', sad: 'sad', surprised: 'waking', sleep: 'asleep' },
 };
 // Each boss's own lettering (2026-11-30, the player: "the font needs to fit every boss, looks kinda generic"):
 // `title` [family, weight, scale] for their name on the title card and their cut-in line; `body` [family, weight,
@@ -90,6 +94,8 @@ const TYPE = {
   chanterelle: { title: ['Fraunces', 800, 1], body: ['Fraunces', 500, 800, 1] },
   // (Warden Nightquill: a bedtime storybook's swash; her logbook's round handwriting)
   nightquill: { title: ['"Cherry Swash"', 700, 1], body: ['Mali', 500, 700, 1.04] },
+  // (Mother Alder: a soft flowing script, like a lullaby written out by hand; an old storybook's calligraphic serif)
+  alder: { title: ['Parisienne', 400, 1.25], body: ['Alegreya', 500, 800, 1.06] },
 };
 for (const [id, ty] of Object.entries(TYPE)) if (THEME[id]) THEME[id].type = ty;
 const SERIF = 'Georgia, serif';
@@ -303,6 +309,48 @@ function pattern(ctx, th, x0, y0, w, h, t, k = 1) {
     }
     ctx.stroke();
     ctx.setLineDash([]);
+  } else if (th.pat === 'lullaby') {
+    // her heartwood: honey growth rings round the panel's foot, leaves drifting slowly down across them and little
+    // lullaby notes floating up, each turning a little
+    ctx.strokeStyle = 'rgba(255,236,200,0.13)';
+    ctx.lineWidth = 1.3 * k;
+    const cx = x0 + w * 0.5;
+    const cy = y0 + h * 1.1;
+    for (let r = 30 * k; r < Math.max(w, h) * 1.5; r += 15 * k) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r, r * 0.74, 0, Math.PI, TAU);
+      ctx.stroke();
+    }
+    for (let q = 0; q < 16; q++) {
+      const note = q % 3 === 0;
+      const v = (((q * 37) + t * (note ? 5 : 7)) % 100) / 100;
+      const bx = x0 + (((q * 61) + 17) % 100) / 100 * w + Math.sin(t * 0.7 + q) * 8 * k;
+      const by = note ? y0 + h - v * h : y0 + v * h;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(Math.sin(t * 0.8 + q * 1.3) * 0.6);
+      if (note) {
+        ctx.fillStyle = 'rgba(255,248,226,0.3)';
+        ctx.beginPath();
+        ctx.ellipse(-1.5 * k, 3 * k, 2.6 * k, 1.9 * k, -0.4, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,248,226,0.3)';
+        ctx.lineWidth = 1 * k;
+        ctx.beginPath();
+        ctx.moveTo(0.8 * k, 2.6 * k);
+        ctx.lineTo(0.8 * k, -6 * k);
+        ctx.quadraticCurveTo(4 * k, -4.4 * k, 4.6 * k, -1.8 * k);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = q % 3 === 1 ? 'rgba(190,230,150,0.26)' : 'rgba(255,226,160,0.24)';
+        ctx.beginPath();
+        ctx.moveTo(-5 * k, 0);
+        ctx.quadraticCurveTo(-1 * k, -3.6 * k, 5 * k, -0.6 * k);
+        ctx.quadraticCurveTo(1 * k, 2.8 * k, -5 * k, 0);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   } else if (th.pat === 'waves') {
     ctx.strokeStyle = 'rgba(190,230,255,0.18)';
     ctx.lineWidth = 1.2 * k;
@@ -544,6 +592,43 @@ function trimEdge(ctx, kind, x, y, w, t) {
       ctx.beginPath();
       ctx.ellipse(0, -4.8, 6, 1.4, 0, 0, TAU);
       ctx.fill();
+      ctx.restore();
+    }
+  } else if (kind === 'lullaby') {
+    // a sprig of leaves along the top edge (her quilt of leaves), a little note at each end
+    const g0 = x + 14;
+    const g1 = x + w - 14;
+    ctx.strokeStyle = 'rgba(150,100,56,0.9)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let px = g0; px <= g1; px += 4) ctx.lineTo(px, y + Math.sin(px / 14) * 0.8);
+    ctx.stroke();
+    for (let px = g0 + 8, i = 0; px < g1 - 4; px += 13, i++) {
+      ctx.save();
+      ctx.translate(px, y + Math.sin(px / 14) * 0.8);
+      ctx.rotate((i % 2 ? 1 : -1) * 0.7 + Math.sin(t * 1.6 + i) * 0.08);
+      ctx.fillStyle = ['#9ccc6e', '#7ab860', '#b8dc8a'][i % 3];
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(3, -3.2, 7, -1);
+      ctx.quadraticCurveTo(3, 1.4, 0, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+    for (const cx of [g0, g1]) {
+      ctx.save();
+      ctx.translate(cx, y + Math.sin(t * 1.4 + cx) * 0.6);
+      ctx.fillStyle = '#ffe8a8';
+      ctx.beginPath();
+      ctx.ellipse(-1.5, 2.4, 2.6, 1.9, -0.4, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = '#ffe8a8';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(0.8, 2);
+      ctx.lineTo(0.8, -6);
+      ctx.quadraticCurveTo(4, -4.4, 4.6, -1.8);
+      ctx.stroke();
       ctx.restore();
     }
   } else if (kind === 'waves') {

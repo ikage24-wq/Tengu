@@ -350,7 +350,7 @@ export function drink(bot, world, healerUp, rng) {
   const add = Math.round(max * 0.5);
   bot.hp = Math.min(max, bot.hp + add);
   if (bot.fight) bot.fight.readyAt = Math.max(bot.fight.readyAt, world.now + 0.4);
-  world.fx.push({ kind: 'heal', x: bot.body.x, y: bot.body.y, t: 0, dur: 0.6 });
+  world.fx.push({ kind: 'heal', x: bot.body.x, y: bot.body.y, t: 0, dur: 1 });
   world.numbers.push({ x: bot.body.x, y: bot.body.y - bot.body.h - 14, text: `+${add}`, color: '#7ee081', t: 0, small: true });
   callout(world, bot, 'drink');
   return true;

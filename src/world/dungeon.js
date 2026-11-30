@@ -855,7 +855,7 @@ function healMember(world, g, amount, by) {
   if (g.bot) g.bot.hp = after;
   else world.char.hp = after;
   world.numbers.push({ x: g.body.x, y: g.body.y - g.body.h - 10, text: `+${after - before}`, color: '#7ee081', t: 0, small: Boolean(g.bot) });
-  world.fx.push({ kind: 'heal', x: g.body.x, y: g.body.y, t: 0, dur: 0.8 });
+  world.fx.push({ kind: 'heal', x: g.body.x, y: g.body.y, t: 0, dur: 1 });
   healThreat(world, by, after - before);
   return after - before;
 }

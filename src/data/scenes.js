@@ -1454,27 +1454,53 @@ export const HOLLOW_BOSS_SCENES = {
     { eyes: 'nightquill', dur: 2.4 },
     { together: [{ fade: 'in', dur: 0.9 }, { cam: 'player', dur: 0.9 }] },
   ],
-  // Mother Alder, staged (hers since 2026-11-30, Gnarlroot's before: world/dungeon.js plays `hollow_<mech>`): the
-  // camera rises up the old tree to its dryad, dozing; Elder Yomogi, held in her arms, explains she's in the middle
-  // of a song; she opens her eyes and hums her next line. Very slowly. (Her close-up entrance comes later.)
+  // Mother Alder, staged (2026-11-30, her own entrance in the Heart of the Hollow: "Where Did Everyone Go?";
+  // world/dungeon.js plays `hollow_<mech>`): the moonbeam on her, the festival lanterns dark but two, Elder
+  // Yomogi beside her; she's fast asleep on her feet, and singing. In her sleep she pats the air beside her, as if
+  // a little one were there; then she reaches out to each side, counting her little ones' singing seats one by
+  // one (a few notes rising off each, the songs they sang there), and finds every one empty. She wakes, sees the
+  // group, and takes them for her little ones come home at last: it's long past bedtime, they're to sit on their
+  // seats, and she'll sing them the next line. Yomogi knows how heavy her lines are. (Her rig acts her casts'
+  // poses by name as scene moves: render/alder/index.js.)
   hollow_alder: [
-    { together: [{ mood: 'alder', as: 'sleep' }, { emote: 'alder', kind: 'zzz', dur: 5 }, { cam: 'alder', up: 50, dur: 1.6 }] },
+    { walkin: true },
     { cast: 'yomogi', near: 'alder', dx: 50, hidden: true, kind: 'mochi', seed: 41, size: 'grown', name: 'Elder Yomogi', color: '#6fa36a', genes: { dough: '#d8efc0', hairColor: 'yomogi' }, wear: { dress: 'elderrobe', hat: 'elderhat', eyes: 'monocle', face: 'fakebeard' } },
-    { who: null, text: 'The Heart of the Hollow, and the dryad of the oldest tree on the island, fast asleep. Mostly.' },
-    { together: [{ walk: 'player', to: 'alder', gap: 140, speed: 90 }, { cam: ['player', 'alder'], up: 20, dur: 0.9 }] },
-    { who: 'yomogi', text: "Oh! A visitor! Don't mind me, I'm a bit stuck. She's in the middle of a song." },
-    { emote: 'player', kind: '?' },
-    { who: 'yomogi', text: 'She started it on festival night. She sings one line a day. I like to hear how songs end.' },
-    { together: [{ mood: 'alder', as: 'idle' }, { act: 'alder', move: 'sway', dur: 1.6, amp: 0.04, speed: 2 }] },
-    { wait: 0.8 },
-    { who: 'alder', text: '...', mood: 'talk' },
+    { together: [{ mood: 'alder', as: 'sleep' }, { face: 'alder', to: 'player' }, { cam: 'alder', up: 44, dur: 1.8 }, { emote: 'alder', kind: 'zzz', dur: 3.4 }, { fx: 'notes', at: 'alder', top: true, n: 6 }] },
+    { who: null, text: 'The Heart of the Hollow. One moonbeam through a knothole, falling on the dryad of the oldest tree on the island. Fast asleep on her feet. And singing.' },
+    { who: 'yomogi', text: "Oh! Visitors! Shh... she's in the middle of a song. One line a day, ever since festival night.", react: 'smile' },
+    { who: 'player', text: '...A song?', feel: 'excuseme', react: 'smile' },
+    // in her sleep: a pat for a little one who isn't there
+    { together: [{ act: 'alder', move: 'pat', dur: 2.2 }, { fx: 'notes', at: 'alder', top: true, n: 4 }] },
+    { who: 'alder', text: '...there, there... sleep now...', mood: 'sleep', feel: 'asleep', react: 'shy' },
+    // counting her little ones' seats, one by one: every one empty
+    { together: [{ face: 'alder', to: -1 }, { cam: { x: 640, y: 330 }, dur: 1.2 }] },
+    { together: [{ act: 'alder', move: 'count', dur: 1.8 }, { fx: 'notes', at: { x: 600, y: 286 }, n: 5 }] },
+    { who: 'alder', text: '...one...', mood: 'sleep', feel: 'asleep', react: 'nervous' },
+    { together: [{ act: 'alder', move: 'count', dur: 1.8 }, { fx: 'notes', at: { x: 480, y: 366 }, n: 5 }] },
+    { who: 'alder', text: '...two...', mood: 'sleep', feel: 'restless', react: 'nervous' },
+    { together: [{ face: 'alder', to: 1 }, { cam: { x: 1080, y: 330 }, dur: 1.4 }] },
+    { together: [{ act: 'alder', move: 'count', dur: 1.8 }, { fx: 'notes', at: { x: 1120, y: 286 }, n: 5 }] },
+    { who: 'alder', text: '...three...', mood: 'sleep', feel: 'restless', react: 'sad' },
+    { together: [{ act: 'alder', move: 'count', dur: 1.8 }, { fx: 'notes', at: { x: 1240, y: 366 }, n: 5 }] },
+    { who: 'alder', text: '...four...?', mood: 'sad', feel: 'troubled', react: 'sad' },
+    { together: [{ face: 'alder', to: 'player' }, { cam: 'alder', up: 44, dur: 1.2 }, { fx: 'leaves', at: 'alder', top: true, n: 6 }] },
+    { who: 'alder', text: '...where... where did everyone go...?', mood: 'sad', feel: 'troubled', react: 'sad' },
+    // she wakes, and sees them
+    { together: [{ mood: 'alder', as: 'surprised' }, { emote: 'alder', kind: '!', dur: 1 }, { cam: ['player', 'alder'], up: 24, dur: 1 }] },
+    { title: 'alder', epithet: 'The Unfinished Lullaby', sub: 'The Heart of the Hollow', dur: 2.8 },
+    { together: [{ mood: 'alder', as: 'happy' }, { emote: 'alder', kind: 'heart', dur: 1.6 }] },
+    { who: 'alder', text: '...oh. Oh, there you are. You came back. My little ones.', mood: 'happy', feel: 'tender', react: 'nervous' },
+    { who: 'player', text: "Um. Mother Alder? We're not... exactly little ones. We came to help YOU sleep.", feel: 'nervous', react: 'tender' },
+    { who: 'alder', text: 'Sleep? Not yet, not yet. Not till the song is finished. Not till everyone is home.', mood: 'sad', feel: 'worried', react: 'sad' },
+    { act: 'alder', move: 'tuck', dur: 2.4, async: true },
     { wait: 1 },
-    { who: 'alder', text: '...mmmm-mm...', mood: 'talk' },
-    { who: 'yomogi', text: "Ooh, here comes the next line. Stand back. They're heavy." },
-    { act: 'alder', move: 'attack', dur: 1, async: true },
-    { wait: 0.3 },
-    { together: [{ shake: 6, dur: 0.6 }, { fx: 'leaves', at: 'alder', top: true, n: 20 }, { fx: 'rubble', at: 'alder' }, { emote: 'player', kind: '!' }, { jump: 'player', height: 14 }] },
-    { wait: 0.4 },
+    { who: 'alder', text: "Now sit, sit. On your seats. It's long past bedtime... and here comes the next line.", mood: 'happy', feel: 'tender', react: 'nervous' },
+    { who: 'yomogi', text: "Ooh, stand back. Her lines are HEAVY.", react: 'shock' },
+    { cutin: 'alder', face: 'sing', line: 'Hush now... HUSH.', dur: 1.6 },
+    { act: 'alder', move: 'hush', dur: 1.2, async: true },
+    { wait: 0.5 },
+    { together: [{ shake: 6, dur: 0.6 }, { fx: 'leaves', at: 'alder', top: true, n: 20 }, { fx: 'notes', at: 'alder', top: true, n: 10 }, { emote: 'player', kind: '!' }, { jump: 'player', height: 16 }, { walk: 'player', away: 'alder', by: 30, speed: 150 }] },
+    { wait: 0.6 },
     { cam: 'player', dur: 0.7 },
   ],
 };
@@ -1511,7 +1537,7 @@ const SAKURA_CAST = { kind: 'mochi', seed: SAKURA.seed, size: 'grown', name: 'El
 // on their own patterns, lip-sync, cut-ins (`cutin`), title cards (`title`), and the group walking in
 // together for a boss's entrance (`walkin`). A line's `feel` is the speaker's face for it, `react` the
 // listener's.
-export const CLOSEUP_SCENES = new Set(['manor_twins', 'manor_velvet', 'manor_marigold', 'manor_freed', 'hollow_chanterelle', 'hollow_nightquill']);
+export const CLOSEUP_SCENES = new Set(['manor_twins', 'manor_velvet', 'manor_marigold', 'manor_freed', 'hollow_chanterelle', 'hollow_nightquill', 'hollow_alder']);
 
 export const MANOR_SCENES = {
   manor_results: [

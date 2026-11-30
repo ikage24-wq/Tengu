@@ -37,9 +37,14 @@ export const T = {
 };
 
 // ---------- Her face: gentle and a little long, soft cheeks, a small soft pointed chin ----------
+// (2026-11-30, the player: "alder needs a better head, seems too large and wide": a slimmer oval now, NX of its
+// old width and the jaw tapering a little more toward the chin, the whole head smaller on her (index.js HS); the
+// hair, crown, braid and ears are drawn NX as wide to follow it, round it as before)
+const NX = 0.9;
 const HEAD_PTS = (() => {
-  const upR = [[0, -24], [11.4, -22.4], [17.8, -16], [20.2, -6.6], [20.2, 2.4]];
-  const lowR = [[19.4, 9.6], [17.4, 15.4], [13.8, 20.2], [9.2, 23.8], [4.6, 26], [1.4, 26.8]];
+  const jaw = (x, y) => x * NX * (y > 8 ? 1 - 0.05 * ((y - 8) / 19) : 1);
+  const upR = [[0, -24], [11.4, -22.4], [17.8, -16], [20.2, -6.6], [20.2, 2.4]].map(([x, y]) => [jaw(x, y), y]);
+  const lowR = [[19.4, 9.6], [17.4, 15.4], [13.8, 20.2], [9.2, 23.8], [4.6, 26], [1.4, 26.8]].map(([x, y]) => [jaw(x, y), y]);
   const lowL = lowR.map(([x, y]) => [-x, y]).reverse();
   const upL = upR.slice(1).map(([x, y]) => [-x, y]).reverse();
   return cr([...upR, ...lowR, [0, 27], ...lowL, ...upL], true, 3);
@@ -293,12 +298,15 @@ const EXPR = {
   plead: { eye: { lid: 0.06, wide: 1.08, ik: 1.04 }, mouth: 'o', brow: 0.85, sad: true, blush: 0.55 },
 };
 export const FACES = Object.keys(EXPR);
-const EYES = [[-9, -1], [9, 1]];
+// (her eyes sized with her face: when it went NX as wide they were left as big and crowded it, up against her
+// side locks; the player: "her face kinda looks ugly")
+const EK = 0.9;
+const EYES = [[-8.2, -1], [8.2, 1]];
 const EYE_Y = 6.8;
 // long gentle almonds, the outer corners drooping (serene), the lid flattening as it lowers
 function eyeShape(x, y, o, sp) {
-  const w = 12.8;
-  const h = 10.4 * (sp.wide ?? 1);
+  const w = 12.8 * EK;
+  const h = 10.4 * EK * (sp.wide ?? 1);
   const L = (sp.lid ?? 0) * h;
   const inner = [x - o * w * 0.48, y + h * 0.02];
   const outer = [x + o * w * 0.52, y + h * 0.16];
@@ -336,7 +344,7 @@ function openEye(P, clip, x, y, o, sp) {
   P.detail(poly(ribbon(top.map(([px, py]) => [px, py - 1.8]), (u) => 2.4 * Math.sin(Math.PI * Math.min(1, u * 1.1)) + 0.2, { n: 1 })), rgba('#dca090', 0.4), { clip, blur: 1 });
   P.detail(white, lin(x, y - E.h * 0.5, x, y + E.h * 0.5, [[0, '#f2e6e0'], [0.35, '#ffffff'], [1, '#fff8f2']]), { clip });
   const look = sp.look ?? [0, 0];
-  const ir = 5.9 * (sp.ik ?? 1);
+  const ir = 5.9 * EK * (sp.ik ?? 1);
   const ix = x + look[0] * E.w * 0.5 + o * 0.3;
   const iy = y + look[1] * E.h * 0.5 + E.h * 0.06;
   const ry = ir * 1.08;
@@ -380,7 +388,7 @@ function openEye(P, clip, x, y, o, sp) {
   // the upper lashes: a soft line hugging the lid, fuller toward the drooping outer corner, a long soft tail
   // curving down and out; two soft lashes at the corner
   const N = top.length;
-  const th = (u) => 0.5 + 1.2 * u + 0.3 * Math.sin(Math.PI * u);
+  const th = (u) => (0.5 + 1.2 * u + 0.3 * Math.sin(Math.PI * u)) * (0.5 + 0.5 * EK);
   const lashMid = [];
   const lashW = [];
   for (let i = 0; i < N; i++) {
@@ -407,7 +415,7 @@ function openEye(P, clip, x, y, o, sp) {
   P.detail(ell(E.inner[0] + o * 0.6, E.inner[1] - 0.1, 0.8, 0.55), rgba('#f2a6b0', 0.7));
 }
 function closedEye(P, x, y, o, kind) {
-  const w = 12.4;
+  const w = 12.4 * EK;
   const L = T.LASH;
   if (kind === 'happy') {
     P.stroke(cr([[x - o * w * 0.5, y + 1.6], [x, y - 2], [x + o * w * 0.5, y + 1.8]], false, 5), L, 1.3);
@@ -440,7 +448,7 @@ function brows(P, clip, ex) {
     const cy = EYE_Y - 7 - b * 0.7;
     const inner = ex.sad ? -1.5 : Math.min(0, b) * -0.9;
     const outer = ex.sad ? 1.2 : 0.4;
-    const mid = [[cx - o * 4.2, cy + 0.4 + inner], [cx - o * 1.2, cy - 0.8 + inner * 0.3], [cx + o * 1.8, cy - 0.5], [cx + o * 4, cy + outer]];
+    const mid = [[cx - o * 4.2 * EK, cy + 0.4 + inner], [cx - o * 1.2 * EK, cy - 0.8 + inner * 0.3], [cx + o * 1.8 * EK, cy - 0.5], [cx + o * 4 * EK, cy + outer]];
     const line = cr(mid, false, 6);
     const leafW = (u) => 0.18 + 1.05 * Math.sin(Math.PI * Math.min(1, u * 1.25 + 0.05)) * (1 - u * 0.55);
     const brow = poly(ribbon(line, leafW, { n: 1 }));
@@ -512,14 +520,14 @@ export function facePiece(name, blink = false, say = null) {
   return piece(`al:face:${name}:${blink ? 1 : 0}:${say ?? ''}`, [-24, -27, 24, 29], (P) => {
     const head = HEAD();
     P.add(head, lin(0, -24, 0, 27, [[0, SK.hi], [0.55, SK.base], [1, mixHex(SK.base, SK.sh1, 0.45)]]), true, { stroke: rgba(SK.deep, 0.3), slw: 0.5 });
-    P.glow(head, 7, -6, 22, SK.hi, 0.65);
-    P.band(head, [[-19.6, -6], [-20, 4], [-18.6, 13], [-13.4, 21]], swell(3.2, 0.3), rgba(SK.sh1, 0.5), { blur: 1.2 });
+    P.glow(head, 7, -6, 18, SK.hi, 0.42);
+    P.band(head, [[-19.6, -6], [-20, 4], [-18.6, 13], [-13.4, 21]].map(([x, y]) => [x * NX, y]), swell(3.4, 0.3), rgba(SK.sh1, 0.62), { blur: 1.2 });
     P.glow(head, 12, 10.6, 7, SK.hi, 0.6);
-    for (const sd of [-1, 1]) P.band(head, [[sd * 19, 11], [sd * 16.8, 17], [sd * 12.6, 21.6], [sd * 6.4, 25.2]], swell(2.2, 0.2), rgba(SK.sh1, sd < 0 ? 0.44 : 0.26), { blur: 1.1 });
+    for (const sd of [-1, 1]) P.band(head, [[sd * 19, 11], [sd * 16.8, 17], [sd * 12.6, 21.6], [sd * 6.4, 25.2]].map(([x, y]) => [x * NX * 0.97, y]), swell(2.2, 0.2), rgba(SK.sh1, sd < 0 ? 0.44 : 0.26), { blur: 1.1 });
     P.detail(ell(0.6, 24.4, 3, 1.5), rad(0.6, 24.4, 3, [[0, rgba(SK.hi, 0.75)], [1, rgba(SK.hi, 0)]]), { clip: head });
     // the fringe's soft shadow on her face
-    for (const [line, w, , main] of FRINGE_LOCKS) if (main) P.detail(poly(ribbon(line.map(([x, y]) => [x + 0.4, y + 2]), w, { n: 8 })), rgba(SK.sh2, 0.5), { clip: head, blur: 0.8 });
-    P.band(head, [[20, -2], [19.8, 7], [17.8, 14], [13.4, 20]], swell(1, 0.1), rgba('#fff6ea', 0.85), { blur: 0.5 });
+    for (const [line, w, , main] of FRINGE_LOCKS) if (main) P.detail(poly(ribbon(line.map(([x, y]) => [x * NX + 0.4, y + 2]), w, { n: 8 })), rgba(SK.sh2, 0.5), { clip: head, blur: 0.8 });
+    P.band(head, [[20, -2], [19.8, 7], [17.8, 14], [13.4, 20]].map(([x, y]) => [x * NX * 0.98, y]), swell(1, 0.1), rgba('#fff6ea', 0.85), { blur: 0.5 });
     for (const [bx] of EYES) P.detail(ell(bx * 1.22, 14.4, 5.2, 2.4), rgba(SK.blush, ex.blush * 0.8), { clip: head, blur: 1.2 });
     const kind = blink ? 'down' : ex.closed;
     for (const [x, o] of EYES) {
@@ -545,6 +553,7 @@ function browsPiece(name) {
 export function drawHeadBack(ctx, a, mode, q, flash) {
   const j = clamp(q.jig ?? 0, -1, 1);
   ctx.save();
+  ctx.scale(NX, 1);
   aboutPivot(ctx, 0, -24, a.parts?.backHair ?? 0);
   ctx.translate(0, -10);
   ctx.scale(1 + j * 0.02, 1 / (1 + j * 0.02));
@@ -560,6 +569,7 @@ export function drawHeadFront(ctx, a, mode, q, flash) {
   // (her leaf ears first, under her side locks)
   for (const [s, part] of [[-1, 'earL'], [1, 'earR']]) {
     ctx.save();
+    ctx.scale(NX, 1);
     aboutPivot(ctx, s * 20, 2, P[part] ?? 0);
     drawPiece(ctx, earPiece(s), mode, flash);
     ctx.restore();
@@ -585,12 +595,14 @@ export function drawHeadFront(ctx, a, mode, q, flash) {
     if (mode === 'fill' && pc.key !== 'al:crown' && pc.key !== 'al:braid') {
       ctx.save();
       ctx.clip(HEAD());
+      ctx.scale(NX, 1);
       at(k);
       aboutPivot(ctx, px, py, ang);
       drawPiece(ctx, pc, 'line', 0);
       ctx.restore();
     }
     ctx.save();
+    ctx.scale(NX, 1);
     at(k);
     aboutPivot(ctx, px, py, ang);
     drawPiece(ctx, pc, mode, flash);
