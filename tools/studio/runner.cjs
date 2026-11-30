@@ -1,0 +1,244 @@
+// Tengu Studio's background runner (docs/studio.md, "Background runner"): the studio in a window nobody sees, one
+// job run in it, its results into the outbox, then gone. No browser pane, no clicking, nothing on screen.
+//   npx electron tools/studio/runner.cjs audit [pixels]        every map checked (and the dressed rooms' art)
+//   npx electron tools/studio/runner.cjs check hollow4          a room's checks: its picture with marks and a report
+//   npx electron tools/studio/runner.cjs picture canyon         the whole map in one picture
+//   npx electron tools/studio/runner.cjs film hollow4 4         a 4 s clip of the room with the world running (MP4)
+//   npx electron tools/studio/runner.cjs scene hollow4 hollow_nightquill 60   a scene played and filmed in its room
+//   npx electron tools/studio/runner.cjs jitter nightquill 4    a rig's parts watched through its states (jerks)
+//   npx electron tools/studio/runner.cjs replay <file> [film]   a saved playtest (studio/plays/<file>) checked, filmed
+//   npx electron tools/studio/runner.cjs dungeon hollow [film]  a whole dungeon played by the autopilot: each room's
+//                                                             time, and a film sped up 4x if asked
+//   npx electron tools/studio/runner.cjs stuck all 100 60      the stuck finder's wanderers through every map (or one
+//                                                             map's id): 100 a map, 60 s each, a report in the outbox
+//   npx electron tools/studio/runner.cjs sheet all [dawn,night] contact sheets: every map (or a dungeon room's id for its
+//                                                             dungeon, or a map list group) at the times of day given
+//   npx electron tools/studio/runner.cjs fuzz <file> [n]        a saved playtest replayed n ways shaken a little: does
+//                                                             it still end the same, does anything break
+//   npx electron tools/studio/runner.cjs flow meadow1 [tries]   the map hunted (kills a minute, empty walking), and
+//                                                             small platform changes tried: the better ones listed
+//   npx electron tools/studio/runner.cjs guard [baseline]      every map's picture against its baseline (or a new one)
+//   npx electron tools/studio/runner.cjs fightfilm hollow4 [gapK] [durK]  a boss room's fight at a pace, filmed at
+//                                                             three times speed (studio/fights/)
+//   npx electron tools/studio/runner.cjs sweep all [draws]     every map's drawing time, view by view (or a list of
+//                                                             map ids, comma-separated): the slowest maps first
+//   npx electron tools/studio/runner.cjs nightly [runs] [secs]  the audit, the stuck finder and the picture guard, each
+//                                                             set against its last run: an alarms report of only what's
+//                                                             new (studio/alarms/); the first night takes the baseline
+// The outbox: --out <folder>, or TENGU_OUT, or the tv folder beside the game, or out/ in the game.
+const { app, BrowserWindow } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { pathToFileURL } = require('url');
+
+const ROOT = path.resolve(__dirname, '../..');
+const args = process.argv.slice(process.argv.findIndex((a) => a.endsWith('runner.cjs')) + 1).filter((a) => !a.startsWith('--'));
+const flag = (k) => {
+  const i = process.argv.indexOf(`--${k}`);
+  return i > 0 ? process.argv[i + 1] : null;
+};
+const [job = 'audit', a1, a2, a3] = args;
+const OUT = flag('out') ?? process.env.TENGU_OUT ?? (fs.existsSync(path.resolve(ROOT, '..', 'tv')) ? path.resolve(ROOT, '..', 'tv') : path.join(ROOT, 'out'));
+const map = job === 'audit' || job === 'jitter' || job === 'nightly' || job === 'guard' || job === 'sweep' || ((job === 'stuck' || job === 'sheet') && !/^[a-z0-9_]+$/.test(a1 ?? 'all')) || ((job === 'stuck' || job === 'sheet') && (a1 ?? 'all') === 'all') ? 'hollow4' : job === 'replay' || job === 'fuzz' ? String(a1 ?? '').split('-')[0] || 'hollow4' : a1 ?? 'hollow4';
+
+// Each job, run inside the studio page (window.studio is the studio).
+const JOBS = {
+  audit: `(async () => { const S = window.studio; const A = S.plugins.find((p) => p.id === 'audit'); return await A.auditAll(S, { pixels: ${JSON.stringify(a1 === 'pixels')} }); })()`,
+  check: `(async () => { const S = window.studio; const C = S.plugins.find((p) => p.id === 'check'); await C.run(S); await C.report(S); const r = C.result; return { map: S.map.id, score: r.score, grade: r.grade, findings: r.findings.filter((f) => f.sev !== 'info').map((f) => f.sev + ': ' + f.msg) }; })()`,
+  picture: `(async () => { const S = window.studio; const C = S.plugins.find((p) => p.id === 'capture'); await C.whole(S); return { map: S.map.id, saved: true }; })()`,
+  scene: `(async () => {
+    const S = window.studio;
+    const { playScene } = await import('/src/world/story.js');
+    const { recordCanvas } = await import('/tools/studio/core/mp4.js');
+    const id = ${JSON.stringify(a2 ?? '')};
+    playScene(S.game.world, id);
+    if (!S.game.world.scene) return { error: 'no scene called ' + id };
+    S.recording = true;
+    S.mode = 'play';
+    S.game.cam.ready = false;
+    const blob = await recordCanvas(S.canvas, Math.round(${Number(a3) || 30} * 60), () => { if (S.game.world.scene) { S.game.step(1 / 60, { play: true }); S.t += 1 / 60; } S.render(); });
+    S.recording = false;
+    S.mode = 'edit';
+    const name = 'studio/' + S.map.id + '/scene-' + id + '.mp4';
+    await S.api.out(name, blob);
+    return { scene: id, saved: name, over: !S.game.world.scene };
+  })()`,
+  jitter: `(async () => {
+    const S = window.studio;
+    S.recording = true;
+    S.openPanel('anim');
+    const A = S.plugins.find((p) => p.id === 'anim');
+    A.pick(S, ${JSON.stringify(a1 ?? 'nightquill')});
+    const out = {};
+    for (const st of ['idle', 'walk', 'attack']) {
+      A.state = st; A.mode = 'live'; A.playing = true; A.jit.clear();
+      for (let i = 0; i < ${Number(a2) || 4} * 60; i++) { A.advance(1 / 60); S.render(); }
+      out[st] = [...A.jit.entries()].map(([n, q]) => [n, Math.round(q.worst * 10) / 10]).sort((p, q) => q[1] - p[1]).slice(0, 5);
+    }
+    S.recording = false;
+    return { rig: A.mobId, worst: out, marked: Object.values(out).flat().filter(([, w]) => w > 6).map(([n, w]) => n + ' ' + w + '°') };
+  })()`,
+  replay: `(async () => {
+    const S = window.studio;
+    const P = S.plugins.find((p) => p.id === 'playtests');
+    const file = ${JSON.stringify(a1 ?? '')};
+    const result = await P.check(S, file);
+    const film = ${JSON.stringify(a2 === 'film')} ? await P.film(S, file) : null;
+    return { file, ...result, film };
+  })()`,
+  dungeon: `(async () => {
+    const S = window.studio;
+    const { pilotInput } = await import('/tools/studio/core/pilot.js');
+    const { DUNGEONS } = await import('/src/data/dungeons.js');
+    const { recordCanvas } = await import('/tools/studio/core/mp4.js');
+    const d = DUNGEONS[${JSON.stringify(a1 ?? 'hollow')}];
+    if (!d) return { error: 'no dungeon called ' + ${JSON.stringify(a1 ?? '')} };
+    S.game.reseed();
+    S.goTo(d.rooms[0], { keepView: true });
+    const w = S.game.world;
+    w.god = true;
+    S.recording = true;
+    S.mode = 'play';
+    S.game.cam.ready = false;
+    const rooms = [];
+    let room = w.map.id;
+    let since = 0;
+    const limit = 60 * 60 * 12;
+    let f = 0;
+    const one = () => {
+      S.game.step(1 / 60, { play: true, input: pilotInput(w) });
+      S.t += 1 / 60;
+      since += 1 / 60;
+      f++;
+      if (w.map.id !== room) {
+        rooms.push({ room, secs: Math.round(since) });
+        room = w.map.id;
+        since = 0;
+      }
+    };
+    const over = () => !w.dungeon || f > limit || (w.dungeon.done ?? false);
+    let film = null;
+    if (${JSON.stringify(a2 === 'film')}) {
+      const blob = await recordCanvas(S.canvas, 60 * 60 * 3, () => { for (let k = 0; k < 4 && !over(); k++) one(); S.render(); }, {});
+      film = 'studio/dungeons/' + ${JSON.stringify(a1 ?? 'hollow')} + '-run.mp4';
+      await S.api.out(film, blob);
+    } else while (!over()) one();
+    rooms.push({ room, secs: Math.round(since), last: true });
+    S.recording = false;
+    S.mode = 'edit';
+    return { dungeon: ${JSON.stringify(a1 ?? 'hollow')}, minutes: Math.round(f / 60 / 6) / 10, rooms, finished: !w.dungeon || Boolean(w.dungeon.done), film };
+  })()`,
+  stuck: `(async () => {
+    const S = window.studio;
+    const P = S.plugins.find((p) => p.id === 'stuck');
+    const which = ${JSON.stringify(a1 ?? 'all')};
+    const o = { runs: ${Number(a2) || 40}, secs: ${Number(a3) || 40} };
+    const r = await P.runAll(S, which === 'all' ? o : { ...o, ids: [which] });
+    return { maps: r.maps, minutes: r.minutes, skipped: r.skipped, found: r.reports.filter((x) => r.found.includes(x.map)).map((x) => ({ map: x.map, stuck: x.stuck?.length ?? 0, held: x.held?.length ?? 0, falls: x.falls?.length ?? 0, never: x.never?.length ?? 0, extra: x.extra?.length ?? 0, error: x.error })) };
+  })()`,
+  sheet: `(async () => {
+    const S = window.studio;
+    const C = S.plugins.find((p) => p.id === 'capture');
+    const which = ${JSON.stringify(a1 ?? 'all')};
+    const times = ${JSON.stringify(a2 ? String(a2).split(',') : ['dawn', 'day', 'dusk', 'night'])};
+    return await C.contactSheet(S, { which: /^[a-z0-9_]+$/.test(which) && which !== 'all' ? 'dungeon' : which, times });
+  })()`,
+  flow: `(async () => {
+    const S = window.studio;
+    const { hunt, flowSuggest } = await import('/tools/studio/core/hunt.js');
+    S.recording = true;
+    const now = await hunt(S.game, S.map.id, { secs: 300, seed: 1 });
+    const res = await flowSuggest(S.game, S.map.id, { tries: ${Number(a2) || 8}, secs: 150 });
+    S.recording = false;
+    return { map: S.map.id, now, base: res.base, better: res.tried.filter((t) => t.gain > 4).map((t) => t.say + ': ' + t.perMin + ' a minute (+' + t.gain + '%)') };
+  })()`,
+  fightfilm: `(async () => {
+    const S = window.studio;
+    const { filmFight } = await import('/tools/studio/core/fightsim.js');
+    const res = await filmFight(S, S.map.id, { gapK: ${Number(a2) || 1}, durK: ${Number(a3) || 1}, seed: 1, speed: 3 });
+    return res;
+  })()`,
+  sweep: `(async () => {
+    const S = window.studio;
+    const W = await import('/tools/studio/core/sweep.js');
+    const ids = ${JSON.stringify(a1 && a1 !== 'all' ? String(a1).split(',') : null)};
+    const r = await W.sweepAll(S, ids ?? W.sweepMaps(), { draws: ${Number(a2) || 6} });
+    return { report: 'studio/sweep/' + r.file, slowest: r.rows.filter((x) => !x.skipped).slice(0, 8).map((x) => x.name + ': ' + x.worst + ' ms (middle ' + x.middle + ', ' + x.slow + ' slow)'), skipped: r.rows.filter((x) => x.skipped).map((x) => x.map + ': ' + x.skipped) };
+  })()`,
+  guard: `(async () => {
+    const S = window.studio;
+    const C = S.plugins.find((p) => p.id === 'compare');
+    if (${JSON.stringify(a1 === 'baseline')}) {
+      await C.guardBase(S);
+      return { baseline: true };
+    }
+    await C.guardCheck(S);
+    const G = C.guard;
+    return { changed: G.changed.map((c) => c.map + ' ' + c.share + '%'), same: G.same, missing: G.missing.length, since: G.since ? { appeared: G.since.appeared.length, gone: G.since.gone.length } : null };
+  })()`,
+  nightly: `(async () => {
+    const S = window.studio;
+    const A = S.plugins.find((p) => p.id === 'audit');
+    const P = S.plugins.find((p) => p.id === 'stuck');
+    const C = S.plugins.find((p) => p.id === 'compare');
+    const R = await import('/tools/studio/core/regress.js');
+    const { MAPS } = await import('/src/data/maps.js');
+    const audit = await A.auditAll(S, { pixels: false });
+    const stuck = await P.runAll(S, { runs: ${Number(a1) || 24}, secs: ${Number(a2) || 40} });
+    await C.guardCheck(S);
+    // (maps with no baseline yet get one tonight: the guard fills itself in)
+    let first = false;
+    let filled = 0;
+    if (C.guard && C.guard.missing.length) {
+      first = !C.guard.changed.length && !C.guard.same;
+      filled = C.guard.missing.length;
+      await C.guardBase(S, C.guard.missing);
+    }
+    const names = Object.fromEntries(Object.entries(MAPS).map(([id, m]) => [id, m.name ?? id]));
+    const text = R.alarmsText([['The whole-game audit', audit.since ?? { appeared: [], gone: [] }, audit.since?.file], ['The stuck finder', stuck.since ?? { appeared: [], gone: [] }, stuck.since?.file], ['The picture guard', first ? null : (C.guard?.since ?? { appeared: (C.guard?.changed ?? []).map((c) => ({ map: c.map, what: 'its picture changed (' + c.share + '% of it)' })), gone: [] }), C.guard?.since?.file]], names) + (filled ? String.fromCharCode(10) + '(The picture guard took a baseline tonight for ' + filled + ' map' + (filled === 1 ? '' : 's') + ' it had none for, to compare with from tomorrow.)' + String.fromCharCode(10) : '');
+    const name = 'studio/alarms/alarms-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.md';
+    await S.api.out(name, new Blob([text], { type: 'text/markdown' }));
+    return { alarms: name, newSince: { audit: audit.since?.appeared.length ?? null, stuck: stuck.since?.appeared.length ?? null, pictures: first ? 'baseline taken' : C.guard?.since?.appeared.length ?? null }, baselined: filled };
+  })()`,
+  fuzz: `(async () => {
+    const S = window.studio;
+    const P = S.plugins.find((p) => p.id === 'playtests');
+    return await P.fuzz(S, ${JSON.stringify(a1 ?? '')}, { n: ${Number(a2) || 12} });
+  })()`,
+  film: `(async () => { const S = window.studio; const C = S.plugins.find((p) => p.id === 'capture'); C.secs = ${Number(a2) || 4}; S.sim = true; await C.clip(S); S.sim = false; return { map: S.map.id, secs: C.secs, saved: true }; })()`,
+};
+
+// (the graphics card is used as in the game, so drawing times are honest)
+app.whenReady().then(async () => {
+  if (!JOBS[job]) {
+    console.error(`No job called ${job}: ${Object.keys(JOBS).join(', ')}`);
+    app.exit(2);
+    return;
+  }
+  const { createStudioServer } = await import(pathToFileURL(path.join(__dirname, 'server.mjs')).href);
+  const server = createStudioServer({ out: OUT });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  const win = new BrowserWindow({ show: false, width: 1500, height: 1000, webPreferences: { backgroundThrottling: false } });
+  const done = (code) => {
+    server.close();
+    app.exit(code);
+  };
+  try {
+    await win.loadURL(`http://127.0.0.1:${port}/tools/studio/?map=${encodeURIComponent(map)}`);
+    // (until the studio is up and has its map)
+    for (let i = 0; i < 200; i++) {
+      if (await win.webContents.executeJavaScript('Boolean(window.studio && window.studio.map)')) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    // (every font loaded before any job draws: lettering drawn before its font arrives draws in a stand-in)
+    await win.webContents.executeJavaScript('Promise.all([...document.fonts].map((f) => f.load().catch(() => null))).then(() => document.fonts.ready).then(() => true)');
+    const t0 = Date.now();
+    const result = await win.webContents.executeJavaScript(JOBS[job]);
+    console.log(JSON.stringify({ job, map, out: OUT, seconds: Math.round((Date.now() - t0) / 100) / 10, result }, null, 2));
+    done(0);
+  } catch (e) {
+    console.error(`The ${job} job failed: ${e.message}`);
+    done(1);
+  }
+});

@@ -373,6 +373,11 @@ export function piece(key, box, build, { out = '#3a2d4f', lw = 2.1, fade = null 
   }
   return pc;
 }
+// Forgets every cached piece whose key starts with `prefix`, so it's painted again (Tengu Studio's art editor,
+// after an edit; never in play).
+export function forgetPieces(prefix) {
+  for (const key of [...PIECES.keys()]) if (key.startsWith(prefix)) PIECES.delete(key);
+}
 function render(pc, k) {
   if (!pc.P) {
     pc.P = new Painter({ out: pc.out, lw: pc.lw });

@@ -1,0 +1,73 @@
+// Tengu Studio's server (tools/studio/server.mjs; docs/studio.md): it saves edits only into the studio's own
+// data folders and the outbox, never anywhere else; it serves the game fresh (no caching); every tool listed in
+// the studio's registry exists, with its own id.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createStudioServer, savable, outName, inside, ROOT } from '../tools/studio/server.mjs';
+
+test('the studio saves only its own data, and only plain outbox names', () => {
+  assert.ok(savable('src/data/rooms/hollow4.js'));
+  assert.ok(savable('src/data/pieces/loft.js'));
+  assert.ok(savable('docs/studio/notes.md'));
+  assert.ok(savable('src/data/layouts/canyon.js'));
+  assert.ok(savable('src/data/moves/nightquill.js'));
+  assert.ok(savable('src/data/fx/soft_hit.js'));
+  assert.ok(savable('src/data/scenes/hollow_nightquill.js'));
+  assert.ok(savable('src/data/fights/nightquill.js'));
+  assert.ok(savable('src/data/edits/items.js'));
+  for (const bad of ['src/world/world.js', 'src/data/maps.js', 'src/data/rooms/../maps.js', '../x.js', 'src/data/rooms/x.exe', 'tools/studio/server.mjs', '/etc/passwd']) assert.equal(savable(bad), null, bad);
+  assert.equal(outName('a.png'), 'a.png');
+  assert.equal(outName('studio/hollow4/close-01.jpg'), 'studio/hollow4/close-01.jpg');
+  for (const bad of ['../a.png', 'a/b/c/d.png', 'a.exe', 'studio/../../x.png']) assert.equal(outName(bad), null, bad);
+  assert.equal(inside(ROOT, '../outside'), null);
+});
+
+test('the studio server serves fresh, saves where it may, refuses the rest', async () => {
+  const out = await mkdtemp(path.join(os.tmpdir(), 'studio-out-'));
+  const server = createStudioServer({ out });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const page = await fetch(`${base}/tools/studio/index.html`);
+    assert.equal(page.status, 200);
+    assert.equal(page.headers.get('cache-control'), 'no-store');
+    const ok = await fetch(`${base}/api/out?name=${encodeURIComponent('studio/test/a.txt')}`, { method: 'POST', body: 'hello' });
+    assert.equal(ok.status, 200);
+    assert.equal(await readFile(path.join(out, 'studio', 'test', 'a.txt'), 'utf8'), 'hello');
+    const no = await fetch(`${base}/api/save?path=${encodeURIComponent('src/world/world.js')}`, { method: 'POST', body: 'x' });
+    assert.equal(no.status, 403);
+    // (removing: only its own data; a file that isn't there is simply not there)
+    const gone = await fetch(`${base}/api/remove?path=${encodeURIComponent('src/world/world.js')}`, { method: 'POST' });
+    assert.equal(gone.status, 403);
+    const none = await (await fetch(`${base}/api/remove?path=${encodeURIComponent('src/data/layouts/zz-not-a-map.js')}`, { method: 'POST' })).json();
+    assert.equal(none.ok, true);
+    assert.equal(none.removed, false);
+    const ping = await (await fetch(`${base}/api/ping`)).json();
+    assert.equal(ping.ok, true);
+  } finally {
+    server.close();
+    await rm(out, { recursive: true, force: true });
+  }
+});
+
+test("every tool in the studio's registry exists, with its own id", () => {
+  const dir = path.join(ROOT, 'tools', 'studio', 'plugins');
+  const reg = readFileSync(path.join(dir, 'index.js'), 'utf8');
+  const files = [...reg.matchAll(/from '\.\/([\w-]+)\.js'/g)].map((m) => m[1]);
+  assert.ok(files.length >= 5);
+  const ids = new Set();
+  for (const f of files) {
+    const p = path.join(dir, `${f}.js`);
+    assert.ok(existsSync(p), `${f}.js exists`);
+    const src = readFileSync(p, 'utf8');
+    const id = src.match(/\bid: '([\w-]+)'/)?.[1];
+    assert.ok(id, `${f}.js has an id`);
+    assert.ok(!ids.has(id), `${id} is used once`);
+    ids.add(id);
+    assert.match(src, /\bname: '/, `${f}.js has a name`);
+  }
+});

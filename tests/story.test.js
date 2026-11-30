@@ -36,11 +36,11 @@ test('the story chains from Mira at level 1 to the Crystal King, every step real
   for (const id of ids) assert.ok(ids.filter((o) => QUESTS[o].prereq === id).length <= 1, `${id} branches`);
   // Every step is a card, a line, or staging (world/director.js) that names real people and known
   // emotes and bursts.
-  const STAGING = ['walkin', 'cutin', 'title', 'cam', 'walk', 'face', 'jump', 'emote', 'say', 'wait', 'fade', 'flash', 'shake', 'fx', 'spawn', 'leave', 'act', 'mood', 'free', 'spot', 'ride', 'trip', 'place', 'wind', 'night', 'perform', 'expr', 'together',
+  const STAGING = ['walkin', 'cutin', 'title', 'cam', 'walk', 'face', 'jump', 'emote', 'say', 'wait', 'fade', 'flash', 'shake', 'fx', 'spawn', 'leave', 'act', 'mood', 'free', 'spot', 'ride', 'trip', 'place', 'wind', 'night', 'perform', 'expr', 'together', 'ring', 'eyes',
     // A scene's own cast and sets (world/cast.js).
     'set', 'cast', 'show', 'hide', 'peek', 'pose', 'carry', 'crown', 'sprout', 'slump', 'flag', 'play', 'dress', 'duck', 'toss', 'blow', 'sound', 'music', 'amb'];
   const EMOTES = ['!', '?', 'heart', 'note', 'sweat', 'anger', 'zzz', 'sparkle', 'idea'];
-  const BURSTS = ['sparkle', 'hearts', 'petals', 'leaves', 'wind', 'confetti', 'spores', 'dust', 'rubble', 'notes', 'china', 'bubbles', 'ink', 'gears', 'pages', 'starfall', 'sparks', 'caramel', 'crumbs', 'shout', 'feathers', 'coins', 'shells', 'clouds'];
+  const BURSTS = ['sparkle', 'hearts', 'petals', 'leaves', 'wind', 'confetti', 'spores', 'dust', 'rubble', 'notes', 'china', 'bubbles', 'ink', 'gears', 'pages', 'starfall', 'sparks', 'caramel', 'crumbs', 'shout', 'feathers', 'owldown', 'coins', 'shells', 'clouds'];
   // People, and monsters (a boss acts in its own entrance); only people step in and out.
   // (And whoever the scene casts for itself, from the step that casts them on: world/cast.js.)
   let cast = new Set();
@@ -69,6 +69,9 @@ test('the story chains from Mira at level 1 to the Crystal King, every step real
     else if (st.fx && st.at !== undefined) assert.ok(actor(st.at), `a burst on a real actor: ${st.at}`);
     for (const k of ['spawn', 'leave']) if (st[k] !== undefined) assert.ok(st[k] === 'player' || NPCS[st[k]] || cast.has(st[k]), `${k} names a real person: ${st[k]}`);
     if (st.spot) assert.ok(actor(st.spot), `spot follows a real actor: ${st.spot}`);
+    // (a room's bell rung: some strokes, a beat apart, heard where it hangs: world/director.js)
+    if (st.eyes) assert.ok(MOBS[st.eyes], `eyes in the dark are a real monster's: ${st.eyes}`);
+    if (st.ring) assert.ok((st.n ?? 2) >= 1 && (st.gap ?? 1) > 0 && (st.x === undefined || Number.isFinite(st.x)), 'a bell rung a real number of strokes');
     if (Array.isArray(st.cam)) for (const w of st.cam) assert.ok(actor(w), `cam frames a real actor: ${w}`);
     if (typeof st.to === 'string') assert.ok(actor(st.to), `to a real person: ${st.to}`);
     if (st.emote) assert.ok(EMOTES.includes(st.kind ?? '!'), `a known emote: ${st.kind}`);
@@ -181,9 +184,10 @@ test('the close-up scenes ask only for faces their characters have', async () =>
   const { TWIN_FACES } = await import('../src/render/twins/head.js');
   const { MG_FACES } = await import('../src/render/hostess/head.js');
   const { FACES: CH_FACES } = await import('../src/render/chanterelle/head.js');
+  const { FACES: NQ_FACES } = await import('../src/render/nightquill/head.js');
   const { FACE_STYLES } = await import('../src/render/hero.js');
   const { sayMouth } = await import('../src/ui/closeup.js');
-  const OWN = { velvet: VV_FACES, waltzrondo: TWIN_FACES.rondo, waltzminuet: TWIN_FACES.minuet, marigold: MG_FACES, chanterelle: CH_FACES };
+  const OWN = { velvet: VV_FACES, waltzrondo: TWIN_FACES.rondo, waltzminuet: TWIN_FACES.minuet, marigold: MG_FACES, chanterelle: CH_FACES, nightquill: NQ_FACES };
   const all = new Set([...FACE_STYLES, ...Object.values(OWN).flat()]);
   for (const id of CLOSEUP_SCENES) {
     assert.ok(SCENES[id], `a close-up scene is a scene: ${id}`);

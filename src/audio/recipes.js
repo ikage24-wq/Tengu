@@ -643,6 +643,9 @@ const R = {
   windChime: { db: -27, vary: 3, max: 1, gap: 2000, room: true, layers: [{ seq: 'E7:120 B6:160 G7:200 D7:300', synth: 'bell', tail: 1600 }] },
   // Towns: far-off chatter (muffled voices), and the town bell now and then.
   chatter: { db: -33, vary: 18, max: 2, gap: 400, layers: [{ wave: 'tri', arp: [520, 610, 560, 650, 580, 540], arpStep: 75, vib: [6, 3], env: { a: 10, s: 400, d: 80 }, lpf: [1700] }] },
+  // Warden Nightquill's curfew bell over the Watch Loft's door (2026-11-30, her entrance): a deep brass
+  // stroke, its hum left ringing in the rafters.
+  curfewBell: { db: -9, vary: 1, max: 3, gap: 300, room: true, layers: [{ rec: 'bell', rate: 0.62, len: 2600 }, { wave: 'sine', f0: 131, overtones: [2.4, 0.35], env: { a: 4, s: 200, d: 2200 }, db: -10 }] },
   townBell: { db: -26, vary: 2, max: 1, gap: 8000, room: true, layers: [{ rec: 'bell', rate: 0.75 }] },
   // Folk bell-ringers clanging through the carnival far off; ice creaking far off in the snow.
   bellRingers: { db: -30, vary: 2, max: 1, gap: 20000, layers: [{ rec: 'bell', rate: 0.9 }] },

@@ -66,6 +66,7 @@ import { tickCoop, coopHit, pqKill } from './coop.js';
 import { DISH_BY_ID } from '../data/cooking.js';
 import { serveFeast } from './coop-life.js';
 import { onStoryMap, tickStory, storyLock, spawnAllowed } from './story.js';
+import { madeFxSounds } from './madefx.js';
 
 const INVULN = 1.2;
 const REGEN_EVERY = 1;
@@ -1210,7 +1211,10 @@ export function updateWorld(world, dt, input) {
 
   // ----- Visual timers -----
   for (const f of world.fx) {
+    const was = f.t;
     f.t += dt;
+    // (an effect made in Tengu Studio: its sounds on their frames)
+    if (f.kind === 'made') madeFxSounds(world, f, was, f.t);
     // An effect carried along with the hero (the Paladin's wall of light as she rushes).
     if (f.follow) {
       f.dir = world.body.facing;

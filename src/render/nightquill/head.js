@@ -219,6 +219,13 @@ const EXPR = {
   pleased: { closed: 'happy', mouth: 'smile', brow: 0.4, blush: 0.75 },
   hurt: { closed: 'hurt', mouth: 'grit', brow: 1, blush: 0.4 },
   dizzy: { closed: 'dizzy', mouth: 'wave', brow: 0.6, blush: 0.4 },
+  // (fast asleep on her feet, her entrance: lids shut in soft sagging curves, a little open-mouthed snore)
+  asleep: { closed: 'sleep', mouth: 'small', brow: 0.15, blush: 0.6 },
+  // (her entrance, 2026-11-30: one eye opened to check, the way owls do, the other still shut; peering over her
+  // glasses; smug and heavy-lidded as she puts the light out)
+  peek: { eye: { lid: 0.06, lidL: 1, wide: 1.05, ik: 0.9, lift: 0.1 }, mouth: 'small', brow: 0.5, blush: 0.5 },
+  peer: { eye: { lid: 0.34, lift: 0.16, bot: 0.24, ik: 0.92 }, mouth: 'small', brow: -0.7, blush: 0.4 },
+  smug: { eye: { lid: 0.56, bot: 0.16 }, mouth: 'smile', brow: -0.25, blush: 0.65 },
 };
 export const FACES = Object.keys(EXPR);
 const EYES = [[-9.2, -1], [9.2, 1]];
@@ -353,6 +360,10 @@ function closedEye(P, x, y, o, kind) {
   const L = T.LASH;
   if (kind === 'happy') {
     P.stroke(cr([[x - o * w * 0.5, y + 1.6], [x, y - 2.4], [x + o * w * 0.5, y + 1.6]], false, 5), L, 1.4);
+  } else if (kind === 'sleep') {
+    // (asleep: the lid shut in a soft sagging curve, its lashes resting at the outer corner)
+    P.stroke(cr([[x - o * w * 0.5, y - 0.2], [x - o * w * 0.1, y + 2], [x + o * w * 0.48, y + 0.6]], false, 5), L, 1.35);
+    P.stroke(cr([[x + o * w * 0.44, y + 0.8], [x + o * w * 0.62, y + 2.2]], false, 2), rgba(L, 0.8), 0.8);
   } else if (kind === 'squint') {
     // (a yawn: screwed shut, the lids pressed into soft arcs)
     P.stroke(cr([[x - o * w * 0.5, y - 0.6], [x - o * w * 0.1, y + 0.8], [x + o * w * 0.45, y + 0.2]], false, 5), L, 1.4);
@@ -572,7 +583,7 @@ export function faceBones(st, q, t, dt) {
   const blink = bt < 0.28 ? Math.sin((bt / 0.28) * Math.PI) : 0;
   const lidGoal = (base) => clamp(base + (1 - base) * Math.max(shut, blink * (1 - shut)), 0, 1);
   const B = {
-    lid: [sp('lidL', lidGoal(eo.lid ?? 0), 260, 0.8), sp('lidR', lidGoal(eo.lid ?? 0), 260, 0.8)],
+    lid: [sp('lidL', lidGoal(eo.lidL ?? eo.lid ?? 0), 260, 0.8), sp('lidR', lidGoal(eo.lidR ?? eo.lid ?? 0), 260, 0.8)],
     bot: [sp('botL', eo.bot ?? 0, 120), sp('botR', eo.bot ?? 0, 120)],
     lift: [sp('liftL', eo.lift ?? 0, 120), sp('liftR', eo.lift ?? 0, 120)],
     wide: sp('wide', eo.wide ?? 1, 140, 0.6),
@@ -581,7 +592,8 @@ export function faceBones(st, q, t, dt) {
     shutKind: ex.closed ?? st.fbShutKind ?? 'happy',
   };
   if (ex.closed) st.fbShutKind = ex.closed;
-  const lk = eo.look ?? [0, 0];
+  // (a pose can steer her gaze: q.look, [x, y] in eye widths, + right and down)
+  const lk = q.look ?? eo.look ?? [0, 0];
   const g = Math.floor((t + 1.3) / 3.4);
   B.look = [sp('lookX', lk[0] + Math.sin(g * 12.9898) * 0.12, 140, 0.75), sp('lookY', lk[1] + Math.sin(g * 78.233) * 0.05, 140, 0.75)];
   const b = ex.brow ?? 0;
@@ -692,7 +704,7 @@ export function facePiece(name, blink = false, say = null) {
     const kind = blink ? 'down' : ex.closed;
     for (const [x, o] of EYES) {
       if (kind) closedEye(P, x, EYE_Y, o, kind);
-      else openEye(P, head, x, EYE_Y, o, ex.eye);
+      else openEye(P, head, x, EYE_Y, o, { ...ex.eye, lid: (o < 0 ? ex.eye?.lidL : ex.eye?.lidR) ?? ex.eye?.lid });
     }
     brows(P, head, ex.brow);
     // a small soft nose: a shade on its shadow side, a tip of light (the beak tried 2026-11-29 was reverted:

@@ -36,6 +36,8 @@ import { drawBrambleBack, drawBrambleGround } from './brambletunnels/index.js';
 import { drawRootGateBack, drawRootGateGround } from './rootgate/index.js';
 import { drawKitchenBack, drawKitchenGround } from './kitchengarden/index.js';
 import { drawLoftBack, drawLoftGround } from './watchloft/index.js';
+// (a room dressed in Tengu Studio: its own pieces, light and life, in three passes: render/roomsheet.js)
+import { drawRoomPass } from './roomsheet.js';
 import { drawFarRoom, drawFarWhaleRoom, drawMidRoom } from './rooms.js';
 import { levelRange } from '../world/routes.js';
 import { pineArt, stoneLampArt, smallToriiArt, pagodaArt, bambooArt, reedArt, snowTuftArt, chimeArt } from './regions.js';
@@ -1001,6 +1003,12 @@ function butterflyArt(color, frame) {
 // Where a map's little bugs live: each one has a home spot over a surface (the ground or a ledge,
 // picked by its width, never a drifting cloud), in world space, so it stays put as you walk past.
 const bugHomes = new WeakMap();
+// Forgets what's worked out here from a map's layout (where its little critters live, which decorations stand
+// back from a ledge), so a layout edited in Tengu Studio shows at once.
+export function forgetLayout(map) {
+  bugHomes.delete(map);
+  setBackCache.delete(map);
+}
 function bugHome(map, i) {
   let list = bugHomes.get(map);
   if (!list) {
@@ -5806,6 +5814,7 @@ export function drawSceneFront(ctx, map, cam, width, height, time) {
   if (t.painted === 'town') drawPaintedTownFront(ctx, t, cam, width, height, time);
   if (t.painted === 'canyon') drawCanyonFront(ctx, map, cam, width, height, time);
   drawDrift(ctx, t, cam, width, height, time, 'front');
+  drawRoomPass(ctx, map, cam, width, height, time, 'front');
 }
 
 // Everything behind the characters.
@@ -5995,6 +6004,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
   backdrop(ctx);
   drawDrift(ctx, t, cam, width, height, time, 'back');
   drawDeco(ctx, map, cam, width, time, 'behind', air);
+  drawRoomPass(ctx, map, cam, width, height, time, 'back');
   for (const hook of BEHIND_GROUND) hook(ctx, map, cam, width, time);
   drawTerrain(ctx, theme, map, cam, width, height, time);
   drawDeco(ctx, map, cam, width, time, 'ground');
@@ -6003,6 +6013,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
   drawLedges(ctx, t, theme, map, cam, width, height, time);
   drawDeco(ctx, map, cam, width, time, 'ledges');
   drawProps(ctx, t, map, cam, width, time);
+  drawRoomPass(ctx, map, cam, width, height, time, 'mid');
   drawRopes(ctx, map, cam, time);
   drawMovers(ctx, map, cam, width, height, time);
   drawPortals(ctx, map, cam, time, nearPortalId, routePortalId);

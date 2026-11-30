@@ -528,7 +528,8 @@ function runner(world, step) {
     let t = 0;
     if (step.move === 'attack') m.attackAt = world.now + (c.clock ?? 0);
     // (Any move, for a rig that acts it out itself.)
-    m.cine.act = { move: step.move, at: world.now + (c.clock ?? 0), dur };
+    // (`hold`: a rig that acts the move out keeps its last frame that much longer, until its next move)
+    m.cine.act = { move: step.move, at: world.now + (c.clock ?? 0), dur, hold: step.hold ?? 0 };
     // (Handing something over: the rig holds it out, then lets it go, e.g. Prismaris's clock.)
     if (step.move === 'give') m.cine.gave = world.now + (c.clock ?? 0);
     // (Given something to hold: Prismaris's little star of his own.)
@@ -584,6 +585,42 @@ function runner(world, step) {
       return u >= 1;
     };
   }
+  // A room's bell rung (the Watch Loft's curfew bell, render/watchloft): `n` strokes `gap` apart, the bell
+  // swinging out to each stroke, then dying away to the end of `dur`; each stroke heard (`sound`, panned to
+  // `x`). The swing is kept on the map (`bellSwing`, radians) for the room to draw.
+  if (step.ring) {
+    const n = step.n ?? 2;
+    const gap = step.gap ?? 1;
+    const dur = Math.max(step.dur ?? 0, n * gap + 1.4);
+    let t = 0;
+    let struck = 0;
+    return (dt, skip) => {
+      t = skip ? dur : t + dt;
+      while (!skip && struck < n && t >= (struck + 0.25) * gap) {
+        world.juice.push({ type: 'scene', name: step.sound ?? 'curfewBell', x: step.x ?? null });
+        struck++;
+      }
+      const rise = Math.min(1, t / (gap * 0.25));
+      const fall = t < n * gap ? 1 : Math.max(0, 1 - (t - n * gap) / (dur - n * gap));
+      world.map.bellSwing = t >= dur ? 0 : (step.amp ?? 0.34) * rise * fall * fall * Math.sin((t / gap) * Math.PI * 2);
+      return t >= dur;
+    };
+  }
+  // Eyes in the dark (Warden Nightquill's lights out): two big owl eyes glowing gold where a monster's are, over
+  // the scene's fade, with one slow blink; `y` how far above its feet they sit, `gap` how far apart.
+  if (step.eyes) {
+    const m = mobActor(world, step.eyes);
+    if (!m) return () => true;
+    const dur = step.dur ?? 2.2;
+    c.eyes = { x: m.x + (m.dir ?? 1) * (step.dx ?? 1.5), y: m.y - (step.y ?? 91), gap: step.gap ?? 6.5, t: 0, dur };
+    return (dt, skip) => {
+      if (!c.eyes) return true;
+      c.eyes.t = skip ? dur : c.eyes.t + dt;
+      if (c.eyes.t < dur) return false;
+      c.eyes = null;
+      return true;
+    };
+  }
   if (step.spot !== undefined) {
     const from = c.spot?.a ?? 0;
     const to = step.spot ? 1 : 0;
@@ -616,7 +653,7 @@ function runner(world, step) {
 
 // A burst of little things at a point: drawn by the cutscene window.
 function burst(c, kind, x, y, n) {
-  const count = n ?? (kind === 'wind' ? 10 : kind === 'confetti' ? 24 : kind === 'spores' ? 22 : kind === 'rubble' ? 16 : kind === 'notes' ? 8 : kind === 'bubbles' ? 14 : kind === 'ink' ? 26 : kind === 'gears' ? 14 : kind === 'pages' ? 14 : kind === 'starfall' ? 18 : kind === 'sparks' ? 16 : kind === 'caramel' ? 18 : kind === 'crumbs' ? 16 : kind === 'shout' ? 4 : kind === 'feathers' ? 10 : kind === 'coins' ? 16 : kind === 'shells' ? 16 : kind === 'clouds' ? 8 : 12);
+  const count = n ?? (kind === 'wind' ? 10 : kind === 'confetti' ? 24 : kind === 'spores' ? 22 : kind === 'rubble' ? 16 : kind === 'notes' ? 8 : kind === 'bubbles' ? 14 : kind === 'ink' ? 26 : kind === 'gears' ? 14 : kind === 'pages' ? 14 : kind === 'starfall' ? 18 : kind === 'sparks' ? 16 : kind === 'caramel' ? 18 : kind === 'crumbs' ? 16 : kind === 'shout' ? 4 : kind === 'feathers' || kind === 'owldown' ? 10 : kind === 'coins' ? 16 : kind === 'shells' ? 16 : kind === 'clouds' ? 8 : 12);
   if (kind === 'shout') {
     // Rings of sound going out one after another.
     for (let k = 0; k < count; k++) c.bursts.push({ kind, x, y, t: -k * 0.18, life: 0.7, seed: k, vx: 0, vy: 0 });
@@ -638,7 +675,7 @@ function burst(c, kind, x, y, n) {
     const a = (k / count) * Math.PI * 2 + Math.random() * 0.4;
     const sp = kind === 'wind' ? 90 + Math.random() * 40 : 30 + Math.random() * 40;
     c.bursts.push({
-      kind, x, y, t: 0, life: kind === 'sparks' ? 0.4 + Math.random() * 0.3 : kind === 'wind' ? 1.2 : kind === 'spores' || kind === 'notes' || kind === 'bubbles' || kind === 'ink' ? 1.6 + Math.random() * 0.8 : 1 + Math.random() * 0.6, seed: Math.random() * 10,
+      kind, x, y, t: 0, life: kind === 'sparks' ? 0.4 + Math.random() * 0.3 : kind === 'owldown' ? 2 + Math.random() * 0.9 : kind === 'wind' ? 1.2 : kind === 'spores' || kind === 'notes' || kind === 'bubbles' || kind === 'ink' ? 1.6 + Math.random() * 0.8 : 1 + Math.random() * 0.6, seed: Math.random() * 10,
       vx: kind === 'wind' ? sp * (k % 2 ? 1 : -1) * 0.8 : Math.cos(a) * sp * (kind === 'sparks' ? 3 : kind === 'caramel' || kind === 'crumbs' || kind === 'coins' || kind === 'shells' ? 1.6 : 1),
       vy: kind === 'wind' ? -10 + Math.random() * 20 : Math.sin(a) * sp * (kind === 'sparks' ? 3 : 1) - (kind === 'petals' || kind === 'leaves' ? 10 : kind === 'caramel' || kind === 'crumbs' || kind === 'coins' || kind === 'shells' ? 90 : 30),
     });
@@ -654,6 +691,17 @@ export function tickCine(world, dt, { skip = false } = {}) {
   if (!sc) return;
   world.cine ??= (startCine(world), world.cine);
   const c = world.cine;
+  // (On its first tick the monsters on the map come to a stand: the world is still while a scene plays, so a
+  // step caught halfway would hold all through it, legs apart (Warden Nightquill's entrance, the player,
+  // 2026-11-30). The scene walks them itself when they should move (`walk`).)
+  if (!c.settled) {
+    c.settled = true;
+    for (const m of world.mobs ?? []) {
+      if (m.state !== 'walk') continue;
+      m.state = 'idle';
+      m.vx = 0;
+    }
+  }
   if (c.fast && !skip) dt *= 3;
   c.bg = c.bg.filter((r) => !r(dt, skip));
   const step = SCENES[sc.id]?.[sc.i];
@@ -688,9 +736,9 @@ export function tickCine(world, dt, { skip = false } = {}) {
     if (p.t < 0) continue;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    p.vx = p.kind === 'feathers' ? p.vx * 0.95 + Math.sin(p.t * 5 + p.seed) * 3 : p.kind === 'notes' || p.kind === 'bubbles' ? Math.sin(p.t * 4 + p.seed) * 14 : p.kind === 'ink' ? p.vx * 0.94 : p.vx * (p.kind === 'dust' ? 0.93 : 0.97);
+    p.vx = p.kind === 'feathers' || p.kind === 'owldown' ? p.vx * 0.95 + Math.sin(p.t * 5 + p.seed) * 3 : p.kind === 'notes' || p.kind === 'bubbles' ? Math.sin(p.t * 4 + p.seed) * 14 : p.kind === 'ink' ? p.vx * 0.94 : p.vx * (p.kind === 'dust' ? 0.93 : 0.97);
     // Spores drift up and away; petals and leaves flutter down; the rest fall.
-    p.vy = p.kind === 'coins' || p.kind === 'shells' ? p.vy + 280 * dt : p.kind === 'clouds' ? p.vy * 0.94 : p.kind === 'feathers' ? p.vy + (14 - p.vy) * Math.min(1, 3 * dt) : p.kind === 'sparks' ? p.vy + 120 * dt : p.kind === 'caramel' || p.kind === 'crumbs' ? p.vy + 260 * dt : p.kind === 'starfall' ? p.vy : p.kind === 'pages' ? p.vy * 0.95 + 10 * dt : p.kind === 'gears' ? p.vy + 200 * dt : p.kind === 'notes' ? -18 : p.kind === 'bubbles' ? -26 : p.kind === 'ink' ? p.vy * 0.94 : p.kind === 'china' ? p.vy + 260 * dt : p.kind === 'rubble' ? p.vy + 300 * dt : p.kind === 'dust' ? p.vy * 0.9 : p.kind === 'wind' ? p.vy * 0.95 : p.kind === 'spores' ? p.vy * 0.96 - 8 * dt : p.vy + (p.kind === 'petals' || p.kind === 'leaves' ? 14 : 60) * dt;
+    p.vy = p.kind === 'coins' || p.kind === 'shells' ? p.vy + 280 * dt : p.kind === 'clouds' ? p.vy * 0.94 : p.kind === 'feathers' ? p.vy + (14 - p.vy) * Math.min(1, 3 * dt) : p.kind === 'owldown' ? p.vy + (9 - p.vy) * Math.min(1, 2.4 * dt) : p.kind === 'sparks' ? p.vy + 120 * dt : p.kind === 'caramel' || p.kind === 'crumbs' ? p.vy + 260 * dt : p.kind === 'starfall' ? p.vy : p.kind === 'pages' ? p.vy * 0.95 + 10 * dt : p.kind === 'gears' ? p.vy + 200 * dt : p.kind === 'notes' ? -18 : p.kind === 'bubbles' ? -26 : p.kind === 'ink' ? p.vy * 0.94 : p.kind === 'china' ? p.vy + 260 * dt : p.kind === 'rubble' ? p.vy + 300 * dt : p.kind === 'dust' ? p.vy * 0.9 : p.kind === 'wind' ? p.vy * 0.95 : p.kind === 'spores' ? p.vy * 0.96 - 8 * dt : p.vy + (p.kind === 'petals' || p.kind === 'leaves' ? 14 : 60) * dt;
   }
   c.bursts = c.bursts.filter((p) => p.t < p.life);
   if (c.flash) {

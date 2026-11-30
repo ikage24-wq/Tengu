@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Tengu Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="studio.css" />
+</head>
+<body>
+<header id="top">
+  <div class="brand">Tengu <b>Studio</b></div>
+  <select id="map" title="Open a map or dungeon room"></select>
+  <button id="mode" class="btn main" title="Play the map with your keys, or come back to editing (F8)">Play (F8)</button>
+  <span class="sep"></span>
+  <button id="fit" class="btn" title="The whole map in view (F)">Fit</button>
+  <button id="one" class="btn" title="Zoom 100%: the game's own size (1)">1:1</button>
+  <button id="two" class="btn" title="Zoom 200%: close up (2)">2×</button>
+  <span id="zoom" class="dim">100%</span>
+  <span class="sep"></span>
+  <label class="chk" title="Let the scene's own life run: swaying, flickering, drifting (L)"><input type="checkbox" id="live" /> Animate</label>
+  <label class="chk" title="Run the world: monsters and the other players act (no one presses your keys)"><input type="checkbox" id="sim" /> Simulate</label>
+  <label class="chk" title="The HUD over the view, to see what it covers (H, at 100%)"><input type="checkbox" id="hud" /> HUD</label>
+  <span class="sep"></span>
+  <button id="undo" class="btn" disabled title="Undo (Ctrl+Z)">Undo</button>
+  <button id="redo" class="btn" disabled title="Redo (Ctrl+Y)">Redo</button>
+  <span class="grow"></span>
+  <span id="status" class="dim"></span>
+  <span id="coords" class="dim mono"></span>
+  <span id="server" class="dot" title="Studio server"></span>
+</header>
+<nav id="rail"></nav>
+<main id="stage"><canvas id="view" tabindex="0"></canvas></main>
+<aside id="panel"><h2 id="paneltitle"></h2><div id="panelbody"></div></aside>
+<footer id="logwrap"><button id="logtoggle" class="btn tiny" title="The studio's log: what it did, what went wrong">Log</button><div id="log"></div></footer>
+<script type="module">
+import { boot } from './core/studio.js';
+boot().catch((e) => {
+  document.body.insertAdjacentHTML('beforeend', `<pre class="crash">The studio couldn't start:\n${e.stack ?? e}</pre>`);
+  console.error(e);
+});
+</script>
+</body>
+</html>

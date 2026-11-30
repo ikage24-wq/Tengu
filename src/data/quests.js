@@ -9,6 +9,9 @@
 // the slot and level). `variant` gives it a color ('roll' picks one).
 import { STORY_QUESTS } from './story.js';
 import { QUEST_SCENES } from './scenes.js';
+// (quests edited in Tengu Studio: data/edits/)
+import { applyEdits } from './edits/apply.js';
+import { QUEST_EDITS } from './edits/quests.js';
 
 export const QUESTS = {
   // Dawnlight Isle, the tutorial (Kuro; world/tutorial.js).
@@ -657,7 +660,7 @@ export const QUESTS = {
   },
   rowan_scout: {
     id: 'rowan_scout', name: 'Scout the Roost', giver: 'rowan', minLevel: 38, prereq: 'rowan_rope',
-    text: "The way to the Starlit Terrace goes right through the Windsock Roost in the Sky Garden. Could you go up first? Climb to the high ledges where they nest and drive off 15 Windsock Albatrosses, so it's safe. And tell me how high it is. Honestly. No. Don't tell me. Tell me a bit.",
+    text: "The way to the Starlit Terrace goes right through the Windsock Roost in the Sky Garden. Could you go up first? Climb to the high ledges where they nest and drive off 15 Windsock Albatrosses, so it's safe. And tell me how high it is. Honestly. No. Don't tell me. Tell me a bit. Oh! And if they drop feathers, keep them. Eight would be nice. I'll explain later. It's a brave thing.",
     objectives: [{ type: 'visit', map: 'sky', above: 500, place: 'the high ledges of the Windsock Roost' }, { type: 'kill', mob: 'windbird', count: 15 }],
     rewards: { exp: 130000, gold: 3000, items: [] },
   },
@@ -692,7 +695,7 @@ export const QUESTS = {
   },
   celeste_kite: {
     id: 'celeste_kite', name: 'A Star in a Kite', giver: 'celeste', minLevel: 42, prereq: 'celeste_pillow',
-    text: "I dreamed a star got caught in a Sky Seahorse's curly tail on Starfall Heights, and the Sky Seahorses wouldn't let it go. If it's true... could you go and see? And free it? 12 of them should be enough to make the rest let go. I'd come, but I'd fall asleep on the way. Twice.",
+    text: "I dreamed a star got caught in a Sky Seahorse's curly tail on Starfall Heights, and the Sky Seahorses wouldn't let it go. If it's true... could you go and see? And free it? 12 of them should be enough to make the rest let go. I'd come, but I'd fall asleep on the way. Twice. Oh, and any Sky Silk you see up there, keep it. I dreamed I'd need ten.",
     objectives: [{ type: 'visit', map: 'starfall' }, { type: 'kill', mob: 'kiterider', count: 12 }],
     rewards: { exp: 170000, gold: 3400, items: [] },
   },
@@ -992,3 +995,7 @@ export const QUESTS = {
 Object.assign(QUESTS, STORY_QUESTS);
 // Cutscenes for the side quests that matter most (data/scenes.js).
 for (const [id, scenes] of Object.entries(QUEST_SCENES)) QUESTS[id].scenes = scenes;
+
+// Quests edited in Tengu Studio's data editor (docs/studio.md, "Data"; data/edits/quests.js), laid over the
+// quests above, last.
+applyEdits(QUESTS, QUEST_EDITS);

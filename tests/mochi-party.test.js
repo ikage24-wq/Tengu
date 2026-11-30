@@ -151,6 +151,8 @@ test('a party race on the Grand Tour: a friend picks their way at the river fork
     net.deliver();
     assert.equal(B.map.id, 'mrace_tour');
     const forkLeg = A.map.race.legs.findIndex((l) => l.alt);
+    // (where the fork is: the river's near bank, at the end of the leg before it)
+    const forkAt = A.map.race.legs[forkLeg - 1].to;
     const before = Boolean(A.race.racers[1].alt?.[forkLeg]);
     let flipped = false;
     let luckSeen = false;
@@ -158,8 +160,8 @@ test('a party race on the Grand Tour: a friend picks their way at the river fork
       net.as('A', (w) => updateWorld(w, 1 / 60, keys()));
       net.deliver();
       const you = B.race?.racers[1];
-      // (Near the fork, Bea presses Down once.)
-      const press = !flipped && you && B.race.phase === 'run' && you.x > 1500 && you.x < 2080;
+      // (Near the fork, before the river, Bea presses Down once.)
+      const press = !flipped && you && B.race.phase === 'run' && you.x > forkAt - 540 && you.x < forkAt - 20;
       if (press) flipped = true;
       net.as('B', (w) => updateWorld(w, 1 / 60, keys(press ? ['ArrowDown'] : [])));
       net.deliver();

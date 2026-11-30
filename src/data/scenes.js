@@ -1375,6 +1375,85 @@ export const HOLLOW_BOSS_SCENES = {
     { wait: 0.6 },
     { cam: 'player', dur: 0.7 },
   ],
+  // Warden Nightquill, staged (2026-11-30, her own entrance in the Watch Loft: "Curfew"; her acting remade the
+  // same day, the player: "the boss posing is so bad and doesnt fit her personality": she's lazy, so she moves as
+  // little as she can, and only bursts into motion when startled). The loft dark, the moon in the knothole, her
+  // logbook open at its one line; she's fast asleep on her feet, her head tipped onto her crook. The curfew bell:
+  // DONG, and she only stirs, snuggling back in; DONG again, and one eye opens to check, then the other; she
+  // startles, glasses knocked crooked, fumbles her crook and catches it, then shakes out her feathers, pushes her
+  // glasses up and stands tall as if she'd been awake all along: HOO-- WHO goes there?! Her head goes round to
+  // look behind her, not at the group in front; her lantern held out at arm's length, she shuffles closer and
+  // leans right into the hero's face. The scolding (hand on hip, the crook pointed at her QUIET HOURS sign, two
+  // foot taps), a moment's loneliness hugging her crook under the moon, a yawn too big to finish a stretch for;
+  // and Lights. OUT.: she blows her lantern out like a candle, and in the dark only her two gold eyes glow, and
+  // blink. (Her rig acts it all out by name: render/nightquill/index.js, snooze onward.)
+  hollow_nightquill: [
+    { act: 'nightquill', move: 'snooze', dur: 600, async: true },
+    { walkin: true },
+    { together: [{ mood: 'nightquill', as: 'sleep' }, { face: 'nightquill', to: 'player' }, { cam: 'nightquill', up: 26, dur: 1.8 }, { emote: 'nightquill', kind: 'zzz', dur: 3.2 }] },
+    { who: null, text: 'The Watch Loft. Moonlight through the great knothole. On the watch desk, a logbook lies open at one line: Visitors: none. Ever.' },
+    { together: [{ emote: 'nightquill', kind: 'zzz', dur: 2.6 }, { emote: 'player', kind: '?', dur: 1.2 }] },
+    { who: null, text: 'And at her post, leaning on her crook, the warden keeps her watch. Eyes shut. Snoring softly.' },
+    // the first stroke: she only stirs
+    { cam: { x: 190, y: 352 }, dur: 1.1 },
+    { ring: true, n: 1, gap: 1.2, x: 112, async: true },
+    { wait: 0.3 },
+    { together: [{ fx: 'shout', at: { x: 112, y: 346 } }, { shake: 2, dur: 0.35 }] },
+    { wait: 0.5 },
+    { cam: 'nightquill', up: 26, dur: 0.6 },
+    { act: 'nightquill', move: 'stir', dur: 2.4 },
+    { act: 'nightquill', move: 'snooze', dur: 600, async: true },
+    { together: [{ emote: 'nightquill', kind: 'zzz', dur: 1.6 }, { emote: 'player', kind: 'sweat', dur: 1.4 }] },
+    // the second: one eye, then the other
+    { cam: { x: 190, y: 352 }, dur: 0.8 },
+    { ring: true, n: 1, gap: 1.2, x: 112, amp: 0.42, async: true },
+    { wait: 0.3 },
+    { together: [{ fx: 'shout', at: { x: 112, y: 346 } }, { shake: 3, dur: 0.4 }] },
+    { wait: 0.4 },
+    { cam: 'nightquill', up: 30, dur: 0.5 },
+    { act: 'nightquill', move: 'peek', dur: 3, hold: 1 },
+    // the startle, the fumble, and pretending she was awake all along
+    { act: 'nightquill', move: 'jolt', dur: 2.2, hold: 2, async: true },
+    { together: [{ mood: 'nightquill', as: 'surprised' }, { emote: 'nightquill', kind: '!', dur: 1 }, { fx: 'owldown', at: 'nightquill', top: true, n: 12 }, { shake: 3, dur: 0.3 }] },
+    { wait: 1.9 },
+    { act: 'nightquill', move: 'compose', dur: 3, hold: 3 },
+    { cutin: 'nightquill', face: 'hoot', line: 'Hoo-- WHO goes there?!', dur: 1.6 },
+    // the search: her head goes round, the wrong way; the lantern held out; closer; right into your face
+    { together: [{ act: 'nightquill', move: 'swivel', dur: 3.4 }, { cam: ['player', 'nightquill'], up: 18, dur: 1 }, { emote: 'player', kind: 'sweat', dur: 2 }] },
+    { act: 'nightquill', move: 'lanternout', dur: 3, hold: 30, async: true },
+    { wait: 0.8 },
+    { walk: 'nightquill', to: 'player', gap: 104, speed: 34 },
+    { act: 'nightquill', move: 'leanin', dur: 2.6, hold: 30, async: true },
+    { wait: 1.45 },
+    { together: [{ spot: 'player', r: 64, dur: 0.35 }, { emote: 'player', kind: '!', dur: 0.9 }, { jump: 'player', height: 10 }, { emote: 'nightquill', kind: '!', dur: 0.9 }] },
+    { wait: 0.6 },
+    { who: 'nightquill', text: '...Oh. Visitors. At this hour.', mood: 'surprised', feel: 'alert', react: 'nervous' },
+    { spot: null, dur: 0.5 },
+    { title: 'nightquill', epithet: 'The Sleepy Sentinel', sub: 'The Watch Loft', dur: 2.8 },
+    // the scolding
+    { act: 'nightquill', move: 'scold', dur: 4, hold: 30, async: true },
+    { wait: 2 },
+    { who: 'nightquill', text: 'That bell was CURFEW. Quiet hours, dusk to dawn. It says so on the sign.', mood: 'angry', feel: 'stern', react: 'nervous' },
+    { who: 'player', text: "Sorry! We're only passing through, to help Gnarlroot sleep.", feel: 'nervous', react: 'peer' },
+    { who: 'nightquill', text: "He's asleep ALREADY. I've seen to it. Every night. On my own.", mood: 'angry', feel: 'stern', react: 'hmph' },
+    // a quiet moment under the moon
+    { together: [{ act: 'nightquill', move: 'lonely', dur: 5, hold: 30 }, { cam: 'nightquill', up: 40, dur: 1.6 }] },
+    { who: 'nightquill', text: 'Everyone else left, you know. Somebody had to stay up.', mood: 'sad', feel: 'drowsy', react: 'sad' },
+    // a yawn too big to finish a stretch for
+    { act: 'nightquill', move: 'halfyawn', dur: 3.4, hold: 1, async: true },
+    { wait: 1.9 },
+    { who: 'nightquill', text: "Two hundred years of 'Visitors: none.' And now... hoo-aaaah...", mood: 'sad', feel: 'yawn', react: 'nervous' },
+    { together: [{ act: 'nightquill', move: 'compose', dur: 2.4, hold: 30 }, { cam: ['player', 'nightquill'], up: 18, dur: 0.8 }] },
+    { who: 'nightquill', text: "...now I'll have to WRITE something. In INK.", mood: 'angry', feel: 'stern', react: 'shock' },
+    // Lights. OUT.
+    { cutin: 'nightquill', face: 'smug', line: 'Lights... OUT.', dur: 1.5 },
+    { act: 'nightquill', move: 'blowout', dur: 2.6, hold: 10, async: true },
+    { cam: 'nightquill', up: 40, dur: 0.7 },
+    { wait: 0.95 },
+    { fade: 'out', to: 0.97, color: '#06030c', dur: 0.3 },
+    { eyes: 'nightquill', dur: 2.4 },
+    { together: [{ fade: 'in', dur: 0.9 }, { cam: 'player', dur: 0.9 }] },
+  ],
   // Gnarlroot, staged: the camera rises up the old tree, dozing; Elder Yomogi, tangled in his roots,
   // explains he's in the middle of a sentence; he opens his eyes and says his next word. Very slowly.
   hollow_gnarl: [
@@ -1431,7 +1510,7 @@ const SAKURA_CAST = { kind: 'mochi', seed: SAKURA.seed, size: 'grown', name: 'El
 // on their own patterns, lip-sync, cut-ins (`cutin`), title cards (`title`), and the group walking in
 // together for a boss's entrance (`walkin`). A line's `feel` is the speaker's face for it, `react` the
 // listener's.
-export const CLOSEUP_SCENES = new Set(['manor_twins', 'manor_velvet', 'manor_marigold', 'manor_freed', 'hollow_chanterelle']);
+export const CLOSEUP_SCENES = new Set(['manor_twins', 'manor_velvet', 'manor_marigold', 'manor_freed', 'hollow_chanterelle', 'hollow_nightquill']);
 
 export const MANOR_SCENES = {
   manor_results: [

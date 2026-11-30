@@ -13,6 +13,10 @@
 import { sprite, blit } from '../pixel.js';
 import { springStep } from '../animator.js';
 import { limb } from './critter.js';
+// (moves made in Tengu Studio's animation editor, data: data/moves/)
+import { MOVES } from '../../data/moves/index.js';
+// (how loose parts swing, set in Tengu Studio: a channel's spring over the rig's own)
+import { SPRING_EDITS } from '../../data/moves/springs/index.js';
 
 export const TAU = Math.PI * 2;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -68,6 +72,61 @@ export function spring(st, name, goal, k, c, dt) {
 // A kick to a spring's speed (a hit knocking the head back).
 export function kick(st, name, dv) {
   if (st[name]) st[name].v += dv;
+}
+
+// ---------- Moves made in the studio ----------
+// A move made in Tengu Studio's animation editor (data/moves/): channel goals keyed in time, eased between
+// keys (each key's `ease` is how it's reached). Played on a monster by m.dataMove = { name, at } (at: when it
+// began, on the world's clock): its goals are laid over the rig's own pose, blended in and out, and still go
+// through the rig's springs, so a made move keeps the rig's weight, overshoot and follow-through.
+export const EASES = {
+  smooth,
+  linear: (u) => clamp(u, 0, 1),
+  out: easeOut,
+  in: easeIn,
+  hold: (u) => (u < 1 ? 0 : 1),
+  // (a little past and back: a light bounce into the key)
+  back: (u) => {
+    const v = clamp(u, 0, 1) - 1;
+    return 1 + 2.6 * v ** 3 + 1.6 * v ** 2;
+  },
+};
+// A move's channel goals and face at time t: { ch, face }.
+export function sampleMove(mv, t) {
+  const keys = mv.keys ?? [];
+  if (!keys.length) return { ch: {}, face: null };
+  if (mv.loop && mv.len > 0) t = ((t % mv.len) + mv.len) % mv.len;
+  let i = keys.findIndex((k) => k.t > t);
+  if (i < 0) i = keys.length;
+  const k0 = keys[Math.max(0, i - 1)];
+  const k1 = keys[Math.min(keys.length - 1, i)];
+  const span = k1.t - k0.t;
+  const u = span > 0 ? (EASES[k1.ease] ?? smooth)((t - k0.t) / span) : 1;
+  const ch = {};
+  for (const name of new Set([...Object.keys(k0.ch ?? {}), ...Object.keys(k1.ch ?? {})])) {
+    const a = k0.ch?.[name];
+    const b = k1.ch?.[name];
+    ch[name] = a == null ? b : b == null ? a : a + (b - a) * u;
+  }
+  return { ch, face: (u < 0.5 ? k0.face ?? k1.face : k1.face ?? k0.face) ?? null };
+}
+// The rig's goals with a made move playing on it laid over them (the move dropped once it's over).
+function withMove(m, a, goals) {
+  const mv = m.dataMove ? m.dataMove.data ?? MOVES[m.def?.id]?.[m.dataMove.name] : null;
+  if (!mv) return goals;
+  const t = (a.now ?? 0) - (m.dataMove.at ?? 0);
+  const out = mv.loop ? Infinity : (mv.len ?? 1) + 0.3;
+  if (t > out) {
+    m.dataMove = null;
+    return goals;
+  }
+  if (t < 0) return goals;
+  const { ch, face } = sampleMove(mv, t);
+  const w = smooth(Math.min(t / 0.15, (out - t) / 0.3));
+  const g = { ...goals };
+  for (const [k, v] of Object.entries(ch)) g[k] = (g[k] ?? v) + (v - (g[k] ?? v)) * w;
+  if (face && w > 0.5) a.face = face;
+  return g;
 }
 
 // Blends pose objects of numbers: sum of pose * weight over the weights given.
@@ -255,8 +314,9 @@ export function makeRig(spec) {
       // (`fastNow(m, a)`: the rig's own moves outside an attack, a jump or a dodge, snap as hard.)
       const fast = a.ph.strike > 0 || a.ph.antic > 0.8 || Boolean(spec.fastNow?.(m, a));
       const S = {};
+      const edits = SPRING_EDITS[m.def?.id];
       const sp = (name, goal, def) => {
-        let [k, c] = spec.springs?.[name] ?? def;
+        let [k, c] = edits?.[name] ?? spec.springs?.[name] ?? def;
         // (`walkStiff`: a walk's beats come quicker than a soft idle spring can follow, which
         // flattened every bounce and arm swing; those channels stiffen as the walk takes over.)
         const ws = spec.walkStiff?.[name];
@@ -267,8 +327,15 @@ export function makeRig(spec) {
         const f = fast && spec.fast?.includes(name);
         S[name] = spring(st, name, goal, f ? Math.max(k, 800) : k, f ? Math.max(c, 44) : c, dt);
       };
-      for (const [name, goal] of Object.entries(spec.pose(m, a))) sp(name, goal, [220, 20]);
+      // (Tengu Studio's animation editor, dev only, for the monsters it's working on: its own goals over the
+      // pose (still sprung, as the game would move it), channels set outright after the springs (onion skins,
+      // stills), and every part's place told back. Nothing for any other monster.)
+      const H = globalThis.__tenguRig?.get(m);
+      let goals = withMove(m, a, spec.pose(m, a));
+      if (H?.goals) goals = H.goals(goals, m, a) ?? goals;
+      for (const [name, goal] of Object.entries(goals)) sp(name, goal, [220, 20]);
       if (spec.follow) for (const [name, goal] of Object.entries(spec.follow(S, a))) sp(name, goal, [90, 7]);
+      if (H?.exact) Object.assign(S, H.exact(S, m, a) ?? {});
       // Each part's place: its parent's, then moved to `at` and turned by `rot` (and, for a soft
       // layer, by its own swing).
       const mats = {};
@@ -292,6 +359,7 @@ export function makeRig(spec) {
       const look = { flash: a.flash, alpha: a.alpha, soft: Boolean(spec.soft) };
       ctx.save();
       if (a.flip) ctx.scale(-1, 1);
+      if (H?.seen) H.seen({ spec, S, matOf, a, base: ctx.getTransform() });
       // (The live extras under and over the parts fade with the body, as it dies or appears.)
       const fade = clamp(look.alpha ?? 1, 0, 1);
       if (spec.under) {

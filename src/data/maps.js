@@ -13,6 +13,8 @@
 
 import { SWEETHEARTS } from './sweethearts.js';
 import { climb, lay, settleSpots, clearArrivals } from './climb.js';
+// (layouts edited in Tengu Studio, laid over the maps last: data/layouts/)
+import { LAYOUTS } from './layouts/index.js';
 import { MOBS } from './mobs.js';
 import { SPOTS } from './fishing.js';
 import { SPOT, NODES } from './gathering.js';
@@ -1144,7 +1146,8 @@ Object.assign(MAPS, {
     ropes: [],
     portals: [
       { id: 'west', x: 40, y: 480, to: 'trainfield', toPortal: 'east' },
-      { id: 'boat', x: 1180, y: 480, to: 'sprout', toPortal: 'start', label: 'Boat to Sprout Village' },
+      // (One way, as meant: the tutorial island is left once and for all.)
+      { id: 'boat', x: 1180, y: 480, to: 'sprout', toPortal: 'start', label: 'Boat to Sprout Village', oneWay: true },
     ],
     npcs: [{ id: 'kuro', x: 760 }],
     deco: [['crates', 220], ['barrels', 420], ['lighthouse', 1240]],
@@ -3522,3 +3525,7 @@ for (const h of Object.values(SWEETHEARTS)) {
   };
 }
 
+// Layouts edited in Tengu Studio (docs/studio.md; data/layouts/<map>.js): a map's edited platforms, ropes,
+// doors, spawns, spots, springs, lamps, ground line or size, laid over everything above, last, so what the
+// studio shows is what the game plays.
+for (const [id, L] of Object.entries(LAYOUTS)) if (MAPS[id] && L?.set) Object.assign(MAPS[id], structuredClone(L.set));

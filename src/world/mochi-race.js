@@ -168,8 +168,17 @@ const JUMP_CHEER = 5;
 export const JUMP_PHASE = { pre: 0.08, land: 0.12, stumble: 0.42 };
 // (A fall: it meets the bar at `hit`, is face down on the far side by `down`, back on its feet at
 // `up`, all from the start of its jump; cheered while it's down, the getting up goes `quick` times
-// as fast.)
-export const FALL = { hit: 0.3, down: 0.54, up: 1.83, quick: 1.8 };
+// as fast. Back up, still a little dizzy, it shakes it off and gets going again from a standstill,
+// `shake` of its speed back a second: a fall costs it, so a Mochi that jumps higher is the quicker.)
+export const FALL = { hit: 0.3, down: 0.54, up: 1.83, quick: 1.8, shake: 0.45 };
+// (How fast it gets back up to speed after a trip: its speed's share back a second. After a toe
+// caught on a bar it's slowed right down and finds its stride again more slowly, `CLIP`: a clipped
+// bar costs a little, so even a master's last few points of Fly count.)
+const RAMP_RATE = 1.8;
+const CLIP = { from: 0.2, rate: 1.2 };
+// A hurdle's bar in a race at `rank` (data/mochi-race.js RACE_RANKS `bars`): the course's own height, set
+// for the rank's jumpers. The drawing stands it at this height too (render/race.js).
+export const barOf = (leg, rank) => Math.round(leg.h * (RACE_RANKS[rank]?.bars ?? 1));
 // Its jump at hurdle `leg`: how high (world px), how it goes, and how far it takes off before it.
 function jumpOf(R, r, leg, course) {
   const s = r.rec.stats;
@@ -178,8 +187,11 @@ function jumpOf(R, r, leg, course) {
   const rng = seededRandom(Math.floor(r.seed * 1000) + idx * 131 + 7);
   const cheered = R.clock < (r.cheerUntil ?? 0);
   const H = JUMP_H[tier] * (r.m.size === 'baby' ? 0.85 : 1) + (rng() * 2 - 1) * JUMP_LUCK + (cheered ? JUMP_CHEER : 0);
-  const margin = H - leg.h;
-  const outcome = margin >= 3 ? 'clear' : margin >= -4 ? 'clip' : 'fall';
+  const margin = H - barOf(leg, R.rank);
+  // (Short by a little, a toe catches; by more, over it goes. The first two, the low ones, never knock anyone
+  // down: a weak jumper is safe there, whatever its luck.)
+  const first = course.legs.slice(0, idx).filter((l) => l.kind === 'hurdle').length < 2;
+  const outcome = margin >= 3 ? 'clear' : margin >= -2 || first ? 'clip' : 'fall';
   return { tier, H, outcome, cheered, idx, T: JUMP_T[tier] };
 }
 const takeoffOf = (r) => Math.max(30, r.m.speed || runSpeed(r.rec.stats.run.points)) * (JUMP_PHASE.pre + JUMP_T[styleOf(r.rec.stats.fly.points)] / 2);
@@ -446,7 +458,7 @@ function stepLuck(R, r, course, leg) {
   r.luckKind = next.kind;
   if (next.kind === 'trip') {
     r.stunUntil = R.clock + LUCK.trip;
-    Object.assign(r, { rampAt: r.stunUntil, rampFrom: 0.2 });
+    Object.assign(r, { rampAt: r.stunUntil, rampFrom: 0.2, rampRate: RAMP_RATE });
     r.m.action = { name: 'sig_clumsy', t0: null };
   } else r.windUntil = R.clock + LUCK.wind;
 }
@@ -554,7 +566,7 @@ function stepRacer(R, r, dt, course, map) {
       const run = (wading ? WADE + runSpeed(s.run.points) * 0.05 : runSpeed(s.run.points) * hill) * (leg.slow ?? 1);
       const worn = Math.min(TIRED_MAX, TIRED_SLOW * (course.drag ?? 1) * bar);
       // (Picking itself up after a fall, a stumble or a trip, it gets back up to speed over a moment.)
-      const ramp = r.rampAt != null && C > r.rampAt ? Math.min(1, r.rampFrom + (C - r.rampAt) * 1.8) : 1;
+      const ramp = r.rampAt != null && C > r.rampAt ? Math.min(1, r.rampFrom + (C - r.rampAt) * (r.rampRate ?? RAMP_RATE)) : 1;
       const v = (run * (1 - worn) + Math.min(run, PLOD) * worn) * pace * wob * boost * ramp * Math.min(1, GETAWAY[0] + C * GETAWAY[1]);
       const end = runEnd(course, r);
       r.x = Math.min(end, r.x + v * dt);
@@ -833,7 +845,7 @@ function stepRacer(R, r, dt, course, map) {
             r.jump = null;
             m.action = null;
             // (Back up to speed smoothly, not all at once.)
-            Object.assign(r, { rampAt: C, rampFrom: j.outcome === 'clip' ? 0.35 : 0.85 });
+            Object.assign(r, { rampAt: C, rampFrom: j.outcome === 'clip' ? CLIP.from : 0.85, rampRate: j.outcome === 'clip' ? CLIP.rate : RAMP_RATE });
             nextLeg(course, r);
           }
         } else {
@@ -848,7 +860,7 @@ function stepRacer(R, r, dt, course, map) {
           if (e >= FALL.up) {
             r.jump = null;
             m.action = null;
-            Object.assign(r, { rampAt: C, rampFrom: 0.2 });
+            Object.assign(r, { rampAt: C, rampFrom: 0, rampRate: FALL.shake });
             nextLeg(course, r);
           }
         }

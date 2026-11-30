@@ -2351,8 +2351,12 @@ const HAIR_MARKS = {
   blossom: [0, 72, 144, 216, 288].map((a) => F(E(23 + Math.cos(((a - 90) * Math.PI) / 180) * 2.2, 6.6 + Math.sin(((a - 90) * Math.PI) / 180) * 2.2, 1.8, 1.8, '#ff8ab0')))
     .concat([F(E(23, 6.6, 1, 1, '#c8305a')), F(E(22.6, 6.2, 0.4, 0.4, '#fff3c4'))]),
 };
-const GOLD_FLAKES = [[10, 4.2, 0.2], [19.4, 3, -0.4], [23.6, 8.4, 0.5], [7, 10, -0.2], [14.2, 6.4, 0.3]].flatMap(([x, y, t]) => [
-  F(T([[x - 1, y - 0.4 + t], [x + 0.2, y - 0.9], [x + 1.1, y + 0.2 - t], [x - 0.2, y + 0.8]], '#f2c94c')), F(T([[x - 0.5, y - 0.3], [x + 0.2, y - 0.6], [x + 0.4, y - 0.1]], '#fff3b0'))]);
+// (Flakes of gold leaf, big enough to read as leaf on a Mochi, not specks: 2026-11-30.)
+const GOLD_FLAKES = [[10, 4.6, 0.2], [18.6, 3.6, -0.4], [7.4, 9.6, -0.2], [14.4, 7, 0.3]].flatMap(([x, y, t]) => {
+  const k = 1.6;
+  const p = (dx, dy) => [x + dx * k, y + dy * k];
+  return [F(T([p(-1, -0.4 + t), p(0.2, -0.9), p(1.1, 0.2 - t), p(-0.2, 0.8)], '#f2c94c')), F(T([p(-0.5, -0.3), p(0.2, -0.6), p(0.4, -0.1)], '#fff3b0'))];
+});
 
 // ---------- What the hero draws ----------
 

@@ -1,0 +1,164 @@
+// Tengu Studio's server (dev only, on this machine only: it listens on 127.0.0.1). It serves the game's folder
+// fresh every time, with no caching, so an edited module is never stale in the studio (the old stage pages ran
+// on a plain Python server and kept showing old code). And it lets the studio save:
+//   POST /api/save?path=<file>   an edit, into the game's own data, only under SAVE_ROOTS (never code)
+//   POST /api/remove?path=<file> one of those saved files, gone (a layout put back to the map's own)
+//   POST /api/out?name=<file>    a picture, clip or report, into the outbox (the player's tv folder)
+//   GET  /api/ls?dir=<folder>    a folder's files, for the asset browser
+//   GET  /api/outls?dir=<folder> an outbox folder's files (saved playtests)
+//   GET  /api/ping               who's serving what
+//   GET  /out/<file>             what's in the outbox (the studio previews what it saved)
+// Start it from the launch config "studio", or: node tools/studio/server.mjs --port 8790 --out C:/Users/admin/tv
+// (docs/studio.md has the whole studio: its parts, its plugins and how to add one.)
+
+import http from 'node:http';
+import { readFile, writeFile, mkdir, readdir, stat, unlink } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
+// Where an edit may be saved (the studio's own data; code is only ever changed by hand).
+export const SAVE_ROOTS = ['src/data/rooms', 'src/data/layouts', 'src/data/pieces', 'src/data/moves', 'src/data/fx', 'src/data/scenes', 'src/data/fights', 'src/data/edits', 'src/data/studio', 'docs/studio'];
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.cjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+};
+
+// A path inside `base`, or null if it tries to leave it.
+export function inside(base, rel) {
+  const p = path.resolve(base, '.' + path.sep + String(rel ?? '').replace(/^[/\\]+/, ''));
+  return p === base || p.startsWith(base + path.sep) ? p : null;
+}
+// May the studio save to this game path? (a file under one of SAVE_ROOTS, with a sensible name)
+export function savable(rel) {
+  const clean = String(rel ?? '').replace(/\\/g, '/').replace(/^\/+/, '');
+  if (!/^[\w./-]+$/.test(clean) || clean.includes('..')) return null;
+  if (!SAVE_ROOTS.some((r) => clean.startsWith(r + '/'))) return null;
+  if (!/\.(js|json|md)$/.test(clean)) return null;
+  return inside(ROOT, clean);
+}
+// A file name for the outbox: a plain name, in up to two plain folders (studio/hollow4/close-01.jpg).
+export function outName(name) {
+  const clean = String(name ?? '').replace(/\\/g, '/');
+  return /^([\w-]+\/){0,2}[\w.() -]+\.(png|jpg|jpeg|webp|mp4|webm|json|txt|md|html)$/i.test(clean) && !clean.includes('..') ? clean : null;
+}
+
+const body = (req) =>
+  new Promise((res, rej) => {
+    const parts = [];
+    req.on('data', (d) => parts.push(d));
+    req.on('end', () => res(Buffer.concat(parts)));
+    req.on('error', rej);
+  });
+const send = (res, code, data, type = 'application/json; charset=utf-8') => {
+  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+  res.end(typeof data === 'string' || Buffer.isBuffer(data) ? data : JSON.stringify(data));
+};
+
+export function createStudioServer({ out }) {
+  const OUT = path.resolve(out);
+  return http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url, 'http://localhost');
+      const p = decodeURIComponent(url.pathname);
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST', 'Access-Control-Allow-Headers': '*' });
+        return res.end();
+      }
+      if (p === '/api/ping') return send(res, 200, { ok: true, root: ROOT, out: OUT, saveRoots: SAVE_ROOTS });
+      if (p === '/api/save' && req.method === 'POST') {
+        const file = savable(url.searchParams.get('path'));
+        if (!file) return send(res, 403, { ok: false, why: 'the studio only saves its own data (' + SAVE_ROOTS.join(', ') + ')' });
+        const data = await body(req);
+        await mkdir(path.dirname(file), { recursive: true });
+        await writeFile(file, data);
+        return send(res, 200, { ok: true, path: path.relative(ROOT, file).replace(/\\/g, '/'), bytes: data.length });
+      }
+      if (p === '/api/remove' && req.method === 'POST') {
+        const file = savable(url.searchParams.get('path'));
+        if (!file) return send(res, 403, { ok: false, why: 'the studio only removes its own data (' + SAVE_ROOTS.join(', ') + ')' });
+        const had = await stat(file).catch(() => null);
+        if (had) await unlink(file);
+        return send(res, 200, { ok: true, path: path.relative(ROOT, file).replace(/\\/g, '/'), removed: Boolean(had) });
+      }
+      if (p === '/api/out' && req.method === 'POST') {
+        const name = outName(url.searchParams.get('name'));
+        if (!name) return send(res, 400, { ok: false, why: 'a plain file name ending in a picture, clip or report type' });
+        const data = await body(req);
+        const file = inside(OUT, name);
+        if (!file) return send(res, 400, { ok: false });
+        await mkdir(path.dirname(file), { recursive: true });
+        await writeFile(file, data);
+        return send(res, 200, { ok: true, name, bytes: data.length });
+      }
+      if (p === '/api/ls') {
+        const dir = inside(ROOT, url.searchParams.get('dir') ?? '');
+        if (!dir) return send(res, 403, { ok: false });
+        const names = await readdir(dir, { withFileTypes: true });
+        return send(res, 200, { ok: true, files: names.filter((d) => !d.name.startsWith('.')).map((d) => ({ name: d.name, dir: d.isDirectory() })) });
+      }
+      if (p === '/api/outls') {
+        const dir = inside(OUT, url.searchParams.get('dir') ?? '');
+        if (!dir) return send(res, 403, { ok: false });
+        const names = await readdir(dir, { withFileTypes: true }).catch(() => []);
+        return send(res, 200, { ok: true, files: names.filter((d) => !d.name.startsWith('.')).map((d) => ({ name: d.name, dir: d.isDirectory() })) });
+      }
+      if (p.startsWith('/out/')) {
+        const name = outName(p.slice(5));
+        const file = name && inside(OUT, name);
+        if (!file) return send(res, 404, 'not found', 'text/plain');
+        const data = await readFile(file);
+        return send(res, 200, data, TYPES[path.extname(name).toLowerCase()] ?? 'application/octet-stream');
+      }
+      if (p === '/' || p === '/studio' || p === '/studio/') {
+        res.writeHead(302, { Location: '/tools/studio/' });
+        return res.end();
+      }
+      let file = inside(ROOT, p);
+      if (!file) return send(res, 403, 'no', 'text/plain');
+      let st = await stat(file).catch(() => null);
+      if (st?.isDirectory()) {
+        file = path.join(file, 'index.html');
+        st = await stat(file).catch(() => null);
+      }
+      if (!st) return send(res, 404, 'not found: ' + p, 'text/plain');
+      return send(res, 200, await readFile(file), TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream');
+    } catch (e) {
+      return send(res, 500, { ok: false, why: String(e?.message ?? e) });
+    }
+  });
+}
+
+// Run directly: node tools/studio/server.mjs --port 8790 --out <outbox folder>
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const arg = (k, d) => {
+    const i = process.argv.indexOf('--' + k);
+    return i > 0 ? process.argv[i + 1] : d;
+  };
+  const port = Number(arg('port', 8790));
+  const out = arg('out', path.join(ROOT, 'out'));
+  createStudioServer({ out }).listen(port, '127.0.0.1', () => {
+    console.log(`Tengu Studio on http://localhost:${port}/tools/studio/  (game: ${ROOT}, outbox: ${path.resolve(out)})`);
+  });
+}

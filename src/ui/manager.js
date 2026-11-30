@@ -5,6 +5,8 @@ import { drawDecorate, toggleDecorate, decorating, canDecorate } from './decorat
 import { drawQuestFx } from './questfx.js';
 import { button, text } from './kit.js';
 import { settings } from '../core/settings.js';
+// (windows placed in Tengu Studio's screen editor: data/edits/ui.js)
+import { UI_EDITS } from '../data/edits/ui.js';
 import { editingLayout, toggleLayoutEditor, drawLayoutEditor } from './layout.js';
 import { drawDateHud } from './dates.js';
 import { VW } from '../input.js';
@@ -131,6 +133,8 @@ export function createUiState() {
     const p = settings.windowPos?.[key];
     if (p) Object.assign(win, { x: Math.max(0, Math.min(600, p.x)), y: Math.max(8, Math.min(330, p.y)), moved: true, min: Boolean(p.min) });
   }
+  // (where each window first opens, as placed in Tengu Studio's screen editor)
+  for (const [k, v] of Object.entries(UI_EDITS)) if (state.windows[k]) Object.assign(state.windows[k], v);
   return state;
 }
 

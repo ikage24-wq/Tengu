@@ -231,49 +231,65 @@ function hillsMap() {
   });
 }
 
-// The Grand Mochi Course: the meadow, the lake, a climbing wall, a glide off the top over the
-// clouds, and home over the hills. Everything.
+// The Grand Mochi Course: the festival pond, the drum tower, a glide off its far side over the clouds, and home
+// over a hill. Everything, each about as much as the next.
 // (Its redraw, 2026-11-13: a summer festival at dusk, render/courseart.js 'course:matsuri':
 // fireworks over a far town, lantern strings, lit stalls, floating lanterns on the pond, the yagura
 // drum tower to climb with a drummer on top, a ramp off the far tower, a firework as yours takes
 // off, a giant lantern at the finish, sparkler sparks over the podium.)
+// (Laid out again 2026-11-30, the player's choice: it had been mostly running, so a Mochi that only ran beat
+// one good at everything. The pond is wider now, the tower taller, the cloud field longer, the running
+// shorter and tiring (Long Hill Run's tiring): Tengu Studio's race balance has every stat counting about the
+// same here, and a Mochi good at everything beating every one-stat Mochi, the race as long as it was.)
+// (A bank down into the water and one up out of it, `dir` 1 going in, -1 coming out, `bed` deep.)
+const bankOf = (x, G, dir, bed = 80) => [[0, 0], [12, 20], [28, 42], [56, 62], [100, 76], [150, bed]].map(([dx, dy]) => [x + dir * dx, G + Math.min(dy, bed)]);
 function grandMap() {
-  const T = [[0, 520], [700, 520], [712, 540], [728, 562], [756, 582], [800, 596], [850, 600], [1050, 600], [1100, 596], [1144, 582], [1172, 562], [1188, 540], [1200, 520], [1450, 520], [1450, 360], [1800, 360], [1800, 520], [2350, 520], [2550, 470], [2700, 462], [2850, 520], [3500, 520]];
+  const G = 520;
+  const TOP = 280;
+  const T = [[0, G], ...bankOf(540, G, 1), ...bankOf(1280, G, -1).reverse(), [1380, G], [1380, TOP], [1540, TOP], [1540, G], [2040, G], [2120, G - 30], [2200, G - 34], [2270, G - 8], [2300, G], [2920, G]];
   // (The lanterns' light at dusk, for the night's lamps: one in the middle of each lantern string's
   // span, the stalls', a couple on the pond, the tower's, the giant lantern's.)
   const lamps = [];
-  for (const [from, to] of [[250, 610], [1580, 1700], [2280, 2640]]) {
+  for (const [from, to] of [[250, 520], [2040, 2300]]) {
     for (let a = from; a + 120 <= to; a += 120) lamps.push({ x: a + 60, y: (groundAtX(T, a) + groundAtX(T, a + 120)) / 2 - 64, c: '#ffc890' });
   }
-  lamps.push({ x: 456, y: 478, c: '#ffd6a0' }, { x: 582, y: 478, c: '#ffd6a0' }, { x: 860, y: 510, c: '#ffd090' }, { x: 1060, y: 510, c: '#ffd090' }, { x: 1420, y: 430, c: '#ffc890' }, { x: 3050, y: 398, c: '#ffb090' });
+  lamps.push({ x: 126, y: 478, c: '#ffd6a0' }, { x: 446, y: 478, c: '#ffd6a0' }, { x: 760, y: 510, c: '#ffd090' }, { x: 1060, y: 510, c: '#ffd090' }, { x: 1350, y: 400, c: '#ffc890' }, { x: 2470, y: 398, c: '#ffb090' });
   return courseMap('mrace_grand', 'Grand Mochi Course', {
     dusk: 0.35, lamps,
-    width: 3500, sky: 'matsuri', ground: 'festground', skyline: 'course:matsuri',
+    width: 2920, sky: 'matsuri', ground: 'festground', skyline: 'course:matsuri',
     look: { aerial: 0.55, clouds: false, groundArt: 'matsuri', edges: 'matsuri', face: 'moon', festival: true, wallArt: 'matsuri', launchArt: 'matsuri', bar: 'lantern', calm: true, sparks: true, kicks: ['#ffd75e', '#ff8fb0', '#8fd3ff', '#c8e8b0'], petals: ['#ffd75e', '#fff4c0', '#ff9aa8', '#ffffff'] },
     terrain: T,
-    water: [{ x1: 700, x2: 1200, y: 520, kind: 'dusk', lilies: false, reeds: false }],
+    water: [{ x1: 540, x2: 1280, y: G, kind: 'dusk', lilies: false, reeds: false }],
     pieces: [
-      ['mr_chochin', 250, { to: 690 }], ['mr_starter', 322, 0], ['mr_yatai', 430, 0], ['mr_yatai', 556, 1],
-      ['mr_fans', 1325, 0], ['mr_wall', 1450, { top: 360, bottom: 520 }], ['mr_taiko', 1540, 0], ['mr_chochin', 1580, { to: 1700 }], ['mr_fans', 1640, 1],
-      ['mr_yaguraR', 1800, { top: 360, bottom: 520 }], ['mr_clouds', 1800, { w: 400 }], ['mr_launch', 1798],
-      ['mr_chochin', 2280, { to: 2640 }], ['mr_squad', 2580, 0], ['mr_bigchochin', 3050, 0],
+      ['mr_yatai', 100, 1], ['mr_chochin', 250, { to: 520 }], ['mr_starter', 322, 0], ['mr_yatai', 420, 0],
+      ['mr_fans', 1325, 0], ['mr_wall', 1380, { top: TOP, bottom: G }], ['mr_taiko', 1460, 0],
+      ['mr_yaguraR', 1540, { top: TOP, bottom: G }], ['mr_clouds', 1540, { w: 480 }], ['mr_launch', 1538],
+      ['mr_chochin', 2040, { to: 2300 }], ['mr_fans', 2110, 1], ['mr_squad', 2235, 0], ['mr_bigchochin', 2470, 0],
     ],
-    race: course(240, 2900, [{ kind: 'run', to: 700 }, { kind: 'swim', to: 1200, y: 520 }, { kind: 'run', to: 1450 }, { kind: 'climb', x: 1450, from: 520, to: 360 }, { kind: 'run', to: 1798 }, { kind: 'glide' }, { kind: 'run', to: 2900 }], [[1800, 2200]]),
+    race: {
+      ...course(240, 2320, [{ kind: 'run', to: 540 }, { kind: 'swim', to: 1280, y: G }, { kind: 'run', to: 1380 }, { kind: 'climb', x: 1380, from: G, to: TOP }, { kind: 'run', to: 1538 }, { kind: 'glide' }, { kind: 'run', to: 2320 }], [[1540, 2020]]),
+      tire: 1.3, drag: 3.2,
+    },
   });
 }
 
 // The Mochi Grand Tour: the longest race of all, five parts in a day, each through its own arch
-// with its name on a sign, under its own sky (the backdrop eases from one to the next): Blossom
-// Meadow in the pink of the morning, past the big swing tree; Lily River, a long
-// swim; Cotton Cliffs in the warm afternoon, up two walls to a high meadow where a hot-air balloon
-// floats; off the edge into Sunset Clouds, a long glide over the fluff; and Lantern Hills at dusk,
-// rolling home under strings of lights to the finish. Everything, and Stamina most of all.
+// with its name on a sign, under its own sky (the backdrop eases from one to the next): Castle
+// Town in the pink of the morning, through its gate; The Moat, a long swim (or the boardwalk beside
+// it); Castle Walls in the warm afternoon, up two high walls to the keep; Over the Keep, off its
+// edge into the sunset, a long glide over the cloud; and The Royal Road at dusk, home under strings
+// of lights to the finish. Everything, and Stamina most of all.
+// (Laid out again 2026-11-30, the player's choice: it had been mostly running at an easy pace, so a sprinter
+// won it, not the Mochi with the stamina for a whole day. Now the walls are higher and the keep's glide
+// longer, the moat and the running shorter, and the running tiring (harder than Long Hill Run's): a tireless
+// Mochi wins it, then one good at everything (Tengu Studio's race balance), the race as long as it was. The
+// whole course sits lower in its map, so the keep stands where it did on the screen.)
 const TOUR_PARTS = [
   { from: 0, name: 'Castle Town', icon: 'door', color: '#d8304a' },
-  { from: 2000, name: 'The Moat', icon: 'drop', color: '#3a9a8e' },
-  { from: 3480, name: 'Castle Walls', icon: 'shield', color: '#9a90a8' },
-  { from: 4400, name: 'Over the Keep', icon: 'feather', color: '#f07a6a' },
-  { from: 5880, name: 'The Royal Road', icon: 'crown', color: '#e0b040' },
+  { from: 940, name: 'The Moat', icon: 'drop', color: '#3a9a8e' },
+  { from: 2130, name: 'Castle Walls', icon: 'shield', color: '#9a90a8' },
+  { from: 2530, name: 'Over the Keep', icon: 'feather', color: '#f07a6a' },
+  { from: 3880, name: 'The Royal Road', icon: 'crown', color: '#e0b040' },
 ];
 const TOUR_SKIES = [
   { sky: ['#ffd0e2', '#ffe6e0', '#fff8f0'], far: '#d4ecc8', mid: '#e2f2d4', midTrim: '#bfe0ac' },
@@ -283,47 +299,49 @@ const TOUR_SKIES = [
   { sky: ['#3e3480', '#8a62b0', '#ffaea0'], far: '#8e7cbc', mid: '#a894c8', midTrim: '#8470b4', stars: true, face: 'moon', glow: 1 },
 ];
 function tourMap() {
-  const G = 760;
-  const V = 840;
-  const poles = [5960, 6250, 6560, 6880, 7190, 7520, 7840, 8150];
+  const G = 1020;
+  const TOP1 = 740;
+  const TOP2 = 460;
+  const V = 1020;
+  const poles = [3970, 4200, 4430, 4660, 4890];
   return courseMap('mrace_tour', 'Mochi Grand Tour', {
-    width: 8900, height: 960, sky: 'meadow', ground: 'kingroad', skyline: 'course:kingdom',
+    width: 5640, height: 1220, sky: 'meadow', ground: 'kingroad', skyline: 'course:kingdom',
     look: { aerial: 0.55, clouds: false, groundArt: 'kingdom', edges: 'kingdom', festival: true, wallArt: 'kingdom', launchArt: 'kingdom', bar: 'scroll', calm: true, confetti: true, kicks: ['#d8304a', '#ffd75e', '#ffffff', '#3a6ad8'], petals: ['#d8304a', '#ffd75e', '#ff8a9a', '#ffffff', '#ffe8a8'] },
     // (Its ground changes with it: the town's cobbled road, the moat's sandy bank and bed, the
     // castle's cut stone up top, the evening meadow home; each change hidden under water, at a wall
     // or at a cliff.)
-    grounds: [{ from: 0, ...GROUNDS.kingroad }, { from: 2190, ...GROUNDS.lakeshore }, { from: 3700, ...GROUNDS.kingstone }, { from: 4560, ...GROUNDS.kingdusk }],
+    grounds: [{ from: 0, ...GROUNDS.kingroad }, { from: 1130, ...GROUNDS.lakeshore }, { from: 2240, ...GROUNDS.kingstone }, { from: 2680, ...GROUNDS.kingdusk }],
     zones: TOUR_PARTS.map((p, i) => ({ name: p.name, from: p.from, color: p.color, look: TOUR_SKIES[i] })),
     terrain: [
-      // Blossom Meadow: little rises, a flat green for the big tree.
-      [0, G], [420, G], [600, G - 14], [800, G - 6], [980, G - 20], [1120, G - 18], [1480, G - 18], [1640, G - 8], [1840, G], [2100, G],
-      // Lily River: down the bank, the riverbed, up the far bank.
-      [2112, 780], [2130, 802], [2160, 822], [2210, 836], [2270, 840], [3150, 840], [3200, 836], [3240, 822], [3268, 802], [3288, 780], [3300, G],
-      // Cotton Cliffs: a stretch of shore, two walls up to the high meadow.
-      [3700, G], [3700, 610], [4000, 610], [4000, 460], [4560, 460],
-      // Sunset Clouds: off the edge, down to the valley floor under the fluff.
-      [4560, V], [5900, V],
-      // Lantern Hills: rolling home.
-      [6100, 806], [6300, 798], [6500, 828], [6700, 820], [6900, 788], [7100, 782], [7300, 812], [7500, 820], [7700, 804], [7900, 812], [8100, 820], [8900, 820],
+      // Castle Town: little rises, up to its gate and on to the moat.
+      [0, G], [400, G], [560, G - 14], [740, G - 6], [880, G - 16], [980, G - 6], [1040, G],
+      // The Moat: down the bank, its bed, up the far bank.
+      ...bankOf(1040, G, 1).slice(1), ...bankOf(2040, G, -1).reverse(),
+      // Castle Walls: a stretch of shore, two high walls up to the keep.
+      [2240, G], [2240, TOP1], [2440, TOP1], [2440, TOP2], [2680, TOP2],
+      // Over the Keep: off its edge, down to the meadow under the clouds.
+      [2680, V], [3740, V],
+      // The Royal Road: rolling home, level at the finish.
+      [3940, V - 26], [4140, V - 20], [4340, V - 4], [4540, V - 14], [4720, V - 30], [4860, V - 22], [4960, V - 20], [5640, V - 20],
     ],
-    water: [{ x1: 2100, x2: 3300, y: G, kind: 'moat', lilies: false, reeds: false }],
-    // (The fork at Lily River: swim across, or take the boardwalk on its stilts beside it.)
-    platforms: [{ x: 2100, y: G - 4, w: 1200, style: 'planks', dock: true, walkOn: true }],
+    water: [{ x1: 1040, x2: 2040, y: G, kind: 'moat', lilies: false, reeds: false }],
+    // (The fork at The Moat: swim across, or take the boardwalk on its stilts beside it.)
+    platforms: [{ x: 1040, y: G - 4, w: 1000, style: 'planks', dock: true, walkOn: true }],
     pieces: [
-      ['mr_starter', 322, 0], ['mr_kbanner', 430, 0], ['mr_kgate', 580, 0], ['mr_kbanner', 760, 1], ['mr_ksubjects', 980, 0], ['mr_kbanner', 1140, 0], ['mr_kbanner', 1500, 1], ['mr_ksubjects', 1700, 1], ['mr_kbanner', 1860, 0],
-      ['mr_checkpoint', 2000, { part: 2 }], ['mr_balloon', 2780, { y: 650, color: 1 }],
-      ['mr_checkpoint', 3480, { part: 3 }], ['mr_kbanner', 3600, 1], ['mr_wall', 3700, { top: 610, bottom: G }], ['mr_ksubjects', 3880, 2], ['mr_wall', 4000, { top: 460, bottom: 610 }], ['mr_kbanner', 4120, 0],
-      ['mr_checkpoint', 4400, { part: 4 }],
-      ['mr_kcliff', 4560, { top: 460, bottom: V }], ['mr_clouds', 4560, { w: 700 }], ['mr_launch', 4558], ['mr_balloon', 5150, { y: 730, color: 1 }],
-      ['mr_checkpoint', 5880, { part: 5 }], ['mr_ksubjects', 6120, 3], ['mr_ksubjects', 6420, 7], ['mr_ksubjects', 6760, 4], ['mr_ksubjects', 7040, 8], ['mr_ksubjects', 7380, 9], ['mr_ksubjects', 7640, 5], ['mr_ksubjects', 7900, 10], ['mr_squad', 8060, 0], ['mr_ksubjects', 8180, 6],
-      ['mr_hayate', 8450, 0],
+      ['mr_starter', 322, 0], ['mr_kbanner', 430, 0], ['mr_kgate', 580, 0], ['mr_kbanner', 740, 1], ['mr_ksubjects', 830, 0],
+      ['mr_checkpoint', 950, { part: 2 }], ['mr_balloon', 1540, { y: G - 110, color: 1 }],
+      ['mr_checkpoint', 2130, { part: 3 }], ['mr_wall', 2240, { top: TOP1, bottom: G }], ['mr_ksubjects', 2335, 2], ['mr_wall', 2440, { top: TOP2, bottom: TOP1 }],
+      ['mr_checkpoint', 2545, { part: 4 }],
+      ['mr_kcliff', 2680, { top: TOP2, bottom: V }], ['mr_clouds', 2680, { w: 1060 }], ['mr_launch', 2678], ['mr_balloon', 3300, { y: V - 110, color: 1 }],
+      ['mr_checkpoint', 3880, { part: 5 }], ['mr_ksubjects', 4085, 3], ['mr_ksubjects', 4315, 7], ['mr_ksubjects', 4545, 4], ['mr_squad', 4775, 0],
+      ['mr_hayate', 5190, 0],
       ...poles.map((x, i) => ['mr_kpole', x, i % 4]),
       ...poles.slice(0, -1).map((x, i) => ['mr_kstring', x, { to: poles[i + 1] }]),
     ],
     race: {
-      ...course(240, 8300, [{ kind: 'run', to: 2100 }, { kind: 'swim', to: 3300, y: G, alt: { kind: 'run', to: 3300, y: G - 4, slow: 0.82, name: 'the boardwalk' }, name: 'the river' }, { kind: 'run', to: 3700 }, { kind: 'climb', x: 3700, from: G, to: 610 },
-        { kind: 'run', to: 4000 }, { kind: 'climb', x: 4000, from: 610, to: 460 }, { kind: 'run', to: 4558 }, { kind: 'glide' }, { kind: 'run', to: 8300 }], [[4560, 5260]]),
-      parts: TOUR_PARTS, tire: 1.15, drag: 1.3, maxTime: 420,
+      ...course(240, 5040, [{ kind: 'run', to: 1040 }, { kind: 'swim', to: 2040, y: G, alt: { kind: 'run', to: 2040, y: G - 4, slow: 0.82, name: 'the boardwalk' }, name: 'the river' }, { kind: 'run', to: 2240 }, { kind: 'climb', x: 2240, from: G, to: TOP1 },
+        { kind: 'run', to: 2440 }, { kind: 'climb', x: 2440, from: TOP1, to: TOP2 }, { kind: 'run', to: 2678 }, { kind: 'glide' }, { kind: 'run', to: 5040 }], [[2680, 3740]]),
+      parts: TOUR_PARTS, tire: 1.4, drag: 3.4, maxTime: 420,
     },
   });
 }
@@ -337,8 +355,12 @@ function hurdleMap() {
   const G = 520;
   const terrain = [[0, G], [2700, G]];
   // (Spaced so even the best jumper, the furthest through the air, gets a few strides between each:
-  // a pair 60 apart had them landing straight into the next.)
-  const bars = [[560, 10], [770, 12], [980, 14], [1190, 15], [1350, 15], [1560, 18], [1770, 20], [1980, 22]];
+  // a pair 60 apart had them landing straight into the next. Their heights climb through every Fly
+  // range's jump (world/mochi-race.js JUMP_H, 12 to 34), so each rank meets bars that test it: a
+  // hatchling's jump tops out by the third, a beginner's by the fourth or fifth, a challenger's by the
+  // sixth, and only a master's clears the last; 2026-11-30, when every bar was 22 or under, Fly hardly
+  // counted here - the race balance in Tengu Studio's Mochi lab measures it.)
+  const bars = [[560, 11], [770, 13], [980, 16], [1190, 18], [1350, 21], [1560, 24], [1770, 27], [1980, 30]];
   const legs = [];
   for (const [x, h] of bars) legs.push({ kind: 'run', to: x }, { kind: 'hurdle', x, h });
   legs.push({ kind: 'run', to: 2200 });

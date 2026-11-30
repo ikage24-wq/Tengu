@@ -17,7 +17,7 @@ export const RACE_STAGES = {
   // huge boulder to smash, then the climb to the mortar.)
   power: { name: 'Mochitsuki Mountain', tab: 'Power', stat: 'power', map: 'mrace_power', about: 'Up a snowy mountain for the New Year mochi pounding: smash right through a huge boulder, then on up to the giant mortar at the top. All about Power.' },
   // (2026-11-15: hurdles to leap, by Fly, at the speed Run brings it: `stat2`, the second stat it tests.)
-  hurdles: { name: 'Tanabata Hurdles', tab: 'Hurdles', stat: 'fly', stat2: 'run', map: 'mrace_hurdles', about: 'The star festival on a summer night: eight bamboo hurdles to leap, low ones first and the tallest last. Fly sets how high it jumps, Run how fast it comes at them; too low and it trips. Cheer just before a jump for a lift.' },
+  hurdles: { name: 'Tanabata Hurdles', tab: 'Hurdles', stat: 'fly', stat2: 'run', map: 'mrace_hurdles', about: 'The star festival on a summer night: eight bamboo hurdles to leap, low ones first and the tallest last, set higher at each rank. Fly sets how high it jumps, Run how fast it comes at them; too low and it trips. Cheer just before a jump for a lift.' },
   grand: { name: 'Grand Mochi Course', tab: 'Grand', stat: null, map: 'mrace_grand', about: 'The meadow, the lake, a wall, a glide over the clouds and home over the hills. Everything.', prizeMul: 1.5, needs: 3 },
   tour: { name: 'Mochi Grand Tour', tab: 'Tour', stat: null, map: 'mrace_tour', about: 'A whole day: meadow, river, cliffs, a sunset glide and the lantern hills home. Stamina most of all.', prizeMul: 2.5, needs: 6 },
 };
@@ -27,12 +27,14 @@ export const RACE_STAGES = {
 // everyone else who finishes. The Grand course pays half again (`prizeMul`).
 // Unlocking: a stage's Beginner race is open from the start (the Grand course's once you've won
 // `needs` Beginner races); winning a rank opens the next rank of that stage.
+// (`bars`: a hurdles course's bars for the rank, a share of their own heights (world/stadium.js: the Master
+// bars), set for the rank's jumpers so each rank meets bars that test its Fly; 2026-11-30.)
 export const RACE_RANKS = {
   // (For a Mochi just hatched: rivals that can only just walk, a small purse for everyone who runs.)
-  hatchling: { name: 'Hatchling', rivals: [30, 100], grown: 0, prize: [300, 150, 80], rest: 40, tail: 45, speedUp: 1.6 },
-  beginner: { name: 'Beginner', rivals: [120, 620], grown: 0.45, prize: [500, 250, 100], rest: 20 },
-  challenge: { name: 'Challenge', rivals: [650, 1400], grown: 0.8, prize: [2000, 1000, 400], rest: 80 },
-  master: { name: 'Master', rivals: [1300, 2100], grown: 1, prize: [8000, 4000, 1500], rest: 300 },
+  hatchling: { name: 'Hatchling', rivals: [30, 100], grown: 0, prize: [300, 150, 80], rest: 40, tail: 45, speedUp: 1.6, bars: 0.55 },
+  beginner: { name: 'Beginner', rivals: [120, 620], grown: 0.45, prize: [500, 250, 100], rest: 20, bars: 0.7 },
+  challenge: { name: 'Challenge', rivals: [650, 1400], grown: 0.8, prize: [2000, 1000, 400], rest: 80, bars: 0.9 },
+  master: { name: 'Master', rivals: [1300, 2100], grown: 1, prize: [8000, 4000, 1500], rest: 300, bars: 1 },
 };
 export const RANK_ORDER = Object.keys(RACE_RANKS);
 export const prizeOf = (stageId, rank, place) => {

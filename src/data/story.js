@@ -14,6 +14,8 @@
 // whoever speaks ('happy', 'sad', 'surprised', 'angry').
 
 import { SIDE_SCENES, JOB_SCENES, HOLLOW_SCENES, HOLLOW_BOSS_SCENES, MANOR_SCENES, AQUA_SCENES, CARNIVAL_SCENES, OBS_SCENES, VOLCANO_SCENES, THEATRE_SCENES, WHALE_SCENES, CRYSTAL_SCENES, FINALE_SCENES } from './scenes.js';
+// (scenes edited in Tengu Studio: data/scenes/)
+import { SCENE_EDITS } from './scenes/index.js';
 
 export const CHAPTERS = [
   { n: 1, title: 'A New Breeze', levels: '1-5' },
@@ -1241,3 +1243,7 @@ export const SCENES = {
 // The side quests' and job advancements' scenes (data/scenes.js) play the same way.
 Object.assign(SCENES, SIDE_SCENES, HOLLOW_SCENES, HOLLOW_BOSS_SCENES, MANOR_SCENES, AQUA_SCENES, CARNIVAL_SCENES, OBS_SCENES, VOLCANO_SCENES, THEATRE_SCENES, WHALE_SCENES, CRYSTAL_SCENES, FINALE_SCENES);
 for (const [k, v] of Object.entries(JOB_SCENES)) SCENES[`job_${k}`] = v;
+
+// Scenes edited in Tengu Studio's scene editor (docs/studio.md, "Scenes"; data/scenes/<id>.js), laid over the
+// scenes above, last, so what the studio shows is what the game plays.
+for (const [id, steps] of Object.entries(SCENE_EDITS)) if (Array.isArray(steps)) SCENES[id] = steps;

@@ -117,6 +117,7 @@ export function drawScene(ui, world, cam) {
       ctx.fillStyle = hexA(c.flash.color, Math.max(0, c.flash.a) * 0.8);
       ctx.fillRect(0, 0, 640, 360);
     }
+    if (c.eyes && cam) drawDarkEyes(ctx, c.eyes, cam);
   }
   // The close-up scenes (ui/closeup.js): a boss's title card, a cut-in.
   const close = CLOSEUP_SCENES.has(sc.id);
@@ -166,6 +167,61 @@ export function drawScene(ui, world, cam) {
 }
 
 const hexA = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+
+// Eyes in the dark (world/director.js `eyes`: Warden Nightquill's lights out): two big round owl eyes glowing
+// gold, a soft halo round each, coming up out of the black; halfway, one slow blink (the lids come down from the
+// top and go back up); fading as the scene lets go.
+function drawDarkEyes(ctx, e, cam) {
+  const z = cam.zoom ?? 1;
+  const a = Math.min(1, e.t / 0.35) * Math.min(1, Math.max(0, (e.dur - e.t) / 0.3));
+  if (a <= 0) return;
+  const b0 = e.dur * 0.45;
+  const shut = e.t > b0 && e.t < b0 + 0.5 ? Math.sin(((e.t - b0) / 0.5) * Math.PI) : 0;
+  const r = 5.2 * z;
+  ctx.save();
+  ctx.globalAlpha = a;
+  for (const sd of [-1, 1]) {
+    const x = (e.x + sd * e.gap - cam.x) * z;
+    const y = (e.y - cam.y) * z;
+    const halo = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 3.2);
+    halo.addColorStop(0, `rgba(255,210,90,${0.38 * (1 - shut * 0.8)})`);
+    halo.addColorStop(1, 'rgba(255,190,60,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(x - r * 3.4, y - r * 3.4, r * 6.8, r * 6.8);
+    ctx.save();
+    // (the lid: what's left of the eye below it as it comes down)
+    ctx.beginPath();
+    ctx.rect(x - r * 1.2, y - r + 2 * r * shut, r * 2.4, r * 2.4);
+    ctx.clip();
+    const iris = ctx.createRadialGradient(x - r * 0.2, y - r * 0.25, r * 0.1, x, y, r);
+    iris.addColorStop(0, '#fff8c8');
+    iris.addColorStop(0.45, '#ffd84e');
+    iris.addColorStop(1, '#e8961e');
+    ctx.fillStyle = iris;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1c1008';
+    ctx.beginPath();
+    ctx.arc(x + sd * 0.3 * z, y + 0.3 * z, r * 0.46, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.beginPath();
+    ctx.arc(x - r * 0.32, y - r * 0.36, r * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // (the lid's edge, a soft dark line as it closes)
+    if (shut > 0.02 && shut < 0.98) {
+      ctx.strokeStyle = 'rgba(40,24,12,0.9)';
+      ctx.lineWidth = 1.2 * z;
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.95, y - r + 2 * r * shut);
+      ctx.quadraticCurveTo(x, y - r + 2 * r * shut + r * 0.35, x + r * 0.95, y - r + 2 * r * shut);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
 
 // Where an actor's feet are and how tall they stand (the hero, an NPC on the map, a monster in the
 // scene or one of the scene's own cast, lifted while they hop): world/director.js.
@@ -400,6 +456,28 @@ function drawBurst(ctx, p, x, y, real) {
     ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
     ctx.fillRect(-0.3, -4, 0.6, 8);
+  } else if (p.kind === 'owldown') {
+    // A soft owl feather shaken loose (Warden Nightquill's startle): tawny or cream, barred, see-sawing slowly
+    // down on its quill, fading as it lands.
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(spin * 0.8) * 0.8 + 0.3);
+    const pale = Math.floor(p.seed) % 3 === 0;
+    ctx.fillStyle = pale ? '#f6ead4' : '#c89a6a';
+    ctx.beginPath();
+    ctx.moveTo(0, -5.6);
+    ctx.quadraticCurveTo(2.8, -2, 1.6, 3.4);
+    ctx.lineTo(0, 4.6);
+    ctx.lineTo(-1.6, 3.4);
+    ctx.quadraticCurveTo(-2.8, -2, 0, -5.6);
+    ctx.fill();
+    ctx.fillStyle = pale ? 'rgba(168,128,90,0.55)' : 'rgba(110,70,44,0.6)';
+    for (const by of [-2.4, 0.2]) ctx.fillRect(-1.9, by, 3.8, 0.9);
+    ctx.strokeStyle = 'rgba(255,250,240,0.8)';
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -5);
+    ctx.lineTo(0, 6.2);
+    ctx.stroke();
   } else if (p.kind === 'sparks') {
     // A forge spark: a short bright streak along its flight.
     ctx.strokeStyle = p.seed > 5 ? '#ffe36b' : '#ff9a3a';

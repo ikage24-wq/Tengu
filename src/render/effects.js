@@ -22,6 +22,8 @@ import { drawTideShot } from './tide-fx.js';
 import { drawMothShot } from './moth-fx.js';
 import { drawSunShot } from './sun-fx.js';
 import { drawStormShot } from './storm-fx.js';
+// (effects made in Tengu Studio's effects editor: data/fx/)
+import { drawMadeFx } from './madefx.js';
 
 // (Moved here from the Thief's effects when her line was wiped, 2026-11-16: a Novice's gloves still throw stars.)
 // A four-point throwing star around the origin: plum-outlined steel blades, each with a lit half,
@@ -550,6 +552,9 @@ function drawFx(ctx, f, cam, time) {
     return;
   }
   switch (f.kind) {
+    case 'made':
+      drawMadeFx(ctx, f, x, y);
+      break;
     case 'projectile':
       if (f.element) shotTrail(ctx, f, cam);
       drawShot(ctx, f, cam);

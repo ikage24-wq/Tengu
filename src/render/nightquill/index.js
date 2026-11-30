@@ -1631,7 +1631,8 @@ function jolt(m, a, st, dt) {
   return clamp(spring(st, 'nqJ', 0, 170, 9.5, dt), -1, 1);
 }
 // her casts' poses (world/nightquill.js), and those a cutscene can ask her to act out by name
-const CASTS = ['hook', 'sweep', 'gaze', 'wings', 'shutter', 'swoop', 'swoophi', 'rounds', 'doze', 'yawn', 'plant'];
+// (snooze onward are her entrance's own moves, 2026-11-30)
+const CASTS = ['hook', 'sweep', 'gaze', 'wings', 'shutter', 'swoop', 'swoophi', 'rounds', 'doze', 'yawn', 'plant', 'snooze', 'stir', 'peek', 'jolt', 'compose', 'swivel', 'lanternout', 'leanin', 'scold', 'lonely', 'halfyawn', 'blowout'];
 const SCENE_POSES = new Set(CASTS);
 function pose(m, a, out) {
   const st = (a.mo.rig ??= {});
@@ -1756,6 +1757,23 @@ function pose(m, a, out) {
   const addCue = (k, v, w = 1) => {
     cue[k] = (cue[k] ?? 0) + v * w;
   };
+  // (her entrance's moves also steer her parts (addPg: the glasses, her feathers, the lantern), her gaze and her
+  // mouth; a kick given once per move)
+  const pg = {};
+  const addPg = (k, v, w = 1) => {
+    pg[k] = (pg[k] ?? 0) + v * clamp(w, 0, 1);
+  };
+  let lookGoal = null;
+  let mouthGoal = null;
+  // (her staff's angle is turned in her fist, so set with her arm: this keeps it upright for any arm, measured on
+  // her rig 2026-11-30)
+  const upright = (sh, el) => ((0.83 * -(sh + el) - 87.4) * Math.PI) / 180;
+  const kickOnce = (id, part, v) => {
+    const key = `nqK_${id}_${m.cine?.act?.at ?? 0}`;
+    if (st[key]) return;
+    st[key] = true;
+    NQ_PARTS.kick(st, part, v);
+  };
   let castWant = null;
   let ccu = 0;
   if (!dead && m.cast && m.castPose) {
@@ -1767,9 +1785,9 @@ function pose(m, a, out) {
   } else if (!dead && m.castTest) {
     castWant = m.castTest;
     ccu = ((now * 0.3) % 1 + 1) % 1;
-  } else if (!dead && m.cine?.act && SCENE_POSES.has(m.cine.act.move) && now >= m.cine.act.at && now < m.cine.act.at + m.cine.act.dur) {
+  } else if (!dead && m.cine?.act && SCENE_POSES.has(m.cine.act.move) && now >= m.cine.act.at && now < m.cine.act.at + m.cine.act.dur + (m.cine.act.hold ?? 0)) {
     castWant = m.cine.act.move;
-    ccu = (now - m.cine.act.at) / Math.max(0.2, m.cine.act.dur);
+    ccu = Math.min(1, (now - m.cine.act.at) / Math.max(0.2, m.cine.act.dur));
   }
   let glowGoal = null;
   let wingsOut = 0;
@@ -1886,6 +1904,205 @@ function pose(m, a, out) {
       f = late > 0.3 ? 'stern' : 'alert';
       h = { N: 'clutch', F: 'open' };
       addCue('cuffN', late * 0.4, w);
+    } else if (name === 'snooze' || name === 'stir' || name === 'peek') {
+      // ---- Her entrance (2026-11-30, the player: "the boss posing is so bad and doesnt fit her personality";
+      // remade lazy: she moves as little as she can, and only bursts into motion when startled) ----
+      // Fast asleep on her feet, her whole weight leant on her crook, her cheek squished against it (her legs
+      // kept straight and together: a crouch or a bent knee splays them into an X, the player, 2026-11-30),
+      // the lantern dangling dim; fluffed up for sleep like a real owl, her capelet and cuffs swelling and
+      // settling with each slow breath, swaying a little. (Held as long as the scene likes, on its own clock.)
+      // stir: the first bell doesn't wake her: an ear tuft twitches and she snuggles her cheek back into the
+      // crook with a mumble. peek: the second bell: one eye opens to check (an owl's way) and looks about with
+      // just that eye, her head lifting off the crook; then the other eye snaps open.
+      const tt = now - (m.cine?.act?.at ?? now);
+      const bre = Math.sin(tt * 1.4);
+      const nd = Math.max(0, Math.sin(tt * 0.7 - 1.2)) ** 3;
+      const pk = name === 'peek';
+      const up = pk ? e2((u - 0.08) / 0.3) : 0;
+      const k = (name === 'snooze' ? e2(tt / 1.2) : 1) * (1 - up * 0.55);
+      P = { x: 0.035 * k + Math.sin(tt * 0.5) * 0.004, tilt: (3.5 + nd * 1.5) * k + Math.sin(tt * 0.5) * 1, pelvis: 1.4 * k, waist: 1 * k, chest: (2.5 + bre * 1.2) * k, head: (12 + nd * 5 + bre * 1.2) * k, neckR: 9 * k, shN: 12, elN: -72, hwN: 6, shF: 16, elF: -10, wing: -6 + bre * 2, shrugN: -2, shrugF: -3 };
+      // (the crook upright before her, her head tipped onto it: its angle is turned in her fist, so it's set with
+      // her forearm)
+      staffGoal = -0.8;
+      glowGoal = 0.45 + up * 0.5;
+      f = 'asleep';
+      h = { N: 'grip', F: 'loose' };
+      addPg('cape', (0.28 + bre * 0.12) * k, w);
+      addPg('cuffN', 0.22 + bre * 0.08, w);
+      addPg('cuffF', 0.22 + bre * 0.08, w);
+      addPg('sparkles', -0.5, w);
+      addPg('glasses', 0.1 * k, w);
+      addPg('glassesY', 1.2 * k, w);
+      if (name === 'stir') {
+        // the tuft twitch, then a snuggle: her cheek rubbed back into the crook, a sleepy mumble
+        const sn = hold(u, 0.3, 0.42, 0.72, 0.9);
+        P.neckR += Math.sin(u * TAU * 3) * 4 * sn + 3 * sn;
+        P.head += Math.sin(u * TAU * 3 + 1) * 2 * sn;
+        P.shrugN -= 2 * sn;
+        if (u > 0.1 && u < 0.3) kickOnce('stir', 'tuftR', 6);
+        if (sn > 0.3 && castWant === name) mouthGoal = Math.sin(u * TAU * 5) > 0 ? 'say-m' : 'small';
+      }
+      if (pk) {
+        if (u > 0.05 && u < 0.2) kickOnce('peek1', 'tuftL', -5);
+        if (u > 0.66 && u < 0.8) kickOnce('peek2', 'tuftR', 7);
+        f = u < 0.1 ? 'asleep' : u < 0.66 ? 'peek' : 'alert';
+        if (castWant === name) lookGoal = u < 0.66 ? [Math.sin((u - 0.1) * TAU * 1.3) * 0.7, 0.05] : [0, 0];
+        P.head -= 6 * up;
+        P.neckR -= 9 * up;
+      }
+    } else if (name === 'jolt') {
+      // the startle: a little hop off her heels, feathers and tufts on end, her glasses knocked crooked; the
+      // crook slips from her grip and she fumbles it, spinning, reaching after it with both hands, and catches it
+      // just in time, hunched over it, eyes wide (her glasses still askew: she'll see to them in a moment)
+      const hopK = Math.sin(Math.PI * clamp(u / 0.2, 0, 1));
+      const fum = hold(u, 0.08, 0.16, 0.46, 0.54);
+      const caught = e2((u - 0.48) / 0.14);
+      const wob = Math.sin(u * TAU * 5.5) * fum;
+      P = { hop: 0.07 * hopK, head: -10 * (1 - caught) * (1 - fum) - 4 * fum + 5 * caught, tilt: -4 * hopK + wob * 6 + 4 * caught, x: wob * 0.01, chest: -5 * hopK + 6 * caught, wing: 30 * hopK + 8 * fum, shN: mix(mix(-30, -54 + wob * 16, fum), -22, caught), elN: mix(mix(-60, -60 - wob * 20, fum), -138, caught), shF: mix(mix(-30, -72 - wob * 10, fum), -46, caught), elF: mix(mix(-40, -34, fum), -122, caught), reachF: 1.4 * fum * (1 - caught) + 1.3 * caught, shrugN: 3 * caught, shrugF: 3 * caught, toeN: 8 * hopK, toeF: 8 * hopK };
+      wingsOut = 0.7 * hopK;
+      // (the crook wobbling wildly in her open hand, then hugged to her chest)
+      staffGoal = mix(mix(-0.8, 0.1 + wob * 1.0, fum), 0.8, caught);
+      glowGoal = 1.4 + Math.abs(wob) * 0.6;
+      f = 'alert';
+      h = { N: fum > 0.4 && caught < 0.5 ? 'open' : 'clutch', F: caught > 0.4 ? 'clutch' : 'open' };
+      addPg('glasses', 0.42, w);
+      addPg('glassesY', 2.6, w);
+      addPg('lamp', wob * 0.7, w);
+      if (u < 0.15) {
+        kickOnce('jolt1', 'tuftL', -9);
+        kickOnce('jolt2', 'tuftR', 9);
+      }
+      addCue('cape', 0.6 * hopK, w);
+      addCue('cuffN', 0.5 * hopK, w);
+      addCue('cuffF', 0.5 * hopK, w);
+    } else if (name === 'compose') {
+      // pretending she was awake all along: an owl's shake-out, every feather ruffled up and settled smooth;
+      // her glasses nudged back up her nose with the knuckle of her staff hand; then up straight and tall, chin
+      // raised, every inch the warden
+      const shake = hold(u, 0.02, 0.08, 0.26, 0.34);
+      const fix = hold(u, 0.34, 0.46, 0.6, 0.7);
+      const tall = e2((u - 0.66) / 0.24);
+      const shv = Math.sin(u * TAU * 11) * shake;
+      const shN0 = mix(-10, -90, fix);
+      const elN0 = mix(-64, -100, fix);
+      P = { x: shv * 0.008, tilt: shv * 3 + 2 * shake - 3 * tall, neckR: -shv * 3, head: 2 * shake - 3 * fix - 8 * tall, chest: 2 * shake - 5 * tall, lift: 0.022 * tall + 0.01 * shake, wing: 4 + 6 * tall + shv * 6 + 6 * shake, shN: shN0, elN: elN0, hwN: 4, shF: 6, elF: -14, shrugN: -2 * tall + shv * 2, shrugF: -2 * tall - shv * 2 };
+      staffGoal = upright(shN0, elN0);
+      f = tall > 0.4 ? 'stern' : fix > 0.4 ? 'drowsy' : 'alert';
+      h = { N: 'clutch', F: 'relaxed' };
+      const g = 1 - e2((u - 0.48) / 0.14);
+      addPg('glasses', 0.42 * g, w);
+      addPg('glassesY', 2.6 * g, w);
+      addPg('cape', 0.45 * shake + shv * 0.2 - 0.18 * e2((u - 0.3) / 0.1) * (1 - tall), w);
+      addPg('cuffN', 0.4 * shake, w);
+      addPg('cuffF', 0.4 * shake, w);
+      if (u > 0.04 && u < 0.2) {
+        kickOnce('sh1', 'tuftL', -6);
+        kickOnce('sh2', 'tuftR', 6);
+        kickOnce('sh3', 'tail', 1.2);
+      }
+    } else if (name === 'swivel') {
+      // the search, lazily: her feet stay put and her body never turns; only her head goes round, slowly, to
+      // look behind her, holds, then creaks back the other way, overshooting the group in front of her, eyes
+      // half shut and peering
+      const a1 = e2(u / 0.3);
+      const back = e2((u - 0.45) / 0.35);
+      const rh = a1 * (1 - back) - back * 0.75 * (1 - e2((u - 0.86) / 0.14));
+      P = { neckR: rh * 22, head: -2 + Math.abs(rh) * 4, shN: -14, elN: -64, hwN: 4, shF: 8, elF: -14, wing: 2, };
+      staffGoal = -0.45;
+      f = 'peer';
+      if (castWant === name) lookGoal = [rh * 0.9, -0.15 * Math.abs(rh)];
+      h = { N: 'grip', F: 'relaxed' };
+    } else if (name === 'lanternout') {
+      // the lantern held out at arm's length on her crook, toward whatever's out there, without moving her feet;
+      // squinting over the top of it
+      const e = e2(u / 0.3);
+      const bob = Math.sin(u * TAU * 1.2) * 0.04 * e;
+      P = { shN: -86 * e - 10, elN: -20 * e - 50 * (1 - e), tilt: 5 * e, x: 0.012 * e, head: 3 * e, chest: 2 * e, shF: 6, elF: -16, wing: 3 };
+      staffGoal = mix(-0.45, 0.02 + bob, e);
+      glowGoal = 1.9;
+      f = 'peer';
+      if (castWant === name) lookGoal = [0, 0.1];
+      h = { N: 'clutch', F: 'relaxed' };
+    } else if (name === 'leanin') {
+      // she leans in close, right into the hero's face, her glasses slid down her nose, peering over them;
+      // then, oh, there you are: eyes round, tufts up, and she draws back a little
+      const lean = e2(u / 0.3) * (1 - 0.5 * e2((u - 0.7) / 0.3));
+      const oh = e2((u - 0.55) / 0.1);
+      P = { tilt: 17 * lean, x: 0.05 * lean, chest: 7 * lean, head: -7 * lean - 4 * oh, neckR: 6 * lean * (1 - oh), shN: -70, elN: -40, shF: -20 * lean, elF: -40, wing: 4 + 10 * oh };
+      staffGoal = 0.25;
+      glowGoal = 2.1;
+      f = oh > 0.4 ? 'alert' : 'peer';
+      if (castWant === name) lookGoal = [0, -0.25 * (1 - oh)];
+      h = { N: 'clutch', F: 'relaxed' };
+      addPg('glassesY', 2.4 * lean, w);
+      if (u > 0.55 && u < 0.7) {
+        kickOnce('oh1', 'tuftL', -7);
+        kickOnce('oh2', 'tuftR', 7);
+      }
+    } else if (name === 'scold') {
+      // the teacher: one hand on her hip, the crook's hook pointed off at her QUIET HOURS sign and wagged with
+      // her words, her chin up; her foot taps twice, then stops (too much effort)
+      const e = e2(u / 0.22);
+      const tap = u > 0.12 && u < 0.52 ? Math.max(0, Math.sin(((u - 0.12) / 0.4) * TAU * 2)) : 0;
+      const wag = Math.sin(u * TAU * 3.5) * hold(u, 0.2, 0.3, 0.8, 0.9);
+      P = { shF: 70 * e, elF: -110 * e, reachF: -2.2 * e, shN: -96 * e - 8, elN: -10 * e - 50 * (1 - e), head: -6 * e, chest: -4 * e, tilt: -2 * e, lift: 0.01 * e, wing: 5, toeN: 14 * tap };
+      staffGoal = mix(-0.45, 1.32 + wag * 0.1, e);
+      glowGoal = 1.2;
+      f = 'stern';
+      h = { N: 'clutch', F: 'fist' };
+    } else if (name === 'lonely') {
+      // a quiet moment: she looks up at the moon in the knothole, her capelet and tufts drooping, and hugs her
+      // crook to her chest, the lantern held close, swaying a little
+      const e = e2(u / 0.35);
+      const sw = Math.sin(u * TAU * 0.8) * e;
+      P = { head: -18 * e, chest: 4 * e, tilt: (1 + sw * 1.5) * e, shN: -22, elN: -138 * e - 64 * (1 - e), shF: -46 * e, elF: -122 * e - 12 * (1 - e), reachF: 1.3 * e, shrugN: 3 * e, shrugF: 3 * e, wing: -5 * e, neckR: 4 * sw };
+      staffGoal = mix(-0.45, 0.8, e);
+      glowGoal = 1.3;
+      f = 'sleepy';
+      if (castWant === name) lookGoal = [0, -0.75 * e];
+      h = { N: 'clutch', F: 'clutch' };
+      addPg('cape', -0.32 * e, w);
+      addPg('cuffN', -0.2 * e, w);
+      addPg('cuffF', -0.2 * e, w);
+      addPg('tuftL', 0.25 * e, w);
+      addPg('tuftR', -0.25 * e, w);
+    } else if (name === 'halfyawn') {
+      // a big stretch that only gets halfway before she gives up, wings flopping down, too tired to finish; the
+      // yawn rolls on regardless, so big her glasses slide down her nose and her tufts droop; then a little
+      // shake of the head to wake herself up (her arms are too short to cover her mouth: tried, 2026-11-30)
+      const st0 = e2(u / 0.3) * (1 - e2((u - 0.3) / 0.12));
+      const flop = hold(u, 0.32, 0.42, 0.56, 0.7);
+      const yw = hold(u, 0.08, 0.2, 0.7, 0.8);
+      const wake = hold(u, 0.78, 0.82, 0.92, 0.98);
+      const shN0 = -70 * st0 - 16;
+      const elN0 = -48 - 10 * flop;
+      P = { shF: -100 * st0 + 10 * flop, elF: -40 * st0 - 6 * flop, shN: shN0, elN: elN0, head: -10 * st0 + 6 * flop - 4 * yw * (1 - st0), neckR: Math.sin(u * TAU * 9) * 5 * wake, chest: -4 * st0 + 4 * flop, toeN: 6 * st0, toeF: 6 * st0, lift: 0.012 * st0, wing: 30 * st0 - 8 * flop, shrugN: -3 * flop, shrugF: -3 * flop };
+      wingsOut = 0.5 * st0 - 0.12 * flop;
+      staffGoal = upright(shN0, elN0);
+      f = yw > 0.3 ? 'yawn' : wake > 0.2 ? 'alert' : 'drowsy';
+      h = { N: 'clutch', F: 'loose' };
+      addPg('glassesY', 2.8 * yw, w);
+      addPg('glasses', -0.12 * yw, w);
+      addPg('tuftL', 0.3 * yw, w);
+      addPg('tuftR', -0.3 * yw, w);
+      if (u > 0.8 && u < 0.9) {
+        kickOnce('wk1', 'tuftL', -6);
+        kickOnce('wk2', 'tuftR', 6);
+      }
+    } else if (name === 'blowout') {
+      // Lights out: the lantern lifted to her face, a smug, heavy-lidded look over it; then one soft breath, and
+      // the light goes out like a candle's
+      const lift = e2(u / 0.35);
+      const blow = hold(u, 0.48, 0.54, 0.66, 0.74);
+      const shN0 = mix(-10, -30, lift);
+      const elN0 = mix(-64, -90, lift);
+      P = { shN: shN0, elN: elN0, head: -3 * lift + 4 * blow, chest: -2 * lift + 2 * blow, neckR: 6 * blow, shF: 6, elF: -14, wing: 3, tilt: 3 * blow, x: 0.008 * blow };
+      staffGoal = upright(shN0, elN0);
+      glowGoal = u < 0.58 ? 1.7 : mix(1.7, 0, e2((u - 0.58) / 0.08));
+      f = 'smug';
+      if (blow > 0.3 && castWant === name) mouthGoal = 'hoot';
+      h = { N: 'clutch', F: 'relaxed' };
+      addPg('sparkles', -0.8 * e2((u - 0.6) / 0.1), w);
     }
     if (P) go(P, clamp(w, 0, 1.15));
     if (w > 0.45) {
@@ -1927,10 +2144,15 @@ function pose(m, a, out) {
       if (k > 0.5) face = 'drowsy';
     }
   }
+  // (a scene's mood, between her named moves)
+  const cmood = m.cine?.mood;
+  if (!dead && !hurt && cmood && !castWant) face = { happy: 'pleased', sad: 'drowsy', angry: 'stern', surprised: 'alert', sleep: 'asleep' }[cmood] ?? face;
   if (dead) face = 'dizzy';
   else if (hurt) face = 'hurt';
   if (face) q.face = face;
   if (m.faceTest && FACES.includes(m.faceTest)) q.face = m.faceTest;
+  if (mouthGoal && castWant) q.mouth = mouthGoal;
+  if (lookGoal && castWant) q.look = lookGoal;
   if (m.sayMouth) q.mouth = m.sayMouth;
   if (a.mo) a.mo.faceOut = q.face;
   // (her face on its bones, eased toward the face she's making: head.js faceBones)
@@ -2012,6 +2234,7 @@ function pose(m, a, out) {
     'tuftL#1': -perk * 0.3 + Math.sin(t * 2) * 0.02,
     'tuftR#1': perk * 0.3 + Math.sin(t * 2 + 1) * 0.02,
   });
+  for (const [k, v] of Object.entries(pg)) goal[k] = (goal[k] ?? 0) + v;
   // (a cast's big beat tosses her feathers: the capelet, the cuffs, a lantern swing)
   const beat = castLate > 0.35 || (ap.strike ?? 0) > 0.35;
   if (beat && !st.nqBeat && !dead) for (const [n, v] of [['cape', 2.4], ['cuffN', 2], ['cuffF', 1.6], ['lamp', 3], ['tuftL', -1.2], ['tuftR', 1.2], ['tail', 1.4]]) NQ_PARTS.kick(st, n, v);

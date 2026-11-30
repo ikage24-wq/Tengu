@@ -21,6 +21,20 @@
 // lets fly as it ends (m.attackAt, the strike pose); `pose` tells a rig which of its moves to use.
 
 import { addZone, callout } from './dungeon.js';
+// (fights tuned in Tengu Studio: data/fights/)
+import { FIGHT_TUNES } from '../data/fights/index.js';
+
+// A step's timing, tuned in the studio or its own: { gap, dur }. (Tengu Studio's fight editor, dev only, can
+// tune it live and watch the rotation: globalThis.__tenguFight { tune(boss, step), seen(boss, list, state, now) }.)
+// (and the whole fight's pace, `_pace`: every wait and every cast bar a factor, the rotation tuner's pick)
+function timing(boss, step) {
+  const live = globalThis.__tenguFight?.tune?.(boss, step);
+  const saved = FIGHT_TUNES[boss?.def?.id]?.[step.cast];
+  const pace = globalThis.__tenguFight?.pace?.(boss) ?? FIGHT_TUNES[boss?.def?.id]?._pace;
+  const gap = live?.gap ?? saved?.gap ?? step.gap ?? 2;
+  const dur = live?.dur ?? saved?.dur ?? step.dur;
+  return { gap: gap * (pace?.gapK ?? 1), dur: dur == null ? dur : dur * (pace?.durK ?? 1) };
+}
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -98,9 +112,10 @@ export const dpsOf = (up) => { const d = up.filter((g) => g.role !== 'tank' && g
 // Runs `list` for boss m (its state in m.mech.rot, so a wipe resets it). Returns true while m is
 // casting (it doesn't swing at the tank then). `ctx` is passed on to each step's run().
 export function runRotation(world, m, list, up, dt, ctx = {}) {
-  const s = (m.mech.rot ??= { i: 0, wait: list[0]?.gap ?? 2, list });
+  const s = (m.mech.rot ??= { i: 0, wait: list[0] ? timing(m, list[0]).gap : 2, list });
   // A new list (a new phase): start it from the top, after its first gap.
-  if (s.list !== list) Object.assign(s, { i: 0, wait: list[0]?.gap ?? 2, list, end: null });
+  if (s.list !== list) Object.assign(s, { i: 0, wait: list[0] ? timing(m, list[0]).gap : 2, list, end: null });
+  globalThis.__tenguFight?.seen?.(m, list, s, world.now);
   const caster = ctx.caster ?? m;
   if (s.end != null) {
     // (The one actually casting: for a pair, the sister whose turn it is.)
@@ -116,7 +131,7 @@ export function runRotation(world, m, list, up, dt, ctx = {}) {
       s.who = null;
       s.end = null;
       s.i = (s.i + 1) % list.length;
-      s.wait = list[s.i].gap ?? 2;
+      s.wait = timing(m, list[s.i]).gap;
     }
     return true;
   }
@@ -130,14 +145,15 @@ export function runRotation(world, m, list, up, dt, ctx = {}) {
     s.wait = 0.5;
     return false;
   }
-  who.cast = { name: step.cast, t0: world.now, dur: step.dur };
+  const dur = timing(m, step).dur;
+  who.cast = { name: step.cast, t0: world.now, dur };
   who.castPose = step.pose ?? null;
   world.dungeon.nextLook = step.look ?? null;
   world.dungeon.lookI = 0;
   step.run(world, who, up, ctx);
   world.dungeon.nextLook = null;
   if (step.sub) callout(world, step.cast, step.sub);
-  s.end = world.now + step.dur;
+  s.end = world.now + dur;
   s.who = who;
   return true;
 }

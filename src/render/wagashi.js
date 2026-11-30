@@ -61,9 +61,12 @@ export function lookOf(g, mood = null, phase = 0) {
   const moon = coat === 'moonlit';
   const candy = coat === 'candied' ? CANDY[g.candy] : null;
   const hairOwn = HAIR_COLORS[g.hairColor];
+  // (2026-11-30, so the rare coats read at a glance: Sakura's hair is blossom pink; Shiny's is its own colour
+  // gone pearly-pale.)
   const hair = {
     moonlit: '#c9d4f8', candied: candy, glassjelly: '#cdeefa', hanabi: '#283060', dawn: '#fff4d6', ember: '#b8281a',
     kohakutou: KOHAKU[Math.floor(((phase % 1) + 1) % 1 * KOHAKU.length)],
+    sakura: '#ffe0ea', shiny: hairOwn && mix(hairOwn, '#ffffff', 0.3),
   }[coat] ?? hairOwn;
   const look = {
     outfit: 'mochismock',
@@ -79,9 +82,10 @@ export function lookOf(g, mood = null, phase = 0) {
     skinTone: moon ? '#eef0ff' : coat === 'shiny' ? mix(g.dough, '#ffffff', 0.45) : g.dough,
     sprout: { leaf: moon || coat === 'dawn' ? 'gold' : g.sprout, mood: mood ?? RESTING_MOOD[g.personality] ?? 'calm' },
   };
-  if (['moonlit', 'candied', 'glassjelly', 'dawn', 'kohakutou'].includes(coat)) look.hairGloss = true;
+  if (['moonlit', 'candied', 'glassjelly', 'dawn', 'kohakutou', 'goldleaf', 'shiny'].includes(coat)) look.hairGloss = true;
+  // (Sakura's hair deepens to blossom pink at the tips.)
   const tip = {
-    moonlit: '#ffffff', candied: candy && mix(candy, '#ffffff', 0.55), glassjelly: '#ffffff', sakura: '#ffc4d6', hanabi: '#6a58b8', dawn: '#ffd27a', ember: '#ffb040', kohakutou: '#ffffff',
+    moonlit: '#ffffff', candied: candy && mix(candy, '#ffffff', 0.55), glassjelly: '#ffffff', sakura: '#ff9cbd', hanabi: '#6a58b8', dawn: '#ffd27a', ember: '#ffb040', kohakutou: '#ffffff',
   }[coat] ?? (g.hairTip && coat !== 'twoflavour' ? HAIR_COLORS[g.hairTip] : null);
   if (tip) look.hairTip = tip;
   if (coat === 'twoflavour') look.hairSplit = HAIR_COLORS[g.hairTip ?? g.hairColor2 ?? 'sakura'];
@@ -158,6 +162,8 @@ const dot = (ctx, x, y, r, c, a = 1) => {
 // Where the twinkles sit round the head (body px from the feet, facing right), each with its own
 // beat so they never blink together.
 const GLINTS = [[-9, -38, 0], [10, -31, 0.37], [-11, -24, 0.71]];
+// (Shiny's twinkles go round the pastels, like light on a pearl.)
+const PEARL = ['#ffd6ec', '#d4f4ea', '#e2dcff', '#fff0c0'];
 const GLINT_COLOR = { goma: '#ffe680', kurozato: '#ffc870', yoru: '#c8e8ff', beniume: '#ffd0e0', shinkai: '#a8fff0', shiny: '#ffffff', twoflavour: '#ffffff', goldleaf: '#ffe680', glassjelly: '#ffffff', sakura: '#ffe0ea', moonlit: '#fff3c4', hanabi: '#fff3c4', dawn: '#fff6d8', ember: '#ffcf6a', kohakutou: '#ffffff' };
 // What a rare coat puts behind the Mochi (drawn before it): the Moonlit crescent and the Halo
 // Dawn glow.
@@ -172,6 +178,12 @@ export function drawCoatBack(ctx, g, x, y, s, time = 0) {
   if (coat === 'dawn') {
     ctx.save();
     for (const [rr, a] of [[22, 0.14], [15, 0.2]]) dot(ctx, x, y - 30 * s, rr * s, '#fff1c0', a);
+    ctx.restore();
+  }
+  if (coat === 'shiny' || coat === 'goldleaf') {
+    // A soft glow behind: pearly for Shiny, warm gold for Gold Leaf.
+    ctx.save();
+    for (const [rr, a] of coat === 'shiny' ? [[21, 0.12], [14, 0.16]] : [[22, 0.14], [15, 0.2]]) dot(ctx, x, y - 30 * s, rr * s, coat === 'shiny' ? '#f4eeff' : '#ffe9a8', a);
     ctx.restore();
   }
   if (coat !== 'moonlit') return;
@@ -203,7 +215,7 @@ export function drawCoat(ctx, g, x, y, s, time) {
   // Twinkles round the head (the radiant Mochiko's alternate gold and red).
   GLINTS.forEach(([gx, gy, ph], i) => {
     const r = Math.sin(step(time * 0.7 + ph, 8) * Math.PI) * 2.2;
-    const c = coat === 'candied' ? mix(CANDY[g.candy], '#ffffff', 0.35) : coat === 'radiant' ? (i % 2 ? '#ff7a3a' : '#ffe680') : coat === 'kohakutou' ? KOHAKU[(i * 2 + Math.floor(time)) % KOHAKU.length] : GLINT_COLOR[coat];
+    const c = coat === 'candied' ? mix(CANDY[g.candy], '#ffffff', 0.35) : coat === 'radiant' ? (i % 2 ? '#ff7a3a' : '#ffe680') : coat === 'kohakutou' ? KOHAKU[(i * 2 + Math.floor(time)) % KOHAKU.length] : coat === 'shiny' ? PEARL[(i + Math.floor(time * 0.7)) % PEARL.length] : GLINT_COLOR[coat];
     if (r > 0.3) twinkle(ctx, x + gx * s, y + gy * s, r * S, c);
   });
   if (coat === 'moonlit') {
@@ -224,14 +236,14 @@ export function drawCoat(ctx, g, x, y, s, time) {
     dot(ctx, x + (-6.5 + Math.sin(u * 9) * 1.2) * s, y - (20.6 + u * 16) * s, 0.35 * S, '#ffffff', Math.sin(u * Math.PI));
   } else if (coat === 'sakura') {
     // Petals slip off the hair and drift away and down, turning.
-    for (let i = 0; i < 4; i++) {
-      const u = step(time * 0.3 + i * 0.25, 30);
+    for (let i = 0; i < 6; i++) {
+      const u = step(time * 0.3 + i / 6, 30);
       const px = x + (-15 - u * 16 + Math.sin(u * 7 + i) * 2) * s;
-      const py = y - (38 - i * 5 - u * 22) * s;
+      const py = y - (40 - i * 4 - u * 22) * s;
       ctx.globalAlpha = Math.sin(u * Math.PI) * 0.95;
       ctx.fillStyle = i % 2 ? '#ff9fbf' : '#ffb8cf';
       ctx.beginPath();
-      ctx.ellipse(px, py, 1.4 * S, 0.75 * S, u * 6 + i, 0, Math.PI * 2);
+      ctx.ellipse(px, py, 1.8 * S, 0.95 * S, u * 6 + i, 0, Math.PI * 2);
       ctx.fill();
     }
   } else if (coat === 'hanabi') {

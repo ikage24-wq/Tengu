@@ -14,6 +14,8 @@
 //                   fight's phases do (map.nqNight, 0..2, eased by world/nightquill.js)
 //   drawLoftLedge   her tall watch desk ('nqDesk') and the low branch under her roost ('nqPerch') (terrain.js)
 import { TAU, cr, poly, ell, rgba, lin, rad, ribbon, piece, drawPiece } from '../bossart/kit.js';
+// (painted sign lettering, drawn as strokes: render/roompieces/paint.js)
+import { letters } from '../roompieces/paint.js';
 
 const ID = 'hollow4';
 const G = 540;
@@ -263,7 +265,7 @@ function clockPiece() {
 }
 function signPiece() {
   // her sign on its post: QUIET HOURS, dusk to dawn, a little shushing owl painted on it
-  return piece('wl:sign', [-46, -110, 46, 2], (P) => {
+  return piece('wl:sign2', [-46, -110, 46, 2], (P) => {
     P.add(poly([[-3, 0], [3, 0], [3, -76], [-3, -76]]), lin(-3, 0, 3, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.2 });
     const board = poly(cr([[-42, -106], [42, -106], [42, -70], [-42, -70]], true, 2));
     P.add(board, lin(0, -106, 0, -70, [[0, WOOD[1]], [1, WOOD[2]]]), true, { lw: 1.6, lc: WOOD[4] });
@@ -274,12 +276,10 @@ function signPiece() {
     for (const sd of [-1, 1]) P.add(poly([[-26 + sd * 3, -94], [-26 + sd * 7, -100], [-26 + sd * 7, -92]]), '#a8784a', true, { lw: 0.7, lc: '#5a3a24' });
     for (const sd of [-1, 1]) P.stroke(cr([[-26 + sd * 5.4, -88], [-26 + sd * 3.4, -86.6], [-26 + sd * 1.4, -88]], false, 3), '#3a2418', 0.9);
     P.add(ell(-26, -83.4, 1.3, 1.6), '#e8a848', false);
-    // two lines of her neat lettering (QUIET HOURS / dusk to dawn)
-    for (const [y, w, wd] of [[-92, 44, 1.6], [-81, 32, 1.1]]) {
-      const pts = [];
-      for (let k = 0; k <= 14; k++) pts.push([-14 + (w * k) / 14, y + Math.sin(k * 1.9) * 1.2 - (k % 3 === 0 ? 1.4 : 0)]);
-      P.stroke(cr(pts, false, 3), NIGHTC[3], wd, { clip: face });
-    }
+    // two lines of her neat lettering, painted (2026-11-30: they were squiggles): QUIET HOURS, dusk to dawn
+    letters(P, 'QUIET HOURS', 11.6, -97.6, 6.2, rgba(NIGHTC[4], 0.35), { align: 'center', seed: 5, clip: face });
+    letters(P, 'QUIET HOURS', 11, -98.2, 6.2, NIGHTC[3], { align: 'center', seed: 5, clip: face });
+    letters(P, 'DUSK TO DAWN', 11, -86.4, 4, NIGHTC[2], { align: 'center', seed: 9, clip: face });
   }, { out: OUT, lw: 1.4 });
 }
 function postPiece() {
@@ -453,13 +453,29 @@ function deskPiece(w) {
 function perchPiece(w) {
   // the low branch under her roost, grown out of the east wall: bark, moss on top, a feather caught in it;
   // it runs on into the wall past its end
-  return piece(`wl:perch${w}`, [-10, -14, w + 150, 30], (P) => {
+  return piece(`wl:perch3:${w}`, [-10, -18, w + 150, 30], (P) => {
     const pts = cr([[-4, 4], [w * 0.4, 2], [w, 4], [w + 140, 10]], false, 6);
     P.add(poly(ribbon(pts, (u) => 11 + u * 6, { n: 24 })), lin(0, -8, 0, 22, [[0, BARK[0]], [0.4, BARK[1]], [1, BARK[3]]]), true, { lw: 1.8 });
     for (let k = 0; k < 3; k++) P.stroke(cr([[4, 2 + k * 5], [w * 0.5, 1 + k * 5], [w + 130, 6 + k * 6]], false, 4), rgba(k % 2 ? '#1a1210' : '#c8aa88', 0.25), 1.2);
     P.add(ell(-2, 4, 5, 10), rad(-2, 4, 10, [[0, '#c8a888'], [0.5, '#8a6a52'], [1, '#5a4030']]), true, { lw: 1.4 });
     for (const r of [3, 6]) P.stroke(Array.from({ length: 17 }, (_, i) => [-2 + Math.cos((i / 16) * TAU) * r * 0.5, 4 + Math.sin((i / 16) * TAU) * r]), rgba('#3a2418', 0.5), 0.8);
-    for (let x = 16; x < w - 10; x += 36) P.add(ell(x, -4, 9, 3), MOSS[1 + ((x / 36) | 0) % 2], true, { lw: 0.7, lc: MOSS[3] });
+    // its moss: one continuous lumpy band along the top, lit on its bumps, shaded at its foot, two strands
+    // trailing (2026-11-30: it was a row of pills, which the player rejected on 2026-11-18)
+    const mossTop = [];
+    const mossBot = [];
+    for (let k = 0; k <= 16; k++) {
+      const x = 10 + ((w - 24) * k) / 16;
+      const bump = k === 0 || k === 16 ? 1 : 2.4 + 2.6 * Math.abs(Math.sin(k * 1.7));
+      mossTop.push([x, -8 - bump]);
+      mossBot.unshift([x, -4.6 + Math.sin(k * 2.3) * 0.8]);
+    }
+    const moss = poly(cr([...mossTop, ...mossBot], true, 4));
+    // (deep, soft moss in the loft's night light, a few lit tufts: a bright smooth green read as a tube)
+    P.add(moss, lin(0, -15, 0, -4, [[0, '#7aa05a'], [0.5, '#5a8048'], [1, '#3e5c34']]), true, { lw: 0.8, lc: '#2e4428' });
+    for (let k = 1; k < 16; k += 2) P.detail(ell(mossTop[k][0], mossTop[k][1] + 2.2, 4.5, 1.8), rgba('#b8d890', 0.35), { clip: moss });
+    P.band(moss, mossTop.map(([x, y]) => [x, y + 1.5]), 1.2, rgba('#e8f8c8', 0.22));
+    P.band(moss, mossBot.map(([x, y]) => [x, y - 1]), 2, rgba(MOSS[3], 0.4), { blur: 0.6 });
+    for (const fx of [0.22, 0.79]) P.stroke(cr([[w * fx, -5], [w * fx + 2, 4], [w * fx + 1, 12]], false, 3), MOSS[2], 1.2);
     P.add(poly(cr([[w * 0.6, 0], [w * 0.62, -14], [w * 0.66, -22], [w * 0.68, -12], [w * 0.66, 0]], true, 3)), BARK[1], true, { lw: 1 });
     P.add(ell(w * 0.67, -22, 5, 2.4, -0.6), MOSS[1], true, { lw: 0.6, lc: MOSS[3] });
     featherP(P, w * 0.3, 8, 12, -1.3);
@@ -651,7 +667,8 @@ export function drawLoftGround(ctx, map, cam, width, time) {
     ctx.fillRect(10, BELL.y - 46, 270, 14);
     ctx.fillStyle = 'rgba(200,160,120,0.25)';
     ctx.fillRect(10, BELL.y - 46, 270, 2);
-    const sw = Math.sin(time * 0.7) * 0.02 + (lit > 0.01 ? Math.sin(time * 9) * 0.06 * lit : 0);
+    // (rung in a scene: swung out to each stroke, map.bellSwing, world/director.js `ring`)
+    const sw = Math.sin(time * 0.7) * 0.02 + (lit > 0.01 ? Math.sin(time * 9) * 0.06 * lit : 0) + (map.bellSwing ?? 0);
     ctx.save();
     ctx.translate(BELL.x, BELL.y - 32);
     ctx.rotate(sw);
@@ -660,13 +677,16 @@ export function drawLoftGround(ctx, map, cam, width, time) {
     glow(ctx, BELL.x, BELL.y + 10, 50, '#ffd890', 0.12 + 0.2 * lit);
     ctx.strokeStyle = '#c8a878';
     ctx.lineWidth = 2.2;
+    // (the rope tied on at the bell's rim, so it goes with the bell's swing; its tassel swings after it)
+    const rx = 26 * Math.cos(sw) - 52 * Math.sin(sw);
+    const ry = 26 * Math.sin(sw) + 52 * Math.cos(sw);
     ctx.beginPath();
-    ctx.moveTo(BELL.x + 26, BELL.y + 20);
-    ctx.quadraticCurveTo(BELL.x + 44 + Math.sin(time * 0.8) * 3, BELL.y + 100, BELL.x + 40, BELL.y + 150);
+    ctx.moveTo(BELL.x + rx, BELL.y - 32 + ry);
+    ctx.quadraticCurveTo(BELL.x + 44 + Math.sin(time * 0.8) * 3 + rx - 26, BELL.y + 100, BELL.x + 40 + (rx - 26) * 0.5, BELL.y + 150);
     ctx.stroke();
     ctx.fillStyle = '#7a4a9a';
     ctx.beginPath();
-    ctx.ellipse(BELL.x + 40, BELL.y + 156, 4.4, 7, 0, 0, TAU);
+    ctx.ellipse(BELL.x + 40 + (rx - 26) * 0.5, BELL.y + 156, 4.4, 7, 0, 0, TAU);
     ctx.fill();
     at(ctx, DOORW, G, doorWPiece());
   }

@@ -12,6 +12,9 @@
 // w/h (hitbox), fly (hovers instead of walking), aggro (chases when hit), art (renderer key), and
 // gait: how it moves at that speed — steady (the default), bound (leaps, then lands and gathers),
 // dart (quick short dashes and sudden stops), or stalk (creeps slowly, then breaks into a run).
+// (monsters edited in Tengu Studio: data/edits/)
+import { applyEdits } from './edits/apply.js';
+import { MOB_EDITS } from './edits/mobs.js';
 
 const mob = (def) => ({ fly: false, aggro: true, boss: false, ...def });
 
@@ -1198,3 +1201,7 @@ for (const m of Object.values(MOBS)) {
   }
   if (m.level > 20) m.atk = Math.round(m.atk * (1 + 0.03 * (m.level - 20)));
 }
+
+// Monsters edited in Tengu Studio's data editor (docs/studio.md, "Data"; data/edits/mobs.js), laid over the
+// monsters above, last.
+applyEdits(MOBS, MOB_EDITS);

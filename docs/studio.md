@@ -1,0 +1,394 @@
+# Tengu Studio
+
+One tool for everything about the game's world: maps and rooms, their art and light, animation, effects,
+scenes, boss fights and quality checks. It grows by plugins, so any tool can be added later without bolting
+it on the side. Asked for by the player on 2026-11-30 ("insanely expanded ... can cover literally everything,
+needs to be perfect ... an ever expanding tool with every tool added or can be added in the future"; "if
+something is worse u can rework it ... make a waaaaaaay better one that applies to everything").
+
+## Opening it
+
+- From the desktop app's preview: the launch config **studio** (it runs `tools/studio/server.mjs`).
+- By hand: `node tools/studio/server.mjs --port 8790 --out C:/Users/admin/tv`, then open
+  `http://localhost:8790/tools/studio/` (`?map=hollow4` opens a map straight away).
+
+It's for us only: the desktop build never packs `tools/`, and players never see it.
+
+## How it's built (the rules every part follows)
+
+- **What you see is what the game draws.** The view is the game's own renderer (`drawWorld`) for one world
+  (`core/game.js`): a hero, the other players, a dungeon run when the map is a dungeon room. Zoomed in, the
+  pieces repaint sharper (their cache picks the size); zoomed out, the map is drawn in game-sized tiles, each
+  from a camera spot the game can reach. (Known limit: an overview shows the light pass per game screen, so a
+  faint seam can show where tiles meet; at 100% the view is exact.)
+- **Light on the machine.** It only draws when something changes, or while you play, animate or simulate.
+  Previews (a monster, an effect) are drawn when you pick them, never all at once. Clips are short (2-10 s).
+- **Saving goes into the game's data, never its code.** The server saves (and removes) only under
+  `src/data/rooms`, `src/data/layouts`, `src/data/pieces`, `src/data/studio` and `docs/studio` (`SAVE_ROOTS`),
+  and pictures, clips and reports into the outbox (the tv folder, `studio/<map>/...`). Every edit is undoable
+  (`core/history.js`).
+- **Fresh code every time.** The server sends no caching headers, so an edited module is never stale.
+- **The game only gets fast parts.** Anything the studio makes that the game draws (room dressing, pieces) is
+  painted once into cached pictures, like every piece in the game (`render/bossart/kit.js`): no repainting per
+  frame, no performance lost.
+
+## The screen
+
+- **Top bar:** the map (any map or dungeon room), Play (F8), Fit / 1:1 / 2x and the zoom, Animate (the room's
+  own life runs), Simulate (the world runs: monsters, the other players), HUD (over the view at 100%), Undo /
+  Redo, what's open, the pointer's world position, the server light (green: saving works).
+- **Rail:** the tools, by group: view, edit, make, check, output.
+- **Panel:** the open tool's settings.
+- **Log** (bottom left): what the studio did and anything that went wrong.
+- **Keys:** F8 play/edit, Ctrl+Z / Ctrl+Y undo/redo, F fit, 1 / 2 zoom, L animate, H HUD, X x-ray, P picture.
+  Pan: drag with the right or middle button, or hold Space and drag. Zoom: the wheel (about the pointer).
+  Alt+click: put the hero there. In the edit tools (Room, Layout), for what you picked: Del deletes, Ctrl+D
+  copies, the arrows nudge (Shift: 10), Ctrl+S saves, Esc lets go.
+
+## The tools so far
+
+| Tool | Group | What it does | Replaces |
+| --- | --- | --- | --- |
+| World | view | open any map, its facts and doors, time of day, darkness, light and glow passes, bosses standing or waiting, zoom, shortcuts | `tools/map-shot.html` |
+| World map | view | every map as a dot and every door as a line (linked maps laid out together, coloured by kind): one-way doors with arrows, doors leading nowhere real in red, maps nothing leads to; click one to open it | (new) |
+| Playtests | view | play a room and it's recorded key by key from a fresh start (the same seed, the room anew, the other adventurers too); watch it again, check it (played back fast: does it still end the same?), or film it; saved in the outbox (`studio/plays/`) | (new) |
+| Screens | view | the game's screen at 100% with any window open, each window boxed with its size; what's off the screen or over another marked; every window checked alone; where each first opens moved and saved (`src/data/edits/ui.js`) | (new) |
+| X-ray | view | over the map: where you can stand, moves between floors (the bots' paths), platforms, ropes, doors and arrivals, spawns, monsters now, life-skill spots, springs, lamps, zones, the game's view, where the HUD covers it, a grid | (new) |
+| Play | view | play the map with your keys, untouchable or not, speed, frame stepping, play a boss's entrance (walk in or at once), start the room over | `tools/field-stage.html`, `tools/dungeon-stage.html` (for live checks) |
+| Assets | view | every monster (with a preview and where it lives), map (and where it's reached from), scene (play it in its room), sound (play it), effect strip | `tools/mob-gallery.html`, `tools/asset-gallery.html` (for browsing) |
+| Audit | check | the whole game at once: every map against the layout checks and every dressed room against its dressing (a moment), the dressed rooms' art judged (seconds each), the worst first, a click to open one, a report into the outbox | checking maps one by one |
+| Rules | check | the player's rules in their words, each with the checks that hold it (green: passes on this map; red: fails; and the rules no check holds yet); add a rule as the player gives it | rules kept only in notes |
+| Text | check | every line the player reads (about 5,700: scenes, quests, townsfolk, sweethearts, the adventurers, the Mochi diary, items, skills, jobs, monsters, maps) in one searchable list by where it lives; slips marked (placeholders, doubled spaces, close-up lines too long for their panel; notes for no full stop, long lines, a word said twice); a scene's line opens in the Scenes tool; the list saved for a read-through | (new) |
+| Before & after | output | a before picture, then a divider to drag across the view as it is now; the pair saved side by side, or a film of the divider sweeping across | (new) |
+| Capture | output | a picture of the view, the whole map in one picture, close-up sets (the map in tiles at twice the game's size), a short clip (steady 60 fps MP4) | `tools/canvasrec.js`, the scattered rec-servers and save helpers |
+| Room | edit | dress a room: pieces from the library placed in three layers, lights (pools, shade, shafts), life (dust in the light); pick, drag (settles on floors and shelves; Shift: 10 grid), drag a box round things to pick them all (Ctrl: over the walls too; Shift adds), copy, paste, mirror (M), nudge (arrows), reorder ([ ]), every setting, hide/lock layers, composition guides (thirds, the play band); saved kits (several things kept together, put down anywhere, mirrored with M, each piece a new variation so nothing is a stamped copy); Ctrl+S saves into `src/data/rooms/` | hand-placed art in a room's own code |
+| Layout | edit | a map's platforms (drag to move, drag an end to stretch), ropes (drag an end or the whole rope), doors (where they stand, where they lead, sealed, hidden; go through one), monster spawns, gathering spots, springs, lamps, the ground line (points: slopes and cliffs), the map's size; what stands on a platform and its ropes follow it, a rope is hung when a jump won't reach; the walk paths worked out again as you go (green: you can get there and back; orange: a dead end; red: nobody can get there), how far above the floor a platform is, the layout checks after every change; Ctrl+S saves into `src/data/layouts/`; put the map's own layout back | editing `data/maps.js` by hand |
+| Art | make | paint pieces the way the game paints its own: soft blobs (smoothed through their points, any point a sharp corner), ellipses, brush lines; each painted with a material ramp and tone, its shade side, a rim of light, a gloss, an inner edge, texture (grain, flecks, weave, stripes), a shadow cast on what's under it, soft own-colour ink on the silhouette; symmetry (a half that meets the middle joins its mirror image), details clipped inside a shape, one light for the whole piece, a contact shadow, light it gives off; a reference picture to trace (drop or paste one); the piece at the game's own size as you go; templates (pot, crate, hanging lamp); Ctrl+S saves into `src/data/pieces/`, then put one in the room | hand-coding every prop |
+| Colours | make | the material ramps every piece is painted with: edit any of the five steps, make a ramp from one colour, add new ones, checked that each step reads darker; every piece repaints as you go; saved into `src/data/pieces/colours/palettes.js` | editing `paint.js` by hand |
+| Animation | make | any monster or boss on the shared rig (137 rigs: every boss, the blank bases and what's built on them) on a stage: its states (idle, walk, attack, hit, beaten, gloat) and its own code moves; its skeleton (every part's joint; click to pick a part, drag to turn it by its own channel); every channel held to a value with a slider; moves made of keys (held channels in time, each eased in: smooth, linear, out, in, hold, back; a face per key), played through the rig's own springs; exact scrubbing (the rig run from the move's start to that frame), tinted onion skins of the keys either side, a jitter meter; Ctrl+S saves into `src/data/moves/` | `tools/boss-rig.html` (for posing and moves) |
+| Effects | make | effects made in a real room on a real monster (or at a spot, or at the hero's feet), drawn in the game's own effects pass: layers on a timeline (drag a bar or its ends), each a soft glow, a soft ring (flattened onto the floor or not), sparkles (four-pointed, soft, never specks), a screen flash, or the game's own shapes (star flash, bloom, smear, shards, puffs, sparks, ground spikes); size, showing and turning from start to end on its ease, colours, how many, scatter, spread and rise; faced either way; its drawing time at its busiest; templates (soft hit, heal bloom, ground warning, magic burst, sparkle aura); Ctrl+S saves into `src/data/fx/` | hand-coding one-off effects |
+| Scenes | make | every cutscene as its steps in plain words (this room's own first): play it here from the start or from any step; edit any step's lines, faces, moves, camera, timings (every field, or the whole step as text), open a group's steps, add steps (narration, a line, wait, camera, boss acts, close-up line, title, effect, shake, emote, together), copy, move, delete; Ctrl+S saves into `src/data/scenes/`; put back its own steps | editing `data/scenes.js` by hand |
+| Boss fights | make | the room's boss fighting the group as in the game (you can't be hurt; speed up to 4x): its phase's casts on a timeline (the wait before each, its cast bar, where it is now), its health and how long it has fought, a log of every cast; each cast's wait and cast time tuned live; Ctrl+S saves into `src/data/fights/` | tuning rotations in code |
+| Data | make | items, monsters (stats, drops), quests, townsfolk (lines, shop stock): search, change any field, put a change back; saved into `src/data/edits/<table>.js`, laid over each table's own | editing data files by hand |
+| Check | check | scores the map against the player's rules (below), marks every finding on the map, a heat map of plain wall, the room's drawing time with and without its dressing; saves a report (picture with marks, findings) | eyeballing screenshots |
+| Stuck finder | check | wanderers play the map with the game's own physics (each heading for floors it hasn't stood on, with a player's jumps, pauses and changes of mind): a heat map of where they went, where anyone got stuck or was held back (a current, a wind), fell out of the world, the floors nobody reached and the ones reached that the checker thinks can't be; one map, or every map in a row (about half a minute) with a report | (new) |
+| Balance | check | the monsters' health, attack, experience and loot by level drawn as curves with the ones far off their level's neighbours; money an hour on every hunting map on the money scale, the maps far off the curve; where the levelling pace hits a wall. Reports only: any change goes to the player first | (new) |
+| Task placer | edit | a dungeon room's task things (levers, lanterns, books... or the key carriers) checked (can each be got to, spread over the floors, clear of doors and packs, not bunched) and five better placements drafted, drawn over the room; one picked goes in through the Layout tool (its file saves `objects` too) | (new) |
+| Map drafts | edit | a map's layout drafted from a description (width, zones bottom up, each with its rows in a style: long floors, split floors, stairs, islands, mixed), its ground shaped (hills, gentle cliffs, flat at the doors, clear of the ledges), its packs placed (one to a floor, disguises and key carriers kept), the hunting flow measured (a hunter farms it: kills a minute, empty walking, doubling back) and small platform changes tried; five options each, drawn small, through the Layout tool | (new) |
+| Mochi lab | make | Mochi hatched from their genes as the game hatches them (a garden drawn, three thousand counted by rarity), every coat checked against a plain Mochi (does it stand out), the breeding odds by tier (from one parent, two, against wild), race course drafts with a difficulty curve as a picture and as code | (new) |
+
+## Rooms (step 2)
+
+- **Room data** (`src/data/rooms/<map>.js`, listed in `src/data/rooms/index.js`; the studio writes both):
+  `{ map, version, layers: { back, mid, front }, lights, life }`. An item is `{ id, piece, x, y, s, flip, rot, sway,
+  p: { settings }, on }` (`on`: what it rests on when that isn't a floor or a shelf, for the checker). A light is
+  `{ id, kind: pool | shade | shaft, x, y, r | w, h | len, angle, spread, c, k, flicker, src }` (`src`: what gives
+  it, when no piece in the room does). Life is `{ id, kind: 'motes', x, y, w, h, n, size, speed, k }`.
+- **Drawn by the game** (`src/render/roomsheet.js`) in three passes of its own drawing (`render/scenery.js`):
+  back (after the room's painted back, behind its own props), mid (over its platforms and props: then shade
+  and light pools), front (in front of everyone: shafts, dust). Pieces are painted once into cached pictures;
+  a room with no dressing costs nothing. Its light pools also lift the game's light pass (`render/scene.js`).
+- **The piece library** (`src/render/roompieces/`): structure (wall boards, posts, beams, knee braces, carved
+  growth rings, the wall-foot shadow, a braided rug), lights that give light (lantern, candle: their glow is
+  where the room's pools come from), furniture and story (shelf, logbooks with their years, pinned note and
+  hanging sign with painted lettering, curtains tied back, cushions, teacup, key board, wall peg with a
+  nightcap or scarf, dried lavender, moon mobile, framed painting, tally marks), the foreground frame (root,
+  beam, quilt edge). Shared paints, wood grain, nails, contact shadows and the stroke lettering (no font, so
+  nothing bakes a stand-in) are in `roompieces/paint.js`.
+- **Kits** (`src/data/studio/kits.js`, studio data the game never reads): `{ name, from, floor, items: [{ layer,
+  piece, dx, dy, s, flip, rot, sway, p }], lights, life }`, places relative to the kit's anchor (the middle of the
+  group, on the floor its lowest standing piece stands on). Put down, every piece is copied into the room. The
+  first four, from the Watch Loft: cosy lantern corner, timber wall frame, logbook shelf, window drapes.
+- **Adding a piece:** one entry in the right file's list (see `roompieces/index.js` for what a piece is:
+  `id, name, cat, rests, layer, params, box, build, ink, glow, live, mount, hint`). It appears in the Room
+  tool's library at once. Paint it lit from above, own-colour outlines, soft bands for shade and light;
+  anything that changes each frame goes in `live` (cheap drawing), never in its picture.
+- **The checker** (`tools/studio/core/checks.js`): each check is one entry in `CHECKS` (`kind: pixel` looks at
+  the room's art drawn alone; `kind: data` looks at its dressing). It only judges what the game's camera can
+  ever show. Today: plain walls, light and shadow, the floor you fight on (busy-ness, readability), depth and
+  dressing, everything rests on something, stamped copies, light comes from something, clean floors, indoors
+  is indoors, and the drawing time. The data checks also run as tests for every dressed room
+  (`tests/rooms.test.js`).
+- **The Watch Loft** (hollow4) was the first room dressed with it (2026-11-30): 39/100 before, 90/100 after,
+  the dressing costing about half a millisecond a frame.
+
+## Layouts (step 2)
+
+- **Layout data** (`src/data/layouts/<map>.js`, listed in `src/data/layouts/index.js`; the studio writes both):
+  `{ map, version, set: { platforms, ropes, portals, spawns, nodes, springs, lamps, terrain, width, height,
+  groundY } }`, only the parts that were changed. `data/maps.js` lays each `set` over its map last of all
+  (after the builders, the safe-arrival pass and the spot settling), so the edited layout is exactly what the
+  game plays. Putting a map's own layout back removes its file.
+- **While you edit,** the game forgets what it worked out from the layout (`forgetNav` in `world/nav.js`, which
+  also forgets the surfaces in `world/physics.js`; `forgetLayout` in `render/scenery.js`), so the walk paths, the
+  standing surfaces and the scenery follow every change at once. Monsters and doors already in the world are from
+  before an edit: the tool says so, and re-enters the room (keeping the undo) when you ask or when you play.
+- **Ropes** follow the map rule the builders use (`ropeFor` in `data/climb.js`: a ledge more than a jump (80)
+  above whatever is under it gets a rope from its middle; `noRope` when it has its own way up).
+- **The layout checks** (`tools/studio/core/layoutchecks.js`, also in the checker's score): every floor can be
+  reached from a door (jumps, drops, ropes, springs, updrafts) and has a way back; nobody arrives next to a monster
+  (440 on your floor, 300 off it, 320 for flyers; dungeon rooms exempt); ropes hang from a platform and reach a
+  floor; doors stand on a floor and lead to a real map and door; gathering spots keep their room (120 from doors
+  and monsters on their floor, 40 from rope ends, 50 from springs, 110 apart); monsters and spots stand on floors;
+  platforms don't overlap or leave the map. Every map in the game passes them with nothing broken, and every
+  saved layout with nothing to look at either (`tests/layouts.test.js`).
+
+## Art (step 3)
+
+- **Piece data** (`src/data/pieces/<id>.js`, listed in `src/data/pieces/index.js`; the studio writes both):
+  `{ id, name, cat, rests, layer, mount, hint, main, accent, light, contact, glow, shapes }`. A shape is `{ id, name,
+  type: path | line | ellipse, pts | e: { cx, cy, rx, ry, a }, soft, sharp: [point indices], mirror, ramp: main |
+  accent | <ramp>, tone (0 lit .. 4 deep), shade, rim, gloss, edge, cast, flat, texture, seed, outline, clip
+  (inside another shape), alpha, blur, color, w and taper (lines), hidden }`.
+- **Painted by the game** (`src/render/roompieces/made.js`, written by hand once) with the shared Painter, into a
+  cached picture like every piece: one light for the whole piece (its angle), a body light, the shade side, rim,
+  gloss, texture, cast shadows on what's under, soft own-colour ink that only shows on the silhouette (the
+  outlines are painted under every fill), a contact shadow where it rests, its glow as the room's light. Each
+  made piece is a room piece (`roompieces/index.js`) with its material (and accent) as settings: colour
+  variations for free. Deleting one is refused while a room uses it.
+- **The bench**: a tool can take over the view with its own stage (`S.stage`: `{ owner, draw, bounds, zoomMax }`,
+  drawn with the same pan and zoom; only its owner's marks show), and hear its panel open and close (`onOpen`,
+  `onClose`). The animation editor uses the same.
+
+## Animation (step 4)
+
+- **The shared rig** (`render/mobs/rig.js` `makeRig`): a rig's `pose(m, a)` gives goals for its channels (numbers,
+  mostly degrees), springs ease each channel to its goal, and its parts are placed from the channels. The studio's
+  say over a monster (`globalThis.__tenguRig`, a WeakMap by monster, dev only): `goals(g, m, a)` laid over the
+  pose (held channels, still sprung), `exact(S, m, a)` channels set after the springs, `seen({ spec, S, matOf, a,
+  base })` every part's place told back. Nothing for any monster it isn't working on.
+- **Moves** (`src/data/moves/<monster>.js`, listed in `src/data/moves/index.js`; the studio writes both):
+  `{ name: { len, loop, keys: [{ t, ch: { channel: goal }, face, ease }] } }`. Played in the game by giving a
+  monster `m.dataMove = { name, at }` (at: when it began, on the world's clock): its goals are laid over the
+  rig's pose, blended in over 0.15 s and out over 0.3 s, through the rig's springs (`sampleMove`, `EASES`).
+- **Which channel turns a part**: each channel nudged, the parts it turns counted; a part's own channel is the
+  one that turns it while turning the fewest others (the shoulder for the arm, not the waist).
+
+## Effects (step 5)
+
+- **Effect data** (`src/data/fx/<id>.js`, listed in `src/data/fx/index.js`; the studio writes both):
+  `{ id, name, dur, layers: [{ id, name, kind, t0, t1, x, y, s0, s1, a0, a1, r0, r1, ease, color, core, add, n, seed,
+  thick, squash, spread0, spread1, rise, open, from, to, w, hidden }] }`.
+- **In the game**: `playMadeFx(world, id, x, y, dir)` (`world/madefx.js`) adds `{ kind: 'made', id, ... }` to the
+  world's effects; `render/madefx.js` draws it in `render/effects.js`'s own pass (gradients and paths, no filters:
+  a busy one costs about a tenth of a millisecond a frame). Hooking one to a skill, an attack or a scene is a line
+  of code where that happens (step 6 plays them from boss fights and scenes).
+
+## Scenes and boss fights (step 6)
+
+- **Scene edits** (`src/data/scenes/<id>.js`, listed in `src/data/scenes/index.js`): the whole edited list of steps,
+  laid over the scene's own last of all (`data/story.js`). Editing in the studio changes the game's own scene at
+  once (and forgets its cut-down copies for who's there), so playing it plays the edit.
+- **Fight tuning** (`src/data/fights/<boss>.js`, listed in `src/data/fights/index.js`): `{ cast: { gap, dur } }`, read
+  by `world/bossfight.js` `runRotation` over the rotation's own numbers. What each cast does (its telegraphs) stays
+  the boss's code. The studio watches a rotation through `globalThis.__tenguFight` (`tune`, `seen`), dev only.
+
+## Beyond the plan
+
+The player asked for "all of them and even more" (2026-11-30). Built: the World map, Before & after, Text,
+Colours, Playtests, Data, Screens, the autopilot (the Play tool's switch: the hero plays a dungeon by itself;
+`tools/studio/core/pilot.js`) with the runner's `dungeon <id> [film]` job (each room's time, a film sped up 4x),
+the runner's `replay <file> [film]` job, and a new monster from a copy of a blank base:
+`node tools/studio/new-monster.mjs <id> "<Name>" <base kind>` (it writes code, so it's a command, not the studio:
+it copies the base's module into `src/render/<id>/base.js` untouched but for its imports, writes
+`src/render/<id>/index.js` with the plain base, and prints the two lines that put it in the game; it refuses
+the player base, which is a reference only).
+
+## The rest (step 7)
+
+- **Sound on frames**: an effect's layer can name a sound (`sound`), heard as the effect reaches that layer
+  (`world/madefx.js` `madeFxSounds`, through the world's sounds: `audio/listen.js` plays 'scene' sounds panned to
+  where it is). The Effects tool picks from every sound the game has (its recipes and its recorded library), plays
+  it to hear, and can play them as the preview loops. (Scenes already have their sound steps.)
+- **The player's rules** (`src/data/studio/rules.js`): each `{ id, about, said, when, checks }`.
+- **The background runner** (`tools/studio/runner.cjs`, Electron, which the game already has): the studio in a window
+  nobody sees, one job, its results into the outbox, then it quits. Jobs: `audit [pixels]`, `check <map>`,
+  `picture <map>`, `film <map> <secs>`, `scene <map> <scene> <secs>`, `jitter <monster> <secs>` (and the
+  generators' `stuck`, `sheet`, `fuzz`, `flow`, below). Run it with
+  `npx electron tools/studio/runner.cjs <job> ...`. A clip being recorded steps the world itself (`S.recording`),
+  frame by frame, so films are exact.
+- **Templates**: art (pot, crate, hanging lamp), effects (soft hit, heal bloom, ground warning, magic burst,
+  sparkle aura), kits (four from the Watch Loft), scene steps (narration, lines, camera, acts, close-ups...).
+
+## Generators (2026-11-30)
+
+The player asked for every procedural tool on the list ("All of them"). The rules every generator keeps: it
+drafts, the player picks (nothing generated goes in without a click); many drafts, judged by the studio's own
+checks, the best few shown; the same seed gives the same draft; it writes what the editors write (layouts, room
+dressing, pieces, effects, moves), so everything stays editable and costs the game nothing extra; the player's
+rules are its limits (floors 80 apart, no stamped copies, cute not gross, sparkles not specks, soft ink, calm
+fight floors). The shared kit is `tools/studio/core/gen.js` (`rngOf`, `search`, `anneal`, `spread`, `noise1`,
+`grow`, `turtle`, `pickW`).
+
+- **Rooms** (Room tool): *Dress it for me* (`core/dress.js`: a timber frame only where the room's own art is plain,
+  features on the thirds, small wall stories on the checker's bare-wall cells, things hung only from a beam and
+  only over plain wall, a rug only where the floor has nothing of its own; it measures whether the room's own art
+  hides the back layer, and holds back in rooms whose art already fills the walls); *Detail the edges*
+  (`core/detail.js`: moss and vines from the ledges' undersides, measured in the art, something tiny at a long
+  ledge's tip, ferns, stones and flowers in the corners; never on a floor's middle, at a door or over a rope);
+  kit variations, sign options, the light planner.
+- **Nature pieces** (`render/roompieces/nature.js`, the library's Nature group): vine, moss, flowers, mushrooms,
+  fern, little tree, boulder, stones, pebbles, overhang; each grown from its seed (every placement its own).
+- **Art** (Art tool, *Generate*: `core/grow.js`): plants, rocks, skies (cloud banks, puffs, sparkle stars; sky
+  colours by mood), backdrops (mountains, tree lines, rooftops, rolling hills, farther layers paler), props in
+  families (pot, bottle, lantern, crate, books, jar) with hearts and *More like the hearted* (bred and nudged
+  settings); every draft judged at the game's size first (`core/readable.js`: tiny, stringy, wiry, flat, a plain
+  lump, melting into its wall) and the unreadable ones never shown; a draft opens in the editor as a new piece;
+  *Save a picture of it* for painting over. New textures in the painter: bricks, stone blocks, roof tiles,
+  scales, leaf clumps, cloth folds. New colour ramps: stone, slate, sand, leaf, sky, peach, butter, coral.
+- **Colours** (Colours tool, *An area's colours*: `core/palettes.js`): from one colour, six ramps that go
+  together (its own, an accent, a second colour, a wood, a stone, a deep shade), lit warm and shaded cool, soft
+  ink, checked to tell apart; seen on real pieces; added as `<name>main`, `<name>accent`...
+- **Effects** (Effects tool, *Generate*: `core/fxgen.js`): recipes (an element: nature, water, holy, shadow,
+  stars, fire, ice, wind, thunder; a size: a tap, a hit, a big moment; a shape: a burst, a ring, a rise, a
+  slash) and particle presets (sparkles, petals, embers, bubbles, motes, plain feathers), on new effect kinds in
+  the game's effect painter (`render/madefx.js`: petals, bubbles, embers, motes, feathers).
+- **Maps** (Map drafts tool: `core/mapgen.js`, `core/packs.js`, `core/hunt.js`; the World map's *Door planner*:
+  `core/doors.js`): layout drafts on the game's own map rules, the ground shaper, the pack placer, the hunting-flow
+  scorer (a hunter with the game's fighting; each hunt from the same snapshot of the world, put back after),
+  and the door planner (doors to nowhere, arriving at doors that aren't there, one-way doors with the way back
+  put in with a click, maps no door reaches, dead ends).
+- **Dungeon tasks** (Task placer: `core/tasks.js`): `taskFindings` and `placeTasks` (puzzle-tied things kept in
+  their order: each hallway lever before its door).
+- **Animation** (Animation tool: `core/movegen.js`): *Draft a move* (an attack from the rig's own idle and attack:
+  wind-up the other way, the strike, past it, the settle; timed snappy, as made, lazy, heavy; as exaggerated as
+  asked), *Idle life* (glances, sighs and fidgets at uneven times over a long loop), *How loose parts swing*
+  (bouncy, heavy, floaty, snappy for the rig's loose channels, saved in `src/data/moves/springs/index.js`, which
+  every rig reads first: `render/mobs/rig.js` `SPRING_EDITS`).
+- **Boss fights** (Boss fights tool): *Tune the pace* (`core/fightsim.js`: the fight played out at seven paces,
+  twice each, with a hero at the dungeon's level built as the job-balance script builds one; length, wins, wipes,
+  downs, against 1.5 to 2 minutes; a pace picked is saved as the fight's `_pace`, every wait and cast bar a factor,
+  which `world/bossfight.js` reads) and *Telegraph patterns* (`core/telegraphs.js`: sheets of the game's own
+  telegraphs in order across a boss floor, for brainstorming).
+- **Balance** (Balance tool: `core/balance.js`).
+- **Testing**: the Stuck finder (`core/wander.js`), contact sheets (Capture tool: every map in a group at dawn,
+  day, dusk and night, a row a map, eight to a page, into `studio/sheets/`), shaken playtests (Playtests tool,
+  *Shake it*: `core/shake.js`: keys a frame or two off, a hesitation, stray jumps and swings, other luck; each
+  watched for errors, leaving the world, getting stuck, and set against how the recording ended).
+- **Mochi** (Mochi lab: `core/mochigen.js`).
+- **The runner's new jobs**: `stuck all [runs] [secs]` (or a map), `sheet <all|group|map> [times]`,
+  `fuzz <playtest> [n]`, `flow <map> [tries]`; and from the second round `nightly`, `guard [baseline]`,
+  `fightfilm <room>`, `sweep all [draws]`. Every job waits for the page's fonts first.
+- **Fixed on the way**: the art snapshot the checker judges now draws the town's own pieces too (inns and rooms
+  painted as town pieces were judged blind); the studio's map switch leaves a dungeon run the way the game does
+  (its hired group goes home, so the next run can form).
+
+### Whole-game checks and simulators (the second round, 2026-11-30)
+
+Nine more, each reporting and never changing a thing on its own:
+
+- **Regression alarms** (`core/regress.js`; runner `nightly [runs] [secs]`): the whole-game audit, the stuck
+  finder and the picture guard run one after another, each set against its last run (kept as JSON in the
+  outbox: `studio/audit/`, `studio/stuck/`, `studio/guard/`), and an alarms report of only what's new and what's
+  gone (`studio/alarms/`). Spots rounded to 60 px, so a wanderer's luck isn't an alarm. The Audit tool shows
+  *Since the last audit*, and the Stuck finder's *Every map* lists what's new and gone too.
+- **The picture guard** (`core/guard.js`; Before & after tool, *Guard every map*; runner `guard [baseline]`): every
+  map's art drawn at a fixed moment, noon, a third of its size (fonts loaded first: lettering drawn before its
+  font arrives would differ), kept as a baseline (`studio/guard-base/`); later each map drawn again and compared
+  block by block (6 px blocks, a block changed when its colours differ by more than 10 on average). Changed maps
+  listed with a picture of where (`studio/guard-diff/`); *That was meant* makes the new picture its baseline.
+  Dungeon rooms are drawn from a fresh run (levers unpulled).
+- **Balance proposals** (Balance tool): every monster off its level's curve comes with a proposed number (health
+  rounded, attack and experience to the level's usual, loot by its gold or its top drop's chance), taken with a
+  click through the Data tool (undoable; kept only with *Save the monster changes*). Money rows open to show
+  where a map's money comes from. Field bosses are left out of money an hour (nobody farms them at that pace).
+- **Fight films** (Boss fights tool, *Film it* on a pace; runner `fightfilm <room> [gapK] [durK]`): a fight at a
+  pace played out and filmed at three times speed (`studio/fights/`), so the tuning can be watched.
+  `core/fightsim.js` `beginFight` is the fight set up once for both the simulator and the film.
+- **Capsule machines** (Balance tool: `core/gacha.js`): a thousand players pulling each machine with the game's
+  own pull (`ui/gacha.js`), until the set is whole and the album page full: tickets for the middle player and nine
+  in ten, the star piece, how many have a shiny by then; in days at a tickets-a-day slider.
+- **Quest walking** (Balance tool: `core/routes.js`): every quest walked through the world's doors (a big map's
+  homestone too) at walking pace, from its giver to the nearest place each objective can be done (a monster's
+  maps, a dungeon's gate for a monster that lives inside it, a field boss's nest, a story trial's room, a drop's
+  monsters, a fish's water) and back to whoever takes it in; each giver's chain as a whole, flagged where one
+  quest is over four minutes of walking and where quests running each need their own trip to the same far place.
+  Only a quest that opens when the last is handed in (within two levels) forces a trip back; a thing to bring
+  from a map the quest before went to can be gathered then (collect goals count the bag), so that quest should
+  say to keep it.
+- **Drawing-time sweep** (Check tool, *Drawing time across the map*: `core/sweep.js`; runner `sweep all
+  [draws]`): every view the camera can frame on a map (from every floor, a quarter of a view apart) drawn as the
+  game draws it and timed in rounds (each view's middle time: a pause of the browser's own falls on a round, not a
+  view), a heat map over the map, the slowest views, and the slowest one taken apart (its dressing, its
+  monsters). Slow: 8 ms for the drawing alone, or twice the map's middle view (at least 4 ms). The runner's sweep writes a table
+  of every map, the slowest first (`studio/sweep/`).
+- **Race balance** (Mochi lab: `core/racesim.js`): races run headless with the game's own race (the real
+  courses, each rank's rivals hour by hour, their cheering), a Mochi of a set grade in lane one and its trainer
+  cheering on the beat: does the top of a rank's rival range win it, the bottom lose, do the grades come home in
+  order; and which stats count on each course (500 more points in one stat at 250, 800 and 1,600 points: each
+  crosses a style step, since stamina and a jump's height go by style).
+- **Ledge art** (Layout tool, *Ledge art*; Map drafts: `core/ledgeart.js`): a drafted layout's ledges take the
+  look of the map's own ledge nearest each (by height first; never a painted one's, since nothing would draw it);
+  the check draws the map's art with no ledges at all and reads it along the hand-made ledges' lines: a painted
+  ledge with no floor on it now (a ghost: it looks like somewhere to stand), and a painted (`bare`) floor with
+  nothing painted under it (nobody can see it). A saved layout keeps the hand-made platforms beside it as `made`
+  (the game never reads it), so the check still knows where the painting is after a reload.
+
+## Writing a tool (a plugin)
+
+A tool is one file in `tools/studio/plugins/`, listed in `plugins/index.js`. Everything is optional but `id`
+and `name`:
+
+```js
+export default {
+  id: 'lights',             // unique
+  name: 'Lights',           // on the rail and the panel
+  icon: '☀',                // one glyph
+  group: 'edit',            // view | edit | make | check | output
+  order: 50,                // its place in its group
+  hint: 'place lights and see their pools',
+  init(S) {},               // once, when the studio starts
+  onMap(S) {},              // a map was opened
+  onOpen(S) {}, onClose(S) {}, // its panel was opened / another was
+  panel(S, el) {},          // fill its panel (el is empty; use core/ui.js so every panel matches)
+  overlay(S, g) {},         // draw over the world each frame, in world units; g.px is one canvas pixel
+  onPointer(S, e) {},       // the pointer in the view while this tool is open: { type: down|move|up, x, y, button, shift, alt, ctrl }; return true if used
+  onPointerAlways(S, e) {}, // the same for every tool, open or not (Alt+click to put the hero down)
+  keys: [{ key: 'k', label: 'what it does', run(S) {} }],
+};
+```
+
+`S` (the studio) gives every tool the same services:
+
+- `S.game`: the world (`S.game.world`), `goTo(id)`, `maps()`, `setClock(hour, night)`, `showBosses(on)`,
+  `step(dt)`, `drawRegion(ctx, x, y, w, h, k, t)`, `placeHero(x, y)`; `S.map`, `S.mapSize()`.
+- The view: `S.view` { x, y, zoom }, `S.viewRect()`, `S.k()`, `S.toWorld(clientX, clientY)`,
+  `S.toCanvas(x, y)`, `S.zoomTo(z, about)`, `S.fit()`, `S.centerOn(x, y)`, `S.redraw()`, `S.render()`.
+- `S.history.push({ label, do, undo, merge })`: every edit goes through it (undo/redo for free).
+- `S.api.save(path, text)` (game data), `S.api.remove(path)` (a saved data file gone), `S.api.out(name, blob)`
+  (outbox), `S.api.ls(dir)`.
+- `S.goTo(id, { keepView, keepHistory, portal })`: `keepHistory` re-enters the same map without losing undo.
+- Panels are built from `core/ui.js` (`section`, `row`, `toggle`, `slider`, `num`, `text`, `picker`, `button`,
+  `facts`, `list`, `tabs`); a section stays folded or open as you left it while the studio is open.
+- `S.store.get/set`: the viewer's own settings, kept in the browser.
+- `S.log(msg, kind)`, `S.status(text)`, `S.on(event, fn)` / `S.emit` (events: map, mode, view, frame, pointer),
+  `S.openPanel(id)`, `S.refreshPanel()`, `S.setMode('play'|'edit')`.
+
+## The plan (in this order; each step usable on its own)
+
+1. **Foundation** (done 2026-11-30): the studio, its server, the World / X-ray / Play / Assets / Capture tools.
+2. **Rooms** (done 2026-11-30, with the layout editor and saved kits): room data (layers of placed pieces, lights, life) drawn by the game from cached pictures; the room
+   editor (select, move, scale, flip, layer, duplicate, delete, kits, composition guides); the finishing kit
+   (wood grain and rings, plank floors, wall-floor shadow, contact shadows, light pools and shafts, dust in the
+   light, back-wall haze, a foreground frame, nails/brackets/hooks); the light and life editors; the quality
+   checker (bare walls, flat light, missing depth, busy fight floor, floor clutter, props hung on nothing,
+   stamped copies, glow with no source, indoor rules, and every rule the player has given); the Watch Loft's
+   detail pass made with it (before/after and scores).
+3. **Art editor** (done 2026-11-30): paint pieces the way Fawnelle and Marigold are painted (the shared Painter: soft shading
+   bands, one light, rim light, soft outlines, the area's palette), variants, symmetry, tracing a concept.
+4. **Animation editor** (done 2026-11-30): every bone of any rig with handles, keyframes and easing, onion skin, frame-exact
+   scrubbing, fingers, faces, sprung parts and chains, walk and idle cycles, named moves and scene poses, a live
+   jitter check. (Retires `tools/boss-rig.html`, `tools/mob-stage.html`, the pose and frame-strip pages.)
+5. **Effects editor** (done 2026-11-30): hits, shots, telegraphs, casts, buffs, bursts, glows, shakes, flashes on a timeline,
+   in the soft style, on a monster in a real room, with their cost per frame.
+6. **Scenes and boss fights** (done 2026-11-30): the cutscene timeline (camera, acting, lines and faces, cut-ins, titles,
+   close-up themes and lettering) and the boss fight timeline (rotations, casts, telegraph timing, phases).
+7. **The rest** (done 2026-11-30, but a monster template, which writes code, and the window/data editors): sound timing on frames, the player's feedback saved as checks, templates (rooms, monsters
+   from a blank base copy, bosses, effects), the whole-game audit, a background runner (checks and films with
+   no browser pane), then a window/screen layout editor and data editors if wanted.
+
+Old tools are retired as the studio replaces each (the player: never patch a weak tool, replace it). The
+background runner now does the stage pages' scripted jobs (filming a scene: `scene`; a rig's jitter: `jitter`;
+a room's clip: `film`), so `tools/record-scene.cjs`, `tools/record-rig.cjs` and `tools/jitter-probe.mjs` (and the
+stage pages they drive) can go once nothing else uses them; `tools/record-dungeons.cjs`'s full dungeon runs are
+next for the runner.

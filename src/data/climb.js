@@ -147,14 +147,30 @@ export function climb({ width, ground, zones, lookout = {}, quiet = [] }) {
 // ground) as in climb().
 // lay({ width, ground, ledges, by, zones: [{ name, color, look, from, mobs, nodes }], quiet, monsters })
 // (`monsters` sets how many spawn points the map holds, instead of sizing them to its floor.)
+// The height of a ground line `pts` at x (cliffs as two points at one x), or `ground` past its ends.
+export function groundLine(pts, ground) {
+  return (x) => {
+    for (let i = 1; i < pts.length; i++) if (x < pts[i][0] || i === pts.length - 1) return pts[i - 1][0] === pts[i][0] ? pts[i][1] : pts[i - 1][1] + ((pts[i][1] - pts[i - 1][1]) * (x - pts[i - 1][0])) / (pts[i][0] - pts[i - 1][0]);
+    return ground;
+  };
+}
+// The rope a ledge needs, if any: from its middle down to whatever is under it, unless something is within a
+// jump below it (from right under it or a neighbour within reach). null when it needs none.
+export function ropeFor(l, platforms, groundAt) {
+  // (`noRope`: a ledge with its own way up, like a giant tree's branch with the ladder on the trunk.)
+  if (l.drift || l.noRope) return null;
+  const cx = l.x + l.w / 2;
+  const under = platforms.filter((o) => o !== l && !o.drift && o.y > l.y && cx >= o.x && cx <= o.x + o.w).sort((a, b) => a.y - b.y)[0];
+  const below = under ? under.y : groundAt(cx);
+  const near = platforms.some((o) => o !== l && !o.drift && o.y > l.y && o.y - l.y <= 80 && o.x < l.x + l.w + 20 && o.x + o.w > l.x - 20) || below - l.y <= 80;
+  return near ? null : { x: Math.round(cx), top: l.y, bottom: below };
+}
+
 export function lay({ width, ground, ledges, by = 'x', zones, quiet = [], terrain = null, ropes: extra = [], monsters = null }) {
   const platforms = ledges.map((l) => ({ ...l }));
   // The ground: flat at `ground`, or shaped by a `terrain` line (cliffs as two points at one x).
   const pts = terrain ?? [[0, ground], [width, ground]];
-  const groundAt = (x) => {
-    for (let i = 1; i < pts.length; i++) if (x < pts[i][0] || i === pts.length - 1) return pts[i - 1][0] === pts[i][0] ? pts[i][1] : pts[i - 1][1] + ((pts[i][1] - pts[i - 1][1]) * (x - pts[i - 1][0])) / (pts[i][0] - pts[i - 1][0]);
-    return ground;
-  };
+  const groundAt = groundLine(pts, ground);
   const grounds = [];
   for (let i = 1; i < pts.length; i++) if (pts[i][1] === pts[i - 1][1] && pts[i][0] > pts[i - 1][0]) grounds.push({ x: pts[i - 1][0], y: pts[i][1], w: pts[i][0] - pts[i - 1][0] });
   const zoneOf = (x, y) => {
@@ -166,14 +182,8 @@ export function lay({ width, ground, ledges, by = 'x', zones, quiet = [], terrai
   };
   const ropes = [...extra];
   for (const l of platforms) {
-    // (`noRope`: a ledge with its own way up, like a giant tree's branch with the ladder on the trunk.)
-    if (l.drift || l.noRope) continue;
-    const cx = l.x + l.w / 2;
-    const under = platforms.filter((o) => o !== l && !o.drift && o.y > l.y && cx >= o.x && cx <= o.x + o.w).sort((a, b) => a.y - b.y)[0];
-    const below = under ? under.y : groundAt(cx);
-    // Close enough to jump up to from right below (or from a neighbour within reach)? No rope.
-    const near = platforms.some((o) => o !== l && !o.drift && o.y > l.y && o.y - l.y <= 80 && o.x < l.x + l.w + 20 && o.x + o.w > l.x - 20) || below - l.y <= 80;
-    if (!near) ropes.push({ x: Math.round(cx), top: l.y, bottom: below });
+    const r = ropeFor(l, platforms, groundAt);
+    if (r) ropes.push(r);
   }
   const clear = (x, y) => !ropes.some((rp) => Math.abs(rp.x - x) < 50 && (rp.top === y || rp.bottom === y)) && !quiet.some(([qx, qy, qr]) => Math.abs(qx - x) < qr && Math.abs(qy - y) < 10);
   const floors = [...grounds, ...platforms.filter((l) => !l.drift && !l.thick)];

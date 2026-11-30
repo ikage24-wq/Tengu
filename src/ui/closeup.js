@@ -17,7 +17,7 @@ import { JOBS } from '../data/jobs.js';
 import { SCENES } from '../data/story.js';
 import { wornGear } from '../core/character.js';
 import { castOf } from '../world/cast.js';
-import { font } from './kit.js';
+import { font, FONT } from './kit.js';
 
 const W = 640;
 const H = 360;
@@ -42,6 +42,9 @@ const THEME = {
   marigold: { bg: ['#ffcf7a', '#c8602e'], pat: 'petal', trim: 'petal', name: '#c8602e', ink: '#fff8ec', hi: '#ffe36b', box: 'rgba(96,40,30,0.93)', up: 92, k: 2.8, eye: 98, fx: 15 },
   // (Lady Chanterelle: her basket cloth's gingham on chanterelle gold, little chanterelles drifting)
   chanterelle: { bg: ['#ffd27a', '#a8562a'], pat: 'gingham', trim: 'gingham', name: '#a8462a', ink: '#fff8ec', hi: '#ffe08a', box: 'rgba(86,42,26,0.94)', up: 86, k: 2.9, eye: 71 },
+  // (Warden Nightquill: her roost's patchwork quilt, indigo and plum squares stitched with stars and moons,
+  // on the night sky; lantern gold for her shouted words)
+  nightquill: { bg: ['#6a5cb0', '#1c1636'], pat: 'quilt', trim: 'quilt', name: '#6a58b0', ink: '#f6f2ff', hi: '#ffd98a', box: 'rgba(30,24,60,0.94)', up: 92, k: 2.8, eye: 91 },
   sakura: { bg: ['#ffd6e4', '#e86f8f'], pat: 'sakura', trim: 'petal', name: '#e86f8f', ink: '#fff6f8', hi: '#ffe36b', box: 'rgba(110,40,64,0.93)' },
 };
 // The hero's panel follows their job's line: water for mages, storm for warriors, moths for thieves,
@@ -69,7 +72,47 @@ const MOOD_FACE = {
   waltzminuet: { rest: 'sly', angry: 'pout', happy: 'giggle', surprised: 'boo', sad: 'pout' },
   marigold: { rest: 'gracious', angry: 'focus', happy: 'delighted', sad: 'wistful', surprised: 'pleading' },
   chanterelle: { rest: 'prim', angry: 'cross', happy: 'pleased', sad: 'fluster', surprised: 'gasp' },
+  nightquill: { rest: 'sleepy', angry: 'stern', happy: 'pleased', sad: 'drowsy', surprised: 'alert', sleep: 'asleep' },
 };
+// Each boss's own lettering (2026-11-30, the player: "the font needs to fit every boss, looks kinda generic"):
+// `title` [family, weight, scale] for their name on the title card and their cut-in line; `body` [family, weight,
+// shouted weight, scale] for what they say, their name ribbon and the card's small words. Loaded with the game's
+// own font (index.html); anyone without lettering of their own (the hero, the islanders) keeps the game's.
+const TYPE = {
+  // (Madame Velvet: a lace script; a strict, elegant Garamond)
+  velvet: { title: ['"Pinyon Script"', 400, 1.3], body: ['"Cormorant Garamond"', 600, 700, 1.22] },
+  // (the Mirror Twins: ballroom Bodoni, mirrored)
+  waltzrondo: { title: ['"Bodoni Moda"', 700, 1], body: ['"Bodoni Moda"', 500, 700, 1] },
+  waltzminuet: { title: ['"Bodoni Moda"', 700, 1], body: ['"Bodoni Moda"', 500, 700, 1] },
+  // (Lady Marigold: a warm flowing script; a gracious book serif)
+  marigold: { title: ['"Great Vibes"', 400, 1.3], body: ['Lora', 500, 700, 1] },
+  // (Lady Chanterelle: a soft, prim cottage serif, like her jam labels)
+  chanterelle: { title: ['Fraunces', 800, 1], body: ['Fraunces', 500, 800, 1] },
+  // (Warden Nightquill: a bedtime storybook's swash; her logbook's round handwriting)
+  nightquill: { title: ['"Cherry Swash"', 700, 1], body: ['Mali', 500, 700, 1.04] },
+};
+for (const [id, ty] of Object.entries(TYPE)) if (THEME[id]) THEME[id].type = ty;
+const SERIF = 'Georgia, serif';
+// What a theme says in (its `body` lettering, or the game's own).
+function bodyFont(th, size, bold) {
+  const b = th?.type?.body;
+  return b ? `${bold ? b[2] : b[1]} ${(size * b[3]).toFixed(1)}px ${b[0]}, ${FONT}` : font(size, bold);
+}
+// Its name and shouts (its `title` lettering, or the cards' old Georgia).
+function titleFont(th, size, italic = false) {
+  const tt = th?.type?.title;
+  if (!tt) return `${italic ? 'italic ' : ''}bold ${size}px ${SERIF}`;
+  return `${italic && tt[2] === 1 ? 'italic ' : ''}${tt[1]} ${(size * tt[2]).toFixed(1)}px ${tt[0]}, ${SERIF}`;
+}
+// (asked for once each, so the first card isn't drawn in a stand-in face)
+const asked = new Set();
+function ensureType(th) {
+  const ty = th?.type;
+  if (!ty || asked.has(ty) || typeof document === 'undefined' || !document.fonts) return;
+  asked.add(ty);
+  for (const f of [titleFont(th, 20), bodyFont(th, 12, false), bodyFont(th, 12, true), `italic ${bodyFont(th, 12, false)}`]) document.fonts.load(f).catch(() => {});
+}
+
 // The hero's (and islanders') faces by mood: render/hero.js's face styles.
 const HERO_FACE = { happy: 'excited', sad: 'sad', surprised: 'shock', angry: 'angry', smug: 'smug' };
 
@@ -96,6 +139,17 @@ export function sayMouth(words, chars, t, rate) {
 }
 
 // ---------- Patterns ----------
+// A crescent moon's outline about (0, 0), its back to the left and its horns to the right (path only).
+function crescent(ctx, r) {
+  const ph = 1.2;
+  const c = r * 0.5;
+  const R = Math.hypot(r * Math.cos(ph) - c, r * Math.sin(ph));
+  const a = Math.atan2(r * Math.sin(ph), r * Math.cos(ph) - c);
+  ctx.arc(0, 0, r, -ph, ph, true);
+  ctx.arc(c, 0, R, a, -a, false);
+  ctx.closePath();
+}
+
 function pattern(ctx, th, x0, y0, w, h, t, k = 1) {
   const g = ctx.createLinearGradient(x0, y0, x0 + w * 0.6, y0 + h);
   g.addColorStop(0, th.bg[0]);
@@ -204,6 +258,51 @@ function pattern(ctx, th, x0, y0, w, h, t, k = 1) {
         ctx.restore();
       }
     }
+  } else if (th.pat === 'quilt') {
+    // her roost's patchwork quilt: soft indigo and plum squares, a running stitch along every seam, a little
+    // stitched star or crescent in some of the squares; drifting slowly, as a sleepy quilt would
+    const s = 30 * k;
+    const off = (drift * k * 0.35) % s;
+    const tints = ['rgba(150,120,220,0.13)', 'rgba(200,110,170,0.11)', 'rgba(20,14,50,0.14)', 'rgba(255,230,200,0.06)'];
+    for (let y = y0 - s + off, r = 0; y < y0 + h + s; y += s, r++) {
+      for (let x = x0 - s + off, q = 0; x < x0 + w + s; x += s, q++) {
+        const i = (r * 7 + q * 3 + ((r * q) % 5)) % 4;
+        ctx.fillStyle = tints[i];
+        ctx.fillRect(x, y, s, s);
+        const c = (r * 5 + q * 11) % 6;
+        if (c > 1) continue;
+        ctx.save();
+        ctx.translate(x + s / 2, y + s / 2);
+        ctx.fillStyle = 'rgba(255,236,190,0.26)';
+        ctx.beginPath();
+        if (c === 0) {
+          for (let p = 0; p < 10; p++) {
+            const a = -Math.PI / 2 + (p * Math.PI) / 5;
+            const rr = (p % 2 ? 2.4 : 6) * k;
+            ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          }
+        } else {
+          crescent(ctx, 6 * k);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.strokeStyle = 'rgba(255,240,220,0.2)';
+    ctx.lineWidth = 0.9 * k;
+    ctx.setLineDash([3.4 * k, 3 * k]);
+    ctx.beginPath();
+    for (let x = x0 - s + off; x < x0 + w + s; x += s) {
+      ctx.moveTo(x + 2 * k, y0);
+      ctx.lineTo(x + 2 * k, y0 + h);
+    }
+    for (let y = y0 - s + off; y < y0 + h + s; y += s) {
+      ctx.moveTo(x0, y + 2 * k);
+      ctx.lineTo(x0 + w, y + 2 * k);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
   } else if (th.pat === 'waves') {
     ctx.strokeStyle = 'rgba(190,230,255,0.18)';
     ctx.lineWidth = 1.2 * k;
@@ -319,15 +418,15 @@ function slotsFor(world, step) {
 }
 
 // The line's words laid out for the box: a list of rows of words, each word knowing whether it's shouted.
-function layout(ctx, words, width, size) {
-  ctx.font = font(size, false);
+function layout(ctx, words, width, size, th) {
+  ctx.font = bodyFont(th, size, false);
   const space = ctx.measureText(' ').width;
   const rows = [[]];
   let x = 0;
   let at = 0;
   for (const w of words.split(' ')) {
     const shout = w.length > 1 && /[A-Z]/.test(w) && w === w.toUpperCase();
-    ctx.font = font(size, shout);
+    ctx.font = bodyFont(th, size, shout);
     const ww = ctx.measureText(w).width * (shout ? 1.12 : 1);
     if (x > 0 && x + ww > width) {
       rows.push([]);
@@ -388,6 +487,34 @@ function trimEdge(ctx, kind, x, y, w, t) {
       ctx.fillStyle = q % 2 ? '#ffd27a' : '#ffb24a';
       ctx.beginPath();
       ctx.ellipse(0, 0, 4.2, 2.4, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (kind === 'quilt') {
+    // a quilted binding along the top: patches of indigo and plum, a cream running stitch through them, and a
+    // little crescent moon at each end
+    const g0 = x + 14;
+    const g1 = x + w - 14;
+    for (let px = g0, i = 0; px < g1; px += 14, i++) {
+      ctx.fillStyle = ['rgba(120,100,200,0.95)', 'rgba(170,96,160,0.95)', 'rgba(70,58,140,0.95)'][i % 3];
+      ctx.fillRect(px, y - 2.5, Math.min(14, g1 - px), 5);
+    }
+    ctx.strokeStyle = 'rgba(255,244,224,0.9)';
+    ctx.lineWidth = 0.8;
+    ctx.setLineDash([2.4, 2.2]);
+    ctx.beginPath();
+    ctx.moveTo(g0, y);
+    ctx.lineTo(g1, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const [cx, sd] of [[g0, -1], [g1, 1]]) {
+      ctx.save();
+      ctx.translate(cx, y + Math.sin(t * 1.4 + cx) * 0.5);
+      ctx.rotate(sd * 0.3);
+      ctx.fillStyle = '#ffd98a';
+      ctx.scale(-sd, 1);
+      ctx.beginPath();
+      crescent(ctx, 6);
       ctx.fill();
       ctx.restore();
     }
@@ -576,7 +703,8 @@ export function drawCloseLine(ctx, world, step, t, opts) {
   trimEdge(ctx, th.trim, BOX.x, y, BOX.w, now);
   // the name ribbon, on the speaker's side, a notched banner
   const name = opts.name;
-  ctx.font = font(11, true);
+  ensureType(th);
+  ctx.font = bodyFont(th, 11, true);
   const nw = ctx.measureText(name).width + 34;
   const nx = R ? BOX.x + BOX.w - nw - 18 : BOX.x + 18;
   const ny = y - 13;
@@ -606,7 +734,7 @@ export function drawCloseLine(ctx, world, step, t, opts) {
 // a little pop as it lands.
 function typeRows(ctx, words, chars, x, y, width, th, t, style = '') {
   const size = 12.5;
-  const rows = layout(ctx, words, width, size);
+  const rows = layout(ctx, words, width, size, th);
   rows.forEach((row, r) => {
     for (const wd of row) {
       if (wd.at >= chars) return;
@@ -617,13 +745,13 @@ function typeRows(ctx, words, chars, x, y, width, th, t, style = '') {
         const age = (chars - wd.at) / 55;
         const pop = 1 + Math.max(0, 0.35 - age) * 0.8;
         ctx.scale(1.12 * pop, 1.12 * pop);
-        ctx.font = `${style} ${font(size, true)}`;
+        ctx.font = `${style} ${bodyFont(th, size, true)}`;
         ctx.lineWidth = 2.4;
         ctx.strokeStyle = 'rgba(20,8,24,0.6)';
         ctx.strokeText(shown, 0, 0);
         ctx.fillStyle = th.hi;
       } else {
-        ctx.font = `${style} ${font(size, false)}`;
+        ctx.font = `${style} ${bodyFont(th, size, false)}`;
         ctx.fillStyle = th.ink;
       }
       ctx.fillText(shown, 0, 0);
@@ -703,7 +831,8 @@ export function drawCutin(ctx, world, ci, bar) {
   if (ci.line) {
     const lu = ease((t - 0.25) / 0.3);
     ctx.globalAlpha *= lu;
-    ctx.font = `italic ${font(20, true)}`;
+    ensureType(th);
+    ctx.font = th.type ? titleFont(th, 21, true) : `italic ${font(20, true)}`;
     ctx.textAlign = 'center';
     ctx.lineWidth = 4;
     ctx.strokeStyle = 'rgba(16,6,20,0.92)';
@@ -781,11 +910,12 @@ export function drawTitle(ctx, world, tc) {
   const parts = name.split(' ');
   const eu = ease((t - 0.3) / 0.4);
   ctx.globalAlpha *= eu;
-  ctx.font = `italic 15px Georgia, serif`;
+  ensureType(th);
+  ctx.font = th.type ? `italic ${bodyFont(th, 15, false)}` : `italic 15px Georgia, serif`;
   ctx.fillStyle = GOLD;
   ctx.fillText(tc.epithet ?? '', 36, 138 - (1 - eu) * 6);
   let shown = Math.floor(Math.max(0, t - 0.45) * 22);
-  ctx.font = 'bold 42px Georgia, serif';
+  ctx.font = titleFont(th, 42);
   parts.forEach((p, i) => {
     const s = p.slice(0, Math.max(0, shown));
     shown -= p.length;
@@ -815,7 +945,7 @@ export function drawTitle(ctx, world, tc) {
     ctx.fill();
   }
   ctx.globalAlpha *= ru;
-  ctx.font = font(10, true);
+  ctx.font = bodyFont(th, 10, true);
   ctx.fillStyle = '#f4eaff';
   ctx.fillText((tc.sub ?? '').toUpperCase(), 36, ry + 20);
   ctx.restore();

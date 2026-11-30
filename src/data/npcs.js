@@ -7,6 +7,9 @@ import { SWEETHEARTS } from './sweethearts.js';
 import { COSTUME_LOOKS } from './outfits-costume.js';
 import { ITEMS, GEAR_FAMILIES, JOB_SLOTS, jobGearId, ARMOUR_FAMILIES, armourId } from './items.js';
 import { JOBS } from './jobs.js';
+// (townsfolk edited in Tengu Studio: data/edits/)
+import { applyEdits } from './edits/apply.js';
+import { NPC_EDITS } from './edits/npcs.js';
 
 // Weapons of the given types from level `from` to `to`. (Since the gear was retired, 2026-11-16,
 // only the plain level-0 weapon of each type is still gear: shops sell `arms(0, 0, ...)`.)
@@ -465,3 +468,7 @@ for (const [id, own] of Object.entries(OWN_LOOKS)) {
 // Kinako's two looks (render/scene.js picks by the hour, with a puff and a spin between).
 NPCS.kinako.gear = { ...costume('kinakoday'), face: piece('look_acc_biground_face') };
 NPCS.kinako.nightGear = { ...costume('kinakonight'), face: piece('look_acc_bigshades_face') };
+
+// Townsfolk edited in Tengu Studio's data editor (docs/studio.md, "Data"; data/edits/npcs.js), laid over the
+// townsfolk above, last.
+applyEdits(NPCS, NPC_EDITS);

@@ -25,6 +25,7 @@ import { newRecord } from '../data/mochi-raise.js';
 import { rollMochi } from '../data/mochi-genes.js';
 import { introLen, PODIUM, CREST_AHEAD } from '../world/mochi-race.js';
 import { WATER_BED, WATER_LIFE, swell } from './water.js';
+import { MAPS } from '../data/maps.js';
 
 const TAU = Math.PI * 2;
 // (Screen-space repeats for a backdrop plane: index i, its screen x, `factor` of the camera.)
@@ -5293,13 +5294,30 @@ function townRoofs(ctx, cam, width, ridge, air, haze, par, lit, step, t = 0) {
     ctx.fill();
   });
 }
-// Where the race is along the Tour, for the backdrop: 0 at the town, 1 at the castle walls, back
-// toward 0 on the road home.
-const KING_AT = 4100;
+// Where the Tour's castle is along it, for the backdrop, from the course's own layout (world/stadium.js):
+// the keep's top past its last wall (the castle nearest, `king`), the keep's edge (its windows lit from a little past it, as the
+// sun goes down), how far the outer wall along its foot runs, and how long the course is (the castle grows
+// in from a speck at the start over that). Worked out once.
+let TOUR_MARKS = null;
+function tourMarks() {
+  if (TOUR_MARKS) return TOUR_MARKS;
+  const race = MAPS.mrace_tour?.race;
+  const legs = race?.legs ?? [];
+  const walls = legs.filter((l) => l.kind === 'climb').map((l) => l.x);
+  const g = legs.findIndex((l) => l.kind === 'glide');
+  const edge = g > 0 ? legs[g - 1].to : 4558;
+  const first = walls[0] ?? 3700;
+  TOUR_MARKS = { king: walls.length ? walls[walls.length - 1] + 100 : 4100, litFrom: edge + 140, litOver: Math.min(1400, Math.max(600, ((race?.finish ?? 8300) - edge) * 0.4)), wall: [first - 1200, edge + 840], reach: 3400 * Math.min(1, ((race?.finish ?? 8300) - (race?.start ?? 240)) / 8060) };
+  return TOUR_MARKS;
+}
+const litAt = (camX) => {
+  const M = tourMarks();
+  return Math.max(0, Math.min(1, (camX - M.litFrom) / M.litOver));
+};
 COURSES.kingdom = {
   far(ctx, t, cam, width, y0, time) {
     const air = t.sky[1];
-    const lit = Math.max(0, Math.min(1, (cam.x - 4700) / 1400));
+    const lit = litAt(cam.x);
     goldenSky(ctx, width, y0, goldenOf(RUN.map?.night ?? 0));
     if (!t.stars) clouds(ctx, cam, width, time, false);
     hills(ctx, cam, width, y0 - 16, 54, 0.03, 5.1, mix('#8a7eb8', air, 0.34), mix('#a89cd0', air, 0.3));
@@ -5313,7 +5331,7 @@ COURSES.kingdom = {
   // its hedges, trees and farmhouses, or, along the castle's foot, its outer wall.
   mid(ctx, t, cam, width, y0, time) {
     const air = t.sky[1];
-    const lit = Math.max(0, Math.min(1, (cam.x - 4700) / 1400));
+    const lit = litAt(cam.x);
     const land = hills(ctx, cam, width, y0 + 10, 12, 0.45, 6.7, mix('#7aa06c', air, 0.14), mix('#a6c48e', air, 0.1));
     // The countryside: a hedge line, trees along it, the odd farmhouse.
     repeat(cam.x, 0.45, 74, width, (i, x) => {
@@ -5418,9 +5436,10 @@ COURSES.kingdom = {
     // The castle itself, standing over the fields, in front of all of it: near enough to read, far
     // enough to grow all the way in to its own walls and shrink behind you after. (This course's
     // camera sits low, so the sky is a thin strip: the castle stands in the land, not above it.)
-    const d = Math.abs(cam.x - KING_AT);
-    const s = Math.max(0.62, Math.min(1.6, 1.6 - d / 3400));
-    const cx = width / 2 + KING_AT * 0.12 - cam.x * 0.12;
+    const M = tourMarks();
+    const d = Math.abs(cam.x - M.king);
+    const s = Math.max(0.62, Math.min(1.6, 1.6 - d / M.reach));
+    const cx = width / 2 + M.king * 0.12 - cam.x * 0.12;
     if (cx > -140 && cx < width + 140) castle(ctx, cx, y0 + 104, s, air, 0.12, lit, time);
     // The near fields, right behind the road: this course's camera lies low and leaves a long empty
     // band between the horizon and the track, so the kingdom's own country fills it, big and close
@@ -5565,7 +5584,7 @@ COURSES.kingdom = {
       }
     });
     // Along the castle's foot, its outer wall runs in front of the fields.
-    if (cam.x > 2500 && cam.x < 5400) {
+    if (cam.x > tourMarks().wall[0] && cam.x < tourMarks().wall[1]) {
       repeat(cam.x, 0.72, 34, width, (i, x) => {
         const gy = near(x) + 6;
         ctx.fillStyle = mix('#b8aec4', air, 0.06);
@@ -6213,11 +6232,13 @@ function kingCrown(ctx, map, x, gy, wx, time) {
 }
 // On the moat, behind the swimmers: the drawbridge hanging overhead at the gatehouse end, and the
 // boats out on the water further off.
-const KBOATS = [2430, 2760, 3090];
+// (Spread along the moat, wherever the course has it: at these shares of its width.)
+const KBOATS = [0.275, 0.55, 0.825];
 function kingMoat(ctx, map, cam, time) {
   const w = (map.water ?? []).find((x) => x.kind === 'moat');
   if (!w) return;
-  for (const [i, wx] of KBOATS.entries()) {
+  for (const [i, k] of KBOATS.entries()) {
+    const wx = Math.round(w.x1 + (w.x2 - w.x1) * k);
     const x = wx - cam.x;
     if (x < -70 || x > 710) continue;
     // (Further out on the water: a little higher up the skin and a touch smaller.)
@@ -6227,8 +6248,10 @@ function kingMoat(ctx, map, cam, time) {
     kingBoat(ctx, map, w, cam, time, wx, i);
     ctx.restore();
   }
-  const bx = 2150 - cam.x;
-  if (bx > -90 && bx < 730) drawbridge(ctx, map, bx, groundAt(map, 2090) - cam.y, 2150, time);
+  // (the drawbridge just out from the moat's near bank)
+  const bwx = w.x1 + 50;
+  const bx = bwx - cam.x;
+  if (bx > -90 && bx < 730) drawbridge(ctx, map, bx, groundAt(map, w.x1 - 10) - cam.y, bwx, time);
 }
 // Each frame of a kingdom race: yours coming over a wall's top (its flag runs up), and taking off
 // from the keep.

@@ -11,6 +11,9 @@ import { ISLAND_CROPS, FARM_GOODS } from './home.js';
 import { CRAFT_MATERIALS, craftedItemDefs } from './crafting.js';
 import { FURNITURE, FURN_SETS } from './furniture.js';
 import { GARDEN_CROPS, MOCHI_SWEETS } from './mochi-raise.js';
+// (items edited in Tengu Studio: data/edits/)
+import { applyEdits } from './edits/apply.js';
+import { ITEM_EDITS } from './edits/items.js';
 
 // (Rings and charms are bench-made accessories, data/crafting.js.)
 export const EQUIP_SLOTS = ['weapon', 'hat', 'top', 'bottom', 'shoes', 'gloves', 'cape', 'earring', 'ring', 'charm'];
@@ -661,3 +664,6 @@ add({ id: 'gacha_ticket', name: 'Capsule Ticket', type: 'etc', price: 0, color: 
 add({ id: 'letter', name: 'Sealed Letter', type: 'etc', quest: true, price: 0, color: '#ff9ec0', desc: 'For someone special. Deliver it by talking to them.' });
 add({ id: 'parcel', name: 'Parcel', type: 'etc', quest: true, price: 0, color: '#e8b97a', desc: 'A parcel tied with a mint ribbon. Deliver it by talking to whoever it is for.' });
 
+// Items edited in Tengu Studio's data editor (docs/studio.md, "Data"; data/edits/items.js), laid over the items
+// above, last.
+applyEdits(ITEMS, ITEM_EDITS);

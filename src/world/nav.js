@@ -4,7 +4,7 @@
 // left/right/up/down/jump intents for physics.js. Party members use it to reach monsters
 // anywhere on a field map.
 
-import { surfacesOf, ropeTop, driftOffset, CLIMB_SPEED, WALK_SPEED, GRAVITY } from './physics.js';
+import { surfacesOf, forgetSurfaces, ropeTop, driftOffset, CLIMB_SPEED, WALK_SPEED, GRAVITY } from './physics.js';
 
 const REACH_UP = 86; // how high a jump reliably lands (the full jump is ~100px)
 const JUMP_TOP = 104; // how high a jump goes, at most
@@ -13,6 +13,12 @@ const DROP_ACROSS = 16; // how far down a running jump across a gap may land (a 
 const INSET = 10; // keep landings this far inside a ledge's ends
 
 const cache = new WeakMap();
+// Forgets a map's walk paths and surfaces, so they're worked out again from its layout (Tengu Studio's layout
+// editor).
+export function forgetNav(map) {
+  cache.delete(map);
+  forgetSurfaces(map);
+}
 
 const contains = (s, x) => x >= s.x1 && x <= s.x2;
 

@@ -49,6 +49,10 @@ function groundPieces(map) {
 // Every surface you can stand on: the ground pieces and the one-way ledges. Each has `yAt(x)`,
 // the height of its top at x (flat ledges are the same everywhere).
 const surfaceCache = new WeakMap();
+// Forgets a map's surfaces, so they're worked out again from its layout (Tengu Studio's layout editor).
+export function forgetSurfaces(map) {
+  surfaceCache.delete(map);
+}
 export function surfacesOf(map) {
   let list = surfaceCache.get(map);
   if (!list) {

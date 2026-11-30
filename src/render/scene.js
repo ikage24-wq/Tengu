@@ -17,6 +17,7 @@ import { wheelShape, wheelWisps } from '../world/foxwheel.js';
 import { settings } from '../core/settings.js';
 import { NPCS } from '../data/npcs.js';
 import { drawSceneBack, drawSceneFront, fireflyLights, place } from './scenery.js';
+import { roomLightHoles } from './roomsheet.js';
 import { moonTreeArt } from './townhouses.js';
 import { drawFawnelle, keepFawnelle, talkWindowOn, forgetFawnelle } from './fawnelle/index.js';
 import { trustOf } from '../world/fawnelle.js';
@@ -922,6 +923,8 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // Light gathers around you and the portals.
   const lights = [{ x: hx, y: hy - 22, r: 96 }];
   for (const pt of world.map.portals) if (!pt.hidden) lights.push({ x: pt.x - cam.x, y: pt.y - 26 - cam.y, r: 56, k: 0.8, c: '#e6dcff' });
+  // (a dressed room's own lamps and candles lift the shade round them too: render/roomsheet.js)
+  lights.push(...roomLightHoles(world.map, cam));
   // A soured map's colours fade.
   lap('hero');
   drawSoured(ctx, world, VIEW_W, VIEW_H);

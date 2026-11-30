@@ -22,7 +22,7 @@ import { art, place } from './scenery.js';
 import { cragArt, CRAG_FACE_AT } from './garden.js';
 import { groundAt } from '../world/physics.js';
 import { drawMochiAnim, drawSpectator, drawMallet, SPECTATOR_BEATS, GAITS, SWIMS, FLIES, CLIMBS, runStyle } from './mochi-anim.js';
-import { runSpeed, lineupOffset, PODIUM, podiumSpot, INTRO, introLen, standings, progressOf, boulderX, JUMP_H, JUMP_PHASE, ballStart, ballEnd, ballRadius, ROLL_R, standX, STACK_REACH, STACK_TUB, STACK_FLY, bellX, BELL_REACH, cartStart, cartEnd } from '../world/mochi-race.js';
+import { runSpeed, lineupOffset, PODIUM, podiumSpot, INTRO, introLen, standings, progressOf, boulderX, JUMP_H, JUMP_PHASE, barOf, ballStart, ballEnd, ballRadius, ROLL_R, standX, STACK_REACH, STACK_TUB, STACK_FLY, bellX, BELL_REACH, cartStart, cartEnd } from '../world/mochi-race.js';
 import { drawKagamiPiece, KAGAMI } from './mochi-stack-acts.js';
 import { bellSwing, BELL_REST } from './mochi-bell-acts.js';
 import { BELL_L } from '../data/mochi-race.js';
@@ -1582,11 +1582,13 @@ function drawHurdles(ctx, map, race, course, cam, time) {
       const u = C - b.at;
       if (u >= 0 && u < 1.6) rock += b.k * 0.09 * Math.exp(-u * 4) * Math.sin(u * 22);
     }
+    // (its bar set for the rank being raced)
+    const bh = barOf(leg, race.rank);
     pivoted(ctx, x, gy + 1, rock, () => {
-      place(ctx, hurdleArt(leg.h), snap(x), gy + 1);
+      place(ctx, hurdleArt(bh), snap(x), gy + 1);
       for (const [dx, k] of [[-5, 0], [5, 1]]) {
         const px = x + dx;
-        const py = gy - leg.h + 2.6;
+        const py = gy - bh + 2.6;
         pivoted(ctx, px, py, swing(time, leg.x + k * 9, 1.4, k) - rock * 4, () => {
           ctx.fillStyle = TANZAKU_RACE[(idx + k) % TANZAKU_RACE.length];
           ctx.fillRect(px - 1.4, py + 1, 2.8, 6.5);
