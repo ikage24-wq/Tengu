@@ -95,6 +95,30 @@ if (notes) {
   }
 }
 
+// The review board: the player's answers not read yet, and what's still waiting for them.
+const rv = path.join(OUT, 'studio', 'reviews');
+if (existsSync(rv)) {
+  const cards = readdirSync(rv).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(path.join(rv, f), 'utf8')));
+  const fresh = cards.filter((c) => c.verdict && !c.seen);
+  const waiting = cards.filter((c) => !c.verdict).length;
+  if (fresh.length || waiting) add(`Review board: ${fresh.length} new answer(s), ${waiting} waiting for the player (node tools/studio/review.mjs answers)`);
+  for (const c of fresh.slice(0, 5)) add(`  ${c.verdict === 'yes' ? '👍' : '👎'} ${c.title}${c.comment ? ': "' + String(c.comment).slice(0, 100) + '"' : ''}`);
+}
+// Rules the player made in the studio ("Make this a rule"), waiting to be written into CLAUDE.md.
+const nr = path.join(ROOT, 'docs', 'studio', 'new-rules.md');
+if (existsSync(nr)) {
+  const open = readFileSync(nr, 'utf8').split(/\r?\n/).filter((l) => l.startsWith('- [ ]'));
+  if (open.length) add(`New rules from the player to write into CLAUDE.md: ${open.length} (docs/studio/new-rules.md)`);
+  for (const l of open.slice(0, 5)) add('  ' + l.slice(6, 160));
+}
+// Notes from the player's own play in the desktop app (F9 there): <app data>/tengu-notes/*.json
+const appData0 = process.env.APPDATA ?? (process.env.HOME ? path.join(process.env.HOME, '.config') : null);
+const playDir = appData0 ? ['tengu', 'Tengu'].map((d) => path.join(appData0, d, 'tengu-notes')).find((f) => existsSync(f)) : null;
+if (playDir) {
+  const pn = readdirSync(playDir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(path.join(playDir, f), 'utf8'))).filter((j) => (j.state ?? 'open') !== 'done');
+  if (pn.length) add(`Notes from the player's own play (F9): ${pn.length} open (${playDir})`);
+  for (const j of pn.slice(0, 5)) add(`  ${j.mapName ?? j.map ?? '?'} @${j.x ?? '?'},${j.y ?? '?'}: ${String(j.text).slice(0, 110)}`);
+}
 // Errors from the player's own play in the desktop app (electron/main.cjs writes them: errors only).
 const appData = process.env.APPDATA ?? (process.env.HOME ? path.join(process.env.HOME, '.config') : null);
 const errLog = appData ? ['tengu', 'Tengu'].map((d) => path.join(appData, d, 'tengu-errors.log')).find((f) => existsSync(f)) : null;

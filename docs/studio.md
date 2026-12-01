@@ -422,6 +422,22 @@ own pastel look (`studio.css`), over the same tools:
   each (walk in, title card, camera, emote, close-up, wait), ▶ Play here, and 📍 a story spot: the scene plays
   when you walk into it (`src/world/storyspots.js`, `storySpots` in the map's layout, once per character).
 - **Tidied (2026-12-01)**: the Workshop lists only the expert tools, in plain groups (Look around, Change the map, Make things, Check, Pictures and films); the easy modes, Play (inside World and play) and Notes (the top bar's 📌 Note) aren't listed twice (`rail: false`); the log is in the View menu.
+- **Batch of 2026-12-01 (afternoon)**: *crash-safe saving* (unsaved room, layout and scene work kept every 30 s and
+  on closing, in the browser's storage, offered back by the helper on the next opening: "Bring it back"); *notes as a
+  to-do* (waiting, being fixed, fixed with a picture of the fix; 📜 Make it a rule); the *review board* (⭐ Review in
+  the top bar, R: cards of Claude's changes with before and after, 👍 / 👎 and a comment; made with `node
+  tools/studio/review.mjs add`, answers read with `review.mjs answers`); *rules from the player*
+  (`docs/studio/new-rules.md`, written into CLAUDE.md by Claude); *notes from real play* (F9 in the desktop game: a
+  picture, the map and place, what's near, and the words, kept in the game's app data `tengu-notes/`); *what changed
+  today* (`node tools/studio/today.mjs`: a page of the day's changes, reviews and fixed notes); the *drawing-cost
+  badge* (bottom left of the room: the view's drawing time at the game's size after each change, against the 4 ms
+  budget); the *New map* wizard (＋ by the map chip: name, a place it looks like, a kind and a size, four drafted
+  layouts; saved in `src/data/studio/maps.js`, which the game adds to its maps); *🧪 Test it* in Check (24 wanderers
+  through the map, and in a dungeon room the autopilot gets through it, timed); the *Dungeons* board (Workshop:
+  every dungeon's rooms as floor plans in run order, and its remake so far); *People* in Build (a new townsperson
+  with a look and a hello, saved as `$new` in `data/edits/npcs.js`, which `applyEdits` now adds; this map's people
+  to find, rename, move or remove); the monster card's *comes back after* and *monsters per spot*; the *room sound*
+  picker in the tray (the map's `amb`). Layouts now also keep a map's `npcs`, `amb` and `perSpawn`.
 - **The helper**: a Mochi who greets you, gives a first-time tour, tips on a click, and reacts (hops on a
   place, spins on undo, smiles on save; says what went wrong on an error). Sounds come from the game's own library
   (`assets/audio/rec`: furniture placed, pops, a chime, Mochi chirps).

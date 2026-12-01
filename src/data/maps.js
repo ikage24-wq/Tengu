@@ -15,6 +15,7 @@ import { SWEETHEARTS } from './sweethearts.js';
 import { climb, lay, settleSpots, clearArrivals } from './climb.js';
 // (layouts edited in Tengu Studio, laid over the maps last: data/layouts/)
 import { LAYOUTS } from './layouts/index.js';
+import { STUDIO_MAPS } from './studio/maps.js';
 import { MOBS } from './mobs.js';
 import { SPOTS } from './fishing.js';
 import { SPOT, NODES } from './gathering.js';
@@ -3564,6 +3565,9 @@ for (const h of Object.values(SWEETHEARTS)) {
     npcs: [], spawns: [], deco: [], lamps: [{ x: 320, y: 120, c: '#ffd27a' }],
   };
 }
+
+// Maps made in Tengu Studio's New map wizard (data/studio/maps.js): added if no map of that id exists.
+for (const [id, m] of Object.entries(STUDIO_MAPS)) if (!MAPS[id]) MAPS[id] = structuredClone(m);
 
 // Layouts edited in Tengu Studio (docs/studio.md; data/layouts/<map>.js): a map's edited platforms, ropes,
 // doors, spawns, spots, springs, lamps, ground line or size, laid over everything above, last, so what the

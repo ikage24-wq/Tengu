@@ -786,7 +786,12 @@ than doing it by hand, use the hand way and fix or retire the tool.
   commits, newest alarms and runner summaries, boss checks, the player's open pinned notes, and the errors
   the desktop app logged during the player's own play in the last week: tell the player what they are). Read the
   player's open notes (`studio/notes/*.json`, each with its picture and the files that draw the spot) before
-  guessing what they meant.
+  guessing what they meant. The status also lists the player's review answers (`node tools/studio/review.mjs
+  answers`), their notes from real play (F9 in the game) and the rules they made in the studio
+  (`docs/studio/new-rules.md`): write each new rule into this file where it belongs, then tick it.
+- **Every finished change goes up for review:** `node tools/studio/review.mjs add "<title>" "<what changed, plain
+  words>" <before.png> <after.png>` (the player answers under ⭐ Review); mark notes being fixed and fixed with
+  `review.mjs doing|fixed <note-id> [after.png]`.
 - **Reading results:** every runner job writes a short summary (`studio/summaries/latest.txt` and one per
   job); read that, and open the full report or pictures only when it points at something.
 - **Finding the code for something on screen:** X-ray's *What's here* (click it), or `studio.whatsHere(x, y)`

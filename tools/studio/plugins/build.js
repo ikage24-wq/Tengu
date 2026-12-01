@@ -19,6 +19,9 @@ import { themeList, itemsOf, paletteOf } from '../core/library.js';
 import { usePalette, propThumb } from '../core/librarydraw.js';
 import { libraryFolders, loadTheme, propToGame } from '../core/libraryio.js';
 import { floorUnder } from '../core/easy.js';
+import { NPCS } from '../../../src/data/npcs.js';
+import { NPC_EDITS } from '../../../src/data/edits/npcs.js';
+import { lit } from '../core/jsfile.js';
 
 const CATS = [
   { id: 'props', name: 'Props', layer: 'room', subs: ['Furniture', 'Story', 'Structure', 'Floor', 'Made'] },
@@ -31,6 +34,7 @@ const CATS = [
   { id: 'climb', name: 'Climb', layer: 'layout' },
   { id: 'doors', name: 'Doors', layer: 'layout' },
   { id: 'monsters', name: 'Monsters', layer: 'layout' },
+  { id: 'people', name: 'People', layer: 'layout' },
   { id: 'spots', name: 'Spots', layer: 'layout' },
   { id: 'scenes', name: 'Scenes', layer: 'none' },
   { id: 'eraser', name: 'Eraser', layer: 'both' },
@@ -160,6 +164,11 @@ function iconThumb(kind) {
       g.fillStyle = '#ffd98a';
       for (const [x, y] of [[30, 20], [50, 30], [40, 46], [58, 52], [26, 50], [62, 16]]) (g.beginPath(), g.arc(x, y, 2.5, 0, 7), g.fill());
       break;
+    case 'person':
+      fill('#ffd3e6', () => g.arc(43, 22, 11, 0, 7));
+      fill('#b9a7f0', () => (g.moveTo(26, 62), g.quadraticCurveTo(43, 26, 60, 62)));
+      fill('#4a3a6a', () => (g.arc(39, 21, 1.6, 0, 7), g.arc(47, 21, 1.6, 0, 7)));
+      break;
     case 'eraser':
       g.translate(43, 36);
       g.rotate(-0.5);
@@ -224,7 +233,7 @@ export default {
     }
   },
   catPic(id) {
-    const map = { props: 'shelf', library: 'clay_pot', lights: 'lantern', nature: 'fern', front: 'fgdrape', kits: null, floors: 'platforms', climb: 'ladder', doors: 'portals', spots: 'nodes', scenes: null, eraser: 'eraser' };
+    const map = { people: 'person', props: 'shelf', library: 'clay_pot', lights: 'lantern', nature: 'fern', front: 'fgdrape', kits: null, floors: 'platforms', climb: 'ladder', doors: 'portals', spots: 'nodes', scenes: null, eraser: 'eraser' };
     const k = map[id];
     const big = k && PIECE_KINDS[k] ? this.pieceThumb(k) : iconThumb(k ?? 'x');
     const c = canvasOf(34, 28);
@@ -394,6 +403,11 @@ export default {
         for (const id of ids) out.push({ kind: 'spawn', id, label: MOBS[id].name, hint: `level ${MOBS[id].level ?? '?'}${here.has(id) ? ', already lives here' : ''}`, pic: () => this.monsterPic(S, id), sub: here.has(id) ? 'Lives here' : 'Others' });
         break;
       }
+      case 'people': {
+        out.push({ kind: 'person', id: 'new', label: 'New townsperson', hint: 'a new person with a look and a hello of their own: name them on their card', pic: () => iconThumb('person') });
+        for (const n of S.map.npcs ?? []) out.push({ kind: 'personhere', id: n.id, label: NPCS[n.id]?.name ?? n.id, hint: `${NPCS[n.id]?.title ?? ''}: stands here (click to find them)`, pic: () => iconThumb('person'), sub: 'In this map' });
+        break;
+      }
       case 'eraser':
         break;
       case 'scenes':
@@ -448,6 +462,10 @@ export default {
         this.libLoad(S);
       });
     }
+    const AMB = ['meadow', 'forest', 'mountain', 'snow', 'beach', 'dock', 'harbor', 'harbortown', 'isle', 'village', 'port', 'town', 'cave', 'crag', 'ruins', 'sky', 'hollow', 'aquarium', 'carnival', 'observatory', 'volcano', 'skywhale', 'theatre', 'manor', 'palace', 'room', 'flat', 'festival', 'nightsea', 'tanabata'];
+    const amb = h('select', { class: 'themepick', title: "The room's background sound (hear it in Play)" }, h('option', { value: '' }, '🔊 sound: its place'), ...AMB.map((a) => h('option', { value: a, selected: S.map.amb === a }, `🔊 ${a}`)));
+    amb.addEventListener('change', () => (this.layout(S).setMap(S, { amb: amb.value || undefined }, 'Room sound'), S.easy?.say('Room sound set: hear it in Play.', { ms: 2000 })));
+    tools.push(amb);
     tools.push(button('📸 Keep a version', () => this.keepVersion(S), { title: 'Save a picture and a copy of the room now, to come back to' }));
     tools.push(button('🕘 Versions', () => this.versionsPanel(S), { title: 'Earlier versions of this room' }));
     el.append(
@@ -585,7 +603,7 @@ export default {
       return { x: Math.round(x), y: ny, ok, why: ok ? (needs ? 'Sits on the floor' : 'Goes here') : 'It needs a floor under it', box: [x - w / 2, ny - hh, x + w / 2, ny] };
     }
     if (held.kind === 'light' || held.kind === 'kit') return { x: Math.round(x), y: Math.round(y), ok: true, why: held.kind === 'kit' ? 'The whole kit goes here' : 'Lights go anywhere' };
-    if (held.kind === 'spawn' || ['portals', 'nodes', 'springs'].includes(held.id)) {
+    if (held.kind === 'person' || held.kind === 'spawn' || ['portals', 'nodes', 'springs'].includes(held.id)) {
       const fy = shift ? y : lay.floorAt(S, x, y);
       return { x: Math.round(x), y: Math.round(fy ?? y), ok: fy != null, why: fy != null ? 'Stands on the floor' : 'Needs a floor under it' };
     }
@@ -594,6 +612,49 @@ export default {
       return { x: Math.round(x), y: over ? over.y : Math.round(y), ok: Boolean(over), why: over ? 'Hangs from the ledge above' : 'Put it under a ledge', rope: over };
     }
     return { x: Math.round(x), y: Math.round(y), ok: true, why: held.id === 'platforms' ? 'A new ledge' : 'Here' };
+  },
+  // ---------- people ----------
+  // A new townsperson: a name of their own (never one the game has), a look mixed from the town's people, a hello;
+  // made through the data edits (data/edits/npcs.js, `$new`) and stood on this map (its layout's `npcs`).
+  async addPerson(S, x) {
+    const NAMES = ['Posy', 'Tamsin', 'Wilf', 'Juniper', 'Bramwell', 'Clover', 'Odette', 'Pip', 'Marlowe', 'Hazel', 'Rosalind', 'Fennick', 'Ivy', 'Bartholomew', 'Delphine', 'Linnet', 'Quill', 'Winnie', 'Meadow', 'Rowena'];
+    const used = new Set(Object.values(NPCS).map((n) => n.name));
+    const name = NAMES.find((n) => !used.has(n)) ?? `Friend ${Object.keys(NPCS).length}`;
+    let id = 'p_' + name.toLowerCase().replace(/[^a-z]+/g, '');
+    while (NPCS[id]) id += 'x';
+    const others = Object.values(NPCS).filter((n) => n.look);
+    const pick = (k) => others[Math.floor(Math.random() * others.length)]?.look?.[k];
+    const look = { hairStyle: pick('hairStyle'), hairColor: pick('hairColor'), skinTone: pick('skinTone'), eyeColor: pick('eyeColor'), outfitColor: pick('outfitColor'), eyeStyle: pick('eyeStyle'), face: 'happy', browStyle: pick('browStyle') };
+    const rec = { id, name, title: 'Townsperson', role: 'townsperson', look, greeting: `Oh, hello! I'm ${name}. Lovely day, isn't it?` };
+    NPCS[id] = structuredClone(rec);
+    NPC_EDITS[id] = { $new: rec };
+    if (!(await this.saveNpcs(S))) return;
+    this.layout(S).edit(S, `${name} moves in`, (map) => (map.npcs ??= []).push({ id, x: Math.round(x) }), { spawns: true });
+    this.selNpc = id;
+    S.easy?.sound('happy');
+    S.easy?.say(`${name} lives here now! Name them, give them a hello or another look on their card.`, { mood: 'happy', ms: 4000 });
+    this.card(S);
+    this.tray(S);
+  },
+  async saveNpcs(S) {
+    const NL = String.fromCharCode(10);
+    const rows = Object.entries(NPC_EDITS).map(([k, v]) => `  ${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${lit(v)},`);
+    const file = `// The townsfolk edited in Tengu Studio's data editor (docs/studio.md, "Data"), by id: { 'field' or 'field.sub': value },${NL}// laid over data/npcs.js's own (edits/apply.js); \`$new\`: a whole new person made in the studio. The studio writes this file${NL}// (never by hand).${NL}${NL}export const NPC_EDITS = {${rows.length ? NL + rows.join(NL) + NL : ''}};${NL}`;
+    const r = await S.api.save('src/data/edits/npcs.js', file);
+    if (!r.ok) S.log(`Couldn't save the townsfolk: ${r.why}`, 'err');
+    return r.ok;
+  },
+  setNpc(S, id, field, value) {
+    NPCS[id][field] = value;
+    const e = (NPC_EDITS[id] ??= {});
+    if (e.$new) e.$new[field] = value;
+    else e[field] = value;
+    clearTimeout(this.npcT);
+    this.npcT = setTimeout(() => this.saveNpcs(S), 600);
+  },
+  npcAt(S, x, y) {
+    const G = S.map.groundY ?? 300;
+    return (S.map.npcs ?? []).find((n) => Math.abs(n.x - x) < 16 && y > (n.y ?? G) - 64 && y < (n.y ?? G) + 6) ?? null;
   },
   // A library prop into the room: added to the game's pieces the first time (the Library tool's own Add to game,
   // so it's the same piece file, colours and all), then placed like any piece.
@@ -628,7 +689,15 @@ export default {
     const room = this.room(S);
     const lay = this.layout(S);
     if (['piece', 'light', 'kit'].includes(held.kind) && !room.sheet(S)) room.start(S);
-    if (held.kind === 'lib') this.dropLib(S, held, L);
+    if (held.kind === 'personhere') {
+      const n = (S.map.npcs ?? []).find((q) => q.id === held.id);
+      if (n) S.centerOn(n.x, (S.map.groundY ?? 300) - 40);
+      this.selNpc = held.id;
+      this.card(S);
+      return true;
+    }
+    if (held.kind === 'person') this.addPerson(S, L.x);
+    else if (held.kind === 'lib') this.dropLib(S, held, L);
     else if (held.kind === 'piece') room.add(S, held.id, L.x, L.y);
     else if (held.kind === 'light') room.addLight(S, held.id, L.x, L.y);
     else if (held.kind === 'kit') room.placeKit(S, held.id, L.x, L.y);
@@ -718,7 +787,28 @@ export default {
         }
         return true;
       }
-      // (a room piece first, then a layout thing, else start a box round pieces)
+      // (a person moving to where you click)
+      if (this.movingNpc) {
+        const id = this.movingNpc;
+        this.movingNpc = null;
+        this.layout(S).edit(S, 'Moved a person', (map) => {
+          const n = (map.npcs ?? []).find((q) => q.id === id);
+          if (n) n.x = Math.round(e.x);
+        }, { spawns: true });
+        S.easy?.sound('place');
+        this.card(S);
+        return true;
+      }
+      // (a person first, then a room piece, then a layout thing, else start a box round pieces)
+      const npc = this.npcAt(S, e.x, e.y);
+      this.selNpc = npc?.id ?? null;
+      if (npc) {
+        room.sel = [];
+        lay.sel = null;
+        S.easy?.sound('pick');
+        this.card(S);
+        return true;
+      }
       const hitRoom = room.sheet(S) ? room.pick(S, e.x, e.y) : null;
       const hitLay = hitRoom ? null : lay.pick(S, e.x, e.y);
       this.route = hitRoom ? 'room' : hitLay ? 'layout' : 'room';
@@ -925,7 +1015,7 @@ export default {
     if (S.open !== 'build') return;
     const room = this.room(S);
     const lay = this.layout(S);
-    const sig = room.sel.map((o) => o.id).join(',') + '|' + (lay.sel ? lay.sel.kind + lay.sel.i : '');
+    const sig = room.sel.map((o) => o.id).join(',') + '|' + (lay.sel ? lay.sel.kind + lay.sel.i : '') + '|' + (this.selNpc ?? '');
     if (sig !== this.cardSig) this.card(S);
   },
   card(S) {
@@ -934,7 +1024,7 @@ export default {
     host.querySelector('.piececard')?.remove();
     const room = this.room(S);
     const lay = this.layout(S);
-    this.cardSig = room.sel.map((o) => o.id).join(',') + '|' + (lay.sel ? lay.sel.kind + lay.sel.i : '');
+    this.cardSig = room.sel.map((o) => o.id).join(',') + '|' + (lay.sel ? lay.sel.kind + lay.sel.i : '') + '|' + (this.selNpc ?? '');
     if (S.open !== 'build' || S.mode !== 'edit') return;
     let el = null;
     const close = () => {
@@ -945,6 +1035,39 @@ export default {
     };
     const head = (title) => h('h4', {}, title, h('span', { class: 'x', title: 'Let go (Esc)', onClick: close }, '✕'));
     const more = (tool) => button('More…', () => (S.easy?.workshop(true), S.openPanel(tool)), { title: 'Every setting, in the Workshop' });
+    if (this.selNpc && NPCS[this.selNpc]) {
+      const id = this.selNpc;
+      const n = NPCS[id];
+      const field = (label, key, area) => {
+        const inp = area ? h('textarea', { rows: 2 }, n[key] ?? '') : h('input', { type: 'text', value: n[key] ?? '' });
+        inp.addEventListener('change', () => this.setNpc(S, id, key, inp.value));
+        return h('div', { class: 'row' }, h('span', { class: 'lab' }, label), inp);
+      };
+      el = h('div', { class: 'piececard' },
+        h('h4', {}, n.name ?? id, h('span', { class: 'x', title: 'Let go (Esc)', onClick: () => ((this.selNpc = null), this.card(S)) }, '✕')),
+        field('Name', 'name'),
+        field('Title', 'title'),
+        field('Says', 'greeting', true),
+        buttons(
+          button('🎲 Another look', () => {
+            const others = Object.values(NPCS).filter((q) => q.look && q !== n);
+            const pick = (k) => others[Math.floor(Math.random() * others.length)]?.look?.[k];
+            this.setNpc(S, id, 'look', { ...n.look, hairStyle: pick('hairStyle'), hairColor: pick('hairColor'), outfitColor: pick('outfitColor'), eyeColor: pick('eyeColor') });
+            S.redraw();
+          }),
+          button('↔ Move', () => ((this.movingNpc = id), S.easy?.say('Click where they should stand.', { ms: 2500 }))),
+          button('Remove', () => {
+            this.layout(S).edit(S, `${n.name ?? id} moved out`, (map) => (map.npcs = (map.npcs ?? []).filter((q) => q.id !== id)), { spawns: true });
+            this.selNpc = null;
+            S.easy?.sound('remove');
+            this.card(S);
+          }, { kind: 'danger' }),
+        ),
+        NPC_EDITS[id]?.$new ? null : note("Part of the game's own story: changes go into the data edits, like the Data tool's."),
+      );
+      host.append(el);
+      return;
+    }
     if (room.sel.length > 1) {
       let name = '';
       const inp = h('input', { type: 'text', placeholder: 'Kit name, e.g. reading nook' });
@@ -999,6 +1122,10 @@ export default {
         const sel = h('select', {}, h('option', { value: '' }, '(nowhere yet)'), ...S.game.maps().map((m) => h('option', { value: m.value, selected: o.to === m.value }, m.label)));
         sel.addEventListener('change', () => lay.set(S, { to: sel.value }, 'Door leads to'));
         kids.push(h('div', { class: 'row' }, h('span', { class: 'lab' }, 'Leads to'), sel));
+      }
+      if (s.kind === 'spawns') {
+        kids.push(slider('Comes back after', { min: 3, max: 90, step: 1, get: () => o.respawn ?? 8, set: (v) => lay.set(S, { respawn: v }, 'Comes back after'), fmt: (v) => `${v} s` }));
+        if (!S.map.dungeon) kids.push(h('div', { class: 'row' }, h('span', { class: 'lab' }, 'Per spot'), h('div', { class: 'chips' }, [1, 2, 3].map((k) => h('span', { class: 'chip' + ((S.map.perSpawn ?? 2) === k ? ' on' : ''), title: 'How many monsters stand at each spawn spot (the whole map)', onClick: () => (lay.setMap(S, { perSpawn: k === 2 ? undefined : k }, 'Monsters per spot'), this.card(S)) }, String(k))))));
       }
       if (s.kind === 'spawns') {
         const sel = h('select', {}, ...Object.keys(MOBS).filter((k) => !MOBS[k].boss).map((k) => h('option', { value: k, selected: o.mob === k }, MOBS[k].name)));

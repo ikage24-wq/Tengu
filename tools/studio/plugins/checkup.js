@@ -3,6 +3,8 @@
 // with a button that does the fix or takes you to it (add a light, dress a bare wall, show me where), numbered
 // marks on the room where they are, and "Check again". The full report stays in the Workshop's Check tool.
 import { section, button, buttons, note, h } from '../core/ui.js';
+import { wander, wanderSummary } from '../core/wander.js';
+import { pilotInput } from '../core/pilot.js';
 
 // What each finding's button does: [label, (S, f) => ...]
 const FIXES = {
@@ -38,6 +40,8 @@ export default {
     this.res = null;
     this.busy = false;
     S.on('map', () => {
+      // (Test it re-enters the room itself: that isn't a new room to check)
+      if (this.testing) return;
       this.res = null;
       if (S.open === 'checkup') this.run(S);
     });
@@ -64,6 +68,56 @@ export default {
     if (sc != null) S.easy?.say(sc >= 90 ? `${sc}! This room is lovely.` : sc >= 75 ? `${sc}: nearly there. A couple of easy fixes below.` : `${sc}: let's make it cosier. Start with the first fix.`, { mood: sc >= 90 ? 'happy' : 'hop', ms: 3600 });
     if (sc >= 90) S.easy?.sound('happy');
   },
+  // Test it: 24 wanderers play the map with the game's own physics (where anyone gets stuck, falls out, or a
+  // floor nobody reaches), and in a dungeon room the autopilot clears it (how long, whether it could). Then the
+  // room is put back as it was. -> lines in plain words: [kind, text]
+  async testIt(S) {
+    if (this.testing) return;
+    const id = S.map.id;
+    const lines = [];
+    this.tested = null;
+    this.testing = 'Sending 24 wanderers through the map…';
+    S.refreshPanel();
+    S.easy?.say('Testing… wanderers first, one moment.', { ms: 0, mood: 'hop' });
+    await new Promise((r) => setTimeout(r, 40));
+    S.recording = true;
+    try {
+      const rep = await wander(S.game, id, { runs: 24, secs: 30, seed: 1 });
+      if (rep.skipped || rep.error) lines.push(['dim', `Wanderers: ${rep.skipped ?? rep.error}`]);
+      else {
+        const bad = rep.stuck.length || rep.falls.length;
+        lines.push([bad ? 'bad' : rep.never.length ? 'warn' : 'ok', `Wanderers: ${wanderSummary(rep).replace(/^[^:]+: /, '')}`]);
+      }
+      if (S.game.world.dungeon) {
+        this.testing = 'The autopilot is clearing the room…';
+        S.refreshPanel();
+        await new Promise((r) => setTimeout(r, 30));
+        S.goTo(id, { keepView: true, keepHistory: true });
+        const w = S.game.world;
+        w.god = true;
+        let f = 0;
+        const max = 60 * 240;
+        while (f < max && w.map.id === id && w.dungeon) {
+          S.game.step(1 / 60, { play: true, input: pilotInput(w) });
+          f++;
+          if (f % 1200 === 0) await new Promise((r) => setTimeout(r, 0));
+        }
+        const secs = Math.round(f / 60);
+        lines.push(w.map.id !== id || !w.dungeon ? [secs > 150 ? 'warn' : 'ok', `Autopilot: got through it in ${secs} s${secs > 150 ? ' (long for one room)' : ''}.`] : ['bad', `Autopilot: couldn't get through it in ${Math.round(max / 60)} s: a task or a door may be in the way.`]);
+      }
+    } catch (e) {
+      lines.push(['bad', `The test broke: ${e.message}`]);
+    }
+    S.recording = false;
+    S.goTo(id, { keepView: true, keepHistory: true });
+    if (this.res) lines.push([this.res.score >= 85 ? 'ok' : 'warn', `Looks: ${this.res.score} (the check above).`]);
+    this.tested = lines;
+    this.testing = null;
+    S.refreshPanel();
+    const worst = lines.some((l) => l[0] === 'bad') ? 'bad' : lines.some((l) => l[0] === 'warn') ? 'warn' : 'ok';
+    S.easy?.say(worst === 'ok' ? 'All good: nobody got stuck.' : worst === 'warn' ? 'Mostly fine: a couple of things to look at.' : 'Found something: see the red line.', { mood: worst === 'ok' ? 'happy' : 'hop', ms: 3500 });
+    S.easy?.sound(worst === 'ok' ? 'happy' : 'pick');
+  },
   findings() {
     const order = { bad: 0, warn: 1, info: 2 };
     return (this.res?.findings ?? []).filter((f) => f.sev !== 'info').sort((a, b) => order[a.sev] - order[b.sev]);
@@ -79,7 +133,9 @@ export default {
         h('div', { class: 'secbody' },
           h('div', { class: 'big' }, h('b', {}, String(r.score)), h('span', { class: 'stars' }, stars(r.score))),
           note(list.length ? `${list.length} thing${list.length === 1 ? '' : 's'} to look at, the most important first.` : 'Nothing to fix. Lovely.'),
-          buttons(button('Check again', () => this.run(S)), button('Full report…', () => (S.easy?.workshop(true), S.openPanel('check')))),
+          buttons(button('🧪 Test it', () => this.testIt(S), { kind: 'main', title: 'Wanderers try every floor; in a dungeon room the autopilot clears it and is timed' }), button('Check again', () => this.run(S)), button('Full report…', () => (S.easy?.workshop(true), S.openPanel('check')))),
+          this.testing ? note(this.testing) : null,
+          this.tested ? h('div', { class: 'testres' }, this.tested.map((l) => h('div', { class: 'testline ' + l[0] }, l[1]))) : null,
         ),
       ),
     );

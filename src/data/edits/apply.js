@@ -13,7 +13,9 @@ export function setPath(o, path, v) {
 }
 export function applyEdits(table, edits) {
   for (const [id, patch] of Object.entries(edits ?? {})) {
+    // (`$new`: a whole new entry made in the studio, like a townsperson from the easy studio's People)
+    if (!table[id] && patch.$new) table[id] = structuredClone(patch.$new);
     if (!table[id]) continue;
-    for (const [path, v] of Object.entries(patch)) setPath(table[id], path, structuredClone(v));
+    for (const [path, v] of Object.entries(patch)) if (path !== '$new') setPath(table[id], path, structuredClone(v));
   }
 }

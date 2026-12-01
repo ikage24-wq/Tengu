@@ -42,6 +42,47 @@ function serveGame() {
   });
 }
 
+// F9: a note about the game, pinned to where you are (Tengu Studio's notes, docs/studio.md "Notes from play"): a
+// picture of the screen, the map and your place on it, what's near, and what you type, kept on this computer only
+// (<app data>/tengu-notes/), for fixing later. Nothing is sent anywhere.
+let noteOpen = false;
+async function takeNote() {
+  if (!win || noteOpen) return;
+  noteOpen = true;
+  const fs = require('node:fs');
+  const shot = (await win.webContents.capturePage()).toPNG();
+  const where = await win.webContents
+    .executeJavaScript(`(() => { const w = window.twzt && window.twzt.world; if (!w || !w.map) return null; const b = w.body || {}; return { map: w.map.id, mapName: w.map.name || w.map.id, x: Math.round(b.x || 0), y: Math.round(b.y || 0), level: w.char && w.char.level, job: w.char && w.char.job, near: (w.mobs || []).filter((m) => Math.abs(m.x - (b.x || 0)) < 320).slice(0, 6).map((m) => m.def && m.def.name) }; })()`)
+    .catch(() => null);
+  const box = new BrowserWindow({ parent: win, modal: true, width: 460, height: 250, resizable: false, minimizable: false, maximizable: false, title: 'A note for the studio', backgroundColor: '#fff8ee', autoHideMenuBar: true, webPreferences: { sandbox: true, contextIsolation: true } });
+  box.removeMenu();
+  const page = `<!doctype html><meta charset="utf-8"><body style="margin:0;font:600 14px Nunito,Segoe UI,sans-serif;background:#fff8ee;color:#4a3a6a">
+<div style="padding:14px 16px"><div style="font-weight:800;margin-bottom:6px">📌 What do you see${where ? ' in ' + String(where.mapName).replace(/[<&]/g, '') : ''}?</div>
+<textarea id="t" autofocus style="width:100%;height:110px;box-sizing:border-box;border:2px solid #e6dcf8;border-radius:12px;padding:8px;font:inherit;resize:none" placeholder="e.g. this ledge is too high to jump to"></textarea>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button id="c" style="border:0;border-radius:12px;padding:7px 14px;background:#f3ecff;font:inherit;cursor:pointer">Cancel</button><button id="s" style="border:0;border-radius:12px;padding:7px 14px;background:#ff8fbf;color:#fff;font:inherit;font-weight:800;cursor:pointer">Pin it</button></div></div>
+<script>const t=document.getElementById('t');document.getElementById('s').onclick=()=>{document.title='SAVE:'+encodeURIComponent(t.value)};document.getElementById('c').onclick=()=>{document.title='CANCEL'};t.addEventListener('keydown',(e)=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))document.getElementById('s').click();if(e.key==='Escape')document.getElementById('c').click();});</script>`;
+  box.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(page));
+  // (the little window says what to do through its title: no other way in or out)
+  box.on('page-title-updated', (e, title) => {
+    e.preventDefault();
+    if (title.startsWith('SAVE:')) {
+      const text = decodeURIComponent(title.slice(5)).trim();
+      if (text) {
+        const dir = path.join(app.getPath('userData'), 'tengu-notes');
+        fs.mkdirSync(dir, { recursive: true });
+        const id = 'play-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+        fs.writeFileSync(path.join(dir, id + '.png'), shot);
+        fs.writeFileSync(path.join(dir, id + '.json'), JSON.stringify({ id, at: new Date().toISOString(), from: 'game', version: app.getVersion(), text, picture: id + '.png', ...(where ?? {}), state: 'open' }, null, 2));
+      }
+      box.close();
+    } else if (title === 'CANCEL') box.close();
+  });
+  box.on('closed', () => {
+    noteOpen = false;
+    win?.focus();
+  });
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1280,
@@ -86,6 +127,9 @@ function createWindow() {
       event.preventDefault();
     } else if (input.key === 'F12' && !app.isPackaged) {
       win.webContents.toggleDevTools();
+    } else if (input.key === 'F9') {
+      event.preventDefault();
+      takeNote().catch(() => null);
     }
   });
   win.on('closed', () => { win = null; });

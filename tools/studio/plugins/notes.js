@@ -87,6 +87,7 @@ export default {
       hour: S.game.clock?.hour ?? null,
       picture: `studio/notes/${id}.png`,
       here: here.map((o) => `${o.kind}: ${o.name}${o.files.length ? ' (' + o.files.join(', ') + ')' : ''}`),
+      state: 'open',
       done: false,
     };
     await S.api.out(`studio/notes/${id}.json`, new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -96,14 +97,37 @@ export default {
     await this.load(S);
   },
   async setDone(S, n, done) {
-    const data = { ...n, done };
+    return this.setState(S, n, done ? 'done' : 'open');
+  },
+  // A note is a to-do: open (waiting), doing (being fixed), done (fixed: `after` is the picture of the fix).
+  async setState(S, n, state) {
+    const data = { ...n, state, done: state === 'done' };
     delete data.file;
     await S.api.out('studio/notes/' + n.file, new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    S.easy?.sound(state === 'done' ? 'happy' : 'pick');
     await this.load(S);
   },
+  // "Make this a rule": the note's words go into the rules waiting to be written into the rule book
+  // (docs/studio/new-rules.md; tools/studio/status.mjs shows them, and Claude writes them into CLAUDE.md).
+  async makeRule(S, words, from) {
+    const file = 'docs/studio/new-rules.md';
+    let had = '';
+    try {
+      had = await fetch('/' + file, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''));
+    } catch {
+      had = '';
+    }
+    const head = had.trim() ? had.replace(/\s*$/, '\n') : '# Rules waiting for the rule book\n\nThe player made these rules in the studio (a note or a review: "Make this a rule"). Claude writes each into CLAUDE.md (folding it into the rule it belongs to) and marks it written.\n\n';
+    const line = `- [ ] ${new Date().toISOString().slice(0, 10)}: "${String(words).replace(/\s+/g, ' ').trim()}" (from ${from})\n`;
+    const r = await S.api.save(file, head + line);
+    if (!r.ok) return S.log(`Couldn't keep the rule: ${r.why}`, 'err');
+    S.easy?.sound('save');
+    S.easy?.say('Kept as a rule. It goes into the rule book next session, and I\'ll follow it from then on.', { mood: 'happy', ms: 4000 });
+  },
   panel(S, el) {
-    const here = this.notes.filter((n) => n.map === S.map.id && (this.showDone || !n.done));
-    const open = this.notes.filter((n) => !n.done).length;
+    const stateOf = (n) => n.state ?? (n.done ? 'done' : 'open');
+    const here = this.notes.filter((n) => n.map === S.map.id && (this.showDone || stateOf(n) !== 'done'));
+    const open = this.notes.filter((n) => stateOf(n) !== 'done').length;
     el.append(
       section('Pin a note', [
         note(this.at ? `At ${Math.round(this.at.x)}, ${Math.round(this.at.y)}: say what's wrong or what you'd like.` : 'Click the map where something looks wrong (or could be better), then say what you see.'),
@@ -114,7 +138,16 @@ export default {
         toggle('Show the done ones too', () => this.showDone, (v) => ((this.showDone = v), S.refreshPanel())),
         ...(here.length
           ? here.map((n, i) =>
-              h('div', { class: 'row', title: (n.here ?? []).join('\n') }, h('span', { class: 'lab' }, `${i + 1}. ${n.done ? '✓ ' : ''}${n.text}`), buttons(button('Show', () => (S.centerOn(n.x, n.y), S.redraw())), button(n.done ? 'Reopen' : 'Done', () => this.setDone(S, n, !n.done)))),
+              h('div', { class: 'notecard ' + stateOf(n), title: (n.here ?? []).join('\n') },
+                h('div', { class: 'notetop' }, h('b', {}, `${i + 1}.`), h('span', { class: 'chip state' }, { open: 'waiting', doing: 'being fixed', done: 'fixed ✓' }[stateOf(n)]), h('span', { class: 'dim' }, new Date(n.at).toLocaleDateString())),
+                h('div', { class: 'notetext' }, n.text),
+                n.after ? h('img', { class: 'noteafter', src: S.api.outUrl(n.after), title: 'How it looks now' }) : null,
+                buttons(
+                  button('👀 Show', () => (S.centerOn(n.x, n.y), S.redraw())),
+                  stateOf(n) === 'done' ? button('Reopen', () => this.setState(S, n, 'open')) : button('✓ Fixed', () => this.setState(S, n, 'done')),
+                  button('📜 Make it a rule', () => this.makeRule(S, n.text, `a note on ${n.mapName ?? n.map}`), { title: 'Keep this as a rule for every change from now on' }),
+                ),
+              ),
             )
           : [note('No notes on this map yet.')]),
       ]),
@@ -139,7 +172,7 @@ export default {
       g.textAlign = 'start';
       g.textBaseline = 'alphabetic';
     };
-    list.forEach((n, i) => pin(n.x, n.y, String(i + 1), n.done ? '#9fe0b4' : '#ff8fc1'));
+    list.forEach((n, i) => pin(n.x, n.y, String(i + 1), (n.state ?? (n.done ? 'done' : 'open')) === 'done' ? '#9fe0b4' : n.state === 'doing' ? '#ffd98a' : '#ff8fc1'));
     if (this.at) pin(this.at.x, this.at.y, '+', '#ffd98a');
   },
 };

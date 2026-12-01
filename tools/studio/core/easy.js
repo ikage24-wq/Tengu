@@ -210,6 +210,7 @@ export function easy(S) {
     if (lay?.dirty?.has(S.map.id)) (await lay.save(S), n++);
     if (sc?.dirty?.size && sc.sceneId) (await sc.save(S), n++);
     paint();
+    if (!dirtyNow()) rescueDrop(S.map.id);
     if (n) {
       sound(S, 'save');
       say(S, 'Saved! The game has it now.', { mood: 'happy', ms: 2600 });
@@ -217,6 +218,125 @@ export function easy(S) {
   };
   S.easy.saveAll = saveAll;
   saveBtn.addEventListener('click', saveAll);
+
+  // ---------- crash-safe: unsaved work kept every 30 s (and on closing), offered back after a crash ----------
+  // (kept in this browser's storage, written at once: a crash a moment later still finds it)
+  const LAY_KEYS = ['width', 'height', 'groundY', 'terrain', 'platforms', 'ropes', 'portals', 'spawns', 'nodes', 'springs', 'lamps', 'objects', 'storySpots', 'npcs', 'amb', 'perSpawn'];
+  const strip = (o) => JSON.parse(JSON.stringify(o, (k, v) => (k.startsWith('_') ? undefined : v)));
+  const rescueAll = () => S.store.get('easy:rescue', {});
+  const rescueDrop = (id) => {
+    const all = rescueAll();
+    if (all[id]) {
+      delete all[id];
+      S.store.set('easy:rescue', all);
+    }
+  };
+  const keep = () => {
+    if (!dirtyNow()) return;
+    const room = plug('room');
+    const lay = plug('layout');
+    const sc = plug('scene');
+    const id = S.map.id;
+    const all = rescueAll();
+    all[id] = {
+      at: new Date().toISOString(),
+      name: S.map.name ?? id,
+      room: room?.dirty?.has(id) && room.sheet(S) ? strip(room.sheet(S)) : null,
+      layout: lay?.dirty?.has(id) ? Object.fromEntries(LAY_KEYS.map((k) => [k, S.map[k] === undefined ? null : strip(S.map[k])])) : null,
+      scenes: Object.fromEntries([...(sc?.dirty ?? [])].map((sid) => [sid, strip(S.plugins.find((p) => p.id === 'scene').steps.call({ sceneId: sid }))])),
+    };
+    S.store.set('easy:rescue', all);
+  };
+  setInterval(keep, 30000);
+  window.addEventListener('beforeunload', keep);
+  S.on('map', () => setTimeout(keep, 0));
+  // (on opening: anything kept from a session that ended without saving?)
+  const offer = () => {
+    const all = rescueAll();
+    const ids = Object.keys(all);
+    if (!ids.length) return;
+    const id = ids[0];
+    const r = all[id];
+    const when = new Date(r.at).toLocaleString();
+    say(S, `You had unsaved work in ${r.name} (${when}). Bring it back?`, {
+      ms: 0,
+      mood: 'hop',
+      actions: [
+        { label: 'Bring it back', run: () => restore(id) },
+        { label: 'No thanks', run: () => (rescueDrop(id), setTimeout(offer, 300)) },
+      ],
+    });
+  };
+  const restore = (id) => {
+    const r = rescueAll()[id];
+    if (!r) return;
+    if (S.map.id !== id) S.goTo(id);
+    const room = plug('room');
+    const lay = plug('layout');
+    const sc = plug('scene');
+    if (r.room) {
+      if (!room.sheet(S)) room.start(S);
+      room.edit(S, 'Brought back unsaved work', (sh) => {
+        sh.layers = r.room.layers;
+        sh.lights = r.room.lights ?? [];
+        sh.life = r.room.life ?? [];
+      });
+    }
+    if (r.layout) lay.edit(S, 'Brought back unsaved layout', (map) => {
+      for (const [k, v] of Object.entries(r.layout)) if (v !== null) map[k] = v;
+    }, { spawns: true });
+    for (const [sid, steps] of Object.entries(r.scenes ?? {})) {
+      sc.sceneId = sid;
+      sc.edit(S, 'Brought back an unsaved scene', (st) => st.splice(0, st.length, ...steps));
+    }
+    rescueDrop(id);
+    sound(S, 'happy');
+    say(S, 'All back! Save when you\'re happy with it.', { mood: 'happy' });
+    setTimeout(() => S.redraw(), 50);
+  };
+  setTimeout(offer, 1600);
+
+  // ---------- the drawing-cost badge: how heavy this view is, measured after each change ----------
+  // (drawn at the game's own size, 100%, a few times, the middle one taken; the game's whole drawing budget is 4 ms
+  // a frame: CLAUDE.md "Budgets and caps". Orange near it, red over it.)
+  const badge = h('div', { class: 'costbadge', title: 'How long this view takes to draw at the game\'s size, after your last change. The game has 4 ms a frame for all its drawing.' });
+  $('overstage').append(badge);
+  let measureT = null;
+  const measure = () => {
+    if (S.mode !== 'edit' || S.stage || !['build', 'checkup', 'notes', 'review', 'scenemaker'].includes(S.open)) return (badge.style.display = 'none');
+    const keepView = { ...S.view };
+    const times = [];
+    try {
+      S.view.zoom = 1;
+      S.keepInside();
+      for (let i = 0; i < 5; i++) {
+        const t0 = performance.now();
+        S.render();
+        times.push(performance.now() - t0);
+      }
+    } finally {
+      Object.assign(S.view, keepView);
+      S.render();
+    }
+    times.sort((a, b) => a - b);
+    const ms = times[2];
+    badge.style.display = '';
+    badge.className = 'costbadge ' + (ms > 4 ? 'over' : ms > 3 ? 'near' : 'ok');
+    badge.textContent = `🎨 ${ms.toFixed(1)} ms${ms > 4 ? ' · heavy' : ''}`;
+  };
+  const later = () => {
+    clearTimeout(measureT);
+    measureT = setTimeout(measure, 700);
+  };
+  S.history.onChange?.(later);
+  for (const ev of ['map', 'mode']) S.on(ev, later);
+  const rec0 = S.history.record.bind(S.history);
+  S.history.record = (...a) => {
+    const r = rec0(...a);
+    later();
+    return r;
+  };
+  setTimeout(measure, 2500);
   S.addKey({ key: 's', ctrl: true, label: 'Save everything changed', run: () => (['build', 'checkup'].includes(S.open) ? saveAll() : null) });
 
   // ---------- reactions ----------
@@ -246,30 +366,36 @@ export function easy(S) {
   key('c', 'Check the room', () => setEasy('check'));
   key('w', 'Workshop (every expert tool)', () => workshop());
 
-  // ---------- Notes: pin what you see to the spot (the Notes tool, opened beside the room) ----------
-  const note = () => {
+  // ---------- side panels from the top bar: 📌 Note (pin what you see), ⭐ Review (say yes to my changes) ----------
+  const SIDES = { notes: ['notebtn', 'Click the room where something looks off, then say what you see. I\'ll get a picture of the spot.'], review: ['reviewbtn', 'What I changed, before and after. A 👍 or a 👎 with a comment is all I need.'] };
+  const side = (id) => {
     if (S.mode === 'play') setEasy(S.easy.back ?? 'build', { quiet: true });
     if (body.classList.contains('workshop')) workshop(false);
-    if (S.open === 'notes') {
+    if (S.open === id) {
       body.classList.remove('showpanel');
-      $('notebtn').classList.remove('on');
       S.openPanel(S.easy.mode === 'check' ? 'checkup' : 'build');
     } else {
-      S.openPanel('notes');
+      S.openPanel(id);
       body.classList.add('showpanel');
-      $('notebtn').classList.add('on');
-      say(S, 'Click the room where something looks off, then say what you see. I\'ll get a picture of the spot.', { ms: 4000, mood: 'hop' });
+      say(S, SIDES[id][1], { ms: 4000, mood: 'hop' });
     }
     sound(S, 'pick');
     setTimeout(() => S.redraw(), 30);
   };
-  $('notebtn').addEventListener('click', note);
-  key('n', 'Pin a note', note);
-  // (any other mode or tool lets go of the Note button)
+  $('newmapbtn').addEventListener('click', () => {
+    if (S.mode === 'play') setEasy('build', { quiet: true });
+    plug('newmap')?.open(S);
+    sound(S, 'pick');
+  });
+  $('notebtn').addEventListener('click', () => side('notes'));
+  $('reviewbtn').addEventListener('click', () => side('review'));
+  key('n', 'Pin a note', () => side('notes'));
+  key('r', 'Review my changes', () => side('review'));
+  // (the button of the side panel that's open is lit; any other tool lets go of it)
   const open1 = S.openPanel;
   S.openPanel = (id) => {
     open1(id);
-    if (id !== 'notes') $('notebtn')?.classList.remove('on');
+    for (const [k, [btn]] of Object.entries(SIDES)) $(btn)?.classList.toggle('on', id === k);
   };
 
   // ---------- the map's picture on its chip ----------
