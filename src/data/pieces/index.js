@@ -21,9 +21,10 @@ import kite_sand_1 from './kite_sand_1.js';
 import kuro_gate_1 from './kuro_gate_1.js';
 import mochi_fluff_1 from './mochi_fluff_1.js';
 import rope_swing_1 from './rope_swing_1.js';
+import sailboat_slack_1 from './sailboat_slack_1.js';
 import sea_vine_1 from './sea_vine_1.js';
 import target_board_1 from './target_board_1.js';
 import widecherry_5 from './widecherry_5.js';
 import windsock_limp_1 from './windsock_limp_1.js';
 
-export const MADE = { beach_beach_sign_4, beach_coconuts_1, beach_dune_grass_10, beach_hammock_1, beach_lifeguard_tower_1, beach_outrigger_1, beach_palm_1, beach_palm_4, beach_parasol_2, beach_rock_pool_8, beach_sand_windmill_1, blossomtree_2, clay_pot, cliff_tuft_1, dummy_pot_1, gull_nest_1, kite_sand_1, kuro_gate_1, mochi_fluff_1, rope_swing_1, sea_vine_1, target_board_1, widecherry_5, windsock_limp_1 };
+export const MADE = { beach_beach_sign_4, beach_coconuts_1, beach_dune_grass_10, beach_hammock_1, beach_lifeguard_tower_1, beach_outrigger_1, beach_palm_1, beach_palm_4, beach_parasol_2, beach_rock_pool_8, beach_sand_windmill_1, blossomtree_2, clay_pot, cliff_tuft_1, dummy_pot_1, gull_nest_1, kite_sand_1, kuro_gate_1, mochi_fluff_1, rope_swing_1, sailboat_slack_1, sea_vine_1, target_board_1, widecherry_5, windsock_limp_1 };

@@ -1,0 +1,36 @@
+# Sunny Dock remake (2026-12-01)
+
+The third of the "first 30 minutes" remakes from scratch (after Dawnlight Beach and the Practice Field), built to the
+Manor's quality in its own style (CLAUDE.md, "The Manor is the quality bar").
+
+## What the game needs from it (keep all of it working)
+
+- **Doors:** `west` (from the Practice Field's `east`) and `boat`, one way to Sprout Village's `start` (the island
+  is left once and for all).
+- **Kuro** gives Set Sail (`tut_farewell`); its done scene `isle_farewell` has him feel a breeze, the first in weeks,
+  and shrug it off.
+- **The tutorial's last lessons** (`world/tutorial.js`): talk to Kuro one last time; board the boat with Up.
+- **The quay** (`render/quay.js`): the water, its kerb and piles, the boat at its berth.
+- It's the dock you spotted from the lookout on Dawnlight Beach.
+- No monsters, no fishing, no gathering; off the world map.
+
+## The design
+
+- **What it's for:** the goodbye. A short, warm walk to the boat; the island's last picture.
+- **Its landmark:** the ferry waiting at the quay (the Sea Biscuit's paddle steamer look: it needs no wind).
+- **Its joke:** the windless isle one last time: every sailboat in the bay stuck with its sails hanging slack, so the
+  paddle ferry is the only boat going anywhere; then Kuro feels the breeze as you leave.
+- **The route:** in from the meadow, Kuro on the quay, along to the ferry.
+
+## Drafts
+
+A: the long pier (a wooden pier out over the water to the ferry). B: steps down to the quay (from the meadow down to
+a small quay, a lighthouse on a rocky point). C: the becalmed bay (sailboats with slack sails along the quay, the
+paddle ferry, a lighthouse at the end). The player picks.
+
+## Built (2026-12-01): draft C
+
+A timber quay from the door on, the sea all along it (the meadow stays on the Practice Field); the quay (`render/quay.js`) along the whole
+water: three `sailboat_slack_1` (a new painted piece: a sagging sail off a drooping boom) floated as the quay's new
+`{ kind: 'piece' }` boats, the paddle steamer as the ferry at 1150 with the boarding door beside it at 1040, the
+lighthouse at 1268, Kuro at 860.

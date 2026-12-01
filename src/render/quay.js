@@ -6,7 +6,8 @@
 // front, the quay's kerb runs along the walkway's far edge (timber or stone, bollards and rope), so
 // the sea is seen past the edge you stand on and nothing blue is ever drawn on the floor.
 //
-//   boats: [{ kind: 'galleon' | 'ship' | 'rowboat' | 'steamer', x, color }]
+//   boats: [{ kind: 'galleon' | 'ship' | 'rowboat' | 'steamer', x, color }], or { kind: 'piece', piece, x, s, flip }: a
+//   boat painted in the studio (data/pieces), its foot at the waterline, afloat like the rest
 //   piles: [x, ...]  mooring piles out in the water
 
 import { groundAt } from '../world/physics.js';
@@ -16,6 +17,7 @@ import { snap } from './pixel.js';
 import { galleonArt, rowboatArt } from './townhouses.js';
 import { shipArt } from './landmarks.js';
 import { steamerArt, steamerPaddle, steamerPuffs } from './lagoon.js';
+import { drawItem } from './roomsheet.js';
 
 const TAU = Math.PI * 2;
 const BOATS = {
@@ -34,6 +36,8 @@ const BOATS = {
       steamerPuffs(c, 111 - 75, 6 - 92, time);
     },
   },
+  // (a painted boat: drawn as its piece, upright, its foot sunk to the waterline)
+  piece: { half: 34, line: 4, bob: 1.3, roll: 0.02, draw: (c, time, wx, b) => drawItem(c, { piece: b.piece, x: 0, y: b.line ?? 4, s: b.s, flip: b.flip }, time) },
 };
 
 const seaLevel = (map, q, x) => groundAt(map, x) - (q.sea ?? 30);
