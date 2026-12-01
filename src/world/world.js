@@ -66,6 +66,7 @@ import { tickCoop, coopHit, pqKill } from './coop.js';
 import { DISH_BY_ID } from '../data/cooking.js';
 import { serveFeast } from './coop-life.js';
 import { onStoryMap, tickStory, storyLock, spawnAllowed } from './story.js';
+import { tickStorySpots } from './storyspots.js';
 import { madeFxSounds } from './madefx.js';
 
 const INVULN = 1.2;
@@ -860,6 +861,8 @@ export function updateWorld(world, dt, input) {
   tickDerby(world);
   // Fawnelle under Moonleaf Grove's moon tree, hiding or out (world/fawnelle.js).
   tickFawnelle(world, dt);
+  // Story spots: a scene plays when you walk into its spot (world/storyspots.js, made in the studio).
+  tickStorySpots(world);
   world.attackTimer = Math.max(0, world.attackTimer - dt);
   world.lockTimer = Math.max(0, (world.lockTimer ?? 0) - dt);
   world.invuln = Math.max(0, world.invuln - dt);

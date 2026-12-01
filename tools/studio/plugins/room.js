@@ -463,7 +463,7 @@ export default {
     const kit = KITS[id];
     const c = h('canvas', { width: 120, height: 84, class: 'pthumb' });
     const g = c.getContext('2d');
-    g.fillStyle = '#2a2036';
+    g.fillStyle = '#fbf7ff';
     g.fillRect(0, 0, 120, 84);
     const placed = kitAt(kit, 0, 0, false);
     const boxes = placed.filter((q) => q.list === 'item').map((q) => itemBounds(q.o));
@@ -1094,7 +1094,7 @@ export default {
     const p = paramsOf(def, {});
     const [a, b, cc, d] = def.box(p);
     const k = Math.min(110 / Math.max(1, cc - a), 76 / Math.max(1, d - b));
-    g.fillStyle = '#2a2036';
+    g.fillStyle = '#fbf7ff';
     g.fillRect(0, 0, 120, 84);
     g.setTransform(k, 0, 0, k, 60 - ((a + cc) / 2) * k, 42 - ((b + d) / 2) * k);
     try {

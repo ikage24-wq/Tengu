@@ -16,7 +16,7 @@ const run = argv.includes('--run');
 const since = (argv.find((a) => a.startsWith('--since=')) ?? '').slice(8);
 const git = (...a) => {
   try {
-    return execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trimEnd();
   } catch {
     return '';
   }

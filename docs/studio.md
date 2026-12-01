@@ -381,6 +381,39 @@ The second round, the same day ("All of them"):
   switches (`export const HAIR = { style }` with `HAIR_STYLES`, any name) found by that pattern; each style
   drawn on the same face, the one in the game marked (`studio/styles/`).
 
+## The easy studio (2026-12-01)
+
+The player: "right now it feels bland and soulless, should be really easy to use ... look how mario maker builder
+does it ... just click plug and play", and "do all phases". The studio now opens as the easy studio, in the game's
+own pastel look (`studio.css`), over the same tools:
+
+- **Three modes** up top (`core/easy.js`): **Build** (B), **Play** (P or F8: you start on the floor under the
+  pointer, "play from here"; again to come back), **Check** (C). **Workshop ▸** (W) shows every expert tool in a
+  grouped rail with its full panel; "◂ Back" returns. One **Save** saves the room's dressing, its layout and an
+  edited scene together (it nudges when something isn't saved). **View ▾** holds zoom, animate, simulate, HUD,
+  dawn/day/dusk/night, a quiet switch and the log.
+- **Build** (`plugins/build.js`): groups down the left (Props, Lights, Nature, Front, Kits, Floors, Climb, Doors,
+  Monsters, Spots, Scenes, Eraser), a tray of parts with pictures along the bottom (sub-groups, Recent, ★
+  Favourites, Find any part). Drag a part into the room, or click it then click the room (Shift keeps placing;
+  Esc lets go): a dashed ghost shows where it lands, green where it fits and red where it can't (onto floors and
+  shelves by itself; monsters, doors and spots need a floor; ropes and ladders hang from the ledge above). Click
+  anything to pick it: a small card (size, sway, colour swatches, 🎲 another look, flip, copy, remove, "More…"
+  to its tool; for ledges width, ropes ladder or rope, doors where they lead, monsters who). Several picked can be
+  saved as a kit. Delete, Ctrl+D and M work on what's picked. It drives the Room and Layout tools underneath, so
+  undo, saving and their checks are theirs. One-click helpers: ✨ Make it cosy and 🌿 Detail the edges (the
+  dresser's and detailer's five options as pictures to pick from), 📸 Keep a version and 🕘 Versions (a picture
+  and a copy of the room and layout in the outbox, `studio/versions/`, to go back to).
+- **Check** (`plugins/checkup.js`): the room checker as a score with stars, the findings worth fixing first in
+  plain words with numbered marks on the room, and a button each (✨ dress the wall, 💡 add a light: Build opens
+  holding a light pool, 🧹 eraser, 👀 show me); "Full report…" opens the Check tool.
+- **Quick scenes** (`plugins/scenemaker.js`, Build's Scenes group): the room's scenes as cards (its boss scene
+  first), a scene written like a comic strip (each line: who, how they feel, the words), staging beats one click
+  each (walk in, title card, camera, emote, close-up, wait), ▶ Play here, and 📍 a story spot: the scene plays
+  when you walk into it (`src/world/storyspots.js`, `storySpots` in the map's layout, once per character).
+- **The helper**: a Mochi who greets you, gives a first-time tour, tips on a click, and reacts (hops on a
+  place, spins on undo, smiles on save; says what went wrong on an error). Sounds come from the game's own library
+  (`assets/audio/rec`: furniture placed, pops, a chime, Mochi chirps).
+
 ## Writing a tool (a plugin)
 
 A tool is one file in `tools/studio/plugins/`, listed in `plugins/index.js`. Everything is optional but `id`

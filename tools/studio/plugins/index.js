@@ -34,5 +34,8 @@ import stuck from './stuck.js';
 import balance from './balance.js';
 import library from './library.js';
 import notes from './notes.js';
+import build from './build.js';
+import checkup from './checkup.js';
+import scenemaker from './scenemaker.js';
 
-export const PLUGINS = [world, atlas, xray, play, playtests, screens, assets, room, layout, tasks, mapgen, art, library, palette, anim, fx, scene, fight, mochilab, data, check, stuck, balance, audit, rules, texts, notes, capture, compare];
+export const PLUGINS = [build, checkup, scenemaker, world, atlas, xray, play, playtests, screens, assets, room, layout, tasks, mapgen, art, library, palette, anim, fx, scene, fight, mochilab, data, check, stuck, balance, audit, rules, texts, notes, capture, compare];

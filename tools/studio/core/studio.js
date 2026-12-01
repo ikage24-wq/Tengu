@@ -518,7 +518,7 @@ export async function boot() {
   for (const g of groups) {
     const list = S.plugins.filter((p) => (p.group ?? 'view') === g);
     if (!list.length) continue;
-    $('rail').append(h('div', { class: 'railgroup', title: g }));
+    $('rail').append(h('div', { class: 'railgroup', title: g }, g));
     for (const p of list) {
       $('rail').append(h('button', { 'data-id': p.id, title: `${p.name}${p.hint ? ': ' + p.hint : ''}`, onClick: () => S.openPanel(p.id) }, h('span', { class: 'ic' }, p.icon ?? p.name[0]), h('span', { class: 'nm' }, p.name)));
     }

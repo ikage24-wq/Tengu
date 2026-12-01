@@ -791,8 +791,10 @@ than doing it by hand, use the hand way and fix or retire the tool.
   job); read that, and open the full report or pictures only when it points at something.
 - **Finding the code for something on screen:** X-ray's *What's here* (click it), or `studio.whatsHere(x, y)`
   in the page: each thing there and the game files that draw it.
-- **Showing the player a change live:** the studio in the browser pane (World, Play, Room, Art, Animation,
-  Effects, Scenes, Boss fights), one change at a time. **Checking on my own:** the runner, one job at a time,
+- **Showing the player a change live:** the studio in the browser pane, one change at a time. It opens as the
+  easy studio (Build / Play / Check, the parts tray, quick scenes, the helper: docs/studio.md "The easy studio");
+  room, layout and scene work the player may want to do themselves goes through it, and every expert tool (World,
+  Room, Layout, Art, Animation, Effects, Scenes, Boss fights...) is in its Workshop. **Checking on my own:** the runner, one job at a time,
   never while the pane is rendering something heavy (the player's PC).
 - **Never make a place worse:** take a Before & after (or `guard` against the baseline) before and after
   any art or layout change; the changed-map list says what moved.
