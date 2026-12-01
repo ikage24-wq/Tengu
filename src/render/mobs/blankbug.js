@@ -34,22 +34,11 @@
 // head bonk, roll up and roll in (bouncing off, rolling back), rear-up slam, happy wiggle; each
 // with jump, dash, dodge, hurt, knockdown. Poses (m.pose): rest (landed, wings folded; lying
 // flat), groom (rubbing its front legs over its face and feelers), sleep; a nap habit sleeps.
-// (Rig 2, 2026-11-30, docs/rigging.md) On bones, each body its own: the bee's body (the root), head, sting,
-// the feelers' two bones each and the wings (each posed by its beat, with a loose part on it) and the
-// legs' dangle as loose parts on the fixed-clock physics, each leg's two bones by IK (rig2/ik.js); the
-// ladybug's body, head, shell halves and feelers likewise, its six legs set down in the world (rig2/legs.js:
-// one at a time creeping, the alternating tripods walking on, a settle step on stopping, a patter after a
-// turn) and reaching them by IK; the caterpillar a chain of segment bones from the tail to the head, the
-// crawl's hump running up it (a segment steps only while the hump is under it, so nothing slides, even as
-// it stops: the wave runs on to its end), its feelers loose parts too. m.pose = 'bind' is the rest pose
-// they're placed on (level, standing (the bee hovering), every foot on its home, nothing breathing).
 
-import { makeRig, clamp, TAU } from '../rig2/makerig.js';
+import { makeRig, clamp, TAU } from './rig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
-import { twoBone } from '../rig2/ik.js';
-import { makeFeet, gait6, boneParts, chainFrames, chainList, jointOf, frameOf, heldRel, manyCtrlInfo } from '../rig2/legs.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299', wing: '#f8f6fd', wingRim: '#e2dbee', wingFar: '#ece7f5' };
@@ -176,36 +165,98 @@ function chase(F, key, goal, k, c, dt) {
   if (!Number.isFinite(f.x)) Object.assign(f, { x: goal, v: 0 });
   return f.x;
 }
-const wrapPi = (v) => Math.atan2(Math.sin(v), Math.cos(v));
-// ((Rig 2) A feeler on two bones (the base turning in the head, the tip on the base), each posed by its own
-// bone (g1, g2: its rest, its twitches) with a loose part on it (makerig's fixed-clock physics: only the
-// swing, the next bone hung from it), so it lags the head's travel and turning, overshoots and settles,
-// never past its stops. feelerList: the bones; feelerSoft: the loose parts' settings; feelerOn: sets the
-// posed frames, reads the swung ones back.)
-const feelerList = (name, head) => [[`${name}0p`, head], [`${name}0`, `${name}0p`], [`${name}1p`, `${name}0`], [`${name}1`, `${name}1p`]];
-function feelerSoft(name, A0, sc) {
-  return {
-    [`${name}0`]: { dir: [sc(A0.len[0] + A0.len[1] * 0.7), 0], k: 230, c: 20, gain: 0.25, turn: 0.2, max: 40 },
-    [`${name}1`]: { dir: [sc(A0.len[1]), 0], k: 320, c: 24, gain: 0.1, turn: 0.1, max: 40 },
-  };
+// How a point is being pushed about in the world: its acceleration (smoothed over a few frames, so
+// a landing is a firm push, never a one-frame kick), with the distance walked added, so travelling
+// counts too. Starts again when the creature turns round.
+function pushOf(F, key, p, dt, flip, odo) {
+  const T = (F[key] ??= {});
+  const wx = p[0] + odo;
+  const wy = p[1];
+  if (T.x !== undefined && dt > 0 && T.flip === flip && Math.abs(wx - T.x) < 30) {
+    const vx = (wx - T.x) / dt;
+    const vy = (wy - T.y) / dt;
+    if (T.vx !== undefined) {
+      const f = Math.min(1, dt * 18);
+      T.ax = mixN(T.ax ?? 0, clamp((vx - T.vx) / dt, -900, 900), f);
+      T.ay = mixN(T.ay ?? 0, clamp((vy - T.vy) / dt, -900, 900), f);
+    }
+    T.vx = vx;
+    T.vy = vy;
+  } else Object.assign(T, { vx: undefined, ax: 0, ay: 0 });
+  Object.assign(T, { x: wx, y: wy, flip });
+  return [T.ax ?? 0, T.ay ?? 0];
 }
-function feelerOn(fr, matOf, name, root, ha, g1, g2, lens, still) {
-  const a0 = ha + g1;
-  const mid0 = polar(root, a0, lens[0]);
-  fr[`${name}0p`] = fr[`${name}0`] = [root[0], root[1], a0];
-  fr[`${name}1p`] = fr[`${name}1`] = [mid0[0], mid0[1], a0 + g2];
-  const J1 = still ? null : jointOf(matOf, `${name}1`);
-  const mid = J1 ? [J1[0], J1[1]] : mid0;
-  return { root, mid, tip: polar(mid, J1 ? J1[2] : a0 + g2, lens[1]) };
+// How fast an angle is being turned about (its angular acceleration, smoothed).
+function spinOf(F, key, ang, dt) {
+  const T = (F[key] ??= { a: ang, w: 0, al: 0 });
+  if (dt > 0) {
+    const w = (ang - T.a) / dt;
+    T.al = mixN(T.al, clamp((w - T.w) / dt, -400, 400), Math.min(1, dt * 18));
+    T.w = w;
+  }
+  T.a = ang;
+  return T.al;
 }
-// ((Rig 2) by rig2's two-bone IK: exact within reach, eased into full reach, never stretched)
+// A feeler: two bones on springs, the base turning in the head, the tip in the base. Each lags the
+// head's travel and turning (the push across it), overshoots and settles; never past its stops.
+const ANT_K = [230, 18, 190, 13];
+function feelerSim(F, key, g1, g2, ha, acc, spin, lens, dt) {
+  const A = (F[key] ??= { a1: g1, v1: 0, a2: g2, v2: 0 });
+  if (dt > 0) {
+    const n = Math.max(1, Math.ceil(dt / (1 / 240)));
+    const h = dt / n;
+    const across = (ang, len) => (-(Math.cos(ang) * acc[1] - Math.sin(ang) * acc[0]) * 0.55) / Math.max(1, len);
+    for (let i = 0; i < n; i++) {
+      const w1 = ha + A.a1;
+      A.v1 += (ANT_K[0] * (g1 - A.a1) - ANT_K[1] * A.v1 + across(w1, lens[0] + lens[1] * 0.7) - spin * 0.6) * h;
+      A.v2 += (ANT_K[2] * (g2 - A.a2) - ANT_K[3] * A.v2 + across(w1 + A.a2, lens[1]) * 1.2 - spin * 0.3) * h;
+      A.a1 += A.v1 * h;
+      A.a2 += A.v2 * h;
+      if (Math.abs(A.a1 - g1) > 0.7) A.a1 = g1 + Math.sign(A.a1 - g1) * 0.7;
+      if (Math.abs(A.a2 - g2) > 0.9) A.a2 = g2 + Math.sign(A.a2 - g2) * 0.9;
+    }
+    if (!Number.isFinite(A.a1 + A.a2)) Object.assign(A, { a1: g1, v1: 0, a2: g2, v2: 0 });
+  }
+  return [A.a1, A.a2];
+}
+// A loose angle on a spring (a hanging leg, a folded wing), swung by pushes across it.
+function swingOf(F, key, rest, len, acc, dt, k = 110, c = 10, max = 0.6) {
+  const A = (F[key] ??= { th: 0, w: 0 });
+  if (dt > 0) {
+    const n = Math.max(1, Math.ceil(dt / (1 / 240)));
+    const h = dt / n;
+    for (let i = 0; i < n; i++) {
+      const ang = rest + A.th;
+      const push = (-(Math.cos(ang) * acc[1] - Math.sin(ang) * acc[0]) * 0.5) / Math.max(1, len);
+      A.w += (-k * A.th - c * A.w + push) * h;
+      A.th += A.w * h;
+      if (Math.abs(A.th) > max) {
+        A.th = Math.sign(A.th) * max;
+        A.w *= -0.3;
+      }
+    }
+    if (!Number.isFinite(A.th)) Object.assign(A, { th: 0, w: 0 });
+  }
+  return A.th;
+}
+// Two bones from `A` to `B`, the knee to the side of `fwd` that `side` asks for (+1 ahead, -1
+// behind); the foot pulled in if it can't reach. Returns [knee, foot].
 function kneeOf(A, B, l1, l2, side, fwd) {
-  const d = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1e-6;
-  const ux = (B[0] - A[0]) / d;
-  const uy = (B[1] - A[1]) / d;
-  const bend = (-uy * fwd[0] + ux * fwd[1]) * side >= 0 ? -1 : 1;
-  const ik = twoBone(A, B, l1, l2, { bend, soft: 0.02 });
-  return [ik.mid, ik.end];
+  const dx = B[0] - A[0];
+  const dy = B[1] - A[1];
+  const d = Math.hypot(dx, dy) || 1e-6;
+  const dd = clamp(d, Math.abs(l1 - l2) + 0.05, (l1 + l2) * 0.998);
+  const along = (l1 * l1 - l2 * l2 + dd * dd) / (2 * dd);
+  const h = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+  const ux = dx / d;
+  const uy = dy / d;
+  let px = -uy;
+  let py = ux;
+  if ((px * fwd[0] + py * fwd[1]) * side < 0) {
+    px = -px;
+    py = -py;
+  }
+  return [[A[0] + ux * along + px * h, A[1] + uy * along + py * h], [A[0] + ux * dd, A[1] + uy * dd]];
 }
 // A sparkle: four soft curved points.
 function twinkle(ctx, x, y, r, an, fill) {
@@ -902,81 +953,51 @@ function beeRig() {
   const PETAL = [[-0.04, 0], [0.16, -0.16], [0.42, -0.38], [0.72, -0.5], [0.95, -0.36], [1.03, -0.04], [0.96, 0.28], [0.74, 0.44], [0.44, 0.34], [0.16, 0.14]];
   const petal = (ctx, W) => addLoop(ctx, loopCurve(PETAL.map(([u, v]) => plus(W.root, turn([u * W.len, v * W.wid * W.chord], W.ang))), 3));
 
-  // ((Rig 2) The bones (rig2/legs.js boneParts): the body the root; the head on its neck joint; the sting;
-  // each feeler's two bones (loose parts on makerig's fixed-clock physics); each wing posed by its beat with
-  // a loose part on it (it lags the body's moves when folded); each leg's dangle (a loose part: it hangs
-  // and trails) and its two bones.)
-  const LEGKEYS = P.legs.flatMap((_, i) => ['n', 'f'].map((s) => `bl${i}${s}`));
-  const WINGKEYS = ['nearFore', 'nearHind', 'farFore', 'farHind'];
-  const BONES = [
-    ['bee', null],
-    ['beeHead', 'bee'],
-    ['stingB', 'bee'],
-    ...['antN', 'antF'].flatMap((k) => feelerList(k, 'beeHead')),
-    ...WINGKEYS.flatMap((k) => [[k, 'bee'], [`${k}S`, k]]),
-    ...LEGKEYS.flatMap((k) => [[`${k}dp`, 'bee'], [`${k}d`, `${k}dp`], ...chainList(k, 3, 'bee')]),
-  ];
-  const boneSet = boneParts(BONES, (a) => a.bgFr, {
-    ...feelerSoft('antN', P.ant, sc),
-    ...feelerSoft('antF', P.ant, sc),
-    ...Object.fromEntries(WINGKEYS.map((k) => [`${k}S`, { dir: [sc(P.wing[k.endsWith('Fore') ? 'fore' : 'hind'].len), 0], k: 160, c: 13, gain: 0.25, turn: 0, max: 20 }])),
-    ...Object.fromEntries(LEGKEYS.map((k) => [`${k}d`, { dir: [reach, 0], k: 120, c: 13, gain: 0.22, turn: 0.2, max: 40 }])),
-  });
-
-  function skeleton(S, a, m, matOf) {
+  function skeleton(S, a, m) {
     const st = a.mo.rig;
     const F = (st.bgF ??= {});
     const t = a.t;
     const dt = clamp(a.dt ?? 0, 0, 0.05);
-    const still = m.pose === 'bind';
     const land = ease(clamp(S.land, 0, 1));
     const air = 1 - land;
-    const v = still ? 0 : st.bgV ?? 0;
+    const v = st.bgV ?? 0;
     const fwd = clamp(v / P.speed, 0, 1.5) * air;
     // Hovering: a slow bob and a little drift (two slow waves, never in step), leaning into its
     // travel and into speeding up, a slow roll of its own; the waggle wags its rear.
-    const live = still ? 0 : 1;
-    const bob = (Math.sin(t * 2.2) * 0.75 + Math.sin(t * 0.83 + 1.3) * 0.35) * air * live;
-    const drift = Math.sin(t * 0.61 + 0.4) * 0.6 * air * (1 - Math.min(1, fwd)) * live;
-    const lean = still ? 0 : chase(F, 'lean', fwd * 12 + (st.bgLean ?? 0), 90, 16, dt);
+    const bob = (Math.sin(t * 2.2) * 0.75 + Math.sin(t * 0.83 + 1.3) * 0.35) * air;
+    const drift = Math.sin(t * 0.61 + 0.4) * 0.6 * air * (1 - Math.min(1, fwd));
+    const lean = chase(F, 'lean', fwd * 12 + (st.bgLean ?? 0), 90, 16, dt);
     const wag = S.sway * Math.sin(t * 28);
-    const th = (S.pitch + lean + Math.sin(t * 1.6) * 1.4 * air * live + wag * 8) * D2R;
+    const th = (S.pitch + lean + Math.sin(t * 1.6) * 1.4 * air + wag * 8) * D2R;
     const standH = sc(P.stand) - sc(2.0) * clamp(S.crouch, 0, 1) * land;
     const pH = Math.max(sc(6.2), standH + (sc(P.hover) + sc(bob)) * air + S.hop + S.lift);
     const pivot = [S.x + sc(drift) + wag * sc(0.5), -pH];
     const at = (p) => plus(pivot, turn([sc(p[0]), sc(p[1])], th));
+    const odo = m.odo ?? 0;
+    const bodyAcc = pushOf(F, 'body', pivot, dt, a.flip, odo);
     // The head: on the front of the body, held steadier than it, nodding and glancing.
     const J = at(P.head.joint);
-    const ha = still ? th * 0.55 + S.head * D2R : chase(F, 'ha', th * 0.55 + (S.head + (a.bgLook ?? 0)) * D2R, 210, 22, dt);
+    const ha = chase(F, 'ha', th * 0.55 + (S.head + (a.bgLook ?? 0)) * D2R, 210, 22, dt);
     const hc = plus(J, turn(scP(headOff), ha));
     const r = sc(P.head.r);
-    // ((Rig 2) the bones' frames: the body, the head on its neck joint)
-    const fr = { bee: [pivot[0], pivot[1], th], beeHead: [J[0], J[1], ha] };
-    a.bgFr = fr;
     // The wings: folded back along the back, or up and beating; the beat's phase kept running, so a
-    // change of speed never jumps it. ((Rig 2) Each wing's loose part lags the body's moves, folded.)
+    // change of speed never jumps it.
     const open = ease(clamp(S.wings, 0, 1));
     const buzz = clamp(S.buzz, 0, 1.8) * open;
     const ph = (st.bgBeat = frac((st.bgBeat ?? 0) + dt * P.wing.hz * (0.8 + 0.22 * Math.min(1.6, buzz))));
+    const fold = swingOf(F, 'wfold', th + P.wing.fore.fold * D2R, sc(P.wing.fore.len), bodyAcc, dt, 160, 9, 0.35) * (1 - open);
     const wings = {};
     for (const far of [false, true]) {
       for (const which of ['fore', 'hind']) {
         const Wd = P.wing[which];
-        const key = `${far ? 'far' : 'near'}${which === 'fore' ? 'Fore' : 'Hind'}`;
         // (the hind wing a beat behind the fore; the far pair a beat behind the near)
         const q = ph - (far ? 0.06 : 0) - (which === 'hind' ? 0.05 : 0);
         const amp = P.wing.amp * Math.min(1.4, buzz) * (which === 'hind' ? 0.85 : 1);
         const mid = mixN(Wd.fold, Wd.open - fwd * 14, open) + (far ? P.wing.farUp * open + 3 : 0);
         const osc = Math.sin(TAU * q);
-        const root = at(far ? plus(Wd.root, P.wing.far) : Wd.root);
-        const ang0 = th + (mid + amp * osc) * D2R;
-        fr[key] = [root[0], root[1], ang0];
-        fr[`${key}S`] = fr[key];
-        const Jw = still ? null : jointOf(matOf, `${key}S`);
-        const fold = Jw ? wrapPi(Jw[2] - ang0) * (1 - open) : 0;
-        wings[key] = {
-          root,
-          ang: ang0 + fold * (which === 'hind' ? 0.8 : 1),
+        wings[`${far ? 'far' : 'near'}${which === 'fore' ? 'Fore' : 'Hind'}`] = {
+          root: at(far ? plus(Wd.root, P.wing.far) : Wd.root),
+          ang: th + (mid + amp * osc) * D2R + fold * (which === 'hind' ? 0.8 : 1),
           len: sc(Wd.len) * (far ? 0.95 : 1),
           wid: sc(Wd.w) * (far ? 0.95 : 1),
           // (edge-on mid-stroke, full at the top and the bottom of the beat)
@@ -988,7 +1009,7 @@ function beeRig() {
         };
       }
     }
-    // The legs: hanging under it in the air (back with its speed, swinging on their loose parts), drawn up
+    // The legs: hanging under it in the air (back with its speed, swinging on a spring), drawn up
     // when it zips, standing when it lands; the front pair up at its face to groom.
     const fv = [Math.cos(th), Math.sin(th)];
     const legs = {};
@@ -998,11 +1019,9 @@ function beeRig() {
       for (const far of [false, true]) {
         const rootB = far ? plus(L.root, P.far) : L.root;
         const R = at(rootB);
-        const key = `bl${i}${far ? 'f' : 'n'}`;
+        const key = `l${i}${far ? 'f' : 'n'}`;
         const hangRest = th + (88 + (i ? 16 : 0) + Math.min(1, fwd) * 26 + (far ? 6 : 0)) * D2R;
-        fr[`${key}dp`] = fr[`${key}d`] = [R[0], R[1], hangRest];
-        const Jd = still ? null : jointOf(matOf, `${key}d`);
-        const dangle = Jd ? clamp(wrapPi(Jd[2] - hangRest), -0.7, 0.7) : 0;
+        const dangle = swingOf(F, key, hangRest, reach, bodyAcc, dt, 90, 8, 0.7);
         const hang = polar(R, hangRest + dangle, reach * 0.86);
         // (drawn up: folded in close under the belly, never a point)
         const tucked = polar(R, hangRest + dangle + (i ? 0.25 : -0.2), reach * 0.5);
@@ -1016,14 +1035,13 @@ function beeRig() {
           foot = mixP(foot, face, groom);
         }
         const [K, Pt] = kneeOf(R, foot, sc(P.leg.len[0]), sc(P.leg.len[1]), L.knee, fv);
-        chainFrames(fr, key, [R, K, Pt]);
-        legs[`l${i}${far ? 'f' : 'n'}`] = { R, K, P: Pt, far, w: [sc(P.leg.w[0]), sc(P.leg.w[1])], foot: sc(P.leg.foot), toe: [sc(0.3), 0] };
+        legs[key] = { R, K, P: Pt, far, w: [sc(P.leg.w[0]), sc(P.leg.w[1])], foot: sc(P.leg.foot), toe: [sc(0.3), 0] };
       }
     }
-    // (it never walks: landed, its feet stand still under it)
-    a.r2feet = Object.entries(legs).map(([key, L]) => ({ key, at: L.P, planted: land > 0.999 && Math.abs(S.x) < 1e-3 }));
-    // The feelers, from the top of the head ((Rig 2) each on two loose bones).
-    const tw = still ? [0, 0] : a.bgTw ?? [0, 0];
+    // The feelers, from the top of the head.
+    const headAcc = pushOf(F, 'head', hc, dt, a.flip, odo);
+    const headSpin = spinOf(F, 'hspin', ha, dt);
+    const tw = a.bgTw ?? [0, 0];
     const ant = {};
     for (const far of [false, true]) {
       const A0 = P.ant;
@@ -1033,13 +1051,14 @@ function beeRig() {
       const g1 = mixN(A0.ang - 22 * S.ant - tw[far ? 1 : 0] * 14 + (far ? -14 : 0) + groom * 26 * g, far ? -132 : -118, zz) * D2R;
       const g2 = mixN(A0.bend - 26 * S.ant + tw[far ? 1 : 0] * 24 + groom * 30 * g, -42, zz) * D2R;
       const lens = [sc(A0.len[0]), sc(A0.len[1])];
+      const [a1, a2] = feelerSim(F, far ? 'af' : 'an', g1, g2, ha, headAcc, headSpin, lens, dt);
       const root = plus(hc, turn(scP(far ? A0.far : A0.near), ha));
-      ant[far ? 'far' : 'near'] = { ...feelerOn(fr, matOf, far ? 'antF' : 'antN', root, ha, g1, g2, lens, still), w: sc(A0.w), r: sc(A0.tip) };
+      const mid = polar(root, ha + a1, lens[0]);
+      ant[far ? 'far' : 'near'] = { root, mid, tip: polar(mid, ha + a1 + a2, lens[1]), w: sc(A0.w), r: sc(A0.tip) };
     }
     const sb = at(P.sting.root);
     const sAng = th + P.sting.ang * D2R;
     const sting = { root: sb, tip: polar(sb, sAng, sc(P.sting.len)) };
-    fr.stingB = [sb[0], sb[1], sAng];
     const spots = {
       sting: sting.tip,
       front: plus(hc, turn([r * 1.02, r * 0.35], ha)),
@@ -1048,7 +1067,7 @@ function beeRig() {
       body: pivot,
       feet: [pivot[0], 0],
     };
-    return { pivot, th, at, hc, ha, r, wings, legs, ant, sting, bodyPts: curve.map(at), spots, land, groom, fr };
+    return { pivot, th, at, hc, ha, r, wings, legs, ant, sting, bodyPts: curve.map(at), spots, land, groom };
   }
 
   // The body: one soft round shape; the back lit, the belly shaded, a pale rim.
@@ -1140,27 +1159,22 @@ function beeRig() {
     }
   }
   const drawLeg = (key) => (ctx, a, mode) => drawStub(ctx, a, mode, a.bk.legs[key]);
-  // ((Rig 2) the bones first: joints with no picture, carried by the rig's own hierarchy; then the live
-  // drawing, an outline pass and a fill pass, laid over them)
-  const parts = [
-    ...boneSet,
-    ...liveParts([
-      ['legF0', drawLeg('l0f')],
-      ['legF1', drawLeg('l1f')],
-      ['wingFH', (ctx, a, mode) => drawWing(ctx, a, mode, 'farHind')],
-      ['wingFF', (ctx, a, mode) => drawWing(ctx, a, mode, 'farFore')],
-      ['antF', (ctx, a, mode) => drawFeeler(ctx, a, mode, a.bk.ant.far, true)],
-      ['sting', drawSting],
-      ['legN1', drawLeg('l1n')],
-      ['legN0', (ctx, a, mode) => a.bk.groom <= 0.05 && drawStub(ctx, a, mode, a.bk.legs.l0n)],
-      ['body', drawBody],
-      ['wingNH', (ctx, a, mode) => drawWing(ctx, a, mode, 'nearHind')],
-      ['wingNF', (ctx, a, mode) => drawWing(ctx, a, mode, 'nearFore')],
-      ['antN', (ctx, a, mode) => drawFeeler(ctx, a, mode, a.bk.ant.near, false)],
-      ['head', (ctx, a, mode) => drawHead(ctx, a, mode, a.bk.hc, a.bk.ha, a.bk.r)],
-      ['legN0o', (ctx, a, mode) => a.bk.groom > 0.05 && drawStubOver(ctx, a, mode, a.bk.legs.l0n, [(c) => addLoop(c, a.bk.bodyPts)], [...a.bk.hc, a.bk.r])],
-    ]),
-  ];
+  const parts = liveParts([
+    ['legF0', drawLeg('l0f')],
+    ['legF1', drawLeg('l1f')],
+    ['wingFH', (ctx, a, mode) => drawWing(ctx, a, mode, 'farHind')],
+    ['wingFF', (ctx, a, mode) => drawWing(ctx, a, mode, 'farFore')],
+    ['antF', (ctx, a, mode) => drawFeeler(ctx, a, mode, a.bk.ant.far, true)],
+    ['sting', drawSting],
+    ['legN1', drawLeg('l1n')],
+    ['legN0', (ctx, a, mode) => a.bk.groom <= 0.05 && drawStub(ctx, a, mode, a.bk.legs.l0n)],
+    ['body', drawBody],
+    ['wingNH', (ctx, a, mode) => drawWing(ctx, a, mode, 'nearHind')],
+    ['wingNF', (ctx, a, mode) => drawWing(ctx, a, mode, 'nearFore')],
+    ['antN', (ctx, a, mode) => drawFeeler(ctx, a, mode, a.bk.ant.near, false)],
+    ['head', (ctx, a, mode) => drawHead(ctx, a, mode, a.bk.hc, a.bk.ha, a.bk.r)],
+    ['legN0o', (ctx, a, mode) => a.bk.groom > 0.05 && drawStubOver(ctx, a, mode, a.bk.legs.l0n, [(c) => addLoop(c, a.bk.bodyPts)], [...a.bk.hc, a.bk.r])],
+  ]);
   const W = Math.ceil(bodyLen * 3 + sc(40));
   const Ht = Math.ceil(H * 1.7 + sc(P.hover));
   const rig = makeRig({
@@ -1176,14 +1190,6 @@ function beeRig() {
     turnKick: { pitch: 30 },
     pose(m, a) {
       const st = (a.mo.rig ??= {});
-      // ((Rig 2) the rest pose the bones are placed on: level, standing (the bee hovering, its wings spread
-      // and still), every foot on its home, the feelers at rest, nothing breathing)
-      if (m.pose === 'bind') {
-        st.bgActive = false;
-        a.bgMove = null;
-        a.bgSpin = 0;
-        return P === BEE ? { ...ZERO, wings: 1 } : { ...ZERO };
-      }
       const uid = m.uid ?? 0;
       const t = a.t + (uid % 7) * 1.1;
       const v = travelOf(st, m, a);
@@ -1222,8 +1228,8 @@ function beeRig() {
       res.hop = (out.hop ?? 0) * H;
       return res;
     },
-    under: (ctx, m, a, S, matOf) => {
-      a.bk = skeleton(S, a, m, matOf);
+    under: (ctx, m, a, S) => {
+      a.bk = skeleton(S, a, m);
     },
     parts,
     fx: (ctx, m, a) => drawFx(ctx, a, H, sc),
@@ -1247,48 +1253,14 @@ function ladybugRig() {
   const cyc = sc(P.cycle);
   const headOff = [P.head.at[0] - P.head.joint[0], P.head.at[1] - P.head.joint[1]];
   const reach = sc(P.leg.len[0] + P.leg.len[1]);
+  // (the two tripods: near front, far middle, near back step together, then the other three)
+  const TRIPOD = [[0, 0.5, 0], [0.5, 0, 0.5]];
 
-  // ((Rig 2) The feet in the world (rig2/legs.js): each foot's home on the ground under its root, the far
-  // ones a touch behind; one at a time creeping, the alternating tripods (near front, far middle, near
-  // back with the other three) walking on.)
-  const LEGS6 = [];
-  for (const far of [false, true]) for (let j = 0; j < 3; j++) LEGS6.push({ side: far ? -1 : 1, i: j, far, key: `ll${j}${far ? 'f' : 'n'}` });
-  const FEET = {
-    homes: LEGS6.map((L) => [sc(P.legX[L.i] + P.footOut[L.i] + (L.far ? P.far[0] * 0.7 : 0)), L.far ? -1 : 1]),
-    ...gait6(LEGS6),
-    waveDuty: 0.8,
-    fastDuty: 0.58,
-    pace: [P.speed * 0.3, P.speed * 0.65],
-    stance: cyc * 0.58,
-    reach: cyc * 0.5,
-    lift: sc(1.3),
-    swing: [0.1, 0.28],
-    settle: sc(0.3),
-  };
-  const SETS6 = LEGS6.map((L) => ((L.i + (L.far ? 1 : 0)) % 2 ? -1 : 1));
-  // ((Rig 2) The bones (rig2/legs.js boneParts): the body the root; the head on its neck joint; the shell
-  // halves on their hinge; each feeler's two bones (loose parts on makerig's fixed-clock physics); each
-  // leg's dangle in the air (a loose part) and its two bones.)
-  const BONES = [
-    ['lady', null],
-    ['ladyHead', 'lady'],
-    ['lidN', 'lady'],
-    ['lidF', 'lady'],
-    ...['antN', 'antF'].flatMap((k) => feelerList(k, 'ladyHead')),
-    ...LEGS6.flatMap((L) => [[`${L.key}dp`, 'lady'], [`${L.key}d`, `${L.key}dp`], ...chainList(L.key, 3, 'lady')]),
-  ];
-  const boneSet = boneParts(BONES, (a) => a.bgFr, {
-    ...feelerSoft('antN', P.ant, sc),
-    ...feelerSoft('antF', P.ant, sc),
-    ...Object.fromEntries(LEGS6.map((L) => [`${L.key}d`, { dir: [reach, 0], k: 130, c: 14, gain: 0.22, turn: 0.2, max: 34 }])),
-  });
-
-  function skeleton(S, a, m, matOf) {
+  function skeleton(S, a, m) {
     const st = a.mo.rig;
     const F = (st.bgF ??= {});
     const t = a.t;
     const dt = clamp(a.dt ?? 0, 0, 0.05);
-    const still = m.pose === 'bind';
     const fly = ease(clamp(st.bgFly ?? 0, 0, 1));
     const air = clamp(Math.max(fly, S.air), 0, 1);
     // (the shell lifts first and closes last; the wings unfold once it's up, fold before it shuts)
@@ -1297,34 +1269,25 @@ function ladybugRig() {
     const unfold = ease(clamp((want - 0.25) / 0.75, 0, 1));
     const buzz = clamp(Math.max(air * 1.1, S.buzz), 0, 1.6) * unfold;
     const flip = ease(clamp(S.flip, 0, 1));
-    // ((Rig 2) The feet, set down in the world: lifted off (flying, rolled over, up in a hop, tucked, the
-    // front pair grooming) a foot is carried with the body and set down on its home after.)
-    const tuck = ease(clamp(S.tuck, 0, 1));
-    const lifted = clamp(Math.max(fly, flip, clamp(S.air, 0, 1), clamp(S.hop / (H * 0.2), 0, 1) * 0.8), 0, 1);
-    const groom = ease(clamp(S.groom, 0, 1));
-    const free = LEGS6.map((L) => Math.max(lifted, tuck, L.i === 0 ? groom : 0, clamp(S.hop / sc(1), 0, 1)));
-    const feet = (st.lbFeet ??= makeFeet(FEET));
-    const sx = a.flip ? -1 : 1;
-    const mx = m.x ?? 0;
-    const strain = (st.lbStrain ??= LEGS6.map(() => 0.6));
-    feet.step(dt, { x: mx, dir: sx, ahead: S.x, free, strain, hold: still });
-    const gw = feet.walk * (1 - fly);
-    // Walking: a little rise as each tripod lifts, a slight rock as the weight changes.
-    const bob = feet.bob(3) * sc(0.3) * gw;
-    const rock = feet.sway(SETS6) * 1.4 * gw;
-    const v = still ? 0 : st.bgV ?? 0;
-    const lean = still ? 0 : chase(F, 'lean', clamp(v / P.speed - 1.3, 0, 1) * 10 * fly, 90, 16, dt);
+    const gw = (a.walkW ?? 0) * (1 - fly);
+    const u = st.bgU ?? 0;
+    // Walking: a little rise over each tripod's stance, a slight rock as the weight changes.
+    const bob = (0.5 - 0.5 * Math.cos(TAU * 2 * u)) * sc(0.3) * gw;
+    const rock = Math.sin(TAU * 2 * u + 0.6) * 1.4 * gw;
+    const v = st.bgV ?? 0;
+    const lean = chase(F, 'lean', clamp(v / P.speed - 1.3, 0, 1) * 10 * fly, 90, 16, dt);
     const spin = (a.bgSpin ?? 0) * D2R;
-    const live = still ? 0 : 1;
-    const th = (S.pitch + rock - 22 * fly + lean + Math.sin(t * 1.5) * 1.2 * fly * live) * D2R + spin;
+    const th = (S.pitch + rock - 22 * fly + lean + Math.sin(t * 1.5) * 1.2 * fly) * D2R + spin;
     // (lying on its shell or rolling on it: its lowest point on the ground)
     let low = -Infinity;
     for (const p of shellS) low = Math.max(low, turn(p, th)[1]);
     const standH = sc(P.stand) - sc(1.6) * clamp(S.crouch, -0.5, 1) + bob;
-    const hover = fly * (sc(P.flyH) + sc(Math.sin(t * 2.4) * 0.7) * live);
+    const hover = fly * (sc(P.flyH) + sc(Math.sin(t * 2.4) * 0.7));
     const pH = mixN(standH, low, flip) + hover + S.hop + S.lift;
-    const pivot = [S.x + sc(Math.sin(t * 0.7) * 0.5) * fly * live, -pH];
+    const pivot = [S.x + sc(Math.sin(t * 0.7) * 0.5) * fly, -pH];
     const at = (p) => plus(pivot, turn([sc(p[0]), sc(p[1])], th));
+    const odo = m.odo ?? 0;
+    const bodyAcc = pushOf(F, 'body', pivot, dt, a.flip, odo);
     // The shell halves: lifting on their hinge at the front, the far one a little higher.
     const lid = (p, ang, off) => {
       const q = plus(P.hinge, turn([p[0] - P.hinge[0], p[1] - P.hinge[1]], ang));
@@ -1337,14 +1300,10 @@ function ladybugRig() {
     const shellF = shell.map((p) => lid(p, angF, [P.farShell[0] * shellO, P.farShell[1] * shellO - shellO * 1.2]));
     // The head: tucked under the shell's front, nodding, glancing; drawn in a little asleep.
     const J = at(P.head.joint);
-    const ha = th + (still ? S.head * D2R : chase(F, 'ha', (S.head + (a.bgLook ?? 0)) * D2R, 200, 22, dt));
+    const ha = th + chase(F, 'ha', (S.head + (a.bgLook ?? 0)) * D2R, 200, 22, dt);
     const tuckIn = 1 - 0.32 * clamp(Math.max(S.sleep, S.groom * 0.8), 0, 1);
     const hc = plus(J, turn(scP(headOff).map((v2) => v2 * tuckIn), ha));
     const r = sc(P.head.r);
-    // ((Rig 2) the bones' frames: the body, the head on its neck joint, the shell halves on their hinge)
-    const hingeW = at(P.hinge);
-    const fr = { lady: [pivot[0], pivot[1], th], ladyHead: [J[0], J[1], ha], lidN: [hingeW[0], hingeW[1], th + angN + Math.PI], lidF: [hingeW[0], hingeW[1], th + angF + Math.PI] };
-    a.bgFr = fr;
     // The wings: two panels each, the hand folded back over the arm under the shell; unfolding,
     // the hand swings out, and the whole wing beats.
     const ph = (st.bgBeat = frac((st.bgBeat ?? 0) + dt * P.wing.hz * (0.8 + 0.2 * Math.min(1.6, buzz))));
@@ -1371,52 +1330,61 @@ function ladybugRig() {
         open: unfold,
       };
     }
-    // The legs: (Rig 2) walking, each foot where it was set down in the world, stepping in its turn;
-    // hanging under it in flight (on their loose parts); paddling on its back; drawn in for a roll; the
-    // front pair up at its face to groom.
+    // The legs: stepping in tripods; hanging under it in flight; paddling on its back; drawn in for
+    // a roll; the front pair up at its face to groom.
     const fv = [Math.cos(th), Math.sin(th)];
     const legs = {};
-    const FOOT = [];
-    LEGS6.forEach((L, li) => {
-      const j = L.i;
-      const far = L.far;
-      const key = `l${j}${far ? 'f' : 'n'}`;
-      const rootB = [P.legX[j] + (far ? P.far[0] : 0), P.legY + (far ? P.far[1] : 0)];
-      const R = at(rootB);
-      // on the ground, where it was set down (or stepping); up with the body as it hops
-      // ((control rigs, opt-in) a control rig holding the base moves the foot: rig2/legs.js heldRel)
-      const [ra, , ry] = heldRel(feet.rel(li, mx, sx), li, S, a, still);
-      const ground = [ra, -ry - S.hop];
-      // off the ground: hanging in its own frame (paddling on its back)
-      const pad = clamp(S.paddle, 0, 1) * Math.sin(t * 13 + j * 2.1 + (far ? 1.3 : 0)) * 0.55;
-      const hangRest = th + (92 + [-16, 2, 20][j] + (far ? 6 : 0) + fly * 14) * D2R;
-      fr[`${L.key}dp`] = fr[`${L.key}d`] = [R[0], R[1], hangRest];
-      const Jd = still ? null : jointOf(matOf, `${L.key}d`);
-      const dangle = Jd ? clamp(wrapPi(Jd[2] - hangRest), -0.6, 0.6) * (1 - flip) : 0;
-      const hang = polar(R, hangRest + dangle + pad, reach * 0.84);
-      let foot = mixP(ground, hang, lifted);
-      foot = mixP(foot, polar(R, hangRest + (j === 2 ? -0.5 : 0.5), reach * 0.42), tuck);
-      if (j === 0 && groom > 0) {
-        const rub = t * 7 + (far ? Math.PI : 0);
-        foot = mixP(foot, plus(hc, turn([r * (-0.1 + 0.14 * Math.cos(rub)), r * (0.8 + 0.1 * Math.sin(rub))], ha)), groom);
+    const tuck = ease(clamp(S.tuck, 0, 1));
+    const lifted = clamp(Math.max(fly, flip, clamp(S.air, 0, 1), clamp(S.hop / (H * 0.2), 0, 1) * 0.8), 0, 1);
+    const groom = ease(clamp(S.groom, 0, 1));
+    for (let j = 0; j < 3; j++) {
+      for (const far of [false, true]) {
+        const key = `l${j}${far ? 'f' : 'n'}`;
+        const rootB = [P.legX[j] + (far ? P.far[0] : 0), P.legY + (far ? P.far[1] : 0)];
+        const R = at(rootB);
+        // on the ground
+        const duty = 0.58;
+        const q = frac(u - TRIPOD[far ? 1 : 0][j]);
+        const half = (cyc * duty) / 2;
+        let dx;
+        let lift = 0;
+        if (q < duty) dx = half - 2 * half * (q / duty);
+        else {
+          const w = (q - duty) / (1 - duty);
+          dx = -half + 2 * half * ease(w);
+          lift = sc(1.3) * Math.sin(Math.PI * w);
+        }
+        const gx = S.x * 0.5 + sc(P.legX[j] + P.footOut[j] + (far ? P.far[0] * 0.7 : 0));
+        const ground = [gx + dx * gw, -lift * gw - S.hop];
+        // off the ground: hanging in its own frame (paddling on its back)
+        const pad = clamp(S.paddle, 0, 1) * Math.sin(t * 13 + j * 2.1 + (far ? 1.3 : 0)) * 0.55;
+        const hangRest = th + (92 + [-16, 2, 20][j] + (far ? 6 : 0) + fly * 14) * D2R;
+        const dangle = swingOf(F, key, hangRest, reach, bodyAcc, dt, 100, 9, 0.6) * (1 - flip);
+        const hang = polar(R, hangRest + dangle + pad, reach * 0.84);
+        let foot = mixP(ground, hang, lifted);
+        foot = mixP(foot, polar(R, hangRest + (j === 2 ? -0.5 : 0.5), reach * 0.42), tuck);
+        if (j === 0 && groom > 0) {
+          const rub = t * 7 + (far ? Math.PI : 0);
+          foot = mixP(foot, plus(hc, turn([r * (-0.1 + 0.14 * Math.cos(rub)), r * (0.8 + 0.1 * Math.sin(rub))], ha)), groom);
+        }
+        const [K, Pt] = kneeOf(R, foot, sc(P.leg.len[0]), sc(P.leg.len[1]), j === 2 ? -1 : 1, fv);
+        legs[key] = { R, K, P: Pt, far, w: [sc(P.leg.w[0]), sc(P.leg.w[1])], foot: sc(P.leg.foot), toe: [0, 0] };
       }
-      const [K, Pt] = kneeOf(R, foot, sc(P.leg.len[0]), sc(P.leg.len[1]), j === 2 ? -1 : 1, fv);
-      strain[li] = Math.hypot(foot[0] - R[0], foot[1] - R[1]) / (sc(P.leg.len[0]) + sc(P.leg.len[1]));
-      chainFrames(fr, L.key, [R, K, Pt]);
-      legs[key] = { R, K, P: Pt, far, w: [sc(P.leg.w[0]), sc(P.leg.w[1])], foot: sc(P.leg.foot), toe: [0, 0] };
-      FOOT.push({ key: L.key, at: Pt, planted: feet.foot(li).planted && free[li] <= 0.02 });
-    });
-    a.r2feet = FOOT;
-    // The feelers ((Rig 2) each on two loose bones).
-    const tw = still ? [0, 0] : a.bgTw ?? [0, 0];
+    }
+    // The feelers.
+    const headAcc = pushOf(F, 'head', hc, dt, a.flip, odo);
+    const headSpin = spinOf(F, 'hspin', ha, dt);
+    const tw = a.bgTw ?? [0, 0];
     const ant = {};
     for (const far of [false, true]) {
       const A0 = P.ant;
       const g1 = (A0.ang - 20 * S.ant - tw[far ? 1 : 0] * 16 + (far ? -8 : 0) + groom * 18) * D2R;
       const g2 = (A0.bend - 24 * S.ant + tw[far ? 1 : 0] * 22) * D2R;
       const lens = [sc(A0.len[0]), sc(A0.len[1])];
+      const [a1, a2] = feelerSim(F, far ? 'af' : 'an', g1, g2, ha, headAcc, headSpin, lens, dt);
       const root = plus(hc, turn(scP(far ? A0.far : A0.near), ha));
-      ant[far ? 'far' : 'near'] = { ...feelerOn(fr, matOf, far ? 'antF' : 'antN', root, ha, g1, g2, lens, still), w: sc(A0.w), r: sc(A0.tip) };
+      const mid = polar(root, ha + a1, lens[0]);
+      ant[far ? 'far' : 'near'] = { root, mid, tip: polar(mid, ha + a1 + a2, lens[1]), w: sc(A0.w), r: sc(A0.tip) };
     }
     const feetX = (legs.l0n.P[0] + legs.l2n.P[0]) / 2;
     const spots = {
@@ -1427,7 +1395,7 @@ function ladybugRig() {
       body: [pivot[0], 0],
       head: plus(hc, turn([r, r * 0.3], ha)),
     };
-    return { pivot, th, at, hc, ha, r, shellN, shellF, shellO, lidN, wings, legs, ant, spots, groom, fr };
+    return { pivot, th, at, hc, ha, r, shellN, shellF, shellO, lidN, wings, legs, ant, spots, groom };
   }
 
   // The belly and the little chest: one soft shape under the shell, the belly shaded.
@@ -1522,28 +1490,23 @@ function ladybugRig() {
     ctx.restore();
   }
   const drawLeg = (key) => (ctx, a, mode) => drawStub(ctx, a, mode, a.bk.legs[key]);
-  // ((Rig 2) the bones first: joints with no picture, carried by the rig's own hierarchy; then the live
-  // drawing, an outline pass and a fill pass, laid over them)
-  const parts = [
-    ...boneSet,
-    ...liveParts([
-      ['legF2', drawLeg('l2f')],
-      ['legF1', drawLeg('l1f')],
-      ['legF0', drawLeg('l0f')],
-      ['wingF', (ctx, a, mode) => drawWing(ctx, a, mode, 'far')],
-      ['shellF', (ctx, a, mode) => drawShell(ctx, a, mode, true)],
-      ['legN2', drawLeg('l2n')],
-      ['legN1', drawLeg('l1n')],
-      ['legN0', (ctx, a, mode) => a.bk.groom <= 0.05 && drawStub(ctx, a, mode, a.bk.legs.l0n)],
-      ['core', drawCore],
-      ['antF', (ctx, a, mode) => drawFeeler(ctx, a, mode, a.bk.ant.far, true)],
-      ['antN', (ctx, a, mode) => drawFeeler(ctx, a, mode, a.bk.ant.near, false)],
-      ['head', (ctx, a, mode) => drawHead(ctx, a, mode, a.bk.hc, a.bk.ha, a.bk.r)],
-      ['wingN', (ctx, a, mode) => drawWing(ctx, a, mode, 'near')],
-      ['shellN', (ctx, a, mode) => drawShell(ctx, a, mode, false)],
-      ['legN0o', (ctx, a, mode) => a.bk.groom > 0.05 && drawStubOver(ctx, a, mode, a.bk.legs.l0n, [(c) => addLoop(c, a.bk.shellN), (c) => coreInto(c, a.bk)], [...a.bk.hc, a.bk.r])],
-    ]),
-  ];
+  const parts = liveParts([
+    ['legF2', drawLeg('l2f')],
+    ['legF1', drawLeg('l1f')],
+    ['legF0', drawLeg('l0f')],
+    ['wingF', (ctx, a, mode) => drawWing(ctx, a, mode, 'far')],
+    ['shellF', (ctx, a, mode) => drawShell(ctx, a, mode, true)],
+    ['legN2', drawLeg('l2n')],
+    ['legN1', drawLeg('l1n')],
+    ['legN0', (ctx, a, mode) => a.bk.groom <= 0.05 && drawStub(ctx, a, mode, a.bk.legs.l0n)],
+    ['core', drawCore],
+    ['antF', (ctx, a, mode) => drawFeeler(ctx, a, mode, a.bk.ant.far, true)],
+    ['antN', (ctx, a, mode) => drawFeeler(ctx, a, mode, a.bk.ant.near, false)],
+    ['head', (ctx, a, mode) => drawHead(ctx, a, mode, a.bk.hc, a.bk.ha, a.bk.r)],
+    ['wingN', (ctx, a, mode) => drawWing(ctx, a, mode, 'near')],
+    ['shellN', (ctx, a, mode) => drawShell(ctx, a, mode, false)],
+    ['legN0o', (ctx, a, mode) => a.bk.groom > 0.05 && drawStubOver(ctx, a, mode, a.bk.legs.l0n, [(c) => addLoop(c, a.bk.shellN), (c) => coreInto(c, a.bk)], [...a.bk.hc, a.bk.r])],
+  ]);
   const Wd = Math.ceil(bodyLen * 3 + sc(30));
   const Ht = Math.ceil(H * 2 + sc(P.flyH));
   const rig = makeRig({
@@ -1560,21 +1523,15 @@ function ladybugRig() {
     turnKick: { pitch: 18 },
     pose(m, a) {
       const st = (a.mo.rig ??= {});
-      // ((Rig 2) the rest pose the bones are placed on: level, standing (the bee hovering, its wings spread
-      // and still), every foot on its home, the feelers at rest, nothing breathing)
-      if (m.pose === 'bind') {
-        st.bgActive = false;
-        a.bgMove = null;
-        a.bgSpin = 0;
-        return P === BEE ? { ...ZERO, wings: 1 } : { ...ZERO };
-      }
       const uid = m.uid ?? 0;
       const t = a.t + (uid % 7) * 1.1;
       const dt = a.dt ?? 0;
       const v = travelOf(st, m, a);
-      // (moving fast it lifts its shell and flies; slowing, it lands)
+      // (moving fast it lifts its shell and flies; slowing, it lands; the step's phase from the
+      // distance walked)
       const flyGoal = a.moving ? clamp((v - P.speed * 1.2) / (P.speed * 0.4), 0, 1) : 0;
       st.bgFly = mixN(st.bgFly ?? 0, flyGoal, Math.min(1, dt * 3));
+      st.bgU = frac((st.bgU ?? 0) + ((v / cyc) * dt) * (1 - (st.bgFly ?? 0)));
       a.bgLook = glance(uid, t, 3.6) * 9;
       a.bgTw = [hold(t % 5.2, 1.4, 1.48, 1.56, 1.9), hold((t + 1.7) % 6.7, 2.6, 2.68, 2.76, 3.1)];
       // Standing about: a breath, a look about, a rub of its face now and then, and now and then
@@ -1605,16 +1562,14 @@ function ladybugRig() {
       res.hop = (out.hop ?? 0) * H;
       return res;
     },
-    under: (ctx, m, a, S, matOf) => {
-      a.bk = skeleton(S, a, m, matOf);
+    under: (ctx, m, a, S) => {
+      a.bk = skeleton(S, a, m);
     },
     parts,
     fx: (ctx, m, a) => drawFx(ctx, a, H, sc),
   });
   const still = () => ({ w: Wd, h: Ht, res: 3, shapes: [E(Wd / 2 + sc(8.9), Ht - sc(P.stand - 2.4), sc(3.3), sc(3.3), C.base), E(Wd / 2, Ht - sc(P.stand + 2), sc(8.2), sc(6), C.base)] });
-  // ((control rigs) what the studio's many-legged control rig reads)
-  const r2 = manyCtrlInfo({ family: 'ladybug', CH, H, legs: LEGS6.map((L) => L.key) });
-  return { rig, still, stride: cyc, speed: P.speed, H, w: Math.round(bodyLen * 1.3), h: Math.round(H), moves: P.moves, r2 };
+  return { rig, still, stride: cyc, speed: P.speed, H, w: Math.round(bodyLen * 1.3), h: Math.round(H), moves: P.moves };
 }
 
 // ---------- The caterpillar ----------
@@ -1687,110 +1642,38 @@ function caterpillarRig() {
   };
   const RBALL = L / TAU;
 
-  // ((Rig 2) The bones (rig2/legs.js boneParts): the segments a chain from the tail to the head, each one's
-  // bone pointing on to the next; the head on the front one; each feeler's two bones loose parts on
-  // makerig's fixed-clock physics.)
-  const BONES = [
-    ...chainList('cseg', n, null).map(([name, parent], k) => [name, k ? parent : null]),
-    ['chead', `cseg${n - 1}`],
-    ['crown', 'chead'],
-    ...['antN', 'antF'].flatMap((k) => feelerList(k, 'chead')),
-  ];
-  const boneSet = boneParts(BONES, (a) => a.bgFr, { ...feelerSoft('antN', P.ant, sc), ...feelerSoft('antF', P.ant, sc) });
-
-  function skeleton(S, a, m, matOf) {
+  function skeleton(S, a, m) {
     const st = a.mo.rig;
     const F = (st.bgF ??= {});
     const t = a.t;
     const dt = clamp(a.dt ?? 0, 0, 0.05);
-    const still = m.pose === 'bind';
-    // ((Rig 2) The crawl, the way the body really travels: how far it has gone along its facing this frame
-    // (its own walk and its own lunges) drives the wave, so every segment on the ground stays exactly where
-    // it is. Stopping, the wave runs on to its end, the body creeping that last bit ahead of where it
-    // stops (O, a few px at most); walking off again, the next waves run that much shorter until it's back.
-    // A curl rolls instead of crawling.)
-    const sx = a.flip ? -1 : 1;
-    const X = (m.x ?? 0) + sx * S.x;
-    const cw = (st.cw ??= { X, flip: a.flip, mode: 'crawl', q: 0, O: 0, settle: 0 });
-    if (cw.flip !== a.flip) {
-      cw.X = 2 * (m.x ?? 0) - cw.X;
-      cw.flip = a.flip;
-    }
-    let ds = sx * (X - cw.X);
-    cw.X = X;
-    if (Math.abs(ds) > 40 || still) {
-      ds = 0;
-      if (still) Object.assign(cw, { q: 0, O: 0, mode: 'crawl', settle: 0 });
-    }
-    const rolling = clamp(Math.max(S.curl * 1.5, Math.abs(a.bgSpin ?? 0) / 30), 0, 1);
-    ds *= 1 - rolling;
-    const unit = cw.mode === 'loop' ? LOOP : SHORT;
-    let dO = 0;
-    if (Math.abs(ds) > 1e-6) {
-      cw.settle = 0;
-      // (walking on with the body crept ahead: the waves run a little short until it's back)
-      if (ds > 0 && cw.O > 0) {
-        dO = -Math.min(cw.O, ds * 0.35);
-        cw.O += dO;
-      }
-    } else if (frac(cw.q) > 1e-4 && dt > 0 && !still) {
-      // (stopped mid-wave: it runs on to its end at an easy pace, the body creeping ahead as it does)
-      cw.settle += dt;
-      const dq = Math.min(1 - frac(cw.q), (dt * 0.9 * P.speed) / unit) * ease(cw.settle / 0.15);
-      dO = dq * unit;
-      cw.O = Math.min(cw.O + dO, unit);
-    }
-    const q0 = cw.q;
-    cw.q += (ds + dO) / unit;
-    // (a wave ended: the crawl and the inchworm's loop take turns only here, where both lie flat at rest)
-    if (Math.floor(cw.q) !== Math.floor(q0)) {
-      const v = st.bgV ?? 0;
-      const runGoal = a.moving && v > P.speed * 1.12 ? 'loop' : 'crawl';
-      if (runGoal !== cw.mode) {
-        cw.mode = runGoal;
-        cw.q = Math.round(cw.q);
-      }
-    }
-    const q = frac(cw.q);
-    const crawling = cw.mode === 'crawl';
+    const gw = a.walkW ?? 0;
+    const run = ease(clamp(st.bgRun ?? 0, 0, 1));
     // The crawl: the hump travels from the tail to the head; a point lifts and steps forward only
     // while it's under the hump, everything else stays put on the ground.
+    const q = frac(st.bgU ?? 0);
     const sh = -HW / 2 + q * (L + HW);
-    const lifts = S0.map(() => 0);
-    const base = S0.map((sv, k) => {
-      if (crawling) {
-        const vv = (sv - sh) / HW;
-        const inside = Math.abs(vv) < 0.5;
-        lifts[k] = inside ? HH * (0.5 + 0.5 * Math.cos(TAU * vv)) : 0;
-        const Fv = vv <= -0.5 ? 0 : vv >= 0.5 ? 1 : vv + 0.5 - Math.sin(4 * Math.PI * vv) / (4 * Math.PI);
-        return [restX[k] + SHORT * (1 - q - Fv), lifts[k]];
-      }
-      return null;
+    const crawl = S0.map((sv, k) => {
+      const vv = (sv - sh) / HW;
+      const inside = Math.abs(vv) < 0.5;
+      const lift = inside ? HH * (0.5 + 0.5 * Math.cos(TAU * vv)) : 0;
+      const Fv = vv <= -0.5 ? 0 : vv >= 0.5 ? 1 : vv + 0.5 - Math.sin(4 * Math.PI * vv) / (4 * Math.PI);
+      return [sv - SHORT * (q + Fv) + SHORT - (restX[k] + L * 0.52), lift];
     });
     // The loop: the tail drawn up to the head in an arch, then the head reaching on.
-    if (!crawling) {
-      const stepped = q < 0.5 ? 0 : ease((q - 0.5) / 0.5);
-      const D = q < 0.5 ? L - LOOP * ease(q / 0.5) : L - LOOP * (1 - stepped);
-      const loop = archPts(D, restX[n] + LOOP * (stepped - q));
-      // (the end that's coming on lifts off the ground as it does: the tail first, then the head, so
-      // neither drags along it)
-      const liftT = q < 0.5 ? Math.sin((Math.PI * q) / 0.5) : 0;
-      const liftH = q >= 0.5 ? Math.sin((Math.PI * (q - 0.5)) / 0.5) : 0;
-      loop.forEach((p, k) => {
-        const sg = S0[k] / L;
-        const up = sc(2.4) * (liftT * (1 - sg) ** 3 + liftH * sg ** 3);
-        base[k] = [p[0], p[1] + up];
-        lifts[k] = p[1] + up;
-      });
-    }
+    const q2 = frac(st.bgU2 ?? 0);
+    const stepped = q2 < 0.5 ? 0 : ease((q2 - 0.5) / 0.5);
+    const D = q2 < 0.5 ? L - LOOP * ease(q2 / 0.5) : L - LOOP * (1 - stepped);
+    const loop = archPts(D, restX[n] + LOOP * (stepped - q2 + 0.25));
     // A bunch into an arch (a move's), the head kept where it is.
     const arch = archPts(L - LOOP * clamp(S.arch, 0, 1.2), restX[n]);
     // Breathing: a faint slow wave; a happy wiggle: a quick one, head to tail.
-    const live = still ? 0 : 1;
     const pts = S0.map((sv, k) => {
-      const dx = base[k][0] - restX[k] + (arch[k][0] - restX[k]) + cw.O;
-      let lift = base[k][1] + arch[k][1];
-      lift += sc(0.22) * (0.5 + 0.5 * Math.sin(t * 1.7 - k * 0.6)) * live;
+      const cw = crawl[k];
+      const lw = loop[k];
+      let dx = (cw[0] * (1 - run) + (lw[0] - restX[k]) * run) * gw + (arch[k][0] - restX[k]);
+      let lift = (cw[1] * (1 - run) + lw[1] * run) * gw + arch[k][1];
+      lift += sc(0.22) * (0.5 + 0.5 * Math.sin(t * 1.7 - k * 0.6));
       lift += clamp(S.sway, 0, 1) * sc(1.8) * Math.max(0, Math.sin(t * 9 + (k - n) * 0.9));
       return [restX[k] + dx, -UP[k] - lift];
     });
@@ -1804,7 +1687,7 @@ function caterpillarRig() {
         const sp = S0[k] - mid;
         const al = kap * sp;
         const c = kap > 1e-4 ? [Math.sin(al) / kap, (1 - Math.cos(al)) / kap] : [sp, 0];
-        pts[k] = mixP(pts[k], [restX[0] + mid + c[0] + cw.O, top + c[1]], curl);
+        pts[k] = mixP(pts[k], [restX[0] + mid + c[0], top + c[1]], curl);
       }
     }
     // Rearing: the front half bending up from the middle, more toward the head.
@@ -1841,32 +1724,19 @@ function caterpillarRig() {
     });
     const hc = pts[n];
     const neck = Math.atan2(hc[1] - pts[n - 1][1], hc[0] - pts[n - 1][0]);
-    // ((Rig 2) the head kept steady as the hump runs up under it: it follows the neck's lie only in part,
-    // eased, so it nods gently with the wave instead of tipping about)
-    const neckTurn = still ? neck - restTan : chase(F, 'neck', (neck - restTan) * (0.4 + 0.6 * clamp(Math.abs(S.rear) + Math.abs(S.arch) + curl + Math.abs(spin), 0, 1)), 170, 24, dt);
-    const ha = neckTurn + (still ? S.head * D2R : chase(F, 'ha', (S.head + (a.bgLook ?? 0)) * D2R, 190, 22, dt));
+    const ha = neck - restTan + chase(F, 'ha', (S.head + (a.bgLook ?? 0)) * D2R, 190, 22, dt);
     const r = RAD[n];
-    // ((Rig 2) the bones' frames: each segment pointing on to the next, the head at its middle, the crown)
-    const fr = {};
-    a.bgFr = fr;
-    for (let k = 0; k < n; k++) fr[`cseg${k}`] = frameOf(pts[k], pts[k + 1]);
-    fr.chead = [hc[0], hc[1], ha];
-    const crownW = plus(hc, turn([0, -r], ha));
-    fr.crown = [crownW[0], crownW[1], ha];
-    // The little nub feet under each segment, near and far ((Rig 2) each one's place on the ground told for
-    // a dev page's foot check: down while its segment lies on the ground, the hump not under it).
+    // The little nub feet under each segment, near and far.
     const nubs = [];
-    const posed = Math.max(Math.abs(S.arch), curl, Math.abs(rear), Math.abs(spin), clamp(S.sway, 0, 1), S.hop, Math.abs(S.lift));
-    const FOOT = [];
     for (let k = 0; k < n; k++) {
       const down = tan[k] + Math.PI / 2;
       const c = polar(pts[k], down, RAD[k] * 0.92);
       nubs.push({ near: c, far: plus(c, turn([-sc(1.3), -sc(0.35)], tan[k])), ang: tan[k] });
-      FOOT.push({ key: `nub${k}`, at: [pts[k][0], 0], planted: lifts[k] < 1e-4 && posed < 1e-3 && live > 0 });
     }
-    a.r2feet = FOOT;
-    // The feelers ((Rig 2) each on two loose bones).
-    const tw = still ? [0, 0] : a.bgTw ?? [0, 0];
+    // The feelers.
+    const headAcc = pushOf(F, 'head', hc, dt, a.flip, m.odo ?? 0);
+    const headSpin = spinOf(F, 'hspin', ha, dt);
+    const tw = a.bgTw ?? [0, 0];
     const ant = {};
     for (const far of [false, true]) {
       const A0 = P.ant;
@@ -1874,8 +1744,10 @@ function caterpillarRig() {
       const g1 = mixN(A0.ang - 18 * S.ant - tw[far ? 1 : 0] * 14 + (far ? -10 : 0), far ? 96 : 84, curl) * D2R;
       const g2 = mixN(A0.bend - 22 * S.ant + tw[far ? 1 : 0] * 20, 10, curl) * D2R;
       const lens = [sc(A0.len[0]), sc(A0.len[1])];
+      const [a1, a2] = feelerSim(F, far ? 'af' : 'an', g1, g2, ha, headAcc, headSpin, lens, dt);
       const root = plus(hc, turn(scP(far ? A0.far : A0.near), ha));
-      ant[far ? 'far' : 'near'] = { ...feelerOn(fr, matOf, far ? 'antF' : 'antN', root, ha, g1, g2, lens, still), w: sc(A0.w), r: sc(A0.tip) };
+      const mid = polar(root, ha + a1, lens[0]);
+      ant[far ? 'far' : 'near'] = { root, mid, tip: polar(mid, ha + a1 + a2, lens[1]), w: sc(A0.w), r: sc(A0.tip) };
     }
     const cx = pts.reduce((acc, p) => acc + p[0], 0) / pts.length;
     const cy = pts.reduce((acc, p) => acc + p[1], 0) / pts.length;
@@ -1887,7 +1759,7 @@ function caterpillarRig() {
       body: [cx, 0],
       feet: [cx, 0],
     };
-    return { pts, tan, hc, ha, r, nubs, ant, spots, pivot: [cx, cy], tucked: curl > 0.5, fr };
+    return { pts, tan, hc, ha, r, nubs, ant, spots, pivot: [cx, cy], tucked: curl > 0.5 };
   }
 
   // The nub feet: little soft rounds under the segments.
@@ -1949,25 +1821,20 @@ function caterpillarRig() {
     ctx.stroke();
     ctx.restore();
   }
-  // ((Rig 2) the bones first: joints with no picture, carried by the rig's own hierarchy; then the live
-  // drawing, an outline pass and a fill pass, laid over them)
-  const parts = [
-    ...boneSet,
-    ...liveParts([
-      ['nubF', (ctx, a, mode) => drawNubs(ctx, a, mode, true)],
-      ['nubN', (ctx, a, mode) => drawNubs(ctx, a, mode, false)],
-      // (curled up, the feelers tuck in inside the ball, under the segments)
-      ['antFin', (ctx, a, mode) => a.bk.tucked && drawFeeler(ctx, a, mode, a.bk.ant.far, true)],
-      ['antNin', (ctx, a, mode) => a.bk.tucked && drawFeeler(ctx, a, mode, a.bk.ant.near, false)],
-      ['segs', drawSegs],
-      ['antF', (ctx, a, mode) => !a.bk.tucked && drawFeeler(ctx, a, mode, a.bk.ant.far, true)],
-      ['antN', (ctx, a, mode) => !a.bk.tucked && drawFeeler(ctx, a, mode, a.bk.ant.near, false)],
-      ['head', (ctx, a, mode) => {
-        drawHead(ctx, a, mode, a.bk.hc, a.bk.ha, a.bk.r);
-        if (mode === 'fill') crease(ctx, a, a.bk.pts[n - 1], RAD[n - 1], a.bk.hc, a.bk.r);
-      }],
-    ]),
-  ];
+  const parts = liveParts([
+    ['nubF', (ctx, a, mode) => drawNubs(ctx, a, mode, true)],
+    ['nubN', (ctx, a, mode) => drawNubs(ctx, a, mode, false)],
+    // (curled up, the feelers tuck in inside the ball, under the segments)
+    ['antFin', (ctx, a, mode) => a.bk.tucked && drawFeeler(ctx, a, mode, a.bk.ant.far, true)],
+    ['antNin', (ctx, a, mode) => a.bk.tucked && drawFeeler(ctx, a, mode, a.bk.ant.near, false)],
+    ['segs', drawSegs],
+    ['antF', (ctx, a, mode) => !a.bk.tucked && drawFeeler(ctx, a, mode, a.bk.ant.far, true)],
+    ['antN', (ctx, a, mode) => !a.bk.tucked && drawFeeler(ctx, a, mode, a.bk.ant.near, false)],
+    ['head', (ctx, a, mode) => {
+      drawHead(ctx, a, mode, a.bk.hc, a.bk.ha, a.bk.r);
+      if (mode === 'fill') crease(ctx, a, a.bk.pts[n - 1], RAD[n - 1], a.bk.hc, a.bk.r);
+    }],
+  ]);
   const Wd = Math.ceil(L * 2.6 + sc(30));
   const Ht = Math.ceil(H * 2.2);
   const rig = makeRig({
@@ -1983,18 +1850,15 @@ function caterpillarRig() {
     turnKick: { rear: 2 },
     pose(m, a) {
       const st = (a.mo.rig ??= {});
-      // ((Rig 2) the rest pose the bones are placed on: level, standing (the bee hovering, its wings spread
-      // and still), every foot on its home, the feelers at rest, nothing breathing)
-      if (m.pose === 'bind') {
-        st.bgActive = false;
-        a.bgMove = null;
-        a.bgSpin = 0;
-        return P === BEE ? { ...ZERO, wings: 1 } : { ...ZERO };
-      }
       const uid = m.uid ?? 0;
       const t = a.t + (uid % 7) * 1.1;
-      // ((Rig 2) its speed, kept for the skeleton: it loops like an inchworm as it hurries, crawls otherwise)
-      travelOf(st, m, a);
+      const dt = a.dt ?? 0;
+      const v = travelOf(st, m, a);
+      // (the waves' phases from the distance crawled; looping as it hurries)
+      const runGoal = a.moving ? clamp((v - P.speed * 1.12) / (P.speed * 0.36), 0, 1) : 0;
+      st.bgRun = mixN(st.bgRun ?? 0, runGoal, Math.min(1, dt * 3));
+      st.bgU = (st.bgU ?? 0) + (v / SHORT) * dt;
+      st.bgU2 = (st.bgU2 ?? 0) + (v / LOOP) * dt;
       a.bgLook = glance(uid, t, 4.8) * 9;
       a.bgTw = [hold(t % 5.6, 1.4, 1.48, 1.56, 1.9), hold((t + 2.4) % 7.1, 2.6, 2.68, 2.76, 3.1)];
       // Lying about: breathing, a slow look about, and now and then its front up for a look round.
@@ -2023,8 +1887,8 @@ function caterpillarRig() {
       res.hop = (out.hop ?? 0) * H;
       return res;
     },
-    under: (ctx, m, a, S, matOf) => {
-      a.bk = skeleton(S, a, m, matOf);
+    under: (ctx, m, a, S) => {
+      a.bk = skeleton(S, a, m);
     },
     parts,
     fx: (ctx, m, a) => drawFx(ctx, a, H, sc),
@@ -2106,8 +1970,6 @@ export const BUG_DEFS = {};
 const BUILD = { bee: beeRig, ladybug: ladybugRig, caterpillar: caterpillarRig };
 for (const kind of BUG_KINDS) {
   const r = BUILD[kind]();
-  BUG_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig, ...(r.r2 ? { r2: r.r2 } : {}) };
+  BUG_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
   BUG_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, beast: true, moves: r.moves, ...(r.fly ? { fly: true } : {}) };
-  // ((control rigs) the studio's slider control rig (tools/studio/core/ctrlchan.js), for a base with no other control rig)
-  BUG_ARTS[`blank_${kind}`].r2 ??= { chans: { def: BUG_DEFS[kind] } };
 }

@@ -1269,7 +1269,8 @@ Object.assign(MAPS, {
       { kind: 'trumpet', word: 'back...', x: 320, y: 790 },
     ],
     npcs: [],
-    spawns: [...packAt('a', 470, 300, 'rootling', 'sporecap'), ...packAt('b', 400, 540, 'rootling', 'leafling', 'rootling'), ...packAt('c', 1110, 790, 'rootling', 'sporecap', 'rootling'), ...packAt('d', 1080, 1040, 'sporecap', 'rootling', 'sporecap')],
+    // (Lady Chanterelle's minions since 2026-12-01: Tansy the ermine apprentice and Rufus the toadstool)
+    spawns: [...packAt('a', 470, 300, 'tansy', 'rufus'), ...packAt('b', 400, 540, 'tansy', 'rufus', 'tansy'), ...packAt('c', 1110, 790, 'rufus', 'tansy', 'rufus'), ...packAt('d', 1080, 1040, 'tansy', 'rufus', 'tansy')],
   },
 
   // Lady Chanterelle's Kitchen Garden (rebuilt 2026-11-29 from the player's OK'd concept, in place of Capper's
@@ -1342,7 +1343,8 @@ Object.assign(MAPS, {
     // (the Sprouts in their bramble cocoons: render/brambletunnels/ draws the cages here as those)
     objects: [{ kind: 'cage', x: 1000, y: 560 }, { kind: 'cage', x: 420, y: 820 }, { kind: 'cage', x: 1500, y: 820 }, { kind: 'cage', x: 400, y: 1080 }],
     npcs: [],
-    spawns: [...packAt('a', 450, 300, 'leafling', 'rootling', 'sporecap'), ...packAt('b', 1460, 560, 'sporecap', 'rootling', 'sporecap'), ...packAt('c', 950, 820, 'thornback', 'rootling'), ...packAt('d', 1180, 1080, 'thornback', 'sporecap', 'rootling')],
+    // (Warden Nightquill's minions since 2026-12-01: Dudley the bell cub and Wicket the watch bat)
+    spawns: [...packAt('a', 450, 300, 'dudley', 'wicket', 'dudley'), ...packAt('b', 1460, 560, 'wicket', 'dudley', 'wicket'), ...packAt('c', 950, 820, 'dudley', 'wicket'), ...packAt('d', 1180, 1080, 'dudley', 'wicket', 'dudley')],
   },
 
   // Warden Nightquill's Watch Loft (built 2026-11-30 in place of Tuskar's Boar Den, from the player's OK'd concept;
@@ -1416,10 +1418,12 @@ Object.assign(MAPS, {
     ],
     objects: [],
     npcs: [],
+    // (Mother Alder's minions since 2026-12-01: Lucette the lullaby firefly, and Cobnut the squirrel, who keeps
+    // the acorn keys on his belt: each Cobnut drops one, three for the gate)
     spawns: [
-      ...packAt('a', 1000, 1040, 'rootling', 'thornback', 'sporecap'), ...packAt('b', 1050, 700, 'sporecap', 'rootling'),
-      ...packAt('c', 330, 560, 'thornback', 'leafling', 'sporecap'), ...packAt('d', 1300, 560, 'rootling', 'thornback', 'sporecap'),
-    ].map((sp) => (sp.mob === 'thornback' ? { ...sp, key: true } : sp)),
+      ...packAt('a', 1000, 1040, 'lucette', 'cobnut', 'lucette'), ...packAt('b', 1050, 700, 'lucette', 'lucette'),
+      ...packAt('c', 330, 560, 'cobnut', 'lucette', 'lucette'), ...packAt('d', 1300, 560, 'lucette', 'cobnut', 'lucette'),
+    ].map((sp) => (sp.mob === 'cobnut' ? { ...sp, key: true } : sp)),
   },
 
   // Heart of the Hollow (remade 2026-11-18): the round chamber under the great tree's glowing heart,

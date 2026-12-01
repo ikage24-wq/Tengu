@@ -325,7 +325,7 @@ test("Gnarlroot's armour is down only while someone holds the Root Seal, and a b
 
 // (2026-11-30: the Myconid Queen, whose Hard-mode mechanic they were, is gone; no boss has twins now, so a
 // stand-in pair is given to Lady Chanterelle for this test only, to keep the mechanic itself tested)
-const TWINS = { kind: 'twins', name: 'Test Twins', mob: 'rootling', at: 0.6, revive: 4, hp: 3 };
+const TWINS = { kind: 'twins', name: 'Test Twins', mob: 'tansy', at: 0.6, revive: 4, hp: 3 };
 const withTwins = (fn) => {
   HARD_MECHS.chanterelle = TWINS;
   try {

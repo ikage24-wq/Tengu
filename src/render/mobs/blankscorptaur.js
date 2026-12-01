@@ -16,15 +16,12 @@
 //               belt line
 //   body        a low, rounded scorpion body under her waist, a soft segmented back (guides only)
 //   legs        six (three a side), each three chunky segments with a soft rounded tip, coming out
-//               from under the body. (Rig 2) Every tip is set down in the world and stays exactly
-//               there until the body has carried it far enough, then steps along an eased arc onto
-//               where its home will be when it lands (rig2/legs.js): creeping, one leg at a time in a
-//               wave; walking on, the alternating tripods (front and back of one side with the middle
-//               of the other); stopped, a settle step home; turned round, a patter in place
-//   tail        five rounded segments and a soft bulb stinger with a small rounded point, posed as a
-//               chain (arched over her head to threaten, struck forward, swung round the far side low
-//               along the ground to sweep) with (Rig 2) each piece a loose part on the fixed-clock
-//               physics on top, so it sways with the gait a beat late and trails a lunge
+//               from under the body; they step in an alternating tripod (front and back of one side
+//               with the middle of the other), driven by the distance walked, so a planted tip never
+//               slides
+//   tail        five rounded segments and a soft bulb stinger with a small rounded point, a chain of
+//               damped springs: it sways with the gait a beat late, arches over her head to threaten,
+//               swings round the far side low along the ground to sweep
 // Presets: scorptaur (the Maidens' upper body on a scorpion body), scorpkid (the kid's: a bigger head
 // and shorter limbs, on a smaller, rounder body with chunkier legs and a shorter tail).
 // Moves (SCORPTAUR_MOVES): sting (the tail cocks back, arcs over her head and strikes forward), palm
@@ -33,19 +30,11 @@
 // jump, dash, dodge, hurt, knockdown (rocks back and tips over, legs and tail curled, rights itself),
 // flick (pleased: a hair-flick, a little shrug and a wave). Poses (m.pose): sit (the body down, the
 // legs folded, the tail curled round), rest, sleep (slumped forward on folded arms, tail curled).
-// (Rig 2, 2026-11-30, docs/rigging.md) On bones: the scorpion body (the root) and its soft back half (a
-// loose part bending at a hinge behind her seat); each leg four bones (upper leg from its root inside the
-// body, middle, tip, the tip's end) reaching its tip by IK (rig2/ik.js); the tail's six pieces and the
-// sting; her hips, waist, chest, neck and head up the spine, each arm's upper arm, forearm and hand. She
-// stays upright (her head over her hips, shoulders down at rest). m.pose = 'bind' is the rest pose they're
-// placed on (standing level, every tip on its home, the tail at rest; her spine plumb, arms out in a T).
 
-import { makeRig, clamp, TAU } from '../rig2/makerig.js';
+import { makeRig, clamp, TAU } from './rig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
-import { twoBone } from '../rig2/ik.js';
-import { makeFeet, gait6, boneParts, chainFrames, chainList, jointOf, frameOf, heldRel, manyCtrlInfo } from '../rig2/legs.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299' };
@@ -69,7 +58,6 @@ const rot = (p, r) => {
   return [p[0] * c - p[1] * s, p[0] * s + p[1] * c];
 };
 const unit = (r) => [Math.cos(r), Math.sin(r)];
-const wrapPi = (v) => Math.atan2(Math.sin(v), Math.cos(v));
 const frac = (x) => ((x % 1) + 1) % 1;
 const rgb = (hex) => {
   const n = parseInt(hex.slice(1, 7), 16);
@@ -537,8 +525,8 @@ function scorptaurRig(kind) {
   const collar = [-1, 1].map((s) => strand([[s * U.neckW * 0.75, U.stern + 0.9], [s * shW * 0.45, U.stern + 1.15], [s * shW * 0.75, U.stern + 0.95]], 3));
   const bandsW = [shadeBand, litBand, pinchN, pinchF, ...collar].map((b) => b.map(weights));
 
-  // The legs: each one's root, the way it points out, its tip at rest ((Rig 2) its home on the ground,
-  // where it stands and steps back to).
+  // The legs: each one's root, the way it points out, its tip at rest, its step's phase (the
+  // tripod: the front and back legs of one side with the middle of the other).
   const LG = P.legs;
   const [l1, l2, l3] = LG.bones;
   const legs = [];
@@ -546,30 +534,24 @@ function scorptaurRig(kind) {
     LG.roots.forEach(([x, y, z, az, reach], i) => {
       const out = [Math.sin(az * D2R), 0, Math.cos(az * D2R) * side];
       const root = [x, y, z * side];
-      legs.push({ side, i, root, out, reach, tip: [x + out[0] * reach, 0, root[2] + out[2] * reach], key: `${side > 0 ? 'N' : 'F'}${i}` });
+      legs.push({ side, i, root, out, reach, tip: [x + out[0] * reach, 0, root[2] + out[2] * reach], ph: ((i + (side > 0 ? 0 : 1)) % 2) * 0.5 + i * 0.035 });
     });
   }
   const G = P.gait;
   const cycle = (2 * G.half) / G.duty;
   const walkSpeed = P.speed;
-  // ((Rig 2) the feet in the world, rig2/legs.js: one leg at a time creeping, the tripods walking on)
-  const FEET = {
-    homes: legs.map((L) => [L.tip[0], L.tip[2]]),
-    ...gait6(legs),
-    waveDuty: 0.82,
-    fastDuty: G.duty,
-    pace: [walkSpeed * 0.25, walkSpeed * 0.55],
-    stance: 2 * G.half,
-    reach: 1.3 * G.half + 0.8,
-    lift: G.lift,
-    swing: [0.11, 0.32],
-    settle: 0.5,
+  // A tip's place through its step: planted (sliding back under the body just as far as the body
+  // goes on), then lifted in an eased arc and set down ahead.
+  const stepAt = (u, ph, k = 1) => {
+    const q = frac(u + ph);
+    const hf = G.half * k;
+    if (q < G.duty) return { dx: hf - (2 * hf * q) / G.duty, lift: 0, v: -1, q };
+    const v = (q - G.duty) / (1 - G.duty);
+    return { dx: -hf + 2 * hf * ease(v), lift: G.lift * Math.sin(Math.PI * v) ** 0.8, v, q };
   };
-  const SETS = legs.map((L) => ((L.i + (L.side > 0 ? 0 : 1)) % 2 ? -1 : 1));
   // A leg's three bones reaching its tip F (3D, y down), in the upright plane through its root and its
   // tip: the first rises out and up from under the body's edge to a knee above it (`up`: how steeply),
-  // then the other two reach down and out to the tip, bending out at the joint between them ((Rig 2) by
-  // rig2's two-bone IK, always to the same side, so it never flips). Returns the stretch too.
+  // then the other two reach down and out to the tip, bending out at the joint between them.
   const legBones = (L, F, up) => {
     const R = L.root;
     const hx = F[0] - R[0];
@@ -577,9 +559,16 @@ function scorptaurRig(kind) {
     const hd = Math.hypot(hx, hz) || 1e-3;
     const e = [hx / hd, hz / hd];
     const K = [Math.cos(up) * l1, -Math.sin(up) * l1];
-    const ik = twoBone(K, [hd, F[1] - R[1]], l2, l3, { bend: 1, soft: 0.015 });
+    const dh = hd - K[0];
+    const dv = F[1] - R[1] - K[1];
+    const d0 = Math.hypot(dh, dv) || 1e-3;
+    const d = clamp(d0, Math.abs(l2 - l3) + 0.4, l2 + l3 - 0.02);
+    const phi = Math.atan2(dv, dh);
+    const bend = Math.acos(clamp((l2 * l2 + d * d - l3 * l3) / (2 * l2 * d), -1, 1));
+    const J2 = [K[0] + Math.cos(phi - bend) * l2, K[1] + Math.sin(phi - bend) * l2];
+    const T = [K[0] + Math.cos(phi) * d, K[1] + Math.sin(phi) * d];
     const to = ([h, v]) => [R[0] + e[0] * h, R[1] + v, R[2] + e[1] * h];
-    return { pts: [R, to(K), to(ik.mid), to(ik.end)], strain: ik.d / (l2 + l3) };
+    return [R, to(K), to(J2), to(T)];
   };
 
   // The tail: its rest curl (from straight back, each segment turning on up and over), held raised
@@ -594,62 +583,35 @@ function scorptaurRig(kind) {
     strike: TL.strike ?? [Math.PI + 1.62, 0.2, 0.24, 0.3, 0.42, 0.8],
     low: [Math.PI - 0.5, 0.32, 0.16, 0.06, 0.02, 0.45],
   };
-  // ((Rig 2) each piece's loose part: stiffer near the root, lighter toward the bulb)
-  const TAILK = [[230, 21], [205, 19], [185, 17], [165, 15], [150, 14], [140, 13]].map(([kk], i) => ({ dir: [i < 5 ? TL.segs[i] : TL.bulb[0], 0], k: kk, c: 1.5 * Math.sqrt(kk), gain: 0.018 + 0.002 * i, turn: 0.12, max: 10 + 2.5 * i }));
-  // ((Rig 2) The bones (rig2/legs.js boneParts): the scorpion body the root, its back half a loose part
-  // bending at the hinge behind her seat; four bones a leg; the tail's six pieces, each posed by its own
-  // bone with a loose part on it (the swing only, the next piece hung from it), and the sting; her hips,
-  // waist, chest, neck and head up the spine to the crown, each arm's upper arm, forearm and hand.)
-  const BONES = [
-    ['sbody', null],
-    ['flex', 'sbody'],
-    ...legs.flatMap((L) => chainList(`leg${L.key}`, 4, 'sbody')),
-    ...Array.from({ length: 6 }, (_, i) => [[`tail${i}`, i ? `tailS${i - 1}` : 'sbody'], [`tailS${i}`, `tail${i}`]]).flat(),
-    ['sting', 'tailS5'],
-    ['hip', 'sbody'],
-    ['waist', 'hip'],
-    ['chest', 'waist'],
-    ['neckB', 'chest'],
-    ['headB', 'neckB'],
-    ['crown', 'headB'],
-    ...['N', 'F'].flatMap((k) => chainList(`arm${k}`, 3, 'chest')),
-  ];
-  const bodyBackLen = Math.max(4, P.seat[0] - 6 - bodyBack);
-  const boneSet = boneParts(BONES, (a) => a.sFr, {
-    flex: { dir: [bodyBackLen * 0.6, 0], k: 150, c: 8.5, gain: 0.03, turn: 0.4, max: 14 },
-    ...Object.fromEntries(TAILK.map((o, i) => [`tailS${i}`, o])),
-  });
+  const TAILK = [[230, 21], [205, 19], [185, 17], [165, 15], [150, 14], [140, 13]];
 
   // ---------- The skeleton, each frame ----------
-  function skeleton(S, a, m, matOf) {
+  function skeleton(S, a, m) {
     const st = a.mo.rig;
     const t = a.t + (m.uid % 7) * 1.3;
     const dt = clamp(a.dt ?? 0, 0, 0.05);
-    const bind = m.pose === 'bind';
-    const fold = clamp(S.fold, 0, 1);
-    const tuck = Math.max(clamp(S.tuck, 0, 1), clamp(Math.abs(S.fall) * 2.2, 0, 1) * 0.9);
-    const wave = ease(S.wave);
-    const plant = 1 - clamp(Math.abs(S.fall) * 2, 0, 1);
-    const stamp = clamp(S.stamp, 0, 1.2);
-    const hopUp = clamp(S.hop / 2.5, 0, 1);
-    // ((Rig 2) The feet, set down in the world (rig2/legs.js): each one's home on the ground (folded in as
-    // she sits); a tip held up by a pose (tucked, waving, tipped over, a front leg stamping, up in a hop) is
-    // carried with the body and set down on its home after.)
-    const homes = legs.map((L) => [mix(L.tip[0], L.root[0] + L.out[0] * L.reach * 0.62, fold), mix(L.tip[2], L.root[2] + L.out[2] * L.reach * 0.62, fold)]);
-    const free = legs.map((L) => Math.max(tuck, wave, 1 - plant, hopUp, L.i === 0 ? Math.min(1, stamp) : 0));
-    const feet = (st.sFeet ??= makeFeet({ ...FEET, homes }));
-    const sx = a.flip ? -1 : 1;
-    const mx = m.x ?? 0;
-    const strain = (st.sStrain ??= legs.map(() => 0.6));
-    feet.step(dt, { x: mx, dir: sx, ahead: S.x, homes, free, strain, hold: bind });
-    const w = feet.walk;
+    // The step's phase: from the distance walked and its own lunges, so planted tips stay put.
+    const odo = m.odo ?? 0;
+    const dO = odo - (st.sOdo ?? odo);
+    st.sOdo = odo;
+    const dX = S.x - (st.sX ?? S.x);
+    st.sX = S.x;
+    const went = (Math.abs(dO) < 40 ? dO : 0) + dX;
+    st.sU = frac((st.sU ?? 0) + went / cycle);
+    const u = st.sU;
+    const pace = dt > 0 ? Math.abs(went) / dt : 0;
+    st.sPace = (st.sPace ?? 0) + (pace - (st.sPace ?? 0)) * Math.min(1, dt * 9);
+    st.sW = (st.sW ?? 0) + (clamp(st.sPace / (walkSpeed * 0.35), 0, 1) - (st.sW ?? 0)) * Math.min(1, dt * 10);
+    const w = st.sW;
 
-    // The body: lowered (crouch), lifted, hopping; a small bob as each tripod lifts and a gentle rock;
-    // pitched about its middle; tipped over backward about its back end (fall), never into the ground.
+    // The body: lowered (crouch), lifted, hopping; a small bob as each tripod takes the weight and a
+    // gentle rock; pitched about its middle; tipped over backward about its back end (fall), never
+    // into the ground.
+    // (tipped over: down on the ground, rolled back a little onto its back end)
     const fallK = clamp(S.fall, -0.2, 1.15);
     const crouch = Math.max(clamp(S.crouch, -0.3, 1.1), fallK);
-    const bob = w * 0.32 * (2 * feet.bob(3) - 1);
-    const rock = w * 0.7 * feet.sway(SETS);
+    const bob = w * 0.32 * Math.cos(2 * TAU * (u - G.duty / 2));
+    const rock = w * 0.7 * Math.sin(2 * TAU * u - 0.6);
     const drop = (bodyLow - 0.5) * crouch;
     const pitch = -(S.pitch + rock) * D2R;
     const off = [S.x, -drop - S.lift - S.hop + bob];
@@ -667,20 +629,50 @@ function scorptaurRig(kind) {
     }
     const W0 = (p) => FR(MB(p));
     const bodyAng = pitch + fallA;
-    // Soft body: the body's back half bends gently about a point behind her seat. ((Rig 2) A loose part on
-    // the fixed-clock physics, the bone 'flex': soft, one or two overshoots, then still, swung as the body
-    // speeds up or slows (a landing, a dash pulling up), bobs with each tripod and is hit; a bend (each
-    // point turned about the hinge, more the further back), never a stretch, so its volume is kept.)
+    // Soft body: the body's back half bends gently about a point behind her seat, on a damped spring
+    // (soft, one or two overshoots, then still), jolted as the body speeds up or slows (a landing, a
+    // dash pulling up), by each tripod's footfall and by a hit; a bend (each point turned about the
+    // hinge, more the further back), never a stretch, so its volume is kept.
+    const fx0 = W0(P.body.c);
+    const lastC = st.sBodyP ?? fx0;
+    const bv = dt > 0 ? mul(sub(fx0, lastC), 1 / dt) : [0, 0];
+    const lastBv = st.sBodyV ?? bv;
+    const ba = dt > 0 ? mul(sub(bv, lastBv), 1 / dt) : [0, 0];
+    st.sBodyP = fx0;
+    st.sBodyV = bv;
+    st.sBa = lerp2(st.sBa ?? [0, 0], [clamp(ba[0], -1500, 1500), clamp(ba[1], -1500, 1500)], Math.min(1, dt * 25));
+    const fl = (st.sFlex ??= { x: 0, v: 0 });
+    if (Math.abs(fx0[0] - lastC[0]) > 20) Object.assign(fl, { x: 0, v: 0 });
+    // (footfalls: a tripod setting down)
+    let falls = 0;
+    const qs = (st.sLegQ ??= {});
+    for (const L of legs) {
+      const q = frac(u + L.ph);
+      const key = `${L.side}${L.i}`;
+      if (qs[key] != null && qs[key] >= G.duty && q < G.duty && q > G.duty - 0.3) falls++;
+      qs[key] = q;
+    }
+    if (falls) fl.v -= 0.22 * w * Math.min(falls, 3) / 3;
+    if (a.mo.hitT !== st.sHitSeen) {
+      if (st.sHitSeen !== undefined && m.hp > 0) fl.v -= 2.4;
+      st.sHitSeen = a.mo.hitT;
+    }
+    {
+      const n = Math.max(1, Math.ceil(dt / (1 / 240)));
+      const h = dt / n;
+      for (let i = 0; i < n; i++) {
+        fl.v += (-150 * fl.x - 8.5 * fl.v + st.sBa[1] * 0.0011 - st.sBa[0] * 0.00035) * h;
+        fl.x += fl.v * h;
+      }
+      if (Math.abs(fl.x) > 0.3) {
+        fl.x = Math.sign(fl.x) * 0.3;
+        fl.v *= -0.3;
+      }
+      if (!Number.isFinite(fl.x)) Object.assign(fl, { x: 0, v: 0 });
+    }
     const hingeX = P.seat[0] - 6;
     const hinge = [hingeX, bc[1]];
-    const fr = {};
-    a.sFr = fr;
-    fr.sbody = [W0(bc)[0], W0(bc)[1], bodyAng];
-    const hW = W0(hinge);
-    fr.flex = [hW[0], hW[1], bodyAng + Math.PI];
-    const JF = bind ? null : jointOf(matOf, 'flex');
-    const flexX = JF ? clamp(wrapPi(JF[2] - fr.flex[2]), -0.3, 0.3) : 0;
-    const bendAt = (x) => (x >= hingeX ? 0 : flexX * ease((hingeX - x) / (hingeX - bodyBack)));
+    const bendAt = (x) => (x >= hingeX ? 0 : fl.x * ease((hingeX - x) / (hingeX - bodyBack)));
     const bend = (p) => (p[0] >= hingeX ? p : add(hinge, rot(sub(p, hinge), bendAt(p[0]))));
     const W = (p) => W0(bend(p));
     const hull = BODY.map(W);
@@ -728,15 +720,6 @@ function scorptaurRig(kind) {
     const aH = aN + S.head * D2R;
     const headC = add(neckTop, rot([0, HD.c], aH));
     const chin = add(neckTop, rot([0, NK.chin - NK.top], aH));
-    // (her bones: each pointing up its own part of the spine)
-    const up = (r) => r - Math.PI / 2;
-    fr.hip = [hipW[0], hipW[1], up(aP)];
-    fr.waist = [navelW[0], navelW[1], up(aW)];
-    fr.chest = [ribsW[0], ribsW[1], up(aC)];
-    fr.neckB = [sternW[0], sternW[1], up(aN)];
-    fr.headB = [neckTop[0], neckTop[1], up(aH)];
-    const crownW = add(neckTop, rot([0, HD.c - HD.ry], aH));
-    fr.crown = [crownW[0], crownW[1], up(aH)];
 
     // The arms, on the collarbones: the shoulder, the elbow, the wrist, the hand turned at the wrist.
     const arm = (k) => {
@@ -752,32 +735,31 @@ function scorptaurRig(kind) {
       const wr = add(el, rot([0, AR.fa], a2));
       const a3 = a2 + (near ? S.hwN : S.hwF) * D2R;
       const hand = add(wr, rot([0, AR.hr * 0.9], a3));
-      chainFrames(fr, `arm${k}`, [sh, el, wr, hand]);
       return { root, sh, el, wr, hand, ang: a3 };
     };
     const arms = { N: arm('N'), F: arm('F') };
 
     // The legs.
-    const tap = bind ? [0, 0] : a.sTap ?? [0, 0];
+    const fold = clamp(S.fold, 0, 1);
+    const tuck = Math.max(clamp(S.tuck, 0, 1), clamp(Math.abs(S.fall) * 2.2, 0, 1) * 0.9);
+    const wave = ease(S.wave);
+    const plant = 1 - clamp(Math.abs(S.fall) * 2, 0, 1);
+    const stamp = clamp(S.stamp, 0, 1.2);
+    const tap = a.sTap ?? [0, 0];
     const LEG = [];
-    const FOOT = [];
-    const calmL = bind ? 0 : (1 - w) * (a.calm ?? 1) * plant * (1 - fold);
+    const calmL = (1 - w) * (a.calm ?? 1) * plant * (1 - fold);
     const ls = (st.sLegs ??= {});
-    const landed = (st.sLanded ??= legs.map(() => -1));
-    legs.forEach((L, li) => {
-      const ft = feet.foot(li);
-      // ((control rigs, opt-in) a control rig holding the base moves the foot: rig2/legs.js heldRel)
-      const [ra, rb, ry] = heldRel(feet.rel(li, mx, sx), li, S, a, bind);
-      const downNow = landed[li] >= 0 && ft.swing < 0;
-      landed[li] = ft.swing;
+    for (const L of legs) {
+      const g = stepAt(u, L.ph, L.i === 1 ? 0.78 : 1);
       // (each leg's joints on their own damped springs: the knee rising and the tip curling in as it
       // lifts, trailing the step a little; compressing as it takes the weight, then springing back)
-      const js = (ls[L.key] ??= { r: 0, rv: 0, c: 0, cv: 0 });
-      const swing = ft.swing >= 0 ? Math.sin(Math.PI * ft.swing) : 0;
+      const key = `${L.side}${L.i}`;
+      const js = (ls[key] ??= { r: 0, rv: 0, c: 0, cv: 0, q: g.q });
+      const swing = g.v >= 0 ? Math.sin(Math.PI * g.v) * w : 0;
       // (standing about, now and then a leg lifts, shifts a touch and sets down again)
       const adj = hold((t + L.i * 2.9 + (L.side > 0 ? 0 : 4.1)) % 10.7, 0, 0.16, 0.24, 0.52) * calmL;
-      if (downNow) js.rv -= 2.6 * w;
-      if (bind) Object.assign(js, { r: 0, rv: 0, c: 0, cv: 0 });
+      if (js.q >= G.duty && g.q < G.duty && g.q > G.duty - 0.3) js.rv -= 2.6 * w;
+      js.q = g.q;
       {
         const n = Math.max(1, Math.ceil(dt / (1 / 240)));
         const h = dt / n;
@@ -789,62 +771,57 @@ function scorptaurRig(kind) {
         }
         if (!Number.isFinite(js.r + js.c)) Object.assign(js, { r: 0, rv: 0, c: 0, cv: 0 });
       }
-      // (planted on the ground where it was set down, or stepping; drawn in as she sits)
-      let F = [ra, -ry, rb];
+      // (planted on the ground where its step puts it; folded in under the body as it sits)
+      let F = [S.x + L.tip[0] + g.dx * w, -g.lift * w, L.tip[2]];
+      const inF = [S.x + L.root[0] + L.out[0] * L.reach * 0.62, 0, L.root[2] + L.out[2] * L.reach * 0.62];
+      F = [mix(F[0], inF[0], fold * (1 - w)), F[1], mix(F[2], inF[2], fold * (1 - w))];
       // (a front leg raised to stamp; a leg tapping as it stands about)
       if (L.i === 0) {
         F[0] += stamp * 1.6;
         F[1] -= stamp * (L.side > 0 ? 5.2 : 4.4);
       }
-      const tapUp = L.i === tap[0] && L.side > 0 ? tap[1] * 1.7 : 0;
-      F[1] -= tapUp;
+      if (L.i === tap[0] && L.side > 0) F[1] -= tap[1] * 1.7;
       F[1] -= adj * 1.3;
       F[0] += adj * 0.5 * Math.sign(L.out[0] || 1);
-      // (the tip drawn in toward the root as the leg curls: off the ground)
-      const curlIn = js.c * 1.1 * (ft.swing >= 0 || adj > 0 ? 1 : 0);
-      F[0] -= L.out[0] * curlIn;
-      F[2] -= L.out[2] * curlIn;
+      // (the tip drawn in toward the root as the leg curls)
+      F[0] -= L.out[0] * js.c * 1.1;
+      F[2] -= L.out[2] * js.c * 1.1;
       // (on the ground in the stand's frame, so tipping over carries it with the body)
       const R2 = MB([L.root[0], L.root[1]]);
+      const Fs = [F[0], F[1], F[2]];
       // (drawn up in the air, or waving there, in the body's frame)
-      const upP = [L.root[0] + L.out[0] * L.reach * 0.55, L.root[1] + 1.2, L.root[2] + L.out[2] * L.reach * 0.6];
+      const up = [L.root[0] + L.out[0] * L.reach * 0.55, L.root[1] + 1.2, L.root[2] + L.out[2] * L.reach * 0.6];
       const wv = Math.sin(t * 11 + L.i * 1.9 + (L.side > 0 ? 0.8 : 0));
       // (knocked over, they stick out and kick, front ones forward, back ones back)
       const kick = [L.root[0] + L.out[0] * L.reach * 1.05 + Math.sign(L.out[0] || 0.01) * 1.5 + wv * 1.3, L.root[1] + 2.4 - Math.cos(t * 11 + L.i * 1.9) * 1.4, L.root[2] + L.out[2] * L.reach * 0.55];
-      const upW = [mix(upP[0], kick[0], wave), mix(upP[1], kick[1], wave), mix(upP[2], kick[2], wave)];
+      const upW = [mix(up[0], kick[0], wave), mix(up[1], kick[1], wave), mix(up[2], kick[2], wave)];
       const upS = [...MB([upW[0], upW[1]]), upW[2]];
       // (in the stand's frame, then the root's frame for the bones)
       const toLocal = (p) => {
         const q = rot(sub([p[0], p[1]], R2), -pitch);
         return [L.root[0] + q[0], L.root[1] + q[1], p[2]];
       };
-      let Fl = toLocal(F);
+      let Fl = toLocal(Fs);
       Fl = [mix(Fl[0], upW[0], 1 - plant), mix(Fl[1], upW[1], 1 - plant), mix(Fl[2], upW[2], 1 - plant)];
       const Fu = toLocal(upS);
       Fl = [mix(Fl[0], Fu[0], tuck), mix(Fl[1], Fu[1], tuck), mix(Fl[2], Fu[2], tuck)];
       const rise = LG.el + js.r + tuck * 0.35 + stamp * 0.3 - fold * 0.25;
       const bn = legBones(L, Fl, rise);
-      strain[li] = bn.strain;
       // (its root rides the body's soft bend; the bend fades out down the leg, so the tip stays put)
-      const rb2 = sub(bend([L.root[0], L.root[1]]), [L.root[0], L.root[1]]);
-      const pts = bn.pts.map((p, j) => {
-        const kk = [1, 0.55, 0.2, 0][j];
-        const q = W0([p[0] + rb2[0] * kk, p[1] + rb2[1] * kk]);
+      const rb = sub(bend([L.root[0], L.root[1]]), [L.root[0], L.root[1]]);
+      const pts = bn.map((p, j) => {
+        const k = [1, 0.55, 0.2, 0][j];
+        const q = W0([p[0] + rb[0] * k, p[1] + rb[1] * k]);
         return [q[0] + p[2] * KX, q[1] + p[2] * KZ];
       });
-      chainFrames(fr, `leg${L.key}`, pts);
-      LEG.push({ L, pts, depth: bn.pts[1][2] + bn.pts[3][2] });
-      // (for a dev page's foot check: where the tip is drawn, and whether it's down on its place)
-      FOOT.push({ key: L.key, at: pts[3], planted: ft.planted && free[li] <= 0.02 && tapUp < 1e-3 && adj < 1e-3 });
-    });
-    a.r2feet = FOOT;
+      LEG.push({ L, pts, depth: bn[1][2] + bn[3][2] });
+    }
     const legsOf = (side) => LEG.filter((g) => g.L.side === side).sort((p, q) => p.depth - q.depth || q.L.i - p.L.i);
 
-    // The tail: its curl's targets from the channels (rest, raised, curled, struck, low), swaying with the
-    // gait a beat late and on its own at rest; then laid out from its root, never into the ground, swung
-    // round the far side as far as tY. ((Rig 2) The pose is the chain's; each piece's loose part on the
-    // fixed-clock physics swings it on top: the body's own pushes (lunging on leaves it behind, a landing,
-    // a blow) and the piece before it turning.)
+    // The tail: its curl's targets from the channels (rest, raised, curled, struck, low), swaying with
+    // the gait a beat late and on its own at rest, each joint on its own damped spring, so it trails,
+    // overshoots and settles; then laid out from its root, never into the ground, swung round the
+    // far side as far as tY.
     const R = clamp(S.tR, -0.6, 1.3);
     const tgt = CURL.rest.map((v, i) => (R >= 0 ? mix(v, CURL.threat[i], R) : mix(v, CURL.low[i], -R * 0.5)));
     const tx = clamp(S.tX, -1.2, 1.25);
@@ -856,22 +833,50 @@ function scorptaurRig(kind) {
     const lowK = ease(S.tS);
     for (let i = 0; i < 6; i++) tgt[i] = mix(tgt[i], CURL.low[i] + (i ? 0.35 * Math.max(0, tc) : 0), lowK);
     tgt[0] += S.tW * D2R;
-    const calmT = bind ? 0 : 1 - w;
+    const calmT = 1 - w;
     for (let i = 0; i < 6; i++) {
-      const kk = i / 5;
-      tgt[i] += (Math.sin(t * 1.1 - i * 0.55) * 0.045 * calmT + Math.sin(TAU * feet.phase - 1.3 - i * 0.5) * 0.05 * w) * (0.5 + kk);
+      const k = i / 5;
+      tgt[i] += (Math.sin(t * 1.1 - i * 0.55) * 0.045 * calmT + Math.sin(2 * TAU * u - 1.3 - i * 0.5) * 0.07 * w) * (0.5 + k);
     }
-    const tw = bind ? 0 : a.sTwitch ?? 0;
+    const tw = a.sTwitch ?? 0;
     tgt[4] += tw * 0.35;
     tgt[5] += tw * 0.5;
-    // (laid out in its own upright plane from the root, back being -x; then swung round)
+    // (the springs, in small steps; the body's own pushes jolt them: lunging on leaves it behind)
+    const ts = (st.sTail ??= { a: tgt.slice(), v: tgt.map(() => 0) });
     const root0 = W(P.body.tail);
+    const lastR = st.sTailRoot ?? root0;
+    const vR = dt > 0 ? mul(sub(root0, lastR), 1 / dt) : [0, 0];
+    const lastV = st.sTailV ?? vR;
+    const acc = dt > 0 ? mul(sub(vR, lastV), 1 / dt) : [0, 0];
+    st.sTailRoot = root0;
+    st.sTailV = vR;
+    const jolt = [clamp(acc[0], -900, 900), clamp(acc[1], -900, 900)];
+    if (Math.abs(root0[0] - lastR[0]) > 20) for (let i = 0; i < 6; i++) Object.assign(ts, { a: tgt.slice(), v: tgt.map(() => 0) });
+    const n = Math.max(1, Math.ceil(dt / (1 / 240)));
+    const h = dt / n;
+    // (stiffer while it acts, so a strike lands on its beat and still trails a little)
+    const firm = st.sActive ? 1 : 0;
+    st.sFirm = (st.sFirm ?? 0) + (firm - (st.sFirm ?? 0)) * Math.min(1, dt * 8);
+    for (let s = 0; s < n; s++) {
+      for (let i = 0; i < 6; i++) {
+        const k = TAILK[i][0] * (1 + 1.6 * st.sFirm);
+        const c = TAILK[i][1] * (1 + 0.6 * st.sFirm);
+        // (a push sideways to the tail swings it back; a drop down curls it)
+        // (and the body's soft bend swinging under it leaves each segment behind a beat)
+        const push = (i === 0 ? jolt[0] * 0.0035 - jolt[1] * 0.002 : jolt[1] * 0.0012 * (i / 5)) - fl.v * (i === 0 ? 2.2 : 1.1);
+        ts.v[i] += (-k * (ts.a[i] - tgt[i]) - c * ts.v[i] + push) * h;
+        ts.a[i] += ts.v[i] * h;
+      }
+    }
+    for (let i = 0; i < 6; i++) if (!Number.isFinite(ts.a[i])) Object.assign(ts, { a: tgt.slice(), v: tgt.map(() => 0) });
+    // (laid out in its own upright plane from the root, back being -x; then swung round)
     const yaw = S.tY * D2R;
     const segs = TL.segs;
     const tp = [[0, 0]];
-    let head = tgt[0] + bodyAng + bendAt(P.body.tail[0]);
+    let head = ts.a[0] + bodyAng + bendAt(P.body.tail[0]);
+    const heads = [];
     for (let i = 0; i < 5; i++) {
-      if (i) head += tgt[i];
+      if (i) head += ts.a[i];
       let d = mul(unit(head), segs[i]);
       const p0 = tp[i];
       let p1 = add(p0, d);
@@ -881,45 +886,28 @@ function scorptaurRig(kind) {
       if (p1[1] > floor) {
         const dy = clamp(floor - p0[1], -segs[i], segs[i]);
         const dx = Math.sqrt(Math.max(0, segs[i] * segs[i] - dy * dy)) * (d[0] < 0 ? -1 : 1);
-        head = Math.atan2(dy, dx);
+        const nh = Math.atan2(dy, dx);
+        head = nh;
         d = [dx, dy];
         p1 = add(p0, d);
       }
+      heads.push(head);
       tp.push(p1);
     }
-    const bulbHead = head + tgt[5];
-    const swingY = (p) => {
+    const bulbHead = head + ts.a[5];
+    const swing = (p) => {
       const back = p[0];
       const x = back * Math.cos(yaw);
       const z = back * Math.sin(yaw);
       return [root0[0] + x + z * KX, root0[1] + p[1] + z * KZ];
     };
-    const posed = tp.map(swingY);
+    const tailPts = tp.map(swing);
     // (the bulb: a little beyond the last joint, turned along the way the tail runs there on screen)
-    const lastDir = sub(posed[5], posed[4]);
-    const sAng0 = Math.atan2(lastDir[1], lastDir[0]) + (bulbHead - head) * Math.max(0.35, Math.abs(Math.cos(yaw)));
-    const bulb0 = add(posed[5], mul(unit(sAng0), TL.bulb[0] * 0.72));
-    const tipDir0 = sAng0 + 0.55 * Math.sign(Math.cos(yaw) || 1);
-    const sting0 = add(bulb0, mul(unit(tipDir0), TL.bulb[0] * 0.85 + TL.sting));
-    // (the posed chain's frames; the physics swings each piece's bone, read back for the drawing)
-    for (let i = 0; i < 5; i++) fr[`tailS${i}`] = fr[`tail${i}`] = frameOf(posed[i], posed[i + 1]);
-    fr.tailS5 = fr.tail5 = frameOf(posed[5], bulb0);
-    fr.sting = frameOf(bulb0, sting0);
-    const carry = (name, p) => {
-      const P0 = fr[name];
-      const J = bind ? null : jointOf(matOf, name);
-      if (!J) return p;
-      return add([J[0], J[1]], rot(sub(p, P0), J[2] - P0[2]));
-    };
-    const tailPts = posed.map((p, i) => carry(`tailS${i}`, p));
-    const bulbC = carry('sting', bulb0);
-    const turnS = (name) => {
-      const J = bind ? null : jointOf(matOf, name);
-      return J ? J[2] - fr[name][2] : 0;
-    };
-    const sAng = sAng0 + turnS('tailS5');
-    const tipDir = tipDir0 + turnS('sting');
-    const sting = carry('sting', sting0);
+    const lastDir = sub(tailPts[5], tailPts[4]);
+    const sAng = Math.atan2(lastDir[1], lastDir[0]) + (bulbHead - head) * Math.max(0.35, Math.abs(Math.cos(yaw)));
+    const bulbC = add(tailPts[5], mul(unit(sAng), TL.bulb[0] * 0.72));
+    const tipDir = sAng + 0.55 * Math.sign(Math.cos(yaw) || 1);
+    const sting = add(bulbC, mul(unit(tipDir), TL.bulb[0] * 0.85 + TL.sting));
 
     // (where things happen, for the effects)
     const frontLegs = LEG.filter((g) => g.L.i === 0);
@@ -932,13 +920,13 @@ function scorptaurRig(kind) {
       body: [W(P.body.c)[0], 0],
     };
     return {
-      W, bodyAng, hull, hipW, torso, bands, torsoAt, sternW, neckTop, headC, chin, aH, aC, arms, fr,
+      W, bodyAng, hull, hipW, torso, bands, torsoAt, sternW, neckTop, headC, chin, aH, aC, arms,
       legsNear: legsOf(1), legsFar: legsOf(-1), tailPts, bulbC, sAng, sting, tipDir, yaw, spots,
       plates: P.body.plates.map((x) => {
         const y0 = topAt(x);
         return [[x + 0.4, y0 - 0.4], [x - 0.5, mix(y0, bodyLow, 0.33)], [x - 0.9, mix(y0, bodyLow, 0.62)]].map(W);
       }),
-      flex: flexX,
+      flex: fl.x,
       seatTop: W([P.seat[0], seatTop]),
       seatLow: W([P.seat[0], P.seat[1] + 1.8]),
       tailRoot: root0,
@@ -1766,10 +1754,7 @@ function scorptaurRig(kind) {
     ['armN', (ctx, a, mode) => drawArm(ctx, a, mode, 'N')],
     ['handN', (ctx, a, mode) => drawHand(ctx, a, mode, 'N')],
   ];
-  // ((Rig 2) the bones first: joints with no picture, carried by the rig's own hierarchy; then the live
-  // drawing, an outline pass and a fill pass, laid over them)
   const parts = [
-    ...boneSet,
     ...seq.map(([name, draw]) => ({ name, parent: null, at: () => [0, 0], pivot: [0, 0], s: NOTHING, paint: (ctx, a) => draw(ctx, a, 'line') })),
     ...seq.map(([name, draw]) => ({ name: `${name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: NOTHING, paint: (ctx, a) => draw(ctx, a, 'fill') })),
   ];
@@ -1797,21 +1782,9 @@ function scorptaurRig(kind) {
     turnKick: { tilt: 30, tW: 60 },
     pose(m, a) {
       const st = (a.mo.rig ??= {});
-      // ((Rig 2) the rest pose the bones are placed on: the body standing level, every tip on its home, the
-      // tail at rest; her spine straight and plumb, head level and looking out, shoulders down, arms straight
-      // out from the shoulders in a T, the elbows a hair bent the way they fold)
-      if (m.pose === 'bind') {
-        st.sActive = false;
-        a.sMove = null;
-        a.sTwitch = 0;
-        a.sTap = [0, 0];
-        const rest = Object.fromEntries(CH.map((c) => [c, 0]));
-        return { ...rest, shN: -90, elN: -4, shF: 90, elF: 4 };
-      }
       const t = a.t + (m.uid % 7) * 1.3;
       const calm = (1 - a.walkW) * (a.calm ?? 1);
-      // (the step's phase: the feet's own gait clock)
-      const u = st.sFeet?.phase ?? 0;
+      const u = st.sU ?? 0;
       // Standing about: breathing (the chest and the shoulders, never the whole body); the weight
       // shifting; now and then a glance back, a hand on the hip, a long stretch; a leg tapping; the
       // tail swaying and, now and then, twitching.
@@ -1829,7 +1802,7 @@ function scorptaurRig(kind) {
       const idle = {
         x: 0, hop: 0, lift: breath * 0.08, crouch: 0.03 + shift * 0.02, pitch: Math.sin(t * 0.5) * 0.5, fall: 0,
         tilt: 1 + shift * 0.6, pelvis: shift * 1.6, waist: -shift * 1.2, chest: -shift * 0.6 - breath * 0.8, turnC: TQ + shift * 0.06 - glance * 0.18, turnP: TQ * 0.7 - shift * 0.05, neck: -breath * 0.4 - glance * 2.6, head: breath * 0.3 - glance * 4.2, hT: TQ - glance * 0.8,
-        shN: P.hang[0] - breath * 1.2, elN: P.hang[1] - breath, hwN: 4 + breath, shF: -P.hang[0] * 0.4 + 4 + breath * 1.2, elF: P.hang[1] * 0.8 + breath, hwF: -4 - breath, shrugN: 0.1 + breath * 0.4, shrugF: 0.1 + breath * 0.4, reachN: 0, reachF: 0,
+        shN: P.hang[0] - breath * 1.2, elN: P.hang[1] - breath, hwN: 4 + breath, shF: -P.hang[0] * 0.4 + 4 + breath * 1.2, elF: P.hang[1] * 0.8 + breath, hwF: -4 - breath, shrugN: 0.8 + breath * 1.3, shrugF: 0.8 + breath * 1.3, reachN: 0, reachF: 0,
         tR: 0.12 + breath * 0.03, tC: 0, tX: 0, tS: 0, tY: 0, tW: Math.sin(t * 0.7) * 3,
         fold: 0, tuck: 0, wave: 0, stamp: 0,
       };
@@ -1844,8 +1817,8 @@ function scorptaurRig(kind) {
       const sa = Math.sin(TAU * u);
       const walk = {
         ...idle,
-        x: 0, lift: 0, crouch: 0, pitch: 0, tilt: 1 + sw * 0.5, pelvis: sw * 1.2, waist: -sw * 1.4, chest: -sw * 0.6, turnC: TQ - sa * 0.1, turnP: TQ * 0.7 + sa * 0.07, neck: -0.4, head: sw * 0.3, hT: TQ,
-        shN: P.hang[0] + sa * 10, elN: P.hang[1] - 6 - Math.max(0, sa) * 8, hwN: 6, shF: 4 - sa * 10, elF: P.hang[1] * 0.6 + Math.max(0, -sa) * 8, hwF: -6, shrugN: 0.2 + sa * 0.4, shrugF: 0.2 - sa * 0.4,
+        x: 0, lift: 0, crouch: 0, pitch: 0, tilt: 3 + sw * 0.8, pelvis: sw * 1.2, waist: -sw * 1.4, chest: -sw * 0.6, turnC: TQ - sa * 0.1, turnP: TQ * 0.7 + sa * 0.07, neck: -1, head: -1 + sw * 0.4, hT: TQ,
+        shN: P.hang[0] + sa * 10, elN: P.hang[1] - 6 - Math.max(0, sa) * 8, hwN: 6, shF: 4 - sa * 10, elF: P.hang[1] * 0.6 + Math.max(0, -sa) * 8, hwF: -6, shrugN: 1.2 + sa * 0.8, shrugF: 1.2 - sa * 0.8,
         tR: 0.16, tW: 0,
       };
       const [mv, mt, windW] = moveNow(m, a, st);
@@ -1903,9 +1876,9 @@ function scorptaurRig(kind) {
       res.head += clamp(-chestV * 0.02, -9, 9);
       return res;
     },
-    under: (ctx, m, a, S, matOf) => {
+    under: (ctx, m, a, S) => {
       a.sS = S;
-      a.sk = skeleton(S, a, m, matOf);
+      a.sk = skeleton(S, a, m);
     },
     parts,
     fx: (ctx, m, a) => drawFx(ctx, m, a),
@@ -1927,15 +1900,13 @@ function scorptaurRig(kind) {
       ],
     };
   };
-  // ((control rigs) what the studio's many-legged control rig reads)
-  const r2 = manyCtrlInfo({ family: 'scorptaur', CH, H, legs: legs.map((L) => L.key) });
-  return { rig, still, stride: cycle, speed: walkSpeed, H, w: Math.round((bodyFront - bodyBack) * 1.05), h: Math.round(H * 1.05), moves: P.moves, r2 };
+  return { rig, still, stride: cycle, speed: walkSpeed, H, w: Math.round((bodyFront - bodyBack) * 1.05), h: Math.round(H * 1.05), moves: P.moves };
 }
 
 export const SCORPTAUR_ARTS = {};
 export const SCORPTAUR_DEFS = {};
 for (const kind of SCORPTAUR_KINDS) {
   const r = scorptaurRig(kind);
-  SCORPTAUR_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig, r2: r.r2 };
+  SCORPTAUR_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
   SCORPTAUR_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, moves: r.moves };
 }

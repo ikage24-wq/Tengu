@@ -41,9 +41,7 @@
 // habit sleeps too.
 // m.def.moves picks the attack pool (cycled), m.act = { name, at } plays any move by name.
 
-import { makeRig, clamp, TAU } from '../rig2/makerig.js';
-import { bone, jointOf, angleOf, apply, layChain, makeLoose, followAngles, drawBones } from '../rig2/swim.js';
-import { fabrik } from '../rig2/ik.js';
+import { makeRig, clamp, TAU } from './rig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
@@ -188,30 +186,52 @@ function blendShapes(entries) {
   }
   return out.map((v) => v / tot);
 }
-// ((Rig 2) Nothing goes through the floor, every piece keeping its length (never squashed): from its root
-// out, a piece whose end would dip under the floor (its half width above it) is turned up just enough to
-// lie on it, the way it already leans; `mem` remembers each piece's side while it lies there, so a piece
-// pressed straight down never flips from side to side.)
-function floorAngles(root, angs, segLen, W, mem, floor = 0) {
-  const out = angs.slice();
-  let p = root;
-  for (let i = 0; i < out.length; i++) {
-    const an = out[i];
-    const lim = floor - W[i + 1] / 2;
-    const free = Math.cos(an) >= 0 ? 1 : -1;
-    let q = [p[0] + Math.cos(an) * segLen, p[1] + Math.sin(an) * segLen];
-    if (q[1] > lim) {
-      const a0 = Math.asin(clamp((lim - p[1]) / segLen, -1, 1));
-      if (!mem[i] || Math.cos(an) * mem[i] < -0.4) mem[i] = free;
-      // (a soft touch: eased over onto the floor as it presses in, never snapped flat)
-      const pick = an + wrapPi((mem[i] > 0 ? a0 : Math.PI - a0) - an) * ease((q[1] - lim) / (segLen * 0.6));
-      out[i] = pick;
-      q = [p[0] + Math.cos(pick) * segLen, p[1] + Math.sin(pick) * segLen];
-    } else mem[i] = free;
-    p = q;
+// The springs along an arm: segment 0 follows its goal, every other one the segment before it plus
+// its own bend, softer toward the tip, so a turn runs down the arm as a wave; the body's speeding up
+// and slowing down pushes each one. `pin` holds segments exactly on their goal (an arm on the floor).
+function chainOf(mem, goal, dt, o) {
+  const n = goal.length;
+  if (mem.length !== n || !(dt > 0) || !Number.isFinite(mem[0].x)) {
+    mem.length = 0;
+    for (const g of goal) mem.push({ x: g, v: 0 });
+    return goal.slice();
   }
-  return out;
+  const k0 = Math.round((goal[0] - mem[0].x) / TAU);
+  if (k0) for (const s of mem) s.x += k0 * TAU;
+  const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
+  const h = dt / steps;
+  const [ax, ay] = o.push ?? [0, 0];
+  const mx = o.max ?? 1.4;
+  for (let s = 0; s < steps; s++) {
+    for (let i = 0; i < n; i++) {
+      const f = n > 1 ? i / (n - 1) : 0;
+      // (each follows the one before it, held partly to its own goal so a long arm still arrives)
+      const tgt = i ? mix(mem[i - 1].x + (goal[i] - goal[i - 1]), goal[i], o.anchor ?? 0.3) : goal[0];
+      const sp = mem[i];
+      const kk = mix(o.k[0], o.k[1], f);
+      const cc = mix(o.c[0], o.c[1], f);
+      const push = (o.gain ?? 0) * (Math.sin(sp.x) * ax - Math.cos(sp.x) * ay) * (0.5 + f);
+      sp.v += ((tgt - sp.x) * kk - sp.v * cc + push) * h;
+      sp.x += sp.v * h;
+      const pin = o.pin ? o.pin[i] : 0;
+      if (pin > 0) {
+        sp.x = mix(sp.x, goal[i], pin);
+        sp.v *= 1 - pin;
+      }
+      const dev = sp.x - tgt;
+      if (Math.abs(dev) > mx) {
+        sp.x = tgt + Math.sign(dev) * mx;
+        sp.v *= 0.5;
+      }
+    }
+  }
+  return mem.map((s) => s.x);
 }
+// Nothing goes through the floor.
+const onFloor = (J, W, floor = 0) => {
+  for (let i = 0; i < J.length; i++) if (J[i][1] > floor - W[i] / 2) J[i] = [J[i][0], floor - W[i] / 2];
+  return J;
+};
 // How a point of the body moves in the world (smoothed), in the rig's own (maybe mirrored) frame.
 function motionAt(st, key, p, m, a) {
   const s = (st[key] ??= {});
@@ -887,33 +907,12 @@ function octopusRig(P) {
     return layAlong(pts, n, sg);
   }
 
-  // ---------- (Rig 2) The bones ----------
-  // The crown (the root, where the arms meet under the head), the mantle on its own hinge at its base, and
-  // each arm a chain of bones out from under the crown ('arm<k>_<i>', a tip marker 'arm<k>_Tip').
-  const LENS = P.arms.map((ad) => Array.from({ length: n }, () => seg * (ad.len ?? 1)));
-  const BONES = [['crown', null], ['mantle', 'crown'], ['mantleTop', 'mantle']];
-  P.arms.forEach((ad, k) => {
-    for (let i = 0; i < n; i++) BONES.push([`arm${k}_${i}`, i ? `arm${k}_${i - 1}` : 'crown']);
-    BONES.push([`arm${k}_Tip`, `arm${k}_${n - 1}`]);
-  });
-  // The physics: the mantle swinging on its hinge (it trails the body's starts and stops, and settles),
-  // each arm a loose chain (a turn at its root runs down it as a wave, the tip trailing), the parts of it
-  // down on the floor held exactly where they're laid.
-  const PH = { body: { mantle: { segs: [M.ry * 1.6], strength: 150, damping: 14, inertia: 0.025, limit: 0.35, wind: 0.1 } } };
-  P.arms.forEach((ad, k) => (PH.body[`arm${k}`] = { segs: LENS[k], strength: 210, damping: 15, inertia: 0.03, react: LENS[k].map((_, i) => 1 + (2 * i) / (n - 1)), limit: 1, wind: 0.3 }));
-  const LOOSE = makeLoose(PH);
-  const LOOSE_BONES = new Set(BONES.map(([b]) => b).filter((b) => b.startsWith('arm') || b.startsWith('mantle')));
-  // (how quickly each piece of an arm takes up its shape: the root at once, the tip trailing)
-  const EASE_ARM = Array.from({ length: n }, (_, i) => 0.025 + 0.06 * (i / (n - 1)) ** 1.5);
-  const EASE_FAST = EASE_ARM.map((v) => v * 0.5);
-
-  function place(S, a, m, matOf) {
+  function skeleton(S, a, m) {
     const st = a.mo.rig;
+    const dt = Math.min(0.05, Math.max(0, a.dt ?? 0));
     const t = a.t + (m.uid % 7) * 1.1;
-    const bind = Boolean(a.tnBind);
-    const w = bind ? 0 : a.walkW ?? 0;
+    const w = a.walkW ?? 0;
     const u = st.tnU ?? 0;
-    const RS = reach * (st.tnStretch ?? 1);
     const flat = clamp(S.flat, 0, 1);
     const curl = clamp(S.curl, 0, 1);
     const sleep = clamp(S.sleep, 0, 1);
@@ -927,20 +926,31 @@ function octopusRig(P) {
     const body = (S.pitch + rock) * D2R;
     const K = [S.x, -(crownH + S.lift + S.hop + bob)];
     const at = (p) => plus(K, turn(p, body));
-    const B = (a.r2b = {});
-    B.crown = { at: K, rot: body };
-    // The mantle on its own hinge, leaning back a little; its swing is the physics'.
-    const mRel = (M.tilt + S.tilt + S.look * 2.5 - sleep * 10) * D2R;
-    const ry = M.ry * (1 + 0.11 * clamp(S.pump, -0.6, 1.2));
-    B.mantle = { at: M.at, rot: mRel };
-    B.mantleTop = { at: [0, -ry * 2], rot: 0 };
+    const mo = motionAt(st, 'tnK', K, m, a);
+    // The mantle on its own soft hinge: it trails as the body speeds up and slows, and settles.
+    const ms = (st.tnMantle ??= { x: 0, v: 0 });
+    if (dt > 0) {
+      ms.v += (-ms.x * 150 - ms.v * 14 - mo.ax * 0.0012 + mo.ay * 0.0004) * dt;
+      ms.x = clamp(ms.x + ms.v * dt, -0.35, 0.35);
+    }
+    const pump = clamp(S.pump, -0.6, 1.2);
+    const mAng = body + (M.tilt + S.tilt + S.look * 2.5 - sleep * 10) * D2R + ms.x;
+    const Mb = at(M.at);
+    const rx = M.rx * (1 - 0.1 * pump);
+    const ry = M.ry * (1 + 0.11 * pump);
+    const inM = (p) => plus(Mb, turn(p, mAng));
+    // (an egg: full and round low where it meets the arms, tapering a little to its crown)
+    const mantle = [44, 16, -12, -40, -65, -90, -115, -140, -168, -196, -224].map((ph) => {
+      const sn = Math.sin(ph * D2R);
+      return inM([rx * Math.cos(ph * D2R) * (1 + 0.1 * sn), -ry + ry * sn]);
+    });
+    const outline = loopCurve([...mantle, ...P.waist.map(at)], 4);
     // The arms.
     const airW = clamp(S.hop / 5, 0, 1);
     const stream = clamp(Math.max(S.stream, airW * (1 - clamp(S.splay, 0, 1))), 0, 1);
-    const splay = clamp(S.splay, 0, 1);
+    const splay = clamp(S.splay + raise * 0.0, 0, 1);
     const grabP = at([15, -2.5]);
-    const chains = { mantle: { root: at(M.at), pose: [body + mRel - Math.PI / 2] } };
-    const goals = [];
+    const arms = [];
     for (const [k, ad] of P.arms.entries()) {
       const R = at(ad.at);
       const psi = ad.dir * D2R + body;
@@ -950,10 +960,10 @@ function octopusRig(P) {
       let dx = 0;
       let lift = 0;
       let sw = 0;
-      if (q < P.duty) dx = RS * (1 - 2 * (q / P.duty));
+      if (q < P.duty) dx = reach * (1 - 2 * (q / P.duty));
       else {
         const v = (q - P.duty) / (1 - P.duty);
-        dx = -RS + 2 * RS * ease(v);
+        dx = -reach + 2 * reach * ease(v);
         sw = Math.sin(Math.PI * v);
         lift = P.lift * sw ** 0.9;
       }
@@ -962,16 +972,16 @@ function octopusRig(P) {
       sw *= w;
       // (standing about: one arm at a time lifts a little and settles again; each tip curls in its
       // own time)
-      const ev = bind ? 0 : hold((t + k * 2.05) % 16.4, 0, 0.9, 1.6, 2.6) * (a.calm ?? 0) * (1 - w) * (1 - sleep);
+      const ev = hold((t + k * 2.05) % 16.4, 0, 0.9, 1.6, 2.6) * (a.calm ?? 0) * (1 - w) * (1 - sleep);
       lift += ev * 2.4;
-      const curlAmt = (ad.cf ?? 1) * 0.62 + (bind ? 0 : 0.16 * Math.sin(t * 0.6 + k * 2.4) * (1 - sleep * 0.7)) + 0.35 * sw + 0.45 * ev - 0.3 * raise + 0.25 * sleep - 0.25 * flat;
+      const curlAmt = (ad.cf ?? 1) * 0.62 + 0.16 * Math.sin(t * 0.6 + k * 2.4) * (1 - sleep * 0.7) + 0.35 * sw + 0.45 * ev - 0.3 * raise + 0.25 * sleep - 0.25 * flat;
       const D = ad.D + A.flatD * flat + raise * 1.2;
       const Cx = K[0] - S.x * 0.6 + ad.at[0] + ad.g * D + dx;
       const fl = ad.len ?? 1;
       const sgK = seg * fl;
       const ground = anglesOf(stanceJoints(R, psi, Cx, ad.g, lift, curlAmt, fl));
       // the other shapes: streaming behind in a bundle, flung out, curled up tight, slapping,
-      // coiled round a point (a reach along a path to it, then round it)
+      // coiled round a point
       const wave = (i, amp, sp) => amp * Math.sin(t * sp - i * 0.85) * (i / (n - 1));
       const streamL = prof((90 + (ad.dir - 90) * 0.22) * D2R + body, -ad.g * 0.22, -ad.g * 0.5).map((v, i) => v + wave(i, 0.2, 9));
       const splayL = prof((ad.dir - ad.g * 34) * D2R + body, ad.g * 0.35, -ad.g * 1.5).map((v, i) => v + wave(i, 0.08, 5));
@@ -995,53 +1005,18 @@ function octopusRig(P) {
       let others = wS + wP + wCu + parts.reduce((s, p) => s + p[1], 0);
       const norm = others > 1 ? 1 / others : 1;
       const wGround = Math.max(0, 1 - others);
-      let goal = blendShapes([[ground, wGround], [streamL, wS * norm], [splayL, wP * norm], [curlL, wCu * norm], ...parts.map(([L, ww]) => [L, ww * norm])]);
-      // (down on the floor, the arm is laid exactly: no physics on the part that touches; a little less
-      // swing through a move, so a strike lands where it's aimed)
+      const goal = blendShapes([[ground, wGround], [streamL, wS * norm], [splayL, wP * norm], [curlL, wCu * norm], ...parts.map(([L, ww]) => [L, ww * norm])]);
+      // (down on the floor, the arm is laid exactly: no springs on the part that touches)
       const pinK = wGround * (1 - 0.9 * sw) * (1 - 0.8 * ev);
-      const busy = st.tnActive ? 0.5 : 1;
-      // (eased toward its shape on the clock, as its old springs did, so a step's shape never swaps over in
-      // a frame: the root at once and the tip trailing, the part down on the floor all but exactly where it
-      // lies, so it never slides)
-      const taus = (st.tnActive ? EASE_FAST : EASE_ARM).map((v, i) => (i < planted ? mix(v, 0.004, pinK) : v));
-      goal = followAngles(st, `tnEase${k}`, goal, taus, a.dt ?? 0);
-      goals.push({ R, goal, sgK, g: ad.g });
-      chains[`arm${k}`] = { root: R, pose: goal, mix: goal.map((_, i) => (i < planted ? 1 - pinK : 1) * busy) };
+      const pin = goal.map((_, i) => (i < planted ? pinK : 0));
+      const mem = ((st.tnArms ??= [])[k] ??= []);
+      const quick = st.tnActive ? 2.4 : 1;
+      const angs = chainOf(mem, goal, dt, { k: [380 * quick, 150 * quick], c: [30 * Math.sqrt(quick), 14 * Math.sqrt(quick)], gain: 0.03, push: [mo.ax, mo.ay], pin, max: 1.3 });
+      const J = onFloor(jointsOf(R, angs, sgK), W);
+      arms.push({ J, far: ad.far, k });
     }
-    LOOSE.begin(st, m, a);
-    const out = LOOSE.step(st, a, 'body', chains, { wind: m.r2wind ?? 0 });
-    B.mantle.rot += out.mantle[0];
-    goals.forEach(({ R, goal, sgK, g }, k) => {
-      const swung = goal.map((v, i) => v + out[`arm${k}`][i]);
-      // (nothing goes through the floor: a piece that would is turned up to lie along it)
-      const laid = floorAngles(R, swung, sgK, W, ((st.tnFloor ??= {})[k] ??= []));
-      layChain(B, `arm${k}_`, P.arms[k].at, body, laid, LENS[k]);
-    });
-    st.r2loose = [...LOOSE_BONES];
-    a.tnGrab = grabP;
-  }
-
-  function skeleton(S, a, m, matOf) {
-    const Mc = matOf('crown');
-    const K = jointOf(Mc);
-    const body = angleOf(Mc);
-    const at = (p) => apply(Mc, p);
-    const Mm = matOf('mantle');
-    const pump = clamp(S.pump, -0.6, 1.2);
-    const mAng = angleOf(Mm);
-    const Mb = jointOf(Mm);
-    const rx = M.rx * (1 - 0.1 * pump);
-    const ry = M.ry * (1 + 0.11 * pump);
-    const inM = (p) => apply(Mm, p);
-    // (an egg: full and round low where it meets the arms, tapering a little to its crown)
-    const mantle = [44, 16, -12, -40, -65, -90, -115, -140, -168, -196, -224].map((ph) => {
-      const sn = Math.sin(ph * D2R);
-      return inM([rx * Math.cos(ph * D2R) * (1 + 0.1 * sn), -ry + ry * sn]);
-    });
-    const outline = loopCurve([...mantle, ...P.waist.map(at)], 4);
-    const arms = P.arms.map((ad, k) => ({ J: [...Array.from({ length: n }, (_, i) => jointOf(matOf(`arm${k}_${i}`))), jointOf(matOf(`arm${k}_Tip`))], far: ad.far, k }));
     const slapArm = arms[0].J;
-    return { K, body, at, outline, Mb, mAng, rx, ry, arms, grabP: a.tnGrab ?? at([15, -2.5]), siphon: at([7.8, 1.2]), front: clamp(Math.max(S.slap, S.grab) * 4, 0, 1) > 0.02, slapTip: slapArm[slapArm.length - 1], look: S.look };
+    return { K, body, at, outline, Mb, mAng, rx, ry, arms, grabP, siphon: at([7.8, 1.2]), front: clamp(Math.max(S.slap, S.grab) * 4, 0, 1) > 0.02, slapTip: slapArm[slapArm.length - 1], look: S.look };
   }
 
   // Drawing: the far arms (in shade), the near ones, then the body over their roots.
@@ -1138,9 +1113,6 @@ function octopusRig(P) {
     boxW: 110,
     boxH: Math.ceil(H * 1.5),
     skeleton,
-    place,
-    BONES,
-    LOOSE_BONES,
     spot,
     still,
     seq: [['armsFar', (c, a, md) => drawArms(c, a, md, true)], ['armsNear', (c, a, md) => drawArms(c, a, md, false)], ['body', drawBody], ['armFront', drawFrontArm]],
@@ -1185,69 +1157,64 @@ function jellyRig(P) {
     return a0 + bend * f + tip * f * f * f;
   });
 
-  // ---------- (Rig 2) The bones ----------
-  // The bell (the root) with its dome's top and its two rim tips as bones that the pulse moves (the rim
-  // sweeping in and down, the dome rising: volume kept); the frill a soft mass under the rim; each oral arm
-  // and fine tentacle a chain of bones hanging from under it ('oral<j>_<i>', 'fine<j>_<i>', tip markers).
-  const OL = Array.from({ length: OA.n }, () => oSeg);
-  const FL = Array.from({ length: FT.n }, () => fSeg);
-  const BONES = [['bell', null], ['dome', 'bell'], ['rimN', 'bell'], ['rimF', 'bell']];
-  OA.at.forEach((_, j) => {
-    for (let i = 0; i < OA.n; i++) BONES.push([`oral${j}_${i}`, i ? `oral${j}_${i - 1}` : 'bell']);
-    BONES.push([`oral${j}_Tip`, `oral${j}_${OA.n - 1}`]);
-  });
-  FT.at.forEach((_, j) => {
-    for (let i = 0; i < FT.n; i++) BONES.push([`fine${j}_${i}`, i ? `fine${j}_${i - 1}` : 'bell']);
-    BONES.push([`fine${j}_Tip`, `fine${j}_${FT.n - 1}`]);
-  });
-  // The physics: the frill lagging the bell's rise and fall; every arm and tentacle a loose chain hanging
-  // from the bell, swung by the pulse (the rim sweeping in and the bell surging up on each squeeze) and by
-  // its swimming; the fine tentacles the loosest, trailing longest.
-  const PH = { body: { frill: { kind: 'jiggle', strength: 120, damping: 10, inertia: 0.004, limit: 1.6, len: 2 } } };
-  OA.at.forEach((_, j) => (PH.body[`oral${j}`] = { segs: OL, strength: 120, damping: 12, inertia: 0.05, react: OL.map((_, i) => 1 + (1.2 * i) / (OA.n - 1)), limit: 1, hang: 5, wind: 0.5 }));
-  FT.at.forEach((_, j) => (PH.body[`fine${j}`] = { segs: FL, strength: 80, damping: 11, inertia: 0.07, react: FL.map((_, i) => 1 + (1.2 * i) / (FT.n - 1)), limit: 1.1, hang: 6, wind: 0.7 }));
-  const LOOSE = makeLoose(PH);
-  const LOOSE_BONES = new Set(BONES.map(([b]) => b).filter((b) => b.startsWith('oral') || b.startsWith('fine')));
-
-  function place(S, a, m, matOf) {
+  function skeleton(S, a, m) {
     const st = a.mo.rig;
     const dt = Math.min(0.05, Math.max(0, a.dt ?? 0));
     const t = a.t + (m.uid % 7) * 1.1;
-    const bind = Boolean(a.tnBind);
     const alive = m.hp > 0 ? 1 : 0;
     const flat = clamp(S.flat, 0, 1);
     const sleep = clamp(S.sleep, 0, 1);
     const curl = clamp(S.curl, 0, 1);
-    const go = bind ? 0 : st.tnGo ?? 0;
+    const go = st.tnGo ?? 0;
     // The pulse: its own slow beat floating, quicker the farther it swims.
-    // ((Rig 2) its own beat quickens with its speed only up to a brisk swim; faster, each stroke carries it
-    // further, so a chase never flutters)
-    const rate = (P.hz * (1 - 0.6 * Math.max(sleep, flat * 0.5)) + Math.min((st.tnV ?? 0) / P.cycle, (P.speed * 1.5) / P.cycle) * go) * alive;
+    const rate = (P.hz * (1 - 0.6 * Math.max(sleep, flat * 0.5)) + ((st.tnV ?? 0) / P.cycle) * go) * alive;
     st.jp = ((st.jp ?? ((m.uid ?? 0) * 0.37) % 1) + rate * dt) % 1;
     const ph = st.jp;
     st.jBusy = mix(st.jBusy ?? 0, st.tnActive ? 1 : 0, Math.min(1, dt * 6));
-    const amp = bind ? 0 : (1 - 0.75 * st.jBusy) * (1 - 0.5 * flat) * alive;
+    const amp = (1 - 0.75 * st.jBusy) * (1 - 0.5 * flat) * alive;
     const p = clamp(S.pump + pulseAt(ph) * amp * 0.9, -0.6, 1.15);
     const rise = riseAt(ph);
     const bob = rise * 2.6 * amp * (1 + go * 0.4);
     const surge = (rise - 0.45) * 2 * go * amp;
-    const Bp = [S.x + surge, -(P.rim - flat * P.sink + S.lift + S.hop + bob)];
+    const B = [S.x + surge, -(P.rim - flat * P.sink + S.lift + S.hop + bob)];
     const beta = (S.pitch + go * 14) * D2R;
-    const toW = (q) => plus(Bp, turn(q, beta));
-    // The bell's bones, moved by the squeeze: the rim tips in and down, the dome up.
+    const toW = (q) => plus(B, turn(q, beta));
+    // The bell from its bones: the rim tips sweep in and down as it squeezes, the dome rising to
+    // keep its volume; relaxed, wide and low.
     const wr = B0.w * (1 - 0.26 * p);
+    const ws = B0.w * (1.02 - 0.12 * p);
     const hh = B0.h * (1 + 0.17 * p);
     const drop = 2.2 * Math.max(0, p) - 0.6 * Math.max(0, -p);
-    const B = (a.r2b = {});
-    B.bell = { at: Bp, rot: beta };
-    B.dome = { at: [0, -hh], rot: 0 };
-    B.rimN = { at: [wr, drop], rot: 0 };
-    B.rimF = { at: [-wr, drop], rot: 0 };
-    // Everything hanging under it: down, trailing behind as it swims (the water's drag), tighter as it
-    // rises, fanning a little as it relaxes; each pulse sends a ripple down them. Their swing on top is
-    // the physics'.
-    const mo = motionAt(st, 'tnB', Bp, m, a);
-    a.jMo = mo;
+    const bell = [
+      [wr, drop], [ws, -0.42 * hh], [0.62 * ws, -0.86 * hh], [0, -hh], [-0.62 * ws, -0.86 * hh], [-ws, -0.42 * hh], [-wr, drop],
+      [-0.74 * wr, -0.03 * hh + drop * 0.5], [0, -0.1 * hh], [0.74 * wr, -0.03 * hh + drop * 0.5],
+    ].map(toW);
+    const outline = loopCurve(bell, 5);
+    const mo = motionAt(st, 'tnB', B, m, a);
+    // The fringe: a soft scalloped frill under the rim, trailing a beat behind the bell.
+    const fr = (st.jFr ??= { x: 0, v: 0 });
+    if (dt > 0) {
+      fr.v += (-fr.x * 120 - fr.v * 10 + clamp(mo.ay, -900, 900) * 0.004) * dt;
+      fr.x = clamp(fr.x + fr.v * dt, -1.2, 1.6);
+    }
+    // (one soft band: its top tucked up under the rim, its hem in shallow scallops, a ripple
+    // running along it with each pulse)
+    const frill = [];
+    const lean = clamp(mo.vx * 0.004, -0.8, 0.8);
+    const M = 40;
+    for (let k = 0; k <= M; k++) {
+      const f = k / M;
+      const x = mix(-wr, wr, f) * 0.96;
+      const sag = Math.sin(Math.PI * f) * 0.45;
+      const scal = Math.abs(Math.sin(Math.PI * P.fringe * f)) ** 0.7;
+      frill.push(toW([x - lean * f, drop + 0.6 + sag + scal * 1.05 + fr.x * (0.5 + sag) + 0.28 * Math.sin(TAU * ph - f * 7)]));
+    }
+    for (let k = M; k >= 0; k--) {
+      const f = k / M;
+      frill.push(toW([mix(-wr, wr, f) * 0.9, drop - 0.9 + Math.sin(Math.PI * f) * 0.3]));
+    }
+    // Everything hanging under it: down, trailing behind as it swims, tighter as it rises,
+    // fanning a little as it relaxes; each pulse sends a ripple down them.
     const trail = clamp(mo.vx * 0.014, -0.9, 0.9);
     const rising = clamp(-mo.vy * 0.02, -1, 1);
     const fan = 1 + 0.6 * Math.max(0, -p) - 0.3 * Math.max(0, p) - 0.3 * Math.max(0, rising);
@@ -1259,14 +1226,12 @@ function jellyRig(P) {
     const slap = clamp(S.slap, 0, 1);
     const whip = clamp(S.whip, 0, 1);
     const grabP = toW([12, 13]);
-    const chains = { frill: { root: toW([0, drop]) } };
-    const sets = [];
-    const chainSet = (key, roots, nn, sg, spreadOf, opts) => roots.map((R, j) => {
+    const chainSet = (key, roots, nn, sg, Wl, spreadOf, opts) => roots.map((R, j) => {
       const spread = spreadOf(j) * D2R;
       const a0 = hang + 0.55 * beta + spread * fan;
       const hangL = Array.from({ length: nn }, (_, i) => {
         const f = i / (nn - 1);
-        return mix(a0, hang + trail + spread * 0.4, ease(f) * 0.85) + (bind ? 0 : (0.16 * amp * Math.sin(TAU * ph - i * 0.7 + j) + 0.07 * Math.sin(t * 0.7 + j * 1.9 - i * 0.4) * (1 - sleep * 0.5)) * f);
+        return mix(a0, hang + trail + spread * 0.4, ease(f) * 0.85) + (0.16 * amp * Math.sin(TAU * ph - i * 0.7 + j) + 0.07 * Math.sin(t * 0.7 + j * 1.9 - i * 0.4) * (1 - sleep * 0.5)) * f;
       });
       const streamL = prof(nn, hang + beta + spread * 0.25, 0, 0).map((v, i) => v + 0.1 * Math.sin(t * 8 - i) * (i / nn));
       const splayL = prof(nn, hang + spread * 4 + Math.sign(spread || 1) * 0.3, Math.sign(spread || 1) * 0.6, 0);
@@ -1276,11 +1241,11 @@ function jellyRig(P) {
       let others = stream + splay * (1 - stream * 0.5) + curl + extra.reduce((s, e) => s + e[1], 0);
       const norm = others > 1 ? 1 / others : 1;
       const goal = blendShapes([[hangL, Math.max(0, 1 - others)], [streamL, stream * norm], [splayL, splay * norm * (1 - stream * 0.5)], [curlL, curl * norm], ...extra.map(([L, ww]) => [L, ww * norm])]);
-      // (firmer through a move, so a flick lands on its beat; loose and trailing otherwise)
-      const busy = st.tnActive ? 0.4 : 1;
-      chains[`${key}${j}`] = { root: R, pose: goal, hold: goal.map(() => hang + trail * 0.6), mix: busy };
-      sets.push({ key: `${key}${j}`, R, goal, sg, side: spread >= 0 ? 1 : -1 });
-      return goal;
+      const mem = ((st[key] ??= [])[j] ??= []);
+      // (quicker through a move, so a flick lands on its beat; loose and trailing otherwise)
+      const q = st.tnActive ? 3 : 1;
+      const angs = chainOf(mem, goal, dt, { k: [opts.k[0] * q, opts.k[1] * q], c: [opts.c[0] * Math.sqrt(q), opts.c[1] * Math.sqrt(q)], gain: opts.gain, push: [mo.ax, mo.ay], max: 1.6, anchor: st.tnActive ? 0.45 : 0.2 });
+      return onFloor(jointsOf(R, angs, sg), Wl);
     });
     const oralRoots = OA.at.map(([x]) => toW([x, -0.12 * hh]));
     const oralOpts = (R, j, nn, sg) => {
@@ -1289,7 +1254,8 @@ function jellyRig(P) {
       if (grab > 0) out.push([anglesOf(layAlong(coilGuide(R, hang - 0.4, plus(grabP, [0, j * 0.4 - 0.6]), 2.6 + j * 0.45, j % 2 === 0), nn, sg)), grab]);
       return out;
     };
-    chainSet('oral', oralRoots, OA.n, oSeg, (j) => OA.at[j][1], oralOpts);
+    Object.assign(oralOpts, { k: [150, 70], c: [14, 8], gain: 0.05 });
+    const oral = chainSet('jOral', oralRoots, OA.n, oSeg, oW, (j) => OA.at[j][1], oralOpts);
     const fineRoots = FT.at.map(([f]) => toW([f * wr * 0.94, drop + 0.6]));
     const fineOpts = (R, j, nn, sg) => {
       const out = [];
@@ -1298,60 +1264,10 @@ function jellyRig(P) {
       if (grab > 0 && FT.at[j][0] > 0) out.push([anglesOf(layAlong(coilGuide(R, hang - 0.3, grabP, 3.6 + j * 0.3, j % 2 === 1), nn, sg)), grab * 0.8]);
       return out;
     };
-    chainSet('fine', fineRoots, FT.n, fSeg, (j) => FT.at[j][1], fineOpts);
-    LOOSE.begin(st, m, a);
-    const out = LOOSE.step(st, a, 'body', chains, { wind: m.r2wind ?? 0 });
-    // (the frill's lag: its sag under the rim)
-    a.jFrill = clamp(-(out.frill?.[1] ?? 0), -1.2, 1.6);
-    for (const { key, R, goal, sg, side } of sets) {
-      const swung = goal.map((v, i) => v + out[key][i]);
-      const isOral = key.startsWith('oral');
-      const laid = floorAngles(R, swung, sg, isOral ? oW : fW, ((st.tnFloor ??= {})[key] ??= []));
-      const j = +key.slice(isOral ? 4 : 4);
-      const root = isOral ? [OA.at[j][0], -0.12 * hh] : [FT.at[j][0] * wr * 0.94, drop + 0.6];
-      layChain(B, `${key}_`, root, beta, laid, isOral ? OL : FL);
-    }
-    a.jBell = { ph, p, wr, hh, drop, amp, grabP };
-    st.r2loose = [...LOOSE_BONES];
-  }
-
-  function skeleton(S, a, m, matOf) {
-    const t = a.t + (m.uid % 7) * 1.1;
-    const { ph, p, wr, hh, drop, grabP } = a.jBell;
-    const Mb = matOf('bell');
-    const Bp = jointOf(Mb);
-    const beta = angleOf(Mb);
-    const toW = (q) => apply(Mb, q);
-    const ws = B0.w * (1.02 - 0.12 * p);
-    // The bell from its bones: the rim tips sweep in and down as it squeezes, the dome rising to keep
-    // its volume; relaxed, wide and low.
-    const bell = [
-      [wr, drop], [ws, -0.42 * hh], [0.62 * ws, -0.86 * hh], [0, -hh], [-0.62 * ws, -0.86 * hh], [-ws, -0.42 * hh], [-wr, drop],
-      [-0.74 * wr, -0.03 * hh + drop * 0.5], [0, -0.1 * hh], [0.74 * wr, -0.03 * hh + drop * 0.5],
-    ].map(toW);
-    const outline = loopCurve(bell, 5);
-    // The fringe: a soft scalloped frill under the rim, trailing a beat behind the bell (its physics).
-    const fr = a.jFrill ?? 0;
-    const frill = [];
-    const mo = a.jMo ?? {};
-    const lean = clamp((mo.vx ?? 0) * 0.004, -0.8, 0.8);
-    const Mn = 40;
-    for (let k = 0; k <= Mn; k++) {
-      const f = k / Mn;
-      const x = mix(-wr, wr, f) * 0.96;
-      const sag = Math.sin(Math.PI * f) * 0.45;
-      const scal = Math.abs(Math.sin(Math.PI * P.fringe * f)) ** 0.7;
-      frill.push(toW([x - lean * f, drop + 0.6 + sag + scal * 1.05 + fr * (0.5 + sag) + 0.28 * Math.sin(TAU * ph - f * 7)]));
-    }
-    for (let k = Mn; k >= 0; k--) {
-      const f = k / Mn;
-      frill.push(toW([mix(-wr, wr, f) * 0.9, drop - 0.9 + Math.sin(Math.PI * f) * 0.3]));
-    }
-    const chainJ = (key, nn) => [...Array.from({ length: nn }, (_, i) => jointOf(matOf(`${key}_${i}`))), jointOf(matOf(`${key}_Tip`))];
-    const oral = OA.at.map((_, j) => chainJ(`oral${j}`, OA.n));
-    const fine = FT.at.map((_, j) => chainJ(`fine${j}`, FT.n));
+    Object.assign(fineOpts, { k: [110, 40], c: [11, 5], gain: 0.07 });
+    const fine = chainSet('jFine', fineRoots, FT.n, fSeg, fW, (j) => FT.at[j][1], fineOpts);
     const tips = fine.filter((_, j) => FT.at[j][0] > 0).map((J) => J[J.length - 1]);
-    return { B: Bp, beta, toW, wr, ws, hh, drop, outline, frill, oral, fine, grabP, tips, look: S.look, slapTip: oral[3][oral[3].length - 1], t };
+    return { B, beta, toW, wr, ws, hh, drop, outline, frill, oral, fine, grabP, tips, look: S.look, slapTip: oral[3][oral[3].length - 1] };
   }
 
   function drawFine(ctx, a, mode, far) {
@@ -1432,9 +1348,6 @@ function jellyRig(P) {
     boxW: 90,
     boxH: Math.ceil(H * 1.6),
     skeleton,
-    place,
-    BONES,
-    LOOSE_BONES,
     spot,
     still,
     seq: [['fineFar', (c, a, md) => drawFine(c, a, md, true), true], ['oralFar', (c, a, md) => drawOral(c, a, md, true)], ['oralNear', (c, a, md) => drawOral(c, a, md, false)], ['fineNear', (c, a, md) => drawFine(c, a, md, false), true], ['fringe', drawFringe], ['bell', drawBell]],
@@ -1509,35 +1422,12 @@ function starRig(P) {
     return pts;
   }
 
-  // ---------- (Rig 2) The bones ----------
-  // The middle (the root, turning whole as it rolls) and five arms, each a chain of bones out from inside
-  // the middle ('arm<p>_<i>', a tip marker 'arm<p>_Tip'). An arm's bones and physics are named for the arm
-  // itself, not for the place it's in: a fifth of a turn is the same star again, so its places are handed
-  // round as it rolls (`sOff`), and nothing ever jumps.
-  const LENS = Array.from({ length: n }, () => seg);
-  const BONES = [['star', null]];
-  for (let p = 0; p < 5; p++) {
-    for (let i = 0; i < n; i++) BONES.push([`arm${p}_${i}`, i ? `arm${p}_${i - 1}` : 'star']);
-    BONES.push([`arm${p}_Tip`, `arm${p}_${n - 1}`]);
-  }
-  // The physics: each arm a firm loose chain (its tips stir as it steps and stops), held exactly where a
-  // foot is planted, and quiet while it spins (a spin is the whole star turning, never its arms dragged).
-  const PH = { body: {} };
-  for (let p = 0; p < 5; p++) PH.body[`arm${p}`] = { segs: LENS, strength: 300, damping: 24, inertia: 0.012, react: LENS.map((_, i) => 1 + (2 * i) / (n - 1)), limit: 0.6, wind: 0.2 };
-  const LOOSE = makeLoose(PH);
-  const LOOSE_BONES = new Set(BONES.map(([b]) => b).filter((b) => b.startsWith('arm')));
-  // (the grab: the top and front arms reach for the point by IK (FABRIK, each joint kept within its
-  // bend), then curl round it)
-  const GRAB_LIM = LENS.map(() => 1.1);
-
-  function place(S, a, m, matOf) {
+  function skeleton(S, a, m) {
     const st = a.mo.rig;
     const dt = Math.min(0.05, Math.max(0, a.dt ?? 0));
     const t = a.t + (m.uid % 7) * 1.1;
-    const bind = Boolean(a.tnBind);
-    const w = bind ? 0 : a.walkW ?? 0;
+    const w = a.walkW ?? 0;
     const u = st.tnU ?? 0;
-    const RS = reach * (st.tnStretch ?? 1);
     const flat = clamp(S.flat, 0, 1);
     const curl = clamp(S.curl, 0, 1);
     const sleep = clamp(S.sleep, 0, 1);
@@ -1547,7 +1437,7 @@ function starRig(P) {
     // Cartwheeling when it goes fast: its turn from the distance rolled; slowing, it settles back
     // onto the nearest pair of arms.
     const v = st.tnV ?? 0;
-    const wheelGoal = a.moving && m.hp > 0 && !bind ? clamp((v - P.speed * 1.5) / (P.speed * 0.5), 0, 1) : 0;
+    const wheelGoal = a.moving && m.hp > 0 ? clamp((v - P.speed * 1.5) / (P.speed * 0.5), 0, 1) : 0;
     st.sWG = mix(st.sWG ?? 0, wheelGoal, Math.min(1, dt * 5));
     const wheel = st.sWG;
     st.sWh = (st.sWh ?? 0) + ((v * dt) / Reff) * wheel;
@@ -1557,11 +1447,14 @@ function starRig(P) {
       st.sWh -= nW * FIFTH;
       st.sWrap = (st.sWrap ?? 0) - nW;
     }
-    // (turned back a whole fifth: the same star, each arm now in its neighbour's place; the places are
-    // handed round, the arms themselves go on as they were)
-    if (st.sWrap) st.sOff = ((((st.sOff ?? 0) + st.sWrap) % 5) + 5) % 5;
+    // (turned back a whole fifth: the same star, each arm now in its neighbour's place; its springs
+    // handed over with it)
+    if (st.sWrap && st.sArms) {
+      const j = st.sWrap;
+      const old = st.sArms;
+      st.sArms = old.map((_, k) => (old[(((k + j) % 5) + 5) % 5] ?? []).map((q) => ({ x: q.x - j * FIFTH, v: q.v })));
+    }
     st.sWrap = 0;
-    const off = st.sOff ?? 0;
     const free = clamp(Math.max(S.free, wheel), 0, 1);
     const walk = w * (1 - wheel);
     // The tiptoe walk: up a little over each foot as it takes the weight, leaning onto it, the side
@@ -1573,18 +1466,11 @@ function starRig(P) {
     const lean = (S.tilt + rockD) * D2R;
     const standH = mix(P.stand - crouch * 4.2 + raise * 0.8, P.flatStand, Math.max(flat, curl * 0.6));
     const air = clamp(S.hop / 4, 0, 1);
-    const O = [S.x, -(standH + bob + S.lift + S.hop)];
-    const breath = bind ? 0 : Math.sin(t * 1.3);
+    let O = [S.x, -(standH + bob + S.lift + S.hop)];
+    const breath = Math.sin(t * 1.3);
     const look = S.look;
     const lr = st.tnRoll?.v ?? 0;
-    const grabP = plus(O, turn([17, -9], lean));
-    const grab = clamp(S.grab, 0, 1);
-    const chains = {};
     const arms = [];
-    // (how fast it's turning: the arms' physics shown less the faster it spins)
-    const spin = Math.abs(wrapPi(roll - (st.sRollPrev ?? roll))) / Math.max(1e-3, dt);
-    st.sRollPrev = roll;
-    const calmSpin = 1 - 0.9 * clamp(spin / 6, 0, 1);
     for (let k = 0; k < 5; k++) {
       const phi = SLOT[k] + roll;
       // its role from where it points now: a share of each of the two nearest places
@@ -1592,8 +1478,8 @@ function starRig(P) {
       const alpha = phi + lean;
       const R = plus(O, times(unit(alpha), A.r0));
       // [turn at the root, bend along it, tip curl] in degrees, per role, standing
-      const idle = bind ? 0 : 3 * Math.sin(t * 0.9 + k * 1.3) * (1 - walk);
-      const tipIdle = bind ? 0 : 10 * Math.sin(t * 0.6 + k * 2.1) * (1 - walk);
+      const idle = 3 * Math.sin(t * 0.9 + k * 1.3) * (1 - walk);
+      const tipIdle = 10 * Math.sin(t * 0.6 + k * 2.1) * (1 - walk);
       const prm = [
         [3 + look * 4 + idle - sleep * 22, 4 + breath - sleep * 34, tipIdle * 0.5 - sleep * 40],
         [6 - raise * 40 + swing + idle - splay * 38 + flat * 22 - sleep * 6, 10 - raise * 22 + flat * 14 + sleep * 4, 10 + tipIdle + sleep * 26],
@@ -1610,7 +1496,7 @@ function starRig(P) {
         let q = prm[r];
         if (!q) {
           // a "foot": its tip reaching a planted spot on the floor (stepping as it walks; tucked
-          // up under it in the air), the arm one smooth arc out to it, bowed outward (an arc's IK)
+          // up under it in the air), the arm one smooth arc out to it, bowed outward
           const front = r === 2;
           const sgn = front ? 1 : -1;
           const qq = (((u + (front ? 0 : 0.5)) % 1) + 1) % 1;
@@ -1618,10 +1504,10 @@ function starRig(P) {
           let lift = 0;
           let curlT = 0;
           let down = 1;
-          if (qq < P.duty) dx = RS * (1 - 2 * (qq / P.duty));
+          if (qq < P.duty) dx = reach * (1 - 2 * (qq / P.duty));
           else {
             const vv = (qq - P.duty) / (1 - P.duty);
-            dx = -RS + 2 * RS * ease(vv);
+            dx = -reach + 2 * reach * ease(vv);
             lift = P.lift * Math.sin(Math.PI * vv);
             curlT = Math.sin(Math.PI * vv);
             down = 0;
@@ -1636,7 +1522,7 @@ function starRig(P) {
         bend += q[1] * roleW[r];
         tip += q[2] * roleW[r];
       }
-      // moves on the front arm (slap), then curled up, then loose
+      // moves on the front arm (slap; with the top arm, grab), then curled up, then loose
       const fW = roleW[1];
       const tW = roleW[0];
       const to = (q, k2) => {
@@ -1647,59 +1533,30 @@ function starRig(P) {
       };
       const whip = clamp(S.whip, 0, 1);
       to([mix(-112, 42, whip), mix(-36, 52, whip), mix(-20, 30, whip)], clamp(S.slap, 0, 1) * fW);
+      const sq = 1 + 0.18 * clamp(S.squeeze, 0, 1);
+      to([62, 96 * sq, 70 * sq], clamp(S.grab, 0, 1) * tW);
+      to([-14, -118 * sq, -70 * sq], clamp(S.grab, 0, 1) * fW);
       to([0, 100, 130], curl);
       to([0, clamp(-lr * 22, -28, 28), 0], free);
-      let goal = Array.from({ length: n }, (_, i) => {
+      const goal = Array.from({ length: n }, (_, i) => {
         const f = (i + 0.5) / n;
         return alpha + (d0 + bend * f + tip * Math.max(0, (f - 0.5) / 0.5) ** 2) * D2R;
       });
-      // The grab: as the top arm, and as the front arm, it reaches its tip for the point (IK), then
-      // wraps round it (over the top, or under from the front), shared by how much of each role it has.
-      if (grab > 0.001 && tW + fW > 0.001) {
-        const sq = 1 + 0.18 * clamp(S.squeeze, 0, 1);
-        const pts = [R];
-        for (const g of goal) pts.push(plus(pts[pts.length - 1], times(unit(g), seg)));
-        for (const [side, rw] of [[1, tW], [-1, fW]]) {
-          if (!(rw > 0.001)) continue;
-          const target = plus(grabP, [side > 0 ? -1.5 : 1.2, side > 0 ? -1.8 : 1.8]);
-          const reached = anglesOf(fabrik(pts, LENS, target, { iters: 12, limits: GRAB_LIM }));
-          const hug = reached.map((g, i) => g + side * (0.55 * sq) * Math.max(0, (i - 1) / (n - 2)) ** 1.4);
-          goal = goal.map((g, i) => g + wrapPi(hug[i] - g) * grab * rw);
-        }
-      }
       const pinK = legPin * (1 - free) * (1 - curl);
-      const id = (k + off) % 5;
-      chains[`arm${id}`] = { root: R, pose: goal, mix: goal.map(() => (1 - pinK) * calmSpin) };
-      arms.push({ k, id, R, goal, first: goal[0] });
+      const mem = ((st.sArms ??= [])[k] ??= []);
+      // (its springs turn with the star: a spin is the whole star turning, never the arms dragged)
+      const angs = chainOf(mem, goal.map((g) => g - roll), dt, { k: [300, 170], c: [24, 14], gain: 0.03, push: [0, 0], pin: goal.map(() => pinK), max: 1.2 }).map((g) => g + roll);
+      arms.push({ J: jointsOf(R, angs, seg), first: angs[0] });
     }
-    LOOSE.begin(st, m, a);
-    const out = LOOSE.step(st, a, 'body', chains, { wind: m.r2wind ?? 0 });
     // Never through the floor; curled up, settled or rolling, down onto it.
-    for (const r of arms) {
-      r.angs = r.goal.map((g, i) => g + out[`arm${r.id}`][i]);
-      r.J = jointsOf(r.R, r.angs, seg);
-    }
     let low = -Infinity;
     for (const { J } of arms) for (let i = 1; i < J.length; i++) low = Math.max(low, J[i][1] + W[i] / 2);
     const settle = Math.max(wheel, curl, flat * 0.6) * (1 - air);
     const dy = low > 0 ? -low : settle > 0 ? -low * settle : 0;
-    const rot = roll + lean;
-    const B = (a.r2b = {});
-    B.star = { at: plus(O, [0, dy]), rot };
-    for (const r of arms) layChain(B, `arm${r.id}_`, times(unit(SLOT[r.k]), A.r0), rot, r.angs, LENS);
-    a.sOrder = arms.map((r) => r.id);
-    a.sGrab = plus(grabP, [0, dy]);
-    st.r2loose = [...LOOSE_BONES];
-  }
-
-  function skeleton(S, a, m, matOf) {
-    const Ms = matOf('star');
-    const O = jointOf(Ms);
-    const rot = angleOf(Ms);
-    const arms = a.sOrder.map((id) => {
-      const J = [...Array.from({ length: n }, (_, i) => jointOf(matOf(`arm${id}_${i}`))), jointOf(matOf(`arm${id}_Tip`))];
-      return { J, first: angleOf(matOf(`arm${id}_0`)) };
-    });
+    if (dy) {
+      O = plus(O, [0, dy]);
+      for (const r of arms) r.J = r.J.map((p) => plus(p, [0, dy]));
+    }
     // The one shape: each arm out and back, the soft web between each two.
     const ring = [];
     for (let k = 0; k < 5; k++) {
@@ -1710,7 +1567,7 @@ function starRig(P) {
       ring.push(plus(O, times(unit(A0.first + gap / 2), P.crotch)));
     }
     const outline = loopCurve(ring, 3);
-    return { O, rot, arms, outline, look: S.look, front: arms.reduce((b, r) => (r.J[n][0] > b[0] ? r.J[n] : b), [-1e9, 0]), grabP: a.sGrab };
+    return { O, rot: roll + lean, arms, outline, look, front: arms.reduce((b, r) => (r.J[n][0] > b[0] ? r.J[n] : b), [-1e9, 0]), grabP: plus(O, turn([17, -9], lean)) };
   }
   function drawStar(ctx, a, mode) {
     const sk = a.tk;
@@ -1758,9 +1615,6 @@ function starRig(P) {
     boxW: 100,
     boxH: Math.ceil(H * 1.6),
     skeleton,
-    place,
-    BONES,
-    LOOSE_BONES,
     spot,
     still,
     seq: [['star', drawStar]],
@@ -1952,13 +1806,11 @@ function tentacleRig(kind) {
     if (m.hp > 0 && gl >= 0 && gl < moveLen(table[pleased])) return [table[pleased], gl, 1];
     return [null, 0, 0];
   }
-  // ((Rig 2) the bones first (no picture of their own: makeRig places them, the skin reads them), then the
-  // skin's two passes)
-  const parts = K.BONES.map(([nm, par]) => bone(nm, par));
+  const parts = [];
   for (const mode of ['line', 'fill']) {
     for (const [name, fn, fillOnly] of K.seq) {
       if (fillOnly && mode === 'line') continue;
-      parts.push({ name: `skin:${name}~${mode}`, parent: null, at: () => [0, 0], pivot: [0, 0], s: BLANK, paint: (ctx, a) => a.tk && fn(ctx, a, mode) });
+      parts.push({ name: `${name}~${mode}`, parent: null, at: () => [0, 0], pivot: [0, 0], s: BLANK, paint: (ctx, a) => fn(ctx, a, mode) });
     }
   }
   const soft = ['look', 'tilt'];
@@ -1983,24 +1835,10 @@ function tentacleRig(kind) {
       const raw = Math.min(400, Math.abs(odo - (st.tnOdo ?? odo)) / dt);
       st.tnOdo = odo;
       st.tnV = mix(st.tnV ?? 0, raw, Math.min(1, dt * 5));
-      // ((Rig 2) the crawl quickens with its speed only up to a brisk pace (1.35 times its own); faster, each
-      // stride grows instead (`tnStretch`, up to a third longer: past that a planted arm slips a little rather
-      // than reach back past its own root), so no step is rushed)
-      const rate = st.tnV / K.cycle;
-      const cap = (K.speed * 1.35) / K.cycle;
-      st.tnU = ((st.tnU ?? 0) + Math.min(rate, cap) * (a.dt ?? 0)) % 1;
-      st.tnStretch = clamp(rate / cap, 1, 1.35);
+      st.tnU = ((st.tnU ?? 0) + (st.tnV / K.cycle) * (a.dt ?? 0)) % 1;
       // (a floater is always "moving" to the game: how much it is swimming comes from its speed)
       st.tnGo = mix(st.tnGo ?? 0, clamp(st.tnV / (K.speed * 0.5), 0, 1), Math.min(1, dt * 4));
       const w = K.fly ? st.tnGo : (a.walkW ?? 0);
-      // ((Rig 2) the bind pose: every bone at its zero, nothing moving but the physics settling; for
-      // checking the rig, never played)
-      a.tnBind = m.pose === 'bind';
-      if (a.tnBind) {
-        st.tnActive = false;
-        a.tnMove = null;
-        return zero();
-      }
       const base = K.base(t, m, a, w);
       const [mv, mt, anticW] = moveNow(m, a, st);
       base.x /= K.H;
@@ -2029,19 +1867,12 @@ function tentacleRig(kind) {
       res.hop = out.hop * K.H;
       return res;
     },
-    // ((Rig 2) each frame the bones are posed and their physics stepped first, then the shape is read off
-    // them, so the skin follows the bones)
-    under: (ctx, m, a, S, matOf) => {
+    under: (ctx, m, a, S) => {
       a.mo.rig ??= {};
-      K.place(S, a, m, matOf);
-      a.tk = K.skeleton(S, a, m, matOf);
+      a.tk = K.skeleton(S, a, m);
     },
     parts,
-    fx: (ctx, m, a, S, matOf) => {
-      drawFx(ctx, K, a);
-      // ((Rig 2) dev only: the bones over the body, the loose ones in teal)
-      if (m.r2show) drawBones(ctx, matOf, K.BONES, K.LOOSE_BONES, Math.max(0.3, K.H * 0.016));
-    },
+    fx: (ctx, m, a) => drawFx(ctx, K, a),
   });
   // (a still for the Monster Book: the body plain)
   const still = () => ({ w: K.boxW, h: K.boxH, res: 3, shapes: K.still(K.boxW, K.boxH) });
@@ -2054,6 +1885,4 @@ for (const kind of TENTACLE_KINDS) {
   const { rig, still, K } = tentacleRig(kind);
   TENTACLE_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: K.cycle, atkMs: [110, 180, 340, 240], draw: still, rig };
   TENTACLE_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: K.w, h: K.h, speed: K.speed, hp: 100, fight: { windup: 0.5 }, bodyH: K.H, beast: true, moves: TENTACLE_PRESETS[kind].moves, ...(K.fly ? { fly: true } : {}) };
-  // ((control rigs) the studio's slider control rig (tools/studio/core/ctrlchan.js), for a base with no other control rig)
-  TENTACLE_ARTS[`blank_${kind}`].r2 ??= { chans: { def: TENTACLE_DEFS[kind] } };
 }

@@ -1512,7 +1512,7 @@ export const HOLLOW_RADIO = {
   'enter:hollow2': ["Lady Chanterelle's kitchen garden. Wipe your paws. She WILL notice.", 'She lays tea for two every afternoon. Nobody has ever come for the second cup.'],
   'enter:hollow3': ['Her tossing in her sleep caught the little Sprouts in bramble. Untangle them and they will cheer you on!', 'Follow the mugwort leaves down. The spore pools at the bottom lift you back up.'],
   'enter:hollow4': ["Warden Nightquill's watch loft. She's kept the night watch up here longer than anyone remembers.", "Mind her curfew: when the lights go out, get under a lantern!"],
-  'enter:hollow5': ['Her heart is through that big door at the top. When she breathes in, the sap rises: climb!', 'The moss-stone guardians keep the acorn keys in their balls. Take them, gently.'],
+  'enter:hollow5': ['Her heart is through that big door at the top. When she breathes in, the sap rises: climb!', 'Cobnut the squirrel keeps the acorn keys on his belt. Bonk him, gently.'],
   'enter:hollow6': ['This is it. The Heart of the Hollow. Mother Alder is just... tired. Be kind, be strong.'],
   'clear:hollow1': ['Lovely light! On you go.', 'The entrance glows again. Well done.'],
   'clear:hollow2': ["The garden's quiet. She'll forgive you, once she's re-sorted every bed. Twice."],

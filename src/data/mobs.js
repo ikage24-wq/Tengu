@@ -298,30 +298,53 @@ export const MOBS = {
   // Rootwood Hollow (the Lv 10 dungeon). In a dungeon monsters don't hurt on touch: they swing at
   // whoever they're angriest at (`fight`: every seconds, reach px, wind-up seconds; ranged ones
   // spit from `range` away). Bosses add their own moves (`mech`, see world/dungeon.js).
-  rootling: mob({
-    id: 'rootling', name: 'Root Imp', level: 10, hp: 300, atk: 36, def: 8, acc: 30, eva: 3, exp: 130, gold: [3, 7],
-    // (Plotter the garden crab since 2026-11-25, on the crab base (render/rootimp/). Speed 20 with no
-    // 'dart': its own sideways scuttle, each step from the distance walked on an 11 px stride, its
-    // feet planted; about one step a second each foot as it potters about a room, three chasing.
-    // Moves: Snip, Prune Prune; its burrow digs in backwards, only its garden gliding over the floor.)
-    speed: 20, w: 34, h: 29, art: 'rootling', moves: ['snip', 'prune'], drops: [{ id: 'oak_log', chance: 0.4 }, { id: 'hollow_acorn', chance: 0.12 }],
-    fight: { every: 1.5, reach: 28, windup: 0.35, move: { kind: 'burrow', every: 9, first: 2.2, warn: 0.8, w: 48, mul: 1.5 } },
+  // Tansy the Ermine Apprentice (2026-12-01, Lady Chanterelle's minion in the Canopy Door, render/tansy/): her
+  // white ermine forager-in-training, on its own copy of the creature base. Quick on its feet (30). Moves: Trowel
+  // Poke and Tail Flick in turn.
+  tansy: mob({
+    id: 'tansy', name: 'Ermine Apprentice', level: 10, hp: 300, atk: 36, def: 8, acc: 30, eva: 4, exp: 130, gold: [3, 7],
+    speed: 30, rest: [8, 13], w: 26, h: 38, art: 'tansy', moves: ['daggerStab', 'tailWhip'], drops: [{ id: 'mushcap', chance: 0.35 }, { id: 'hollow_acorn', chance: 0.12 }],
+    fight: { every: 1.5, reach: 26, windup: 0.35 },
   }),
-  sporecap: mob({
-    id: 'sporecap', name: 'Myconid Shaman', level: 10, hp: 240, atk: 30, def: 5, acc: 30, eva: 2, exp: 120, gold: [3, 7],
-    // (Jaxby the blue jay since 2026-11-26, on the bird base (render/shaman/). Speed 28, its own hop,
-    // each hop from the distance walked. Moves: Acorn Flick from afar (its shot an acorn), Peck up
-    // close; its own move, Feather Flurry, lands blue and white feathers on its target's spot.)
-    speed: 28, w: 40, h: 38, art: 'sporecap', moves: ['flick', 'peck'], drops: [{ id: 'mushcap', chance: 0.4 }, { id: 'hollow_acorn', chance: 0.08 }],
-    fight: { every: 2.2, reach: 26, windup: 0.5, range: 170, shot: 'acorn', move: { kind: 'cloud', every: 11, first: 2.6, warn: 1.6, w: 70, mul: 1.4, look: 'feathers' } },
+  // Rufus the Toadstool (2026-12-01, Lady Chanterelle's minion in the Canopy Door, render/rufus/): a grumpy little
+  // toadstool on its own copy of the veggie base (its mushroom), a slow waddle. Moves: Spore Puff from afar (its shot
+  // a little cloud of golden spores) and Cap Bonk up close, in turn.
+  rufus: mob({
+    id: 'rufus', name: 'Toadstool', level: 10, hp: 260, atk: 32, def: 6, acc: 30, eva: 2, exp: 125, gold: [3, 7],
+    speed: 14, rest: [9, 14], w: 26, h: 36, art: 'rufus', moves: ['spore', 'bonk'], drops: [{ id: 'mushcap', chance: 0.45 }, { id: 'hollow_acorn', chance: 0.1 }],
+    fight: { every: 2.2, reach: 26, windup: 0.5, range: 160, shot: 'spore' },
   }),
-  thornback: mob({
-    id: 'thornback', name: 'Bramble Bear', level: 12, hp: 900, atk: 52, def: 14, acc: 34, eva: 3, exp: 420, gold: [5, 13],
-    // (Varro the moss-stone guardian since 2026-11-26, on the dog base (render/thornback/). Speed 27,
-    // the base's own walk, each step from the distance walked, its ball dribbled by the same distance.
-    // Moves: Stone Paw and Mane Butt in turn; its own move, Temple Ball, rides its ball along the floor.)
-    speed: 27, w: 54, h: 48, art: 'thornback', moves: ['pound', 'butt'], drops: [{ id: 'hollow_acorn', chance: 0.4 }, { id: 'bramble_claw', chance: 0.4 }, { id: 'silkmoss', chance: 0.08 }],
-    fight: { every: 1.8, reach: 32, windup: 0.45, move: { kind: 'roll', every: 10, first: 3, warn: 0.9, dist: 200, speed: 260, mul: 1.6 } },
+  // Dudley the Bell Cub (2026-12-01, Warden Nightquill's minion in the Bramble Tunnels, render/dudley/): his
+  // little night watchman, a tiger cub with a bell on his tail, on its own copy of the cat base. Moves: Nip (a quick bite) and Bell Bonk
+  // (his tail whipped over, its bell clonked down on you), in turn.
+  dudley: mob({
+    id: 'dudley', name: 'Bell Cub', level: 11, hp: 320, atk: 38, def: 9, acc: 32, eva: 5, exp: 140, gold: [3, 8],
+    speed: 24, rest: [8, 13], w: 32, h: 30, art: 'dudley', moves: ['bite', 'swipe'], drops: [{ id: 'hollow_acorn', chance: 0.14 }, { id: 'oak_log', chance: 0.3 }],
+    fight: { every: 1.6, reach: 28, windup: 0.4 },
+  }),
+  // Wicket the Watch Bat (2026-12-01, Warden Nightquill's minion in the Bramble Tunnels, render/wicket/): his
+  // look-out, a small caramel bat on its own copy of the bird base, always on the wing. Moves: Ping from afar (its
+  // shot soft rings of sound) and Nibble up close, in turn.
+  wicket: mob({
+    id: 'wicket', name: 'Watch Bat', level: 11, hp: 260, atk: 34, def: 6, acc: 34, eva: 8, exp: 135, gold: [3, 8],
+    speed: 26, rest: [8, 13], w: 26, h: 30, art: 'wicket', moves: ['call', 'peck'], drops: [{ id: 'hollow_acorn', chance: 0.12 }, { id: 'mushcap', chance: 0.3 }],
+    fight: { every: 2.1, reach: 26, windup: 0.45, range: 150, shot: 'ping' },
+  }),
+  // Cobnut the Acorn Keykeeper (2026-12-01, Mother Alder's minion in the Root Gate, render/cobnut/): the keeper of
+  // the Root Gate's keys, a plump squirrel on its own copy of the rodent base. Moves: Acorn Bonk (the acorn brought
+  // down on you) and Tail Swat, in turn.
+  cobnut: mob({
+    id: 'cobnut', name: 'Acorn Keykeeper', level: 12, hp: 340, atk: 40, def: 10, acc: 34, eva: 6, exp: 150, gold: [4, 8],
+    speed: 24, rest: [8, 13], w: 28, h: 30, art: 'cobnut', moves: ['bite', 'tailWhip'], drops: [{ id: 'hollow_acorn', chance: 0.3 }, { id: 'oak_log', chance: 0.25 }, { id: 'bramble_claw', chance: 0.2 }, { id: 'silkmoss', chance: 0.05 }],
+    fight: { every: 1.6, reach: 28, windup: 0.4 },
+  }),
+  // Lucette the Lullaby Firefly (2026-12-01, Mother Alder's minion in the Root Gate, render/lucette/): her sleepy
+  // night-light, a firefly on its own copy of the bug base (its bee), always on the wing. Moves: Glow Seed from afar
+  // (its shot a seed of warm light) and Bump up close, in turn.
+  lucette: mob({
+    id: 'lucette', name: 'Lullaby Firefly', level: 12, hp: 280, atk: 36, def: 7, acc: 34, eva: 8, exp: 145, gold: [4, 8],
+    speed: 24, rest: [8, 13], w: 26, h: 30, art: 'lucette', moves: ['pollen', 'sting'], drops: [{ id: 'mushcap', chance: 0.3 }, { id: 'hollow_acorn', chance: 0.12 }],
+    fight: { every: 2.1, reach: 26, windup: 0.45, range: 150, shot: 'glowseed' },
   }),
   sapling: mob({
     id: 'sapling', name: 'Root Tendril', level: 12, hp: 700, atk: 0, def: 10, acc: 0, eva: 0, exp: 160, gold: [1, 3],

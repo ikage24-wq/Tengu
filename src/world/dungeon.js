@@ -1688,7 +1688,7 @@ function wipe(world, group) {
   world.log('Your group wiped. Everyone regroups at the start of the room.', '#ffb3c6');
 }
 
-// A monster down: thornbacks in the Root Gate drop their keys.
+// A monster down: the Cobnuts in the Root Gate drop their acorn keys.
 export function onMobKilled(world, m) {
   const run = world.dungeon;
   if (!run) return;

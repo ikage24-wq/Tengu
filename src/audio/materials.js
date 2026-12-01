@@ -2,9 +2,9 @@
 // crystal rings, bone and armour clank, wood knocks, slime squelches, a spirit whooshes. Anything
 // not listed is flesh and fur, which the blow's own punch already covers.
 export const MATERIAL = {
-  gloombat: 'matStone', thornback: 'matStone',
+  gloombat: 'matStone',
   crystalslime: 'matCrystal',
-  boneknight: 'matArmor', scorpip: 'matArmor', rootling: 'matArmor',
+  boneknight: 'matArmor', scorpip: 'matArmor',
   sproutling: 'matWood', leafling: 'matWood', sapling: 'matWood', gnarlroot: 'matWood', alder: 'matWood', pumpgob: 'matWood',
   puffle: 'matSlime', snailbun: 'matSlime',
 };

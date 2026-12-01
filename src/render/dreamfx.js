@@ -16,6 +16,9 @@ import { glowDisc } from './mobfx.js';
 import { STORM_FX, STORM_HOLD } from './stormfx.js';
 import { SHAMAN_FX, SHAMAN_HOLD, shamanShot } from './shaman/fx.js';
 import { sugarShot } from './teahatter/index.js';
+import { sporeShot } from './rufus/shot.js';
+import { pingShot } from './wicket/shot.js';
+import { glowSeedShot } from './lucette/shot.js';
 import { bubbleRingShot } from './beluga/index.js';
 import { paperBoatShot } from './axolotl/index.js';
 import { starGlintShot } from './constellation/shot.js';
@@ -875,6 +878,12 @@ export function dreamShot(ctx, shot, x, y, p, d) {
   if (shamanShot(ctx, shot, x, y, p, d)) return true;
   // (the Teacup Hermit's sugar cube: render/teahatter/)
   if (sugarShot(ctx, shot, x, y, p, d)) return true;
+  // (Rufus the Toadstool's spore puff: render/rufus/)
+  if (sporeShot(ctx, shot, x, y, p, d)) return true;
+  // (Wicket the Watch Bat's ping: render/wicket/)
+  if (pingShot(ctx, shot, x, y, p, d)) return true;
+  // (Lucette the Lullaby Firefly's glow seed: render/lucette/)
+  if (glowSeedShot(ctx, shot, x, y, p, d)) return true;
   // (the Beluga Lifeguard's rescue ring: render/beluga/)
   if (bubbleRingShot(ctx, shot, x, y, p, d)) return true;
   // (the Axolotl Librarian's paper boat: render/axolotl/)

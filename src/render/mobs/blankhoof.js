@@ -33,18 +33,11 @@
 // ground, nibbling), lie (legs folded under, front end first), sleep (lying, the chin on the ground);
 // a nap habit sleeps. Standing about: breathing, glances, ear flicks, a tail swish, weight shifts,
 // now and then a head toss or pawing the ground.
-// Rig 2 (2026-11-30, docs/rigging.md sections 2, 3, 9b, 11): a real skeleton now (render/rig2/quadrig.js): the
-// pelvis, loin and ribs, two neck bones, the skull turning about its base behind the ears, the kid's horn nubs on it, each leg's
-// shoulder blade (fore), three bones and its pastern and hoof, placed by IK where the gait or the pose puts the foot (the
-// foot rolling over its toe as it lifts), the tail and the ears swinging on the physics clock; the drawing reads its
-// shapes off the bones. m.pose = 'bind' shows the rest pose the bones are placed on (standing square); m.r2show
-// draws the bones.
 
-import { makeRig, clamp, TAU } from '../rig2/makerig.js';
+import { makeRig, clamp, TAU } from './rig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { OUTLINE, sprite } from '../pixel.js';
-import { quadRig, NECK_BIND, heldLegs, quadCtrlInfo } from '../rig2/quadrig.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299' };
@@ -499,55 +492,29 @@ function hoofRig(kind) {
     }
     return { dx, lift, a3, fr, s: -1, v };
   }
-  // ((Rig 2) The bones, docs/rigging.md sections 2, 3, 9b and 11: rig2/quadrig.js. The pelvis at the hip joints'
-  // centre, the loin from the lumbosacral joint, the withers' bone (the ribs) from the middle of the back, where the
-  // loin and the withers meet; the neck's two bones from its root inside the chest to the skull's base, under and
-  // behind the ears; each foreleg's shoulder blade on the ribs; each leg's three bones (upper arm or thigh, forearm
-  // or gaskin, cannon) and the pastern and hoof below the fetlock, the hoof rolling over its toe or its heel; the
-  // tail rooted inside the rump; the ears rooted inside the head; the kid's horn nubs rigid on it.)
-  const hipC = [P.hind.top[0] + P.far[0] / 2, P.hind.top[1] + P.far[1] / 2];
-  const topYF = Math.min(...P.body.filter((p) => p[0] > 0).map((p) => p[1]));
-  const tailIn = (() => {
-    const [rx, ry] = P.tail.root;
-    const d = Math.hypot(hipC[0] - rx, hipC[1] - ry) || 1;
-    return [rx + ((hipC[0] - rx) / d) * 2.2, ry + ((hipC[1] - ry) / d) * 2.2];
-  })();
-  const EA0 = P.ears;
-  const floppy = EA0.kind !== 'point';
-  const earBone = (root) => ({ root, len: sc(EA0.len), dir: 0 });
-  const Q = quadRig({
-    sc,
-    hb,
-    waistK: (x) => waist(x / s),
-    hip: hipC,
-    loin: [hipC[0] * 0.72, hipC[1] - 1.2],
-    legs: LEGS,
-    scap: { len: (P.fore.top[1] - topYF) * 0.55, ang: 62 },
-    neck: { base: P.neck.base, len: P.neck.len, ang: P.neck.ang },
-    skullBase: [-P.head.skull[2] * 0.45, P.head.skull[3] * 0.3],
-    jaw: null,
-    horns: P.horns ? { N: { root: P.horns.near, ang: P.horns.ang }, F: { root: P.horns.far, ang: P.horns.ang - 6 } } : null,
-    tail: { base: tailIn, root: P.tail.root, segs: P.tail.segs.map(sc) },
-    ears: { N: earBone(EA0.near), F: earBone(EA0.far) },
-    // (the tail's short pieces: little of the body's bob feeds in (a lamb's stub a touch more, so it wiggles), a
-    // firm, well-damped pull back to the pose; a flap or a drooping leaf of an ear swings, a pointed one only
-    // stirs; the foal's mane ridge a soft mass that lags the bob a touch)
-    phys: {
-      tail: { strength: 150, damping: 16, inertia: P.tail.kind === 'stub' ? 0.22 : 0.12, limit: 0.5, react: [1, 1.15, 1.3, 1.45], wind: 0.3 },
-      ear: floppy ? { strength: 170, damping: 17, inertia: 0.4, limit: 0.4, wind: 0.3 } : { strength: 340, damping: 19, inertia: 0.3, limit: 0.25, wind: 0.15 },
-      ...(P.neck.mane ? { mane: { strength: 260, damping: 16, inertia: 0.05, limit: 1.2 } } : {}),
-    },
-  });
+  // The leg's bones reaching a fetlock at `F` from its top joint T, the cannon at slant a3: the knee
+  // (the hock) first, then the upper two bones to it, the elbow bending back and the stifle forward.
+  function reachTo(L, T, F, a3) {
+    const [l1, l2, l3] = L.lens;
+    const J2t = [F[0] - Math.sin(a3) * l3, F[1] - Math.cos(a3) * l3];
+    const gx = J2t[0] - T[0];
+    const gy = J2t[1] - T[1];
+    const d0 = Math.hypot(gx, gy) || 1;
+    const d = clamp(d0, Math.abs(l1 - l2) + 0.3, l1 + l2 - 0.01);
+    const phi = Math.atan2(gy, gx);
+    const bend = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
+    const ka = phi + (L.hind ? -bend : bend);
+    const J1 = plus(T, [Math.cos(ka) * l1, Math.sin(ka) * l1]);
+    const J2 = plus(T, [(gx / d0) * d, (gy / d0) * d]);
+    const Pf = [J2[0] + Math.sin(a3) * l3, J2[1] + Math.cos(a3) * l3];
+    return { T, J1, J2, P: Pf, up: Math.atan2(J1[1] - T[1], J1[0] - T[0]) };
+  }
 
-  // ---------- The pose this frame ----------
-  // Worked out from the channels (rig space: feet at 0, 0, y down): where the back goes and how its two bones turn,
-  // where each fetlock goes and how its cannon slants and its hoof rolls, the neck's and the head's angles, the
-  // ears' and the tail's pose before their swing. (Rig 2) The bones are placed from it (rig2/quadrig.js) and the
-  // drawing reads its shapes back off them (skinOf).
-  function posed(S, a, bind = false) {
+  // ---------- The skeleton this frame ----------
+  function skeleton(S, a) {
     const st = a.mo.rig;
     const t = a.t;
-    const w = bind ? 0 : a.walkW ?? 0;
+    const w = a.walkW ?? 0;
     const u = st.hfU ?? 0;
     const trot = st.hfTrot ?? 0;
     const run = st.hfRun ?? 0;
@@ -583,9 +550,8 @@ function hoofRig(kind) {
         withers = Math.max(withers, Math.sin(Math.PI * g.s) * wt);
       }
     }
-    // ((Rig 2) eased the same at any frame rate)
     const sm = (st.hfSink ??= { f: 0, h: 0 });
-    const kf = dt > 0 ? 1 - Math.exp(-dt * 18) : 1;
+    const kf = dt > 0 ? Math.min(1, dt * 18) : 1;
     if (fD > 0) sm.f = lerp(sm.f, fN / fD, kf);
     if (hD > 0) sm.h = lerp(sm.h, hN / hD, kf);
     const rock = Math.atan2((sm.f - sm.h) * w, bodyLen * 1.4);
@@ -614,16 +580,11 @@ function hoofRig(kind) {
     turnAbout(P.hind.top, -REAR * clamp(S.rear, 0, 1.2) * D2R);
     turnAbout(P.fore.top, BUCK * clamp(S.kick, 0, 1.2) * D2R);
     turnAbout(P.hind.top, (GRAZE.pitch ?? 0) * clamp(S.graze, 0, 1) * D2R);
-    if (bind) {
-      // (the rest pose: the back level at its standing height)
-      aL = 0;
-      aT = 0;
-      pivot = [0, -hb];
-    }
     const at = (p) => plus(pivot, spine(p, aL, aT));
     // The neck and the head: the head nodding with the walk, held up against the body's tipping.
     const nod = Math.sin(TAU * 2 * u + 0.7) * lerp(2.4, 1.2, run) * w * (1 - down);
     const nb = at(P.neck.base);
+    const NL = sc(P.neck.len);
     let na = aT * 0.55 + (P.neck.ang + S.neck + nod * 0.4) * D2R;
     let ha = aT * 0.3 + (S.head + S.neck * 0.3 + nod) * D2R;
     // (grazing: the neck lowered just far enough that the nose touches the ground, whatever the body
@@ -631,33 +592,20 @@ function hoofRig(kind) {
     const gz = clamp(S.graze, 0, 1);
     if (gz > 0 && GRAZE.head != null) {
       const gha = aT * 0.3 + (GRAZE.head + Math.sin(t * 7.5) * 3 * hold(frac(t / 4.2), 0, 0.1, 0.55, 0.7)) * D2R;
-      // ((Rig 2) solved through the neck's bones and the skull's base: the nose's drop from the skull's base,
-      // then the neck's angle that puts the skull's base there)
-      const tip = turn(plus(P.head.tip.map(sc), Q.NSB), gha);
-      const R = Q.head(pivot, aT, na, gha).R;
-      let gna = na;
-      for (let i = 0; i < 4; i++) {
-        const c = Math.cos(0.15 * (gna - (aT + Q.NANG)));
-        gna = Math.asin(clamp((-0.3 - tip[1] - R[1]) / (Q.NLEN * c), -1, 1));
-      }
+      const tip = turn(P.head.tip.map(sc), gha);
+      const want = (-0.3 - tip[1] - nb[1]) / NL;
+      const gna = Math.asin(clamp(want, -1, 1));
       na = lerp(na, gna, gz);
       ha = lerp(ha, gha, gz);
     }
-    if (bind) {
-      na = NECK_BIND;
-      ha = 0;
-    }
-    const hp = Q.head(pivot, aT, na, ha).hp;
-    // Each leg: its hoof's place (the step, or a pose): the fetlock's place, the cannon's slant, the hoof's roll.
+    const hp = plus(nb, [Math.cos(na) * NL, Math.sin(na) * NL]);
+    const brow = plus(hp, turn(P.head.brow.map(sc), ha));
+    // Each leg: its hoof's place (the step, or a pose), then its bones.
     const tuck = clamp(Math.max(S.tuck, S.hop / (hb * 0.45)), 0, 1) * (1 - clamp(S.fly, 0, 1)) * (1 - clamp(S.stiff, 0, 1));
     const legs = {};
-    const blades = {};
     for (const [k, L] of Object.entries(LEGS)) {
       const g = steps[k];
-      // (the shoulder blade slides along the ribs with the foreleg's swing)
-      const slide = L.hind ? 0 : g.dx * 0.05 * w;
-      if (!L.hind) blades[k] = [slide, 0];
-      const T = at(L.hind ? L.top : [L.top[0] + slide / s, L.top[1]]);
+      const T = at(L.hind ? L.top : [L.top[0] + (g.dx / s) * 0.05 * w, L.top[1]]);
       const xr = sc(L.rest[3][0]) + S.x * 0.35 * (1 - w);
       let F = fetlockOf(xr + hx + g.dx * w, g.lift * w + S.hop, g.fr * w);
       let a3 = lerp(L.a3, g.a3, w);
@@ -668,6 +616,7 @@ function hoofRig(kind) {
         a3 = lerp(a3, ang, k2);
         fr = lerp(fr, tip, k2);
       };
+      const near = !L.far;
       // pawing the ground: the near forehoof lifted, struck forward, dragged back
       if (k === 'foreN' && S.paw > 0.01) {
         const th = TAU * frac(t * 1.7);
@@ -697,87 +646,90 @@ function hoofRig(kind) {
         const J2 = [T[0] + L.lens[1] * 0.62, -L.w[2] * 0.5];
         to([J2[0] - L.lens[2] * 0.98, -L.w[3] * 0.5], -1.45, 1.5, downF);
       }
-      // (the rest pose: each leg straight under its shoulder or hip, the hoof flat)
-      if (bind) {
-        F = [T[0], -hup];
-        a3 = L.a3;
-        fr = 0;
-      }
-      legs[k] = { paw: F, a3, roll: fr };
+      const b = reachTo(L, T, F, a3);
+      legs[k] = { k, hind: L.hind, far: L.far, near, ...b, fr, w: L.w, g };
     }
-    // ((control rigs, opt-in) a control rig holding the base places each paw itself: rig2/quadrig.js heldLegs)
-    heldLegs(legs, S, a, bind);
-    // The ears' pose on the head (their swing is the physics'): perked up or laid back, each flicking alone.
-    const tw = a.hfTwitch ?? [0, 0];
-    const e = S.ears;
-    const flick = EA0.kind === 'point' ? -0.5 : 0.35;
-    const earAng = (far) => (EA0.ang + (e > 0 ? e * EA0.perk : -e * EA0.flat) + (far ? (EA0.kind === 'point' ? -6 : 10) : 0)) * D2R + tw[far ? 1 : 0] * flick;
-    // (the rest pose: a pointed ear straight up, a flap or a leaf at its own hang)
-    const ears = bind ? { N: EA0.kind === 'point' ? -Math.PI / 2 : EA0.ang * D2R, F: EA0.kind === 'point' ? -Math.PI / 2 : EA0.ang * D2R } : { N: earAng(false), F: earAng(true) };
-    // The tail: from the rump, each piece following the one before; swishing now and then, held up as it runs or
-    // bucks; its swing on top is the physics'.
+    // The outline: each point on the spine; near the near legs following their upper bones; the
+    // withers rolling up as a forehoof takes the weight.
+    const dF = (legs.foreN.up - (LEGS.foreN.up + aT)) * 0.5;
+    const dH = (legs.hindN.up - (LEGS.hindN.up + aL)) * 0.5;
+    const about = (q, c, an) => plus(c, turn(minus(q, c), an));
+    const lift = withers * sc(0.6) * w * (1 - run);
+    const bodyPt = (p) => {
+      let q = at(p);
+      if (p[2]) q = mid(q, about(q, legs.foreN.T, dF), p[2]);
+      if (p[3]) q = mid(q, about(q, legs.hindN.T, dH), p[3]);
+      if (p[4]) q = plus(q, turn([0, -lift * p[4]], aT));
+      return q;
+    };
+    // The ears: one spring each, swung by the head turning and the body bobbing, a little apart.
+    const ay = (() => {
+      const e = (st.hfBob ??= { y: pivot[1], vy: 0 });
+      const vy = dt > 0 ? (pivot[1] - e.y) / dt : 0;
+      const acc = dt > 0 ? clamp((vy - e.vy) / dt, -900, 900) : 0;
+      e.y = pivot[1];
+      e.vy = vy;
+      return acc;
+    })();
+    const spin = dt > 0 ? (ha - (st.hfHa ?? ha)) / dt : 0;
+    st.hfHa = ha;
+    const ears = [];
+    for (const [i, kk, cc] of [[0, 190, 15], [1, 150, 13]]) {
+      const e = ((st.hfEar ??= [])[i] ??= { x: 0, v: 0 });
+      const n = dt > 0 ? Math.ceil(dt / (1 / 240)) : 0;
+      for (let j = 0; j < n; j++) {
+        e.v += (-e.x * kk - e.v * cc - spin * 2.2 + ay * 0.0016) * (dt / n);
+        e.x = clamp(e.x + e.v * (dt / n), -0.4, 0.4);
+      }
+      ears.push(e.x);
+    }
+    // The tail: from the rump, a chain of springs, each following the one before, softer to the tip;
+    // swishing now and then, held up as it runs or bucks.
     const T0 = P.tail;
-    const tail = [];
+    const tail = [bodyPt(T0.root)];
+    const chain = (st.hfTail ??= []);
     let prev = 0;
     const up0 = T0.ang < 0;
     for (let i = 1; i <= T0.segs.length; i++) {
-      const kk = i / T0.segs.length;
+      const kf = i / T0.segs.length;
       let goal;
       if (i === 1) {
         const lifted = clamp(-S.tailUp / 70, -0.6, 1);
         const sw = S.swish * Math.sin(t * 11) * 0.35;
         goal = aL + (T0.ang + (up0 ? 1 : -1) * (w * 6 + run * 30) - lifted * (up0 ? 18 : 48)) * D2R + sw;
-      } else goal = prev + (T0.curl * D2R) * kk + Math.sin(t * 1.3 - i * 0.7) * 0.03;
-      tail.push(goal);
-      prev = goal;
+      } else goal = prev + (T0.curl * D2R) * kf + Math.sin(t * 1.3 - i * 0.7) * 0.03;
+      const sp = (chain[i] ??= { x: goal, v: 0 });
+      const n = dt > 0 ? Math.ceil(dt / (1 / 240)) : 0;
+      for (let j = 0; j < n; j++) {
+        sp.v += ((goal - sp.x) * (300 - kf * 130) - sp.v * (22 - kf * 6)) * (dt / n);
+        sp.x += sp.v * (dt / n);
+      }
+      if (!(Math.abs(sp.x - goal) < 1)) sp.x = goal + clamp(sp.x - goal, -1, 1) || goal;
+      prev = sp.x;
+      tail.push(plus(tail[i - 1], [Math.cos(sp.x) * sc(T0.segs[i - 1]), Math.sin(sp.x) * sc(T0.segs[i - 1])]));
     }
-    if (bind) tail.fill(Math.PI);
-    // (the withers roll up on the topline as a forehoof takes the weight: the skin's, so the shoulder joint itself
-    // never jolts as the weight passes from hoof to hoof)
-    const up = bind ? 0 : withers * sc(0.6) * w * (1 - run);
-    return { pivot, aL, aT, at, nb, na, ha, hp, scap: blades, up, legs, ears, tail, bind, down, twitch: bind ? [0, 0] : tw, earsUp: bind ? 0 : S.ears };
-  }
-  // The skeleton as the drawing reads it, off the bones: the outline (each point on the spine; near the near legs
-  // following their upper bones; the withers rolling up as a forehoof takes the weight), each leg's joints and its
-  // hoof's roll, the neck, the head, the brow, the tail, the foal's mane ridge.
-  const about = (q, c, an) => plus(c, turn(minus(q, c), an));
-  function skinOf(v, z) {
-    const legs = {};
-    for (const [k, D] of Object.entries(LEGS)) {
-      const b = v.leg(k);
-      legs[k] = { k, hind: D.hind, far: D.far, near: !D.far, T: b.T, J1: b.J1, J2: b.J2, P: b.P, up: b.up, fr: b.roll, w: D.w };
-    }
-    const lift = z.up;
-    const dF = (legs.foreN.up - (LEGS.foreN.up + z.aT)) * 0.5;
-    const dH = (legs.hindN.up - (LEGS.hindN.up + z.aL)) * 0.5;
-    const bodyPt = (p) => {
-      let q = v.spine(p);
-      if (p[2]) q = mid(q, about(q, legs.foreN.T, dF), p[2]);
-      if (p[3]) q = mid(q, about(q, legs.hindN.T, dH), p[3]);
-      if (p[4]) q = plus(q, turn([0, -lift * p[4]], z.aT));
-      return q;
-    };
-    const nb = v.spine(P.neck.base);
-    const hp = v.hp;
-    const ha = v.ha;
-    const na = Math.atan2(hp[1] - nb[1], hp[0] - nb[0]);
-    const brow = plus(hp, turn(P.head.brow.map(sc), ha));
-    // The mane ridge (the foal): from the poll down the top of the neck to the withers, its middle lagging the
-    // bob a touch (a soft mass on the physics).
+    // The mane ridge (the foal): from the poll down the top of the neck to the withers, its middle
+    // lagging the bob a touch on a spring.
     let mane = null;
     if (P.neck.mane) {
-      const my = v.mane[1];
+      const mm = (st.hfMane ??= { x: 0, v: 0 });
+      const n = dt > 0 ? Math.ceil(dt / (1 / 240)) : 0;
+      for (let j = 0; j < n; j++) {
+        mm.v += (-mm.x * 260 - mm.v * 16 + ay * 0.004) * (dt / n);
+        mm.x = clamp(mm.x + mm.v * (dt / n), -1.2, 1.2);
+      }
+      // (riding the neck's top edge, so it stands up off the neck as a soft ridge)
       const [, , rx, ry] = P.head.skull;
       const poll = plus(hp, turn([sc(-rx * 0.55), sc(-ry * 0.62)], ha));
       const wth = bodyPt([P.body[1][0] + 1.4, P.body[1][1] + 0.6, 0, 0, 1]);
       const back = [Math.cos(na - Math.PI / 2), Math.sin(na - Math.PI / 2)];
       const ridge = (f, k) => {
         const half = sc(lerp(P.neck.w[0], P.neck.w[1], f)) / 2;
-        return plus(mid(nb, hp, f), [back[0] * (half + sc(0.4)), back[1] * (half + sc(0.4)) + my * k]);
+        return plus(mid(nb, hp, f), [back[0] * (half + sc(0.4)), back[1] * (half + sc(0.4)) + mm.x * k]);
       };
       mane = [poll, ridge(0.78, 0.4), ridge(0.45, 1), ridge(0.12, 0.6), wth];
     }
-    return { pivot: z.pivot, aL: z.aL, aT: z.aT, at: v.spine, bodyPt, legs, nb, hp, na, ha, brow, twitch: z.twitch, earsUp: z.earsUp, tail: v.tail(), mane, down: z.down, earM: { N: v.M('earN'), F: v.M('earF') }, hornM: P.horns ? { N: v.M('hornN'), F: v.M('hornF') } : null };
+    return { pivot, aL, aT, at, bodyPt, legs, nb, hp, na, ha, brow, ears, twitch: a.hfTwitch ?? [0, 0], earsUp: S.ears, tail, mane, down };
   }
 
   // GRAZE: worked out once: how far the body tips forward about its hips and how the head is held
@@ -788,16 +740,14 @@ function hoofRig(kind) {
     const probe = { t: 0, dt: 0, walkW: 0, mo: { rig: {} } };
     // (the body tipped no more than 18 degrees and crouched a little on all fours, the head turned
     // as low as it goes; a long-legged foal that still can't reach splays down no further: it sniffs)
-    // ((Rig 2) the neck straight down as far as it goes, the head turning about the skull's base)
-    const NECK_DOWN = Math.asin(0.98);
     let best = null;
     let low = { y: -1e9, pitch: 18, head: 60 };
     for (let pitch = 4; pitch <= 18 && !best; pitch += 2) {
       GRAZE.pitch = pitch;
       for (let head = 40; head <= 95; head += 5) {
-        const z = posed({ ...zero, graze: 1, crouch: GRAZE.crouch }, probe);
-        const ha = z.aT * 0.3 + head * D2R;
-        const y = Q.head(z.pivot, z.aT, NECK_DOWN, ha).hp[1] + turn(P.head.tip.map(sc), ha)[1];
+        const sk = skeleton({ ...zero, graze: 1, crouch: GRAZE.crouch }, probe);
+        const ha = sk.aT * 0.3 + head * D2R;
+        const y = sk.nb[1] + sc(P.neck.len) * 0.98 + turn(P.head.tip.map(sc), ha)[1];
         if (y > low.y) low = { y, pitch, head };
         if (y >= -0.3) {
           best = { pitch, head };
@@ -812,8 +762,8 @@ function hoofRig(kind) {
     const zero = Object.fromEntries(CH.map((c) => [c, 0]));
     const probe = { t: 0, dt: 0, walkW: 0, mo: { rig: {} } };
     for (let neck = 0; neck <= 110; neck += 2) {
-      const z = posed({ ...zero, sleep: 1, neck, head: 26 - neck * 0.3 }, probe);
-      const tip = plus(z.hp, turn(P.head.tip.map(sc), z.ha));
+      const sk = skeleton({ ...zero, sleep: 1, neck, head: 26 - neck * 0.3 }, probe);
+      const tip = plus(sk.hp, turn(P.head.tip.map(sc), sk.ha));
       if (tip[1] >= -0.4) return { neck, head: 26 - neck * 0.3 };
     }
     return { neck: 110, head: -7 };
@@ -1207,10 +1157,15 @@ function hoofRig(kind) {
   function drawEar(ctx, a, mode, which) {
     const sk = a.hk;
     const far = which === 'far';
+    const tw = sk.twitch[far ? 1 : 0];
+    const e = sk.earsUp;
+    const flick = EA.kind === 'point' ? -0.5 : 0.35;
+    const ang = (EA.ang + (e > 0 ? e * EA.perk : -e * EA.flat) + (far ? (EA.kind === 'point' ? -6 : 10) : 0)) * D2R + sk.ears[far ? 1 : 0] * 0.7 + tw * flick;
     ctx.save();
-    // ((Rig 2) on the ear's bone: rooted inside the head, turned by the ear controls (perked up, laid back, a
-    // flick), swinging on the physics)
-    ctx.transform(...sk.earM[far ? 'F' : 'N']);
+    ctx.translate(...sk.hp);
+    ctx.rotate(sk.ha);
+    ctx.translate(...EA[far ? 'far' : 'near'].map(sc));
+    ctx.rotate(ang);
     trace(ctx, earOut);
     if (mode === 'line') {
       line(ctx);
@@ -1233,8 +1188,10 @@ function hoofRig(kind) {
     const sk = a.hk;
     const far = which === 'far';
     ctx.save();
-    // ((Rig 2) on the horn's bone, rigid on the skull)
-    ctx.transform(...sk.hornM[far ? 'F' : 'N']);
+    ctx.translate(...sk.hp);
+    ctx.rotate(sk.ha);
+    ctx.translate(...HN[far ? 'far' : 'near'].map(sc));
+    ctx.rotate((HN.ang + (far ? -6 : 0)) * D2R);
     trace(ctx, hornLoop);
     if (mode === 'line') {
       line(ctx);
@@ -1407,9 +1364,7 @@ function hoofRig(kind) {
     ['head', drawHead],
     ['earN', (ctx, a, mode) => drawEar(ctx, a, mode, 'near')],
   ];
-  // ((Rig 2) the bones first (never drawn themselves), then the skin drawn off them in two passes: every
-  // outline, then every fill, so only the outer edge is outlined)
-  const parts = [...Q.bones, ...['line', 'fill'].flatMap((mode) => seq.map(([name, draw]) => ({ name: mode === 'line' ? `skin.${name}` : `skin.${name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: NOTHING, paint: (ctx, a) => draw(ctx, a, mode) })))];
+  const parts = ['line', 'fill'].flatMap((mode) => seq.map(([name, draw]) => ({ name: mode === 'line' ? name : `${name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: NOTHING, paint: (ctx, a) => draw(ctx, a, mode) })));
   const rand = (n, uid) => {
     const q = Math.sin(n * 12.9898 + (uid % 97) * 78.233) * 43758.5453;
     return q - Math.floor(q);
@@ -1420,7 +1375,6 @@ function hoofRig(kind) {
     w: W,
     h: Hh,
     soft: true,
-    quad: Q,
     stride,
     recover: 1.4,
     springs: Object.fromEntries(CH.map((c) => [c, c === 'lie' || c === 'sleep' ? [36, 11] : c === 'graze' ? [40, 12] : c === 'paw' || c === 'swish' ? [60, 14] : c === 'neck' || c === 'head' || c === 'ears' ? [150, 21] : [170, 21]])),
@@ -1434,23 +1388,18 @@ function hoofRig(kind) {
       const st = (a.mo.rig ??= {});
       const t = a.t + ((m.uid ?? 0) % 7) * 1.3;
       // The gait: its phase from the distance walked (never the clock); trotting, then cantering.
-      // ((Rig 2) the step's rate follows the speed within a few hundredths of a second, so a planted hoof slides
-      // by no more than a pixel even when the speed jumps, and a lifted one never jerks; the speed and the
-      // gait's blends eased the same at any frame rate)
       const dt = Math.max(1e-3, a.dt || 0);
       const odo = m.odo ?? 0;
       let d = Math.abs(odo - (st.hfOdo ?? odo));
       if (d > 40) d = 0;
       st.hfOdo = odo;
-      const raw = Math.min(500, d / dt);
-      st.hfV = lerp(st.hfV ?? 0, raw, 1 - Math.exp(-dt * 4));
-      st.hfVf = lerp(st.hfVf ?? raw, raw, 1 - Math.exp(-dt * 25));
+      st.hfV = lerp(st.hfV ?? 0, Math.min(500, d / dt), Math.min(1, dt * 4));
       const v = st.hfV;
       const trotGoal = a.moving ? clamp((v - walkSpeed * 1.2) / (walkSpeed * 0.45), 0, 1) : 0;
       const runGoal = a.moving ? clamp((v - walkSpeed * 2) / (walkSpeed * 0.6), 0, 1) : 0;
-      st.hfTrot = lerp(st.hfTrot ?? 0, trotGoal, 1 - Math.exp(-dt * 4));
-      st.hfRun = lerp(st.hfRun ?? 0, runGoal, 1 - Math.exp(-dt * 4));
-      st.hfU = frac((st.hfU ?? 0) + (st.hfVf * dt) / cycleOf(st.hfTrot, st.hfRun));
+      st.hfTrot = lerp(st.hfTrot ?? 0, trotGoal, Math.min(1, dt * 4));
+      st.hfRun = lerp(st.hfRun ?? 0, runGoal, Math.min(1, dt * 4));
+      st.hfU = frac((st.hfU ?? 0) + d / cycleOf(st.hfTrot, st.hfRun));
       // Standing about: breathing; a slow glance round (held, then turning); the weight shifting
       // from end to end; each ear flicking alone; a tail swish; now and then a toss of the head or a
       // few scrapes of a forehoof.
@@ -1484,8 +1433,6 @@ function hoofRig(kind) {
       if (m.hp > 0 && m.cine?.mood === 'sad') Object.assign(out, { neck: out.neck + 18, head: out.head + 10, ears: -0.8, tailUp: 16 });
       if (m.hp > 0 && m.cine?.mood === 'angry' && !mv) Object.assign(out, { paw: 1, neck: 8, head: 14, ears: -0.8 });
       if (m.hp <= 0) Object.assign(out, { x: out.x * 0, hop: 0, lie: 1, sleep: 1, neck: SLEEP.neck + 6, head: SLEEP.head + 8, ears: -1, tailUp: 16, rear: 0, kick: 0, stiff: 0, fly: 0, tuck: 0, paw: 0, swish: 0, graze: 0 });
-      // ((Rig 2) the rest pose the bones are placed on, every control at zero: for checking the rig, never played)
-      if (m.pose === 'bind') for (const c of CH) out[c] = 0;
       st.hfActive = Boolean(mv);
       a.hfMove = mv ? { mv, t: mt } : null;
       const res = {};
@@ -1494,30 +1441,21 @@ function hoofRig(kind) {
       res.hop = out.hop * H;
       return res;
     },
-    // ((Rig 2) each frame the pose is laid on the bones first (the legs by IK, the tail, the ears and the mane
-    // through the physics), and the skin reads its shapes off them)
-    under: (ctx, m, a, S, matOf) => {
-      const z = posed(S, a, m.pose === 'bind');
-      a.hk = skinOf(Q.place(m, a, matOf, z), z);
+    under: (ctx, m, a, S) => {
+      a.hk = skeleton(S, a);
     },
     parts,
-    fx: (ctx, m, a, S, matOf) => {
-      drawFx(ctx, m, a);
-      // ((Rig 2) dev only: the bones, joints and loose parts drawn over the body)
-      if (m.r2show) Q.show(ctx, a, matOf);
-    },
+    fx: (ctx, m, a) => drawFx(ctx, m, a),
   });
   // (a still for the Monster Book: the body and the head at rest, plain)
   const still = () => ({ w: W, h: Hh, res: 3, shapes: [E(bodyLen * 1.2, Hh - hb, bodyLen * 0.5, sc(7.5), C.base), E(bodyLen * 1.2 + sc(13), Hh - hb - sc(15), sc(HD.skull[2]), sc(HD.skull[3]), C.base)] });
-  // ((control rigs) what the studio's four-legged control rig reads)
-  const r2 = quadCtrlInfo({ family: 'hoof', CH, posed, Q, H, hb, half: bodyLen / 2, LF });
-  return { rig, still, stride, speed: walkSpeed, H, w: Math.round(bodyLen * 1.45), h: Math.round(H * 1.08), moves: P.moves, r2 };
+  return { rig, still, stride, speed: walkSpeed, H, w: Math.round(bodyLen * 1.45), h: Math.round(H * 1.08), moves: P.moves };
 }
 
 export const HOOF_ARTS = {};
 export const HOOF_DEFS = {};
 for (const kind of HOOF_KINDS) {
   const r = hoofRig(kind);
-  HOOF_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig, r2: r.r2 };
+  HOOF_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
   HOOF_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, beast: true, moves: r.moves };
 }

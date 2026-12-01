@@ -25,18 +25,12 @@
 //              near legs come out from under the head-body (its round side bulges over their roots,
 //              so no root ever shows) and pass in front of the abdomen; a raised front leg comes
 //              round in front of the face, fading in over its root
-//   gait       (Rig 2) every tip is set down in the world and stays exactly there until the body has
-//              carried it far enough, then steps along an eased arc onto where its home will be when
-//              it lands (rig2/legs.js): creeping, one leg at a time in a wave rippling from the back
-//              legs forward; walking on, the alternating sets of four (near 1, far 2, near 3, far 4
-//              with far 1, near 2, far 3, near 4); stopped, a settle step home for any tip left out of
-//              place; turned round, a patter in place; a light bob and roll as each set lifts
+//   gait       an alternating 4-4 pattern (near 1, far 2, near 3, far 4 with far 1, near 2, far 3,
+//              near 4), with a small ripple from back to front; the step's phase comes from the
+//              distance walked (and from its own lunges along the ground), so a planted tip never
+//              slides; each tip lifts in an eased arc; a light bob and roll as each set of four
+//              takes the weight
 //   palps      two short round feelers in front of the face, rubbing as it grooms
-// (Rig 2, 2026-11-30, docs/rigging.md) On bones: the head-body (the root), the abdomen hung from the
-// pedicel (a loose part on the fixed-clock physics: it swings as the body bobs, lands and turns), each
-// leg four bones (thigh from its root inside the head-body, shin, tip, the tip's end) reaching its tip
-// by IK (rig2/ik.js), each palp a short posed chain; m.pose = 'bind' is the rest pose they're placed on
-// (standing, level, every tip on its home, palps and front legs at rest).
 // Presets: jumper (a jumping spider: compact, a big round head-body, a smaller abdomen, short thick
 // front legs held a little up; quick steps, a little hop now and then), orbweaver (a small head-body,
 // a big round abdomen carried high, long legs; careful high steps; it hangs and drops on a thread),
@@ -50,12 +44,10 @@
 // bobbing). Poses (m.pose): rest (body down, legs folded), curl (legs curled in round it), sleep
 // (legs tucked, slow breathing); a nap habit sleeps.
 
-import { makeRig, clamp, TAU } from '../rig2/makerig.js';
+import { makeRig, clamp, TAU } from './rig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
-import { twoBone } from '../rig2/ik.js';
-import { makeFeet, gait8, boneParts, chainFrames, chainList, jointOf, heldRel, manyCtrlInfo } from '../rig2/legs.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299' };
@@ -462,7 +454,6 @@ function sized(P) {
 }
 
 // ---------- One spider ----------
-const wrapPi = (v) => Math.atan2(Math.sin(v), Math.cos(v));
 function spiderRig(kind) {
   const P = sized(SPIDER_PRESETS[kind]);
   const K = P.scale;
@@ -470,13 +461,7 @@ function spiderRig(kind) {
   const [RX, RY, RZ] = P.ceph;
   const AB = P.abd;
   const HB = P.hb;
-  // ((Rig 2) The ground's own two ways in the model: along the path (what moves a point straight along
-  // the screen) and across it (toward us, straight down the screen), so a tip set down in the world stays
-  // on its pixel however far the body walks.)
-  const ALONG = [V.RX[0], 0, V.RX[2]];
-  const ACROSS = [-V.RX[2], 0, V.RX[0]];
-  const ground = (a, b) => [ALONG[0] * a + ACROSS[0] * b, 0, ALONG[2] * a + ACROSS[2] * b];
-  // The legs: roots in the head-body's frame (inside it, under its middle), the way each points out.
+  // The legs: roots in the head-body's frame, the way each points out, its step's phase.
   const legs = [];
   for (const side of [1, -1]) {
     P.legs.n.forEach(([x, fx, fz, lens, w, up], i) => {
@@ -484,37 +469,26 @@ function spiderRig(kind) {
       // (its tip at rest: fanned out ahead or behind, a little out to the side)
       const reach = Math.hypot(fx - x, fz - RZ * P.legs.z);
       const out = [(fx - x) / reach, 0, (side * (fz - RZ * P.legs.z)) / reach];
-      legs.push({ side, i, root, out, reach, lens, w, up: up * D2R, key: `${side > 0 ? 'N' : 'F'}${i}` });
+      // (the 4-4 pattern, with a small ripple from the back legs forward)
+      const ph = ((i + (side > 0 ? 0 : 1)) % 2) * 0.5 + (3 - i) * 0.03;
+      legs.push({ side, i, root, out, reach, lens, w, ph, up: up * D2R });
     });
   }
   const G = P.gait;
   const cycle = (2 * G.half) / G.duty;
   const speed = cycle * G.cadence;
-  // ((Rig 2) each tip's home on the ground, from the head-body's middle: along the path, across it)
-  const homeOf = (L, k) => {
-    const p = [L.root[0] + L.out[0] * k, 0, L.root[2] + L.out[2] * k];
-    return [p[0] * ALONG[0] + p[2] * ALONG[2], p[0] * ACROSS[0] + p[2] * ACROSS[2]];
+  // A tip through its step: down (sliding back under the body exactly as far as the body goes),
+  // then lifted in an eased arc and set down ahead.
+  const stepAt = (u, ph) => {
+    const q = frac(u + ph);
+    if (q < G.duty) return { dx: G.half - (2 * G.half * q) / G.duty, lift: 0, v: -1 };
+    const v = (q - G.duty) / (1 - G.duty);
+    return { dx: -G.half + 2 * G.half * smooth(v), lift: G.lift * Math.sin(Math.PI * v) ** 0.8, v };
   };
-  // ((Rig 2) the feet in the world, rig2/legs.js: one leg at a time creeping, the sets of four walking on)
-  const FEET = {
-    homes: legs.map((L) => homeOf(L, L.reach)),
-    ...gait8(legs),
-    waveDuty: 0.88,
-    fastDuty: G.duty,
-    pace: [speed * 0.22, speed * 0.5],
-    stance: 2 * G.half,
-    reach: 1.5 * G.half + K,
-    lift: G.lift,
-    swing: [0.1, 0.3],
-    settle: 0.45 * K,
-  };
-  // (which set of four each leg steps with, for the body's roll)
-  const SETS = legs.map((L) => ((L.i + (L.side > 0 ? 0 : 1)) % 2 ? -1 : 1));
   // The leg's three bones reaching the tip F (head-body frame), in the upright plane through the
   // root and the tip. A spider holds its thighs up: the thigh rises at its own angle (`up`, radians),
   // lowered only as far as it must be for the shin and the tip to reach F; the shin and the tip then
-  // reach F with the ankle bowed outward ((Rig 2) by rig2's two-bone IK), so the leg is one high soft
-  // arch.
+  // reach F with the ankle bowed outward, so the leg is one high soft arch.
   const legBones = (L, F, up) => {
     const R = L.root;
     const [l1, l2, l3] = L.lens;
@@ -541,9 +515,14 @@ function spiderRig(kind) {
     let a1 = up > hi - soft ? hi - soft * Math.exp(-(up - (hi - soft)) / soft) : up;
     a1 = Math.max(a1, Math.min(lo, hi - 0.05));
     const kn = [Math.cos(a1) * l1, Math.sin(a1) * l1];
-    const ik = twoBone(kn, [fh, fv], l2, l3, { bend: -1, soft: 0.01 });
-    const an = ik.mid;
-    const tp = ik.end;
+    const kx = fh - kn[0];
+    const ky = fv - kn[1];
+    const dk = clamp(Math.hypot(kx, ky), Math.abs(l2 - l3) + 0.05, l2 + l3 - 0.005);
+    const psi = Math.atan2(ky, kx);
+    const g = Math.acos(clamp((l2 * l2 + dk * dk - l3 * l3) / (2 * l2 * dk), -1, 1));
+    const an = [kn[0] + Math.cos(psi + g) * l2, kn[1] + Math.sin(psi + g) * l2];
+    const tq = Math.atan2(fv - an[1], fh - an[0]);
+    const tp = [an[0] + Math.cos(tq) * l3, an[1] + Math.sin(tq) * l3];
     const at = ([ph, pv]) => [R[0] + ex * ph, R[1] + pv, R[2] + ez * ph];
     return [R, at(kn), at(an), at(tp)];
   };
@@ -556,118 +535,135 @@ function spiderRig(kind) {
   const H = HB + Math.max(RY, abdRest[1] + Math.hypot(AB.r[0] * Math.sin(AB.tilt * D2R), AB.r[1] * Math.cos(AB.tilt * D2R)));
   const SPAN = Math.max(...legs.map((L) => Math.abs(L.root[0] + L.out[0] * L.reach))) * 2 + 4;
   const REST_Y = RY + 0.25;
-  // ((Rig 2) The bones (rig2/legs.js boneParts): the head-body the root; the abdomen on the pedicel, a
-  // loose part on makerig's fixed-clock physics, its end at the spinnerets; four bones a leg from its
-  // root inside the head-body (thigh, shin, tip, the tip's end); three a palp.)
-  const ABL = AB.r[0] * 0.84;
-  const BONES = [
-    ['body', null],
-    ['abd', 'body'],
-    ['abdEnd', 'abd'],
-    ...legs.flatMap((L) => chainList(`leg${L.key}`, 4, 'body')),
-    ...['N', 'F'].flatMap((k) => chainList(`palp${k}`, 3, 'body')),
-  ];
-  const SB = P.soft;
-  const boneSet = boneParts(BONES, (a) => a.spFr, { abd: { dir: [ABL, 0], k: SB.k, c: SB.c, gain: SB.gain * 0.2, turn: 0.5, max: 16 } });
 
-  function skeleton(S, a, m, matOf) {
+  function skeleton(S, a, m) {
     const st = a.mo.rig;
     const t = a.t + (m.uid % 7) * 1.3;
     const dt = clamp(a.dt ?? 0, 0, 0.05);
-    const bind = m.pose === 'bind';
+    // The step: its phase from the distance walked, and from its own moves along the ground.
+    const odo = m.odo ?? 0;
+    const dO = odo - (st.spOdo ?? odo);
+    st.spOdo = odo;
+    const dX = S.x - (st.spX ?? S.x);
+    st.spX = S.x;
     const tipDeg = S.tip + 180 * clamp(S.flip, -0.2, 1.2);
     // (in the air, hanging head-down, or on its back: no tip is on the ground)
     const air = Math.max(smooth((S.hop - 0.6) / (HB * 0.7)), smooth((Math.abs(tipDeg) - 35) / 30));
+    const went = (Math.abs(dO) < 40 ? dO : 0) + dX * (1 - air);
+    st.spU = frac((st.spU ?? 0) + went / cycle);
+    const u = st.spU;
+    const pace = dt > 0 ? Math.abs(went) / dt : 0;
+    st.spPace = (st.spPace ?? 0) + (pace - (st.spPace ?? 0)) * Math.min(1, dt * 9);
+    st.spW = (st.spW ?? 0) + (clamp(st.spPace / (speed * 0.3), 0, 1) - (st.spW ?? 0)) * Math.min(1, dt * 10);
+    const w = st.spW;
+    // The body: its height (crouched down to the ground, lifted, hopping), a light bob as each set of
+    // four takes the weight and a small roll; never into the ground, however it turns.
+    const bob = w * G.bob * Math.cos(2 * TAU * u);
+    const roll = w * G.roll * Math.sin(TAU * u);
+    // The soft body (volume kept: parts only turn and shift about their roots, nothing is scaled).
+    // The abdomen hangs on its waist on damped springs: it turns (th, degrees) and slides a little
+    // fore and aft (sx, px), lagging the body, jolted by each footfall, thrown by hops, landings, hits
+    // and sudden stops, then wobbling once or twice and settling; its tip lags its middle a little
+    // more, so it bends rather than swinging stiffly. The whole body rocks a little with it (a heavy
+    // spider most).
+    const SB = P.soft;
+    const ab = (st.spAb ??= { th: 0, w: 0, sx: 0, sv: 0, bt: 0, bw: 0, y: null, vy: 0, ay: 0, vx: 0, ax: 0, u: null, hit: a.mo.hitT });
+    let by = mix(HB, REST_Y, clamp(S.crouch, -0.3, 1.1)) + S.lift * K + bob + S.hop;
+    if (dt > 0) {
+      const vx = went / dt;
+      if (ab.y !== null) {
+        const vy = (by - ab.y) / dt;
+        const f = Math.min(1, dt * 20);
+        ab.ay += (clamp((vy - ab.vy) / dt, -3000, 3000) - ab.ay) * f;
+        ab.ax += (clamp((vx - ab.vx) / dt, -2500, 2500) - ab.ax) * f;
+        ab.vy = vy;
+      }
+      ab.vx = vx;
+      ab.y = by;
+      // (a footfall: either set of four coming down)
+      if (ab.u !== null && w > 0.05) {
+        for (const ph of [0, 0.5]) {
+          const q0 = frac(ab.u + ph);
+          const q1 = frac(u + ph);
+          if (Math.abs(went) < cycle * 0.5 && ((went > 0 && q1 < q0) || (went < 0 && q1 > q0))) {
+            ab.w -= SB.foot * w;
+            ab.bw -= SB.foot * 0.25 * w;
+          }
+        }
+      }
+      ab.u = u;
+      // (a hit lands)
+      if (a.mo.hitT !== ab.hit) {
+        ab.hit = a.mo.hitT;
+        if (m.hp > 0) {
+          ab.w -= 90;
+          ab.sv -= 14 * K;
+          ab.bw += 30;
+        }
+      }
+      const n = Math.max(1, Math.ceil(dt / (1 / 240)));
+      const h = dt / n;
+      for (let k = 0; k < n; k++) {
+        ab.w += (-SB.k * ab.th - SB.c * ab.w - SB.gain * ab.ay + 0.12 * ab.ax) * h;
+        ab.th += ab.w * h;
+        ab.sv += (-SB.k * 1.3 * ab.sx - SB.c * 1.2 * ab.sv - 0.0016 * K * ab.ax) * h;
+        ab.sx += ab.sv * h;
+        ab.bw += (-SB.k * 1.6 * ab.bt - SB.c * 1.3 * ab.bw - SB.gain * 0.25 * ab.ay - 0.03 * ab.ax) * h;
+        ab.bt += ab.bw * h;
+      }
+      ab.th = clamp(ab.th, -16, 16);
+      ab.sx = clamp(ab.sx, -0.9 * K, 0.9 * K);
+      ab.bt = clamp(ab.bt, -6, 6);
+      if (![ab.th, ab.w, ab.sx, ab.sv, ab.bt, ab.bw].every(Number.isFinite)) Object.assign(ab, { th: 0, w: 0, sx: 0, sv: 0, bt: 0, bw: 0 });
+    }
+    const wob = ab.bt * SB.body * D2R;
+    const tip = (tipDeg + roll) * D2R + wob;
+    const thA = (AB.tilt + S.abd + ab.th - ab.bt * SB.body) * D2R;
+    // (the shape turns a little further than its middle swings: a soft bend at the waist)
+    const thS = thA + ab.th * 0.35 * D2R;
+    const abC = [AB.at[0] - AB.r[0] * 0.84 * Math.cos(thA) + ab.sx, AB.at[1] + AB.r[0] * 0.84 * Math.sin(thA), 0];
+    const cephLow = Math.hypot(RX * Math.sin(tip), RY * Math.cos(tip));
+    const abW = spinZ(abC, tip);
+    const abLow = -abW[1] + Math.hypot(AB.r[0] * Math.sin(tip - thS), AB.r[1] * Math.cos(tip - thS));
+    by = Math.max(by, Math.max(cephLow, abLow) + 0.2);
+    const pos = [S.x, by, 0];
+    const world = (p) => add3(pos, spinZ(p, tip));
+    const toLocal = (p) => spinZ(sub3(p, pos), -tip);
+    const scr = (p) => V.pt(world(p));
+    // The legs: each tip where the step, the pose and the move put it.
     const tuck = clamp(S.tuck, 0, 1.1);
     const fold = clamp(S.fold, 0, 1);
     const splay = clamp(S.splay, 0, 1);
     const reachK = clamp(S.reach, 0, 1.2);
-    const fl = clamp(S.fl + (bind ? 0 : P.front), 0, 1.25);
+    const fl = clamp(S.fl + P.front, 0, 1.25);
     const groom = clamp(S.groom, 0, 1);
     const onBack = smooth(clamp(S.flip, 0, 1) * 2 - 1);
-    // ((Rig 2) The feet, set down in the world (rig2/legs.js). A tip held up by a pose (in the air, tucked,
-    // a front leg raised, reaching or grooming) is carried with the body and set down on its home after; a
-    // jumper's front pair, held a little up as they walk, still step with the rest, just off the ground.)
-    const free = legs.map((L) => {
-      let f = Math.max(air, Math.min(1, tuck));
-      if (L.i === 0) f = Math.max(f, clamp(S.fl, 0, 1), groom * (L.side > 0 ? 1 : 0.85), Math.min(1, reachK));
-      else if (L.i === 1) f = Math.max(f, clamp(S.fl, 0, 1) * 0.3, Math.min(1, reachK) * 0.6);
-      return f;
-    });
-    const feet = (st.spFeet ??= makeFeet(FEET));
-    const sx = a.flip ? -1 : 1;
-    const mx = m.x ?? 0;
-    feet.step(dt, { x: mx, dir: sx, ahead: S.x, homes: legs.map((L) => homeOf(L, L.reach * (1 + 0.14 * splay - 0.42 * fold))), free, hold: bind });
-    const w = feet.walk;
-    // The body: its height (crouched down to the ground, lifted, hopping), a light bob as each set of
-    // legs lifts and a small roll with the sets; never into the ground, however it turns.
-    const bob = w * G.bob * (2 * feet.bob(4) - 1);
-    const roll = w * G.roll * feet.sway(SETS);
-    let by = mix(HB, REST_Y, clamp(S.crouch, -0.3, 1.1)) + S.lift * K + bob + S.hop;
-    // The soft body (volume kept: parts only turn about their roots, nothing is scaled). (Rig 2) The
-    // abdomen hangs on its waist, a loose part on the fixed-clock physics: it lags the body as it bobs,
-    // hops, lands, is hit and stops, wobbles once or twice and settles; its shape turns a little further
-    // than its middle swings, so it bends rather than swinging stiffly; the whole body rocks a little
-    // against it (a heavy spider most).
-    const swing0 = st.spSwing ?? 0;
-    const wob = swing0 * 0.3 * SB.body;
-    const tip = (tipDeg + roll) * D2R + wob;
-    const thA0 = (AB.tilt + S.abd) * D2R;
-    const thL = thA0 - swing0 * 1.35;
-    const abL = [AB.at[0] - ABL * Math.cos(thL), AB.at[1] + ABL * Math.sin(thL), 0];
-    const cephLow = Math.hypot(RX * Math.sin(tip), RY * Math.cos(tip));
-    const abLow = -spinZ(abL, tip)[1] + Math.hypot(AB.r[0] * Math.sin(tip - thL), AB.r[1] * Math.cos(tip - thL));
-    by = Math.max(by, Math.max(cephLow, abLow) + 0.2);
-    const pos = add3(mul3(ALONG, S.x), [0, by, 0]);
-    const world = (p) => add3(pos, spinZ(p, tip));
-    const toLocal = (p) => spinZ(sub3(p, pos), -tip);
-    const scr = (p) => V.pt(world(p));
-    // ((Rig 2) the bones' frames so far: the head-body, and the abdomen as its pose holds it; the physics
-    // then swings the abdomen's bone, read back for its shape)
-    const fr = {};
-    const c0 = scr([0, 0, 0]);
-    const cX = scr([RX, 0, 0]);
-    fr.body = [c0[0], c0[1], Math.atan2(cX[1] - c0[1], cX[0] - c0[0])];
-    const ped = [AB.at[0], AB.at[1], 0];
-    const abC0 = [AB.at[0] - ABL * Math.cos(thA0), AB.at[1] + ABL * Math.sin(thA0), 0];
-    const ps = scr(ped);
-    const as0 = scr(abC0);
-    fr.abd = [ps[0], ps[1], Math.atan2(as0[1] - ps[1], as0[0] - ps[0])];
-    const tip0 = scr(add3(abC0, spinZ([-AB.r[0] * 1.04, -AB.r[1] * 0.2, 0], -thA0)));
-    fr.abdEnd = [tip0[0], tip0[1], fr.abd[2]];
-    a.spFr = fr;
-    const J = bind ? null : jointOf(matOf, 'abd');
-    // (its swing on the screen is the model's the other way round: the screen's y runs down)
-    const swing = J ? clamp(wrapPi(J[2] - fr.abd[2]), -0.5, 0.5) : 0;
-    st.spSwing = swing;
-    const thA = thA0 - swing;
-    // (the shape turns a little further than its middle swings: a soft bend at the waist)
-    const thS = thA - swing * 0.35;
-    const abC = [AB.at[0] - ABL * Math.cos(thA), AB.at[1] + ABL * Math.sin(thA), 0];
-    // The legs: each tip where its foot is in the world (or where a pose holds it), the bones reaching it.
-    const taps = bind ? [] : a.spTap ?? [];
+    const taps = a.spTap ?? [];
     const LEG = [];
-    const FOOT = [];
-    legs.forEach((L, li) => {
-      const ft = feet.foot(li);
-      // ((control rigs, opt-in) a control rig holding the base moves the foot: rig2/legs.js heldRel)
-      const [ra, rb, ry] = heldRel(feet.rel(li, mx, sx), li, S, a, bind);
+    for (const L of legs) {
+      const g = stepAt(u, L.ph);
+      const k = L.reach * (1 + 0.14 * splay - 0.42 * fold);
       // (standing about, a leg now and then lifts, shifts a touch ahead and sets down again)
       const tap = taps[L.i + (L.side > 0 ? 0 : 4)] ?? 0;
-      const Fw = add3(ground(ra + tap * 0.45 * K, rb), [0, ry + tap * 1.3 * K, 0]);
+      const Fw = [S.x + L.root[0] + L.out[0] * k + g.dx * w + tap * 0.45 * K, g.lift * w + tap * 1.3 * K, L.root[2] + L.out[2] * k];
       let F = toLocal(Fw);
-      // (in the air: hanging relaxed, spread a little, drooping the way the ground is, whichever way the
-      // body is turned)
+      // (in the air: hanging relaxed, spread a little)
+      // (hanging: drooping the way the ground is, whichever way the body is turned)
       const Fa = add3(L.root, add3(mul3(L.out, L.reach * (0.82 + 0.22 * splay)), add3([0, -HB * 0.15, 0], spinZ([0, -HB * 0.22, 0], -tip))));
       F = mix3(F, Fa, air);
       // (tucked in close; on its back, wiggling)
       const wig = onBack * Math.sin(t * 9 + L.i * 1.7 + (L.side > 0 ? 0 : 2.2));
       const Ft = add3(L.root, add3(mul3(L.out, L.reach * 0.4), [wig * 0.5 * K, (-1.3 + Math.cos(t * 9 + L.i * 1.7) * onBack * 0.45) * K, 0]));
       F = mix3(F, Ft, tuck);
-      // (the thigh's angle: its own; the knee lifting as the tip swings (and as it taps), breathing a little
-      // standing about; higher folded up or tucked, lower spread out or hanging in the air)
-      const swing = ft.swing >= 0 ? Math.sin(Math.PI * ft.swing) : 0;
-      let up = L.up + 0.24 * swing + 0.2 * tap + (bind ? 0 : 0.035 * Math.sin(t * 1.3 + L.i * 1.9 + L.side) * (1 - w)) + 0.26 * fold - 0.14 * splay - 0.1 * air + 0.3 * Math.min(1, tuck);
+      // (the thigh's angle: its own, a little higher as the tip swings, folded up, tucked; lower
+      // spread out or hanging in the air)
+      // (the thigh's angle: its own; the knee lifting as the tip swings (and as it taps), dipping as
+      // the weight comes onto a leg just set down, breathing a little standing about; higher folded
+      // up or tucked, lower spread out or hanging in the air)
+      const q = frac(u + L.ph);
+      const swing = g.v >= 0 ? Math.sin(Math.PI * g.v) * w : 0;
+      const press = g.v < 0 ? swell(q, 0, G.duty * 0.5) * w : 0;
+      let up = L.up + 0.24 * swing + 0.2 * tap - 0.1 * press + 0.035 * Math.sin(t * 1.3 + L.i * 1.9 + L.side) * (1 - w) + 0.26 * fold - 0.14 * splay - 0.1 * air + 0.3 * Math.min(1, tuck);
       let curl = swing + 0.8 * tap + 0.5 * Math.min(1, tuck);
       if (L.i === 0) {
         // the front legs: raised (waving, one side then the other), reaching ahead, grooming
@@ -685,14 +681,14 @@ function spiderRig(kind) {
         up = mix(up, 76 * D2R, gw);
       } else if (L.i === 1) {
         const Fr = add3(L.root, [L.reach * 0.5, HB * 0.15, L.side * L.reach * 0.5]);
-        F = mix3(F, Fr, clamp(S.fl, 0, 1) * 0.3);
+        F = mix3(F, Fr, clamp(fl, 0, 1) * 0.3);
         const Fre = add3(L.root, [L.reach * 0.9, -HB * 0.35, L.side * L.reach * 0.45]);
         F = mix3(F, Fre, Math.min(1, reachK) * 0.6);
       }
       // (the knee and the tip on their own damped springs: they lag the foot a little, and overshoot
       // and settle after a fast move)
-      const sl = ((st.spLeg ??= {})[L.key] ??= { up, uv: 0, cu: curl, cv: 0 });
-      if (dt > 0 && !bind) {
+      const sl = ((st.spLeg ??= {})[`${L.side}${L.i}`] ??= { up, uv: 0, cu: curl, cv: 0 });
+      if (dt > 0) {
         const n = Math.max(1, Math.ceil(dt / (1 / 240)));
         for (let j = 0; j < n; j++) {
           sl.uv += (-340 * (sl.up - up) - 21 * sl.uv) * (dt / n);
@@ -701,20 +697,14 @@ function spiderRig(kind) {
           sl.cu += sl.cv * (dt / n);
         }
         if (!Number.isFinite(sl.up + sl.cu)) Object.assign(sl, { up, uv: 0, cu: curl, cv: 0 });
-      } else Object.assign(sl, { up, uv: 0, cu: curl, cv: 0 });
+      } else Object.assign(sl, { up, cu: curl });
       // (a lifted tip curls in a little; on the ground it is exactly where it was set down)
-      const offGround = smooth(Math.max((ry + tap * 1.3 * K) / (G.lift * 0.35), air, Math.min(1, tuck)));
+      const offGround = smooth(Math.max((g.lift * w + tap * 1.3 * K) / (G.lift * 0.35), air, Math.min(1, tuck)));
       const cu = clamp(sl.cu, -0.3, 1.4) * offGround;
       F = add3(F, [-L.out[0] * L.lens[2] * 0.4 * cu, L.lens[2] * 0.3 * cu, -L.out[2] * L.lens[2] * 0.4 * cu]);
       const bones = legBones(L, F, sl.up);
-      const pts = bones.map(scr);
-      chainFrames(fr, `leg${L.key}`, pts);
-      LEG.push({ L, pts, depth: V.depth(world(bones[1])), root: scr(L.root), foot: world(bones[3]), len: L.lens[0] + L.lens[1] });
-      // (for a dev page's foot check: where the tip is drawn, and whether it's down on its place)
-      const posed = Math.max(free[li], L.i === 0 ? fl : 0, tap, air);
-      FOOT.push({ key: L.key, at: pts[3], planted: ft.planted && posed < 1e-3 });
-    });
-    a.r2feet = FOOT;
+      LEG.push({ L, pts: bones.map(scr), depth: V.depth(world(bones[1])), root: scr(L.root), foot: world(bones[3]), len: L.lens[0] + L.lens[1] });
+    }
     const legsOf = (side) => LEG.filter((g) => g.L.side === side).sort((p, q) => p.depth - q.depth);
     // The palps: two short bones down in front of the face, raised as it rears, rubbing as it grooms.
     const PA = P.palp;
@@ -726,9 +716,7 @@ function spiderRig(kind) {
       const a2 = a1 - (26 - clamp(S.palp, -1, 1.2) * 8 + rub * 10) * D2R;
       const p1 = add3(r, [Math.cos(a1) * PA.len[0], Math.sin(a1) * PA.len[0], 0]);
       const p2 = add3(p1, [Math.cos(a2) * PA.len[1], Math.sin(a2) * PA.len[1], 0]);
-      const pts = [r, p1, p2].map(scr);
-      chainFrames(fr, `palp${side > 0 ? 'N' : 'F'}`, pts);
-      PALP.push({ side, pts });
+      PALP.push({ side, pts: [r, p1, p2].map(scr) });
     }
     // The body's two round parts, seen.
     const cephO = [0, 0, 0];
@@ -751,14 +739,14 @@ function spiderRig(kind) {
     // (where things happen, for the effects)
     const fronts = LEG.filter((g) => g.L.i === 0).map((g) => V.pt(g.foot));
     return {
-      pos, tip, by, fr, feet: FOOT,
+      pos, tip, by,
       ceph, abd, nub,
       cephLit: scr([RX * 0.15, RY * 0.6, RZ * 0.45]), cephShade: scr([-RX * 0.5, -RY * 0.7, RZ * 0.2]),
       abdLit: scr(add3(abC, spinZ([AB.r[0] * 0.1, AB.r[1] * 0.62, 0], -thS))), abdShade: scr(add3(abC, spinZ([-AB.r[0] * 0.3, -AB.r[1] * 0.8, 0], -thS))),
       eyeLine, midLine,
       far: legsOf(-1), near: legsOf(1), palpFar: PALP[1], palpNear: PALP[0],
       palpUp: smooth((clamp(S.palp, 0, 1) + groom) * 1.4),
-      raise: smooth(Math.max(clamp(fl, 0, 1) - (bind ? 0 : P.front), groom, Math.min(1, reachK)) * 1.6),
+      raise: smooth(Math.max(clamp(fl, 0, 1) - P.front, groom, Math.min(1, reachK)) * 1.6),
       spots: {
         head: scr([RX * 1.02, -RY * 0.1, 0]),
         front: [(fronts[0][0] + fronts[1][0]) / 2, Math.max(fronts[0][1], fronts[1][1])],
@@ -1182,10 +1170,7 @@ function spiderRig(kind) {
     ['legsNear', (ctx, a, mode) => drawLegs(ctx, a, mode, true)],
     ['palpNear', (ctx, a, mode) => drawPalp(ctx, a, mode, true)],
   ];
-  // ((Rig 2) the bones first: joints with no picture, carried by the rig's own hierarchy; then the live
-  // drawing, an outline pass and a fill pass, laid over them)
   const parts = [
-    ...boneSet,
     ...seq.map(([name, draw]) => ({ name, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a) => draw(ctx, a, 'line') })),
     ...seq.map(([name, draw]) => ({ name: `${name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a) => draw(ctx, a, 'fill') })),
   ];
@@ -1205,14 +1190,6 @@ function spiderRig(kind) {
     turnKick: { tip: 50, lift: -14 },
     pose(m, a) {
       const st = (a.mo.rig ??= {});
-      // ((Rig 2) the rest pose the bones are placed on: standing at its height, level, every tip on its
-      // home, the palps and the front legs at rest, nothing breathing)
-      if (m.pose === 'bind') {
-        st.spActive = false;
-        a.spMove = null;
-        a.spTap = [];
-        return Object.fromEntries(CH.map((c) => [c, 0]));
-      }
       const t = a.t + (m.uid % 7) * 1.3;
       const rnd = (n) => {
         const q = Math.sin(n * 12.9898 + (m.uid % 97) * 78.233) * 43758.5453;
@@ -1234,9 +1211,7 @@ function spiderRig(kind) {
       a.spTap = tap;
       const gr = hold(t % 12.1, 6.5, 6.9, 8.7, 9.1) * calm;
       const ht = t % 9.3;
-      // ((Rig 2) only once it's been calm a while: never straight after a fight or a walk)
-      st.spCalmT = calm > 0.9 ? (st.spCalmT ?? 0) + (a.dt ?? 0) : 0;
-      const hopNow = P.hop ? calm * smooth((st.spCalmT - 2) / 1.2) : 0;
+      const hopNow = P.hop ? calm : 0;
       const idle = {
         x: 0, hop: swell(ht, 4.25, 4.6) * H * 0.16 * hopNow, lift: breath * 0.12, crouch: 0.04 + hold(ht, 3.95, 4.15, 4.2, 4.3) * 0.35 * hopNow + swell(ht, 4.58, 4.85) * 0.25 * hopNow,
         tip: look * 3 * (1 - gr) + gr * -4, flip: 0, abd: breath * 1.6, fl: 0, fw: 0, reach: 0, fold: 0, tuck: swell(ht, 4.25, 4.6) * 0.25 * hopNow, splay: 0,
@@ -1263,8 +1238,8 @@ function spiderRig(kind) {
       for (const c of CH) res[c] = out[c] ?? 0;
       return res;
     },
-    under: (ctx, m, a, S, matOf) => {
-      a.sp = skeleton(S, a, m, matOf);
+    under: (ctx, m, a, S) => {
+      a.sp = skeleton(S, a, m);
       a.spSilk = S.silk;
     },
     parts,
@@ -1276,15 +1251,13 @@ function spiderRig(kind) {
     const gy = RH - HB;
     return { w: RW, h: RH, res: 3, shapes: [E(cx + abdRest[0], gy - abdRest[1], AB.r[0], AB.r[1], C.base), E(cx, gy, RX, RY, C.base)] };
   };
-  // ((control rigs) what the studio's many-legged control rig reads)
-  const r2 = manyCtrlInfo({ family: 'spider', CH, H, legs: legs.map((L) => L.key) });
-  return { rig, still, stride: cycle, speed, H, w: Math.round(SPAN * 0.8), h: Math.round(H * 1.1), moves: P.moves, r2 };
+  return { rig, still, stride: cycle, speed, H, w: Math.round(SPAN * 0.8), h: Math.round(H * 1.1), moves: P.moves };
 }
 
 export const SPIDER_ARTS = {};
 export const SPIDER_DEFS = {};
 for (const kind of SPIDER_KINDS) {
   const r = spiderRig(kind);
-  SPIDER_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig, r2: r.r2 };
+  SPIDER_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
   SPIDER_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, beast: true, moves: r.moves };
 }

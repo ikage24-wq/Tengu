@@ -181,8 +181,8 @@ test('Lady Chanterelle keeps her Kitchen Garden, and every freed Sprout cheers t
 
 test('Hard mode toughens the Hollow, and a run is graded', () => {
   const w = run({ hard: true });
-  const imp = w.mobs.find((m) => m.def.id === 'rootling');
-  assert.equal(imp.def.hp, Math.round(MOBS.rootling.hp * HARD.hp));
+  const imp = w.mobs.find((m) => m.def.id === 'tansy');
+  assert.equal(imp.def.hp, Math.round(MOBS.tansy.hp * HARD.hp));
   assert.equal(gradeOf(9 * 60, 0, 1), 'S');
   assert.equal(gradeOf(14 * 60, 0, 5), 'A');
   assert.equal(gradeOf(20 * 60, 1, 5), 'B');

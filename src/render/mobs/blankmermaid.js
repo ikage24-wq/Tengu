@@ -39,8 +39,7 @@
 // the tail curled up behind), sleep (lying with her head on her arms; a nap in the game is the
 // same).
 
-import { makeRig, clamp, TAU } from '../rig2/makerig.js';
-import { bone, jointOf, angleOf, apply, makeLoose, relSwing, lagChain, arcPoint, drawBones } from '../rig2/swim.js';
+import { makeRig, clamp, TAU } from './rig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
@@ -65,7 +64,6 @@ const unit = ([x, y]) => {
   return [x / l, y / l];
 };
 const frac = (v) => v - Math.floor(v);
-const wrapPi = (v) => Math.atan2(Math.sin(v), Math.cos(v));
 const rgbOf = (c) => {
   const n = parseInt(c.slice(1, 7), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -635,278 +633,129 @@ function mermaidRig(kind) {
   const H = FLOAT - crown;
   const GROUND = 4.5;
 
-  // ---------- (Rig 2) The bones ----------
-  // (`geometry` above is her rest shape worked out by hand, kept for her size; each frame she is drawn from
-  // these bones as makeRig places them.)
-  // The upper body as the human-style bases: the hips (the root, 'pelvis'), the waist from them at the
-  // navel, the chest from the waist at the ribs, a collarbone each side from the top of the breastbone,
-  // the neck from the breastbone and the head on its top; each arm three bones (upper arm, forearm, hand)
-  // placed on a T-pose (the near arm straight out ahead, the far one behind: every joint 0), so the arms
-  // hang by their turns. The tail a chain of bones down from the hips ('tail<j>', 'tailTip' at its end),
-  // straight down in the bind pose; the fluke and a hip fin each side two bones each.
-  const BONES = [['pelvis', null], ['waist', 'pelvis'], ['chest', 'waist'], ['neck', 'chest'], ['head', 'neck'], ['claF', 'chest'], ['claN', 'chest']];
-  for (const s of ['F', 'N']) BONES.push([`arm${s}u`, `cla${s}`], [`arm${s}f`, `arm${s}u`], [`hand${s}`, `arm${s}f`]);
-  for (let j = 0; j < nSeg; j++) BONES.push([`tail${j}`, j ? `tail${j - 1}` : 'pelvis']);
-  BONES.push(['tailTip', `tail${nSeg - 1}`], ['fluke0', 'tailTip'], ['fluke1', 'fluke0'], ['flukeTip', 'fluke1']);
-  for (const s of ['F', 'N']) BONES.push([`fin${s}0`, `tail${P.fin.j}`], [`fin${s}1`, `fin${s}0`], [`fin${s}Tip`, `fin${s}1`]);
-  // (each upper-body bone's joint at rest, in her own units: a point p on that bone is p - R in its frame)
-  const RJ = { pelvis: [0, 0], waist: [0, P.navel], chest: [0, P.ribs], neck: [0, P.stern], head: [0, P.neck.top], claF: [0, P.stern], claN: [0, P.stern] };
-  const FL = P.fluke.len;
-  const FINL = P.fin.len;
-  // The loose parts on the physics clock. The tail: each piece a little wobble of its own, pulled back
-  // hard (it keeps its shape), set going by the body's starts, stops, turns, a hit's jolt and a twirl's
-  // spin, a wobble running down it to the fluke and settling in a bounce or two. Then the fluke and the
-  // hip fins on the tail as it is, trailing it; the fluke feels the body's motion fully but only a part of
-  // the tail's own kick (that lag is already drawn into the kick's wave): its root for the physics rides
-  // the hips (`FLUKE_REST`, where the tail's end is at rest) with FLUKE_BEAT of the tail's own motion.
-  const PH = {
-    tail: { tail: { segs: T.len, strength: 110, damping: 9, inertia: 0.08, react: T.len.map((_, j) => 1 + (0.5 * j) / Math.max(1, nSeg - 1)), limit: 0.24, wind: 0.15 } },
-    fins: {
-      fluke: { segs: [FL / 2, FL / 2], strength: 150, damping: 8.5, inertia: 0.09, react: [1, 1.35], limit: [0.5, 0.45], wind: 0.25 },
-      finF: { segs: [FINL / 2, FINL / 2], strength: 160, damping: 10, inertia: 0.06, react: [1, 1.3], limit: [0.55, 0.45], wind: 0.25 },
-      finN: { segs: [FINL / 2, FINL / 2], strength: 160, damping: 10, inertia: 0.06, react: [1, 1.3], limit: [0.55, 0.45], wind: 0.25 },
-    },
-  };
-  const LOOSE = makeLoose(PH);
-  const LOOSE_BONES = new Set([...T.len.map((_, j) => `tail${j}`), 'tailTip', 'fluke0', 'fluke1', 'flukeTip', 'finF0', 'finF1', 'finFTip', 'finN0', 'finN1', 'finNTip']);
-  const FLUKE_REST = sub(sk0.tail.pos[nSeg], sk0.Hc);
-  const FLUKE_BEAT = 0.25;
-  // (the bind pose's tail hangs straight down: the hips raised just so its fluke clears the ground)
-  const BIND_UP = Math.max(0, T.len.reduce((x, y) => x + y, 0) + FL + 1.5 - FLOAT);
-  // (follow-the-leader down the tail: each piece a moment behind the one above it when she turns)
-  const MLAGS = T.len.map(() => 0.03);
-
-  // ---------- (Rig 2) Each frame: the bones posed, the loose parts' physics ----------
-  function place(S, a, m, matOf) {
-    const st = a.mo.rig;
-    const dt = Math.min(0.05, Math.max(0, a.dt ?? 0));
-    const t = a.t ?? 0;
-    const bind = Boolean(a.mmBind);
-    const kick = bind ? 0 : st.mmKick ?? 0.38;
-    const ph = st.mmPh ?? 0;
-    const swim = bind ? 0 : ease(st.mmSwim ?? 0);
-    const w3 = [clamp(S.sitW, 0, 1), clamp(S.restW, 0, 1), clamp(S.sleepW, 0, 1)];
-    // (riding the kick: the body pitching and bobbing a touch, the chest and the head countering)
-    const wP = kick * 2.2 * Math.sin(ph + 0.5);
-    const wC = -kick * 1.8 * Math.sin(ph - 0.4);
-    const wH = -kick * 1.3 * Math.sin(ph - 1.0);
-    const bob = kick * 0.7 * Math.sin(ph - 0.6);
-    const pitch = (S.pitch + (st.mmTP ?? 0) + wP) * D2R;
-    const aP = pitch + (S.tilt * 0.2 + S.pelvis) * D2R;
-    const aW = aP + (S.tilt * 0.35 + S.waist) * D2R;
-    const aC = aW + (S.tilt * 0.45 + S.chest + wC) * D2R;
-    // The hips: floating at her height (brought down onto the ground in a pose, by last frame's measure of
-    // how far), turned whole about her middle in a tumble.
-    let Hc = [S.x, -(FLOAT + S.rise + bob + (bind ? BIND_UP : 0)) + (st.mmDy ?? 0)];
-    let rootA = aP;
-    const tum = (a.mmTumble ?? 0) * TAU;
-    if (tum) {
-      const c = add(Hc, rot([0, P.navel], aP));
-      rootA = aP + tum;
-      Hc = sub(c, rot([0, P.navel], rootA));
-    }
-    const B = (a.r2b = {});
-    B.pelvis = { at: Hc, rot: rootA };
-    B.waist = { at: [0, P.navel], rot: aW - aP };
-    B.chest = { at: [0, P.ribs - P.navel], rot: aC - aW };
-    B.neck = { at: [0, P.stern - P.ribs], rot: S.neck * D2R };
-    B.head = { at: [0, P.neck.top - P.stern], rot: (S.head + wH) * D2R };
-    B.claF = { at: [S.reachF, P.stern - P.ribs], rot: S.shrugF * D2R };
-    B.claN = { at: [S.reachN, P.stern - P.ribs], rot: -S.shrugN * D2R };
-    // The arms, on their collarbones: on the T-pose every turn is 0 (the near arm out ahead, the far one
-    // behind); a move's arm angles (measured from hanging, as before) are turned by the quarter turn.
-    const sd = clamp(S.side, 0, 1);
-    for (const s of ['F', 'N']) {
-      const sg = s === 'N' ? 1 : -1;
-      B[`arm${s}u`] = { at: [sg * SHX * (1 - 0.72 * sd), SHY - P.stern], rot: (S[`sh${s}`] + sg * 90 + sg * S[`shrug${s}`]) * D2R };
-      B[`arm${s}f`] = { at: [sg * A.up, 0], rot: S[`el${s}`] * D2R };
-      B[`hand${s}`] = { at: [sg * A.fore, 0], rot: S[`hw${s}`] * D2R };
-    }
-    // The tail: each piece turned from the one before by its rest curve, the bend, the lash and the kick's
-    // wave travelling down it (straight down, nothing moving, in the bind pose).
-    const shapes = T.shapes;
-    const wsum = w3[0] + w3[1] + w3[2];
-    const curlK = 1 + clamp(S.curl, -0.9, 1.5);
-    const shape = shapes.hover.map((v, j) => {
-      if (bind) return 0;
-      let r = mix(v, shapes.swim[j], swim);
-      if (wsum > 0.001) {
-        const pz = (w3[0] * shapes.sit[j] + w3[1] * shapes.rest[j] + w3[2] * shapes.sleep[j]) / wsum;
-        r = mix(r, pz, Math.min(1, wsum));
-      }
-      return r;
-    });
-    const bendAll = S.bend + (st.mmTB ?? 0);
-    // (the kick's wave is laid on after the physics: the tail's wobble feels the body's motion and the
-    // bends and lashes, never its own kicking, whose follow-through is drawn into the wave)
-    const rels = T.len.map((_, j) => (shape[j] * (j ? curlK : 1) + bendAll * BW[j] + S.whip * WWn[j]) * D2R);
-    const kicks = T.len.map((_, j) => kick * T.amp[j] * Math.sin(ph - T.lag * j) * D2R);
-    // (her body turning up or down: the tail comes round after it, each piece a moment later, so a turn
-    // bends the tail and it straightens out behind her; never the whole of her turned stiff)
-    const turnA = (S.pitch + (st.mmTP ?? 0)) * D2R;
-    const lagT = lagChain(st, 'mmLag', turnA, MLAGS, dt);
-    rels[0] += lagT[0] - turnA;
-    for (let j = 1; j < nSeg; j++) rels[j] += lagT[j] - lagT[j - 1];
-    B.tail0 = { at: [0, 0], rot: Math.PI / 2 + rels[0] + kicks[0] };
-    for (let j = 1; j < nSeg; j++) B[`tail${j}`] = { at: [T.len[j - 1], 0], rot: rels[j] + kicks[j] };
-    B.tailTip = { at: [T.len[nSeg - 1], 0], rot: 0 };
-    // The tail's own wobble on the physics.
-    LOOSE.begin(st, m, a);
-    const Mp = matOf('pelvis');
-    let wa = angleOf(Mp) + Math.PI / 2;
-    const pose = rels.map((r) => (wa += r));
-    const sway = LOOSE.step(st, a, 'tail', { tail: { root: jointOf(Mp), pose } }, { wind: m.r2wind ?? 0 }).tail;
-    relSwing(sway).forEach((r, j) => (B[`tail${j}`].rot += r));
-    // The fluke: the kick's wave carried on into it, the lash and the bend at its end.
-    B.fluke0 = { at: [0, 0], rot: (shape[nSeg] + kick * T.flukeAmp * Math.sin(ph - T.lag * nSeg) + S.whip * 0.35 + bendAll * 0.12) * D2R };
-    B.fluke1 = { at: [FL / 2, 0], rot: 0 };
-    B.flukeTip = { at: [FL / 2, 0], rot: 0 };
-    // The tail fins: a small pair where the tail narrows, one off its front, one off its back, swept back
-    // toward the fluke, fluttering a beat behind each kick; spread or tucked (`fins`).
-    const fj = P.fin.j;
-    for (const s of ['F', 'N']) {
-      const sg = s === 'N' ? -1 : 1;
-      const flut = bind ? 0 : 8 * kick * Math.sin(ph - T.lag * fj - 1.0) + 2 * Math.sin(t * 1.4 + (s === 'N' ? 0 : 1.7));
-      const spread = clamp(S.fins, -1, 1.2) * 18;
-      B[`fin${s}0`] = { at: [0, sg * T.hw[fj] * 0.35], rot: sg * (P.fin.ang + spread + flut) * D2R };
-      B[`fin${s}1`] = { at: [FINL / 2, 0], rot: 0 };
-      B[`fin${s}Tip`] = { at: [FINL / 2, 0], rot: 0 };
-    }
-    const posed = (b0, parent) => {
-      const M = matOf(parent);
-      const an = angleOf(M) + b0.rot;
-      return { root: apply(M, b0.at), an };
-    };
-    const fk = posed(B.fluke0, 'tailTip');
-    const fN = posed(B.finN0, `tail${fj}`);
-    const fF = posed(B.finF0, `tail${fj}`);
-    const carried = apply(Mp, FLUKE_REST);
-    const out = LOOSE.step(st, a, 'fins', {
-      fluke: { root: lerp2(carried, fk.root, FLUKE_BEAT), pose: [fk.an, fk.an] },
-      finN: { root: fN.root, pose: [fN.an, fN.an] },
-      finF: { root: fF.root, pose: [fF.an, fF.an] },
-    }, { wind: m.r2wind ?? 0 });
-    for (const [name, v] of Object.entries(out)) relSwing(v).forEach((r, i) => (B[`${name}${i}`].rot += r));
-    // (her hips' push through the world, smoothed: the arms trail it a touch, next frame)
-    const flipS = a.flip ? -1 : 1;
-    const wx = (m.x ?? 0) + flipS * Hc[0];
-    const wy = (m.y ?? 0) + Hc[1];
-    if (dt > 0 && st.mmW !== undefined && Math.hypot(wx - st.mmW[0], wy - st.mmW[1]) < 30 && st.mmWf === a.flip) {
+  // ---------- The loose parts on springs: the hip fins and the fluke ----------
+  function loose(sk, st, m, a, dt) {
+    const flipS = st.mmShown ? -1 : 1;
+    const wx = (m.x ?? 0) + flipS * sk.Hc[0];
+    const wy = (m.y ?? 0) + sk.Hc[1] + (a.mmDy ?? 0);
+    let ax = 0;
+    let ay = 0;
+    let al = 0;
+    const steady = dt > 0 && st.mmW !== undefined && Math.hypot(wx - st.mmW[0], wy - st.mmW[1]) < 30;
+    if (steady) {
       const vx = (wx - st.mmW[0]) / dt;
       const vy = (wy - st.mmW[1]) / dt;
+      const om = (sk.aP - st.mmA) / dt;
       if (st.mmVel) {
         const f = Math.min(1, dt * 18);
-        st.mmAcc = [mix(st.mmAcc?.[0] ?? 0, clamp(((vx - st.mmVel[0]) / dt) * flipS, -1500, 1500), f), mix(st.mmAcc?.[1] ?? 0, clamp((vy - st.mmVel[1]) / dt, -1500, 1500), f)];
+        st.mmAcc = [mix(st.mmAcc[0], clamp((vx - st.mmVel[0]) / dt, -1500, 1500), f), mix(st.mmAcc[1], clamp((vy - st.mmVel[1]) / dt, -1500, 1500), f), mix(st.mmAcc[2], clamp((om - st.mmVel[2]) / dt, -260, 260), f)];
+        [ax, ay, al] = st.mmAcc;
+        ax *= flipS;
       }
-      st.mmVel = [vx, vy];
+      st.mmVel = [vx, vy, om];
     } else {
       st.mmVel = null;
-      st.mmAcc = [0, 0];
+      st.mmAcc = [0, 0, 0];
     }
     st.mmW = [wx, wy];
-    st.mmWf = a.flip;
-    st.r2loose = [...LOOSE_BONES];
+    st.mmA = sk.aP;
+    const FS = (st.mmSpr ??= {});
+    const swing = (key, u, k, c, gain, lagA, extra = 0) => {
+      const f = (FS[key] ??= { o: 0, w: 0 });
+      if (!(dt > 0)) return f.o;
+      const n = Math.max(1, Math.ceil(dt / (1 / 240)));
+      const h = dt / n;
+      const push = gain * (u[1] * ax - u[0] * ay) - lagA * al + extra;
+      for (let i = 0; i < n; i++) {
+        f.w += (-k * f.o - c * f.w + push) * h;
+        f.o += f.w * h;
+        if (Math.abs(f.o) > 0.65) {
+          f.o = Math.sign(f.o) * 0.65;
+          f.w *= -0.3;
+        }
+      }
+      if (!Number.isFinite(f.o)) Object.assign(f, { o: 0, w: 0 });
+      return f.o;
+    };
+    const S = sk.S;
+    const kick = sk.o.kick;
+    const t = a.t ?? 0;
+    // The tail fins: a small pair where the tail narrows, one off its front, one off its back,
+    // swept back toward the fluke, fluttering a beat behind each kick; spread or tucked (`fins`).
+    sk.fins = {};
+    {
+      const j = P.fin.j;
+      const tl = sk.tail;
+      const da = tl.ang[Math.min(j, nSeg - 1)];
+      for (const s of ['F', 'N']) {
+        const sg = s === 'N' ? -1 : 1;
+        const flut = 8 * kick * Math.sin(sk.o.ph - T.lag * j - 1.0) + 2 * Math.sin(t * 1.4 + (s === 'N' ? 0 : 1.7));
+        const spread = clamp(S.fins, -1, 1.2) * 18;
+        let an = da + sg * (P.fin.ang + spread + flut) * D2R;
+        an += swing(`fin${s}`, dirOf(an), 160, 10, 0.024, 0.4);
+        const root = add(tl.pos[j], mul(tl.nrm[j - 1], -sg * T.hw[j] * 0.35));
+        sk.fins[s] = { root, ang: an, len: P.fin.len, w: P.fin.w, sg: -sg };
+      }
+    }
+    // The fluke: the tail's wave carried on into it, trailing the tail's turns and the body's moves.
+    const last = sk.tail.ang[nSeg - 1];
+    const prev = st.mmLast;
+    let aa = 0;
+    if (dt > 0 && prev !== undefined && Math.abs(last - prev) < 1.5) {
+      const om = (last - prev) / dt;
+      st.mmLastA = mix(st.mmLastA ?? 0, clamp((om - (st.mmLastV ?? om)) / dt, -400, 400), Math.min(1, dt * 18));
+      st.mmLastV = om;
+      aa = st.mmLastA;
+    } else st.mmLastV = undefined;
+    st.mmLast = last;
+    const fa = sk.flukeRest;
+    const flex = swing('fluke', dirOf(fa), 150, 8.5, 0.02, 0.0, -0.022 * aa);
+    sk.fluke = { root: sk.tail.pos[nSeg], ang: fa + flex * 0.6, flex, spread: S.fan };
+    sk.fluke.pts = flukePts(sk.fluke.root, sk.fluke.ang, S.fan, flex * 0.9);
   }
 
-  // ---------- The shape, read off the bones ----------
-  function bodyShape(S, a, matOf) {
-    const fr = (name) => {
-      const M = matOf(name);
-      return { M, R: RJ[name] ?? [0, 0], a: angleOf(M) };
-    };
-    const at = (f, p) => apply(f.M, sub(p, f.R));
-    const pel = fr('pelvis');
-    const wai = fr('waist');
-    const che = fr('chest');
-    const nec = fr('neck');
-    const claF = fr('claF');
-    const claN = fr('claN');
-    const bones = [pel, wai, che, nec, claF, claN];
-    const sd = clamp(S.side, 0, 1);
-    const narrow = (x, y) => {
-      if (sd <= 0) return x;
-      const tt = clamp((y - SHY) / -SHY, 0, 1);
-      const nk = ease((y - (SHY - 1.8)) / 1.8);
-      const k = x > 0 ? mix(0.5, 0.86, ease(tt * 2.2)) : mix(0.56, 0.8, tt);
-      return x * mix(1, mix(1, k, nk), sd);
-    };
-    const skin = (q0) => {
-      const q = [narrow(q0[0], q0[1]), q0[1]];
-      let x = 0;
-      let y = 0;
-      for (let i = 0; i < 6; i++) {
-        const w = q0[2 + i];
-        if (!w) continue;
-        const p = at(bones[i], q);
-        x += p[0] * w;
-        y += p[1] * w;
+  // ---------- The soft tail ----------
+  // Each joint of the tail has a little wobble of its own on a damped spring, laid over its pose: the
+  // body's starts and stops (pushing across each piece the way it points), its turns, a hit's jolt
+  // and a twirl's spin swing the first piece, and each piece's swing drives the next, a beat later,
+  // so a wobble runs down the tail to the fluke and settles in a bounce or two. Only turning about
+  // each joint: the tail keeps its shape and size.
+  function softTail(st, a, dt) {
+    const TS = (st.mmTS ??= T.len.map(() => ({ o: 0, w: 0 })));
+    if (!(dt > 0)) return TS.map((q) => q.o);
+    const [ax, ay, al] = st.mmAcc ?? [0, 0, 0];
+    // (a twirl or a tumble's spin, as it speeds up and slows)
+    const tum = (a.mmTumble ?? 0) * TAU;
+    const tv = st.mmTumP !== undefined ? (tum - st.mmTumP) / dt : 0;
+    const tacc = st.mmTumV !== undefined ? clamp((tv - st.mmTumV) / dt, -300, 300) : 0;
+    st.mmTumP = tum;
+    st.mmTumV = tv;
+    st.mmTumA = mix(st.mmTumA ?? 0, tacc, Math.min(1, dt * 18));
+    const dirs = st.mmTailDirs ?? T.len.map(() => [0, 1]);
+    const n = TS.length;
+    const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
+    const h = dt / steps;
+    let drive = clamp(al + st.mmTumA, -160, 160);
+    for (let j = 0; j < n; j++) {
+      const q = TS[j];
+      const u = j / Math.max(1, n - 1);
+      const k = mix(120, 70, u);
+      const c = 2 * 0.27 * Math.sqrt(k);
+      const d = dirs[j] ?? [0, 1];
+      const push = 0.045 * (0.5 + 0.5 * u) * (d[1] * ax - d[0] * ay) - (j ? 0.32 : 0.12) * drive;
+      const w0 = q.w;
+      for (let i = 0; i < steps; i++) {
+        q.w += (-k * q.o - c * q.w + push) * h;
+        q.o += q.w * h;
+        if (Math.abs(q.o) > 0.24) {
+          q.o = Math.sign(q.o) * 0.24;
+          q.w *= -0.3;
+        }
       }
-      return [x, y];
-    };
-    const Hc = jointOf(pel.M);
-    const sk = { S, Hc, aP: pel.a, aC: che.a, pel, che, nec, skin, at };
-    const hd = fr('head');
-    sk.head = { f: hd, c: at(hd, [0, P.head.y]), a: hd.a };
-    sk.arms = {};
-    for (const s of ['F', 'N']) {
-      const sg = s === 'N' ? 1 : -1;
-      const cla = s === 'N' ? claN : claF;
-      const sx = sg * SHX * (1 - 0.72 * sd);
-      const Mh = matOf(`hand${s}`);
-      const wr = jointOf(Mh);
-      const aH = angleOf(Mh) - (sg * Math.PI) / 2;
-      sk.arms[s] = {
-        root: at(cla, [sx - sg * A.w0 * 0.6 * (1 - 0.6 * sd), SHY + A.w0 * 0.3]),
-        sh: jointOf(matOf(`arm${s}u`)),
-        el: jointOf(matOf(`arm${s}f`)),
-        wr,
-        aH,
-        hand: add(wr, rot([0, A.hand * 0.9], aH)),
-      };
+      if (!Number.isFinite(q.o)) Object.assign(q, { o: 0, w: 0 });
+      drive = clamp((q.w - w0) / dt, -160, 160);
     }
-    // The tail, from its bones; its outline down the front, round its end, back up its back.
-    const pos = [Hc];
-    const ang = [];
-    for (let j = 0; j < nSeg; j++) {
-      const M = matOf(`tail${j}`);
-      ang.push(angleOf(M));
-      if (j) pos.push(jointOf(M));
-    }
-    pos.push(jointOf(matOf('tailTip')));
-    const front = [];
-    const back = [];
-    const nrm = [];
-    for (let j = 1; j <= nSeg; j++) {
-      const d = j < nSeg ? unit(add(dirOf(ang[j - 1]), dirOf(ang[j]))) : dirOf(ang[nSeg - 1]);
-      const nn = [d[1], -d[0]];
-      nrm.push(nn);
-      front.push(add(pos[j], mul(nn, T.hw[j])));
-      back.push(sub(pos[j], mul(nn, T.hw[j])));
-    }
-    const tip = add(pos[nSeg], mul(dirOf(ang[nSeg - 1]), T.hw[nSeg] * 0.85));
-    sk.tail = { pos, ang, front, back, nrm, tip };
-    // The fluke and the fins, along their two bones.
-    const M0 = matOf('fluke0');
-    const f0 = angleOf(M0);
-    const flex = wrapPi(angleOf(matOf('fluke1')) - f0) * 1.6;
-    sk.fluke = { root: jointOf(M0), ang: f0, flex, spread: S.fan };
-    sk.fluke.pts = flukePts(sk.fluke.root, f0, S.fan, flex);
-    sk.fins = {};
-    for (const s of ['F', 'N']) {
-      const sg = s === 'N' ? -1 : 1;
-      const F0 = matOf(`fin${s}0`);
-      const root = jointOf(F0);
-      const a1 = angleOf(F0);
-      sk.fins[s] = { root, ang: a1, len: FINL, w: P.fin.w, sg: -sg, f: arcPoint(root, a1, angleOf(matOf(`fin${s}1`)), FINL) };
-    }
-    // The outline: down the near side, down the tail's front, round its end, back up its back, up the far
-    // side; it closes across under the jaw, inside the head.
-    const near = NEAR.map(skin);
-    const far = FAR.map(skin);
-    sk.near = near;
-    sk.far = far;
-    sk.outline = [...near, ...front, tip, ...back.slice().reverse(), ...far.slice().reverse()];
-    return sk;
+    return TS.map((q) => q.o);
   }
 
   // ---------- Drawing ----------
@@ -1227,10 +1076,11 @@ function mermaidRig(kind) {
     ctx.fill();
   }
 
-  // A hip fin: a soft rounded fan from its root inside the hips, two faint rays; ((Rig 2) laid along its
-  // two bones, bending softly as its tip lags).
+  // A hip fin: a soft rounded fan from its root inside the hips, two faint rays.
   const finPts = (f) => {
-    const q = (x, y) => f.f(x * f.len, y * f.w);
+    const u = dirOf(f.ang);
+    const v = [-u[1], u[0]];
+    const q = (x, y) => add(f.root, add(mul(u, x * f.len), mul(v, y * f.w)));
     const sg = f.sg ?? 1;
     return [q(-0.35, 0), q(0.1, -0.34 * sg), q(0.55, -0.46 * sg), q(0.92, -0.3 * sg), q(1.04, 0.02 * sg), q(0.86, 0.2 * sg), q(0.5, 0.36 * sg), q(0.1, 0.32 * sg)];
   };
@@ -1249,13 +1099,15 @@ function mermaidRig(kind) {
     ctx.beginPath();
     loopPath(ctx, pts);
     ctx.clip();
-    if (!far) glow(ctx, a, f.f(f.len * 0.45, 0), f.len * 0.55, C.lt, 0.7);
+    const u = dirOf(f.ang);
+    const v = [-u[1], u[0]];
+    if (!far) glow(ctx, a, add(f.root, mul(u, f.len * 0.45)), f.len * 0.55, C.lt, 0.7);
     ctx.strokeStyle = tone(a, far ? C.deep : C.sh);
     ctx.lineWidth = 0.32;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(...f.f(f.len * 0.3, 0));
-    ctx.quadraticCurveTo(...f.f(f.len * 0.62, -0.06 * f.w * (f.sg ?? 1)), ...f.f(f.len * 0.9, -0.16 * f.w * (f.sg ?? 1)));
+    ctx.moveTo(...add(f.root, mul(u, f.len * 0.3)));
+    ctx.quadraticCurveTo(...add(f.root, add(mul(u, f.len * 0.62), mul(v, -0.06 * f.w * (f.sg ?? 1)))), ...add(f.root, add(mul(u, f.len * 0.9), mul(v, -0.16 * f.w * (f.sg ?? 1)))));
     ctx.stroke();
     ctx.restore();
   }
@@ -1672,8 +1524,19 @@ function mermaidRig(kind) {
     st.mmTB = mix(st.mmTB ?? 0, tb, f);
     st.mmTP = mix(st.mmTP ?? 0, tp, f);
   }
-  // ((Rig 2) the way she's shown lagging a turn, brought down onto the ground in a pose and turned about
-  // her middle in a tumble are all her bones' own now: see `pose` (the shown way) and `place`)
+  const mirrored = (a) => a.mo.rig?.mmShown !== undefined && a.mo.rig.mmShown !== a.flip;
+  // (the way she's drawn this frame: mirrored while a turn lags, brought down onto the ground in a
+  // pose, turned about her middle in a tumble)
+  const view = (ctx, a) => {
+    if (mirrored(a)) ctx.scale(-1, 1);
+    if (a.mmDy) ctx.translate(0, a.mmDy);
+    if (a.mmTumble) {
+      const c = a.mmMid;
+      ctx.translate(c[0], c[1]);
+      ctx.rotate(a.mmTumble * TAU);
+      ctx.translate(-c[0], -c[1]);
+    }
+  };
   const seq = [
     ['armF', (ctx, a, mode) => drawArm(ctx, a, mode, 'F')],
     ['finF', (ctx, a, mode) => drawFin(ctx, a, mode, 'F')],
@@ -1684,10 +1547,13 @@ function mermaidRig(kind) {
     ['armN', (ctx, a, mode) => drawArm(ctx, a, mode, 'N')],
   ];
   const paintOf = (draw, mode) => (ctx, a) => {
-    if (a.mm) draw(ctx, a, mode);
+    if (!a.mm) return;
+    ctx.save();
+    view(ctx, a);
+    draw(ctx, a, mode);
+    ctx.restore();
   };
-  // ((Rig 2) the bones first (no picture of their own), then the skin's two passes)
-  const parts = [...BONES.map(([nm, par]) => bone(nm, par)), ...seq.map(([name, draw]) => ({ name: `skin:${name}`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: paintOf(draw, 'line') })), ...seq.map(([name, draw]) => ({ name: `skin:${name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: paintOf(draw, 'fill') }))];
+  const parts = [...seq.map(([name, draw]) => ({ name, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: paintOf(draw, 'line') })), ...seq.map(([name, draw]) => ({ name: `${name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: paintOf(draw, 'fill') }))];
   const BOX_W = Math.ceil(H * 2.4);
   const BOX_H = Math.ceil(H * 1.5);
   const SPR = {
@@ -1712,9 +1578,6 @@ function mermaidRig(kind) {
       const t = (a.t ?? 0) + (m.uid % 7) * 1.3;
       const dt = Math.min(0.05, Math.max(0, a.dt ?? 0));
       turning(st, a, m, dt);
-      // ((Rig 2) the way she's shown lags the way she faces while her tail flicks round: the whole rig, her
-      // bones and their physics, drawn the shown way)
-      if (st.mmShown !== undefined) a.flip = st.mmShown;
       // How fast she's swimming: from the distance she has travelled (flyers are always "moving").
       const odo = m.odo ?? 0;
       const step = Math.min(30, Math.abs(odo - (st.mmOdo ?? odo)));
@@ -1735,17 +1598,6 @@ function mermaidRig(kind) {
       const thr = clamp(st.thrash?.x ?? 0, 0, 1.5);
       st.mmPh = ((st.mmPh ?? m.uid * 1.3) + TAU * ((step + moved * 0.5) / CYC + dt * (P.idle * (1 - swim) * st.mmCalm + thr * P.beats * 1.4))) % (TAU * 1000);
       st.mmKick = mix(0.38, 1, swim) * st.mmCalm + thr * 0.9;
-      // ((Rig 2) the bind pose: every bone at its zero (her arms straight out on the T-pose, her tail
-      // straight down), nothing moving but the physics settling; for checking the rig, never played)
-      a.mmBind = m.pose === 'bind';
-      if (a.mmBind) {
-        st.mmFast = false;
-        st.mmIdle = null;
-        a.mmMove = null;
-        a.mmTumble = 0;
-        a.mmNap = 0;
-        return { ...Object.fromEntries(CH.map((c) => [c, 0])), shN: -90, shF: 90 };
-      }
       // Quiet (hovering, nothing going on, a few seconds since she was hit): her idle acts.
       const quiet = m.hp > 0 && !posed && a.ph.antic <= 0 && a.ph.since < 0 && (a.hurtAgo ?? 9) > 3 && swim < 0.08 && !m.act;
       st.mmQuiet = mix(st.mmQuiet ?? 0, quiet ? 1 : 0, Math.min(1, dt * 1.5));
@@ -1765,8 +1617,7 @@ function mermaidRig(kind) {
       const idle = {
         x: 0, rise: hover + breath * 0.12, pitch: 2 + Math.sin(t * 0.9) * 1.2, tilt: -1 + breath * 0.4, pelvis: Math.sin(t * 0.7) * 1.2, waist: -Math.sin(t * 0.7 - 0.5) * 1.4, chest: -breath * 0.8, turnC: Math.sin(t * 0.45) * 0.08,
         neck: -breath * 0.4 - glance * 1.5, head: breath * 0.4 - glance * 3, look: glance * 0.7,
-        // ((Rig 2) the shoulders down at rest: breathing lifts them only a hair)
-        shrugN: 0.2 + breath * 0.5, shrugF: 0.2 + breath * 0.5, reachN: 0, reachF: 0,
+        shrugN: 1 + breath * 1.4, shrugF: 1 + breath * 1.4, reachN: 0, reachF: 0,
         shN: -12 + scull * 5, elN: -34 + scull2 * 12, hwN: 8 + Math.sin(t * 1.7 + 0.4) * 16, shF: 12 - scull * 5, elF: 30 - scull2 * 12, hwF: -8 - Math.sin(t * 1.7 + 0.4) * 16,
         bend: 0, whip: 0, curl: 0, thrash: 0, fins: 0.2 + breath * 0.08, fan: 0.45, sitW: 0, restW: 0, sleepW: 0, side: 0,
       };
@@ -1775,7 +1626,7 @@ function mermaidRig(kind) {
       const ph = st.mmPh;
       const cruise = {
         ...idle, rise: 0, pitch: P.pitch, tilt: -6, pelvis: 0, waist: 0, chest: -2, turnC: 0, neck: -16, head: -26, look: 0.2, side: 1,
-        shN: 10 + Math.sin(ph - 1.7) * 6, elN: 8 + Math.sin(ph - 2.2) * 6, hwN: 12, shF: -6 + Math.sin(ph - 1.9) * 3, elF: -4 + Math.sin(ph - 2.4) * 3, hwF: 8, shrugN: 0.3, shrugF: 0.3,
+        shN: 10 + Math.sin(ph - 1.7) * 6, elN: 8 + Math.sin(ph - 2.2) * 6, hwN: 12, shF: -6 + Math.sin(ph - 1.9) * 3, elF: -4 + Math.sin(ph - 2.4) * 3, hwF: 8, shrugN: 1, shrugF: 1,
         fins: -0.45, fan: 0.3,
       };
       const [mv, mt, anticW] = moveNow(m, a, st);
@@ -1843,31 +1694,34 @@ function mermaidRig(kind) {
       res.rise = out.rise * H;
       return res;
     },
-    // ((Rig 2) each frame her bones are posed and their physics stepped first, then her shape is read off
-    // them, so the skin follows the bones)
-    under: (ctx, m, a, S, matOf) => {
+    under: (ctx, m, a, S) => {
       const st = a.mo.rig;
-      place(S, a, m, matOf);
-      const sk = bodyShape(S, a, matOf);
-      // (brought down onto the ground in a pose: her lowest point there, eased in with the pose; measured
-      // on this frame's shape, laid on her hips next frame)
-      const g = clamp(Math.max(S.sitW, S.restW, S.sleepW), 0, 1);
+      const sitW = clamp(S.sitW, 0, 1);
+      const restW = clamp(S.restW, 0, 1);
+      const sleepW = clamp(S.sleepW, 0, 1);
+      const o = { kick: st.mmKick ?? 0.38, ph: st.mmPh ?? 0, swim: ease(st.mmSwim ?? 0), sit: sitW, rest: restW, sleep: sleepW, tp: st.mmTP ?? 0, tb: st.mmTB ?? 0, float: FLOAT };
+      o.soft = softTail(st, a, Math.min(0.05, Math.max(0, a.dt ?? 0)));
+      const sk = geometry(S, o);
+      st.mmTailDirs = sk.tail.ang.map(dirOf);
+      // (brought down onto the ground in a pose: its lowest point there, eased in with the pose)
+      const g = clamp(Math.max(sitW, restW, sleepW), 0, 1);
       let dy = 0;
       if (g > 0.001) {
         let lo = -Infinity;
         for (const p of sk.outline) lo = Math.max(lo, p[1]);
         for (const s of ['N', 'F']) for (const k of ['el', 'hand']) lo = Math.max(lo, sk.arms[s][k][1] + (k === 'hand' ? A.hand : A.we * 0.5));
-        dy = ease(g) * (GROUND - (lo - (st.mmDy ?? 0)));
+        dy = ease(g) * (GROUND - lo);
       }
-      st.mmDy = dy;
+      a.mmDy = dy;
+      loose(sk, st, m, a, Math.min(0.05, Math.max(0, a.dt ?? 0)));
+      a.mmMid = sk.skin(withW([0, P.navel]));
       a.mm = sk;
     },
     parts,
-    fx: (ctx, m, a, S, matOf) => {
+    fx: (ctx, m, a) => {
       if (!a.mm) return;
+      view(ctx, a);
       drawFx(ctx, m, a);
-      // ((Rig 2) dev only: the bones over the body, the loose ones in teal)
-      if (m.r2show) drawBones(ctx, matOf, BONES, LOOSE_BONES, Math.max(0.3, H * 0.016));
     },
   });
   // (a still for the Monster Book: the body plain)
@@ -1890,6 +1744,4 @@ for (const kind of MERMAID_KINDS) {
   const r = mermaidRig(kind);
   MERMAID_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
   MERMAID_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, fly: true, moves: r.moves };
-  // ((control rigs) the studio's slider control rig (tools/studio/core/ctrlchan.js), for a base with no other control rig)
-  MERMAID_ARTS[`blank_${kind}`].r2 ??= { chans: { def: MERMAID_DEFS[kind] } };
 }

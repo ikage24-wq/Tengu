@@ -1,22 +1,3 @@
-// (Rig 2, 2026-11-30: docs/rigging.md sections 3, 9b, 11 and 14) The birds now stand on real bones: a skeleton
-// of parented makeRig parts on a clean rest pose (`m.pose = 'bind'`: standing square, the body level, the head
-// level, the wings folded along the body, the tail straight back), every part pivoting at its real joint and
-// rooted inside the body:
-//   body (the root) -> hips -> each leg's thigh (inside the body), drumstick, shank (to its toes), and the tail's
-//   base (tipped by the step and `tailUp`) with its fan loose on it; body -> shoulders -> each wing's shoulder,
-//   elbow and wrist bones and its tip, its feather groups (the secondaries on the forearm, the primaries on the
-//   hand) on bones of their own; body -> two neck bones -> the head at the skull's base (a nod turns the face
-//   down about it) -> the beak's hinge and its tip.
-// Each wing's one control (`wingN`, `wingF`: folded, raised, swung down) turns the whole wing, its feathers
-// keeping their own spread (across the bone folded, running back from it opened); the flap cycle swings the
-// span round the shoulder as before, the body rising on each downstroke (in the air, and now a little on the
-// ground too as it flaps in a move). Every frame the gait (unchanged) places the feet; each leg reaches its foot
-// by Rig 2's IK (rig2/smallrig.js leg3: the knee forward, never stretched), and the neck reaches the head out to
-// peck by IK (folded a little at rest, straightening). The tail's fan lags and flicks on the fixed physics clock
-// (makeRig's soft layer) from the body's real motion, as its hand-written spring did. Idle fidgets wait for it
-// to stand still a moment, so the tail settles first. Dev: `m.r2show` draws the bones, `m.r2draw` a test
-// drawing.
-//
 // The bird base (2026-11-23, the player: "next base animals"): a blank chibi bird made for a bird
 // from the start, nothing carried over from another base; only the engine is shared (rig.js's
 // springs, and blankquad.js's leg joints, drawn so a leg never shows on the body it comes out of).
@@ -46,18 +27,13 @@
 // first), call (chirp, quack or hoot), jump, dash, dodge, hurt, knockdown; a happy flutter when
 // pleased. Poses (m.pose): perch (settled down, fluffed), sleep (head tucked), hover.
 
-import { makeRig, clamp, TAU } from '../rig2/makerig.js';
-import { twoBone } from '../rig2/ik.js';
-import { boneParts, localOf, frameOf, leg3, follower, stillFor, drawBones, wrapPi, heldFoot, smallCtrlInfo } from '../rig2/smallrig.js';
+import { makeRig, clamp, TAU } from './rig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { OUTLINE, sprite } from '../pixel.js';
-import { legDefs as legDefsOf, legDrawer } from './blankquad.js';
+import { legDefs as legDefsOf, placeLeg, legDrawer } from './blankquad.js';
 
 const D2R = Math.PI / 180;
-const sub = (p, q) => [p[0] - q[0], p[1] - q[1]];
-const mul = (p, k) => [p[0] * k, p[1] * k];
-const dir = (an) => [Math.cos(an), Math.sin(an)];
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', beak: '#cbbad9', beakSh: '#ae9ec3', leg: '#b9aed0' };
 const smoothstep = (u) => {
   const v = Math.min(1, Math.max(0, u));
@@ -357,72 +333,24 @@ function birdRig(kind) {
   const cycle = (r) => stride * (1 + 0.6 * r);
   const BELLY = Math.max(...P.body.map((p) => p[1]));
 
-  // ---------- The skeleton (Rig 2) ----------
-  // Landmarks on the rest pose (body units): the hips between the legs' tops (inside the body), the shoulders
-  // between the wings' roots; the neck from its root on the breast to the skull's base, behind and under the
-  // head's middle (the head turns about it); the beak's hinge at its root; the tail's root sunk in the rump.
-  const mid2 = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-  const HIPS = mid2(legDefs.legN.top, legDefs.legF.top);
-  const W0 = P.wing;
-  const SHOULDERS = add(W0.root, mul(W0.far, 0.5));
-  const NA0 = P.neck.ang * D2R;
-  const HP0 = add(P.neck.base, mul(dir(NA0), P.neck.len));
-  const SKB = sub(add(lerp2(P.neck.base, HP0, 0.55), [-P.head.rx * 0.12, 0]), HP0);
-  // (the neck's two bones: long enough to carry the head right out to peck, folded a little at rest and
-  // straightening as it reaches; their middle joint bulges back)
-  const NECK_L = (() => {
-    let far = 0;
-    for (let r = -1; r <= 1.2001; r += 0.1) {
-      const hp = add(P.neck.base, mul(dir(NA0 + 70 * r * D2R), P.neck.len * (1 + Math.max(0, r) * 0.7)));
-      far = Math.max(far, Math.hypot(...sub(add(hp, SKB), P.neck.base)));
-    }
-    return (far * 1.04) / 2;
-  })();
-  const TAIL_IN = 1.2;
-  // The bones, parents first. Each wing: shoulder, elbow, wrist bones and its tip, with its feather groups
-  // (the secondaries on the forearm, the primaries on the hand) on bones of their own, so they keep their own
-  // spread as the wing opens. The loose one: the tail's fan (makeRig's soft layer on the fixed clock), lagging
-  // its base as the old spring did and swinging with the body's real motion.
-  const legBones = (k) => [{ name: `${k}1`, parent: 'hips' }, { name: `${k}2`, parent: `${k}1` }, { name: `${k}3`, parent: `${k}2` }, { name: `${k}Tip`, parent: `${k}3` }];
-  const wingBones = (K) => [
-    { name: `wing${K}1`, parent: 'shoulders' },
-    { name: `wing${K}2`, parent: `wing${K}1` },
-    { name: `wing${K}Sec`, parent: `wing${K}2` },
-    { name: `wing${K}3`, parent: `wing${K}2` },
-    { name: `wing${K}Pri`, parent: `wing${K}3` },
-    { name: `wing${K}Tip`, parent: `wing${K}3` },
-  ];
-  const BONES = [
-    { name: 'body' },
-    { name: 'hips', parent: 'body' },
-    ...legBones('legF'),
-    ...legBones('legN'),
-    { name: 'tail0', parent: 'hips' },
-    { name: 'tail', parent: 'tail0', soft: { dir: [sc(P.tail.len) * 0.6, 0], k: 160, c: 14, gain: 0.45, turn: 0.55, max: 30 } },
-    { name: 'tailTip', parent: 'tail' },
-    { name: 'shoulders', parent: 'body' },
-    ...wingBones('F'),
-    ...wingBones('N'),
-    { name: 'neck1', parent: 'body' },
-    { name: 'neck2', parent: 'neck1' },
-    { name: 'head', parent: 'neck2' },
-    { name: 'beak', parent: 'head' },
-    { name: 'beakTip', parent: 'head' },
-  ];
-  const LOOSE = new Set(BONES.filter((b) => b.soft).map((b) => b.name));
-  const BEAK_OPEN = 0.42;
-
-  // Where every bone is this frame (the rig's space: its joint and its angle), from the gait, the flight, the
-  // move and the pose; `bind`: the rest pose the bones are placed on (no gait, no fidgets, the wings folded).
-  function solve(S, a, st, bind) {
+  function skeleton(S, a) {
     const t = a.t;
-    const w = bind ? 0 : a.walkW ?? 0;
-    const fly = bind ? 0 : clamp(Math.max(st.bdFly ?? 0, S.hover), 0, 1);
+    const w = a.walkW ?? 0;
+    const st = a.mo.rig;
+    const fly = clamp(Math.max(st.bdFly ?? 0, S.hover), 0, 1);
     const u = st.bdU ?? 0;
     const dt = Math.min(0.05, Math.max(0, a.dt ?? 0));
     const sit = clamp(S.sit, 0, 1);
-    // (following a beat behind and settling, never snapping; stepped finely, the same at any frame rate)
-    const fo = follower((st.bdF ??= {}), dt);
+    // (following a beat behind and settling, never snapping)
+    const F = (st.bdF ??= {});
+    const follow = (key, goal, k, c) => {
+      const f = (F[key] ??= [goal, 0]);
+      for (let n = 0; n < 2; n++) {
+        f[1] += ((goal - f[0]) * k - f[1] * c) * (dt / 2);
+        f[0] += f[1] * (dt / 2);
+      }
+      return f[0];
+    };
     // On the ground: its own gait. A songbird hops with both feet together (a crouch, a spring, a
     // little flight, a landing that tips it nose down and flicks its tail up); a duck waddles (each
     // step rocking it, the body swaying over the planted foot); an owl walks with a slow roll.
@@ -450,45 +378,30 @@ function birdRig(kind) {
     }
     // In the air: the wings beat (each bird its own beat), the body lifting on each downstroke.
     const beat = (st.bdBeat = (st.bdBeat ?? 0) + dt * P.flap * (0.9 + 0.3 * fly));
-    const flapAmt = bind ? 0 : clamp(Math.max(fly, S.flap), 0, 1);
-    // ((Rig 2) and on the ground too, flapping in a move: up on its toes a little with each downstroke)
-    const flyBob = fly * (sc(P.flyH) + Math.sin(TAU * beat - 1.2) * sc(1.2)) + smoothstep(flapAmt) * (1 - fly) * (0.5 + 0.5 * Math.sin(TAU * beat - 1.2)) * sc(0.8);
-    const bobS = fo('bob', bob * gw, 260, 24);
+    const flapAmt = clamp(Math.max(fly, S.flap), 0, 1);
+    const flyBob = fly * (sc(P.flyH) + Math.sin(TAU * beat - 1.2) * sc(1.2));
+    const bobS = follow('bob', bob * gw, 260, 24);
     // (a songbird or a duck flies level; the upright owl leans well forward into its flight, and
     // stays upright hovering)
-    const rockS = fo('rock', rock * gw + (bind ? 0 : clamp(st.bdFly ?? 0, 0, 1)) * P.flyPitch, 220, 22);
+    const rockS = follow('rock', rock * gw + clamp(st.bdFly ?? 0, 0, 1) * P.flyPitch, 220, 22);
     let pH = hb + S.lift - clamp(S.crouch, 0, 1.2) * hb * 0.32;
     pH = lerp(pH, sc(BELLY) * 0.96 + sc(0.4), sit);
     const pivot = [S.x, -pH - S.hop - bobS - flyBob];
     const th = (S.pitch + rockS) * D2R;
     const at = (p) => add(pivot, rot([sc(p[0]), sc(p[1])], th));
-    const W = {};
-    W.body = { p: pivot, a: th };
-    W.hips = { p: at(HIPS), a: th };
-    W.shoulders = { p: at(SHOULDERS), a: th };
     // The head: on its short neck, reaching forward to peck, held steadier than the body; tucked
-    // back into the feathers asleep; nodding about the skull's base. The neck reaches it by IK (two bones,
-    // never stretched).
+    // back into the feathers asleep.
     const nb = at(P.neck.base);
     const sleep = clamp(S.sleep, 0, 1);
     const na = th * 0.5 + (P.neck.ang + 70 * clamp(S.reach, -1, 1.2) - sleep * 60) * D2R;
     const len = sc(P.neck.len) * (1 + Math.max(0, S.reach) * 0.7 - sleep * 0.5);
     const hp = add(nb, [Math.cos(na) * len, Math.sin(na) * len]);
-    const haRef = fo('head', th * 0.4 + sleep * 70 * D2R, 220, 23);
-    const ha = haRef + fo('nod', (S.head + (a.bdTilt ?? 0)) * D2R, 220, 23);
-    const nk = twoBone(nb, add(hp, rot([sc(SKB[0]), sc(SKB[1])], haRef)), sc(NECK_L), sc(NECK_L), { bend: 1, soft: 0.04 });
-    W.neck1 = { p: nb, a: nk.a1 };
-    W.neck2 = { p: nk.mid, a: nk.a1 + nk.a2 };
-    W.head = { p: nk.end, a: ha };
-    // (a point given in head units about the head's middle, where it is now)
-    const hpt = (q) => add(nk.end, rot([sc(q[0] - SKB[0]), sc(q[1] - SKB[1])], ha));
-    W.beak = { p: hpt(P.beak.at), a: ha + clamp(S.beak, 0, 1) * BEAK_OPEN };
-    W.beakTip = { p: hpt([P.beak.at[0] + P.beak.len, P.beak.at[1]]), a: ha };
+    const ha = follow('head', th * 0.4 + (S.head + sleep * 70) * D2R + (a.bdTilt ?? 0) * D2R, 220, 23);
+    const beakTip = add(hp, rot([sc(P.beak.at[0] + P.beak.len), sc(P.beak.at[1])], ha));
     // The legs: stepping on the ground; tucked back under the tail in flight; talons forward to
-    // strike; hidden under the body perched. Each reaches its foot by IK (the knee forward inside the body,
-    // the ankle back).
+    // strike; hidden under the body perched.
     const ground = -sc(P.foot.up);
-    const grip = {};
+    const Lg = {};
     for (const [k, L] of Object.entries(legDefs)) {
       const g = steps[k];
       const T = at(L.top);
@@ -502,46 +415,36 @@ function birdRig(kind) {
       to(add(T, [-LL * 0.5, LL * 0.42]), -1.2, Math.max(fly, clamp(S.hop / (hb * 0.6), 0, 1) * 0.6));
       to(add(T, [LL * 0.55, LL * 0.62]), 0.9, clamp(S.talon, 0, 1));
       to([T[0] + sc(0.6), ground], L.a3, sit);
-      // ((control rigs, opt-in) a control rig holding the base places the foot: rig2/smallrig.js heldFoot)
-      const g3 = leg3(T, ...heldFoot(k, foot, a3, S, a, bind), L.lens, 1);
-      W[`${k}1`] = { p: T, a: g3.a1 };
-      W[`${k}2`] = { p: g3.J1, a: g3.a2 };
-      W[`${k}3`] = { p: g3.J2, a: g3.a3 };
-      W[`${k}Tip`] = { p: g3.P, a: g3.a3 };
-      grip[k] = clamp(S.talon, 0, 1);
+      const bones = placeLeg(L, T, foot, a3);
+      Lg[k] = { hind: true, ...bones, rot: (a3 - L.a3) * 0.6, w: L.w, grip: clamp(S.talon, 0, 1) };
     }
-    // The wings: each from its shoulder, folded along the side, opening up and out by its one control
-    // (`wingN`, `wingF`: folded, raised, or swung down); beating.
+    // The wings: each from its shoulder, folded along the side, opening up and out; beating.
     // (Beating, seen from the side: each wing swings from raised over the back, through pointing
     // at us (short, only its width showing), to lowered under the belly; its width always runs
     // front to back, the feather tips behind; the hand lags the arm on the downstroke and folds in
     // on the upstroke. The downstroke a little quicker; a soft hold at the top and the bottom.)
-    // ((Rig 2) The arm's two bones meet at the elbow, a little off the line from the shoulder to the wrist on the
-    // trailing side; the feather groups ride the forearm and the hand, each turned by the same control: across
-    // the bone folded, running back from it opened or beating.)
+    const W0 = P.wing;
+    const wings = {};
     const DOWN = 0.45;
     const phiAt = (q) => {
       const r = wrap(q);
       return Math.PI * (r < DOWN ? smoothstep(r / DOWN) : 1 - smoothstep((r - DOWN) / (1 - DOWN)));
     };
     const phi = phiAt(beat);
-    // ((Rig 2) the hand following the arm a twentieth of a beat behind: it used to be the arm's angle less a
-    // clipped share of its speed, kinks that flicked the wing's tip at the turn of every beat)
-    const phiH = phiAt(beat - 0.05);
-    const opens = {};
-    for (const [K, open0] of [['N', S.wingN], ['F', S.wingF]]) {
-      const open = bind ? 0 : clamp(open0, -0.6, 1.2);
-      const root = K === 'N' ? at(W0.root) : at(add(W0.root, W0.far));
+    const dphi = (phiAt(beat + 0.01) - phiAt(beat - 0.01)) / 0.02;
+    const phiH = clamp(phi - clamp(dphi * 0.06, -0.7, 0.55), -0.25, Math.PI + 0.35);
+    const back = [-Math.cos(th), -Math.sin(th)];
+    for (const [side, open0] of [['near', S.wingN], ['far', S.wingF]]) {
+      const open = clamp(open0, -0.6, 1.2);
+      const root = side === 'near' ? at(W0.root) : at(add(W0.root, W0.far));
       const k = smoothstep(clamp(open, 0, 1));
       // (held still: folded, raised, or swung down by a negative `open`)
       const s1 = th + (lerp(W0.fold[0], W0.up[0], k) + (open < 0 ? open * 110 : 0)) * D2R;
-      const s2 = s1 + (lerp(W0.fold[2], W0.up[2], k) - (K === 'F' ? 4 : 0)) * D2R;
+      const s2 = s1 + (lerp(W0.fold[2], W0.up[2], k) - (side === 'far' ? 4 : 0)) * D2R;
       const l1 = sc(lerp(W0.fold[1], W0.up[1], k));
       const l2 = sc(lerp(W0.fold[3], W0.up[3], k));
       let wrist = add(root, [Math.cos(s1) * l1, Math.sin(s1) * l1]);
       let tip = add(wrist, [Math.cos(s2) * l2, Math.sin(s2) * l2]);
-      const across = [-Math.sin(s1), Math.cos(s1)];
-      let elbow = add(lerp2(root, wrist, 0.42), mul(across, l1 * 0.06));
       // (beating: the span swings round the shoulder, seen from the side)
       const f = smoothstep(flapAmt);
       if (f > 0) {
@@ -549,70 +452,25 @@ function birdRig(kind) {
         const L2 = sc(W0.up[3]) * 1.12;
         const wF = add(root, rot([-0.3 * L1, -Math.cos(phi) * L1], th));
         const tF = add(wF, rot([-0.55 * L2, -Math.cos(phiH) * L2], th));
-        const eF = add(root, rot([-0.3 * L1 * 0.42, -Math.cos(phi) * L1 * 0.42], th));
         wrist = lerp2(wrist, wF, f);
         tip = lerp2(tip, tF, f);
-        elbow = lerp2(elbow, eF, f);
       }
-      // (which way the feathers' width runs: folded, across the arm; opened or beating, front to back)
+      const a1 = Math.atan2(wrist[1] - root[1], wrist[0] - root[0]);
+      const a2 = Math.atan2(tip[1] - wrist[1], tip[0] - wrist[0]);
+      // (which way its width runs: folded, across the arm; opened or beating, front to back)
       const kc = Math.max(k, f);
-      const featherAng = (an) => th + lerp((((((an - th) / D2R + 90) % 360) - 360) % 360), -180, kc) * D2R;
-      const ang = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]);
-      W[`wing${K}1`] = { p: root, a: ang(root, elbow) };
-      W[`wing${K}2`] = { p: elbow, a: ang(elbow, wrist) };
-      W[`wing${K}3`] = { p: wrist, a: ang(wrist, tip) };
-      W[`wing${K}Tip`] = { p: tip, a: W[`wing${K}3`].a };
-      W[`wing${K}Sec`] = { p: lerp2(elbow, wrist, 0.5), a: featherAng(s1) };
-      W[`wing${K}Pri`] = { p: lerp2(wrist, tip, 0.5), a: featherAng(s2) };
-      opens[K] = { open: kc, phi: f > 0 ? phi : -1 };
+      const across = (an) => {
+        const rel = (((((an - th) / D2R + 90) % 360) - 360) % 360);
+        const ca = th + lerp(rel, -180, kc) * D2R;
+        return [Math.cos(ca), Math.sin(ca)];
+      };
+      wings[side] = { root, wrist, tip, a1, a2, c1: across(s1), c2: across(s2), open: Math.max(k, f), phi: f > 0 ? phi : -1 };
     }
-    // The tail: a fan from the rump, its base tipping with the step and up by `tailUp`; the fan itself loose
-    // on the physics, flicking and lagging behind (it was a hand-written spring), fanned open.
-    const ta = th + (P.tail.ang + S.tailUp + tailKick * gw - fly * 8) * D2R;
-    const troot = at(P.tail.root);
-    W.tail0 = { p: sub(troot, mul(dir(ta), sc(TAIL_IN))), a: ta };
-    W.tail = { p: troot, a: ta };
-    W.tailTip = { p: add(troot, mul(dir(ta), sc(P.tail.len))), a: ta };
-    return { W, grip, opens, spread: clamp(Math.max(S.spread, fly * 0.8), 0, 1), fluff: clamp(S.fluff, 0, 1), sit, sleep };
-  }
-
-  // What the drawing needs, read back off the bones as the engine placed them (the tail swung): the body's egg
-  // on the body bone, the legs, the head about its middle, the beak's opening, the wings (shoulder, elbow, wrist,
-  // tip and the feather groups' turn), the tail's fan.
-  function drawData(F, sol) {
-    const th = F.A('body');
-    const legs = {};
-    for (const [k, L] of Object.entries(legDefs)) {
-      const J2 = F.J(`${k}3`);
-      const P0 = F.J(`${k}Tip`);
-      legs[k] = { hind: true, T: F.J(`${k}1`), J1: F.J(`${k}2`), J2, P: P0, rot: (Math.atan2(P0[0] - J2[0], P0[1] - J2[1]) - L.a3) * 0.6, w: L.w, grip: sol.grip[k] };
-    }
-    const ha = F.A('head');
-    const hpt = (q) => F.pt('head', [sc(q[0] - SKB[0]), sc(q[1] - SKB[1])]);
-    const wings = {};
-    for (const [side, K] of [['near', 'N'], ['far', 'F']]) {
-      const root = F.J(`wing${K}1`);
-      const wrist = F.J(`wing${K}3`);
-      const tip = F.J(`wing${K}Tip`);
-      wings[side] = { root, elbow: F.J(`wing${K}2`), wrist, tip, a1: Math.atan2(wrist[1] - root[1], wrist[0] - root[0]), a2: F.A(`wing${K}3`), c1: dir(F.A(`wing${K}Sec`)), c2: dir(F.A(`wing${K}Pri`)), open: sol.opens[K].open, phi: sol.opens[K].phi };
-    }
-    return {
-      F,
-      pivot: F.J('body'),
-      th,
-      at: (p) => F.pt('body', [sc(p[0]), sc(p[1])]),
-      legs,
-      nb: F.J('neck1'),
-      hp: hpt([0, 0]),
-      ha,
-      beakTip: F.J('beakTip'),
-      beak: clamp(wrapPi(F.A('beak') - ha) / BEAK_OPEN, 0, 1),
-      wings,
-      tail: { root: F.J('tail'), ang: F.A('tail'), spread: sol.spread },
-      fluff: sol.fluff,
-      sit: sol.sit,
-      sleep: sol.sleep,
-    };
+    // The tail: a fan from the rump, flicking on a spring, tipping with the step, fanned open.
+    const tailGoal = th + (P.tail.ang + S.tailUp + tailKick * gw - fly * 8) * D2R;
+    const ta = follow('tail', tailGoal, 160, 14);
+    const tail = { root: at(P.tail.root), ang: ta, spread: clamp(Math.max(S.spread, fly * 0.8), 0, 1) };
+    return { pivot, th, at, legs: Lg, nb, hp, ha, beakTip, beak: clamp(S.beak, 0, 1), wings, tail, fluff: clamp(S.fluff, 0, 1), sit, sleep };
   }
 
   // ---------- Drawing ----------
@@ -1143,10 +1001,7 @@ function birdRig(kind) {
     live('head', drawHead),
     live('wingN', (ctx, a, mode) => drawWing(ctx, a, mode, 'near')),
   ];
-  // (Rig 2) The bones first (they carry no picture), then the drawing in two passes over them, every outline
-  // first ('<'), then every fill ('>'), so only the body's outer edge keeps a line.
-  const layer = (mode, mark) => seq.map((p) => ({ name: `${p.name}${mark}`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a) => a.bk?.F && p.draw(ctx, a, mode) }));
-  const parts = [...boneParts(BONES), ...layer('line', '<'), ...layer('fill', '>')];
+  const parts = [...seq.map((p) => ({ name: p.name, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a) => p.draw(ctx, a, 'line') })), ...seq.map((p) => ({ name: `${p.name}~b`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a) => p.draw(ctx, a, 'fill') }))];
   const rig = makeRig({
     w: Math.ceil(bodyLen * 3 + sc(40)),
     h: Math.ceil(H * 1.6 + sc(P.flyH)),
@@ -1166,29 +1021,14 @@ function birdRig(kind) {
       const odo = m.odo ?? 0;
       const raw = Math.min(400, Math.abs(odo - (st.bdOdo ?? odo)) / dt);
       st.bdOdo = odo;
-      // ((Rig 2) eased by the clock, not the frame, and the stride's phase stepped on the frame's average pace,
-      // so the gait keeps its timing at any frame rate)
-      const v0 = st.bdV ?? 0;
-      const f0 = st.bdFly ?? 0;
-      st.bdV = v0 + (raw - v0) * (1 - Math.exp(-dt * 5));
+      st.bdV = (st.bdV ?? 0) + (raw - (st.bdV ?? 0)) * Math.min(1, dt * 5);
       const v = st.bdV;
       // (moving fast it takes off and flies; slowing, it lands)
       const flyGoal = a.moving ? clamp((v - walkSpeed * 1.4) / (walkSpeed * 0.6), 0, 1) : 0;
-      st.bdFly = f0 + (flyGoal - f0) * (1 - Math.exp(-dt * 3));
-      st.bdU = ((st.bdU ?? 0) + ((v0 * (1 - f0) + v * (1 - st.bdFly)) / 2 / cycle(0)) * dt) % 1;
-      // ((Rig 2) the rest pose the bones are placed on: standing square, the wings folded, nothing moving)
-      if (m.pose === 'bind') {
-        st.bdActive = false;
-        a.bdMove = null;
-        a.bdTilt = 0;
-        return Object.fromEntries(CH.map((c) => [c, 0]));
-      }
-      const [mv, mt, anticW] = moveNow(m, a, st);
+      st.bdFly = (st.bdFly ?? 0) + (flyGoal - (st.bdFly ?? 0)) * Math.min(1, dt * 3);
+      st.bdU = ((st.bdU ?? 0) + (v / cycle(0)) * dt * (1 - st.bdFly)) % 1;
       // Standing about: breathing, quick glances (birds look in little jerks, then hold), a tail
       // flick now and then, a fluff and settle; an owl tilts its head this way and that.
-      // ((Rig 2) The fidgets wait until it has stood still a moment after moving or a move, then fade in, so
-      // its tail comes to rest first.)
-      const fidget = smoothstep((stillFor(st, a.moving || Boolean(mv) || m.hp <= 0, a.now ?? 0) - 1.2) / 0.8);
       const breath = Math.sin(t * 3);
       const rnd = (n) => {
         const q = Math.sin(n * 12.9898 + (m.uid % 97) * 78.233) * 43758.5453;
@@ -1197,15 +1037,16 @@ function birdRig(kind) {
       const per = P.gait === 'hop' ? 1.6 : 2.6;
       const blk = Math.floor(t / per);
       const turn = smoothstep(((t / per) % 1) / 0.1);
-      const look = (lerp(rnd(blk - 1), rnd(blk), turn) * 2 - 1) * fidget;
-      a.bdTilt = P.head.disc ? (lerp(rnd(blk + 40), rnd(blk + 41), smoothstep(((t / per) % 1) / 0.25)) * 36 - 18) * fidget : 0;
-      const flick = hold(t % 4.3, 1, 1.06, 1.12, 1.3) * fidget;
-      const fluffUp = hold(t % 12, 5, 5.4, 5.9, 6.6) * fidget;
+      const look = lerp(rnd(blk - 1), rnd(blk), turn) * 2 - 1;
+      a.bdTilt = P.head.disc ? lerp(rnd(blk + 40), rnd(blk + 41), smoothstep(((t / per) % 1) / 0.25)) * 36 - 18 : 0;
+      const flick = hold(t % 4.3, 1, 1.06, 1.12, 1.3);
+      const fluffUp = hold(t % 12, 5, 5.4, 5.9, 6.6);
       const idle = {
         x: 0, lift: breath * 0.12, hop: 0, pitch: -2, crouch: 0, sit: 0, sleep: 0, fluff: fluffUp * 0.7, reach: 0, head: look * 10, beak: 0,
         wingN: fluffUp * 0.15, wingF: fluffUp * 0.15, flap: 0, tailUp: flick * 18, spread: fluffUp * 0.4, talon: 0, hover: 0,
       };
       const walk = { ...idle, fluff: 0, head: look * 4, wingN: P.gait === 'walk' ? 0.12 : 0, wingF: P.gait === 'walk' ? 0.12 : 0, tailUp: 0, spread: 0 };
+      const [mv, mt, anticW] = moveNow(m, a, st);
       const base = {};
       for (const c of CH) base[c] = idle[c] * (1 - a.walkW) + walk[c] * a.walkW;
       base.x /= H;
@@ -1223,32 +1064,20 @@ function birdRig(kind) {
       res.hop = out.hop * H;
       return res;
     },
-    // ((Rig 2) each frame: where every bone goes, handed to the engine as each one's place on its parent; the
-    // engine places them all (swinging the loose one), and the drawing reads them back)
-    under: (ctx, m, a, S, matOf) => {
-      const st = (a.mo.rig ??= {});
-      const sol = solve(S, a, st, m.pose === 'bind');
-      a.bk = { L: localOf(BONES, sol.W) };
-      Object.assign(a.bk, drawData(frameOf(matOf, BONES), sol));
-      if (m.r2draw) m.r2draw(ctx, { m, a, S, matOf, F: a.bk.F, layer: 'under' });
+    under: (ctx, m, a, S) => {
+      a.bk = skeleton(S, a);
     },
     parts,
-    fx: (ctx, m, a, S, matOf) => {
-      drawFx(ctx, m, a);
-      if (m.r2draw) m.r2draw(ctx, { m, a, S, matOf, F: a.bk.F, layer: 'over' });
-      if (m.r2show) drawBones(ctx, BONES, a.bk.F, { loose: LOOSE });
-    },
+    fx: (ctx, m, a) => drawFx(ctx, m, a),
   });
   const still = () => ({ w: Math.ceil(bodyLen * 3 + sc(40)), h: Math.ceil(H * 1.6 + sc(P.flyH)), res: 3, shapes: [E(bodyLen * 1.5, H * 1.6 + sc(P.flyH) - hb, bodyLen * 0.5, sc(7), C.base), E(bodyLen * 1.5 + sc(7), H * 1.6 + sc(P.flyH) - hb - sc(12), sc(P.head.rx), sc(P.head.r), C.base)] });
-  // ((control rigs) what the studio's control rig reads)
-  const r2 = smallCtrlInfo({ family: 'bird', CH, solve: (S, a) => solve(S, a, {}, false), H, legs: Object.keys(legDefs) });
-  return { rig, still, stride, speed: walkSpeed, H, w: Math.round(bodyLen * 1.5), h: Math.round(H * 1.1), moves: P.moves, r2 };
+  return { rig, still, stride, speed: walkSpeed, H, w: Math.round(bodyLen * 1.5), h: Math.round(H * 1.1), moves: P.moves };
 }
 
 export const BIRD_ARTS = {};
 export const BIRD_DEFS = {};
 for (const kind of BIRD_KINDS) {
   const r = birdRig(kind);
-  BIRD_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig, r2: r.r2 };
+  BIRD_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
   BIRD_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, beast: true, moves: r.moves };
 }

@@ -490,7 +490,7 @@ export function bleed(w, m, { dur = 2.8, damage = 90, ticks = 5, every = 0.8, ti
 
 // 33. Fixate: a slow add chases one player and bursts on whoever it touches: walk it away while the others kill
 // it. (Its chase: fixateTick, from world/dungeon.js fight.)
-export function fixate(w, m, g, { mob = 'rootling', speed = 62, life = 12, r = 54, damage = 220, look = 'mxFixate' } = {}) {
+export function fixate(w, m, g, { mob = 'tansy', speed = 62, life = 12, r = 54, damage = 220, look = 'mxFixate' } = {}) {
   if (!g) return;
   const F = floorOf(w);
   const x = clamp(g.body.x < m.x ? F.x1 - 40 : F.x0 + 40, F.x0, F.x1);
@@ -523,7 +523,7 @@ export function fixateTick(world, m, up, dt) {
 }
 
 // 34. Caster add: an add with a long cast over it that heals her (or hurts everyone): kill it before it finishes.
-export function casterAdd(w, m, { mob = 'rootling', at = null, cast = 'Mending Song', secs = 9, heal = 0.06, damage = 0, look = 'mxCaster' } = {}) {
+export function casterAdd(w, m, { mob = 'tansy', at = null, cast = 'Mending Song', secs = 9, heal = 0.06, damage = 0, look = 'mxCaster' } = {}) {
   const F = floorOf(w);
   const x = clamp(at ?? m.x + side() * 340, F.x0 + 40, F.x1 - 40);
   adds(w, m, mob, [x], null);
@@ -577,7 +577,7 @@ export function lightsOut(w, m, { secs = 8, dur = 1.2 } = {}) {
 }
 
 // 40. Add wave: adds pour in, a caster among them (kill it first).
-export function addWave(w, m, { mob = 'rootling', n = 3, caster = true } = {}) {
+export function addWave(w, m, { mob = 'tansy', n = 3, caster = true } = {}) {
   const F = floorOf(w);
   const xs = Array.from({ length: n }, (_, i) => clamp(m.x + (i % 2 ? 1 : -1) * (160 + i * 70), F.x0 + 40, F.x1 - 40));
   adds(w, m, mob, xs, null);

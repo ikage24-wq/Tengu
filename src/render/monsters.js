@@ -513,6 +513,9 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   let puff = -1;
   if (m.hp <= 0) {
     const d = deathPose(m, mo, m.dying ?? 0);
+    // (`ownFall` on an art: its rig poses its own fall (sat down hard, flat on its back), so the tumble's tilt
+    // eases off as it lands and the posed body lies on the floor; tipped about its feet, it hovered over it.)
+    if (ARTS[m.def.art]?.ownFall) d.rot *= 1 - smooth(clamp(((m.dying ?? 0) - 0.12) / (DIE_ARC - 0.12), 0, 1));
     // (A rigged boss falls by its bones, in its own death pose: never squashed.)
     if (!rig) {
       sx *= d.sx;

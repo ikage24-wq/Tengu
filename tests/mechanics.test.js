@@ -243,7 +243,7 @@ test('orbs that reach her heal her; a caster add that finishes heals her; an enr
   }
   assert.ok(m.hp > hp, 'healed by the orbs that got through');
   const hp2 = m.hp;
-  MX.casterAdd(w, m, { secs: 0.5, heal: 0.01, mob: 'rootling' });
+  MX.casterAdd(w, m, { secs: 0.5, heal: 0.01, mob: 'tansy' });
   step(w, 0.7);
   assert.ok(m.hp > hp2, 'the add finished its song');
   MX.enrage(w, m, { soft: 0, k: 2, hard: 999 });
@@ -255,7 +255,7 @@ test('orbs that reach her heal her; a caster add that finishes heals her; an enr
 test('a fixate add walks after its player and bursts on them', () => {
   const { w, m } = room({ bots: false });
   put(w, 1200);
-  MX.fixate(w, m, { id: 'you', body: w.body }, { mob: 'rootling', speed: 400, life: 5, damage: 60 });
+  MX.fixate(w, m, { id: 'you', body: w.body }, { mob: 'tansy', speed: 400, life: 5, damage: 60 });
   const a = w.dungeon.room.adds.at(-1);
   assert.ok(a.fixate, 'it has its player');
   m.engaged = false;
