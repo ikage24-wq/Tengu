@@ -775,6 +775,13 @@ writes reports, pictures and films into the outbox (`C:/Users/admin/tv/studio/..
 text instead of taking screenshots. Use them before writing a one-off test page (no new `tools/zz-*` page
 when a studio tool or runner job does the job; when one doesn't, make it a studio plugin or runner job).
 
+**They add to the checks in the rest of this book, never replace one.** Stills (close-ups, line-ups, face,
+value and style sheets, storyboards, a film's frame sheet) find problems fast and cheaply, but motion is
+still judged on film and the jitter probe, and every piece is still judged at real size in a real map beside
+its neighbours (the art standard) before it's shown. Numbers (values, drawing cost, loudness, a simulated
+fight) flag what to look at; the eye and a live run decide. If a tool ever makes a check weaker or slower
+than doing it by hand, use the hand way and fix or retire the tool.
+
 - **Start of a session:** `node tools/studio/status.mjs` (branch, uncommitted work by area, unpushed
   commits, newest alarms and runner summaries, boss checks, the player's open pinned notes, and the errors
   the desktop app logged during the player's own play in the last week: tell the player what they are). Read the
@@ -810,16 +817,18 @@ when a studio tool or runner job does the job; when one doesn't, make it a studi
   sheet and values picture, and her drawing cost beside theirs. A "gap" line
   means she isn't in that test yet: add her. Then judge the pictures (boss rule 15).
 - **Boss fights:** Boss fights tool *Tune the pace* (the fight simulated at seven paces, saved as `_pace`)
-  to size a fight to 1.5-2 minutes before any live run; `fightfilm <room>` to watch it; the human-dodge
-  check for every cast.
+  to get a fight near 1.5-2 minutes before the first live run (then confirm and tune its health on a live run,
+  as "Fights are learnable and themed" says); `fightfilm <room>` to watch it; the human-dodge check for
+  every cast.
 - **Cutscenes:** the Scenes tool (play from any step, edit in plain words); `storyboard <map> <scene>` to
-  review it as a comic strip (a picture at every line, title card and cut-in, with its words); `scene <map>
-  <scene> <secs>` to film.
+  review its lines, faces and framing as a comic strip (a picture at every line, title card and cut-in, with
+  its words); `scene <map> <scene> <secs>` to film it, and its moves are judged on that film.
 - **Sounds:** `node tools/studio/soundsheet.mjs <filter>` shows each matching sound's waveform with its
   length, average and peak loudness and how far it sits from the set's middle (more than 6 dB off is flagged):
   level new sounds against their neighbours with it.
-- **Tests:** after a change, `node tools/studio/affected.mjs --run` runs only the tests close to what changed
-  (`--wide` adds the ones that merely load it); the whole suite once at the end of a batch.
+- **Tests:** once a change is approved (no tests on try-outs), `node tools/studio/affected.mjs --run` runs only
+  the tests close to what changed (`--wide` adds the ones that merely load it); the whole suite still runs
+  once before a batch is committed.
 - **Dungeon full-run films:** the Play tool's autopilot, or the runner's `dungeon <id> film`.
 - **Words:** the Text tool lists every line the player reads with its slips (placeholders, lines too long
   for a close-up panel, doubled words): use it for any text sweep.
@@ -828,8 +837,9 @@ when a studio tool or runner job does the job; when one doesn't, make it a studi
 - **Before committing a big batch:** `nightly` (audit + stuck finder + picture guard against the last run)
   and read only its alarms.
 - **Films for the player:** Capture (steady 60 fps MP4) or the runner's `film`. Every MP4 the studio saves
-  gets a `-sheet.png` (about 18 moments in one picture: check the motion on that) and a `-phone.mp4` (720p,
-  for Remote Control) beside it; for clips made elsewhere, `node tools/studio/filmkit.mjs <clip.mp4>`.
+  gets a `-sheet.png` (about 18 moments in one picture: a first look at poses and timing; pops between
+  frames only show on the film itself and the jitter probe) and a `-phone.mp4` (720p, for Remote Control)
+  beside it; for clips made elsewhere, `node tools/studio/filmkit.mjs <clip.mp4>`.
   Never GIF or WebP.
 - **The Rules tool** (`src/data/studio/rules.js`) holds the map and room rules a check can enforce. When the
   player gives such a rule, add it there with its check as well as here.
