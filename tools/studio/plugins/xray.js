@@ -3,7 +3,8 @@
 // gathering and fishing spots, springs, lamps, zones, the game's view and where the HUD covers it, a grid.
 import { navOf } from '../../../src/world/nav.js';
 import { MOBS } from '../../../src/data/mobs.js';
-import { section, toggle, note, buttons, button } from '../core/ui.js';
+import { section, toggle, note, buttons, button, h } from '../core/ui.js';
+import { whatsHere, filesFor } from '../core/whatshere.js';
 
 const LAYERS = [
   ['walk', 'Where you can stand', true],
@@ -32,6 +33,29 @@ export default {
   init(S) {
     this.on = S.store.get('xray', Object.fromEntries(LAYERS.map(([k, , d]) => [k, d])));
     this.enabled = S.store.get('xray:enabled', false);
+    this.pickOn = S.store.get('xray:pick', true);
+    this.here = null;
+    // (for a script or the console: what's at a world spot, and the files that draw each thing)
+    S.whatsHere = async (x, y, o) => {
+      const items = whatsHere(S, x, y, o);
+      for (const it of items) it.files = (await filesFor(S, it.find)).map((f) => `${f.file}:${f.line}`);
+      return items;
+    };
+  },
+  // What's here: a click (with this tool open) lists everything at that spot and the game files that draw it.
+  onPointer(S, e) {
+    if (!this.pickOn || e.type !== 'down' || e.button !== 0 || e.alt) return false;
+    const at = { x: e.x, y: e.y };
+    this.here = { at, items: whatsHere(S, e.x, e.y), files: null };
+    S.redraw();
+    S.refreshPanel();
+    filesFor(S, this.here.items.flatMap((o) => o.find)).then((files) => {
+      if (this.here?.at !== at) return;
+      this.here.files = files;
+      S.log(`What's here (${Math.round(at.x)}, ${Math.round(at.y)}): ${this.here.items.map((o) => o.kind + ' ' + o.name).join('; ')}`);
+      S.refreshPanel();
+    });
+    return true;
   },
   keys: [{ key: 'x', label: 'X-ray on/off', run(S) {
     const p = S.plugins.find((q) => q.id === 'xray');
@@ -49,9 +73,26 @@ export default {
         buttons(button('All', () => (LAYERS.forEach(([k]) => (this.on[k] = true)), save(), S.refreshPanel())), button('None', () => (LAYERS.forEach(([k]) => (this.on[k] = false)), save(), S.refreshPanel()))),
         note('Green: floors you can stand on. Gold: jumps up. Blue: drops down. Pink: doors (a dot where you arrive). Red: monster spawns. Mint: life-skill spots.'),
       ]),
+      section("What's here", [
+        toggle('Click the map to see what is there', () => this.pickOn, (v) => ((this.pickOn = v), S.store.set('xray:pick', v))),
+        ...(this.here
+          ? [
+              note(`At ${Math.round(this.here.at.x)}, ${Math.round(this.here.at.y)}:`),
+              ...this.here.items.map((o) => h('div', { class: 'row' }, h('span', { class: 'lab' }, o.kind), h('span', {}, o.name + (o.where ? ` (${o.where})` : '')))),
+              note(this.here.files ? 'Drawn or set in: ' + (this.here.files.map((f) => `${f.file}:${f.line}`).join(', ') || 'no file names it') : 'Finding the files that draw it…'),
+            ]
+          : [note('Click anything on the map: its monster, door, platform, room piece or spot, and the game files that draw it.')]),
+      ]),
     );
   },
   overlay(S, g) {
+    if (this.here && S.open === 'xray') {
+      g.beginPath();
+      g.arc(this.here.at.x, this.here.at.y, 8 * g.px, 0, Math.PI * 2);
+      g.strokeStyle = '#ffd98a';
+      g.lineWidth = 2.5 * g.px;
+      g.stroke();
+    }
     if (!this.enabled) return;
     const on = this.on;
     const m = S.map;

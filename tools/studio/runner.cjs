@@ -25,6 +25,10 @@
 //   npx electron tools/studio/runner.cjs nightly [runs] [secs]  the audit, the stuck finder and the picture guard, each
 //                                                             set against its last run: an alarms report of only what's
 //                                                             new (studio/alarms/); the first night takes the baseline
+//   npx electron tools/studio/runner.cjs closeup nightquill head [state] [face] [zoom]   a close-up picture (studio/closeups/)
+//   npx electron tools/studio/runner.cjs lineup chanterelle,nightquill,alder 1   side by side on one floor line (studio/lineups/)
+//   npx electron tools/studio/runner.cjs bosspics alder [refs]  the Boss check's pictures (tools/studio/bosscheck.mjs)
+// Every job also writes a short summary (studio/summaries/latest.txt); every clip gets a frame sheet and phone copy.
 // The outbox: --out <folder>, or TENGU_OUT, or the tv folder beside the game, or out/ in the game.
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
@@ -32,14 +36,14 @@ const fs = require('fs');
 const { pathToFileURL } = require('url');
 
 const ROOT = path.resolve(__dirname, '../..');
-const args = process.argv.slice(process.argv.findIndex((a) => a.endsWith('runner.cjs')) + 1).filter((a) => !a.startsWith('--'));
+const args = process.argv.slice(process.argv.findIndex((a) => a.endsWith('runner.cjs')) + 1).filter((a, i, all) => !a.startsWith('--') && !(all[i - 1] ?? '').startsWith('--'));
 const flag = (k) => {
   const i = process.argv.indexOf(`--${k}`);
   return i > 0 ? process.argv[i + 1] : null;
 };
 const [job = 'audit', a1, a2, a3] = args;
 const OUT = flag('out') ?? process.env.TENGU_OUT ?? (fs.existsSync(path.resolve(ROOT, '..', 'tv')) ? path.resolve(ROOT, '..', 'tv') : path.join(ROOT, 'out'));
-const map = job === 'audit' || job === 'jitter' || job === 'nightly' || job === 'guard' || job === 'sweep' || ((job === 'stuck' || job === 'sheet') && !/^[a-z0-9_]+$/.test(a1 ?? 'all')) || ((job === 'stuck' || job === 'sheet') && (a1 ?? 'all') === 'all') ? 'hollow4' : job === 'replay' || job === 'fuzz' ? String(a1 ?? '').split('-')[0] || 'hollow4' : a1 ?? 'hollow4';
+const map = job === 'audit' || job === 'jitter' || job === 'closeup' || job === 'lineup' || job === 'bosspics' || job === 'nightly' || job === 'guard' || job === 'sweep' || ((job === 'stuck' || job === 'sheet') && !/^[a-z0-9_]+$/.test(a1 ?? 'all')) || ((job === 'stuck' || job === 'sheet') && (a1 ?? 'all') === 'all') ? 'hollow4' : job === 'replay' || job === 'fuzz' ? String(a1 ?? '').split('-')[0] || 'hollow4' : a1 ?? 'hollow4';
 
 // Each job, run inside the studio page (window.studio is the studio).
 const JOBS = {
@@ -205,8 +209,94 @@ const JOBS = {
     const P = S.plugins.find((p) => p.id === 'playtests');
     return await P.fuzz(S, ${JSON.stringify(a1 ?? '')}, { n: ${Number(a2) || 12} });
   })()`,
+  // closeup <monster> [part] [state] [face] [zoom]: a close-up picture (part: whole, head, hand, tail... any part
+  // name or a bit of one; state: idle, walk, attack, hit, beaten, gloat; face: calm, angry, hurt, happy...)
+  closeup: `(async () => {
+    const S = window.studio;
+    const A = S.plugins.find((p) => p.id === 'anim');
+    const id = ${JSON.stringify(a1 ?? 'nightquill')};
+    const part = ${JSON.stringify(a2 ?? 'whole')};
+    const state = ${JSON.stringify(a3 ?? 'idle')};
+    const face = ${JSON.stringify(args[4] && args[4] !== '-' ? args[4] : null)};
+    const zoom = ${Number(args[5]) || 4};
+    const r = await A.closeup(id, { part, state, face, zoom });
+    if (r.error) return r;
+    const name = 'studio/closeups/' + [id, part, state, face].filter(Boolean).join('-') + '.png';
+    await S.api.out(name, r.blob);
+    return { saved: name, size: r.w + "x" + r.h, matched: r.matched, parts: r.partNames };
+  })()`,
+  // lineup <id,id,...> [zoom]: monsters side by side on one floor line, labelled (studio/lineups/)
+  lineup: `(async () => {
+    const S = window.studio;
+    const A = S.plugins.find((p) => p.id === 'anim');
+    const ids = ${JSON.stringify(String(a1 ?? 'chanterelle,nightquill,alder,marigold').split(','))};
+    const zoom = ${Number(a2) || 1};
+    const r = await A.lineup(ids, { zoom });
+    if (r.error) return r;
+    const name = 'studio/lineups/' + ids.join('-') + '-x' + zoom + '.png';
+    await S.api.out(name, r.blob);
+    return { saved: name, size: r.w + 'x' + r.h, shown: r.names, missing: r.missing };
+  })()`,
+  // bosspics <boss> [ref,ref,...]: the Boss check's pictures (tools/studio/bosscheck.mjs): the boss beside the approved
+  // ones at the game's size and at 3x, her head and her hands close (studio/bosscheck/)
+  bosspics: `(async () => {
+    const S = window.studio;
+    const A = S.plugins.find((p) => p.id === 'anim');
+    const id = ${JSON.stringify(a1 ?? 'nightquill')};
+    const refs = ${JSON.stringify(String(a2 ?? 'chanterelle,nightquill,marigold').split(','))}.filter((r) => r !== id);
+    const saved = [];
+    for (const zoom of [1, 3]) {
+      const r = await A.lineup([id, ...refs], { zoom });
+      if (r.error) return r;
+      const name = 'studio/bosscheck/' + id + '-lineup-x' + zoom + '.png';
+      await S.api.out(name, r.blob);
+      saved.push(name);
+    }
+    const parts = {};
+    for (const part of ['head', 'hand']) {
+      const r = await A.closeup(id, { part, zoom: 5 });
+      if (r.error) continue;
+      const name = 'studio/bosscheck/' + id + '-' + part + '.png';
+      await S.api.out(name, r.blob);
+      saved.push(name);
+      parts[part] = r.matched.length ? r.matched.join(' ') : 'no part called ' + part + ' (whole figure instead)';
+    }
+    return { saved, parts };
+  })()`,
   film: `(async () => { const S = window.studio; const C = S.plugins.find((p) => p.id === 'capture'); C.secs = ${Number(a2) || 4}; S.sim = true; await C.clip(S); S.sim = false; return { map: S.map.id, secs: C.secs, saved: true }; })()`,
 };
+
+// A short plain-text summary of a job's result (at most ~25 lines), so it can be read at a glance instead of a
+// whole report: studio/summaries/<job>-<map>-<time>.txt, and the newest always in studio/summaries/latest.txt.
+const NL = String.fromCharCode(10);
+const clip = (s, n = 160) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+const brief = (v) => (v == null ? '-' : typeof v === 'object' ? clip(JSON.stringify(v).replace(/"/g, ''), 150) : String(v));
+function summarize(head, result, films) {
+  const lines = [head];
+  const r = result && typeof result === 'object' ? result : { result };
+  for (const [k, v] of Object.entries(r)) {
+    if (lines.length > 24) break;
+    if (Array.isArray(v)) {
+      lines.push(`${k}: ${v.length}${v.length ? '' : ' (none)'}`);
+      for (const x of v.slice(0, 8)) lines.push('  - ' + brief(x));
+      if (v.length > 8) lines.push(`  (+${v.length - 8} more in the full result)`);
+    } else lines.push(`${k}: ${brief(v)}`);
+  }
+  for (const f of films) if (f) lines.push(`film ready: sheet ${f.sheet ? path.relative(OUT, f.sheet) : 'failed'}, phone ${f.phone ? path.relative(OUT, f.phone) : 'failed'} (${f.secs} s)`);
+  return lines.slice(0, 30).join(NL) + NL;
+}
+function writeSummary(text, name) {
+  try {
+    const dir = path.join(OUT, 'studio', 'summaries');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, name), text);
+    fs.writeFileSync(path.join(dir, 'latest.txt'), text);
+    return path.join('studio', 'summaries', name);
+  } catch {
+    return null;
+  }
+}
+const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
 
 // (the graphics card is used as in the game, so drawing times are honest)
 app.whenReady().then(async () => {
@@ -235,9 +325,14 @@ app.whenReady().then(async () => {
     await win.webContents.executeJavaScript('Promise.all([...document.fonts].map((f) => f.load().catch(() => null))).then(() => document.fonts.ready).then(() => true)');
     const t0 = Date.now();
     const result = await win.webContents.executeJavaScript(JOBS[job]);
-    console.log(JSON.stringify({ job, map, out: OUT, seconds: Math.round((Date.now() - t0) / 100) / 10, result }, null, 2));
+    const seconds = Math.round((Date.now() - t0) / 100) / 10;
+    // (every clip saved gets its frame sheet and phone copy before the runner goes)
+    const films = await server.settle();
+    const summary = writeSummary(summarize(`${job} ${args.slice(1).join(' ') || map}: done in ${seconds} s`, result, films), `${job}-${map}-${stamp()}.txt`);
+    console.log(JSON.stringify({ job, map, out: OUT, seconds, summary, result }, null, 2));
     done(0);
   } catch (e) {
+    writeSummary(`${job} ${args.slice(1).join(' ')}: FAILED: ${e.message}${NL}`, `${job}-${map}-${stamp()}-failed.txt`);
     console.error(`The ${job} job failed: ${e.message}`);
     done(1);
   }

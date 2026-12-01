@@ -18,6 +18,7 @@ import http from 'node:http';
 import { readFile, writeFile, mkdir, readdir, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { finishFilm, isMade } from './filmkit.mjs';
 
 export const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 // Where an edit may be saved (the studio's own data; code is only ever changed by hand).
@@ -85,6 +86,35 @@ export function outName(name) {
   return /^([\w-]+\/){0,2}[\w.() -]+\.(png|jpg|jpeg|webp|mp4|webm|json|txt|md|html)$/i.test(clean) && !clean.includes('..') ? clean : null;
 }
 
+// The game's source files (src/), read once and kept while they don't change, for /api/find.
+const SRC = new Map(); // file -> { t, text }
+async function walk(dir, out = []) {
+  for (const d of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+    const f = path.join(dir, d.name);
+    if (d.isDirectory()) await walk(f, out);
+    else if (/\.(js|mjs)$/.test(d.name)) out.push(f);
+  }
+  return out;
+}
+export async function findFiles(q, max = 14) {
+  const files = await walk(path.join(ROOT, 'src'));
+  const quoted = new RegExp(`['"\`]${q}['"\`]|\\b${q}\\s*:`);
+  const hits = [];
+  for (const f of files) {
+    const st = await stat(f).catch(() => null);
+    if (!st) continue;
+    let e = SRC.get(f);
+    if (!e || e.t !== st.mtimeMs) SRC.set(f, (e = { t: st.mtimeMs, text: await readFile(f, 'utf8').catch(() => '') }));
+    const rel = path.relative(ROOT, f).replace(/\\/g, '/');
+    // (its own folder first: src/render/<q>/...)
+    const own = rel.split('/').includes(q);
+    const m = quoted.exec(e.text);
+    if (own || m) hits.push({ file: rel, own, line: m ? e.text.slice(0, m.index).split('\n').length : 1 });
+  }
+  hits.sort((a, b) => Number(b.own) - Number(a.own) || Number(b.file.startsWith('src/render')) - Number(a.file.startsWith('src/render')));
+  return hits.slice(0, max);
+}
+
 const body = (req) =>
   new Promise((res, rej) => {
     const parts = [];
@@ -99,7 +129,9 @@ const send = (res, code, data, type = 'application/json; charset=utf-8') => {
 
 export function createStudioServer({ out }) {
   const OUT = path.resolve(out);
-  return http.createServer(async (req, res) => {
+  // (films being finished: a frame sheet and phone copy made beside each saved clip; `settle()` waits for them)
+  const films = new Set();
+  const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost');
       const p = decodeURIComponent(url.pathname);
@@ -147,7 +179,17 @@ export function createStudioServer({ out }) {
         if (!file) return send(res, 400, { ok: false });
         await mkdir(path.dirname(file), { recursive: true });
         await writeFile(file, data);
+        if (/\.mp4$/i.test(name) && !isMade(name)) {
+          const job = finishFilm(file).catch(() => null).finally(() => films.delete(job));
+          films.add(job);
+        }
         return send(res, 200, { ok: true, name, bytes: data.length });
+      }
+      if (p === '/api/find') {
+        // Which game files name this thing ('id' or "id" in quotes, or a folder of that name): what draws it.
+        const q = String(url.searchParams.get('q') ?? '');
+        if (!/^[\w-]{2,60}$/.test(q)) return send(res, 400, { ok: false, why: 'a plain id' });
+        return send(res, 200, { ok: true, q, files: await findFiles(q) });
       }
       if (p === '/api/ls') {
         const dir = inside(ROOT, url.searchParams.get('dir') ?? '');
@@ -185,6 +227,8 @@ export function createStudioServer({ out }) {
       return send(res, 500, { ok: false, why: String(e?.message ?? e) });
     }
   });
+  server.settle = () => Promise.all([...films]);
+  return server;
 }
 
 // Run directly: node tools/studio/server.mjs --port 8790 --out <outbox folder>

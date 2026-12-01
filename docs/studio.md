@@ -75,6 +75,7 @@ It's for us only: the desktop build never packs `tools/`, and players never see 
 | Balance | check | the monsters' health, attack, experience and loot by level drawn as curves with the ones far off their level's neighbours; money an hour on every hunting map on the money scale, the maps far off the curve; where the levelling pace hits a wall. Reports only: any change goes to the player first | (new) |
 | Task placer | edit | a dungeon room's task things (levers, lanterns, books... or the key carriers) checked (can each be got to, spread over the floors, clear of doors and packs, not bunched) and five better placements drafted, drawn over the room; one picked goes in through the Layout tool (its file saves `objects` too) | (new) |
 | Map drafts | edit | a map's layout drafted from a description (width, zones bottom up, each with its rows in a style: long floors, split floors, stairs, islands, mixed), its ground shaped (hills, gentle cliffs, flat at the doors, clear of the ledges), its packs placed (one to a floor, disguises and key carriers kept), the hunting flow measured (a hunter farms it: kills a minute, empty walking, doubling back) and small platform changes tried; five options each, drawn small, through the Layout tool | (new) |
+| Notes | check | the player's feedback pinned to its spot: click the map, type what's wrong, *Pin it*; saved in the outbox (`studio/notes/<id>.json` + a picture of the spot) with the map, place, time of day and what's there (each thing with the files that draw it); pins drawn over the map, marked done when fixed | feedback that had to be guessed at |
 | Mochi lab | make | Mochi hatched from their genes as the game hatches them (a garden drawn, three thousand counted by rarity), every coat checked against a plain Mochi (does it stand out), the breeding odds by tier (from one parent, two, against wild), race course drafts with a difficulty curve as a picture and as code | (new) |
 
 ## Rooms (step 2)
@@ -323,6 +324,37 @@ Nine more, each reporting and never changing a thing on its own:
   ledge with no floor on it now (a ghost: it looks like somewhere to stand), and a painted (`bare`) floor with
   nothing painted under it (nobody can see it). A saved layout keeps the hand-made platforms beside it as `made`
   (the game never reads it), so the check still knows where the painting is after a reload.
+
+## Helpers for checking without screenshots (2026-12-01)
+
+Asked for by the player ("add 1 to 7") so checks cost less and nothing is guessed:
+
+- **Summaries**: every runner job also writes a short plain-text summary (at most ~30 lines:
+  `studio/summaries/<job>-<map>-<time>.txt`, the newest also as `studio/summaries/latest.txt`; a failed job
+  writes one too).
+- **Films**: every MP4 saved through the server (`/api/out`) gets a frame sheet (`<clip>-sheet.png`, about 18
+  moments, 6 to a row) and a phone copy (`<clip>-phone.mp4`, 720p) made beside it with ffmpeg
+  (`tools/studio/filmkit.mjs`; the runner waits for them before it quits). By hand: `node
+  tools/studio/filmkit.mjs <clip.mp4>`.
+- **Close-ups and line-ups** (the Animation tool's `closeup` / `lineup`; runner jobs of the same names): a
+  monster drawn alone after a settle in a state, optionally holding a face, cropped to a part (`head` is
+  centred above the neck pivot; any part name or a bit of one) on the stage's dark ground
+  (`studio/closeups/`); several side by side, feet on one line, each column as wide as its name
+  (`studio/lineups/`).
+- **Boss check** (`node tools/studio/bosscheck.mjs <boss> [--quick] [--refs=a,b,c]`): the boss's own
+  held-props and rig-use tests (by name), the layer and armor tests, the jitter probe at 60 fps, and the
+  runner's `bosspics` (line-ups at 1x and 3x beside the references, head and hand close-ups) into
+  `studio/bosscheck/`, with one report (`studio/bosscheck/<boss>.txt`). "gap" means she isn't listed in that
+  test yet.
+- **Status** (`node tools/studio/status.mjs [--tests]`): the branch and last commit, unpushed commits,
+  uncommitted files by area (the old untracked `tools/zz-*` pages counted apart), stashes, the newest alarms,
+  runner summaries and boss checks, the player's open notes; `--tests` runs the whole suite (slow). Also saved
+  as `studio/summaries/status.txt`.
+- **What's here** (X-ray's section of that name; `core/whatshere.js`; `studio.whatsHere(x, y)` from a script):
+  everything at a spot (monsters, people, doors, platforms, spawns, the room's pieces, anything else the map
+  lists with a place, and the map itself) nearest first, each with the game files that name it (the server's
+  `/api/find?q=<id>`: files in `src/` that have it in quotes or as a key, or a folder of that name, its own
+  folder first).
 
 ## Writing a tool (a plugin)
 

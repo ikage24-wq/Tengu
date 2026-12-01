@@ -240,6 +240,148 @@ export default {
     m._t = t0 + at;
     return m;
   },
+  // ---------- close-ups and line-ups (the runner's `closeup` and `lineup` jobs) ----------
+  // A monster drawn alone on a canvas of its own, at `zoom`, after `secs` of a state (so its springs have
+  // settled the way the game would show them), optionally holding a face. -> { canvas, box, parts } where box is
+  // its drawn pixels and parts its named parts' places on that canvas.
+  render1(id, { state = 'idle', face = null, secs = 1.5, zoom = 3 } = {}) {
+    const def = MOBS[id];
+    if (!rigged(def)) return { error: `${def?.name ?? id} isn't on the shared rig` };
+    const keep = { m: this.m, t: this.t, state: this.state, mode: this.mode, move: this.move, moveName: this.moveName };
+    const m = freshMob(def, 0);
+    let seen = null;
+    hooks().set(m, { goals: (g) => g, seen: (info) => (seen = info) });
+    const W = Math.ceil(Math.max(120, (def.w ?? 60) * 3.2) * zoom);
+    const H = Math.ceil(Math.max(140, (def.h ?? 80) * 2.4) * zoom);
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d');
+    Object.assign(this, { m, t: 0, state, mode: face ? 'move' : 'live', move: face ? { len: 1, loop: true, keys: [{ t: 0, ch: {}, face }] } : null, moveName: face ? 'closeup' : null });
+    try {
+      const frames = Math.max(1, Math.round(secs * 60));
+      for (let i = 0; i < frames; i++) {
+        this.advance(STEP);
+        m.x = 0; // (a walk stays in place on the stage)
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, W, H);
+        g.setTransform(zoom, 0, 0, zoom, W / 2, H * 0.82);
+        nextFrame();
+        drawMonster(g, m, 0, 0, this.t, this.t);
+      }
+    } finally {
+      Object.assign(this, keep);
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const px = g.getImageData(0, 0, W, H).data;
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++)
+        if (px[(y * W + x) * 4 + 3] > 48) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+    const box = x1 < 0 ? { x: 0, y: 0, w: W, h: H } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+    const parts = [];
+    if (seen) {
+      const B = seen.base;
+      for (const p of seen.spec.parts) {
+        try {
+          const M = seen.matOf(p);
+          const pt = B.transformPoint({ x: M[4], y: M[5] });
+          parts.push({ name: p.name, x: pt.x, y: pt.y });
+        } catch {
+          // (a part that needs more of the rig than this gives)
+        }
+      }
+    }
+    return { canvas: c, box, parts, name: def.name };
+  },
+  // A close-up picture: the whole figure, or the parts whose names match `part` (head, hand, tail...), cropped
+  // with a margin, on the stage's plain dark ground. -> { blob, w, h, matched, partNames }
+  async closeup(id, { part = 'whole', state = 'idle', face = null, secs = 1.5, zoom = 4 } = {}) {
+    const r = this.render1(id, { state, face, secs, zoom });
+    if (r.error) return r;
+    const { box } = r;
+    const pad = 6 * zoom;
+    let crop = { x: box.x - pad, y: box.y - pad, w: box.w + pad * 2, h: box.h + pad * 2 };
+    let matched = [];
+    if (part && part !== 'whole') {
+      const re = new RegExp(part, 'i');
+      // (the rig's own parts only: '~' layers are passes drawn over others, '>' children ride their parent)
+      const all = r.parts.filter((p) => re.test(p.name));
+      const main = all.filter((p) => !/[~>]/.test(p.name));
+      const pts = main.length ? main : all;
+      matched = [...new Set(pts.map((p) => p.name))];
+      if (pts.length) {
+        const head = /head|face|hair|eye|brow|mouth/i.test(part);
+        const s = Math.max(box.w, box.h) * (head ? 0.24 : 0.14);
+        // (a head's pivot is at the neck: the face is above it)
+        const up = head ? s * 0.6 : 0;
+        const xs = pts.map((p) => p.x);
+        const ys = pts.map((p) => p.y - up);
+        crop = { x: Math.min(...xs) - s, y: Math.min(...ys) - s, w: Math.max(...xs) - Math.min(...xs) + s * 2, h: Math.max(...ys) - Math.min(...ys) + s * 2 };
+      }
+    }
+    crop.x = Math.max(0, Math.floor(crop.x));
+    crop.y = Math.max(0, Math.floor(crop.y));
+    crop.w = Math.min(r.canvas.width - crop.x, Math.ceil(crop.w));
+    crop.h = Math.min(r.canvas.height - crop.y, Math.ceil(crop.h));
+    const out = document.createElement('canvas');
+    out.width = crop.w;
+    out.height = crop.h;
+    const o = out.getContext('2d');
+    o.fillStyle = '#2a2036';
+    o.fillRect(0, 0, crop.w, crop.h);
+    o.drawImage(r.canvas, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+    const blob = await new Promise((res) => out.toBlob(res, 'image/png'));
+    return { blob, w: crop.w, h: crop.h, matched, partNames: part === 'whole' || !matched.length ? [...new Set(r.parts.map((p) => p.name))] : undefined };
+  },
+  // Several monsters side by side, feet on one line, each labelled: for judging a new boss beside the approved
+  // ones at the game's size (zoom 1) and close (zoom 3). -> { blob, w, h }
+  async lineup(ids, { zoom = 1, state = 'idle', secs = 1.5 } = {}) {
+    const shots = ids.map((id) => ({ id, ...this.render1(id, { state, secs, zoom }) })).filter((s) => !s.error);
+    if (!shots.length) return { error: 'none of them are on the shared rig' };
+    const gap = 16 * Math.max(1, zoom);
+    const label = 18;
+    const feet = Math.max(...shots.map((s) => s.canvas.height * 0.82 - s.box.y));
+    const below = Math.max(...shots.map((s) => s.box.y + s.box.h - s.canvas.height * 0.82), 0);
+    // (each column as wide as its figure or its name, whichever is wider)
+    const font = `700 ${zoom > 1 ? 12 : 10}px Nunito, sans-serif`;
+    const meas = document.createElement('canvas').getContext('2d');
+    meas.font = font;
+    for (const s of shots) {
+      s.label = s.name.split(',')[0];
+      s.col = Math.ceil(Math.max(s.box.w, meas.measureText(s.label).width));
+    }
+    const W = shots.reduce((n, s) => n + s.col + gap, gap);
+    const H = Math.ceil(feet + Math.max(below, label + 4) + gap * 2);
+    const out = document.createElement('canvas');
+    out.width = W;
+    out.height = H;
+    const o = out.getContext('2d');
+    o.fillStyle = '#2a2036';
+    o.fillRect(0, 0, W, H);
+    o.strokeStyle = 'rgba(255,217,138,0.35)';
+    o.beginPath();
+    o.moveTo(0, gap + feet + 0.5);
+    o.lineTo(W, gap + feet + 0.5);
+    o.stroke();
+    let x = gap;
+    o.font = font;
+    o.fillStyle = '#ffe9c8';
+    o.textAlign = 'center';
+    for (const s of shots) {
+      const top = gap + feet - (s.canvas.height * 0.82 - s.box.y);
+      o.drawImage(s.canvas, s.box.x, s.box.y, s.box.w, s.box.h, x + (s.col - s.box.w) / 2, top, s.box.w, s.box.h);
+      o.fillText(s.label, x + s.col / 2, gap + feet + 16);
+      x += s.col + gap;
+    }
+    const blob = await new Promise((res) => out.toBlob(res, 'image/png'));
+    return { blob, w: W, h: H, names: shots.map((s) => s.name), missing: ids.filter((id) => !shots.some((s) => s.id === id)) };
+  },
   // ---------- the stage ----------
   drawStage(S, ctx) {
     const v = S.viewRect();

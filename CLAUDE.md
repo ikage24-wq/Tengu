@@ -44,9 +44,14 @@ file serves that.
 - **Every prop has a job:** a landmark, something usable, a district's one hero piece, or framing.
   Otherwise it goes. Props come in small groups with open ground between them, and clutter is judged
   live at real size, walking the floor.
-- **The newest word wins, the same day.** When the player changes their mind, the old rule text
-  is updated or retired that day. Each rule lives in one place (this file, the art guide, the job
-  recipe) and notes point to it, so a stale rule can't steer work again.
+- **The newest word wins, the same day, and the rules keep improving** (the player, 2026-12-01: "rules
+  are malleable, some are old some are bad, some were saved for no reason so its better if they
+  improve overtime"). When the player changes their mind, the old rule text is updated or retired
+  that day. Each rule lives in one place (this file, the art guide, the job recipe) and notes point
+  to it, so a stale rule can't steer work again. Fold a new correction into the rule it belongs to
+  instead of adding another beside it. When a rule clashes with newer feedback or makes the result
+  worse, say so and improve it: small fixes (wording, merging, dates, tool names) just get done and
+  mentioned; reversing a rule the player set on purpose is asked first. Never quietly ignore a rule.
 - **Fun is checked live.** Each new feature gets one real play with a fresh character, with real
   key presses, the way a new player would meet it. It isn't done until that play is fun, clear and
   smooth.
@@ -105,7 +110,7 @@ step-by-step recipe is `docs/design/making-a-job.md`: read it before starting an
   attack, in the air, on the run), its own gauge that builds in a fight in its own way and does
   something while full, skills built as timed combo steps, and a finisher with a big signature
   moment that needs the gauge full and spends all of it (`fullGauge`; never a hit-count cost). Follow
-  the combat rules below and extend `tests/melee.test.js` for it.
+  the combat rules above and extend `tests/melee.test.js` for it.
 - **Its own animation:** moves drawn for its weapon (a bow really draws, a crossbow kneels and
   cranks), with weight that matches each blow.
 - **Its own colour and shape language**, bold enough to read on every map, so a hit says whose it
@@ -142,8 +147,11 @@ flow instead of stepping. Every effect is a short run of key drawings: a shape p
 beat, then breaks up into beads and sparkles. Big versions (`big()`) are re-rendered at their own
 size from the same art, never stretched strips. The player rejected code-drawn gradient glows, pack effects (pixel and HD alike) and bold black-outlined
 anime effects; every effect in `assets/fx/` is now Tengu's own. Look at
-references first (research/fx.md section 6, MapleStory) for what each moment should show. Code
-drawing is for small supporting touches only (a tracer line, a sight's ticks).
+references first (research/fx.md section 6, MapleStory) for what each moment should show. For job
+skills, code drawing is for small supporting touches only (a tracer line, a sight's ticks).
+Monster and boss effects are drawn in the creature's own soft remake style (rounded, own-colour
+outlines, eased, fully detailed: `render/mobfx.js`, each boss's `looks.js`, the studio's Effects
+tool), never plain gradient glows, flat rings or specks (see "Boss fights look alive").
 
 **Indoors is indoors (the player's standing rule, 2026-11-04).** A room inside a building has
 nothing of the outdoors in it: no birds, butterflies, gulls, fireflies or other critters, no
@@ -158,7 +166,9 @@ and interior design", and check every room for it before showing it.
 move, job and future animation).** Moves may lift, lunge, lean, crouch, tuck and flip the figure,
 but it is always drawn at its own width and height: a spin is a clean mirror flip at each half
 turn, never a squeeze, and jumping, landing and getting hit show in the pose alone. `rigid` in
-`render/hero.js` enforces it and `tests/anim.test.js` checks every move against it.
+`render/hero.js` enforces it and `tests/anim.test.js` checks every move against it. This holds for
+the hero and every player character. Monsters and bosses may have a soft-body jiggle (springy
+parts jolted by footfalls, like Fawnelle's deer body), with their volume kept (2026-11-28).
 
 **The quality bar (the player's standing rules, 2026-11-01 and 2026-11-02, for everything).** The
 Tide Mage is the bar the player approved (it took over from the remade Wind Dancer, wiped with the
@@ -190,7 +200,7 @@ effect, UI piece and map is held to it:
   defaults (no steel trails, pillars or emblems on a coral dancer).
 - **Checked moving, then shown.** Look at every move as a strip of moments (`tools/move-strip.html`)
   and every pose for the face (`tools/hold-sheet.html`), fix what looks wrong, then send a short
-  clip at the checkpoint (`tools/make-gif.py`).
+  clip at the checkpoint as a normal MP4 (encode with ffmpeg; never GIF or WebP).
 
 If something reads as plain, rigid or "default", it isn't done: rework it before showing it.
 
@@ -211,11 +221,16 @@ Either way it gets:
 Never take a shortcut by reusing another character's rig or animations, and never draw a
 person-shaped summon from scratch outside the player-character base.
 
-**Freedom for polish (the player's standing rule).** Small fixes and polish that are clearly better
-(smoother motion, a cleaner pose, a fixed effect, a re-rig so a move reads) don't need asking. Real
-choices (a job's idea, a look, how something should feel, what to build next) go to the player first
-(the check-in rule below). Keep the other standing rules (no squash or stretch, hits on the
-animation, no spam, never restyle a weapon) and show the result with pictures or videos.
+**Freedom for polish, check-ins for real choices (the player's standing rules).** Small fixes and
+polish that are clearly better (smoother motion, a cleaner pose, a fixed effect, a re-pose so a move
+reads) don't need asking. Real choices (a job's idea, a look, how something should feel, what to build
+next) go to the player first: stop at those points with 2-4 concrete options, your recommendation
+first, and show samples (pictures or short videos) before the full build and between stages. Two
+exceptions the player set: a monster or boss rework gets ONE concept that fits its place and theme,
+built after the player's OK (no pick round, 2026-11-26); and never ask about what an OK'd concept
+already shows (2026-12-01). A boss's hair is still tried as 4 to 6 samples (see "Painted heads and
+hair"). Keep the other standing rules (no squash or stretch, hits on the animation, no spam, never
+restyle a weapon) and show the result with pictures or videos.
 
 ## The art standard (the player's standing rules, 2026-11-09)
 
@@ -309,6 +324,13 @@ and Madame Velvet are the model)
   boss's own look and smoothly animated (In Full Bloom: a real ruffled marigold opening ring by ring,
   its petals flung outward on a scalloped shockwave, petals raining down). Flat ovals, plain rings or
   specks are not finished art; flying bits are big enough to read as what they are.
+- **Fights are learnable and themed** (2026-11-18, 2026-11-26, 2026-11-30): FFXIV-style named rotations
+  per phase with a cast bar (`world/bossfight.js`: buster, raidwide, stack/spread and 1-2 signature
+  moves), health sized from a live run so a group fights about 1.5-2 minutes. Every cast is an action
+  of the boss's own story with its own drawn look; a remade boss keeps the story, never the old boss's
+  mechanics or adds. Signature moves may come from the mechanics library (`docs/mechanics.md`), and
+  every fight passes the human-dodge check: a fail means more time or a second way out, never a test
+  change. Hard-mode and co-op extras wait until every dungeon is remade.
 
 **Painted heads and hair** (bosses' heads painted with `render/bossart/kit.js`; the player's fixes on
 Lady Marigold, 2026-11-28)
@@ -358,6 +380,23 @@ Lady Marigold, 2026-11-28)
   front). No decorative scratches: no combed strands on the crown, no loose wisps hanging free, no
   strand lines on light hair at game size. Before showing any head, look at the hair alone at 10x on a
   plain background and check for any line that crosses, floats, dangles or ends in a dark mark.
+- **Only hanging locks are outlined:** never the hairline of hair swept back off the face (Madame Velvet:
+  an outline round her hairline framed her face like a hood and she "looks worse"; reverted).
+- **No loops at the parting:** any fine line between locks runs down each lock's sides only, starting
+  below its root, never all the way round its rounded start.
+- **No stray lines across the face:** loose wisps sit at the temples and hairline edge, never across
+  the forehead or brows, where they read as cracks.
+- **Hair shine is crisp:** one short, thin glint on each lock where it turns, lining up across the
+  locks into a broken ring; never a wide blurred band laid across the hair, which reads as a smear.
+- **Hanging curls get a finer outline** than the head's hair (about three quarters), so long ringlets
+  don't look heavy beside a pale face and dress; see-through ghost tips may fade outline and all.
+- **Buns and updos show their coils:** a bun is drawn with locks sweeping round it (their fine edges
+  and a glint where they turn over), never a plain ball.
+- **Define a cute head with shading, not length:** a soft heart jaw, light on the cheekbone and chin,
+  a soft shade under the cheekbone; never a longer face or a sharp V jaw ("Marigold head looks horrible
+  now and not cute", reverted). For a head the player already approved, change one thing at a time.
+- **Small accessories get trims that match the outfit:** a choker or band gets fine gold edges and a
+  lace frill like the bodice's; a scalloped edge is one soft wavy line, never a row of separate dots.
 - **Hurt eyes are > <** (the player, 2026-11-29: "fix all the hurt eyes from < > to > <"): squeezed-shut
   eyes point toward the nose, the left eye > and the right eye <, never < >. Every new or remade boss.
 - **Every loose part rigged** (the player, 2026-11-29: "rig pretty much everything for easier animations"):
@@ -494,23 +533,6 @@ Lady Marigold, 2026-11-28)
       that moves a lot pin it also"): hair is pinned, stiff and well damped, only stirring (her back locks'
       tips a few degrees over a whole fight); ribbons, cloth, frills and ears settle quickly; check each
       part's range with tools/zz-riguse.mjs and on film, and pin whatever swings a lot.
-- **Only hanging locks are outlined:** never the hairline of hair swept back off the face (Madame Velvet:
-  an outline round her hairline framed her face like a hood and she "looks worse"; reverted).
-- **No loops at the parting:** any fine line between locks runs down each lock's sides only, starting
-  below its root, never all the way round its rounded start.
-- **No stray lines across the face:** loose wisps sit at the temples and hairline edge, never across
-  the forehead or brows, where they read as cracks.
-- **Define a cute head with shading, not length:** a soft heart jaw, light on the cheekbone and chin,
-  a soft shade under the cheekbone; never a longer face or a sharp V jaw.
-- **Hair shine is crisp:** one short, thin glint on each lock where it turns, lining up across the
-  locks into a broken ring; never a wide blurred band laid across the hair, which reads as a smear.
-- **Hanging curls get a finer outline** than the head's hair (about three quarters), so long ringlets
-  don't look heavy beside a pale face and dress; see-through ghost tips may fade outline and all.
-- **Buns and updos show their coils:** a bun is drawn with locks sweeping round it (their fine edges
-  and a glint where they turn over), never a plain ball.
-- **Small accessories get trims that match the outfit:** a choker or band gets fine gold edges and a
-  lace frill like the bodice's; a scalloped edge is one soft wavy line, never a row of separate dots.
-
 **Animation**
 - **Arcs:** limbs and weapons travel on curves, never straight lines between poses.
 - **Uneven timing:** every move has one fast moment and one held moment, never even spacing.
@@ -742,6 +764,61 @@ lookups that can miss.
   budget is measured live in the game: in the browser console, `__frameTimes.reset()`, play a few
   seconds, then `__frameTimes.summary()` (each part's average and slowest 1%, in ms, and its budget).
 
+## Tools to reach for first (Tengu Studio, 2026-12-01)
+
+The studio (`docs/studio.md`; launch config **studio**, `http://localhost:8790/tools/studio/`) draws with the
+game's own renderer, sends no cache headers (never a stale module), and saves into game data with undo. Its
+background runner (`npx electron tools/studio/runner.cjs <job> ...`) does the same in a hidden window and
+writes reports, pictures and films into the outbox (`C:/Users/admin/tv/studio/...`), which can be read as
+text instead of taking screenshots. Use them before writing a one-off test page (no new `tools/zz-*` page
+when a studio tool or runner job does the job; when one doesn't, make it a studio plugin or runner job).
+
+- **Start of a session:** `node tools/studio/status.mjs` (branch, uncommitted work by area, unpushed
+  commits, newest alarms and runner summaries, boss checks, the player's open pinned notes). Read the
+  player's open notes (`studio/notes/*.json`, each with its picture and the files that draw the spot) before
+  guessing what they meant.
+- **Reading results:** every runner job writes a short summary (`studio/summaries/latest.txt` and one per
+  job); read that, and open the full report or pictures only when it points at something.
+- **Finding the code for something on screen:** X-ray's *What's here* (click it), or `studio.whatsHere(x, y)`
+  in the page: each thing there and the game files that draw it.
+- **Showing the player a change live:** the studio in the browser pane (World, Play, Room, Art, Animation,
+  Effects, Scenes, Boss fights), one change at a time. **Checking on my own:** the runner, one job at a time,
+  never while the pane is rendering something heavy (the player's PC).
+- **Never make a place worse:** take a Before & after (or `guard` against the baseline) before and after
+  any art or layout change; the changed-map list says what moved.
+- **Maps and layouts:** the Layout tool's checks and walk paths after every change; `stuck <map>` for
+  where players get stuck; World map / Door planner for doors; Map drafts and Task placer for drafts the
+  player picks.
+- **Rooms:** `check <map>` for the room's score and findings (bare walls, flat light, stamped copies,
+  floating things, drawing time) before showing it; the Check tool's drawing-time sweep when a map may be
+  slow to draw (`sweep all` for every map).
+- **Monsters and bosses:** a new one starts with `node tools/studio/new-monster.mjs <id> "<Name>" <base>`
+  (a copy of a blank base, never the base itself); `jitter <monster> <secs>` (or `tools/jitter-probe.mjs`)
+  once the work is approved; poses and moves in the Animation tool (exact scrubbing, onion skins).
+  Close looks without screenshots: `closeup <monster> [part] [state] [face] [zoom]` (part: head, hand, tail,
+  any part name) and `lineup <id,id,...> [zoom]` (feet on one line, labelled).
+- **Before showing a boss's final art:** `node tools/studio/bosscheck.mjs <boss>` (`--quick` skips the slow
+  armor and jitter runs): her held-props, whole-rig, layer and armor tests, the jitter probe, and pictures of
+  her beside Chanterelle, Nightquill and Marigold at game size and 3x, her head and hands close. A "gap" line
+  means she isn't in that test yet: add her. Then judge the pictures (boss rule 15).
+- **Boss fights:** Boss fights tool *Tune the pace* (the fight simulated at seven paces, saved as `_pace`)
+  to size a fight to 1.5-2 minutes before any live run; `fightfilm <room>` to watch it; the human-dodge
+  check for every cast.
+- **Cutscenes:** the Scenes tool (play from any step, edit in plain words); `scene <map> <scene> <secs>` to film.
+- **Dungeon full-run films:** the Play tool's autopilot, or the runner's `dungeon <id> film`.
+- **Words:** the Text tool lists every line the player reads with its slips (placeholders, lines too long
+  for a close-up panel, doubled words): use it for any text sweep.
+- **Numbers:** the Balance tool (monster curves, money an hour, quest walking, capsule odds) and the Mochi
+  lab (race balance) report; changes go to the player first, then through the Data tool (undoable overlays).
+- **Before committing a big batch:** `nightly` (audit + stuck finder + picture guard against the last run)
+  and read only its alarms.
+- **Films for the player:** Capture (steady 60 fps MP4) or the runner's `film`. Every MP4 the studio saves
+  gets a `-sheet.png` (about 18 moments in one picture: check the motion on that) and a `-phone.mp4` (720p,
+  for Remote Control) beside it; for clips made elsewhere, `node tools/studio/filmkit.mjs <clip.mp4>`.
+  Never GIF or WebP.
+- **The Rules tool** (`src/data/studio/rules.js`) holds the map and room rules a check can enforce. When the
+  player gives such a rule, add it there with its check as well as here.
+
 ## Other standing rules
 
 - **A job never replaces the weapon (the player's standing rule, 2026-11-09).** Every job holds the
@@ -755,12 +832,10 @@ lookups that can miss.
   assets/audio/SOURCES.md. Only when the library truly has nothing fitting (bows, footsteps) does a
   sound keep its old recording; tuned musical notes stay as they are.
 
-- **The Mage line was wiped (the player's call, 2026-11-08).** The Mage, Sorcerer and Cleric, and
-  every older try at them (Spirit Mage, Star Witch, Starlight Idol, Astronomer, Kitchen Witch, Spell
-  Juggler, Meteor Caller, Bubble Healer), were deleted with their skills, moves, effects, art,
-  sounds, gear looks, trial and design docs; their characters play as Novices. The next mage line
-  is made from scratch: never reuse, restore or borrow from any of them (git history included),
-  and ignore every earlier pick or rule given for them.
+- **Wiped jobs stay gone.** The old Mage line (Mage, Sorcerer, Cleric and every earlier try at them,
+  wiped 2026-11-08) and the old Archer and Thief lines (wiped 2026-11-16) are never reused, restored or
+  borrowed from (git history included), and earlier picks or rules given for them don't apply. Their
+  replacements (Tide Mage, Sunfeather, Moon Moth) were built from scratch.
 - **Never check retired jobs (the player's standing rule, 2026-11-04).** Jobs in `RETIRED_JOBS`
   (`src/data/jobs.js`) and anything left only for them are never audited, measured, reworked or
   reported on; audits and sweeps cover only the jobs a player can be today (`JOBS`).
@@ -769,12 +844,8 @@ lookups that can miss.
 - When reporting to the user, describe what changed in the game in plain words: no code, file
   names, function names, or technical jargon. Show pictures instead.
 - Don't open pull requests unless asked.
-- Check in with the player as you go (the player's standing rule). On any job, character, feature
-  or big piece of art, stop at the real choice points: the look, the personality, how a move or
-  system should feel, what to build next. Give the player 2-4 concrete options there, with your
-  recommendation first, instead of deciding alone. Show samples (pictures or short videos) before
-  the full build and between stages, and fold the player's answers back into the work. Small
-  polish and fixes that are clearly better don't need asking; the polish rule covers those.
+- Check in with the player at real choice points and fold their answers back into the work: see
+  "Freedom for polish, check-ins for real choices" (art section) for how, and its two exceptions.
 - **The game is funny, goofy and satirical (the player's standing rule, 2026-11-05).** All writing
   (quest text, scenes, NPC lines, story, bot chat, item text) pokes fun at RPG and MMO habits
   (fetch quests, "kill 20 of X", drop rates, quest givers who never leave their spot, grinding),
@@ -849,9 +920,9 @@ lookups that can miss.
     caps, swinging vines, drifting clouds, zip lines, updrafts).
   - **An area boss nest:** hunt enough on a map and its own boss wakes in a set spot, a shared
     moment for everyone there.
-  - **Day and night:** maps follow the game clock (a 24-minute day, the same for everyone); at night
-    some floors change, other monsters
-    come out, lanterns light up and a night-only spot opens.
+  - **Day and night:** maps follow the game clock (a 2-hour day since 2026-11-24: an hour of sun, an
+    hour of night, the same for everyone; seasonal things read `world/calendar.js`); at night some
+    floors change, other monsters come out, lanterns light up and a night-only spot opens.
   - **Monsters live there:** they act like it's their home (gather at the pond,
     chase each other, flee to their nest when hurt), a habitat rather than a spawn list.
   - **Maps connect in the view:** the next map shows in the far background (the canyon behind the
