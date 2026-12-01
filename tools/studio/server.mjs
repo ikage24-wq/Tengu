@@ -15,6 +15,7 @@
 // (docs/studio.md has the whole studio: its parts, its plugins and how to add one.)
 
 import http from 'node:http';
+import { execFile } from 'node:child_process';
 import { readFile, writeFile, mkdir, readdir, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -115,6 +116,20 @@ export async function findFiles(q, max = 14) {
   return hits.slice(0, max);
 }
 
+// A file as it was at a commit (null if it wasn't there); kept, since a commit's files never change.
+const GIT = new Map();
+export function gitShow(ref, rel) {
+  const key = ref + ':' + rel;
+  if (!GIT.has(key))
+    GIT.set(
+      key,
+      new Promise((resolve) => {
+        execFile('git', ['show', `${ref}:${rel}`], { cwd: ROOT, encoding: 'buffer', maxBuffer: 64 << 20 }, (err, out) => resolve(err ? null : out));
+      }),
+    );
+  return GIT.get(key);
+}
+
 const body = (req) =>
   new Promise((res, rej) => {
     const parts = [];
@@ -184,6 +199,16 @@ export function createStudioServer({ out }) {
           films.add(job);
         }
         return send(res, 200, { ok: true, name, bytes: data.length });
+      }
+      if (p.startsWith('/git/')) {
+        // The game as it was at a commit: /git/<ref>/<path> is that file from git (`git show <ref>:<path>`), so a
+        // module imported from there pulls the rest of that old version with it (the "old vs new" pictures).
+        const m = /^\/git\/([\w.~^-]{1,60})\/(.+)$/.exec(p);
+        const relp = m && m[2].replace(/\\/g, '/');
+        if (!m || relp.includes('..') || !/^[\w./-]+$/.test(relp)) return send(res, 400, 'a commit and a game path', 'text/plain');
+        const data = await gitShow(m[1], relp);
+        if (!data) return send(res, 404, `not in ${m[1]}: ${relp}`, 'text/plain');
+        return send(res, 200, data, TYPES[path.extname(relp).toLowerCase()] ?? 'application/octet-stream');
       }
       if (p === '/api/find') {
         // Which game files name this thing ('id' or "id" in quotes, or a folder of that name): what draws it.

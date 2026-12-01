@@ -244,11 +244,17 @@ export default {
   // A monster drawn alone on a canvas of its own, at `zoom`, after `secs` of a state (so its springs have
   // settled the way the game would show them), optionally holding a face. -> { canvas, box, parts } where box is
   // its drawn pixels and parts its named parts' places on that canvas.
-  render1(id, { state = 'idle', face = null, secs = 1.5, zoom = 3 } = {}) {
-    const def = MOBS[id];
-    if (!rigged(def)) return { error: `${def?.name ?? id} isn't on the shared rig` };
+  // (`lib`: another version of the game's monsters to draw with, { MOBS, drawMonster, nextFrame }: the old one
+  // for "old vs new"; today's by default)
+  render1(id, { state = 'idle', face = null, secs = 1.5, zoom = 3, lib = null } = {}) {
+    const L = lib ?? { MOBS, drawMonster, nextFrame };
+    const def = L.MOBS[id];
+    if (!def) return { error: `no monster called ${id}${lib ? ' in that version' : ''}` };
+    if (!lib && !rigged(def)) return { error: `${def?.name ?? id} isn't on the shared rig` };
     const keep = { m: this.m, t: this.t, state: this.state, mode: this.mode, move: this.move, moveName: this.moveName };
     const m = freshMob(def, 0);
+    // (bosses with their own faces show any of them on `m.faceTest`; other rigs take a move key's face)
+    if (face) m.faceTest = face;
     let seen = null;
     hooks().set(m, { goals: (g) => g, seen: (info) => (seen = info) });
     const W = Math.ceil(Math.max(120, (def.w ?? 60) * 3.2) * zoom);
@@ -266,8 +272,8 @@ export default {
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.clearRect(0, 0, W, H);
         g.setTransform(zoom, 0, 0, zoom, W / 2, H * 0.82);
-        nextFrame();
-        drawMonster(g, m, 0, 0, this.t, this.t);
+        L.nextFrame();
+        L.drawMonster(g, m, 0, 0, this.t, this.t);
       }
     } finally {
       Object.assign(this, keep);
@@ -338,6 +344,261 @@ export default {
     o.drawImage(r.canvas, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
     const blob = await new Promise((res) => out.toBlob(res, 'image/png'));
     return { blob, w: crop.w, h: crop.h, matched, partNames: part === 'whole' || !matched.length ? [...new Set(r.parts.map((p) => p.name))] : undefined };
+  },
+  // Old vs new: the monster as it was at a commit (`ref`, the last one by default) beside how it is now, both
+  // after the same settle, feet on one line, so a change can be judged against what was there (never make a
+  // character worse). The old one is drawn by that commit's own code (the server's /git/<ref>/ files).
+  // -> { blob, w, h, changed (share of pixels that differ, %) }
+  async oldNew(id, { ref = 'HEAD', zoom = 3, state = 'idle', part = 'whole' } = {}) {
+    let lib;
+    try {
+      const base = `/git/${ref}/src/`;
+      const [d, mo, px] = await Promise.all([import(base + 'data/mobs.js'), import(base + 'render/monsters.js'), import(base + 'render/pixel.js')]);
+      lib = { MOBS: d.MOBS, drawMonster: mo.drawMonster, nextFrame: px.nextFrame };
+    } catch (e) {
+      return { error: `couldn't load the game as it was at ${ref}: ${e.message}` };
+    }
+    const a = this.render1(id, { state, zoom, lib });
+    const b = this.render1(id, { state, zoom });
+    if (a.error && b.error) return { error: b.error };
+    const shots = [
+      { label: `before (${ref})`, ...a },
+      { label: 'now', ...b },
+    ];
+    // (both cropped to the union of their boxes, or a part's area: the head above the neck pivot)
+    const ok = shots.filter((s) => !s.error);
+    let x0 = Math.min(...ok.map((s) => s.box.x));
+    let y0 = Math.min(...ok.map((s) => s.box.y));
+    let x1 = Math.max(...ok.map((s) => s.box.x + s.box.w));
+    let y1 = Math.max(...ok.map((s) => s.box.y + s.box.h));
+    if (part !== 'whole') {
+      const p = (b.parts ?? a.parts ?? []).find((q) => new RegExp(part, 'i').test(q.name) && !/[~>]/.test(q.name));
+      if (p) {
+        const s = Math.max(x1 - x0, y1 - y0) * 0.24;
+        [x0, y0, x1, y1] = [p.x - s, p.y - s * 1.6, p.x + s, p.y + s * 0.4];
+      }
+    }
+    x0 = Math.max(0, Math.floor(x0 - 6));
+    y0 = Math.max(0, Math.floor(y0 - 6));
+    const w = Math.ceil(x1 - x0 + 12);
+    const h = Math.ceil(y1 - y0 + 12);
+    const out = document.createElement('canvas');
+    out.width = w * 2 + 36;
+    out.height = h + 30;
+    const o = out.getContext('2d');
+    o.fillStyle = '#2a2036';
+    o.fillRect(0, 0, out.width, out.height);
+    o.font = '700 13px Nunito, sans-serif';
+    o.fillStyle = '#ffe9c8';
+    shots.forEach((s, k) => {
+      const x = 12 + k * (w + 12);
+      if (s.error) o.fillText(s.error.slice(0, 60), x, 40);
+      else o.drawImage(s.canvas, x0, y0, w, h, x, 6, w, h);
+      o.fillText(s.label, x, h + 22);
+    });
+    // how much changed (pixels that differ by more than a little)
+    let changed = null;
+    if (!a.error && !b.error) {
+      const da = a.canvas.getContext('2d').getImageData(x0, y0, w, h).data;
+      const db = b.canvas.getContext('2d').getImageData(x0, y0, w, h).data;
+      let diff = 0;
+      let seen = 0;
+      for (let i = 0; i < da.length; i += 4) {
+        if (da[i + 3] < 30 && db[i + 3] < 30) continue;
+        seen++;
+        if (Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]) + Math.abs(da[i + 3] - db[i + 3]) > 40) diff++;
+      }
+      changed = seen ? Math.round((diff / seen) * 1000) / 10 : 0;
+    }
+    const blob = await new Promise((res) => out.toBlob(res, 'image/png'));
+    return { blob, w: out.width, h: out.height, changed, before: a.error ?? 'drawn', now: b.error ?? 'drawn' };
+  },
+  // Style samples (CLAUDE.md "Painted heads and hair": a boss's hair tried as 4 to 6 samples on the same face):
+  // a boss's folder offers a choice as a switch, `export const HAIR = { style: 'A' }` beside `export const
+  // HAIR_STYLES = { A: ..., B: ... }` (any name: EYE / EYE_STYLES, BANGS / BANGS_STYLES...), with the style in its
+  // pieces' cache keys. This draws the head once per style, side by side, and puts the switch back.
+  // -> { blob, switches (all found), used, styles, chosen }
+  async styleSheet(id, { sw = null, zoom = 4, part = 'head' } = {}) {
+    const def = MOBS[id];
+    const found = {};
+    for (const dir of [...new Set([def?.art, id].filter(Boolean))])
+      for (const f of ['head.js', 'hair.js', 'index.js', 'art.js']) {
+        try {
+          const mod = await import(`/src/render/${dir}/${f}`);
+          for (const [k, v] of Object.entries(mod))
+            if (k.endsWith('_STYLES') && v && typeof v === 'object' && mod[k.slice(0, -7)]?.style !== undefined) found[k.slice(0, -7)] ??= { obj: mod[k.slice(0, -7)], styles: Object.keys(v), file: `src/render/${dir}/${f}` };
+        } catch {
+          // (no such file)
+        }
+      }
+    const names = Object.keys(found);
+    if (!names.length) return { error: `${def?.name ?? id} offers no style switch yet (export const HAIR = { style } and HAIR_STYLES in its head.js)`, switches: [] };
+    const use = sw && found[sw] ? sw : found.HAIR ? 'HAIR' : names[0];
+    const { obj, styles } = found[use];
+    const chosen = obj.style;
+    const shots = [];
+    try {
+      for (const s of styles.slice(0, 12)) {
+        obj.style = s;
+        const r = await this.closeup(id, { part, zoom, secs: 1 });
+        if (r.error) return r;
+        shots.push({ s, img: await createImageBitmap(r.blob) });
+      }
+    } finally {
+      obj.style = chosen;
+    }
+    const cols = Math.min(shots.length, shots.length > 8 ? 4 : 3);
+    const cw = Math.max(...shots.map((x) => x.img.width));
+    const ch = Math.max(...shots.map((x) => x.img.height));
+    const out = document.createElement('canvas');
+    out.width = cols * cw;
+    out.height = Math.ceil(shots.length / cols) * (ch + 20);
+    const o = out.getContext('2d');
+    o.fillStyle = '#1e1628';
+    o.fillRect(0, 0, out.width, out.height);
+    o.font = '700 14px Nunito, sans-serif';
+    o.textAlign = 'center';
+    shots.forEach((x, i) => {
+      const cx = (i % cols) * cw;
+      const cy = Math.floor(i / cols) * (ch + 20);
+      o.drawImage(x.img, cx + (cw - x.img.width) / 2, cy);
+      o.fillStyle = x.s === chosen ? '#ffd98a' : '#ffe9c8';
+      o.fillText(`${use} ${x.s}${x.s === chosen ? ' (in the game now)' : ''}`, cx + cw / 2, cy + ch + 15);
+    });
+    const blob = await new Promise((res) => out.toBlob(res, 'image/png'));
+    return { blob, w: out.width, h: out.height, switches: names, used: use, styles, chosen };
+  },
+  // Every face a monster has, its head close, in one picture with each face's name (the `faces` job). Faces it
+  // doesn't have fall back to its own mood, so a face that looks like "calm" may be one it lacks. -> { blob, w, h }
+  async faceSheet(id, { zoom = 4, faces = null, cols = 4 } = {}) {
+    // (the boss's own faces when its folder exports them: render/<art>/head.js FACES; else the shared names)
+    if (!faces) {
+      const def = MOBS[id];
+      for (const dir of [...new Set([def?.art, id].filter(Boolean))])
+        for (const f of ['head.js', 'faces.js', 'index.js']) {
+          if (faces) break;
+          try {
+            const mod = await import(`/src/render/${dir}/${f}`);
+            if (Array.isArray(mod.FACES) && mod.FACES.length) faces = mod.FACES;
+          } catch {
+            // (no such file)
+          }
+        }
+      faces ??= FACES;
+    }
+    if (faces.length > 24) faces = faces.slice(0, 24);
+    cols = faces.length > 12 ? 6 : cols;
+    const shots = [];
+    for (const face of faces) {
+      const r = await this.closeup(id, { part: 'head', face, zoom, secs: 1.2 });
+      if (r.error) return r;
+      shots.push({ face, img: await createImageBitmap(r.blob) });
+    }
+    const cw = Math.max(...shots.map((s) => s.img.width));
+    const ch = Math.max(...shots.map((s) => s.img.height));
+    const rows = Math.ceil(shots.length / cols);
+    const lab = 18;
+    const out = document.createElement('canvas');
+    out.width = cols * cw;
+    out.height = rows * (ch + lab);
+    const o = out.getContext('2d');
+    o.fillStyle = '#1e1628';
+    o.fillRect(0, 0, out.width, out.height);
+    o.font = '700 13px Nunito, sans-serif';
+    o.textAlign = 'center';
+    shots.forEach((s, i) => {
+      const x = (i % cols) * cw;
+      const y = Math.floor(i / cols) * (ch + lab);
+      o.drawImage(s.img, x + (cw - s.img.width) / 2, y);
+      o.fillStyle = '#ffe9c8';
+      o.fillText(s.face, x + cw / 2, y + ch + 14);
+    });
+    const blob = await new Promise((res) => out.toBlob(res, 'image/png'));
+    return { blob, w: out.width, h: out.height, faces: shots.map((s) => s.face) };
+  },
+  // Values and silhouette (CLAUDE.md "Values first", "Silhouettes read", boss rule 5 "three values"): the monster
+  // in colour, in grey and as a solid shape side by side, and its values grouped into three (k-means on lightness):
+  // each group's lightness (0-100) and share, and how far apart the closest two are. -> { blob, groups, gap }
+  async values(id, { zoom = 3, state = 'idle' } = {}) {
+    const r = this.render1(id, { state, zoom });
+    if (r.error) return r;
+    const { box } = r;
+    const src = r.canvas.getContext('2d').getImageData(box.x, box.y, box.w, box.h);
+    const grey = new ImageData(box.w, box.h);
+    const sil = new ImageData(box.w, box.h);
+    const L = [];
+    for (let i = 0; i < src.data.length; i += 4) {
+      const a = src.data[i + 3];
+      // (perceived lightness, 0-100)
+      const lum = (0.2126 * src.data[i] + 0.7152 * src.data[i + 1] + 0.0722 * src.data[i + 2]) / 2.55;
+      grey.data[i] = grey.data[i + 1] = grey.data[i + 2] = lum * 2.55;
+      grey.data[i + 3] = a;
+      // (glows and the soft ground shadow are see-through: only the solid figure counts)
+      sil.data[i + 3] = a > 200 ? 255 : 0;
+      if (a > 160) L.push(lum);
+    }
+    // three groups (lightness k-means, started at the 15th, 50th and 85th percentiles)
+    const sorted = [...L].sort((p, q) => p - q);
+    const at = (f) => sorted[Math.floor(f * (sorted.length - 1))] ?? 50;
+    let c = [at(0.15), at(0.5), at(0.85)];
+    let share = [0, 0, 0];
+    for (let it = 0; it < 12; it++) {
+      const sum = [0, 0, 0];
+      share = [0, 0, 0];
+      for (const v of L) {
+        const k = Math.abs(v - c[0]) < Math.abs(v - c[1]) ? (Math.abs(v - c[0]) < Math.abs(v - c[2]) ? 0 : 2) : Math.abs(v - c[1]) < Math.abs(v - c[2]) ? 1 : 2;
+        sum[k] += v;
+        share[k]++;
+      }
+      c = c.map((v, k) => (share[k] ? sum[k] / share[k] : v));
+    }
+    const groups = c.map((v, k) => ({ lightness: Math.round(v), share: Math.round((share[k] / Math.max(1, L.length)) * 100) })).sort((p, q) => p.lightness - q.lightness);
+    const gap = Math.min(groups[1].lightness - groups[0].lightness, groups[2].lightness - groups[1].lightness);
+    const pad = 12;
+    const out = document.createElement('canvas');
+    out.width = box.w * 3 + pad * 4;
+    out.height = box.h + pad * 2;
+    const o = out.getContext('2d');
+    o.fillStyle = '#8a8296';
+    o.fillRect(0, 0, out.width, out.height);
+    const put = (img, k) => {
+      const t = document.createElement('canvas');
+      t.width = box.w;
+      t.height = box.h;
+      t.getContext('2d').putImageData(img, 0, 0);
+      o.drawImage(t, pad + k * (box.w + pad), pad);
+    };
+    put(src, 0);
+    put(grey, 1);
+    put(sil, 2);
+    const blob = await new Promise((res) => out.toBlob(res, 'image/png'));
+    return { blob, w: out.width, h: out.height, groups, gap, note: gap < 15 ? 'two value groups are close: hair, skin and the main garment may melt together in grey' : 'three clear value groups' };
+  },
+  // How long a monster takes to draw a frame (ms, the middle of 120 frames after a warm-up), at the game's size:
+  // boss rule 18 says keep it close to the Manor bosses'. -> [{ id, name, ms }]
+  cost(ids, { frames = 120 } = {}) {
+    const out = [];
+    const c = document.createElement('canvas');
+    c.width = 320;
+    c.height = 320;
+    const g = c.getContext('2d');
+    for (const id of ids) {
+      const def = MOBS[id];
+      if (!rigged(def)) continue;
+      const m = freshMob(def, 0);
+      const times = [];
+      for (let i = 0; i < frames + 60; i++) {
+        const t = i / 60;
+        g.setTransform(1, 0, 0, 1, 160, 280);
+        nextFrame();
+        const t0 = performance.now();
+        drawMonster(g, m, 0, 0, t, t);
+        if (i >= 60) times.push(performance.now() - t0);
+      }
+      times.sort((p, q) => p - q);
+      out.push({ id, name: def.name.split(',')[0], ms: Math.round(times[Math.floor(times.length / 2)] * 100) / 100, worst: Math.round(times[Math.floor(times.length * 0.95)] * 100) / 100 });
+    }
+    return out;
   },
   // Several monsters side by side, feet on one line, each labelled: for judging a new boss beside the approved
   // ones at the game's size (zoom 1) and close (zoom 3). -> { blob, w, h }

@@ -56,6 +56,23 @@ function createWindow() {
   });
   win.removeMenu();
   win.loadURL(`${SCHEME}://${HOST}/index.html`);
+  // Errors met while playing go into a small log on this computer only (never sent anywhere), so they can be
+  // found and fixed: <app data>/tengu-errors.log (tools/studio/status.mjs reads it). Only errors, nothing else.
+  const errLog = path.join(app.getPath('userData'), 'tengu-errors.log');
+  const logError = (msg) => {
+    try {
+      const fs = require('node:fs');
+      if (fs.existsSync(errLog) && fs.statSync(errLog).size > 512 * 1024) fs.renameSync(errLog, errLog + '.old');
+      fs.appendFileSync(errLog, `${new Date().toISOString()} v${app.getVersion()} ${String(msg).replace(/\s+/g, ' ').slice(0, 600)}\n`);
+    } catch {
+      // (a log that can't be written is never a reason to stop the game)
+    }
+  };
+  win.webContents.on('console-message', (e, level, message, line, sourceId) => {
+    if (level >= 3) logError(`${message} (${String(sourceId).replace(/^.*?\/\/[^/]+\//, '')}:${line})`);
+  });
+  win.webContents.on('render-process-gone', (e, d) => logError(`the game stopped: ${d.reason}`));
+  win.webContents.on('unresponsive', () => logError('the game stopped answering for a while'));
   // Links out of the game open in the player's own browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http')) shell.openExternal(url);

@@ -7,7 +7,7 @@
 // Report: <outbox>/studio/bosscheck/<boss>.txt (and studio/summaries/latest.txt).
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -89,12 +89,30 @@ try {
 }
 if (!electron) add('gap  pictures: electron not found');
 else {
+  rmSync(path.join(OUT, 'studio', 'summaries', 'last-bosspics.json'), { force: true });
   const { out } = await run(electron, ['tools/studio/runner.cjs', 'bosspics', boss, refs, '--out', OUT]);
-  const saved = [...out.matchAll(/"(studio\/bosscheck\/[^"]+\.png)"/g)].map((m) => m[1]);
+  // (the runner leaves its whole result in studio/summaries/last-bosspics.json)
+  let res = null;
+  try {
+    res = JSON.parse(readFileSync(path.join(OUT, 'studio', 'summaries', 'last-bosspics.json'), 'utf8')).result;
+  } catch {
+    res = null;
+  }
+  const saved = res?.saved ?? [];
   if (!saved.length) add('gap  pictures: the runner made none (' + out.trim().split(/\r?\n/).pop()?.slice(0, 160) + ')');
-  else add(`pics ${saved.length} pictures: ${[...new Set(saved)].join(', ')}`);
-  const parts = /"parts":\s*(\{[^}]*\})/.exec(out);
-  if (parts) add('       close-ups of: ' + parts[1].replace(/[{}"]/g, '').replace(/\s+/g, ' ').replace(/,/g, ';').trim());
+  else add(`pics ${saved.length} pictures (line-ups 1x and 3x, head, hands, faces, values) in studio/bosscheck/`);
+  if (res?.parts) add('       close-ups of: ' + Object.entries(res.parts).map(([k, v]) => `${k}: ${v}`).join('; '));
+  if (res?.values) {
+    const v = res.values;
+    add(`${v.gap < 15 ? 'look' : 'ok  '} values: ${v.groups.map((g) => g.lightness + ' (' + g.share + '%)').join(', ')}: ${v.note}`);
+  }
+  if (res?.cost?.length) {
+    const mine = res.cost.find((c) => c.id === boss);
+    const others = res.cost.filter((c) => c.id !== boss);
+    const most = Math.max(...others.map((c) => c.ms), 0);
+    const heavy = mine && most && mine.ms > most * 1.5;
+    add(`${heavy ? 'look' : 'ok  '} drawing cost: ${res.cost.map((c) => `${c.name} ${c.ms} ms`).join(', ')}${heavy ? ' (over 1.5x the heaviest reference: boss rule 18)' : ''}`);
+  }
 }
 
 add(bad ? `${bad} check(s) FAILED: fix before showing her.` : 'All checks passed. Now look at the pictures side by side (boss rule 15): plainer, busier or flatter than the others is not done.');

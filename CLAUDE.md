@@ -370,7 +370,9 @@ Lady Marigold, 2026-11-28)
      round blobs on thin locks (drips), stubs turning back up (claws), radial spikes.
   Each new head's hair is planned in a short hair brief with the concept (silhouette, parting, flow
   direction, clump plan, where the shadow masses go), and a boss's hair is tried as 4 to 6 samples on
-  the same face for the player to pick, the way the Mirror Twins' style E was chosen.
+  the same face for the player to pick, the way the Mirror Twins' style E was chosen. Offer samples as a
+  switch in the boss's head.js (`export const HAIR = { style: 'A' }` and `HAIR_STYLES`, the style in every
+  piece's cache key, like Chanterelle's EYE / EYE_STYLES) and show them with the runner's `styles <boss>`.
 - **No stray lines in hair** (the player, 2026-11-29: "Please add the lines rule it keeps coming"; it came
   back on Lady Chanterelle four rounds running). Every line inside the hair belongs to one lock: it is
   drawn right after that lock, clipped to that lock, and before the locks in front of it, so they cover
@@ -774,7 +776,8 @@ text instead of taking screenshots. Use them before writing a one-off test page 
 when a studio tool or runner job does the job; when one doesn't, make it a studio plugin or runner job).
 
 - **Start of a session:** `node tools/studio/status.mjs` (branch, uncommitted work by area, unpushed
-  commits, newest alarms and runner summaries, boss checks, the player's open pinned notes). Read the
+  commits, newest alarms and runner summaries, boss checks, the player's open pinned notes, and the errors
+  the desktop app logged during the player's own play in the last week: tell the player what they are). Read the
   player's open notes (`studio/notes/*.json`, each with its picture and the files that draw the spot) before
   guessing what they meant.
 - **Reading results:** every runner job writes a short summary (`studio/summaries/latest.txt` and one per
@@ -796,15 +799,27 @@ when a studio tool or runner job does the job; when one doesn't, make it a studi
   (a copy of a blank base, never the base itself); `jitter <monster> <secs>` (or `tools/jitter-probe.mjs`)
   once the work is approved; poses and moves in the Animation tool (exact scrubbing, onion skins).
   Close looks without screenshots: `closeup <monster> [part] [state] [face] [zoom]` (part: head, hand, tail,
-  any part name) and `lineup <id,id,...> [zoom]` (feet on one line, labelled).
+  any part name) and `lineup <id,id,...> [zoom]` (feet on one line, labelled); `faces <monster>` (every face
+  it has, its own list when its folder exports FACES); `values <monster>` (colour, grey and solid shape, and
+  its three value groups: under 15 apart means they melt together); `cost <id,id,...>` (ms a frame);
+  `styles <boss> [HAIR|EYE|...]` (every style of a switch on the same face); `oldnew <monster> [commit] [part]`
+  (as it was at a commit beside now, drawn by that commit's own code: proof a change didn't make it worse).
 - **Before showing a boss's final art:** `node tools/studio/bosscheck.mjs <boss>` (`--quick` skips the slow
-  armor and jitter runs): her held-props, whole-rig, layer and armor tests, the jitter probe, and pictures of
-  her beside Chanterelle, Nightquill and Marigold at game size and 3x, her head and hands close. A "gap" line
+  armor and jitter runs): her held-props, whole-rig, layer and armor tests, the jitter probe, pictures of
+  her beside Chanterelle, Nightquill and Marigold at game size and 3x, her head and hands close, her face
+  sheet and values picture, and her drawing cost beside theirs. A "gap" line
   means she isn't in that test yet: add her. Then judge the pictures (boss rule 15).
 - **Boss fights:** Boss fights tool *Tune the pace* (the fight simulated at seven paces, saved as `_pace`)
   to size a fight to 1.5-2 minutes before any live run; `fightfilm <room>` to watch it; the human-dodge
   check for every cast.
-- **Cutscenes:** the Scenes tool (play from any step, edit in plain words); `scene <map> <scene> <secs>` to film.
+- **Cutscenes:** the Scenes tool (play from any step, edit in plain words); `storyboard <map> <scene>` to
+  review it as a comic strip (a picture at every line, title card and cut-in, with its words); `scene <map>
+  <scene> <secs>` to film.
+- **Sounds:** `node tools/studio/soundsheet.mjs <filter>` shows each matching sound's waveform with its
+  length, average and peak loudness and how far it sits from the set's middle (more than 6 dB off is flagged):
+  level new sounds against their neighbours with it.
+- **Tests:** after a change, `node tools/studio/affected.mjs --run` runs only the tests close to what changed
+  (`--wide` adds the ones that merely load it); the whole suite once at the end of a batch.
 - **Dungeon full-run films:** the Play tool's autopilot, or the runner's `dungeon <id> film`.
 - **Words:** the Text tool lists every line the player reads with its slips (placeholders, lines too long
   for a close-up panel, doubled words): use it for any text sweep.

@@ -28,6 +28,10 @@
 //   npx electron tools/studio/runner.cjs closeup nightquill head [state] [face] [zoom]   a close-up picture (studio/closeups/)
 //   npx electron tools/studio/runner.cjs lineup chanterelle,nightquill,alder 1   side by side on one floor line (studio/lineups/)
 //   npx electron tools/studio/runner.cjs bosspics alder [refs]  the Boss check's pictures (tools/studio/bosscheck.mjs)
+//   npx electron tools/studio/runner.cjs faces | values nightquill; cost a,b,c   faces sheet, values picture, ms a frame
+//   npx electron tools/studio/runner.cjs storyboard hollow6 hollow_alder   a cutscene as a comic strip
+//   npx electron tools/studio/runner.cjs oldnew alder [commit] [part]   as it was at a commit beside now
+//   npx electron tools/studio/runner.cjs styles chanterelle [EYE]   every style of a boss's switch on one face
 // Every job also writes a short summary (studio/summaries/latest.txt); every clip gets a frame sheet and phone copy.
 // The outbox: --out <folder>, or TENGU_OUT, or the tv folder beside the game, or out/ in the game.
 const { app, BrowserWindow } = require('electron');
@@ -43,7 +47,7 @@ const flag = (k) => {
 };
 const [job = 'audit', a1, a2, a3] = args;
 const OUT = flag('out') ?? process.env.TENGU_OUT ?? (fs.existsSync(path.resolve(ROOT, '..', 'tv')) ? path.resolve(ROOT, '..', 'tv') : path.join(ROOT, 'out'));
-const map = job === 'audit' || job === 'jitter' || job === 'closeup' || job === 'lineup' || job === 'bosspics' || job === 'nightly' || job === 'guard' || job === 'sweep' || ((job === 'stuck' || job === 'sheet') && !/^[a-z0-9_]+$/.test(a1 ?? 'all')) || ((job === 'stuck' || job === 'sheet') && (a1 ?? 'all') === 'all') ? 'hollow4' : job === 'replay' || job === 'fuzz' ? String(a1 ?? '').split('-')[0] || 'hollow4' : a1 ?? 'hollow4';
+const map = job === 'audit' || job === 'jitter' || job === 'closeup' || job === 'lineup' || job === 'bosspics' || job === 'oldnew' || job === 'styles' || job === 'faces' || job === 'values' || job === 'cost' || job === 'nightly' || job === 'guard' || job === 'sweep' || ((job === 'stuck' || job === 'sheet') && !/^[a-z0-9_]+$/.test(a1 ?? 'all')) || ((job === 'stuck' || job === 'sheet') && (a1 ?? 'all') === 'all') ? 'hollow4' : job === 'replay' || job === 'fuzz' ? String(a1 ?? '').split('-')[0] || 'hollow4' : a1 ?? 'hollow4';
 
 // Each job, run inside the studio page (window.studio is the studio).
 const JOBS = {
@@ -261,7 +265,147 @@ const JOBS = {
       saved.push(name);
       parts[part] = r.matched.length ? r.matched.join(' ') : 'no part called ' + part + ' (whole figure instead)';
     }
-    return { saved, parts };
+    const fs = await A.faceSheet(id, { zoom: 3 });
+    if (!fs.error) {
+      await S.api.out('studio/bosscheck/' + id + '-faces.png', fs.blob);
+      saved.push('studio/bosscheck/' + id + '-faces.png');
+    }
+    const v = await A.values(id);
+    if (!v.error) {
+      await S.api.out('studio/bosscheck/' + id + '-values.png', v.blob);
+      saved.push('studio/bosscheck/' + id + '-values.png');
+    }
+    const cost = A.cost([id, ...refs]);
+    return { saved, parts, values: v.error ? null : { groups: v.groups, gap: v.gap, note: v.note }, cost };
+  })()`,
+  // storyboard <map> <scene>: a cutscene as a comic strip: a picture at every spoken line, title card and cut-in,
+  // with its words under it (studio/storyboards/<scene>.png). Lines are moved on by themselves (no key presses).
+  storyboard: `(async () => {
+    const S = window.studio;
+    const { playScene } = await import('/src/world/story.js');
+    const { SCENES } = await import('/src/data/story.js');
+    const id = ${JSON.stringify(a2 ?? '')};
+    const steps = SCENES[id];
+    if (!steps) return { error: 'no scene called ' + id };
+    const w = S.game.world;
+    playScene(w, id);
+    if (!w.scene) return { error: 'the scene would not start here (is it this map\\'s?)' };
+    S.recording = true;
+    S.mode = 'play';
+    S.game.cam.ready = false;
+    const shots = [];
+    const W = 400;
+    const H = Math.round(W * S.canvas.height / S.canvas.width);
+    let since = 0;
+    let lastI = -1;
+    for (let f = 0; f < 60 * 240 && w.scene && shots.length < 36; f++) {
+      S.game.step(1 / 60, { play: true });
+      S.t += 1 / 60;
+      if (!w.scene) break;
+      const i = w.scene.i;
+      if (i !== lastI) { lastI = i; since = 0; }
+      since += 1 / 60;
+      const st = steps[i] ?? {};
+      const shown = st.text != null || st.title || st.cutin;
+      const wait = st.text != null ? 1.1 : Math.min(1.2, (st.dur ?? 1.6) * 0.6);
+      if (shown && since >= wait && !st._shot) {
+        S.render();
+        const c = document.createElement('canvas');
+        c.width = W;
+        c.height = H;
+        c.getContext('2d').drawImage(S.canvas, 0, 0, W, H);
+        const who = st.who === null ? '(narration)' : st.who ?? (st.title ? 'title card' : 'cut-in');
+        const words = st.text ?? (typeof st.title === 'string' ? st.title : typeof st.cutin === 'string' ? st.cutin : JSON.stringify(st.title ?? st.cutin));
+        shots.push({ c, cap: who + ': ' + words, step: i });
+        st._shot = true;
+        if (st.text != null) { w.scene.i += 1; w.scene.t = 0; if (w.scene.i >= steps.length) w.scene = null; }
+      }
+    }
+    for (const st of steps) delete st._shot;
+    S.recording = false;
+    S.mode = 'edit';
+    if (!shots.length) return { error: 'no lines or cards were reached' };
+    const cols = 3;
+    const capH = 54;
+    const rows = Math.ceil(shots.length / cols);
+    const out = document.createElement('canvas');
+    out.width = cols * (W + 8) + 8;
+    out.height = rows * (H + capH + 8) + 8;
+    const o = out.getContext('2d');
+    o.fillStyle = '#1e1628';
+    o.fillRect(0, 0, out.width, out.height);
+    o.font = '600 12px Nunito, sans-serif';
+    shots.forEach((s, k) => {
+      const x = 8 + (k % cols) * (W + 8);
+      const y = 8 + Math.floor(k / cols) * (H + capH + 8);
+      o.drawImage(s.c, x, y);
+      o.fillStyle = '#ffe9c8';
+      // (the words wrapped to three lines under the picture)
+      const words = (k + 1) + '. ' + s.cap;
+      let line = '';
+      let ly = y + H + 15;
+      let n = 0;
+      for (const word of words.split(' ')) {
+        if (o.measureText(line + word).width > W - 4 && line) { o.fillText(line, x + 2, ly); ly += 14; line = ''; if (++n >= 2) break; }
+        line += word + ' ';
+      }
+      if (n < 3) o.fillText(line.length > 80 ? line.slice(0, 78) + '…' : line, x + 2, ly);
+    });
+    const blob = await new Promise((r) => out.toBlob(r, 'image/png'));
+    const name = 'studio/storyboards/' + id + '.png';
+    await S.api.out(name, blob);
+    return { saved: name, panels: shots.length, of: steps.length + ' steps', finished: !w.scene };
+  })()`,
+  // oldnew <monster> [ref] [part]: the monster at a commit (the last one by default) beside it now (studio/oldnew/)
+  oldnew: `(async () => {
+    const S = window.studio;
+    const A = S.plugins.find((p) => p.id === 'anim');
+    const id = ${JSON.stringify(a1 ?? 'nightquill')};
+    const ref = ${JSON.stringify(a2 ?? 'HEAD')};
+    const r = await A.oldNew(id, { ref, part: ${JSON.stringify(a3 ?? 'whole')} });
+    if (r.error) return r;
+    const name = 'studio/oldnew/' + id + '-' + ref.replace(/[^\\w-]/g, '_') + (${JSON.stringify(a3 ?? '')} ? '-' + ${JSON.stringify(a3 ?? '')} : '') + '.png';
+    await S.api.out(name, r.blob);
+    return { saved: name, changed: r.changed == null ? 'n/a' : r.changed + '% of its pixels', before: r.before, now: r.now };
+  })()`,
+  // styles <boss> [switch] [part]: every style of a switch the boss offers (hair, eyes...) on the same face, side by
+  // side, the one in the game marked (studio/styles/)
+  styles: `(async () => {
+    const S = window.studio;
+    const A = S.plugins.find((p) => p.id === 'anim');
+    const id = ${JSON.stringify(a1 ?? 'chanterelle')};
+    const r = await A.styleSheet(id, { sw: ${JSON.stringify(a2 ?? null)}, part: ${JSON.stringify(a3 ?? 'head')} });
+    if (r.error) return r;
+    const name = 'studio/styles/' + id + '-' + r.used.toLowerCase() + '.png';
+    await S.api.out(name, r.blob);
+    return { saved: name, switch: r.used, styles: r.styles.join(' '), inGame: r.chosen, otherSwitches: r.switches.filter((s) => s !== r.used).join(' ') || 'none' };
+  })()`,
+  // faces <monster> [zoom]: every face it has, head close, in one labelled sheet (studio/faces/)
+  faces: `(async () => {
+    const S = window.studio;
+    const A = S.plugins.find((p) => p.id === 'anim');
+    const id = ${JSON.stringify(a1 ?? 'nightquill')};
+    const r = await A.faceSheet(id, { zoom: ${Number(a2) || 4} });
+    if (r.error) return r;
+    const name = 'studio/faces/' + id + '-faces.png';
+    await S.api.out(name, r.blob);
+    return { saved: name, size: r.w + 'x' + r.h, faces: r.faces.join(' ') };
+  })()`,
+  // values <monster> [zoom]: colour, grey and solid shape side by side, and its three value groups (studio/values/)
+  values: `(async () => {
+    const S = window.studio;
+    const A = S.plugins.find((p) => p.id === 'anim');
+    const id = ${JSON.stringify(a1 ?? 'nightquill')};
+    const r = await A.values(id, { zoom: ${Number(a2) || 3} });
+    if (r.error) return r;
+    const name = 'studio/values/' + id + '-values.png';
+    await S.api.out(name, r.blob);
+    return { saved: name, groups: r.groups.map((g) => g.lightness + ' (' + g.share + '%)').join(', '), gap: r.gap, note: r.note };
+  })()`,
+  // cost <id,id,...>: how long each takes to draw a frame at the game's size (ms, middle and worst 5%)
+  cost: `(async () => {
+    const A = window.studio.plugins.find((p) => p.id === 'anim');
+    return { cost: A.cost(${JSON.stringify(String(a1 ?? 'nightquill,chanterelle,marigold,velvet').split(','))}) };
   })()`,
   film: `(async () => { const S = window.studio; const C = S.plugins.find((p) => p.id === 'capture'); C.secs = ${Number(a2) || 4}; S.sim = true; await C.clip(S); S.sim = false; return { map: S.map.id, secs: C.secs, saved: true }; })()`,
 };
@@ -329,6 +473,12 @@ app.whenReady().then(async () => {
     // (every clip saved gets its frame sheet and phone copy before the runner goes)
     const films = await server.settle();
     const summary = writeSummary(summarize(`${job} ${args.slice(1).join(' ') || map}: done in ${seconds} s`, result, films), `${job}-${map}-${stamp()}.txt`);
+    // (the whole result as a file too, for scripts: the console can carry the graphics driver's own lines)
+    try {
+      fs.writeFileSync(path.join(OUT, 'studio', 'summaries', `last-${job}.json`), JSON.stringify({ job, map, seconds, result }, null, 2));
+    } catch {
+      // (no outbox)
+    }
     console.log(JSON.stringify({ job, map, out: OUT, seconds, summary, result }, null, 2));
     done(0);
   } catch (e) {

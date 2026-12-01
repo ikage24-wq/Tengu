@@ -95,6 +95,22 @@ if (notes) {
   }
 }
 
+// Errors from the player's own play in the desktop app (electron/main.cjs writes them: errors only).
+const appData = process.env.APPDATA ?? (process.env.HOME ? path.join(process.env.HOME, '.config') : null);
+const errLog = appData ? ['tengu', 'Tengu'].map((d) => path.join(appData, d, 'tengu-errors.log')).find((f) => existsSync(f)) : null;
+if (errLog) {
+  const rowsE = readFileSync(errLog, 'utf8').split(/\r?\n/).filter(Boolean);
+  const day = Date.now() - 7 * 864e5;
+  const recent = rowsE.filter((l) => Date.parse(l.slice(0, 24)) > day);
+  const kinds = new Map();
+  for (const l of recent) {
+    const k = l.slice(25).replace(/^v\S+ /, '').replace(/:\d+\)$/, ')');
+    kinds.set(k, (kinds.get(k) ?? 0) + 1);
+  }
+  add(`Errors in your play (last 7 days): ${recent.length}${recent.length ? ', ' + kinds.size + ' kind(s)' : ''} (${errLog})`);
+  for (const [k, n] of [...kinds].sort((a, b) => b[1] - a[1]).slice(0, 5)) add(`  ${n}x ${k.slice(0, 150)}`);
+} else add('Errors in your play: no log yet (the desktop app writes one once it has an error to keep)');
+
 if (process.argv.includes('--tests')) {
   const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', 'tests/'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 << 20 });
   const n = (k) => Number((new RegExp('^# ' + k + ' (\\d+)', 'm').exec(r.stdout ?? '') ?? [])[1] ?? 0);

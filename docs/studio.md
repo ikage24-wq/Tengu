@@ -356,6 +356,31 @@ Asked for by the player ("add 1 to 7") so checks cost less and nothing is guesse
   `/api/find?q=<id>`: files in `src/` that have it in quotes or as a key, or a folder of that name, its own
   folder first).
 
+The second round, the same day ("All of them"):
+
+- **Tests that matter** (`node tools/studio/affected.mjs [--run] [--wide] [--since=<ref>] [files]`): the test
+  files close to what changed (importing it within two steps, or naming the file or its `src/render/<x>/`
+  folder, or the boss as a key), since most tests load most of the game; `--wide` adds those that only load it.
+- **Faces, values, drawing cost** (Animation tool `faceSheet`, `values`, `cost`; runner `faces`, `values`,
+  `cost`; all three in `bosspics` and the Boss check): every face a monster has on `m.faceTest` (its own list
+  when its folder's head.js exports `FACES`); colour, grey and solid shape with its values in three groups
+  (k-means on lightness; the closest two under 15 apart is flagged); ms a frame at the game's size.
+- **Storyboard** (runner `storyboard <map> <scene>`): the scene played with its lines moved on by themselves,
+  a picture at each line, title card and cut-in, with the words under it (`studio/storyboards/`).
+- **Sound sheet** (`node tools/studio/soundsheet.mjs <filter> [--max=24]`): matching sounds under
+  `assets/audio` as labelled waveforms with length, average and peak dB and the distance from the set's middle
+  (over 6 dB flagged, peaks near 0 dB flagged), into `studio/sounds/<filter>.png` and `.txt`.
+- **Errors from the player's play**: the desktop app (`electron/main.cjs`) appends errors, crashes and freezes
+  to `<app data>/tengu-errors.log` on that computer only (rolled at 512 KB); the status report groups the last
+  week's.
+- **Old vs new** (Animation tool `oldNew`; runner `oldnew <monster> [commit] [part]`): the server serves the
+  game as it was at a commit (`/git/<ref>/<path>`, `git show`), so importing `data/mobs.js`, `render/monsters.js`
+  and `render/pixel.js` from there draws the old monster with its own old code, beside today's; the share of
+  pixels that changed is reported (`studio/oldnew/`).
+- **Style samples** (Animation tool `styleSheet`; runner `styles <boss> [switch] [part]`): a boss folder's
+  switches (`export const HAIR = { style }` with `HAIR_STYLES`, any name) found by that pattern; each style
+  drawn on the same face, the one in the game marked (`studio/styles/`).
+
 ## Writing a tool (a plugin)
 
 A tool is one file in `tools/studio/plugins/`, listed in `plugins/index.js`. Everything is optional but `id`
