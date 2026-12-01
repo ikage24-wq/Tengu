@@ -50,15 +50,82 @@
 // ---------------------------------------------------------------------------------------------------------------
 import { BIPED } from './ctrlbiped.js';
 import { QUAD } from './ctrlquad.js';
+import { MANY } from './ctrlmany.js';
+import { CHAN } from './ctrlchan.js';
 import { D2R, R2D, clamp, wrap, nearDeg, toFrame, fromFrame, dist, sub, rot } from './ctrlmath.js';
+import { FACE, FACE_RANGE } from '../../../src/render/rig2/face.js';
 
-export const RIG_TYPES = [BIPED, QUAD];
+export const RIG_TYPES = [BIPED, QUAD, MANY, CHAN];
 export const rigTypeFor = (info) => RIG_TYPES.find((t) => t.fits(info)) ?? null;
 const copy = (v) => structuredClone(v);
 
+// ---------- the face (every rig type gets it) ----------
+// A gear holding every control of the face rig (rig2/face.js: Live2D's parameters, the FACS units, ARKit's 52,
+// the cartoon extras), keyed like any control and baked as f_<control> channels for a face drawn on a copy (the
+// bases themselves have none); the Animation tool's Face section previews it on the test face.
+export const FACE_LAYER = { id: 'faceRig', name: 'Face rig' };
+const FACE_ATTRS = FACE.map(([id, min, def, max]) => {
+  const [lo, hi] = FACE_RANGE[id] ?? [min, max];
+  return [id, id, lo, hi, Math.max(0.001, Math.round(((hi - lo) / 100) * 1000) / 1000), def];
+});
+// (the chibi mouth styles, swapped at once, never blended: rig2/face.js MOUTH_STYLES)
+FACE_ATTRS.push(['mouthStyle', 'mouthStyle', 0, 8, 1, 0]);
+// (a face control's other side: eyeOpenL <-> eyeOpenR, browLY <-> browRY, browLForm <-> browRForm, ...Left <-> ...Right)
+const LR = (id) => {
+  if (/Left/.test(id)) return id.replace('Left', 'Right');
+  if (/Right/.test(id)) return id.replace('Right', 'Left');
+  const m = id.match(/[LR](?=[A-Z]|$)/);
+  return m ? id.slice(0, m.index) + (m[0] === 'L' ? 'R' : 'L') + id.slice(m.index + 1) : null;
+};
+function withFace(sv) {
+  if (sv.defsById.face) return sv;
+  const space = sv.defsById.head?.spaces?.[0] ?? sv.defsById.body?.spaces?.[0] ?? 'world';
+  const def = { id: 'face', name: 'Face (every control)', kind: 'master', side: 'C', shape: 'gear', layer: FACE_LAYER.id, size: 0.045, spaces: [space], attrs: FACE_ATTRS };
+  const defs = [...sv.defs, def];
+  const defsById = { ...sv.defsById, face: def };
+  const restFace = () => ({ x: 0, y: 0, r: 0, s: space, ...Object.fromEntries(FACE_ATTRS.map(([id, , , , , d]) => [id, d])) });
+  const ids = FACE_ATTRS.map(([id]) => id);
+  return {
+    ...sv,
+    defs,
+    defsById,
+    rest: () => ({ ...sv.rest(), face: restFace() }),
+    bind: () => ({ ...sv.bind(), face: restFace() }),
+    solve(V) {
+      const s = sv.solve(V);
+      const f = V.face ?? restFace();
+      return { ...s, ch: { ...s.ch, ...Object.fromEntries(ids.map((id) => [`f_${id}`, f[id] ?? 0])) } };
+    },
+    read(V, ch, frames, want) {
+      sv.read(V, ch, frames, want.filter((id) => id !== 'face'));
+      if (want.includes('face') && V.face) for (const id of ids) if (Number.isFinite(ch[`f_${id}`])) V.face[id] = ch[`f_${id}`];
+      return V;
+    },
+    mirror(V, mode) {
+      const out = sv.mirror(V, mode);
+      if (mode === 'swap' && V.face) {
+        out.face = { ...V.face };
+        for (const id of ids) {
+          const o = LR(id);
+          if (o && ids.includes(o)) out.face[id] = V.face[o];
+        }
+      } else if (V.face) out.face = { ...V.face };
+      return out;
+    },
+    place(sol, V) {
+      const P = sv.place(sol, V);
+      const near = P.head ?? P.body ?? P.root;
+      const H = sv.H ?? 30;
+      if (near) P.face = { at: [near.at[0] + H * 0.16, near.at[1] - H * 0.12], r: 0, size: def.size * H };
+      return P;
+    },
+  };
+}
+
 // A control rig on one rig: its controls' values (the pose now), what's shown and picked, and every shared behaviour.
-export function makeCtrl(type, rig) {
-  const sv = type.make(rig);
+export function makeCtrl(type0, rig) {
+  const sv = withFace(type0.make(rig));
+  const type = { ...type0, layers: [...type0.layers, FACE_LAYER] };
   const defs = sv.defs;
   const byId = sv.defsById;
   const limbs = type.limbs(defs);
@@ -74,7 +141,8 @@ export function makeCtrl(type, rig) {
     sets: type.sets(defs),
     values: sv.rest(),
     // (layers shown: the fingers start hidden, they're tiny; `both` shows each limb's IK and FK controls together)
-    layers: Object.fromEntries(type.layers.map((l) => [l.id, l.id !== 'fingers'])),
+    // (the face rig's gear starts hidden: the bases have no face of their own)
+    layers: Object.fromEntries(type.layers.map((l) => [l.id, l.id !== 'fingers' && l.id !== FACE_LAYER.id])),
     both: false,
     sel: [],
   };

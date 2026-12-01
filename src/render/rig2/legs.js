@@ -410,3 +410,20 @@ export const jointOf = (matOf, name) => {
   const M = matOf(name);
   return M ? [M[4], M[5], Math.atan2(M[1], M[0])] : null;
 };
+
+// ---------- Control rigs (opt-in, the studio's many-legged control rig, tools/studio/core/ctrlmany.js) ----------
+// A control rig holding a many-legged base (a.r2ctrlW, 0..1, set by rig2/makerig.js) moves each foot from where
+// the feet put it, by channels the game's moves can bake: qdx<i> along the ground (+ ahead, px) and qdy<i> up
+// (px); applied to the foot read from feet.rel, so a pose on top (a raised leg, a tuck) still works. Nothing
+// changes while nothing holds the base.
+export function heldRel(rel, i, S, a, bind) {
+  const cw = bind ? 0 : clamp(a?.r2ctrlW ?? 0, 0, 1);
+  if (cw <= 0) return rel;
+  const dx = Number.isFinite(S[`qdx${i}`]) ? S[`qdx${i}`] : 0;
+  const dy = Number.isFinite(S[`qdy${i}`]) ? S[`qdy${i}`] : 0;
+  if (!dx && !dy) return rel;
+  return [rel[0] + dx * cw, rel[1], rel[2] + dy * cw];
+}
+// What a many-legged family hands the control rig (its art's r2 info): its channels, its legs (in the feet's
+// order, with their names), its size.
+export const manyCtrlInfo = ({ family, CH, H, legs }) => ({ many: { family, CH, H, legs } });

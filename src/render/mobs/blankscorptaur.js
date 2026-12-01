@@ -45,7 +45,7 @@ import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
 import { twoBone } from '../rig2/ik.js';
-import { makeFeet, gait6, boneParts, chainFrames, chainList, jointOf, frameOf } from '../rig2/legs.js';
+import { makeFeet, gait6, boneParts, chainFrames, chainList, jointOf, frameOf, heldRel, manyCtrlInfo } from '../rig2/legs.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299' };
@@ -766,7 +766,8 @@ function scorptaurRig(kind) {
     const landed = (st.sLanded ??= legs.map(() => -1));
     legs.forEach((L, li) => {
       const ft = feet.foot(li);
-      const [ra, rb, ry] = feet.rel(li, mx, sx);
+      // ((control rigs, opt-in) a control rig holding the base moves the foot: rig2/legs.js heldRel)
+      const [ra, rb, ry] = heldRel(feet.rel(li, mx, sx), li, S, a, bind);
       const downNow = landed[li] >= 0 && ft.swing < 0;
       landed[li] = ft.swing;
       // (each leg's joints on their own damped springs: the knee rising and the tip curling in as it
@@ -1926,13 +1927,15 @@ function scorptaurRig(kind) {
       ],
     };
   };
-  return { rig, still, stride: cycle, speed: walkSpeed, H, w: Math.round((bodyFront - bodyBack) * 1.05), h: Math.round(H * 1.05), moves: P.moves };
+  // ((control rigs) what the studio's many-legged control rig reads)
+  const r2 = manyCtrlInfo({ family: 'scorptaur', CH, H, legs: legs.map((L) => L.key) });
+  return { rig, still, stride: cycle, speed: walkSpeed, H, w: Math.round((bodyFront - bodyBack) * 1.05), h: Math.round(H * 1.05), moves: P.moves, r2 };
 }
 
 export const SCORPTAUR_ARTS = {};
 export const SCORPTAUR_DEFS = {};
 for (const kind of SCORPTAUR_KINDS) {
   const r = scorptaurRig(kind);
-  SCORPTAUR_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
+  SCORPTAUR_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig, r2: r.r2 };
   SCORPTAUR_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, moves: r.moves };
 }

@@ -27,6 +27,8 @@ import { SPRING_EDITS } from '../../../src/data/moves/springs/index.js';
 import { makeCtrl, rigTypeFor } from '../core/ctrl.js';
 import { newCtlMove, keyPose, poseAt, withBake, moveText, isCtlMove, deleteKeyAt, snapT, KEY_STEP, fixSwitches, setCurve, CURVE_EASES } from '../core/ctrlkeys.js';
 import { curveEditor } from '../core/ctrlcurves.js';
+import { drawTestFace, drawOverMarks } from '../core/facedraw.js';
+import { faceAt, EXPRESSIONS, BIG_EXPRESSIONS } from '../../../src/render/rig2/face.js';
 import { drawControls, drawFingerBones, drawFaceGuides } from '../core/ctrldraw.js';
 import { lit } from '../core/jsfile.js';
 
@@ -361,6 +363,8 @@ export default {
       },
       seen: (info) => {
         if (m !== this.view) return;
+        // (a rig drawn in depth tells the control rig where its feet were drawn: core/ctrlmany.js)
+        if (this.ctrl?.sv?.see && info.a?.r2feet && this.ctrl.sv.see(info.a.r2feet, info.S)) this.ctrl.touch();
         this.seenBase = info.base;
         this.spec = info.spec;
         this.a = info.a;
@@ -763,7 +767,81 @@ export default {
         ])),
       ], { open: false, id: 'anim-limbs' }),
     );
+    el.append(this.faceSection(S));
     if (C.sel.length) el.append(this.pickedSection(S));
+  },
+  // The face rig (every control of rig2/face.js, held by the 'face' gear): previewed on the test face, an
+  // expression's preset at a click, the eyes aimed by dragging on the face; Edit picks the gear (its sliders below).
+  faceSection(S) {
+    const C = this.ctrl;
+    const R = 92;
+    const c = h('canvas', { width: R * 4, height: R * 4, class: 'timeline', style: { width: `${R * 2}px`, height: `${R * 2}px`, cursor: 'crosshair' } });
+    const g = c.getContext('2d');
+    const paint = () => {
+      const f = faceAt({ seed: 1, t: this.t ?? 0, mood: 'calm', over: C.values.face ?? {}, alive: false, cartoon: true });
+      g.setTransform(2, 0, 0, 2, 0, 0);
+      g.fillStyle = '#1c1426';
+      g.fillRect(0, 0, R * 2, R * 2);
+      g.save();
+      g.translate(R, R);
+      g.scale(R * 0.78, R * 0.78);
+      g.fillStyle = '#e2dcee';
+      g.strokeStyle = '#8f84ab';
+      g.lineWidth = 0.025;
+      g.beginPath();
+      g.arc(0, 0, 1, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      drawTestFace(g, f, { headAng: 0 });
+      drawOverMarks(g, f);
+      g.restore();
+    };
+    paint();
+    // (dragging on the face: where the eyes look)
+    let drag = null;
+    const gazeAt = (e) => {
+      const r = c.getBoundingClientRect();
+      const x = Math.max(-1, Math.min(1, (((e.clientX - r.left) / r.width) * 2 - 1) * 1.4));
+      const y = Math.max(-1, Math.min(1, -(((e.clientY - r.top) / r.height) * 2 - 1) * 1.4));
+      return { eyeBallX: Math.round(x * 100) / 100, eyeBallY: Math.round(y * 100) / 100 };
+    };
+    c.addEventListener('pointerdown', (e) => {
+      c.setPointerCapture(e.pointerId);
+      drag = true;
+      this.ctrlEdit(S, 'Face: the eyes aimed', (k) => k.set('face', gazeAt(e)), { merge: 'face-gaze' });
+      paint();
+    });
+    c.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      this.ctrlEdit(S, 'Face: the eyes aimed', (k) => k.set('face', gazeAt(e)), { merge: 'face-gaze' });
+      paint();
+    });
+    c.addEventListener('pointerup', () => (drag = null));
+    const rest = () => Object.fromEntries((C.byId.face?.attrs ?? []).map(([id, , , , , d]) => [id, d]));
+    const preset = (name, ex) => button(name, () => {
+      this.ctrlEdit(S, `Face: ${name}`, (k) => k.set('face', { ...rest(), ...ex }));
+      paint();
+    }, { kind: 'tiny' });
+    return section('Face rig', [
+      note('Every control of the face rig, keyed like the body’s and baked for a face drawn on a copy (the bases have none of their own): shown here on the test face. Drag on the face to aim the eyes; an expression sets its preset; Edit lists every control as a slider.'),
+      c,
+      h('div', { class: 'subhead' }, 'Expressions'),
+      buttons(...Object.entries(EXPRESSIONS).map(([n, ex]) => preset(n, ex))),
+      h('div', { class: 'subhead' }, 'Big cartoon expressions (monsters and bosses)'),
+      buttons(...Object.entries(BIG_EXPRESSIONS).map(([n, ex]) => preset(n, ex))),
+      buttons(
+        button('Edit every control', () => {
+          C.layers.faceRig = true;
+          C.sel.splice(0, C.sel.length, 'face');
+          S.refreshPanel();
+          S.redraw();
+        }, { kind: 'main' }),
+        button('Neutral face', () => {
+          this.ctrlEdit(S, 'Face: neutral', (k) => k.set('face', rest()));
+          paint();
+        }),
+      ),
+    ], { id: 'anim-face', open: false });
   },
   pickedSection(S) {
     const C = this.ctrl;

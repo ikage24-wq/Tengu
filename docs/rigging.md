@@ -697,8 +697,33 @@ roll, its foot bone's slant); the base takes its paws from the control rig only 
 channels, baked like any of its moves); tests/studio-ctrl-quad.test.js. Found on the way: the studio read a
 rig's bones before the rig had placed them for the frame (rig2/makerig.js called the `seen` hook before
 `under`), so the four-legged bases' IK legs showed stuck in the Animation tool; the hook now runs after the
-drawing. Left: the taurs' horse halves (they are two-legged bases with their own horse legs), many legs and
-splines (the serpent tail and the wisp too), faces and props; motion trails.
+drawing. 2026-12-01: the many-legged control rig (tools/studio/core/ctrlmany.js, `MANY`) on 14 bases (the crab,
+fiddler, hermit, ladybug, jumper, orb weaver, fuzzy spider, spider kid, arachne, scorpion, desertling, emperor,
+scorptaur, scorp kid; rig2/legs.js `heldRel`, `manyCtrlInfo`): a root, the body over its planted feet (moved,
+tipped; its turn in depth held square while posing), the family's poses, and a box on every foot nudging it from
+where its own stepping put it (qdx<i>, qdy<i>); drawn in depth, so the boxes take their places from the drawing
+(a.r2feet, told to the control rig after each frame); a leg at full reach falls short of its box and never
+stretches; tests/studio-ctrl-many.test.js. Then the slider control rig (tools/studio/core/ctrlchan.js, `CHAN`;
+the player chose sliders over per-bone curve handles) on the 16 legless and curvy bases (fish, whale, seahorse,
+octopus, jellyfish, starfish, mermaid, merkid, snail, tortoise, sea turtle, root, mushroom, sprout, bee,
+caterpillar): a root, the body moved and tipped, and gears of sliders: head and neck, the shape (bend, curl, whip,
+thrash, stream, splay, raise, squeeze, fins, stems, caps, arms ...), poses and moves; each slider's range is what
+the creature does itself (watched idling, walking and attacking, a little past both ends); while posing the rig
+holds every channel; tests/studio-ctrl-chan.test.js. Every base now has a control rig. Then the face control
+rig: every rig type gets a 'face' gear holding all of rig2/face.js's controls (and the mouth style), keyed like
+the body and baked as f_<control> channels for a face drawn on a copy (core/ctrl.js `withFace`; a swap trades the
+face's left and right); the Animation tool's Face rig section previews it on the test face (tools/studio/core/
+facedraw.js, the demo page's drawer moved into the studio), sets any expression or big cartoon expression at a
+click, aims the eyes by dragging on the face, and lists every control as a slider; tests/studio-ctrl-face.test.js.
+Then the prop rig, in the Library tool where the props are (a prop's rig is its `moves`, read by the props toolkit
+through core/librarymove.js moverFor, in the studio and the game): a Prop rig section on the picked prop picks what
+moves it (any of the toolkit's kinds, or still) and sets how: its pivot (a gold ring on the picture to drag, or
+sliders), its reach shown as a gold arc, a rope's or cloth's length, the farthest swing, the period, damping, how
+much it catches the wind, a hinge's opening and timing and whether it lies flat, a turner's speed, blades and way,
+a float's bob, a pot's breaking blow; play it, push it, save its rig (core/libraryio.js saveItem rewrites its
+file). Left: per-bone curve handles (if ever wanted); the serpent tail and wisp beyond the two-legged rig; the
+taurs' horse halves; motion trails; rope bridges and trees' branches as their own multi-point rigs (the library's
+props move as one picture on one pivot).
 
 ## 16. 3D tools and what we take from each
 

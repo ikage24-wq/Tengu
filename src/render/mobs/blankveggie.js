@@ -1420,4 +1420,6 @@ for (const kind of VEGGIE_KINDS) {
   const r = veggieRig(kind);
   VEGGIE_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
   VEGGIE_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, beast: true, moves: r.moves };
+  // ((control rigs) the studio's slider control rig (tools/studio/core/ctrlchan.js), for a base with no other control rig)
+  VEGGIE_ARTS[`blank_${kind}`].r2 ??= { chans: { def: VEGGIE_DEFS[kind] } };
 }

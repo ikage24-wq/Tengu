@@ -2054,4 +2054,6 @@ for (const kind of TENTACLE_KINDS) {
   const { rig, still, K } = tentacleRig(kind);
   TENTACLE_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: K.cycle, atkMs: [110, 180, 340, 240], draw: still, rig };
   TENTACLE_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: K.w, h: K.h, speed: K.speed, hp: 100, fight: { windup: 0.5 }, bodyH: K.H, beast: true, moves: TENTACLE_PRESETS[kind].moves, ...(K.fly ? { fly: true } : {}) };
+  // ((control rigs) the studio's slider control rig (tools/studio/core/ctrlchan.js), for a base with no other control rig)
+  TENTACLE_ARTS[`blank_${kind}`].r2 ??= { chans: { def: TENTACLE_DEFS[kind] } };
 }

@@ -49,7 +49,7 @@ import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
 import { twoBone } from '../rig2/ik.js';
-import { makeFeet, gait6, boneParts, chainFrames, chainList, jointOf, frameOf } from '../rig2/legs.js';
+import { makeFeet, gait6, boneParts, chainFrames, chainList, jointOf, frameOf, heldRel, manyCtrlInfo } from '../rig2/legs.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299', wing: '#f8f6fd', wingRim: '#e2dbee', wingFar: '#ece7f5' };
@@ -1384,7 +1384,8 @@ function ladybugRig() {
       const rootB = [P.legX[j] + (far ? P.far[0] : 0), P.legY + (far ? P.far[1] : 0)];
       const R = at(rootB);
       // on the ground, where it was set down (or stepping); up with the body as it hops
-      const [ra, , ry] = feet.rel(li, mx, sx);
+      // ((control rigs, opt-in) a control rig holding the base moves the foot: rig2/legs.js heldRel)
+      const [ra, , ry] = heldRel(feet.rel(li, mx, sx), li, S, a, still);
       const ground = [ra, -ry - S.hop];
       // off the ground: hanging in its own frame (paddling on its back)
       const pad = clamp(S.paddle, 0, 1) * Math.sin(t * 13 + j * 2.1 + (far ? 1.3 : 0)) * 0.55;
@@ -1611,7 +1612,9 @@ function ladybugRig() {
     fx: (ctx, m, a) => drawFx(ctx, a, H, sc),
   });
   const still = () => ({ w: Wd, h: Ht, res: 3, shapes: [E(Wd / 2 + sc(8.9), Ht - sc(P.stand - 2.4), sc(3.3), sc(3.3), C.base), E(Wd / 2, Ht - sc(P.stand + 2), sc(8.2), sc(6), C.base)] });
-  return { rig, still, stride: cyc, speed: P.speed, H, w: Math.round(bodyLen * 1.3), h: Math.round(H), moves: P.moves };
+  // ((control rigs) what the studio's many-legged control rig reads)
+  const r2 = manyCtrlInfo({ family: 'ladybug', CH, H, legs: LEGS6.map((L) => L.key) });
+  return { rig, still, stride: cyc, speed: P.speed, H, w: Math.round(bodyLen * 1.3), h: Math.round(H), moves: P.moves, r2 };
 }
 
 // ---------- The caterpillar ----------
@@ -2103,6 +2106,8 @@ export const BUG_DEFS = {};
 const BUILD = { bee: beeRig, ladybug: ladybugRig, caterpillar: caterpillarRig };
 for (const kind of BUG_KINDS) {
   const r = BUILD[kind]();
-  BUG_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
+  BUG_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig, ...(r.r2 ? { r2: r.r2 } : {}) };
   BUG_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, beast: true, moves: r.moves, ...(r.fly ? { fly: true } : {}) };
+  // ((control rigs) the studio's slider control rig (tools/studio/core/ctrlchan.js), for a base with no other control rig)
+  BUG_ARTS[`blank_${kind}`].r2 ??= { chans: { def: BUG_DEFS[kind] } };
 }

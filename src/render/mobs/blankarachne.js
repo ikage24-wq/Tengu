@@ -46,7 +46,7 @@ import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
 import { twoBone } from '../rig2/ik.js';
-import { makeFeet, gait8, boneParts, chainFrames, chainList, jointOf, frameOf } from '../rig2/legs.js';
+import { makeFeet, gait8, boneParts, chainFrames, chainList, jointOf, frameOf, heldRel, manyCtrlInfo } from '../rig2/legs.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299' };
@@ -716,7 +716,8 @@ function arachneRig(kind) {
     const FOOT = [];
     LEGS.forEach((L, li) => {
       const ft = feet.foot(li);
-      const [ra, rb, ry] = feet.rel(li, mx, sx);
+      // ((control rigs, opt-in) a control rig holding the base moves the foot: rig2/legs.js heldRel)
+      const [ra, rb, ry] = heldRel(feet.rel(li, mx, sx), li, S, a, bind);
       const R = to3(L.root, L.rz);
       let T = [ra, ry, rb];
       const tapE = li === tapLeg && tapK < 1 ? Math.sin(Math.PI * ease(tapK)) * calm : 0;
@@ -1668,13 +1669,15 @@ function arachneRig(kind) {
       ],
     };
   };
-  return { rig, still, stride: cycle, speed: walkSpeed, H, w: Math.round(span * 1.1), h: Math.round(H * 1.02) };
+  // ((control rigs) what the studio's many-legged control rig reads)
+  const r2 = manyCtrlInfo({ family: 'arachne', CH, H, legs: LEGS.map((L) => L.key) });
+  return { rig, still, stride: cycle, speed: walkSpeed, H, w: Math.round(span * 1.1), h: Math.round(H * 1.02), r2 };
 }
 
 export const ARACHNE_ARTS = {};
 export const ARACHNE_DEFS = {};
 for (const kind of ARACHNE_KINDS) {
   const r = arachneRig(kind);
-  ARACHNE_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
+  ARACHNE_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig, r2: r.r2 };
   ARACHNE_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, moves: POOL };
 }

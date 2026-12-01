@@ -295,3 +295,15 @@ export async function bgOutOfGame(S, { id, ramps = [] }) {
   await dropRamps(S, ramps);
   return { ok: true, left: left.length };
 }
+
+// One kept item written again as it is now (a prop's rig changed in the Prop rig section): its own file in its
+// theme's folder, found by its id (the theme's index already lists it, so nothing else changes).
+export async function saveItem(S, { theme, themeName, item }) {
+  const kind = kindOf(item);
+  if (!kind) return { ok: false, why: "it isn't a prop, a background or an effect" };
+  const folder = FOLDERS[kind];
+  const ls = await S.api.ls(`src/data/library/${theme}/${folder}`);
+  if (!ls.ok) return { ok: false, why: `its folder doesn't list (${ls.why ?? 'unknown'})` };
+  if (!ls.files.some((f) => (f.name ?? f) === `${item.id}.js`)) return { ok: false, why: `its file (${item.id}.js) isn't in ${theme}/${folder}` };
+  return libApi.save(`src/data/library/${theme}/${folder}/${item.id}.js`, libItemFile(item, kind, themeName));
+}

@@ -47,7 +47,7 @@ import { makeRig, clamp, TAU } from '../rig2/makerig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { twoBone } from '../rig2/ik.js';
-import { makeFeet, gait8, boneParts, chainFrames, chainList, jointOf, frameOf } from '../rig2/legs.js';
+import { makeFeet, gait8, boneParts, chainFrames, chainList, jointOf, frameOf, heldRel, manyCtrlInfo } from '../rig2/legs.js';
 
 const DEG = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299' };
@@ -702,7 +702,8 @@ function scorpionRig(kind) {
     const FOOT = [];
     LEGS.forEach((L, li) => {
       const ft = feet.foot(li);
-      const [ra, rb, ry] = feet.rel(li, mx, sx);
+      // ((control rigs, opt-in) a control rig holding the base moves the foot: rig2/legs.js heldRel)
+      const [ra, rb, ry] = heldRel(feet.rel(li, mx, sx), li, S, a, bind);
       const adj = L.s < 0 && L.i === 0 ? tapF : L.s > 0 && L.i === 3 ? shift : 0;
       const tapUp = L.s > 0 && L.i === 1 ? tap * 1.7 : 0;
       // planted (or stepping) on the ground where it was set down; a leg lifted and set down again as it
@@ -1409,13 +1410,15 @@ function scorpionRig(kind) {
     const gy = h - 1;
     return { w, h, res: 3, shapes: [E(gx, gy - HB, A, B.yr, C.base), E(gx - A * 0.55, gy - H * 0.72, TL.w[1] * 1.1, H * 0.3, C.base), E(gx + CL.wrist[0] + HAND_L * 0.35, gy - HB - 1, HAND_L * 0.5, HAND_W * 0.5, C.base)] };
   };
-  return { rig, still, stride: CYCLE, speed: SPEED, H, w: Math.round(A * 3.2), h: Math.round(H * 1.0), moves: P.moves };
+  // ((control rigs) what the studio's many-legged control rig reads)
+  const r2 = manyCtrlInfo({ family: 'scorpion', CH, H, legs: LEGS.map((L) => L.key) });
+  return { rig, still, stride: CYCLE, speed: SPEED, H, w: Math.round(A * 3.2), h: Math.round(H * 1.0), moves: P.moves, r2 };
 }
 
 export const SCORPION_ARTS = {};
 export const SCORPION_DEFS = {};
 for (const kind of SCORPION_KINDS) {
   const r = scorpionRig(kind);
-  SCORPION_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
+  SCORPION_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig, r2: r.r2 };
   SCORPION_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, beast: true, moves: r.moves };
 }

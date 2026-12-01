@@ -55,7 +55,7 @@ import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
 import { twoBone } from '../rig2/ik.js';
-import { makeFeet, gait8, boneParts, chainFrames, chainList, jointOf } from '../rig2/legs.js';
+import { makeFeet, gait8, boneParts, chainFrames, chainList, jointOf, heldRel, manyCtrlInfo } from '../rig2/legs.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299' };
@@ -650,7 +650,8 @@ function spiderRig(kind) {
     const FOOT = [];
     legs.forEach((L, li) => {
       const ft = feet.foot(li);
-      const [ra, rb, ry] = feet.rel(li, mx, sx);
+      // ((control rigs, opt-in) a control rig holding the base moves the foot: rig2/legs.js heldRel)
+      const [ra, rb, ry] = heldRel(feet.rel(li, mx, sx), li, S, a, bind);
       // (standing about, a leg now and then lifts, shifts a touch ahead and sets down again)
       const tap = taps[L.i + (L.side > 0 ? 0 : 4)] ?? 0;
       const Fw = add3(ground(ra + tap * 0.45 * K, rb), [0, ry + tap * 1.3 * K, 0]);
@@ -1275,13 +1276,15 @@ function spiderRig(kind) {
     const gy = RH - HB;
     return { w: RW, h: RH, res: 3, shapes: [E(cx + abdRest[0], gy - abdRest[1], AB.r[0], AB.r[1], C.base), E(cx, gy, RX, RY, C.base)] };
   };
-  return { rig, still, stride: cycle, speed, H, w: Math.round(SPAN * 0.8), h: Math.round(H * 1.1), moves: P.moves };
+  // ((control rigs) what the studio's many-legged control rig reads)
+  const r2 = manyCtrlInfo({ family: 'spider', CH, H, legs: legs.map((L) => L.key) });
+  return { rig, still, stride: cycle, speed, H, w: Math.round(SPAN * 0.8), h: Math.round(H * 1.1), moves: P.moves, r2 };
 }
 
 export const SPIDER_ARTS = {};
 export const SPIDER_DEFS = {};
 for (const kind of SPIDER_KINDS) {
   const r = spiderRig(kind);
-  SPIDER_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
+  SPIDER_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig, r2: r.r2 };
   SPIDER_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, beast: true, moves: r.moves };
 }

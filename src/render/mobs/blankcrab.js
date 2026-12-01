@@ -46,7 +46,7 @@ import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
 import { twoBone } from '../rig2/ik.js';
-import { makeFeet, gait8, gait4, boneParts, chainFrames, chainList, jointOf } from '../rig2/legs.js';
+import { makeFeet, gait8, gait4, boneParts, chainFrames, chainList, jointOf, heldRel, manyCtrlInfo } from '../rig2/legs.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299' };
@@ -643,7 +643,8 @@ function crabRig(kind) {
     const FOOT = [];
     legs.forEach((L, li) => {
       const ft = feet.foot(li);
-      const [ra, rb, ry] = feet.rel(li, mx, sx);
+      // ((control rigs, opt-in) a control rig holding the base moves the foot: rig2/legs.js heldRel)
+      const [ra, rb, ry] = heldRel(feet.rel(li, mx, sx), li, S, a, bind);
       const lift = ry + (L.side < 0 && L.i === 0 ? tap * sc(1.6) : 0);
       // (its place on the screen, the ground there, in the body's own turned frame: a model point)
       const q = minus(turnBy(minus([ra, rb * SP - lift], pivot), -roll), shift);
@@ -1446,13 +1447,15 @@ function crabRig(kind) {
   });
   // (a still for the Monster Book: the carapace and the claws at rest, plain)
   const still = () => ({ w: RW, h: RH, res: 3, shapes: [E(RW / 2, RH - GY, A, (hullTop + hullLow) / 2, C.base), E(RW / 2 + A * 0.9, RH - GY + sc(3), sc(CL.lead.hand[0]) * 0.5, sc(CL.lead.hand[1]) * 0.5, C.base), E(RW / 2 - A * 0.2, RH - GY + sc(4.5), sc(CL.trail.hand[0]) * 0.5, sc(CL.trail.hand[1]) * 0.5, C.base)] });
-  return { rig, still, stride: cycle, speed: walkSpeed, H, w: Math.round(span * 0.85), h: Math.round(H * 1.1), moves: P.moves };
+  // ((control rigs) what the studio's many-legged control rig reads)
+  const r2 = manyCtrlInfo({ family: 'crab', CH, H, legs: legs.map((L) => L.key) });
+  return { rig, still, stride: cycle, speed: walkSpeed, H, w: Math.round(span * 0.85), h: Math.round(H * 1.1), moves: P.moves, r2 };
 }
 
 export const CRAB_ARTS = {};
 export const CRAB_DEFS = {};
 for (const kind of CRAB_KINDS) {
   const r = crabRig(kind);
-  CRAB_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
+  CRAB_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig, r2: r.r2 };
   CRAB_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, beast: true, moves: r.moves };
 }

@@ -15,8 +15,8 @@ import { THEMES, PACKS } from '../../../src/data/library/index.js';
 import { section, toggle, slider, picker, button, buttons, note, facts, text, h } from '../core/ui.js';
 import { HOURS, HOUR_NAMES, SEASONS, themeList, itemsOf, kindOf, paletteOf, counts, propsView, passes, looksOf, variations, seasonsOfBg, studioNames, renameRamps, draftOne, moreLike, variantsOf, hazeOf, EXTRA_PACK } from '../core/library.js';
 import { usePalette, forgetLibrary, propPic, drawPic, drawGlow, propThumb, BACKS, bgPainter, drawFx, fxCost } from '../core/librarydraw.js';
-import { moveWorld, moverFor, drawMoved, MOVE_WORDS } from '../core/librarymove.js';
-import { libraryFolders, loadTheme, keepDraft, unkeep, propToGame, propOutOfGame, fxToGame, fxOutOfGame, bgToGame, bgOutOfGame } from '../core/libraryio.js';
+import { moveWorld, moverFor, drawMoved, MOVE_WORDS, MOVE_KINDS } from '../core/librarymove.js';
+import { libraryFolders, loadTheme, keepDraft, unkeep, propToGame, propOutOfGame, fxToGame, fxOutOfGame, bgToGame, bgOutOfGame, saveItem } from '../core/libraryio.js';
 import { bibleSheet } from '../core/librarybible.js';
 import { readability } from '../core/readable.js';
 import { rngOf } from '../core/gen.js';
@@ -355,6 +355,7 @@ export default {
         drawPic(ctx, this.pic(p, 'still'));
         drawMoved(ctx, pose, mv.pivot, () => drawPic(ctx, this.pic(p, 'moving')));
       } else drawMoved(ctx, pose, mv?.pivot ?? [0, 0], () => drawPic(ctx, pic));
+      if (on && p.moves?.kind) this.drawRig(ctx, p, mv);
       ctx.restore();
       ctx.textAlign = 'center';
       ctx.font = '700 7px Nunito, sans-serif';
@@ -478,6 +479,7 @@ export default {
   },
   // ---------- the pointer: pick what's under it ----------
   onPointer(S, e) {
+    if (this.rigPointer(S, e)) return true;
     if (e.type !== 'down' || e.button !== 0) return false;
     const c = this.cells.find((q) => e.x >= q.x && e.x <= q.x + q.w && e.y >= q.y && e.y <= q.y + q.h);
     if (!c) return false;
@@ -627,6 +629,150 @@ export default {
       ),
       note(`Add to game copies it (in ${this.vari ? `the ${v.a} variation` : 'its own colours'}) into the game's pieces: the Room tool lists it at once, with its colour variations as settings. It never goes into a room by itself.`),
     ], { id: 'library-picked' }));
+    el.append(this.rigSection(S, p));
+  },
+  // ---------- the prop rig (docs/rigging.md sections 17 and 20 "Props") ----------
+  // A prop's rig is its `moves`: what moves it (the kind) and how (its pivot, how far it swings or opens, its
+  // rope's length, its swing's period, how much it catches the wind ...), read by Rig 2's props toolkit
+  // (core/librarymove.js moverFor) here and in the game. The picked prop shows its pivot as a gold ring to drag,
+  // and its reach as an arc.
+  rigDefaults(p) {
+    const box = this.pic(p).box;
+    const tall = Math.max(4, box[3] - box[1]);
+    const len = Math.round(tall * 0.7);
+    const D = {
+      pendulum: { len, period: 1.3, zeta: 0.12, sail: 1, limit: 0.9, amount: 1 },
+      rope: { len, period: 1.3, zeta: 0.12, sail: 1, limit: 0.9, amount: 1 },
+      cloth: { len, period: 1.3, zeta: 0.12, sail: 1.6, limit: 0.9, amount: 1 },
+      sway: { period: 1.7, zeta: 0.2, sail: 0.7, amount: 0.3 },
+      bend: { period: 1.7, zeta: 0.2, sail: 0.7, amount: 0.45 },
+      hinge: { open: 1.1, every: 2.6 },
+      turn: { speed: 3, blades: 4, dir: 1 },
+      spin: { speed: 3, blades: 4, dir: 1 },
+      bob: { amp: 2.2, period: 2.6 },
+      water: { amp: 1.4, period: 2.6 },
+      breakable: { breakAt: 60 },
+    };
+    return D[p.moves?.kind] ?? {};
+  },
+  rigPivot(p, mv) {
+    return p.moves?.pivot ?? mv?.pivot ?? [0, 0];
+  },
+  drawRig(ctx, p, mv) {
+    const pv = this.rigPivot(p, mv);
+    const m = { ...this.rigDefaults(p), ...p.moves };
+    ctx.save();
+    ctx.translate(pv[0], pv[1]);
+    ctx.lineWidth = 0.7;
+    ctx.strokeStyle = '#ffd98a';
+    ctx.fillStyle = 'rgba(255,217,138,0.22)';
+    // (its reach: how far it swings, bends or opens, an arc about the pivot)
+    const r = Math.max(6, (m.len ?? 12) * 0.6);
+    const swings = m.kind === 'pendulum' || m.kind === 'rope' || m.kind === 'cloth';
+    const reach = m.kind === 'hinge' ? m.open : swings ? m.limit * (m.amount ?? 1) : m.kind === 'sway' || m.kind === 'bend' ? m.amount ?? 0.3 : 0;
+    if (reach > 0) {
+      const hangs = swings || p.rests === 'hang' || p.rests === 'ceiling';
+      const mid = m.kind === 'hinge' ? 0 : hangs ? Math.PI / 2 : -Math.PI / 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r, mid - (m.kind === 'hinge' ? 0 : reach), mid + reach);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
+    ctx.fillStyle = '#1c1426';
+    ctx.fill();
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-1.4, 0);
+    ctx.lineTo(1.4, 0);
+    ctx.moveTo(0, -1.4);
+    ctx.lineTo(0, 1.4);
+    ctx.stroke();
+    ctx.restore();
+  },
+  // (dragging the picked prop's pivot ring)
+  rigPointer(S, e) {
+    const p = this.tab === 'props' ? this.items?.props?.find((q) => q.id === this.sel.prop) : null;
+    if (!p?.moves?.kind) return false;
+    const c = this.cells.find((q) => q.item.id === p.id);
+    if (!c) return false;
+    if (e.type === 'down' && e.button === 0) {
+      const pv = this.rigPivot(p, this.movers.get(p.id));
+      if (Math.hypot(e.x - (c.ax + pv[0]), e.y - (c.ay + pv[1])) > 4) return false;
+      this.rigDrag = { c };
+      return true;
+    }
+    if (!this.rigDrag) return false;
+    if (e.type === 'move') {
+      p.moves.pivot = [Math.round((e.x - c.ax) * 2) / 2, Math.round((e.y - c.ay) * 2) / 2];
+      this.rigDirty = true;
+      this.remakeMovers(S);
+      S.redraw();
+      return true;
+    }
+    if (e.type === 'up') {
+      this.rigDrag = null;
+      S.refreshPanel();
+      return true;
+    }
+    return false;
+  },
+  rigSection(S, p) {
+    const m = p.moves ?? null;
+    const D = this.rigDefaults(p);
+    const set = (k, v) => {
+      if (v === undefined) delete p.moves[k];
+      else p.moves[k] = v;
+      this.rigDirty = true;
+      this.remakeMovers(S);
+      S.redraw();
+    };
+    const num = (k, label, lo, hi, step, fmt = (v) => String(v)) => slider(label, { min: lo, max: hi, step, get: () => p.moves[k] ?? D[k], set: (v) => set(k, v), fmt });
+    const deg = (v) => `${Math.round((v * 180) / Math.PI)}°`;
+    const kids = [
+      note('Its rig is how it moves, read by Rig 2’s props toolkit here and in the game: pick what moves it, drag its pivot (the gold ring on the picture), then set how far and how fast. The gold arc is its reach.'),
+      picker('Moves', [{ value: '', label: '(still)' }, ...MOVE_KINDS.map((k) => ({ value: k, label: `${k}: ${MOVE_WORDS[k] ?? ''}` }))], () => m?.kind ?? '', (v) => {
+        if (!v) delete p.moves;
+        else p.moves = { ...(p.moves ?? {}), kind: v };
+        this.rigDirty = true;
+        this.remakeMovers(S);
+        S.refreshPanel();
+        S.redraw();
+      }, { search: false }),
+    ];
+    if (m?.kind) {
+      const k = m.kind;
+      kids.push(
+        slider('Pivot across', { min: -60, max: 60, step: 0.5, get: () => this.rigPivot(p, this.movers.get(p.id))[0], set: (v) => set('pivot', [v, this.rigPivot(p, this.movers.get(p.id))[1]]) }),
+        slider('Pivot up and down', { min: -120, max: 30, step: 0.5, get: () => this.rigPivot(p, this.movers.get(p.id))[1], set: (v) => set('pivot', [this.rigPivot(p, this.movers.get(p.id))[0], v]) }),
+      );
+      if (k === 'pendulum' || k === 'rope' || k === 'cloth') kids.push(num('len', 'Rope or cloth length', 2, 80, 0.5, (v) => `${v} px`), num('limit', 'Farthest swing', 0.1, 1.5, 0.01, deg), num('period', 'Swing period', 0.3, 4, 0.05, (v) => `${v} s`), num('zeta', 'Settles (damping)', 0.02, 1, 0.01), num('sail', 'Catches the wind', 0, 3, 0.05), num('amount', 'How much it shows', 0, 2, 0.05));
+      if (k === 'sway' || k === 'bend') kids.push(num('amount', k === 'bend' ? 'How far it bends' : 'How far it rocks', 0, 1.2, 0.01), num('period', 'Its period', 0.3, 4, 0.05, (v) => `${v} s`), num('zeta', 'Settles (damping)', 0.02, 1, 0.01), num('sail', 'Catches the wind', 0, 3, 0.05));
+      if (k === 'hinge') kids.push(num('open', 'Opens as far as', 0.1, 1.5, 0.01, deg), num('every', 'Opens and shuts every', 0.8, 8, 0.1, (v) => `${v} s`), toggle('Lies flat (a lid or a hatch, not a door seen from the front)', () => p.moves.axis === 'flat', (v) => set('axis', v ? 'flat' : undefined)));
+      if (k === 'turn' || k === 'spin') kids.push(num('speed', 'Speed', 0.2, 12, 0.1), num('blades', 'Blades', 1, 12, 1), toggle('Turns the other way', () => p.moves.dir === -1, (v) => set('dir', v ? -1 : undefined)));
+      if (k === 'bob' || k === 'water') kids.push(num('amp', 'How far it bobs', 0, 8, 0.1, (v) => `${v} px`), num('period', 'Its period', 0.5, 8, 0.1, (v) => `${v} s`));
+      if (k === 'breakable') kids.push(num('breakAt', 'Breaks at a blow of', 10, 200, 1));
+      const mv = this.movers.get(p.id);
+      kids.push(buttons(
+        !this.moving ? button('Play it moving', () => ((this.moving = true), this.remakeMovers(S), S.refreshPanel())) : null,
+        mv ? button(k === 'breakable' ? 'Break it' : 'Give it a push', () => (mv.kick(k === 'breakable' ? 90 : 40), S.redraw())) : null,
+      ));
+    }
+    kids.push(buttons(button(this.rigDirty ? 'Save its rig' : 'Saved', () => this.saveRig(S, p), { kind: this.rigDirty ? 'main' : '' })));
+    return section('Prop rig', kids, { id: 'library-rig' });
+  },
+  async saveRig(S, p) {
+    const r = await saveItem(S, { theme: this.themeId, themeName: this.info()?.name ?? this.themeId, item: p });
+    if (r?.ok === false) S.log(`The prop's rig wasn't saved: ${r.why}`, 'err');
+    else {
+      this.rigDirty = false;
+      S.log(`Saved ${p.name ?? p.id}'s rig`);
+    }
+    S.refreshPanel();
   },
   zoomOn(S, z) {
     const c = this.cells.find((q) => q.item?.id === this.sel.prop);
