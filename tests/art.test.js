@@ -14,7 +14,8 @@ import { joinedOf, copiesOf, madeBox } from '../src/render/roompieces/made.js';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'pieces');
 const TYPES = new Set(['path', 'line', 'ellipse']);
-const TEXTURES = new Set(['grain', 'speckle', 'weave', 'stripes']);
+// (every texture render/roompieces/made.js paints)
+const TEXTURES = new Set(['grain', 'speckle', 'weave', 'stripes', 'bricks', 'blocks', 'tiles', 'scales', 'leaves', 'folds']);
 const UNIT = ['shade', 'rim', 'gloss', 'edge', 'alpha'];
 
 test('a mirrored half that meets the middle is one whole; one off the middle is a pair', () => {

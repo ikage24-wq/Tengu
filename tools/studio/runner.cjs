@@ -13,6 +13,8 @@
 //                                                             map's id): 100 a map, 60 s each, a report in the outbox
 //   npx electron tools/studio/runner.cjs sheet all [dawn,night] contact sheets: every map (or a dungeon room's id for its
 //                                                             dungeon, or a map list group) at the times of day given
+//   npx electron tools/studio/runner.cjs mapshots [scale]    every map outside the dungeons (no rooms, no gates), its art
+//                                                             at noon at half size (or scale), one picture each (studio/maps/)
 //   npx electron tools/studio/runner.cjs fuzz <file> [n]        a saved playtest replayed n ways shaken a little: does
 //                                                             it still end the same, does anything break
 //   npx electron tools/studio/runner.cjs flow meadow1 [tries]   the map hunted (kills a minute, empty walking), and
@@ -47,7 +49,7 @@ const flag = (k) => {
 };
 const [job = 'audit', a1, a2, a3] = args;
 const OUT = flag('out') ?? process.env.TENGU_OUT ?? (fs.existsSync(path.resolve(ROOT, '..', 'tv')) ? path.resolve(ROOT, '..', 'tv') : path.join(ROOT, 'out'));
-const map = job === 'audit' || job === 'jitter' || job === 'closeup' || job === 'lineup' || job === 'bosspics' || job === 'oldnew' || job === 'styles' || job === 'faces' || job === 'values' || job === 'cost' || job === 'nightly' || job === 'guard' || job === 'sweep' || ((job === 'stuck' || job === 'sheet') && !/^[a-z0-9_]+$/.test(a1 ?? 'all')) || ((job === 'stuck' || job === 'sheet') && (a1 ?? 'all') === 'all') ? 'hollow4' : job === 'replay' || job === 'fuzz' ? String(a1 ?? '').split('-')[0] || 'hollow4' : a1 ?? 'hollow4';
+const map = job === 'mapshots' ? 'sprout' : job === 'audit' || job === 'jitter' || job === 'closeup' || job === 'lineup' || job === 'bosspics' || job === 'oldnew' || job === 'styles' || job === 'faces' || job === 'values' || job === 'cost' || job === 'nightly' || job === 'guard' || job === 'sweep' || ((job === 'stuck' || job === 'sheet') && !/^[a-z0-9_]+$/.test(a1 ?? 'all')) || ((job === 'stuck' || job === 'sheet') && (a1 ?? 'all') === 'all') ? 'hollow4' : job === 'replay' || job === 'fuzz' ? String(a1 ?? '').split('-')[0] || 'hollow4' : a1 ?? 'hollow4';
 
 // Each job, run inside the studio page (window.studio is the studio).
 const JOBS = {
@@ -165,6 +167,40 @@ const JOBS = {
     const { filmFight } = await import('/tools/studio/core/fightsim.js');
     const res = await filmFight(S, S.map.id, { gapK: ${Number(a2) || 1}, durK: ${Number(a3) || 1}, seed: 1, speed: 3 });
     return res;
+  })()`,
+  mapshots: `(async () => {
+    const S = window.studio;
+    const { drawArt } = await import('/tools/studio/core/checks.js');
+    const { MAPS } = await import('/src/data/maps.js');
+    const { DUNGEONS } = await import('/src/data/dungeons.js');
+    try { await document.fonts.ready; } catch {}
+    const gates = new Set(Object.values(DUNGEONS).map((d) => d.gate));
+    const ids = Object.keys(MAPS).filter((id) => !MAPS[id].dungeon && !MAPS[id].set && !gates.has(id) && !id.startsWith('zz'));
+    const k = ${Number(a1) || 0.5};
+    S.recording = true;
+    const done = [];
+    const failed = [];
+    for (const id of ids) {
+      const why = S.game.goTo(id, { plain: true });
+      if (why || S.game.world.map.id !== id) {
+        failed.push(id + ': ' + (why ?? 'did not open'));
+        continue;
+      }
+      S.game.setClock(12.5, null);
+      S.game.reseed(1);
+      const art = drawArt(S.game.world.map, 10, { light: true });
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.ceil(art.width * k));
+      c.height = Math.max(1, Math.ceil(art.height * k));
+      c.getContext('2d').drawImage(art, 0, 0, c.width, c.height);
+      art.width = art.height = 0;
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+      await S.api.out('studio/maps/' + id + '.png', blob);
+      done.push(id);
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    S.recording = false;
+    return { saved: done.length, failed, folder: 'studio/maps' };
   })()`,
   sweep: `(async () => {
     const S = window.studio;

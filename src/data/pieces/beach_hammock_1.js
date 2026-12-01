@@ -1,0 +1,32 @@
+// Hammock: a piece from the art library (Tropical beach, docs/library.md), added to the game in Tengu Studio's
+// Library tool; painted by render/roompieces/made.js. The studio writes this file (never by hand).
+export default {
+  id: "beach_hammock_1",
+  name: "Hammock",
+  cat: "Furniture",
+  tags: ["hammock", "rest", "sit", "rope"],
+  season: "all",
+  size: [87, 48],
+  moves: { kind: "pendulum", parts: ["s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12"], pivot: [0, -34], period: 2.2, amount: 0.4 },
+  rests: "floor",
+  layer: "mid",
+  hint: "Hammock: from the art library",
+  main: "beach_sea",
+  light: -115,
+  contact: { w: 76, a: 0.22 },
+  shapes: [
+    { id: "s1", name: "Sand", type: "path", pts: [[-40, 0.6], [-37.7, -1.6], [-35.3, -2.9], [-33, -3], [-30.7, -2.6], [-28.3, -1.7], [-26, 0.6]], sharp: [0, 6], ramp: "beach_sand", tone: 0.9, shade: 0.4, rim: 0.5, texture: "speckle", seed: 99, cast: 0 },
+    { id: "s2", name: "Sand", type: "path", pts: [[26, 0.6], [28.3, -1.6], [30.7, -2.9], [33, -3.1], [35.3, -2.8], [37.7, -1.9], [40, 0.6]], sharp: [0, 6], ramp: "beach_sand", tone: 0.9, shade: 0.4, rim: 0.5, texture: "speckle", seed: 42, cast: 0 },
+    { id: "s3", name: "Post", type: "path", pts: [[-35.5, 0.9], [-35.5, -19.6], [-35.4, -37.8], [-34, -40.1], [-32.1, -40.2], [-30.6, -37.8], [-30.4, -19.6], [-30.5, 0.9]], sharp: [0, 7], ramp: "beach_bark", tone: 1.2, shade: 0.6, rim: 0.45, texture: "grain", seed: 83, cast: 0.3 },
+    { id: "s4", name: "Post", type: "path", pts: [[30.5, 0.9], [30.5, -19.6], [30.6, -37.8], [32, -40.1], [33.9, -40.2], [35.4, -37.8], [35.6, -19.6], [35.5, 0.9]], sharp: [0, 7], ramp: "beach_bark", tone: 1.2, shade: 0.6, rim: 0.45, texture: "grain", seed: 91, cast: 0.3 },
+    { id: "s5", name: "Hanging rope", type: "line", pts: [[-30.6, -34], [-22, -26]], ramp: "beach_cloth", tone: 1.6, w: 1 },
+    { id: "s6", name: "Hanging rope", type: "line", pts: [[30.6, -34], [22, -26]], ramp: "beach_cloth", tone: 1.6, w: 1 },
+    { id: "s7", name: "Hammock", type: "path", pts: [[-23.8, -28.6], [-17.8, -22.9], [-11.9, -18.8], [-5.9, -16.4], [0, -15.6], [5.9, -16.4], [11.9, -18.8], [17.8, -22.9], [23.8, -28.6], [17.8, -17.2], [11.9, -11], [5.9, -7.2], [0, -6], [-5.9, -7.2], [-11.9, -11], [-17.8, -17.2]], ramp: "beach_sea", tone: 0.95, shade: 0.55, rim: 0.4, texture: "weave", seed: 65, cast: 0.3 },
+    { id: "s8", name: "Edge cord", type: "line", pts: [[-23.8, -28.6], [-19, -23.9], [-14.3, -20.3], [-9.5, -17.7], [-4.8, -16.1], [0, -15.6], [4.8, -16.1], [9.5, -17.7], [14.3, -20.3], [19, -23.9], [23.8, -28.6]], ramp: "beach_sea", tone: 0.5, w: 1.3 },
+    { id: "s9", name: "Spreader bar", type: "path", pts: [[-23.2, -29], [-23.2, -29.3], [-22.9, -29.5], [-22.6, -29.6], [-21.4, -29.6], [-21.1, -29.5], [-20.9, -29.3], [-20.8, -29], [-20.8, -23.6], [-20.9, -23.3], [-21.1, -23.1], [-21.4, -23], [-22.6, -23], [-22.9, -23.1], [-23.2, -23.3], [-23.2, -23.6]], soft: false, ramp: "beach_wood", tone: 1.1, shade: 0.4, rim: 0.4 },
+    { id: "s10", name: "Spreader bar", type: "path", pts: [[20.8, -29], [20.9, -29.3], [21.1, -29.5], [21.4, -29.6], [22.6, -29.6], [22.9, -29.5], [23.2, -29.3], [23.2, -29], [23.2, -23.6], [23.2, -23.3], [22.9, -23.1], [22.6, -23], [21.4, -23], [21.1, -23.1], [20.9, -23.3], [20.8, -23.6]], soft: false, ramp: "beach_wood", tone: 1.1, shade: 0.4, rim: 0.4 },
+    { id: "s11", name: "Pillow", type: "path", pts: [[7.8, -22.4], [8.2, -24], [9.4, -25.2], [11, -25.6], [16.6, -25.6], [18.2, -25.2], [19.3, -24], [19.8, -22.4], [19.8, -22.2], [19.3, -20.6], [18.2, -19.4], [16.6, -19], [11, -19], [9.4, -19.4], [8.2, -20.6], [7.8, -22.2]], soft: false, ramp: "beach_cloth", tone: 0.6, shade: 0.45, rim: 0.5, texture: "folds", seed: 6, cast: 0.4 },
+    { id: "s12", name: "Book", type: "path", pts: [[-8, -18.4], [-6, -23.4], [4, -22.4], [2.4, -17.4]], soft: false, ramp: "beach_sky", tone: 1, shade: 0.4, rim: 0.4, cast: 0.45 },
+  ],
+  from: { theme: "beach", id: "beach_hammock_1" },
+};

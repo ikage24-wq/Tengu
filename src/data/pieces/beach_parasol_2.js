@@ -1,0 +1,32 @@
+// Beach parasol: a piece from the art library (Tropical beach, docs/library.md), added to the game in Tengu Studio's
+// Library tool; painted by render/roompieces/made.js. The studio writes this file (never by hand).
+export default {
+  id: "beach_parasol_2",
+  name: "Beach parasol",
+  cat: "Seaside fun",
+  tags: ["parasol", "umbrella", "shade"],
+  season: "all",
+  size: [64, 72],
+  moves: { kind: "sway", period: 2.2, amount: 0.1 },
+  rests: "floor",
+  layer: "mid",
+  hint: "Beach parasol: from the art library",
+  main: "beach_sun",
+  light: -115,
+  contact: { w: 16, a: 0.3 },
+  shapes: [
+    { id: "s1", name: "Sand", type: "path", pts: [[-9, 0.6], [-6, -1.7], [-3, -3.2], [0, -3.5], [3, -3.1], [6, -1.8], [9, 0.6]], sharp: [0, 6], ramp: "beach_sand", tone: 0.9, shade: 0.4, rim: 0.5, texture: "speckle", seed: 10, cast: 0 },
+    { id: "s2", name: "Pole", type: "path", pts: [[1, 0.6], [3.6, -25.1], [6.2, -50.2], [4.6, -50.4], [1.8, -25.3], [-1, 0.4]], ramp: "beach_cloth", tone: 1.2, shade: 0.5, rim: 0.4, texture: "grain", seed: 16 },
+    { id: "s3", name: "Stretcher", type: "line", pts: [[4.4, -41.3], [-8.5, -46.8]], ramp: "beach_cloth", tone: 2, w: 0.9 },
+    { id: "s4", name: "Stretcher", type: "line", pts: [[4.4, -41.3], [19.2, -46.8]], ramp: "beach_cloth", tone: 2, w: 0.9 },
+    { id: "s5", name: "Runner hub", type: "path", pts: [[2.5, -42.7], [2.6, -43.1], [2.9, -43.4], [3.3, -43.5], [5.5, -43.5], [5.9, -43.4], [6.2, -43.1], [6.3, -42.7], [6.3, -39.9], [6.2, -39.5], [5.9, -39.2], [5.5, -39.1], [3.3, -39.1], [2.9, -39.2], [2.6, -39.5], [2.5, -39.9]], soft: false, ramp: "beach_cloth", tone: 1.4, shade: 0.4, rim: 0.4, gloss: 0.3 },
+    { id: "s6", name: "Panel", type: "path", pts: [[5.4, -59], [-12, -51.2], [-23.5, -46.8], [-18.7, -44.3], [-13.9, -45.6], [-6.2, -53.3]], sharp: [0, 2, 4], ramp: "beach_sun", tone: 1.29, shade: 0.5, rim: 0.4, cast: 0.2 },
+    { id: "s7", name: "Panel", type: "path", pts: [[5.4, -59], [-6.2, -53.3], [-13.9, -45.6], [-9.1, -43.3], [-4.3, -44.9], [-0.4, -54.6]], sharp: [0, 2, 4], ramp: "beach_coral", tone: 1.18, shade: 0.5, rim: 0.4, cast: 0.2 },
+    { id: "s8", name: "Panel", type: "path", pts: [[5.4, -59], [-0.4, -54.6], [-4.3, -44.9], [0.6, -42.8], [5.4, -44.7], [5.4, -55.1]], sharp: [0, 2, 4], ramp: "beach_sun", tone: 1.06, shade: 0.5, rim: 0.4, cast: 0.2 },
+    { id: "s9", name: "Panel", type: "path", pts: [[5.4, -59], [5.4, -55.1], [5.4, -44.7], [10.2, -42.8], [15, -44.9], [11.1, -54.6]], sharp: [0, 2, 4], ramp: "beach_coral", tone: 1.06, shade: 0.5, rim: 0.4, cast: 0.2 },
+    { id: "s10", name: "Panel", type: "path", pts: [[5.4, -59], [11.1, -54.6], [15, -44.9], [19.8, -43.3], [24.6, -45.6], [16.9, -53.3]], sharp: [0, 2, 4], ramp: "beach_sun", tone: 1.18, shade: 0.5, rim: 0.4, cast: 0.2 },
+    { id: "s11", name: "Panel", type: "path", pts: [[5.4, -59], [16.9, -53.3], [24.6, -45.6], [29.5, -44.3], [34.3, -46.8], [22.7, -51.2]], sharp: [0, 2, 4], ramp: "beach_coral", tone: 1.29, shade: 0.5, rim: 0.4, cast: 0.2 },
+    { id: "s12", name: "Finial", type: "ellipse", e: { cx: 5.4, cy: -60.6, rx: 1.9, ry: 1.9 }, ramp: "beach_cloth", tone: 0.8, shade: 0.4, rim: 0.4, gloss: 0.5 },
+  ],
+  from: { theme: "beach", id: "beach_parasol_2" },
+};

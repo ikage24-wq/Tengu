@@ -25,15 +25,14 @@ test('a new character can play the tutorial island from the beach to Sprout Vill
   const w = createWorld(c);
   assert.equal(w.map.id, 'dawnbeach');
   assert.equal(currentLesson(c).step, 0);
-  // Walk, then jump up onto the low ledge.
+  // Walk, then hop up onto the dune by the boat (part of the ground since the cove remake, 2026-12-01).
   run(w, keys('ArrowRight'), 1);
   run(w, idle, 0.2);
   assert.ok(step(w) >= 1, 'walking done');
-  const ledge = MAPS.dawnbeach.platforms[0];
-  w.body.x = ledge.x - 14;
-  run(w, (i) => (i < 20 ? keys('ArrowRight', 'Space') : keys('ArrowRight')), 0.6);
+  w.body.x = 545;
+  run(w, (i) => (i < 20 ? keys('ArrowRight', 'Space') : keys('ArrowRight')), 0.35);
   run(w, idle, 1);
-  assert.ok(step(w) >= 2, `onto the ledge (at ${Math.round(w.body.x)}, ${Math.round(w.body.y)})`);
+  assert.ok(step(w) >= 2, `onto the dune (at ${Math.round(w.body.x)}, ${Math.round(w.body.y)})`);
   // Climb the rope.
   w.body.x = MAPS.dawnbeach.ropes[0].x;
   w.body.y = MAPS.dawnbeach.ropes[0].bottom;
@@ -51,16 +50,22 @@ test('a new character can play the tutorial island from the beach to Sprout Vill
   assert.ok(c.base.str > c.base.int, 'Auto grows the stat of the weapon in hand');
   run(w, idle, 0.1);
   assert.ok(step(w) >= 6, 'equipped and spent stats');
-  // Kuro's second: climb to the lookout on the rocks.
+  // Kuro's second: climb the cliff to the lookout: the rope, then shelf to shelf, then the top.
   acceptQuest(c, 'tut_lookout');
   run(w, idle, 0.1);
   assert.equal(step(w), 7, 'took the lookout quest');
-  const top = MAPS.dawnbeach.ropes[0];
-  w.body.x = top.x;
-  w.body.y = top.bottom;
+  const rope = MAPS.dawnbeach.ropes[0];
+  w.body.x = rope.x;
+  w.body.y = rope.bottom;
   run(w, keys('ArrowUp'), 2.5);
-  run(w, keys('ArrowRight'), 0.3);
-  run(w, idle, 0.4);
+  run(w, idle, 0.3);
+  const hop = () => {
+    run(w, (i) => (i < 14 ? keys('ArrowRight', 'Space') : keys('ArrowRight')), 0.4);
+    run(w, idle, 0.5);
+  };
+  hop();
+  hop();
+  hop();
   // (The game marks a visit from its screen loop, ui/manager.js.)
   noteVisit(c, w.map.id, w.body);
   run(w, idle, 0.1);

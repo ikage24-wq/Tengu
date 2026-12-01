@@ -1,0 +1,31 @@
+// Pile of coconuts: a piece from the art library (Tropical beach, docs/library.md), added to the game in Tengu Studio's
+// Library tool; painted by render/roompieces/made.js. The studio writes this file (never by hand).
+export default {
+  id: "beach_coconuts_1",
+  name: "Pile of coconuts",
+  cat: "Plants",
+  tags: ["coconut", "fruit", "food", "drink"],
+  season: "all",
+  size: [45, 35],
+  rests: "floor",
+  layer: "mid",
+  hint: "Pile of coconuts: from the art library",
+  main: "beach_wood",
+  light: -115,
+  contact: { w: 30, a: 0.3 },
+  shapes: [
+    { id: "s1", name: "Sand", type: "path", pts: [[-17, 0.6], [-11.3, -1.7], [-5.7, -2.9], [0, -3.3], [5.7, -3.1], [11.3, -1.7], [17, 0.6]], sharp: [0, 6], ramp: "beach_sand", tone: 0.9, shade: 0.4, rim: 0.5, texture: "speckle", seed: 91, cast: 0 },
+    { id: "s2", name: "Frond", type: "path", pts: [[-18, -1], [-14.9, 0.3], [-8.9, 3.5], [-9, 1], [-2.3, 5.1], [-3.1, 1.3], [3.3, 5.5], [2.8, 1.3], [8.3, 4.7], [8.7, 1.1], [13.1, 3.1], [14.7, 1.1], [17.8, 0.9], [15, -0.4], [14, -2.8], [9.2, -2.3], [9.4, -5.6], [3.2, -3.7], [4, -7.5], [-3, -4.3], [-2.3, -7.8], [-9.1, -3.9], [-9.4, -6.3], [-15.1, -2.8]], sharp: [0, 12, 2, 4, 6, 8, 10, 14, 16, 18, 20, 22], ramp: "beach_palm", tone: 1.3, shade: 0.55, rim: 0.4, gloss: 0.1, cast: 0 },
+    { id: "s3", name: "Midrib", type: "line", pts: [[-18, -1], [-15, -1.3], [-12, -1.5], [-9, -1.6], [-6, -1.6], [-3, -1.6], [0, -1.5], [3, -1.3], [6, -1], [8.9, -0.6], [11.9, -0.2]], ramp: "beach_palm", tone: 2.6, w: 0.8, taper: true, clip: "s2" },
+    { id: "s4", name: "Coconut", type: "ellipse", e: { cx: -6, cy: -4.6, rx: 5.4, ry: 5.1 }, ramp: "beach_wood", tone: 1.9, shade: 0.55, rim: 0.4, gloss: 0.3, texture: "grain", seed: 52, cast: 0.4 },
+    { id: "s5", name: "Coconut", type: "ellipse", e: { cx: 5, cy: -4.4, rx: 5.6, ry: 5.3 }, ramp: "beach_wood", tone: 1.9, shade: 0.55, rim: 0.4, gloss: 0.3, texture: "grain", seed: 50, cast: 0.4 },
+    { id: "s6", name: "Coconut", type: "ellipse", e: { cx: -0.5, cy: -12.4, rx: 5.2, ry: 4.9 }, ramp: "beach_wood", tone: 1.9, shade: 0.55, rim: 0.4, gloss: 0.3, texture: "grain", seed: 94, cast: 0.4 },
+    { id: "s7", name: "Half coconut", type: "path", pts: [[20.6, -2.2], [20.2, -0.1], [19, 1.6], [17.1, 2.8], [15, 3.2], [12.9, 2.8], [11, 1.6], [9.8, -0.1], [9.4, -2.2]], ramp: "beach_wood", tone: 2, shade: 0.5, rim: 0.4, cast: 0.3 },
+    { id: "s8", name: "Coconut flesh", type: "ellipse", e: { cx: 15, cy: -2.2, rx: 5.4, ry: 1.8 }, ramp: "beach_cloth", tone: 0.4, shade: 0.3, rim: 0.3 },
+    { id: "s9", name: "Milk", type: "ellipse", e: { cx: 15.2, cy: -2.2, rx: 3.6, ry: 1 }, ramp: "beach_cloth", tone: 0.1, shade: 0.1, outline: false, gloss: 0.6 },
+    { id: "s10", name: "Cowrie shell", type: "ellipse", e: { cx: -15, cy: -1.2, rx: 2.8, ry: 1.7 }, ramp: "beach_shell", tone: 0.9, shade: 0.5, rim: 0.5, gloss: 0.7, cast: 0.35 },
+    { id: "s11", name: "Slit", type: "line", pts: [[-16.8, -0.2], [-15, 0.1], [-13.2, -0.2]], ramp: "beach_shell", tone: 2.5, w: 0.7, taper: true, clip: "s10" },
+    { id: "s12", name: "Sprout", type: "path", pts: [[-0.5, -17.2], [-1, -19], [-0.8, -21], [0.3, -22.7], [1.9, -23.8], [3, -21.5], [2.8, -19.3], [1.4, -18]], sharp: [0, 4], ramp: "beach_frond", tone: 1, shade: 0.4, rim: 0.4, cast: 0.3 },
+  ],
+  from: { theme: "beach", id: "beach_coconuts_1" },
+};

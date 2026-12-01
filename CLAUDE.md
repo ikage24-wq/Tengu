@@ -44,6 +44,15 @@ file serves that.
 - **Every prop has a job:** a landmark, something usable, a district's one hero piece, or framing.
   Otherwise it goes. Props come in small groups with open ground between them, and clutter is judged
   live at real size, walking the floor.
+- **The Manor is the quality bar, never the look** (the player, 2026-12-01: "I don't want stuff to look like
+  the manor, just the quality"; "the game isnt serious it's meant to be funny so having random era's is ok. I am
+  talking about the game being very messy"). Every place keeps its own style, era and joke; never pull one toward
+  another's palette or props for "cohesion". What every place must match is the craft: one clear thing to look at
+  on each screen with calmer space round it; the background quieter than the play layer, so the hero, people,
+  monsters and the path read at a glance; props grouped on purpose (above), nothing floating, overlapping or cut
+  off; light that gives depth, not flat colour; a clean finish (soft outlines, no rough or placeholder bits); a
+  map you can read while walking it (where to go, which ledges are ledges); and the joke landing, not lost in
+  clutter. Mess is fixed mostly by taking away and grouping, then polishing what's left.
 - **The newest word wins, the same day, and the rules keep improving** (the player, 2026-12-01: "rules
   are malleable, some are old some are bad, some were saved for no reason so its better if they
   improve overtime"). When the player changes their mind, the old rule text is updated or retired

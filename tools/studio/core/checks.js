@@ -277,7 +277,9 @@ export const CHECKS = [
           const held = o.y <= 12 || beams.some((b) => {
             const [a, bb, c, d] = itemBounds(b);
             return o.x >= a && o.x <= c && o.y >= bb - 3 && o.y <= d + 3;
-          }) || (map.platforms ?? []).some((q) => o.x >= q.x - 2 && o.x <= q.x + q.w + 2 && o.y >= q.y - 2 && o.y <= q.y + Math.min(q.thick ?? 14, 40) + 4) || o.on;
+          }) || (map.platforms ?? []).some((q) => o.x >= q.x - 2 && o.x <= q.x + q.w + 2 && o.y >= q.y - 2 && o.y <= q.y + Math.min(q.thick ?? 14, 40) + 4) || o.on
+            // (or from the edge of a floor: a vine over a clifftop, 2026-12-01)
+            || surfaces.some((sf) => o.x >= sf.x1 - 2 && o.x <= sf.x2 + 2 && Math.abs(sf.yAt(o.x) - o.y) <= 6);
           if (!held) out.push({ sev: 'warn', msg: `${def.name} (${o.id}) hangs from nothing: hook it on a beam, or say what holds it (on).`, at: box(o) });
         }
       }
@@ -338,9 +340,14 @@ export const CHECKS = [
     run({ sheet, map }) {
       if (!sheet) return [];
       const items = ['back', 'mid'].flatMap((L) => sheet.layers[L]).filter((o) => PIECE_KINDS[o.piece]?.rests === 'floor' && !['Structure', 'Floor'].includes(PIECE_KINDS[o.piece]?.cat));
-      const screens = Math.max(1, (map.width ?? VW) / VW);
+      // (a screen of area: a tall map's floors stack up a screen at a time, so it has more of them than its width)
+      const screens = Math.max(1, (map.width ?? VW) / VW) * Math.max(1, (map.height ?? VH) / VH);
       const per = items.length / screens;
-      return per > 2 ? [{ sev: 'warn', msg: `${items.length} things standing on the floor (${per.toFixed(1)} a screen): keep the floor for fighting.` }] : [];
+      // (a map with fighting keeps its floor clear for it; a peaceful one, a tutorial beach or a town square, may
+      // gather more into its landmark groups, but still not a crowd: 2026-12-01, the beach remake)
+      const fights = (map.spawns ?? []).length > 0;
+      const limit = fights ? 2 : 6;
+      return per > limit ? [{ sev: 'warn', msg: `${items.length} things standing on the floor (${per.toFixed(1)} a screen): ${fights ? 'keep the floor for fighting' : 'too many for one place: group them, leave open ground'}.` }] : [];
     },
   },
   {
