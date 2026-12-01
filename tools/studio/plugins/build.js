@@ -9,12 +9,20 @@ import { PIECE_KINDS, paramsOf } from '../../../src/render/roompieces/index.js';
 import { PALETTES, ramp } from '../../../src/render/roompieces/paint.js';
 import { itemBounds } from '../../../src/render/roomsheet.js';
 import { KITS } from '../../../src/data/studio/kits.js';
+import { ROOMS } from '../../../src/data/rooms/index.js';
 import { MOBS } from '../../../src/data/mobs.js';
 import { SCENES } from '../../../src/data/story.js';
 import { h, slider, button, buttons, toggle, note } from '../core/ui.js';
+import { THEMES, PACKS } from '../../../src/data/library/index.js';
+import { MADE } from '../../../src/data/pieces/index.js';
+import { themeList, itemsOf, paletteOf } from '../core/library.js';
+import { usePalette, propThumb } from '../core/librarydraw.js';
+import { libraryFolders, loadTheme, propToGame } from '../core/libraryio.js';
+import { floorUnder } from '../core/easy.js';
 
 const CATS = [
   { id: 'props', name: 'Props', layer: 'room', subs: ['Furniture', 'Story', 'Structure', 'Floor', 'Made'] },
+  { id: 'library', name: 'Library', layer: 'room' },
   { id: 'lights', name: 'Lights', layer: 'room' },
   { id: 'nature', name: 'Nature', layer: 'room' },
   { id: 'front', name: 'Front', layer: 'room' },
@@ -40,6 +48,21 @@ const LAYOUT_PARTS = {
   spots: [['nodes', 'Gathering spot', 'herbs, ore, fruit'], ['lamps', 'Street lamp', 'lights up at night']],
 };
 const SWATCH = (name) => ramp(name)?.[2] ?? '#ccc';
+// The nature brush: drag along a floor and these grow where you pass (a new look each, never a stamped row).
+const BRUSHES = {
+  flowers: { name: 'Flowers', pieces: ['flowers', 'flowers', 'fern'], gap: 22 },
+  greens: { name: 'Ferns and saplings', pieces: ['fern', 'fern', 'sapling', 'flowers'], gap: 30 },
+  stones: { name: 'Stones', pieces: ['stones', 'pebbles', 'pebbles', 'boulder'], gap: 26 },
+  mushrooms: { name: 'Mushrooms', pieces: ['mushrooms', 'mushrooms', 'fern'], gap: 28 },
+};
+// Room starters: the dresser (core/dress.js) set to a style, dressing the room from scratch five ways to pick from.
+const STARTERS = [
+  { name: 'Cosy cottage', o: { full: 0.7, wood: 'oak', cloth: 'rose', paper: 'cream', metal: 'brass' } },
+  { name: 'Old library', o: { full: 0.8, wood: 'walnut', cloth: 'indigo', paper: 'paper', metal: 'brass' } },
+  { name: 'Forest hut', o: { full: 0.6, wood: 'bark', cloth: 'sage', paper: 'paper', metal: 'iron' } },
+  { name: 'Night tower', o: { full: 0.55, wood: 'heart', cloth: 'lavender', paper: 'cream', metal: 'iron' } },
+  { name: 'Neat and simple', o: { full: 0.3, wood: 'walnut', cloth: 'plum', paper: 'paper', metal: 'brass' } },
+];
 
 // A small picture for a part (drawn once, kept).
 const thumbs = new Map();
@@ -200,7 +223,7 @@ export default {
     }
   },
   catPic(id) {
-    const map = { props: 'shelf', lights: 'lantern', nature: 'fern', front: 'fgdrape', kits: null, floors: 'platforms', climb: 'ladder', doors: 'portals', spots: 'nodes', scenes: null, eraser: 'eraser' };
+    const map = { props: 'shelf', library: 'clay_pot', lights: 'lantern', nature: 'fern', front: 'fgdrape', kits: null, floors: 'platforms', climb: 'ladder', doors: 'portals', spots: 'nodes', scenes: null, eraser: 'eraser' };
     const k = map[id];
     const big = k && PIECE_KINDS[k] ? this.pieceThumb(k) : iconThumb(k ?? 'x');
     const c = canvasOf(34, 28);
@@ -289,6 +312,51 @@ export default {
     }
     return c;
   },
+  // ---------- the art library ----------
+  // The built themes (folders with an index), and one theme's props, loaded once.
+  async libLoad(S) {
+    if (this.libBusy) return;
+    this.libBusy = true;
+    try {
+      if (!this.libThemes) {
+        const folders = await libraryFolders(S.api);
+        this.libThemes = themeList(THEMES, PACKS, folders).filter((t) => t.built && !t.id.startsWith('_')).sort((a, b) => a.name.localeCompare(b.name));
+        this.libTheme = S.store.get('build:libTheme', null);
+        if (!this.libThemes.some((t) => t.id === this.libTheme)) this.libTheme = this.libThemes.find((t) => t.id === S.map.theme)?.id ?? this.libThemes[0]?.id ?? null;
+      }
+      const id = this.libTheme;
+      if (id && !this.lib?.[id]) {
+        const r = await loadTheme(id, { gen: false });
+        const palette = paletteOf(r.th);
+        usePalette(id, palette);
+        // (one look per prop: its own colours, all seasons; the season and night looks are its variations)
+        const props = itemsOf(r.th).props.filter((p) => !p.variantOf && (p.season ?? 'all') === 'all' && Array.isArray(p.shapes));
+        (this.lib ??= {})[id] = { th: r.th, palette, props, name: this.libThemes.find((t) => t.id === id)?.name ?? id };
+      }
+    } catch (e) {
+      S.log(`The library didn't load: ${e.message}`, 'warn');
+    }
+    this.libBusy = false;
+    if (this.cat === 'library') this.tray(S);
+  },
+  libInGame(p) {
+    return Object.values(MADE).find((m) => m?.from?.id === p.id && m.from.theme === this.libTheme && !m.from.variantOf)?.id ?? null;
+  },
+  libThumb(p) {
+    const key = `lib:${this.libTheme}:${p.id}`;
+    if (thumbs.has(key)) return thumbs.get(key);
+    let c;
+    try {
+      c = propThumb(p, this.libTheme, this.lib[this.libTheme].palette, { w: 86, h: 70, back: '#fbf7ff', max: 2.5 });
+    } catch {
+      c = iconThumb('x');
+    }
+    thumbs.set(key, c);
+    return c;
+  },
+  libProp(id) {
+    return this.lib?.[this.libTheme]?.props.find((p) => p.id === id) ?? null;
+  },
   partsOf(S) {
     const out = [];
     const pieceParts = (cats) => Object.values(PIECE_KINDS).filter((d) => cats.includes(d.cat)).map((d) => ({ kind: 'piece', id: d.id, label: d.name, hint: d.hint, pic: () => this.pieceThumb(d.id), sub: d.cat }));
@@ -302,6 +370,16 @@ export default {
       case 'nature':
         out.push(...pieceParts(['Nature']));
         break;
+      case 'library': {
+        // (the art library's props, theme by theme: one dragged into a room is added to the game first)
+        const L = this.lib?.[this.libTheme];
+        if (!L) {
+          this.libLoad(S);
+          break;
+        }
+        for (const p of L.props) out.push({ kind: 'lib', id: p.id, label: p.name ?? p.id, hint: `${p.hint ?? ''}${this.libInGame(p) ? ' (in the game)' : ''}`, pic: () => this.libThumb(p), sub: p.cat });
+        break;
+      }
       case 'front':
         out.push(...pieceParts(['Foreground']));
         break;
@@ -347,14 +425,35 @@ export default {
     });
     const tools = [];
     if (cat.layer === 'room' || this.cat === 'eraser') {
-      tools.push(button('✨ Make it cosy', () => this.cosy(S, 'dress'), { title: 'The studio dresses the room five ways: pick the one you like' }));
+      tools.push(button('🏠 Starters', () => this.startersPanel(S), { title: 'Dress the room from scratch in a style: five ways to pick from' }));
+      tools.push(button('✨ Make it cosy', () => this.cosy(S, 'dress'), { title: 'The studio adds to the room five ways: pick the one you like' }));
       tools.push(button('🌿 Detail the edges', () => this.cosy(S, 'detail'), { title: 'Moss, vines, flowers and stones along the edges: five ways' }));
+    }
+    // (the nature brush: paint along a floor)
+    const brushRow = [];
+    if (this.cat === 'nature') {
+      brushRow.push(h('span', { class: 'brushlab' }, '🖌 Brush:'));
+      for (const [id, b] of Object.entries(BRUSHES)) brushRow.push(chip(b.name, this.brush === id, () => ((this.brush = this.brush === id ? null : id), (this.held = null), this.tray(S), this.brush && S.easy?.say(`Brush: ${b.name}. Drag along a floor to paint them; one stroke is one undo.`, { ms: 3500 }))));
+    }
+    // (the library: which theme)
+    let themePick = null;
+    if (this.cat === 'library' && this.libThemes) {
+      themePick = h('select', { class: 'themepick', title: 'A theme of the art library' }, ...this.libThemes.map((t) => h('option', { value: t.id, selected: t.id === this.libTheme }, t.name)));
+      themePick.addEventListener('change', () => {
+        this.libTheme = themePick.value;
+        S.store.set('build:libTheme', this.libTheme);
+        this.sub = null;
+        this.tray(S);
+        this.libLoad(S);
+      });
     }
     tools.push(button('📸 Keep a version', () => this.keepVersion(S), { title: 'Save a picture and a copy of the room now, to come back to' }));
     tools.push(button('🕘 Versions', () => this.versionsPanel(S), { title: 'Earlier versions of this room' }));
     el.append(
       h('div', { class: 'trayhead' },
         h('h3', {}, this.find ? 'Found' : cat.name),
+        themePick,
+        ...brushRow,
         chip('All', !this.sub && !this.find, () => ((this.sub = null), (this.find = ''), this.tray(S))),
         ...subs.map((s) => chip(s, this.sub === s, () => ((this.sub = s), this.tray(S)))),
         chip('Recent', this.sub === 'Recent', () => ((this.sub = 'Recent'), this.tray(S))),
@@ -377,7 +476,7 @@ export default {
       el.append(cards);
       return;
     }
-    else if (!parts.length) row.append(h('div', { class: 'trayempty' }, this.sub === 'Favourites' ? 'No favourites yet: tap ☆ on a part.' : this.sub === 'Recent' ? 'Nothing placed yet.' : this.cat === 'kits' ? 'No kits yet: pick a few pieces in the room and use "Save as a kit" on their card.' : 'Nothing here.'));
+    else if (!parts.length) row.append(h('div', { class: 'trayempty' }, this.sub === 'Favourites' ? 'No favourites yet: tap ☆ on a part.' : this.sub === 'Recent' ? 'Nothing placed yet.' : this.cat === 'kits' ? 'No kits yet: pick a few pieces in the room and use "Save as a kit" on their card.' : this.cat === 'library' ? 'Opening the art library…' : 'Nothing here.'));
     for (const p of parts) {
       const key = p.kind + ':' + p.id;
       const fav = h('span', { class: 'fav' + (this.favs.has(key) ? ' on' : ''), title: 'Favourite', onClick: (e) => {
@@ -468,6 +567,22 @@ export default {
       const ok = shift || !needs || ny !== Math.round(y) || Math.abs(ny - y) < 1;
       return { x: nx, y: ny, ok, why: ok ? (needs ? `Sits on the ${def.rests === 'shelf' ? 'shelf' : 'floor'}` : def.rests === 'hang' ? 'Hangs here' : 'On the wall') : `It needs a ${def.rests === 'shelf' ? 'shelf or floor' : 'floor'} under it`, box: itemBounds({ piece: held.id, x: nx, y: ny }) };
     }
+    if (held.kind === 'lib') {
+      // (a library prop already in the game lands like any piece; one not yet in uses its own size and resting)
+      const inGame = this.libInGame({ id: held.id });
+      if (inGame && PIECE_KINDS[inGame]) return this.landing(S, { kind: 'piece', id: inGame }, x, y, shift);
+      const p = this.libProp(held.id);
+      const [w, hh] = p?.size ?? [40, 40];
+      const needs = p?.rests === 'floor' || p?.rests === 'shelf';
+      let ny = Math.round(y);
+      let ok = true;
+      if (needs && !shift) {
+        const fy = floorUnder(S, x, y - 16);
+        ok = fy != null && fy - y < 60;
+        if (ok) ny = Math.round(fy);
+      }
+      return { x: Math.round(x), y: ny, ok, why: ok ? (needs ? 'Sits on the floor' : 'Goes here') : 'It needs a floor under it', box: [x - w / 2, ny - hh, x + w / 2, ny] };
+    }
     if (held.kind === 'light' || held.kind === 'kit') return { x: Math.round(x), y: Math.round(y), ok: true, why: held.kind === 'kit' ? 'The whole kit goes here' : 'Lights go anywhere' };
     if (held.kind === 'spawn' || ['portals', 'nodes', 'springs'].includes(held.id)) {
       const fy = shift ? y : lay.floorAt(S, x, y);
@@ -478,6 +593,27 @@ export default {
       return { x: Math.round(x), y: over ? over.y : Math.round(y), ok: Boolean(over), why: over ? 'Hangs from the ledge above' : 'Put it under a ledge', rope: over };
     }
     return { x: Math.round(x), y: Math.round(y), ok: true, why: held.id === 'platforms' ? 'A new ledge' : 'Here' };
+  },
+  // A library prop into the room: added to the game's pieces the first time (the Library tool's own Add to game,
+  // so it's the same piece file, colours and all), then placed like any piece.
+  async dropLib(S, held, L) {
+    const room = this.room(S);
+    const p = this.libProp(held.id);
+    if (!p) return;
+    let id = this.libInGame(p);
+    if (!id) {
+      S.easy?.say(`Adding "${p.name ?? p.id}" to the game's pieces…`, { ms: 2000 });
+      const lib = this.lib[this.libTheme];
+      const r = await propToGame(S, { prop: p, theme: this.libTheme, themeName: lib.name, palette: lib.palette });
+      if (!r.ok) return S.log(`Couldn't add it to the game: ${r.why}`, 'err');
+      id = r.id;
+      S.log(`"${p.name ?? p.id}" is in the game's pieces now (${id}).`, 'ok');
+    }
+    if (!room.sheet(S)) room.start(S);
+    const [nx, ny] = room.settle(S, { piece: id }, L.x, L.y, false);
+    room.add(S, id, nx, ny);
+    this.card(S);
+    S.redraw();
   },
   drop(S, x, y, shift) {
     const held = this.held;
@@ -491,7 +627,8 @@ export default {
     const room = this.room(S);
     const lay = this.layout(S);
     if (['piece', 'light', 'kit'].includes(held.kind) && !room.sheet(S)) room.start(S);
-    if (held.kind === 'piece') room.add(S, held.id, L.x, L.y);
+    if (held.kind === 'lib') this.dropLib(S, held, L);
+    else if (held.kind === 'piece') room.add(S, held.id, L.x, L.y);
     else if (held.kind === 'light') room.addLight(S, held.id, L.x, L.y);
     else if (held.kind === 'kit') room.placeKit(S, held.id, L.x, L.y);
     else if (held.kind === 'spawn') {
@@ -519,6 +656,36 @@ export default {
     const lay = this.layout(S);
     const asRoom = this.as(S, 'room');
     const asLay = this.as(S, 'layout');
+    // the nature brush: a stroke paints as you drag, and becomes one undoable edit when you let go
+    if (this.cat === 'nature' && this.brush && !this.held) {
+      if (e.type === 'down' && e.button === 0) {
+        if (!room.sheet(S)) room.start(S);
+        this.stroke = { items: [], lastX: null, n: Date.now() % 1e6 };
+        this.paintAt(S, e.x, e.y);
+        return true;
+      }
+      if (e.type === 'move') {
+        this.at = { x: e.x, y: e.y };
+        if (this.stroke) this.paintAt(S, e.x, e.y);
+        S.redraw();
+        return true;
+      }
+      if (e.type === 'up' && this.stroke) {
+        const { items } = this.stroke;
+        this.stroke = null;
+        if (!items.length) return true;
+        // (taken out again and put back through the Room tool's own edit: one undo for the whole stroke)
+        const sh = room.sheet(S);
+        const ids = new Set(items.map((i) => i.o.id));
+        for (const L of ['back', 'mid', 'front']) sh.layers[L] = sh.layers[L].filter((o) => !ids.has(o.id));
+        room.edit(S, `Painted ${items.length} ${BRUSHES[this.brush].name.toLowerCase()}`, (s2) => {
+          for (const it of items) s2.layers[it.layer].push(it.o);
+        });
+        S.easy?.sound('place');
+        S.easy?.react('hop');
+        return true;
+      }
+    }
     if (e.type === 'move') {
       this.at = { x: e.x, y: e.y };
       if (this.held && this.held.kind !== 'eraser' && !this.drag) {
@@ -575,6 +742,33 @@ export default {
     }
     return false;
   },
+  // One dab of the brush at (x, y): a piece from the brush's set on the floor under it, each its own size, way round
+  // and look, spaced out along the stroke.
+  paintAt(S, x, y) {
+    const st = this.stroke;
+    const b = BRUSHES[this.brush];
+    if (!st || !b) return;
+    if (st.lastX != null && Math.abs(x - st.lastX) < b.gap) return;
+    const fy = floorUnder(S, x, y - 20);
+    if (fy == null || fy - y > 70) return;
+    const r = (k) => {
+      const v = Math.sin((st.n + st.items.length * 7.3 + k * 13.1) * 12.9898) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    const piece = b.pieces[Math.floor(r(1) * b.pieces.length)];
+    const def = PIECE_KINDS[piece];
+    if (!def) return;
+    const seedKey = Object.entries(def.params ?? {}).find(([, s]) => s.type === 'seed')?.[0];
+    const o = { id: `${piece}_b${st.n}_${st.items.length}`, piece, x: Math.round(x + (r(2) - 0.5) * 6), y: Math.round(fy), s: Math.round((0.78 + r(3) * 0.4) * 100) / 100 };
+    if (r(4) < 0.5) o.flip = true;
+    if (seedKey) o.p = { [seedKey]: 1 + Math.floor(r(5) * 900) };
+    const layer = def.layer ?? 'mid';
+    this.room(S).sheet(S).layers[layer].push(o);
+    st.items.push({ o, layer });
+    st.lastX = x;
+    this.room(S).touch(S);
+    if (st.items.length % 3 === 1) S.easy?.burst(o.x, o.y - 8);
+  },
   erase(S, x, y) {
     const room = this.room(S);
     const lay = this.layout(S);
@@ -603,6 +797,20 @@ export default {
     if (cat.layer === 'layout' || lay.sel) lay.overlay(this.as(S, 'layout'), g);
     room.overlay(this.as(S, 'room'), g);
     const px = g.px;
+    // the brush: a soft circle on the floor where it would paint
+    if (this.cat === 'nature' && this.brush && this.at && !this.held) {
+      const fy = floorUnder(S, this.at.x, this.at.y - 20);
+      const ok = fy != null && fy - this.at.y <= 70;
+      g.save();
+      g.strokeStyle = ok ? '#5fd6a2' : '#ff6f8f';
+      g.fillStyle = ok ? 'rgba(126,224,176,0.2)' : 'rgba(255,111,143,0.12)';
+      g.lineWidth = 2.5 * px;
+      g.beginPath();
+      g.ellipse(this.at.x, ok ? fy : this.at.y, BRUSHES[this.brush].gap, 8, 0, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
     const G = this.ghost;
     if (G && this.held) {
       const col = G.ok ? '#5fd6a2' : '#ff6f8f';
@@ -807,7 +1015,8 @@ export default {
     S.easy?.say(what === 'dress' ? 'Dressing the room five ways… one moment.' : 'Looking along the edges…', { ms: 0, mood: 'hop' });
     await new Promise((r) => setTimeout(r, 40));
     if (what === 'dress') {
-      room.dressOpts ??= {};
+      // (Make it cosy adds to what's there; the room's own woods for the Hollow)
+      room.dressOpts = { full: 0.5, wood: S.map.theme === 'hollow' ? 'heart' : 'walnut', cloth: 'plum', paper: 'paper', metal: 'brass', ...(room.dressOpts ?? {}), keep: Boolean(room.sheet(S)) };
       await room.dressOptions(S);
     } else await room.detailOptions(S);
     const st = what === 'dress' ? room.dressing : room.detailing;
@@ -815,22 +1024,65 @@ export default {
     if (!opts.length) return S.easy?.say(st?.note ?? 'Nothing to add here.', { ms: 4000 });
     this.chooser(S, what === 'dress' ? 'Pick a dressing' : 'Pick the edges', opts, (o) => (what === 'dress' ? room.useDress(S, o) : room.useDetail(S, o)), st.note);
   },
+  // Room starters: pick a style, and the room is dressed from scratch in it five ways (Ctrl+Z takes it back).
+  startersPanel(S) {
+    const host = document.getElementById('overstage');
+    host.querySelector('.chooser')?.remove();
+    const room = this.room(S);
+    const el = h('div', { class: 'piececard chooser', style: { left: '24px', right: '24px', width: 'auto', top: 'auto', bottom: '14px' } },
+      h('h4', {}, 'Start this room as…', h('span', { class: 'x', onClick: () => el.remove() }, '✕')),
+      h('div', { class: 'starters' }, STARTERS.map((st) => h('button', { class: 'starter', onClick: async () => {
+        el.remove();
+        room.dressOpts = { ...st.o, keep: false };
+        S.easy?.say(`Dressing it as ${st.name.toLowerCase()}, five ways… one moment.`, { ms: 0, mood: 'hop' });
+        await new Promise((r) => setTimeout(r, 40));
+        await room.dressOptions(S);
+        const opts = room.dressing?.options ?? [];
+        if (!opts.length) return S.easy?.say(room.dressing?.note ?? 'This room has no plain wall to dress.', { ms: 4000 });
+        this.chooser(S, `${st.name}: pick one`, opts, (o) => room.useDress(S, o), room.dressing?.note);
+      } }, h('div', { class: 'starterswatch' }, ['wood', 'cloth', 'paper', 'metal'].map((k) => h('i', { style: { background: SWATCH(st.o[k]) } }))), h('b', {}, st.name), h('small', {}, st.o.full > 0.65 ? 'full and lived-in' : st.o.full < 0.4 ? 'a few nice things' : 'cosy, not crowded')))),
+      note('It starts the room again from its own art (what you placed goes; Ctrl+Z brings it back).'),
+    );
+    host.append(el);
+    S.easy?.sound('pick');
+  },
   // A row of pictures to pick one from (over the room).
+  // Hovering a dressing previews it in the room itself (put back on leaving); a click keeps it.
   chooser(S, title, opts, use, foot) {
     const host = document.getElementById('overstage');
     host.querySelector('.chooser')?.remove();
-    const el = h('div', { class: 'piececard chooser', style: { left: '24px', right: '24px', width: 'auto', top: '18px' } },
-      h('h4', {}, title, h('span', { class: 'x', onClick: () => el.remove() }, '✕')),
+    const id = S.map.id;
+    const had = ROOMS[id];
+    let previewing = false;
+    const preview = (o) => {
+      if (!o?.o?.layers) return;
+      previewing = true;
+      ROOMS[id] = o.o;
+      S.redraw();
+    };
+    const restore = () => {
+      if (!previewing) return;
+      previewing = false;
+      if (had) ROOMS[id] = had;
+      else delete ROOMS[id];
+      S.redraw();
+    };
+    const close = () => (restore(), el.remove());
+    const el = h('div', { class: 'piececard chooser', style: { left: '24px', right: '24px', width: 'auto', top: 'auto', bottom: '14px' } },
+      h('h4', {}, title, h('span', { class: 'x', onClick: close }, '✕')),
       h('div', { style: { display: 'flex', gap: '8px', overflowX: 'auto' } }, opts.map((o, i) => {
         const pic = o.pic;
-        pic.style.width = '180px';
+        pic.style.width = '220px';
         pic.style.borderRadius = '12px';
-        return h('button', { class: 'dresscell', style: { flex: '0 0 auto' }, onClick: () => (use(o), el.remove(), S.easy?.sound('place'), S.easy?.say('There! Change anything you like, then Save.', { mood: 'happy' }), S.redraw()) }, pic, h('span', {}, `Option ${i + 1}`));
+        const b = h('button', { class: 'dresscell', style: { flex: '0 0 auto' }, onClick: () => (restore(), use(o), el.remove(), S.easy?.sound('place'), S.easy?.say('There! Change anything you like, then Save.', { mood: 'happy' }), S.redraw()) }, pic, h('span', {}, `Option ${i + 1}`));
+        b.addEventListener('pointerenter', () => preview(o));
+        b.addEventListener('pointerleave', restore);
+        return b;
       })),
       foot ? note(foot) : null,
     );
     host.append(el);
-    S.easy?.say('Pick the one you like best (Ctrl+Z takes it back).', { ms: 3000 });
+    S.easy?.say(opts[0]?.o?.layers ? 'Point at one to see it in the room; click to keep it (Ctrl+Z takes it back).' : 'Pick the one you like best (Ctrl+Z takes it back).', { ms: 3500 });
   },
   // ---------- versions: a picture and a copy of the room, to come back to ----------
   async keepVersion(S) {

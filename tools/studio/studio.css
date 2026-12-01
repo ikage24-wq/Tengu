@@ -376,3 +376,11 @@ body.showpanel #helper { right: 360px; bottom: 236px; }
 .beathead select { max-width: 110px; padding: 2px 6px; }
 .beat.line textarea { width: 100%; min-height: 44px; }
 body.workshop #logtoggle { left: auto; right: 360px; }
+.themepick { max-width: 160px; border-radius: 12px; font-weight: 800; }
+.brushlab { font-weight: 900; color: var(--accent-d); margin-left: 4px; }
+.starters { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; }
+.starter { flex: 0 0 150px; border: 0; border-radius: 18px; background: #fbf7ff; box-shadow: inset 0 0 0 2px #efe6ff; padding: 10px; cursor: pointer; text-align: left; color: var(--text); font-weight: 800; }
+.starter:hover { box-shadow: inset 0 0 0 3px var(--lilac); transform: translateY(-2px); }
+.starter small { display: block; color: var(--dim); font-weight: 700; margin-top: 2px; }
+.starterswatch { display: flex; gap: 4px; margin-bottom: 6px; }
+.starterswatch i { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12); }

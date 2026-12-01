@@ -403,6 +403,17 @@ own pastel look (`studio.css`), over the same tools:
   undo, saving and their checks are theirs. One-click helpers: ✨ Make it cosy and 🌿 Detail the edges (the
   dresser's and detailer's five options as pictures to pick from), 📸 Keep a version and 🕘 Versions (a picture
   and a copy of the room and layout in the outbox, `studio/versions/`, to go back to).
+- **The art library in the tray** (Build's Library group): every built theme (a theme picker in the tray's head), its
+  props with their own pictures and categories; a prop dragged into a room is first added to the game's pieces by
+  the Library tool's own Add to game (`propToGame`: its piece file and colour ramps), once (the piece remembers its
+  source, `from`), then placed like any piece.
+- **The nature brush** (Build's Nature group, 🖌 Brush: flowers, ferns and saplings, stones, mushrooms): drag along a
+  floor and pieces from the set grow where you pass, spaced out, each its own size, way round and look; a stroke
+  is one undo.
+- **Room starters** (🏠 Starters): five styles (cosy cottage, old library, forest hut, night tower, neat and simple:
+  the dresser's woods, cloths, papers and metals and how full) dress the room from scratch five ways. In every
+  picker of dressings (starters, Make it cosy, Detail the edges) pointing at one shows it in the room itself, and
+  leaving puts the room back; a click keeps it. Make it cosy adds to what's there; a starter starts again.
 - **Check** (`plugins/checkup.js`): the room checker as a score with stars, the findings worth fixing first in
   plain words with numbered marks on the room, and a button each (✨ dress the wall, 💡 add a light: Build opens
   holding a light pool, 🧹 eraser, 👀 show me); "Full report…" opens the Check tool.
