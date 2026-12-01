@@ -36,6 +36,8 @@ import { NIGHTQUILL_MECHS, nightquillBoss } from './nightquill.js';
 import { ALDER_MECHS, alderBoss, alderDamage, stayWith, alderStoneFor } from './alder.js';
 // (the shared mechanics library: docs/mechanics.md)
 import { tickMechanics, mechDamage, mechGoal, mechJump, fixateTick, TRAINER_MECHS, trainerBoss, inLasting, inShadow } from './mechanics.js';
+// (fights made in Tengu Studio's Fight maker: mech 'made:<id>')
+import { madeBoss, madeId } from './fightmaker.js';
 import { MANOR_MECHS, MANOR_CHANNEL, manorSetup, tickManor, manorBoss, manorHitMul, manorKilled, turnPortrait, checkPortraits, portraitWant, CREST, FAMILY, shelveBook, carrying, BOOK_SIGNS } from './manor.js';
 import { AQUA_MECHS, AQUA_CHANNEL, aquaSetup, tickAqua, aquaBoss, aquaHitMul, aquaKilled, openClam, bellWords } from './aquarium.js';
 import { CARNIVAL_MECHS, CARNIVAL_CHANNEL, carnivalSetup, tickCarnival, carnivalBoss, carnivalHitMul, carnivalKilled } from './carnival.js';
@@ -1304,6 +1306,7 @@ function bossMove(world, m, up, dt) {
   if (NIGHTQUILL_MECHS.has(m.def.mech)) return nightquillBoss(world, m, up, dt);
   if (ALDER_MECHS.has(m.def.mech)) return alderBoss(world, m, up, dt);
   if (TRAINER_MECHS.has(m.def.mech)) return trainerBoss(world, m, up, dt);
+  if (madeId(m.def.mech)) return madeBoss(world, m, up, dt);
   if (MANOR_MECHS.has(m.def.mech)) return manorBoss(world, m, up, dt);
   if (AQUA_MECHS.has(m.def.mech)) return aquaBoss(world, m, up, dt);
   if (CARNIVAL_MECHS.has(m.def.mech)) return carnivalBoss(world, m, up, dt);

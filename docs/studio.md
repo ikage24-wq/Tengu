@@ -438,6 +438,30 @@ own pastel look (`studio.css`), over the same tools:
   with a look and a hello, saved as `$new` in `data/edits/npcs.js`, which `applyEdits` now adds; this map's people
   to find, rename, move or remove); the monster card's *comes back after* and *monsters per spot*; the *room sound*
   picker in the tray (the map's `amb`). Layouts now also keep a map's `npcs`, `amb` and `perSpawn`.
+- **Batch of 2026-12-01 (evening)**: *Gadgets and rules* in Build (a lever, a plate, a sign, a bridge; "when this,
+  then that" rules on each one's card: show or hide a bridge, bring monsters, say a line, play a sound, play a scene;
+  `src/world/gadgets.js`, drawn by `src/render/gadgets.js`; a shown bridge is a real ledge); *Ambience* in Build (the
+  art library's ambient effects, fireflies, falling leaves, mist..., looping over the room: added to the game's
+  effects on the first drop, drawn in the room's front pass); every place that plays a sound picks from *every game
+  sound*, grouped, with ▶ to hear it (`core/soundpick.js`; the full list with where each is used stays in Assets);
+  *Test hero* in Play (Brand new, First job, Mid game, End game in one click, or any job, level and gear: swapped in
+  where you stand). Workshop, Make things: the **Fight maker** (every mechanic in the library is a card; phases at
+  health marks with their callouts, each cast renamed with its own callout and wait; the cards keep the library's
+  fair cast times; ⚔ Fight it opens the blank boss room with a group, unsaved changes too; saved as
+  `data/fights/made/<id>.js`, given to a boss as `mech: 'made:<id>'` through `data/edits/mobs.js`, given back the
+  same way; `src/world/fightmaker.js`), the **Quest maker** (a chain to the chain standard: who gives it, the level,
+  each step a card of what to do from lists of the game's own monsters, drops, people and maps; rewards worked out:
+  what hunting those minutes pays, matched to the game's own side quests, capped at 80% of a level; warnings for
+  anything a player couldn't do; `$new` in `data/edits/quests.js`), the **Item maker** (a new drop or potion, priced
+  on the money scale, drawn the game's way or with another item's picture, `looksLike`; who drops it and how often;
+  `data/edits/items.js` and `mobs.js`), the **Monster card** (a monster's numbers on bars against its level's usual,
+  Fit one or all, its gold and drops; bosses shown without fits), **Dress-up** (the studio's hero big, standing,
+  walking and turned round, in any outfit piece and colour, hair, eyes, skin; Play shows the same). Look around:
+  the **Content web** (each band of five levels: its quests, people, maps and dungeon, the thin ones marked; and
+  this map's web: who stands here and their quests, who lives here and what they drop, which quests send players
+  here). The shared prices are in `core/makerkit.js`. Not built, on purpose: a close-up designer and a skill maker
+  (each boss's lettering and panel pattern and each job's moves are drawn for them alone; a designer could only
+  remix, which the boss and job rules forbid).
 - **The helper**: a Mochi who greets you, gives a first-time tour, tips on a click, and reacts (hops on a
   place, spins on undo, smiles on save; says what went wrong on an error). Sounds come from the game's own library
   (`assets/audio/rec`: furniture placed, pops, a chime, Mochi chirps).

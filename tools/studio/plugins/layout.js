@@ -16,7 +16,7 @@ import { dressLedges, ledgeArtCheck } from '../core/ledgeart.js';
 import { section, toggle, picker, button, buttons, note, facts, num, text, h } from '../core/ui.js';
 
 // What a layout is made of: the map's own fields the studio may change.
-const KEYS = ['width', 'height', 'groundY', 'terrain', 'platforms', 'ropes', 'portals', 'spawns', 'nodes', 'springs', 'lamps', 'objects', 'storySpots', 'npcs', 'amb', 'perSpawn'];
+const KEYS = ['width', 'height', 'groundY', 'terrain', 'platforms', 'ropes', 'portals', 'spawns', 'nodes', 'springs', 'lamps', 'objects', 'storySpots', 'npcs', 'amb', 'perSpawn', 'gadgets', 'rules'];
 // The kinds of thing you can pick (picked in ORDER: small things over big ones).
 const KINDS = {
   portals: { one: 'Door', many: 'Doors', col: '#ff8fc1' },

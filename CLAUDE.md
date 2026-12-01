@@ -827,6 +827,17 @@ than doing it by hand, use the hand way and fix or retire the tool.
   to get a fight near 1.5-2 minutes before the first live run (then confirm and tune its health on a live run,
   as "Fights are learnable and themed" says); `fightfilm <room>` to watch it; the human-dodge check for
   every cast.
+- **Drafting a new boss fight:** the Fight maker (Workshop) lays out a rotation from the mechanics library's cards
+  and fights it in the blank boss room at once; it's a draft to learn the shape from. A real boss's fight is still
+  its own code with its own themed mechanics and looks (boss fight rules); its Normal and Hard versions get the
+  pace tuner and the human-dodge check like any other.
+- **New quests, drops, monster numbers:** the Quest maker (a chain to the chain standard, rewards priced to match
+  the game's side quests), the Item maker (drops and potions on the money scale, who drops them) and the Monster card
+  (numbers against the level's usual): they write the data editor's overlays, undoable. Still run
+  `node tools/quest-audit.mjs` after adding quests, and the playthrough after a batch of them.
+- **What there is to do at a level:** the Content web (Workshop, Look around): thin level bands, and which quests
+  send players to a map. Read it before planning new content.
+- **Trying a change as different players:** Play's Test hero (any job, level and gear in one click).
 - **Cutscenes:** the Scenes tool (play from any step, edit in plain words); `storyboard <map> <scene>` to
   review its lines, faces and framing as a comic strip (a picture at every line, title card and cut-in, with
   its words); `scene <map> <scene> <secs>` to film it, and its moves are judged on that film.

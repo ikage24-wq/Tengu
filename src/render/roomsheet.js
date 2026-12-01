@@ -7,6 +7,8 @@
 // Every piece is painted once into a cached picture (render/bossart/kit.js piece; keyed by its settings,
 // never by time), so a dressed room costs a few picture draws a frame; its life (a sway, a flicker, dust)
 // only moves those pictures or draws a few soft dots. A room with no dressing costs nothing.
+import { drawMadeFx } from './madefx.js';
+import { MADE_FX } from '../data/fx/index.js';
 import { ROOMS } from '../data/rooms/index.js';
 import { PIECE_KINDS, paramsOf } from './roompieces/index.js';
 import { piece, drawPiece, rgba } from './bossart/kit.js';
@@ -208,6 +210,16 @@ export function drawRoomPass(ctx, map, cam, width, height, time, pass) {
     for (const L of roomLights(map, time)) if (L.kind === 'shaft') drawShaft(ctx, L, time);
     ctx.restore();
     for (const L of sh.life ?? []) if (!L.hidden && !L._off && L.kind === 'motes' && L.x + L.w > x0 && L.x < x1) drawMotes(ctx, L, time);
+    // (an ambient effect from the art library looping over the room: fireflies, falling leaves, mist... `fx` is a game
+    // effect, data/fx; it plays on the room's own clock, so it costs only its own drawing)
+    for (const L of sh.life ?? []) {
+      if (L.hidden || L._off || L.kind !== 'ambient' || !MADE_FX[L.fx]) continue;
+      const dur = MADE_FX[L.fx].dur ?? 4;
+      ctx.save();
+      ctx.globalAlpha *= L.k ?? 1;
+      drawMadeFx(ctx, { id: L.fx, t: ((time + (L.phase ?? 0)) % dur + dur) % dur }, L.x, L.y);
+      ctx.restore();
+    }
   }
   ctx.restore();
 }

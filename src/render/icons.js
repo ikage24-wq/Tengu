@@ -161,6 +161,8 @@ function itemShapes(def, variant = null) {
     }
   }
   if (ITEM_ART[def.id]) return ITEM_ART[def.id]();
+  // (an item made in the studio's Item maker drawn with another's picture: `looksLike`)
+  if (def.looksLike && ITEM_ART[def.looksLike]) return ITEM_ART[def.looksLike]();
   // A Mochi sweet: the sweet itself, as a Mochi holds it (render/mochi-sweets.js).
   if (def.mochiSweet) return sweetIcon(def.mochiSweet);
   if (def.effect?.returnTown) return [R(3, 3, 10, 11, '#fff4e0'), R(2, 2, 12, 2, '#e6c9a0'), R(2, 13, 12, 2, '#e6c9a0'), R(6, 6, 4, 5, c), R(5, 6, 6, 1, d)];
@@ -190,7 +192,7 @@ export function itemIcon(id, variant = null) {
   const def = ITEMS[id];
   const look = def.type === 'cash' && def.skin ? ITEMS[def.skin] : def;
   const fine = look.design === 'job' || look.design === 'jewel' || wornIcon(look);
-  const art = def.type !== 'cash' ? ITEM_ART[id] : def.skin && ITEM_ART[def.skin];
+  const art = def.type !== 'cash' ? ITEM_ART[id] ?? (def.looksLike && ITEM_ART[def.looksLike]) : def.skin && ITEM_ART[def.skin];
   const detail = art ? { res: id.startsWith('fish_') ? 4 : 3, soft: 'cel', crisp: true, ink: 'dark' } : fine || def.mochiSweet ? { res: def.mochiSweet ? 4 : 2, soft: 'cel' } : {};
   const gear = gearLike(look);
   return sprite(`icon|${id}|${variant}`, () => ({ w: 16, h: 16, shapes: gear ? itemShapes(def, variant).map(lifted) : itemShapes(def, variant), ...detail }));

@@ -17,16 +17,20 @@ import { THEMES, PACKS } from '../../../src/data/library/index.js';
 import { MADE } from '../../../src/data/pieces/index.js';
 import { themeList, itemsOf, paletteOf } from '../core/library.js';
 import { usePalette, propThumb } from '../core/librarydraw.js';
-import { libraryFolders, loadTheme, propToGame } from '../core/libraryio.js';
+import { libraryFolders, loadTheme, propToGame, fxToGame } from '../core/libraryio.js';
+import { drawFx } from '../core/librarydraw.js';
+import { MADE_FX } from '../../../src/data/fx/index.js';
 import { floorUnder } from '../core/easy.js';
 import { NPCS } from '../../../src/data/npcs.js';
 import { NPC_EDITS } from '../../../src/data/edits/npcs.js';
 import { lit } from '../core/jsfile.js';
+import { GADGET_PARTS, gadgetIcon, placeGadget, gadgetAt, gadgetCard, drawGadgetMarks } from './gadgetkit.js';
 
 const CATS = [
   { id: 'props', name: 'Props', layer: 'room', subs: ['Furniture', 'Story', 'Structure', 'Floor', 'Made'] },
   { id: 'library', name: 'Library', layer: 'room' },
   { id: 'lights', name: 'Lights', layer: 'room' },
+  { id: 'ambience', name: 'Ambience', layer: 'room' },
   { id: 'nature', name: 'Nature', layer: 'room' },
   { id: 'front', name: 'Front', layer: 'room' },
   { id: 'kits', name: 'Kits', layer: 'room' },
@@ -36,6 +40,7 @@ const CATS = [
   { id: 'monsters', name: 'Monsters', layer: 'layout' },
   { id: 'people', name: 'People', layer: 'layout' },
   { id: 'spots', name: 'Spots', layer: 'layout' },
+  { id: 'gadgets', name: 'Gadgets', layer: 'layout' },
   { id: 'scenes', name: 'Scenes', layer: 'none' },
   { id: 'eraser', name: 'Eraser', layer: 'both' },
 ];
@@ -233,9 +238,9 @@ export default {
     }
   },
   catPic(id) {
-    const map = { people: 'person', props: 'shelf', library: 'clay_pot', lights: 'lantern', nature: 'fern', front: 'fgdrape', kits: null, floors: 'platforms', climb: 'ladder', doors: 'portals', spots: 'nodes', scenes: null, eraser: 'eraser' };
+    const map = { ambience: 'motes', people: 'person', props: 'shelf', library: 'clay_pot', lights: 'lantern', nature: 'fern', front: 'fgdrape', kits: null, floors: 'platforms', climb: 'ladder', doors: 'portals', spots: 'nodes', scenes: null, eraser: 'eraser' };
     const k = map[id];
-    const big = k && PIECE_KINDS[k] ? this.pieceThumb(k) : iconThumb(k ?? 'x');
+    const big = id === 'gadgets' ? gadgetIcon('lever') : k && PIECE_KINDS[k] ? this.pieceThumb(k) : iconThumb(k ?? 'x');
     const c = canvasOf(34, 28);
     c.getContext('2d').drawImage(big, 0, 0, 34, 28);
     if (id === 'scenes') {
@@ -349,6 +354,65 @@ export default {
     this.libBusy = false;
     if (this.cat === 'library') this.tray(S);
   },
+  async ambLoad(S) {
+    if (this.ambBusy) return;
+    this.ambBusy = true;
+    try {
+      const r = await loadTheme('_effects', { gen: false });
+      this.ambient = itemsOf(r.th).fx.filter((f) => (f.group ?? f.cat) === 'ambient');
+    } catch (e) {
+      S.log(`The ambient effects didn't load: ${e.message}`, 'warn');
+      this.ambient = [];
+    }
+    this.ambBusy = false;
+    if (this.cat === 'ambience') this.tray(S);
+  },
+  ambInGame(f) {
+    return Object.values(MADE_FX).find((m) => m?.from?.id === f.id)?.id ?? null;
+  },
+  ambThumb(f) {
+    const key = 'amb:' + f.id;
+    if (thumbs.has(key)) return thumbs.get(key);
+    const c = canvasOf();
+    const g = c.getContext('2d');
+    g.fillStyle = '#3a2c4c';
+    g.fillRect(0, 0, 86, 70);
+    try {
+      g.save();
+      g.translate(43, 35);
+      g.scale(0.14, 0.14);
+      drawFx(g, f, (f.dur ?? 4) * 0.5, 0, 0);
+      g.restore();
+    } catch {
+      // (an effect that can't be drawn small keeps a plain card)
+    }
+    thumbs.set(key, c);
+    return c;
+  },
+  // An ambient effect into the room: added to the game's effects the first time (the Library tool's own Add to game),
+  // then looped over the room as part of its life.
+  async dropAmbient(S, held, L) {
+    const f = this.ambient?.find((q) => q.id === held.id);
+    if (!f) return;
+    let id = this.ambInGame(f);
+    if (!id) {
+      S.easy?.say(`Adding "${f.name ?? f.id}" to the game's effects…`, { ms: 2000 });
+      const r = await fxToGame(S, { fx: f, theme: '_effects', themeName: 'Shared effects' });
+      if (!r.ok) return S.log(`Couldn't add it to the game: ${r.why}`, 'err');
+      id = r.id;
+    }
+    const room = this.room(S);
+    if (!room.sheet(S)) room.start(S);
+    let made = null;
+    room.edit(S, `Ambience: ${f.name ?? f.id}`, (sh) => {
+      made = { id: `amb_${id}_${(sh.life ?? []).length + 1}`, kind: 'ambient', fx: id, x: Math.round(L.x), y: Math.round(L.y), k: 0.9 };
+      (sh.life ??= []).push(made);
+    });
+    room.sel = [room.findById(S, made.id)].filter(Boolean);
+    S.easy?.say(`${f.name ?? f.id} drifts over the room now. Turn on Animate (View) to watch it.`, { mood: 'happy', ms: 3500 });
+    this.card(S);
+    S.redraw();
+  },
   libInGame(p) {
     return Object.values(MADE).find((m) => m?.from?.id === p.id && m.from.theme === this.libTheme && !m.from.variantOf)?.id ?? null;
   },
@@ -403,6 +467,18 @@ export default {
         for (const id of ids) out.push({ kind: 'spawn', id, label: MOBS[id].name, hint: `level ${MOBS[id].level ?? '?'}${here.has(id) ? ', already lives here' : ''}`, pic: () => this.monsterPic(S, id), sub: here.has(id) ? 'Lives here' : 'Others' });
         break;
       }
+      case 'ambience': {
+        // (the art library's ambient effects: fireflies, falling leaves, mist... looping over the room)
+        if (!this.ambient) {
+          this.ambLoad(S);
+          break;
+        }
+        for (const f of this.ambient) out.push({ kind: 'ambient', id: f.id, label: f.name ?? f.id, hint: `loops over the room${this.ambInGame(f) ? ' (in the game)' : ''}`, pic: () => this.ambThumb(f) });
+        break;
+      }
+      case 'gadgets':
+        for (const [id, label, hint] of GADGET_PARTS) out.push({ kind: 'gadget', id, label, hint, pic: () => gadgetIcon(id) });
+        break;
       case 'people': {
         out.push({ kind: 'person', id: 'new', label: 'New townsperson', hint: 'a new person with a look and a hello of their own: name them on their card', pic: () => iconThumb('person') });
         for (const n of S.map.npcs ?? []) out.push({ kind: 'personhere', id: n.id, label: NPCS[n.id]?.name ?? n.id, hint: `${NPCS[n.id]?.title ?? ''}: stands here (click to find them)`, pic: () => iconThumb('person'), sub: 'In this map' });
@@ -602,7 +678,13 @@ export default {
       }
       return { x: Math.round(x), y: ny, ok, why: ok ? (needs ? 'Sits on the floor' : 'Goes here') : 'It needs a floor under it', box: [x - w / 2, ny - hh, x + w / 2, ny] };
     }
+    if (held.kind === 'ambient') return { x: Math.round(x), y: Math.round(y), ok: true, why: 'Loops over the room from here' };
     if (held.kind === 'light' || held.kind === 'kit') return { x: Math.round(x), y: Math.round(y), ok: true, why: held.kind === 'kit' ? 'The whole kit goes here' : 'Lights go anywhere' };
+    if (held.kind === 'gadget') {
+      if (held.id === 'bridge' || held.id === 'clear') return { x: Math.round(x), y: Math.round(y), ok: true, why: held.id === 'bridge' ? 'A bridge here (hidden until a rule shows it)' : 'A rule for the whole room' };
+      const fy = shift ? y : lay.floorAt(S, x, y);
+      return { x: Math.round(x), y: Math.round(fy ?? y), ok: fy != null, why: fy != null ? 'Stands on the floor' : 'Needs a floor under it' };
+    }
     if (held.kind === 'person' || held.kind === 'spawn' || ['portals', 'nodes', 'springs'].includes(held.id)) {
       const fy = shift ? y : lay.floorAt(S, x, y);
       return { x: Math.round(x), y: Math.round(fy ?? y), ok: fy != null, why: fy != null ? 'Stands on the floor' : 'Needs a floor under it' };
@@ -689,11 +771,25 @@ export default {
     const room = this.room(S);
     const lay = this.layout(S);
     if (['piece', 'light', 'kit'].includes(held.kind) && !room.sheet(S)) room.start(S);
+    if (held.kind === 'ambient') {
+      this.dropAmbient(S, held, L);
+      return true;
+    }
     if (held.kind === 'personhere') {
       const n = (S.map.npcs ?? []).find((q) => q.id === held.id);
       if (n) S.centerOn(n.x, (S.map.groundY ?? 300) - 40);
       this.selNpc = held.id;
       this.card(S);
+      return true;
+    }
+    if (held.kind === 'gadget') {
+      const made = placeGadget(S, lay, held.id, L.x, L.y);
+      this.selGadget = made.gadget ?? null;
+      this.selRule = made.rule ?? null;
+      S.easy?.sound('place');
+      S.easy?.say(held.id === 'bridge' ? 'A bridge! Now put a lever or plate down: it shows the bridge by itself.' : held.id === 'clear' ? 'Say what happens when the room is clear, on its card.' : 'Placed! Its card says what it does: change it any way you like.', { ms: 4000, mood: 'hop' });
+      this.card(S);
+      S.redraw();
       return true;
     }
     if (held.kind === 'person') this.addPerson(S, L.x);
@@ -800,6 +896,18 @@ export default {
         return true;
       }
       // (a person first, then a room piece, then a layout thing, else start a box round pieces)
+      const gad = gadgetAt(S, e.x, e.y);
+      this.selGadget = gad?.id ?? null;
+      this.selRule = null;
+      if (gad) {
+        room.sel = [];
+        lay.sel = null;
+        this.selNpc = null;
+        S.easy?.sound('pick');
+        this.card(S);
+        S.redraw();
+        return true;
+      }
       const npc = this.npcAt(S, e.x, e.y);
       this.selNpc = npc?.id ?? null;
       if (npc) {
@@ -887,6 +995,7 @@ export default {
     // (the layout's marks when you're working with floors, doors, monsters...; the room's always)
     if (cat.layer === 'layout' || lay.sel) lay.overlay(this.as(S, 'layout'), g);
     room.overlay(this.as(S, 'room'), g);
+    if (S.map.gadgets?.length || this.cat === 'gadgets') drawGadgetMarks(S, g, this.selGadget);
     const px = g.px;
     // the brush: a soft circle on the floor where it would paint
     if (this.cat === 'nature' && this.brush && this.at && !this.held) {
@@ -1015,7 +1124,7 @@ export default {
     if (S.open !== 'build') return;
     const room = this.room(S);
     const lay = this.layout(S);
-    const sig = room.sel.map((o) => o.id).join(',') + '|' + (lay.sel ? lay.sel.kind + lay.sel.i : '') + '|' + (this.selNpc ?? '');
+    const sig = room.sel.map((o) => o.id).join(',') + '|' + (lay.sel ? lay.sel.kind + lay.sel.i : '') + '|' + (this.selNpc ?? '') + '|' + (this.selGadget ?? this.selRule ?? '') + '|' + JSON.stringify(S.map.rules ?? []).length + (S.map.gadgets ?? []).length;
     if (sig !== this.cardSig) this.card(S);
   },
   card(S) {
@@ -1024,7 +1133,7 @@ export default {
     host.querySelector('.piececard')?.remove();
     const room = this.room(S);
     const lay = this.layout(S);
-    this.cardSig = room.sel.map((o) => o.id).join(',') + '|' + (lay.sel ? lay.sel.kind + lay.sel.i : '') + '|' + (this.selNpc ?? '');
+    this.cardSig = room.sel.map((o) => o.id).join(',') + '|' + (lay.sel ? lay.sel.kind + lay.sel.i : '') + '|' + (this.selNpc ?? '') + '|' + (this.selGadget ?? this.selRule ?? '') + '|' + JSON.stringify(S.map.rules ?? []).length + (S.map.gadgets ?? []).length;
     if (S.open !== 'build' || S.mode !== 'edit') return;
     let el = null;
     const close = () => {
@@ -1035,6 +1144,14 @@ export default {
     };
     const head = (title) => h('h4', {}, title, h('span', { class: 'x', title: 'Let go (Esc)', onClick: close }, '✕'));
     const more = (tool) => button('More…', () => (S.easy?.workshop(true), S.openPanel(tool)), { title: 'Every setting, in the Workshop' });
+    if (this.selGadget || this.selRule) {
+      const stillThere = this.selRule ? (S.map.rules ?? []).some((r) => r.id === this.selRule) : (S.map.gadgets ?? []).some((q) => q.id === this.selGadget);
+      if (stillThere) {
+        host.append(gadgetCard(S, lay, this.selGadget, { ruleId: this.selRule, close: () => ((this.selGadget = this.selRule = null), this.card(S), S.redraw()), remove: () => ((this.selGadget = this.selRule = null), S.easy?.sound('remove'), this.card(S), S.redraw()) }));
+        return;
+      }
+      this.selGadget = this.selRule = null;
+    }
     if (this.selNpc && NPCS[this.selNpc]) {
       const id = this.selNpc;
       const n = NPCS[id];
@@ -1102,10 +1219,10 @@ export default {
         el = h('div', { class: 'piececard' }, kids);
       } else {
         const kind = o.kind;
-        const kids = [head(LIGHTS.find((l) => l[0] === kind)?.[1] ?? kind)];
+        const kids = [head(kind === 'ambient' ? `Ambience: ${MADE_FX[o.fx]?.name ?? o.fx}` : LIGHTS.find((l) => l[0] === kind)?.[1] ?? kind)];
         kids.push(slider('Strength', { min: 0, max: 1, step: 0.01, get: () => o.k ?? 0.3, set: (v) => room.set(S, o, { k: v }, 'Strength', `${o.id}:k`), fmt: (v) => `${Math.round(v * 100)}%` }));
         if (kind === 'pool') kids.push(slider('Reach', { min: 20, max: 500, step: 1, get: () => o.r ?? 90, set: (v) => room.set(S, o, { r: v }, 'Reach', `${o.id}:r`), fmt: (v) => String(v) }));
-        if (kind !== 'motes') kids.push(h('div', { class: 'row' }, h('span', { class: 'lab' }, 'Colour'), h('div', { class: 'swatches' }, ['#ffc878', '#ffe6a0', '#ffb3d4', '#b9f0d8', '#c8d4ff', '#d8d4ff', '#140c1c'].map((c) => h('i', { class: o.c === c ? 'on' : '', style: { background: c }, onClick: () => (room.set(S, o, { c }, 'Colour'), this.card(S)) })))));
+        if (kind !== 'motes' && kind !== 'ambient') kids.push(h('div', { class: 'row' }, h('span', { class: 'lab' }, 'Colour'), h('div', { class: 'swatches' }, ['#ffc878', '#ffe6a0', '#ffb3d4', '#b9f0d8', '#c8d4ff', '#d8d4ff', '#140c1c'].map((c) => h('i', { class: o.c === c ? 'on' : '', style: { background: c }, onClick: () => (room.set(S, o, { c }, 'Colour'), this.card(S)) })))));
         kids.push(buttons(button('Copy', () => (room.duplicate(S), this.card(S))), button('Remove', () => this.removePicked(S), { kind: 'danger' }), more('room')));
         el = h('div', { class: 'piececard' }, kids);
       }

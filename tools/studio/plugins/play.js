@@ -5,6 +5,18 @@ import { section, toggle, slider, button, buttons, note, facts, h } from '../cor
 import { playScene } from '../../../src/world/story.js';
 import { SCENES } from '../../../src/data/story.js';
 import { pilotInput } from '../core/pilot.js';
+import { balanceChar, BALANCE_JOBS } from '../../balance.mjs';
+import { makeBotCharacter } from '../../../src/world/bots.js';
+import { computeStats } from '../../../src/core/stats.js';
+import { JOBS } from '../../../src/data/jobs.js';
+
+// One-click test heroes: where a player would be at each stage of the game (docs/studio.md "Test heroes").
+const STAGES = [
+  ['🌱', 'Brand new', 1, 'novice'],
+  ['🌿', 'First job', 10],
+  ['🌳', 'Mid game', 30],
+  ['⭐', 'End game', 50],
+];
 
 export default {
   id: 'play',
@@ -19,7 +31,7 @@ export default {
     const run = w.dungeon;
     const bossScenes = run ? w.mobs.filter((m) => m.def.boss && SCENES[`${run.id}_${m.def.mech}`]).map((m) => [m, `${run.id}_${m.def.mech}`]) : [];
     el.append(
-      section('Play', [
+      ...[section('Play', [
         note('While you play, the game has your keys (arrows, Space, Z, Q W E…). Alt+click in the view while editing puts you there.'),
         toggle('Untouchable', () => Boolean(w.god), (v) => (w.god = v)),
         toggle('Autopilot: the hero plays the dungeon by itself (fights, dodges, does each room, leaves)', () => Boolean(S.autopilot), (v) => (S.autopilot = v ? (world) => pilotInput(world) : null)),
@@ -54,11 +66,53 @@ export default {
             ),
           ])
         : null,
+      this.heroSection(S, w),
       section('This room', [
         facts([['You', `${Math.round(w.body.x)}, ${Math.round(w.body.y)}`], run ? ['Run', `${run.id}${run.room?.cleared ? ' (room cleared)' : ''}`] : null]),
         buttons(button('Start this room over', () => S.goTo(S.map.id, { keepView: true }))),
-      ]),
+      ])].filter(Boolean),
     );
+  },
+  // ---- test heroes: a job, a level and gear, swapped in where you stand ----
+  heroSection(S, w) {
+    this.job ??= BALANCE_JOBS.includes(w.char.job) ? w.char.job : 'tidemage';
+    this.level ??= w.char.level;
+    this.gear ??= 'ladder';
+    const job = h('select', {}, ...BALANCE_JOBS.map((j) => h('option', { value: j, selected: this.job === j }, JOBS[j]?.name ?? j)));
+    job.addEventListener('change', () => (this.job = job.value));
+    const gear = h('select', { title: 'What they wear' }, h('option', { value: 'ladder', selected: this.gear === 'ladder' }, 'Their level’s best weapon, every skill maxed'), h('option', { value: 'player', selected: this.gear === 'player' }, 'Like a real player (gear and outfits)'));
+    gear.addEventListener('change', () => (this.gear = gear.value));
+    return section('Test hero', [
+      h('div', { class: 'stagepick' }, ...STAGES.map(([icon, label, lv, as]) => button(`${icon} ${label}`, () => this.swapHero(S, as ?? this.job, lv), { title: `Lv ${lv}${as ? ' Novice' : ''}` }))),
+      h('div', { class: 'row' }, h('span', { class: 'lab' }, 'Job'), job),
+      slider('Level', { min: 1, max: 50, step: 1, get: () => this.level, set: (v) => (this.level = v) }),
+      h('div', { class: 'row' }, gear),
+      buttons(button('Swap the hero in', () => this.swapHero(S, this.job, this.level), { kind: 'main' })),
+      facts([['Now', `Lv ${w.char.level} ${JOBS[w.char.job]?.name ?? w.char.job}`], ['Attack', String(Math.round(Math.max(w.stats.watk ?? 0, w.stats.matk ?? 0)))], ['Health', String(Math.round(w.stats.maxHp))]]),
+    ]);
+  },
+  swapHero(S, job, level) {
+    const w = S.game.world;
+    let c;
+    if (job === 'novice') c = makeBotCharacter(Math.random, { name: 'Studio', pro: false, level: 1, jobs: [] });
+    else if (this.gear === 'player') c = makeBotCharacter(Math.random, { name: 'Studio', pro: true, level, jobs: [job] });
+    else c = balanceChar(job, level);
+    c.name = 'Studio';
+    c.mapId = w.char.mapId;
+    // (the look stays: a new hero in the same face, so pictures match)
+    c.appearance = w.char.appearance ?? c.appearance;
+    w.char = c;
+    w.stats = computeStats(c, 0);
+    c.hp = w.stats.maxHp;
+    c.mp = w.stats.maxMp;
+    Object.assign(w, { valor: 0, momentum: 0, shadow: 0, spirit: 0, ki: 0, tails: 0, rage: 0, faith: 0, attackTimer: 0, lockTimer: 0, dead: false });
+    this.level = c.level;
+    if (job !== 'novice') this.job = job;
+    S.easy?.sound('place');
+    S.easy?.say(`Now a Lv ${c.level} ${JOBS[c.job]?.name ?? c.job}. Press Play to try them.`, { mood: 'hop', ms: 2600 });
+    S.log(`The hero is a Lv ${c.level} ${JOBS[c.job]?.name ?? c.job} now.`, 'ok');
+    S.refreshPanel();
+    S.redraw();
   },
   onPointerAlways(S, e) {
     if (e.type !== 'down' || !e.alt) return false;

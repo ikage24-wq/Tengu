@@ -23,6 +23,12 @@ import anim from './anim.js';
 import fx from './fx.js';
 import scene from './scene.js';
 import fight from './fight.js';
+import fightmaker from './fightmaker.js';
+import questmaker from './questmaker.js';
+import itemmaker from './itemmaker.js';
+import monstercard from './monstercard.js';
+import dressup from './dressup.js';
+import contentweb from './contentweb.js';
 import mochilab from './mochilab.js';
 import data from './data.js';
 import audit from './audit.js';
@@ -41,4 +47,4 @@ import build from './build.js';
 import checkup from './checkup.js';
 import scenemaker from './scenemaker.js';
 
-export const PLUGINS = [build, checkup, scenemaker, world, atlas, xray, play, playtests, screens, assets, room, layout, tasks, mapgen, art, library, palette, anim, fx, scene, fight, mochilab, data, check, stuck, balance, audit, rules, texts, notes, review, newmap, dungeons, capture, compare];
+export const PLUGINS = [build, checkup, scenemaker, world, atlas, xray, play, playtests, screens, assets, room, layout, tasks, mapgen, art, library, palette, anim, fx, scene, fight, fightmaker, questmaker, itemmaker, monstercard, dressup, contentweb, mochilab, data, check, stuck, balance, audit, rules, texts, notes, review, newmap, dungeons, capture, compare];

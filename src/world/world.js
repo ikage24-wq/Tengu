@@ -67,6 +67,7 @@ import { DISH_BY_ID } from '../data/cooking.js';
 import { serveFeast } from './coop-life.js';
 import { onStoryMap, tickStory, storyLock, spawnAllowed } from './story.js';
 import { tickStorySpots } from './storyspots.js';
+import { tickGadgets, useGadget } from './gadgets.js';
 import { madeFxSounds } from './madefx.js';
 
 const INVULN = 1.2;
@@ -484,6 +485,8 @@ function interact(world) {
   const b = world.body;
   if (!b.onGround) return false;
   if (world.dungeon && dungeonInteract(world)) return true;
+  // (a lever or a sign in the room: world/gadgets.js)
+  if (useGadget(world)) return true;
   const portal = world.map.portals.find((p) => !p.hidden && Math.abs(p.x - b.x) < PORTAL_RANGE && Math.abs(p.y - b.y) < 6);
   // A dungeon door sends you to its warden to form a group; a sealed exit waits for the room.
   if (portal?.dungeon && !world.dungeon) {
@@ -863,6 +866,8 @@ export function updateWorld(world, dt, input) {
   tickFawnelle(world, dt);
   // Story spots: a scene plays when you walk into its spot (world/storyspots.js, made in the studio).
   tickStorySpots(world);
+  // Gadgets and room rules: plates, a room cleared, "when this, then that" (world/gadgets.js, made in the studio).
+  tickGadgets(world);
   world.attackTimer = Math.max(0, world.attackTimer - dt);
   world.lockTimer = Math.max(0, (world.lockTimer ?? 0) - dt);
   world.invuln = Math.max(0, world.invuln - dt);

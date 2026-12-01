@@ -5084,6 +5084,8 @@ function ledgeReach(map, p, style) {
 
 function drawLedges(ctx, t, theme, map, cam, width, height, time) {
   for (const [pi, p] of map.platforms.entries()) {
+    // (a gadget's bridge draws itself, the same in every room: render/gadgets.js)
+    if (p.gadget) continue;
     const x = p.x + (p.drift ? driftOffset(p, map.clock ?? 0) : 0) - cam.x;
     const y = p.y - cam.y;
     // (A drifting ledge across its whole ride: a carousel pony's canopy spans it.)

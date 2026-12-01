@@ -1,5 +1,6 @@
 // Draws one frame of the world: scenery, NPCs, loot, monsters, the player, effects, and numbers.
 
+import { drawGadgets } from './gadgets.js';
 import { lapStart, lap } from '../core/frametimes.js';
 import { WEATHER_WIND } from './terrain.js';
 import { HALL, showShot } from '../world/mochi-show.js';
@@ -759,6 +760,8 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
     const owner = world.map.guestOf ?? world.char;
     drawFurniture(ctx, world.map, owner.garden?.placed, cam, VIEW_W, time, owner);
   }
+  // Levers, plates, signs and bridges made in the studio (render/gadgets.js): over the room's own art, under the people.
+  drawGadgets(ctx, world, cam, time);
   drawFawnelleBody(ctx, world, cam, time);
   drawTownsfolk(ctx, world.map, cam, VIEW_W, time, botsIn(world.bots, world.map.id), world.hoverBot, world.body);
   drawNpcs(ctx, world, cam, time);
