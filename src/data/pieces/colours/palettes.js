@@ -15,4 +15,12 @@ export const PALETTE_EDITS = {
   beach_bark: ["#d3cdc2", "#b6a593", "#9a7a62", "#634b42", "#302321"],
   beach_frond: ["#e7ebd2", "#c8d997", "#a2cc58", "#859934", "#494a22"],
   beach_sea: ["#b6e1d9", "#78d3cc", "#36c4c8", "#276f80", "#182d39"],
+  cherry_hills_cherry_pink: ["#f0c7d0", "#e981a4", "#e93583", "#ad1a72", "#501642"],
+  cherry_hills_cherry_bark: ["#c4b3ab", "#a9857a", "#855851", "#4e3233", "#302124"],
+  cherry_hills_cherry_pale: ["#f5e5e6", "#e8b5bc", "#dc748d", "#c2386f", "#6d2c51"],
+  cherry_hills_cherry_grass: ["#e8edde", "#c2d7a8", "#96c46e", "#5d9843", "#304f2b"],
+  flower_fields_flowers_leaf: ["#b8d3b0", "#82bf79", "#4aa446", "#2f6536", "#1d3424"],
+  flower_fields_flowers_wood: ["#e5dfd2", "#ceba9c", "#b98f64", "#865841", "#412a25"],
+  flower_fields_flowers_pink: ["#f7e3e7", "#f0adc0", "#ec6498", "#d72386", "#77225f"],
+  flower_fields_flowers_grass: ["#eef4e7", "#cee4b9", "#9ed47d", "#5db643", "#346732"],
 };

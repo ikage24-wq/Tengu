@@ -1,0 +1,31 @@
+// Kuro's practice dummy: a sack stuffed with your Mochi fluff (it pokes out of the seams), tied to a post, a cooking
+// pot jammed on for a helmet (the Practice Field). Painted by render/roompieces/made.js.
+export default {
+  id: "dummy_pot_1",
+  name: "Practice dummy",
+  cat: "Outdoor",
+  tags: ["dummy", "training", "dojo", "kuro", "pot"],
+  season: "all",
+  size: [30, 58],
+  rests: "floor",
+  layer: "mid",
+  hint: "A sack dummy with a pot for a helmet",
+  main: "beach_cloth",
+  light: -115,
+  contact: { w: 24, a: 0.25 },
+  shapes: [
+    { id: "s1", name: "Post", type: "path", pts: [[-2, 0], [-1.8, -44], [1.8, -44], [2, 0]], sharp: [0, 1, 2, 3], ramp: "beach_wood", tone: 2, shade: 0.5, rim: 0.4, texture: "grain", seed: 7, cast: 0.3 },
+    { id: "s2", name: "Arm bar", type: "path", pts: [[-14, -32], [14, -32], [14, -28.5], [-14, -28.5]], sharp: [0, 1, 2, 3], ramp: "beach_wood", tone: 1.8, shade: 0.5, rim: 0.4, texture: "grain", seed: 9 },
+    { id: "s3", name: "Sack", type: "path", pts: [[-9, -12], [-11, -24], [-9, -36], [0, -39], [9, -36], [11, -24], [9, -12], [0, -9]], ramp: "beach_cloth", tone: 1.3, shade: 0.55, rim: 0.4, texture: "weave", seed: 14, cast: 0.3 },
+    { id: "s4", name: "Stitch", type: "line", pts: [[-6, -20], [-1, -24], [4, -22]], ramp: "beach_wood", tone: 2.6, w: 0.7 },
+    { id: "s5", name: "Fluff", type: "ellipse", e: { cx: 7.5, cy: -18, rx: 3.2, ry: 2.6 }, ramp: "beach_shell", tone: 0.7, shade: 0.4, rim: 0.5, gloss: 0.15 },
+    { id: "s6", name: "Fluff", type: "ellipse", e: { cx: -8, cy: -30, rx: 2.6, ry: 2.2 }, ramp: "beach_shell", tone: 0.75, shade: 0.4, rim: 0.5, gloss: 0.15 },
+    { id: "s7", name: "Rope", type: "line", pts: [[-9.5, -26], [0, -25], [9.5, -26]], ramp: "beach_sand", tone: 1.8, w: 1 },
+    { id: "s8", name: "Head", type: "ellipse", e: { cx: 0, cy: -44, rx: 7.5, ry: 6.5 }, ramp: "beach_cloth", tone: 1.2, shade: 0.5, rim: 0.4, texture: "weave", seed: 3 },
+    { id: "s9", name: "Pot", type: "path", pts: [[-9, -46], [-8.5, -53], [-6, -55], [6, -55], [8.5, -53], [9, -46]], sharp: [0, 5], ramp: "beach_rock", tone: 1.6, shade: 0.5, rim: 0.5, gloss: 0.4, cast: 0.3 },
+    { id: "s10", name: "Pot rim", type: "path", pts: [[-10.5, -45], [10.5, -45], [10.5, -47], [-10.5, -47]], sharp: [0, 1, 2, 3], ramp: "beach_rock", tone: 2, shade: 0.4, rim: 0.4 },
+    { id: "s11", name: "Handle", type: "path", pts: [[10.5, -46.5], [16, -47.5], [16.5, -45.5], [10.5, -45]], sharp: [0, 3], ramp: "beach_rock", tone: 2.2, shade: 0.4, rim: 0.4 },
+    { id: "s12", name: "Painted eye", type: "line", pts: [[-3.5, -43.5], [-1.8, -42.5]], ramp: "beach_wood", tone: 2.8, w: 0.8 },
+    { id: "s13", name: "Painted eye", type: "line", pts: [[1.8, -42.5], [3.5, -43.5]], ramp: "beach_wood", tone: 2.8, w: 0.8 },
+  ],
+};

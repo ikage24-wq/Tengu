@@ -130,8 +130,8 @@ export const NODES = {
   ],
   trainfield: [
     { ...SPOT.herb(1, 'clover'), x: 170, y: 480 },
-    { ...SPOT.fiber(1), x: 420, y: 480 },
-    { ...SPOT.wood(1), x: 1410, y: 480 },
+    { ...SPOT.fiber(1), x: 290, y: 480 },
+    { ...SPOT.wood(1), x: 860, y: 480 },
   ],
   // The Hollow Gate (remade 2026-11-18): silk moss on the open ground between Bramble's house and his
   // post, chanterelles and (at night) duskcaps on the top of the root arch, well apart.
