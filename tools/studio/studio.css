@@ -556,3 +556,6 @@ textarea.plain { font: inherit; font-weight: 600; line-height: 1.35; }
 .cw-head { font-weight: 900; color: var(--accent-d); margin: 8px 0 3px; }
 .cw-node { font-size: 12px; padding: 2px 0 2px 8px; border-left: 3px solid var(--line); margin: 2px 0; }
 .cw-sub { color: var(--dim); }
+.fm-chip.unfair { background: linear-gradient(#ffd0d8, #ff9aac); box-shadow: 0 2px 0 #e0506f; } .fm-chip.unfair::after { content: '!'; position: absolute; right: 4px; top: 2px; font-weight: 900; color: #c0284a; }
+.cw-ideas { margin-top: 4px; display: flex; flex-direction: column; gap: 3px; }
+.cw-idea { font-size: 11px; background: #fffbea; border-radius: 9px; padding: 4px 7px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; box-shadow: 0 1px 0 #f2dc9a; }

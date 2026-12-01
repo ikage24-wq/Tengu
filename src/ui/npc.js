@@ -9,7 +9,7 @@ import { QUESTS } from '../data/quests.js';
 import { ITEMS } from '../data/items.js';
 import { MOBS } from '../data/mobs.js';
 import { JOBS, nextJobs, FAMILY_STATS } from '../data/jobs.js';
-import { questState, acceptQuest, completeQuest, objectiveProgress, objectiveText, rewardId, objectiveHint, waitingToTalk, today, questsOf } from '../core/quests.js';
+import { questState, acceptQuest, completeQuest, objectiveProgress, objectiveText, rewardId, objectiveHint, waitingToTalk, today, questsOf, ownQuests } from '../core/quests.js';
 import { advanceJob, wornGear, giveStarterWeapon } from '../core/character.js';
 import { deathExpLoss } from '../core/formulas.js';
 import { respawn, loadMap } from '../world/world.js';
@@ -751,7 +751,7 @@ function questPage(ui, state, world, npc, area, key) {
       questCompleted(world, dlg.quest, r);
       if (q.scenes?.done) playScene(world, q.scenes.done);
       // The next step of their chain, offered straight away (unless a scene is playing first).
-      const next = q.scenes?.done ? null : (npc.quests ?? []).find((id) => QUESTS[id].prereq === dlg.quest && questState(char, id) === 'available');
+      const next = q.scenes?.done ? null : ownQuests(npc.id).find((id) => QUESTS[id].prereq === dlg.quest && questState(char, id) === 'available');
       dlg.quest = next ?? null;
     } else {
       world.log('Make room in your bag first.', '#ffb3c6');

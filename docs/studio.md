@@ -462,6 +462,15 @@ own pastel look (`studio.css`), over the same tools:
   here). The shared prices are in `core/makerkit.js`. Not built, on purpose: a close-up designer and a skill maker
   (each boss's lettering and panel pattern and each job's moves are drawn for them alone; a designer could only
   remix, which the boss and job rules forbid).
+- **The three gaps (2026-12-01, late)**: the Fight maker's *✓ Can a person dodge it?* (the human-dodge check on the
+  draft, each phase played by a group in Lady Chanterelle's room; findings in plain words, the cast at fault red;
+  `core/fightfair.js`, shared with `tests/human-dodge.test.js`; every saved made fight must pass it); the Quest maker's
+  *🎬 ending scene* on every step (made on the giver's map, opened in Quick scenes, played when the step is handed in;
+  a step without one is flagged); the Content web's *💡 ideas* for the thin bands and the three with the fewest side
+  quests (a person near who gives no chain, sending players to a map no quest reaches: *Make this chain* opens the
+  Quest maker ready; when everyone near has one, *Add someone there*). Made quests are offered by their giver
+  (`core/quests.js ownQuests`); service people (board, ferry, derby, auction...) are never suggested. People in Build
+  now get a hair shape nobody wears and the least worn face (the art standard's silhouette and face rules).
 - **The helper**: a Mochi who greets you, gives a first-time tour, tips on a click, and reacts (hops on a
   place, spins on undo, smiles on save; says what went wrong on an error). Sounds come from the game's own library
   (`assets/audio/rec`: furniture placed, pops, a chime, Mochi chirps).

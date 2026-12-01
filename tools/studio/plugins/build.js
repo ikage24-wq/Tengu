@@ -24,6 +24,7 @@ import { floorUnder } from '../core/easy.js';
 import { NPCS } from '../../../src/data/npcs.js';
 import { NPC_EDITS } from '../../../src/data/edits/npcs.js';
 import { lit } from '../core/jsfile.js';
+import { HAIR_STYLES } from '../../../src/render/hero.js';
 import { GADGET_PARTS, gadgetIcon, placeGadget, gadgetAt, gadgetCard, drawGadgetMarks } from './gadgetkit.js';
 
 const CATS = [
@@ -698,15 +699,25 @@ export default {
   // ---------- people ----------
   // A new townsperson: a name of their own (never one the game has), a look mixed from the town's people, a hello;
   // made through the data edits (data/edits/npcs.js, `$new`) and stood on this map (its layout's `npcs`).
+  // A look of their own (the art standard: no two named characters share a hair shape and headwear, and no face is on
+  // more than a fifth of them): colours mixed from the town's people, a hair shape nobody wears, the least worn face.
+  freshLook(not = null) {
+    const others = Object.values(NPCS).filter((n) => n.look && n.id !== not);
+    const pick = (k) => others[Math.floor(Math.random() * others.length)]?.look?.[k];
+    const taken = new Set(others.filter((n) => !n.look.hat).map((n) => n.look.hairStyle));
+    const free = HAIR_STYLES.filter((hs) => !taken.has(hs));
+    const faces = {};
+    for (const n of others) faces[n.look.face] = (faces[n.look.face] ?? 0) + 1;
+    const face = Object.keys(faces).sort((a, b) => faces[a] - faces[b])[0] ?? 'happy';
+    return { hairStyle: free[Math.floor(Math.random() * free.length)] ?? pick('hairStyle'), hairColor: pick('hairColor'), skinTone: pick('skinTone'), eyeColor: pick('eyeColor'), outfitColor: pick('outfitColor'), eyeStyle: pick('eyeStyle'), face, browStyle: pick('browStyle') };
+  },
   async addPerson(S, x) {
     const NAMES = ['Posy', 'Tamsin', 'Wilf', 'Juniper', 'Bramwell', 'Clover', 'Odette', 'Pip', 'Marlowe', 'Hazel', 'Rosalind', 'Fennick', 'Ivy', 'Bartholomew', 'Delphine', 'Linnet', 'Quill', 'Winnie', 'Meadow', 'Rowena'];
     const used = new Set(Object.values(NPCS).map((n) => n.name));
     const name = NAMES.find((n) => !used.has(n)) ?? `Friend ${Object.keys(NPCS).length}`;
     let id = 'p_' + name.toLowerCase().replace(/[^a-z]+/g, '');
     while (NPCS[id]) id += 'x';
-    const others = Object.values(NPCS).filter((n) => n.look);
-    const pick = (k) => others[Math.floor(Math.random() * others.length)]?.look?.[k];
-    const look = { hairStyle: pick('hairStyle'), hairColor: pick('hairColor'), skinTone: pick('skinTone'), eyeColor: pick('eyeColor'), outfitColor: pick('outfitColor'), eyeStyle: pick('eyeStyle'), face: 'happy', browStyle: pick('browStyle') };
+    const look = this.freshLook();
     const rec = { id, name, title: 'Townsperson', role: 'townsperson', look, greeting: `Oh, hello! I'm ${name}. Lovely day, isn't it?` };
     NPCS[id] = structuredClone(rec);
     NPC_EDITS[id] = { $new: rec };
@@ -1167,9 +1178,8 @@ export default {
         field('Says', 'greeting', true),
         buttons(
           button('🎲 Another look', () => {
-            const others = Object.values(NPCS).filter((q) => q.look && q !== n);
-            const pick = (k) => others[Math.floor(Math.random() * others.length)]?.look?.[k];
-            this.setNpc(S, id, 'look', { ...n.look, hairStyle: pick('hairStyle'), hairColor: pick('hairColor'), outfitColor: pick('outfitColor'), eyeColor: pick('eyeColor') });
+            const f = this.freshLook(id);
+            this.setNpc(S, id, 'look', { ...n.look, hairStyle: f.hairStyle, hairColor: f.hairColor, outfitColor: f.outfitColor, eyeColor: f.eyeColor });
             S.redraw();
           }),
           button('↔ Move', () => ((this.movingNpc = id), S.easy?.say('Click where they should stand.', { ms: 2500 }))),

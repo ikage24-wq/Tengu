@@ -25,7 +25,9 @@ test('every saved data edit is for an entry that exists, and the game has it', (
   for (const [table, edits] of [[ITEMS, ITEM_EDITS], [MOBS, MOB_EDITS], [QUESTS, QUEST_EDITS], [NPCS, NPC_EDITS]]) {
     for (const [id, patch] of Object.entries(edits)) {
       assert.ok(table[id], `${id} exists`);
-      for (const [path, v] of Object.entries(patch)) assert.deepEqual(getPath(table[id], path), v, `${id}.${path} is in the game as edited`);
+      // (`$new`: a whole new entry made in the studio, in the game as made, under any later edits)
+      if (patch.$new) assert.equal(table[id].id ?? id, patch.$new.id ?? id, `${id} is in the game as made`);
+      for (const [path, v] of Object.entries(patch)) if (path !== '$new') assert.deepEqual(getPath(table[id], path), v, `${id}.${path} is in the game as edited`);
     }
   }
 });

@@ -8,89 +8,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
-import { createBots, updateBots, makeBotCharacter } from '../src/world/bots.js';
-import { startRun, groupOf } from '../src/world/dungeon.js';
 import { MAPS } from '../src/data/maps.js';
 import { MOBS } from '../src/data/mobs.js';
 import { DUNGEONS } from '../src/data/dungeons.js';
-import { failures, dodgeable, survive, HUMAN } from '../tools/studio/core/dodgecheck.js';
+import { dodgeable, survive, HUMAN } from '../tools/studio/core/dodgecheck.js';
+import { recordFight, dodgeProblems } from '../tools/studio/core/fightfair.js';
 import { navOf } from '../src/world/nav.js';
 
-const DT = 1 / 60;
-const idle = { held: new Set(), pressed: new Set(), locked: false };
-const seeded = (n) => () => ((n = (n * 1664525 + 1013904223) % 4294967296) / 4294967296);
 
 // Every dungeon room with a boss in it.
 const ROOMS = Object.entries(DUNGEONS).flatMap(([d, def]) => (def.rooms ?? []).filter((r) => (MAPS[r]?.spawns ?? []).some((s) => MOBS[s.mob]?.boss && MOBS[s.mob]?.mech)).map((room) => ({ d, room })));
 
-// The room's fight, up to `secs`: every telegraph laid down, with when it showed, where the boss was and where
-// the group stood.
-function record(d, room, seed, secs = 150) {
-  const mathRandom = Math.random;
-  Math.random = seeded(seed * 7919 + 17);
-  try {
-    const rng = seeded(seed);
-    const char = makeBotCharacter(rng, { name: 'Tester', pro: false, level: (DUNGEONS[d].minLevel ?? 10) + 3, jobs: ['tidemage'] });
-    char.mapId = DUNGEONS[d].gate;
-    const w = createWorld(char);
-    w.log = () => {};
-    w.bots = createBots(w, rng, { clock: () => new Date(2026, 9, 28, 20, 0) });
-    assert.equal(startRun(w, d), null);
-    loadMap(w, room, null);
-    w.god = true;
-    w.scene = null;
-    w.dungeon.met ??= {};
-    for (const m of w.mobs) if (m.def.boss && m.def.mech) w.dungeon.met[m.def.mech] = true;
-    const bosses = w.mobs.filter((m) => m.def.boss);
-    for (const b of bosses) {
-      b.engaged = true;
-      b.threat = { you: 1 };
-    }
-    const seen = new Map();
-    for (let f = 0; f < secs * 60; f++) {
-      updateWorld(w, DT, idle);
-      updateBots(w.bots, w, DT);
-      if (w.scene) w.scene = null;
-      for (const z of w.dungeon?.zones ?? []) {
-        if (seen.has(z)) continue;
-        const boss = z.from ?? bosses[0];
-        seen.set(z, { seen: w.now, lands: w.now + z.warn - z.t, cast: z.from?.cast?.name ?? z.look ?? z.kind, bx: boss?.x ?? 0, group: groupOf(w).filter((g) => g.id !== 'you' && g.body).map((g) => ({ x: g.body.x, y: g.body.y })) });
-      }
-      if (!w.dungeon || w.map.id !== room || bosses.every((b) => b.hp <= 0)) break;
-    }
-    return { map: w.map, zones: [...seen.entries()].map(([z, r]) => ({ ...z, ...r })) };
-  } finally {
-    Math.random = mathRandom;
-  }
-}
-
-// The stretches a human can't get through: [`cast: from where`].
-function problems(map, zones) {
-  const groups = new Map();
-  for (const r of zones) {
-    const key = Math.round(r.seen * 20);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(r);
-  }
-  const chains = [];
-  for (const g of [...groups.values()].sort((a, b) => a[0].seen - b[0].seen)) {
-    const cur = chains.at(-1);
-    // (a pool or a hedge that stays, or a sweep still running: till it's gone)
-    if (cur && g[0].seen < Math.max(...cur.flat().map((r) => r.lands + (r.life ?? 0))) - 0.01) cur.push(g);
-    else chains.push([g]);
-  }
-  const G = map.groundY;
-  const out = [];
-  for (const chain of chains) {
-    const all = chain.flat();
-    if (!all.some(dodgeable)) continue;
-    const first = chain[0][0];
-    const spots = [-260, -140, -50, 50, 140, 260].map((dx) => ({ x: Math.max(30, Math.min(map.width - 30, first.bx + dx)), y: G }));
-    for (const x of failures(map, all, [...spots, ...first.group], HUMAN, first.seen)) out.push(`${x.zone.cast}: from ${Math.round(x.start.x - first.bx)} px of the boss${Math.abs(x.start.y - G) > 2 ? ' (up on a ledge)' : ''}`);
-  }
-  return [...new Set(out)];
-}
+// (recording a fight and finding what a human can't get out of: core/fightfair.js, shared with the Fight maker)
+const record = (d, room, seed, secs = 150) => recordFight(d, room, seed, { secs });
+const problems = dodgeProblems;
 
 test('the checker catches a stretch a human can\'t cross in time (Tuck In with her shelves taken away)', () => {
   // (Mother Alder's Tuck In with her at 860 in the Heart of the Hollow: the quilt over the left half to her, then

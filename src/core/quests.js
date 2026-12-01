@@ -241,8 +241,15 @@ export function reportTo(id) {
 
 // The quests an NPC deals with right now: their own (less any you hand in elsewhere once done),
 // plus finished ones that are handed in to them.
+// An NPC's own quests: their list, then any chain made for them in Tengu Studio's Quest maker (`made`, by `giver`).
+export function ownQuests(npcId) {
+  const list = NPCS[npcId]?.quests ?? [];
+  const made = Object.values(QUESTS).filter((q) => q.made && q.giver === npcId && !list.includes(q.id)).sort((a, b) => (a.step ?? 0) - (b.step ?? 0)).map((q) => q.id);
+  return made.length ? [...list, ...made] : list;
+}
+
 export function questsOf(char, npcId) {
-  const own = (NPCS[npcId]?.quests ?? []).filter((id) => !(QUESTS[id].handIn && QUESTS[id].handIn !== npcId && questState(char, id) === 'ready'));
+  const own = ownQuests(npcId).filter((id) => !(QUESTS[id].handIn && QUESTS[id].handIn !== npcId && questState(char, id) === 'ready'));
   const brought = Object.values(QUESTS).filter((q) => q.handIn === npcId && q.giver !== npcId && questState(char, q.id) === 'ready').map((q) => q.id);
   return [...own, ...brought];
 }

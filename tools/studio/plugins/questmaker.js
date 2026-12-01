@@ -11,6 +11,7 @@ import { NPCS } from '../../../src/data/npcs.js';
 import { MOBS } from '../../../src/data/mobs.js';
 import { MAPS } from '../../../src/data/maps.js';
 import { ITEMS } from '../../../src/data/items.js';
+import { SCENES } from '../../../src/data/story.js';
 import { questPay, stepMinutes, goldWords, saveEditFile, idOf } from '../core/makerkit.js';
 import { section, slider, button, buttons, note, facts, h } from '../core/ui.js';
 
@@ -57,15 +58,17 @@ export default {
   load(S, chainId) {
     const list = this.chains()[chainId] ?? [];
     const q0 = list[0];
-    this.chain = { id: chainId, name: q0?.chainName ?? chainId, giver: q0?.giver, level: q0?.minLevel ?? 10, pay: q0?.pay ?? 1, steps: list.map((q) => ({ id: q.id, name: q.name, text: q.text, objectives: structuredClone(q.objectives ?? []) })) };
+    this.chain = { id: chainId, name: q0?.chainName ?? chainId, giver: q0?.giver, level: q0?.minLevel ?? 10, pay: q0?.pay ?? 1, steps: list.map((q) => ({ id: q.id, name: q.name, text: q.text, objectives: structuredClone(q.objectives ?? []), done: q.scenes?.done })) };
     this.dirty = false;
     S.refreshPanel();
   },
-  newChain(S) {
+  // `o`: { giver, level, map } to start from (the Content web's ideas), else Mira at 12.
+  newChain(S, o = {}) {
     const at = standsAt();
     const givers = Object.keys(NPCS).filter((k) => at[k] && !NPCS[k].shop);
-    const giver = givers.includes('mira') ? 'mira' : givers[0];
-    const lv = 12;
+    const giver = o.giver && at[o.giver] ? o.giver : givers.includes('mira') ? 'mira' : givers[0];
+    const lv = o.level ?? 12;
+    const mobHere = o.map ? (MAPS[o.map]?.spawns ?? []).map((sp) => MOBS[sp.mob]).find((m) => m && !m.boss && (m.exp ?? 0) > 0) : null;
     const mob = mobsNear(lv)[0];
     const drop = dropsNear(lv)[0];
     const id = idOf(`${giver} chain`, (k) => Object.values(QUESTS).some((q) => q.chain === k));
@@ -76,10 +79,10 @@ export default {
       level: lv,
       pay: 1,
       steps: [
-        { name: 'A Small Favour', text: `${nameOf(giver)} needs a hand with something.`, objectives: mob ? [{ type: 'kill', mob: mob.id, count: 12 }] : [] },
+        { name: 'A Small Favour', text: `${nameOf(giver)} needs a hand with something.`, objectives: mobHere ?? mob ? [{ type: 'kill', mob: (mobHere ?? mob).id, count: 12 }] : [] },
         { name: 'Bits and Pieces', text: 'Could you bring me a few of these?', objectives: drop ? [{ type: 'collect', item: drop.id, count: 8 }] : [] },
         { name: 'A Strange Thing', text: 'Something odd is going on. Ask around for me?', objectives: [{ type: 'talk', npc: givers.find((g) => g !== giver) ?? giver, say: 'Oh, that? I know all about it…' }] },
-        { name: 'All Sorted', text: 'Thank you so much! Come and see me.', objectives: [] },
+        { name: 'All Sorted', text: 'Thank you so much! Come and see me.', objectives: o.map ? [{ type: 'visit', map: o.map }] : [] },
       ],
     };
     this.dirty = true;
@@ -102,6 +105,7 @@ export default {
       ...(i > 0 ? { prereq: c.steps[i - 1].id ?? `${c.id}_${i}` } : {}),
       text: st.text,
       objectives: st.objectives,
+      ...(st.done ? { scenes: { done: st.done } } : {}),
       rewards: { exp: Math.round(pay.exp * c.pay), gold: Math.round(pay.gold * c.pay), items: [] },
       made: true,
       chain: c.id,
@@ -133,6 +137,29 @@ export default {
     S.log(`Saved "${c.name}": ${c.steps.length} quests from ${nameOf(c.giver)}.`, 'ok');
     S.refreshPanel();
   },
+  // A step's ending scene (the chain standard: one after every step, where the giver stands): made with a first line
+  // if it's new, then opened in Quick scenes on the giver's map. The chain is saved so the quest plays it.
+  async endingScene(S, i) {
+    const c = this.chain;
+    const st = c.steps[i];
+    const mapId = standsAt()[c.giver]?.[0];
+    if (!mapId) return S.log(`${nameOf(c.giver)} doesn't stand on any map: put them somewhere first (Build, People).`, 'warn');
+    st.id ??= `${c.id}_${i + 1}`;
+    const id = st.done ?? `${mapId}_${st.id}_done`;
+    st.done = id;
+    await this.save(S);
+    if (S.map.id !== mapId) S.goTo(mapId);
+    const sc = S.plugins.find((p) => p.id === 'scene');
+    sc.sceneId = id;
+    if (!SCENES[id]) {
+      SCENES[id] = [];
+      sc.edit(S, 'A quest ending', (list) => list.push({ who: c.giver, text: `Thank you! That's "${st.name}" all done.`, feel: 'happy' }, { who: 'player', text: '…' }));
+    }
+    S.easy?.workshop(false);
+    S.easy?.setMode?.('build');
+    S.plugins.find((p) => p.id === 'build')?.scenePanel(S);
+    S.easy?.say(`The ending of "${st.name}": write it like a comic strip, ▶ Play it, then Save. It plays when the step is handed in.`, { mood: 'hop', ms: 5000 });
+  },
   async removeChain(S) {
     const c = this.chain;
     if (!c || !confirm(`Throw away the chain "${c.name}"?`)) return;
@@ -152,6 +179,8 @@ export default {
     const w = [];
     if (!at[c.giver]) w.push(`${nameOf(c.giver)} doesn't stand on any map, so nobody can take the chain.`);
     if (c.steps.length !== 4) w.push(`The chain standard is 4 steps (this has ${c.steps.length}).`);
+    const noEnd = c.steps.map((st, i) => (st.done && SCENES[st.done] ? null : i + 1)).filter(Boolean);
+    if (noEnd.length) w.push(`No ending scene yet for step${noEnd.length > 1 ? 's' : ''} ${noEnd.join(', ')} (the chain standard has one after every step).`);
     c.steps.forEach((st, i) => {
       for (const o of st.objectives) {
         if (o.type === 'kill' && (MOBS[o.mob]?.level ?? 0) > c.level + 6) w.push(`Step ${i + 1}: ${MOBS[o.mob]?.name} is far above level ${c.level}.`);
@@ -243,6 +272,7 @@ export default {
           text,
           ...objs,
           buttons(button('＋ Something to do', () => set(() => st.objectives.push(mobs[0] ? { type: 'kill', mob: mobs[0].id, count: 10 } : { type: 'talk', npc: c.giver, say: '…' })), { kind: 'tiny' })),
+          buttons(button(st.done && SCENES[st.done] ? `🎬 Its ending scene (${SCENES[st.done].length} beats)` : '🎬 Write its ending scene', () => this.endingScene(S, i), { kind: 'tiny', title: 'The chain standard: a short scene after every step, where the giver stands' })),
           h('div', { class: 'qm-pay' }, `Lv ${q.minLevel} · about ${q._min} min · ${q.rewards.exp.toLocaleString()} EXP · ${q.rewards.gold.toLocaleString()} gold (${goldWords(q.rewards.gold)})${q._capped ? ' · capped at 80% of a level' : ''}`),
         ),
       );
@@ -254,7 +284,7 @@ export default {
       section('Keep it', [
         warn.length ? h('div', {}, ...warn.map((t) => h('div', { class: 'finding warn' }, t))) : note('Looks good: everyone is where they should be.', 'ok'),
         buttons(button(this.dirty ? 'Save •' : 'Saved ✓', () => this.save(S), { kind: this.dirty ? 'main' : '' }), button('Throw this chain away', () => this.removeChain(S), { kind: 'tiny' })),
-        note('Each step’s ending scene is written in the Workshop’s Scenes; the chain standard has one after every step.'),
+        
       ]),
     );
   },

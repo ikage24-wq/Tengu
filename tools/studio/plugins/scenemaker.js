@@ -6,6 +6,7 @@
 // detail.
 import { SCENES } from '../../../src/data/story.js';
 import { MOBS } from '../../../src/data/mobs.js';
+import { NPCS } from '../../../src/data/npcs.js';
 import { describe } from './scene.js';
 import { section, button, buttons, note, h } from '../core/ui.js';
 
@@ -40,7 +41,11 @@ export default {
     const w = S.game.world;
     const out = [['player', 'You'], ['', 'Narration']];
     for (const mo of w.mobs ?? []) if (mo.def?.boss && !out.some(([k]) => k === mo.def.mech)) out.push([mo.def.mech ?? mo.def.id, mo.def.name.split(',')[0]]);
-    for (const n of w.npcs ?? []) if (n.id && !out.some(([k]) => k === n.id)) out.push([n.id, n.name ?? n.id]);
+    // (the people who stand on this map: the map's own list, named as the game names them)
+    for (const n of [...(w.npcs ?? []), ...(S.map.npcs ?? [])]) {
+      const id = n.id ?? n;
+      if (id && !out.some(([k]) => k === id)) out.push([id, n.name ?? NPCS[id]?.name ?? id]);
+    }
     return out;
   },
   start(S) {

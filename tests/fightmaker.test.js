@@ -46,3 +46,15 @@ test('every saved fight uses only cards that exist', () => {
     for (const p of f.phases ?? []) for (const s of p.steps ?? []) assert.ok(C[s.card], `${id}: the card "${s.card}" exists`);
   }
 });
+
+test('a person can get out of every saved made fight, and the check catches a crowded one', async () => {
+  const { checkMadeFight } = await import('../tools/studio/core/fightfair.js');
+  for (const [id, f] of Object.entries(MADE_FIGHTS)) {
+    const r = checkMadeFight(f);
+    assert.ok(r.ok, `${id}: ${r.problems.map((q) => q.what).join('; ')}`);
+  }
+  // (Cover with the Cleave, the Exaflare, the Crumble and the Knockback hard on its heels: someone far out can't reach
+  // the stone in time)
+  const crowded = { id: 'crowded', phases: [{ at: 1, steps: ['cover', 'cleave-and-its-echo', 'exaflare', 'crumble', 'knockback'].map((card) => ({ card, gap: 1.2 })) }] };
+  assert.equal(checkMadeFight(crowded).ok, false);
+});

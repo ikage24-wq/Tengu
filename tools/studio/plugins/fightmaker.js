@@ -9,6 +9,7 @@ import { MOBS } from '../../../src/data/mobs.js';
 import { MOB_EDITS } from '../../../src/data/edits/mobs.js';
 import { fightCards, SHELVES, loopSecs, madeLists } from '../../../src/world/fightmaker.js';
 import { lit } from '../core/jsfile.js';
+import { checkMadeFight } from '../core/fightfair.js';
 import { section, slider, button, buttons, note, facts, h } from '../core/ui.js';
 
 const TRY_KEY = 'tengu-studio:fightmaker:try';
@@ -143,6 +144,35 @@ export default {
     S.easy?.sound('remove');
     S.refreshPanel();
   },
+  // Can a person get out of everything in it? The human-dodge check (core/fightfair.js), each phase played by a group
+  // in Lady Chanterelle's room (two low ledges, like the boss room); under a second or two.
+  checkFair(S) {
+    const f = this.clean();
+    if (!f.phases.some((p) => p.steps.length)) return S.log('Put at least one card in the fight first.', 'warn');
+    this.fair = { sig: JSON.stringify(f), busy: true };
+    S.refreshPanel();
+    setTimeout(() => {
+      try {
+        const r = checkMadeFight(f);
+        this.fair = { sig: JSON.stringify(f), ...r };
+        S.easy?.sound(r.ok ? 'save' : 'remove');
+        S.easy?.say(r.ok ? 'A person can get out of everything in it. Fair!' : 'Some of it a person can’t get out of in time: see the list.', { mood: r.ok ? 'happy' : 'oops', ms: 3500 });
+      } catch (e) {
+        this.fair = null;
+        S.log(`The check didn't run: ${e.message}`, 'err');
+      }
+      S.refreshPanel();
+    }, 30);
+  },
+  // The check's findings in plain words: [{ phase, cast, text }].
+  fairWords() {
+    return (this.fair?.problems ?? []).map(({ phase, what }) => {
+      const m = /^(.*): from (-?\d+) px of the boss( \(up on a ledge\))?$/.exec(what);
+      if (!m) return { phase, cast: what, text: what };
+      const dx = Number(m[2]);
+      return { phase, cast: m[1], text: `${m[1]}: someone ${Math.abs(dx)} px to her ${dx < 0 ? 'left' : 'right'}${m[3] ? ', up on a ledge,' : ''} can't get out in time` };
+    });
+  },
   // Fight it now: the blank boss room with a group, this fight on the stand-in (unsaved changes too).
   tryIt(S) {
     const f = this.clean();
@@ -205,6 +235,9 @@ export default {
     // ---- the timeline ----
     const C = fightCards();
     const lists = madeLists(this.clean());
+    // (the fairness check's findings, if it was run on the fight as it is now)
+    const fresh = this.fair && this.fair.sig === JSON.stringify(this.clean());
+    const unfair = new Set(fresh ? this.fairWords().map((q) => `${q.phase}|${q.cast}`) : []);
     const tl = h('div', { class: 'fm-timeline' });
     f.phases.forEach((p, pi) => {
       const secs = loopSecs(lists.find((q) => q.at === (p.at ?? 1))?.list ?? []);
@@ -218,7 +251,7 @@ export default {
         const card = C[s.card];
         const w = Math.max(70, Math.round(((s.gap ?? 2) + (card?.dur ?? 2)) * 15));
         row.append(
-          h('div', { class: 'fm-chip' + (pi === this.phase && si === this.sel ? ' sel' : '') + (card ? '' : ' gone'), style: { width: `${w}px` }, title: `${s.cast}: “${s.sub ?? ''}” (wait ${s.gap} s, cast ${card?.dur ?? '?'} s)`, onClick: () => ((this.phase = pi), (this.sel = si), S.easy?.sound('pick'), S.refreshPanel()) },
+          h('div', { class: 'fm-chip' + (pi === this.phase && si === this.sel ? ' sel' : '') + (card ? '' : ' gone') + (unfair.has(`${p.at ?? 1}|${s.cast}`) ? ' unfair' : ''), style: { width: `${w}px` }, title: `${s.cast}: “${s.sub ?? ''}” (wait ${s.gap} s, cast ${card?.dur ?? '?'} s)`, onClick: () => ((this.phase = pi), (this.sel = si), S.easy?.sound('pick'), S.refreshPanel()) },
             h('span', { class: 'fm-wait', style: { width: `${Math.round(((s.gap ?? 2) / ((s.gap ?? 2) + (card?.dur ?? 2))) * 100)}%` } }),
             h('span', { class: 'fm-ico' }, card?.icon ?? '?'),
             h('span', { class: 'fm-name' }, s.cast),
@@ -276,6 +309,14 @@ export default {
       section('Try it and keep it', [
         h('div', { class: 'row' }, h('span', { class: 'lab' }, 'Stand-in'), look),
         buttons(button('⚔ Fight it', () => this.tryIt(S), { kind: 'main', title: 'The blank boss room with a group, in a new tab (unsaved changes too)' }), button(this.dirty ? 'Save •' : 'Saved ✓', () => this.save(S), { kind: this.dirty ? '' : 'tiny' })),
+        buttons(button(this.fair?.busy ? 'Checking…' : '✓ Can a person dodge it?', () => this.checkFair(S), { title: 'The human-dodge check: half a second to react, walking speed, a jump; from every spot round her' })),
+        fresh && !this.fair.busy
+          ? this.fair.ok
+            ? note(`Fair: a person can get out of all ${this.fair.casts} warnings, from every spot round her.`, 'ok')
+            : h('div', {}, ...this.fairWords().map((q) => h('div', { class: 'finding warn' }, h('span', { class: 'n' }, '!'), h('div', {}, `${q.phase < 1 ? `Phase from ${Math.round(q.phase * 100)}%: ` : ''}${q.text}`))), note('Give the cast before it a longer wait, or move it: the red chips are the ones.'))
+          : this.fair && !this.fair.busy
+            ? note('Changed since the last check: check again.')
+            : null,
         h('div', { class: 'row' }, give),
         users.length ? note(`Used by ${users.map((m) => m.name.split(',')[0]).join(', ')}. Pick it again in the list to give it back its own fight.`) : null,
         buttons(button('Throw this fight away', () => this.removeFight(S), { kind: 'tiny' })),
