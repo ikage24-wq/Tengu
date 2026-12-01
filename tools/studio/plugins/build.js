@@ -175,6 +175,7 @@ function iconThumb(kind) {
 export default {
   id: 'build',
   name: 'Build',
+  rail: false,
   icon: '✦',
   group: 'edit',
   order: 1,

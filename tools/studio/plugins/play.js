@@ -9,6 +9,7 @@ import { pilotInput } from '../core/pilot.js';
 export default {
   id: 'play',
   name: 'Play',
+  rail: false,
   icon: '▶',
   group: 'view',
   order: 30,
@@ -19,7 +20,6 @@ export default {
     const bossScenes = run ? w.mobs.filter((m) => m.def.boss && SCENES[`${run.id}_${m.def.mech}`]).map((m) => [m, `${run.id}_${m.def.mech}`]) : [];
     el.append(
       section('Play', [
-        buttons(button(S.mode === 'play' ? 'Back to editing (F8)' : 'Play here (F8)', () => S.setMode(S.mode === 'play' ? 'edit' : 'play'), { kind: 'main' })),
         note('While you play, the game has your keys (arrows, Space, Z, Q W E…). Alt+click in the view while editing puts you there.'),
         toggle('Untouchable', () => Boolean(w.god), (v) => (w.god = v)),
         toggle('Autopilot: the hero plays the dungeon by itself (fights, dodges, does each room, leaves)', () => Boolean(S.autopilot), (v) => (S.autopilot = v ? (world) => pilotInput(world) : null)),

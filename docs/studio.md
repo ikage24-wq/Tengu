@@ -49,12 +49,12 @@ It's for us only: the desktop build never packs `tools/`, and players never see 
 
 | Tool | Group | What it does | Replaces |
 | --- | --- | --- | --- |
-| World | view | open any map, its facts and doors, time of day, darkness, light and glow passes, bosses standing or waiting, zoom, shortcuts | `tools/map-shot.html` |
+| World and play | view | the map's facts and doors (click to go through), time of day, darkness, light and glow passes, bosses standing or waiting, and the expert play controls (the Play tool's panel: untouchable, autopilot, speed, frame stepping, boss entrances, start over), every shortcut. The map picker, zoom and Play from here are in the top bar (merged 2026-12-01) | `tools/map-shot.html` |
 | World map | view | every map as a dot and every door as a line (linked maps laid out together, coloured by kind): one-way doors with arrows, doors leading nowhere real in red, maps nothing leads to; click one to open it | (new) |
 | Playtests | view | play a room and it's recorded key by key from a fresh start (the same seed, the room anew, the other adventurers too); watch it again, check it (played back fast: does it still end the same?), or film it; saved in the outbox (`studio/plays/`) | (new) |
 | Screens | view | the game's screen at 100% with any window open, each window boxed with its size; what's off the screen or over another marked; every window checked alone; where each first opens moved and saved (`src/data/edits/ui.js`) | (new) |
 | X-ray | view | over the map: where you can stand, moves between floors (the bots' paths), platforms, ropes, doors and arrivals, spawns, monsters now, life-skill spots, springs, lamps, zones, the game's view, where the HUD covers it, a grid | (new) |
-| Play | view | play the map with your keys, untouchable or not, speed, frame stepping, play a boss's entrance (walk in or at once), start the room over | `tools/field-stage.html`, `tools/dungeon-stage.html` (for live checks) |
+| Play | (inside World and play) | play the map with your keys, untouchable or not, speed, frame stepping, play a boss's entrance (walk in or at once), start the room over | `tools/field-stage.html`, `tools/dungeon-stage.html` (for live checks) |
 | Assets | view | every monster (with a preview and where it lives), map (and where it's reached from), scene (play it in its room), sound (play it), effect strip | `tools/mob-gallery.html`, `tools/asset-gallery.html` (for browsing) |
 | Audit | check | the whole game at once: every map against the layout checks and every dressed room against its dressing (a moment), the dressed rooms' art judged (seconds each), the worst first, a click to open one, a report into the outbox | checking maps one by one |
 | Rules | check | the player's rules in their words, each with the checks that hold it (green: passes on this map; red: fails; and the rules no check holds yet); add a rule as the player gives it | rules kept only in notes |
@@ -75,7 +75,7 @@ It's for us only: the desktop build never packs `tools/`, and players never see 
 | Balance | check | the monsters' health, attack, experience and loot by level drawn as curves with the ones far off their level's neighbours; money an hour on every hunting map on the money scale, the maps far off the curve; where the levelling pace hits a wall. Reports only: any change goes to the player first | (new) |
 | Task placer | edit | a dungeon room's task things (levers, lanterns, books... or the key carriers) checked (can each be got to, spread over the floors, clear of doors and packs, not bunched) and five better placements drafted, drawn over the room; one picked goes in through the Layout tool (its file saves `objects` too) | (new) |
 | Map drafts | edit | a map's layout drafted from a description (width, zones bottom up, each with its rows in a style: long floors, split floors, stairs, islands, mixed), its ground shaped (hills, gentle cliffs, flat at the doors, clear of the ledges), its packs placed (one to a floor, disguises and key carriers kept), the hunting flow measured (a hunter farms it: kills a minute, empty walking, doubling back) and small platform changes tried; five options each, drawn small, through the Layout tool | (new) |
-| Notes | check | the player's feedback pinned to its spot: click the map, type what's wrong, *Pin it*; saved in the outbox (`studio/notes/<id>.json` + a picture of the spot) with the map, place, time of day and what's there (each thing with the files that draw it); pins drawn over the map, marked done when fixed | feedback that had to be guessed at |
+| Notes | top bar (📌 Note, N) | the player's feedback pinned to its spot: click the map, type what's wrong, *Pin it*; saved in the outbox (`studio/notes/<id>.json` + a picture of the spot) with the map, place, time of day and what's there (each thing with the files that draw it); pins drawn over the map, marked done when fixed | feedback that had to be guessed at |
 | Mochi lab | make | Mochi hatched from their genes as the game hatches them (a garden drawn, three thousand counted by rarity), every coat checked against a plain Mochi (does it stand out), the breeding odds by tier (from one parent, two, against wild), race course drafts with a difficulty curve as a picture and as code | (new) |
 
 ## Rooms (step 2)
@@ -421,6 +421,7 @@ own pastel look (`studio.css`), over the same tools:
   first), a scene written like a comic strip (each line: who, how they feel, the words), staging beats one click
   each (walk in, title card, camera, emote, close-up, wait), ▶ Play here, and 📍 a story spot: the scene plays
   when you walk into it (`src/world/storyspots.js`, `storySpots` in the map's layout, once per character).
+- **Tidied (2026-12-01)**: the Workshop lists only the expert tools, in plain groups (Look around, Change the map, Make things, Check, Pictures and films); the easy modes, Play (inside World and play) and Notes (the top bar's 📌 Note) aren't listed twice (`rail: false`); the log is in the View menu.
 - **The helper**: a Mochi who greets you, gives a first-time tour, tips on a click, and reacts (hops on a
   place, spins on undo, smiles on save; says what went wrong on an error). Sounds come from the game's own library
   (`assets/audio/rec`: furniture placed, pops, a chime, Mochi chirps).

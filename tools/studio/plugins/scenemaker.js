@@ -14,6 +14,7 @@ const FEELS = ['calm', 'happy', 'sad', 'angry', 'surprised', 'shy', 'smug', 'ner
 export default {
   id: 'scenemaker',
   name: 'Quick scenes',
+  rail: false,
   icon: '❞',
   group: 'make',
   order: 39,

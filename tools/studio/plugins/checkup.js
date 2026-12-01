@@ -29,6 +29,7 @@ const stars = (score) => '★'.repeat(Math.round(score / 20)).padEnd(5, '☆');
 export default {
   id: 'checkup',
   name: 'Check',
+  rail: false,
   icon: '✓',
   group: 'check',
   order: 1,

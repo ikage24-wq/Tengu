@@ -172,7 +172,7 @@ export function easy(S) {
     $('workshop').textContent = on ? '◂ Back' : 'Workshop ▸';
     if (on) {
       const last = S.store.get('easy:workshop', 'room');
-      S.openPanel(['build', 'checkup'].includes(last) ? 'room' : last);
+      S.openPanel(plug(last) && plug(last).rail !== false ? last : 'room');
       say(S, 'The Workshop: every expert tool. "◂ Back" takes you to the easy studio.', { ms: 3500 });
     } else setEasy(S.easy.mode === 'play' ? 'build' : S.easy.mode, { quiet: true });
     sound(S, 'mode');
@@ -245,6 +245,32 @@ export function easy(S) {
   key('p', 'Play from here', () => setEasy('play'));
   key('c', 'Check the room', () => setEasy('check'));
   key('w', 'Workshop (every expert tool)', () => workshop());
+
+  // ---------- Notes: pin what you see to the spot (the Notes tool, opened beside the room) ----------
+  const note = () => {
+    if (S.mode === 'play') setEasy(S.easy.back ?? 'build', { quiet: true });
+    if (body.classList.contains('workshop')) workshop(false);
+    if (S.open === 'notes') {
+      body.classList.remove('showpanel');
+      $('notebtn').classList.remove('on');
+      S.openPanel(S.easy.mode === 'check' ? 'checkup' : 'build');
+    } else {
+      S.openPanel('notes');
+      body.classList.add('showpanel');
+      $('notebtn').classList.add('on');
+      say(S, 'Click the room where something looks off, then say what you see. I\'ll get a picture of the spot.', { ms: 4000, mood: 'hop' });
+    }
+    sound(S, 'pick');
+    setTimeout(() => S.redraw(), 30);
+  };
+  $('notebtn').addEventListener('click', note);
+  key('n', 'Pin a note', note);
+  // (any other mode or tool lets go of the Note button)
+  const open1 = S.openPanel;
+  S.openPanel = (id) => {
+    open1(id);
+    if (id !== 'notes') $('notebtn')?.classList.remove('on');
+  };
 
   // ---------- the map's picture on its chip ----------
   const thumb = () => {

@@ -10,6 +10,7 @@ const stamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
 export default {
   id: 'notes',
   name: 'Notes',
+  rail: false,
   icon: '✎',
   group: 'check',
   order: 5,

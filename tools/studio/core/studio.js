@@ -514,11 +514,13 @@ export async function boot() {
 
   // ---------- The plugins ----------
   S.plugins = [...PLUGINS].sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
+  // (the Workshop's list: every tool but those reached another way, `rail: false`: the easy modes, Notes)
   const groups = ['view', 'edit', 'make', 'check', 'output'];
+  const GROUP_NAMES = { view: 'Look around', edit: 'Change the map', make: 'Make things', check: 'Check', output: 'Pictures and films' };
   for (const g of groups) {
-    const list = S.plugins.filter((p) => (p.group ?? 'view') === g);
+    const list = S.plugins.filter((p) => (p.group ?? 'view') === g && p.rail !== false);
     if (!list.length) continue;
-    $('rail').append(h('div', { class: 'railgroup', title: g }, g));
+    $('rail').append(h('div', { class: 'railgroup', title: g }, GROUP_NAMES[g] ?? g));
     for (const p of list) {
       $('rail').append(h('button', { 'data-id': p.id, title: `${p.name}${p.hint ? ': ' + p.hint : ''}`, onClick: () => S.openPanel(p.id) }, h('span', { class: 'ic' }, p.icon ?? p.name[0]), h('span', { class: 'nm' }, p.name)));
     }

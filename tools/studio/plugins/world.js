@@ -1,23 +1,24 @@
-// World: which map you're looking at, its facts and doors, the time of day and the light, the room's bosses,
-// the view, and every shortcut. (Replaces tools/map-shot.html's map/time/night settings.)
+// World and play: the map open now (its facts and doors), the time of day and the light, the room's bosses, playing
+// it the expert way (the Play tool's untouchable, autopilot, speed, frame stepping, boss entrances, starting over)
+// and every shortcut. The map picker, zoom and time buttons live in the top bar and its View menu; Play from here
+// is the top bar's Play. (Replaces tools/map-shot.html's map/time/night settings.)
 import { gfx } from '../../../src/render/pixel.js';
 import { MAPS } from '../../../src/data/maps.js';
-import { section, row, slider, toggle, picker, button, buttons, facts, note, h } from '../core/ui.js';
+import { section, slider, toggle, button, buttons, facts, note, h } from '../core/ui.js';
 
 export default {
   id: 'world',
-  name: 'World',
+  name: 'World and play',
   icon: '🗺',
   group: 'view',
   order: 10,
-  hint: 'open any map, set the time and light, look around',
+  hint: 'the map, its doors, the time and light, its bosses, play it with autopilot or frame by frame',
   panel(S, el) {
     const m = S.map;
     const { w, h: mh } = S.mapSize();
     const clock = S.game.clock;
     el.append(
-      section('Map', [
-        picker('Open', S.game.maps(), () => m.id, (id) => S.goTo(id)),
+      section('This map', [
         facts([
           ['Name', m.name ?? m.id],
           ['Id', h('span', { class: 'mono' }, m.id)],
@@ -27,8 +28,9 @@ export default {
           m.look?.light ? ['Light', m.look.light] : null,
           ['Monsters', String(S.game.world.mobs.length)],
         ]),
+        h('div', { class: 'subhead' }, 'Doors (click to go through)'),
+        (m.portals ?? []).length ? h('div', { class: 'chips' }, m.portals.map((p) => h('span', { class: 'chip', title: `${p.id} at ${p.x}, ${p.y}`, onClick: () => (MAPS[p.to] ? S.goTo(p.to, { portal: p.toPortal }) : null) }, `${p.id} → ${MAPS[p.to]?.name ?? p.to}${p.sealed ? ' (sealed)' : ''}`))) : note('No doors.'),
       ]),
-      section('Doors', (m.portals ?? []).length ? [h('div', { class: 'chips' }, m.portals.map((p) => h('span', { class: 'chip', title: `${p.id} at ${p.x}, ${p.y}`, onClick: () => (MAPS[p.to] ? S.goTo(p.to, { portal: p.toPortal }) : null) }, `${p.id} → ${MAPS[p.to]?.name ?? p.to}${p.sealed ? ' (sealed)' : ''}`)))] : [note('No doors.')]),
       section('Time and light', [
         slider('Hour', { min: 0, max: 24, step: 0.25, get: () => clock.hour, set: (v) => (S.game.setClock(v), S.redraw()), fmt: (v) => `${String(Math.floor(v)).padStart(2, '0')}:${String(Math.round((v % 1) * 60)).padStart(2, '0')}` }),
         toggle('Darkness as the hour says', () => clock.night == null, (on) => (S.game.setClock(S.game.clock.hour, on ? null : 0.6), S.refreshPanel(), S.redraw())),
@@ -46,29 +48,23 @@ export default {
             ),
           ])
         : null,
-      section('View', [
-        slider('Zoom', { min: 8, max: 600, step: 1, get: () => Math.round(S.view.zoom * 100), set: (v) => S.zoomTo(v / 100), fmt: (v) => `${v}%` }),
-        buttons(
-          button('Fit', () => S.fit(), { key: 'F' }),
-          button('1:1', () => S.zoomTo(1), { key: '1' }),
-          button('2×', () => S.zoomTo(2), { key: '2' }),
-          button('On the hero', () => S.centerOn(S.game.world.body.x, S.game.world.body.y - 60)),
-        ),
-        note(`Pan: drag with the right or middle button, or hold Space and drag. Zoom: the wheel. The view is ${Math.round(S.viewRect().w)} × ${Math.round(S.viewRect().h)} of the map.`),
-      ]),
-      section('Shortcuts', [h('div', {}, keysList(S))], { open: false }),
     );
-  },
-  init(S) {
-    S.on('view', () => S.open === 'world' && null);
+    // (the expert play controls: the Play tool's panel, under these)
+    const play = S.plugins.find((p) => p.id === 'play');
+    if (play?.panel) play.panel(S, el);
+    el.append(section('Shortcuts', [h('div', {}, keysList(S))], { open: false }));
   },
 };
 
 function keysList(S) {
   const rows = [
+    ['B / P / C', 'Build / Play from here / Check'],
+    ['W', 'Workshop'],
+    ['N', 'Pin a note'],
     ['F8', 'Play / edit'],
     ['Ctrl+Z', 'Undo'],
     ['Ctrl+Y', 'Redo'],
+    ['Ctrl+S', 'Save'],
     ['F', 'Fit the whole map'],
     ['1 / 2', 'Zoom 100% / 200%'],
     ['L', 'Animate'],
