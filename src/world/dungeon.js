@@ -56,7 +56,9 @@ const pick = (list, rng = Math.random) => list[Math.floor(rng() * list.length)];
 const AGGRO = 110; // how close you can get to a pack before it notices you
 const BOSS_AGGRO = 190;
 // How long each disguise takes to give itself away (render/manorlurk.js plays it).
-export const LURK_TIME = { hedge: 1.1, lamp: 1.2, frame: 1.3, alcove: 1.5, sewing: 1.1, cup: 1.0, dust: 1.2 };
+export const LURK_TIME = { hedge: 1.1, lamp: 1.2, frame: 1.3, alcove: 1.5, sewing: 1.1, cup: 1.0, dust: 1.2,
+  // (Rootwood Hollow's minions: render/hollowlurk.js)
+  basket: 1.1, shrooms: 1.0, bramble: 1.1, pod: 1.2, acorns: 1.1, lantern: 1.3 };
 const LEASH = 50; // how far an idle monster strays from its spot
 const STAND_UP = 4; // seconds after a fight before the fallen get back up on their own
 const WIPE_DELAY = 2.5;

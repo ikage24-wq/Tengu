@@ -79,6 +79,7 @@ import { snap, gfx, footShadow, slopeAt } from './pixel.js';
 import { drawGlowing, drawLighting, drawNight, drawTimeTint } from './post.js';
 import { coopBosses } from '../world/coopboss.js';
 import { drawLurkBack, drawLurkFront, lurkLook } from './manorlurk.js';
+import { drawHollowLurkBack, drawHollowLurkFront, hollowLurkLook } from './hollowlurk.js';
 import { bossWaiting } from '../world/dungeon.js';
 
 // Render-side state that persists between frames: the player's animation and the particles.
@@ -484,10 +485,12 @@ function drawNpcs(ctx, world, cam, time) {
 function drawMobs(ctx, world, cam, time, late = false) {
   // (the manor's residents' disguises behind them: render/manorlurk.js)
   if (!late && world.map.dungeon === 'manor') drawLurkBack(ctx, world, cam, time);
+  // (and the Hollow's minions': render/hollowlurk.js)
+  if (!late && world.map.dungeon === 'hollow') drawHollowLurkBack(ctx, world, cam, time);
   for (const m of world.mobs) {
     if (twinsLate(world, m) !== late) continue;
     // (one still waiting in its disguise is only its prop; one coming out of it is drawn as it comes)
-    const lurk = lurkLook(m);
+    const lurk = lurkLook(m) ?? hollowLurkLook(m);
     if (lurk?.hide) continue;
     // (a boss waiting for its entrance isn't there yet)
     if (bossWaiting(world, m)) continue;
@@ -561,6 +564,7 @@ function drawMobs(ctx, world, cam, time, late = false) {
     if (settings.monsterHp && !m.def.boss && !m.def.elite) drawMobBar(ctx, m, x, y - m.def.h - 7, time);
   }
   if (!late && world.map.dungeon === 'manor') drawLurkFront(ctx, world, cam, time);
+  if (!late && world.map.dungeon === 'hollow') drawHollowLurkFront(ctx, world, cam, time);
 }
 
 // An elite's aura: a soft ring of light on the ground under it, breathing; red once it's enraged.

@@ -1189,6 +1189,13 @@ const ALCOVE = ['candlebride', 'alcove'];
 const SEWING = ['porcelaindoll', 'sewing'];
 const CUP = ['teahatter', 'cup'];
 const DUST = ['ghostmaid', 'dust'];
+// (Rootwood Hollow's minions in their disguises, render/hollowlurk.js)
+const TRUG = ['tansy', 'basket'];
+const SHROOMS = ['rufus', 'shrooms'];
+const BUSH = ['dudley', 'bramble'];
+const POD = ['wicket', 'pod'];
+const HEAP = ['cobnut', 'acorns'];
+const LANTERN = ['lucette', 'lantern'];
 
 MAPS.canyon.portals.push({ id: 'hollow', x: 2100, y: 1000, to: 'hollow_gate', toPortal: 'south', label: 'Rootwood Hollow', mouth: 38, labelAt: 104 });
 
@@ -1269,8 +1276,14 @@ Object.assign(MAPS, {
       { kind: 'trumpet', word: 'back...', x: 320, y: 790 },
     ],
     npcs: [],
-    // (Lady Chanterelle's minions since 2026-12-01: Tansy the ermine apprentice and Rufus the toadstool)
-    spawns: [...packAt('a', 470, 300, 'tansy', 'rufus'), ...packAt('b', 400, 540, 'tansy', 'rufus', 'tansy'), ...packAt('c', 1110, 790, 'rufus', 'tansy', 'rufus'), ...packAt('d', 1080, 1040, 'tansy', 'rufus', 'tansy')],
+    // (Lady Chanterelle's minions since 2026-12-01, one pack a floor, each waiting disguised as part of the room:
+    // Tansy in a trug of glowcaps, Rufus stock still among the little mushrooms; render/hollowlurk.js)
+    spawns: [
+      ...lurkAt('a', 470, 300, TRUG, SHROOMS),
+      ...lurkAt('b', 400, 540, TRUG, SHROOMS, TRUG),
+      ...lurkAt('c', 1110, 790, SHROOMS, TRUG, SHROOMS),
+      ...lurkAt('d', 1080, 1040, TRUG, SHROOMS, TRUG),
+    ],
   },
 
   // Lady Chanterelle's Kitchen Garden (rebuilt 2026-11-29 from the player's OK'd concept, in place of Capper's
@@ -1343,8 +1356,14 @@ Object.assign(MAPS, {
     // (the Sprouts in their bramble cocoons: render/brambletunnels/ draws the cages here as those)
     objects: [{ kind: 'cage', x: 1000, y: 560 }, { kind: 'cage', x: 420, y: 820 }, { kind: 'cage', x: 1500, y: 820 }, { kind: 'cage', x: 400, y: 1080 }],
     npcs: [],
-    // (Warden Nightquill's minions since 2026-12-01: Dudley the bell cub and Wicket the watch bat)
-    spawns: [...packAt('a', 450, 300, 'dudley', 'wicket', 'dudley'), ...packAt('b', 1460, 560, 'wicket', 'dudley', 'wicket'), ...packAt('c', 950, 820, 'dudley', 'wicket'), ...packAt('d', 1180, 1080, 'dudley', 'wicket', 'dudley')],
+    // (Warden Nightquill's minions since 2026-12-01, one pack a floor, each disguised: Dudley curled up in a bramble
+    // bush with only his belled tail out, Wicket hanging from a root wrapped in his wings; render/hollowlurk.js)
+    spawns: [
+      ...lurkAt('a', 450, 300, BUSH, POD, BUSH),
+      ...lurkAt('b', 1460, 560, POD, BUSH, POD),
+      ...lurkAt('c', 950, 820, BUSH, POD),
+      ...lurkAt('d', 1180, 1080, BUSH, POD, BUSH),
+    ],
   },
 
   // Warden Nightquill's Watch Loft (built 2026-11-30 in place of Tuskar's Boar Den, from the player's OK'd concept;
@@ -1420,9 +1439,13 @@ Object.assign(MAPS, {
     npcs: [],
     // (Mother Alder's minions since 2026-12-01: Lucette the lullaby firefly, and Cobnut the squirrel, who keeps
     // the acorn keys on his belt: each Cobnut drops one, three for the gate)
+    // (each disguised too: Cobnut in a heap of acorns, his tail curling up behind it; Lucette as one of the room's
+    // lantern pods, her glowing feelers peeking out; render/hollowlurk.js)
     spawns: [
-      ...packAt('a', 1000, 1040, 'lucette', 'cobnut', 'lucette'), ...packAt('b', 1050, 700, 'lucette', 'lucette'),
-      ...packAt('c', 330, 560, 'cobnut', 'lucette', 'lucette'), ...packAt('d', 1300, 560, 'lucette', 'cobnut', 'lucette'),
+      ...lurkAt('a', 1000, 1040, LANTERN, HEAP, LANTERN),
+      ...lurkAt('b', 1050, 700, LANTERN, LANTERN),
+      ...lurkAt('c', 330, 560, HEAP, LANTERN, LANTERN),
+      ...lurkAt('d', 1300, 560, LANTERN, HEAP, LANTERN),
     ].map((sp) => (sp.mob === 'cobnut' ? { ...sp, key: true } : sp)),
   },
 

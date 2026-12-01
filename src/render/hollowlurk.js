@@ -1,0 +1,562 @@
+// Rootwood Hollow's minions waiting disguised as part of their rooms, and giving themselves away as the group comes
+// near (2026-12-01, the player's OK, the Moonlit Manor's way: render/manorlurk.js, world/dungeon.js engage):
+//   basket   Tansy in a forager's trug of glowcaps on a limb (the Canopy Door), her white ear tips peeking out and
+//            twitching; found, the trug rattles and she pops up out of it with her trowel, a few glowcaps tumbling
+//   shrooms  Rufus stood stock still, eyes shut, among a little cluster of ordinary mushrooms; found, he shivers,
+//            opens his sulky eyes and stomps out, a puff of spores off his cap; the little ones stay
+//   bramble  Dudley curled up in a soft bramble bush (the Bramble Tunnels), only his tail and its gold bell poking
+//            out, swaying, ringing softly; found, the bush shakes and he bursts out over the top in a burst of leaves
+//   pod      Wicket hanging upside down from a root, wrapped in his wings like a dry pod, his ears and sleepy face
+//            at the bottom; found, the pod jiggles, his wings flick open and he drops into flight
+//   acorns   Cobnut in a heap of acorns in a root nook (the Root Gate), his bushy tail curling up behind it;
+//            found, the acorns jostle and he springs up out of the heap, acorns flying
+//   lantern  Lucette as one of the room's glowing lantern pods on its root, her two glowing feelers peeking out
+//            of its top; found, it glows brighter, splits open and she flies out
+// The props stand where their monster stood (the room's own record of them, so they stay after it's gone); drawn
+// behind the monsters, their bursts over them. What each hid in stays behind (an empty trug, the little
+// mushrooms, a still bush, a bare root, a smaller heap, an open pod).
+import { TAU, lerp, clamp, cr, poly, ell, rgba, lin, rad, ribbon, piece, drawPiece } from './bossart/kit.js';
+import { drawMonster } from './monsters.js';
+
+export const HOLLOW_LURKS = ['basket', 'shrooms', 'bramble', 'pod', 'acorns', 'lantern'];
+const BARK = ['#a8744a', '#8a5a34', '#6a4226', '#4a2a16', '#2e1a0e'];
+const MOSS = ['#9ad884', '#6ab85a', '#4a8a44', '#2e5a2e'];
+const both = (ctx, pc) => {
+  drawPiece(ctx, pc, 'line');
+  drawPiece(ctx, pc, 'fill');
+};
+const ease = (u) => 1 - (1 - clamp(u, 0, 1)) ** 3;
+const easeBack = (u) => {
+  const v = clamp(u, 0, 1);
+  return 1 + 2.2 * (v - 1) ** 3 + 1.2 * (v - 1) ** 2;
+};
+const span = (u, a, b) => clamp((u - a) / (b - a), 0, 1);
+const hash = (n) => {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+
+// ---------- The props (cached pieces, about their feet) ----------
+// a glowcap, as the Canopy Door grows them (render/canopydoor/: a pale stem, a teal cap)
+function capAt(P, dx, base, h, r, tilt = 0) {
+  const c = Math.cos(tilt);
+  const s = Math.sin(tilt);
+  const at = (x, y) => [dx + x * c - y * s, base + x * s + y * c];
+  P.add(poly(ribbon(cr([at(0, 0), at(0.6, -h / 2), at(0, -h)], false, 3), () => 1.5, {})), '#f0fff8', true, { lw: 0.6 });
+  const cap = poly(cr([at(-r, -h), at(0, -h - r * 0.75), at(r, -h), at(0, -h + 1.5)], true, 4));
+  P.add(cap, lin(0, base - h - r, 0, base - h, [[0, '#c8fff4'], [1, '#4ad8c8']]), true, { lw: 0.8, lc: '#1e5a5a' });
+  const [hx, hy] = at(-r * 0.3, -h - r * 0.4);
+  P.detail(ell(hx, hy, r * 0.3, r * 0.15), rgba('#ffffff', 0.7), { clip: cap });
+}
+// Tansy's trug: a shallow woven basket with a bent-wood handle, full of glowcaps (or nearly empty once she's out)
+function basketPiece(full) {
+  return piece(`hl:basket${full ? 1 : 0}`, [-17, -30, 17, 1], (P) => {
+    // the handle, behind
+    P.add(poly(ribbon(cr([[-12, -11], [-10, -24], [0, -28], [10, -24], [12, -11]], false, 8), () => 1.6, {})), lin(0, -28, 0, -11, [[0, BARK[0]], [1, BARK[1]]]), true, { lw: 0.8 });
+    // what's in it, peeking over the rim
+    if (full) {
+      capAt(P, -7, -9, 6, 4.4, -0.3);
+      capAt(P, 6, -9, 7, 5, 0.25);
+      capAt(P, -1, -10, 4, 3.6, 0.05);
+    } else capAt(P, 8, -10, 4, 3.4, 0.6);
+    // the basket: woven strips, a rolled rim
+    const body = poly(cr([[-14, -12], [14, -12], [11, -2], [8, 0], [-8, 0], [-11, -2]], true, 3));
+    P.add(body, lin(0, -12, 0, 0, [[0, '#d8a868'], [0.6, '#b8844a'], [1, '#8a5a30']]), true, { lw: 1.1 });
+    for (let k = 0; k < 3; k++) P.stroke([[-14 + k, -9 + k * 3], [14 - k, -9 + k * 3]], rgba('#6a4226', 0.45), 0.7, { clip: body });
+    for (let x = -11; x <= 11; x += 4) P.stroke([[x, -12], [x * 0.8, 0]], rgba('#f2d29a', 0.45), 0.8, { clip: body });
+    P.add(poly(cr([[-15, -13.5], [15, -13.5], [14.5, -10.5], [-14.5, -10.5]], true, 3)), lin(0, -14, 0, -10, [[0, '#ecc488'], [1, '#b8844a']]), true, { lw: 0.9 });
+  }, { out: '#5e3a1e', lw: 1.1 });
+}
+// her ear tips over the rim (white ermine ears, pink inside), twitching now and then
+function tansyEars(ctx, time, seed, shake) {
+  const tw = Math.max(0, Math.sin(time * 0.9 + seed) - 0.92) * 9;
+  for (const [x, sd] of [[-4, -1], [3.5, 1]]) {
+    ctx.save();
+    ctx.translate(x, -14 + shake);
+    ctx.rotate(sd * (0.18 + tw * 0.25) + Math.sin(time * 1.7 + seed + sd) * 0.04);
+    ctx.beginPath();
+    ctx.ellipse(0, -3.4, 2.8, 3.8, 0, 0, TAU);
+    ctx.fillStyle = '#fbf8f4';
+    ctx.strokeStyle = '#7c6a8c';
+    ctx.lineWidth = 0.7;
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, -3.2, 1.4, 2.3, 0, 0, TAU);
+    ctx.fillStyle = '#f6bfd0';
+    ctx.fill();
+    ctx.restore();
+  }
+}
+// the little mushrooms Rufus stands among: plain fawn caps, nothing like his red one
+function shroomPiece(v) {
+  return piece(`hl:shroom${v}`, [-26, -22, 26, 1], (P) => {
+    const set = v ? [[-19, 9, 6], [-12, 13, 7.5], [16, 8, 5.5]] : [[13, 11, 6.5], [20, 7, 5]];
+    for (const [dx, h, r] of set) {
+      P.add(poly(ribbon(cr([[dx, 0], [dx + 0.8, -h / 2], [dx, -h]], false, 3), (u) => 2.4 - u * 0.6, {})), lin(dx - 2, 0, dx + 2, 0, [[0, '#fff8ec'], [1, '#e8d8c0']]), true, { lw: 0.7 });
+      const cap = poly(cr([[dx - r, -h + 0.5], [dx - r * 0.6, -h - r * 0.7], [dx + r * 0.6, -h - r * 0.7], [dx + r, -h + 0.5], [dx, -h + 2]], true, 4));
+      P.add(cap, lin(0, -h - r, 0, -h, [[0, '#e8c49a'], [1, '#b8885a']]), true, { lw: 0.8 });
+      P.detail(ell(dx - r * 0.35, -h - r * 0.4, r * 0.32, r * 0.16), rgba('#ffffff', 0.55), { clip: cap });
+    }
+    // a tuft of moss at their feet
+    P.add(ell(v ? -14 : 16, -0.5, 9, 2.4), MOSS[1], true, { lw: 0.6, lc: MOSS[3] });
+  }, { out: '#6a4630', lw: 0.8 });
+}
+// Dudley's bush: soft looping bramble stems in a round clump, leaves, berries, a pink blossom; never a thorn
+function bushPiece() {
+  return piece('hl:bush', [-24, -34, 24, 2], (P) => {
+    P.add(poly(cr([[-21, 0], [-22, -14], [-14, -27], [0, -31], [14, -27], [22, -14], [21, 0]], true, 6)), rad(-4, -22, 30, [[0, '#7aa44a'], [0.7, '#4e7a34'], [1, '#3a5a2a']]), true, { lw: 1.2 });
+    for (let k = 0; k < 9; k++) {
+      const cx = -14 + hash(k) * 28;
+      const cy = -6 - hash(k + 7) * 20;
+      const r = 5 + hash(k + 3) * 5;
+      const a0 = hash(k + 11) * 6;
+      const pts = [];
+      for (let u = 0; u <= 1; u += 0.1) pts.push([cx + Math.cos(a0 + u * 4.4) * r, cy + Math.sin(a0 + u * 4.4) * r]);
+      P.add(poly(ribbon(pts, (u) => 1.8 - u * 0.8, { n: 12 })), lin(0, cy - r, 0, cy + r, [[0, '#9ac860'], [1, '#5a8a3a']]), true, { lw: 0.6 });
+    }
+    for (let k = 0; k < 8; k++) {
+      const x = -16 + hash(k + 20) * 32;
+      const y = -4 - hash(k + 30) * 22;
+      P.add(ell(x, y, 3.4, 1.8, hash(k + 40) * 3), '#8ac45a', true, { lw: 0.5 });
+    }
+    for (const [x, y] of [[-9, -10], [7, -19], [12, -7], [-3, -24]]) {
+      P.add(ell(x, y, 2.2, 2.2), '#c84a7a', true, { lw: 0.6 });
+      P.detail(ell(x - 0.7, y - 0.7, 0.7, 0.7), rgba('#ffffff', 0.65));
+    }
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU;
+      P.add(ell(-12 + Math.cos(a) * 2, -20 + Math.sin(a) * 2, 1.7, 1.7), '#ffc8dc', true, { lw: 0.4 });
+    }
+    P.add(ell(-12, -20, 1, 1), '#ffe08a', false);
+  }, { out: '#2e4a22', lw: 1.2 });
+}
+// his tail out of the side of the bush, the gold bell near its tip, swaying
+function dudleyTail(ctx, time, seed, shake) {
+  const sw = Math.sin(time * 1.4 + seed) * 0.25 + shake * 0.1;
+  const pts = [];
+  for (let i = 0; i <= 8; i++) {
+    const u = i / 8;
+    // (a question-mark curl up over the bush's shoulder, swaying from its root)
+    const q = [[13, -12], [27, -15], [29, -37], [19, -39]];
+    const b = (k) => (1 - u) ** 3 * q[0][k] + 3 * (1 - u) ** 2 * u * q[1][k] + 3 * (1 - u) * u * u * q[2][k] + u ** 3 * q[3][k];
+    const dx = b(0) - 13;
+    const dy = b(1) + 12;
+    const r = sw * u;
+    pts.push([13 + dx * Math.cos(r) - dy * Math.sin(r), -12 + dx * Math.sin(r) + dy * Math.cos(r)]);
+  }
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#5e5470';
+  ctx.lineWidth = 5.6;
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.stroke();
+  ctx.strokeStyle = '#d8d4e4';
+  ctx.lineWidth = 4.2;
+  ctx.stroke();
+  // a soft smudge or two along it
+  ctx.strokeStyle = '#9c96ae';
+  ctx.lineWidth = 4.2;
+  for (const k of [3, 6]) {
+    ctx.beginPath();
+    ctx.moveTo(...pts[k]);
+    ctx.lineTo(...pts[k + 1]);
+    ctx.stroke();
+  }
+  // the bell, hung near the tip, swinging a beat behind
+  const [bx, by] = pts[7];
+  ctx.save();
+  ctx.translate(bx + 1.6, by + 1);
+  ctx.rotate(Math.sin(time * 1.4 + seed - 0.6) * 0.3);
+  const g = ctx.createRadialGradient(-0.8, 1, 0.3, 0, 2, 3.4);
+  g.addColorStop(0, '#fff0a8');
+  g.addColorStop(0.6, '#f2c04a');
+  g.addColorStop(1, '#b8862a');
+  ctx.fillStyle = g;
+  ctx.strokeStyle = '#8a6420';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.arc(0, 2.2, 2.8, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-1.6, 3.2);
+  ctx.lineTo(1.6, 3.2);
+  ctx.stroke();
+  ctx.restore();
+}
+// the root Wicket (or Lucette's pod) hangs from, out of the dark above
+function rootPiece(len) {
+  return piece(`hl:root${len}`, [-10, -len - 4, 10, 4], (P) => {
+    const line = cr([[0, 0], [-4, -len * 0.35], [3, -len * 0.7], [-2, -len]], false, 8);
+    P.add(poly(ribbon(line, (u) => 1.6 + u * 2.4, { n: 12 })), lin(0, -len, 0, 0, [[0, BARK[3]], [1, BARK[2]]]), true, { lw: 1 });
+  }, { out: BARK[4], lw: 1 });
+}
+// Wicket wrapped in his wings, upside down: a soft leathery pod, his sleepy face and ear tips at the bottom
+function podPiece() {
+  return piece('hl:pod', [-11, -16, 11, 16], (P) => {
+    // his little feet gripping the root
+    for (const x of [-2, 2]) P.add(ell(x, -14.5, 1.4, 1.8), '#a66c40', true, { lw: 0.5 });
+    // his ears, hanging down
+    for (const sd of [-1, 1]) {
+      const ear = poly(cr([[sd * 2.5, 9], [sd * 7.5, 13.5], [sd * 5.5, 16], [sd * 1.2, 12]], true, 4));
+      P.add(ear, '#c88a54', true, { lw: 0.7 });
+      P.detail(poly(cr([[sd * 3.4, 11], [sd * 6.4, 13.6], [sd * 5, 14.8], [sd * 2.6, 12.4]], true, 3)), '#f4b0c0');
+    }
+    // his head, upside down
+    P.add(ell(0, 8.5, 6.6, 5.6), rad(-1, 10, 8, [[0, '#e8b884'], [1, '#c88a54']]), true, { lw: 0.9 });
+    // eyes shut (curving the other way up), pink cheeks, the cream muzzle
+    P.stroke(cr([[-4.4, 9.2], [-3, 10.2], [-1.6, 9.2]], false, 4), '#3a2420', 0.7);
+    P.stroke(cr([[1.6, 9.2], [3, 10.2], [4.4, 9.2]], false, 4), '#3a2420', 0.7);
+    P.detail(ell(-4.6, 7.6, 1.4, 0.9), rgba('#ff9a8a', 0.55));
+    P.detail(ell(4.6, 7.6, 1.4, 0.9), rgba('#ff9a8a', 0.55));
+    P.detail(ell(0, 6.6, 2, 1.4), '#f8e6cc');
+    // the wings wrapped round him: two leathery folds overlapping, their finger lines running down
+    const wrap = poly(cr([[0, -13], [7.5, -9], [9, 0], [6.5, 6], [0, 5], [-6.5, 6], [-9, 0], [-7.5, -9]], true, 5));
+    P.add(wrap, lin(-9, 0, 9, 0, [[0, '#6c4230'], [0.5, '#8e5a40'], [1, '#b07a58']]), true, { lw: 1 });
+    P.stroke(cr([[0, -13], [1.4, -4], [0, 5]], false, 4), '#5e3626', 0.9, { clip: wrap });
+    for (const sd of [-1, 1]) P.stroke(cr([[sd * 5, -10], [sd * 6.4, -2], [sd * 5, 5]], false, 4), rgba('#5e3626', 0.7), 0.6, { clip: wrap });
+    P.detail(ell(-3.6, -6, 1.6, 4), rgba('#ffffff', 0.18), { clip: wrap });
+    // the navy sash peeping between the folds
+    P.add(poly(cr([[-1.6, -4], [1.6, -4], [1.2, 2], [-1.2, 2]], true, 2)), '#2e3a70', true, { lw: 0.5 });
+  }, { out: '#5e3a2e', lw: 1 });
+}
+// Cobnut's heap: acorns piled in a root nook, a couple of oak leaves
+function acornAt(P, x, y, r, tilt) {
+  const c = Math.cos(tilt);
+  const s = Math.sin(tilt);
+  const at = (px, py) => [x + px * c - py * s, y + px * s + py * c];
+  const nut = poly(cr([at(-r * 0.85, -r * 0.2), at(-r * 0.6, r * 0.85), at(0, r * 1.25), at(r * 0.6, r * 0.85), at(r * 0.85, -r * 0.2)], true, 4));
+  P.add(nut, lin(x - r, 0, x + r, 0, [[0, '#e8b070'], [0.6, '#c88a4a'], [1, '#9a6232']]), true, { lw: 0.6 });
+  P.detail(ell(...at(-r * 0.3, r * 0.3), r * 0.18, r * 0.36, tilt), rgba('#ffffff', 0.4), { clip: nut });
+  const cap = poly(cr([at(-r, -r * 0.1), at(-r * 0.7, -r * 0.8), at(0, -r * 0.95), at(r * 0.7, -r * 0.8), at(r, -r * 0.1)], true, 4));
+  P.add(cap, lin(0, y - r, 0, y, [[0, '#9a6c44'], [1, '#5a3a22']]), true, { lw: 0.6 });
+  P.stroke([at(0, -r * 0.95), at(r * 0.2, -r * 1.35)], '#5a3a22', 0.6);
+}
+function heapPiece(full) {
+  return piece(`hl:heap${full ? 1 : 0}`, [-22, -22, 22, 2], (P) => {
+    // the nook: a root arching over the back of it
+    P.add(poly(ribbon(cr([[-20, 0], [-18, -14], [-6, -20], [8, -19], [19, -10], [21, 0]], false, 10), (u) => 3.6 - Math.sin(u * Math.PI) * 1.2, { n: 14 })), lin(0, -20, 0, 0, [[0, BARK[1]], [1, BARK[3]]]), true, { lw: 1 });
+    P.add(ell(-8, -18.5, 6, 2), MOSS[1], true, { lw: 0.6, lc: MOSS[3] });
+    const set = full
+      ? [[-11, -3.2, 4, -0.3], [-3, -3.4, 4.2, 0.2], [5, -3.2, 4, -0.1], [12, -3, 3.6, 0.4], [-7, -9.4, 4, 0.3], [1, -9.8, 4.2, -0.2], [9, -9, 3.8, 0.1], [-2, -15.4, 4, 0.1]]
+      : [[-9, -3.2, 4, -0.3], [2, -3.4, 4.2, 0.2], [11, -3, 3.6, 0.4], [-4, -9.4, 4, 0.3]];
+    for (const [x, y, r, t] of set) acornAt(P, x, y, r, t);
+    // a couple of oak leaves tucked in
+    for (const [x, y, a] of [[-16, -2, -0.6], [16, -6, 0.8]]) {
+      P.add(poly(cr([[x, y], [x + Math.cos(a) * 3, y - 3], [x + Math.cos(a) * 7, y - 2 + Math.sin(a) * 4], [x + Math.cos(a) * 4, y + 2]], true, 4)), '#d89a4a', true, { lw: 0.5 });
+    }
+  }, { out: '#5a3418', lw: 0.9 });
+}
+// his bushy tail curling up from behind the heap, swishing now and then
+function cobnutTail(ctx, time, seed, shake) {
+  const sw = Math.sin(time * 1.1 + seed) * 0.12 + Math.max(0, Math.sin(time * 0.7 + seed) - 0.85) * 2 + shake * 0.15;
+  ctx.save();
+  ctx.translate(9, -6);
+  ctx.rotate(0.2 + sw);
+  const tail = new Path2D();
+  tail.moveTo(-3, 2);
+  tail.bezierCurveTo(-6, -10, 2, -26, 9, -24);
+  tail.bezierCurveTo(15, -22, 12, -14, 7, -15);
+  tail.bezierCurveTo(5, -12, 6, -4, 4, 2);
+  tail.closePath();
+  const g = ctx.createLinearGradient(-4, 0, 12, -24);
+  g.addColorStop(0, '#b85e2c');
+  g.addColorStop(0.55, '#d8783e');
+  g.addColorStop(1, '#f6c896');
+  ctx.fillStyle = g;
+  ctx.strokeStyle = '#6a3622';
+  ctx.lineWidth = 0.9;
+  ctx.fill(tail);
+  ctx.stroke(tail);
+  ctx.restore();
+}
+// Lucette's lantern pod: the Root Gate's own pod, hung on a root (render/rootgate/ lanternPiece), shut or split open
+function lanternPodPiece(open) {
+  return piece(`hl:lantern${open ? 1 : 0}`, [-16, -18, 16, 16], (P) => {
+    if (!open) {
+      const pod = ell(0, 0, 10, 14);
+      P.add(pod, rad(-3, -4, 16, [[0, '#fff4c8'], [0.6, '#ffd98a'], [1, '#e8a84a']]), true, { lw: 1.4, lc: '#8a5a2a' });
+      for (const k of [-1, 0, 1]) P.stroke(cr([[k * 5, -13], [k * 9, 0], [k * 5, 13]], false, 4), rgba('#8a5a2a', 0.8), 1.2, { clip: pod });
+    } else {
+      // split open: two halves swung apart from the top, hollow and dim inside
+      for (const sd of [-1, 1]) {
+        const half = poly(cr([[0, -13], [sd * 8, -8], [sd * 13, 4], [sd * 9, 12], [sd * 4, 8], [sd * 2, -4]], true, 4));
+        P.add(half, lin(sd * 2, 0, sd * 13, 0, [[0, '#f0c070'], [1, '#ffe2a0']]), true, { lw: 1.2, lc: '#8a5a2a' });
+        P.stroke(cr([[sd * 1.5, -11], [sd * 8, -2], [sd * 7, 10]], false, 4), rgba('#8a5a2a', 0.7), 1, { clip: half });
+      }
+    }
+    P.add(ell(0, -14, 5, 2.4), BARK[2], true, { lw: 0.8 });
+  }, { out: '#6a3a14', lw: 1.4 });
+}
+
+// ---------- The room's record of its props ----------
+function propsOf(world) {
+  const room = world.dungeon?.room;
+  if (!room) return [];
+  if (!room.hlurk) room.hlurk = world.mobs.filter((m) => HOLLOW_LURKS.includes(m.spawn?.lurk)).map((m) => ({ kind: m.spawn.lurk, x: m.x, y: m.spawn.y ?? m.y, m }));
+  return room.hlurk;
+}
+// How far along its way out a monster is: -1 still waiting, 0..1 coming out, 1 out.
+function stage(m) {
+  if (!m.revealed) return -1;
+  if (!m.appear) return 1;
+  return clamp((m.appear.t - m.appear.delay) / m.appear.dur, 0, 1);
+}
+// where a hanging thing hangs: the pod's middle above the floor
+const POD_Y = -54;
+const LANTERN_Y = -56;
+
+// The monster itself while it comes out (as render/manorlurk.js lurkLook): alpha, a lift, a scale about its feet,
+// a clip line it rises over; or hidden; null once it's out.
+export function hollowLurkLook(m) {
+  const k = m.spawn?.lurk;
+  if (!HOLLOW_LURKS.includes(k)) return null;
+  const u = stage(m);
+  if (u >= 1) return null;
+  if (u < 0) return { hide: true };
+  // (up out of the trug or the heap over its rim, then a hop down beside it)
+  if (k === 'basket' || k === 'acorns') {
+    const rim = k === 'basket' ? -12 : -14;
+    if (u < 0.3) return { hide: true };
+    if (u < 0.55) return { a: 1, s: 0.85, dy: rim - lerp(-12, 10, ease(span(u, 0.3, 0.55))), clipY: rim };
+    const v = span(u, 0.55, 0.95);
+    return { a: 1, s: lerp(0.85, 1, v), dy: lerp(rim - 10, 0, ease(v)) - Math.sin(v * Math.PI) * 12 };
+  }
+  if (k === 'shrooms') return u < 0.4 ? { hide: true } : { a: 1, s: 1, dy: -Math.sin(span(u, 0.4, 0.8) * Math.PI) * 8 };
+  if (k === 'bramble') return u < 0.4 ? { hide: true } : { a: 1, s: lerp(0.6, 1, easeBack(span(u, 0.4, 0.8))), dy: -lerp(12, 0, ease(span(u, 0.4, 0.9))) - Math.sin(span(u, 0.4, 0.9) * Math.PI) * 24 };
+  if (k === 'pod') return u < 0.42 ? { hide: true } : { a: ease(span(u, 0.42, 0.55)), s: lerp(0.7, 1, ease(span(u, 0.42, 0.8))), dy: lerp(POD_Y + 18, 0, ease(span(u, 0.42, 0.95))) };
+  if (k === 'lantern') return u < 0.5 ? { hide: true } : { a: ease(span(u, 0.5, 0.65)), s: lerp(0.5, 1, ease(span(u, 0.5, 0.9))), dy: lerp(LANTERN_Y + 16, 0, ease(span(u, 0.5, 1))) };
+  return null;
+}
+
+// The props, behind the monsters.
+export function drawHollowLurkBack(ctx, world, cam, time) {
+  for (const p of propsOf(world)) {
+    const x = p.x - cam.x;
+    const y = p.y - cam.y;
+    if (x < -60 || x > 700) continue;
+    const u = stage(p.m);
+    const seed = (p.x * 0.37) % 6.28;
+    // found: a rattle growing until it gives
+    const rattle = (until) => (u < 0 || u >= until ? 0 : Math.sin(time * 38) * span(u, 0, until));
+    ctx.save();
+    ctx.translate(x, y);
+    if (p.kind === 'basket') {
+      const r = rattle(0.3);
+      ctx.rotate(r * 0.08);
+      if (u < 0.3) {
+        glow(ctx, 0, -16, 22, '138,232,220', 0.32 + 0.06 * Math.sin(time * 1.6 + seed));
+        tansyEars(ctx, time, seed, -Math.abs(r) * 2);
+      }
+      both(ctx, basketPiece(u < 0.3));
+    } else if (p.kind === 'shrooms') {
+      both(ctx, shroomPiece(1));
+      if (u < 0.4) {
+        // Rufus himself, stock still and eyes shut: a held moment of his own figure (his act's quiet beat),
+        // shivering once he's found
+        const r = rattle(0.4);
+        ctx.save();
+        ctx.rotate(r * 0.06 + Math.sin(time * 0.8 + seed) * 0.012);
+        p.still ??= { def: p.m.def, x: 0, y: 0, hp: p.m.def.hp, dir: p.m.dir ?? 1, heading: p.m.dir ?? 1, state: 'idle', flash: 0, stagger: 0, phase: 1, age: 9, dying: 0, uid: p.m.uid + 60000, aggroUntil: 0, attackAt: -99, gloatAt: -99, windup: 0, odo: 0, rfMood: 'blink', rfAct: 6.5 };
+        p.still.rfMood = u >= 0 && u > 0.25 ? 'wide' : 'blink';
+        drawMonster(ctx, p.still, 0, 0, 3, 3);
+        ctx.restore();
+      }
+      both(ctx, shroomPiece(0));
+    } else if (p.kind === 'bramble') {
+      const r = u < 0 ? 0 : u < 0.4 ? rattle(0.4) : Math.sin(time * 30) * (1 - span(u, 0.4, 1)) * 0.6;
+      if (u < 0.4) dudleyTail(ctx, time, seed, r);
+      ctx.save();
+      ctx.rotate(r * 0.05);
+      both(ctx, bushPiece());
+      ctx.restore();
+    } else if (p.kind === 'pod') {
+      ctx.save();
+      ctx.translate(0, POD_Y - 14);
+      both(ctx, rootPiece(90));
+      ctx.restore();
+      if (u < 0.42) {
+        const r = rattle(0.42);
+        ctx.save();
+        ctx.translate(0, POD_Y - 16);
+        ctx.rotate(Math.sin(time * 0.9 + seed) * 0.06 + r * 0.12);
+        ctx.translate(0, 16);
+        both(ctx, podPiece());
+        ctx.restore();
+      }
+    } else if (p.kind === 'acorns') {
+      const r = rattle(0.3);
+      if (u < 0.3) cobnutTail(ctx, time, seed, r);
+      ctx.save();
+      ctx.translate(r * 0.8, 0);
+      both(ctx, heapPiece(u < 0.3));
+      ctx.restore();
+    } else if (p.kind === 'lantern') {
+      const open = u >= 0.5;
+      const bright = u < 0 ? 0 : ease(span(u, 0, 0.5)) * (open ? 1 - span(u, 0.5, 1) : 1);
+      glow(ctx, 0, LANTERN_Y, 40, '255,214,140', (open ? 0.12 : 0.42 + 0.06 * Math.sin(time * 1.5 + seed)) + bright * 0.4);
+      ctx.save();
+      ctx.translate(0, LANTERN_Y - 14);
+      both(ctx, rootPiece(90));
+      ctx.restore();
+      ctx.save();
+      ctx.translate(0, LANTERN_Y - 16);
+      ctx.rotate(Math.sin(time * 0.8 + seed) * 0.05 + rattle(0.5) * 0.06);
+      ctx.translate(0, 16);
+      // her two feelers peeking out over the top of the pod, their tips glowing
+      if (!open) {
+        for (const sd of [-1, 1]) {
+          const tx = sd * 4 + Math.sin(time * 1.3 + seed + sd) * 0.8;
+          ctx.strokeStyle = '#5e3a62';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(sd * 1.5, -13);
+          ctx.quadraticCurveTo(sd * 2, -18, tx, -21);
+          ctx.stroke();
+          glow(ctx, tx, -21, 5, '255,244,200', 0.7);
+          ctx.fillStyle = '#fff4c8';
+          ctx.beginPath();
+          ctx.arc(tx, -21, 1.4, 0, TAU);
+          ctx.fill();
+        }
+      }
+      both(ctx, lanternPodPiece(open));
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+
+// Their bursts, over the monsters: glowcaps tumbling, a puff of spores, leaves and petals, a shake of dust off the
+// wings, acorns flying, motes of light; a twinkle as each one lands.
+export function drawHollowLurkFront(ctx, world, cam, time) {
+  for (const p of propsOf(world)) {
+    const u = stage(p.m);
+    if (u < 0 || u >= 1 || !p.m.appear) continue;
+    const x = p.x - cam.x;
+    const y = p.y - cam.y;
+    if (x < -60 || x > 700) continue;
+    const seed = (p.x * 13) % 7;
+    ctx.save();
+    ctx.translate(x, y);
+    if (p.kind === 'basket' && u > 0.3) {
+      // two glowcaps tumbling out over the rim
+      const f = span(u, 0.3, 0.9);
+      for (const sd of [-1, 1]) {
+        ctx.save();
+        ctx.globalAlpha *= 1 - span(f, 0.75, 1);
+        ctx.translate(sd * (6 + f * 18), -14 - Math.sin(f * Math.PI) * 14 + f * 13);
+        ctx.rotate(sd * f * 4);
+        glow(ctx, 0, -1, 8, '138,232,220', 0.35);
+        ctx.strokeStyle = '#1e5a5a';
+        ctx.lineWidth = 0.6;
+        ctx.fillStyle = '#f0fff8';
+        ctx.beginPath();
+        ctx.roundRect(-1, -1, 2, 5, 1);
+        ctx.fill();
+        ctx.stroke();
+        const cg = ctx.createLinearGradient(0, -5, 0, -1);
+        cg.addColorStop(0, '#c8fff4');
+        cg.addColorStop(1, '#4ad8c8');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.moveTo(-4, -0.6);
+        ctx.quadraticCurveTo(-3.6, -5, 0, -5.2);
+        ctx.quadraticCurveTo(3.6, -5, 4, -0.6);
+        ctx.quadraticCurveTo(0, 0.6, -4, -0.6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (p.kind === 'shrooms' && u > 0.3) {
+      const f = span(u, 0.3, 0.95);
+      for (let i = 0; i < 9; i++) {
+        const a = -Math.PI / 2 + (i - 4) * 0.36;
+        const r = 6 + f * 22;
+        ctx.fillStyle = `rgba(255,220,120,${0.9 * (1 - f)})`;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * r, -30 + Math.sin(a) * r * 0.7 - f * 6, 1.1 + (i % 2) * 0.5, 0, TAU);
+        ctx.fill();
+      }
+    } else if (p.kind === 'bramble' && u > 0.32) {
+      const f = span(u, 0.32, 1);
+      for (let i = 0; i < 8; i++) {
+        const a = -Math.PI / 2 + (i - 3.5) * 0.44 + seed * 0.1;
+        const r = 8 + f * 30;
+        leaf(ctx, Math.cos(a) * r, -18 + Math.sin(a) * r + f * f * 24, a + f * 5, 1 - f * 0.6, i % 3 ? '#8ac45a' : '#ffc8dc');
+      }
+    } else if (p.kind === 'pod' && u > 0.3 && u < 0.85) {
+      const f = span(u, 0.3, 0.85);
+      for (let i = 0; i < 6; i++) twinkle(ctx, Math.cos(i * 1.1 + seed) * (4 + f * 14), POD_Y + Math.sin(i * 1.1 + seed) * (4 + f * 10) + f * 10, 1.8 * (1 - f) + 0.4);
+    } else if (p.kind === 'acorns' && u > 0.25) {
+      const f = span(u, 0.25, 0.9);
+      for (const [sd, sp] of [[-1, 1], [1, 0.8], [-1, 0.55], [1, 1.25]]) {
+        ctx.save();
+        ctx.globalAlpha *= 1 - span(f, 0.8, 1);
+        ctx.translate(sd * sp * (5 + f * 22), -14 - Math.sin(f * Math.PI) * 18 * sp + f * 14);
+        ctx.rotate(sd * f * 6);
+        ctx.fillStyle = '#c88a4a';
+        ctx.strokeStyle = '#5a3418';
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 2.4, 3, 0, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#7a5232';
+        ctx.beginPath();
+        ctx.ellipse(0, -1.4, 2.8, 1.6, 0, Math.PI, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    } else if (p.kind === 'lantern' && u > 0.35 && u < 0.95) {
+      const f = span(u, 0.35, 0.95);
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * TAU + seed;
+        const r = 5 + f * 22;
+        ctx.fillStyle = `rgba(255,244,200,${0.85 * (1 - f)})`;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * r, LANTERN_Y + Math.sin(a) * r * 0.8, 1.2, 0, TAU);
+        ctx.fill();
+      }
+    }
+    // the twinkle as it lands
+    if (u > 0.8) twinkle(ctx, 10 + seed, -32 - seed * 2, 3.4 * Math.sin(span(u, 0.8, 1) * Math.PI));
+    ctx.restore();
+  }
+}
+
+function glow(ctx, x, y, r, c, a) {
+  if (r <= 0.5 || a <= 0.005) return;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${c},${a})`);
+  g.addColorStop(1, `rgba(${c},0)`);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fill();
+}
+function twinkle(ctx, x, y, r) {
+  if (r <= 0.2) return;
+  ctx.fillStyle = 'rgba(255,248,220,0.95)';
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU;
+    const rr = i % 2 ? r * 0.3 : r;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.fill();
+}
+function leaf(ctx, x, y, a, s, c) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(a);
+  ctx.fillStyle = c;
+  ctx.strokeStyle = '#3a6a3a';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 3 * s, 1.6 * s, 0, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
