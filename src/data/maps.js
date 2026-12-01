@@ -35,19 +35,21 @@ export const MAPS = {
   // fountain; Pond Garden, with the Party Board by the duck pond; and the Archers' Range, Kestrel,
   // the watchtower and the targets, out to the meadow road.
   sprout: {
-    id: 'sprout', plaza: 1800, fountain: 2050, name: 'Sprout Village', theme: 'town', isTown: true, town: 'sprout', job: 'archer', world: { x: 66, y: 182 }, amb: 'village',
+    id: 'sprout', plaza: 1990, fountain: 2070, name: 'Sprout Village', theme: 'town', isTown: true, town: 'sprout', job: 'archer', world: { x: 66, y: 182 }, amb: 'village',
     // The town stove (data/cooking.js), the craft bench (data/crafting.js) in its workshop, and the
     // capsule machine (data/outfits-gacha.js), all round the square.
     stove: 1950,
-    bench: 1410,
+    bench: 2170,
     workshed: true,
-    gacha: 1655,
-    width: 3200, height: 520, groundY: 480,
+    gacha: 1170,
+    // (remade 2026-12-02, docs/remakes/sprout-village.md: the river village. Gate Lane and Market Lane on the west
+    // bank, a little river under a footbridge, then the mill and Windmill Square a step up on the east bank, its
+    // water wheel turning in the river since the windmill can't, and the Archers' Range beyond.)
+    width: 3300, height: 520, groundY: 480,
     look: { edges: 'flowers', islands: 'planks', propKeep: 0.86 },
-    // The square is a gentle step up in the middle of the street.
-    // (The duck pond in Pond Garden is sunk into the lawn under a little footbridge.)
-    terrain: [[0, 480], [1460, 480], [1500, 456], [2100, 456], [2140, 480], [2168, 480], [2196, 504], [2276, 504], [2304, 480], [3200, 480]],
-    water: [{ x1: 2168, x2: 2304, y: 490, kind: 'pond' }],
+    // The river sunk between the banks under its footbridge; the square a gentle step up on the east bank.
+    terrain: [[0, 480], [1490, 480], [1512, 508], [1648, 508], [1670, 480], [1700, 480], [1740, 456], [2320, 456], [2360, 480], [3300, 480]],
+    water: [{ x1: 1490, x2: 1670, y: 490, kind: 'pond' }],
     // Thatched cottages and a farmhouse along Gate Lane (render/townhouses.js).
     cottages: [[600, 'farmhouse']],
     townPieces: [['gatearch', 205], ['windmill', 1800]],
@@ -55,38 +57,38 @@ export const MAPS = {
       // The windmill's balcony (drawn with the windmill), up the ladder on its west side.
       { x: 1740, y: 308, w: 120, bare: true },
       // The watchtower's deck.
-      { x: 2578, y: 320, w: 84 },
-      // The footbridge over the duck pond.
-      { x: 2168, y: 480, w: 136, style: 'planks', walkOn: true },
+      { x: 2738, y: 320, w: 84 },
+      // The footbridge over the river.
+      { x: 1482, y: 480, w: 196, style: 'planks', walkOn: true },
     ],
     ropes: [
       { x: 1748, top: 308, bottom: 456, ladder: true },
-      { x: 2594, top: 320, bottom: 480, ladder: true },
+      { x: 2754, top: 320, bottom: 480, ladder: true },
     ],
     portals: [
       { id: 'start', x: 140, y: 480, hidden: true },
       // (No road west: the old mine road to the Crystal Cave was closed 2026-11-10, a Lv 27-35 cave
       // one step from the first town. The cave is reached the long way, past Twilight Ruins.)
-      { id: 'east', x: 3150, y: 480, to: 'meadow1', toPortal: 'west' },
+      { id: 'east', x: 3250, y: 480, to: 'meadow1', toPortal: 'west' },
     ],
-    npcs: [{ id: 'mira', x: 330 }, { id: 'lulu', x: 1105 }, { id: 'pip', x: 1260 }, { id: 'posy', x: 2152 }, { id: 'clover', x: 2390 }, { id: 'kestrel', x: 2480 }, { id: 'malvina', x: 1530 }],
+    npcs: [{ id: 'mira', x: 330 }, { id: 'lulu', x: 1290 }, { id: 'pip', x: 1430 }, { id: 'posy', x: 2440 }, { id: 'clover', x: 2560 }, { id: 'kestrel', x: 2650 }, { id: 'malvina', x: 2275 }],
     // Its districts, left to right, each named as you walk in.
     zonesBy: 'x',
     zones: [
       { name: 'Gate Lane', from: 0, color: '#7fc89a' },
       { name: 'Market Lane', from: 1000, color: '#e0a040', look: { sky: ['#ffd9b0', '#ffecd0', '#fff8ea'] } },
-      { name: 'Windmill Square', from: 1460, color: '#ff7fb6' },
-      { name: 'Pond Garden', from: 2140, color: '#4fb0d8', look: { sky: ['#bfe8ff', '#e2f4ff', '#f8fff2'] } },
-      { name: "Archers' Range", from: 2420, color: '#4f9e55' },
+      { name: 'Millrace Bridge', from: 1470, color: '#4fb0d8', look: { sky: ['#bfe8ff', '#e2f4ff', '#f8fff2'] } },
+      { name: 'Windmill Square', from: 1700, color: '#ff7fb6' },
+      { name: "Archers' Range", from: 2520, color: '#4f9e55' },
     ],
     // Street lamps that glow at night (world/daytime.js).
-    lamps: [{ x: 139, y: 372 }, { x: 271, y: 372 }, { x: 320, y: 440 }, { x: 960, y: 440 }, { x: 1450, y: 440 }, { x: 1600, y: 416 }, { x: 2000, y: 416 }, { x: 2270, y: 440 }, { x: 2620, y: 290 }, { x: 2960, y: 440 }],
+    lamps: [{ x: 139, y: 372 }, { x: 271, y: 372 }, { x: 320, y: 440 }, { x: 960, y: 440 }, { x: 1470, y: 440 }, { x: 1690, y: 440 }, { x: 2000, y: 416 }, { x: 2330, y: 430 }, { x: 2780, y: 290 }, { x: 3100, y: 440 }],
     deco: [
       // An empty Mochi cushion on every doorstep: the Mochi blew away on festival night.
-      ['mochicushion', 372, 0], ['mochicushion', 1140, 1], ['mochicushion', 1298, 2], ['mochicushion', 2112, 3], ['mochicushion', 2428, 0], ['mochicushion', 2516, 2],
-      ['archerbanner', 2540], ['watchtower', 2620], ['archerbanner', 2700],
+      ['mochicushion', 372, 0], ['mochicushion', 1322, 1], ['mochicushion', 1462, 2], ['mochicushion', 2215, 3], ['mochicushion', 2470, 0], ['mochicushion', 2686, 2],
+      ['archerbanner', 2700], ['watchtower', 2780], ['archerbanner', 2860],
       // The archery range: a rack of practice bows at the shooting line, targets down the lane.
-      ['bowrack', 2740], ['fence', 2825], ['archtarget', 2880, 0], ['archtarget', 2940, 1], ['archtarget', 3000, 2], ['haystack', 3050, 1],
+      ['bowrack', 2900], ['archtarget', 2980, 0], ['archtarget', 3040, 1], ['archtarget', 3100, 2], ['haystack', 3160, 1],
     ],
     spawns: [],
   },
@@ -1058,9 +1060,9 @@ Object.assign(MAPS, {
 MAPS.sprout.portals.push({ id: 'coin', x: 470, y: 480, to: 'coinbridge', toPortal: 'west', label: 'Coinbridge' });
 // The path up the hill at the village's west end, to the Mochi palace and the Queen's Bedchamber.
 MAPS.sprout.portals.push({ id: 'palace', x: 84, y: 480, to: 'royal_bed', toPortal: 'door', label: "Queen's Palace", style: 'mochi' });
-// The lane to the Mochi Market and your own Mochi Garden beyond it (world/market.js), at the far
-// end of the Pond Garden.
-MAPS.sprout.portals.push({ id: 'garden', x: 2336, y: 480, to: 'mochi_market', toPortal: 'sprout', label: 'Mochi Market', style: 'mochi' });
+// The lane to the Mochi Market and your own Mochi Garden beyond it (world/market.js), at the east
+// end of Windmill Square.
+MAPS.sprout.portals.push({ id: 'garden', x: 2400, y: 480, to: 'mochi_market', toPortal: 'sprout', label: 'Mochi Market', style: 'mochi' });
 
 // The prologue's two rooms (render/prologue.js), off every road: a story scene cuts to them
 // (world/cast.js sets). Hayate's flat in the human world at 2 a.m., and the Queen's Bedchamber on

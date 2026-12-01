@@ -124,10 +124,16 @@ test('a hunter gives up on a flyer hovering out of reach and goes after somethin
     // reach whatever the layout), frozen in place, the only monster there.
     world.mobs = [flyer];
     world.spawner.slots = [];
+    // (the hunter on the map's highest ledge, wherever setting up left it: nowhere higher to climb toward the
+    // flyer, and never on a doorway, which it steps off)
+    const top = world.map.platforms.filter((p) => !p.drift && !p.bare).reduce((a, p) => (p.y < a.y ? p : a));
+    Object.assign(bot.body, { x: top.x + top.w / 2, y: top.y, vx: 0, vy: 0, onGround: true });
     const x = bot.body.x;
     const high = Math.min(bot.body.y - 260, ...world.map.platforms.map((p) => p.y - 300));
     Object.assign(flyer, { x, baseY: high, y: high, frozenUntil: Infinity, homeY: high });
     bot.brain.target = flyer;
+    // (the dice rerolled here, so setting up the world elsewhere never changes what this hunter does)
+    Math.random = seeded(6);
     let gaveUp = null;
     for (let i = 0; i < 60 * 12 && gaveUp == null; i++) {
       world.char.hp = 1e6;

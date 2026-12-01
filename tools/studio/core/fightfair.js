@@ -35,6 +35,9 @@ export function recordFight(d, room, seed, { secs = 150, setup = null } = {}) {
     for (const m of w.mobs) if (m.def.boss && m.def.mech) w.dungeon.met[m.def.mech] = true;
     const bosses = w.mobs.filter((m) => m.def.boss);
     setup?.(w, bosses);
+    // (the dice rerolled as the fight starts: what a fight rolls never depends on how many rolls setting up the world
+    // took, so moving a town's houses can't change a boss's test)
+    Math.random = seeded(seed * 7919 + 17);
     for (const b of bosses) {
       b.engaged = true;
       b.threat = { you: 1 };

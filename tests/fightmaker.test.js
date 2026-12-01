@@ -53,8 +53,18 @@ test('a person can get out of every saved made fight, and the check catches a cr
     const r = checkMadeFight(f);
     assert.ok(r.ok, `${id}: ${r.problems.map((q) => q.what).join('; ')}`);
   }
-  // (Cover with the Cleave, the Exaflare, the Crumble and the Knockback hard on its heels: someone far out can't reach
-  // the stone in time)
-  const crowded = { id: 'crowded', phases: [{ at: 1, steps: ['cover', 'cleave-and-its-echo', 'exaflare', 'crumble', 'knockback'].map((card) => ({ card, gap: 1.2 })) }] };
-  assert.equal(checkMadeFight(crowded).ok, false);
+  // (and it catches an impossible one: a test card laying two floor-wide blasts a breath apart, too close to jump both;
+  // the card library's own cards are all fair, so the impossible one is made here and taken away again)
+  const { addZone } = await import('../src/world/dungeon.js');
+  const C = fightCards();
+  C.__twoFloors = { ...C['tank-hit'], id: '__twoFloors', cast: 'Two Floors', dur: 2.3, run: (w, m) => {
+    addZone(w, { kind: 'floor', x: 0, w: w.map.width, warn: 2, damage: 50, from: m });
+    addZone(w, { kind: 'floor', x: 0, w: w.map.width, warn: 2.3, damage: 50, from: m });
+  } };
+  try {
+    const r = checkMadeFight({ id: 'impossible', phases: [{ at: 1, steps: [{ card: '__twoFloors' }] }] });
+    assert.equal(r.ok, false, 'two floor blasts a breath apart: no one can jump both');
+  } finally {
+    delete C.__twoFloors;
+  }
 });

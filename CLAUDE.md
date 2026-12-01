@@ -812,7 +812,9 @@ than doing it by hand, use the hand way and fix or retire the tool.
   never while the pane is rendering something heavy (the player's PC).
 - **Never make a place worse:** take a Before & after (or `guard` against the baseline) before and after
   any art or layout change; the changed-map list says what moved.
-- **Maps and layouts:** the Layout tool's checks and walk paths after every change; `stuck <map>` for
+- **Maps and layouts:** the Layout tool's checks and walk paths after every change (they include "Nothing stands on
+  top of anyone": no spot on a person, nobody in a doorway or on someone, no prop over a person, door or bridge end;
+  `tests/crowding.test.js` holds every map to it); `stuck <map>` for
   where players get stuck; World map / Door planner for doors; Map drafts and Task placer for drafts the
   player picks.
 - **Rooms:** `check <map>` for the room's score and findings (bare walls, flat light, stamped copies,

@@ -48,7 +48,8 @@ export function drawItem(ctx, it, t) {
   if (!pc) return;
   ctx.save();
   ctx.translate(it.x, it.y);
-  const r = (it.rot ?? 0) * DEG + swayOf(it, t);
+  // (`spin`: degrees a second, a wheel turning: the cached picture rotated, never repainted)
+  const r = (it.rot ?? 0) * DEG + swayOf(it, t) + (it.spin ? (t * it.spin * DEG) % (Math.PI * 2) : 0);
   if (r) ctx.rotate(r);
   const s = it.s ?? 1;
   ctx.scale(it.flip ? -s : s, s);

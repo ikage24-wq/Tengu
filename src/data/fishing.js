@@ -165,7 +165,7 @@ export const SPOTS = {
   meadow1: [{ x: 1500, y: 632, face: 1, bx: 1552, by: 651, tier: 1, pool: { fish_minnow: 6, fish_carp: 4, fish_perch: 1.5, fish_loach: 4, fish_shiner: 3, fish_firefly: 3 } }],
   meadow2: [{ x: 150, y: 992, face: -1, bx: 70, by: 1011, tier: 1, pool: { fish_minnow: 5, fish_carp: 5, fish_trout: 2, fish_perch: 1, fish_bluegill: 4, fish_loach: 2, fish_rainbow: 3, fish_pike: 1.5, fish_firefly: 2, fish_petalking: 0.12 } }],
   // Sprout Village's duck pond in the Garden Corner.
-  sprout: [{ x: 2200, y: 480, face: 1, bx: 2258, by: 491, tier: 1, pool: { fish_minnow: 6, fish_carp: 3, fish_perch: 1, fish_goldfish: 5, fish_shiner: 2, fish_firefly: 2 } }],
+  sprout: [{ x: 1560, y: 480, face: 1, bx: 1612, by: 491, tier: 1, pool: { fish_minnow: 6, fish_carp: 3, fish_perch: 1, fish_goldfish: 5, fish_shiner: 2, fish_firefly: 2 } }],
   harbor: [{ x: 2190, y: 426, face: 1, bx: 2242, by: 451, tier: 1, pool: { fish_sardine: 5, fish_mackerel: 4, fish_puffer: 2, fish_starfish: 0.3, fish_bream: 4, fish_moonjelly: 2, fish_darter: 1.5, fish_flounder: 3 } }],
   // Tier 2: the glade's waterfall pool.
   glade: [{ x: 430, y: 900, face: 1, bx: 500, by: 914, tier: 2, pool: { fish_mossbass: 5, fish_trout: 4, fish_catfish: 3, fish_koi: 1.2, fish_eel: 0.8, fish_sylphfin: 0.6, fish_dace: 4, fish_guppy: 4, fish_betta: 2, fish_wisptetra: 2.5, fish_mistgar: 1.5, fish_raincarp: 2.5, fish_sturgeon: 0.6, fish_arowana: 0.12 } }],
@@ -185,7 +185,7 @@ export const SPOTS = {
     { x: 330, y: 700, face: 1, bx: 405, by: 705, sea: true, tier: 1, pool: { fish_goby: 6, fish_clown: 3, fish_seapony: 1, fish_starfish: 0.2, fish_lanternjelly: 2.5, fish_seadragon: 1 } },
     // The boardwalk, end to end: the west half over the shallows, the east half over the deeper
     // lagoon (a line off the edge, either side).
-    { x: 900, y: 620, span: [650, 1150], anyFace: true, face: 1, bx: 946, by: 664, sea: true, tier: 1, pool: { fish_goby: 5, fish_clown: 3, fish_sardine: 3, fish_mackerel: 2, fish_seapony: 0.8, fish_tang: 4, fish_coralsnapper: 3, fish_lanternjelly: 1.5 } },
+    { x: 965, y: 620, span: [650, 1150], anyFace: true, face: 1, bx: 1011, by: 664, sea: true, tier: 1, pool: { fish_goby: 5, fish_clown: 3, fish_sardine: 3, fish_mackerel: 2, fish_seapony: 0.8, fish_tang: 4, fish_coralsnapper: 3, fish_lanternjelly: 1.5 } },
     { x: 1700, y: 620, span: [1240, 1850], anyFace: true, face: 1, bx: 1746, by: 664, sea: true, tier: 2, pool: { fish_parrot: 6, fish_grouper: 3, fish_lagoonray: 2, fish_angler: 0.8, fish_clown: 2, fish_butterfly: 3, fish_lionfish: 1.5, fish_moray: 1.5 } },
     // Off the cliff at the point, down into the deep water.
     { x: 2350, y: 440, span: [2270, 2392], fixed: true, face: 1, bx: 2385, by: 548, sea: true, deep: true, tier: 3, pool: { fish_tuna: 6, fish_mola: 2, fish_oarfish: 1.2, fish_marlin: 0.35, fish_grouper: 2, fish_shark: 1, fish_manta: 0.12 } },
@@ -193,7 +193,7 @@ export const SPOTS = {
   // The Sea Biscuit's stern and bow, both ways: the open sea.
   ...Object.fromEntries(['voyage_out', 'voyage_home', 'voyage_isle'].map((id) => [id, [
     { x: 40, y: 420, span: [18, 150], fixed: true, face: -1, bx: 12, by: 466, sea: true, tier: 1, pool: { fish_flying: 6, fish_sardine: 3, fish_mackerel: 3, fish_dorado: 2, fish_seapony: 0.4, fish_starfish: 0.15, fish_squid: 2.5, fish_barracuda: 1.5 } },
-    { x: 720, y: 420, span: [600, 742], fixed: true, face: 1, bx: 748, by: 466, sea: true, tier: 1, pool: { fish_flying: 6, fish_sardine: 3, fish_mackerel: 3, fish_dorado: 2, fish_seapony: 0.4, fish_starfish: 0.15, fish_squid: 2.5, fish_barracuda: 1.5 } },
+    { x: 748, y: 420, span: [600, 752], fixed: true, face: 1, bx: 758, by: 466, sea: true, tier: 1, pool: { fish_flying: 6, fish_sardine: 3, fish_mackerel: 3, fish_dorado: 2, fish_seapony: 0.4, fish_starfish: 0.15, fish_squid: 2.5, fish_barracuda: 1.5 } },
   ]])),
   // Tidepool Pier: a line over the rail into the deep water by the Sunken Aquarium (Fishing Lv 30).
   tidepool_pier: [{ x: 760, y: 380, span: [620, 900], anyFace: true, face: 1, bx: 800, by: 356, sea: true, tier: 3, lv: 30, pool: { fish_wrasse: 6, fish_trigger: 3, fish_glassfish: 2.5, fish_seabass: 2, fish_cuttle: 1.5, fish_gramma: 1, fish_goliath: 0.7 } }],

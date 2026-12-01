@@ -1,6 +1,7 @@
 // Co-op life skills (world/coop-life.js): working a spot together, the party feast, and crafting
 // for a friend, with bot party members and online party friends (through the world.net hooks).
 import { test } from 'node:test';
+import { groundAt } from '../src/world/physics.js';
 import assert from 'node:assert/strict';
 
 import { createWorld, loadMap, useItem } from '../src/world/world.js';
@@ -163,8 +164,10 @@ test('crafting for a friend delivers the piece and tags it as made by you', () =
   const bot = partyBot(world, bots, 'Kumo', 20);
   const r = RECIPES.find((x) => x.id === 'craft_ring_copper');
   const stock = () => { for (const [id, q] of Object.entries(r.needs)) addItem(world.char.inventory, id, q); };
+  // (both of you on the bench's own floor: in Sprout Village it stands up on the square)
   Object.assign(world.body, { x: world.map.bench, onGround: true, vx: 0, vy: 0 });
-  world.body.y = bot.body.y;
+  world.body.y = groundAt(world.map, world.map.bench);
+  Object.assign(bot.body, { x: world.map.bench + 30, y: world.body.y });
   assert.deepEqual(craftTargets(world).map((t) => t.name), ['Kumo']);
 
   // For a bot party member: it goes to them (worn if it suits them), tagged.

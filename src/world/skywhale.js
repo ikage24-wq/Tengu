@@ -463,7 +463,9 @@ function moodSwing(w, m, dur, swing, n) {
     tf -= Math.max(0.22, 0.46 - 0.06 * flips.length);
   }
   const land = [];
-  const gap = n > 1 ? (dur - swing) * 0.45 : 0;
+  // (the second mood a fair beat after the first: from right beside him a person can walk out of his huff after a
+  // sob, or back in after a huff, 2026-12-02: 0.45 of the time left it was a step too short)
+  const gap = n > 1 ? (dur - swing) * 0.55 : 0;
   for (let i = 0; i < moods.length; i++) land.push(now + dur - (moods.length - 1 - i) * gap);
   m.sulkSwing = { show: mood, next: null, flips, flipAt: now, settledAt: null, moods, land, laid: 0, settleAt: now + swing };
 }

@@ -3,6 +3,7 @@
 // reach a floor; doors stand on a floor and lead somewhere real; gathering spots have room; monsters stand on
 // floors; platforms don't overlap or leave the map. Pure data (nothing drawn), so they run in the Layout tool
 // after every edit, in the checker (core/checks.js), and as tests (tests/layouts.test.js).
+import { crowdingOf } from './crowding.js';
 import { navOf } from '../../../src/world/nav.js';
 import { ropeTop } from '../../../src/world/physics.js';
 import { MAPS } from '../../../src/data/maps.js';
@@ -234,6 +235,15 @@ export const LAYOUT_CHECKS = [
 ];
 
 // Every layout finding for a map: [{ check, name, sev, msg, at }].
+// Nothing on top of anyone (core/crowding.js): spots on people, people in doorways or on each other, props over
+// people, doors or a bridge's end.
+LAYOUT_CHECKS.push({
+  id: 'crowding',
+  name: 'Nothing stands on top of anyone',
+  rule: 'No gathering or fishing spot on a person, nobody in a doorway or on top of someone, and no prop drawn over a person, a door or the end of a bridge (the player, 2026-12-02).',
+  run: (map) => crowdingOf(map).map((f) => ({ sev: 'bad', msg: `${f.what[0].toUpperCase()}${f.what.slice(1)}.`, at: { x: f.at.x - 30, y: f.at.y - 60, w: 60, h: 60 } })),
+});
+
 export function layoutFindings(map) {
   const out = [];
   for (const c of LAYOUT_CHECKS) {

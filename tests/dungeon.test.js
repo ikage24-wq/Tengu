@@ -250,6 +250,8 @@ test('a group clears Moonlit Manor: lanterns, the portrait puzzle, the Mirror Tw
     const world = heroAt(rng, 18, ['tidemage'], 'manor_gate');
     assert.equal(startRun(world, 'manor'), null);
     assert.equal(world.map.id, 'manor1');
+    // (the dice rerolled as the run starts, so the run never depends on how other maps are laid out)
+    Math.random = seeded(17);
     const seen = new Set();
     let done = false;
     const gold = world.char.gold;
