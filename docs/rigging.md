@@ -721,9 +721,12 @@ moves it (any of the toolkit's kinds, or still) and sets how: its pivot (a gold 
 sliders), its reach shown as a gold arc, a rope's or cloth's length, the farthest swing, the period, damping, how
 much it catches the wind, a hinge's opening and timing and whether it lies flat, a turner's speed, blades and way,
 a float's bob, a pot's breaking blow; play it, push it, save its rig (core/libraryio.js saveItem rewrites its
-file). Left: per-bone curve handles (if ever wanted); the serpent tail and wisp beyond the two-legged rig; the
-taurs' horse halves; motion trails; rope bridges and trees' branches as their own multi-point rigs (the library's
-props move as one picture on one pivot).
+file). Then the taurs' horse halves: the centaur and deertaur get an IK box on each hoof (ctrlbiped.js
+`withHooves`; blankrigs.js's horse legs read rig2/smallrig.js heldFoot), nudging it from where their gait puts it,
+its slider slanting the cannon; and motion trails in the Animation tool (each picked control's path through the
+move, dotted, its keys brighter); tests/studio-ctrl-hooves.test.js. Left (optional): per-bone curve handles; the
+serpent tail and wisp beyond the two-legged rig; rope bridges and trees' branches as their own multi-point rigs
+(the library's props move as one picture on one pivot).
 
 ## 16. 3D tools and what we take from each
 

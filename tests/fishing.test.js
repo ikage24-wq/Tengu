@@ -131,15 +131,17 @@ test('some fish only bite at their hour or in their weather, and every region ha
 });
 
 test('the tackle shops post three fish requests a day for the waters you reach, paid on handing in', async () => {
-  const { fishRequests, handInRequest, noteRequestCatch, requestProgress } = await import('../src/world/fishrequests.js');
+  const { fishRequests, handInRequest, noteRequestCatch, requestProgress, reachableFish } = await import('../src/world/fishrequests.js');
   const { FISH_BY_ID } = await import('../src/data/fishing.js');
   const world = createWorld(createCharacter('Reqs', {}));
   const char = world.char;
   const list = fishRequests(world);
   assert.equal(list.length, 3);
   assert.deepEqual(list.map((r) => r.kind), ['bring', 'size', 'rare']);
-  // A beginner is only asked for the waters a beginner can fish.
-  for (const r of list) assert.ok(FISH_BY_ID[r.fish].tier === 1, `${r.fish} is a beginner's fish`);
+  // A beginner is only asked for fish that bite in a beginner's waters (a rarer one may be asked for: since the
+  // island's rework of 2026-11-21 your island's pond keeps a Moon Koi, a tier-2 fish a beginner can land there).
+  const reach = new Map(reachableFish(char).map((e) => [e.fish.id, e.depth]));
+  for (const r of list) assert.ok(reach.get(r.fish) === 1, `${r.fish} bites in a beginner's water`);
   char.life = { fishing: { level: 45, exp: 0 } };
   char.fishReq = null;
   assert.ok(fishRequests(world).some((r) => FISH_BY_ID[r.fish].tier >= 3), 'a master is asked for the far waters');

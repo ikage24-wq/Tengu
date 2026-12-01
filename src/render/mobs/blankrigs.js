@@ -65,6 +65,7 @@ import { makeSway } from '../rig2/sway.js';
 import { twoBone, lookShares, angDiff, fabrik, chainAngles } from '../rig2/ik.js';
 import { makeLayers } from '../rig2/layers.js';
 import { markStrike } from '../rig2/style.js';
+import { heldFoot } from '../rig2/smallrig.js';
 import { kidKit, SOFT, hold, D2R } from './kidrig.js';
 import { CX, G, mapShape } from './kidbase.js';
 import { blit, sprite } from '../pixel.js';
@@ -957,6 +958,8 @@ export function blankRig(kind, opts = {}) {
         const ph = t * 13 + (L.far ? 1.7 : 0);
         to([T[0] + hLF * (0.3 + 0.14 * Math.sin(ph)), T[1] + hLF * (0.44 - 0.12 * Math.abs(Math.cos(ph)))], -1.5 + 0.55 * Math.sin(ph), paw);
       }
+      // ((control rigs, opt-in) a control rig holding the base places the hoof: rig2/smallrig.js heldFoot)
+      [foot, a3] = heldFoot(k, foot, a3, S, a, false);
       const bones = placeLeg(L, T, foot, a3);
       // (a planted hoof stands flat, rolling over its toe as it leaves; a lifted one tips with its leg)
       const flat = g.v < 0 && Math.max(tuck, low) < 0.5 && (L.hind || paw < 0.5) ? 0.22 : 0.62;
@@ -2159,6 +2162,8 @@ export function blankRig(kind, opts = {}) {
   // ((Rig 2, control rigs) what the studio's control rig reads (tools/studio/core/ctrlbiped.js): the arms' hang from
   // the T-pose, the legs' bone lengths, the kid box's ground point, the fingers' layout, the face's guides)
   info.ctrl = { kind, hang: HG, CX, G, LT, LS, fingers: FINGERS, fingerNames: FINGER_NAMES, face: faceGuides(), wings, tail, legs: legs && !horse };
+  // (a taur's horse legs: each hoof's rest place and its cannon's slant, for the control rig's hoof boxes)
+  if (horse) info.ctrl.hooves = Object.fromEntries(Object.entries(QL).map(([k, L]) => [k, { x: (L.rest[3][0] - CX) * SC, y: -horse.hoof.up * SC, a3: L.a3, hind: L.hind }]));
   return { rig, still: K.still, stride, speed: walkSpeed, h: Math.round(K.BH * 0.86), w: Math.round(K.BW * 0.5), H, info };
 }
 

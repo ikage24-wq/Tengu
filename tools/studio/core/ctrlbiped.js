@@ -97,6 +97,7 @@ function controlsOf(info) {
 const LAYERS = [
   ['body', 'Root and body'], ['spine', 'Spine'], ['head', 'Neck and head'], ['face', 'Eyes and jaw'], ['arms', 'Collarbones and arm switches'],
   ['armsIK', 'Arms IK'], ['armsFK', 'Arms FK'], ['fingers', 'Fingers'], ['legs', 'Leg switches'], ['legsIK', 'Legs IK'], ['legsFK', 'Legs FK'],
+  ['hooves', 'Horse legs (IK)'],
 ].map(([id, name]) => ({ id, name }));
 function setsOf(defs) {
   const ids = (f) => defs.filter(f).map((d) => d.id);
@@ -776,6 +777,80 @@ function make({ info, spec }) {
   };
 }
 
+// A taur's horse legs (the centaur's, the deertaur's): an IK box on each hoof, nudging it from where the base's own
+// gait puts it (rig2/smallrig.js heldFoot reads q{x,y,a}<leg>); its slider slants the cannon. Only on the taurs.
+const HOOF_NAMES = { foreN: 'Near forehoof', foreF: 'Far forehoof', hindN: 'Near hind hoof', hindF: 'Far hind hoof' };
+function withHooves(sv, info) {
+  const HV = info?.ctrl?.hooves;
+  if (!HV) return sv;
+  const keys = Object.keys(HV);
+  const other = (k) => k.slice(0, -1) + (k.endsWith('N') ? 'F' : 'N');
+  const hoofDefs = keys.map((k) => ({ id: `hoof${k}`, name: HOOF_NAMES[k] ?? k, kind: 'ik', side: k.endsWith('N') ? 'N' : 'F', shape: 'box', layer: 'hooves', size: 0.06, move: true, spaces: ['root'], mirror: `hoof${other(k)}`, attrs: [['slant', 'Cannon slant', -120, 120, 0.5, Math.round(HV[k].a3 * R2D * 2) / 2]] }));
+  const defs = [...sv.defs, ...hoofDefs];
+  const defsById = { ...sv.defsById, ...Object.fromEntries(hoofDefs.map((d) => [d.id, d])) };
+  const restHoof = (k) => ({ x: HV[k].x, y: HV[k].y, r: 0, s: 'root', slant: Math.round(HV[k].a3 * R2D * 2) / 2 });
+  const addRest = (V) => ({ ...V, ...Object.fromEntries(keys.map((k) => [`hoof${k}`, restHoof(k)])) });
+  const rootOf = (sol) => sol.frames.root ?? IDENT;
+  return {
+    ...sv,
+    defs,
+    defsById,
+    rest: () => addRest(sv.rest()),
+    bind: () => addRest(sv.bind()),
+    solve(V) {
+      const s = sv.solve(V);
+      const ch = { ...s.ch };
+      for (const k of keys) {
+        const h = V[`hoof${k}`] ?? restHoof(k);
+        const p = toFrame(rootOf(s), [h.x, h.y]);
+        ch[`qx${k}`] = p[0];
+        ch[`qy${k}`] = p[1];
+        ch[`qa${k}`] = h.slant ?? HV[k].a3 * R2D;
+      }
+      return { ...s, ch };
+    },
+    read(V, ch, F, ids) {
+      sv.read(V, ch, F, ids.filter((id) => !id.startsWith('hoof')));
+      for (const k of keys) {
+        if (!ids.includes(`hoof${k}`) || !Number.isFinite(ch[`qx${k}`])) continue;
+        const q = fromFrame(F.root ?? IDENT, [ch[`qx${k}`], ch[`qy${k}`]]);
+        V[`hoof${k}`] = { ...V[`hoof${k}`], x: q[0], y: q[1], slant: ch[`qa${k}`] ?? V[`hoof${k}`]?.slant };
+      }
+      return V;
+    },
+    mirror(V, mode) {
+      const out = sv.mirror(V, mode);
+      // (the near and far hooves of a pair trade their moves from rest)
+      for (const k of keys.filter((q) => q.endsWith('N'))) {
+        const f = other(k);
+        const off = (q) => ({ dx: V[`hoof${q}`].x - HV[q].x, dy: V[`hoof${q}`].y - HV[q].y, ds: V[`hoof${q}`].slant - restHoof(q).slant });
+        const put = (q, o) => (out[`hoof${q}`] = { ...V[`hoof${q}`], x: HV[q].x + o.dx, y: HV[q].y + o.dy, slant: restHoof(q).slant + o.ds });
+        const a = off(k);
+        const b = off(f);
+        if (mode === 'swap') {
+          put(k, b);
+          put(f, a);
+        } else if (mode === 'nearToFar') put(f, a);
+        else if (mode === 'farToNear') put(k, b);
+        else {
+          out[`hoof${k}`] = V[`hoof${k}`];
+          out[`hoof${f}`] = V[`hoof${f}`];
+        }
+      }
+      return out;
+    },
+    frameFor: (id, s, sol) => (id.startsWith('hoof') ? rootOf(sol) : sv.frameFor(id, s, sol)),
+    place(sol, V) {
+      const P = sv.place(sol, V);
+      for (const k of keys) {
+        const h = V[`hoof${k}`] ?? restHoof(k);
+        P[`hoof${k}`] = { at: toFrame(rootOf(sol), [h.x, h.y]), r: 0, size: 0.06 * (sv.H ?? 30) };
+      }
+      return P;
+    },
+  };
+}
+
 export const BIPED = {
   id: 'biped',
   name: 'Two legs',
@@ -796,5 +871,5 @@ export const BIPED = {
     return out;
   },
   sets: setsOf,
-  make,
+  make: (rig) => withHooves(make(rig), rig.info),
 };

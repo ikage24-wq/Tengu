@@ -96,6 +96,7 @@ export default {
     this.cursor = 0; // the move's time looked at
     this.mode = 'live'; // live (its states) | move (the move playing) | still (the move at the cursor, exact)
     this.onion = S.store.get('anim:onion', true);
+    this.trails = S.store.get('anim:trails', false);
     this.skeleton = S.store.get('anim:skel', true);
     this.jit = new Map();
     this.dirty = false;
@@ -537,6 +538,7 @@ export default {
       if (!this.posing()) g.globalAlpha = 0.35;
       drawFaceGuides(g, this.ctrl, map);
       drawFingerBones(g, this.ctrl, map);
+      if (this.trails) this.drawTrails(g, map);
       drawControls(g, this.ctrl, map, { sel: this.ctrl.sel, hover: this.hoverCtl });
       g.restore();
       return;
@@ -1364,6 +1366,7 @@ export default {
           }, { kind: 'danger' }),
         ),
         toggle('Onion skins (the keys either side)', () => this.onion, (v) => ((this.onion = v), S.store.set('anim:onion', v), this.mode === 'still' && this.refreshStill(), S.redraw())),
+        ctl ? toggle('Motion trails (where the picked controls travel through the move)', () => Boolean(this.trails), (v) => ((this.trails = v), S.store.set('anim:trails', v), S.redraw())) : null,
       );
       const ck = ctl && this.key != null ? mv.ctl[this.key] : null;
       if (ck) {
@@ -1489,6 +1492,57 @@ export default {
       dragKey = null;
     });
     return c;
+  },
+  // Motion trails: each picked control's path through the move (the controls posed every 1/30 s), dotted, a dot
+  // brighter at each of its keys and a ring where the cursor is; worked out once per change of the move or the pick.
+  drawTrails(g, map) {
+    const C = this.ctrl;
+    const mv = this.ctrlMove();
+    if (!C || !mv || !C.sel.length) return;
+    const ids = C.sel.slice(0, 4);
+    const key = `${JSON.stringify(mv.ctl)}|${mv.len}|${ids.join(',')}|${C.version()}`;
+    if (this.trailKey !== key) {
+      const len = mv.len ?? 1;
+      const n = Math.max(2, Math.round(len * 30));
+      const paths = Object.fromEntries(ids.map((id) => [id, []]));
+      for (let i = 0; i <= n; i++) {
+        const t = (i / n) * len;
+        const V = poseAt(C, mv, t, C.values);
+        const P = C.sv.place(C.sv.solve(V), V);
+        for (const id of ids) if (P[id]) paths[id].push({ t, at: P[id].at });
+      }
+      this.trailKey = key;
+      this.trailPaths = paths;
+    }
+    const COL = ['#ff9ad5', '#8fc8ff', '#ffd98a', '#9be8b0'];
+    const keyTs = new Set(mv.ctl.map((k) => Math.round(k.t * 60)));
+    ids.forEach((id, j) => {
+      const pts = this.trailPaths?.[id] ?? [];
+      if (pts.length < 2) return;
+      g.save();
+      g.strokeStyle = COL[j % COL.length];
+      g.lineWidth = 1.6 * (map.px ?? 1);
+      g.setLineDash([3 * (map.px ?? 1), 3 * (map.px ?? 1)]);
+      g.globalAlpha = 0.85;
+      g.beginPath();
+      pts.forEach((q, i) => {
+        const [x, y] = map.at(q.at);
+        if (i) g.lineTo(x, y);
+        else g.moveTo(x, y);
+      });
+      g.stroke();
+      g.setLineDash([]);
+      for (const q of pts) {
+        const [x, y] = map.at(q.at);
+        const isKey = keyTs.has(Math.round(q.t * 60)) && mv.ctl.some((k) => Math.abs(k.t - q.t) < 1 / 60 && k.c?.[id]);
+        g.fillStyle = COL[j % COL.length];
+        g.globalAlpha = isKey ? 1 : 0.45;
+        g.beginPath();
+        g.arc(x, y, (isKey ? 3.2 : 1.3) * (map.px ?? 1), 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
+    });
   },
   // The curve editor (core/ctrlcurves.js): the picked controls' curves (the first three), the ease into the picked key.
   curvesCtl(S) {
