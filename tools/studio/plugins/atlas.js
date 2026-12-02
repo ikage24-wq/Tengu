@@ -5,7 +5,7 @@
 import { MAPS } from '../../../src/data/maps.js';
 import { section, note, facts, button, h } from '../core/ui.js';
 import { doorFindings } from '../core/doors.js';
-import { COL, ROW, ROW_NAMES, SPOT, REGION, REGION_OF } from '../../../src/data/worldgrid.js';
+import { COL, ROW, ROW_NAMES, SPOT, REGION, REGION_OF, routePoints } from '../../../src/data/worldgrid.js';
 import { levelRange } from '../../../src/world/routes.js';
 
 // The island view: the game's own world map grid (data/worldgrid.js), each cell 2x larger here, centred.
@@ -182,8 +182,8 @@ export default {
       ctx.lineWidth = 2 * px;
       // (shaped like the game's roads, ui/worldmap.js: straight along a row; between rows, out sideways to the gap
       // between the two columns, along it, and in sideways, so roads don't cut across places)
-      const gx = (a.x + b.x) / 2;
-      const pts = a.y === b.y ? [a, b] : [a, { x: gx, y: a.y }, { x: gx, y: b.y }, b];
+      // (the game's own road shape, data/worldgrid.js routePoints, in the island view's scale)
+      const pts = routePoints(cellOf(MAPS[L.a]), cellOf(MAPS[L.b])).map((q) => ({ x: IX(q.x), y: IY(q.y) }));
       ctx.beginPath();
       ctx.moveTo(pts[0].x, pts[0].y);
       for (let i = 1; i < pts.length - 1; i++) ctx.arcTo(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, 14);

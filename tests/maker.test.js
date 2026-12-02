@@ -57,3 +57,28 @@ test('the island: every place on its own spot, in a real region; a map can place
   const { MAPS } = await import('../src/data/maps.js');
   for (const m of Object.values(MAPS)) if (m.world?.col !== undefined) assert.deepEqual(SPOT[m.id], { x: COL[m.world.col], y: ROW[m.world.row] }, `${m.id} isn't where its layout puts it`);
 });
+
+// (2026-12-02: Tidepool Pier moved west in the World maker, and its road to the harbor turned on Clover Hills' stop)
+test('the island: no road runs through another place or its name', async () => {
+  const { SPOT, HIDDEN, LANES, routePoints } = await import('../src/data/worldgrid.js');
+  const { MAPS } = await import('../src/data/maps.js');
+  const seen = new Set();
+  for (const m of Object.values(MAPS)) {
+    for (const p of m.portals ?? []) {
+      if (!p.to || !SPOT[m.id] || !SPOT[p.to] || m.trial || MAPS[p.to].trial) continue;
+      const key = [m.id, p.to].sort().join('|');
+      if (seen.has(key) || HIDDEN.has(key) || LANES[key]) continue;
+      seen.add(key);
+      const pts = routePoints(SPOT[m.id], SPOT[p.to]);
+      for (const [id, s] of Object.entries(SPOT)) {
+        if (id === m.id || id === p.to) continue;
+        for (let i = 1; i < pts.length; i++) {
+          const [a, b] = [pts[i - 1], pts[i]];
+          // (the stop itself, and its name pill under it)
+          const hit = (x0, x1, y0, y1) => Math.max(Math.min(a.x, b.x), x0) <= Math.min(Math.max(a.x, b.x), x1) && Math.max(Math.min(a.y, b.y), y0) <= Math.min(Math.max(a.y, b.y), y1);
+          assert.ok(!hit(s.x - 8, s.x + 8, s.y - 8, s.y + 8) && !hit(s.x - 24, s.x + 24, s.y + 6, s.y + 20), `the road ${key} runs through ${id}`);
+        }
+      }
+    }
+  }
+});

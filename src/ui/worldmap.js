@@ -18,7 +18,7 @@ import { inParty, warpTo, warpBlocker, askParty, partyBlocker, askJoinParty, joi
 import { partyMembers } from '../world/party.js';
 import { askToJoin, joinBlocker, PINGS } from '../world/grouping.js';
 import { callBuddy } from '../world/buddies.js';
-import { COL, ROW, cell, SPOT, BY_SEA, ISLE, REGION, REGION_OF } from '../data/worldgrid.js';
+import { COL, ROW, cell, SPOT, BY_SEA, ISLE, REGION, REGION_OF, routePoints, HIDDEN, LANES, DRAW_VIA } from '../data/worldgrid.js';
 
 // The map is drawn in its own 500x260 frame, shown K times larger.
 const K = 1.1;
@@ -48,13 +48,6 @@ const RY = 72;
 // clouds, their roads dotted).
 const GATES = new Set(['hollow_gate', 'manor_gate', 'tidepool_pier', 'carnival_gate', 'observatory_steps', 'sugar_trail', 'theatre_row', 'cloudcatch_pier']);
 const AIR = new Set(['theatre_row', 'sky', 'starfall', 'cloudcatch_pier']);
-// A road's corners: straight along a row; between rows, out sideways to the gap between the two
-// columns, along the gap, and in sideways.
-function routePoints(a, b) {
-  if (a.y === b.y) return [a, b];
-  const gx = (a.x + b.x) / 2;
-  return [a, { x: gx, y: a.y }, { x: gx, y: b.y }, b];
-}
 // Traces a road's corners onto the current path, rounding each turn.
 function traceRoad(ctx, ox, oy, a, b, start = true) {
   const pts = routePoints(a, b);
@@ -80,20 +73,6 @@ const hash = (n) => {
   return s - Math.floor(s);
 };
 
-// Roads drawn on the map: one per pair of maps joined by a portal, except the long ones that would
-// cross or crowd the others (the journeys they make are already shown by other roads; the guide's
-// route still follows every real road).
-const HIDDEN = new Set(['grove|springs', 'grove|peak', 'grove|sky', 'grove|starfall', 'cave|sky', 'cave|grove', 'harbor|woods', 'grove|ruins', 'harbor|lagoon', 'dock|sprout']);
-// The boat routes, drawn as sea lanes (corners from the first id of the sorted pair to the second):
-// the ferry from the harbor's pier round to the lagoon, and the boat from Sunny Dock to the island
-// (it sails off toward Sprout Village's coast).
-const LANES = {
-  'harbor|lagoon': [cell(3, 'south'), { x: 285, y: ROW.south }, { x: 285, y: ROW.coast }, cell(3, 'coast')],
-  'dock|sprout': [cell(2, 'sky'), { x: 215, y: ROW.sky }, { x: 215, y: 56 }],
-};
-// How the guide's route draws a hidden road: along the shown roads beside it (the stops between,
-// in order from the first id of the sorted pair to the second).
-const DRAW_VIA = { 'grove|ruins': ['shrine'], 'cave|grove': ['ruins', 'shrine'], 'harbor|woods': ['glade'] };
 const ROADS = (() => {
   const seen = new Set();
   const out = [];
