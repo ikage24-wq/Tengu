@@ -117,6 +117,7 @@ export function tickTownLife(world, dt) {
   if (rain && !L.wasRain) for (const P of Object.values(L.people)) if (!P.inside && !P.away && !sheltered(L, P)) interrupt(world, L, P, 'shelter');
   L.wasRain = rain;
   for (const P of Object.values(L.people)) {
+    P.moved = 0;
     drift(P, dh, h);
     // (Bound to the post until a story says otherwise: Pip.)
     if (P.inside || P.away) {
@@ -222,7 +223,7 @@ function options(world, L, P, h) {
   // (on shift, they keep their chats for their breaks)
   const busy = job && job.from != null && within(h, job.from, job.to) ? 0.4 : 1;
   // company: a friend who's out and about
-  const friends = Object.values(L.people).filter((q) => q !== P && awake(q) && q.act.kind !== 'chat' && !q.partner && (P.def.bonds?.[q.id] ?? 0) > 0.25);
+  const friends = Object.values(L.people).filter((q) => q !== P && awake(q) && q.walkTo == null && q.act.kind !== 'chat' && !q.partner && (P.def.bonds?.[q.id] ?? 0) > 0.25);
   if (friends.length) {
     const f = friends.sort((a, b) => (P.def.bonds?.[b.id] ?? 0) - (P.def.bonds?.[a.id] ?? 0) + (Math.abs(a.x - P.x) - Math.abs(b.x - P.x)) * 0.0004)[0];
     add('chat', (Math.pow(n.social, 1.3) * 2.2 * (0.4 + t.social) + (P.def.bonds?.[f.id] ?? 0) * 0.5 + like('chat')) * busy, { with: f.id });
@@ -585,9 +586,13 @@ const sheltered = (L, P) => Object.values(L.data.places).some((q) => (q.shelter 
 function walk(world, L, P, dt) {
   const d = P.walkTo - P.x;
   const top = P.def.kid ? 70 : P.def.old ? 34 : 46 + P.def.traits.diligence * 8 + (P.hurry ? 40 : 0);
-  P.speed = easedPace(P.speed, top, Math.abs(d), dt);
+  P.speed = easedPace(P.speed, top, Math.abs(d) * 0.5, dt);
   const step = Math.min(Math.abs(d), P.speed * dt);
   P.x += Math.sign(d) * step;
+  // (the walking pose goes with the steps actually taken: never a step on the spot as they set off, never a slide
+  // into place as they arrive; 2026-12-02, the player saw walks "bug out")
+  P.moved = step;
+  P.stepFacing = Math.sign(d) || P.facing;
   P.facing = Math.sign(d) || P.facing;
   if (Math.abs(P.walkTo - P.x) < 0.5) {
     P.x = P.walkTo;
@@ -994,7 +999,7 @@ export function ringBell(world, id) {
 function lookNow(world, P) {
   const a = P.act;
   const now = world.now;
-  if (P.walkTo != null) return { pose: 'walk', face: P.hurry ? 'excited' : null };
+  if (P.moved > 0.01 || (P.walkTo != null && P.speed > 1)) return { pose: 'walk', face: P.hurry ? 'excited' : null };
   const g = a.gesture;
   if (g && now - g.t < g.dur) return { pose: g.pose, progress: (now - g.t) / g.dur, dur: g.dur, face: 'grin' };
   const since = now - (a.t || now);
@@ -1046,7 +1051,8 @@ function lookNow(world, P) {
 function bind(world, L, P) {
   const look = lookNow(world, P);
   const wet = world.weather === 'rain' && !P.inside && !P.away && !sheltered(L, P);
-  const out = { x: P.x, facing: P.facing, ...look, prop: wet && (P.walkTo != null || look.pose === 'idle') ? 'umbrella' : P.act.prop ?? null, say: P.say?.text ?? null, inside: P.inside || P.away };
+  // (mid-step they face the way they're going; they turn once the step is done)
+  const out = { x: P.x, facing: look.pose === 'walk' && P.moved > 0.01 ? P.stepFacing : P.facing, ...look, prop: wet && (P.walkTo != null || look.pose === 'idle') ? 'umbrella' : P.act.prop ?? null, say: P.say?.text ?? null, inside: P.inside || P.away };
   if (P.def.who === 'npc') {
     const n = world.map.npcs.find((q) => q.id === P.id);
     if (!n) return;

@@ -2418,7 +2418,9 @@ function drawBot(ctx, bot, x, y, time, hovered, said, slope = 0, far = false, ta
   if (!body || body.onGround) shadow(ctx, x, y, body ? slopeAt(body.surface, body.x) : slope);
   const waving = bot.state === 'wave';
   // (Town walking eases in and out: standing still mid-stroll, they stand.)
-  const strolling = ['walk', 'leave', 'approach'].includes(bot.state) && (bot.speed == null || bot.speed > 4);
+  // (and the walking pose goes with the steps actually taken this frame: never a slide into place on arrival or a
+  // step on the spot as they set off; 2026-12-02, walks "bug out")
+  const strolling = (bot.stepped ?? 0) > 0.01 || (['walk', 'leave', 'approach'].includes(bot.state) && (bot.speed == null || bot.speed > 4) && bot.stepped == null);
   let pose = waving ? 'cheer' : strolling || bot.moving ? 'walk' : 'idle';
   let progress = waving ? (1.6 - bot.timer) / 1.6 : 0;
   let dur = 0.5;
@@ -2461,7 +2463,8 @@ function drawBot(ctx, bot, x, y, time, hovered, said, slope = 0, far = false, ta
   const look = bot.bubble ? { ...own, face: /:D|!!|xD|<3/.test(bot.bubble.text) ? 'excited' : /uwu|:3|owo/.test(bot.bubble.text) ? 'cat' : 'grin' } : bot.moodFace && !bot.afk ? { ...own, face: bot.moodFace.face } : own;
   const gear = wornGear(bot.char);
   const seed = seedOf(bot.id);
-  const facing = body ? body.facing : bot.facing;
+  // (mid-step they face the way they're going; they turn once the step is done)
+  const facing = body ? body.facing : (bot.stepped ?? 0) > 0.01 ? bot.stepFacing : bot.facing;
   const anim = animFor(bot.id, body ? body.x : bot.x, facing, time, body);
   const state = {
     pose, progress, dur, vy: body ? body.vy : hop > 0 ? (bot.hop.t / bot.hop.dur < 0.5 ? -200 : 200) : undefined, time: time + seed * 0.37, seed, facing, job: bot.char.job, alpha: fade,

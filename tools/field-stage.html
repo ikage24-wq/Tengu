@@ -34,6 +34,7 @@ w.log = () => {};
 w.god = q.get('god') !== '0';
 if (q.get('night') != null) w.forceNight = Number(q.get('night'));
 const cam = createCamera();
+window.CAM = cam;
 const go = (map, portal = 'west') => {
   loadMap(w, map, portal);
   w.god = q.get('god') !== '0';

@@ -584,12 +584,16 @@ function arrive(bot, bots, world) {
 
 function behave(bot, bots, world, map, dt) {
   const rng = bots.rng;
+  // (the steps taken this frame: the walking pose and the way they face go with them, render/town.js drawBot)
+  bot.stepped = 0;
   // (Eased in and out, with a pause now and then to look around: world/botsoul.js.)
   const walkTo = (target) => {
     const d = target - bot.x;
     if (!bot.pause) bot.facing = Math.sign(d) || bot.facing;
     const step = Math.min(Math.abs(d), walkSpeed(bot, d, dt, WALK, world.now) * dt);
     bot.x += Math.sign(d) * step;
+    bot.stepped = step;
+    bot.stepFacing = Math.sign(d) || bot.facing;
     if (Math.abs(d) <= 1) bot.speed = 0;
     return Math.abs(d) <= 1;
   };

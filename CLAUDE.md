@@ -53,6 +53,13 @@ file serves that.
   off; light that gives depth, not flat colour; a clean finish (soft outlines, no rough or placeholder bits); a
   map you can read while walking it (where to go, which ledges are ledges); and the joke landing, not lost in
   clutter. Mess is fixed mostly by taking away and grouping, then polishing what's left.
+- **Never add anything generic** (the player, 2026-12-02: "the text box and name tags are so generic, make a rule to
+  never add generic stuff"). Nothing goes in as a plain default: no stock white box, plain pill tag, flat panel, default
+  font, template icon or one-size-fits-all bubble. Every piece of UI and art is designed for who or what it belongs to:
+  a person's speech bubble, name tag and chat window carry their own look and personality (colours, shape, trim, a
+  little motif, their own lettering), a town's things carry the town's style. When something shared is needed, it gets
+  a designed base that each owner dresses, never a bare default. If a generic piece is found, it is redesigned, not
+  left.
 - **The finished-town standard** (the player, 2026-12-02, after Sprout Village's polish round: "do all, should be
   the standard"). A remade town is done only when all of these hold; Sprout Village is the worked example
   (render/sproutvillage/, docs/remakes/sprout-village.md):

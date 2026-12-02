@@ -99,3 +99,64 @@ test('the same day plays the same way twice', () => {
   const b = dayIn(6, 3).w;
   assert.deepEqual(Object.values(a.town.people).map((P) => [P.id, Math.round(P.x), P.act.kind]), Object.values(b.town.people).map((P) => [P.id, Math.round(P.x), P.act.kind]));
 });
+
+// (2026-12-02, the player: walks "bug out". Every frame, everyone: the walking pose only while they take steps, never
+// a step on the spot or a slide into place, never walking backwards, no jumps.)
+test('walking is clean: steps only while moving, no sliding, no walking backwards, no jumps', async () => {
+  const { LIVE } = await import('../src/world/townlife/brain.js');
+  const w = createWorld(createCharacter('Hana', {}));
+  w.lifeOn = true;
+  let hour = 7;
+  w.lifeClock = () => hour;
+  loadMap(w, 'sprout', 'start');
+  const prev = {};
+  const bad = [];
+  const DT = 1 / 60;
+  for (let s = 0; s < 60 * 60 * 4; s++) {
+    updateWorld(w, DT, input);
+    hour += (DT * 24) / 7200;
+    for (const P of Object.values(w.town.people)) {
+      const out = P.def.who === 'npc' ? w.map.npcs.find((n) => n.id === P.id)?.life : LIVE.get(P.id);
+      if (!out || out.inside) {
+        prev[P.id] = null;
+        continue;
+      }
+      const p = prev[P.id];
+      if (p) {
+        const dx = out.x - p.x;
+        if (out.pose === 'walk' && p.pose === 'walk' && Math.abs(dx) < 0.01) bad.push(`${P.id} steps on the spot`);
+        if (out.pose !== 'walk' && Math.abs(dx) > 0.05) bad.push(`${P.id} slides (${out.pose})`);
+        if (out.pose === 'walk' && Math.sign(dx) && Math.sign(dx) !== out.facing) bad.push(`${P.id} walks backwards`);
+        if (Math.abs(dx) > 3) bad.push(`${P.id} jumps ${dx.toFixed(1)}`);
+      }
+      prev[P.id] = { x: out.x, pose: out.pose };
+    }
+  }
+  assert.deepEqual([...new Set(bad)].slice(0, 10), []);
+});
+
+test('the adventurers walk clean in town too: the walking pose only while they step, facing the way they go', async () => {
+  const { createBots, updateBots, botsIn } = await import('../src/world/bots.js');
+  const w = createWorld(createCharacter('Hana', {}));
+  loadMap(w, 'sprout', 'start');
+  w.bots = createBots(w);
+  const prev = new Map();
+  const bad = [];
+  const DT = 1 / 60;
+  for (let s = 0; s < 60 * 60 * 3; s++) {
+    updateWorld(w, DT, input);
+    updateBots(w.bots, w, DT);
+    for (const b of botsIn(w.bots, 'sprout')) {
+      const walking = (b.stepped ?? 0) > 0.01 || b.moving;
+      const p = prev.get(b);
+      const dx = p ? b.x - p.x : 0;
+      // (a jump is someone coming in through a door: not a step)
+      if (p && Math.abs(dx) < 3) {
+        if (!walking && Math.abs(dx) > 0.05) bad.push(`slides while ${b.state}`);
+        if ((b.stepped ?? 0) > 0.01 && Math.sign(dx) && Math.sign(dx) !== b.stepFacing) bad.push(`walks backwards (${b.state})`);
+      }
+      prev.set(b, { x: b.x });
+    }
+  }
+  assert.deepEqual([...new Set(bad)], []);
+});
