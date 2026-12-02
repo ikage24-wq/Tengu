@@ -20,4 +20,9 @@ export const RULES = [
   { id: 'cute', about: 'Effects', said: 'Cute, not gross: sparkles, not specks; no eyes or eye spots.', checks: [] },
   { id: 'soft-ink', about: 'Art', said: 'Outlines in soft ink of their own colour, never near-black.', checks: [] },
   { id: 'stamped-kits', about: 'Art', said: 'Kits put down twice are new variations, never the same picture twice.', checks: ['stamped'] },
+  { id: 'alive', about: 'Maps', said: 'There is almost 0 life to the map, i told u clearly to add life: every painted thing moves or reacts.', when: '2026-12-02', checks: ['alive'] },
+  { id: 'far-view', about: 'Maps', said: 'Background looks so plain and bad, with no life: a far view with depth and life.', when: '2026-12-02', checks: ['far-view', 'bare-walls'] },
+  { id: 'spots-fit', about: 'Maps', said: 'Place gathering spots, trees, ores, fishing in a fitting place, not just placing them randomly.', when: '2026-12-02', checks: ['spots-fit'] },
+  { id: 'crowding', about: 'Maps', said: 'Have an overlap check so it never happens again; nothing floating.', when: '2026-12-02', checks: ['painted-crowding'] },
+  { id: 'spawn-spread', about: 'Maps', said: 'Check the spawn packs in field maps, needs to spawn them correctly.', when: '2026-12-02', checks: ['spawn-spread'] },
 ];

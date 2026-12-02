@@ -93,86 +93,99 @@ export const MAPS = {
   },
 
 
-  // Petal Meadow (made smaller and simpler 2026-11-10, the player's call: the old ten-floor
-  // hillside was too big and twisty for the first field). A cosy meadow you read at a glance, in
-  // three zones by height: the Petal Fields on the ground and the first ledges, where the Moss
-  // Snails graze round the giant flower (the lily pond in the quiet east corner); the Beehive
-  // Banks, one wide ledge round the giant hive, where the Puffbees buzz; and the Blossom Boughs up in
-  // the great cherry tree, the Blossom Kits' playground, with the Dandelion Puffs drifting round its
-  // crown and the lookout on top, where the road to Windy Canyon starts. Exits: Sprout to the west,
-  // Clover Hills to the east, the canyon from the lookout.
+  // Petal Meadow (remade from scratch 2026-12-02, docs/remakes/petal-meadow.md, the player's pick "B, the Giant
+  // Flower"): painted like Sprout Village (render/petalmeadow/, `painted: 'petalmeadow'`), 2600 wide. West to east:
+  // the Sprout gate, the west cherry and its two boughs, the giant flower in the middle (it drooped asleep with no
+  // wind to sway it, and the villagers propped it up with a stake, string and a plaster; its leaves are the ledges),
+  // the hive hanging under its big east leaf (the Queen Bee's floor beneath), the east cherry with the lookout its
+  // trunk carries up out of the crown (the wind-chime gate to Windy Canyon, in open sky), the lily pond and its
+  // jetty, the Clover Hills hedge arch. Three zones by height, as before.
   meadow1: {
     id: 'meadow1', name: 'Petal Meadow', theme: 'meadow', town: 'sprout', world: { x: 118, y: 160 },
-    width: 1700, height: 720, groundY: 640,
+    width: 2600, height: 720, groundY: 640,
     // One monster a spot, not two (2026-11-10: the player found the meadow crowded).
     perSpawn: 1,
-    look: { meadowStyle: 'petal', material: 'petal', spots: 'cute', propKeep: 0.8, ledgeKeep: 0.86, critters: ['butterfly'], rabbits: 2, rabbitsAt: [690, 1190], bees: 0, sky: ['#ffc6dd', '#ffe3d8', '#fff6e6'], far: '#f3d3e8', mid: '#bfe8b8', midTrim: '#8fd39a', light: 'morning', edges: null, props: ['flower', 'tulip', 'tuft'] },
+    look: { painted: 'petalmeadow', floor: 'painted', ropes: 'painted', props: [], edges: null, islands: 'planks', drift: false, rainbow: 0, rabbits: 2, rabbitsAt: [760, 1760], bees: 0, sky: ['#ffd0e0', '#ffe9d8', '#fff8e8'], far: '#f3d3e8', mid: '#cdebc4', midTrim: '#8fd39a', light: 'morning', propKeep: 0.8 },
     zones: [
       { name: 'Petal Fields', from: Infinity, color: '#e889b4' },
-      { name: 'Beehive Banks', from: 520, color: '#e0a040', look: { sky: ['#ffd9a6', '#ffecc8', '#fff8e4'], far: '#f6dcb8', mid: '#d6e6a0', midTrim: '#b2d07e', edges: null, props: ['tulip', 'flower', 'tuft'] } },
-      { name: 'Blossom Boughs', from: 360, color: '#e06fa6', look: { sky: ['#ffb0d0', '#ffd2e6', '#fff0f6'], far: '#f6c2da', mid: '#f0b6d2', midTrim: '#e08cba', islands: 'planks', props: ['flower', 'tuft'] } },
+      { name: 'Beehive Banks', from: 520, color: '#e0a040', look: { sky: ['#ffd9a6', '#ffecc8', '#fff8e4'] } },
+      { name: 'Blossom Boughs', from: 380, color: '#e06fa6', look: { sky: ['#ffb0d0', '#ffd2e6', '#fff0f6'] } },
     ],
-    // (In the east corner the lily pond is sunk into the meadow between two low stone lips.)
-    terrain: [[0, 640], [1420, 640], [1420, 632], [1452, 632], [1480, 664], [1560, 664], [1588, 632], [1620, 632], [1620, 640], [1700, 640]],
-    water: [{ x1: 1452, x2: 1588, y: 650, kind: 'pond' }],
+    // The lily pond sunk into the meadow in the east corner between two low stone lips.
+    terrain: [[0, 640], [2280, 640], [2280, 632], [2312, 632], [2340, 664], [2440, 664], [2468, 632], [2500, 632], [2500, 640], [2600, 640]],
+    water: [{ x1: 2312, x2: 2468, y: 650, kind: 'pond' }],
+    // Every ledge grows out of something, painted by the meadow from these (`bare`, its look by `art`): the cherries'
+    // boughs, the giant flower's leaves (each grows from the flower's stem), the lookout on the east cherry's trunk, the
+    // jetty. Move one in the studio and its painting moves with it (render/petalmeadow/layout.js reads them).
     platforms: [
-      // Petal Fields: two ledges either side of the giant flower.
-      { x: 150, y: 560, w: 520 }, { x: 1030, y: 560, w: 400 },
-      // Beehive Banks: two ledges with the giant sunflower rising between them, the hive on the right.
-      { x: 420, y: 480, w: 340 }, { x: 940, y: 480, w: 340 },
-      // Blossom Boughs: two boughs, the crown, and the lookout on top. The crown is two grassy
-      // islands joined by a plank footbridge: the great sakura stands on the west one and the cherry
-      // tree on the east (2026-11-19: trees never grow out of planks).
-      { x: 120, y: 400, w: 460 }, { x: 1120, y: 400, w: 460 },
-      { x: 460, y: 320, w: 320, style: 'earth' }, { x: 780, y: 320, w: 160 }, { x: 940, y: 320, w: 300, style: 'earth' },
-      { x: 720, y: 240, w: 260, thick: 44 },
-      // A cloud drifting by the crown (a real cloud, not planks).
-      { x: 1120, y: 240, w: 130, drift: { dx: 200, period: 9 }, style: 'earth', material: 'sky' },
-      // A little jetty out over the lily pond: the snails never cross the pond's stone lips, so
-      // you can fish off its end in peace.
-      { x: 1452, y: 632, w: 64, style: 'planks', walkOn: true },
+      // the west cherry's boughs
+      { x: 150, y: 400, w: 210, bare: true, art: 'bough' }, { x: 400, y: 360, w: 210, bare: true, art: 'bough' },
+      // the giant flower's leaves: low west, big east (the hive hangs under it), high west, high east
+      { x: 950, y: 560, w: 320, bare: true, art: 'leaf' }, { x: 1330, y: 480, w: 360, bare: true, art: 'leaf' },
+      { x: 970, y: 400, w: 300, bare: true, art: 'leaf' }, { x: 1340, y: 350, w: 300, bare: true, art: 'leaf' },
+      // the east cherry's boughs and its lookout
+      { x: 1820, y: 400, w: 210, bare: true, art: 'bough' }, { x: 2070, y: 360, w: 210, bare: true, art: 'bough' },
+      { x: 1950, y: 168, w: 190, bare: true, art: 'lookout' },
+      // the jetty out over the lily pond (the snails never cross the pond's stone lips, so you fish in peace)
+      { x: 2312, y: 632, w: 64, style: 'planks', walkOn: true, bare: true, art: 'jetty' },
     ],
-    // How its monsters live (world/habits.js): the snails doze and creep over to the giant
-    // flower; the Puffbees bob about their hive; the fox kits play chase in the boughs; the Petal
-    // Sprites doze round the crown at night.
-    habitats: { snailbun: { naps: true, home: { x: 850, y: 640 } }, bumble: { play: true }, puffle: { naps: true, play: true }, petalsprite: { naps: true } },
-    // The area boss (world/nest.js): after enough hunting, the Queen Bee bursts out of the hive.
-    nest: { mob: 'queenbee', x: 1110, y: 480, kills: 150, name: 'The giant hive', wake: 'Her Majesty is NOT amused. Everyone to Beehive Banks!', stirs: ['The giant hive is buzzing...', 'The giant hive is shaking! Something big is waking up.'] },
-    spirit: { x: 850, y: 280 },
-    lamps: [{ x: 200, y: 610 }, { x: 1520, y: 600 }, { x: 1110, y: 440, c: '#ffd970' }, { x: 850, y: 210 }],
-    // Moving parts: two bounce blossoms in the fields and the drifting cloud by the crown (the
-    // pollen updraft was cut 2026-11-11: the map is small enough without it).
-    springs: [{ x: 960, y: 640, up: 170, kind: 'blossom' }, { x: 1300, y: 560, up: 170, kind: 'blossom' }],
+    // The meadow's painted scenery (render/petalmeadow/), each a thing the studio's Layout tool picks, drags and tunes:
+    // the cherries (their size `s`, where the crown sits `foot`), the giant flower (where its stem ends `top`, its
+    // sleeping head), the stake propping it up, the hive under the big leaf, the bush the shy Mochi hides behind, and
+    // the floor's own marks (petal drifts, clover patches, flat stones, the worn path).
+    scenery: [
+      { kind: 'cherry', x: 380, s: 2.2, foot: 410, seed: 21 },
+      { kind: 'cherry', x: 2050, s: 2.1, foot: 378, seed: 33 },
+      { kind: 'flower', x: 1300, top: [1408, 132], head: { x: 1452, y: 160, tilt: 0.62 } },
+      { kind: 'stake', x: 1276, top: 218 },
+      { kind: 'hive', x: 1560, top: 486, bottom: 566 },
+      { kind: 'bush', x: 2250 },
+      ...[[130, 'drift'], [480, 'clover'], [470, 'stone'], [620, 'drift'], [760, 'path'], [900, 'drift'], [1060, 'clover'], [1160, 'path'], [1390, 'drift'], [1500, 'stone'], [1620, 'drift'], [1840, 'clover'], [1960, 'drift'], [2110, 'stone'], [2210, 'drift'], [2540, 'clover']].map(([x, kind]) => ({ kind, x })),
+    ],
+    // The Queen Bee bursts out of the hive under the big east leaf, onto the field below.
+    nest: { mob: 'queenbee', x: 1560, y: 640, kills: 150, name: 'The giant hive', wake: 'Her Majesty is NOT amused. Everyone under the giant flower!', stirs: ['The giant hive is buzzing...', 'The giant hive is shaking! Something big is waking up.'] },
+    habitats: { snailbun: { naps: true, home: { x: 1180, y: 640 } }, bumble: { play: true }, puffle: { naps: true, play: true }, petalsprite: { naps: true } },
+    spirit: { x: 1700, y: 240 },
+    // (the three on the field are flower lamps, painted as tall tulips: `art`; the hive's glow and the lookout's light have none)
+    lamps: [{ x: 124, y: 590, art: 'tulip' }, { x: 860, y: 590, art: 'tulip' }, { x: 1730, y: 590, art: 'tulip' }, { x: 1560, y: 540, c: '#ffd970' }, { x: 2045, y: 120 }],
+    // Two bounce blossoms: one in the fields, one growing on the flower's low leaf that throws you up to the high one.
+    springs: [{ x: 780, y: 640, up: 170, kind: 'blossom' }, { x: 1110, y: 560, up: 170, kind: 'blossom' }],
     ropes: [
-      { x: 180, top: 560, bottom: 640, ladder: true }, { x: 1380, top: 560, bottom: 640, ladder: true },
-      { x: 620, top: 480, bottom: 560 }, { x: 1070, top: 480, bottom: 560 },
-      { x: 460, top: 400, bottom: 480 }, { x: 1240, top: 400, bottom: 480 },
-      { x: 520, top: 320, bottom: 400 }, { x: 1180, top: 320, bottom: 400 },
-      { x: 760, top: 240, bottom: 320, ladder: true },
+      // vines down from the west cherry's boughs
+      { x: 230, top: 400, bottom: 640 }, { x: 540, top: 360, bottom: 640 },
+      // up the giant flower: a twig ladder to its low leaf, vines between the leaves
+      { x: 1000, top: 560, bottom: 640, ladder: true }, { x: 1020, top: 400, bottom: 560 },
+      { x: 1660, top: 480, bottom: 640 }, { x: 1600, top: 350, bottom: 480 },
+      // the east cherry: vines from its boughs, the long ladder up through its crown to the lookout
+      { x: 1900, top: 400, bottom: 640 }, { x: 2200, top: 360, bottom: 640 },
+      { x: 1990, top: 168, bottom: 400, ladder: true },
     ],
     portals: [
-      { id: 'west', x: 40, y: 640, to: 'sprout', toPortal: 'east' },
-      { id: 'east', x: 1660, y: 640, to: 'meadow2', toPortal: 'west' },
-      { id: 'north', x: 900, y: 240, to: 'canyon', toPortal: 'south' },
+      // (each painted by the meadow, `art`: its gate, the opening [x0, y0, x1] the view of where it leads shows through,
+      // that view, the light spilling out)
+      { id: 'west', x: 40, y: 640, to: 'sprout', toPortal: 'east', way: true, signed: true, wipe: ['#bfe0ff', '#fff1df'], art: { kind: 'stile', open: [-24, -70, 24], peek: 'sprout', light: '#ffe0b0' } },
+      { id: 'east', x: 2560, y: 640, to: 'meadow2', toPortal: 'west', way: true, signed: true, wipe: ['#5ec8ff', '#e8fff2'], art: { kind: 'hedge', open: [-26, -76, 26], arch: 22, peek: 'clover', light: '#d6f2c4' } },
+      { id: 'north', x: 2045, y: 168, to: 'canyon', toPortal: 'south', way: true, signed: true, wipe: ['#ffa37e', '#ffecd2'], art: { kind: 'chimes', open: [-19, -66, 19], peek: 'canyon', light: '#ffd4b0' } },
     ],
     npcs: [],
-    // A landmark per zone: the giant flower and the pond in the fields, the hive on the banks, the
-    // cherry tree's crown in the boughs.
-    deco: [['meadowsun', 850, 0], ['meadowhive', 1110, 0, 480], ['meadowcherry', 600, 0, 320]],
+    deco: [],
     spawns: [
-      // Petal Fields: Bud Snails.
-      ...[440, 700, 940, 1150].map((x) => ({ mob: 'snailbun', x, y: 640 })),
-      ...[300].map((x) => ({ mob: 'snailbun', x, y: 560 })),
-      ...[1150, 1300].map((x) => ({ mob: 'snailbun', x, y: 560 })),
-      // Beehive Banks: Puffbees round their hive.
-      ...[520, 680, 1110, 1240].map((x) => ({ mob: 'bumble', x, y: 480 })),
-      // Blossom Boughs: the Blossom Kits' playground.
-      ...[300, 480].map((x) => ({ mob: 'puffle', x, y: 400 })),
-      ...[1210, 1380].map((x) => ({ mob: 'puffle', x, y: 400 })),
-      ...[500].map((x) => ({ mob: 'puffle', x, y: 320 })),
-      // Dandelion Puffs drifting round the boughs (clear of the lookout's way out).
-      ...[300, 500, 1300, 1480].map((x) => ({ mob: 'petalsprite', x, y: 400 })),
-      ...[460].map((x) => ({ mob: 'petalsprite', x, y: 480 })),
+      // Petal Fields: Bud Snails grazing the flowers.
+      ...[620, 760, 880, 1180, 1300, 1440, 1720, 2160, 2440].map((x) => ({ mob: 'snailbun', x, y: 640 })),
+      // Beehive Banks: Puffbees round the hive, on the flower's low leaves.
+      ...[990, 1060, 1240].map((x) => ({ mob: 'bumble', x, y: 560 })),
+      ...[1500, 1570, 1630].map((x) => ({ mob: 'bumble', x, y: 480 })),
+      // Blossom Boughs: the Blossom Kits' playground in the cherries and up the flower.
+      ...[300, 340].map((x) => ({ mob: 'puffle', x, y: 400 })),
+      ...[560].map((x) => ({ mob: 'puffle', x, y: 360 })),
+      ...[1860, 1900].map((x) => ({ mob: 'puffle', x, y: 400 })),
+      ...[2090].map((x) => ({ mob: 'puffle', x, y: 360 })),
+      ...[1090].map((x) => ({ mob: 'puffle', x, y: 400 })),
+      // Dandelion Puffs drifting by the sleeping head (clear of the lookout's way out).
+      ...[1420, 1500, 1580].map((x) => ({ mob: 'petalsprite', x, y: 350 })),
+      ...[1120, 1220].map((x) => ({ mob: 'petalsprite', x, y: 400 })),
+      ...[440].map((x) => ({ mob: 'petalsprite', x, y: 360 })),
+      ...[2120].map((x) => ({ mob: 'petalsprite', x, y: 360 })),
     ],
   },
 
@@ -771,7 +784,7 @@ Object.assign(MAPS, {
     // Pennants strung along the rope bridges, a pair of wind chimes hung under the arch.
     pennants: [[262, 494, 510, 494, 0], [690, 494, 876, 494, 2], [1324, 494, 1560, 494, 4], [1740, 494, 1938, 494, 1]],
     chimes: [[1068, 591, 0], [1132, 591, 3]],
-    // (Night light only where something gives it: the homestone's runes, the Hollow's cave mouth.)
+    // (Night light only where something gives it: the Hollow's cave mouth.)
     lamps: [{ x: 110, y: 500 }, { x: 2100, y: 968, c: '#9fe8d8' }],
     spirit: { x: 1100, y: 430 },
     habitats: { pebblet: { naps: true, home: { x: 1300, y: 1000 } }, scorpip: { naps: true } },
@@ -3023,7 +3036,7 @@ Object.assign(MAPS, {
   // terraced slope down, where the Kettle Tanuki sit steaming and vents puff you up the steps; the
   // Mist Hollow at the bottom, round the pond and the giant teapot hut, where the Lantern Tanuki
   // drift (and a tea tray floats over the pond); and the Sunrise Rows, the climb out of the east
-  // side, pickers and kettles together, with the way on to the cave at the top and a homestone.
+  // side, pickers and kettles together, with the way on to the cave at the top.
   tea: {
     id: 'tea', name: 'Tanuki Tea Terraces', theme: 'tea', town: 'grove', world: { x: 330, y: 120 },
     ...lay({
@@ -3064,8 +3077,6 @@ Object.assign(MAPS, {
     portals: [
       { id: 'west', x: 40, y: 560, to: 'ruins', toPortal: 'east' },
       { id: 'east', x: 2960, y: 620, to: 'cave', toPortal: 'west' },
-      // The shortcut home: a homestone back to Moonleaf Grove at the far end.
-      { id: 'homestone', x: 2850, y: 540, to: 'grove', toPortal: 'start', homestone: true, label: 'Home: Moonleaf Grove' },
     ],
     // Master Sencha keeps his tea stall on the rim, where you arrive, clear of the rows.
     npcs: [{ id: 'sencha', x: 260 }],
@@ -3087,7 +3098,7 @@ Object.assign(MAPS, {
   // cherry's crown); a great gate opens the steep stone stair climbing the hill under a tunnel of
   // vermilion gates. The Lantern Terraces: the pagoda's middle roofs, a lantern bridge from its
   // fourth roof across to the cherry's boughs. The Hokora Heights: the pagoda's top roof, the
-  // cherry's crown (the homestone stands in it, by the foxfire) and the summit, where the Fox Shrine stands (its doorway is the way into
+  // cherry's crown (by the foxfire) and the summit, where the Fox Shrine stands (its doorway is the way into
   // Tamamo's Sanctum) and the road to the Clockwork Carnival leaves.
   shrine: {
     id: 'shrine', name: 'Fox Shrine Path', theme: 'shrine', town: 'grove', world: { x: 378, y: 86 }, perSpawn: 2,
@@ -3149,7 +3160,7 @@ Object.assign(MAPS, {
   // boulders with a warm doorway, a lantern and a campfire (climb its side boulder to its roof), and
   // a cloud ferrying you over the dip beyond it. The Howling Rock on the summit: a great rock shaped
   // like a wolf howling at the moon (a gust at its foot bounces you onto its crown, the top of
-  // Howling Rock for the quests; the homestone stands on its chest), and the road to the
+  // Howling Rock for the quests), and the road to the
   // observatory at the summit's end.
   ridge: {
     id: 'ridge', name: 'Moonlit Ridge', theme: 'ridge', town: 'crag', world: { x: 246, y: 104 }, perSpawn: 3,
@@ -3213,7 +3224,7 @@ Object.assign(MAPS, {
   // step, up to the top basin, where the falls pour off the summit in front of the rose-grown arch
   // into Lilith's Rose Grotto. The Steam Heights: the wooden aqueduct on stilts over the terraces
   // (a rope down from its west end, a hop up to it from the top basin), and the summit, where the
-  // Serpent Stone coils (the homestone on its lower coil) and the roads to the Candy Volcano and
+  // Serpent Stone coils and the roads to the Candy Volcano and
   // Frozen Peak leave.
   springs: {
     id: 'springs', name: 'Serpent Springs', theme: 'springs', town: 'grove', world: { x: 256, y: 40 }, perSpawn: 3,
@@ -3277,7 +3288,7 @@ Object.assign(MAPS, {
   // is its ice shelves stepping down either side of it, an ice ladder cut up its middle, a floe
   // drifting over from the mid shelf, and the howling wind beside it to ride back up. The Frozen
   // Lake at the bottom: igloos on the shore, the ice-fishing hole, a frost vent bouncing you onto
-  // the first shelf, a high ledge with the homestone, and the way out to the Sky Garden.
+  // the first shelf, a high ledge, and the way out to the Sky Garden.
   peak: {
     id: 'peak', name: 'Frozen Peak', theme: 'snow', town: 'grove', world: { x: 312, y: 18 }, perSpawn: 3,
     // (The mountain's mass is packed snow, not the snowfield's slabs.)
@@ -3299,7 +3310,7 @@ Object.assign(MAPS, {
         { x: 820, y: 400, w: 290, root: 'right', noRope: true }, { x: 1090, y: 520, w: 210, root: 'left', noRope: true },
         { x: 820, y: 640, w: 290, root: 'right', noRope: true }, { x: 1090, y: 760, w: 290, root: 'left', noRope: true },
         { x: 820, y: 880, w: 290, root: 'right', noRope: true }, { x: 1090, y: 1000, w: 290, root: 'left', noRope: true },
-        // Two long ice ridges and a high ledge (with the homestone) jutting from the east cliff.
+        // Two long ice ridges and a high ledge jutting from the east cliff.
         { x: 1340, y: 420, w: 460, root: 'right', noRope: true }, { x: 1300, y: 640, w: 500, root: 'right', noRope: true },
         { x: 1560, y: 880, w: 240, root: 'right', noRope: true },
         // The ice floe drifting from the mid shelf over to the icefall.
@@ -3356,7 +3367,7 @@ Object.assign(MAPS, {
   // its arms, the starlight rising behind it (Up to ride it), Selene walking its floor and a
   // star-cloud ferry gliding over it rim to rim. The East Rim: a long star-cloud bank, the steps
   // up, little stars stepping up to the floating island with the gazebo, the way to the Moon
-  // Terrace and the homestone, and the way to Cloudcatch Pier at the rim's end.
+  // Terrace, and the way to Cloudcatch Pier at the rim's end.
   starfall: {
     id: 'starfall', name: 'Starfall Heights', theme: 'sky', music: 'starfall', town: 'grove', world: { x: 390, y: 34 }, perSpawn: 4,
     look: { sky: ['#1d1b48', '#4a3f8c', '#a68ad6'], sun: '#e6dcff', far: '#5a4f9e', mid: '#6a5fa8', midTrim: '#8a7cc8', face: 'moon', stars: true, shooting: true, rainbow: 0, light: 'starfall', material: 'starcloud', props: [], ledgeKeep: 1 },
@@ -3503,20 +3514,10 @@ MAPS.shrine.spawns.push({ mob: 'tamamo', x: 780, y: 960, respawn: 600 });
 MAPS.springs.spawns.push({ mob: 'lilith', x: 1300, y: 500, respawn: 600 });
 MAPS.starfall.spawns.push({ mob: 'selene', x: 1200, y: 1040, respawn: 600 });
 
-// A shortcut home (the map rules): a homestone on a ledge at each big hunting map's far end, far
-// from the way you came in from town. Step up to it and it carries you straight back to town (one
-// way), so a long map never means a long walk back.
-const HOMESTONES = {
-  meadow1: [1555, 400], meadow2: [200, 700], woods: [1650, 880], ruins: [1764, 330], cave: [1660, 362],
-  sky: [1920, 330], canyon: [110, 520], glade: [880, 900], shrine: [620, 480], ridge: [1800, 560],
-  springs: [2080, 340], peak: [1740, 880], starfall: [1920, 380],
-};
-for (const [id, [x, y]] of Object.entries(HOMESTONES)) {
-  const m = MAPS[id];
-  m.portals.push({ id: 'homestone', x, y, to: m.town, toPortal: 'start', homestone: true, label: `Home: ${MAPS[m.town].name}` });
-}
+// (No homestones: the shortcut-home stones at the big hunting maps' far ends were removed 2026-12-02, the player:
+// "just remove this portal mechanic". tests/routes.test.js keeps them out.)
 
-// Safe arrival (the map rules): no monster starts near a way in, a homestone or where you appear.
+// Safe arrival (the map rules): no monster starts near a way in or where you appear.
 for (const m of Object.values(MAPS)) if (!m.dungeon && m.spawns?.length) clearArrivals(m, MOBS, NODES[m.id]);
 
 // Every map's gathering spots, settled clear of what was added after its layout (data/climb.js).
@@ -3603,4 +3604,9 @@ for (const [id, m] of Object.entries(STUDIO_MAPS)) if (!MAPS[id]) MAPS[id] = str
 // Layouts edited in Tengu Studio (docs/studio.md; data/layouts/<map>.js): a map's edited platforms, ropes,
 // doors, spawns, spots, springs, lamps, ground line or size, laid over everything above, last, so what the
 // studio shows is what the game plays.
+// (Every map carries its own gathering spots, so the studio's Layout tool shows and moves them; an edited layout's
+// spots are written back to data/gathering.js's table, which the game reads first. 2026-12-02: spots kept only in that
+// table were invisible to the studio, and a moved one did nothing in the game.)
+for (const [id, list] of Object.entries(NODES)) if (MAPS[id] && !MAPS[id].nodes) MAPS[id].nodes = list;
 for (const [id, L] of Object.entries(LAYOUTS)) if (MAPS[id] && L?.set) Object.assign(MAPS[id], structuredClone(L.set));
+for (const [id, m] of Object.entries(MAPS)) if (NODES[id] && m.nodes && m.nodes !== NODES[id]) NODES[id] = m.nodes;

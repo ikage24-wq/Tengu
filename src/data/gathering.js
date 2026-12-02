@@ -110,17 +110,18 @@ export const GATHERED = [
 export const FIND_TIER = Object.fromEntries(GATHERED.map((g) => [g[0], g[5]]));
 
 export const NODES = {
-  // Petal Meadow: clover and cotton in the fields, ore in the hill, an oak and the hive on the
-  // banks, cherries off the great tree.
+  // Petal Meadow (remade 2026-12-02): each where it belongs (render/petalmeadow/layout.js SOURCES): clover on the
+  // clover patches, ore in the old boulders by the gate, wood off a bough fallen from the west cherry, honey under the
+  // hive where it drips, cherries on the east cherry's laden bough, the moonpetal up the west cherry.
   meadow1: [
-    { ...SPOT.herb(1, 'clover'), x: 530, y: 640 },
-    { ...SPOT.herb(1, 'clover'), x: 1320, y: 640 },
-    { ...SPOT.wood(1), x: 440, y: 560 },
-    { ...SPOT.ore(1), x: 280, y: 640 },
-    { ...SPOT.honey(1), x: 990, y: 480 },
-    { ...SPOT.fruit(1, 'cherry'), x: 1050, y: 320 },
-    // High in the boughs, a moonpetal opens at night.
-    { ...SPOT.night(1), x: 160, y: 400 },
+    { ...SPOT.herb(1, 'clover'), x: 480, y: 640 },
+    { ...SPOT.herb(1, 'clover'), x: 1840, y: 640 },
+    { ...SPOT.wood(1), x: 290, y: 640 },
+    { ...SPOT.ore(1), x: 175, y: 640 },
+    { ...SPOT.honey(1), x: 1560, y: 640 },
+    { ...SPOT.fruit(1, 'cherry'), x: 2250, y: 360 },
+    // High in the west cherry's bough, a moonpetal opens at night.
+    { ...SPOT.night(1), x: 170, y: 400 },
   ],
   // The tutorial isle: kelp washed up on the dune and a tree up on the clifftop (no fishing or mining on the
   // tutorial beach, the player's call 2026-12-01); cotton and clover at the practice field's edges, an oak by its far gate.
@@ -154,6 +155,7 @@ export const NODES = {
   crag: [{ ...SPOT.ore(1), x: 1900, y: 480 }],
   grove: [
     { ...SPOT.herb(2, 'chanterelle'), x: 740, y: 480 },
-    { ...SPOT.night(2), x: 2190, y: 480 },
+    // (in the Rune Garden's open middle: at 2190 it stood inside the capsule machine; found 2026-12-02)
+    { ...SPOT.night(2), x: 1880, y: 480 },
   ],
 };

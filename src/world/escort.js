@@ -15,8 +15,8 @@ import { playScene } from './story.js';
 export const ESCORTS = {
   story_1_baby: {
     seed: 12, name: 'Little Mochi', color: '#ffb3cf',
-    // Behind a bush in the meadow's quiet east corner, just short of the lily pond.
-    hide: { map: 'meadow1', x: 1290 },
+    // Behind a bush in the meadow's quiet east corner, just short of the lily pond (render/petalmeadow/ paints it).
+    hide: { map: 'meadow1', x: 2250 },
     // Its cushion, by Mira's stall.
     home: { map: 'sprout', x: 662 },
   },

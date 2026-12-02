@@ -140,6 +140,42 @@ window.pos = () => ({ map: w.map.id, x: Math.round(w.body.x), y: Math.round(w.bo
 const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((res) => frameWaiters.push(res)); };
 // (Waiting n of the stage's own frames, for scripts: timers crawl when the pane is in the background.)
 window.ticks = frames;
+// Life probe (the map remake recipe's life check, 2026-12-02, the player: "there is almost 0 life to the map"): with the
+// monsters and the hero out of the picture, how much of each screen moves on its own over a second (the share of pixels
+// that changed, 0..1), and over the whole sweep. A finished painted map keeps every screen above LIFE_MIN.
+window.lifeProbe = async ({ y = null, step = 520 } = {}) => {
+  const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const keep = w.mobs;
+  w.mobs = [];
+  const out = [];
+  for (let x = 320; x <= w.map.width - 320 + step - 1; x += step) {
+    const sx = Math.min(x, w.map.width - 320);
+    Object.assign(w.body, { x: sx, y: y ?? w.map.groundY, vx: 0, vy: 0 });
+    w.hideHero = true;
+    await frames(40);
+    const a = g.getImageData(0, 0, c.width, c.height).data;
+    await frames(60);
+    const b = g.getImageData(0, 0, c.width, c.height).data;
+    // `cells`: the share of the screen's 24 px cells with something moving in them (what the eye reads as life: many
+    // small things moving count, one big slow swell counts once)
+    let moved = 0;
+    const C = 24 * (c.width / 640);
+    const cols = Math.ceil(c.width / C);
+    const hit = new Set();
+    for (let i = 0; i < a.length; i += 16) {
+      if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) <= 18) continue;
+      moved++;
+      const px = (i / 4) % c.width;
+      const py = Math.floor(i / 4 / c.width);
+      hit.add(Math.floor(py / C) * cols + Math.floor(px / C));
+    }
+    out.push({ x: sx, moved: +(moved / (a.length / 16)).toFixed(4), cells: +(hit.size / (cols * Math.ceil(c.height / C))).toFixed(3) });
+  }
+  w.hideHero = false;
+  w.mobs = keep;
+  return out;
+};
 window.tap = async (code) => { key('keydown', code); await frames(4); key('keyup', code); };
 window.hold = async (code, ms) => { key('keydown', code); await frames(Math.round(ms / (1000 / 60))); key('keyup', code); return window.pos(); };
 window.holdAll = async (codes, ms) => { for (const c of codes) key('keydown', c); await frames(Math.round(ms / (1000 / 60))); for (const c of codes) key('keyup', c); return window.pos(); };

@@ -18,6 +18,8 @@ import { gameHour } from '../world/daytime.js';
 import { HEAVE, PULLEY } from './sproutvillage/layout.js';
 import { LIVE } from '../world/townlife/brain.js';
 import { drawLifeProp } from './lifeprops.js';
+import { folkSkin } from '../ui/talkskin.js';
+import { TOWN_LIFE } from '../data/townlife/sprout.js';
 
 const TAU = Math.PI * 2;
 const hash = (n) => {
@@ -442,10 +444,10 @@ export function drawTownLife(ctx, map, cam, width, time, player = null) {
       ctx.restore();
     } else drawHero(ctx, look, p.gear ?? null, x, gy, state, anim);
     at.fx?.(ctx, x, gy, map, cam, at);
-    if (talk) said.push([x, gy - (kid ? 50 : 62), talk.text]);
+    if (talk) said.push([x, gy - (kid ? 50 : 62), talk.text, folkSkin(p.id, p.look?.outfitColor, TOWN_LIFE[map.id]?.people?.[p.id]?.job?.kind)]);
   }
   if (ropeHands.length) drawHeldRope(ctx, cam, ropeHands);
-  if (settings.chatBubbles) for (const [x, y, words] of said) drawBubble(ctx, x, y, words);
+  if (settings.chatBubbles) for (const [x, y, words, skin] of said) drawBubble(ctx, x, y, words, 1, null, skin);
 }
 
 // The windmill rope in the team's hands: from the pulley, taut, through each puller's hands (front to back), and a

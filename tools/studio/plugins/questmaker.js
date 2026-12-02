@@ -13,6 +13,7 @@ import { MAPS } from '../../../src/data/maps.js';
 import { ITEMS } from '../../../src/data/items.js';
 import { SCENES } from '../../../src/data/story.js';
 import { questPay, stepMinutes, goldWords, saveEditFile, idOf } from '../core/makerkit.js';
+import { walkQuest } from '../core/routes.js';
 import { section, slider, button, buttons, note, facts, h } from '../core/ui.js';
 
 const TYPES = [
@@ -58,7 +59,7 @@ export default {
   load(S, chainId) {
     const list = this.chains()[chainId] ?? [];
     const q0 = list[0];
-    this.chain = { id: chainId, name: q0?.chainName ?? chainId, giver: q0?.giver, level: q0?.minLevel ?? 10, pay: q0?.pay ?? 1, steps: list.map((q) => ({ id: q.id, name: q.name, text: q.text, objectives: structuredClone(q.objectives ?? []), done: q.scenes?.done })) };
+    this.chain = { id: chainId, name: q0?.chainName ?? chainId, giver: q0?.giver, level: q0?.minLevel ?? 10, pay: q0?.pay ?? 1, steps: list.map((q) => ({ id: q.id, name: q.name, text: q.text, objectives: structuredClone(q.objectives ?? []), done: q.scenes?.done, needs: q.needs, flags: q.flags })) };
     this.dirty = false;
     S.refreshPanel();
   },
@@ -90,6 +91,42 @@ export default {
     S.easy?.say('A four-step chain to start from: change who gives it, the level and each step. Rewards work themselves out.', { mood: 'hop', ms: 4500 });
     S.refreshPanel();
   },
+  // A step's story flags in plain words: offered only once a flag is on (or while it's off); sets flags when taken
+  // and when done (game side: core/quests.js `needs`, `flags.accept`, `flags.done`).
+  flagRows(st, set) {
+    const box = (value, onChange, ph) => {
+      const inp = h('input', { type: 'text', value: value ?? '', placeholder: ph, style: { width: '120px' } });
+      inp.addEventListener('change', () => onChange(inp.value.trim().replace(/\s+/g, '_')));
+      return inp;
+    };
+    const list = (key) => (st.flags?.[key] ?? []).join(', ');
+    const setList = (key, v) => set(() => (st.flags = { ...(st.flags ?? {}), [key]: v.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean) }));
+    const not = h('select', {}, h('option', { value: '', selected: !st.needs?.not }, 'is on'), h('option', { value: '1', selected: Boolean(st.needs?.not) }, 'is off'));
+    not.addEventListener('change', () => set(() => (st.needs = { ...(st.needs ?? {}), not: not.value ? true : undefined })));
+    return h('div', { class: 'qm-flags' },
+      h('div', { class: 'thenrow' }, h('span', {}, 'Offered only while story flag '), box(st.needs?.flag, (v) => set(() => (st.needs = v ? { ...(st.needs ?? {}), flag: v } : undefined)), '(always)'), not),
+      h('div', { class: 'thenrow' }, h('span', {}, 'Taking it sets '), box(list('accept'), (v) => setList('accept', v), 'flags, e.g. metTheFox')),
+      h('div', { class: 'thenrow' }, h('span', {}, 'Finishing it sets '), box(list('done'), (v) => setList('done', v), 'flags (!name clears one)')),
+    );
+  },
+  // The clear check: every step walked as a player would, from its giver (core/routes.js walkQuest): where each thing
+  // to do is found, the walk there and back; a step nobody could finish is named, in plain words.
+  clearCheck() {
+    const c = this.chain;
+    const out = [];
+    c.steps.forEach((st, i) => {
+      const q = this.quest(i);
+      if (!q.objectives?.length) out.push({ ok: false, msg: `Step ${i + 1} "${q.name}" has nothing to do.` });
+      const w = walkQuest(q);
+      if (w.unknown?.length) out.push({ ok: false, msg: `Step ${i + 1} "${q.name}": nobody can tell ${w.unknown.join(', ')}.` });
+      else out.push({ ok: true, msg: `Step ${i + 1} "${q.name}": about ${Math.max(1, Math.round(w.secs / 60))} min of walking (${w.stops.map((s) => MAPS[s.map]?.name ?? s.map).join(' → ') || 'right here'}).` });
+      if (st.needs?.flag) {
+        const setter = c.steps.slice(0, i).some((p) => (p.flags?.accept ?? []).includes(st.needs.flag) || (p.flags?.done ?? []).includes(st.needs.flag)) || Object.values(QUESTS).some((qq) => (qq.flags?.done ?? []).includes(st.needs.flag) || (qq.flags?.accept ?? []).includes(st.needs.flag)) || Object.values(MAPS).some((m) => (m.rules ?? []).some((r) => (r.do ?? []).some((a) => a.type === 'flag' && a.name === st.needs.flag)));
+        if (!st.needs.not && !setter) out.push({ ok: false, msg: `Step ${i + 1} waits for the story flag "${st.needs.flag}", but nothing in the game sets it.` });
+      }
+    });
+    return out;
+  },
   // A step as the game's quest.
   quest(i) {
     const c = this.chain;
@@ -106,6 +143,8 @@ export default {
       text: st.text,
       objectives: st.objectives,
       ...(st.done ? { scenes: { done: st.done } } : {}),
+      ...(st.needs?.flag ? { needs: st.needs } : {}),
+      ...(st.flags?.accept?.length || st.flags?.done?.length ? { flags: st.flags } : {}),
       rewards: { exp: Math.round(pay.exp * c.pay), gold: Math.round(pay.gold * c.pay), items: [] },
       made: true,
       chain: c.id,
@@ -273,12 +312,19 @@ export default {
           ...objs,
           buttons(button('＋ Something to do', () => set(() => st.objectives.push(mobs[0] ? { type: 'kill', mob: mobs[0].id, count: 10 } : { type: 'talk', npc: c.giver, say: '…' })), { kind: 'tiny' })),
           buttons(button(st.done && SCENES[st.done] ? `🎬 Its ending scene (${SCENES[st.done].length} beats)` : '🎬 Write its ending scene', () => this.endingScene(S, i), { kind: 'tiny', title: 'The chain standard: a short scene after every step, where the giver stands' })),
+          this.flagRows(st, set),
           h('div', { class: 'qm-pay' }, `Lv ${q.minLevel} · about ${q._min} min · ${q.rewards.exp.toLocaleString()} EXP · ${q.rewards.gold.toLocaleString()} gold (${goldWords(q.rewards.gold)})${q._capped ? ' · capped at 80% of a level' : ''}`),
         ),
       );
     });
     el.append(section(`Steps (${c.steps.length})`, [strip, buttons(c.steps.length < 6 ? button('＋ Add a step', () => set(() => c.steps.push({ name: 'One More Thing', text: '…', objectives: [] }))) : null)]));
 
+    // the clear check, like a level that must be beaten before it's shared: every step walked as a player would
+    const cleared = this.lastClear;
+    el.append(section('Can it be finished?', [
+      buttons(button('▶ Walk it through', () => ((this.lastClear = this.clearCheck()), S.refreshPanel()), { kind: 'main' })),
+      cleared ? h('div', {}, ...cleared.map((r) => h('div', { class: 'finding ' + (r.ok ? 'ok' : 'warn') }, (r.ok ? '✓ ' : '✗ ') + r.msg))) : note('Walks each step from its giver, the way a player would, and says how long it takes or what nobody could find.'),
+    ]));
     const warn = this.warnings();
     el.append(
       section('Keep it', [

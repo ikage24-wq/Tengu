@@ -12,9 +12,10 @@ import { ROOMS } from '../../../src/data/rooms/index.js';
 import { itemBounds, itemPiece } from '../../../src/render/roomsheet.js';
 import { PIECE_KINDS } from '../../../src/render/roompieces/index.js';
 import * as SPROUT from '../../../src/render/sproutvillage/layout.js';
+import * as MEADOW from '../../../src/render/petalmeadow/layout.js';
 
 // A painted town's own layout (data only): its buildings' widths, signs, doors and small props (render/<town>/layout.js).
-export const PAINTED_LAYOUTS = { sprout: SPROUT };
+export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW };
 // How far apart two painted things stand at least (px), so no two press into each other (the stove into the fountain).
 const ROOM_GAP = 6;
 
@@ -74,7 +75,8 @@ export function crowdingOf(map) {
   // of its things press into each other, and no one stands over a sign, in a painted doorway or on a small prop.
   const lay = PAINTED_LAYOUTS[map.look?.painted];
   if (lay) {
-    const things = lay.THINGS.map((t) => ({ ...t, wx: lay.xOf(t) }));
+    // (a layout read from the map itself, thingsOf, or a fixed list, THINGS)
+    const things = (lay.thingsOf ? lay.thingsOf(map) : lay.THINGS).map((t) => ({ ...t, wx: lay.xOf(t) }));
     const solid = things.filter((t) => !t.low).sort((a, b) => a.wx + a.x0 - (b.wx + b.x0));
     for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
       const a = solid[i];
@@ -83,13 +85,10 @@ export function crowdingOf(map) {
       if (a.wx + a.x1 <= b.wx + b.x0 - ROOM_GAP || b.wx + b.x1 <= a.wx + a.x0 - ROOM_GAP) continue;
       say(`${a.name} and ${b.name} press into each other (${Math.round(b.wx + b.x0 - (a.wx + a.x1))} px apart, needs ${ROOM_GAP})`, (a.wx + b.wx) / 2, groundAt(map, a.wx));
     }
-    for (const [tx, ts] of lay.TREES ?? []) {
+    // (a tree's own trunk (a thing marked `tree`, at the tree's place) is under its crown by design)
+    for (const [tx, ts] of (lay.treesOf ? lay.treesOf(map) : lay.TREES) ?? []) {
       const reach = (lay.TREE_REACH ?? 100) * ts;
-      for (const t of solid) if (tx + reach > t.wx + t.x0 && tx - reach < t.wx + t.x1) say(`a blossom tree's crown blocks ${t.name}`, tx, groundAt(map, tx));
-    }
-    for (const [tx, ts] of lay.TREES ?? []) {
-      const reach = (lay.TREE_REACH ?? 100) * ts;
-      for (const t of solid) if (tx + reach > t.wx + t.x0 && tx - reach < t.wx + t.x1) say(`a blossom tree's crown blocks ${t.name}`, tx, groundAt(map, tx));
+      for (const t of solid) if (!(t.tree && Math.abs(t.wx - tx) < 1) && tx + reach > t.wx + t.x0 && tx - reach < t.wx + t.x1) say(`a blossom tree's crown blocks ${t.name}`, tx, groundAt(map, tx));
     }
     // and everything painted stands on level ground: no pot, post or wall reaching out past an edge or over a slope,
     // where it would hang in the air (2026-12-02, a pot by Malvina's tower hung out over the square's ramp)

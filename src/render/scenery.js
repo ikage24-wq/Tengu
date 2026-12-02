@@ -25,6 +25,7 @@ import { drawLibraryBack, drawLibraryGround, drawLibraryLadder } from './library
 import { drawHallBack, drawHallGround } from './hallway/index.js';
 import { drawGateBack, drawGateGround, drawGateLife } from './manorgate/index.js';
 import { drawSproutBack, drawSproutGround, drawSproutLife } from './sproutvillage/index.js';
+import { drawPetalBack, drawPetalGround, drawPetalLife } from './petalmeadow/index.js';
 import { drawPaintedAquaGate, drawPaintedAquaKelp, drawPaintedAquaHall, drawPaintedAquaAbyss, drawPaintedTidePier } from './aquapalace.js';
 import { drawPaintedFairGate, drawPaintedMidway, drawPaintedCoasterYard, drawPaintedFerrisWheel } from './fairground.js';
 import { drawPaintedStarGate, drawPaintedStarStair, drawPaintedStarCrown } from './starlight.js';
@@ -5203,6 +5204,8 @@ function drawRopes(ctx, map, cam, time = 0) {
     // (Inside the great tree you climb hanging vines: `look.ropes: 'vine'`, render/hollowrooms.js.)
     // (A rope can say its own look, `style`, over its room's.)
     const ropeLook = r.style ?? map.look?.ropes;
+    // (a painted map paints its own vines and ladders: render/petalmeadow/)
+    if (ropeLook === 'painted') continue;
     if (ropeLook === 'vine' && !r.ladder) {
       drawVine(ctx, r, cam, time);
       continue;
@@ -5236,64 +5239,6 @@ function drawRopes(ctx, map, cam, time = 0) {
   }
 }
 
-// A homestone (the shortcut home): a mossy standing stone with a house rune that glows and fades
-// in a slow breath, a soft halo, and motes drifting up from it.
-function drawHomestone(ctx, x, y, time, seed) {
-  const breath = 0.5 + 0.5 * Math.sin(time * 1.6 + seed * 0.01);
-  ctx.save();
-  // The halo, swelling with the breath.
-  const g = ctx.createRadialGradient(x, y - 16, 2, x, y - 16, 26 + breath * 6);
-  g.addColorStop(0, `rgba(190,240,220,${0.32 + breath * 0.2})`);
-  g.addColorStop(1, 'rgba(190,240,220,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(x - 34, y - 50, 68, 52);
-  // The stone: rounded on top, a lighter face on the left, moss at the foot.
-  ctx.fillStyle = '#8a86a8';
-  ctx.beginPath();
-  ctx.moveTo(x - 10, y);
-  ctx.lineTo(x - 11, y - 20);
-  ctx.quadraticCurveTo(x - 10, y - 33, x, y - 34);
-  ctx.quadraticCurveTo(x + 10, y - 33, x + 11, y - 20);
-  ctx.lineTo(x + 10, y);
-  ctx.fill();
-  ctx.fillStyle = '#a9a6c6';
-  ctx.beginPath();
-  ctx.moveTo(x - 8, y - 2);
-  ctx.lineTo(x - 9, y - 20);
-  ctx.quadraticCurveTo(x - 8, y - 30, x - 1, y - 31);
-  ctx.lineTo(x - 2, y - 2);
-  ctx.fill();
-  ctx.fillStyle = '#7fc88f';
-  ctx.beginPath();
-  ctx.ellipse(x - 4, y - 1, 9, 3, 0, 0, Math.PI * 2);
-  ctx.ellipse(x + 6, y - 1, 6, 2.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // The house rune: a roof and a door, glowing with the breath.
-  ctx.strokeStyle = `rgba(214,255,240,${0.55 + breath * 0.45})`;
-  ctx.shadowColor = '#bff0dc';
-  ctx.shadowBlur = 4 + breath * 5;
-  ctx.lineWidth = 1.6;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(x - 5, y - 17);
-  ctx.lineTo(x, y - 23);
-  ctx.lineTo(x + 5, y - 17);
-  ctx.moveTo(x - 3.5, y - 18);
-  ctx.lineTo(x - 3.5, y - 11);
-  ctx.lineTo(x + 3.5, y - 11);
-  ctx.lineTo(x + 3.5, y - 18);
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  // Motes rising and fading, each on its own smooth loop.
-  for (let i = 0; i < 4; i++) {
-    const t = (time * 0.35 + i / 4 + seed * 0.001) % 1;
-    ctx.fillStyle = `rgba(220,255,240,${Math.sin(t * Math.PI) * 0.85})`;
-    ctx.beginPath();
-    ctx.arc(x + Math.sin(t * 6 + i * 2) * 7, y - 8 - t * 40, 1.2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
 
 // Each portal's sign: where it goes, that place's level range (or that it's a town), and an
 // arrow pointing the way out. The portal on your guided route glows pink with a star.
@@ -5302,18 +5247,16 @@ function drawPortals(ctx, map, cam, time, nearId, routeId = null) {
     if (p.hidden) continue;
     const x = p.x - cam.x;
     const y = p.y - cam.y;
-    // A gateway in the region's own style, its swirl turning inside (a homestone is a small rune
-    // stone instead, with its sign lower down).
+    // A gateway in the region's own style, its swirl turning inside.
     // (A `door` is a building's own door: no gateway, only its name over it.)
     // (A `mouth` is an opening the map draws itself, a cave or a tree's door: only the swirl turns
     // in it, `mouth` px up, and its name hangs `labelAt` px over the ground.)
     // (A `way` is a doorway the map paints whole, with a peek of where it leads and no swirl at all: render/
     // sproutvillage/doors.js. 2026-12-02, the player found the swirls "ugly and outdated".)
     if (p.way) { /* the map draws it */ }
-    else if (p.homestone) drawHomestone(ctx, x, y, time, p.x);
     else if (p.mouth) drawPortalSwirl(ctx, map, x, y, time, p.x, p.style, p.mouth);
     else if (!p.door) drawPortalGate(ctx, map, x, y, time, p.x, p.style);
-    const top = p.labelAt ?? (p.homestone ? 62 : p.door ? 78 : 94);
+    const top = p.labelAt ?? (p.door ? 78 : 94);
     const dest = MAPS[p.to];
     const name = p.label ?? dest?.name;
     // (A door whose own sign says where it goes shows its name tag only while you stand at it.)
@@ -5591,6 +5534,8 @@ function drawCritters(ctx, t, map, cam, width, height, time) {
   // (Manor Hill's own: its lamps, lantern strings, fountain, stream and gates: render/manorgate/.)
   if (t.painted === 'manorgate') drawGateLife(ctx, map, cam, width, height, time);
   if (t.painted === 'sprout') drawSproutLife(ctx, map, cam, width, height, time);
+  // (Petal Meadow's own, painted: render/petalmeadow/.)
+  if (t.painted === 'petalmeadow') drawPetalLife(ctx, map, cam, width, height, time);
   // (Not in the Mochi places, the Garden, the stadium and its courses: their life is the Mochi.)
   if (t.painted === 'town' && !(map.garden || map.mochiRace || map.mochiTown)) {
     drawVillageLife(ctx, map, cam, width, height, time, groundAt);
@@ -5900,6 +5845,7 @@ export const BEHIND_GROUND = [];
 BEHIND_GROUND.push(drawGateGround);
 // (Sprout Village's own, painted: render/sproutvillage/.)
 BEHIND_GROUND.push(drawSproutGround);
+BEHIND_GROUND.push(drawPetalGround);
 // (the Moonlit Garden's tiers: render/moongarden/.)
 BEHIND_GROUND.push(drawGardenGround);
 // (the Portrait Gallery's hall: render/gallery/.)
@@ -5958,6 +5904,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
     else if (t.painted === 'crystalcave') drawPaintedCrystalCave(g, t, cam, width, height, time, layerY, air);
     else if (t.painted === 'manorgate') drawGateBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'sprout') drawSproutBack(g, t, cam, width, height, time, layerY, air, map);
+    else if (t.painted === 'petalmeadow') drawPetalBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'moongarden') drawGardenBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'gallery') drawGalleryBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'library') drawLibraryBack(g, t, cam, width, height, time, layerY, air, map);
@@ -6014,7 +5961,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
       veil = null;
     }
     // (A painted backdrop lays its own haze at each plane's foot.)
-    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
+    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'petalmeadow' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
   };
   backdrop(ctx);
   drawDrift(ctx, t, cam, width, height, time, 'back');

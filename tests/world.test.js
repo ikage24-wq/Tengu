@@ -235,7 +235,7 @@ test('fast travel flies for free from a town to any place on the map, and only f
   assert.equal(travelCost('sprout', 'grove'), 0);
   assert.equal(travelTo(w, 'grove'), null);
   assert.equal(w.map.id, 'grove');
-  // To a field (landing on its homestone) and to a dungeon's gate.
+  // To a field (landing at its first door) and to a dungeon's gate.
   assert.equal(travelTo(w, 'ruins'), null);
   assert.equal(w.map.id, 'ruins');
   assert.ok(travelTo(w, 'sprout'), 'no flights from the field');

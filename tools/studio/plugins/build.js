@@ -26,6 +26,7 @@ import { NPC_EDITS } from '../../../src/data/edits/npcs.js';
 import { lit } from '../core/jsfile.js';
 import { HAIR_STYLES } from '../../../src/render/hero.js';
 import { GADGET_PARTS, gadgetIcon, placeGadget, gadgetAt, gadgetCard, drawGadgetMarks } from './gadgetkit.js';
+import { personCard } from './peoplekit.js';
 
 const CATS = [
   { id: 'props', name: 'Props', layer: 'room', subs: ['Furniture', 'Story', 'Structure', 'Floor', 'Made'] },
@@ -42,6 +43,10 @@ const CATS = [
   { id: 'people', name: 'People', layer: 'layout' },
   { id: 'spots', name: 'Spots', layer: 'layout' },
   { id: 'gadgets', name: 'Gadgets', layer: 'layout' },
+  // (a painted map's own scenery: its trees, landmarks and the floor's marks, drawn by the map's painter from the map's
+  // `scenery`; only on maps painted that way)
+  { id: 'scenery', name: 'Scenery', layer: 'layout', when: (S) => S.map?.look?.painted === 'petalmeadow' },
+  { id: 'farview', name: 'Far view', layer: 'none', when: (S) => S.map?.look?.painted === 'petalmeadow' },
   { id: 'scenes', name: 'Scenes', layer: 'none' },
   { id: 'eraser', name: 'Eraser', layer: 'both' },
 ];
@@ -57,6 +62,63 @@ const LAYOUT_PARTS = {
   doors: [['portals', 'Door', 'a door to another map']],
   spots: [['nodes', 'Gathering spot', 'herbs, ore, fruit'], ['lamps', 'Street lamp', 'lights up at night']],
 };
+// The meadow's painted scenery (render/petalmeadow/), each with how it stands and what it starts as.
+const SCENERY_PARTS = [
+  ['cherry', 'Cherry tree', 'a big cherry: put boughs (ledges painted as boughs) beside it to climb'],
+  ['flower', 'Giant flower', 'the giant flower: its leaves are ledges painted as leaves'],
+  ['stake', 'Stake', 'a garden cane propping a flower up'],
+  ['hive', 'Hive', 'hangs under the ledge above it'],
+  ['bush', 'Bush', 'a soft flowering bush'],
+  ['drift', 'Petal drift', 'fallen petals piled on the grass'],
+  ['clover', 'Clover patch', 'clover in the grass'],
+  ['stone', 'Flat stone', 'a flat stone in the grass'],
+  ['path', 'Worn path', 'where everyone walks'],
+];
+// The little picture for each, drawn the way the meadow paints it (shapes and colours, not a stand-in square).
+function sceneryThumb(kind) {
+  const c = canvasOf();
+  const g = c.getContext('2d');
+  const W = c.width;
+  const H = c.height;
+  const blob = (x, y, rx, ry, fill, ink) => (g.beginPath(), g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2), (g.fillStyle = fill), g.fill(), (g.lineWidth = 1.5), (g.strokeStyle = ink), g.stroke());
+  const gy = H - 8;
+  if (kind === 'cherry') {
+    g.fillStyle = '#a87a6c';
+    g.fillRect(W / 2 - 4, gy - 30, 8, 30);
+    for (const [dx, dy, r] of [[-12, -38, 14], [12, -40, 14], [0, -50, 15], [0, -34, 12]]) blob(W / 2 + dx, gy + dy, r, r * 0.85, '#ffc0d8', '#c8648e');
+  } else if (kind === 'flower') {
+    g.strokeStyle = '#7cc278';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(W / 2 - 6, gy);
+    g.quadraticCurveTo(W / 2 - 10, gy - 30, W / 2 + 8, gy - 44);
+    g.stroke();
+    for (let i = 0; i < 8; i++) blob(W / 2 + 12 + Math.cos(i * 0.785) * 11, gy - 46 + Math.sin(i * 0.785) * 7, 7, 4, '#ffb0cc', '#c8648e');
+    blob(W / 2 + 12, gy - 46, 7, 5, '#ffe27a', '#a8701e');
+    blob(W / 2 - 16, gy - 20, 12, 4, '#98d888', '#4a9058');
+  } else if (kind === 'stake') {
+    g.fillStyle = '#e8bf8e';
+    g.fillRect(W / 2 - 2, gy - 54, 4, 54);
+    g.strokeStyle = '#fbf3e0';
+    g.lineWidth = 2;
+    for (const y of [gy - 40, gy - 20]) (g.beginPath(), g.moveTo(W / 2, y), g.lineTo(W / 2 + 12, y + 3), g.stroke());
+  } else if (kind === 'hive') {
+    g.fillStyle = '#98d888';
+    g.fillRect(8, 8, W - 16, 6);
+    for (let i = 0; i < 4; i++) blob(W / 2, 22 + i * 9, 10 + Math.sin((i + 0.7) / 4 * Math.PI) * 6, 5, i % 2 ? '#ffe27a' : '#f6c44a', '#a8701e');
+  } else if (kind === 'bush') {
+    for (const [dx, dy, r] of [[-10, -10, 12], [10, -11, 12], [0, -20, 12]]) blob(W / 2 + dx, gy + dy, r, r * 0.85, '#a6e08f', '#46906a');
+    for (const [dx, dy] of [[-8, -14], [6, -22], [12, -9]]) blob(W / 2 + dx, gy + dy, 2.4, 2.4, '#ffb0cc', '#c8648e');
+  } else {
+    g.fillStyle = '#86cf7a';
+    g.fillRect(4, gy - 3, W - 8, 6);
+    const col = { drift: '#ffd6e6', clover: '#62b27a', stone: '#e2d4ea', path: '#f6e2c4' }[kind];
+    if (kind === 'path') blob(W / 2, gy, 26, 3, col, '#d8b088');
+    else if (kind === 'stone') blob(W / 2, gy - 1, 14, 4, col, '#9c86b0');
+    else for (let i = 0; i < 7; i++) blob(W / 2 - 15 + i * 5, gy - 1 + (i % 2), 3.6, 1.8, col, kind === 'drift' ? '#c8648e' : '#46906a');
+  }
+  return c;
+}
 const SWATCH = (name) => ramp(name)?.[2] ?? '#ccc';
 // The nature brush: drag along a floor and these grow where you pass (a new look each, never a stamped row).
 const BRUSHES = {
@@ -234,6 +296,7 @@ export default {
     const el = document.getElementById('cats');
     el.replaceChildren();
     for (const c of CATS) {
+      if (c.when && !c.when(S)) continue;
       const pic = c.id === 'monsters' ? this.monsterPic(S, Object.keys(MOBS).find((k) => MOBS[k].boss) ?? Object.keys(MOBS)[0], 34, 28) : this.catPic(c.id);
       el.append(h('button', { class: 'cat' + (this.cat === c.id ? ' on' : ''), title: c.name, onClick: () => this.pickCat(S, c.id) }, pic, c.name));
     }
@@ -241,7 +304,23 @@ export default {
   catPic(id) {
     const map = { ambience: 'motes', people: 'person', props: 'shelf', library: 'clay_pot', lights: 'lantern', nature: 'fern', front: 'fgdrape', kits: null, floors: 'platforms', climb: 'ladder', doors: 'portals', spots: 'nodes', scenes: null, eraser: 'eraser' };
     const k = map[id];
-    const big = id === 'gadgets' ? gadgetIcon('lever') : k && PIECE_KINDS[k] ? this.pieceThumb(k) : iconThumb(k ?? 'x');
+    // (the painted map's own groups: a cherry for Scenery, its far hills for Far view)
+    const farPic = () => {
+      const c0 = canvasOf();
+      const g0 = c0.getContext('2d');
+      g0.fillStyle = '#ffe2ee';
+      g0.fillRect(0, 0, c0.width, c0.height);
+      for (const [y, col] of [[30, '#d4c2ee'], [44, '#cdebc4'], [56, '#a6e08f']]) {
+        g0.fillStyle = col;
+        g0.beginPath();
+        g0.moveTo(0, c0.height);
+        for (let x = 0; x <= c0.width; x += 6) g0.lineTo(x, y + Math.sin(x * 0.09 + y) * 6);
+        g0.lineTo(c0.width, c0.height);
+        g0.fill();
+      }
+      return c0;
+    };
+    const big = id === 'gadgets' ? gadgetIcon('lever') : id === 'scenery' ? sceneryThumb('cherry') : id === 'farview' ? farPic() : k && PIECE_KINDS[k] ? this.pieceThumb(k) : iconThumb(k ?? 'x');
     const c = canvasOf(34, 28);
     c.getContext('2d').drawImage(big, 0, 0, 34, 28);
     if (id === 'scenes') {
@@ -445,6 +524,9 @@ export default {
       case 'nature':
         out.push(...pieceParts(['Nature']));
         break;
+      case 'scenery':
+        if (S.map?.look?.painted === 'petalmeadow') out.push(...SCENERY_PARTS.map(([id, label, hint]) => ({ kind: 'scenery', id, label, hint, pic: () => sceneryThumb(id) })));
+        break;
       case 'library': {
         // (the art library's props, theme by theme: one dragged into a room is added to the game first)
         const L = this.lib?.[this.libTheme];
@@ -498,6 +580,11 @@ export default {
     const el = document.getElementById('tray');
     if (!el) return;
     el.replaceChildren();
+    // (a group only some maps have, open from another map: back to Props)
+    if (CATS.find((c) => c.id === this.cat)?.when?.(S) === false) {
+      this.cat = 'props';
+      this.cats(S);
+    }
     const cat = CATS.find((c) => c.id === this.cat);
     let parts = this.partsOf(S);
     const subs = [...new Set(parts.map((p) => p.sub).filter(Boolean))];
@@ -559,6 +646,23 @@ export default {
     );
     const row = h('div', { class: 'parts' });
     if (this.cat === 'eraser') row.append(h('div', { class: 'trayempty' }, 'Click anything in the room to take it away (pieces, lights, ledges, ropes, doors, monsters). Ctrl+Z brings it back.'));
+    else if (this.cat === 'farview') {
+      // (the far view's settings, the map's `farView`: which places show far off, the colours, what lives there)
+      const lay = this.as(S, 'layout');
+      const layPl = S.plugins.find((q) => q.id === 'layout');
+      const F = { mountains: '#d4c2ee', palace: true, cliffs: true, village: true, barn: true, balloon: true, stream: true, pink: 0.65, band: true, ...(S.map.farView ?? {}) };
+      const setF = (patch, label) => (layPl.setMap(S, { farView: { ...(S.map.farView ?? {}), ...patch } }, label), this.tray(S), S.redraw());
+      const sw = (key, label) => toggle(label, () => Boolean(F[key]), (v) => setF({ [key]: v }, label));
+      const col = h('input', { type: 'color', value: F.mountains });
+      col.addEventListener('change', () => setF({ mountains: col.value }, 'Mountain colour'));
+      el.append(h('div', { class: 'farview' },
+        h('div', { class: 'fvcol' }, h('b', {}, 'Far off'), sw('palace', "The Queen's palace on a peak"), sw('cliffs', "Windy Canyon's cliffs"), h('div', { class: 'row' }, h('span', { class: 'lab' }, 'Mountains'), col)),
+        h('div', { class: 'fvcol' }, h('b', {}, 'The fields'), sw('village', "Sprout's roofs and windmill (smoke rising)"), sw('barn', "Clover Hills' barn"), sw('balloon', 'A balloon going up')),
+        h('div', { class: 'fvcol' }, h('b', {}, 'Nearer'), sw('stream', 'The stream (glinting)'), slider('Pink groves', { min: 0, max: 1, step: 0.05, get: () => F.pink, set: (v) => setF({ pink: v }, 'Pink groves'), fmt: (v) => `${Math.round(v * 100)}%` }), sw('band', 'Wildflowers behind the floor (swaying)')),
+      ));
+      void lay;
+      return;
+    }
     else if (this.cat === 'scenes') {
       // (this room's scenes as cards: click one to open it in the scene maker on the right)
       const sm = S.plugins.find((q) => q.id === 'scenemaker');
@@ -592,7 +696,7 @@ export default {
     const keep = this.cat;
     const all = [];
     for (const c of CATS) {
-      if (['eraser', 'scenes'].includes(c.id)) continue;
+      if (['eraser', 'scenes'].includes(c.id) || (c.when && !c.when(S))) continue;
       this.cat = c.id;
       all.push(...this.partsOf(S));
     }
@@ -685,6 +789,14 @@ export default {
       if (held.id === 'bridge' || held.id === 'clear') return { x: Math.round(x), y: Math.round(y), ok: true, why: held.id === 'bridge' ? 'A bridge here (hidden until a rule shows it)' : 'A rule for the whole room' };
       const fy = shift ? y : lay.floorAt(S, x, y);
       return { x: Math.round(x), y: Math.round(fy ?? y), ok: fy != null, why: fy != null ? 'Stands on the floor' : 'Needs a floor under it' };
+    }
+    if (held.kind === 'scenery') {
+      if (held.id === 'hive') {
+        const over = (S.map.platforms ?? []).filter((p) => !p.drift && p.y < y && x > p.x + 20 && x < p.x + p.w - 20).sort((a, b) => b.y - a.y)[0];
+        return { x: Math.round(x), y: over ? over.y + 6 : Math.round(y), ok: Boolean(over), why: over ? 'Hangs under the ledge above' : 'Put it under a ledge (a leaf)', rope: over };
+      }
+      const fy = lay.floorAt(S, x, y);
+      return { x: Math.round(x), y: Math.round(fy ?? y), ok: fy != null && Math.abs(fy - S.map.groundY) < 30, why: fy != null && Math.abs(fy - S.map.groundY) < 30 ? 'Stands on the ground' : 'It grows from the ground' };
     }
     if (held.kind === 'person' || held.kind === 'spawn' || ['portals', 'nodes', 'springs'].includes(held.id)) {
       const fy = shift ? y : lay.floorAt(S, x, y);
@@ -803,7 +915,12 @@ export default {
       S.redraw();
       return true;
     }
-    if (held.kind === 'person') this.addPerson(S, L.x);
+    if (held.kind === 'scenery') {
+      const y = S.map.groundY;
+      const start = { cherry: { s: 1.8, foot: y - 230, seed: Math.round(L.x) % 97 }, flower: { top: [L.x + 108, y - 508], head: { x: L.x + 152, y: y - 480, tilt: 0.62 } }, stake: { top: y - 420 }, hive: { top: L.y, bottom: L.y + 80 } }[held.id] ?? {};
+      lay.add(S, 'scenery', L.x, L.y, true);
+      if (lay.sel) lay.set(S, { kind: held.id, ...start }, `Placed a ${SCENERY_PARTS.find((q) => q[0] === held.id)?.[1].toLowerCase() ?? held.id}`);
+    } else if (held.kind === 'person') this.addPerson(S, L.x);
     else if (held.kind === 'lib') this.dropLib(S, held, L);
     else if (held.kind === 'piece') room.add(S, held.id, L.x, L.y);
     else if (held.kind === 'light') room.addLight(S, held.id, L.x, L.y);
@@ -1166,32 +1283,24 @@ export default {
     if (this.selNpc && NPCS[this.selNpc]) {
       const id = this.selNpc;
       const n = NPCS[id];
-      const field = (label, key, area) => {
-        const inp = area ? h('textarea', { rows: 2 }, n[key] ?? '') : h('input', { type: 'text', value: n[key] ?? '' });
-        inp.addEventListener('change', () => this.setNpc(S, id, key, inp.value));
-        return h('div', { class: 'row' }, h('span', { class: 'lab' }, label), inp);
-      };
-      el = h('div', { class: 'piececard' },
-        h('h4', {}, n.name ?? id, h('span', { class: 'x', title: 'Let go (Esc)', onClick: () => ((this.selNpc = null), this.card(S)) }, '✕')),
-        field('Name', 'name'),
-        field('Title', 'title'),
-        field('Says', 'greeting', true),
-        buttons(
-          button('🎲 Another look', () => {
-            const f = this.freshLook(id);
-            this.setNpc(S, id, 'look', { ...n.look, hairStyle: f.hairStyle, hairColor: f.hairColor, outfitColor: f.outfitColor, eyeColor: f.eyeColor });
-            S.redraw();
-          }),
-          button('↔ Move', () => ((this.movingNpc = id), S.easy?.say('Click where they should stand.', { ms: 2500 }))),
-          button('Remove', () => {
-            this.layout(S).edit(S, `${n.name ?? id} moved out`, (map) => (map.npcs = (map.npcs ?? []).filter((q) => q.id !== id)), { spawns: true });
-            this.selNpc = null;
-            S.easy?.sound('remove');
-            this.card(S);
-          }, { kind: 'danger' }),
-        ),
-        NPC_EDITS[id]?.$new ? null : note("Part of the game's own story: changes go into the data edits, like the Data tool's."),
-      );
+      // (the People maker's card: plugins/peoplekit.js)
+      el = personCard(S, this, id, {
+        close: () => ((this.selNpc = null), this.card(S)),
+        another: () => {
+          const f = this.freshLook(id);
+          this.setNpc(S, id, 'look', { ...n.look, hairStyle: f.hairStyle, hairColor: f.hairColor, outfitColor: f.outfitColor, eyeColor: f.eyeColor });
+          S.redraw();
+          this.card(S);
+        },
+        move: () => ((this.movingNpc = id), S.easy?.say('Click where they should stand.', { ms: 2500 })),
+        remove: () => {
+          this.layout(S).edit(S, `${n.name ?? id} moved out`, (map) => (map.npcs = (map.npcs ?? []).filter((q) => q.id !== id)), { spawns: true });
+          this.selNpc = null;
+          S.easy?.sound('remove');
+          this.card(S);
+        },
+      });
+      if (!NPC_EDITS[id]?.$new) el.append(note("Part of the game's own story: changes go into the data edits, like the Data tool's."));
       host.append(el);
       return;
     }
@@ -1240,10 +1349,25 @@ export default {
       const s = lay.sel;
       const o = S.map[s.kind]?.[s.i];
       if (!o) return;
-      const names = { portals: 'Door', spawns: 'Monster', nodes: 'Gathering spot', springs: 'Spring', lamps: 'Street lamp', ropes: o.ladder ? 'Ladder' : 'Rope', terrain: 'Ground point', platforms: 'Ledge' };
+      const names = { portals: 'Door', spawns: 'Monster', nodes: 'Gathering spot', springs: 'Spring', lamps: 'Street lamp', ropes: o.ladder ? 'Ladder' : 'Rope', terrain: 'Ground point', platforms: 'Ledge', scenery: SCENERY_PARTS.find((q) => q[0] === o.kind)?.[1] ?? 'Scenery' };
       const kids = [head(s.kind === 'spawns' ? MOBS[o.mob]?.name ?? 'Monster' : names[s.kind] ?? s.kind)];
       if (s.kind === 'platforms') kids.push(slider('Width', { min: 24, max: 1200, step: 4, get: () => o.w, set: (v) => lay.set(S, { w: v }, 'Width'), fmt: (v) => `${v}` }));
       if (s.kind === 'ropes') kids.push(toggle('A ladder (not a rope)', () => Boolean(o.ladder), (v) => (lay.set(S, { ladder: v || undefined }, v ? 'A ladder' : 'A rope'), this.card(S))));
+      if (s.kind === 'scenery' && o.kind === 'cherry') {
+        kids.push(slider('Size', { min: 1, max: 3, step: 0.1, get: () => o.s ?? 2, set: (v) => lay.set(S, { s: v }, 'Tree size'), fmt: (v) => v.toFixed(1) }));
+        kids.push(slider('Crown height', { min: S.map.groundY - 400, max: S.map.groundY - 120, step: 5, get: () => o.foot, set: (v) => lay.set(S, { foot: v }, 'Crown height'), fmt: (v) => `${S.map.groundY - v} up` }));
+        kids.push(button('🎲 Another look', () => lay.set(S, { seed: Math.floor(Math.random() * 97) + 1 }, 'Another look')));
+      }
+      if (s.kind === 'scenery' && o.kind === 'flower') {
+        kids.push(slider('Height', { min: S.map.groundY - 700, max: S.map.groundY - 200, step: 5, get: () => o.top?.[1], set: (v) => lay.set(S, { top: [o.top[0], v], head: { ...o.head, y: v + 28 } }, 'Flower height'), fmt: (v) => `${S.map.groundY - v} tall` }));
+        kids.push(slider('Head droop', { min: 0, max: 1.2, step: 0.02, get: () => o.head?.tilt ?? 0.6, set: (v) => lay.set(S, { head: { ...o.head, tilt: v } }, 'Head droop'), fmt: (v) => v.toFixed(2) }));
+      }
+      if (s.kind === 'scenery' && o.kind === 'stake') kids.push(slider('Height', { min: S.map.groundY - 600, max: S.map.groundY - 80, step: 5, get: () => o.top, set: (v) => lay.set(S, { top: v }, 'Stake height'), fmt: (v) => `${S.map.groundY - v} tall` }));
+      if (s.kind === 'platforms' && S.map.look?.painted === 'petalmeadow') {
+        const sel = h('select', {}, ...[['', '(drawn by the area)'], ['bough', 'A cherry bough'], ['leaf', 'A flower leaf'], ['lookout', 'A lookout deck'], ['jetty', 'A jetty']].map(([v, l]) => h('option', { value: v, selected: (o.art ?? '') === v }, l)));
+        sel.addEventListener('change', () => lay.set(S, { art: sel.value || undefined, bare: sel.value ? true : undefined }, 'Painted as'));
+        kids.push(h('div', { class: 'row' }, h('span', { class: 'lab' }, 'Painted as'), sel));
+      }
       if (s.kind === 'springs') kids.push(slider('Bounce', { min: 60, max: 400, step: 5, get: () => o.up ?? 160, set: (v) => lay.set(S, { up: v }, 'Bounce'), fmt: (v) => `${v}` }));
       if (s.kind === 'portals') {
         const sel = h('select', {}, h('option', { value: '' }, '(nowhere yet)'), ...S.game.maps().map((m) => h('option', { value: m.value, selected: o.to === m.value }, m.label)));

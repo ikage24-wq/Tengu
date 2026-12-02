@@ -75,3 +75,91 @@ test('a plate fires when stood on and when left; a sign reads; a cleared room fi
     Object.assign(map, keep);
   }
 });
+
+// The Tengu Maker's phase 0 (docs/studio/maker-plan.md): things that remember, change with the story and give, made
+// from map data alone. A chest opens once and stays open across visits; a sign's words follow a story flag; a lever's
+// rule sets a flag that lasts; a rule only fires while its conditions hold; a full bag leaves the loot in the chest.
+test('a chest opens once, gives what it holds, and stays open across visits (no code, only data)', () => {
+  const map = MAPS.meadow1;
+  const keep = { gadgets: map.gadgets, rules: map.rules };
+  const G = map.groundY;
+  map.gadgets = [{ id: 'ch', kind: 'chest', x: 400, y: G, text: 'A gift from the meadow!', gives: [{ item: 'red_potion', n: 2 }, { gold: 50 }] }];
+  map.rules = [];
+  try {
+    const w = world('meadow1');
+    loadMap(w, 'meadow1');
+    const gold = w.char.gold ?? 0;
+    const count = () => Object.values(w.char.inventory).flat().filter((it) => it?.id === 'red_potion').reduce((n, it) => n + (it.qty ?? 1), 0);
+    const before = count();
+    Object.assign(w.body, { x: 402, y: G, onGround: true });
+    assert.equal(useGadget(w), true);
+    assert.equal(count(), before + 2, 'two potions');
+    assert.equal(w.char.gold, gold + 50, 'and the gold');
+    assert.equal(useGadget(w), true, 'a second Up still reads it');
+    assert.equal(count(), before + 2, 'but it gives nothing more');
+    loadMap(w, 'sprout');
+    loadMap(w, 'meadow1');
+    Object.assign(w.body, { x: 402, y: G, onGround: true });
+    useGadget(w);
+    assert.equal(count(), before + 2, 'still empty on a new visit');
+  } finally {
+    Object.assign(map, keep);
+  }
+});
+
+test('pages: a sign says what fits the story now, and a lever sets a story flag that lasts', () => {
+  const map = MAPS.meadow1;
+  const keep = { gadgets: map.gadgets, rules: map.rules };
+  const G = map.groundY;
+  map.gadgets = [
+    { id: 'sg', kind: 'sign', x: 300, y: G, text: 'The gate is shut.', pages: [{ if: { flag: 'gateOpen' }, text: 'The gate stands open!' }] },
+    { id: 'lv', kind: 'lever', x: 600, y: G },
+  ];
+  map.rules = [
+    { id: 'open', when: { type: 'use', of: 'lv' }, do: [{ type: 'flag', name: 'gateOpen' }] },
+    { id: 'thanks', when: { type: 'use', of: 'sg' }, if: { flag: 'gateOpen' }, do: [{ type: 'gold', n: 7 }] },
+  ];
+  const said = [];
+  try {
+    const w = world('meadow1');
+    w.log = (t) => said.push(t);
+    loadMap(w, 'meadow1');
+    const gold = w.char.gold ?? 0;
+    Object.assign(w.body, { x: 300, y: G, onGround: true });
+    useGadget(w);
+    assert.equal(said.at(-1), 'The gate is shut.');
+    assert.equal(w.char.gold ?? 0, gold, "a rule whose conditions don't hold doesn't fire");
+    Object.assign(w.body, { x: 600, y: G, onGround: true });
+    useGadget(w);
+    assert.equal(w.char.flags.gateOpen, true, 'the flag is set, on the character (it lasts)');
+    loadMap(w, 'sprout');
+    loadMap(w, 'meadow1');
+    Object.assign(w.body, { x: 300, y: G, onGround: true });
+    useGadget(w);
+    assert.equal(said.filter((t) => typeof t === 'string').includes('The gate stands open!'), true, 'the sign reads its other page');
+    assert.equal(w.char.gold, gold + 7, 'and the rule that waited on the flag fires');
+  } finally {
+    Object.assign(map, keep);
+  }
+});
+
+test("a chest with a full bag keeps what didn't fit", () => {
+  const map = MAPS.meadow1;
+  const keep = { gadgets: map.gadgets, rules: map.rules };
+  const G = map.groundY;
+  map.gadgets = [{ id: 'ch2', kind: 'chest', x: 400, y: G, gives: [{ item: 'red_potion', n: 1 }] }];
+  map.rules = [];
+  try {
+    const w = world('meadow1');
+    loadMap(w, 'meadow1');
+    const real = w.char.inventory.use;
+    w.char.inventory.use = Array.from({ length: 200 }, (_, i) => ({ id: 'elixir_' + i, qty: 1 }));
+    Object.assign(w.body, { x: 402, y: G, onGround: true });
+    useGadget(w);
+    w.char.inventory.use = real;
+    useGadget(w);
+    assert.ok(Object.values(w.char.inventory).flat().some((it) => it?.id === 'red_potion'), 'opened again with room, it gives the potion');
+  } finally {
+    Object.assign(map, keep);
+  }
+});

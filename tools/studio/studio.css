@@ -559,3 +559,37 @@ textarea.plain { font: inherit; font-weight: 600; line-height: 1.35; }
 .fm-chip.unfair { background: linear-gradient(#ffd0d8, #ff9aac); box-shadow: 0 2px 0 #e0506f; } .fm-chip.unfair::after { content: '!'; position: absolute; right: 4px; top: 2px; font-weight: 900; color: #c0284a; }
 .cw-ideas { margin-top: 4px; display: flex; flex-direction: column; gap: 3px; }
 .cw-idea { font-size: 11px; background: #fffbea; border-radius: 9px; padding: 4px 7px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; box-shadow: 0 1px 0 #f2dc9a; }
+
+/* Build's Far view group: the far view's settings in three soft columns (far off, the fields, nearer) */
+.farview { display: flex; gap: 14px; padding: 6px 10px; flex-wrap: wrap; }
+.farview .fvcol { flex: 1 1 220px; background: rgba(255, 255, 255, 0.7); border-radius: 14px; padding: 8px 12px; box-shadow: 0 2px 8px rgba(160, 120, 200, 0.15); }
+.farview .fvcol > b { display: block; margin-bottom: 4px; color: #8a5a9a; }
+
+/* the People maker's card: tall, it scrolls */
+.piececard.personcard { max-height: 78vh; overflow-y: auto; width: 360px; }
+.piececard.personcard textarea { width: 100%; }
+
+/* Maker guide: the first-area steps (tick themselves) and the rule book's lesson cards */
+.meter { height: 8px; border-radius: 6px; background: var(--panel2); overflow: hidden; margin: 6px 0; }
+.meter i { display: block; height: 100%; background: linear-gradient(90deg, #ffb3d4, var(--accent)); border-radius: 6px; transition: width 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.guidestep { display: flex; gap: 10px; padding: 8px 6px; border-radius: 12px; margin: 2px 0; }
+.guidestep .tick { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 12px; background: var(--panel2); color: var(--dim); }
+.guidestep.ok .tick { background: #7fd6a8; color: #fff; }
+.guidestep.ok b { color: var(--dim); }
+.guidestep.next { background: #fff2f8; box-shadow: inset 0 0 0 2px #ffd0e4; }
+.guidestep.next .tick { background: var(--accent); color: #fff; animation: guidehop 1.6s ease-in-out infinite; }
+.guidestep p { margin: 2px 0 6px; font-size: 12px; color: var(--dim); }
+.guidestep p.bad { color: #d9536a; }
+.guidestep .count { font-weight: 700; color: var(--accent-d); }
+@keyframes guidehop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-3px); } 60% { transform: translateY(0.5px); } }
+details.lessons { margin: 6px 0; }
+details.lessons summary { font-weight: 900; cursor: pointer; padding: 4px 0; }
+.lesson { padding: 8px 10px; margin: 6px 0; border-radius: 12px; background: #fffaf2; border-left: 4px solid #e8dcf6; }
+.lesson.pass { border-left-color: #7fd6a8; }
+.lesson.fail { border-left-color: #ff8fa6; }
+.lesson .dot { margin-right: 6px; }
+.lesson.pass .dot { color: #4fbf86; }
+.lesson.fail .dot { color: #e0556e; }
+.lesson p { margin: 3px 0; font-size: 12px; color: var(--dim); }
+.lesson p.how { color: #6a4f8a; }
+.lesson p.checks { font-size: 11px; }

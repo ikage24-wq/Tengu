@@ -14,6 +14,9 @@ import { PIECE_KINDS, paramsOf } from '../../../src/render/roompieces/index.js';
 import { itemBounds, roomLights, roomLightHoles } from '../../../src/render/roomsheet.js';
 import { VW, VH, BAR_ROOM } from './game.js';
 import { LAYOUT_CHECKS } from './layoutchecks.js';
+import { PAINTED_LAYOUTS, crowdingOf } from './crowding.js';
+import { createSpawner } from '../../../src/world/mobs.js';
+import { MOBS } from '../../../src/data/mobs.js';
 
 const CELL = 40;
 
@@ -134,10 +137,14 @@ export const CHECKS = [
     name: 'Bare walls',
     kind: 'pixel',
     rule: 'Every part of a room is designed, not filled; no big plain patches (art bible, interiors).',
-    run({ art, grid }) {
+    run({ art, grid, map }) {
       const out = [];
       const bare = new Set();
-      const walls = grid.list.filter((c) => c.band < 0.25 && c.y < art.groundY - 30);
+      // (Outdoors, open sky is meant to be plain: only the far view's land counts, the lower part of each screen's
+      // height where the hills, places and groves sit. 2026-12-02: the check gave Sprout and Petal Meadow an E for
+      // their skies, while Petal Meadow's real problem, a far view of two plain hill bands, needed its own rule.)
+      const sky = (c) => !indoors(map) && (c.y % VH) < VH * 0.42;
+      const walls = grid.list.filter((c) => c.band < 0.25 && c.y < art.groundY - 30 && !sky(c));
       for (const c of walls) if (c.sd < 0.035 && c.edge < 0.022) bare.add(`${c.cx},${c.cy}`);
       // (patches of bare cells side by side)
       const seen = new Set();
@@ -162,14 +169,15 @@ export const CHECKS = [
         const xs = blob.map((k) => Number(k.split(',')[0]));
         const ys = blob.map((k) => Number(k.split(',')[1]));
         const at = { x: Math.min(...xs) * CELL, y: Math.min(...ys) * CELL, w: (Math.max(...xs) - Math.min(...xs) + 1) * CELL, h: (Math.max(...ys) - Math.min(...ys) + 1) * CELL };
-        out.push({ sev: blob.length >= 10 ? 'bad' : 'warn', msg: `A plain patch of wall, about ${Math.round(at.w)} × ${Math.round(at.h)}: give it structure or a story (a beam, boards, a shelf, a light).`, at });
+        out.push({ sev: blob.length >= 10 ? 'bad' : 'warn', msg: `${indoors(map) ? 'A plain patch of wall' : 'A plain patch of the far view'}, about ${Math.round(at.w)} × ${Math.round(at.h)}: give it structure or a story (a beam, boards, a shelf, a light).`, at });
       }
       const share = walls.length ? bare.size / walls.length : 0;
       out.push({ sev: 'info', msg: `${Math.round(share * 100)}% of the wall is plain.`, value: share });
       return out;
     },
-    heat({ grid, art }) {
-      return grid.list.filter((c) => c.band < 0.25 && c.y < art.groundY - 30 && c.sd < 0.035 && c.edge < 0.022);
+    heat({ grid, art, map }) {
+      const sky = (c) => map && !indoors(map) && (c.y % VH) < VH * 0.42;
+      return grid.list.filter((c) => c.band < 0.25 && c.y < art.groundY - 30 && !sky(c) && c.sd < 0.035 && c.edge < 0.022);
     },
   },
   {
@@ -211,7 +219,9 @@ export const CHECKS = [
         return true;
       });
       const out = [];
-      if (range < 0.28) out.push({ sev: 'bad', msg: `The light is flat: the darkest and brightest walls differ by only ${Math.round(range * 100)}%. Let corners fall into shade and put pools of light round the lamps and windows.` });
+      // (outdoors by day the sun lights it all: the pools-and-shade rules are for rooms)
+      if (!indoors(map)) out.push({ sev: 'info', msg: 'Outdoors: lit by the sky (light pools are a room rule).' });
+      else if (range < 0.28) out.push({ sev: 'bad', msg: `The light is flat: the darkest and brightest walls differ by only ${Math.round(range * 100)}%. Let corners fall into shade and put pools of light round the lamps and windows.` });
       else if (range < 0.38) out.push({ sev: 'warn', msg: `The light is a little flat (${Math.round(range * 100)}% between dark and bright walls).` });
       if (indoors(map) && pools.length < 2) out.push({ sev: 'warn', msg: `Only ${pools.length} clear pool of light. A room reads best with a main light and two or three warm ones.` });
       out.push({ sev: 'info', msg: `Brightness: ${Math.round(lo * 100)}% to ${Math.round(hi * 100)}%, ${pools.length} light pools.`, value: range });
@@ -243,7 +253,9 @@ export const CHECKS = [
     name: 'Depth and dressing',
     kind: 'data',
     rule: 'A room has depth: a wall with structure, things in the middle, and a frame in front; lights that come from things.',
-    run({ sheet }) {
+    run({ sheet, map }) {
+      // (an outdoor map's depth is its far view and its scenery, checked by far-view and alive; dressing is a room's)
+      if (!sheet && !indoors(map)) return [];
       if (!sheet) return [{ sev: 'warn', msg: "This room isn't dressed in the studio yet (Room tool: Start dressing this room)." }];
       const out = [];
       if (!sheet.layers.back.length) out.push({ sev: 'warn', msg: 'Nothing on the walls (the back layer is empty).' });
@@ -296,6 +308,83 @@ export const CHECKS = [
           if (!held) out.push({ sev: 'warn', msg: `${def.name} (${o.id}) hangs from nothing: hook it on a beam, or say what holds it (on).`, at: box(o) });
         }
       }
+      return out;
+    },
+  },
+  // ---------- painted maps (2026-12-02, the map remake recipe in CLAUDE.md; the same rules the tests hold) ----------
+  {
+    id: 'alive',
+    name: 'Everything painted lives',
+    kind: 'data',
+    rule: 'Every painted thing moves or reacts (the player: "there is almost 0 life to the map, i told u clearly to add life").',
+    run({ map }) {
+      const lay = PAINTED_LAYOUTS[map.look?.painted];
+      if (!lay) return [];
+      const things = lay.thingsOf ? lay.thingsOf(map) : lay.THINGS;
+      const dead = things.filter((t) => !t.life);
+      return [...dead.map((t) => ({ sev: 'bad', msg: `${t.name} doesn't live yet: give it something that moves or reacts.` })), { sev: 'info', msg: `${things.length - dead.length} of ${things.length} painted things live.` }];
+    },
+  },
+  {
+    id: 'far-view',
+    name: 'A far view with depth and life',
+    kind: 'data',
+    rule: 'At least four far layers at their own depths, with life in three (the player: "background looks so plain and bad, with no life").',
+    run({ map }) {
+      const lay = PAINTED_LAYOUTS[map.look?.painted];
+      if (!lay?.BACK) return [];
+      const out = [];
+      if (lay.BACK.length < 4) out.push({ sev: 'bad', msg: `The far view has ${lay.BACK.length} layers: four at least (far, middle, near, the band behind the floor).` });
+      const live = lay.BACK.filter((b) => b.life).length;
+      if (live < 3) out.push({ sev: 'bad', msg: `Only ${live} far layers have life: three at least (smoke, glints, swaying flowers, lights at dusk).` });
+      out.push({ sev: 'info', msg: `Far view: ${lay.BACK.length} layers, ${live} with life.` });
+      return out;
+    },
+  },
+  {
+    id: 'spots-fit',
+    name: 'Every spot where it belongs',
+    kind: 'data',
+    rule: 'Ore by rocks, wood by trees, honey by the hive, fruit on its tree, fish at a jetty (the player: "not just placing them randomly").',
+    run({ map }) {
+      const lay = PAINTED_LAYOUTS[map.look?.painted];
+      if (!lay?.sourcesOf) return [];
+      const places = lay.sourcesOf(map);
+      const out = [];
+      for (const n of map.nodes ?? []) {
+        if (!places.some((q) => q.kind === n.kind && n.x >= q.x0 && n.x <= q.x1 && Math.abs(q.y - n.y) <= 4)) out.push({ sev: 'bad', msg: `The ${n.kind} spot at ${n.x} isn't where a ${n.kind} spot belongs (${places.filter((q) => q.kind === n.kind).map((q) => q.name).join(', ') || 'nowhere on this map'}).`, at: { x: n.x - 20, y: n.y - 40, w: 40, h: 40 } });
+      }
+      if (!out.length) out.push({ sev: 'info', msg: 'Every gathering spot is in its place.' });
+      return out;
+    },
+  },
+  {
+    id: 'painted-crowding',
+    name: 'Nothing pressed together, floating or blocked',
+    kind: 'data',
+    rule: 'Painted things keep their room, stand on level ground, and no crown blocks a building or a door (the crowding check).',
+    run({ map }) {
+      if (!PAINTED_LAYOUTS[map.look?.painted]) return [];
+      const f = crowdingOf(map);
+      return f.length ? f.map((q) => ({ sev: 'bad', msg: q.what, at: { x: q.at.x - 20, y: q.at.y - 50, w: 40, h: 50 } })) : [{ sev: 'info', msg: 'Nothing pressed together, floating or blocked.' }];
+    },
+  },
+  {
+    id: 'spawn-spread',
+    name: 'Monsters spread out',
+    kind: 'data',
+    rule: 'A ledge holds only as many monsters as fit 48 px apart; no heaps (the player: "needs to spawn them correctly").',
+    run({ map }) {
+      if (map.dungeon || !map.spawns?.length) return [];
+      const slots = createSpawner(map).slots.filter((q) => !MOBS[q.spawn.mob]?.fly && !MOBS[q.spawn.mob]?.boss);
+      const out = [];
+      const byY = new Map();
+      for (const q of slots) (byY.get(q.spawn.y) ?? byY.set(q.spawn.y, []).get(q.spawn.y)).push(q.spawn.x);
+      for (const [y, xs] of byY) {
+        xs.sort((a, b) => a - b);
+        for (let i = 2; i < xs.length; i++) if (xs[i] - xs[i - 2] < 36) out.push({ sev: 'bad', msg: `Three monsters bunched at ${Math.round(xs[i - 1])}, ${y}.`, at: { x: xs[i - 2] - 10, y: y - 40, w: xs[i] - xs[i - 2] + 20, h: 40 } });
+      }
+      out.push({ sev: 'info', msg: `${slots.length} walking monsters placed.` });
       return out;
     },
   },

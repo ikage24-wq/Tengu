@@ -8,6 +8,7 @@ import { MAPS } from '../../../src/data/maps.js';
 import { MOBS } from '../../../src/data/mobs.js';
 import { STUDIO_MAPS } from '../../../src/data/studio/maps.js';
 import { layoutDraft, layoutScore } from '../core/mapgen.js';
+import { clearArrivals, settleSpots } from '../../../src/data/climb.js';
 import { lit } from '../core/jsfile.js';
 import { h, button, buttons, note } from '../core/ui.js';
 
@@ -19,7 +20,7 @@ const KINDS = {
 const SIZES = { small: ['Small', 900], medium: ['Medium', 1500], large: ['Large', 2200] };
 const COLORS = ['#b9f0d8', '#c8d4ff', '#ffd3e6', '#fff0b8'];
 // What a copied map keeps: its look, not its own content.
-const DROP = ['id', 'name', 'portals', 'spawns', 'npcs', 'nodes', 'springs', 'quests', 'storySpots', 'objects', 'deco', 'townPieces', 'nest', 'habitats', 'spirit', 'zones', 'platforms', 'ropes', 'terrain', 'water', 'lamps', 'width', 'height', 'groundY', 'dungeon', 'town'];
+const DROP = ['id', 'name', 'portals', 'spawns', 'npcs', 'nodes', 'scenery', 'gadgets', 'rules', 'springs', 'quests', 'storySpots', 'objects', 'deco', 'townPieces', 'nest', 'habitats', 'spirit', 'zones', 'platforms', 'ropes', 'terrain', 'water', 'lamps', 'width', 'height', 'groundY', 'dungeon', 'town'];
 
 export default {
   id: 'newmap',
@@ -132,6 +133,11 @@ export default {
     const empty = { npcs: [], deco: [], lamps: [], springs: [], objects: [], nodes: [], water: [] };
     const map = { ...empty, ...base, ...structuredClone(d), id, name: this.o.name.trim() || 'New map', portals: d.portals, made: 'studio' };
     if (this.o.kind === 'room') map.zones = [];
+    // (a painted meadow paints its own ledges: drafted ones become cherry boughs, each held up by a young cherry)
+    if (map.look?.painted === 'petalmeadow') for (const p of map.platforms ?? []) Object.assign(p, { bare: true, art: p.art ?? 'bough' });
+    // (the game's own map rules, as every map gets them: nobody starts next to where you arrive, spots settled clear)
+    if (!map.dungeon && map.spawns?.length) clearArrivals(map, MOBS, map.nodes);
+    settleSpots(map, []);
     STUDIO_MAPS[id] = map;
     MAPS[id] = structuredClone(map);
     const body = `// Maps made in Tengu Studio's New map wizard (docs/studio.md, "New map"), by id: each a whole map (its look taken\n// from a map of the same place, its layout drafted), added to the game's maps (data/maps.js) unless a map of that\n// id already exists. The studio writes this file (never by hand).\nexport const STUDIO_MAPS = {\n${Object.entries(STUDIO_MAPS).map(([k, v]) => `  ${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${lit(v)},`).join('\n')}\n};\n`;

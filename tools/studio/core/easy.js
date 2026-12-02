@@ -221,7 +221,7 @@ export function easy(S) {
 
   // ---------- crash-safe: unsaved work kept every 30 s (and on closing), offered back after a crash ----------
   // (kept in this browser's storage, written at once: a crash a moment later still finds it)
-  const LAY_KEYS = ['width', 'height', 'groundY', 'terrain', 'platforms', 'ropes', 'portals', 'spawns', 'nodes', 'springs', 'lamps', 'objects', 'storySpots', 'npcs', 'amb', 'perSpawn', 'gadgets', 'rules'];
+  const LAY_KEYS = ['width', 'height', 'groundY', 'terrain', 'platforms', 'ropes', 'portals', 'spawns', 'nodes', 'springs', 'lamps', 'scenery', 'farView', 'water', 'objects', 'storySpots', 'npcs', 'amb', 'perSpawn', 'gadgets', 'rules'];
   const strip = (o) => JSON.parse(JSON.stringify(o, (k, v) => (k.startsWith('_') ? undefined : v)));
   const rescueAll = () => S.store.get('easy:rescue', {});
   const rescueDrop = (id) => {

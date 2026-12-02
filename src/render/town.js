@@ -3,6 +3,8 @@
 // and each NPC's own idle routine. Everything is drawn from time alone, so nothing here keeps
 // state; layouts are seeded so they never jitter.
 
+import { drawPetalStreet } from './petalmeadow/index.js';
+import { advSkin, tagLayout, drawNameTag, motif } from '../ui/talkskin.js';
 import { drawSweetHouse } from './sweethouses.js';
 import { drawIslandPiece } from './island.js';
 import { drawGardenPiece } from './garden.js';
@@ -478,6 +480,8 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   }
   // A quay's sea and the boats riding in it (render/quay.js); its kerb goes in front, below.
   drawQuayBack(ctx, map, cam, width, time);
+  // (Petal Meadow notes where you are and whether the wind is back: render/petalmeadow/.)
+  drawPetalStreet(ctx, map, cam, width, time, hero);
   if (!map.isTown) {
     drawQuayFront(ctx, map, cam, width, time);
     return;
@@ -2397,7 +2401,7 @@ export function drawTownsfolk(ctx, map, cam, width, time, bots = [], hoverId = n
     const far = player && Math.abs(bot.x - player.x) > 150;
     drawBot(ctx, bot, x, gy, time, hoverId === bot.id, said, groundSlope(map, bot.x), far, tags);
   }
-  if (settings.chatBubbles) for (const [x, y, b] of said) drawBubble(ctx, x, y, b.text, Math.min(1, b.t * 2));
+  if (settings.chatBubbles) for (const [x, y, b, skin] of said) drawBubble(ctx, x, y, b.text, Math.min(1, b.t * 2), null, skin ?? null);
 }
 
 // One player: login shimmer, shadow, the character in their pose, and their name tag (gold for
@@ -2500,18 +2504,18 @@ function drawBot(ctx, bot, x, y, time, hovered, said, slope = 0, far = false, ta
   ctx.save();
   if (far && !hovered && !bot.party) ctx.globalAlpha = 0.3;
   ctx.globalAlpha *= tagFade(x, y);
-  ctx.font = '800 7px Nunito, "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
+  // Their own name tag (ui/talkskin.js: Vesper's notebook plaque, Rory's banner, Thea's luggage tag...), sized to the
+  // name; in your party a heart pins it, a veteran's a gold sparkle.
+  const skin = advSkin(bot.adv ?? bot.id, bot.char?.appearance?.outfitColor);
   const label = `Lv${bot.level} ${bot.name}`;
-  const pad = bot.pro || bot.party ? 18 : 10;
-  const w = ctx.measureText(label).width + pad;
-  // A friend's tag is sky blue.
-  const fill = hovered ? '#ff8fc1' : bot.party ? 'rgba(40,120,80,0.8)' : bot.buddy ? 'rgba(50,110,190,0.8)' : bot.pro ? 'rgba(120,80,10,0.75)' : 'rgba(40,36,60,0.6)';
+  const TL = tagLayout((s, f) => ((ctx.font = f), ctx.measureText(s).width), skin, label, 7.5);
+  const w = TL.w + (bot.pro || bot.party ? 8 : 0);
   // (A group of their own: the tag edged in their group's colour, so you can tell who's together.)
   const crewEdge = !bot.party && bot.crew ? bot.crew.color : null;
   // Tags of people standing together don't pile into an unreadable run: one that would land on
   // a tag already drawn steps down a row (once), and past that it's left off.
   let ty = y;
-  const th = 12 + (bot.inDungeon ? 6 : (bot.title ? 8 : 0) + (bot.guild ? 8 : 0));
+  const th = TL.h + 3 + (bot.inDungeon ? 6 : (bot.title ? 8 : 0) + (bot.guild ? 8 : 0));
   if (tags) {
     for (let k = 0; k < 2 && ty != null; k++) {
       const hit = tags.find((o) => x - w / 2 < o.x1 + 2 && o.x0 < x + w / 2 + 2 && ty < o.y + o.h && o.y < ty + th);
@@ -2521,17 +2525,18 @@ function drawBot(ctx, bot, x, y, time, hovered, said, slope = 0, far = false, ta
   }
   if (ty == null && !hovered) {
     ctx.restore();
-    if (bot.bubble) said.push([x, y - (bot.shop ? 80 : 62), bot.bubble]);
+    if (bot.bubble) said.push([x, y - (bot.shop ? 80 : 62), bot.bubble, skin]);
     return;
   }
   ty ??= y;
   tags?.push({ x0: x - w / 2, x1: x + w / 2, y: ty, h: th });
-  box(ctx, x - w / 2, ty + 2, w, 10, { fill, edge: bot.pro ? '#ffd66b' : bot.party ? '#bff0dc' : crewEdge ?? (bot.buddy ? '#cfe8ff' : hovered ? '#ffffff' : null), r: 5, width: crewEdge ? 1.5 : 1 });
+  const tx = x + (w - TL.w) / 2;
+  drawNameTag(ctx, skin, tx, ty + 2, label, { hot: hovered, size: 7.5 });
   if (crewEdge) {
     ctx.fillStyle = crewEdge;
     ctx.beginPath();
-    ctx.arc(x + w / 2 + 4, ty + 7, 2, 0, TAU);
-    ctx.arc(x + w / 2 + 8.5, ty + 7, 2, 0, TAU);
+    ctx.arc(x + w / 2 + 4, ty + 2 + TL.h / 2, 2, 0, TAU);
+    ctx.arc(x + w / 2 + 8.5, ty + 2 + TL.h / 2, 2, 0, TAU);
     ctx.fill();
   }
   // Away from the keyboard: a little AFK tag that breathes over their head.
@@ -2544,27 +2549,20 @@ function drawBot(ctx, bot, x, y, time, hovered, said, slope = 0, far = false, ta
     ctx.globalAlpha = was;
   }
 
-  if (bot.party) {
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.moveTo(x - w / 2 + 6, ty + 10);
-    ctx.bezierCurveTo(x - w / 2 + 1, ty + 6.5, x - w / 2 + 3.5, ty + 3.5, x - w / 2 + 6, ty + 5.8);
-    ctx.bezierCurveTo(x - w / 2 + 8.5, ty + 3.5, x - w / 2 + 11, ty + 6.5, x - w / 2 + 6, ty + 10);
-    ctx.fill();
-  } else if (bot.pro) sparkle(ctx, x - w / 2 + 6, ty + 7, 2.6, '#ffd66b');
-  text(ctx, label, x + (pad > 10 ? 4 : 0), ty + 9.5, { size: 7, bold: true, align: 'center', color: bot.party ? '#e6ffee' : bot.pro ? '#ffe9a0' : '#fff6c9' });
+  if (bot.party) motif(ctx, 'heart', x - w / 2 + 3.5, ty + 2 + TL.h / 2, 3.4, skin);
+  else if (bot.pro) sparkle(ctx, x - w / 2 + 3.5, ty + 2 + TL.h / 2, 2.6, '#ffd66b');
   // In a dungeon, everyone's HP shows under their name.
   if (bot.inDungeon && bot.hp != null) {
     const f = Math.max(0, bot.hp / bot.stats.maxHp);
-    box(ctx, x - 16, ty + 13, 32, 4, { fill: 'rgba(58,45,79,0.6)', edge: null, r: 2 });
-    if (f > 0) box(ctx, x - 16, ty + 13, Math.max(2, 32 * f), 4, { fill: f < 0.3 ? '#ff6b8a' : '#7ee081', edge: null, r: 2 });
+    box(ctx, x - 16, ty + TL.h + 4, 32, 4, { fill: 'rgba(58,45,79,0.6)', edge: null, r: 2 });
+    if (f > 0) box(ctx, x - 16, ty + TL.h + 4, Math.max(2, 32 * f), 4, { fill: f < 0.3 ? '#ff6b8a' : '#7ee081', edge: null, r: 2 });
   } else {
     // The title they wear (gold), then their guild.
-    if (bot.title) text(ctx, bot.title, x, ty + 20, { size: 6, bold: true, align: 'center', color: '#ffe08a', outline: 'rgba(60,40,20,0.7)' });
-    if (bot.guild) text(ctx, `<${bot.guild}>`, x, ty + (bot.title ? 28 : 20), { size: 6, bold: true, align: 'center', color: '#c9f2ff', outline: 'rgba(40,36,60,0.7)' });
+    if (bot.title) text(ctx, bot.title, x, ty + TL.h + 10, { size: 6, bold: true, align: 'center', color: '#ffe08a', outline: 'rgba(60,40,20,0.7)' });
+    if (bot.guild) text(ctx, `<${bot.guild}>`, x, ty + TL.h + (bot.title ? 18 : 10), { size: 6, bold: true, align: 'center', color: '#c9f2ff', outline: 'rgba(40,36,60,0.7)' });
   }
   ctx.restore();
-  if (bot.bubble) said.push([x, y - (bot.shop ? 80 : 62), bot.bubble]);
+  if (bot.bubble) said.push([x, y - (bot.shop ? 80 : 62), bot.bubble, skin]);
 }
 
 // Your party, on any map, wherever they are.
@@ -2581,7 +2579,7 @@ export function drawParty(ctx, members, cam, width, time, hoverId = null) {
     }
     drawBot(ctx, bot, x, snap(bot.body.y - cam.y), time, hoverId === bot.id, said, 0, false, tags);
   }
-  if (settings.chatBubbles) for (const [x, y, b] of said) drawBubble(ctx, x, y, b.text, Math.min(1, b.t * 2));
+  if (settings.chatBubbles) for (const [x, y, b, skin] of said) drawBubble(ctx, x, y, b.text, Math.min(1, b.t * 2), null, skin ?? null);
 }
 
 // A little four-point sparkle (the glint on the capsule machine's globe).

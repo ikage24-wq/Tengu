@@ -97,8 +97,8 @@ export function createSpawner(map) {
       slots.push({ spawn: { ...s, x, respawn: map.dungeon ? Infinity : s.respawn }, mob: null, respawnAt: 0 });
     }
   }
-  spreadOut(map, slots);
-  return { slots };
+  const extra = spreadOut(map, slots);
+  return { slots: slots.filter((s) => !extra.has(s)) };
 }
 
 // Spots a monster shouldn't stand on: by a ladder's or rope's foot (you'd climb straight into it),
@@ -112,7 +112,12 @@ function keepClear(map, x, y) {
 // Each ledge's walkers spread evenly along the parts of it that are clear (in the order the map
 // lists them), as far apart as it allows: a map's spawn points were often only a few dozen pixels
 // apart, each holding a pair, so monsters stood in heaps, on ladders and beside portals.
+// (A ledge holds only as many as fit SPACING apart: 2026-12-02, three wolves stood 24 px apart on a ledge 108 px long,
+// and on twelve fields monsters drifted into heaps. The ones past that move to the nearest floor with room, one their
+// kind already lives on first, so a map keeps its numbers; only if no floor has room are they left out.)
+const SPACING = 48;
 function spreadOut(map, slots) {
+  const extra = new Set();
   const byLedge = new Map();
   for (const slot of slots) {
     // (Flyers hover in a band of their own; a boss holds its arena; a dungeon pack stands together.)
@@ -121,21 +126,48 @@ function spreadOut(map, slots) {
     if (!byLedge.has(q)) byLedge.set(q, []);
     byLedge.get(q).push(slot);
   }
+  // The clear stretches of each ledge, a step at a time, and how many fit on it.
+  const openOf = new Map();
+  const fitOf = (q) => {
+    if (!openOf.has(q)) {
+      const open = [];
+      for (let x = q.x1 + 16; x <= q.x2 - 16; x += 4) if (!keepClear(map, x, q.yAt(x))) open.push(x);
+      openOf.set(q, open);
+    }
+    return Math.floor((openOf.get(q).length * 4) / SPACING);
+  };
+  const over = [];
   for (const [q, list] of byLedge) {
-    // The clear stretches of the ledge, a step at a time.
-    const lo = q.x1 + 16;
-    const hi = q.x2 - 16;
-    const open = [];
-    for (let x = lo; x <= hi; x += 4) if (!keepClear(map, x, q.yAt(x))) open.push(x);
+    if (!fitOf(q)) continue;
+    list.sort((a, b) => a.spawn.x - b.spawn.x);
+    while (list.length > fitOf(q)) over.push(list.splice(Math.floor(list.length / 2), 1)[0]);
+  }
+  const floors = surfacesOf(map).filter((q) => !q.drift && !q.walkOn);
+  for (const slot of over) {
+    const y = slot.spawn.y;
+    const room = floors.filter((q) => fitOf(q) > (byLedge.get(q)?.length ?? 0));
+    const score = (q) => Math.abs(q.yAt((q.x1 + q.x2) / 2) - y) + Math.abs((q.x1 + q.x2) / 2 - slot.spawn.x) * 0.3 - ((byLedge.get(q) ?? []).some((o) => o.spawn.mob === slot.spawn.mob) ? 400 : 0);
+    const to = room.sort((a, b) => score(a) - score(b))[0];
+    if (!to) {
+      extra.add(slot);
+      continue;
+    }
+    if (!byLedge.has(to)) byLedge.set(to, []);
+    byLedge.get(to).push(slot);
+  }
+  for (const [q, list] of byLedge) {
+    const open = openOf.get(q) ?? [];
     if (!open.length) continue;
     list.sort((a, b) => a.spawn.x - b.spawn.x);
-    // Evenly through the clear spots: the i-th of n sits at the middle of its share of them.
+    // Evenly through the clear spots: the i-th of n sits at the middle of its share of them (so at least
+    // (clear length) / n apart).
     const n = list.length;
     list.forEach((slot, i) => {
       const x = open[Math.min(open.length - 1, Math.floor(((i + 0.5) / n) * open.length))];
       slot.spawn = { ...slot.spawn, x, y: q.yAt(x) };
     });
   }
+  return extra;
 }
 
 // Where a respawn appears: a random spot near its own on the same ledge, clear of everyone in
@@ -184,6 +216,37 @@ export function tickSpawner(spawner, map, now, near = [], allow = null) {
     }
   }
   return born;
+}
+
+// Personal space (2026-12-02, the player: "check the spawn packs in field maps, needs to spawn them correctly", after
+// monsters on twelve fields drifted into heaps of three to six): a monster wandering on its own that comes within a
+// step of another on its floor turns away from it, and one standing on top of another walks off. Chasing you, a lure,
+// play and a boss are left alone. tests/habits.test.js runs every field to hold it.
+const SPACE = 34;
+// (never one held by a skill: frozen, feinted, cocooned, dazzled, yanked)
+const free = (m, now) => m.hp > 0 && !m.def.boss && !(m.def.aggro && now < m.aggroUntil) && !(m.lureUntil > now) && !(m.stagger > 0) && !(m.frozenUntil > now) && !(m.dazzleUntil > now) && !m.yank && !(m.foeUntil > now);
+const partners = (a, b) => a.habit?.chase === b || b.habit?.chase === a;
+export function keepApart(mobs, now) {
+  for (const m of mobs) {
+    if (!free(m, now)) continue;
+    for (const o of mobs) {
+      // (walkers keep apart on their floor, flyers from the flyers hovering at about their height)
+      if (o === m || o.hp <= 0 || Boolean(o.def.fly) !== Boolean(m.def.fly) || partners(m, o) || Math.abs(o.y - m.y) > (m.def.fly ? 30 : 4) || o.x2 < m.x1 || o.x1 > m.x2) continue;
+      const dx = o.x - m.x;
+      if (Math.abs(dx) >= SPACE) continue;
+      const away = dx > 0 || (dx === 0 && m.phase < o.phase) ? -1 : 1;
+      // (its way out, unless that's into a wall: then it waits for the other to move off)
+      const room = away < 0 ? m.x - m.x1 > 8 : m.x2 - m.x > 8;
+      if (!room) continue;
+      if (m.habit?.kind === 'home' || m.habit?.kind === 'play') m.habit = null;
+      m.dir = away;
+      if (m.state !== 'walk') {
+        m.state = 'walk';
+        m.timer = 0.6 + Math.random() * 0.8;
+      }
+      break;
+    }
+  }
 }
 
 // Dragged by a chain hook toward x (along its own ledge): caught once the chain reaches it

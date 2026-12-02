@@ -38,6 +38,7 @@ import { createAnim, stepAnim } from './animator.js';
 import { createParticles, updateParticles, drawParticles, absorbJuice, shakeOffset, dust, elementStep, elementAura, landing } from './particles.js';
 import { ITEMS } from '../data/items.js';
 import { drawBubble, flushBubbles } from '../ui/chat.js';
+import { skinFor, drawNameTag, themeOf, fontOf } from '../ui/talkskin.js';
 import { drawLifeProp } from './lifeprops.js';
 import { drawBuffEffects } from './buffs.js';
 import { fxSprite } from './fx-sprites.js';
@@ -394,17 +395,26 @@ function drawFawnelleBody(ctx, world, cam, time) {
 
 // An NPC's name tag under their feet, the quest marker over their head and the prompts above it
 // (`top`: how tall they stand; the hero's body is 52).
+// The "talk" prompt over someone, in their own colours and lettering, sized to its words.
+function talkPrompt(ctx, skin, x, y, words) {
+  const th = themeOf(skin);
+  ctx.save();
+  ctx.font = fontOf(skin, 7.5, 'body');
+  const w = Math.ceil(ctx.measureText(words).width + 12);
+  box(ctx, x - w / 2, y, w, 12, { fill: '#fffdf8', edge: th.dark, r: 6 });
+  ctx.fillStyle = th.ink;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(words, x, y + 6.5);
+  ctx.restore();
+}
 function npcTags(ctx, world, n, npc, x, y, near, time, top = 52) {
   const up = top - 52;
-  ctx.font = '800 8px Nunito, "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
-  const label = npc.name;
-  const w = ctx.measureText(label).width + 10;
   const hovered = world.hoverNpc === n.id;
-  box(ctx, x - w / 2, y + 2, w, 11, { fill: hovered ? COLORS.accent : 'rgba(90,63,122,0.75)', edge: hovered ? '#ffffff' : null, r: 5 });
-  text(ctx, label, x, y + 10, { size: 8, bold: true, align: 'center', color: '#ffffff' });
+  // their own tag (ui/talkskin.js): Mira's luggage tag, Kestrel's carved plaque, Pip's receipt...
+  drawNameTag(ctx, skinFor(n.id), x, y + 2, npc.name, { hot: hovered });
   if (hovered && near?.id !== n.id) {
-    box(ctx, x - 28, y - 70 - up, 56, 12, { fill: '#ffffff', edge: COLORS.accent, r: 6 });
-    text(ctx, 'Click to talk', x, y - 61 - up, { size: 7.5, bold: true, align: 'center', color: COLORS.accent });
+    talkPrompt(ctx, skinFor(n.id), x, y - 70 - up, 'Click to talk');
   }
   const mark = questMarker(world.char, n.id);
   if (mark) {
@@ -412,8 +422,7 @@ function npcTags(ctx, world, n, npc, x, y, near, time, top = 52) {
     text(ctx, mark, x, y - 54 - up + bob, { size: 16, bold: true, align: 'center', color: mark === '?' ? '#7ee081' : '#ffe36b', outline: '#8f5cc4' });
   }
   if (near?.id === n.id) {
-    box(ctx, x - 22, y - 70 - up, 44, 12, { fill: '#ffffff', edge: COLORS.accent, r: 6 });
-    text(ctx, '▲ Talk', x, y - 61 - up, { size: 8, bold: true, align: 'center', color: COLORS.accent });
+    talkPrompt(ctx, skinFor(n.id), x, y - 70 - up, '▲ Talk');
   }
 }
 
@@ -480,7 +489,7 @@ function drawNpcs(ctx, world, cam, time) {
       drawHero(ctx, look, npc.gear ?? null, x, y - lift, { pose: life.pose ?? 'idle', progress: life.progress ?? 0, dur: life.dur ?? 0.5, time, seed: n.x % 97, facing, job: npc.showJob, ready: life.ready ?? false, onHands: hands }, life.pose === 'walk' ? anim : null);
       ctx.restore();
       if (world.scene) continue;
-      if (life.say) drawBubble(ctx, x, y - 64, life.say);
+      if (life.say) drawBubble(ctx, x, y - 64, life.say, 1, null, skinFor(n.id));
       npcTags(ctx, world, n, npc, x, y, near, time);
       continue;
     }
@@ -504,7 +513,7 @@ function drawNpcs(ctx, world, cam, time) {
     if (sw?.k != null) drawSwapPuff(ctx, x, y, sw.k, sw.toNight);
     // (During a cutscene, no name tags, markers or prompts: the scene has the stage.)
     if (world.scene) continue;
-    if (life?.say) drawBubble(ctx, x, y - 64, life.say);
+    if (life?.say) drawBubble(ctx, x, y - 64, life.say, 1, null, skinFor(n.id));
     npcTags(ctx, world, n, npc, x, y, near, time);
   }
 }
@@ -801,7 +810,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // The portal on your guided route, if you're following one.
   const routePortal = world.route ? nextStep(world.map.id, world.route.to)?.portal : null;
   lapStart();
-  drawSceneBack(ctx, world.map, cam, viewW, viewH, time, nearPortal?.id, () => drawStreet(ctx, world.map, cam, viewW, time, { wind: world.char.windBack && !world.windHold, name: world.char.name, x: world.body.x }), routePortal?.id);
+  drawSceneBack(ctx, world.map, cam, viewW, viewH, time, nearPortal?.id, () => drawStreet(ctx, world.map, cam, viewW, time, { wind: world.char.windBack && !world.windHold, name: world.char.name, x: world.body.x, y: world.body.y, rope: Boolean(world.body.rope), mobs: world.mobs }), routePortal?.id);
   lap('back');
   // The Dream Theatre's set pieces, behind everyone (render/theatre.js).
   if (world.dungeon && !world.cine?.home) drawTheatreSet(ctx, world, cam, time);
@@ -1262,7 +1271,7 @@ function drawBubbles(ctx, world, cam) {
     // (Someone talking off the screen isn't shown: their bubble would hang at the edge with no one
     // under it.)
     if (who !== 'player' && (x - cam.x < -24 || x - cam.x > 664)) continue;
-    drawBubble(ctx, snap(x - cam.x), snap(y - cam.y - 62), bubble.text, Math.min(1, bubble.t * 2), who === 'player' ? usingSkin(world.char, 'bubble') : null);
+    drawBubble(ctx, snap(x - cam.x), snap(y - cam.y - 62), bubble.text, Math.min(1, bubble.t * 2), who === 'player' ? usingSkin(world.char, 'bubble') : null, who === 'player' ? null : skinFor(who));
   }
 }
 

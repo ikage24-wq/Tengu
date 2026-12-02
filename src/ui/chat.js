@@ -2,6 +2,7 @@
 // as a speech bubble over your head. Emoticons make your face act them out for a few seconds, NPCs
 // chat now and then, and NPCs nearby say hi back.
 
+import { bubbleLayout, bubbleShape } from './talkskin.js';
 import { bubbleDeco } from '../render/cosmetics.js';
 import { NPCS } from '../data/npcs.js';
 import { isNight } from '../world/daytime.js';
@@ -251,11 +252,14 @@ export function drawChatBar(ui, chat, world) {
 // their tails stretch down to whoever is talking.
 const queued = [];
 
-// Queues a rounded speech bubble with a little tail, centered over (x, y).
-// `skin`: a capsule chat-bubble skin (data/cosmetics.js), for your own bubbles.
-export function drawBubble(ctx, x, y, words, alpha = 1, skin = null) {
-  queued.push({ x, y, words, alpha, skin });
+// Queues a speech bubble with a little tail, centered over (x, y).
+// `skin`: a capsule chat-bubble skin (data/cosmetics.js), for your own bubbles. `talk`: the speaker's own talk look
+// (ui/talkskin.js): their bubble's shape, colours, motif and lettering.
+export function drawBubble(ctx, x, y, words, alpha = 1, skin = null, talk = null) {
+  queued.push({ x, y, words, alpha, skin, talk });
 }
+// Your own bubble's lettering (the scrapbook paper's), for laying it out like everyone else's.
+const OWN = { font: 'Nunito', body: 'Nunito' };
 
 export function flushBubbles(ctx, hide = false) {
   // (While a cutscene plays, the crowd's chatter stays out of the way: dropped, not drawn.)
@@ -263,21 +267,16 @@ export function flushBubbles(ctx, hide = false) {
   if (!queued.length) return;
   ctx.save();
   ctx.font = font(8, true);
-  // Wrap each to a comfortable width and keep it on screen.
+  // Wrap each to a comfortable width in its own lettering (a word too long for a line is broken), the bubble sized to
+  // the lines so the words always sit inside it (talkskin.bubbleLayout, held by tests/talkskin.test.js), kept on screen.
+  const measure = (s, f) => {
+    ctx.font = f;
+    return ctx.measureText(s).width;
+  };
   const list = queued.map((b) => {
-    const lines = [];
-    let line = '';
-    for (const w of b.words.split(' ')) {
-      const next = line ? `${line} ${w}` : w;
-      if (ctx.measureText(next).width > 110 && line) {
-        lines.push(line);
-        line = w;
-      } else line = next;
-    }
-    lines.push(line);
-    const w = Math.min(124, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 12);
-    const h = lines.length * 10 + 6;
-    return { ...b, lines, w, h, bx: Math.round(Math.max(4, Math.min(636 - w, b.x - w / 2))), by: Math.round(b.y - h - 5) };
+    const L = bubbleLayout(measure, b.talk ?? OWN, b.words, { max: 110 });
+    const { w, h } = L;
+    return { ...b, lines: L.lines, font: L.font, lh: L.lh, w, h, bx: Math.round(Math.max(4, Math.min(636 - w, b.x - w / 2))), by: Math.round(b.y - h - 5) };
   });
   queued.length = 0;
   // A crowd talking at once is capped: the same words twice show once, at most two bubbles over
@@ -306,8 +305,26 @@ export function flushBubbles(ctx, hide = false) {
 }
 
 // (Scrapbook: a speech bubble cut from paper by hand, pencilled round, lying a little lifted.)
-function paintBubble(ctx, { x, y, lines, w, h, bx, by, alpha, skin }) {
+function paintBubble(ctx, { x, y, lines, font: f, lh, w, h, bx, by, alpha, skin, talk }) {
   ctx.globalAlpha = alpha;
+  ctx.font = f;
+  if (talk) {
+    // A person's own bubble: their shape and colours, their motif on the corner, their lettering.
+    const tip = Math.max(by + h + 5, y - 4);
+    ctx.fillStyle = 'rgba(70,40,90,0.16)';
+    ctx.beginPath();
+    ctx.roundRect(bx + 1.5, by + 2, w, h, 5);
+    ctx.fill();
+    const { textColor } = bubbleShape(ctx, talk, bx, by, w, h, Math.max(bx + 6, Math.min(bx + w - 6, x)), tip);
+    ctx.fillStyle = textColor;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 4 + lh / 2 + i * lh + 0.5));
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.globalAlpha = 1;
+    return;
+  }
   const seed = Math.round(w + h) % 29;
   // The tail reaches down to the speaker; a bubble that moved up gets a longer, slimmer one.
   const tip = Math.max(by + h + 5, y - 4);
@@ -332,7 +349,9 @@ function paintBubble(ctx, { x, y, lines, w, h, bx, by, alpha, skin }) {
   ctx.fillRect(x - half + 1, by + h - 1.5, half * 2 - 2, 2.5);
   ctx.fillStyle = skin?.text ?? COLORS.ink;
   ctx.textAlign = 'center';
-  lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 11 + i * 10));
+  ctx.textBaseline = 'middle';
+  lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 4 + lh / 2 + i * lh + 0.5));
+  ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
   if (skin?.deco) bubbleDeco(ctx, skin.deco, bx, by, w, h, performance.now() / 1000);
 }

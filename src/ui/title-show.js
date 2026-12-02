@@ -198,7 +198,10 @@ const PAINTED = (() => {
   const terrain = [[0, g]];
   for (let x = 400; x < PAINTED_W; x += 400) terrain.push([x, g - Math.round(8 * Math.sin(x * 0.0021))]);
   terrain.push([PAINTED_W, g]);
-  return { ...MAPS.meadow1, id: 'title', width: PAINTED_W, height: 360, groundY: g, terrain, platforms: [], ropes: [], portals: [], spawns: [], npcs: [], deco: [] };
+  // (the title keeps the old meadow's flower-strewn look: Petal Meadow itself is painted by its own module since its
+  // 2026-12-02 remake, which draws only the real map)
+  const look = { meadowStyle: 'petal', material: 'petal', spots: 'cute', propKeep: 0.8, ledgeKeep: 0.86, critters: ['butterfly'], rabbits: 2, rabbitsAt: [690, 1190], bees: 0, sky: ['#ffc6dd', '#ffe3d8', '#fff6e6'], far: '#f3d3e8', mid: '#bfe8b8', midTrim: '#8fd39a', light: 'morning', edges: null, props: ['flower', 'tulip', 'tuft'] };
+  return { ...MAPS.meadow1, id: 'title', look, zones: [{ name: 'Petal Fields', from: Infinity, color: '#e889b4' }], water: [], nest: null, springs: [], lamps: [], width: PAINTED_W, height: 360, groundY: g, terrain, platforms: [], ropes: [], portals: [], spawns: [], npcs: [], deco: [] };
 })();
 let flat = null;
 function flatArt(sc) {

@@ -11,6 +11,8 @@
 import { isNight } from './daytime.js';
 
 const THINK = [1.2, 2.4];
+// How far off a monster still thinks of its favourite spot as close enough to wander back to.
+const HOME_REACH = 360;
 
 const busy = (m, now) => m.hp <= 0 || m.stagger > 0 || (m.def.aggro && now < m.aggroUntil) || (m.habit && now < m.habit.until);
 
@@ -28,8 +30,13 @@ export function tickHabits(world, dt, rng = Math.random) {
     m.think = THINK[0] + rng() * (THINK[1] - THINK[0]);
     m.habit = null;
     const r = rng();
-    if (h.home && Math.abs(m.y - h.home.y) < 4 && h.home.x >= m.x1 && h.home.x <= m.x2 && r < 0.35) {
-      m.habit = { kind: 'home', x: h.home.x + (rng() - 0.5) * 70, speed: 1, until: now + 8 };
+    // (Only the ones living near it go, two at a time, each to its own side of it: 2026-12-02, every snail on Petal
+    // Meadow's long field walked to the one flower and stood in a heap of five. tests/habits.test.js.)
+    const homeNear = h.home && Math.abs(m.y - h.home.y) < 4 && h.home.x >= m.x1 && h.home.x <= m.x2 && Math.abs(m.x - h.home.x) < HOME_REACH;
+    const there = homeNear ? world.mobs.filter((o) => o !== m && o.def === m.def && o.hp > 0 && (o.habit?.kind === 'home' || Math.abs(o.x - h.home.x) < 60)).length : 0;
+    if (homeNear && there < 2 && r < 0.35) {
+      const side = world.mobs.some((o) => o !== m && o.def === m.def && o.habit?.kind === 'home' && o.habit.x < h.home.x) ? 1 : -1;
+      m.habit = { kind: 'home', x: h.home.x + side * (24 + rng() * 26), speed: 1, until: now + 8 };
     } else if (h.play && !night && r < 0.4) {
       const mate = world.mobs.find((o) => o !== m && o.def === m.def && o.hp > 0 && o.x1 === m.x1 && Math.abs(o.x - m.x) < 180 && !busy(o, now));
       if (mate) {

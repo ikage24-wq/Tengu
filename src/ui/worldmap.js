@@ -18,6 +18,7 @@ import { inParty, warpTo, warpBlocker, askParty, partyBlocker, askJoinParty, joi
 import { partyMembers } from '../world/party.js';
 import { askToJoin, joinBlocker, PINGS } from '../world/grouping.js';
 import { callBuddy } from '../world/buddies.js';
+import { COL, ROW, cell, SPOT, BY_SEA, ISLE, REGION, REGION_OF } from '../data/worldgrid.js';
 
 // The map is drawn in its own 500x260 frame, shown K times larger.
 const K = 1.1;
@@ -37,43 +38,12 @@ const INK = '#5a3f7a';
 // Roads run along a row between neighbours; a road between rows leaves its stop sideways and turns
 // in the gap between two columns, where no name ever sits, so no road crosses another or runs
 // behind a name. (When moving a place, check every road against every stop and name pill.)
-const COL = [40, 110, 180, 250, 320, 390, 460];
-const ROW = { sky: 26, snow: 66, north: 106, middle: 150, south: 194, coast: 234 };
-const cell = (c, r) => ({ x: COL[c], y: ROW[r] });
-const SPOT = {
-  theatre_row: cell(3, 'sky'), sky: cell(4, 'sky'), starfall: cell(5, 'sky'), cloudcatch_pier: cell(6, 'sky'),
-  sugar_trail: cell(1, 'snow'), springs: cell(2, 'snow'), peak: cell(3, 'snow'),
-  bossroom: cell(0, 'north'), cave: cell(1, 'north'), tea: cell(3, 'north'), ruins: cell(4, 'north'), shrine: cell(5, 'north'), carnival_gate: cell(6, 'north'),
-  sprout: cell(0, 'middle'), hollow_gate: cell(1, 'middle'), canyon: cell(2, 'middle'), crag: cell(3, 'middle'), ridge: cell(4, 'middle'),
-  observatory_steps: cell(5, 'middle'), grove: cell(6, 'middle'),
-  coinbridge: cell(0, 'south'), meadow1: cell(1, 'south'), meadow2: cell(2, 'south'), harbor: cell(3, 'south'), glade: cell(4, 'south'), woods: cell(5, 'south'),
-  tidepool_pier: cell(2, 'coast'), lagoon: cell(3, 'coast'), manor_gate: cell(4, 'coast'),
-  // Off the coast: Dawnlight Isle, where you wash up, on its own islet in the north-west sea.
-  dawnbeach: cell(0, 'sky'), trainfield: cell(1, 'sky'), dock: cell(2, 'sky'),
-};
-// The places reached by boat (no flying there): Lantern Lagoon over the water from the harbor, and
-// the three maps of Dawnlight Isle.
-const BY_SEA = new Set(['lagoon', 'dawnbeach', 'trainfield', 'dock']);
-const ISLE = ['dawnbeach', 'trainfield', 'dock'];
 const spot = (m) => SPOT[m.id] ?? m.world;
 // The island's middle and size (a rounded, squarish island that fills the frame).
 const CX = 250;
 const CY = 160;
 const RX = 226;
 const RY = 72;
-// The regions: each place's tile colour (tiles of one region join into one block).
-const REGION = {
-  meadow: { fill: '#dcf2b4', ids: ['sprout', 'hollow_gate', 'meadow1', 'meadow2'] },
-  highland: { fill: '#f9e0b8', ids: ['canyon', 'crag', 'ridge'] },
-  harbor: { fill: '#ffe6cc', ids: ['harbor', 'tidepool_pier'] },
-  trade: { fill: '#ffe2b0', ids: ['coinbridge'] },
-  lagoon: { fill: '#c9eef0', ids: ['lagoon'] },
-  forest: { fill: '#c2e6b4', ids: ['glade', 'woods', 'manor_gate'] },
-  crystal: { fill: '#ddd2f6', ids: ['bossroom', 'cave'] },
-  moon: { fill: '#ecd8f6', ids: ['ruins', 'shrine', 'carnival_gate', 'observatory_steps', 'grove'] },
-  snow: { fill: '#eef6fb', ids: ['sugar_trail', 'springs', 'peak'] },
-};
-const REGION_OF = Object.fromEntries(Object.entries(REGION).flatMap(([k, r]) => r.ids.map((id) => [id, k])));
 // The dungeon gates (a little arch for a stop, not a dot), and the places up in the air (on
 // clouds, their roads dotted).
 const GATES = new Set(['hollow_gate', 'manor_gate', 'tidepool_pier', 'carnival_gate', 'observatory_steps', 'sugar_trail', 'theatre_row', 'cloudcatch_pier']);

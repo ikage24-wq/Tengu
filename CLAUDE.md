@@ -60,6 +60,10 @@ file serves that.
   little motif, their own lettering), a town's things carry the town's style. When something shared is needed, it gets
   a designed base that each owner dresses, never a bare default. If a generic piece is found, it is redesigned, not
   left.
+  People's talk looks live in src/ui/talkskin.js (chat window = something of theirs + face close-up + their lettering;
+  name tag and bubbles match). **Text never leaves its box** (2026-12-02): tags, headers and bubbles size themselves to
+  their words (tagLayout, headerLayout, bubbleLayout), and tests/talkskin.test.js checks every name and line; new text
+  pieces use the same layouts and get added to that test.
 - **The finished-town standard** (the player, 2026-12-02, after Sprout Village's polish round: "do all, should be
   the standard"). A remade town is done only when all of these hold; Sprout Village is the worked example
   (render/sproutvillage/, docs/remakes/sprout-village.md):
@@ -78,6 +82,52 @@ file serves that.
     town's big beat, things brought home at their right spots);
   - nothing floating, overlapping or blocked (the crowding and grounded checks), the painting in step with the
     map (a sync test), every scene and resident restaged, the speed check clean, and a real walk through it.
+- **The map remake recipe: why Sprout Village came out good** (the player, 2026-12-02: "see how good it turned out,
+  save why it became good, and don't let me keep sending bugs or wrongly placed stuff"). Every remade map follows it:
+  1. *Design before drawing:* what the map is for, one landmark with the place's own joke, one clear heart; a concept
+     picture and two or three drafts the player picks from. Then roomy: wide enough that groups have air round them
+     (Sprout went 3300 to 4900); districts by purpose, not props spaced evenly along a line.
+  2. *One list of where things stand:* render/<map>/layout.js (places, things with their feet, trees, doors, lamps,
+     lane bits), read by the art, the map data and the checks, so nothing drifts; added to the crowding check's
+     PAINTED_LAYOUTS and given a sync test (painted ground = walked ground, every door and working piece where the
+     game has it), like tests/sproutvillage.test.js.
+  3. *Painted once, in the place's own style,* with the bosses' kit (render/sproutvillage/ is the model): working
+     pieces repainted but keeping their life; the floor varied (mats, ruts, puddles, flowers), flat on the ground.
+  4. *Alive, measured* (the player, 2026-12-02, after Petal Meadow shipped nearly still: "i told u clearly to add life,
+     why did rules and check ignore it". The step was there but nothing measured it, so my self-check skipped it).
+     Every thing in layout.js says how it lives (`life`: what moves on it, what it does as you come) and the art
+     does it (tests/alive.test.js); the plants and props move on their own (sway, breathe, drip, ripple, fall) and
+     react to whoever passes (flowers and grass part, leaves dip, bushes rustle, gates wake); the landmark's joke is
+     acted out; critters on the rig; people where there are people. Then the life probe (`lifeProbe()` on
+     tools/field-stage.html, monsters out of the picture): every screen at least half its cells moving, in Sprout's
+     range (0.58-0.73 on its middle screens). Monsters don't count as the map's life.
+  4a. *A far view with depth and life* (2026-12-02, the player: "background looks so plain and bad, with no life,
+     please add that into rules and checks"): never a flat sky over a band or two of hills. At least four painted
+     layers at their own depths (far, middle, near, the band right behind the play floor), the neighbouring places
+     showing where they are (a town's roofs, the next map's landmark), and life in three of them at least (smoke,
+     glints on water, a balloon, swaying flowers, lights at dusk), the place's own joke carried into the distance.
+     layout.js lists them (`BACK`, each with its `f` and `life`); tests/alive.test.js holds it, and the life probe
+     counts the sky too.
+  4c. *Every spot where it belongs* (2026-12-02, the player: "place gathering spots, trees, ores, fishing in a fitting
+     place, not just placing them randomly"): ore at rocks or a rock face, wood at a tree or a fallen bough, herbs on
+     the patch they grow in, honey by the hive, fruit on its tree, fishing at a jetty's end or a quiet bank. The map
+     paints each place and layout.js lists it (`SOURCES`: kind, x, y, reach, name); tests/gathering-fit.test.js puts
+     every spot on a place of its own kind and every place has its spot. Never a spot dropped on an empty floor.
+  4b. *Its monsters spread right* (2026-12-02, "check the spawn packs in field maps, needs to spawn them correctly":
+     snails heaped at the flower, wolves 24 px apart on a short ledge, heaps on twelve fields): a ledge holds only as
+     many as fit 48 px apart (the rest move to the nearest floor with room), monsters give each other room, a
+     favourite spot draws only those near it, two at a time; tests/habits.test.js runs every field for three minutes
+     and fails on any heap. Keep the map's monster count per screen at least what it was (a wider map gets more spots).
+  5. *Every state:* day and night, before and after its story beat, every scene restaged and played from its start.
+  6. *Before the player sees it, the self-check* (each line is a bug the player had to send for Sprout; finding them
+     is my job, not theirs): the crowding and grounded checks and the map's sync test pass (nothing overlapping,
+     floating, hanging past an edge, or blocked by a tree or sign); every door's swirl or doorway on its floor; the
+     hero and every scene's people standing on the floor at a scene's start; every prop and tree looked at close in
+     the pane, district by district, at day and at night; every animated piece watched moving (ropes held in hands,
+     walking without glitches); no generic piece and no text out of its box; the life probe on every screen and the
+     habits test passing; the studio used, not only one-off pages (`status.mjs` first, the runner's `check <map>`, a
+     Before & after against the old map, `review.mjs add` when done); the speed check clean; a real walk end to end
+     with real keys, every door used. Only then is it shown, with pictures.
 - **The newest word wins, the same day, and the rules keep improving** (the player, 2026-12-01: "rules
   are malleable, some are old some are bad, some were saved for no reason so its better if they
   improve overtime"). When the player changes their mind, the old rule text is updated or retired

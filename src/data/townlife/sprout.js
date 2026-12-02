@@ -9,6 +9,8 @@
 // home: { door: x } (a door on the map they go in and out of) or { road: x } (they live further out and walk off
 // along that road). job: { at: x | place, from, to, kind } (hours of the game's day; their post), or a moving job.
 
+import { TOWNLIFE_EDITS } from '../edits/townlife.js';
+
 export const SPROUT_LIFE = {
   map: 'sprout',
   // Where things are. tags say what a place is good for; `seat` places have room for `room` people side by side.
@@ -170,3 +172,10 @@ export const SPROUT_LIFE = {
 
 // The game's towns with a brain, by map id.
 export const TOWN_LIFE = { sprout: SPROUT_LIFE };
+// (people's days made in the studio's People maker, laid over each town's own: data/edits/townlife.js)
+for (const [town, e] of Object.entries(TOWNLIFE_EDITS)) {
+  const T = TOWN_LIFE[town];
+  if (!T) continue;
+  for (const [id, p] of Object.entries(e.people ?? {})) T.people[id] = p === null ? undefined : { ...(T.people[id] ?? {}), ...p };
+  for (const id of Object.keys(T.people)) if (T.people[id] === undefined) delete T.people[id];
+}

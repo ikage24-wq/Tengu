@@ -33,6 +33,8 @@ import { sweetheartChoices, drawSweetheartHeader, giftPage, breakupPage, greetin
 import { datePage } from './dates.js';
 import { boardOffers } from '../world/partyquest.js';
 import { drawHero } from '../render/hero.js';
+import { skinFor, themeOf, drawPaper, drawFaceFrame, facePath, headerLayout, motif } from './talkskin.js';
+import { holds } from '../world/gadgets.js';
 import { withZoom } from '../render/pixel.js';
 import { lookRows, sameLook, fullLook, LOOK_TABS } from './looks.js';
 import { COLORS, THEMES, windowFrame, button, tabs, text, box, hover, clicked, tooltip, wrap, icon, sparkle, roundRect, font, fit, itemSlot, paper, tape, doodle, sticker, roughRect } from './kit.js';
@@ -80,78 +82,71 @@ export function questMarker(char, npcId) {
 
 // ---------- Dialog ----------
 
-// Each NPC role gets its own color.
-const ROLE_THEME = { guide: 'mint', shop: 'peach', stylist: 'pink', instructor: 'lavender', dungeon: 'mint', board: 'pink' };
 
-// A visual-novel style dialog box along the bottom of the screen: the NPC stands large at the
-// left, their name on a ribbon, and their words type out. Returns the text area, or null if the
-// player closed it.
+// The chat window along the bottom of the screen, made of the speaker's own things (ui/talkskin.js: Mira's guidebook
+// page, Malvina's scroll, Kestrel's carved board...), their face close up in a frame on the left, their name in their
+// own lettering. Returns the text area (with a theme in their colours for the rows drawn on it), or null if the player
+// closed it.
 export function dialogFrame(ui, win, npc, H, world, talking = false) {
   const { ctx } = ui;
-  const th = THEMES[ROLE_THEME[npc.role] ?? 'pink'];
+  const skin = npc.skin ?? skinFor(npc.id);
+  const th = themeOf(skin);
   const W = 440;
   const x = (640 - W) / 2;
   const y = 322 - H;
   Object.assign(win, { x, y, w: W, h: H });
   ui.theme = th;
-  // (Scrapbook: a page of the hero's scrapbook, ruled, with the speaker's photo stuck on at the
-  // left, peeking out over the top, and their name on a strip of washi tape.)
-  paper(ctx, x, y, W, H, { fill: '#fffbf2', edge: th.ink, r: 7, seed: 23, width: 1.8 });
-  ctx.save();
-  roughRect(ctx, x, y, W, H, 7, 23, 0.6);
-  ctx.clip();
-  ctx.strokeStyle = th.light;
-  ctx.globalAlpha = 0.55;
-  ctx.lineWidth = 0.8;
-  for (let ly = y + 30; ly < y + H - 4; ly += 12) {
-    ctx.beginPath();
-    ctx.moveTo(x + 100, ly);
-    ctx.lineTo(x + W - 4, ly);
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-  ctx.restore();
+  drawPaper(ctx, skin, x, y, W, H, world.now);
 
-  // The speaker's photo: a white print taped at a tilt, the NPC drawn big, peeking over the top.
-  const px = x + 52;
+  // The face close up: drawn big and framed, peeking a little over the window's top.
+  const r = 42;
+  const fx = x + 54;
+  const fy = y + Math.min(H / 2, 40);
+  drawFaceFrame(ctx, skin, fx, fy, r, true);
   ctx.save();
-  ctx.translate(px, y + H / 2 + 4);
-  ctx.rotate(-0.04);
-  ctx.fillStyle = 'rgba(70,40,90,0.2)';
-  ctx.fillRect(-40, -H / 2 + 6, 82, H - 14);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(-42, -H / 2 + 4, 82, H - 14);
-  ctx.fillStyle = th.light;
-  ctx.fillRect(-37, -H / 2 + 9, 72, H - 30);
-  ctx.restore();
-  tape(ctx, px - 34, y + 10, 22, 8, -0.6, th.main, { pattern: 'dots', alpha: 0.85 });
-  ctx.save();
-  roundRect(ctx, x - 40, y - 60, 140, H + 60 - 3, 10);
+  facePath(ctx, skin, fx, fy, r - 1);
   ctx.clip();
-  // (Rasterized at the portrait's own size, so the big figure stays smooth in HD.)
-  // (Kinako after dark: in his night coat here too, as he is out on the square.)
   const night = npc.nightGear && isNight(world);
-  // (Fawnelle isn't on the hero's body: her waist-up photo comes from her own painter.)
-  if (npc.drawn === 'fawnelle') drawFawnellePhoto(ctx, px, y + H - 8, talking);
-  else withZoom(2, () => drawHero(ctx, night ? npc.nightLook ?? npc.look : npc.look, (night ? npc.nightGear : npc.gear) ?? null, px, y + H - 8, { pose: 'idle', time: world.now, seed: 3, scale: 2, job: npc.showJob, talking }));
+  if (npc.drawn === 'fawnelle') {
+    // (Fawnelle isn't on the hero's body: her waist-up photo, scaled so her face fills the frame.)
+    ctx.translate(fx, fy);
+    ctx.scale(1.7, 1.7);
+    drawFawnellePhoto(ctx, 0, 52, talking);
+  } else {
+    const s = 3.1;
+    withZoom(3, () => drawHero(ctx, night ? npc.nightLook ?? npc.look : npc.look, (night ? npc.nightGear : npc.gear) ?? null, fx - s, fy + 27 * s, { pose: 'idle', time: world.now, seed: 3, scale: s, job: npc.showJob, talking }));
+  }
   ctx.restore();
+  drawFaceFrame(ctx, skin, fx, fy, r, false);
 
-  // The name on washi tape, the title written beside it.
-  ctx.font = font(10, true);
-  const nw = ctx.measureText(npc.name).width;
-  ctx.font = font(7, true);
-  const tw = ctx.measureText(npc.title).width;
-  const rx = x + 104;
-  tape(ctx, rx + (nw + tw + 30) / 2, y, nw + tw + 34, 17, -0.015, th.main, { pattern: 'stripes', alpha: 0.95 });
-  text(ctx, npc.name, rx + 10, y + 4, { size: 10, bold: true, color: '#ffffff', outline: th.ink });
-  text(ctx, npc.title, rx + 18 + nw, y + 3.5, { size: 7, bold: true, color: '#ffffff', outline: th.ink });
-  doodle(ctx, 'heart', x + W - 14, y + H - 12, 3.4, th.main, world.now);
+  // Their name in their own lettering, their title beside it in their words' lettering, both kept inside the window.
+  const rx = x + 108;
+  const T = headerLayout((s, f) => ((ctx.font = f), ctx.measureText(s).width), skin, npc.name, npc.title, W - 128 - 26);
+  const { nw, tw } = T;
+  ctx.save();
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = T.nameFont;
+  ctx.fillStyle = th.ink;
+  ctx.fillText(npc.name, rx, y + 13.5);
+  ctx.font = T.titleFont;
+  ctx.fillStyle = th.dark;
+  ctx.fillText(T.title, rx + nw + 8, y + 13.5);
+  // a little underline flourish in their colour, ending in their motif
+  ctx.strokeStyle = th.main;
+  ctx.lineWidth = 1.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(rx, y + 16.5);
+  ctx.quadraticCurveTo(rx + (nw + tw) / 2, y + 19, rx + nw + tw + 6, y + 16);
+  ctx.stroke();
+  ctx.restore();
+  motif(ctx, skin.motif, x + W - 16, y + H - 12, 4, skin, world.now);
 
-  // Close: a round sticker with a hand-drawn cross.
+  // Close: their motif's colours on a round button with a cross.
   const cx = x + W - 20;
   const cy = y + 6;
   const hot = hover(ui, cx, cy, 13, 13);
-  sticker(ctx, cx + 6.5, cy + 6.5, 5.6, hot ? '#ff6b8a' : th.light, { edge: hot ? '#e04a6c' : th.dark });
+  sticker(ctx, cx + 6.5, cy + 6.5, 5.6, hot ? th.main : th.light, { edge: th.dark });
   ctx.strokeStyle = hot ? '#ffffff' : th.ink;
   ctx.lineWidth = 1.7;
   ctx.lineCap = 'round';
@@ -644,7 +639,14 @@ export function npcWindow(ui, state, world) {
   // columns, each with its number key.
   // (A Sweetheart says something for how close you are, or what they just said to your chat.)
   dlg.words ??= sweetheartOpen(world, npc) ? greetingFor(world, npc.id) : null;
-  const hello = dlg.words ?? (npc.nightGreeting && isNight(world) ? npc.nightGreeting : npc.greeting);
+  // (What they say as the story goes on, made in the studio's People maker: their `pages`, each with `if` conditions
+  // (a story flag, a quest's state) and what they `says` then, the last that fits winning; a blank line in it starts a
+  // new page of a longer talk, read one at a time, the choices after the last.)
+  const said = dlg.words ?? wordsOf(world, npc);
+  const parts = String(said).split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
+  dlg.part = Math.min(dlg.part ?? 0, Math.max(0, parts.length - 1));
+  const hello = parts[dlg.part] ?? '';
+  const more = dlg.part < parts.length - 1;
   const chars = typed(ui, dlg, `hi:${dlg.id}:${hello.length}`, world, area, hello);
   // (A long greeting steps its text down a little so its last line never runs under the choices:
   // Chef Praline's "...and a spoon." hid behind her buttons, the 2026-11-21 NPC sweep.)
@@ -656,6 +658,18 @@ export function npcWindow(ui, state, world) {
     lineHeight -= 0.75;
   }
   const end = wrap(ctx, hello, tx, area.y + 2, tw, { size, chars, lineHeight });
+  if (more) {
+    // a longer talk: a little ▼ when this page is done; a click, Space, Enter or Z reads on
+    if (chars >= hello.length) text(ctx, '▼', tx + tw - 6, end - 6 + Math.sin(world.now * 6) * 1.5, { size: 8, bold: true, align: 'center', color: th.dark });
+    const p = ui.input.pressed;
+    if (chars >= hello.length && (clicked(ui, area.x, area.y - 10, area.w, area.bottom - area.y + 10) || p?.has('Space') || p?.has('Enter') || p?.has('KeyZ'))) {
+      for (const k of ['Space', 'Enter', 'KeyZ']) p?.delete(k);
+      dlg.part += 1;
+      dlg.typedAt = world.now;
+      dlg.page = null;
+    }
+    return;
+  }
   if (chars >= hello.length) sparkle(ctx, tx + tw - 4, end - 10 + Math.sin(world.now * 6) * 1.5, 2.5, th.main);
   const colW = (tw - 6) / 2;
   choices.forEach((c, i) => {
@@ -663,6 +677,14 @@ export function npcWindow(ui, state, world) {
     const by = area.bottom - rows * 24 + Math.floor(i / 2) * 24 + 2;
     if (choice(ui, bx, by, colW, c, i + 1, th, key)) c.run();
   });
+}
+
+// What a person says now: the last of their pages whose conditions hold, else their greeting (their night one after
+// dark); {name} is you.
+function wordsOf(world, npc) {
+  let words = npc.nightGreeting && isNight(world) ? npc.nightGreeting : npc.greeting;
+  for (const pg of npc.pages ?? []) if (holds(world, pg.if) && pg.says) words = pg.says;
+  return String(words ?? '…').replace(/\{name\}/g, world.char?.name ?? 'friend');
 }
 
 // A quest, told by its giver: the story typing out, what it asks (with progress once it's yours,

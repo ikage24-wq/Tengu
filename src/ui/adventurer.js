@@ -16,6 +16,7 @@ import { nowHours } from '../world/adventurers/bodies.js';
 import { joinParty, dismiss, partyMembers, PARTY_MAX } from '../world/party.js';
 import { dialogFrame, typed, choice, pressedNumber } from './npc.js';
 import { wrap, sparkle } from './kit.js';
+import { advSkin } from './talkskin.js';
 
 const RANK = { veteran: { role: 'instructor', title: 'Guild Veteran' }, peer: { role: 'guide', title: 'Adventurer' }, rookie: { role: 'shop', title: 'Guild Rookie' } };
 
@@ -74,7 +75,7 @@ export function advTalkWindow(ui, state, world) {
   choices.push({ label: 'Goodbye', sub: null, icon: 'door', run: () => (dlg.bye = true) });
   const rows = Math.ceil(choices.length / 2);
   const rank = RANK[def.rank];
-  const npc = { name: def.name, title: `${rank.title} · Lv ${s.level} ${JOBS[s.job]?.name ?? s.job}`, role: rank.role, look: bot.char.appearance, gear: wornGear(bot.char), showJob: s.job };
+  const npc = { id: def.id, skin: advSkin(def.id), name: def.name, title: `${rank.title} · Lv ${s.level} ${JOBS[s.job]?.name ?? s.job}`, role: rank.role, look: bot.char.appearance, gear: wornGear(bot.char), showJob: s.job };
   const H = Math.max(100, 50 + rows * 24);
   const area = dialogFrame(ui, win, npc, H, world, dlg.talking);
   if (!area || dlg.bye) {

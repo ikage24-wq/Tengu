@@ -16,7 +16,7 @@ import { dressLedges, ledgeArtCheck } from '../core/ledgeart.js';
 import { section, toggle, picker, button, buttons, note, facts, num, text, h } from '../core/ui.js';
 
 // What a layout is made of: the map's own fields the studio may change.
-const KEYS = ['width', 'height', 'groundY', 'terrain', 'platforms', 'ropes', 'portals', 'spawns', 'nodes', 'springs', 'lamps', 'objects', 'storySpots', 'npcs', 'amb', 'perSpawn', 'gadgets', 'rules'];
+const KEYS = ['width', 'height', 'groundY', 'terrain', 'platforms', 'ropes', 'portals', 'spawns', 'nodes', 'springs', 'lamps', 'scenery', 'farView', 'water', 'objects', 'storySpots', 'npcs', 'amb', 'perSpawn', 'gadgets', 'rules', 'world', 'region'];
 // The kinds of thing you can pick (picked in ORDER: small things over big ones).
 const KINDS = {
   portals: { one: 'Door', many: 'Doors', col: '#ff8fc1' },
@@ -24,11 +24,45 @@ const KINDS = {
   nodes: { one: 'Gathering spot', many: 'Gathering spots', col: '#82e3ae' },
   springs: { one: 'Spring', many: 'Springs', col: '#ff9ad5' },
   lamps: { one: 'Lamp', many: 'Lamps', col: '#ffe9a8' },
+  scenery: { one: 'Painted thing', many: 'Painted scenery', col: '#c9a6ff' },
+  water: { one: 'Pond', many: 'Water', col: '#7cc8e8' },
   ropes: { one: 'Rope', many: 'Ropes', col: '#e6c08a' },
   terrain: { one: 'Ground point', many: 'The ground line', col: '#7ee0a8' },
   platforms: { one: 'Platform', many: 'Platforms', col: '#ffb37a' },
 };
-const ORDER = ['portals', 'spawns', 'nodes', 'springs', 'lamps', 'ropes', 'terrain', 'platforms'];
+const ORDER = ['portals', 'spawns', 'nodes', 'springs', 'lamps', 'scenery', 'ropes', 'water', 'terrain', 'platforms'];
+// A painted map's scenery (data/maps.js `scenery`, drawn by the map's own painter, e.g. render/petalmeadow/): what each
+// kind is, its numbers to tune, and how it stands. (2026-12-02, the player: "the props and legit everything needs to be
+// controlled by the studio".) `hangs`: it hangs from the ledge above it; `grows`: its top and head move with its foot.
+const SCENERY = {
+  cherry: { name: 'Cherry tree', fields: [['s', 'Size', 0.1], ['foot', 'Crown height', 5], ['seed', 'Its own look', 1]] },
+  flower: { name: 'Giant flower', grows: true, fields: [] },
+  stake: { name: 'Stake', fields: [['top', 'Top', 5]] },
+  hive: { name: 'Hive', hangs: true, fields: [] },
+  bush: { name: 'Bush', fields: [] },
+  drift: { name: 'Petal drift', fields: [] },
+  clover: { name: 'Clover patch', fields: [] },
+  stone: { name: 'Flat stone', fields: [] },
+  path: { name: 'Worn path', fields: [] },
+};
+// A pond sunk into a painted meadow's ground: the ground steps up to a low stone lip either side, then dips to its bed
+// (the meadow paints the lips, the bed and the water from this). Rewrites the ground line round the pond, keeping the
+// rest; used when a pond is moved or stretched in the studio.
+const LIP = 32;
+function sinkPond(map, was, w) {
+  const G = map.groundY;
+  const T = map.terrain ?? [[0, G], [map.width, G]];
+  const lo = Math.min(was.x1, w.x1) - LIP - 2;
+  const hi = Math.max(was.x2, w.x2) + LIP + 2;
+  const keep = T.filter(([x]) => x < lo || x > hi);
+  const bed = Math.max(G + 16, Math.round(w.y + 14));
+  const pond = [[w.x1 - LIP, G], [w.x1 - LIP, G - 8], [w.x1, G - 8], [w.x1 + 28, bed], [w.x2 - 28, bed], [w.x2, G - 8], [w.x2 + LIP, G - 8], [w.x2 + LIP, G]];
+  map.terrain = [...keep, ...pond].sort((a, b) => a[0] - b[0]);
+  if (map.terrain[0][0] !== 0) map.terrain.unshift([0, G]);
+  if (map.terrain.at(-1)[0] !== map.width) map.terrain.push([map.width, G]);
+}
+// where a painted thing is picked and drawn: its anchor (the hive's top, the flower's foot, the rest's foot)
+const anchorY = (m, o) => (o.kind === 'hive' ? o.top : o.y ?? m.groundY);
 const REACH = 80; // a floor this far above another is a jump; further needs a rope (the map rules)
 const copy = (v) => (v === undefined ? undefined : structuredClone(v));
 const take = (map) => Object.fromEntries(KEYS.map((k) => [k, copy(map[k])]));
@@ -130,8 +164,7 @@ export default {
     if (S.open === 'layout') S.refreshPanel();
   },
   // One undoable change: `fn(map)` changes the map in place.
-  edit(S, label, fn, { spawns = false } = {}) {
-    const map = S.map;
+  edit(S, label, fn, { spawns = false, map = S.map } = {}) {
     if (!this.base.has(map.id)) this.base.set(map.id, take(map));
     const before = take(map);
     fn(map);
@@ -216,6 +249,11 @@ export default {
           if (Math.hypot(x - o.x, y - (o.y - 6)) < t + 5) return { kind, i, part: 'body' };
         } else if (kind === 'lamps') {
           if (Math.hypot(x - o.x, y - o.y) < t + 4) return { kind, i, part: 'body' };
+        } else if (kind === 'water') {
+          if (x >= o.x1 - t && x <= o.x2 + t && Math.abs(y - o.y) < 16) return { kind, i, part: Math.abs(x - o.x1) < t + 4 ? 'left' : Math.abs(x - o.x2) < t + 4 ? 'right' : 'body' };
+        } else if (kind === 'scenery') {
+          const ay = anchorY(m, o);
+          if (Math.abs(x - o.x) < t + 12 && y > ay - 30 && y < ay + 12) return { kind, i, part: 'body' };
         } else if (kind === 'ropes') {
           if (Math.abs(x - o.x) < t && y >= o.top - t && y <= o.bottom + t) return { kind, i, part: Math.abs(y - o.top) < t + 3 ? 'top' : Math.abs(y - o.bottom) < t + 3 ? 'bottom' : 'body' };
         } else if (kind === 'terrain') {
@@ -263,7 +301,7 @@ export default {
       });
       made = { kind, i: m.terrain.findIndex((q) => q[0] === x && q[1] === y) };
     } else {
-      if (floor == null && kind !== 'lamps') return S.log('There is no floor there to stand it on (Shift: put it anywhere).', 'warn');
+      if (floor == null && kind !== 'lamps' && kind !== 'scenery') return S.log('There is no floor there to stand it on (Shift: put it anywhere).', 'warn');
       const ids = new Set((m.portals ?? []).map((p) => p.id));
       let n = 1;
       while (ids.has(`door${n}`)) n++;
@@ -271,7 +309,8 @@ export default {
         : kind === 'spawns' ? { mob: mostOf(m.spawns, 'mob', Object.keys(MOBS)[0]), x, y: floor }
           : kind === 'nodes' ? { kind: mostOf(m.nodes, 'kind', 'herb'), x, y: floor }
             : kind === 'springs' ? { x, y: floor, up: 160, kind: mostOf(m.springs, 'kind', 'spring') }
-              : { x, y };
+              : kind === 'scenery' ? { kind: 'bush', x }
+                : { x, y };
       this.edit(S, `Added a ${KINDS[kind].one.toLowerCase()}`, (map) => (map[kind] ??= []).push(o), { spawns: kind === 'spawns' || kind === 'portals' });
       made = { kind, i: m[kind].length - 1 };
     }
@@ -352,8 +391,7 @@ export default {
       }
     });
   },
-  async save(S) {
-    const map = S.map;
+  async save(S, map = S.map) {
     const id = map.id;
     const base = this.base.get(id);
     const changed = base ? KEYS.filter((k) => JSON.stringify(map[k]) !== JSON.stringify(base[k])) : [];
@@ -369,7 +407,7 @@ export default {
     if (!r2.ok) return S.log(`Saved the layout, but not the list of layouts: ${r2.why}`, 'err');
     this.dirty.delete(id);
     S.log(`Saved ${map.name ?? id}'s layout (${keys.join(', ')}; ${r.bytes} bytes)`, 'ok');
-    S.status(`${map.name ?? id}  ·  layout saved`);
+    if (map === S.map) S.status(`${map.name ?? id}  ·  layout saved`);
     S.refreshPanel();
   },
   // Back to the map's own layout: its layout file goes, and the studio reloads to show the map as data/maps.js has it.
@@ -419,6 +457,41 @@ export default {
           const hi = d.i < T.length - 1 ? T[d.i + 1][0] : m.width;
           o[0] = d.i === 0 ? 0 : d.i === T.length - 1 ? m.width : Math.max(lo, Math.min(hi, r(w[0] + dx)));
           o[1] = r(w[1] + dy);
+        } else if (d.kind === 'water') {
+          if (d.part === 'left') o.x1 = Math.min(o.x2 - 60, r(w.x1 + dx));
+          else if (d.part === 'right') o.x2 = Math.max(o.x1 + 60, r(w.x2 + dx));
+          else {
+            o.x1 = r(w.x1 + dx);
+            o.x2 = r(w.x2 + dx);
+          }
+          // (on a painted meadow the ground sinks under the pond with its stone lips, and the jetty stays at its edge)
+          if (m.look?.painted === 'petalmeadow' && o.kind === 'pond') {
+            m.terrain = copy(d.before.terrain);
+            sinkPond(m, w, o);
+            const jet = (m.platforms ?? []).find((p) => p.art === 'jetty');
+            if (jet) {
+              jet.x = o.x1;
+              jet.y = m.groundY - 8;
+            }
+            if (performance.now() - this.lastForget > 90) {
+              this.lastForget = performance.now();
+              this.refresh(S);
+            }
+          }
+        } else if (d.kind === 'scenery') {
+          o.x = r(w.x + dx);
+          const ddx = o.x - w.x;
+          if (w.top && Array.isArray(w.top)) o.top = [w.top[0] + ddx, w.top[1]];
+          if (w.head) o.head = { ...w.head, x: w.head.x + ddx };
+          if (SCENERY[o.kind]?.hangs) {
+            // (it hangs from the underside of the ledge above it)
+            const over = (m.platforms ?? []).filter((p) => !p.drift && o.x > p.x + 10 && o.x < p.x + p.w - 10 && p.y < (m.groundY ?? 9999) - 60).sort((a, b) => Math.abs(a.y - w.top) - Math.abs(b.y - w.top))[0];
+            if (over) {
+              const len = (w.bottom ?? w.top + 80) - w.top;
+              o.top = over.y + 6;
+              o.bottom = o.top + len;
+            }
+          }
         } else {
           o.x = r(w.x + dx);
           const y = w.y + dy;
@@ -648,6 +721,32 @@ export default {
         dot(l.x, l.y, 4, tone('lamps', i));
       });
     }
+    if (this.show.water) {
+      (m.water ?? []).forEach((wt, i) => {
+        const col = tone('water', i);
+        g.save();
+        g.setLineDash([6 / S.k(), 4 / S.k()]);
+        g.strokeStyle = col;
+        g.lineWidth = 2 / S.k();
+        g.strokeRect(wt.x1, wt.y - 4, wt.x2 - wt.x1, 14);
+        g.restore();
+        dot(wt.x1, wt.y, 4, col);
+        dot(wt.x2, wt.y, 4, col);
+      });
+    }
+    if (this.show.scenery) {
+      (m.scenery ?? []).forEach((o, i) => {
+        const ay = anchorY(m, o);
+        const col = tone('scenery', i);
+        dot(o.x, ay, 4.5, col);
+        g.save();
+        g.font = `${11 / S.k()}px sans-serif`;
+        g.fillStyle = col;
+        g.textAlign = 'center';
+        g.fillText(SCENERY[o.kind]?.name ?? o.kind, o.x, ay - 10 / S.k());
+        g.restore();
+      });
+    }
     if (this.show.springs) {
       (m.springs ?? []).forEach((sp, i) => {
         const col = tone('springs', i);
@@ -860,7 +959,8 @@ export default {
         n('Width', 'w'),
         picker('Look', [{ value: '', label: "(the area's own)" }, ...styles.map((v) => ({ value: v, label: v }))], () => o.style ?? '', (v) => this.set(S, { style: v || undefined }, 'Platform look')),
         o.thick != null ? n('Thickness', 'thick') : null,
-        toggle('Drawn by the room (bare): moving it moves where you stand, not the picture', () => Boolean(o.bare), (v) => this.set(S, { bare: v }, 'Bare')),
+        toggle('Drawn by the room (bare)', () => Boolean(o.bare), (v) => this.set(S, { bare: v }, 'Bare')),
+        S.map.look?.painted && S.map.platforms.some((q) => q.art) ? picker('Painted as', [{ value: '', label: '(nothing painted)' }, ...[...new Set(S.map.platforms.map((q) => q.art).filter(Boolean))].map((v) => ({ value: v, label: v }))], () => o.art ?? '', (v) => this.set(S, { art: v || undefined }, 'Painted as'), { search: false }) : null,
         toggle('Needs no rope (it has its own way up)', () => Boolean(o.noRope), (v) => this.set(S, { noRope: v }, 'No rope')),
         toggle('No props on it', () => Boolean(o.noProps), (v) => this.set(S, { noProps: v }, 'No props')),
         o.drift ? note(`It drifts ${o.drift.dx} across every ${o.drift.period} s.`) : null,
@@ -899,6 +999,20 @@ export default {
     } else if (s.kind === 'springs') {
       const kinds = [...new Set(Object.values(MAPS).flatMap((mm) => (mm.springs ?? []).map((q) => q.kind)).filter(Boolean))].sort();
       kids.push(picker('Kind', kinds.map((v) => ({ value: v, label: v })), () => o.kind ?? 'spring', (v) => this.set(S, { kind: v }, 'Spring kind'), { search: false }), n('X', 'x'), n('Y (its floor)', 'y'), n('Throws you up', 'up', 5));
+    } else if (s.kind === 'water') {
+      kids.push(n('From', 'x1'), n('To', 'x2'), n('Surface', 'y'), note('Drag an end to widen it, the middle to move it. On a painted meadow the ground sinks under it, with its stone lips, by itself.'));
+    } else if (s.kind === 'scenery') {
+      const def = SCENERY[o.kind] ?? { name: o.kind, fields: [] };
+      kids.push(
+        note(`${def.name}${def.hangs ? ': it hangs from the ledge above it' : def.grows ? ': its top and head move with its foot' : ''}.`),
+        picker('Kind', Object.entries(SCENERY).map(([v, d2]) => ({ value: v, label: d2.name })), () => o.kind, (v) => this.set(S, { kind: v }, 'Scenery kind'), { search: false }),
+        n('X', 'x'),
+        ...def.fields.map(([key, label, step]) => n(label, key, step)),
+        o.kind === 'hive' ? n('Top', 'top') : null,
+        o.kind === 'hive' ? n('Bottom', 'bottom') : null,
+        o.kind === 'flower' ? num('Head droop', { get: () => o.head?.tilt ?? 0.6, set: (v) => this.set(S, { head: { ...o.head, tilt: v } }, 'Head droop'), step: 0.02 }) : null,
+        o.kind === 'flower' ? num('Stem top height', { get: () => o.top?.[1] ?? 0, set: (v) => this.set(S, { top: [o.top[0], Math.round(v)] }, 'Stem height'), step: 5 }) : null,
+      );
     } else if (s.kind === 'lamps') {
       const col = h('input', { type: 'color', value: o.c ?? '#ffe9a8' });
       col.addEventListener('change', () => this.set(S, { c: col.value }, 'Lamp colour'));

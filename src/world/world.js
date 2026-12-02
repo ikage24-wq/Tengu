@@ -24,7 +24,7 @@ import { addItem, countItem, removeItem } from '../core/inventory.js';
 import { recordKill } from '../core/quests.js';
 import { avoid, mobHitChance, damageTaken } from '../core/formulas.js';
 import { createBody, stepBody, knockBack, groundAt } from './physics.js';
-import { createSpawner, tickSpawner, updateMob, hitMob, mobBox, MOB_ATTACK_GAP } from './mobs.js';
+import { createSpawner, tickSpawner, updateMob, hitMob, mobBox, MOB_ATTACK_GAP, keepApart } from './mobs.js';
 import { rollLoot, spawnDrops, updateDrops, dropInReach, dropFromHero } from './drops.js';
 import { cast, castBlocker, weaponElement, hurtProcs, tickLater } from './combat.js';
 import { tickMelee, gaugeGuard, addAim, hasVolt, overcharged, eyeOfStorm, hasBulwark, barrageRelease, BARRAGE_WALK, THIEF_FEET } from './melee.js';
@@ -259,14 +259,14 @@ export function travelCost() {
 }
 
 // Fast travel leaves from a town and flies to any place on the world map (a town, a field, a
-// dungeon's gate). It lands on the place's arrival spot (a town's square or a gate's start, a
-// field's homestone), else its first portal. Returns a reason string when it can't happen.
+// dungeon's gate). It lands on the place's arrival spot (a town's square or a gate's start), else
+// its first portal. Returns a reason string when it can't happen.
 export function travelTo(world, mapId) {
   if (!world.map.isTown) return 'Fast travel leaves from towns.';
   if (world.map.id === mapId) return 'You are already here.';
   const map = getMap(mapId);
   if (!map?.world || map.trial || map.dungeon) return "You can't fly there.";
-  const land = map.portals.find((p) => p.id === 'start') ?? map.portals.find((p) => p.homestone || p.id === 'homestone') ?? map.portals[0];
+  const land = map.portals.find((p) => p.id === 'start') ?? map.portals[0];
   loadMap(world, mapId, land.id);
   world.log(`You fly to ${map.name}!`, '#bff0dc');
   return null;
@@ -1173,6 +1173,8 @@ export function updateWorld(world, dt, input) {
   tickHabits(world, dt);
   // Guild bounties: an elite turns up on its map, and elites use their moves (world/bounties.js).
   tickBounties(world, dt);
+  // (monsters on a floor give each other room: world/mobs.js keepApart)
+  if (!world.dungeon && !mirrored) keepApart(world.mobs, world.now);
   if (!world.dungeon) for (const m of world.mobs) {
     // (A monster another player hunting here just hit goes after them, not you.)
     const foe = m.foe && world.now < m.foeUntil && !m.def.boss ? m.foe : null;

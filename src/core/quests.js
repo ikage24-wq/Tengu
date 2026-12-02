@@ -34,6 +34,8 @@ export function questState(char, id) {
   if (char.level < q.minLevel) return 'locked';
   if (q.family && JOBS[char.job]?.family !== q.family) return 'locked';
   if (q.prereq && char.quests[q.prereq]?.state !== 'done') return 'locked';
+  // (a quest held back until a story flag is on, or while it's on: `needs: { flag, not }`, made in the Quest maker)
+  if (q.needs?.flag && Boolean(char.flags?.[q.needs.flag]) === Boolean(q.needs.not)) return 'locked';
   return 'available';
 }
 
@@ -69,6 +71,8 @@ export function objectiveText(o) {
 export function acceptQuest(char, id) {
   if (questState(char, id) !== 'available') return false;
   char.quests[id] = { state: 'active', kills: {}, marks: {} };
+  // (story flags a quest sets when it's taken: `flags.accept`, made in the Quest maker)
+  for (const f of QUESTS[id].flags?.accept ?? []) (char.flags ??= {})[f] = true;
   // Things to carry for the quest (a letter to deliver).
   for (const g of QUESTS[id].gives ?? []) addItem(char.inventory, g.id, g.qty ?? 1);
   // A new quest goes on the tracker (once the player has picked what to track).
@@ -178,6 +182,8 @@ export function completeQuest(char, id) {
     else addItem(char.inventory, r.id, r.qty);
   }
   char.gold += q.rewards.gold;
+  // (story flags a quest sets when it's done, `flags.done`; one written `!name` is cleared: the Quest maker's)
+  for (const f of q.flags?.done ?? []) (char.flags ??= {})[f.replace(/^!/, '')] = !f.startsWith('!');
   // Your island (world/home.js): its deed.
   if (q.rewards.island && !char.home) char.home = { stage: 1, back: null, placed: [], plots: [], rooms: [], layout: 2 };
   // A mount (data/mounts.js) is yours for good.
