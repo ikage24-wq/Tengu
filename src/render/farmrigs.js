@@ -136,12 +136,10 @@ const henFaceShapes = (mood) => {
   else out.push(...eye(3.6, 2.4, 1.3, 1.7));
   return out;
 };
-const henPart = (k, w, h, f, pad = 3) => part(`farmhen|${k}`, w, h, f, pad);
-const henBare = (k, w, h, f, pad = 3) => partBare(`farmhen|${k}`, w, h, f, pad);
 const henFace = (mood) => sprite(`rig|farmhen|face|${mood}`, () => ({ w: 7, h: 6, res: 3, soft: 'cel', crisp: true, bare: true, pad: 3, shapes: henFaceShapes(mood) }));
 const HEN_LOOP = 8;
 
-export const henRig = makeRig({
+const HEN_CFG = {
   w: 26,
   h: 26,
   soft: true,
@@ -184,20 +182,73 @@ export const henRig = makeRig({
   follow(S) {
     return { crest: -S.lift * 14 - S.tilt * 1.6 + S.head * 0.4 - S.hx * 6, tail: S.lift * 10 - S.tilt * 2 };
   },
-  parts: outerOutline([
+};
+// A bird's parts (the hen's, and the rooster's on Clover Hills' weathervane), from its own shapes and face.
+const birdParts = (key, sh, face) => {
+  const pp = (k, w, h, f, pad = 3) => part(`${key}|${k}`, w, h, f, pad);
+  const bb = (k, w, h, f, pad = 3) => partBare(`${key}|${k}`, w, h, f, pad);
+  return outerOutline([
     { name: 'core', parent: null, at: (S) => [S.x, -HEN_LEG - 7.6 - S.lift], rot: (S) => S.tilt * D2R },
-    { name: 'legF', parent: 'core', s: () => henPart('leg', 6, 7, henLegShapes), b: () => henBare('leg', 6, 7, henLegShapes), pivot: [2.4, 0], at: () => [-1.2, 6.2], rot: (S) => S.legF * D2R, alpha: (a, S) => 1 - clamp((-S.lift / HEN_LEG) * 1.6, 0, 1) },
-    { name: 'tail', parent: 'core', s: () => henPart('tail', 10, 11, henTailShapes), b: () => henBare('tail', 10, 11, henTailShapes), pivot: [8.4, 9], at: () => [-6.4, 1.6], rot: (S) => (S.tail - 8) * D2R },
-    { name: 'body', parent: 'core', s: () => henPart('body', 19, 16, henBodyShapes), b: () => henBare('body', 19, 16, henBodyShapes), pivot: [9.5, 8.6] },
-    { name: 'legN', parent: 'core', s: () => henPart('leg', 6, 7, henLegShapes), b: () => henBare('leg', 6, 7, henLegShapes), pivot: [2.4, 0], at: () => [1.8, 6.6], rot: (S) => S.legN * D2R, alpha: (a, S) => 1 - clamp((-S.lift / HEN_LEG) * 1.6, 0, 1) },
-    { name: 'wing', parent: 'core', s: () => henPart('wing', 10, 7, henWingShapes), b: () => henBare('wing', 10, 7, henWingShapes), pivot: [8.4, 1.6], at: () => [2.4, -0.4], rot: (S) => S.wing * D2R },
+    { name: 'legF', parent: 'core', s: () => pp('leg', 6, 7, sh.leg), b: () => bb('leg', 6, 7, sh.leg), pivot: [2.4, 0], at: () => [-1.2, 6.2], rot: (S) => S.legF * D2R, alpha: (a, S) => 1 - clamp((-S.lift / HEN_LEG) * 1.6, 0, 1) },
+    { name: 'tail', parent: 'core', s: () => pp('tail', 10, 11, sh.tail), b: () => bb('tail', 10, 11, sh.tail), pivot: [8.4, 9], at: () => [-6.4, 1.6], rot: (S) => (S.tail - 8) * D2R },
+    { name: 'body', parent: 'core', s: () => pp('body', 19, 16, sh.body), b: () => bb('body', 19, 16, sh.body), pivot: [9.5, 8.6] },
+    { name: 'legN', parent: 'core', s: () => pp('leg', 6, 7, sh.leg), b: () => bb('leg', 6, 7, sh.leg), pivot: [2.4, 0], at: () => [1.8, 6.6], rot: (S) => S.legN * D2R, alpha: (a, S) => 1 - clamp((-S.lift / HEN_LEG) * 1.6, 0, 1) },
+    { name: 'wing', parent: 'core', s: () => pp('wing', 10, 7, sh.wing), b: () => bb('wing', 10, 7, sh.wing), pivot: [8.4, 1.6], at: () => [2.4, -0.4], rot: (S) => S.wing * D2R },
     { name: 'neck', parent: 'core', at: (S) => [4.6 + S.hx, -4.6], rot: (S) => S.head * D2R },
-    { name: 'crest', parent: 'neck', s: () => henPart('crest', 9, 9, henCrestShapes), b: () => henBare('crest', 9, 9, henCrestShapes), pivot: [4.4, 8], at: () => [1.6, -9.6], rot: (S) => (S.crest - 6) * D2R },
-    { name: 'head', parent: 'neck', s: () => henPart('head', 12, 12, henHeadShapes), b: () => henBare('head', 12, 12, henHeadShapes), pivot: [4, 10] },
-    { name: 'beak', parent: 'neck', s: (a, S) => henPart(`beak${S.beak > 0.45 ? 1 : 0}`, 6, 5, () => henBeakShapes(S.beak > 0.45)), b: (a, S) => henBare(`beak${S.beak > 0.45 ? 1 : 0}`, 6, 5, () => henBeakShapes(S.beak > 0.45)), pivot: [0.4, 2.4], at: () => [7.2, -3.8] },
-    { name: 'face', parent: 'neck', top: true, s: (a) => henFace(a.fFace ?? 'idle'), pivot: [3.6, 2.8], at: () => [4.4, -4.8] },
-  ]),
-});
+    { name: 'crest', parent: 'neck', s: () => pp('crest', 9, 9, sh.crest), b: () => bb('crest', 9, 9, sh.crest), pivot: [4.4, 8], at: () => [1.6, -9.6], rot: (S) => (S.crest - 6) * D2R },
+    { name: 'head', parent: 'neck', s: () => pp('head', 12, 12, sh.head), b: () => bb('head', 12, 12, sh.head), pivot: [4, 10] },
+    { name: 'beak', parent: 'neck', s: (a, S) => pp(`beak${S.beak > 0.45 ? 1 : 0}`, 6, 5, () => sh.beak(S.beak > 0.45)), b: (a, S) => bb(`beak${S.beak > 0.45 ? 1 : 0}`, 6, 5, () => sh.beak(S.beak > 0.45)), pivot: [0.4, 2.4], at: () => [7.2, -3.8] },
+    { name: 'face', parent: 'neck', top: true, s: (a) => face(a.fFace ?? 'idle'), pivot: [3.6, 2.8], at: () => [4.4, -4.8] },
+  ]);
+};
+export const henRig = makeRig({ ...HEN_CFG, parts: birdParts('farmhen', { leg: henLegShapes, tail: henTailShapes, body: henBodyShapes, wing: henWingShapes, crest: henCrestShapes, head: henHeadShapes, beak: henBeakShapes }, henFace) });
+
+// The rooster (Clover Hills, 2026-12-02: the farm that overslept): the hen's puppet and moves with his own look, a
+// cream-white body with a golden hackle, tall sickle tail feathers in deep teal and green, a red comb and a big red
+// wattle, and the nightcap he slept in (he never took it off: he overslept).
+const CREAMB = ramp('#fff4e4', { step: 8, turn: 18 });
+const HACKLE = '#ffc86a';
+const SICKLE = ['#2f8a8a', '#46b07a', '#3a6ab0'];
+const COMB = '#ff5a6a';
+const CAP = '#8aa8ff';
+const roosterBodyShapes = () => [
+  E(9.5, 8.6, 8.8, 7.8, CREAMB.base),
+  E(13.5, 6.2, 4.4, 4.6, HACKLE),
+  crescent(9.5, 8.6, 8.8, 7.8, CREAMB.sh, { k: 0.24, a0: 20, a1: 150 }),
+  shine(9, 8, 8.4, 7.4, '#ffffff', 0, 0.8),
+  F(E(12, 12.4, 4, 1.6, CREAMB.hi)),
+  F(T([[11, 3.4], [16, 5], [13.6, 9.4]], '#ffe09a')),
+];
+const roosterTailShapes = () => [
+  T([[8, 9.6], [0.6, 0.4], [2.6, 0], [8.6, 7]], SICKLE[0]),
+  T([[8.4, 9.8], [0, 3.6], [1.8, 2.6], [8.8, 8]], SICKLE[1]),
+  T([[8.6, 10], [1.2, 7.6], [2.8, 6.2], [9, 8.8]], SICKLE[2]),
+  F(T([[7.4, 8.4], [1.6, 1.2], [2.6, 1]], '#9ae8d0')),
+];
+const roosterWingShapes = () => [
+  E(4.8, 3.4, 5, 3.4, '#ffe8c8'),
+  crescent(4.8, 3.4, 5, 3.4, '#e8c49a', { k: 0.3, a0: 20, a1: 160 }),
+  ...line([[1.6, 4], [7.8, 5]], 0.5, '#e8c49a'),
+  ...line([[2.2, 2.6], [7.6, 3.4]], 0.5, '#e8c49a'),
+];
+const roosterHeadShapes = () => [
+  E(6.2, 6.6, 5.4, 5.2, CREAMB.base),
+  crescent(6.2, 6.6, 5.4, 5.2, CREAMB.sh, { k: 0.2, a0: 30, a1: 140 }),
+  F(E(4.6, 4.4, 2.2, 1.4, CREAMB.hi)),
+  // his big red wattle
+  E(10.2, 10, 1.7, 2.4, COMB), F(E(9.8, 9.2, 0.6, 0.8, '#ffb0b8')),
+];
+// His comb peeking out under the nightcap, the cap flopping back with its pompom.
+const roosterCrestShapes = () => [
+  T([[5.2, 8.2], [6.4, 4.6], [7.6, 5.2], [8.4, 3.8], [9, 6.4], [7, 8.6]], COMB),
+  T([[1, 8.4], [2.2, 3.4], [5.4, 1.2], [7.6, 4], [7.4, 7.4]], CAP),
+  T([[2.2, 3.4], [0.8, 1.6], [0.4, 4.6]], CAP),
+  E(0.9, 4.8, 1.4, 1.4, '#ffffff'),
+  F(T([[2.4, 6.6], [3.4, 3.2], [5.2, 2.2]], '#c4d4ff')),
+  ...line([[1, 8.2], [7.4, 7.2]], 0.9, '#ffffff'),
+];
+const roosterFace = (mood) => sprite(`rig|farmrooster|face|${mood}`, () => ({ w: 7, h: 6, res: 3, soft: 'cel', crisp: true, bare: true, pad: 3, shapes: henFaceShapes(mood) }));
+export const roosterRig = makeRig({ ...HEN_CFG, parts: birdParts('farmrooster', { leg: henLegShapes, tail: roosterTailShapes, body: roosterBodyShapes, wing: roosterWingShapes, crest: roosterCrestShapes, head: roosterHeadShapes, beak: henBeakShapes }, roosterFace) });
 
 // =====================================================================================
 // The sheep
@@ -469,7 +520,7 @@ function cowLegs(far) {
 
 // =====================================================================================
 
-const RIGS = { hen: henRig, sheep: sheepRig, cow: cowRig };
+const RIGS = { hen: henRig, sheep: sheepRig, cow: cowRig, rooster: roosterRig };
 // Draws one animal (world/home.js: { kind, x, dir, state, walked, cheer, call, watch, seed }) with
 // its feet at (x, y) on screen. Its puppet's springs live on the animal, so it moves on smoothly.
 export function drawFarmAnimal(ctx, an, x, y, time) {

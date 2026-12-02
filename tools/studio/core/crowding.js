@@ -13,9 +13,10 @@ import { itemBounds, itemPiece } from '../../../src/render/roomsheet.js';
 import { PIECE_KINDS } from '../../../src/render/roompieces/index.js';
 import * as SPROUT from '../../../src/render/sproutvillage/layout.js';
 import * as MEADOW from '../../../src/render/petalmeadow/layout.js';
+import * as CLOVER from '../../../src/render/cloverhills/layout.js';
 
 // A painted town's own layout (data only): its buildings' widths, signs, doors and small props (render/<town>/layout.js).
-export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW };
+export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER };
 // How far apart two painted things stand at least (px), so no two press into each other (the stove into the fountain).
 const ROOM_GAP = 6;
 
@@ -32,6 +33,12 @@ function groundAt(map, x) {
   const t = map.terrain ?? [[0, map.groundY], [map.width, map.groundY]];
   for (let i = 1; i < t.length; i++) if (x <= t[i][0]) return t[i - 1][0] === t[i][0] ? t[i][1] : t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (x - t[i - 1][0])) / (t[i][0] - t[i - 1][0] || 1);
   return t[t.length - 1][1];
+}
+
+// Whether a floor runs under x at height y: a platform's top or the ground. (A painted thing can say which floor it
+// stands on, its `y`: Clover Hills' things stand on the fields over the cellar, its barn on the hilltop terrace.)
+function floorCovers(map, x, y) {
+  return (map.platforms ?? []).some((p) => Math.abs(p.y - y) <= 2 && x >= p.x && x <= p.x + p.w) || Math.abs(groundAt(map, x) - y) <= 2;
 }
 
 export function crowdingOf(map) {
@@ -83,6 +90,7 @@ export function crowdingOf(map) {
       const b = solid[j];
       if (b.wx + b.x0 >= a.wx + a.x1 + ROOM_GAP) continue;
       if (a.wx + a.x1 <= b.wx + b.x0 - ROOM_GAP || b.wx + b.x1 <= a.wx + a.x0 - ROOM_GAP) continue;
+      if (a.y != null && b.y != null && !sameFloor(a.y, b.y)) continue;
       say(`${a.name} and ${b.name} press into each other (${Math.round(b.wx + b.x0 - (a.wx + a.x1))} px apart, needs ${ROOM_GAP})`, (a.wx + b.wx) / 2, groundAt(map, a.wx));
     }
     // (a tree's own trunk (a thing marked `tree`, at the tree's place) is under its crown by design)
@@ -93,10 +101,10 @@ export function crowdingOf(map) {
     // and everything painted stands on level ground: no pot, post or wall reaching out past an edge or over a slope,
     // where it would hang in the air (2026-12-02, a pot by Malvina's tower hung out over the square's ramp)
     for (const t of things) {
-      const g = groundAt(map, t.wx);
+      const g = t.y ?? groundAt(map, t.wx);
       const ends = [...(t.foot ?? [t.x0, t.x1]), ...(t.props ?? []).flatMap(([a, , b, y1]) => (y1 === 0 ? [a, b] : []))];
       for (const dx of ends) {
-        const drop = groundAt(map, t.wx + dx) - g;
+        const drop = t.y != null ? (floorCovers(map, t.wx + dx, t.y) ? 0 : 99) : groundAt(map, t.wx + dx) - g;
         if (Math.abs(drop) > 2) {
           say(`${t.name} hangs ${Math.round(Math.abs(drop))} px ${drop > 0 ? 'in the air past an edge' : 'into a rise'} at its ${dx < 0 ? 'west' : 'east'} side`, t.wx + dx, g);
           break;
@@ -104,7 +112,7 @@ export function crowdingOf(map) {
       }
     }
     for (const t of things) {
-      const g = groundAt(map, t.wx);
+      const g = t.y ?? groundAt(map, t.wx);
       const rect = ([x0, y0, x1, y1]) => [t.wx + x0, g + y0, t.wx + x1, g + y1];
       for (const p of people) {
         const body = [p.x - 16, p.y - 60, p.x + 16, p.y];

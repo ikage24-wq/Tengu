@@ -109,7 +109,7 @@ export function thingsOf(map) {
     ...at(P.eastTree, { name: 'the east cherry', x0: -44, x1: 44, tree: true, life: 'its crown breathes; petals fall; the lookout chimes glint as you come' }),
     ...at(P.east, { name: 'the hedge arch to Clover Hills', x0: -44, x1: 38, life: 'it breathes; its clover flowers light up as you come' }),
     ...at(P.bush, { name: 'the bush the shy Mochi hides behind', x0: -24, x1: 24, low: true, life: 'it rustles as you pass and breathes a little' }),
-    ...L.BOULDERS.map((x) => ({ x, name: 'the old boulders (ore)', x0: -30, x1: 26, low: true, life: 'dew glints on the moss; the flower on top sways' })),
+    ...L.BOULDERS.map((x) => ({ x, name: 'the mining rock (ore)', x0: -34, x1: 34, low: true, life: 'its ore glints; grass round its foot' })),
     ...L.FALLEN.map((x) => ({ x, name: 'the fallen cherry bough (wood)', x0: -36, x1: 36, low: true, life: 'its last petals drop off now and then' })),
     ...L.LAMPS.map((x) => ({ x, name: 'a flower lamp', x0: -8, x1: 8, props: [[-5, -70, 5, 0]], life: 'it sways on its stem and glows at dusk' })),
   ];

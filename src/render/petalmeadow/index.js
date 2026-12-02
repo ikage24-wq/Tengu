@@ -27,6 +27,7 @@ let STRETCHES = [];
 let FLOWERS = [];
 let BLADES = [];
 let CATTAILS = [];
+let FLECKS = [];
 let stemPts = [];
 let LKEY = null;
 // a short key of a set of numbers, so a piece painted from them is painted again when they change
@@ -47,11 +48,20 @@ function use(map) {
   for (const [a, b] of cuts) for (let x = a; x < b; x += 650) STRETCHES.push([x, Math.min(b, x + 650)]);
   FLOWERS = makeFlowers();
   BLADES = makeBlades();
+  // flecks of mica in the soil bank, twinkling (the bank is never quite still)
+  FLECKS = [];
+  {
+    const r = rng(616);
+    for (let x = 8; x < WIDTH; x += 11 + r() * 16) if (!(POND && x > POND.lip0 && x < POND.lip1)) FLECKS.push({ x, y: GY + 22 + r() * 56, ph: r() * 7 });
+  }
   CATTAILS = POND ? [[POND.x1 + 6, 46], [POND.x1 + 14, 38], [POND.x2 - 10, 42], [POND.x2 - 2, 34]] : [];
   stemPts = STEM ? Array.from({ length: 25 }, (_, i) => stemAt(i / 24)) : [];
 }
 const isMeadow = (map) => map?.look?.painted === 'petalmeadow';
 
+// (the meadow's ink: a soft warm plum, thin, so small things never read as black-outlined; the standard since
+// 2026-12-02, the player: "too much black outlines and blops, looks low quality")
+const INK = '#8a6a74';
 const BARK = ['#ecd0c0', '#c9a090', '#a87a6c', '#86585a', '#5e3e48'];
 const LEAF = ['#effcdf', '#c4eca4', '#98d888', '#6cbc72', '#4a9058'];
 const STEMC = ['#d8f4c0', '#a6dc8c', '#7cc278', '#58a262', '#3e7a4e'];
@@ -129,19 +139,18 @@ function groundPiece(x0, x1) {
       for (let x = x0 - 40; x <= x1 + 40; x += 40) pts.push([x, GY + 24 + i * 16 + Math.sin(x / 70 + i * 2) * 3]);
       P.band(land, pts, 2.6, rgba(SOIL[0], 0.35));
     }
-    for (let i = 0; i < (x1 - x0) / 45; i++) {
+    for (let i = 0; i < (x1 - x0) / 160; i++) {
       const x = x0 + r() * (x1 - x0);
-      const y = GY + 20 + r() * 56;
-      const rr = 2 + r() * 3.4;
-      P.detail(ell(x, y, rr * 1.4, rr, r() - 0.5), lin(0, y - rr, 0, y + rr, [[0, SOIL[1]], [1, SOIL[3]]]), { alpha: 0.85 });
-      P.detail(ell(x - rr * 0.3, y - rr * 0.5, rr * 0.55, rr * 0.2), rgba(SOIL[0], 0.7));
+      const y = GY + 26 + r() * 46;
+      P.detail(ell(x, y, 2.8, 1.8, r() - 0.5), rgba(SOIL[3], 0.35));
+      P.detail(ell(x - 0.6, y - 0.7, 1.2, 0.5), rgba('#ffffff', 0.35));
     }
     // the grass lip along the top, scalloped, with its shade on the soil below
     const lip = [];
     for (let x = x0 - 4; x <= x1 + 4; x += 7) lip.push([x, GY - 3 - (Math.sin(x * 0.31) > 0.4 ? 2 : 0)]);
     for (let x = x1 + 4; x >= x0 - 4; x -= 9) lip.push([x, GY + 7 + Math.abs(Math.sin(x * 0.17)) * 5]);
     const g = poly(cr(lip, true, 2));
-    P.add(g, lin(0, GY - 5, 0, GY + 12, [[0, GRASS[1]], [0.5, GRASS[2]], [1, GRASS[3]]]), true, { lw: 1.4, lc: GRASS[4] });
+    P.add(g, lin(0, GY - 5, 0, GY + 12, [[0, GRASS[1]], [0.5, GRASS[2]], [1, GRASS[3]]]), true, { lw: 1.1, lc: GRASS[3] });
     P.band(land, [[x0 - 6, GY + 13], [x1 + 6, GY + 13]], 4, rgba(SOIL[3], 0.25));
     // the floor's own marks, flat on the grass
     for (const [bx, kind] of FLOOR_BITS) {
@@ -152,26 +161,33 @@ function groundPiece(x0, x1) {
         for (let k = 0; k < 3; k++) P.detail(ell(cx + Math.cos(k * 2.1) * 2.2, GY + 1 + Math.sin(k * 2.1) * 1, 2.2, 1.4), GRASS[2 + (k % 2)]);
       }
       if (kind === 'stone') {
-        P.add(ell(bx, GY + 2, 14, 4), lin(0, GY - 2, 0, GY + 6, [[0, '#f4eef8'], [1, '#c8b8d6']]), true, { lw: 1, lc: '#9c86b0' });
+        P.detail(ell(bx, GY + 2, 14, 4), lin(0, GY - 2, 0, GY + 6, [[0, '#f4eef8'], [1, '#c8b8d6']]));
         P.detail(ell(bx - 4, GY + 0.5, 5, 1.2), 'rgba(255,255,255,0.7)');
       }
       if (kind === 'path') P.detail(ell(bx, GY + 3, 70, 3.4), rgba('#f6e2c4', 0.85));
     }
-  }, { out: OUT, lw: 1.8 });
+  }, { out: INK, lw: 1.4 });
 }
 // The field flowers (drawn live, drawFlowers): where each stands, its kind and size, fixed once.
 const TULIPS = ['#ff9ec0', '#ffb3a0', '#c9a6ff', '#ffe36b', '#ff8fb0'];
 function makeFlowers() {
   const r = rng(4242);
   const out = [];
-  for (let x = 14; x < WIDTH - 14; x += 13 + r() * 14) {
-    if (POND && x > POND.lip0 - 4 && x < POND.lip1 + 4) continue;
-    if (DOORS.some((d) => d.y === GY && Math.abs(d.x - x) < 52)) continue;
-    const k = r();
-    const s = 0.8 + r() * 0.4;
-    if (k < 0.3) out.push({ x, kind: 'clock', s });
-    else if (k < 0.62) out.push({ x, kind: `tulip${Math.floor(r() * TULIPS.length)}`, s });
-    else if (k < 0.85) out.push({ x, kind: 'daisy', s });
+  for (let x0 = 30; x0 < WIDTH - 30; x0 += 70 + r() * 90) {
+    // (a cluster of 2-4 of one kind mostly, a different one now and then)
+    const n = 2 + Math.floor(r() * 3);
+    const k0 = r();
+    const tulip = Math.floor(r() * TULIPS.length);
+    for (let i = 0; i < n; i++) {
+      const x = x0 + i * (9 + r() * 5);
+      if (POND && x > POND.lip0 - 4 && x < POND.lip1 + 4) continue;
+      if (DOORS.some((d) => d.y === GY && Math.abs(d.x - x) < 52)) continue;
+      const k = r() < 0.8 ? k0 : r();
+      const s = 0.8 + r() * 0.4;
+      if (k < 0.3) out.push({ x, kind: 'clock', s });
+      else if (k < 0.7) out.push({ x, kind: `tulip${tulip}`, s });
+      else out.push({ x, kind: 'daisy', s });
+    }
   }
   return out;
 }
@@ -181,7 +197,7 @@ function flowerPiece(kind) {
     if (kind === 'clock') clock(P, 0, 0, 1);
     else if (kind === 'daisy') daisy(P, 0, 0, 1);
     else tulip(P, 0, 0, TULIPS[+kind.slice(5)], 1);
-  }, { out: OUT, lw: 1.4 });
+  }, { out: INK, lw: 1.1 });
 }
 // How far each flower leans right now: a slow breathing sway of its own, and pushed aside by whoever is walking
 // through it (you, the monsters), springing back after; a dandelion clock's seeds lift as it's brushed and settle back.
@@ -223,7 +239,7 @@ function drawFlowers(ctx, map, cam, width, time) {
 function makeBlades() {
   const r = rng(808);
   const out = [];
-  for (let x = 4; x < WIDTH - 4; x += 7 + r() * 7) if (!(POND && x > POND.lip0 && x < POND.lip1)) out.push([x, 6 + r() * 6, r() < 0.5 ? GRASS[3] : GRASS[2]]);
+  for (let x = 4; x < WIDTH - 4; x += 5 + r() * 5) if (!(POND && x > POND.lip0 && x < POND.lip1)) out.push([x, 6 + r() * 6, r() < 0.5 ? GRASS[3] : GRASS[2]]);
   return out;
 }
 function drawBlades(ctx, map, cam, width, time) {
@@ -291,7 +307,7 @@ function cattailPiece(h) {
     P.stroke(cr([[0, 0], [1, -h * 0.5], [2, -h]], false, 4), STEMC[3], 1.6);
     P.add(ell(2, -h + 5, 2.6, 7), lin(0, -h, 0, -h + 12, [[0, '#a8744a'], [1, '#7a5236']]), true, { lw: 0.8 });
     P.add(ell(-3, -h * 0.45, 6, 1.6, -0.9), LEAF[2], true, { lw: 0.7, lc: LEAF[4] });
-  }, { out: OUT, lw: 1.2 });
+  }, { out: INK, lw: 1 });
 }
 function drawCattails(ctx, time) {
   CATTAILS.forEach(([x, h], i) => at(ctx, cattailPiece(h), x, GY - 6, Math.sin(time * 0.9 + i * 1.7) * 0.05));
@@ -356,7 +372,7 @@ function pondPiece() {
     const [j0, j1] = POND.jetty ?? [POND.x1, POND.x1];
     for (const px of [j0 + 6, j1 - 6]) P.add(rect(px - 3, GY - 8, 6, 34), lin(px - 3, 0, px + 3, 0, [[0, WOOD[2]], [1, WOOD[4]]]), true, { lw: 1.2 });
     for (let x = j0; x < j1; x += 12) P.add(rect(x, GY - 10, 11.4, 6), lin(0, GY - 10, 0, GY - 4, [[0, WOOD[0]], [1, WOOD[2]]]), true, { lw: 1 });
-  }, { out: OUT, lw: 1.8 });
+  }, { out: INK, lw: 1.4 });
 }
 
 // ---------- the cherries ----------
@@ -413,7 +429,7 @@ function cherryPiece(tx) {
     }
     // a few fallen petals round its foot
     for (let i = 0; i < 14; i++) P.detail(ell(tx + (r() - 0.5) * 140, GY + 1 + r() * 3, 2.6, 1.3, r()), i % 3 ? PETAL[1] : PETAL[2]);
-  }, { out: OUT, lw: 1.8 });
+  }, { out: INK, lw: 1.4 });
 }
 
 // A young cherry holding up a bough of its own: a slim trunk from the floor under it, splitting into the bough.
@@ -430,7 +446,7 @@ function youngCherryPiece(b, floor) {
     P.band(bough, [[x0, by + 2], [x1, by + 2]], 2, rgba(BARK[0], 0.8));
     for (let x = x0 + 4; x < x1; x += 9) P.detail(ell(x, by + 0.5, 6, 2.4), GRASS[(x / 9) % 2 ? 2 : 1]);
     for (const fx of [x0 + 14, cx + 10, x1 - 14]) for (let k = 0; k < 3; k++) P.add(ell(fx + k * 5 - 5, by - 3 - (k % 2) * 2, 4.4, 3.4), [PETAL[1], PETAL[2], PETAL[1]][k], true, { lw: 0.9, lc: PETAL[4] });
-  }, { out: OUT, lw: 1.8 });
+  }, { out: INK, lw: 1.4 });
 }
 // the floor under a point: the highest ledge below it, or the ground
 function floorUnder(map, x, y) {
@@ -457,7 +473,7 @@ function stemPiece() {
     P.add(poly(cr([[px - 17, py - 7], [px + 17, py - 9], [px + 18, py + 7], [px - 16, py + 9]], true, 3)), lin(0, py - 8, 0, py + 8, [[0, '#ffeedc'], [1, '#f2d2b6']]), true, { lw: 1.4 });
     P.add(rect(px - 6, py - 5, 12, 10), '#f8dcc4', true, { lw: 0.8, lc: '#d8b090' });
     for (const dx of [-12, -9, 9, 12]) P.detail(ell(px + dx, py, 0.7, 0.7), '#d8b090');
-  }, { out: OUT, lw: 2 });
+  }, { out: INK, lw: 1.6 });
 }
 // A leaf, the ledge: [x0, x1, y] its flat top; it grows from the stem on its near side, its tip curling up past the end.
 function leafPiece([x0, x1, y]) {
@@ -480,7 +496,7 @@ function leafPiece([x0, x1, y]) {
       P.stroke([[vx, y + 8], [vx + (west ? -12 : 12), y + 18]], rgba(LEAF[4], 0.25), 1, { clip: leaf });
     }
     P.band(leaf, [[x0 + 6, y + 1.5], [x1 - 6, y + 1.5]], 2.2, rgba(LEAF[0], 0.85));
-  }, { out: OUT, lw: 2 });
+  }, { out: INK, lw: 1.6 });
 }
 // The stake beside it: a long garden cane, string tied round it and the stem at three heights.
 function stakePiece() {
@@ -496,7 +512,7 @@ function stakePiece() {
       for (const kx of [sx, x]) P.add(ell(kx, y, 3.2, 2.4), '#fbf3e0', true, { lw: 0.8 });
       P.stroke([[sx + 1, y + 1], [sx - 2, y + 9]], '#fbf3e0', 1.4);
     }
-  }, { out: OUT, lw: 1.6 });
+  }, { out: INK, lw: 1.3 });
 }
 // The head, painted round its middle (0, 0): fourteen big petals round a sunny middle with its sleeping face.
 function headPiece(awake) {
@@ -538,7 +554,7 @@ function headPiece(awake) {
       P.add(ell(0, 16, 5, 4), '#e07a6a', true, { lw: 1.4 });
     }
     for (const s of [-1, 1]) P.detail(ell(s * 36, 12, 9, 5), rgba('#ff8aa0', 0.45));
-  }, { out: OUT, lw: 2 });
+  }, { out: INK, lw: 1.6 });
 }
 // The hive hanging under the big east leaf on a twist of stalk.
 function hivePiece() {
@@ -554,7 +570,7 @@ function hivePiece() {
     }
     P.add(ell(x, bottom - 22, 7, 6), '#6a3a2a', true, { lw: 1.2 });
     P.detail(ell(x + 9, bottom - 8, 4, 5), rgba(GOLD[2], 0.85));
-  }, { out: OUT, lw: 1.8 });
+  }, { out: INK, lw: 1.4 });
 }
 
 // ---------- gates, lamps, climbs, the bush ----------
@@ -595,7 +611,7 @@ function gatePiece(d) {
       P.add(poly(cr([[-34, -70], [34, -70], [30, -78], [0, -82], [-30, -78]], true, 3)), lin(0, -82, 0, -70, [[0, '#d8c8f0'], [1, '#9a80c0']]), true, { lw: 1.6 });
       P.add(poly([[-12, -96], [12, -96], [16, -84], [-16, -84]]), lin(0, -96, 0, -84, [[0, '#fff6dc'], [1, '#f2dca0']]), true, { lw: 1.2 });
     }
-  }, { out: OUT, lw: 1.8 });
+  }, { out: INK, lw: 1.4 });
 }
 const CHIMES = [-16, -8, 0, 8, 16];
 function lampPiece() {
@@ -603,7 +619,7 @@ function lampPiece() {
     P.stroke(cr([[0, 2], [1, -30], [0, -62]], false, 4), STEMC[3], 3);
     for (const s of [-1, 1]) P.add(ell(s * 6, -16, 7, 2.6, s * -0.5), LEAF[2], true, { lw: 0.9, lc: LEAF[4] });
     P.add(poly(cr([[-9, -60], [-10, -76], [-4, -72], [0, -80], [4, -72], [10, -76], [9, -60], [0, -56]], true, 3)), lin(-9, 0, 9, 0, [[0, '#fff8e0'], [0.6, '#ffe6a0'], [1, '#f6c470']]), true, { lw: 1.4 });
-  }, { out: OUT, lw: 1.6 });
+  }, { out: INK, lw: 1.3 });
 }
 function vinePiece([x, top, bottom]) {
   return piece(`pm:vine:${x}:${top}`, [x - 14, top - 4, x + 14, bottom + 4], (P) => {
@@ -616,7 +632,7 @@ function vinePiece([x, top, bottom]) {
       P.add(ell(x + s * 6, y, 5.4, 2.6, s * 0.5), lin(0, y - 3, 0, y + 3, [[0, LEAF[1]], [1, LEAF[3]]]), true, { lw: 0.8, lc: LEAF[4] });
     }
     for (let y = top + 30; y < bottom; y += 60) flower(P, x + 3, y, 1.8, PETAL[2]);
-  }, { out: OUT, lw: 1.4 });
+  }, { out: INK, lw: 1.1 });
 }
 function ladderPiece([x, top, bottom]) {
   return piece(`pm:ladder:${x}:${top}`, [x - 14, top - 6, x + 14, bottom + 4], (P) => {
@@ -625,7 +641,7 @@ function ladderPiece([x, top, bottom]) {
       P.add(rect(x - 9, y - 1.6, 18, 3.4), WOOD[1], true, { lw: 1 });
       for (const s of [-1, 1]) P.stroke([[x + s * 7.5 - 2, y - 2], [x + s * 7.5 + 2, y + 2]], '#e8d8b0', 1.2);
     }
-  }, { out: OUT, lw: 1.4 });
+  }, { out: INK, lw: 1.1 });
 }
 // The old mossy boulders by the gate (where the ore is dug) and a bough fallen from the west cherry (where wood is
 // gathered): the gathering spots' own places (layout.js SOURCES).
@@ -637,7 +653,7 @@ function bouldersPiece() {
       P.detail(ell(x - rx * 0.3, y - ry * 0.4, rx * 0.4, ry * 0.2), rgba('#ffffff', 0.6), { clip: b });
       P.detail(ell(x + rx * 0.1, y - ry * 0.85, rx * 0.7, ry * 0.3), rgba(GRASS[2], 0.9), { clip: b });
     }
-  }, { out: OUT, lw: 1.4 });
+  }, { out: INK, lw: 1.1 });
 }
 function fallenBoughPiece() {
   return piece('pm:fallen', [-40, -18, 40, 4], (P) => {
@@ -646,14 +662,14 @@ function fallenBoughPiece() {
     P.add(ell(-36, -4, 3, 4), BARK[0], true, { lw: 1 });
     P.stroke(cr([[10, -8], [16, -16], [22, -18]], false, 3), BARK[3], 2);
     for (const [x, y] of [[-20, -11], [-6, -12], [8, -10], [22, -19], [28, -8]]) P.add(ell(x, y, 3.6, 2.8), PETAL[2], true, { lw: 0.8, lc: PETAL[4] });
-  }, { out: OUT, lw: 1.4 });
+  }, { out: INK, lw: 1.1 });
 }
 function bushPiece() {
   return piece('pm:bush', [-34, -46, 34, 4], (P) => {
     const masses = [[-14, -16, 18, 15], [14, -17, 18, 15], [0, -30, 18, 15]];
     for (const [cx, cy, rx, ry] of masses) P.add(scallop(cx, cy, rx, ry, 6, cx + 50), lin(0, cy - ry, 0, cy + ry, [[0, GRASS[1]], [1, GRASS[3]]]), true, { lw: 1.6, lc: GRASS[4] });
     for (const [x, y] of [[-16, -22], [8, -34], [18, -16], [-4, -12]]) flower(P, x, y, 2.2, PETAL[2]);
-  }, { out: OUT, lw: 1.6 });
+  }, { out: INK, lw: 1.3 });
 }
 
 // ---------- the peeks through the doorways ----------
@@ -1104,17 +1120,8 @@ export function drawPetalGround(ctx, map, cam, width, time) {
   // the lamps, the bush, the climbs
   for (const [i, x] of LAMPS.entries()) if (vis(cam, width, x - 20, x + 20)) at(ctx, lampPiece(), x, groundY(x), Math.sin(time * 0.8 + i * 2) * 0.03);
   if (PLACES.bush != null && vis(cam, width, PLACES.bush - 40, PLACES.bush + 40)) drawBush(ctx, map, time);
-  // each ore spot's old boulders, each wood spot's fallen cherry bough (drawn where the spot is: move the spot, its
-  // place comes along)
-  for (const bx of BOULDERS) if (vis(cam, width, bx - 40, bx + 40)) {
-    at(ctx, bouldersPiece(), bx, GY + 1);
-    // the little flower growing on top, swaying; dew glinting on the moss
-    at(ctx, flowerPiece('daisy'), bx + 2, GY - 29, Math.sin(time * 1.2 + bx) * 0.12, 0.8);
-    for (const [k, dx, dy] of [[0, -16, -20], [1, 12, -16]]) {
-      const u = ((time * 0.5 + k * 0.9) % 2.4) / 0.5;
-      if (u < 1) glow(ctx, bx + dx, GY + dy, 4, '#ffffff', 0.9 * Math.sin(u * Math.PI));
-    }
-  }
+  // each wood spot's fallen cherry bough (drawn where the spot is: move the spot, its place comes along). (An ore spot
+  // is its own painted mining rock, render/orespot.js: no second rock under it.)
   for (const fx of FALLEN) if (vis(cam, width, fx - 40, fx + 40)) {
     at(ctx, fallenBoughPiece(), fx, GY + 1);
     // now and then one of its last petals lets go and tumbles into the grass
@@ -1142,6 +1149,15 @@ export function drawPetalGround(ctx, map, cam, width, time) {
   }
   drawBlades(ctx, map, cam, width, time);
   drawFlowers(ctx, map, cam, width, time);
+  for (const f of FLECKS) {
+    if (!vis(cam, width, f.x - 4, f.x + 4)) continue;
+    const u = ((time * 0.45 + f.ph) % 2.2) / 0.6;
+    if (u > 1) continue;
+    const a = Math.sin(u * Math.PI);
+    ctx.fillStyle = `rgba(255,250,235,${0.9 * a})`;
+    ctx.fillRect(f.x - 0.6, f.y - 2.4 * a, 1.2, 4.8 * a);
+    ctx.fillRect(f.x - 2.4 * a, f.y - 0.6, 4.8 * a, 1.2);
+  }
   ctx.restore();
 }
 // A vine hangs from its top with a slow small sway of its own, swinging more while someone climbs it (and, with the

@@ -14,7 +14,8 @@ import { groundLine, ropeFor } from '../src/data/climb.js';
 import { navOf, forgetNav } from '../src/world/nav.js';
 import { LAYOUT_CHECKS, layoutFindings, reachOf } from '../tools/studio/core/layoutchecks.js';
 
-const KEYS = new Set(['width', 'height', 'groundY', 'terrain', 'platforms', 'ropes', 'portals', 'spawns', 'nodes', 'springs', 'lamps']);
+// (what the studio's Layout tool may save: tools/studio/plugins/layout.js KEYS; the World maker's place on the island and region too)
+const KEYS = new Set(['width', 'height', 'groundY', 'terrain', 'platforms', 'ropes', 'portals', 'spawns', 'nodes', 'springs', 'lamps', 'scenery', 'farView', 'water', 'objects', 'storySpots', 'npcs', 'amb', 'perSpawn', 'gadgets', 'rules', 'world', 'region']);
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'layouts');
 // A small test map: ground at 400, a door at the left.
 const tiny = (o = {}) => ({ id: 'zz-tiny', width: 1000, height: 480, groundY: 400, platforms: [], ropes: [], portals: [{ id: 'a', x: 60, y: 400, to: 'sprout' }], spawns: [], nodes: [], springs: [], ...o });

@@ -20,6 +20,7 @@ import { KINDS } from '../data/gathering.js';
 import { ITEMS } from '../data/items.js';
 import { itemIcon } from './icons.js';
 import { spotHit, lifePose } from './life.js';
+import { drawOre } from './orespot.js';
 
 const TAU = Math.PI * 2;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -375,72 +376,7 @@ function beeArt(wing) {
 
 // ---------- Ore ----------
 
-// A rock mound in the world's lavender stone, its seams of ore in the tier's own metal:
-// copper nuggets, iron in dark blue seams with rust, silver in bright bands, mithril as teal crystal.
-// A gem-bearing rock shows a faceted gem. Mined, it's a broken stump that fills back in.
-const ORES = [
-  { stone: '#c8b4c8', ore: '#f0a070', style: 'nugget' },
-  { stone: '#b4aac4', ore: '#8e9cc0', rust: '#d88a64', style: 'seam' },
-  { stone: '#aca4c8', ore: '#eef4ff', style: 'band' },
-  { stone: '#a49ac4', ore: '#7ff0e4', style: 'crystal' },
-];
-function rockArt(tier, stage, gem) {
-  const o = ORES[tier - 1];
-  return big(`spot|rock|${tier}|${stage}|${gem}`, 36, 26, 1.35, () => {
-    const s = ramp(o.stone);
-    const m = ramp(o.ore);
-    const cx = 18;
-    const gy = 25;
-    const k = [0.5, 0.7, 0.85, 1][stage];
-    const out = [];
-    // The mound: three lumps with lit top-left planes and a deep base.
-    const lump = (x, y, rx, ry) => [T([[x - rx, y + ry * 0.8], [x - rx * 0.9, y - ry * 0.3], [x - rx * 0.45, y - ry], [x + rx * 0.4, y - ry * 0.95], [x + rx, y - ry * 0.1], [x + rx * 0.95, y + ry * 0.8]], s.base),
-      F(T([[x - rx * 0.8, y - ry * 0.2], [x - rx * 0.4, y - ry * 0.85], [x + rx * 0.2, y - ry * 0.85], [x - rx * 0.1, y - ry * 0.3]], s.hi)),
-      F(T([[x + rx * 0.3, y - ry * 0.5], [x + rx, y - ry * 0.05], [x + rx * 0.95, y + ry * 0.8], [x + rx * 0.2, y + ry * 0.8]], s.sh))];
-    out.push(...lump(cx + 6, gy - 5 * k, 8 * k + 1, 6 * k), ...lump(cx - 6, gy - 5 * k, 8 * k + 1, 5.4 * k), ...lump(cx, gy - 9 * k, 9 * k + 1, 8 * k));
-    out.push(F(R(cx - 15 * k, gy - 1.2, 30 * k, 1.4, s.deep)));
-    if (stage === 0) {
-      // Broken: a jagged fresh face and a crack.
-      out.push(F(T([[cx - 4, gy - 8], [cx - 1, gy - 10], [cx + 3, gy - 8.6], [cx + 1, gy - 6.4], [cx - 2.4, gy - 6]], s.hi)), F(T([[cx - 2, gy - 6], [cx, gy - 3.6], [cx + 1.6, gy - 5.2], [cx + 0.6, gy - 3]], s.deep)));
-      for (const [dx, dy] of [[-12, -1], [11, -1.4], [14, -0.8]]) out.push(E(cx + dx, gy + dy, 1.6, 1.1, s.sh));
-      return out;
-    }
-    const vis = stage / 3;
-    let seamFull = () => {};
-    if (o.style === 'nugget') {
-      for (const [dx, dy, r] of [[-5, -10, 2.2], [3, -13, 1.8], [7, -7, 2], [-9, -5, 1.6], [0, -6, 1.4]].slice(0, Math.ceil(5 * vis))) {
-        out.push(E(cx + dx * k, gy + dy * k, r, r * 0.8, m.base), F(E(cx + dx * k + r * 0.3, gy + dy * k + r * 0.25, r * 0.6, r * 0.5, m.sh)), F(E(cx + dx * k - r * 0.35, gy + dy * k - r * 0.3, r * 0.4, r * 0.3, m.hi)));
-      }
-    } else if (o.style === 'seam') {
-      const seam = (pts, w) => out.push(T([...pts.map(([x, y]) => [cx + x * k, gy + y * k - w]), ...pts.slice().reverse().map(([x, y]) => [cx + x * k, gy + y * k + w])], m.sh), F(T([...pts.map(([x, y]) => [cx + x * k, gy + y * k - w]), ...pts.slice().reverse().map(([x, y]) => [cx + x * k, gy + y * k - w * 0.2])], m.base)));
-      seam([[-11, -5], [-6, -9], [-1, -8], [4, -12]], 1.1 * vis + 0.3);
-      if (stage >= 2) seam([[2, -5], [7, -7], [11, -5]], 0.9);
-      seamFull = () => seam([[-9, -12], [-4, -14], [2, -15.5]], 1.3);
-      for (const [dx, dy] of [[-6, -8], [6, -6.6]].slice(0, stage)) out.push(F(E(cx + dx * k, gy + dy * k, 1, 0.8, o.rust)));
-    } else if (o.style === 'band') {
-      for (const [y0, y1, w] of [[-12, -9, 1.3], [-6, -4, 1]].slice(0, stage >= 2 ? 2 : 1)) {
-        out.push(T([[cx - 8 * k, gy + y0 * k], [cx + 1 * k, gy + (y0 - 2) * k], [cx + 9 * k, gy + (y1 - 1) * k], [cx + 9 * k, gy + (y1 + w) * k], [cx + 1 * k, gy + (y0 - 2 + w * 1.6) * k], [cx - 8 * k, gy + (y0 + w * 1.4) * k]], m.base));
-        out.push(F(R(cx - 5 * k, gy + (y0 - 0.6) * k, 5 * k, 0.6, '#ffffff')));
-      }
-    } else {
-      const mr = ramp(o.ore);
-      for (const [dx, w, hgt, lean] of [[-4, 3.6, 9, -1.6], [1, 4.4, 12, 0.6], [6, 3.2, 8, 2]].slice(0, stage)) out.push(...crystal(cx + dx * k, w, gy - 8 * k - hgt * 0.4, gy - 8 * k - hgt, gy - 7 * k, mr, lean));
-    }
-    // Fully grown back, the ore swells out of the rock: a fat extra vein and a bright glint over it,
-    // so a ready rock reads apart from one still filling in.
-    if (stage === 3) {
-      if (o.style === 'seam') seamFull();
-      else if (o.style === 'band') out.push(T([[cx - 6 * k, gy - 1 * k], [cx + 7 * k, gy - 3 * k], [cx + 7 * k, gy - 1.6 * k], [cx - 6 * k, gy + 0.4 * k]], m.base));
-      else if (o.style === 'nugget') out.push(E(cx + 10 * k, gy - 11 * k, 2.6, 2.1, m.base), F(E(cx + 9.3 * k, gy - 11.7 * k, 1, 0.8, m.hi)));
-      out.push(...sparkleShape(cx + 3 * k, gy - 17.5 * k, 2.6, '#ffffff'), ...sparkleShape(cx - 8 * k, gy - 11 * k, 1.5, m.hi));
-    }
-    if (gem && stage === 3) {
-      const gr = ramp(gem);
-      out.push(...crystal(cx + 10 * k, 3, gy - 11 * k, gy - 15 * k, gy - 8 * k, gr, 1.2));
-    }
-    return out;
-  });
-}
+// (Ore spots are painted by render/orespot.js: the mining rock, the standard since 2026-12-02.)
 
 // ---------- Wood ----------
 
@@ -682,14 +618,15 @@ const DRAW = {
   },
   ore(ctx, x, y, s) {
     const dx = s.jolt * 1.2;
-    staged(ctx, s.g, (st, al) => placeA(ctx, rockArt(s.tier, st, st === 3 ? s.gem : null), x + dx, y + 1, al));
+    // (the painted mining rock, render/orespot.js: the standard for every ore spot since 2026-12-02)
+    staged(ctx, s.g, (st, al) => drawOre(ctx, s.tier, st, st === 3 ? s.gem : null, x + dx, y + 1, al));
     if (!s.ready) return;
     // The metal glints in three steps along a vein, each on its own beat.
     const c = { 1: '#ffe0c4', 2: '#eef2ff', 3: '#ffffff', 4: '#c8fffa' }[s.tier];
-    twinkle(ctx, x - 7, y - 15, s.time, s.wx, c, 0.9, 2.4);
-    twinkle(ctx, x + 4, y - 19, s.time + 0.25, s.wx, c, 0.7, 2.4);
-    if (s.tier >= 3) twinkle(ctx, x + 9, y - 11, s.time + 1.1, s.wx + 5, c, 0.8, 3);
-    if (s.gem) twinkle(ctx, x + 13.5, y - 20, s.time + 0.6, s.wx + 9, s.gem, 1.1, 1.9);
+    twinkle(ctx, x - 3, y - 20, s.time, s.wx, c, 0.9, 2.4);
+    twinkle(ctx, x + 9, y - 28, s.time + 0.25, s.wx, c, 0.7, 2.4);
+    if (s.tier >= 3) twinkle(ctx, x - 14, y - 10, s.time + 1.1, s.wx + 5, c, 0.8, 3);
+    if (s.gem) twinkle(ctx, x + 24, y - 22, s.time + 0.6, s.wx + 9, s.gem, 1.1, 1.9);
   },
   wood(ctx, x, y, s) {
     // The tree shudders at each chop, its crown swaying in the wind a beat after the trunk.

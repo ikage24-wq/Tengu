@@ -93,6 +93,11 @@ file serves that.
      game has it), like tests/sproutvillage.test.js.
   3. *Painted once, in the place's own style,* with the bosses' kit (render/sproutvillage/ is the model): working
      pieces repainted but keeping their life; the floor varied (mats, ruts, puddles, flowers), flat on the ground.
+     Quality, not busyness (2026-12-02, the player on Clover Hills: "too much black outlines and blops, looks low
+     quality"): no rows of identical ovals or dots (stone edgings, clover dots, scattered pebbles); small detail is
+     painted without an outline (strokes, soft shades); outlines in the thing's own darker colour, thin, never the
+     same dark ink on everything; grass as blades, not flat ovals; fewer, better-made things in clusters with room.
+     Every ore spot is the painted mining rock (render/orespot.js, the standard): never a second rock painted under it.
   4. *Alive, measured* (the player, 2026-12-02, after Petal Meadow shipped nearly still: "i told u clearly to add life,
      why did rules and check ignore it". The step was there but nothing measured it, so my self-check skipped it).
      Every thing in layout.js says how it lives (`life`: what moves on it, what it does as you come) and the art
@@ -118,6 +123,10 @@ file serves that.
      many as fit 48 px apart (the rest move to the nearest floor with room), monsters give each other room, a
      favourite spot draws only those near it, two at a time; tests/habits.test.js runs every field for three minutes
      and fails on any heap. Keep the map's monster count per screen at least what it was (a wider map gets more spots).
+     A remade field map spawns by the field rule from its own floors (`spawnRule`, data/climb.js lay(): every floor you
+     can fight on gets monsters, all clear of doors, spots and ropes), never a hand-placed list (2026-12-02, Clover
+     Hills: "fix spawn rules in this map, spawn field monsters ... it's the whole map"). And the painted floor covers
+     every bit of walkable floor: no walking off the painting into solid earth.
   5. *Every state:* day and night, before and after its story beat, every scene restaged and played from its start.
   6. *Before the player sees it, the self-check* (each line is a bug the player had to send for Sprout; finding them
      is my job, not theirs): the crowding and grounded checks and the map's sync test pass (nothing overlapping,
