@@ -98,6 +98,15 @@ file serves that.
      painted without an outline (strokes, soft shades); outlines in the thing's own darker colour, thin, never the
      same dark ink on everything; grass as blades, not flat ovals; fewer, better-made things in clusters with room.
      Every ore spot is the painted mining rock (render/orespot.js, the standard): never a second rock painted under it.
+     Lettering with soul (2026-12-02, the player: "the text font looks horrible and soulless"): every sign, name
+     board and tag a painted map draws uses a lettering style (render/lettering.js: a designed font the game loads,
+     its own colours, outline and board, chosen for what it is and whose it is), never the UI's plain Nunito;
+     tests/lettering.test.js holds it. And whatever floats (a ship, a lighthouse on its breakwater) has water under it.
+     Solid where you stand, seamless where things meet (2026-12-02, Pastel Harbor: the far town showed through the
+     galleon under her rail; the quay wall stopped in a hard cut at the bay): anything you stand on in a painting has
+     solid painting right under it (a ship's bulwark above her deck, a gallery's floor), and every place the ground
+     changes kind (street to boardwalk, wall to water) gets a joint painted over it (a pier-head, a corner stone, a
+     step), never a straight cut. The map's sync test holds both (tests/harbor.test.js).
   4. *Alive, measured* (the player, 2026-12-02, after Petal Meadow shipped nearly still: "i told u clearly to add life,
      why did rules and check ignore it". The step was there but nothing measured it, so my self-check skipped it).
      Every thing in layout.js says how it lives (`life`: what moves on it, what it does as you come) and the art

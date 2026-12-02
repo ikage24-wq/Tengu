@@ -1255,7 +1255,7 @@ function drawHead(ctx, time, wind, map) {
       const zy = HEAD.y - 50 - u * 70;
       ctx.save();
       ctx.globalAlpha = Math.sin(u * Math.PI) * 0.85;
-      ctx.font = `700 ${10 + u * 8}px Mali, Nunito, sans-serif`;
+      ctx.font = `italic 700 ${11 + u * 8}px "Cormorant Garamond", Georgia, serif`;
       ctx.fillStyle = PETAL[3];
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2.5;

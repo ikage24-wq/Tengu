@@ -63,8 +63,34 @@ export const TOWNSFOLK = {
       lines: ['No! Really?', 'Ooh, tell me more.', 'I saw shadows on the rooftops...'] },
     { id: 'hb-sneak', name: '???', kind: 'kid', seed: 94, look: { outfitColor: '#5a5878', hairColor: '#3b3650' },
       act: { type: 'stroll', a: 1320, b: 1900, speed: 34, pause: 2.5 }, lines: ['...', 'Nothing to see here.'], greet: ['Wasn\'t me!', 'Shh!'] },
-    { id: 'hb-cat', kind: 'cat', seed: 7, act: { type: 'nap', x: 2546, y: 272 } },
-    { id: 'hb-cat2', kind: 'cat', seed: 4, act: { type: 'stroll', a: 1980, b: 2380, speed: 20, pause: 5 } },
+    { id: 'hb-cat', kind: 'cat', seed: 7, act: { type: 'nap', x: 2990, y: 320 } },
+    { id: 'hb-cat2', kind: 'cat', seed: 4, act: { type: 'stroll', a: 1960, b: 2400, speed: 20, pause: 5 } },
+    // The honest harbour’s shady regulars (2026-12-02, the player: "add funny shady inhabitants that fit"):
+    // Squint the lookout up on the warehouse roof, who never spots anything right.
+    { id: 'hb-squint', name: 'Squint', kind: 'kid', seed: 41, look: { outfitColor: '#5a5878', hairColor: '#ffb070' }, act: { type: 'chat', x: 2930, y: 320, facing: -1, face: 'judging' },
+      lines: ['All clear! ...I think.', 'Ship ahoy! ...no, a seagull.', 'Nobody’s coming. Definitely. Probably.', 'I see everything. Except my lunch. Where’s my lunch?'], greet: ['You didn’t see me up here.', 'Lookout on duty! Shh.'] },
+    // Slick, opening his long coat to whoever passes: everything in it is "genuine".
+    { id: 'hb-slick', name: 'Slick', kind: 'person', seed: 57, look: { outfitColor: '#6a5a7a', hairColor: '#2a2230' }, when: [6, 19], act: { type: 'gag', a: 2560, b: 2630, speed: 14, pause: 6, moves: [['vscheme', 'scheme', 3], ['vpoint', 'smug', 2.2], ['vswirl', 'smug', 1.8]] },
+      lines: ['Psst. Wanna buy a watch? It’s a spoon. Tells time if you believe.', 'Genuine pirate gold. Chocolate inside. Still counts.', 'No refunds, no receipts, no questions.', 'Map to buried treasure! ...Under the fountain. Bring a spade. Don’t tell Rook.'], greet: ['Psst! Over here!', 'Friend! Have I got a deal for you.'] },
+    // Earnest and Verity, two thieves on the boardwalk loudly agreeing how honest they are.
+    { id: 'hb-earnest', name: 'Earnest', kind: 'person', seed: 63, look: { outfitColor: '#3a3a5a' }, act: { type: 'chat', x: 2060, facing: 1, face: 'smug' },
+      lines: ['What a fine day to NOT steal anything!', 'Is that the captain? ACT NATURAL.', 'I have never once stolen a ship. This week.'], greet: ['Good day, honest citizen!'] },
+    { id: 'hb-verity', name: 'Verity', kind: 'person', seed: 74, look: { outfitColor: '#7a3a5a' }, act: { type: 'chat', x: 2104, facing: -1, offset: 3, face: 'smug' },
+      lines: ['Indeed! I, too, have stolen NOTHING.', 'My pockets? Full of honesty.', 'Whistle. Casually. Like honest folk.'], greet: ['Nothing to see! Nothing to take! I mean...'] },
+    // Dabs, up on the galleon’s main deck, repainting her name. Again.
+    { id: 'hb-dabs', name: 'Dabs', kind: 'person', seed: 88, look: { outfitColor: '#fff2e0', hairColor: '#c86a4a' }, when: [6, 19], act: { type: 'gag', a: 2140, b: 2290, y: 392, speed: 16, pause: 5, moves: [['vfluster', 'fluster', 2.4], ['vscheme', 'scheme', 2.6]] },
+      lines: ['Third name this week.', 'How do you spell honest? One H? Two?', 'THE HONEST MAIDEN. Or was it MAIDON...', 'Nobody look at the old name. It’s wet.'], greet: ['Mind the paint!', 'Ahoy! Don’t touch the H.'] },
+    // After dark Slick moves his business to the night market on the galleon's deck (render/harbor/ paints its stall).
+    { id: 'hb-slick-night', name: 'Slick', kind: 'person', seed: 57, look: { outfitColor: '#6a5a7a', hairColor: '#2a2230' }, when: [19, 6], act: { type: 'gag', a: 2196, b: 2206, y: 392, speed: 6, pause: 7, faceTo: 1, moves: [['vscheme', 'scheme', 3], ['vohoho', 'ohoho', 2.2]] },
+      lines: ['Psst. The night market’s open. Everything’s legal. Mostly.', 'Moonlight special: two spoons for the price of three.', 'Treasure maps! Freshly drawn! I mean, ancient.', 'Chocolate doubloons. Melt in your hand, not your purse.'], greet: ['Welcome, night owl!', 'Keep your voice down. It’s a very legal market.'] },
+    // Gristle, mending nets at the rack: forty years at sea, one boot.
+    { id: 'hb-gristle', name: 'Old Gristle', kind: 'person', seed: 31, look: { outfitColor: '#8a9ab0', hairColor: '#e8e4f0' }, act: { type: 'chat', x: 3080, facing: 1, face: 'tired' },
+      lines: ['Forty years at sea. Caught one boot.', 'That boot’s still my finest catch.', 'Don’t touch the nets. They know things.', 'In my day the krakens were bigger. And politer.'], greet: ['Arr.', 'Mind the hooks, sprog.'] },
+    // Morty, the warehouse’s guard, dozing by its doors (it’s definitely empty, so why guard it?).
+    { id: 'hb-morty', name: 'Morty', kind: 'person', seed: 52, look: { outfitColor: '#a8b8d8' }, act: { type: 'gag', a: 2848, b: 2860, speed: 6, pause: 9, moves: [['emsleepy', 'sleepy', 7], ['vfluster', 'fluster', 1.6]] },
+      lines: ['Zzz... nothing in there... zzz...', 'WHA- I mean, it’s EMPTY. Move along.', 'Definitely empty. I checked. I think.'], greet: ['Halt! ...Hello.'] },
+    // Bilge, the docks' scruffy dog, trotting after whoever smells of fish.
+    { id: 'hb-bilge', name: 'Bilge', kind: 'dog', seed: 9, act: { type: 'stroll', a: 3020, b: 3480, speed: 30, pause: 3 } },
     // Putting up WANTED posters of herself. Nobody takes them down; people keep framing them.
     MALVINA({ id: 'hb-malvina', when: [6, 10], act: { type: 'gag', a: 1215, b: 1320, moves: [['vpoint', 'scheme', 2], ['vohoho', 'ohoho', 2.2], ['vstomp', 'tantrum', 2.2]] },
       lines: ['WANTED: Malvina Grimsworth. Extremely dangerous. ...Is my hair nice in this drawing?', 'Have you seen this terrible villain? It\'s me. I\'m the terrible villain.', 'Someone FRAMED my wanted poster. In a nice frame. With a little bow.', 'Ohohoho! Pastel Harbor shall tremble! ...Is that crêpe stand open?'],

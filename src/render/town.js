@@ -5,6 +5,7 @@
 
 import { drawPetalStreet } from './petalmeadow/index.js';
 import { drawCloverStreet } from './cloverhills/index.js';
+import { drawHarborStreet } from './harbor/index.js';
 import { advSkin, tagLayout, drawNameTag, motif } from '../ui/talkskin.js';
 import { drawSweetHouse } from './sweethouses.js';
 import { drawIslandPiece } from './island.js';
@@ -490,6 +491,8 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   }
   // Sprout Village paints its own buildings, stove, fountain and machine (render/sproutvillage/).
   if (drawSproutStreet(ctx, map, cam, width, time, hero)) return;
+  // Pastel Harbor paints its own buildings, stove, bench and machine (render/harbor/).
+  if (drawHarborStreet(ctx, map, cam, width, time, hero)) return;
   const ground = (wx) => snap(groundAt(map, wx) - cam.y);
   // Lantern Lagoon: the water under the boardwalk, the surf, the point's rock (render/lagoon.js).
   if (map.lagoon) drawLagoonGround(ctx, map, cam, width, 360, time);

@@ -36,7 +36,8 @@ test('residents stand on level ground, and pets on ledges sit on a real ledge', 
     const surfaces = surfacesOf(map);
     for (const p of folk) {
       if (p.act.y != null) {
-        assert.ok(surfaces.some((s) => !s.ground && p.act.x >= s.x1 && p.act.x <= s.x2 && s.y === p.act.y), `${p.id} on a ledge at (${p.act.x}, ${p.act.y})`);
+        // (a spot up there, or both ends of a walk along it: a painter pacing a ship's deck)
+        for (const x of p.act.x != null ? [p.act.x] : [p.act.a, p.act.b]) assert.ok(surfaces.some((s) => !s.ground && x >= s.x1 && x <= s.x2 && s.y === p.act.y), `${p.id} on a ledge at (${x}, ${p.act.y})`);
         continue;
       }
       // Standing spots, and both ends of a walk, are flat (no one hovers off a slope).

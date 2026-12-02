@@ -283,66 +283,86 @@ export const MAPS = {
 
 
 
-  // Pastel Harbor (rebuilt 2026-11-03): the thieves' home port at dusk, round one landmark, a great
-  // pastel galleon moored at the docks with its sails furled (no wind to sail by). Left to right:
-  // the Fish Market (Marlo's cart and a fish stall among tall canal houses); Harbor Square, a
-  // gentle step up, with the fountain, the Harbor Office, the Party Board, the stove and the craft
-  // workshop; Dancers' Alley under washing lines (Vex's Wind Dance Hall, and the warehouse you can climb); then
-  // the Docks: a boardwalk pier with rowboats (fishing off its end) and the galleon, whose stern
-  // deck, main deck and crow's nest you can climb, up its gangway ladder.
+  // Pastel Harbor (remade from scratch 2026-12-02, docs/remakes/pastel-harbor.md, the player's pick "B, Thieves'
+  // Honest Harbour"): painted like Sprout Village (render/harbor/, `painted: 'harbor'`), 3600 wide, at dusk. A thieves'
+  // port trying very hard to look honest. West to east: the town gate from Clover Hills; the Fish Market (canal houses,
+  // the fish stall with "NOT STOLEN" tags, Marlo's cart); Harbor Square (the clock tower with a padlock on it, the
+  // Harbor Office, the fountain, a bench chained to the street, Posy's board, the stove, the workshop); the Galleon Bay
+  // in the middle of town, a boardwalk over the water with the great galleon moored behind it, freshly renamed "THE
+  // HONEST MAIDEN" (her decks and crow's nest to climb, the capsule machine, the fishing jetty); Dancers' Alley (the
+  // Moth Hall, Marlowe's house, the "definitely empty" warehouse with its gallery and roof); the Docks (the net rack with
+  // its sea kelp, Captain Bobbin's berth and the Sea Biscuit, the pier arch out to Tidepool Pier, the lighthouse); the
+  // town gate to Mossy Woods.
   harbor: {
-    id: 'harbor', plaza: 900, name: 'Pastel Harbor', theme: 'harbor', isTown: true, town: 'harbor', job: 'thief', world: { x: 222, y: 206 }, amb: 'harbortown',
-    // The town stove (data/cooking.js) and the craft bench (data/crafting.js) in its workshop.
-    stove: 700,
-    bench: 1180,
+    id: 'harbor', plaza: 1200, name: 'Pastel Harbor', theme: 'harbor', isTown: true, town: 'harbor', job: 'thief', world: { x: 222, y: 206 }, amb: 'harbortown',
+    // The town stove (data/cooking.js), the craft bench (data/crafting.js) in its workshop, the capsule machine.
+    stove: 1430,
+    bench: 1570,
     workshed: true,
-    // The capsule machine stands on the Docks, between the pier's lamps, the sea behind it.
-    gacha: 2056,
-    width: 2900, height: 520, groundY: 480,
-    // (Its makeover, 2026-11-21: rose brick paving, the painted bay behind - render/painted.js.)
-    look: { islands: 'planks', material: 'harborpave', painted: 'harborbay', propKeep: 0.8 },
-    terrain: [[0, 480], [760, 480], [800, 460], [1240, 460], [1280, 480], [2900, 480]],
-    homeStyle: 'canal',
-    // Canal houses wall to wall, each with its own gable, and the warehouse (render/townhouses.js).
-    cottages: [[150, 'canal-neck'], [234, 'canal-bell'], [1420, 'canal-bell'], [1775, 'warehouse']],
-    townPieces: [['fishstall', 470], ['pier', 2080]],
-    // The Docks lie on the sea (render/quay.js): the walkway is the quay, the sea beyond its kerb,
-    // the galleon and the rowboats riding in it, the pier's legs standing in it.
-    quay: { x1: 1880, x2: 2900, sea: 30, kerb: 'wood', piles: [1905, 2745], under: [[1932, 2228]],
-      boats: [{ kind: 'rowboat', x: 2276, color: '#8fd3ff' }, { kind: 'galleon', x: 2520 }, { kind: 'steamer', x: 2830 }] },
+    gacha: 1910,
+    width: 3600, height: 560, groundY: 480,
+    look: { painted: 'harbor', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, sky: ['#8a8ad8', '#f0b8d0', '#ffe4c8'], far: '#c8b8e0', mid: '#e8c8d8', midTrim: '#c8a0b8', light: 'dusk', propKeep: 0.8 },
+    terrain: [[0, 480], [3600, 480]],
+    // Every ledge is painted as what it is (`bare`, its look by `art`, render/harbor/layout.js): the galleon's stern
+    // deck, main deck and crow's nest, the warehouse's gallery and roof, the fishing jetty out over the bay.
     platforms: [
-      // The warehouse's loading gallery and its roof (drawn with the warehouse).
-      { x: 1661, y: 400, w: 228, bare: true }, { x: 1680, y: 320, w: 190, bare: true },
-      // The pier's deck.
-      { x: 1932, y: 426, w: 296, bare: true },
-      // The galleon: its stern deck, main deck and crow's nest (drawn with the ship).
-      { x: 2330, y: 352, w: 110, bare: true }, { x: 2446, y: 392, w: 238, bare: true }, { x: 2530, y: 272, w: 40, bare: true },
+      { x: 1980, y: 352, w: 110, bare: true, art: 'deck' }, { x: 2096, y: 392, w: 238, bare: true, art: 'deck' }, { x: 2180, y: 272, w: 40, bare: true, art: 'nest' },
+      { x: 2850, y: 400, w: 220, bare: true, art: 'gallery' }, { x: 2870, y: 320, w: 180, bare: true, art: 'gallery' },
     ],
-    ropes: [
-      // The gangway up to the stern deck, and the line up the mainmast to the crow's nest.
-      { x: 2322, top: 352, bottom: 480, ladder: true },
-      { x: 2550, top: 272, bottom: 392 },
+    // The gangway up to the galleon's stern deck, and the line up her mainmast to the crow's nest.
+    ropes: [{ x: 1988, top: 352, bottom: 480, ladder: true }, { x: 2200, top: 272, bottom: 392 }],
+    // The town's painted scenery (render/harbor/), each a thing the studio's Layout tool picks and drags.
+    scenery: [
+      { kind: 'house', x: 175, w: 120, h: 196, c: 'pink', gable: 'step' },
+      { kind: 'house', x: 305, w: 112, h: 224, c: 'lilac', gable: 'bell' },
+      { kind: 'house', x: 430, w: 120, h: 186, c: 'butter', gable: 'neck' },
+      { kind: 'fishstall', x: 680 },
+      { kind: 'chainbench', x: 790 },
+      { kind: 'clock', x: 900 },
+      { kind: 'office', x: 1060 },
+      { kind: 'fountain', x: 1200 },
+      { kind: 'board', x: 1320 },
+      // (Vex's Moth Hall on the square's east end, the corner of Dancers' Alley: a short walk from the plaza)
+      { kind: 'mothhall', x: 1730 },
+      { kind: 'bay', x0: 1820, x1: 2500 },
+      { kind: 'galleon', x: 2170, name: 'THE HONEST MAIDEN', was: 'THE SNEAKY EEL' },
+      // Slick's night market on her main deck: it opens after dark
+      { kind: 'nightmarket', x: 2252 },
+      // the fishing nook at the boardwalk's east end: a stool, a bait bucket, a rod rest
+      { kind: 'fishnook', x: 2440 },
+      { kind: 'house', x: 2590, w: 110, h: 206, c: 'mint', gable: 'bell' },
+      { kind: 'marlowehouse', x: 2730 },
+      { kind: 'warehouse', x: 2960 },
+      // (the harbour's water behind the docks: the Sea Biscuit and the lighthouse's breakwater stand in it)
+      { kind: 'backwater', x0: 3080, x1: 3600 },
+      { kind: 'netrack', x: 3130 },
+      { kind: 'berth', x: 3260 },
+      { kind: 'lighthouse', x: 3470 },
     ],
+    // Lamps that glow at night: harbour lamps with moth-glass panes along the street.
+    lamps: [980, 2512, 3193, 3328].map((x) => ({ x, y: 400, art: 'harbor' })),
     portals: [
-      { id: 'start', x: 900, y: 460, hidden: true },
-      { id: 'west', x: 40, y: 480, to: 'meadow2', toPortal: 'east' },
-      { id: 'east', x: 2868, y: 480, to: 'woods', toPortal: 'west' },
+      { id: 'start', x: 1200, y: 480, hidden: true },
+      { id: 'west', x: 40, y: 480, to: 'meadow2', toPortal: 'east', way: true, signed: true, wipe: ['#ffe4c8', '#fff4ea'], art: { kind: 'towngate', open: [-26, -76, 26], arch: 20, peek: 'clover', light: '#ffe0b0' } },
+      { id: 'east', x: 3560, y: 480, to: 'woods', toPortal: 'west', way: true, signed: true, wipe: ['#c8e8c0', '#f2fff0'], art: { kind: 'towngate', open: [-26, -76, 26], arch: 20, peek: 'woods', light: '#d6f2c4' } },
+      // the pier arch out to Tidepool Pier (the Aquarium's gate), and where the Sea Biscuit sails from (talk to Bobbin)
+      { id: 'pier', x: 3390, y: 480, to: 'tidepool_pier', toPortal: 'west', label: 'Tidepool Pier', way: true, signed: true, wipe: ['#5a8ad8', '#ffd8c0'], art: { kind: 'pierarch', open: [-24, -72, 24], arch: 18, peek: 'tidepool', light: '#cfeaff' } },
+      { id: 'ferry', x: 3260, y: 480, hidden: true, to: 'lagoon', toPortal: 'pier', ferry: true },
     ],
-    npcs: [{ id: 'marlo', x: 340 }, { id: 'posy', x: 870 }, { id: 'rook', x: 1060 }, { id: 'vex', x: 1560 }],
-    // Its districts, left to right, each named as you walk in (the town rules).
+    npcs: [{ id: 'marlo', x: 560 }, { id: 'rook', x: 1100 }, { id: 'posy', x: 1320 }, { id: 'vex', x: 1770 }, { id: 'bobbin', x: 3260 }],
+    // Its districts, west to east, each named as you walk in (the town rules).
     zonesBy: 'x',
     zones: [
       { name: 'Fish Market', from: 0, color: '#6aa8d8' },
-      { name: 'Harbor Square', from: 760, color: '#ffb38a', look: { sky: ['#ffd8c0', '#ffe8d8', '#fff4ea'] } },
-      { name: "Dancers' Alley", from: 1280, color: '#8f6cc4', look: { sky: ['#c8b8e8', '#e0d4f4', '#f6f0ff'] } },
-      { name: 'The Docks', from: 1930, color: '#4fb0d8', look: { sky: ['#a8dcff', '#d0ecff', '#f2fbff'] } },
+      { name: 'Harbor Square', from: 760, color: '#ffb38a' },
+      { name: "Dancers' Alley", from: 1650, color: '#8f6cc4' },
+      { name: 'The Galleon Bay', from: 1820, color: '#4fb0d8' },
+      { name: 'The Docks', from: 2520, color: '#4fb0d8' },
     ],
-    // Lamps that glow at night (world/daytime.js): the market, the square, the alley, the pier, the ship.
-    lamps: [{ x: 330, y: 440 }, { x: 700, y: 440 }, { x: 1060, y: 420 }, { x: 1320, y: 430 }, { x: 2000, y: 400 }, { x: 2120, y: 400 }, { x: 2390, y: 330 }],
-    // A landmark per district (render/harborart.js): the market mast, the Harbor Clock behind the
-    // square; the alley's lamp and washing line.
-    deco: [['fishmast', 410], ['harborclock', 945], ['alleylamp', 1320], ['laundryline', 1470]],
+    deco: [],
     spawns: [],
+    // the sea kelp drying on the net rack on the docks
+    nodes: [{ ...SPOT.herb(1, 'sea_kelp'), x: 3130, y: 480 }],
   },
 
 
@@ -1000,10 +1020,6 @@ Object.assign(MAPS, {
     spawns: [],
   }])),
 });
-// Captain Bobbin waits at the end of Pastel Harbor's quay with the Sea Biscuit.
-MAPS.harbor.npcs.push({ id: 'bobbin', x: 2768 });
-MAPS.harbor.portals.push({ id: 'ferry', x: 2768, y: 480, hidden: true, to: 'lagoon', toPortal: 'pier', ferry: true });
-MAPS.harbor.townPieces.push(['ferryjetty', 2815]);
 
 // ---------- Coinbridge, the canal trading town (render/coinbridge.js) ----------
 // Down the road from Sprout Village's Gate Lane, a merchant port climbing a hillside in four
@@ -1868,7 +1884,6 @@ Object.assign(MAPS, {
 
 const SEA_LOOK = { skyline: 'reef', material: 'reef', critters: [], drift: 'bubble', face: null, light: 'cave', ceiling: false };
 
-MAPS.harbor.portals.push({ id: 'pier', x: 2180, y: 480, to: 'tidepool_pier', toPortal: 'west', label: 'Tidepool Pier' });
 
 Object.assign(MAPS, {
   // Tidepool Pier: a little pier off the east end of Pastel Harbor, over water glowing from below,

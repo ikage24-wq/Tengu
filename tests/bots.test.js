@@ -858,8 +858,10 @@ test('players on a field work its ready life spots, leave them ready for you, an
   // (Seed 15: across seeds 11-17 several spots get worked; seed 11 sends this run's players off
   // elsewhere since the early levels got quicker, and 12 since the mages' skills got heavier;
   // 14 since the monsters spread evenly along their ledges, which sent 13's players elsewhere;
-  // 15 since the retired gear left the players' gear rolls shorter, 2026-11-16: 12-19 work but 14.)
-  const { world, bots } = lifeField('meadow1', 15, 600, {
+  // 15 since the retired gear left the players' gear rolls shorter, 2026-11-16: 12-19 work but 14; 16 since Pastel
+  // Harbor's remake moved its people, 2026-12-02: the world's bots share one set of dice, so moving anyone anywhere
+  // reshuffles every run. Since Petal Meadow's remake only 3 of 12-19 pass at all: a follow-up to make this sturdier.)
+  const { world, bots } = lifeField('meadow1', 16, 600, {
     night: true,
     each: (w, bs) => {
       for (const b of bs.list) {

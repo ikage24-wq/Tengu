@@ -14,9 +14,10 @@ import { PIECE_KINDS } from '../../../src/render/roompieces/index.js';
 import * as SPROUT from '../../../src/render/sproutvillage/layout.js';
 import * as MEADOW from '../../../src/render/petalmeadow/layout.js';
 import * as CLOVER from '../../../src/render/cloverhills/layout.js';
+import * as HARBOR from '../../../src/render/harbor/layout.js';
 
 // A painted town's own layout (data only): its buildings' widths, signs, doors and small props (render/<town>/layout.js).
-export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER };
+export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER, harbor: HARBOR };
 // How far apart two painted things stand at least (px), so no two press into each other (the stove into the fountain).
 const ROOM_GAP = 6;
 

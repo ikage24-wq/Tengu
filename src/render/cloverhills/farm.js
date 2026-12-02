@@ -4,7 +4,8 @@
 // (bossart/kit.js pieces) round its own foot (0, 0) unless it says otherwise; index.js moves the living bits.
 import { TAU, lerp, cr, poly, ell, lin, rad, rgba, mixHex, ribbon, piece } from '../bossart/kit.js';
 import { OUT, WOOD, GRASS, SOIL, STONE, PETAL, rng, rect, flower } from '../sproutvillage/ground.js';
-import { RED, THATCH, CREAM, SKY, PINK, signBoard } from '../sproutvillage/buildings.js';
+import { RED, THATCH, CREAM, SKY, PINK } from '../sproutvillage/buildings.js';
+import { letterSign, lettersReady } from '../lettering.js';
 
 export const LEAF = ['#effcdf', '#c4eca4', '#98d888', '#6cbc72', '#4a9058'];
 export const BARK = ['#ecd4bc', '#c9a487', '#a8806a', '#86604f', '#5e4038'];
@@ -85,7 +86,7 @@ export function barnDoorsPiece(w) {
   const H = barnTall(w);
   const dw = w * 0.3;
   const dh = H * 0.66;
-  return piece(`ch:barndoors:${w}`, [-dw - 4, -dh - 4, dw + 4, 2], (P) => {
+  return piece(`ch:barndoors:${w}:${lettersReady() ? 'f' : 'n'}`, [-dw - 4, -dh - 4, dw + 4, 2], (P) => {
     for (const s of [-1, 1]) {
       const x0 = s < 0 ? -dw : 0;
       const door = rect(x0, -dh, dw, dh);
@@ -98,7 +99,7 @@ export function barnDoorsPiece(w) {
     }
     // the bar across them, and a sign MacGoblin hung there himself
     P.add(rect(-dw * 0.7, -dh * 0.5 - 3, dw * 1.4, 6), WOOD[3], true, { lw: 1.2 });
-    signBoard(P, 0, -dh - 16, 62, 'KEEP OUT', WOOD, { font: '800 7px Nunito, sans-serif' });
+    letterSign(P, 0, -dh - 14, 'KEEP OUT', 'warn', 62);
   }, { out: INK, lw: 1.4 });
 }
 
@@ -322,7 +323,7 @@ export function lanternPiece() {
 // The farm gate (to Petal Meadow): two posts, a crossbar with a hay-bale arch, a five-bar gate swung half open (index.js
 // swings it as you come), a lantern on a hook.
 export function gatePiece(d) {
-  return piece(`ch:gate:${d.kind}`, [-60, -120, 60, 6], (P) => {
+  return piece(`ch:gate:${d.kind}:${lettersReady() ? 'f' : 'n'}`, [-60, -120, 60, 6], (P) => {
     if (d.kind === 'farmgate') {
       for (const x of [-30, 30]) P.add(rect(x - 5, -86, 10, 86), lin(x - 5, 0, x + 5, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.4 });
       P.add(poly(cr([[-40, -78], [-30, -98], [0, -108], [30, -98], [40, -78], [30, -84], [0, -94], [-30, -84]], true, 4)), lin(0, -108, 0, -78, [[0, HAY[1]], [1, HAY[3]]]), true, { lw: 1.6 });
@@ -333,7 +334,7 @@ export function gatePiece(d) {
       // the signpost arch (to the harbour): two posts, a rope of bunting, a gull weathervane, the sign
       for (const x of [-32, 32]) P.add(rect(x - 5, -96, 10, 96), lin(x - 5, 0, x + 5, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.4 });
       P.add(poly(cr([[-42, -92], [0, -116], [42, -92], [42, -86], [0, -108], [-42, -86]], true, 4)), lin(0, -116, 0, -86, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.4 });
-      signBoard(P, 0, -82, 70, 'HARBOUR →', SKY, { font: '800 7px Nunito, sans-serif' });
+      letterSign(P, 0, -82, 'Harbour →', 'road', 70);
       P.add(rect(-1.4, -132, 2.8, 18), IRON[3], true, { lw: 0.8 });
     }
   }, { out: INK, lw: 1.4 });

@@ -613,7 +613,7 @@ export function drawCloverLife(ctx, map, cam, width, height, time) {
       ctx.save();
       ctx.globalAlpha = Math.sin(u * Math.PI) * 0.85;
       ctx.fillStyle = '#7a6ab8';
-      ctx.font = `800 ${(9 + u * 6) * s}px Nunito, sans-serif`;
+      ctx.font = `italic 700 ${(10 + u * 6) * s}px "Cormorant Garamond", Georgia, serif`;
       ctx.fillText('z', x + u * 14 * s + Math.sin(u * 6 + ph) * 3, y - u * 30 * s);
       ctx.restore();
     }
