@@ -248,6 +248,13 @@ function drawGlobeLife(ctx, cx, cy, gr, theme, time, shake) {
   ctx.restore();
 }
 
+// Just the globe's capsules and its glass's shine, for a town that paints its own machine round them
+// (render/sproutvillage/: 2026-12-02). (x, y) the globe's middle, r its radius.
+export function drawGlobe(ctx, x, y, r, { theme = SPROUT, time = performance.now() / 1000, shake = false } = {}) {
+  if (typeof theme === 'string') theme = MACHINE_THEMES[theme] ?? SPROUT;
+  A0 = ctx.globalAlpha;
+  drawGlobeLife(ctx, x, y, r, theme, time, shake);
+}
 // The machine standing with its feet at (x, y). `crank` 0-3 turns the wheel; `shake` jostles the
 // capsules (while a pull is going). Alive on top of the art: a ring of marquee lights chasing round
 // the globe, a soft glow breathing inside it, and the star gem on the crown twinkling.

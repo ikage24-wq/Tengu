@@ -259,7 +259,7 @@ test('fast travel flies for free from a town to any place on the map, and only f
 test('chat sends a message, shows a bubble, and emoticons set a face', async () => {
   const { createChat, chatInput } = await import('../src/ui/chat.js');
   const w = newWorld();
-  w.body.x = 360; // next to Mira
+  w.body.x = 650; // next to Mira
   const chat = createChat();
   const frame = (pressed = [], typed = []) => chatInput(chat, w, { pressed: new Set(pressed), held: new Set(['ArrowRight']), typed });
   assert.equal(frame(['Enter']), true, 'Enter opens the chat bar');

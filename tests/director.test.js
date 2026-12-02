@@ -18,7 +18,7 @@ const run = (w, secs) => {
 function inSprout() {
   const w = createWorld(createCharacter('Hana', {}));
   loadMap(w, 'sprout', 'start');
-  w.body.x = 700;
+  w.body.x = 1000;
   return w;
 }
 
@@ -37,7 +37,7 @@ test('a staged scene walks people over, pans the camera and pops emotes, with th
   run(w, 0.2);
   assert.equal(w.cine.emotes[0]?.kind, '!', 'the emote is up');
   run(w, 8);
-  assert.ok(Math.abs(mira.x - (700 - 30)) < 1, `she walked up to you (${mira.x})`);
+  assert.ok(Math.abs(mira.x - (1000 - 30)) < 1, `she walked up to you (${mira.x})`);
   assert.ok(w.cine.cam, 'the scene holds the camera');
   assert.equal(w.cine.say?.text, 'Hello!', 'her bubble waits for a press');
   assert.equal(w.now, now, "the world's own clock stays paused");
@@ -75,6 +75,7 @@ test('skipping plays the rest out at once: the hero ends where the scene puts th
 test('a step naming someone who is not here is passed over, never stuck', () => {
   SCENES.__missing = [{ walk: 'kestrel', to: 'player' }, { emote: 'tora', kind: 'heart' }, { jump: 'nobody' }];
   const w = inSprout();
+  w.body.x = 2400;
   // Kestrel is in Sprout, but Tora and "nobody" are not.
   playScene(w, '__missing');
   run(w, 30);
@@ -644,7 +645,7 @@ test('the finale plays through under the windmill, with the friends you made, an
     assert.ok(wasHeld, 'the wind waited for its moment');
     assert.ok(returned, 'and came back during the scene');
     assert.ok(!w.windHold, 'and stays back afterwards');
-    assert.ok(Math.abs(w.body.x - 1830) < 80, 'you stand under the windmill');
+    assert.ok(Math.abs(w.body.x - 2838) < 80, 'you stand under the windmill');
     assert.equal(w.map.npcs.find((n) => n.id === 'mira').x, miraX, 'Mira goes home to her spot');
     assert.ok(!w.map.npcs.some((n) => ['rook', 'tora', 'elowen', 'nim', 'bramble'].includes(n.id)), 'the guests go home');
     assert.ok(w.map.npcs.every((n) => !n.cine), 'everyone is back to themselves');
@@ -700,4 +701,14 @@ test('a beaten boss stands up for its farewell, then leaves the room for good', 
     run(w, 0.1);
     assert.ok(!w.mobs.includes(m), `${boss} is gone from the room`);
   }
+});
+
+// (2026-12-02: a hero moved onto Sprout's raised square in the same instant a scene began stayed sunk in its floor
+// for the whole scene, the world being paused)
+test('a scene starts with the hero standing on the floor, never inside it', () => {
+  const w = inSprout();
+  w.body.x = 3440;
+  w.body.y = 480;
+  playScene(w, 'malv_mob_done');
+  assert.equal(w.body.y, 456, 'stood back on top of the square');
 });

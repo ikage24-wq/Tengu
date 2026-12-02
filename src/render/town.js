@@ -11,6 +11,7 @@ import { drawMount } from './mounts.js';
 import { MOUNTS } from '../data/mounts.js';
 import { tagFade } from './coop.js';
 import { drawMachine } from './gacha.js';
+import { drawSproutStreet } from './sproutvillage/index.js';
 import { wornGear } from '../core/character.js';
 import { settings } from '../core/settings.js';
 import { R, E, T, F, mix, snap, footShadow, slopeAt } from './pixel.js';
@@ -481,6 +482,8 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
     drawQuayFront(ctx, map, cam, width, time);
     return;
   }
+  // Sprout Village paints its own buildings, stove, fountain and machine (render/sproutvillage/).
+  if (drawSproutStreet(ctx, map, cam, width, time, hero)) return;
   const ground = (wx) => snap(groundAt(map, wx) - cam.y);
   // Lantern Lagoon: the water under the boardwalk, the surf, the point's rock (render/lagoon.js).
   if (map.lagoon) drawLagoonGround(ctx, map, cam, width, 360, time);

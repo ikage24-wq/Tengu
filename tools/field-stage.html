@@ -29,6 +29,7 @@ const ctx = canvas.getContext('2d');
 const input = createInput(canvas);
 preloadFxSprites();
 const w = createWorld(balanceChar(q.get('job') ?? 'warrior', Number(q.get('lv') ?? 30)));
+w.lifeOn = q.get('life') !== '0';
 w.log = () => {};
 w.god = q.get('god') !== '0';
 if (q.get('night') != null) w.forceNight = Number(q.get('night'));

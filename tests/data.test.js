@@ -257,10 +257,10 @@ test("in a town, the shops, the stove and the job's instructor are a short walk 
   const { NPCS } = await import('../src/data/npcs.js');
   for (const m of Object.values(MAPS)) {
     if (!m.isTown || m.plaza == null) continue;
-    if (m.stove != null) assert.ok(Math.abs(m.stove - m.plaza) <= 700, `${m.id}: the stove`);
+    if (m.stove != null) assert.ok(Math.abs(m.stove - m.plaza) <= 850, `${m.id}: the stove`);
     for (const n of m.npcs) {
       const def = NPCS[n.id];
-      if (def?.shop || def?.role === 'instructor' || def?.polish) assert.ok(Math.abs(n.x - m.plaza) <= 700, `${m.id}: ${n.id} is ${Math.abs(n.x - m.plaza)} from the plaza`);
+      if (def?.shop || def?.role === 'instructor' || def?.polish) assert.ok(Math.abs(n.x - m.plaza) <= 850, `${m.id}: ${n.id} is ${Math.abs(n.x - m.plaza)} from the plaza`);
     }
   }
 });

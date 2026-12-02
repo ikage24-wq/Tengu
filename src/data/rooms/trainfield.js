@@ -45,7 +45,7 @@ export default {
       {
         "id": "dummy_pot_1_330",
         "piece": "dummy_pot_1",
-        "x": 330,
+        "x": 302,
         "y": 480
       },
       {

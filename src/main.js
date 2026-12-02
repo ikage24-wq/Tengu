@@ -87,6 +87,8 @@ preloadFxSprites();
 
 function startGame(char) {
   world = createWorld(char);
+  // (the townspeople live their days: world/townlife/brain.js)
+  world.lifeOn = true;
   world.settings = settings;
   // (The crowd follows the game's day: world/botsoul.js populationAt.)
   // (Your other heroes in this save file are in town too.)

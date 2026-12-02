@@ -35,61 +35,60 @@ export const MAPS = {
   // fountain; Pond Garden, with the Party Board by the duck pond; and the Archers' Range, Kestrel,
   // the watchtower and the targets, out to the meadow road.
   sprout: {
-    id: 'sprout', plaza: 1990, fountain: 2070, name: 'Sprout Village', theme: 'town', isTown: true, town: 'sprout', job: 'archer', world: { x: 66, y: 182 }, amb: 'village',
+    id: 'sprout', plaza: 3100, fountain: 3120, name: 'Sprout Village', theme: 'town', isTown: true, town: 'sprout', job: 'archer', world: { x: 66, y: 182 }, amb: 'village',
     // The town stove (data/cooking.js), the craft bench (data/crafting.js) in its workshop, and the
     // capsule machine (data/outfits-gacha.js), all round the square.
-    stove: 1950,
-    bench: 2170,
+    stove: 2990,
+    bench: 3420,
     workshed: true,
-    gacha: 1170,
+    gacha: 2060,
     // (remade 2026-12-02, docs/remakes/sprout-village.md: the river village. Gate Lane and Market Lane on the west
     // bank, a little river under a footbridge, then the mill and Windmill Square a step up on the east bank, its
     // water wheel turning in the river since the windmill can't, and the Archers' Range beyond.)
-    width: 3300, height: 520, groundY: 480,
-    look: { edges: 'flowers', islands: 'planks', propKeep: 0.86 },
+    // (made half again wider 2026-12-02, the player: "a lot of stuff are close to each other, u can make the map much
+    // wider". The room went to Gate Lane and the range; shops, the board and Kestrel stay within 700 of the plaza.)
+    width: 4900, height: 520, groundY: 480,
+    // (Painted to the Manor's quality 2026-12-02, render/sprout/: every building, the lanes, the river and the square
+    // drawn by the village itself, so it keeps no generic cottages, pieces or deco of its own.)
+    look: { painted: 'sprout', floor: 'painted', props: [], edges: null, islands: 'planks', propKeep: 0.86 },
     // The river sunk between the banks under its footbridge; the square a gentle step up on the east bank.
-    terrain: [[0, 480], [1490, 480], [1512, 508], [1648, 508], [1670, 480], [1700, 480], [1740, 456], [2320, 456], [2360, 480], [3300, 480]],
-    water: [{ x1: 1490, x2: 1670, y: 490, kind: 'pond' }],
+    terrain: [[0, 480], [2480, 480], [2502, 508], [2658, 508], [2680, 480], [2710, 480], [2750, 456], [3650, 456], [3690, 480], [4900, 480]],
+    water: [{ x1: 2480, x2: 2680, y: 490, kind: 'pond' }],
     // Thatched cottages and a farmhouse along Gate Lane (render/townhouses.js).
-    cottages: [[600, 'farmhouse']],
-    townPieces: [['gatearch', 205], ['windmill', 1800]],
+    cottages: [],
+    townPieces: [],
     platforms: [
       // The windmill's balcony (drawn with the windmill), up the ladder on its west side.
-      { x: 1740, y: 308, w: 120, bare: true },
+      { x: 2750, y: 308, w: 120, bare: true },
       // The watchtower's deck.
-      { x: 2738, y: 320, w: 84 },
+      { x: 4178, y: 320, w: 84, bare: true },
       // The footbridge over the river.
-      { x: 1482, y: 480, w: 196, style: 'planks', walkOn: true },
+      { x: 2472, y: 480, w: 216, style: 'planks', walkOn: true, bare: true },
     ],
     ropes: [
-      { x: 1748, top: 308, bottom: 456, ladder: true },
-      { x: 2754, top: 320, bottom: 480, ladder: true },
+      { x: 2758, top: 308, bottom: 456, ladder: true },
+      { x: 4194, top: 320, bottom: 480, ladder: true },
     ],
     portals: [
-      { id: 'start', x: 140, y: 480, hidden: true },
+      { id: 'start', x: 230, y: 480, hidden: true },
       // (No road west: the old mine road to the Crystal Cave was closed 2026-11-10, a Lv 27-35 cave
       // one step from the first town. The cave is reached the long way, past Twilight Ruins.)
-      { id: 'east', x: 3250, y: 480, to: 'meadow1', toPortal: 'west' },
+      { id: 'east', x: 4840, y: 480, to: 'meadow1', toPortal: 'west', labelAt: 146, way: true, signed: true, wipe: ['#ffc6dd', '#fff6e6'] },
     ],
-    npcs: [{ id: 'mira', x: 330 }, { id: 'lulu', x: 1290 }, { id: 'pip', x: 1430 }, { id: 'posy', x: 2440 }, { id: 'clover', x: 2560 }, { id: 'kestrel', x: 2650 }, { id: 'malvina', x: 2275 }],
+    npcs: [{ id: 'mira', x: 620 }, { id: 'lulu', x: 2256 }, { id: 'pip', x: 2380 }, { id: 'posy', x: 3260 }, { id: 'clover', x: 4110 }, { id: 'kestrel', x: 3860 }, { id: 'malvina', x: 3560 }],
     // Its districts, left to right, each named as you walk in.
     zonesBy: 'x',
     zones: [
       { name: 'Gate Lane', from: 0, color: '#7fc89a' },
-      { name: 'Market Lane', from: 1000, color: '#e0a040', look: { sky: ['#ffd9b0', '#ffecd0', '#fff8ea'] } },
-      { name: 'Millrace Bridge', from: 1470, color: '#4fb0d8', look: { sky: ['#bfe8ff', '#e2f4ff', '#f8fff2'] } },
-      { name: 'Windmill Square', from: 1700, color: '#ff7fb6' },
-      { name: "Archers' Range", from: 2520, color: '#4f9e55' },
+      { name: 'Market Lane', from: 1950, color: '#e0a040', look: { sky: ['#ffd9b0', '#ffecd0', '#fff8ea'] } },
+      { name: 'Millrace Bridge', from: 2460, color: '#4fb0d8', look: { sky: ['#bfe8ff', '#e2f4ff', '#f8fff2'] } },
+      { name: 'Windmill Square', from: 2700, color: '#ff7fb6' },
+      { name: "Archers' Range", from: 3700, color: '#4f9e55' },
     ],
     // Street lamps that glow at night (world/daytime.js).
-    lamps: [{ x: 139, y: 372 }, { x: 271, y: 372 }, { x: 320, y: 440 }, { x: 960, y: 440 }, { x: 1470, y: 440 }, { x: 1690, y: 440 }, { x: 2000, y: 416 }, { x: 2330, y: 430 }, { x: 2780, y: 290 }, { x: 3100, y: 440 }],
-    deco: [
-      // An empty Mochi cushion on every doorstep: the Mochi blew away on festival night.
-      ['mochicushion', 372, 0], ['mochicushion', 1322, 1], ['mochicushion', 1462, 2], ['mochicushion', 2215, 3], ['mochicushion', 2470, 0], ['mochicushion', 2686, 2],
-      ['archerbanner', 2700], ['watchtower', 2780], ['archerbanner', 2860],
-      // The archery range: a rack of practice bows at the shooting line, targets down the lane.
-      ['bowrack', 2900], ['archtarget', 2980, 0], ['archtarget', 3040, 1], ['archtarget', 3100, 2], ['haystack', 3160, 1],
-    ],
+    lamps: [{ x: 314, y: 352 }, { x: 446, y: 352 }, { x: 1014, y: 409 }, { x: 1940, y: 409 }, { x: 2702, y: 409 }, { x: 3331, y: 385 }, { x: 4390, y: 409 }],
+    // (The empty Mochi cushions on the doorsteps, the watchtower and the range are painted with the village.)
+    deco: [],
     spawns: [],
   },
 
@@ -1057,12 +1056,12 @@ Object.assign(MAPS, {
   },
 });
 // The road down to Coinbridge leaves Sprout Village's Gate Lane, past the farmhouse.
-MAPS.sprout.portals.push({ id: 'coin', x: 470, y: 480, to: 'coinbridge', toPortal: 'west', label: 'Coinbridge' });
+MAPS.sprout.portals.push({ id: 'coin', x: 900, y: 480, to: 'coinbridge', toPortal: 'west', label: 'Coinbridge', labelAt: 104, way: true, signed: true, wipe: ['#ffd9a8', '#fff6e4'] });
 // The path up the hill at the village's west end, to the Mochi palace and the Queen's Bedchamber.
-MAPS.sprout.portals.push({ id: 'palace', x: 84, y: 480, to: 'royal_bed', toPortal: 'door', label: "Queen's Palace", style: 'mochi' });
+MAPS.sprout.portals.push({ id: 'palace', x: 120, y: 480, to: 'royal_bed', toPortal: 'door', label: "Queen's Palace", style: 'mochi', labelAt: 140, way: true, signed: true, wipe: ['#c8b8ff', '#f6c8e6'] });
 // The lane to the Mochi Market and your own Mochi Garden beyond it (world/market.js), at the east
 // end of Windmill Square.
-MAPS.sprout.portals.push({ id: 'garden', x: 2400, y: 480, to: 'mochi_market', toPortal: 'sprout', label: 'Mochi Market', style: 'mochi' });
+MAPS.sprout.portals.push({ id: 'garden', x: 3780, y: 480, to: 'mochi_market', toPortal: 'sprout', label: 'Mochi Market', style: 'mochi', labelAt: 140, way: true, signed: true, wipe: ['#ffc8d8', '#fff4ec'] });
 
 // The prologue's two rooms (render/prologue.js), off every road: a story scene cuts to them
 // (world/cast.js sets). Hayate's flat in the human world at 2 a.m., and the Queen's Bedchamber on
@@ -1230,7 +1229,7 @@ const POD = ['wicket', 'pod'];
 const HEAP = ['cobnut', 'acorns'];
 const LANTERN = ['lucette', 'lantern'];
 
-MAPS.canyon.portals.push({ id: 'hollow', x: 2100, y: 1000, to: 'hollow_gate', toPortal: 'south', label: 'Rootwood Hollow', mouth: 38, labelAt: 104 });
+MAPS.canyon.portals.push({ id: 'hollow', x: 2100, y: 1000, to: 'hollow_gate', toPortal: 'south', label: 'Rootwood Hollow', mouth: 29, labelAt: 104 });
 
 Object.assign(MAPS, {
   // The Hollow Gate (remade 2026-11-18 for Chapter 3; art in render/hollowgate.js): where Windy
@@ -1251,7 +1250,7 @@ Object.assign(MAPS, {
       // (Where you come back out of the Hollow: on the step by its door.)
       { id: 'start', x: 990, y: G, hidden: true },
       { id: 'south', x: 60, y: G, to: 'canyon', toPortal: 'hollow' },
-      { id: 'door', x: 1080, y: G, to: 'hollow1', toPortal: 'start', label: 'Rootwood Hollow', dungeon: 'hollow', mouth: 50, labelAt: 108 },
+      { id: 'door', x: 1080, y: G, to: 'hollow1', toPortal: 'start', label: 'Rootwood Hollow', dungeon: 'hollow', mouth: 29, labelAt: 108 },
     ],
     npcs: [{ id: 'bramble', x: 900 }],
     // (Night light from Bramble's lantern on its peg and the glowing doorway.)
@@ -1510,8 +1509,8 @@ Object.assign(MAPS, {
     look: { painted: 'alderheart', floor: 'painted', islands: 'alStem', ropes: 'root', ceiling: null, sky: ['#2a1810', '#58351e', '#b87a42'], far: '#58351e', mid: '#86532e', midTrim: '#f6cc88', props: [], clouds: false, critters: ['firefly'], light: 'alderheart', drift: false },
     deco: [],
     portals: [
-      { id: 'west', x: 40, y: G, to: 'hollow5', toPortal: 'east', mouth: 44, labelAt: 118 },
-      { id: 'out', x: 1450, y: G, to: 'hollow_gate', toPortal: 'start', label: 'Exit', sealed: true, mouth: 44, labelAt: 118 },
+      { id: 'west', x: 40, y: G, to: 'hollow5', toPortal: 'east', mouth: 29, labelAt: 118 },
+      { id: 'out', x: 1450, y: G, to: 'hollow_gate', toPortal: 'start', label: 'Exit', sealed: true, mouth: 29, labelAt: 118 },
     ],
     objects: [],
     npcs: [],
@@ -1567,7 +1566,7 @@ Object.assign(MAPS, {
     portals: [
       { id: 'start', x: 1600, y: 640, hidden: true },
       { id: 'south', x: 60, y: 1000, to: 'woods', toPortal: 'manor' },
-      { id: 'door', x: 1680, y: 640, to: 'manor1', toPortal: 'start', label: 'Moonlit Manor', dungeon: 'manor', mouth: 60, labelAt: 196 },
+      { id: 'door', x: 1680, y: 640, to: 'manor1', toPortal: 'start', label: 'Moonlit Manor', dungeon: 'manor', mouth: 29, labelAt: 196 },
     ],
     npcs: [{ id: 'pumpkins', x: 1545 }],
     spawns: [],
@@ -1610,7 +1609,7 @@ Object.assign(MAPS, {
     portals: [
       { id: 'out', x: 50, y: 1000, to: 'manor_gate', toPortal: 'door', label: 'Leave' },
       { id: 'start', x: 110, y: 1000, hidden: true },
-      { id: 'east', x: 890, y: 490, to: 'manor2', toPortal: 'west', sealed: true, mouth: 58, labelAt: 120 },
+      { id: 'east', x: 890, y: 490, to: 'manor2', toPortal: 'west', sealed: true, mouth: 29, labelAt: 120 },
     ],
     objects: [{ kind: 'lantern', x: 560, y: 1000 }, { kind: 'lantern', x: 1240, y: 830 }, { kind: 'lantern', x: 1170, y: 660 }],
     npcs: [],
@@ -1859,7 +1858,7 @@ Object.assign(MAPS, {
     portals: [
       { id: 'start', x: 640, y: G, hidden: true },
       { id: 'west', x: 50, y: G, to: 'harbor', toPortal: 'pier' },
-      { id: 'door', x: 1060, y: G, to: 'aquarium1', toPortal: 'start', label: 'Sunken Aquarium Palace', dungeon: 'aquarium', mouth: 38, labelAt: 160 },
+      { id: 'door', x: 1060, y: G, to: 'aquarium1', toPortal: 'start', label: 'Sunken Aquarium Palace', dungeon: 'aquarium', mouth: 29, labelAt: 160 },
     ],
     lamps: [{ x: 1060, y: 230 }, { x: 500, y: 300 }],
     npcs: [{ id: 'marina', x: 860 }],
@@ -2443,7 +2442,7 @@ Object.assign(MAPS, {
     portals: [
       { id: 'start', x: 640, y: G, hidden: true },
       { id: 'west', x: 50, y: G, to: 'springs', toPortal: 'volcano' },
-      { id: 'door', x: 1080, y: G, to: 'volcano1', toPortal: 'start', label: 'Candy Volcano', dungeon: 'volcano', mouth: 44, labelAt: 120 },
+      { id: 'door', x: 1080, y: G, to: 'volcano1', toPortal: 'start', label: 'Candy Volcano', dungeon: 'volcano', mouth: 29, labelAt: 120 },
     ],
     lamps: [{ x: 360, y: 340 }, { x: 1080, y: 330 }],
     npcs: [{ id: 'praline', x: 860 }],
@@ -2616,7 +2615,7 @@ Object.assign(MAPS, {
     portals: [
       { id: 'start', x: 640, y: G, hidden: true },
       { id: 'west', x: 50, y: G, to: 'sky', toPortal: 'theatre' },
-      { id: 'door', x: 1060, y: G, to: 'theatre1', toPortal: 'start', label: 'Dream Theatre', dungeon: 'theatre', mouth: 50, labelAt: 230 },
+      { id: 'door', x: 1060, y: G, to: 'theatre1', toPortal: 'start', label: 'Dream Theatre', dungeon: 'theatre', mouth: 29, labelAt: 230 },
     ],
     lamps: [{ x: 1060, y: 150 }, { x: 1060, y: 300 }],
     npcs: [{ id: 'encore', x: 860 }],
@@ -2790,7 +2789,7 @@ Object.assign(MAPS, {
     portals: [
       { id: 'start', x: 640, y: G, hidden: true },
       { id: 'west', x: 50, y: G, to: 'starfall', toPortal: 'whale' },
-      { id: 'door', x: 1060, y: G, to: 'skywhale1', toPortal: 'start', label: "Sky Whale's Back", dungeon: 'skywhale', mouth: 30, labelAt: 130 },
+      { id: 'door', x: 1060, y: G, to: 'skywhale1', toPortal: 'start', label: "Sky Whale's Back", dungeon: 'skywhale', mouth: 29, labelAt: 130 },
     ],
     lamps: [{ x: 1060, y: 270 }],
     npcs: [{ id: 'nimbus', x: 860 }],
@@ -3476,7 +3475,7 @@ MAPS.dawnpalace = arena('dawnpalace', 'The Palace at Dawn', 'meadow', 'sprout', 
 MAPS.dawnpalace.trialBoss = 'alarm';
 // (Always dawn there, and never rain: its own light, whatever the clock.)
 MAPS.dawnpalace.ownLight = true;
-MAPS.sprout.portals.push({ id: 'dawnpalace', x: 200, y: 480, to: 'dawnpalace', toPortal: 'west', label: 'Palace Lawn' });
+MAPS.sprout.portals.push({ id: 'dawnpalace', x: 380, y: 480, to: 'dawnpalace', toPortal: 'west', label: 'Palace Lawn', labelAt: 184, way: true, signed: true, wipe: ['#ffb0c8', '#ffe0a8'] });
 
 // Lilith's grotto behind the waterfall keeps its own rose-lit dusk, day or night.
 MAPS.grotto.ownLight = true;
@@ -3485,11 +3484,11 @@ MAPS.glade.portals.push({ id: 'bower', x: 580, y: 480, to: 'bower', toPortal: 'w
 MAPS.springs.portals.push({ id: 'volcano', x: 1760, y: 420, to: 'sugar_trail', toPortal: 'west', label: 'Candy Volcano' });
 MAPS.ridge.portals.push({ id: 'observatory', x: 1960, y: 640, to: 'observatory_steps', toPortal: 'west', label: 'Star Observatory' });
 MAPS.shrine.portals.push({ id: 'carnival', x: 1965, y: 520, to: 'carnival_gate', toPortal: 'west', label: 'Clockwork Carnival' });
-MAPS.shrine.portals.push({ id: 'sanctum', x: 1720, y: 520, to: 'sanctum', toPortal: 'west', label: "Tamamo's Sanctum", mouth: 48, labelAt: 150 });
+MAPS.shrine.portals.push({ id: 'sanctum', x: 1720, y: 520, to: 'sanctum', toPortal: 'west', label: "Tamamo's Sanctum", mouth: 29, labelAt: 150 });
 // The Tea Terraces' fishing stone over the pond.
 MAPS.tea.platforms.push({ x: 1620, y: 1000, w: 60, style: 'stone', walkOn: true });
 // Serpent Springs: the grotto is through the rose arch behind the waterfall.
-MAPS.springs.portals.push({ id: 'grotto', x: 1610, y: 580, to: 'grotto', toPortal: 'west', label: 'Rose Grotto', mouth: 44, labelAt: 140 });
+MAPS.springs.portals.push({ id: 'grotto', x: 1610, y: 580, to: 'grotto', toPortal: 'west', label: 'Rose Grotto', mouth: 29, labelAt: 140 });
 // Cloud cotton on the high cloud by the Moon Terrace, a quiet spot above the busy east rim
 // (placed by hand: the rim's own floors are full of monsters).
 MAPS.starfall.portals.push({ id: 'terrace', x: 2140, y: 380, to: 'terrace', toPortal: 'west', label: 'Moon Terrace' });

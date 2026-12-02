@@ -97,10 +97,14 @@ export function drawPortalGate(ctx, map, x, y, time, seed = 0, own = null) {
 // Only the swirl, for a portal that is a mouth in the scenery itself (a cave in a cliff, the door in
 // the great tree's roots: `mouth` on the portal): the opening is drawn by the map, the swirl turns
 // inside it, `lift` px up off the ground.
+// (A swirl always rests on its floor: its foot at most SWIRL_REST px over the ground, however tall the opening.
+// 2026-12-02, the player: swirls hung high in their doorways, "let it never happen again".)
+export const SWIRL_REST = 3;
+export const SWIRL_MOUTH_MAX = SH / 2 + SWIRL_REST;
 export function drawPortalSwirl(ctx, map, x, y, time, seed = 0, own = null, lift = 40) {
   const key = own && PORTAL_STYLES[own] ? own : portalStyleOf(map);
   const style = PORTAL_STYLES[key];
-  const cy = y - lift;
+  const cy = y - Math.min(lift, SWIRL_MOUTH_MAX);
   aura(ctx, style, x, cy, time, seed);
   place(ctx, swirlArt(key, style.swirl, spinFrame(time, seed)), x, cy + SH / 2);
   motes(ctx, key, x, cy, time, seed);

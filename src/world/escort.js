@@ -18,7 +18,7 @@ export const ESCORTS = {
     // Behind a bush in the meadow's quiet east corner, just short of the lily pond.
     hide: { map: 'meadow1', x: 1290 },
     // Its cushion, by Mira's stall.
-    home: { map: 'sprout', x: 372 },
+    home: { map: 'sprout', x: 662 },
   },
 };
 

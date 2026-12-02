@@ -229,8 +229,12 @@ const TWIRL = {
   gap: 2.4, cast: 'Twin Twirl', dur: 2.6, pose: 'twirl', sub: 'They coil and spin: get out from round both!',
   run: (w, m) => {
     const { murri, ena } = sistersOf(w);
-    for (const o of [murri, ena]) if (o && !o.burrowed) addZone(w, { kind: 'circle', x: o.x, y: w.map.groundY, w: MO.twirlR * 2, warn: 2.6, damage: MO.twirl, from: o, noSprout: true, look: 'mrTwirl' });
-    for (const o of [murri, ena]) if (o && o !== m) Object.assign(o, { cast: { name: 'Twin Twirl', t0: w.now, dur: 2.6 }, castPose: 'twirl', castEnd: w.now + 2.6 });
+    // (coiled side by side, their two rings make one wide one: then they spin up a second slower, so someone caught
+    // in the middle, or penned against a wall, can still run clear. 2026-12-02, the human-dodge check found it.)
+    const joined = murri && ena && !murri.burrowed && !ena.burrowed && Math.abs(murri.x - ena.x) < MO.twirlR * 2;
+    const warn = joined ? 3.6 : 2.6;
+    for (const o of [murri, ena]) if (o && !o.burrowed) addZone(w, { kind: 'circle', x: o.x, y: w.map.groundY, w: MO.twirlR * 2, warn, damage: MO.twirl, from: o, noSprout: true, look: 'mrTwirl' });
+    for (const o of [murri, ena]) if (o && o !== m) Object.assign(o, { cast: { name: 'Twin Twirl', t0: w.now, dur: warn }, castPose: 'twirl', castEnd: w.now + warn });
   },
 };
 const DOUBLE_PEEK = {

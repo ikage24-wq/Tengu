@@ -263,7 +263,9 @@ export const CHECKS = [
       const all = ['back', 'mid', 'front'].flatMap((L) => sheet.layers[L]);
       const shelves = all.filter((o) => o.piece === 'shelf');
       const beams = all.filter((o) => o.piece === 'beam');
-      const onSurface = (x, y) => surfaces.some((s) => x >= s.x1 - 2 && x <= s.x2 + 2 && Math.abs(s.yAt(x) - y) <= 3) || Math.abs((map.groundY ?? -99) - y) <= 3;
+      // (the map's ground height counts only where the map has no walkable surfaces worked out: anywhere else a drop or
+      // a ramp at that height is still air)
+      const onSurface = (x, y) => surfaces.some((s) => x >= s.x1 - 2 && x <= s.x2 + 2 && Math.abs(s.yAt(x) - y) <= 3) || (!surfaces.length && Math.abs((map.groundY ?? -99) - y) <= 3);
       const onShelf = (x, y) => shelves.some((s) => Math.abs(s.y - y) <= 3 && Math.abs(s.x - x) <= (paramsOf(PIECE_KINDS.shelf, s.p).w * (s.s ?? 1)) / 2);
       for (const o of all) {
         const def = PIECE_KINDS[o.piece];
@@ -272,6 +274,17 @@ export const CHECKS = [
           continue;
         }
         if (def.rests === 'floor' && !onSurface(o.x, o.y) && !o.on) out.push({ sev: 'warn', msg: `${def.name} (${o.id}) stands on nothing: put it on the floor.`, at: box(o) });
+        // (and on both its feet: a pot half over a ledge's edge or out over a slope hangs in the air, 2026-12-02, the
+        // player: "make that so it never happens again")
+        else if (def.rests === 'floor' && !o.on) {
+          // its feet: most of its width; a tree, a palm, a parasol or a pole stands on its trunk alone (its crown
+          // reaches out over the air; a piece can say its own: `foot`, a share of its width)
+          const [a, , c] = itemBounds(o);
+          const k = def.foot ?? (def.cat === 'Trees' || /palm|parasol|windsock|sign|post/.test(def.id) ? 0.15 : 0.6);
+          const half = ((c - a) / 2) * k;
+          const off = [o.x - half, o.x + half].find((fx) => !onSurface(fx, o.y));
+          if (off != null) out.push({ sev: 'warn', msg: `${def.name} (${o.id}) hangs off an edge: its ${off < o.x ? 'left' : 'right'} side stands on nothing. Move it onto level floor.`, at: box(o) });
+        }
         if (def.rests === 'shelf' && !onSurface(o.x, o.y) && !onShelf(o.x, o.y) && !o.on) out.push({ sev: 'warn', msg: `${def.name} (${o.id}) floats: set it on a shelf, a table or the floor.`, at: box(o) });
         if (def.rests === 'hang') {
           const held = o.y <= 12 || beams.some((b) => {

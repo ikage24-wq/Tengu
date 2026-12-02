@@ -32,17 +32,27 @@ const MALVINA = (over) => ({ name: 'Malvina', kind: 'person', seed: 66, look: { 
 export const TOWNSFOLK = {
   sprout: [
     { id: 'sp-apprentice1', name: 'Wren', kind: 'person', seed: 11, look: { outfitColor: '#bff0dc' }, gear: { weapon: { id: 'bow_50' } },
-      act: { type: 'shoot', x: 2818, facing: 1, targets: [2880, 2940, 3000] }, lines: ['Steady... breathe...', 'Bullseye! ...almost.', 'Kestrel says aim small, miss small.'] },
+      act: { type: 'life', id: 'wren', x: 4370 }, lines: ['Steady... breathe...', 'Bullseye! ...almost.', 'Kestrel says aim small, miss small.'] },
     { id: 'sp-apprentice2', name: 'Alder', kind: 'person', seed: 23, look: { outfitColor: '#d9f7c7' }, gear: { weapon: { id: 'bow_50' } },
-      act: { type: 'shoot', x: 2790, facing: 1, targets: [2940, 3000], offset: 1.6 }, lines: ['My arm hurts.', 'One more quiver, then lunch!'] },
-    { id: 'sp-kid1', name: 'Pippa', kind: 'kid', seed: 37, act: { type: 'chase', a: 1530, b: 2070, speed: 62 }, lines: ["Can't catch me!", 'Tag, you\'re it!'] },
-    { id: 'sp-kid2', name: 'Tobi', kind: 'kid', seed: 41, act: { type: 'chase', a: 1530, b: 2070, speed: 62, lag: 0.8 }, lines: ['Wait for meee!', 'No fair!'] },
-    { id: 'sp-dog', kind: 'dog', seed: 3, act: { type: 'chase', a: 1530, b: 2070, speed: 62, lag: 1.5 } },
+      act: { type: 'life', id: 'alder', x: 4345 }, lines: ['My arm hurts.', 'One more quiver, then lunch!'] },
+    { id: 'sp-kid1', name: 'Pippa', kind: 'kid', seed: 37, act: { type: 'life', id: 'pippa', x: 495 }, lines: ["Can't catch me!", 'Tag, you\'re it!'] },
+    { id: 'sp-kid2', name: 'Tobi', kind: 'kid', seed: 41, act: { type: 'life', id: 'tobi', x: 520 }, lines: ['Wait for meee!', 'No fair!'] },
+    { id: 'sp-dog', kind: 'dog', seed: 3, act: { type: 'chase', a: 2530, b: 3070, speed: 62, lag: 1.5 } },
     { id: 'sp-elder', name: 'Old Fennel', kind: 'person', seed: 52, look: { hairColor: '#e9ebfa', outfitColor: '#e0cfff' },
-      act: { type: 'stroll', a: 420, b: 680, speed: 12, pause: 6 }, lines: ['The well water is sweetest at dawn.', 'In my day, we shot with sticks!'], greet: ['Ah, a new face!', 'Mind the chickens, dear.'] },
-    { id: 'sp-chick1', kind: 'chick', seed: 5, act: { type: 'peck', a: 380, b: 440 } },
-    { id: 'sp-chick2', kind: 'chick', seed: 9, act: { type: 'peck', a: 410, b: 470 } },
-    { id: 'sp-cat', kind: 'cat', seed: 2, act: { type: 'nap', x: 1830, y: 308 } },
+      act: { type: 'life', id: 'fennel', x: 1215 }, lines: ['The well water is sweetest at dawn.', 'In my day, we shot with sticks!'], greet: ['Ah, a new face!', 'Mind the chickens, dear.'] },
+    { id: 'sp-chick1', kind: 'chick', seed: 5, act: { type: 'peck', a: 1010, b: 1070 } },
+    { id: 'sp-chick2', kind: 'chick', seed: 9, act: { type: 'peck', a: 1040, b: 1100 } },
+    { id: 'sp-cat', kind: 'cat', seed: 2, act: { type: 'nap', x: 2840, y: 308 } },
+    // The windmill team: with no wind, three villagers turn its sails by hand, heaving on a rope that runs over a
+    // pulley on the tower up to the hub (render/sproutvillage/: the sails jerk round a notch with each heave). Once the
+    // wind is back they go home (`unless`: the map's sproutWind).
+    { id: 'sp-heave1', name: 'Bram', kind: 'person', seed: 61, look: { outfitColor: '#ffd0a8' }, act: { type: 'life', id: 'bram', x: 2890 }, lines: ['HEAVE!', 'Is it turning? It is turning!', 'My arms are noodles.'] },
+    { id: 'sp-heave2', name: 'Dot', kind: 'person', seed: 67, look: { outfitColor: '#bfe0ff' }, act: { type: 'life', id: 'dot', x: 2912 }, lines: ['Ho!', 'Who stopped the wind anyway?'] },
+    { id: 'sp-heave3', name: 'Lump', kind: 'person', seed: 71, look: { outfitColor: '#bff0dc' }, act: { type: 'life', id: 'lump', x: 2934 }, lines: ['Heave... ho...', 'Same time tomorrow?'] },
+    // (with a brain: world/townlife/brain.js, data/townlife/sprout.js) the lamplighter, the post, the farmer
+    { id: 'sp-wick', name: 'Wick', kind: 'person', seed: 83, look: { outfitColor: '#e0cfff', hairColor: '#3b3650' }, act: { type: 'life', id: 'wick', x: 2840 } },
+    { id: 'sp-pell', name: 'Pell', kind: 'person', seed: 89, look: { outfitColor: '#bfe0ff' }, act: { type: 'life', id: 'pell', x: 900 } },
+    { id: 'sp-hob', name: 'Hob', kind: 'person', seed: 97, look: { outfitColor: '#d9f7c7', hairColor: '#7a5238' }, act: { type: 'life', id: 'hob', x: 1060 } },
   ],
   harbor: [
     { id: 'hb-sailor', name: 'Bosun Gill', kind: 'person', seed: 61, look: { outfitColor: '#bfe0ff' },

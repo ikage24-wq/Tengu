@@ -25,8 +25,8 @@ export const TALK_PTS = 20;
 export const SWEETHEARTS = {
   poppy: {
     dateLines: { great: "That was the best day I've had in ages. My cheeks hurt from smiling!", good: "That was so nice. Same time tomorrow? I'm joking. Unless?", okay: 'Hee, that was a little chaotic. I liked it anyway!' },
-    id: 'poppy', name: 'Poppy', title: 'Sunny Baker', map: 'sprout', x: 945, color: '#ff8fae',
-    house: 850,
+    id: 'poppy', name: 'Poppy', title: 'Sunny Baker', map: 'sprout', x: 1650, color: '#ff8fae',
+    house: 1505,
     // At home late (world/goinghome.js): a friend, close, sweethearts.
     late: [
       "Oh! Hello! I'm setting the dough for the morning. Mind the flour, it gets everywhere.",

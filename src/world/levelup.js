@@ -3,6 +3,7 @@
 // level change), and a note when a new job is ready.
 
 import { nextJobs } from '../data/jobs.js';
+import { townYouDid } from './townlife/brain.js';
 
 export function celebrateLevels(world, levels) {
   if (!(levels > 0)) return;
@@ -10,6 +11,8 @@ export function celebrateLevels(world, levels) {
   world.events?.push({ type: 'levelup', level: char.level });
   if (world.body) world.fx?.push({ kind: 'levelup', x: world.body.x, y: world.body.y, t: 0, dur: 1.6 });
   world.log?.(`Level up! You are now level ${char.level}.`, '#ffe36b');
+  // (the townspeople round you cheer: world/townlife/brain.js)
+  townYouDid(world, 'level');
   if (nextJobs(char.job, char.level).some((j) => j.level === char.level)) {
     world.log?.('A new job is ready! Visit your instructor in their home town (M opens the world map).', '#ffe36b');
   }

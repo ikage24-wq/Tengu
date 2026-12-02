@@ -38,6 +38,7 @@ import { createAnim, stepAnim } from './animator.js';
 import { createParticles, updateParticles, drawParticles, absorbJuice, shakeOffset, dust, elementStep, elementAura, landing } from './particles.js';
 import { ITEMS } from '../data/items.js';
 import { drawBubble, flushBubbles } from '../ui/chat.js';
+import { drawLifeProp } from './lifeprops.js';
 import { drawBuffEffects } from './buffs.js';
 import { fxSprite } from './fx-sprites.js';
 import { drawTinted } from './tint.js';
@@ -425,6 +426,8 @@ function drawNpcs(ctx, world, cam, time) {
     if (!world.map.home && world.char.livingWith === n.id) continue;
     // (Someone who keeps to the dark isn't there by day: the Masked Moth, world/nightmarket.js.)
     if (awayNow(world, n)) continue;
+    // (At home, or out of town for a while: world/townlife/brain.js.)
+    if (n.inside) continue;
     if (NPCS[n.id]?.drawn) {
       // (Her body is drawn earlier, drawFawnelleBody; here only her tags, at her own height.)
       const x = n.x - cam.x;
@@ -457,6 +460,30 @@ function drawNpcs(ctx, world, cam, time) {
       ctx.restore();
       continue;
     }
+    // Living their day (world/townlife/brain.js): walking somewhere, sat on a seat, at the stove, fishing, dancing,
+    // carrying a loaf... (Stood idle at their own post, they run their own idle routine below instead.)
+    const life = n.life;
+    if (life && !(life.pose === 'idle' && !life.prop && n.post != null && Math.abs(n.x - n.post) < 4)) {
+      const close = near?.id === n.id && !world.scene;
+      const facing = close && life.pose !== 'walk' ? (world.body.x < n.x ? -1 : 1) : life.facing ?? 1;
+      const lift = life.hop ? Math.abs(Math.sin(time * 7 + n.x)) * 5 : 0;
+      footShadow(ctx, x, y, 12);
+      ctx.save();
+      if (life.lean) {
+        ctx.translate(x, y);
+        ctx.rotate(life.lean);
+        ctx.translate(-x, -y);
+      }
+      const anim = animFor(`npc|${world.map.id}|${n.id}`, n.x, facing, time);
+      const look = life.face ? { ...lookOf(world, npc), face: life.face } : lookOf(world, npc);
+      const hands = life.prop ? (c, f) => drawLifeProp(c, life.prop, f[0], f[1], time) : null;
+      drawHero(ctx, look, npc.gear ?? null, x, y - lift, { pose: life.pose ?? 'idle', progress: life.progress ?? 0, dur: life.dur ?? 0.5, time, seed: n.x % 97, facing, job: npc.showJob, ready: life.ready ?? false, onHands: hands }, life.pose === 'walk' ? anim : null);
+      ctx.restore();
+      if (world.scene) continue;
+      if (life.say) drawBubble(ctx, x, y - 64, life.say);
+      npcTags(ctx, world, n, npc, x, y, near, time);
+      continue;
+    }
     // Each NPC runs their own idle routine, but turns to face you while you're close.
     const r = npcRoutine(n.id, time + (n.x % 97) * 0.1);
     const close = near?.id === n.id && !world.scene;
@@ -477,6 +504,7 @@ function drawNpcs(ctx, world, cam, time) {
     if (sw?.k != null) drawSwapPuff(ctx, x, y, sw.k, sw.toNight);
     // (During a cutscene, no name tags, markers or prompts: the scene has the stage.)
     if (world.scene) continue;
+    if (life?.say) drawBubble(ctx, x, y - 64, life.say);
     npcTags(ctx, world, n, npc, x, y, near, time);
   }
 }
@@ -693,6 +721,37 @@ export function drawWorld(ctx, world, viewCam, time) {
   // (The Mochi Show's words and confetti: on the screen itself, over everything, crisp.)
   if (world.show) drawShowScreen(ctx, world.show, cam, time);
   if (world.sumo) drawSumoScreen(ctx, world.sumo, cam, time);
+  drawDoorWipe(ctx, world, cam, time);
+}
+
+// Through a painted doorway (a portal's `wipe`: the colours of where it leads), the new place opens up from
+// where you stand: a soft circle widening out of a wash of the destination's colours, eased, about 0.7 s.
+const WIPE_SECS = 0.7;
+function drawDoorWipe(ctx, world, cam, time) {
+  const w = world.doorWipe;
+  if (!w) return;
+  const u = (time - (feel.enteredAt ?? time)) / WIPE_SECS;
+  if (u >= 1) {
+    world.doorWipe = null;
+    return;
+  }
+  const e = u * u * (3 - 2 * u);
+  const px = world.body.x - cam.x;
+  const py = world.body.y - 28 - cam.y;
+  const R = Math.hypot(VIEW_W, VIEW_H) * 1.05;
+  const r = e * R;
+  const [c0, c1] = w.colors;
+  ctx.save();
+  const g = ctx.createRadialGradient(px, py, Math.max(0, r - 40), px, py, r + 2);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(0.6, c1);
+  g.addColorStop(1, c0);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.rect(0, 0, VIEW_W, VIEW_H);
+  ctx.arc(px, py, r, 0, Math.PI * 2, true);
+  ctx.fill('evenodd');
+  ctx.restore();
 }
 
 // The strip of screen a shake uncovers (the scene moved by (dx, dy) world pixels, drawn at the
@@ -742,7 +801,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // The portal on your guided route, if you're following one.
   const routePortal = world.route ? nextStep(world.map.id, world.route.to)?.portal : null;
   lapStart();
-  drawSceneBack(ctx, world.map, cam, viewW, viewH, time, nearPortal?.id, () => drawStreet(ctx, world.map, cam, viewW, time, { wind: world.char.windBack && !world.windHold, name: world.char.name }), routePortal?.id);
+  drawSceneBack(ctx, world.map, cam, viewW, viewH, time, nearPortal?.id, () => drawStreet(ctx, world.map, cam, viewW, time, { wind: world.char.windBack && !world.windHold, name: world.char.name, x: world.body.x }), routePortal?.id);
   lap('back');
   // The Dream Theatre's set pieces, behind everyone (render/theatre.js).
   if (world.dungeon && !world.cine?.home) drawTheatreSet(ctx, world, cam, time);
@@ -940,7 +999,9 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   if (!indoors(world.map) && !world.map.dusk) drawTimeTint(ctx, VIEW_W, VIEW_H, (world.map.clockMin ?? 720) / 60, world.map.night ?? 0);
   // Night: the map's lamps light up too.
   if (world.map.night > 0) {
-    for (const l of world.map.lamps ?? []) lights.push({ x: l.x - cam.x, y: l.y - cam.y, r: 80, c: l.c });
+    // (where a lamplighter does the rounds, only the lamps they've lit: world/townlife/brain.js)
+    const lit = world.town?.lit;
+    for (const l of world.map.lamps ?? []) if (!lit || world.town.lampsLit || [...lit].some((x) => Math.abs(x - l.x) < 30)) lights.push({ x: l.x - cam.x, y: l.y - cam.y, r: 80, c: l.c });
     // (Each monster on screen lifts a little of the dusk round itself, so a dark one still reads on
     // a dark map: 2026-11-19, the Kettle Tanuki, Moss Owlet and Root Imp vanished at night.)
     for (const m of world.mobs) {

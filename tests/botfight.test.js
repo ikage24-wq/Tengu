@@ -164,6 +164,7 @@ test('bots step out of a heavy wind-up and out of a marked patch', () => {
   assert.equal(dangerFor(world, dps.body), null, 'out of the patch');
 });
 
+const SEED = 17;
 test('the tank holds aggro, and turns the boss away from the group', () => {
   const random = Math.random;
   const rng = seeded(13);
@@ -171,6 +172,8 @@ test('the tank holds aggro, and turns the boss away from the group', () => {
   try {
     const { world } = heroAt(rng, 11, ['tidemage']);
     assert.equal(startRun(world), null);
+    // (the dice rerolled as the run starts: how many rolls the towns took to set up never changes the fight)
+    Math.random = seeded(SEED);
     const tank = partyMembers(world.bots).find((b) => world.dungeon.roles[b.id] === 'tank');
     world.god = true;
     let on = 0;

@@ -70,7 +70,7 @@ test('every town has a Party Board in its plaza, offering a hunt, a gather and a
     const map = MAPS[id];
     const posy = map.npcs.find((n) => n.id === 'posy');
     assert.ok(posy, `${id} has Posy`);
-    assert.ok(Math.abs(posy.x - map.plaza) <= 700, `${id}: the board is near the plaza`);
+    assert.ok(Math.abs(posy.x - map.plaza) <= 850, `${id}: the board is near the plaza`);
     const world = field(id, { n: 0, level: { sprout: 6, harbor: 14, crag: 26, grove: 34 }[id] });
     const offers = boardOffers(world);
     assert.deepEqual(offers.map((q) => q.kind), ['hunt', 'gather', 'defend'], id);

@@ -49,3 +49,47 @@ lunch, Lulu's winter, Clover's parade, Malvina's four scenes (the villagers now 
 the festival finale round the windmill. The duck pond's fishing spot moved onto the footbridge.
 Along the way: the fight tests reroll their dice as the fight starts (so moving a town can't change a boss test),
 and The Sulk's Mood Swings gives the second mood 0.55 of the time left (0.45 was a step too short for a person).
+
+## Redrawn to the Manor's quality (2026-12-02)
+
+The player: "I want a redraw for sprout village to match the manor, needs to be perfect, since its the starter area".
+A concept first (tools/zz-sprout-concept.html, saved to the outbox as studio/concept/sprout-village-concept.png), then
+"a lot of stuff are close to each other, u can make the map much wider": the town went from 3300 to 4900 wide.
+
+- **Layout:** Gate Lane 0-1950 (the Mochi gate to the palace 120, the welcome arch / Palace Lawn 380, Mira's kiosk 620,
+  the Coinbridge road 900, the farmhouse 1180, Poppy's bakery 1505), Market Lane (the capsule machine 2060, Lulu 2260,
+  Pip 2380), the river 2480-2680 under its footbridge with the mill's wheel, Windmill Square a step up 2750-3650 (the
+  windmill 2810, the stove 2980, the plaza 3100, the fountain 3120, Posy's party board 3260, the workshop 3420,
+  Malvina's tower 3560), the Mochi Market gate 3780, the Archers' Range (Kestrel 3860, her lodge 3990, Clover 4110, the
+  watchtower 4220, the bow rack and targets 4300-4590), the meadow gate 4840.
+- **The art:** render/sproutvillage/ (ground.js, buildings.js, index.js), every piece painted once with the bosses'
+  kit, like render/manorgate/. The map's floor is `painted`; it keeps no cottages, town pieces, deco or room dressing.
+  Live: the windmill's sails (still until the wind comes back, with the plaque), the water wheel and the river, the
+  stove's fire, lid and steam, the fountain's water, chimney smoke, lamplight at dusk, drifting petals.
+- **Rules touched:** the town closeness rule (shops, stove, bench, board and teacher near the plaza) went from 700 to
+  850 px, so a wider town keeps its square roomy (CLAUDE.md and the data tests).
+- **Restaged:** Pip's lunch, Lulu's winter, Clover's parade (now by Clover at the range), Malvina's four scenes, the
+  finale, Mira's baby-Mochi cushion, the townsfolk (kids on the square, chickens by the farmhouse, the cat on the
+  balcony, the apprentices at the targets).
+- **Fair-fight fixes found on the way:** the fight checks now reroll the adventurers' dice as the fight starts too; Twin
+  Twirl takes a second longer when the two sisters coil side by side (their joined ring could pen someone at a wall).
+
+## Polish round (2026-12-02): the finished-town standard
+
+The player asked for every polish idea and for it to be the standard (CLAUDE.md, "The finished-town standard").
+
+- **The landmark's joke:** with no wind, three villagers (Bram, Dot, Lump) heave on a rope over a pulley on the
+  windmill's side; the sails jerk round a notch with each pull (townsfolk act `heave`, the shared beat `HEAVE` in
+  layout.js). Once the wind is back they go home and the sails turn by themselves. The opening line now says the
+  villagers have been turning it by hand.
+- **Painted working pieces:** the capsule machine (a flowerpot pedestal, brass collar, sprout cap; its capsules
+  still tumble, gacha.js `drawGlobe`) and the craft bench (vise, plank, shavings, anvil sparks).
+- **The lane:** doormats (Malvina's says GO AWAY), cart ruts from the Coinbridge road to the farm, puddles, a chalk
+  hopscotch by the arch, worn stones at the stalls, flowers between the cobbles (layout.js `LANE_BITS`).
+- **Life:** lily pads and cattails on the river, Lulu's hair dryer puffing, Pip's NOT 4 SALE compass, the far palace
+  on its own hill passing with Gate Lane. The hand-drawn roof birds, butterflies and bees came out again (animals
+  are built on the creature rig; the town's own critters fly here).
+- **Doors:** every exit a painted doorway with a peek of where it leads (doors.js), waking as you come, a wipe in
+  the destination's colours, name tags only up close.
+- **Checks:** night looked at; the wind-back state looked at; the chapter 1 Mochi now goes home to its cushion by
+  Mira (it still went to the old spot, 372); a real walk end to end; the doors used with Up; scenes replayed.

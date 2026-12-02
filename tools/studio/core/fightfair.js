@@ -38,6 +38,8 @@ export function recordFight(d, room, seed, { secs = 150, setup = null } = {}) {
     // (the dice rerolled as the fight starts: what a fight rolls never depends on how many rolls setting up the world
     // took, so moving a town's houses can't change a boss's test)
     Math.random = seeded(seed * 7919 + 17);
+    // (and the adventurers' own dice, which the towns' townsfolk and visitors also used up while the world was set up)
+    w.bots.rng = seeded(seed * 104729 + 3);
     for (const b of bosses) {
       b.engaged = true;
       b.threat = { you: 1 };

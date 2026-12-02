@@ -268,7 +268,7 @@ test('the Sweethearts are home in their rooms at night, walking in through their
   tick(1.2);
   assert.ok(inTown('poppy', 'sprout') && !inRoom('poppy'), 'in town by day');
   // Dusk while you're beside her: she walks to her door and goes in, fading through it.
-  w.body.x = 1000;
+  w.body.x = 1705;
   w.forceNight = 1;
   tick(1.2);
   const n = MAPS.sprout.npcs.find((q) => q.id === 'poppy');

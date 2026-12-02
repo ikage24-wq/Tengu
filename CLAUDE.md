@@ -53,6 +53,24 @@ file serves that.
   off; light that gives depth, not flat colour; a clean finish (soft outlines, no rough or placeholder bits); a
   map you can read while walking it (where to go, which ledges are ledges); and the joke landing, not lost in
   clutter. Mess is fixed mostly by taking away and grouping, then polishing what's left.
+- **The finished-town standard** (the player, 2026-12-02, after Sprout Village's polish round: "do all, should be
+  the standard"). A remade town is done only when all of these hold; Sprout Village is the worked example
+  (render/sproutvillage/, docs/remakes/sprout-village.md):
+  - its landmark acts out the town's own joke, alive (Sprout's windmill turned by a heaving team, since no wind);
+  - every working piece (capsule machine, craft bench, stove, fountain, board) painted in the town's own style,
+    keeping its life (crank, sparks, steam, water);
+  - the ground never one stamped strip: doormats, ruts, puddles, chalk, worn spots, flowers between stones, each
+    flat on the floor;
+  - every exit a painted doorway with a peek of where it leads, waking as you come, its own sign, the name tag
+    only up close (doors: `way`, `signed`, `wipe`);
+  - water with life (plants, ripples, things turning in it), stalls that show their keeper's personality, life in
+    the props (breathing crowns, bobbing balloons, glints, steam), no hand-drawn animals (the town's critters, or
+    the creature rig);
+  - far landmarks standing on their own ground and passing with their district;
+  - night looked at (lamps and lit windows where the windows are) and every story state (before and after the
+    town's big beat, things brought home at their right spots);
+  - nothing floating, overlapping or blocked (the crowding and grounded checks), the painting in step with the
+    map (a sync test), every scene and resident restaged, the speed check clean, and a real walk through it.
 - **The newest word wins, the same day, and the rules keep improving** (the player, 2026-12-01: "rules
   are malleable, some are old some are bad, some were saved for no reason so its better if they
   improve overtime"). When the player changes their mind, the old rule text is updated or retired
@@ -814,7 +832,13 @@ than doing it by hand, use the hand way and fix or retire the tool.
   any art or layout change; the changed-map list says what moved.
 - **Maps and layouts:** the Layout tool's checks and walk paths after every change (they include "Nothing stands on
   top of anyone": no spot on a person, nobody in a doorway or on someone, no prop over a person, door or bridge end;
-  `tests/crowding.test.js` holds every map to it); `stuck <map>` for
+  `tests/crowding.test.js` holds every map to it). **Nothing hangs in the air** (2026-12-02, the player: "let it
+  never happen again"): every floor prop stands on level floor under both its feet (a tree on its trunk), every
+  painted town thing stands on level ground with nothing reaching past an edge or over a slope, painted towns keep
+  their buildings, signs and doors clear of each other and of the people and trees (render/<town>/layout.js is the
+  one list of where things stand, read by both the art and the check), and every door swirl rests on its floor
+  (`mouth` at most 29). The studio's "grounded" check, the crowding check and tests hold every map to it.
+  `stuck <map>` for
   where players get stuck; World map / Door planner for doors; Map drafts and Task placer for drafts the
   player picks.
 - **Rooms:** `check <map>` for the room's score and findings (bare walls, flat light, stamped copies,
@@ -992,7 +1016,8 @@ than doing it by hand, use the hand way and fix or retire the tool.
     its job's quarter...) are districts like a hunting map's zones, each with its own name, look
     and street life.
   - **Everything is close to the plaza in a town:** the shops, the stove and the job instructor are
-    a short walk from the plaza (about 700 px at most); nothing important is up a ladder. Climbs in
+    a short walk from the plaza (about 850 px at most; 700 until 2026-12-02, when the player asked for a much
+    wider Sprout Village); nothing important is up a ladder. Climbs in
     town lead to views, secrets and cozy spots.
   - **Life skills are important (the player's words):** every map has spots for fishing, mining
     and gathering that fit its theme and zones (fishing where there's water, ore veins in caves

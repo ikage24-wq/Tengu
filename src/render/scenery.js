@@ -24,6 +24,7 @@ import { drawGalleryBack, drawGalleryGround, drawVelvetCord } from './gallery/in
 import { drawLibraryBack, drawLibraryGround, drawLibraryLadder } from './library/index.js';
 import { drawHallBack, drawHallGround } from './hallway/index.js';
 import { drawGateBack, drawGateGround, drawGateLife } from './manorgate/index.js';
+import { drawSproutBack, drawSproutGround, drawSproutLife } from './sproutvillage/index.js';
 import { drawPaintedAquaGate, drawPaintedAquaKelp, drawPaintedAquaHall, drawPaintedAquaAbyss, drawPaintedTidePier } from './aquapalace.js';
 import { drawPaintedFairGate, drawPaintedMidway, drawPaintedCoasterYard, drawPaintedFerrisWheel } from './fairground.js';
 import { drawPaintedStarGate, drawPaintedStarStair, drawPaintedStarCrown } from './starlight.js';
@@ -5306,13 +5307,17 @@ function drawPortals(ctx, map, cam, time, nearId, routeId = null) {
     // (A `door` is a building's own door: no gateway, only its name over it.)
     // (A `mouth` is an opening the map draws itself, a cave or a tree's door: only the swirl turns
     // in it, `mouth` px up, and its name hangs `labelAt` px over the ground.)
-    if (p.homestone) drawHomestone(ctx, x, y, time, p.x);
+    // (A `way` is a doorway the map paints whole, with a peek of where it leads and no swirl at all: render/
+    // sproutvillage/doors.js. 2026-12-02, the player found the swirls "ugly and outdated".)
+    if (p.way) { /* the map draws it */ }
+    else if (p.homestone) drawHomestone(ctx, x, y, time, p.x);
     else if (p.mouth) drawPortalSwirl(ctx, map, x, y, time, p.x, p.style, p.mouth);
     else if (!p.door) drawPortalGate(ctx, map, x, y, time, p.x, p.style);
     const top = p.labelAt ?? (p.homestone ? 62 : p.door ? 78 : 94);
     const dest = MAPS[p.to];
     const name = p.label ?? dest?.name;
-    if (name) {
+    // (A door whose own sign says where it goes shows its name tag only while you stand at it.)
+    if (name && !(p.signed && p.id !== nearId)) {
       const onRoute = p.id === routeId;
       const lv = dest && !dest.dungeon && !p.door && !dest.home ? (dest.isTown ? 'Town' : levelRange(dest)?.replace('Lv ', 'Lv')) : null;
       const out = p.x < 200 ? -1 : p.x > map.width - 200 ? 1 : 0;
@@ -5585,6 +5590,7 @@ function drawCritters(ctx, t, map, cam, width, height, time) {
   if (t.painted === 'canyon') drawCanyonLife(ctx, map, cam, width, height, time, groundAt);
   // (Manor Hill's own: its lamps, lantern strings, fountain, stream and gates: render/manorgate/.)
   if (t.painted === 'manorgate') drawGateLife(ctx, map, cam, width, height, time);
+  if (t.painted === 'sprout') drawSproutLife(ctx, map, cam, width, height, time);
   // (Not in the Mochi places, the Garden, the stadium and its courses: their life is the Mochi.)
   if (t.painted === 'town' && !(map.garden || map.mochiRace || map.mochiTown)) {
     drawVillageLife(ctx, map, cam, width, height, time, groundAt);
@@ -5892,6 +5898,8 @@ function nightLook(t, k) {
 export const BEHIND_GROUND = [];
 // (Manor Hill's whole hill, its painted floor: render/manorgate/.)
 BEHIND_GROUND.push(drawGateGround);
+// (Sprout Village's own, painted: render/sproutvillage/.)
+BEHIND_GROUND.push(drawSproutGround);
 // (the Moonlit Garden's tiers: render/moongarden/.)
 BEHIND_GROUND.push(drawGardenGround);
 // (the Portrait Gallery's hall: render/gallery/.)
@@ -5949,6 +5957,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
     else if (t.painted === 'ruins') drawPaintedRuins(g, t, cam, width, height, time, layerY, air);
     else if (t.painted === 'crystalcave') drawPaintedCrystalCave(g, t, cam, width, height, time, layerY, air);
     else if (t.painted === 'manorgate') drawGateBack(g, t, cam, width, height, time, layerY, air, map);
+    else if (t.painted === 'sprout') drawSproutBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'moongarden') drawGardenBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'gallery') drawGalleryBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'library') drawLibraryBack(g, t, cam, width, height, time, layerY, air, map);
@@ -6005,7 +6014,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
       veil = null;
     }
     // (A painted backdrop lays its own haze at each plane's foot.)
-    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
+    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
   };
   backdrop(ctx);
   drawDrift(ctx, t, cam, width, height, time, 'back');

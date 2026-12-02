@@ -98,3 +98,15 @@ test('every saved kit uses real pieces with sensible settings', async () => {
     for (const L of [...(kit.lights ?? []), ...(kit.life ?? [])]) assert.ok(['pool', 'shade', 'shaft', 'motes'].includes(L.kind) && Number.isFinite(L.dx), `${id}: a known light or life with a place`);
   }
 });
+
+// (2026-12-02, a pot by Malvina's tower hung out over the square's ramp; the player: "make that so it never happens
+// again": a floor prop stands on both its feet, a tree on its trunk)
+test('the grounded check catches a floor prop half over an edge, and lets a tree reach its crown out over it', () => {
+  const grounded = CHECKS.find((c) => c.id === 'grounded');
+  const map = { id: '__edge', width: 800, height: 400, groundY: 360, terrain: [[0, 360], [400, 360], [400, 600], [800, 600]], platforms: [], ropes: [], portals: [], npcs: [] };
+  const surfaces = navOf(map).surfaces;
+  const run = (items) => grounded.run({ map, sheet: { layers: { back: [], mid: items, front: [] } }, surfaces }).map((f) => f.msg).join(' | ');
+  assert.match(run([{ id: 'pot', piece: 'dummy_pot_1', x: 396, y: 360 }]), /hangs off an edge: its right side stands on nothing/);
+  assert.doesNotMatch(run([{ id: 'pot', piece: 'dummy_pot_1', x: 340, y: 360 }]), /hangs off/);
+  assert.doesNotMatch(run([{ id: 'tree', piece: 'widecherry_5', x: 380, y: 360 }]), /hangs off/);
+});

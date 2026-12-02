@@ -56,6 +56,8 @@ import { tickRace } from './mochi-race.js';
 import { tickDate, DATES } from './dates.js';
 import { movedAway, welcomeHome } from './sweethearts.js';
 import { settleSweethearts, tickGoingHome } from './goinghome.js';
+import { NPCS } from '../data/npcs.js';
+import { startTownLife, tickTownLife, stopTownLife, ringBell, townYouDid } from './townlife/brain.js';
 import { tickDerby } from './derby.js';
 import { tickFawnelle } from './fawnelle.js';
 import { calmKill, tickCalm, isCalm, soothes, CALM_EXP } from './calm.js';
@@ -176,11 +178,15 @@ export function loadMap(world, mapId, portalId) {
   }
   const map = getMap(mapId);
   const portal = findPortal(map, portalId);
+  // (the townspeople's brain lets go of the map you leave: render/world townlife/brain.js)
+  if (world.map && world.map !== map) stopTownLife(world, world.map);
   world.map = map;
   // (Which of the Queen's elders have come home, for her bedchamber to show: render/prologue.js.)
   map.elders = world.char.elders ?? null;
   // The Sweethearts are in town by day and at home in their rooms at night (world/goinghome.js).
   settleSweethearts(world);
+  // Everyone in town where they'd be by now, living their day (world/townlife/brain.js).
+  startTownLife(world);
   world.char.mapId = map.id;
   world.char.portal = portal.id;
   world.body = createBody(portal.x, portal.y);
@@ -481,7 +487,7 @@ export function collectDrop(world, d) {
 }
 
 // Up near a portal travels; Up near an NPC starts a conversation.
-function interact(world) {
+export function interact(world) {
   const b = world.body;
   if (!b.onGround) return false;
   if (world.dungeon && dungeonInteract(world)) return true;
@@ -517,6 +523,8 @@ function interact(world) {
     world.doorAsk = null;
   }
   if (portal) {
+    // (a painted doorway's own wipe, in the colours of where it leads: render/scene.js)
+    world.doorWipe = portal.wipe ? { colors: portal.wipe, x: world.body.x - portal.x } : null;
     loadMap(world, portal.to, portal.toPortal);
     world.log(`Entered ${world.map.name}.`, '#cfe8ff');
     return true;
@@ -572,7 +580,7 @@ function interact(world) {
     world.fx.push({ kind: 'mountpoof', on: true, mount: find.mount, x: find.x, y: find.y, t: 0, dur: 0.45 });
     return true;
   }
-  const npc = world.map.npcs.find((n) => Math.abs(n.x - b.x) < TALK_RANGE && Math.abs(groundAt(world.map, n.x) - b.y) < 6 && !(movedAway(world.char, n.id) && !world.map.home) && world.date?.id !== n.id && !n.going && !awayNow(world, n));
+  const npc = world.map.npcs.find((n) => Math.abs(n.x - b.x) < TALK_RANGE && Math.abs(groundAt(world.map, n.x) - b.y) < 6 && !(movedAway(world.char, n.id) && !world.map.home) && world.date?.id !== n.id && !n.going && !n.inside && !awayNow(world, n));
   // (In your garden, a Mochi right beside you comes before the keeper, if it's the nearer.)
   const pal = npc && world.map.garden ? mochiNear(world) : null;
   if (pal && Math.abs(pal.x - b.x) < Math.abs(npc.x - b.x)) {
@@ -583,6 +591,15 @@ function interact(world) {
   }
   if (npc) {
     world.events.push({ type: 'talk', npc: npc.id });
+    townYouDid(world, 'talk', { id: npc.id });
+    return true;
+  }
+  // A keeper's post while they're off (at lunch, out, asleep): the bell. Ring it and they come hurrying, and the
+  // shop is open at once (world/townlife/brain.js).
+  const post = world.map.npcs.find((n) => n.post != null && Math.abs(n.post - b.x) < TALK_RANGE && Math.abs(groundAt(world.map, n.post) - b.y) < 6 && (NPCS[n.id]?.shop || NPCS[n.id]?.role) && !(movedAway(world.char, n.id) && !world.map.home));
+  if (post) {
+    ringBell(world, post.id);
+    world.events.push({ type: 'talk', npc: post.id });
     return true;
   }
   // A fishing spot: cast your line.
@@ -630,7 +647,7 @@ function interact(world) {
 
 export function nearbyNpc(world) {
   const b = world.body;
-  return world.map.npcs.find((n) => Math.abs(n.x - b.x) < TALK_RANGE && Math.abs(groundAt(world.map, n.x) - b.y) < 6 && !(movedAway(world.char, n.id) && !world.map.home) && world.date?.id !== n.id && !n.going && !awayNow(world, n)) ?? null;
+  return world.map.npcs.find((n) => Math.abs(n.x - b.x) < TALK_RANGE && Math.abs(groundAt(world.map, n.x) - b.y) < 6 && !(movedAway(world.char, n.id) && !world.map.home) && world.date?.id !== n.id && !n.going && !n.inside && !awayNow(world, n)) ?? null;
 }
 
 // The hit counter: every hit you land within this many seconds of the last adds one; a pause
@@ -852,6 +869,7 @@ export function updateWorld(world, dt, input) {
   // Rain on your island: the pond fills, the garden's watered (world/home.js).
   if (world.map.home) homeTick(world, dt);
   tickGoingHome(world, dt);
+  tickTownLife(world, dt);
   // Your Mochi going about their day in the garden (world/garden-life.js).
   if (world.gardenLife) {
     tickGarden(world, dt);
@@ -994,6 +1012,8 @@ export function updateWorld(world, dt, input) {
     // Attacks fire on a fresh press too, so a tap shorter than a frame still counts.
     // A tap during a swing is remembered for a moment, so combos chain on time.
     if (attackKeys.some((k) => pressed.has(k))) world.attackBuffer = world.now + 0.3;
+    // (swinging away in a town: whoever is close steps back, world/townlife/brain.js)
+    if (world.town && world.map.isTown && attackKeys.some((k) => pressed.has(k))) townYouDid(world, 'swing');
     if (basicHeld || world.attackBuffer > world.now) {
       faceHeld(null);
       if (cast(world, null).ok) world.attackBuffer = 0;

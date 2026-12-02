@@ -15,6 +15,9 @@ import { settings } from '../core/settings.js';
 import { groundAt, standAt } from '../world/physics.js';
 import { TOWNSFOLK } from '../data/townsfolk.js';
 import { gameHour } from '../world/daytime.js';
+import { HEAVE, PULLEY } from './sproutvillage/layout.js';
+import { LIVE } from '../world/townlife/brain.js';
+import { drawLifeProp } from './lifeprops.js';
 
 const TAU = Math.PI * 2;
 const hash = (n) => {
@@ -161,6 +164,38 @@ const ACTS = {
   },
   nap(p, t) {
     return { x: p.act.x, y: p.act.y, facing: hash(p.seed) < 0.5 ? -1 : 1, pose: 'nap' };
+  },
+  // A resident with a brain (world/townlife/brain.js): wherever their day has them, doing whatever they chose; until
+  // the brain is running, at their usual spot.
+  life(p) {
+    const s = LIVE.get(p.act.id);
+    if (!s) return { x: p.act.x, facing: p.act.facing ?? 1, pose: 'idle' };
+    return { x: s.x, facing: s.facing, pose: s.pose, progress: s.progress ?? 0, dur: s.dur ?? 0.5, face: s.face, hide: s.inside, lean: s.lean, hop: s.hop, prop: s.prop, said: s.say, ready: s.ready, walking: s.pose === 'walk' };
+  },
+  // Heaving on a rope with a team, all together (Sprout's windmill, with no wind to turn it, 2026-12-02): every
+  // HEAVE.period seconds a hard pull back (the bow-draw pose with empty hands is an arm hauling in), a breath, again.
+  // The leader (`rope`) holds the rope's end, which runs off to `rope` = [x, y] (a pulley); the sails turn with them.
+  heave(p, t) {
+    const c = ((t % HEAVE.period) + HEAVE.period) % HEAVE.period;
+    const u = Math.min(1, c / HEAVE.pull);
+    const pulling = c < HEAVE.pull;
+    const fx = p.act.rope ? (ctx, x, y, map, cam) => {
+      const hx = x + p.act.facing * (10 - 4 * Math.sin(u * Math.PI));
+      const hy = y - 28;
+      const [rx, ry] = p.act.rope;
+      ctx.strokeStyle = '#a8784a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(hx - p.act.facing * 40, hy + 2);
+      ctx.lineTo(hx, hy);
+      ctx.quadraticCurveTo((hx + rx - cam.x) / 2, Math.max(hy, ry - cam.y) + (pulling ? 1 : 6), rx - cam.x, ry - cam.y);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,236,200,0.7)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    } : null;
+    // (leaning back into the pull from their feet, away from the rope: a tilt, never a stretch)
+    return { x: p.act.x, facing: p.act.facing, pose: pulling ? 'draw' : 'idle', progress: Math.sin(u * Math.PI) * 0.9, dur: HEAVE.pull, face: pulling ? 'excited' : 'smile', lean: pulling ? -p.act.facing * 0.16 * Math.sin(u * Math.PI) : 0, fx };
   },
   // A chick: little hops about its patch, pecking in between.
   peck(p, t) {
@@ -360,11 +395,15 @@ export function drawTownLife(ctx, map, cam, width, time, player = null) {
   const folk = TOWNSFOLK[map.id];
   if (!folk || !map.isTown || !settings.showCrowd) return;
   const said = [];
+  const ropeHands = [];
   const hour = gameHour(new Date());
   for (const p of folk) {
     // A visitor (Malvina on her rounds) is only in town for her hours of the game's day.
     if (p.when && !(hour >= p.when[0] && hour < p.when[1])) continue;
+    // (and someone only there while the map says so: Sprout's windmill team goes home once the wind is back)
+    if (p.unless && map[p.unless]) continue;
     const at = ACTS[p.act.type](p, time);
+    if (at.hide) continue;
     const wx = at.x;
     const x = snap(wx - cam.x);
     if (x < -60 || x > width + 60) continue;
@@ -374,7 +413,8 @@ export function drawTownLife(ctx, map, cam, width, time, player = null) {
       drawPet(ctx, p, at, x, gy, time);
       continue;
     }
-    const talk = speech(p, at, x, gyWorld, player, time);
+    // (someone with a brain says what the brain has them say; the rest have their own lines)
+    const talk = p.act.type === 'life' ? (at.said ? { text: at.said } : null) : speech(p, at, x, gyWorld, player, time);
     // Someone saying hello turns to face you.
     const facing = talk?.hello && player ? (player.x < wx ? -1 : 1) : at.facing;
     const look = lookFor(p.seed * 13.1, { ...p.look, ...(at.face ? { face: at.face } : {}), ...(talk?.hello ? { face: 'grin' } : {}) });
@@ -384,18 +424,57 @@ export function drawTownLife(ctx, map, cam, width, time, player = null) {
     // (A child is drawn smaller, so each step covers less ground: their stride is timed against
     // the ground as they'd cover it at full size, or their planted feet would slip.)
     const anim = animFor(p.id, wx / scale, facing, time);
-    const state = { pose: at.pose, progress: at.progress ?? 0, dur: at.dur ?? 0.5, time: time + p.seed, seed: p.seed, facing, ready: at.ready ?? false };
+    // (someone heaving on the windmill rope: where their hands are, so the rope runs through them, drawn after)
+    const heaving = p.act.type === 'life' && map.svHeave?.count && at.lean != null && Math.abs(wx - PULLEY.x) < 120;
+    const onHands = at.prop ? (c, f) => drawLifeProp(c, at.prop, f[0], f[1], time) : heaving ? (c, f) => ropeHands.push(c.getTransform().transformPoint(new DOMPoint(f[0], f[1]))) : null;
+    const state = { pose: at.pose, progress: at.progress ?? 0, dur: at.dur ?? 0.5, time: time + p.seed, seed: p.seed, facing, ready: at.ready ?? false, onHands };
     if (kid) {
       ctx.save();
       ctx.translate(x, gy);
       ctx.scale(scale, scale);
       drawHero(ctx, look, p.gear ?? null, 0, 0, state, anim);
       ctx.restore();
+    } else if (at.lean) {
+      ctx.save();
+      ctx.translate(x, gy);
+      ctx.rotate(at.lean);
+      drawHero(ctx, look, p.gear ?? null, 0, 0, state, anim);
+      ctx.restore();
     } else drawHero(ctx, look, p.gear ?? null, x, gy, state, anim);
     at.fx?.(ctx, x, gy, map, cam, at);
     if (talk) said.push([x, gy - (kid ? 50 : 62), talk.text]);
   }
+  if (ropeHands.length) drawHeldRope(ctx, cam, ropeHands);
   if (settings.chatBubbles) for (const [x, y, words] of said) drawBubble(ctx, x, y, words);
+}
+
+// The windmill rope in the team's hands: from the pulley, taut, through each puller's hands (front to back), and a
+// loose tail hanging from the last one's, drawn over them (they hold it in front).
+function drawHeldRope(ctx, cam, hands) {
+  const T = ctx.getTransform();
+  const pul = T.transformPoint(new DOMPoint(PULLEY.x - cam.x, PULLEY.y - cam.y));
+  hands.sort((a, b) => a.x - b.x);
+  const k = T.a;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const path = () => {
+    ctx.beginPath();
+    ctx.moveTo(pul.x, pul.y);
+    for (const h of hands) ctx.lineTo(h.x, h.y);
+    const last = hands[hands.length - 1];
+    ctx.quadraticCurveTo(last.x + 10 * k, last.y + 4 * k, last.x + 12 * k, last.y + 18 * k);
+  };
+  path();
+  ctx.strokeStyle = '#7a5236';
+  ctx.lineWidth = 3 * k;
+  ctx.stroke();
+  path();
+  ctx.strokeStyle = '#c8945e';
+  ctx.lineWidth = 1.8 * k;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawPet(ctx, p, at, x, gy, time) {

@@ -45,6 +45,13 @@ export function playScene(world, id, vars = {}) {
   world.scene = { id, i: 0, t: 0, vars: { name: world.char.name, ...vars } };
   // The hero stops where they stand: no sliding on, no swing frozen halfway through.
   if (world.body) world.body.vx = 0;
+  // (and on the floor: a hero standing on the ground but below its top, inside a raised floor, is stood back on it
+  // before the world pauses for the scene. 2026-12-02, the player saw the hero sunk in Sprout's square.)
+  const b = world.body;
+  if (b && world.map && !b.rope && b.onGround !== false) {
+    const top = groundAt(world.map, b.x);
+    if (b.y > top + 1 && b.y - top < 60) b.y = top;
+  }
   world.pose = null;
   startCine(world);
 }

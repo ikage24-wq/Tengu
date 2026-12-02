@@ -11,6 +11,12 @@ import { SPOTS } from '../../../src/data/fishing.js';
 import { ROOMS } from '../../../src/data/rooms/index.js';
 import { itemBounds, itemPiece } from '../../../src/render/roomsheet.js';
 import { PIECE_KINDS } from '../../../src/render/roompieces/index.js';
+import * as SPROUT from '../../../src/render/sproutvillage/layout.js';
+
+// A painted town's own layout (data only): its buildings' widths, signs, doors and small props (render/<town>/layout.js).
+export const PAINTED_LAYOUTS = { sprout: SPROUT };
+// How far apart two painted things stand at least (px), so no two press into each other (the stove into the fountain).
+const ROOM_GAP = 6;
 
 // How much room each needs (px): a spot from a person, a person from a door, a person from a person.
 export const ROOM = { spotPerson: 56, personDoor: 40, personPerson: 30 };
@@ -60,6 +66,52 @@ export function crowdingOf(map) {
         for (const p of people) if (overlap(box, bodyOf(p.x, p.y))) say(`${name} (${it.id}) covers ${p.id}`, it.x, it.y);
         for (const d of doors) if (overlap(box, bodyOf(d.x, d.y ?? map.groundY))) say(`${name} (${it.id}) covers the ${d.label ?? d.id} door`, it.x, it.y);
         for (const b of bridges) for (const end of [b.x, b.x + b.w]) if (overlap(box, [end - 6, b.y - 4, end + 6, b.y + 10])) say(`${name} (${it.id}) covers the end of a bridge`, it.x, it.y);
+      }
+    }
+  }
+  // A painted town (2026-12-02, the player: "have an overlap check so it never happens again", after the stove pressed
+  // into the fountain, Posy's head covered her board's sign and Malvina stood in her own doorway on her pots): no two
+  // of its things press into each other, and no one stands over a sign, in a painted doorway or on a small prop.
+  const lay = PAINTED_LAYOUTS[map.look?.painted];
+  if (lay) {
+    const things = lay.THINGS.map((t) => ({ ...t, wx: lay.xOf(t) }));
+    const solid = things.filter((t) => !t.low).sort((a, b) => a.wx + a.x0 - (b.wx + b.x0));
+    for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
+      const a = solid[i];
+      const b = solid[j];
+      if (b.wx + b.x0 >= a.wx + a.x1 + ROOM_GAP) continue;
+      if (a.wx + a.x1 <= b.wx + b.x0 - ROOM_GAP || b.wx + b.x1 <= a.wx + a.x0 - ROOM_GAP) continue;
+      say(`${a.name} and ${b.name} press into each other (${Math.round(b.wx + b.x0 - (a.wx + a.x1))} px apart, needs ${ROOM_GAP})`, (a.wx + b.wx) / 2, groundAt(map, a.wx));
+    }
+    for (const [tx, ts] of lay.TREES ?? []) {
+      const reach = (lay.TREE_REACH ?? 100) * ts;
+      for (const t of solid) if (tx + reach > t.wx + t.x0 && tx - reach < t.wx + t.x1) say(`a blossom tree's crown blocks ${t.name}`, tx, groundAt(map, tx));
+    }
+    for (const [tx, ts] of lay.TREES ?? []) {
+      const reach = (lay.TREE_REACH ?? 100) * ts;
+      for (const t of solid) if (tx + reach > t.wx + t.x0 && tx - reach < t.wx + t.x1) say(`a blossom tree's crown blocks ${t.name}`, tx, groundAt(map, tx));
+    }
+    // and everything painted stands on level ground: no pot, post or wall reaching out past an edge or over a slope,
+    // where it would hang in the air (2026-12-02, a pot by Malvina's tower hung out over the square's ramp)
+    for (const t of things) {
+      const g = groundAt(map, t.wx);
+      const ends = [...(t.foot ?? [t.x0, t.x1]), ...(t.props ?? []).flatMap(([a, , b, y1]) => (y1 === 0 ? [a, b] : []))];
+      for (const dx of ends) {
+        const drop = groundAt(map, t.wx + dx) - g;
+        if (Math.abs(drop) > 2) {
+          say(`${t.name} hangs ${Math.round(Math.abs(drop))} px ${drop > 0 ? 'in the air past an edge' : 'into a rise'} at its ${dx < 0 ? 'west' : 'east'} side`, t.wx + dx, g);
+          break;
+        }
+      }
+    }
+    for (const t of things) {
+      const g = groundAt(map, t.wx);
+      const rect = ([x0, y0, x1, y1]) => [t.wx + x0, g + y0, t.wx + x1, g + y1];
+      for (const p of people) {
+        const body = [p.x - 16, p.y - 60, p.x + 16, p.y];
+        for (const r of t.signs ?? []) if (overlap(rect(r), body)) say(`${p.id} stands over ${t.name}'s sign`, p.x, p.y);
+        for (const r of t.doors ?? []) if (overlap(rect(r), body)) say(`${p.id} stands in ${t.name}'s doorway`, p.x, p.y);
+        for (const r of t.props ?? []) if (overlap(rect(r), body)) say(`${p.id} stands on ${t.name}`, p.x, p.y);
       }
     }
   }
