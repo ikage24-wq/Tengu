@@ -28,6 +28,7 @@ import { drawSproutBack, drawSproutGround, drawSproutLife } from './sproutvillag
 import { drawPetalBack, drawPetalGround, drawPetalLife } from './petalmeadow/index.js';
 import { drawCloverBack, drawCloverGround, drawCloverLife } from './cloverhills/index.js';
 import { drawHarborBack, drawHarborGround, drawHarborLife } from './harbor/index.js';
+import { drawWoodsBack, drawWoodsGround, drawWoodsLife, drawWoodsFront } from './woods/index.js';
 import { drawPaintedAquaGate, drawPaintedAquaKelp, drawPaintedAquaHall, drawPaintedAquaAbyss, drawPaintedTidePier } from './aquapalace.js';
 import { drawPaintedFairGate, drawPaintedMidway, drawPaintedCoasterYard, drawPaintedFerrisWheel } from './fairground.js';
 import { drawPaintedStarGate, drawPaintedStarStair, drawPaintedStarCrown } from './starlight.js';
@@ -5542,6 +5543,8 @@ function drawCritters(ctx, t, map, cam, width, height, time) {
   if (t.painted === 'cloverhills') drawCloverLife(ctx, map, cam, width, height, time);
   // (Pastel Harbor's own, painted: render/harbor/.)
   if (t.painted === 'harbor') drawHarborLife(ctx, map, cam, width, height, time);
+  // (Mossy Woods' own, painted: render/woods/.)
+  if (t.painted === 'woods') drawWoodsLife(ctx, map, cam, width, height, time);
   // (Not in the Mochi places, the Garden, the stadium and its courses: their life is the Mochi.)
   if (t.painted === 'town' && !(map.garden || map.mochiRace || map.mochiTown)) {
     drawVillageLife(ctx, map, cam, width, height, time, groundAt);
@@ -5768,12 +5771,13 @@ function drawDrift(ctx, t, cam, width, height, time, which = 'mid') {
 export const roomLook = (map, t) => (map.indoor ? { ...t, critters: [], drift: null, painted: null, edges: null } : t);
 
 export function drawSceneFront(ctx, map, cam, width, height, time) {
+  if (map.look?.blank) return;
   const theme = THEMES[map.theme] ? map.theme : 'meadow';
   const t = roomLook(map, map.look ? { ...THEMES[theme], ...map.look } : THEMES[theme]);
   if (t.painted === 'forest') drawPaintedForestFront(ctx, t, cam, width, height, time);
-  if (map.look?.blank) return;
   if (t.painted === 'town') drawPaintedTownFront(ctx, t, cam, width, height, time);
   if (t.painted === 'canyon') drawCanyonFront(ctx, map, cam, width, height, time);
+  if (t.painted === 'woods') drawWoodsFront(ctx, map, cam, width, height, time);
   drawDrift(ctx, t, cam, width, height, time, 'front');
   drawRoomPass(ctx, map, cam, width, height, time, 'front');
 }
@@ -5855,6 +5859,7 @@ BEHIND_GROUND.push(drawSproutGround);
 BEHIND_GROUND.push(drawPetalGround);
 BEHIND_GROUND.push(drawCloverGround);
 BEHIND_GROUND.push(drawHarborGround);
+BEHIND_GROUND.push(drawWoodsGround);
 // (the Moonlit Garden's tiers: render/moongarden/.)
 BEHIND_GROUND.push(drawGardenGround);
 // (the Portrait Gallery's hall: render/gallery/.)
@@ -5880,11 +5885,6 @@ BEHIND_GROUND.push(drawHallGround);
 // each returning true if it drew that plane for this look.
 export const BACKDROPS = [];
 export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, street = null, routePortalId = null) {
-  const theme = THEMES[map.theme] ? map.theme : 'meadow';
-  // A map can restyle its theme (its own sky, skyline, drift...) so no two maps look alike, and a
-  // tall map's zones restyle it again as you climb.
-  const day = roomLook(map, backdropLook(map, map.look ? { ...THEMES[theme], ...map.look } : THEMES[theme], cam, height, width));
-  // At night (world/daytime.js) the sky darkens to stars and the moon, and fireflies come out.
   // A blank test room (tools/zz-whiteroom.html, `look.blank`): plain white over a soft grey floor,
   // with a faint grid every 40 px so speed and distance read on film. Nothing else.
   if (map.look?.blank) {
@@ -5899,6 +5899,11 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
     ctx.fillRect(0, fy, width, 2);
     return;
   }
+  const theme = THEMES[map.theme] ? map.theme : 'meadow';
+  // A map can restyle its theme (its own sky, skyline, drift...) so no two maps look alike, and a
+  // tall map's zones restyle it again as you climb.
+  const day = roomLook(map, backdropLook(map, map.look ? { ...THEMES[theme], ...map.look } : THEMES[theme], cam, height, width));
+  // At night (world/daytime.js) the sky darkens to stars and the moon, and fireflies come out.
   const t = map.night > 0 ? nightLook(day, map.night) : day;
   // Layers sit just above the ground when the camera is at the bottom of the map, and scroll
   // vertically at a fraction of the camera so taller maps still feel deep.
@@ -5917,7 +5922,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
   const backdrop = (g) => {
     drawSky(g, t, theme, width, height, time);
     // (Under a painted forest's canopy, under the sea and indoors there are no clouds to see.)
-    if (t.clouds !== false && t.painted !== 'forest' && !t.underground && !t.ceiling && !['reef', 'manorhall', 'bigtop', 'workshop', 'funhouse', 'kitchen', 'starhall', 'archive', 'orrery', 'candycave', 'forge', 'crater', 'stagehall', 'pirate', 'fairy', 'ballroom', 'backstage', 'greatstage', 'lungs', 'mirrorball', 'library', 'hallway'].includes(t.skyline)) drawClouds(g, theme, cam, width, time, air, Boolean(t.stars) && t.face === 'moon' && theme !== 'harbor' && theme !== 'grove');
+    if (t.clouds !== false && t.painted !== 'forest' && t.painted !== 'woods' && !t.underground && !t.ceiling && !['reef', 'manorhall', 'bigtop', 'workshop', 'funhouse', 'kitchen', 'starhall', 'archive', 'orrery', 'candycave', 'forge', 'crater', 'stagehall', 'pirate', 'fairy', 'ballroom', 'backstage', 'greatstage', 'lungs', 'mirrorball', 'library', 'hallway'].includes(t.skyline)) drawClouds(g, theme, cam, width, time, air, Boolean(t.stars) && t.face === 'moon' && theme !== 'harbor' && theme !== 'grove');
     // A painted backdrop (painted.js) in place of the flat silhouettes, where the theme has one.
     if (t.painted === 'forest') drawPaintedForest(g, t, cam, width, height, time, layerY, air);
     else if (t.painted === 'meadow') drawPaintedMeadow(g, t, cam, width, height, time, layerY, air);
@@ -5930,6 +5935,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
     else if (t.painted === 'petalmeadow') drawPetalBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'cloverhills') drawCloverBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'harbor') drawHarborBack(g, t, cam, width, height, time, layerY, air, map);
+    else if (t.painted === 'woods') drawWoodsBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'moongarden') drawGardenBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'gallery') drawGalleryBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'library') drawLibraryBack(g, t, cam, width, height, time, layerY, air, map);
@@ -5986,7 +5992,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
       veil = null;
     }
     // (A painted backdrop lays its own haze at each plane's foot.)
-    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'petalmeadow' && t.painted !== 'cloverhills' && t.painted !== 'harbor' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
+    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'petalmeadow' && t.painted !== 'cloverhills' && t.painted !== 'harbor' && t.painted !== 'woods' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
   };
   backdrop(ctx);
   drawDrift(ctx, t, cam, width, height, time, 'back');

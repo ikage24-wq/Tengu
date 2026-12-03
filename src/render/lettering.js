@@ -39,6 +39,8 @@ export const STYLES = {
   warn: { font: [700, 'normal', 'Cherry Swash', 7.5], fill: '#d8505a', line: '#fff6ee', spacing: 0.8, board: 'plank', b: ['#f0d8b8', '#c8a070', '#8a6a4a'] },
   // a road sign: a friendly serif on a sky board
   road: { font: [700, 'normal', 'Alegreya', 7.5], fill: '#2f4f8a', line: '#ffffff', spacing: 0.4, board: 'plank', b: ['#eef8ff', '#c6e6ff', '#6aa6dc'] },
+  // Mossy Woods' poetry sign: a mournful italic, pale blue tears-ink carved on a mossy board
+  poetry: { font: [700, 'italic', 'Cormorant Garamond', 9.5], fill: '#eef4ff', line: '#4a5a8a', spacing: 0.8, board: 'plank', b: ['#cfe0c0', '#94b496', '#5e7666'] },
 };
 
 let ready = false;

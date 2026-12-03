@@ -6,6 +6,7 @@
 import { drawPetalStreet } from './petalmeadow/index.js';
 import { drawCloverStreet } from './cloverhills/index.js';
 import { drawHarborStreet } from './harbor/index.js';
+import { drawWoodsStreet } from './woods/index.js';
 import { advSkin, tagLayout, drawNameTag, motif } from '../ui/talkskin.js';
 import { drawSweetHouse } from './sweethouses.js';
 import { drawIslandPiece } from './island.js';
@@ -485,6 +486,7 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   // (Petal Meadow notes where you are and whether the wind is back: render/petalmeadow/.)
   drawPetalStreet(ctx, map, cam, width, time, hero);
   drawCloverStreet(ctx, map, cam, width, time, hero);
+  drawWoodsStreet(ctx, map, cam, width, time, hero);
   if (!map.isTown) {
     drawQuayFront(ctx, map, cam, width, time);
     return;
