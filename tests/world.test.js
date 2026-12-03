@@ -306,15 +306,15 @@ test('skills never go on cooldown: a spell is free again a beat after its motion
   setJob(w.char, 'warrior');
   setLevel(w.char, 40);
   w.char.equipment.weapon = makeEquip('sword_0', {});
-  w.char.skills.thunderrush = 10;
+  w.char.skills.wrrush = 10;
   w.char.baseMp = 5000;
   gmCommand(w, 'heal', []);
   updateWorld(w, DT, idle);
-  assert.equal(cast(w, 'thunderrush').ok, true);
-  assert.equal(cast(w, 'thunderrush').reason, 'busy', 'not while he rushes in');
+  assert.equal(cast(w, 'wrrush').ok, true);
+  assert.equal(cast(w, 'wrrush').reason, 'busy', 'not while he rushes in');
   // (Free again within a couple of seconds - its motion and a beat - never a cooldown.)
   let frames = 0;
-  while (cast(w, 'thunderrush').reason === 'busy' && frames < 240) {
+  while (cast(w, 'wrrush').reason === 'busy' && frames < 240) {
     updateWorld(w, DT, idle);
     frames++;
   }
@@ -356,19 +356,25 @@ test('the warrior and the tide mage branch at 30', async () => {
   assert.deepEqual(nextJobs('tidemage', 30).map((j) => j.id).sort(), ['maelstrom', 'tidecaller'], 'the tide mage has her paths at 30');
 });
 
-test('Thunder Rush flashes forward and hits the monsters it passes through', () => {
+// The Warrior's Rush (2026-12-03): she dashes in along the floor to the monster ahead, stops at its
+// body (never through it), and cuts what's in front of her as she arrives.
+test('Rush dashes in to the monster ahead, stops at its body, and cuts it', () => {
   const w = newWorld();
   gainExp(w.char, 3e5);
   assert.equal(advanceJob(w.char, 'warrior'), true);
-  w.char.skills.thunderrush = 10;
+  w.char.skills.wrrush = 10;
   w.char.mp = 999;
   crowd(w, 4, 'cloudsheep');
+  // (A dash away: they start right beside her.)
+  for (const m of w.mobs) m.x += 140;
   w.body.facing = 1;
   const x = w.body.x;
-  assert.equal(cast(w, 'thunderrush').ok, true);
+  const first = Math.min(...w.mobs.filter((m) => m.x > x).map((m) => m.x));
+  assert.equal(cast(w, 'wrrush').ok, true);
   for (let i = 0; i < 40; i++) updateWorld(w, DT, idle);
-  assert.ok(w.body.x > x + 60, 'moved forward');
-  assert.equal(w.mobs.filter((m) => m.hp < 1e9).length, 4, 'hit everything it passed');
+  assert.ok(w.body.x > x + 20, 'moved forward');
+  assert.ok(w.body.x < first, 'stopped at the first one, not through it');
+  assert.ok(w.mobs.some((m) => m.hp < 1e9), 'cut it');
 });
 
 test("an old Warrior's save gives back the SP of his wiped skills, frees their keys, and keeps Elowen's trial", async () => {

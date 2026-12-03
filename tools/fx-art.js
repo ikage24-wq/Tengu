@@ -13708,6 +13708,276 @@
   E.sbgolden = songlit(E.sfgolden);
   E.sbsun = songlit(E.sfsun);
 
+  // ---------- The Warrior (the base job, made from scratch 2026-12-02) ----------
+  // Plain classic steel with no theme (an advanced job adds its own later): a crisp white-edged
+  // crescent with a cool steel body on every cut, warm forge orange on the heavy blows; an impact
+  // star with chips of struck steel flying off; dust billowing off the floor; a crack running along
+  // it. Nothing from the old jobs' drawings. Every one is drawn on a smooth 0-1 clock over 24-32
+  // drawings, so it flows.
+  const WRS = ['#ffffff', '#f2f8ff', '#c6dcf4', '#8ea8d4', '#5a6aa8'];
+  const WRH = ['#ffffff', '#fff4dc', '#ffcf8c', '#ff9c5e', '#c25a52'];
+  const WRDUST = ['#fffaf2', '#efe2d2', '#d8c4b0', '#b49a8e', '#7e6a78'];
+  const wrOut = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+  const wrSlash = (pal, thick, seed) => ({
+    w: 290, h: 220, n: 28, fps: 90, px: 145, py: 160, swing: [-Math.PI / 2, 1, 104],
+    draw(ctx, i) {
+      const t = i / 27;
+      const cx = 145;
+      const cy = 160;
+      const R = 104;
+      const a0 = (-174 * Math.PI) / 180;
+      const a1 = (-6 * Math.PI) / 180;
+      // The head races round in the first sixth, the tail chases it off, the body thins as it goes.
+      const head = Math.min(1, 0.3 + wrOut(t / 0.16) * 0.7);
+      const tail = wrOut(Math.max(0, (t - 0.1) / 0.72)) * 0.99;
+      const th = thick * (1 - 0.45 * wrOut(Math.max(0, (t - 0.3) / 0.7)));
+      if (head - tail > 0.02) celCrescent(ctx, pal, cx, cy, R, a0, a1, th, { u0: tail, u1: head, n: 52, inkW: 3 });
+      // Where the tail has passed, the crescent crumbles into beads drifting outward.
+      const R2 = rng(seed);
+      for (let j = 0; j < 10; j++) {
+        const u = 0.08 + R2() * 0.84;
+        const drift = 10 + R2() * 12;
+        const life = (tail - u) * 3.2;
+        if (life <= 0 || life >= 1) continue;
+        const a = lerp(a0, a1, u);
+        const rr = R - th * 0.4 + life * drift;
+        shard(ctx, pal, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, a + Math.PI / 2, 9 * (1 - life), 2.6 * (1 - life));
+      }
+      // A glint flashes off the head as it lands.
+      if (t < 0.32) {
+        const g = Math.sin((t / 0.32) * Math.PI);
+        const a = lerp(a0, a1, head);
+        sparkle(ctx, pal, cx + Math.cos(a) * (R - 4), cy + Math.sin(a) * (R - 4), 6 + 14 * g, 0.2);
+      }
+    },
+  });
+  E.wrslash = wrSlash(WRS, 30, 21);
+  E.wrslashheavy = wrSlash(WRH, 40, 22);
+  // A whirl, seen flat by the game: the crescent racing right round, its tail chasing it.
+  const wrSpin = (pal, seed) => ({
+    w: 240, h: 240, n: 28, fps: 70, px: 120, py: 120,
+    draw(ctx, i) {
+      const t = i / 27;
+      const a0 = -Math.PI / 2;
+      const a1 = a0 + Math.PI * 2;
+      const head = Math.min(1, 0.15 + wrOut(t / 0.45) * 0.85);
+      const tail = wrOut(Math.max(0, (t - 0.2) / 0.75)) * 0.99;
+      if (head - tail > 0.02) celCrescent(ctx, pal, 120, 120, 92, a0, a1, 26 * (1 - 0.4 * t), { u0: tail, u1: head, n: 72, inkW: 3 });
+      const R2 = rng(seed);
+      for (let j = 0; j < 12; j++) {
+        const u = R2();
+        const life = (tail - u) * 3;
+        if (life <= 0 || life >= 1) continue;
+        const a = lerp(a0, a1, u);
+        const rr = 84 + life * 16;
+        shard(ctx, pal, 120 + Math.cos(a) * rr, 120 + Math.sin(a) * rr, a + Math.PI / 2, 8 * (1 - life), 2.4 * (1 - life));
+      }
+    },
+  });
+  E.wrspin = wrSpin(WRS, 23);
+  // A thrust: a long lance of light shooting out from the hands (its pivot) to a hard point,
+  // snapping thin, then breaking into beads along its line.
+  E.wrthrust = {
+    w: 260, h: 70, n: 24, fps: 80, px: 20, py: 35,
+    draw(ctx, i) {
+      const t = i / 23;
+      const reach = 220 * wrOut(t / 0.2);
+      const fat = 15 * (1 - wrOut(Math.max(0, (t - 0.18) / 0.6)));
+      const back = 20 + reach * wrOut(Math.max(0, (t - 0.25) / 0.7));
+      if (reach - back > 8 && fat > 0.8) {
+        const [core, light, mid, deep, ink] = WRS;
+        const lance = (k) => [[back, 35], [lerp(back, 20 + reach, 0.72), 35 - fat * k], [20 + reach, 35], [lerp(back, 20 + reach, 0.72), 35 + fat * k]];
+        inked(ctx, lance(1), deep, ink, 3);
+        fill(ctx, lance(0.72), mid);
+        fill(ctx, lance(0.45), light);
+        fill(ctx, lance(0.18), core);
+      }
+      const R2 = rng(24);
+      for (let j = 0; j < 7; j++) {
+        const x = 30 + R2() * 190;
+        const jy = R2() - 0.5;
+        const life = (back - x) / 40;
+        if (life <= 0 || life >= 1) continue;
+        shard(ctx, WRS, x + life * 10, 35 + jy * 14 * life, 0, 10 * (1 - life), 2.2 * (1 - life));
+      }
+      if (t < 0.3) sparkle(ctx, WRS, 20 + reach, 35, 8 + 12 * Math.sin((t / 0.3) * Math.PI), 0.3);
+    },
+  };
+  // The hit: a white pop, a four-point impact star stretched along the blow, a thin ring snapping
+  // out, and chips of struck steel flying off and falling.
+  const wrHit = (pal, k, seed) => ({
+    w: 220, h: 220, n: 26, fps: 70, px: 110, py: 110,
+    draw(ctx, i) {
+      const t = i / 25;
+      const [core, , , , ink] = pal;
+      if (t < 0.16) {
+        const r = (10 + 20 * wrOut(t / 0.16)) * k;
+        ctx.beginPath();
+        ctx.arc(110, 110, r + 1.5, 0, TAU);
+        ctx.fillStyle = ink;
+        ctx.globalAlpha = 0.5;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.arc(110, 110, r, 0, TAU);
+        ctx.fillStyle = core;
+        ctx.fill();
+      }
+      if (t > 0.04 && t < 0.62) {
+        const g = wrOut((t - 0.04) / 0.14) * (1 - wrOut(Math.max(0, (t - 0.3) / 0.32)));
+        ctx.save();
+        ctx.translate(110, 110);
+        ctx.scale(1.5, 0.75);
+        sparkle(ctx, pal, 0, 0, 46 * k * g, 0);
+        ctx.restore();
+        sparkle(ctx, pal, 110, 110, 22 * k * g, Math.PI / 4);
+      }
+      if (t > 0.06 && t < 0.55) {
+        const u = (t - 0.06) / 0.49;
+        celRing(ctx, pal, 110, 110, (18 + 54 * wrOut(u)) * k, Math.max(1.5, 9 * (1 - u)) * k, { broken: 0.25 + u * 0.6, seed });
+      }
+      const R2 = rng(seed);
+      for (let j = 0; j < 7; j++) {
+        const a = -Math.PI * (0.1 + R2() * 0.8) + (R2() < 0.3 ? Math.PI : 0);
+        const sp = (40 + R2() * 50) * k;
+        const u = Math.max(0, (t - 0.08) / 0.85);
+        if (u <= 0 || u >= 1) continue;
+        const x = 110 + Math.cos(a) * sp * wrOut(u);
+        const y = 110 + Math.sin(a) * sp * wrOut(u) + 46 * u * u;
+        shard(ctx, pal, x, y, a + 0.6 * u, 7 * (1 - u) * k, 2.4 * (1 - u) * k);
+      }
+    },
+  });
+  // Sword Wave (her skill, 2026-12-03): a crescent of plain steel thrown off the blade's edge, its
+  // hollow facing her: the four-tone body graded out to a white cutting edge, soft speed streaks and
+  // chips of light peeling off behind, a little star riding its leading point. Loops while it flies.
+  E.wrwave = (() => {
+    const n = 16;
+    const cx = 70;
+    const cy = 100;
+    const R0 = 74;
+    const A = 1.05;
+    // (The crescent: the outer arc, and an inner one off a centre far behind, meeting it at both
+    // points: 26 px thick in the middle, tapering to the tips. `k` thins it toward the edge.)
+    const yt = Math.sin(A) * R0;
+    const d = 143.7;
+    const Ri = d + 48;
+    const moon = (k) => {
+      const pts = [];
+      for (let j = 0; j <= 24; j++) {
+        const y = lerp(-yt, yt, j / 24);
+        pts.push([cx + Math.sqrt(R0 * R0 - y * y), cy + y]);
+      }
+      for (let j = 24; j >= 0; j--) {
+        const y = lerp(-yt, yt, j / 24);
+        const ox = cx + Math.sqrt(R0 * R0 - y * y);
+        const ix = cx - d + Math.sqrt(Ri * Ri - y * y);
+        pts.push([ox - Math.max(0, ox - ix) * k, cy + y]);
+      }
+      return pts;
+    };
+    return {
+      w: 230, h: 200, n, fps: 40, px: cx + R0 - 10, py: cy, loop: true,
+      draw(ctx, i) {
+        const ph = i / n;
+        const [core, light, mid, deep, ink] = WRS;
+        for (let j = 0; j < 5; j++) {
+          const u = (ph * 2 + j / 5) % 1;
+          const y = cy - 52 + j * 26;
+          const x0 = cx + 40 - Math.abs(j - 2) * 12 - u * 110;
+          speedLine(ctx, WRS, x0, y, x0 + 38 * (1 - u), y, 4.5 * (1 - u));
+        }
+        inked(ctx, moon(1), deep, ink, 3);
+        fill(ctx, moon(0.7), mid);
+        fill(ctx, moon(0.42), light);
+        fill(ctx, moon(0.16), core);
+        const R2 = mrng(loopSeed(5121, i, n));
+        for (let j = 0; j < 6; j++) {
+          const t = lerp(-A * 0.9, A * 0.9, R2());
+          const u = (ph * 2 + j / 6) % 1;
+          const x = cx + Math.cos(t) * R0 - 20 - u * 70;
+          const y = cy + Math.sin(t) * R0 * 0.95;
+          shard(ctx, WRS, x, y, Math.PI, 9 * (1 - u), 2.6 * (1 - u));
+        }
+        sparkle(ctx, WRS, cx + R0 + 2, cy, 12 + 4 * Math.sin(ph * TAU * 2), ph * 0.6);
+      },
+    };
+  })();
+  E.wrhit = wrHit(WRS, 0.8, 31);
+  E.wrhitbig = wrHit(WRH, 1.1, 32);
+  // Dust off a heavy landing: two big soft clouds billowing up and out along the floor each way,
+  // a few grit chips kicked ahead of them, the clouds thinning out into holes as they rise.
+  E.wrdust = {
+    w: 360, h: 170, n: 28, fps: 60, px: 180, py: 156,
+    draw(ctx, i) {
+      const t = i / 27;
+      for (const sd of [-1, 1]) {
+        for (let j = 0; j < 2; j++) {
+          const go = wrOut(Math.max(0, (t - j * 0.06) / 0.75));
+          if (go <= 0) continue;
+          const x = 180 + sd * (22 + (34 + j * 50) * go);
+          const y = 140 - 26 * go - j * 4;
+          const r = (24 - j * 5) * (0.5 + 0.6 * wrOut(go / 0.3)) * (1 - 0.3 * t);
+          puff(ctx, WRDUST, x, y, r, 60 + j * 7 + (sd > 0 ? 3 : 0), { holes: Math.max(0, (t - 0.15) * 1.6), lobes: 7 });
+        }
+        const R2 = rng(sd > 0 ? 71 : 72);
+        for (let j = 0; j < 4; j++) {
+          const sp = 60 + R2() * 70;
+          const up = 30 + R2() * 30;
+          const u = Math.max(0, (t - 0.02) / 0.6);
+          if (u <= 0 || u >= 1) continue;
+          shard(ctx, ROCK, 180 + sd * (16 + sp * wrOut(u)), 146 - up * Math.sin(u * Math.PI), u * 4 * sd, 6 * (1 - u * 0.5), 3.4 * (1 - u * 0.5));
+        }
+      }
+    },
+  };
+  // A crack splitting the floor out from the blow both ways, chips of earth popping up, closing
+  // as the dust takes it.
+  E.wrcrack = {
+    w: 340, h: 90, n: 26, fps: 50, px: 170, py: 46,
+    draw(ctx, i) {
+      const t = i / 25;
+      const run = wrOut(t / 0.22);
+      const fade = 1 - Math.max(0, (t - 0.6) / 0.4);
+      ctx.save();
+      ctx.globalAlpha = fade;
+      for (const sd of [-1, 1]) {
+        // (The crack's whole path is fixed; it only grows along it, never reshuffles.)
+        const Rc = rng(sd > 0 ? 51 : 52);
+        const all = [[170, 46]];
+        for (let x = 170; Math.abs(x - 170) < 150; ) {
+          x += sd * (10 + Rc() * 12);
+          all.push([x, 46 + (Rc() - 0.5) * 9]);
+        }
+        const len = 150 * run;
+        const pts = [];
+        for (const [px, py] of all) {
+          if (Math.abs(px - 170) <= len) pts.push([px, py]);
+          else {
+            const [lx, ly] = pts.at(-1);
+            const k = (len - Math.abs(lx - 170)) / Math.abs(px - lx);
+            pts.push([lerp(lx, px, k), lerp(ly, py, k)]);
+            break;
+          }
+        }
+        if (pts.length < 2) continue;
+        const wide = (k) => pts.map(([px, py], n) => [px, py - k * (1 - n / pts.length) * 4]).concat(pts.map(([px, py], n) => [px, py + k * (1 - n / pts.length) * 3]).reverse());
+        inked(ctx, wide(1), '#6a5a86', '#4a3a66', 2);
+        fill(ctx, wide(0.35), '#3a2e52');
+      }
+      ctx.restore();
+      const R2 = rng(53);
+      for (let j = 0; j < 8; j++) {
+        const sd = j % 2 ? 1 : -1;
+        const x0 = 170 + sd * (14 + R2() * 110);
+        const hop = 16 + R2() * 18;
+        const u = (t - (Math.abs(x0 - 170) / 150) * 0.22) / 0.6;
+        if (u <= 0 || u >= 1) continue;
+        shard(ctx, ROCK, x0 + sd * u * 10, 46 - Math.sin(u * Math.PI) * hop, u * 3, 7 * (1 - u * 0.6), 4 * (1 - u * 0.6));
+      }
+    },
+  };
+
   // The archers' effects drawn as smoothly as the Tide Mage's (24-40 drawings, docs/design/
   // making-a-job.md): every drawing above is a moment `i` of its own, so the same effect is drawn
   // again at in-between moments, more of them over the same time (a loop 24 to its turn, a one-off

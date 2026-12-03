@@ -426,6 +426,9 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
       mo.sqV = 0;
       mo.lean = mo.push * (boss ? 0.035 : 0.17);
       mo.leanV = 0;
+      // Hit up in the air: it twists round with the blow and swings back (an air string looks
+      // like it's batting it about, not hitting a hung picture).
+      if (!boss && (m.air > 0 || m.airV > 0)) mo.twistV = (mo.twistV ?? 0) + mo.push * 9;
     } else mo.air0 = m.air > 0 ? m.air : 0;
   }
   mo.flash = m.flash;
@@ -480,7 +483,18 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
       mo.sqV = 0;
     }
   }
+  // Landing from a knock into the air: it squashes on the touchdown (a rig gets its own hit
+  // kick instead, render/mobs/rig.js), wobbles, and a little puff of dust goes up.
+  const aloft = m.air > 0;
+  if (mo.aloft && !aloft && m.hp > 0 && !boss && !frozen) {
+    mo.landT = time;
+    mo.sq = Math.max(mo.sq, 0.24);
+    mo.sqV = 0;
+    mo.twistV = (mo.twistV ?? 0) - (mo.push || 1) * 3;
+  }
+  mo.aloft = aloft;
   if (dt > 0) {
+    [mo.twist, mo.twistV] = springStep(mo.twist ?? 0, mo.twistV ?? 0, 0, 170, 9, dt);
     [mo.sq, mo.sqV] = springStep(mo.sq, mo.sqV, sqGoal, 625, 15, dt);
     [mo.lean, mo.leanV] = springStep(mo.lean, mo.leanV, 0, 200, 14, dt);
     // Drag: the top lags a sudden start and swings past on a sudden stop (ignoring steady walking).
@@ -499,6 +513,17 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   if (boss && !firm) sy *= 1 + Math.sin(t * 2) * 0.015;
   else if (!boss && !firm && !moving && pose !== 'attack') sy *= 1 + Math.sin(t * 3) * 0.012; // the idle frames breathe
   if (tremble && !rig) x += Math.sin(time * 60) * tremble;
+  // Smash's hitlag (world/feel.js): shaken in place through a blow's pause, settling as it ends.
+  if (m.shakeT > 0 && m.hp > 0 && !armored) {
+    x += (Math.floor(time * 60) % 2 ? 1 : -1) * Math.min(2.4, m.shakeT * 36);
+    m.shakeT -= Math.max(mo.dt ?? 0, 1 / 120);
+  }
+  // Spiked into the floor: it splats wide on the bounce (world/mobs.js tickAir).
+  if (m.splatAt != null && mo.splatSeen !== m.splatAt) {
+    mo.splatSeen = m.splatAt;
+    mo.sq = 0.34;
+    mo.sqV = 0;
+  }
   if (m.age < 0.3 && m.hp > 0) {
     // Spawn pop with a little overshoot.
     const k = m.age / 0.3;
@@ -552,6 +577,45 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   const air = (m.air > 0 && m.hp > 0 ? m.air : 0) + leap + lift + act;
   ctx.save();
   ctx.translate(snap(x), snap(y - air));
+  if (m.hp > 0 && !armored) {
+    const fdt2 = Math.max(0, mo.dt ?? 0);
+    if (m.air > 0 && m.tumble) mo.spin = (mo.spin ?? 0) + m.tumble * fdt2;
+    else if (mo.spin) {
+      const TAU2 = Math.PI * 2;
+      const r = ((mo.spin % TAU2) + TAU2) % TAU2;
+      mo.spin = (r > Math.PI ? r - TAU2 : r) * Math.exp(-fdt2 * 12);
+      if (Math.abs(mo.spin) < 0.01) mo.spin = 0;
+    }
+  }
+  if (m.hp > 0 && (mo.spin || (mo.twist && !boss))) {
+    const hh = (bh ?? m.def.h ?? 30) * 0.45;
+    ctx.translate(0, -hh);
+    ctx.rotate((mo.spin ?? 0) + (boss ? 0 : (mo.twist ?? 0)));
+    ctx.translate(0, hh);
+  }
+  // Knocked down (world/mobs.js KNOCKDOWN): tipped over onto its side, the way it was knocked, and
+  // rolled back up onto its feet when it gets up; crumpling: sinking and reeling.
+  if (m.hp > 0 && !boss) {
+    const fdt3 = Math.max(0, mo.dt ?? 0);
+    mo.down = (mo.down ?? 0) + ((m.downT > 0 ? 1 : 0) - (mo.down ?? 0)) * (1 - Math.exp(-fdt3 * (m.downT > 0 ? 16 : 9)));
+    mo.crumple = (mo.crumple ?? 0) + ((m.crumpleT > 0 ? 1 : 0) - (mo.crumple ?? 0)) * (1 - Math.exp(-fdt3 * 10));
+    // (Rolled over its bottom corner, so it lies on the floor, never through it, and slid back so
+    // it lies centred where it stood, inside its own box (world/mobs.js mobBox lies down with it),
+    // with its stars over it. The player, 2026-12-02: it used to tip over its feet, half into the
+    // floor and out of its box.)
+    if (mo.down > 0.01) {
+      const d = m.fallDir ?? 1;
+      const k = mo.down;
+      const half = (m.def.w ?? 30) / 2;
+      ctx.translate(-d * (half + bh / 2) * k + d * half, 0);
+      ctx.rotate(d * (Math.PI / 2) * k);
+      ctx.translate(-d * half, 0);
+    }
+    if (mo.crumple > 0.01) {
+      ctx.rotate(Math.sin(time * 7) * 0.12 * mo.crumple);
+      ctx.scale(1 + 0.08 * mo.crumple, 1 - 0.16 * mo.crumple);
+    }
+  }
   if (m.hp <= 0) ctx.rotate(rot);
   else if (m.air > 0) ctx.rotate(-((m.heading ?? m.dir) < 0 ? -1 : 1) * Math.min(0.5, (m.airV ?? 0) / 900) * 0.6 + mo.lean * 0.5);
   else if (mo.lean) ctx.rotate(mo.lean);
@@ -593,6 +657,12 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   ctx.restore();
   if (puff >= 0) poofCloud(ctx, x, y, s.w, puff);
   if (m.poison && m.hp > 0) (m.poison.kind === 'bleed' ? bleedDrops : poisonBubbles)(ctx, x, y, s, time + m.uid);
+  // The landing puff, and dizzy stars while it reels (crumpled, knocked down, or
+  // just back up from it).
+  if (time - (mo.landT ?? -9) < 0.32) landPuff(ctx, x, y, s.w, (time - mo.landT) / 0.32);
+  const dazed = !frozen && m.hp > 0 && !boss && (m.crumpleT > 0 || m.downT > 0 || now - (m.upAt ?? -9) < 0.5);
+  // (Lying down, over its side: as high as it's wide.)
+  if (dazed) dizzyStars(ctx, x, y - (bh * sy + ((m.def.w ?? 30) - bh * sy) * (mo.down ?? 0)) - 2, time + m.uid);
   if (frozen && m.hold === 'stun') dizzyStars(ctx, x, y - bh * sy - 2, time + m.uid);
   // The Silkweaver's cocoon: wrapped in pearl silk, swaying a little, loosening as it runs out.
   // (Fitted to its shape: as wide as it and as tall, kept a cocoon's shape between those; fading in as
@@ -620,6 +690,28 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   // Dazzled (Dazzle Dust): glittering dust circling its head while it lasts.
   if (m.dazzleUntil > now && m.hp > 0) fxSprite(ctx, `cel${m.dazzleLook ?? 'mm'}dazzled`, x, y - bh * sy - 4, { t: time + m.uid, scale: Math.min(0.9, Math.max(0.5, s.w / 60)), alpha: Math.min(1, (m.dazzleUntil - now) / 0.3) });
   if (alpha > 0.5 && !frozen) drawEmote(ctx, m, mood, x, y - bh * sy, t, now, body?.hx);
+}
+
+// A soft little puff of dust either side of its feet as it lands (`k` 0..1 over its life).
+function landPuff(ctx, x, y, w, k) {
+  const e = 1 - (1 - k) ** 2;
+  ctx.save();
+  ctx.globalAlpha = 0.55 * (1 - k);
+  ctx.fillStyle = '#efe6d6';
+  ctx.strokeStyle = '#c9b9a0';
+  ctx.lineWidth = 1;
+  for (const d of [-1, 1]) {
+    for (let i = 0; i < 2; i++) {
+      const r = (3.5 + i * 1.5) * (0.6 + 0.7 * e);
+      const px = x + d * (w * 0.3 + 4 + e * (8 + i * 7));
+      const py = y - 2 - e * (3 + i * 2);
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 // A clear block of ice around a frozen monster, with frosty edges, glints, and cracks as it thaws.

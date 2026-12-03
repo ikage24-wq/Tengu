@@ -12,6 +12,7 @@ import { drawTideFx } from './tide-fx.js';
 import { drawMothFx } from './moth-fx.js';
 import { drawSunFx } from './sun-fx.js';
 import { drawStormFx } from './storm-fx.js';
+import { drawWrFx } from './wr-fx.js';
 import { rockBurst } from './blade-fx.js';
 
 const SCHOOLS = new Set(['holy', 'rage', 'ice', 'storm']);
@@ -104,6 +105,8 @@ export function drawWarriorFx(ctx, f, x, y, p, cam, time) {
   const flip = dir < 0;
   const seed = f.seed ?? 0.5;
   const box = f.box ? { x: f.box.x - cam.x, y: f.box.y - cam.y, w: f.box.w, h: f.box.h } : null;
+  // The base Warrior's (render/wr-fx.js).
+  if ((f.kind.startsWith('wr') || f.kind === 'justflash') && drawWrFx(ctx, f, x, y, p)) return true;
   if ((f.kind.startsWith('tm') || f.kind.startsWith('ms') || f.kind.startsWith('tc')) && drawTideFx(ctx, f, x, y, p)) return true;
   // The Moon Moth's moths (render/moth-fx.js).
   if ((f.kind.startsWith('mm') || f.kind.startsWith('ec') || f.kind.startsWith('sv')) && drawMothFx(ctx, f, x, y, p)) return true;
@@ -276,6 +279,9 @@ export function drawWarriorFx(ctx, f, x, y, p, cam, time) {
       // Power gathering at the weapon hand before a big blow: lines of the path's light rushing
       // in to a swelling diamond.
       const name = f.school === 'holy' ? 'celchargegold' : f.school === 'rage' ? 'celchargered' : 'celcharge';
+      // (Not in a duel: its diamond badge is spiky, and the skill's own dim and glow already
+      // announce it, render/blow-fx.js drawSkillDim. The player, 2026-12-03: nothing spiky.)
+      if (f.duel) return true;
       fxSprite(ctx, name, x + dir * 12, y - 20, { t: time, scale: f.big ? 0.9 : 0.7, alpha: p < 0.15 ? p / 0.15 : 1 });
       return true;
     }

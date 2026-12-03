@@ -131,7 +131,6 @@ const BOSS = { top: '#ffc6de', mid: '#f68cba', bottom: '#dc6a9e', ink: '#a8467a'
 const ELITE = { top: '#fff1b8', mid: '#ffcd5c', bottom: '#e8a23c', ink: '#9a6a12', trail: '#fff4dc', track: 'rgba(154,106,18,0.24)', frame: '#fffaf2', badge: '#fff0c4' };
 const ENRAGED = { top: '#ffc2c2', mid: '#ff7f86', bottom: '#e0505e', ink: '#a8323f', trail: '#ffe4c8', track: 'rgba(168,50,63,0.26)', frame: '#fff8f6', badge: '#ffd8dc' };
 const DOWN = { top: '#ece4f2', mid: '#dccfe8', bottom: '#c9b9da', ink: '#a090b4', trail: '#efe6f4', track: 'rgba(160,144,180,0.24)', frame: '#faf7fc', badge: '#ece4f2' };
-const MOB = { top: '#ffb6d0', mid: '#ff8db6', bottom: '#ec6c9c', ink: '#c0558a', trail: '#ffcb88', track: 'rgba(192,85,138,0.24)', frame: '#fffaf6' };
 const CAST = { top: '#fff2bc', mid: '#ffd56e', bottom: '#f0ad3c', ink: '#b0702a', trail: '#ffffff', track: 'rgba(176,112,42,0.16)', frame: '#fffaf0' };
 
 // A jelly pill: a cream rim in the bar's ink, the track, the lost chunk trailing, the fill with a
@@ -226,29 +225,8 @@ function meterOf(m, time) {
   return s;
 }
 
-// The small bar over a hurt monster (not bosses or elites: they have the plaque). `y` is the
-// bar's top. It fades in on the first hit, and out once the monster falls or heals to full.
-export function drawMobBar(ctx, m, x, y, time) {
-  const hurt = m.hp < m.def.hp;
-  if (!hurt && !meters.has(m)) return;
-  const s = meterOf(m, time);
-  if (!hurt && s.fullAt != null && time - s.fullAt > 0.4) {
-    meters.delete(m);
-    return;
-  }
-  let a = smooth((time - s.born) / 0.18);
-  if (s.deadAt != null) a *= 1 - smooth((time - s.deadAt - 0.2) / 0.25);
-  if (s.fullAt != null) a *= 1 - smooth((time - s.fullAt) / 0.4);
-  if (a <= 0.01) return;
-  const w = Math.max(24, Math.min(46, m.def.w));
-  // (It settles down into place as it appears.)
-  const drop = (1 - spring(time - s.born)) * -3;
-  const hit = time - s.hitAt;
-  ctx.save();
-  ctx.globalAlpha *= a;
-  pill(ctx, x - w / 2, y + drop, w, 4, s.v, s.trail, MOB, { flash: hit < 0.14 ? 1 - hit / 0.14 : 0, rim: 1 });
-  ctx.restore();
-}
+// (No small bars over everyday monsters: removed 2026-12-03, the player: "better to just remove hp
+// bars for monsters seems cluttery". Bosses and elites keep the plaque at the top.)
 
 // ---------- The boss plaque ----------
 const VIEW = 640;

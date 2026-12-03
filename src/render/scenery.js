@@ -5771,6 +5771,7 @@ export function drawSceneFront(ctx, map, cam, width, height, time) {
   const theme = THEMES[map.theme] ? map.theme : 'meadow';
   const t = roomLook(map, map.look ? { ...THEMES[theme], ...map.look } : THEMES[theme]);
   if (t.painted === 'forest') drawPaintedForestFront(ctx, t, cam, width, height, time);
+  if (map.look?.blank) return;
   if (t.painted === 'town') drawPaintedTownFront(ctx, t, cam, width, height, time);
   if (t.painted === 'canyon') drawCanyonFront(ctx, map, cam, width, height, time);
   drawDrift(ctx, t, cam, width, height, time, 'front');
@@ -5884,6 +5885,20 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
   // tall map's zones restyle it again as you climb.
   const day = roomLook(map, backdropLook(map, map.look ? { ...THEMES[theme], ...map.look } : THEMES[theme], cam, height, width));
   // At night (world/daytime.js) the sky darkens to stars and the moon, and fireflies come out.
+  // A blank test room (tools/zz-whiteroom.html, `look.blank`): plain white over a soft grey floor,
+  // with a faint grid every 40 px so speed and distance read on film. Nothing else.
+  if (map.look?.blank) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+    const fy = Math.round(map.groundY - cam.y);
+    ctx.fillStyle = '#ebebf0';
+    ctx.fillRect(0, fy, width, height - fy);
+    ctx.fillStyle = '#f2f2f6';
+    for (let gx = -((cam.x % 40) + 40) % 40; gx < width; gx += 40) ctx.fillRect(Math.round(gx), 0, 1, fy);
+    ctx.fillStyle = '#c8c8d4';
+    ctx.fillRect(0, fy, width, 2);
+    return;
+  }
   const t = map.night > 0 ? nightLook(day, map.night) : day;
   // Layers sit just above the ground when the camera is at the bottom of the map, and scroll
   // vertically at a fraction of the camera so taller maps still feel deep.

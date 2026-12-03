@@ -24,10 +24,10 @@ import { lookFor } from '../src/render/townlife.js';
 // Each family's first job, its trial, its own skills (all maxed), its movement skill, its gear and
 // the other weapons it can try.
 const FAMILIES = {
-  warrior: { trial: 'warrior_trial', move: 'thunderrush', weapons: ['sword', 'spear', 'axe'], skills: { thunderrush: 10, stormcleave: 20, cycloneedge: 20, lightningrod: 20, thunderclap: 10, staticguard: 10, stormsteel: 20, stormbody: 20, thunderfall: 10 } },
+  warrior: { trial: 'warrior_trial', move: 'wrrush', weapons: ['sword', 'spear', 'axe'], skills: { wrrush: 10, wrrising: 10, wrwhirl: 20, wrwave: 20, wrcrash: 20, thunderclap: 10, staticguard: 10, stormsteel: 20, stormbody: 20 } },
 };
 const PATHS = {
-  warrior: { name: 'TestWarrior', title: 'Thunderguard', weapon: 'sword', skills: {}, finisher: 'thunderfall' },
+  warrior: { name: 'TestWarrior', title: 'Warrior', weapon: 'sword', skills: {}, finisher: null },
   paladin: { name: 'TestPaladin', title: 'Paladin', weapon: 'sword', skills: { paladinmastery: 20, aegissmite: 20, hallowedground: 20, divineaegis: 20, sacredbulwark: 10, judgment: 10, grandverdict: 10 }, finisher: 'grandverdict' },
   berserker: { name: 'TestBerserker', title: 'Berserker', weapon: 'axe', skills: { berserkermastery: 20, ravage: 20, bloodfrenzy: 20, rampage: 20, bloodlust: 10, demonform: 10, crimsoneclipse: 10 }, finisher: 'crimsoneclipse' },
 };
@@ -69,7 +69,7 @@ if (slot < 0) {
   addItem(c.inventory, 'elixir', 20);
   // The family's other weapons too, to try the swings with each.
   for (const w of family.weapons) if (w !== path.weapon) addItem(c.inventory, `${w}_${gear}`, 1);
-  c.hotkeys = { KeyQ: { skill: family.move }, KeyW: { skill: path.finisher }, ...(path.buff ? { KeyE: { skill: path.buff } } : {}), Digit1: { item: 'red_potion' }, Digit2: { item: 'blue_potion' } };
+  c.hotkeys = { KeyQ: { skill: family.move }, ...(path.finisher ? { KeyW: { skill: path.finisher } } : {}), ...(path.buff ? { KeyE: { skill: path.buff } } : {}), Digit1: { item: 'red_potion' }, Digit2: { item: 'blue_potion' } };
   c.gold = 1e6;
   c.mapId = 'woods';
   c.portal = 'west';

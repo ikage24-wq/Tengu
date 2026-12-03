@@ -55,7 +55,9 @@ function jumpHeight(w) {
   settle(w);
   const y0 = w.body.y;
   let top = y0;
-  run(w, ['Space'], 0.12);
+  // (Held through the rise: on foot a tapped Jump is a short hop since 2026-12-02 (world/feel.js),
+  // and these compare full jumps.)
+  run(w, ['Space'], 0.45);
   run(w, [], 1.2, (x) => (top = Math.min(top, x.body.y)));
   return y0 - top;
 }
@@ -110,7 +112,8 @@ test('mounts are faster than walking; the Puff Bun jumps half again as high', ()
   assert.ok(high > base * 1.35, `bun jump ${high.toFixed(0)} vs ${base.toFixed(0)}`);
   const kettle = rider('kettle');
   mountUp(kettle);
-  assert.ok(jumpHeight(kettle) < base, 'the Kettle Racer jumps low');
+  const low = jumpHeight(kettle);
+  assert.ok(low < base, `the Kettle Racer jumps low (${low.toFixed(0)} vs ${base.toFixed(0)})`);
 });
 
 test('attacking hops you off and the attack still goes off', () => {

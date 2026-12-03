@@ -22,6 +22,13 @@ file serves that.
 - **Things work the way they look.** You climb a ladder hand over hand on its rungs; a door opens
   before you walk through it; a chair is sat in; a cup is held by its handle; a bowstring really
   pulls back. A sound matches its source: footsteps match the ground, a big monster sounds big.
+- **Make no mistakes (the player's standing rule, 2026-12-02).** The player should never be the one
+  to find a bug. Nothing is called done, shown or sent until it has been checked the way a player
+  meets it: its tests and the full suite pass; it is loaded live and every case is tried with real
+  key presses (each move, each direction, ground and air, cancelled half way, beside a wall, with
+  several monsters); it is looked at frame by frame at game size; and anything that changes over
+  time is checked for jumps, pops and things reshuffling between frames. Write the check down as a
+  test when one can hold it. If something can't be checked yet, say so plainly instead of guessing.
 - **Nothing tedious.** Before anything ships, ask what the player does, decides or enjoys in every
   minute of it. No waiting with nothing to do, no walking back over empty ground, no clicking one
   button over and over to progress, no more than two menu steps for something done often, no
@@ -160,72 +167,244 @@ file serves that.
 
 ## Combat rules (every job, every new skill)
 
-These hold for all jobs, current and future. Keep them when adding or reworking any skill.
+Rewritten 2026-12-02, when the player retired every old job and asked for combat that feels like
+the newest Devil May Cry and Smash Ultimate (only a little Bayonetta), saying to ignore the old
+combat rules for it. The shared feel lives in `world/feel.js`; every job gets all of it.
 
-- **Cooldowns are allowed (the player's change, 2026-11-07).** Skills were once limited only by MP and
-  their own animation; the game has moved on, and a skill may now have a cooldown where it fits (long
-  buffs, big heals, strong utility). Everyday attack skills still lean on MP and their animation.
-- **A skill plays out its whole motion before another skill can start.** `world.skillReadyAt` gates
-  skill-after-skill (set in `world/combat.js` for normal skills and `world/melee.js` for combo
-  steps). Walking or jumping may cut a move's follow-through short (`world.recoverAt`), but must
-  never skip that wait, so skills can't be spammed back to back.
-- **Nothing can be spammed; it should feel like a real game (the player's standing ask: apply it
-  to every skill, attack and item, now and in future).** Every skill plays out its whole motion and
-  then a beat of recovery before the next skill (`AFTER` in `world/melee.js`: a quick move ~0.1 s,
-  a skill ~0.2 s, a heavy one ~0.3 s, a finisher ~0.45 s); steps inside one skill's own chain flow
-  on with only a tiny beat. Mashing one skill gives at most about 2 casts a second, most land
-  1.25-1.75. Basic combos keep their rhythm, but the finisher and the command moves end with a
-  beat. Potions take a moment to drink (`ITEM_DELAY`). When adding a skill, give it its weight and
-  check it against the pace test in `tests/melee.test.js` ("no job can mash out its attacks").
-- **Basic attacks and skills weave, within that pace.** Once a basic attack's blow lands (or its
-  shot is away), a skill may start right away; a basic attack may follow a skill once the skill's
-  motion is nearly over; basic attacks keep their own rhythm (`world.basicReadyAt`).
-- **Hits land on the animation, not on the key press.** Melee blows land when the blade cuts;
-  shots leave on the release frame and hit when the projectile arrives. Build attack skills as
-  combo steps in `world/melee.js` style (`combo` in `data/skills.js`: a move, a duration, and
-  strikes timed with `at`), so timing, stepping in or back, knockback, launches, hit-stop, and
-  shake all follow the same rules. The press itself still answers at once: the move starts on that frame (the art
-  standard, Feel).
-- **Presses are buffered.** A tap or skill pressed mid-motion goes off the moment it's allowed.
-- **Weight matches the blow.** Light hits barely push; finishers knock back or launch; heavy blows
-  get hit-stop, screen shake, and bigger effects.
-- **Basic attacks never feel stale (the player's standing rule, for every job and path).** Holding
-  attack must never play the same string over and over: every job's basic combo has a pool of
-  different swings or shots at each step (`PATH_VARIANTS` in `world/melee.js`, drawn by
-  `planCombo`): the first combo is the job's own, then a fresh string each time, never the same
-  twice in a row. Mix the kinds (quick, heavy, stabs, overheads, spins, kicks, leaps, bursts) and
-  make them exaggerated and fun. A new job or a reworked one isn't done without its pool.
-- `tests/melee.test.js` checks these rules (including the no-spam rule for several jobs); extend it
-  when adding skills.
+- **Dodge (Shift).** A quick eased dash the way you hold, a backstep with nothing held, a dash ahead
+  in the air (one per jump). Untouchable for most of it. It cancels a move only once the move's
+  blow is out (the Warrior's kit commits her through the wind-up: `wrCommitted`, world/melee.js).
+- **Just dodge.** Dodge right as something would hit you (`DODGE.perfect`): a split-second freeze
+  and flash, a monster that whiffed reels, and your next blow is a sure crit that launches. Only a
+  blow that would really have landed counts (a monster stirred up, past its attack gap, coming at
+  you), never one that is only standing there. Bosses don't reel. The world never slows down.
+- **Jump cancels** a move whose blow landed (her way into the air off an uppercut); a wind-up
+  can't be jumped out of, a whiff only a beat after its blow (`FREE`). A jump pressed while she's
+  still committed is remembered (`JUMP_BUFFER`) and goes off the moment she's free, never lost.
+- **No lost presses** (2026-12-03, the player: "combat feels so stiff"). A press made a little early
+  keeps the direction it was made with (forward/back as well as up/down), and a key pressed since
+  the last tick counts as held for it, so an arrow tapped with attack during a hit's freeze still
+  picks the move. A tapped attack still waiting beats walking out of a landed move, and walking out
+  keeps that move's cut-in (Forward is the thrust's arrow as well as walking: holding it over a
+  landed jab used to walk her out and lock the thrust out for the jab's whole length). Tests in
+  tests/feel.test.js.
+- **No blade passes under her on the ground** (2026-12-03). The floor is in the way, so a swing that
+  scoops from behind under her flips the drawn blade round in one frame; rising cuts lower the point
+  ahead instead. Only flat swings round her (the sweep, the slide cut, the spin) may pass in front in
+  one frame, on the cut. tests/anim.test.js samples every move's drawn blade finely for flips.
+- **Her cuts as drawn** (2026-12-03). Each Warrior drawing says where its cut starts and ends
+  (`CUT_FROM`, `CONTACT`, render/moves.js), and is re-timed so the cut ends on the blow's own frame,
+  whatever the frame data: the hit lands as the blade sweeps through, never frames after it stopped.
+  A cut always gets at least `CUT_FRAMES` (3) frames, taken out of the wind-up (quick moves skip the
+  wind-up, never the swing). The sword's held-back beat bends only the wind-up and follow-through.
+  A blade angle is written one way round while it moves (-164 on to -316, not -164 then 196): back
+  the usual way only while it's still, or the follow-through reads the switch as a turn back. Her
+  swings skip the frame-mixing glide (it smeared fast cuts and flicked the blade). Checked frame by
+  frame at each move's real frame data in tests/anim.test.js: never near half a turn in one frame,
+  never out and back.
+- **Her attacks on the combat joints** (2026-12-03, the player's pick over the old drawing, then
+  over sprite-by-sprite frames). Every Warrior attack is drawn as before, then put on the joints
+  (`JOINTS`, render/moves.js): the arm free to go overhead and behind the head (`free`), both hands
+  on the hilt for the big swings (stabs and the shoulder bump stay one-handed, so the free arm
+  flung back sells them and no second hand crowds her face), her head and twin-tails a beat behind
+  the body, and blows held level at their end. A hold steers the arm only (`to: [arm, null]`) when
+  pulling the blade toward its end would beat the drawing's own cut (the blade then spikes). Her
+  big sword's crossguard never sinks into the floor: the hand is lifted first, then the blade
+  tipped a little (`clearGuard`, render/hero.js, shared by the drawing and the hit box). A level
+  blade therefore sits at about chin height; a hand over the face is allowed. Checked old beside new at
+  real frame timing (tools/zz-rigtest.html; skills and grabs play at full length, `play=1`; air
+  moves and Crash Down's fall drawn `aloft=1`, with no floor, as the game draws them);
+  tests/rig.test.js keeps every ground move's guard clear. The skills, dash slide, plunge, landings,
+  grabs and throws are on the joints too. An arm swung back past her shoulder goes behind her head,
+  unless the move keeps it in front (`front`: the back throw, whose fists vanished for the heave).
+  A spin or roll written as a full turn of `tilt` needs `air: 1` (she turns about her middle);
+  otherwise it's taken as a lean over planted feet and capped (the air Crash Down's roll never
+  showed, then flopped her on her side). Key frames on the finishers (the player's pick of three):
+  Skybreaker holds a key pose at the top, the sword straight up over her head in front of her, both
+  hands on it at arm's length (`KEY_SKY`): her fists can't reach above her big head, so held straight
+  up overhead the grip split her face; out at arm's length it runs beside her cheek. While held she
+  stretches up (not arched back), the blade is `firm` (no follow-through carrying it past and back
+  over her eye), and it goes behind her head again the moment it tips back. A swing's smear is the
+  effects' job, never drawn into her.
+- **Hitlag.** Every blow freezes the world in proportion to how hard it hits (`hitPause`), the
+  monster it hit shaking in place through it; never past `MAX_STOP`. A finisher punches the camera
+  in on her for a beat, her place on the screen held still.
+- **A platform fighter you can hack and slash in** (2026-12-02, the player: "It should play like a 2d
+  platformer fighting game, it should be balanced and fun"; this replaced the endless DMC strings).
+  One button and a direction, one move each (the Warrior's `WR_MOVES`, world/melee.js): on the
+  ground the jab string, Fwd a string of its own, Up uppercut (launches; she stays down and
+  jumps after it herself), Down low sweep (trips), and the slide cut out of a run; in the air
+  neutral, Fwd, Back (turns first), Up and Down (the plunge). No random swing picks, no pause
+  combo, no dodge-into-Stinger, no hovering air string (all removed). No hold-to-charge (tried and
+  removed: "so bad").
+- **Z strings: the direction starts it, then mash Z** (2026-12-03, the player: "need more combos,
+  new animations, simple tho no hard combos, mostly spamming z"; the player picked each part). The
+  direction held on a string's first press picks it; after that Z alone (the arrow let go or still
+  held) runs it on, step by step from each step's `link` frame, five steps to a big finisher that
+  knocks down or launches. Nothing held: chop, rising cut, cross cuts (three quick cuts), spin,
+  Skybreaker (a leaping crescent that throws it up and away). Forward: thrust, wheel cut, twin stab,
+  shoulder bash, leaping cleave (slams it flat). Up (2026-12-03): uppercut, halo cut, twin up-stabs,
+  hop cut, Ascend (throws it up and hops her after it). Down: low sweep (trips), floor skewer (its
+  one pop off the floor), low cross, low spin, Quake (spikes, stuns). In the air, a short string of
+  three: neutral, windmill, meteor (spikes); Ascend runs on into it, Up still held. What each hits
+  stays at its blades' height (the player's rule: the hit is where the blade is): the up string
+  keeps it bobbing at head height (`juggle`, px off the floor), the down string a little pop off
+  it, the air string's middle blow holds it level with her; never thrown out of the blade's reach
+  with a box grown to match. No blow of the air string stops her falling (the hovering air string
+  stays removed): it's short and quick enough to fit a jump instead. Down-string blades skim the
+  floor and are `firm` (no follow-through): the floor rule would fling a blade run on under it up
+  behind her for a frame. Each direction mashed stays near the jab's damage (tests/feel.test.js).
+  A move with several blows lists each blow's frame
+  (`WR_FRAMES` `more`) and its drawing lists each contact (`CONTACT` as a list, render/moves.js):
+  only the first is re-timed, so the drawing's blows must sit where the frame data puts them
+  (tests/anim.test.js). Only a move's first blow counts toward a string's knockdown (`nochain`,
+  world/brawl.js `CHAIN`), so the five steps reach their finisher. Linking strings by hand (a
+  gatling into another direction's move when a blow lands) still works on top.
+- **Warrior skills flow into combos** (2026-12-03, the player: "do the skills, so they flow into
+  combos"; the player picked each part). Once a Z blow lands, a skill key cuts straight in; when the
+  skill's own blow lands, Z picks the paused string back up at its next step from the skill's `link`
+  frame (`WR_SKILL_FRAMES`, world/melee.js; a whiff plays the whole move out). Each skill once per
+  combo (`world.skillsUsed` against `world.comboSince`, a new combo starts after `SKILL_GAP`), MP
+  only, no cooldown timers. Five tools, each with one combo job: Rush (dash through, pulls her in
+  close), Rising Edge (launch, she follows for the air string), Whirlwind (a spin that drags nearby
+  monsters in), Sword Wave (a ranged slash that keeps a combo going from afar; shots carry hitstun
+  and confirm the step) and Crash Down (an air slam that bounces it back up). Skill blows are
+  `nochain` so they never cut a string's knockdown short, and a skill cut in on a landed blow gets
+  the Link bonus. What a skill throws up must stay in view of her blade, never tucked behind her:
+  Rising Edge sends it up a little ahead, and a monster juggled no higher than her body stops her
+  steps as a standing one does (`JUGGLE_BLOCK`, world/melee.js). Tests in tests/feel.test.js.
+- **Frame data, routes, commitment** (2026-12-02, the player: "look up how 2d side scrollers
+  fighting games are made. This seems super unbalanced and spammy"; rebuilt on real frame data
+  2026-12-03, the player: "look at fighting games combos and how attacks works and then redo it ...
+  attacking just pushes me back"). Every Warrior move is written in frames (`WR_FRAMES`, world/
+  melee.js: startup, total, link), modelled on Smash's greatsword fighters and counted as Smash
+  counts them (the press's own frame is frame 1): its blow lands on its startup frame, it frees her
+  the frame after its last. Light moves quick and weak, heavy ones reach and hit harder but leave her
+  open (`after`, end lag, drawn as a stretched follow-through). A blow that lands holds the monster
+  in hitstun (`hs`) past the next blow's startup, so a string truly combos: a monster walking in at
+  her can't act or step out between its first hit and its last. The jab and the forward string
+  carry on from their `link` frame, hit or miss, and only then (mashing runs no faster on a monster
+  than at nothing); any other ground move not used yet in that string can be cut in the moment a
+  blow lands (a gatling, `warriorCancelOK`; never a fresh jab), each once per string; in the air each
+  move once per jump, given back on landing. Both strings end in a finisher (the jab's throws it up
+  and away, the forward one's slams it flat), and a monster on the floor takes one hit, which pops it
+  back up (OTG, world/mobs.js).
+  No push-back on her: her own blows never move her back (the old `RECOIL` did, and the player hated
+  it); light blows barely move the monster, she steps into each, and the step stops at its body
+  (`roomAhead`, `PRESS`), so she never walks through it. A whiff plays out its wind-up and blow, and
+  she can walk or jump away a beat after it (`FREE`). Damage falls off the longer a string runs
+  (`SCALE`) and the more one move repeats (`STALE`, world/brawl.js). Mashed alone, no ground move
+  out-damages the jab by a quarter. All of it is held by tests/feel.test.js (frame data, true combos,
+  mash balance, each string mashed at taps every 2, 4 and 6 frames); check them before changing a
+  number.
+- **Balance:** an air move cut short by the floor leaves her crouched for its own `lag` (`LAND_LAG`
+  when none, world/melee.js); a short-hop air move that finishes in the air has none. Juggles fade fast: each air
+  hit lifts less and after about six hits or ten seconds it slips out (`JUGGLE`, world/mobs.js; a
+  hit on the floor resets it). A monster reeling from her blows can't hit back, but a whiff right
+  next to one opens her up (`WHIFF`, world/world.js). Mashing must never be the best move.
+- **The duel** (2026-12-03, the player: "play a 1v1 fight pvp, vs a simulated player ... ai must be
+  insanely good. Then we can see the weaknesses"; HP bars, best of three). tools/zz-duel.html: two
+  Lv 50 Warriors in a bare arena, you on the keys (skills on Q W E A S), the rival Saffron on the
+  duel brain; `?ai=both` brain against brain; `sim(n)` runs whole duels without drawing (about 25 a
+  second) and `report()` sums them up (combo damage per opener, what each fighter was doing when
+  hit, what the brains picked); `tryRoute(name)` runs one combo on a still rival. Each fighter is
+  her own world (world/duel.js): her blows land on a stand-in for the other in her monster list,
+  which carries the other's body while it reels (input ignored), and is untouchable through her
+  dodge (`ghost`, also for grabs and shots in flight); drawing in render/duel.js. The brain
+  (world/duelbrain.js) only presses keys, sees a new move 10 frames late (top-player reaction),
+  hit-confirms every combo press, dodges blows on reaction, punishes and learns what works. Change
+  the fighting, then re-run `sim` against the numbers in the last write-up before calling it better.
+  Health 7200 a bar (rounds ~13 s); a brain stuck on safe play (wave, wait, bait) for 2.5 s quiet
+  goes in. Duels are seeded (`play(seed)` replays the same duel live, `sim` scores each by
+  `thrill`); `film(seed, name)` records one with the show camera, calls and HUD (default stage the
+  moonlit Manor, `?stage=<map>` for another). The hit flash goes through `hitFlash` (render/duel.js):
+  never a white silhouette. The way out of a combo (`BREAK`, world/duel.js, from Brawlhalla, Guilty
+  Gear and Smash): from a combo's 3rd blow Dodge breaks her out into her own dodge (once in 4 s);
+  Dodge just before landing flat techs into a roll; each blow after the 2nd does 8% less, down to
+  35% (`COMBO_SCALE`). Only a blow or a grab starts a reel; a free stand-in (`duelFree`) never falls
+  by itself (her own jump used to freeze her). Tests in tests/duel.test.js.
+- **Watch pro plays = rebuild the combat** (2026-12-03, the player: "when i say watch pro plays just
+  look how combat is, you can keep looking and build a whole system you can redesin remake reanimte
+  redo it fully ... you dont have to limit urself to pro games only, you can legit learn from
+  everything ... make no mistakes"). Study only the fighting (neutral, openings, combo length,
+  escapes, defence, pacing, hit feel, the KO), from any game or genre with great combat, and keep
+  looking; not only sword fighters but archers, mages and thieves too, so every job gets its own
+  great kit. Then redesign, remake and reanimate the combat as needed to make it the most exciting it
+  can be, without asking move by move. Learn the craft, never copy a game's moves, names or look.
+  Her drawing, face, hair, walk and idle stay (their own rules). Every change is measured with the
+  duel sims, tests, live checks and film frames before it's shown. Research deeply first (text and
+  pro videos, many games; the player called out shallow research). The 2026-12-03 research and the
+  picked plan (about ten skills per job with clear jobs, free skills on cooldowns + MP skills + an
+  Ultimate at low health, invincible reversals with long cooldowns, super armor broken by grabs and
+  Break skills, counter-hit and punish, event banners, combos kept short, and a block with a timed
+  "Just" reward once the player agrees) live in the memory note "combat research and picks"; build
+  from it and add to it. Video study is at least 5 minutes per game over several matches, new games
+  only.
+- **Effects follow the blade** (2026-12-03, the player: "the effects are not matching the sword
+  hitbox ... make sure it never happens again"). Every blade effect (smear, thrust lance, spike) is
+  placed from where the drawn blade is at the blow (`strikePose` / `bladeAt`, which keep the same
+  floor rule the drawing keeps), never at a set body height; a smear on the ground is clipped at
+  the floor; each blow's blade lies inside its own hit box. Checked by tests/anim.test.js for every
+  Warrior blow; a new move or effect must pass it.
+- **Juggles.** Strikes with `hold` keep a monster level with her while hits land; a ground blow on
+  one already up holds it about chest height (`GROUND_JUGGLE`). Hard launches tumble; a spike drives
+  it into the floor and it bounces.
+- **Movement tech.** Enemy Step (Jump in the air touching a monster: a fresh jump and the air dodge
+  given back; not off a monster she just launched), short hop, fast fall, eight-way air dodge, just
+  dodge. A press buffered mid-swing keeps the direction it was pressed with.
+- **Grabs (C, rebindable; Stats moved to U for it; `world/grab.js`).** Grab with the weapon (the player: "better to grab with
+  the weapon"): run it through and hold it on the blade's point, the monster riding the tip as the
+  pose swings it. Attack jabs it; C again throws the way you hold: forward flings it bowling over
+  others, back over the shoulder, up a sky toss, down a pile-driver (from the air, a meteor). Throws
+  never miss; bosses can't be grabbed; a miss costs a beat; dodge or jump lets go; held too long she
+  throws it forward.
+- **Smash/DMC feel, every job (`world/feel.js`, `world/physics.js`, `world/mobs.js`).** Short hop
+  (Jump tapped) and fast fall (Down past the jump's top); a
+  monster that bounces off a hard landing lies down a beat, and a hit on it pops it back up; thrown
+  hard into the map's end it bounces back off once; a crumpling blow leaves it reeling. Running jumps
+  carry further, turning at a run skids, coyote time and a jump buffer forgive late and early
+  presses, and the air dodge goes eight ways (down into the floor it slides on). Fast moves leave
+  grey afterimages (`RUSH_MOVES`, render/scene.js). Each has a test in tests/feel.test.js.
+  Monsters react: hit in the air they twist with the blow, land with a squash and a dust puff (a rig
+  gets its hit jolt), and show dizzy stars while crumpled, down or just up. A heavy blow sends one
+  flying on a low arc that bowls over the next, which flies on in turn (monster ping-pong,
+  `sendFlying` in world/grab.js; never on a crumpling blow). Attack out of a short run is the slide
+  cut, a pop-up you can jump after.
+- **Blows hit where the monster really is** (2026-12-02, the player: "hitbox ... follows it", "lunches
+  the monster to air with no reason"). A monster's hit box rises with it into the air, never
+  stretched down to the floor (`airBox`, world/combat.js). A plain press never launches: only Up +
+  attack (and launch skills) send a monster up. A ground blow on a monster already up holds it about
+  chest height (`GROUND_JUGGLE`). An air string never lifts her: blows that land hold her level, a
+  whiff lets her drift down. Grabbed monsters let go where the throw puts them, never dragged back
+  into her. Tests in tests/feel.test.js.
+- **Skills still play out.** A skill plays its whole motion and a beat of recovery before another
+  skill (`world.skillReadyAt`); only the dodge and jump cut it short. Basic attacks and skills weave
+  once a blow lands (for the Warrior, from the skill's `link` frame, see above). Cooldowns are
+  allowed where they fit, but the Warrior's combo skills use once-per-combo instead.
+- **Hits land on the animation, not on the key press,** and presses are buffered: build attacks as
+  timed combo steps (`world/melee.js`: a move, a duration, strikes timed with `at`), so timing,
+  stepping, knockback, launches and hitlag all follow the same rules.
+- `tests/feel.test.js` holds the feel, `tests/melee.test.js` the combos and pace; extend them with
+  every new job or skill.
 
-## Making a job (every new job or path, the standard the player approved)
+## Making a job (2026-12-02: four base jobs, made from scratch)
 
-Build every future job the way the Thunderguard and its paths (Stormwall, Tempest) and the Tide
-Mage and its paths (Tidecaller, Maelstrom) were built; the player signed off on that result and wants
-all jobs made like it (the Tide Mage is the model). (The Archer and Thief lines, once examples here,
-were wiped on 2026-11-16.) The full
-step-by-step recipe is `docs/design/making-a-job.md`: read it before starting any job. In short:
+The player retired every old job, path and skill system on 2026-12-02 and asked to forget the old
+job rules. The game gets four base jobs, Warrior, Archer, Mage and Thief, finished one at a time
+before any advanced job is planned; the player cares most about animation and feel. The Warrior is
+the first and the model.
 
-- **Research first.** Read the art research (below) and look at real references for the job
-  (MapleStory first: research/fx.md section 6), and save new findings back there.
-- **Its own feel in combat:** its own basic combo (3 steps with a finisher), command moves (up +
-  attack, in the air, on the run), its own gauge that builds in a fight in its own way and does
-  something while full, skills built as timed combo steps, and a finisher with a big signature
-  moment that needs the gauge full and spends all of it (`fullGauge`; never a hit-count cost). Follow
-  the combat rules above and extend `tests/melee.test.js` for it.
-- **Its own animation:** moves drawn for its weapon (a bow really draws, a crossbow kneels and
-  cranks), with weight that matches each blow.
-- **Its own colour and shape language**, bold enough to read on every map, so a hit says whose it
-  is (the Thunderguard's lightning, the Stormwall's indigo storm, the Tempest's crimson storm, the
-  Tide Mage's water, the Tidecaller's moonlight, the Maelstrom's deep-sea dark). Colour and shapes live in the
-  effects, never in a restyled weapon (see "A job never replaces the weapon").
-- **Effects in Tengu's own art** (`tools/fx-art.js`, HD with a soft glow; see the effects rule
-  below): swipes or shots, a hit mark, a buff pillar with its emblem, a gauge aura, and a picture
-  for each big skill. Never packs or code-drawn glows.
-- **Everything else it touches:** icons, HUD gauge, sounds, bots and party play, its trial or
-  quest to unlock, docs (README and the art notes).
-- **Show it:** at each real checkpoint send one short clip of what's new (the basic attacks, then
-  the skills); more only if the player asks. Fix what looks wrong before sending.
+- **Nothing reused from the old jobs:** no old moves, effects, gauges or skills. Draw each move for
+  the job (`render/moves.js`, its own prefix, like the Warrior's `wr*`) and each effect in
+  `tools/fx-art.js` (`python tools/build-fx.py --only <prefix>`), in the effects style below.
+- **Every job gets the whole feel above,** with a full moveset of its own like the Warrior's
+  (jab, Fwd/Up/Down tilts, dash attack, five aerials), a dodge, and the grab and its four throws
+  (held on its weapon).
+- **Plain classic look for the base jobs** (the Warrior's is plain steel): a theme comes with the
+  advanced jobs later.
+- **Checked like a player before it's shown** (the "make no mistakes" rule): every move live with
+  real key presses, frame sheets at game size, then one short clip.
+- `docs/design/making-a-job.md` describes the retired system; read it only for history.
 
 ## Art, animation, and effects
 
@@ -264,13 +443,14 @@ painted floor, never a default ground strip (`look.floor: 'painted'`). Rooms set
 so the outdoor look, particles and ambience stay outside; see `docs/art/art-bible.md`, "Exterior
 and interior design", and check every room for it before showing it.
 
-**The character never squashes, stretches or narrows (the player's standing rule, for every
-move, job and future animation).** Moves may lift, lunge, lean, crouch, tuck and flip the figure,
-but it is always drawn at its own width and height: a spin is a clean mirror flip at each half
-turn, never a squeeze, and jumping, landing and getting hit show in the pose alone. `rigid` in
-`render/hero.js` enforces it and `tests/anim.test.js` checks every move against it. This holds for
-the hero and every player character. Monsters and bosses may have a soft-body jiggle (springy
-parts jolted by footfalls, like Fawnelle's deer body), with their volume kept (2026-11-28).
+**Squash and stretch on the character: allowed again (the player retired the old no-squash rule,
+2026-12-03: "ignore my squish rule i think its not needed anymore").** Use it where it reads
+better (a hit's recoil, a landing, a jump's take-off, a big swing), kept subtle and on real events,
+volume kept. The old moves still carry squash values written before the rule, so `rigid` in
+`render/hero.js` still flattens them and `tests/anim.test.js` still checks that: lift `rigid` for a
+move only when that move is reworked and judged on film, never for all of them at once.
+Monsters and bosses keep their soft-body jiggle (springy parts jolted by footfalls, like
+Fawnelle's deer body), with their volume kept (2026-11-28).
 
 **The quality bar (the player's standing rules, 2026-11-01 and 2026-11-02, for everything).** The
 Tide Mage is the bar the player approved (it took over from the remade Wind Dancer, wiped with the
@@ -288,7 +468,11 @@ effect, UI piece and map is held to it:
   cloth, tails, ears, capes, sleeves and dangling gear trail and settle on their own timing; changes ease in and out (smoothstep, springs, blends),
   never snap or switch on and off; motion runs on time at the frame rate with nothing stuttering,
   flickering or popping; animation phases come from a thing's own place in the world or its id,
-  never from where it is on screen, and things on a moving platform move with it.
+  never from where it is on screen, and things on a moving platform move with it. Never multiply the
+  clock by a speed that changes (`time * (base + mood)`): every change to the speed teleports the thing
+  (Mossy Woods' willow tears, 2026-12-02). Carry a phase forward (`phase += dt * speed`), ease the
+  mood driving it, keep a fixed number of drops or slots and fade them in rather than popping the count,
+  and keep a face locked to the body it's painted on (tests/clock-speed.test.js scans every drawing).
 - **Re-rig freely to get there.** Change how the weapon is held (its grip point, rest and ready
   angles), idle fidgets and the rig's poses whenever it makes the motion read better (the chakram
   was re-gripped on its rim and hung at the hip so it never covers the face). Never the weapon
@@ -331,7 +515,7 @@ first, and show samples (pictures or short videos) before the full build and bet
 exceptions the player set: a monster or boss rework gets ONE concept that fits its place and theme,
 built after the player's OK (no pick round, 2026-11-26); and never ask about what an OK'd concept
 already shows (2026-12-01). A boss's hair is still tried as 4 to 6 samples (see "Painted heads and
-hair"). Keep the other standing rules (no squash or stretch, hits on the animation, no spam, never
+hair"). Keep the other standing rules (hits on the animation, no spam, never
 restyle a weapon) and show the result with pictures or videos.
 
 ## The art standard (the player's standing rules, 2026-11-09)

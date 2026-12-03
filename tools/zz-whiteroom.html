@@ -1,0 +1,179 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>White test room</title>
+<style>html, body { margin: 0; background: #e8e8ee; } canvas { display: block; image-rendering: pixelated; width: 100vw; max-height: calc(100vh - 24px); object-fit: contain; } #hud { position: fixed; left: 8px; bottom: 6px; color: #556; font: 12px monospace; }</style>
+</head><body>
+<canvas id="game"></canvas><div id="hud"></div>
+<script type="module">
+// Dev tool: a blank white test room for the combat feel and new moves (2026-12-02). One long flat
+// floor, no ladders, ropes, ponds, slopes or props: nothing in the way of a test or a film.
+// ?mob=mosstort&n=2&job=warrior&lv=25&tough=1&god=1. Play with the real keyboard (arrows, Z attack,
+// Space jump, Shift dodge). From outside: window.W the world, window.reset() everything back where it
+// started, window.ticks(n), tap(code), hold(code, ms), key(type, code), pos(), rec(secs, name).
+import { balanceChar } from './balance.mjs';
+import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
+import { spawnMob } from '../src/world/mobs.js';
+import { MAPS } from '../src/data/maps.js';
+import { createCamera, updateCamera, drawWorld } from '../src/render/scene.js';
+import { setHd, nextFrame } from '../src/render/pixel.js';
+import { preloadFxSprites } from '../src/render/fx-sprites.js';
+import { createInput, endFrame, VW, VH } from '../src/input.js';
+
+const q = new URLSearchParams(location.search);
+const S = Number(q.get('s') ?? 2);
+const MOB = q.get('mob') ?? 'mosstort';
+const N = Number(q.get('n') ?? 2);
+const canvas = document.getElementById('game');
+canvas.width = VW * S;
+canvas.height = VH * S;
+const ctx = canvas.getContext('2d');
+const input = createInput(canvas);
+preloadFxSprites();
+
+MAPS.zz_whiteroom = {
+  id: 'zz_whiteroom', name: 'White Test Room', theme: 'woods', town: 'clover',
+  width: 1600, height: 600, groundY: 540,
+  terrain: [[0, 540], [1600, 540]],
+  platforms: [],
+  ropes: [],
+  water: [],
+  look: { blank: true, floor: 'plain', props: [], edges: null, drift: false, rainbow: 0, critters: [], sky: ['#ffffff', '#fafafc', '#f2f2f6'], far: '#f4f4f8', mid: '#ececf2', midTrim: '#dcdce6', clouds: false, light: 'noon', propKeep: 0 },
+  portals: [{ id: 'west', x: 40, y: 540, to: 'woods', toPortal: 'west' }],
+  objects: [], npcs: [], deco: [], scenery: [], lamps: [], finds: [], nodes: [], springs: [],
+  spawns: [],
+};
+
+const char = balanceChar(q.get('job') ?? 'warrior', Number(q.get('lv') ?? 25));
+const w = createWorld(char);
+w.log = () => {};
+const reset = () => {
+  loadMap(w, 'zz_whiteroom', 'west');
+  w.scene = null;
+  w.cine = null;
+  w.god = q.get('god') !== '0';
+  w.spawner.slots = [];
+  w.mobs = [];
+  for (let i = 0; i < N; i++) {
+    const m = spawnMob(w.map, { mob: MOB, x: 860 + i * 60, y: 540 });
+    if (q.get('tough') !== '0') {
+      m.def = { ...m.def, hp: 1e7 };
+      m.hp = 1e7;
+    }
+    w.mobs.push(m);
+  }
+  Object.assign(w.body, { x: 760, y: 540, vx: 0, vy: 0, facing: 1, onGround: true });
+};
+reset();
+const cam = createCamera();
+
+const hud = document.getElementById('hud');
+// The training overlay (tools/zz-framedata.js) and the room's own controls: P pause, . one frame,
+// 1/2/3 full, half and quarter speed, H boxes, F frame bar and panel, R everything back.
+const { createFrameData, beforeTick, afterTick, drawFrameData } = await import('./zz-framedata.js?v=' + Date.now());
+const fd = createFrameData();
+const CONTROLS = new Set(['KeyP', 'Period', 'Digit1', 'Digit2', 'Digit3', 'KeyH', 'KeyF', 'KeyR']);
+let paused = false;
+let speed = 1;
+let steps = 0;
+let t = 0;
+let last = performance.now();
+let acc = 0;
+let queued = new Set();
+const frameWaiters = [];
+const TICK = 1 / 60;
+// One game tick the way the real game runs it (src/main.js): hitlag freezes the world for its ticks
+// (effects already showing play on), presses wait for the next real tick, slow motion after it.
+const tick = () => {
+  const stop = w.hitstop > 0;
+  beforeTick(fd, w, input.held, stop);
+  if (stop) {
+    w.hitstop -= TICK;
+    for (const f of w.fx) if (f.t >= 0) f.t += TICK;
+  } else {
+    updateWorld(w, TICK, { held: new Set([...input.held].filter((k) => !CONTROLS.has(k))), pressed: queued, locked: false });
+    queued = new Set();
+  }
+  afterTick(fd, w);
+  updateCamera(cam, w, TICK);
+  t += TICK;
+};
+const frame = (now) => {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  for (const code of input.pressed) {
+    if (code === 'KeyP') paused = !paused;
+    else if (code === 'Period') steps += 1;
+    else if (code === 'Digit1') speed = 1;
+    else if (code === 'Digit2') speed = 0.5;
+    else if (code === 'Digit3') speed = 0.25;
+    else if (code === 'KeyH') fd.show.boxes = !fd.show.boxes;
+    else if (code === 'KeyF') fd.show.bar = fd.show.panel = !fd.show.bar;
+    else if (code === 'KeyR') reset();
+    else queued.add(code);
+  }
+  endFrame(input);
+  const slow = w.slowmo > 0 && !(w.hitstop > 0);
+  if (slow) w.slowmo -= dt;
+  if (!paused) acc += (slow ? dt * 0.35 : dt) * speed;
+  while (acc >= TICK) {
+    acc -= TICK;
+    tick();
+  }
+  while (paused && steps > 0) {
+    steps -= 1;
+    tick();
+  }
+  nextFrame();
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  setHd(true, S);
+  drawWorld(ctx, w, cam, t);
+  drawFrameData(fd, w, ctx, window.__sceneCam ?? cam, S, paused, speed);
+  hud.textContent = 'Z mashed: 5 steps (chop, rise, cross cuts, spin, crescent). Fwd+Z then Z: thrust, wheel, twin stab, shoulder bash, cleave. Up+Z then Z: uppercut, halo cut, twin up-stabs, hop cut, ascend (hops her up; Z on: neutral air, windmill, meteor). Down+Z then Z: low sweep (trips), floor skewer, low cross, low spin, quake (stuns). Run+Z slide. In the air: Z then Z neutral, windmill, meteor; Fwd/Back/Up/Down+Z aerials (landing lag if cut short). Space jump (tap: short hop; by a monster in the air: Enemy Step), Down in the air: fast fall, Shift dodge (8 ways in the air), C grab (Z jab, C+direction throw)';
+};
+window.fd = fd;
+window.setPaused = (v) => (paused = v);
+window.stepFrames = (n = 1) => (steps += n);
+const chan = new MessageChannel();
+let lastDraw = 0;
+chan.port1.onmessage = () => {
+  const now = performance.now();
+  if (now - lastDraw >= 1000 / 60) {
+    lastDraw = now;
+    frame(now);
+    // (Only the ones waiting before this frame: one that waits again goes on to the next.)
+    for (const f of frameWaiters.splice(0)) f();
+  }
+  chan.port2.postMessage(0);
+};
+chan.port2.postMessage(0);
+
+const frames = (n) => new Promise((res) => {
+  let k = 0;
+  const go = () => (++k >= n ? res() : frameWaiters.push(go));
+  frameWaiters.push(go);
+});
+window.key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }));
+window.ticks = async (n) => { for (let i = 0; i < n; i++) await frames(1); };
+window.pos = () => ({ x: Math.round(w.body.x), y: Math.round(w.body.y), ground: !!w.body.onGround });
+window.tap = async (code) => { window.key('keydown', code); await frames(4); window.key('keyup', code); };
+window.hold = async (code, ms) => { window.key('keydown', code); await frames(Math.round(ms / (1000 / 60))); window.key('keyup', code); return window.pos(); };
+// (window.rec(secs, name): the canvas recorded to an MP4 in the outbox, through the studio)
+window.rec = async (secs, name, bits = 6e6) => {
+  const type = ['video/mp4;codecs=avc1', 'video/mp4'].find((m) => MediaRecorder.isTypeSupported(m));
+  const r = new MediaRecorder(canvas.captureStream(60), { mimeType: type, videoBitsPerSecond: bits });
+  const parts = [];
+  r.ondataavailable = (e) => parts.push(e.data);
+  const done = new Promise((res) => (r.onstop = res));
+  r.start();
+  await frames(Math.round(secs * 60));
+  r.stop();
+  await done;
+  const blob = new Blob(parts, { type });
+  if (name) await fetch('/api/out?name=' + encodeURIComponent(name), { method: 'POST', body: blob });
+  return { type, bytes: blob.size };
+};
+window.W = w;
+window.reset = reset;
+window.ready = true;
+</script>
+</body></html>

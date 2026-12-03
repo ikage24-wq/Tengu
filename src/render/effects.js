@@ -22,6 +22,8 @@ import { drawTideShot } from './tide-fx.js';
 import { drawMothShot } from './moth-fx.js';
 import { drawSunShot } from './sun-fx.js';
 import { drawStormShot } from './storm-fx.js';
+import { drawWrFx } from './wr-fx.js';
+import { drawBlow, drawSkillDim, drawGuard, drawGuardHit, drawGuardBreak, drawThrowTech, drawPerfectGuard, drawPetals, drawPuff, drawGlintAt, drawWallRing, drawAirRing } from './blow-fx.js';
 // (effects made in Tengu Studio's effects editor: data/fx/)
 import { drawMadeFx } from './madefx.js';
 
@@ -547,6 +549,16 @@ function drawFx(ctx, f, cam, time) {
   const x = f.x - cam.x;
   const y = f.y - cam.y;
   ctx.save();
+  if (f.kind === 'glint') {
+    drawGlint(ctx, f, cam);
+    ctx.restore();
+    return;
+  }
+  if (f.kind === 'blow' || f.kind === 'skilldim' || f.kind === 'guardhit' || f.kind === 'guardbreak' || f.kind === 'throwtech' || f.kind === 'guardperfect' || f.kind === 'petals' || f.kind === 'puff' || f.kind === 'wallring' || f.kind === 'airring') {
+    (f.kind === 'blow' ? drawBlow : f.kind === 'guardhit' ? drawGuardHit : f.kind === 'guardbreak' ? drawGuardBreak : f.kind === 'throwtech' ? drawThrowTech : f.kind === 'guardperfect' ? drawPerfectGuard : f.kind === 'petals' ? drawPetals : f.kind === 'puff' ? drawPuff : f.kind === 'wallring' ? drawWallRing : f.kind === 'airring' ? drawAirRing : drawSkillDim)(ctx, f, x, y, p);
+    ctx.restore();
+    return;
+  }
   if (drawSpell(ctx, f, x, y, p, cam, time) || drawStrike(ctx, f, x, y, p, cam, time)) {
     ctx.restore();
     return;
@@ -850,6 +862,11 @@ function drawFx(ctx, f, cam, time) {
       break;
     }
     case 'crack':
+      // (The Warrior's own crack splitting the floor: render/wr-fx.js.)
+      if (f.school === 'warrior') {
+        drawWrFx(ctx, { ...f, kind: 'wrcrack' }, x, y, p);
+        break;
+      }
       // The ground ruptures under a heavy blow: rock thrust up and dust across its width.
       for (let i = 0, n = Math.max(1, Math.round((f.w ?? 80) / 90)); i < n; i++) debris(ctx, x + ((i + 0.5) / n - 0.5) * (f.w ?? 80), y, Math.min(1, p * 1.2 + i * 0.05), Math.min(100, (f.w ?? 80) / n), f.school);
       break;
@@ -912,15 +929,32 @@ let hero = null;
 // Effects that lie on the ground under everyone (the dancers' finisher stages: Grand Finale's spotlight and rose,
 // Golden Carousel's track, Sky Waltz's tornado, which stand round her and must not cover her face):
 // drawn behind the heroes and monsters (drawGroundFx), so they never wash over a face.
-const GROUND_FX = new Set(['shock', 'sfsun', 'phsun', 'phpillar', 'mmmoon', 'svpearlmoon', 'svmoon', 'ecnewmoon', 'ectotal', 'ecportal', 'ecdiamond', 'ecring', 'ecringbig', 'bwroll', 'bwcage', 'bwboltdown', 'bwcagebig', 'bwclapbig', 'bwboltbig', 'bwsquallfx', 'tgring', 'tgcyclone', 'tgboltbig', 'tgclap', 'tgclapbig', 'tpboltbig', 'tpclapbig', 'tpwhirlfx', 'tmwhirl', 'tmpool', 'mspool', 'tcpool', 'tcrain', 'tcmoontide', 'wdfinale', 'bdcarousel', 'skytornado', 'sddownburst', 'sdcloudnine', 'aeballista', 'consecrate', 'verdict',
+const GROUND_FX = new Set(['shock', 'wallring', 'sfsun', 'phsun', 'phpillar', 'mmmoon', 'svpearlmoon', 'svmoon', 'ecnewmoon', 'ectotal', 'ecportal', 'ecdiamond', 'ecring', 'ecringbig', 'bwroll', 'bwcage', 'bwboltdown', 'bwcagebig', 'bwclapbig', 'bwboltbig', 'bwsquallfx', 'tgring', 'tgcyclone', 'tgboltbig', 'tgclap', 'tgclapbig', 'tpboltbig', 'tpclapbig', 'tpwhirlfx', 'tmwhirl', 'tmpool', 'mspool', 'tcpool', 'tcrain', 'tcmoontide', 'wdfinale', 'bdcarousel', 'skytornado', 'sddownburst', 'sdcloudnine', 'aeballista', 'consecrate', 'verdict',
   // (the first jobs' skills as the paths play them: data/skills.js `paths`)
-  'siballad', 'siharmony', 'asmoonfall', 'asveil']);
+  'siballad', 'siharmony', 'asmoonfall', 'asveil',
+  // (a duel skill's dimming: the stage goes dark behind the fighters, world/duel.js; the duel's dust)
+  'skilldim', 'puff']);
 export function drawEffects(ctx, world, cam, time) {
   hero = world.char ? { look: world.char.appearance, gear: wornGear(world.char) } : null;
   for (const f of world.fx) if (!GROUND_FX.has(f.kind)) drawFx(ctx, f, cam, time);
+  // (A duel fighter's guard bubble, world/guard.js.)
+  if (world.guard) drawGuard(ctx, world, cam);
 }
 export function drawGroundFx(ctx, world, cam, time) {
   for (const f of world.fx) if (GROUND_FX.has(f.kind)) drawFx(ctx, f, cam, time);
+}
+
+// A big blow's wind-up glint on her blade's tip (world/duel.js), following the blade as drawn.
+function drawGlint(ctx, f, cam) {
+  if (!hero || !f.body) return;
+  // (On her own clock, not the effects': a freeze (a skill's start, a blow landing) stops her blade
+  // and the glint with it, or it ran on ahead of the blade it sits on.)
+  const u = f.owner ? f.owner.now - f.at : f.t;
+  const cut = f.cut ?? f.dur;
+  if (u >= cut) return;
+  const pose = strikePose(hero.look, hero.gear, f.move, Math.min(1, (u + (f.lead ?? 0)) / f.moveDur), f.moveDur, f.dir, 1, { hit: f.hit });
+  if (!pose) return;
+  drawGlintAt(ctx, f.body.x - cam.x + pose.tip[0], f.body.y - cam.y + pose.tip[1], Math.min(1, u / cut), f.side);
 }
 
 // Where the weapon was at the moment a blow landed (offsets from the feet), or null.
@@ -978,16 +1012,30 @@ function bornAt(f) {
 // the move (sampled from the hero's pose, `bladePath`), sized to the reach: steel blue, the
 // Paladin's gold (and any heavy blow's but the Warrior's) or the Berserker's rose red. A cut all
 // around (a whirl) is the spin slash instead.
+// A blow on the ground never draws its smear under the floor (2026-12-03, the player: "the effects
+// are not matching the sword ... make sure it never happens again": a low sweep's crescent showed
+// below the floor line). Clipped at her feet; in the air there's no floor to keep to.
 function bladeCut(ctx, f, cam, p) {
+  if (f.aloft || f.by == null) return bladeCutFree(ctx, f, cam, p);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-1e4, -1e4, 2e4, f.by - cam.y + 1 + 1e4);
+  ctx.clip();
+  bladeCutFree(ctx, f, cam, p);
+  ctx.restore();
+}
+function bladeCutFree(ctx, f, cam, p) {
   // The skill's school, else the path's own colour (a Berserker's basic blows are red too).
   const school = f.snd ?? f.path;
-  const name = school === 'moth' ? 'celmmslash' : school === 'eclipse' ? 'celecslash' : school === 'silk' ? 'celsvslash' : school === 'rage' ? 'celslashred' : school === 'thunder' ? 'celslashstorm' : school === 'redstorm' ? 'celslashcrimson' : school === 'indigo' ? 'celslashindigo' : school === 'holy' || (f.big && school !== 'steel') ? 'celslashgold' : 'celslash';
+  const name = school === 'warrior' ? (f.big ? 'celwrslashheavy' : 'celwrslash') : school === 'moth' ? 'celmmslash' : school === 'eclipse' ? 'celecslash' : school === 'silk' ? 'celsvslash' : school === 'rage' ? 'celslashred' : school === 'thunder' ? 'celslashstorm' : school === 'redstorm' ? 'celslashcrimson' : school === 'indigo' ? 'celslashindigo' : school === 'holy' || (f.big && school !== 'steel') ? 'celslashgold' : 'celslash';
   if (f.flat) {
     // A whirl: the spin slash sweeping right round the body, seen flat.
-    fxSprite(ctx, school === 'moth' ? 'celmmspin' : school === 'eclipse' ? 'celecspin' : school === 'silk' ? 'celsvspin' : school === 'rage' ? 'celspinred' : school === 'holy' ? 'celspingold' : school === 'thunder' ? 'celspinstorm' : school === 'redstorm' ? 'celspincrimson' : school === 'indigo' ? 'celspinindigo' : 'celspin', f.x - cam.x, f.y - cam.y + 2, { p, scale: (f.r ?? 60) / 40, sy: 0.42, flip: (f.dir || 1) < 0 });
+    fxSprite(ctx, school === 'warrior' ? 'celwrspin' : school === 'moth' ? 'celmmspin' : school === 'eclipse' ? 'celecspin' : school === 'silk' ? 'celsvspin' : school === 'rage' ? 'celspinred' : school === 'holy' ? 'celspingold' : school === 'thunder' ? 'celspinstorm' : school === 'redstorm' ? 'celspincrimson' : school === 'indigo' ? 'celspinindigo' : 'celspin', f.x - cam.x, f.y - cam.y + 2, { p, scale: (f.r ?? 60) / 40, sy: 0.42, flip: (f.dir || 1) < 0 });
     return;
   }
   const path = bladePath(f);
+  // (The Warrior's own cuts: a ribbon drawn along her blade's real path, wrRibbon.)
+  if (school === 'warrior' && path) return wrRibbon(ctx, f, cam, p, path);
   let cx, cy, mid, cw, r;
   if (path) {
     // The middle of the cut: the hands' average, the tip's angle halfway along, and which way
@@ -1000,7 +1048,7 @@ function bladeCut(ctx, f, cam, p) {
     mid = Math.atan2(m.tip[1] - hy, m.tip[0] - hx);
     cw = Math.sin(a1 - a0) >= 0;
     // A spear's thrust barely sweeps: it draws as a straight lance of light, not a crescent.
-    if (f.weapon === 'spear' && Math.abs(Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0))) < 0.9) {
+    if (school !== 'warrior' && f.weapon === 'spear' && Math.abs(Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0))) < 0.9) {
       const tip = path.at(-1).tip;
       thrustStreak(ctx, f, f.bx + hx - cam.x, f.by + hy - cam.y, f.bx + tip[0] - cam.x, f.by + tip[1] - cam.y, p);
       return;
@@ -1031,7 +1079,117 @@ function bladeCut(ctx, f, cam, p) {
   const scale = ((r * 1.15) / (sheet.r / sheet.d)) * (f.big ? 1.15 : 1);
   fxSprite(ctx, name, cx, cy, { p, rot, flip, scale });
   // (Each warrior weapon adds its own touch: a sword's glint, an axe's embers, a spear's streaks.)
-  weaponTrail(ctx, f, cx, cy, mid, r, cw, p);
+  if (school !== 'warrior') weaponTrail(ctx, f, cx, cy, mid, r, cw, p);
+}
+
+// The Warrior's slash trail (the combat remake's polish batch, 2026-12-03, the player picked it:
+// "slash trails redrawn per move"), as the fighting games draw theirs: laid along the very path
+// her blade swept (bladePath), so every move's trail is its own shape. It's all there in one frame;
+// a white razor edge along the tip's path, the blade's pale steel behind it, darkening to a deep
+// blue at the tail; widest where the blade is now, thin where it started. It holds through the
+// blow's freeze, then the tail eats forward and what's left breaks into pieces that drift apart
+// and fade. Her colours, from the old swipe's: white, pale, steel, deep (never near-black).
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const WR_RIBBON = { show: 0.06, hold: 0.42, pieces: 5, inner: [0.1, 0.4], light: [198, 220, 244], mid: [142, 168, 212], deep: [90, 106, 168] };
+function wrRibbon(ctx, f, cam, p, path) {
+  // (Not on the glow pass in a duel: its bloom spread a white haze over whoever the cut crossed,
+  // at the close camera the loudest thing on screen. The player, 2026-12-03: toned down.)
+  if (gfx.glowPass && f.duel) return;
+  const R = WR_RIBBON;
+  const n = path.length - 1;
+  const ox = f.bx - cam.x;
+  const oy = f.by - cam.y;
+  const big = f.big ? 1.25 : 1;
+  // (Each point: the tip, and the ribbon's inner edge down the blade toward the hand, deeper at the head.)
+  const pts = path.map((q, i) => {
+    const u = i / n;
+    const k = Math.min(0.85, (R.inner[0] + (R.inner[1] - R.inner[0]) * u) * big);
+    return { u, o: [ox + q.tip[0], oy + q.tip[1]], i: [ox + q.tip[0] + (q.hand[0] - q.tip[0]) * k, oy + q.tip[1] + (q.hand[1] - q.tip[1]) * k] };
+  });
+  const head = n * clamp01(p / R.show);
+  const go = clamp01((p - R.hold) / (1 - R.hold));
+  const tail = n * go * go;
+  const mix = (a, b, k) => a.map((v, j) => Math.round(v + (b[j] - v) * k));
+  const colAt = (u) => (u < 0.5 ? mix(R.deep, R.mid, u / 0.5) : mix(R.mid, R.light, (u - 0.5) / 0.5));
+  const at = (x) => {
+    const i = Math.min(n - 1, Math.floor(x));
+    const k = x - i;
+    const a = pts[i];
+    const b = pts[i + 1];
+    const lerp2 = (p0, p1) => [p0[0] + (p1[0] - p0[0]) * k, p0[1] + (p1[1] - p0[1]) * k];
+    return { u: a.u + (b.u - a.u) * k, o: lerp2(a.o, b.o), i: lerp2(a.i, b.i) };
+  };
+  // (Breaking: the stretch left is cut into pieces with gaps opening between them; each shrinks to
+  // its own middle and drifts out from her a little.)
+  const pieces = go > 0 ? R.pieces : 1;
+  const span = head - tail;
+  if (span <= 0.05) return;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  for (let c = 0; c < pieces; c++) {
+    let a = tail + (span * c) / pieces;
+    let b = tail + (span * (c + 1)) / pieces;
+    const shrink = go * 0.55;
+    const m = (a + b) / 2;
+    a = m + (a - m) * (1 - shrink);
+    b = m + (b - m) * (1 - shrink);
+    const steps = Math.max(2, Math.ceil((b - a) * 2));
+    const seg = [];
+    for (let s = 0; s <= steps; s++) seg.push(at(a + ((b - a) * s) / steps));
+    // (Drifting out: along the way from the inner edge to the tip.)
+    const mid = seg[Math.floor(seg.length / 2)];
+    const nx = mid.o[0] - mid.i[0];
+    const ny = mid.o[1] - mid.i[1];
+    const nl = Math.hypot(nx, ny) || 1;
+    const drift = 7 * go;
+    const dx = (nx / nl) * drift;
+    const dy = (ny / nl) * drift + 4 * go * go;
+    ctx.globalAlpha = 1 - go;
+    // The body: one shape, deep at the tail to pale at the head (a run of colour along it).
+    const s0 = seg[0];
+    const s1 = seg.at(-1);
+    const gr = ctx.createLinearGradient((s0.o[0] + s0.i[0]) / 2 + dx, (s0.o[1] + s0.i[1]) / 2 + dy, (s1.o[0] + s1.i[0]) / 2 + dx, (s1.o[1] + s1.i[1]) / 2 + dy);
+    for (const k of [0, 0.25, 0.5, 1]) {
+      const u = s0.u + (s1.u - s0.u) * k;
+      const [r, g, bl] = colAt(u);
+      gr.addColorStop(k, `rgba(${r},${g},${bl},${(0.22 + 0.33 * u) * clamp01(u / 0.25)})`);
+    }
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    seg.forEach((q, s) => (s ? ctx.lineTo(q.o[0] + dx, q.o[1] + dy) : ctx.moveTo(q.o[0] + dx, q.o[1] + dy)));
+    for (let s = seg.length - 1; s >= 0; s--) ctx.lineTo(seg[s].i[0] + dx, seg[s].i[1] + dy);
+    ctx.closePath();
+    ctx.fill();
+    // The white band along the edge, over the fresher half.
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.beginPath();
+    const fresh = seg.filter((q) => q.u >= 0.35);
+    if (fresh.length > 1) {
+      fresh.forEach((q, s) => (s ? ctx.lineTo(q.o[0] + dx, q.o[1] + dy) : ctx.moveTo(q.o[0] + dx, q.o[1] + dy)));
+      for (let s = fresh.length - 1; s >= 0; s--) {
+        const q = fresh[s];
+        const k = 0.18 * clamp01((q.u - 0.35) / 0.35);
+        ctx.lineTo(q.o[0] + (q.i[0] - q.o[0]) * k + dx, q.o[1] + (q.i[1] - q.o[1]) * k + dy);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+    // The razor edge: a bright line right along the tip's path, thickest at the head.
+    for (let s = 0; s < seg.length - 1; s++) {
+      const q0 = seg[s];
+      const q1 = seg[s + 1];
+      // (Fading in from nothing at the tail: no hard hook where the cut began.)
+      ctx.globalAlpha = (1 - go) * clamp01(q0.u / 0.3);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = (0.3 + 1.9 * q1.u * q1.u) * big;
+      ctx.beginPath();
+      ctx.moveTo(q0.o[0] + dx, q0.o[1] + dy);
+      ctx.lineTo(q1.o[0] + dx, q1.o[1] + dy);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 function strikeAt(f) {

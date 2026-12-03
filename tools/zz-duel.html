@@ -1,0 +1,749 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Duel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@800;900&display=swap" rel="stylesheet" />
+<style>html, body { margin: 0; background: #1d1b26; } canvas { display: block; image-rendering: pixelated; width: 100vw; max-height: calc(100vh - 24px); object-fit: contain; } #hud { position: fixed; left: 8px; bottom: 6px; color: #aab; font: 12px monospace; }</style>
+</head><body>
+<canvas id="game"></canvas><div id="hud"></div>
+<script type="module">
+// Dev tool: the duel (world/duel.js, 2026-12-03). Two Lv 50 Warriors one on one in a bare arena,
+// best of three, to see how the fighting plays against someone who fights back.
+// You play the left one with the real keyboard (arrows, Z attack, Space jump, Shift dodge, X guard, C grab,
+// skills on Q W E A S); the rival on the right is the duel brain (world/duelbrain.js).
+// ?ai=both: the brain plays both, Wren on the left and Saffron on the right (`?lvA=`/`?lvB=` its skill
+// 0-1 for each; `?seed=` which duel). P pause, . one frame, 1/2/3 speed, R a new duel.
+// From outside: window.D the duel, newDuel(seed), play(seed) a whole duel brain against brain,
+// sim(n, opts) n whole duels as fast as they go (no drawing; the same seed plays the same duel live),
+// report(sims), thrill(sim), tryRoute(name), ticks(n), rec(secs, name), film(seed, name).
+import { balanceChar } from './balance.mjs';
+import { MAPS } from '../src/data/maps.js';
+import { createDuel, tickDuel, DUEL } from '../src/world/duel.js';
+import { airBox } from '../src/world/combat.js';
+import { createBrain, think } from '../src/world/duelbrain.js';
+import { createCamera, drawWorld, VIEW_W, VIEW_H } from '../src/render/scene.js';
+import { setHd, nextFrame } from '../src/render/pixel.js';
+import { preloadFxSprites } from '../src/render/fx-sprites.js';
+import { createInput, endFrame, VW, VH } from '../src/input.js';
+import { EMOTE_MIN } from '../src/render/emote-moves.js';
+
+const q = new URLSearchParams(location.search);
+const S = Number(q.get('s') ?? 2);
+let BOTH = q.get('ai') === 'both';
+const canvas = document.getElementById('game');
+canvas.width = VW * S;
+canvas.height = VH * S;
+const ctx = canvas.getContext('2d');
+const input = createInput(canvas);
+preloadFxSprites();
+
+// The arena: a screen and a half of flat floor between two walls, nothing else in the way.
+MAPS.zz_duel = {
+  id: 'zz_duel', name: 'Duel Arena', theme: 'woods', town: 'clover',
+  width: 960, height: 420, groundY: 360,
+  terrain: [[0, 360], [960, 360]],
+  platforms: [], ropes: [], water: [],
+  look: { blank: true, floor: 'plain', props: [], edges: null, drift: false, rainbow: 0, critters: [], sky: ['#f6f3fb', '#efeaf6', '#e6e0f0'], far: '#ece6f4', mid: '#e2dbee', midTrim: '#d2c9e2', clouds: false, light: 'noon', propKeep: 0 },
+  portals: [{ id: 'west', x: -400, y: 360, to: 'woods', toPortal: 'west' }],
+  objects: [], npcs: [], deco: [], scenery: [], lamps: [], finds: [], nodes: [], springs: [],
+  spawns: [],
+};
+// (`?stage=` a map whose look the arena borrows (the Manor's moonlit roof unless it says; `blank`
+// for the white test room) (its sky, backdrop and floor; the arena keeps its own
+// flat floor and nothing on it), instead of the blank room.)
+const STAGE_FROM = q.get('stage') ?? 'manor3';
+if (STAGE_FROM && MAPS[STAGE_FROM]) {
+  const src = MAPS[STAGE_FROM];
+  MAPS.zz_duel.theme = src.theme;
+  MAPS.zz_duel.look = { ...src.look, props: [], critters: [], edges: null, ledgeProp: null, islands: null };
+}
+
+// The fighters: Wren (the hero's own look) and her rival Saffron (copper ponytail, sky-blue
+// outfit). On the keys, Wren is you.
+const COLORS = [
+  { bar: '#ff9cc0', deep: '#e0558d', ink: '#7a2350', soft: '#ffe3ee' },
+  { bar: '#8fc2f2', deep: '#3f86d6', ink: '#1f4675', soft: '#e3f0ff' },
+];
+const fighters = () => {
+  const a = balanceChar('warrior', 50);
+  a.name = BOTH ? 'Wren' : 'You';
+  const b = balanceChar('warrior', 50);
+  b.name = 'Saffron';
+  b.appearance = { hair: 'ponytail', hairColor: '#d8955c', eyeColor: '#6f8cf0', outfitColor: '#a9cdf2', skinTone: '#fde6d6' };
+  return [a, b];
+};
+
+// ---------- One tick, the same live and in sim() ----------
+// The duel's own random numbers (crits, sparks' rolls): a seeded stream swapped in only while the
+// duel ticks, so a seed plays the same duel every time, drawn or not.
+function rand(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const TICK = 1 / 60;
+// (Slow motion runs the world at this much of real time.)
+const SLOW = 0.35;
+const NONE = { held: new Set(), pressed: new Set(), locked: false };
+function withRand(r, f) {
+  const keep = Math.random;
+  Math.random = r;
+  try {
+    return f();
+  } finally {
+    Math.random = keep;
+  }
+}
+const makeDuel = (seed) => {
+  const r = rand(seed * 7919 + 17);
+  const d = withRand(r, () => createDuel(...fighters(), 'zz_duel'));
+  return { d, r };
+};
+function stepDuel(d, r, bs, keys) {
+  withRand(r, () => {
+    // (Slow motion counted in real time: SLOW of a tick's real length passes per tick.)
+    for (const w of [d.a, d.b]) if (w.slowmo > 0) w.slowmo = Math.max(0, w.slowmo - TICK / SLOW);
+    const ia = bs[0] ? think(bs[0], TICK) : keys ?? NONE;
+    const ib = bs[1] ? think(bs[1], TICK) : NONE;
+    tickDuel(d, TICK, ia, ib);
+    celebrate(d);
+  });
+}
+// The winner of a round flexes once the fall's been seen; the duel's winner cheers, then flexes.
+// (In sim() too, so a seed plays out the same drawn or not.)
+function celebrate(d) {
+  const ko = d.phase === 'ko';
+  const win = d.phase === 'over' ? d.winner : ko ? d.stats.rounds.at(-1)?.winner : -1;
+  if (!(win >= 0) || (ko && d.t < 1.1)) return;
+  const w = win === 0 ? d.a : d.b;
+  if (w.pose || w.reel || !w.body.onGround) return;
+  const key = d.phase + d.round;
+  if (w.cheerKey !== key) Object.assign(w, { cheerKey: key, cheers: ko ? ['emflex'] : ['emcheer', 'emflex'] });
+  const kind = w.cheers.shift();
+  if (!kind) return;
+  w.pose = { kind, t: EMOTE_MIN[kind], dur: EMOTE_MIN[kind], since: w.now };
+  w.emote = { face: 'excited', t: 3 };
+  // (Turned to face the camera's side of her: toward the one she beat.)
+  w.body.facing = Math.sign(w.duelFoe.body.x - w.body.x) || w.body.facing;
+}
+const brainsFor = (d, seed, opts = {}) => [
+  BOTH || opts.both ? createBrain(d, 0, { skill: opts.lvA ?? Number(q.get('lvA') ?? 1), seed: seed * 2 + 101, only: opts.onlyA }) : null,
+  createBrain(d, 1, { skill: opts.lvB ?? Number(q.get('lvB') ?? 1), seed: seed * 2 + 102, only: opts.onlyB }),
+];
+
+let D;
+let R;
+let brains;
+let seedNow;
+const cam = createCamera();
+window.cam = cam;
+const newDuel = (seed = Number(q.get('seed') ?? 1)) => {
+  seedNow = seed;
+  ({ d: D, r: R } = makeDuel(seed));
+  brains = brainsFor(D, seed);
+  D.a.noTag = BOTH;
+  window.D = D;
+  Object.assign(show, { ghosts: [1, 1], zoom: 1, punch: 0, stop: 0, phaseAt: 0, phase: null, combo: [null, null], camX: null, camY: null, ko: false });
+};
+
+// ---------- The camera (the combat remake from the pro footage, 2026-12-03) ----------
+// Close on the pair, as all four fighting games frame it: the two of them fill the middle of the
+// screen (a fighter about a third of its height up close), the view widening as they part and
+// tightening as they close. It follows a launch up a beat late, holds still through ordinary hits
+// (only the heaviest punch in), and on the round's last blow cuts straight in on the one who fell
+// (no ease) for the slow motion, then drifts back out.
+const show = {};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const DUEL_CAM = { near: 3, far: 1.45, margin: 150, floor: 0.82, follow: 6, rise: 5, ko: 3.1, win: 2.3 };
+function aimCamera(dt) {
+  const A = D.a.body;
+  const B = D.b.body;
+  const map = D.a.map;
+  const ko = D.phase === 'ko' || D.phase === 'over';
+  // (After a knockout: on the one who fell, cut in close, through the slow motion.)
+  const loser = ko ? (D.stats.rounds.at(-1)?.winner === 0 ? B : D.stats.rounds.at(-1)?.winner === 1 ? A : null) : null;
+  const winner = D.phase === 'over' ? (D.winner === 0 ? A : B) : null;
+  const focus = winner ?? (ko && D.t < 1.6 ? loser : null);
+  const lo = focus ? focus.x - 40 : Math.min(A.x, B.x);
+  const hi = focus ? focus.x + 40 : Math.max(A.x, B.x);
+  const top = focus ? focus.y - 60 : Math.min(A.y, B.y) - 70;
+  let z = clamp(VIEW_W / (hi - lo + DUEL_CAM.margin), DUEL_CAM.far, DUEL_CAM.near);
+  // (Up in the air: wide enough to keep both, the one sent up and the one on the floor.)
+  z = Math.min(z, VIEW_H / (map.groundY + 34 - top));
+  if (focus) z = winner ? DUEL_CAM.win : DUEL_CAM.ko;
+  if (D.phase === 'intro') z = 1.9;
+  // (Only the heaviest blows punch in: an ordinary hit holds the camera still.)
+  const stop = Math.max(D.a.hitstop ?? 0, D.b.hitstop ?? 0);
+  if (stop > show.stop + 0.05 && stop >= 0.12) show.punch = 0.14;
+  show.stop = stop;
+  show.punch = Math.max(0, show.punch - dt * 0.6);
+  // (A new round is a cut, not a pan; so is the knockout.)
+  const cut = show.round !== D.round || (ko && !show.ko);
+  show.ko = ko;
+  if (cut) {
+    show.round = D.round;
+    show.camX = null;
+    show.camY = null;
+    show.zoom = z;
+    show.punch = 0;
+  }
+  show.zoom += (z - show.zoom) * (1 - Math.exp(-dt * (focus ? 1.6 : 3.5)));
+  const zoom = show.zoom + show.punch;
+  const vw = VIEW_W / zoom;
+  const vh = VIEW_H / zoom;
+  const cx = (lo + hi) / 2;
+  const tx = clamp(cx - vw / 2, 0, map.width - vw);
+  show.camX = show.camX == null ? tx : show.camX + (tx - show.camX) * (1 - Math.exp(-dt * DUEL_CAM.follow));
+  // (The floor low on the screen; up after a launch, a little late.)
+  let ty = map.groundY - vh * DUEL_CAM.floor;
+  if (top < ty + 14) ty = top - 14;
+  ty = Math.max(0, Math.min(ty, map.height - vh));
+  show.camY = show.camY == null ? ty : show.camY + (ty - show.camY) * (1 - Math.exp(-dt * DUEL_CAM.rise));
+  Object.assign(cam, { x: show.camX, y: show.camY, zoom, ready: true, mapId: map.id, quake: null });
+}
+
+// ---------- The duel's own screen ----------
+// Two health bars slanting in from the corners in each fighter's colour, her name on a ribbon under
+// it and her rounds won as hearts; the clock in a medallion between; a combo count on the side of
+// whoever's landing one; and the calls (Round, Fight!, K.O.!, the winner) slammed over the middle.
+const DISPLAY = '"Lilita One", Nunito, "Trebuchet MS", sans-serif';
+const W = VIEW_W;
+function slanted(g, x, y, w, h, side, slant = 6) {
+  g.beginPath();
+  if (side < 0) {
+    g.moveTo(x, y);
+    g.lineTo(x + w, y);
+    g.lineTo(x + w - slant, y + h);
+    g.lineTo(x + slant, y + h);
+  } else {
+    g.moveTo(x, y);
+    g.lineTo(x + w, y);
+    g.lineTo(x + w - slant, y + h);
+    g.lineTo(x + slant, y + h);
+  }
+  g.closePath();
+}
+function bar(g, i, k, ghost, time) {
+  const c = COLORS[i];
+  const BW = 238;
+  const H = 11;
+  const y = 12;
+  const x = i === 0 ? 14 : W - 14 - BW;
+  // (The bar drains toward the middle: the left one from its outer end, the right one too.)
+  const span = (kk) => {
+    const ww = clamp(kk, 0, 1) * (BW - 8);
+    return i === 0 ? [x + 4 + (BW - 8 - ww), ww] : [x + 4, ww];
+  };
+  g.save();
+  slanted(g, x - 2, y - 2, BW + 4, H + 4, i === 0 ? -1 : 1, 8);
+  g.fillStyle = 'rgba(42,30,58,0.78)';
+  g.fill();
+  g.clip();
+  const [gx, gw] = span(ghost);
+  g.fillStyle = '#fff4d8';
+  g.fillRect(gx, y, gw, H);
+  const [hx, hw] = span(k);
+  const low = k < 0.25;
+  const pulse = low ? 0.5 + 0.5 * Math.sin(time * 10) : 0;
+  const grad = g.createLinearGradient(0, y, 0, y + H);
+  grad.addColorStop(0, low ? '#ffb3a8' : c.soft);
+  grad.addColorStop(0.35, low ? `rgb(255,${Math.round(110 + 40 * pulse)},${Math.round(110 + 30 * pulse)})` : c.bar);
+  grad.addColorStop(1, low ? '#d8354f' : c.deep);
+  g.fillStyle = grad;
+  g.fillRect(hx, y, hw, H);
+  g.fillStyle = 'rgba(255,255,255,0.45)';
+  g.fillRect(hx, y + 1.5, hw, 2);
+  g.restore();
+  // Her name on a ribbon in her colour, hearts for rounds won beside it.
+  g.font = `15px ${DISPLAY}`;
+  const name = (i === 0 ? D.a : D.b).char.name;
+  const nw = g.measureText(name).width + 18;
+  const nx = i === 0 ? 16 : W - 16 - nw;
+  slanted(g, nx, 27, nw, 16, i === 0 ? -1 : 1, 5);
+  g.fillStyle = c.deep;
+  g.fill();
+  g.textBaseline = 'middle';
+  g.textAlign = 'center';
+  g.lineWidth = 3;
+  g.strokeStyle = c.ink;
+  g.strokeText(name, nx + nw / 2, 35.5);
+  g.fillStyle = '#ffffff';
+  g.fillText(name, nx + nw / 2, 35.5);
+  for (let r = 0; r < DUEL.wins; r++) {
+    const hx2 = i === 0 ? nx + nw + 10 + r * 13 : nx - 10 - r * 13;
+    const won = D.score[i] > r;
+    heart(g, hx2, 35, 5, won ? c.deep : 'rgba(42,30,58,0.25)', won ? '#ffffff' : 'rgba(255,255,255,0.5)');
+  }
+}
+function heart(g, x, y, r, fill, edge) {
+  g.beginPath();
+  g.moveTo(x, y + r * 0.95);
+  g.bezierCurveTo(x - r * 1.6, y - r * 0.1, x - r * 0.7, y - r * 1.25, x, y - r * 0.35);
+  g.bezierCurveTo(x + r * 0.7, y - r * 1.25, x + r * 1.6, y - r * 0.1, x, y + r * 0.95);
+  g.fillStyle = fill;
+  g.fill();
+  g.lineWidth = 1.2;
+  g.strokeStyle = edge;
+  g.stroke();
+}
+// A word slammed onto the screen: big, outlined, a pop in with a small overshoot.
+function slam(g, text, x, y, size, k, fill, ink, tilt = 0) {
+  const pop = k < 1 ? 1 + 0.6 * (1 - k) ** 2 - 0.12 * Math.sin(Math.PI * k) : 1;
+  g.save();
+  g.translate(x, y);
+  g.rotate(tilt);
+  g.scale(pop, pop);
+  g.globalAlpha *= Math.min(1, k * 3);
+  g.font = `${size}px ${DISPLAY}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = size * 0.32;
+  g.strokeStyle = ink;
+  g.strokeText(text, 0, 2);
+  g.lineWidth = size * 0.16;
+  g.strokeStyle = '#ffffff';
+  g.strokeText(text, 0, 0);
+  const grad = g.createLinearGradient(0, -size / 2, 0, size / 2);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.45, fill);
+  grad.addColorStop(1, ink);
+  g.fillStyle = grad;
+  g.fillText(text, 0, 0);
+  g.restore();
+}
+// A band across the middle for the round's name, swept in from the side.
+function band(g, k, out) {
+  const e = 1 - (1 - Math.min(1, k)) ** 3;
+  const h = 30 * e * (1 - out);
+  if (h <= 0.5) return;
+  g.save();
+  g.fillStyle = 'rgba(42,30,58,0.55)';
+  g.fillRect(0, 126 - h / 2, W, h);
+  g.fillStyle = 'rgba(255,255,255,0.75)';
+  g.fillRect(0, 126 - h / 2, W * e, 1.5);
+  g.fillRect(W * (1 - e), 126 + h / 2 - 1.5, W * e, 1.5);
+  g.restore();
+}
+function drawHud(g, time, dt) {
+  g.save();
+  g.setTransform(S, 0, 0, S, 0, 0);
+  const hp = [D.a.duelHp / DUEL.hp, D.b.duelHp / DUEL.hp];
+  for (let i = 0; i < 2; i++) {
+    // (The white drain waits a beat after a combo, then slides down to the health left.)
+    const w = i === 0 ? D.a : D.b;
+    const settling = D.phase !== 'fight' || (!w.reel && w.now - (w.reelEnd ?? -9) > 0.35);
+    if (settling || hp[i] > show.ghosts[i]) show.ghosts[i] = Math.max(hp[i], show.ghosts[i] - dt * 0.9);
+    bar(g, i, hp[i], show.ghosts[i], time);
+  }
+  // The clock in its medallion.
+  g.beginPath();
+  g.arc(W / 2, 20, 15, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(42,30,58,0.82)';
+  g.fill();
+  g.lineWidth = 2;
+  g.strokeStyle = '#fff4d8';
+  g.stroke();
+  g.font = `16px ${DISPLAY}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = D.clock < 10 && D.phase === 'fight' ? '#ff8f9f' : '#ffffff';
+  g.fillText(String(Math.ceil(D.clock)), W / 2, 21);
+  // A combo's count on the side of whoever's landing it.
+  // (Through the fight, and the first beat of a knockout: the last combo's count stays up a moment.)
+  const counting = D.phase === 'fight' || (D.phase === 'ko' && D.t < 1);
+  for (const w of counting ? [D.a, D.b] : []) {
+    const c = w.duelCombo;
+    const side = w === D.a ? 1 : 0;
+    if (!c || c.hits < 2) continue;
+    const since = w.reel ? 0 : w.now - (w.reelEnd ?? w.now);
+    if (since > 0.9) continue;
+    const fade = since > 0.5 ? 1 - (since - 0.5) / 0.4 : 1;
+    const hitK = clamp((w.now - c.at) / 0.12, 0, 1);
+    const x = side === 0 ? 70 : W - 70;
+    g.save();
+    g.globalAlpha = fade;
+    slam(g, `${c.hits}`, x - (side === 0 ? 14 : 14), 88, 30, 0.75 + 0.25 * hitK, COLORS[side].bar, COLORS[side].ink, side === 0 ? -0.08 : -0.08);
+    g.font = `12px ${DISPLAY}`;
+    g.textAlign = 'left';
+    g.lineWidth = 3;
+    g.strokeStyle = COLORS[side].ink;
+    g.strokeText('HITS', x + 4, 92);
+    g.fillStyle = '#ffffff';
+    g.fillText('HITS', x + 4, 92);
+    // (No damage figure under it: the combat remake, 2026-12-03, no numbers in the duel.)
+    // (How she got out of it, in her own colour: broke out, or teched the landing.)
+    if (c.out) {
+      const me = side === 0 ? 1 : 0;
+      slam(g, c.out === 'tech' ? 'TECH!' : c.out === 'throwtech' ? 'ESCAPE!' : 'BREAK!', x - 6, 132, 15, clamp(since / 0.12, 0, 1), COLORS[me].bar, COLORS[me].ink, -0.06);
+    }
+    g.restore();
+  }
+  // The calls.
+  if (show.phase !== D.phase + D.round) {
+    show.phase = D.phase + D.round;
+    show.phaseAt = time;
+  }
+  const k = (time - show.phaseAt) / 0.22;
+  if (D.phase === 'intro') {
+    const final = D.score[0] === DUEL.wins - 1 && D.score[1] === DUEL.wins - 1;
+    if (D.t < 0.95) {
+      band(g, k, 0);
+      slam(g, final ? 'FINAL ROUND' : `ROUND ${D.round}`, W / 2, 126, final ? 28 : 32, k, '#ffe9a8', '#5a3a1a');
+    } else {
+      const k2 = (D.t - 0.95) / 0.16;
+      band(g, 1, Math.min(1, k2));
+      slam(g, 'FIGHT!', W / 2, 126, 46, k2, '#ffb3c8', '#7a2350', -0.06);
+    }
+  } else if (D.phase === 'fight' && D.t < 0.35) {
+    slam(g, 'FIGHT!', W / 2, 126, 46, 1, '#ffb3c8', '#7a2350', -0.06);
+    g.globalAlpha = 1;
+  } else if (D.phase === 'ko' || D.phase === 'over') {
+    const last = D.stats.rounds.at(-1);
+    const time0 = last?.time >= DUEL.time - 0.01;
+    if (D.phase === 'ko' || D.t < 0.2) {
+      // (The K.O.'s white flash the moment it lands.)
+      if (D.phase === 'ko' && D.t < 0.12) {
+        g.fillStyle = `rgba(255,255,255,${0.7 * (1 - D.t / 0.12)})`;
+        g.fillRect(0, 0, W, VIEW_H);
+      }
+      if (D.phase === 'ko' && last?.winner >= 0 && D.t < 1) koBurst(g, last.winner, D.t);
+      slam(g, time0 ? 'TIME!' : last?.winner < 0 ? 'DOUBLE K.O.!' : 'K.O.!', W / 2, 118, 54, clamp(D.t / 0.25, 0, 1), '#ff9ab0', '#8a1838', -0.07);
+      if (D.t > 1.0 && last?.winner >= 0) {
+        const n = (last.winner === 0 ? D.a : D.b).char.name;
+        slam(g, `${n} takes the round`, W / 2, 158, 16, clamp((D.t - 1.0) / 0.2, 0, 1), COLORS[last.winner].bar, COLORS[last.winner].ink);
+      }
+    }
+    if (D.phase === 'over') {
+      const n = (D.winner === 0 ? D.a : D.b).char.name;
+      const kk = clamp(D.t / 0.25, 0, 1);
+      band(g, kk, 0);
+      slam(g, `${n.toUpperCase()} WINS!`, W / 2, 126, 38, kk, COLORS[D.winner].bar, COLORS[D.winner].ink, -0.04);
+    }
+  }
+  g.restore();
+}
+
+// The hit box view (H, or ?boxes=1; 2026-12-03, the player: "make a check for hitboxes"): each
+// fighter's body as the blows see it (green), and each blow's box the moment it struck, for a
+// quarter of a second: filled red if it hit, an empty orange outline if it missed. The blade's own
+// check is tools/hitcheck.mjs.
+let showBoxes = q.get('boxes') === '1';
+window.setBoxes = (v) => (showBoxes = v);
+function drawBoxes(g) {
+  const z = cam.zoom ?? 1;
+  const rect = (b) => [(b.x - cam.x) * z, (b.y - cam.y) * z, b.w * z, b.h * z];
+  g.save();
+  g.lineWidth = 1;
+  for (const w of [D.a, D.b]) {
+    const m = (w === D.a ? D.b : D.a).foeMob;
+    if (m) {
+      g.strokeStyle = 'rgba(70,200,120,0.95)';
+      g.fillStyle = 'rgba(70,200,120,0.12)';
+      g.fillRect(...rect(airBox(m)));
+      g.strokeRect(...rect(airBox(m)));
+    }
+    for (const e of w.boxLog ?? []) {
+      const age = w.now - e.at;
+      if (age > 0.25 || age < 0) continue;
+      g.globalAlpha = 1 - age / 0.25;
+      g.strokeStyle = e.hit ? 'rgba(235,70,90,1)' : 'rgba(240,160,60,1)';
+      g.fillStyle = 'rgba(235,70,90,0.28)';
+      if (e.hit) g.fillRect(...rect(e.box));
+      g.strokeRect(...rect(e.box));
+      g.globalAlpha = 1;
+    }
+  }
+  g.restore();
+}
+
+// The round's last blow (the combat remake from the pro footage, 2026-12-03): the screen washes in
+// the winner's colour through the freeze, focus lines rush in on the one who fell, and a gold ring
+// bursts off her. Over in under a second, under the K.O. letters.
+function koBurst(g, winner, t) {
+  const fell = winner === 0 ? D.b.body : D.a.body;
+  const z = cam.zoom ?? 1;
+  const px = (fell.x - cam.x) * z;
+  const py = (fell.y - 26 - cam.y) * z;
+  const ease = (u) => 1 - (1 - clamp(u, 0, 1)) ** 3;
+  g.save();
+  if (t < 0.45) {
+    g.globalAlpha = 0.3 * (1 - t / 0.45);
+    g.fillStyle = COLORS[winner].bar;
+    g.fillRect(0, 0, W, VIEW_H);
+  }
+  // (The focus lines: thin wedges from past the screen's edge in toward her, never reaching her.)
+  const fade = t < 0.5 ? 1 : 1 - (t - 0.5) / 0.5;
+  g.globalAlpha = 0.85 * fade;
+  for (let i = 0; i < 34; i++) {
+    const a = (i / 34) * Math.PI * 2 + Math.sin(i * 7.3) * 0.08;
+    const r0 = 70 + 40 * Math.abs(Math.sin(i * 3.7)) + 30 * ease(t / 0.3);
+    const r1 = 520;
+    const w = 0.006 + 0.008 * Math.abs(Math.sin(i * 5.1));
+    g.beginPath();
+    g.moveTo(px + Math.cos(a) * r0, py + Math.sin(a) * r0);
+    g.lineTo(px + Math.cos(a - w) * r1, py + Math.sin(a - w) * r1);
+    g.lineTo(px + Math.cos(a + w) * r1, py + Math.sin(a + w) * r1);
+    g.closePath();
+    g.fillStyle = i % 3 ? '#ffffff' : COLORS[winner].soft;
+    g.fill();
+  }
+  // (The ring: gold, thinning as it flies out.)
+  const k = ease(t / 0.55);
+  if (k < 1) {
+    g.globalAlpha = 1 - k;
+    g.lineWidth = 7 * (1 - k) + 1;
+    g.strokeStyle = '#ffd98a';
+    g.beginPath();
+    g.arc(px, py, 14 + 260 * k, 0, Math.PI * 2);
+    g.stroke();
+    g.lineWidth = 2.5 * (1 - k);
+    g.strokeStyle = '#ffffff';
+    g.stroke();
+  }
+  g.restore();
+}
+
+// ---------- The loop ----------
+const CONTROLS = new Set(['KeyP', 'Period', 'Digit1', 'Digit2', 'Digit3', 'KeyR', 'KeyH']);
+let paused = false;
+let speed = 1;
+let steps = 0;
+let t = 0;
+let last = performance.now();
+let acc = 0;
+let queued = new Set();
+const frameWaiters = [];
+const overWaiters = [];
+const tick = () => {
+  const keys = brains[0] ? null : { held: new Set([...input.held].filter((k) => !CONTROLS.has(k))), pressed: queued, locked: false };
+  stepDuel(D, R, brains, keys);
+  queued = new Set();
+  t += TICK;
+  if (D.phase === 'over' && D.t > 3.4) for (const f of overWaiters.splice(0)) f();
+};
+const frame = (now) => {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  for (const code of input.pressed) {
+    if (code === 'KeyP') paused = !paused;
+    else if (code === 'Period') steps += 1;
+    else if (code === 'Digit1') speed = 1;
+    else if (code === 'Digit2') speed = 0.5;
+    else if (code === 'Digit3') speed = 0.25;
+    else if (code === 'KeyR') newDuel(seedNow + 1);
+    else if (code === 'KeyH') showBoxes = !showBoxes;
+    else queued.add(code);
+  }
+  endFrame(input);
+  const slow = Math.max(D.a.slowmo ?? 0, D.b.slowmo ?? 0) > 0 && !(Math.max(D.a.hitstop ?? 0, D.b.hitstop ?? 0) > 0);
+  if (!paused) acc += (slow ? dt * SLOW : dt) * speed;
+  let ran = 0;
+  while (acc >= TICK) {
+    acc -= TICK;
+    tick();
+    ran += 1;
+  }
+  while (paused && steps > 0) {
+    steps -= 1;
+    tick();
+    ran += 1;
+  }
+  aimCamera(dt);
+  nextFrame();
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  setHd(true, S);
+  drawWorld(ctx, D.a, cam, t);
+  if (showBoxes) drawBoxes(ctx);
+  drawHud(ctx, t, ran * TICK);
+  hud.textContent = (BOTH ? `Brain vs brain, duel ${seedNow}. ` : 'You (left) vs Saffron. Arrows move, Z attack, Space jump, Shift dodge, X guard (hold), C grab, Q Rush, W Rising Edge, E Gale Fan, A Sword Wave, S Crash Down, D Crescent Rise, F Petal Flip, G Guard Breaker, T Comet Dive (in the air). ') + 'P pause, . frame, 1/2/3 speed, R next duel, H hit boxes';
+};
+const hud = document.getElementById('hud');
+newDuel();
+const chan = new MessageChannel();
+let lastDraw = 0;
+chan.port1.onmessage = () => {
+  const now = performance.now();
+  if (now - lastDraw >= 1000 / 60) {
+    lastDraw = now;
+    frame(now);
+    // (Only the ones waiting before this frame: one that waits again goes on to the next.)
+    for (const f of frameWaiters.splice(0)) f();
+  }
+  chan.port2.postMessage(0);
+};
+chan.port2.postMessage(0);
+
+// ---------- From outside ----------
+const frames = (n) => new Promise((res) => {
+  let k = 0;
+  const go = () => (++k >= n ? res() : frameWaiters.push(go));
+  frameWaiters.push(go);
+});
+window.ticks = async (n) => { for (let i = 0; i < n; i++) await frames(1); };
+window.newDuel = newDuel;
+window.setPaused = (v) => (paused = v);
+window.step = (n = 1) => (steps += n);
+// A whole duel brain against brain, live, from its start; resolves a moment after the winner's call.
+window.play = (seed) => {
+  BOTH = true;
+  newDuel(seed);
+  return new Promise((res) => overWaiters.push(res));
+};
+// Whole duels brain against brain, as fast as they go, nothing drawn; duel i is seed `from + i`, and
+// the same seed plays the same duel live (play). With each, what it came to and how it went: the
+// lead in each round over time, the longest stretch without a blow, the blows and just dodges.
+window.sim = (n = 10, opts = {}) => {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const seed = (opts.from ?? 1000) + i;
+    const { d, r } = makeDuel(seed);
+    const bs = brainsFor(d, seed, { ...opts, both: true });
+    const leads = [];
+    let quiet = 0;
+    let longest = 0;
+    let hp = [DUEL.hp, DUEL.hp];
+    let lead = 0;
+    let swings = 0;
+    let deepest = [0, 0];
+    let ticksIn = 0;
+    let guard = 0;
+    while (d.phase !== 'over' && guard++ < 60 * 60 * 8) {
+      const round = d.round;
+      stepDuel(d, r, bs);
+      ticksIn += 1;
+      if (d.phase !== 'fight') {
+        if (round !== d.round) lead = 0;
+        continue;
+      }
+      const now = [d.a.duelHp, d.b.duelHp];
+      if (now[0] !== hp[0] || now[1] !== hp[1]) quiet = 0;
+      else longest = Math.max(longest, (quiet += TICK));
+      hp = now;
+      const diff = (now[0] - now[1]) / DUEL.hp;
+      const l = diff > 0.04 ? 1 : diff < -0.04 ? -1 : 0;
+      if (l && lead && l !== lead) swings += 1;
+      if (l) lead = l;
+      deepest = [Math.max(deepest[0], -diff), Math.max(deepest[1], diff)];
+    }
+    out.push({ seed, winner: d.winner, score: d.score, rounds: d.stats.rounds, stats: d.stats, brains: bs.map((b) => b.log), swings, longestQuiet: +longest.toFixed(1), deepest, secs: +(ticksIn / 60).toFixed(1) });
+  }
+  return out;
+};
+// How exciting one sim()'d duel was: the decider going to a third round, the lead swapping hands, a
+// last round won with little health left, a comeback from far behind, just dodges and a spread of
+// different combos; long lulls and a too long or too short film count against it.
+window.thrill = (x) => {
+  const rounds = x.rounds;
+  const last = rounds.at(-1);
+  let s = 0;
+  if (rounds.length === 3) s += 30;
+  s += Math.min(8, x.swings) * 5;
+  if (last && last.winner >= 0) s += 25 * clamp(1 - last.hp[last.winner] / DUEL.hp / 0.3, 0, 1);
+  s += 15 * clamp((x.deepest[x.winner] - 0.25) / 0.3, 0, 1);
+  s += 3 * Math.min(6, x.stats.justs[0] + x.stats.justs[1]);
+  s += 2 * new Set(x.stats.combos.map((c) => c.by)).size;
+  s -= Math.max(0, x.longestQuiet - 5) * 4;
+  if (x.secs > 95) s -= (x.secs - 95) * 1.5;
+  if (x.secs < 40) s -= (40 - x.secs) * 2;
+  if (rounds.some((q) => q.time >= DUEL.time - 0.01)) s -= 30;
+  return Math.round(s);
+};
+// One combo of the brain's on a rival standing still `dist` apart: how far it got and what it did,
+// blow by blow (for finding combos that drop).
+window.tryRoute = (name, dist = 60) => {
+  const { d, r } = makeDuel(1);
+  const br = createBrain(d, 0, { skill: 1, seed: 1 });
+  d.phase = 'fight';
+  d.b.body.x = d.a.body.x + dist;
+  d.a.body.facing = 1;
+  const steps = [];
+  const open = { jab: 'jab', fwd: 'ftilt', up: 'utilt', dn: 'dtilt', jabRise: 'jab', jabGale: 'jab', fwdRush: 'ftilt', upRise: 'utilt', dnCrash: 'dtilt' }[name] ?? 'jab';
+  br.plan = [{ hold: [{ ftilt: 'T', utilt: 'U', dtilt: 'D' }[open]].filter(Boolean), press: ['Z'], n: 1, route: name }];
+  for (let i = 0; i < 60 * 4; i++) {
+    stepDuel(d, r, [br, null]);
+    if (d.a.stepSerial !== steps.at(-1)?.serial) steps.push({ serial: d.a.stepSerial, key: d.a.stepKey, air: !d.a.body.onGround });
+    for (const s of steps) if (d.a.confirmStep === s.serial) s.hit = true;
+    if (!br.route && i > 10 && !d.a.pose && !d.b.reel) break;
+  }
+  return { dmg: DUEL.hp - d.b.duelHp, steps: steps.map((s) => s.key + (s.hit ? '+' : '-') + (s.air ? '^' : '')).join(' '), foeReel: d.b.reel?.kind ?? null };
+};
+// (What a batch of duels from sim() came to: wins, round lengths, combos' damage, what was picked,
+// and what landed on whom while she was doing what.)
+window.report = (r) => {
+  const rounds = r.flatMap((x) => x.rounds);
+  const t = rounds.map((q) => q.time);
+  const avg = (a) => (a.length ? Math.round(a.reduce((s, x) => s + x, 0) / a.length) : 0);
+  const sum = (f) => r.reduce((s, x) => s + f(x), 0);
+  const dmg = {};
+  const picks = {};
+  for (const x of r) for (const l of x.brains) {
+    for (const [k, v] of Object.entries(l.routeDmg)) (dmg[k] ??= []).push(...v.filter((d) => d > 0));
+    for (const [k, v] of Object.entries(l.picks)) picks[k] = (picks[k] ?? 0) + v;
+  }
+  const opens = {};
+  const add = (k) => (opens[k] = (opens[k] ?? 0) + 1);
+  for (const x of r) for (const o of x.stats.opens) {
+    add('by ' + o.by);
+    add('was ' + o.was);
+    add('mind ' + (o.mind ?? '').replace(/^combo:.*/, 'combo'));
+  }
+  const cs = r.flatMap((x) => x.stats.combos);
+  const pc = cs.map((c) => (100 * c.dmg) / DUEL.hp);
+  const by = {};
+  for (const c of cs) (by[c.by] ??= []).push((100 * c.dmg) / DUEL.hp);
+  return {
+    wins: [r.filter((x) => x.winner === 0).length, r.filter((x) => x.winner === 1).length],
+    roundAvg: +(t.reduce((s, x) => s + x, 0) / t.length).toFixed(1), roundMin: +Math.min(...t).toFixed(1), roundMax: +Math.max(...t).toFixed(1),
+    timeouts: rounds.filter((q) => q.time > DUEL.time - 1).length, touchesPerRound: +(sum((x) => x.stats.opens.length) / rounds.length).toFixed(1),
+    justs: sum((x) => x.stats.justs[0] + x.stats.justs[1]), dodges: sum((x) => x.brains[0].dodges + x.brains[1].dodges), punish: sum((x) => x.brains[0].punish + x.brains[1].punish),
+    longestQuiet: Math.max(...r.map((x) => x.longestQuiet ?? 0)),
+    combos: Object.fromEntries(Object.entries(dmg).map(([k, v]) => [k, [v.length, avg(v), Math.max(...v)]])),
+    picks, opens: Object.fromEntries(Object.entries(opens).sort((a, b) => b[1] - a[1])),
+    // (Per combo, in % of a health bar: on average, the biggest, how many took half or more.)
+    touch: {
+      n: cs.length, avgPct: avg(pc), maxPct: Math.round(Math.max(...pc)), halfOrMore: pc.filter((p) => p >= 50).length, catchesAvg: +(cs.reduce((s, c) => s + c.catches, 0) / cs.length).toFixed(1),
+      byOpener: Object.fromEntries(Object.entries(by).sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([k, v]) => [k, [v.length, avg(v)]])),
+    },
+  };
+};
+window.rec = async (secs, name, bits = 6e6) => {
+  const type = ['video/mp4;codecs=avc1', 'video/mp4'].find((m) => MediaRecorder.isTypeSupported(m));
+  const r = new MediaRecorder(canvas.captureStream(60), { mimeType: type, videoBitsPerSecond: bits });
+  const parts = [];
+  r.ondataavailable = (e) => parts.push(e.data);
+  const done = new Promise((res) => (r.onstop = res));
+  r.start();
+  await (typeof secs === 'number' ? frames(Math.round(secs * 60)) : secs);
+  r.stop();
+  await done;
+  const blob = new Blob(parts, { type });
+  if (name) await fetch('/api/out?name=' + encodeURIComponent(name), { method: 'POST', body: blob });
+  return { type, bytes: blob.size };
+};
+// A whole duel filmed from its first frame to the winner's call (the fonts loaded first).
+window.film = async (seed, name) => {
+  await document.fonts.load(`40px "Lilita One"`);
+  BOTH = true;
+  // (The scene's fade in from a glow on a new map (render/scene.js) runs on drawing time: drawn once
+  // while held, then that time skipped ahead, so the film opens on the arena itself.)
+  paused = true;
+  newDuel(seed);
+  await frames(2);
+  t += 2;
+  show.phase = null;
+  await frames(1);
+  paused = false;
+  const over = new Promise((res) => overWaiters.push(res));
+  const r = await window.rec(over, name, 8e6);
+  return { ...r, score: D.score, winner: D.winner, rounds: D.stats.rounds.map((x) => [x.winner, +x.time.toFixed(2), x.hp.map(Math.round)]) };
+};
+window.ready = true;
+</script>
+</body></html>

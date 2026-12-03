@@ -10,7 +10,7 @@ import { mobBox } from './mobs.js';
 import { ITEMS } from '../data/items.js';
 import { MOVE_MIN, basicMove, defaultMove } from '../render/moves.js';
 import { healMembers, buffMembers, reviveTarget, reviveMember, provoke } from './dungeon.js';
-import { hasCombo, hasPathCombo, basicCombo, skillCombo, addAim, outgoing, gaugeOf, gaugeFull, AFTER, pathSchool, schoolFor, SCHOOL_TEXT, healAround } from './melee.js';
+import { hasCombo, hasPathCombo, basicCombo, skillCombo, addAim, outgoing, gaugeOf, gaugeFull, AFTER, pathSchool, schoolFor, SCHOOL_TEXT, healAround, warriorCancelOK, warriorLinkOK, isWrSkill, wrSkillBlock, wrSkillLinkOK, warriorSkill } from './melee.js';
 
 // The element of the player's weapon (endgame weapons only); attack effects take it on.
 export function weaponElement(char) {
@@ -41,7 +41,8 @@ function overlaps(a, b) {
 // The skill's hit box in world space, in front of the player (or around them).
 export function hitBox(body, range) {
   const cy = body.y - body.h / 2;
-  if (range.around) return { x: body.x - range.w / 2, y: cy - range.h / 2, w: range.w, h: range.h };
+  // (`dy` for one all round her too: a landing blow's box down at the floor, where the blade lands.)
+  if (range.around) return { x: body.x - range.w / 2, y: cy - range.h / 2 + (range.dy ?? 0), w: range.w, h: range.h };
   // A dash's path: the stretch just crossed, behind where the player now stands.
   if (range.back) return { x: body.facing > 0 ? body.x + 20 - range.w : body.x - 20, y: cy - range.h / 2, w: range.w, h: range.h };
   const x = body.facing > 0 ? body.x - 6 : body.x + 6 - range.w;
@@ -49,19 +50,27 @@ export function hitBox(body, range) {
   return { x, y: cy - range.h / 2 + (range.dy ?? 0), w: range.w, h: range.h };
 }
 
-// A monster's box stretched up to wherever it's been knocked into the air, so blows reach it both
-// on the ground under it and up where it flies (air combos).
-function airBox(m) {
+// A monster's box where it really is, up in the air with it when it's been knocked up. (It used to
+// stretch down to the floor under it, so a swing on the ground hit a monster high in the sky: the
+// player, 2026-12-02, "hitbox when attacking raising them to the sky follows it hitbox is broken".)
+export function airBox(m) {
   const b = mobBox(m);
   const air = Math.max(0, m.air ?? 0);
-  return air ? { ...b, y: b.y - air, h: b.h + air } : b;
+  return air ? { ...b, y: b.y - air } : b;
 }
 
+// (A duel's fighter inside her dodge: the blow passes through her, noted for a just dodge: world/duel.js.)
+const dodgedBy = (m) => {
+  if (!m.ghost) return false;
+  m.ghostHit = m.duel.world.now;
+  return true;
+};
 // Live monsters in the box, nearest first, up to `targets`.
 export function pickTargets(mobs, body, range, targets) {
   const box = hitBox(body, range);
   return mobs
-    .filter((m) => m.hp > 0 && overlaps(box, airBox(m)))
+    // (A monster down on the floor that's already been popped up once is out of reach till it stands: world/brawl.js.)
+    .filter((m) => m.hp > 0 && !(m.downT > 0 && m.otgUsed) && overlaps(box, airBox(m)) && !dodgedBy(m))
     .sort((a, b) => Math.abs(a.x - body.x) - Math.abs(b.x - body.x))
     .slice(0, targets);
 }
@@ -73,6 +82,12 @@ export function pickTargets(mobs, body, range, targets) {
 export function recovering(world) {
   return world.recoverAt != null && world.now >= world.recoverAt;
 }
+// The press would only be the jab's next cut: on the ground in the jab, no direction held, not running.
+const jabAgain = (world) => {
+  const i = world.intent ?? {};
+  return /^basic\d$/.test(world.stepKey ?? '') && world.body.onGround && !i.up && !i.down && !i.left && !i.right;
+};
+export const confirmed = (world) => world.confirmStep != null && world.confirmStep === world.stepSerial && recovering(world) && !world.grab;
 
 // Why a skill can't be used right now, or null if it can.
 // Cooldowns (the player's change, 2026-11-07: cooldowns are allowed now). A skill whose level
@@ -86,11 +101,30 @@ export const cooldownLeft = (world, skillId) => Math.max(0, (world.cooldowns?.[s
 
 export function castBlocker(world, skillId) {
   const { char, stats } = world;
-  if (world.attackTimer > 0 || world.lockTimer > 0) {
-    if (!recovering(world) || world.recoverKind === (skillId ? 'skill' : 'basic')) return 'busy';
+  // Hit-confirm cancels (DMC): once a blow of the move she's in has connected and its last blow is
+  // out, any attack press cuts the rest of it short and goes straight into the next move.
+  // (A whiff plays out in full.)
+  // (Into another move only: the jab keeps its own rhythm, so mashing it is never the strongest
+  // thing to do. The player, 2026-12-02: "spamming feels so boring".)
+  // (The Warrior's kit: on hit into any move not used yet this string; hit or miss, her own chain's
+  // next blow from its link frame. world/melee.js warriorCancelOK, warriorLinkOK.)
+  if (!skillId && confirmed(world) && (world.wrStep ? warriorCancelOK(world) : !jabAgain(world))) return null;
+  if (!skillId && warriorLinkOK(world)) return null;
+  // (Z out of one of the Warrior's skills that landed, from its link frame. world/melee.js.)
+  if (!skillId && wrSkillLinkOK(world)) return null;
+  // (The Warrior's skills cut in the moment a blow lands, each once a combo: world/melee.js
+  // wrSkillBlock. Her other limits (learned, MP) still apply below.)
+  const wr = skillId && isWrSkill(skillId);
+  if (wr) {
+    const b = wrSkillBlock(world, skillId);
+    if (b) return b;
+  } else {
+    if (world.attackTimer > 0 || world.lockTimer > 0) {
+      if (!recovering(world) || world.recoverKind === (skillId ? 'skill' : 'basic')) return 'busy';
+    }
+    if (!skillId && world.now < (world.basicReadyAt ?? 0)) return 'busy';
+    if (skillId && world.now < (world.skillReadyAt ?? 0)) return 'busy';
   }
-  if (!skillId && world.now < (world.basicReadyAt ?? 0)) return 'busy';
-  if (skillId && world.now < (world.skillReadyAt ?? 0)) return 'busy';
   if (!skillId) return null;
   const s = SKILLS[skillId];
   const lv = char.skills[skillId] ?? 0;
@@ -180,6 +214,20 @@ export function cast(world, skillId, rng = Math.random) {
   // Melee basic attacks and combo skills play out as timed strikes (see melee.js).
   if (!s && (hasCombo(stats.weaponType) || hasPathCombo(world))) {
     basicCombo(world);
+    return { ok: true };
+  }
+  // The Warrior's skills: frame data, cut in on a landed blow (world/melee.js warriorSkill).
+  if (s && isWrSkill(skillId)) {
+    let power = params.power ?? 100;
+    // (A Link off a finisher, as for every skill below.)
+    const f = world.finisherAt;
+    if (f && world.now - f.at <= LINK_WINDOW && f.key !== skillId) {
+      power *= 1 + LINK_BONUS / 100;
+      world.finisherAt = null;
+      world.numbers.push({ x: body.x, y: body.y - body.h - 18, text: 'LINK!', color: '#ffd24f', t: 0, link: true });
+      world.fx.push({ kind: 'powerup', school: pathSchool(char), x: body.x, y: body.y, t: 0, dur: 0.4 });
+    }
+    warriorSkill(world, skillId, power);
     return { ok: true };
   }
   if (params.combo) {

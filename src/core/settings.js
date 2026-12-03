@@ -17,7 +17,6 @@ export const DEFAULT_SETTINGS = {
   weaponEffects: true,
   showCrowd: true,
   chatBubbles: true,
-  monsterHp: true,
   // Interface
   minimap: true,
   questTracker: true,
@@ -26,7 +25,7 @@ export const DEFAULT_SETTINGS = {
   minimapSize: 'normal', // 'small' | 'normal' | 'big'
   minimapPos: null, // where the minimap was dragged to ({ x, y }), or null for the top left
   minimapMin: false, // folded down to its name
-  keys: {}, // actions moved onto other keys (core/keys.js): { KeyI: 'KeyU' }
+  keys: {}, // actions moved onto other keys (core/keys.js): { KeyI: 'KeyJ' }
   layout: {}, // each HUD piece moved, resized or hidden (ui/layout.js): { hotkeys: { dx, dy, s, hide } }
   showFps: false,
   messageLog: true,

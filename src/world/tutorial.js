@@ -15,7 +15,7 @@ export const LESSONS = [
   { hint: 'Stand by the rope and hold [↑] to climb it.', phone: 'Stand by the rope and push the [stick] up to climb it.', done: (w) => Boolean(w.body.rope) },
   { hint: 'Walk up to Kuro and press [↑] to talk. Accept his quest.', phone: 'Tap Kuro (or stand by him and push up) to talk. Accept his quest.', done: (w) => Boolean(w.char.quests.tut_hello) },
   { hint: 'Open your bag with [I] and double-click your weapon to hold it.', phone: 'Tap the [bag] on the menu bar, then double-tap your weapon to hold it.', done: (w) => Boolean(w.char.equipment.weapon) },
-  { hint: 'You have stat points! Open Stats with [C] and press Auto (or the + buttons).', phone: 'You have stat points! Tap [Stats] on the menu bar and press Auto.', done: (w) => w.char.ap === 0 },
+  { hint: 'You have stat points! Open Stats with [U] and press Auto (or the + buttons).', phone: 'You have stat points! Tap [Stats] on the menu bar and press Auto.', done: (w) => w.char.ap === 0 },
   { hint: 'Talk to Kuro again with [↑]: he has a job for you.', phone: 'Tap Kuro again: he has a job for you.', done: (w) => Boolean(w.char.quests.tut_lookout) },
   { hint: 'Climb the rope and the rock shelves up the cliff to the lookout, and look out to sea.', phone: 'Climb the rope and the rock shelves up the cliff to the lookout, and look out to sea.', done: (w) => Boolean(w.char.quests.tut_lookout?.marks?.[0]) || questState(w.char, 'tut_lookout') === 'done' },
   { hint: 'Head east to the Practice Field: stand in the glowing portal and press [↑].', phone: 'Head east to the Practice Field: stand in the glowing portal and push up.', done: (w) => w.map.id !== 'dawnbeach' },

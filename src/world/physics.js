@@ -7,6 +7,8 @@ export const WALK_SPEED = 125; // at 100% speed
 export const JUMP_SPEED = 550; // at 100% jump, about 100px high
 export const CLIMB_SPEED = 95;
 export const MAX_FALL = 700;
+// A running jump's extra speed into the air (the player's own body: `momentum` in stepBody).
+export const RUN_JUMP = 1.18;
 const ROPE_GRAB = 10;
 const DROP_TIME = 0.22;
 
@@ -259,7 +261,7 @@ const ROPE_REACH = 16;
 // Riding a mount adds: `glide` (a fall speed held to while Jump is held), `float` (no gravity this
 // step: a hover), `swim` (water's surface holds you up), `climb` (rope speed, %), and `wade` (the
 // speed, %, while wading; 100 for none).
-export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider = false, glide = 0, float = false, swim = false, climb = 100, wade = 100 } = {}) {
+export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider = false, glide = 0, float = false, swim = false, climb = 100, wade = 100, fall = MAX_FALL, momentum = false } = {}) {
   body.dropTimer = Math.max(0, body.dropTimer - dt);
   if (body.onGround && body.passAbove != null) body.passAbove = null;
   body.knockTimer = Math.max(0, body.knockTimer - dt);
@@ -335,8 +337,17 @@ export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider
   if (body.knockTimer <= 0) {
     const target = move * WALK_SPEED * (speed / 100) * (wade < 100 && !swim && wading(map, body) ? wade / 100 : 1);
     const accel = body.onGround ? 1600 : 900;
-    if (body.vx < target) body.vx = Math.min(target, body.vx + accel * dt);
-    else if (body.vx > target) body.vx = Math.max(target, body.vx - accel * dt);
+    // (`momentum`, the player's own body: a running jump keeps its speed through the air, never
+    // slowed to a walk while you hold on the way you're going; turning back on the ground at a run
+    // skids (`body.skid`) a moment before she sets off the other way.)
+    const keep = momentum && !body.onGround && move && Math.sign(body.vx) === move && Math.abs(body.vx) > Math.abs(target);
+    const skid = momentum && body.onGround && move && Math.sign(body.vx) === -move && Math.abs(body.vx) > WALK_SPEED * 0.5;
+    body.skid = skid;
+    const a = skid ? 560 : accel;
+    if (keep) {
+      // (keeping its speed)
+    } else if (body.vx < target) body.vx = Math.min(target, body.vx + a * dt);
+    else if (body.vx > target) body.vx = Math.max(target, body.vx - a * dt);
     if (move) body.facing = move;
   }
 
@@ -349,13 +360,15 @@ export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider
     } else {
       body.vy = -JUMP_SPEED * Math.sqrt(jump / 100);
       body.onGround = false;
+      // (A running jump carries a little more speed into the air.)
+      if (momentum && move && Math.sign(body.vx) === move && Math.abs(body.vx) > WALK_SPEED * 0.9) body.vx *= RUN_JUMP;
     }
   }
 
   // ----- Gravity and landing -----
   const prevY = body.y;
   const was = body.onGround ? body.surface : null;
-  body.vy = float ? 0 : Math.min(MAX_FALL, body.vy + GRAVITY * dt);
+  body.vy = float ? 0 : Math.min(fall, body.vy + GRAVITY * dt);
   body.gliding = Boolean(glide) && intent.jump && !body.onGround && body.vy > glide && !was;
   if (body.gliding) body.vy = glide;
   body.x = blockWalls(map, body, Math.max(body.w / 2, Math.min(map.width - body.w / 2, body.x + body.vx * dt)));

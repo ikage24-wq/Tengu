@@ -3,6 +3,7 @@
 import { MOBS } from '../data/mobs.js';
 import { surfacesOf, groundPieceAt, groundAt, waterAt, WALK_SPEED } from './physics.js';
 import { habitGoal } from './habits.js';
+import { chainHit } from './brawl.js';
 
 // A monster comes back somewhere between these many seconds after it falls (a map's own
 // `respawn` sets the shortest wait instead), so a cleared ledge fills up again bit by bit.
@@ -62,6 +63,9 @@ export function spawnMob(map, spawn) {
     floorAt: def.fly ? (fx) => groundAt(map, fx) : null,
     homeY: def.fly ? hover : null,
     x1, x2,
+    // (Which of its ends are the map's own walls: knocked hard into one it bounces back off it.
+    // A ledge's end is a drop, never a wall.)
+    walls: [!def.fly && surface.x1 <= 1, !def.fly && surface.x2 >= map.width - 1],
     hp: def.hp,
     dir: Math.random() < 0.5 ? -1 : 1,
     state: 'walk',
@@ -80,6 +84,8 @@ export function spawnMob(map, spawn) {
 export function mobBox(m) {
   // (A guild bounty's elite is drawn bigger, and is as big to hit: world/bounties.js.)
   const k = m.def.scale ?? 1;
+  // (Knocked down, it lies on its side: as long as it's tall, as high as it's wide.)
+  if (m.downT > 0 && !m.def.boss) return { x: m.x - (m.def.h * k) / 2, y: m.y - m.def.w * k, w: m.def.h * k, h: m.def.w * k };
   return { x: m.x - (m.def.w * k) / 2, y: m.y - m.def.h * k, w: m.def.w * k, h: m.def.h * k };
 }
 
@@ -275,7 +281,16 @@ export function tickYank(m, dt) {
 
 // A hit: knocked back (`knock` px/s, away from the blow; negative pulls in), and popped up into
 // the air by a launcher (`launch` px/s); bosses stand firm.
-export function hitMob(m, damage, fromX, now, { knock = 90, launch = 0 } = {}) {
+// Juggles (world/feel.js): blows in the air hold a monster up, but less and less the longer it has
+// been up, so no string keeps one there for good (gone after JUGGLE_MAX seconds aloft).
+// (Platform-fighter juggles since 2026-12-02, the player: "balanced and fun": every hit it takes
+// in the air lifts it less, and after JUGGLE.hits it slips out and drops, however long it has been up.)
+export const JUGGLE = { hits: 6, max: 10 };
+const juggleK = (m, now) => Math.max(0, Math.min(1 - (m.juggleHits ?? 0) / JUGGLE.hits, 1 - (now - (m.airSince ?? now)) / JUGGLE.max));
+// (`hs`: the blow's own hitstun in frames (60 a second), how long it can't act: a fighting game's
+// frame advantage, so a string that's quick enough truly combos. world/melee.js WR_MOVES.)
+// (`chain`: false for a move's blows after its first, which don't count toward a knockdown.)
+export function hitMob(m, damage, fromX, now, { knock = 90, launch = 0, spike = false, hold = null, hs = null, chain = true } = {}) {
   // (`m.minHp`: a boss that can't be brought lower for now, like Gnarlroot holding on to Yomogi.)
   m.hp = Math.max(m.minHp ?? 0, m.hp - damage);
   m.flash = 0.12;
@@ -283,37 +298,120 @@ export function hitMob(m, damage, fromX, now, { knock = 90, launch = 0 } = {}) {
   // A hit wakes it from a nap; a peaceful one that's hurt runs off (world/habits.js).
   m.habit = !m.def.aggro && !m.def.boss && m.hp > 0 ? { kind: 'flee', x: m.x + (m.x >= fromX ? 1 : -1) * 300, speed: 1.8, until: now + 2.5 } : null;
   if (!m.def.boss) {
-    m.stagger = Math.max(m.stagger, knock > 150 ? 0.4 : 0.25);
+    m.stagger = Math.max(m.stagger, hs != null ? hs / 60 : knock > 150 ? 0.4 : 0.25);
     // Everyday blows barely nudge (half their push), so monsters stay in reach; heavy ones still
     // shove clearly (three quarters), and launchers send them up as ever.
     m.knockVx = (m.x >= fromX ? 1 : -1) * knock * (knock >= 250 ? 0.75 : 0.5);
-    // Hits keep a monster up in the air (a juggle); a launcher sends it up.
-    if (launch && !m.def.fly) m.airV = Math.max(m.airV ?? 0, launch);
-    else if (m.air > 0) m.airV = Math.max(m.airV ?? 0, 120);
+    // Hits keep a monster up in the air (a juggle); a launcher sends it up, a hard one tumbling;
+    // a spike drives it down into the floor, where it bounces.
+    let up = m.air > 0 || m.airV > 0;
+    // Hit while it's down (DMC's off-the-ground hits): it's bounced back up off the floor.
+    // (Once per knockdown: after that it's out of reach until it stands, combat.js pickTargets.)
+    if (m.downT > 0) {
+      m.downT = 0;
+      m.otgUsed = true;
+      if (!spike && !m.def.fly) {
+        m.airV = Math.max(m.airV ?? 0, KNOCKDOWN.otg);
+        m.airSince = now;
+        up = true;
+      }
+    }
+    if (!up) {
+      m.airSince = now;
+      m.juggleHits = 0;
+      // A string on the ground knocks it down after CHAIN.down blows (world/brawl.js).
+      if (!launch && !spike && !m.def.fly && chain && chainHit(m, now)) {
+        m.downT = KNOCKDOWN.time;
+        m.fallDir = m.x >= fromX ? 1 : -1;
+        m.knockVx = (m.x >= fromX ? 1 : -1) * 160;
+      }
+    } else m.juggleHits = (m.juggleHits ?? 0) + 1;
+    // (`hold`: an air string's blow, holding it up level with her, `hold` px off the floor, so the
+    // string can run on as long as she keeps it going.)
+    if (hold != null && !m.def.fly && juggleK(m, now) > 0) {
+      // (Just enough to rise to her and peak there; above her, it's left to fall back to her.)
+      // It floats a moment after each one (light gravity, FLOAT), as in DMC's air combos.
+      const gap = hold + 16 - (m.air ?? 0);
+      m.floatT = FLOAT.time;
+      m.airV = gap > 0 ? Math.min(520, Math.sqrt(2 * AIR_GRAVITY * FLOAT.gravity * gap)) : 0;
+    } else if (spike && up && !m.def.fly) {
+      m.airV = -980;
+      m.spiked = true;
+    } else if (launch && !m.def.fly) {
+      m.airV = Math.max(m.airV ?? 0, launch * (up ? juggleK(m, now) : 1));
+      if (launch >= 300) m.tumble = (m.x >= fromX ? 1 : -1) * (6 + launch / 80);
+    } else if (up) m.airV = Math.max(m.airV ?? 0, 230 * juggleK(m, now));
   }
   return m.hp <= 0;
 }
 
 const AIR_GRAVITY = 1300;
+// A duel fighter landing on her feet off a knock-away: how long before she can act (10 frames).
+export const FEET = { lag: 10 / 60 };
+// After an air string's blow, a monster floats a moment: this share of gravity, this long.
+const FLOAT = { gravity: 0.3, time: 0.4 };
 
 // A monster up in the air falls back down, drifting with its knockback, and can't act until it
 // lands (with a little bounce). Returns true while it's airborne.
 export function tickAir(m, dt) {
   if (!(m.air > 0) && !(m.airV > 0)) return false;
   m.air = (m.air ?? 0) + m.airV * dt;
-  m.airV -= AIR_GRAVITY * dt;
-  m.x = Math.max(m.x1, Math.min(m.x2, m.x + (m.knockVx ?? 0) * dt));
+  m.airV -= AIR_GRAVITY * (m.floatT > 0 ? FLOAT.gravity : 1) * dt;
+  if (m.floatT > 0) m.floatT -= dt;
+  m.x = knockInto(m, m.x + (m.knockVx ?? 0) * dt);
   if (m.yAt) m.y = m.yAt(m.x);
   m.knockVx = (m.knockVx ?? 0) * 0.97;
   m.state = 'idle';
   if (m.air <= 0) {
-    // A hard landing bounces once.
+    // A hard landing bounces once; a spiked one splats and bounces high. Coming down from a bounce
+    // like that, it's knocked down flat (KNOCKDOWN) and gets up after.
     const hard = m.airV < -380;
+    // (In a duel, a fighter not laid flat by her last blow lands on her feet: no bounce, a short
+    // landing and she's back in it, as in the fighting games (world/world.js sets `flat`).)
+    if (m.duel && !m.flat && !m.spiked) {
+      Object.assign(m, { air: 0, airV: 0, bounced: false, wallBounced: false, tumble: 0, juggleHits: 0, stagger: FEET.lag, feetAt: (m.feetAt ?? 0) + 1 });
+      return true;
+    }
+    // (Or dropped out of a juggle: a monster that took blows up there lands flat, world/brawl.js.)
+    const down = (m.duel ? m.flat : m.bounced || (m.juggleHits ?? 0) >= 2) && !m.spiked && !m.def.fly && !m.def.boss;
     m.air = 0;
-    m.airV = hard ? 150 : 0;
-    m.stagger = 0.3;
+    m.airV = m.spiked ? 330 : hard ? 150 : 0;
+    if (m.spiked) m.splatAt = (m.splatAt ?? 0) + 1;
+    m.bounced = m.airV > 0;
+    m.spiked = false;
+    m.wallBounced = false;
+    m.tumble = m.airV > 0 ? (m.tumble ?? 0) * 0.5 : 0;
+    m.stagger = m.splatAt && m.airV > 300 ? 0.6 : 0.3;
+    if (down && !m.bounced) {
+      m.juggleHits = 0;
+      m.flat = false;
+      m.downT = KNOCKDOWN.time;
+      m.fallDir = Math.sign(m.knockVx || -(m.heading ?? m.dir ?? 1)) || 1;
+    }
   }
   return true;
+}
+
+// Knocked down: how long it lies there, and how hard a hit on it while it's down bounces it up.
+export const KNOCKDOWN = { time: 0.8, otg: 250 };
+// Where a monster knocked along to `nx` ends up: within its ends, and bounced back off a wall (the
+// map's own ends) when it's thrown into one hard enough (`wallHit` counts them, for the world's
+// dust and thud).
+export const WALL_BOUNCE = { speed: 220, keep: 0.45, up: 240 };
+export function knockInto(m, nx) {
+  const lo = m.x1;
+  const hi = m.x2;
+  if (nx > lo && nx < hi) return nx;
+  const wall = nx <= lo ? m.walls?.[0] : m.walls?.[1];
+  if (wall && Math.abs(m.knockVx ?? 0) > WALL_BOUNCE.speed && !m.wallBounced && !m.def.boss) {
+    m.knockVx = -m.knockVx * WALL_BOUNCE.keep;
+    m.airV = Math.max(m.airV ?? 0, WALL_BOUNCE.up);
+    m.air = Math.max(m.air ?? 0, 1);
+    m.wallBounced = true;
+    m.wallHit = (m.wallHit ?? 0) + 1;
+    m.tumble = Math.sign(m.knockVx) * 8;
+  }
+  return Math.max(lo, Math.min(hi, nx));
 }
 
 // No ordinary monster outpaces you: on average over its gait (a dart's bursts, a bound's leaps, a
@@ -413,6 +511,35 @@ function turnAndEase(m, x0, dt) {
   m.x = x0 + dx * k;
 }
 
+// A duel's stand-in for the other fighter (world/duel.js): it only ever reels from blows (hitstun,
+// up in the air, knocked down, crumpling, held), as a monster does; it never walks or attacks.
+export function tickStandIn(m, dt, now) {
+  m.flash = Math.max(0, m.flash - dt);
+  // (Free of blows, it's only her shadow: it stands where she does, up in her jump too, and falls
+  // only when a blow throws it, world/duel.js.)
+  if (m.duelFree) return;
+  if (m.held || m.hp <= 0 && !(m.air > 0) && !(m.airV > 0)) return;
+  if (tickYank(m, dt) || tickAir(m, dt)) return;
+  if (m.downT > 0) {
+    m.downT -= dt;
+    m.x = knockInto(m, m.x + m.knockVx * dt);
+    m.knockVx *= 0.8;
+    if (m.downT <= 0) {
+      m.upAt = now;
+      m.otgUsed = false;
+      m.chain = 0;
+    }
+  } else if (m.crumpleT > 0) {
+    m.crumpleT -= dt;
+    m.x = knockInto(m, m.x + m.knockVx * dt);
+    m.knockVx *= 0.85;
+  } else if (m.stagger > 0) {
+    m.stagger -= dt;
+    m.x = knockInto(m, m.x + m.knockVx * dt);
+    m.knockVx *= 0.85;
+  }
+}
+
 export function updateMob(m, player, dt, now) {
   if (m.hp <= 0) {
     m.dying += dt;
@@ -420,6 +547,8 @@ export function updateMob(m, player, dt, now) {
   }
   m.flash = Math.max(0, m.flash - dt);
   m.age += dt;
+  // (Held in a grab: it hangs where she holds it, world/grab.js.)
+  if (m.held) return null;
   // (Tied with the Silkweaver's threads it goes slower, a fifth for each.)
   m.slowK = m.threadUntil > now ? m.threadSlow ?? 1 : 1;
   if (tickYank(m, dt) || tickAir(m, dt)) {
@@ -450,9 +579,27 @@ export function updateMob(m, player, dt, now) {
 
   const x0 = m.x;
   let chasing = false;
-  if (m.stagger > 0) {
+  if (m.downT > 0) {
+    // Knocked down flat: it lies there, then gets up (the drawing rolls it back to its feet).
+    m.downT -= dt;
+    m.x = knockInto(m, m.x + m.knockVx * dt);
+    m.knockVx *= 0.8;
+    m.state = 'idle';
+    if (m.downT <= 0) {
+      // Up again, and hittable again (world/brawl.js).
+      m.upAt = now;
+      m.otgUsed = false;
+      m.chain = 0;
+    }
+  } else if (m.crumpleT > 0) {
+    // Crumpling (a crumpling blow, `crumple`): it sinks reeling where it stands, open to anything.
+    m.crumpleT -= dt;
+    m.x = knockInto(m, m.x + m.knockVx * dt);
+    m.knockVx *= 0.85;
+    m.state = 'idle';
+  } else if (m.stagger > 0) {
     m.stagger -= dt;
-    m.x += m.knockVx * dt;
+    m.x = knockInto(m, m.x + m.knockVx * dt);
     m.knockVx *= 0.85;
   } else if (m.special?.warn > 0 || m.cast) {
     // Bosses stand still while winding up (or casting: world/story.js rotationTurn).

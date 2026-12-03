@@ -292,6 +292,9 @@ export function followPath(nav, body, path, tx, near = 4) {
     return { intent, lost: false };
   }
   if (!body.onGround) {
+    // (Jump held through the rise, as a player holds it for a full jump: let go early, it's a short
+    // hop (world/feel.js), and the ledge the path planned for is out of reach.)
+    intent.jump = body.vy < 0;
     // In the air: steer for the landing spot.
     // Up level with (or above) the ledge they're after but not over it (lifted past it by an
     // updraft, or a jump that went straight up): drift across onto it.

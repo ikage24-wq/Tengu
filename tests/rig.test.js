@@ -5,7 +5,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVES, moveAt } from '../src/render/moves.js';
-import { poseJoints } from '../src/render/hero.js';
+import { poseJoints, plantedFeet, HERO_SPRITE_X, hairRamp, strikePose } from '../src/render/hero.js';
+import { hairParts, hairStyleOf, HAIR_STYLES } from '../src/render/hair.js';
+import { WR_KIT } from '../src/world/melee.js';
 
 const N = 24;
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -126,4 +128,93 @@ test('no linear motion in bodies: every pose change eases in and out', () => {
       return best / S >= 0.3;
     });
   });
+});
+
+// (2026-12-03, a deep lunge showed a sliver of a second heel beside the back foot, and the hilt and
+// hair tips held low were cut along a band round the feet: the leaning figure is drawn whole now,
+// its feet re-aimed so they land where they'd stand upright, render/hero.js plantFeet.)
+test('leaning on her feet: every foot lands where it stands upright, its shoe at the same angle', () => {
+  let checked = 0;
+  for (const m of Object.keys(MOVES)) {
+    for (const wt of [null, 'sword']) {
+      for (let i = 0; i <= N; i++) {
+        const r = plantedFeet(m, i / N, 0.5, wt);
+        if (!r) continue;
+        for (const f of r.feet) {
+          checked++;
+          assert.ok(dist(f.drawn, f.upright) < 0.3, `${m} at ${(i / N).toFixed(2)}: the ${f.leg === 'backLeg' ? 'back' : 'front'} foot lands ${dist(f.drawn, f.upright).toFixed(2)} px off`);
+          assert.ok(Math.abs(f.shoe[0] - f.shoe[1]) < (2 * Math.PI) / 180, `${m} at ${(i / N).toFixed(2)}: the shoe turns with the lean`);
+        }
+      }
+    }
+  }
+  assert.ok(checked > 1000);
+});
+
+// (2026-12-03: twin-tails swung back as she leaned were cut off along the sprite's edge in a hard
+// straight line.)
+test("her hair fits her sprite: every style at its widest swing stays inside, never cut along the edge", () => {
+  const ramp = hairRamp('#ffb38a');
+  const xs = (o, acc) => {
+    if (Array.isArray(o)) {
+      if (o.length >= 2 && typeof o[0] === 'number' && typeof o[1] === 'number') { acc[0] = Math.min(acc[0], o[0]); acc[1] = Math.max(acc[1], o[0]); return; }
+      for (const v of o) xs(v, acc);
+    } else if (o && typeof o === 'object') for (const k in o) xs(o[k], acc);
+  };
+  const own = ['villainess', 'vampire', 'hexlong', 'idol', 'buzzcut', 'ribbonbuns', 'hearttails', 'sharpbob', 'sidecrop', 'comettail'];
+  const bad = [];
+  for (const st of [...HAIR_STYLES, ...own]) {
+    const style = hairStyleOf({ hairStyle: st });
+    for (const root of [-3, 0, 3]) for (const tip of [-6, -5, 0, 5]) for (const lift of [-1, 0, 1]) {
+      const p = hairParts(style, ramp, null, { root, tip, lift, wave: 0 }, 'smile');
+      const a = [99, -99];
+      xs([p.hang, p.head, p.front, p.top], a);
+      // (The outline and soft edge take about a pixel more.)
+      if (a[0] < HERO_SPRITE_X[0] + 1 || a[1] > HERO_SPRITE_X[1] - 1) bad.push(`${st} ${root},${tip},${lift}: ${a[0].toFixed(1)} to ${a[1].toFixed(1)}`);
+    }
+  }
+  assert.deepEqual(bad.slice(0, 8), []);
+});
+
+// (2026-12-03: a big sword's crossguard dug 5-7 px into the floor through her chops and cleaves.)
+test('on the combat joints her sword never digs into the floor: its crossguard stays above it, every frame', () => {
+  // (Every ground move of her kit at the length and blow timing the game plays it (world/melee.js
+  // WR_KIT), and at a plain length too; her air moves (`lag`: landing lag) have no floor under them.)
+  const kit = Object.values(WR_KIT()).filter((v) => v?.move && !('lag' in v) && [0.3, 0.5, 0.7].some((p) => moveAt(v.move, p, v.dur, { weapon: 'sword' })?.free));
+  assert.ok(kit.length >= 20, `${kit.length} ground moves on the joints`);
+  const bad = [];
+  for (const v of kit) {
+    for (const [dur, hit] of [[0.6, undefined], [v.dur, v.strikes?.[0]?.at]]) {
+      for (let i = 0; i <= 90; i++) {
+        const s = strikePose({ hairStyle: 'twintail' }, { weapon: { id: 'sword_25' } }, v.move, i / 90, dur, 1, 1, { hit, fin: Boolean(v.finisher) });
+        const low = s?.guard ? Math.max(...s.guard.map((g) => g[1])) : -99;
+        if (low > 0) bad.push(`${v.move} at ${(i / 90).toFixed(2)} (dur ${dur.toFixed(2)}): ${low.toFixed(2)} px under`);
+      }
+    }
+  }
+  assert.deepEqual(bad.slice(0, 8), []);
+});
+
+// (2026-12-03, caught putting the skills on the combat joints.) A move that turns her past about a
+// quarter turn (a roll, a flip) must turn her about her middle (`air`, or a lift high enough to
+// count as in the air): taken as a lean over planted feet it is capped at 0.5, so the roll never
+// showed, and a small lift later let part of the full turn through (the air Crash Down flopped her
+// onto her side as she fell).
+test('a roll or flip turns her about her middle, never as a capped lean over planted feet', () => {
+  const bad = [];
+  for (const kind of Object.keys(MOVES).filter((k) => /^wr/.test(k))) {
+    for (let i = 0; i <= N; i++) {
+      const mv = moveAt(kind, i / N, 0.6, { weapon: 'sword' });
+      if (!mv || Math.abs(mv.tilt ?? 0) <= 1.6) continue;
+      const air = mv.air ?? Math.min(1, Math.abs(mv.lift ?? 0) / 6);
+      if (air < 1) { bad.push(`${kind} at ${(i / N).toFixed(2)}: tilt ${mv.tilt.toFixed(2)}, air ${air.toFixed(2)}`); break; }
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+// (Same day.) The back throw swings her arm back past her shoulder; it keeps her fists in front of
+// her head, as the old drawing did, instead of hiding both hands behind it for the whole heave.
+test('the back throw keeps her fists in front of her head', () => {
+  for (let i = 0; i <= N; i++) assert.ok(!moveAt('wrthrowb', i / N, 0.56, { weapon: 'sword', hit: 0.52 }).armBack, `hidden at ${(i / N).toFixed(2)}`);
 });

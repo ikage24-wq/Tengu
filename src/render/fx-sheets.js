@@ -448,4 +448,13 @@ export const FX_SHEETS = {
   celsblightfall: { w: 249, h: 462, n: 29, fps: 60, px: 172, py: 432, d: 3, loop: false },
   celsbgolden: { w: 223, h: 412, n: 31, fps: 40, px: 100, py: 394, d: 3, loop: false },
   celsbsun: { w: 662, h: 695, n: 38, fps: 30, px: 331, py: 638, d: 3, loop: false },
+  celwrslash: { w: 239, h: 139, n: 28, fps: 90, px: 116, py: 119, d: 3, loop: false, r: 97.5, mid: -1.571, turn: 1 },
+  celwrslashheavy: { w: 239, h: 139, n: 28, fps: 90, px: 116, py: 119, d: 3, loop: false, r: 97.5, mid: -1.571, turn: 1 },
+  celwrspin: { w: 220, h: 218, n: 28, fps: 70, px: 108, py: 106, d: 3, loop: false },
+  celwrthrust: { w: 260, h: 68, n: 14, fps: 80, px: 23, py: 34, d: 3, loop: false },
+  celwrhit: { w: 150, h: 195, n: 24, fps: 70, px: 75, py: 74, d: 3, loop: false },
+  celwrhitbig: { w: 191, h: 215, n: 24, fps: 70, px: 96, py: 92, d: 3, loop: false },
+  celwrcrack: { w: 284, h: 71, n: 25, fps: 50, px: 142, py: 47, d: 3, loop: false },
+  celwrdust: { w: 291, h: 111, n: 27, fps: 60, px: 136, py: 81, d: 3, loop: false },
+  celwrwave: { w: 183, h: 156, n: 16, fps: 40, px: 145, py: 78, d: 3, loop: true },
 };

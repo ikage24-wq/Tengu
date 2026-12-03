@@ -36,7 +36,7 @@ function combatRows(char, s) {
   ];
 }
 
-// The Stats window (C): who you are on the left (portrait, level, EXP, HP and MP, then your four
+// The Stats window (U): who you are on the left (portrait, level, EXP, HP and MP, then your four
 // stats and the AP to spend on them, with your job's main stat marked), and what they add up to
 // on the right. Hovering a stat's + previews what one more point there changes.
 export function statsWindow(ui, state, world) {

@@ -311,6 +311,12 @@ export function makeRig(spec) {
         st._hit = a.mo.hitT;
         if (m.hp > 0) for (const [k, v] of Object.entries(spec.kick ?? { tilt: -2 })) kick(st, k, v);
       }
+      // (Landing from a knock into the air (render/monsters.js mo.landT): the same jolt as a hit,
+      // a little harder, so a rig lands with its loose parts thrown about too.)
+      if (a.mo.landT !== st._land) {
+        st._land = a.mo.landT;
+        if (m.hp > 0) for (const [k, v] of Object.entries(spec.landKick ?? spec.kick ?? { tilt: -2 })) kick(st, k, v * 1.3);
+      }
       // (`fastNow(m, a)`: the rig's own moves outside an attack, a jump or a dodge, snap as hard.)
       const fast = a.ph.strike > 0 || a.ph.antic > 0.8 || Boolean(spec.fastNow?.(m, a));
       const S = {};

@@ -40,7 +40,6 @@ const PAGES = {
     ['autoLoot', 'Auto-loot', 'Pick up items just by walking over them.'],
     ['autoStats', 'Auto stats', 'Stat points go where your job needs them as soon as you level up.'],
     ['damageNumbers', 'Damage numbers', 'Numbers pop up over monsters you hit.'],
-    ['monsterHp', 'Monster HP bars', 'Health bars over hurt monsters.'],
     ['hitStop', 'Hit-stop', 'Strong hits freeze the action for an instant.'],
   ],
   Phone: [

@@ -138,7 +138,7 @@ export function createUiState() {
   return state;
 }
 
-const TOGGLES = { KeyI: 'bag', KeyC: 'stats', KeyK: 'skills', KeyL: 'quests', KeyM: 'worldmap', KeyO: 'cashshop', KeyP: 'pet', KeyN: 'online', KeyB: 'collection', KeyG: 'life' };
+const TOGGLES = { KeyI: 'bag', KeyU: 'stats', KeyK: 'skills', KeyL: 'quests', KeyM: 'worldmap', KeyO: 'cashshop', KeyP: 'pet', KeyN: 'online', KeyB: 'collection', KeyG: 'life' };
 
 // Handles keys and world events before the world updates. Returns whether the world should
 // ignore player controls this frame.

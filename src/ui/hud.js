@@ -210,7 +210,7 @@ export function drawHud(ui, state, world) {
   endPiece(part);
   part = beginPiece(ui, 'menus', { x: MENU_X, y: TRAY_Y, w: 156, h: TRAY_H });
   // ----- Menu buttons: round candy buttons in their own tray, a dot when points are waiting -----
-  const menus = [['Bag', 'bag', 'I', 'bag', 'peach'], ['Stats', 'stats', 'C', 'star', 'pink'], ['Skills', 'skills', 'K', 'book', 'lavender'], ['Quests', 'quests', 'L', 'scroll', 'mint'], ['Life Skills', 'life', 'G', 'leaf', 'mint'], ['World Map', 'worldmap', 'M', 'map', 'sky'], ['Cash Shop', 'cashshop', 'O', 'gift', 'pink'], ['Mochi', 'pet', 'P', 'heart', 'pink'], ['Friends', 'online', 'N', 'friends', 'sky'], ['Collection', 'collection', 'B', 'crown', 'gold'], ['Options', 'options', 'Esc', 'gear', 'gold']];
+  const menus = [['Bag', 'bag', 'I', 'bag', 'peach'], ['Stats', 'stats', 'U', 'star', 'pink'], ['Skills', 'skills', 'K', 'book', 'lavender'], ['Quests', 'quests', 'L', 'scroll', 'mint'], ['Life Skills', 'life', 'G', 'leaf', 'mint'], ['World Map', 'worldmap', 'M', 'map', 'sky'], ['Cash Shop', 'cashshop', 'O', 'gift', 'pink'], ['Mochi', 'pet', 'P', 'heart', 'pink'], ['Friends', 'online', 'N', 'friends', 'sky'], ['Collection', 'collection', 'B', 'crown', 'gold'], ['Options', 'options', 'Esc', 'gear', 'gold']];
   // On a phone ten 14 px bubbles are too small for a thumb: the tray folds into one big Menu
   // button that opens a grid of big buttons (drawMenuGrid, at the end of the HUD).
   if (ui.input?.touch) {
@@ -258,7 +258,7 @@ export function drawHud(ui, state, world) {
     // (Scrapbook: a round sticker, lifting off the page under the mouse, pressed flat on a click.)
     sticker(ctx, cx, cy + lift, MENU_R * k - 1, open ? th.main : hot ? '#ffffff' : th.light, { edge: th.dark, lift: 1.5 - lift * 0.5 });
     icon(ctx, ic, cx, cy + lift, 7.8 * k, open ? '#ffffff' : th.dark);
-    if (hot) tooltip(ui, [{ text: label, bold: true, color: th.dark }, { text: `Hotkey: ${hotkey}`, size: 8, color: COLORS.muted }]);
+    if (hot) tooltip(ui, [{ text: label, bold: true, color: th.dark }, { text: `Hotkey: ${hotkey.length === 1 ? KEY_LABEL(`Key${hotkey}`) : hotkey}`, size: 8, color: COLORS.muted }]);
     if (clicked(ui, cx - 6.6, cy - 8, 13.2, 16)) state.windows[key].open = !open;
     const alert = (key === 'stats' && char.ap > 0) || (key === 'skills' && char.sp > 0);
     if (alert) {

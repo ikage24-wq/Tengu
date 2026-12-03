@@ -1,6 +1,6 @@
 // Rebindable keys. Every action is known by its default key's code (the game reads `KeyI` for the
 // Bag wherever it looks), and settings.keys moves an action onto another physical key:
-// { KeyI: 'KeyU' } puts the Bag on U. The keyboard layer (input.js) turns each physical key into
+// { KeyI: 'KeyJ' } puts the Bag on J. The keyboard layer (input.js) turns each physical key into
 // the action's code before anything else sees it, so every part of the game follows a rebind.
 // Esc is never moved (it always closes things and opens Options).
 
@@ -8,10 +8,10 @@ import { settings, saveSettings } from './settings.js';
 
 export const ACTIONS = [
   ['ArrowLeft', 'Move left'], ['ArrowRight', 'Move right'], ['ArrowUp', 'Climb up, talk, portals'], ['ArrowDown', 'Climb down, crouch'],
-  ['Space', 'Jump'], ['KeyZ', 'Attack'], ['KeyX', 'Pick up loot'],
+  ['Space', 'Jump'], ['ShiftLeft', 'Dodge'], ['KeyZ', 'Attack'], ['KeyC', 'Grab and throw'], ['KeyX', 'Pick up loot'],
   ['KeyQ', 'Hotkey Q'], ['KeyW', 'Hotkey W'], ['KeyE', 'Hotkey E'], ['KeyR', 'Hotkey R'], ['KeyA', 'Hotkey A'], ['KeyS', 'Hotkey S'],
   ['KeyD', 'Hotkey D'], ['KeyF', 'Hotkey F'], ['Digit1', 'Hotkey 1'], ['Digit2', 'Hotkey 2'], ['Digit3', 'Hotkey 3'], ['Digit4', 'Hotkey 4'],
-  ['KeyI', 'Bag'], ['KeyC', 'Stats'], ['KeyK', 'Skills'], ['KeyL', 'Quests'], ['KeyM', 'World map'], ['KeyN', 'Friends'],
+  ['KeyI', 'Bag'], ['KeyU', 'Stats'], ['KeyK', 'Skills'], ['KeyL', 'Quests'], ['KeyM', 'World map'], ['KeyN', 'Friends'],
   ['KeyB', 'Collection'], ['KeyG', 'Life skills'], ['KeyO', 'Cash Shop'], ['KeyP', 'Mochi pets'], ['KeyY', 'Decorate island'],
   ['KeyT', 'Emotes'], ['KeyV', 'Ping'], ['KeyH', 'Mount'], ['Enter', 'Chat'], ['Backquote', 'Hide interface'], ['F2', 'Edit layout'],
 ];

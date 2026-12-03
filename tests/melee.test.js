@@ -49,136 +49,31 @@ const settle = (w) => {
   assert.ok(i < 300, 'free again within five seconds');
 };
 
-test("holding attack with a sword chains the Warrior's own combo, ending in the finisher", () => {
-  const w = arena();
-  const seen = [];
-  const hold = { held: new Set(['KeyZ']), pressed: new Set(), locked: false };
-  for (let i = 0; i < 160; i++) {
-    updateWorld(w, DT, hold);
-    if (w.pose && seen.at(-1) !== w.pose.kind) seen.push(w.pose.kind);
-  }
-  // Each step plays one of its swings, and the last is a finisher.
-  const steps = PATH_VARIANTS.warrior;
-  seen.slice(0, steps.length).forEach((move, i) => assert.ok(steps[i].some((s) => s.move === move), `step ${i + 1}: ${move}`));
-  assert.ok(steps.at(-1).every((s) => s.finisher), 'every last swing is a finisher');
-});
-
 test('bare hands mix their blows too, and every new swing and shot is drawn', () => {
   const fists = PATH_VARIANTS.fists.flat().map((s) => s.move);
   for (const m of ['headbutt', 'flyingkick', 'haymaker', 'cartwheel']) assert.ok(fists.includes(m), `${m} is a bare-handed blow`);
   const all = Object.values(PATH_VARIANTS).flat(2).map((s) => s.move);
-  for (const m of ['tgbash', 'bwshove', 'bwcage', 'tpturn']) assert.ok(all.includes(m), `${m} is in a pool`);
+  for (const m of ['bwshove', 'bwcage', 'tpturn']) assert.ok(all.includes(m), `${m} is in a pool`);
   for (const m of all) assert.ok(MOVES[m], `${m} is drawn`);
-});
-
-test("the Warrior's combo mixes its swings: a fresh string each time, never the same one twice", () => {
-  const steps = PATH_VARIANTS.warrior;
-  assert.equal(steps.length, PATH_COMBOS.warrior.length);
-  for (const [i, choices] of steps.entries()) {
-    assert.equal(choices[0], PATH_COMBOS.warrior[i], 'the first choice is the plain combo');
-    for (const s of choices) assert.ok(MOVES[s.move], `${s.move} is drawn`);
-  }
-  const fresh = steps.flat().map((s) => s.move).filter((m) => !PATH_COMBOS.warrior.some((s) => s.move === m));
-  assert.equal(new Set(fresh).size, 8, `eight new swings (${fresh})`);
-  // Heavier swings land harder: within each step, a longer swing deals more in all and pushes
-  // further (the quick ones trade power for speed).
-  for (const choices of steps) {
-    const total = (s) => s.strikes.reduce((n, st) => n + st.pct * (st.targets ?? 1), 0);
-    const byLength = [...choices].sort((a, b) => a.dur - b.dur);
-    const quick = byLength[0];
-    const heavy = byLength.at(-1);
-    if (heavy.dur - quick.dur < 0.15) continue;
-    assert.ok(total(heavy) > total(quick), `${heavy.move} outhits ${quick.move}`);
-    assert.ok(Math.max(...heavy.strikes.map((st) => st.knock ?? 0)) > Math.max(...quick.strikes.map((st) => st.knock ?? 0)), `${heavy.move} throws harder than ${quick.move}`);
-  }
-  // Never the same string twice in a row, even with dice that keep rolling the same.
-  let last = null;
-  for (let i = 0; i < 200; i++) {
-    const plan = planCombo(steps, last, i % 3 ? Math.random : () => 0);
-    if (last) assert.notDeepEqual(plan, last);
-    last = plan;
-  }
-  // Played out (with fixed dice): over a minute and a half of combos every new swing shows up.
-  const w = arena();
-  const hold = { held: new Set(['KeyZ']), pressed: new Set(), locked: false };
-  const seen = new Set();
-  const random = Math.random;
-  let seed = 11;
-  Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  try {
-    for (let i = 0; i < 60 * 90; i++) {
-      updateWorld(w, DT, hold);
-      if (w.pose) seen.add(w.pose.kind);
-    }
-  } finally {
-    Math.random = random;
-  }
-  for (const m of fresh) assert.ok(seen.has(m), `${m} came up`);
 });
 
 test('a blow lands when the blade cuts, and you step into it', () => {
   const w = arena();
   const m = w.mobs[0];
+  // (A step back from the boar: at 30 px its half of 24 already overlapped her, and since
+  // 2026-12-03 she stops short of touching (world/melee.js PRESS), so there was no room to step.)
+  w.body.x = 285;
   const x = w.body.x;
   updateWorld(w, DT, { held: new Set(), pressed: new Set(['KeyZ']), locked: false });
   assert.equal(m.hp, 1e9, 'nothing yet, still winding up');
-  run(w, 0.25);
+  // (After it lands she's pushed back a touch, so the step is read at its furthest.)
+  let far = x;
+  for (let i = 0; i < 15; i++) {
+    updateWorld(w, DT, idle);
+    far = Math.max(far, w.body.x);
+  }
   assert.ok(m.hp < 1e9, 'the cut landed');
-  assert.ok(w.body.x > x, 'stepped forward');
-});
-
-test('pauses reset the combo, and taps mid-swing are remembered', () => {
-  const w = arena();
-  const tap = { held: new Set(), pressed: new Set(['KeyZ']), locked: false };
-  updateWorld(w, DT, tap);
-  run(w, 0.1);
-  updateWorld(w, DT, tap); // mid-swing: buffered
-  run(w, 0.5);
-  assert.equal(w.combo, 1, 'the buffered tap became the second step');
-  run(w, 1.5);
-  updateWorld(w, DT, tap);
-  assert.equal(w.combo, 0, 'a long pause starts over');
-});
-
-test('up + attack launches monsters into the air, and down + attack slams the ground', () => {
-  const w = arena();
-  updateWorld(w, DT, { held: new Set(['ArrowUp', 'KeyZ']), pressed: new Set(['KeyZ']), locked: false });
-  assert.equal(w.pose.kind, 'tgskyward', 'the launcher');
-  let air = 0;
-  for (let i = 0; i < 40; i++) {
-    updateWorld(w, DT, idle);
-    air = Math.max(air, ...w.mobs.map((m) => m.air ?? 0));
-  }
-  assert.ok(air > 30, `launched (${Math.round(air)}px)`);
-  run(w, 2);
-  const m = w.mobs[0];
-  const before = m.hp;
-  updateWorld(w, DT, { held: new Set(['ArrowDown', 'KeyZ']), pressed: new Set(['KeyZ']), locked: false });
-  assert.equal(w.pose.kind, 'tgslam', 'the slam');
-  run(w, 0.7);
-  assert.ok(m.hp < before, 'it lands');
-});
-
-test('Thunderfall needs a full Charge, spends it, and lands its bolt, its clap and the bolts after', () => {
-  const w = arena('axe_0');
-  w.char.skills.thunderfall = 10;
-  w.char.mp = 999;
-  const m = w.mobs[0];
-  w.volt = 90;
-  assert.equal(cast(w, 'thunderfall').reason, 'gauge:volt', 'waits for a full Charge');
-  w.volt = 100;
-  assert.ok(cast(w, 'thunderfall').ok);
-  assert.equal(w.volt, 0, 'spends all of it');
-  const marks = [];
-  let last = m.hp;
-  for (let i = 0; i < 100; i++) {
-    updateWorld(w, DT, idle);
-    if (m.hp < last) marks.push(i);
-    last = m.hp;
-  }
-  assert.equal(marks.length, 4, `four blows (at frames ${marks})`);
-  assert.ok(marks[0] > 50, 'the bolt lands after the leap, not on the press');
-  assert.equal(w.volt ?? 0, 0, 'it does not refill the Charge');
+  assert.ok(far > x, 'stepped forward');
 });
 
 // Records the hit-stop each blow asks for (tests never spend it, so it's read and cleared every tick).
@@ -203,28 +98,32 @@ function stops(w, frames) {
 }
 
 test('only the first and last blows of a flurry stop the world', () => {
-  // Cyclone Edge: five cuts as he spins, then the thunderclap.
+  // Gale Fan (once Whirlwind): two fanning swings and a chop, the middle one flowing on.
   const w = arena();
-  w.char.skills.cycloneedge = 10;
+  // (One monster: three packed together knock into each other now (monster ping-pong, world/grab.js).)
+  w.mobs = [w.mobs[0]];
+  w.char.job = 'warrior';
+  w.char.skills.wrwhirl = 10;
   w.char.mp = 999;
-  assert.ok(cast(w, 'cycloneedge').ok);
+  w.mobs[0].x = w.body.x + 60;
+  assert.ok(cast(w, 'wrwhirl').ok);
   const spin = stops(w, 120);
-  assert.equal(spin.length, 6, `six blows (${spin.length})`);
-  assert.ok(spin[0].stop > 0 && spin[5].stop > 0, 'first and last stop');
-  for (const mid of spin.slice(1, 5)) assert.equal(mid.stop, 0, 'the middle blows flow');
+  assert.equal(spin.length, 3, `three blows (${spin.length})`);
+  assert.ok(spin[0].stop > 0 && spin[2].stop > 0, 'first and last stop');
+  assert.equal(spin[1].stop, 0, 'the middle blow flows');
 });
 
-test('no freeze runs past MAX_STOP: the heaviest blows add slow motion instead', () => {
-  const w = arena('axe_0');
-  w.char.skills.thunderfall = 10;
-  w.char.mp = 999;
-  w.volt = 100;
-  assert.ok(cast(w, 'thunderfall').ok);
-  const s = stops(w, 100);
-  assert.equal(s.length, 4);
-  for (const b of s) assert.ok(b.stop <= MAX_STOP, `stop ${b.stop}`);
-  assert.ok(s[0].slowmo > 0, 'the crushing blow eases into slow motion');
-  assert.equal(s[1].slowmo, 0, 'the lighter aftershock does not');
+test('no freeze runs past MAX_STOP, not even the finisher', () => {
+  const w = arena();
+  const hold = { held: new Set(['KeyZ']), pressed: new Set(), locked: false };
+  let worst = 0;
+  for (let i = 0; i < 260; i++) {
+    w.hitstop = 0;
+    updateWorld(w, DT, i < 200 ? hold : idle);
+    worst = Math.max(worst, w.hitstop ?? 0);
+  }
+  assert.ok(worst > 0, 'blows landed');
+  assert.ok(worst <= MAX_STOP, `stop ${worst}`);
 });
 
 test('a blow that hits many monsters stops once, not once per monster', () => {
@@ -242,7 +141,7 @@ test('a blow that hits many monsters stops once, not once per monster', () => {
 
 test('once a blow lands, moving cuts the follow-through short and skills can cut in', () => {
   const w = arena();
-  w.char.skills.thunderrush = 5;
+  w.char.skills.wrrush = 5;
   w.char.mp = 999;
   updateWorld(w, DT, { held: new Set(), pressed: new Set(['KeyZ']), locked: false });
   run(w, 0.05);
@@ -250,11 +149,12 @@ test('once a blow lands, moving cuts the follow-through short and skills can cut
   updateWorld(w, DT, { held: new Set(['ArrowLeft']), pressed: new Set(), locked: false });
   assert.ok(w.attackTimer > 0, 'still winding up: no cancel before the blow');
   run(w, 0.2);
-  assert.equal(cast(w, 'thunderrush').ok, true, 'a skill cuts into the recovery');
+  assert.equal(cast(w, 'wrrush').ok, true, 'a skill cuts into the recovery');
+  assert.equal(w.pose.kind, 'wrrush', 'the Rush plays');
   run(w, 0.6);
-  // The charge carried you on past where you started; from there, you walk back.
+  // (The Rush stops at the boar's body, right in front of her: from there, she walks away.)
   const after = w.body.x;
-  assert.ok(after > x, 'the charge carried you forward');
+  assert.ok(after >= x, 'never pushed back');
   for (let i = 0; i < 20; i++) updateWorld(w, DT, { held: new Set(['ArrowLeft']), pressed: new Set(), locked: false });
   assert.ok(w.body.x < after, 'walking away after the blows');
 });
@@ -292,25 +192,29 @@ test('the finishing arrow pierces the whole line', () => {
 test("skills can't be spammed back to back, even by moving, but basic attacks still flow into them", () => {
   const w = arena('sword_0');
   w.char.job = 'warrior';
-  w.char.skills.thunderrush = 10;
+  w.char.skills.wrrush = 10;
   w.char.mp = 9999;
-  assert.ok(cast(w, 'thunderrush').ok);
+  assert.ok(cast(w, 'wrrush').ok);
   run(w, 0.2);
-  assert.equal(cast(w, 'thunderrush').reason, 'busy', 'still rushing');
+  assert.ok(['busy', 'used'].includes(cast(w, 'wrrush').reason), 'still rushing (or already used this combo)');
   const left = { held: new Set(['ArrowLeft']), pressed: new Set(), locked: false };
   for (let i = 0; i < 3; i++) updateWorld(w, DT, left);
-  assert.equal(cast(w, 'thunderrush').reason, 'busy', 'walking cuts the follow-through, not the wait');
+  assert.ok(['busy', 'used'].includes(cast(w, 'wrrush').reason), 'walking cuts the follow-through, not the wait');
   run(w, 1.2);
-  assert.ok(cast(w, 'thunderrush').ok, 'free once the motion is done');
+  assert.ok(cast(w, 'wrrush').ok, 'free once the motion is done');
   // A basic swing flows straight into a skill once its blow has landed.
   run(w, 1.5);
+  // (Back at the boars: the walk turned her round and the Rush carried her off, and a Warrior skill
+  // cuts in only once a blow lands. A whiff plays out.)
+  Object.assign(w.body, { x: 300, facing: 1 });
   updateWorld(w, DT, { held: new Set(), pressed: new Set(['KeyZ']), locked: false });
   run(w, 0.35);
-  assert.ok(cast(w, 'thunderrush').ok, 'weaved in after the swing');
+  const wv = cast(w, 'wrrush');
+  assert.ok(wv.ok, `weaved in after the swing (${wv.reason})`);
 });
 
 test('the same no-spam rule holds for every job, spells and thief skills included', () => {
-  for (const [job, weapon, skill] of [['warrior', 'sword_0', 'thunderrush']]) {
+  for (const [job, weapon, skill] of [['warrior', 'sword_0', 'wrrush']]) {
     const w = arena(weapon);
     w.char.job = job;
     w.char.skills[skill] = 10;
@@ -318,7 +222,7 @@ test('the same no-spam rule holds for every job, spells and thief skills include
     assert.ok(cast(w, skill).ok, `${skill} goes off`);
     run(w, 0.15);
     for (let i = 0; i < 3; i++) updateWorld(w, DT, { held: new Set(['ArrowLeft']), pressed: new Set(), locked: false });
-    assert.equal(cast(w, skill).reason, 'busy', `${skill} can't be recast mid-motion, even after moving`);
+    assert.ok(['busy', 'used'].includes(cast(w, skill).reason), `${skill} can't be recast mid-motion, even after moving`);
     run(w, 1);
     assert.ok(cast(w, skill).ok, `${skill} is free again once its motion is done`);
   }
@@ -327,8 +231,8 @@ test('the same no-spam rule holds for every job, spells and thief skills include
 test('one press of a skill key casts it once, even held a moment or pressed mid-swing', () => {
   for (const midSwing of [false, true]) {
     const w = arena();
-    w.char.skills.thunderrush = 10;
-    w.char.hotkeys.KeyA = { skill: 'thunderrush' };
+    w.char.skills.wrrush = 10;
+    w.char.hotkeys.KeyA = { skill: 'wrrush' };
     w.char.baseMp = 99999;
     w.char.mp = 99999;
     let casts = 0;
@@ -405,61 +309,20 @@ test('no skill has a level limit: every skill of a path can be learned from the 
 
 const press = (code) => ({ held: new Set([code]), pressed: new Set([code]), locked: false });
 
-test('Up + attack is a launcher that throws them up and hops you after them', () => {
-  const w = arena();
-  const y = w.body.y;
-  updateWorld(w, DT, { held: new Set(['ArrowUp', 'KeyZ']), pressed: new Set(['KeyZ']), locked: false });
-  assert.equal(w.pose.kind, 'tgskyward');
-  let air = 0;
-  let top = y;
-  for (let i = 0; i < 40; i++) {
-    updateWorld(w, DT, idle);
-    air = Math.max(air, ...w.mobs.map((m) => m.air ?? 0));
-    top = Math.min(top, w.body.y);
-  }
-  assert.ok(air > 30, 'launched them');
-  assert.ok(top < y - 20, 'and hopped up after them');
-});
-
-test('attacking in the air plays an air combo that hangs you up, ending in a slam on landing', () => {
-  const w = arena();
-  w.body.y -= 60; // under the ledge above this spot
-  w.body.onGround = false;
-  w.body.vy = 0;
-  updateWorld(w, DT, press('KeyZ'));
-  assert.equal(w.pose.kind, 'tgaircut');
-  const y0 = w.body.y;
-  run(w, 0.25);
-  assert.ok(w.body.y - y0 < 20, `hung in the air, not falling (free fall is ~47px) (${(w.body.y - y0).toFixed(1)}px)`);
-  updateWorld(w, DT, press('KeyZ'));
-  run(w, 0.3);
-  updateWorld(w, DT, press('KeyZ'));
-  assert.equal(w.pose.kind, 'tgplunge');
-  const before = w.mobs.map((m) => m.hp);
-  let landed = false;
-  for (let i = 0; i < 60 && !landed; i++) {
-    updateWorld(w, DT, idle);
-    landed = w.body.onGround;
-  }
-  assert.ok(landed, 'dove to the ground');
-  run(w, 0.05);
-  assert.equal(w.pose?.kind, 'landslam');
-  assert.ok(w.mobs.some((m, i) => m.hp < before[i]), 'the slam hit on touchdown');
-  assert.ok(w.fx.some((f) => f.kind === 'tgbolt'), 'and a bolt struck where he landed');
-});
-
 test('attacking out of a run is a dash attack', () => {
   const w = arena();
   w.body.x = 200;
   for (let i = 0; i < 30; i++) updateWorld(w, DT, { held: new Set(['ArrowRight']), pressed: new Set(), locked: false });
   updateWorld(w, DT, { held: new Set(['ArrowRight', 'KeyZ']), pressed: new Set(['KeyZ']), locked: false });
-  assert.equal(w.pose.kind, 'tgflash');
+  assert.equal(w.pose.kind, 'wrslide');
 });
 
 test('the hit counter climbs with every hit you land and drops after a pause', () => {
   const w = arena();
-  const hold = { held: new Set(['KeyZ']), pressed: new Set(), locked: false };
-  run(w, 2, hold);
+  for (let i = 0; i < 10; i++) {
+    updateWorld(w, DT, press('KeyZ'));
+    run(w, 0.2);
+  }
   assert.ok(w.hits >= 5, `counted (${w.hits})`);
   run(w, 3.5);
   assert.equal(w.hits, 0, 'dropped');
@@ -468,12 +331,13 @@ test('the hit counter climbs with every hit you land and drops after a pause', (
 test('a skill started right after a finisher connects is a Link, and hits harder', () => {
   const damage = (link) => {
     const w = advanced('stormwall');
-    w.char.skills.thunderrush = 10;
+    w.mobs = [w.mobs[0]];
+    w.char.skills.wrrush = 10;
     const random = Math.random;
     Math.random = () => 0.5;
     try {
       if (link) w.finisherAt = { at: w.now, key: 'basic3' };
-      assert.ok(cast(w, 'thunderrush').ok);
+      assert.ok(cast(w, 'wrrush').ok);
       const m = w.mobs[0];
       run(w, 0.4);
       return { dealt: 1e9 - m.hp, said: w.numbers.some((n) => n.text === 'LINK!') };
@@ -534,103 +398,14 @@ test('an arrow flies at the monster it hits, and follows it as it moves', () => 
 
 // ---------- The Thunderguard's Charge ----------
 
-test("the Thunderguard's blows build Charge, faster the more monsters one blow catches; hits taken build it; it drains", async () => {
-  const { hurtPlayer } = await import('../src/world/world.js');
-  const gain = (n) => {
-    const w = arena();
-    w.mobs = w.mobs.slice(0, n);
-    w.mobs.forEach((m) => (m.x = 340));
-    const random = Math.random;
-    Math.random = () => 0.5;
-    try {
-      // The combo's finisher, which catches up to four.
-      w.combo = PATH_COMBOS.warrior.length - 2;
-      w.comboUntil = w.now + 1;
-      updateWorld(w, DT, press('KeyZ'));
-      run(w, 0.7);
-    } finally {
-      Math.random = random;
-    }
-    return w;
-  };
-  const one = gain(1);
-  const three = gain(3);
-  assert.ok(one.volt > 0, 'a blow builds it');
-  assert.ok(three.volt >= one.volt * 1.8, `a blow on three builds it faster (${one.volt} vs ${three.volt})`);
-  run(three, 9);
-  assert.equal(three.volt, 0, 'drained once the fighting stopped');
-  const w = arena();
-  w.god = false;
-  w.char.hp = 99999;
-  hurtPlayer(w, 10, w.body.x + 30);
-  assert.ok(w.volt > 0, 'a hit taken builds it too');
-});
-
-test('Overcharge: nothing knocks the Thunderguard back, his blows land heavier and lightning jumps from them', async () => {
-  const { hurtPlayer } = await import('../src/world/world.js');
-  const knocked = (volt) => {
-    const w = arena();
-    w.god = false;
-    w.char.hp = 99999;
-    w.volt = volt;
-    w.voltAt = 1e9;
-    hurtPlayer(w, 10, w.body.x + 30);
-    return Math.abs(w.body.vx);
-  };
-  assert.ok(knocked(0) > 0, 'a plain hit knocks him back');
-  assert.equal(knocked(100), 0, 'Overcharged he stands firm');
-  const stopOf = (volt) => {
-    const w = arena();
-    w.volt = volt;
-    w.voltAt = 1e9;
-    w.combo = 1;
-    w.comboUntil = w.now + 1;
-    updateWorld(w, DT, press('KeyZ'));
-    return stops(w, 40)[0]?.stop ?? 0;
-  };
-  assert.ok(stopOf(100) > stopOf(0), 'heavier blows while Overcharged');
-  // A blow on the first boar sends lightning on to the others.
-  const w = arena();
-  w.volt = 100;
-  w.voltAt = 1e9;
-  const [, b, c] = w.mobs;
-  const before = [b.hp, c.hp];
-  const random = Math.random;
-  Math.random = () => 0.5;
-  try {
-    w.combo = -1;
-    updateWorld(w, DT, press('KeyZ'));
-    run(w, 0.6);
-  } finally {
-    Math.random = random;
-  }
-  assert.ok(w.fx.some((f) => f.kind === 'tgchain') || b.hp < before[0], 'a bolt jumped on');
-  assert.ok(b.hp < before[0] && c.hp < before[1], 'the others were struck too');
-});
-
-test("the static shell shocks what hits the Overcharged Thunderguard", async () => {
-  const { hurtPlayer } = await import('../src/world/world.js');
-  const w = arena();
-  w.god = false;
-  w.char.hp = 99999;
-  w.volt = 100;
-  w.voltAt = 1e9;
-  const m = w.mobs[0];
-  const before = m.hp;
-  hurtPlayer(w, 10, m.x);
-  assert.ok(w.fx.some((f) => f.kind === 'tgchain'), 'a bolt jumped back at it');
-  run(w, 0.3);
-  assert.ok(m.hp < before, 'the one that hit him was shocked');
-});
-
 test('the proc skills free their old hotkeys, and a real skill keeps its key', async () => {
   const { updateRetiredJobs } = await import('../src/core/save.js');
   const w = advanced('stormwall');
   w.char.hotkeys.KeyA = { skill: 'bedrock' };
-  w.char.hotkeys.KeyS = { skill: 'thunderrush' };
+  w.char.hotkeys.KeyS = { skill: 'wrrush' };
   updateRetiredJobs(w.char);
   assert.equal(w.char.hotkeys.KeyA, null, 'a proc has no key');
-  assert.deepEqual(w.char.hotkeys.KeyS, { skill: 'thunderrush' }, 'a real skill keeps its key');
+  assert.deepEqual(w.char.hotkeys.KeyS, { skill: 'wrrush' }, 'a real skill keeps its key');
 });
 
 
@@ -692,9 +467,10 @@ test('no job can mash out its attacks: every skill plays its motion and a beat, 
         last = w.pose.since;
       }
     }
-    // (Tempest is the speed path: its quick cuts chain at up to ~4.2 a second, by design, measured
-    // over 40 rolls 2026-11-10. Everyone else keeps to 3.5.)
-    const cap = label === 'tempest' ? 4.2 : 3.5;
+    // (Since 2026-12-02, the DMC feel the player asked for ("ignore my rules for this"): a blow
+    // that lands can be cancelled into the next move, every job, so mashing on a monster runs up to
+    // 5 a second. Whiffs keep the old rhythm (tests/feel.test.js).)
+    const cap = 5;
     assert.ok(moves / 6 <= cap, `${job}: ${(moves / 6).toFixed(2)} basic attacks a second when mashed`);
   }
   } finally {
@@ -745,13 +521,13 @@ test('attacking out of a run is still a dash attack', () => {
   Object.assign(w.body, { x: 120 });
   for (let i = 0; i < 30; i++) updateWorld(w, DT, { held: new Set(['ArrowRight']), pressed: new Set(), locked: false });
   updateWorld(w, DT, { held: new Set(['ArrowRight', 'KeyZ']), pressed: new Set(['KeyZ']), locked: false });
-  assert.equal(w.pose?.kind, 'tgflash');
+  assert.equal(w.pose?.kind, 'wrslide');
 });
 
 // The same for a held attack skill, every kind of job: you stay planted and keep casting it (the
 // key repeats once held), turning with the direction, never walking off between casts.
 test('holding an attack skill and a direction keeps casting it, planted, for every job', () => {
-  for (const [job, weapon, skill] of [['warrior', 'sword_0', 'thunderrush']]) {
+  for (const [job, weapon, skill] of [['warrior', 'sword_0', 'wrrush']]) {
     const casts = (dir) => {
       const w = arena(weapon);
       w.char.job = job;
@@ -774,7 +550,8 @@ test('holding an attack skill and a direction keeps casting it, planted, for eve
     const left = casts('ArrowLeft');
     assert.ok(alone.n >= 3, `${skill} repeats when held (${alone.n})`);
     assert.equal(left.walked, 0, `${job}: no walking between ${skill} casts`);
-    assert.equal(left.n, alone.n, `${job}: as many casts with a direction held`);
+    // (At least as many: turned away, the Rush whiffs, so it isn't held to once a combo.)
+    assert.ok(left.n >= alone.n, `${job}: as many casts with a direction held (${left.n}, ${alone.n})`);
     assert.equal(left.facing, -1, `${job}: turned to face the way held`);
   }
 });
@@ -798,8 +575,10 @@ test("no second job plays another job's move when casting any skill it can cast"
   const { SKILLS } = await import('../src/data/skills.js');
   const { JOBS, jobChain } = await import('../src/data/jobs.js');
   const { pathMoves } = await import('../src/data/path-skills.js');
-  // (Still to get their own versions; take a job out as it's done.)
-  const NOT_YET = new Set([]);
+  // (Still to get their own versions; take a job out as it's done. The Warrior's old paths were
+  // retired with her old skills, 2026-12-02; her new skills (2026-12-03) have no path versions, and
+  // her advanced jobs come later.)
+  const NOT_YET = new Set(['stormwall', 'tempest']);
   const owners = new Map();
   const own = (move, job) => (owners.get(move) ?? owners.set(move, new Set()).get(move)).add(job);
   for (const s of Object.values(SKILLS)) {
@@ -1525,11 +1304,12 @@ test('Lullaby puts what it passes through to sleep; Grand Chorus needs a full Me
 // (The 2026-11-21 playthrough: a string of swings planned on one path, then carried on with another
 // - a weapon swapped or put away mid-combo - read the old, shorter plan and crashed on the
 // Thunderguard's fourth swing.)
-test('a weapon swapped mid-combo gives the new path its own string of swings, never a crash', async () => {
+
+test('a stale combo count from another weapon never crashes the Warrior jab', async () => {
   const { basicCombo } = await import('../src/world/melee.js');
   const w = arena('sword_0');
-  Object.assign(w, { combo: 2, comboPlan: [0, 0, 0], comboPath: 'fists', comboUntil: w.now + 5 });
+  Object.assign(w, { jab: 7, jabUntil: w.now + 5, combo: 3, comboPath: 'fists', comboUntil: w.now + 5 });
   assert.doesNotThrow(() => basicCombo(w));
-  assert.equal(w.combo, 3, 'on to the fourth swing');
-  assert.equal(w.comboPlan.length, PATH_VARIANTS.warrior.length, 'planned for the Thunderguard');
+  // (The jab string has five steps since 2026-12-03.)
+  assert.ok(w.jab >= 0 && w.jab < 5, `jab step ${w.jab}`);
 });

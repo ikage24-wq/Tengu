@@ -51,16 +51,16 @@ test('keys rebind: the action moves, its old key goes quiet, and a clash swaps',
   try {
     settings.keys = {};
     assert.equal(gameCode('KeyI'), 'KeyI');
-    bind('KeyI', 'KeyU');
-    assert.equal(gameCode('KeyU'), 'KeyI', 'U opens the Bag now');
+    bind('KeyI', 'KeyJ');
+    assert.equal(gameCode('KeyJ'), 'KeyI', 'J opens the Bag now');
     assert.equal(gameCode('KeyI'), null, 'and I does nothing');
-    bind('KeyI', 'KeyC');
-    assert.equal(gameCode('KeyC'), 'KeyI', 'C opens the Bag');
-    assert.equal(physOf('KeyC'), 'KeyU', 'and Stats went onto the Bag\'s old key');
-    assert.equal(gameCode('KeyU'), 'KeyC');
+    bind('KeyI', 'KeyU');
+    assert.equal(gameCode('KeyU'), 'KeyI', 'U opens the Bag');
+    assert.equal(physOf('KeyU'), 'KeyJ', 'and Stats went onto the Bag\'s old key');
+    assert.equal(gameCode('KeyJ'), 'KeyU');
     assert.equal(bind('KeyI', 'Escape'), false, 'Esc is never taken');
     resetKeys();
-    assert.equal(gameCode('KeyC'), 'KeyC');
+    assert.equal(gameCode('KeyU'), 'KeyU');
   } finally {
     settings.keys = had;
   }

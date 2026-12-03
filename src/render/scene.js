@@ -12,7 +12,8 @@ import { drawSkinTag } from './cosmetics.js';
 import { awayNow } from '../world/nightmarket.js';
 import { wornGear } from '../core/character.js';
 import { drawCombatAura } from './aura.js';
-import { gaugeOf, hasGale } from '../world/melee.js';
+import { gaugeOf, hasGale, lungeRoom } from '../world/melee.js';
+import { punchZoom } from '../world/feel.js';
 import { moveAt, MOVES, streamHover } from './moves.js';
 import { wheelShape, wheelWisps } from '../world/foxwheel.js';
 import { settings } from '../core/settings.js';
@@ -52,6 +53,7 @@ import { drawStreet, drawTownsfolk, npcRoutine, drawParty, drawFallen, animFor }
 import { botsIn, bodiedIn } from '../world/bots.js';
 import { partyMembers } from '../world/party.js';
 import { drawGhosts } from './ghosts.js';
+import { drawReel, drawDuelFoe } from './duel.js';
 import { drawTeamOverlay } from './team-fx.js';
 import { drawSpots, drawFishing } from './fishing.js';
 import { drawNodes, drawNodesFront } from './gathering.js';
@@ -59,7 +61,7 @@ import { lifePose, lifeFind, holdFind, lifeBeats, botLifeBeats, onRodTip, clearR
 import { drawSpirit, drawSoured } from './spirit.js';
 import { nextStep } from '../world/routes.js';
 import { drawZonesBack, drawZonesFront, drawCallout, drawTrialSet } from './trial.js';
-import { drawMobBar, drawBossPlaque } from './fightui.js';
+import { drawBossPlaque } from './fightui.js';
 import { drawHollowBack, drawHollowFront, drawDarkness } from './hollow.js';
 import { drawManorBack, drawManorFront, drawManorObject, MANOR_HINT } from './manor.js';
 import { drawCanopyObject } from './canopydoor/index.js';
@@ -229,6 +231,23 @@ const BLEND = 0.07;
 const SETTLE = 0.17;
 
 
+// How far through its drawing a move is. A move with end lag (`lag`, the Warrior's kit) plays at
+// its own speed, holds on its follow-through (drifting a touch, never frozen) through the end lag,
+// so being open reads as her stuck out in the blow, then settles at its own speed. (Stretching the
+// whole follow-through instead read as slow motion: "clunky and stiff", 2026-12-03.)
+function poseProgress(p) {
+  if (!p.lag) return 1 - p.t / p.dur;
+  const e = p.dur + p.lag - p.t;
+  const H = Math.min(0.72, (p.hit ?? 0.5) + 0.2);
+  const D = p.dur;
+  if (e <= H * D) return e / D;
+  if (e <= H * D + p.lag) {
+    const k = (e - H * D) / p.lag;
+    return H + 0.03 * (0.5 - 0.5 * Math.cos(Math.PI * k));
+  }
+  return Math.min(1, H + 0.03 + (1 - H - 0.03) * ((e - H * D - p.lag) / ((1 - H) * D)));
+}
+
 export function playerPose(world) {
   const b = world.body;
   // At a spot or fishing, the life skill's own move plays (render/life.js).
@@ -240,10 +259,20 @@ export function playerPose(world) {
     return { pose: last.kind, progress: 1, dur: last.dur, settle: (world.now - last.endedAt) / settle, ready: true, hit: last.hit, fin: last.fin };
   }
   const blend = BLEND;
-  if (world.pose) return { pose: world.pose.kind, progress: 1 - world.pose.t / world.pose.dur, dur: world.pose.dur, from: world.pose.from, blend: (world.now - (world.pose.since ?? -9)) / blend, hit: world.pose.hit, fin: world.pose.fin, flow: world.pose.flow };
+  // (`aloft`: nothing under her feet, so the drawing doesn't keep the weapon above a floor that isn't there.)
+  // (`room`: how far her drawing may lunge ahead of her body, world/melee.js lungeRoom.)
+  if (world.pose) return { pose: world.pose.kind, progress: poseProgress(world.pose), dur: world.pose.dur, from: world.pose.from, blend: (world.now - (world.pose.since ?? -9)) / blend, hit: world.pose.hit, fin: world.pose.fin, flow: world.pose.flow, aloft: !b.onGround && !b.rope, room: lungeRoom(world) };
   // (On your island's zip line she hangs from its handle, back to you, like on a rope.)
   if (b.rope || b.zip) return { pose: 'climb' };
   if (!b.onGround) return { pose: 'jump', vy: b.vy };
+  // (Behind a duel's guard, standing or crouched: world/guard.js. A switch eases from the other.)
+  const g = world.guard;
+  if (g) {
+    const t = world.now - g.at;
+    const pose = g.low ? 'wrguardlow' : 'wrguard';
+    const since = world.now - (g.switchedAt ?? g.at);
+    return { pose, progress: Math.min(1, t / 4), dur: 4, from: g.switchedAt != null && since < BLEND ? { kind: g.low ? 'wrguard' : 'wrguardlow', progress: Math.min(1, t / 4), dur: 4 } : null, blend: since / BLEND, aloft: false };
+  }
   if (Math.abs(b.vx) > 8) return { pose: 'walk' };
   return { pose: 'idle' };
 }
@@ -526,6 +555,8 @@ function drawMobs(ctx, world, cam, time, late = false) {
   // (and the Hollow's minions': render/hollowlurk.js)
   if (!late && world.map.dungeon === 'hollow') drawHollowLurkBack(ctx, world, cam, time);
   for (const m of world.mobs) {
+    // (A duel's other fighter is drawn as herself, render/duel.js, not as the stand-in her blows land on.)
+    if (m.duel) continue;
     if (twinsLate(world, m) !== late) continue;
     // (one still waiting in its disguise is only its prop; one coming out of it is drawn as it comes)
     const lurk = lurkLook(m) ?? hollowLurkLook(m);
@@ -596,10 +627,8 @@ function drawMobs(ctx, world, cam, time, late = false) {
     if (sink > 0) ctx.restore();
     ctx.globalAlpha = 1;
     if (m.big > world.now && m.hp > 0) text(ctx, '!!', x, y - m.def.h - 14 + Math.sin(time * 30) * 1.5, { size: 16, bold: true, align: 'center', color: '#ff4d6d', outline: '#ffffff' });
-    // (A hurt monster's small health bar, fading in on the first hit and out as it falls:
-    // render/fightui.js. Bosses and elites have the plaque at the top, drawn over the world with
-    // their cast bar: drawBossPlaque.)
-    if (settings.monsterHp && !m.def.boss && !m.def.elite) drawMobBar(ctx, m, x, y - m.def.h - 7, time);
+    // (No health bar over everyday monsters (2026-12-03, the player: "seems cluttery"); bosses
+    // and elites have the plaque at the top, drawn over the world: drawBossPlaque.)
   }
   if (!late && world.map.dungeon === 'manor') drawLurkFront(ctx, world, cam, time);
   if (!late && world.map.dungeon === 'hollow') drawHollowLurkFront(ctx, world, cam, time);
@@ -676,6 +705,8 @@ export function drawWorld(ctx, world, viewCam, time) {
     feel.mapId = world.map.id;
   }
   absorbJuice(feel.fx, world);
+  // (In a duel, the other fighter's blows land on you: their sparks and kicks too, world/duel.js.)
+  if (world.duelFoe) absorbJuice(feel.fx, world.duelFoe);
   // Endgame weapons leave elemental footsteps and wrap their wielder in sparkles.
   const element = settings.weaponEffects && world.char.equipment.weapon ? ITEMS[world.char.equipment.weapon.id].element : null;
   for (const e of stepAnim(feel.anim, b, dt)) {
@@ -690,6 +721,10 @@ export function drawWorld(ctx, world, viewCam, time) {
     if (e === 'jump') dust(feel.fx, b.x, b.y, 3);
   }
   if (element && !world.dead) elementAura(feel.fx, b.x, b.y, element, dt);
+  // (A duel's other fighter carries her weapon's sparkles too.)
+  const foe = world.duelFoe;
+  const foeEl = foe && settings.weaponEffects && foe.char.equipment.weapon ? ITEMS[foe.char.equipment.weapon.id].element : null;
+  if (foeEl) elementAura(feel.fx, foe.body.x, foe.body.y, foeEl, dt);
   // The beats of a life skill: sparks off the rock, chips, leaves, fluff, steam, splashes.
   lifeBeats(feel.fx, world);
   // (And the other players' at theirs, the ones in view.)
@@ -703,8 +738,20 @@ export function drawWorld(ctx, world, viewCam, time) {
   // spikes along a lip, outlines) was drawn half in two pixels and flickered as it slid across them
   // while you walked. On the pixel grid the whole scene steps together, crisp, every frame.
   // (In the Mochi Show's close shots, on the zoomed screen's pixels: render/show.js.)
-  const zs = world.show || world.sumo || world.cine ? (viewCam.zoom ?? 1) : 1;
+  // (And a duel's camera, which pushes in on the pair: tools/zz-duel.html.)
+  const zs = world.show || world.sumo || world.cine || world.duel ? (viewCam.zoom ?? 1) : 1;
   const cam = { x: snap(viewCam.x * zs) / zs, y: snap(viewCam.y * zs) / zs };
+  // A finisher's camera punch (world/feel.js `punch`): the view pushes in on her for a beat and eases
+  // back out, her place on the screen held still while it does.
+  const punch = !world.race && !world.show && !world.sumo && !world.cine && !world.duel ? punchZoom(world) : 1;
+  if (punch !== 1) {
+    const hx = b.x - cam.x;
+    const hy = b.y - b.h * 0.6 - cam.y;
+    cam.x = b.x - hx / punch;
+    cam.y = b.y - b.h * 0.6 - hy / punch;
+  }
+  // (For the stage pages' frame grabs: where the view sits this frame.)
+  if (typeof window !== 'undefined') window.__sceneCam = { x: cam.x, y: cam.y, zoom: punch };
   // The shake moves the whole scene as one, its far backdrops too (2026-11-22). It used to be added
   // to the camera, which only the world's own layers follow: the stage, its props and everyone on it
   // rattled while a sky or backdrop fixed to the screen stood still behind them, and in every fight
@@ -714,7 +761,7 @@ export function drawWorld(ctx, world, viewCam, time) {
   feel.shake = [shx, shy];
   // A race's closer camera (updateCamera): the whole scene drawn larger. (Anything a race draws in
   // screen space finds the unzoomed screen in `world.race.screenT`.)
-  const zoom = (world.race || world.show || world.sumo || world.cine) && (viewCam.zoom ?? 1) !== 1 ? viewCam.zoom : 1;
+  const zoom = (world.race || world.show || world.sumo || world.cine || world.duel) && (viewCam.zoom ?? 1) !== 1 ? viewCam.zoom : punch;
   if (world.race) world.race.screenT = ctx.getTransform();
   if (world.show) world.show.zoom = zoom;
   if (world.sumo) world.sumo.zoom = zoom;
@@ -840,6 +887,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   lap('people');
   drawWarnings(ctx, world, cam, time);
   drawGroundFx(ctx, world, cam, time);
+  if (world.duelFoe) drawGroundFx(ctx, world.duelFoe, cam, time);
   // (Not while a scene has stepped over to a set, like the Queen's bedchamber: world/cast.js.)
   const inRun = world.dungeon && !world.cine?.home;
   if (inRun) drawDungeonBack(ctx, world, cam, time);
@@ -886,13 +934,15 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   drawParty(ctx, bodiedIn(world.bots, world.map.id), cam, VIEW_W, time, world.hoverBot);
   // Friends in your online room.
   drawGhosts(ctx, world, cam, VIEW_W, time);
+  // In a duel: the other fighter (render/duel.js).
+  if (world.duelFoe) drawDuelFoe(ctx, world.duelFoe, cam, time, playerPose, feel.fx);
   lap('party');
 
   const p = playerPose(world);
   // Blink while recovering from a hit, but not through a move's own untouchable stretch (dashes,
   // dodges, finishers): that should read as power, not as being hurt.
   const blink = world.invuln > 0 && !world.pose && Math.floor(time * 16) % 2 === 0;
-  if (b.onGround) footShadow(ctx, b.x - cam.x, b.y - cam.y, 13, slopeAt(b.surface, b.x));
+  if (b.onGround && !(world.reel && (world.reel.kind === 'down' || world.reel.kind === 'ko'))) footShadow(ctx, b.x - cam.x, b.y - cam.y, 13, slopeAt(b.surface, b.x));
   // A chat emoticon shows on the face for a few seconds.
   const look = world.emote ? { ...world.char.appearance, face: world.emote.face } : world.char.appearance;
   const hx = snap(b.x - cam.x);
@@ -958,7 +1008,8 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
         drawMount(ctx, world, ride.id, 0, 18, world.now, rideMotion(world));
         ctx.restore();
       }
-      drawHero(ctx, look, gear, hx, hy, heroState, feel.anim);
+      // (Reeling from a duel's blow: render/duel.js.)
+      if (!(world.duel && drawReel(ctx, world, look, gear, hx, hy, heroState, feel.anim))) drawHero(ctx, look, gear, hx, hy, heroState, feel.anim);
     }
     // A low plant she's kneeling at, in front of her hands.
     drawNodesFront(ctx, world, cam, time);
@@ -973,7 +1024,8 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // ...and its skin over the legs of anyone in it, with ripples round them.
   if (world.map.water) drawWaterFront(ctx, world.map, cam, VIEW_W, time, [b, ...bodiedIn(world.bots, world.map.id).map((x) => x.body).filter(Boolean)]);
   // Your own name tag, like everyone else's; click it (or you) to see your profile.
-  if (!world.dead) {
+  // (Not on a duel's film, where the bars name them both: `noTag`, tools/zz-duel.html.)
+  if (!world.dead && !world.noTag) {
     ctx.font = '800 7px Nunito, "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
     const label = world.char.name;
     const w = ctx.measureText(label).width + 10;
@@ -997,6 +1049,8 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   const hd = gfx.hd;
   // Light gathers around you and the portals.
   const lights = [{ x: hx, y: hy - 22, r: 96 }];
+  // (In a duel round the other fighter too: the light falls on both alike.)
+  if (world.duelFoe) lights.push({ x: world.duelFoe.body.x - cam.x, y: world.duelFoe.body.y - 22 - cam.y, r: 96 });
   for (const pt of world.map.portals) if (!pt.hidden) lights.push({ x: pt.x - cam.x, y: pt.y - 26 - cam.y, r: 56, k: 0.8, c: '#e6dcff' });
   // (a dressed room's own lamps and candles lift the shade round them too: render/roomsheet.js)
   lights.push(...roomLightHoles(world.map, cam));
@@ -1048,6 +1102,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   const drawFx = (g) => {
     drawTeamOverlay(g, world, cam, time);
     drawEffects(g, world, cam, time);
+    if (world.duelFoe) drawEffects(g, world.duelFoe, cam, time);
     if (inRun) drawDungeonFront(g, world, cam, time);
     drawCoopFront(g, world, cam, time);
     drawZonesFront(g, world, cam, time);
@@ -1060,7 +1115,9 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   if (hd && !gfx.noGlow && glowy) drawGlowing(ctx, drawFx);
   else drawFx(ctx);
   lap('fx');
-  if (settings.damageNumbers) drawNumbers(ctx, world, cam);
+  // (No damage numbers in a duel: the combat remake from the pro footage, 2026-12-03. Not one of the
+  // four fighting games shows any; the hit itself, the freeze and the health bar tell it.)
+  if (settings.damageNumbers && !world.duelFoe) drawNumbers(ctx, world, cam);
   // (The boss plaque and a callout sit on the screen, not in the scene: they hold still through a
   // shake. The plaque: render/fightui.js.)
   steady(ctx, () => drawBossPlaque(ctx, world, cam, time));
@@ -1090,12 +1147,23 @@ const GHOST_LIFE = 0.24;
 const GHOST_TINT = { shadow: '#6a4ec8', rosegold: '#d26d6a', fox: '#3a6ee0', aerial: '#4e9fe6' };
 // The endless barrages' speed blur: blue fox fire, the green of the wind.
 const BLUR_TINT = { kitsune: '#3a6ee0', beastmaster: '#2fae7c' };
+// Moves that leave afterimages while they rush, and over which part of the move: [from, to].
+const RUSH_MOVES = { wrrush: [0.02, 0.3], wrcrash: [0.36, 1], wrcrashair: [0.3, 1], wrplunge: [0.3, 1], wrbair: [0.15, 0.5], wrgrab: [0.14, 0.32], wrthrowf: [0.32, 0.5], wrslide: [0, 0.5], wrcomet: [0.15, 0.7] };
 function drawAfterimages(ctx, world, look, gear, cam, state, time) {
   const g = (feel.ghosts ??= []);
   const b = world.body;
   const w = world.stats?.weaponType;
   const last = g.at(-1);
+  // (In a duel, fewer and fainter: at the close camera a copy every few pixels piled into a white
+  // fog over both fighters. Toned down 2026-12-03 with the rest of the duel's effects.)
+  const gap = world.duel ? 2 : 1;
   if ((w === 'dagger' || w === 'gauntlet') && GHOST_MOVES.has(world.pose?.kind) && (!last || Math.abs(last.x - b.x) > 7 || Math.abs(last.y - b.y) > 7)) g.push({ x: b.x, y: b.y, at: time, state, tint: GHOST_TINT.shadow });
+  // A dodge (world/feel.js, every job) leaves a trail of cool blue copies every 10 pixels.
+  if ((world.pose?.kind?.startsWith('dodge') || world.pose?.kind === 'wrdash') && world.now - world.pose.since < 0.22 && (!last || Math.abs(last.x - b.x) > 10 * gap || Math.abs(last.y - b.y) > 10 * gap)) g.push({ x: b.x, y: b.y, at: time, state, tint: '#6f86b8' });
+  // Her big rushing moves leave steel-grey copies too, while they're moving fast: the plunge's drop, the back-air's whip round, a grab's thrust, a fling, a fast fall.
+  const rush = RUSH_MOVES[world.pose?.kind];
+  const age = world.pose ? (world.now - world.pose.since) / world.pose.dur : 1;
+  if (((rush && age >= rush[0] && age <= rush[1]) || b.fastFall) && (!last || Math.abs(last.x - b.x) > 9 * gap || Math.abs(last.y - b.y) > 9 * gap)) g.push({ x: b.x, y: b.y, at: time, state, tint: '#8a93a8' });
   // Endless Fox-Fire blurs with speed: copies of the poses she just threw from linger in blue fox
   // fire on top of her, more often, longer and brighter the further the barrage has built, so flat
   // out her arms are a smear of hands and stars. They drift back off her a little as they fade.
@@ -1107,7 +1175,7 @@ function drawAfterimages(ctx, world, look, gear, cam, state, time) {
     const age = (time - k.at) / life;
     const gx = snap(k.x - cam.x - (k.blur ? k.dir * age * (3 + 3 * k.blur) : 0));
     const gy = snap(k.y - cam.y);
-    const alpha = k.blur ? 0.18 + 0.17 * Math.min(1, k.blur) : 0.5;
+    const alpha = k.blur ? 0.18 + 0.17 * Math.min(1, k.blur) : world.duel ? 0.25 : 0.5;
     // (Each one is a frozen pose: drawn and tinted once, into a picture of its own, the first time
     // it's shown, then only placed and faded. Redrawing every afterimage every frame was most of a
     // frame through a flash jump's trail.)

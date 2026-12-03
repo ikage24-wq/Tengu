@@ -1,6 +1,7 @@
 // The running game: one character in one map. Owns physics, monsters, loot, combat, and events.
 // Rendering and UI read this state; they never change it except through the action functions below.
 
+import { guardBlow } from './guard.js';
 import { escortInteract, updateEscort } from './escort.js';
 import { awayNow } from './nightmarket.js';
 import { tickStall } from './stall.js';
@@ -24,10 +25,13 @@ import { addItem, countItem, removeItem } from '../core/inventory.js';
 import { recordKill } from '../core/quests.js';
 import { avoid, mobHitChance, damageTaken } from '../core/formulas.js';
 import { createBody, stepBody, knockBack, groundAt } from './physics.js';
-import { createSpawner, tickSpawner, updateMob, hitMob, mobBox, MOB_ATTACK_GAP, keepApart } from './mobs.js';
+import { createSpawner, tickSpawner, updateMob, tickStandIn, hitMob, mobBox, MOB_ATTACK_GAP, keepApart, KNOCKDOWN } from './mobs.js';
 import { rollLoot, spawnDrops, updateDrops, dropInReach, dropFromHero } from './drops.js';
 import { cast, castBlocker, weaponElement, hurtProcs, tickLater } from './combat.js';
-import { tickMelee, gaugeGuard, addAim, hasVolt, overcharged, eyeOfStorm, hasBulwark, barrageRelease, BARRAGE_WALK, THIEF_FEET } from './melee.js';
+import { wrCommitted } from './melee.js';
+import { tryDodge, cancelMove, dodging, perfectWindow, justDodge, witchOn, mobRate, enemyStep, airFeel, FAST_FALL, JUMP_BUFFER } from './feel.js';
+import { grabPress, grabPummel, tickGrab, sendFlying } from './grab.js';
+import { SKILL_GAP, tickMelee, gaugeGuard, addAim, hasVolt, isWarrior, overcharged, eyeOfStorm, hasBulwark, barrageRelease, BARRAGE_WALK, THIEF_FEET } from './melee.js';
 import { healAround, hasTide, hasDepth, hasMoon, springDrop, hasGale, hasMoth, hasUmbra, addMark, flutterJump, veilDodge, veilMissed, blinded, lured, addThread, hasSpool, daybreakHurt, sunLine, stickSmoulder, kindleBite, chorusMend } from './melee.js';
 import { JOBS, nextJobs } from '../data/jobs.js';
 import { celebrateLevels } from './levelup.js';
@@ -720,6 +724,8 @@ function nearestMob(world) {
 }
 
 export function killMob(world, m, byParty = false) {
+  // (A duel's stand-in brought to nothing is a round won, not a kill: world/duel.js.)
+  if (m.duel) return;
   const char = world.char;
   // (A guild bounty's elite: its bounty is ready to bring in.)
   if (m.bounty) eliteSlain(world, m);
@@ -786,6 +792,12 @@ export function setDropFor(char, bossId, chance, rng = Math.random) {
 
 export function hurtPlayer(world, rawAtk, fromX) {
   if (world.god) return;
+  // Inside a dodge nothing lands; right at its start, it's a just dodge (world/feel.js).
+  if (perfectWindow(world)) {
+    justDodge(world, { x: fromX });
+    return;
+  }
+  if (dodging(world) && world.invuln > 0) return;
   const char = world.char;
   const s = world.stats;
   let dmg = absorb(world, world.body, char.buffs, Math.round(damageTaken(rawAtk, s.wdef) * (s.guard ?? 1) * (1 - cutOf(char.buffs, world.now)) * (1 - gaugeGuard(world, fromX))));
@@ -820,10 +832,17 @@ function playerBox(b) {
 function overlaps(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
+// (A monster's box reaching a few pixels further: one that's a step from touching her counts for a
+// just dodge, so stepping back from it at the last moment is one too.)
+const nearBox = (r) => ({ x: r.x - 8, y: r.y, w: r.w + 16, h: r.h });
 
 // ---------- Main update ----------
 
 // input: { held: Set<code>, pressed: Set<code>, locked: bool } (locked while a menu has focus)
+// A whiff's opening: for `open` seconds after her swing caught nothing, a monster in reach attacks
+// after `gap` of its usual wait, reaching a little further for it (nearBox).
+export const WHIFF = { open: 0.35, gap: 0.3 };
+
 export function updateWorld(world, dt, input) {
   const char = world.char;
   // A cutscene holds the world still until it's over; only its staging moves (world/director.js).
@@ -941,7 +960,9 @@ export function updateWorld(world, dt, input) {
   const only = (set) => (moment ? new Set() : world.decorating ? new Set([...set].filter((k) => MOVE.includes(k))) : set);
   // (Frozen in time, world/twins.js: no keys, no moving, held right where you are, even mid-jump.)
   const iced = world.body.frozenUntil > world.now;
-  const held = input.locked || world.dead || fishing || iced ? new Set() : only(input.held);
+  // (A key pressed since the last tick counts as held for it, even if let go already: an arrow tapped
+  // with attack during a hit's freeze still picks the move.)
+  const held = input.locked || world.dead || fishing || iced ? new Set() : only(new Set([...input.held, ...input.pressed]));
   const pressed = input.locked || world.dead || fishing || iced ? new Set() : only(input.pressed);
   const intent = {
     left: held.has('ArrowLeft'),
@@ -960,23 +981,49 @@ export function updateWorld(world, dt, input) {
   const repeats = (b) => Boolean(b?.skill) && ['attack', 'magic'].includes(SKILLS[b.skill]?.type);
   const skillHeld = Object.entries(char.hotkeys).some(([code, b]) => repeats(b) && held.has(code)) && !world.body.rope;
   const attackHeld = basicHeld || skillHeld;
+  // (Whether attack is held: world/melee.js, the flurry's mash.)
+  world.basicHeld = basicHeld;
   const acting = world.attackTimer > 0 || world.lockTimer > 0;
-  const walkAway = (intent.left || intent.right) && !attackHeld;
+  // (Nor with an attack tapped a moment ago still waiting to go off: forward is the thrust's arrow
+  // too, so holding it with a tapped Z walked her out of the landed jab instead of into the thrust.
+  // 2026-12-03.)
+  const walkAway = (intent.left || intent.right) && !attackHeld && !(world.attackBuffer > world.now);
   // An attack about to start faces the way you're holding (planted, you turn on the spot).
   const faceHeld = (skillId) => {
     if (intent.left !== intent.right && world.body.onGround && !castBlocker(world, skillId)) world.body.facing = intent.left ? -1 : 1;
   };
-  if (acting && (walkAway || intent.jump) && world.recoverAt != null && world.now >= world.recoverAt) {
+  // The dodge (Shift) and the jump cancel any move outright, wind-up and all (world/feel.js).
+  if (world.body.onGround || world.body.rope) world.airDodged = false;
+  const dodged = !fishing && tryDodge(world, intent, pressed);
+  // (A jump pressed while a Warrior move still commits her is remembered a moment and goes off the
+  // instant she's free, so a jump pressed a hair early after a launcher isn't lost.)
+  const jumpKey = pressed.has('Space') || pressed.has('AltLeft') || pressed.has('AltRight');
+  if (jumpKey && world.body.onGround && wrCommitted(world, 'jump')) world.wrJumpUntil = world.now + JUMP_BUFFER;
+  const jumpHeldOver = !jumpKey && world.now < (world.wrJumpUntil ?? -9);
+  const jumpCancel = !dodged && (jumpKey || jumpHeldOver) && world.body.onGround && !world.body.rope && (acting || Boolean(world.pose)) && !wrCommitted(world, 'jump');
+  if (jumpCancel) {
+    cancelMove(world);
+    world.wrJumpUntil = -9;
+    // (Let go already: it still jumps, a short hop.)
+    intent.jump = true;
+  }
+  if (acting && (walkAway || intent.jump) && world.recoverAt != null && world.now >= world.recoverAt && !wrCommitted(world, 'walk') && !(world.wrStep && !world.body.onGround)) {
+    // (Not the Warrior's kit: walking out of a move never skips its end lag there.)
+    if (world.confirmStep === world.stepSerial && !world.wrStep) world.basicReadyAt = Math.min(world.basicReadyAt ?? 0, world.now);
     world.attackTimer = 0;
     world.lockTimer = 0;
     world.pose = null;
-    world.recoverAt = null;
+    // (The Warrior keeps her landed blow's confirm as she walks out of it, so a move pressed a moment
+    // later still cuts in as it would have (each once per string, her own chain's next blow still at
+    // its link frame). Dropped, the press was locked out until the whole move's length had passed:
+    // a beat of nothing, mashing. 2026-12-03.)
+    if (!world.wrStep) world.recoverAt = null;
     world.lunge = null;
   }
   // Endless Fox-Fire's barrage doesn't root her: she walks slowly through it (and can jump into the
   // air barrage). Its finisher roots her as any move does.
   const streaming = basicHeld && Boolean(world.barrage) && world.recoverKind === 'basic' && !world.pose?.fin;
-  const rooted = !streaming && (world.attackTimer > 0.15 || world.lockTimer > 0 || attackHeld) && world.body.onGround;
+  const rooted = !streaming && !jumpCancel && !dodging(world) && (world.attackTimer > 0.15 || world.lockTimer > 0 || attackHeld) && world.body.onGround;
   // Riding (world/mount.js): H gets on and off; an attack or a skill hops you off and goes off at
   // once; fishing, gathering and crafting put the mount away.
   if (pressed.has('KeyH')) toggleMount(world);
@@ -986,6 +1033,7 @@ export function updateWorld(world, dt, input) {
   const wasX = world.body.x;
   // (In the air already before this step: a fresh Jump there is a thief's flutter jump.)
   const aloft = !world.body.onGround && !world.body.rope;
+  const faced = world.body.facing;
   // Riding: the mount's own trick.
   const ride = rideStep(world, bodyIntent, pressed, dt);
   if (iced) {
@@ -996,9 +1044,11 @@ export function updateWorld(world, dt, input) {
     // with their groups.)
     // (drowsy from a boss's yawn: slow for a while, world/nightquill.js)
     const feet = (JOBS[char.job]?.family === 'thief' ? THIEF_FEET : 1) * (world.body.drowsyUntil > world.now ? 0.55 : 1);
-    stepBody(world.body, world.map, bodyIntent, dt, { ...world.stats, speed: world.stats.speed * feet, wade: WADE, ...(streaming ? { speed: world.stats.speed * BARRAGE_WALK * feet } : null), ...(ride ?? null), rider: true });
+    stepBody(world.body, world.map, bodyIntent, dt, { ...world.stats, speed: world.stats.speed * feet, wade: WADE, ...(streaming ? { speed: world.stats.speed * BARRAGE_WALK * feet } : null), ...(ride ?? null), rider: true, momentum: true, ...(world.body.fastFall ? { fall: FAST_FALL.max } : null) });
   }
-  if (aloft && !world.riding && !rooted && (pressed.has('Space') || pressed.has('AltLeft') || pressed.has('AltRight'))) flutterJump(world, intent);
+  // Short hops and fast falls, the facing held in the air, fresh taps forward (world/feel.js).
+  if (!world.riding) airFeel(world, intent, pressed, aloft, faced);
+  if (aloft && world.coyoteAt !== world.now && !world.riding && !rooted && (pressed.has('Space') || pressed.has('AltLeft') || pressed.has('AltRight')) && !enemyStep(world)) flutterJump(world, intent);
   rideAfter(world);
   world.stillTime = Math.abs(world.body.x - wasX) < 0.01 && world.body.onGround ? world.stillTime + dt : 0;
   // What the controls ask for (attacks read Up for a launcher), and how long you've been running
@@ -1008,20 +1058,33 @@ export function updateWorld(world, dt, input) {
   const running = (intent.left || intent.right) && world.body.onGround && !acting;
   world.runFor = running && Math.abs(world.body.x - wasX) > 0.5 ? (world.runFor ?? 0) + dt : running && attackHeld ? world.runFor ?? 0 : 0;
 
-  if (!world.body.rope) {
+  // Grabs (world/grab.js): C grabs or throws; Z while holding one knees it.
+  const grabbing = pressed.has('KeyC') && !world.decorating && grabPress(world, intent);
+  if (world.grab && attackKeys.some((k) => pressed.has(k))) grabPummel(world);
+  if (!world.body.rope && !world.grab && !grabbing) {
     // Attacks fire on a fresh press too, so a tap shorter than a frame still counts.
     // A tap during a swing is remembered for a moment, so combos chain on time.
-    if (attackKeys.some((k) => pressed.has(k))) world.attackBuffer = world.now + 0.3;
+    // (It keeps the direction it was pressed with, so a launcher or a thrust tapped mid-swing is
+    // still that move when it goes off, even with the arrow already let go.)
+    if (attackKeys.some((k) => pressed.has(k))) {
+      world.attackBuffer = world.now + 0.3;
+      world.attackAim = { up: intent.up, down: intent.down, left: intent.left, right: intent.right };
+    }
     // (swinging away in a town: whoever is close steps back, world/townlife/brain.js)
     if (world.town && world.map.isTown && attackKeys.some((k) => pressed.has(k))) townYouDid(world, 'swing');
     if (basicHeld || world.attackBuffer > world.now) {
       faceHeld(null);
-      if (cast(world, null).ok) world.attackBuffer = 0;
+      const aim = world.attackBuffer > world.now ? world.attackAim : null;
+      if (aim && !intent.up && !intent.down && !intent.left && !intent.right) world.intent = { ...intent, ...aim };
+      else if (aim && !intent.up && !intent.down) world.intent = { ...intent, up: aim.up, down: aim.down };
+      const ok = cast(world, null).ok;
+      world.intent = intent;
+      if (ok) world.attackBuffer = 0;
     }
     // Letting go ends an Endless Fox-Fire barrage (with its finisher, if held long enough).
     if (world.barrage && !basicHeld) barrageRelease(world);
     const buffered = world.skillBuffer;
-    if (buffered && buffered.until > world.now && world.attackTimer <= 0 && world.lockTimer <= 0) useHotkey(world, buffered.binding, false);
+    if (buffered && buffered.until > world.now && ((world.attackTimer <= 0 && world.lockTimer <= 0) || (world.recoverAt != null && world.now >= world.recoverAt))) useHotkey(world, buffered.binding, false);
     world.heldSince ??= {};
     for (const [code, binding] of Object.entries(char.hotkeys)) {
       if (!binding) continue;
@@ -1044,6 +1107,7 @@ export function updateWorld(world, dt, input) {
 
   // ----- Melee strikes landing, then queued hits -----
   tickMelee(world, dt);
+  tickGrab(world, dt);
   tickLater(world);
   const due = world.pending.filter((h) => h.at <= world.now);
   world.pending = world.pending.filter((h) => h.at > world.now);
@@ -1054,6 +1118,14 @@ export function updateWorld(world, dt, input) {
   for (const h of due) {
     const m = h.mob;
     if (m.hp <= 0) continue;
+    // (A duel's fighter who's dodged since the blow was aimed (a shot in flight): it passes through
+    // her, world/duel.js.)
+    if (m.duel && m.ghost) {
+      m.ghostHit = m.duel.world.now;
+      continue;
+    }
+    // (Or one who's put her guard up since: it stops on her bubble, world/guard.js.)
+    if (m.duel && !h.miss && !h.guardChecked && guardBlow(world, h, m)) continue;
     if (focus && m !== focus && !h.party) h.damage = Math.max(1, Math.round(h.damage * spread));
     // (What you're fighting: your party focuses it, world/botfight.js.)
     if (!h.party && !h.miss) world.youHit = { mob: m, at: world.now };
@@ -1078,7 +1150,12 @@ export function updateWorld(world, dt, input) {
     // Your own hits keep the hit counter going (see HITS_WINDOW).
     if (!h.party) {
       world.hits = world.now - (world.hitsAt ?? -9) <= HITS_WINDOW ? (world.hits ?? 0) + 1 : 1;
+      // (A blow after a gap starts a new combo, from the move that landed it: each Warrior skill once a
+      // combo, world/melee.js wrSkillBlock.)
+      if (world.now - (world.hitsAt ?? -9) > SKILL_GAP) world.comboSince = Math.min(world.now, world.moveAt ?? world.now);
       world.hitsAt = world.now;
+      // (A shot of the move she's in that lands confirms it, as a blow does: world/melee.js land.)
+      if (h.serial != null && h.serial === world.stepSerial) world.confirmStep = h.serial;
       if (h.gauge) addAim(world, h.gauge, m, h.el);
       // (Spring Tide: the Tidecaller's basic shots drop healing on the party.)
       if (h.basic) springDrop(world);
@@ -1093,7 +1170,7 @@ export function updateWorld(world, dt, input) {
       // (The Phoenix's Smoulder: a bolt stuck in it, bursting a moment later.)
       if (h.smoulder) stickSmoulder(world, m, h);
     }
-    if (!hasTide(world.char) && !hasDepth(world.char) && !hasMoon(world.char) && !hasVolt(world.char) && !hasGale(world.char) && !hasBulwark(world.char) && !hasMoth(world.char) && !hasUmbra(world.char) && !hasSpool(world.char) && !sunLine(world.char)) world.fx.push({ kind: 'spark', via: h.via, weapon: world.stats.weaponType, path: hasVolt(world.char) ? 'thunder' : null, dir: world.body.facing, x: m.x, y: m.y - (m.air ?? 0) - m.def.h / 2, t: 0, dur: h.big ? 0.32 : 0.25, crit: h.crit || h.big, seed: Math.random() });
+    if (!isWarrior(world.char) && !hasTide(world.char) && !hasDepth(world.char) && !hasMoon(world.char) && !hasVolt(world.char) && !hasGale(world.char) && !hasBulwark(world.char) && !hasMoth(world.char) && !hasUmbra(world.char) && !hasSpool(world.char) && !sunLine(world.char)) world.fx.push({ kind: 'spark', via: h.via, weapon: world.stats.weaponType, path: hasVolt(world.char) ? 'thunder' : null, dir: world.body.facing, x: m.x, y: m.y - (m.air ?? 0) - m.def.h / 2, t: 0, dur: h.big ? 0.32 : 0.25, crit: h.crit || h.big, seed: Math.random() });
     world.juice.push({ type: 'hit', x: m.x, y: m.y - m.def.h / 2, crit: h.crit, big: h.big, party: Boolean(h.party), element: h.party ? null : h.element ?? weaponElement(char), dir: Math.sign(m.x - h.fromX) || 1, via: h.via, school: h.school, weapon: h.weapon, mob: m.def.id, boss: Boolean(m.def.boss) });
     // Endgame weapons add an elemental impact on every hit.
     const element = h.party ? null : h.element ?? weaponElement(char);
@@ -1108,7 +1185,10 @@ export function updateWorld(world, dt, input) {
     if (h.shake) world.juice.push({ type: 'shake', mag: h.shake, dur: 0.2 });
     // Online, a monster another player's game runs takes the real hit there.
     world.net?.hit(world, m, h);
-    if (hitMob(m, h.damage, h.fromX, world.now, { knock: h.knock ?? 90, launch: h.launch ?? 0 })) {
+    // (In a duel the last blow decides how she comes down: an ender, a slam, a sweep or a knockdown
+    // blow lays her flat; anything else and she flips back onto her feet, world/mobs.js tickAir.)
+    if (m.duel) m.flat = Boolean(h.big || h.spike || h.down || h.trip);
+    if (hitMob(m, h.damage, h.fromX, world.now, { knock: h.knock ?? 90, launch: h.launch ?? 0, spike: h.spike, hold: h.hold, hs: h.hs, chain: !h.nochain })) {
       // Their own kill: it falls, and nothing comes to you.
       if (h.stranger) {
         m.credited = true;
@@ -1121,6 +1201,26 @@ export function updateWorld(world, dt, input) {
       continue;
     }
     teamLanded(world, m, h);
+    // Sent flying hard by her own blow: it bowls over whatever it runs into (world/grab.js).
+    // (Not a crumpling blow: that one leaves it reeling on its feet.)
+    if (!h.party && !h.stranger && !m.bowl && !h.crumple) sendFlying(world, m, h.bowledBy);
+    // A crumpling blow (`crumple`): it sinks reeling where it stands (world/mobs.js).
+    if (h.crumple && !m.def.boss && !m.held) m.crumpleT = Math.max(m.crumpleT ?? 0, h.crumple);
+    // Tripped (the low sweep): knocked flat where it stands, in front of her (world/mobs.js KNOCKDOWN).
+    if (h.trip && !m.def.boss && !m.held && !(m.air > 0) && !m.def.fly) {
+      m.downT = KNOCKDOWN.time;
+      m.fallDir = Math.sign(m.x - h.fromX) || 1;
+      m.knockVx = 0;
+    }
+    // A knockdown ender (`down`: px it slides off along the floor): flat on its back a short step
+    // away, where a hit on the floor pops it back up once (world/mobs.js KNOCKDOWN).
+    if (h.down && !m.def.boss && !m.held && !(m.air > 0) && !m.def.fly) {
+      m.downT = KNOCKDOWN.time;
+      m.fallDir = Math.sign(m.x - h.fromX) || 1;
+      // (Sliding to a stop: 0.8 of its speed kept a frame, so it covers speed / 12 px.)
+      m.knockVx = m.fallDir * h.down * 12;
+      m.bowl = null;
+    }
     // Ice freezes and stuns daze monsters in place (bosses shrug them off twice as fast);
     // venom and bleeding keep biting every second.
     const hold = h.freeze || h.stun || h.pin || h.sleep;
@@ -1176,28 +1276,70 @@ export function updateWorld(world, dt, input) {
   // (monsters on a floor give each other room: world/mobs.js keepApart)
   if (!world.dungeon && !mirrored) keepApart(world.mobs, world.now);
   if (!world.dungeon) for (const m of world.mobs) {
+    // (A duel's stand-in for the other fighter only reels from blows: world/duel.js.)
+    if (m.duel) {
+      tickStandIn(m, dt, world.now);
+      // (Slammed into the arena's edge, she bounces off it: a ring where she struck it, a freeze
+      // like a solid blow's and a small jolt. The combat remake from the pro footage, 2026-12-03.)
+      if ((m.wallHit ?? 0) !== (m.wallSeen ?? 0)) {
+        m.wallSeen = m.wallHit;
+        const left = m.x < world.map.width / 2;
+        world.hitstop = Math.max(world.hitstop, 6 / 60);
+        world.juice.push({ type: 'shake', mag: 2, dur: 0.16 });
+        world.fx.push({ kind: 'wallring', x: left ? (m.x1 ?? m.x) - 12 : (m.x2 ?? m.x) + 12, y: m.y - (m.air ?? 0) - 24, dir: left ? 1 : -1, side: world.duel && world === world.duel.a ? 0 : 1, t: 0, dur: 0.5, seed: Math.random() });
+      }
+      continue;
+    }
     // (A monster another player hunting here just hit goes after them, not you.)
     const foe = m.foe && world.now < m.foeUntil && !m.def.boss ? m.foe : null;
-    const event = mirrored ? world.net.step(m, dt) : updateMob(m, foe ?? (world.net ? world.net.target(world, m) : world.body), dt, world.now);
+    const mdt = dt * mobRate(world);
+    const event = mirrored ? world.net.step(m, mdt) : updateMob(m, foe ?? (world.net ? world.net.target(world, m) : world.body), mdt, world.now);
+    // Thrown into a wall, it bounced off it: a thud, dust off the wall.
+    if ((m.wallHit ?? 0) !== (m.wallSeen ?? 0)) {
+      m.wallSeen = m.wallHit;
+      // (Back off the wall it comes, bowling over anything on its way, the ones it hit going in too.)
+      m.bowl = null;
+      sendFlying(world, m);
+      m.shakeT = Math.max(m.shakeT ?? 0, 0.14);
+      world.hitstop = Math.max(world.hitstop, 0.05);
+      world.juice.push({ type: 'shake', mag: 2, dur: 0.18 });
+      world.fx.push({ kind: 'wrdust', x: m.x, y: m.y - (m.air ?? 0) - (m.def.h ?? 30) / 2, r: 70, t: 0, dur: 0.4 });
+    }
+    // Spiked into the floor: it bounces and the view jolts (world/mobs.js tickAir). (No dust cloud:
+    // the player had the ground smash effects taken out, 2026-12-03.)
+    if (m.splatAt != null && m.splatSeen !== m.splatAt) {
+      m.splatSeen = m.splatAt;
+      world.juice.push({ type: 'shake', mag: 3, dur: 0.2 });
+    }
     if (event === 'slam') {
       m.attackAt = world.now;
       world.fx.push({ kind: 'slam', x: m.x, y: m.def.fly ? m.spawn.y : m.y, t: 0, dur: 0.6, range: m.def.special.range });
       world.juice.push({ type: 'shake', mag: 6, dur: 0.5 }, { type: 'slam', x: m.x, y: m.y, range: m.def.special.range, mob: true });
       // It hits anyone standing on its floor near it (a flyer's floor is the one it hovers over).
       const onFloor = world.body.onGround && Math.abs(world.body.y - (m.def.fly ? m.spawn.y : m.y)) < 8;
-      if (onFloor && Math.abs(world.body.x - m.x) < m.def.special.range && !world.dead) {
+      if (onFloor && Math.abs(world.body.x - m.x) < m.def.special.range && !world.dead && perfectWindow(world)) justDodge(world, m);
+      else if (onFloor && Math.abs(world.body.x - m.x) < m.def.special.range && !world.dead && !dodging(world)) {
         hurtPlayer(world, m.def.special.damage, m.x);
         m.gloatAt = world.now;
       }
     }
     // (A napping monster is harmless: world/habits.js.)
-    if (m.hp <= 0 || world.dead || world.invuln > 0 || m.frozenUntil > world.now || napping(m, world.now)) continue;
+    // A monster about to run into her as she dodges: the just dodge (world/feel.js).
+    // (Only a monster that would really have hit her: stirred up, awake, free, past its attack gap
+    // and coming at her. Dodging through one that's only standing there is no just dodge.)
+    if (m.hp > 0 && !world.dead && perfectWindow(world) && (m.def.aggro || world.now < m.aggroUntil) && !(m.frozenUntil > world.now) && !napping(m, world.now) && !lured(world.now, m) && world.now - (m.attackAt ?? -9) >= MOB_ATTACK_GAP && Math.sign(world.body.x - m.x) === Math.sign(m.heading ?? m.dir ?? 0) && overlaps(pbox, nearBox(mobBox(m)))) justDodge(world, m);
+    if (witchOn(world)) continue;
+    if (m.hp <= 0 || m.held || m.bowl || m.downT > 0 || m.crumpleT > 0 || world.dead || world.invuln > 0 || m.frozenUntil > world.now || napping(m, world.now)) continue;
     // (Talking to someone, or in a menu that holds your controls: a harmless monster wandering into
     // you doesn't hurt. One you've stirred up, or one that hunts, still does. A new hero once fainted
     // reading Kuro's practice quest among the Blossom Kits.)
     if (input?.locked && !m.def.aggro && !(world.now < m.aggroUntil)) continue;
-    if (world.now - (m.attackAt ?? -9) < MOB_ATTACK_GAP) continue;
-    if (!overlaps(pbox, mobBox(m))) continue;
+    // (Platform-fighter balance, 2026-12-02, the player: "balanced and fun". Reeling from a blow it
+    // can't hit back (hitstun); right after she swings at nothing close by, it can at once.)
+    if (m.stagger > 0 && !m.def.boss) continue;
+    const open = world.now - (world.whiffAt ?? -9) < WHIFF.open;
+    if (world.now - (m.attackAt ?? -9) < MOB_ATTACK_GAP * (open ? WHIFF.gap : 1)) continue;
+    if (!overlaps(pbox, open ? nearBox(mobBox(m)) : mobBox(m))) continue;
     // (Gathered under a Moonlure, gazing up at it, it pays her no mind.)
     if (lured(world.now, m)) continue;
     m.attackAt = world.now;

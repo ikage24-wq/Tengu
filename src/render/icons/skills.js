@@ -15,6 +15,8 @@ import { SKILLS } from '../../data/skills.js';
 const BG = {
   sakura: ['#ffc4dc', '#d94f8c'],
   stormbg: ['#8fb8ff', '#18226a'],
+  // The Warrior's own skills (2026-12-03): plain polished steel, pale silver down into slate.
+  steelbg: ['#eef4ff', '#4c5a86'],
   redbg: ['#ff9aa8', '#3a0a24'],
   royal: ['#8a78e0', '#1a1440'],
   indigo: ['#b8bcff', '#1e1a5e'],
@@ -271,6 +273,90 @@ function quickstep() {
   ];
 }
 
+// ---------- The Warrior's skills (2026-12-03): plain steel, like her moves ----------
+const STEEL = '#dfe8f8';
+const SLATE = '#2c3460';
+// A soft steel streak (speed lines, smears), inked thin.
+const steelLine = (pts, w = 0.5) => [S(tube(pts, w + 0.3, w + 0.3), SLATE), S(tube(pts, w, w * 0.6), '#ffffff')];
+// Rush: a blade held level low, driving in from the left, speed lines streaming behind it and a puff
+// of dust kicked up at the heel.
+function wrrush() {
+  const out = [...tile('steelbg', 'active'), ...aura(10.4, 9, 5.6, '#ffffff')];
+  for (const [y, x0] of [[5.4, 0.8], [8, 0.4], [12.6, 1.6]]) out.push(...steelLine([[x0, y], [x0 + 4.4, y]], 0.35));
+  out.push(...puffs([[2.6, 13.4, 1.4], [4.4, 13.8, 1]], '#e9e0f4'));
+  out.push(...sword([4.2, 10.2], [15, 8.4], { w: 2, gem: '#7fd8ff' }), ...spark(14.6, 8.4, 1.4));
+  return out;
+}
+// Rising Edge: the blade swept up from low to high, a rising smear behind it, sparks thrown up.
+function wrrising() {
+  const out = [...tile('steelbg', 'active'), ...aura(9, 6, 6, '#ffffff')];
+  out.push(...solid([...arcPts(3, 14, 12, 12, -78, -8, 14), ...arcPts(2.4, 14.6, 10.8, 10.8, -12, -74, 14)], mix(STEEL, '#9fb4e6', 0.3), { ink: SLATE, d: 0.35 }), S(arcPts(3, 14, 11.7, 11.7, -70, -14, 12).concat(arcPts(3, 14, 11.2, 11.2, -16, -68, 12)), '#ffffff'));
+  out.push(...sword([5, 14.4], [11.2, 1.6], { w: 2, gem: '#7fd8ff' }));
+  for (const [x, y] of [[13.4, 4.4], [12.6, 7.6]]) out.push(...steelLine([[x, y + 2.4], [x, y]], 0.3));
+  out.push(...spark(11.2, 1.8, 1.4));
+  return out;
+}
+// Whirlwind: a blade held flat, two rings of steel smear whirling round it.
+function wrwhirl() {
+  const out = [...tile('steelbg', 'active'), ...aura(8, 8.6, 6.4, '#ffffff')];
+  for (const [y, r, a0, a1] of [[10.6, 6.6, 200, 500], [7, 5.2, 20, 320]]) out.push(S(arcPts(8, y, r, r * 0.34, a0, a1, 24), SLATE), S(arcPts(8, y, r - 0.3, r * 0.3, a0 + 8, a1 - 8, 22), mix(STEEL, '#ffffff', 0.5)));
+  out.push(...sword([1.6, 9], [14.6, 8.4], { w: 1.8, gem: '#7fd8ff' }), ...spark(2.4, 4, 1.1), ...spark(13.6, 13, 1));
+  return out;
+}
+// Sword Wave: a crescent of steel flying ahead, the hilt that threw it just at the edge.
+function wrwave() {
+  const out = [...tile('steelbg', 'active'), ...aura(10, 8, 6, '#ffffff')];
+  for (const y of [5.2, 10.8]) out.push(...steelLine([[1.2, y], [5.6, y]], 0.3));
+  out.push(...solid([...arcPts(5.4, 8, 8.4, 6.6, -62, 62, 16), ...arcPts(1.8, 8, 9.4, 6.2, 54, -54, 16)], STEEL, { ink: SLATE, d: 0.4 }));
+  out.push(S(arcPts(5.4, 8, 8.2, 6.4, -48, 48, 12), '#ffffff'), ...spark(13.8, 8, 1.4));
+  return out;
+}
+// Crash Down: the blade driven point-down into the floor, cracks running out, dust and chips bouncing up.
+function wrcrash() {
+  const out = [...tile('steelbg', 'active'), ...aura(8, 11, 6.4, '#ffffff')];
+  out.push(S(rect(0, 13, 16, 3), mix(cur.deep, '#1c1230', 0.2)));
+  for (const pts of [[[8, 13.2], [5.6, 14], [3.4, 13.4], [1, 14.4]], [[8, 13.2], [10.6, 14.2], [12.4, 13.4], [15, 14.2]]]) out.push(S(tube(pts, 0.35, 0.2), SLATE));
+  out.push(...puffs([[3.4, 12, 1.5], [12.6, 12, 1.5]], '#e9e0f4'));
+  out.push(...sword([8, 2], [8, 13.6], { w: 2, gem: '#7fd8ff' }));
+  out.push(...steelLine([[4, 9], [3.2, 6.4]], 0.3), ...steelLine([[12, 9], [12.8, 6.4]], 0.3), ...spark(13.6, 3.4, 1.1));
+  return out;
+}
+
+// Crescent Rise: a great crescent of steel swept up over the top, the blade at its high end
+// pointing at the sky, sparks thrown up off it.
+function wrcrescent() {
+  const out = [...tile('steelbg', 'active'), ...aura(8, 8, 6.4, '#ffffff')];
+  out.push(...solid([...arcPts(8, 10.4, 6.8, 7.4, 24, -204, 22), ...arcPts(8, 10.8, 5, 5.6, -196, 16, 22)], mix(STEEL, '#9fb4e6', 0.3), { ink: SLATE, d: 0.35 }));
+  out.push(S(arcPts(8, 10.6, 6.1, 6.6, 6, -186, 20), '#ffffff'));
+  out.push(...sword([10.6, 14.6], [6.4, 1.8], { w: 2, gem: '#7fd8ff' }), ...spark(6.4, 2, 1.4), ...spark(13.4, 4.6, 0.9));
+  return out;
+}
+// Petal Flip: a loop over backwards, petals thrown off it, the blade cut up at its start.
+function wrpetal() {
+  const out = [...tile('steelbg', 'active'), ...aura(7.6, 8, 6, '#ffffff')];
+  out.push(S(tube(arcPts(7, 8.6, 4.8, 4.8, 70, -230, 18), 0.95, 0.35), SLATE), S(tube(arcPts(7, 8.6, 4.8, 4.8, 66, -224, 18), 0.6, 0.2), '#ffffff'));
+  out.push(...puffs([[2.2, 4.4, 0.9], [3.6, 13.2, 0.8], [12.2, 2.6, 0.75]], '#ffd6ea', { ink: '#a03a6a' }));
+  out.push(...sword([10.4, 14.4], [13.8, 3.6], { w: 1.8, gem: '#7fd8ff' }), ...spark(13.8, 3.6, 1.2));
+  return out;
+}
+// Guard Breaker: the blade brought straight down on a bubble, which bursts into pieces.
+function wrbreaker() {
+  const out = [...tile('steelbg', 'active'), ...aura(8, 10, 6.4, '#ffffff')];
+  for (const [a0, a1] of [[-60, 40], [70, 160], [190, 236]]) out.push(S(tube(arcPts(8, 10.6, 4.8, 4.6, a0, a1, 10), 0.75, 0.75), '#9fd6ff'), S(tube(arcPts(8, 10.6, 4.8, 4.6, a0 + 6, a1 - 6, 8), 0.3, 0.3), '#ffffff'));
+  for (const [x, y, k] of [[3, 4.6, 1], [13.2, 5.2, -1], [2.2, 9.4, 1], [13.8, 11, -1]]) out.push(...solid([[x, y], [x + 1.4 * k, y - 0.6], [x + 0.8 * k, y + 0.9]], '#bfe6ff', { ink: SLATE, d: 0.25 }));
+  out.push(...sword([8, 0.6], [8, 8.6], { w: 2.2, gem: '#7fd8ff' }), ...spark(8, 6.4, 1.6));
+  return out;
+}
+// Comet Dive: the blade driving down on a slant, point first, a comet's tail of steel streaming
+// back up behind it.
+function wrcomet() {
+  const out = [...tile('steelbg', 'active'), ...aura(10.6, 10.6, 5.6, '#ffffff')];
+  for (const [x, y] of [[1, 3.4], [3.2, 1.2], [1.4, 6.6]]) out.push(...steelLine([[x, y], [x + 3.6, y + 3.6]], 0.35));
+  out.push(...puffs([[5.4, 5.6, 1.3], [3.8, 4, 1]], '#e9e0f4'));
+  out.push(...sword([4.6, 4.6], [14, 14], { w: 2, gem: '#7fd8ff' }), ...spark(14, 14, 1.5));
+  return out;
+}
+
 // ---------- Thunderguard (the Warrior remade: storm blue, white-gold lightning) ----------
 const TGBLUE = '#4a78ff';
 const TGINK = '#18226a';
@@ -278,34 +364,6 @@ const TGGOLD = '#ffd84a';
 // A forked bolt from p0 to p1 through the tile: inked, banded, a white core.
 function stormBolt(pts, w = 1) {
   return [S(tube(pts, 1.7 * w, 1.7 * w), TGINK), S(tube(pts, 1.3 * w, 1.3 * w), TGBLUE), S(tube(pts, 0.9 * w, 0.9 * w), TGGOLD), S(tube(pts, 0.4 * w, 0.4 * w), '#ffffff')];
-}
-// Thunder Rush: a bolt tearing level across the tile, speed lines behind.
-function thunderrush() {
-  const out = [...tile('stormbg', 'active'), ...aura(10, 8, 6, TGGOLD)];
-  for (const y of [5.2, 10.6]) out.push(S(tube([[1, y], [7, y]], 0.25, 0.1), '#dceaff'));
-  out.push(...stormBolt([[1.2, 8.6], [5, 7.2], [7.4, 9], [11, 6.8], [14.6, 8]], 1.3), ...spark(14, 8, 1.6, TGGOLD));
-  return out;
-}
-// Storm Cleave: a great crescent of lightning.
-function stormcleave() {
-  const out = [...tile('stormbg', 'active'), ...aura(8, 8, 6.4, TGGOLD)];
-  out.push(...solid([...arcPts(6, 8, 7, 7, -70, 70, 14), ...arcPts(3.6, 8, 6.2, 6.4, 70, -70, 14)], TGBLUE, { ink: TGINK, d: 0.35 }));
-  out.push(S(arcPts(6, 8, 7, 7, -55, 55, 12), TGGOLD), ...stormBolt([[10.6, 4.4], [12.4, 3.2], [13.6, 4]], 0.8), ...stormBolt([[10.8, 11.8], [12.8, 12.6], [14, 11.6]], 0.8));
-  return out;
-}
-// Cyclone Edge: rings of storm light whirling round, bolts flung off.
-function cycloneedge() {
-  const out = [...tile('stormbg', 'active'), ...aura(8, 9, 6.4, TGGOLD)];
-  for (const [y, r] of [[12, 6], [9.4, 4.8], [7, 3.6]]) out.push(S(arcPts(8, y, r, r * 0.32, 200, 520, 22), TGINK), S(arcPts(8, y, r - 0.2, r * 0.3, 210, 500, 20), mix(TGBLUE, '#ffffff', 0.4)));
-  out.push(...stormBolt([[3, 8], [1.6, 5.4], [2.6, 3.6]], 0.7), ...stormBolt([[13, 7.6], [14.4, 5], [13.4, 3]], 0.7), ...spark(8, 4.2, 1.3, TGGOLD));
-  return out;
-}
-// Lightning Rod: a blade planted point-down, a bolt striking down beside it.
-function lightningrod() {
-  const out = [...tile('stormbg', 'active'), ...aura(10, 6, 6, TGGOLD)];
-  out.push(...sword([5.4, 14.6], [5.4, 4.6], { w: 1.8, gem: '#7fd8ff' }));
-  out.push(...stormBolt([[12.6, 0.8], [10.4, 5], [12.4, 7], [10.2, 12.8]], 1.2), ...spark(10.2, 13, 1.6, TGGOLD));
-  return out;
 }
 // Thunderclap: a blade slammed flat on the ground, a ring of thunder bursting out.
 function thunderclap() {
@@ -334,14 +392,6 @@ function stormbody() {
   const out = [...tile('stormbg', 'passive'), ...aura(8, 8, 6, TGGOLD)];
   out.push(...solid([[3.6, 4], [12.4, 4], [13.4, 8], [11.6, 13.6], [4.4, 13.6], [2.6, 8]], mix(TGBLUE, '#ffffff', 0.25), { ink: TGINK, d: 0.35 }));
   out.push(S(tube([[8, 4.6], [8, 13]], 0.25, 0.25), TGINK), ...stormBolt([[4.6, 7], [6.4, 8.6], [5.6, 10.4], [7.4, 12]], 0.6), ...stormBolt([[11.4, 7], [9.6, 8.6], [10.4, 10.4], [8.6, 12]], 0.6));
-  return out;
-}
-// Thunderfall: a storm cloud over a giant bolt crashing down, the ground splitting.
-function thunderfall() {
-  const out = [...tile('stormbg', 'active'), ...aura(8, 9, 7, TGGOLD, 1.2, 5)];
-  for (const [x, y, r] of [[4.4, 3.2, 2.4], [8, 2.4, 2.8], [11.6, 3.2, 2.4]]) out.push(S(oval(x, y, r + 0.4, r * 0.75 + 0.4, 0, 18), TGINK), S(oval(x, y, r, r * 0.75, 0, 18), '#7a88c0'));
-  out.push(...stormBolt([[8.4, 4.4], [6.6, 8], [9, 9.4], [7.4, 14.2]], 1.4));
-  out.push(...stormBolt([[7.4, 14.2], [3.4, 14.8]], 0.6), ...stormBolt([[7.4, 14.2], [12, 14.8]], 0.6), ...spark(7.4, 13.6, 1.8, TGGOLD));
   return out;
 }
 
@@ -1313,7 +1363,7 @@ function gmblessing() {
 
 const ART = {
   pebble, quickstep,
-  thunderrush, stormcleave, cycloneedge, lightningrod, thunderclap, staticguard, stormsteel, stormbody, thunderfall,
+  wrrush, wrrising, wrwhirl, wrwave, wrcrash, wrcrescent, wrpetal, wrbreaker, wrcomet, thunderclap, staticguard, stormsteel, stormbody,
   flashstep, thousandcuts, crimsonarc, afterimage, stormblade, redthunder,
   lightningcage, stormbarrier, magnetize, overcast, bedrock, fortress,
   gmsmite, gmhaste, gmblessing,

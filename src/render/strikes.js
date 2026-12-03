@@ -145,6 +145,12 @@ function arrow(ctx, x, y, a, len, c) {
 export function drawStrikeShot(ctx, f, x, y, dir, time) {
   const c = colors(f);
   switch (f.shot) {
+    case 'wrwave': {
+      // The Warrior's Sword Wave (tools/fx-art.js wrwave): it springs to full size as it leaves the
+      // blade, at chest height.
+      fxSprite(ctx, 'celwrwave', x, y, { t: f.t, flip: dir < 0, scale: 0.95 + 0.4 * Math.min(1, f.t / Math.max(0.01, f.dur * 0.25)) });
+      return true;
+    }
     case 'wave': {
       // A giant crescent of force: a bright edge, a soft body, and streaks peeling off behind.
       ctx.save();
