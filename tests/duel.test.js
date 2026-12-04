@@ -210,6 +210,25 @@ test('the brain punishes a slow blow it guarded: the swing comes out once her gu
   assert.ok(blocked >= 2 && punished >= blocked * 0.8, `guarded ${blocked}, punished ${punished}`);
 });
 
+// (2026-12-04, the player: "sometimes they stand and do nothing".)
+test('brain against brain, neither ever stands doing nothing for a second', () => {
+  const still = (w) => w.body.onGround && Math.abs(w.body.vx) < 8 && !w.pose && !w.guard && !w.dodge && !w.reel && !w.grab;
+  let longest = 0;
+  for (const seed of [3, 4, 5]) {
+    const d = createDuel(balanceChar('warrior', 50), balanceChar('warrior', 50), 'zz_duel_test');
+    const bs = [createBrain(d, 0, { seed: seed * 2 }), createBrain(d, 1, { seed: seed * 2 + 1 })];
+    const run = [0, 0];
+    for (let i = 0; i < 60 * 60 && d.phase !== 'over'; i++) {
+      tickDuel(d, TICK, think(bs[0], TICK), think(bs[1], TICK));
+      [d.a, d.b].forEach((w, k) => {
+        run[k] = d.phase === 'fight' && still(w) ? run[k] + 1 : 0;
+        longest = Math.max(longest, run[k]);
+      });
+    }
+  }
+  assert.ok(longest < 60, `stood still ${longest} frames`);
+});
+
 // (The player's pick, 2026-12-03: the double jump.)
 test('in a duel she can jump once more in the air, once per jump, given back by the floor', () => {
   const d = duel();

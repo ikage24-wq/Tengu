@@ -340,7 +340,7 @@ export function think(b, dt) {
     // (Seen to land: from the frame it did, counted in frames as she sees them, hitlag too.)
     if (r.cur != null && r.seenAt == null && me.confirmStep === r.cur) r.seenAt = b.frame;
     const landed = r.seenAt != null && b.frame - r.seenAt >= Math.round(b.react * 0.6);
-    const missed = r.cur != null && r.seenAt == null && me.stepSerial === r.cur && me.recoverAt != null && me.now > me.recoverAt + 0.05;
+    const missed = r.cur != null && r.seenAt == null && ((me.stepSerial === r.cur && me.recoverAt != null && me.now > me.recoverAt + 0.05) || missedOver(b));
     // (After a jump, the air blow goes straight away, or after `w` frames, rising after the one
     // she launched.) (A full jump: Space held on a while after the press, or it's a short hop.)
     const blind = r.afterJump && waited >= (step?.w ?? 3) * TICK;
@@ -783,7 +783,19 @@ function spacing(b, held, dist, toward, arrow, engage = false) {
   }
   if (dist > b.footWant + 8) held.add(arrow(toward));
   else if (dist < b.footWant - 8) held.add(arrow(-toward));
+  else {
+    // (At her distance: never a dead stop, a little shuffle in and out at the edge of reach, as
+    // footsies are played. 2026-12-04, the player: "sometimes they stand and do nothing".)
+    if (b.shuffleAt == null || b.frame >= b.shuffleAt) {
+      b.shuffle = b.rng() < 0.5 ? 1 : -1;
+      b.shuffleFor = b.frame + SHUFFLE.step[0] + Math.floor(b.rng() * (SHUFFLE.step[1] - SHUFFLE.step[0]));
+      b.shuffleAt = b.shuffleFor + SHUFFLE.rest[0] + Math.floor(b.rng() * (SHUFFLE.rest[1] - SHUFFLE.rest[0]));
+    }
+    if (b.frame < b.shuffleFor) held.add(arrow(b.shuffle * toward));
+  }
 }
+// Footsies' shuffle at her spacing: steps of `step` frames, rests of `rest` between.
+const SHUFFLE = { step: [5, 10], rest: [4, 14] };
 
 function neutral(b, choice, dist, toward, held, v) {
   const T = toward;
@@ -897,6 +909,15 @@ export function startLearned(b, opener, { jump = false } = {}) {
   return true;
 }
 // One tick of a learned combo: true while it's going (its keys are in `held` / `pressed`).
+// Her own move over, on the floor, nothing caught, for half a reaction: a whiff or a guarded blow
+// seen for what it is.
+function missedOver(b) {
+  const { me } = b;
+  const over = !me.pose && !(me.attackTimer > 0) && me.body.onGround;
+  b.overFor = over ? (b.overFor ?? 0) + 1 : 0;
+  return b.overFor > Math.round(b.react * 0.5);
+}
+
 function runLearned(b, held, pressed) {
   const { me, foe } = b;
   const r = b.lroute;
@@ -927,13 +948,19 @@ function runLearned(b, held, pressed) {
   if (r.state === 'delay') {
     // (After the jump onto her head: off it first (world/duel.js footstool), then the rest.)
     if (r.opener === 'stool' && r.i === 1 && !r.stooled) {
-      if (foe.stooledAt == null || foe.stooledAt < r.since) return b.frame - r.at < 80 ? true : stop();
+      if (foe.stooledAt == null || foe.stooledAt < r.since) return b.frame - r.at < 80 && !(me.body.onGround && b.frame - r.at > 12) ? true : stop();
       r.stooled = true;
       r.at = b.frame;
     }
     // (The press that follows the opening blow waits to see it land, and a reaction after.)
     if (r.i === r.confirmAt && !r.confirmed) {
-      if (r.hitSeen == null) return b.frame - r.at < 70 ? true : stop();
+      // (Missed or guarded: once her move's over on the floor with nothing caught, seen a short
+      // reaction after, dropped. 2026-12-04, the player: "sometimes they stand and do nothing":
+      // she stood waiting up to 70 frames for a hit that never came.)
+      if (r.hitSeen == null) {
+        if (missedOver(b)) return stop();
+        return b.frame - r.at < 70 ? true : stop();
+      }
       if (r.confirmFrom == null) r.confirmFrom = Math.max(r.hitSeen, r.at) + CONFIRM + Math.floor(b.rng() * (SLOP + 1));
       if (b.frame < r.confirmFrom) return true;
       r.confirmed = true;

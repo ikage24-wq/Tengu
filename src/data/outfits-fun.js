@@ -22,7 +22,7 @@ export const FUN_LOOKS = [
   // Full-body costumes.
   { key: 'banana', name: 'Banana Suit', slot: 'top', style: 'funny', cash: 2200, color: '#ffe066', colors: false, covers: hood },
   { key: 'chicken', name: 'Chicken Suit', slot: 'top', style: 'funny', cash: 2400, color: '#ffffff', colors: false, covers: ['bottom', 'hat', 'shoes'] },
-  { key: 'shark', name: 'Shark Onesie', slot: 'top', style: 'funny', cash: 2200, color: '#7aa6d6', covers: hood },
+  { key: 'shark', name: 'Shark Onesie', slot: 'top', style: 'funny', cash: 2200, color: '#7aa6d6', covers: [...hood, 'shoes'] },
   { key: 'dino', name: 'Dino Onesie', slot: 'top', style: 'funny', cash: 2200, color: '#7fd17a', covers: hood },
   { key: 'frog', name: 'Frog Onesie', slot: 'top', style: 'funny', cash: 2200, color: '#86d46a', covers: ['bottom', 'hat', 'shoes'] },
   { key: 'cow', name: 'Cow Onesie', slot: 'top', style: 'funny', cash: 2000, color: '#ffffff', colors: false, covers: hood },

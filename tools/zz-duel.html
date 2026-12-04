@@ -78,6 +78,11 @@ const fighters = () => {
   const b = balanceChar('warrior', 50);
   b.name = 'Saffron';
   b.appearance = { hair: 'ponytail', hairColor: '#d8955c', eyeColor: '#6f8cf0', outfitColor: '#a9cdf2', skinTone: '#fde6d6' };
+  // (Their onesies, 2026-12-04, the player: "give them a cute onesie frog and whatever": Wren
+  // the frog, Saffron the shark in her own sky blue. The Cash shop's fun line, every piece of it.)
+  const onesie = (c, key, slots) => { c.outfit = Object.fromEntries(slots.map((s) => [s, { id: `cash_fun_${key}_${s}` }])); };
+  onesie(a, 'frog', ['top', 'bottom', 'hat', 'shoes']);
+  onesie(b, 'shark', ['top', 'bottom', 'hat', 'shoes']);
   return [a, b];
 };
 

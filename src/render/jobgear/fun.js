@@ -307,6 +307,17 @@ const D = {
       torso(p.main), E(MID + 0.4, 32, 4, 4.4, '#f3f6fb'), ...[19.6, 20.6].map((x) => F(R(x, 28.6, 0.6, 2.6, p.dark))),
     ],
     legs: (p) => ({ top: p.main, low: p.main, pad: null }),
+    // (Shark slippers, 2026-12-04: her own shoes poked out under it.) A round blue slipper with a
+    // white belly underneath, a little fin leaning back off the top and a button eye at the toe.
+    shoe: (p, k) => {
+      const d = outward(k);
+      return [
+        k.poly([[-1.4 * d, -1.4], [0.4 * d, -1.6], [-0.6 * d, -4.4], [-1.6 * d, -4.2], [-2.2 * d, -2.4]], k.tint(p.main)),
+        k.poly(oval(d * 1.2, 0.8, 5.2, 3, 16), k.tint(p.main)),
+        k.poly(oval(d * 1.6, 2.5, 4.4, 1.2, 12), k.tint('#f3f6fb')),
+        k.dot(d * 4.1, 0.1, 0.6, INK),
+      ];
+    },
   },
 
   // A dino onesie: spikes over the hood, eyes on top, little teeth, a belly, and a spiky tail.
