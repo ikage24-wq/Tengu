@@ -149,7 +149,11 @@ function jobPath(level, rng) {
     pick(['tempest', 'stormwall'], rng);
     return [first];
   }
-  if (first === 'tidemage' && level >= 30) return [first, pick(['maelstrom', 'tidecaller'], rng)];
+  // (The Mage's paths are retired for now too, 2026-12-04.)
+  if (first === 'tidemage' && level >= 30) {
+    pick(['maelstrom', 'tidecaller'], rng);
+    return [first];
+  }
   if (first === 'moonmoth' && level >= 30) return [first, pick(['eclipse', 'silkweaver'], rng)];
   if (first === 'sunfeather' && level >= 30) return [first, pick(['phoenix', 'songbird'], rng)];
   return [first];

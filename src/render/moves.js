@@ -19,6 +19,7 @@ import { SPLIT } from '../data/split.js';
 import { SHOUT } from '../data/shout.js';
 import { BOOMER } from '../data/boomer.js';
 import { LEAP } from '../data/leap.js';
+import { METEOR as MG_METEOR } from '../data/meteor.js';
 import { SOCIAL_MOVES, SOCIAL_MIN } from './social-moves.js';
 import { EMOTE_MOVES, EMOTE_MIN } from './emote-moves.js';
 import { VILLAIN_MOVES, VILLAIN_MIN } from './villain-moves.js';
@@ -1953,6 +1954,64 @@ export const MOVES = {
         r.cape = Math.round(4 * up - 7 * step * (1 - out) * Math.max(0, ring) + 5 * stumble);
         if (e >= S.yank + 0.2 && rest < 0.92) {
           // (Phew. A sheepish grin.)
+          r.eyes = 'happy';
+          r.mouth = 'cat';
+        }
+      },
+    };
+  },
+  // ---------- The Mage (2026-12-04, from scratch) ----------
+  // Meteor Bonk (the player picked a "Big dramatic summon"): she gathers the giant staff in to her
+  // chest in both hands, eyes shut; rises up onto her toes and lifts it high overhead, arched back,
+  // hair and robes billowing up in the heat while the ring of fire opens in the sky, holding it
+  // there trembling; then snaps it down in one hand to point at the spot (GO!), flinches with her
+  // eyes squeezed shut at the BOOM, and settles with a smug little grin, the staff back on her
+  // shoulder. (The staff: 0 points straight up, 90 level ahead, -46 its rest over her shoulder.)
+  mgsummon(p, dur = MG_METEOR.dur) {
+    const e = p * dur;
+    const M = MG_METEOR;
+    // (Held on: the clock stretches at the top, everything after the raise comes `hold` later.)
+    const hold = Math.max(0, dur - M.dur);
+    const T = (s) => (s <= M.raise ? s : s + hold);
+    const k = (s) => T(s) / dur;
+    const gather = soft(seg(e, 0, M.gather));
+    const rise = soft(seg(e, M.gather, M.raise));
+    const point = ease(seg(e, T(M.point - 0.07), T(M.point)));
+    const up = rise * (1 - point);
+    // (How far into the hold: she trembles harder, floats higher and the robes whip wilder.)
+    const strain = hold > 0 ? seg(e, M.raise, M.raise + hold) * (1 - point) : 0;
+    const held = seg(e, M.raise, T(M.point - 0.07)) > 0 && point < 1 ? 1 : 0;
+    const shake = held * Math.sin(e * 70) * (0.5 + 0.5 * seg(e, M.raise, T(M.point - 0.07)) + 1.2 * strain);
+    const flinch = bump(e, T(M.land) - 0.02, T(M.land) + 0.3);
+    const rest = soft(seg(e, T(M.land) + 0.22, dur));
+    const reach = point * (1 - rest);
+    const weapon = keyed(p, [[0, -46], [k(M.gather), 8], [k(M.raise), -4], [k(M.point - 0.07), -8], [k(M.point), 64, cutE], [k(M.point + 0.06), 70, ease], [k(M.land + 0.22), 60], [1, -46]]) + 2 * shake;
+    const arm = keyed(p, [[0, 30], [k(M.gather), 74], [k(M.raise), 172], [k(M.point - 0.07), 176], [k(M.point), 118, cutE], [k(M.land + 0.22), 112], [1, 30]]) + 1.5 * shake;
+    const w = e * (11 + 6 * strain);
+    return {
+      face: e < M.gather + 0.06 ? { closed: [true, true], mouth: 'pout', brows: [[-0.3, 0.6], [-0.3, 0.6]] }
+        : e < T(M.point - 0.07) ? (strain > 0.15 ? { closed: [true, true], mouth: 'grit', brows: [[-0.3, 0.9], [-0.3, 0.9]] } : { lid: 0.1, mouth: 'yell', brows: [[-0.2, 0.8], [-0.2, 0.8]] })
+          : e < T(M.land) - 0.02 ? { lid: 0.3, cross: 0.2, mouth: 'tongue', brows: [[-0.1, 0.6], [-0.1, 0.6]] }
+            : e < T(M.land) + 0.24 ? { closed: [true, true], mouth: 'grit', brows: [[0.4, 0.6], [0.4, 0.6]] }
+              : undefined,
+      weapon, arm,
+      // (Up on her toes, floating a little off them at the top, bobbing as she holds it.)
+      lift: q((7 + 5 * strain) * up + 1.2 * up * Math.sin(e * 9) + 2.5 * flinch),
+      lunge: -1.5 * gather * (1 - rise) + 5 * reach,
+      tilt: 0.04 * gather * (1 - rise) - 0.12 * up + 0.06 * reach - 0.05 * flinch,
+      squash: 0.08 * gather * (1 - rise) - 0.06 * bump(e, M.gather, M.raise) - 0.06 * flinch + 0.06 * bump(e, T(M.land) + 0.2, T(M.land) + 0.44),
+      trail: point > 0 && point < 1,
+      rig: (r) => {
+        r.squat = q(2.2 * gather * (1 - rise) + 1.6 * bump(e, T(M.land) + 0.2, T(M.land) + 0.44));
+        danceLegs(r, [gather * (1 - rise), [1.6, 0, 6], [-1.8, 0, -6]], [up, [1.2, -2.6, 8], [-1.2, -2.2, -10]], [reach, [2.6, 0, 6], [-2.4, 0, -8]]);
+        if (up > 0.6) r.air = true;
+        // (Her robes and hair billow up in the rising heat, rippling, while she holds it up.)
+        r.hairLift = up > 0.3 ? -1 : point > 0.3 && point < 0.95 ? 1 : 0;
+        r.hairWave = up > 0.3 || flinch > 0.4 ? 1 : 0;
+        r.cape = Math.round(up * (5 + 3 * strain + 3 * Math.sin(w)) - 3 * reach * (1 - flinch) + 4 * flinch);
+        // (The free hand flung back for balance as she points; up on the staff with the other till then.)
+        r.backArm = [q(-4 * reach - 2 * flinch), q(-3 * reach + 2 * flinch)];
+        if (e >= T(M.land) + 0.26 && rest < 0.9) {
           r.eyes = 'happy';
           r.mouth = 'cat';
         }
@@ -9159,7 +9218,7 @@ for (const kind of WR_LOOSE) {
 // stretch and squash as it settles, and after the last blow rocks back a
 // touch past upright before standing. Their own coils, steps and lunges are as drawn. (Not the plunge
 // and the landings: no blow of their own to time it on; not Crash Down: its blow lands with her.)
-export const SQUASH_HAND = new Set(['wrwhirl2', 'wrbull', 'wrbullfling', 'wrbullbonk', 'wrsplit', 'wrshout', 'wrthrow', 'wrcatch', 'wrcatchbonk', 'wrleap', 'wrleapfall', 'wrleapland', 'wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak']);
+export const SQUASH_HAND = new Set(['mgsummon', 'wrwhirl2', 'wrbull', 'wrbullfling', 'wrbullbonk', 'wrsplit', 'wrshout', 'wrthrow', 'wrcatch', 'wrcatchbonk', 'wrleap', 'wrleapfall', 'wrleapland', 'wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak']);
 // (Squishier and bouncier 2026-12-04, the player: "i like the squish and bouncy animations and make
 // it extremely fluid": was coil -0.05, hit 0.075, mid 0.05, back -0.025, again 0.01, rock -0.035, and
 // one bounce less.)
@@ -10017,6 +10076,12 @@ const JOINTS = {
   wrthrow: (mv, p) => onJoints(mv, p, { both: 0, from: BOOMER.coil / BOOMER.dur, hit: BOOMER.release / BOOMER.dur, lean: 1 }),
   // (Earthsplitter: both hands from the crouch, up, down and through every tug; one let go as it pops out.)
   wrsplit: (mv, p) => onJoints(mv, p, { both: soft(seg(p, 0.01, (SPLIT.dip + 0.06) / SPLIT.dur)) * (1 - soft(seg(p, (SPLIT.yank + 0.03) / SPLIT.dur, (SPLIT.yank + 0.1) / SPLIT.dur))), from: (SPLIT.chop - 0.06) / SPLIT.dur, hit: SPLIT.chop / SPLIT.dur, lean: 0.8 }),
+  // (Meteor Bonk: both hands on the giant staff to gather it and lift it high; one as she points.)
+  mgsummon: (mv, p, dur = MG_METEOR.dur) => {
+    const M = MG_METEOR;
+    const T = (s) => (s <= M.raise ? s : s + Math.max(0, dur - M.dur)) / dur;
+    return onJoints(mv, p, { both: soft(seg(p, 0, T(M.gather))) * (1 - soft(seg(p, T(M.point - 0.08), T(M.point - 0.03)))), from: T(M.point - 0.07), hit: T(M.point), lean: 0.8 });
+  },
   // (Comet Dive: both hands driving the point down.)
   wrcomet: (mv, p) => onJoints(mv, p, { both: soft(seg(p, 0, 0.1)), from: COMET[0] - 0.08, hit: COMET[0], lean: 1 }),
   // ---- The dash, the plunge and the landings ----

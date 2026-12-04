@@ -7,6 +7,7 @@ import { startSplit } from './split.js';
 import { startShout } from './shout.js';
 import { startBoomer, swordAway } from './boomer.js';
 import { startLeap } from './leap.js';
+import { startMeteor } from './meteor.js';
 import { thrownStars } from '../core/items.js';
 import { SKILLS, skillAt } from '../data/skills.js';
 import { pathParams } from '../data/path-skills.js';
@@ -270,6 +271,11 @@ export function cast(world, skillId, rng = Math.random) {
   // (And her leap: world/leap.js.)
   if (s && skillId === 'leapslam') {
     startLeap(world, skillId, params);
+    return { ok: true };
+  }
+  // (The Mage's meteor: world/meteor.js.)
+  if (s && skillId === 'meteorbonk') {
+    startMeteor(world, skillId, params);
     return { ok: true };
   }
   if (params.combo) {

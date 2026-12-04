@@ -175,7 +175,9 @@ export const QUESTS = {
   // Elowen's trial for a Tide Mage before her level 30 path (the Maelstrom; the support path is
   // still to come).
   mage_trial: {
-    id: 'mage_trial', name: "The Tide Mage's Trial", giver: 'elowen', minLevel: 30, family: 'mage',
+    // (Put away while the Mage's paths are retired, 2026-12-04: Elowen no longer offers it.)
+    retired: true,
+    id: 'mage_trial', name: "The Mage's Trial", giver: 'elowen', minLevel: 30, family: 'mage',
     text: "The water you've called so far is the friendly kind, the kind that sits on top. There is more under it. Go to the Crystal Cave and break 20 Gem Mimics: hard little things, so hit them with everything the sea has. Then come back, and I'll show you the deep.",
     objectives: [{ type: 'kill', mob: 'crystalslime', count: 20 }],
     rewards: { exp: 120000, gold: 3100, items: [{ id: 'elixir', qty: 5 }] },

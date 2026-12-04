@@ -2,6 +2,7 @@
 // Everything is drawn in screen space from world positions minus the camera.
 
 import { drawBoomer } from './boomer-fx.js';
+import { drawMeteorFx } from './meteor-fx.js';
 import { weaponLook } from './hero.js';
 import { WHIRL, whirlTurns, whirlSize } from '../data/whirl.js';
 import { drawItemIcon } from './icons.js';
@@ -562,6 +563,12 @@ function drawFx(ctx, f, cam, time) {
     ctx.restore();
     return;
   }
+  // (The Mage's Meteor Bonk: render/meteor-fx.js.)
+  if (f.kind === 'mgring' || f.kind === 'mgrock' || f.kind === 'mgboom' || f.kind === 'mgcrater') {
+    drawMeteorFx(ctx, f, x, y, p, time);
+    ctx.restore();
+    return;
+  }
   if (f.kind === 'wrthud') {
     drawThud(ctx, f, x, y, p);
     ctx.restore();
@@ -957,7 +964,7 @@ let hero = null;
 // Effects that lie on the ground under everyone (the dancers' finisher stages: Grand Finale's spotlight and rose,
 // Golden Carousel's track, Sky Waltz's tornado, which stand round her and must not cover her face):
 // drawn behind the heroes and monsters (drawGroundFx), so they never wash over a face.
-const GROUND_FX = new Set(['wrspinback', 'wrcrater', 'wrshoutring', 'wrthud', 'shock', 'wallring', 'sfsun', 'phsun', 'phpillar', 'mmmoon', 'svpearlmoon', 'svmoon', 'ecnewmoon', 'ectotal', 'ecportal', 'ecdiamond', 'ecring', 'ecringbig', 'bwroll', 'bwcage', 'bwboltdown', 'bwcagebig', 'bwclapbig', 'bwboltbig', 'bwsquallfx', 'tgring', 'tgcyclone', 'tgboltbig', 'tgclap', 'tgclapbig', 'tpboltbig', 'tpclapbig', 'tpwhirlfx', 'tmwhirl', 'tmpool', 'mspool', 'tcpool', 'tcrain', 'tcmoontide', 'wdfinale', 'bdcarousel', 'skytornado', 'sddownburst', 'sdcloudnine', 'aeballista', 'consecrate', 'verdict',
+const GROUND_FX = new Set(['mgcrater', 'wrspinback', 'wrcrater', 'wrshoutring', 'wrthud', 'shock', 'wallring', 'sfsun', 'phsun', 'phpillar', 'mmmoon', 'svpearlmoon', 'svmoon', 'ecnewmoon', 'ectotal', 'ecportal', 'ecdiamond', 'ecring', 'ecringbig', 'bwroll', 'bwcage', 'bwboltdown', 'bwcagebig', 'bwclapbig', 'bwboltbig', 'bwsquallfx', 'tgring', 'tgcyclone', 'tgboltbig', 'tgclap', 'tgclapbig', 'tpboltbig', 'tpclapbig', 'tpwhirlfx', 'tmwhirl', 'tmpool', 'mspool', 'tcpool', 'tcrain', 'tcmoontide', 'wdfinale', 'bdcarousel', 'skytornado', 'sddownburst', 'sdcloudnine', 'aeballista', 'consecrate', 'verdict',
   // (the first jobs' skills as the paths play them: data/skills.js `paths`)
   'siballad', 'siharmony', 'asmoonfall', 'asveil',
   // (a duel skill's dimming: the stage goes dark behind the fighters, world/duel.js; the duel's dust)

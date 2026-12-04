@@ -247,7 +247,9 @@ test('a group clears Moonlit Manor: lanterns, the portrait puzzle, the Mirror Tw
   const rng = seeded(17);
   Math.random = rng;
   try {
-    const world = heroAt(rng, 18, ['tidemage'], 'manor_gate');
+    // (A Sunfeather: the Mage was cleared for her new kit, 2026-12-04, and on her old basics alone
+    // couldn't finish the hostess in the time.)
+    const world = heroAt(rng, 18, ['sunfeather'], 'manor_gate');
     assert.equal(startRun(world, 'manor'), null);
     assert.equal(world.map.id, 'manor1');
     // (the dice rerolled as the run starts, so the run never depends on how other maps are laid out)
@@ -649,46 +651,19 @@ test('every dungeon monster and boss draws every frame as flat shapes', async ()
   }
 });
 
-test('the Tidecaller is the party healer: the finder brings her in, and her moves heal', () => {
-  assert.equal(roleOf('tidecaller', 'mage'), 'healer');
-  assert.equal(roleOf('maelstrom', 'mage'), 'dps');
-  // (The finder brings either healer, the Tidecaller or the Songbird: find a party it brings her to.)
-  let rng, world, healer;
-  for (let s = 21; s < 80 && healer?.char.job !== 'tidecaller'; s++) {
-    rng = seeded(s);
-    world = heroAt(rng, 32, ['tidemage'], 'observatory_steps');
-    assert.equal(startRun(world, 'observatory'), null);
-    healer = partyMembers(world.bots).find((b) => world.dungeon.roles[b.id] === 'healer');
-  }
-  assert.equal(healer.char.job, 'tidecaller');
-  // Hurt, she heals you with her own spring of water.
+test('past 30 the finder brings a Songbird to heal, and she heals you', () => {
+  // (The Tidecaller is retired for now, 2026-12-04: the Songbird is the party's healer.)
+  assert.equal(roleOf('songbird', 'archer'), 'healer');
+  const rng = seeded(21);
+  const world = heroAt(rng, 32, ['tidemage'], 'observatory_steps');
+  assert.equal(startRun(world, 'observatory'), null);
+  const healer = partyMembers(world.bots).find((b) => world.dungeon.roles[b.id] === 'healer');
+  assert.equal(healer.char.job, 'songbird');
   world.char.hp = Math.round(world.stats.maxHp * 0.3);
   const before = world.char.hp;
   healer.body.x = world.body.x + 40;
   healerTurn(healer, world, rng);
   assert.ok(world.char.hp > before, 'she heals you');
-  assert.match(healer.attack.pose, /^tc/, 'with her own move, not a prayer');
-});
-
-test("Tide's Return and Moon Tide bring the fallen back up", async () => {
-  const { cast } = await import('../src/world/combat.js');
-  const rng = seeded(23);
-  const world = heroAt(rng, 40, ['tidemage', 'tidecaller'], 'observatory_steps');
-  assert.equal(startRun(world, 'observatory'), null);
-  const idle = { held: new Set(), pressed: new Set(), locked: false };
-  for (let i = 0; i < 30; i++) updateWorld(world, 1 / 60, idle);
-  const friend = partyMembers(world.bots)[0];
-  friend.down = true;
-  friend.hp = 0;
-  friend.map = world.map.id;
-  friend.body.x = world.body.x + 60;
-  friend.body.y = world.body.y;
-  world.char.skills.tidesreturn = 10;
-  world.char.mp = 9999;
-  const r = cast(world, 'tidesreturn');
-  assert.ok(r.ok, JSON.stringify(r));
-  for (let i = 0; i < 90; i++) updateWorld(world, 1 / 60, idle);
-  assert.ok(!friend.down && friend.hp > 0, 'back on their feet');
 });
 
 // The Moonlit Manor's residents (2026-11-29): each waits disguised as part of its room (a hedge ball,

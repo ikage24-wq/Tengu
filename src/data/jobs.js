@@ -43,10 +43,12 @@ export const JOBS = {
   // The Tide Mage (docs/design/tide-mage.md): water from the head of her staff, with INT. Whips of
   // water, rolling waves and bubbles that pop; her hits and her heals build Tide, and at High Tide
   // every attack sends a little wave after it and the party round her mends.
+  // (2026-12-04, the player: "start with mage", "Clear it, like Warrior": now the plain Mage, her old
+  // water skills cleared for new ones in classic elements. The id stays `tidemage` for old saves.)
   tidemage: {
-    id: 'tidemage', power: 2.31, spread: 1.01, name: 'Tide Mage', family: 'mage', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
+    id: 'tidemage', power: 2.31, spread: 1.01, name: 'Mage', family: 'mage', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
     hp: 18, mp: 26, advanceHp: 200, advanceMp: 400, weapons: ['staff'],
-    blurb: 'A mage of the sea, with INT and a staff: whips of water, rolling waves and bubbles that pop. Her hits and heals build Tide; at High Tide every attack sends a wave after it, and the party near her mends. Bubble Shield, Tide Pool, and Great Wave: a giant wave that sweeps the screen.',
+    blurb: 'A mage with INT and a staff, casting the classic elements: fire, ice and lightning.',
   },
   // The Moon Moth (docs/design/moon-moth.md): the new Thief, a dagger in each hand and a cloud of
   // moths, with LUK. Quick flicks and spins; her cuts build Moondust, the fuller the more she crits,
@@ -113,7 +115,10 @@ export const JOBS = {
 
   // The Tide Mage's healer path (docs/design/tidecaller.md), the party's healer. Asks for Elowen's
   // trial first, like the Maelstrom.
+  // (Both Mage paths RETIRED for now, 2026-12-04, with her old skills: kept here, hidden; anyone on
+  // one plays on as a Mage, core/save.js.)
   tidecaller: {
+    hidden: true, retired: 'tidemage',
     id: 'tidecaller', power: 5.89, spread: 2.02, name: 'Tidecaller', family: 'mage', tier: 2, parent: 'tidemage', level: 30, trial: 'mage_trial',
     hp: 24, mp: 34, advanceHp: 300, advanceMp: 520, weapons: ['staff'],
     blurb: 'The Tide Mage the moon answers: the party\'s healer. Pearls, crescents and pillars of moonlight; her hits and heals build Moonsong, and the fuller it runs the stronger she heals. Full (Spring Tide), her heals leave bubbles on everyone and her attacks rain healing on whoever is hurt most. Healing Rain, Spring Surge, Tide\'s Return, and Moon Tide: the tide floods the screen and brings everyone back.',
@@ -121,6 +126,7 @@ export const JOBS = {
 
   // The Tide Mage's damage path (docs/design/maelstrom.md). Asks for Elowen's trial first.
   maelstrom: {
+    hidden: true, retired: 'tidemage',
     id: 'maelstrom', power: 4.41, spread: 1.68, name: 'Maelstrom', family: 'mage', tier: 2, parent: 'tidemage', level: 30, trial: 'mage_trial',
     hp: 20, mp: 30, advanceHp: 260, advanceMp: 480, weapons: ['staff'],
     blurb: 'The Tide Mage who called up the deep: crushing pressure, vortices and the glowing things of the abyss. Spears of water, vortex bolts and beams; her hits build Depth, and the deeper it runs the harder she hits. Full (the Abyss), every hit leaves a vortex shredding what it struck. Tidal Lance, Undertow, Hydro Cannon, and Maelstrom: a whirlpool that tears the screen apart.',

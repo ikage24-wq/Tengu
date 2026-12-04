@@ -64,8 +64,8 @@ export const NPCS = {
     id: 'elowen', name: 'Elowen', title: 'Mage Instructor', role: 'instructor', family: 'mage',
     building: 'mage', sign: 'Mage Tower', gear: { weapon: { id: 'staff_50', legacy: true }, ...outfit('mage', 50) },
     look: { hairStyle: 'hime', hairColor: '#e9ebfa', skinTone: '#fff0e6', eyeColor: '#9b6cff', outfitColor: '#b8a6ff', eyeStyle: 'sleepy', face: 'smug' },
-    quests: ['story_invite', 'story_waltz', 'story_3_1', 'story_3_2', 'story_6_1', 'story_6_2', 'story_6_3', 'elowen_dance', 'elowen_wisps', 'elowen_foxfire', 'elowen_lid', 'mage_trial'], showJob: 'maelstrom',
-    greeting: 'Moonleaf Grove welcomes you. Listen: the water under the roots is always moving. A Tide Mage learns to move with it, to strike with it, and to mend with it. Shall we begin?',
+    quests: ['story_invite', 'story_waltz', 'story_3_1', 'story_3_2', 'story_6_1', 'story_6_2', 'story_6_3', 'elowen_dance', 'elowen_wisps', 'elowen_foxfire', 'elowen_lid'], showJob: 'maelstrom',
+    greeting: 'Moonleaf Grove welcomes you. Listen: the water under the roots is always moving. A Mage learns to move with it, to strike with it, and to mend with it. Shall we begin?',
   },
   kestrel: {
     // (The Archer Instructor again from 2026-11-16, for the Sunfeather; her archer's armour went with

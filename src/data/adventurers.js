@@ -41,7 +41,7 @@ export const ADVENTURERS = [
     look: { hairStyle: 'bramcrop', hairColor: '#5a3a2a', skinTone: '#a8704a', eyeColor: '#c8862a', eyeStyle: 'slant', face: 'cool' },
   },
   {
-    id: 'maribel', name: 'Maribel', rank: 'veteran', start: { level: 47 }, job: 'tidecaller', role: 'healer', home: 'grove',
+    id: 'maribel', name: 'Maribel', rank: 'veteran', start: { level: 47 }, job: 'tidemage', role: 'healer', home: 'grove',
     traits: { bravery: 0.45, drive: 0.5, warmth: 0.95, greed: 0.15, curiosity: 0.5, patience: 0.9, pride: 0.2, stamina: 0.6 },
     hobby: 'cooking', friend: 'bram', rival: null, wall: 'whaledream',
     dream: 'Open a little tea house at the guild where no adventurer ever goes hungry or alone.',
@@ -95,7 +95,7 @@ export const ADVENTURERS = [
     look: { hairStyle: 'ottiebun', hairColor: '#6a5aa8', skinTone: '#fff0e6', eyeColor: '#6a88b8', eyeStyle: 'halflid', face: 'shy' },
   },
   {
-    id: 'gideon', name: 'Gideon', rank: 'peer', start: { rel: 0 }, job: 'maelstrom', role: 'damage', home: 'coinbridge',
+    id: 'gideon', name: 'Gideon', rank: 'peer', start: { rel: 0 }, job: 'tidemage', role: 'damage', home: 'coinbridge',
     traits: { bravery: 0.6, drive: 0.65, warmth: 0.45, greed: 0.95, curiosity: 0.55, patience: 0.5, pride: 0.6, stamina: 0.6 },
     hobby: 'fishing', friend: 'ottilie', rival: 'scarlett', wall: null,
     dream: 'Own the finest shop on the Coinbridge bridge, stocked with treasure he found himself.',
@@ -183,4 +183,4 @@ export const FAMILY_OF = { stormwall: 'warrior', tempest: 'warrior', warrior: 'w
 export const WEAPON_OF = { stormwall: 'sword', tempest: 'sword', warrior: 'sword', tidecaller: 'staff', maelstrom: 'staff', tidemage: 'staff', eclipse: 'dagger', silkweaver: 'dagger', moonmoth: 'dagger', phoenix: 'crossbow', songbird: 'bow', sunfeather: 'bow', novice: 'sword' };
 // A rookie's job line as they grow: the first job at 5, its branch at 30 (picked by their traits).
 // (The Warrior's paths are retired for now, 2026-12-04: none to grow into.)
-export const BRANCHES = { warrior: [], tidemage: ['tidecaller', 'maelstrom'], moonmoth: ['eclipse', 'silkweaver'], sunfeather: ['songbird', 'phoenix'] };
+export const BRANCHES = { warrior: [], tidemage: [], moonmoth: ['eclipse', 'silkweaver'], sunfeather: ['songbird', 'phoenix'] };

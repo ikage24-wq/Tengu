@@ -1328,11 +1328,9 @@ const TIDE_HOLD = 5;
 const TIDE_DRAIN = 10;
 export const TIDE_MEND = 0.01; // of max HP a second, at High Tide, for her and the party near her
 export const hasTide = (char) => jobChain(char.job).includes('tidemage') && !hasDepth(char) && !hasMoon(char);
-export function addTide(world, n) {
-  if (!hasTide(world.char) || n <= 0) return;
-  world.tide = Math.min(TIDE_MAX, (world.tide ?? 0) + n);
-  world.tideAt = world.now;
-}
+// (The Tide gauge went with the Mage's old skills, 2026-12-04, as the Warrior's gauges did: it no
+// longer fills. Her old water basic attacks still play until her new ones come.)
+export function addTide() {}
 export const highTide = (world) => hasTide(world.char) && (world.tide ?? 0) >= TIDE_MAX;
 // How much bigger her waves run with the Tide: up to a third larger when it's full.
 export const tideSwell = (world) => (hasTide(world.char) ? 1 + (world.tide ?? 0) / TIDE_MAX / 3 : 1);
@@ -1760,7 +1758,8 @@ const MOON_DRAIN = 10;
 const MOON_HEAL = 0.3;
 export const SPRING_BUBBLE = 0.08; // of max HP: the bubble her heals leave at Spring Tide (6 s)
 export const SPRING_DROP = 0.025; // of max HP: each droplet at Spring Tide
-export const hasMoon = (char) => jobChain(char.job).includes('tidecaller');
+// (The Tidecaller is retired for now, 2026-12-04: nobody has Moonsong.)
+export const hasMoon = () => false;
 export function addMoon(world, n) {
   if (!hasMoon(world.char) || n <= 0) return;
   world.moon = Math.min(MOON_MAX, (world.moon ?? 0) + n);
@@ -1806,7 +1805,8 @@ const DEPTH_HOLD = 5;
 const DEPTH_DRAIN = 10;
 const DEPTH_POWER = 0.25;
 export const ABYSS_PCT = 18;
-export const hasDepth = (char) => jobChain(char.job).includes('maelstrom');
+// (The Maelstrom is retired for now, 2026-12-04: nobody has Depth.)
+export const hasDepth = () => false;
 export function addDepth(world, n) {
   if (!hasDepth(world.char) || n <= 0) return;
   world.depth = Math.min(DEPTH_MAX, (world.depth ?? 0) + n);
@@ -2118,7 +2118,7 @@ const STAR_SHOTS = new Set(['star', 'moonstar']);
 // A job's own gauge: which one the character has ('volt', 'gale', 'bulwark',
 // 'depth', 'moon' or 'tide'), and how full it is (0-1). Finishers need it full and spend it.
 export function gaugeOf(char) {
-  return hasVolt(char) ? 'volt' : hasGale(char) ? 'gale' : hasBulwark(char) ? 'bulwark' : hasDepth(char) ? 'depth' : hasMoon(char) ? 'moon' : hasTide(char) ? 'tide' : hasUmbra(char) ? 'umbra' : hasSpool(char) ? 'spool' : hasMoth(char) ? 'moondust' : hasKindling(char) ? 'kindling' : hasMelody(char) ? 'melody' : hasDaybreak(char) ? 'daybreak' : null;
+  return hasVolt(char) ? 'volt' : hasGale(char) ? 'gale' : hasBulwark(char) ? 'bulwark' : hasDepth(char) ? 'depth' : hasMoon(char) ? 'moon' : hasUmbra(char) ? 'umbra' : hasSpool(char) ? 'spool' : hasMoth(char) ? 'moondust' : hasKindling(char) ? 'kindling' : hasMelody(char) ? 'melody' : hasDaybreak(char) ? 'daybreak' : null;
 }
 export function gaugeFull(world) {
   const g = gaugeOf(world.char);

@@ -37,6 +37,8 @@ const BG = {
   firebg: ['#ffc070', '#7a0e14'],
   // The Songbird's: a sunny yellow up top into a deep sky blue.
   songbg: ['#fff3b0', '#2a6ab0'],
+  // The Mage's own (2026-12-04): pale starlit lilac down into a deep violet night sky.
+  magebg: ['#f3eaff', '#3a2470'],
 };
 
 const FRAME = { active: '#fff0f6', buff: '#ffd25a', passive: '#d4cdee' };
@@ -416,6 +418,24 @@ function leapslam() {
   out.push(...puffs([[9.8, 13.2, 1.3], [13.2, 13.2, 1.3], [11.5, 12.4, 1.5]], '#f8f3fc'));
   out.push(...sword([11.5, 3.2], [11.5, 12.6], { w: 2, gem: '#7fd8ff' }));
   out.push(...spark(4.2, 4.4, 1.1));
+  return out;
+}
+// Meteor Bonk: a ring of fire open in the night sky, the meteor dropping out of it on a slant with
+// a tail of round flames, and the boom where it lands.
+function meteorbonk() {
+  const out = [...tile('magebg', 'active'), ...aura(9, 10, 6.2, '#ffd25a')];
+  // The ring up top left.
+  out.push(S(tube(arcPts(4.6, 3.6, 3.4, 1.2, 0, 360, 20), 0.55, 0.55), '#ff9a3c'));
+  out.push(S(tube(arcPts(4.6, 3.6, 3.4, 1.2, 0, 360, 20), 0.25, 0.25), '#fff4cf'));
+  // The flame tail down to the meteor.
+  out.push(...puffs([[6.2, 5.6, 0.9], [7.4, 7, 1.2], [8.6, 8.4, 1.5]], '#ff9a3c'));
+  out.push(...puffs([[7.4, 7, 0.6], [8.6, 8.4, 0.8]], '#ffd25a'));
+  // The meteor: a round rock with a molten crack.
+  out.push(...solid(arcPts(10.2, 10.2, 2.4, 2.4, 0, 360, 16), '#b8607a', { ink: SLATE, d: 0.3 }));
+  out.push(S(tube([[9.2, 10.4], [10.2, 10.8], [11.2, 9.8]], 0.4, 0.3), '#ffd25a'));
+  // The boom on the floor.
+  out.push(...puffs([[12.4, 13.4, 1.2], [14.2, 13.6, 0.9], [8.2, 13.6, 0.9]], '#ffd25a'));
+  out.push(...spark(13.6, 6.2, 1));
   return out;
 }
 function battleshout() {
@@ -1465,6 +1485,7 @@ function gmblessing() {
 const ART = {
   pebble, quickstep,
   wrrush, wrrising, wrwhirl, wrwave, wrcrash, wrcrescent, wrpetal, wrbreaker, wrcomet, wrsteel, wrlunge, wrskylark, wrhook, whirligig, bullrush, earthsplitter, battleshout, swordboomerang, leapslam, thunderclap, staticguard, stormsteel, stormbody,
+  meteorbonk,
   flashstep, thousandcuts, crimsonarc, afterimage, stormblade, redthunder,
   lightningcage, stormbarrier, magnetize, overcast, bedrock, fortress,
   gmsmite, gmhaste, gmblessing,

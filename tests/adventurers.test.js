@@ -31,7 +31,8 @@ test('sixteen adventurers, each with a real job line, a voice and a book of line
   // (a rookie is a novice first, takes their path's job at 5 and a branch at 30)
   const milo = ADVENTURER_BY_ID.milo;
   assert.deepEqual([jobAt(milo, 3), jobAt(milo, 12)], ['novice', 'tidemage']);
-  assert.ok(['tidecaller', 'maelstrom'].includes(jobAt(milo, 31)));
+  // (The Mage's paths are retired for now, 2026-12-04: he stays a Mage.)
+  assert.equal(jobAt(milo, 31), 'tidemage');
 });
 
 test('a day in their lives: they sleep at night, eat, hunt and keep their own hours', () => {

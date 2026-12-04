@@ -2850,7 +2850,9 @@ const WEAPON_SCALE = 1;
 // insanely funny", then "Always huge"): drawn this much bigger everywhere it's held, its floor
 // checks and the blade the effects aim at (bladeOf) the same.
 export const BIG_SWORD = 1.4;
-export const weaponScale = (type) => (type === 'sword' ? BIG_SWORD : WEAPON_SCALE);
+// And so is the Mage's staff (2026-12-04, the player: "It will have an oversized staff, like the sword").
+export const BIG_STAFF = 1.4;
+export const weaponScale = (type) => (type === 'sword' ? BIG_SWORD : type === 'staff' ? BIG_STAFF : WEAPON_SCALE);
 // Weapons swung with the whole body, whose blade or head goes behind the head when it points back.
 const HEFTED = new Set(['sword', 'axe', 'spear', 'staff']);
 // Weapons drawn behind the body when they point up and back (over the shoulder).

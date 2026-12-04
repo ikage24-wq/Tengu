@@ -158,7 +158,9 @@ function recruit(world, def, role) {
   const level = Math.floor(between(lo, hi + 1, rng));
   // (A healer comes as a Tidecaller past level 30, the party's healer; before, while no first job
   // heals, a sturdy Warrior fills the seat.)
-  const jobs = role === 'tank' ? ['warrior'] : role === 'healer' ? (level >= 30 ? pick([['tidemage', 'tidecaller'], ['sunfeather', 'songbird']], rng) : ['warrior']) : level >= 30 ? pick([['warrior', 'tempest'], ['tidemage', 'maelstrom'], ['moonmoth', 'eclipse'], ['moonmoth', 'silkweaver'], ['sunfeather', 'phoenix']], rng) : [pick(['warrior', 'tidemage', 'moonmoth', 'sunfeather'], rng)];
+  // (The Warrior's and the Mage's paths are retired for now, 2026-12-04: healers come as Songbirds,
+  // and those two jobs as themselves.)
+  const jobs = role === 'tank' ? ['warrior'] : role === 'healer' ? (level >= 30 ? pick([['sunfeather', 'songbird'], ['sunfeather', 'songbird']], rng) : ['warrior']) : level >= 30 ? pick([['warrior'], ['tidemage'], ['moonmoth', 'eclipse'], ['moonmoth', 'silkweaver'], ['sunfeather', 'phoenix']], rng) : [pick(['warrior', 'tidemage', 'moonmoth', 'sunfeather'], rng)];
   const bot = recruitBot(world.bots, world, { level, jobs, role, lo, hi });
   joinParty(world.bots, bot, world);
   const ranged = bot.ai.weapon.ranged;
