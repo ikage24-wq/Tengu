@@ -129,8 +129,11 @@ test('mob drops, NPC shops, and quest rewards are real items', () => {
 });
 
 test('every job but Novice has skills, and every skill works at every level', () => {
-  // (A job still being made, `unfinished`, has none yet.)
-  for (const job of Object.values(JOBS).filter((j) => !j.unfinished)) {
+  // (A job still being made, `unfinished`, has none yet. Nor, for now, the Warrior's two paths: their
+  // skills left with her old kit, 2026-12-04, the player: "remove grab and all skills"; her new hotbar
+  // skills are her first job's.)
+  const RESTING = new Set(['stormwall', 'tempest']);
+  for (const job of Object.values(JOBS).filter((j) => !j.unfinished && !RESTING.has(j.id))) {
     assert.ok(Object.values(SKILLS).some((s) => s.job === job.id), `${job.id} has no skills`);
   }
   for (const s of Object.values(SKILLS)) {

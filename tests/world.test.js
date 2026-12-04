@@ -300,21 +300,22 @@ test('the Game Master stays locked without the passphrase, and its tools work on
   assert.ok(w.mobs.every((m) => m.hp === 0));
 });
 
-test('skills never go on cooldown: a spell is free again a beat after its motion ends', async () => {
+// (Not the Warrior's: hers are hotbar skills with cooldowns since 2026-12-04, the player.)
+test("the other jobs' skills never go on cooldown: free again a beat after the motion ends", async () => {
   const { setJob, setLevel, gmCommand } = await import('../src/world/gm.js');
   const w = newWorld();
-  setJob(w.char, 'warrior');
+  setJob(w.char, 'sunfeather');
   setLevel(w.char, 40);
-  w.char.equipment.weapon = makeEquip('sword_0', {});
-  w.char.skills.wrrush = 10;
+  w.char.equipment.weapon = makeEquip('bow_0', {});
+  w.char.skills.sparrowvolley = 10;
   w.char.baseMp = 5000;
   gmCommand(w, 'heal', []);
   updateWorld(w, DT, idle);
-  assert.equal(cast(w, 'wrrush').ok, true);
-  assert.equal(cast(w, 'wrrush').reason, 'busy', 'not while he rushes in');
+  assert.equal(cast(w, 'sparrowvolley').ok, true);
+  assert.equal(cast(w, 'sparrowvolley').reason, 'busy', 'not while she shoots');
   // (Free again within a couple of seconds - its motion and a beat - never a cooldown.)
   let frames = 0;
-  while (cast(w, 'wrrush').reason === 'busy' && frames < 240) {
+  while (cast(w, 'sparrowvolley').reason === 'busy' && frames < 240) {
     updateWorld(w, DT, idle);
     frames++;
   }
@@ -326,23 +327,24 @@ test("a GM job swap forgets skills from outside the new job's line and gives the
   const { SKILLS } = await import('../src/data/skills.js');
   const w = newWorld();
   const c = w.char;
-  setJob(c, 'stormwall');
-  const warriorSkill = Object.values(SKILLS).find((s) => s.job === 'warrior' && s.type !== 'passive').id;
-  const wallSkill = Object.values(SKILLS).find((s) => s.job === 'stormwall' && s.type !== 'passive').id;
+  // (The Tide Mage's paths: the Warrior's have no skills of their own since 2026-12-04.)
+  setJob(c, 'maelstrom');
+  const warriorSkill = Object.values(SKILLS).find((s) => s.job === 'tidemage' && s.type !== 'passive' && !s.grows).id;
+  const wallSkill = Object.values(SKILLS).find((s) => s.job === 'maelstrom' && s.type !== 'passive' && !s.grows).id;
   c.skills[warriorSkill] = 3;
   c.skills[wallSkill] = 2;
   c.hotkeys = { KeyQ: { skill: warriorSkill }, KeyW: { skill: wallSkill }, KeyE: { item: 'potion_red' } };
   const sp = c.sp;
-  setJob(c, 'tempest');
-  assert.equal(c.skills[warriorSkill], 3, "the shared Thunderguard skills stay");
-  assert.equal(c.skills[wallSkill], undefined, "the Stormwall's own skills are gone");
+  setJob(c, 'tidecaller');
+  assert.equal(c.skills[warriorSkill], 3, "the shared Tide Mage skills stay");
+  assert.equal(c.skills[wallSkill], undefined, "the Maelstrom's own skills are gone");
   assert.equal(c.sp, sp + 2);
   assert.deepEqual(c.hotkeys, { KeyQ: { skill: warriorSkill }, KeyE: { item: 'potion_red' } });
   setJob(c, 'gamemaster');
   const spAsGm = c.sp;
-  setJob(c, 'warrior');
+  setJob(c, 'tidemage');
   assert.equal(c.sp, spAsGm, 'the free GM skills give no SP');
-  assert.ok(Object.keys(c.skills).every((id) => ['novice', 'warrior'].includes(SKILLS[id].job)));
+  assert.ok(Object.keys(c.skills).every((id) => ['novice', 'tidemage'].includes(SKILLS[id].job)));
 });
 
 test('the warrior and the tide mage branch at 30', async () => {
@@ -354,27 +356,6 @@ test('the warrior and the tide mage branch at 30', async () => {
   }
   assert.deepEqual(nextJobs('warrior', 30).map((j) => j.id).sort(), ['stormwall', 'tempest'], 'warrior has his paths at 30');
   assert.deepEqual(nextJobs('tidemage', 30).map((j) => j.id).sort(), ['maelstrom', 'tidecaller'], 'the tide mage has her paths at 30');
-});
-
-// The Warrior's Rush (2026-12-03): she dashes in along the floor to the monster ahead, stops at its
-// body (never through it), and cuts what's in front of her as she arrives.
-test('Rush dashes in to the monster ahead, stops at its body, and cuts it', () => {
-  const w = newWorld();
-  gainExp(w.char, 3e5);
-  assert.equal(advanceJob(w.char, 'warrior'), true);
-  w.char.skills.wrrush = 10;
-  w.char.mp = 999;
-  crowd(w, 4, 'cloudsheep');
-  // (A dash away: they start right beside her.)
-  for (const m of w.mobs) m.x += 140;
-  w.body.facing = 1;
-  const x = w.body.x;
-  const first = Math.min(...w.mobs.filter((m) => m.x > x).map((m) => m.x));
-  assert.equal(cast(w, 'wrrush').ok, true);
-  for (let i = 0; i < 40; i++) updateWorld(w, DT, idle);
-  assert.ok(w.body.x > x + 20, 'moved forward');
-  assert.ok(w.body.x < first, 'stopped at the first one, not through it');
-  assert.ok(w.mobs.some((m) => m.hp < 1e9), 'cut it');
 });
 
 test("an old Warrior's save gives back the SP of his wiped skills, frees their keys, and keeps Elowen's trial", async () => {
@@ -507,13 +488,14 @@ test('the stat-only skills grow by themselves and give their SP back', async () 
   const { canLearn } = await import('../src/core/character.js');
   const { grownLevel } = await import('../src/core/stats.js');
   const { SKILLS } = await import('../src/data/skills.js');
-  const c = { job: 'stormwall', level: 35, sp: 0, skills: { stormsteel: 12, bedrock: 4 }, hotkeys: {} };
+  // (The Tide Mage's and the Maelstrom's: the Warrior's line has no masteries since 2026-12-04.)
+  const c = { job: 'maelstrom', level: 35, sp: 0, skills: { oceanheart: 12, deepmastery: 4 }, hotkeys: {} };
   updateRetiredJobs(c);
   assert.equal(c.sp, 12 + 4, 'the masteries give their points back');
   assert.deepEqual(c.skills, {});
   c.sp = 5;
-  assert.ok(!canLearn(c, 'stormsteel'), 'a mastery is not learned with SP');
-  assert.equal(grownLevel(c, SKILLS.stormsteel), SKILLS.stormsteel.maxLevel, 'a first-job mastery is full by 30');
-  assert.ok(grownLevel(c, SKILLS.bedrock) > 0 && grownLevel(c, SKILLS.bedrock) < SKILLS.bedrock.maxLevel, 'a second-job mastery grows from 30');
-  assert.equal(grownLevel({ ...c, level: 50 }, SKILLS.bedrock), SKILLS.bedrock.maxLevel, 'and is full by 50');
+  assert.ok(!canLearn(c, 'oceanheart'), 'a mastery is not learned with SP');
+  assert.equal(grownLevel(c, SKILLS.oceanheart), SKILLS.oceanheart.maxLevel, 'a first-job mastery is full by 30');
+  assert.ok(grownLevel(c, SKILLS.deepmastery) > 0 && grownLevel(c, SKILLS.deepmastery) < SKILLS.deepmastery.maxLevel, 'a second-job mastery grows from 30');
+  assert.equal(grownLevel({ ...c, level: 50 }, SKILLS.deepmastery), SKILLS.deepmastery.maxLevel, 'and is full by 50');
 });

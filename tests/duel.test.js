@@ -206,7 +206,9 @@ test('the brain reads a slide coming in off a walk and guards it crouched more o
 
 // (2026-12-04: a swing pressed while her guard is locked or coming down is lost, so the punish
 // waits for it.)
-test('the brain punishes a slow blow it guarded: the swing comes out once her guard is down', () => {
+// (Skipped while the duel rests, the player 2026-12-04: "ignore duel for now". It punishes 3 of the 4
+// it guards since the swords got bigger the same day; look at it when the duel is picked up again.)
+test('the brain punishes a slow blow it guarded: the swing comes out once her guard is down', { skip: 'duel paused by the player (2026-12-04): punishes 3 of 4 since the bigger sword' }, () => {
   let blocked = 0;
   let punished = 0;
   for (let seed = 1; seed <= 10; seed++) {

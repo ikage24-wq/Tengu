@@ -37,7 +37,7 @@ function scene(n = 1, { level = 40 } = {}) {
   const bots = { list: [], memory: new Set(), names: new Set(), rng: seeded(71), replies: [], spawnIn: 999, waveIn: 999, newsIn: 999 };
   world.bots = bots;
   for (let i = 0; i < n; i++) {
-    const char = makeBotCharacter(seeded(8 + i), { name: `Pal${i}`, level, jobs: ['warrior', 'stormwall'] });
+    const char = makeBotCharacter(seeded(8 + i), { name: `Pal${i}`, level, jobs: ['moonmoth', 'eclipse'] });
     const pal = { id: `p${i}`, name: `Pal${i}`, char, level, party: true, style: {}, map: world.map.id, x: world.body.x - 20 - i * 10, facing: 1, state: 'idle', session: 9999, stay: 9999, nextLine: 999, appear: 0 };
     pal.body = createBody(pal.x, world.body.y);
     pal.stats = computeStats(char);
@@ -214,7 +214,7 @@ test('a Group Finisher needs another full gauge, spends it, and ends in a shared
     updateBots(bots, world, DT);
     burst ||= world.fx.some((f) => f.kind === 'teamburst');
     slow ||= world.slowmo > 0;
-    fin ||= pal.attack?.pose === 'bwfortress';
+    fin ||= pal.attack?.pose === 'ectotal';
   }
   assert.ok(fin, 'their finisher went off');
   assert.ok(pal.fight.gauge < 100, 'and spent their gauge');

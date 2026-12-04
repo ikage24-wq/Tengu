@@ -38,6 +38,9 @@ function arena(weapon = 'sword_0') {
   return w;
 }
 
+// A first-job attack skill for each of the other kinds of job (the Warrior's are hotbar skills now).
+const OTHER_JOBS = [['tidemage', 'staff_0', 'riptide'], ['moonmoth', 'dagger_0', 'wingflurry'], ['sunfeather', 'bow_0', 'sparrowvolley']];
+
 const run = (w, seconds, input = idle) => {
   for (let i = 0; i < seconds * 60; i++) updateWorld(w, DT, input);
 };
@@ -98,19 +101,20 @@ function stops(w, frames) {
 }
 
 test('only the first and last blows of a flurry stop the world', () => {
-  // Gale Fan (once Whirlwind): two fanning swings and a chop, the middle one flowing on.
-  const w = arena();
+  // (The Moon Moth's Wing Flurry: a run of quick cuts, the middle ones flowing on. Once the
+  // Warrior's Gale Fan, which left with her old skills, 2026-12-04.)
+  const w = arena('dagger_0');
   // (One monster: three packed together knock into each other now (monster ping-pong, world/grab.js).)
   w.mobs = [w.mobs[0]];
-  w.char.job = 'warrior';
-  w.char.skills.wrwhirl = 10;
+  w.char.job = 'moonmoth';
+  w.char.skills.wingflurry = 10;
   w.char.mp = 999;
-  w.mobs[0].x = w.body.x + 60;
-  assert.ok(cast(w, 'wrwhirl').ok);
-  const spin = stops(w, 120);
-  assert.equal(spin.length, 3, `three blows (${spin.length})`);
-  assert.ok(spin[0].stop > 0 && spin[2].stop > 0, 'first and last stop');
-  assert.equal(spin[1].stop, 0, 'the middle blow flows');
+  w.mobs[0].x = w.body.x + 40;
+  assert.ok(cast(w, 'wingflurry').ok);
+  const cuts = stops(w, 120);
+  assert.ok(cuts.length >= 3, `a flurry of blows (${cuts.length})`);
+  assert.ok(cuts[0].stop > 0 && cuts.at(-1).stop > 0, `first and last stop (${cuts.map((c) => c.stop)})`);
+  assert.ok(cuts.slice(1, -1).every((c) => c.stop === 0), `the middle ones flow (${cuts.map((c) => c.stop)})`);
 });
 
 test('no freeze runs past MAX_STOP, not even the finisher', () => {
@@ -141,7 +145,7 @@ test('a blow that hits many monsters stops once, not once per monster', () => {
 
 test('once a blow lands, moving cuts the follow-through short and skills can cut in', () => {
   const w = arena();
-  w.char.skills.wrrush = 5;
+  w.char.skills.earthsplitter = 5;
   w.char.mp = 999;
   updateWorld(w, DT, { held: new Set(), pressed: new Set(['KeyZ']), locked: false });
   run(w, 0.05);
@@ -149,10 +153,9 @@ test('once a blow lands, moving cuts the follow-through short and skills can cut
   updateWorld(w, DT, { held: new Set(['ArrowLeft']), pressed: new Set(), locked: false });
   assert.ok(w.attackTimer > 0, 'still winding up: no cancel before the blow');
   run(w, 0.2);
-  assert.equal(cast(w, 'wrrush').ok, true, 'a skill cuts into the recovery');
-  assert.equal(w.pose.kind, 'wrrush', 'the Rush plays');
+  assert.equal(cast(w, 'earthsplitter').ok, true, 'a skill cuts into the recovery');
+  assert.equal(w.pose.kind, 'wrsplit', 'the chop plays');
   run(w, 0.6);
-  // (The Rush stops at the boar's body, right in front of her: from there, she walks away.)
   const after = w.body.x;
   assert.ok(after >= x, 'never pushed back');
   for (let i = 0; i < 20; i++) updateWorld(w, DT, { held: new Set(['ArrowLeft']), pressed: new Set(), locked: false });
@@ -189,32 +192,32 @@ test('the finishing arrow pierces the whole line', () => {
   assert.equal(w.mobs.filter((m) => m.hp < 1e9).length, 3, 'all three in the line got hit');
 });
 
-test("skills can't be spammed back to back, even by moving, but basic attacks still flow into them", () => {
+// (The Warrior's skills are hotbar skills with cooldowns since 2026-12-04, the player: "It will be a
+// hotbar cooldown skills, more mmo like". The other jobs' skills keep the old rule: free again the
+// moment their motion is done.)
+test("a hotbar skill can't be recast while it plays or on its cooldown, even by moving; basic attacks still flow into skills", () => {
   const w = arena('sword_0');
-  w.char.job = 'warrior';
-  w.char.skills.wrrush = 10;
+  w.char.skills.earthsplitter = 10;
+  w.char.skills.whirligig = 10;
   w.char.mp = 9999;
-  assert.ok(cast(w, 'wrrush').ok);
+  assert.ok(cast(w, 'earthsplitter').ok);
   run(w, 0.2);
-  assert.ok(['busy', 'used'].includes(cast(w, 'wrrush').reason), 'still rushing (or already used this combo)');
+  assert.ok(!cast(w, 'earthsplitter').ok, 'not again while it plays');
   const left = { held: new Set(['ArrowLeft']), pressed: new Set(), locked: false };
+  run(w, 1);
   for (let i = 0; i < 3; i++) updateWorld(w, DT, left);
-  assert.ok(['busy', 'used'].includes(cast(w, 'wrrush').reason), 'walking cuts the follow-through, not the wait');
-  run(w, 1.2);
-  assert.ok(cast(w, 'wrrush').ok, 'free once the motion is done');
+  assert.equal(cast(w, 'earthsplitter').reason, 'cooldown', 'walking never skips the cooldown');
+  run(w, 12);
   // A basic swing flows straight into a skill once its blow has landed.
-  run(w, 1.5);
-  // (Back at the boars: the walk turned her round and the Rush carried her off, and a Warrior skill
-  // cuts in only once a blow lands. A whiff plays out.)
   Object.assign(w.body, { x: 300, facing: 1 });
   updateWorld(w, DT, { held: new Set(), pressed: new Set(['KeyZ']), locked: false });
   run(w, 0.35);
-  const wv = cast(w, 'wrrush');
+  const wv = cast(w, 'whirligig');
   assert.ok(wv.ok, `weaved in after the swing (${wv.reason})`);
 });
 
-test('the same no-spam rule holds for every job, spells and thief skills included', () => {
-  for (const [job, weapon, skill] of [['warrior', 'sword_0', 'wrrush']]) {
+test('the other jobs\' skills: never recast mid-motion, even after moving, and free again once it is done', () => {
+  for (const [job, weapon, skill] of OTHER_JOBS) {
     const w = arena(weapon);
     w.char.job = job;
     w.char.skills[skill] = 10;
@@ -231,8 +234,8 @@ test('the same no-spam rule holds for every job, spells and thief skills include
 test('one press of a skill key casts it once, even held a moment or pressed mid-swing', () => {
   for (const midSwing of [false, true]) {
     const w = arena();
-    w.char.skills.wrrush = 10;
-    w.char.hotkeys.KeyA = { skill: 'wrrush' };
+    w.char.skills.earthsplitter = 10;
+    w.char.hotkeys.KeyA = { skill: 'earthsplitter' };
     w.char.baseMp = 99999;
     w.char.mp = 99999;
     let casts = 0;
@@ -298,11 +301,11 @@ test('no skill has a level limit: every skill of a path can be learned from the 
   const { canLearn } = await import('../src/core/character.js');
   const { SKILLS } = await import('../src/data/skills.js');
   for (const s of Object.values(SKILLS)) assert.equal(s.minLevel, undefined, s.id);
-  const w = advanced('stormwall');
+  // (The Warrior's paths have no skills of their own since 2026-12-04: her new ones, all learnable
+  // from the start.)
+  const w = arena();
   w.char.sp = 5;
-  w.char.level = 31;
-  assert.ok(canLearn(w.char, 'lightningcage'));
-  assert.ok(canLearn(w.char, 'fortress'));
+  for (const id of ['whirligig', 'bullrush', 'earthsplitter', 'battleshout', 'swordboomerang', 'leapslam']) assert.ok(canLearn(w.char, id), id);
 });
 
 // ---------- Command combos, the hit counter, Links and finishers ----------
@@ -330,16 +333,18 @@ test('the hit counter climbs with every hit you land and drops after a pause', (
 
 test('a skill started right after a finisher connects is a Link, and hits harder', () => {
   const damage = (link) => {
-    const w = advanced('stormwall');
+    const w = arena('staff_0');
+    w.char.job = 'tidemage';
+    w.char.mp = 9999;
     w.mobs = [w.mobs[0]];
-    w.char.skills.wrrush = 10;
+    w.char.skills.riptide = 10;
     const random = Math.random;
     Math.random = () => 0.5;
     try {
       if (link) w.finisherAt = { at: w.now, key: 'basic3' };
-      assert.ok(cast(w, 'wrrush').ok);
+      assert.ok(cast(w, 'riptide').ok);
       const m = w.mobs[0];
-      run(w, 0.4);
+      run(w, 0.8);
       return { dealt: 1e9 - m.hp, said: w.numbers.some((n) => n.text === 'LINK!') };
     } finally {
       Math.random = random;
@@ -349,30 +354,6 @@ test('a skill started right after a finisher connects is a Link, and hits harder
   const linked = damage(true);
   assert.ok(linked.said && !plain.said, 'says LINK!');
   assert.ok(linked.dealt > plain.dealt * 1.15, `${plain.dealt} -> ${linked.dealt}`);
-});
-
-test("each warrior path's finisher needs its gauge full, spends it, and lands its big blow", () => {
-  for (const [job, weapon, skill, gauge] of [['stormwall', 'sword_0', 'fortress', 'bulwark'], ['tempest', 'sword_0', 'redthunder', 'gale']]) {
-    const w = advanced(job, weapon);
-    w.char.skills[skill] = 10;
-    w[gauge] = 80;
-    w[`${gauge}At`] = w.now;
-    assert.equal(cast(w, skill).reason, `gauge:${gauge}`, `${skill} waits for full ${gauge}`);
-    w[gauge] = 100;
-    assert.ok(cast(w, skill).ok, `${skill} goes off at full ${gauge}`);
-    assert.equal(w[gauge], 0, `spending the ${gauge}`);
-    const m = w.mobs[0];
-    const before = m.hp;
-    run(w, 1.8);
-    assert.ok(before - m.hp > 0, 'it hits');
-    // The no-spam rule holds for finishers too.
-    settle(w);
-    w[gauge] = 100;
-    assert.ok(cast(w, skill).ok);
-    run(w, 0.3);
-    w[gauge] = 100;
-    assert.equal(cast(w, skill).reason, 'busy', `${skill} can't be recast mid-motion`);
-  }
 });
 
 // ---------- Weight, Rage power, and Faith ----------
@@ -402,10 +383,11 @@ test('the proc skills free their old hotkeys, and a real skill keeps its key', a
   const { updateRetiredJobs } = await import('../src/core/save.js');
   const w = advanced('stormwall');
   w.char.hotkeys.KeyA = { skill: 'bedrock' };
-  w.char.hotkeys.KeyS = { skill: 'wrrush' };
+  w.char.hotkeys.KeyS = { skill: 'whirligig' };
+  w.char.skills.whirligig = 1;
   updateRetiredJobs(w.char);
   assert.equal(w.char.hotkeys.KeyA, null, 'a proc has no key');
-  assert.deepEqual(w.char.hotkeys.KeyS, { skill: 'wrrush' }, 'a real skill keeps its key');
+  assert.deepEqual(w.char.hotkeys.KeyS, { skill: 'whirligig' }, 'a real skill keeps its key');
 });
 
 
@@ -527,7 +509,7 @@ test('attacking out of a run is still a dash attack', () => {
 // The same for a held attack skill, every kind of job: you stay planted and keep casting it (the
 // key repeats once held), turning with the direction, never walking off between casts.
 test('holding an attack skill and a direction keeps casting it, planted, for every job', () => {
-  for (const [job, weapon, skill] of [['warrior', 'sword_0', 'wrrush']]) {
+  for (const [job, weapon, skill] of OTHER_JOBS) {
     const casts = (dir) => {
       const w = arena(weapon);
       w.char.job = job;
@@ -537,11 +519,12 @@ test('holding an attack skill and a direction keeps casting it, planted, for eve
       w.char.mp = 99999;
       let n = 0;
       let walked = 0;
-      let last = w.char.mp;
+      let since = null;
       for (let i = 0; i < 60 * 3; i++) {
         updateWorld(w, DT, { held: new Set(['KeyA', ...(dir ? [dir] : [])]), pressed: i === 0 ? new Set(['KeyA']) : new Set(), locked: false });
-        if (w.char.mp < last - 0.5) n++;
-        last = w.char.mp;
+        // (Counted by the moves it starts: a cast that whiffs, turned away, may hand its MP back.)
+        if (w.pose && w.pose.since !== since) n++;
+        since = w.pose?.since ?? since;
         if (w.body.onGround && Math.abs(w.body.vx) > 8) walked++;
       }
       return { n, walked, facing: w.body.facing };
@@ -550,23 +533,11 @@ test('holding an attack skill and a direction keeps casting it, planted, for eve
     const left = casts('ArrowLeft');
     assert.ok(alone.n >= 3, `${skill} repeats when held (${alone.n})`);
     assert.equal(left.walked, 0, `${job}: no walking between ${skill} casts`);
-    // (At least as many: turned away, the Rush whiffs, so it isn't held to once a combo.)
     assert.ok(left.n >= alone.n, `${job}: as many casts with a direction held (${left.n}, ${alone.n})`);
     assert.equal(left.facing, -1, `${job}: turned to face the way held`);
   }
 });
 
-
-// A provoke (Hallowed Ground's taunt in a dungeon) cries out in the colour of whoever cried it:
-// it was once always one path's colour, whoever cried it.
-test("a provoke takes the colour of the path that cried it", async () => {
-  const { provoke } = await import('../src/world/dungeon.js');
-  for (const [job, school] of [['stormwall', 'indigo'], ['tempest', 'redstorm']]) {
-    const w = advanced(job);
-    provoke(w, 'you', w.body);
-    assert.equal(w.fx.find((f) => f.kind === 'roar').school, school, job);
-  }
-});
 
 // Each second job plays its first job's skills its own way (data/path-skills.js): the same skill and
 // numbers, but its own move. A move belongs to the job whose skill or basic string plays it; no

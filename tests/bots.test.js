@@ -279,7 +279,7 @@ test('other players really fight: their job\'s own string of moves, back to back
   const { tickHunter, botSkills } = await import('../src/world/party.js');
   const { spawnMob } = await import('../src/world/mobs.js');
   const { createBody } = await import('../src/world/physics.js');
-  for (const job of [['warrior', 'stormwall'], ['warrior', 'tempest'], ['tidemage', 'maelstrom']]) {
+  for (const job of [['moonmoth', 'eclipse'], ['sunfeather', 'phoenix'], ['tidemage', 'maelstrom']]) {
     const world = createWorld(createCharacter('Me', {}));
     quiet(world);
     world.god = true;
@@ -560,7 +560,7 @@ test('a party combo: your finisher brings the members fighting by you in with th
   m.def = { ...m.def, hp: 1e9, speed: 0, atk: 0 };
   m.hp = 1e9;
   world.mobs.push(m);
-  const pal = { id: 'p1', name: 'Pal', char: makeBotCharacter(seeded(8), { name: 'Pal', level: 40, jobs: ['warrior', 'stormwall'] }), level: 40, style: {}, map: world.map.id, x: world.body.x + 20, facing: 1, state: 'idle', session: 9999, stay: 9999, nextLine: 999, appear: 0 };
+  const pal = { id: 'p1', name: 'Pal', char: makeBotCharacter(seeded(8), { name: 'Pal', level: 40, jobs: ['moonmoth', 'eclipse'] }), level: 40, style: {}, map: world.map.id, x: world.body.x + 20, facing: 1, state: 'idle', session: 9999, stay: 9999, nextLine: 999, appear: 0 };
   bots.list.push(pal);
   joinParty(bots, pal, world);
   for (let t = 0; t < 6; t += 1 / 30) {
@@ -576,7 +576,7 @@ test('a party combo: your finisher brings the members fighting by you in with th
   for (let t = 0; t < 3 && !fin; t += 1 / 30) {
     world.now += 1 / 30;
     updateBots(bots, world, 1 / 30);
-    fin = pal.attack?.pose === 'bwfortress';
+    fin = pal.attack?.pose === 'ectotal';
   }
   assert.ok(fin, 'and their own finisher goes off');
 });
