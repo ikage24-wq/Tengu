@@ -391,8 +391,12 @@ function carry(duel, w, m) {
     b.vx = 0;
     b.vy = 0;
     b.onGround = !(m.air > 0);
-    // (Facing the one who hit her.)
-    b.facing = Math.sign(w.duelFoe.body.x - b.x) || b.facing;
+    // (Facing the one who hit her. Not once she's lying, or laid flat on her way down: she's drawn
+    // turned about her feet then, so a turn flipped her whole body over to the far side of them in
+    // one frame, a jump of a body's length. 2026-12-04, the player: "when she falls she teleports",
+    // the other fighter's Rising Edge crossing over her as she lay in the air.)
+    const lying = kind === 'down' || kind === 'ko' || (kind === 'air' && m.flat);
+    if (!lying) b.facing = Math.sign(w.duelFoe.body.x - b.x) || b.facing;
     layTurn(r, m, b.facing, kind);
     m.ghost = false;
   } else {

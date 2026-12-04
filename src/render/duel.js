@@ -114,13 +114,16 @@ export function drawReel(ctx, w, look, gear, x, y, state, anim) {
   if (!r) {
     // Still getting up as the floor lets her go (a short knockdown): played on to its end, unless
     // she's into something already (a blow, a dodge, her guard).
-    const g = getups.get(w);
+    const G = getups.get(w);
+    const g = G?.at;
     const p = g != null && w.rose != null && w.rose >= g - 0.05 ? (w.now - g) / GETUP : 1;
     if (p >= 1 || w.pose || w.guard || w.dodge?.at > w.rose) {
       getups.delete(w);
       return false;
     }
-    drawGetUp(ctx, look, gear, x, y, { ...state, flash }, anim, Math.max(0, p));
+    // (Getting up the way she lay, whichever way she's turned to since: the get-up starts from the
+    // lying pose, turned about her feet, and a turn would flip it over.)
+    drawGetUp(ctx, look, gear, x, y, { ...state, facing: G.facing ?? state.facing, flash }, anim, Math.max(0, p));
     return true;
   }
   const since = w.now - (r.at ?? w.now);
@@ -132,7 +135,7 @@ export function drawReel(ctx, w, look, gear, x, y, state, anim) {
     // moment; not with an arrow held, when she rolls up out of it instead (world/duel.js wakeRoll).
     if (r.kind === 'down' && !w.duelArrow) {
       const at = (r.at ?? w.now) + getUpAfter(r.was);
-      getups.set(w, at);
+      getups.set(w, { at, facing: state.facing });
       if (w.now >= at) {
         drawGetUp(ctx, look, gear, x, y, { ...state, flash }, anim, (w.now - at) / GETUP);
         return true;

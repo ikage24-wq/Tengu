@@ -229,6 +229,23 @@ test('brain against brain, neither ever stands doing nothing for a second', () =
   assert.ok(longest < 60, `stood still ${longest} frames`);
 });
 
+// (2026-12-04, the player: "when she falls she teleports": lying, she's drawn turned about her
+// feet, and turning her to face the other fighter flipped her whole body over in one frame.)
+test('knocked down, she keeps the way she fell when the other crosses over her', () => {
+  const d = duel();
+  d.b.body.x = d.a.body.x + 60;
+  d.a.body.facing = 1;
+  let i = 0;
+  for (; i < 200 && d.b.reel?.kind !== 'down'; i++) tickDuel(d, TICK, i % 12 === 0 ? keys(['ArrowDown'], ['KeyZ']) : keys(['ArrowDown']), NONE);
+  assert.equal(d.b.reel?.kind, 'down', 'knocked down');
+  const fell = d.b.body.facing;
+  d.a.body.x = d.b.body.x - 80 * fell;
+  for (let k = 0; k < 10 && d.b.reel?.kind === 'down'; k++) {
+    tickDuel(d, TICK, NONE, NONE);
+    if (d.b.reel?.kind === 'down') assert.equal(d.b.body.facing, fell, 'still facing the way she fell');
+  }
+});
+
 // (The player's pick, 2026-12-03: the double jump.)
 test('in a duel she can jump once more in the air, once per jump, given back by the floor', () => {
   const d = duel();
