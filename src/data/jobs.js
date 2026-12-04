@@ -78,14 +78,19 @@ export const JOBS = {
     blurb: 'The Sunfeather who sings: the party\'s healer with a bow. Her arrows trail music and songbirds follow her; her shots and heals build Melody, and the fuller it runs the more her heals mend. Full (Chorus), every shot she lands mends the party round her. Healing Melody, Lullaby, Anthem, and Grand Chorus: the whole party mended and the fallen brought back.',
   },
   // Warrior branches. Both ask for Brann's trial first (see `trial`).
+  // (Both RETIRED for now, 2026-12-04, the player: "retire them for now". Their skills left with the
+  // Warrior's old kit the same day, and her new hotbar skills are her first job's. Kept here, hidden:
+  // nobody advances into them, and a character on one plays on as a Warrior (`retired`, core/save.js).)
   // The Thunderguard's tank path (docs/design/stormwall.md): the storm as a fortress.
   stormwall: {
+    hidden: true, retired: 'warrior',
     id: 'stormwall', guard: 0.8, power: 4.87, spread: 1.85, name: 'Stormwall', family: 'warrior', tier: 2, parent: 'warrior', level: 30, trial: 'warrior_trial',
     hp: 34, mp: 14, advanceHp: 520, advanceMp: 200, weapons: ['sword', 'axe', 'spear'],
     blurb: 'The Thunderguard who became the storm\'s fortress: the tank. Huge, slow and unmovable, he pulls monsters in and holds them while a thunderhead gathers over him. The hits he takes build Thunderhead; the fuller it runs the less he takes, and from half its cloud answers anything that hits him or his party with a bolt. Lightning Cage, Storm Wall, Magnetize, Overcast, and Fortress: a thunderhead over the whole fight.',
   },
   // The Thunderguard's damage path (docs/design/tempest.md): red lightning, speed itself.
   tempest: {
+    hidden: true, retired: 'warrior',
     id: 'tempest', power: 2.76, spread: 2.01, name: 'Tempest', family: 'warrior', tier: 2, parent: 'warrior', level: 30, trial: 'warrior_trial',
     hp: 26, mp: 14, advanceHp: 400, advanceMp: 200, weapons: ['sword', 'axe', 'spear'],
     blurb: 'The Thunderguard who let the storm loose: speed itself, red lightning. Short wind-ups and flash-steps; his hits build Velocity, and the fuller it runs the faster he swings, red afterimages of him striking again behind every blow. Full (Lightspeed), every finisher blinks him through the pack. Flash Step, Thousand Cuts, Crimson Arc, and Red Thunder: he blinks from monster to monster across the screen. Deals damage in a group.',
@@ -143,14 +148,16 @@ export const RETIRED_JOBS = {
   mage: 'novice', sorcerer: 'novice', cleric: 'novice', spiritmage: 'novice', onmyoji: 'novice', shrinemaiden: 'novice',
   // (The old Warrior's paths, retired 2026-11-09 when the Thunderguard's own were made: the tank
   // plays on as the Stormwall, the damage path as the Tempest; their skill points come back.)
-  paladin: 'stormwall', berserker: 'tempest',
+  // (Both are retired too since 2026-12-04: Warriors.)
+  paladin: 'warrior', berserker: 'warrior',
   testwarrior: 'warrior', blademaster: 'warrior', lancer: 'warrior', guardian: 'warrior', swordsaint: 'warrior', dragonknight: 'warrior', ranger: 'novice', sniper: 'novice', marksman: 'novice', hunter: 'novice', windwalker: 'novice', deadeye: 'novice', assassin: 'novice', nightlord: 'novice', duelist: 'novice', shadow: 'novice', trickster: 'novice', bladedancer: 'novice', nightstalker: 'novice', phantomthief: 'novice',
 };
 
 // Jobs a character can advance into right now, given their current job and level. Some ask for a
 // trial quest first: pass the character's quest records to leave those out until it's done.
 export function nextJobs(jobId, level, quests = null) {
-  return Object.values(JOBS).filter((j) => j.parent === jobId && level >= j.level && (!quests || !j.trial || quests[j.trial]?.state === 'done'));
+  // (Never a hidden or retired job.)
+  return Object.values(JOBS).filter((j) => j.parent === jobId && !j.hidden && level >= j.level && (!quests || !j.trial || quests[j.trial]?.state === 'done'));
 }
 
 // The chain of jobs from Novice to `jobId`, oldest first. Skills from every job in the chain stay usable.

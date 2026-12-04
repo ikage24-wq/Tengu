@@ -354,7 +354,8 @@ test('the warrior and the tide mage branch at 30', async () => {
   for (const first of ['warrior', 'tidemage', 'moonmoth', 'sunfeather']) {
     assert.ok(Object.values(SKILLS).some((k) => k.job === first && (k.type === 'blink' || k.movement)), `${first} has a movement skill`);
   }
-  assert.deepEqual(nextJobs('warrior', 30).map((j) => j.id).sort(), ['stormwall', 'tempest'], 'warrior has his paths at 30');
+  // (The Warrior's paths are retired for now, 2026-12-04: none.)
+  assert.deepEqual(nextJobs('warrior', 30, { warrior_trial: { state: 'done' } }).map((j) => j.id), [], 'her paths are retired for now');
   assert.deepEqual(nextJobs('tidemage', 30).map((j) => j.id).sort(), ['maelstrom', 'tidecaller'], 'the tide mage has her paths at 30');
 });
 

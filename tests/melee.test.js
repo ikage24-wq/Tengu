@@ -255,28 +255,21 @@ test('one press of a skill key casts it once, even held a moment or pressed mid-
 
 // ---------- The warrior's level 30 paths ----------
 
-// The arena's warrior, raised to 30 and advanced to `job` (Brann's trial done first).
-function advanced(job, weapon = 'sword_0') {
-  const w = arena(weapon);
-  w.char.quests.warrior_trial = { state: 'done', kills: {} };
-  assert.ok(advanceJob(w.char, job), `advanced to ${job}`);
-  w.char.mp = 9999;
-  w.char.baseMp = 99999;
-  return w;
-}
-
-test("both warrior paths wait on Brann's trial", async () => {
-  const { acceptQuest, questState } = await import('../src/core/quests.js');
+// (Retired for now, 2026-12-04, the player: "retire them for now".)
+test("the warrior's two paths are retired: nobody advances into them, and anyone on one plays on as a Warrior", async () => {
+  const { updateRetiredJobs } = await import('../src/core/save.js');
   const w = arena();
-  assert.equal(advanceJob(w.char, 'stormwall'), false, 'no path before the trial');
-  assert.equal(questState(w.char, 'warrior_trial'), 'available');
-  assert.ok(acceptQuest(w.char, 'warrior_trial'));
-  w.char.quests.warrior_trial.state = 'done';
-  assert.ok(advanceJob(w.char, 'tempest'));
-  const mage = createCharacter('M', {});
-  gainExp(mage, 4e6);
-  advanceJob(mage, 'mage');
-  assert.equal(questState(mage, 'warrior_trial'), 'locked', 'only warriors take it');
+  w.char.quests.warrior_trial = { state: 'done', kills: {} };
+  for (const job of ['stormwall', 'tempest']) assert.equal(advanceJob(w.char, job), false, `never ${job}`);
+  for (const old of ['stormwall', 'tempest', 'paladin', 'berserker']) {
+    const c = createCharacter('W', {});
+    gainExp(c, 4e6);
+    c.job = old;
+    const level = c.level;
+    updateRetiredJobs(c);
+    assert.equal(c.job, 'warrior', `${old} plays on as a Warrior`);
+    assert.equal(c.level, level, 'keeps the level');
+  }
 });
 
 // The warrior paths' skills are procs too (see data/skills.js). Runs `fn` with fixed dice: low
@@ -381,7 +374,7 @@ test('an arrow flies at the monster it hits, and follows it as it moves', () => 
 
 test('the proc skills free their old hotkeys, and a real skill keeps its key', async () => {
   const { updateRetiredJobs } = await import('../src/core/save.js');
-  const w = advanced('stormwall');
+  const w = arena();
   w.char.hotkeys.KeyA = { skill: 'bedrock' };
   w.char.hotkeys.KeyS = { skill: 'whirligig' };
   w.char.skills.whirligig = 1;
@@ -412,8 +405,9 @@ test('no job can mash out its attacks: every skill plays its motion and a beat, 
   let seed = 11;
   Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   try {
-  const families = { warrior: ['warrior'], stormwall: ['warrior', 'stormwall'], tempest: ['warrior', 'tempest'] };
-  const weapons = { warrior: 'sword_0', stormwall: 'sword_0', tempest: 'sword_0' };
+  // (The Warrior's paths are retired for now, 2026-12-04.)
+  const families = { warrior: ['warrior'] };
+  const weapons = { warrior: 'sword_0' };
   for (const [label, fam] of Object.entries(families)) {
     const job = label;
     const weapon = weapons[label];

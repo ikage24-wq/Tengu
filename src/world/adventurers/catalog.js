@@ -80,7 +80,7 @@ const BASE_OF = {};
 for (const [base, list] of Object.entries(BRANCHES)) for (const b of list) BASE_OF[b] = base;
 export function branchFor(def) {
   const list = BRANCHES[def.path];
-  if (!list) return def.path;
+  if (!list?.length) return def.path;
   const t = def.traits;
   const wantsSupport = t.warmth + t.patience > t.pride + t.bravery;
   return list.find((b) => SUPPORT.has(b) === wantsSupport) ?? list[0];

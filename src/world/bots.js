@@ -143,7 +143,12 @@ function rollLevel(pro, rng) {
 function jobPath(level, rng) {
   if (level < FIRST_JOB_LEVEL) return ['novice'];
   const first = pick(['warrior', 'tidemage', 'moonmoth', 'sunfeather'], rng);
-  if (first === 'warrior' && level >= 30) return [first, pick(['tempest', 'stormwall'], rng)];
+  // (The Warrior's paths are retired for now, 2026-12-04: Warriors stay Warriors. The draw is kept so
+  // every other player rolls just as before.)
+  if (first === 'warrior' && level >= 30) {
+    pick(['tempest', 'stormwall'], rng);
+    return [first];
+  }
   if (first === 'tidemage' && level >= 30) return [first, pick(['maelstrom', 'tidecaller'], rng)];
   if (first === 'moonmoth' && level >= 30) return [first, pick(['eclipse', 'silkweaver'], rng)];
   if (first === 'sunfeather' && level >= 30) return [first, pick(['phoenix', 'songbird'], rng)];

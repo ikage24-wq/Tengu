@@ -32,7 +32,7 @@
 
 export const ADVENTURERS = [
   {
-    id: 'bram', name: 'Bram', rank: 'veteran', start: { level: 48 }, job: 'stormwall', role: 'tank', home: 'crag',
+    id: 'bram', name: 'Bram', rank: 'veteran', start: { level: 48 }, job: 'warrior', role: 'tank', home: 'crag',
     traits: { bravery: 0.9, drive: 0.6, warmth: 0.75, greed: 0.2, curiosity: 0.3, patience: 0.85, pride: 0.35, stamina: 0.9 },
     hobby: 'cooking', friend: 'maribel', rival: null, wall: 'whalestorm',
     dream: 'See every rookie he trains come home safe, and finally stand his ground against the Sulk.',
@@ -68,7 +68,7 @@ export const ADVENTURERS = [
     look: { hairStyle: 'rorycurls', hairColor: '#e8603a', skinTone: '#c98e66', eyeColor: '#ff8a1f', eyeStyle: 'cheeky', face: 'proud' },
   },
   {
-    id: 'jett', name: 'Jett', rank: 'peer', start: { rel: 0 }, job: 'tempest', role: 'damage', home: 'crag',
+    id: 'jett', name: 'Jett', rank: 'peer', start: { rel: 0 }, job: 'warrior', role: 'damage', home: 'crag',
     traits: { bravery: 0.98, drive: 0.7, warmth: 0.6, greed: 0.3, curiosity: 0.7, patience: 0.15, pride: 0.6, stamina: 0.85 },
     hobby: 'gathering', friend: 'lyra', rival: 'arlo', wall: null,
     dream: 'Be the fastest adventurer alive: first into every fight, first to every boss.',
@@ -104,7 +104,7 @@ export const ADVENTURERS = [
     look: { hairStyle: 'gideonslick', hairColor: '#2e5a4e', skinTone: '#5c3a28', eyeColor: '#e0b030', eyeStyle: 'sly', face: 'sassy' },
   },
   {
-    id: 'arlo', name: 'Arlo', rank: 'peer', start: { rel: -2 }, job: 'stormwall', role: 'tank', home: 'crag',
+    id: 'arlo', name: 'Arlo', rank: 'peer', start: { rel: -2 }, job: 'warrior', role: 'tank', home: 'crag',
     traits: { bravery: 0.85, drive: 0.9, warmth: 0.7, greed: 0.2, curiosity: 0.4, patience: 0.6, pride: 0.5, stamina: 0.95 },
     hobby: 'cooking', friend: 'bram', rival: 'jett', wall: null,
     dream: 'Become a tank Bram would trust to hold the line in his place.',
@@ -182,4 +182,5 @@ export const ADVENTURER_BY_ID = Object.fromEntries(ADVENTURERS.map((a) => [a.id,
 export const FAMILY_OF = { stormwall: 'warrior', tempest: 'warrior', warrior: 'warrior', tidecaller: 'mage', maelstrom: 'mage', tidemage: 'mage', eclipse: 'thief', silkweaver: 'thief', moonmoth: 'thief', phoenix: 'archer', songbird: 'archer', sunfeather: 'archer', novice: 'warrior' };
 export const WEAPON_OF = { stormwall: 'sword', tempest: 'sword', warrior: 'sword', tidecaller: 'staff', maelstrom: 'staff', tidemage: 'staff', eclipse: 'dagger', silkweaver: 'dagger', moonmoth: 'dagger', phoenix: 'crossbow', songbird: 'bow', sunfeather: 'bow', novice: 'sword' };
 // A rookie's job line as they grow: the first job at 5, its branch at 30 (picked by their traits).
-export const BRANCHES = { warrior: ['stormwall', 'tempest'], tidemage: ['tidecaller', 'maelstrom'], moonmoth: ['eclipse', 'silkweaver'], sunfeather: ['songbird', 'phoenix'] };
+// (The Warrior's paths are retired for now, 2026-12-04: none to grow into.)
+export const BRANCHES = { warrior: [], tidemage: ['tidecaller', 'maelstrom'], moonmoth: ['eclipse', 'silkweaver'], sunfeather: ['songbird', 'phoenix'] };

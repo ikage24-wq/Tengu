@@ -117,7 +117,7 @@ test('boss walls: held at the level past their wall until they beat it; mastery 
   assert.ok(s.know.boss.marigold.tries === 4);
   // (a group with a tank and a healer stands a better chance than one alone)
   g.adv.arlo.level = g.adv.delphine.level = boss.level + 1;
-  g.adv.arlo.job = 'stormwall';
+  g.adv.arlo.job = 'warrior';
   assert.ok(winChance(g, boss, ['lyra', 'arlo', 'delphine']) > winChance(g, boss, ['lyra']));
   // (a veteran's own wall almost never falls without you)
   const sulk = bosses().find((b) => b.id === 'whalestorm');

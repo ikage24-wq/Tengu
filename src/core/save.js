@@ -341,6 +341,9 @@ export function dropRetiredItems(char) {
 export function updateRetiredJobs(char) {
   // A job that exists today is never retired, even if an old job once had its id (the Ranger).
   if (!JOBS[char.job]) char.job = RETIRED_JOBS[char.job] ?? 'novice';
+  // (A job kept in the data but retired for now, the Warrior's two paths since 2026-12-04: back to
+  // the job it grew from, keeping level and items.)
+  if (JOBS[char.job]?.retired) char.job = JOBS[char.job].retired;
   // (The old Mage line's trial went with it, 2026-11-08. Its id is the Tide Mage's paths' trial now,
   // Elowen's, so it's cleared once per save, never again: progress on the new one stays.)
   if (char.quests) {

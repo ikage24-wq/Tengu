@@ -165,6 +165,8 @@ export const QUESTS = {
   // A job trial: Brann asks it of a warrior before teaching either level 30 path (`family` keeps
   // it to warriors).
   warrior_trial: {
+    // (Put away while the Warrior's paths are retired, 2026-12-04: Brann no longer offers it.)
+    retired: true,
     id: 'warrior_trial', name: "The Warrior's Trial", giver: 'brann', minLevel: 30, family: 'warrior',
     text: "You've grown strong, but the next path asks more than strength. Go to the Crystal Cave and face down 20 Geode Turtles. Stand your ground the whole time. If you step back, I'll know. I'll feel it in my shield arm. Then come back and I'll show you the Stormwall's way and the Tempest's way.",
     objectives: [{ type: 'kill', mob: 'rockgolem', count: 20 }],
