@@ -20,14 +20,15 @@ import { strikePose } from '../render/hero.js';
 import { moveAt } from '../render/moves.js';
 import { wornGear } from '../core/character.js';
 
-export const GRAB = { reachAt: 0.08, reachEnd: 0.22, reach: 58, hold: 1.8, pummels: 4, pummelGap: 0.26, bowl: 0.7 };
+// (`reach` 58 to 68, and a short step in, 2026-12-04: the duel lab saw 81% of grabs whiff.)
+export const GRAB = { reachAt: 0.08, reachEnd: 0.22, reach: 68, hold: 1.8, pummels: 4, pummelGap: 0.26, bowl: 0.7 };
 // The throw escape (the combat remake, 2026-12-03, the player picked it): in a duel, the one caught
 // can press grab back within `tech` of the catch and both bounce apart (world/duel.js throwTech).
 // A throw pressed inside that window waits for its end, as the fighting games' throws hold a few
 // frames before they go, so there is a window to break it.
 export const THROW_TECH = { tech: 0.22 };
 
-const REACH = { move: 'wrgrab', dur: 0.36, carry: 0.3, strikes: [] };
+const REACH = { move: 'wrgrab', dur: 0.36, step: 10, carry: 0.3, strikes: [] };
 const PUMMEL = (m) => ({ move: 'wrpummel', dur: 0.26, strikes: [{ at: 0.45, only: m, sure: true, pct: 28, reach: 60, h: 80, knock: 0, fx: 'wrhit', stop: 0.03 }] });
 // Each throw: its pose, when in it she lets go (`at`), and its blow (only ever on the one she holds).
 const THROWS = {
@@ -38,7 +39,8 @@ const THROWS = {
 };
 
 // (Nor a duel's fighter inside her dodge: world/duel.js.)
-const grabbable = (m) => m.hp > 0 && !m.def.boss && !m.held && !m.ghost;
+// (Petal Flip's stance is no dodge: a grab takes her out of it.)
+const grabbable = (m) => m.hp > 0 && !m.def.boss && !m.held && (!m.ghost || m.counter);
 
 // The grab key (C): grab, or with one held, throw it. Returns true when the grab took the press.
 export function grabPress(world, intent) {
@@ -167,7 +169,8 @@ export function tickGrab(world, dt) {
         m.shakeT = Math.max(m.shakeT ?? 0, 0.1);
         world.hitstop = Math.max(world.hitstop, 0.05);
         world.juice.push({ type: 'shake', mag: 1, dur: 0.1 });
-        world.pose = null;
+        // (Straight from the reach into the hold, easing out of it: cleared first, the hold had
+        // nothing to ease from and her arm jumped. tools/jumpcheck.mjs.)
         playStep(world, { move: 'wrhold', dur: GRAB.hold + 1, carry: 0.5, strikes: [] }, 100, 'grabhold');
       } else if (t >= GRAB.reachEnd) {
         // A miss: a beat to recover, so it's not a free tool.
@@ -187,8 +190,7 @@ export function tickGrab(world, dt) {
   if (g.phase === 'hold') {
     holdAt(world, m);
     // (Between knees, back to the hold.)
-    if (world.pose && world.pose.kind !== 'wrhold' && world.pose.kind !== 'wrpummel') world.pose = null;
-    if (!world.pose) playStep(world, { move: 'wrhold', dur: g.until - now + 1, carry: 0.5, strikes: [] }, 100, 'grabhold');
+    if (!world.pose || (world.pose.kind !== 'wrhold' && world.pose.kind !== 'wrpummel')) playStep(world, { move: 'wrhold', dur: g.until - now + 1, carry: 0.5, strikes: [] }, 100, 'grabhold');
     if (g.queued && now >= g.caught + THROW_TECH.tech) throwIt(world, g.queued);
     else if (now >= g.until) throwIt(world, {});
     return;

@@ -26,7 +26,7 @@ export const GUARD = {
   slideFor: 0.14,
   // (Shattered by a crushing blow, Guard Breaker: no guard again for this long.)
   broken: 1.1,
-  breakStop: 7 / 60,
+  breakStop: 5 / 60,
   // The perfect guard (the combat remake, 2026-12-03, the player picked it; Guilty Gear's instant
   // block, Smash's perfect shield): raised no more than `perfect` before the blow meets it, the
   // bubble rings bright, she isn't slid back, her lock is only `perfectStun`, and for `punish` after
@@ -41,7 +41,7 @@ export const GUARD = {
   mendUp: 0.06,
   perfect: 6 / 60,
   perfectStun: 2 / 60,
-  perfectStop: 6 / 60,
+  perfectStop: 4 / 60,
   punish: 0.3,
 };
 const NONE = { held: new Set(), pressed: new Set(), locked: false };
@@ -53,7 +53,9 @@ const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 function dropGuard(w) {
   const g = w.guard;
   if (!g) return;
-  if (!w.pose) w.lastPose = { kind: g.low ? 'wrguardlow' : 'wrguard', dur: 4, t: 0, endedAt: w.now, hit: null, fin: false };
+  // (`progress`: how far into its stance it was, as drawn (playerPose: the time held over 4 s), so the
+  // settle eases out from there, not from the stance's end: tools/jumpcheck.mjs.)
+  if (!w.pose) w.lastPose = { kind: g.low ? 'wrguardlow' : 'wrguard', dur: 4, t: 0, progress: Math.min(1, (w.now - g.at) / 4), endedAt: w.now, hit: null, fin: false };
   w.guard = null;
 }
 
@@ -192,6 +194,8 @@ function breakGuard(world, w) {
   w.guardUntil = 0;
   w.guardSlide = null;
   w.guardBrokenUntil = w.now + GUARD.broken;
+  // (Her blow goes through at full weight: world/melee.js `plain`.)
+  world.crushAt = world.now;
   for (const o of [world, w]) o.hitstop = Math.max(o.hitstop ?? 0, GUARD.breakStop);
   const side = w === w.duel.a ? 0 : 1;
   w.fx.push({ kind: 'guardbreak', x: w.body.x, y: w.body.y - 25, dir: away, side, t: 0, dur: 0.75, seed: Math.random() });

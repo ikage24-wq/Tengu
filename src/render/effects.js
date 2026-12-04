@@ -23,7 +23,7 @@ import { drawMothShot } from './moth-fx.js';
 import { drawSunShot } from './sun-fx.js';
 import { drawStormShot } from './storm-fx.js';
 import { drawWrFx } from './wr-fx.js';
-import { drawBlow, drawSkillDim, drawGuard, drawGuardHit, drawGuardBreak, drawThrowTech, drawPerfectGuard, drawPetals, drawPuff, drawGlintAt, drawWallRing, drawAirRing } from './blow-fx.js';
+import { drawBlow, drawSkillDim, drawGuard, drawGuardHit, drawGuardBreak, drawThrowTech, drawPerfectGuard, drawPuff, drawGlintAt, drawWallRing, drawAirRing, drawPetalCatch } from './blow-fx.js';
 // (effects made in Tengu Studio's effects editor: data/fx/)
 import { drawMadeFx } from './madefx.js';
 
@@ -554,8 +554,8 @@ function drawFx(ctx, f, cam, time) {
     ctx.restore();
     return;
   }
-  if (f.kind === 'blow' || f.kind === 'skilldim' || f.kind === 'guardhit' || f.kind === 'guardbreak' || f.kind === 'throwtech' || f.kind === 'guardperfect' || f.kind === 'petals' || f.kind === 'puff' || f.kind === 'wallring' || f.kind === 'airring') {
-    (f.kind === 'blow' ? drawBlow : f.kind === 'guardhit' ? drawGuardHit : f.kind === 'guardbreak' ? drawGuardBreak : f.kind === 'throwtech' ? drawThrowTech : f.kind === 'guardperfect' ? drawPerfectGuard : f.kind === 'petals' ? drawPetals : f.kind === 'puff' ? drawPuff : f.kind === 'wallring' ? drawWallRing : f.kind === 'airring' ? drawAirRing : drawSkillDim)(ctx, f, x, y, p);
+  if (f.kind === 'blow' || f.kind === 'skilldim' || f.kind === 'guardhit' || f.kind === 'guardbreak' || f.kind === 'throwtech' || f.kind === 'guardperfect' || f.kind === 'puff' || f.kind === 'wallring' || f.kind === 'airring' || f.kind === 'wrpetalcatch') {
+    (f.kind === 'blow' ? drawBlow : f.kind === 'guardhit' ? drawGuardHit : f.kind === 'guardbreak' ? drawGuardBreak : f.kind === 'throwtech' ? drawThrowTech : f.kind === 'guardperfect' ? drawPerfectGuard : f.kind === 'puff' ? drawPuff : f.kind === 'wallring' ? drawWallRing : f.kind === 'airring' ? drawAirRing : f.kind === 'wrpetalcatch' ? drawPetalCatch : drawSkillDim)(ctx, f, x, y, p);
     ctx.restore();
     return;
   }

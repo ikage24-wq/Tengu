@@ -33,7 +33,7 @@ import { drawMonster } from './monsters.js';
 import { drawEffects, drawGroundFx, drawWarnings, drawNumbers, drawDrops } from './effects.js';
 import { questMarker } from '../ui/npc.js';
 import { nearbyNpc } from '../world/world.js';
-import { groundAt } from '../world/physics.js';
+import { groundAt, footingAt } from '../world/physics.js';
 import { text, box, COLORS } from '../ui/kit.js';
 import { createAnim, stepAnim } from './animator.js';
 import { createParticles, updateParticles, drawParticles, absorbJuice, shakeOffset, dust, elementStep, elementAura, landing } from './particles.js';
@@ -248,6 +248,8 @@ function poseProgress(p) {
   return Math.min(1, H + 0.03 + (1 - H - 0.03) * ((e - H * D - p.lag) / ((1 - H) * D)));
 }
 
+// How near the ground (px) a move in the air starts keeping its weapon above it (playerPose).
+const FLOOR_NEAR = 40;
 export function playerPose(world) {
   const b = world.body;
   // At a spot or fishing, the life skill's own move plays (render/life.js).
@@ -256,12 +258,19 @@ export function playerPose(world) {
   const last = world.lastPose;
   const settle = SETTLE;
   if (!world.pose && last && b.onGround && !b.rope && Math.abs(b.vx) <= 8 && world.now - last.endedAt < settle && MOVES[last.kind]) {
-    return { pose: last.kind, progress: 1, dur: last.dur, settle: (world.now - last.endedAt) / settle, ready: true, hit: last.hit, fin: last.fin };
+    return { pose: last.kind, progress: last.progress ?? 1, dur: last.dur, settle: (world.now - last.endedAt) / settle, ready: true, hit: last.hit, last: last.last, fin: last.fin, home: last.home };
   }
   const blend = BLEND;
   // (`aloft`: nothing under her feet, so the drawing doesn't keep the weapon above a floor that isn't there.)
   // (`room`: how far her drawing may lunge ahead of her body, world/melee.js lungeRoom.)
-  if (world.pose) return { pose: world.pose.kind, progress: poseProgress(world.pose), dur: world.pose.dur, from: world.pose.from, blend: (world.now - (world.pose.since ?? -9)) / blend, hit: world.pose.hit, fin: world.pose.fin, flow: world.pose.flow, aloft: !b.onGround && !b.rope, room: lungeRoom(world) };
+  // (Coming down within FLOOR_NEAR of the ground, though, the floor is there, `floorGap` under her:
+  // a dive's blade skims it on the way down instead of being drawn through it and popping up as she
+  // lands. tools/jumpcheck.mjs.)
+  if (world.pose) {
+    const gap = !b.onGround && !b.rope && world.map ? footingAt(world.map, b.x, b.y).y - b.y : null;
+    const near = gap != null && gap >= 0 && gap < FLOOR_NEAR;
+    return { pose: world.pose.kind, progress: poseProgress(world.pose), dur: world.pose.dur, from: world.pose.from, blend: (world.now - (world.pose.since ?? -9)) / blend, hit: world.pose.hit, last: world.pose.last, fin: world.pose.fin, home: world.pose.home, flow: world.pose.flow, aloft: !b.onGround && !b.rope && !near, floorGap: near ? gap : 0, room: lungeRoom(world) };
+  }
   // (On your island's zip line she hangs from its handle, back to you, like on a rope.)
   if (b.rope || b.zip) return { pose: 'climb' };
   if (!b.onGround) return { pose: 'jump', vy: b.vy };
@@ -949,8 +958,14 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   const hy = snap(b.y - cam.y);
   // After fighting (attacking or getting hit) the hero stays in a bouncy ready stance for a few
   // seconds before relaxing.
+  // (In a duel always: a fighter stands on guard the whole fight, 2026-12-03.)
+  const wasReady = Boolean(world.duel) || (!world.map.isTown && world.now - (feel.lastFight ?? -99) < 4);
+  // A move remembers whether she was on guard as it began (`home`): it starts from, and ends on,
+  // the guard if so, the shoulder if not (render/moves.js WR_W), so it flows on from the stance it
+  // came out of and back into the one she's in. (Carried on to lastPose and the next move's `from`.)
+  if (world.pose && world.pose.home == null) world.pose.home = wasReady;
   if ((world.pose && !LIFE_POSES.has(world.pose.kind)) || world.attackTimer > 0 || world.invuln > 0.6) feel.lastFight = world.now;
-  const ready = !world.map.isTown && world.now - (feel.lastFight ?? -99) < 4;
+  const ready = Boolean(world.duel) || (!world.map.isTown && world.now - (feel.lastFight ?? -99) < 4);
   const low = !world.map.isTown && world.char.hp < (world.stats?.maxHp ?? 1) * 0.3;
   // (Hidden in her own smoke through Grand Illusion, between vanishing and coming back for her bow.)
   // (And through a stage vanish, the Trickster's Vanishing Act, from one puff of smoke to the next.)

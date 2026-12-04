@@ -55,10 +55,21 @@ test('limbs never change length: thigh, shin, upper arm and forearm keep theirs 
   }
 });
 
-test('the figure keeps its proportions: no move scales, stretches or narrows it', () => {
+// (The no-squash rule was retired by the player 2026-12-03: "ignore my squish rule i think its not
+// needed anymore". Squash and stretch is allowed again, subtly, on the moves reworked with it and
+// judged on film (render/hero.js SQUASH_MAX); every other move keeps its proportions.)
+// (The Z string by hand; the rest of her kit from its own beats, render/moves.js SQUASH_BEATS,
+// 2026-12-03, the player: "now do the body pass on the other moves".)
+test('the figure keeps its proportions: only the moves reworked with squash and stretch use it, and only a little', async () => {
+  const { SQUASH_MAX } = await import('../src/render/hero.js');
+  const { SQUASH_HAND, SQUASH_BEATS } = await import('../src/render/moves.js');
+  const SQUASHED = new Set([...SQUASH_HAND, ...SQUASH_BEATS]);
   for (const [m, fs] of ALL) for (const j of fs) {
     assert.equal(j.stretch, 1, `${m} keeps its height`);
-    for (const k of ['scale', 'scaleX', 'scaleY', 'headScale', 'squash']) assert.ok(j.mv[k] == null || j.mv[k] === 1, `${m} has no ${k}`);
+    for (const k of ['scale', 'scaleX', 'scaleY', 'headScale']) assert.ok(j.mv[k] == null || j.mv[k] === 1, `${m} has no ${k}`);
+    const sq = j.mv.squash ?? 0;
+    assert.ok(Math.abs(sq) <= SQUASH_MAX, `${m} squashes no more than ${SQUASH_MAX}`);
+    if (!SQUASHED.has(m)) assert.equal(sq, 0, `${m} isn't squashed (not reworked with it)`);
   }
 });
 

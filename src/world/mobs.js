@@ -290,10 +290,14 @@ const juggleK = (m, now) => Math.max(0, Math.min(1 - (m.juggleHits ?? 0) / JUGGL
 // (`hs`: the blow's own hitstun in frames (60 a second), how long it can't act: a fighting game's
 // frame advantage, so a string that's quick enough truly combos. world/melee.js WR_MOVES.)
 // (`chain`: false for a move's blows after its first, which don't count toward a knockdown.)
-export function hitMob(m, damage, fromX, now, { knock = 90, launch = 0, spike = false, hold = null, hs = null, chain = true } = {}) {
+// (`fly`: sent flying with no drag till it lands: the forward string's wall carry.)
+export function hitMob(m, damage, fromX, now, { knock = 90, launch = 0, spike = false, hold = null, hs = null, fly = false, chain = true } = {}) {
   // (`m.minHp`: a boss that can't be brought lower for now, like Gnarlroot holding on to Yomogi.)
   m.hp = Math.max(m.minHp ?? 0, m.hp - damage);
   m.flash = 0.12;
+  // (Hit off a wall she's splatted on: the blow takes her from there.)
+  m.splatT = 0;
+  m.fly = fly;
   m.aggroUntil = now + AGGRO_TIME;
   // A hit wakes it from a nap; a peaceful one that's hurt runs off (world/habits.js).
   m.habit = !m.def.aggro && !m.def.boss && m.hp > 0 ? { kind: 'flee', x: m.x + (m.x >= fromX ? 1 : -1) * 300, speed: 1.8, until: now + 2.5 } : null;
@@ -345,24 +349,37 @@ export function hitMob(m, damage, fromX, now, { knock = 90, launch = 0, spike = 
   return m.hp <= 0;
 }
 
-const AIR_GRAVITY = 1300;
+export const AIR_GRAVITY = 1300;
+const CARRY_GRAVITY = 0.45;
 // A duel fighter landing on her feet off a knock-away: how long before she can act (10 frames).
 export const FEET = { lag: 10 / 60 };
 // After an air string's blow, a monster floats a moment: this share of gravity, this long.
-const FLOAT = { gravity: 0.3, time: 0.4 };
+export const FLOAT = { gravity: 0.3, time: 0.4 };
 
 // A monster up in the air falls back down, drifting with its knockback, and can't act until it
 // lands (with a little bounce). Returns true while it's airborne.
 export function tickAir(m, dt) {
+  // (Splatted on a wall: held there, then peeled off it. WALL_SPLAT.)
+  if (m.splatT > 0) {
+    m.splatT -= dt;
+    m.state = 'idle';
+    if (m.splatT <= 0) {
+      m.knockVx = m.splatDir * WALL_SPLAT.off;
+      m.airV = WALL_SPLAT.up;
+    }
+    return true;
+  }
   if (!(m.air > 0) && !(m.airV > 0)) return false;
   m.air = (m.air ?? 0) + m.airV * dt;
-  m.airV -= AIR_GRAVITY * (m.floatT > 0 ? FLOAT.gravity : 1) * dt;
+  // (A wall carry's flight floats long and low: CARRY_GRAVITY.)
+  m.airV -= AIR_GRAVITY * (m.floatT > 0 ? FLOAT.gravity : m.fly ? CARRY_GRAVITY : 1) * dt;
   if (m.floatT > 0) m.floatT -= dt;
   m.x = knockInto(m, m.x + (m.knockVx ?? 0) * dt);
   if (m.yAt) m.y = m.yAt(m.x);
-  m.knockVx = (m.knockVx ?? 0) * 0.97;
+  m.knockVx = (m.knockVx ?? 0) * (m.fly ? 0.995 : 0.97);
   m.state = 'idle';
   if (m.air <= 0) {
+    m.fly = false;
     // A hard landing bounces once; a spiked one splats and bounces high. Coming down from a bounce
     // like that, it's knocked down flat (KNOCKDOWN) and gets up after.
     const hard = m.airV < -380;
@@ -398,12 +415,26 @@ export const KNOCKDOWN = { time: 0.8, otg: 250 };
 // map's own ends) when it's thrown into one hard enough (`wallHit` counts them, for the world's
 // dust and thud).
 export const WALL_BOUNCE = { speed: 220, keep: 0.45, up: 240 };
+// A duel fighter thrown into a wall splats on it instead (2026-12-04, the player picked it from the
+// duel lab: "corners matter"): stuck flat to it for `hold` s, where she can be hit again, then she
+// peels off it, pushed out `off` px/s and up `up`, falling to the floor.
+export const WALL_SPLAT = { hold: 0.42, off: 90, up: 160, lift: 30 };
 export function knockInto(m, nx) {
   const lo = m.x1;
   const hi = m.x2;
   if (nx > lo && nx < hi) return nx;
   const wall = nx <= lo ? m.walls?.[0] : m.walls?.[1];
-  if (wall && Math.abs(m.knockVx ?? 0) > WALL_BOUNCE.speed && !m.wallBounced && !m.def.boss) {
+  if (wall && m.duel && Math.abs(m.knockVx ?? 0) > WALL_BOUNCE.speed && !m.wallBounced) {
+    m.splatT = WALL_SPLAT.hold;
+    m.fly = false;
+    m.splatDir = nx <= lo ? 1 : -1;
+    m.knockVx = 0;
+    m.airV = 0;
+    m.air = Math.max(m.air ?? 0, WALL_SPLAT.lift);
+    m.wallBounced = true;
+    m.wallHit = (m.wallHit ?? 0) + 1;
+    m.tumble = 0;
+  } else if (wall && Math.abs(m.knockVx ?? 0) > WALL_BOUNCE.speed && !m.wallBounced && !m.def.boss) {
     m.knockVx = -m.knockVx * WALL_BOUNCE.keep;
     m.airV = Math.max(m.airV ?? 0, WALL_BOUNCE.up);
     m.air = Math.max(m.air ?? 0, 1);

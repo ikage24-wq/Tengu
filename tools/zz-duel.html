@@ -30,6 +30,13 @@ import { EMOTE_MIN } from '../src/render/emote-moves.js';
 const q = new URLSearchParams(location.search);
 const S = Number(q.get('s') ?? 2);
 let BOTH = q.get('ai') === 'both';
+// Practice (the player, 2026-12-03: "make it a practice ai", then "enemy ai should stand still in
+// practice"): when you play, Saffron is a training dummy. She stands still and does nothing (she still
+// reels, falls and gets up from your blows), both bars fill back up once a combo's been over
+// PRACTICE.refill seconds, and the clock stands still. O switches between practice and the real duel
+// against the full brain; ?practice=0 starts in the real one.
+const PRACTICE = { refill: 1.2 };
+let practice = q.get('practice') !== '0';
 const canvas = document.getElementById('game');
 canvas.width = VW * S;
 canvas.height = VH * S;
@@ -43,15 +50,16 @@ MAPS.zz_duel = {
   width: 960, height: 420, groundY: 360,
   terrain: [[0, 360], [960, 360]],
   platforms: [], ropes: [], water: [],
-  look: { blank: true, floor: 'plain', props: [], edges: null, drift: false, rainbow: 0, critters: [], sky: ['#f6f3fb', '#efeaf6', '#e6e0f0'], far: '#ece6f4', mid: '#e2dbee', midTrim: '#d2c9e2', clouds: false, light: 'noon', propKeep: 0 },
+  look: { blank: true, floor: 'plain', props: [], edges: null, drift: false, rainbow: 0, critters: [], sky: ['#ffffff', '#fafafc', '#f2f2f6'], far: '#f4f4f8', mid: '#ececf2', midTrim: '#dcdce6', clouds: false, light: 'noon', propKeep: 0 },
   portals: [{ id: 'west', x: -400, y: 360, to: 'woods', toPortal: 'west' }],
   objects: [], npcs: [], deco: [], scenery: [], lamps: [], finds: [], nodes: [], springs: [],
   spawns: [],
 };
-// (`?stage=` a map whose look the arena borrows (the Manor's moonlit roof unless it says; `blank`
-// for the white test room) (its sky, backdrop and floor; the arena keeps its own
-// flat floor and nothing on it), instead of the blank room.)
-const STAGE_FROM = q.get('stage') ?? 'manor3';
+// (The white test room by default, its grid every 40 px so speed and distance read: the player,
+// 2026-12-03, "i never wanted this stage, bring back the white room". `?stage=` a map whose look the
+// arena borrows instead (its sky, backdrop and floor; the arena keeps its own flat floor and nothing
+// on it).)
+const STAGE_FROM = q.get('stage');
 if (STAGE_FROM && MAPS[STAGE_FROM]) {
   const src = MAPS[STAGE_FROM];
   MAPS.zz_duel.theme = src.theme;
@@ -108,11 +116,33 @@ function stepDuel(d, r, bs, keys) {
   withRand(r, () => {
     // (Slow motion counted in real time: SLOW of a tick's real length passes per tick.)
     for (const w of [d.a, d.b]) if (w.slowmo > 0) w.slowmo = Math.max(0, w.slowmo - TICK / SLOW);
-    const ia = bs[0] ? think(bs[0], TICK) : keys ?? NONE;
-    const ib = bs[1] ? think(bs[1], TICK) : NONE;
+    // (`scriptA`/`scriptB` (d) => keys: a staged scene for a film, either side played by a script.)
+    const ia = window.scriptA ? window.scriptA(d) : bs[0] ? think(bs[0], TICK) : keys ?? NONE;
+    // (Practice, only when you're the one playing: the dummy presses nothing.)
+    const drill = practice && keys && !bs[0];
+    const ib = window.scriptB ? window.scriptB(d) : bs[1] && !drill ? think(bs[1], TICK) : NONE;
     tickDuel(d, TICK, ia, ib);
+    if (drill) practiceTick(d);
     celebrate(d);
   });
+}
+// Practice's housekeeping after each tick: both bars refill once nobody's been hit for a moment,
+// and the clock is held.
+function practiceTick(d) {
+  const sum = d.a.duelHp + d.b.duelHp;
+  if (sum !== d.hpSum) {
+    d.hpSum = sum;
+    d.hpAt = d.t;
+  }
+  if (d.phase === 'fight' && sum < 2 * DUEL.hp && d.t - (d.hpAt ?? 0) > PRACTICE.refill && !d.a.reel && !d.b.reel) {
+    for (const w of [d.a, d.b]) {
+      w.duelHp = DUEL.hp;
+      const m = w.duelFoe?.foeMob;
+      if (m) m.hp = DUEL.hp;
+    }
+    d.hpSum = 2 * DUEL.hp;
+  }
+  d.clock = DUEL.time;
 }
 // The winner of a round flexes once the fall's been seen; the duel's winner cheers, then flexes.
 // (In sim() too, so a seed plays out the same drawn or not.)
@@ -159,7 +189,10 @@ const newDuel = (seed = Number(q.get('seed') ?? 1)) => {
 // (no ease) for the slow motion, then drifts back out.
 const show = {};
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const DUEL_CAM = { near: 3, far: 1.45, margin: 150, floor: 0.82, follow: 6, rise: 5, ko: 3.1, win: 2.3 };
+// (Pulled back 2026-12-03, the player: "its to zoomed in". It was near 3, far 1.45, ko 3.1, win 2.3.
+// Then near 2, far 1.2, ko 2.3, win 1.8; pulled back again the same day: "Need to zoom out its so
+// close".)
+const DUEL_CAM = { near: 1.4, far: 1, margin: 220, floor: 0.82, follow: 6, rise: 5, ko: 1.6, win: 1.3 };
 function aimCamera(dt) {
   const A = D.a.body;
   const B = D.b.body;
@@ -176,10 +209,10 @@ function aimCamera(dt) {
   // (Up in the air: wide enough to keep both, the one sent up and the one on the floor.)
   z = Math.min(z, VIEW_H / (map.groundY + 34 - top));
   if (focus) z = winner ? DUEL_CAM.win : DUEL_CAM.ko;
-  if (D.phase === 'intro') z = 1.9;
+  if (D.phase === 'intro') z = 1.5;
   // (Only the heaviest blows punch in: an ordinary hit holds the camera still.)
   const stop = Math.max(D.a.hitstop ?? 0, D.b.hitstop ?? 0);
-  if (stop > show.stop + 0.05 && stop >= 0.12) show.punch = 0.14;
+  if (stop > show.stop + 0.05 && stop >= 0.1) show.punch = 0.08;
   show.stop = stop;
   show.punch = Math.max(0, show.punch - dt * 0.6);
   // (A new round is a cut, not a pan; so is the knockout.)
@@ -510,7 +543,18 @@ function koBurst(g, winner, t) {
 }
 
 // ---------- The loop ----------
-const CONTROLS = new Set(['KeyP', 'Period', 'Digit1', 'Digit2', 'Digit3', 'KeyR', 'KeyH']);
+const CONTROLS = new Set(['KeyP', 'Period', 'Digit1', 'Digit2', 'Digit3', 'KeyR', 'KeyH', 'KeyO', 'KeyB']);
+// The white room's frame data (tools/zz-framedata.js) on your fighter: the frame bar (startup green,
+// active red, recovery blue, hitlag yellow) with Saffron's row under it, and the panel (the move,
+// its frames, the combo, the last blow). B shows or hides it (F is Petal Flip here); the hit boxes
+// stay the duel's own, on H.
+const { createFrameData, beforeTick, afterTick, drawFrameData } = await import('./zz-framedata.js?v=' + Date.now());
+const fd = createFrameData();
+fd.show.boxes = false;
+// (Below the health bars, and the duel's own keys.)
+fd.top = 120;
+fd.keys = 'P pause  . step  1/2/3 speed  H boxes  B frame data  O practice  R next';
+window.fd = fd;
 let paused = false;
 let speed = 1;
 let steps = 0;
@@ -522,7 +566,9 @@ const frameWaiters = [];
 const overWaiters = [];
 const tick = () => {
   const keys = brains[0] ? null : { held: new Set([...input.held].filter((k) => !CONTROLS.has(k))), pressed: queued, locked: false };
+  if (keys) beforeTick(fd, D.a, keys.held, D.a.hitstop > 0);
   stepDuel(D, R, brains, keys);
+  if (keys) afterTick(fd, D.a);
   queued = new Set();
   t += TICK;
   if (D.phase === 'over' && D.t > 3.4) for (const f of overWaiters.splice(0)) f();
@@ -538,6 +584,10 @@ const frame = (now) => {
     else if (code === 'Digit3') speed = 0.25;
     else if (code === 'KeyR') newDuel(seedNow + 1);
     else if (code === 'KeyH') showBoxes = !showBoxes;
+    else if (code === 'KeyB') fd.show.bar = fd.show.panel = !fd.show.bar;
+    else if (code === 'KeyO' && !BOTH) {
+      practice = !practice;
+    }
     else queued.add(code);
   }
   endFrame(input);
@@ -561,8 +611,9 @@ const frame = (now) => {
   setHd(true, S);
   drawWorld(ctx, D.a, cam, t);
   if (showBoxes) drawBoxes(ctx);
+  if (!BOTH) drawFrameData(fd, D.a, ctx, window.__sceneCam ?? cam, S, paused, speed);
   drawHud(ctx, t, ran * TICK);
-  hud.textContent = (BOTH ? `Brain vs brain, duel ${seedNow}. ` : 'You (left) vs Saffron. Arrows move, Z attack, Space jump, Shift dodge, X guard (hold), C grab, Q Rush, W Rising Edge, E Gale Fan, A Sword Wave, S Crash Down, D Crescent Rise, F Petal Flip, G Guard Breaker, T Comet Dive (in the air). ') + 'P pause, . frame, 1/2/3 speed, R next duel, H hit boxes';
+  hud.textContent = (BOTH ? `Brain vs brain, duel ${seedNow}. ` : (practice ? 'PRACTICE, Saffron stands still (O: real duel). ' : 'REAL DUEL (O: practice). ') + 'You (left) vs Saffron. Arrows move, Z attack, Space jump, Shift dodge, X guard (hold), C grab, Q Rush, W Rising Edge, E Gale Fan, A Sword Wave, S Crash Down, D Crescent Rise, F Petal Flip, G Guard Breaker, T Comet Dive (in the air). ') + 'P pause, . frame, 1/2/3 speed, R next duel, H hit boxes' + (BOTH ? '' : ', B frame data');
 };
 const hud = document.getElementById('hud');
 newDuel();

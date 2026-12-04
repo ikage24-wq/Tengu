@@ -5,7 +5,8 @@
 
 import { drawHero } from './hero.js';
 import { createAnim, stepAnim } from './animator.js';
-import { drawFallen } from './town.js';
+import { drawFallen, LIE } from './town.js';
+import { KNOCKDOWN } from '../world/mobs.js';
 import { snap, footShadow } from './pixel.js';
 import { wornGear } from '../core/character.js';
 import { dust, landing } from './particles.js';
@@ -13,8 +14,53 @@ import { dust, landing } from './particles.js';
 // drawFallen's beats (render/town.js): up and back, then the bounce.
 const FALL_UP = 0.34;
 const FALL_BOUNCE = 0.2;
-// Getting back up from the floor, in seconds (a tucked roll, then up).
-const RISE = 0.26;
+// Getting back up from the floor (render/moves.js getup), in seconds, and how long she lies still
+// first at the least.
+export const GETUP = 0.6;
+const STILL = 0.12;
+const getups = new WeakMap();
+// When she starts getting up, after the knockdown began (`was`: what she was before it): once
+// she's lain still a moment, and so as to be up as the knockdown ends if there's time.
+export const getUpAfter = (was) => Math.max(FALL_UP + FALL_BOUNCE + STILL - (was === 'air' ? FALL_UP : 0), KNOCKDOWN.time - GETUP);
+// Up off the floor, `p` 0-1: out of the floor pose (render/town.js LIE, turned about her feet)
+// rocked back a little as her knees come in, then rocked up over her seat onto her feet leaning in,
+// then up off the crouch with a hop, upright on guard. Her limbs, blade and face: moves.js getup.
+const SEAT = 6;
+function drawGetUp(ctx, look, gear, x, y, state, anim, p) {
+  const f = state.facing ?? 1;
+  const u = Math.min(1, Math.max(0, p));
+  const turn = keyedTurn(u, [[0, -f * LIE.turn], [0.18, -f * (LIE.turn + 0.22)], [0.6, f * 0.2], [0.88, 0]]);
+  // (Her seat: where she lies, then over to above her feet as she rocks up, rising last.)
+  const s0 = [x + f * LIE.dx + SEAT * Math.sin(-f * LIE.turn), y + LIE.dy - SEAT * Math.cos(-f * LIE.turn)];
+  const s1 = [x + SEAT * Math.sin(f * 0.2), y - SEAT * Math.cos(f * 0.2)];
+  const b = ease(Math.min(1, Math.max(0, (u - 0.18) / 0.42)));
+  let ox;
+  let oy;
+  if (u < 0.6) {
+    const sx = s0[0] + (s1[0] - s0[0]) * b;
+    const sy = s0[1] + (s1[1] - s0[1]) * b * b;
+    ox = sx - SEAT * Math.sin(turn);
+    oy = sy + SEAT * Math.cos(turn);
+  } else {
+    // (On her feet: turned about them, a little hop up out of the crouch.)
+    ox = x;
+    oy = y - 3 * Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.76) / 0.16)));
+  }
+  ctx.save();
+  ctx.translate(snap(ox), snap(oy));
+  ctx.rotate(turn);
+  drawHero(ctx, u < 0.58 ? { ...look, face: 'pout' } : look, gear, 0, 0, { ...state, pose: 'getup', progress: u, dur: GETUP, from: null, blend: 1, settle: null, ready: false, home: false, down: u < 0.58, hurt: false }, anim);
+  ctx.restore();
+}
+function keyedTurn(p, keys) {
+  if (p <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    const [a, va] = keys[i - 1];
+    const [b2, vb] = keys[i];
+    if (p <= b2) return va + (vb - va) * ease((p - a) / (b2 - a));
+  }
+  return keys[keys.length - 1][1];
+}
 const ease = (t) => t * t * (3 - 2 * t);
 
 // A knock-away's flip down to her feet: from the turn she has at the top of her arc on round
@@ -66,25 +112,15 @@ export function drawReel(ctx, w, look, gear, x, y, state, anim) {
   // fighter does in every fighting game: the combat remake from the pro footage, 2026-12-03.)
   if (r && (w.hitstop ?? 0) > 0 && w.duel) x += (Math.floor(w.duel.t * 60) % 2 ? 1 : -1) * 1.5;
   if (!r) {
-    // Up off the floor: from lying on her back to standing, swung up about her feet.
-    // (A quick roll back over her shoulder, tucked, popping up onto her feet: the fighting games'
-    // wake-up, the combat remake from the pro footage, 2026-12-03. She swung straight up before.)
-    const k = w.rose != null ? (w.now - w.rose) / RISE : 1;
-    // (Cut short by anything she does: a blow, a dodge or a guard she's already into.)
-    if (k >= 1 || w.pose || w.guard || w.dodge?.at > w.rose) return false;
-    const u = Math.max(0, k);
-    ctx.save();
-    if (u < 0.7) {
-      // (From lying on her back on round the same way, all the way over, tucked into a ball.)
-      const e = ease(u / 0.7);
-      ctx.translate(snap(x - state.facing * 6 * Math.sin(Math.PI * e)), snap(y - 11));
-      ctx.rotate(-state.facing * (Math.PI / 2 + (Math.PI * 3) / 2 * e));
-      drawHero(ctx, look, gear, 0, 11, { ...state, pose: 'jump', vy: 30, ready: false, flash }, anim);
-    } else {
-      ctx.translate(snap(x), snap(y));
-      drawHero(ctx, look, gear, 0, 0, { ...state, pose: 'idle', ready: true, flash }, anim);
+    // Still getting up as the floor lets her go (a short knockdown): played on to its end, unless
+    // she's into something already (a blow, a dodge, her guard).
+    const g = getups.get(w);
+    const p = g != null && w.rose != null && w.rose >= g - 0.05 ? (w.now - g) / GETUP : 1;
+    if (p >= 1 || w.pose || w.guard || w.dodge?.at > w.rose) {
+      getups.delete(w);
+      return false;
     }
-    ctx.restore();
+    drawGetUp(ctx, look, gear, x, y, { ...state, flash }, anim, Math.max(0, p));
     return true;
   }
   const since = w.now - (r.at ?? w.now);
@@ -92,11 +128,50 @@ export function drawReel(ctx, w, look, gear, x, y, state, anim) {
     // (Landed out of the air, she's already lying: straight to the bounce. Knocked down, never the
     // knocked-out ghost; that's for the round's last blow.)
     const from = r.was === 'air' ? FALL_UP : 0;
+    // Getting up (`drawGetUp`) over the last of the time she lies there, once she's lain still a
+    // moment; not with an arrow held, when she rolls up out of it instead (world/duel.js wakeRoll).
+    if (r.kind === 'down' && !w.duelArrow) {
+      const at = (r.at ?? w.now) + getUpAfter(r.was);
+      getups.set(w, at);
+      if (w.now >= at) {
+        drawGetUp(ctx, look, gear, x, y, { ...state, flash }, anim, (w.now - at) / GETUP);
+        return true;
+      }
+    } else getups.delete(w);
     const t = r.kind === 'ko' ? from + since : Math.min(from + since, FALL_UP + FALL_BOUNCE + 0.2);
     drawFallen(ctx, look, gear, x, y, { ...state, flash }, t);
     return true;
   }
   const hurt = { ...state, ready: false, hurt: true, flash };
+  if (r.kind === 'air' && m?.flat && r.turn != null) {
+    // Laid flat by the blow: turned as world/duel.js layTurn steers her, landing on her back exactly
+    // as the floor pose (drawFallen) has her, her body slid over to its spot by the floor (`lay`),
+    // and lying through the bounce.
+    // (Turned about her middle in the air, about her feet lying (LIE); the world steers her to a
+    // whole quarter turn, the floor pose lies a little short of one.)
+    const u = r.lay ?? 0;
+    const f = state.facing ?? 1;
+    flips.delete(w);
+    ctx.save();
+    ctx.translate(snap(x + f * LIE.dx * u), snap(y - 12 + (12 + LIE.dy) * u));
+    ctx.rotate(r.turn + f * (Math.PI / 2 - LIE.turn) * u);
+    if (r.laid) drawHero(ctx, { ...look, face: 'pout' }, gear, 0, 12 * (1 - u), { ...state, pose: 'idle', ready: false, down: true, flash }, anim);
+    else drawHero(ctx, look, gear, 0, 12 * (1 - u), { ...hurt, pose: 'jump', vy: 30 }, anim);
+    ctx.restore();
+    return true;
+  }
+  if (r.kind === 'air' && m?.splatT > 0) {
+    // Splatted on the wall (world/mobs.js WALL_SPLAT): flat against it, squashed into it a little
+    // on the hit and easing out of that, her head knocked back, till she peels off.
+    const k = Math.max(0, 1 - since / 0.16);
+    const wall = -(m.splatDir ?? 1);
+    ctx.save();
+    ctx.translate(snap(x + wall * 6), snap(y));
+    ctx.scale(1 - 0.12 * k, 1 + 0.05 * k);
+    drawHero(ctx, { ...look, face: 'pout' }, gear, 0, 0, { ...hurt, facing: -wall, pose: 'hurthigh', progress: 0.25, dur: REACT, from: null, blend: 1 }, anim);
+    ctx.restore();
+    return true;
+  }
   if (r.kind === 'air') {
     // Thrown up: turned about her middle, all the way round if the blow spun her, otherwise leaning
     // back from it.

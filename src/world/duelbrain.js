@@ -11,10 +11,12 @@
 // What keeps it fair: it sees a new move of the rival's only `react` frames after it starts (a top
 // player's reaction, 10 frames at skill 1), and it can't do anything the keys can't.
 
-import { WR_KIT, WR_SKILLS } from './melee.js';
+import { WR_KIT, WR_SKILLS, comboLive, skillChained, PETAL_STANCE } from './melee.js';
 import { DODGE, canDoubleJump } from './feel.js';
 import { BREAK } from './duel.js';
 import { GUARD } from './guard.js';
+import { LEARNED, GAPS, CONFIRM } from './duel-routes.js';
+import { PRACTICED } from './duel-practice.js';
 
 // The skill keys both fighters have (world/duel.js puts them on both).
 export const DUEL_HOTKEYS = { KeyQ: { skill: 'wrrush' }, KeyW: { skill: 'wrrising' }, KeyE: { skill: 'wrwhirl' }, KeyA: { skill: 'wrwave' }, KeyS: { skill: 'wrcrash' }, KeyD: { skill: 'wrcrescent' }, KeyF: { skill: 'wrpetal' }, KeyG: { skill: 'wrbreaker' }, KeyT: { skill: 'wrcomet' } };
@@ -70,12 +72,39 @@ function rand(seed) {
 }
 
 // Its choices in the open (neutral): each with a weight it learns.
-const NEUTRAL = ['poke', 'jabIn', 'slideIn', 'rushIn', 'wave', 'jumpIn', 'plungeIn', 'cometIn', 'grab', 'wait', 'bait', 'guard', 'dashIn'];
+const NEUTRAL = ['poke', 'jabIn', 'slideIn', 'rushIn', 'wave', 'jumpIn', 'plungeIn', 'cometIn', 'grab', 'wait', 'bait', 'guard', 'dashIn', 'stoolIn'];
 // The ones that sit back, and how many quiet seconds before she drops them and goes in.
 const SITTING = new Set(['wave', 'wait', 'bait', 'guard']);
-const QUIET = 2.5;
+// How a top player's time in the open is shared out, before what she's learned tilts it: mostly
+// trading space at the edge of reach ('wait' is the footsies), stepping in to draw a blow, guarding;
+// the committed moves (a jump in, a dive, Comet Dive, onto her head, a dash or slide in) are reads,
+// now and then, never the habit. (The player 2026-12-04: "they need to trade space guard dodge not
+// just brainless fighting".)
+const BIAS = { wait: 3, bait: 1.4, guard: 1.1, poke: 1, jabIn: 0.7, rushIn: 1, wave: 0.6, grab: 0.6, dashIn: 0.45, slideIn: 0.3, jumpIn: 0.3, plungeIn: 0.25, cometIn: 0.3, stoolIn: 0.35 };
+// (Long enough for the two to trade space a while, as top players do, before she presses in: the
+// player 2026-12-04, "they need to trade space guard dodge not just brainless fighting".)
+const QUIET = 6;
 // (How often she guards a blow she could dodge.)
-const GUARD_P = 0.5;
+const GUARD_P = 0.6;
+// (Guarding first in her reach: how far past her poke's reach it starts, how often she picks it, and
+// how long (frames) she holds it before choosing again.)
+const GUARD_ZONE = { reach: 30, p: 0.6, hold: [16, 40] };
+// The guarder's read on a grab (2026-12-04, the study's pro guides: a guard loses to a throw, a jump
+// beats a throw): some guard-first holds (`p`, by skill) are a bait, she jumps straight out of it
+// (world/guard.js lets a jump out at once) when the other walks inside `near` px with nothing
+// swinging, so a grab whiffs under her, and she comes down on her.
+const GUARD_JUMP = { p: 0.25, near: 62 };
+// Which way up she guards ahead of a blow (2026-12-04, the study's pro guides: "crouch block by
+// default, stand when they jump"): crouched against someone on the floor (it stops her lows, the
+// slide, and every other blow from the floor; only blows from the air go over it), standing the
+// moment she leaves the floor. Crouched first with `low` (by skill), standing first the rest.
+const GUARD_WAY = { low: [0.5, 0.4] };
+// Her walking straight in at full pace, from out past her poke (the slide comes out of it, and
+// her dash-ins): read once an approach (`p`, by skill) after `seen` frames of it, inside `near` px:
+// mostly a crouched guard held for it (`guard`), else a poke to stuff it on its way in.
+const RUN_READ = { p: 0.65, seen: 8, near: 190, pace: 100, guard: 0.75, hold: [20, 36] };
+// (Out of a guard into a punish when she's still stuck in her blow at least this long (s).)
+const BLOCK_PUNISH = { min: 8 / 60 };
 // (How often, when guarding, she holds it back to raise it just as the blow lands, for a perfect
 // guard (world/guard.js), times her skill; and her punish out of it when it comes off.)
 const PERFECT_P = 0.5;
@@ -89,24 +118,56 @@ const REPRESS = { every: 0.2, give: 0.9 };
 // Guard Breaker rather than grab it.)
 // (Distances to the honest reaches: the hit boxes fitted to the drawn blades, 2026-12-03.)
 const ANTI_AIR = { p: 0.6, near: 70, over: [12, 80] };
+// Her jump coming down on her head, a footstool (world/duel.js FOOT) on its way (2026-12-04, the
+// study's pro guides: a guard loses to it, so pros answer a jump with an anti-air or by not being
+// under it): read once a jump with `p` (by skill), seen inside `near` px and `over` px above, she lets
+// go of her guard-first hold and rolls out of her guard (straight out, Smash's roll out of shield),
+// or with no guard up steps out from under it, unless her Crescent Rise is lined up to meet it.
+const STOOL_READ = { p: 0.7, near: 56, over: [20, 130] };
 const PETAL_P = 0.18;
 // (And as she gets up off the floor with her close by: the wake-up reversal, once a knockdown.)
 const WAKE_PETAL = { p: 0.35, near: 64, within: 0.3 };
 const BREAK_P = 0.45;
 // (Against a guard seen up: how often she goes the other way up from it, low or over.)
-const MIXUP_P = 0.25;
+const MIXUP_P = 0.15;
+// (A guard seen up: how often she grabs it, and the share of BREAK_P she breaks it with; the rest
+// of the time she swings on into it as she meant to. 2026-12-04: answered 87% of the time, guarding
+// never paid and the coach taught it away (0.2 guards a round); about half now.)
+const GUARD_READ = { grab: 0.22, breaker: 0.3 };
+
+// Its learned combos (2026-12-04, the player: "practice spacing, combing, juggling, throwing into
+// wall and keeping the combo up ... learning in a way that looks insanely pro", then "make it player
+// realistic plays, that a real player can do"): found by tools/combofinder.mjs, played back with a
+// player's hands: the opening blow seen to land before she goes on (`CONFIRM` frames, her reaction),
+// each press a frame or two off (`SLOP`), and dropped the moment she sees one miss.
+const LACT = {
+  Z: [[], 'KeyZ'], fZ: [['F'], 'KeyZ'], uZ: [['U'], 'KeyZ'], dZ: [['D'], 'KeyZ'],
+  Q: [[], 'KeyQ'], W: [[], 'KeyW'], E: [[], 'KeyE'], A: [[], 'KeyA'], S: [[], 'KeyS'], D: [[], 'KeyD'], F: [[], 'KeyF'], G: [[], 'KeyG'], T: [[], 'KeyT'],
+  grab: [[], 'KeyC'], jump: [['T'], 'Space', 14], hop: [['T'], 'Space', 2], jumpUp: [[], 'Space', 14], jump2: [['T'], 'Space', 10],
+  nair: [[], 'KeyZ'], fair: [['F'], 'KeyZ'], bair: [['B'], 'KeyZ'], uair: [['U'], 'KeyZ'], dair: [['D'], 'KeyZ'],
+};
+const SLOP = 2;
+// (Which learned opener each old route's opening blow is.)
+const OPENER_OF = { G: 'G', F: 'F', jab: 'Z', jabRise: 'Z', jabGale: 'Z', fwd: 'fZ', fwdRush: 'fZ', up: 'uZ', upRise: 'uZ', upAir: 'uZ', dn: 'dZ', dnCrash: 'dZ', rush: 'Q', crescent: 'D' };
+// (Past the blow she can break out of, how often she stops on purpose and waits to punish the break
+// instead: a top player's way with a combo breaker.)
+const BAIT_BREAK = 0.25;
 
 // (`only`: the choices in the open it may pick from, to test one plan against the full brain.)
-export function createBrain(duel, side, { skill = 1, seed = 1, only = null } = {}) {
+// (`start`: the weights she starts from; by default what her practice duels taught her,
+// world/duel-practice.js, written by tools/duelcoach.mjs.)
+export function createBrain(duel, side, { skill = 1, seed = 1, only = null, start = PRACTICED } = {}) {
   const me = side === 0 ? duel.a : duel.b;
   const foe = side === 0 ? duel.b : duel.a;
   me.char.hotkeys = { ...DUEL_HOTKEYS };
   return {
     duel, side, me, foe, skill, rng: rand(seed),
-    react: Math.round(22 - 12 * skill),
+    // (A top player's reaction, about a quarter second: 15 frames at skill 1. Was 10, faster than a
+    // person: the player 2026-12-04, "make it player realistic plays".)
+    react: Math.round(24 - 9 * skill),
     plan: null, route: null, only,
-    weights: Object.fromEntries(NEUTRAL.map((k) => [k, 1])),
-    routeW: Object.fromEntries(Object.keys(ROUTES).map((k) => [k, 1])),
+    weights: Object.fromEntries(NEUTRAL.map((k) => [k, start?.neutral?.[k] ?? 1])),
+    routeW: Object.fromEntries(Object.keys(ROUTES).map((k) => [k, start?.routes?.[k] ?? 1])),
     last: null, frame: 0, pace: 0,
     log: { picks: {}, routes: {}, dodges: 0, punish: 0, routeDmg: {} },
   };
@@ -127,7 +188,13 @@ function seen(b) {
   const dodge = f.dodge && f.now - f.dodge.at >= late ? f.dodge : null;
   // (The blows of hers still to come, from a move she's seen: when and how far.)
   const blows = pose ? f.strikes.filter((s) => s.serial == null || s.serial === f.stepSerial).map((s) => ({ due: s.due - f.now, reach: (s.reach ?? s.range ?? 70) + stepOf(s.key), h: s.h ?? 60, shot: s.shot, low: Boolean(s.low), over: Boolean(s.over) || !f.body.onGround })) : [];
-  return { pose, dodge, blows, x: f.body.x, y: f.body.y, ground: f.body.onGround, vy: f.body.vy, reel: f.reel, busyFor: Math.max(0, (f.recoverAt ?? -9) - f.now), readyIn: Math.max(0, (f.basicReadyAt ?? -9) - f.now) };
+  // (How long she's stuck in a move is known only once the move's been seen: 2026-12-04, it was
+  // read the frame she pressed it, so a guard dropped to punish a slide before it had even come.)
+  const hidden = Boolean(f.pose) && !pose;
+  // (`readyIn`: how long till she can act again. `busyFor` runs out once her move's last blow is
+  // out, so it is no measure of how long she's stuck: 2026-12-04, the punishes read it and so
+  // only ever fired before the blow, on a move not yet seen.)
+  return { pose, dodge, blows, x: f.body.x, y: f.body.y, ground: f.body.onGround, vy: f.body.vy, reel: f.reel, busyFor: hidden ? 0 : Math.max(0, (f.recoverAt ?? -9) - f.now), readyIn: hidden ? 0 : Math.max(0, (f.basicReadyAt ?? -9) - f.now) };
 }
 function stepOf(key) {
   if (!key) return 0;
@@ -211,6 +278,7 @@ export function think(b, dt) {
   if (b.duel.phase !== 'fight') {
     b.plan = null;
     b.route = null;
+    b.lroute = null;
     return out;
   }
   learn(b);
@@ -250,7 +318,14 @@ export function think(b, dt) {
   const press = (k) => pressed.add(k === 'Z' ? 'KeyZ' : k === 'jump' ? 'Space' : k === 'dodge' ? 'ShiftLeft' : k === 'grab' ? 'KeyC' : SKILL_KEY[k] ?? k);
   const v = seen(b);
 
-  // 1. A combo of hers running: the next press once the move before it has begun (the game keeps a
+  // 1. A learned combo running (LEARNED): its presses with a player's timing.
+  if (b.lroute) {
+    if (runLearned(b, held, pressed)) {
+      me.brainMode = 'combo:' + b.lroute?.opener;
+      return out;
+    }
+  }
+  // A combo of hers running: the next press once the move before it has begun (the game keeps a
   // press a moment, so it comes out on time), the ones that need it only once the blow is seen.
   me.brainMode = b.route ? 'combo:' + b.route.name : b.plan?.length ? 'plan:' + (b.last?.choice ?? '') : 'neutral';
   if (b.route) {
@@ -311,7 +386,21 @@ export function think(b, dt) {
   // 2. A plan of a few ticks (a step in, a jump, a turn) playing out.
   // (Guarding ahead of her (the 'guard' choice) and her string's over with her still open: down
   // with it, to punish.)
-  if (b.plan?.[0]?.guardUp && me.guard?.hits && !v.blows.length && Math.min(v.busyFor, v.readyIn) > 0.08) b.plan = null;
+  if (b.plan?.[0]?.guardUp && me.guard?.hits && !v.blows.some((s) => s.due > -0.02) && v.readyIn > 0.08) b.plan = null;
+  // (A punish out of her guard waiting on it to come down (world/guard.js eats a swing pressed while
+  // it's locked by the blow or coming down): nothing held, so it drops, then the swing the first
+  // frame she can.)
+  if (b.queued) {
+    const q = b.queued;
+    if (b.frame > q.until || me.reel || me.grab) b.queued = null;
+    else if (!me.guard && me.now >= (me.guardDropUntil ?? -9) && free(me) && !(me.attackTimer > 0)) {
+      b.queued = null;
+      if (q.fwd) held.add(arrow(toward));
+      startRoute(b, q.route);
+      press('Z');
+      return out;
+    } else return out;
+  }
   if (b.plan?.length) {
     const p = b.plan[0];
     for (const d of p.hold ?? []) dirKeys(d);
@@ -326,10 +415,33 @@ export function think(b, dt) {
   }
   // (Her jumping in at her, seen falling into reach: Crescent Rise to meet it, once a jump, its
   // box standing tall over her.)
-  const used = (id) => (me.skillsUsed?.get(id) ?? -9) >= (me.comboSince ?? -9) && me.now - (me.hitsAt ?? -9) <= 0.9;
+  const used = (id) => ((me.skillsUsed?.get(id) ?? -9) >= (me.comboSince ?? -9) && comboLive(me)) || skillChained(me);
   const over = me.body.y - v.y;
+  if (!v.ground && v.vy > 0 && Math.abs(dx) < STOOL_READ.near && over > STOOL_READ.over[0] && over < STOOL_READ.over[1] && me.body.onGround) {
+    if (!b.stoolPick || b.stoolPick.at !== foe.leftFloorAt) b.stoolPick = { at: foe.leftFloorAt, go: b.rng() < STOOL_READ.p * b.skill };
+    if (!b.airPick || b.airPick.at !== foe.leftFloorAt) b.airPick = { at: foe.leftFloorAt, go: b.rng() < ANTI_AIR.p * b.skill };
+    const aaReady = free(me) && !me.guard && me.body.facing === toward && !used('wrcrescent') && b.airPick?.at === foe.leftFloorAt && b.airPick.go;
+    if (b.stoolPick.go && !aaReady) {
+      b.guardHold = null;
+      const away = arrow(-toward);
+      if (me.guard && me.now >= (me.dodgeReadyAt ?? 0)) {
+        b.stoolPick.go = false;
+        held.add(away);
+        press('dodge');
+        b.log.dodges += 1;
+        b.log.picks.stoolRoll = (b.log.picks.stoolRoll ?? 0) + 1;
+        return out;
+      }
+      if (free(me) && !me.guard) {
+        held.add(away);
+        if (!b.stoolPick.counted) b.log.picks.stoolStep = (b.log.picks.stoolStep ?? 0) + 1;
+        b.stoolPick.counted = true;
+        return out;
+      }
+    }
+  }
   if (!v.ground && v.vy > 0 && Math.abs(dx) < ANTI_AIR.near && over > ANTI_AIR.over[0] && over < ANTI_AIR.over[1] && me.body.onGround && free(me) && !me.guard && me.body.facing === toward && !used('wrcrescent')) {
-    if (b.airPick?.at !== foe.leftFloorAt) b.airPick = { at: foe.leftFloorAt, go: b.rng() < ANTI_AIR.p * b.skill };
+    if (!b.airPick || b.airPick.at !== foe.leftFloorAt) b.airPick = { at: foe.leftFloorAt, go: b.rng() < ANTI_AIR.p * b.skill };
     if (b.airPick.go) {
       b.airPick.go = false;
       press('wrcrescent');
@@ -338,11 +450,12 @@ export function think(b, dt) {
       return out;
     }
   }
-  // (Up off the floor with her close: Petal Flip, untouchable through its start, beats whatever
-  // she's pressing on her getting up, the fighting games' wake-up reversal.)
+  // (Up off the floor with her close: Petal Flip's stance, read against whatever she's pressing on
+  // her getting up (a grab beats it).)
   if (b.wake?.go && me.now - (me.rose ?? -9) < WAKE_PETAL.within && Math.abs(dx) < WAKE_PETAL.near && me.body.onGround && free(me) && me.body.facing === toward && !used('wrpetal')) {
     b.wake.go = false;
     press('wrpetal');
+    startLearned(b, 'F');
     b.log.picks.wakePetal = (b.log.picks.wakePetal ?? 0) + 1;
     return out;
   }
@@ -356,12 +469,14 @@ export function think(b, dt) {
   if (th && b.defPick?.serial !== foe.stepSerial) b.defPick = { serial: foe.stepSerial, guard: b.rng() < GUARD_P, petal: b.rng() < PETAL_P, perfect: b.rng() < PERFECT_P * b.skill, read: b.rng() < READ_P[0] + READ_P[1] * b.skill };
   // (Which way up: crouched against a low, standing against one from above, as she was against the
   // rest; read right most of the time, guessed wrong the rest.)
-  const lowGuard = th && (th.low || th.over) ? th.low === (b.defPick?.read !== false) : Boolean(me.guard?.low);
-  // (Or flip out of it with Petal Flip: untouchable through its start, so it's timed to the blow
-  // landing in those frames, the up-cut catching her as she comes.)
-  if (th && !th.shot && b.defPick?.petal && th.due <= 0.18 && Math.abs(dx) < 64 && me.body.onGround && free(me) && !me.guard && me.body.facing === toward && !used('wrpetal')) {
+  const lowGuard = th && (th.low || th.over) ? th.low === (b.defPick?.read !== false) : me.guard ? Boolean(me.guard.low) && v.ground : v.ground && b.rng() < GUARD_WAY.low[0] + GUARD_WAY.low[1] * b.skill;
+  // (Or catch it in Petal Flip's stance (2026-12-04, the counter): timed so the blow lands inside
+  // the stance's catch window (PETAL_STANCE), her guard let go for it.)
+  const win = [(PETAL_STANCE.catch[0] + 1) / 60, (PETAL_STANCE.catch[1] - 3) / 60];
+  if (th && !th.shot && b.defPick?.petal && th.due >= win[0] && th.due <= win[1] && Math.abs(dx) < 110 && me.body.onGround && (free(me) || me.guard) && !used('wrpetal')) {
     b.defPick.petal = false;
     press('wrpetal');
+    startLearned(b, 'F');
     b.log.picks.petal = (b.log.picks.petal ?? 0) + 1;
     return out;
   }
@@ -377,17 +492,37 @@ export function think(b, dt) {
     me.brainMode = 'guard';
     return out;
   }
-  const pressure = v.blows.length > 0 && Math.abs(dx) < 140 && v.ground;
+  // (Blows of hers still to come: the ones already swung don't hold her guard up.)
+  const blowsLeft = v.blows.some((s) => s.due > -0.02);
+  const pressure = blowsLeft && Math.abs(dx) < 140 && v.ground;
   if (canGuard && ((th && th.due <= 0.3 && (b.defPick?.guard || me.now < (me.dodgeReadyAt ?? 0))) || (me.guard && pressure))) {
     held.add('KeyX');
     if (lowGuard) held.add('ArrowDown');
     me.brainMode = 'guard';
     return out;
   }
-  // (Her string over and her still in reach of a grab: straight out of the guard into one.)
-  if (me.guard && !pressure && Math.abs(dx) < 46 && Math.min(v.busyFor, v.readyIn) > 0.08) {
-    press('grab');
+  // (Her string over and her still stuck in it: out of the guard and punish it, as every blow of
+  // hers is well minus on a guard (tools/advantage.mjs: -7 to -23 frames). 2026-12-04: only a grab
+  // from up close before, so a guard never paid and the coach taught it away. In grab reach a grab;
+  // in a jab's, the jab string; out to a poke's, the forward thrust.)
+  // (A blow pressed while her guard comes down (world/guard.js GUARD.drop) is lost: let go first,
+  // the swing once it's down; a grab comes straight out of it. 2026-12-04: pressed at once before,
+  // so out of a plain guard no punish ever came out.)
+  const stuck = v.readyIn;
+  if (me.guard?.hits && !blowsLeft && stuck > BLOCK_PUNISH.min && Math.abs(dx) < OPENERS.ftilt.reach + 6) {
+    const d = Math.abs(dx);
+    const swing = stuck > GUARD.drop + BLOCK_PUNISH.min;
+    if (d < 46 && (b.rng() < 0.4 || !swing)) {
+      if (me.body.facing !== toward) held.add(arrow(toward));
+      press('grab');
+    } else if (!swing) {
+      held.add('KeyX');
+      me.brainMode = 'guard';
+      return out;
+    } else if (d < OPENERS.jab.reach + 4) b.queued = { route: b.rng() < 0.5 ? 'jab' : 'jabRise', until: b.frame + 30 };
+    else b.queued = { route: 'fwd', fwd: true, until: b.frame + 30 };
     b.log.punish += 1;
+    b.log.picks.blockPunish = (b.log.picks.blockPunish ?? 0) + 1;
     return out;
   }
   if (th) {
@@ -395,7 +530,7 @@ export function think(b, dt) {
     me.brainMode = 'threat';
     if (canDodge && th.due <= DODGE.perfect - 0.02) {
       // (Through her when she's close and stuck in a long move: the punish is behind her.)
-      const through = Math.abs(dx) < 70 && v.busyFor > 0.2 && b.rng() < 0.5;
+      const through = Math.abs(dx) < 70 && v.readyIn > 0.2 && b.rng() < 0.5;
       held.add(arrow(through ? toward : -toward));
       press('dodge');
       b.log.dodges += 1;
@@ -413,7 +548,7 @@ export function think(b, dt) {
   const dist = Math.abs(dx);
   // 4. She's open: tied up in a move she can't cut (her blow's out and missed), lying down, or at the
   // end of a dodge. The fastest blow that reaches, straight into a combo.
-  const open = v.reel ? (v.reel.kind === 'down' ? 0.3 : 0) : Math.min(v.busyFor, v.readyIn);
+  const open = v.reel ? (v.reel.kind === 'down' ? 0.3 : 0) : v.readyIn;
   const dodgeEnd = foe.dodge && foe.invuln <= 0 && foe.now - foe.dodge.at < DODGE.dur + 0.05;
   if ((open > 0.12 || dodgeEnd) && dist < 160) {
     const r = bestRoute(b, dist, open, v);
@@ -421,6 +556,32 @@ export function think(b, dt) {
       faceAnd(b, held, toward, r, v);
       b.log.punish += 1;
       return out;
+    }
+  }
+  // (Her long miss seen from afar: Rush across the gap into it, the whiff punish from range.)
+  if (open > 0.3 && !v.reel && dist >= 120 && dist < 260 && me.body.facing === toward && !used('wrrush')) {
+    press('wrrush');
+    startRoute(b, 'rush');
+    b.log.punish += 1;
+    b.log.picks.rushPunish = (b.log.picks.rushPunish ?? 0) + 1;
+    return out;
+  }
+  // (Her walking into the edge of her own reach: the forward thrust to meet her as she comes, the
+  // footsies' check. Or a step back out of it.)
+  const coming = foe.body.onGround && foe.body.vx * toward < -30 && !foe.pose;
+  // (Not out of a guard she's holding for it: that was her read already, guard or this.)
+  const holding = b.guardHold && b.frame < b.guardHold.until && me.guard;
+  if (coming && !holding && dist < OPENERS.ftilt.reach + 18 && dist > 50 && b.checkFor !== foe.stepSerial + ':' + Math.round(foe.now * 2)) {
+    b.checkFor = foe.stepSerial + ':' + Math.round(foe.now * 2);
+    const u = b.rng();
+    if (u < 0.4) {
+      faceAnd(b, held, toward, 'fwd', v);
+      b.log.picks.check = (b.log.picks.check ?? 0) + 1;
+      return out;
+    }
+    if (u < 0.75) {
+      b.pace = 10 + Math.floor(b.rng() * 12);
+      b.backOff = me.now + 0.25;
     }
   }
   if (v.reel) {
@@ -433,30 +594,81 @@ export function think(b, dt) {
   if (foe.guard && foe.now - foe.guard.at >= b.react * TICK && dist < 90 && b.grabTry !== foe.guard.at) {
     b.grabTry = foe.guard.at;
     const r = b.rng();
-    if (r < 0.35) {
+    if (r < GUARD_READ.grab) {
       b.plan = [...(dist > 40 ? [{ hold: ['T'], n: Math.ceil((dist - 36) / 2.4), cancelOnThreat: true }] : []), { hold: ['T'], press: ['grab'], n: 1 }];
       b.log.picks.guardGrab = (b.log.picks.guardGrab ?? 0) + 1;
       return out;
     }
     // (Or the other way up from her guard: a low cut under a standing one, a jump-in over a
     // crouched one. world/guard.js wrongWay.)
-    if (r < 0.35 + MIXUP_P) {
+    if (r < GUARD_READ.grab + MIXUP_P) {
       if (!foe.guard.low) b.plan = [...(dist > 44 ? [{ hold: ['T'], n: Math.ceil((dist - 40) / 2.4), cancelOnThreat: true }] : []), ...(me.body.facing !== toward ? [{ hold: ['T'], n: 1 }] : []), { hold: ['D'], press: ['Z'], n: 1 }];
       else b.plan = [{ hold: ['T', 'J'], press: ['jump'], n: 1 }, { hold: ['J', ...(dist > 50 ? ['T'] : [])], n: 31 }, { press: ['Z'], n: 1 }];
       b.log.picks.mixup = (b.log.picks.mixup ?? 0) + 1;
       return out;
     }
     // (Or Guard Breaker: slow, but her bubble shatters if she keeps it up. world/guard.js.)
-    if (r < 0.35 + MIXUP_P + BREAK_P * 0.6 && !used('wrbreaker')) {
-      b.plan = [...(dist > 56 ? [{ hold: ['T'], n: Math.ceil((dist - 52) / 2.4), cancelOnThreat: true }] : []), ...(me.body.facing !== toward ? [{ hold: ['T'], n: 1 }] : []), { press: ['wrbreaker'], n: 1 }];
+    if (r < GUARD_READ.grab + MIXUP_P + BREAK_P * GUARD_READ.breaker && !used('wrbreaker')) {
+      b.plan = [...(dist > 56 ? [{ hold: ['T'], n: Math.ceil((dist - 52) / 2.4), cancelOnThreat: true }] : []), ...(me.body.facing !== toward ? [{ hold: ['T'], n: 1 }] : []), { press: ['wrbreaker'], n: 1, route: 'G' }];
       b.log.picks.guardBreak = (b.log.picks.guardBreak ?? 0) + 1;
       return out;
     }
   }
+  // In her reach with her free to swing: her blows there come out faster than anyone can see them
+  // coming (a jab is out in 5 frames, a reaction is 15), so a top player guards first, ahead of the
+  // blow, a beat at a time (high, or low against her low cuts on a read), or rolls away or through her
+  // on a guess; grabs and the other way up beat it. (The player 2026-12-04: "they need to trade space
+  // guard dodge".)
+  // (GUARD_ZONE, 2026-12-04: guarding first was a 40% pick inside her poke's reach and the duel lab
+  // still saw her hit standing or walking about 440 times in 40 duels, 0.2 guards a round: now the
+  // zone takes in a dash and a step, and guard is the usual pick in it.)
+  // (Her walk in, read: RUN_READ.)
+  const walkIn = v.ground && !v.pose && !v.reel && Math.sign(foe.body.vx) === -toward && Math.abs(foe.body.vx) >= RUN_READ.pace;
+  b.runFor = walkIn ? (b.runFor ?? 0) + 1 : 0;
+  if (walkIn && b.runFor === RUN_READ.seen && dist < RUN_READ.near && me.body.onGround && b.rng() < RUN_READ.p * b.skill) {
+    if (b.rng() < RUN_READ.guard) {
+      b.guardHold = { until: b.frame + RUN_READ.hold[0] + Math.floor(b.rng() * (RUN_READ.hold[1] - RUN_READ.hold[0])), low: true, jump: false };
+      b.defNext = b.frame + RUN_READ.hold[1];
+      b.log.picks.runGuard = (b.log.picks.runGuard ?? 0) + 1;
+    } else if (free(me) && dist < OPENERS.ftilt.reach + 40) {
+      held.add(arrow(toward));
+      startRoute(b, b.rng() < 0.5 ? 'fwd' : 'fwdRush');
+      press('Z');
+      b.log.picks.runStuff = (b.log.picks.runStuff ?? 0) + 1;
+      return out;
+    }
+  }
+  const close = dist < OPENERS.ftilt.reach + GUARD_ZONE.reach && v.ground && !v.reel && !v.pose;
+  if (close && b.frame >= (b.defNext ?? 0)) {
+    b.defNext = b.frame + 16 + Math.floor(b.rng() * 26);
+    const u = b.rng();
+    if (u < GUARD_ZONE.p) b.guardHold = { until: b.frame + GUARD_ZONE.hold[0] + Math.floor(b.rng() * (GUARD_ZONE.hold[1] - GUARD_ZONE.hold[0])), low: b.rng() < GUARD_WAY.low[0] + GUARD_WAY.low[1] * b.skill, jump: b.rng() < GUARD_JUMP.p * b.skill };
+    else if (u < GUARD_ZONE.p + 0.12 && me.now >= (me.dodgeReadyAt ?? 0) && me.body.onGround) {
+      held.add(arrow(b.rng() < 0.6 ? -toward : toward));
+      press('dodge');
+      b.log.dodges += 1;
+      b.log.picks.readDodge = (b.log.picks.readDodge ?? 0) + 1;
+      return out;
+    }
+  }
+  if (b.guardHold && b.frame < b.guardHold.until && canGuard && dist < OPENERS.ftilt.reach + GUARD_ZONE.reach + 26) {
+    if (b.guardHold.jump && me.guard && dist < GUARD_JUMP.near && v.ground && !v.pose && !v.blows.length) {
+      b.guardHold = null;
+      if (b.rng() < 0.5) held.add(arrow(toward));
+      press('Space');
+      b.log.picks.guardJump = (b.log.picks.guardJump ?? 0) + 1;
+      return out;
+    }
+    held.add('KeyX');
+    // (Up the moment she leaves the floor.)
+    if (b.guardHold.low && v.ground) held.add('ArrowDown');
+    me.brainMode = 'guard';
+    return out;
+  }
   // 5. In the open: pick something, weighted by what's worked.
-  if (b.pace > 0 && !engage) {
+  if (b.pace > 0) {
     b.pace -= 1;
-    spacing(b, held, dist, toward, arrow);
+    spacing(b, held, dist, toward, arrow, engage);
     return out;
   }
   const ok = NEUTRAL.filter((k) => (!b.only || b.only.includes(k)) && usable(b, k, dist, v) && !(engage && SITTING.has(k)));
@@ -464,7 +676,7 @@ export function think(b, dt) {
     held.add(arrow(toward));
     return out;
   }
-  const choice = ok.length ? pick(b.rng, b.weights, ok) : 'wait';
+  const choice = ok.length ? pick(b.rng, Object.fromEntries(ok.map((k) => [k, b.weights[k] * (BIAS[k] ?? 1)])), ok) : 'wait';
   b.log.picks[choice] = (b.log.picks[choice] ?? 0) + 1;
   b.last = { choice, at: me.now, hp: me.duelHp, foeHp: foe.duelHp };
   neutral(b, choice, dist, toward, held, v);
@@ -499,17 +711,22 @@ function threat(b, v) {
 
 function usable(b, k, dist, v) {
   const { me } = b;
-  const used = (id) => (me.skillsUsed?.get(id) ?? -9) >= (me.comboSince ?? -9) && me.now - (me.hitsAt ?? -9) <= 0.9;
-  if (k === 'poke') return dist < 150;
+  const used = (id) => ((me.skillsUsed?.get(id) ?? -9) >= (me.comboSince ?? -9) && comboLive(me)) || skillChained(me);
+  // (The poke from where she stands, at the tip of its reach: never walked in from afar into it.)
+  if (k === 'poke') return dist < OPENERS.ftilt.reach + 10 && dist > 40;
   if (k === 'jabIn') return dist < 120;
   if (k === 'slideIn') return dist > 90 && dist < 230;
-  if (k === 'rushIn') return dist > 120 && dist < 300 && !used('wrrush');
+  // (Rush from the open only into her being busy: blind from afar it's a gamble a top player
+  // doesn't take.)
+  if (k === 'rushIn') return dist > 120 && dist < 300 && !used('wrrush') && v.readyIn > 0.2;
   if (k === 'wave') return dist > 180 && !used('wrwave');
   if (k === 'cometIn') return dist > 100 && dist < 220 && !used('wrcomet');
   if (k === 'jumpIn' || k === 'plungeIn') return dist > 60 && dist < (canDoubleJump(me) ? 300 : 220);
   if (k === 'grab') return dist < 56 && v.ground;
   if (k === 'guard') return dist < 150 && v.ground;
   if (k === 'dashIn') return dist > 120 && dist < 280 && v.ground;
+  // (Onto her head (the footstool), from about a jump's distance, her on the floor.)
+  if (k === 'stoolIn') return dist > 20 && dist < 170 && v.ground && LEARNED.mid?.stool;
   return true;
 }
 
@@ -527,6 +744,12 @@ function faceAnd(b, held, toward, routeName, v) {
 
 function startRoute(b, name) {
   const { me, foe } = b;
+  if (name.startsWith('J:')) {
+    startLearned(b, name.slice(2), { jump: true });
+    return;
+  }
+  if (OPENER_OF[name] && startLearned(b, OPENER_OF[name])) return;
+  if (!ROUTES[name]) return;
   b.route = { name, steps: ROUTES[name].then, i: 0, pre: me.stepSerial, cur: null, at: me.now, foeHp: foe.duelHp };
   b.log.routes[name] = (b.log.routes[name] ?? 0) + 1;
   b.routeOpen = { name, foeHp: foe.duelHp, at: me.now };
@@ -545,11 +768,21 @@ function bestRoute(b, dist, open, v) {
   return pick(b.rng, b.routeW, ok);
 }
 
-// Keeping just outside her reach, edging in and out.
-function spacing(b, held, dist, toward, arrow) {
-  const want = 128 + Math.sin(b.frame / 23) * 18;
-  if (dist > want + 10) held.add(arrow(toward));
-  else if (dist < want - 10) held.add(arrow(-toward));
+// The footsies: just outside the tip of her forward thrust (her longest blow), edging in and out of
+// it in an uneven rhythm so she can't time it, backing off as she walks in; after a quiet while,
+// closer (pressing in), never walked straight into her.
+function spacing(b, held, dist, toward, arrow, engage = false) {
+  const reach = OPENERS.ftilt.reach;
+  if (b.footAt == null || b.frame >= b.footAt) {
+    b.footWant = reach + (engage ? -6 : 6) + b.rng() * 34;
+    b.footAt = b.frame + 18 + Math.floor(b.rng() * 30);
+  }
+  if (b.me.now < (b.backOff ?? -9)) {
+    held.add(arrow(-toward));
+    return;
+  }
+  if (dist > b.footWant + 8) held.add(arrow(toward));
+  else if (dist < b.footWant - 8) held.add(arrow(-toward));
 }
 
 function neutral(b, choice, dist, toward, held, v) {
@@ -585,6 +818,13 @@ function neutral(b, choice, dist, toward, held, v) {
     // then again off the top of the first, the blow on the way down.)
     if (dist > 150 && canDoubleJump(b.me)) b.plan = [{ hold: ['T', 'J'], press: ['jump'], n: 16, cancelOnThreat: true }, { hold: ['T', 'J'], press: ['jump'], n: Math.max(8, air - 10), cancelOnThreat: true }, blow];
     else b.plan = [{ hold: ['T', 'J'], press: ['jump'], n: air, cancelOnThreat: true }, blow];
+  } else if (choice === 'stoolIn' || (choice === 'jumpIn' && LEARNED.mid?.jumpin) || (choice === 'cometIn' && LEARNED.mid?.Tin)) {
+    // (A learned jump in: from the distance it was found at, the jump and all after it as learned:
+    // the footstool off her head, a jump-in blow, Comet Dive.)
+    const op = choice === 'stoolIn' ? 'stool' : choice === 'jumpIn' ? 'jumpin' : 'Tin';
+    const gap = GAPS[op] ?? 90;
+    const off = dist - gap;
+    b.plan = [...(off > 6 ? [walk(Math.ceil(off / 2.4))] : off < -6 ? [{ hold: ['A'], n: Math.ceil(-off / 2.4), cancelOnThreat: true }] : []), ...(b.me.body.facing !== T ? [{ hold: ['T'], n: 1 }] : []), { n: 1, route: 'J:' + op }];
   } else if (choice === 'cometIn') {
     // (Up toward her, and from near the top of it Comet Dive slants down onto her. world/melee.js.)
     const up = Math.max(10, Math.min(20, Math.round((dist - 60) / 7)));
@@ -608,7 +848,7 @@ function neutral(b, choice, dist, toward, held, v) {
   } else if (choice === 'bait') {
     // (Step in to her reach and straight back out: draws a blow to dodge and punish.)
     b.plan = [{ hold: ['T'], n: 8, cancelOnThreat: true }, { hold: ['A'], n: 10, cancelOnThreat: true }];
-  } else b.pace = 6 + Math.floor(b.rng() * 14);
+  } else b.pace = 20 + Math.floor(b.rng() * 40);
 }
 
 // What worked: a choice that dealt more than it took is picked more, and the other way about. The
@@ -616,10 +856,12 @@ function neutral(b, choice, dist, toward, held, v) {
 function learn(b) {
   const { me, foe } = b;
   const L = b.last;
-  if (L && me.now - L.at > 1.2) {
+  // (Judged over two seconds and what she took weighed heavier: a rush in that lands now and then but
+  // gets her punished the rest of the time is learned as the gamble it is, not as damage.)
+  if (L && me.now - L.at > 2) {
     const dealt = L.foeHp - foe.duelHp;
     const took = L.hp - me.duelHp;
-    const k = Math.exp(Math.max(-1.5, Math.min(1.5, (dealt - took * 1.2) / 300)) * 0.35);
+    const k = Math.exp(Math.max(-1.5, Math.min(1.5, (dealt - took * 1.6) / 300)) * 0.35);
     b.weights[L.choice] = Math.max(0.15, Math.min(6, b.weights[L.choice] * k));
     b.last = null;
   }
@@ -630,4 +872,103 @@ function learn(b) {
     if (dmg > 0) b.routeW[R.name] = Math.max(0.2, Math.min(8, b.routeW[R.name] * Math.exp((dmg - 250) / 600)));
     b.routeOpen = null;
   }
+}
+
+// Where she is: with her back near the arena's end ('wall'), or out in the open.
+function placeOf(b) {
+  const { me, foe } = b;
+  const W = me.map.width;
+  const behind = foe.body.x > me.body.x ? W - foe.body.x : foe.body.x;
+  return behind < 170 ? 'wall' : 'mid';
+}
+// Starts a learned combo from `opener` (just pressed, or for a jump opener, about to be). `jump`: the
+// jump itself is the route's first press.
+export function startLearned(b, opener, { jump = false } = {}) {
+  const list = LEARNED[placeOf(b)]?.[opener] ?? LEARNED.mid?.[opener];
+  if (!list?.length) return false;
+  const u = b.rng();
+  const r = list[Math.min(list.length - 1, u < 0.6 ? 0 : u < 0.85 ? 1 : 2)];
+  const seq = jump ? [['jump', 0], ...r.seq] : r.seq;
+  const confirmAt = (r.confirmAt ?? 0) + (jump ? 1 : 0);
+  b.lroute = { opener, seq, confirmAt, i: 0, state: 'delay', since: b.me.now, from: b.frame, at: b.frame, hitSeen: null, freeFor: 0, baited: false, foeHp: b.foe.duelHp, opened: b.foe.duelCombo };
+  b.route = null;
+  b.log.routes['L:' + opener] = (b.log.routes['L:' + opener] ?? 0) + 1;
+  b.routeOpen = { name: 'L:' + opener, foeHp: b.foe.duelHp, at: b.me.now };
+  return true;
+}
+// One tick of a learned combo: true while it's going (its keys are in `held` / `pressed`).
+function runLearned(b, held, pressed) {
+  const { me, foe } = b;
+  const r = b.lroute;
+  const stop = () => {
+    b.lroute = null;
+    return false;
+  };
+  if (me.reel || b.duel.phase !== 'fight') return stop();
+  // (Seen: her caught, or let go. Free a reaction's time after a blow had caught her: dropped.)
+  if (foe.reel) {
+    r.hitSeen ??= b.frame;
+    r.freeFor = 0;
+  } else if (r.hitSeen != null && ++r.freeFor > b.react) return stop();
+  if (r.i >= r.seq.length) return r.hitSeen != null && foe.reel && b.frame - r.at < 40 ? true : stop();
+  // (Past her breaking point, now and then: stop and wait for the break, to punish it.)
+  if (!r.baited && (foe.duelCombo?.hits ?? 0) >= BREAK.hits && foe.now >= (foe.breakReadyAt ?? 0)) {
+    r.baited = true;
+    if (b.rng() < BAIT_BREAK) {
+      b.log.picks.baitBreak = (b.log.picks.baitBreak ?? 0) + 1;
+      return stop();
+    }
+  }
+  const [name, delay] = r.seq[r.i];
+  const [dirs, key, hold = 0] = LACT[name];
+  const toward = Math.sign(foe.body.x - me.body.x) || me.body.facing;
+  const arrow = (d) => (d > 0 ? 'ArrowRight' : 'ArrowLeft');
+  const keys = dirs.map((d) => (d === 'F' ? arrow(me.body.facing) : d === 'B' ? arrow(-me.body.facing) : d === 'T' ? arrow(toward) : d === 'U' ? 'ArrowUp' : 'ArrowDown'));
+  if (r.state === 'delay') {
+    // (After the jump onto her head: off it first (world/duel.js footstool), then the rest.)
+    if (r.opener === 'stool' && r.i === 1 && !r.stooled) {
+      if (foe.stooledAt == null || foe.stooledAt < r.since) return b.frame - r.at < 80 ? true : stop();
+      r.stooled = true;
+      r.at = b.frame;
+    }
+    // (The press that follows the opening blow waits to see it land, and a reaction after.)
+    if (r.i === r.confirmAt && !r.confirmed) {
+      if (r.hitSeen == null) return b.frame - r.at < 70 ? true : stop();
+      if (r.confirmFrom == null) r.confirmFrom = Math.max(r.hitSeen, r.at) + CONFIRM + Math.floor(b.rng() * (SLOP + 1));
+      if (b.frame < r.confirmFrom) return true;
+      r.confirmed = true;
+      r.at = b.frame;
+    }
+    if (r.slop == null) r.slop = Math.floor(b.rng() * (SLOP + 1));
+    if (b.frame - r.at < delay + r.slop) {
+      // (Up or down the air string: the arrow stays held between presses.)
+      return true;
+    }
+    r.state = 'press';
+    r.snap = { serial: me.stepSerial, ground: me.body.onGround, jumped: me.airJumped, grab: Boolean(me.grab), since: b.frame };
+  }
+  if (r.state === 'press') {
+    const sn = r.snap;
+    const started = key === 'Space' ? (sn.ground ? !me.body.onGround : me.airJumped && !sn.jumped) : key === 'KeyC' ? Boolean(me.grab) && !sn.grab : me.stepSerial !== sn.serial;
+    if (!started) {
+      if (b.frame - sn.since > 45) return stop();
+      for (const k of keys) held.add(k);
+      if (key === 'Space') held.add('Space');
+      pressed.add(key);
+      return true;
+    }
+    r.state = 'hold';
+    r.holdLeft = hold;
+  }
+  if (r.state === 'hold' && r.holdLeft > 0) {
+    r.holdLeft -= 1;
+    for (const k of keys) held.add(k);
+    held.add('Space');
+    return true;
+  }
+  r.i += 1;
+  r.state = 'delay';
+  r.at = b.frame;
+  r.slop = null;
+  return runLearned(b, held, pressed) || true;
 }

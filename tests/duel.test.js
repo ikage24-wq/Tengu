@@ -67,11 +67,38 @@ test('inside her dodge a blow passes through her', () => {
   assert.equal(d.b.duelHp, DUEL.hp);
 });
 
-test('standing toe to toe, their bodies push apart', () => {
+test('standing toe to toe, their bodies ease apart, never snapped', () => {
   const d = duel();
   d.b.body.x = d.a.body.x + 2;
-  tickDuel(d, TICK, NONE, NONE);
-  assert.ok(Math.abs(d.b.body.x - d.a.body.x) >= 37.9);
+  let gap = 2;
+  for (let i = 0; i < 20; i++) {
+    tickDuel(d, TICK, NONE, NONE);
+    const g = Math.abs(d.b.body.x - d.a.body.x);
+    assert.ok(g - gap < 12, `they jumped ${(g - gap).toFixed(1)} px apart in one frame`);
+    gap = g;
+  }
+  assert.ok(gap >= 37.9);
+});
+
+test('walking into her pushes her back along the floor, never stopped dead, never through her', () => {
+  const d = duel();
+  d.b.body.x = d.a.body.x + 40;
+  const x0 = d.a.body.x;
+  for (let i = 0; i < 60; i++) tickDuel(d, TICK, keys(['ArrowRight']), NONE);
+  assert.ok(d.a.body.x - x0 > 40, `walked in ${(d.a.body.x - x0).toFixed(0)} px in a second`);
+  assert.ok(d.b.body.x - d.a.body.x >= 36, 'not through her');
+});
+
+test('a jump sails over her and lands her on the far side, eased out of her', () => {
+  const d = duel();
+  d.b.body.x = d.a.body.x + 40;
+  tickDuel(d, TICK, keys(['Space', 'ArrowRight'], ['Space']), NONE);
+  let crossed = false;
+  for (let i = 0; i < 120; i++) {
+    tickDuel(d, TICK, keys(['ArrowRight']), NONE);
+    if (d.a.body.x > d.b.body.x) crossed = true;
+  }
+  assert.ok(crossed && d.a.body.x - d.b.body.x >= 36, 'over her and down beyond her');
 });
 
 test('a knockout wins the round, two win the duel', () => {
@@ -102,21 +129,85 @@ test('the rival brain beats someone who just stands there', () => {
   assert.equal(d.winner, 1);
 });
 
+// (2026-12-03, the player's first live duel: falling at the brain before she had ever left the floor
+// by a jump (no leftFloorAt yet, knocked up instead) crashed its anti-air pick.)
+test('the brain meets someone falling at it who never jumped without crashing', () => {
+  const d = createDuel(balanceChar('warrior', 50), balanceChar('warrior', 50), 'zz_duel_test');
+  const br = createBrain(d, 1, { skill: 1, seed: 7 });
+  for (let i = 0; i < 60 * 3 && d.phase !== 'fight'; i++) tickDuel(d, TICK, NONE, NONE);
+  for (let i = 0; i < 90; i++) tickDuel(d, TICK, NONE, NONE);
+  const a = d.a;
+  const b = d.b;
+  delete a.leftFloorAt;
+  Object.assign(a.body, { x: b.body.x - 40, y: b.body.y - 40, vy: 120, onGround: false });
+  b.body.facing = -1;
+  assert.doesNotThrow(() => {
+    for (let i = 0; i < 4; i++) think(br, TICK);
+  });
+  assert.ok(br.airPick, 'it made its pick');
+});
+
 // (2026-12-03: a combo's next press made while she was still in a long move (Rush, a sweep) ran out
 // of the game's 0.3 s hold before the move let her go, and a third of its combos stopped at one hit.
 // It presses again until it comes out now.)
 test('the brain carries its combos through: openings on someone standing there run on into strings', () => {
-  const d = createDuel(balanceChar('warrior', 50), balanceChar('warrior', 50), 'zz_duel_test');
-  const br = createBrain(d, 1, { skill: 1, seed: 5 });
-  for (let i = 0; i < 60 * 40 && d.phase !== 'over'; i++) {
-    if (d.a.slowmo > 0) for (const w of [d.a, d.b]) w.slowmo -= TICK;
-    tickDuel(d, TICK, NONE, think(br, TICK));
+  // (Three duels pooled: damage rolls crits off the seeded brain's dice, so one alone wobbles.)
+  const combos = [];
+  for (const seed of [5, 6, 7]) {
+    const d = createDuel(balanceChar('warrior', 50), balanceChar('warrior', 50), 'zz_duel_test');
+    const br = createBrain(d, 1, { skill: 1, seed });
+    for (let i = 0; i < 60 * 40 && d.phase !== 'over'; i++) {
+      if (d.a.slowmo > 0) for (const w of [d.a, d.b]) w.slowmo -= TICK;
+      tickDuel(d, TICK, NONE, think(br, TICK));
+    }
+    // (Strings only: a throw or a Sword Wave from afar is one blow by design. 2026-12-04, once guards
+    // paid and grabs got their job, the coach picks them more.)
+    combos.push(...d.stats.combos.filter((c) => c.side === 0 && !/^(grab|wrwave)/.test(c.keys[0] ?? '')));
   }
-  const combos = d.stats.combos.filter((c) => c.side === 0);
   const hits = combos.map((c) => c.hits);
   const mean = hits.reduce((a, b) => a + b, 0) / hits.length;
   assert.ok(combos.length >= 2, `${combos.length} combos`);
   assert.ok(mean >= 3, `mean ${mean.toFixed(2)} hits: ${hits.join(',')}`);
+});
+
+// (2026-12-04, the pro guides: crouch guard by default, the walk-in read.)
+test('the brain reads a slide coming in off a walk and guards it crouched more often than not', () => {
+  let blocked = 0;
+  let hit = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const d = createDuel(balanceChar('warrior', 50), balanceChar('warrior', 50), 'zz_duel_test');
+    d.phase = 'fight';
+    d.b.body.x = d.a.body.x + 125;
+    d.a.body.facing = 1;
+    // (Standing waiting: a brain on its own approach is committed to it.)
+    const br = createBrain(d, 1, { skill: 1, seed, only: ['wait'] });
+    const hp = d.b.duelHp;
+    const before = d.stats.blocks?.[1] ?? 0;
+    for (let i = 0; i < 50; i++) tickDuel(d, TICK, i < 16 ? keys(['ArrowRight']) : i === 16 ? keys(['ArrowRight'], ['KeyZ']) : NONE, think(br, TICK));
+    if ((d.stats.blocks?.[1] ?? 0) > before) blocked += 1;
+    else if (d.b.duelHp < hp) hit += 1;
+  }
+  assert.ok(blocked > hit, `guarded ${blocked}, hit ${hit} of 12`);
+});
+
+// (2026-12-04: a swing pressed while her guard is locked or coming down is lost, so the punish
+// waits for it.)
+test('the brain punishes a slow blow it guarded: the swing comes out once her guard is down', () => {
+  let blocked = 0;
+  let punished = 0;
+  for (let seed = 1; seed <= 10; seed++) {
+    const d = createDuel(balanceChar('warrior', 50), balanceChar('warrior', 50), 'zz_duel_test');
+    d.phase = 'fight';
+    d.b.body.x = d.a.body.x + 70;
+    d.a.body.facing = 1;
+    const br = createBrain(d, 1, { skill: 1, seed, only: ['wait'] });
+    for (let i = 0; i < 80; i++) tickDuel(d, TICK, i === 30 ? keys(['ArrowRight'], ['KeyZ']) : NONE, think(br, TICK));
+    if ((d.stats.blocks?.[1] ?? 0) > 0) {
+      blocked += 1;
+      if (d.a.duelHp < DUEL.hp) punished += 1;
+    }
+  }
+  assert.ok(blocked >= 2 && punished >= blocked * 0.8, `guarded ${blocked}, punished ${punished}`);
 });
 
 // (The player's pick, 2026-12-03: the double jump.)
@@ -441,18 +532,126 @@ test('Comet Dive goes only from the air, and drives her down and forward', () =>
   assert.ok(a.body.x > x0 + 40, 'on a slant forward');
 });
 
-test('Petal Flip: untouchable through its start, off the floor and back', () => {
+// ---- The fixes from the duel lab (2026-12-04, the player: "All the fixes") ----
+test('Petal Flip is a counter: a blow in its stance is caught and answered with the up-cut', () => {
   const d = duel();
-  const a = d.a;
-  a.body.facing = 1;
-  const x0 = a.body.x;
-  tickDuel(d, TICK, keys([], ['KeyF']), NONE);
-  assert.equal(a.stepKey, 'wrpetal');
-  assert.ok(a.invuln >= 8 / 60, 'untouchable as it starts');
-  for (let i = 0; i < 10; i++) tickDuel(d, TICK, NONE, NONE);
-  assert.ok(!a.body.onGround, 'flipping in the air');
+  d.a.body.x = d.b.body.x - 60;
+  d.a.body.facing = 1;
+  d.b.body.facing = -1;
+  tickDuel(d, TICK, NONE, keys([], ['KeyF']));
+  assert.equal(d.b.pose.kind, 'wrpetalstance');
+  for (let i = 0; i < 4; i++) tickDuel(d, TICK, NONE, NONE);
+  tickDuel(d, TICK, keys([], ['KeyZ']), NONE);
   for (let i = 0; i < 60; i++) tickDuel(d, TICK, NONE, NONE);
-  assert.ok(a.body.onGround && a.body.x < x0 - 20, 'landed back from where she was');
+  assert.equal(d.b.duelHp, DUEL.hp, 'her blow never landed');
+  assert.ok(d.a.duelHp < DUEL.hp, 'the up-cut answered it');
+  assert.equal(d.stats.counters[1], 1);
+});
+
+test('Petal Flip loses to a grab, and a stance that caught nothing is punished', () => {
+  const g = duel();
+  g.a.body.x = g.b.body.x - 50;
+  g.a.body.facing = 1;
+  tickDuel(g, TICK, NONE, keys([], ['KeyF']));
+  let held = false;
+  for (let i = 0; i < 30; i++) {
+    tickDuel(g, TICK, i === 4 ? keys([], ['KeyC']) : NONE, NONE);
+    if (g.a.grab?.mob) held = true;
+  }
+  assert.ok(held, 'the grab took her out of it');
+  const d = duel();
+  d.a.body.x = d.b.body.x - 60;
+  d.a.body.facing = 1;
+  tickDuel(d, TICK, NONE, keys([], ['KeyF']));
+  for (let i = 0; i < 26; i++) tickDuel(d, TICK, NONE, NONE);
+  tickDuel(d, TICK, keys([], ['KeyZ']), NONE);
+  for (let i = 0; i < 40; i++) tickDuel(d, TICK, NONE, NONE);
+  assert.ok(d.b.duelHp < DUEL.hp, 'a jab after its window hit her');
+});
+
+test('Guard Breaker hits hard only through a guard', () => {
+  const lost = (guard) => {
+    const d = duel();
+    d.b.body.x = d.a.body.x + 60;
+    d.a.body.facing = 1;
+    const G = guard ? GUARD_KEYS : NONE;
+    tickDuel(d, TICK, NONE, G);
+    tickDuel(d, TICK, keys([], ['KeyG']), G);
+    for (let i = 0; i < 60; i++) tickDuel(d, TICK, NONE, G);
+    return DUEL.hp - d.b.duelHp;
+  };
+  // (Damage rolls crits: an average of a few.)
+  const avg = (guard) => Array.from({ length: 6 }, () => lost(guard)).reduce((a, b) => a + b) / 6;
+  const open = avg(false);
+  const guarded = avg(true);
+  assert.ok(open > 0 && guarded > open * 1.8, `through a guard ${guarded.toFixed(0)}, on her open ${open.toFixed(0)}`);
+});
+
+test('in a duel a skill never comes straight after another in a combo: a Z blow between', () => {
+  const d = duel();
+  d.b.body.x = d.a.body.x + 60;
+  d.a.body.facing = 1;
+  // (Rising Edge, then Rush pressed all through: never comes out while her combo runs.)
+  tickDuel(d, TICK, keys([], ['KeyW']), NONE);
+  let rush = false;
+  for (let i = 0; i < 70; i++) {
+    tickDuel(d, TICK, keys([], i % 3 ? [] : ['KeyQ']), NONE);
+    if (d.a.stepKey === 'wrrush' && d.b.reel) rush = true;
+  }
+  assert.ok(!rush, 'no Rush in the same combo');
+});
+
+test('Comet Dive that hits nothing lands in a long crouch; one that hits, a short one', () => {
+  const lag = (gap) => {
+    const d = duel();
+    d.b.body.x = d.a.body.x + gap;
+    d.a.body.facing = 1;
+    tickDuel(d, TICK, keys([], ['Space']), NONE);
+    for (let i = 0; i < 14; i++) tickDuel(d, TICK, keys(['Space']), NONE);
+    tickDuel(d, TICK, keys([], ['KeyT']), NONE);
+    let landed = null;
+    for (let i = 0; i < 90; i++) {
+      tickDuel(d, TICK, NONE, NONE);
+      if (landed == null && d.a.body.onGround) landed = i;
+      if (landed != null && !(d.a.lockTimer > 0) && !(d.a.attackTimer > 0)) return i - landed;
+    }
+    return 99;
+  };
+  const miss = lag(600);
+  const hit = lag(110);
+  // (A hit counts its freeze too.)
+  assert.ok(miss >= 24 && hit <= 18 && miss - hit >= 8, `free ${miss} frames after a miss, ${hit} after a hit`);
+});
+
+test('the back air off her head is a cross-up: it hits behind and pulls her in for a string', () => {
+  const d = duel();
+  d.b.body.x = d.a.body.x + 60;
+  d.a.body.facing = 1;
+  tickDuel(d, TICK, keys(['ArrowRight'], ['Space']), NONE);
+  let pressed = false;
+  for (let i = 0; i < 80; i++) {
+    const press = !pressed && i >= 46 && !d.a.body.onGround;
+    tickDuel(d, TICK, press ? keys(['ArrowLeft'], ['KeyZ']) : pressed ? NONE : keys(['ArrowRight']), NONE);
+    if (press) pressed = true;
+  }
+  assert.ok(d.stats.stools[0] >= 1, 'bounced off her head first');
+  assert.ok(d.b.duelHp < DUEL.hp, 'the back air hit her behind');
+  assert.ok(Math.abs(d.b.body.x - d.a.body.x) < 60, `pulled in close (${Math.abs(d.b.body.x - d.a.body.x).toFixed(0)} px)`);
+});
+
+test('the forward string ends by carrying her into the wall, where she splats a beat', async () => {
+  const { WALL_SPLAT } = await import('../src/world/mobs.js');
+  const d = duel();
+  const W = d.a.map.width;
+  d.b.body.x = W - 170;
+  d.a.body.x = d.b.body.x - 70;
+  d.a.body.facing = 1;
+  let splat = 0;
+  for (let i = 0; i < 200; i++) {
+    tickDuel(d, TICK, i < 90 && i % 6 === 0 ? keys(i === 0 ? ['ArrowRight'] : [], ['KeyZ']) : NONE, NONE);
+    if (d.a.foeMob.splatT > 0) splat++;
+  }
+  assert.ok(splat >= WALL_SPLAT.hold * 60 - 2, `stuck to it ${splat} frames`);
 });
 
 test('Crescent Rise catches one jumping in over her head', () => {
@@ -615,7 +814,7 @@ test('a blow swung in the air goes over a crouched guard and is stopped by a sta
   const jumpIn = (d, g) => {
     tickDuel(d, TICK, keys(['Space'], ['Space']), g);
     // (Swung on the way down, as a jump-in comes.)
-    for (let i = 0; i < 34; i++) tickDuel(d, TICK, keys(['Space']), g);
+    for (let i = 0; i < 90 && !(d.a.body.vy > 320); i++) tickDuel(d, TICK, keys(['Space']), g);
     tickDuel(d, TICK, keys([], ['KeyZ']), g);
   };
   const crouched = guardedBy(LOW_GUARD, jumpIn);
@@ -656,21 +855,86 @@ test('her guard wears with each blow it stops, and worn through it bursts and th
   assert.ok(d.b.guardWear < w0 - GUARD.mend * 0.8, 'mending');
 });
 
-test('a combo of three or more leaves petals drifting where it ended; a single hit doesn\'t', () => {
-  const run = (presses) => {
+
+// The footstool (2026-12-04, the player: "jump on her head like super smash ultimate", then "the
+// footstool should just be automatic when falling from a jump").
+test('falling from a jump onto her head bounces her up off it with no key, and squashes the one stood on, no damage', () => {
+  const d = duel();
+  d.b.body.x = d.a.body.x + 6;
+  tickDuel(d, TICK, keys(['Space'], ['Space']), NONE);
+  for (let i = 0; i < 120 && d.b.stooledAt == null; i++) tickDuel(d, TICK, keys(i < 20 ? ['Space'] : []), NONE);
+  assert.ok(d.b.stooledAt != null, 'stood on her head');
+  assert.ok(d.a.body.vy < -250, 'bounced up off it');
+  assert.ok(!d.a.airJumped, 'her second jump still hers');
+  assert.ok(d.b.lockTimer > 0.12 && d.b.pose?.kind === 'wrland', 'squashed into a crouch, unable to act a beat');
+  assert.equal(d.b.duelHp, DUEL.hp, 'no damage');
+});
+
+// (The player: "i dont want to fall down and clip the other player to the right or left".)
+test('coming down anywhere over her body she lands on her head, never dropped through and slid out to a side', async () => {
+  const { FOOT } = await import('../src/world/duel.js');
+  for (let dx = -36; dx <= 36; dx += 4) {
     const d = duel();
-    d.b.body.x = d.a.body.x + 50;
-    d.a.body.facing = 1;
-    let petals = false;
-    for (let i = 0; i < 240; i++) {
-      tickDuel(d, TICK, i % 9 === 0 && i / 9 < presses ? keys([], ['KeyZ']) : NONE, NONE);
-      if (d.b.fx.some((f) => f.kind === 'petals')) petals = true;
+    tickDuel(d, TICK, NONE, NONE);
+    d.a.body.x = d.b.body.x + dx;
+    d.a.body.y = d.b.body.y - FOOT.head - 60;
+    d.a.body.onGround = false;
+    d.a.body.vx = 0;
+    d.a.body.vy = 0;
+    const x0 = d.a.body.x;
+    let lowest = -Infinity;
+    for (let i = 0; i < 90; i++) {
+      tickDuel(d, TICK, NONE, NONE);
+      lowest = Math.max(lowest, d.a.body.y);
+      assert.ok(Math.abs(d.a.body.x - x0) < 1, `dx ${dx}: never slid sideways (${(d.a.body.x - x0).toFixed(1)} px)`);
     }
-    return { petals, hits: d.stats.combos?.at(-1)?.hits ?? d.b.duelCombo?.hits ?? 0 };
-  };
-  const one = run(1);
-  assert.equal(one.petals, false, 'not after one blow');
-  const string = run(4);
-  assert.ok(string.hits >= 3, `the string landed ${string.hits} hits`);
-  assert.ok(string.petals, 'petals after it');
+    assert.ok(d.b.stooledAt != null, `dx ${dx}: bounced off her head`);
+    assert.ok(lowest <= d.b.body.y - FOOT.head + FOOT.under, `dx ${dx}: never below her head`);
+  }
+});
+
+// (Smash Ultimate's own footstool rules, the combat study 2026-12-04.)
+test('the footstool on the floor only briefly freezes her, never out of a swing of hers, never straight out of an air move', async () => {
+  const { FOOT } = await import('../src/world/duel.js');
+  assert.ok(FOOT.ground < FOOT.lock && FOOT.ground <= 0.22, 'a brief freeze on the floor');
+  // (Mid-swing: her move goes on, the bounce still bounces.)
+  const d = duel();
+  tickDuel(d, TICK, NONE, NONE);
+  tickDuel(d, TICK, NONE, keys([], ['KeyZ']));
+  tickDuel(d, TICK, NONE, NONE);
+  assert.ok(d.b.attackTimer > 0, 'swinging');
+  d.a.body.x = d.b.body.x;
+  d.a.body.y = d.b.body.y - FOOT.head - 4;
+  d.a.body.onGround = false;
+  d.a.body.vy = 240;
+  for (let i = 0; i < 6 && d.b.stooledAt == null; i++) tickDuel(d, TICK, NONE, NONE);
+  assert.ok(d.b.stooledAt != null, 'bounced off her head');
+  assert.ok(d.a.body.vy < 0, 'up off it');
+  assert.equal(d.b.pose?.kind, 'wrchop', 'her swing goes on');
+  // (An air move, then down on her head: none for FOOT.after once it's over.)
+  const e = duel();
+  tickDuel(e, TICK, NONE, NONE);
+  e.a.body.x = e.b.body.x;
+  e.a.body.y = e.b.body.y - FOOT.head - 150;
+  e.a.body.onGround = false;
+  e.a.body.vy = 0;
+  let ended = null;
+  let gap = null;
+  for (let i = 0; i < 90 && e.b.stooledAt == null; i++) {
+    tickDuel(e, TICK, i === 0 ? keys([], ['KeyZ']) : NONE, NONE);
+    if (e.a.attackTimer > 0) ended = null;
+    else ended ??= e.a.now;
+    if (e.b.stooledAt != null) gap = e.a.now - (ended ?? e.a.now);
+  }
+  if (gap != null) assert.ok(gap >= FOOT.after - 1e-6, `stooled ${Math.round(gap * 60)} frames after her air move`);
+});
+
+test('nothing happens pressing jump with her feet nowhere near the head: an ordinary second jump', () => {
+  const d = duel();
+  d.b.body.x = d.a.body.x + 120;
+  tickDuel(d, TICK, keys(['Space'], ['Space']), NONE);
+  for (let i = 0; i < 20; i++) tickDuel(d, TICK, keys(['Space']), NONE);
+  tickDuel(d, TICK, keys([], ['Space']), NONE);
+  assert.ok(d.a.airJumped, 'the second jump');
+  assert.ok(!(d.b.lockTimer > 0));
 });

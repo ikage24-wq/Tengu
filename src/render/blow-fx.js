@@ -672,49 +672,58 @@ export function drawPerfectGuard(ctx, f, x, y, p) {
   ctx.restore();
 }
 
-// After a combo (world/duel.js LINGER): soft petals in the attacker's colour, thrown up a little
-// from where it ended, then drifting down, swaying and turning, fading as they settle. Each a
-// rounded teardrop with a pale vein, soft inked; no harder than the rest of her effects.
-export function drawPetals(ctx, f, x, y, p) {
-  const col = BLOW_INK[f.side ?? 0] ?? BLOW_INK[0];
-  const fade = 1 - clamp01((p - 0.55) / 0.45);
+
+// Petal Flip's catch (world/duel.js counterCatch): the blow she caught bursts into blossom. A soft
+// pink bloom where it met her hand, a thin ring opening out, and five round petals spinning out
+// from it on gentle curves, turning as they go and fading; then she's already cutting.
+const PETAL_INK = { fill: '#ffc3d8', heart: '#fff1f6', line: '#d77fa2', glow: '#ffd6e6' };
+function petal(ctx, x, y, size, ang, alpha) {
+  if (size <= 0.3 || alpha <= 0) return;
   ctx.save();
-  ctx.globalAlpha = fade;
-  ctx.lineJoin = 'round';
-  const n = f.n ?? 6;
-  for (let i = 0; i < n; i++) {
-    const r1 = rnd(f.seed ?? 0.5, i);
-    const r2 = rnd(f.seed ?? 0.5, i + 30);
-    const r3 = rnd(f.seed ?? 0.5, i + 60);
-    // (Up and out first, then a slow fall with a sway.)
-    const out = (r1 - 0.5) * 70 * easeOut(clamp01(p / 0.3));
-    const up = -26 * (0.6 + 0.6 * r2) * Math.sin(Math.PI * clamp01(p / 0.5)) * (p < 0.25 ? 1 : 1);
-    const fall = 46 * clamp01((p - 0.2) / 0.8) * (0.7 + 0.5 * r3);
-    const sway = Math.sin(p * 9 + r1 * 6) * 6 * clamp01(p / 0.3);
-    const px = x + out + sway;
-    const py = y + up + fall;
-    const spin = r2 * 6 + p * (3 + 4 * r3) * (r1 > 0.5 ? 1 : -1);
-    const L = 3.4 + 1.8 * r3;
-    ctx.save();
-    ctx.translate(px, py);
-    ctx.rotate(spin);
-    ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(p * 7 + r1 * 5)));
-    ctx.beginPath();
-    ctx.moveTo(0, -L);
-    ctx.bezierCurveTo(L * 0.8, -L * 0.4, L * 0.55, L * 0.7, 0, L);
-    ctx.bezierCurveTo(-L * 0.55, L * 0.7, -L * 0.8, -L * 0.4, 0, -L);
-    ctx.fillStyle = i % 3 ? col.body : col.hot;
-    ctx.fill();
-    ctx.strokeStyle = hexA(col.deep, 0.7);
-    ctx.lineWidth = 0.9;
-    ctx.stroke();
-    ctx.strokeStyle = hexA('#ffffff', 0.8);
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(0, -L * 0.6);
-    ctx.lineTo(0, L * 0.5);
-    ctx.stroke();
-    ctx.restore();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.globalAlpha = alpha;
+  // (A rounded teardrop with a soft notch at its tip, as a blossom petal is.)
+  ctx.beginPath();
+  ctx.moveTo(0, size);
+  ctx.bezierCurveTo(size * 0.95, size * 0.55, size * 0.8, -size * 0.7, size * 0.18, -size * 0.85);
+  ctx.quadraticCurveTo(0, -size * 0.62, -size * 0.18, -size * 0.85);
+  ctx.bezierCurveTo(-size * 0.8, -size * 0.7, -size * 0.95, size * 0.55, 0, size);
+  ctx.closePath();
+  const g = ctx.createRadialGradient(0, size * 0.4, 0, 0, 0, size * 1.1);
+  g.addColorStop(0, PETAL_INK.heart);
+  g.addColorStop(1, PETAL_INK.fill);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.lineWidth = 0.9;
+  ctx.strokeStyle = PETAL_INK.line;
+  ctx.stroke();
+  ctx.restore();
+}
+export function drawPetalCatch(ctx, f, x, y, p) {
+  const dir = f.dir ?? 1;
+  ctx.save();
+  // The bloom.
+  if (p < 0.35) mote(ctx, x, y, 16 * (1 - p / 0.35) + 6, PETAL_INK.glow);
+  // The ring opening out.
+  const rq = easeOut(clamp01(p / 0.6));
+  ctx.globalAlpha = 0.8 * (1 - rq);
+  ctx.strokeStyle = PETAL_INK.fill;
+  ctx.lineWidth = 2.2 * (1 - rq) + 0.4;
+  ctx.beginPath();
+  ctx.ellipse(x, y, 8 + 26 * rq, 7 + 22 * rq, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  // Five petals spinning out on a curl, mostly back toward her blow's side and up.
+  for (let i = 0; i < 5; i++) {
+    const base = -Math.PI / 2 + (i - 2) * 0.62 + (rnd(f.seed ?? 0.5, i) - 0.5) * 0.35;
+    const u = easeOut(clamp01(p / 0.9));
+    const curl = 0.9 * u * (i % 2 ? 1 : -1);
+    const a = base + curl;
+    const d = 6 + 30 * u;
+    const px = x + Math.cos(a) * d * dir * 1.1;
+    const py = y + Math.sin(a) * d + 10 * p * p;
+    const fade = 1 - clamp01((p - 0.45) / 0.55);
+    petal(ctx, px, py, 4.6 * (1 - 0.3 * p), a * dir + 4 * p * (i % 2 ? 1 : -1), fade);
   }
   ctx.restore();
 }

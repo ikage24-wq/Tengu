@@ -695,8 +695,10 @@ const WR_MOVES = {
       { pct: 18, reach: 70, h: 70, targets: 2, knock: 8, hs: 22, arc: [130, -150], thick: 8, span: 0.13, fx: 'wrhit' },
       { pct: 26, reach: 74, h: 66, targets: 2, knock: 20, hs: 22, arc: [-70, 190], thick: 10, span: 0.12, fx: 'wrhit', stop: 0.04 }),
     mk('jab3', 'wrheavy', { step: 8 }, { pct: 44, reach: 82, h: 64, targets: 3, knock: 24, hs: 26, arc: [100, -215], thick: 10, fx: 'wrhit', stop: 0.04, shake: 1 }),
-    // (The finisher: up and away, tumbling; it lands flat, world/mobs.js tickAir.)
-    mk('jab4', 'wrskybreak', { step: 10, after: 0.08, finisher: true }, { pct: 84, reach: 84, h: 116, dy: -14, targets: 3, knock: 200, launch: 470, arc: [128, -160], thick: 14, span: 0.2, fx: 'wrhitbig', big: true, stop: 0.09, shake: 3 }),
+    // (The finisher, the launcher (2026-12-04, each string's ender its own job): straight up, near
+    // where she stands, for a jump or an up string after; left alone it lands flat, world/mobs.js
+    // tickAir.)
+    mk('jab4', 'wrskybreak', { step: 10, after: 0.08, finisher: true }, { pct: 78, reach: 84, h: 116, dy: -14, targets: 3, knock: 36, launch: 480, arc: [128, -160], thick: 14, span: 0.2, fx: 'wrhitbig', big: true, stop: 0.09, shake: 3 }),
   ],
   // (Forward + Z is a string of its own: the thrust, a stepping wheel cut, a twin stab, a shoulder
   // bash, then a leaping cleave that slams it flat, an ender like the jab's crescent. 2026-12-03.)
@@ -707,7 +709,9 @@ const WR_MOVES = {
     { pct: 30, reach: 100, h: 46, pierce: true, targets: 2, knock: 24, hs: 24, fx: 'wrhit', stop: 0.04 }),
   // (Struck with her shoulder: no blade smear.)
   fwd3: mk('fwd3', 'wrbump', { step: 12 }, { pct: 38, reach: 58, h: 60, targets: 2, knock: 30, hs: 26, fx: 'wrhitbig', stop: 0.05, shake: 1 }),
-  fwd4: mk('fwd4', 'wrcleave', { step: 16, after: 0.08, finisher: true }, { pct: 74, reach: 86, h: 70, targets: 3, knock: 80, down: 20, arc: [-150, 168], thick: 13, fx: 'wrhitbig', big: true, stop: 0.08, shake: 3 }),
+  // (Its ender carries her to the wall (2026-12-04): a long low flight (`fly`: no drag on it,
+  // world/mobs.js) that splats her on it when it's near (WALL_SPLAT), and lands her flat when it isn't.)
+  fwd4: mk('fwd4', 'wrcleave', { step: 16, after: 0.08, finisher: true }, { pct: 74, reach: 86, h: 70, targets: 3, knock: 400, launch: 190, fly: true, arc: [-150, 168], thick: 13, fx: 'wrhitbig', big: true, stop: 0.08, shake: 3 }),
   // Up + Z, then Z (2026-12-03): keep it up. The uppercut throws it up; then blows aimed up over her
   // head keep popping it up there like a ball (a halo cut over her head, two stabs straight up, a
   // hopping rising cut), and the ender throws it sky-high with her leaping up after it, straight
@@ -743,7 +747,10 @@ const WR_MOVES = {
   air1: mk('air1', 'wrairback', { lag: 0.1 }, { pct: 40, reach: 66, h: 84, targets: 2, knock: 30, hold: true, arc: [140, -200], thick: 9, fx: 'wrhit' }),
   air2: mk('air2', 'wrmeteor', { lag: 0.18, finisher: true }, { pct: 80, reach: 76, h: 92, dy: -2, targets: 3, knock: 30, spike: true, arc: [-20, 170], thick: 14, fx: 'wrhitbig', big: true, stop: 0.09, shake: 3 }),
   fair: mk('fair', 'wrfair', { lag: 0.16 }, { pct: 80, reach: 80, h: 96, targets: 2, knock: 300, launch: 80, arc: [-12, 158], thick: 13, fx: 'wrhitbig', big: true, stop: 0.08, shake: 3 }),
-  bair: mk('bair', 'wrbair', { turn: true, lag: 0.15 }, { pct: 84, reach: 78, h: 92, targets: 2, knock: 300, launch: 120, arc: [-150, 112], thick: 13, fx: 'wrhitbig', big: true, stop: 0.08, shake: 3 }),
+  // (Back air: the cross-up (2026-12-04, the duel lab found the old send-off hit 2% of the time).
+  // Jumped over her, she turns and slashes back, and the cut drags her in (`pull`) and holds her
+  // level (`hold`), facing her now, for a string after.)
+  bair: mk('bair', 'wrbair', { turn: true, lag: 0.12 }, { pct: 66, reach: 78, h: 92, targets: 2, knock: 0, pull: 110, hold: true, hs: 30, arc: [-150, 112], thick: 13, fx: 'wrhitbig', big: true, stop: 0.07, shake: 2 }),
   uair: mk('uair', 'wrairup', { lag: 0.1 }, { pct: 56, reach: 70, h: 96, targets: 2, knock: 10, launch: 320, arc: [80, -175], thick: 10, fx: 'wrhit', stop: 0.04 }),
 };
 // The direction strings' steps, in order (the direction held on the first press picks one; Z alone
@@ -920,7 +927,7 @@ const STORM_COMMANDS = {
   dash: { move: 'wrslide', dur: 40 / 54, step: 96, carry: 0.6, guard: 0.2, after: 0.12, strikes: [{ at: (9 - 1) / 40, pct: 90, reach: 90, h: 56, targets: 3, knock: 120, launch: 360, arc: [120, -170], thick: 11, fx: 'wrhitbig', big: true, stop: 0.06, shake: 2 }] },
 };
 // (Every Warrior blow, for the checks that her effects and hit boxes follow the blade: tests/anim.test.js.)
-export const WR_KIT = () => ({ ...WR_MOVES, jab: undefined, ...Object.fromEntries(WR_MOVES.jab.map((st, i) => [`jab${i}`, st])), dair: STORM_COMMANDS.airDown, dash: STORM_COMMANDS.dash, ...WR_SKILLS, wrcrashair: WR_CRASH_AIR });
+export const WR_KIT = () => ({ ...WR_MOVES, jab: undefined, ...Object.fromEntries(WR_MOVES.jab.map((st, i) => [`jab${i}`, st])), dair: STORM_COMMANDS.airDown, dash: STORM_COMMANDS.dash, ...WR_SKILLS, wrcrashair: WR_CRASH_AIR, wrpetalcut: WR_PETAL_CUT });
 
 // ---------- The Warrior's skills (2026-12-03) ----------
 // The player: "now do the skills, so they flow into combos", and picked each part: the combo
@@ -934,6 +941,8 @@ export const WR_SKILL_FRAMES = {
   // (The second four, the player's picks 2026-12-03: "Build 1, 2, 3 and 5".)
   wrcrescent: [8, 42, 26], wrpetal: [5, 48, 36], wrbreaker: [27, 58, 42], wrcomet: [7, 34, 22, [12]],
 };
+// Petal Flip's stance (frames): how long all of it, and the frames it catches a blow in.
+export const PETAL_STANCE = { total: 46, catch: [3, 22] };
 // (Every skill blow is `nochain`: a skill holds the string open, it never counts toward its
 // knockdown, so Z after it still runs on to the string's own finisher.)
 const sk = (id, move, extra, ...strikes) => {
@@ -961,30 +970,42 @@ export const WR_SKILLS = {
   // holds them there long enough to Rush in.
   wrwave: sk('wrwave', 'wrwave', { step: 6 }, { shot: 'wrwave', pct: 84, range: 340, h: 76, speed: 640, pierce: true, targets: 4, knock: 16, hs: 50, burst: 'wrhit', big: true, stop: 0.04, shake: 1 }),
   // Crash Down: a hop and a plunge with the blade point-down; what it lands on bounces back up to her
-  // chest, ready for more. In the air it drops at once.
-  wrcrash: sk('wrcrash', 'wrcrash', { step: 26, rise: 380, diveAt: 0.3, dive: 900 }, { onLand: true, pct: 120, reach: 96, h: 76, around: true, targets: 5, knock: 10, launch: 300, hs: 30, fx: 'wrhitbig', big: true, stop: 0.08, shake: 4 }),
+  // chest, ready for more. In the air it drops at once. It dives forward (`diveX`, 2026-12-04: the
+  // duel lab found the straight drop missed 73% of the time); its landing hits both ways (`around`),
+  // with no floor crack (the player had the ground smash effect taken off).
+  wrcrash: sk('wrcrash', 'wrcrash', { step: 84, swing: true, carry: 0.36, rise: 380, diveAt: 0.3, dive: 900, diveX: 330 }, { onLand: true, pct: 120, reach: 96, h: 76, around: true, targets: 5, knock: 10, launch: 300, hs: 30, fx: 'wrhitbig', big: true, stop: 0.08, shake: 4 }),
   // ---- The second four (2026-12-03, the player's picks from the suggestions: "Build 1, 2, 3 and 5") ----
   // Crescent Rise: the anti-air. She springs up off the floor sweeping a great crescent from low in
   // front up over her head, so the blade really goes up to meet them jumping in (her sword can't
   // reach over her head from the floor: hit boxes fitted to the blade, 2026-12-03), untouchable
   // for its first frames (`guard`). It knocks them up and away.
   wrcrescent: sk('wrcrescent', 'wrcrescent', { step: 4, rise: 330, guard: 6 / 60, untouchable: true }, { pct: 105, reach: 78, h: 150, dy: -40, targets: 3, knock: 150, launch: 380, arc: [120, -220], thick: 13, fx: 'wrhitbig', big: true, stop: 0.07, shake: 2 }),
-  // Petal Flip: the way out. A backflip off the floor with an up-cut in front as she kicks off,
-  // untouchable through its start (`guard`), so it beats a blow already coming; but she's in the air
-  // for the whole flip and lands slow, so a whiff gets punished.
-  wrpetal: sk('wrpetal', 'wrpetal', { step: -52, swing: true, carry: 0.5, rise: 330, guard: 10 / 60, untouchable: true }, { pct: 90, reach: 72, h: 100, dy: -14, targets: 3, knock: 110, launch: 420, arc: [140, -170], thick: 12, fx: 'wrhitbig', big: true, stop: 0.06, shake: 2 }),
+  // Petal Flip: the counter (2026-12-04, the player picked it from the duel lab's findings; the old
+  // flip-out was a reversal nobody needed). She sinks into the petal stance, blade low at her hip
+  // and her free hand out open, waiting: a blow that lands in its catch window (`counter`, 0-1 of
+  // the stance) is caught, both freeze a beat, and she darts in with the petal up-cut
+  // (WR_PETAL_CUT: her old flip's up-cut, kicked off the floor into the backflip). A grab goes
+  // straight through it (world/grab.js), and nothing caught leaves her standing in it, slow to
+  // come out: a read, punished when wrong. world/duel.js counterCatch.
+  wrpetal: { move: 'wrpetalstance', dur: PETAL_STANCE.total / 60, link: 1, carry: 0, counter: [(PETAL_STANCE.catch[0] - 1) / PETAL_STANCE.total, (PETAL_STANCE.catch[1] - 1) / PETAL_STANCE.total], strikes: [] },
   // Guard Breaker: hauled up high in both hands, held there a long readable beat, then brought
   // straight down. A guard it meets shatters (`crush`, world/guard.js) and the blow goes through.
-  // Slow: a jab or a step back beats it.
-  wrbreaker: sk('wrbreaker', 'wrbreaker', { step: 10 }, { crush: true, pct: 135, reach: 86, h: 92, targets: 3, knock: 90, hs: 40, arc: [-10, 175], thick: 15, fx: 'wrhitbig', big: true, stop: 0.1, shake: 4 }),
+  // Slow: a jab or a step back beats it. Strong only through a guard (2026-12-04, the duel lab: it
+  // was the best combo ender): on anyone not guarding it lands `plain`, a light knock.
+  wrbreaker: sk('wrbreaker', 'wrbreaker', { step: 10 }, { crush: true, pct: 135, reach: 86, h: 92, targets: 3, knock: 90, hs: 40, arc: [-10, 175], thick: 15, fx: 'wrhitbig', big: true, stop: 0.1, shake: 4, plain: { pct: 55, knock: 60, hs: 16, stop: 0.05, shake: 2 } }),
   // Comet Dive: air only (after a jump, or the double jump). She tips over and shoots down and
   // forward on a slant (`comet`: the drop; `step` along), the blade leading: knocks one in the air
   // down into the floor (`spike`), staggers one on it. A short crouch where she lands. Its blade
   // keeps cutting down the slant (a second blow lower down), as a dive kick's is out till it lands.
-  wrcomet: sk('wrcomet', 'wrcomet', { step: 160, swing: true, carry: 0.5, comet: 560, airOnly: true, lag: 11 / 60 },
+  // (`missLag`: the crouch is long when nothing took the blade, a miss or a guard, 2026-12-04: the
+  // duel lab found it safe to throw out every time.)
+  wrcomet: sk('wrcomet', 'wrcomet', { step: 160, swing: true, carry: 0.5, comet: 560, airOnly: true, lag: 11 / 60, missLag: 26 / 60 },
     { pct: 55, reach: 82, h: 96, dy: 26, targets: 3, knock: 30, hs: 30, spike: true, arc: [60, 140], thick: 12, fx: 'wrhit', stop: 0.04, shake: 1 },
     { pct: 55, reach: 82, h: 96, dy: 26, targets: 3, knock: 40, hs: 32, spike: true, fx: 'wrhitbig', stop: 0.06, shake: 2 }),
 };
+// Petal Flip's answer to a blow it caught: the up-cut kicked off the floor into a backflip, darting
+// in first (`step`, set to the gap when it's played), untouchable through its start (`guard`).
+export const WR_PETAL_CUT = sk('wrpetal', 'wrpetal', { swing: true, carry: 4 / 48, rise: 330, guard: 14 / 60, untouchable: true }, { pct: 100, reach: 72, h: 100, dy: -14, targets: 3, knock: 110, launch: 420, arc: [140, -170], thick: 12, fx: 'wrhitbig', big: true, stop: 0.06, shake: 2 });
 // Every blade blow's box fitted to its drawn blade (world/hitboxes.js, written by
 // tools/hitcheck.mjs --write; the player, 2026-12-03: "please polish the hitboxes they seem
 // horrible": they reached 20-50 px past the blade and up to 100 px over it). The `reach`, `h` and
@@ -1016,26 +1037,47 @@ export const isWrSkill = (key) => Boolean(key && WR_SKILLS[key]);
 // Whether this Warrior skill can go now (world/combat.js castBlocker): null if so, else why not.
 // It cuts the move she's in short the moment one of its blows has landed (once that blow is out),
 // even another skill, but each skill once a combo.
+// Whether her combo is still going: in a duel, until the other has had a free moment (FREE_GAP in
+// world/duel.js) out of her hit reel; elsewhere, a blow within SKILL_GAP of the last.
+export function comboLive(world) {
+  const f = world.duelFoe;
+  if (f) return Boolean(f.reel) || world.now - (f.reelEnd ?? -9) <= 0.25;
+  return world.now - (world.hitsAt ?? -9) <= SKILL_GAP;
+}
+// Whether a skill now would come straight after another in the same combo, with no Z blow landed
+// between (2026-12-04, the player: "never skill into skill"; waited out, a launcher's hang let
+// them link one after another just the same).
+// (In a duel only: against monsters the skills chain as they were built to, Sword Wave into Rush.)
+export function skillChained(world) {
+  return Boolean(world.duel) && comboLive(world) && world.skillAt != null && world.skillAt >= (world.comboSince ?? -9) && (world.zHitAt ?? -9) < world.skillAt;
+}
 export function wrSkillBlock(world, skillId) {
   if (world.grab || world.dive) return 'busy';
   // (Comet Dive goes from the air only.)
   if (WR_SKILLS[skillId]?.airOnly && (world.body.onGround || world.body.rope)) return 'ground';
   // (Used this combo: since the combo's first blow landed, counted from the move that landed it.
   // world/world.js sets comboSince.)
-  const live = world.now - (world.hitsAt ?? -9) <= SKILL_GAP;
-  if (live && (world.skillsUsed?.get(skillId) ?? -9) >= (world.comboSince ?? -9)) return 'used';
+  if (comboLive(world) && (world.skillsUsed?.get(skillId) ?? -9) >= (world.comboSince ?? -9)) return 'used';
+  if (skillChained(world)) return 'chain';
+  // (A landed Z move cancels into a skill; in a duel a skill never cancels into another skill,
+  // 2026-12-04: the duel lab found skill chains, each skill straight out of the last, were the
+  // whole game. Against monsters they chain as built.)
   const landed = world.confirmStep != null && world.confirmStep === world.stepSerial && world.recoverAt != null && world.now >= world.recoverAt;
-  if (landed && world.wrStep) return null;
+  if (landed && world.wrStep && !(world.duel && isWrSkill(world.stepKey))) return null;
   if (world.attackTimer > 0 || world.lockTimer > 0 || world.now < (world.basicReadyAt ?? 0) || world.now < (world.skillReadyAt ?? 0)) return 'busy';
   return null;
 }
 // Plays a Warrior skill (world/combat.js cast). `power` is its level's damage, 100 = as written.
-export function warriorSkill(world, skillId, power = 100) {
+// (`as`: another step played as this skill, Petal Flip's answer.)
+export function warriorSkill(world, skillId, power = 100, as = null) {
   const { body } = world;
   (world.skillsUsed ??= new Map()).set(skillId, world.now);
   world.moveAt = world.now;
+  world.skillAt = world.now;
   const air = !body.onGround && !body.rope;
-  const step = skillId === 'wrcrash' && air ? WR_CRASH_AIR : WR_SKILLS[skillId];
+  const step = as ?? (skillId === 'wrcrash' && air ? WR_CRASH_AIR : WR_SKILLS[skillId]);
+  // (Petal Flip's stance: when it catches, in world time. world/duel.js.)
+  world.counter = step.counter ? { from: world.now + step.counter[0] * step.dur, until: world.now + step.counter[1] * step.dur, power } : null;
   // (A string it cut into waits for it: Z after it carries on with that string's next step.)
   const jabOn = world.now <= (world.jabUntil ?? -9);
   const strOn = world.now <= (world.strUntil ?? -9);
@@ -1052,6 +1094,7 @@ export function warriorSkill(world, skillId, power = 100) {
     world.hangUntil = 0;
     // (`lag`: the short crouch where she lands, world/feel.js landing lag.)
     world.landLag = step.lag;
+    world.missLag = step.missLag;
   }
   playStep(world, step, power, skillId, null, 0);
   world.wrStep = true;
@@ -1143,7 +1186,11 @@ const LAUNCH_MIN = 250;
 export function outgoing(world) {
   const p = world.pose ?? world.lastPose;
   if (!p || (!world.pose && world.now - p.endedAt > 0.1)) return null;
-  return { kind: p.kind, progress: world.pose ? 1 - p.t / p.dur : 1, dur: p.dur };
+  // (With when its blow lands, `hit`, whether it's an ender, `fin`, and whether it began on guard,
+  // `home` (render/scene.js): the drawing times its cut
+  // round them, and without them the move it cut into was drawn at another moment of its swing, a
+  // jump of 30 px the frame the next move began: tools/jumpcheck.mjs.)
+  return { kind: p.kind, progress: world.pose ? 1 - p.t / p.dur : p.progress ?? 1, dur: p.dur, hit: p.hit, last: p.last, fin: p.fin, home: p.home };
 }
 
 // The share a path's gauge takes off a hit (the Thunderguard's Charge, the Stormwall's
@@ -2119,7 +2166,8 @@ export function playStep(world, step, scale, key, school = null, after = 0) {
   // The drawing is told when the first blow lands (`hit`) and whether it's a finisher, so each
   // weapon's own timing bends around that moment without moving it (render/moves.js `feel`).
   const timed = step.strikes.filter((st) => !st.onLand);
-  world.pose = { from: outgoing(world), kind: step.move, t: dur, dur, since: world.now, hit: timed[0]?.at, fin: Boolean(step.finisher) };
+  // (And when the last one lands, `last`: after it the drawing eases on into the guard, render/hero.js homeward.)
+  world.pose = { from: outgoing(world), kind: step.move, t: dur, dur, since: world.now, hit: timed[0]?.at, last: timed[timed.length - 1]?.at, fin: Boolean(step.finisher) };
   world.comboUntil = now + dur + WINDOW;
   world.stepEndAt = now + dur;
   // (Each step its own number, so a blow that connects marks its own step: hit-confirm cancels.)
@@ -2198,7 +2246,7 @@ export function playStep(world, step, scale, key, school = null, after = 0) {
   if (step.dive) {
     // (`diveAt`: she rises first and only turns over into the dive that far through the move.)
     if (!step.diveAt) body.vy = step.dive;
-    world.dive = { strike: { ...step.strikes.find((st) => st.onLand), n: 0, of: 1, dir: body.facing, scale, key, school, finisher: step.finisher, move: step.move, dur, at: 1 }, from: step.diveAt ? now + step.diveAt * dur : 0, speed: step.dive, until: now + (step.diveAt ?? 0) * dur + 1.2 };
+    world.dive = { strike: { ...step.strikes.find((st) => st.onLand), n: 0, of: 1, dir: body.facing, scale, key, school, finisher: step.finisher, move: step.move, dur, at: 1 }, from: step.diveAt ? now + step.diveAt * dur : 0, speed: step.dive, vx: step.diveX ?? 0, until: now + (step.diveAt ?? 0) * dur + 1.2 };
   }
   // High Tide (full Tide): every basic attack sends a little wave rolling after it. And her waves
   // run bigger the fuller the Tide (`swell`, drawn and hit alike).
@@ -2239,11 +2287,12 @@ export const lungeRoom = (world) => (Number.isFinite(world.lungeRoom) ? world.lu
 // (A monster juggled no higher than her body still blocks her steps: after Crash Down's bounce
 // her Z steps walked in under it and it hung over her head, 2026-12-03 on film.)
 const JUGGLE_BLOCK = 48;
-export function roomAhead(world) {
+// (`over`: from up in the air too, a dive coming down in front of them: any height.)
+export function roomAhead(world, over = false) {
   const b = world.body;
   let room = Infinity;
   for (const m of world.mobs) {
-    if (m.hp <= 0 || m.def.fly || m.air > JUGGLE_BLOCK || m.held || Math.abs(m.y - b.y) > 24) continue;
+    if (m.hp <= 0 || m.def.fly || m.air > JUGGLE_BLOCK || m.held || (!over && Math.abs(m.y - b.y) > 24)) continue;
     const ahead = (m.x - b.x) * b.facing;
     if (ahead < 0) continue;
     room = Math.min(room, Math.max(0, ahead - ((m.def.w ?? 30) / 2 + b.w / 2) * PRESS));
@@ -2303,7 +2352,8 @@ export function tickMelee(world, dt) {
       // (A Warrior blow's step-in stops against what's in front of her, as fighting games' body
       // boxes do: she presses up to it and never through it, so a string keeps it in front of her
       // blade. The slide cut is meant to go through.)
-      if (world.wrStep && b.onGround && world.stepKey !== 'basicdash' && dx * b.facing > 0) dx = b.facing * Math.min(Math.abs(dx), roomAhead(world));
+      // (Crash Down's forward dive too, so it comes down on them, not past them.)
+      if (world.wrStep && (b.onGround || world.dive) && world.stepKey !== 'basicdash' && dx * b.facing > 0) dx = b.facing * Math.min(Math.abs(dx), roomAhead(world, Boolean(world.dive)));
       b.x = Math.max(b.w / 2, Math.min(world.map.width - b.w / 2, b.x + dx));
     }
   }
@@ -2338,7 +2388,10 @@ export function tickMelee(world, dt) {
       }
       land(world, strike);
     } else if (world.now > world.dive.until || b.rope) world.dive = null;
-    else b.vy = Math.max(b.vy, 600);
+    else {
+      b.vy = Math.max(b.vy, 600);
+      if (world.dive.vx) world.lunge = { v: world.dive.strike.dir * world.dive.vx, until: world.now + 0.05, air: true };
+    }
   }
   playQueued(world);
   if (!world.strikes.length) return;
@@ -2388,6 +2441,8 @@ function land(world, s) {
     targets = targets.filter((m) => !guarded.includes(m));
     if (s.serial != null) world.stepHit = s.serial;
   }
+  // (Guard Breaker on anyone not guarding: its `plain` blow. world/guard.js breakGuard sets crushAt.)
+  if (s.plain && world.crushAt !== now) s = { ...s, ...s.plain };
   if (s.feint) return feint(world, s, targets);
   // (Moonspun Cocoon: her threads shooting out to every monster it catches.)
   if (s.lines && targets.length) world.fx.push({ kind: 'svreel', out: true, x: body.x, y: body.y, mobs: targets, dir: s.dir, t: 0, dur: 0.5 });
@@ -2483,7 +2538,7 @@ function land(world, s) {
     const knock = s.pull ? -Math.sign(m.x - body.x) * s.pull : s.knock * weight;
     world.pending.push({
       at: now, mob: m, miss, damage: roll?.damage ?? 0, crit: roll?.crit ?? false, fromX: body.x, stack: s.n % 3, knock, launch: just && !m.def.boss ? Math.max(s.launch ?? 0, 420) : s.launch, spike: s.spike, hold: s.hold && !body.onGround && !just ? Math.max(0, m.y - body.y) : s.juggle != null && body.onGround && !just ? s.juggle : body.onGround && m.air > 0 && !s.launch && !s.spike && !just ? GROUND_JUGGLE : null, big: s.big || just, small: s.around && !s.big,
-      stun: miss ? undefined : s.stun, hs: miss ? undefined : s.hs, nochain: s.nochain, down: miss ? undefined : s.down, crumple: miss ? undefined : s.crumple, trip: miss ? undefined : s.trip, freeze: miss ? undefined : s.freeze, bleed: miss ? undefined : s.bleed, burn: miss ? undefined : s.burn, burnLook: s.burnLook, school: s.school, via: s.via ?? 'blade', weapon: stats.weaponType, gauge: s.gauge, el: s.el, rxAll: miss ? undefined : s.rxAll,
+      stun: miss ? undefined : s.stun, hs: miss ? undefined : s.hs, fly: miss ? undefined : s.fly, nochain: s.nochain, down: miss ? undefined : s.down, crumple: miss ? undefined : s.crumple, trip: miss ? undefined : s.trip, freeze: miss ? undefined : s.freeze, bleed: miss ? undefined : s.bleed, burn: miss ? undefined : s.burn, burnLook: s.burnLook, school: s.school, via: s.via ?? 'blade', weapon: stats.weaponType, gauge: s.gauge, el: s.el, rxAll: miss ? undefined : s.rxAll,
       // (A blade's blow met her guard, or got past it, as it landed, just above: not again.)
       guardChecked: Boolean(world.duel) || undefined,
     });
@@ -2572,7 +2627,9 @@ function land(world, s) {
     // burst where the blade met her. world/blow.js.)
     if (world.duel) landBlow(world, s, targets);
     else if (!mid) world.hitstop = Math.max(world.hitstop, Math.min(MAX_STOP, stop));
-    if (stop > MAX_STOP) {
+    // (Not in a duel: its blows freeze by weight alone, world/blow.js; the slow motion on top was too
+    // much slowdown, the player 2026-12-03.)
+    if (stop > MAX_STOP && !world.duel) {
       world.slowmo = Math.max(world.slowmo ?? 0, 0.1 + (stop - MAX_STOP) * 2);
       world.fx.push({ kind: 'tint', x: 0, y: 0, t: 0, dur: 0.05 });
     }

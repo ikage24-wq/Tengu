@@ -2202,6 +2202,13 @@ const anims = new Map();
 const fellAt = new WeakMap();
 const FALL_UP = 0.34;
 const FALL_BOUNCE = 0.2;
+// How she lies on the floor: turned about her feet a little short of a quarter turn (her big head
+// rests on the floor and her body slopes down from it to her feet), her feet `dx` behind and `dy`
+// below where she stood, so her legs lie on the floor line and her head and hair spread onto the
+// floor in front of it. (A whole quarter turn lifted her legs 16 px off the floor on her head and
+// hair: the player 2026-12-04, "check why she falls above ground". tests/laydown.test.js.)
+export const LIE = { turn: (80 * Math.PI) / 180, dx: -2, dy: -2 };
+
 export function drawFallen(ctx, look, gear, x, y, state, since) {
   const facing = state.facing ?? 1;
   const s = Math.max(0, since);
@@ -2211,9 +2218,10 @@ export function drawFallen(ctx, look, gear, x, y, state, since) {
   const lift = s < FALL_UP ? 11 * Math.sin(Math.PI * k) : s < FALL_UP + FALL_BOUNCE ? 3 * Math.sin((Math.PI * (s - FALL_UP)) / FALL_BOUNCE) : 0;
   const turn = ease * (s < FALL_UP ? 1 : 1 + 0.06 * Math.sin((Math.PI * (s - FALL_UP)) / FALL_BOUNCE));
   ctx.save();
-  ctx.translate(snap(x - facing * 7 * ease), snap(y - 10 * ease - lift));
-  ctx.rotate((-facing * Math.PI) / 2 * turn);
-  drawHero(ctx, { ...look, face: 'pout' }, gear, 0, 5 * ease, { ...state, pose: 'idle', ready: false, hurt: s < FALL_UP, down: s >= FALL_UP });
+  // (Going over backwards about her feet.)
+  ctx.translate(snap(x + facing * LIE.dx * ease), snap(y + LIE.dy * ease - lift));
+  ctx.rotate(-facing * LIE.turn * turn);
+  drawHero(ctx, { ...look, face: 'pout' }, gear, 0, 0, { ...state, pose: 'idle', ready: false, hurt: s < FALL_UP, down: s >= FALL_UP });
   ctx.restore();
   // The ghost floats up out of the body after the bounce, fading in, then bobs.
   const g = (s - FALL_UP - FALL_BOUNCE - 0.25) / 0.5;

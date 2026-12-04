@@ -11,14 +11,15 @@
 // and anything that changes how she fights changes both of them.
 
 import { createWorld, updateWorld, loadMap } from './world.js';
-import { spawnMob } from './mobs.js';
-import { cancelMove, dodging, perfectWindow, justDodge, tryDodge, DODGE } from './feel.js';
+import { spawnMob, AIR_GRAVITY, FLOAT } from './mobs.js';
+import { cancelMove, dodging, perfectWindow, justDodge, tryDodge, DODGE, DOUBLE_JUMP, FAST_FALL } from './feel.js';
+import { JUMP_SPEED, DUEL_AIR } from './physics.js';
 import { DUEL_HOTKEYS } from './duelbrain.js';
 import { KO_STOP } from './blow.js';
 import { guardInput, guardSlide } from './guard.js';
 import { dashInput, dashTick } from './dash.js';
 import { THROW_TECH } from './grab.js';
-import { outgoing } from './melee.js';
+import { outgoing, warriorSkill, WR_PETAL_CUT } from './melee.js';
 
 // `hp`: each fighter's health for a round (the duel's own, not her character's); `wins`: rounds to
 // take the duel; `intro`/`ko`: the beats before a round starts and after it's won; `gap`: how far
@@ -39,8 +40,6 @@ const NOTHING = { held: new Set(), pressed: new Set(), locked: false };
 //   `cool` seconds.
 // - Tech: Dodge pressed `tech` seconds or less before she'd land flat, or right as she does, and she
 //   rolls up off the floor instead of lying there.
-// (Petals after a combo: how many hits it took, the most petals, how long they drift.)
-export const LINGER = { hits: 3, max: 9, dur: 1.4 };
 export const BREAK = { hits: 3, cool: 4, tech: 0.25, techLate: 0.1 };
 // Each blow of a combo after the `from`th does `per` less of its damage, down to `min` of it: long
 // strings pay less, the opening and the guess after it are what count (Guilty Gear's proration).
@@ -110,6 +109,9 @@ export function startRound(duel) {
     w.duelHp = DUEL.hp;
     w.char.mp = w.stats?.maxMp ?? w.char.mp;
     w.skillsUsed = null;
+    w.skillAt = null;
+    w.zHitAt = null;
+    w.counter = null;
     w.fx = [];
     w.numbers = [];
     w.juice = [];
@@ -146,6 +148,63 @@ const sideOf = (duel, w) => (w === duel.a ? 0 : 1);
 
 // One tick of the duel: both fighters (each with her own keys), then each carried by her stand-in
 // in the other's world if she's reeling from a blow. Hitlag stops both.
+// Laid flat by her last blow (`m.flat`), she comes down onto her back: the turn she's drawn at
+// (`r.turn`, render/duel.js) spins with the blow on the way up, and on the way down is steered so
+// she touches down lying exactly as the floor pose lays her (render/town.js drawFallen, a quarter
+// turn back from her facing), never on her head, drawn tumbling above the floor through the
+// bounce, or snapping flat after. (The player 2026-12-04, a launch landing upside down: "check why
+// she falls above ground".) Each tick it works out how long she has left to the floor and turns
+// at the rate that lands her there on the lying angle nearest where her spin would take her.
+const TAU = Math.PI * 2;
+function layTurn(r, m, facing, kind) {
+  const dt = 1 / 60;
+  if (kind !== 'air' || !m.flat) {
+    r.turn = r.layTo = null;
+    r.laid = false;
+    r.airV = null;
+    r.lay = 0;
+    return;
+  }
+  const spin = (m.tumble ?? 0) * (m.fallDir ?? 1);
+  // (A blow sending her up again, gravity alone only ever slows her: she's off on a new arc.)
+  if (r.airV != null && m.airV > r.airV + 40) {
+    r.laid = false;
+    r.layTo = null;
+  }
+  r.airV = m.airV;
+  const a = r.turn ?? 0;
+  const lie = (-facing * Math.PI) / 2;
+  // (Touched down and bouncing: lying.)
+  if (r.laid || (m.bounced && !(m.air > 0))) {
+    r.laid = true;
+    r.turn = r.layTo ?? lie + TAU * Math.round((a - lie) / TAU);
+    r.layTo = r.turn;
+    r.lay = 1;
+    return;
+  }
+  if (!(m.airV < 0)) {
+    // Going up: turning with the blow's spin, or leaning back from it.
+    r.turn = spin ? a + spin * dt : a + (-facing * 0.45 - a) * Math.min(1, 10 * dt);
+    r.layTo = null;
+    r.lay = Math.max(0, (r.lay ?? 0) - 5 * dt);
+    return;
+  }
+  // Coming down: the time left to the floor.
+  const g = AIR_GRAVITY * (m.floatT > 0 ? FLOAT.gravity : 1);
+  const h = Math.max(0, m.air ?? 0);
+  const left = Math.max(dt, (m.airV + Math.sqrt(m.airV * m.airV + 2 * g * h)) / g);
+  if (r.layTo == null) {
+    // (The lying angle nearest where her spin would have her at the floor, never back against it.)
+    let to = lie + TAU * Math.round((a + spin * left - lie) / TAU);
+    if (spin > 0 && to < a) to += TAU;
+    if (spin < 0 && to > a) to -= TAU;
+    r.layTo = to;
+  } else r.layTo = lie + TAU * Math.round((r.layTo - lie) / TAU);
+  r.turn = a + ((r.layTo - a) * dt) / left;
+  // (And how far she's drawn moved over to where the floor pose has her body, 0 to 1 by the floor.)
+  r.lay = (r.lay ?? 0) + ((1 - (r.lay ?? 0)) * dt) / left;
+}
+
 export function tickDuel(duel, dt, inputA, inputB) {
   const { a, b } = duel;
   duel.t += dt;
@@ -186,6 +245,9 @@ export function tickDuel(duel, dt, inputA, inputB) {
   // (A double tap: the dash or the back hop, world/dash.js.)
   dashInput(a, inputA, fight);
   dashInput(b, inputB, fight);
+  // (Jump pressed over her head: a footstool off it, world/duel.js footstool.)
+  inputA = footstool(duel, a, b, inputA, fight);
+  inputB = footstool(duel, b, a, inputB, fight);
   updateWorld(a, dt, fight && !a.reel ? inputA : NOTHING);
   updateWorld(b, dt, fight && !b.reel ? inputB : NOTHING);
   guardSlide(a, dt);
@@ -202,7 +264,7 @@ export function tickDuel(duel, dt, inputA, inputB) {
   announceSkill(b);
   carry(duel, a, b.foeMob);
   carry(duel, b, a.foeMob);
-  push(a, b);
+  push(a, b, dt);
   // (Never closer to the arena's ends than `EDGE`: a fighter in the corner stays whole on screen,
   // as the pros' cornered fighter does, her hair and blade too. Reeling, her stand-in keeps to it.)
   for (const w of [a, b]) if (!w.reel) w.body.x = Math.max(EDGE, Math.min(w.map.width - EDGE, w.body.x));
@@ -234,7 +296,8 @@ function kickDust(w) {
 // A skill starting: the stage dims behind them a moment and both freeze a few frames, so the other
 // fighter sees the commitment (the fighting games' flash before a special; the combat remake from
 // the pro footage, 2026-12-03). Drawn by render/blow-fx.js drawSkillDim.
-export const SKILL_FLASH = { stop: 4 / 60, dur: 0.34 };
+// (No freeze at a skill's start since 2026-12-03, "there is to much slow down": the dim announces it.)
+export const SKILL_FLASH = { stop: 0, dur: 0.34 };
 const DUEL_SKILLS = new Set(Object.values(DUEL_HOTKEYS).map((b) => b.skill));
 // (And every big blow, the strings' enders and the skills: a glint swells on the blade's tip through
 // its wind-up, render/blow-fx.js drawGlintAt.)
@@ -261,7 +324,7 @@ function endRound(duel, winner) {
   // (The round's last blow: the long freeze, then the slow motion. world/blow.js.)
   for (const w of [duel.a, duel.b]) {
     w.hitstop = Math.max(w.hitstop ?? 0, KO_STOP);
-    w.slowmo = 0.9;
+    w.slowmo = 0.5;
   }
 }
 
@@ -330,6 +393,7 @@ function carry(duel, w, m) {
     b.onGround = !(m.air > 0);
     // (Facing the one who hit her.)
     b.facing = Math.sign(w.duelFoe.body.x - b.x) || b.facing;
+    layTurn(r, m, b.facing, kind);
     m.ghost = false;
   } else {
     // (Back on her feet from lying down: the drawing has her get up, render/duel.js; or, an arrow
@@ -337,13 +401,6 @@ function carry(duel, w, m) {
     const rising = w.reel && (w.reel.kind === 'down' || w.reel.kind === 'ko');
     if (rising) w.rose = w.now;
     if (w.reel) w.reelEnd = w.now;
-    // (A combo of three or more over: a few petals in the attacker's colour drift down where it
-    // ended, and linger a moment. The combat remake's polish batch, 2026-12-03: lingering effects.)
-    if (w.reel && (w.duelCombo?.hits ?? 0) >= LINGER.hits && !w.duelCombo.petals) {
-      w.duelCombo.petals = true;
-      const side = sideOf(duel, w) === 0 ? 1 : 0;
-      w.fx.push({ kind: 'petals', x: w.body.x, y: w.body.y - 30, side, n: Math.min(LINGER.max, 3 + w.duelCombo.hits), t: 0, dur: LINGER.dur, seed: Math.random() });
-    }
     w.reel = null;
     if (rising && w.duelArrow && duel.phase === 'fight') wakeRoll(duel, w, w.duelArrow);
     w.lastFlash = m.flash ?? 0;
@@ -357,12 +414,36 @@ function carry(duel, w, m) {
     m.state = Math.abs(b.vx) > 8 ? 'walk' : 'idle';
     // Inside her dodge, blows pass through her; one that would have landed right at its start is a
     // just dodge (world/feel.js), as against a monster.
-    m.ghost = (dodging(w) && w.invuln > 0) || w.now < (w.untouchableUntil ?? -9);
+    // (Or a blow caught in Petal Flip's stance: she answers it. counterCatch below.)
     if (m.ghostHit != null && m.ghostHit >= w.now - 1 / 30) {
-      if (perfectWindow(w) && justDodge(w, { x: w.duelFoe.body.x })) duel.stats.justs[sideOf(duel, w)] += 1;
+      if (m.counter) counterCatch(duel, w);
+      else if (perfectWindow(w) && justDodge(w, { x: w.duelFoe.body.x })) duel.stats.justs[sideOf(duel, w)] += 1;
       m.ghostHit = null;
     }
+    const c = w.counter;
+    m.counter = Boolean(c && w.stepKey === 'wrpetal' && w.pose?.kind === 'wrpetalstance' && w.now >= c.from && w.now <= c.until);
+    m.ghost = (dodging(w) && w.invuln > 0) || w.now < (w.untouchableUntil ?? -9) || m.counter;
   }
+}
+
+// A blow caught in Petal Flip's stance (world/melee.js wrpetal): the other's move loses whatever of
+// it was still to land, both freeze a beat on the catch, and she darts in (up to `dart` px, her body
+// stopping at the other's) with the petal up-cut.
+export const PETAL_CATCH = { stop: 0.12, dart: 110 };
+function counterCatch(duel, w) {
+  const f = w.duelFoe;
+  const dir = Math.sign(f.body.x - w.body.x) || w.body.facing;
+  const power = w.counter?.power ?? 100;
+  f.strikes.length = 0;
+  for (const o of [w, f]) o.hitstop = Math.max(o.hitstop ?? 0, PETAL_CATCH.stop);
+  cancelMove(w);
+  w.counter = null;
+  w.body.facing = dir;
+  warriorSkill(w, 'wrpetal', power, { ...WR_PETAL_CUT, step: Math.min(PETAL_CATCH.dart, Math.max(0, Math.abs(f.body.x - w.body.x) - BODY_GAP + 6)) });
+  w.fx.push({ kind: 'wrpetalcatch', x: w.body.x + dir * 14, y: w.body.y - 34, dir, t: 0, dur: 0.55, seed: Math.random() });
+  const st = duel.stats;
+  st.counters ??= [0, 0];
+  st.counters[sideOf(duel, w)] += 1;
 }
 
 // Her wake-up roll `dir` (-1 left, 1 right): her own dodge along the floor, facing the other
@@ -479,39 +560,129 @@ function scaleCombo(w, m, hpBefore) {
   }
 }
 
-// Standing toe to toe they don't walk into each other: on the floor, two fighters' bodies push
-// each other apart, half each. (Not through a dodge, which passes through, nor while either reels
-// or is in the air: a jump can cross over.)
+// The footstool (2026-12-04, the player: "I meant jump on her head like super smash ultimate"):
+// coming down from a jump onto the other fighter's head bounces her up off it on its own (see
+// below), a full jump that doesn't use up her second one; the one stood on is squashed into a crouch a beat if she's on the floor
+// (her guard knocked down with it), or driven down to it if she's in the air, unable to act either
+// way for `FOOT.lock` s. No damage: an opening, Smash's footstool. `reach`: how far off her middle
+// (px), `head`: her head's top over her feet, `over`/`under`: how far above or below it her feet
+// may be.
+// (`up`: the bounce as a share of a jump's speed, so from her head it peaks about as high as a jump
+// from the floor: a whole one left the camera.)
+// Automatic (the player 2026-12-04: "the footstool should just be automatic when falling from a
+// jump"): coming down from a jump onto her head, her feet touching it (in the window, or gone past it
+// this frame) bounce her off it with no key, every time (then: "i dont want to fall down and clip
+// the other player to the right or left"): never dropped through her and slid out to a side. Its
+// reach is the bodies' gap, so any fall that would come down inside her lands on her head instead;
+// clearing her (a jump right over) still lands on her far side. Not out of an air move.
+// Smash Ultimate's own rules (2026-12-04, from the combat study's reading of SmashWiki's footstool
+// page): on the floor it only "briefly freezes" the one stood on (`ground` s, shorter than `lock`, her
+// lock driven down out of the air); it never cancels a move of hers already going (she keeps
+// swinging, so an up swing timed under a falling jump beats it); and none for `after` s once her own
+// attack's over (Ultimate's 16 frames), so an air move doesn't flow straight into one.
+export const FOOT = { head: 40, over: 7, under: 14, lock: 0.32, ground: 0.2, after: 16 / 60, up: 0.78 };
+function footstool(duel, w, other, input, fight) {
+  const B = w.body;
+  const O = other.body;
+  const lastY = w.stoolY ?? B.y;
+  w.stoolY = B.y;
+  if (w.attackTimer > 0) w.stoolAfter = w.now + FOOT.after;
+  if (!fight || w.reel || other.reel || w.grab || dodging(other)) return input;
+  if (B.onGround || B.vy <= 0 || w.attackTimer > 0 || w.lockTimer > 0 || w.now < (w.stoolAfter ?? -9) || Math.abs(B.x - O.x) >= BODY_GAP) return input;
+  const top = O.y - FOOT.head;
+  if (B.y < top - FOOT.over || lastY > top + FOOT.under) return input;
+  const now = w.now;
+  // Up off her head.
+  const from = outgoing(w);
+  cancelMove(w);
+  B.y = top;
+  B.vy = -JUMP_SPEED * DUEL_AIR.jump * FOOT.up * Math.sqrt((w.stats?.jump ?? 100) / 100);
+  B.fastFall = false;
+  w.airUsed = null;
+  w.airMove = false;
+  w.hopRising = false;
+  w.pose = { from, kind: 'wrairjump', t: DOUBLE_JUMP.flip, dur: DOUBLE_JUMP.flip, since: now, look: true };
+  // The one stood on: squashed down where she stands, or driven down out of the air; mid-swing,
+  // her move goes on.
+  // (A swing: a move of hers playing, not a landing's lag or being squashed by the last one.)
+  const swinging = other.attackTimer > 0 && Boolean(other.pose) && !/land/.test(other.pose.kind) && other.now - (other.stooledAt ?? -9) > FOOT.lock;
+  other.stooledAt = other.now;
+  if (swinging) {
+    // (Nothing to her.)
+  } else if (O.onGround) {
+    const was = outgoing(other);
+    cancelMove(other);
+    other.guard = null;
+    other.lockTimer = Math.max(other.lockTimer ?? 0, FOOT.ground);
+    other.attackTimer = Math.max(other.attackTimer ?? 0, FOOT.ground);
+    other.basicReadyAt = Math.max(other.basicReadyAt ?? 0, other.now + FOOT.ground);
+    other.pose = { from: was, kind: 'wrland', t: FOOT.ground, dur: FOOT.ground, since: other.now };
+  } else {
+    cancelMove(other);
+    other.guard = null;
+    other.lockTimer = Math.max(other.lockTimer ?? 0, FOOT.lock);
+    other.attackTimer = Math.max(other.attackTimer ?? 0, FOOT.lock);
+    other.basicReadyAt = Math.max(other.basicReadyAt ?? 0, other.now + FOOT.lock);
+    O.vy = Math.max(O.vy, FAST_FALL.speed);
+    O.fastFall = true;
+  }
+  w.fx.push({ kind: 'puff', x: O.x, y: top + 2, dir: 0, n: 3, size: 0.55, t: 0, dur: 0.5, seed: Math.random() });
+  w.fx.push({ kind: 'airring', x: B.x, y: B.y + 2, side: sideOf(duel, w), t: 0, dur: 0.42, seed: Math.random() });
+  duel.stats.stools ??= [0, 0];
+  duel.stats.stools[sideOf(duel, w)] += 1;
+  return input;
+}
+
+// Standing toe to toe they don't walk through each other, but never stop dead either (2026-12-04,
+// the player: "they body block each other ... right now feels restrictive", then "not pass each
+// other"): on the floor each body keeps the other `BODY_GAP` off, and walking into her pushes her
+// back along the floor at a slowed walk, as the fighting games' pushboxes do. An overlap is eased out
+// (`SEP` px/s at most), never snapped. In the air there's no body: a jump sails over her, and landing
+// past her middle she comes down on her far side (a cross-up), slid out of her. Not through a dodge,
+// which passes through.
 // (38: their big heads just touching, never one inside the other, as in every fighting game; the
 // combat remake from the pro footage, 2026-12-03. 24, then 30, which still left the heads half
 // inside each other on film.)
 const BODY_GAP = 38;
-function push(a, b) {
+// How fast an overlap is eased out (px/s), and the share of it the one walking in takes (the rest
+// pushes the other back).
+const SEP = 330;
+const PUSHER = 0.35;
+function push(a, b, dt) {
   const A = a.body;
   const B = b.body;
   if (!A.onGround || !B.onGround || dodging(a) || dodging(b)) return;
-  // (One of them reeling on her feet from a blow: the other can't walk into her. Only her own step
-  // in is stopped at the touch; nothing pushes her back off a hit. Lying on the floor or thrown up,
-  // either can pass over the other.)
+  const W = a.map.width;
+  const d = B.x - A.x;
+  const over = BODY_GAP - Math.abs(d);
+  if (over <= 0) return;
+  // (Right on top of her: out the way she was going.)
+  const side = Math.sign(d) || Math.sign(A.vx - B.vx) || A.facing;
+  const step = Math.min(over, Math.max(SEP * dt, over > BODY_GAP * 0.75 ? over * 0.25 : 0));
+  // (One of them reeling on her feet from a blow: the other can't walk into her, and nothing pushes
+  // her back off a hit. Lying on the floor or thrown up, either can pass over the other.)
+  let shareA;
   if (a.reel || b.reel) {
     if (a.reel && b.reel) return;
-    const [free, hit] = a.reel ? [B, A] : [A, B];
     const r = (a.reel ?? b.reel).kind;
     if (r === 'down' || r === 'ko' || r === 'air') return;
-    const d = free.x - hit.x;
-    if (Math.abs(d) < BODY_GAP) free.x = Math.max(8, Math.min(a.map.width - 8, hit.x + (Math.sign(d) || -free.facing) * BODY_GAP));
-    return;
+    shareA = a.reel ? 0 : 1;
+  } else {
+    // (The one walking in pushes: she takes `PUSHER` of it, the other is pushed back the rest.)
+    const inA = A.vx * side;
+    const inB = -B.vx * side;
+    shareA = inA > inB + 5 ? PUSHER : inB > inA + 5 ? 1 - PUSHER : 0.5;
   }
-  const d = B.x - A.x;
-  if (Math.abs(d) >= BODY_GAP) return;
-  const side = Math.sign(d) || A.facing;
-  const over = (BODY_GAP - Math.abs(d)) / 2;
-  const W = a.map.width;
-  A.x = Math.max(8, Math.min(W - 8, A.x - side * over));
-  B.x = Math.max(8, Math.min(W - 8, B.x + side * over));
+  let nA = A.x - side * step * shareA;
+  let nB = B.x + side * step * (1 - shareA);
   // (Against a wall, the other one gets all of it.)
-  if (Math.abs(B.x - A.x) < BODY_GAP) {
-    if (A.x <= 8 || A.x >= W - 8) B.x = A.x + side * BODY_GAP;
-    else A.x = B.x - side * BODY_GAP;
+  if (nA < 8 || nA > W - 8) {
+    nA = Math.max(8, Math.min(W - 8, nA));
+    nB = nA + side * (Math.abs(d) + step);
+  } else if (nB < 8 || nB > W - 8) {
+    nB = Math.max(8, Math.min(W - 8, nB));
+    nA = nB - side * (Math.abs(d) + step);
   }
+  A.x = Math.max(8, Math.min(W - 8, nA));
+  B.x = Math.max(8, Math.min(W - 8, nB));
 }

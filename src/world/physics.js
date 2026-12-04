@@ -9,6 +9,14 @@ export const CLIMB_SPEED = 95;
 export const MAX_FALL = 700;
 // A running jump's extra speed into the air (the player's own body: `momentum` in stepBody).
 export const RUN_JUMP = 1.18;
+// The duel's air (2026-12-04, the player first: "needs to be more floaty and smooth, right now
+// feels restrictive", then of a low-gravity drift: "jump is so slow and stiff"): a platform
+// fighter's arc, quick off the floor, a moment's hang at the top (gravity at `hang.scale` while
+// she's slower than `hang.below` px/s up or down), and a quicker fall (`fallGravity` on the way
+// down) up to `fall` px/s: about 110 px high and 0.75 s up. `jump`: the take-off speed as a share
+// of the world's. Passed to stepBody by world/world.js for a duel fighter; fast fall still drops her
+// quicker.
+export const DUEL_AIR = { gravity: 1350, fallGravity: 1900, jump: 1, hang: { below: 70, scale: 0.6 }, fall: 760 };
 const ROPE_GRAB = 10;
 const DROP_TIME = 0.22;
 
@@ -261,7 +269,7 @@ const ROPE_REACH = 16;
 // Riding a mount adds: `glide` (a fall speed held to while Jump is held), `float` (no gravity this
 // step: a hover), `swim` (water's surface holds you up), `climb` (rope speed, %), and `wade` (the
 // speed, %, while wading; 100 for none).
-export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider = false, glide = 0, float = false, swim = false, climb = 100, wade = 100, fall = MAX_FALL, momentum = false } = {}) {
+export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider = false, glide = 0, float = false, swim = false, climb = 100, wade = 100, fall = MAX_FALL, momentum = false, gravity = GRAVITY, fallGravity = gravity, hang = null, takeoff = 1 } = {}) {
   body.dropTimer = Math.max(0, body.dropTimer - dt);
   if (body.onGround && body.passAbove != null) body.passAbove = null;
   body.knockTimer = Math.max(0, body.knockTimer - dt);
@@ -358,7 +366,7 @@ export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider
       body.onGround = false;
       body.y += 2;
     } else {
-      body.vy = -JUMP_SPEED * Math.sqrt(jump / 100);
+      body.vy = -JUMP_SPEED * takeoff * Math.sqrt(jump / 100);
       body.onGround = false;
       // (A running jump carries a little more speed into the air.)
       if (momentum && move && Math.sign(body.vx) === move && Math.abs(body.vx) > WALK_SPEED * 0.9) body.vx *= RUN_JUMP;
@@ -368,7 +376,7 @@ export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider
   // ----- Gravity and landing -----
   const prevY = body.y;
   const was = body.onGround ? body.surface : null;
-  body.vy = float ? 0 : Math.min(fall, body.vy + GRAVITY * dt);
+  body.vy = float ? 0 : Math.min(fall, body.vy + (body.vy > 0 ? fallGravity : gravity) * (hang && !body.onGround && Math.abs(body.vy) < hang.below ? hang.scale : 1) * dt);
   body.gliding = Boolean(glide) && intent.jump && !body.onGround && body.vy > glide && !was;
   if (body.gliding) body.vy = glide;
   body.x = blockWalls(map, body, Math.max(body.w / 2, Math.min(map.width - body.w / 2, body.x + body.vx * dt)));

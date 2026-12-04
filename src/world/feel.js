@@ -22,7 +22,7 @@
 
 import { outgoing, LAND_LAG, wrCommitted } from './melee.js';
 import { airBox } from './combat.js';
-import { JUMP_SPEED } from './physics.js';
+import { JUMP_SPEED, DUEL_AIR } from './physics.js';
 
 // The air dodge up or down covers less than one to the side (it would fly her off the screen),
 // and a diagonal splits it.
@@ -205,7 +205,7 @@ function airJump(world) {
   const from = outgoing(world);
   cancelMove(world);
   world.basicReadyAt = Math.min(world.basicReadyAt ?? 0, world.now);
-  body.vy = -JUMP_SPEED * DOUBLE_JUMP.up * Math.sqrt((world.stats?.jump ?? 100) / 100);
+  body.vy = -JUMP_SPEED * DOUBLE_JUMP.up * (world.duel ? DUEL_AIR.jump : 1) * Math.sqrt((world.stats?.jump ?? 100) / 100);
   body.fastFall = false;
   world.airJumped = true;
   // (Her air moves come back with it: a second air string, still capped by the juggle's own limit,
@@ -234,16 +234,23 @@ export function airFeel(world, intent, pressed, wasAloft, faced = world.body.fac
     // landing lag), so a careless aerial costs and a well-timed one flows on. (The plunge lands its
     // own way: world/melee.js dive.)
     if (body.onGround && wasAloft && world.airMove && world.pose && world.now < (world.stepEndAt ?? -9) && !world.dive) {
-      const lag = world.landLag ?? LAND_LAG;
+      // (Comet Dive with nothing hit yet lands in its long crouch; its last blow, landing on the
+      // touchdown, cuts it back to the short one: world/world.js.)
+      const comet = world.stepKey === 'wrcomet' && world.confirmStep !== world.stepSerial ? world.missLag : null;
+      const lag = comet ?? world.landLag ?? LAND_LAG;
+      world.cometLag = comet ? { serial: world.stepSerial, at: world.now, short: world.landLag ?? LAND_LAG } : null;
       // (Comet Dive's blade is out till she lands: a blow of it still to come lands as she touches
       // down, instead of being lost with the move. world/melee.js wrcomet.)
       const keep = world.stepKey === 'wrcomet' ? world.strikes.filter((st) => st.serial === world.stepSerial).slice(-1).map((st) => ({ ...st, due: world.now })) : [];
+      // (The landing eases out of the air move it cut short, from where it was: without it the
+      // sword snapped from the aerial's pose into the crouch, up to 49 px in a frame. tools/jumpcheck.mjs.)
+      const from = outgoing(world);
       cancelMove(world);
       world.strikes.push(...keep);
       world.lockTimer = lag;
       world.attackTimer = lag;
       world.basicReadyAt = world.now + lag;
-      world.pose = { kind: 'wrland', t: lag, dur: lag, since: world.now };
+      world.pose = { from, kind: 'wrland', t: lag, dur: lag, since: world.now };
       world.landLagAt = world.now;
     }
     world.airJumped = false;

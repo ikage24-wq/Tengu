@@ -24,11 +24,11 @@ import { settings } from '../core/settings.js';
 import { addItem, countItem, removeItem } from '../core/inventory.js';
 import { recordKill } from '../core/quests.js';
 import { avoid, mobHitChance, damageTaken } from '../core/formulas.js';
-import { createBody, stepBody, knockBack, groundAt } from './physics.js';
+import { createBody, stepBody, knockBack, groundAt, DUEL_AIR } from './physics.js';
 import { createSpawner, tickSpawner, updateMob, tickStandIn, hitMob, mobBox, MOB_ATTACK_GAP, keepApart, KNOCKDOWN } from './mobs.js';
 import { rollLoot, spawnDrops, updateDrops, dropInReach, dropFromHero } from './drops.js';
 import { cast, castBlocker, weaponElement, hurtProcs, tickLater } from './combat.js';
-import { wrCommitted } from './melee.js';
+import { wrCommitted, comboLive, isWrSkill } from './melee.js';
 import { tryDodge, cancelMove, dodging, perfectWindow, justDodge, witchOn, mobRate, enemyStep, airFeel, FAST_FALL, JUMP_BUFFER } from './feel.js';
 import { grabPress, grabPummel, tickGrab, sendFlying } from './grab.js';
 import { SKILL_GAP, tickMelee, gaugeGuard, addAim, hasVolt, isWarrior, overcharged, eyeOfStorm, hasBulwark, barrageRelease, BARRAGE_WALK, THIEF_FEET } from './melee.js';
@@ -1044,7 +1044,7 @@ export function updateWorld(world, dt, input) {
     // with their groups.)
     // (drowsy from a boss's yawn: slow for a while, world/nightquill.js)
     const feet = (JOBS[char.job]?.family === 'thief' ? THIEF_FEET : 1) * (world.body.drowsyUntil > world.now ? 0.55 : 1);
-    stepBody(world.body, world.map, bodyIntent, dt, { ...world.stats, speed: world.stats.speed * feet, wade: WADE, ...(streaming ? { speed: world.stats.speed * BARRAGE_WALK * feet } : null), ...(ride ?? null), rider: true, momentum: true, ...(world.body.fastFall ? { fall: FAST_FALL.max } : null) });
+    stepBody(world.body, world.map, bodyIntent, dt, { ...world.stats, speed: world.stats.speed * feet, wade: WADE, ...(streaming ? { speed: world.stats.speed * BARRAGE_WALK * feet } : null), ...(ride ?? null), rider: true, momentum: true, ...(world.duel ? { gravity: DUEL_AIR.gravity, fallGravity: DUEL_AIR.fallGravity, hang: DUEL_AIR.hang, takeoff: DUEL_AIR.jump, fall: DUEL_AIR.fall } : null), ...(world.body.fastFall ? { fall: FAST_FALL.max } : null) });
   }
   // Short hops and fast falls, the facing held in the air, fresh taps forward (world/feel.js).
   if (!world.riding) airFeel(world, intent, pressed, aloft, faced);
@@ -1152,10 +1152,21 @@ export function updateWorld(world, dt, input) {
       world.hits = world.now - (world.hitsAt ?? -9) <= HITS_WINDOW ? (world.hits ?? 0) + 1 : 1;
       // (A blow after a gap starts a new combo, from the move that landed it: each Warrior skill once a
       // combo, world/melee.js wrSkillBlock.)
-      if (world.now - (world.hitsAt ?? -9) > SKILL_GAP) world.comboSince = Math.min(world.now, world.moveAt ?? world.now);
+      if (!comboLive(world)) world.comboSince = Math.min(world.now, world.moveAt ?? world.now);
       world.hitsAt = world.now;
       // (A shot of the move she's in that lands confirms it, as a blow does: world/melee.js land.)
       if (h.serial != null && h.serial === world.stepSerial) world.confirmStep = h.serial;
+      // (A Z blow landing opens the way to the next skill: world/melee.js skillChained.)
+      if (!isWrSkill(world.stepKey) && !String(world.stepKey ?? '').startsWith('wrcrash')) world.zHitAt = world.now;
+      // (Comet Dive's last blow landing on the touchdown: back to its short crouch. world/feel.js.)
+      const cl = world.cometLag;
+      if (cl && h.serial === cl.serial) {
+        const left = Math.max(0, cl.at + cl.short - world.now);
+        world.lockTimer = Math.min(world.lockTimer, left);
+        world.attackTimer = Math.min(world.attackTimer, left);
+        world.basicReadyAt = Math.min(world.basicReadyAt ?? 0, world.now + left);
+        world.cometLag = null;
+      }
       if (h.gauge) addAim(world, h.gauge, m, h.el);
       // (Spring Tide: the Tidecaller's basic shots drop healing on the party.)
       if (h.basic) springDrop(world);
@@ -1188,7 +1199,7 @@ export function updateWorld(world, dt, input) {
     // (In a duel the last blow decides how she comes down: an ender, a slam, a sweep or a knockdown
     // blow lays her flat; anything else and she flips back onto her feet, world/mobs.js tickAir.)
     if (m.duel) m.flat = Boolean(h.big || h.spike || h.down || h.trip);
-    if (hitMob(m, h.damage, h.fromX, world.now, { knock: h.knock ?? 90, launch: h.launch ?? 0, spike: h.spike, hold: h.hold, hs: h.hs, chain: !h.nochain })) {
+    if (hitMob(m, h.damage, h.fromX, world.now, { knock: h.knock ?? 90, launch: h.launch ?? 0, spike: h.spike, hold: h.hold, hs: h.hs, fly: h.fly, chain: !h.nochain })) {
       // Their own kill: it falls, and nothing comes to you.
       if (h.stranger) {
         m.credited = true;

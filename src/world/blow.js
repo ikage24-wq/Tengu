@@ -15,13 +15,14 @@ import { airBox } from './combat.js';
 
 // Seconds of freeze for each weight, and how long its burst lasts and how big (px, its spikes'
 // reach at full size).
+// (Freezes shortened 2026-12-03, the player: "there is to much slow down". They were 3/4/6/10.)
 export const BLOW = {
-  flurry: { stop: 3 / 60, dur: 0.26, size: 8 },
-  light: { stop: 4 / 60, dur: 0.3, size: 10 },
-  solid: { stop: 6 / 60, dur: 0.36, size: 13 },
-  heavy: { stop: 10 / 60, dur: 0.5, size: 18 },
+  flurry: { stop: 2 / 60, dur: 0.26, size: 8 },
+  light: { stop: 3 / 60, dur: 0.3, size: 10 },
+  solid: { stop: 4 / 60, dur: 0.36, size: 13 },
+  heavy: { stop: 6 / 60, dur: 0.5, size: 18 },
 };
-export const KO_STOP = 20 / 60;
+export const KO_STOP = 14 / 60;
 
 // How heavy a strike `s` is.
 export function weightClass(s) {

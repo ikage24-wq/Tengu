@@ -273,7 +273,9 @@ test('the Warrior plunge drops point-down and lands in her own crouch', async ()
   const { moveAt, MOVES } = await import('../src/render/moves.js');
   for (const p of [0.15, 0.4, 0.8]) {
     const w = moveAt('wrplunge', p, 0.48, { weapon: 'sword' }).weapon;
-    assert.ok(Math.abs(((((w - 180) % 360) + 540) % 360) - 180) < 12, `point-down at ${p} (${w.toFixed(0)})`);
+    // (Point-down a touch forward, 170, since 2026-12-03: straight down, the floor rule tipped it back
+    // the frame she landed and the landing threw it forward again, tools/jumpcheck.mjs.)
+    assert.ok(Math.abs(((((w - 170) % 360) + 540) % 360) - 180) < 12, `point-down at ${p} (${w.toFixed(0)})`);
   }
   assert.ok(MOVES.wrplungeland, 'her own landing');
   const src = (await import('node:fs')).readFileSync(new URL('../src/world/melee.js', import.meta.url), 'utf8');
@@ -298,7 +300,7 @@ test('the Warrior moves are loose: the thrust coils and lunges, every move ends 
     // (Not the plunge: it holds point-down until she lands, and its landing is its own move.)
     // (Nor Crash Down: the same, its landing the plunge's.)
     if (!st?.strikes || st.strikes.every((s) => s.onLand)) continue;
-    const end = moveAt(st.move, 1, st.dur, { weapon: 'sword', hit: st.strikes[0].at });
+    const end = moveAt(st.move, 1, st.dur, { weapon: 'sword', hit: (st.strikes[0]?.at ?? 0) });
     assert.ok(Math.abs(end.lunge) < 1 && Math.abs(end.tilt) < 0.05, `${k} ends at rest (${end.lunge.toFixed(1)}, ${end.tilt.toFixed(2)})`);
   }
 });
@@ -320,7 +322,7 @@ test('every Warrior drawing writes its blade one way round while it moves, and p
       prev = w;
     }
     // (Finer than a frame: 1/4000 of the move. A real swing moves a few degrees in that.)
-    const hit = st.strikes[0].at;
+    const hit = (st.strikes[0]?.at ?? 0);
     prev = null;
     for (let i = 0; i <= 4000; i++) {
       const m = moveAt(st.move, i / 4000, st.dur, { weapon: 'sword', hit });
@@ -346,7 +348,7 @@ test('every Warrior move: the blade as drawn never flips round between one momen
     // (The low sweep and the slide cut are flat swings: seen side on, the blade passes in front of
     // her in one frame, on the cut, under its smear. Those are meant. The spins are gone, 2026-12-03.)
     if (!st || ['wrsweep', 'wrslide'].includes(st.move)) continue;
-    const blow = { hit: st.strikes[0].at ?? 0.5, aloft: AIR.has(k) };
+    const blow = { hit: (st.strikes[0]?.at ?? 0) ?? 0.5, aloft: AIR.has(k) };
     const at = (p) => strikePose(c.appearance, wornGear(c), st.move, p, st.dur, 1, 1, blow)?.angle;
     const wrap = (d) => ((((d % 360) + 540) % 360) - 180);
     // (Looked at frame by frame, as the game shows it (a basic move plays 0.9 of its length, 60
@@ -393,7 +395,7 @@ test('every Warrior blow: its blade is where it is drawn, inside its hit box, ne
       if (s.onLand || s.shot) continue;
       for (const dir of [1, -1]) {
         // (A skill plays at its written length, her own moves at 0.9 of it: world/melee.js playStep.)
-        const pose = strikePose(c.appearance, wornGear(c), st.move, s.at, st.dur * (k.startsWith('wr') ? 1 : 0.9), dir, 1, { hit: st.strikes[0].at, aloft: AIR.has(k) });
+        const pose = strikePose(c.appearance, wornGear(c), st.move, s.at, st.dur * (k.startsWith('wr') ? 1 : 0.9), dir, 1, { hit: (st.strikes[0]?.at ?? 0), aloft: AIR.has(k) });
         assert.ok(pose, `${k} has a blade`);
         const [x0, x1] = s.around ? [-s.reach, s.reach] : dir > 0 ? [-6, s.reach - 6] : [6 - s.reach, 6];
         for (const [name, [x, y]] of [['tip', pose.tip], ['hand', pose.hand]]) {
@@ -459,7 +461,7 @@ test('every Warrior move turns her round only mid-spin, never in a frame of its 
     const frames = Math.max(8, Math.round(st.dur * 60));
     let prev = null;
     for (let i = 0; i <= frames; i++) {
-      const m = moveAt(st.move, i / frames, st.dur, { weapon: 'sword', hit: st.strikes[0].at });
+      const m = moveAt(st.move, i / frames, st.dur, { weapon: 'sword', hit: (st.strikes[0]?.at ?? 0) });
       if (prev && Math.sign(m.turn ?? 1) !== Math.sign(prev.turn ?? 1)) assert.ok(m.trail && prev.trail, `${k}: she snaps round at frame ${i} of ${frames}, out of the spin`);
       prev = m;
     }
