@@ -230,7 +230,7 @@ export function tickSpawner(spawner, map, now, near = [], allow = null) {
 // play and a boss are left alone. tests/habits.test.js runs every field to hold it.
 const SPACE = 34;
 // (never one held by a skill: frozen, feinted, cocooned, dazzled, yanked)
-const free = (m, now) => m.hp > 0 && !m.def.boss && !(m.def.aggro && now < m.aggroUntil) && !(m.lureUntil > now) && !(m.stagger > 0) && !(m.frozenUntil > now) && !(m.dazzleUntil > now) && !m.yank && !(m.foeUntil > now);
+const free = (m, now) => m.hp > 0 && !m.def.boss && !(m.def.aggro && now < m.aggroUntil) && !(m.tauntUntil > now) && !(m.lureUntil > now) && !(m.stagger > 0) && !(m.frozenUntil > now) && !(m.dazzleUntil > now) && !m.yank && !(m.foeUntil > now);
 const partners = (a, b) => a.habit?.chase === b || b.habit?.chase === a;
 export function keepApart(mobs, now) {
   for (const m of mobs) {
@@ -363,6 +363,12 @@ export function tickAir(m, dt) {
   if (m.splatT > 0) {
     m.splatT -= dt;
     m.state = 'idle';
+    // (Slid up the wall to its height over a few frames, not put there: set at once, she jumped
+    // 30 px up it in one frame. tools/popcheck.mjs.)
+    if (m.splatTo != null) {
+      m.air = Math.min(m.splatTo, (m.air ?? 0) + (m.splatTo - (m.air ?? 0)) * Math.min(1, dt * 30) + 60 * dt);
+      if (m.air >= m.splatTo - 0.5) m.splatTo = null;
+    }
     if (m.splatT <= 0) {
       m.knockVx = m.splatDir * WALL_SPLAT.off;
       m.airV = WALL_SPLAT.up;
@@ -430,7 +436,8 @@ export function knockInto(m, nx) {
     m.splatDir = nx <= lo ? 1 : -1;
     m.knockVx = 0;
     m.airV = 0;
-    m.air = Math.max(m.air ?? 0, WALL_SPLAT.lift);
+    m.air = Math.max(m.air ?? 0, 1);
+    m.splatTo = Math.max(m.air, WALL_SPLAT.lift);
     m.wallBounced = true;
     m.wallHit = (m.wallHit ?? 0) + 1;
     m.tumble = 0;
@@ -646,11 +653,13 @@ export function updateMob(m, player, dt, now) {
       m.state = 'idle';
       m.dir = Math.sign(m.lureX - m.lureSlot - m.x) || m.dir;
     }
-  } else if (now < m.aggroUntil && m.def.aggro && !(m.dazzleUntil > now && !m.def.boss)) {
+  } else if (((now < m.aggroUntil && m.def.aggro) || m.tauntUntil > now) && !(m.dazzleUntil > now && !m.def.boss)) {
+    // (Taunted by the Warrior's Battle Shout, world/shout.js: even a peaceful one runs straight at
+    // her, a little faster.)
     const dx = player.x - m.x;
     if (Math.abs(dx) > 6) m.dir = Math.sign(dx);
     m.state = 'walk';
-    m.x += m.dir * speedOf(m, true) * 1.35 * pace(m, true, dt) * dt;
+    m.x += m.dir * speedOf(m, true) * 1.35 * (m.tauntUntil > now ? 1.3 : 1) * pace(m, true, dt) * dt;
     if (m.def.fly) {
       chasing = true;
       const want = player.y - 30 - m.baseY;

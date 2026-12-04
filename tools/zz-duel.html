@@ -45,8 +45,10 @@ const input = createInput(canvas);
 preloadFxSprites();
 
 // The arena: a screen and a half of flat floor between two walls, nothing else in the way.
+// (`ownLight`: the white room keeps its own light whatever the game clock says; 2026-12-04, past the
+// game's dusk it went grey with spotlights round the fighters.)
 MAPS.zz_duel = {
-  id: 'zz_duel', name: 'Duel Arena', theme: 'woods', town: 'clover',
+  id: 'zz_duel', name: 'Duel Arena', theme: 'woods', town: 'clover', ownLight: true,
   width: 960, height: 420, groundY: 360,
   terrain: [[0, 360], [960, 360]],
   platforms: [], ropes: [], water: [],
@@ -217,7 +219,8 @@ function aimCamera(dt) {
   if (D.phase === 'intro') z = 1.5;
   // (Only the heaviest blows punch in: an ordinary hit holds the camera still.)
   const stop = Math.max(D.a.hitstop ?? 0, D.b.hitstop ?? 0);
-  if (stop > show.stop + 0.05 && stop >= 0.1) show.punch = 0.08;
+  // (Not since 2026-12-04, the player: "no screen shake": the camera never jolts.)
+  show.punch = 0;
   show.stop = stop;
   show.punch = Math.max(0, show.punch - dt * 0.6);
   // (A new round is a cut, not a pan; so is the knockout.)
@@ -510,11 +513,7 @@ function koBurst(g, winner, t) {
   const py = (fell.y - 26 - cam.y) * z;
   const ease = (u) => 1 - (1 - clamp(u, 0, 1)) ** 3;
   g.save();
-  if (t < 0.45) {
-    g.globalAlpha = 0.3 * (1 - t / 0.45);
-    g.fillStyle = COLORS[winner].bar;
-    g.fillRect(0, 0, W, VIEW_H);
-  }
+  // (No wash over the whole screen since 2026-12-04, the player: "no ... darkening the screen".)
   // (The focus lines: thin wedges from past the screen's edge in toward her, never reaching her.)
   const fade = t < 0.5 ? 1 : 1 - (t - 0.5) / 0.5;
   g.globalAlpha = 0.85 * fade;
@@ -618,13 +617,16 @@ const frame = (now) => {
   if (showBoxes) drawBoxes(ctx);
   if (!BOTH) drawFrameData(fd, D.a, ctx, window.__sceneCam ?? cam, S, paused, speed);
   drawHud(ctx, t, ran * TICK);
-  hud.textContent = (BOTH ? `Brain vs brain, duel ${seedNow}. ` : (practice ? 'PRACTICE, Saffron stands still (O: real duel). ' : 'REAL DUEL (O: practice). ') + 'You (left) vs Saffron. Arrows move, Z attack, Space jump, Shift dodge, X guard (hold), C grab, Q Rush, W Rising Edge, E Gale Fan, A Sword Wave, S Crash Down, D Crescent Rise, F Petal Flip, G Guard Breaker, T Comet Dive (in the air). ') + 'P pause, . frame, 1/2/3 speed, R next duel, H hit boxes' + (BOTH ? '' : ', B frame data');
+  hud.textContent = (BOTH ? `Brain vs brain, duel ${seedNow}. ` : (practice ? 'PRACTICE, Saffron stands still (O: real duel). ' : 'REAL DUEL (O: practice). ') + 'You (left) vs Saffron. Arrows move, Z attack, Space jump, Shift dodge, X guard (hold), C grab, A Special: alone Steel Wave, with left or right Lunge, with up Skylark, with down Reel Cut. ') + 'P pause, . frame, 1/2/3 speed, R next duel, H hit boxes' + (BOTH ? '' : ', B frame data');
 };
 const hud = document.getElementById('hud');
 newDuel();
+let offline = false;
 const chan = new MessageChannel();
 let lastDraw = 0;
 chan.port1.onmessage = () => {
+  // (Filming offline, filmFrames below: the page's own clock stands still and the film drives it.)
+  if (offline) return chan.port2.postMessage(0);
   const now = performance.now();
   if (now - lastDraw >= 1000 / 60) {
     lastDraw = now;
@@ -782,6 +784,37 @@ window.rec = async (secs, name, bits = 6e6) => {
   const blob = new Blob(parts, { type });
   if (name) await fetch('/api/out?name=' + encodeURIComponent(name), { method: 'POST', body: blob });
   return { type, bytes: blob.size };
+};
+// A whole duel filmed frame by frame on its own clock, a fixed 1/60 s each, whatever the real one
+// does (2026-12-04: the live recorder stalled whenever the window behind it was throttled). Every
+// `every`th frame goes to the outbox as `<dir>/f00001.jpg`; tools turn them into an MP4 (ffmpeg -r 30).
+// (skip: rounds already filmed; those play on unsaved, the same seed plays the same duel.)
+window.filmFrames = async (seed, dir, { every = 2, max = 60 * 150, skip = 0 } = {}) => {
+  await document.fonts.load(`40px "Lilita One"`);
+  offline = true;
+  BOTH = true;
+  newDuel(seed);
+  let now = performance.now();
+  last = now;
+  frame(now);
+  t += 2;
+  show.phase = null;
+  let over = false;
+  overWaiters.push(() => (over = true));
+  let n = 0;
+  const sends = [];
+  for (let f = 0; f < max && !over; f++) {
+    now += 1000 / 60;
+    frame(now);
+    if (f % every || D.stats.rounds.length < skip) continue;
+    n += 1;
+    const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.9));
+    sends.push(fetch(`/api/out?name=${encodeURIComponent(`${dir}/f${String(n).padStart(5, '0')}.jpg`)}`, { method: 'POST', body: blob }));
+    if (sends.length >= 24) await Promise.all(sends.splice(0));
+  }
+  await Promise.all(sends);
+  offline = false;
+  return { frames: n, score: D.score, winner: D.winner, rounds: D.stats.rounds.map((x) => [x.winner, +x.time.toFixed(2), x.hp.map(Math.round)]) };
 };
 // A whole duel filmed from its first frame to the winner's call (the fonts loaded first).
 window.film = async (seed, name) => {

@@ -12,7 +12,7 @@
 import { fork } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createDuel, tickDuel, startRound, BREAK } from '../src/world/duel.js';
+import { createDuel, tickDuel, startRound } from '../src/world/duel.js';
 import { balanceChar } from './balance.mjs';
 import './arena.mjs';
 
@@ -38,8 +38,18 @@ export const ACTIONS = [
   A('fZ', ['F'], 'KeyZ', { ground: true }),
   A('uZ', ['U'], 'KeyZ', { ground: true }),
   A('dZ', ['D'], 'KeyZ', { ground: true }),
-  ...['Q', 'W', 'E', 'A', 'S', 'D', 'F', 'G'].map((k) => A(k, [], `Key${k}`, { ground: true })),
+  // (The specials, 2026-12-04: the Special key with the arrow that picks it, floor or air.)
+  A('nB', [], 'KeyA'),
+  A('sB', ['F'], 'KeyA'),
+  A('uB', ['U'], 'KeyA'),
+  // (Reel Cut, the down special since 2026-12-04: a low, and a chop down in the air.)
+  A('dB', ['D'], 'KeyA'),
   A('grab', [], 'KeyC', { ground: true }),
+  // (The throws, 2026-12-04: C again with the arrow, only while holding her.)
+  A('thF', ['F'], 'KeyC', { throw: true }),
+  A('thB', ['B'], 'KeyC', { throw: true }),
+  A('thU', ['U'], 'KeyC', { throw: true }),
+  A('thD', ['D'], 'KeyC', { throw: true }),
   A('jump', ['T'], 'Space', { ground: true, hold: 14 }),
   A('hop', ['T'], 'Space', { ground: true, hold: 2 }),
   A('jumpUp', [], 'Space', { ground: true, hold: 14 }),
@@ -48,12 +58,11 @@ export const ACTIONS = [
   A('bair', ['B'], 'KeyZ', { air: true }),
   A('uair', ['U'], 'KeyZ', { air: true }),
   A('dair', ['D'], 'KeyZ', { air: true }),
-  A('T', [], 'KeyT', { air: true }),
-  A('S', [], 'KeyS', { air: true }),
   A('jump2', ['T'], 'Space', { air: true, hold: 10 }),
 ];
 const BY = Object.fromEntries(ACTIONS.map((a) => [a.name, a]));
 // (Pressed at once, or held back this many frames first: a juggle often wants her a little lower.)
+// (Up to 10 presses deep, was 7, 2026-12-04: room for the long juggles.)
 const DELAYS = [0, 8, 16, 24];
 // Only what a player can do (the player 2026-12-04: "make it player realistic plays, that a real
 // player can do"): every press must still work pressed up to `SLACK` frames late, never only on one
@@ -63,9 +72,9 @@ export const SLACK = 4;
 // confirm, about this many frames after the blow.)
 export const CONFIRM = 13;
 
-export const OPENERS = ['Z', 'fZ', 'uZ', 'dZ', 'Q', 'W', 'E', 'S', 'D', 'F', 'G', 'grab', 'jumpin', 'Tin', 'stool'];
+export const OPENERS = ['Z', 'fZ', 'uZ', 'dZ', 'sB', 'uB', 'nB', 'dB', 'grab', 'jumpin', 'Tin', 'stool'];
 // (How far apart they start for each opener: in reach of its first blow, as the brain would stand.)
-const GAP = { Z: 60, fZ: 62, uZ: 44, dZ: 56, Q: 120, W: 44, E: 50, S: 20, D: 44, F: 56, G: 52, grab: 40, jumpin: 90, Tin: 150, stool: 48 };
+const GAP = { Z: 60, fZ: 62, uZ: 44, dZ: 56, sB: 120, uB: 44, nB: 160, dB: 80, grab: 40, jumpin: 90, Tin: 150, stool: 48 };
 export const PLACES = { mid: null, wall: 60 };
 
 function setup(opener, place) {
@@ -94,7 +103,7 @@ const keysOf = (d, a) => {
 
 // Plays `seq` ([[action name, delay], ...]) after the opener; returns what happened, or null if a
 // press never came out or a blow after the first missed or she got free before it.
-export function play(opener, place, seq, { log = false } = {}) {
+export function play(opener, place, seq, { log = false, drift = 0 } = {}) {
   const d = setup(opener, place);
   const w = d.a;
   const v = d.b;
@@ -108,20 +117,27 @@ export function play(opener, place, seq, { log = false } = {}) {
   let walls = 0;
   let wallSeen = 0;
   let dmg3 = null;
+  let airHits = 0;
   let f = 0;
   const step = (held, pressed) => {
     const wasWall = wallSeen;
     // (Petal Flip's opener is the counter: she jabs into the stance, a few frames after it's up.)
-    tickDuel(d, TICK, K(held, pressed), opener === 'F' && f === 3 ? K([], ['KeyZ']) : K());
+    // (`drift`: knocked up, she steers in the air away from her (1) or in toward her (-1), as a
+    // player does (duelbrain.js escapeKeys); a juggle must still work.)
+    const away = Math.sign(v.body.x - w.body.x) || 1;
+    const steer = drift && v.reel?.kind === 'air' ? [away * drift > 0 ? 'ArrowRight' : 'ArrowLeft'] : [];
+    tickDuel(d, TICK, K(held, pressed), opener === 'F' && f === 3 ? K([], ['KeyZ']) : K(steer));
     f++;
+    if (log) console.log(f, w.grab?.phase ?? '-', w.pose?.kind ?? '-', w.body.onGround ? 'G' : 'A', 'foe', v.reel?.kind ?? '-', Math.round(m()?.air ?? 0), 'hits', hits);
     const fl = m()?.flash ?? 0;
     if (fl > lastFlash + 1e-4) {
       // (A footstool opener is one only if she bounced off the head before anything landed.)
       if (!hits && opener === 'stool' && v.stooledAt == null) return 'free';
       hits++;
+      // (Caught off the floor: a juggle.)
+      if ((m()?.air ?? 0) > 20) airHits++;
       firstHit ??= f;
       if (freedAt != null) return 'free';
-      if (hits === BREAK.hits) dmg3 = hp0 - v.duelHp;
     }
     lastFlash = fl;
     if (firstHit != null && !v.reel && freedAt == null) freedAt = f;
@@ -145,9 +161,11 @@ export function play(opener, place, seq, { log = false } = {}) {
     // (The first press after the first blow waits for the confirm: seen to land first. After a jump
     // it's not a blow yet: pressed blind, as a player does.)
     if (i >= 1 && !confirmed && BY[all[i - 1][0]].k !== 'Space') {
-      for (let k = 0; k < 60 && !hits; k++) if (step([], []) === 'free') return null;
-      if (!hits) return null;
-      for (let k = 0; k < CONFIRM; k++) if (step([], []) === 'free') return null;
+      // (A grab's opener lands as the catch: held, the throw comes next.)
+      const caught = () => opener === 'grab' && i === 1 && w.grab?.phase === 'hold';
+      for (let k = 0; k < 60 && !hits && !caught(); k++) if (step([], []) === 'free') return null;
+      if (!hits && !caught()) return null;
+      if (!(opener === 'grab' && i === 1)) for (let k = 0; k < CONFIRM; k++) if (step([], []) === 'free') return null;
       confirmed = true;
       confirmAt = i;
     }
@@ -156,19 +174,23 @@ export function play(opener, place, seq, { log = false } = {}) {
       for (let k = 0; k < 80 && v.stooledAt == null; k++) if (step([], []) === 'free') return null;
       if (v.stooledAt == null) return null;
     }
-    for (let k = 0; k < delay; k++) if (step([], []) === 'free') return null;
+    // (Waiting in the air for an air blow, she drifts in toward Saffron, as a jump-in does: let go
+    // of the arrows, she hung where she jumped and the jump-ins never reached.)
+    const drift = a.air && !w.body.onGround ? keysOf(d, { d: ['T'] }) : [];
+    for (let k = 0; k < delay; k++) if (step(drift, []) === 'free') return null;
     const serial = w.stepSerial;
     const grabbed = Boolean(w.grab);
     const wasGround = w.body.onGround;
     const jumped = w.airJumped;
     if (a.ground && !w.body.onGround) return null;
+    if (Boolean(a.throw) !== (w.grab?.phase === 'hold')) return null;
     if (a.air && w.body.onGround) return null;
     const hitsBefore = hits;
     let started = false;
     for (let k = 0; k < 50 && !started; k++) {
       const held = keysOf(d, a);
       if (step(a.k === 'Space' ? [...held, 'Space'] : held, [a.k]) === 'free') return null;
-      started = a.k === 'Space' ? (wasGround ? !w.body.onGround : w.airJumped && !jumped) : a.k === 'KeyC' ? Boolean(w.grab) && !grabbed : w.stepSerial !== serial;
+      started = a.k === 'Space' ? (wasGround ? !w.body.onGround : w.airJumped && !jumped) : a.throw ? !w.grab || w.grab.phase === 'throw' : a.k === 'KeyC' ? Boolean(w.grab) && !grabbed : w.stepSerial !== serial;
     }
     if (!started) return null;
     for (let k = 0; k < (a.hold ?? 0); k++) if (step([...keysOf(d, a), 'Space'], []) === 'free') return null;
@@ -201,7 +223,7 @@ export function play(opener, place, seq, { log = false } = {}) {
   if (BY[lastName].k !== 'Space' && hits <= marks.at(-1).hitsBefore) return null;
   if (!hits) return null;
   return {
-    dmg: Math.round(hp0 - v.duelHp), hits, dmg3: dmg3 ?? Math.round(hp0 - v.duelHp), down, walls,
+    dmg: Math.round(hp0 - v.duelHp), hits, airHits, specials: all.filter(([n]) => /^[nsud]B$/.test(n)).length, dmg3: dmg3 ?? Math.round(hp0 - v.duelHp), down, walls,
     adv: aFree != null && bFree != null ? bFree - aFree : null,
     carry: Math.round(v.body.x - x0),
     frames: f,
@@ -211,25 +233,34 @@ export function play(opener, place, seq, { log = false } = {}) {
 }
 
 // The beam: the best `beam` combos at each length, each grown by every press and delay.
-function search(opener, place, { depth = 7, beam = 10 } = {}) {
-  // (From her `BREAK.hits`th blow on she can break out (world/duel.js BREAK), so what comes after it
-  // is a guess: counted at a share. A knockdown after it is worth something, and so is being free
-  // first.)
-  const score = (r) => (r.dmg3 ?? r.dmg) + 0.4 * (r.dmg - (r.dmg3 ?? r.dmg)) + (r.down ? 120 : 0) + Math.max(-60, Math.min(60, r.adv ?? -30)) * 3;
+export function search(opener, place, { depth = 10, beam = 10 } = {}) {
+  // (A knockdown at its end is worth something, and so is being free first. `dmg3` is the whole
+  // combo's since the combo breaker went, 2026-12-04.)
+  // (2026-12-04, the player: "i want the ai to be trained on long juggles sick combos": damage
+  // alone picked short strings of specials; now every blow counts, a blow on her off the floor (a
+  // juggle) more, and leaning on specials past two costs, so the long, varied juggles rise.)
+  const score = (r) => (r.dmg3 ?? r.dmg) + 0.4 * (r.dmg - (r.dmg3 ?? r.dmg)) + (r.down ? 120 : 0) + Math.max(-60, Math.min(60, r.adv ?? -30)) * 3 + 150 * r.hits + 200 * (r.airHits ?? 0) - 300 * Math.max(0, (r.specials ?? 0) - 2);
   const r0 = play(opener, place, []);
-  let front = [{ seq: [], r: r0 ?? { hits: 0, dmg: 0 } }];
+  // (A grab alone lands its throw only once the hold runs out: a pressed throw is no extra blow on
+  // it, so the grab's search grows from nothing.)
+  let front = [{ seq: [], r: r0 && opener !== 'grab' ? r0 : { hits: 0, dmg: 0 } }];
   const best = r0 ? [...front] : [];
   for (let dep = 0; dep < depth && front.length; dep++) {
     const next = [];
     const seen = new Set();
     for (const x of front) {
-      for (const a of ACTIONS) for (const dl of DELAYS) {
+      // (A throw goes at once: held back it reads as a slow grab, the player 2026-12-04, "faster grabs,
+      // rn it holds the grabs".)
+      for (const a of ACTIONS) for (const dl of a.throw ? [0] : DELAYS) {
         const seq = [...x.seq, [a.name, dl]];
         const r = play(opener, place, seq);
         if (!r || r.hits <= x.r.hits && BY[a.name].k !== 'Space') continue;
         // (And pressed a little late: still a combo, near enough as good.)
         const late = play(opener, place, [...x.seq, [a.name, dl + SLACK]]);
         if (!late || late.hits < r.hits) continue;
+        // (And whichever way she steers in the air: 2026-12-04, juggles found on someone who never
+        // steered broke apart in real duels halfway through.)
+        if ((r.airHits ?? 0) > (x.r.airHits ?? 0) && [1, -1].some((dr) => (play(opener, place, seq, { drift: dr })?.hits ?? 0) < r.hits)) continue;
         const key = `${r.dmg}|${r.hits}|${r.frames}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -241,7 +272,7 @@ function search(opener, place, { depth = 7, beam = 10 } = {}) {
     best.push(...front);
   }
   best.sort((p, q) => score(q.r) - score(p.r));
-  return best.slice(0, 12).map((x) => ({ opener, place, seq: x.seq, ...x.r, score: Math.round(score(x.r)) }));
+  return best.slice(0, 60).map((x) => ({ opener, place, seq: x.seq, ...x.r, score: Math.round(score(x.r)) }));
 }
 
 const me = fileURLToPath(import.meta.url);
@@ -280,7 +311,18 @@ if (process.argv[1] === me) {
     for (const p of Object.keys(PLACES)) {
       learned[p] = {};
       for (const o of OPENERS) {
-        const list = results.filter((x) => x.opener === o && x.place === p).slice(0, 3);
+        // (Three different combos, not one combo at three timings: the best, then the best that goes
+        // on a different way from the first press, then the best of any other presses. 2026-12-04,
+        // the player: "fix all": one route each and the down air in most, the fights looked samey.)
+        const all = results.filter((x) => x.opener === o && x.place === p);
+        const names = (x) => x.seq.map(([n]) => n).join(' ');
+        const list = [];
+        const add = (ok) => { const x = all.find((c) => !list.includes(c) && ok(c)); if (x) list.push(x); };
+        add(() => true);
+        add((c) => c.seq[0]?.[0] !== list[0]?.seq[0]?.[0]);
+        add((c) => list.every((l) => names(l) !== names(c)));
+        add((c) => !list.includes(c));
+        list.length = Math.min(3, list.length);
         if (list.length) learned[p][o] = list.map((x) => ({ seq: x.seq, confirmAt: x.confirmAt, dmg: x.dmg, dmg3: Math.round(x.dmg3), hits: x.hits, down: x.down }));
       }
     }

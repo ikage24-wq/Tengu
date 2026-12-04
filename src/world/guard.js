@@ -46,6 +46,11 @@ export const GUARD = {
 };
 const NONE = { held: new Set(), pressed: new Set(), locked: false };
 const OUT = ['ShiftLeft', 'ShiftRight', 'KeyC', 'Space'];
+// (And Skylark, the up special: Up and the Special key, as Smash's up special comes out of the
+// shield. world/melee.js wrskylark.)
+export const SPECIAL_KEY = 'KeyA';
+const upOut = (input) => input.pressed.has(SPECIAL_KEY) && input.held.has('ArrowUp') && !input.held.has('ArrowDown');
+const outKeys = (input) => (upOut(input) ? [...OUT, SPECIAL_KEY] : OUT);
 const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 
 // Her guard coming down: the drawing eases out of its stance (render/scene.js playerPose, the
@@ -80,7 +85,7 @@ export function guardInput(w, input, fight) {
     if (w.guard) input = { ...input, pressed: new Set([...input.pressed, ...w.guardKept]) };
     w.guardKept = null;
   }
-  const out = OUT.some((k) => input.pressed.has(k));
+  const out = OUT.some((k) => input.pressed.has(k)) || upOut(input);
   const holding = input.held.has(GUARD.key);
   // (Just after a perfect guard: an attack pressed comes straight out of it.)
   if (w.guard && now < (w.guardPerfectUntil ?? -9) && [...input.pressed].some((k) => !ARROWS.includes(k) && k !== GUARD.key)) {
@@ -103,10 +108,10 @@ export function guardInput(w, input, fight) {
   if (w.guard) {
     dropGuard(w);
     // (Out through a dodge, a grab or a jump: straight away, with the arrows for its direction.)
-    if (out) return { held: new Set([...input.held].filter((k) => ARROWS.includes(k))), pressed: new Set([...input.pressed].filter((k) => OUT.includes(k))), locked: false };
+    if (out) return { held: new Set([...input.held].filter((k) => ARROWS.includes(k))), pressed: new Set([...input.pressed].filter((k) => outKeys(input).includes(k))), locked: false };
     if (now >= (w.guardPerfectUntil ?? -9)) w.guardDropUntil = now + GUARD.drop;
   }
-  if (now < (w.guardDropUntil ?? -9)) return { held: new Set([...input.held].filter((k) => ARROWS.includes(k))), pressed: new Set([...input.pressed].filter((k) => OUT.includes(k))), locked: false };
+  if (now < (w.guardDropUntil ?? -9)) return { held: new Set([...input.held].filter((k) => ARROWS.includes(k))), pressed: new Set([...input.pressed].filter((k) => outKeys(input).includes(k))), locked: false };
   return input;
 }
 

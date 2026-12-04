@@ -339,6 +339,107 @@ function wrpetal() {
   out.push(...sword([10.4, 14.4], [13.8, 3.6], { w: 1.8, gem: '#7fd8ff' }), ...spark(13.8, 3.6, 1.2));
   return out;
 }
+// ---- The specials, Smash style (2026-12-04): one Special key and a direction ----
+// Steel Wave: a long, flat crescent of steel skimming low along the floor, little splashes kicked
+// up under it like a skipped stone, speed lines behind.
+function wrsteel() {
+  const out = [...tile('steelbg', 'active'), ...aura(9.4, 10, 6, '#ffffff')];
+  for (const [y, x0] of [[7.6, 0.8], [12.6, 1.4]]) out.push(...steelLine([[x0, y], [x0 + 3.8, y]], 0.3));
+  out.push(...solid([...arcPts(4.6, 10.2, 10.4, 3.6, -72, 72, 18), ...arcPts(1.6, 10.2, 11.2, 2.8, 62, -62, 18)], STEEL, { ink: SLATE, d: 0.4 }));
+  out.push(S(arcPts(4.6, 10.2, 10.2, 3.3, -56, 56, 14), '#ffffff'));
+  out.push(...puffs([[7, 14.2, 0.9], [11.2, 14.4, 1.1]], '#e9e0f4'), ...spark(14.6, 10.2, 1.3));
+  return out;
+}
+// Lunge: the blade driven in point first along a run of speed lines, ripping up at the end in a
+// rising smear.
+function wrlunge() {
+  const out = [...tile('steelbg', 'active'), ...aura(10, 8, 6, '#ffffff')];
+  for (const [y, x0] of [[9.8, 0.6], [12.4, 1.2], [14.6, 2.2]]) out.push(...steelLine([[x0, y], [x0 + 4.6, y]], 0.35));
+  out.push(...solid([...arcPts(6, 15, 9.6, 9.6, -16, -66, 12), ...arcPts(6, 15, 8, 8, -62, -20, 12)], mix(STEEL, '#9fb4e6', 0.3), { ink: SLATE, d: 0.35 }));
+  out.push(...sword([3.2, 13.8], [12.4, 6], { w: 2, gem: '#7fd8ff' }), ...spark(12.8, 5.6, 1.4));
+  return out;
+}
+// Skylark (2026-12-04): one big circle of steel nearly closed round a blade sweeping up and
+// ahead, the somersault's path, with two soft wing curves lifting off its top.
+function wrskylark() {
+  const out = [...tile('steelbg', 'active'), ...aura(8, 8, 6.4, '#ffffff')];
+  out.push(S(tube(arcPts(8, 8.6, 5.8, 5.8, 120, 400, 22), 0.85, 0.3), SLATE), S(tube(arcPts(8, 8.6, 5.8, 5.8, 126, 394, 20), 0.45, 0.15), '#ffffff'));
+  for (const k of [-1, 1]) out.push(S(tube([[8, 3.2], [8 + 1.6 * k, 2.2], [8 + 3 * k, 2.6]], 0.6, 0.2), mix(STEEL, '#9fb4e6', 0.3)));
+  out.push(...sword([4.4, 13.6], [11.8, 3.4], { w: 2, gem: '#7fd8ff' }), ...spark(12, 3.2, 1.4));
+  return out;
+}
+// Reel Cut (2026-12-04): a blade reaching low along the floor, its point hooked down, and a curved
+// line looping back from the point toward the hilt: reeled in.
+function wrhook() {
+  const out = [...tile('steelbg', 'active'), ...aura(8, 10, 6.4, '#ffffff')];
+  out.push(...steelLine([[1, 14.6], [15, 14.6]], 0.3));
+  out.push(S(tube(arcPts(8.6, 9.4, 5.4, 3.6, 10, 170, 16), 0.8, 0.25), SLATE), S(tube(arcPts(8.6, 9.4, 5.4, 3.6, 16, 164, 14), 0.4, 0.12), '#ffffff'));
+  out.push(...sword([3, 8.6], [14.2, 12.6], { w: 2, gem: '#7fd8ff' }), ...spark(14, 12.8, 1.4));
+  return out;
+}
+// Whirligig (2026-12-04, the spin): a level blade inside the flat oval of its spin seen a little
+// from above, the far side of the ring faint behind it, the near side bright across it.
+function whirligig() {
+  const out = [...tile('steelbg', 'active'), ...aura(8, 9.6, 6.4, '#ffffff')];
+  out.push(S(tube(arcPts(8, 10, 6.6, 2.8, 180, 360, 18), 0.5, 0.2), mix(STEEL, '#9fb4e6', 0.45)));
+  out.push(...sword([2.2, 11], [13.6, 9.2], { w: 2, gem: '#7fd8ff' }));
+  out.push(S(tube(arcPts(8, 10, 6.6, 2.8, 0, 180, 18), 0.9, 0.3), SLATE), S(tube(arcPts(8, 10, 6.6, 2.8, 8, 172, 16), 0.45, 0.15), '#ffffff'));
+  out.push(...spark(14, 9, 1.4));
+  return out;
+}
+// Bull Rush: the blade levelled like a horn, charging, a pile of little monsters bouncing on it,
+// dust kicked up behind.
+function bullrush() {
+  const out = [...tile('steelbg', 'active'), ...aura(9.6, 9.6, 6, '#ffffff')];
+  for (const [y, x0] of [[4.6, 0.6], [7.4, 0.2]]) out.push(...steelLine([[x0, y], [x0 + 3.6, y]], 0.35));
+  out.push(...puffs([[2.2, 13.6, 1.6], [4.2, 14, 1.1], [1.2, 11.6, 0.9]], '#e9e0f4'));
+  out.push(...sword([3.4, 12.2], [15.2, 11.2], { w: 2, gem: '#7fd8ff' }));
+  // The pile: three round little monsters stacked on the blade, the top one tipping back.
+  for (const [x, y, r, c] of [[11.6, 9, 1.9, '#ffb3c7'], [11.2, 5.6, 1.7, '#ffd98a'], [10.2, 2.6, 1.5, '#a8e6b8']]) out.push(...solid(arcPts(x, y, r, r * 0.92, 0, 360, 14), c, { ink: SLATE, d: 0.3 }));
+  return out;
+}
+// Battle Shout: a round little face mid-yell, steam puffs either side, rings of sound rolling out.
+function swordboomerang() {
+  const out = [...tile('steelbg', 'active'), ...aura(8, 8, 6.4, '#ffffff')];
+  // Its spin: two soft sweeps round it, and a curl of wind looping back the way it came.
+  for (const [a0, a1] of [[200, 300], [20, 120]]) out.push(S(tube(arcPts(8, 8, 6.4, 6.4, a0, a1, 12), 0.9, 0.3), '#ffd0e2'));
+  out.push(S(tube(arcPts(3.6, 11.4, 2.6, 1.6, 90, 300, 12), 0.6, 0.2), '#ffffff'));
+  // The sword, flung end over end on the slant.
+  out.push(...sword([3.4, 12.4], [12.8, 3.2], { w: 2, gem: '#7fd8ff' }));
+  out.push(...spark(12.6, 3.4, 1.2));
+  return out;
+}
+function leapslam() {
+  const out = [...tile('steelbg', 'active'), ...aura(8, 9, 6.2, '#ffffff')];
+  // Her arc up and over, a dotted soft trail, and the thud of dust where she comes down.
+  out.push(S(tube(arcPts(7, 12, 5.6, 8.4, 180, 330, 14), 0.8, 0.3), '#ffd0e2'));
+  out.push(...puffs([[9.8, 13.2, 1.3], [13.2, 13.2, 1.3], [11.5, 12.4, 1.5]], '#f8f3fc'));
+  out.push(...sword([11.5, 3.2], [11.5, 12.6], { w: 2, gem: '#7fd8ff' }));
+  out.push(...spark(4.2, 4.4, 1.1));
+  return out;
+}
+function battleshout() {
+  const out = [...tile('steelbg', 'buff'), ...aura(7, 8.6, 6, '#ffffff')];
+  for (const r of [7.4, 5.6]) out.push(S(tube(arcPts(7, 8.6, r, r * 0.86, -60, 60, 14), 0.5, 0.5), r > 6 ? '#ffd0e2' : '#ffffff'));
+  out.push(...solid(arcPts(6, 8.8, 3.6, 3.4, 0, 360, 18), '#ffe2cf', { ink: SLATE, d: 0.3 }));
+  // (Squeezed-shut eyes, a wide yelling mouth.)
+  for (const x of [4.8, 7.2]) out.push(S(tube([[x - 0.7, 7.6], [x, 7.9], [x + 0.7, 7.6]], 0.3, 0.3), SLATE));
+  out.push(...solid(arcPts(6.2, 10, 1.3, 1, 0, 360, 12), '#e0558d', { ink: SLATE, d: 0.2 }));
+  out.push(...puffs([[1.6, 5.4, 1.1], [10.6, 4.6, 1.1]], '#f8f3fc'));
+  return out;
+}
+// Earthsplitter: the sword stuck point-down in a crater, the ground dented round it, clods hopping
+// out and a glint on the pommel end.
+function earthsplitter() {
+  const out = [...tile('steelbg', 'active'), ...aura(8, 11, 6.2, '#ffffff')];
+  // The crater: a soft dent with a raised lip either side.
+  out.push(...solid(arcPts(8, 12.6, 6.2, 2, 0, 360, 22), '#b8a4d6', { ink: SLATE, d: 0.3 }), ...solid(arcPts(8, 12.9, 4.4, 1.2, 0, 360, 18), '#6e5a96'));
+  for (const s of [-1, 1]) out.push(...solid(arcPts(8 + s * 5.8, 11.8, 1.6, 0.9, 180, 360, 10), '#e9e0f4', { ink: SLATE, d: 0.25 }));
+  out.push(...sword([8, 1.4], [8, 12.6], { w: 2.2, gem: '#7fd8ff' }));
+  for (const [x, y, r] of [[3, 8.6, 0.8], [13.2, 7.8, 0.9], [4.6, 6, 0.6], [11.6, 5.4, 0.6]]) out.push(...solid(arcPts(x, y, r, r, 0, 360, 10), '#d8c8ec', { ink: SLATE, d: 0.25 }));
+  out.push(...spark(8, 1.6, 1.4));
+  return out;
+}
 // Guard Breaker: the blade brought straight down on a bubble, which bursts into pieces.
 function wrbreaker() {
   const out = [...tile('steelbg', 'active'), ...aura(8, 10, 6.4, '#ffffff')];
@@ -1363,7 +1464,7 @@ function gmblessing() {
 
 const ART = {
   pebble, quickstep,
-  wrrush, wrrising, wrwhirl, wrwave, wrcrash, wrcrescent, wrpetal, wrbreaker, wrcomet, thunderclap, staticguard, stormsteel, stormbody,
+  wrrush, wrrising, wrwhirl, wrwave, wrcrash, wrcrescent, wrpetal, wrbreaker, wrcomet, wrsteel, wrlunge, wrskylark, wrhook, whirligig, bullrush, earthsplitter, battleshout, swordboomerang, leapslam, thunderclap, staticguard, stormsteel, stormbody,
   flashstep, thousandcuts, crimsonarc, afterimage, stormblade, redthunder,
   lightningcage, stormbarrier, magnetize, overcast, bedrock, fortress,
   gmsmite, gmhaste, gmblessing,

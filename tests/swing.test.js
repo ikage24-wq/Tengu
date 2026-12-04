@@ -15,7 +15,7 @@ import { AIR } from '../tools/hitcheck.mjs';
 // slams into the floor, the Comet Dive's point-first dive, the low cross cut at her shins (no room
 // under her chest-high hand for the blade to go lower), and the rising cuts that strike at the top
 // of their arc (they've already swept up through them).
-const STOPS = new Set(['wrthrust', 'wrtwinstab', 'wrbump', 'wrpogo', 'wrfloorstab', 'wrquake', 'wrcomet', 'wrlowx', 'wrascend', 'wrrising']);
+const STOPS = new Set(['wrthrust', 'wrtwinstab', 'wrbump', 'wrpogo', 'wrfloorstab', 'wrquake', 'wrcomet', 'wrlowx', 'wrascend', 'wrrising', 'wrhook', 'wrhookair']);
 // How far the blade must turn on past the blow within five frames (degrees).
 const ON_PAST = 20;
 

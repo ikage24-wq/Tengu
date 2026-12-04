@@ -168,7 +168,9 @@ for (const s of Object.values(SKILLS)) if (s.replaces) (REPLACERS[s.replaces] ??
 export function settleSkills(char) {
   for (const [id, lv] of Object.entries(char.skills)) {
     const s = SKILLS[id];
-    if (!s || !(s.grows || replaced(char, id))) continue;
+    // (A skill taken out of the game (the Warrior's, 2026-12-04): its SP comes back too, and its keys
+    // are cleared, below.)
+    if (s && !(s.grows || replaced(char, id))) continue;
     char.sp += lv;
     delete char.skills[id];
     const by = REPLACERS[id]?.find((r) => jobChain(char.job).includes(r.job));
@@ -180,7 +182,8 @@ export function settleSkills(char) {
 
 export function canLearn(char, skillId) {
   const s = SKILLS[skillId];
-  if (!s || char.sp <= 0 || s.grows || replaced(char, skillId)) return false;
+  // (The duel's specials are the duel's own, not learned in the game: 2026-12-04.)
+  if (!s || char.sp <= 0 || s.grows || s.special || replaced(char, skillId)) return false;
   if (!jobChain(char.job).includes(s.job)) return false;
   return (char.skills[skillId] ?? 0) < s.maxLevel;
 }

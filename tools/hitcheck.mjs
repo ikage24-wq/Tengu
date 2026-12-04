@@ -23,7 +23,7 @@ export const TRACE = { before: 3, after: 2 };
 // sit on the weapon and a few pixels round it), so a blade that grazes them hits.
 export const MARGIN = { x: 6, y: 8 };
 // The air moves: no floor under them, so the floor rule doesn't lift their blades.
-export const AIR = new Set(['nair', 'air1', 'air2', 'fair', 'bair', 'uair', 'dair', 'wrcrash', 'wrcrashair', 'wrpetal', 'wrcomet']);
+export const AIR = new Set(['nair', 'air1', 'air2', 'fair', 'bair', 'uair', 'dair', 'wrcrash', 'wrcrashair', 'wrpetal', 'wrcomet', 'wrskylark', 'wrhookair']);
 
 const c = createCharacter('W', {});
 c.equipment.weapon = makeEquip('sword_0', {});
@@ -33,7 +33,10 @@ const gear = wornGear(c);
 export function boxOf(s) {
   const mid = -BODY.h / 2;
   if (s.around) return { x0: -s.reach, x1: s.reach, y0: mid - s.h / 2 + (s.dy ?? 0), y1: mid + s.h / 2 + (s.dy ?? 0) };
-  return { x0: -6, x1: s.reach - 6, y0: mid - s.h / 2 + (s.dy ?? 0), y1: mid + s.h / 2 + (s.dy ?? 0) };
+  // (`rear`: how far it runs back behind her, 6 px unless the blade goes further back: the up-cuts'
+  // big sword sweeping on over her head, 2026-12-04.)
+  const rear = s.rear ?? 6;
+  return { x0: -rear, x1: s.reach - rear, y0: mid - s.h / 2 + (s.dy ?? 0), y1: mid + s.h / 2 + (s.dy ?? 0) };
 }
 
 // The blade's sweep through the blow's cut: the box around every point along it (hand to tip),
@@ -43,7 +46,7 @@ export function sweepOf(key, st, s) {
   const dur = st.dur * (key.startsWith('wr') ? 1 : 0.9);
   const frames = dur * 60;
   const hit = st.strikes.find((x) => !x.onLand)?.at;
-  const out = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, n: 0 };
+  const out = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, n: 0, back: 0 };
   // (A blow that lands as she touches down (the plunge, Crash Down): the blade as she comes down,
   // the last of the dive.)
   const at = s.onLand ? 1 : s.at;
@@ -58,6 +61,8 @@ export function sweepOf(key, st, s) {
       out.x1 = Math.max(out.x1, x);
       out.y0 = Math.min(out.y0, y);
       out.y1 = Math.max(out.y1, y);
+      // (How far behind her the blade is at the blow itself: the wind-up behind her never counts.)
+      if (Math.abs(f) < 0.01) out.back = Math.max(out.back, -x);
     }
     out.n++;
   }
@@ -105,7 +110,10 @@ export function fitted(sw, around = false) {
   const x1 = Math.max(sw.x1 + MARGIN.x, BODY.w);
   const y0 = sw.y0 - MARGIN.y;
   const y1 = sw.y1 + MARGIN.y;
-  return [Math.round(x1 + 6), Math.round(y1 - y0), Math.round((y0 + y1) / 2 + BODY.h / 2)];
+  // (Back behind her only as far as the blade goes there, when that's more than the usual 6 px.)
+  const rear = Math.max(6, Math.round(sw.back ?? 0));
+  const box = [Math.round(x1 + rear), Math.round(y1 - y0), Math.round((y0 + y1) / 2 + BODY.h / 2)];
+  return rear > 6 ? [...box, rear] : box;
 }
 
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
@@ -114,7 +122,7 @@ if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
     const lines = rows.map((w) => `  '${w.key}${w.i ? `#${w.i}` : ''}': [${fitted(w.sweep, w.around).join(', ')}],`);
     const head = `// Every Warrior blade blow's hit box, fitted to where its blade is drawn through the cut (written
 // by tools/hitcheck.mjs --write, 2026-12-03, the player: "please polish the hitboxes they seem
-// horrible"). [reach, h, dy] as the strike's own (world/combat.js hitBox); world/melee.js puts them
+// horrible"). [reach, h, dy, rear?] as the strike's own (world/combat.js hitBox); world/melee.js puts them
 // on the blows. Don't edit by hand: redraw or retime a move, then run the tool again.
 // tests/hitbox.test.js fails when a drawing and its box drift apart.
 export const HITBOXES = {

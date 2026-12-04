@@ -20,7 +20,7 @@
 //   enemy step    Jump in the air right next to a monster kicks off it: a fresh jump, and the air
 //                 dodge, air string and air launcher are hers again (DMC).
 
-import { outgoing, LAND_LAG, wrCommitted } from './melee.js';
+import { outgoing, LAND_LAG, wrCommitted, SPECIAL_FALL } from './melee.js';
 import { airBox } from './combat.js';
 import { JUMP_SPEED, DUEL_AIR } from './physics.js';
 
@@ -28,6 +28,8 @@ import { JUMP_SPEED, DUEL_AIR } from './physics.js';
 // and a diagonal splits it.
 const AIR_VERT = 76;
 const AIR_DIAG = 0.75;
+// (A landed air blow's landing lag, a share of its own: above.)
+export const AIR_HIT_LAND = 0.4;
 export const DODGE = { dur: 0.3, dist: 92, iframes: 0.26, perfect: 0.16, gap: 0.4, attackAfter: 0.14 };
 // The just dodge: how long the monster reels, how long the reward waits for your next blow.
 export const JUST = { reel: 0.9, reward: 1.6 };
@@ -44,7 +46,15 @@ export function cancelMove(world) {
   world.recoverAt = null;
   world.lunge = null;
   world.dive = null;
+  // (A rise still to come, Skylark's spring off the floor: world/melee.js riseAt.)
+  world.riseAt = null;
   world.hangUntil = 0;
+  // (The pose it cut, kept where it was cut, so whatever comes next eases out of it (melee.js
+  // outgoing). Cleared without it, a move cut short left nothing to ease from and the next pose
+  // snapped in: a blow, a dodge or a hit landing on her mid-lunge jumped her drawn body 20-30 px in
+  // one frame. 2026-12-04, the player: "the teleport issue it's still there in some skills";
+  // tools/popcheck.mjs.)
+  if (world.pose) world.lastPose = { ...world.pose, progress: 1 - world.pose.t / world.pose.dur, then: null, endedAt: world.now };
   world.pose = null;
   // (A grab lets go: world/grab.js.)
   if (world.grab?.mob) world.grab.mob.held = false;
@@ -65,7 +75,7 @@ export function tryDodge(world, intent, pressed) {
   // (A Warrior move commits her till its blow is out: world/melee.js wrCommitted.)
   if (wrCommitted(world, 'dodge')) return false;
   const air = !b.onGround;
-  if (air && world.airDodged) return false;
+  if (air && (world.airDodged || world.spent)) return false;
   const held = intent.left !== intent.right ? (intent.left ? -1 : 1) : 0;
   // (In the air the dash goes the way the stick points, eight ways (Smash Ultimate): Up or Down
   // held send it up or down, with a side held too on the diagonal.)
@@ -233,11 +243,30 @@ export function airFeel(world, intent, pressed, wasAloft, faced = world.body.fac
     // An air move cut short by landing: a beat crouched on the touchdown (a platform fighter's
     // landing lag), so a careless aerial costs and a well-timed one flows on. (The plunge lands its
     // own way: world/melee.js dive.)
-    if (body.onGround && wasAloft && world.airMove && world.pose && world.now < (world.stepEndAt ?? -9) && !world.dive) {
+    // (Spent after a missed Skylark, the special's way back up: she lands in a crouch, short if it hit,
+    // long if it missed, whatever she was still in. world/melee.js wrskylark, SPECIAL_FALL.)
+    // (Not through Skylark's crouch before it springs, world/melee.js riseAt: she hasn't left the floor yet.)
+    if (body.onGround && world.spent && !world.riseAt) {
+      const lag = world.confirmStep === world.spent.serial ? SPECIAL_FALL.hit : SPECIAL_FALL.miss;
+      world.spent = null;
+      if (wasAloft) {
+        const from = outgoing(world);
+        cancelMove(world);
+        world.lockTimer = lag;
+        world.attackTimer = lag;
+        world.basicReadyAt = world.now + lag;
+        world.pose = { from, kind: 'wrland', t: lag, dur: lag, since: world.now };
+        world.landLagAt = world.now;
+      }
+    } else if (body.onGround && wasAloft && world.airMove && world.pose && world.now < (world.stepEndAt ?? -9) && !world.dive) {
       // (Comet Dive with nothing hit yet lands in its long crouch; its last blow, landing on the
       // touchdown, cuts it back to the short one: world/world.js.)
       const comet = world.stepKey === 'wrcomet' && world.confirmStep !== world.stepSerial ? world.missLag : null;
-      const lag = comet ?? world.landLag ?? LAND_LAG;
+      // (An air blow that landed lands quicker in a duel (AIR_HIT_LAND), the way Melee's landing
+      // cancel did: a jump-in that hits flows on into a blow on the floor. Before, a landed jump-in
+      // led to nothing, its landing as long as a miss's. 2026-12-04, the player: "fix all".)
+      const hitLand = world.duel && !comet && world.confirmStep === world.stepSerial ? AIR_HIT_LAND : 1;
+      const lag = comet ?? (world.landLag ?? LAND_LAG) * hitLand;
       world.cometLag = comet ? { serial: world.stepSerial, at: world.now, short: world.landLag ?? LAND_LAG } : null;
       // (Comet Dive's blade is out till she lands: a blow of it still to come lands as she touches
       // down, instead of being lost with the move. world/melee.js wrcomet.)
@@ -258,6 +287,7 @@ export function airFeel(world, intent, pressed, wasAloft, faced = world.body.fac
       world.airMove = false;
       // (Each air move once per jump: the floor gives them all back.)
       world.airUsed = null;
+      world.airSpecials = null;
     }
     body.fastFall = false;
     world.hopRising = false;
@@ -288,7 +318,7 @@ export function airFeel(world, intent, pressed, wasAloft, faced = world.body.fac
     // next: the fighting games' jump cancel.)
     const landed = world.confirmStep != null && world.confirmStep === world.stepSerial;
     const tied = world.grab || ((world.attackTimer > 0 || world.lockTimer > 0) && !landed && !(world.recoverAt != null && world.now >= world.recoverAt));
-    if (canDoubleJump(world) && !world.airJumped && !tied && !(world.lunge && world.now < world.lunge.until)) {
+    if (canDoubleJump(world) && !world.airJumped && !world.spent && !tied && !(world.lunge && world.now < world.lunge.until)) {
       airJump(world);
       return;
     }

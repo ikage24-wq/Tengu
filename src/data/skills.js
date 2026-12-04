@@ -51,293 +51,78 @@ export const SKILLS = {
     at: (lv) => ({ mp: 8, duration: 60 + lv * 30, buff: { speed: 8 + lv * 4, jump: 3 + lv * 2 } }),
   }),
 
-  // ---------- Thunderguard (the Warrior remade: the storm, storm blue and white-gold) ----------
-  // docs/design/thunderguard.md. Both a damage dealer and the dungeon tank. His blows and the hits he
-  // takes build Charge (world/melee.js): the fuller it runs the harder he hits and the less he takes;
-  // full (Overcharge), lightning jumps from every blow, a static shell shocks whatever hits him, and
-  // Thunderfall is ready. Thunderclap and Static Guard are his tank's tools.
-  // ---------- The Warrior's skills (2026-12-03; world/melee.js WR_SKILLS has their frames) ----------
-  // The player picked the combo toolkit: each cuts in the moment a Z blow lands, Z picks the string
-  // back up after it, each once a combo, MP only, no cooldowns. Plain steel like her moves.
-  wrrush: skill({
-    id: 'wrrush', name: 'Rush', job: 'warrior', type: 'attack', fx: null, icon: 'wrrush', maxLevel: 10, movement: true,
-    desc: 'Drop low and dash along the floor into the monster ahead, and draw-cut it as you arrive. Nothing touches you on the way. Cuts into a combo the moment a blow lands; press Z after it to carry on.',
-    at: (lv, m) => ({ mp: lerp(8, 5, lv, m), power: lerp(100, 170, lv, m), pct: lerp(100, 170, lv, m), hits: 1, targets: 4 }),
+  // ---------- The Warrior (2026-12-04, the player: "need to remove grab and all skills gonna add
+  // fitting skills after that"): every Warrior skill, the Tempest's and the Stormwall's, and their
+  // gauges, taken out of the game; only her basic attacks remain till the new ones. The duel's four
+  // specials stay for the duel test bed (world/melee.js SPECIALS). ----------
+  // The specials (2026-12-04, Smash style, the player: "how smash skills are made is better"): one
+  // Special key and the arrow held, world/melee.js SPECIALS. No MP: their cost is the commitment.
+  wrsteel: skill({
+    id: 'wrsteel', name: 'Steel Wave', job: 'warrior', type: 'attack', fx: null, icon: 'wrsteel', maxLevel: 10, special: 'neutral',
+    desc: 'Special: a big flat swing that sends one crescent of steel along the floor. Slow to come out, one out at a time. In the air you hang a beat as you throw it.',
+    at: (lv, m) => ({ mp: 0, power: lerp(100, 170, lv, m), pct: lerp(80, 136, lv, m), hits: 1, targets: 3 }),
   }),
-  wrrising: skill({
-    id: 'wrrising', name: 'Rising Edge', job: 'warrior', type: 'attack', fx: null, icon: 'wrrising', maxLevel: 10,
-    desc: 'Crouch and leap into a rising cut that throws the monster up and takes you up after it: Z straight after for an air string.',
-    at: (lv, m) => ({ mp: lerp(10, 6, lv, m), power: lerp(100, 170, lv, m), pct: lerp(110, 187, lv, m), hits: 1, targets: 3 }),
+  wrlunge: skill({
+    id: 'wrlunge', name: 'Lunge', job: 'warrior', type: 'attack', fx: null, icon: 'wrlunge', maxLevel: 10, movement: true, special: 'side',
+    desc: 'Special + Left or Right: burst forward low into a rising draw-cut that pops them up for a follow-up. Hold back to turn first. In the air it carries you across, once a jump.',
+    at: (lv, m) => ({ mp: 0, power: lerp(100, 170, lv, m), pct: lerp(95, 160, lv, m), hits: 1, targets: 3 }),
   }),
-  wrwhirl: skill({
-    id: 'wrwhirl', name: 'Gale Fan', job: 'warrior', type: 'attack', fx: null, icon: 'wrwhirl', maxLevel: 20,
-    desc: 'Fan the blade over your head forward and back, two gusts that drag the monsters in front of you in, then a heavy chop.',
-    at: (lv, m) => ({ mp: lerp(12, 8, lv, m), power: lerp(100, 180, lv, m), pct: lerp(128, 230, lv, m), hits: 3, targets: 5 }),
+  wrskylark: skill({
+    id: 'wrskylark', name: 'Skylark', job: 'warrior', type: 'attack', fx: null, icon: 'wrskylark', maxLevel: 10, movement: true, special: 'up',
+    desc: 'Special + Up: untouchable at first, whip the blade up from behind and spring off it into a forward somersault, one big circle of steel: it catches them, carries them up and launches them. Landed, you are free in the air to chase; missed, you only drift till you land. Out of your guard too.',
+    at: (lv, m) => ({ mp: 0, power: lerp(100, 170, lv, m), pct: lerp(115, 196, lv, m), hits: 2, targets: 3 }),
   }),
-  wrwave: skill({
-    id: 'wrwave', name: 'Sword Wave', job: 'warrior', type: 'attack', fx: null, icon: 'wrwave', maxLevel: 20,
-    desc: 'A big flat swing that throws a crescent of steel down the line, through up to four monsters, holding them long enough to Rush in after it.',
-    at: (lv, m) => ({ mp: lerp(10, 7, lv, m), power: lerp(100, 180, lv, m), pct: lerp(84, 151, lv, m), hits: 1, targets: 4 }),
+  wrhook: skill({
+    id: 'wrhook', name: 'Reel Cut', job: 'warrior', type: 'attack', fx: null, icon: 'wrhook', maxLevel: 10, special: 'down',
+    desc: 'Special + Down: drop low, hook the blade behind their ankles and reel them in, flat on their back at your feet. Low: guard it crouching, or jump it. In the air: chop straight down and drive them into the floor.',
+    at: (lv, m) => ({ mp: 0, power: lerp(100, 170, lv, m), pct: lerp(95, 162, lv, m), hits: 1, targets: 4 }),
   }),
-  wrcrash: skill({
-    id: 'wrcrash', name: 'Crash Down', job: 'warrior', type: 'attack', fx: null, icon: 'wrcrash', maxLevel: 20,
-    desc: 'Hop and plunge blade-first into the floor (in the air, drop at once): everything round you bounces back up to your chest, ready for more.',
-    at: (lv, m) => ({ mp: lerp(12, 8, lv, m), power: lerp(100, 180, lv, m), pct: lerp(120, 216, lv, m), hits: 1, targets: 5 }),
+  // ---- The Warrior's hotbar skills (2026-12-04, the player: "It will be a hotbar cooldown skills,
+  // more mmo like", built one at a time). ----
+  // Whirligig (the player: "I want a crazy spin skill"; picked: hold to keep spinning, a slow drift
+  // with the arrows, a clean stop). world/whirl.js; its clock data/whirl.js.
+  whirligig: skill({
+    id: 'whirligig', name: 'Whirligig', job: 'warrior', type: 'attack', fx: null, icon: 'whirligig', maxLevel: 10, hold: true,
+    desc: "Whirl round and round with your sword out at arm's length: every turn cuts everything on the side it sweeps past and tugs it in toward you. Hold the key to keep spinning (up to 3 seconds), drifting slowly with the arrows; let go and the last turn whips round and knocks them all flying.",
+    at: (lv, m) => ({ mp: lerp(8, 14, lv, m), pct: lerp(38, 60, lv, m), finPct: lerp(110, 180, lv, m), hits: 1, targets: 8, cooldown: 10 }),
   }),
-  // (The second four, 2026-12-03, the player's picks: an anti-air, a way out, a guard crusher and a
-  // dive from the air.)
-  wrcrescent: skill({
-    id: 'wrcrescent', name: 'Crescent Rise', job: 'warrior', type: 'attack', fx: null, icon: 'wrcrescent', maxLevel: 10,
-    desc: 'Sweep the blade up over your head in a great crescent, feet planted: it catches whatever jumps at you and knocks it up and away.',
-    at: (lv, m) => ({ mp: lerp(9, 6, lv, m), power: lerp(100, 170, lv, m), pct: lerp(105, 178, lv, m), hits: 1, targets: 3 }),
+  // Bull Rush (the player's pick; then: hold to keep going, the monsters pile up and get flung off
+  // at the end, a wall or a boss crashes them into it and bounces her back). world/rush.js; its
+  // clock data/rush.js.
+  bullrush: skill({
+    id: 'bullrush', name: 'Bull Rush', job: 'warrior', type: 'attack', fx: null, icon: 'bullrush', maxLevel: 10, hold: true,
+    desc: 'Scrape the ground, lower your head and charge! Every monster in your way is scooped up onto your blade and carried along in a wobbly pile. Hold the key to keep charging (up to 2 seconds); let go and heave the whole pile off flying. Run into a wall or a boss and they all get crushed into it with a big hit, and you bounce off, seeing stars.',
+    at: (lv, m) => ({ mp: lerp(8, 14, lv, m), pct: lerp(30, 48, lv, m), finPct: lerp(120, 190, lv, m), crashPct: lerp(160, 240, lv, m), hits: 1, targets: 6, cooldown: 8 }),
   }),
-  wrpetal: skill({
-    id: 'wrpetal', name: 'Petal Flip', job: 'warrior', type: 'attack', fx: null, icon: 'wrpetal', maxLevel: 10, movement: true,
-    desc: 'Backflip away with an up-cut as you leave the floor. Nothing touches you as it starts, so it beats a blow already coming; but you land slowly, so a miss is costly.',
-    at: (lv, m) => ({ mp: lerp(9, 6, lv, m), power: lerp(100, 170, lv, m), pct: lerp(90, 153, lv, m), hits: 1, targets: 3 }),
+  // Earthsplitter (the player's pick, "Big single hit"; then: nothing knocks her out of it, a crater
+  // with a little shockwave, the sword stuck in the floor and tugged out). world/split.js; its clock
+  // data/split.js.
+  earthsplitter: skill({
+    id: 'earthsplitter', name: 'Earthsplitter', job: 'warrior', type: 'attack', fx: null, icon: 'earthsplitter', maxLevel: 10,
+    desc: 'Hop up, haul your sword right over your head and bring it down with everything you have: one enormous chop on the monster in front of you that leaves a crater in the ground, and a little shockwave bumps anything standing next to it. Nothing knocks you out of the wind-up. The sword does get stuck in the ground, though; walk or jump to yank it straight out.',
+    at: (lv, m) => ({ mp: lerp(10, 16, lv, m), pct: lerp(420, 680, lv, m), wavePct: lerp(40, 70, lv, m), hits: 1, targets: 6, cooldown: 12 }),
   }),
-  wrbreaker: skill({
-    id: 'wrbreaker', name: 'Guard Breaker', job: 'warrior', type: 'attack', fx: null, icon: 'wrbreaker', maxLevel: 20,
-    desc: 'Haul the blade up over your head, hold it, and bring it down with your whole weight: a guard it meets shatters, and the blow goes through. Slow to come.',
-    at: (lv, m) => ({ mp: lerp(12, 8, lv, m), power: lerp(100, 180, lv, m), pct: lerp(135, 243, lv, m), hits: 1, targets: 3 }),
+  // Battle Shout, the taunt (the player: "its a taunt agro move"; picked: pull them all in, less
+  // damage taken while they come, an angry little yell). world/shout.js; its clock data/shout.js.
+  battleshout: skill({
+    id: 'battleshout', name: 'Battle Shout', job: 'warrior', type: 'buff', fx: null, icon: 'battleshout', maxLevel: 10,
+    desc: 'Puff up, stomp and YELL at everything around you: every monster in earshot, even the peaceful ones, turns on you and comes running (in a dungeon they stick to you instead of your party). While they come, you take less damage from every hit.',
+    at: (lv, m) => ({ mp: lerp(6, 10, lv, m), radius: lerp(200, 260, lv, m), taunt: lerp(4, 6, lv, m), duration: lerp(5, 8, lv, m), dmgCut: lerp(20, 35, lv, m) / 100, cooldown: 15 }),
   }),
-  wrcomet: skill({
-    id: 'wrcomet', name: 'Comet Dive', job: 'warrior', type: 'attack', fx: null, icon: 'wrcomet', maxLevel: 20, movement: true,
-    desc: 'In the air only: shoot down and forward on a slant, blade first. A monster in the air is knocked down into the floor; one on the floor is staggered.',
-    at: (lv, m) => ({ mp: lerp(10, 7, lv, m), power: lerp(100, 180, lv, m), pct: lerp(100, 180, lv, m), hits: 1, targets: 3 }),
+  // Sword Boomerang, her ranged attack (the player: "Need a ranged attack"; picked: the sword
+  // boomerang, through everything, free to run while it's out, a cool catch that sometimes bonks
+  // her). world/boomer.js; its clock data/boomer.js.
+  swordboomerang: skill({
+    id: 'swordboomerang', name: 'Sword Boomerang', job: 'warrior', type: 'attack', fx: null, icon: 'swordboomerang', maxLevel: 10,
+    desc: 'Hurl your sword spinning straight ahead: it cuts through every monster in its way, then curves back and cuts them again on the way home. You can run and jump while it is out, and it comes back to wherever you are, but you cannot swing it until you catch it. (Mind your head.)',
+    at: (lv, m) => ({ mp: lerp(8, 12, lv, m), pct: lerp(110, 170, lv, m), reach: lerp(260, 340, lv, m), hits: 2, cooldown: 7 }),
   }),
-  thunderclap: skill({
-    pathNames: { stormwall: 'Thunderhead', tempest: 'Warcry' },
-    id: 'thunderclap', name: 'Thunderclap', job: 'warrior', type: 'buff', fx: null, icon: 'thunderclap', school: 'thunder', maxLevel: 10, party: true,
-    desc: 'Raise your weapon flat over your head and slam it down flat on the floor with a shout: a thunderclap booms out, every monster around you turns on you and is dazed, and you and the party around you take less damage for a while. A wait before the next (20 seconds).',
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      const kf = (a, b) => lerpf(a, b, lv, m);
-      const range = { w: k(360, 520), h: 180, around: true };
-      return {
-        mp: k(12, 20), pct: 0, hits: 1, targets: 10, range, cooldown: 20, taunt: kf(2, 4), duration: k(20, 40), buff: { dmgCut: kf(0.06, 0.18) },
-        combo: [{ move: 'tgthunderclap', dur: 0.85, step: 0, strikes: [
-          { at: 0.52, pct: k(60, 110), reach: range.w / 2, h: 140, around: true, targets: 10, knock: 140, stun: kf(0.5, 1), provoke: kf(2, 4), fx: 'tgspark', burst: 'tgclapbig', burstAt: 0, burstDur: 0.7, big: true, stop: 0.08, shake: 4, gauge: 6,
-            grant: { id: 'thunderclap', duration: k(20, 40), buff: { dmgCut: kf(0.06, 0.18) }, range } },
-        ] }],
-        // Warcry: a crack of red thunder off the blade, struck flat on the floor with a shout.
-        paths: {
-          stormwall: [{ move: 'bwclapmv', dur: 0.95, step: 0, strikes: [
-            { at: 0.58, pct: k(60, 110), reach: range.w / 2, h: 140, around: true, targets: 10, knock: 140, stun: kf(0.5, 1), provoke: kf(3, 5), fx: 'bwhit', burst: 'bwclapbig', burstAt: 0, burstDur: 0.75, big: true, stop: 0.09, shake: 5, gauge: 8,
-              grant: { id: 'thunderclap', duration: k(20, 40), buff: { dmgCut: kf(0.06, 0.18) }, range } },
-          ] }],
-          tempest: [{ move: 'tpclap', dur: 0.7, step: 0, strikes: [
-          { at: 0.46, pct: k(60, 110), reach: range.w / 2, h: 140, around: true, targets: 10, knock: 140, stun: kf(0.5, 1), provoke: kf(2, 4), fx: 'tphit', burst: 'tpclapbig', burstAt: 0, burstDur: 0.7, big: true, stop: 0.08, shake: 4, gauge: 6,
-            grant: { id: 'thunderclap', duration: k(20, 40), buff: { dmgCut: kf(0.06, 0.18) }, range } },
-        ] }] },
-      };
-    },
-  }),
-  staticguard: skill({
-    pathNames: { stormwall: 'Iron Cloud', tempest: 'Afterburn' },
-    id: 'staticguard', name: 'Static Guard', job: 'warrior', type: 'buff', fx: null, icon: 'staticguard', school: 'thunder', maxLevel: 10,
-    desc: 'Plant your feet wide behind your weapon and let the storm cover you: a crackling shell of static wraps you, you take much less from every hit, nothing knocks you back, and whatever hits you is shocked and dazed. A wait before the next (30 seconds).',
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      const kf = (a, b) => lerpf(a, b, lv, m);
-      return {
-        mp: k(10, 18), pct: 0, hits: 0, targets: 0, cooldown: 30, aimGain: 15,
-        combo: [{ move: 'tgguard', dur: 0.75, step: 0, strikes: [
-          { at: 0.5, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'tgguardshell', burstAt: 0, burstDur: k(6, 10), follow: true,
-            grant: { id: 'staticguard', duration: k(6, 10), buff: { dmgCut: kf(0.2, 0.4), wdef: lerp(10, 50, lv, m) }, range: { w: 0, h: 0 } } },
-        ] }],
-        // Afterburn: a blur of red speed wraps him; he takes the edge off every hit.
-        paths: {
-          stormwall: [{ move: 'bwguard', dur: 0.8, step: 0, strikes: [
-            { at: 0.52, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'bwguardshell', burstAt: 0, burstDur: k(6, 10), follow: true,
-              grant: { id: 'staticguard', duration: k(6, 10), buff: { dmgCut: kf(0.2, 0.4), wdef: lerp(10, 50, lv, m) }, range: { w: 0, h: 0 } } },
-          ] }],
-          tempest: [{ move: 'tpguard', dur: 0.6, step: 0, strikes: [
-          { at: 0.45, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'tpguardshell', burstAt: 0, burstDur: k(6, 10), follow: true,
-            grant: { id: 'staticguard', duration: k(6, 10), buff: { dmgCut: kf(0.2, 0.4), wdef: lerp(10, 50, lv, m) }, range: { w: 0, h: 0 } } },
-        ] }] },
-      };
-    },
-  }),
-  stormsteel: skill({
-    id: 'stormsteel', name: 'Storm Steel', job: 'warrior', type: 'passive', grows: true, fx: null, icon: 'stormsteel',
-    desc: 'The storm runs down your arm into the weapon: steadier, harder blows with every blade, axe and spear.',
-    at: (lv, m) => ({ passive: { mastery: lerpf(0.1, 0.4, lv, m), watk: lerp(2, 20, lv, m) } }),
-  }),
-  stormbody: skill({
-    id: 'stormbody', name: 'Storm Body', job: 'warrior', type: 'passive', grows: true, fx: null, icon: 'stormbody',
-    desc: 'Toughened by the storm you carry: more max HP and harder armour.',
-    at: (lv, m) => ({ passive: { maxHpPct: lerpf(0.03, 0.2, lv, m), wdef: lerp(3, 30, lv, m) } }),
-  }),
-  // ---------- Tempest (the Thunderguard's damage path: red lightning, speed itself) ----------
-  // docs/design/tempest.md. His hits build Velocity (world/melee.js): the fuller it runs the faster he
-  // swings, red afterimages of him striking again behind every blow; full (Lightspeed), every
-  // finisher blinks him through the pack and Red Thunder is ready. He plays the Thunderguard's skills
-  // his own way (their `paths`), and these are his.
-  flashstep: skill({
-    id: 'flashstep', anim: 'tpstep', name: 'Flash Step', job: 'tempest', type: 'attack', fx: null, icon: 'flashstep', school: 'redstorm', maxLevel: 10, movement: true,
-    desc: 'Crouch a hair and be gone: you flash forward in a red bolt, cutting everything you pass through, and come out of it already turning. Nothing touches you on the way.',
-    weapons: ['sword', 'axe', 'spear'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      return {
-        mp: k(8, 5), pct: k(110, 190), hits: 1, targets: 6,
-        combo: [{ move: 'tpstep', dur: 0.36, step: k(130, 190), carry: 0.85, guard: 0.45, strikes: [{ at: 0.42, fx: 'tphit', pct: k(110, 190), reach: 60, h: 64, around: true, targets: 6, knock: 120, burst: 'tprush', burstAt: -2.6, burstDur: 0.4, big: true, stop: 0.04, shake: 1 }] }],
-      };
-    },
-  }),
-  thousandcuts: skill({
-    id: 'thousandcuts', anim: 'tpthousand', name: 'Thousand Cuts', job: 'tempest', type: 'attack', fx: null, icon: 'thousandcuts', school: 'redstorm', maxLevel: 20,
-    desc: 'Lean in and let the blade go faster than the eye can follow: a blur of a dozen red streaks tears through everything in front of you in a second, and the last one is huge.',
-    weapons: ['sword', 'axe', 'spear'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      const cut = (at) => ({ at, fx: 'tphit', pct: k(22, 38), reach: 96, h: 70, targets: 5, knock: 6, gauge: 2 });
-      return {
-        mp: k(14, 26), pct: k(22, 38), hits: 12, targets: 5, cooldown: 5,
-        combo: [{ move: 'tpthousand', dur: 1.05, step: 4, strikes: [
-          { ...cut(0.12), burst: 'tpcuts', burstAt: 0.5, burstDur: 0.85 },
-          ...[0.18, 0.24, 0.3, 0.36, 0.42, 0.48, 0.54, 0.6, 0.66, 0.72].map(cut),
-          { at: 0.84, fx: 'tphit', pct: k(150, 250), reach: 110, h: 80, targets: 5, knock: 260, launch: 160, arc: [-130, 260], thick: 15, big: true, stop: 0.1, shake: 4 },
-        ] }],
-      };
-    },
-  }),
-  crimsonarc: skill({
-    id: 'crimsonarc', anim: 'tparc', name: 'Crimson Arc', job: 'tempest', type: 'attack', fx: null, icon: 'crimsonarc', school: 'redstorm', maxLevel: 20,
-    desc: 'Whip the blade round in a wide flat arc and fling a crescent of red lightning down the line, then whip it back the other way and fling a second after it.',
-    weapons: ['sword', 'axe', 'spear'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      const arc = (at, oy) => ({ at, shot: 'tpwave', burst: 'tphit', pct: k(110, 190), range: 400, h: 100, targets: 6, pierce: true, knock: 120, speed: 820, oy, big: true, stop: 0.04, shake: 1 });
-      return {
-        mp: k(12, 22), pct: k(110, 190), hits: 2, targets: 6,
-        combo: [{ move: 'tparc', dur: 0.7, step: 8, strikes: [arc(0.3, -6), arc(0.62, 6)] }],
-      };
-    },
-  }),
-  afterimage: skill({
-    id: 'afterimage', anim: 'tpafter', name: 'Afterimage', job: 'tempest', type: 'buff', fx: null, icon: 'afterimage', school: 'redstorm', maxLevel: 10,
-    desc: 'Flick the blade and blur: for a while a red afterimage of you strikes again behind every swing from the very first blow, and harder than it does on its own. A wait before the next (45 seconds).',
-    weapons: ['sword', 'axe', 'spear'],
-    at: (lv, m) => {
-      const kf = (a, b) => lerpf(a, b, lv, m);
-      return {
-        mp: lerp(16, 28, lv, m), pct: 0, hits: 0, targets: 0, cooldown: 45,
-        combo: [{ move: 'tpafter', dur: 0.6, step: 0, strikes: [{ at: 0.5, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'tpflashburst', burstAt: 0, burstDur: 0.5,
-          grant: { id: 'afterimage', duration: lerp(15, 30, lv, m), buff: { echo: kf(0.6, 0.85), attackSpeed: kf(0.04, 0.1) }, range: { w: 0, h: 0 } } }] }],
-      };
-    },
-  }),
-  stormblade: skill({
-    id: 'stormblade', name: 'Storm Blade', job: 'tempest', type: 'passive', grows: true, fx: null, icon: 'stormblade',
-    desc: 'The lightning is in your arm now: faster, harder blows, and more of them land as critical hits.',
-    at: (lv, m) => ({ passive: { mastery: lerpf(0.15, 0.4, lv, m), critRate: lerpf(0.04, 0.14, lv, m), attackSpeed: lerpf(0.02, 0.08, lv, m) } }),
-  }),
-  redthunder: skill({
-    id: 'redthunder', anim: 'tpredthunder', dmg: 1.4, name: 'Red Thunder', job: 'tempest', type: 'attack', fx: null, icon: 'redthunder', school: 'redstorm', maxLevel: 10, fullGauge: true,
-    desc: 'Finisher: needs a full Velocity, and spends it. Draw the blade back and vanish: you blink from monster to monster across the field, striking each, the air filling with red streaks where you have been, then appear in the middle of them as a red bolt falls on them all.',
-    weapons: ['sword', 'axe', 'spear'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      const blink = (at) => ({ at, fx: 'tphit', pct: k(80, 130), reach: 280, h: 90, targets: 6, pierce: true, knock: 40, blink: 280, stop: 0.03, shake: 1, gauge: 0 });
-      return {
-        mp: k(30, 50), pct: k(80, 130), hits: 6, targets: 10,
-        combo: [{ move: 'tpredthunder', dur: 1.6, step: 0, finisher: true, guard: 1.5, strikes: [
-          blink(0.24), blink(0.34), blink(0.44), blink(0.54), blink(0.64),
-          { at: 0.84, fx: 'tphit', pct: k(320, 520), reach: 200, h: 160, around: true, targets: 12, knock: 300, launch: 380, burst: 'tpboltbig', burstAt: 0, burstDur: 0.75, big: true, stop: 0.14, shake: 7, gauge: 0 },
-        ] }],
-      };
-    },
-  }),
-
-  // ---------- Stormwall (the Thunderguard's tank path: the storm as a fortress) ----------
-  // docs/design/stormwall.md. The tank. The hits he takes build Thunderhead (world/melee.js): the
-  // fuller it runs the less he takes; from half, its cloud answers whatever hits him or his party with
-  // a bolt; full (Eye of the Storm), every monster near him is held to him and Fortress is ready. He
-  // plays the Thunderguard's skills his own way (their `paths`), and these are his.
-  lightningcage: skill({
-    id: 'lightningcage', anim: 'bwcagecast', name: 'Lightning Cage', job: 'stormwall', type: 'attack', fx: null, icon: 'lightningcage', school: 'indigo', maxLevel: 20,
-    desc: 'Drive your weapon into the floor and throw your arm up: pillars of lightning snap up in a ring round you, every monster inside is dragged in to you, dazed, and turns on you. A wait before the next (12 seconds).',
-    weapons: ['sword', 'axe', 'spear'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      const kf = (a, b) => lerpf(a, b, lv, m);
-      return {
-        mp: k(14, 24), pct: k(90, 160), hits: 2, targets: 10, cooldown: 12,
-        combo: [{ move: 'bwcagecast', dur: 0.9, step: 0, strikes: [
-          { at: 0.42, fx: 'bwhit', pct: k(40, 70), reach: 200, h: 120, around: true, targets: 10, knock: 0, pull: 320, provoke: kf(3, 5), burst: 'bwcagebig', burstAt: 0, burstDur: 1, stop: 0.04, shake: 2 },
-          { at: 0.72, fx: 'bwhit', pct: k(90, 160), reach: 140, h: 120, around: true, targets: 10, knock: 60, stun: kf(1, 1.8), provoke: kf(3, 5), big: true, stop: 0.08, shake: 3 },
-        ] }],
-      };
-    },
-  }),
-  stormbarrier: skill({
-    id: 'stormbarrier', anim: 'bwbarrier', name: 'Storm Wall', job: 'stormwall', type: 'buff', fx: null, icon: 'stormbarrier', school: 'indigo', party: true, maxLevel: 10,
-    desc: 'Plant your feet and sweep your weapon across in front of you: a wall of rain and lightning bursts up before you and the party, and while it stands everyone behind it takes much less from every hit. A wait before the next (30 seconds).',
-    weapons: ['sword', 'axe', 'spear'],
-    at: (lv, m) => {
-      const kf = (a, b) => lerpf(a, b, lv, m);
-      const range = { w: 560, h: 220, around: true };
-      return {
-        mp: lerp(18, 30, lv, m), pct: 0, hits: 0, targets: 0, range, cooldown: 30, aimGain: 15,
-        combo: [{ move: 'bwbarrier', dur: 0.8, step: 0, strikes: [{ at: 0.5, pct: 0, reach: 70, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'bwwallbig', burstAt: 0.9, burstDur: 1.2,
-          grant: { id: 'stormbarrier', duration: lerp(10, 16, lv, m), buff: { dmgCut: kf(0.15, 0.3) }, range } }] }],
-      };
-    },
-  }),
-  magnetize: skill({
-    id: 'magnetize', anim: 'bwmagnet', name: 'Magnetize', job: 'stormwall', type: 'attack', fx: null, icon: 'magnetize', school: 'indigo', maxLevel: 20,
-    desc: 'Point your weapon at a group far out ahead of you and haul it back: field lines lock onto them and drag every one of them to your feet, where they turn on you. A short wait before the next (8 seconds).',
-    weapons: ['sword', 'axe', 'spear'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      const kf = (a, b) => lerpf(a, b, lv, m);
-      return {
-        mp: k(10, 18), pct: k(70, 120), hits: 1, targets: 8, cooldown: 8,
-        combo: [{ move: 'bwmagnet', dur: 0.8, step: 0, strikes: [{ at: 0.55, fx: 'bwhit', pct: k(70, 120), reach: 300, h: 110, targets: 8, knock: 0, pull: 480, provoke: kf(3, 5), burst: 'bwfieldbig', burstAt: 0, burstDur: 0.6, big: true, stop: 0.05, shake: 2 }] }],
-      };
-    },
-  }),
-  overcast: skill({
-    id: 'overcast', anim: 'bwovercast', name: 'Overcast', job: 'stormwall', type: 'buff', fx: null, icon: 'overcast', school: 'indigo', party: true, maxLevel: 10,
-    desc: 'Raise your weapon to the sky: the thundercloud spreads out over you and the party, and a shield of it settles on everyone, soaking up the next blows until it is gone. A wait before the next (35 seconds).',
-    weapons: ['sword', 'axe', 'spear'],
-    at: (lv, m) => {
-      const kf = (a, b) => lerpf(a, b, lv, m);
-      const range = { w: 560, h: 220, around: true };
-      return {
-        mp: lerp(20, 34, lv, m), pct: 0, hits: 0, targets: 0, range, cooldown: 35, aimGain: 15,
-        combo: [{ move: 'bwovercast', dur: 0.85, step: 0, strikes: [{ at: 0.55, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'bwovercastfx', burstAt: 0, burstDur: 1.6, follow: true,
-          grant: { id: 'overcast', duration: 15, buff: { barrier: kf(0.12, 0.26) }, range } }] }],
-      };
-    },
-  }),
-  bedrock: skill({
-    id: 'bedrock', name: 'Bedrock', job: 'stormwall', type: 'passive', grows: true, fx: null, icon: 'bedrock',
-    desc: 'Rooted like a mountain under the storm: more max HP, harder armour, and less from every hit.',
-    at: (lv, m) => ({ passive: { maxHpPct: lerpf(0.06, 0.3, lv, m), wdef: lerp(6, 45, lv, m), mdef: lerp(4, 30, lv, m) } }),
-  }),
-  fortress: skill({
-    id: 'fortress', anim: 'bwfortress', dmg: 1.1, name: 'Fortress', job: 'stormwall', type: 'attack', fx: null, icon: 'fortress', school: 'indigo', maxLevel: 10, fullGauge: true, party: true,
-    desc: 'Finisher: needs a full Thunderhead, and spends it. Raise your weapon and call the whole storm down: a thunderhead spreads over the fight, a ring of lightning pillars locks round you and the party, every monster inside is dragged in, taunted and struck by bolt after bolt, and a shield of storm settles on everyone.',
-    weapons: ['sword', 'axe', 'spear'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      const kf = (a, b) => lerpf(a, b, lv, m);
-      const range = { w: 600, h: 240, around: true };
-      const bolt = (at, burstAt) => ({ at, fx: 'bwhit', pct: k(80, 130), reach: 260, h: 160, around: true, targets: 12, knock: 40, stun: 0.3, burst: 'bwboltdown', burstAt, burstDur: 0.6, stop: 0.04, shake: 2, gauge: 0 });
-      return {
-        mp: k(30, 50), pct: k(80, 130), hits: 5, targets: 12,
-        combo: [{ move: 'bwfortress', dur: 1.7, step: 0, finisher: true, guard: 1.6, strikes: [
-          { at: 0.08, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'bwstormcloud', burstAt: 0, burstDur: 1.4, follow: true },
-          { at: 0.42, fx: 'bwhit', pct: k(60, 100), reach: 280, h: 160, around: true, targets: 12, knock: 0, pull: 300, provoke: 6, burst: 'bwcagebig', burstAt: 0, burstDur: 1.2, gauge: 0,
-            grant: { id: 'fortress', duration: 12, buff: { barrier: kf(0.2, 0.35), dmgCut: kf(0.1, 0.2) }, range } },
-          bolt(0.56, 0.5), bolt(0.66, -0.5), bolt(0.76, 0.2),
-          { at: 0.88, fx: 'bwhit', pct: k(260, 420), reach: 220, h: 160, around: true, targets: 12, knock: 260, launch: 300, provoke: 6, burst: 'bwclapbig', burstAt: 0, burstDur: 0.75, big: true, stop: 0.14, shake: 7, gauge: 0 },
-        ] }],
-      };
-    },
+  // Leap Slam, her big hop (the player picked it; then: the arrow keys steer it, the landing pops
+  // them all up, a cannonball pose). world/leap.js; its clock data/leap.js.
+  leapslam: skill({
+    id: 'leapslam', name: 'Leap Slam', job: 'warrior', type: 'attack', fx: null, icon: 'leapslam', maxLevel: 10, movement: true,
+    desc: 'Crouch and spring into an enormous leap, curl up into a cannonball and come down blade-first: everything around where you land is popped up into the air. Hold Up to leap high (up onto a ledge), forward to leap far, neither for a middle arc; the arrows nudge you a little in the air.',
+    at: (lv, m) => ({ mp: lerp(8, 14, lv, m), pct: lerp(160, 260, lv, m), radius: lerp(70, 95, lv, m), hits: 1, targets: 8, cooldown: 8 }),
   }),
 
   // ---------- Tide Mage (sea teal and foam: curling waves, bubbles, spray, ripples) ----------
@@ -1332,9 +1117,7 @@ export const SKILLS = {
 // The move each skill plays (see render/moves.js), chosen to fit the skill and its job.
 const MOVES_BY_SKILL = {
   pebble: 'pebbleflick', quickstep: 'qstep',
-  lightningcage: 'bwcagecast', stormbarrier: 'bwbarrier', magnetize: 'bwmagnet', overcast: 'bwovercast', fortress: 'bwfortress',
-  flashstep: 'tpstep', thousandcuts: 'tpthousand', crimsonarc: 'tparc', afterimage: 'tpafter', redthunder: 'tpredthunder',
-  wrrush: 'wrrush', wrrising: 'wrrising', wrwhirl: 'wrgale', wrwave: 'wrwave', wrcrash: 'wrcrash', wrcrescent: 'wrcrescent', wrpetal: 'wrpetal', wrbreaker: 'wrbreaker', wrcomet: 'wrcomet', thunderclap: 'tgthunderclap', staticguard: 'tgguard',
+  wrsteel: 'wrsteel', wrlunge: 'wrlunge', wrskylark: 'wrskylark', wrhook: 'wrhook', whirligig: 'wrwhirl2', bullrush: 'wrbull', earthsplitter: 'wrsplit', battleshout: 'wrshout', swordboomerang: 'wrthrow', leapslam: 'wrleap',
   gmsmite: 'castup', gmhaste: 'cheer',
 };
 for (const [id, move] of Object.entries(MOVES_BY_SKILL)) SKILLS[id].anim = move;

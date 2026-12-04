@@ -78,12 +78,16 @@ export function stepAnim(a, body, dt) {
   }
   if (body.rope) a.climb = body.y;
 
-  // Landing and take-off show in the pose (the knees give, the legs tuck), never by squashing or
-  // stretching the figure: the player's standing rule is that the character keeps its shape.
+  // Landing and take-off show in the pose (the knees give, the legs tuck), and on guard in a
+  // squash and its bounce too (render/hero.js LAND_WOBBLE; the old keep-its-shape rule was retired by
+  // the player 2026-12-03): `landT` how long since she touched down, `landA` how hard (0.5-1).
   if (!a.wasGround && body.onGround && !body.rope && a.prevVy > 120) {
     a.land = Math.min(0.16, 0.08 + a.prevVy / 6000);
+    a.landT = 0;
+    a.landA = Math.min(1, 0.5 + a.prevVy / 1800);
     a.events.push('land');
   }
+  if (a.landT != null) a.landT += dt;
   if (a.wasGround && !body.onGround && body.vy < -100 && !body.rope) {
     a.rise = 0.12;
     a.events.push('jump');

@@ -229,6 +229,8 @@ const BLEND = 0.07;
 // How long the hero takes to ease back to standing after a move ends (research/combat.md 22: a move
 // that snaps straight to idle is where combat feels choppiest; 150-200 ms reads as recovering).
 const SETTLE = 0.17;
+// (Quicker walking or in the air, where her legs are wanted for the walk or the jump.)
+const SETTLE_MOVING = 0.1;
 
 
 // How far through its drawing a move is. A move with end lag (`lag`, the Warrior's kit) plays at
@@ -256,9 +258,14 @@ export function playerPose(world) {
   const life = lifePose(world);
   if (life) return life;
   const last = world.lastPose;
-  const settle = SETTLE;
-  if (!world.pose && last && b.onGround && !b.rope && Math.abs(b.vx) <= 8 && world.now - last.endedAt < settle && MOVES[last.kind]) {
-    return { pose: last.kind, progress: last.progress ?? 1, dur: last.dur, settle: (world.now - last.endedAt) / settle, ready: true, hit: last.hit, last: last.last, fin: last.fin, home: last.home };
+  // (Walked or jumped out of a move, she settles too, quicker: only standing still did before, and
+  // a move walked or jumped out of snapped straight to the walk or the jump, a 10-15 px jump of her
+  // body in one frame and back. 2026-12-04, the player: "the teleport issue it's still there in
+  // some skills"; tools/popcheck.mjs.)
+  const moving = !b.onGround || Math.abs(b.vx) > 8;
+  const settle = moving ? SETTLE_MOVING : SETTLE;
+  if (!world.pose && last && !b.rope && world.now - last.endedAt < settle && MOVES[last.kind]) {
+    return { pose: last.kind, progress: last.progress ?? 1, dur: last.dur, settle: (world.now - last.endedAt) / settle, ready: true, hit: last.hit, last: last.last, fin: last.fin, home: last.home, aloft: !b.onGround, room: lungeRoom(world) };
   }
   const blend = BLEND;
   // (`aloft`: nothing under her feet, so the drawing doesn't keep the weapon above a floor that isn't there.)
@@ -740,7 +747,8 @@ export function drawWorld(ctx, world, viewCam, time) {
   if (world.bots) botLifeBeats(feel.fx, world, [...botsIn(world.bots, world.map.id), ...bodiedIn(world.bots, world.map.id)].filter((x) => x.life && Math.abs((x.body?.x ?? x.x) - viewCam.x - VIEW_W / 2) < VIEW_W), time);
   updateParticles(feel.fx, dt, world, viewCam, VIEW_W, VIEW_H);
   // Screen shake (and a cutscene's quake, updateCamera's `quake`).
-  const [sx, sy] = shakeOffset(feel.fx, time);
+  // (Never in a duel, 2026-12-04, the player: "no screen shake slowdown or darkening the screen".)
+  const [sx, sy] = world.duel ? [0, 0] : shakeOffset(feel.fx, time);
   const ox = sx + (viewCam.quake?.[0] ?? 0);
   const oy = sy + (viewCam.quake?.[1] ?? 0);
   // The camera sits on whole screen pixels: between them, every thin line (grass blades, the
@@ -970,7 +978,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // (Hidden in her own smoke through Grand Illusion, between vanishing and coming back for her bow.)
   // (And through a stage vanish, the Trickster's Vanishing Act, from one puff of smoke to the next.)
   const hidden = (world.illusion && world.now > world.illusion.since + 0.25 && world.now < world.illusion.until - 0.2) || (world.vanish && world.now > world.vanish.since && world.now < world.vanish.until);
-  const heroState = { ...p, time, facing: b.facing, hurt: world.invuln > 0.6 && !world.pose, alpha: world.dead ? 0.5 : hidden ? 0 : blink ? 0.45 : 1, job: world.char.job, ready, low, urgent: true };
+  const heroState = { ...p, noWeapon: Boolean(world.boomer?.away), time, facing: b.facing, hurt: world.invuln > 0.6 && !world.pose, alpha: world.dead ? 0.5 : hidden ? 0 : blink ? 0.45 : 1, job: world.char.job, ready, low, urgent: true };
   // At her life skills: the find held up in her hand, and where the rod's tip is for the line.
   if (LIFE_POSES.has(p.pose)) {
     heroState.onHands = holdFind(lifeFind(world));

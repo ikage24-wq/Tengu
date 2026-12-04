@@ -84,7 +84,8 @@ export function skillsWindow(ui, state, world) {
   if (hover(ui, win.x + W - 54, win.y + 24, 46, 17)) tooltip(ui, [{ text: 'Skill Points', bold: true }, { text: 'Each level up gives you more. Spend them with the + buttons.', size: 8, color: COLORS.muted }]);
 
   // (The stat-only skills grow by themselves, and a replaced one is gone: neither is listed.)
-  const all = Object.values(SKILLS).filter((s) => s.job === job && !s.grows && !replaced(char, s.id));
+  // (Not the duel's specials: they're the duel test bed's, world/melee.js SPECIALS, 2026-12-04.)
+  const all = Object.values(SKILLS).filter((s) => s.job === job && !s.grows && !s.special && !replaced(char, s.id));
   if (!all.some((s) => s.id === win.pick)) win.pick = all[0]?.id ?? null;
 
   // ---- The list ----

@@ -24,7 +24,7 @@
 // `burstAt` how far out along the reach (0 = on you).
 // Pressing again while a step plays carries on to the next one; wait too long and it starts over.
 
-import { stringScale, countString, staleScale, noteMove } from './brawl.js';
+import { stringScale, countString, staleScale, noteMove, duelStale } from './brawl.js';
 import { HITBOXES } from './hitboxes.js';
 import { thrownStars } from '../core/items.js';
 import { physicalRange, magicRange, rollHit, accuracy, hitChance } from '../core/formulas.js';
@@ -42,6 +42,13 @@ import { launchWisp } from './foxwheel.js';
 import { GRAVITY, groundAt, JUMP_SPEED } from './physics.js';
 import { yank } from './mobs.js';
 import { provoke, healMembers, groupOf, isUp, hpOf, maxHpOf, giveBuff, reviveMember } from './dungeon.js';
+
+// Basic attacks in a duel hit this much harder (2026-12-04, the player: "basic attacks should
+// probably do more dmg since they encourage combos"); the string's own scaling (world/brawl.js
+// SCALE) still eases a long one off.
+// How long Z must be down before the blows it repeats stop stepping her forward (a tap still steps).
+export const HOLD_PLANT = 0.15;
+export const DUEL_BASIC = 1.33;
 
 // The longest freeze a blow gets; anything heavier turns the rest into slow motion.
 export const MAX_STOP = 0.1;
@@ -847,7 +854,14 @@ export function warriorCancelOK(world) {
 // walk, jump or dodge away a beat later (FREE) even off a whiff; only her next attack waits out the
 // end lag. Off a blow that landed, at once.)
 export const FREE = 0.08;
+// (Less lock in a duel, 2026-12-04, the player: "i want as little animation lock as possible for a
+// human player": a missed move can be walked, jumped or dodged out of sooner, and a string's big
+// last blow ends with half its beat. What a miss costs is still there, only shorter.)
+export const DUEL_LOCK = { free: 0.03, after: 0.5 };
 export function wrCommitted(world, what) {
+  // (A duel grab is a commitment too: its reach and a missed one's lag can't be jumped, dodged or
+  // walked out of. A human could jump out two frames into it, so a miss cost nothing, 2026-12-04.)
+  if (world.duel && (world.grab?.phase === 'reach' || world.now < (world.grabLagUntil ?? -9))) return true;
   if (!world.wrStep || !world.pose || world.now >= (world.basicReadyAt ?? -9)) return false;
   if (world.recoverAt == null) return false;
   const landed = world.confirmStep === world.stepSerial;
@@ -855,7 +869,7 @@ export function wrCommitted(world, what) {
   // moment it connects, as the fighting games' launchers do (the player's pick, 2026-12-03).)
   if (what === 'jump' && world.launchedStep === world.stepSerial) return false;
   if (what === 'dodge') return world.now < world.recoverAt;
-  return world.now < world.recoverAt + (landed ? 0 : FREE);
+  return world.now < world.recoverAt + (landed ? 0 : world.duel ? DUEL_LOCK.free : FREE);
 }
 
 // The Warrior's attack press: the move the direction held picks (above).
@@ -879,11 +893,18 @@ function warriorMove(world) {
     world.combo = -1;
   }
   playStep(world, pick.step, 100, pick.key);
+  // Z held down (not a fresh press): she stays planted where she stands, the string's steps and
+  // darts left out, the player's pick 2026-12-04. (Not in the duel: its combos were timed on them.)
+  if (!air && !world.duel && body.onGround && world.basicHeld && world.now - (world.zDownAt ?? world.now) >= HOLD_PLANT) {
+    world.lunge = null;
+    world.owed = 0;
+  }
+  smoothStep(world);
   world.wrStep = true;
   world.moveAt = world.now;
   // (The whole move (its recovery is in its frames), then any end lag of its own, before a fresh
   // press: a whiff plays out in full. Her own chain's next blow can come from its `link` frame.)
-  const after = pick.step.after ?? 0;
+  const after = (pick.step.after ?? 0) * (world.duel ? DUEL_LOCK.after : 1);
   // (A hair early (TICK_SLACK): worked out in fractions of a second, a time due on a frame can come
   // out a millionth past it, and the move it frees for then came a whole frame late.)
   world.basicReadyAt = world.now + world.pose.dur + after - TICK_SLACK;
@@ -927,7 +948,7 @@ const STORM_COMMANDS = {
   dash: { move: 'wrslide', dur: 40 / 54, step: 96, carry: 0.6, guard: 0.2, after: 0.12, strikes: [{ at: (9 - 1) / 40, pct: 90, reach: 90, h: 56, targets: 3, knock: 120, launch: 360, arc: [120, -170], thick: 11, fx: 'wrhitbig', big: true, stop: 0.06, shake: 2 }] },
 };
 // (Every Warrior blow, for the checks that her effects and hit boxes follow the blade: tests/anim.test.js.)
-export const WR_KIT = () => ({ ...WR_MOVES, jab: undefined, ...Object.fromEntries(WR_MOVES.jab.map((st, i) => [`jab${i}`, st])), dair: STORM_COMMANDS.airDown, dash: STORM_COMMANDS.dash, ...WR_SKILLS, wrcrashair: WR_CRASH_AIR, wrpetalcut: WR_PETAL_CUT });
+export const WR_KIT = () => ({ ...WR_MOVES, jab: undefined, ...Object.fromEntries(WR_MOVES.jab.map((st, i) => [`jab${i}`, st])), dair: STORM_COMMANDS.airDown, dash: STORM_COMMANDS.dash, ...WR_SKILLS, wrcrashair: WR_CRASH_AIR, wrpetalcut: WR_PETAL_CUT, wrhookair: WR_HOOK_AIR });
 
 // ---------- The Warrior's skills (2026-12-03) ----------
 // The player: "now do the skills, so they flow into combos", and picked each part: the combo
@@ -940,6 +961,11 @@ export const WR_SKILL_FRAMES = {
   wrrush: [12, 40, 26], wrrising: [8, 44, 22], wrwhirl: [9, 52, 36, [17, 25]], wrwave: [12, 40, 24], wrcrash: [20, 48, 34],
   // (The second four, the player's picks 2026-12-03: "Build 1, 2, 3 and 5".)
   wrcrescent: [8, 42, 26], wrpetal: [5, 48, 36], wrbreaker: [27, 58, 42], wrcomet: [7, 34, 22, [12]],
+  // (The specials, Smash style, 2026-12-04: one key and a direction. `link` here is only from when a
+  // special that landed lets her act again, starting fresh: a special never picks a string back up.
+  // (Skylark and Reel Cut, the up and down specials remade from scratch 2026-12-04: short, so
+  // a human is never stuck long in them.)
+  wrsteel: [16, 50, 44], wrlunge: [11, 42, 40], wrskylark: [5, 38, 24, [15]], wrhook: [10, 38, 26], wrhookair: [9, 34, 22],
 };
 // Petal Flip's stance (frames): how long all of it, and the frames it catches a blow in.
 export const PETAL_STANCE = { total: 46, catch: [3, 22] };
@@ -1002,7 +1028,55 @@ export const WR_SKILLS = {
   wrcomet: sk('wrcomet', 'wrcomet', { step: 160, swing: true, carry: 0.5, comet: 560, airOnly: true, lag: 11 / 60, missLag: 26 / 60 },
     { pct: 55, reach: 82, h: 96, dy: 26, targets: 3, knock: 30, hs: 30, spike: true, arc: [60, 140], thick: 12, fx: 'wrhit', stop: 0.04, shake: 1 },
     { pct: 55, reach: 82, h: 96, dy: 26, targets: 3, knock: 40, hs: 32, spike: true, fx: 'wrhitbig', stop: 0.06, shake: 2 }),
+  // ---- The specials (2026-12-04, the player: "Skills right now are badly made, need to remake them
+  // from scratch, how smash skills are made is better"). One Special key and the arrow held, four
+  // moves with one job each; no MP, no cooldowns, no once a combo: what they cost is the commitment,
+  // a long end on a whiff. Neutral, side and down once per jump; up leaves her spent till she lands. ----
+  // Steel Wave (neutral): a big flat swing that sends one crescent of steel along the floor. Slow to
+  // come out, one out at a time; in the air she hangs a beat as she throws it.
+  wrsteel: sk('wrsteel', 'wrsteel', { step: 4, special: true, hang: true }, { shot: 'wrsteel', ground: true, pct: 60, range: 300, h: 36, hLate: 22, speed: 460, targets: 3, knock: 210, hs: 30, burst: 'wrhit', stop: 0.04, shake: 1 }),
+  // Lunge (side): bursts forward low and finishes in a rising draw-cut that pops them up a little for
+  // a follow-up. Back held as it's pressed turns her round first (world/world.js). In the air it
+  // carries her across, held up as she goes.
+  wrlunge: sk('wrlunge', 'wrlunge', { step: 150, carry: 10 / 42, swing: true, special: true, hang: true }, { pct: 55, reach: 76, h: 64, targets: 3, knock: 150, launch: 260, hs: 32, arc: [150, -170], thick: 12, fx: 'wrhitbig', big: true, stop: 0.06, shake: 2 }),
+  // Skylark (up, 2026-12-04, remade from scratch; the player: "remake rising arc riposte to
+  // actually fit this and the game"): untouchable for its first frames, she whips the blade up from
+  // low behind her and springs off it into a forward somersault, the blade tracing one big circle:
+  // its upswing catches them on the floor and carries them up with her (`ride`), the top of the
+  // flip launches them up and ahead. It takes her up onto a ledge too, out of her guard
+  // (world/guard.js) or the air (`riseAir`). Landed, she's free in the air to chase them (a
+  // combo's way to finish high); missed, she's spent, only drifting till she lands (`spent`), and
+  // lands in a long crouch (SPECIAL_FALL).
+  wrskylark: sk('wrskylark', 'wrskylark', { step: 34, carry: 0.6, rise: 600, riseAt: 4 / 60, riseAir: true, guard: 6 / 60, untouchable: true, special: true, spent: true },
+    { pct: 32, reach: 70, h: 100, dy: -20, targets: 3, knock: 20, launch: 620, ride: 40, hs: 20, arc: [150, -190], thick: 11, fx: 'wrhit' },
+    // (The top of the flip: the blade's circle all round her, `circle`, not fitted to one blade pose.)
+    { around: true, circle: true, pct: 58, reach: 66, h: 120, dy: -36, targets: 3, knock: 150, launch: 720, hs: 34, fx: 'wrhitbig', big: true, stop: 0.07, shake: 2 }),
+  // Reel Cut (down, 2026-12-04, from scratch; first drawn as a stab into the floor, but the player
+  // wants no ground smash and no spin): she drops into a deep low reach, hooks the blade behind
+  // their ankles and yanks it back toward her, tipping them flat on their back and sliding them in
+  // to her feet (`down` negative: the knockdown's slide runs back toward her, world/world.js). A low (LOWS): guarded crouching, or jumped. A combo's way to finish with them lying
+  // right in front of her (the get-up is hers to read); Lunge sends them far instead.
+  wrhook: sk('wrhook', 'wrhook', { step: 10, special: true },
+    { pct: 95, reach: 96, h: 36, dy: 6, targets: 3, knock: 0, down: -26, hs: 30, arc: [70, 60], thick: 11, fx: 'wrhitbig', big: true, stop: 0.07, shake: 2 }),
 };
+// Reel Cut in the air: she hangs a beat, hauls the blade over her head and chops it straight
+// down in front of her, driving whoever's under it into the floor (`spike`), flat.
+export const WR_HOOK_AIR = sk('wrhookair', 'wrhookair', { special: true, hang: true },
+  { pct: 80, reach: 74, h: 90, dy: 10, targets: 3, knock: 40, spike: true, hs: 30, arc: [-110, 200], thick: 13, fx: 'wrhitbig', big: true, stop: 0.07, shake: 2 });
+// The Special key's four, by the arrow held as it's pressed (up and down before a side, as a stick's
+// angle picks in Smash).
+export const SPECIALS = { neutral: 'wrsteel', side: 'wrlunge', up: 'wrskylark', down: 'wrhook' };
+export const isSpecial = (id) => Boolean(id && WR_SKILLS[id]?.special);
+export function specialOf(intent) {
+  if (intent.up && !intent.down) return SPECIALS.up;
+  if (intent.down && !intent.up) return SPECIALS.down;
+  if (intent.left !== intent.right) return SPECIALS.side;
+  return SPECIALS.neutral;
+}
+// Spent after a missed Skylark: how long she crouches where she lands, if it hit or if it missed.
+export const SPECIAL_FALL = { hit: 8 / 60, miss: 22 / 60 };
+// The counter stances and their answers: the stance's drawing, and the move it answers with.
+export const COUNTERS = { wrpetal: { stance: 'wrpetalstance', id: 'wrpetal' } };
 // Petal Flip's answer to a blow it caught: the up-cut kicked off the floor into a backflip, darting
 // in first (`step`, set to the gap when it's played), untouchable through its start (`guard`).
 export const WR_PETAL_CUT = sk('wrpetal', 'wrpetal', { swing: true, carry: 4 / 48, rise: 330, guard: 14 / 60, untouchable: true }, { pct: 100, reach: 72, h: 100, dy: -14, targets: 3, knock: 110, launch: 420, arc: [140, -170], thick: 12, fx: 'wrhitbig', big: true, stop: 0.06, shake: 2 });
@@ -1013,12 +1087,12 @@ export const WR_PETAL_CUT = sk('wrpetal', 'wrpetal', { swing: true, carry: 4 / 4
 // High and low (the combat remake, 2026-12-03, the player picked it; world/guard.js): her lows,
 // the cuts along the floor, must be guarded crouching; blows from above (anything swung in the air,
 // a dive's landing) must be guarded standing. The rest, either way.
-export const LOWS = new Set(['dtilt', 'dn1', 'dn2', 'dn4', 'dash']);
+export const LOWS = new Set(['dtilt', 'dn1', 'dn2', 'dn4', 'dash', 'wrhook']);
 function fitBoxes() {
   for (const [key, st] of Object.entries(WR_KIT())) {
     st?.strikes?.forEach((s, i) => {
       const b = HITBOXES[i ? `${key}#${i}` : key];
-      if (b) Object.assign(s, { reach: b[0], h: b[1], dy: b[2] });
+      if (b && !s.circle) Object.assign(s, { reach: b[0], h: b[1], dy: b[2], ...(b[3] ? { rear: b[3] } : null) });
       if (LOWS.has(key)) s.low = true;
       if (s.onLand) s.over = true;
     });
@@ -1027,6 +1101,8 @@ function fitBoxes() {
 // (Crash Down's landing: Z carries on from CRASH_LINK after touchdown if it landed, anything from
 // CRASH_LAND.)
 const CRASH_LINK = 7 / 60;
+// (A missed plunge's crouch in a duel, from its touchdown, s.)
+export const PLUNGE_WHIFF = 0.42;
 const CRASH_LAND = 16 / 60;
 // (In the air, Crash Down falls at once.)
 const WR_CRASH_AIR = { ...WR_SKILLS.wrcrash, move: 'wrcrashair', dur: 30 / 60, step: 0, rise: 0, diveAt: 0 };
@@ -1053,17 +1129,26 @@ export function skillChained(world) {
 }
 export function wrSkillBlock(world, skillId) {
   if (world.grab || world.dive) return 'busy';
+  // (Spent after a missed Skylark: nothing more till she lands.)
+  if (world.spent) return 'spent';
   // (Comet Dive goes from the air only.)
   if (WR_SKILLS[skillId]?.airOnly && (world.body.onGround || world.body.rope)) return 'ground';
-  // (Used this combo: since the combo's first blow landed, counted from the move that landed it.
-  // world/world.js sets comboSince.)
-  if (comboLive(world) && (world.skillsUsed?.get(skillId) ?? -9) >= (world.comboSince ?? -9)) return 'used';
-  if (skillChained(world)) return 'chain';
+  if (isSpecial(skillId)) {
+    // (A special once per jump; the floor gives them back. One Steel Wave out at a time.)
+    if (!world.body.onGround && !world.body.rope && world.airSpecials?.has(skillId)) return 'air';
+    if (skillId === SPECIALS.neutral && world.fx.some((f) => f.kind === 'projectile' && f.shot === 'wrsteel' && f.t < f.dur)) return 'busy';
+  } else {
+    // (Used this combo: since the combo's first blow landed, counted from the move that landed it.
+    // world/world.js sets comboSince.)
+    if (comboLive(world) && (world.skillsUsed?.get(skillId) ?? -9) >= (world.comboSince ?? -9)) return 'used';
+    if (skillChained(world)) return 'chain';
+  }
   // (A landed Z move cancels into a skill; in a duel a skill never cancels into another skill,
   // 2026-12-04: the duel lab found skill chains, each skill straight out of the last, were the
   // whole game. Against monsters they chain as built.)
   const landed = world.confirmStep != null && world.confirmStep === world.stepSerial && world.recoverAt != null && world.now >= world.recoverAt;
-  if (landed && world.wrStep && !(world.duel && isWrSkill(world.stepKey))) return null;
+  // (Nor does a special cut into anything: what it sets up is followed by hand.)
+  if (landed && world.wrStep && !(world.duel && isWrSkill(world.stepKey)) && !isSpecial(world.stepKey)) return null;
   if (world.attackTimer > 0 || world.lockTimer > 0 || world.now < (world.basicReadyAt ?? 0) || world.now < (world.skillReadyAt ?? 0)) return 'busy';
   return null;
 }
@@ -1075,17 +1160,26 @@ export function warriorSkill(world, skillId, power = 100, as = null) {
   world.moveAt = world.now;
   world.skillAt = world.now;
   const air = !body.onGround && !body.rope;
-  const step = as ?? (skillId === 'wrcrash' && air ? WR_CRASH_AIR : WR_SKILLS[skillId]);
+  const step = as ?? (skillId === 'wrcrash' && air ? WR_CRASH_AIR : skillId === 'wrhook' && air ? WR_HOOK_AIR : WR_SKILLS[skillId]);
   // (Petal Flip's stance: when it catches, in world time. world/duel.js.)
   world.counter = step.counter ? { from: world.now + step.counter[0] * step.dur, until: world.now + step.counter[1] * step.dur, power } : null;
-  // (A string it cut into waits for it: Z after it carries on with that string's next step.)
+  // (A string it cut into waits for it: Z after it carries on with that string's next step. Not after
+  // a special: it's its own move, and Z after it starts afresh.)
+  const special = Boolean(WR_SKILLS[skillId]?.special);
+  if (special) {
+    world.jabUntil = -9;
+    world.strUntil = -9;
+    if (air) (world.airSpecials ??= new Set()).add(skillId);
+  }
   const jabOn = world.now <= (world.jabUntil ?? -9);
   const strOn = world.now <= (world.strUntil ?? -9);
   world.airMove = air;
   world.combo = -1;
-  if (step.rise && body.onGround) {
-    body.vy = -step.rise;
-    body.onGround = false;
+  if (step.rise && (body.onGround || step.riseAir)) {
+    // (`riseAt`: a beat crouched first, then up, just before its first blow, so that blow still
+    // catches someone standing on the floor and carries them up with her: Skylark.)
+    if (step.riseAt) world.riseAt = { at: world.now + step.riseAt, v: step.rise, key: skillId };
+    else springUp(world, step.rise);
   }
   // (Comet Dive: tipped straight over into a slanting drop, landing in a short crouch.)
   if (step.comet) {
@@ -1097,6 +1191,7 @@ export function warriorSkill(world, skillId, power = 100, as = null) {
     world.missLag = step.missLag;
   }
   playStep(world, step, power, skillId, null, 0);
+  smoothStep(world);
   world.wrStep = true;
   world.basicReadyAt = world.now + world.pose.dur - TICK_SLACK;
   world.skillReadyAt = world.basicReadyAt;
@@ -1109,6 +1204,8 @@ export function warriorSkill(world, skillId, power = 100, as = null) {
   world.stepToAir = false;
   // (Crash Down's blow comes when she lands: Z goes on a few frames after that.)
   if (world.dive) world.dive.strike.serial = world.stepSerial;
+  // (Skylark: spent from here till she lands unless it lands a blow, world/feel.js and world/world.js.)
+  if (step.spent) world.spent = { serial: world.stepSerial, at: world.now };
 }
 // Whether Z now carries on out of a Warrior skill that landed (from its `link` frame).
 export function wrSkillLinkOK(world) {
@@ -1180,6 +1277,16 @@ const GROUND_JUGGLE = 18;
 // (A blow that throws them this fast up counts as a launcher: a jump straight out of it. Was 300; the
 // up-tilt throws lower since the hit boxes were fitted to the blades, 2026-12-03.)
 const LAUNCH_MIN = 250;
+
+// The Warrior's step into a blow eases in and out over the same time and distance: at a constant
+// speed from its first frame, Lunge went from standing to 15 px a frame at once and read as a
+// teleport. 2026-12-04, the player: "the teleport issue it's still there in some skills";
+// tools/popcheck.mjs.
+function smoothStep(world) {
+  const L = world.lunge;
+  if (!L || L.dist != null || L.since != null) return;
+  Object.assign(L, { dist: L.v * (L.until - world.now), since: world.now, smooth: true });
+}
 
 // The pose a new move starts from: whatever move is still playing (or just ended), so the drawing
 // can ease out of it over a few frames instead of snapping (see render/hero.js `blendMove`).
@@ -1738,7 +1845,9 @@ const BULWARK_DRAIN = 6;
 export const BULWARK_CUT = 0.2;
 const BULWARK_ON_HURT = 8;
 export const BOLT_PCT = 90; // the cloud's answering bolt (% of a basic blow)
-export const hasBulwark = (char) => jobChain(char.job).includes('stormwall');
+// (Off since 2026-12-04, the player: "remove grab and all skills": the Stormwall's Thunderhead with
+// the rest of the Warrior family's skills, till the new ones.)
+export const hasBulwark = () => false;
 export function addBulwark(world, n) {
   if (!hasBulwark(world.char) || n <= 0) return;
   world.bulwark = Math.min(BULWARK_MAX, (world.bulwark ?? 0) + n);
@@ -1775,7 +1884,8 @@ const GALE_HOLD = 2;
 const GALE_DRAIN = 28;
 export const GALE_SPEED = 0.25;
 export const ECHO_PCT = 0.4; // of the blow, an afterimage's (all of it at Lightspeed)
-export const hasGale = (char) => jobChain(char.job).includes('tempest');
+// (Off since 2026-12-04 with the rest of the Warrior family's skills: the Tempest's Velocity.)
+export const hasGale = () => false;
 export function addGale(world, n) {
   if (!hasGale(world.char) || n <= 0) return;
   world.gale = Math.min(GALE_MAX, (world.gale ?? 0) + n);
@@ -1825,7 +1935,9 @@ export const SHELL_PCT = 60; // the static shell's shock on whatever hits him (%
 // (The Thunderguard was retired 2026-12-02: his Charge, chain bolts and static shell no longer
 // belong to anyone; the job is the base Warrior now, `isWarrior`.)
 export const hasVolt = () => false;
-export const isWarrior = (char) => char.job === 'warrior';
+// (The whole family since 2026-12-04: the Stormwall and the Tempest lost their own skills and gauges,
+// so they fight as the Warrior does, the player's "I like the warrior im playing now".)
+export const isWarrior = (char) => jobChain(char.job).includes('warrior');
 export function addVolt(world, n) {
   if (!hasVolt(world.char) || n <= 0) return;
   world.volt = Math.min(VOLT_MAX, (world.volt ?? 0) + n);
@@ -2282,6 +2394,9 @@ export function playStep(world, step, scale, key, school = null, after = 0) {
 // behind her, 2026-12-03, seen on film.)
 export const PRESS = 0.9;
 const LUNGE_OPEN = 140;
+// (How fast it closes, px a second, and from how far past the room when it was open.)
+const LUNGE_CLOSE = 600;
+const LUNGE_FAR = 30;
 // (Her drawing's room to lunge, or null when nothing's in the way.)
 export const lungeRoom = (world) => (Number.isFinite(world.lungeRoom) ? world.lungeRoom : null);
 // (A monster juggled no higher than her body still blocks her steps: after Crash Down's bounce
@@ -2310,7 +2425,13 @@ export function tickMelee(world, dt) {
   // monster; the drawn lunge didn't, and five steps of a Z string lunged her sprite right over a
   // small one, its hit sparks on her face (2026-12-03, seen on film). render/hero.js.
   const room = world.wrStep && world.pose && b.onGround ? roomAhead(world) : Infinity;
-  world.lungeRoom = Math.min(room, (world.lungeRoom ?? Infinity) + LUNGE_OPEN * dt);
+  // (Closing too, it closes over a few frames, never at once: a fighter landing in front of her
+  // mid-lunge cut her drawn lunge 20 px short in one frame, a pop. tools/popcheck.mjs.)
+  const cur = world.lungeRoom ?? Infinity;
+  if (room >= cur) world.lungeRoom = Math.min(room, cur + LUNGE_OPEN * dt);
+  // (A move just begun takes its room at once: it hasn't lunged anywhere yet.)
+  else if (world.pose && world.now - (world.pose.since ?? -9) < 0.05) world.lungeRoom = room;
+  else world.lungeRoom = Number.isFinite(cur) ? Math.max(room, cur - LUNGE_CLOSE * dt) : room + LUNGE_FAR;
   tickTide(world, dt);
   tickMoondust(world, dt);
   tickUmbra(world, dt);
@@ -2338,13 +2459,13 @@ export function tickMelee(world, dt) {
       const L = world.lunge;
       let dx = L.v * dt;
       if (L.dist != null) {
-        const u = Math.min(1, (world.now - L.since) / (L.until - L.since));
-        const at = L.dist * (1 - (1 - u) ** 2);
+        const u = Math.max(0, Math.min(1, (world.now - L.since) / (L.until - L.since)));
+        const at = L.smooth ? L.dist * u * u * (3 - 2 * u) : L.dist * (1 - (1 - u) ** 2);
         dx = at - (L.done ?? 0);
         L.done = at;
         // (The air dodge up or down: the same ease, as a speed so the floor still stops her.)
         if (L.vdist) {
-          const u2 = Math.min(1, (world.now + dt - L.since) / (L.until - L.since));
+          const u2 = Math.max(0, Math.min(1, (world.now + dt - L.since) / (L.until - L.since)));
           const vy = (L.vdist * ((1 - u) ** 2 - (1 - u2) ** 2)) / dt;
           if (!b.onGround || vy < 0) b.vy = vy;
         }
@@ -2387,13 +2508,44 @@ export function tickMelee(world, dt) {
         world.stepEndAt = world.now + CRASH_LAND;
       }
       land(world, strike);
+      // (In a duel the plunge that misses is stuck in its crouch a while, open, as Smash's down airs
+      // are: it was safe whatever it did (free again in 5 frames) and the brain's second favourite.
+      // Checked a moment on, when its blow has had time to land: PLUNGE_WHIFF.)
+      if (world.duel && !isWrSkill(world.stepKey)) world.plungeCheck = { serial: world.stepSerial, at: world.now };
     } else if (world.now > world.dive.until || b.rope) world.dive = null;
     else {
       b.vy = Math.max(b.vy, 600);
       if (world.dive.vx) world.lunge = { v: world.dive.strike.dir * world.dive.vx, until: world.now + 0.05, air: true };
     }
   }
+  const pc = world.plungeCheck;
+  if (pc && world.now - pc.at >= 2 / 60) {
+    world.plungeCheck = null;
+    if (world.confirmStep !== pc.serial && world.stepSerial === pc.serial) {
+      const left = PLUNGE_WHIFF - (world.now - pc.at);
+      world.lockTimer = Math.max(world.lockTimer ?? 0, left);
+      world.attackTimer = Math.max(world.attackTimer ?? 0, left);
+      world.recoverAt = Math.max(world.recoverAt ?? 0, world.now + left);
+      world.basicReadyAt = Math.max(world.basicReadyAt ?? 0, world.now + left);
+      world.skillReadyAt = Math.max(world.skillReadyAt ?? 0, world.now + left);
+      world.dashReadyAt = Math.max(world.dashReadyAt ?? 0, world.now + left);
+      if (world.pose?.kind === 'wrplungeland') world.pose.t = Math.max(world.pose.t, left);
+    }
+  }
   playQueued(world);
+  const ra = world.riseAt;
+  if (ra && world.now + TICK_SLACK >= ra.at) {
+    world.riseAt = null;
+    // (Still in that move: one cut off by a blow cleared it, world/feel.js cancelMove.)
+    if (ra.key === world.stepKey) {
+      springUp(world, ra.v);
+      // (A special that takes her up off the floor is her special for that time in the air, as
+      // Smash's up special is: Skylark from the floor can't be thrown again till she lands, so a
+      // landed one chases with air moves, not another Skylark. 2026-12-04, the combo finder found
+      // Skylark, air blow, Skylark loops doing 40% of a life bar.)
+      if (world.duel && isSpecial(ra.key)) (world.airSpecials ??= new Set()).add(ra.key);
+    }
+  }
   if (!world.strikes.length) return;
   // (A hair of slack: a blow due on a frame, worked out in fractions of a second, can come out a
   // millionth past it, and then it landed a whole frame late. 2026-12-03.)
@@ -2424,7 +2576,7 @@ function land(world, s) {
   if (s.behind) s = shadowBehind(world, s);
   if (s.lure) return setLure(world, s);
   // (`dy`: a box set lower (or higher) than her middle, as a low sweep's along the floor.)
-  const range = s.around ? { w: s.reach * 2, h: s.h, dy: s.dy, around: true } : { w: s.reach, h: s.h, dy: s.dy };
+  const range = s.around ? { w: s.reach * 2, h: s.h, dy: s.dy, around: true } : { w: s.reach, h: s.h, dy: s.dy, rear: s.rear };
   let targets = s.only ? (s.only.hp > 0 ? [s.only] : []) : s.reel ? reelTargets(world, s) : pickTargets(world.mobs, body, range, s.targets ?? 1);
   // (A duel fighter with her guard up stops the blow: world/guard.js. It met something, so it's no
   // whiff.)
@@ -2494,20 +2646,26 @@ function land(world, s) {
   // Brawl rules (world/brawl.js): damage falls off the longer the string runs and the more this
   // move has been repeated lately.
   const basic = s.key.startsWith('basic') && !s.phantom;
-  if (basic && s.serial != null && world.scaleSerial !== s.serial) {
+  // (In a duel Smash's own queue does this instead, at the hit just below: world/brawl.js duelStale.)
+  if (basic && !world.duel && s.serial != null && world.scaleSerial !== s.serial) {
     world.scaleSerial = s.serial;
     world.staleK = staleScale(world, s.key);
     noteMove(world, s.key);
   }
-  const scaleK = basic ? stringScale(world) * (s.serial != null ? world.staleK ?? 1 : 1) : 1;
-  if (basic && targets.length) countString(world);
+  // (In a duel a special scales with the string it ends too, as every hit does in the fighting
+  // games: full on its own, softer at the end of a long one. 2026-12-04, the combo finder's
+  // Skylark juggles took 40% of a life bar.)
+  const special = world.duel && isSpecial(s.key);
+  const scaleK = basic ? stringScale(world) * (s.serial != null && !world.duel ? world.staleK ?? 1 : 1) : special ? stringScale(world) : 1;
+  if ((basic || special) && targets.length) countString(world);
   // (No recoil on her: push-back goes on what's hit, never the attacker (2026-12-03, the player:
   // "attacking just pushes me back"). She steps into every blow and keeps it in reach.)
   targets.forEach((m, i) => {
     const miss = !just && !s.sure && Math.random() >= hitChance(acc, char.level, m.def);
     // (At Totality every blow is a crit.)
     let roll = miss ? null : rollHit(dmgRange, critStats(world, stats, m), m.def, char.level, Math.random, s.crit || just || totality(world) ? 1 : 0);
-    if (roll && basic) roll = { ...roll, damage: Math.max(1, Math.round(roll.damage * scaleK)) };
+    if (roll && basic) roll = { ...roll, damage: Math.max(1, Math.round(roll.damage * scaleK * (world.duel ? DUEL_BASIC : 1))) };
+    else if (roll && special) roll = { ...roll, damage: Math.max(1, Math.round(roll.damage * scaleK)) };
     // A backstab hits harder on a monster that isn't facing you.
     const behind = Math.sign(m.dir || 1) === Math.sign(m.x - body.x);
     // (A monster her Wing Feint turned round takes every blow from behind as a backstab.)
@@ -2535,10 +2693,13 @@ function land(world, s) {
     if (!miss && s.reel && !m.def.boss) yank(m, body.x + s.dir * (22 + (m.def.w ?? 30) / 2 + i * 14), 0.04 + i * 0.03);
     if (!miss && s.unwrap && wrapped) unwrapCocoon(world, m, i);
     else if (!miss && (s.thread || (fullSpool(world) && !s.phantom))) addThread(world, m, s.thread ?? 1);
-    const knock = s.pull ? -Math.sign(m.x - body.x) * s.pull : s.knock * weight;
+    // (A duel's stale moves: a move she's landed lately hits softer, pushes less and holds for less.)
+    const st = world.duel && !miss && !s.phantom ? duelStale(world, s.key, s.serial) : 1;
+    if (roll && st < 1) roll = { ...roll, damage: Math.max(1, Math.round(roll.damage * st)) };
+    const knock = (s.pull ? -Math.sign(m.x - body.x) * s.pull : s.knock * weight) * st;
     world.pending.push({
-      at: now, mob: m, miss, damage: roll?.damage ?? 0, crit: roll?.crit ?? false, fromX: body.x, stack: s.n % 3, knock, launch: just && !m.def.boss ? Math.max(s.launch ?? 0, 420) : s.launch, spike: s.spike, hold: s.hold && !body.onGround && !just ? Math.max(0, m.y - body.y) : s.juggle != null && body.onGround && !just ? s.juggle : body.onGround && m.air > 0 && !s.launch && !s.spike && !just ? GROUND_JUGGLE : null, big: s.big || just, small: s.around && !s.big,
-      stun: miss ? undefined : s.stun, hs: miss ? undefined : s.hs, fly: miss ? undefined : s.fly, nochain: s.nochain, down: miss ? undefined : s.down, crumple: miss ? undefined : s.crumple, trip: miss ? undefined : s.trip, freeze: miss ? undefined : s.freeze, bleed: miss ? undefined : s.bleed, burn: miss ? undefined : s.burn, burnLook: s.burnLook, school: s.school, via: s.via ?? 'blade', weapon: stats.weaponType, gauge: s.gauge, el: s.el, rxAll: miss ? undefined : s.rxAll,
+      at: now, mob: m, miss, damage: roll?.damage ?? 0, crit: roll?.crit ?? false, fromX: body.x, stack: s.n % 3, knock, launch: s.ride != null ? Math.max(0, -body.vy) + s.ride : just && !m.def.boss ? Math.max(s.launch ?? 0, 420) : s.launch == null ? s.launch : s.launch * st, ride: s.ride != null || undefined, spike: s.spike, hold: s.hold && !body.onGround && !just ? Math.max(0, m.y - body.y) : s.juggle != null && body.onGround && !just ? s.juggle : body.onGround && m.air > 0 && !s.launch && !s.spike && !just ? GROUND_JUGGLE : null, big: s.big || just, small: s.around && !s.big,
+      stun: miss ? undefined : s.stun, hs: miss || s.hs == null ? undefined : s.hs * st, fly: miss ? undefined : s.fly, nochain: s.nochain, down: miss ? undefined : s.down, crumple: miss ? undefined : s.crumple, trip: miss ? undefined : s.trip, freeze: miss ? undefined : s.freeze, bleed: miss ? undefined : s.bleed, burn: miss ? undefined : s.burn, burnLook: s.burnLook, school: s.school, via: s.via ?? 'blade', weapon: stats.weaponType, gauge: s.gauge, el: s.el, rxAll: miss ? undefined : s.rxAll,
       // (A blade's blow met her guard, or got past it, as it landed, just above: not again.)
       guardChecked: Boolean(world.duel) || undefined,
     });
@@ -2548,6 +2709,8 @@ function land(world, s) {
     if (world.duel && m.duel && !miss) m.hitKind = { kind: s.low || (s.dy ?? 0) >= 8 ? 'low' : (s.dy ?? 0) <= -6 || !body.onGround ? 'high' : 'mid', at: world.duel.t, big: Boolean(s.big) };
     // (A blow of the move she's in that connects: the rest of the move can be cancelled, combat.js.)
     if (!miss && s.serial === world.stepSerial) world.confirmStep = s.serial;
+    // (A Skylark that lands a blow leaves her free in the air to chase them: spent only on a miss.)
+    if (!miss && world.duel && world.spent && s.serial === world.spent.serial) world.spent = null;
     // (A launcher that lands: she may jump after it at once, world/melee.js wrCommitted.)
     if (!miss && s.serial === world.stepSerial && (s.launch ?? 0) >= LAUNCH_MIN) world.launchedStep = s.serial;
   if (!miss && !world.body.onGround) world.airHitAt = world.now;
@@ -2652,6 +2815,16 @@ const procStrike = (world, s, key, delay, fields) => ({
   at: s.at, due: world.now + delay, n: 0, of: 1, dir: s.dir, scale: 100, key, move: s.move, dur: s.dur, finisher: false, quiet: true, keepFacing: true, ...fields,
 });
 
+// A move lifting her off the floor (or on up through the air) at `v` px/s.
+function springUp(world, v) {
+  const body = world.body;
+  body.vy = -v;
+  body.onGround = false;
+  body.fastFall = false;
+  // (A move's rise is no jump of hers: letting go of Jump doesn't cut it short, world/feel.js.)
+  world.hopRising = false;
+}
+
 // A proc's own move, a beat after the blow that set it off (on the ground, and still standing).
 function playQueued(world) {
   const q = world.queuedStep;
@@ -2674,15 +2847,18 @@ function shotHit(world, s, m, delay, stack = 0, element = null, rank = 0) {
   const extraCrit = sure || totality(world) ? 1 : 0;
   const range = s.magic ? magicRange(stats, (s.pct * s.scale * tuneOf(s.key)) / 100) : physicalRange(stats, stats.weaponType, (s.pct * s.scale * tuneOf(s.key)) / 100);
   const rolled = miss ? null : rollHit(range, critStats(world, stats, m), m.def, char.level, Math.random, extraCrit);
-  const roll = rolled && cocooned(world, m) ? { ...rolled, damage: Math.round(rolled.damage * (1 + COCOON_HURT)) } : rolled;
+  const wrapped = rolled && cocooned(world, m) ? { ...rolled, damage: Math.round(rolled.damage * (1 + COCOON_HURT)) } : rolled;
+  // (A duel's stale moves, as for her blows: world/brawl.js duelStale.)
+  const st = world.duel && !miss ? duelStale(world, s.key, s.serial) : 1;
+  const roll = wrapped && st < 1 ? { ...wrapped, damage: Math.max(1, Math.round(wrapped.damage * st)) } : wrapped;
   world.pending.push({
-    at: world.now + delay, mob: m, miss, damage: roll?.damage ?? 0, crit: roll?.crit ?? false, fromX: s.fromX ?? body.x, stack, knock: s.knock, launch: s.launch, big: s.big, stop: s.stop, shake: s.shake, element,
+    at: world.now + delay, mob: m, miss, damage: roll?.damage ?? 0, crit: roll?.crit ?? false, fromX: s.fromX ?? body.x, stack, knock: s.knock == null ? s.knock : s.knock * st, launch: s.launch == null ? s.launch : s.launch * st, big: s.big, stop: s.stop, shake: s.shake, element,
     via: s.shot ?? (s.rain ? 'rain' : undefined), stun: miss ? undefined : s.stun, burn: miss ? undefined : s.burn, freeze: miss ? undefined : s.freeze, burst: s.burst, dir: s.dir,
     gauge: s.gauge ?? (s.key.startsWith('basic') ? 3 : 5), rank, el: s.el, mend: miss ? undefined : s.mend, basic: s.key.startsWith('basic') || undefined, mark: miss ? undefined : s.mark,
     thread: miss ? undefined : s.thread ?? (fullSpool(world) && !s.phantom ? 1 : undefined), pin: miss ? undefined : s.pin, sleep: miss ? undefined : s.sleep, burnLook: s.burnLook, pinLook: s.pinLook,
     smoulder: miss || !s.smoulder ? undefined : { ...s.smoulder, scale: s.scale ?? 100, key: s.key },
     // (The Warrior's Sword Wave holds what it hits like a blow (`hs`), and counts as her move landing.)
-    hs: miss ? undefined : s.hs, nochain: s.nochain, serial: miss ? undefined : s.serial,
+    hs: miss || s.hs == null ? undefined : s.hs * st, nochain: s.nochain, serial: miss ? undefined : s.serial,
   });
 }
 
@@ -2752,6 +2928,7 @@ function fire(world, strike) {
   if (s.recoil) body.vy = Math.min(body.vy, -s.recoil);
   if (s.kickback && body.onGround) world.lunge = { v: (-s.dir * s.kickback) / 0.14, until: world.now + 0.14 };
   if (s.muzzle) world.fx.push({ kind: s.muzzle, school: s.school, x: ox, y: oy, dir: s.dir, t: 0, dur: 0.6, seed: Math.random() });
+  if (s.ground) return groundSlash(world, s);
   const speed = s.speed ?? 680;
   const box = { w: s.range, h: s.h ?? 60 };
   const element = star?.element ?? (s.key.startsWith('basic') ? weaponElement(world.char) : null);
@@ -2835,6 +3012,47 @@ function fire(world, strike) {
   }
 }
 
+
+// A ground slash (Steel Wave; 2026-12-04, the player: "the wave needs to be grounded, like a ground
+// slash, it keeps tracking to rival and spazzing out"): it leaves the floor at her feet and runs
+// straight along it the way she faced, never turning after anyone, and nothing is booked as it
+// leaves: it hits only what it really meets on its way (sweepGround, each tick), so jumping over it,
+// or rolling through it, gets past it. Cut from the air it runs along the floor under her.
+// As Cloud's Blade Beam in Smash Ultimate does it (SmashWiki: its hitbox stands from the floor to
+// his chest and shrinks to his waist by the end of its 50 frames; clean 8%, late 6% after frame 18 of
+// 50): it stands `h` tall as it leaves, sinks to `hLate` by the end of its run (feet higher than that
+// clear it), and after its first third (SLASH_CLEAN) it hits for 3/4.
+export const SLASH_CLEAN = 0.36;
+export const slashHeight = (sw, p) => sw.h + (sw.hLate - sw.h) * Math.max(0, Math.min(1, p));
+function groundSlash(world, s) {
+  const { body } = world;
+  const x0 = body.x + s.dir * 18;
+  const y0 = groundAt(world.map, x0);
+  world.fx.push({ kind: 'projectile', shot: s.shot, x: x0, y: y0, tx: x0 + s.dir * s.range, ty: y0, t: -(s.lag ?? 0), dur: s.range / (s.speed ?? 460), slash: { s, hit: [], h: s.h ?? 36, hLate: s.hLate ?? s.h ?? 36, w: 16 } });
+  if (s.big) world.juice.push({ type: 'kick', x: -s.dir * 2, y: 0 });
+}
+// Each tick: a ground slash in flight hits what stands in it (up to its `targets`; in a duel the one
+// hit ends it, as a projectile in Smash breaks on the one it strikes).
+export function sweepGround(world) {
+  for (const f of world.fx) {
+    const sw = f.kind === 'projectile' && f.slash;
+    if (!sw || f.t < 0 || f.t >= f.dur) continue;
+    const p = f.t / f.dur;
+    const x = f.x + (f.tx - f.x) * p;
+    for (const m of world.mobs) {
+      if (m.hp <= 0 || sw.hit.includes(m)) continue;
+      if (Math.abs(m.x - x) > sw.w + (m.def.w ?? 30) / 2) continue;
+      if ((m.air ?? 0) > slashHeight(sw, p) || Math.abs(m.y - f.y) > 30) continue;
+      const s = p < SLASH_CLEAN ? sw.s : { ...sw.s, pct: sw.s.pct * 0.75, knock: sw.s.knock * 0.75, hs: sw.s.hs == null ? null : sw.s.hs * 0.85 };
+      shotHit(world, s, m, 0, sw.hit.length % 3, null, sw.hit.length);
+      sw.hit.push(m);
+      if (world.duel || sw.hit.length >= (sw.s.targets ?? 1)) {
+        f.dur = f.t;
+        break;
+      }
+    }
+  }
+}
 
 // How far a level piercing shot may tip toward a monster above or below its line (radians).
 const PIERCE_TIP = 0.28;

@@ -15,16 +15,18 @@ import { spawnMob, AIR_GRAVITY, FLOAT } from './mobs.js';
 import { cancelMove, dodging, perfectWindow, justDodge, tryDodge, DODGE, DOUBLE_JUMP, FAST_FALL } from './feel.js';
 import { JUMP_SPEED, DUEL_AIR } from './physics.js';
 import { DUEL_HOTKEYS } from './duelbrain.js';
-import { KO_STOP } from './blow.js';
 import { guardInput, guardSlide } from './guard.js';
 import { dashInput, dashTick } from './dash.js';
 import { THROW_TECH } from './grab.js';
-import { outgoing, warriorSkill, WR_PETAL_CUT } from './melee.js';
+import { outgoing, warriorSkill, WR_PETAL_CUT, COUNTERS, isSpecial } from './melee.js';
 
 // `hp`: each fighter's health for a round (the duel's own, not her character's); `wins`: rounds to
 // take the duel; `intro`/`ko`: the beats before a round starts and after it's won; `gap`: how far
 // apart they start; `time`: a round's clock (more HP left wins when it runs out).
-export const DUEL = { hp: 7200, wins: 2, intro: 1.4, ko: 2.4, gap: 240, time: 99 };
+// (hp 12000, was 7200, 2026-12-04, the player: "I think dmg is to high to have combos": the best
+// combo off a grab took 55% of a bar. Knockback grows with the share lost (world/brawl.js duelGrow),
+// so it also keeps her in reach of a combo's next blow for longer.)
+export const DUEL = { hp: 12000, wins: 2, intro: 1.4, ko: 2.4, gap: 240, time: 99 };
 // (How long free between blows before the next one starts a new combo: a quarter second, enough for
 // a dodge to come out.)
 const FREE_GAP = 0.25;
@@ -32,15 +34,13 @@ const FREE_GAP = 0.25;
 const EDGE = 30;
 const NOTHING = { held: new Set(), pressed: new Set(), locked: false };
 
-// The way out of a combo (2026-12-03, from watching top play: in Brawlhalla the hit fighter dodges
-// out as soon as her hitstun lets her, in Guilty Gear she can burst, in Smash every launch hands her
-// back control; a combo is a few sure hits and then a guess, never a wait).
-// - Break: from the `hits`th blow of a combo on, Dodge bursts her free, out of the air too, as her
-//   own dodge (untouchable for its first moments, then open, so a sharp attacker chases it). Once in
-//   `cool` seconds.
+// The way out of a combo, Smash's way: no combo breaker (dropped 2026-12-04, the player: "Drop
+// combo breaker"; it let her burst out of any combo from its 3rd, later 5th, blow). A combo ends on its
+// own: stale moves and knockback growing with damage (world/brawl.js) send her out of reach, her
+// steering in the air and her landing tech get her out, and the attacker's drops do the rest.
 // - Tech: Dodge pressed `tech` seconds or less before she'd land flat, or right as she does, and she
 //   rolls up off the floor instead of lying there.
-export const BREAK = { hits: 3, cool: 4, tech: 0.25, techLate: 0.1 };
+export const BREAK = { tech: 0.25, techLate: 0.1 };
 // Each blow of a combo after the `from`th does `per` less of its damage, down to `min` of it: long
 // strings pay less, the opening and the guess after it are what count (Guilty Gear's proration).
 export const COMBO_SCALE = { from: 2, per: 0.08, min: 0.35 };
@@ -112,6 +112,10 @@ export function startRound(duel) {
     w.skillAt = null;
     w.zHitAt = null;
     w.counter = null;
+    // (A fresh round, a fresh stale-move queue: world/brawl.js duelStale.)
+    w.staleQ = null;
+    w.staleSeen = null;
+    w.spent = null;
     w.fx = [];
     w.numbers = [];
     w.juice = [];
@@ -293,12 +297,8 @@ function kickDust(w) {
   w.wasDown = down;
 }
 
-// A skill starting: the stage dims behind them a moment and both freeze a few frames, so the other
-// fighter sees the commitment (the fighting games' flash before a special; the combat remake from
-// the pro footage, 2026-12-03). Drawn by render/blow-fx.js drawSkillDim.
-// (No freeze at a skill's start since 2026-12-03, "there is to much slow down": the dim announces it.)
-export const SKILL_FLASH = { stop: 0, dur: 0.34 };
-const DUEL_SKILLS = new Set(Object.values(DUEL_HOTKEYS).map((b) => b.skill));
+// (The duel's skills: the four specials, world/melee.js SPECIALS.)
+const DUEL_SKILLS = { has: (key) => isSpecial(key) };
 // (And every big blow, the strings' enders and the skills: a glint swells on the blade's tip through
 // its wind-up, render/blow-fx.js drawGlintAt.)
 const ENDERS = new Set(['basicjab4', 'basicfwd4', 'basicup4', 'basicdn4', 'basicair2']);
@@ -310,9 +310,8 @@ function announceSkill(w) {
     const cut = due - w.now;
     if (cut > 0.04 && cut < 1) w.fx.push({ kind: 'glint', x: w.body.x, y: w.body.y, body: w.body, move: w.pose.kind, moveDur: w.pose.dur, hit: w.pose.hit, lead: w.now - w.pose.since, owner: w, at: w.now, cut, dir: w.body.facing, side: w === w.duel.a ? 0 : 1, t: 0, dur: cut + 0.7 });
   }
-  if (!DUEL_SKILLS.has(w.stepKey)) return;
-  w.fx.push({ kind: 'skilldim', x: w.body.x, y: w.body.y, side: w === w.duel.a ? 0 : 1, t: 0, dur: SKILL_FLASH.dur });
-  for (const o of [w, w.duelFoe]) o.hitstop = Math.max(o.hitstop ?? 0, SKILL_FLASH.stop);
+  // (No dim at a skill's start since 2026-12-04, the player: "no screen shake slowdown or darkening
+  // the screen". The blade's glint above announces the big ones.)
 }
 
 function endRound(duel, winner) {
@@ -321,11 +320,8 @@ function endRound(duel, winner) {
   if (winner >= 0) duel.score[winner] += 1;
   duel.stats.rounds.push({ winner, hp: [duel.a.duelHp, duel.b.duelHp], time: DUEL.time - duel.clock });
   if (duel.score.some((s) => s >= DUEL.wins)) duel.winner = duel.score[0] > duel.score[1] ? 0 : 1;
-  // (The round's last blow: the long freeze, then the slow motion. world/blow.js.)
-  for (const w of [duel.a, duel.b]) {
-    w.hitstop = Math.max(w.hitstop ?? 0, KO_STOP);
-    w.slowmo = 0.5;
-  }
+  // (No long freeze or slow motion on the round's last blow since 2026-12-04, the player: "no screen
+  // shake slowdown or darkening the screen".)
 }
 
 // `w`'s fighter and her stand-in `m` (in the other world): while it reels from a blow, it carries
@@ -363,9 +359,14 @@ function carry(duel, w, m) {
       }
       w.duelCombo.catches += 1;
       // Hit: whatever she was doing is cut off (a dodge too), and her own blows still waiting are lost.
+      // (The pose she was hit out of, for the drawing to ease out of into her reaction: snapped, a
+      // blow landing on her mid-lunge jumped her body back 20-30 px in one frame. render/duel.js.)
+      const from = outgoing(w);
       cancelMove(w);
       w.dodge = null;
-      w.reel = { since: w.now, spin: 0 };
+      w.reel = { since: w.now, spin: 0, from };
+      // (Hit out of the spent fall after a missed Skylark: free again, as in Smash.)
+      w.spent = null;
       duel.stats.hits[1 - sideOf(duel, w)] += 1;
     }
     const r = w.reel;
@@ -386,6 +387,9 @@ function carry(duel, w, m) {
     r.tumble = m.tumble ?? 0;
     r.spin += (m.tumble ?? 0) * (1 / 60);
     r.fallDir = m.fallDir ?? 1;
+    // (Held out on the blade's point, still inside the arena's ends: held out past them, she was
+    // put back inside the frame she was let go, a 28 px jump. tools/popcheck.mjs.)
+    if (m.held) m.x = Math.max(EDGE, Math.min(w.map.width - EDGE, m.x));
     b.x = m.x;
     b.y = m.y - Math.max(0, m.air ?? 0);
     b.vx = 0;
@@ -425,7 +429,7 @@ function carry(duel, w, m) {
       m.ghostHit = null;
     }
     const c = w.counter;
-    m.counter = Boolean(c && w.stepKey === 'wrpetal' && w.pose?.kind === 'wrpetalstance' && w.now >= c.from && w.now <= c.until);
+    m.counter = Boolean(c && COUNTERS[w.stepKey] && w.pose?.kind === COUNTERS[w.stepKey].stance && w.now >= c.from && w.now <= c.until);
     m.ghost = (dodging(w) && w.invuln > 0) || w.now < (w.untouchableUntil ?? -9) || m.counter;
   }
 }
@@ -440,10 +444,13 @@ function counterCatch(duel, w) {
   const power = w.counter?.power ?? 100;
   f.strikes.length = 0;
   for (const o of [w, f]) o.hitstop = Math.max(o.hitstop ?? 0, PETAL_CATCH.stop);
+  // (Petal Flip's stance caught it: its answer darts in.)
+  const id = COUNTERS[w.stepKey]?.id ?? 'wrpetal';
+  const answer = WR_PETAL_CUT;
   cancelMove(w);
   w.counter = null;
   w.body.facing = dir;
-  warriorSkill(w, 'wrpetal', power, { ...WR_PETAL_CUT, step: Math.min(PETAL_CATCH.dart, Math.max(0, Math.abs(f.body.x - w.body.x) - BODY_GAP + 6)) });
+  warriorSkill(w, id, power, { ...answer, step: Math.min(PETAL_CATCH.dart, Math.max(0, Math.abs(f.body.x - w.body.x) - BODY_GAP + 6)) });
   w.fx.push({ kind: 'wrpetalcatch', x: w.body.x + dir * 14, y: w.body.y - 34, dir, t: 0, dur: 0.55, seed: Math.random() });
   const st = duel.stats;
   st.counters ??= [0, 0];
@@ -477,7 +484,8 @@ function drift(w, m, input, dt) {
 
 const withDodge = (input) => ({ ...input, pressed: new Set([...input.pressed, 'ShiftLeft']) });
 
-// The way out (`BREAK`): `w` reeling, her keys `input` (she can't act, but she can break or tech).
+// The way out (`BREAK`): `w` reeling, her keys `input` (she can't act, but she can tech a landing or
+// a throw).
 // True when she's out and her dodge should come out this tick.
 function escape(duel, w, m, input) {
   const r = w.reel;
@@ -494,11 +502,7 @@ function escape(duel, w, m, input) {
     if (o.grab?.phase === 'hold' && o.grab.mob === m && o.now - o.grab.caught <= THROW_TECH.tech) throwTech(duel, w, m, o);
     return false;
   }
-  if (!dodge || r.kind === 'held' || r.kind === 'ko') return false;
-  if ((w.duelCombo?.hits ?? 0) < BREAK.hits || w.now < (w.breakReadyAt ?? 0)) return false;
-  w.breakReadyAt = w.now + BREAK.cool;
-  release(duel, w, m, 'break');
-  return true;
+  return false;
 }
 
 // The throw escape: `w`, caught by `o`, pressed grab back in time. Her hands knock the hold away and
@@ -513,7 +517,9 @@ function throwTech(duel, w, m, o) {
     cancelMove(x);
     x.body.facing = -away;
     x.body.vx = 0;
-    x.lunge = { v: 0, dist: away * TECH.push, since: x.now, until: x.now + TECH.dur * 0.55, air: true };
+    // (The push starts once the freeze is over: started at once, its first frame's 10 px jumped and
+    // then froze, a pop. tools/popcheck.mjs.)
+    x.lunge = { v: 0, dist: away * TECH.push, since: x.now + TECH.stop, until: x.now + TECH.stop + TECH.dur * 0.55, air: true };
     x.pose = { from, kind: 'dodgeback', t: TECH.dur, dur: TECH.dur, since: x.now };
     x.basicReadyAt = x.now + TECH.dur * 0.6;
     x.grabReadyAt = x.now + TECH.dur;
@@ -584,19 +590,27 @@ function scaleCombo(w, m, hpBefore) {
 // lock driven down out of the air); it never cancels a move of hers already going (she keeps
 // swinging, so an up swing timed under a falling jump beats it); and none for `after` s once her own
 // attack's over (Ultimate's 16 frames), so an air move doesn't flow straight into one.
-export const FOOT = { head: 40, over: 7, under: 14, lock: 0.32, ground: 0.2, after: 16 / 60, up: 0.78 };
+export const FOOT = { head: 40, over: 7, under: 14, lock: 0.32, ground: 0.2, after: 16 / 60, up: 0.78, hop: 0.5, off: 170 };
 function footstool(duel, w, other, input, fight) {
   const B = w.body;
   const O = other.body;
   const lastY = w.stoolY ?? B.y;
   w.stoolY = B.y;
   if (w.attackTimer > 0) w.stoolAfter = w.now + FOOT.after;
+  // (One real footstool a time in the air: falling straight back onto her head, she bounced there for
+  // good, and each bounce squashed the one under her: a lock with no way out, 2026-12-04, found by the
+  // AI beating a dummy that stood still. Until a landing, coming down on her head again is only a
+  // small hop off it to her own side: still never dropped through her, nothing done to her, and she
+  // comes down clear beside her rather than bouncing up there for good.)
+  if (B.onGround) w.stoolAir = false;
   if (!fight || w.reel || other.reel || w.grab || dodging(other)) return input;
   if (B.onGround || B.vy <= 0 || w.attackTimer > 0 || w.lockTimer > 0 || w.now < (w.stoolAfter ?? -9) || Math.abs(B.x - O.x) >= BODY_GAP) return input;
   const top = O.y - FOOT.head;
   if (B.y < top - FOOT.over || lastY > top + FOOT.under) return input;
   const now = w.now;
   // Up off her head.
+  const again = w.stoolAir;
+  w.stoolAir = true;
   const from = outgoing(w);
   cancelMove(w);
   B.y = top;
@@ -606,6 +620,12 @@ function footstool(duel, w, other, input, fight) {
   w.airMove = false;
   w.hopRising = false;
   w.pose = { from, kind: 'wrairjump', t: DOUBLE_JUMP.flip, dur: DOUBLE_JUMP.flip, since: now, look: true };
+  if (again) {
+    const side = Math.sign(B.x - O.x) || -(B.facing || 1);
+    B.vy *= FOOT.hop;
+    B.vx = side * FOOT.off;
+    return input;
+  }
   // The one stood on: squashed down where she stands, or driven down out of the air; mid-swing,
   // her move goes on.
   // (A swing: a move of hers playing, not a landing's lag or being squashed by the last one.)

@@ -476,6 +476,65 @@ test('monster ping-pong: a monster sent flying by a heavy blow bowls over the ne
   assert.ok(!s.bowl);
 });
 
+test('monster ping-pong: a flying monster never bowls over the ones on a ledge above or below it', () => {
+  // (2026-12-04: the bump only compared the height off each one's own floor, so every monster
+  // standing in that column on every ledge of the map took the hit.)
+  const w = arena([340, 400, 400]);
+  const [a, up, low] = w.mobs;
+  for (const [m, dy] of [[up, -220], [low, 160]]) Object.assign(m, { y: m.y + dy, baseY: m.baseY + dy, homeY: (m.homeY ?? m.y) + dy, floorAt: () => m.y });
+  const hu = up.hp;
+  const hl = low.hp;
+  hitMob(a, 1, 300, w.now, { knock: 420, launch: 60 });
+  sendFlying(w, a);
+  for (let i = 0; i < 20; i++) {
+    for (const [m, dy] of [[up, -220], [low, 160]]) m.y = w.map.groundY + dy;
+    updateWorld(w, DT, idle);
+  }
+  assert.equal(up.hp, hu, 'the one above untouched');
+  assert.equal(low.hp, hl, 'the one below untouched');
+});
+
+test('holding Z keeps her planted where she stands; a tap still steps into the blow', () => {
+  // (The player's pick 2026-12-04: held, the string's forward steps carried her ~25 px a second.)
+  const w = arena([]);
+  const x0 = w.body.x;
+  updateWorld(w, DT, keys([], ['KeyZ']));
+  run(w, 3, holding(['KeyZ']));
+  assert.ok(Math.abs(w.body.x - x0) < 12, `stayed put (${Math.round(w.body.x - x0)} px)`);
+  const t = arena([]);
+  const t0 = t.body.x;
+  updateWorld(t, DT, keys([], ['KeyZ']));
+  run(t, 0.6);
+  assert.ok(Math.abs(t.body.x - t0) > 3, `a tap still steps (${Math.round(t.body.x - t0)} px)`);
+});
+
+test('monster ping-pong dies out: on a packed map one blow never carries on to the whole map', () => {
+  // (2026-12-04: each wall bounce restarted the chain, so every monster on the map kept bowling
+  // the others over and the game lagged. Each step down the chain now knocks softer.)
+  const xs = [];
+  for (let x = 340; x < 2400; x += 34) xs.push(x);
+  const w = arena(xs);
+  const full = w.mobs.map((m) => m.hp);
+  hitMob(w.mobs[0], 1, 300, w.now, { knock: 420, launch: 60 });
+  sendFlying(w, w.mobs[0]);
+  // (Each one bowled over once, not again by every monster flying past; and no freezes from them.)
+  const hits = w.mobs.map(() => 0);
+  let last = w.mobs.map((m) => m.hp);
+  let froze = 0;
+  for (let i = 0; i < 240; i++) {
+    updateWorld(w, DT, idle);
+    w.mobs.forEach((m, j) => { if (m.hp < last[j]) hits[j]++; });
+    last = w.mobs.map((m) => m.hp);
+    froze = Math.max(froze, w.hitstop ?? 0);
+  }
+  assert.ok(hits.every((n) => n <= 2), `hit at most once each, bar a wall bounce (${hits.filter((n) => n).join(' ')})`);
+  assert.ok(froze < 0.03, `no freeze from the knock-on hits (${froze})`);
+  const hurt = w.mobs.filter((m, i) => m.hp < full[i]).length;
+  assert.ok(hurt >= 2, 'the chain still bowls a few over');
+  assert.ok(hurt <= 8, `stayed near the blow (${hurt} of ${w.mobs.length} hurt)`);
+  assert.ok(w.mobs.every((m) => !m.bowl), 'all settled');
+});
+
 test('the dash attack: attack out of a short run is the slide cut, and it pops the monster up high enough to jump after', () => {
   // (Where the slide's blade really reaches: the hit boxes fitted to the drawn blades, 2026-12-03.)
   const w = arena([430]);

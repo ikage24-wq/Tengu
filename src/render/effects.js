@@ -1,6 +1,9 @@
 // Skill effects, projectiles, hit sparks, damage numbers, and loot on the ground.
 // Everything is drawn in screen space from world positions minus the camera.
 
+import { drawBoomer } from './boomer-fx.js';
+import { weaponLook } from './hero.js';
+import { WHIRL, whirlTurns, whirlSize } from '../data/whirl.js';
 import { drawItemIcon } from './icons.js';
 import { ITEMS, RARITIES } from '../data/items.js';
 import { ELEMENTS } from './elements.js';
@@ -23,7 +26,7 @@ import { drawMothShot } from './moth-fx.js';
 import { drawSunShot } from './sun-fx.js';
 import { drawStormShot } from './storm-fx.js';
 import { drawWrFx } from './wr-fx.js';
-import { drawBlow, drawSkillDim, drawGuard, drawGuardHit, drawGuardBreak, drawThrowTech, drawPerfectGuard, drawPuff, drawGlintAt, drawWallRing, drawAirRing, drawPetalCatch } from './blow-fx.js';
+import { drawBlow, drawSkillDim, drawGuard, drawGuardHit, drawGuardBreak, drawThrowTech, drawPerfectGuard, drawPuff, drawGlintAt, drawWallRing, drawAirRing, drawPetalCatch, drawCrater, drawShoutRing, drawThud } from './blow-fx.js';
 // (effects made in Tengu Studio's effects editor: data/fx/)
 import { drawMadeFx } from './madefx.js';
 
@@ -554,6 +557,31 @@ function drawFx(ctx, f, cam, time) {
     ctx.restore();
     return;
   }
+  if (f.kind === 'wrboomer') {
+    drawBoomer(ctx, f, x, y, hero ? weaponLook(hero.look, hero.gear) : null, time);
+    ctx.restore();
+    return;
+  }
+  if (f.kind === 'wrthud') {
+    drawThud(ctx, f, x, y, p);
+    ctx.restore();
+    return;
+  }
+  if (f.kind === 'wrshoutring') {
+    drawShoutRing(ctx, f, x, y, p);
+    ctx.restore();
+    return;
+  }
+  if (f.kind === 'wrcrater') {
+    drawCrater(ctx, f, x, y);
+    ctx.restore();
+    return;
+  }
+  if (f.kind === 'wrspin' || f.kind === 'wrspinback') {
+    drawSpinRibbon(ctx, f, cam, f.kind === 'wrspinback');
+    ctx.restore();
+    return;
+  }
   if (f.kind === 'blow' || f.kind === 'skilldim' || f.kind === 'guardhit' || f.kind === 'guardbreak' || f.kind === 'throwtech' || f.kind === 'guardperfect' || f.kind === 'puff' || f.kind === 'wallring' || f.kind === 'airring' || f.kind === 'wrpetalcatch') {
     (f.kind === 'blow' ? drawBlow : f.kind === 'guardhit' ? drawGuardHit : f.kind === 'guardbreak' ? drawGuardBreak : f.kind === 'throwtech' ? drawThrowTech : f.kind === 'guardperfect' ? drawPerfectGuard : f.kind === 'puff' ? drawPuff : f.kind === 'wallring' ? drawWallRing : f.kind === 'airring' ? drawAirRing : f.kind === 'wrpetalcatch' ? drawPetalCatch : drawSkillDim)(ctx, f, x, y, p);
     ctx.restore();
@@ -929,7 +957,7 @@ let hero = null;
 // Effects that lie on the ground under everyone (the dancers' finisher stages: Grand Finale's spotlight and rose,
 // Golden Carousel's track, Sky Waltz's tornado, which stand round her and must not cover her face):
 // drawn behind the heroes and monsters (drawGroundFx), so they never wash over a face.
-const GROUND_FX = new Set(['shock', 'wallring', 'sfsun', 'phsun', 'phpillar', 'mmmoon', 'svpearlmoon', 'svmoon', 'ecnewmoon', 'ectotal', 'ecportal', 'ecdiamond', 'ecring', 'ecringbig', 'bwroll', 'bwcage', 'bwboltdown', 'bwcagebig', 'bwclapbig', 'bwboltbig', 'bwsquallfx', 'tgring', 'tgcyclone', 'tgboltbig', 'tgclap', 'tgclapbig', 'tpboltbig', 'tpclapbig', 'tpwhirlfx', 'tmwhirl', 'tmpool', 'mspool', 'tcpool', 'tcrain', 'tcmoontide', 'wdfinale', 'bdcarousel', 'skytornado', 'sddownburst', 'sdcloudnine', 'aeballista', 'consecrate', 'verdict',
+const GROUND_FX = new Set(['wrspinback', 'wrcrater', 'wrshoutring', 'wrthud', 'shock', 'wallring', 'sfsun', 'phsun', 'phpillar', 'mmmoon', 'svpearlmoon', 'svmoon', 'ecnewmoon', 'ectotal', 'ecportal', 'ecdiamond', 'ecring', 'ecringbig', 'bwroll', 'bwcage', 'bwboltdown', 'bwcagebig', 'bwclapbig', 'bwboltbig', 'bwsquallfx', 'tgring', 'tgcyclone', 'tgboltbig', 'tgclap', 'tgclapbig', 'tpboltbig', 'tpclapbig', 'tpwhirlfx', 'tmwhirl', 'tmpool', 'mspool', 'tcpool', 'tcrain', 'tcmoontide', 'wdfinale', 'bdcarousel', 'skytornado', 'sddownburst', 'sdcloudnine', 'aeballista', 'consecrate', 'verdict',
   // (the first jobs' skills as the paths play them: data/skills.js `paths`)
   'siballad', 'siharmony', 'asmoonfall', 'asveil',
   // (a duel skill's dimming: the stage goes dark behind the fighters, world/duel.js; the duel's dust)
@@ -955,6 +983,118 @@ function drawGlint(ctx, f, cam) {
   const pose = strikePose(hero.look, hero.gear, f.move, Math.min(1, (u + (f.lead ?? 0)) / f.moveDur), f.moveDur, f.dir, 1, { hit: f.hit });
   if (!pose) return;
   drawGlintAt(ctx, f.body.x - cam.x + pose.tip[0], f.body.y - cam.y + pose.tip[1], Math.min(1, u / cut), f.side);
+}
+
+// Whirligig's ribbon (world/whirl.js): the blade's path round her as a flat oval seen a little from
+// above, trailing back from the blade a good way round, tapering and fading to its tail. The far
+// half (going away, behind her) is drawn under her (`back`, a ground effect), the near half over
+// her. It's worked out from the spin's own clock (data/whirl.js), so it runs exactly through the
+// blade wherever the blade is drawn, and carries its path through the frames the blade, edge on to
+// the camera, isn't. Soft steel with a white core; a couple of wind curls round her feet.
+const SPIN_RIBBON = { trail: 0.55, n: 32, depth: 6, w: 10, core: 0.42, edge: '#b9c8ff', feetR: 30, feetDepth: 6 };
+function drawSpinRibbon(ctx, f, cam, back) {
+  const w = f.spin;
+  const world = f.owner;
+  const pose = world?.pose;
+  if (!w || !pose || pose.whirl !== w || !hero) return;
+  const D = pose.dur;
+  const e = D - pose.t;
+  const ts = D - WHIRL.fin - WHIRL.hold - WHIRL.end;
+  const a = whirlTurns(e, D);
+  // Where the blade's tip is out in front of her, measured once off the drawing mid-spin.
+  if (!f.tip) {
+    const e1 = WHIRL.wind + (1 - WHIRL.back) / WHIRL.speed + WHIRL.ramp / 2;
+    const at1 = strikePose(hero.look, hero.gear, 'wrwhirl2', e1 / Math.max(D, e1 + 0.01), Math.max(D, e1 + 0.01), 1, 1, {});
+    // (Along the blade's middle in height: the tip dips a little below her hand.)
+    f.tip = at1 ? [Math.abs(at1.tip[0]), (at1.tip[1] + at1.hand[1]) / 2] : [31, -9];
+  }
+  // (Held on, it grows into a tornado: data/whirl.js whirlSize.)
+  const size = whirlSize(e, D);
+  const [R0, ty] = f.tip;
+  const R = R0 * size;
+  const fade = 1 - Math.max(0, Math.min(1, (e - ts - WHIRL.fin) / (WHIRL.hold + 0.06)));
+  const len = Math.min(SPIN_RIBBON.trail, Math.max(0, a - WHIRL.back) * 0.8);
+  if (fade <= 0 || len <= 0.01) return;
+  const x0 = Math.round(world.body.x - cam.x);
+  const y0 = Math.round(world.body.y - cam.y);
+  const dir = w.dir;
+  const pt = (turns, r = R, y = ty, depth = SPIN_RIBBON.depth * size) => {
+    const th = turns * Math.PI * 2;
+    return [x0 + dir * Math.cos(th) * r, y0 + y + Math.sin(th) * depth];
+  };
+  const far = (turns) => Math.sin(turns * Math.PI * 2) < 0;
+  const N = SPIN_RIBBON.n;
+  // A tapered band (no round ends: a capped stroke left a bead at the blade): each run of samples on
+  // this side of her filled as one shape, its edge colour then its white core.
+  const samples = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    const t = a - len * (1 - u);
+    samples.push({ t, p: pt(t), k: u ** 1.4 });
+  }
+  const runs = [];
+  let run = null;
+  for (let i = 0; i < N; i++) {
+    const mine = far((samples[i].t + samples[i + 1].t) / 2) === back;
+    if (mine) {
+      if (!run) runs.push((run = [samples[i]]));
+      run.push(samples[i + 1]);
+    } else run = null;
+  }
+  const band = (pts, half) => {
+    const left = [];
+    const right = [];
+    pts.forEach((s, i) => {
+      const a0 = pts[Math.max(0, i - 1)].p;
+      const b0 = pts[Math.min(pts.length - 1, i + 1)].p;
+      const dx = b0[0] - a0[0];
+      const dy = b0[1] - a0[1];
+      const l = Math.hypot(dx, dy) || 1;
+      const h = half * s.k;
+      left.push([s.p[0] - (dy / l) * h, s.p[1] + (dx / l) * h]);
+      right.push([s.p[0] + (dy / l) * h, s.p[1] - (dx / l) * h]);
+    });
+    ctx.beginPath();
+    left.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
+    ctx.closePath();
+    ctx.fill();
+  };
+  for (const pts of runs) {
+    if (pts.length < 2) continue;
+    ctx.globalAlpha = 0.85 * fade;
+    ctx.fillStyle = SPIN_RIBBON.edge;
+    band(pts, (SPIN_RIBBON.w * (0.6 + 0.4 * size)) / 2);
+    ctx.globalAlpha = 0.95 * fade;
+    ctx.fillStyle = '#ffffff';
+    band(pts, (SPIN_RIBBON.w * (0.6 + 0.4 * size) * SPIN_RIBBON.core) / 2);
+  }
+  // Wind curls round her feet: two short soft arcs going round with her.
+  const go = Math.min(1, Math.max(0, (e - WHIRL.wind) / WHIRL.ramp)) * fade;
+  if (go <= 0) return;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.5;
+  ctx.lineCap = 'butt';
+  // (Grown, a second ring of wind whirls round her middle, wider: the tornado.)
+  const grown = (size - 1) / (WHIRL.grow - 1);
+  const rings = [{ off: [0, 0.5], r: SPIN_RIBBON.feetR * size, y: -2, al: 0.4 }];
+  if (grown > 0.05) rings.push({ off: [0.25, 0.75], r: SPIN_RIBBON.feetR * size * 1.3, y: ty * 0.5, al: 0.35 * grown });
+  for (const ring of rings) {
+    for (const off of ring.off) {
+      for (let i = 0; i < 10; i++) {
+        const t0 = a + off - 0.2 * (1 - i / 10);
+        const t1 = a + off - 0.2 * (1 - (i + 1) / 10);
+        if (far((t0 + t1) / 2) !== back) continue;
+        const [ax, ay] = pt(t0, ring.r, ring.y, SPIN_RIBBON.feetDepth * size);
+        const [bx, by] = pt(t1, ring.r, ring.y, SPIN_RIBBON.feetDepth * size);
+        ctx.globalAlpha = ring.al * go * ((i + 1) / 10);
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+      }
+    }
+  }
 }
 
 // Where the weapon was at the moment a blow landed (offsets from the feet), or null.

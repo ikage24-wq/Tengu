@@ -386,7 +386,9 @@ test('every Warrior blow: its blade is where it is drawn, inside its hit box, ne
   const { makeEquip } = await import('../src/core/items.js');
   const c = createCharacter('W', {});
   c.equipment.weapon = makeEquip('sword_0', {});
-  const AIR = new Set(['nair', 'air1', 'air2', 'fair', 'bair', 'uair', 'dair']);
+  // (Comet Dive's blows land mid-dive, in the air, as tools/hitcheck.mjs fits them: no floor under
+  // its blade. With the big sword, 2026-12-04, the floor rule lifted it out of its box here.)
+  const AIR = new Set(['nair', 'air1', 'air2', 'fair', 'bair', 'uair', 'dair', 'wrcomet']);
   const H = 46;
   for (const [k, st] of Object.entries(WR_KIT())) {
     if (!st) continue;
@@ -397,7 +399,8 @@ test('every Warrior blow: its blade is where it is drawn, inside its hit box, ne
         // (A skill plays at its written length, her own moves at 0.9 of it: world/melee.js playStep.)
         const pose = strikePose(c.appearance, wornGear(c), st.move, s.at, st.dur * (k.startsWith('wr') ? 1 : 0.9), dir, 1, { hit: (st.strikes[0]?.at ?? 0), aloft: AIR.has(k) });
         assert.ok(pose, `${k} has a blade`);
-        const [x0, x1] = s.around ? [-s.reach, s.reach] : dir > 0 ? [-6, s.reach - 6] : [6 - s.reach, 6];
+        const rear = s.rear ?? 6;
+        const [x0, x1] = s.around ? [-s.reach, s.reach] : dir > 0 ? [-rear, s.reach - rear] : [rear - s.reach, rear];
         for (const [name, [x, y]] of [['tip', pose.tip], ['hand', pose.hand]]) {
           assert.ok(x >= x0 - 4 && x <= x1 + 4 && y >= -H / 2 - s.h / 2 + (s.dy ?? 0) - 4 && y <= -H / 2 + s.h / 2 + (s.dy ?? 0) + 4, `${k} (${dir}): its ${name} (${x.toFixed(0)}, ${y.toFixed(0)}) lies in its hit box`);
           if (!AIR.has(k)) assert.ok(y <= 1, `${k}: its ${name} stays above the floor (${y.toFixed(0)})`);

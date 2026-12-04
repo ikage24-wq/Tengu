@@ -32,6 +32,36 @@ export function noteMove(world, key) {
   while (q.length > STALE.keep) q.shift();
 }
 
+// Stale moves in a duel, the way Smash does it (2026-12-04, the player: "Ya do it smash style,
+// should never limit a player's fun"): nothing is ever banned; instead her last nine moves that
+// HIT sit in a queue, newest first, and each time a move is in it takes a share off (more for the
+// newer places). A stale move hits softer, pushes less and holds for less, so a loop of the same
+// moves fizzles out on its own: the hitstun runs short and the other one gets out. Every blow and
+// shot counts (jabs, tilts, aerials, specials); a move's swing is staled once, at its first hit,
+// and all its hits share that.
+// And as in Smash, the more she's been hurt the further every blow sends her (knockback grows
+// with damage taken, up to 1 + DUEL_GROW at none left): early on a string links, later the same
+// string knocks her out of reach of its next blow, so no route runs on for a whole life bar.
+export const DUEL_GROW = 0.8;
+// (The most a launch grows to, px/s: about three bodies up. world/world.js.)
+export const DUEL_LIFT = 620;
+export const duelGrow = (m) => 1 + DUEL_GROW * Math.max(0, 1 - m.hp / (m.def.hp || 1));
+export const SMASH_STALE = [0.09, 0.085, 0.076, 0.067, 0.058, 0.049, 0.04, 0.031, 0.022];
+export function duelStale(world, key, serial) {
+  if (!key) return 1;
+  const kept = world.staleSeen ?? [];
+  const had = serial != null && kept.find((e) => e.serial === serial);
+  if (had) return had.value;
+  const q = world.staleQ ?? [];
+  let cut = 0;
+  q.forEach((k, i) => { if (k === key) cut += SMASH_STALE[i]; });
+  const value = 1 - cut;
+  world.staleQ = [key, ...q].slice(0, SMASH_STALE.length);
+  // (New arrays, never changed in place: the combo finder and the coach copy worlds to branch.)
+  if (serial != null) world.staleSeen = [...kept, { serial, value }].slice(-6);
+  return value;
+}
+
 // A ground blow on a monster: counts toward the knockdown. Returns true when this one knocks it down.
 export function chainHit(m, now) {
   m.chain = now - (m.chainAt ?? -9) < CHAIN.forget ? (m.chain ?? 0) + 1 : 1;

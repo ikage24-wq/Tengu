@@ -30,7 +30,12 @@ test('each box is the one its drawn blade gives: redraw or retime a move and thi
 
 test('no box reaches past its blade by more than a little, and none falls short of it', () => {
   const bad = [];
+  // (Not fitted to the blade on purpose, world/melee.js: Skylark's top blow is the flip's whole circle (`circle`).)
+  const WIDE = { 'wrskylark#1': ['reach', 'over', 'under'] };
   for (const r of rows) {
+    const wide = WIDE[id(r)] ?? [];
+    if (wide.length === 3) continue;
+    if (wide.includes('reach')) r.over = 0;
     // (In front: MARGIN.x past the tip, or a body's width ahead of her if the blade is closer in.)
     const front = r.around ? Math.max(MARGIN.x, BODY.w + 6 - Math.max(r.sweep.x1, -r.sweep.x0)) : Math.max(MARGIN.x, BODY.w - r.sweep.x1);
     if (r.over > front + 1) bad.push(`${id(r)}: ${r.over} px of reach past the blade`);

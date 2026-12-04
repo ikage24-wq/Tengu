@@ -287,7 +287,7 @@ export function absorbJuice(fx, world) {
         if (settings.screenShake === 'full' || settings.screenShake === true) add(fx, { x: 0, y: 0, vx: 0, vy: 0, life: 0.12, size: 1, shape: 'screenflash', color: '#ffffff' });
         world.slowmo = Math.max(world.slowmo ?? 0, 0.75);
       }
-    } else if (j.type === 'screenflash') {
+    } else if (j.type === 'screenflash' && !world.duel) {
       // A wash of colour over the whole screen for a beat (a finisher's big impacts).
       if (settings.screenShake === 'full' || settings.screenShake === true) add(fx, { x: 0, y: 0, vx: 0, vy: 0, life: j.life ?? 0.14, size: 1, shape: 'screenflash', color: j.color ?? '#ffffff' });
     } else if (j.type === 'shockring') {

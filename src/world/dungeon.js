@@ -1941,19 +1941,24 @@ function thinkRole(bot, world, rng) {
   br.goal = goalAt(world, Math.max(30, follow.body.x - 34 * k), follow.body.y, 'follow');
 }
 
-// A helper tank's Thunderclap, the same skill the player's Thunderguard has: it charges over the
+// A helper tank's war cry (once the player's Thunderguard's Thunderclap): it charges over the
 // fight (faster with monsters loose on the others), and once it's ready it goes off as soon as
 // something needs grabbing: the monsters around turn on them for its taunt time and the group near
 // them is guarded, by the skill's own numbers at their level. Returns whether it went off.
+// (The helper tank's own since 2026-12-04: the Warrior's Thunderclap, whose numbers these were, left
+// the game with all her skills (the player: "remove grab and all skills"), but a group still needs
+// its tank to hold the room. `k` 0-1 by its level.)
+const HELPER_CRY = (k) => {
+  const at = (a, b) => a + (b - a) * k;
+  return { range: { w: at(360, 520), h: 180 }, taunt: at(2, 4), duration: at(20, 40), buff: { dmgCut: at(0.06, 0.18) } };
+};
 function warCry(world, bot, loose) {
   const br = bot.brain;
   const dt = Math.min(1, world.now - (br.valorAt ?? world.now));
   br.valorAt = world.now;
   br.valor = Math.min(100, (br.valor ?? 0) + dt * (12 + 8 * loose.length));
   if (br.valor < 100 || !loose.length) return false;
-  const S = SKILLS.thunderclap;
-  const lv = Math.max(1, Math.min(S.maxLevel, Math.round(S.maxLevel * Math.min(1, (bot.char.level - 8) / 40))));
-  const p = S.at(lv, S.maxLevel);
+  const p = HELPER_CRY(Math.max(0, Math.min(1, (bot.char.level - 8) / 40)));
   br.valor = 0;
   provoke(world, bot.id, bot.body, p.range.w / 2, p.taunt, pathSchool(bot.char));
   world.fx.push({ kind: 'tgclapbig', x: bot.body.x, y: bot.body.y, r: p.range.w / 2, t: 0, dur: 0.7 });

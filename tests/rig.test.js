@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVES, moveAt } from '../src/render/moves.js';
-import { poseJoints, plantedFeet, HERO_SPRITE_X, hairRamp, strikePose } from '../src/render/hero.js';
+import { poseJoints, plantedFeet, HERO_SPRITE_X, hairRamp, strikePose, GUARD_BITE } from '../src/render/hero.js';
 import { hairParts, hairStyleOf, HAIR_STYLES } from '../src/render/hair.js';
 import { WR_KIT } from '../src/world/melee.js';
 
@@ -199,7 +199,9 @@ test('on the combat joints her sword never digs into the floor: its crossguard s
       for (let i = 0; i <= 90; i++) {
         const s = strikePose({ hairStyle: 'twintail' }, { weapon: { id: 'sword_25' } }, v.move, i / 90, dur, 1, 1, { hit, fin: Boolean(v.finisher) });
         const low = s?.guard ? Math.max(...s.guard.map((g) => g[1])) : -99;
-        if (low > 0) bad.push(`${v.move} at ${(i / 90).toFixed(2)} (dur ${dur.toFixed(2)}): ${low.toFixed(2)} px under`);
+        // (The big sword, 2026-12-04, may bite GUARD_BITE into the floor, cut off there as drawn: its
+        // cuts carry on down through, never frozen level. Never deeper.)
+        if (low > GUARD_BITE + 0.5) bad.push(`${v.move} at ${(i / 90).toFixed(2)} (dur ${dur.toFixed(2)}): ${low.toFixed(2)} px under`);
       }
     }
   }

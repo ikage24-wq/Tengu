@@ -197,6 +197,10 @@ function popOf(c) {
 }
 
 
+// The weapon as she's drawn holding it (its type, tier, theme), for drawing it out of her hand: the
+// Warrior's sword boomerang in flight (render/boomer-fx.js).
+export const weaponLook = (look, gear) => resolveGear(look, gear).weapon ?? null;
+
 function resolveGear(look, gear) {
   const outfit = look.outfitColor ?? '#ffc2d6';
   const style = OUTFIT_STYLES.includes(look.outfit) || PET_OUTFIT_KEYS.includes(look.outfit) || OWN_OUTFITS.includes(look.outfit) || isWearKey(look.outfit) ? look.outfit : 'casual';
@@ -1717,6 +1721,12 @@ function backShapes(look, g, rig, skin, sleeve, legs) {
   const long = longSleeves(g.top.design, g.top);
   const body = [];
   const out = [];
+  // Mid-spin (render/moves.js wrwhirl2, `rig.spin`): the sword arm reaches out from her shoulder
+  // to the blade on the far side of her (under her body, as it goes away behind her); the free
+  // arm is flung out the other way, toward the camera (over her).
+  const spin = rig.spin;
+  const swordSide = spin ? (spin.hand[0] >= 15.5 ? 19.2 : 11.8) : 0;
+  if (spin) body.push(...arm(swordSide, 27.6, spin.hand[0], spin.hand[1], sleeve, long, g, skin));
   // Each knee draws up as the hand on its side pulls down (a smooth cycle, `rig.climb` -2.5..2.5).
   body.push(...legShapes(12, legs, g.shoes, true, [0, -Math.max(0, a) * 1.4, 0]));
   body.push(...legShapes(15.6, legs, g.shoes, false, [0, Math.min(0, a) * 1.4, 0]));
@@ -1743,7 +1753,7 @@ function backShapes(look, g, rig, skin, sleeve, legs) {
   // (Each hand in turn reaches high over the head and pulls down to the chin, the other passing it.)
   // (A straight arm reaches about 18 on the figure; pulled down, the hand comes to the shoulders
   // with the elbow out.)
-  const arms = [...arm(11.3, 27.6, 13.4 - 0.5 * a, 22 + 1.7 * a, sleeve, long, g, skin), ...arm(19.2, 27.6, 17.6 + 0.5 * a, 22 - 1.7 * a, sleeve, long, g, skin)];
+  const arms = spin ? arm(spin.free[0] >= 15.5 ? 19.2 : 11.8, 27.6, spin.free[0], spin.free[1], sleeve, long, g, skin) : [...arm(11.3, 27.6, 13.4 - 0.5 * a, 22 + 1.7 * a, sleeve, long, g, skin), ...arm(19.2, 27.6, 17.6 + 0.5 * a, 22 - 1.7 * a, sleeve, long, g, skin)];
   if (g.cape?.design === 'fairy' || g.cape?.design === 'angel') {
     const wing = capeShapes(g.cape.design, g.cape.color, 0, rig.flap);
     arms.push(...wing);
@@ -2496,6 +2506,20 @@ function solveRig(state, anim, mv = null) {
     r.backArm = mix(A[3], B[3]);
     r.hairLift = u < 0.5 ? A[4] : B[4];
     r.by = u < 0.5 ? A[5] : B[5];
+    // Falling, never one held picture (polish 2026-12-04, the player: "a lot of stiff animations":
+    // a duel's fall runs past 520 to 760-1000, so most of it was drawn the same frame): the legs
+    // paddle about each other and the arms wave for balance on a loop, growing in as she falls faster.
+    // (12 steps a second, in quarter steps of how much, so it keeps to a few cached shapes.)
+    const fall = Math.round(Math.max(0, Math.min(1, (vy - 160) / 520)) * 4) / 4;
+    if (fall > 0) {
+      const ph = (Math.floor(t * 12) / 12) * Math.PI * 2 * 1.7;
+      const sw = Math.sin(ph);
+      r.frontLeg = [q(r.frontLeg[0] + 0.9 * fall * sw), q(r.frontLeg[1] - 0.7 * fall * Math.max(0, sw)), r.frontLeg[2] + Math.round(5 * fall * sw) * 2];
+      r.backLeg = [q(r.backLeg[0] - 0.9 * fall * sw), q(r.backLeg[1] - 0.7 * fall * Math.max(0, -sw)), r.backLeg[2] - Math.round(5 * fall * sw) * 2];
+      r.frontArm = [r.frontArm[0], q(r.frontArm[1] - 0.9 * fall * Math.sin(ph + 1))];
+      r.backArm = [q(r.backArm[0] - 0.4 * fall * Math.sin(ph + 2.2)), q(r.backArm[1] - 1.1 * fall * Math.sin(ph + 2.2))];
+      r.hairLift = 1;
+    }
   } else if (state.ready && (state.wtype === 'dagger' || state.wtype === 'gauntlet')) {
     // The Thief's stance: light on her feet, low and loose, a quick small bounce on the balls of her
     // feet with the back heel up, weight forward, both arms straight (the player's call, 2026-11-16:
@@ -2518,16 +2542,22 @@ function solveRig(state, anim, mv = null) {
     // 2026-11-16), and the hair whipping a moment behind each bounce. The bounce eases down and up
     // through half-pixel steps, a pixel and a half at most (a hard two-step toggle, the hips
     // dropping two pixels at once, read as a glitch: the player's call, 2026-11-16).
+    // (Polished 2026-12-04, the player: "a lot of stiff animations": half a pixel of bounce read as
+    // standing frozen. Now a real knee bounce, sunk deeper on the down beat than it rises; the head
+    // settles a beat behind the body, the sword hand rides up and down behind it, the free hand sways,
+    // and the weight drifts from foot to foot over a few seconds. Still eased, quarter steps.)
     const beat = t * 6.5;
     const k = (1 - Math.cos(beat)) / 2;
-    r.squat = Math.round(k * 2) / 4;
-    r.by = q(k * 0.5);
+    const lag = (1 - Math.cos(beat - 0.9)) / 2;
+    r.squat = Math.round(k * 5) / 4;
+    r.by = q(k * 1.1);
+    r.hy = q(0.7 * (lag - k));
     r.frontLeg = [2, 0, 4];
     r.backLeg = [-2.2, 0, -6];
-    r.frontArm = [1, r.by];
-    r.backArm = [-0.4, r.by];
-    r.hair = Math.round((r.hair + Math.sin(beat - 1.2) * 1.2) * 2) / 2;
-    r.tx = 1;
+    r.frontArm = [1, q(r.by + 0.6 * lag)];
+    r.backArm = [q(-0.4 + 0.5 * Math.sin(beat - 1.4)), q(r.by + 0.4 * lag)];
+    r.hair = Math.round((r.hair + Math.sin(beat - 1.2) * 1.6) * 2) / 2;
+    r.tx = q(1 + 0.5 * Math.sin(t * 1.3));
   } else {
     // Idle breathing: the upper body eases down a pixel on each exhale, the arms follow, and the
     // weight drifts from foot to foot every few seconds.
@@ -2598,7 +2628,7 @@ function solveRig(state, anim, mv = null) {
 }
 
 function rigKey(r) {
-  return [r.view, r.tx, r.by, r.hx, r.hy, ...r.frontLeg, ...r.backLeg, ...r.backArm, r.armSide, r.hipIn, r.armIn ? r.frontArm.join(',') : '-', r.air ? 1 : 0, r.airK ?? '', r.squat, r.hair, r.hairTip, r.hairLift, r.hairWave, r.cape, r.capeRoot, r.flap ? 1 : 0, r.eyes, r.mouth, r.climb, r.tilt, r.armOver, r.gripped ? 'g' : '', r.dropLock ?? '', ...r.ears, r.tail, r.tailCurl ?? 0, r.face ? JSON.stringify(r.face) : ''].join(',');
+  return [r.view, r.tx, r.by, r.hx, r.hy, ...r.frontLeg, ...r.backLeg, ...r.backArm, r.armSide, r.hipIn, r.armIn ? r.frontArm.join(',') : '-', r.air ? 1 : 0, r.airK ?? '', r.squat, r.hair, r.hairTip, r.hairLift, r.hairWave, r.cape, r.capeRoot, r.flap ? 1 : 0, r.eyes, r.mouth, r.climb, r.tilt, r.armOver, r.gripped ? 'g' : '', r.dropLock ?? '', ...r.ears, r.tail, r.tailCurl ?? 0, r.face ? JSON.stringify(r.face) : '', r.spin ? `${r.spin.hand}/${r.spin.free}` : ''].join(',');
 }
 
 // ---------- Weapons ----------
@@ -2816,6 +2846,11 @@ function weaponGlow(ctx, wpn, rarity, time, scale, draw) {
 // state: { pose, time, facing, progress, hurt, flash, alpha, scale, seed, vy }; anim: from createAnim().
 // (x, y) is the character's feet center in screen space.
 const WEAPON_SCALE = 1;
+// The sword is comically huge (2026-12-04, the player: "making the sword comicly larger would be
+// insanely funny", then "Always huge"): drawn this much bigger everywhere it's held, its floor
+// checks and the blade the effects aim at (bladeOf) the same.
+export const BIG_SWORD = 1.4;
+export const weaponScale = (type) => (type === 'sword' ? BIG_SWORD : WEAPON_SCALE);
 // Weapons swung with the whole body, whose blade or head goes behind the head when it points back.
 const HEFTED = new Set(['sword', 'axe', 'spear', 'staff']);
 // Weapons drawn behind the body when they point up and back (over the shoulder).
@@ -2840,12 +2875,22 @@ export function weaponBehind(type, angle, mv = null, toolKind = null) {
 const FRONT_IN_MOVES = new Set(['spear', 'staff']);
 // How close a weapon may come to the floor under her (art px).
 const FLOOR_PAD = 1;
+// The big sword (BIG_SWORD) may bite this far into the floor (figure px) before the floor rule tips
+// it: a cut coming down carries on through into the ground instead of stopping dead level on it
+// (the swing check, tests/swing.test.js), the part under the floor cut off where it's drawn
+// (drawWeapon) and the blade the effects aim at ending where it goes in (bladeOf).
+const BITE = 4;
+export const GUARD_BITE = 10;
 // The weapon's angle raised toward level (and on toward upright) by as little as it takes for all of it to stay
 // above the floor; `hand` is where the hand is on the figure. The weapon's extent comes from its own
 // drawing (its canvas round the grip, less a little empty margin, turned with it), shifted
 // by how far down the hilt it's held (`hilt`) or up the shaft (`mv.grip`), then carried through the
 // whole-body lean and lift exactly as `drawMoved` draws them (a lunge forward tips the front low).
-function aboveFloor(angle, hand, wpn, hilt, mv) {
+function aboveFloor(angle, hand, wpn, hilt, mv, k = WEAPON_SCALE) {
+  // (A blade sunk into the floor on purpose (`mv.sink`, Earthsplitter stuck): left there, the part
+  // under the floor cut off where it's drawn, drawWeapon.)
+  if (mv?.sink) return angle;
+  const bite = k > WEAPON_SCALE ? BITE : 0;
   const shift = (mv?.grip ?? 0) - hilt;
   // The head end at its full width (a ring, a crossbar, a blade), the grip end along its line only
   // (a handle or a pommel is thin).
@@ -2872,13 +2917,13 @@ function aboveFloor(angle, hand, wpn, hilt, mv) {
     for (const [x, y] of pts) {
       // The point on the figure (from her feet, facing right), then leaned and lifted.
       // (Squashed about her feet first, as drawMoved draws it.)
-      const px = (hand[0] - 15.5 + (x * c - y * sn) * WEAPON_SCALE) * (1 + 0.7 * sq);
-      const py = (hand[1] - feet + (x * sn + y * c) * WEAPON_SCALE) * (1 - sq);
+      const px = (hand[0] - 15.5 + (x * c - y * sn) * k) * (1 + 0.7 * sq);
+      const py = (hand[1] - feet + (x * sn + y * c) * k) * (1 - sq);
       m = Math.max(m, px * ts + (py - pivot) * tc + pivot - lift);
     }
     return m;
   };
-  if (low(angle) <= -FLOOR_PAD) return angle;
+  if (low(angle) <= -FLOOR_PAD + bite) return angle;
   const norm = ((((angle % 360) + 540) % 360) - 180);
   // Raised toward upright on the side it already leans (through level), by as little as clears the
   // floor; if nothing does (a big head held right down by her shins), as near clear as it gets.
@@ -2887,7 +2932,7 @@ function aboveFloor(angle, hand, wpn, hilt, mv) {
   let bestLow = low(angle);
   for (let d = 2; d <= Math.abs(norm); d += 2) {
     const l = low(norm + step * d);
-    if (l <= -FLOOR_PAD) return angle + step * d;
+    if (l <= -FLOOR_PAD + bite) return angle + step * d;
     if (l < bestLow) [best, bestLow] = [angle + step * d, l];
   }
   return best;
@@ -2904,9 +2949,12 @@ const HILT = { sword: 5.5, axe: 7.5, spear: 9 };
 // weapon angle the hand ends up with (`angleAt(weapon, hand)`: after aboveFloor has tipped it,
 // which can swing the guard lower). Used alike by the drawing and strikePose, so the hitbox and
 // effects match what's drawn. (2026-12-03: low cuts dug the guard 2-7 px in.)
-function clearGuard(mv, wg, hilt, place, angleAt) {
+function clearGuard(mv, wg, hilt, place, angleAt, k = WEAPON_SCALE) {
   const as = { arm: mv?.arm, weapon: mv?.weapon };
-  if (!mv?.free || !wg?.guard || mv.arm == null || mv.weapon == null) return as;
+  // (Nor a blade sunk in the floor on purpose, `sink`: its guard stands clear above it as drawn.)
+  if (!mv?.free || mv.sink || !wg?.guard || mv.arm == null || mv.weapon == null) return as;
+  // (The big sword's guard may bite in a little too, GUARD_BITE: cut off at the floor as drawn.)
+  const bite = k > WEAPON_SCALE ? GUARD_BITE : 0;
   const feet = H - OY;
   const { pivot: pk, tilt } = leanOf({ lift: mv.lift ?? 0, tilt: mv.tilt ?? 0 });
   const pivot = -H * pk;
@@ -2924,13 +2972,13 @@ function clearGuard(mv, wg, hilt, place, angleAt) {
     let m = -Infinity;
     for (const gx of wg.guard.x) {
       // (Squashed about her feet first, as drawMoved draws it: a squash on the blow lowers the hand.)
-      const px = (hand[0] - 15.5 + (gx * c - gy * sn) * WEAPON_SCALE) * (1 + 0.7 * sq);
-      const py = (hand[1] - feet + (gx * sn + gy * c) * WEAPON_SCALE) * (1 - sq);
+      const px = (hand[0] - 15.5 + (gx * c - gy * sn) * k) * (1 + 0.7 * sq);
+      const py = (hand[1] - feet + (gx * sn + gy * c) * k) * (1 - sq);
       m = Math.max(m, px * ts + (py - pivot) * tc + pivot - lift);
     }
     return m;
   };
-  if (low(mv.arm, mv.weapon) <= -FLOOR_PAD) return as;
+  if (low(mv.arm, mv.weapon) <= -FLOOR_PAD + bite) return as;
   // The arm up the side it's already on (forward: toward overhead; reaching back: the same), at
   // most 60 degrees; then, failing that, the blade tipped toward upright on its own side (as
   // aboveFloor tips it), a few degrees at a time, the arm lifted again for each.
@@ -2941,7 +2989,7 @@ function clearGuard(mv, wg, hilt, place, angleAt) {
   const sw = nw >= 0 ? -1 : 1;
   for (let t = 0; t <= Math.abs(nw); t += 3) {
     const weapon = mv.weapon + sw * t;
-    for (let d = t ? 0 : 1; d <= reach; d += 1) if (low(mv.arm + sa * d, weapon) <= -FLOOR_PAD) return { arm: mv.arm + sa * d, weapon };
+    for (let d = t ? 0 : 1; d <= reach; d += 1) if (low(mv.arm + sa * d, weapon) <= -FLOOR_PAD + bite) return { arm: mv.arm + sa * d, weapon };
   }
   return as;
 }
@@ -3317,10 +3365,14 @@ function blendMove(a, b, w) {
   const k = w * w * (3 - 2 * w);
   const mix = (x, y) => x + (y - x) * k;
   const angle = (x, y) => (x == null || y == null ? y : y - ((((y - x) % 360) + 540) % 360 - 180) * (1 - k));
+  // (The body's tilt, in radians, the short way round too: cut out of Skylark's somersault mid-flip,
+  // a tilt of 5 eased back to 0 through most of a turn in four frames, a 26 px jump: popcheck.)
+  const TAU = Math.PI * 2;
+  const spin = (x, y) => (typeof x !== 'number' || typeof y !== 'number' ? mix(x, y) : y - ((((y - x) % TAU) + TAU * 1.5) % TAU - Math.PI) * (1 - k));
   return {
     ...b,
     weapon: angle(a.weapon, b.weapon), arm: angle(a.arm, b.arm),
-    lift: mix(a.lift, b.lift), lunge: mix(a.lunge, b.lunge), tilt: mix(a.tilt, b.tilt), turn: mix(a.turn, b.turn), stretch: mix(a.stretch, b.stretch), squash: mix(a.squash ?? 0, b.squash ?? 0),
+    lift: mix(a.lift, b.lift), lunge: mix(a.lunge, b.lunge), tilt: spin(a.tilt, b.tilt), turn: mix(a.turn, b.turn), fore: a.fore == null && b.fore == null ? undefined : mix(a.fore ?? 1, b.fore ?? 1), stretch: mix(a.stretch, b.stretch), squash: mix(a.squash ?? 0, b.squash ?? 0),
     // (The arm's reach glides too: taken straight from the new pose, the hand hopped a pixel.)
     reach: a.reach == null && b.reach == null ? undefined : mix(a.reach ?? ARM_REACH, b.reach ?? ARM_REACH),
     // (And how much she turns about her middle rather than her feet (leanOf `air`): taken from the new
@@ -3437,8 +3489,18 @@ export function heroPose(look, gear, state) {
   // A move that cut in on another eases out of it over its first few frames.
   if (moved && state.from && state.blend < 1) {
     let from = moveAt(POSE_MOVES[state.from.kind] ?? state.from.kind, state.from.progress, state.from.dur, { weapon: feel.weapon, hit: state.from.hit, fin: state.from.fin });
-    if (state.ready) from = homeward(from, state.from.progress, state.from.last, feel.weapon);
+    // (`from.ready`: the move cut was drawn on guard, though what cuts in isn't (a hit reaction):
+    // eased from as it was drawn, or it jumped 20 px the frame the blow landed.)
+    if (state.ready || state.from.ready) from = homeward(from, state.from.progress, state.from.last, feel.weapon);
     moved = blendMove(from, moved, Math.max(0, state.blend));
+  }
+  // A pose that isn't a move (the jump, a hurt wince) cut in on a move: eased out of the move into
+  // the guard, which is how those stand, so her body never jumps from the move's lean or lunge.
+  // (Knocked into the air out of a lunge, her body snapped 15-20 px back: tools/popcheck.mjs.)
+  else if (!moved && state.from && state.blend != null && state.blend < 1) {
+    let from = moveAt(POSE_MOVES[state.from.kind] ?? state.from.kind, state.from.progress, state.from.dur, { weapon: feel.weapon, hit: state.from.hit, fin: state.from.fin });
+    if (from && (state.ready || state.from.ready)) from = homeward(from, state.from.progress, state.from.last, feel.weapon);
+    if (from) moved = blendMove(from, READY_SETTLE[feel.weapon] ?? SETTLE_POSE, Math.max(0, state.blend));
   }
   // Out of the guard (nothing to cut in on), it eases out of the guard the stance holds the same
   // way: begun on guard, every move opens out of the blade held out front, and one whose wind-up is
@@ -3484,7 +3546,11 @@ function drawHeroBody(ctx, look, gear, x, y, state, anim = null) {
   // (the player 2026-12-04: "jump is so slow and stiff"; squash allowed subtly, SQUASH_MAX).
   if (!moved && anim && state.ready && !state.body) {
     const ss = (v) => v * v * (3 - 2 * v);
-    const s = pose === 'jump' && anim.rise > 0 ? -0.06 * ss(Math.min(1, anim.rise / 0.12)) : pose !== 'jump' && anim.land > 0 ? 0.07 * ss(Math.min(1, anim.land / 0.16)) : 0;
+    // (Bouncy since 2026-12-04, the player: "i like the squish and bouncy animations and make it
+    // extremely fluid": the landing squashes, springs back up through a stretch and settles, a
+    // damped wobble (`landT` since touching down, `landA` how hard), and the take-off stretches more.)
+    const lt = anim.landT ?? 9;
+    const s = pose === 'jump' && anim.rise > 0 ? -0.09 * ss(Math.min(1, anim.rise / 0.12)) : pose !== 'jump' && lt < LAND_WOBBLE.dur ? LAND_WOBBLE.size * (anim.landA ?? 1) * Math.exp(-lt * LAND_WOBBLE.damp) * Math.cos(lt * LAND_WOBBLE.rate) : 0;
     if (s) mv = { lift: 0, lunge: 0, tilt: 0, turn: 1, stretch: 1, bodyOnly: true, ...mv, squash: s };
   }
   // Hurt timing: hold the hit pose for a beat, then a decaying wobble back (in the pose).
@@ -3516,11 +3582,14 @@ export function rigid(mv) {
   const weapon = mv.orbit && turn < 0 && mv.weapon != null ? -mv.weapon : mv.weapon;
   return { ...mv, turn, weapon, stretch: 1, squash: Math.max(-SQUASH_MAX, Math.min(SQUASH_MAX, mv.squash ?? 0)) };
 }
+// The landing's wobble (above): how big, how fast it dies, how fast it bounces (rad/s), how long.
+export const LAND_WOBBLE = { size: 0.13, damp: 11, rate: 30, dur: 0.32 };
 // Squash and stretch (2026-12-03, the player retired the no-squash rule: "ignore my squish rule i
 // think its not needed anymore"): a move may give `squash` (0 none; + squashed down and out, -
 // stretched up and in), about her feet, the area kept near enough. Only moves reworked with it on
 // film carry it, and never past this much.
-export const SQUASH_MAX = 0.1;
+// (0.16 since 2026-12-04, the player: "i like the squish and bouncy animations"; was 0.1.)
+export const SQUASH_MAX = 0.16;
 
 // Where the weapon is at a moment of an attack move, as offsets from the feet (screen pixels at
 // `scale`), worked out exactly as it's drawn: the aimed arm's hand, the weapon's angle, its tip
@@ -3551,17 +3620,18 @@ export function bladeOf(look, gear, mv, move, progress, dur, facing = 1, scale =
     return [squashX(FRONT_SHOULDER + Math.sin(r) * far + rig.tx), squashY(SHOULDER_Y + Math.cos(r) * far + bodyY)];
   };
   const wg = g.weapon ? weaponGrip(g.weapon) : null;
-  const fit = wg && !blow.aloft ? clearGuard(mv, wg, HILT[g.weapon.type] ?? 0, place, (w, hd) => aboveFloor(w, hd, wg, HILT[g.weapon.type] ?? 0, mv)) : { arm: mv.arm, weapon: mv.weapon };
+  const fit = wg && !blow.aloft ? clearGuard(mv, wg, HILT[g.weapon.type] ?? 0, place, (w, hd) => aboveFloor(w, hd, wg, HILT[g.weapon.type] ?? 0, mv, weaponScale(g.weapon.type)), weaponScale(g.weapon.type)) : { arm: mv.arm, weapon: mv.weapon };
   const hand = place(fit.arm);
   const shoulder = [squashX(FRONT_SHOULDER + rig.tx), squashY(SHOULDER_Y + bodyY)];
   const dir = facing < 0 ? -1 : 1;
   // Body coordinates to offsets from the feet, mirrored when facing left.
   const at = ([px, py]) => [dir * ((px + OX) - W / 2) * scale, ((py + OY) - H) * scale];
-  const len = wg ? (wg.grip[1] - 6) * scale * WEAPON_SCALE : 0;
+  // (Pointing at or away from the camera, the blade is drawn short: `fore`, the spin.)
+  const len = wg ? (wg.grip[1] - 6) * scale * weaponScale(g.weapon.type) * (mv.fore ?? 1) : 0;
   // (Raised clear of the floor just as the drawing raises it (aboveFloor), or the effects aimed at
   // a blade that wasn't there: a low sweep's tip shown under the floor. 2026-12-03, the player:
   // "the effects are not matching the sword hitbox ... make sure it never happens again".)
-  const angle = wg && !blow.aloft ? aboveFloor(fit.weapon, hand, wg, HILT[g.weapon.type] ?? 0, mv) : mv.weapon;
+  const angle = wg && !blow.aloft ? aboveFloor(fit.weapon, hand, wg, HILT[g.weapon.type] ?? 0, mv, weaponScale(g.weapon.type)) : mv.weapon;
   const wa = (angle * Math.PI) / 180;
   const h = at(hand);
   const tip = [h[0] + Math.sin(wa) * len * dir, h[1] - Math.cos(wa) * len];
@@ -3582,10 +3652,17 @@ export function bladeOf(look, gear, mv, move, progress, dur, facing = 1, scale =
   const hilt = HILT[g.weapon?.type] ?? 0;
   const guard = wg?.guard ? wg.guard.x.map((gx) => {
     const gy = wg.guard.y - hilt;
-    const k = scale * WEAPON_SCALE;
+    const k = scale * weaponScale(g.weapon.type);
     return body([h[0] + (gx * Math.cos(wa) - gy * Math.sin(wa)) * k * dir, h[1] + (gx * Math.sin(wa) + gy * Math.cos(wa)) * k]);
   }) : null;
-  return { hand: body(h), tip: body(tip), shoulder: body(at(shoulder)), angle, reach: len, dir, guard };
+  // (The big sword's tip bitten into the floor (BITE): the blade as seen ends where it goes in.)
+  let seen = body(tip);
+  const held = body(h);
+  if (!blow.aloft && seen[1] > 0 && held[1] < 0) {
+    const u = held[1] / (held[1] - seen[1]);
+    seen = [held[0] + (seen[0] - held[0]) * u, 0];
+  }
+  return { hand: held, tip: seen, shoulder: body(at(shoulder)), angle, reach: len, dir, guard };
 }
 
 // Where every joint is at a moment of a move, solved exactly as the figure is drawn (for the art
@@ -3722,7 +3799,7 @@ function drawMoved(ctx, look, gear, x, y, state, anim, mv, moved) {
   const whole = (c, t) => {
     c.translate(x + dir * mv.lunge * scale, pivot - mv.lift * scale);
     c.rotate(t * dir);
-    // Only ever a mirror flip (see `rigid`): never narrowed; squashed only by `squash`.
+    // A mirror flip (see `rigid`; the spin turns her round this way, never narrowed).
     if (mv.turn < 0) c.scale(-1, 1);
     c.translate(-x, -pivot);
     if (mv.squash) {
@@ -3918,7 +3995,7 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
   const drawn = (mv?.pull != null || mv?.twang > 0) && g.weapon?.type === 'bow' && !g.weapon.fun;
   // A life-skill move swaps a tool into the weapon hand (or empties it: 'none').
   const toolKind = mv?.tool ?? null;
-  const wpn = rig.view === 'back' ? null : toolKind ? (toolKind === 'none' ? null : toolSprite(toolKind)) : g.weapon ? weaponSprite(g.weapon, state.time ?? 0, drawn) : null;
+  const wpn = rig.view === 'back' && !rig.spin ? null : toolKind ? (toolKind === 'none' ? null : toolSprite(toolKind)) : g.weapon ? weaponSprite(g.weapon, state.time ?? 0, drawn) : null;
   const angles = mv ? { weapon: mv.weapon, arm: mv.arm } : over != null ? { weapon: 0, arm: over } : null;
 
   // Front arm layer; it moves with the upper body, which sinks with the hips.
@@ -3932,7 +4009,7 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
       return [squashX(FRONT_SHOULDER + Math.sin(r) * far + rig.tx), squashY(SHOULDER_Y + Math.cos(r) * far + bodyY)];
     };
     const wg = weaponGrip(g.weapon);
-    if (wg) Object.assign(angles, clearGuard(mv, wg, HILT[g.weapon.type] ?? 0, place, (w, hd) => aboveFloor(w, hd, wpn, HILT[g.weapon.type] ?? 0, mv)));
+    if (wg) Object.assign(angles, clearGuard(mv, wg, HILT[g.weapon.type] ?? 0, place, (w, hd) => aboveFloor(w, hd, wpn, HILT[g.weapon.type] ?? 0, mv, weaponScale(g.weapon.type)), weaponScale(g.weapon.type)));
   }
   let armShapesNow;
   let hand;
@@ -3952,6 +4029,8 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
     hand = [wx + rig.tx, wy + bodyY];
     armKey = `r${rig.frontArm.join(',')},${rig.armSide}`;
   }
+  // (Her back to the camera mid-spin: the sword hand is where the back view puts it, backShapes.)
+  if (rig.view === 'back' && rig.spin) hand = [...rig.spin.hand];
   const armDx = rig.tx;
   const armDy = bodyY;
 
@@ -4005,7 +4084,7 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
   // it on the floor's surface (a lift in the air raises the floor's line with her). Not in the air
   // (`state.aloft`, from render/scene.js playerPose): there's no floor under her, and a plunge's
   // point-down blade was being bent flat out behind her.
-  if (wpn && !toolKind && g.weapon && rig.view !== 'back' && !state.aloft) weaponAngle = aboveFloor(weaponAngle, [squashX(hand[0]), squashY(hand[1])], wpn, HILT[g.weapon.type] ?? 0, mv);
+  if (wpn && !toolKind && g.weapon && rig.view !== 'back' && !state.aloft) weaponAngle = aboveFloor(weaponAngle, [squashX(hand[0]), squashY(hand[1])], wpn, HILT[g.weapon.type] ?? 0, mv, weaponScale(g.weapon.type));
   const upright = Math.abs(((((weaponAngle % 360) + 540) % 360) - 180)) < 40;
   // (Canted forward at arm's length, its top limb leans away from her face, so it stays in front.)
   // (Aimed up, tipped well back, its top limb reaches back over her hair, not her face: in front too.)
@@ -4014,7 +4093,8 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
   const bowUp = !toolKind && g.weapon?.type === 'bow' && mv && mv.front == null && (drawn || mv.snap > 0) && upright && !canted;
   // (A bow being drawn or ringing stays where bowUp puts it: in front unless held straight upright.)
   const bowLive = !toolKind && g.weapon?.type === 'bow' && mv && mv.front == null && ((mv.pull ?? 0) > 0.05 || mv.nock || (mv.snap ?? 0) > 0 || (mv.twang ?? 0) > 0);
-  const behind = bowUp || (!bowLive && weaponBehind(g.weapon?.type, weaponAngle, mv, toolKind));
+  // (Her back to the camera mid-spin, the blade is out on the far side of her: behind her.)
+  const behind = Boolean(rig.view === 'back' && rig.spin) || bowUp || (!bowLive && weaponBehind(g.weapon?.type, weaponAngle, mv, toolKind));
 
   // Both hands on the hilt: the far arm, from its shoulder swung in behind the body to the hilt just
   // above the weapon hand (worked out before the hand is carried into the squashed body).
@@ -4032,16 +4112,40 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
   HEAD_POSE.hand = HEAD_POSE.conv ? HEAD_POSE.conv(sx(hand[0]), sy(hand[1])) : [sx(hand[0]), sy(hand[1])];
 
   // Weapon size relative to the hero (they are drawn big on purpose).
-  const ws = scale * WEAPON_SCALE;
+  const ws = scale * (toolKind ? WEAPON_SCALE : weaponScale(g.weapon?.type));
   const drawWeapon = () => {
     // (A thrown weapon is out of her hand: `thrown` from the move, the Blade Dancer's ring in flight.)
-    if (!wpn || (mv?.thrown ?? 0) >= 0.5) return;
+    // (Or out flying, the Warrior's sword boomerang: `state.noWeapon`, world/boomer.js.)
+    if (!wpn || (mv?.thrown ?? 0) >= 0.5 || state.noWeapon) return;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.imageSmoothingEnabled = false;
+    // Sunk into the floor (`mv.sink`, Earthsplitter stuck): the part under the floor's surface is
+    // cut off. The floor's line taken back through the lean, lift and squash drawMoved puts on her
+    // (as aboveFloor works it out), so it stays level with the real floor however she leans.
+    // (The big sword's cuts may bite into it too, BITE.)
+    if (mv && (mv.sink || ws > scale * WEAPON_SCALE) && !state.aloft) {
+      const sq = mv.squash ?? 0;
+      const { pivot: pk, tilt } = leanOf({ lift: mv.lift ?? 0, tilt: mv.tilt ?? 0 });
+      const pivot = -H * pk;
+      const ts = Math.sin(tilt);
+      const tc = Math.cos(tilt);
+      const lift = (mv.lift ?? 0) + (mv.floorGap ?? 0);
+      const feet = H - OY;
+      const floorAt = (X) => feet + (pivot * tc - pivot + lift - X * (1 + 0.7 * sq) * ts) / ((1 - sq) * tc);
+      ctx.beginPath();
+      ctx.moveTo(sx(15.5 - 200), sy(floorAt(-200)));
+      ctx.lineTo(sx(15.5 + 200), sy(floorAt(200)));
+      ctx.lineTo(sx(15.5 + 200), sy(-300));
+      ctx.lineTo(sx(15.5 - 200), sy(-300));
+      ctx.closePath();
+      ctx.clip();
+    }
     ctx.translate(snap(sx(hand[0])), snap(sy(hand[1]) - (idleW?.toss ?? 0) * scale));
     if (flip) ctx.scale(-1, 1);
     ctx.rotate((weaponAngle * Math.PI) / 180);
+    // (Pointing at or away from the camera, drawn short along its length: the spin, `fore`.)
+    if (mv?.fore != null && mv.fore < 0.995) ctx.scale(1, mv.fore);
     // (A greatsword is held at the end of its long hilt, by the pommel, so the hilt never sticks
     // back past the fist across the face when the blade points down.)
     const hilt = toolKind ? 0 : HILT[g.weapon.type];
@@ -4186,7 +4290,7 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
     }, scale, flip ? -1 : 1, (state.time ?? 0) + (state.seed ?? 0) * 1.37);
   }
   if (rig.view === 'back') {
-    drawSlung();
+    if (!rig.spin) drawSlung();
     return handsAt();
   }
   if (!attack && over == null) {

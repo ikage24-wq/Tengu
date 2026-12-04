@@ -9,14 +9,16 @@
 //   node tools/jumpcheck.mjs --all      every frame of every run (pose, progress, hand, point)
 //   node tools/jumpcheck.mjs --json     the pops as numbers (tests/transitions.test.js)
 import { createDuel, tickDuel, startRound } from '../src/world/duel.js';
-import { heroPose, bladeOf, GUARD_ANGLE } from '../src/render/hero.js';
+import { heroPose, bladeOf, GUARD_ANGLE, BIG_SWORD } from '../src/render/hero.js';
 import { playerPose } from '../src/render/scene.js';
 import { wornGear } from '../src/core/character.js';
 import { balanceChar } from './balance.mjs';
 
 // How far (px, at her drawn size) the hand and the point may move across a change of pose in one
 // frame. A blow's own swing moves the point 15-30 px a frame; easing into or out of one, a few.
-export const POP = { hand: 4, tip: 10 };
+// (The point's limit grows with the sword: the giant sword's point, 2026-12-04, BIG_SWORD times as
+// far out, moves that much further for the same turn of the hand.)
+export const POP = { hand: 4, tip: 10 * BIG_SWORD };
 // (A spike: a frame moving this many times more than the frames either side of it.)
 const SPIKE = 1.8;
 

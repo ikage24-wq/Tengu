@@ -269,7 +269,7 @@ const ROPE_REACH = 16;
 // Riding a mount adds: `glide` (a fall speed held to while Jump is held), `float` (no gravity this
 // step: a hover), `swim` (water's surface holds you up), `climb` (rope speed, %), and `wade` (the
 // speed, %, while wading; 100 for none).
-export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider = false, glide = 0, float = false, swim = false, climb = 100, wade = 100, fall = MAX_FALL, momentum = false, gravity = GRAVITY, fallGravity = gravity, hang = null, takeoff = 1 } = {}) {
+export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider = false, glide = 0, float = false, swim = false, climb = 100, wade = 100, fall = MAX_FALL, momentum = false, gravity = GRAVITY, fallGravity = gravity, hang = null, takeoff = 1, carry = false } = {}) {
   body.dropTimer = Math.max(0, body.dropTimer - dt);
   if (body.onGround && body.passAbove != null) body.passAbove = null;
   body.knockTimer = Math.max(0, body.knockTimer - dt);
@@ -342,7 +342,8 @@ export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider
 
   // ----- Walk / air control -----
   const move = (intent.right ? 1 : 0) - (intent.left ? 1 : 0);
-  if (body.knockTimer <= 0) {
+  // (`carry`: something else is moving her across, the Warrior's leap, world/leap.js: kept as set.)
+  if (body.knockTimer <= 0 && !carry) {
     const target = move * WALK_SPEED * (speed / 100) * (wade < 100 && !swim && wading(map, body) ? wade / 100 : 1);
     const accel = body.onGround ? 1600 : 900;
     // (`momentum`, the player's own body: a running jump keeps its speed through the air, never

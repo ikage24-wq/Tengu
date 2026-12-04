@@ -7,6 +7,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { balanceChar } from '../tools/balance.mjs';
 import { createDuel, tickDuel, startRound } from '../src/world/duel.js';
+// (The duel's own white room: without it 'zz_duel' fell back to a long map with ledges, where a
+// launch clamped her onto the ledge she was first put on. 2026-12-04.)
+import '../tools/arena.mjs';
 
 const K = (held = [], pressed = []) => ({ held: new Set(held), pressed: new Set(pressed), locked: false });
 const TAU = Math.PI * 2;
@@ -14,8 +17,9 @@ const off = (a, b) => Math.abs(((((a - b) % TAU) + TAU * 1.5) % TAU) - Math.PI);
 
 // Each a launch that lays her flat: [name, presses as [frame, keys, held]].
 const LAUNCHES = [
-  ['Rising Edge (W)', [[0, ['KeyW'], []]]],
-  ['Crescent Rise (D)', [[0, ['KeyD'], []]]],
+  // (The specials, 2026-12-04: Special (A) and a direction.)
+  ['Rising Arc (Up + Special)', [[0, ['KeyA'], ['ArrowUp']], [3, [], []]]],
+  ['Lunge (side + Special)', [[0, ['KeyA'], ['ArrowRight']], [3, [], []]]],
   ['back throw', [[0, ['KeyC'], []], [12, [], ['ArrowLeft']], [40, [], []]]],
   ['forward throw', [[0, ['KeyC'], []], [12, [], ['ArrowRight']], [40, [], []]]],
 ];

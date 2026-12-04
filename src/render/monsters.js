@@ -224,7 +224,10 @@ function drawEmote(ctx, m, mood, x, top, t, now, headX = null) {
   const angryNow = m.hp > 0 && now < m.aggroUntil;
   if (em.angry && !angryNow && m.hp > 0) em.lostAt = now;
   em.angry = angryNow;
-  if (mood === 'angry' && m.aggroUntil - now > 5.4 && !m.def.boss) {
+  // (Battle Shout's dust wave just reached it, world/shout.js: the "!" pops whatever its mood.)
+  if (now - (m.tauntAt ?? -9) < 0.9 && m.hp > 0 && !m.def.boss) {
+    bubble('!', '#ff5b7f', now - m.tauntAt);
+  } else if (mood === 'angry' && m.aggroUntil - now > 5.4 && !m.def.boss) {
     bubble('!', '#ff5b7f', 6 - (m.aggroUntil - now));
   } else if (mood === 'happy' && gloating(m, now, 0.9)) {
     // Gloating after a hit: a bouncing note.

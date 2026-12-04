@@ -46,7 +46,9 @@ test('walking alone: once warmed up, your own walk is drawn from frames already 
     if (f === 1200) resetPaintStats();
     // Walking steadily one way (turning is allowed a few new frames of its own).
     updateWorld(w, 1 / 60, { held: new Set(['ArrowRight']), pressed: new Set(), locked: false });
-    if (w.body.x > w.map.width - 200) w.body.x = 200;
+    // (Kept to the flat floor at the woods' west end: further on, a bounce throws her up into the air,
+    // whose jump frames are no walk. 2026-12-04, once she walked faster, she reached it in the window.)
+    if (w.body.x > 680) w.body.x = 200;
     updateCamera(cam, w, 1 / 60);
     nextFrame();
     ctx.setTransform(2, 0, 0, 2, 0, 0);

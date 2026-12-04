@@ -1,6 +1,13 @@
 // The running game: one character in one map. Owns physics, monsters, loot, combat, and events.
 // Rendering and UI read this state; they never change it except through the action functions below.
 
+import { tickWhirl, WHIRL_FEEL } from './whirl.js';
+import { tickRush, rushAfter, rushSpeed } from './rush.js';
+import { tickSplit, splitArmored } from './split.js';
+import { tickShout } from './shout.js';
+import { tickBoomer, catchWalk } from './boomer.js';
+import { tickLeap, landWalk, leaping as leapAir } from './leap.js';
+import { LEAP } from '../data/leap.js';
 import { guardBlow } from './guard.js';
 import { escortInteract, updateEscort } from './escort.js';
 import { awayNow } from './nightmarket.js';
@@ -24,11 +31,12 @@ import { settings } from '../core/settings.js';
 import { addItem, countItem, removeItem } from '../core/inventory.js';
 import { recordKill } from '../core/quests.js';
 import { avoid, mobHitChance, damageTaken } from '../core/formulas.js';
-import { createBody, stepBody, knockBack, groundAt, DUEL_AIR } from './physics.js';
+import { createBody, stepBody, knockBack, groundAt, DUEL_AIR, WALK_SPEED as RUSH_WALK } from './physics.js';
 import { createSpawner, tickSpawner, updateMob, tickStandIn, hitMob, mobBox, MOB_ATTACK_GAP, keepApart, KNOCKDOWN } from './mobs.js';
+import { duelGrow, DUEL_LIFT } from './brawl.js';
 import { rollLoot, spawnDrops, updateDrops, dropInReach, dropFromHero } from './drops.js';
 import { cast, castBlocker, weaponElement, hurtProcs, tickLater } from './combat.js';
-import { wrCommitted, comboLive, isWrSkill } from './melee.js';
+import { wrCommitted, comboLive, isWrSkill, specialOf, SPECIALS, sweepGround } from './melee.js';
 import { tryDodge, cancelMove, dodging, perfectWindow, justDodge, witchOn, mobRate, enemyStep, airFeel, FAST_FALL, JUMP_BUFFER } from './feel.js';
 import { grabPress, grabPummel, tickGrab, sendFlying } from './grab.js';
 import { SKILL_GAP, tickMelee, gaugeGuard, addAim, hasVolt, isWarrior, overcharged, eyeOfStorm, hasBulwark, barrageRelease, BARRAGE_WALK, THIEF_FEET } from './melee.js';
@@ -84,6 +92,10 @@ const OUT_OF_FIGHT = 4;
 const REST_PCT = 0.02;
 const TALK_RANGE = 34;
 const PORTAL_RANGE = 22;
+// (Your own character runs a little quicker than the shared walking pace everyone else keeps:
+// 2026-12-04, the player: "need to speed up the character a bit". Yours only, in the game and the
+// duel, on the floor; your mount gets it too, so every mount stays faster than walking.)
+export const HERO_FEET = 1.12;
 
 export function createWorld(char) {
   // (A piece of furniture a save was made carrying in Decorate: back where it was.)
@@ -206,6 +218,10 @@ export function loadMap(world, mapId, portalId) {
   world.owed = 0;
   world.fishing = null;
   world.fx = [];
+  // (A sword boomerang out flying is simply back in her hand on the new map: world/boomer.js.)
+  world.boomer = null;
+  world.shoutWave = null;
+  world.leap = null;
   world.fields = [];
   world.thunder = null;
   world.cloud = null;
@@ -810,12 +826,13 @@ export function hurtPlayer(world, rawAtk, fromX) {
   world.numbers.push({ x: world.body.x, y: world.body.y - world.body.h - 6, text: `${dmg}`, color: '#ff6b8a', t: 0 });
   world.invuln = INVULN;
   world.hurtAt = world.now;
+  world.spent = null;
   world.juice.push({ type: 'hurt', x: world.body.x, y: world.body.y - world.body.h / 2 });
   // (A hit halves the Sunfeather's Daybreak.)
   daybreakHurt(world);
   // Overcharge (a full Charge) or Static Guard, nothing knocks the Thunderguard back.
-  // (Nor the Stormwall in the Eye of the Storm.)
-  if (!overcharged(world) && !eyeOfStorm(world) && !(char.buffs.staticguard?.until > world.now)) knockBack(world.body, fromX);
+  // (Nor the Stormwall in the Eye of the Storm, nor the Warrior winding up her Earthsplitter.)
+  if (!overcharged(world) && !eyeOfStorm(world) && !splitArmored(world) && !(char.buffs.staticguard?.until > world.now)) knockBack(world.body, fromX);
   if (char.hp <= 0 && !world.dead) {
     world.dead = true;
     dismount(world, { quiet: true, hop: false });
@@ -978,11 +995,25 @@ export function updateWorld(world, dt, input) {
   // stutter between each attack and a run. Jumping still cuts in, for the air attacks.
   const attackKeys = ['KeyZ', 'ControlLeft', 'ControlRight'];
   const basicHeld = attackKeys.some((k) => held.has(k)) && !world.body.rope;
-  const repeats = (b) => Boolean(b?.skill) && ['attack', 'magic'].includes(SKILLS[b.skill]?.type);
+  // (Not a held skill, the spin: held, it goes on instead, world/whirl.js.)
+  const repeats = (b) => Boolean(b?.skill) && ['attack', 'magic'].includes(SKILLS[b.skill]?.type) && !SKILLS[b.skill]?.hold;
   const skillHeld = Object.entries(char.hotkeys).some(([code, b]) => repeats(b) && held.has(code)) && !world.body.rope;
   const attackHeld = basicHeld || skillHeld;
   // (Whether attack is held: world/melee.js, the flurry's mash.)
   world.basicHeld = basicHeld;
+  // (The spin held on, its blows, its end: world/whirl.js.)
+  tickWhirl(world, held, intent);
+  // (The Warrior's charge: its hold and its clock, world/rush.js.)
+  tickRush(world, held, intent);
+  tickSplit(world, intent);
+  tickShout(world, intent);
+  tickBoomer(world, intent);
+  catchWalk(world, intent);
+  tickLeap(world, intent, dt);
+  landWalk(world, intent);
+  // (Since when, for the held-Z plant: world/melee.js HOLD_PLANT.)
+  // (A fresh press restarts it: mashing Z steps as tapping does; only a real hold plants her.)
+  world.zDownAt = !basicHeld ? null : attackKeys.some((k) => pressed.has(k)) ? world.now : world.zDownAt ?? world.now;
   const acting = world.attackTimer > 0 || world.lockTimer > 0;
   // (Nor with an attack tapped a moment ago still waiting to go off: forward is the thrust's arrow
   // too, so holding it with a tapped Z walked her out of the landed jab instead of into the thrust.
@@ -1012,6 +1043,8 @@ export function updateWorld(world, dt, input) {
     if (world.confirmStep === world.stepSerial && !world.wrStep) world.basicReadyAt = Math.min(world.basicReadyAt ?? 0, world.now);
     world.attackTimer = 0;
     world.lockTimer = 0;
+    // (Kept to ease out of, as feel.js cancelMove does.)
+    if (world.pose) world.lastPose = { ...world.pose, progress: 1 - world.pose.t / world.pose.dur, then: null, endedAt: world.now };
     world.pose = null;
     // (The Warrior keeps her landed blow's confirm as she walks out of it, so a move pressed a moment
     // later still cuts in as it would have (each once per string, her own chain's next blow still at
@@ -1023,13 +1056,19 @@ export function updateWorld(world, dt, input) {
   // Endless Fox-Fire's barrage doesn't root her: she walks slowly through it (and can jump into the
   // air barrage). Its finisher roots her as any move does.
   const streaming = basicHeld && Boolean(world.barrage) && world.recoverKind === 'basic' && !world.pose?.fin;
-  const rooted = !streaming && !jumpCancel && !dodging(world) && (world.attackTimer > 0.15 || world.lockTimer > 0 || attackHeld) && world.body.onGround;
+  // (Spinning, she drifts slowly with the arrows, still facing the way she started: world/whirl.js.)
+  const whirling = Boolean(world.whirl?.drift);
+  // (Charging, she runs flat out the way she started, on her own feet: world/rush.js.)
+  const rushing = Boolean(world.rush?.run);
+  // (Up on her leap, the arc carries her: world/leap.js.)
+  const leapingNow = leapAir(world);
+  const rooted = !streaming && !whirling && !rushing && !jumpCancel && !dodging(world) && (world.attackTimer > 0.15 || world.lockTimer > 0 || attackHeld) && world.body.onGround;
   // Riding (world/mount.js): H gets on and off; an attack or a skill hops you off and goes off at
   // once; fishing, gathering and crafting put the mount away.
   if (pressed.has('KeyH')) toggleMount(world);
   if (world.riding && (fishing || world.fishing || world.gathering || world.crafting)) dismount(world, { quiet: true, hop: false });
-  if (world.riding && (attackKeys.some((k) => pressed.has(k) || held.has(k)) || Object.entries(char.hotkeys).some(([code, b]) => b?.skill && pressed.has(code)))) dismount(world, { hop: false });
-  const bodyIntent = rooted ? { ...intent, left: false, right: false, jump: false } : intent;
+  if (world.riding && (attackKeys.some((k) => pressed.has(k) || held.has(k)) || Object.entries(char.hotkeys).some(([code, b]) => (b?.skill || b?.special) && pressed.has(code)))) dismount(world, { hop: false });
+  const bodyIntent = leapingNow ? { ...intent, left: false, right: false, jump: false, down: false } : rushing ? { ...intent, left: world.rush.dir < 0, right: world.rush.dir > 0, jump: false, up: false, down: false } : rooted ? { ...intent, left: false, right: false, jump: false } : intent;
   const wasX = world.body.x;
   // (In the air already before this step: a fresh Jump there is a thief's flutter jump.)
   const aloft = !world.body.onGround && !world.body.rope;
@@ -1043,12 +1082,19 @@ export function updateWorld(world, dt, input) {
     // (A thief is light on her feet: she runs THIEF_FEET faster. Yours only: the crowd's thieves walk
     // with their groups.)
     // (drowsy from a boss's yawn: slow for a while, world/nightquill.js)
-    const feet = (JOBS[char.job]?.family === 'thief' ? THIEF_FEET : 1) * (world.body.drowsyUntil > world.now ? 0.55 : 1);
-    stepBody(world.body, world.map, bodyIntent, dt, { ...world.stats, speed: world.stats.speed * feet, wade: WADE, ...(streaming ? { speed: world.stats.speed * BARRAGE_WALK * feet } : null), ...(ride ?? null), rider: true, momentum: true, ...(world.duel ? { gravity: DUEL_AIR.gravity, fallGravity: DUEL_AIR.fallGravity, hang: DUEL_AIR.hang, takeoff: DUEL_AIR.jump, fall: DUEL_AIR.fall } : null), ...(world.body.fastFall ? { fall: FAST_FALL.max } : null) });
+    // (Her quicker feet count on the floor only: the air drift the duel and the combos were timed on
+    // stays as it was, and a running jump still carries her run's speed into the air.)
+    const quick = world.body.onGround ? HERO_FEET : 1;
+    const feet = quick * (JOBS[char.job]?.family === 'thief' ? THIEF_FEET : 1) * (world.body.drowsyUntil > world.now ? 0.55 : 1);
+    stepBody(world.body, world.map, bodyIntent, dt, { ...world.stats, speed: world.stats.speed * feet, wade: WADE, ...(streaming ? { speed: world.stats.speed * BARRAGE_WALK * feet } : null), ...(whirling ? { speed: world.stats.speed * WHIRL_FEEL.walk * feet } : null), ...(rushing ? { speed: (100 * rushSpeed(world)) / RUSH_WALK } : null), ...(ride ? { ...ride, speed: ride.speed * quick } : null), rider: true, momentum: true, ...(world.duel ? { gravity: DUEL_AIR.gravity, fallGravity: DUEL_AIR.fallGravity, hang: DUEL_AIR.hang, takeoff: DUEL_AIR.jump, fall: DUEL_AIR.fall } : null), ...(world.body.fastFall ? { fall: FAST_FALL.max } : null), ...(leapingNow ? { carry: true, fall: LEAP.most } : null) });
   }
   // Short hops and fast falls, the facing held in the air, fresh taps forward (world/feel.js).
-  if (!world.riding) airFeel(world, intent, pressed, aloft, faced);
-  if (aloft && world.coyoteAt !== world.now && !world.riding && !rooted && (pressed.has('Space') || pressed.has('AltLeft') || pressed.has('AltRight')) && !enemyStep(world)) flutterJump(world, intent);
+  if (!world.riding && !leapingNow) airFeel(world, intent, pressed, aloft, faced);
+  // (The spin is drawn round the way she faced as it started, whichever way she drifts.)
+  if (world.whirl) world.body.facing = world.whirl.dir;
+  // (The charge: what she ran into, and the pile carried along on her blade.)
+  rushAfter(world, wasX, dt);
+  if (aloft && world.coyoteAt !== world.now && !world.riding && !rooted && !leapingNow && (pressed.has('Space') || pressed.has('AltLeft') || pressed.has('AltRight')) && !enemyStep(world)) flutterJump(world, intent);
   rideAfter(world);
   world.stillTime = Math.abs(world.body.x - wasX) < 0.01 && world.body.onGround ? world.stillTime + dt : 0;
   // What the controls ask for (attacks read Up for a launcher), and how long you've been running
@@ -1059,7 +1105,8 @@ export function updateWorld(world, dt, input) {
   world.runFor = running && Math.abs(world.body.x - wasX) > 0.5 ? (world.runFor ?? 0) + dt : running && attackHeld ? world.runFor ?? 0 : 0;
 
   // Grabs (world/grab.js): C grabs or throws; Z while holding one knees it.
-  const grabbing = pressed.has('KeyC') && !world.decorating && grabPress(world, intent);
+  // (Grabs only in the duel test bed since 2026-12-04, the player: "need to remove grab".)
+  const grabbing = world.duel && pressed.has('KeyC') && !world.decorating && grabPress(world, intent);
   if (world.grab && attackKeys.some((k) => pressed.has(k))) grabPummel(world);
   if (!world.body.rope && !world.grab && !grabbing) {
     // Attacks fire on a fresh press too, so a tap shorter than a frame still counts.
@@ -1086,8 +1133,15 @@ export function updateWorld(world, dt, input) {
     const buffered = world.skillBuffer;
     if (buffered && buffered.until > world.now && ((world.attackTimer <= 0 && world.lockTimer <= 0) || (world.recoverAt != null && world.now >= world.recoverAt))) useHotkey(world, buffered.binding, false);
     world.heldSince ??= {};
-    for (const [code, binding] of Object.entries(char.hotkeys)) {
-      if (!binding) continue;
+    for (const [code, bound] of Object.entries(char.hotkeys)) {
+      if (!bound) continue;
+      // (The Special key, Smash style: the arrow held as it's pressed picks which of the four,
+      // world/melee.js specialOf. A side special turns her the way it's held first, in the air too.)
+      let binding = bound;
+      if (bound.special && pressed.has(code)) {
+        binding = { skill: specialOf(intent) };
+        if (binding.skill === SPECIALS.side && intent.left !== intent.right && !castBlocker(world, binding.skill)) world.body.facing = intent.left ? -1 : 1;
+      }
       if (!held.has(code)) delete world.heldSince[code];
       else world.heldSince[code] ??= world.now;
       // Attack skills repeat once held a moment (like a key repeating); everything else fires
@@ -1141,7 +1195,7 @@ export function updateWorld(world, dt, input) {
       m.foe = world.bots?.list.find((b) => b.id === h.party)?.body ?? null;
       m.foeUntil = world.now + 6;
     }
-    const top = m.y - (m.air ?? 0) - m.def.h - 8 - h.stack * 15;
+    const top = m.y - (m.air ?? 0) - m.def.h - 8 - (h.stack ?? 0) * 15;
     if (h.miss) {
       world.numbers.push({ x: m.x, y: top, text: 'MISS', color: '#d4cbe8', t: 0, mob: m.uid });
       continue;
@@ -1190,7 +1244,7 @@ export function updateWorld(world, dt, input) {
     if (h.burst === 'fire' || h.burst === 'holy') world.fx.push({ kind: 'impact', element: h.burst, x: m.x, y: m.y, h: m.def.h, t: 0, dur: 0.45, seed: Math.random() });
     else if (h.burst) world.fx.push({ kind: h.burst, x: m.x, y: m.y - (m.air ?? 0), h: m.def.h, mob: m, big: h.big, crit: h.crit, rank: h.rank, dir: h.dir ?? (Math.sign(m.x - h.fromX) || 1), t: 0, dur: 0.45, seed: Math.random() });
     // (Other people's hits never shake or stop your screen: world/party.js land.)
-    if (h.crit && !h.party) world.hitstop = Math.max(world.hitstop, 0.03);
+    if (h.crit && !h.party && !h.bowledBy) world.hitstop = Math.max(world.hitstop, 0.03);
     // Heavy shots land with their own weight.
     if (h.stop && !h.party) world.hitstop = Math.max(world.hitstop, h.stop);
     if (h.shake) world.juice.push({ type: 'shake', mag: h.shake, dur: 0.2 });
@@ -1199,7 +1253,13 @@ export function updateWorld(world, dt, input) {
     // (In a duel the last blow decides how she comes down: an ender, a slam, a sweep or a knockdown
     // blow lays her flat; anything else and she flips back onto her feet, world/mobs.js tickAir.)
     if (m.duel) m.flat = Boolean(h.big || h.spike || h.down || h.trip);
-    if (hitMob(m, h.damage, h.fromX, world.now, { knock: h.knock ?? 90, launch: h.launch ?? 0, spike: h.spike, hold: h.hold, hs: h.hs, fly: h.fly, chain: !h.nochain })) {
+    // (A duel: the more she's been hurt, the further it sends her, world/brawl.js duelGrow.)
+    // (Not on a linking blow that carries her up with the hero, `ride`: it has to keep pace.)
+    const grow = m.duel && !h.ride ? duelGrow(m) : 1;
+    // (Growth sends her further, never much higher: a launch grows at most to DUEL_LIFT. 2026-12-04, late in
+    // a round launches threw her off the top of the screen and both stood waiting for her to come down.)
+    const lift = (h.launch ?? 0) * grow;
+    if (hitMob(m, h.damage, h.fromX, world.now, { knock: (h.knock ?? 90) * grow, launch: grow > 1 ? Math.min(lift, Math.max(h.launch ?? 0, DUEL_LIFT)) : lift, spike: h.spike, hold: h.hold, hs: h.hs, fly: h.fly, chain: !h.nochain })) {
       // Their own kill: it falls, and nothing comes to you.
       if (h.stranger) {
         m.credited = true;
@@ -1214,7 +1274,7 @@ export function updateWorld(world, dt, input) {
     teamLanded(world, m, h);
     // Sent flying hard by her own blow: it bowls over whatever it runs into (world/grab.js).
     // (Not a crumpling blow: that one leaves it reeling on its feet.)
-    if (!h.party && !h.stranger && !m.bowl && !h.crumple) sendFlying(world, m, h.bowledBy);
+    if (!h.party && !h.stranger && !m.bowl && !h.crumple) sendFlying(world, m, h.bowledBy, h.gen ?? 0, h.bowlSet);
     // A crumpling blow (`crumple`): it sinks reeling where it stands (world/mobs.js).
     if (h.crumple && !m.def.boss && !m.held) m.crumpleT = Math.max(m.crumpleT ?? 0, h.crumple);
     // Tripped (the low sweep): knocked flat where it stands, in front of her (world/mobs.js KNOCKDOWN).
@@ -1234,7 +1294,10 @@ export function updateWorld(world, dt, input) {
     }
     // Ice freezes and stuns daze monsters in place (bosses shrug them off twice as fast);
     // venom and bleeding keep biting every second.
-    const hold = h.freeze || h.stun || h.pin || h.sleep;
+    // (Never in a duel (the player, 2026-12-04: "no skill should crowd control, it's very unskilled,
+    // hitstun is normal and normal fighting game mechanics just not hard crowd control"): no stun,
+    // freeze, pin or sleep there; hitstun, launches, knockdowns, bounces and throws are its control.)
+    const hold = m.duel ? 0 : h.freeze || h.stun || h.pin || h.sleep;
     if (hold) {
       const secs = m.def.boss ? hold / 2 : hold;
       if (h.freeze && !(m.frozenUntil > world.now)) world.fx.push({ kind: 'freeze', x: m.x, y: m.y, h: m.def.h, w: m.def.w, t: 0, dur: 0.5 });
@@ -1309,8 +1372,10 @@ export function updateWorld(world, dt, input) {
     if ((m.wallHit ?? 0) !== (m.wallSeen ?? 0)) {
       m.wallSeen = m.wallHit;
       // (Back off the wall it comes, bowling over anything on its way, the ones it hit going in too.)
+      // (A wall bounce counts as one more step down the chain: softer each time.)
+      const gen = (m.bowl?.gen ?? m.pingGen ?? -1) + 1;
       m.bowl = null;
-      sendFlying(world, m);
+      sendFlying(world, m, null, gen);
       m.shakeT = Math.max(m.shakeT ?? 0, 0.14);
       world.hitstop = Math.max(world.hitstop, 0.05);
       world.juice.push({ type: 'shake', mag: 2, dur: 0.18 });
@@ -1426,6 +1491,8 @@ export function updateWorld(world, dt, input) {
       f.ty = f.y + ((my - f.y) / d) * f.reach;
     }
   }
+  // (A ground slash hits what it really meets: world/melee.js sweepGround.)
+  sweepGround(world);
   world.fx = world.fx.filter((f) => f.t < f.dur);
   for (const n of world.numbers) n.t += dt;
   world.numbers = world.numbers.filter((n) => n.t < 1.1);

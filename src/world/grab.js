@@ -15,18 +15,22 @@
 // A move that cancels (dodge, jump) lets go of it.
 
 import { playStep } from './melee.js';
+import { cancelMove } from './feel.js';
 import { physicalRange, rollHit } from '../core/formulas.js';
 import { strikePose } from '../render/hero.js';
 import { moveAt } from '../render/moves.js';
 import { wornGear } from '../core/character.js';
 
 // (`reach` 58 to 68, and a short step in, 2026-12-04: the duel lab saw 81% of grabs whiff.)
-export const GRAB = { reachAt: 0.08, reachEnd: 0.22, reach: 68, hold: 1.8, pummels: 4, pummelGap: 0.26, bowl: 0.7 };
+// (`reachAt` 7 frames, a Smash standing grab's: at 5 it beat every blow up close, 2026-12-04.)
+export const GRAB = { reachAt: 0.11, reachEnd: 0.22, reach: 68, hold: 1.8, pummels: 4, pummelGap: 0.26, bowl: 0.7, whiff: 0.3 };
 // The throw escape (the combat remake, 2026-12-03, the player picked it): in a duel, the one caught
 // can press grab back within `tech` of the catch and both bounce apart (world/duel.js throwTech).
 // A throw pressed inside that window waits for its end, as the fighting games' throws hold a few
 // frames before they go, so there is a window to break it.
 export const THROW_TECH = { tech: 0.22 };
+// How fast a held one eases onto the blade's point (s, the time constant): holdAt.
+export const HOLD_EASE = 0.04;
 
 const REACH = { move: 'wrgrab', dur: 0.36, step: 10, carry: 0.3, strikes: [] };
 const PUMMEL = (m) => ({ move: 'wrpummel', dur: 0.26, strikes: [{ at: 0.45, only: m, sure: true, pct: 28, reach: 60, h: 80, knock: 0, fx: 'wrhit', stop: 0.03 }] });
@@ -45,7 +49,7 @@ const grabbable = (m) => m.hp > 0 && !m.def.boss && !m.held && (!m.ghost || m.co
 // The grab key (C): grab, or with one held, throw it. Returns true when the grab took the press.
 export function grabPress(world, intent) {
   const g = world.grab;
-  if (world.dead || world.body.rope || world.riding) return false;
+  if (world.dead || world.body.rope || world.riding || world.spent) return false;
   if (g?.phase === 'hold') {
     // (Inside the escape window, a duel's throw waits for its end.)
     if (g.mob?.duel && world.now < g.caught + THROW_TECH.tech) {
@@ -123,7 +127,7 @@ function bladeAt(world, kind, progress, dur, dir) {
 
 // Where a held monster hangs: run through on the tip of her blade, wherever the pose has the blade
 // (the throws swing it round on the end of it).
-function holdAt(world, m) {
+function holdAt(world, m, dt) {
   const { body } = world;
   const dir = world.grab.dir ?? body.facing;
   const p = world.pose;
@@ -134,8 +138,21 @@ function holdAt(world, m) {
   const [tx, ty] = at?.tip ?? [dir * 34, -26];
   const a = ((at?.angle ?? 76) * Math.PI) / 180;
   const out = Math.max(0, mh / 2 - 3);
-  m.x = body.x + tx + Math.sin(a) * dir * out;
-  m.air = Math.max(0, m.y - (body.y + ty - Math.cos(a) * out + mh / 2));
+  const x = body.x + tx + Math.sin(a) * dir * out;
+  const air = m.y - (body.y + ty - Math.cos(a) * out + mh / 2);
+  // (Eased onto the point, never put there: the frame she's caught she's wherever the reach found
+  // her, and each new pose (a knee, the throw) starts its blade somewhere else while the drawing
+  // eases into it. Put straight on the point, the held one jumped 20-60 px in one frame, a teleport
+  // (2026-12-04, the player: "the teleport issue it's still there in some skills";
+  // tools/popcheck.mjs). The jump is kept as an offset that dies away over HOLD_EASE.)
+  const e = (world.grab.ease ??= { dx: m.x - x, da: (m.air ?? 0) - air, pose: p?.since, x, air });
+  if (e.pose !== p?.since) Object.assign(e, { dx: e.dx + e.x - x, da: e.da + e.air - air, pose: p?.since });
+  const k = Math.exp(-(dt ?? 1 / 60) / HOLD_EASE);
+  e.dx *= k;
+  e.da *= k;
+  Object.assign(e, { x, air });
+  m.x = x + e.dx;
+  m.air = Math.max(0, air + e.da);
   m.airV = 0;
   m.knockVx = 0;
   m.stagger = Math.max(m.stagger ?? 0, 0.3);
@@ -176,6 +193,18 @@ export function tickGrab(world, dt) {
         // A miss: a beat to recover, so it's not a free tool.
         world.grab = null;
         world.grabReadyAt = now + 0.25;
+        // (In a duel a missed grab is stuck out there a while, open, as Smash's are: grabs were the
+        // brain's favourite thing by far (2000 a 60 duels, a miss punished only a quarter of the
+        // time), as they cost nothing missed. 2026-12-04, the player: "fix all". GRAB.whiff.)
+        if (world.duel) {
+          world.lockTimer = Math.max(world.lockTimer ?? 0, GRAB.whiff);
+          world.grabLagUntil = now + GRAB.whiff;
+          world.attackTimer = Math.max(world.attackTimer ?? 0, GRAB.whiff);
+          world.basicReadyAt = Math.max(world.basicReadyAt ?? 0, now + GRAB.whiff);
+          world.skillReadyAt = Math.max(world.skillReadyAt ?? 0, now + GRAB.whiff);
+          world.dashReadyAt = Math.max(world.dashReadyAt ?? 0, now + GRAB.whiff);
+          if (world.pose?.kind === 'wrgrab') world.pose.t = Math.max(world.pose.t, GRAB.whiff);
+        }
       }
     }
     return;
@@ -188,7 +217,7 @@ export function tickGrab(world, dt) {
   world.lockTimer = Math.max(world.lockTimer, 0.05);
   body.facing = g.dir;
   if (g.phase === 'hold') {
-    holdAt(world, m);
+    holdAt(world, m, dt);
     // (Between knees, back to the hold.)
     if (!world.pose || (world.pose.kind !== 'wrhold' && world.pose.kind !== 'wrpummel')) playStep(world, { move: 'wrhold', dur: g.until - now + 1, carry: 0.5, strikes: [] }, 100, 'grabhold');
     if (g.queued && now >= g.caught + THROW_TECH.tech) throwIt(world, g.queued);
@@ -197,7 +226,7 @@ export function tickGrab(world, dt) {
   }
   // Throwing: hers until she lets go, then it flies.
   if (now < g.releaseAt) {
-    holdAt(world, m);
+    holdAt(world, m, dt);
     // (The pile-driver lets go as it hits the floor ahead of her: held on, the rest of the swing
     // dragged it back in to her feet, and it bounced up out of her.)
     if (g.kind === 'down' && !aloftNow(body)) {
@@ -209,13 +238,23 @@ export function tickGrab(world, dt) {
   m.held = false;
   world.grab = null;
   world.grabReadyAt = now + 0.15;
+  // (In a duel she's free the moment she lets go, as Smash's throws hand the thrower the next move
+  // (2026-12-04, the player: "faster grabs"): before, the throw's follow-through held her while
+  // the thrown one was already up, 11 to 37 frames, so no throw ever led on to anything.)
+  // (Her basic attacks too: the hold plays as one long move and set them ready only past its end, so
+  // Z did nothing for ~2 s after every throw but the up one. 2026-12-04, the player: "after throw
+  // clicking z does nothing".)
+  if (m.duel) {
+    cancelMove(world);
+    world.basicReadyAt = now;
+  }
   // (Off the floor as it goes, so a throw down still has a floor to hit and bounce off.)
   m.air = Math.max(m.air ?? 0, 3);
   const d = g.dir;
   const aloft = !body.onGround;
   // (In a duel a throw lays her flat, as in the fighting games, all but the up throw, which hands
   // her a juggle instead: world/mobs.js tickAir.)
-  if (m.duel) m.flat = g.kind !== 'up';
+  if (m.duel) m.flat = g.kind !== 'up' && g.kind !== 'down';
   if (g.kind === 'forward') {
     m.knockVx = d * 560;
     m.airV = aloft ? 60 : 160;
@@ -250,9 +289,14 @@ export function tickGrab(world, dt) {
 // Monster ping-pong (2026-12-02, the player picked it): any monster sent flying hard (a heavy blow,
 // or bounced back off a wall) bowls over the ones it runs into, a lighter knock than a throw's, and
 // those it hits fly on and can bowl over the next ones in turn. (`by`: what sent it, never hit back.)
-export const PING = { speed: 180, time: 0.6, pct: 60, launch: 220, carry: 1.5, hop: 180 };
-export function sendFlying(world, m, by = null) {
+// Each step down the chain knocks softer (`fade`, `gen` = steps from her own blow), so it dies out
+// after a few monsters (2026-12-04: on a packed map it ran across the whole map and lagged).
+export const PING = { speed: 180, time: 0.6, pct: 60, launch: 220, carry: 1.5, hop: 180, fade: 0.55 };
+// (`hit`: the monsters this chain has already bowled over, shared down the chain, so in a packed
+// group each one takes a single knock-on hit, not one from every monster flying past it.)
+export function sendFlying(world, m, by = null, gen = 0, chainSet = null) {
   if (m.def.boss || m.held || m.hp <= 0 || Math.abs(m.knockVx ?? 0) < PING.speed) return;
+  m.pingGen = gen;
   // (Knocked off its feet: a low, fast arc through the air, which carries it into the next one;
   // along the floor it would scrape to a stop before it got there.)
   // (Lifted off the floor only a little by the blow itself counts as on it.)
@@ -260,12 +304,14 @@ export function sendFlying(world, m, by = null) {
     m.knockVx *= PING.carry;
     m.airV = PING.hop;
   }
-  const hit = new Set([m]);
+  const hit = chainSet ?? new Set();
+  hit.add(m);
   if (by) hit.add(by);
-  m.bowl = { until: world.now + PING.time, dir: Math.sign(m.knockVx), hit, pct: PING.pct, launch: PING.launch };
+  m.bowl = { until: world.now + PING.time, dir: Math.sign(m.knockVx), hit, pct: PING.pct, launch: PING.launch, gen };
 }
 
 // A bowled monster: anything it hits takes a hit and is thrown up and on.
+// (No freeze and no shake on these: a dozen of them in half a second froze the game, 2026-12-04.)
 function bowl(world, m) {
   const b = m.bowl;
   if (world.now > b.until || m.hp <= 0 || (!(m.air > 0) && Math.abs(m.knockVx ?? 0) < 80)) {
@@ -276,10 +322,13 @@ function bowl(world, m) {
   for (const o of world.mobs) {
     if (b.hit.has(o) || o.hp <= 0 || o.held) continue;
     const ow = (o.def.w ?? 30) / 2;
-    if (Math.abs(o.x - m.x) > w + ow || Math.abs((o.air ?? 0) - (m.air ?? 0)) > 40) continue;
+    // (Measured on screen, feet to feet: comparing only the height off its own floor hit monsters
+    // on every ledge above and below, the whole map's column, 2026-12-04.)
+    if (Math.abs(o.x - m.x) > w + ow || Math.abs((o.y - (o.air ?? 0)) - (m.y - (m.air ?? 0))) > 40) continue;
     b.hit.add(o);
     const roll = rollHit(physicalRange(world.stats, world.stats.weaponType, b.pct ?? 90), world.stats, o.def, world.char.level);
-    world.pending.push({ at: world.now, mob: o, miss: false, damage: roll.damage, crit: roll.crit, fromX: m.x - b.dir * 10, knock: 300, launch: o.def.boss ? 0 : b.launch ?? 300, big: true, stop: 0.04, shake: 2, via: 'blade', weapon: world.stats.weaponType, bowledBy: m });
+    const soft = PING.fade ** (b.gen ?? 0);
+    world.pending.push({ at: world.now, mob: o, miss: false, damage: roll.damage, crit: roll.crit, fromX: m.x - b.dir * 10, knock: 300 * soft, launch: o.def.boss ? 0 : (b.launch ?? 300) * soft, big: true, via: 'blade', weapon: world.stats.weaponType, bowledBy: m, bowlSet: b.hit, gen: (b.gen ?? 0) + 1 });
     world.fx.push({ kind: 'wrhitbig', x: (o.x + m.x) / 2, y: o.y - (o.air ?? 0) - (o.def.h ?? 30) / 2, dir: b.dir, t: 0, dur: 0.3, seed: Math.random() });
   }
 }

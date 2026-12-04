@@ -151,6 +151,71 @@ export function drawStrikeShot(ctx, f, x, y, dir, time) {
       fxSprite(ctx, 'celwrwave', x, y, { t: f.t, flip: dir < 0, scale: 0.95 + 0.4 * Math.min(1, f.t / Math.max(0.01, f.dur * 0.25)) });
       return true;
     }
+    case 'wrsteel': {
+      // Steel Wave (2026-12-04, the player: "grounded, like a ground slash"): a crescent of steel
+      // light standing on the floor (`y` is the floor), leaning into its run, a soft streak along the
+      // floor behind it and round puffs of dust kicked up. It rises out of the floor as it leaves,
+      // shrinks as it runs (as its reach does, the way Cloud's Blade Beam does in Smash) and sinks back
+      // at the end. Soft ink, smooth curves, nothing spiky.
+      const p = Math.max(0, Math.min(1, f.t / Math.max(0.01, f.dur)));
+      const grow = Math.min(1, p / 0.14);
+      const rise = 1 - (1 - grow) ** 3;
+      const sink = p > 0.85 ? 1 - (p - 0.85) / 0.15 : 1;
+      // (As tall as it reaches: world/melee.js slashHeight; the drawing below stands 40 high.)
+      const tall = f.slash ? (f.slash.h + (f.slash.hLate - f.slash.h) * p) / 36 : 1;
+      const sy = rise * (0.75 + 0.25 * sink) * tall * 0.95;
+      const shimmer = Math.sin(time * 26) * 0.04;
+      ctx.translate(x, y);
+      ctx.scale(dir, 1);
+      ctx.globalAlpha = sink;
+      // The streak it leaves on the floor.
+      const trail = ctx.createLinearGradient(-70, 0, 4, 0);
+      trail.addColorStop(0, 'rgba(190,225,255,0)');
+      trail.addColorStop(1, 'rgba(205,235,255,0.75)');
+      ctx.fillStyle = trail;
+      ctx.beginPath();
+      ctx.moveTo(-70 * rise, 0);
+      ctx.quadraticCurveTo(-30, -5, 4, -3);
+      ctx.quadraticCurveTo(6, 0, 4, 1.5);
+      ctx.quadraticCurveTo(-30, 2, -70 * rise, 0);
+      ctx.fill();
+      // Dust puffs, round, drifting up and back as they fade.
+      for (let i = 0; i < 3; i++) {
+        const k = (time * 3.2 + i / 3) % 1;
+        ctx.globalAlpha = sink * (1 - k) * 0.55;
+        ctx.fillStyle = '#f3ecdf';
+        ctx.beginPath();
+        ctx.arc(-10 - k * 34 - i * 4, -2 - k * 9, 2.5 + k * 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = sink;
+      // The crescent itself, standing up out of the floor.
+      ctx.scale(1 + shimmer, sy);
+      const body = ctx.createLinearGradient(-22, 0, 14, 0);
+      body.addColorStop(0, 'rgba(120,170,230,0.35)');
+      body.addColorStop(0.55, '#b9defc');
+      body.addColorStop(1, '#f4fbff');
+      ctx.fillStyle = body;
+      ctx.strokeStyle = 'rgba(70,95,150,0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-12, 0);
+      ctx.bezierCurveTo(15, -3, 16, -28, -3, -40);
+      ctx.quadraticCurveTo(-6, -42, -6, -39);
+      ctx.bezierCurveTo(5, -27, 3, -7, -22, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Its bright leading edge.
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-9, -1);
+      ctx.bezierCurveTo(13, -4, 13, -26, -2, -37);
+      ctx.stroke();
+      return true;
+    }
     case 'wave': {
       // A giant crescent of force: a bright edge, a soft body, and streaks peeling off behind.
       ctx.save();

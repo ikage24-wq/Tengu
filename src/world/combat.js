@@ -1,6 +1,12 @@
 // Using attacks and skills: checks, target selection, hit rolls, buffs, heals, and visual effects.
 // Hits are queued with a delay (projectile travel, multi-hit spacing) and applied by the world.
 
+import { startWhirl } from './whirl.js';
+import { startRush } from './rush.js';
+import { startSplit } from './split.js';
+import { startShout } from './shout.js';
+import { startBoomer, swordAway } from './boomer.js';
+import { startLeap } from './leap.js';
 import { thrownStars } from '../core/items.js';
 import { SKILLS, skillAt } from '../data/skills.js';
 import { pathParams } from '../data/path-skills.js';
@@ -45,7 +51,9 @@ export function hitBox(body, range) {
   if (range.around) return { x: body.x - range.w / 2, y: cy - range.h / 2 + (range.dy ?? 0), w: range.w, h: range.h };
   // A dash's path: the stretch just crossed, behind where the player now stands.
   if (range.back) return { x: body.facing > 0 ? body.x + 20 - range.w : body.x - 20, y: cy - range.h / 2, w: range.w, h: range.h };
-  const x = body.facing > 0 ? body.x - 6 : body.x + 6 - range.w;
+  // (`rear`: how far it starts behind her, 6 px unless a blade sweeps on further back.)
+  const rear = range.rear ?? 6;
+  const x = body.facing > 0 ? body.x - rear : body.x + rear - range.w;
   // `dy` shifts the box down (or up), for shots aimed below or above you.
   return { x, y: cy - range.h / 2 + (range.dy ?? 0), w: range.w, h: range.h };
 }
@@ -101,6 +109,10 @@ export const cooldownLeft = (world, skillId) => Math.max(0, (world.cooldowns?.[s
 
 export function castBlocker(world, skillId) {
   const { char, stats } = world;
+  // (Spent after a missed Skylark, the up special: only drifting till she lands. world/melee.js wrskylark.)
+  if (world.spent) return 'spent';
+  // (Her sword is out flying, world/boomer.js: nothing to swing till it's back. Her yell needs none.)
+  if (swordAway(world) && skillId !== 'battleshout') return 'busy';
   // Hit-confirm cancels (DMC): once a blow of the move she's in has connected and its last blow is
   // out, any attack press cuts the rest of it short and goes straight into the next move.
   // (A whiff plays out in full.)
@@ -228,6 +240,36 @@ export function cast(world, skillId, rng = Math.random) {
       world.fx.push({ kind: 'powerup', school: pathSchool(char), x: body.x, y: body.y, t: 0, dur: 0.4 });
     }
     warriorSkill(world, skillId, power);
+    return { ok: true };
+  }
+  // A held skill with its own clock: the Warrior's spin (world/whirl.js).
+  if (s && skillId === 'whirligig') {
+    startWhirl(world, skillId, params);
+    return { ok: true };
+  }
+  // (And the Warrior's charge: world/rush.js.)
+  if (s && skillId === 'bullrush') {
+    startRush(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her one big chop: world/split.js.)
+  if (s && skillId === 'earthsplitter') {
+    startSplit(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her taunt: world/shout.js.)
+  if (s && skillId === 'battleshout') {
+    startShout(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her sword boomerang: world/boomer.js.)
+  if (s && skillId === 'swordboomerang') {
+    startBoomer(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her leap: world/leap.js.)
+  if (s && skillId === 'leapslam') {
+    startLeap(world, skillId, params);
     return { ok: true };
   }
   if (params.combo) {
