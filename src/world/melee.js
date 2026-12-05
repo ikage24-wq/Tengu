@@ -185,8 +185,6 @@ const MG_STRING = [
   { move: 'mgchain', dur: 0.58, step: 2, strikes: [{ ...MG_SHOT, at: 0.44, shot: 'mgspark', pct: 84, range: 280, h: 90, knock: 40, speed: 1400, burst: 'mghitzap', chain: 2, hop: 150 }] },
   { move: 'mgroll', dur: 0.8, step: 3, finisher: true, strikes: [{ ...MG_SHOT, at: 0.56, ground: true, shot: 'mgrollorb', pct: 150, range: 300, h: 44, targets: 5, knock: 200, launch: 160, speed: 460, burst: 'mghittri', big: true, stop: 0.07 }] },
 ];
-// Her command moves are still the old Tide Mage's water (up, air, run) until their own strings come.
-const tide = (st) => ({ magic: true, fx: 'tmhit', ...st });
 const TIDE_SHOT = { magic: true, burst: 'tmhit' };
 PATH_COMBOS.tidemage = MG_STRING;
 
@@ -557,15 +555,21 @@ const ARCHER_COMMANDS = {
     ],
     dash: { move: 'msdash', dur: 0.5, step: 86, carry: 0.6, guard: 0.3, strikes: [deep({ at: 0.52, pct: 122, reach: 88, h: 72, targets: 3, knock: 160, burst: 'msslam', burstAt: 0.5, burstDur: 0.45, big: true, stop: 0.04 })] },
   },
-  // The Tide Mage: a spout of water thrown up under whatever flies, a waterfall poured down from a
-  // hang in the air (the second a great one), and a wave surfed in on out of a run.
+  // The Mage's command moves (2026-12-05, the player's picks: "Flame Geyser", "Two shots + drop",
+  // "Ice Skid Shot"), all ranged like her Z string, about 280 px. Up + attack: she thumps the giant
+  // staff on the floor and a pillar of fire erupts under the nearest monster ahead (in the air too),
+  // throwing it up (`spot`: see spotSpell). In the air, hanging: a fire dart flung down at them, a
+  // burst of three ice crystals, then the finisher, a bolt of lightning hammered down onto the floor
+  // under them. Out of a run: she skids on along a strip of ice she freezes under her feet and slings
+  // a big ice shard that runs through the line (render/mage-fx.js).
   tidemage: {
-    up: { move: 'tmspout', dur: 0.48, strikes: [tide({ at: 0.42, pct: 110, reach: 84, h: 210, targets: 4, knock: 20, launch: 420, burst: 'tmgeyser', burstAt: 0.45, burstDur: 0.55, big: true, stop: 0.04 })] },
+    up: { move: 'mggeyser', dur: 0.62, step: 2, tip: ['fire', 0.08, 0.44], strikes: [{ ...MG_SHOT, at: 0.44, spot: 'mggeyser', pct: 110, range: 280, h: 260, dy: -70, r: 32, tall: 150, wait: 0.1, targets: 4, knock: 20, launch: 440, burst: 'mghitfire', hitDur: 0.8, big: true, stop: 0.05 }] },
     air: [
-      { move: 'tmfall', dur: 0.44, hang: true, strikes: [tide({ at: 0.42, pct: 80, reach: 96, h: 200, targets: 3, knock: 30, burst: 'tmfall', burstAt: 0.35, burstDur: 0.45, floor: true })] },
-      { move: 'tmfall', dur: 0.5, hang: true, finisher: true, strikes: [tide({ at: 0.42, pct: 105, reach: 110, h: 220, targets: 4, knock: 130, burst: 'tmfallbig', burstAt: 0.35, burstDur: 0.55, floor: true, big: true, stop: 0.05, shake: 1 })] },
+      { move: 'mgairfire', dur: 0.44, hang: true, tip: ['fire', 0.04, 0.46], strikes: [{ ...MG_SHOT, at: 0.46, muzzle: 'mgcastfire', shot: 'mgdart', pct: 78, range: 280, h: 230, drop: 80, knock: 30, speed: 820, burst: 'mgfireburst', hitDur: 0.8, blast: 44, blastFx: 'mghitfire' }] },
+      { move: 'mgairice', dur: 0.46, hang: true, tip: ['ice', 0.04, 0.44], strikes: [{ ...MG_SHOT, at: 0.44, muzzle: 'mgcastice', shot: 'mgfrostgem', fan: 3, spread: true, pct: 32, range: 280, h: 230, drop: 80, knock: 20, speed: 760, burst: 'mghitice', hitDur: 0.8 }] },
+      { move: 'mgairbolt', dur: 0.58, hang: true, finisher: true, tip: ['zap', 0.1, 0.5], strikes: [{ ...MG_SHOT, at: 0.5, spot: 'mgskybolt', pct: 120, range: 280, h: 280, drop: 100, r: 56, tall: 96, wait: 0.04, targets: 4, knock: 130, launch: 140, burst: 'mghitzap', hitDur: 0.8, big: true, stop: 0.06 }] },
     ],
-    dash: { move: 'tmsurf', dur: 0.5, step: 84, carry: 0.6, strikes: [tide({ at: 0.5, pct: 120, reach: 86, h: 72, targets: 3, knock: 160, burst: 'tmsplash', burstAt: 0.5, burstDur: 0.45, big: true, stop: 0.04 })] },
+    dash: { move: 'mgskid', dur: 0.64, step: 92, carry: 0.52, floorFx: 'mgicetrail', tip: ['ice', 0.08, 0.5], strikes: [{ ...MG_SHOT, at: 0.5, muzzle: 'mgcastice', shot: 'mgshard', pierce: true, flat: true, pct: 125, range: 300, h: 70, targets: 4, knock: 170, speed: 760, burst: 'mghitice', hitDur: 0.8, big: true, stop: 0.05 }] },
   },
 };
 
@@ -2260,7 +2264,7 @@ export function playStep(world, step, scale, key, school = null, after = 0) {
   const { body, now, stats } = world;
   // Basic swings run a touch quicker than their written timing.
   // Shots need the whole draw and loose, so they hold you a little longer than a cut.
-  const ranged = step.strikes.some((s) => s.shot || s.rain);
+  const ranged = step.strikes.some((s) => s.shot || s.rain || s.spot);
   const dur = step.dur * (key.startsWith('basic') ? 0.9 : 1) * (1 - Math.min(0.4, stats.attackSpeed ?? 0) * 0.5) * (key.startsWith('basic') ? galeSpeed(world) * daybreakPace(world) : 1);
   const busy = dur * (step.finisher ? 0.92 : ranged ? 0.86 : CANCEL);
   world.attackTimer = busy;
@@ -2312,6 +2316,11 @@ export function playStep(world, step, scale, key, school = null, after = 0) {
   if (step.wall) world.fx.push({ kind: 'shieldwall', follow: true, ahead: 22, x: body.x + body.facing * 22, y: body.y, dir: body.facing, t: 0, dur: dur * 0.82 });
   // A blink (Backstab) leaves a puff of smoke where she melts away and another where she steps out.
   if (step.blink) for (const [at, dx] of [[0.11, 0], [0.4, step.step]]) world.fx.push({ kind: 'blinksmoke', x: body.x + body.facing * dx, y: body.y, dir: body.facing, t: -at * dur, dur: 0.7 });
+  // (`tip`: [element, from, to], the Mage's staff head gathering its element from `from` to `to` of
+  // the move, then flaring as the spell goes: render/mage-fx.js drawMageTip.)
+  if (step.tip) world.fx.push({ kind: 'mgtip', el: step.tip[0], from: step.tip[1] * dur, to: step.tip[2] * dur, x: body.x, y: body.y, body, owner: world, at: now, move: step.move, moveDur: dur, hit: timed[0]?.at, dir: body.facing, t: 0, dur: step.tip[2] * dur + 0.22, seed: Math.random() });
+  // (`floorFx`: something left on the floor along the step, the Mage's strip of ice under her skid.)
+  if (step.floorFx) world.fx.push({ kind: step.floorFx, x: body.x, y: body.y, tx: body.x + body.facing * (step.step ?? 0), dir: body.facing, t: 0, dur: (step.carry ?? 0.5) * dur + 1.1, grow: (step.carry ?? 0.5) * dur, seed: Math.random() });
   if (step.trail) world.fx.push({ kind: 'chargetrail', school: school ?? pathSchool(world.char), x: body.x, y: body.y, tx: body.x + body.facing * step.step, dir: body.facing, t: 0, dur: 0.5 });
   // Warrior paths put their weight into big moves: a stomp that kicks up dust as the move starts,
   // and power gathering at the weapon until the first blow lands.
@@ -2372,7 +2381,7 @@ export function playStep(world, step, scale, key, school = null, after = 0) {
   step.strikes.forEach((s, n) => {
     if (s.onLand) return;
     // The blade's whoosh starts during the wind-up, so it peaks as the blow lands (audio cue).
-    if (!s.shot && !s.rain && !s.quiet) world.juice.push({ type: 'swing', in: s.at * dur, big: s.big || step.finisher, thick: s.thick ?? 7, pierce: Boolean(s.pierce && !s.arc), school, weapon: stats.weaponType });
+    if (!s.shot && !s.rain && !s.spot && !s.quiet) world.juice.push({ type: 'swing', in: s.at * dur, big: s.big || step.finisher, thick: s.thick ?? 7, pierce: Boolean(s.pierce && !s.arc), school, weapon: stats.weaponType });
     world.strikes.push({ ...s, n, of: step.strikes.length, due: now + s.at * dur + (s.delay ?? 0), dir: body.facing, scale, key, school, finisher: step.finisher, move: step.move, dur, hit: timed[0]?.at, serial: world.stepSerial });
   });
 }
@@ -2563,6 +2572,7 @@ function land(world, s) {
   if (!s.keepFacing) body.facing = s.dir;
   if (s.rain) return rain(world, s);
   if (s.shot) return fire(world, s);
+  if (s.spot) return spotSpell(world, s);
   if (s.behind) s = shadowBehind(world, s);
   if (s.lure) return setLure(world, s);
   // (`dy`: a box set lower (or higher) than her middle, as a low sweep's along the floor.)
@@ -2840,10 +2850,13 @@ function shotHit(world, s, m, delay, stack = 0, element = null, rank = 0) {
   const wrapped = rolled && cocooned(world, m) ? { ...rolled, damage: Math.round(rolled.damage * (1 + COCOON_HURT)) } : rolled;
   // (A duel's stale moves, as for her blows: world/brawl.js duelStale.)
   const st = world.duel && !miss ? duelStale(world, s.key, s.serial) : 1;
+  // (A spell of her air string that finds its mark holds her up level with them, as a blow in the
+  // air does: the Mage's three casts ran her down to the floor before the bolt.)
+  if (!miss && s.magic && !body.onGround && s.key?.startsWith('basicair')) world.airHitAt = world.now;
   const roll = wrapped && st < 1 ? { ...wrapped, damage: Math.max(1, Math.round(wrapped.damage * st)) } : wrapped;
   world.pending.push({
     at: world.now + delay, mob: m, miss, damage: roll?.damage ?? 0, crit: roll?.crit ?? false, fromX: s.fromX ?? body.x, stack, knock: s.knock == null ? s.knock : s.knock * st, launch: s.launch == null ? s.launch : s.launch * st, big: s.big, stop: s.stop, shake: s.shake, element,
-    via: s.shot ?? (s.rain ? 'rain' : undefined), stun: miss ? undefined : s.stun, burn: miss ? undefined : s.burn, freeze: miss ? undefined : s.freeze, burst: s.burst, dir: s.dir,
+    via: s.shot ?? (s.rain ? 'rain' : undefined), stun: miss ? undefined : s.stun, burn: miss ? undefined : s.burn, freeze: miss ? undefined : s.freeze, burst: s.burst, hitDur: s.hitDur, dir: s.dir,
     gauge: s.gauge ?? (s.key.startsWith('basic') ? 3 : 5), rank, el: s.el, mend: miss ? undefined : s.mend, basic: s.key.startsWith('basic') || undefined, mark: miss ? undefined : s.mark,
     thread: miss ? undefined : s.thread ?? (fullSpool(world) && !s.phantom ? 1 : undefined), pin: miss ? undefined : s.pin, sleep: miss ? undefined : s.sleep, burnLook: s.burnLook, pinLook: s.pinLook,
     smoulder: miss || !s.smoulder ? undefined : { ...s.smoulder, scale: s.scale ?? 100, key: s.key },
@@ -3067,6 +3080,28 @@ export function sweepGround(world) {
 
 // How far a level piercing shot may tip toward a monster above or below its line (radians).
 const PIERCE_TIP = 0.28;
+
+// A spell called down on a spot (the Mage's Flame Geyser and her Sky Bolt from the air): it bursts
+// under the nearest monster in reach (up in the air too: the box `h` tall, moved by `dy`/`drop`), or
+// on open floor `ahead` of her if nothing's there, and `wait` later catches everything within `r` of
+// the spot, from its floor up to `tall` (a flyer hovering over it as well). A pillar of fire stands
+// up out of the floor; a bolt is hammered down to it from the staff's head.
+function spotSpell(world, s) {
+  const { body } = world;
+  const m = pickTargets(world.mobs, body, { w: s.range, h: s.h ?? 120, dy: (s.dy ?? 0) + (s.drop ?? 0) }, 1)[0];
+  const x = m ? m.x : body.x + s.dir * (s.ahead ?? 150);
+  // (Its floor: where the monster stands; under a flyer or open ground, the floor there, or hers.)
+  const y = m && !m.def.fly ? m.y : body.onGround ? body.y : groundAt(world.map, x);
+  const tip = s.move && world.char.appearance ? wandTip(world, s) : null;
+  const ox = body.x + s.dir * (tip ? tip[0] : 16);
+  const oy = body.y + (tip ? tip[1] : -HAND_Y);
+  world.fx.push({ kind: s.spot, x, y, ox, oy, dir: s.dir, r: s.r, tall: s.tall, t: 0, dur: s.spot === 'mggeyser' ? 1.6 : 1.3, seed: Math.random() });
+  // (The bolt cracks off the staff's head; the geyser's own flash is at the spot, under them.)
+  if (s.spot === 'mgskybolt') world.fx.push({ kind: 'mgcastzap', x: ox, y: oy, dir: s.dir, t: 0, dur: 0.5, seed: Math.random() });
+  const caught = pickTargets(world.mobs, { x, y, h: 0, facing: s.dir }, { w: (s.r ?? 40) * 2, h: s.tall ?? 120, dy: -(s.tall ?? 120) / 2, around: true }, s.targets ?? 3);
+  if (s.finisher && caught.length) world.finisherAt = { at: world.now, key: s.key };
+  caught.forEach((o, i) => shotHit(world, s, o, (s.wait ?? 0) + i * 0.03, i % 3, null, i));
+}
 
 // Arrows rain down on the monsters in an area ahead, one after another.
 function rain(world, s) {

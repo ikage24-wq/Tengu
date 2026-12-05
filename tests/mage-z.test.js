@@ -1,6 +1,7 @@
 // The Mage's Z string, Spell Volley (world/melee.js MG_STRING, 2026-12-04, the player's picks: "Z
 // string first", "Cycle per hit", then "all ranged", "Spell Volley", "Mid range"): a fireball lob,
-// a fan of ice crystals, a chain spark, and an orb bowled along the floor.
+// a fan of ice crystals, a chain spark, and an orb bowled along the floor. And her command moves
+// (2026-12-05, the player's picks "Flame Geyser", "Two shots + drop", "Ice Skid Shot").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCharacter, gainExp, advanceJob } from '../src/core/character.js';
@@ -8,7 +9,7 @@ import { makeEquip } from '../src/core/items.js';
 import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
 import { spawnMob } from '../src/world/mobs.js';
 import { moveAt } from '../src/render/moves.js';
-import { drawMageFx, drawMageShot } from '../src/render/mage-fx.js';
+import { drawMageFx, drawMageShot, drawMageTip } from '../src/render/mage-fx.js';
 
 const DT = 1 / 60;
 const keys = (held, pressed = []) => ({ held: new Set([...held, ...pressed]), pressed: new Set(pressed), locked: false });
@@ -78,4 +79,90 @@ test('every pose of the string draws, and every effect draws without throwing', 
     for (let p = 0; p <= 1; p += 0.1) assert.equal(drawMageFx(ctx, { kind, x: 0, y: 0, tx: 90, ty: 0, h: 30, dir: 1, t: p * 0.5, dur: 0.5, seed: 0.3 }, 0, 0, p), true, kind);
   }
   for (const shot of ['mgspark', 'mgfireball', 'mgcrystal', 'mgrollorb']) for (let t = 0; t < 0.3; t += 0.05) assert.equal(drawMageShot(ctx, { shot, x: 0, y: 0, tx: 200, ty: 0, t, dur: 0.3 }, 100, 0, 1, { x: 0, y: 0 }), true);
+});
+
+test('up + Z: a pillar of fire erupts under the one ahead and throws it up, from mid range', () => {
+  const w = arena([820]);
+  const before = w.mobs[0].hp;
+  run(w, DT, keys(['ArrowUp', 'KeyZ'], ['KeyZ']));
+  assert.equal(w.pose?.kind, 'mggeyser');
+  let air = 0;
+  let spot = null;
+  for (let i = 0; i < 70; i++) {
+    run(w, DT, keys(['ArrowUp']));
+    spot ??= w.fx.find((f) => f.kind === 'mggeyser');
+    air = Math.max(air, w.mobs[0].air ?? 0);
+  }
+  assert.ok(spot && Math.abs(spot.x - 820) < 2, 'it erupts right under it');
+  assert.ok(w.mobs[0].hp < before, 'it lands');
+  assert.ok(air > 30, `it throws it up (${air})`);
+  // (Nothing there: it erupts on open floor ahead of her and hits nothing.)
+  const empty = arena([]);
+  run(empty, DT, keys(['ArrowUp', 'KeyZ'], ['KeyZ']));
+  run(empty, 0.5);
+  const f = empty.fx.find((e) => e.kind === 'mggeyser');
+  assert.ok(f && f.x > 700 && f.x < 800, 'on open floor ahead');
+});
+
+test('in the air: a fire dart, a burst of crystals, then a bolt hammered down, each landing below', () => {
+  const w = arena([700, 740]);
+  run(w, DT, keys(['Space'], ['Space']));
+  run(w, 0.3, keys(['Space']));
+  const seen = [];
+  for (let i = 0; i < 3; i++) {
+    const before = w.mobs.map((m) => m.hp);
+    run(w, DT, keys(['KeyZ'], ['KeyZ']));
+    seen.push(w.pose?.kind);
+    run(w, 0.2);
+    assert.ok(!w.body.onGround, `${seen[i]} keeps her up`);
+    run(w, 0.3);
+    assert.ok(w.mobs.some((m, j) => m.hp < before[j]), `${seen[i]} lands`);
+  }
+  assert.deepEqual(seen, ['mgairfire', 'mgairice', 'mgairbolt']);
+  assert.ok(w.fx.some((f) => f.kind === 'mgskybolt' && Math.abs(f.y - w.map.groundY) < 2), 'the bolt strikes the floor');
+});
+
+test('out of a run: she skids on a strip of ice and the shard runs through the whole line', () => {
+  const w = arena([820, 860, 900]);
+  w.body.x = 500;
+  run(w, 0.4, keys(['ArrowRight']));
+  const x0 = w.body.x;
+  const before = w.mobs.map((m) => m.hp);
+  run(w, DT, keys(['ArrowRight', 'KeyZ'], ['KeyZ']));
+  assert.equal(w.pose?.kind, 'mgskid');
+  run(w, 0.9);
+  assert.ok(w.body.x - x0 > 60, `she skids on (${Math.round(w.body.x - x0)} px)`);
+  assert.ok(w.fx.some((f) => f.kind === 'mgicetrail'), 'the ice under her');
+  assert.equal(w.mobs.filter((m, j) => m.hp < before[j]).length, 3, 'all three in the line');
+});
+
+test('every command pose draws, stays above the floor, and its effects draw without throwing', () => {
+  for (const k of ['mggeyser', 'mgairfire', 'mgairice', 'mgairbolt', 'mgskid']) {
+    for (let p = 0; p <= 1; p += 0.02) {
+      const mv = moveAt(k, p, 0.55);
+      assert.ok(mv, `${k} at ${p}`);
+      assert.ok((mv.lift ?? 0) >= 0, `${k} never sinks into the floor at ${p.toFixed(2)}`);
+    }
+  }
+  const ctx = new Proxy({}, { get: (t, k) => (/create.*Gradient/.test(k) ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+  for (const kind of ['mggeyser', 'mgskybolt', 'mgicetrail']) {
+    for (let p = 0; p <= 1; p += 0.05) assert.equal(drawMageFx(ctx, { kind, x: 0, y: 0, ox: -60, oy: -150, tx: 90, ty: 0, r: 40, tall: 200, grow: 0.3, dir: 1, t: p, dur: 1, seed: 0.3 }, 0, 0, p), true, kind);
+  }
+  for (const shot of ['mgdart', 'mgshard']) for (let t = 0; t < 0.3; t += 0.05) assert.equal(drawMageShot(ctx, { shot, x: 0, y: 0, tx: 200, ty: 60, t, dur: 0.3 }, 100, 30, 1, { x: 0, y: 0 }), true);
+  // the cast flashes and the glowing staff head
+  for (const kind of ['mgcastfire', 'mgcastice', 'mgcastzap']) {
+    for (let p = 0; p <= 1; p += 0.1) assert.equal(drawMageFx(ctx, { kind, x: 0, y: 0, dir: 1, t: p * 0.3, dur: 0.3, seed: 0.4 }, 0, 0, p), true, kind);
+  }
+  for (const el of ['fire', 'ice', 'zap']) for (let u = 0; u < 0.6; u += 0.03) drawMageTip(ctx, 0, 0, { el, from: 0.05, to: 0.3, seed: 0.6 }, u);
+});
+
+test('the staff head glows while she winds up each command move', () => {
+  const w = arena([820]);
+  run(w, DT, keys(['ArrowUp', 'KeyZ'], ['KeyZ']));
+  assert.ok(w.fx.some((f) => f.kind === 'mgtip' && f.el === 'fire'), 'up+Z lights the staff head with fire');
+  const s = arena([820]);
+  run(s, DT, keys(['ArrowRight']));
+  run(s, 0.3, keys(['ArrowRight']));
+  run(s, DT, keys(['ArrowRight', 'KeyZ'], ['KeyZ']));
+  assert.ok(s.fx.some((f) => f.kind === 'mgtip' && f.el === 'ice'), 'the run skid lights it with ice');
 });

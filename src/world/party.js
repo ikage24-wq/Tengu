@@ -674,11 +674,20 @@ function play(bot, step, m, world, rng) {
     const lag = s.at * step.dur + (s.delay ?? 0);
     const sdir = s.turn ? -dir : dir;
     const look = { ...body, facing: sdir };
-    if (s.burst) world.fx.push({ kind: s.burst, x: body.x + sdir * (s.reach || 60) * (s.burstAt ?? (s.around ? 0.3 : 0.45)), y: body.y, r: s.reach || 60, dir: sdir, t: -lag, dur: (s.burstDur ?? 0.7) + lag, seed: rng() });
+    if (s.burst && !s.spot) world.fx.push({ kind: s.burst, x: body.x + sdir * (s.reach || 60) * (s.burstAt ?? (s.around ? 0.3 : 0.45)), y: body.y, r: s.reach || 60, dir: sdir, t: -lag, dur: (s.burstDur ?? 0.7) + lag, seed: rng() });
     if (!(s.pct > 0)) continue;
     const pct = s.pct * (step.tune ?? 1);
     const range = s.magic ? magicRange(bot.stats, pct * 1.3) : physicalRange(bot.stats, bot.stats.weaponType, pct);
     const hit = (mob, at, i) => land(bot, world, mob, at, range, { stack: i, knock: s.knock, launch: s.launch, big: s.big, bleed: s.bleed, burn: s.burn, stun: s.stun, via: s.shot ? 'shot' : s.magic ? 'spell' : 'blade' }, rng);
+    // A spell called down on a spot (the Mage's Flame Geyser, her bolt from the air: melee.js
+    // spotSpell): under the nearest one in reach, catching all close round it.
+    if (s.spot) {
+      const mark = reachable(look, { w: s.range ?? 280, h: s.h ?? 120, dy: (s.dy ?? 0) + (s.drop ?? 0) }, 1)[0] ?? m;
+      const y = mark.def.fly ? body.y : mark.y;
+      world.fx.push({ kind: s.spot, x: mark.x, y, ox: body.x + sdir * 16, oy: body.y - 30, dir: sdir, r: s.r, tall: s.tall, t: -lag, dur: s.spot === 'mggeyser' ? 1.6 : 1.3, seed: rng() });
+      reachable({ x: mark.x, y, h: 0, facing: sdir }, { w: (s.r ?? 40) * 2, h: s.tall ?? 120, dy: -(s.tall ?? 120) / 2, around: true }, s.targets ?? 3).forEach((mob, i) => hit(mob, lag + (s.wait ?? 0) + i * 0.03, i));
+      continue;
+    }
     if (s.shot) {
       // Shots leave on the release frame and hit when they get there; a fan spreads over a few.
       const from = { x: body.x + sdir * 10, y: body.y - 16 + (s.oy ?? 0) };

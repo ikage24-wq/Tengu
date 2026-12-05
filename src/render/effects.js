@@ -3,7 +3,7 @@
 
 import { drawBoomer } from './boomer-fx.js';
 import { drawMeteorFx } from './meteor-fx.js';
-import { drawMageShot, drawMageFx } from './mage-fx.js';
+import { drawMageShot, drawMageFx, drawMageTip } from './mage-fx.js';
 import { weaponLook } from './hero.js';
 import { WHIRL, whirlTurns, whirlSize } from '../data/whirl.js';
 import { drawItemIcon } from './icons.js';
@@ -554,6 +554,11 @@ function drawFx(ctx, f, cam, time) {
   const x = f.x - cam.x;
   const y = f.y - cam.y;
   ctx.save();
+  if (f.kind === 'mgtip') {
+    drawTip(ctx, f, cam);
+    ctx.restore();
+    return;
+  }
   if (f.kind === 'glint') {
     drawGlint(ctx, f, cam);
     ctx.restore();
@@ -970,7 +975,7 @@ let hero = null;
 // Effects that lie on the ground under everyone (the dancers' finisher stages: Grand Finale's spotlight and rose,
 // Golden Carousel's track, Sky Waltz's tornado, which stand round her and must not cover her face):
 // drawn behind the heroes and monsters (drawGroundFx), so they never wash over a face.
-const GROUND_FX = new Set(['mgcrater', 'wrspinback', 'wrcrater', 'wrshoutring', 'wrthud', 'shock', 'wallring', 'sfsun', 'phsun', 'phpillar', 'mmmoon', 'svpearlmoon', 'svmoon', 'ecnewmoon', 'ectotal', 'ecportal', 'ecdiamond', 'ecring', 'ecringbig', 'bwroll', 'bwcage', 'bwboltdown', 'bwcagebig', 'bwclapbig', 'bwboltbig', 'bwsquallfx', 'tgring', 'tgcyclone', 'tgboltbig', 'tgclap', 'tgclapbig', 'tpboltbig', 'tpclapbig', 'tpwhirlfx', 'tmwhirl', 'tmpool', 'mspool', 'tcpool', 'tcrain', 'tcmoontide', 'wdfinale', 'bdcarousel', 'skytornado', 'sddownburst', 'sdcloudnine', 'aeballista', 'consecrate', 'verdict',
+const GROUND_FX = new Set(['mgcrater', 'mgicetrail', 'wrspinback', 'wrcrater', 'wrshoutring', 'wrthud', 'shock', 'wallring', 'sfsun', 'phsun', 'phpillar', 'mmmoon', 'svpearlmoon', 'svmoon', 'ecnewmoon', 'ectotal', 'ecportal', 'ecdiamond', 'ecring', 'ecringbig', 'bwroll', 'bwcage', 'bwboltdown', 'bwcagebig', 'bwclapbig', 'bwboltbig', 'bwsquallfx', 'tgring', 'tgcyclone', 'tgboltbig', 'tgclap', 'tgclapbig', 'tpboltbig', 'tpclapbig', 'tpwhirlfx', 'tmwhirl', 'tmpool', 'mspool', 'tcpool', 'tcrain', 'tcmoontide', 'wdfinale', 'bdcarousel', 'skytornado', 'sddownburst', 'sdcloudnine', 'aeballista', 'consecrate', 'verdict',
   // (the first jobs' skills as the paths play them: data/skills.js `paths`)
   'siballad', 'siharmony', 'asmoonfall', 'asveil',
   // (a duel skill's dimming: the stage goes dark behind the fighters, world/duel.js; the duel's dust)
@@ -983,6 +988,17 @@ export function drawEffects(ctx, world, cam, time) {
 }
 export function drawGroundFx(ctx, world, cam, time) {
   for (const f of world.fx) if (GROUND_FX.has(f.kind)) drawFx(ctx, f, cam, time);
+}
+
+// The Mage's staff head gathering its element through a wind-up and flaring as the spell goes
+// (world/melee.js `tip`), following the staff's head as drawn, on her own clock as the glint is.
+function drawTip(ctx, f, cam) {
+  if (!hero || !f.body) return;
+  const u = f.owner ? f.owner.now - f.at : f.t;
+  if (u >= f.dur) return;
+  const pose = strikePose(hero.look, hero.gear, f.move, Math.min(1, u / f.moveDur), f.moveDur, f.dir, 1, { hit: f.hit, aloft: !f.body.onGround });
+  if (!pose) return;
+  drawMageTip(ctx, f.body.x - cam.x + pose.tip[0], f.body.y - cam.y + pose.tip[1], f, u);
 }
 
 // A big blow's wind-up glint on her blade's tip (world/duel.js), following the blade as drawn.

@@ -1,6 +1,8 @@
 // The Mage's Z string, Spell Volley (world/melee.js MG_STRING, 2026-12-04): the fireball lobbed in
 // an arc and its burst, the fan of ice crystals, the spark and the lightning it jumps on in, the big
-// three-element orb bowled along the floor; and the marks each leaves on what it hits.
+// three-element orb bowled along the floor; and the marks each leaves on what it hits. And her
+// command moves (2026-12-05): the Flame Geyser's pillar of fire, the fire dart and the bolt hammered
+// down from the air, the ice shard slung off a skid and the strip of ice she skids on.
 // In the glowing style the player liked on Meteor Bonk (render/meteor-fx.js): soft light, travelling
 // waves, everything round (no spikes, no hollow rings, no specks), warm or deep edges so it reads on
 // a pale sky as well as a dark one.
@@ -94,13 +96,13 @@ function twinkle(ctx, x, y, r, E, a) {
 }
 // A round fire lick rooted at (x, y), pointing `ang`, `h` long: one smooth flame with a wave running
 // up it, a cream heart inside, the tip rounded.
-function lick(ctx, x, y, ang, h, w, ph, a) {
+function lick(ctx, x, y, ang, h, w, ph, a, heart = true) {
   if (h < 1 || a <= 0) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(ang);
   const sway = (t) => Math.sin(ph - t * 2.6) * w * 0.8 * t * t;
-  for (const [k, c0, c1] of [[1, FIRE.mid, FIRE.edge], [0.5, FIRE.core, FIRE.mid]]) {
+  for (const [k, c0, c1] of heart ? [[1, FIRE.mid, FIRE.edge], [0.5, FIRE.core, FIRE.mid]] : [[1, FIRE.mid, FIRE.edge]]) {
     const W = w * k;
     const H = h * k;
     const g = ctx.createLinearGradient(0, 0, H, 0);
@@ -160,7 +162,7 @@ function snowflake(ctx, x, y, r, rot, a) {
 }
 // A wavy line of lightning from (x0, y0) to (x1, y1): smooth waves travelling along it (never a
 // jagged zigzag), widest in the middle, `ph` its phase, `amp` how far it swings.
-function arcPts(x0, y0, x1, y1, amp, ph, seed, n = 12) {
+function arcPts(x0, y0, x1, y1, amp, ph, seed, n = 12, fq = 1) {
   const dx = x1 - x0;
   const dy = y1 - y0;
   const L = Math.hypot(dx, dy) || 1;
@@ -170,21 +172,184 @@ function arcPts(x0, y0, x1, y1, amp, ph, seed, n = 12) {
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     const env = Math.sin(Math.PI * t);
-    const o = amp * env * (Math.sin(t * 9 + ph + seed * 6) * 0.7 + Math.sin(t * 17 - ph * 1.6 + seed * 11) * 0.3);
+    const o = amp * env * (Math.sin(t * 9 * fq + ph + seed * 6) * 0.7 + Math.sin(t * 17 * fq - ph * 1.6 + seed * 11) * 0.3);
     pts.push([x0 + dx * t + nx * o, y0 + dy * t + ny * o]);
   }
   return pts;
+}
+// A cluster of round puffs of soft light (2026-12-05, the player: "so blocky and outlined"): no line
+// round them, each a ball of light, its heart white-hot up-front, fading through its colour into a
+// soft halo of its deeper body colour (the halo, not a line, is what lets it read on a pale sky).
+function puffs(ctx, list, E, a, edge = 0, heart = 0.38) {
+  if (a <= 0 || !list.length) return;
+  for (const [x, y, r] of list) glow(ctx, x, y, r * 1.8, E.body, 0.3 * a);
+  for (const [x, y, r] of list) {
+    if (r <= 0.4) continue;
+    const g = ctx.createRadialGradient(x - r * 0.2, y - r * 0.25, 0, x, y, r * 1.15);
+    g.addColorStop(0, rgba(heart > 0 ? E.core : E.mid, 0.95 * a));
+    g.addColorStop(0.35, rgba(E.mid, 0.85 * a));
+    g.addColorStop(0.72, rgba(E.body, 0.6 * a));
+    g.addColorStop(1, rgba(E.body, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 1.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+// A smooth tapering streak of light through [x, y, r] points (head first): no line round it; layered
+// from a wide faint halo of its colour in to a white-hot core running down its middle, so its edge
+// melts away softly.
+function streak(ctx, list, E, a) {
+  const n = list.length;
+  if (n < 2 || a <= 0) return;
+  const path = (k) => {
+    const L = [];
+    const R = [];
+    let hn = [0, 1];
+    for (let i = 0; i < n; i++) {
+      const [x0, y0] = list[Math.max(0, i - 1)];
+      const [x2, y2] = list[Math.min(n - 1, i + 1)];
+      const len = Math.hypot(x2 - x0, y2 - y0) || 1;
+      const nx = -(y2 - y0) / len;
+      const ny = (x2 - x0) / len;
+      if (i === 0) hn = [nx, ny];
+      const rr = Math.max(0.2, list[i][2] * k);
+      L.push([list[i][0] + nx * rr, list[i][1] + ny * rr]);
+      R.push([list[i][0] - nx * rr, list[i][1] - ny * rr]);
+    }
+    const [hx, hy, hr] = list[0];
+    ctx.beginPath();
+    smoothLine(ctx, L);
+    smoothLine(ctx, R.reverse(), false);
+    ctx.arc(hx, hy, Math.max(0.2, hr * k), Math.atan2(-hn[1], -hn[0]), Math.atan2(hn[1], hn[0]), true);
+    ctx.closePath();
+  };
+  for (const [k, c, al] of [[1.9, E.body, 0.12], [1.45, E.body, 0.2], [1.1, E.body, 0.4], [0.82, E.mid, 0.6], [0.55, E.mid, 0.85], [0.3, E.core, 0.95]]) {
+    path(k);
+    ctx.fillStyle = rgba(c, al * a);
+    ctx.fill();
+  }
+}
+// A long gem of ice pointed along `ang` (a small round nose, widest a third of the way back, a small
+// round tail; never a point), turning so its two faces swap light, a ridge down its length, a deep
+// outline so it reads on a pale sky, and a glint running down it.
+function iceGem(ctx, x, y, ang, L, W, turn, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  const gem = (k, pad = 0) => {
+    const l = L * k + pad;
+    const w = W * k + pad;
+    ctx.beginPath();
+    ctx.moveTo(l - w * 0.3, -w * 0.28);
+    ctx.arc(l - w * 0.3, 0, w * 0.28, -Math.PI / 2, Math.PI / 2);
+    ctx.bezierCurveTo(l * 0.45, w * 1.05, -l * 0.2, w * 0.7, -l * 0.62, w * 0.2);
+    ctx.arc(-l * 0.62, 0, w * 0.2, Math.PI / 2, Math.PI * 1.5);
+    ctx.bezierCurveTo(-l * 0.2, -w * 0.7, l * 0.45, -w * 1.05, l - w * 0.3, -w * 0.28);
+    ctx.closePath();
+  };
+  // (Its rim a soft halo of light, not a line.)
+  glow(ctx, 0, 0, L * 1.1, ICE.body, 0.4);
+  for (const [pad, al] of [[5, 0.16], [2.5, 0.3]]) {
+    gem(1, pad);
+    ctx.fillStyle = rgba(ICE.body, al);
+    ctx.fill();
+  }
+  gem(1);
+  const g = ctx.createLinearGradient(0, -W, 0, W);
+  g.addColorStop(0, rgba(ICE.core, 1));
+  g.addColorStop(0.46 + 0.12 * turn, rgba(ICE.mid, 1));
+  g.addColorStop(0.54 + 0.12 * turn, rgba(ICE.body, 1));
+  g.addColorStop(1, rgba(ICE.body, 0.9));
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = rgba(ICE.core, 0.95);
+  ctx.lineWidth = Math.max(1.2, W * 0.16);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(L * 0.8, 0);
+  ctx.quadraticCurveTo(L * 0.2, -W * 0.25 * turn, -L * 0.52, 0);
+  ctx.stroke();
+  const gq = (t * 2.6) % 1;
+  twinkle(ctx, L * (0.7 - 1.3 * gq), -W * 0.3, W * 0.6 * Math.sin(gq * Math.PI), ICE, 1);
+  ctx.restore();
+}
+
+// A soft glow stretched along a direction (a halo that follows a shot's own path; a round cloud
+// round it read as a separate layer stuck on).
+function glowAlong(ctx, x, y, ang, rx, ry, col, a) {
+  if (a <= 0 || rx <= 0 || ry <= 0) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.scale(1, ry / rx);
+  glow(ctx, 0, 0, rx, col, a);
+  ctx.restore();
+}
+// One round-capped line along points (the same smoothing as beam), for a deep outline under a beam.
+function outline(ctx, pts, lw, col, a) {
+  if (pts.length < 2 || a <= 0) return;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = rgba(col, a);
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  smoothLine(ctx, pts);
+  ctx.stroke();
 }
 
 // ---------- In flight ----------
 // `f.x, f.y` where it was shot from (world), (x, y) where its head is now (screen).
 export function drawMageShot(ctx, f, x, y, dir, cam) {
-  if (!['mgspark', 'mgfireball', 'mgcrystal', 'mgrollorb'].includes(f.shot)) return false;
+  if (!['mgspark', 'mgfireball', 'mgcrystal', 'mgrollorb', 'mgdart', 'mgshard', 'mgfrostgem'].includes(f.shot)) return false;
   const ox = f.x - cam.x;
   const oy = f.y - cam.y;
   const t = Math.max(0, f.t);
   const p = clamp01(f.t / Math.max(0.01, f.dur));
   const seed = Math.abs(f.x * 0.013 + f.y * 0.007) % 1;
+  if (f.shot === 'mgdart') {
+    // The fire dart flung down from the air, as toon fire: a fat comet of flame, its head a white-hot
+    // ball, the noise streaming back down its body so its tail tears into flickering tongues, a soft
+    // warm light along it and a few embers shed behind.
+    const ang = Math.atan2(y - oy, x - ox);
+    const bx = -Math.cos(ang);
+    const by = -Math.sin(ang);
+    const grow = easeOutBack(t / 0.1);
+    const L = Math.min(64, Math.hypot(x - ox, y - oy)) * grow;
+    glowAlong(ctx, x + bx * L * 0.3, y + by * L * 0.3, ang, (L * 0.5 + 22) * grow, 18 * grow, FIRE.mid, 0.35);
+    toonStreak(ctx, x, y, bx, by, L, 13 * grow, t, seed, FIRE_RAMP, 1, 300, 0.8);
+    for (let i = 0; i < 5; i++) {
+      const q = (t * 4 + i / 5) % 1;
+      const d = 14 + q * (L + 16);
+      const side = Math.sin(i * 2.7 + t * 11) * 8 * q;
+      glow(ctx, x + bx * d - by * side, y + by * d + bx * side, 2.6, FIRE.mid, 0.9 * (1 - q) * smooth(q / 0.15));
+    }
+    return true;
+  }
+  if (f.shot === 'mgshard' || f.shot === 'mgfrostgem') {
+    // The big ice shard slung off the skid (and the smaller gems of the air burst): a long rounded gem
+    // of ice turning so its faces catch the light, riding a toon wake of frost (the noise streaming
+    // back down it so it tears into wisps), a soft cold light along it, and snow shed behind.
+    const big = f.shot === 'mgshard';
+    const ang = Math.atan2((f.ty ?? f.y) - f.y, (f.tx ?? f.x + dir) - f.x);
+    const grow = easeOutBack(t / 0.12);
+    const bx = -Math.cos(ang);
+    const by = -Math.sin(ang);
+    const S = big ? 1 : 0.55;
+    const trail = Math.min(big ? 110 : 60, Math.hypot(x - ox, y - oy));
+    glowAlong(ctx, x + bx * trail * 0.35, y + by * trail * 0.35, ang, (trail * 0.55 + 26 * S) * grow, 18 * S * grow, ICE.mid, 0.45);
+    toonStreak(ctx, x - bx * (big ? 10 : 5), y - by * (big ? 10 : 5), bx, by, trail, 11 * S * grow, t, seed, ICE_RAMP, 0.95, 200, 0.7);
+    for (let i = 0; i < 6; i++) {
+      const q = (t * 3.5 + i / 6) % 1;
+      const d = 14 + q * (trail + 20);
+      const side = Math.sin(i * 2.3 + t * 7) * 10 * S * q;
+      const sx = x + bx * d - by * side;
+      const sy = y + by * d + bx * side + 12 * q * q;
+      twinkle(ctx, sx, sy, (4.5 * (1 - q) + 1) * Math.max(0.7, S), ICE, (1 - q) * smooth(q / 0.15));
+    }
+    iceGem(ctx, x, y, ang, (big ? 46 : 24) * grow, (big ? 12 : 7) * grow * (0.82 + 0.18 * Math.cos(t * 9)), Math.cos(t * 9), t);
+    return true;
+  }
   if (f.shot === 'mgspark') {
     // The chain's spark: one bright wavy bolt from the staff to its head, waves running along it,
     // two thinner ones twining round it, a flash at the staff and a crackling ball ahead.
@@ -315,12 +480,12 @@ export function drawMageFx(ctx, f, x, y, p) {
     }
     case 'mghitfire': {
       const [mx, my] = onMob(f, x, y);
-      firePop(ctx, mx, my - (f.h ?? 40) * 0.5, dir, p, u, seed, 0.45);
+      firePop(ctx, mx, my - (f.h ?? 40) * 0.5, dir, p, u, seed, f.big ? 0.8 : 0.5);
       return true;
     }
     case 'mghitice': {
       const [mx, my] = onMob(f, x, y);
-      icePop(ctx, mx, my - (f.h ?? 40) * 0.5, dir, p, u, seed, 0.45);
+      icePop(ctx, mx, my - (f.h ?? 40) * 0.5, dir, p, u, seed, f.big ? 0.8 : 0.5);
       return true;
     }
     case 'mghitzap': {
@@ -328,6 +493,24 @@ export function drawMageFx(ctx, f, x, y, p) {
       zapPop(ctx, mx, my - (f.h ?? 40) * 0.5, p, u, seed, f.big || f.crit ? 1.2 : 1);
       return true;
     }
+    case 'mgcastfire':
+      castFlash(ctx, x, y, FIRE, u, seed, dir);
+      return true;
+    case 'mgcastice':
+      castFlash(ctx, x, y, ICE, u, seed, dir);
+      return true;
+    case 'mgcastzap':
+      castFlash(ctx, x, y, ZAP, u, seed, dir);
+      return true;
+    case 'mggeyser':
+      geyser(ctx, f, x, y, u, seed);
+      return true;
+    case 'mgskybolt':
+      skyBolt(ctx, f, x, y, p, u, seed);
+      return true;
+    case 'mgicetrail':
+      iceTrail(ctx, f, x, y, u, seed);
+      return true;
     case 'mghittri': {
       const [mx, my] = onMob(f, x, y);
       triPop(ctx, mx, my - (f.h ?? 40) * 0.5, p, u, seed);
@@ -336,6 +519,20 @@ export function drawMageFx(ctx, f, x, y, p) {
     default:
       return false;
   }
+}
+
+// The solid heart of a hit: a ring of round puffs of its element bursting out of the spot and
+// shrinking away (a glow alone read as a faint smudge at game size).
+function popPuffs(ctx, x, y, E, p, s, seed) {
+  const k = easeOutBack(p / 0.18) * (1 - smooth((p - 0.12) / 0.4));
+  if (k <= 0) return;
+  const d = 10 * s * easeOut(p / 0.35);
+  const list = [[x, y, 13 * s * k]];
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + rnd(seed, i + 60) * 0.9;
+    list.push([x + Math.cos(a) * d * 1.4, y + Math.sin(a) * d, (8 + 3 * rnd(seed, i + 61)) * s * k]);
+  }
+  puffs(ctx, list, E, 1);
 }
 
 // A puff of fire bursting off the staff's head: a white flash, a round fireball swelling and
@@ -353,6 +550,7 @@ function firePop(ctx, x, y, dir, p, u, seed, s) {
     const len = (16 + 10 * rnd(seed, i + 9) - 4 * Math.abs(i - 1.5)) * s * easeOutBack((p - 0.03 * i) / 0.3) * (1 - 0.65 * smooth((p - 0.3) / 0.6));
     lick(ctx, x + (i - 1.5) * 3 * s, y - 2 * s - 6 * s * smooth(p), ang, len, len * 0.4, u * 14 + i * 1.7, fade);
   }
+  popPuffs(ctx, x, y, FIRE, p, s, seed);
   orb(ctx, x, y - 6 * s * smooth(p), 15 * s * pop * (1 - 0.4 * smooth(p)), FIRE, fade);
   // Embers flung out in arcs, falling.
   for (let i = 0; i < 8; i++) {
@@ -386,6 +584,7 @@ function icePop(ctx, x, y, dir, p, u, seed, s) {
     const d = 14 * s * easeOut(p / 0.6);
     glow(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7, (10 + 6 * rnd(seed, i + 5)) * s * pop, ICE.body, 0.4 * fade);
   }
+  popPuffs(ctx, x, y, ICE, p, s, seed);
   orb(ctx, x, y, 12 * s * pop * (1 - 0.3 * smooth(p)), ICE, fade);
   snowflake(ctx, x, y, 13 * s * pop, dir * (u * 3 + easeOut(p / 0.4) * 1.2), fade);
   // Crystals of light flung up and out (round, glinting), then snow drifting down, swaying.
@@ -409,6 +608,7 @@ function zapPop(ctx, x, y, p, u, seed, s) {
   if (fade <= 0) return;
   glow(ctx, x, y, 28 * s * easeOutBack(p / 0.2), ZAP.mid, 0.95 * (1 - smooth(p / 0.45)));
   glow(ctx, x, y, 18 * s, ZAP.body, 0.35 * fade);
+  // (No round puffs in a lightning hit: lilac balls with yellow hearts read as eggs.)
   orb(ctx, x, y, 9 * s * (1 - 0.5 * smooth(p)), ZAP, fade);
   const R = (12 + 8 * easeOut(p / 0.3)) * s;
   for (let i = 0; i < 4; i++) {
@@ -469,4 +669,484 @@ function triPop(ctx, x, y, p, u, seed) {
     ctx.arc(ex, ey, 1.6, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+// ---------- Her command moves (2026-12-05) ----------
+// A smooth closed shape through points (curves through each pair's middle).
+function smoothLine(ctx, pts, start = true) {
+  if (start) ctx.moveTo(pts[0][0], pts[0][1]);
+  else ctx.lineTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) ctx.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+  ctx.lineTo(pts.at(-1)[0], pts.at(-1)[1]);
+}
+// A soft flat glow lying on the floor.
+function floorGlow(ctx, x, y, rx, col, a) {
+  if (a <= 0 || rx <= 0) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, 0.26);
+  glow(ctx, 0, 0, rx, col, a);
+  ctx.restore();
+}
+
+// ---------- Toon fire (2026-12-05 redesign, the player: "it looks so amateur") ----------
+// How stylized game fire is really made (League's VFX style guide, VFX Apprentice's stylized flame
+// notes, the usual toon-fire shader): not vector blobs but a soft mask of the shape eaten away by
+// noise scrolling the way the fire flows, coloured in clean bands (cream heart, yellow, orange, a
+// deep red-orange rim). The erosion cuts the S-swoops, hooks and C-shapes of hand-drawn flame on its
+// own, every frame different, and nothing has a line round it. Rendered small into a scratch canvas
+// and drawn up smooth.
+const NS = 128;
+let NOISE = null;
+function noiseTex() {
+  if (NOISE) return NOISE;
+  const N = new Float32Array(NS * NS);
+  let s = 1234567;
+  const rand = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  let total = 0;
+  for (const [g, amp] of [[4, 0.5], [8, 0.28], [16, 0.15], [32, 0.07]]) {
+    total += amp;
+    const L = Array.from({ length: g * g }, rand);
+    const cell = NS / g;
+    for (let y = 0; y < NS; y++) {
+      for (let x = 0; x < NS; x++) {
+        const gx = x / cell;
+        const gy = y / cell;
+        const x0 = Math.floor(gx);
+        const y0 = Math.floor(gy);
+        const fx = smooth(gx - x0);
+        const fy = smooth(gy - y0);
+        const a = L[(y0 % g) * g + (x0 % g)];
+        const b = L[(y0 % g) * g + ((x0 + 1) % g)];
+        const c = L[((y0 + 1) % g) * g + (x0 % g)];
+        const d = L[((y0 + 1) % g) * g + ((x0 + 1) % g)];
+        N[y * NS + x] += amp * (a + (b - a) * fx + (c - a + (a - b - c + d) * fx) * fy);
+      }
+    }
+  }
+  // (Spread to the full 0..1: fbm bunches round the middle.)
+  let lo = 1;
+  let hi = 0;
+  for (let i = 0; i < N.length; i++) {
+    N[i] /= total;
+    lo = Math.min(lo, N[i]);
+    hi = Math.max(hi, N[i]);
+  }
+  for (let i = 0; i < N.length; i++) N[i] = smooth((N[i] - lo) / (hi - lo));
+  NOISE = N;
+  return N;
+}
+// Noise at (x, y) in texels, tiling, smoothly interpolated.
+function nz(x, y) {
+  const N = NOISE ?? noiseTex();
+  const xf = Math.floor(x);
+  const yf = Math.floor(y);
+  const fx = x - xf;
+  const fy = y - yf;
+  // (NS is a power of two: wrap with a mask, it runs per pixel.)
+  const x0 = xf & 127;
+  const y0 = yf & 127;
+  const x1 = (x0 + 1) & 127;
+  const y1 = (y0 + 1) & 127;
+  const a = N[y0 * NS + x0];
+  const b = N[y0 * NS + x1];
+  const c = N[y1 * NS + x0];
+  const d = N[y1 * NS + x1];
+  return a + (b - a) * fx + (c - a + (a - b - c + d) * fx) * fy;
+}
+// The colour bands: [from value, colour, alpha], low to high.
+// (A thin, ragged rim: an even deep band all round read as an outline again.)
+// (See-through toward the edges, solid only in the hot heart: fully solid bands sat on the scene
+// like a sticker; the player's idea, 2026-12-05.)
+// (Softer than pure flame colours, the shadow leaning rose: "not easy on the eyes", 2026-12-05.)
+const FIRE_RAMP = [[0, hex('#ee7a72'), 0.58], [0.1, hex('#ff9d60'), 0.8], [0.36, hex('#ffcf78'), 0.93], [0.74, hex('#fff5de'), 1]];
+const ICE_RAMP = [[0, hex('#5b9be6'), 0.38], [0.18, hex('#86cdf5'), 0.6], [0.4, hex('#cdf2ff'), 0.84], [0.66, hex('#ffffff'), 0.96]];
+const ZAP_RAMP = [[0, hex('#7d56e0'), 0.42], [0.18, hex('#b08cff'), 0.66], [0.4, hex('#ffe98a'), 0.9], [0.64, hex('#fffbe6'), 1]];
+let TOON = null;
+// Fills the box (bx, by, bw, bh) from `row(wy)`, which gives a function of wx returning the value
+// there (or null to skip the row); `R` scratch pixels per unit; `a` its opacity.
+function toon(ctx, bx, by, bw, bh, R, row, ramp, a = 1) {
+  if (typeof OffscreenCanvas === 'undefined' || bw < 1 || bh < 1 || a <= 0) return;
+  const cw = Math.min(420, Math.ceil(bw * R));
+  const ch = Math.min(520, Math.ceil(bh * R));
+  const sx = bw / cw;
+  const sy = bh / ch;
+  if (!TOON || TOON.width < cw || TOON.height < ch) {
+    TOON = new OffscreenCanvas(Math.max(cw, TOON?.width ?? 0), Math.max(ch, TOON?.height ?? 0));
+    TOON.g = TOON.getContext('2d');
+  }
+  const img = TOON.g.createImageData(cw, ch);
+  const d = img.data;
+  const aa = 0.05;
+  const t0 = ramp[0][0];
+  for (let j = 0; j < ch; j++) {
+    const fx = row(by + (j + 0.5) * sy);
+    if (!fx) continue;
+    for (let i = 0; i < cw; i++) {
+      const v = fx(bx + (i + 0.5) * sx);
+      if (!(v > t0 - aa)) continue;
+      let [r, g, b] = ramp[0][1];
+      let al = ramp[0][2] * Math.min(1, (v - t0 + aa) / (2 * aa));
+      for (let q = 1; q < ramp.length; q++) {
+        const w = Math.min(1, (v - ramp[q][0] + aa) / (2 * aa));
+        if (w <= 0) break;
+        const c = ramp[q][1];
+        r += (c[0] - r) * w;
+        g += (c[1] - g) * w;
+        b += (c[2] - b) * w;
+        al += (ramp[q][2] - al) * w;
+      }
+      const o = (j * cw + i) * 4;
+      d[o] = r;
+      d[o + 1] = g;
+      d[o + 2] = b;
+      d[o + 3] = al * a * 255;
+    }
+  }
+  TOON.g.putImageData(img, 0, 0);
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(TOON, 0, 0, cw, ch, bx, by, bw, bh);
+  ctx.restore();
+}
+
+// A toon streak: a teardrop of the element from its head (x, y) back along (bx, by) for `L`, `R` its
+// head's radius, the noise flowing back down it (`flow` per second) so it streams like a comet;
+// eaten more toward its tail so the tail breaks into tongues and wisps.
+function toonStreak(ctx, x, y, bx, by, L, R, t, seed, ramp, a = 1, flow = 260, eat = 0.75) {
+  const tx = x + bx * L;
+  const ty = y + by * L;
+  const pad = R * 1.6;
+  const x0 = Math.min(x, tx) - pad;
+  const y0 = Math.min(y, ty) - pad;
+  const sd = seed * 97;
+  toon(ctx, x0, y0, Math.abs(tx - x) + pad * 2, Math.abs(ty - y) + pad * 2, 1.4, (wy) => (wx) => {
+    const dx = wx - x;
+    const dy = wy - y;
+    const al = dx * bx + dy * by;
+    const ac = -dx * by + dy * bx;
+    if (al < -R * 1.2 || al > L + R) return -1;
+    const k = Math.max(0, al) / Math.max(1, L);
+    const w = al < 0 ? R * Math.sqrt(Math.max(0, 1 - (al / R) ** 2)) : R * (1 - k) ** 0.7 + 0.5;
+    const m = Math.max(0, 1 - (ac / w) ** 2);
+    const n = 0.76 * nz(al * 0.55 - t * flow * 0.55 + sd, ac * 1.6 + sd) + 0.24 * nz(al * 1.1 - t * flow + sd + 21, ac * 2.6 + 9);
+    return m * 1.2 - n * eat * (0.45 + 0.9 * k) + 0.08;
+  }, ramp, a);
+}
+
+// The Flame Geyser, in toon fire (the player's pick over a drawn-art redo, 2026-12-05). Anticipation:
+// the floor turns molten where it'll come, a pool of fire churning in its bands. Climax: it erupts, a
+// pillar of fire shooting up out of the pool (overshooting, then settling), its whole body flowing up,
+// the noise tearing tongues off its edges, brightest as it bursts, blobs of flame pinching off its tip
+// and floating up. Dissipation (short, low contrast): it sinks, eaten away from the top down, the pool
+// cooling and shrinking last, breaking up into embers and the game's curvy sparkle stars.
+const GEYSER = { erupt: 0.1, die: 0.74, gone: 1.2 };
+function geyser(ctx, f, x, y, u, seed) {
+  // (About 150 tall: the first was "too big". Its hit box is the same, world/melee.js.)
+  const W = Math.max(34, f.r ?? 40);
+  const tall = Math.min(f.tall ?? 200, 150);
+  const G = GEYSER;
+  const warm = smooth(u / G.erupt);
+  const k = u - G.erupt;
+  const rise = k > 0 ? easeOutBack(k / 0.22) : 0;
+  const die = smooth((u - G.die) / (G.gone - G.die));
+  const H = tall * rise * (1 - 0.7 * die);
+  const pool = warm * (1 - smooth((u - 0.8) / 0.4));
+  const burst = k > 0 ? 1 - smooth(k / 0.3) : 0;
+  const burning = Math.min(1, rise) * (1 - die);
+  const sd = seed * 97;
+  // A soft warm light on the floor under it all (low contrast, under the fire).
+  // (The pool and its glow kept snug round the pillar's foot: "make the starter area smaller".)
+  floorGlow(ctx, x, y, W * (1.2 + 0.5 * warm), FIRE.body, 0.26 * pool + 0.12 * burst);
+  const sway = (t) => Math.sin(t * 3 - u * 6 + seed * 5) * W * 0.14 * t + Math.sin(u * 3.5 + seed * 7) * W * 0.22 * t * t;
+  // Blobs of flame pinching off the tip and floating up, each a little teardrop shrinking away.
+  const blobs = [];
+  for (let j = 0; j < 3 && H > 1; j++) {
+    const life = (Math.max(0, k) * 1.7 + j / 3) % 1;
+    // (Small and torn, never far from the tip: big round ones flying off read as eggs.)
+    const r = W * 0.24 * Math.min(1, life * 6) * (1 - life) * burning;
+    if (r > 2) blobs.push({ x: x + sway(1) + Math.sin(j * 2.1 + life * 4) * W * 0.25, y: y - H * (0.95 + 0.3 * life) - 4, r });
+  }
+  const top = H > 1 ? y - H * 1.4 - 20 : y - W * 0.6;
+  const bw = W * 3.6;
+  toon(ctx, x - bw / 2, top, bw, y + 8 - top, 1.6, (wy) => {
+    const t = H > 1 ? (y - wy) / H : -1;
+    // The pillar's row: its middle (swaying, the top more), its half width (a wide flared foot
+    // where it bursts out of the pool, a full body, narrowing into a point up top).
+    const col = t > -0.05 && t < 1.35;
+    const cx = col ? x + sway(Math.max(0, t)) : 0;
+    const taper = 1 - 0.55 * smooth((t - 0.45) / 0.7);
+    const hw = col ? W * (0.6 + 0.14 * Math.sin(Math.min(1, t) * 2.6) + 0.45 * (1 - smooth(t / 0.12))) * taper * (1 - 0.3 * die) : 1;
+    const py = (wy - y) / (W * 0.26);
+    const inPool = pool > 0 && py > -1.3 && py < 0.6;
+    const bs = blobs.filter((b) => Math.abs(wy - b.y) < b.r * 2.7);
+    if (!col && !inPool && !bs.length) return null;
+    // (The noise stretched tall and scrolled up fast: it tears the fire into upward tongues and
+    // streaks, the way drawn flame flows; round noise only wobbled a tube.)
+    const scroll = (wy - y) * 0.5 + u * 90;
+    const gone = 1.5 * die;
+    return (wx) => {
+      let v = -1;
+      // (Far outside the pillar and the pool: nothing to draw, skip the noise.)
+      if (col && Math.abs(wx - cx) < hw * 1.05 + W * 0.32) {
+        const wob = (nz((wx - x) * 0.5 + sd, scroll * 0.4 + 40) - 0.5) * W * 0.6;
+        const dx = Math.abs(wx + wob - cx) / hw;
+        // (Mask minus noise, the usual toon-fire erosion: the middle stays yellow with cream streaks,
+        // the sides and the top tear into tongues. The top falls off sooner at the sides than in the
+        // middle, a rounded point; by height alone it cut a flat, square top through the streaks.)
+        const m = Math.max(0, 1 - dx * dx) * (1 - smooth((t - 0.4 + 0.35 * dx * dx) / 0.8));
+        // (The fine layer kept light: strong, it tore the tips into sharp spikes.)
+        const n = 0.76 * nz((wx - x) * 2.1 + sd, scroll) + 0.24 * nz((wx - x) * 3.4 + sd + 31, scroll * 1.5 + 17);
+        v = m * 1.2 - n * 0.85 + 0.06 - gone + 0.3 * burst * m;
+      }
+      if (inPool && Math.abs(wx - x) < W * (0.85 + 0.25 * warm)) {
+        const dx = (wx - x) / (W * (0.85 + 0.25 * warm));
+        const m = Math.max(0, 1 - dx * dx - py * py) * pool;
+        const pv = m * 1.05 - nz((wx - x) * 0.7 + sd + 60, (wy - y) * 0.5 + u * 30) * 0.62 + 0.02;
+        if (pv > v) v = pv;
+      }
+      for (const b of bs) {
+        // (A teardrop: round below, drawn up into a soft tip above.)
+        const dy = (wy - b.y) * (wy < b.y ? 0.38 : 1);
+        const d = Math.hypot(wx - b.x, dy) / b.r;
+        if (d >= 1) continue;
+        const bv = (1 - d * d) * 1.1 - nz((wx - b.x) * 2.1 + sd + 90, scroll) * 0.7 + 0.08;
+        if (bv > v) v = bv;
+      }
+      return v;
+    };
+  }, FIRE_RAMP, 1);
+  // Embers rising off it while it burns.
+  for (let i = 0; i < 6; i++) {
+    const q = (u * 0.9 + i / 6) % 1;
+    const ex = x + sway(q) + (i % 2 ? 1 : -1) * W * (0.7 + 0.3 * rnd(seed, i + 9));
+    const ey = y - (H + 20) * q * 1.1;
+    glow(ctx, ex, ey, 2.5 + 1.5 * rnd(seed, i), FIRE.mid, 0.9 * Math.sin(q * Math.PI) * burning);
+  }
+  // As it dies: the game's curvy sparkle stars popping where the fire was, one after another.
+  if (die > 0 && die < 1) {
+    for (let i = 0; i < 5; i++) {
+      const s = Math.sin(Math.PI * clamp01((die - i * 0.1) / 0.5));
+      if (s <= 0) continue;
+      const hy = 0.25 + 0.15 * i;
+      twinkle(ctx, x + sway(hy) + (i % 2 ? 1 : -1) * W * (0.3 + 0.12 * i), y - tall * hy - 10 * s, 5 + 3 * s, FIRE, s);
+    }
+  }
+}
+
+// The bolt hammered down from the air: from the staff's head down to the floor under them, one
+// bright wavy bolt (gold under its violet edge, its waves scaled to its length) with two thin ones
+// twining round it and two forks peeling off it, shot down in an instant; a second strike cracks
+// down the same way a beat later, then it fades. Where it lands: a big flash and a dome of light,
+// crackles running round it along the floor, a glow lying on the floor, little balls of lightning
+// hopping away along the floor, twinkles popping up, and static still crawling over the spot after.
+function skyBolt(ctx, f, x, y, p, u, seed) {
+  const ox = x + ((f.ox ?? f.x) - f.x);
+  const oy = y + ((f.oy ?? f.y - 160) - f.y);
+  const reach = easeOut(u / 0.05);
+  const ex = ox + (x - ox) * reach;
+  const ey = oy + (y - oy) * reach;
+  const L = Math.hypot(ex - ox, ey - oy);
+  const amp = Math.min(7, L * 0.045);
+  // (Two strikes: the first, then a second down the same path a beat later.)
+  const s1 = 1 - smooth((u - 0.06) / 0.12);
+  const s2 = Math.max(0, Math.sin(clamp01((u - 0.13) / 0.2) * Math.PI));
+  const fade = Math.max(s1, 0.85 * s2, 0.6 * (1 - smooth((u - 0.3) / 0.3))) * (1 - smooth((u - 0.34) / 0.3));
+  if (fade > 0) {
+    glow(ctx, ox, oy, 20, ZAP.mid, 0.8 * fade);
+    const sd = u < 0.12 ? seed : seed + 0.37;
+    for (let k = 0; k < 2; k++) beam(ctx, arcPts(ox, oy, ex, ey, amp * (2.2 + 0.8 * k), u * (k ? -70 : 55) + k * 2, sd + k, 16), 1.6, ZAP, 0.6 * fade);
+    for (let i = 0; i <= 6; i++) glow(ctx, ox + ((ex - ox) * i) / 6, oy + ((ey - oy) * i) / 6, 15, ZAP.mid, 0.25 * fade);
+    const main = arcPts(ox, oy, ex, ey, amp, u * 60, sd, 28, 2.2);
+    // (A deep violet outline under it, then the bolt itself three times as thick as it was: a thin
+    // pale bolt read as a hairline at game size.)
+    const fl = 0.95 + 0.12 * Math.sin(u * 70);
+    outline(ctx, main, 22 * fl, ZAP.body, 0.22 * fade);
+    outline(ctx, main, 12 * fl, ZAP.body, 0.4 * fade);
+    beam(ctx, main, 4 * fl, BOLT, fade);
+    // (Forks peeling off it partway down, short, curving out and down.)
+    for (const [at, side] of [[8, -1], [13, 1]]) {
+      const [fx, fy] = main[Math.min(main.length - 1, at)];
+      const tx = fx + side * (18 + 10 * rnd(sd, at));
+      const ty = fy + 16 + 10 * rnd(sd, at + 1);
+      const fk = fade * (1 - smooth((u - 0.04) / 0.14)) * reach;
+      const fork = arcPts(fx, fy, tx, ty, 3, u * 50 + at, sd + at, 6);
+      outline(ctx, fork, 9, ZAP.body, 0.3 * fk);
+      beam(ctx, fork, 2.6, BOLT, fk);
+    }
+  }
+  if (u < 0.04) return;
+  const v = u - 0.04;
+  const land = 1 - smooth((v - 0.35) / 0.5);
+  glow(ctx, x, y - 14, 46 * easeOutBack(v / 0.1), ZAP.mid, 0.7 * (1 - smooth(v / 0.35)));
+  floorGlow(ctx, x, y, 74 * easeOut(v / 0.15), ZAP.body, 0.35 * land);
+  floorGlow(ctx, x, y, 46 * easeOutBack(v / 0.12), ZAP.mid, 0.9 * (1 - smooth(v / 0.45)));
+  const R = 26 + 30 * easeOut(v / 0.25);
+  for (let i = 0; i < 5; i++) {
+    const a0 = (i / 5) * Math.PI * 2 + v * 5 * (i % 2 ? -1 : 1) + rnd(seed, i);
+    const pts = [];
+    for (let kk = 0; kk <= 6; kk++) {
+      const a = a0 + kk * 0.16;
+      const rr = R * (1 + 0.06 * Math.sin(kk * 2.1 + v * 50 + i));
+      pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.22 - 2]);
+    }
+    beam(ctx, pts, 1.4, ZAP, land * (1 - smooth((v - 0.2) / 0.3)));
+  }
+  // The strike's burst, as toon lightning: a ball of plasma blooming out of the spot (wider than
+  // tall, sat on the floor), the noise boiling outward through it so its rim breaks into wisps, then
+  // eaten away from the outside in.
+  const pb = v / 0.36;
+  if (pb < 1) {
+    const Rb = 40 * easeOut(Math.min(1, pb / 0.25));
+    const cy = y - 12;
+    const sd = seed * 97;
+    toon(ctx, x - Rb * 1.4, cy - Rb * 1.2, Rb * 2.8, Rb * 1.2 + 14, 1.8, (wy) => (wx) => {
+      const dx = wx - x;
+      const dy = wy - cy;
+      const r = Math.hypot(dx, dy * 1.9) / Math.max(1, Rb);
+      const n = nz(Math.atan2(dy, dx) * (NS / (Math.PI * 2)) + sd, r * 16 - v * 80 + sd);
+      return (1 - r * r) * 1.15 - n * (0.6 + 1.5 * smooth(pb)) + 0.1;
+    }, ZAP_RAMP, 1);
+  }
+  // (No balls of lightning hopping off along the floor: lying there they read as purple eggs.)
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + (rnd(seed, i + 50) - 0.5) * 2.2;
+    const d = 20 + 55 * easeOut(v / 0.4);
+    twinkle(ctx, x + Math.cos(a) * d * 0.9, y - 10 + Math.sin(a) * d * 0.7 + 30 * v * v, 5 * (1 - smooth(v / 0.5)) * easeOutBack(v / 0.1), ZAP, land);
+  }
+  // Static still crawling over the spot: short soft crackles turning on the floor, dying down.
+  const stat = smooth((v - 0.15) / 0.1) * (1 - smooth((v - 0.5) / 0.4));
+  for (let i = 0; i < 3; i++) {
+    const a0 = v * (3 + i) * (i % 2 ? -1 : 1) + i * 2.1;
+    const rr = 14 + 8 * i;
+    const pts = [];
+    for (let kk = 0; kk <= 5; kk++) {
+      const a = a0 + kk * 0.2;
+      pts.push([x + Math.cos(a) * rr, y - 3 + Math.sin(a) * rr * 0.22 + Math.sin(kk * 2 + v * 30) * 1.5]);
+    }
+    beam(ctx, pts, 1, ZAP, stat);
+  }
+}
+
+// The strip of ice she skids on: it freezes on under her foot as she goes (frost mist puffing up at
+// its leading end), a glassy strip lying on the floor with a white shine along its top, a glint
+// sliding along it and slow twinkles on it; then it melts away from where it began.
+function iceTrail(ctx, f, x, y, u, seed) {
+  const grow = Math.max(0.01, f.grow ?? 0.3);
+  const L = (f.tx - f.x) * clamp01(u / grow);
+  const melt = smooth((u - grow - 0.3) / 0.8);
+  if (Math.abs(L) < 1 || melt >= 1) return;
+  const x0 = x + L * melt;
+  const x1 = x + L;
+  const a = 1 - smooth((u - grow - 0.6) / 0.5);
+  const lo = Math.min(x0, x1);
+  const hi = Math.max(x0, x1);
+  const th = 7;
+  const g = ctx.createLinearGradient(0, y - th, 0, y + 2);
+  g.addColorStop(0, rgba(ICE.core, 0.95 * a));
+  g.addColorStop(0.5, rgba(ICE.mid, 0.9 * a));
+  g.addColorStop(1, rgba(ICE.body, 0.85 * a));
+  floorGlow(ctx, (lo + hi) / 2, y, (hi - lo) / 2 + 20, ICE.mid, 0.45 * a);
+  ctx.fillStyle = rgba(ICE.edge, 0.45 * a);
+  ctx.beginPath();
+  ctx.roundRect(lo - 4, y - th - 1.5, hi - lo + 8, th + 4, (th + 4) / 2);
+  ctx.fill();
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.roundRect(lo - 3, y - th, hi - lo + 6, th + 2, (th + 2) / 2);
+  ctx.fill();
+  ctx.strokeStyle = rgba([255, 255, 255], 0.85 * a);
+  ctx.lineWidth = 1.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(lo + 3, y - th + 1.4);
+  ctx.lineTo(hi - 3, y - th + 1.4);
+  ctx.stroke();
+  // (The glint sliding along it, and a few slow twinkles resting on it.)
+  const gq = (u * 1.6) % 1;
+  twinkle(ctx, lo + (hi - lo) * gq, y - th + 1, 4 * Math.sin(gq * Math.PI), ICE, a);
+  for (let i = 0; i < 4; i++) {
+    const tx = x + (f.tx - f.x) * (0.15 + 0.22 * i + 0.05 * rnd(seed, i));
+    if ((tx - lo) * (tx - hi) > 0) continue;
+    twinkle(ctx, tx, y - th - 2, 2.6 * (0.5 + 0.5 * Math.sin(u * 5 + i * 1.9)), ICE, a);
+  }
+  // (No crystals or bumps standing on it: thin bumps read as a line graph, crystal clusters as blue
+  // sprouts. The clean glossy strip reads best.)
+  const dir = Math.sign(L) || 1;
+  // Snow sprayed up off her foot as she skids, thrown back and falling.
+  const spray = 1 - smooth((u - grow) / 0.25);
+  for (let i = 0; i < 12; i++) {
+    const q = (u * 3.4 + i / 12) % 1;
+    const vx = 40 + 60 * rnd(seed, i + 40);
+    const px = x1 - dir * (q * vx * 0.5 + 4);
+    const py = y - 3 - Math.sin(q * Math.PI) * (10 + 14 * rnd(seed, i + 50));
+    const sa = spray * Math.sin(q * Math.PI);
+    if (i % 3) glow(ctx, px, py, 3 + 2 * q, ICE.mid, 0.8 * sa);
+    else twinkle(ctx, px, py, 2.8, ICE, sa);
+  }
+  // Frost mist puffing up off its leading end while it's still freezing on.
+  const mist = 1 - smooth((u - grow) / 0.4);
+  for (let i = 0; i < 4; i++) {
+    const q = (u * 3 + i / 4) % 1;
+    glow(ctx, x1 - Math.sign(L || 1) * q * 16, y - 4 - q * 16, 6 + 6 * q, ICE.mid, 0.5 * (1 - q) * mist);
+  }
+}
+
+// The staff's head through a wind-up (world/melee.js `tip`): its element gathering there, glowing
+// brighter, motes of it spiralling in, and its own sign at the heart (a flame licking up, a spinning
+// snowflake, crackles running round), then a flare as the spell leaves it.
+export function drawMageTip(ctx, x, y, f, u) {
+  const E = f.el === 'fire' ? FIRE : f.el === 'ice' ? ICE : ZAP;
+  const seed = f.seed ?? 0.5;
+  const c = smooth((u - f.from) / Math.max(0.05, f.to - f.from)) * smooth((u - f.from + 0.08) / 0.08);
+  const flare = u >= f.to ? 1 - smooth((u - f.to) / 0.22) : 0;
+  const k = u < f.to ? c : flare;
+  if (k <= 0) return;
+  glow(ctx, x, y, 12 + 16 * k, E.mid, 0.5 * k);
+  if (u < f.to) {
+    for (let i = 0; i < 7; i++) {
+      const q = (u * 2.4 + i / 7 + rnd(seed, i) * 0.1) % 1;
+      const r = 34 * (1 - q) + 3;
+      const a = i * 0.9 + q * 3.4 + u * 2;
+      const al = c * Math.sin(q * Math.PI);
+      glow(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r, 3 + 1.5 * (1 - q), E.body, 0.8 * al);
+      if (i % 2) twinkle(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r, 2.2, E, al);
+    }
+    if (f.el === 'fire') {
+      for (let i = 0; i < 3; i++) lick(ctx, x + (i - 1) * 2.5, y, -Math.PI / 2 + (i - 1) * 0.4 + 0.1 * Math.sin(u * 14 + i), (6 + 10 * c) * (1 - 0.25 * Math.abs(i - 1)), 2.4 + 1.6 * c, u * 18 + i * 2, c);
+      orb(ctx, x, y, 4 + 4 * c, FIRE, c);
+    } else if (f.el === 'ice') {
+      orb(ctx, x, y, 4 + 3 * c, ICE, c);
+      snowflake(ctx, x, y, 5 + 6 * c, u * 5, c);
+    } else {
+      orb(ctx, x, y, 4 + 4 * c, ZAP, c);
+      const R = 9 + 6 * c;
+      for (let i = 0; i < 3; i++) {
+        const a0 = (i / 3) * Math.PI * 2 + u * 9 * (i % 2 ? -1 : 1);
+        const pts = [];
+        for (let kk = 0; kk <= 5; kk++) pts.push([x + Math.cos(a0 + kk * 0.22) * R, y + Math.sin(a0 + kk * 0.22) * R]);
+        beam(ctx, pts, 1, ZAP, c);
+      }
+    }
+    twinkle(ctx, x, y, 3 + 5 * c, E, c);
+  } else {
+    glow(ctx, x, y, 14 + 14 * (1 - flare), E.core, 0.6 * flare);
+    twinkle(ctx, x, y, 6 + 10 * flare, E, flare);
+  }
+}
+
+// A spell leaving the staff's head: a quick pop of light in its colour, a ring of little twinkles of
+// it flying out and fading, gone in a blink (a lingering ball read as a second shot).
+function castFlash(ctx, x, y, E, u, seed, dir) {
+  const p = clamp01(u / 0.3);
+  if (p >= 1) return;
+  const fade = 1 - smooth(p);
+  glow(ctx, x, y, 20 * easeOutBack(p / 0.3), E.mid, 0.55 * fade);
+  glow(ctx, x, y, 11 * easeOutBack(p / 0.2), E.core, 0.8 * (1 - smooth(p / 0.5)));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + rnd(seed, i) * 0.6 + dir * 0.3;
+    const d = 6 + 26 * easeOut(p);
+    twinkle(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, 3.4 * (1 - p) + 0.6, E, fade);
+  }
+  twinkle(ctx, x, y, 11 * (1 - p) * easeOutBack(p / 0.15), E, fade);
 }
