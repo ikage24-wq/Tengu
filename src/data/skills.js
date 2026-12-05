@@ -162,7 +162,7 @@ export const SKILLS = {
   thunderblink: skill({
     id: 'thunderblink', name: 'Thunder Blink', job: 'tidemage', type: 'blink', fx: null, icon: 'thunderblink', maxLevel: 10, weapons: ['staff'],
     desc: 'Turn into a streak of blue lightning and zip a long way in whichever direction the arrows hold (straight ahead with none): sideways, up, down or on a slant, on the ground or in the air, straight through any monster in the way, then pop back out with a little ta-da. Untouchable for a moment as you go. It does no damage: it gets you where you want to be.',
-    at: (lv, m) => ({ mp: lerp(8, 6, lv, m), reach: lerpf(1, 1.15, lv, m), cooldown: lerpf(4, 2.5, lv, m) }),
+    at: (lv, m) => ({ mp: lerp(8, 6, lv, m), reach: lerpf(1, 1.15, lv, m) }),
   }),
 
   // ---------- Moon Moth (lilac and moon silver: spirit moths, sparkles, little gold crescents) ----------

@@ -52,7 +52,7 @@ test('tapped with no arrows she zips a long way straight ahead, hidden as a stre
   const x0 = w.body.x;
   blink(w);
   assert.equal(w.pose?.kind, 'mgtblink');
-  assert.ok(cooldownLeft(w, 'thunderblink') > 0, 'cooldown started');
+  assert.equal(cooldownLeft(w, 'thunderblink'), 0, 'no cooldown (the player: "No cooldown on teleport")');
   assert.ok(w.fx.some((f) => f.kind === 'mgtblinkin'), 'the crackle');
   run(w, TBLINK.go + 0.02);
   assert.ok(w.fx.some((f) => f.kind === 'mgtblink'), 'the streak');
@@ -139,4 +139,14 @@ test('the pose draws every frame, and its effects and icon draw', () => {
     for (let p = 0; p <= 1; p += 0.05) assert.equal(drawMageFx(ctx, { kind, x: 0, y: 0, tx: 200, ty: -100, dir: 1, t: p, dur: 0.55, seed: 0.3 }, 0, 0, p), true, kind);
   }
   assert.ok(Array.isArray(SKILL_ART.thunderblink()), 'has its icon');
+});
+
+test('no cooldown: free from one blink, she can blink straight on again', () => {
+  const w = arena([], 300);
+  const x0 = w.body.x;
+  for (let i = 0; i < 3; i++) {
+    blink(w);
+    run(w, TBLINK.free + 0.02);
+  }
+  assert.ok(w.body.x - x0 > TBLINK.side * 2.7, `three blinks in a row (${Math.round(w.body.x - x0)} px)`);
 });
