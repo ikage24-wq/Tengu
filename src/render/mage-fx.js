@@ -10,6 +10,7 @@ import { onMob } from './storm-fx.js';
 import { GOLF } from '../data/golf.js';
 import { ROD } from '../data/rod.js';
 import { BLIZZ, blizzStop, blizzRock } from '../data/blizzard.js';
+import { TBLINK } from '../data/tblink.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const easeOut = (t) => 1 - (1 - clamp01(t)) ** 3;
@@ -523,6 +524,15 @@ export function drawMageFx(ctx, f, x, y, p) {
       return true;
     case 'mgchill':
       chillFrost(ctx, f, x, y);
+      return true;
+    case 'mgtblinkin':
+      blinkIn(ctx, f, x, y, u, seed);
+      return true;
+    case 'mgtblink':
+      blinkStreak(ctx, f, x, y, u, seed);
+      return true;
+    case 'mgtblinkout':
+      blinkOut(ctx, f, x, y, u, seed);
       return true;
     case 'mgrod':
       lightningRod(ctx, f, x, y, u, seed);
@@ -1065,6 +1075,103 @@ function chillFrost(ctx, f, x, y) {
   for (let i = 0; i < 3; i++) {
     const ang = t * 1.6 + (i * Math.PI * 2) / 3 + sd;
     snowflake(ctx, mx + Math.cos(ang) * (w * 0.55 + 4), my - h * (0.35 + 0.3 * rnd(sd, i)) + Math.sin(ang) * 4, 2.4, t * 2 + i, a * (0.65 + 0.35 * Math.sin(ang)));
+  }
+}
+
+// ---- Thunder Blink (world/tblink.js, 2026-12-05) ----
+// Her middle, where the lightning gathers and leaves from.
+const BLINK_MID = 22;
+// The crackle as she gathers herself: sparks drawn in to her middle, little arcs flickering round
+// her; then as she goes, a flash and a ring of sparks popping out where she stood.
+function blinkIn(ctx, f, x, y, u, seed) {
+  const cy = y - BLINK_MID;
+  const go = TBLINK.go;
+  if (u < go + 0.02) {
+    const k = clamp01(u / go);
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2 + seed * 6;
+      const rr = 30 * (1 - k) + 4;
+      twinkle(ctx, x + Math.cos(ang) * rr, cy + Math.sin(ang) * rr * 0.8, 3.2, ZAP, 0.4 + 0.6 * k);
+    }
+    for (let i = 0; i < 2; i++) {
+      const a0 = seed * 9 + i * 3 + Math.floor(u * 40);
+      beam(ctx, arcPts(x + Math.cos(a0) * 14, cy + Math.sin(a0) * 16, x + Math.cos(a0 + 2) * 12, cy + Math.sin(a0 + 2) * 14, 3, u * 60 + i, seed + i, 8), 1.2, BOLT, k);
+    }
+  }
+  const v = u - go;
+  if (v < 0) return;
+  glow(ctx, x, cy, 24 * easeOutBack(v / 0.1), ZAP.mid, 0.8 * (1 - smooth(v / 0.18)));
+  const go2 = easeOut(v / 0.22);
+  const fade = 1 - smooth((v - 0.06) / 0.18);
+  if (fade > 0) {
+    const ring = [];
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2 + rnd(seed, i) * 0.4;
+      ring.push([x + Math.cos(ang) * 28 * go2, cy + Math.sin(ang) * 22 * go2, 3.4 * (1 - 0.5 * go2)]);
+    }
+    puffs(ctx, ring, ZAP, fade);
+  }
+}
+// The streak: a bolt of lightning racing from where she was to where she's going, a bright ball of
+// light at its head (her), its tail catching up behind; once there it hangs a moment, crackling,
+// and fades into a trail of sparkles.
+function blinkStreak(ctx, f, x, y, u, seed) {
+  const x0 = x;
+  const y0 = y - BLINK_MID;
+  const x1 = x + (f.tx ?? 0);
+  const y1 = y + (f.ty ?? 0) - BLINK_MID;
+  const run = TBLINK.out - TBLINK.go;
+  const head = easeOut(u / run);
+  const tail = easeOut((u - run * 0.4) / 0.22);
+  const fade = 1 - smooth((u - run - 0.06) / 0.25);
+  const at = (k) => [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k];
+  const [hx, hy] = at(head);
+  const [sx, sy] = at(Math.min(head, tail));
+  const L = Math.hypot(hx - sx, hy - sy);
+  if (fade > 0 && L > 2) {
+    const main = arcPts(sx, sy, hx, hy, Math.min(8, L * 0.05), u * 60, seed, 18, 1.4);
+    outline(ctx, main, 14, ZAP.body, 0.3 * fade);
+    beam(ctx, main, 3.4, BOLT, fade);
+    beam(ctx, arcPts(sx, sy, hx, hy, Math.min(12, L * 0.08), u * 50 + 3, seed + 1, 14, 2), 1.4, BOLT, 0.7 * fade);
+  }
+  // (Her, as a ball of light at its head, till she pops out.)
+  if (u < run + 0.03) {
+    glow(ctx, hx, hy, 22, ZAP.mid, 0.9);
+    orb(ctx, hx, hy, 6, BOLT, 1);
+    twinkle(ctx, hx, hy, 8, ZAP, 1);
+  }
+  // (The sparkles it leaves along the way.)
+  for (let i = 0; i < 7; i++) {
+    const k = (i + 0.5) / 7;
+    if (k > head) continue;
+    const sv = Math.sin(Math.PI * clamp01((u - run * k - 0.04) / 0.45));
+    if (sv <= 0) continue;
+    const [px, py] = at(k);
+    twinkle(ctx, px + (rnd(seed, i) - 0.5) * 10, py + (rnd(seed, i + 9) - 0.5) * 12 - 6 * sv, 2.5 + 2 * sv, ZAP, sv);
+  }
+}
+// Out of it: a flash where she lands, a ring of spark puffs popping out round her and a few
+// twinkles hopping off, a ring of light on the floor if she's standing.
+function blinkOut(ctx, f, x, y, u, seed) {
+  const cy = y - BLINK_MID;
+  glow(ctx, x, cy, 34 * easeOutBack(u / 0.1), ZAP.mid, 0.85 * (1 - smooth(u / 0.3)));
+  twinkle(ctx, x, cy, 12 * Math.sin(Math.PI * clamp01(u / 0.25)), ZAP, 1);
+  const go = easeOut(u / 0.3);
+  const fade = 1 - smooth((u - 0.12) / 0.28);
+  if (fade > 0) {
+    const ring = [];
+    for (let i = 0; i < 10; i++) {
+      const ang = (i / 10) * Math.PI * 2 + rnd(seed, i) * 0.4;
+      ring.push([x + Math.cos(ang) * 34 * go, cy + Math.sin(ang) * 26 * go, 3.8 * (1 - 0.5 * go)]);
+    }
+    puffs(ctx, ring, ZAP, fade);
+  }
+  floorGlow(ctx, x, y, 26 * easeOut(u / 0.2), ZAP.mid, 0.5 * (1 - smooth(u / 0.4)));
+  for (let i = 0; i < 4; i++) {
+    const q = clamp01((u - 0.05 - i * 0.04) / 0.4);
+    if (q <= 0 || q >= 1) continue;
+    const ang = -Math.PI / 2 + (rnd(seed, i + 20) - 0.5) * 2.4;
+    twinkle(ctx, x + Math.cos(ang) * 40 * q, cy + Math.sin(ang) * 36 * q + 30 * q * q, 3 + 2 * Math.sin(Math.PI * q), ZAP, Math.sin(Math.PI * q));
   }
 }
 

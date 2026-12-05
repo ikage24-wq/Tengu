@@ -11,6 +11,7 @@ import { startMeteor } from './meteor.js';
 import { startGolf } from './golf.js';
 import { startRod } from './rod.js';
 import { startBlizzard } from './blizzard.js';
+import { startTblink } from './tblink.js';
 import { thrownStars } from '../core/items.js';
 import { SKILLS, skillAt } from '../data/skills.js';
 import { pathParams } from '../data/path-skills.js';
@@ -294,6 +295,11 @@ export function cast(world, skillId, rng = Math.random) {
   // (And her Blizzard, held: world/blizzard.js.)
   if (s && skillId === 'blizzard') {
     startBlizzard(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her Thunder Blink: world/tblink.js.)
+  if (s && skillId === 'thunderblink') {
+    startTblink(world, skillId, params);
     return { ok: true };
   }
   if (params.combo) {

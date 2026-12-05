@@ -470,6 +470,22 @@ function blizzard() {
   for (const [x, y, r] of [[3, 2.6, 0.8], [12.6, 2, 0.9], [4.2, 7.4, 0.9], [13.2, 7, 0.8], [2.6, 12.8, 0.7], [11.6, 13.2, 0.9], [5.6, 14.6, 0.6]]) out.push(...spark(x, y, r, '#ffffff'));
   return out;
 }
+// Thunder Blink: a zig-zag streak of blue lightning racing up across the tile from a pop of sparks
+// where she was, a bright ball of light (her) at its head, and a burst of sparks where she lands.
+function thunderblink() {
+  const out = [...tile('magebg', 'active'), ...aura(10, 6, 6.2, '#9fdcff')];
+  // Where she was: a little ring of spark puffs.
+  out.push(...puffs([[2.6, 12.6, 0.9], [4.6, 13.8, 0.8], [2.4, 14.6, 0.6], [5, 12, 0.6]], '#c6ecff'));
+  // The streak, glow then bolt.
+  const path = [[3.6, 13], [6.2, 10.6], [5.4, 9.4], [8.4, 7.6], [7.8, 6.6], [10.6, 5.4]];
+  out.push(S(tube(path, 1.4, 1.6), '#5c9cff'));
+  out.push(...bolt(path, 1.0, '#8fd4ff', { ink: '#2f4fd0', d: 0.3 }));
+  // Her, as a ball of light, and the sparks popping out round her.
+  out.push(...solid(arcPts(11.4, 4.8, 1.9, 1.9, 0, 360, 14), '#e2f6ff', { ink: '#2f4fd0', d: 0.3 }));
+  out.push(...spark(11.4, 4.8, 1.2, '#ffffff'));
+  for (const [x, y, r] of [[14, 2.6, 0.8], [14.4, 6.6, 0.7], [9, 2.2, 0.7]]) out.push(...spark(x, y, r, '#ffffff'));
+  return out;
+}
 // Meteor Bonk: a ring of fire open in the night sky, the meteor dropping out of it on a slant with
 // a tail of round flames, and the boom where it lands.
 function meteorbonk() {
@@ -1535,7 +1551,7 @@ function gmblessing() {
 const ART = {
   pebble, quickstep,
   wrrush, wrrising, wrwhirl, wrwave, wrcrash, wrcrescent, wrpetal, wrbreaker, wrcomet, wrsteel, wrlunge, wrskylark, wrhook, whirligig, bullrush, earthsplitter, battleshout, swordboomerang, leapslam, thunderclap, staticguard, stormsteel, stormbody,
-  meteorbonk, fireballgolf, lightningrod, blizzard,
+  meteorbonk, fireballgolf, lightningrod, blizzard, thunderblink,
   flashstep, thousandcuts, crimsonarc, afterimage, stormblade, redthunder,
   lightningcage, stormbarrier, magnetize, overcast, bedrock, fortress,
   gmsmite, gmhaste, gmblessing,
