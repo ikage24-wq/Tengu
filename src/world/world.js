@@ -10,6 +10,7 @@ import { tickLeap, landWalk, leaping as leapAir } from './leap.js';
 import { tickMeteor } from './meteor.js';
 import { tickGolf } from './golf.js';
 import { tickRod } from './rod.js';
+import { tickBlizzard, BLIZZ_FEEL } from './blizzard.js';
 import { LEAP } from '../data/leap.js';
 import { guardBlow } from './guard.js';
 import { escortInteract, updateEscort } from './escort.js';
@@ -228,6 +229,7 @@ export function loadMap(world, mapId, portalId) {
   world.meteor = null;
   world.golf = null;
   world.rod = null;
+  world.blizz = null;
   world.fields = [];
   world.thunder = null;
   world.cloud = null;
@@ -1009,6 +1011,8 @@ export function updateWorld(world, dt, input) {
   world.basicHeld = basicHeld;
   // (The spin held on, its blows, its end: world/whirl.js.)
   tickWhirl(world, held, intent);
+  // (The Mage's Blizzard, held on: world/blizzard.js.)
+  tickBlizzard(world, held, intent);
   // (The Warrior's charge: its hold and its clock, world/rush.js.)
   tickRush(world, held, intent);
   tickSplit(world, intent);
@@ -1067,17 +1071,19 @@ export function updateWorld(world, dt, input) {
   const streaming = basicHeld && Boolean(world.barrage) && world.recoverKind === 'basic' && !world.pose?.fin;
   // (Spinning, she drifts slowly with the arrows, still facing the way she started: world/whirl.js.)
   const whirling = Boolean(world.whirl?.drift);
+  // (Casting a Blizzard, she strolls slowly along, no jumping: world/blizzard.js.)
+  const blizzHeld = Boolean(world.blizz?.drift);
   // (Charging, she runs flat out the way she started, on her own feet: world/rush.js.)
   const rushing = Boolean(world.rush?.run);
   // (Up on her leap, the arc carries her: world/leap.js.)
   const leapingNow = leapAir(world);
-  const rooted = !streaming && !whirling && !rushing && !jumpCancel && !dodging(world) && (world.attackTimer > 0.15 || world.lockTimer > 0 || attackHeld) && world.body.onGround;
+  const rooted = !streaming && !whirling && !blizzHeld && !rushing && !jumpCancel && !dodging(world) && (world.attackTimer > 0.15 || world.lockTimer > 0 || attackHeld) && world.body.onGround;
   // Riding (world/mount.js): H gets on and off; an attack or a skill hops you off and goes off at
   // once; fishing, gathering and crafting put the mount away.
   if (pressed.has('KeyH')) toggleMount(world);
   if (world.riding && (fishing || world.fishing || world.gathering || world.crafting)) dismount(world, { quiet: true, hop: false });
   if (world.riding && (attackKeys.some((k) => pressed.has(k) || held.has(k)) || Object.entries(char.hotkeys).some(([code, b]) => (b?.skill || b?.special) && pressed.has(code)))) dismount(world, { hop: false });
-  const bodyIntent = leapingNow ? { ...intent, left: false, right: false, jump: false, down: false } : rushing ? { ...intent, left: world.rush.dir < 0, right: world.rush.dir > 0, jump: false, up: false, down: false } : rooted ? { ...intent, left: false, right: false, jump: false } : intent;
+  const bodyIntent = leapingNow ? { ...intent, left: false, right: false, jump: false, down: false } : rushing ? { ...intent, left: world.rush.dir < 0, right: world.rush.dir > 0, jump: false, up: false, down: false } : blizzHeld ? { ...intent, jump: false } : rooted ? { ...intent, left: false, right: false, jump: false } : intent;
   const wasX = world.body.x;
   // (In the air already before this step: a fresh Jump there is a thief's flutter jump.)
   const aloft = !world.body.onGround && !world.body.rope;
@@ -1095,7 +1101,7 @@ export function updateWorld(world, dt, input) {
     // stays as it was, and a running jump still carries her run's speed into the air.)
     const quick = world.body.onGround ? HERO_FEET : 1;
     const feet = quick * (JOBS[char.job]?.family === 'thief' ? THIEF_FEET : 1) * (world.body.drowsyUntil > world.now ? 0.55 : 1);
-    stepBody(world.body, world.map, bodyIntent, dt, { ...world.stats, speed: world.stats.speed * feet, wade: WADE, ...(streaming ? { speed: world.stats.speed * BARRAGE_WALK * feet } : null), ...(whirling ? { speed: world.stats.speed * WHIRL_FEEL.walk * feet } : null), ...(rushing ? { speed: (100 * rushSpeed(world)) / RUSH_WALK } : null), ...(ride ? { ...ride, speed: ride.speed * quick } : null), rider: true, momentum: true, ...(world.duel ? { gravity: DUEL_AIR.gravity, fallGravity: DUEL_AIR.fallGravity, hang: DUEL_AIR.hang, takeoff: DUEL_AIR.jump, fall: DUEL_AIR.fall } : null), ...(world.body.fastFall ? { fall: FAST_FALL.max } : null), ...(leapingNow ? { carry: true, fall: LEAP.most } : null) });
+    stepBody(world.body, world.map, bodyIntent, dt, { ...world.stats, speed: world.stats.speed * feet, wade: WADE, ...(streaming ? { speed: world.stats.speed * BARRAGE_WALK * feet } : null), ...(whirling ? { speed: world.stats.speed * WHIRL_FEEL.walk * feet } : null), ...(blizzHeld ? { speed: world.stats.speed * BLIZZ_FEEL.walk * feet } : null), ...(rushing ? { speed: (100 * rushSpeed(world)) / RUSH_WALK } : null), ...(ride ? { ...ride, speed: ride.speed * quick } : null), rider: true, momentum: true, ...(world.duel ? { gravity: DUEL_AIR.gravity, fallGravity: DUEL_AIR.fallGravity, hang: DUEL_AIR.hang, takeoff: DUEL_AIR.jump, fall: DUEL_AIR.fall } : null), ...(world.body.fastFall ? { fall: FAST_FALL.max } : null), ...(leapingNow ? { carry: true, fall: LEAP.most } : null) });
   }
   // Short hops and fast falls, the facing held in the air, fresh taps forward (world/feel.js).
   if (!world.riding && !leapingNow) airFeel(world, intent, pressed, aloft, faced);

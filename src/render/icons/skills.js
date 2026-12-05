@@ -455,6 +455,21 @@ function lightningrod() {
   out.push(...spark(3.4, 9.6, 0.9));
   return out;
 }
+// Blizzard: the giant staff held up, its crystal blazing, snow driven sideways on wavy gusts of icy
+// wind right across the tile.
+function blizzard() {
+  const out = [...tile('magebg', 'active'), ...aura(8, 8, 6.2, '#c4f0ff')];
+  // The gusts, streaking across.
+  out.push(S(tube([[1.4, 4.6], [5, 4], [8.4, 4.8], [12.6, 4.2]], 0.25, 0.7), '#a8dcf6'));
+  out.push(S(tube([[2.2, 10.4], [6.4, 9.8], [10.2, 10.8], [14.6, 10.2]], 0.3, 0.8), '#f2fbff'));
+  // The staff held up, its crystal lit.
+  out.push(S(tube([[8.4, 6.2], [7.8, 15]], 0.8, 0.8), '#6a4a8a'));
+  out.push(...solid(arcPts(8.5, 5.4, 1.5, 1.5, 0, 360, 14), '#c4f0ff', { ink: SLATE, d: 0.3 }));
+  out.push(...spark(8.5, 5.4, 1.1, '#ffffff'));
+  // The snow, flying.
+  for (const [x, y, r] of [[3, 2.6, 0.8], [12.6, 2, 0.9], [4.2, 7.4, 0.9], [13.2, 7, 0.8], [2.6, 12.8, 0.7], [11.6, 13.2, 0.9], [5.6, 14.6, 0.6]]) out.push(...spark(x, y, r, '#ffffff'));
+  return out;
+}
 // Meteor Bonk: a ring of fire open in the night sky, the meteor dropping out of it on a slant with
 // a tail of round flames, and the boom where it lands.
 function meteorbonk() {
@@ -1520,7 +1535,7 @@ function gmblessing() {
 const ART = {
   pebble, quickstep,
   wrrush, wrrising, wrwhirl, wrwave, wrcrash, wrcrescent, wrpetal, wrbreaker, wrcomet, wrsteel, wrlunge, wrskylark, wrhook, whirligig, bullrush, earthsplitter, battleshout, swordboomerang, leapslam, thunderclap, staticguard, stormsteel, stormbody,
-  meteorbonk, fireballgolf, lightningrod,
+  meteorbonk, fireballgolf, lightningrod, blizzard,
   flashstep, thousandcuts, crimsonarc, afterimage, stormblade, redthunder,
   lightningcage, stormbarrier, magnetize, overcast, bedrock, fortress,
   gmsmite, gmhaste, gmblessing,

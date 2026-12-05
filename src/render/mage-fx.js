@@ -9,6 +9,7 @@
 import { onMob } from './storm-fx.js';
 import { GOLF } from '../data/golf.js';
 import { ROD } from '../data/rod.js';
+import { BLIZZ, blizzStop, blizzRock } from '../data/blizzard.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const easeOut = (t) => 1 - (1 - clamp01(t)) ** 3;
@@ -516,6 +517,13 @@ export function drawMageFx(ctx, f, x, y, p) {
     case 'mggolfsplash':
       toonPop(ctx, x, y, f.small ? 11 : 30, f.small ? 10 : 28, u, f.small ? 0.28 : 0.55, seed);
       return true;
+    case 'mgblizz':
+    case 'mgblizzback':
+      blizzard(ctx, f, x, y, f.kind === 'mgblizzback');
+      return true;
+    case 'mgchill':
+      chillFrost(ctx, f, x, y);
+      return true;
     case 'mgrod':
       lightningRod(ctx, f, x, y, u, seed);
       return true;
@@ -889,13 +897,13 @@ function golfBall(ctx, f, x, y, u, seed) {
 }
 // A splash of fire where the ball lands: a little crown of flame bursting up off the floor and
 // tearing into tongues as it sinks back, in the geyser's bands. (`Rx` wide, `Ry` tall, over `life` s.)
-function toonPop(ctx, x, y, Rx, Ry, u, life, seed) {
+function toonPop(ctx, x, y, Rx, Ry, u, life, seed, ramp = FIRE_RAMP, glowCol = FIRE.body) {
   const k = u / life;
   if (k >= 1) return;
   const g = easeOutBack(k / 0.22);
   const eat = smooth(k);
   const sd = seed * 97;
-  floorGlow(ctx, x, y, Rx * 1.4, FIRE.body, 0.3 * (1 - eat));
+  floorGlow(ctx, x, y, Rx * 1.4, glowCol, 0.3 * (1 - eat));
   const H = Ry * g * (1 + 0.3 * eat);
   const W = Rx * (0.7 + 0.3 * g);
   toon(ctx, x - W * 1.1, y - H * 1.3, W * 2.2, H * 1.3 + 4, 1.8, (wy) => {
@@ -910,7 +918,7 @@ function toonPop(ctx, x, y, Rx, Ry, u, life, seed) {
       const n = 0.72 * nz((wx - x) * 0.9 + sd, scroll) + 0.28 * nz((wx - x) * 1.8 + sd + 13, scroll * 1.4 + 5);
       return m * 1.25 - n * (0.45 + 1.1 * eat) + 0.12;
     };
-  }, FIRE_RAMP, 1);
+  }, ramp, 1);
 }
 // The big burst at the end: a tall crown of fire bursting up, a ring of light running out along the
 // floor, embers thrown up and out, and the game's curvy sparkle stars popping as it dies.
@@ -938,6 +946,125 @@ function golfBurst(ctx, f, x, y, u, seed) {
   for (let i = 0; i < 4; i++) {
     const s = Math.sin(Math.PI * clamp01((u - 0.35 - i * 0.08) / 0.4));
     if (s > 0) twinkle(ctx, x + [-0.5, 0.45, -0.15, 0.25][i] * r, y - [0.9, 0.75, 1.15, 0.5][i] * r, 4 + 3 * s, FIRE, s);
+  }
+}
+
+// ---- Blizzard (world/blizzard.js, remade 2026-12-05: "No cloud it's a blizzard needs bigger range
+// it, it doesn't pull monsters just hits and slow") ----
+// The whole storm round her, `back` its far half (drawn behind her and the monsters): a pale
+// whiteout haze over the ground she covers, frost glowing on the floor, snow driven sideways on the
+// wind right across it (flakes and soft round flurries, big near, small and faint far), wavy gusts
+// of icy wind streaking through, and her staff's crystal blazing as she holds it up. It grows out
+// from her as she raises the staff, its edges soft, and blows itself out when she lets go.
+function blizzard(ctx, f, x, y, back) {
+  const e = f.e ?? 0;
+  const T = blizzStop(f.D ?? 1.5);
+  const a = smooth((e - 0.06) / (BLIZZ.up + 0.2)) * (1 - smooth((e - T) / 0.3));
+  if (a <= 0) return;
+  const R = (f.R ?? 170) * (f.size ?? BLIZZ.grow);
+  const H = 120;
+  const sd = (f.seed ?? 0) * 97;
+  const dir = f.dir || 1;
+  const wrap = (v, m) => ((v % m) + m) % m;
+  // (Soft at its edges: nothing pops in or out where the storm ends.)
+  const edge = (px) => 1 - smooth((Math.abs(px - x) / R - 0.72) / 0.28);
+  if (back) {
+    floorGlow(ctx, x, y, R * 1.05, ICE.body, 0.28 * a);
+    // The whiteout: a pale haze over the ground it covers, thickest low down.
+    ctx.save();
+    ctx.translate(x, y - H * 0.3);
+    ctx.scale(1, (H * 0.75) / R);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+    g.addColorStop(0, rgba(ICE.core, 0.5 * a));
+    g.addColorStop(0.6, rgba(ICE.mid, 0.28 * a));
+    g.addColorStop(1, rgba(ICE.mid, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  // The snow, driven sideways on the wind and falling: each flake loops across the storm, big and
+  // bright near (in front), small and faint far (behind).
+  const N = back ? 36 : 30;
+  const near = back ? 0 : 1;
+  for (let i = 0; i < N; i++) {
+    const k = i + 200 * near;
+    const vx = dir * (150 + 70 * rnd(sd, k + 1)) * (back ? 0.75 : 1);
+    const vy = 55 + 35 * rnd(sd, k + 2);
+    const px = x - R + wrap(rnd(sd, k + 3) * 2 * R + vx * e, 2 * R);
+    const yy = wrap(rnd(sd, k + 4) * H + vy * e, H);
+    const py = y - H + yy + Math.sin(e * 3 + k) * 4;
+    const fa = a * edge(px) * smooth(yy / 18) * (1 - smooth((yy - H + 14) / 14));
+    if (fa <= 0.01) continue;
+    if (i % 2 === 0) puffs(ctx, [[px, py, (back ? 1.8 : 2.8) + rnd(sd, k + 6)]], ICE, fa * (back ? 0.6 : 0.95));
+    else snowflake(ctx, px, py, (back ? 2.4 : 3.6) + 1.6 * rnd(sd, k + 5), e * (2 + rnd(sd, k)) + k, fa * (back ? 0.65 : 1));
+  }
+  // The driven snow: short streaks of it slanting along the wind, fast.
+  const D = back ? 14 : 16;
+  for (let i = 0; i < D; i++) {
+    const k = i + 400 + 200 * near;
+    const vx = dir * (300 + 120 * rnd(sd, k + 1));
+    const vy = 90 + 40 * rnd(sd, k + 2);
+    const px = x - R + wrap(rnd(sd, k + 3) * 2 * R + vx * e, 2 * R);
+    const yy = wrap(rnd(sd, k + 4) * H + vy * e, H);
+    const py = y - H + yy;
+    const fa = a * edge(px) * smooth(yy / 18) * (1 - smooth((yy - H + 14) / 14)) * (back ? 0.45 : 0.8);
+    if (fa <= 0.01) continue;
+    const L = 9 + 8 * rnd(sd, k + 5);
+    const sp = Math.hypot(vx, vy);
+    streak(ctx, [[px, py, back ? 1 : 1.4], [px - (vx / sp) * L * 0.5, py - (vy / sp) * L * 0.5, back ? 0.7 : 1], [px - (vx / sp) * L, py - (vy / sp) * L, 0.3]], ICE, fa);
+  }
+  // The gusts: wavy streaks of icy wind racing through it, low and high.
+  const G = back ? 4 : 6;
+  for (let i = 0; i < G; i++) {
+    const k = i + 50 + 100 * near;
+    const L = 70 + 50 * rnd(sd, k);
+    const speed = (330 + 120 * rnd(sd, k + 1)) * (back ? 0.8 : 1);
+    const span = 2 * R + L;
+    const head = x - R + wrap(rnd(sd, k + 2) * span + speed * e, span);
+    const hy = y - 10 - (H - 30) * rnd(sd, k + 3);
+    const pts = [];
+    for (let j = 0; j <= 10; j++) {
+      const q = j / 10;
+      const px = dir > 0 ? head - L * q : 2 * x - head + L * q;
+      pts.push([px, hy + Math.sin(q * 5 + e * 7 + k) * 4, (back ? 2 : 3) * (1 - q) ** 0.8 + 0.3]);
+    }
+    const ga = a * edge(pts[0][0]) * edge(pts[10][0]) * (back ? 0.5 : 0.8);
+    if (ga > 0.01) streak(ctx, pts, ICE, ga);
+  }
+  if (back) return;
+  // Her staff's crystal, blazing (where the rock puts it: render/moves.js mgblizz), the snow
+  // whirling off it.
+  const lean = (blizzRock(e) * BLIZZ.rock * Math.PI) / 180;
+  const tx = x + dir * (BLIZZ.ahead + Math.sin(lean) * 60);
+  const ty = y - BLIZZ.tip;
+  const lit = a * smooth((e - BLIZZ.up * 0.5) / 0.2);
+  glow(ctx, tx, ty, 20, ICE.mid, 0.6 * lit);
+  twinkle(ctx, tx, ty, 6 + 1.5 * Math.sin(e * 9), ICE, lit);
+  for (let k = 0; k < 4; k++) {
+    const q = (e * 1.4 + k / 4) % 1;
+    const ang = q * Math.PI * 2 + k * 1.6;
+    snowflake(ctx, tx + Math.cos(ang) * (6 + 16 * q), ty + Math.sin(ang) * (5 + 9 * q), 2.6 * (1 - q) + 1, e * 4 + k, lit * Math.sin(Math.PI * q));
+  }
+}
+// Frost on a monster the Blizzard has chilled (world/blizzard.js chill), for as long as it's slowed:
+// a pale frosty glow round it, a rime of frost on the floor at its feet, and a few snowflakes
+// circling it slowly; fading in and out.
+function chillFrost(ctx, f, x, y) {
+  const [mx, my] = onMob(f, x, y);
+  const t = f.t ?? 0;
+  const left = (f.dur ?? 1) - t;
+  const a = smooth(t / 0.15) * smooth(left / 0.3);
+  if (a <= 0) return;
+  const h = f.h ?? 30;
+  const w = f.w ?? 30;
+  const sd = (f.seed ?? 0) * 97;
+  floorGlow(ctx, mx, my, w * 0.7 + 6, ICE.mid, 0.45 * a);
+  glow(ctx, mx, my - h * 0.5, Math.max(w, h) * 0.7, ICE.mid, 0.2 * a);
+  for (let i = 0; i < 3; i++) {
+    const ang = t * 1.6 + (i * Math.PI * 2) / 3 + sd;
+    snowflake(ctx, mx + Math.cos(ang) * (w * 0.55 + 4), my - h * (0.35 + 0.3 * rnd(sd, i)) + Math.sin(ang) * 4, 2.4, t * 2 + i, a * (0.65 + 0.35 * Math.sin(ang)));
   }
 }
 

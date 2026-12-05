@@ -22,6 +22,7 @@ import { LEAP } from '../data/leap.js';
 import { METEOR as MG_METEOR } from '../data/meteor.js';
 import { GOLF } from '../data/golf.js';
 import { ROD } from '../data/rod.js';
+import { BLIZZ, blizzDur, blizzStop, blizzRock } from '../data/blizzard.js';
 import { SOCIAL_MOVES, SOCIAL_MIN } from './social-moves.js';
 import { EMOTE_MOVES, EMOTE_MIN } from './emote-moves.js';
 import { VILLAIN_MOVES, VILLAIN_MIN } from './villain-moves.js';
@@ -2125,6 +2126,60 @@ export const MOVES = {
         // (The free hand a fist pumped up by her cheek, gleeful, while she leans on it.)
         r.backArm = [q(2 * lean), q(-5 * lean)];
         if (lean > 0.5) {
+          r.eyes = 'happy';
+          r.mouth = 'cat';
+        }
+      },
+    };
+  },
+  // Blizzard (the player picked "Slow walk" and "Up to 3 seconds"; remade 2026-12-05 from a twirl,
+  // the player: "holding the staff up and casting blizzard", then a wide storm, no cloud): a little dip,
+  // then she swings the giant staff up in both hands and holds it high out in front of her, upright,
+  // and casts: the staff rocks side to side and pumps up on each swing as she calls the storm down,
+  // chanting, hair and skirt whipped by the wind, leaning back a touch under it; standing she's
+  // braced, walking her own walk strolls under it (`stroll`, render/hero.js strollLegs). Let go, the
+  // storm blows itself out: a pleased little bounce up on her toes, eyes closed happy, and a bouncy
+  // settle, the staff back on her shoulder. (Its length stretches while held.)
+  mgblizz(p, dur = blizzDur(BLIZZ.tap)) {
+    const e = p * dur;
+    const B = BLIZZ;
+    const T = blizzStop(dur);
+    const crouch = bump(e, 0, B.up * 0.7);
+    const up = soft(seg(e, B.up * 0.3, B.up));
+    const cast = up * (1 - soft(seg(e, T - 0.02, T + 0.06)));
+    const done = bump(e, T - 0.02, T + B.fin + 0.16);
+    const rest = soft(seg(e, dur - B.end, dur));
+    // (One rock a cycle, side to side; a pump up on each swing; at a steady clock from the raise.)
+    const ph = 2 * Math.PI * B.pump * Math.max(0, e - B.up);
+    const rock = blizzRock(e) * cast;
+    const pump = (0.5 - 0.5 * Math.cos(2 * ph)) * cast;
+    // (Held up out in front of her, the hand at her shoulder, the staff standing straight up from it
+    // (0 straight up, -46 its rest over her shoulder), clear of her face; her hand low on the shaft.)
+    const weapon = lerp(lerp(-46, B.rock * rock, up), -46, rest);
+    const arm = lerp(lerp(30, 128 + 5 * pump + 6 * done, up), 30, rest);
+    return {
+      face: e < B.up ? { lid: 0, mouth: 'open', brows: [[-0.1, 0.8], [-0.1, 0.8]] }
+        : e < T - 0.02 ? { lid: 0.3, mouth: pump > 0.5 ? 'open' : 'o', brows: [[0.15, 0.55], [0.15, 0.55]] }
+          : undefined,
+      weapon, arm, grip: -8 * up * (1 - rest),
+      lift: q(1.2 * pump + 2.5 * done),
+      lunge: -1.2 * crouch,
+      tilt: 0.05 * crouch - 0.035 * cast + 0.015 * rock - 0.03 * done,
+      stroll: cast,
+      // (Through the steady cast, drawn exactly as rocked, no follow-through lag: the crystal's light
+      // is drawn where the rock puts it, render/mage-fx.js.)
+      poised: e > B.up + 0.1 && e < T - 0.02,
+      // (On guard, it eases over to the guard only from the settle: render/hero.js homeward.)
+      homeFrom: (dur - B.end) / dur,
+      squash: 0.07 * crouch - 0.03 * pump - 0.04 * done + 0.05 * bump(e, T + B.fin, T + B.fin + 0.24),
+      rig: (r) => {
+        r.squat = q(1.4 * crouch + 0.3 * cast + 1.1 * bump(e, T + B.fin, T + B.fin + 0.24));
+        danceLegs(r, [crouch, [1.4, 0, 4], [-1.6, 0, -4]], [cast, [2, 0, 6], [-1.8, 0, -6]], [done * (1 - rest), [1, -2, 6], [-1, -2, -6]]);
+        // (The wind: hair lifted and rippling, the skirt flapping one way and the other.)
+        r.hairLift = cast > 0.4 || done > 0.3 ? -1 : 0;
+        r.hairWave = cast > 0.3 ? 1 : 0;
+        r.cape = Math.round(3 * cast * Math.sin(ph * 2 + 0.6) + 2 * done);
+        if (e >= T + 0.02 && rest < 0.9) {
           r.eyes = 'happy';
           r.mouth = 'cat';
         }
@@ -9758,7 +9813,7 @@ for (const kind of MG_FLOW) {
 // stretch and squash as it settles, and after the last blow rocks back a
 // touch past upright before standing. Their own coils, steps and lunges are as drawn. (Not the plunge
 // and the landings: no blow of their own to time it on; not Crash Down: its blow lands with her.)
-export const SQUASH_HAND = new Set(['mgsummon', 'mggolf', 'mgrod', 'mglob', 'mgfan', 'mgchain', 'mgroll', 'mggeyser', 'mgairfire', 'mgairice', 'mgairbolt', 'mgskid', 'wrwhirl2', 'wrbull', 'wrbullfling', 'wrbullbonk', 'wrsplit', 'wrshout', 'wrthrow', 'wrcatch', 'wrcatchbonk', 'wrleap', 'wrleapfall', 'wrleapland', 'wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak']);
+export const SQUASH_HAND = new Set(['mgsummon', 'mggolf', 'mgrod', 'mgblizz', 'mglob', 'mgfan', 'mgchain', 'mgroll', 'mggeyser', 'mgairfire', 'mgairice', 'mgairbolt', 'mgskid', 'wrwhirl2', 'wrbull', 'wrbullfling', 'wrbullbonk', 'wrsplit', 'wrshout', 'wrthrow', 'wrcatch', 'wrcatchbonk', 'wrleap', 'wrleapfall', 'wrleapland', 'wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak']);
 // (Squishier and bouncier 2026-12-04, the player: "i like the squish and bouncy animations and make
 // it extremely fluid": was coil -0.05, hit 0.075, mid 0.05, back -0.025, again 0.01, rock -0.035, and
 // one bounce less.)
@@ -10627,6 +10682,8 @@ const JOINTS = {
   mggolf: (mv, p, dur = GOLF.dur) => onJoints(mv, p, { both: soft(seg(p, 0.01, 0.07)) * (1 - soft(seg(p, (GOLF.finish + 0.04) / dur, (GOLF.finish + 0.12) / dur))), from: (GOLF.impact - 0.06) / dur, hit: GOLF.impact / dur, lean: 1 }),
   // (Lightning Rod: both hands up and down on the staff, one let go to pump a fist as she leans on it.)
   mgrod: (mv, p, dur = ROD.dur) => onJoints(mv, p, { both: soft(seg(p, 0.02, 0.1)) * (1 - soft(seg(p, (ROD.plant + 0.08) / dur, (ROD.plant + 0.16) / dur))), from: (ROD.plant - 0.06) / dur, hit: ROD.plant / dur, lean: 0.8 }),
+  // (Blizzard Twirl: both hands on the staff's middle all through the twirl and the burst.)
+  mgblizz: (mv, p, dur = blizzDur(BLIZZ.tap)) => onJoints(mv, p, { both: soft(seg(p * dur, 0.01, 0.1)) * (1 - soft(seg(p, (dur - BLIZZ.end + 0.04) / dur, (dur - BLIZZ.end + 0.14) / dur))), from: (blizzStop(dur) - 0.04) / dur, hit: (blizzStop(dur) + 0.06) / dur, lean: 0.6, front: true }),
   // (Her Z string: one hand to throw the fireball and flick the crystals; both to hold the staff up
   // through the chain's charge; both to bowl the orb, one let go for the fist pump.)
   mglob: (mv, p) => onJoints(mv, p, { both: 0, from: 0.36, hit: 0.46, lean: 0.8 }),

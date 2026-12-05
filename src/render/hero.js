@@ -2624,7 +2624,22 @@ function solveRig(state, anim, mv = null) {
 
   // Attack and skill moves shape the body on top of everything else.
   if (mv) mv.rig?.(r);
+  // (A move she walks on in (Blizzard, the staff held up casting): while she's moving, her own
+  // walk's legs and bob under it, `stroll` its share. The player 2026-12-05: "she should casually
+  // walk", not a little stepping dance.)
+  if (mv?.stroll > 0 && state.strolling && anim) strollLegs(r, anim, mv.stroll);
   return r;
+}
+
+function strollLegs(r, anim, w) {
+  const p = (Math.round(walkPhase(anim) * WALK_FRAMES) % WALK_FRAMES) / WALK_FRAMES;
+  const G = gaitShape(0);
+  const mix = (a, b) => legKey(a.map((v, i) => lerp(v, b[i], w)));
+  r.frontLeg = mix(r.frontLeg, walkLeg(p, G));
+  r.backLeg = mix(r.backLeg, walkLeg((p + 0.5) % 1, G));
+  r.hipIn = q(lerp(r.hipIn ?? 0, 0.6, w));
+  r.squat = q(lerp(r.squat ?? 0, 0, w));
+  r.hy = q((r.hy ?? 0) + w * 0.9 * (walkBob(p) - walkBob(p, 0.14)));
 }
 
 function rigKey(r) {
@@ -3418,7 +3433,9 @@ const READY_SETTLE = Object.fromEntries(Object.entries(GUARD_ANGLE).map(([k, w])
 function homeward(mv, p, last, weapon) {
   const g = READY_SETTLE[weapon];
   if (!mv || !g || mv.weapon == null) return mv;
-  const from = Math.min(0.8, Math.max(0.35, (last ?? 0.3) + 0.12));
+  // (A move held on (Blizzard) says itself when its recovery starts, `homeFrom`: stretched while
+  // held, it eased its staff over to the guard halfway through the cast.)
+  const from = mv.homeFrom ?? Math.min(0.8, Math.max(0.35, (last ?? 0.3) + 0.12));
   const k = Math.max(0, Math.min(1, (p - from) / (1 - from)));
   if (k <= 0) return mv;
   const b = blendMove(mv, g, k);
@@ -4004,7 +4021,7 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
   const bodyY = rig.by + hipDrop(rig);
   // (On the combat joints, the hand lifted so the crossguard stays out of the floor: clearGuard.)
   if (mv && state.floorGap) mv = { ...mv, floorGap: state.floorGap };
-  if (mv?.free && wpn && !toolKind && g.weapon && rig.view !== 'back' && !state.aloft) {
+  if (angles && mv?.free && wpn && !toolKind && g.weapon && rig.view !== 'back' && !state.aloft) {
     const far = mv.reach ?? ARM_REACH;
     const place = (arm) => {
       const r = (arm * Math.PI) / 180;

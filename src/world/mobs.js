@@ -587,8 +587,9 @@ export function updateMob(m, player, dt, now) {
   m.age += dt;
   // (Held in a grab: it hangs where she holds it, world/grab.js.)
   if (m.held) return null;
-  // (Tied with the Silkweaver's threads it goes slower, a fifth for each.)
-  m.slowK = m.threadUntil > now ? m.threadSlow ?? 1 : 1;
+  // (Tied with the Silkweaver's threads it goes slower, a fifth for each; chilled by the Mage's
+  // Blizzard, at half its pace for a moment, world/blizzard.js. The slower of the two.)
+  m.slowK = Math.min(m.threadUntil > now ? m.threadSlow ?? 1 : 1, m.chillUntil > now ? m.chillSlow ?? 1 : 1);
   if (tickYank(m, dt) || tickAir(m, dt)) {
     unburyFlyer(m);
     return null;

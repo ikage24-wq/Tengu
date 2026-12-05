@@ -276,7 +276,7 @@ export function playerPose(world) {
   if (world.pose) {
     const gap = !b.onGround && !b.rope && world.map ? footingAt(world.map, b.x, b.y).y - b.y : null;
     const near = gap != null && gap >= 0 && gap < FLOOR_NEAR;
-    return { pose: world.pose.kind, progress: poseProgress(world.pose), dur: world.pose.dur, from: world.pose.from, blend: (world.now - (world.pose.since ?? -9)) / blend, hit: world.pose.hit, last: world.pose.last, fin: world.pose.fin, home: world.pose.home, flow: world.pose.flow, aloft: !b.onGround && !b.rope && !near, floorGap: near ? gap : 0, room: lungeRoom(world) };
+    return { pose: world.pose.kind, progress: poseProgress(world.pose), dur: world.pose.dur, from: world.pose.from, blend: (world.now - (world.pose.since ?? -9)) / blend, hit: world.pose.hit, last: world.pose.last, fin: world.pose.fin, home: world.pose.home, flow: world.pose.flow, strolling: b.onGround && Math.abs(b.vx) > 8, aloft: !b.onGround && !b.rope && !near, floorGap: near ? gap : 0, room: lungeRoom(world) };
   }
   // (On your island's zip line she hangs from its handle, back to you, like on a rope.)
   if (b.rope || b.zip) return { pose: 'climb' };
