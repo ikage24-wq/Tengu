@@ -2683,7 +2683,73 @@ export function drawWeaponParts(ctx, wpn, z, at, ws, aura, time) {
 // can be worked out anywhere, the tests too (strikePose).
 function weaponGrip(w) {
   const def = w.fun ? funWeapon(w.fun) : weaponShapes(w.type, w.tier, 0, w.theme, w.variant, false, Boolean(w.legacy));
-  return def ? { grip: def.grip, cw: def.w, ch: def.h, guard: guardOf(def), tip: tipOf(def) } : null;
+  if (!def) return null;
+  const out = { grip: def.grip, cw: def.w, ch: def.h, guard: guardOf(def), tip: tipOf(def) };
+  const held = w.type === 'dagger' && !w.fun ? daggerHold(def) : null;
+  if (!held) return out;
+  // (A big dagger's fist sits nearer its guard than the picture's grip point: daggerHold.)
+  const d = held.grip - def.grip[1];
+  return { ...out, grip: [def.grip[0], held.grip], guard: out.guard && { ...out.guard, y: out.guard.y - d }, tip: out.tip && { ...out.tip, y: out.tip.y - d } };
+}
+
+// The Thief's big daggers (2026-12-05): the blade and guard drawn big (BIG_DAGGER), the grip and
+// pommel below the guard drawn at half that, so her fist closes round most of the grip, the guard
+// just ahead of it and the pommel peeking out behind. (Blown up whole, the grip was three fists
+// long: held under the guard it lay right across her belly, hiding her other hand, and the player
+// said "dagger are held completely wrong".) Where the grip starts, and where her fist goes on it,
+// in the picture's rows, from its shapes: the guard's foot is the lowest edge of any shape that
+// starts above the grip point and is about as wide as the guard (the blade, the bar, the quillons,
+// a star on the guard), so the guard stays whole.
+const DAGGER_GRIP = 0.5;
+// (How a big dagger is held at rest and on guard, 0 up and 90 forward: point up and forward,
+// clear of the floor and out ahead of her face.)
+const DAGGER_REST = 62;
+// (Her fist round the middle of the wrap: this many art px below the picture's grip point.)
+const DAGGER_FIST = 1.6;
+const HOLDS = new WeakMap();
+function daggerHold(def) {
+  if (HOLDS.has(def)) return HOLDS.get(def);
+  const g = guardOf(def);
+  let out = null;
+  if (g && def.shapes) {
+    const wide = 0.55 * (g.x[1] - g.x[0]);
+    let foot = def.blade[1];
+    for (const sh of def.shapes) {
+      const [xs, ys] = sh.t === 'p' ? [sh.pts.map(([px]) => sh.x + px), sh.pts.map(([, py]) => sh.y + py)] : sh.t === 'e' ? [[sh.x - sh.rx, sh.x + sh.rx], [sh.y - sh.ry, sh.y + sh.ry]] : [[sh.x, sh.x + sh.w], [sh.y, sh.y + sh.h]];
+      if (Math.min(...ys) >= def.grip[1] || Math.max(...xs) - Math.min(...xs) < wide) continue;
+      foot = Math.max(foot, Math.max(...ys));
+    }
+    // (Never below the fist's own place: the grip below it is what shrinks.)
+    const split = Math.min(foot, def.grip[1] + DAGGER_FIST);
+    out = { split, grip: split + (def.grip[1] + DAGGER_FIST - split) * DAGGER_GRIP };
+  }
+  HOLDS.set(def, out);
+  return out;
+}
+// The dagger's picture with its grip shrunk (once per picture): the rows above the guard's foot as
+// they are, the rest drawn DAGGER_GRIP the size about the grip's centre line, hanging from that row.
+const HELD = new WeakMap();
+function heldDagger(spr, def) {
+  const hold = spr && def && daggerHold(def);
+  if (!hold) return spr;
+  let canvas = HELD.get(spr.canvas);
+  if (!canvas) {
+    const src = spr.canvas;
+    const k = src.width / spr.cw;
+    // (The picture's rows are the shapes' rows plus its one-pixel pad, as the hand's -(grip + 1).)
+    const cut = Math.round((hold.split + 1) * k);
+    const cx = (def.grip[0] + 1) * k;
+    canvas = document.createElement('canvas');
+    canvas.width = src.width;
+    canvas.height = src.height;
+    const c = canvas.getContext('2d');
+    c.drawImage(src, 0, 0, src.width, cut, 0, 0, src.width, cut);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(src, 0, cut, src.width, src.height - cut, cx - cx * DAGGER_GRIP, cut, src.width * DAGGER_GRIP, (src.height - cut) * DAGGER_GRIP);
+    HELD.set(spr.canvas, canvas);
+  }
+  return { ...spr, canvas, grip: [def.grip[0], hold.grip] };
 }
 // A blade's point: how wide the weapon is across its top few rows (art px from the grip line) and
 // that row (from the grip point). (The floor rule took a sword's head end as wide as its whole
@@ -2870,7 +2936,9 @@ export const BIG_SWORD = 1.4;
 export const BIG_STAFF = 1.4;
 // And the Archer's bow (2026-12-05, the player picked "Oversized bow").
 export const BIG_BOW = 1.4;
-export const weaponScale = (type) => (type === 'sword' ? BIG_SWORD : type === 'staff' ? BIG_STAFF : type === 'bow' ? BIG_BOW : WEAPON_SCALE);
+// And the Thief's two daggers (2026-12-05, the player picked "Two big daggers").
+export const BIG_DAGGER = 1.4;
+export const weaponScale = (type) => (type === 'sword' ? BIG_SWORD : type === 'staff' ? BIG_STAFF : type === 'bow' ? BIG_BOW : type === 'dagger' ? BIG_DAGGER : WEAPON_SCALE);
 // Weapons swung with the whole body, whose blade or head goes behind the head when it points back.
 const HEFTED = new Set(['sword', 'axe', 'spear', 'staff']);
 // Weapons drawn behind the body when they point up and back (over the shoulder).
@@ -2959,6 +3027,7 @@ function aboveFloor(angle, hand, wpn, hilt, mv, k = WEAPON_SCALE, bites = true) 
   return best;
 }
 // How far down its hilt a weapon is held (art px from the grip point toward the pommel).
+// (A dagger's fist is placed by its shrunk grip instead: daggerHold.)
 const HILT = { sword: 5.5, axe: 7.5, spear: 9 };
 // On the combat joints (`mv.free`) the crossguard (a sword's, about 24 px across) never digs into
 // the floor: if it would, the arm is raised (the hand lifted) by as little as clears it, so a level
@@ -3121,20 +3190,23 @@ function weaponIdle(type, t, job) {
       return { arm: arm(2, 0.5), angle: front(38), rig: { backArm: [q2(3.4 * k + 0.6 * Math.sin(b.s * 10) * k), q2(-1 * k + 0.6 * Math.cos(b.s * 10) * k)], hx: q2(0.4 * k) } };
     }
     case 'dagger': {
-      // The Moon Moth's daggers (the dagger items, real knives again): every fidget keeps the
-      // blade at her hip or out in front of her, never up by her face.
-      const wob = 115 + Math.sin(t * 2) * 4;
+      // The Thief's big daggers: the front one held up and forward, its point out ahead of her
+      // face, the other point-back behind her hip (drawOffhand), a pair of blades opened like
+      // wings. (Until 2026-12-05 the dagger rested point-down by her hip and was tossed and twirled
+      // round her fingers; blown up to the big daggers those spins swept her face and the floor.)
+      // Every fidget keeps the blade out in front of her, never over her face.
+      const wob = DAGGER_REST + Math.sin(t * 2) * 4;
       const b = bit([1.3, 2, 1.8]);
       if (!b) return { arm: [1, 0], angle: wob };
       const k = env(b.u);
-      // (Her hand stays put through the toss and the twirl, only the dagger moving: the hand is part
-      // of the body's drawing, and a hand drifting through half pixels repainted it every frame.)
-      // Tossed up spinning out in front of her and caught.
-      if (b.i === 0) { const air = seg(b.u, 0.1, 0.9); return { arm: [1, 0], angle: wob + smooth(air) * 720, toss: Math.sin(air * Math.PI) * 12 }; }
-      // Twirled round her fingers down at her hip, two turns, and back into her grip.
-      if (b.i === 1) return { arm: [1, 0], angle: wob + smooth(seg(b.u, 0.15, 0.85)) * 720 };
-      // Checking the edge: the blade turned up in front of her, a slow look along it.
-      return { arm: [lerp(1, 2, k), lerp(0, -1.5, k)], angle: lerp(wob, 60, k) + Math.sin(b.s * 3) * 5 * k, rig: { backArm: [q2(k), q2(-k)] } };
+      // (Her hand stays put, only the dagger moving: the hand is part of the body's drawing, and
+      // a hand drifting through half pixels repainted it every frame.)
+      // Two quick practice flicks, forward and down.
+      if (b.i === 0) return { arm: [1, 0], angle: wob + 26 * (bump(b.u, 0.1, 0.38) + bump(b.u, 0.46, 0.74)) };
+      // A lazy roll of the wrist, the point bobbing up and down.
+      if (b.i === 1) return { arm: [1, 0], angle: wob + 20 * Math.sin(b.s * 5) * k };
+      // Checking the edge: the blade turned up a little, a slow look along it.
+      return { arm: [1, 0], angle: lerp(wob, 46, k) + Math.sin(b.s * 3) * 4 * k, rig: { backArm: [q2(k), q2(-k)] } };
     }
     case 'gauntlet': {
       const flex = 70 + Math.sin(t * 4) * 5;
@@ -3396,6 +3468,9 @@ function blendMove(a, b, w) {
     lift: mix(a.lift, b.lift), lunge: mix(a.lunge, b.lunge), tilt: spin(a.tilt, b.tilt), turn: mix(a.turn, b.turn), fore: a.fore == null && b.fore == null ? undefined : mix(a.fore ?? 1, b.fore ?? 1), stretch: mix(a.stretch, b.stretch), squash: mix(a.squash ?? 0, b.squash ?? 0),
     // (The arm's reach glides too: taken straight from the new pose, the hand hopped a pixel.)
     reach: a.reach == null && b.reach == null ? undefined : mix(a.reach ?? ARM_REACH, b.reach ?? ARM_REACH),
+    // (The back dagger's own turn, eased in and out of the moves that give one: drawOffhand.)
+    off: a.off == null && b.off == null ? undefined : mix(a.off ?? 0, b.off ?? 0),
+    offTo: a.offTo == null ? b.offTo : b.offTo == null ? a.offTo : mix(a.offTo, b.offTo), offK: a.offK == null && b.offK == null ? undefined : mix(a.offTo == null ? 0 : a.offK ?? 1, b.offTo == null ? 0 : b.offK ?? 1),
     // (And how much she turns about her middle rather than her feet (leanOf `air`): taken from the new
     // pose, landing out of a dive moved her lean's pivot in one frame and her hand with it.)
     air: a.air == null && b.air == null ? undefined : mix(a.air ?? Math.min(1, Math.abs(a.lift ?? 0) / 6), b.air ?? Math.min(1, Math.abs(b.lift ?? 0) / 6)),
@@ -3425,7 +3500,7 @@ const SHOULDER_SETTLE = Object.fromEntries([['sword', -58], ['axe', -52], ['spea
 // the stance takes over. (It eased to the shoulder rest instead, and the moment the move let go
 // the sword snapped from behind her head into her hand out front: 2026-12-03, the player: "at
 // the end of that clip sword just clips back to hand".)
-export const GUARD_ANGLE = { sword: 53, axe: 53, spear: 53, staff: 53, crossbow: 22, gauntlet: 95, bow: -76, dagger: 110, wand: 80 };
+export const GUARD_ANGLE = { sword: 53, axe: 53, spear: 53, staff: 53, crossbow: 22, gauntlet: 95, bow: -76, dagger: DAGGER_REST, wand: 80 };
 const READY_SETTLE = Object.fromEntries(Object.entries(GUARD_ANGLE).map(([k, w]) => [k, { ...SETTLE_POSE, weapon: w, arm: 14, reach: 9.7 }]));
 
 // On guard, a move's recovery heads for the guard rather than the shoulder it was drawn to end on:
@@ -3685,8 +3760,26 @@ export function bladeOf(look, gear, mv, move, progress, dur, facing = 1, scale =
     const u = held[1] / (held[1] - seen[1]);
     seen = [held[0] + (seen[0] - held[0]) * u, 0];
   }
-  return { hand: held, tip: seen, shoulder: body(at(shoulder)), angle, reach: len, dir, guard };
+  // (The back hand's dagger too, the Thief's (drawOffhand), so the cuts it makes trail its own
+  // blade: `offhand` blows, render/effects.js bladePath.)
+  let off = null;
+  if (g.weapon?.type === 'dagger' && !g.weapon.fun && wg) {
+    const [[ex, ey], [wx, wy]] = reach(BACK_SHOULDER, SHOULDER_Y, BACK_SHOULDER - HAND_FORWARD + rig.backArm[0], HAND_Y + rig.backArm[1], UPPER_ARM, FOREARM, 1);
+    const oa = (offhandAngle((Math.atan2(wx - ex, wy - ey) * 180) / Math.PI, mv) * Math.PI) / 180;
+    const oh = at([squashX(wx + rig.tx), squashY(wy + bodyY)]);
+    off = { hand: body(oh), tip: body([oh[0] + Math.sin(oa) * len * dir, oh[1] - Math.cos(oa) * len]) };
+  }
+  return { hand: held, tip: seen, shoulder: body(at(shoulder)), angle, reach: len, dir, guard, off };
 }
+// The back dagger's angle (as the weapon's: 0 up, 90 forward) for a back forearm pointing `fore`
+// degrees (0 hanging down, 90 forward), with the move's own turn on it (`mv.off`), or aimed by the
+// move (`offTo`, the angle, past 360 to come round over the top, `offK` how far it's taken there
+// from how the hand holds it, 0-1: eased in and out of her wing pose).
+const offhandAngle = (fore, mv) => {
+  const own = 290 - fore / 2 + (mv?.off ?? 0);
+  if (mv?.offTo == null) return own;
+  return own + (mv.offTo - own) * Math.max(0, Math.min(1, mv.offK ?? 1));
+};
 
 // Where every joint is at a moment of a move, solved exactly as the figure is drawn (for the art
 // standard's rig checks, tests/rig.test.js): each leg's hip, knee and ankle and where its foot was
@@ -4018,7 +4111,9 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
   const drawn = (mv?.pull != null || mv?.twang > 0) && g.weapon?.type === 'bow' && !g.weapon.fun;
   // A life-skill move swaps a tool into the weapon hand (or empties it: 'none').
   const toolKind = mv?.tool ?? null;
-  const wpn = rig.view === 'back' && !rig.spin ? null : toolKind ? (toolKind === 'none' ? null : toolSprite(toolKind)) : g.weapon ? weaponSprite(g.weapon, state.time ?? 0, drawn) : null;
+  let wpn = rig.view === 'back' && !rig.spin ? null : toolKind ? (toolKind === 'none' ? null : toolSprite(toolKind)) : g.weapon ? weaponSprite(g.weapon, state.time ?? 0, drawn) : null;
+  // (A dagger's grip drawn to fit her fist: heldDagger.)
+  if (wpn && !toolKind && g.weapon.type === 'dagger' && !g.weapon.fun) wpn = heldDagger(wpn, weaponShapes('dagger', g.weapon.tier, 0, g.weapon.theme, g.weapon.variant, false, Boolean(g.weapon.legacy)));
   const angles = mv ? { weapon: mv.weapon, arm: mv.arm } : over != null ? { weapon: 0, arm: over } : null;
 
   // Front arm layer; it moves with the upper body, which sinks with the hips.
@@ -4057,9 +4152,9 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
   const armDx = rig.tx;
   const armDy = bodyY;
 
-  // (A dagger rests point-forward and down in her hand, by her hip.)
+  // (A dagger is held point-forward and up, DAGGER_REST.)
   // (A greatsword rests back over the shoulder.)
-  const restAngle = { crossbow: CROSSBOW_REST, gauntlet: 70, dagger: 115, sword: -58, axe: -52, spear: -62, staff: -46, wand: 115, bow: BOW_REST }[g.weapon?.type] ?? 25;
+  const restAngle = { crossbow: CROSSBOW_REST, gauntlet: 70, dagger: DAGGER_REST, sword: -58, axe: -52, spear: -62, staff: -46, wand: 115, bow: BOW_REST }[g.weapon?.type] ?? 25;
   // On guard, the weapon points out front and dips with each bounce.
   // A crossbow is held at low ready, a little under the aim, so a shot settles into it instead of
   // the weapon dropping the moment the move ends (research/archery.md 2, 27: hold the finish).
@@ -4073,7 +4168,7 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
   // (In the air on guard the blade rides the arc: trailing low as she shoots up, floating up as she
   // falls; landing, it dips with the knees. Whole degrees.)
   const airSway = guard == null ? 0 : pose === 'jump' ? Math.round(12 - 22 * Math.max(0, Math.min(1, ((state.vy ?? -1) + 520) / 1040))) : Math.round(10 * Math.min(1, (anim?.land ?? 0) / 0.16));
-  let weaponAngle = angles ? angles.weapon : idleW ? idleW.angle : guard != null ? guard + rig.by * 6 + airSway : restAngle + rig.frontArm[0] * (HEFTED.has(g.weapon?.type) ? 1 : 4) + (pose === 'jump' ? -15 : 0);
+  let weaponAngle = angles ? angles.weapon : idleW ? idleW.angle : guard != null ? guard + rig.by * 6 + airSway : restAngle + rig.frontArm[0] * (HEFTED.has(g.weapon?.type) || g.weapon?.type === 'dagger' ? 1 : 4) + (pose === 'jump' ? -15 : 0);
   // Between moves the held weapon eases to where it should be (guard, shoulder, a fidget) instead
   // of jumping there; a greatsword goes the long way, down and round behind her, rather than up
   // across her face.
@@ -4236,12 +4331,16 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
     ctx.drawImage(bt.canvas, -(bt.grip[0] + 1) * bs, -(bt.grip[1] + 1) * bs, bt.cw * bs, bt.ch * bs);
     ctx.restore();
   };
-  // Twin daggers (the Moon Moth's, and any dagger): a second copy of the dagger rides in the free
-  // hand, its blade running on from that forearm (tipped up a little), so a punch out is a stab and
-  // a hanging arm holds it point-down; drawn behind the body like that far hand, so it never
-  // crosses her face. (Not while she holds a life-skill tool.)
+  // Twin daggers (the Thief's, and any dagger): a second copy of the dagger rides in the free hand
+  // in a reverse grip, the blade out of the little-finger side of her fist, square to the forearm:
+  // a hanging arm holds it point-back and up, out behind her like a wing opposite the front one,
+  // clear of the floor (it used to run on down the forearm, point-down into the floor, the grip out
+  // of sight; 2026-12-05, the player: "they need to actually hold both daggers correctly"); an arm
+  // punched forward holds it point-down, an arm swung up holds it forward. Drawn behind the body
+  // like that far hand, so it never crosses her face. (Not while she holds a life-skill tool.)
   const drawOffhand = () => {
-    if (!wpn || toolKind || g.weapon?.type !== 'dagger' || g.weapon.fun || rig.view === 'back' || mv?.backTool || mv?.fan != null) return;
+    // (Out of her hand too: thrown, `mv.offThrown`, or out flying, the Thief's Twin Boomerang.)
+    if (!wpn || toolKind || g.weapon?.type !== 'dagger' || g.weapon.fun || rig.view === 'back' || mv?.backTool || mv?.fan != null || (mv?.offThrown ?? 0) >= 0.5 || state.noWeapon) return;
     const [[ex, ey], [wx, wy]] = reach(BACK_SHOULDER, SHOULDER_Y, BACK_SHOULDER - HAND_FORWARD + rig.backArm[0], HAND_Y + rig.backArm[1], UPPER_ARM, FOREARM, 1);
     // (0 = hanging straight down, 90 = pointing forward, as the weapon hand's angle.)
     const fore = (Math.atan2(wx - ex, wy - ey) * 180) / Math.PI;
@@ -4250,12 +4349,12 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
     ctx.imageSmoothingEnabled = false;
     ctx.translate(snap(sx(squashX(wx + rig.tx))), snap(sy(squashY(wy + bodyY))));
     if (flip) ctx.scale(-1, 1);
-    // (Its blade runs on from the forearm, 180 - fore; but a hand hanging behind her would point it
-    // back across her legs, so there it's turned forward instead, easing over to along the arm
-    // again as the arm swings up behind her, opened like a wing.)
-    const back = Math.max(0, Math.min(1, (-fore - 30) / 60));
-    const along = fore >= 0 ? 180 - fore : 180 + fore + (-2 * fore) * back;
-    ctx.rotate(((along - 12) * Math.PI) / 180);
+    // (The forearm points at 180 - fore in the weapon's angles, 0 up and 90 forward; the blade a
+    // little past square to it, toward the little finger, the wrist cocked: 290 with the arm
+    // hanging, point-back and up. It turns with the arm only half as far, the wrist taking up the
+    // rest, so a walk's arm swing never stands it up over her head; a move may turn it on from
+    // there, `mv.off` degrees: offhandAngle.)
+    ctx.rotate((offhandAngle(fore, mv) * Math.PI) / 180);
     ctx.drawImage(wpn.canvas, -(wpn.grip[0] + 1) * ws, -(wpn.grip[1] + 1) * ws, wpn.cw * ws, wpn.ch * ws);
     ctx.restore();
   };

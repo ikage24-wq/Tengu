@@ -15,6 +15,11 @@ import { tickGrapple } from './grapple.js';
 import { tickBalloon } from './balloon.js';
 import { tickRicochet } from './ricochet.js';
 import { tickBackflip } from './backflip.js';
+import { tickPhantom } from './phantom.js';
+import { tickFlash } from './flashstorm.js';
+import { tickTwin } from './twinboom.js';
+import { tickSdash } from './sdash.js';
+import { tickWdance } from './whirldance.js';
 import { tickRod } from './rod.js';
 import { tickBlizzard, BLIZZ_FEEL } from './blizzard.js';
 import { tickTblink } from './tblink.js';
@@ -52,7 +57,7 @@ import { wrCommitted, comboLive, isWrSkill, specialOf, SPECIALS, sweepGround } f
 import { tryDodge, cancelMove, dodging, perfectWindow, justDodge, witchOn, mobRate, enemyStep, airFeel, FAST_FALL, JUMP_BUFFER } from './feel.js';
 import { grabPress, grabPummel, tickGrab, sendFlying } from './grab.js';
 import { SKILL_GAP, tickMelee, gaugeGuard, addAim, hasVolt, isWarrior, overcharged, eyeOfStorm, hasBulwark, barrageRelease, BARRAGE_WALK, THIEF_FEET } from './melee.js';
-import { healAround, hasTide, hasDepth, hasMoon, springDrop, hasGale, hasMoth, hasUmbra, addMark, flutterJump, veilDodge, veilMissed, blinded, lured, addThread, hasSpool, daybreakHurt, sunLine, stickSmoulder, kindleBite, chorusMend } from './melee.js';
+import { healAround, hasTide, hasDepth, hasMoon, springDrop, hasGale, hasMoth, hasUmbra, addMark, flutterJump, veilDodge, veilMissed, blinded, lured, addThread, hasSpool, daybreakHurt, sunLine, thiefLine, stickSmoulder, kindleBite, chorusMend } from './melee.js';
 import { JOBS, nextJobs } from '../data/jobs.js';
 import { celebrateLevels } from './levelup.js';
 import { DUNGEONS } from '../data/dungeons.js';
@@ -242,6 +247,12 @@ export function loadMap(world, mapId, portalId) {
   world.balloonShot = null;
   world.ricochet = null;
   world.backflip = null;
+  world.phantom = null;
+  world.flash = null;
+  // (Twin daggers out flying are simply back in her hands on the new map: world/twinboom.js.)
+  world.twin = null;
+  world.sdash = null;
+  world.wdance = null;
   world.balloons = [];
   world.rod = null;
   world.blizz = null;
@@ -1030,6 +1041,8 @@ export function updateWorld(world, dt, input) {
   tickWhirl(world, held, intent);
   // (The Mage's Blizzard, held on: world/blizzard.js.)
   tickBlizzard(world, held, intent);
+  // (The Thief's Whirl Dance, held on: world/whirldance.js.)
+  tickWdance(world, held, intent);
   // (The Warrior's charge: its hold and its clock, world/rush.js.)
   tickRush(world, held, intent);
   tickSplit(world, intent);
@@ -1046,6 +1059,10 @@ export function updateWorld(world, dt, input) {
   tickBalloon(world, intent);
   tickRicochet(world, intent);
   tickBackflip(world, intent);
+  tickPhantom(world, intent);
+  tickFlash(world, intent);
+  tickTwin(world, intent);
+  tickSdash(world, intent);
   tickRod(world, intent);
   tickTblink(world, intent);
   tickHwave(world, intent);
@@ -1132,6 +1149,7 @@ export function updateWorld(world, dt, input) {
   if (!world.riding && !leapingNow) airFeel(world, intent, pressed, aloft, faced);
   // (The spin is drawn round the way she faced as it started, whichever way she drifts.)
   if (world.whirl) world.body.facing = world.whirl.dir;
+  if (world.wdance) world.body.facing = world.wdance.dir;
   // (The charge: what she ran into, and the pile carried along on her blade.)
   rushAfter(world, wasX, dt);
   if (aloft && world.coyoteAt !== world.now && !world.riding && !rooted && !leapingNow && (pressed.has('Space') || pressed.has('AltLeft') || pressed.has('AltRight')) && !enemyStep(world)) flutterJump(world, intent);
@@ -1275,7 +1293,7 @@ export function updateWorld(world, dt, input) {
       // (The Phoenix's Smoulder: a bolt stuck in it, bursting a moment later.)
       if (h.smoulder) stickSmoulder(world, m, h);
     }
-    if (!isWarrior(world.char) && !hasTide(world.char) && !hasDepth(world.char) && !hasMoon(world.char) && !hasVolt(world.char) && !hasGale(world.char) && !hasBulwark(world.char) && !hasMoth(world.char) && !hasUmbra(world.char) && !hasSpool(world.char) && !sunLine(world.char)) world.fx.push({ kind: 'spark', via: h.via, weapon: world.stats.weaponType, path: hasVolt(world.char) ? 'thunder' : null, dir: world.body.facing, x: m.x, y: m.y - (m.air ?? 0) - m.def.h / 2, t: 0, dur: h.big ? 0.32 : 0.25, crit: h.crit || h.big, seed: Math.random() });
+    if (!isWarrior(world.char) && !hasTide(world.char) && !hasDepth(world.char) && !hasMoon(world.char) && !hasVolt(world.char) && !hasGale(world.char) && !hasBulwark(world.char) && !hasMoth(world.char) && !hasUmbra(world.char) && !hasSpool(world.char) && !sunLine(world.char) && !thiefLine(world.char)) world.fx.push({ kind: 'spark', via: h.via, weapon: world.stats.weaponType, path: hasVolt(world.char) ? 'thunder' : null, dir: world.body.facing, x: m.x, y: m.y - (m.air ?? 0) - m.def.h / 2, t: 0, dur: h.big ? 0.32 : 0.25, crit: h.crit || h.big, seed: Math.random() });
     world.juice.push({ type: 'hit', x: m.x, y: m.y - m.def.h / 2, crit: h.crit, big: h.big, party: Boolean(h.party), element: h.party ? null : h.element ?? weaponElement(char), dir: Math.sign(m.x - h.fromX) || 1, via: h.via, school: h.school, weapon: h.weapon, mob: m.def.id, boss: Boolean(m.def.boss) });
     // Endgame weapons add an elemental impact on every hit.
     const element = h.party ? null : h.element ?? weaponElement(char);
@@ -1284,9 +1302,11 @@ export function updateWorld(world, dt, input) {
     if (h.burst === 'fire' || h.burst === 'holy') world.fx.push({ kind: 'impact', element: h.burst, x: m.x, y: m.y, h: m.def.h, t: 0, dur: 0.45, seed: Math.random() });
     else if (h.burst) world.fx.push({ kind: h.burst, x: m.x, y: m.y - (m.air ?? 0), h: m.def.h, mob: m, big: h.big, crit: h.crit, rank: h.rank, dir: h.dir ?? (Math.sign(m.x - h.fromX) || 1), t: 0, dur: h.hitDur ?? 0.45, seed: Math.random() });
     // (Other people's hits never shake or stop your screen: world/party.js land.)
-    if (h.crit && !h.party && !h.bowledBy) world.hitstop = Math.max(world.hitstop, 0.03);
+    // (A stream of thrown daggers never stops the game, `nostop`: a freeze on every one of them
+    // reads as lag, the player 2026-12-05 of Whirl Dance: "looks laggy".)
+    if (h.crit && !h.party && !h.bowledBy && !h.nostop) world.hitstop = Math.max(world.hitstop, 0.03);
     // Heavy shots land with their own weight.
-    if (h.stop && !h.party) world.hitstop = Math.max(world.hitstop, h.stop);
+    if (h.stop && !h.party && !h.nostop) world.hitstop = Math.max(world.hitstop, h.stop);
     if (h.shake) world.juice.push({ type: 'shake', mag: h.shake, dur: 0.2 });
     // Online, a monster another player's game runs takes the real hit there.
     world.net?.hit(world, m, h);

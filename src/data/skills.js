@@ -212,359 +212,41 @@ export const SKILLS = {
     at: (lv, m) => ({ mp: lerp(6, 4, lv, m), pct: lerp(60, 95, lv, m), hits: 1, targets: 3 }),
   }),
 
-  // ---------- Moon Moth (lilac and moon silver: spirit moths, sparkles, little gold crescents) ----------
-  // The new Thief (docs/design/moon-moth.md; the old line was wiped 2026-11-16): a dagger in each
-  // hand and a cloud of moths. Her cuts that land build Moondust (world/melee.js); the fuller it
-  // runs the more she crits, and full (Full Moon) every basic attack sends a moth off to nip another
-  // monster. The first pass: four skills and her mastery; four more and her paths come later.
-  mothstep: skill({
-    id: 'mothstep', anim: 'mmstep', name: 'Moth Step', job: 'moonmoth', type: 'attack', fx: null, icon: 'mothstep', school: 'moth', maxLevel: 10, movement: true,
-    pathNames: { eclipse: 'Umbra Step', silkweaver: 'Silk Step' },
-    desc: 'Break into a cloud of moths and re-form past them, turned round to cut whatever you passed through: a backstab on anything facing away. Nothing touches you while you\'re moths.',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      return {
-        mp: k(8, 5), pct: k(90, 150), hits: 1, targets: 4,
-        combo: [{ move: 'mmstep', dur: 0.38, step: k(140, 200), carry: 0.7, guard: 0.5, moths: [0.12, 0.5], strikes: [
-          { at: 0.06, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'mmcloud', burstAt: 0, burstDur: 0.5 },
-          // (Still moths, she turns round; she re-forms facing what she passed through and cuts it.)
-          { at: 0.46, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, turn: true },
-          { at: 0.62, school: 'moth', fx: 'mmhit', pct: k(90, 150), reach: k(160, 220), h: 60, targets: 4, knock: 120, turn: true, backstab: 1.5, burst: 'mmcloud', burstAt: 0, burstDur: 0.5, big: true, stop: 0.05 },
-        ] }],
-        // Umbra Step: she sinks into dark moths, flies on as them, and comes out of
-        // them crouched low, both daggers cutting back.
-        paths: { eclipse: [{ move: 'ecumbrastep', dur: 0.38, step: k(140, 200), carry: 0.7, guard: 0.5, moths: [0.12, 0.5], flight: 'ecflight', strikes: [
-          { at: 0.06, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'eccloud', burstAt: 0, burstDur: 0.5 },
-          { at: 0.46, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, turn: true },
-          { at: 0.62, school: 'eclipse', fx: 'echit', pct: k(90, 150), reach: k(160, 220), h: 60, targets: 4, knock: 120, turn: true, backstab: 1.5, burst: 'eccloud', burstAt: 0, burstDur: 0.5, big: true, stop: 0.05 },
-        ] }],
-          // Silk Step: she bursts into pearl moths, flies on as them, and re-forms on a thread,
-          // cutting back at what she passed and tying a thread on each.
-          silkweaver: [{ move: 'svstep', dur: 0.38, step: k(140, 200), carry: 0.7, guard: 0.5, moths: [0.12, 0.5], flight: 'svflight', strikes: [
-            { at: 0.06, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'svcloud', burstAt: 0, burstDur: 0.5 },
-            { at: 0.46, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, turn: true },
-            { at: 0.62, school: 'silk', fx: 'svhit', pct: k(90, 150), reach: k(160, 220), h: 60, targets: 4, knock: 120, turn: true, backstab: 1.5, thread: 1, burst: 'svcloud', burstAt: 0, burstDur: 0.5, big: true, stop: 0.05 },
-          ] }] },
-      };
-    },
+  // ---------- Thief ----------
+  // (2026-12-05, the player: "Thief now", "Clear it": the Moon Moth's nine skills and her two paths'
+  // twelve went, as the Warrior's, the Mage's and the Archer's did; old saves get their SP back,
+  // core/save.js. Her new hotbar skills come here, a speedy shadow's.)
+  // Phantom Rush (the player's pick). world/phantom.js; its clock data/phantom.js.
+  phantomrush: skill({
+    id: 'phantomrush', name: 'Phantom Rush', job: 'moonmoth', type: 'attack', fx: null, icon: 'phantomrush', maxLevel: 10, weapons: ['dagger'],
+    desc: 'Flick down into a crouch and zip through the monsters ahead in a blur, spin round past the last of them, zip back through, and round and through once more, cutting everything you pass on every pass; the last pass cuts hardest and knocks them flying. You end up past them, skidding to a stop. Untouchable while you run.',
+    at: (lv, m) => ({ mp: lerp(10, 16, lv, m), pct: lerp(70, 110, lv, m), hits: 3, targets: 8, cooldown: 8 }),
   }),
-  wingflurry: skill({
-    id: 'wingflurry', anim: 'mmflurry', name: 'Wing Flurry', job: 'moonmoth', type: 'attack', fx: null, icon: 'wingflurry', school: 'moth', maxLevel: 20,
-    pathNames: { eclipse: 'Black Flurry', silkweaver: 'Silk Flurry' },
-    desc: 'Cut six times in a blur, both daggers flashing, wing dust whirling off every cut; the last cut throws them back.',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      const per = k(34, 58);
-      // (The Eclipse's Black Flurry: the same six cuts in her own move, dark crescents edged in gold.)
-      const flurry = (move, school, fx, burst) => {
-        const cut = (at, i) => ({ at, school, fx, pct: per, reach: 72, h: 58, targets: 3, knock: 8, arc: i % 2 ? [100, -200] : [-110, 200], thick: 6 });
-        return [{ move, dur: 0.6, step: 10, strikes: [
-          { ...cut(0.13, 0), burst, burstAt: 0.45, burstDur: 0.6 },
-          ...[0.24, 0.34, 0.44, 0.55].map((at, i) => cut(at, i + 1)),
-          { at: 0.76, school, fx, pct: Math.round(per * 1.8), reach: 76, h: 62, targets: 3, knock: 200, arc: [-150, 300], thick: 9, big: true, stop: 0.06, shake: 2 },
-        ] }];
-      };
-      return {
-        mp: k(8, 16), pct: per, hits: 6, targets: 3,
-        combo: flurry('mmflurry', 'moth', 'mmhit', 'mmflurry'),
-        // (Silk Flurry: the same six cuts trailing silk, the last tying a thread.)
-        paths: { eclipse: flurry('ecflurry', 'eclipse', 'echit', 'ecflurry'), silkweaver: flurry('svflurry', 'silk', 'svhit', 'svflurry').map((st) => ({ ...st, strikes: st.strikes.map((x, i, all) => (i === all.length - 1 ? { ...x, thread: 1 } : x)) })) },
-      };
-    },
+  // Whirl Dance (the player's pick, then: "whirl dance is a hold down skill"). world/whirldance.js;
+  // its clock data/whirldance.js.
+  whirldance: skill({
+    id: 'whirldance', name: 'Whirl Dance', job: 'moonmoth', type: 'attack', fx: null, icon: 'whirldance', maxLevel: 10, weapons: ['dagger'], hold: true,
+    desc: 'Rise up onto your toes and spin on the spot so fast you are a blur, for as long as you hold the key (up to three seconds), throwing daggers out all round you as you turn: to both sides, level and up on the slant, each one cutting everything it passes. Let go and a ring of daggers bursts out all round you at once, knocking them up and away, as you strike a pose.',
+    at: (lv, m) => ({ mp: lerp(12, 18, lv, m), pct: lerp(30, 45, lv, m), hits: 8, targets: 8, cooldown: 9 }),
   }),
-  mothswarm: skill({
-    id: 'mothswarm', anim: 'mmswarm', name: 'Moth Swarm', job: 'moonmoth', type: 'attack', fx: null, icon: 'mothswarm', school: 'moth', maxLevel: 20,
-    pathNames: { eclipse: 'Shadow Swarm', silkweaver: 'Silkmoth Swarm' },
-    desc: 'Draw both daggers in to your chest, then fling your hands forward: a swarm of moths pours out ahead, nibbling through every monster in a line.',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      return {
-        mp: k(12, 22), pct: k(150, 250), hits: 1, targets: 6,
-        combo: [{ move: 'mmswarm', dur: 0.5, step: -4, strikes: [{ at: 0.48, school: 'moth', burst: 'mmhit', shot: 'mmswarm', pct: k(150, 250), range: 360, h: 80, targets: 6, pierce: true, knock: 120, speed: 400, big: true, stop: 0.04 }] }],
-        // Shadow Swarm: she cups her hands at her chest and opens them like a book; the dark moths
-        // pour out, their gold crescents lit.
-        paths: { eclipse: [{ move: 'ecswarmcast', dur: 0.5, step: -4, strikes: [{ at: 0.48, school: 'eclipse', burst: 'echit', shot: 'ecswarm', pct: k(150, 250), range: 360, h: 80, targets: 6, pierce: true, knock: 120, speed: 400, big: true, stop: 0.04 }] }],
-          // Silkmoth Swarm: she draws a thread round her fingers like a cat's cradle and pulls it open;
-          // pearl moths pour through it, each one trailing a thread onto what it reaches.
-          silkweaver: [{ move: 'svswarmcast', dur: 0.5, step: -4, strikes: [{ at: 0.48, school: 'silk', burst: 'svhit', shot: 'svswarm', pct: k(150, 250), range: 360, h: 80, targets: 6, pierce: true, knock: 100, speed: 400, thread: 1, big: true, stop: 0.04 }] }] },
-      };
-    },
+  // Shadow Dash (the player's pick: 8-way, air too, after-images, no damage, no cooldown).
+  // world/sdash.js; its clock data/sdash.js.
+  shadowdash: skill({
+    id: 'shadowdash', name: 'Shadow Dash', job: 'moonmoth', type: 'blink', fx: null, icon: 'shadowdash', maxLevel: 10, weapons: ['dagger'],
+    desc: 'Zip a good way in whichever direction the arrows hold (straight ahead with none): sideways, up, down or on a slant, on the ground or in the air, straight through any monster in the way, leaving a row of your shadows behind you. Untouchable for a moment as you go. It does no damage: it gets you where you want to be, as often as you like.',
+    at: (lv, m) => ({ mp: lerp(6, 4, lv, m), reach: lerpf(1, 1.15, lv, m) }),
   }),
-  nighteyes: skill({
-    id: 'nighteyes', name: 'Night Eyes', job: 'moonmoth', type: 'passive', grows: true, fx: null, icon: 'nighteyes',
-    desc: 'You see best by moonlight: your cuts land truer, and they crit more often and harder.',
-    at: (lv, m) => ({ passive: { acc: lerp(3, 25, lv, m), mastery: lerpf(0.1, 0.35, lv, m), critRate: lerpf(0.03, 0.1, lv, m), critDamage: lerpf(0.05, 0.2, lv, m) } }),
+  // Twin Boomerang (the player's pick). world/twinboom.js; its clock data/twinboom.js.
+  twinboomerang: skill({
+    id: 'twinboomerang', name: 'Twin Boomerang', job: 'moonmoth', type: 'attack', fx: null, icon: 'twinboomerang', maxLevel: 10, weapons: ['dagger'],
+    desc: 'Fling both daggers at once, one overhand, one underhand: they whirl out ahead on two loops, one high and one skimming the floor, cross at the far end and swing home crossing over, cutting everything they pass going and coming. You can run and jump while they are out, and they come home to wherever you are, but you cannot attack until you catch them.',
+    at: (lv, m) => ({ mp: lerp(8, 12, lv, m), pct: lerp(60, 95, lv, m), reach: lerp(190, 250, lv, m), hits: 4, cooldown: 6 }),
   }),
-  midnightswarm: skill({
-    id: 'midnightswarm', anim: 'mmmidnight', dmg: 2, name: 'Midnight Swarm', job: 'moonmoth', type: 'attack', fx: null, icon: 'midnightswarm', school: 'moth', maxLevel: 10, fullGauge: true,
-    pathNames: { eclipse: 'New Moon', silkweaver: 'Pearl Moon' },
-    desc: 'Finisher: needs a full Moondust, and spends it. Spring up as a full moon rises behind you, hang there with your daggers crossed while the moths gather, then throw your arms wide: the swarm pours down across the screen through every monster in front of you.',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      return {
-        mp: k(26, 44), pct: k(170, 270), hits: 1, targets: 0,
-        combo: [{ move: 'mmmidnight', dur: 1.35, step: 0, finisher: true, guard: 1.2, strikes: [
-          { at: 0.2, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'mmmoon', burstAt: 0, burstDur: 1.4 },
-          { at: 0.62, school: 'moth', fx: 'mmhit', pct: k(170, 270), reach: 520, h: 220, targets: 12, knock: 260, launch: 160, burst: 'mmpour', burstAt: 0.02, burstDur: 0.9, big: true, stop: 0.1, shake: 4 },
-        ] }],
-        // New Moon (the Eclipse's): she sinks to one knee and rises slowly as a dark moon in its
-        // corona climbs behind her, then sweeps both arms down and the dark swarm pours.
-        paths: { eclipse: [{ move: 'ecnewmoon', dur: 1.35, step: 0, finisher: true, guard: 1.2, strikes: [
-          { at: 0.2, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'ecnewmoon', burstAt: 0, burstDur: 1.4 },
-          { at: 0.62, school: 'eclipse', fx: 'echit', pct: k(170, 270), reach: 520, h: 220, targets: 12, knock: 260, launch: 160, burst: 'ecpour', burstAt: 0.02, burstDur: 0.9, big: true, stop: 0.1, shake: 4 },
-        ] }],
-          // Pearl Moon (the Silkweaver's): she spins a thread up over her head as a pearl moon rises
-          // behind her, then draws it down; the pearl moths pour, tying two threads on all they reach.
-          silkweaver: [{ move: 'svpearlmoon', dur: 1.35, step: 0, finisher: true, guard: 1.2, strikes: [
-            { at: 0.2, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'svpearlmoon', burstAt: 0, burstDur: 1.4 },
-            { at: 0.62, school: 'silk', fx: 'svhit', pct: k(170, 270), reach: 520, h: 220, targets: 12, knock: 220, launch: 140, thread: 2, burst: 'svpour', burstAt: 0.02, burstDur: 0.9, big: true, stop: 0.1, shake: 4 },
-          ] }] },
-      };
-    },
-  }),
-
-  // The Moon Moth's second four (2026-11-16): a dodge buff, a blinding powder, a lure and a feint
-  // (world/melee.js: Moth Veil, Dazzle Dust, Moonlure, Wing Feint). Her paths play them in their own
-  // colours (`look`: 'ec' the Eclipse's, 'sv' the Silkweaver's).
-  mothveil: skill({
-    id: 'mothveil', anim: 'mmveil', name: 'Moth Veil', job: 'moonmoth', type: 'buff', fx: null, icon: 'mothveil', school: 'moth', maxLevel: 10,
-    pathNames: { eclipse: 'Umbral Veil', silkweaver: 'Silk Veil' },
-    desc: "Moths settle round you like a veil for a while: you're harder to hit, the veil takes some blows for you outright, and every blow that misses you sends a moth back to nip whoever swung.",
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      const kf = (a, b) => lerpf(a, b, lv, m);
-      // (`look`: which thief's moths circle her while it lasts, render/buffs.js.)
-      const veil = (burst, look, move = 'mmveil') => [{ move, dur: 0.6, step: 0, strikes: [{ at: 0.5, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst, burstAt: 0, burstDur: 0.8, follow: true, grant: { id: 'mothveil', duration: k(30, 60), buff: { eva: k(8, 30), veil: kf(0.1, 0.25), look }, range: { w: 0, h: 0 } } }] }];
-      return {
-        mp: k(14, 24), pct: 0, hits: 0, targets: 0, duration: k(30, 60),
-        combo: veil('mmveil', 0),
-        paths: { eclipse: veil('ecveil', 1, 'ecveil'), silkweaver: veil('svveil', 2, 'svveil') },
-      };
-    },
-  }),
-  dazzledust: skill({
-    id: 'dazzledust', anim: 'mmdust', name: 'Dazzle Dust', job: 'moonmoth', type: 'attack', fx: null, icon: 'dazzledust', school: 'moth', maxLevel: 20,
-    pathNames: { eclipse: 'Corona Dust', silkweaver: 'Pearl Dust' },
-    desc: "Blow a handful of glittering moon dust ahead. Every monster in the cloud is dazzled for a few seconds: it stumbles about instead of chasing you, can't land a hit on you, and your blows on it crit more often. (Bosses only give up the crits.)",
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      const kf = (a, b) => lerpf(a, b, lv, m);
-      // (The Silkweaver's pearl dust ties a thread on everything it dazzles: `thread`.)
-      const dust = (look, school, move = 'mmdust', thread = undefined) => [{ move, dur: 0.5, step: -4, strikes: [{ at: 0.5, school, fx: `${look}hit`, look, pct: k(40, 70), reach: 170, h: 100, targets: 8, knock: 20, dazzle: kf(3, 6), thread, burst: `${look}dazzle`, burstAt: 0.1, burstDur: 0.8, gauge: 2, quiet: true, stop: 0.03 }] }];
-      return {
-        mp: k(10, 18), pct: k(40, 70), hits: 1, targets: 8, cooldown: 10,
-        combo: dust('mm', 'moth'),
-        paths: { eclipse: dust('ec', 'eclipse', 'ecdust'), silkweaver: dust('sv', 'silk', 'svdust', 1) },
-      };
-    },
-  }),
-  moonlure: skill({
-    id: 'moonlure', anim: 'mmlure', name: 'Moonlure', job: 'moonmoth', type: 'attack', fx: null, icon: 'moonlure', school: 'moth', maxLevel: 20,
-    pathNames: { eclipse: 'Eclipse Lantern', silkweaver: 'Silk Lantern' },
-    desc: 'Toss a little moon lantern out onto the floor ahead. For a few seconds every monster round it wanders over and gathers under its light, gazing up and paying you no mind; then it pops in a burst of moths that hits them all. (Not bosses.)',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      const kf = (a, b) => lerpf(a, b, lv, m);
-      // (The Silkweaver's lantern ties two threads on everything its pop hits: `thread`.)
-      const lure = (look, school, move = 'mmlure', thread = undefined) => [{ move, dur: 0.55, step: 0, strikes: [{ at: 0.55, school, look, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, thread, lure: { secs: kf(3, 5), r: k(220, 320), pct: k(150, 250) } }] }];
-      return {
-        mp: k(12, 22), pct: k(150, 250), hits: 1, targets: 10, cooldown: 12,
-        combo: lure('mm', 'moth'),
-        paths: { eclipse: lure('ec', 'eclipse', 'eclure'), silkweaver: lure('sv', 'silk', 'svlure', 2) },
-      };
-    },
-  }),
-  wingfeint: skill({
-    id: 'wingfeint', anim: 'mmfeint', name: 'Wing Feint', job: 'moonmoth', type: 'attack', fx: null, icon: 'wingfeint', school: 'moth', maxLevel: 10,
-    pathNames: { eclipse: 'Shadow Feint', silkweaver: 'Silk Feint' },
-    desc: 'Fake a lunge, then flick a burst of moths off past the monsters ahead: they all turn to watch them go, frozen a moment with their backs to you, and every blow you land on them for a few seconds is a backstab.',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      const kf = (a, b) => lerpf(a, b, lv, m);
-      // (The Silkweaver's ties a thread on each one it turns: `thread`.)
-      const fake = (look, school, move = 'mmfeint', thread = undefined) => [{ move, dur: 0.42, step: 0, strikes: [{ at: 0.45, school, look, pct: 0, reach: 150, h: 90, targets: 6, knock: 0, feint: kf(1, 1.8), thread, quiet: true, gauge: 0 }] }];
-      return {
-        mp: k(8, 14), pct: 0, hits: 0, targets: 6, cooldown: 8,
-        combo: fake('mm', 'moth'),
-        paths: { eclipse: fake('ec', 'eclipse', 'ecfeint'), silkweaver: fake('sv', 'silk', 'svfeint', 1) },
-      };
-    },
-  }),
-
-  // ---------- Eclipse (the Moon Moth's damage path: eclipse violet and corona gold) ----------
-  // docs/design/eclipse.md. The boss-killer. Her hits build Umbra (world/melee.js): the fuller it runs
-  // the harder her crits land; full (Totality), every blow crits and Total Eclipse is ready. Some
-  // blows leave marks (little eclipses) on monsters (`mark`), Umbral Edge spends them (`consume`) and
-  // Total Eclipse sets them all off (`detonateAll`). She plays the Moon Moth's skills her own way
-  // (their `paths`), and these are hers.
-  shadowstep: skill({
-    id: 'shadowstep', anim: 'ecstep', name: 'Shadow Step', job: 'eclipse', type: 'attack', fx: null, icon: 'shadowstep', school: 'eclipse', maxLevel: 10, movement: true,
-    desc: 'Step into a disc of shadow and out of one behind the nearest monster ahead, already stabbing its back. Nothing touches you in between.',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      return {
-        mp: k(10, 6), pct: k(140, 240), hits: 1, targets: 1,
-        combo: [{ move: 'ecstep', dur: 0.36, step: 0, guard: 0.5, hide: [0.14, 0.42], strikes: [
-          { at: 0.08, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'ecportal', burstAt: 0, burstDur: 0.45 },
-          { at: 0.44, school: 'eclipse', fx: 'echit', pct: k(140, 240), reach: 64, h: 60, targets: 1, knock: 140, behind: k(170, 230), backstab: 1.5, burst: 'ecportal', burstAt: 0, burstDur: 0.45, big: true, stop: 0.07, shake: 2 },
-        ] }],
-      };
-    },
-  }),
-  nighteye: skill({
-    id: 'nighteye', anim: 'eceyecast', name: 'Eye of the Night', job: 'eclipse', type: 'attack', fx: null, icon: 'nighteye', school: 'eclipse', maxLevel: 20,
-    desc: 'Flick your fingers open and three little eclipses fly at the nearest monsters: a little damage, and a mark on each that stays a while.',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      return {
-        mp: k(8, 14), pct: k(60, 100), hits: 1, targets: 3,
-        combo: [{ move: 'eceyecast', dur: 0.4, step: 0, strikes: [{ at: 0.42, school: 'eclipse', burst: 'echit', shot: 'eceye', fan: 3, pct: k(60, 100), range: 340, h: 100, knock: 30, speed: 560, mark: 1, stop: 0.03 }] }],
-      };
-    },
-  }),
-  umbraledge: skill({
-    id: 'umbraledge', anim: 'ecedge', dmg: 1.2, name: 'Umbral Edge', job: 'eclipse', type: 'attack', fx: null, icon: 'umbraledge', school: 'eclipse', maxLevel: 20,
-    desc: 'Two slow, deep stabs into one monster. Every mark on it makes the second far harder (and spends the marks).',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      return {
-        mp: k(14, 24), pct: k(200, 330), hits: 2, targets: 1, cooldown: 4,
-        combo: [{ move: 'ecedge', dur: 0.6, step: 6, strikes: [
-          { at: 0.32, school: 'eclipse', fx: 'echit', pct: k(80, 130), reach: 66, h: 56, targets: 1, knock: 10, pierce: true },
-          { at: 0.7, school: 'eclipse', fx: 'echit', pct: k(200, 330), reach: 70, h: 60, targets: 1, knock: 220, pierce: true, consume: 0.6, burst: 'ecedge', burstAt: 0.6, burstDur: 0.6, big: true, stop: 0.12, shake: 3 },
-        ] }],
-      };
-    },
-  }),
-  corona: skill({
-    id: 'corona', anim: 'eccorona', name: 'Corona', job: 'eclipse', type: 'attack', fx: null, icon: 'corona', school: 'eclipse', maxLevel: 20,
-    desc: 'Spin once with both daggers out and a ring of gold fire flares all round you, burning and marking everything in it.',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      return {
-        mp: k(14, 26), pct: k(130, 220), hits: 1, targets: 8,
-        combo: [{ move: 'eccorona', dur: 0.5, step: 0, strikes: [{ at: 0.5, school: 'eclipse', fx: 'echit', pct: k(130, 220), reach: 150, h: 110, around: true, targets: 8, knock: 160, launch: 120, mark: 1, burst: 'ecringbig', burstAt: 0, burstDur: 0.65, big: true, stop: 0.07, shake: 3 }] }],
-      };
-    },
-  }),
-  umbralmastery: skill({
-    id: 'umbralmastery', name: 'Umbral Mastery', job: 'eclipse', type: 'passive', grows: true, fx: null, icon: 'umbralmastery',
-    desc: 'The dark is where you work best: truer, steadier cuts, and your crits land much harder.',
-    at: (lv, m) => ({ passive: { acc: lerp(4, 30, lv, m), mastery: lerpf(0.15, 0.4, lv, m), critDamage: lerpf(0.1, 0.35, lv, m), critRate: lerpf(0.02, 0.06, lv, m) } }),
-  }),
-  totaleclipse: skill({
-    id: 'totaleclipse', anim: 'ectotal', dmg: 1.6, name: 'Total Eclipse', job: 'eclipse', type: 'attack', fx: null, icon: 'totaleclipse', school: 'eclipse', maxLevel: 10, fullGauge: true,
-    desc: 'Finisher: needs a full Umbra, and spends it. The moon slides over the sun and the screen goes dark but for the corona; you vanish and strike from monster to monster, marking each, then the diamond ring flashes on the rim and every mark on the screen goes off at once.',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      const flick = (at) => ({ at, school: 'eclipse', fx: 'echit', pct: k(60, 100), reach: 300, h: 160, around: true, targets: 8, knock: 30, mark: 1, gauge: 0, stop: 0.03 });
-      return {
-        mp: k(30, 50), pct: k(240, 400), hits: 4, targets: 12,
-        combo: [{ move: 'ectotal', dur: 1.5, step: 0, finisher: true, guard: 1.4, hide: [0.26, 0.66], strikes: [
-          { at: 0.12, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'ectotal', burstAt: 0, burstDur: 1.6 },
-          flick(0.32), flick(0.44), flick(0.56),
-          { at: 0.76, school: 'eclipse', fx: 'echit', pct: k(240, 400), reach: 400, h: 200, around: true, targets: 12, knock: 300, launch: 300, detonateAll: k(60, 100), burst: 'ecdiamond', burstAt: 0, burstDur: 0.7, big: true, stop: 0.14, shake: 6, gauge: 0 },
-        ] }],
-      };
-    },
-  }),
-
-
-
-
-  // ---------- Silkweaver (the Moon Moth's control path: pearl silk and gold thread) ----------
-  // docs/design/silkweaver.md. The controller. Her blows tie threads (`thread`, world/melee.js) that
-  // slow what they catch; the third wraps it in a cocoon, helpless, taking more from her blows. Her
-  // hits build Spool; full, every blow ties a thread and Moonspun Cocoon is ready. She plays the Moon
-  // Moth's skills her own way (their `paths`), and these are hers.
-  silkswing: skill({
-    id: 'silkswing', anim: 'svswing', name: 'Silk Swing', job: 'silkweaver', type: 'attack', fx: null, icon: 'silkswing', school: 'silk', maxLevel: 10, movement: true,
-    desc: 'Cast a thread up high and swing forward on it over the monsters, landing beyond them and cutting back at everything you passed, a thread on each. Nothing touches you on the swing.',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      return {
-        mp: k(10, 6), pct: k(110, 180), hits: 1, targets: 4,
-        combo: [{ move: 'svswing', dur: 0.5, step: k(170, 230), carry: 0.6, guard: 0.6, swing: true, strikes: [
-          { at: 0.02, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, hop: 380, burst: 'svswing', burstAt: 0, burstDur: 0.55, follow: true },
-          { at: 0.58, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, turn: true },
-          { at: 0.74, school: 'silk', fx: 'svhit', pct: k(110, 180), reach: k(170, 230), h: 70, targets: 4, knock: 100, turn: true, thread: 1, big: true, stop: 0.05 },
-        ] }],
-      };
-    },
-  }),
-  bindingthread: skill({
-    id: 'bindingthread', anim: 'svthreadcast', name: 'Binding Thread', job: 'silkweaver', type: 'attack', fx: null, icon: 'bindingthread', school: 'silk', maxLevel: 20,
-    desc: 'Fling a spray of threads off your fingertips: they catch the five nearest monsters ahead, a little damage and a thread on each.',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      return {
-        mp: k(8, 14), pct: k(60, 100), hits: 1, targets: 5,
-        combo: [{ move: 'svthreadcast', dur: 0.4, step: 0, strikes: [{ at: 0.44, school: 'silk', burst: 'svhit', shot: 'svthread', fan: 5, pct: k(60, 100), range: 360, h: 110, knock: 20, speed: 640, thread: 1, stop: 0.03 }] }],
-      };
-    },
-  }),
-  reelin: skill({
-    id: 'reelin', anim: 'svreel', dmg: 1.1, name: 'Reel In', job: 'silkweaver', type: 'attack', fx: null, icon: 'reelin', school: 'silk', maxLevel: 20,
-    desc: "Grab every thread you've tied near you and haul: the threaded monsters are yanked in to you and cut as they arrive, harder for every thread on them (cocoons count as three).",
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      return {
-        mp: k(14, 24), pct: k(110, 180), hits: 1, targets: 8, cooldown: 4,
-        combo: [{ move: 'svreel', dur: 0.56, step: -6, strikes: [{ at: 0.42, school: 'silk', fx: 'svhit', pct: k(110, 180), reach: 340, h: 120, targets: 8, reel: 0.35, knock: 0, burst: 'svknot', burstAt: 0.08, burstDur: 0.5, big: true, stop: 0.07, shake: 2 }] }],
-      };
-    },
-  }),
-  spindle: skill({
-    id: 'spindle', anim: 'svspindle', name: 'Spindle', job: 'silkweaver', type: 'attack', fx: null, icon: 'spindle', school: 'silk', maxLevel: 20,
-    desc: 'Spin like a spindle with both daggers out, silk whirling out round you: everything near is cut twice, and each cut ties a thread.',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      return {
-        mp: k(14, 26), pct: k(70, 120), hits: 2, targets: 8,
-        combo: [{ move: 'svspindle', dur: 0.56, step: 0, strikes: [
-          { at: 0.32, school: 'silk', fx: 'svhit', pct: k(70, 120), reach: 130, h: 100, around: true, targets: 8, knock: 20, thread: 1, burst: 'svwhirl', burstAt: 0, burstDur: 0.62 },
-          { at: 0.66, school: 'silk', fx: 'svhit', pct: k(70, 120), reach: 130, h: 100, around: true, targets: 8, knock: 120, launch: 100, thread: 1, big: true, stop: 0.06, shake: 2 },
-        ] }],
-      };
-    },
-  }),
-  weavermastery: skill({
-    id: 'weavermastery', name: "Weaver's Mastery", job: 'silkweaver', type: 'passive', grows: true, fx: null, icon: 'weavermastery',
-    desc: 'Your hands know the silk by heart: truer, steadier cuts, and your threads and cocoons last longer (up to 40% longer).',
-    at: (lv, m) => ({ passive: { acc: lerp(4, 30, lv, m), mastery: lerpf(0.15, 0.4, lv, m), critRate: lerpf(0.02, 0.06, lv, m) } }),
-  }),
-  moonspun: skill({
-    id: 'moonspun', anim: 'svmoonspun', dmg: 1.5, name: 'Moonspun Cocoon', job: 'silkweaver', type: 'attack', fx: null, icon: 'moonspun', school: 'silk', maxLevel: 10, fullGauge: true,
-    desc: 'Finisher: needs a full Spool, and spends it. A pearl moon rises behind you like a great spool of silk; threads shoot out to every monster in front of you and wrap them all in cocoons; then you pull the threads tight and every cocoon bursts.',
-    weapons: ['dagger'],
-    at: (lv, m) => {
-      const k = (a, b) => lerp(a, b, lv, m);
-      return {
-        mp: k(30, 50), pct: k(240, 400), hits: 2, targets: 12,
-        combo: [{ move: 'svmoonspun', dur: 1.5, step: 0, finisher: true, guard: 1.4, strikes: [
-          { at: 0.12, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'svmoon', burstAt: 0, burstDur: 1.6 },
-          { at: 0.42, school: 'silk', fx: 'svhit', pct: k(50, 80), reach: 440, h: 220, targets: 12, knock: 0, thread: 3, lines: true, gauge: 0, stop: 0.03 },
-          { at: 0.78, school: 'silk', fx: 'svhit', pct: k(240, 400), reach: 440, h: 220, targets: 12, knock: 260, launch: 200, unwrap: true, burst: 'svburst', burstAt: 0.35, burstDur: 0.7, big: true, stop: 0.12, shake: 5, gauge: 0 },
-        ] }],
-      };
-    },
+  // Flash Storm (the player's pick). world/flashstorm.js; its clock data/flashstorm.js.
+  flashstorm: skill({
+    id: 'flashstorm', name: 'Flash Storm', job: 'moonmoth', type: 'attack', fx: null, icon: 'flashstorm', maxLevel: 10, weapons: ['dagger'],
+    desc: 'Cross your daggers, shut your eyes, and vanish in a puff of smoke: a storm of quick cuts flashes in on everything ahead, a shadow of you striking from every side, now and then from above. Then you are back in the middle of them, low with both blades out wide, and you slowly slide them home: click, and every one of them is cut at once and popped up into the air. Untouchable while you are gone.',
+    at: (lv, m) => ({ mp: lerp(14, 20, lv, m), pct: lerp(40, 60, lv, m), hits: 4, targets: 8, cooldown: 12 }),
   }),
 
   // ---------- Game Master (hidden) ----------
@@ -592,6 +274,7 @@ const MOVES_BY_SKILL = {
   wrsteel: 'wrsteel', wrlunge: 'wrlunge', wrskylark: 'wrskylark', wrhook: 'wrhook', whirligig: 'wrwhirl2', bullrush: 'wrbull', earthsplitter: 'wrsplit', battleshout: 'wrshout', swordboomerang: 'wrthrow', leapslam: 'wrleap',
   meteorbonk: 'mgsummon', fireballgolf: 'mggolf', lightningrod: 'mgrod', blizzard: 'mgblizz', thunderblink: 'mgtblink', healingwave: 'mghwave',
   bombarrow: 'qvbomb', arrowrain: 'qvrain', grapplearrow: 'qvgrapple', balloonarrow: 'qvballoon', ricochetarrow: 'qvricochet', backflipshot: 'qvbackflip',
+  phantomrush: 'tfphantom', flashstorm: 'tfstorm', twinboomerang: 'tfboom', shadowdash: 'tfsdash', whirldance: 'tfwhirl',
   gmsmite: 'castup', gmhaste: 'cheer',
 };
 for (const [id, move] of Object.entries(MOVES_BY_SKILL)) SKILLS[id].anim = move;

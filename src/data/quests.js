@@ -196,7 +196,9 @@ export const QUESTS = {
   },
   // Vex's trial for a Moon Moth before her level 30 path (the Eclipse).
   thief_trial: {
-    id: 'thief_trial', name: "The Moon Moth's Trial", giver: 'vex', minLevel: 30, family: 'thief',
+    // (Put away while the Thief's paths are retired, 2026-12-05: Vex no longer offers it.)
+    retired: true,
+    id: 'thief_trial', name: "The Thief's Trial", giver: 'vex', minLevel: 30, family: 'thief',
     text: "Moths fly in the dark, sweetie, but the dark has eyes too. Up at the Hot Spring Pools the Lamias watch for anything that moves. Take out 20 of them without letting them see you coming. Then come back, and I'll show you what happens when the moon puts out the sun.",
     objectives: [{ type: 'kill', mob: 'lamia', count: 20 }],
     rewards: { exp: 88000, gold: 2200, items: [{ id: 'elixir', qty: 5 }] },

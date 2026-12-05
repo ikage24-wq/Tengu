@@ -50,7 +50,7 @@ export const ADVENTURERS = [
     look: { hairStyle: 'teabraid', hairColor: '#cbbbe8', skinTone: '#f0c4a0', eyeColor: '#3aa8a0', eyeStyle: 'droopy', face: 'smile' },
   },
   {
-    id: 'vesper', name: 'Vesper', rank: 'veteran', start: { level: 50 }, job: 'eclipse', role: 'damage', home: 'coinbridge',
+    id: 'vesper', name: 'Vesper', rank: 'veteran', start: { level: 50 }, job: 'moonmoth', role: 'damage', home: 'coinbridge',
     traits: { bravery: 0.8, drive: 0.95, warmth: 0.3, greed: 0.35, curiosity: 0.45, patience: 0.7, pride: 0.9, stamina: 0.75 },
     hobby: 'crafting', friend: 'maribel', rival: 'rory', wall: 'selene',
     dream: 'Beat Selene, the Moon Valkyrie, the one fight she has never won.',
@@ -86,7 +86,7 @@ export const ADVENTURERS = [
     look: { hairStyle: 'lyrawave', hairColor: '#ffd27a', skinTone: '#fbd9bf', eyeColor: '#4ab06a', eyeStyle: 'sparkle', face: 'giggle' },
   },
   {
-    id: 'ottilie', name: 'Ottilie', rank: 'peer', start: { rel: 0 }, job: 'silkweaver', role: 'control', home: 'grove',
+    id: 'ottilie', name: 'Ottilie', rank: 'peer', start: { rel: 0 }, job: 'moonmoth', role: 'control', home: 'grove',
     traits: { bravery: 0.3, drive: 0.75, warmth: 0.55, greed: 0.25, curiosity: 0.9, patience: 0.95, pride: 0.25, stamina: 0.5 },
     hobby: 'crafting', friend: 'gideon', rival: null, wall: null,
     dream: 'Write the guild\'s field guide to every monster, with a way to beat each one.',
@@ -183,4 +183,4 @@ export const FAMILY_OF = { stormwall: 'warrior', tempest: 'warrior', warrior: 'w
 export const WEAPON_OF = { stormwall: 'sword', tempest: 'sword', warrior: 'sword', tidecaller: 'staff', maelstrom: 'staff', tidemage: 'staff', eclipse: 'dagger', silkweaver: 'dagger', moonmoth: 'dagger', phoenix: 'crossbow', songbird: 'bow', sunfeather: 'bow', novice: 'sword' };
 // A rookie's job line as they grow: the first job at 5, its branch at 30 (picked by their traits).
 // (The Warrior's paths are retired for now, 2026-12-04: none to grow into.)
-export const BRANCHES = { warrior: [], tidemage: [], moonmoth: ['eclipse', 'silkweaver'], sunfeather: [] };
+export const BRANCHES = { warrior: [], tidemage: [], moonmoth: [], sunfeather: [] };

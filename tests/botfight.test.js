@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 
 import { makeBotCharacter, createBots, recruitBot, updateBots } from '../src/world/bots.js';
 import { createWorld, loadMap, updateWorld } from '../src/world/world.js';
-import { joinParty, partyMembers, botSkills, updateParty } from '../src/world/party.js';
+import { joinParty, partyMembers, updateParty } from '../src/world/party.js';
 import { startRun, groupOf, addZone, dangerFor } from '../src/world/dungeon.js';
 import { chooseSkill, commandFor, evade, callout, placeInGroup, catchable, focusOf, shapeOf } from '../src/world/botfight.js';
 import { navOf } from '../src/world/nav.js';
@@ -36,23 +36,27 @@ function member(world, level, jobs) {
   return bot;
 }
 
-test('a party member fights with their real skills and finisher, at a human pace', () => {
+// (No job's skills are a party member's to play since the hotbar remakes, the Thief's last, 2026-12-05:
+// a stand-in skill and finisher in the shape their old ones had, party.js botSkills.)
+const STAND_SKILL = { id: 'standin', full: false, tune: 1, rank: 0, steps: [{ move: 'wrwhirl2', dur: 0.5, strikes: [{ at: 0.5, pct: 120, reach: 70, h: 60, targets: 4, around: true }] }] };
+const STAND_FIN = { id: 'standinfin', full: true, tune: 1, rank: 0, steps: [{ move: 'wrleap', dur: 0.8, strikes: [{ at: 0.6, pct: 250, reach: 80, h: 70, targets: 6 }] }] };
+
+test('a party member fights with their skills and finisher, at a human pace', () => {
   const rng = seeded(7);
-  const { world } = heroAt(rng, 40, ['moonmoth', 'eclipse']);
+  const { world } = heroAt(rng, 40, ['moonmoth']);
   loadMap(world, 'woods', 'start');
-  const bot = member(world, 38, ['moonmoth', 'eclipse']);
+  const bot = member(world, 38, ['moonmoth']);
   // (An average player: personalities vary how often one reaches for a skill.)
   bot.ai = { ...bot.ai, special: 0.15 };
-  // Their kit: the moves of their own skills and finisher.
   bot.stats = computeStats(bot.char);
-  const skills = botSkills(bot.char);
-  const skillMoves = new Set(skills.filter((s) => !s.full).flatMap((s) => s.steps.map((st) => st.move)));
-  const finMoves = new Set(skills.filter((s) => s.full).flatMap((s) => s.steps.map((st) => st.move)));
-  assert.ok(skillMoves.size && finMoves.size, 'an Eclipse has attack skills and a finisher');
+  const skillMoves = new Set(['wrwhirl2']);
+  const finMoves = new Set(['wrleap']);
   const starts = [];
   let last = null;
   for (let i = 0; i < 60 * 90; i++) {
     world.now += 1 / 60;
+    // (Their kit: the stand-ins, handed over as each fight starts.)
+    if (bot.fight && !bot.fight.skills.includes(STAND_FIN)) bot.fight.skills.push(STAND_SKILL, STAND_FIN);
     for (const m of world.mobs) m.hp = m.def.hp;
     if (bot.hp != null) bot.hp = bot.stats.maxHp;
     updateParty(world.bots, world, 1 / 60);
@@ -71,13 +75,13 @@ test('a party member fights with their real skills and finisher, at a human pace
 
 test('skills fit the fight: area skills on a pack, the finisher saved for a boss, the launcher then an air combo', () => {
   const rng = seeded(9);
-  const { world } = heroAt(rng, 40, ['moonmoth', 'eclipse']);
+  const { world } = heroAt(rng, 40, ['moonmoth']);
   loadMap(world, 'woods', 'start');
-  const bot = member(world, 38, ['moonmoth', 'eclipse']);
+  const bot = member(world, 38, ['moonmoth']);
   bot.stats = computeStats(bot.char);
   bot.ai = { special: 1, weapon: { ranged: false, reach: 42 } };
   bot.body = { x: 400, y: world.map.groundY, vx: 0, onGround: true, facing: 1 };
-  bot.fight = { skills: botSkills(bot.char), gauge: 0 };
+  bot.fight = { skills: [STAND_SKILL, STAND_FIN], gauge: 0 };
   const base = world.mobs[0];
   const one = { ...base, x: 430, y: world.map.groundY, hp: base.def.hp };
   const pack = [0, 20, 40, 60, 80].map((d) => ({ ...base, x: 430 + d, y: world.map.groundY, hp: base.def.hp }));

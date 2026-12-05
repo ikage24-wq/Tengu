@@ -160,8 +160,9 @@ function recruit(world, def, role) {
   // heals, a sturdy Warrior fills the seat.)
   // (The Warrior's and the Mage's paths are retired for now, 2026-12-04: healers come as Songbirds,
   // and those two jobs as themselves.)
-  // (And the Archer's, 2026-12-05: healers past 30 now come as Mages, who have Healing Wave.)
-  const jobs = role === 'tank' ? ['warrior'] : role === 'healer' ? (level >= 30 ? ['tidemage'] : ['warrior']) : level >= 30 ? pick([['warrior'], ['tidemage'], ['moonmoth', 'eclipse'], ['moonmoth', 'silkweaver'], ['sunfeather']], rng) : [pick(['warrior', 'tidemage', 'moonmoth', 'sunfeather'], rng)];
+  // (And the Archer's, 2026-12-05: healers past 30 now come as Mages, who have Healing Wave. And
+  // the Thief's, the same day: Thieves come as themselves.)
+  const jobs = role === 'tank' ? ['warrior'] : role === 'healer' ? (level >= 30 ? ['tidemage'] : ['warrior']) : level >= 30 ? pick([['warrior'], ['tidemage'], ['moonmoth'], ['moonmoth'], ['sunfeather']], rng) : [pick(['warrior', 'tidemage', 'moonmoth', 'sunfeather'], rng)];
   const bot = recruitBot(world.bots, world, { level, jobs, role, lo, hi });
   joinParty(world.bots, bot, world);
   const ranged = bot.ai.weapon.ranged;

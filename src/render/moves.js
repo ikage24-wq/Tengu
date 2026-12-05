@@ -27,6 +27,11 @@ import { GRAPPLE } from '../data/grapple.js';
 import { BALLOON } from '../data/balloon.js';
 import { RICOCHET } from '../data/ricochet.js';
 import { BACKFLIP } from '../data/backflip.js';
+import { PHANTOM, PHANTOM_DUR, PHANTOM_RUN, passAt } from '../data/phantom.js';
+import { FLASH } from '../data/flashstorm.js';
+import { TWIN as TWIN_BOOM } from '../data/twinboom.js';
+import { SDASH } from '../data/sdash.js';
+import { WDANCE, wdanceSpin } from '../data/whirldance.js';
 import { ROD } from '../data/rod.js';
 import { BLIZZ, blizzDur, blizzStop, blizzRock } from '../data/blizzard.js';
 import { TBLINK } from '../data/tblink.js';
@@ -6871,6 +6876,807 @@ export const MOVES = {
     };
   },
 
+  // ---------- The Thief's Z string (world/melee.js TF_STRING, 2026-12-05) ----------
+  // Shadow Clones: she stands her ground, a dagger from each hand every step, while shadows of her
+  // cut them from behind and above (drawn by render/scene.js from these same moves). The front dagger in the weapon hand (0 up, 90 forward); the second in a reverse
+  // grip in the back hand (`r.backArm` places the hand, `off` turns the blade on from how the hand
+  // holds it: render/hero.js offhandAngle). Light on her toes, bouncing into every cut.
+
+  // Cut (at 0.36, the back dagger at 0.64): she rises onto her toes with the front dagger cocked up
+  // over her shoulder, a narrow-eyed pout; it whips down across them as she drops into it, and the
+  // back hand hooks its dagger round after it; a grin, a bob, and she's ready again.
+  tfcut(p) {
+    const coil = keyed(p, [[0, 0], [0.24, 1, ease], [0.3, 1], [0.36, 0, cutE]]);
+    const hit = bump(p, 0.33, 0.52);
+    const hook = bump(p, 0.6, 0.8);
+    const bob = settle(p, 0.8);
+    return {
+      face: p < 0.32 ? { lid: 0.35, mouth: 'pout', brows: [[-0.3, 0.5], [-0.3, 0.5]] }
+        : p < 0.88 ? { lid: 0.15, mouth: 'grin', brows: [[0, 0.6], [0.2, 0.5]] } : undefined,
+      weapon: keyed(p, [[0, 62], [0.24, -20, ease], [0.3, -28], [0.36, 150, cutE], [0.44, 166, ease], [0.56, 128], [0.68, 104], [0.86, 70], [1, 62]]),
+      arm: keyed(p, [[0, 30], [0.24, 150, ease], [0.3, 156], [0.36, 72, cutE], [0.44, 54, ease], [0.56, 40], [0.68, 24], [0.86, 34], [1, 30]]), firm: true,
+      offTo: keyed(p, [[0, 380], [0.54, 375], [0.64, 458, cutE], [0.74, 466, ease], [0.86, 420], [1, 400]]),
+      offK: keyed(p, [[0, 0], [0.44, 0], [0.54, 1, ease], [0.8, 1], [1, 0]]),
+      lunge: keyed(p, [[0, 0], [0.24, -1.5, ease], [0.36, 4, cutE], [0.52, 3], [0.64, 6, cutE], [0.8, 3], [1, 0]]),
+      lift: q(1.6 * coil),
+      tilt: keyed(p, [[0, 0], [0.24, -0.06, ease], [0.36, 0.12, cutE], [0.5, 0.06], [0.64, 0.14, cutE], [0.78, 0.04], [0.9, -0.01], [1, 0]]),
+      squash: -0.05 * coil + 0.07 * hit + 0.05 * hook - 0.02 * bump(p, 0.82, 0.95),
+      rig: (r) => {
+        r.backArm = [q(keyed(p, [[0, 0], [0.24, -3, ease], [0.44, -3], [0.54, -4, ease], [0.64, 7, cutE], [0.74, 6], [1, 0]])), q(keyed(p, [[0, 0], [0.24, -1], [0.44, -2], [0.54, -6, ease], [0.64, -2, cutE], [0.74, -1], [1, 0]]))];
+        danceLegs(r, [coil, [2, -1, 4], [-2.8, -1.4, -14]], [Math.max(hit, hook), [3.6, 0, 8], [-4, 0, -12]]);
+        r.squat = q(1.6 * hit + 1.4 * hook + 0.6 * bob);
+        tails(r, keyed(p, [[0, 0], [0.26, 1.5], [0.38, -2.5, cutE], [0.52, 1], [0.66, -2], [0.8, 1], [1, 0]]));
+        if (coil > 0.5) r.hairLift = 1;
+        r.hx = q(-0.7 * hit - 0.5 * hook + 0.4 * coil);
+        r.hairWave = hit > 0.3 || hook > 0.3 ? 1 : 0;
+        r.cape = Math.round(keyed(p, [[0, 0], [0.26, 2], [0.38, -4], [0.52, 1], [0.66, -3], [0.82, 1], [1, 0]]));
+      },
+    };
+  },
+
+  // Rise (at 0.36, the back dagger at 0.64): she dips low with the front dagger down by her knee,
+  // springs up with it in a rising cut, eyes wide; the back fist cocks and stabs down-forward in a
+  // reverse-grip punch, a wink with it, and she bounces back up.
+  tfrise(p) {
+    const dip = keyed(p, [[0, 0], [0.24, 1, ease], [0.3, 1], [0.38, 0, cutE]]);
+    const up = bump(p, 0.34, 0.56);
+    const stab = bump(p, 0.6, 0.8);
+    const bob = settle(p, 0.8);
+    return {
+      face: p < 0.32 ? { lid: 0.3, mouth: 'o', brows: [[-0.2, 0.6], [-0.2, 0.6]] }
+        : p < 0.58 ? { lid: 0, mouth: 'o', brows: [[0.3, 0.7], [0.3, 0.7]] }
+          : p < 0.88 ? { closed: [false, true], mouth: 'cat', brows: [[0.2, 0.4], [0.1, 0.6]] } : undefined,
+      weapon: keyed(p, [[0, 62], [0.24, 158, ease], [0.3, 164], [0.38, 8, cutE], [0.48, -18, ease], [0.6, 20], [0.74, 46], [0.88, 66], [1, 62]]),
+      arm: keyed(p, [[0, 30], [0.24, 14, ease], [0.3, 12], [0.38, 140, cutE], [0.48, 152, ease], [0.6, 96], [0.74, 46], [0.88, 28], [1, 30]]), firm: true,
+      offTo: keyed(p, [[0, 350], [0.56, 345], [0.66, 446, cutE], [0.78, 452, ease], [0.88, 420], [1, 400]]),
+      offK: keyed(p, [[0, 0], [0.46, 0], [0.56, 1, ease], [0.82, 1], [1, 0]]),
+      lunge: keyed(p, [[0, 0], [0.24, 1, ease], [0.38, 4, cutE], [0.56, 3], [0.66, 6, cutE], [0.82, 2], [1, 0]]),
+      lift: q(2.6 * up),
+      tilt: keyed(p, [[0, 0], [0.24, 0.12, ease], [0.38, -0.08, cutE], [0.52, -0.04], [0.66, 0.12, cutE], [0.8, 0.03], [1, 0]]),
+      squash: 0.08 * dip - 0.07 * up + 0.05 * stab + 0.02 * bob,
+      rig: (r) => {
+        r.backArm = [q(keyed(p, [[0, 0], [0.24, -2, ease], [0.46, -3], [0.56, -4, ease], [0.66, 8, cutE], [0.78, 7], [1, 0]])), q(keyed(p, [[0, 0], [0.24, 1], [0.46, -2], [0.56, -6, ease], [0.66, -3, cutE], [0.78, -2], [1, 0]]))];
+        danceLegs(r, [dip, [3.4, 0, 8], [-3.6, 0, -12]], [up, [2, -1.4, 6], [-2.6, -1.8, -16]], [stab, [3.6, 0, 8], [-4, 0, -12]]);
+        r.squat = q(3 * dip + 1.2 * stab + 0.6 * bob);
+        tails(r, keyed(p, [[0, 0], [0.24, -2], [0.38, 2.5, cutE], [0.52, 1], [0.66, -2], [0.82, 1], [1, 0]]));
+        if (up > 0.4) r.hairLift = -1;
+        else if (dip > 0.5) r.hairLift = 1;
+        r.hx = q(-0.7 * up - 0.5 * stab + 0.4 * dip);
+        r.hairWave = up > 0.3 ? 2 : stab > 0.3 ? 1 : 0;
+        r.cape = Math.round(keyed(p, [[0, 0], [0.24, 3], [0.38, -4], [0.56, 0], [0.66, -3], [0.84, 1], [1, 0]]));
+      },
+    };
+  },
+
+  // Flurry (cuts at 0.2, 0.38, 0.56 and 0.74, hand after hand): four quick cuts, down, back hand
+  // across, up, back hand across again, a little skip forward into each, her tails flicking side to
+  // side, a determined pout all through and a grin as the last lands.
+  tfflurry(p) {
+    const beats = [0.2, 0.38, 0.56, 0.74];
+    const hit = Math.max(...beats.map((b) => bump(p, b - 0.02, b + 0.12)));
+    const skip = Math.max(...beats.map((b) => bump(p, b - 0.1, b)));
+    const bob = settle(p, 0.84);
+    return {
+      face: p < 0.72 ? { lid: 0.3, mouth: 'pout', brows: [[-0.3, 0.5], [-0.3, 0.5]] }
+        : p < 0.92 ? { lid: 0.1, mouth: 'grin', brows: [[0.1, 0.6], [0.1, 0.6]] } : undefined,
+      weapon: keyed(p, [[0, 62], [0.12, -10, ease], [0.2, 150, cutE], [0.3, 160], [0.38, 150], [0.48, 158], [0.56, 6, cutE], [0.66, -6], [0.76, 20], [0.9, 58], [1, 62]]),
+      arm: keyed(p, [[0, 30], [0.12, 146, ease], [0.2, 70, cutE], [0.3, 56], [0.38, 46], [0.48, 40], [0.56, 140, cutE], [0.66, 148], [0.76, 100], [0.9, 36], [1, 30]]), firm: true,
+      offTo: keyed(p, [[0, 370], [0.3, 370], [0.38, 462, cutE], [0.46, 466, ease], [0.64, 385, ease], [0.74, 458, cutE], [0.84, 462, ease], [1, 420]]),
+      offK: keyed(p, [[0, 0], [0.18, 0], [0.3, 1, ease], [0.88, 1], [1, 0]]),
+      lunge: keyed(p, [[0, 0], [0.2, 3, cutE], [0.3, 2], [0.38, 5, cutE], [0.48, 3], [0.56, 5, cutE], [0.66, 3], [0.74, 6, cutE], [0.88, 2], [1, 0]]),
+      lift: q(1.4 * skip),
+      tilt: keyed(p, [[0, 0], [0.12, -0.04], [0.2, 0.1, cutE], [0.3, 0.04], [0.38, 0.12, cutE], [0.48, 0.02], [0.56, -0.04, cutE], [0.66, 0.02], [0.74, 0.13, cutE], [0.88, 0.02], [1, 0]]),
+      squash: 0.06 * hit - 0.04 * skip + 0.02 * bob,
+      rig: (r) => {
+        r.backArm = [q(keyed(p, [[0, 0], [0.3, -4, ease], [0.38, 7, cutE], [0.46, 6], [0.64, -4, ease], [0.74, 8, cutE], [0.84, 7], [1, 0]])), q(keyed(p, [[0, 0], [0.3, -6, ease], [0.38, -1, cutE], [0.46, 0], [0.64, -6, ease], [0.74, -3, cutE], [0.84, -2], [1, 0]]))];
+        danceLegs(r, [skip, [2, -1.2, 6], [-2.6, -1.6, -14]], [hit, [3.4, 0, 8], [-3.8, 0, -12]]);
+        r.squat = q(1.4 * hit + 0.6 * bob);
+        tails(r, keyed(p, [[0, 0], [0.2, -2.5, cutE], [0.38, 2.5, cutE], [0.56, -2.5, cutE], [0.74, 2.5, cutE], [0.88, -1], [1, 0]]));
+        if (skip > 0.5) r.hairLift = 1;
+        r.hx = q(-0.6 * hit + 0.3 * skip);
+        r.hairWave = hit > 0.3 ? 1 : 0;
+        r.cape = Math.round(keyed(p, [[0, 0], [0.2, -3], [0.38, 2], [0.56, -3], [0.74, 2], [0.9, -1], [1, 0]]));
+      },
+    };
+  },
+
+  // Call (the finisher; three shadows cut at 0.52, 0.56 and 0.6: world/melee.js TF_STRING): she
+  // crosses both daggers before her chest, sinks into a little crouch with her eyes shut tight
+  // (calling them), then flings both blades out wide like opening wings as the shadows strike, up on
+  // her toes with a big grin and a wink, holds it a beat with a little bounce, and settles.
+  tfcall(p) {
+    const cross = keyed(p, [[0, 0], [0.2, 1, ease], [0.46, 1], [0.54, 0, cutE]]);
+    const fling = keyed(p, [[0, 0], [0.46, 0], [0.54, 1, cutE], [0.8, 1], [1, 0]]);
+    const shiver = Math.sin(seg(p, 0.2, 0.46) * Math.PI * 6) * bump(p, 0.2, 0.46);
+    const bob = settle(p, 0.78);
+    return {
+      face: p < 0.2 ? { lid: 0.3, mouth: 'pout', brows: [[-0.2, 0.5], [-0.2, 0.5]] }
+        : p < 0.5 ? { closed: [true, true], mouth: 'pout', brows: [[-0.4, 0.6], [-0.4, 0.6]] }
+          : p < 0.92 ? { closed: [false, true], mouth: 'grin', brows: [[0.3, 0.5], [0.2, 0.6]] } : undefined,
+      weapon: keyed(p, [[0, 62], [0.2, 330, ease], [0.46, 334], [0.54, 40, cutE], [0.66, 30, ease], [0.8, 36], [1, 62]]),
+      arm: keyed(p, [[0, 30], [0.2, 64, ease], [0.46, 66], [0.54, 128, cutE], [0.66, 136, ease], [0.8, 130], [1, 30]]), firm: true,
+      offTo: keyed(p, [[0, 380], [0.2, 420], [0.46, 424], [0.54, 330, cutE], [0.66, 320, ease], [0.8, 326], [1, 320]]),
+      offK: keyed(p, [[0, 0], [0.2, 1, ease], [0.8, 1], [1, 0]]),
+      lunge: keyed(p, [[0, 0], [0.2, -1, ease], [0.46, -1.5], [0.54, 1.5, cutE], [0.7, 0.5], [1, 0]]),
+      lift: q(2.4 * bump(p, 0.5, 0.72) + 0.6 * shiver),
+      tilt: keyed(p, [[0, 0], [0.2, 0.1, ease], [0.46, 0.12], [0.54, -0.1, cutE], [0.66, -0.06], [0.8, -0.02], [1, 0]]),
+      squash: 0.09 * cross - 0.07 * bump(p, 0.5, 0.68) + 0.04 * bump(p, 0.7, 0.84) + 0.02 * bob,
+      rig: (r) => {
+        // (Her back hand across her chest, the dagger crossed over the front one; then flung out back.)
+        r.backArm = [q(5 * cross - 4 * fling), q(-6 * cross - 5 * fling)];
+        danceLegs(r, [cross, [2.8, 0, 6], [-3, 0, -10]], [bump(p, 0.5, 0.72), [2.4, -1.4, 6], [-2.8, -1.8, -16]], [bump(p, 0.72, 0.92), [3, 0, 6], [-3.2, 0, -10]]);
+        r.squat = q(2.8 * cross + 1 * bump(p, 0.72, 0.9) + 0.6 * bob);
+        tails(r, keyed(p, [[0, 0], [0.2, 1.5], [0.46, 1], [0.54, -3, cutE], [0.66, 2], [0.8, -1], [1, 0]]));
+        if (bump(p, 0.5, 0.7) > 0.5) r.hairLift = -1;
+        else if (cross > 0.6) r.hairLift = 1;
+        r.hx = q(0.5 * cross - 0.8 * fling * (1 - seg(p, 0.7, 1)));
+        r.hairWave = bump(p, 0.5, 0.72) > 0.3 ? 2 : 0;
+        r.cape = Math.round(keyed(p, [[0, 0], [0.2, 2], [0.46, 2], [0.54, -5, cutE], [0.7, 2], [0.86, -1], [1, 0]]));
+      },
+    };
+  },
+
+  // ---------- The Thief's command moves (world/melee.js TF_COMMANDS, 2026-12-05) ----------
+
+  // Rising twin cut (up + attack; the front dagger at 0.3 as she springs, the back one at 0.5): she
+  // dips low with both daggers down by her knees, a pout; springs up as the front one sweeps up
+  // through them, eyes wide, and the back one follows it up a beat later, carrying her on up; she
+  // tucks in the air with a grin as the blades come home.
+  tfup(p) {
+    const dip = keyed(p, [[0, 0], [0.2, 1, ease], [0.26, 1], [0.32, 0, cutE]]);
+    const up = keyed(p, [[0, 0], [0.26, 0], [0.34, 1, cutE], [0.7, 1], [0.9, 0, ease]]);
+    const hit = bump(p, 0.28, 0.46);
+    const hook = bump(p, 0.48, 0.66);
+    return {
+      face: p < 0.28 ? { lid: 0.35, mouth: 'pout', brows: [[-0.3, 0.5], [-0.3, 0.5]] }
+        : p < 0.6 ? { lid: 0, mouth: 'o', brows: [[0.3, 0.7], [0.3, 0.7]] }
+          : p < 0.92 ? { lid: 0.1, mouth: 'grin', brows: [[0.2, 0.5], [0.1, 0.6]] } : undefined,
+      weapon: keyed(p, [[0, 62], [0.2, 156, ease], [0.26, 162], [0.32, 0, cutE], [0.42, -16, ease], [0.56, 6], [0.76, 40], [1, 62]]),
+      arm: keyed(p, [[0, 30], [0.2, 18, ease], [0.26, 14], [0.32, 150, cutE], [0.42, 162, ease], [0.56, 138], [0.76, 70], [1, 30]]), firm: true,
+      offTo: keyed(p, [[0, 380], [0.18, 470, ease], [0.42, 476], [0.52, 376, cutE], [0.62, 362, ease], [0.8, 380], [1, 390]]),
+      offK: keyed(p, [[0, 0], [0.16, 1, ease], [0.8, 1], [1, 0]]),
+      lunge: keyed(p, [[0, 0], [0.2, 1, ease], [0.32, 3, cutE], [0.6, 2], [1, 0]]),
+      lift: q(1.6 * hook),
+      tilt: keyed(p, [[0, 0], [0.2, 0.12, ease], [0.32, -0.1, cutE], [0.52, -0.06], [0.6, -0.12, cutE], [0.8, -0.02], [1, 0]]),
+      squash: 0.08 * dip - 0.08 * hit - 0.05 * hook,
+      rig: (r) => {
+        r.backArm = [q(keyed(p, [[0, 0], [0.2, 3, ease], [0.42, 3], [0.52, 3, cutE], [0.62, 2], [1, 0]])), q(keyed(p, [[0, 0], [0.2, 2, ease], [0.42, 1], [0.52, -6, cutE], [0.62, -7], [0.82, -2], [1, 0]]))];
+        if (up > 0.5) airKick(r, Math.max(hit, hook));
+        else danceLegs(r, [dip, [3.4, 0, 8], [-3.6, 0, -12]]);
+        r.squat = q(3 * dip);
+        tails(r, keyed(p, [[0, 0], [0.2, -2], [0.34, 2.5, cutE], [0.52, 1], [0.62, 2.5, cutE], [0.82, 0], [1, 0]]));
+        if (up > 0.4) r.hairLift = -1;
+        else if (dip > 0.5) r.hairLift = 1;
+        r.hx = q(0.4 * dip - 0.8 * hit - 0.6 * hook);
+        r.hairWave = up > 0.4 ? 2 : 0;
+        r.cape = Math.round(keyed(p, [[0, 0], [0.2, 3], [0.34, -4], [0.6, -3], [0.84, 1], [1, 0]]));
+      },
+    };
+  },
+
+  // Air cuts (in the air, hanging; the front dagger at 0.34, the back one at 0.6). A: the front one
+  // cocked up over her shoulder whips down across them, and the back one swings up under it, an X;
+  // her legs kicking out with each. B: the other way round, the front one up from below and the back
+  // one hooked down over it.
+  tfaira(p) {
+    const k = Math.max(bump(p, 0.3, 0.5), bump(p, 0.56, 0.76));
+    return {
+      face: p < 0.3 ? { lid: 0.35, mouth: 'pout', brows: [[-0.3, 0.5], [-0.3, 0.5]] } : p < 0.9 ? { lid: 0.1, mouth: 'grin', brows: [[0.1, 0.6], [0.1, 0.6]] } : undefined,
+      weapon: keyed(p, [[0, 62], [0.22, -24, ease], [0.34, 156, cutE], [0.46, 164, ease], [0.7, 120], [1, 62]]),
+      arm: keyed(p, [[0, 30], [0.22, 152, ease], [0.34, 60, cutE], [0.46, 46, ease], [0.7, 40], [1, 30]]), firm: true,
+      offTo: keyed(p, [[0, 380], [0.3, 380], [0.46, 500, ease], [0.6, 384, cutE], [0.72, 372, ease], [1, 380]]),
+      offK: keyed(p, [[0, 0], [0.2, 1, ease], [0.8, 1], [1, 0]]),
+      lunge: keyed(p, [[0, 0], [0.34, 3, cutE], [0.5, 2], [0.6, 4, cutE], [0.8, 2], [1, 0]]),
+      tilt: keyed(p, [[0, 0], [0.22, -0.08, ease], [0.34, 0.14, cutE], [0.48, 0.06], [0.6, -0.08, cutE], [0.78, -0.02], [1, 0]]),
+      squash: 0.05 * k,
+      rig: (r) => {
+        r.backArm = [q(keyed(p, [[0, 0], [0.3, 1], [0.46, 4, ease], [0.6, 3, cutE], [0.74, 2], [1, 0]])), q(keyed(p, [[0, 0], [0.3, 0], [0.46, 1, ease], [0.6, -7, cutE], [0.74, -6], [1, 0]]))];
+        airKick(r, k);
+        tails(r, keyed(p, [[0, 0], [0.22, 1.5], [0.34, -2.5, cutE], [0.48, 1], [0.6, 2.5, cutE], [0.8, 0], [1, 0]]));
+        r.hairLift = -1;
+        r.hx = q(-0.7 * k);
+        r.hairWave = k > 0.3 ? 2 : 1;
+        r.cape = Math.round(keyed(p, [[0, 0], [0.22, 2], [0.36, -3], [0.6, 2], [0.8, -1], [1, 0]]));
+      },
+    };
+  },
+  tfairb(p) {
+    const k = Math.max(bump(p, 0.3, 0.5), bump(p, 0.56, 0.76));
+    return {
+      face: p < 0.3 ? { lid: 0.3, mouth: 'o', brows: [[-0.2, 0.6], [-0.2, 0.6]] } : p < 0.9 ? { closed: [false, true], mouth: 'cat', brows: [[0.2, 0.4], [0.1, 0.6]] } : undefined,
+      weapon: keyed(p, [[0, 62], [0.22, 156, ease], [0.34, 0, cutE], [0.46, -18, ease], [0.7, 24], [1, 62]]),
+      arm: keyed(p, [[0, 30], [0.22, 18, ease], [0.34, 148, cutE], [0.46, 160, ease], [0.7, 90], [1, 30]]), firm: true,
+      offTo: keyed(p, [[0, 380], [0.3, 360], [0.46, 345, ease], [0.6, 462, cutE], [0.72, 466, ease], [0.9, 420], [1, 400]]),
+      offK: keyed(p, [[0, 0], [0.2, 1, ease], [0.8, 1], [1, 0]]),
+      lunge: keyed(p, [[0, 0], [0.34, 3, cutE], [0.5, 2], [0.6, 4, cutE], [0.8, 2], [1, 0]]),
+      tilt: keyed(p, [[0, 0], [0.22, 0.1, ease], [0.34, -0.1, cutE], [0.48, -0.04], [0.6, 0.12, cutE], [0.78, 0.02], [1, 0]]),
+      squash: 0.05 * k,
+      rig: (r) => {
+        r.backArm = [q(keyed(p, [[0, 0], [0.3, -2], [0.46, -4, ease], [0.6, 7, cutE], [0.74, 6], [1, 0]])), q(keyed(p, [[0, 0], [0.3, -2], [0.46, -6, ease], [0.6, -2, cutE], [0.74, -1], [1, 0]]))];
+        airKick(r, k);
+        tails(r, keyed(p, [[0, 0], [0.22, -1.5], [0.34, 2.5, cutE], [0.48, 0], [0.6, -2.5, cutE], [0.8, 0], [1, 0]]));
+        r.hairLift = -1;
+        r.hx = q(-0.7 * k);
+        r.hairWave = k > 0.3 ? 2 : 1;
+        r.cape = Math.round(keyed(p, [[0, 0], [0.22, -2], [0.36, 3], [0.6, -3], [0.8, 1], [1, 0]]));
+      },
+    };
+  },
+
+  // Dive (the air finisher; she turns over into it at 0.26, world/melee.js `diveAt`). (The fluid
+  // pass, 2026-12-05: every beat its wind-up, overshoot and settle.) Hanging, she tucks up tight
+  // with both daggers raised back over her head, eyes squeezed shut, a little shiver of effort and a
+  // bob up; then snaps over forward past the dive's angle and rocks back onto it, both blades thrust
+  // out ahead (overshooting and settling), legs whipping out behind, a fierce grin, tails and hair
+  // streaming up behind her a beat late. (Held till she lands: `tfland`.)
+  tfdive(p) {
+    const coil = keyed(p, [[0, 0], [0.16, 1, ease], [0.26, 1], [0.32, 0, cutE]]);
+    const go = keyed(p, [[0, 0], [0.26, 0], [0.33, 1, cutE], [1, 1]]);
+    const shiver = Math.sin(seg(p, 0.08, 0.26) * Math.PI * 5) * bump(p, 0.08, 0.26);
+    const wob = Math.sin(seg(p, 0.4, 1) * Math.PI * 4) * go * (1 - seg(p, 0.4, 1)) ;
+    const lag = keyed(p, [[0, 0], [0.3, 0], [0.42, 1, ease], [1, 1]]);
+    return {
+      face: p < 0.08 ? { lid: 0.3, mouth: 'o', brows: [[0.2, 0.6], [0.2, 0.6]] }
+        : p < 0.27 ? { closed: [true, true], mouth: 'pout', brows: [[-0.4, 0.6], [-0.4, 0.6]] }
+          : p < 0.36 ? { lid: 0, mouth: 'o', brows: [[0.3, 0.7], [0.3, 0.7]] } : { lid: 0.3, mouth: 'grin', brows: [[-0.3, 0.5], [-0.3, 0.5]] },
+      weapon: keyed(p, [[0, 62], [0.12, -26, ease], [0.2, -44, ease], [0.26, -40], [0.33, 140, cutE], [0.42, 118, ease], [0.52, 128, ease], [0.66, 122, ease], [1, 124]]) + 3 * shiver,
+      arm: keyed(p, [[0, 30], [0.12, 160, ease], [0.2, 172, ease], [0.26, 170], [0.33, 96, cutE], [0.42, 108, ease], [0.52, 100, ease], [0.66, 103, ease], [1, 102]]), firm: true,
+      offTo: keyed(p, [[0, 380], [0.12, 346, ease], [0.2, 330, ease], [0.26, 334], [0.34, 472, cutE], [0.44, 452, ease], [0.56, 462, ease], [1, 460]]),
+      offK: keyed(p, [[0, 0], [0.12, 1, ease], [1, 1]]),
+      lunge: keyed(p, [[0, 0], [0.2, -1, ease], [0.26, -1.4], [0.33, 4, cutE], [0.44, 2.6, ease], [1, 3]]),
+      lift: q(keyed(p, [[0, 0], [0.18, 2.2, ease], [0.26, 1.6], [0.34, 0, ease], [1, 0]]) + 0.4 * shiver),
+      tilt: keyed(p, [[0, 0], [0.18, -0.14, ease], [0.26, -0.12], [0.34, 0.56, cutE], [0.44, 0.38, ease], [0.56, 0.45, ease], [1, 0.42]]) + 0.03 * wob,
+      squash: keyed(p, [[0, 0], [0.18, 0.09, ease], [0.26, 0.08], [0.33, -0.1, cutE], [0.46, -0.04, ease], [1, -0.05]]),
+      rig: (r) => {
+        r.backArm = [q(-4 * coil + 7 * go), q(-6 * coil - 1 * go)];
+        tuck(r);
+        if (go > 0.3) {
+          const k = keyed(p, [[0, 0], [0.3, 0], [0.38, 1.15, cutE], [0.5, 0.95, ease], [1, 1]]);
+          r.frontLeg = [q(lerp(2.6, -0.6, k)), q(lerp(-5, -2.4, k)), Math.round(lerp(10, -26, k))];
+          r.backLeg = [q(lerp(-1.6, -3, k)), q(lerp(-2.6, -1.2, k)), Math.round(lerp(-10, -44, k))];
+        }
+        tails(r, q(-1.5 * coil + 3 * lag + 1 * wob));
+        r.hairLift = lag > 0.3 ? 1 : coil > 0.4 ? -1 : 0;
+        r.hairWave = lag > 0.5 ? 2 : 0;
+        r.hx = q(-0.8 * lag);
+        r.cape = Math.round(-2 * coil + 5 * lag);
+      },
+    };
+  },
+  // The dive's landing, past them. (The fluid pass.) Thumped down into a deep squash that springs
+  // up past standing and settles into a low crouch, the daggers flung out wide like wings past where
+  // they stop and back; eyes squeezed shut, then a cat smile, a wink, and up with a grin and a
+  // little bob as the blades come home; tails flop forward on the thump and swing back.
+  tfland(p) {
+    const thump = keyed(p, [[0, 1], [0.08, 1.2, ease], [0.2, -0.25, ease], [0.32, 0.35, ease], [0.44, 0.2, ease], [0.6, 0.25], [0.8, 0, ease], [1, 0]]);
+    const home = keyed(p, [[0, 0], [0.6, 0], [0.82, 1, ease], [1, 1]]);
+    const bob = settle(p, 0.8);
+    return {
+      face: p < 0.2 ? { closed: [true, true], mouth: 'grit', brows: [[-0.3, 0.6], [-0.3, 0.6]] }
+        : p < 0.55 ? { closed: [true, true], mouth: 'cat', brows: [[0.2, 0.5], [0.2, 0.5]] }
+          : p < 0.9 ? { closed: [false, true], mouth: 'grin', brows: [[0.3, 0.5], [0.2, 0.6]] } : undefined,
+      weapon: keyed(p, [[0, 124], [0.08, 132, ease], [0.2, 98, ease], [0.32, 114, ease], [0.46, 108, ease], [0.62, 110], [0.8, 54, ease], [0.9, 66, ease], [1, 62]]),
+      arm: keyed(p, [[0, 100], [0.08, 84, ease], [0.2, 64, ease], [0.32, 72, ease], [0.46, 68, ease], [0.62, 68], [0.8, 26, ease], [0.9, 33, ease], [1, 30]]), firm: true,
+      offTo: keyed(p, [[0, 460], [0.2, 482, ease], [0.34, 466, ease], [1, 466]]),
+      offK: keyed(p, [[0, 1], [0.62, 1], [0.84, 0, ease], [1, 0]]),
+      tilt: keyed(p, [[0, 0.3], [0.08, 0.22, ease], [0.2, 0.06, ease], [0.34, 0.14, ease], [0.5, 0.1], [0.66, 0.1], [0.82, -0.03, ease], [0.92, 0.01], [1, 0]]),
+      lunge: q(2 * (1 - home)),
+      lift: q(1.6 * Math.max(0, -thump)),
+      squash: 0.1 * thump - 0.03 * bob,
+      rig: (r) => {
+        const crouch = Math.max(0, thump) * (1 - home);
+        r.squat = q(3.6 * crouch + 0.5 * bob);
+        danceLegs(r, [Math.max(0.35, crouch) * (1 - home), [4.4, 0, 12], [-5.4, 0, -36]]);
+        r.backArm = [q(-5 * (1 - home)), q(1 * (1 - home))];
+        tails(r, q(keyed(p, [[0, 2], [0.1, -3, ease], [0.26, 2, ease], [0.42, -1, ease], [0.6, 0.5, ease], [0.84, -1, ease], [1, 0]])));
+        r.hairLift = p < 0.14 ? 1 : 0;
+        r.cape = Math.round(keyed(p, [[0, 4], [0.1, -3, ease], [0.26, 3, ease], [0.42, -1, ease], [0.7, 1], [1, 0]]));
+      },
+    };
+  },
+
+  // Dash-through (out of a run; the cuts open on what she passed at 0.66, behind her). (The fluid
+  // pass, 2026-12-05.) A flick of a crouch, squashed, and she springs off stretched and zips through
+  // them in two low bounds, leaning hard, both blades swept back like wings (the run's after-images
+  // are stills of this, world/melee.js `streak`); skids to a stop past them, squashed and rocking
+  // back, the front dagger twirled once over the top back to her guard, overshooting and settling;
+  // a beat, eyes shut with a cat smile; as the cuts open behind her a little shrug of a hop, then a
+  // wink and a grin and a bob. Tails and hair stream back through the zip and swing on after.
+  tfdash(p) {
+    const crouch = keyed(p, [[0, 0], [0.06, 1, ease], [0.3, 1], [0.44, 0, ease]]);
+    const coil = bump(p, 0, 0.1);
+    const bounds = bump(p, 0.07, 0.19) + bump(p, 0.18, 0.3);
+    const skid = keyed(p, [[0, 0], [0.28, 0], [0.34, 1, ease], [0.42, 0.7, ease], [0.5, 0, ease], [1, 0]]);
+    const pop = keyed(p, [[0, 0], [0.62, 0], [0.68, 1, ease], [0.78, -0.3, ease], [0.88, 0.1, ease], [1, 0]]);
+    const bob = settle(p, 0.86);
+    const lag = keyed(p, [[0, 0], [0.1, 1, ease], [0.34, 1], [0.48, -0.8, ease], [0.6, 0.4, ease], [0.7, -0.3, ease], [0.82, 0.1, ease], [1, 0]]);
+    return {
+      face: p < 0.06 ? { lid: 0.4, mouth: 'pout', brows: [[-0.3, 0.5], [-0.3, 0.5]] }
+        : p < 0.3 ? { lid: 0.3, mouth: 'grit', brows: [[-0.4, 0.5], [-0.4, 0.5]] }
+          : p < 0.44 ? { lid: 0, mouth: 'o', brows: [[0.3, 0.7], [0.3, 0.7]] }
+            : p < 0.7 ? { closed: [true, true], mouth: 'cat', brows: [[0.2, 0.5], [0.2, 0.5]] }
+              : p < 0.94 ? { closed: [false, true], mouth: 'grin', brows: [[0.3, 0.5], [0.2, 0.6]] } : undefined,
+      weapon: keyed(p, [[0, 62], [0.04, 80, ease], [0.08, -96, cutE], [0.18, -112, ease], [0.3, -104], [0.38, -90, ease], [0.46, -40, ease], [0.56, 74, cutE], [0.62, 56, ease], [0.68, 64, ease], [0.76, 58, ease], [1, 62]]),
+      arm: keyed(p, [[0, 30], [0.04, 36, ease], [0.08, -16, cutE], [0.18, -6, ease], [0.3, -10], [0.38, -2, ease], [0.46, 70, ease], [0.56, 52, cutE], [0.62, 38, ease], [0.68, 44, ease], [0.76, 34, ease], [1, 30]]), firm: true,
+      lunge: keyed(p, [[0, 0], [0.06, -1, ease], [0.1, 3, cutE], [0.3, 3], [0.36, -1.6, ease], [0.46, 0.6, ease], [0.56, 0], [1, 0]]),
+      lift: q(2.4 * bounds + 1.6 * Math.max(0, pop)),
+      tilt: keyed(p, [[0, 0], [0.06, 0.1, ease], [0.1, 0.36, cutE], [0.18, 0.26, ease], [0.24, 0.32, ease], [0.3, 0.28], [0.36, -0.14, ease], [0.46, 0.05, ease], [0.56, -0.02, ease], [0.66, 0], [0.72, -0.05, ease], [0.84, 0.02, ease], [1, 0]]),
+      squash: 0.1 * coil - 0.06 * bump(p, 0.07, 0.13) + 0.09 * skid - 0.05 * Math.max(0, pop) + 0.03 * Math.max(0, -pop) + 0.02 * bob,
+      rig: (r) => {
+        r.backArm = [q(keyed(p, [[0, 0], [0.08, -5, cutE], [0.3, -5], [0.44, -2, ease], [0.58, 0, ease], [1, 0]])), q(keyed(p, [[0, 0], [0.08, 0], [0.36, -1, ease], [0.5, 0, ease], [1, 0]]))];
+        // (Zipping along, her feet barely touch: legs scissoring back off the floor till the skid.)
+        if (p > 0.02 && p < 0.3) {
+          r.air = true;
+          const k = Math.min(1, bounds);
+          r.frontLeg = [q(lerp(3, 3.8, k)), q(lerp(-2.4, -1.2, k)), Math.round(lerp(12, 24, k))];
+          r.backLeg = [q(lerp(-4, -5, k)), q(lerp(-2.6, -2, k)), Math.round(lerp(-40, -58, k))];
+        } else danceLegs(r, [crouch, [4.4, 0, 12], [-5, 0, -30]], [skid, [4.6, 0, 6], [-3.8, 0, -8]]);
+        r.squat = q(2 * crouch * (1 - seg(p, 0.02, 0.3)) + 1.8 * skid + 0.6 * Math.max(0, -pop) + 0.4 * bob);
+        tails(r, q(2.6 * lag));
+        r.hairLift = lag > 0.4 ? 1 : lag < -0.4 ? -1 : 0;
+        r.hairWave = p > 0.08 && p < 0.34 ? 2 : 0;
+        r.hx = q(-0.8 * Math.max(0, lag) + 0.4 * skid);
+        r.cape = Math.round(4 * lag);
+      },
+    };
+  },
+
+  // ---------- The Thief's hotbar skills (2026-12-05) ----------
+
+  // Phantom Rush (world/phantom.js, data/phantom.js; the move's clock is the skill's, PHANTOM).
+  // (Remade 2026-12-05, the player: "looks very stiff": it held one pose and flipped round in a
+  // frame.) A coil with a narrow-eyed pout; then each pass is a low bound through them, pushed off
+  // with a stretch: the front dagger cocked up over her shoulder whips down across them mid-bound and
+  // the back one hooks round after it; hair, tails and cape streaming and lagging. At each end she
+  // lands in a squashed skid and pirouettes round in a little hop, really turning (her side, her back,
+  // then her other side; the world turns her as the next pass starts), the tails whipping round.
+  // Past them at the last: a skid that overshoots and springs back, both blades flung out wide, eyes
+  // shut with a cat smile, then a wink and a grin as they come home on a bob.
+  tfphantom(p) {
+    const D = PHANTOM_DUR;
+    const P = PHANTOM;
+    const c = P.crouch / D;
+    const r = PHANTOM_RUN / D;
+    const pass = P.pass / D;
+    const turnF = P.turn / D;
+    const starts = Array.from({ length: P.passes }, (_, i) => passAt(i) / D);
+    // Each channel keyed through every pass and turn, so it flows on unbroken. (Take 3, 2026-12-05,
+    // the player: "phantom rush pose looks stupid": she ran with the front dagger held up over her
+    // head like a torch. Now a ninja's run: low, both blades swept back behind her like wings, the
+    // front one whipped out ahead in one flat cut as she passes through them and swept back again
+    // as she spins round.)
+    const wK = [[0, 62], [c * 0.5, 80, ease], [c, -104, ease]];
+    const aK = [[0, 30], [c * 0.5, 40, ease], [c, -12, ease]];
+    const bxK = [[0, 0], [c, -5, ease]];
+    const byK = [[0, 0], [c, 0, ease]];
+    for (const [n, a] of starts.entries()) {
+      const hit = a + pass * 0.45;
+      const end = a + pass;
+      // (Every beat its wind-up, its overshoot and its settle: swept back tighter, whipped out flat
+      // past level, and back onto it.)
+      const cock = a + pass * 0.28;
+      const over = hit + pass * 0.18;
+      wK.push([a, -104], [cock, -116, ease], [hit, 96, cutE], [over, 114, ease], [end, 100, ease]);
+      aK.push([a, -12], [cock, -18, ease], [hit, 84, cutE], [over, 94, ease], [end, 82, ease]);
+      bxK.push([a, -5], [cock, -6, ease], [hit, -4, cutE], [end, -5, ease]);
+      byK.push([a, 0], [cock, 0], [hit, 1, cutE], [end, 0, ease]);
+      if (n < P.passes - 1) {
+        // (Round at the end: the cut's follow-through as she skids, then swept back for the next.)
+        wK.push([end + turnF * 0.3, 108, ease], [end + turnF * 0.85, -100, ease]);
+        aK.push([end + turnF * 0.3, 88, ease], [end + turnF * 0.85, -10, ease]);
+      }
+    }
+    // The finish: up out of the skid with a flick of the front blade down and out, held a beat, then
+    // home with a dip.
+    wK.push([r + 0.08, 112, ease], [r + 0.16, 132, ease], [r + 0.24, 124, ease], [r + 0.34, 126], [0.82, 54, ease], [0.91, 66, ease], [1, 62]);
+    aK.push([r + 0.08, 70, ease], [r + 0.16, 46, ease], [r + 0.24, 52, ease], [r + 0.34, 50], [0.82, 26, ease], [0.91, 33, ease], [1, 30]);
+    bxK.push([r + 0.12, -3, ease], [0.82, 0, ease], [1, 0]);
+    byK.push([r + 0.12, 0, ease], [1, 0]);
+    const oK = [[0, 380], [1, 380]];
+    const offK = 0;
+    // Where she is in it.
+    const coil = bump(p, 0, c * 1.5);
+    const bound = Math.max(0, ...starts.map((a) => bump(p, a, a + pass)));
+    const push = Math.max(0, ...starts.map((a) => bump(p, a - 0.01, a + pass * 0.35)));
+    const cutNow = Math.max(0, ...starts.map((a) => bump(p, a + pass * 0.3, a + pass * 0.75)));
+    const turns = starts.slice(0, -1).map((a) => seg(p, a + pass, a + pass + turnF));
+    const turnU = turns.find((u) => u > 0 && u < 1) ?? 0;
+    const skidT = Math.max(0, ...starts.slice(0, -1).map((a) => bump(p, a + pass - 0.01, a + pass + turnF * 0.7)));
+    const hopT = Math.max(0, ...starts.slice(0, -1).map((a) => bump(p, a + pass + turnF * 0.2, a + pass + turnF + 0.01)));
+    const running = p > c * 0.5 && p < r;
+    const u = Math.max(0, p - r);
+    const spring = p > r ? Math.exp(-9 * u) * Math.sin(u * 30) : 0;
+    const skid = bump(p, r - 0.02, r + 0.16);
+    const bob = settle(p, r + 0.3);
+    // The pirouette: her side, then her back, then her other side (the world turns her after).
+    const view = turnU > 0.3 && turnU < 0.62 ? 'back' : turnU >= 0.62 ? 'other' : 'ahead';
+    return {
+      face: p < c ? { lid: 0.4, mouth: 'pout', brows: [[-0.3, 0.5], [-0.3, 0.5]] }
+        : view !== 'ahead' || skidT > 0.5 ? { lid: 0, mouth: 'o', brows: [[0.3, 0.7], [0.3, 0.7]] }
+          : p < r ? { lid: 0.3, mouth: cutNow > 0.4 ? 'grit' : 'grin', brows: [[-0.3, 0.5], [-0.3, 0.5]] }
+            : p < r + 0.3 ? { closed: [true, true], mouth: 'cat', brows: [[0.2, 0.5], [0.2, 0.5]] }
+              : p < 0.95 ? { closed: [false, true], mouth: 'grin', brows: [[0.3, 0.5], [0.2, 0.6]] } : undefined,
+      weapon: keyed(p, wK) + 6 * spring, arm: keyed(p, aK) - 4 * spring, firm: true,
+      offTo: keyed(p, oK), offK,
+      turn: view === 'other' ? -1 : 1,
+      back: view === 'back',
+      lift: q(4.5 * bound + 3 * hopT),
+      lunge: q(2.5 * bound - 1.5 * skidT - 1 * skid + 1.5 * spring),
+      tilt: 0.34 * bound * (1 - 0.3 * cutNow) + 0.1 * cutNow - 0.16 * skidT - 0.1 * skid + 0.07 * coil + 0.05 * spring,
+      squash: 0.07 * coil - 0.07 * push + 0.05 * cutNow + 0.1 * skidT + 0.07 * skid - 0.03 * bob,
+      rig: (rg) => {
+        if (view === 'back') {
+          rg.view = 'back';
+          rg.spin = { hand: [q(21.5), q(29)], free: [q(9.5), q(29)] };
+        }
+        rg.backArm = [q(keyed(p, bxK)), q(keyed(p, byK))];
+        if (running) {
+          // (Bounding: the legs scissor through each bound, tucked on each little hop round.)
+          rg.air = true;
+          const k = bound;
+          rg.frontLeg = [q(lerp(2.6, 3.8, k)), q(lerp(-5, -1.4, k)), Math.round(lerp(10, 24, k))];
+          rg.backLeg = [q(lerp(-1.6, -4.8, k)), q(lerp(-2.6, -2.4, k)), Math.round(lerp(-10, -56, k))];
+        } else danceLegs(rg, [coil, [3.4, 0, 8], [-3.6, 0, -12]], [Math.max(skid, Math.min(1, u * 20) * (1 - seg(p, r + 0.2, r + 0.4))), [4.6, 0, 8], [-4, 0, -10]]);
+        rg.squat = q(2.6 * coil + 1.8 * skid + 0.5 * bob);
+        // Hair, tails and cape stream back through each bound, whip round with each turn, and
+        // swing on after the stop.
+        const whip = Math.sin(turnU * Math.PI);
+        const lag = Math.max(0, ...starts.map((a) => bump(p, a + 0.025, a + pass + 0.035)));
+        tails(rg, q(2.8 * lag - 3 * whip - 2 * skid + 2.4 * spring));
+        rg.hairLift = bound > 0.4 || hopT > 0.4 ? -1 : skid > 0.4 ? 1 : 0;
+        rg.hairWave = running ? 2 : 0;
+        rg.hx = q(-0.9 * bound + 0.6 * skid);
+        rg.cape = Math.round(5 * lag - 4 * whip - 3 * skid + 3 * spring);
+      },
+    };
+  },
+
+  // Flash Storm (world/flashstorm.js, data/flashstorm.js; the move's clock is the skill's, FLASH).
+  // Built in the fluid style from the first draft (every beat its wind-up, overshoot and settle).
+  // A start ("o!"), then she sinks into a crouch crossing both daggers at her chest, overshooting
+  // and settling, eyes squeezed shut, shivering with it; a little spring up, stretched, and she is
+  // gone in her smoke (hidden while the storm plays). She is back in the middle of them in a low,
+  // wide crouch, squashed by the landing and springing back, the front blade out ahead, the back
+  // one out behind, head bowed, eyes shut with a little smile; then, slowly, breathing, she rises
+  // a touch and slides the front blade in and down to her side; click: a tiny snap, every cut
+  // bursts behind her, and she pops up out of it with a wink and a grin, a bob as the blades come home.
+  tfstorm(p) {
+    const D = FLASH.dur;
+    const g = FLASH.gather / D;
+    const v = FLASH.vanish / D;
+    const ap = FLASH.appear / D;
+    const ck = FLASH.click / D;
+    const shiver = Math.sin(seg(p, g * 0.5, v) * Math.PI * 7) * bump(p, g * 0.5, v);
+    const crouch = keyed(p, [[0, 0], [g * 0.4, -0.2, ease], [g, 1, ease], [g + 0.01, 1], [v - 0.008, -0.4, cutE], [v, -0.4]]);
+    const low = keyed(p, [[0, 0], [ap, 0], [ap + 0.015, 1.3, cutE], [ap + 0.05, 0.85, ease], [ap + 0.09, 1, ease], [ck - 0.02, 0.8, soft], [ck, 0.82], [ck + 0.04, 0.4, ease], [0.92, 0, ease], [1, 0]]);
+    const breathe = Math.sin(seg(p, ap + 0.09, ck) * Math.PI * 2) * bump(p, ap + 0.09, ck);
+    const snap = bump(p, ck - 0.005, ck + 0.04);
+    const bob = settle(p, 0.9);
+    const gone = p >= v && p < ap;
+    return {
+      face: p < g * 0.4 ? { lid: 0, mouth: 'o', brows: [[0.3, 0.7], [0.3, 0.7]] }
+        : p < v ? { closed: [true, true], mouth: 'pout', brows: [[-0.4, 0.6], [-0.4, 0.6]] }
+          : p < ck ? { closed: [true, true], mouth: 'cat', brows: [[-0.1, 0.4], [-0.1, 0.4]] }
+            : p < 0.97 ? { closed: [false, true], mouth: 'grin', brows: [[0.3, 0.5], [0.2, 0.6]] } : undefined,
+      weapon: keyed(p, [[0, 62], [g * 0.4, 80, ease], [g * 0.8, 340, cutE], [g, 330, ease], [v - 0.01, 332], [v, 112], [ap, 112], [ap + 0.015, 118, cutE], [ap + 0.05, 108, ease], [ap + 0.09, 112, ease], [ck - 0.01, 150, soft], [ck + 0.012, 160, cutE], [ck + 0.04, 150, ease], [0.92, 54, ease], [0.96, 66, ease], [1, 62]]) + 2 * shiver,
+      arm: keyed(p, [[0, 30], [g * 0.4, 38, ease], [g * 0.8, 68, cutE], [g, 64, ease], [v - 0.01, 66], [v, 72], [ap, 72], [ap + 0.015, 76, cutE], [ap + 0.05, 68, ease], [ap + 0.09, 72, ease], [ck - 0.01, 24, soft], [ck + 0.012, 18, cutE], [ck + 0.04, 24, ease], [0.92, 26, ease], [0.96, 33, ease], [1, 30]]), firm: true,
+      offTo: keyed(p, [[0, 380], [g * 0.8, 426, cutE], [g, 420, ease], [1, 420]]),
+      offK: keyed(p, [[0, 0], [g * 0.4, 0], [g * 0.8, 1, cutE], [v - 0.01, 1], [v, 0], [1, 0]]),
+      lunge: q(-1 * Math.max(0, crouch) + 1.5 * low),
+      lift: q(3 * Math.max(0, -crouch) + 1.4 * Math.max(0, snap) * 0 + 1.2 * bump(p, ck + 0.02, ck + 0.1)),
+      tilt: 0.1 * Math.max(0, crouch) + 0.16 * low - 0.03 * breathe - 0.04 * bump(p, ck + 0.02, ck + 0.12),
+      squash: 0.09 * crouch + 0.1 * Math.max(0, low - 1) * 3 + 0.03 * low + 0.05 * snap - 0.04 * bump(p, ck + 0.02, ck + 0.1) + 0.02 * bob,
+      rig: (r) => {
+        r.backArm = [q(5 * Math.max(0, crouch) * (p < v ? 1 : 0) - 6 * Math.min(1, low)), q(-6 * Math.max(0, crouch) * (p < v ? 1 : 0) + 1 * Math.min(1, low))];
+        if (crouch < -0.1 || gone) {
+          r.air = true;
+          r.frontLeg = [2.4, -2, 8];
+          r.backLeg = [-1.8, -1.6, -14];
+        } else danceLegs(r, [Math.max(0, crouch), [3, 0, 6], [-3.2, 0, -10]], [Math.min(1, low), [4.8, 0, 10], [-5.2, 0, -30]]);
+        r.squat = q(2.8 * Math.max(0, crouch) + 3.2 * Math.min(1.2, low) + 0.4 * breathe + 0.4 * bob);
+        tails(r, q(keyed(p, [[0, 0], [g, 1.5, ease], [v, -2.5, cutE], [ap, -2.5], [ap + 0.03, 2.5, ease], [ap + 0.1, -1, ease], [ck, 0.5, soft], [ck + 0.05, -2, ease], [0.92, 1, ease], [1, 0]]) + 0.5 * breathe));
+        r.hairLift = crouch < -0.1 ? -1 : p >= ap && p < ap + 0.04 ? 1 : 0;
+        r.hairWave = p > ap && p < ck ? 1 : 0;
+        r.hx = q(0.6 * low - 0.4 * bump(p, ck + 0.02, ck + 0.12));
+        r.cape = Math.round(keyed(p, [[0, 0], [g, 2, ease], [v, -3, cutE], [ap, -3], [ap + 0.03, 4, ease], [ap + 0.1, 1, ease], [ck, 1], [ck + 0.05, -3, ease], [0.92, 1, ease], [1, 0]]));
+      },
+    };
+  },
+
+  // Twin Boomerang (2026-12-05, the player's pick; world/twinboom.js, its clock data/twinboom.js).
+  // A little hitch forward, then she rocks back on her back foot with the front dagger cocked up over
+  // her shoulder and the back one down low behind her, tongue out, one eye shut, aiming; whips both
+  // through at once, overhand and underhand, with a yell, stepping into it, and lets go (from here
+  // they're drawn flying, render/thief-fx.js, and her hands are empty); follows through low with both
+  // hands flung out after them, hair and tails whipping past, then bounces up onto her toes to
+  // watch them go, grinning.
+  tfboom(p, dur = TWIN_BOOM.dur) {
+    const T = TWIN_BOOM;
+    const k = (t) => t / dur;
+    const coil = soft(seg(p, k(0.05), k(T.coil))) * (1 - soft(seg(p, k(T.coil), k(T.release))));
+    const thru = bump(p, k(T.release - 0.02), k(T.release + 0.18));
+    const toes = bump(p, k(T.release + 0.14), 1);
+    const bob = settle(p, k(T.release + 0.26));
+    const gone = p >= k(T.release) ? 1 : 0;
+    return {
+      face: p < k(0.05) ? { mouth: 'o', brows: [[0.2, 0.5], [0.2, 0.5]] }
+        : p < k(T.coil + 0.02) ? { closed: [false, true], mouth: 'tongue', brows: [[-0.3, 0.6], [0.2, 0.3]] }
+          : p < k(T.release + 0.08) ? { closed: [true, true], mouth: 'yell', brows: [[-0.1, 0.8], [-0.1, 0.8]] }
+            : p < k(T.release + 0.16) ? { mouth: 'o', brows: [[0.3, -0.3], [0.3, -0.3]] } : { lid: 0.1, mouth: 'grin', brows: [[0.2, 0.5], [0.2, 0.5]] },
+      weapon: keyed(p, [[0, 62], [k(0.05), 76, ease], [k(T.coil), -112, ease], [k(T.coil + 0.02), -118], [k(T.release), 96, cutE], [k(T.release + 0.1), 122, ease], [k(T.release + 0.2), 104, soft], [1, 62, soft]]),
+      arm: keyed(p, [[0, 30], [k(0.05), 24, ease], [k(T.coil), 154, ease], [k(T.coil + 0.02), 158], [k(T.release), 98, cutE], [k(T.release + 0.1), 74, ease], [k(T.release + 0.2), 82, soft], [k(T.release + 0.3), 52, soft], [1, 30, soft]]),
+      thrown: gone, offThrown: gone,
+      offTo: keyed(p, [[0, 380], [k(T.coil), 300, ease], [k(T.release), 450, cutE], [1, 450]]),
+      offK: keyed(p, [[0, 0], [k(0.05), 0.4, ease], [k(T.coil), 1, ease], [1, 1]]),
+      lift: q(3 * toes),
+      lunge: q(1 * bump(p, 0, k(0.08)) - 2.5 * coil + 4 * thru - 1 * bob),
+      // (Rocked right back on her heels, then thrown forward into it, then up and back a touch.)
+      tilt: 0.03 * bump(p, 0, k(0.08)) - 0.15 * coil + 0.2 * thru - 0.05 * toes,
+      squash: -0.03 * bump(p, 0, k(0.08)) + 0.07 * coil - 0.04 * thru + 0.06 * bump(p, k(T.release + 0.1), k(T.release + 0.2)) - 0.05 * toes + 0.025 * bob,
+      trail: false,
+      rig: (r) => {
+        r.squat = q(1.6 * coil + 1.4 * thru + 0.6 * bob);
+        // (Weight on the back foot winding up; a big step in with the throw; up on her toes after.)
+        danceLegs(r, [coil, [2.6, 0, 10], [-3.6, 0, -14]], [thru, [4.6, 0, 16], [-3.4, 0, -12]], [toes, [2.2, -1.2, 6], [-2.4, -1.4, -12]]);
+        // (The back hand: down low behind her winding up, swung through underhand, flung out ahead.)
+        r.backArm = [q(-5 * coil + 7 * thru + 2 * toes), q(3 * coil - 4 * thru - 2 * toes)];
+        r.hx = q(-0.8 * coil + 1 * thru - 0.4 * toes);
+        tails(r, q(keyed(p, [[0, 0], [k(0.05), -1], [k(T.coil), 2.5, ease], [k(T.release), -3, cutE], [k(T.release + 0.14), 1.5, ease], [k(T.release + 0.24), -1, soft], [1, 0, soft]])));
+        r.hairLift = thru > 0.4 ? -1 : coil > 0.5 ? 1 : toes > 0.5 ? -1 : 0;
+        r.hairWave = thru > 0.3 ? 2 : coil > 0.4 ? 1 : 0;
+        r.cape = Math.round(keyed(p, [[0, 0], [k(T.coil), -2, ease], [k(T.release), 5, cutE], [k(T.release + 0.16), -1, ease], [1, 0, soft]]));
+      },
+    };
+  },
+  // The catch: both daggers whirl in crossing at her chest; she snatches them out of the air with
+  // both hands flung out (jolted back a step), twirls both round on a little hop, the front one over
+  // and the back one under, lands with them crossed at her chest with a wink, then flicks them home.
+  tfcatch(p, dur = TWIN_BOOM.catchDur) {
+    const snatch = 1 - soft(seg(p, 0, 0.14));
+    const hop = bump(p, 0.1, 0.6);
+    const land = bump(p, 0.56, 0.78);
+    const cross = soft(seg(p, 0.56, 0.66)) * (1 - soft(seg(p, 0.8, 0.92)));
+    const bob = settle(p, 0.86);
+    return {
+      face: p < 0.14 ? { mouth: 'o', brows: [[0.3, -0.2], [0.3, -0.2]] } : p < 0.56 ? { mouth: 'grin', closed: [true, true] } : p < 0.9 ? { mouth: 'cat', closed: [false, true], brows: [[0.2, 0.3], [0.3, -0.2]] } : undefined,
+      // (A whirl and a half over the top into the cross, then on home: blends take the short way round.)
+      weapon: keyed(p, [[0, 98], [0.1, 108, ease], [0.58, 690, ease], [0.64, 682, ease], [0.82, 690, soft], [0.94, 776, ease], [1, 782, soft]]),
+      arm: keyed(p, [[0, 92], [0.1, 100, ease], [0.34, 128, ease], [0.58, 68, ease], [0.64, 64, ease], [0.82, 66], [0.94, 26, ease], [1, 30, soft]]),
+      offTo: keyed(p, [[0, 460], [0.1, 470, ease], [0.58, 66, ease], [0.64, 74, ease], [0.82, 66, soft], [1, 20, ease]]),
+      offK: keyed(p, [[0, 1], [0.82, 1], [1, 0, ease]]),
+      lift: q(6 * hop),
+      lunge: q(-2 * snatch + 1 * hop - 1 * land),
+      tilt: -0.08 * snatch + 0.05 * hop + 0.04 * land - 0.03 * cross,
+      squash: 0.08 * snatch - 0.05 * hop + 0.09 * land + 0.025 * bob,
+      trail: false,
+      rig: (r) => {
+        r.squat = q(1.4 * snatch + 1.8 * land + 0.6 * bob);
+        danceLegs(r, [hop, [2.4, -2.2, 12], [-2, -1.6, -10]]);
+        if (hop > 0.5) r.air = true;
+        r.backArm = [q(6 * snatch - 2 * hop + 3 * cross), q(-3 * snatch - 3 * hop - 2 * cross)];
+        r.hx = q(-1 * snatch + 0.5 * hop - 0.6 * land);
+        tails(r, q(keyed(p, [[0, 0], [0.08, -2.5, ease], [0.34, 2, ease], [0.6, -2, ease], [0.76, 1.2, soft], [1, 0, soft]])));
+        r.hairLift = hop > 0.3 ? -1 : land > 0.4 ? 1 : 0;
+        r.hairWave = hop > 0.2 ? 1 : 0;
+        r.cape = Math.round(keyed(p, [[0, 0], [0.08, -3, ease], [0.34, 3, ease], [0.62, -2, ease], [1, 0, soft]]));
+      },
+    };
+  },
+
+  // Shadow Dash (2026-12-05, the player's pick; world/sdash.js, its clock data/sdash.js): three
+  // endings, picked by where the dash takes her, all off the same start: a flick of a crouch with a
+  // narrow-eyed pout, then a ninja's zip, low and leaning, both blades swept back like wings, legs
+  // tucked, hair, tails and cape streaming, her head lagging behind.
+  // Along the floor: she brakes into a wide skid, sliding on, both blades flung out ahead on the
+  // brake, head and tails whipping forward, springs back off it with her tongue out, and settles.
+  tfsdash(p, dur = SDASH.dur) {
+    const g = SDASH.go / dur;
+    const z = (SDASH.go + SDASH.zip) / dur;
+    const coil = bump(p, 0, g * 1.4);
+    const zipT = soft(seg(p, g * 0.6, g)) * (1 - soft(seg(p, z - 0.02, z + 0.05)));
+    const skid = bump(p, z - 0.03, z + 0.32);
+    const u = Math.max(0, p - z);
+    const spring = p > z ? Math.exp(-8 * u) * Math.sin(u * 26) : 0;
+    const bob = settle(p, 0.8);
+    return {
+      face: p < g ? { lid: 0.45, mouth: 'pout', brows: [[-0.3, 0.5], [-0.3, 0.5]] }
+        : p < z ? { lid: 0.3, mouth: 'grin', brows: [[-0.3, 0.5], [-0.3, 0.5]] }
+          : p < z + 0.26 ? { closed: [false, true], mouth: 'tongue', brows: [[0.2, 0.4], [0.3, 0.2]] }
+            : p < 0.94 ? { lid: 0.1, mouth: 'grin', brows: [[0.2, 0.5], [0.2, 0.5]] } : undefined,
+      weapon: keyed(p, [[0, 62], [g * 0.5, 78, ease], [g, -96, ease], [(g + z) / 2, -112, ease], [z, -104], [z + 0.07, 110, cutE], [z + 0.17, 126, ease], [z + 0.28, 112, soft], [0.84, 58, ease], [0.93, 67, ease], [1, 62]]),
+      arm: keyed(p, [[0, 30], [g * 0.5, 22, ease], [g, -8, ease], [(g + z) / 2, -16, ease], [z, -12], [z + 0.07, 76, cutE], [z + 0.17, 58, ease], [z + 0.28, 63, soft], [0.84, 26, ease], [0.93, 33, ease], [1, 30]]), firm: true,
+      offTo: 380, offK: 0,
+      lift: q(3 * zipT),
+      lunge: q(-1 * coil + 2 * zipT - 2 * skid + 1.4 * spring),
+      tilt: -0.05 * coil + 0.32 * zipT - 0.18 * skid + 0.05 * spring,
+      squash: 0.08 * coil - 0.05 * zipT + 0.08 * bump(p, z, z + 0.12) + 0.025 * bob,
+      trail: false,
+      rig: (r) => {
+        if (zipT > 0.5) {
+          r.air = true;
+          r.frontLeg = [2.6, -3, 14];
+          r.backLeg = [-3, -1.6, -22];
+        } else danceLegs(r, [coil, [2, 0, 6], [-2.6, 0, -8]], [skid, [5, 0, 14], [-4.6, 0, -26]]);
+        r.squat = q(2 * coil + 2.6 * skid + 0.5 * bob);
+        r.backArm = [q(-5 * zipT + 3 * skid), q(-2 * skid)];
+        r.hx = q(-1 * zipT + 1 * skid - 0.5 * spring);
+        tails(r, q(keyed(p, [[0, 0], [g, 1.5, ease], [g + 0.05, -3, cutE], [z, -3], [z + 0.07, 3, ease], [z + 0.17, -1.5, ease], [z + 0.3, 0.8, soft], [1, 0, soft]])));
+        r.hairWave = zipT > 0.3 ? 2 : skid > 0.3 ? 1 : 0;
+        r.hairLift = zipT > 0.5 ? -1 : skid > 0.5 ? 1 : 0;
+        r.cape = Math.round(keyed(p, [[0, 0], [g, 2, ease], [g + 0.05, -4, cutE], [z, -4], [z + 0.07, 4, ease], [z + 0.2, -1, ease], [1, 0, soft]]));
+      },
+    };
+  },
+  // Ending out in the air: off the end of the zip she tucks into a quick front flip, then opens out
+  // with both blades flung wide and her legs dangling, a delighted grin, and drifts down.
+  tfsdashair(p, dur = SDASH.dur) {
+    const g = SDASH.go / dur;
+    const z = (SDASH.go + SDASH.zip) / dur;
+    const coil = bump(p, 0, g * 1.4);
+    const zipT = soft(seg(p, g * 0.6, g)) * (1 - soft(seg(p, z - 0.02, z + 0.04)));
+    const flip = ease(seg(p, z - 0.02, z + 0.3));
+    const tucked = bump(p, z - 0.04, z + 0.3);
+    const open = soft(seg(p, z + 0.24, z + 0.36));
+    const bob = settle(p, z + 0.34);
+    return {
+      face: p < g ? { lid: 0.45, mouth: 'pout', brows: [[-0.3, 0.5], [-0.3, 0.5]] }
+        : p < z ? { lid: 0.3, mouth: 'grin', brows: [[-0.3, 0.5], [-0.3, 0.5]] }
+          : p < z + 0.3 ? { closed: [true, true], mouth: 'cat', brows: [[0.2, 0.5], [0.2, 0.5]] }
+            : { mouth: 'grin', brows: [[0.4, 0.6], [0.4, 0.6]] },
+      weapon: keyed(p, [[0, 62], [g * 0.5, 78, ease], [g, -96, ease], [(g + z) / 2, -112, ease], [z, -104], [z + 0.14, -150, ease], [z + 0.3, 132, ease], [z + 0.38, 120, soft], [1, 116, soft]]),
+      arm: keyed(p, [[0, 30], [g * 0.5, 22, ease], [g, -8, ease], [(g + z) / 2, -16, ease], [z, -12], [z + 0.14, 40, ease], [z + 0.3, 112, ease], [z + 0.38, 102, soft], [1, 98, soft]]), firm: true,
+      offTo: keyed(p, [[0, 380], [z + 0.24, 380], [z + 0.34, 300, ease], [1, 306, soft]]),
+      offK: keyed(p, [[0, 0], [z + 0.22, 0], [z + 0.32, 1, ease], [1, 1]]),
+      air: tucked > 0.05 ? 1 : 0,
+      lift: q(3 * zipT),
+      lunge: q(-1 * coil + 2 * zipT),
+      tilt: -0.05 * coil + 0.28 * zipT * (1 - flip) + Math.PI * 2 * flip - 0.06 * open + 0.03 * bob,
+      squash: 0.08 * coil - 0.05 * zipT + 0.06 * tucked - 0.04 * bump(p, z + 0.28, z + 0.42) + 0.02 * bob,
+      trail: false,
+      rig: (r) => {
+        if (tucked > 0.3) tuck(r);
+        else if (p > g * 0.6) {
+          r.air = true;
+          r.frontLeg = open > 0.5 ? [1.6, -1, 6] : [2.6, -3, 14];
+          r.backLeg = open > 0.5 ? [-1.4, -0.6, -8] : [-3, -1.6, -22];
+        } else danceLegs(r, [coil, [2, 0, 6], [-2.6, 0, -8]]);
+        r.squat = q(2 * coil);
+        r.backArm = [q(-5 * zipT - 3 * open), q(-3 * open)];
+        r.hx = q(-1 * zipT + 0.6 * open);
+        tails(r, q(keyed(p, [[0, 0], [g, 1.5, ease], [g + 0.05, -3, cutE], [z, -3], [z + 0.15, 2.5, ease], [z + 0.3, -1.5, ease], [z + 0.42, 1, soft], [1, 0, soft]])));
+        r.hairWave = zipT > 0.3 || tucked > 0.3 ? 2 : 1;
+        r.hairLift = zipT > 0.5 ? -1 : open > 0.5 ? -1 : 0;
+        r.cape = Math.round(keyed(p, [[0, 0], [g, 2, ease], [g + 0.05, -4, cutE], [z, -4], [z + 0.15, 4, ease], [z + 0.32, -2, ease], [1, 1, soft]]));
+      },
+    };
+  },
+  // Coming down onto the floor: she dives, steep and tucked, both blades swept up behind her, and
+  // stomps down into a deep squashed crouch with both blades flung out wide, eyes shut, then bounces
+  // up out of it with a wink as the blades come home.
+  tfsdashdown(p, dur = SDASH.dur) {
+    const g = SDASH.go / dur;
+    const z = (SDASH.go + SDASH.zip) / dur;
+    const coil = bump(p, 0, g * 1.4);
+    const zipT = soft(seg(p, g * 0.6, g)) * (1 - soft(seg(p, z - 0.02, z + 0.02)));
+    const stomp = keyed(p, [[0, 0], [z - 0.01, 0], [z + 0.02, 1.3, cutE], [z + 0.08, 0.85, ease], [z + 0.14, 1, ease], [z + 0.3, 0.9], [z + 0.4, 0, ease], [1, 0]]);
+    const pop = bump(p, z + 0.34, z + 0.5);
+    const bob = settle(p, z + 0.46);
+    return {
+      face: p < g ? { lid: 0.45, mouth: 'pout', brows: [[-0.3, 0.5], [-0.3, 0.5]] }
+        : p < z ? { lid: 0.2, mouth: 'grit', brows: [[-0.3, 0.6], [-0.3, 0.6]] }
+          : p < z + 0.32 ? { closed: [true, true], mouth: 'cat', brows: [[-0.1, 0.4], [-0.1, 0.4]] }
+            : p < 0.95 ? { closed: [false, true], mouth: 'grin', brows: [[0.3, 0.5], [0.2, 0.6]] } : undefined,
+      weapon: keyed(p, [[0, 62], [g * 0.5, 78, ease], [g, -60, ease], [z - 0.02, -40], [z + 0.02, 150, cutE], [z + 0.08, 140, ease], [z + 0.3, 146], [z + 0.42, 54, ease], [z + 0.5, 68, ease], [1, 62, soft]]),
+      arm: keyed(p, [[0, 30], [g * 0.5, 22, ease], [g, -30, ease], [z - 0.02, -36], [z + 0.02, 34, cutE], [z + 0.08, 26, ease], [z + 0.3, 30], [z + 0.42, 24, ease], [z + 0.5, 34, ease], [1, 30, soft]]), firm: true,
+      offTo: keyed(p, [[0, 380], [z, 380], [z + 0.04, 300, cutE], [z + 0.3, 304], [1, 380, ease]]),
+      offK: keyed(p, [[0, 0], [z - 0.01, 0], [z + 0.03, 1, cutE], [z + 0.32, 1], [z + 0.44, 0, ease], [1, 0]]),
+      lift: q(3 * zipT + 3 * pop),
+      lunge: q(-1 * coil + 1.5 * zipT + 1 * stomp),
+      tilt: -0.05 * coil + 0.46 * zipT + 0.12 * Math.min(1, stomp) - 0.04 * pop,
+      squash: 0.08 * coil - 0.07 * zipT + 0.12 * Math.max(0, stomp - 1) * 3 + 0.04 * Math.min(1, stomp) - 0.05 * pop + 0.025 * bob,
+      trail: false,
+      rig: (r) => {
+        if (zipT > 0.5) tuck(r);
+        else if (pop > 0.5) {
+          r.air = true;
+          r.frontLeg = [2.2, -2, 8];
+          r.backLeg = [-2, -1.6, -10];
+        } else danceLegs(r, [coil, [2, 0, 6], [-2.6, 0, -8]], [Math.min(1, stomp), [5, 0, 12], [-5, 0, -26]]);
+        r.squat = q(2 * coil + 3.2 * Math.min(1.2, stomp) + 0.5 * bob);
+        r.backArm = [q(-4 * zipT - 5 * Math.min(1, stomp)), q(-2 * zipT + 1 * Math.min(1, stomp))];
+        r.hx = q(-0.8 * zipT + 0.8 * Math.min(1, stomp) - 0.5 * pop);
+        tails(r, q(keyed(p, [[0, 0], [g, 1.5, ease], [z - 0.02, -3, ease], [z + 0.03, 3, cutE], [z + 0.12, -1.5, ease], [z + 0.36, 0.5], [z + 0.46, -2, ease], [1, 0, soft]])));
+        r.hairWave = zipT > 0.3 ? 2 : stomp > 0.5 ? 1 : 0;
+        r.hairLift = zipT > 0.5 ? -1 : stomp > 0.9 ? 1 : pop > 0.5 ? -1 : 0;
+        r.cape = Math.round(keyed(p, [[0, 0], [g, 2, ease], [z - 0.02, -4, ease], [z + 0.03, 4, cutE], [z + 0.14, -1, ease], [z + 0.46, -2, ease], [1, 0, soft]]));
+      },
+    };
+  },
+
+  // Whirl Dance (2026-12-05, the player's pick, a hold: world/whirldance.js, its clock
+  // data/whirldance.js; remade the same day, the player: "she stands in place spinning so fast ...
+  // shes a bit blur'd", then "need it to be very fluid", then "she needs to spin on the ground").
+  // Her feet never leave the floor. A dip, knees bent and arms drawn in; a stretch up, both daggers
+  // swept up over her head, overshooting and settling; then she opens her arms and the spin winds
+  // up, her first turns seen turning (ahead, the other side, her back), into a blur flat out
+  // (render/whirl-blur.js smears her), feet planted close together, knees soft, hair, tails and
+  // cape flung out, eyes squeezed shut with a grin. Let go: she winds down like a top over a turn
+  // or so, arms drawing in, slowing to face ahead; then a stamp, both blades flung up as the ring
+  // of daggers bursts out, into an arabesque on her planted foot, leaning in, back leg up behind
+  // her, overshooting and settling, with a wink; then home on a bob. Held, it goes on
+  // (world/whirldance.js stretches `dur`).
+  tfwhirl(p, dur = 1.6) {
+    const W = WDANCE;
+    const e = p * dur;
+    const ts = dur - W.fin - W.end;
+    const stop = ts + W.fin;
+    const { a, v } = wdanceSpin(e, dur);
+    const sp = Math.min(1, v / W.speed);
+    const th = a * Math.PI * 2;
+    const cs = Math.cos(th);
+    // The rise, keyed in seconds: a dip, up on her toe, the overshoot, the settle.
+    const r = (t) => Math.min(1, t / dur);
+    const dip = bump(e, 0, W.rise * 0.45);
+    const toe = soft(seg(e, W.rise * 0.3, W.rise)) * (1 - soft(seg(e, stop - 0.04, stop + 0.04)));
+    const open = soft(seg(e, W.rise * 0.85, W.rise + W.ramp * 0.55));
+    const inK = soft(seg(e, ts, ts + W.fin * 0.7));
+    const turning = e >= W.rise * 0.95 && e < stop - 0.01;
+    const ph = ((a % 1) + 1) % 1;
+    const view = !turning ? 'ahead' : ph >= W.backFrom && ph < W.backTo ? 'back' : ph >= W.turnAt && ph < W.backFrom ? 'other' : 'ahead';
+    // The fling and the pose.
+    const fl = (t) => Math.min(1, (stop + t) / dur);
+    const leap = bump(e, stop - 0.04, stop + 0.16);
+    const arab = soft(seg(e, stop + 0.06, stop + 0.14)) * (1 - soft(seg(e, stop + 0.32, dur - 0.04)));
+    const bob = settle(p, fl(0.36));
+    const after = e >= stop - 0.06;
+    // Spinning: arms out wide (the front one out ahead, the back one out behind), drawn in as she
+    // winds down; flat out they lift a touch with the speed.
+    const wSpin = 92 - 26 * inK + 6 * sp;
+    const aSpin = 90 - 34 * inK + 8 * sp;
+    const riseW = keyed(e / dur, [[0, 62], [r(W.rise * 0.45), 84, ease], [r(W.rise * 0.85), -4, ease], [r(W.rise), 4, soft], [1, 4]]);
+    const riseA = keyed(e / dur, [[0, 30], [r(W.rise * 0.45), 18, ease], [r(W.rise * 0.85), 178, ease], [r(W.rise), 170, soft], [1, 170]]);
+    const weapon = after ? keyed(p, [[fl(-0.06), wSpin], [fl(-0.02), 168, ease], [fl(0.04), 8, cutE], [fl(0.1), -6, ease], [fl(0.18), 36, ease], [fl(0.26), 44, soft], [fl(0.34), 40, soft], [fl(0.44), 58, ease], [1, 62, soft]])
+      : lerp(riseW, wSpin, open);
+    const arm = after ? keyed(p, [[fl(-0.06), aSpin], [fl(-0.02), 22, ease], [fl(0.04), 164, cutE], [fl(0.1), 172, ease], [fl(0.18), 116, ease], [fl(0.26), 126, soft], [fl(0.34), 122, soft], [fl(0.44), 32, ease], [1, 30, soft]])
+      : lerp(riseA, aSpin, open);
+    const A = 9.4 - 2.4 * inK;
+    return {
+      face: view === 'back' ? undefined
+        : e < W.rise * 0.45 ? { lid: 0.3, mouth: 'pout', brows: [[-0.2, 0.5], [-0.2, 0.5]] }
+          : e < W.rise ? { closed: [true, true], mouth: 'cat', brows: [[0.2, 0.5], [0.2, 0.5]] }
+            : !after ? (sp > 0.6 ? { closed: [true, true], mouth: 'grin', brows: [[0.3, 0.5], [0.3, 0.5]] } : { lid: 0.15, mouth: 'grin', brows: [[0.3, 0.6], [0.3, 0.6]] })
+              : e < stop + 0.08 ? { mouth: 'o', brows: [[0.3, 0.7], [0.3, 0.7]] }
+                : e < dur - 0.06 ? { closed: [false, true], mouth: 'grin', brows: [[0.3, 0.5], [0.2, 0.6]] } : undefined,
+      weapon, arm, firm: true,
+      offTo: keyed(p, [[0, 380], [fl(-0.02), 380], [fl(0.04), 470, cutE], [fl(0.18), 300, ease], [fl(0.32), 300], [1, 380, ease]]),
+      offK: keyed(p, [[0, 0], [fl(-0.04), 0], [fl(0.02), 1, ease], [fl(0.36), 1], [fl(0.46), 0, ease], [1, 0]]),
+      turn: view === 'other' ? -1 : 1,
+      back: view === 'back',
+      lift: 0,
+      lunge: q(1.5 * arab - 0.6 * bob),
+      tilt: -0.03 * dip + 0.02 * Math.sin(th * 2) * sp - 0.04 * leap + 0.2 * arab + 0.02 * bob,
+      squash: 0.07 * dip - 0.05 * bump(e, W.rise * 0.4, W.rise * 1.1) + 0.03 * bump(e, W.rise * 0.95, W.rise * 1.3) + 0.05 * bump(e, stop - 0.08, stop - 0.02) + 0.06 * leap - 0.03 * bump(e, stop + 0.1, stop + 0.2) + 0.025 * bob,
+      trail: false,
+      rig: (rr) => {
+        if (view === 'back') {
+          rr.view = 'back';
+          rr.spin = { hand: [q(15.5 + cs * A), q(27)], free: [q(15.5 - cs * (A - 1)), q(27)] };
+        }
+        // (Planted: feet close together through the spin, so turning her round never shifts them;
+        // set wide for the stamp; the back leg up behind her in the arabesque, the front one down.)
+        if (arab > 0.05) danceLegs(rr, [arab, [0.6, 0, 2], [-4.4, -7, -70]]);
+        else danceLegs(rr, [dip, [1.6, 0, 4], [-1.8, 0, -4]], [toe, [0.5, 0, 3], [-0.5, 0, -3]], [leap, [2.6, 0, 8], [-2.6, 0, -10]]);
+        rr.squat = q(2.2 * dip + 0.8 * toe * sp + 1.2 * bump(e, stop - 0.08, stop - 0.01) + 1.6 * leap + 1 * bump(e, stop + 0.1, stop + 0.22) + 0.5 * bob);
+        rr.backArm = view === 'back' ? [0, 0] : [q(-2 * dip + (-7 * open * (1 - inK) + 2 * inK) * (after ? 0 : 1) - 7 * arab), q(1 * dip - 3 * open * (1 - inK) * (after ? 0 : 1) - 5 * arab)];
+        rr.hx = q(-0.6 * dip + 0.5 * bump(e, W.rise * 0.6, W.rise * 1.2) + 0.6 * arab);
+        tails(rr, q((2.6 + 0.6 * Math.sin(th * 2)) * sp + keyed(p, [[0, 0], [r(W.rise * 0.45), -1, ease], [r(W.rise), 1.2, ease], [r(W.rise + 0.1), 0, soft], [fl(-0.02), 0], [fl(0.04), -3, cutE], [fl(0.16), 2, ease], [fl(0.3), -1, soft], [1, 0, soft]])));
+        rr.hairWave = sp > 0.3 ? 2 : arab > 0.3 || open > 0.3 ? 1 : 0;
+        rr.hairLift = leap > 0.4 ? 1 : toe > 0.6 && open < 0.4 ? -1 : 0;
+        rr.cape = Math.round((4 + Math.sin(th * 2)) * sp + keyed(p, [[0, 0], [r(W.rise * 0.45), -1, ease], [r(W.rise), 2, ease], [fl(-0.02), 0], [fl(0.04), 4, cutE], [fl(0.18), -2, ease], [1, 0, soft]]));
+      },
+    };
+  },
+
   // ---------- The Archer's Z string (world/melee.js QV_STRING, 2026-12-05) ----------
   // Three snappy quick shots, each its own little act, then the power shot. The giant bow (1.4x,
   // render/hero.js BIG_BOW): 0 upright and aimed level, below 0 tipped back, the arm at 95 holding it
@@ -10634,7 +11440,8 @@ function contactTime(kind, p, hit, dur, f) {
 }
 const WR_LOOSE = ['wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak', 'wrthrust', 'wrwheel', 'wrtwinstab', 'wrbump', 'wrcleave', 'wrupper', 'wrsweep', 'wraircut', 'wrfair', 'wrbair', 'wrairup', 'wrplunge', 'wrplungeland', 'wrslide', 'wrland', 'wrrush', 'wrrising', 'wrgale', 'wrwave', 'wrcrash', 'wrhalo', 'wrpogo', 'wrhopcut', 'wrascend', 'wrfloorstab', 'wrlowx', 'wrkneeflick', 'wrquake', 'wrairback', 'wrmeteor', 'wrcrescent', 'wrbreaker', 'wrcomet', 'wrsteel', 'wrlunge', 'wrskylark', 'wrhook', 'wrhookair'];
 // (Not the Petal Flip, nor Crash Down's air roll: a whole turn, read by the looseness as a lurch.)
-const WR_CRISP = new Set([...WR_LOOSE, 'wrpetal']);
+// (And the Thief's quick cuts, 2026-12-05: smoothed, a 0.3 s cut was smeared over half its move.)
+const WR_CRISP = new Set(['tfwhirl', 'tfsdash', 'tfsdashair', 'tfsdashdown', 'tfboom', 'tfcatch', ...WR_LOOSE, 'wrpetal', 'tfcut', 'tfrise', 'tfflurry', 'tfcall', 'tfup', 'tfaira', 'tfairb', 'tfdive', 'tfland', 'tfdash', 'tfphantom', 'tfstorm']);
 const LOOSE = { lean: 1.6, step: 1.25, lift: 1.2, ago: 0.08 };
 const capAt = (v, m) => Math.max(-m, Math.min(m, v));
 for (const kind of WR_LOOSE) {
@@ -10723,7 +11530,7 @@ for (const kind of MG_FLOW) {
 // stretch and squash as it settles, and after the last blow rocks back a
 // touch past upright before standing. Their own coils, steps and lunges are as drawn. (Not the plunge
 // and the landings: no blow of their own to time it on; not Crash Down: its blow lands with her.)
-export const SQUASH_HAND = new Set(['qvbomb', 'qvrain', 'qvgrapple', 'qvballoon', 'qvricochet', 'qvbackflip', 'qvsnap', 'qvdip', 'qvhop', 'qvpower', 'qvbounce', 'qvairsnap', 'qvairflick', 'qvairsplit', 'qvvault', 'mgsummon', 'mggolf', 'mgrod', 'mgblizz', 'mgtblink', 'mghwave', 'mglob', 'mgfan', 'mgchain', 'mgroll', 'mggeyser', 'mgairfire', 'mgairice', 'mgairbolt', 'mgskid', 'wrwhirl2', 'wrbull', 'wrbullfling', 'wrbullbonk', 'wrsplit', 'wrshout', 'wrthrow', 'wrcatch', 'wrcatchbonk', 'wrleap', 'wrleapfall', 'wrleapland', 'wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak']);
+export const SQUASH_HAND = new Set(['tfwhirl', 'tfsdash', 'tfsdashair', 'tfsdashdown', 'tfboom', 'tfcatch', 'qvbomb', 'qvrain', 'qvgrapple', 'qvballoon', 'qvricochet', 'qvbackflip', 'qvsnap', 'qvdip', 'qvhop', 'qvpower', 'qvbounce', 'qvairsnap', 'qvairflick', 'qvairsplit', 'qvvault', 'mgsummon', 'mggolf', 'mgrod', 'mgblizz', 'mgtblink', 'mghwave', 'mglob', 'mgfan', 'mgchain', 'mgroll', 'mggeyser', 'mgairfire', 'mgairice', 'mgairbolt', 'mgskid', 'wrwhirl2', 'wrbull', 'wrbullfling', 'wrbullbonk', 'wrsplit', 'wrshout', 'wrthrow', 'wrcatch', 'wrcatchbonk', 'wrleap', 'wrleapfall', 'wrleapland', 'wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak', 'tfcut', 'tfrise', 'tfflurry', 'tfcall', 'tfup', 'tfaira', 'tfairb', 'tfdive', 'tfland', 'tfdash', 'tfphantom', 'tfstorm']);
 // (Squishier and bouncier 2026-12-04, the player: "i like the squish and bouncy animations and make
 // it extremely fluid": was coil -0.05, hit 0.075, mid 0.05, back -0.025, again 0.01, rock -0.035, and
 // one bounce less.)

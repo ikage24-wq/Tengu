@@ -190,26 +190,36 @@ const MG_STRING = [
 const TIDE_SHOT = { magic: true, burst: 'tmhit' };
 PATH_COMBOS.tidemage = MG_STRING;
 
-// The Moon Moth (docs/design/moon-moth.md): a dagger in each hand and a cloud of moths. Her own
-// string: a quick flick across the body, a pirouette with both daggers out cutting all round, and
-// both daggers crossed over her chest then thrown wide like wings opening, moths bursting off the
-// cut. Her pool: two stabs, one from each hand; a rising cut that flicks them up; a little flutter
-// up and a diving cross-cut. Every cut that lands leaves her mark (`mmhit`): wing dust and a moth.
-const moth = (st) => ({ school: 'moth', fx: 'mmhit', ...st });
-// (A stab from the off hand a beat after the front dagger's cut: no smear, her mark only.)
-const off = (st) => moth({ reach: 62, h: 50, knock: 25, ...st });
-// (Quick, with a hit from each dagger every step: the player's call, 2026-11-16, "kinda slow to
-// be a thief". The same damage as one slower hit, split between the two.)
-PATH_COMBOS.moonmoth = [
-  { move: 'mmflick', dur: 0.24, step: 8, strikes: [moth({ at: 0.45, pct: 48, reach: 64, h: 52, knock: 20, arc: [-110, 200], thick: 6 }), off({ at: 0.63, pct: 44, knock: 35 })] },
-  { move: 'mmspin', dur: 0.32, step: 10, strikes: [moth({ at: 0.34, pct: 50, reach: 64, h: 58, around: true, targets: 3, knock: 20, arc: [-120, 330], thick: 6 }), moth({ at: 0.66, pct: 54, reach: 64, h: 58, around: true, targets: 3, knock: 60, arc: [60, -330], thick: 6 })] },
-  { move: 'mmwings', dur: 0.44, step: 12, finisher: true, strikes: [moth({ at: 0.53, pct: 80, reach: 80, h: 70, targets: 3, knock: 60, arc: [-150, 300], thick: 10 }), moth({ at: 0.6, pct: 98, reach: 80, h: 70, targets: 3, knock: 220, launch: 120, burst: 'mmwings', burstAt: 0.3, burstDur: 0.6, big: true, stop: 0.08, shake: 2 })] },
+// The Thief's Z string, Shadow Clones (2026-12-05, the player's picks: "Speedy shadow", "Two big
+// daggers"; then, of the first string's dash through them, "she shouldnt move with the z string",
+// and "Shadow clones"): she stays where she stands, cutting with a dagger from each hand every step,
+// and each step a shadow of her pops out of a puff of smoke behind them (or over them) and cuts too,
+// so the cuts come from every side. A cut down and the back dagger after it; a rising cut and a
+// back-hand stab; a flurry of four; then the finisher: she crosses her daggers and flings them out
+// wide, and three shadows cut at once from behind, from above behind and from above in front. Every
+// cut of hers a soft shadow-violet ribbon along the blade that made it (`offhand`: the back hand's);
+// a shadow's blow is `clone` (world/melee.js callShadow, drawn in render/scene.js drawShadows).
+const TF = (st) => ({ fx: 'tfhit', ...st });
+// (A shadow's cut: its own move and where it stands, `side` 1 behind them, -1 in front, `over` right
+// over them, `lift` how high it appears (dropping as it cuts); it lands on the one it was called on.)
+const SHADOW = (move, at, st = {}) => TF({ at, pct: 44, reach: 170, h: 80, knock: 30, ...st, clone: { move, side: 1, lift: 0, ...st.clone } });
+const TF_STRING = [
+  { move: 'tfcut', dur: 0.3, step: 0, strikes: [TF({ at: 0.36, pct: 46, reach: 66, h: 56, knock: 15, arc: [-80, 170], thick: 6 }), SHADOW('tfcut', 0.5), TF({ at: 0.64, offhand: true, pct: 42, reach: 62, h: 52, knock: 25, arc: [-40, 130], thick: 6 })] },
+  { move: 'tfrise', dur: 0.3, step: 0, strikes: [TF({ at: 0.36, pct: 46, reach: 66, h: 64, knock: 15, arc: [100, -190], thick: 6 }), SHADOW('tfrise', 0.5, { clone: { lift: 16 } }), TF({ at: 0.66, offhand: true, pct: 46, reach: 64, h: 52, knock: 25, arc: [-30, 120], thick: 6 })] },
+  { move: 'tfflurry', dur: 0.46, step: 0, strikes: [
+    TF({ at: 0.2, pct: 26, reach: 64, h: 56, knock: 8, arc: [-60, 140], thick: 5 }),
+    TF({ at: 0.38, offhand: true, pct: 26, reach: 62, h: 56, knock: 8, arc: [60, -140], thick: 5 }),
+    SHADOW('tfcut', 0.47, { pct: 30, knock: 10 }),
+    TF({ at: 0.56, pct: 26, reach: 64, h: 56, knock: 8, arc: [40, -130], thick: 5 }),
+    TF({ at: 0.74, offhand: true, pct: 30, reach: 62, h: 56, knock: 35, arc: [-60, 150], thick: 5 }),
+  ] },
+  { move: 'tfcall', dur: 0.66, step: 0, finisher: true, strikes: [
+    SHADOW('tfcut', 0.52, { fx: 'tfhitbig', pct: 70, knock: 30 }),
+    SHADOW('tfrise', 0.56, { fx: 'tfhitbig', pct: 70, knock: 30, clone: { lift: 30, near: -18 } }),
+    SHADOW('tfcut', 0.6, { fx: 'tfhitbig', pct: 100, knock: 220, launch: 140, big: true, stop: 0.07, clone: { side: -1, over: true, lift: 46 } }),
+  ] },
 ];
-const MOTH_POOL = {
-  twin: { move: 'mmtwin', dur: 0.26, step: 10, strikes: [moth({ at: 0.3, pct: 44, reach: 62, h: 46, knock: 15, pierce: true }), moth({ at: 0.64, pct: 48, reach: 62, h: 46, knock: 45, pierce: true })] },
-  hook: { move: 'mmhook', dur: 0.3, step: 8, strikes: [moth({ at: 0.46, pct: 54, reach: 66, h: 72, targets: 2, knock: 30, launch: 300, arc: [100, -215], thick: 7 }), off({ at: 0.68, pct: 46, h: 72, targets: 2, knock: 20, launch: 160 })] },
-  swoop: { move: 'mmswoop', dur: 0.46, step: 30, carry: 0.55, finisher: true, strikes: [moth({ at: 0.6, pct: 78, reach: 76, h: 66, targets: 3, knock: 80, arc: [-160, 320], thick: 10 }), moth({ at: 0.66, pct: 92, reach: 76, h: 66, targets: 3, knock: 200, burst: 'mmcloud', burstAt: 0.35, burstDur: 0.55, big: true, stop: 0.07, shake: 2 })] },
-};
+PATH_COMBOS.moonmoth = TF_STRING;
 
 // The Eclipse (docs/design/eclipse.md), the Moon Moth's damage path: eclipse violet and corona
 // gold. Her own string: a low reverse-grip stab, both daggers raked across, and both driven into one
@@ -463,11 +473,6 @@ export const PATH_VARIANTS = {
     [PATH_COMBOS.eclipse[0], ECL_POOL.feint],
     [PATH_COMBOS.eclipse[1], ECL_POOL.rake],
     [PATH_COMBOS.eclipse[2], ECL_POOL.turn],
-  ],
-  moonmoth: [
-    [PATH_COMBOS.moonmoth[0], MOTH_POOL.twin],
-    [PATH_COMBOS.moonmoth[1], MOTH_POOL.hook],
-    [PATH_COMBOS.moonmoth[2], MOTH_POOL.swoop],
   ],
   fists: [
     [COMBOS.none[0], FISTS.headbutt],
@@ -1213,20 +1218,25 @@ export function wrSkillLinkOK(world) {
   const pick = warriorPick(world);
   return !(AIR_KEYS.has(pick.key) && world.airUsed?.has(pick.key));
 }
-// The Moon Moth's command moves: up + attack, a rising double cut that follows them up; in the air,
-// two fluttering cuts that hold her up (the second a heavier one); out of a run, she breaks into
-// moths and re-forms past them, turned round (while still moths) to cut what she passed (a
-// backstab on anything facing away), untouchable as moths.
-const MOTH_COMMANDS = {
-  up: { move: 'mmrise', dur: 0.36, step: 8, strikes: [moth({ at: 0.3, pct: 62, reach: 66, h: 90, targets: 3, knock: 20, launch: 320, hop: 300, arc: [80, -175], thick: 7 }), moth({ at: 0.6, pct: 70, reach: 66, h: 110, targets: 3, knock: 30, launch: 420, hop: 260, arc: [60, -150], thick: 8, stop: 0.04 })] },
+// The Thief's command moves (2026-12-05, the player's picks: "Rising twin cut", "Two cuts, dive
+// finish", "Dash-through"). Up + attack: she springs up crossing both daggers up through them, the
+// front one popping them up and the back one carrying her up after them. In the air, hanging: two
+// quick crossing cuts (a dagger from each hand), then the finisher, a dive down at an angle straight
+// through them, landing past them in a crouch (`tfland`). Out of a run: she zips through the whole
+// line, leaving a row of after-images (`streak`), skids to a stop past them with her back to them,
+// and the cuts open on everything she passed, behind her (`rear`), with no trail of their own.
+const TF_COMMANDS = {
+  up: { move: 'tfup', dur: 0.44, step: 6, strikes: [
+    TF({ at: 0.3, pct: 62, reach: 66, h: 90, targets: 3, knock: 20, launch: 340, hop: 300, arc: [80, -175], thick: 6 }),
+    TF({ at: 0.5, offhand: true, pct: 70, reach: 66, h: 110, targets: 3, knock: 30, launch: 440, rise: 240, arc: [60, -150], thick: 6, stop: 0.04 }),
+  ] },
   air: [
-    { move: 'mmaircut', dur: 0.26, hang: true, strikes: [moth({ at: 0.45, pct: 48, reach: 66, h: 80, targets: 2, knock: 15, launch: 150, arc: [-115, 205], thick: 7 }), off({ at: 0.63, pct: 44, h: 80, targets: 2, knock: 15, launch: 120 })] },
-    { move: 'mmaircut', dur: 0.3, hang: true, finisher: true, strikes: [moth({ at: 0.45, pct: 58, reach: 72, h: 86, targets: 3, knock: 60, launch: 100, arc: [-140, 260], thick: 9 }), off({ at: 0.63, pct: 60, reach: 72, h: 86, targets: 3, knock: 140, launch: 120, burst: 'mmcloud', burstAt: 0.45, burstDur: 0.5, big: true, stop: 0.05, shake: 1 })] },
+    { move: 'tfaira', dur: 0.28, hang: true, strikes: [TF({ at: 0.34, pct: 46, reach: 66, h: 80, targets: 2, knock: 15, launch: 150, arc: [-115, 205], thick: 6 }), TF({ at: 0.6, offhand: true, pct: 44, reach: 62, h: 80, targets: 2, knock: 15, launch: 130, arc: [100, -200], thick: 6 })] },
+    { move: 'tfairb', dur: 0.28, hang: true, strikes: [TF({ at: 0.34, pct: 46, reach: 66, h: 80, targets: 2, knock: 15, launch: 150, arc: [100, -200], thick: 6 }), TF({ at: 0.6, offhand: true, pct: 44, reach: 62, h: 80, targets: 2, knock: 15, launch: 130, arc: [-115, 205], thick: 6 })] },
+    { move: 'tfdive', dur: 0.5, hang: true, finisher: true, diveAt: 0.26, dive: 640, diveX: 520, strikes: [TF({ onLand: true, fx: 'tfhitbig', pct: 130, reach: 84, h: 72, around: true, targets: 4, knock: 180, launch: 160, big: true, stop: 0.06 })] },
   ],
-  dash: { move: 'mmstep', dur: 0.36, step: 96, carry: 0.7, guard: 0.4, moths: [0.12, 0.5], strikes: [
-    { at: 0.08, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, burst: 'mmcloud', burstAt: 0, burstDur: 0.45 },
-    { at: 0.46, pct: 0, reach: 0, h: 0, targets: 0, quiet: true, gauge: 0, turn: true },
-    moth({ at: 0.62, pct: 135, reach: 120, h: 56, targets: 4, knock: 120, turn: true, backstab: 1.3, burst: 'mmcloud', burstAt: 0, burstDur: 0.45, big: true, stop: 0.05 }),
+  dash: { move: 'tfdash', dur: 0.62, step: 190, carry: 0.3, guard: 0.3, streak: [0.15, 0.75, 3], strikes: [
+    TF({ at: 0.66, fx: 'tfhitbig', pct: 135, reach: 220, rear: 210, h: 72, targets: 5, knock: 140, launch: 120, big: true, stop: 0.05 }),
   ] },
 };
 
@@ -1342,7 +1352,10 @@ const MOONDUST_HOLD = 5;
 const MOONDUST_DRAIN = 10;
 export const MOONDUST_CRIT = 0.2;
 export const MOTH_NIP = 40; // % of a basic hit: the Full Moon moth's nip
-export const hasMoth = (char) => jobChain(char.job).includes('moonmoth') && !hasUmbra(char) && !hasSpool(char);
+// (The Moondust, Umbra and Spool gauges went with the Thief's old skills, 2026-12-05, as the
+// Warrior's, the Mage's and the Archer's did: nobody has them. Her line plays its own string, thiefLine.)
+export const hasMoth = () => false;
+export const thiefLine = (char) => jobChain(char.job).includes('moonmoth');
 export function addMoondust(world, n) {
   if (!hasMoth(world.char) || n <= 0) return;
   world.moondust = Math.min(MOONDUST_MAX, (world.moondust ?? 0) + n);
@@ -1365,7 +1378,7 @@ export const UMBRA_MAX = 100;
 const UMBRA_HOLD = 5;
 const UMBRA_DRAIN = 9;
 export const UMBRA_CRITDMG = 0.4;
-export const hasUmbra = (char) => jobChain(char.job).includes('eclipse');
+export const hasUmbra = () => false;
 export function addUmbra(world, n) {
   if (!hasUmbra(world.char) || n <= 0) return;
   world.umbra = Math.min(UMBRA_MAX, (world.umbra ?? 0) + n);
@@ -1520,7 +1533,7 @@ export function chorusMend(world) {
 export const SPOOL_MAX = 100;
 const SPOOL_HOLD = 5;
 const SPOOL_DRAIN = 10;
-export const hasSpool = (char) => jobChain(char.job).includes('silkweaver');
+export const hasSpool = () => false;
 export function addSpool(world, n) {
   if (!hasSpool(world.char) || n <= 0) return;
   world.spool = Math.min(SPOOL_MAX, (world.spool ?? 0) + n);
@@ -2146,7 +2159,8 @@ export function pathOf(world) {
   if (w === 'bow' && sunLine(char)) return 'sunfeather';
   if (w === 'crossbow' && hasKindling(char)) return 'phoenix';
   if (w === 'bow' && hasMelody(char)) return 'songbird';
-  if (w === 'dagger' && hasMoth(char)) return 'moonmoth';
+  // (The Thief's own string since 2026-12-05: any dagger on her line.)
+  if (w === 'dagger' && thiefLine(char)) return 'moonmoth';
   if (MELEE.has(w) && w !== 'none') return isWarrior(char) ? 'warrior' : hasGale(char) ? 'tempest' : hasBulwark(char) ? 'stormwall' : null;
   if (w === 'none') return 'fists';
   if (w === 'staff' && hasDepth(char)) return 'maelstrom';
@@ -2168,7 +2182,7 @@ export function basicCombo(world) {
   // Blades, axes, spears, daggers and fists have command variants: in the air, an air combo;
   // Up + attack on the ground, a launcher that follows them up; running, a dash attack.
   if (MELEE.has(world.stats.weaponType)) {
-    const own = { warrior: STORM_COMMANDS, tempest: RED_COMMANDS, stormwall: WALL_COMMANDS, moonmoth: MOTH_COMMANDS, eclipse: ECL_COMMANDS, silkweaver: SILK_COMMANDS }[pathOf(world)] ?? null;
+    const own = { warrior: STORM_COMMANDS, tempest: RED_COMMANDS, stormwall: WALL_COMMANDS, moonmoth: TF_COMMANDS, eclipse: ECL_COMMANDS, silkweaver: SILK_COMMANDS }[pathOf(world)] ?? null;
     const air = own?.air ?? AIR;
     const blades = barrageOf(world);
     if (!body.onGround && !body.rope) {
@@ -2383,13 +2397,50 @@ export function playStep(world, step, scale, key, school = null, after = 0) {
     const run = Math.min(1, m1 / (step.carry ?? timed[0]?.at ?? 1));
     world.fx.push({ kind: step.flight ?? 'mmflight', x: body.x, y: body.y, tx: body.x + body.facing * (step.step ?? 0) * run, dir: body.facing, t: -m0 * dur, dur: (m1 - m0) * dur + 0.08, seed: Math.random() });
   }
+  // (`streak`: [from, to, n] of the step's carry: a row of her after-images left along a dash, each
+  // a still of the move where she passed it, fading away: drawn with her shadows, render/scene.js.)
+  if (step.streak) {
+    const [f0, f1, k] = step.streak;
+    for (let i = 0; i < k; i++) {
+      const f = f0 + ((f1 - f0) * i) / Math.max(1, k - 1);
+      const t = now + f * first;
+      (world.shadows ??= []).push({ x: body.x + body.facing * dx * f, y: body.y, lift: 0, facing: body.facing, move: step.move, hold: (f * first) / dur, moveDur: dur, since: t, until: t + 0.22 });
+    }
+  }
   step.strikes.forEach((s, n) => {
     if (s.onLand) return;
     // The blade's whoosh starts during the wind-up, so it peaks as the blow lands (audio cue).
     if (!s.shot && !s.rain && !s.spot && !s.quiet) world.juice.push({ type: 'swing', in: s.at * dur, big: s.big || step.finisher, thick: s.thick ?? 7, pierce: Boolean(s.pierce && !s.arc), school, weapon: stats.weaponType });
-    world.strikes.push({ ...s, n, of: step.strikes.length, due: now + s.at * dur + (s.delay ?? 0), dir: body.facing, scale, key, school, finisher: step.finisher, move: step.move, dur, hit: timed[0]?.at, serial: world.stepSerial });
+    const st = s.clone ? callShadow(world, s, n, now + s.at * dur) : s;
+    world.strikes.push({ ...st, n, of: step.strikes.length, due: now + s.at * dur + (s.delay ?? 0), dir: body.facing, scale, key, school, finisher: step.finisher, move: step.move, dur, hit: timed[0]?.at, serial: world.stepSerial });
   });
 }
+
+// The Thief's shadows (her Z string, TF_STRING): a strike with a `clone` calls a shadow of her onto
+// one of the monsters ahead (the `n`th of those it can reach, round again if there are fewer), standing
+// behind it facing her (`side` 1), in front facing on (-1) or right over it (`over`), dropping from
+// `lift` above the floor to land as it vanishes, timed so its
+// own move's cut falls on the blow (`at`, a moment in seconds); the blow lands on that monster only.
+// Nothing ahead: the shadow cuts the air in front of her, and the blow is her own (`reach` from her).
+const SHADOW_SPAN = 0.42;
+function callShadow(world, s, n, at) {
+  const { body } = world;
+  const dir = body.facing;
+  const ahead = pickTargets(world.mobs, body, { w: s.reach, h: s.h }, 3);
+  const c = s.clone;
+  const m = ahead.length ? ahead[(c.pick ?? n) % ahead.length] : null;
+  const half = m ? (m.def.w ?? 30) / 2 : 0;
+  const x = !m ? body.x + dir * 56 : c.over ? m.x - dir * 4 : m.x + dir * c.side * (half + 14 - (c.near ?? 0));
+  const y = m ? m.y : body.y;
+  const hit = moveHit(c.move);
+  const facing = m ? -dir * c.side : -dir;
+  (world.shadows ??= []).push({ x, y, lift: c.lift, facing, move: c.move, dur: SHADOW_SPAN, since: at - hit * SHADOW_SPAN, until: at - hit * SHADOW_SPAN + SHADOW_SPAN });
+  world.fx.push({ kind: 'tfpoof', x, y: y - c.lift - 18, dir: facing, t: -Math.max(0, at - hit * SHADOW_SPAN - world.now), dur: 0.45, seed: Math.random() });
+  world.fx.push({ kind: 'tfpoof', x, y: y - 18, dir: facing, t: -Math.max(0, at - hit * SHADOW_SPAN + SHADOW_SPAN * 0.82 - world.now), dur: 0.45, seed: Math.random(), small: true });
+  return m ? { ...s, only: m, targets: 1 } : { ...s, reach: 70 };
+}
+// (Where a shadow's move cuts, 0-1: its first blow in the string.)
+const moveHit = (move) => TF_STRING.find((st) => st.move === move)?.strikes.find((st) => !st.clone)?.at ?? 0.4;
 
 // How far she can step on before her body meets the nearest monster standing in front of her (just
 // short of touching, as close as two fighters get). One lying down blocks too (she'd step over it
@@ -2422,6 +2473,8 @@ export function roomAhead(world, over = false) {
 // Every tick: the step-in, and strikes landing.
 export function tickMelee(world, dt) {
   const b = world.body;
+  // (The Thief's shadows, gone once they've cut.)
+  if (world.shadows?.length) world.shadows = world.shadows.filter((sh) => world.now < sh.until);
   if (b.onGround || b.rope) world.flutterUsed = false;
   // How far her drawing may lunge on ahead of her body in a move: the room before the monster in
   // front of her (`roomAhead`), eased back open when it
@@ -2499,7 +2552,7 @@ export function tickMelee(world, dt) {
       const strike = world.dive.strike;
       world.dive = null;
       // (The Warrior's plunge lands in her own crouch.)
-      const landKind = /^(wrplunge|wrcrash|wrcrashair)$/.test(world.pose?.kind ?? '') ? 'wrplungeland' : 'landslam';
+      const landKind = /^(wrplunge|wrcrash|wrcrashair)$/.test(world.pose?.kind ?? '') ? 'wrplungeland' : world.pose?.kind === 'tfdive' ? 'tfland' : 'landslam';
       world.pose = { from: outgoing(world), kind: landKind, t: 0.34, dur: 0.34, since: world.now };
       world.attackTimer = Math.max(world.attackTimer, 0.22);
       world.recoverAt = world.now + 0.08;
@@ -2625,7 +2678,7 @@ function land(world, s) {
     world.fx.push({ kind: 'pierce', school: s.school ? schoolFor(char, s.school) : pathSchool(char), x: body.x, y: body.y, dir: s.dir, box: { x, y: cy - 10, w: s.reach, h: 20 }, t: 0, dur: s.big ? 0.35 : 0.25, move: s.move, at: s.at, moveDur: s.dur, hit: s.hit, fin: s.finisher, aloft: !body.onGround, room: lungeRoom(world) });
   }
   if (s.arc) {
-    world.fx.push({ kind: 'arc', weapon: world.stats.weaponType, snd: s.school ? schoolFor(char, s.school) : undefined, path: isWarrior(char) ? 'warrior' : hasVolt(char) ? 'thunder' : hasGale(char) ? 'redstorm' : hasBulwark(char) ? 'indigo' : null, x: body.x + s.dir * (s.around ? 0 : 10), y: cy - 2, bx: body.x, by: body.y, move: s.move, at: s.at, moveDur: s.dur, hit: s.hit, span: s.span, fin: s.finisher, aloft: !body.onGround, room: lungeRoom(world), dir: s.dir, r: s.around ? s.reach * 0.8 : s.reach * 0.52, start: s.arc[0], sweep: s.arc[1], thick: s.thick ?? 7, big: s.big, flat: s.around, color: TINTS[s.school]?.[s.big ? 1 : 0] ?? (s.big ? HEAVY : BLADE), element: s.key.startsWith('basic') ? weaponElement(char) : null, t: 0, dur: s.big ? 0.32 : 0.24 });
+    world.fx.push({ kind: 'arc', weapon: world.stats.weaponType, snd: s.school ? schoolFor(char, s.school) : undefined, path: isWarrior(char) ? 'warrior' : thiefLine(char) ? 'thief' : hasVolt(char) ? 'thunder' : hasGale(char) ? 'redstorm' : hasBulwark(char) ? 'indigo' : null, x: body.x + s.dir * (s.around ? 0 : 10), y: cy - 2, bx: body.x, by: body.y, offhand: s.offhand, move: s.move, at: s.at, moveDur: s.dur, hit: s.hit, span: s.span, fin: s.finisher, aloft: !body.onGround, room: lungeRoom(world), dir: s.dir, r: s.around ? s.reach * 0.8 : s.reach * 0.52, start: s.arc[0], sweep: s.arc[1], thick: s.thick ?? 7, big: s.big, flat: s.around, color: TINTS[s.school]?.[s.big ? 1 : 0] ?? (s.big ? HEAVY : BLADE), element: s.key.startsWith('basic') ? weaponElement(char) : null, t: 0, dur: s.big ? 0.32 : 0.24 });
   }
 
   if (s.crack) {
@@ -2952,7 +3005,7 @@ function fire(world, strike) {
   };
   // A little snap of the string (or flick of the wrist) as it goes; a heavy shot kicks back.
   // (The Tide Mage's water carries its own splash: no flash off her staff.)
-  if (!hasTide(world.char) && !hasDepth(world.char) && !hasMoon(world.char) && !hasMoth(world.char) && !hasUmbra(world.char) && !hasSpool(world.char) && !sunLine(world.char)) world.fx.push({ kind: 'spark', x: ox, y: oy, t: 0, dur: 0.16, muzzle: true });
+  if (!hasTide(world.char) && !hasDepth(world.char) && !hasMoon(world.char) && !thiefLine(world.char) && !sunLine(world.char)) world.fx.push({ kind: 'spark', x: ox, y: oy, t: 0, dur: 0.16, muzzle: true });
   // Heavy shots kick the view back (research/archery.md 37).
   if (s.big) world.juice.push({ type: 'kick', x: -s.dir * 2, y: 0 });
   // Shots aimed up or down (`lift`, `drop`) look for monsters above or below you.
@@ -3133,7 +3186,7 @@ export function commandsOf(char, weaponType) {
   if (!MELEE.has(weaponType)) return null;
   // (The Warrior's own: her uppercut, her neutral and up airs, her slide.)
   if (path === 'warrior') return { up: WR_MOVES.utilt, air: [WR_MOVES.nair, WR_MOVES.uair], dash: STORM_COMMANDS.dash };
-  const own = { tempest: RED_COMMANDS, stormwall: WALL_COMMANDS }[path] ?? null;
+  const own = { tempest: RED_COMMANDS, stormwall: WALL_COMMANDS, moonmoth: TF_COMMANDS }[path] ?? null;
   const dash = own?.dash ?? DASH;
   return { up: own?.up ?? LAUNCHER, air: own?.air ?? AIR, dash };
 }

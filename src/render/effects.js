@@ -5,6 +5,7 @@ import { drawBoomer } from './boomer-fx.js';
 import { drawMeteorFx } from './meteor-fx.js';
 import { drawMageShot, drawMageFx, drawMageTip } from './mage-fx.js';
 import { drawArcherShot, drawArcherFx, drawArcherCharge } from './archer-fx.js';
+import { drawThiefFx, drawTwinDagger } from './thief-fx.js';
 import { weaponLook } from './hero.js';
 import { WHIRL, whirlTurns, whirlSize } from '../data/whirl.js';
 import { drawItemIcon } from './icons.js';
@@ -586,6 +587,18 @@ function drawFx(ctx, f, cam, time) {
     ctx.restore();
     return;
   }
+  // (The Thief's twin daggers in flight: render/thief-fx.js.)
+  // (And Whirl Dance's thrown ones, smaller: world/whirldance.js.)
+  if (f.kind === 'tfdagger' || f.kind === 'tfknife') {
+    drawTwinDagger(ctx, f, x, y, hero ? weaponLook(hero.look, hero.gear) : null);
+    ctx.restore();
+    return;
+  }
+  // (The Thief's: render/thief-fx.js.)
+  if (f.kind.startsWith('tf') && f.t >= 0 && drawThiefFx(ctx, f, x, y, p)) {
+    ctx.restore();
+    return;
+  }
   if (f.kind === 'wrthud') {
     drawThud(ctx, f, x, y, p);
     ctx.restore();
@@ -1148,7 +1161,9 @@ function bladePath(f) {
   for (let i = 0; i <= 28; i++) {
     const u = Math.max(0, f.at - span + ((span + 0.03) * i) / 28);
     const pose = strikePose(hero.look, hero.gear, f.move, u, f.moveDur, f.dir, 1, f);
-    if (pose) pts.push({ tip: pose.tip, hand: pose.hand });
+    // (`offhand`: a cut of the Thief's back dagger, along that blade.)
+    const bl = f.offhand ? pose?.off : pose;
+    if (bl) pts.push({ tip: bl.tip, hand: bl.hand });
   }
   // Keep only the cut itself: drop the slow wind-up (and any hold) before the blade gets moving,
   // so the smear starts where the swing does.
@@ -1213,6 +1228,9 @@ function bladeCutFree(ctx, f, cam, p) {
   const path = bladePath(f);
   // (The Warrior's own cuts: a ribbon drawn along her blade's real path, wrRibbon.)
   if (school === 'warrior' && path) return wrRibbon(ctx, f, cam, p, path);
+  // (And the Thief's, her own thin trail: tfTrail. Never the stock crescent for a cut too short to
+  // trace: that drew a big pale blue one over her.)
+  if (school === 'thief') return path ? tfTrail(ctx, f, cam, p, path) : undefined;
   let cx, cy, mid, cw, r;
   if (path) {
     // The middle of the cut: the hands' average, the tip's angle halfway along, and which way
@@ -1268,6 +1286,75 @@ function bladeCutFree(ctx, f, cam, p) {
 // and fade. Her colours, from the old swipe's: white, pale, steel, deep (never near-black).
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const WR_RIBBON = { show: 0.06, hold: 0.42, pieces: 5, inner: [0.1, 0.4], light: [198, 220, 244], mid: [142, 168, 212], deep: [90, 106, 168] };
+// The Thief's cut (2026-12-05, the player of her first trails, the Warrior's ribbon in violet: "too
+// messy"): a thin, solid crescent along the dagger's tip over the end of its swing only, snapping on
+// with the cut and drawn back into its head as it fades, all in one piece (no breaking up, no drift),
+// deep shadow violet at the tail to lilac and a white edge at the head. Never over her face: a round
+// hole is kept clear round her head.
+const TF_TRAIL = { from: 0.25, show: 0.07, wide: [0.08, 0.3], deep: [96, 74, 176], mid: [150, 120, 228], light: [226, 214, 255] };
+function tfTrail(ctx, f, cam, p, path) {
+  if (gfx.glowPass && f.duel) return;
+  const T = TF_TRAIL;
+  const pts0 = path.slice(Math.floor((path.length - 1) * T.from));
+  if (pts0.length < 3) return;
+  const n = pts0.length - 1;
+  const ox = f.bx - cam.x;
+  const oy = f.by - cam.y;
+  const pts = pts0.map((q, i) => {
+    const u = i / n;
+    const k = T.wide[0] + (T.wide[1] - T.wide[0]) * u * u;
+    return { u, o: [ox + q.tip[0], oy + q.tip[1]], i: [ox + q.tip[0] + (q.hand[0] - q.tip[0]) * k, oy + q.tip[1] + (q.hand[1] - q.tip[1]) * k] };
+  });
+  const head = n * clamp01(p / T.show);
+  const go = clamp01((p - T.show) / (1 - T.show));
+  const tail = n * (1 - (1 - go) ** 2);
+  if (head - tail <= 0.05) return;
+  const at = (x) => {
+    const i = Math.min(n - 1, Math.floor(x));
+    const k = x - i;
+    const a = pts[i];
+    const b = pts[i + 1];
+    const l = (p0, p1) => [p0[0] + (p1[0] - p0[0]) * k, p0[1] + (p1[1] - p0[1]) * k];
+    return { u: a.u + (b.u - a.u) * k, o: l(a.o, b.o), i: l(a.i, b.i) };
+  };
+  const steps = Math.max(3, Math.ceil((head - tail) * 3));
+  const seg = [];
+  for (let s = 0; s <= steps; s++) seg.push(at(tail + ((head - tail) * s) / steps));
+  ctx.save();
+  // (Her head kept clear: everything but a circle round it.)
+  ctx.beginPath();
+  ctx.rect(-1e4, -1e4, 2e4, 2e4);
+  ctx.arc(ox + (f.dir || 1) * 1, oy - 24, 15, 0, Math.PI * 2);
+  ctx.clip('evenodd');
+  ctx.globalAlpha = 1 - go * go;
+  const s0 = seg[0];
+  const s1 = seg.at(-1);
+  const gr = ctx.createLinearGradient(s0.o[0], s0.o[1], s1.o[0], s1.o[1]);
+  const mix = (a, b, k) => a.map((v, j) => Math.round(v + (b[j] - v) * k));
+  for (const k of [0, 0.5, 1]) {
+    const u = s0.u + (s1.u - s0.u) * k;
+    const c = u < 0.5 ? mix(T.deep, T.mid, u / 0.5) : mix(T.mid, T.light, (u - 0.5) / 0.5);
+    gr.addColorStop(k, `rgba(${c[0]},${c[1]},${c[2]},${0.55 + 0.45 * u})`);
+  }
+  ctx.fillStyle = gr;
+  ctx.beginPath();
+  seg.forEach((q, i) => (i ? ctx.lineTo(q.o[0], q.o[1]) : ctx.moveTo(q.o[0], q.o[1])));
+  for (let i = seg.length - 1; i >= 0; i--) ctx.lineTo(seg[i].i[0], seg[i].i[1]);
+  ctx.closePath();
+  ctx.fill();
+  // The white edge along the tip's path, fullest at the head.
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#ffffff';
+  for (let i = 0; i < seg.length - 1; i++) {
+    const u = seg[i + 1].u;
+    ctx.lineWidth = 0.4 + 1.4 * u * u;
+    ctx.beginPath();
+    ctx.moveTo(seg[i].o[0], seg[i].o[1]);
+    ctx.lineTo(seg[i + 1].o[0], seg[i + 1].o[1]);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 function wrRibbon(ctx, f, cam, p, path) {
   // (Not on the glow pass in a duel: its bloom spread a white haze over whoever the cut crossed,
   // at the close camera the loudest thing on screen. The player, 2026-12-03: toned down.)

@@ -39,6 +39,8 @@ const BG = {
   songbg: ['#fff3b0', '#2a6ab0'],
   // The Mage's own (2026-12-04): pale starlit lilac down into a deep violet night sky.
   magebg: ['#f3eaff', '#3a2470'],
+  // The Thief's own (2026-12-05): a pale lilac dusk down into deep shadow violet.
+  shadowbg: ['#ece4ff', '#2a1c5a'],
 };
 
 const FRAME = { active: '#fff0f6', buff: '#ffd25a', passive: '#d4cdee' };
@@ -525,6 +527,63 @@ function backflipshot() {
     out.push(...solid([[x2 - sn * 0.8, y2 + c * 0.8], [x2 + c * 1.6, y2 + sn * 1.6], [x2 + sn * 0.8, y2 - c * 0.8]], '#eef2fb', { ink: SLATE, d: 0.2 }));
   }
   out.push(...spark(3, 13, 0.9));
+  return out;
+}
+// Phantom Rush: her path zig-zagging back and forth across the tile, a soft lilac ribbon fading
+// toward its start, two pale after-image dashes behind it, and her dagger cutting on the slant.
+function phantomrush() {
+  const out = [...tile('shadowbg', 'active'), ...aura(8, 8, 6.4, '#cdbaff')];
+  out.push(S(tube([[2.4, 4.4], [13, 6.2], [3, 9.4], [13.4, 11.6]], 0.25, 1.1), '#c9b6ff'));
+  out.push(S(tube([[2.4, 4.4], [13, 6.2], [3, 9.4], [13.4, 11.6]], 0.08, 0.4), '#ffffff'));
+  out.push(S(tube([[3.4, 2.6], [7, 3.1]], 0.4, 0.15), '#f4efff'), S(tube([[3, 13.2], [6.4, 13.6]], 0.4, 0.15), '#f4efff'));
+  out.push(...sword([7.6, 10.8], [13.4, 3.4], { w: 1.9, glen: 2, gw: 3, metal: '#ebe4ff', gem: '#b9a2f0' }));
+  out.push(...spark(13.2, 3.6, 1));
+  return out;
+}
+// Whirl Dance: a lilac swirl of ribbon spinning round the middle of the tile, a dagger flashing at
+// either end of it, and little sparkles flung off as it turns.
+function whirldance() {
+  const out = [...tile('shadowbg', 'active'), ...aura(8, 8, 6.4, '#cdbaff')];
+  const loop = arcPts(8, 8.6, 5, 2.4, 200, 520, 22);
+  out.push(S(tube(loop, 0.2, 1), '#c9b6ff'), S(tube(loop, 0.06, 0.36), '#ffffff'));
+  out.push(...sword([4.4, 10.2], [1.4, 5.8], { w: 1.6, glen: 1.6, gw: 2.4, metal: '#ebe4ff', gem: '#b9a2f0' }));
+  out.push(...sword([11.6, 7], [14.6, 11.4], { w: 1.6, glen: 1.6, gw: 2.4, metal: '#ebe4ff', gem: '#b9a2f0' }));
+  out.push(...spark(8, 3.6, 0.9), ...spark(3.2, 13, 0.7), ...spark(13.4, 4.6, 0.7));
+  return out;
+}
+// Shadow Dash: a row of three round shadow puffs fading away behind, soft speed lines through them,
+// and her dagger out ahead zipping up on a slant.
+function shadowdash() {
+  const out = [...tile('shadowbg', 'active'), ...aura(8, 8, 6.4, '#cdbaff')];
+  out.push(...puffs([[3, 12, 1.3]], '#6f5bb8'), ...puffs([[5.6, 10.2, 1.7]], '#8b74d6'), ...puffs([[8.4, 8.2, 2.1]], '#b39cf2'));
+  for (const [x1, y1, x2, y2] of [[1.4, 10.4, 7.4, 6.4], [2.6, 13.6, 9.2, 9]]) out.push(S(tube([[x1, y1], [x2, y2]], 0.1, 0.45), '#ffffff'));
+  out.push(...sword([9.6, 9.4], [14, 3.4], { w: 1.8, glen: 1.8, gw: 2.8, metal: '#ebe4ff', gem: '#b9a2f0' }));
+  out.push(...spark(14, 3.4, 1));
+  return out;
+}
+// Twin Boomerang: two lilac loops out of the left, one arching high and one skimming low, crossing
+// at the far end, and a dagger whirling on each, one on the way out, one on the way home.
+function twinboomerang() {
+  const out = [...tile('shadowbg', 'active'), ...aura(8, 8, 6.4, '#cdbaff')];
+  const hi = [[2.2, 9], [5, 4.6], [9.4, 3.8], [13.6, 7.2], [13.8, 9]];
+  const lo = [[2.2, 9], [5.4, 12.2], [9.6, 12.6], [13.4, 10.6], [13.8, 9]];
+  for (const path of [hi, lo]) {
+    out.push(S(tube(path, 0.2, 0.9), '#c9b6ff'));
+    out.push(S(tube(path, 0.06, 0.32), '#ffffff'));
+  }
+  out.push(...sword([7, 6.2], [10.4, 2.2], { w: 1.6, glen: 1.6, gw: 2.4, metal: '#ebe4ff', gem: '#b9a2f0' }));
+  out.push(...sword([11.4, 10.4], [7.6, 13.6], { w: 1.6, glen: 1.6, gw: 2.4, metal: '#ebe4ff', gem: '#b9a2f0' }));
+  out.push(...spark(13.6, 9, 0.9));
+  return out;
+}
+// Flash Storm: a soft ring of her smoke in the middle of the tile, and quick thin cut-lines
+// flashing in on it from every side, a tiny star where each one meets the middle.
+function flashstorm() {
+  const out = [...tile('shadowbg', 'active'), ...aura(8, 8.4, 6.4, '#d6c6ff')];
+  out.push(...puffs([[8, 9.4, 2.2], [5.8, 8.8, 1.4], [10.2, 8.8, 1.4]], '#b9a2f0'));
+  out.push(...puffs([[7.4, 8.4, 1], [9.4, 8.6, 0.8]], '#f4efff'));
+  for (const [x1, y1, x2, y2] of [[1.8, 3.2, 6, 6.6], [14.2, 3, 10.2, 6.4], [1.6, 13.4, 5.6, 10.8], [14.4, 13.2, 10.4, 10.6], [8, 1.4, 8, 5]]) out.push(S(tube([[x1, y1], [x2, y2]], 0.12, 0.55), '#ffffff'));
+  out.push(...spark(6.2, 6.6, 0.8), ...spark(10.4, 6.4, 0.7), ...spark(8, 5.2, 0.9));
   return out;
 }
 // Lightning Rod: a little gold rod standing in the floor, its glass ball lit, a round storm cloud
@@ -1515,6 +1574,7 @@ const ART = {
   wrrush, wrrising, wrwhirl, wrwave, wrcrash, wrcrescent, wrpetal, wrbreaker, wrcomet, wrsteel, wrlunge, wrskylark, wrhook, whirligig, bullrush, earthsplitter, battleshout, swordboomerang, leapslam, thunderclap, staticguard, stormsteel, stormbody,
   meteorbonk, fireballgolf, lightningrod, blizzard, thunderblink, healingwave,
   bombarrow, arrowrain, grapplearrow, balloonarrow, ricochetarrow, backflipshot,
+  phantomrush, flashstorm, twinboomerang, shadowdash, whirldance,
   flashstep, thousandcuts, crimsonarc, afterimage, stormblade, redthunder,
   lightningcage, stormbarrier, magnetize, overcast, bedrock, fortress,
   gmsmite, gmhaste, gmblessing,

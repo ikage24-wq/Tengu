@@ -37,7 +37,7 @@ function scene(n = 1, { level = 40 } = {}) {
   const bots = { list: [], memory: new Set(), names: new Set(), rng: seeded(71), replies: [], spawnIn: 999, waveIn: 999, newsIn: 999 };
   world.bots = bots;
   for (let i = 0; i < n; i++) {
-    const char = makeBotCharacter(seeded(8 + i), { name: `Pal${i}`, level, jobs: ['moonmoth', 'eclipse'] });
+    const char = makeBotCharacter(seeded(8 + i), { name: `Pal${i}`, level, jobs: ['moonmoth'] });
     const pal = { id: `p${i}`, name: `Pal${i}`, char, level, party: true, style: {}, map: world.map.id, x: world.body.x - 20 - i * 10, facing: 1, state: 'idle', session: 9999, stay: 9999, nextLine: 999, appear: 0 };
     pal.body = createBody(pal.x, world.body.y);
     pal.stats = computeStats(char);
@@ -46,6 +46,10 @@ function scene(n = 1, { level = 40 } = {}) {
   }
   return { world, m, bots, lines, pals: [...bots.list] };
 }
+
+// (No job's skills are a party member's to play since the hotbar remakes, the Thief's last, 2026-12-05:
+// a stand-in finisher in the shape their old ones had, party.js botSkills.)
+const STAND_FIN = { id: 'standinfin', full: true, tune: 1, rank: 0, steps: [{ move: 'wrleap', dur: 0.8, strikes: [{ at: 0.6, pct: 250, reach: 80, h: 70, targets: 6 }] }] };
 
 // One blow landing now, through the world's queue (`party`: a member's).
 function blow(world, m, damage, { party, launch = 0 } = {}) {
@@ -187,6 +191,7 @@ test('a Group Finisher needs another full gauge, spends it, and ends in a shared
     updateBots(bots, world, DT);
   }
   assert.ok(pal.fight, 'they were fighting');
+  pal.fight.skills.push(STAND_FIN);
   // Their gauge not full: your finisher is a plain party combo.
   pal.fight.gauge = 60;
   assert.equal(groupReady(world), false);
@@ -214,7 +219,7 @@ test('a Group Finisher needs another full gauge, spends it, and ends in a shared
     updateBots(bots, world, DT);
     burst ||= world.fx.some((f) => f.kind === 'teamburst');
     slow ||= world.slowmo > 0;
-    fin ||= pal.attack?.pose === 'ectotal';
+    fin ||= pal.attack?.pose === 'wrleap';
   }
   assert.ok(fin, 'their finisher went off');
   assert.ok(pal.fight.gauge < 100, 'and spent their gauge');

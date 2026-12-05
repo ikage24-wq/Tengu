@@ -275,12 +275,13 @@ test('the server shares news of big moments now and then', () => {
   assert.ok(lines.filter((l) => l.startsWith('★')).length >= 2, 'a few announcements in ten minutes');
 });
 
-test('other players really fight: their job\'s own string of moves, back to back, with skills and a finisher', async () => {
-  const { tickHunter, botSkills } = await import('../src/world/party.js');
+test('other players really fight: their job\'s own string of moves, back to back', async () => {
+  const { tickHunter } = await import('../src/world/party.js');
   const { spawnMob } = await import('../src/world/mobs.js');
   const { createBody } = await import('../src/world/physics.js');
-  // (The Mage's and the Archer's skills are hotbar skills now, 2026-12-05.)
-  for (const job of [['moonmoth', 'eclipse']]) {
+  // (Their skills and finishers are tested no more since 2026-12-05: every job's skills are hotbar
+  // skills now, none of them a party member's to play, party.js botSkills.)
+  for (const job of [['moonmoth']]) {
     const world = createWorld(createCharacter('Me', {}));
     quiet(world);
     world.god = true;
@@ -294,23 +295,26 @@ test('other players really fight: their job\'s own string of moves, back to back
     m.hp = 1e9;
     world.mobs.push(m);
     const char = makeBotCharacter(seeded(5), { name: 'Hunter', level: 45, jobs: job, pro: false });
-    assert.ok(botSkills(char).some((s) => s.full), `${job[1]} has a finisher to fight with`);
     const bot = { id: 'h1', name: 'Hunter', char, level: 45, hunter: true, map: world.map.id, x: x - 30, facing: 1, state: 'hunt', body: createBody(x - 30, world.map.groundY), session: 999, stay: 999, nextLine: 999, appear: 0 };
     const moves = new Set();
     const seen = new Set();
     let blows = 0;
+    // (One running random, as the game gives them: a fresh seed each frame always drew its first
+    // number between 0.24 and 0.47, so the launcher's 1-in-6 never came up once the jobs' strings
+    // lost their variants, 2026-12-05.)
+    const rng = seeded(11);
     for (let t = 0; t < 20; t += 1 / 30) {
       world.now += 1 / 30;
       world.pending = world.pending.filter((h) => h.at > world.now);
-      tickHunter(bot, world, [bot], 1 / 30, seeded(Math.floor(t * 30) + 1));
+      tickHunter(bot, world, [bot], 1 / 30, rng);
       if (bot.attack?.fighting) moves.add(bot.attack.pose);
       for (const h of world.pending) if (!seen.has(h)) {
         seen.add(h);
         blows++;
       }
     }
-    assert.ok(blows >= 26, `${job[1]} lands a steady stream of blows (${blows} in 20 s)`);
-    assert.ok(moves.size >= 5, `${job[1]} mixes up their moves (${[...moves].join(', ')})`);
+    assert.ok(blows >= 26, `${job[0]} lands a steady stream of blows (${blows} in 20 s)`);
+    assert.ok(moves.size >= 5, `${job[0]} mixes up their moves (${[...moves].join(', ')})`);
   }
 });
 
@@ -545,6 +549,10 @@ test('a queen back for a rematch: players gather, dodge and take her moves, and 
   assert.ok([...said].some((l) => /GG|we did it|ez clap|gg|WOO|so fun| down!!|bye bye/.test(l)), `they cheer (${[...said].join(' | ')})`);
 });
 
+// (No job's skills are a party member's to play since the hotbar remakes, the Thief's last, 2026-12-05:
+// a stand-in finisher in the shape their old ones had, party.js botSkills.)
+const STAND_FIN = { id: 'standinfin', full: true, tune: 1, rank: 0, steps: [{ move: 'wrleap', dur: 0.8, strikes: [{ at: 0.6, pct: 250, reach: 80, h: 70, targets: 6 }] }] };
+
 test('a party combo: your finisher brings the members fighting by you in with theirs', async () => {
   const { joinParty } = await import('../src/world/party.js');
   const { spawnMob } = await import('../src/world/mobs.js');
@@ -561,7 +569,7 @@ test('a party combo: your finisher brings the members fighting by you in with th
   m.def = { ...m.def, hp: 1e9, speed: 0, atk: 0 };
   m.hp = 1e9;
   world.mobs.push(m);
-  const pal = { id: 'p1', name: 'Pal', char: makeBotCharacter(seeded(8), { name: 'Pal', level: 40, jobs: ['moonmoth', 'eclipse'] }), level: 40, style: {}, map: world.map.id, x: world.body.x + 20, facing: 1, state: 'idle', session: 9999, stay: 9999, nextLine: 999, appear: 0 };
+  const pal = { id: 'p1', name: 'Pal', char: makeBotCharacter(seeded(8), { name: 'Pal', level: 40, jobs: ['moonmoth'] }), level: 40, style: {}, map: world.map.id, x: world.body.x + 20, facing: 1, state: 'idle', session: 9999, stay: 9999, nextLine: 999, appear: 0 };
   bots.list.push(pal);
   joinParty(bots, pal, world);
   for (let t = 0; t < 6; t += 1 / 30) {
@@ -569,6 +577,7 @@ test('a party combo: your finisher brings the members fighting by you in with th
     updateBots(bots, world, 1 / 30);
   }
   assert.ok(pal.fight, 'they were fighting');
+  pal.fight.skills.push(STAND_FIN);
   pal.fight.gauge = 60;
   world.finisherCast = { at: world.now, id: 'fortress' };
   updateBots(bots, world, 1 / 30);
@@ -577,7 +586,7 @@ test('a party combo: your finisher brings the members fighting by you in with th
   for (let t = 0; t < 3 && !fin; t += 1 / 30) {
     world.now += 1 / 30;
     updateBots(bots, world, 1 / 30);
-    fin = pal.attack?.pose === 'ectotal';
+    fin = pal.attack?.pose === 'wrleap';
   }
   assert.ok(fin, 'and their own finisher goes off');
 });

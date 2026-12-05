@@ -14,6 +14,8 @@ import { wornGear } from '../core/character.js';
 import { drawCombatAura } from './aura.js';
 import { gaugeOf, hasGale, lungeRoom } from '../world/melee.js';
 import { tblinkHidden } from '../world/tblink.js';
+import { wdanceSpinning } from '../world/whirldance.js';
+import { drawWhirled } from './whirl-blur.js';
 import { punchZoom } from '../world/feel.js';
 import { moveAt, MOVES, streamHover } from './moves.js';
 import { wheelShape, wheelWisps } from '../world/foxwheel.js';
@@ -980,7 +982,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // (And through a stage vanish, the Trickster's Vanishing Act, from one puff of smoke to the next.)
   // (And a streak of lightning through the Mage's Thunder Blink, world/tblink.js.)
   const hidden = (world.illusion && world.now > world.illusion.since + 0.25 && world.now < world.illusion.until - 0.2) || (world.vanish && world.now > world.vanish.since && world.now < world.vanish.until) || tblinkHidden(world);
-  const heroState = { ...p, noWeapon: Boolean(world.boomer?.away), time, facing: b.facing, hurt: world.invuln > 0.6 && !world.pose, alpha: world.dead ? 0.5 : hidden ? 0 : blink ? 0.45 : 1, job: world.char.job, ready, low, urgent: true };
+  const heroState = { ...p, noWeapon: Boolean(world.boomer?.away || world.twin?.away), time, facing: b.facing, hurt: world.invuln > 0.6 && !world.pose, alpha: world.dead ? 0.5 : hidden ? 0 : blink ? 0.45 : 1, job: world.char.job, ready, low, urgent: true };
   // At her life skills: the find held up in her hand, and where the rod's tip is for the line.
   if (LIFE_POSES.has(p.pose)) {
     heroState.onHands = holdFind(lifeFind(world));
@@ -996,6 +998,9 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // The Tempest's red afterimage: a copy of him a step behind, playing the swing again a beat
   // after he does, fading as it ends.
   if (!world.dead && hasGale(world.char)) drawEcho(ctx, world, look, gear, hx, hy, heroState);
+  // The Thief's shadows, called onto them by her Z string (world/melee.js callShadow).
+  // (Seen while she herself is hidden: Flash Storm's shadows are all there is of her then.)
+  if (world.shadows?.length) drawShadows(ctx, world, look, gear, cam, { ...heroState, alpha: world.dead ? 0.5 : 1 });
   // Knocked out: the same fall as a downed party member (up and back, a bounce, lying with a ghost).
   if (world.dead) {
     if (feel.fellAt === undefined) feel.fellAt = time;
@@ -1033,8 +1038,14 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
         drawMount(ctx, world, ride.id, 0, 18, world.now, rideMotion(world));
         ctx.restore();
       }
+      // (Spinning so fast she's a blur, the Thief's Whirl Dance: render/whirl-blur.js smears her
+      // last few frames behind her, as strong as she's fast, world/whirldance.js.)
+      const whirl = wdanceSpinning(world);
       // (Reeling from a duel's blow: render/duel.js.)
-      if (!(world.duel && drawReel(ctx, world, look, gear, hx, hy, heroState, feel.anim))) drawHero(ctx, look, gear, hx, hy, heroState, feel.anim);
+      if (!(world.duel && drawReel(ctx, world, look, gear, hx, hy, heroState, feel.anim))) {
+        if (whirl > 0.15) drawWhirled(ctx, hx, hy, whirl, world.now, (c) => drawHero(c, look, gear, hx, hy, heroState, feel.anim));
+        else drawHero(ctx, look, gear, hx, hy, heroState, feel.anim);
+      }
     }
     // A low plant she's kneeling at, in front of her hands.
     drawNodesFront(ctx, world, cam, time);
@@ -1050,7 +1061,8 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   if (world.map.water) drawWaterFront(ctx, world.map, cam, VIEW_W, time, [b, ...bodiedIn(world.bots, world.map.id).map((x) => x.body).filter(Boolean)]);
   // Your own name tag, like everyone else's; click it (or you) to see your profile.
   // (Not on a duel's film, where the bars name them both: `noTag`, tools/zz-duel.html.)
-  if (!world.dead && !world.noTag) {
+  // (Gone with her while she's hidden: a vanish, a blink.)
+  if (!world.dead && !world.noTag && !hidden) {
     ctx.font = '800 7px Nunito, "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
     const label = world.char.name;
     const w = ctx.measureText(label).width + 10;
@@ -1328,6 +1340,25 @@ function stampCopy(ctx, x, y, alpha, img) {
 
 
 // The two forms' looks: the glow round the hero, and the tint of the shadow (Demon Form only).
+// The Thief's shadows: copies of her in deep shadow violet, each where it was called (behind them,
+// or over them), facing its way, playing its own cut; each fades in out of its puff of smoke and
+// back out into another.
+function drawShadows(ctx, world, look, gear, cam, state) {
+  for (const sh of world.shadows) {
+    if (world.now < sh.since || world.now >= sh.until) continue;
+    const k = (world.now - sh.since) / (sh.until - sh.since);
+    // (An after-image (`hold`, her dash's streak) is a still of her move where she passed, there at
+    // once and fading away.)
+    const still = sh.hold != null;
+    const alpha = still ? 0.45 * (1 - k) ** 1.5 : Math.min(1, k / 0.14, (1 - k) / 0.2) * 0.8;
+    if (alpha <= 0.02) continue;
+    const sx = snap(sh.x - cam.x);
+    // (One called up in the air drops as it cuts, landing as it melts away: never hanging there.)
+    const sy = snap(sh.y - sh.lift * (1 - k * k) - cam.y);
+    drawTinted(ctx, sx, sy, '#6650c0', 0.55, (c) => drawHero(c, look, gear, sx, sy, { ...state, pose: sh.move, progress: still ? sh.hold : k, dur: still ? sh.moveDur : sh.until - sh.since, facing: sh.facing, from: null, blend: 1, settle: null, room: null, hurt: false, job: null, alpha: state.alpha * alpha }, null));
+  }
+}
+
 function drawEcho(ctx, world, look, gear, x, y, state) {
   const sw = world.echoSwing;
   if (!sw || world.now < sw.since || world.now >= sw.until) return;

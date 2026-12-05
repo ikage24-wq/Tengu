@@ -53,10 +53,12 @@ export const JOBS = {
   // The Moon Moth (docs/design/moon-moth.md): the new Thief, a dagger in each hand and a cloud of
   // moths, with LUK. Quick flicks and spins; her cuts build Moondust, the fuller the more she crits,
   // and at Full Moon every attack sends a moth off to nip another monster.
+  // (2026-12-05, the player: "Thief now", "Clear it": now the plain Thief, her moth skills cleared
+  // for new ones, a speedy shadow with two big daggers. The id stays `moonmoth` for old saves.)
   moonmoth: {
-    id: 'moonmoth', power: 1.86, spread: 1.62, name: 'Moon Moth', family: 'thief', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
+    id: 'moonmoth', power: 1.86, spread: 1.62, name: 'Thief', family: 'thief', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
     hp: 22, mp: 16, advanceHp: 280, advanceMp: 220, weapons: ['dagger'],
-    blurb: 'A night thief with a dagger in each hand and a cloud of moths, with LUK. Her cuts build Moondust, and the fuller it runs the more she crits; at Full Moon every attack sends a moth to nip another monster. Moth Step, Wing Flurry, and Midnight Swarm: moths pour down under a full moon.',
+    blurb: 'A thief with LUK and a big dagger in each hand: a speedy shadow, all dashes and cuts from every side.',
   },
   // The new Archer (docs/design/sunfeather.md, 2026-11-16, made from scratch after the old line was
   // wiped): a dawn archer with a bow, morning light and sunbirds. Kestrel teaches her.
@@ -106,7 +108,10 @@ export const JOBS = {
   },
 
   // The Moon Moth's damage path (docs/design/eclipse.md): the boss-killer. Asks for Vex's trial first.
+  // (Both Thief paths RETIRED for now, 2026-12-05, with her old skills: kept here, hidden; anyone on
+  // one plays on as a Thief, core/save.js.)
   eclipse: {
+    hidden: true, retired: 'moonmoth',
     id: 'eclipse', power: 3.21, spread: 1.94, name: 'Eclipse', family: 'thief', tier: 2, parent: 'moonmoth', level: 30, trial: 'thief_trial',
     hp: 26, mp: 20, advanceHp: 380, advanceMp: 300, weapons: ['dagger'],
     blurb: 'The Moon Moth who learned to put out the light: the boss-killer, in eclipse violet and corona gold. She marks a monster with a little eclipse, gets behind it and ends it. Her hits build Umbra, and the fuller it runs the harder her crits land; at Totality every blow crits. Shadow Step, Umbral Edge, Corona, and Total Eclipse: the sky goes dark and every mark goes off.',
@@ -115,6 +120,7 @@ export const JOBS = {
   // The Moon Moth's control path (docs/design/silkweaver.md): the controller. Asks for Vex's trial
   // first (the same trial as the Eclipse).
   silkweaver: {
+    hidden: true, retired: 'moonmoth',
     id: 'silkweaver', power: 5.0, spread: 3.0, name: 'Silkweaver', family: 'thief', tier: 2, parent: 'moonmoth', level: 30, trial: 'thief_trial',
     hp: 26, mp: 22, advanceHp: 380, advanceMp: 320, weapons: ['dagger'],
     blurb: 'The Moon Moth who spins: the controller, in pearl silk and gold thread. Her blows tie threads that slow whatever they catch, and the third wraps it in a cocoon, helpless. Her hits build Spool; full, every blow ties a thread. Silk Swing, Reel In, Spindle, and Moonspun Cocoon: everything in front of her wrapped up at once.',

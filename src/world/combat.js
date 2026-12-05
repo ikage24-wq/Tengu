@@ -15,6 +15,11 @@ import { startGrapple } from './grapple.js';
 import { startBalloon } from './balloon.js';
 import { startRicochet } from './ricochet.js';
 import { startBackflip } from './backflip.js';
+import { startPhantom } from './phantom.js';
+import { startFlash } from './flashstorm.js';
+import { startTwin, twinAway } from './twinboom.js';
+import { startSdash } from './sdash.js';
+import { startWdance } from './whirldance.js';
 import { startRod } from './rod.js';
 import { startBlizzard } from './blizzard.js';
 import { startTblink } from './tblink.js';
@@ -125,6 +130,8 @@ export function castBlocker(world, skillId) {
   if (world.spent) return 'spent';
   // (Her sword is out flying, world/boomer.js: nothing to swing till it's back. Her yell needs none.)
   if (swordAway(world) && skillId !== 'battleshout') return 'busy';
+  // (Or the Thief's daggers, world/twinboom.js.)
+  if (twinAway(world)) return 'busy';
   // Hit-confirm cancels (DMC): once a blow of the move she's in has connected and its last blow is
   // out, any attack press cuts the rest of it short and goes straight into the next move.
   // (A whiff plays out in full.)
@@ -319,7 +326,32 @@ export function cast(world, skillId, rng = Math.random) {
     startRicochet(world, skillId, params);
     return { ok: true };
   }
-  // (And her Backflip Shot: world/backflip.js.)
+  // (The Thief's Phantom Rush: world/phantom.js.)
+  if (s && skillId === 'phantomrush') {
+    startPhantom(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her Whirl Dance: world/whirldance.js.)
+  if (s && skillId === 'whirldance') {
+    startWdance(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her Shadow Dash: world/sdash.js.)
+  if (s && skillId === 'shadowdash') {
+    startSdash(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her Twin Boomerang: world/twinboom.js.)
+  if (s && skillId === 'twinboomerang') {
+    startTwin(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her Flash Storm: world/flashstorm.js.)
+  if (s && skillId === 'flashstorm') {
+    startFlash(world, skillId, params);
+    return { ok: true };
+  }
+  // (And the Archer's Backflip Shot: world/backflip.js.)
   if (s && skillId === 'backflipshot') {
     startBackflip(world, skillId, params);
     return { ok: true };

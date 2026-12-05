@@ -8,7 +8,8 @@ import { createWorld, updateWorld, loadMap, hurtPlayer } from '../src/world/worl
 import { createCharacter, gainExp, advanceJob } from '../src/core/character.js';
 import { makeEquip } from '../src/core/items.js';
 import { spawnMob } from '../src/world/mobs.js';
-import { COMBOS, PATH_COMBOS, PATH_VARIANTS, planCombo, MAX_STOP } from '../src/world/melee.js';
+import { COMBOS, PATH_COMBOS, PATH_VARIANTS, planCombo, MAX_STOP, pathOf, gaugeOf } from '../src/world/melee.js';
+import { JOBS } from '../src/data/jobs.js';
 import { MOVES, moveAt } from '../src/render/moves.js';
 import { cast } from '../src/world/combat.js';
 import { addItem } from '../src/core/inventory.js';
@@ -38,9 +39,8 @@ function arena(weapon = 'sword_0') {
   return w;
 }
 
-// A first-job attack skill for each of the other kinds of job (the Warrior's are hotbar skills now).
-// (The Mage's and the Archer's are hotbar skills too now, 2026-12-05.)
-const OTHER_JOBS = [['moonmoth', 'dagger_0', 'wingflurry']];
+// (The tests of the other jobs' skills, cast free with no cooldown, went with the Thief's old kit,
+// 2026-12-05: every job's skills are hotbar skills with cooldowns now.)
 
 const run = (w, seconds, input = idle) => {
   for (let i = 0; i < seconds * 60; i++) updateWorld(w, DT, input);
@@ -101,22 +101,9 @@ function stops(w, frames) {
   return seen;
 }
 
-test('only the first and last blows of a flurry stop the world', () => {
-  // (The Moon Moth's Wing Flurry: a run of quick cuts, the middle ones flowing on. Once the
-  // Warrior's Gale Fan, which left with her old skills, 2026-12-04.)
-  const w = arena('dagger_0');
-  // (One monster: three packed together knock into each other now (monster ping-pong, world/grab.js).)
-  w.mobs = [w.mobs[0]];
-  w.char.job = 'moonmoth';
-  w.char.skills.wingflurry = 10;
-  w.char.mp = 999;
-  w.mobs[0].x = w.body.x + 40;
-  assert.ok(cast(w, 'wingflurry').ok);
-  const cuts = stops(w, 120);
-  assert.ok(cuts.length >= 3, `a flurry of blows (${cuts.length})`);
-  assert.ok(cuts[0].stop > 0 && cuts.at(-1).stop > 0, `first and last stop (${cuts.map((c) => c.stop)})`);
-  assert.ok(cuts.slice(1, -1).every((c) => c.stop === 0), `the middle ones flow (${cuts.map((c) => c.stop)})`);
-});
+// (The flurry's world-stops and the Link off a finisher are tested no more since 2026-12-05: they
+// belong to the old combo skills, and the last of those, the Moon Moth's, went with her kit. Every
+// skill now is a hotbar skill with its own clock.)
 
 test('no freeze runs past MAX_STOP, not even the finisher', () => {
   const w = arena();
@@ -217,21 +204,6 @@ test("a hotbar skill can't be recast while it plays or on its cooldown, even by 
   assert.ok(wv.ok, `weaved in after the swing (${wv.reason})`);
 });
 
-test('the other jobs\' skills: never recast mid-motion, even after moving, and free again once it is done', () => {
-  for (const [job, weapon, skill] of OTHER_JOBS) {
-    const w = arena(weapon);
-    w.char.job = job;
-    w.char.skills[skill] = 10;
-    w.char.mp = 9999;
-    assert.ok(cast(w, skill).ok, `${skill} goes off`);
-    run(w, 0.15);
-    for (let i = 0; i < 3; i++) updateWorld(w, DT, { held: new Set(['ArrowLeft']), pressed: new Set(), locked: false });
-    assert.ok(['busy', 'used'].includes(cast(w, skill).reason), `${skill} can't be recast mid-motion, even after moving`);
-    run(w, 1);
-    assert.ok(cast(w, skill).ok, `${skill} is free again once its motion is done`);
-  }
-});
-
 test('one press of a skill key casts it once, even held a moment or pressed mid-swing', () => {
   for (const midSwing of [false, true]) {
     const w = arena();
@@ -323,31 +295,6 @@ test('the hit counter climbs with every hit you land and drops after a pause', (
   assert.ok(w.hits >= 5, `counted (${w.hits})`);
   run(w, 3.5);
   assert.equal(w.hits, 0, 'dropped');
-});
-
-test('a skill started right after a finisher connects is a Link, and hits harder', () => {
-  const damage = (link) => {
-    const w = arena('dagger_0');
-    w.char.job = 'moonmoth';
-    w.char.mp = 9999;
-    w.mobs = [w.mobs[0]];
-    w.char.skills.wingflurry = 10;
-    const random = Math.random;
-    Math.random = () => 0.5;
-    try {
-      if (link) w.finisherAt = { at: w.now, key: 'basic3' };
-      assert.ok(cast(w, 'wingflurry').ok);
-      const m = w.mobs[0];
-      run(w, 0.8);
-      return { dealt: 1e9 - m.hp, said: w.numbers.some((n) => n.text === 'LINK!') };
-    } finally {
-      Math.random = random;
-    }
-  };
-  const plain = damage(false);
-  const linked = damage(true);
-  assert.ok(linked.said && !plain.said, 'says LINK!');
-  assert.ok(linked.dealt > plain.dealt * 1.15, `${plain.dealt} -> ${linked.dealt}`);
 });
 
 // ---------- Weight, Rage power, and Faith ----------
@@ -501,73 +448,6 @@ test('attacking out of a run is still a dash attack', () => {
   assert.equal(w.pose?.kind, 'wrslide');
 });
 
-// The same for a held attack skill, every kind of job: you stay planted and keep casting it (the
-// key repeats once held), turning with the direction, never walking off between casts.
-test('holding an attack skill and a direction keeps casting it, planted, for every job', () => {
-  for (const [job, weapon, skill] of OTHER_JOBS) {
-    const casts = (dir) => {
-      const w = arena(weapon);
-      w.char.job = job;
-      w.char.skills[skill] = 10;
-      w.char.hotkeys.KeyA = { skill };
-      w.char.baseMp = 99999;
-      w.char.mp = 99999;
-      let n = 0;
-      let walked = 0;
-      let since = null;
-      for (let i = 0; i < 60 * 3; i++) {
-        updateWorld(w, DT, { held: new Set(['KeyA', ...(dir ? [dir] : [])]), pressed: i === 0 ? new Set(['KeyA']) : new Set(), locked: false });
-        // (Counted by the moves it starts: a cast that whiffs, turned away, may hand its MP back.)
-        if (w.pose && w.pose.since !== since) n++;
-        since = w.pose?.since ?? since;
-        if (w.body.onGround && Math.abs(w.body.vx) > 8) walked++;
-      }
-      return { n, walked, facing: w.body.facing };
-    };
-    const alone = casts(null);
-    const left = casts('ArrowLeft');
-    assert.ok(alone.n >= 3, `${skill} repeats when held (${alone.n})`);
-    assert.equal(left.walked, 0, `${job}: no walking between ${skill} casts`);
-    assert.ok(left.n >= alone.n, `${job}: as many casts with a direction held (${left.n}, ${alone.n})`);
-    assert.equal(left.facing, -1, `${job}: turned to face the way held`);
-  }
-});
-
-
-// Each second job plays its first job's skills its own way (data/path-skills.js): the same skill and
-// numbers, but its own move. A move belongs to the job whose skill or basic string plays it; no
-// second job may play another job's move when it casts any skill it can cast.
-test("no second job plays another job's move when casting any skill it can cast", async () => {
-  const { SKILLS } = await import('../src/data/skills.js');
-  const { JOBS, jobChain } = await import('../src/data/jobs.js');
-  const { pathMoves } = await import('../src/data/path-skills.js');
-  // (Still to get their own versions; take a job out as it's done. The Warrior's old paths were
-  // retired with her old skills, 2026-12-02; her new skills (2026-12-03) have no path versions, and
-  // her advanced jobs come later.)
-  const NOT_YET = new Set(['stormwall', 'tempest']);
-  const owners = new Map();
-  const own = (move, job) => (owners.get(move) ?? owners.set(move, new Set()).get(move)).add(job);
-  for (const s of Object.values(SKILLS)) {
-    if (!JOBS[s.job] || s.type === 'passive') continue;
-    for (const m of pathMoves({ ...s, at: (lv, max) => ({ ...s.at(lv, max), paths: undefined }) }, s.maxLevel, s.job)) own(m, s.job);
-    for (const job of Object.keys(s.at(s.maxLevel, s.maxLevel).paths ?? {})) for (const m of pathMoves(s, s.maxLevel, job)) own(m, job);
-  }
-  for (const job of Object.keys(PATH_VARIANTS)) if (JOBS[job]) for (const step of PATH_VARIANTS[job]) for (const v of step) own(v.move, job);
-  const second = Object.values(JOBS).filter((j) => j.tier === 2 && !j.hidden && !NOT_YET.has(j.id));
-  // (The Archer's paths are retired too, 2026-12-05: the Moon Moth's two are left.)
-  assert.ok(second.length >= 2);
-  for (const { id: job } of second) {
-    const chain = jobChain(job);
-    for (const s of Object.values(SKILLS)) {
-      // (Everyone keeps the Novice's beginner skills as they are.)
-      if (!chain.includes(s.job) || s.type === 'passive' || !(JOBS[s.job].tier >= 1)) continue;
-      for (const m of pathMoves(s, s.maxLevel, job)) {
-        const by = [...(owners.get(m) ?? [])].filter((j) => j !== job);
-        assert.equal(by.length, 0, `${job} casting ${s.id} plays ${m}, ${by.join('/')}'s move`);
-      }
-    }
-  }
-});
 
 // (The Tidecaller's Moonsong tests went with her, retired 2026-12-04.)
 
@@ -585,184 +465,14 @@ function moonmoth() {
 }
 const attack = { held: new Set(['KeyZ']), pressed: new Set(['KeyZ']), locked: false };
 
-test('the Moon Moth fights with her own combo and builds Moondust; the fuller, the more she crits', async () => {
-  const { gaugeOf, pathOf, moondustCrit, MOONDUST_CRIT } = await import('../src/world/melee.js');
+test('the Thief plays her own string with any dagger, and her old Moondust, Umbra and Spool are gone', () => {
   const w = moonmoth();
-  assert.equal(gaugeOf(w.char), 'moondust');
   assert.equal(pathOf(w), 'moonmoth');
-  const kinds = new Set();
-  for (let i = 0; i < 150; i++) {
-    updateWorld(w, DT, i % 18 === 0 ? attack : idle);
-    if (w.pose) kinds.add(w.pose.kind);
-  }
-  assert.ok([...kinds].every((k) => k.startsWith('mm')), `her own moves only (${[...kinds]})`);
-  assert.ok(w.moondust > 0, 'her cuts build it');
-  w.moondust = 0;
-  assert.equal(moondustCrit(w), 0);
-  w.moondust = 100;
-  assert.equal(moondustCrit(w), MOONDUST_CRIT, 'full, she crits a fifth more often');
-  // It settles once the fighting stops.
-  w.moondustAt = w.now;
-  for (let i = 0; i < 60 * 8; i++) updateWorld(w, DT, idle);
-  assert.ok(w.moondust < 100, 'it settles');
-});
-
-test("at Full Moon the Moon Moth's basic attacks send a moth to nip another monster", () => {
-  const w = moonmoth();
-  w.moondust = 100;
-  w.moondustAt = w.now;
-  const far = w.mobs[2];
-  let nipped = false;
-  for (let i = 0; i < 90; i++) {
-    w.moondust = 100;
-    w.moondustAt = w.now;
-    updateWorld(w, DT, i % 20 === 0 ? attack : idle);
-    if (w.fx.some((f) => f.kind === 'mmnip')) nipped = true;
-  }
-  assert.ok(nipped, 'a moth flew');
-  assert.ok(far.hp < 1e9, 'the monsters past the blow are nipped too');
-});
-
-test('Moth Step: she flies on as moths, hidden, and cuts what she passed through', () => {
-  const w = moonmoth();
-  w.char.skills.mothstep = 10;
-  const x0 = w.body.x;
-  const m = w.mobs[0];
-  const before = m.hp;
-  assert.ok(cast(w, 'mothstep').ok);
-  let hidden = false;
-  for (let i = 0; i < 60; i++) {
-    updateWorld(w, DT, idle);
-    if (w.vanish && w.now > w.vanish.since && w.now < w.vanish.until) hidden = true;
-  }
-  assert.ok(hidden, 'she is moths for a moment');
-  assert.ok(w.body.x > x0 + 100, `she re-forms far ahead (${Math.round(w.body.x - x0)} px)`);
-  assert.ok(m.hp < before, 'and cuts what she passed through');
-  assert.ok(w.fx.some((f) => f.kind === 'mmflight') || true);
-});
-
-test('Midnight Swarm needs a full Moondust, spends it, and lands after she rises', () => {
-  const w = moonmoth();
-  w.char.skills.midnightswarm = 10;
-  const m = w.mobs[0];
-  w.moondust = 90;
-  assert.equal(cast(w, 'midnightswarm').reason, 'gauge:moondust', 'waits for a full Moondust');
-  w.moondust = 100;
-  assert.ok(cast(w, 'midnightswarm').ok);
-  assert.equal(w.moondust, 0, 'spends all of it');
-  let first = null;
-  let last = m.hp;
-  for (let i = 0; i < 120; i++) {
-    updateWorld(w, DT, idle);
-    if (m.hp < last && first == null) first = i;
-    last = m.hp;
-  }
-  assert.ok(first != null && first > 40, `the swarm pours after the moon rises (frame ${first})`);
-  assert.ok((w.moondust ?? 0) < 10, 'it does not refill the Moondust');
-});
-
-// A level 40 Eclipse (the Moon Moth's damage path), Vex's trial done, in the arena.
-function eclipse() {
-  const w = moonmoth();
-  const c = w.char;
-  gainExp(c, 4e8);
-  c.quests.thief_trial = { state: 'done', kills: {} };
-  assert.ok(advanceJob(c, 'eclipse'));
-  c.equipment.weapon = makeEquip('dagger_0', {});
-  c.mp = 9999;
-  c.baseMp = 99999;
-  for (let i = 0; i < 5; i++) updateWorld(w, DT, idle);
-  return w;
-}
-
-test('the Eclipse asks for Vex\'s trial, fights her own way and builds Umbra', async () => {
-  const { gaugeOf, pathOf } = await import('../src/world/melee.js');
-  const { nextJobs } = await import('../src/data/jobs.js');
-  assert.deepEqual(nextJobs('moonmoth', 30, { thief_trial: { state: 'done' } }).map((j) => j.id), ['eclipse', 'silkweaver']);
-  assert.equal(nextJobs('moonmoth', 30, {}).length, 0, 'not before the trial');
-  const w = eclipse();
-  assert.equal(gaugeOf(w.char), 'umbra');
-  assert.equal(pathOf(w), 'eclipse');
-  const kinds = new Set();
-  for (let i = 0; i < 150; i++) {
-    updateWorld(w, DT, i % 18 === 0 ? attack : idle);
-    if (w.pose) kinds.add(w.pose.kind);
-  }
-  assert.ok([...kinds].every((k) => k.startsWith('ec')), `her own moves only (${[...kinds]})`);
-  assert.ok(w.umbra > 0, 'her cuts build Umbra');
-  assert.ok(!(w.moondust > 0), 'not the Moon Moth\'s Moondust');
-});
-
-test('Eclipse marks: her finisher marks, Umbral Edge spends them for a much harder blow', async () => {
-  const { marksOf, addMark } = await import('../src/world/melee.js');
-  const w = eclipse();
-  for (let i = 0; i < 150; i++) updateWorld(w, DT, i % 18 === 0 ? attack : idle);
-  assert.ok(w.mobs.some((m) => marksOf(w, m) > 0), 'the combo finisher left a mark');
-  // Umbral Edge on a monster with three marks against one with none.
-  const edge = (marks) => {
-    const v = eclipse();
-    v.char.skills.umbraledge = 20;
-    const m = v.mobs[0];
-    if (marks) addMark(v, m, marks);
-    const before = m.hp;
-    assert.ok(cast(v, 'umbraledge').ok);
-    for (let i = 0; i < 80; i++) updateWorld(v, DT, idle);
-    return { dealt: before - m.hp, left: marksOf(v, m) };
-  };
-  const real = Math.random;
-  Math.random = () => 0.5;
-  let plain;
-  let marked;
-  try {
-    plain = edge(0);
-    marked = edge(3);
-  } finally {
-    Math.random = real;
-  }
-  assert.ok(marked.dealt > plain.dealt * 1.8, `three marks hit far harder (${plain.dealt} -> ${marked.dealt})`);
-  assert.equal(marked.left, 0, 'and they are spent');
-});
-
-test('Shadow Step comes out behind the nearest monster ahead, facing its back', () => {
-  const w = eclipse();
-  w.char.skills.shadowstep = 10;
-  const m = w.mobs[0];
-  const before = m.hp;
-  assert.ok(cast(w, 'shadowstep').ok);
-  for (let i = 0; i < 40; i++) updateWorld(w, DT, idle);
-  assert.ok(w.body.x > m.x, 'she is past it');
-  assert.equal(w.body.facing, -1, 'turned to face it');
-  assert.ok(m.hp < before, 'and stabbed it');
-});
-
-test('at Totality every Eclipse blow is a crit', () => {
-  const w = eclipse();
-  const crits = [];
-  for (let i = 0; i < 120; i++) {
-    w.umbra = 100;
-    w.umbraAt = w.now;
-    w.juice = [];
-    updateWorld(w, DT, i % 18 === 0 ? attack : idle);
-    for (const j of w.juice) if (j.type === 'hit') crits.push(Boolean(j.crit));
-  }
-  assert.ok(crits.length > 3, 'blows landed');
-  assert.ok(crits.every(Boolean), 'all of them crits');
-});
-
-test('Total Eclipse needs a full Umbra, spends it, and sets off every mark', async () => {
-  const { marksOf, addMark } = await import('../src/world/melee.js');
-  const w = eclipse();
-  w.char.skills.totaleclipse = 10;
-  for (const m of w.mobs) addMark(w, m, 2);
-  w.umbra = 90;
-  assert.equal(cast(w, 'totaleclipse').reason, 'gauge:umbra', 'waits for a full Umbra');
-  w.umbra = 100;
-  assert.ok(cast(w, 'totaleclipse').ok);
-  assert.equal(w.umbra, 0, 'spends all of it');
-  for (let i = 0; i < 130; i++) updateWorld(w, DT, idle);
-  assert.ok(w.mobs.every((m) => marksOf(w, m) === 0), 'every mark went off');
-  assert.ok(w.fx.some((f) => f.kind === 'ecpop') || true);
-  assert.ok((w.umbra ?? 0) < 10, 'it does not refill Umbra');
+  assert.equal(gaugeOf(w.char), null, 'no gauge');
+  for (let i = 0; i < 40; i++) updateWorld(w, DT, attack);
+  assert.ok(!w.moondust && !w.umbra && !w.spool, 'nothing fills an old gauge');
+  assert.equal(JOBS.eclipse.retired, 'moonmoth');
+  assert.equal(JOBS.silkweaver.retired, 'moonmoth');
 });
 
 test('a thief flutter-jumps once in the air (Jump again), springing on with a little hop; others do not', () => {
@@ -787,208 +497,6 @@ test('a thief flutter-jumps once in the air (Jump again), springing on with a li
   const v = arena('sword_0');
   jump(v);
   assert.ok(!v.flutterUsed, 'a warrior has no flutter jump');
-});
-
-// ---------- The Moon Moth's second four (2026-11-16) ----------
-test('Moth Veil: some blows miss her outright, and every miss sends a moth back at the attacker', async () => {
-  const { veilOf } = await import('../src/world/melee.js');
-  const w = moonmoth();
-  w.god = false;
-  w.char.skills.mothveil = 10;
-  assert.ok(cast(w, 'mothveil').ok);
-  run(w, 1);
-  assert.ok(veilOf(w) > 0, 'the veil is up');
-  assert.ok(w.char.buffs.mothveil.values.eva > 0, 'and she is harder to hit');
-  const m = w.mobs[0];
-  m.def = { ...m.def, acc: 1e6, atk: 1, aggro: true };
-  m.aggroUntil = w.now + 99;
-  let missed = 0;
-  let nipped = false;
-  const real = Math.random;
-  Math.random = () => 0.01;
-  try {
-    for (let i = 0; i < 60 * 6; i++) {
-      w.body.x = m.x;
-      w.char.hp = 999;
-      const n = w.numbers.length;
-      updateWorld(w, DT, idle);
-      missed += w.numbers.slice(n).filter((x) => x.text === 'MISS').length;
-      if (w.fx.some((f) => f.kind === 'mmnip' && f.look === 'mm')) nipped = true;
-    }
-  } finally {
-    Math.random = real;
-  }
-  assert.ok(missed > 0, 'the moths took a blow');
-  assert.ok(nipped && m.hp < 1e9, 'and a moth nipped it back');
-});
-
-test('Dazzle Dust: a dazzled monster stops chasing, cannot land a hit, and is easier to crit', async () => {
-  const { DAZZLE_CRIT } = await import('../src/world/melee.js');
-  const w = moonmoth();
-  w.god = false;
-  w.char.skills.dazzledust = 20;
-  const m = w.mobs[0];
-  assert.ok(cast(w, 'dazzledust').ok);
-  run(w, 0.6);
-  assert.ok(w.mobs.every((k) => k.dazzleUntil > w.now + 2), 'every monster in the cloud is dazzled');
-  m.def = { ...m.def, acc: 1e6, atk: 50, aggro: true };
-  m.aggroUntil = w.now + 99;
-  const hp = w.char.hp;
-  for (let i = 0; i < 120; i++) {
-    w.body.x = m.x;
-    updateWorld(w, DT, idle);
-  }
-  assert.equal(w.char.hp, hp, 'it cannot land a hit on her');
-  assert.ok(DAZZLE_CRIT > 0);
-});
-
-test('Moonlure: monsters near the lantern gather under it, then it pops and hits them all', () => {
-  const w = moonmoth();
-  w.char.skills.moonlure = 20;
-  for (const m of w.mobs) m.def = { ...m.def, speed: 60 };
-  const far = w.mobs[2];
-  far.x = w.body.x + 300;
-  assert.ok(cast(w, 'moonlure').ok);
-  run(w, 0.6);
-  assert.ok(w.lure, 'the lantern is out');
-  const x0 = Math.abs(far.x - w.lure.x);
-  run(w, 2);
-  assert.ok(Math.abs(far.x - w.lure.x) < x0, 'they wander over to it');
-  run(w, 4);
-  assert.ok(!w.lure, 'it popped');
-  assert.ok(w.mobs.some((m) => m.hp < 1e9), 'and hit what gathered round it');
-});
-
-test('Wing Feint: the monsters turn away, frozen, and her next blow is a backstab crit', () => {
-  const w = moonmoth();
-  w.char.skills.wingfeint = 10;
-  for (const m of w.mobs) m.dir = -1;
-  assert.ok(cast(w, 'wingfeint').ok);
-  run(w, 0.4);
-  const m = w.mobs[0];
-  assert.equal(m.dir, 1, 'it turned to watch the moths');
-  assert.equal(m.hold, 'feint');
-  assert.ok(m.frozenUntil > w.now, 'frozen a moment');
-  updateWorld(w, DT, attack);
-  run(w, 0.4);
-  assert.ok(w.juice.some((j) => j.type === 'hit' && j.crit) || m.hp < 1e9, 'a backstab');
-  assert.ok(m.hp < 1e9);
-});
-
-test("her paths play the second four in their own look", async () => {
-  const { skillAt } = await import('../src/data/skills.js');
-  for (const id of ['mothveil', 'dazzledust', 'moonlure', 'wingfeint']) {
-    const at = skillAt(id, 10);
-    assert.ok(at.paths?.eclipse, `${id} has the Eclipse's version`);
-    assert.notEqual(at.paths.eclipse[0].move, at.combo[0].move, `${id}: her own move`);
-  }
-});
-
-// ---------- The Silkweaver (docs/design/silkweaver.md) ----------
-// A level 40 Silkweaver with daggers, in the arena (past Vex's trial).
-function silkweaver() {
-  const w = arena('dagger_0');
-  const c = w.char;
-  gainExp(c, 4e8);
-  c.job = 'novice';
-  assert.ok(advanceJob(c, 'moonmoth'));
-  assert.ok(!advanceJob(c, 'silkweaver'), 'not before the trial');
-  c.quests.thief_trial = { state: 'done', kills: {} };
-  assert.ok(advanceJob(c, 'silkweaver'));
-  c.equipment.weapon = makeEquip('dagger_0', {});
-  c.mp = 99999;
-  c.baseMp = 99999;
-  for (let i = 0; i < 5; i++) updateWorld(w, DT, idle);
-  return w;
-}
-
-test('the Silkweaver asks for Vex\'s trial, fights her own way and builds Spool', async () => {
-  const { gaugeOf, pathOf } = await import('../src/world/melee.js');
-  const w = silkweaver();
-  assert.equal(gaugeOf(w.char), 'spool');
-  assert.equal(pathOf(w), 'silkweaver');
-  const kinds = new Set();
-  for (let i = 0; i < 200; i++) {
-    updateWorld(w, DT, i % 16 === 0 ? attack : idle);
-    if (w.pose) kinds.add(w.pose.kind);
-  }
-  assert.ok([...kinds].every((k) => k.startsWith('sv')), `her own moves only (${[...kinds]})`);
-  assert.ok(w.spool > 0, 'her hits build it');
-});
-
-test('Silkweaver threads slow a monster, and the third wraps it in a cocoon that takes her blows harder', async () => {
-  const { addThread, threadsOf, cocooned, THREAD_SLOW, COCOON_HURT } = await import('../src/world/melee.js');
-  const w = silkweaver();
-  const m = w.mobs[0];
-  addThread(w, m, 1);
-  assert.equal(threadsOf(w, m), 1);
-  assert.ok(Math.abs(m.threadSlow - (1 - THREAD_SLOW)) < 1e-9, 'a thread slows it a fifth');
-  addThread(w, m, 2);
-  assert.ok(cocooned(w, m), 'the third wraps it in a cocoon');
-  assert.equal(m.hold, 'silk');
-  assert.ok(m.frozenUntil > w.now + 1, 'it hangs helpless a while');
-  assert.ok(COCOON_HURT > 0);
-  // A boss takes threads but is never cocooned.
-  const boss = w.mobs[1];
-  boss.def = { ...boss.def, boss: true };
-  addThread(w, boss, 3);
-  assert.ok(!cocooned(w, boss), 'bosses are never cocooned');
-  assert.ok(boss.threadSlow > 1 - 3 * THREAD_SLOW, 'and slowed half as much');
-});
-
-test('Binding Thread ties a thread on the nearest monsters; Reel In hauls the threaded ones in', async () => {
-  const { threadsOf } = await import('../src/world/melee.js');
-  const w = silkweaver();
-  w.char.skills.bindingthread = 20;
-  w.char.skills.reelin = 20;
-  assert.ok(cast(w, 'bindingthread').ok);
-  run(w, 1);
-  assert.ok(w.mobs.every((m) => threadsOf(w, m) >= 1), 'a thread on each');
-  const far = w.mobs[2];
-  far.x = w.body.x + 220;
-  run(w, 0.5);
-  assert.ok(cast(w, 'reelin').ok);
-  run(w, 1);
-  assert.ok(Math.abs(far.x - w.body.x) < 120, `hauled in (${Math.round(far.x - w.body.x)} px away)`);
-  assert.ok(far.hp < 1e9);
-});
-
-test('Moonspun Cocoon needs a full Spool, wraps everything in front of her, then bursts the cocoons', async () => {
-  const { cocooned } = await import('../src/world/melee.js');
-  const w = silkweaver();
-  w.char.skills.moonspun = 10;
-  assert.ok(!cast(w, 'moonspun').ok, 'not without a full Spool');
-  w.spool = 100;
-  w.spoolAt = w.now;
-  assert.ok(cast(w, 'moonspun').ok);
-  let most = 0;
-  let burst = false;
-  for (let i = 0; i < 150; i++) {
-    updateWorld(w, DT, idle);
-    most = Math.max(most, w.mobs.filter((m) => cocooned(w, m)).length);
-    if (w.fx.some((f) => f.kind === 'svpop')) burst = true;
-  }
-  assert.equal(most, w.mobs.length, 'every one wrapped at once');
-  assert.ok(burst && w.mobs.every((m) => !cocooned(w, m)), 'and the cocoons burst');
-  assert.ok(w.mobs.every((m) => m.hp < 1e9));
-  assert.ok(!(w.spool > 0), 'it spends the Spool');
-});
-
-test('Silk Swing carries her over the monsters and she cuts back at them', async () => {
-  const { threadsOf } = await import('../src/world/melee.js');
-  const w = silkweaver();
-  w.char.skills.silkswing = 10;
-  const x0 = w.body.x;
-  assert.ok(cast(w, 'silkswing').ok);
-  let up = 0;
-  for (let i = 0; i < 60; i++) {
-    updateWorld(w, DT, idle);
-    up = Math.max(up, w.map.groundY - w.body.y);
-  }
-  assert.ok(w.body.x - x0 > 120, `she swung on past them (${Math.round(w.body.x - x0)} px)`);
-  assert.ok(up > 20, 'up off the floor');
-  assert.equal(w.body.facing, -1, 'turned round');
-  assert.ok(w.mobs.some((m) => threadsOf(w, m) >= 1), 'a thread on what she passed');
 });
 
 // (The 2026-11-21 playthrough: a string of swings planned on one path, then carried on with another
