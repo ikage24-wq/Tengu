@@ -470,6 +470,22 @@ function blizzard() {
   for (const [x, y, r] of [[3, 2.6, 0.8], [12.6, 2, 0.9], [4.2, 7.4, 0.9], [13.2, 7, 0.8], [2.6, 12.8, 0.7], [11.6, 13.2, 0.9], [5.6, 14.6, 0.6]]) out.push(...spark(x, y, r, '#ffffff'));
   return out;
 }
+// Healing Wave: the staff held up, its crystal glowing minty, two rings of healing water rolling
+// out round its foot, bubbles rising off them and a sparkle over it.
+function healingwave() {
+  const out = [...tile('magebg', 'buff'), ...aura(8, 8, 6.2, '#9ff0dc')];
+  // The rings rolling out.
+  out.push(S(tube(arcPts(8, 12.6, 6.4, 2, 0, 360, 24), 0.55, 0.55), '#5fd8c4'));
+  out.push(S(tube(arcPts(8, 12.6, 3.8, 1.2, 0, 360, 18), 0.45, 0.45), '#d8fff3'));
+  // The staff, held up.
+  out.push(S(tube([[8, 4.4], [8, 13]], 0.8, 0.8), '#6a4a8a'));
+  out.push(...solid(arcPts(8, 3.6, 1.6, 1.6, 0, 360, 14), '#d8fff3', { ink: SLATE, d: 0.3 }));
+  out.push(...spark(8, 3.6, 1, '#ffffff'));
+  // Bubbles and a sparkle.
+  for (const [x, y, r] of [[3.2, 9.4, 0.65], [4.2, 6.8, 0.5], [12.6, 9, 0.6], [12, 6.2, 0.45]]) out.push(...solid(arcPts(x, y, r, r, 0, 360, 10), '#ffffff', { ink: '#2e9aa6', d: 0.2 }));
+  out.push(...spark(12.8, 2.8, 1, '#ffffff'));
+  return out;
+}
 // Thunder Blink: a zig-zag streak of blue lightning racing up across the tile from a pop of sparks
 // where she was, a bright ball of light (her) at its head, and a burst of sparks where she lands.
 function thunderblink() {
@@ -1551,7 +1567,7 @@ function gmblessing() {
 const ART = {
   pebble, quickstep,
   wrrush, wrrising, wrwhirl, wrwave, wrcrash, wrcrescent, wrpetal, wrbreaker, wrcomet, wrsteel, wrlunge, wrskylark, wrhook, whirligig, bullrush, earthsplitter, battleshout, swordboomerang, leapslam, thunderclap, staticguard, stormsteel, stormbody,
-  meteorbonk, fireballgolf, lightningrod, blizzard, thunderblink,
+  meteorbonk, fireballgolf, lightningrod, blizzard, thunderblink, healingwave,
   flashstep, thousandcuts, crimsonarc, afterimage, stormblade, redthunder,
   lightningcage, stormbarrier, magnetize, overcast, bedrock, fortress,
   gmsmite, gmhaste, gmblessing,

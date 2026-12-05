@@ -848,7 +848,7 @@ export function hurtMember(world, g, raw, fromX, { knock = false, pierce = false
   return dmg;
 }
 
-function healMember(world, g, amount, by) {
+export function healMember(world, g, amount, by, { fx = true } = {}) {
   if (!isUp(world, g)) return 0;
   if (g.remote) {
     world.net.runTo(world, g.id, { op: 'heal', amount: Math.round(amount) });
@@ -861,7 +861,7 @@ function healMember(world, g, amount, by) {
   if (g.bot) g.bot.hp = after;
   else world.char.hp = after;
   world.numbers.push({ x: g.body.x, y: g.body.y - g.body.h - 10, text: `+${after - before}`, color: '#7ee081', t: 0, small: Boolean(g.bot) });
-  world.fx.push({ kind: 'heal', x: g.body.x, y: g.body.y, t: 0, dur: 1 });
+  if (fx) world.fx.push({ kind: 'heal', x: g.body.x, y: g.body.y, t: 0, dur: 1 });
   healThreat(world, by, after - before);
   return after - before;
 }

@@ -103,6 +103,6 @@ function boom(world, s, lvl) {
     const roll = rollHit(magicRange(world.stats, pct), world.stats, m.def, world.char.level);
     world.pending.push({ at: world.now, mob: m, miss: false, damage: roll.damage, crit: roll.crit, via: 'meteor', nochain: true, fromX: s.x, knock: m.def.boss ? 0 : F.knock, launch: m.def.boss ? 0 : F.launch, hs: F.hs, stop: 0.06, big: true, lvl });
   }
-  world.fx.push({ kind: 'mgcrater', x: s.x, y: s.y, r, t: 0, dur: 4.2, seed: Math.random() }); // (outlasts the cloud: the fire is seen once it clears)
-  world.fx.push({ kind: 'mgboom', x: s.x, y: s.y, r, lvl, dir: s.dir, t: 0, dur: 1.55 + 0.1 * lvl, seed: Math.random() });
+  world.fx.push({ kind: 'mgcrater', x: s.x, y: s.y, r, t: 0, dur: 2.4, seed: Math.random() }); // (outlasts the cloud: the fire is seen once it clears)
+  world.fx.push({ kind: 'mgboom', x: s.x, y: s.y, r, lvl, dir: s.dir, t: 0, dur: 1.15 + 0.08 * lvl, seed: Math.random() });
 }

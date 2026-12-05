@@ -12,6 +12,7 @@ import { startGolf } from './golf.js';
 import { startRod } from './rod.js';
 import { startBlizzard } from './blizzard.js';
 import { startTblink } from './tblink.js';
+import { startHwave } from './hwave.js';
 import { thrownStars } from '../core/items.js';
 import { SKILLS, skillAt } from '../data/skills.js';
 import { pathParams } from '../data/path-skills.js';
@@ -300,6 +301,11 @@ export function cast(world, skillId, rng = Math.random) {
   // (And her Thunder Blink: world/tblink.js.)
   if (s && skillId === 'thunderblink') {
     startTblink(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her Healing Spring: world/hwave.js.)
+  if (s && skillId === 'healingwave') {
+    startHwave(world, skillId, params);
     return { ok: true };
   }
   if (params.combo) {

@@ -24,6 +24,7 @@ import { GOLF } from '../data/golf.js';
 import { ROD } from '../data/rod.js';
 import { BLIZZ, blizzDur, blizzStop, blizzRock } from '../data/blizzard.js';
 import { TBLINK } from '../data/tblink.js';
+import { HWAVE } from '../data/hwave.js';
 import { SOCIAL_MOVES, SOCIAL_MIN } from './social-moves.js';
 import { EMOTE_MOVES, EMOTE_MIN } from './emote-moves.js';
 import { VILLAIN_MOVES, VILLAIN_MIN } from './villain-moves.js';
@@ -2219,6 +2220,47 @@ export const MOVES = {
         r.hairLift = pop > 0.3 ? -1 : crouch > 0.5 ? 1 : 0;
         r.hairWave = pop > 0.2 ? 1 : 0;
         r.cape = Math.round(-3 * pop + 2 * land);
+      },
+    };
+  },
+  // Healing Spring (the player: "Healing for her party so she can be a support"): she heaves the
+  // giant staff up high in both hands, up on her toes, eyes shut, cheeks puffed with the effort; then
+  // taps its foot down on the floor with a bob (the spring wells up round her); a happy little hop on
+  // the spot, eyes squeezed into smiles and mouth open, the staff still planted upright, her free
+  // hand out palm-up over the water; then a bouncy settle, the staff back on her shoulder.
+  mghwave(p, dur = HWAVE.dur) {
+    const e = p * dur;
+    const B = HWAVE;
+    const heave = soft(seg(e, 0, B.lift)) * (1 - cutE(seg(e, B.lift + 0.02, B.tap)));
+    const plant = soft(seg(e, B.lift + 0.02, B.tap)) * (1 - soft(seg(e, dur - 0.24, dur)));
+    const tap = bump(e, B.tap - 0.02, B.tap + 0.14);
+    const hop = bump(e, B.tap + 0.1, B.tap + 0.36);
+    const offer = soft(seg(e, B.tap, B.tap + 0.12)) * (1 - soft(seg(e, dur - 0.2, dur)));
+    // (Up high upright, then down planted upright in front: 0 straight up, -46 its rest.)
+    // (Held out in front the whole way from the lift to the settle, never dipping back over her
+    // shoulder between the heave and the tap.)
+    const held = soft(seg(e, 0, B.lift)) * (1 - soft(seg(e, dur - 0.24, dur)));
+    const weapon = lerp(-46, lerp(-6, 4, heave), held);
+    const arm = lerp(30, lerp(84, 118, heave), held);
+    return {
+      face: e < B.tap ? { closed: ['blink', 'blink'], mouth: 'o', brows: [[0.3, 0.6], [0.3, 0.6]] }
+        : e < dur - 0.18 ? { closed: [true, true], mouth: 'open', brows: [[-0.2, 0.8], [-0.2, 0.8]] }
+          : undefined,
+      weapon, arm,
+      grip: q(-6 * plant),
+      // (Planted till the settle: the guard's ease home waits for it.)
+      homeFrom: (dur - 0.24) / dur,
+      lift: q(3 * heave + 4 * hop),
+      lunge: 0,
+      tilt: -0.04 * heave + 0.05 * tap - 0.03 * hop,
+      squash: -0.05 * heave + 0.09 * tap - 0.06 * hop,
+      rig: (r) => {
+        r.squat = q(1.4 * tap + 0.6 * bump(e, B.tap + 0.34, B.tap + 0.5));
+        danceLegs(r, [heave, [0.6, -1.8, 6], [-0.6, -1.8, -6]], [hop, [1, -2.2, 8], [-1, -2, -8]]);
+        r.backArm = [q(-4 * offer), q(-2.5 * offer)];
+        r.hairLift = hop > 0.3 ? -1 : tap > 0.4 ? 1 : 0;
+        r.hairWave = hop > 0.2 ? 1 : 0;
+        r.cape = Math.round(-2 * hop + 2 * tap);
       },
     };
   },
@@ -9849,7 +9891,7 @@ for (const kind of MG_FLOW) {
 // stretch and squash as it settles, and after the last blow rocks back a
 // touch past upright before standing. Their own coils, steps and lunges are as drawn. (Not the plunge
 // and the landings: no blow of their own to time it on; not Crash Down: its blow lands with her.)
-export const SQUASH_HAND = new Set(['mgsummon', 'mggolf', 'mgrod', 'mgblizz', 'mgtblink', 'mglob', 'mgfan', 'mgchain', 'mgroll', 'mggeyser', 'mgairfire', 'mgairice', 'mgairbolt', 'mgskid', 'wrwhirl2', 'wrbull', 'wrbullfling', 'wrbullbonk', 'wrsplit', 'wrshout', 'wrthrow', 'wrcatch', 'wrcatchbonk', 'wrleap', 'wrleapfall', 'wrleapland', 'wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak']);
+export const SQUASH_HAND = new Set(['mgsummon', 'mggolf', 'mgrod', 'mgblizz', 'mgtblink', 'mghwave', 'mglob', 'mgfan', 'mgchain', 'mgroll', 'mggeyser', 'mgairfire', 'mgairice', 'mgairbolt', 'mgskid', 'wrwhirl2', 'wrbull', 'wrbullfling', 'wrbullbonk', 'wrsplit', 'wrshout', 'wrthrow', 'wrcatch', 'wrcatchbonk', 'wrleap', 'wrleapfall', 'wrleapland', 'wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak']);
 // (Squishier and bouncier 2026-12-04, the player: "i like the squish and bouncy animations and make
 // it extremely fluid": was coil -0.05, hit 0.075, mid 0.05, back -0.025, again 0.01, rock -0.035, and
 // one bounce less.)
@@ -10720,6 +10762,7 @@ const JOINTS = {
   mgrod: (mv, p, dur = ROD.dur) => onJoints(mv, p, { both: soft(seg(p, 0.02, 0.1)) * (1 - soft(seg(p, (ROD.plant + 0.08) / dur, (ROD.plant + 0.16) / dur))), from: (ROD.plant - 0.06) / dur, hit: ROD.plant / dur, lean: 0.8 }),
   // (Blizzard Twirl: both hands on the staff's middle all through the twirl and the burst.)
   mgblizz: (mv, p, dur = blizzDur(BLIZZ.tap)) => onJoints(mv, p, { both: soft(seg(p * dur, 0.01, 0.1)) * (1 - soft(seg(p, (dur - BLIZZ.end + 0.04) / dur, (dur - BLIZZ.end + 0.14) / dur))), from: (blizzStop(dur) - 0.04) / dur, hit: (blizzStop(dur) + 0.06) / dur, lean: 0.6, front: true }),
+  mghwave: (mv, p, dur = HWAVE.dur) => onJoints(mv, p, { both: soft(seg(p * dur, 0, 0.08)) * (1 - soft(seg(p * dur, HWAVE.tap + 0.02, HWAVE.tap + 0.12))), from: HWAVE.lift / dur, hit: HWAVE.tap / dur, lean: 0.3 }),
   mgtblink: (mv, p, dur = TBLINK.dur) => onJoints(mv, p, { both: soft(seg(p * dur, 0, 0.05)) * (1 - soft(seg(p * dur, TBLINK.out, TBLINK.out + 0.06))), from: TBLINK.go / dur, hit: TBLINK.out / dur, lean: 0.4 }),
   // (Her Z string: one hand to throw the fireball and flick the crystals; both to hold the staff up
   // through the chain's charge; both to bowl the orb, one let go for the fist pump.)

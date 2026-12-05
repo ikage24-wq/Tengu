@@ -164,6 +164,11 @@ export const SKILLS = {
     desc: 'Turn into a streak of blue lightning and zip a long way in whichever direction the arrows hold (straight ahead with none): sideways, up, down or on a slant, on the ground or in the air, straight through any monster in the way, then pop back out with a little ta-da. Untouchable for a moment as you go. It does no damage: it gets you where you want to be.',
     at: (lv, m) => ({ mp: lerp(8, 6, lv, m), reach: lerpf(1, 1.15, lv, m) }),
   }),
+  healingwave: skill({
+    id: 'healingwave', name: 'Healing Wave', job: 'tidemage', type: 'heal', fx: null, icon: 'healingwave', maxLevel: 10, weapons: ['staff'],
+    desc: 'Heave the staff up and tap it down: a wave of healing water rolls out around you, healing you and every party member near you a big chunk at once.',
+    at: (lv, m) => ({ mp: lerp(30, 24, lv, m), reach: lerp(150, 190, lv, m), healPct: lerpf(0.3, 0.4, lv, m), cooldown: lerpf(8, 6, lv, m) }),
+  }),
 
   // ---------- Moon Moth (lilac and moon silver: spirit moths, sparkles, little gold crescents) ----------
   // The new Thief (docs/design/moon-moth.md; the old line was wiped 2026-11-16): a dagger in each
@@ -832,7 +837,7 @@ export const SKILLS = {
 const MOVES_BY_SKILL = {
   pebble: 'pebbleflick', quickstep: 'qstep',
   wrsteel: 'wrsteel', wrlunge: 'wrlunge', wrskylark: 'wrskylark', wrhook: 'wrhook', whirligig: 'wrwhirl2', bullrush: 'wrbull', earthsplitter: 'wrsplit', battleshout: 'wrshout', swordboomerang: 'wrthrow', leapslam: 'wrleap',
-  meteorbonk: 'mgsummon', fireballgolf: 'mggolf', lightningrod: 'mgrod', blizzard: 'mgblizz', thunderblink: 'mgtblink',
+  meteorbonk: 'mgsummon', fireballgolf: 'mggolf', lightningrod: 'mgrod', blizzard: 'mgblizz', thunderblink: 'mgtblink', healingwave: 'mghwave',
   gmsmite: 'castup', gmhaste: 'cheer',
 };
 for (const [id, move] of Object.entries(MOVES_BY_SKILL)) SKILLS[id].anim = move;

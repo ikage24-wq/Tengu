@@ -8,8 +8,9 @@
 export const TBLINK = {
   go: 0.07, // a crackling little crouch, then she's gone: a streak of lightning
   out: 0.16, // the streak arrives and she pops out of it
-  free: 0.34, // from here walking, jumping or another skill cuts the rest short
-  dur: 0.6, // her ta-da, a hop, and a bouncy settle
+  free: 0.48, // from here walking, jumping or another skill cuts the rest short (the player: "add a bit of
+  // end lag", 2026-12-05: she wobbles on the landing a moment before she can go again)
+  dur: 0.66, // her ta-da, a hop, and a bouncy settle
   side: 230, // how far, px, straight sideways (an ellipse: less straight up or down)
   up: 150, // how far straight up or down
   safe: 0.2, // untouchable this long from the moment she's gone (through the streak and the pop)

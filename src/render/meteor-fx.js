@@ -99,7 +99,14 @@ export function drawMeteorFx(ctx, f, x, y, p) {
   ctx.save();
   if (f.kind === 'mgring') drawCircles(ctx, f, x, y);
   else if (f.kind === 'mgrock') drawRock(ctx, f, x, y);
-  else if (f.kind === 'mgboom') drawBoom(ctx, f, x, y);
+  else if (f.kind === 'mgboom') {
+    // (Toned down, the player: "the effects look pretty distracting", 2026-12-05: drawn at about two
+    // thirds its old size round where it lands, so it no longer fills the screen; it hits as far.)
+    ctx.translate(x, y);
+    ctx.scale(BOOM_DRAW, BOOM_DRAW);
+    ctx.globalAlpha *= 0.9;
+    drawBoom(ctx, f, 0, 0);
+  }
   else if (f.kind === 'mgcrater') drawScorch(ctx, f, x, y, p);
   ctx.restore();
   return true;
@@ -117,6 +124,7 @@ export function drawMeteorFx(ctx, f, x, y, p) {
 //     in sparkles; knocked out of the summon, it breaks up into motes and fades.
 // Round marks only, nothing spiky; soft light, no dark ink.
 const RING_R = 46;
+const BOOM_DRAW = 0.62;
 const TILT = 0.42; // how open the circle is seen (flatter hid its design)
 const LIGHT_GOLD = hex('#ffeaa0');
 // Glyphs round a circle's band: round marks only (a ring, a crescent, a pair of dots, a dot).

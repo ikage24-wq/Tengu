@@ -11,6 +11,7 @@ import { GOLF } from '../data/golf.js';
 import { ROD } from '../data/rod.js';
 import { BLIZZ, blizzStop, blizzRock } from '../data/blizzard.js';
 import { TBLINK } from '../data/tblink.js';
+import { HWAVE } from '../data/hwave.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const easeOut = (t) => 1 - (1 - clamp01(t)) ** 3;
@@ -38,6 +39,9 @@ const ZAP = { core: hex('#ffffff'), mid: hex('#c6ecff'), body: hex('#5c9cff'), e
 const EL = [FIRE, ICE, ZAP];
 // (The bolt itself: a bright sky-blue body under its deep blue edge, white-hot down the middle; a
 // pale one alone read as a thin tube on a light sky.)
+// (Healing water, 2026-12-05: a clear minty aqua, softer and greener than her ice, so a heal never
+// reads as an attack.)
+const HEAL = { core: hex('#ffffff'), mid: hex('#d8fff3'), body: hex('#5fd8c4'), edge: hex('#2e9aa6') };
 const BOLT = { core: hex('#ffffff'), mid: hex('#e2f6ff'), body: hex('#7cc8ff'), edge: hex('#2f4fd0') };
 
 function glow(ctx, x, y, r, col, a) {
@@ -525,6 +529,24 @@ export function drawMageFx(ctx, f, x, y, p) {
     case 'mgchill':
       chillFrost(ctx, f, x, y);
       return true;
+    case 'mghwburst':
+      healWave(ctx, f, x, y, u, seed, true);
+      return true;
+    case 'mghwfront':
+      healWave(ctx, f, x, y, u, seed, false);
+      return true;
+    case 'mghwgather': {
+      const b = f.body;
+      healGather(ctx, f, b ? x + (b.x - f.x) : x, b ? y + (b.y - f.y) : y, u, seed);
+      return true;
+    }
+    case 'mghwheal': {
+      const b = f.body;
+      const bx = b ? x + (b.x - f.x) : x;
+      const by = b ? y + (b.y - f.y) : y;
+      healGlow(ctx, f, bx, by, u, seed);
+      return true;
+    }
     case 'mgtblinkin':
       blinkIn(ctx, f, x, y, u, seed);
       return true;
@@ -985,8 +1007,8 @@ function blizzard(ctx, f, x, y, back) {
     ctx.translate(x, y - H * 0.3);
     ctx.scale(1, (H * 0.75) / R);
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
-    g.addColorStop(0, rgba(ICE.core, 0.5 * a));
-    g.addColorStop(0.6, rgba(ICE.mid, 0.28 * a));
+    g.addColorStop(0, rgba(ICE.core, 0.3 * a));
+    g.addColorStop(0.6, rgba(ICE.mid, 0.16 * a));
     g.addColorStop(1, rgba(ICE.mid, 0));
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -996,7 +1018,9 @@ function blizzard(ctx, f, x, y, back) {
   }
   // The snow, driven sideways on the wind and falling: each flake loops across the storm, big and
   // bright near (in front), small and faint far (behind).
-  const N = back ? 36 : 30;
+  // (Toned down, the player: "the effects look pretty distracting", 2026-12-05: about half the
+  // snow, streaks and gusts it had, the near layer lighter so she and the monsters read through it.)
+  const N = back ? 22 : 16;
   const near = back ? 0 : 1;
   for (let i = 0; i < N; i++) {
     const k = i + 200 * near;
@@ -1007,11 +1031,11 @@ function blizzard(ctx, f, x, y, back) {
     const py = y - H + yy + Math.sin(e * 3 + k) * 4;
     const fa = a * edge(px) * smooth(yy / 18) * (1 - smooth((yy - H + 14) / 14));
     if (fa <= 0.01) continue;
-    if (i % 2 === 0) puffs(ctx, [[px, py, (back ? 1.8 : 2.8) + rnd(sd, k + 6)]], ICE, fa * (back ? 0.6 : 0.95));
-    else snowflake(ctx, px, py, (back ? 2.4 : 3.6) + 1.6 * rnd(sd, k + 5), e * (2 + rnd(sd, k)) + k, fa * (back ? 0.65 : 1));
+    if (i % 2 === 0) puffs(ctx, [[px, py, (back ? 1.8 : 2.6) + rnd(sd, k + 6)]], ICE, fa * (back ? 0.55 : 0.75));
+    else snowflake(ctx, px, py, (back ? 2.4 : 3.2) + 1.4 * rnd(sd, k + 5), e * (2 + rnd(sd, k)) + k, fa * (back ? 0.6 : 0.8));
   }
   // The driven snow: short streaks of it slanting along the wind, fast.
-  const D = back ? 14 : 16;
+  const D = back ? 7 : 8;
   for (let i = 0; i < D; i++) {
     const k = i + 400 + 200 * near;
     const vx = dir * (300 + 120 * rnd(sd, k + 1));
@@ -1026,7 +1050,7 @@ function blizzard(ctx, f, x, y, back) {
     streak(ctx, [[px, py, back ? 1 : 1.4], [px - (vx / sp) * L * 0.5, py - (vy / sp) * L * 0.5, back ? 0.7 : 1], [px - (vx / sp) * L, py - (vy / sp) * L, 0.3]], ICE, fa);
   }
   // The gusts: wavy streaks of icy wind racing through it, low and high.
-  const G = back ? 4 : 6;
+  const G = back ? 2 : 3;
   for (let i = 0; i < G; i++) {
     const k = i + 50 + 100 * near;
     const L = 70 + 50 * rnd(sd, k);
@@ -1040,7 +1064,7 @@ function blizzard(ctx, f, x, y, back) {
       const px = dir > 0 ? head - L * q : 2 * x - head + L * q;
       pts.push([px, hy + Math.sin(q * 5 + e * 7 + k) * 4, (back ? 2 : 3) * (1 - q) ** 0.8 + 0.3]);
     }
-    const ga = a * edge(pts[0][0]) * edge(pts[10][0]) * (back ? 0.5 : 0.8);
+    const ga = a * edge(pts[0][0]) * edge(pts[10][0]) * (back ? 0.4 : 0.6);
     if (ga > 0.01) streak(ctx, pts, ICE, ga);
   }
   if (back) return;
@@ -1076,6 +1100,138 @@ function chillFrost(ctx, f, x, y) {
     const ang = t * 1.6 + (i * Math.PI * 2) / 3 + sd;
     snowflake(ctx, mx + Math.cos(ang) * (w * 0.55 + 4), my - h * (0.35 + 0.3 * rnd(sd, i)) + Math.sin(ang) * 4, 2.4, t * 2 + i, a * (0.65 + 0.35 * Math.sin(ang)));
   }
+}
+
+// ---- Healing Wave (world/hwave.js, 2026-12-05) ----
+// (Her staff's crystal: held up high as she heaves it, then planted out in front after the tap;
+// render/moves.js mghwave. px from her feet.)
+const lerpN = (a, b, k) => a + (b - a) * k;
+const HW_TIP_UP = { x: 5, y: 76 };
+const HW_TIP_DOWN = { x: 3, y: 64 };
+// The gathering (the player: a bigger look, 2026-12-05): as she heaves the staff up, its crystal
+// lights up minty and droplets of water spiral in to it from all round, a ball of water swelling
+// there; on the tap it flashes and bursts in a ring of droplets.
+function healGather(ctx, f, x, y, u, seed) {
+  const dir = f.dir || 1;
+  const T = HWAVE.tap;
+  const k = smooth(u / T);
+  // (Up with the crystal as she heaves, then down with it as she brings it down to tap.)
+  const dn = smooth((u - HWAVE.lift) / (T - HWAVE.lift));
+  const tx = x + dir * lerpN(HW_TIP_UP.x, HW_TIP_DOWN.x, dn);
+  const ty = y - lerpN(HW_TIP_UP.y, HW_TIP_DOWN.y, dn);
+  if (u < T) {
+    glow(ctx, tx, ty, 14 + 16 * k, HEAL.mid, 0.35 + 0.4 * k);
+    for (let i = 0; i < 9; i++) {
+      const q = clamp01((u - i * 0.022) / 0.2);
+      if (q <= 0 || q >= 1) continue;
+      const ang = (i / 9) * Math.PI * 2 + seed * 6 + q * 2.4;
+      const rr = 46 * (1 - easeOut(q));
+      orb(ctx, tx + Math.cos(ang) * rr, ty + Math.sin(ang) * rr * 0.8, 2.6 + 1.2 * q, HEAL, Math.sin(Math.PI * Math.min(1, q * 1.2)));
+    }
+    orb(ctx, tx, ty, 3 + 4 * k, HEAL, 0.5 + 0.5 * k);
+    return;
+  }
+  // (The flash, down where the crystal lands on the tap, and the droplets bursting off it.)
+  const v = u - T;
+  const fx = x + dir * HW_TIP_DOWN.x;
+  const fy = y - HW_TIP_DOWN.y;
+  const fl = 1 - smooth(v / 0.3);
+  if (fl <= 0) return;
+  glow(ctx, fx, fy, 40 * easeOutBack(clamp01(v / 0.1)), HEAL.mid, 0.75 * fl);
+  twinkle(ctx, fx, fy, 12 * Math.sin(Math.PI * clamp01(v / 0.26)), HEAL, 1);
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2 + seed;
+    const q = easeOut(clamp01(v / 0.3));
+    orb(ctx, fx + Math.cos(ang) * 30 * q, fy + Math.sin(ang) * 24 * q + 14 * q * q, 3 * (1 - 0.5 * q), HEAL, fl);
+  }
+}
+// The wave: a ring of water rising up off the floor round her as it rolls out to the edge of its
+// reach, a clear minty wall with a white foam crest frothing along its top, a second smaller ring
+// close behind it, the floor glowing wet in its wake and bubbles welling up off it. Its far half
+// is drawn behind her (back, render/effects.js GROUND_FX) and its near half in front of her feet.
+function healWave(ctx, f, x, y, u, seed, back) {
+  const R = f.R ?? 150;
+  const fade = 1 - smooth((u - 0.45) / 0.4);
+  if (fade <= 0) return;
+  if (back) {
+    const q0 = easeOut(clamp01(u / 0.5));
+    floorGlow(ctx, x, y, R * q0, HEAL.body, 0.4 * fade);
+    floorGlow(ctx, x, y, R * q0 * 0.55, HEAL.mid, 0.35 * fade);
+  }
+  for (const [lag, size] of [[0, 1], [0.13, 0.6]]) {
+    const q = easeOut(clamp01((u - lag) / 0.55));
+    if (q <= 0) continue;
+    const r = R * q;
+    // (The near half only once it's out past her feet, so it never washes over her.)
+    const a = (1 - smooth((u - lag - 0.32) / 0.36)) * fade * (back ? smooth(r / 30) : smooth((r - 40) / 30));
+    if (a <= 0.02) continue;
+    // (The wall rises as it sets off and sinks as it reaches the edge.)
+    const hgt = 16 * size * Math.sin(Math.PI * Math.min(1, 0.15 + q * 0.85));
+    const n = 22;
+    const top = [];
+    const bot = [];
+    for (let i = 0; i <= n; i++) {
+      const ang = back ? Math.PI + (i / n) * Math.PI : (i / n) * Math.PI;
+      const wob = Math.sin(ang * 5 + u * 14 + seed * 9) * 2.5 * size;
+      const px = x + Math.cos(ang) * r;
+      const py = y + Math.sin(ang) * r * 0.22;
+      bot.push([px, py]);
+      top.push([px, py - hgt - wob]);
+    }
+    ctx.save();
+    const g = ctx.createLinearGradient(0, y - hgt - r * 0.22, 0, y + r * 0.22);
+    // (A crest of water, not a wall: bright at its top, clear by the floor.)
+    g.addColorStop(0, rgba(HEAL.mid, 0.8 * a));
+    g.addColorStop(0.35, rgba(HEAL.body, 0.42 * a));
+    g.addColorStop(1, rgba(HEAL.body, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    top.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+    for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
+    ctx.closePath();
+    ctx.fill();
+    // (Its crest: a white line of light, round foam puffs frothing along it.)
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = rgba(HEAL.core, 0.85 * a);
+    ctx.lineWidth = 2.4 * size;
+    ctx.beginPath();
+    top.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+    ctx.stroke();
+    ctx.restore();
+    const foam = [];
+    for (let i = 1; i < n; i += 2) foam.push([top[i][0], top[i][1] - 1, (2.6 + 1.6 * rnd(seed, i + lag * 50)) * size]);
+    puffs(ctx, foam, HEAL, 0.9 * a);
+  }
+  if (!back) return;
+  // (Bubbles welling up off the wet floor where it's passed, sparkles over them.)
+  for (let i = 0; i < 14; i++) {
+    const k = rnd(seed, i) * 2 - 1;
+    const start = 0.06 + Math.abs(k) * 0.4;
+    const q = clamp01((u - start) / 0.5);
+    if (q <= 0 || q >= 1) continue;
+    orb(ctx, x + k * R * 0.9 + Math.sin(q * 6 + i) * 3, y - 4 - 60 * easeOut(q) * (0.5 + rnd(seed, i + 40) * 0.7), 2.2 + 2 * rnd(seed, i + 80), HEAL, Math.sin(Math.PI * q));
+  }
+  for (let i = 0; i < 4; i++) {
+    const q = clamp01((u - 0.1 - i * 0.07) / 0.45);
+    if (q <= 0 || q >= 1) continue;
+    twinkle(ctx, x + (rnd(seed, i + 120) * 2 - 1) * R * 0.6, y - 30 - 40 * q, 4 * Math.sin(Math.PI * q), HEAL, Math.sin(Math.PI * q));
+  }
+}
+// Healed: a soft glow round them, bubbles rising round them and a twinkle over their head.
+function healGlow(ctx, f, x, y, u, seed, big = true) {
+  const h = f.h ?? 40;
+  const fade = Math.sin(Math.PI * clamp01(u / (f.dur ?? 0.8)));
+  if (fade <= 0) return;
+  if (big) glow(ctx, x, y - h * 0.5, h * 0.8, HEAL.mid, 0.22 * fade);
+  const n = big ? 7 : 3;
+  for (let i = 0; i < n; i++) {
+    const q = clamp01((u - i * 0.06) / ((f.dur ?? 0.8) * 0.8));
+    if (q <= 0 || q >= 1) continue;
+    const ang = (i / n) * Math.PI * 2 + seed * 6;
+    orb(ctx, x + Math.cos(ang) * h * 0.45, y - h * 0.15 - h * 1.1 * easeOut(q), (big ? 3.2 : 2.4) * (1 - 0.4 * q), HEAL, Math.sin(Math.PI * q));
+  }
+  if (big) twinkle(ctx, x, y - h - 10 - 10 * easeOut(u / 0.5), 6 * fade, HEAL, fade);
 }
 
 // ---- Thunder Blink (world/tblink.js, 2026-12-05) ----
@@ -1215,7 +1371,8 @@ function lightningRod(ctx, f, x, y, u, seed) {
     const cx = x + Math.sin(u * 1.7 + sd) * 3;
     const cy = y - ROD.high + Math.sin(u * 2.3 + sd) * 2;
     const flash = hot * (0.6 + 0.4 * Math.sin(u * 80));
-    glow(ctx, cx, cy, S * 1.25, ZAP.body, 0.16 + 0.3 * flash);
+    // (Toned down 2026-12-05, "distracting": its glow and strikes lighter, the strikes thinner.)
+    glow(ctx, cx, cy, S * 1.25, ZAP.body, 0.1 + 0.18 * flash);
     const eat = 0.3 + 0.9 * end + 0.5 * (1 - Math.min(1, g));
     toon(ctx, cx - S * 1.2, cy - S * 0.85, S * 2.4, S * 1.5, 1.6, (wy) => (wx) => {
       const dx = (wx - cx) / S;
@@ -1234,7 +1391,7 @@ function lightningRod(ctx, f, x, y, u, seed) {
       const n = nz(wx * 0.9 + sd - u * 6, wy * 0.9 + sd);
       return v - n * eat * 0.5 + 0.12 * flash;
     }, CLOUD_RAMP, 1 - end);
-    glow(ctx, cx, cy + S * 0.15, S * 0.9, ZAP.mid, 0.45 * flash);
+    glow(ctx, cx, cy + S * 0.15, S * 0.9, ZAP.mid, 0.28 * flash);
     // The strikes: down onto the ball, then from it to each in turn, each jump a beat later.
     for (const z of f.zaps ?? []) {
       const a = u - z.t;
@@ -1251,9 +1408,9 @@ function lightningRod(ctx, f, x, y, u, seed) {
         const L = Math.hypot(ex - p0[0], ey - p0[1]);
         const main = arcPts(p0[0], p0[1], ex, ey, Math.min(6, L * 0.06), a * 60 + i, z.seed + i, 14, 1.6);
         const w = i ? 0.75 : 1;
-        outline(ctx, main, 9 * w, ZAP.body, 0.3 * fade);
-        beam(ctx, main, 2.4 * w, BOLT, fade);
-        glow(ctx, p1[0], p1[1], 14 * w, ZAP.mid, 0.6 * fade * reach);
+        outline(ctx, main, 7 * w, ZAP.body, 0.2 * fade);
+        beam(ctx, main, 1.9 * w, BOLT, fade);
+        glow(ctx, p1[0], p1[1], 11 * w, ZAP.mid, 0.4 * fade * reach);
       });
     }
     // (Drifting apart: a few twinkles as it goes.)

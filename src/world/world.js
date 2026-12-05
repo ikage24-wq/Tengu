@@ -12,6 +12,7 @@ import { tickGolf } from './golf.js';
 import { tickRod } from './rod.js';
 import { tickBlizzard, BLIZZ_FEEL } from './blizzard.js';
 import { tickTblink } from './tblink.js';
+import { tickHwave } from './hwave.js';
 import { LEAP } from '../data/leap.js';
 import { guardBlow } from './guard.js';
 import { escortInteract, updateEscort } from './escort.js';
@@ -232,6 +233,7 @@ export function loadMap(world, mapId, portalId) {
   world.rod = null;
   world.blizz = null;
   world.tblink = null;
+  world.hwave = null;
   world.fields = [];
   world.thunder = null;
   world.cloud = null;
@@ -1027,6 +1029,7 @@ export function updateWorld(world, dt, input) {
   tickGolf(world, intent);
   tickRod(world, intent);
   tickTblink(world, intent);
+  tickHwave(world, intent);
   // (Since when, for the held-Z plant: world/melee.js HOLD_PLANT.)
   // (A fresh press restarts it: mashing Z steps as tapping does; only a real hold plants her.)
   world.zDownAt = !basicHeld ? null : attackKeys.some((k) => pressed.has(k)) ? world.now : world.zDownAt ?? world.now;

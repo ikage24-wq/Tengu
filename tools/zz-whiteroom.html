@@ -6,9 +6,15 @@
 <script type="module">
 // Dev tool: a blank white test room for the combat feel and new moves (2026-12-02). One long flat
 // floor, no ladders, ropes, ponds, slopes or props: nothing in the way of a test or a film.
-// ?mob=mosstort&n=2&job=warrior&lv=25&tough=1&god=1. Play with the real keyboard (arrows, Z attack,
+// ?mob=mosstort&n=2&job=warrior&lv=25&tough=1&god=1&party=3. Play with the real keyboard (arrows, Z attack,
 // Space jump, Shift dodge). From outside: window.W the world, window.reset() everything back where it
 // started, window.ticks(n), tap(code), hold(code, ms), key(type, code), pos(), rec(secs, name).
+// Test kit (2026-12-05, for heals and support skills; the player: "add a bunch of test features"):
+// party members, real ones drawn and kept as the game keeps them (world/bots.js, world/party.js),
+// standing still round her or acting on their own; everyone's HP over their heads and in a panel.
+// Keys 5 add a party member, 6 hurt everyone to 30%, 7 party stands still / acts, 8 full HP and MP
+// and no cooldowns, 9 send the party away, 0 monsters can hurt her or not. From outside:
+// party(n, hpPct), hurtAll(pct), refill(), partyAct(on), allies().
 import { balanceChar } from './balance.mjs';
 import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
 import { spawnMob } from '../src/world/mobs.js';
@@ -17,6 +23,9 @@ import { createCamera, updateCamera, drawWorld } from '../src/render/scene.js';
 import { setHd, nextFrame } from '../src/render/pixel.js';
 import { preloadFxSprites } from '../src/render/fx-sprites.js';
 import { createInput, endFrame, VW, VH } from '../src/input.js';
+import { createBots, recruitBot, updateBots } from '../src/world/bots.js';
+import { joinParty, partyMembers } from '../src/world/party.js';
+import { groundAt } from '../src/world/physics.js';
 
 const q = new URLSearchParams(location.search);
 const S = Number(q.get('s') ?? 2);
@@ -61,7 +70,57 @@ const reset = () => {
     w.mobs.push(m);
   }
   Object.assign(w.body, { x: 760, y: 540, vx: 0, vy: 0, facing: 1, onGround: true });
+  w.bots = createBots(w, Math.random, {});
+  w.bots.spawnIn = Infinity;
+  w.bots.waveIn = Infinity;
+  w.bots.newsIn = Infinity;
+  if (Number(q.get('party') ?? 0) > 0) party(Number(q.get('party')));
 };
+// ---- The test kit ----
+let partyActs = false;
+const allies = () => partyMembers(w.bots).filter((b) => b.body && b.map === w.map.id);
+// Party members stand in a row round her: one each side, then further out.
+const SPOTS = [-50, 50, -100, 100, -150];
+function addMember(hpPct = 0.4) {
+  const have = allies();
+  if (have.length >= SPOTS.length) return null;
+  const bot = recruitBot(w.bots, w, { level: w.char.level });
+  joinParty(w.bots, bot, w);
+  const x = Math.max(40, Math.min(w.map.width - 40, w.body.x + SPOTS[have.length]));
+  bot.x = x;
+  Object.assign(bot.body, { x, y: groundAt(w.map, x), vx: 0, vy: 0, onGround: true });
+  bot.body.facing = x < w.body.x ? 1 : -1;
+  bot.hp = Math.round(bot.stats.maxHp * hpPct);
+  bot.mp = bot.stats.maxMp;
+  // (Here at once: no logging-in sparkle fade, which only runs down while they're updated.)
+  bot.appear = 0;
+  return bot;
+}
+function party(n = 3, hpPct = 0.4) {
+  for (let i = 0; i < n; i++) addMember(hpPct);
+  return allies().map((b) => `${b.name} ${b.char.job} lv${b.char.level} ${b.hp}/${b.stats.maxHp}`);
+}
+function hurtAll(pct = 0.3) {
+  w.char.hp = Math.max(1, Math.round(w.stats.maxHp * pct));
+  for (const b of allies()) b.hp = Math.max(1, Math.round(b.stats.maxHp * pct));
+}
+function refill() {
+  w.char.hp = w.stats.maxHp;
+  w.char.mp = w.stats.maxMp;
+  w.cooldowns = {};
+  w.skillReadyAt = 0;
+  for (const b of allies()) {
+    b.hp = b.stats.maxHp;
+    b.down = false;
+  }
+}
+function sendAway() {
+  for (const b of allies()) {
+    b.party = false;
+    b.body = null;
+    b.map = null;
+  }
+}
 reset();
 const cam = createCamera();
 
@@ -70,7 +129,7 @@ const hud = document.getElementById('hud');
 // 1/2/3 full, half and quarter speed, H boxes, F frame bar and panel, R everything back.
 const { createFrameData, beforeTick, afterTick, drawFrameData } = await import('./zz-framedata.js?v=' + Date.now());
 const fd = createFrameData();
-const CONTROLS = new Set(['KeyP', 'Period', 'Digit1', 'Digit2', 'Digit3', 'KeyH', 'KeyF', 'KeyR']);
+const CONTROLS = new Set(['KeyP', 'Period', 'Digit1', 'Digit2', 'Digit3', 'KeyH', 'KeyF', 'KeyR', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0']);
 let paused = false;
 let speed = 1;
 let steps = 0;
@@ -91,6 +150,9 @@ const tick = () => {
   } else {
     updateWorld(w, TICK, { held: new Set([...input.held].filter((k) => !CONTROLS.has(k))), pressed: queued, locked: false });
     queued = new Set();
+    // (The party: acting on their own the way the game runs them, or standing still where they are.)
+    if (partyActs) updateBots(w.bots, w, TICK);
+    else for (const b of allies()) Object.assign(b.body, { vx: 0, vy: 0 });
   }
   afterTick(fd, w);
   updateCamera(cam, w, TICK);
@@ -108,6 +170,12 @@ const frame = (now) => {
     else if (code === 'KeyH') fd.show.boxes = !fd.show.boxes;
     else if (code === 'KeyF') fd.show.bar = fd.show.panel = !fd.show.bar;
     else if (code === 'KeyR') reset();
+    else if (code === 'Digit5') addMember();
+    else if (code === 'Digit6') hurtAll();
+    else if (code === 'Digit7') partyActs = !partyActs;
+    else if (code === 'Digit8') refill();
+    else if (code === 'Digit9') sendAway();
+    else if (code === 'Digit0') w.god = !w.god;
     else queued.add(code);
   }
   endFrame(input);
@@ -128,9 +196,35 @@ const frame = (now) => {
   setHd(true, S);
   drawWorld(ctx, w, cam, t);
   drawFrameData(fd, w, ctx, window.__sceneCam ?? cam, S, paused, speed);
+  drawKit(window.__sceneCam ?? cam);
   hud.textContent = 'Z mashed: 5 steps (chop, rise, cross cuts, spin, crescent). Fwd+Z then Z: thrust, wheel, twin stab, shoulder bash, cleave. Up+Z then Z: uppercut, halo cut, twin up-stabs, hop cut, ascend (hops her up; Z on: neutral air, windmill, meteor). Down+Z then Z: low sweep (trips), floor skewer, low cross, low spin, quake (stuns). Run+Z slide. In the air: Z then Z neutral, windmill, meteor; Fwd/Back/Up/Down+Z aerials (landing lag if cut short). Space jump (tap: short hop; by a monster in the air: Enemy Step), Down in the air: fast fall, Shift dodge (8 ways in the air), C grab (Z jab, C+direction throw)';
 };
+// Everyone's HP: a bar over each head (hers and the party's) and a panel top middle.
+function hpBar(x, y, hp, max, col) {
+  const f = Math.max(0, Math.min(1, hp / max));
+  ctx.fillStyle = 'rgba(40,40,60,0.55)';
+  ctx.fillRect(x - 17, y, 34, 5);
+  ctx.fillStyle = col;
+  ctx.fillRect(x - 16, y + 1, 32 * f, 3);
+}
+function drawKit(c) {
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  const who = [{ name: 'Her', body: w.body, hp: w.char.hp, max: w.stats.maxHp, col: '#ff7d9c' }, ...allies().map((b) => ({ name: `${b.name} (${b.char.job})`, body: b.body, hp: b.hp ?? b.stats.maxHp, max: b.stats.maxHp, col: b.down ? '#999' : '#6fd39a' }))];
+  for (const p of who) hpBar(p.body.x - c.x, p.body.y - c.y - 58, p.hp, p.max, p.col);
+  ctx.font = '7px monospace';
+  const x0 = VW / 2 - 70;
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.fillRect(x0 - 4, 4, 148, 12 + who.length * 9);
+  ctx.fillStyle = '#334';
+  ctx.fillText(`5 add  6 hurt  7 party ${partyActs ? 'ACTS' : 'STILL'}  8 refill  9 away  0 ${w.god ? 'safe' : 'hurtable'}`, x0, 12);
+  who.forEach((p, i) => ctx.fillText(`${p.name.slice(0, 22).padEnd(22)} ${Math.round(p.hp)}/${p.max}`, x0, 21 + i * 9));
+}
 window.fd = fd;
+window.party = party;
+window.hurtAll = hurtAll;
+window.refill = refill;
+window.partyActs = (on) => (partyActs = on);
+window.allies = allies;
 window.setPaused = (v) => (paused = v);
 window.stepFrames = (n = 1) => (steps += n);
 const chan = new MessageChannel();
