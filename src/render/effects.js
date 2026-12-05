@@ -3,6 +3,7 @@
 
 import { drawBoomer } from './boomer-fx.js';
 import { drawMeteorFx } from './meteor-fx.js';
+import { drawMageShot, drawMageFx } from './mage-fx.js';
 import { weaponLook } from './hero.js';
 import { WHIRL, whirlTurns, whirlSize } from '../data/whirl.js';
 import { drawItemIcon } from './icons.js';
@@ -141,7 +142,7 @@ function drawShot(ctx, f, cam) {
   const dir = Math.sign(f.tx - f.x) || 1;
   const c = f.element ? ELEMENTS[f.element].glow : SHOT_COLORS[f.shot] ?? '#ffffff';
   ctx.save();
-  if (drawStrikeShot(ctx, f, x, y, dir, f.t) || ((f.shot?.startsWith('tm') || f.shot?.startsWith('ms') || f.shot?.startsWith('tc')) && drawTideShot(ctx, f, x, y, dir, cam)) || ((f.shot?.startsWith('mm') || f.shot?.startsWith('ec') || f.shot?.startsWith('sv')) && drawMothShot(ctx, f, x, y, dir)) || drawSunShot(ctx, f, x, y, dir) || ((f.shot?.startsWith('tg') || f.shot?.startsWith('tp') || f.shot?.startsWith('bw')) && drawStormShot(ctx, f, x, y, dir))) {
+  if ((f.shot?.startsWith('mg') && drawMageShot(ctx, f, x, y, dir, cam)) || drawStrikeShot(ctx, f, x, y, dir, f.t) || ((f.shot?.startsWith('tm') || f.shot?.startsWith('ms') || f.shot?.startsWith('tc')) && drawTideShot(ctx, f, x, y, dir, cam)) || ((f.shot?.startsWith('mm') || f.shot?.startsWith('ec') || f.shot?.startsWith('sv')) && drawMothShot(ctx, f, x, y, dir)) || drawSunShot(ctx, f, x, y, dir) || ((f.shot?.startsWith('tg') || f.shot?.startsWith('tp') || f.shot?.startsWith('bw')) && drawStormShot(ctx, f, x, y, dir))) {
     ctx.restore();
     return;
   }
@@ -566,6 +567,11 @@ function drawFx(ctx, f, cam, time) {
   // (The Mage's Meteor Bonk: render/meteor-fx.js.)
   if (f.kind === 'mgring' || f.kind === 'mgrock' || f.kind === 'mgboom' || f.kind === 'mgcrater') {
     drawMeteorFx(ctx, f, x, y, p, time);
+    ctx.restore();
+    return;
+  }
+  // (Her Z string's fire, frost and lightning: render/mage-fx.js.)
+  if (f.kind.startsWith('mg') && f.t >= 0 && drawMageFx(ctx, f, x, y, p)) {
     ctx.restore();
     return;
   }

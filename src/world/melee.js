@@ -170,30 +170,25 @@ const FISTS = {
   cartwheel: { move: 'cartwheel', dur: 0.6, step: 16, carry: 0.5, finisher: true, strikes: [{ at: 0.48, pct: 150, reach: 60, h: 70, knock: 160, launch: 220, big: true, stop: 0.07, shake: 2 }] },
 };
 
-// The Tide Mage (docs/design/tide-mage.md): every blow is water out of the head of her staff, hit
-// with her magic. Her own string: a whip of water cracked out level, a wave sent rolling along the
-// ground, and a great curling wave raised and brought crashing down the line. Her pool: three
-// bubbles blown off the staff that pop on what they reach, or a staff slammed down that throws a
-// splash up; a double whip, or a geyser burst up under them; a whirlpool spun round her that drags
-// them in and flings them out, or a wave she rides in on.
+// The Mage's Z string, Spell Volley (2026-12-04; the player, after a bonk-and-bolt string: "i dont
+// like the current basic attacks, suggest new ones, all ranged", then picked "Spell Volley" and
+// "Mid range"): every hit a spell flown its own way, fire, frost and lightning in turn. A fireball
+// lobbed in an arc that bursts where it lands, catching those beside it; a fan of three ice crystals
+// flicked off the staff, one at each of three (all at one, if one is all there is); a spark that
+// jumps on from what it hits to two more near it; and the finisher, a big three-element orb bowled
+// along the floor that rolls through everything in its way (render/mage-fx.js). About 280 px.
+// (Never stepping her back, never a freeze or a stun.)
+const MG_SHOT = { magic: true };
+const MG_STRING = [
+  { move: 'mglob', dur: 0.52, step: 2, strikes: [{ ...MG_SHOT, at: 0.46, shot: 'mgfireball', pct: 84, range: 280, h: 90, targets: 3, knock: 40, speed: 520, burst: 'mgfireburst', blast: 56, blastFx: 'mghitfire' }] },
+  { move: 'mgfan', dur: 0.54, step: 2, strikes: [{ ...MG_SHOT, at: 0.42, shot: 'mgcrystal', fan: 3, spread: true, pct: 34, range: 280, h: 90, knock: 20, speed: 760, burst: 'mghitice' }] },
+  { move: 'mgchain', dur: 0.58, step: 2, strikes: [{ ...MG_SHOT, at: 0.44, shot: 'mgspark', pct: 84, range: 280, h: 90, knock: 40, speed: 1400, burst: 'mghitzap', chain: 2, hop: 150 }] },
+  { move: 'mgroll', dur: 0.8, step: 3, finisher: true, strikes: [{ ...MG_SHOT, at: 0.56, ground: true, shot: 'mgrollorb', pct: 150, range: 300, h: 44, targets: 5, knock: 200, launch: 160, speed: 460, burst: 'mghittri', big: true, stop: 0.07 }] },
+];
+// Her command moves are still the old Tide Mage's water (up, air, run) until their own strings come.
 const tide = (st) => ({ magic: true, fx: 'tmhit', ...st });
 const TIDE_SHOT = { magic: true, burst: 'tmhit' };
-PATH_COMBOS.tidemage = [
-  { move: 'tmwhip', dur: 0.42, step: 6, strikes: [tide({ at: 0.46, pct: 90, reach: 118, h: 60, targets: 2, knock: 50, burst: 'tmlash', burstAt: 0.24, burstDur: 0.32 })] },
-  { move: 'tmroll', dur: 0.48, step: 4, strikes: [{ ...TIDE_SHOT, at: 0.44, shot: 'tmwave', pct: 95, range: 280, h: 70, targets: 3, pierce: true, knock: 90, speed: 520 }] },
-  { move: 'tmcrash', dur: 0.66, step: -6, finisher: true, strikes: [{ ...TIDE_SHOT, at: 0.56, shot: 'tmwavebig', pct: 185, range: 320, h: 100, targets: 4, pierce: true, knock: 240, launch: 160, speed: 600, big: true, stop: 0.07, shake: 3 }] },
-];
-const TIDE_POOL = {
-  bubbles: { move: 'tmbubbles', dur: 0.46, step: 4, strikes: [0.3, 0.48, 0.66].map((at, i) => ({ ...TIDE_SHOT, at, shot: 'tmbubble', pct: 34, range: 260, h: 64, knock: 20, speed: 430, oy: (i - 1) * 6 })) },
-  splash: { move: 'tmsplash', dur: 0.44, step: 8, strikes: [tide({ at: 0.45, pct: 95, reach: 80, h: 72, targets: 3, knock: 70, launch: 140, burst: 'tmsplash', burstAt: 0.7, burstDur: 0.45 })] },
-  twin: { move: 'tmtwin', dur: 0.5, step: 6, strikes: [tide({ at: 0.3, pct: 50, reach: 118, h: 60, targets: 2, knock: 30, burst: 'tmlash', burstAt: 0.24, burstDur: 0.3 }), tide({ at: 0.64, pct: 56, reach: 118, h: 64, targets: 2, knock: 70, burst: 'tmlash', burstAt: 0.24, burstDur: 0.3, flip: true })] },
-  geyser: { move: 'tmgeyser', dur: 0.5, step: 4, strikes: [tide({ at: 0.5, pct: 105, reach: 130, h: 130, targets: 2, knock: 20, launch: 360, burst: 'tmgeyser', burstAt: 0.85, burstDur: 0.55, stop: 0.04 })] },
-  whirl: { move: 'tmwhirl', dur: 0.64, step: 6, finisher: true, strikes: [
-    tide({ at: 0.28, pct: 60, reach: 104, h: 80, around: true, targets: 4, knock: 30, pull: 140, burst: 'tmwhirl', burstAt: 0, burstDur: 0.6 }),
-    tide({ at: 0.64, pct: 120, reach: 104, h: 86, around: true, targets: 5, knock: 210, launch: 180, big: true, stop: 0.07, shake: 2 }),
-  ] },
-  surf: { move: 'tmsurf', dur: 0.62, step: 64, carry: 0.6, finisher: true, strikes: [tide({ at: 0.56, pct: 170, reach: 92, h: 84, targets: 4, knock: 230, launch: 140, burst: 'tmsplashbig', burstAt: 0.45, burstDur: 0.55, big: true, stop: 0.07, shake: 3 })] },
-};
+PATH_COMBOS.tidemage = MG_STRING;
 
 // The Moon Moth (docs/design/moon-moth.md): a dagger in each hand and a cloud of moths. Her own
 // string: a quick flick across the body, a pirouette with both daggers out cutting all round, and
@@ -476,11 +471,6 @@ export const PATH_VARIANTS = {
     [PATH_COMBOS.moonmoth[0], MOTH_POOL.twin],
     [PATH_COMBOS.moonmoth[1], MOTH_POOL.hook],
     [PATH_COMBOS.moonmoth[2], MOTH_POOL.swoop],
-  ],
-  tidemage: [
-    [PATH_COMBOS.tidemage[0], TIDE_POOL.bubbles, TIDE_POOL.splash],
-    [PATH_COMBOS.tidemage[1], TIDE_POOL.twin, TIDE_POOL.geyser],
-    [PATH_COMBOS.tidemage[2], TIDE_POOL.whirl, TIDE_POOL.surf],
   ],
   fists: [
     [COMBOS.none[0], FISTS.headbutt],
@@ -2959,7 +2949,10 @@ function fire(world, strike) {
     // A level shot keeps close to level (it may tip to meet a monster a little above or below, never
     // dive steeply because she loosed it from the top of a jump); a shot aimed up or down keeps its
     // aim.
-    if (!s.drop && !s.lift) {
+    // (`flat`: dead level, the Mage's bolts: chasing a monster her swat had popped up sent them up
+    // into the sky, 2026-12-04.)
+    if (s.flat) aim = s.dir > 0 ? 0 : Math.PI;
+    else if (!s.drop && !s.lift) {
       const level = s.dir > 0 ? 0 : Math.PI;
       const off = Math.atan2(Math.sin(aim - level), Math.cos(aim - level));
       aim = level + Math.max(-PIERCE_TIP, Math.min(PIERCE_TIP, off));
@@ -2988,13 +2981,14 @@ function fire(world, strike) {
     let len = Math.max(s.range, first ? Math.hypot(first.x - ox, first.y - oy) + 60 : 0);
     // (Tipped downward it ends at the floor under the line, never flying on into the ground.)
     if (uy > 0.02) len = Math.min(len, Math.max(40, (groundAt(world.map, ox + ux * len) - 4 - oy) / uy));
-    fly(ox + ux * len, oy + uy * len, first, len);
+    fly(ox + ux * len, oy + uy * len, s.flat ? null : first, len);
     return;
   }
   const n = s.fan ?? 1;
   const targets = pickTargets(world.mobs, body, box, n);
   for (let i = 0; i < n; i++) {
-    const m = targets[i];
+    // (`spread`: a fan with fewer to aim at than shots sends the spare ones at those it has.)
+    const m = targets[i] ?? (s.spread && targets.length ? targets[i % targets.length] : null);
     if (m) {
       const travel = fly(m.x, m.y - (m.air ?? 0) - m.def.h / 2, m);
       shotHit(world, s, m, travel, 0, element);
@@ -3003,6 +2997,23 @@ function fire(world, strike) {
         const near = world.mobs.filter((o) => o !== m && o.hp > 0 && Math.abs(o.x - m.x) <= s.blast && Math.abs(o.y - m.y) < 70).slice(0, (s.targets ?? 4) - 1);
         // It spreads outward from the hit rather than catching them all at once (archery.md 23).
         near.forEach((o, k) => shotHit(world, { ...s, burst: s.blastFx ?? 'spark', pct: s.pct * 0.7 }, o, travel + 0.05 + Math.abs(o.x - m.x) / 400, (k + 1) % 3, element));
+      }
+      // A chain spark jumps on from what it hits to the nearest it hasn't, `chain` more times, each
+      // within `hop` of the last, an arc of lightning drawn between them (render/mage-fx.js).
+      if (s.chain) {
+        const done = [m];
+        let from = m;
+        let at = travel;
+        const mid = (o) => o.y - (o.air ?? 0) - o.def.h / 2;
+        for (let k = 0; k < s.chain; k++) {
+          const next = world.mobs.filter((o) => o.hp > 0 && !done.includes(o) && Math.abs(o.x - from.x) <= (s.hop ?? 140) && Math.abs(o.y - from.y) < 80).sort((a, b) => Math.abs(a.x - from.x) - Math.abs(b.x - from.x))[0];
+          if (!next) break;
+          at += 0.09;
+          world.fx.push({ kind: 'mgchainarc', x: from.x, y: mid(from), tx: next.x, ty: mid(next), t: -at, dur: 0.34, seed: Math.random() });
+          shotHit(world, { ...s, pct: s.pct * 0.8 }, next, at, (k + 1) % 3, element);
+          done.push(next);
+          from = next;
+        }
       }
     } else {
       // Nothing to aim at: it flies off at its place in the fan (angled down from the air).
