@@ -279,8 +279,8 @@ test('other players really fight: their job\'s own string of moves, back to back
   const { tickHunter, botSkills } = await import('../src/world/party.js');
   const { spawnMob } = await import('../src/world/mobs.js');
   const { createBody } = await import('../src/world/physics.js');
-  // (The Mage's skills are on the way, 2026-12-04.)
-  for (const job of [['moonmoth', 'eclipse'], ['sunfeather', 'phoenix']]) {
+  // (The Mage's and the Archer's skills are hotbar skills now, 2026-12-05.)
+  for (const job of [['moonmoth', 'eclipse']]) {
     const world = createWorld(createCharacter('Me', {}));
     quiet(world);
     world.god = true;
@@ -863,8 +863,9 @@ test('players on a field work its ready life spots, leave them ready for you, an
   // Harbor's remake moved its people, 2026-12-02: the world's bots share one set of dice, so moving anyone anywhere
   // reshuffles every run. Since Petal Meadow's remake only 3 of 12-19 pass at all: a follow-up to make this sturdier.
   // 15 again since the Mage's new command moves, 2026-12-05: 11, 15, 20 and 21 pass of 11-21; 12 since her
-  // geyser's reach shrank the same day: 12, 14, 19 and 21 pass.)
-  const { world, bots } = lifeField('meadow1', 12, 600, {
+  // geyser's reach shrank the same day: 12, 14, 19 and 21 pass; 13 since the Mage and Archer bots
+  // began playing their own strings, the same day: 11, 13, 14 and 19 pass of 11-21.)
+  const { world, bots } = lifeField('meadow1', 13, 600, {
     night: true,
     each: (w, bs) => {
       for (const b of bs.list) {

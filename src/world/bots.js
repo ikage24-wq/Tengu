@@ -155,7 +155,11 @@ function jobPath(level, rng) {
     return [first];
   }
   if (first === 'moonmoth' && level >= 30) return [first, pick(['eclipse', 'silkweaver'], rng)];
-  if (first === 'sunfeather' && level >= 30) return [first, pick(['phoenix', 'songbird'], rng)];
+  // (And the Archer's, 2026-12-05.)
+  if (first === 'sunfeather' && level >= 30) {
+    pick(['phoenix', 'songbird'], rng);
+    return [first];
+  }
   return [first];
 }
 

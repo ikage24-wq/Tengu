@@ -300,22 +300,22 @@ test('the Game Master stays locked without the passphrase, and its tools work on
   assert.ok(w.mobs.every((m) => m.hp === 0));
 });
 
-// (Not the Warrior's: hers are hotbar skills with cooldowns since 2026-12-04, the player.)
+// (Not the Warrior's, the Mage's or the Archer's: theirs are hotbar skills with cooldowns, the player.)
 test("the other jobs' skills never go on cooldown: free again a beat after the motion ends", async () => {
   const { setJob, setLevel, gmCommand } = await import('../src/world/gm.js');
   const w = newWorld();
-  setJob(w.char, 'sunfeather');
+  setJob(w.char, 'moonmoth');
   setLevel(w.char, 40);
-  w.char.equipment.weapon = makeEquip('bow_0', {});
-  w.char.skills.sparrowvolley = 10;
+  w.char.equipment.weapon = makeEquip('dagger_0', {});
+  w.char.skills.wingflurry = 10;
   w.char.baseMp = 5000;
   gmCommand(w, 'heal', []);
   updateWorld(w, DT, idle);
-  assert.equal(cast(w, 'sparrowvolley').ok, true);
-  assert.equal(cast(w, 'sparrowvolley').reason, 'busy', 'not while she shoots');
+  assert.equal(cast(w, 'wingflurry').ok, true);
+  assert.equal(cast(w, 'wingflurry').reason, 'busy', 'not while she strikes');
   // (Free again within a couple of seconds - its motion and a beat - never a cooldown.)
   let frames = 0;
-  while (cast(w, 'sparrowvolley').reason === 'busy' && frames < 240) {
+  while (cast(w, 'wingflurry').reason === 'busy' && frames < 240) {
     updateWorld(w, DT, idle);
     frames++;
   }
@@ -351,8 +351,8 @@ test('the first jobs, and nobody branches at 30 while the paths are retired', as
   const { nextJobs, JOBS } = await import('../src/data/jobs.js');
   const { SKILLS } = await import('../src/data/skills.js');
   assert.deepEqual(nextJobs('novice', 10).map((j) => j.id).sort(), ['moonmoth', 'sunfeather', 'tidemage', 'warrior']);
-  // (The Mage's new skills are still to come, 2026-12-04.)
-  for (const first of ['warrior', 'moonmoth', 'sunfeather']) {
+  // (The Archer's new skills are still to come, 2026-12-05.)
+  for (const first of ['warrior', 'moonmoth', 'tidemage']) {
     assert.ok(Object.values(SKILLS).some((k) => k.job === first && (k.type === 'blink' || k.movement)), `${first} has a movement skill`);
   }
   // (The Warrior's paths are retired for now, 2026-12-04: none.)

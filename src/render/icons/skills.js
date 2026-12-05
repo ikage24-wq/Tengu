@@ -438,6 +438,95 @@ function fireballgolf() {
   out.push(...spark(12.2, 3.6, 1));
   return out;
 }
+// Bomb Arrow: the trick arrow flying up and to the right, a round plum bomb on its head, its curly
+// fuse fizzing gold, pink fletching at the tail.
+function bombarrow() {
+  const out = [...tile('sunbg', 'active'), ...aura(10, 7, 6, '#ffd27a')];
+  // The shaft and its fletching.
+  out.push(S(tube([[2.6, 13.4], [8.6, 7.6]], 0.55, 0.55), '#fff3e0'));
+  out.push(...solid([[2, 12.2], [3.6, 12.6], [3.4, 14.2], [1.6, 13.4]], '#ff8fb0', { ink: SLATE, d: 0.3 }));
+  // The bomb: plum, a cream shine, a gold cap, a curly fuse and its spark.
+  out.push(...solid(arcPts(10, 6.4, 3.4, 3.4, 0, 360, 18), '#6a58a3', { ink: SLATE, d: 0.3 }));
+  out.push(...solid(arcPts(8.9, 5.3, 1.1, 0.7, 0, 360, 10), '#fffaf0'));
+  out.push(...solid([[10.6, 2.6], [12.2, 2.9], [12, 3.9], [10.4, 3.6]], '#f2c46a', { ink: SLATE, d: 0.2 }));
+  out.push(S(tube([[11.6, 2.8], [12.6, 1.8], [13.6, 2.2]], 0.3, 0.3), '#b98a62'));
+  out.push(...spark(14, 1.8, 1.2, '#ffd27a'));
+  out.push(...spark(4, 4, 0.8));
+  return out;
+}
+// Arrow Rain: a soft little cloud up top, a fan of arrows raining down out of it, a puff where one
+// lands.
+function arrowrain() {
+  const out = [...tile('sunbg', 'active'), ...aura(8, 6, 6, '#ffd2e0')];
+  out.push(...puffs([[4.8, 4, 1.8], [8, 3.2, 2.3], [11.2, 4, 1.9], [8, 4.8, 1.8]], '#fff4f8'));
+  out.push(...puffs([[7.2, 2.6, 1.1], [10.2, 3.2, 0.9]], '#ffffff'));
+  for (const [x0, y0, x1, y1] of [[4.6, 6.4, 3.6, 12.4], [8, 6.8, 7.6, 14], [11.4, 6.4, 12.4, 11.6], [6.4, 7.6, 5.8, 10.4], [9.8, 8, 10.2, 11.2]]) {
+    out.push(S(tube([[x0, y0], [x1, y1]], 0.35, 0.35), '#fff3e0'));
+    out.push(...solid([[x1 - 0.7, y1 - 0.4], [x1 + 0.7, y1 - 0.4], [x1 + (x1 - x0) * 0.12, y1 + 1.1]], '#eef2fb', { ink: SLATE, d: 0.2 }));
+    out.push(...solid([[x0 - 0.6, y0 - 0.5], [x0 + 0.6, y0 - 0.5], [x0, y0 + 0.6]], '#ff8fb0'));
+  }
+  out.push(...puffs([[7.6, 14.4, 0.8], [6.6, 14.6, 0.5], [8.6, 14.6, 0.5]], '#ffe0ea'));
+  return out;
+}
+// Grapple Arrow: a rope arrow bitten in up in the top right corner, its rope curving down to the
+// bottom left, a little gold ring where it ties on, a puff where it bit.
+function grapplearrow() {
+  const out = [...tile('sunbg', 'active'), ...aura(11, 5, 5.6, '#ffe9cf')];
+  out.push(S(tube(arcPts(14, 15, 11.4, 9.6, 180, 270, 14), 0.55, 0.55), '#c48a5a'));
+  out.push(S(tube(arcPts(14, 15, 11.4, 9.6, 180, 270, 14), 0.2, 0.2), '#ffe9cf'));
+  out.push(S(tube([[9.4, 6.6], [12.6, 3.4]], 0.45, 0.45), '#fff3e0'));
+  out.push(...solid([[12, 2.6], [14.2, 1.8], [13.4, 4]], '#eef2fb', { ink: SLATE, d: 0.2 }));
+  out.push(...solid([[8.8, 6], [9.8, 6.2], [9.4, 7.4], [8.4, 7]], '#ff8fb0'));
+  out.push(...solid(arcPts(9.2, 6.8, 0.9, 0.9, 0, 360, 10), '#f2c46a', { ink: SLATE, d: 0.2 }));
+  out.push(...puffs([[13.8, 4.4, 0.8], [14.8, 3.2, 0.6]], '#fffaf0'));
+  out.push(...spark(3.6, 4, 0.9));
+  return out;
+}
+// Balloon Arrow: a round pink balloon floating up top, its curly string down to an arrow below,
+// a little shine on it.
+function balloonarrow() {
+  const out = [...tile('sunbg', 'active'), ...aura(9, 6, 6, '#ffd3e4')];
+  out.push(S(tube([[9, 10.6], [8.2, 11.8], [9.2, 12.8], [8.4, 13.8]], 0.25, 0.25), '#c99aa6'));
+  out.push(S(tube([[3.4, 14], [12.6, 14]], 0.45, 0.45), '#fff3e0'));
+  out.push(...solid([[12.4, 13.2], [14.4, 14], [12.4, 14.8]], '#eef2fb', { ink: SLATE, d: 0.2 }));
+  out.push(...solid([[2.6, 13.2], [3.8, 13.4], [3.8, 14.6], [2.6, 14.8]], '#ff8fb0'));
+  out.push(...solid(arcPts(9.2, 6.4, 4, 4.4, 0, 360, 20), '#ff9ec4', { ink: SLATE, d: 0.3 }));
+  out.push(...solid([[8.4, 11], [10, 11], [9.2, 10.2]], '#e56f9c'));
+  out.push(...solid(arcPts(7.6, 4.6, 1.1, 1.6, 0, 360, 10), '#ffffff'));
+  out.push(...spark(14, 3, 0.9));
+  return out;
+}
+// Ricochet Arrow: two soft hop arcs bouncing across the bottom, a little gold star at each bonk, and
+// the arrow springing up off the last one, its round pink rubber ball for a tip.
+function ricochetarrow() {
+  const out = [...tile('sunbg', 'active'), ...aura(9, 10, 6, '#ffe2c2')];
+  out.push(S(tube(arcPts(4.2, 12.6, 2.6, 4.4, 180, 360, 12), 0.3, 0.3), '#ffc6d8'));
+  out.push(S(tube(arcPts(9.6, 12.6, 2.8, 5.6, 180, 360, 12), 0.3, 0.3), '#ffc6d8'));
+  out.push(...solid(arcPts(6.8, 12.6, 1.1, 1.1, 0, 360, 10), '#ffd36e', { ink: SLATE, d: 0.2 }));
+  out.push(...solid(arcPts(12.4, 12.6, 1.1, 1.1, 0, 360, 10), '#ffd36e', { ink: SLATE, d: 0.2 }));
+  out.push(S(tube([[10.8, 11], [13.2, 6]], 0.45, 0.45), '#fff3e0'));
+  out.push(...solid([[10.2, 11.2], [11, 10.2], [11.6, 11.8]], '#ff8fb0'));
+  out.push(...solid(arcPts(13.5, 5.2, 1.6, 1.6, 0, 360, 14), '#ff8fb0', { ink: SLATE, d: 0.25 }));
+  out.push(...solid(arcPts(13.1, 4.7, 0.5, 0.35, 0, 360, 8), '#ffffff'));
+  out.push(...spark(3.4, 4, 0.9));
+  return out;
+}
+// Backflip Shot: a looping curl of motion swooping up and back over the tile, and three little
+// arrows fanned down out of the top of it toward the bottom right.
+function backflipshot() {
+  const out = [...tile('sunbg', 'active'), ...aura(8, 8, 6, '#ffe2c2')];
+  out.push(S(tube(arcPts(6.4, 8, 4, 4.6, 20, 330, 18), 0.55, 0.15), '#ffc6d8'));
+  out.push(S(tube(arcPts(6.4, 8, 4, 4.6, 20, 330, 18), 0.2, 0.05), '#fff4f8'));
+  for (const [x1, y1, x2, y2] of [[8.6, 4.4, 13.6, 6.6], [8.6, 4.6, 13, 9.6], [8.4, 4.8, 11.4, 12.6]]) {
+    out.push(S(tube([[x1, y1], [x2, y2]], 0.35, 0.35), '#fff3e0'));
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    out.push(...solid([[x2 - sn * 0.8, y2 + c * 0.8], [x2 + c * 1.6, y2 + sn * 1.6], [x2 + sn * 0.8, y2 - c * 0.8]], '#eef2fb', { ink: SLATE, d: 0.2 }));
+  }
+  out.push(...spark(3, 13, 0.9));
+  return out;
+}
 // Lightning Rod: a little gold rod standing in the floor, its glass ball lit, a round storm cloud
 // over it striking down onto it, and a bolt jumping off it to the side.
 function lightningrod() {
@@ -1056,64 +1145,6 @@ function sunbirdIcon(x, y, r, f = 1) {
 }
 // The sun at (x, y), `r` round, its rays out to `R`.
 const sunIcon = (x, y, r, R = r * 1.5) => [...solid(starPts(x, y, R, r * 1.05, 12, -90), SFGOLD, { d: 0.3, ink: '#c06a2a', shadow: false }), ...solid(oval(x, y, r, r, 0, 20), SFCREAM, { d: 0.3, ink: SFINK, shadow: false }), S(oval(x - r * 0.25, y - r * 0.25, r * 0.4, r * 0.4, 0, 12), '#ffffff')];
-// Sky Hop: a high arc up and back, a light arrow shot down from the top of it.
-function skyhop() {
-  const out = [...tile('sunbg', 'active'), ...aura(8, 8, 6.4, '#fff4d2')];
-  out.push(S(tube(arcPts(9.2, 10, 5, 6.4, 210, 340, 12), 0.25, 0.9), mix(SFPEACH, cur.deep, 0.3)));
-  out.push(...lightArrowIcon(5, 4.4, 12.6, 12.4), ...spark(13, 3, 1, '#ffffff'), ...spark(3, 12.6, 0.8, SFGOLD));
-  return out;
-}
-// Sparrow Volley: three sunbirds flying out in a fan.
-function sparrowvolley() {
-  const out = [...tile('sunbg', 'active'), ...aura(8, 8, 6.4, '#fff4d2')];
-  out.push(...sunbirdIcon(11.4, 4.2, 2.1), ...sunbirdIcon(12.2, 9.2, 2.4), ...sunbirdIcon(6.4, 11.4, 2.2));
-  out.push(...featherIcon(2.2, 6, 5.6, 4.4, 0.9), ...spark(4, 2.6, 0.9, '#ffffff'));
-  return out;
-}
-// Sunbeam Shot: a beam of light shooting across from a little sun at the bow.
-function sunbeamshot() {
-  const out = [...tile('sunbg', 'active'), ...aura(8, 8, 6.4, '#fff4d2')];
-  out.push(S(tube([[3.6, 8.6], [15, 7.4]], 2.2, 1.4), SFPEACH), S(tube([[3.6, 8.6], [15, 7.4]], 1.4, 0.9), SFGOLD), S(tube([[3.6, 8.6], [15, 7.4]], 0.6, 0.4), '#ffffff'));
-  out.push(...sunIcon(3.8, 8.6, 2, 3.2), ...spark(12, 3.4, 1, '#ffffff'));
-  return out;
-}
-// Feather Rain: feathers of light falling at a slant from a burst of light up top.
-function featherrain() {
-  const out = [...tile('sunbg', 'active'), ...aura(8, 8, 6.4, '#fff4d2')];
-  out.push(...sunIcon(11.6, 3.4, 1.6, 2.6));
-  out.push(...featherIcon(4, 4, 6.4, 8.4), ...featherIcon(8.2, 7, 10.6, 11.4), ...featherIcon(3.4, 10, 5.8, 14.2));
-  out.push(...spark(13.2, 12.4, 0.9, '#ffffff'));
-  return out;
-}
-// Golden Hour: a sun pouring soft rays down, a feather drifting in the light.
-function goldenhour() {
-  const out = [...tile('sunbg', 'active'), ...aura(8, 7.4, 6.8, '#fff4d2', 1.2, 5)];
-  for (const x of [4.4, 8, 11.6]) out.push(S(tube([[x + 0.6, 6.8], [x - 0.8, 15]], 0.6, 1.2), mix(SFGOLD, '#ffffff', 0.4)));
-  out.push(...sunIcon(8, 5, 2.8, 4.2), ...featherIcon(10.4, 10.6, 13.4, 13.2, 0.9));
-  return out;
-}
-// Pin Feather: a big gold feather stuck in the ground at a slant, a glint on it.
-function pinfeather() {
-  const out = [...tile('sunbg', 'active'), ...aura(8, 8, 6.4, '#fff4d2')];
-  out.push(S(oval(9.6, 13.2, 3.6, 0.9, 0, 16), mix(SFPEACH, cur.deep, 0.3)));
-  out.push(...featherIcon(6.2, 2.6, 9.8, 13, 1.8), ...spark(4, 5, 1.1, '#ffffff'), ...spark(12.8, 4, 0.8, SFGOLD));
-  return out;
-}
-// Dawn Eyes: the sun coming up over the edge of the world, rays out.
-function dawneyes() {
-  const out = [...tile('sunbg', 'passive'), ...aura(8, 9, 6, '#fff4d2')];
-  out.push(...sunIcon(8, 10.4, 3.2, 5.2), S([[1.6, 10.6], [14.4, 10.6], [14.4, 15], [1.6, 15]], mix(SFPEACH, cur.deep, 0.5)), S(tube([[1.6, 10.6], [14.4, 10.6]], 0.3, 0.3), SFCREAM));
-  out.push(...spark(13, 4, 1, '#ffffff'));
-  return out;
-}
-// Sunrise Volley: a great sun, light arrows raining down past it.
-function sunrisevolley() {
-  const out = [...tile('sunbg', 'active'), ...aura(8, 7, 6.8, '#fff4d2', 1.2, 5)];
-  out.push(...sunIcon(8, 6.4, 3.2, 5.2));
-  out.push(...lightArrowIcon(2.6, 9.4, 4.4, 14.4), ...lightArrowIcon(7.4, 11, 8.8, 15), ...lightArrowIcon(11.8, 9.4, 13.4, 14.2));
-  out.push(...spark(13.6, 2.4, 1.2, '#ffffff'));
-  return out;
-}
 
 // ---------- Phoenix (flame orange, crimson and gold) ----------
 const PHORANGE = '#ff8a3a';
@@ -1139,51 +1170,6 @@ function boltIcon(x0, y0, x1, y1) {
     ...solid([[x0, y0], [x0 + nx * 1.2 - ux * 0.6, y0 + ny * 1.2 - uy * 0.6], [x0 + ux * 1.2, y0 + uy * 1.2]], PHRED, { d: 0.3, ink: PHINK, shadow: false }),
     ...solid([[x0, y0], [x0 - nx * 1.2 - ux * 0.6, y0 - ny * 1.2 - uy * 0.6], [x0 + ux * 1.2, y0 + uy * 1.2]], PHRED, { d: 0.3, ink: PHINK, shadow: false }),
   ];
-}
-// Flame Wing: a wing of flame fanned up and back.
-function flamewing() {
-  const out = [...tile('firebg', 'active'), ...aura(8, 8, 6.4, '#ffe39a')];
-  for (const [x, y, h] of [[4.4, 13, 9], [7, 13.4, 11], [9.8, 13.6, 9.4], [12.4, 13.6, 7]]) out.push(...flameIcon(x, y, h));
-  out.push(...spark(13.4, 3, 1, '#ffffff'));
-  return out;
-}
-// Firebrand Bolt: a burning bolt through a line, flame streaming off it.
-function firebrandbolt() {
-  const out = [...tile('firebg', 'active'), ...aura(8, 8, 6.4, '#ffe39a')];
-  out.push(S(tube([[1.6, 10.4], [9, 8.4]], 0.6, 1.6), mix(PHORANGE, cur.deep, 0.2)), S(tube([[2.4, 10.2], [9, 8.4]], 0.3, 0.8), PHGOLD));
-  out.push(...boltIcon(4.4, 9.6, 14, 7), ...spark(12.6, 12.6, 0.9, '#ffffff'));
-  return out;
-}
-// Ember Spread: five bolts fanned out, sparks off them.
-function emberspread() {
-  const out = [...tile('firebg', 'active'), ...aura(8, 8, 6.4, '#ffe39a')];
-  for (const [x1, y1] of [[13.6, 3], [14.4, 6.4], [14.6, 9.6], [14, 12.8]]) out.push(...boltIcon(3, 8.6, x1, y1));
-  out.push(...flameIcon(3.4, 10.6, 4.6), ...spark(8, 2.6, 0.9, '#ffffff'));
-  return out;
-}
-// Smoulder: a bolt stuck in at a slant, its head glowing, a flame curling off it.
-function smoulder() {
-  const out = [...tile('firebg', 'active'), ...aura(8, 9, 6.4, '#ffe39a', 1.1, 5)];
-  out.push(S(oval(9.4, 10.4, 3.6, 3.2, 0, 18), mix(PHORANGE, '#ffffff', 0.25)));
-  out.push(...boltIcon(2.4, 4, 9.6, 10.6), ...flameIcon(10.6, 10.6, 6.4), ...spark(13.2, 3.4, 1, '#ffffff'));
-  return out;
-}
-// Phoenix Mastery: a fire bird's head and a flame crest, proud.
-function phoenixmastery() {
-  const out = [...tile('firebg', 'passive'), ...aura(8, 8.4, 6, '#ffe39a')];
-  out.push(...flameIcon(6.2, 6.4, 4.6), ...flameIcon(8.2, 5.8, 5.4), ...flameIcon(10, 6.6, 4));
-  out.push(...solid(oval(8, 9.6, 4, 3.6, 0, 20), '#ffa040', { d: 0.35, ink: PHINK, shadow: false }), S(oval(8.6, 10.6, 2.4, 1.8, 0, 14), '#ffeaa0'));
-  out.push(...solid([[11.6, 9.2], [13.8, 9.8], [11.6, 10.4]], PHGOLD, { d: 0.3, ink: PHINK, shadow: false }), S(oval(10.2, 8.8, 0.45, 0.55, 0, 8), PHINK), S(oval(10.4, 10.3, 0.7, 0.45, 0, 8), '#ff7a6a'));
-  return out;
-}
-// Rebirth: the phoenix rising, wings of flame spread wide.
-function rebirth() {
-  const out = [...tile('firebg', 'active'), ...aura(8, 7.4, 6.8, '#ffe39a', 1.2, 5)];
-  for (const [x, y, h] of [[3, 10.6, 7], [5, 10, 8.6], [11, 10, 8.6], [13, 10.6, 7]]) out.push(...flameIcon(x, y, h));
-  out.push(...flameIcon(8, 15, 6.4, 4));
-  out.push(...solid(oval(8, 8.4, 2.8, 2.6, 0, 18), '#ffa040', { d: 0.35, ink: PHINK, shadow: false }), S(oval(8.4, 9.2, 1.6, 1.2, 0, 12), '#ffeaa0'), S(oval(8.8, 7.6, 0.4, 0.45, 0, 8), PHINK));
-  out.push(...solid([[10.6, 7.8], [12, 8.2], [10.6, 8.6]], PHGOLD, { d: 0.3, ink: PHINK, shadow: false }), ...spark(13.6, 2.4, 1.2, '#ffffff'));
-  return out;
 }
 
 // ---------- Songbird (sky blue, sunny yellow and white, navy ink) ----------
@@ -1218,46 +1204,6 @@ function staveIcon(x0, y0, x1, y1, w = 2.4) {
     }
     out.push(S(tube(pts, 0.14, 0.14), l === 1 ? SBYEL : '#ffffff'));
   }
-  return out;
-}
-// Song Step: a ribbon of stave lines sweeping forward, a note riding it.
-function songstep() {
-  const out = [...tile('songbg', 'active'), ...aura(8, 8, 6.4, '#fff3b0')];
-  out.push(...staveIcon(1.6, 12, 14.4, 7), ...noteIcon(9.6, 6.8, 1.4), ...spark(3.6, 3.6, 1, '#ffffff'));
-  return out;
-}
-// Healing Melody: notes rising round a soft glow, sparkles among them.
-function healingmelody() {
-  const out = [...tile('songbg', 'active'), ...aura(8, 8, 6.6, '#fff3b0', 1.2, 5)];
-  out.push(...noteIcon(4, 11.6, 1.5), ...noteIcon(9.4, 7.4, 1.7, true), ...noteIcon(5.6, 5, 1.2));
-  out.push(...spark(12.8, 12, 1.1, '#ffffff'), ...spark(3, 2.8, 0.8, SBYEL));
-  return out;
-}
-// Lullaby: a sleepy crescent moon, a Z and a note drifting off it.
-function lullaby() {
-  const out = [...tile('songbg', 'active'), ...aura(8, 8, 6.4, '#fff3b0')];
-  out.push(...solid([...arcPts(6.6, 8.8, 4.4, 4.4, 60, 300, 14), ...arcPts(8.4, 8, 3.6, 3.6, 300, 60, 14)], SBYEL, { d: 0.35, ink: SBINK }));
-  out.push(S(tube([[10.4, 3], [13.2, 3], [10.4, 6], [13.2, 6]], 0.35, 0.35), '#ffffff'), ...noteIcon(11.4, 11.6, 1.3));
-  return out;
-}
-// Anthem: crossed banners of stave lines, a big note between them.
-function anthem() {
-  const out = [...tile('songbg', 'active'), ...aura(8, 8, 6.6, '#fff3b0', 1.2, 5)];
-  out.push(...staveIcon(2, 14, 13.6, 2.6, 2), ...staveIcon(2.4, 2.6, 14, 13.6, 2), ...noteIcon(7.2, 10, 2, true));
-  return out;
-}
-// Songbird Mastery: a bluebird singing, a note coming off its beak.
-function songbirdmastery() {
-  const out = [...tile('songbg', 'passive'), ...aura(8, 8.4, 6, '#fff3b0')];
-  out.push(...bluebirdIcon(7, 9.4, 3.6), ...noteIcon(11.6, 6.4, 1.3), ...spark(3.6, 4, 0.9, '#ffffff'));
-  return out;
-}
-// Grand Chorus: three bluebirds singing together round a burst of notes.
-function grandchorus() {
-  const out = [...tile('songbg', 'active'), ...aura(8, 7.4, 6.8, '#fff3b0', 1.2, 5)];
-  out.push(...noteIcon(6.6, 7.4, 1.8, true));
-  out.push(...bluebirdIcon(3.4, 12, 2.2), ...bluebirdIcon(12.6, 12, 2.2, -1), ...bluebirdIcon(8, 13.4, 2));
-  out.push(...spark(13.6, 2.6, 1.2, '#ffffff'), ...spark(2.6, 3.4, 0.9, SBYEL));
   return out;
 }
 
@@ -1568,6 +1514,7 @@ const ART = {
   pebble, quickstep,
   wrrush, wrrising, wrwhirl, wrwave, wrcrash, wrcrescent, wrpetal, wrbreaker, wrcomet, wrsteel, wrlunge, wrskylark, wrhook, whirligig, bullrush, earthsplitter, battleshout, swordboomerang, leapslam, thunderclap, staticguard, stormsteel, stormbody,
   meteorbonk, fireballgolf, lightningrod, blizzard, thunderblink, healingwave,
+  bombarrow, arrowrain, grapplearrow, balloonarrow, ricochetarrow, backflipshot,
   flashstep, thousandcuts, crimsonarc, afterimage, stormblade, redthunder,
   lightningcage, stormbarrier, magnetize, overcast, bedrock, fortress,
   gmsmite, gmhaste, gmblessing,
@@ -1575,9 +1522,6 @@ const ART = {
   mothstep, wingflurry, mothswarm, nighteyes, midnightswarm, mothveil, dazzledust, moonlure, wingfeint,
   shadowstep, nighteye, umbraledge, corona, umbralmastery, totaleclipse,
   silkswing, bindingthread, reelin, spindle, weavermastery, moonspun,
-  skyhop, sparrowvolley, sunbeamshot, featherrain, goldenhour, pinfeather, dawneyes, sunrisevolley,
-  flamewing, firebrandbolt, emberspread, smoulder, phoenixmastery, rebirth,
-  songstep, healingmelody, lullaby, anthem, songbirdmastery, grandchorus,
   tidallance, undertow, hydrocannon, depthcharge, deepmastery, abyssmaelstrom,
   healingrain, springsurge, moonblessing, tidesreturn, moonfall, tidesong, moontide,
 };

@@ -9,6 +9,12 @@ import { startBoomer, swordAway } from './boomer.js';
 import { startLeap } from './leap.js';
 import { startMeteor } from './meteor.js';
 import { startGolf } from './golf.js';
+import { startBomb } from './bomb.js';
+import { startRain } from './rain.js';
+import { startGrapple } from './grapple.js';
+import { startBalloon } from './balloon.js';
+import { startRicochet } from './ricochet.js';
+import { startBackflip } from './backflip.js';
 import { startRod } from './rod.js';
 import { startBlizzard } from './blizzard.js';
 import { startTblink } from './tblink.js';
@@ -286,6 +292,36 @@ export function cast(world, skillId, rng = Math.random) {
   // (And her Fireball Golf: world/golf.js.)
   if (s && skillId === 'fireballgolf') {
     startGolf(world, skillId, params);
+    return { ok: true };
+  }
+  // (The Archer's Bomb Arrow: world/bomb.js.)
+  if (s && skillId === 'bombarrow') {
+    startBomb(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her Arrow Rain: world/rain.js.)
+  if (s && skillId === 'arrowrain') {
+    startRain(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her Grapple Arrow: world/grapple.js.)
+  if (s && skillId === 'grapplearrow') {
+    startGrapple(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her Balloon Arrow: world/balloon.js.)
+  if (s && skillId === 'balloonarrow') {
+    startBalloon(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her Ricochet Arrow: world/ricochet.js.)
+  if (s && skillId === 'ricochetarrow') {
+    startRicochet(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her Backflip Shot: world/backflip.js.)
+  if (s && skillId === 'backflipshot') {
+    startBackflip(world, skillId, params);
     return { ok: true };
   }
   // (And her Lightning Rod: world/rod.js.)

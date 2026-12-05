@@ -52,10 +52,11 @@ test('Z four times: lob, fan, chain, roll, every one landing from mid range', ()
 
 test('the chain jumps on to the two nearest, the fan sends every crystal at a lone target', () => {
   const w = arena([800, 900, 1000]);
+  // (Spaced like the string above: the fluid pass, 2026-12-05, made the lob a touch longer.)
   run(w, DT, keys(['KeyZ'], ['KeyZ']));
-  run(w, 0.4);
+  run(w, 0.7);
   run(w, DT, keys(['KeyZ'], ['KeyZ']));
-  run(w, 0.4);
+  run(w, 0.7);
   const before = w.mobs.map((m) => m.hp);
   run(w, DT, keys(['KeyZ'], ['KeyZ']));
   run(w, 0.8);

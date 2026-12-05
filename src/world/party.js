@@ -18,7 +18,7 @@ import { speak, contextOf } from './chatter.js';
 import { botChat, sayOver } from './chatlog.js';
 import { navOf, findPath, followPath, surfaceBelow, surfaceOf } from './nav.js';
 import { roleThink, healerTurn, jumpNow, gazeNow } from './dungeon.js';
-import { COMBOS, PATH_VARIANTS, AFTER, planCombo, pathOf, botProcs } from './melee.js';
+import { COMBOS, PATH_COMBOS, PATH_VARIANTS, AFTER, planCombo, pathOf, botProcs } from './melee.js';
 import { pickTargets } from './combat.js';
 import { SKILLS } from '../data/skills.js';
 import { pathParams } from '../data/path-skills.js';
@@ -556,6 +556,10 @@ const CUT_TINT = { holy: ['#ffe9a0', '#ffd24f'], rage: ['#c0102e', '#ff4a1f'] };
 function poolOf(bot) {
   const path = pathOf({ char: bot.char, stats: bot.stats });
   if (PATH_VARIANTS[path]) return PATH_VARIANTS[path];
+  // (A job with its own string and no variants plays its own string, as you do: the remade Mage's
+  // Spell Volley and the Archer's quick shots, 2026-12-05; before, they swung the weapon's plain
+  // string, a staff's thrusts from spell range, and never reached.)
+  if (PATH_COMBOS[path]) return PATH_COMBOS[path].map((s) => [s]);
   return (COMBOS[bot.stats.weaponType] ?? COMBOS.none).map((s) => [s]);
 }
 

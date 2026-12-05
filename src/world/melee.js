@@ -179,11 +179,13 @@ const FISTS = {
 // along the floor that rolls through everything in its way (render/mage-fx.js). About 280 px.
 // (Never stepping her back, never a freeze or a stun.)
 const MG_SHOT = { magic: true };
+// (Played slower, 2026-12-05, the player: "the mage animation string attack is too fast": was 0.52,
+// 0.54, 0.58 and 0.8 long.)
 const MG_STRING = [
-  { move: 'mglob', dur: 0.52, step: 2, strikes: [{ ...MG_SHOT, at: 0.46, shot: 'mgfireball', pct: 84, range: 280, h: 90, targets: 3, knock: 40, speed: 520, burst: 'mgfireburst', blast: 56, blastFx: 'mghitfire' }] },
-  { move: 'mgfan', dur: 0.54, step: 2, strikes: [{ ...MG_SHOT, at: 0.42, shot: 'mgcrystal', fan: 3, spread: true, pct: 34, range: 280, h: 90, knock: 20, speed: 760, burst: 'mghitice' }] },
-  { move: 'mgchain', dur: 0.58, step: 2, strikes: [{ ...MG_SHOT, at: 0.44, shot: 'mgspark', pct: 84, range: 280, h: 90, knock: 40, speed: 1400, burst: 'mghitzap', chain: 2, hop: 150 }] },
-  { move: 'mgroll', dur: 0.8, step: 3, finisher: true, strikes: [{ ...MG_SHOT, at: 0.56, ground: true, shot: 'mgrollorb', pct: 150, range: 300, h: 44, targets: 5, knock: 200, launch: 160, speed: 460, burst: 'mghittri', big: true, stop: 0.07 }] },
+  { move: 'mglob', dur: 0.7, step: 2, strikes: [{ ...MG_SHOT, at: 0.46, shot: 'mgfireball', pct: 84, range: 280, h: 90, targets: 3, knock: 40, speed: 520, burst: 'mgfireburst', blast: 56, blastFx: 'mghitfire' }] },
+  { move: 'mgfan', dur: 0.72, step: 2, strikes: [{ ...MG_SHOT, at: 0.42, shot: 'mgcrystal', fan: 3, spread: true, pct: 34, range: 280, h: 90, knock: 20, speed: 760, burst: 'mghitice' }] },
+  { move: 'mgchain', dur: 0.78, step: 2, strikes: [{ ...MG_SHOT, at: 0.44, shot: 'mgspark', pct: 84, range: 280, h: 90, knock: 40, speed: 1400, burst: 'mghitzap', chain: 2, hop: 150 }] },
+  { move: 'mgroll', dur: 1.05, step: 3, finisher: true, strikes: [{ ...MG_SHOT, at: 0.56, ground: true, shot: 'mgrollorb', pct: 150, range: 300, h: 44, targets: 5, knock: 200, launch: 160, speed: 460, burst: 'mghittri', big: true, stop: 0.07 }] },
 ];
 const TIDE_SHOT = { magic: true, burst: 'tmhit' };
 PATH_COMBOS.tidemage = MG_STRING;
@@ -245,21 +247,23 @@ const SILK_POOL = {
   yank: { move: 'svyank', dur: 0.46, step: 0, finisher: true, strikes: [silk({ at: 0.34, pct: 60, reach: 150, h: 60, targets: 1, knock: 0, pull: 130, thread: 1, burst: 'svlash', burstAt: 0, burstDur: 0.4 }), silk({ at: 0.66, pct: 96, reach: 76, h: 64, targets: 2, knock: 170, arc: [-150, 300], thick: 10, burst: 'svknot', burstAt: 0.4, burstDur: 0.5, big: true, stop: 0.07, shake: 2 })] },
 };
 
-// The Sunfeather (docs/design/sunfeather.md), the new Archer: a bow, morning light and sunbirds.
-// Her own string: a snap shot, a skip forward shooting mid-skip, and a full draw loosing a big
-// sun-arrow through three. Her pool: two quick shots; a hop back shooting as she lands; an arrow
-// that bursts into sunbirds pecking the monsters round where it lands.
-const SUN_SHOT = { school: 'sun', burst: 'sfhit' };
-PATH_COMBOS.sunfeather = [
-  { move: 'sfshot', dur: 0.36, step: 0, strikes: [{ ...SUN_SHOT, at: 0.5, shot: 'sfarrow', pct: 92, range: 300, h: 60, knock: 25, speed: 820 }] },
-  { move: 'sfskip', dur: 0.42, step: 22, carry: 0.4, strikes: [{ ...SUN_SHOT, at: 0.52, shot: 'sfarrow', pct: 98, range: 300, h: 60, knock: 30, speed: 820 }] },
-  { move: 'sfdraw', dur: 0.6, step: -8, finisher: true, strikes: [{ ...SUN_SHOT, at: 0.62, shot: 'sfarrowbig', pct: 175, range: 360, h: 64, targets: 3, pierce: true, speed: 980, knock: 200, burst: 'sfhitbig', big: true, stop: 0.05, shake: 2 }] },
+// The Archer's Z string (2026-12-05, the player's picks: "3 quick + power", "Plain quick, trick
+// finisher", "Pierces the whole line"): three snappy quick shots, each its own little act (a snap
+// from the hip with a squint down the arrow, a dip low into a crouch, a hop shooting at the top of
+// it), then the power shot: feet planted wide, a long full draw of the giant bow with the arrowhead
+// gathering light, loosed as a big glowing arrow that runs through the whole line, knocking every one
+// back (render/archer-fx.js). Mid to long range; her feet stay where they are (never stepping her
+// back). Clean arrows, no element: the trick arrows are her hotbar skills.
+const QV_SHOT = { school: 'quiver' };
+const QV_STRING = [
+  { move: 'qvsnap', dur: 0.42, step: 0, strikes: [{ ...QV_SHOT, at: 0.52, shot: 'qvarrow', pct: 72, range: 320, h: 64, knock: 20, speed: 1150, burst: 'qvhit' }] },
+  { move: 'qvdip', dur: 0.44, step: 0, strikes: [{ ...QV_SHOT, at: 0.54, shot: 'qvarrow', pct: 74, range: 320, h: 64, knock: 20, speed: 1150, burst: 'qvhit' }] },
+  { move: 'qvhop', dur: 0.5, step: 0, strikes: [{ ...QV_SHOT, at: 0.5, shot: 'qvarrow', pct: 80, range: 320, h: 70, knock: 30, speed: 1150, burst: 'qvhit' }] },
+  { move: 'qvpower', dur: 1, step: 0, finisher: true, tip: ['quiver', 0.28, 0.6], strikes: [{ ...QV_SHOT, at: 0.6, shot: 'qvbig', muzzle: 'qvloose', ahead: 24, pierce: true, pct: 180, range: 400, h: 70, targets: 8, knock: 230, speed: 1000, burst: 'qvhitbig', hitDur: 0.7, big: true, stop: 0.07 }] },
 ];
-const SUN_POOL = {
-  double: { move: 'sfdouble', dur: 0.42, strikes: [0.36, 0.68].map((at, i) => ({ ...SUN_SHOT, at, shot: 'sfarrow', pct: 50, range: 290, h: 60, knock: 20, speed: 820, oy: i ? 3 : -3 })) },
-  hop: { move: 'sfhop', dur: 0.44, step: -28, carry: 0.5, strikes: [{ ...SUN_SHOT, at: 0.58, shot: 'sfarrow', pct: 100, range: 300, h: 60, knock: 40, speed: 840 }] },
-  flock: { move: 'sfflock', dur: 0.58, step: -6, finisher: true, strikes: [{ ...SUN_SHOT, at: 0.6, shot: 'sfarrowbig', pct: 150, range: 340, h: 64, knock: 140, speed: 900, blast: 90, blastFx: 'sfbird', burst: 'sfhitbig', big: true, stop: 0.05, shake: 1 }] },
-};
+PATH_COMBOS.sunfeather = QV_STRING;
+// (The Sunfeather's old shots, for her old command moves till they're redone.)
+const SUN_SHOT = { school: 'sun', burst: 'sfhit' };
 
 // The Phoenix (docs/design/sunfeather.md), the Sunfeather's damage path, on a heavy crossbow: every
 // bolt trails flame. Her own string: a heavy bolt, a cranked bolt that sets them alight, and down on
@@ -450,11 +454,6 @@ export const PATH_VARIANTS = {
     [PATH_COMBOS.phoenix[1], PH_POOL.kick],
     [PATH_COMBOS.phoenix[2], PH_POOL.spread],
   ],
-  sunfeather: [
-    [PATH_COMBOS.sunfeather[0], SUN_POOL.double],
-    [PATH_COMBOS.sunfeather[1], SUN_POOL.hop],
-    [PATH_COMBOS.sunfeather[2], SUN_POOL.flock],
-  ],
   silkweaver: [
     [PATH_COMBOS.silkweaver[0], SILK_POOL.flick],
     [PATH_COMBOS.silkweaver[1], SILK_POOL.lift],
@@ -524,15 +523,21 @@ const ARCHER_COMMANDS = {
     ],
     dash: { move: 'phslide', dur: 0.56, step: 80, carry: 0.5, guard: 0.35, strikes: [{ ...PH_SHOT, at: 0.66, shot: 'phboltbig', pct: 136, range: 320, h: 60, targets: 3, pierce: true, knock: 140, speed: 1000, burn: singe, burst: 'phhitbig', big: true, stop: 0.05 }] },
   },
-  // The Sunfeather: up + attack shoots up through them; in the air she tips forward and shoots down
-  // (the second a big one); out of a run, a forward roll up into a shot through the line.
+  // The Archer's command moves (2026-12-05, the player's picks: "Bounce arrow", "Two shots + split",
+  // "Vault shot"), trick arrows like her Z string. Up + attack: she snaps an arrow into the floor
+  // just short of the nearest monster ahead and it bounces up off the ground into it, popping it up
+  // (`spot`: see spotSpell; drawn render/archer-fx.js). In the air, hanging: two quick shots down at
+  // them, then the finisher, an arrow that splits into three in flight and fans down over them, its
+  // kick hopping her up a little (`recoil`). Out of a run: she plants the giant bow and vaults over it,
+  // loosing a big arrow down through the line from the top of the vault.
   sunfeather: {
-    up: { move: 'sfrise', dur: 0.42, strikes: [{ ...SUN_SHOT, at: 0.46, shot: 'sfarrow', pct: 105, range: 260, h: 70, lift: 140, knock: 20, launch: 260, speed: 860 }] },
+    up: { move: 'qvbounce', dur: 0.62, step: 0, strikes: [{ ...QV_SHOT, at: 0.44, spot: 'qvbounce', pct: 105, range: 280, h: 200, dy: -50, r: 30, tall: 150, wait: 0.19, ahead: 120, targets: 2, knock: 20, launch: 440, burst: 'qvhit', hitDur: 0.7, big: true, stop: 0.04 }] },
     air: [
-      { move: 'sfairshot', dur: 0.36, hang: true, strikes: [{ ...SUN_SHOT, at: 0.46, shot: 'sfarrow', pct: 80, range: 260, h: 70, drop: 120, knock: 30, speed: 860 }] },
-      { move: 'sfairshot', dur: 0.4, hang: true, finisher: true, strikes: [{ ...SUN_SHOT, at: 0.46, shot: 'sfarrowbig', pct: 112, range: 280, h: 80, drop: 140, knock: 90, speed: 900, burst: 'sfhitbig', big: true, stop: 0.04 }] },
+      { move: 'qvairsnap', dur: 0.4, hang: true, strikes: [{ ...QV_SHOT, at: 0.46, shot: 'qvarrow', pct: 78, range: 280, h: 230, drop: 80, knock: 30, speed: 1100, burst: 'qvhit', hitDur: 0.7 }] },
+      { move: 'qvairflick', dur: 0.4, hang: true, strikes: [{ ...QV_SHOT, at: 0.46, shot: 'qvarrow', pct: 80, range: 280, h: 230, drop: 80, knock: 30, speed: 1100, burst: 'qvhit', hitDur: 0.7 }] },
+      { move: 'qvairsplit', dur: 0.58, hang: true, finisher: true, tip: ['quiver', 0.2, 0.5], strikes: [{ ...QV_SHOT, at: 0.5, shot: 'qvsplit', fan: 3, spread: true, muzzle: 'qvloose', pct: 42, range: 300, h: 240, drop: 90, knock: 120, speed: 1000, burst: 'qvhitbig', hitDur: 0.7, big: true, stop: 0.05, recoil: 150 }] },
     ],
-    dash: { move: 'sfroll', dur: 0.5, step: 70, carry: 0.55, guard: 0.35, strikes: [{ ...SUN_SHOT, at: 0.66, shot: 'sfarrowbig', pct: 130, range: 320, h: 60, targets: 3, pierce: true, knock: 120, speed: 950, burst: 'sfhitbig', big: true, stop: 0.04 }] },
+    dash: { move: 'qvvault', dur: 0.74, step: 96, carry: 0.6, guard: 0.3, strikes: [{ ...QV_SHOT, at: 0.5, shot: 'qvbig', muzzle: 'qvloose', ahead: 10, pierce: true, pct: 125, range: 320, h: 120, targets: 4, knock: 170, speed: 1000, burst: 'qvhitbig', hitDur: 0.7, big: true, stop: 0.05 }] },
   },
   // The Tidecaller: a spring of moonlit water called up under whatever flies, a shower of drops
   // rained down from a hang in the air (the second a heavy one), and a glide on a ribbon of foam out
@@ -1417,10 +1422,9 @@ const DAYBREAK_HOLD = 5;
 const DAYBREAK_DRAIN = 10;
 const DAYBREAK_ROW = 1.5;
 export const DAYBREAK_PACE = 0.15;
-export const hasDaybreak = (char) => {
-  const chain = jobChain(char.job);
-  return chain.includes('sunfeather') && !chain.includes('phoenix') && !chain.includes('songbird');
-};
+// (The Daybreak, Kindling and Melody gauges went with the Archer's old skills, 2026-12-05, as the
+// Warrior's and the Mage's did: nobody has them. Her old basic shots play on until her new ones come.)
+export const hasDaybreak = () => false;
 export function addDaybreak(world, n) {
   if (!hasDaybreak(world.char) || n <= 0) return;
   world.dayRow = world.now - (world.daybreakAt ?? -9) < DAYBREAK_ROW ? (world.dayRow ?? 0) + 1 : 1;
@@ -1448,7 +1452,7 @@ export const KINDLE_MAX = 100;
 const KINDLE_HOLD = 5;
 const KINDLE_DRAIN = 10;
 export const KINDLE_BITE = 0.6;
-export const hasKindling = (char) => jobChain(char.job).includes('phoenix');
+export const hasKindling = () => false;
 export const burning = (world, m) => Boolean(m && m.poison?.kind === 'burn' && m.poison.until > world.now);
 export function addKindling(world, n, m = null) {
   if (!hasKindling(world.char) || n <= 0) return;
@@ -1490,7 +1494,7 @@ const MELODY_HOLD = 5;
 const MELODY_DRAIN = 10;
 export const MELODY_HEAL = 0.33;
 export const CHORUS_MEND = 0.015;
-export const hasMelody = (char) => jobChain(char.job).includes('songbird');
+export const hasMelody = () => false;
 export function addMelody(world, n) {
   if (!hasMelody(world.char) || n <= 0) return;
   world.melody = Math.min(MELODY_MAX, (world.melody ?? 0) + n);
@@ -2138,7 +2142,8 @@ export function pathOf(world) {
   const w = world.stats.weaponType;
   if (w === 'dagger' && hasUmbra(char)) return 'eclipse';
   if (w === 'dagger' && hasSpool(char)) return 'silkweaver';
-  if (w === 'bow' && hasDaybreak(char)) return 'sunfeather';
+  // (The Archer's own string since 2026-12-05: any bow on her line.)
+  if (w === 'bow' && sunLine(char)) return 'sunfeather';
   if (w === 'crossbow' && hasKindling(char)) return 'phoenix';
   if (w === 'bow' && hasMelody(char)) return 'songbird';
   if (w === 'dagger' && hasMoth(char)) return 'moonmoth';
@@ -2907,7 +2912,8 @@ function fire(world, strike) {
   const star = STAR_SHOTS.has(s.shot) && !s.phantom && !s.free ? thrownStars(world.char) : null;
   // Shots leave from the bow hand (chest high), lifted with the pose (a backflip is mid-air).
   // (A copy's arrow leaves from where the copy stands.)
-  let ox = (s.from?.x ?? body.x) + s.dir * 10;
+  // (`ahead`: a big arrow leaves that much further out, so its long shaft never lies across her.)
+  let ox = (s.from?.x ?? body.x) + s.dir * (10 + (s.ahead ?? 0));
   let oy = (s.from?.y ?? body.y) - HAND_Y - (moveAt(s.move, s.at, s.dur)?.lift ?? 0) + (s.oy ?? 0);
   // A wand's spell leaves its tip, where the pose points it at the moment it's cast (not her chest).
   // (Worked out exactly as the figure is drawn, render/hero.js `strikePose`.)
@@ -3095,7 +3101,7 @@ function spotSpell(world, s) {
   const tip = s.move && world.char.appearance ? wandTip(world, s) : null;
   const ox = body.x + s.dir * (tip ? tip[0] : 16);
   const oy = body.y + (tip ? tip[1] : -HAND_Y);
-  world.fx.push({ kind: s.spot, x, y, ox, oy, dir: s.dir, r: s.r, tall: s.tall, t: 0, dur: s.spot === 'mggeyser' ? 1.6 : 1.3, seed: Math.random() });
+  world.fx.push({ kind: s.spot, x, y, ox, oy, dir: s.dir, r: s.r, tall: s.tall, wait: s.wait, t: 0, dur: s.spot === 'mggeyser' ? 1.6 : s.spot === 'qvbounce' ? 0.6 : 1.3, seed: Math.random() });
   // (The bolt cracks off the staff's head; the geyser's own flash is at the spot, under them.)
   if (s.spot === 'mgskybolt') world.fx.push({ kind: 'mgcastzap', x: ox, y: oy, dir: s.dir, t: 0, dur: 0.5, seed: Math.random() });
   const caught = pickTargets(world.mobs, { x, y, h: 0, facing: s.dir }, { w: (s.r ?? 40) * 2, h: s.tall ?? 120, dy: -(s.tall ?? 120) / 2, around: true }, s.targets ?? 3);

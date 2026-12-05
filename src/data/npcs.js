@@ -72,7 +72,7 @@ export const NPCS = {
     // the old line, so she keeps her outdoorsy hiker's look with her bow.)
     id: 'kestrel', name: 'Kestrel', title: 'Archer Instructor', role: 'instructor', family: 'archer', showJob: 'sunfeather',
     building: 'archer', sign: 'Archer Lodge', gear: { weapon: { id: 'bow_50', legacy: true }, top: { id: 'look_casual_flannel_top' }, bottom: { id: 'look_casual_cargo_bottom' }, shoes: { id: 'look_casual_hightops_shoes' }, gloves: { id: 'look_casual_fingerless_gloves' } },
-    quests: ['kestrel_targets', 'kestrel_canyon', 'kestrel_glade', 'kestrel_wings', 'archer_trial'],
+    quests: ['kestrel_targets', 'kestrel_canyon', 'kestrel_glade', 'kestrel_wings'],
     look: { hairStyle: 'ponytail', hairColor: '#9be08f', skinTone: '#fbd9bf', eyeColor: '#2f6b3a', outfitColor: '#8ee3a6', eyeStyle: 'round', face: 'cat' },
     greeting: 'Sprout Village is archer country! Keep your distance and your aim true.',
   },

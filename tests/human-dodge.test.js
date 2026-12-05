@@ -82,12 +82,16 @@ test('the checker knows the mechanics library\'s kinds: sweeps jumped, cover, po
   assert.equal(survive(bare, [{ ...wind, drift: 300 }], at(1100)).ok, false, 'blown into the thorns');
 });
 
+// (Fights whose later phases come late, recorded longer: Astraea's rotation turns over as her health drops, and a
+// group with a Mage healer, 2026-12-05, no longer the old Songbird, wears her down a little slower.)
+const LONGER = { observatory6: 200 };
+
 for (const { d, room } of ROOMS) {
   const names = [...new Set((MAPS[room].spawns ?? []).filter((s) => MOBS[s.mob]?.boss).map((s) => MOBS[s.mob].name))].join(' and ');
   test(`a human can dodge every one of ${names}'s mechanics (${room})`, () => {
     const found = [];
     for (const seed of [1, 2]) {
-      const { map, zones } = record(d, room, seed);
+      const { map, zones } = record(d, room, seed, LONGER[room]);
       assert.ok(zones.some(dodgeable), 'the fight laid down something to dodge');
       found.push(...problems(map, zones));
     }

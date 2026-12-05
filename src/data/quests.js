@@ -187,7 +187,9 @@ export const QUESTS = {
   // inside the Star Observatory, four group runs for one trial. Fifteen Meteor Maidens are about the
   // same work as twenty couriers, and Lumen wants them gone too.)
   archer_trial: {
-    id: 'archer_trial', name: "The Sunfeather's Trial", giver: 'kestrel', minLevel: 30, family: 'archer',
+    // (Put away while the Archer's paths are retired, 2026-12-05: Kestrel no longer offers it.)
+    retired: true,
+    id: 'archer_trial', name: "The Archer's Trial", giver: 'kestrel', minLevel: 30, family: 'archer',
     text: "Anyone can hit a scarecrow. Up on Moonlit Ridge the Meteor Maidens come down with the falling stars, and they hit like them too. Bring down 15 of them, from a good long way off, and I'll show you the two ways a sunbird can grow up.",
     objectives: [{ type: 'kill', mob: 'meteorgolem', count: 15 }],
     rewards: { exp: 76000, gold: 1900, items: [{ id: 'elixir', qty: 5 }] },

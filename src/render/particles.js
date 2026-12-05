@@ -6,7 +6,7 @@ import { zoneLook } from './scenery.js';
 import { settings } from '../core/settings.js';
 import { ITEMS } from '../data/items.js';
 import { ELEMENTS } from './elements.js';
-import { hasVolt, hasGale, hasBulwark, isWarrior, hasTide } from '../world/melee.js';
+import { hasVolt, hasGale, hasBulwark, isWarrior, hasTide, sunLine } from '../world/melee.js';
 import { needle, starFlash, shardRing, puff, crown, shock, wisp, contrast, stepped, inked, easeOut, easeIn } from './fxkit.js';
 import { sparkle as softSparkle, cloud as softCloud, glowDisc, ring as softRing, springy, sstep } from './mobfx.js';
 
@@ -277,7 +277,8 @@ export function absorbJuice(fx, world) {
     }
     // (The Mage's blows draw their own fire, frost and lightning (render/mage-fx.js): the stock
     // sparks over them showed a dark disc and a spiky burst, 2026-12-04.)
-    if (j.type === 'hit' && hasTide(world.char)) continue;
+    // (The Mage's and the Archer's hits land with their own pops: render/mage-fx.js, render/archer-fx.js.)
+    if (j.type === 'hit' && (hasTide(world.char) || sunLine(world.char))) continue;
     if (j.type === 'hit') sparks(fx, j.x, j.y, j.crit, j.dir, realOf(j, world.char) ?? elementOf(world)?.sparks, Boolean(realOf(j, world.char)));
     else if (j.type === 'kill') {
       if (j.leaf) leafPoof(fx, j.x, j.y, j.w, j.h);

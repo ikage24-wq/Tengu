@@ -28,6 +28,7 @@ import {
 } from './gear.js';
 import { weaponShapes, weaponFrames } from './weapons.js';
 import { drawWeaponAura, auraFor, partMotion } from './weapon-fx.js';
+import { bombBall } from './archer-fx.js';
 import { toolShapes } from './tools.js';
 import { drawElementAura, ELEMENTS } from './elements.js';
 import { walkPhase, walkBob, strideAt } from './animator.js';
@@ -2867,7 +2868,9 @@ const WEAPON_SCALE = 1;
 export const BIG_SWORD = 1.4;
 // And so is the Mage's staff (2026-12-04, the player: "It will have an oversized staff, like the sword").
 export const BIG_STAFF = 1.4;
-export const weaponScale = (type) => (type === 'sword' ? BIG_SWORD : type === 'staff' ? BIG_STAFF : WEAPON_SCALE);
+// And the Archer's bow (2026-12-05, the player picked "Oversized bow").
+export const BIG_BOW = 1.4;
+export const weaponScale = (type) => (type === 'sword' ? BIG_SWORD : type === 'staff' ? BIG_STAFF : type === 'bow' ? BIG_BOW : WEAPON_SCALE);
 // Weapons swung with the whole body, whose blade or head goes behind the head when it points back.
 const HEFTED = new Set(['sword', 'axe', 'spear', 'staff']);
 // Weapons drawn behind the body when they point up and back (over the shoulder).
@@ -2903,11 +2906,12 @@ export const GUARD_BITE = 10;
 // drawing (its canvas round the grip, less a little empty margin, turned with it), shifted
 // by how far down the hilt it's held (`hilt`) or up the shaft (`mv.grip`), then carried through the
 // whole-body lean and lift exactly as `drawMoved` draws them (a lunge forward tips the front low).
-function aboveFloor(angle, hand, wpn, hilt, mv, k = WEAPON_SCALE) {
+// (`bites`: a big blade may bite in a little, BITE; a big bow's limbs never do, 2026-12-05.)
+function aboveFloor(angle, hand, wpn, hilt, mv, k = WEAPON_SCALE, bites = true) {
   // (A blade sunk into the floor on purpose (`mv.sink`, Earthsplitter stuck): left there, the part
   // under the floor cut off where it's drawn, drawWeapon.)
   if (mv?.sink) return angle;
-  const bite = k > WEAPON_SCALE ? BITE : 0;
+  const bite = k > WEAPON_SCALE && bites ? BITE : 0;
   const shift = (mv?.grip ?? 0) - hilt;
   // The head end at its full width (a ring, a crossbar, a blade), the grip end along its line only
   // (a handle or a pommel is thin).
@@ -3639,7 +3643,7 @@ export function bladeOf(look, gear, mv, move, progress, dur, facing = 1, scale =
     return [squashX(FRONT_SHOULDER + Math.sin(r) * far + rig.tx), squashY(SHOULDER_Y + Math.cos(r) * far + bodyY)];
   };
   const wg = g.weapon ? weaponGrip(g.weapon) : null;
-  const fit = wg && !blow.aloft ? clearGuard(mv, wg, HILT[g.weapon.type] ?? 0, place, (w, hd) => aboveFloor(w, hd, wg, HILT[g.weapon.type] ?? 0, mv, weaponScale(g.weapon.type)), weaponScale(g.weapon.type)) : { arm: mv.arm, weapon: mv.weapon };
+  const fit = wg && !blow.aloft ? clearGuard(mv, wg, HILT[g.weapon.type] ?? 0, place, (w, hd) => aboveFloor(w, hd, wg, HILT[g.weapon.type] ?? 0, mv, weaponScale(g.weapon.type), g.weapon.type !== 'bow'), weaponScale(g.weapon.type)) : { arm: mv.arm, weapon: mv.weapon };
   const hand = place(fit.arm);
   const shoulder = [squashX(FRONT_SHOULDER + rig.tx), squashY(SHOULDER_Y + bodyY)];
   const dir = facing < 0 ? -1 : 1;
@@ -3650,7 +3654,7 @@ export function bladeOf(look, gear, mv, move, progress, dur, facing = 1, scale =
   // (Raised clear of the floor just as the drawing raises it (aboveFloor), or the effects aimed at
   // a blade that wasn't there: a low sweep's tip shown under the floor. 2026-12-03, the player:
   // "the effects are not matching the sword hitbox ... make sure it never happens again".)
-  const angle = wg && !blow.aloft ? aboveFloor(fit.weapon, hand, wg, HILT[g.weapon.type] ?? 0, mv, weaponScale(g.weapon.type)) : mv.weapon;
+  const angle = wg && !blow.aloft ? aboveFloor(fit.weapon, hand, wg, HILT[g.weapon.type] ?? 0, mv, weaponScale(g.weapon.type), g.weapon.type !== 'bow') : mv.weapon;
   const wa = (angle * Math.PI) / 180;
   const h = at(hand);
   const tip = [h[0] + Math.sin(wa) * len * dir, h[1] - Math.cos(wa) * len];
@@ -4028,7 +4032,7 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
       return [squashX(FRONT_SHOULDER + Math.sin(r) * far + rig.tx), squashY(SHOULDER_Y + Math.cos(r) * far + bodyY)];
     };
     const wg = weaponGrip(g.weapon);
-    if (wg) Object.assign(angles, clearGuard(mv, wg, HILT[g.weapon.type] ?? 0, place, (w, hd) => aboveFloor(w, hd, wpn, HILT[g.weapon.type] ?? 0, mv, weaponScale(g.weapon.type)), weaponScale(g.weapon.type)));
+    if (wg) Object.assign(angles, clearGuard(mv, wg, HILT[g.weapon.type] ?? 0, place, (w, hd) => aboveFloor(w, hd, wpn, HILT[g.weapon.type] ?? 0, mv, weaponScale(g.weapon.type), g.weapon.type !== 'bow'), weaponScale(g.weapon.type)));
   }
   let armShapesNow;
   let hand;
@@ -4103,7 +4107,7 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
   // it on the floor's surface (a lift in the air raises the floor's line with her). Not in the air
   // (`state.aloft`, from render/scene.js playerPose): there's no floor under her, and a plunge's
   // point-down blade was being bent flat out behind her.
-  if (wpn && !toolKind && g.weapon && rig.view !== 'back' && !state.aloft) weaponAngle = aboveFloor(weaponAngle, [squashX(hand[0]), squashY(hand[1])], wpn, HILT[g.weapon.type] ?? 0, mv, weaponScale(g.weapon.type));
+  if (wpn && !toolKind && g.weapon && rig.view !== 'back' && !state.aloft) weaponAngle = aboveFloor(weaponAngle, [squashX(hand[0]), squashY(hand[1])], wpn, HILT[g.weapon.type] ?? 0, mv, weaponScale(g.weapon.type), g.weapon.type !== 'bow');
   const upright = Math.abs(((((weaponAngle % 360) + 540) % 360) - 180)) < 40;
   // (Canted forward at arm's length, its top limb leans away from her face, so it stays in front.)
   // (Aimed up, tipped well back, its top limb reaches back over her hair, not her face: in front too.)
@@ -4198,7 +4202,7 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
     else paint(...at);
     if (aura) drawWeaponAura(ctx, wpn.canvas, ...at, ws, aura, time, 'front');
     parts('front');
-    if (drawn && wpn.anchors?.string) drawString(ctx, wpn.anchors.string, mv.pull ?? 0, mv.nock ?? mv.pull > 0.05, ws, mv.twang ?? 0, mv.spares ?? 0);
+    if (drawn && wpn.anchors?.string) drawString(ctx, wpn.anchors.string, mv.pull ?? 0, mv.nock ?? mv.pull > 0.05, ws, mv.twang ?? 0, mv.spares ?? 0, mv.bomb ? time : null);
     if (settings.weaponEffects) {
       if (el && wpn.blade) drawElementAura(ctx, el, (wpn.blade[0] - wpn.grip[1]) * ws, (wpn.blade[1] - wpn.grip[1]) * ws, time, ws);
       wpn.live?.(ctx, time, ws, wpn.grip);
@@ -4339,7 +4343,7 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
 // size; the string snaps straight on the loose, in one frame, and rings; research/archery.md).
 const PULL = 10;
 const SHAFT = '#c89a6a';
-function drawString(ctx, st, pull, nock, ws, twang = 0, spares = 0) {
+function drawString(ctx, st, pull, nock, ws, twang = 0, spares = 0, bomb = null) {
   const nx = (st.x - PULL * Math.max(0, Math.min(1, pull)) - 1) * ws;
   const tx = (st.x - 1) * ws;
   const ty = st.h * ws;
@@ -4402,6 +4406,8 @@ function drawString(ctx, st, pull, nock, ws, twang = 0, spares = 0) {
     ctx.fillStyle = '#ff8fb0';
     ctx.fillRect(nx + 0.6 * ws, y0 - 1.8 * ws, 3 * ws, 1.2 * ws);
     ctx.fillRect(nx + 0.6 * ws, y0 + 0.6 * ws, 3 * ws, 1.2 * ws);
+    // (A bomb arrow, world/bomb.js: the round bomb sat on its head, its fuse fizzing.)
+    if (bomb != null) bombBall(ctx, hx + 4.4 * ws, y0, 6.4, { t: bomb, scale: ws / 1.45 });
   }
   ctx.restore();
 }

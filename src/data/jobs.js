@@ -60,14 +60,20 @@ export const JOBS = {
   },
   // The new Archer (docs/design/sunfeather.md, 2026-11-16, made from scratch after the old line was
   // wiped): a dawn archer with a bow, morning light and sunbirds. Kestrel teaches her.
+  // (2026-12-05, the player: "start archer", "Clear it, like Mage": now the plain Archer, her old
+  // sunbird skills cleared for new ones with trick arrows and an oversized bow. The id stays
+  // `sunfeather` for old saves.)
   sunfeather: {
-    id: 'sunfeather', power: 1.8, spread: 1.25, name: 'Sunfeather', family: 'archer', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
+    id: 'sunfeather', power: 1.8, spread: 1.25, name: 'Archer', family: 'archer', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
     hp: 22, mp: 17, advanceHp: 260, advanceMp: 240, weapons: ['bow'],
-    blurb: 'A dawn archer with a bow, with DEX: her arrows are streaks of morning light that burst into little sunbirds, and she skips about keeping her distance. Shots landed in a row build Daybreak, and the fuller it runs the faster she shoots; at Sunrise every shot fans into three. Sky Hop, Sparrow Volley, Sunbeam Shot, and Sunrise Volley: the sun comes up and rains light on everything.',
+    blurb: 'An archer with DEX and a big bow, and a quiver full of trick arrows.',
   },
   // The Sunfeather's damage path (docs/design/sunfeather.md): a heavy crossbow, every bolt in flame.
   // Asks for Kestrel's trial first.
+  // (Both Archer paths RETIRED for now, 2026-12-05, with her old skills: kept here, hidden; anyone on
+  // one plays on as an Archer, core/save.js.)
   phoenix: {
+    hidden: true, retired: 'sunfeather',
     id: 'phoenix', power: 4.6, spread: 1.6, name: 'Phoenix', family: 'archer', tier: 2, parent: 'sunfeather', level: 30, trial: 'archer_trial',
     hp: 24, mp: 20, advanceHp: 340, advanceMp: 300, weapons: ['crossbow'],
     blurb: 'The Sunfeather who caught fire: a heavy crossbow cranked and fired from one knee, every bolt trailing flame, and what it hits burns. Her bolts build Kindling, and the fuller it runs the harder her burns bite; at Blaze every bolt bursts where it lands. Flame Wing, Firebrand Bolt, Smoulder, and Rebirth: a phoenix sweeps down across the screen in fire.',
@@ -75,6 +81,7 @@ export const JOBS = {
   // The Sunfeather's support path (docs/design/sunfeather.md): her arrows carry music, songbirds
   // mend her party. Asks for Kestrel's trial first.
   songbird: {
+    hidden: true, retired: 'sunfeather',
     id: 'songbird', power: 4.79, spread: 1.64, name: 'Songbird', family: 'archer', tier: 2, parent: 'sunfeather', level: 30, trial: 'archer_trial',
     hp: 24, mp: 30, advanceHp: 300, advanceMp: 460, weapons: ['bow'],
     blurb: 'The Sunfeather who sings: the party\'s healer with a bow. Her arrows trail music and songbirds follow her; her shots and heals build Melody, and the fuller it runs the more her heals mend. Full (Chorus), every shot she lands mends the party round her. Healing Melody, Lullaby, Anthem, and Grand Chorus: the whole party mended and the fallen brought back.',

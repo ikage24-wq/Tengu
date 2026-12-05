@@ -582,6 +582,23 @@ export function hearWorld(world, cam) {
       // move (party members' cuts) are heard here.
       case 'arc': if (!f.move) say('swing', { weight: f.big ? 1.8 : (f.thick ?? 7) > 11 ? 1.4 : 1, school: f.snd, pan: p }); break;
       case 'projectile': say('shot', { kind: f.shot, weapon: f.weapon, pan: p }); break;
+      // (The Archer's bounce arrow is drawn as a spot, not a projectile: its loose, all the same.)
+      case 'qvbounce': say('shot', { kind: 'qvarrow', pan: p }); break;
+      // (Her Bomb Arrow, world/bomb.js: the loose, and the pop.)
+      case 'qvbombarrow': say('shot', { kind: 'qvarrow', pan: p }); break;
+      case 'qvbombpop': say('boom', { pan: p }); break;
+      // (Her Arrow Rain, world/rain.js: the loose up at the sky; the shower is heard in its hits.)
+      case 'qvrain': say('shot', { kind: 'qvarrow', pan: p }); break;
+      // (Her Grapple Arrow, world/grapple.js: the loose, and the whoosh as the rope lets go.)
+      case 'qvgrapple': say('shot', { kind: 'qvarrow', pan: p }); break;
+      case 'qvgrapplepop': say('dash', { pan: p }); break;
+      // (Her Balloon Arrow, world/balloon.js: the loose, and the pop.)
+      case 'qvballoonarrow': say('shot', { kind: 'qvarrow', pan: p }); break;
+      case 'qvballoonpop': say('boom', { size: 0.5, pan: p }); break;
+      // (Her Ricochet Arrow, world/ricochet.js: the loose; each bonk is heard in its hit.)
+      case 'qvricochet': say('shot', { kind: 'qvarrow', pan: p }); break;
+      // (Her Backflip Shot, world/backflip.js: the three arrows loosed at the top of the flip.)
+      case 'qvflippuff': say('shot', { kind: 'qvarrow', pan: p }); break;
       case 'castcircle': say('cast', { school: f.school, big: f.big, pan: p }); break;
       case 'powerup': say('powerup', { school: f.school, big: f.big, pan: p }); break;
       case 'buffcast': say('buff', { party: SKILLS[f.skill]?.party, pan: p }); break;

@@ -4,6 +4,7 @@
 import { drawBoomer } from './boomer-fx.js';
 import { drawMeteorFx } from './meteor-fx.js';
 import { drawMageShot, drawMageFx, drawMageTip } from './mage-fx.js';
+import { drawArcherShot, drawArcherFx, drawArcherCharge } from './archer-fx.js';
 import { weaponLook } from './hero.js';
 import { WHIRL, whirlTurns, whirlSize } from '../data/whirl.js';
 import { drawItemIcon } from './icons.js';
@@ -142,7 +143,7 @@ function drawShot(ctx, f, cam) {
   const dir = Math.sign(f.tx - f.x) || 1;
   const c = f.element ? ELEMENTS[f.element].glow : SHOT_COLORS[f.shot] ?? '#ffffff';
   ctx.save();
-  if ((f.shot?.startsWith('mg') && drawMageShot(ctx, f, x, y, dir, cam)) || drawStrikeShot(ctx, f, x, y, dir, f.t) || ((f.shot?.startsWith('tm') || f.shot?.startsWith('ms') || f.shot?.startsWith('tc')) && drawTideShot(ctx, f, x, y, dir, cam)) || ((f.shot?.startsWith('mm') || f.shot?.startsWith('ec') || f.shot?.startsWith('sv')) && drawMothShot(ctx, f, x, y, dir)) || drawSunShot(ctx, f, x, y, dir) || ((f.shot?.startsWith('tg') || f.shot?.startsWith('tp') || f.shot?.startsWith('bw')) && drawStormShot(ctx, f, x, y, dir))) {
+  if ((f.shot?.startsWith('mg') && drawMageShot(ctx, f, x, y, dir, cam)) || (f.shot?.startsWith('qv') && drawArcherShot(ctx, f, x, y, dir, cam)) || drawStrikeShot(ctx, f, x, y, dir, f.t) || ((f.shot?.startsWith('tm') || f.shot?.startsWith('ms') || f.shot?.startsWith('tc')) && drawTideShot(ctx, f, x, y, dir, cam)) || ((f.shot?.startsWith('mm') || f.shot?.startsWith('ec') || f.shot?.startsWith('sv')) && drawMothShot(ctx, f, x, y, dir)) || drawSunShot(ctx, f, x, y, dir) || ((f.shot?.startsWith('tg') || f.shot?.startsWith('tp') || f.shot?.startsWith('bw')) && drawStormShot(ctx, f, x, y, dir))) {
     ctx.restore();
     return;
   }
@@ -580,6 +581,11 @@ function drawFx(ctx, f, cam, time) {
     ctx.restore();
     return;
   }
+  // (The Archer's Z string: render/archer-fx.js.)
+  if (f.kind.startsWith('qv') && f.t >= 0 && drawArcherFx(ctx, f, x, y, p)) {
+    ctx.restore();
+    return;
+  }
   if (f.kind === 'wrthud') {
     drawThud(ctx, f, x, y, p);
     ctx.restore();
@@ -998,6 +1004,8 @@ function drawTip(ctx, f, cam) {
   if (u >= f.dur) return;
   const pose = strikePose(hero.look, hero.gear, f.move, Math.min(1, u / f.moveDur), f.moveDur, f.dir, 1, { hit: f.hit, aloft: !f.body.onGround });
   if (!pose) return;
+  // (The Archer's power shot: on the arrowhead, just ahead of her bow hand.)
+  if (f.el === 'quiver') return drawArcherCharge(ctx, f.body.x - cam.x + pose.hand[0] + f.dir * 9, f.body.y - cam.y + pose.hand[1], f, u);
   drawMageTip(ctx, f.body.x - cam.x + pose.tip[0], f.body.y - cam.y + pose.tip[1], f, u);
 }
 
