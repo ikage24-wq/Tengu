@@ -438,6 +438,23 @@ function fireballgolf() {
   out.push(...spark(12.2, 3.6, 1));
   return out;
 }
+// Lightning Rod: a little gold rod standing in the floor, its glass ball lit, a round storm cloud
+// over it striking down onto it, and a bolt jumping off it to the side.
+function lightningrod() {
+  const out = [...tile('magebg', 'active'), ...aura(8, 9, 6.2, '#9fdcff')];
+  // The cloud: round slate-blue puffs, white on top.
+  out.push(...puffs([[4.6, 4.4, 2], [7.6, 3.4, 2.5], [10.8, 4.2, 2.2], [8, 5.2, 2.2]], '#a9b8e8'));
+  out.push(...puffs([[7.2, 2.8, 1.3], [10.2, 3.4, 1.1]], '#f4f7ff'));
+  // The strike down onto the ball, and the jump off it.
+  out.push(...bolt([[7.8, 6.4], [8.8, 7.6], [7.6, 8.4], [8.2, 9.2]], 1.1, '#8fd4ff', { ink: '#2f4fd0', d: 0.3 }));
+  out.push(...bolt([[9, 9.8], [11, 9.2], [12.2, 10.6], [14.2, 10.2]], 0.8, '#8fd4ff', { ink: '#2f4fd0', d: 0.3 }));
+  // The rod: its gold shaft, its stone foot, its glass ball.
+  out.push(S(tube([[8.2, 10.6], [8.2, 14]], 0.7, 0.7), '#f2cf6a'));
+  out.push(...solid(arcPts(8.2, 14.2, 1.8, 1, 180, 360, 10), '#c9bfe0', { ink: SLATE, d: 0.3 }));
+  out.push(...solid(arcPts(8.2, 10, 1.3, 1.3, 0, 360, 14), '#fffbe0', { ink: SLATE, d: 0.3 }));
+  out.push(...spark(3.4, 9.6, 0.9));
+  return out;
+}
 // Meteor Bonk: a ring of fire open in the night sky, the meteor dropping out of it on a slant with
 // a tail of round flames, and the boom where it lands.
 function meteorbonk() {
@@ -1503,7 +1520,7 @@ function gmblessing() {
 const ART = {
   pebble, quickstep,
   wrrush, wrrising, wrwhirl, wrwave, wrcrash, wrcrescent, wrpetal, wrbreaker, wrcomet, wrsteel, wrlunge, wrskylark, wrhook, whirligig, bullrush, earthsplitter, battleshout, swordboomerang, leapslam, thunderclap, staticguard, stormsteel, stormbody,
-  meteorbonk, fireballgolf,
+  meteorbonk, fireballgolf, lightningrod,
   flashstep, thousandcuts, crimsonarc, afterimage, stormblade, redthunder,
   lightningcage, stormbarrier, magnetize, overcast, bedrock, fortress,
   gmsmite, gmhaste, gmblessing,

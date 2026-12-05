@@ -21,6 +21,7 @@ import { BOOMER } from '../data/boomer.js';
 import { LEAP } from '../data/leap.js';
 import { METEOR as MG_METEOR } from '../data/meteor.js';
 import { GOLF } from '../data/golf.js';
+import { ROD } from '../data/rod.js';
 import { SOCIAL_MOVES, SOCIAL_MIN } from './social-moves.js';
 import { EMOTE_MOVES, EMOTE_MIN } from './emote-moves.js';
 import { VILLAIN_MOVES, VILLAIN_MIN } from './villain-moves.js';
@@ -2076,6 +2077,54 @@ export const MOVES = {
         r.hairWave = down > 0.3 && rest < 0.4 ? 1 : 0;
         r.cape = Math.round(-3 * back * (1 - down) + 5 * down * (1 - thru) - 3 * thru * (1 - rest));
         if (e >= dur - 0.3 && rest < 0.9) {
+          r.eyes = 'happy';
+          r.mouth = 'cat';
+        }
+      },
+    };
+  },
+  // Lightning Rod (the player picked "Plant it, thunk"): a little crouch, then she hops and swings
+  // the giant staff up upright over her head in both hands, eyes wide; slams it straight down onto
+  // its foot, THUNK, squashing with the jolt, eyes squeezed shut; then leans on it, grinning up at the
+  // storm cloud gathering over the rod, a little bounce of glee; then the staff back on her shoulder.
+  mgrod(p, dur = ROD.dur) {
+    const e = p * dur;
+    const R = ROD;
+    const k = (s) => s / dur;
+    const crouch = bump(e, 0, R.lift - 0.06);
+    const up = soft(seg(e, 0.06, R.lift)) * (1 - cutE(seg(e, R.lift + 0.02, R.plant)));
+    const jolt = bump(e, R.plant - 0.02, R.plant + 0.14);
+    const lean = soft(seg(e, R.plant + 0.06, R.plant + 0.18)) * (1 - soft(seg(e, dur - 0.24, dur - 0.04)));
+    const glee = lean * Math.max(0, Math.sin(seg(e, R.plant + 0.18, dur - 0.24) * Math.PI * 2));
+    const rest = soft(seg(e, dur - 0.24, dur));
+    // (Upright overhead, then straight down onto its foot a little ahead, held planted, and back to
+    // her shoulder. 0 is straight up, -46 its rest over her shoulder.)
+    const weapon = keyed(p, [[0, -46], [k(R.lift - 0.08), -20], [k(R.lift), -4, soft], [k(R.lift + 0.04), -2], [k(R.plant), 10, cutE], [k(R.plant + 0.06), 6, ease], [k(dur - 0.24), 8], [1, -46, soft]]);
+    const arm = keyed(p, [[0, 30], [k(R.lift - 0.08), 120], [k(R.lift), 168, soft], [k(R.lift + 0.04), 172], [k(R.plant), 58, cutE], [k(R.plant + 0.06), 64, ease], [k(dur - 0.24), 66], [1, 30, soft]]);
+    // (Her hands slide up the shaft as it comes down, so its foot meets the floor ahead.)
+    const grip = 14 * soft(seg(e, R.lift + 0.04, R.plant)) * (1 - rest);
+    return {
+      face: e < R.lift + 0.04 ? { lid: 0, mouth: 'open', brows: [[-0.1, 0.9], [-0.1, 0.9]] }
+        : e < R.plant + 0.1 ? { closed: [true, true], mouth: 'grit', brows: [[0.3, 0.6], [0.3, 0.6]] }
+          : undefined,
+      weapon, arm, grip,
+      // (Its foot stabbed into the floor: the part under it cut off where it's drawn.)
+      sink: e > R.lift && rest < 0.5,
+      lift: q(5 * up + 1.5 * glee),
+      lunge: -1.5 * crouch + 3 * jolt + 2 * lean,
+      tilt: 0.05 * crouch - 0.08 * up + 0.07 * jolt + 0.05 * lean - 0.03 * glee,
+      squash: 0.07 * crouch - 0.05 * up + 0.1 * jolt - 0.03 * glee,
+      trail: up > 0.5 && jolt < 0.5,
+      rig: (r) => {
+        r.squat = q(1.4 * crouch + 1.6 * jolt + 0.4 * lean);
+        danceLegs(r, [crouch, [1.4, 0, 4], [-1.6, 0, -4]], [up, [1, -2.4, 8], [-1, -2, -10]], [Math.max(jolt, lean), [2, 0, 6], [-2, 0, -6]]);
+        if (up > 0.6) r.air = true;
+        r.hairLift = up > 0.4 ? -1 : jolt > 0.3 ? 1 : 0;
+        r.hairWave = jolt > 0.2 || glee > 0.3 ? 1 : 0;
+        r.cape = Math.round(-3 * up + 4 * jolt + 1.5 * glee);
+        // (The free hand a fist pumped up by her cheek, gleeful, while she leans on it.)
+        r.backArm = [q(2 * lean), q(-5 * lean)];
+        if (lean > 0.5) {
           r.eyes = 'happy';
           r.mouth = 'cat';
         }
@@ -9709,7 +9758,7 @@ for (const kind of MG_FLOW) {
 // stretch and squash as it settles, and after the last blow rocks back a
 // touch past upright before standing. Their own coils, steps and lunges are as drawn. (Not the plunge
 // and the landings: no blow of their own to time it on; not Crash Down: its blow lands with her.)
-export const SQUASH_HAND = new Set(['mgsummon', 'mggolf', 'mglob', 'mgfan', 'mgchain', 'mgroll', 'mggeyser', 'mgairfire', 'mgairice', 'mgairbolt', 'mgskid', 'wrwhirl2', 'wrbull', 'wrbullfling', 'wrbullbonk', 'wrsplit', 'wrshout', 'wrthrow', 'wrcatch', 'wrcatchbonk', 'wrleap', 'wrleapfall', 'wrleapland', 'wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak']);
+export const SQUASH_HAND = new Set(['mgsummon', 'mggolf', 'mgrod', 'mglob', 'mgfan', 'mgchain', 'mgroll', 'mggeyser', 'mgairfire', 'mgairice', 'mgairbolt', 'mgskid', 'wrwhirl2', 'wrbull', 'wrbullfling', 'wrbullbonk', 'wrsplit', 'wrshout', 'wrthrow', 'wrcatch', 'wrcatchbonk', 'wrleap', 'wrleapfall', 'wrleapland', 'wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak']);
 // (Squishier and bouncier 2026-12-04, the player: "i like the squish and bouncy animations and make
 // it extremely fluid": was coil -0.05, hit 0.075, mid 0.05, back -0.025, again 0.01, rock -0.035, and
 // one bounce less.)
@@ -10576,6 +10625,8 @@ const JOINTS = {
   // (Fireball Golf: both hands on the club from the address through the finish; one let go to shade
   // her eyes as she watches it.)
   mggolf: (mv, p, dur = GOLF.dur) => onJoints(mv, p, { both: soft(seg(p, 0.01, 0.07)) * (1 - soft(seg(p, (GOLF.finish + 0.04) / dur, (GOLF.finish + 0.12) / dur))), from: (GOLF.impact - 0.06) / dur, hit: GOLF.impact / dur, lean: 1 }),
+  // (Lightning Rod: both hands up and down on the staff, one let go to pump a fist as she leans on it.)
+  mgrod: (mv, p, dur = ROD.dur) => onJoints(mv, p, { both: soft(seg(p, 0.02, 0.1)) * (1 - soft(seg(p, (ROD.plant + 0.08) / dur, (ROD.plant + 0.16) / dur))), from: (ROD.plant - 0.06) / dur, hit: ROD.plant / dur, lean: 0.8 }),
   // (Her Z string: one hand to throw the fireball and flick the crystals; both to hold the staff up
   // through the chain's charge; both to bowl the orb, one let go for the fist pump.)
   mglob: (mv, p) => onJoints(mv, p, { both: 0, from: 0.36, hit: 0.46, lean: 0.8 }),

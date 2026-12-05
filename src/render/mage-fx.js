@@ -8,6 +8,7 @@
 // a pale sky as well as a dark one.
 import { onMob } from './storm-fx.js';
 import { GOLF } from '../data/golf.js';
+import { ROD } from '../data/rod.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const easeOut = (t) => 1 - (1 - clamp01(t)) ** 3;
@@ -29,10 +30,13 @@ const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a
 // Her three elements, each a white-hot heart, its own colour and a deeper edge for pale skies.
 const FIRE = { core: hex('#fff8e2'), mid: hex('#ffd156'), body: hex('#ff8c3a'), edge: hex('#e0607a') };
 const ICE = { core: hex('#f6fdff'), mid: hex('#c4f0ff'), body: hex('#7fd0f6'), edge: hex('#5a86d8') };
-const ZAP = { core: hex('#fffbe0'), mid: hex('#fff09a'), body: hex('#c8a8ff'), edge: hex('#8a64e6') };
+// (Lightning electric blue, 2026-12-05, the player: "why is lightning not blue"; a deeper, richer
+// blue than her pale icy cyan, so the two never mix up.)
+const ZAP = { core: hex('#ffffff'), mid: hex('#c6ecff'), body: hex('#5c9cff'), edge: hex('#2f4fd0') };
 const EL = [FIRE, ICE, ZAP];
-// (The bolt itself: gold through the middle under the violet edge; all lilac it read as a pale tube.)
-const BOLT = { core: hex('#fffdf0'), mid: hex('#fff09a'), body: hex('#ffd84a'), edge: hex('#8a64e6') };
+// (The bolt itself: a bright sky-blue body under its deep blue edge, white-hot down the middle; a
+// pale one alone read as a thin tube on a light sky.)
+const BOLT = { core: hex('#ffffff'), mid: hex('#e2f6ff'), body: hex('#7cc8ff'), edge: hex('#2f4fd0') };
 
 function glow(ctx, x, y, r, col, a) {
   if (a <= 0 || r <= 0) return;
@@ -512,6 +516,9 @@ export function drawMageFx(ctx, f, x, y, p) {
     case 'mggolfsplash':
       toonPop(ctx, x, y, f.small ? 11 : 30, f.small ? 10 : 28, u, f.small ? 0.28 : 0.55, seed);
       return true;
+    case 'mgrod':
+      lightningRod(ctx, f, x, y, u, seed);
+      return true;
     case 'mggolfburst':
       golfBurst(ctx, f, x, y, u, seed);
       return true;
@@ -774,7 +781,7 @@ function nz(x, y) {
 // (Softer than pure flame colours, the shadow leaning rose: "not easy on the eyes", 2026-12-05.)
 const FIRE_RAMP = [[0, hex('#ee7a72'), 0.58], [0.1, hex('#ff9d60'), 0.8], [0.36, hex('#ffcf78'), 0.93], [0.74, hex('#fff5de'), 1]];
 const ICE_RAMP = [[0, hex('#5b9be6'), 0.38], [0.18, hex('#86cdf5'), 0.6], [0.4, hex('#cdf2ff'), 0.84], [0.66, hex('#ffffff'), 0.96]];
-const ZAP_RAMP = [[0, hex('#7d56e0'), 0.42], [0.18, hex('#b08cff'), 0.66], [0.4, hex('#ffe98a'), 0.9], [0.64, hex('#fffbe6'), 1]];
+const ZAP_RAMP = [[0, hex('#3552d6'), 0.42], [0.18, hex('#5c9cff'), 0.66], [0.4, hex('#a8e2ff'), 0.9], [0.64, hex('#f4fbff'), 1]];
 let TOON = null;
 // Fills the box (bx, by, bw, bh) from `row(wy)`, which gives a function of wx returning the value
 // there (or null to skip the row); `R` scratch pixels per unit; `a` its opacity.
@@ -933,6 +940,296 @@ function golfBurst(ctx, f, x, y, u, seed) {
     if (s > 0) twinkle(ctx, x + [-0.5, 0.45, -0.15, 0.25][i] * r, y - [0.9, 0.75, 1.15, 0.5][i] * r, 4 + 3 * s, FIRE, s);
   }
 }
+
+// ---- Lightning Rod (world/rod.js, 2026-12-05) ----
+// The storm cloud's bands: a slate-blue belly up to a white top, soft at the edges.
+const CLOUD_RAMP = [[0, hex('#5f6fae'), 0.64], [0.22, hex('#8394d0'), 0.86], [0.5, hex('#cbd6f3'), 0.95], [0.78, hex('#f4f7ff'), 1]];
+// Its puffs, round its middle: [x, y, r] in units of its size (a flat belly, bumps on top).
+const PUFFS = [[-0.62, 0.12, 0.42], [-0.22, -0.2, 0.52], [0.3, -0.12, 0.48], [0.7, 0.14, 0.36], [0.02, 0.18, 0.5]];
+// The whole thing, from the THUNK: sparks running up her staff and along the floor to where the
+// rod springs up out of it; the little rod (a round stone foot, a gold shaft with two rings, a glass
+// ball on top full of lightning); the cloud gathering over it, bobbing, lit from inside as it
+// strikes; each strike cracking down onto the ball and jumping from it monster to monster; and at
+// the end the cloud drifting apart as the rod sinks back into the floor.
+function lightningRod(ctx, f, x, y, u, seed) {
+  const end = smooth((u - (f.dur - 0.5)) / 0.5);
+  const sd = seed * 97;
+  // The THUNK: a flash on the floor where the staff's foot hit, sparks up the staff and along the
+  // floor to the rod.
+  const fx = x + (f.from ?? 0) + (f.dir || 1) * 12;
+  const fy = y + (f.fy ?? 0);
+  if (u < 0.6) {
+    const v = u / 0.6;
+    floorGlow(ctx, fx, fy, 30 * easeOut(v / 0.3), ZAP.mid, 0.8 * (1 - smooth(v)));
+    for (let i = 0; i < 3; i++) {
+      const q = clamp01((u - i * 0.05) / 0.3);
+      if (q > 0 && q < 1) twinkle(ctx, fx + Math.sin(q * 9 + i) * 2, fy - 6 - q * 52, 3.5 * Math.sin(q * Math.PI), ZAP, 1);
+    }
+    const run = easeOut(u / 0.16);
+    const fade = 1 - smooth((u - 0.16) / 0.25);
+    for (let k = 0; k < 2; k++) beam(ctx, arcPts(fx, fy - 1, fx + (x - fx) * run, y - 1, 2.5, u * 60 + k * 2, seed + k, 10), 1, ZAP, 0.8 * fade);
+  }
+  // The rod, springing up out of the floor (and sinking back at the end).
+  const last = f.zaps?.at(-1);
+  const since = last ? u - last.t : 9;
+  const hot = 1 - smooth(since / 0.35);
+  drawRod(ctx, x, y, u, f, end, since);
+  // The cloud, gathering over it, bobbing, lit from inside as it strikes, drifting apart at the end.
+  const g = easeOutBack(u / ROD.gather);
+  if (g > 0.02) {
+    const S = 26 * g * (1 + 0.25 * end);
+    const cx = x + Math.sin(u * 1.7 + sd) * 3;
+    const cy = y - ROD.high + Math.sin(u * 2.3 + sd) * 2;
+    const flash = hot * (0.6 + 0.4 * Math.sin(u * 80));
+    glow(ctx, cx, cy, S * 1.25, ZAP.body, 0.16 + 0.3 * flash);
+    const eat = 0.3 + 0.9 * end + 0.5 * (1 - Math.min(1, g));
+    toon(ctx, cx - S * 1.2, cy - S * 0.85, S * 2.4, S * 1.5, 1.6, (wy) => (wx) => {
+      const dx = (wx - cx) / S;
+      const dy = (wy - cy) / S;
+      if (dy > 0.62) return -1;
+      let v = -1;
+      for (const [px, py, pr] of PUFFS) {
+        const ex = (dx - px) / pr;
+        const ey = (dy - py) / pr;
+        const d = ex * ex + ey * ey;
+        // (Each puff lit from above: its top cream, its belly lilac.)
+        if (d < 1.2) v = Math.max(v, (1 - d) * 0.8 + 0.32 * -ey + 0.18);
+      }
+      // (Its flat belly, and its edges worn soft by drifting noise.)
+      v -= smooth((dy - 0.35) / 0.3) * 0.6;
+      const n = nz(wx * 0.9 + sd - u * 6, wy * 0.9 + sd);
+      return v - n * eat * 0.5 + 0.12 * flash;
+    }, CLOUD_RAMP, 1 - end);
+    glow(ctx, cx, cy + S * 0.15, S * 0.9, ZAP.mid, 0.45 * flash);
+    // The strikes: down onto the ball, then from it to each in turn, each jump a beat later.
+    for (const z of f.zaps ?? []) {
+      const a = u - z.t;
+      if (a < 0 || a > 0.4) continue;
+      const fade = 1 - smooth((a - 0.1) / 0.25);
+      const top = [cx + (z.seed - 0.5) * 10, cy + S * 0.45];
+      const pts = z.pts.map(([px, py]) => [x + px, y + py]);
+      const legs = [[top, pts[0]], ...pts.slice(1).map((pt, i) => [pts[i], pt])];
+      legs.forEach(([p0, p1], i) => {
+        const reach = easeOut((a - 0.035 * i) / 0.04);
+        if (reach <= 0) return;
+        const ex = p0[0] + (p1[0] - p0[0]) * reach;
+        const ey = p0[1] + (p1[1] - p0[1]) * reach;
+        const L = Math.hypot(ex - p0[0], ey - p0[1]);
+        const main = arcPts(p0[0], p0[1], ex, ey, Math.min(6, L * 0.06), a * 60 + i, z.seed + i, 14, 1.6);
+        const w = i ? 0.75 : 1;
+        outline(ctx, main, 9 * w, ZAP.body, 0.3 * fade);
+        beam(ctx, main, 2.4 * w, BOLT, fade);
+        glow(ctx, p1[0], p1[1], 14 * w, ZAP.mid, 0.6 * fade * reach);
+      });
+    }
+    // (Drifting apart: a few twinkles as it goes.)
+    if (end > 0) for (let i = 0; i < 3; i++) {
+      const sv = Math.sin(Math.PI * clamp01((end - i * 0.15) / 0.6));
+      if (sv > 0) twinkle(ctx, cx + [-0.8, 0.9, 0.1][i] * S, cy - [0.2, 0.1, 0.7][i] * S, 3 + 2 * sv, ZAP, sv);
+    }
+  }
+}
+
+// The lightning rod (redrawn 2026-12-05, the player: "the placed staff needs a heavy redraw"): a
+// little storm spire. A round stone it stands in, two leaves at its foot; a deep blue steel shaft,
+// lit down one side, a copper wire wound round it; a pink ribbon bow tied under its gold collar,
+// fluttering; a gold crescent cradle on top holding a glass ball with lightning swirling in it.
+// It springs up out of the floor with a stretch and a squash and wobbles to a stop; struck, the ball
+// blazes, a pulse of light runs down the wire into the floor, and it gives a little jolt.
+const ROD_C = { ink: hex('#3a3f86'), steel: [hex('#8aa2ec'), hex('#4c63c0'), hex('#2e3d8e')], gold: hex('#f6cf6a'), goldDk: hex('#c48c3a'), goldLt: hex('#fff1bf'), wire: hex('#f0a860'), wireDk: hex('#b0643a'), stone: [hex('#e2ddf2'), hex('#aaa2cc')], leaf: hex('#9fd889'), leafDk: hex('#5f9c5a'), bow: hex('#ff9fc2'), bowDk: hex('#d0628c') };
+function drawRod(ctx, x, y, u, f, end, since) {
+  const H = ROD.tall;
+  const k = (u - 0.08) / 0.3;
+  if (k <= 0) return;
+  // (Up with a stretch, settling with a squash; sinking back into the floor at the end.)
+  const grow = easeOutBack(k) * (1 - easeOut(end));
+  if (grow < 0.03) return;
+  const sy = grow * (1 + 0.12 * bump01((k - 0.15) / 0.5) - 0.1 * bump01((k - 0.55) / 0.45));
+  const sx = 1 / Math.sqrt(Math.max(0.6, sy));
+  const a = Math.max(0, u - 0.38);
+  const jolt = since < 0.4 ? Math.sin(since * 40) * Math.exp(-since * 9) : 0;
+  const rot = 0.1 * Math.sin(a * 16) * Math.exp(-a * 5) + 0.05 * jolt;
+  const hot = 1 - smooth(since / 0.35);
+  ctx.save();
+  // (Its soft shadow on the floor first, not turned with it.)
+  ctx.fillStyle = rgba(ROD_C.ink, 0.16);
+  ctx.beginPath();
+  ctx.ellipse(x, y + 0.5, 11 * Math.min(1, grow), 2.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(sx, sy);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const inkLine = (w) => {
+    ctx.strokeStyle = rgba(ROD_C.ink, 0.85);
+    ctx.lineWidth = w;
+    ctx.stroke();
+  };
+  // The shaft: tapering, lit down its left side.
+  const top = -H * 0.78;
+  const shaft = () => {
+    ctx.beginPath();
+    ctx.moveTo(-1.9, -2);
+    ctx.lineTo(-1.35, top);
+    ctx.lineTo(1.35, top);
+    ctx.lineTo(1.9, -2);
+    ctx.closePath();
+  };
+  const sg = ctx.createLinearGradient(-2, 0, 2, 0);
+  sg.addColorStop(0, rgba(ROD_C.steel[0], 1));
+  sg.addColorStop(0.45, rgba(ROD_C.steel[1], 1));
+  sg.addColorStop(1, rgba(ROD_C.steel[2], 1));
+  shaft();
+  ctx.fillStyle = sg;
+  ctx.fill();
+  inkLine(0.8);
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(-1.1, -4);
+  ctx.lineTo(-0.8, top + 2);
+  ctx.stroke();
+  // The copper wire wound round it, each turn bowing down across its front; struck, a pulse of
+  // light runs down it into the floor.
+  const pulse = since < 0.4 ? top + (-2 - top) * clamp01((since - 0.03) / 0.22) : 99;
+  for (let wy = -5; wy > top + 3; wy -= 3.6) {
+    const w = 1.6 + 0.3 * (wy / top);
+    for (const [c, lw, dy] of [[ROD_C.wireDk, 1.3, 0.35], [ROD_C.wire, 0.9, 0]]) {
+      ctx.strokeStyle = rgba(c, 1);
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(-w - 0.2, wy + 1 + dy);
+      ctx.quadraticCurveTo(0, wy + 1.9 + dy, w + 0.2, wy - 0.6 + dy);
+      ctx.stroke();
+    }
+    const lit = Math.max(0, 1 - Math.abs(wy - pulse) / 5) * (1 - smooth((since - 0.25) / 0.15));
+    if (lit > 0.02) glow(ctx, 0, wy + 0.6, 5, ZAP.mid, 0.9 * lit);
+  }
+  // Its foot: a round stone it stands in, lit on top, a leaf either side.
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(side * 5.5, -1.6);
+    ctx.rotate(side * 0.7);
+    ctx.beginPath();
+    ctx.ellipse(0, -1.6, 1.5, 2.8, 0, 0, Math.PI * 2);
+    ctx.fillStyle = rgba(ROD_C.leaf, 1);
+    ctx.fill();
+    ctx.strokeStyle = rgba(ROD_C.leafDk, 0.9);
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, 0.6);
+    ctx.lineTo(0, -3);
+    ctx.stroke();
+    ctx.restore();
+  }
+  const stone = ctx.createLinearGradient(0, -5.5, 0, 0);
+  stone.addColorStop(0, rgba(ROD_C.stone[0], 1));
+  stone.addColorStop(1, rgba(ROD_C.stone[1], 1));
+  ctx.beginPath();
+  ctx.moveTo(-7, 0);
+  ctx.bezierCurveTo(-7.4, -4.6, -3, -6, 0, -6);
+  ctx.bezierCurveTo(3, -6, 7.4, -4.6, 7, 0);
+  ctx.closePath();
+  ctx.fillStyle = stone;
+  ctx.fill();
+  inkLine(0.8);
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.arc(-1.2, -1.2, 4, -2.6, -1.9);
+  ctx.stroke();
+  // (The shaft going in: a little dark ring where it meets the stone.)
+  ctx.fillStyle = rgba(ROD_C.ink, 0.35);
+  ctx.beginPath();
+  ctx.ellipse(0, -5.6, 2.4, 0.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // The ribbon bow under the collar: two round loops and two tails fluttering back.
+  const by = top + 3;
+  const fl = Math.sin(u * 7) * 0.8;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(0, by);
+    ctx.bezierCurveTo(side * 1.5, by + 3, side * (2.4 + 0.3 * fl), by + 6 + fl, side * (1.2 + 0.4 * fl), by + 8 + fl);
+    ctx.strokeStyle = rgba(ROD_C.bowDk, 1);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.strokeStyle = rgba(ROD_C.bow, 1);
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+  }
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(side * 2.6, by - 0.4, 2.3, 1.5, side * (-0.35 + 0.08 * fl), 0, Math.PI * 2);
+    ctx.fillStyle = rgba(ROD_C.bow, 1);
+    ctx.fill();
+    ctx.strokeStyle = rgba(ROD_C.bowDk, 0.95);
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath();
+    ctx.ellipse(side * 2.6 - 0.5, by - 0.9, 0.8, 0.45, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.ellipse(0, by, 1.1, 1.1, 0, 0, Math.PI * 2);
+  ctx.fillStyle = rgba(ROD_C.bowDk, 1);
+  ctx.fill();
+  // The gold collar, and the crescent cradle curling up round the ball.
+  const oy = -H - 2;
+  for (const [c, lw] of [[ROD_C.ink, 2.8], [ROD_C.goldDk, 2], [ROD_C.gold, 1.3]]) {
+    ctx.strokeStyle = c === ROD_C.ink ? rgba(c, 0.85) : rgba(c, 1);
+    ctx.lineWidth = lw;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 0.8, top - 1);
+      ctx.bezierCurveTo(side * 5.6, top - 2.5, side * 7.4, oy + 2, side * 4.6, oy - 3.6);
+      ctx.stroke();
+    }
+  }
+  ctx.beginPath();
+  ctx.ellipse(0, top - 0.6, 2.8, 1.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = rgba(ROD_C.gold, 1);
+  ctx.fill();
+  inkLine(0.7);
+  ctx.fillStyle = rgba(ROD_C.goldLt, 1);
+  ctx.beginPath();
+  ctx.ellipse(-0.9, top - 1, 1, 0.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // The glass ball, lightning swirling in it, blazing as it's struck.
+  glow(ctx, 0, oy, 10 + 12 * hot, ZAP.body, 0.3 + 0.45 * hot);
+  const bg = ctx.createRadialGradient(-1.2, oy - 1.4, 0, 0, oy, 5.4);
+  bg.addColorStop(0, rgba(ZAP.core, 1));
+  bg.addColorStop(0.45, rgba(ZAP.mid, 1));
+  bg.addColorStop(1, rgba(ZAP.body, 1));
+  ctx.beginPath();
+  ctx.arc(0, oy, 5, 0, Math.PI * 2);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.strokeStyle = rgba(ZAP.edge, 0.8);
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+  const sw = u * 6;
+  beam(ctx, [[Math.cos(sw) * 3, oy + Math.sin(sw) * 3], [Math.cos(sw + 2.2) * 1.2, oy + Math.sin(sw + 2.2) * 1.2], [Math.cos(sw + 3.6) * 3, oy + Math.sin(sw + 3.6) * 3]], 0.45, ZAP, 0.9);
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.beginPath();
+  ctx.ellipse(-1.8, oy - 2, 1.2, 0.8, -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  // (Its gold tips round, over the ball's sides.)
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(side * 4.6, oy - 3.6, 1.1, 0, Math.PI * 2);
+    ctx.fillStyle = rgba(ROD_C.gold, 1);
+    ctx.fill();
+    inkLine(0.6);
+  }
+  // (Static now and then crawling round the ball while it waits.)
+  const cr = Math.max(0, Math.sin(u * 5.3 + (f.seed ?? 0) * 97)) ** 6;
+  if (cr > 0.05) for (let q = 0; q < 2; q++) beam(ctx, arcPts(q ? 6 : -6, oy + 2, q ? 9.5 : -9.5, oy - 4, 1.6, u * 40 + q, (f.seed ?? 0) + q, 6), 0.6, ZAP, cr);
+  ctx.restore();
+}
+const bump01 = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI));
 
 // The Flame Geyser, in toon fire (the player's pick over a drawn-art redo, 2026-12-05). Anticipation:
 // the floor turns molten where it'll come, a pool of fire churning in its bands. Climax: it erupts, a

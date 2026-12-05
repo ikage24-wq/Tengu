@@ -9,6 +9,7 @@ import { tickBoomer, catchWalk } from './boomer.js';
 import { tickLeap, landWalk, leaping as leapAir } from './leap.js';
 import { tickMeteor } from './meteor.js';
 import { tickGolf } from './golf.js';
+import { tickRod } from './rod.js';
 import { LEAP } from '../data/leap.js';
 import { guardBlow } from './guard.js';
 import { escortInteract, updateEscort } from './escort.js';
@@ -226,6 +227,7 @@ export function loadMap(world, mapId, portalId) {
   world.leap = null;
   world.meteor = null;
   world.golf = null;
+  world.rod = null;
   world.fields = [];
   world.thunder = null;
   world.cloud = null;
@@ -1017,6 +1019,7 @@ export function updateWorld(world, dt, input) {
   landWalk(world, intent);
   tickMeteor(world, intent, held, dt);
   tickGolf(world, intent);
+  tickRod(world, intent);
   // (Since when, for the held-Z plant: world/melee.js HOLD_PLANT.)
   // (A fresh press restarts it: mashing Z steps as tapping does; only a real hold plants her.)
   world.zDownAt = !basicHeld ? null : attackKeys.some((k) => pressed.has(k)) ? world.now : world.zDownAt ?? world.now;

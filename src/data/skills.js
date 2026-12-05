@@ -143,6 +143,13 @@ export const SKILLS = {
     desc: 'Tee up a fireball and drive it with your giant staff, a proper golf swing: it bounces three times along the floor, bowling into everything it meets and splashing fire where it lands, then bursts in a big pop of flame that knocks everything round it into the air. You are free to move once it is on its way.',
     at: (lv, m) => ({ mp: lerp(8, 14, lv, m), pct: lerp(90, 140, lv, m), burstPct: lerp(220, 340, lv, m), reach: lerp(280, 340, lv, m), radius: lerp(70, 90, lv, m), hits: 1, targets: 8, cooldown: 8 }),
   }),
+  // Lightning Rod (the player's pick; then: it stays at the rod, chains to 3, planted with a thunk).
+  // world/rod.js; its clock data/rod.js.
+  lightningrod: skill({
+    id: 'lightningrod', name: 'Lightning Rod', job: 'tidemage', type: 'attack', fx: null, icon: 'lightningrod', maxLevel: 10, weapons: ['staff'],
+    desc: 'Stab your giant staff into the floor with a THUNK: a little lightning rod springs up just ahead, and a storm cloud gathers over it. For six seconds lightning keeps cracking down onto the rod and jumping from it to the nearest monster in reach, then on to two more, a little weaker each jump. It stays where it stands: walk away and let it work.',
+    at: (lv, m) => ({ mp: lerp(10, 16, lv, m), pct: lerp(70, 110, lv, m), reach: lerp(140, 180, lv, m), chain: 3, hits: 1, targets: 3, cooldown: 12 }),
+  }),
 
   // ---------- Moon Moth (lilac and moon silver: spirit moths, sparkles, little gold crescents) ----------
   // The new Thief (docs/design/moon-moth.md; the old line was wiped 2026-11-16): a dagger in each
@@ -811,7 +818,7 @@ export const SKILLS = {
 const MOVES_BY_SKILL = {
   pebble: 'pebbleflick', quickstep: 'qstep',
   wrsteel: 'wrsteel', wrlunge: 'wrlunge', wrskylark: 'wrskylark', wrhook: 'wrhook', whirligig: 'wrwhirl2', bullrush: 'wrbull', earthsplitter: 'wrsplit', battleshout: 'wrshout', swordboomerang: 'wrthrow', leapslam: 'wrleap',
-  meteorbonk: 'mgsummon', fireballgolf: 'mggolf',
+  meteorbonk: 'mgsummon', fireballgolf: 'mggolf', lightningrod: 'mgrod',
   gmsmite: 'castup', gmhaste: 'cheer',
 };
 for (const [id, move] of Object.entries(MOVES_BY_SKILL)) SKILLS[id].anim = move;
