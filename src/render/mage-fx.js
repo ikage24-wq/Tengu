@@ -7,6 +7,7 @@
 // waves, everything round (no spikes, no hollow rings, no specks), warm or deep edges so it reads on
 // a pale sky as well as a dark one.
 import { onMob } from './storm-fx.js';
+import { GOLF } from '../data/golf.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const easeOut = (t) => 1 - (1 - clamp01(t)) ** 3;
@@ -502,6 +503,18 @@ export function drawMageFx(ctx, f, x, y, p) {
     case 'mgcastzap':
       castFlash(ctx, x, y, ZAP, u, seed, dir);
       return true;
+    case 'mggolftee':
+      golfTee(ctx, x, y, u, seed);
+      return true;
+    case 'mggolfball':
+      golfBall(ctx, f, x, y, u, seed);
+      return true;
+    case 'mggolfsplash':
+      toonPop(ctx, x, y, f.small ? 11 : 30, f.small ? 10 : 28, u, f.small ? 0.28 : 0.55, seed);
+      return true;
+    case 'mggolfburst':
+      golfBurst(ctx, f, x, y, u, seed);
+      return true;
     case 'mggeyser':
       geyser(ctx, f, x, y, u, seed);
       return true;
@@ -832,6 +845,93 @@ function toonStreak(ctx, x, y, bx, by, L, R, t, seed, ramp, a = 1, flow = 260, e
     const n = 0.76 * nz(al * 0.55 - t * flow * 0.55 + sd, ac * 1.6 + sd) + 0.24 * nz(al * 1.1 - t * flow + sd + 21, ac * 2.6 + 9);
     return m * 1.2 - n * eat * (0.45 + 0.9 * k) + 0.08;
   }, ramp, a);
+}
+
+// ---- Fireball Golf (world/golf.js, 2026-12-05), in the geyser's toon fire ----
+// The ball on the tee: a fireball sizzling up out of the floor in front of her as she steps up to it,
+// its flame licking straight up, swelling in, then sitting there flickering till she strikes it.
+function golfTee(ctx, x, y, u, seed) {
+  const g = easeOutBack(u / 0.2);
+  if (g <= 0) return;
+  const r = GOLF.r * g;
+  floorGlow(ctx, x, y, r * 2.4, FIRE.body, 0.3 * g);
+  // (Its flame streams straight up off it, swaying: the streak's tail runs up.)
+  const sw = 0.14 * Math.sin(u * 9 + seed * 7);
+  toonStreak(ctx, x, y - r, sw, -Math.sqrt(1 - sw * sw), (5 + 2 * Math.sin(u * 13)) * g, r, u, seed, FIRE_RAMP, 1, 220, 0.45);
+}
+// The ball in flight: a round fireball with its flame streaming back along its path, the trail
+// stretched by its speed, embers shed behind it.
+function golfBall(ctx, f, x, y, u, seed) {
+  const tr = f.trail ?? [];
+  const [px, py] = tr.length > 3 ? tr[tr.length - 4] : [f.x - (f.dir || 1) * 8, f.y];
+  let bx = px - f.x;
+  let by = py - f.y;
+  const d = Math.hypot(bx, by) || 1;
+  bx /= d;
+  by /= d;
+  const r = GOLF.r;
+  const L = Math.min(24, 6 + d * 0.6);
+  glowAlong(ctx, x + bx * L * 0.35, y + by * L * 0.35, Math.atan2(-by, -bx), L * 0.6 + r, r * 1.4, FIRE.mid, 0.3);
+  toonStreak(ctx, x, y, bx, by, L, r * 1.05, u, seed, FIRE_RAMP, 1, 280, 0.62);
+  for (let i = 0; i < 4; i++) {
+    const q = (u * 3 + i / 4) % 1;
+    const dd = r + q * (L + 10);
+    const side = Math.sin(i * 2.7 + u * 9) * 6 * q;
+    glow(ctx, x + bx * dd - by * side, y + by * dd + bx * side - 8 * q * q, 2.4, FIRE.mid, 0.85 * (1 - q) * smooth(q / 0.15));
+  }
+}
+// A splash of fire where the ball lands: a little crown of flame bursting up off the floor and
+// tearing into tongues as it sinks back, in the geyser's bands. (`Rx` wide, `Ry` tall, over `life` s.)
+function toonPop(ctx, x, y, Rx, Ry, u, life, seed) {
+  const k = u / life;
+  if (k >= 1) return;
+  const g = easeOutBack(k / 0.22);
+  const eat = smooth(k);
+  const sd = seed * 97;
+  floorGlow(ctx, x, y, Rx * 1.4, FIRE.body, 0.3 * (1 - eat));
+  const H = Ry * g * (1 + 0.3 * eat);
+  const W = Rx * (0.7 + 0.3 * g);
+  toon(ctx, x - W * 1.1, y - H * 1.3, W * 2.2, H * 1.3 + 4, 1.8, (wy) => {
+    const ny = (y - wy) / Math.max(1, H);
+    if (ny < -0.1) return null;
+    const scroll = (wy - y) * 0.6 + u * 110;
+    return (wx) => {
+      const nx = (wx - x) / W;
+      // (A crown: low and wide, its middle tallest, the noise tearing upward tongues off its top.)
+      const m = 1 - nx * nx - ny * ny * (1 + 0.6 * nx * nx);
+      if (m < -0.3) return -1;
+      const n = 0.72 * nz((wx - x) * 0.9 + sd, scroll) + 0.28 * nz((wx - x) * 1.8 + sd + 13, scroll * 1.4 + 5);
+      return m * 1.25 - n * (0.45 + 1.1 * eat) + 0.12;
+    };
+  }, FIRE_RAMP, 1);
+}
+// The big burst at the end: a tall crown of fire bursting up, a ring of light running out along the
+// floor, embers thrown up and out, and the game's curvy sparkle stars popping as it dies.
+function golfBurst(ctx, f, x, y, u, seed) {
+  const r = f.r ?? 80;
+  const rk = smooth(u / 0.35);
+  if (rk < 1) {
+    ctx.save();
+    ctx.globalAlpha = 0.5 * (1 - rk);
+    ctx.strokeStyle = rgba(FIRE.mid, 1);
+    ctx.lineWidth = 4 * (1 - rk) + 1;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * (0.3 + 0.8 * rk), r * 0.12 * (0.3 + 0.8 * rk), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  toonPop(ctx, x, y, r * 0.62, r * 0.95, u, 0.9, seed);
+  for (let i = 0; i < 8; i++) {
+    const a = -Math.PI / 2 + (rnd(seed, i) - 0.5) * 2.4;
+    const v = 90 + 70 * rnd(seed, i + 10);
+    const q = Math.min(1, u / 0.8);
+    const ea = smooth(q / 0.1) * (1 - smooth((q - 0.4) / 0.6));
+    glow(ctx, x + Math.cos(a) * v * q, y - 20 + Math.sin(a) * v * q + 140 * q * q, 3, FIRE.mid, 0.9 * ea);
+  }
+  for (let i = 0; i < 4; i++) {
+    const s = Math.sin(Math.PI * clamp01((u - 0.35 - i * 0.08) / 0.4));
+    if (s > 0) twinkle(ctx, x + [-0.5, 0.45, -0.15, 0.25][i] * r, y - [0.9, 0.75, 1.15, 0.5][i] * r, 4 + 3 * s, FIRE, s);
+  }
 }
 
 // The Flame Geyser, in toon fire (the player's pick over a drawn-art redo, 2026-12-05). Anticipation:

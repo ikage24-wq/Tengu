@@ -20,6 +20,7 @@ import { SHOUT } from '../data/shout.js';
 import { BOOMER } from '../data/boomer.js';
 import { LEAP } from '../data/leap.js';
 import { METEOR as MG_METEOR } from '../data/meteor.js';
+import { GOLF } from '../data/golf.js';
 import { SOCIAL_MOVES, SOCIAL_MIN } from './social-moves.js';
 import { EMOTE_MOVES, EMOTE_MIN } from './emote-moves.js';
 import { VILLAIN_MOVES, VILLAIN_MIN } from './villain-moves.js';
@@ -2012,6 +2013,69 @@ export const MOVES = {
         // (The free hand flung back for balance as she points; up on the staff with the other till then.)
         r.backArm = [q(-4 * reach - 2 * flinch), q(-3 * reach + 2 * flinch)];
         if (e >= T(M.land) + 0.26 && rest < 0.9) {
+          r.eyes = 'happy';
+          r.mouth = 'cat';
+        }
+      },
+    };
+  },
+  // Fireball Golf (the player picked "Proper golf swing"): she steps up to the ball and bends over
+  // it, the giant staff's head down at it, tongue out, one eye shut, sizing it up; two little
+  // waggles; a big slow backswing, turning away, the staff wound up high behind her, a beat at the
+  // top; then the downswing whips through (THWACK) and on round into a high follow-through, the staff
+  // wrapped over her shoulder, up on her front toe, back heel up; she lets go with one hand to shade
+  // her eyes and watch it bounce away, then a smug little nod.
+  mggolf(p, dur = GOLF.dur) {
+    const e = p * dur;
+    const G = GOLF;
+    const k = (s) => s / dur;
+    const setup = soft(seg(e, 0, G.address));
+    const wag = Math.sin(seg(e, G.address, G.waggle) * Math.PI * 2) * (1 - seg(e, G.address, G.waggle));
+    const back = soft(seg(e, G.waggle, G.top));
+    const down = cutE(seg(e, G.top + 0.04, G.impact));
+    const thru = ease(seg(e, G.impact, G.finish));
+    const look = soft(seg(e, G.finish + 0.06, G.finish + 0.16)) * (1 - soft(seg(e, dur - 0.14, dur)));
+    const nod = bump(e, dur - 0.3, dur - 0.16);
+    const rest = soft(seg(e, dur - 0.2, dur));
+    const bent = setup * (1 - thru);
+    // (Her hands are only a little way off the floor, so the staff reaches forward along it to the
+    // ball, its head resting behind it; round the back and through it goes the whole way round, a
+    // full circle, drawn short as it passes pointing down (turned toward us, `fore`) so it sweeps
+    // past over the floor instead of stabbing into it.)
+    const wpn = keyed(p, [[0, -46], [k(0.06), 40], [k(G.address), 110, soft], [k(G.address + 0.05), 117], [k(G.address + 0.1), 104], [k(G.address + 0.15), 115], [k(G.waggle), 110], [k(G.waggle + 0.07), 200, ease], [k(G.waggle + 0.12), 268], [k(G.top), 318, soft], [k(G.top + 0.04), 322], [k(G.impact), 110, cutE], [k(G.impact + 0.06), 40, ease], [k(G.impact + 0.12), -12, ease], [k(G.finish), -62, soft], [k(dur - 0.2), -58], [1, -46]]) + 3 * wag;
+    const off = Math.abs(((((wpn - 180) % 360) + 540) % 360) - 180);
+    const fore = off < 70 ? 0.26 + 0.12 * (off / 70) : 0.38 + 0.62 * soft(seg(off, 70, 112));
+    const weapon = wpn;
+    const arm = keyed(p, [[0, 30], [k(G.address), 56, soft], [k(G.waggle), 56], [k(G.waggle + 0.07), -10], [k(G.waggle + 0.12), -80], [k(G.top), -140, soft], [k(G.top + 0.04), -142], [k(G.impact), 56, cutE], [k(G.impact + 0.08), 120, ease], [k(G.finish), 142, soft], [k(dur - 0.2), 136], [1, 30]]);
+    const out = 1 - Math.min(soft(seg(e, 0, 0.06)), 1 - rest);
+    return {
+      face: e < G.waggle ? { closed: [false, true], mouth: 'tongue', brows: [[-0.2, 0.5], [0.3, 0.2]] }
+        : e < G.top + 0.04 ? { lid: 0.25, mouth: 'grit', brows: [[-0.3, 0.8], [-0.3, 0.8]] }
+          : e < G.impact + 0.08 ? { lid: 0.1, mouth: 'yell', brows: [[-0.2, 0.9], [-0.2, 0.9]] }
+            : e < dur - 0.3 ? { lid: 0.3, mouth: 'open', brows: [[0.3, 0.2], [0.3, 0.2]] }
+              : undefined,
+      weapon, arm, fore,
+      // (Its foot never pressed into the floor (`sink`): the swing is worked out round the ball, the
+      // part a foreshortened staff could poke under the floor cut off where it's drawn.)
+      sink: out < 0.5,
+      // (Up on her front toe in the finish; a little bob at the nod.)
+      lift: q(2.5 * thru * (1 - rest) + 1.2 * nod * (1 - rest)),
+      lunge: 2 * bent - 3 * back * (1 - down) + 5 * down * (1 - rest) + 0.8 * wag,
+      // (Bent over the ball; turned a touch away at the top; tall and arched back in the finish.)
+      tilt: 0.05 * bent + 0.04 * back * (1 - down) - 0.12 * thru * (1 - rest) + 0.03 * wag + 0.05 * nod,
+      squash: 0.02 * setup * (1 - back) + 0.03 * back * (1 - down) - 0.05 * bump(e, G.impact - 0.02, G.impact + 0.1),
+      trail: down > 0 && thru < 0.9,
+      rig: (r) => {
+        r.squat = q((0.5 * setup + 0.3 * back) * (1 - thru) + 0.5 * nod);
+        // (Feet planted wide over the ball, weight onto the back foot in the backswing, then all of it
+        // onto the front, the back heel up on its toe in the finish.)
+        danceLegs(r, [bent * (1 - back), [1.8, 0, 4], [-2, 0, -4]], [back * (1 - down), [1.4, 0, 2], [-2.4, 0, -8]], [thru * (1 - rest), [2.2, 0, 6], [-1.2, -2.6, -30]]);
+        // (The free hand up to her brow, watching it go.)
+        r.backArm = [q(3 * look), q(-6 * look)];
+        r.hairLift = down > 0.2 && thru < 0.6 ? 1 : thru > 0.6 && rest < 0.5 ? -1 : 0;
+        r.hairWave = down > 0.3 && rest < 0.4 ? 1 : 0;
+        r.cape = Math.round(-3 * back * (1 - down) + 5 * down * (1 - thru) - 3 * thru * (1 - rest));
+        if (e >= dur - 0.3 && rest < 0.9) {
           r.eyes = 'happy';
           r.mouth = 'cat';
         }
@@ -9645,7 +9709,7 @@ for (const kind of MG_FLOW) {
 // stretch and squash as it settles, and after the last blow rocks back a
 // touch past upright before standing. Their own coils, steps and lunges are as drawn. (Not the plunge
 // and the landings: no blow of their own to time it on; not Crash Down: its blow lands with her.)
-export const SQUASH_HAND = new Set(['mgsummon', 'mglob', 'mgfan', 'mgchain', 'mgroll', 'mggeyser', 'mgairfire', 'mgairice', 'mgairbolt', 'mgskid', 'wrwhirl2', 'wrbull', 'wrbullfling', 'wrbullbonk', 'wrsplit', 'wrshout', 'wrthrow', 'wrcatch', 'wrcatchbonk', 'wrleap', 'wrleapfall', 'wrleapland', 'wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak']);
+export const SQUASH_HAND = new Set(['mgsummon', 'mggolf', 'mglob', 'mgfan', 'mgchain', 'mgroll', 'mggeyser', 'mgairfire', 'mgairice', 'mgairbolt', 'mgskid', 'wrwhirl2', 'wrbull', 'wrbullfling', 'wrbullbonk', 'wrsplit', 'wrshout', 'wrthrow', 'wrcatch', 'wrcatchbonk', 'wrleap', 'wrleapfall', 'wrleapland', 'wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak']);
 // (Squishier and bouncier 2026-12-04, the player: "i like the squish and bouncy animations and make
 // it extremely fluid": was coil -0.05, hit 0.075, mid 0.05, back -0.025, again 0.01, rock -0.035, and
 // one bounce less.)
@@ -10509,6 +10573,9 @@ const JOINTS = {
     const T = (s) => (s <= M.raise ? s : s + Math.max(0, dur - M.dur)) / dur;
     return onJoints(mv, p, { both: soft(seg(p, 0, T(M.gather))) * (1 - soft(seg(p, T(M.point - 0.08), T(M.point - 0.03)))), from: T(M.point - 0.07), hit: T(M.point), lean: 0.8 });
   },
+  // (Fireball Golf: both hands on the club from the address through the finish; one let go to shade
+  // her eyes as she watches it.)
+  mggolf: (mv, p, dur = GOLF.dur) => onJoints(mv, p, { both: soft(seg(p, 0.01, 0.07)) * (1 - soft(seg(p, (GOLF.finish + 0.04) / dur, (GOLF.finish + 0.12) / dur))), from: (GOLF.impact - 0.06) / dur, hit: GOLF.impact / dur, lean: 1 }),
   // (Her Z string: one hand to throw the fireball and flick the crystals; both to hold the staff up
   // through the chain's charge; both to bowl the orb, one let go for the fist pump.)
   mglob: (mv, p) => onJoints(mv, p, { both: 0, from: 0.36, hit: 0.46, lean: 0.8 }),

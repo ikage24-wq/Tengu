@@ -136,6 +136,13 @@ export const SKILLS = {
     desc: 'Raise your giant staff high in both hands and call a ring of fire open in the sky: out of it drops a meteor, onto the spot just ahead of you. Everything around where it lands is blown up into the air, and a scorched crater is left smoking. Hold the key to keep the staff up: every moment held stacks another circle on top (up to three more), and each makes the meteor bigger, the blast wider and the hit harder. Once it is on its way you are free to move.',
     at: (lv, m) => ({ mp: lerp(10, 16, lv, m), pct: lerp(320, 500, lv, m), radius: lerp(80, 100, lv, m), hits: 1, targets: 8, cooldown: 10 }),
   }),
+  // Fireball Golf (the player's pick; then: three big bounces along the floor, a proper golf swing,
+  // a big burst at the end). world/golf.js; its clock data/golf.js.
+  fireballgolf: skill({
+    id: 'fireballgolf', name: 'Fireball Golf', job: 'tidemage', type: 'attack', fx: null, icon: 'fireballgolf', maxLevel: 10, weapons: ['staff'],
+    desc: 'Tee up a fireball and drive it with your giant staff, a proper golf swing: it bounces three times along the floor, bowling into everything it meets and splashing fire where it lands, then bursts in a big pop of flame that knocks everything round it into the air. You are free to move once it is on its way.',
+    at: (lv, m) => ({ mp: lerp(8, 14, lv, m), pct: lerp(90, 140, lv, m), burstPct: lerp(220, 340, lv, m), reach: lerp(280, 340, lv, m), radius: lerp(70, 90, lv, m), hits: 1, targets: 8, cooldown: 8 }),
+  }),
 
   // ---------- Moon Moth (lilac and moon silver: spirit moths, sparkles, little gold crescents) ----------
   // The new Thief (docs/design/moon-moth.md; the old line was wiped 2026-11-16): a dagger in each
@@ -804,7 +811,7 @@ export const SKILLS = {
 const MOVES_BY_SKILL = {
   pebble: 'pebbleflick', quickstep: 'qstep',
   wrsteel: 'wrsteel', wrlunge: 'wrlunge', wrskylark: 'wrskylark', wrhook: 'wrhook', whirligig: 'wrwhirl2', bullrush: 'wrbull', earthsplitter: 'wrsplit', battleshout: 'wrshout', swordboomerang: 'wrthrow', leapslam: 'wrleap',
-  meteorbonk: 'mgsummon',
+  meteorbonk: 'mgsummon', fireballgolf: 'mggolf',
   gmsmite: 'castup', gmhaste: 'cheer',
 };
 for (const [id, move] of Object.entries(MOVES_BY_SKILL)) SKILLS[id].anim = move;

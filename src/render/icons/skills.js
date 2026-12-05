@@ -420,6 +420,24 @@ function leapslam() {
   out.push(...spark(4.2, 4.4, 1.1));
   return out;
 }
+// Fireball Golf: a fireball arcing off in three bounces from a little tee, its flame streaming back,
+// the giant staff's head swung through low on the left, a splash where it lands.
+function fireballgolf() {
+  const out = [...tile('magebg', 'active'), ...aura(10, 7, 6, '#ffd25a')];
+  // The bounces: a soft dotted arc of three hops.
+  for (const [cx, cy, rx, ry] of [[6.6, 12.4, 2.6, 4], [10.6, 12.4, 1.8, 2.8], [13.6, 12.4, 1.2, 1.8]]) out.push(S(tube(arcPts(cx, cy, rx, ry, 180, 360, 12), 0.35, 0.2), '#ffe2a8'));
+  // The staff's head swung through low, and the little tee.
+  out.push(S(tube([[1.2, 6.4], [3.6, 13.2]], 0.8, 0.8), '#6a4a8a'));
+  out.push(...solid(arcPts(3.8, 13.4, 1.3, 1.1, 0, 360, 12), '#ffd25a', { ink: SLATE, d: 0.3 }));
+  // The fireball at the top of its first hop, its flame streaming back.
+  out.push(...puffs([[5.4, 9.6, 0.8], [6.4, 8.8, 1.1]], '#ff9a3c'));
+  out.push(...solid(arcPts(8, 8.2, 1.9, 1.9, 0, 360, 16), '#ff9a3c', { ink: SLATE, d: 0.3 }));
+  out.push(...solid(arcPts(8.3, 7.9, 1, 1, 0, 360, 12), '#fff4cf'));
+  // The splash where it lands.
+  out.push(...puffs([[14.2, 13.4, 0.9], [15.2, 13.6, 0.6], [13.2, 13.6, 0.6]], '#ffd25a'));
+  out.push(...spark(12.2, 3.6, 1));
+  return out;
+}
 // Meteor Bonk: a ring of fire open in the night sky, the meteor dropping out of it on a slant with
 // a tail of round flames, and the boom where it lands.
 function meteorbonk() {
@@ -1485,7 +1503,7 @@ function gmblessing() {
 const ART = {
   pebble, quickstep,
   wrrush, wrrising, wrwhirl, wrwave, wrcrash, wrcrescent, wrpetal, wrbreaker, wrcomet, wrsteel, wrlunge, wrskylark, wrhook, whirligig, bullrush, earthsplitter, battleshout, swordboomerang, leapslam, thunderclap, staticguard, stormsteel, stormbody,
-  meteorbonk,
+  meteorbonk, fireballgolf,
   flashstep, thousandcuts, crimsonarc, afterimage, stormblade, redthunder,
   lightningcage, stormbarrier, magnetize, overcast, bedrock, fortress,
   gmsmite, gmhaste, gmblessing,

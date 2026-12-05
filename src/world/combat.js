@@ -8,6 +8,7 @@ import { startShout } from './shout.js';
 import { startBoomer, swordAway } from './boomer.js';
 import { startLeap } from './leap.js';
 import { startMeteor } from './meteor.js';
+import { startGolf } from './golf.js';
 import { thrownStars } from '../core/items.js';
 import { SKILLS, skillAt } from '../data/skills.js';
 import { pathParams } from '../data/path-skills.js';
@@ -276,6 +277,11 @@ export function cast(world, skillId, rng = Math.random) {
   // (The Mage's meteor: world/meteor.js.)
   if (s && skillId === 'meteorbonk') {
     startMeteor(world, skillId, params);
+    return { ok: true };
+  }
+  // (And her Fireball Golf: world/golf.js.)
+  if (s && skillId === 'fireballgolf') {
+    startGolf(world, skillId, params);
     return { ok: true };
   }
   if (params.combo) {
