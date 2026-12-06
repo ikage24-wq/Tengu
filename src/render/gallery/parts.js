@@ -112,7 +112,7 @@ export function portraitPiece(who) {
       }],
       [['#a890c8', '#4a3a6a'], () => {
         // the parlour: a window with a lace curtain, a lamp
-        P.add(rect(-w + 6, -h + 8, 34, 52), lin(0, -h, 0, 0, [[0, '#2a3a7a'], [1, '#6a7ac0']]), true, { lw: 1, clip: inner });
+        P.add(rect(-w + 6, -h + 8, 34, 52), lin(0, -h, 0, 0, [[0, '#2a3a7a'], [1, '#6a7ac0']]), true, { lw: 1, clip: inner, lineClip: inner });
         P.add(ell(-w + 30, -h + 22, 5, 5), '#fff4e0', false, { clip: inner });
         for (let k = 0; k < 6; k++) P.add(ell(-w + 10 + k * 5, -h + 12 + (k % 2) * 3, 3, 2.4), rgba('#ffffff', 0.5), false, { clip: inner });
         P.add(rect(-w + 6, -h + 8, 34, 52), lin(-w, 0, -w + 40, 0, [[0, rgba('#ffffff', 0.35)], [1, rgba('#ffffff', 0.05)]]), false, { clip: inner });
@@ -122,8 +122,8 @@ export function portraitPiece(who) {
         // the sea: a horizon, waves, a little sailboat
         P.add(rect(-w, 0, 2 * w, h), lin(0, 0, 0, h, [[0, '#4a8ad0'], [1, '#2a4a8a']]), false, { clip: inner });
         for (let k = 0; k < 4; k++) P.stroke(cr([[-w, 8 + k * 9], [-w / 2, 5 + k * 9], [0, 8 + k * 9], [w / 2, 5 + k * 9], [w, 8 + k * 9]], false, 3), rgba('#ffffff', 0.35), 1, { clip: inner });
-        P.add(poly([[24, -4], [24, -26], [36, -4]]), '#ffffff', true, { lw: 0.8, clip: inner });
-        P.add(poly([[18, -2], [38, -2], [34, 2], [22, 2]]), '#c8503a', true, { lw: 0.8, clip: inner });
+        P.add(poly([[24, -4], [24, -26], [36, -4]]), '#ffffff', true, { lw: 0.8, clip: inner, lineClip: inner });
+        P.add(poly([[18, -2], [38, -2], [34, 2], [22, 2]]), '#c8503a', true, { lw: 0.8, clip: inner, lineClip: inner });
         P.glow(inner, -18, -26, 26, '#ffffff', 0.5);
       }],
     ];
@@ -219,7 +219,7 @@ export function greatPiece() {
     const win = poly([[-60, -hh + 20], [-60, -hh + 60], ...Array.from({ length: 11 }, (_, i) => [-10 + Math.cos(Math.PI + (i / 10) * Math.PI) * 50, -hh + 60 + Math.sin(Math.PI + (i / 10) * Math.PI) * 40]), [40, -hh + 60], [40, -hh + 20]]);
     for (let x = -hw; x < hw; x += 16) P.add(rect(x, -hh, 7, h), rgba('#8a6aa8', 0.25), false, { clip: canvas });
     P.add(rect(-hw, -hh + 150, w, 4), rgba(GILT[2], 0.6), false, { clip: canvas });
-    P.add(rect(-66, -hh + 14, 112, 142), lin(-66, 0, 46, 0, [[0, WOOD[2]], [1, WOOD[3]]]), true, { lw: 1.2, clip: canvas });
+    P.add(rect(-66, -hh + 14, 112, 142), lin(-66, 0, 46, 0, [[0, WOOD[2]], [1, WOOD[3]]]), true, { lw: 1.2, clip: canvas, lineClip: canvas });
     P.add(rect(-60, -hh + 20, 100, 130), lin(0, -hh + 20, 0, -hh + 150, [[0, '#2a2a5a'], [1, '#5a5a9a']]), false, { clip: canvas });
     P.add(ell(-30, -hh + 56, 14, 14), '#fff2d8', false, { clip: canvas });
     P.glow(canvas, -30, -hh + 56, 30, '#fff2d8', 0.3);
@@ -228,11 +228,11 @@ export function greatPiece() {
     for (const y of [-hh + 64, -hh + 108]) P.add(rect(-60, y - 2, 100, 4), WOOD[2], false, { clip: canvas });
     for (const sd of [-1, 1]) {
       const cx = sd < 0 ? -70 : 50;
-      P.add(poly(cr([[cx - 12, -hh + 10], [cx + 12, -hh + 10], [cx + 8, -hh + 80], [cx + 12, -hh + 158], [cx - 12, -hh + 158], [cx - 8, -hh + 80]], true, 3)), lin(cx - 12, 0, cx + 12, 0, [[0, WINE[3]], [0.5, WINE[0]], [1, WINE[2]]]), true, { lw: 1, clip: canvas });
+      P.add(poly(cr([[cx - 12, -hh + 10], [cx + 12, -hh + 10], [cx + 8, -hh + 80], [cx + 12, -hh + 158], [cx - 12, -hh + 158], [cx - 8, -hh + 80]], true, 3)), lin(cx - 12, 0, cx + 12, 0, [[0, WINE[3]], [0.5, WINE[0]], [1, WINE[2]]]), true, { lw: 1, clip: canvas, lineClip: canvas });
       P.add(ell(cx, -hh + 84, 8, 4), GILT[1], false, { clip: canvas });
     }
-    P.add(poly(cr([[-hw, -hh], [-hw + 70, -hh], [-hw + 60, -hh + 60], [-hw + 26, -hh + 150], [-hw, -hh + 170]], true, 4)), lin(-hw, 0, -hw + 70, 0, [[0, WINE[3]], [0.5, WINE[1]], [1, WINE[2]]]), true, { lw: 1.2, clip: canvas });
-    P.add(rect(hw - 56, -hh, 30, h), lin(hw - 56, 0, hw - 26, 0, [[0, '#b4a4d4'], [1, '#7a6aa0']]), true, { lw: 1.2, clip: canvas });
+    P.add(poly(cr([[-hw, -hh], [-hw + 70, -hh], [-hw + 60, -hh + 60], [-hw + 26, -hh + 150], [-hw, -hh + 170]], true, 4)), lin(-hw, 0, -hw + 70, 0, [[0, WINE[3]], [0.5, WINE[1]], [1, WINE[2]]]), true, { lw: 1.2, clip: canvas, lineClip: canvas });
+    P.add(rect(hw - 56, -hh, 30, h), lin(hw - 56, 0, hw - 26, 0, [[0, '#b4a4d4'], [1, '#7a6aa0']]), true, { lw: 1.2, clip: canvas, lineClip: canvas });
     void win;
     // (the family stand in front of all this, behind their settee: render/gallery/family.js and settlePiece)
     // varnish: a soft light from the upper left, a darker edge

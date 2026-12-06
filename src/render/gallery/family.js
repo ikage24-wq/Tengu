@@ -343,7 +343,7 @@ function primrose(P, mood) {
   // the round gold spectacles, with glints
   for (const sd of [-1, 1]) {
     const lens = ell(sd * 9, -23, 6.6, 6);
-    P.add(lens, rgba('#ffffff', 0.18), true, { lw: 1.4, lc: GILT[3], clip: head });
+    P.add(lens, rgba('#ffffff', 0.18), true, { lw: 1.4, lc: GILT[3], clip: head, lineClip: head });
     P.detail(poly(ribbon([[sd * 9 - 3.6, -26], [sd * 9 - 1.4, -28]], swell(1, 0.1), {})), rgba('#ffffff', 0.85), {});
   }
   P.stroke([[-2.6, -24], [2.6, -24]], GILT[3], 1.2);

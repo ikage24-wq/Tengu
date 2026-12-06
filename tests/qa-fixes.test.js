@@ -9,6 +9,7 @@ import { createBots, updateBots, makeBotCharacter, recruitBot } from '../src/wor
 import { joinParty, partyMembers } from '../src/world/party.js';
 import { boardOffers, pqGoal } from '../src/world/partyquest.js';
 import { groundAt } from '../src/world/physics.js';
+import { FLY_CLEAR } from '../src/world/mobs.js';
 import { MAPS } from '../src/data/maps.js';
 import { NODES } from '../src/data/gathering.js';
 import { needFor, skillOfKind, lifeLevel } from '../src/core/life.js';
@@ -65,7 +66,14 @@ test('flyers chasing you below a cliff stay out of the ground, and float home af
     assert.ok(deepest < -4, `a flyer dipped ${deepest.toFixed(0)} px into the ground`);
     const flyers = world.mobs.filter((m) => m.def.fly && m.hp > 0);
     assert.ok(flyers.length > 0);
-    for (const m of flyers) assert.ok(Math.abs(m.baseY - m.homeY) < 2, `a ${m.def.id} stayed ${(m.baseY - m.homeY).toFixed(0)} px off its hover height`);
+    // (back on its hover line; or, drifted over higher ground than its home floor, as on the Glade's seat steps, held
+    // just clear of that ground)
+    for (const m of flyers) {
+      const half = m.def.w / 2;
+      const clear = Math.min(...[m.x - half, m.x, m.x + half].map((x) => groundAt(world.map, x))) - FLY_CLEAR;
+      const home = Math.min(m.homeY, clear);
+      assert.ok(Math.abs(m.baseY - home) < 2, `a ${m.def.id} stayed ${(m.baseY - home).toFixed(0)} px off its hover height`);
+    }
   });
 });
 
@@ -126,7 +134,8 @@ test('a hunter gives up on a flyer hovering out of reach and goes after somethin
     world.spawner.slots = [];
     // (the hunter on the map's highest ledge, wherever setting up left it: nowhere higher to climb toward the
     // flyer, and never on a doorway, which it steps off)
-    const top = world.map.platforms.filter((p) => !p.drift && !p.bare).reduce((a, p) => (p.y < a.y ? p : a));
+    // (painted ledges, `bare`, are ledges too: a painted map like the Glade has no others)
+    const top = world.map.platforms.filter((p) => !p.drift).reduce((a, p) => (p.y < a.y ? p : a));
     Object.assign(bot.body, { x: top.x + top.w / 2, y: top.y, vx: 0, vy: 0, onGround: true });
     const x = bot.body.x;
     const high = Math.min(bot.body.y - 260, ...world.map.platforms.map((p) => p.y - 300));

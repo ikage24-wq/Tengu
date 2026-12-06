@@ -67,7 +67,7 @@ export function oakTrunkPiece(h, s, seed, half) {
     const w0 = half * s;
     const w1 = half * 0.68 * s;
     P.detail(ell(0, 3, w0 * 2.1, 6), rgba('#4a5a48', 0.18));
-    const trunk = poly(cr([[-w0 * 2, 2], [-w0 * 1.2, -10], [-w0, -40], [-w1 * 1.04, -h * 0.5], [-w1, -h + 12], [w1, -h + 12], [w1 * 1.04, -h * 0.5], [w0, -40], [w0 * 1.25, -8], [w0 * 2.1, 2]], true, 6));
+    const trunk = poly(cr([[-w0 * 1.9, 3], [-w0 * 1.85, -5], [-w0 * 1.2, -12], [-w0, -40], [-w1 * 1.04, -h * 0.5], [-w1, -h + 12], [w1, -h + 12], [w1 * 1.04, -h * 0.5], [w0, -40], [w0 * 1.25, -11], [w0 * 1.95, -5], [w0 * 2, 3], [w0 * 1.4, 3.5], [w0 * 0.5, 4], [-w0 * 0.5, 4], [-w0 * 1.4, 3.5]], true, 6)); // (points along its foot: one long bottom edge made the curve swing out into thin toes)
     P.add(trunk, lin(-w0, 0, w0, 0, [[0, BARK[1]], [0.4, BARK[2]], [1, BARK[3]]]), true, { lw: 1.6 });
     // bark: long soft grooves, a light edge on the west side
     P.band(trunk, cr([[-w0 * 0.8, -6], [-w1 * 0.85, -h * 0.5], [-w1 * 0.8, -h]], false, 4), 4, rgba(BARK[0], 0.55));
@@ -76,14 +76,14 @@ export function oakTrunkPiece(h, s, seed, half) {
       P.stroke(cr([[dx * 1.2, -20], [dx + (r() - 0.5) * 6, -h * 0.45], [dx * 0.95, -h * 0.9]], false, 4), rgba(BARK[4], 0.22), 1.1, { clip: trunk });
     }
     // the buttress roots
-    for (const sd of [-1, 1]) P.add(poly(cr([[sd * w0 * 0.6, -30], [sd * w0 * 1.4, -6], [sd * w0 * 2.3, 2], [sd * w0 * 1.1, 2]], true, 4)), lin(0, -30, 0, 2, [[0, BARK[2]], [1, BARK[3]]]), true, { lw: 1.2 });
+    for (const sd of [-1, 1]) P.add(poly(cr([[sd * w0 * 0.6, -30], [sd * w0 * 1.45, -9], [sd * w0 * 2.05, -5], [sd * w0 * 2.15, 3], [sd * w0 * 1.6, 3.5], [sd * w0 * 1.1, 3]], true, 4)), lin(0, -30, 0, 2, [[0, BARK[2]], [1, BARK[3]]]), true, { lw: 1.2 });
     // moss creeping up from the roots (a soft cushion with a scalloped top) and in patches on the west, lit side
-    const cushion = poly(cr([[-w0 * 2.2, 3], [-w0 * 1.3, -16], [-w0 * 0.9, -34], [-w0 * 0.4, -28], [0, -46], [w0 * 0.5, -30], [w0 * 0.9, -38], [w0 * 1.3, -14], [w0 * 2.3, 3]], true, 5));
-    P.add(cushion, lin(0, -46, 0, 3, [[0, MOSS[1]], [0.5, MOSS[2]], [1, MOSS[3]]]), true, { lw: 1, lc: MOSS[4], clip: trunk });
+    const cushion = poly(cr([[-w0 * 2.2, 3], [-w0 * 2, -6], [-w0 * 1.3, -16], [-w0 * 0.9, -34], [-w0 * 0.4, -28], [0, -46], [w0 * 0.5, -30], [w0 * 0.9, -38], [w0 * 1.3, -14], [w0 * 2.05, -6], [w0 * 2.3, 3]], true, 5));
+    P.add(cushion, lin(0, -46, 0, 3, [[0, MOSS[1]], [0.5, MOSS[2]], [1, MOSS[3]]]), true, { lw: 1, lc: MOSS[4], clip: trunk, lineClip: trunk }); // (its outline cut by the trunk too: it lay on the grass as a thin tail)
     P.band(cushion, cr([[-w0 * 1.2, -18], [-w0 * 0.5, -30], [0, -40], [w0 * 0.6, -30]], false, 4), 4, rgba(MOSS[0], 0.6));
     for (const [py, pr] of [[-h * 0.6, 0.5], [-h * 0.82, 0.4]]) {
       const patch = lump(-w1 * 0.45, py, w1 * pr, 14 + pr * 10, 7, seed + Math.round(py));
-      P.add(patch, lin(0, py - 20, 0, py + 20, [[0, MOSS[1]], [1, MOSS[3]]]), true, { lw: 0.9, lc: MOSS[4], clip: trunk });
+      P.add(patch, lin(0, py - 20, 0, py + 20, [[0, MOSS[1]], [1, MOSS[3]]]), true, { lw: 0.9, lc: MOSS[4], clip: trunk, lineClip: trunk });
     }
     // the knothole (its drip is index.js's)
     const ky = -h * 0.38;
@@ -114,7 +114,9 @@ export function crownPiece(a, b, seed, blue) {
 export function canopyDeckPiece(a, b, y, blue) {
   return piece(`wd:deck:${a}:${b}:${y}:${blue.toFixed(2)}`, [a - 30, y - 24, b + 30, y + 40], (P) => {
     const pal = tint(LEAF, blue);
-    const deck = poly(cr([[a - 8, y + 4], [a, y - 2], [b, y - 2], [b + 8, y + 4], [b - 4, y + 22], [a + 4, y + 22]], true, 4));
+    // (round log ends, each its own short curve, the top and bottom straight between: one curve through the whole deck
+    // overshot at its ends into slivers)
+    const deck = poly([...cr([[a + 4, y + 22], [a - 4, y + 18], [a - 8, y + 10], [a - 5, y + 1], [a + 2, y - 2]], false, 4), ...cr([[b - 2, y - 2], [b + 5, y + 1], [b + 8, y + 10], [b + 4, y + 18], [b - 4, y + 22]], false, 4)]);
     P.add(deck, lin(0, y, 0, y + 22, [[0, BARK[1]], [1, BARK[3]]]), true, { lw: 1.3 });
     const top = [];
     for (let x = a - 4; x <= b + 4; x += 18) top.push([x, y + 1 + Math.sin(x * 0.07) * 1.2]);
@@ -173,13 +175,13 @@ export function willowTrunkPiece(h, half) {
     const w0 = half;
     const w1 = half * 0.72;
     P.detail(ell(0, 3, w0 * 2.2, 6), rgba('#4a5a48', 0.18));
-    const trunk = poly(cr([[-w0 * 2.1, 2], [-w0 * 1.1, -14], [-w0 * 0.95, -h * 0.3], [-w1 * 1.1, -h * 0.7], [-w1 * 0.9, -h + 12], [w1 * 0.9, -h + 12], [w1 * 1.05, -h * 0.68], [w0 * 0.92, -h * 0.3], [w0 * 1.1, -12], [w0 * 2.2, 2]], true, 6));
+    const trunk = poly(cr([[-w0 * 2, 3], [-w0 * 1.95, -5], [-w0 * 1.1, -15], [-w0 * 0.95, -h * 0.3], [-w1 * 1.1, -h * 0.7], [-w1 * 0.9, -h + 12], [w1 * 0.9, -h + 12], [w1 * 1.05, -h * 0.68], [w0 * 0.92, -h * 0.3], [w0 * 1.1, -13], [w0 * 2.05, -5], [w0 * 2.1, 3], [w0 * 1.4, 3.5], [w0 * 0.5, 4], [-w0 * 0.5, 4], [-w0 * 1.4, 3.5]], true, 6));
     P.add(trunk, lin(-w0, 0, w0, 0, [[0, '#d8c8b4'], [0.45, '#b4a08e'], [1, '#8a7670']]), true, { lw: 1.6 });
     for (let i = 0; i < 6; i++) {
       const dx = lerp(-0.7, 0.7, i / 5) * w1;
       P.stroke(cr([[dx * 1.3, -10], [dx * 1.05 + Math.sin(i) * 5, -h * 0.5], [dx * 0.9, -h]], false, 4), rgba('#6a5a5a', 0.2), 1.2, { clip: trunk });
     }
-    for (const sd of [-1, 1]) for (const k of [0.7, 1.5]) P.add(poly(cr([[sd * w0 * 0.5 * k, -20], [sd * w0 * (0.9 + 0.5 * k), -4], [sd * w0 * (1 + 0.7 * k), 2], [sd * w0 * 0.6 * k, 2]], true, 4)), '#a8968a', true, { lw: 1.1 });
+    for (const sd of [-1, 1]) for (const k of [0.7, 1.5]) P.add(poly(cr([[sd * w0 * 0.5 * k, -20], [sd * w0 * (0.9 + 0.5 * k), -7], [sd * w0 * (0.95 + 0.7 * k), -4], [sd * w0 * (1 + 0.7 * k), 3], [sd * w0 * 0.6 * k, 3]], true, 4)), '#a8968a', true, { lw: 1.1 });
     // moss at its roots, and a damp darker patch under its face where the tears run
     P.band(trunk, [[-w0 * 1.6, -14], [0, -24], [w0 * 1.6, -14]], 18, rgba(MOSS[2], 0.6));
     const fy = -h * FACE_Y;
@@ -367,14 +369,20 @@ const PEEKS = {
     for (const [x, y] of [[-4, -48], [4, -48], [14, -54]]) P.detail(rect(x, y, 3, 4), '#ffe6a0');
     P.stroke(cr([[0, 0], [4, -14], [1, -30]], false, 4), '#c8b8e0', 3);
   },
+  // (the Whispering Glade's theatre, remade 2026-12-06: the stage tree's pale drooping crown, the pink catwalk valance
+  // with its gold tassels, the leaf curtains drawn back, the warm stage)
   glade: (P) => {
-    P.detail(rect(-60, -110, 120, 112), lin(0, -100, 0, 0, [[0, '#cfe8ff'], [1, '#eef8ff']]));
-    for (const [x, h] of [[-40, 70], [-14, 90], [26, 76]]) {
-      P.detail(rect(x - 3, -h * 0.4, 6, h * 0.4), '#9aa8c8');
-      P.detail(ell(x, -h * 0.6, 18, h * 0.3), '#b8d4f0');
-    }
-    P.detail(poly([[4, -60], [10, -2], [-2, -2]]), rgba('#ffffff', 0.7));
-    P.detail(rect(-60, -8, 120, 10), '#a8c8e8');
+    P.detail(rect(-60, -110, 120, 112), lin(0, -100, 0, 0, [[0, '#dcecf8'], [1, '#f4f6ff']]));
+    P.detail(ell(0, -92, 54, 30), '#c4e0e6');
+    for (let x = -50; x <= 50; x += 12) P.detail(poly(cr([[x - 5, -84], [x + 5, -84], [x + 4, -58 + Math.abs(x) * 0.2], [x - 4, -58 + Math.abs(x) * 0.2]], true, 3)), '#aad4da');
+    P.detail(rect(-6, -70, 12, 60), '#d8c8c0');
+    P.detail(rect(-60, -56, 120, 5), '#eed6ba');
+    for (let x = -56; x < 60; x += 14) P.detail(ell(x + 7, -50, 7, 4), '#f6b0c8');
+    for (let x = -50; x < 60; x += 14) P.detail(ell(x, -44, 1.6, 2.2), '#dcb460');
+    for (const s of [-1, 1]) P.detail(poly(cr([[s * 60, -51], [s * 28, -51], [s * 40, -30], [s * 46, -8], [s * 60, -8]], true, 4)), '#a8d6b4');
+    P.detail(rect(-60, -10, 120, 12), '#d6b294');
+    P.detail(rect(-60, -10, 120, 2), '#f4dcc4');
+    for (const x of [-20, 0, 20]) P.detail(ell(x, -12, 3, 4), rgba('#fff2c8', 0.9));
   },
 };
 export function peekPiece(kind) {

@@ -29,6 +29,7 @@ import { drawPetalBack, drawPetalGround, drawPetalLife } from './petalmeadow/ind
 import { drawCloverBack, drawCloverGround, drawCloverLife } from './cloverhills/index.js';
 import { drawHarborBack, drawHarborGround, drawHarborLife } from './harbor/index.js';
 import { drawWoodsBack, drawWoodsGround, drawWoodsLife, drawWoodsFront } from './woods/index.js';
+import { drawGladeBack, drawGladeGround, drawGladeLife, drawGladeFront } from './glade/index.js';
 import { drawPaintedAquaGate, drawPaintedAquaKelp, drawPaintedAquaHall, drawPaintedAquaAbyss, drawPaintedTidePier } from './aquapalace.js';
 import { drawPaintedFairGate, drawPaintedMidway, drawPaintedCoasterYard, drawPaintedFerrisWheel } from './fairground.js';
 import { drawPaintedStarGate, drawPaintedStarStair, drawPaintedStarCrown } from './starlight.js';
@@ -44,6 +45,7 @@ import { drawLoftBack, drawLoftGround } from './watchloft/index.js';
 import { drawHeartBack, drawHeartGround } from './alderheart/index.js';
 // (a room dressed in Tengu Studio: its own pieces, light and life, in three passes: render/roomsheet.js)
 import { drawRoomPass } from './roomsheet.js';
+import { setGround, clearGround } from './bossart/kit.js';
 import { drawFarRoom, drawFarWhaleRoom, drawMidRoom } from './rooms.js';
 import { levelRange } from '../world/routes.js';
 import { pineArt, stoneLampArt, smallToriiArt, pagodaArt, bambooArt, reedArt, snowTuftArt, chimeArt } from './regions.js';
@@ -4968,7 +4970,7 @@ const BUILDINGS = {
 // washed toward the sky like the backdrop, so the ledge reads as passing in front of it.
 // Waterfalls pour off a ledge, and cloud pillars, the watchtower and Mossy Woods' giant trees
 // (whose branches are its ledges) hold one up, on purpose.
-const MEETS_LEDGE = new Set(['fishmast', 'skyboat', 'balloondock', 'postercolumn', 'stagetrunks', 'grandentrance', 'gingerhut', 'giantcupcake', 'cakecave', 'greatscope', 'orrery', 'startent', 'carousel', 'windkiosk', 'diveshop', 'quaycrates', 'bellcrane', 'bathhouse', 'terraces', 'aqueduct', 'rosearch', 'serpentstone', 'moongate', 'wolfden', 'wolfrock', 'pagoda', 'sacredtree', 'toriistair', 'foxshrine', 'fallenstar', 'mooncradle', 'icefall', 'skyisland', 'rainbowarch', 'roosttower', 'glowcap', 'geode', 'crystalcolumn', 'ruintower', 'moonmaiden', 'ruinportico', 'woodtree', 'gladecliff', 'waterfall', 'cloudpillar', 'watchtower', 'canyonwall', 'canyonspire', 'canyonarch', 'canyoncave', 'canyonstub', 'canyonwalllow', 'greattree', 'rootarch', 'trunkwall', 'hollowstump', 'rootwall', 'rootceiling', 'rootpillar', 'greatcap', 'coralclump', 'shellpile', 'kelpclump', 'divingbell']);
+const MEETS_LEDGE = new Set(['fishmast', 'skyboat', 'balloondock', 'postercolumn', 'stagetrunks', 'grandentrance', 'gingerhut', 'giantcupcake', 'cakecave', 'greatscope', 'orrery', 'startent', 'carousel', 'windkiosk', 'diveshop', 'quaycrates', 'bellcrane', 'bathhouse', 'terraces', 'aqueduct', 'rosearch', 'serpentstone', 'moongate', 'wolfden', 'wolfrock', 'pagoda', 'sacredtree', 'toriistair', 'foxshrine', 'fallenstar', 'mooncradle', 'icefall', 'skyisland', 'rainbowarch', 'roosttower', 'glowcap', 'geode', 'crystalcolumn', 'ruintower', 'moonmaiden', 'ruinportico', 'woodtree', 'waterfall', 'cloudpillar', 'watchtower', 'canyonwall', 'canyonspire', 'canyonarch', 'canyoncave', 'canyonstub', 'canyonwalllow', 'greattree', 'rootarch', 'trunkwall', 'hollowstump', 'rootwall', 'rootceiling', 'rootpillar', 'greatcap', 'coralclump', 'shellpile', 'kelpclump', 'divingbell']);
 const decoSize = (kind, seed) => {
   const b = BUILDINGS[kind];
   if (b) {
@@ -5545,6 +5547,8 @@ function drawCritters(ctx, t, map, cam, width, height, time) {
   if (t.painted === 'harbor') drawHarborLife(ctx, map, cam, width, height, time);
   // (Mossy Woods' own, painted: render/woods/.)
   if (t.painted === 'woods') drawWoodsLife(ctx, map, cam, width, height, time);
+  // (Whispering Glade's own, painted: render/glade/.)
+  if (t.painted === 'glade') drawGladeLife(ctx, map, cam, width, height, time);
   // (Not in the Mochi places, the Garden, the stadium and its courses: their life is the Mochi.)
   if (t.painted === 'town' && !(map.garden || map.mochiRace || map.mochiTown)) {
     drawVillageLife(ctx, map, cam, width, height, time, groundAt);
@@ -5770,7 +5774,24 @@ function drawDrift(ctx, t, cam, width, height, time, which = 'mid') {
 // through it, and none of a painted town's street life. Its own life is drawn with the room.
 export const roomLook = (map, t) => (map.indoor ? { ...t, critters: [], drift: null, painted: null, edges: null } : t);
 
+// Planted (bossart/kit.js GROUND; the player 2026-12-06: "stuff just seems placed there like this with its down outline
+// looks out of place", "do it for all the reworked maps and dungeons"): on the reworked maps every painted thing
+// standing on a floor is drawn planted in it. (A map remade later joins by its id here, or `look.plant`.)
+const PLANTS = /^(sprout|meadow1|meadow2|harbor|woods|dawnbeach|trainfield|dock|glade|grove|manor_gate|manor\d|hollow_gate|hollow\d)$/;
+export const plantsOn = (map) => Boolean(map && (map.look?.plant ?? PLANTS.test(map.id ?? '')));
+function grounded(ctx, map, cam, draw) {
+  if (!plantsOn(map) || typeof ctx.getTransform !== 'function') return draw();
+  setGround(ctx.getTransform().translate(-cam.x, -cam.y), surfacesOf(map).filter((f) => !f.drift));
+  try {
+    return draw();
+  } finally {
+    clearGround();
+  }
+}
 export function drawSceneFront(ctx, map, cam, width, height, time) {
+  return grounded(ctx, map, cam, () => drawSceneFrontRaw(ctx, map, cam, width, height, time));
+}
+function drawSceneFrontRaw(ctx, map, cam, width, height, time) {
   if (map.look?.blank) return;
   const theme = THEMES[map.theme] ? map.theme : 'meadow';
   const t = roomLook(map, map.look ? { ...THEMES[theme], ...map.look } : THEMES[theme]);
@@ -5778,6 +5799,7 @@ export function drawSceneFront(ctx, map, cam, width, height, time) {
   if (t.painted === 'town') drawPaintedTownFront(ctx, t, cam, width, height, time);
   if (t.painted === 'canyon') drawCanyonFront(ctx, map, cam, width, height, time);
   if (t.painted === 'woods') drawWoodsFront(ctx, map, cam, width, height, time);
+  if (t.painted === 'glade') drawGladeFront(ctx, map, cam, width, height, time);
   drawDrift(ctx, t, cam, width, height, time, 'front');
   drawRoomPass(ctx, map, cam, width, height, time, 'front');
 }
@@ -5860,6 +5882,7 @@ BEHIND_GROUND.push(drawPetalGround);
 BEHIND_GROUND.push(drawCloverGround);
 BEHIND_GROUND.push(drawHarborGround);
 BEHIND_GROUND.push(drawWoodsGround);
+BEHIND_GROUND.push(drawGladeGround);
 // (the Moonlit Garden's tiers: render/moongarden/.)
 BEHIND_GROUND.push(drawGardenGround);
 // (the Portrait Gallery's hall: render/gallery/.)
@@ -5885,6 +5908,9 @@ BEHIND_GROUND.push(drawHallGround);
 // each returning true if it drew that plane for this look.
 export const BACKDROPS = [];
 export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, street = null, routePortalId = null) {
+  return grounded(ctx, map, cam, () => drawSceneBackRaw(ctx, map, cam, width, height, time, nearPortalId, street, routePortalId));
+}
+function drawSceneBackRaw(ctx, map, cam, width, height, time, nearPortalId, street = null, routePortalId = null) {
   // A blank test room (tools/zz-whiteroom.html, `look.blank`): plain white over a soft grey floor,
   // with a faint grid every 40 px so speed and distance read on film. Nothing else.
   if (map.look?.blank) {
@@ -5922,7 +5948,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
   const backdrop = (g) => {
     drawSky(g, t, theme, width, height, time);
     // (Under a painted forest's canopy, under the sea and indoors there are no clouds to see.)
-    if (t.clouds !== false && t.painted !== 'forest' && t.painted !== 'woods' && !t.underground && !t.ceiling && !['reef', 'manorhall', 'bigtop', 'workshop', 'funhouse', 'kitchen', 'starhall', 'archive', 'orrery', 'candycave', 'forge', 'crater', 'stagehall', 'pirate', 'fairy', 'ballroom', 'backstage', 'greatstage', 'lungs', 'mirrorball', 'library', 'hallway'].includes(t.skyline)) drawClouds(g, theme, cam, width, time, air, Boolean(t.stars) && t.face === 'moon' && theme !== 'harbor' && theme !== 'grove');
+    if (t.clouds !== false && t.painted !== 'forest' && t.painted !== 'woods' && t.painted !== 'glade' && !t.underground && !t.ceiling && !['reef', 'manorhall', 'bigtop', 'workshop', 'funhouse', 'kitchen', 'starhall', 'archive', 'orrery', 'candycave', 'forge', 'crater', 'stagehall', 'pirate', 'fairy', 'ballroom', 'backstage', 'greatstage', 'lungs', 'mirrorball', 'library', 'hallway'].includes(t.skyline)) drawClouds(g, theme, cam, width, time, air, Boolean(t.stars) && t.face === 'moon' && theme !== 'harbor' && theme !== 'grove');
     // A painted backdrop (painted.js) in place of the flat silhouettes, where the theme has one.
     if (t.painted === 'forest') drawPaintedForest(g, t, cam, width, height, time, layerY, air);
     else if (t.painted === 'meadow') drawPaintedMeadow(g, t, cam, width, height, time, layerY, air);
@@ -5936,6 +5962,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
     else if (t.painted === 'cloverhills') drawCloverBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'harbor') drawHarborBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'woods') drawWoodsBack(g, t, cam, width, height, time, layerY, air, map);
+    else if (t.painted === 'glade') drawGladeBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'moongarden') drawGardenBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'gallery') drawGalleryBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'library') drawLibraryBack(g, t, cam, width, height, time, layerY, air, map);
@@ -5992,7 +6019,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
       veil = null;
     }
     // (A painted backdrop lays its own haze at each plane's foot.)
-    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'petalmeadow' && t.painted !== 'cloverhills' && t.painted !== 'harbor' && t.painted !== 'woods' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
+    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'petalmeadow' && t.painted !== 'cloverhills' && t.painted !== 'harbor' && t.painted !== 'woods' && t.painted !== 'glade' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
   };
   backdrop(ctx);
   drawDrift(ctx, t, cam, width, height, time, 'back');

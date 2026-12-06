@@ -214,7 +214,7 @@ export function blossomCrownPiece(id, s = 1, seed = 1, pal = PETAL) {
         const fx = x + Math.cos(a) * k(rx) * d;
         const fy = y + Math.sin(a) * k(ry) * d;
         const litHere = fx - x < k(rx) * 0.3 && fy - y < 0;
-        P.add(ell(fx, fy, 2.6, 2.1), litHere ? pal[0] : pal[1], true, { lw: 0.7, lc: rgba(pal[4], 0.8), clip: m });
+        P.add(ell(fx, fy, 2.6, 2.1), litHere ? pal[0] : pal[1], true, { lw: 0.7, lc: rgba(pal[4], 0.8), clip: m, lineClip: m });
         P.detail(ell(fx, fy + 0.6, 0.9, 0.8), rgba(pal[3], 0.8), { clip: m });
       }
     };
@@ -484,10 +484,10 @@ export function bakeryPiece(x) {
       P.add(gl, GLASS(wx - 18, y - 70, 34), false);
       // loaves and a cake on shelves
       P.add(rect(wx - 18, y - 50, 36, 3), WOOD[2], false, { clip: gl });
-      for (let k = 0; k < 3; k++) P.add(ell(wx - 11 + k * 11, y - 54, 5, 3.4), lin(0, y - 58, 0, y - 50, [[0, '#ffd890'], [1, '#d08a40']]), true, { lw: 0.9, clip: gl });
-      P.add(rect(wx - 8, y - 46, 16, 8), '#fff0f4', true, { lw: 0.9, clip: gl });
-      P.add(ell(wx, y - 46, 8, 2.4), PINK[2], true, { lw: 0.8, clip: gl });
-      P.add(ell(wx, y - 49, 2, 2), RED[2], true, { lw: 0.6, clip: gl });
+      for (let k = 0; k < 3; k++) P.add(ell(wx - 11 + k * 11, y - 54, 5, 3.4), lin(0, y - 58, 0, y - 50, [[0, '#ffd890'], [1, '#d08a40']]), true, { lw: 0.9, clip: gl, lineClip: gl });
+      P.add(rect(wx - 8, y - 46, 16, 8), '#fff0f4', true, { lw: 0.9, clip: gl, lineClip: gl });
+      P.add(ell(wx, y - 46, 8, 2.4), PINK[2], true, { lw: 0.8, clip: gl, lineClip: gl });
+      P.add(ell(wx, y - 49, 2, 2), RED[2], true, { lw: 0.6, clip: gl, lineClip: gl });
       P.detail(poly([[wx - 16, y - 40], [wx - 4, y - 70], [wx + 4, y - 70], [wx - 10, y - 40]]), rgba('#ffffff', 0.35), { clip: gl });
       // the awning
       const aw = poly([[wx - 24, y - 84], [wx + 24, y - 84], [wx + 28, y - 70], [wx - 28, y - 70]]);

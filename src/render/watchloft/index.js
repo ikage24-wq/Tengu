@@ -182,7 +182,7 @@ function doorWPiece() {
     P.add(door, lin(-48, 0, 48, 0, [[0, WOOD[3]], [0.45, WOOD[2]], [1, WOOD[3]]]), true, { lw: 2 });
     for (const x of [-24, 0, 24]) P.stroke([[x, -158], [x, 0]], rgba(OUT, 0.45), 1.6, { clip: door });
     for (const y of [-120, -40]) {
-      P.add(poly([[-46, y - 5], [46, y - 5], [46, y + 5], [-46, y + 5]]), '#4a3a3e', true, { lw: 1, lc: '#201418', clip: door });
+      P.add(poly([[-46, y - 5], [46, y - 5], [46, y + 5], [-46, y + 5]]), '#4a3a3e', true, { lw: 1, lc: '#201418', clip: door, lineClip: door });
       for (const x of [-38, -12, 12, 38]) P.detail(ell(x, y, 2, 2), '#a8a0b0', { clip: door });
     }
     // the knocker: a little brass owl's face ring

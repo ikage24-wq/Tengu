@@ -41,6 +41,19 @@ export const STYLES = {
   road: { font: [700, 'normal', 'Alegreya', 7.5], fill: '#2f4f8a', line: '#ffffff', spacing: 0.4, board: 'plank', b: ['#eef8ff', '#c6e6ff', '#6aa6dc'] },
   // Mossy Woods' poetry sign: a mournful italic, pale blue tears-ink carved on a mossy board
   poetry: { font: [700, 'italic', 'Cormorant Garamond', 9.5], fill: '#eef4ff', line: '#4a5a8a', spacing: 0.8, board: 'plank', b: ['#cfe0c0', '#94b496', '#5e7666'] },
+  // The Whispering Glade's theatre (2026-12-06): the billboard's tonight in a theatre-bill serif, the reading's title
+  // in a swooning script, its notes in a soft italic; the box office's SOLD OUT card, chunky and rosy; the backstage
+  // plaque in gilt italic capitals; the ticket price in a little round hand
+  billhead: { font: [800, 'normal', 'Bodoni Moda', 12], fill: '#fff6ea', line: '#8a5a7a', spacing: 3.2, board: 'none' },
+  billboard: { font: [400, 'normal', 'Parisienne', 20], fill: '#5a3a6a', line: '#fffaf6', spacing: 0.4, board: 'none' },
+  billsmall: { font: [600, 'italic', 'Cormorant Garamond', 12], fill: '#7a5a8a', line: null, spacing: 0.6, board: 'none' },
+  soldout: { font: [700, 'normal', 'Cherry Swash', 7.5], fill: '#d8506a', line: '#fff6f2', spacing: 1, board: 'paper', b: ['#fffaf2', '#fff0e2', '#c8a8a8'] },
+  soldsmall: { font: [700, 'normal', 'Mali', 6.5], fill: '#a8506a', line: null, spacing: 0.2, board: 'none' },
+  backstage: { font: [800, 'italic', 'Fraunces', 6.5], fill: '#ffe9b0', line: '#6a4a3a', spacing: 1.2, board: 'plank', b: ['#e8c8a8', '#a88468', '#725a56'] },
+  // the old playbills pasted on the seat rows' stone: the poem's name in a small swooning script, the rest in italic
+  playbill: { font: [400, 'normal', 'Parisienne', 6.5], fill: '#6a4a7a', line: null, spacing: 0.1, board: 'none' },
+  playtiny: { font: [600, 'italic', 'Cormorant Garamond', 5], fill: '#8a7a9a', line: null, spacing: 0.3, board: 'none' },
+  ticket: { font: [700, 'normal', 'Mali', 5.5], fill: '#6a3a5a', line: null, spacing: 0, board: 'paper', b: ['#ffffff', '#fff4f8', '#c8a8b8'] },
 };
 
 let ready = false;
@@ -58,7 +71,8 @@ export function lettersReady() {
 const fontOf = (s) => `${s.font[1]} ${s.font[0]} ${s.font[3]}px "${s.font[2]}", Georgia, serif`;
 
 // The words: a soft drop shadow, the outline in the style's own tone, the fill, with its own letter spacing.
-export function letterWords(P, x, y, text, style) {
+// (`maxW`: the words are narrowed to fit that width, so they never run off what they're written on)
+export function letterWords(P, x, y, text, style, maxW = null) {
   const s = typeof style === 'string' ? STYLES[style] : style;
   P.items.push({ line: false, draw: (ctx) => {
     ctx.save();
@@ -66,6 +80,12 @@ export function letterWords(P, x, y, text, style) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     if ('letterSpacing' in ctx) ctx.letterSpacing = `${s.spacing}px`;
+    const tw = maxW ? ctx.measureText(text).width : 0;
+    if (tw > maxW) {
+      ctx.translate(x, y);
+      ctx.scale(maxW / tw, 1);
+      ctx.translate(-x, -y);
+    }
     if (s.line) {
       ctx.fillStyle = rgba('#3a2440', 0.18);
       ctx.fillText(text, x + 0.6, y + 0.9);
@@ -80,9 +100,26 @@ export function letterWords(P, x, y, text, style) {
   } });
 }
 
-// A sign: its board, then its words.
+// How wide the words come out (null where there's no canvas to measure with).
+let MEASURE = null;
+export function wordsWidth(text, style) {
+  const s = typeof style === 'string' ? STYLES[style] : style;
+  if (!MEASURE) {
+    if (typeof document === 'undefined') return null;
+    MEASURE = document.createElement('canvas').getContext('2d');
+  }
+  MEASURE.font = fontOf(s);
+  if ('letterSpacing' in MEASURE) MEASURE.letterSpacing = `${s.spacing}px`;
+  return MEASURE.measureText(text).width;
+}
+
+// A sign: its board, then its words. The board grows to fit its words (never words running off their board: the Glade's
+// SOLD OUT card, 2026-12-06), and the words are held inside it.
 export function letterSign(P, x, y, text, style, w) {
   const s = typeof style === 'string' ? STYLES[style] : style;
+  const pad = Math.max(3, s.font[3] * 0.6);
+  const tw = wordsWidth(text, s);
+  if (tw != null) w = Math.max(w, Math.ceil(tw + pad * 2));
   const h = Math.round(s.font[3] * 1.9 + 4);
   const [b0, b1, b2] = s.b ?? [];
   const x0 = x - w / 2;
@@ -108,5 +145,5 @@ export function letterSign(P, x, y, text, style, w) {
     P.stroke([[x0 + 4, y0 + h * 0.62], [x0 + w - 6, y0 + h * 0.58]], rgba(b2, 0.25), 0.7);
     for (const nx of [x0 + 3.4, x0 + w - 3.4]) P.add(poly(cr([[nx - 1, y0 + h / 2 - 1], [nx + 1, y0 + h / 2 - 1], [nx + 1, y0 + h / 2 + 1], [nx - 1, y0 + h / 2 + 1]], true, 2)), '#8a8090', false);
   }
-  letterWords(P, x, y + 0.5, text, s);
+  letterWords(P, x, y + 0.5, text, s, w - pad);
 }

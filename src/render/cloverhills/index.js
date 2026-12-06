@@ -280,7 +280,14 @@ function hillPiece() {
       }
       // a tilled bed along its face: soft furrows, its crops in little clusters with room between
       const bedY = lerp(y, below, 0.58);
-      const bed = poly(cr([[a + 10, bedY - 7], [b - 10, bedY - 7], [b - 4, bedY + 7], [a + 4, bedY + 7]], true, 4));
+      // (its ends follow the bank's slopes, just inside them: closed round as one curve they overshot into thin points
+      // sticking out past the bank)
+      const mid = lerp(y, below, 0.5);
+      const edge = (yy, sd) => {
+        const [ax, ay, bx, by] = yy < mid ? [sd < 0 ? a : b, y, sd < 0 ? a - sl * 0.55 : b + sl * 0.55, mid] : [sd < 0 ? a - sl * 0.55 : b + sl * 0.55, mid, sd < 0 ? a - sl : b + sl, below + 2];
+        return lerp(ax, bx, (yy - ay) / (by - ay)) - sd * 6;
+      };
+      const bed = poly([[edge(bedY - 7, -1), bedY - 7], [edge(bedY - 7, 1), bedY - 7], [edge(bedY + 7, 1), bedY + 7], [edge(bedY + 7, -1), bedY + 7]]);
       P.add(bed, lin(0, bedY - 7, 0, bedY + 7, [[0, SOIL[1]], [1, mixHex(SOIL[1], SOIL[2], 0.6)]]), true, { lw: 1, lc: SOIL[3] });
       P.band(bed, [[a, bedY - 2], [b, bedY - 2]], 1.4, rgba(SOIL[0], 0.6));
       P.band(bed, [[a, bedY + 3], [b, bedY + 3]], 1.4, rgba(SOIL[3], 0.25));
@@ -471,13 +478,14 @@ export function drawCloverGround(ctx, map, cam, width, time) {
   for (const o of L.OAKS) {
     if (!vis(cam, width, o.x - 160, o.x + 160)) continue;
     const ca = crownAtOf(o);
+    // (the trunk first, its forked top tucked up under the crown: drawn over it, the forks stood out like stuck-on prongs)
+    at(ctx, oakTrunkPiece(o.s, ca), o.x, o.foot);
     ctx.save();
     ctx.translate(o.x, o.foot - ca);
     const u = time * 0.5 + o.x * 0.01;
     ctx.transform(1 + 0.01 * Math.sin(u), 0, 0.012 * Math.sin(u * 0.7 + 1), 1 + 0.012 * Math.sin(u + 0.6), 0, 0);
     both(ctx, blossomCrownPiece(`chOak${o.x}`, o.s * 1.1, o.seed, OAK_PAL));
     ctx.restore();
-    at(ctx, oakTrunkPiece(o.s, ca), o.x, o.foot);
   }
   for (const [x, y] of L.WOODPILES) if (vis(cam, width, x - 40, x + 40)) at(ctx, woodpilePiece(), x, y + 1);
   // the fences, the haystack, the beehives, the scarecrow (his head nodding off)

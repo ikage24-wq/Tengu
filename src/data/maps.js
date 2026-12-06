@@ -2996,74 +2996,80 @@ MAPS.ruins.portals.push({ id: 'shrine', x: 1750, y: 580, to: 'shrine', toPortal:
 MAPS.cave.portals.push({ id: 'springs', x: 1960, y: 400, to: 'springs', toPortal: 'west', label: 'Serpent Springs' });
 
 Object.assign(MAPS, {
-  // The Whispering Glade (remade 2026-11-12, the player's pick: small, two tiers): a little valley
-  // in the woods. Below, the Flower Meadow round a pool, with the fishing dock out over it and the
-  // way back to Mossy Woods in the west. A low mossy cliff stands either side, a step part-way up
-  // each, and on top the Fairy Grove: the two cliff tops and the rock lip between them that the
-  // waterfall pours off into the pool. The falls' mist lifts you (Up to ride it) to the leaf above,
-  // where the Blossom Fairies keep their hoard and the way on to Sylvana's Bower is. (Its little folk
-  // are tanukis in disguise: the Puddle Kids below, the Blossom Fairies up top.)
+  // The Whispering Glade (remade from scratch 2026-12-06, docs/remakes/whispering-glade.md, the player's pick "B, The
+  // Poetry Stage"): painted (render/glade/, `painted: 'glade'`), 3200 wide. Sylvana's sad poetry readings happen here:
+  // the glade is an open-air theatre. You come in from Mossy Woods at the back row, high in the west, and the
+  // flower-step seats go down east to the stalls; the box office (SOLD OUT, of tissues); the orchestra pit, flooded
+  // with tears (the fishing pool); the root stage under the great drooping stage tree, its leaf curtains hung from a
+  // catwalk, the way to Sylvana's Bower backstage in the tree's roots (thorned shut until the story opens it); the
+  // royal box up in the crown, where the fairies keep their hoard; the billboard east (tonight: Ode to a Damp Leaf,
+  // part 47); the lawn past it. The dress circle, a balcony on posts, hangs over the seats. After Chapter 3 the glade
+  // sings: the billboard changes, flowers lift their heads.
   glade: {
     id: 'glade', name: 'Whispering Glade', theme: 'forest', town: 'harbor', world: { x: 278, y: 160 }, perSpawn: 3,
-    look: { sky: ['#8fe0d8', '#d2f4ea', '#fffbe8'], far: '#8fd6bc', mid: '#6cc4a0', midTrim: '#4fae86', light: 'morning', forestStyle: 'glade', material: 'glade', edges: 'flowers', props: ['flower', 'tuft', 'tulip'], propKeep: 0.45, ledgeKeep: 0.35, drift: null, critters: [], noAmbient: true, rainbow: 0.35 },
-    ...lay({
-      width: 1000, ground: 900, by: 'y',
-      // The meadow, and the pool sunk in the middle under the falls.
-      terrain: [[0, 900], [380, 900], [380, 940], [620, 940], [620, 900], [1000, 900]],
-      // (No monsters in the pool, on the dock, the lip or the leaf.)
-      quiet: [[500, 940, 140], [380, 900, 60], [500, 480, 120]],
+    width: 3200, height: 1040, groundY: 1000,
+    look: { painted: 'glade', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, sky: ['#c8d8f0', '#dceaf2', '#eef4ee'], far: '#c0d6e2', mid: '#aecbd8', midTrim: '#8ab4c4', light: 'morning', propKeep: 0.8 },
+    zones: [
+      { name: 'The Stalls', from: Infinity, color: '#e889b4' },
+      { name: 'The Seats', from: 960, color: '#b48ad8' },
+      { name: 'The Gallery', from: 700, color: '#6fae5f' },
+    ],
+    // The seats: the back row (where you come in) and four flower-step rows going down east, each a jump up from the
+    // next; the stalls' floor; the orchestra pit sunk in it, flooded (you wade); the root stage, a jump up.
+    terrain: [
+      [0, 640], [480, 640], [480, 720], [720, 720], [720, 800], [960, 800], [960, 880], [1200, 880], [1200, 940], [1400, 940], [1400, 1000],
+      [1620, 1000], [1656, 1036], [1864, 1036], [1900, 1000], [1940, 1000], [1940, 920], [2620, 920], [2620, 1000], [3200, 1000],
+    ],
+    water: [{ x1: 1630, x2: 1890, y: 1012, kind: 'pond' }],
+    // The dress circle (a balcony on posts over the seats, a hop up from the back row), the catwalk the leaf curtains
+    // hang from (on its two posts), and the royal box up in the stage tree's crown (the fairies' hoard).
+    platforms: [
+      { x: 440, y: 560, w: 560, bare: true, art: 'balcony' },
+      { x: 2000, y: 740, w: 560, bare: true, art: 'rail' },
+      { x: 2150, y: 480, w: 280, bare: true, art: 'box' },
+      // the billboard's top, where the fairies sit and heckle (a ladder up its leg)
+      { x: 2800, y: 780, w: 280, bare: true, art: 'billboard' },
+    ],
+    // The bell-pull from the front rows up to the dress circle, the curtain cords from the stage up to the catwalk, and
+    // the sandbag rope from the catwalk up to the box. (The curtain cords hang down the middle of the catwalk's posts, so no
+    // sliver of curtain shows between a cord and its post.)
+    ropes: [{ x: 980, top: 560, bottom: 880 }, { x: 2006, top: 740, bottom: 920 }, { x: 2554, top: 740, bottom: 920 }, { x: 2184, top: 480, bottom: 740 }, { x: 2824, top: 780, bottom: 1000, ladder: true }],
+    // The stage's fog machine (east of the tree's roots): its mist lifts you (Up to ride it) from the stage to the box.
+    updrafts: [{ x: 2408, w: 36, top: 440, bottom: 920, kind: 'fog' }],
+    // The glade's painted scenery (render/glade/), each a thing the studio's Layout tool picks and drags.
+    scenery: [
+      { kind: 'stagetree', x: 2280, top: 600 },
+      { kind: 'boxoffice', x: 1496 },
+      { kind: 'billboard', x: 2940 },
+      ...[[340, 'tissues'], [600, 'tissues'], [860, 'tissues'], [1100, 'tissues'], [1300, 'tissues'], [2730, 'flowers'], [2966, 'flowers']].map(([x, kind]) => ({ kind, x })),
+    ],
+    // Its monsters spawn by the field rule from its own floors (data/climb.js lay(), worked out below with the other
+    // maps), today's per screen kept on the wider map.
+    spawnRule: {
+      monsters: 20,
       zones: [
-        { name: 'Flower Meadow', color: '#e889b4', mobs: ['puddlekid', 'blossomfairy'], nodes: [SPOT.fruit(2, 'whisperberry'), SPOT.fiber(2), SPOT.ore(2)] },
-        { name: 'Fairy Grove', color: '#6fae5f', from: 700, mobs: ['blossomfairy'], nodes: [SPOT.honey(2), SPOT.fruit(2, 'whisperberry'), SPOT.night(2)],
-          look: { sky: ['#b8ecd8', '#e2f8e8', '#fffbe6'], far: '#b0e4c4', mid: '#90d4a8' } },
+        { name: 'The Stalls', mobs: ['puddlekid', 'blossomfairy'] },
+        { name: 'The Seats', from: 960, mobs: ['blossomfairy', 'puddlekid'] },
+        { name: 'The Gallery', from: 700, mobs: ['blossomfairy'] },
       ],
-      ledges: [
-        // A step part-way up each cliff, then its top.
-        { x: 170, y: 780, w: 170, noRope: true }, { x: 660, y: 780, w: 170, noRope: true },
-        { x: 0, y: 660, w: 400, noRope: true }, { x: 600, y: 660, w: 400, noRope: true },
-        // A little footbridge between the cliff tops, the falls pouring down behind it (one walk
-        // across the top).
-        { x: 400, y: 660, w: 200, style: 'bridge', noProps: true, noRope: true },
-        // The leaf above the falls, with the fairies' hoard.
-        { x: 400, y: 480, w: 200, style: 'leaf', noProps: true, noRope: true },
-        // The fishing dock off the bank, out over the pool.
-        { x: 380, y: 900, w: 80, posts: true, walkOn: true },
-      ],
-    }),
-    // Its monsters, placed by hand (three each: perSpawn; 2026-11-20, the hunting pace): Puddle Kids on the meadow, Blossom Fairies up the cliffs.
-    // (Kept clear of the arrivals: the way in from the woods in the west, and the way back down
-    // from Sylvana's Bower on the leaf.)
-    spawns: [
-      // (Four Puddle Kid spots since the 2026-11-21 playthrough: with two, the Moss Stones for Tora's
-      // and Vex's quests took most of an hour.)
-      { mob: 'puddlekid', x: 330, y: 900 }, { mob: 'puddlekid', x: 650, y: 900 },
-      { mob: 'puddlekid', x: 800, y: 900 }, { mob: 'puddlekid', x: 940, y: 900 },
-      { mob: 'blossomfairy', x: 90, y: 660 }, { mob: 'blossomfairy', x: 740, y: 780 }, { mob: 'blossomfairy', x: 910, y: 660 }, { mob: 'blossomfairy', x: 500, y: 660 },
-    ],
-    // Its gathering spots, placed by hand.
+    },
+    spawns: [],
+    // Its gathering spots, each on its painted place (render/glade/layout.js sourcesOf).
     nodes: [
-      { ...SPOT.fruit(2, 'whisperberry'), x: 250, y: 900 }, { ...SPOT.ore(2), x: 670, y: 900 }, { ...SPOT.fiber(2), x: 230, y: 780 },
-      { ...SPOT.fruit(2, 'whisperberry'), x: 310, y: 660 }, { ...SPOT.honey(2), x: 700, y: 660 }, { ...SPOT.night(2), x: 455, y: 480 },
+      { ...SPOT.fruit(2, 'whisperberry'), x: 240, y: 640 }, { ...SPOT.fiber(2), x: 500, y: 560 }, { ...SPOT.fruit(2, 'whisperberry'), x: 940, y: 560 },
+      { ...SPOT.ore(2), x: 3140, y: 1000 }, { ...SPOT.honey(2), x: 2440, y: 740 }, { ...SPOT.night(2), x: 2340, y: 480 },
     ],
-    // Mossy vines to climb: off the meadow onto each cliff's step, on up to its top, and from the lip
-    // up to the leaf.
-    ropes: [{ x: 320, top: 780, bottom: 900 }, { x: 680, top: 780, bottom: 900 }, { x: 190, top: 660, bottom: 780 }, { x: 810, top: 660, bottom: 780 }, { x: 410, top: 480, bottom: 660 }],
-    // A blossom on the meadow to bounce you up, and the falls' mist to float you up to the leaf.
-    springs: [{ x: 90, y: 900, up: 170, kind: 'blossom' }],
-    updrafts: [{ x: 600, w: 40, top: 440, bottom: 900, kind: 'mist' }],
-    // The pool under the falls, waist-deep on its bed.
-    water: [{ x1: 380, x2: 620, y: 914, kind: 'spring' }],
-    portals: [{ id: 'west', x: 40, y: 900, to: 'woods', toPortal: 'glade' }],
+    portals: [
+      { id: 'west', x: 60, y: 640, to: 'woods', toPortal: 'glade', way: true, signed: true, wipe: ['#bfe0ff', '#eef8ff'], art: { kind: 'arch', light: '#d8ecc8', peek: 'woods' } },
+    ],
     npcs: [],
-    // The two low cliffs (gladecliff: 0 west, 1 east), the mossy rock pillar rising out of the pool
-    // that the falls spring from (2), and the waterfall down from the cleft near its top: one
-    // stretch to the footbridge, one on from under its planks into the pool (so the bridge reads
-    // as crossing in front of the water).
-    deco: [['gladecliff', 150, 0], ['gladecliff', 850, 1], ['gladecliff', 500, 2], ['waterfall', 500, 116, 656, { under: true }], ['waterfall', 500, 258, 914, { under: true }]],
-    lamps: [{ x: 260, y: 850 }, { x: 760, y: 850 }, { x: 500, y: 440 }],
-    spirit: { x: 500, y: 420 },
-    // (The fairies nap but don't play: playing pulls them off their own ledges.)
-    habitats: { blossomfairy: { naps: true }, puddlekid: { naps: true, home: { x: 820, y: 900 } } },
+    deco: [],
+    // The footlights along the stage's front (clear of the backstage door, the tree's roots and the fog machine), and a
+    // lantern on the back row.
+    lamps: [{ x: 1972, y: 914, art: 'footlight' }, { x: 2160, y: 914, art: 'footlight' }, { x: 2470, y: 914, art: 'footlight' }, { x: 2590, y: 914, art: 'footlight' }, { x: 400, y: 600, art: 'lantern' }],
+    spirit: { x: 2280, y: 420 },
+    // (The fairies nap but don't play: playing pulls them off their own floors.)
+    habitats: { blossomfairy: { naps: true }, puddlekid: { naps: true, home: { x: 3020, y: 1000 } } },
   },
 
 
@@ -3529,7 +3535,8 @@ MAPS.sprout.portals.push({ id: 'dawnpalace', x: 380, y: 480, to: 'dawnpalace', t
 
 // Lilith's grotto behind the waterfall keeps its own rose-lit dusk, day or night.
 MAPS.grotto.ownLight = true;
-MAPS.glade.portals.push({ id: 'bower', x: 580, y: 480, to: 'bower', toPortal: 'west', label: "Sylvana's Bower" });
+// (backstage in the Glade: the door in the stage tree's roots, behind the leaf curtains)
+MAPS.glade.portals.push({ id: 'bower', x: 2280, y: 920, to: 'bower', toPortal: 'west', label: "Sylvana's Bower", labelAt: 66, way: true, signed: true, wipe: ['#d8f0d8', '#fff8f0'], art: { kind: 'backstage', light: '#fff0d8' } });
 // The way to the Clockwork Carnival (its rooms are with the dungeons above).
 MAPS.springs.portals.push({ id: 'volcano', x: 1760, y: 420, to: 'sugar_trail', toPortal: 'west', label: 'Candy Volcano' });
 MAPS.ridge.portals.push({ id: 'observatory', x: 1960, y: 640, to: 'observatory_steps', toPortal: 'west', label: 'Star Observatory' });
@@ -3548,7 +3555,7 @@ MAPS.starfall.npcs.push({ id: 'twinkle', x: 300 });
 
 // The queens roam their regions as field bosses (from the start: the story is optional), back
 // every ten minutes or so after they fall.
-MAPS.glade.spawns.push({ mob: 'sylvana', x: 760, y: 900, respawn: 600 });
+MAPS.glade.spawns.push({ mob: 'sylvana', x: 2100, y: 920, respawn: 600 });
 MAPS.shrine.spawns.push({ mob: 'tamamo', x: 780, y: 960, respawn: 600 });
 MAPS.springs.spawns.push({ mob: 'lilith', x: 1300, y: 500, respawn: 600 });
 MAPS.starfall.spawns.push({ mob: 'selene', x: 1200, y: 1040, respawn: 600 });
@@ -3570,7 +3577,9 @@ for (const m of Object.values(MAPS)) {
     ...(m.terrain ?? []).filter(([, y]) => y > m.groundY).map(([x, y]) => [x, y, 400]),
   ];
   const ledges = m.platforms.filter((p) => !p.drift && !p.thick && p.art !== 'lip');
-  m.spawns = lay({ width: m.width, ground: m.groundY, by: 'y', terrain: m.terrain, ledges, zones: R.zones, quiet, ropes: m.ropes ?? [], monsters: R.monsters }).spawns;
+  // (a field boss placed by hand, a queen's rematch, keeps its own spot)
+  const bosses = (m.spawns ?? []).filter((s) => s.respawn);
+  m.spawns = [...lay({ width: m.width, ground: m.groundY, by: 'y', terrain: m.terrain, ledges, zones: R.zones, quiet, ropes: m.ropes ?? [], monsters: R.monsters }).spawns, ...bosses];
 }
 
 // Safe arrival (the map rules): no monster starts near a way in or where you appear.

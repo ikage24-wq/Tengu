@@ -399,7 +399,9 @@ function cherryPiece(tx) {
       const limb = cr([[tx, by + 40], [lerp(tx, near, 0.6), by + 22], [near, by + 8]], false, 4);
       P.add(poly(ribbon(limb, (u) => 11 - u * 4, {})), lin(0, by, 0, by + 40, [[0, BARK[1]], [1, BARK[3]]]), true, { lw: 1.6 });
       // the bough: its top is the ledge, flat and walkable, tapering to a twiggy tip
-      const bough = poly(cr([[b0 - (s < 0 ? 14 : 0), by + 2], [b0, by], [b1, by], [b1 + (s > 0 ? 14 : 0), by + 2], [s > 0 ? b1 : b1, by + 9], [lerp(b0, b1, 0.5), by + 14], [b0, by + 10]], true, 4));
+      // (its far end a rounded twiggy nose, 8 thick: it tapered to a thin point, poking into the next tree's trunk)
+      const nose = (x, sd) => [[x + sd * 8, by + 0.5], [x + sd * 11, by + 4], [x + sd * 7, by + 8.5]];
+      const bough = poly([[b0, by], [b1, by], ...(s > 0 ? cr(nose(b1, 1), false, 3) : []), [b1, by + 9], ...cr([[b1, by + 9], [lerp(b0, b1, 0.5), by + 14], [b0, by + 10]], false, 6), ...(s < 0 ? cr(nose(b0, -1).reverse(), false, 3) : [])]);
       P.add(bough, lin(0, by, 0, by + 14, [[0, BARK[1]], [0.5, BARK[2]], [1, BARK[3]]]), true, { lw: 1.8 });
       P.band(bough, [[b0, by + 2], [b1, by + 2]], 2, rgba(BARK[0], 0.8));
       // moss along its top and blossom tufts on it
@@ -416,7 +418,7 @@ function cherryPiece(tx) {
     if (east) {
       // the lookout: a little plank deck the trunk carries in the open sky, a rail at each end
       const [l0, l1, ly] = LOOKOUT;
-      P.add(poly(cr([[l0 + 30, ly + 14], [tx - 8, ly + 22], [tx + 8, ly + 22], [l1 - 30, ly + 14]], true, 4)), BARK[2], true, { lw: 1.4 });
+      P.add(poly(cr([[l0 + 24, ly + 10], [l0 + 28, ly + 17], [tx - 8, ly + 24], [tx + 8, ly + 24], [l1 - 28, ly + 17], [l1 - 24, ly + 10]], true, 4)), BARK[2], true, { lw: 1.4 }); // (round-ended, never a sliver)
       for (let x = l0; x < l1; x += 13) P.add(rect(x, ly, 12.4, 7), lin(0, ly, 0, ly + 7, [[0, WOOD[0]], [1, WOOD[2]]]), true, { lw: 1 });
       P.add(rect(l0, ly + 7, l1 - l0, 4), WOOD[3], true, { lw: 1.2 });
       for (const px of [l0 + 4, l1 - 4]) {
@@ -607,7 +609,8 @@ function gatePiece(d) {
       }
     } else {
       // the wind-chime gate on the lookout: two lilac posts, a crossbar, five chimes hanging still
-      for (const s of [-1, 1]) P.add(poly(cr([[s * 24 - 4, 0], [s * 24 - 4, -70], [s * 24 + 4, -70], [s * 24 + 4, 0]], true, 2)), lin(s * 24 - 4, 0, s * 24 + 4, 0, [[0, '#e6dcf6'], [1, '#a890c8']]), true, { lw: 1.6 });
+      // (square-footed: rounded all round, a post this slim came to a point and stuck into the deck like a spike)
+      for (const s of [-1, 1]) P.add(poly([[s * 24 - 4, 2], ...cr([[s * 24 - 4, -60], [s * 24 - 4, -70], [s * 24 + 4, -70], [s * 24 + 4, -60]], false, 2), [s * 24 + 4, 2]]), lin(s * 24 - 4, 0, s * 24 + 4, 0, [[0, '#e6dcf6'], [1, '#a890c8']]), true, { lw: 1.6 });
       P.add(poly(cr([[-34, -70], [34, -70], [30, -78], [0, -82], [-30, -78]], true, 3)), lin(0, -82, 0, -70, [[0, '#d8c8f0'], [1, '#9a80c0']]), true, { lw: 1.6 });
       P.add(poly([[-12, -96], [12, -96], [16, -84], [-16, -84]]), lin(0, -96, 0, -84, [[0, '#fff6dc'], [1, '#f2dca0']]), true, { lw: 1.2 });
     }

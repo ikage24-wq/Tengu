@@ -16,9 +16,10 @@ import * as MEADOW from '../../../src/render/petalmeadow/layout.js';
 import * as CLOVER from '../../../src/render/cloverhills/layout.js';
 import * as HARBOR from '../../../src/render/harbor/layout.js';
 import * as WOODS from '../../../src/render/woods/layout.js';
+import * as GLADE from '../../../src/render/glade/layout.js';
 
 // A painted town's own layout (data only): its buildings' widths, signs, doors and small props (render/<town>/layout.js).
-export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER, harbor: HARBOR, woods: WOODS };
+export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER, harbor: HARBOR, woods: WOODS, glade: GLADE };
 // How far apart two painted things stand at least (px), so no two press into each other (the stove into the fountain).
 const ROOM_GAP = 6;
 

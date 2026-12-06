@@ -350,7 +350,8 @@ function stemPiece(w) {
     P.add(stem, lin(cx - 30, 0, cx + 30, 0, [[0, BARK[3]], [0.35, BARK[1]], [0.6, BARK[0]], [1, BARK[3]]]), true, { lw: 1.8 });
     for (let k = -2; k <= 2; k++) P.stroke(cr([[cx + k * 6 + k * 3, 80], [cx + k * 4, 50], [cx + k * 7, 26], [cx + k * w * 0.07, 14]], false, 4), rgba(k % 2 ? HONEY[0] : BARK[4], 0.25), 1.1, { clip: stem });
     // its feet spreading into the floor
-    for (const sd of [-1, 1]) P.add(poly(cr([[cx + sd * 22, 70], [cx + sd * 44, 78], [cx + sd * 58, 82], [cx + sd * 28, 82]], true, 3)), BARK[2], true, { lw: 1.2 });
+    // (round-toed and sunk a little in the floor: they lay on it as long thin points)
+    for (const sd of [-1, 1]) P.add(poly(cr([[cx + sd * 20, 68], [cx + sd * 36, 72], [cx + sd * 47, 76], [cx + sd * 52, 81], [cx + sd * 48, 86], [cx + sd * 26, 86]], true, 3)), BARK[2], true, { lw: 1.2 });
     slabP(P, w, w * 0.37);
   }, { out: OUT, lw: 1.8 });
 }

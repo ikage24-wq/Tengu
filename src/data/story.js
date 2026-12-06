@@ -151,7 +151,7 @@ export const STORY_QUESTS = {
   }),
   story_3_2: s('story_3_2', 5, {
     name: 'The Dryad Queen', giver: 'elowen', minLevel: 20, prereq: 'story_3_1',
-    text: "It's Sylvana, the Dryad Queen. Her bower is at the far end of the glade, past the waterfall. She won't listen to words right now; she's at the throwing-the-whole-forest stage of feelings. Show her your heart, stand your ground, and duck. Then ask her about festival night.",
+    text: "It's Sylvana, the Dryad Queen. Her bower is behind the glade's stage, through the little door in the stage tree's roots. She won't listen to words right now; she's at the throwing-the-whole-forest stage of feelings. Show her your heart, stand your ground, and duck. Then ask her about festival night.",
     objectives: [{ type: 'kill', mob: 'sylvana', count: 1 }],
     trial: 'bower',
     rewards: { exp: 39000, gold: 1200, items: [{ id: 'elixir', qty: 3 }] },

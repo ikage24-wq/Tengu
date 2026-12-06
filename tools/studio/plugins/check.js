@@ -2,6 +2,7 @@
 // finding in plain words, marked on the map (click one to go to it); plain wall patches shown as a heat map;
 // a report (the room's picture with every mark on it, and the findings) saved for the player.
 import { runChecks, CHECKS } from '../core/checks.js';
+import { tipsSheet } from '../core/tips.js';
 import { sweepMap, heatColour, SLOW_MS, HOT_BY, HOT_MIN } from '../core/sweep.js';
 import { VW, VH } from '../core/game.js';
 import { section, button, buttons, note, toggle, h } from '../core/ui.js';
@@ -101,7 +102,11 @@ export default {
     await S.api.out(`${base}.png`, pic);
     const lines = [`# ${S.map.name ?? S.map.id}: ${r.score}/100 (${r.grade})`, '', ...r.findings.map((f) => `- **${f.sev}** ${f.name}: ${f.msg}`)];
     await S.api.out(`${base}.md`, new Blob([lines.join('\n')], { type: 'text/markdown' }));
-    S.log(`Saved the report: ${base}.png and .md`, 'ok');
+    // (the tips check's close-ups, on a sheet of their own)
+    const tips = r.findings.filter((f) => f.tip).map((f) => f.tip);
+    const sheet = tips.length ? tipsSheet(tips) : null;
+    if (sheet) await S.api.out(`${base}-tips.png`, await new Promise((res) => sheet.toBlob(res, 'image/png')));
+    S.log(`Saved the report: ${base}.png and .md${sheet ? ' and the close-ups' : ''}`, 'ok');
   },
   marks(g, r, px) {
     if (this.heatOn) {

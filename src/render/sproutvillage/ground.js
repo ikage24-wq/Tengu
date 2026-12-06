@@ -167,7 +167,7 @@ export function vergePiece(x0, x1, seed) {
       const y = 566 + r() * 26;
       const w = 8 + r() * 10;
       const st = ell(x, y, w, w * 0.45);
-      P.add(st, lin(0, y - w * 0.45, 0, y + w * 0.45, [[0, STONE.hi], [0.6, STONE.base], [1, STONE.sh]]), true, { lw: 1.2, clip: bank });
+      P.add(st, lin(0, y - w * 0.45, 0, y + w * 0.45, [[0, STONE.hi], [0.6, STONE.base], [1, STONE.sh]]), true, { lw: 1.2, clip: bank, lineClip: bank });
       P.band(st, [[x - w * 0.6, y - w * 0.15], [x + w * 0.3, y - w * 0.28]], 1.6, rgba('#ffffff', 0.8));
     }
     for (let i = 0; i < (x1 - x0) / 70; i++) {
@@ -335,7 +335,8 @@ export function squarePiece(x0, x1, seed) {
 // stones hung out over the river bank). `x0..x1` the slope, `dir` 1 rising east, -1 rising west.
 export function rampPiece(x0, x1, dir) {
   return piece(`sv:ramp:${x0}`, [x0 - 6, SQ - 6, x1 + 6, LANE + 6], (P) => {
-    const top = lineAlong(x0, x1, 12);
+    // (its foot a slab's lip, 5 deep, never thinning to a sliver lying on the lane: the player 2026-12-06)
+    const top = lineAlong(x0, x1, 12).map(([x, y]) => [x, Math.min(y, LANE - 4)]);
     const wedge = poly([...top, [x1, LANE + 1], [x0, LANE + 1]]);
     P.add(wedge, lin(0, SQ, 0, LANE, [[0, STONE.lt], [1, STONE.sh]]), true, { lw: 1.6 });
     // slabs: each a soft step of the slope, lit along its top edge

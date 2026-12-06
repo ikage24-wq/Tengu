@@ -665,6 +665,8 @@ function springboard(ctx, x, y, since) {
 export function drawMovers(ctx, map, cam, width, height, time) {
   for (const u of map.updrafts ?? []) {
     if (u.x + u.w < cam.x - 20 || u.x - u.w > cam.x + width + 20 || u.bottom < cam.y - 20 || u.top - 40 > cam.y + height) continue;
+    // (the Glade's fog machine paints its own mist: render/glade/)
+    if (u.kind === 'fog') continue;
     if (u.kind === 'whirl') drawWhirl(ctx, u, cam, time);
     else updraft(ctx, u, cam, time);
   }

@@ -365,8 +365,8 @@ export function updateAmbience(map, quiet = 0) {
   }
 }
 
-// Water heard from where it is (2026-11-21): every waterfall on a map (the glade's and the springs'
-// deco, your island's own) splashes louder the closer you are, panned to its side, fading in and
+// Water heard from where it is (2026-11-21): every waterfall on a map (the springs' deco, your
+// island's own) splashes louder the closer you are, panned to its side, fading in and
 // out as you come and go. One loop, kept running (silent when there's none near).
 const NEAR_LEVEL = Math.pow(10, -9 / 20);
 const near = { src: null, gain: null, pan: null, loading: false, best: 0, side: 0 };

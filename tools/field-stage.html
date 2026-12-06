@@ -96,7 +96,8 @@ chan.port1.onmessage = () => {
   chan.port2.postMessage(0);
 };
 const frame = (now) => {
-  acc += Math.min(0.1, (now - last) / 1000);
+  // (window.timeScale: below 1 the game runs slower than the clock, for clean films: every game step drawn)
+  acc += Math.min(0.1, (now - last) / 1000) * (window.timeScale ?? 1);
   last = now;
   while (acc >= 1 / 60) {
     // (A story scene has the controls while it plays, as in the game: ui/manager.js.)
@@ -176,6 +177,133 @@ window.lifeProbe = async ({ y = null, step = 520 } = {}) => {
   w.hideHero = false;
   w.mobs = keep;
   return out;
+};
+// Crop probe (2026-12-06, the player on the remade Glade: "cropped pixels"): every piece painted so far whose key
+// starts with `prefix`, painted again on a much bigger canvas, with what spills past its own box (the part the game
+// cuts off) counted per side. Visit the whole map first, so every piece has been made.
+window.cropProbe = async (prefix) => {
+  const { piecesOf, Painter } = await import('../src/render/bossart/kit.js');
+  const out = [];
+  for (const pc of piecesOf(prefix)) {
+    const P = new Painter({ out: pc.out, lw: pc.lw });
+    pc.build(P);
+    const [x0, y0, x1, y1] = pc.box;
+    const M = 120;
+    const pad = pc.lw + 2;
+    const W = Math.ceil(x1 - x0 + M * 2);
+    const H = Math.ceil(y1 - y0 + M * 2);
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.translate(M - x0, M - y0);
+    P.paint(g, 1, 'both');
+    const d = g.getImageData(0, 0, W, H).data;
+    const side = { left: 0, right: 0, top: 0, bottom: 0 };
+    let ink = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (d[(y * W + x) * 4 + 3] < 10) continue;
+      ink = [Math.min(ink[0], x), Math.min(ink[1], y), Math.max(ink[2], x), Math.max(ink[3], y)];
+      if (x < M - pad) side.left++;
+      else if (x >= W - M + pad) side.right++;
+      if (y < M - pad) side.top++;
+      else if (y >= H - M + pad) side.bottom++;
+    }
+    const n = side.left + side.right + side.top + side.bottom;
+    // (`ink`: where the painting really reaches, in the piece's own units, against its `box`)
+    if (n) out.push({ key: pc.key.slice(0, 48), ...side, box: pc.box, ink: [ink[0] - M + x0, ink[1] - M + y0, ink[2] - M + x0, ink[3] - M + y0] });
+  }
+  return out;
+};
+// The tips check (tools/studio/core/tips.js; the player 2026-12-06: "make a check for this, so it pops out like this"):
+// thin points, things crossing, props stuck on and not merged, props half buried, on the whole map as placed and inside
+// every painted piece of it (`prefix`, e.g. 'gl:'). Saves both close-up sheets to the outbox; returns what it found.
+window.tipProbe = async (prefix, { max = 40, name = 'tips' } = {}) => {
+  const T = await import('./studio/core/tips.js');
+  const { log, W: w0, H: h0 } = T.logMap(w.map, performance.now() / 1000, { sing: !!w.map.glSing });
+  // (and props set down on their floor, their bottom outline showing, not planted in it: the player 2026-12-06, "stuff
+  // just seems placed there like this with its down outline looks out of place")
+  const placed = [...T.sitsOn(log, w.map, { max }), ...T.placedTips(log, w0, h0, { max })];
+  // (inside each piece drawn on the map this frame: not old versions still in the cache)
+  const inner = [];
+  for (const pc of new Set(log.map((e) => e.pc))) if (pc.key.startsWith(prefix) && !T.NOT_PLACED.test(pc.key)) inner.push(...T.tipsOf(pc, { max: 4 }));
+  const save = async (list, file) => {
+    const c = T.tipsSheet(list.slice(0, max));
+    if (!c) return;
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    await fetch('/api/out?name=' + encodeURIComponent(file), { method: 'POST', body: blob });
+  };
+  await save(placed, `${name}-placed.png`);
+  await save(inner, `${name}-inner.png`);
+  const say = (f) => `${f.kind} ${f.key.slice(0, 40)} @${f.x},${f.y}`;
+  return { placed: placed.map(say), inner: inner.map(say) };
+};
+// The whole map as tiles at 2x, no hero and no monsters in the way, each posted to the outbox as `<prefix>-NN.png`:
+// the look-at-every-tile sweep before any film or picture (the player 2026-12-06 found bugs 1 s into a film the tips
+// check had passed: "how are you not able to catch it"). Returns [[file, camX, camY]]. window.tiles('zz-gl/t').
+window.tiles = async (prefix, { tw = 640, th = 360, t = performance.now() / 1000 } = {}) => {
+  const sc = await import('../src/render/scenery.js');
+  const tn = await import('../src/render/town.js');
+  const map = w.map;
+  const out = [];
+  const MW = map.width;
+  const MH = map.height ?? (map.groundY ?? 360) + 120;
+  for (let ty = 0; ty < MH; ty += th - 40) for (let tx = 0; tx < MW; tx += tw - 40) {
+    const c = document.createElement('canvas');
+    c.width = tw * 2;
+    c.height = th * 2;
+    const g = c.getContext('2d');
+    g.scale(2, 2);
+    const at = { x: Math.max(0, Math.min(tx, MW - tw)), y: Math.max(0, Math.min(ty, MH - th)) };
+    sc.drawSceneBack(g, map, at, tw, th, t, null, () => tn.drawStreet(g, map, at, tw, t, {}), null);
+    sc.drawSceneFront(g, map, at, tw, th, t);
+    const name = `${prefix}-${String(out.length).padStart(2, '0')}.png`;
+    await fetch('/api/out?name=' + encodeURIComponent(name), { method: 'POST', body: await new Promise((r) => c.toBlob(r, 'image/png')) });
+    out.push([name, at.x, at.y]);
+  }
+  return out;
+};
+// The full sweep in one call: every tile at 2x to look at, and the tips check (with its close-up sheets) beside them.
+window.sweep = async (prefix, tipsPrefix) => ({ tiles: await window.tiles(`${prefix}/t`), tips: await window.tipProbe(tipsPrefix, { name: `${prefix}/tips` }) });
+// Close-ups of any map at given spots (the whole map drawn at 2x, no hero, no monsters), side by side, to the outbox:
+// for looking at each fix and each finding by eye. window.spots('woods', [[480, 985], [2340, 985]], 'zz-pl/oaks.png').
+window.spots = async (id, list, file, { cw = 200, ch = 130, z = 2, t = 1 } = {}) => {
+  const { MAPS } = await import('../src/data/maps.js');
+  const sc = await import('../src/render/scenery.js');
+  const tn = await import('../src/render/town.js');
+  const map = MAPS[id];
+  const W = Math.ceil(map.width ?? 640);
+  const H = Math.ceil((map.height ?? (map.groundY ?? 360) + 120) + 160);
+  const c = document.createElement('canvas');
+  c.width = W * 2;
+  c.height = H * 2;
+  const g = c.getContext('2d');
+  g.scale(2, 2);
+  sc.drawSceneBack(g, map, { x: 0, y: 0 }, W, H, t, null, () => tn.drawStreet(g, map, { x: 0, y: 0 }, W, t, {}), null);
+  sc.drawSceneFront(g, map, { x: 0, y: 0 }, W, H, t);
+  const cols = Math.min(3, list.length);
+  const o = document.createElement('canvas');
+  o.width = cols * (cw * z + 6);
+  o.height = Math.ceil(list.length / cols) * (ch * z + 6);
+  const og = o.getContext('2d');
+  list.forEach(([x, y], i) => og.drawImage(c, (x - cw / 2) * 2, (y - ch / 2) * 2, cw * 2, ch * 2, (i % cols) * (cw * z + 6), Math.floor(i / cols) * (ch * z + 6), cw * z, ch * z));
+  await fetch('/api/out?name=' + encodeURIComponent(file), { method: 'POST', body: await new Promise((r) => o.toBlob(r, 'image/png')) });
+  return file;
+};
+// A picture of where the hero stands (moved there, monsters cleared, nothing swinging), cropped, to the outbox.
+window.shot = async (x, y, name, sx = 0, sy = 0, sw = null, sh = null, wait = 30) => {
+  w.mobs.length = 0;
+  window.calm = true;
+  Object.assign(w.body, { x, y, vx: 0, vy: 0 });
+  await frames(wait);
+  const c = document.querySelector('canvas');
+  const o = document.createElement('canvas');
+  o.width = sw ?? c.width;
+  o.height = sh ?? c.height;
+  o.getContext('2d').drawImage(c, sx, sy, o.width, o.height, 0, 0, o.width, o.height);
+  const blob = await new Promise((r) => o.toBlob(r, 'image/png'));
+  await fetch('/api/out?name=' + encodeURIComponent(name), { method: 'POST', body: blob });
+  return { cam: [Math.round(cam.x), Math.round(cam.y)] };
 };
 window.tap = async (code) => { key('keydown', code); await frames(4); key('keyup', code); };
 window.hold = async (code, ms) => { key('keydown', code); await frames(Math.round(ms / (1000 / 60))); key('keyup', code); return window.pos(); };
@@ -283,7 +411,7 @@ const setKeys = (intent) => {
     const want = !!intent[k];
     const held = down.get(code);
     if (want && held == null) { key('keydown', code); down.set(code, 0); }
-    else if (want && k === 'jump' && held > 18) { key('keyup', code); down.delete(code); }
+    else if (want && k === 'jump' && held > 18 / (window.timeScale ?? 1)) { key('keyup', code); down.delete(code); }
     else if (want) down.set(code, held + 1);
     else if (!want && held != null) { key('keyup', code); down.delete(code); }
   }
@@ -308,7 +436,8 @@ window.reach = async (x, y, timeout = 30) => {
     if (f.lost) path = null;
     setKeys(f.intent ?? {});
     fightT = (fightT + 1) % 14;
-    if (fightT === 0 && w.mobs.some((m) => m.hp > 0 && Math.abs(m.x - w.body.x) < 70 && Math.abs(m.y - w.body.y) < 50)) window.tap('KeyZ');
+    // (window.calm: a plain walk-through, she never swings: the player, 2026-12-06, "record should just walk through the map not attacking")
+    if (!window.calm && fightT === 0 && w.mobs.some((m) => m.hp > 0 && Math.abs(m.x - w.body.x) < 70 && Math.abs(m.y - w.body.y) < 50)) window.tap('KeyZ');
     await tick();
   }
   setKeys({});

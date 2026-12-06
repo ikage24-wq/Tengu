@@ -21,7 +21,7 @@ const AGGRO_TIME = 6;
 const HOVER = 46;
 // A flyer never dips closer than this to the ground under it (its bob included), rises out at
 // RISE px/s when the ground climbs ahead of it, and eases home at HOME_DRIFT px/s after a chase.
-const FLY_CLEAR = 22;
+export const FLY_CLEAR = 22;
 const RISE = 140;
 const HOME_DRIFT = 24;
 const CHASE_DROP = 240;

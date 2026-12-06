@@ -55,6 +55,6 @@ test('no fight cue shakes or kicks the view', () => {
 
 test('nothing in the game slows the world, punches the camera in, or washes the whole screen in a fight', () => {
   const src = filesIn(fileURLToPath(new URL('../src', import.meta.url))).filter((f) => !/fx-sheets|library/.test(f));
-  const bad = src.filter((f) => /slowmo|zoomPunch|punchZoom|shape: 'screenflash'|kind: 'tint'/.test(readFileSync(f, 'utf8')));
+  const bad = src.filter((f) => /\bslowmo\b|zoomPunch|punchZoom|shape: 'screenflash'|kind: 'tint'/.test(readFileSync(f, 'utf8')));
   assert.deepEqual(bad, []);
 });

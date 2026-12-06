@@ -105,9 +105,17 @@ function ringPiece(r) {
     P.detail(ell(-r * 0.3, -r * 0.4, r * 0.3, r * 0.14, -0.4), rgba('#ffffff', 0.25), { clip: disc, blur: 0.8 });
   }, { out: BARK[4], lw: 2 });
 }
+// A ledge's body, `w` long and `d` deep, its top flat, its ends rounded: the curve through a few points spaced a
+// whole ledge apart overshot at the ends (a thin lip sticking out past them, lumps under it), so the ends are their own
+// closely spaced curves.
+function ledgeBody(w, d) {
+  const capR = cr([[w - 8, -1], [w - 2, 3], [w, 10], [w, d - 8], [w - 3, d - 3], [w - 10, d]], false, 4);
+  const capL = cr([[10, d], [3, d - 3], [0, d - 8], [0, 10], [2, 3], [8, -1]], false, 4);
+  return poly([[8, -1], [w / 2, -1.5], ...capR, [w / 2, d + 1.5], ...capL]);
+}
 function limbPiece(w) {
   return piece(`cd:limb${w}`, [-6, -16, w + 6, 40], (P) => {
-    const body = poly(cr([[0, 4], [w * 0.02, 0], [w * 0.5, -2], [w * 0.98, 0], [w, 6], [w, 28], [w * 0.96, 34], [w * 0.5, 36], [w * 0.04, 34], [0, 26]], true, 4));
+    const body = ledgeBody(w, 34);
     P.add(body, lin(0, 0, 0, 36, [[0, BARK[1]], [0.55, BARK[2]], [1, BARK[3]]]), true, { lw: 2 });
     for (let x = 14; x < w - 10; x += 44) P.stroke([[x, 9], [x + 24, 22]], rgba('#d8a46a', 0.28), 1.6, { clip: body });
     P.detail(poly(cr([[4, 6], [w - 4, 6], [w - 8, 12], [8, 12]], true, 2)), rgba('#ffffff', 0.1), { clip: body });

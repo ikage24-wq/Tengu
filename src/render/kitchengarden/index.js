@@ -219,7 +219,8 @@ function bedsPiece() {
       const a = 20 + t * 60;
       const b = w - 20 - t * 60;
       // the soil heaped in it
-      P.add(poly(cr([[a + 4, y0], [a + 30, y0 - 8], [(a + b) / 2, y0 - 11], [b - 30, y0 - 8], [b - 4, y0]], true, 4)), lin(0, y0 - 11, 0, y0, [[0, '#6a4428'], [1, '#3e2614']]), true, { lw: 1.2 });
+      // (its ends heaped up round, a soil-deep blunt end: closed round as one curve they came to thin points)
+      P.add(poly([...cr([[a + 4, y0 + 1], [a + 7, y0 - 5], [a + 16, y0 - 8], [a + 40, y0 - 9.5], [(a + b) / 2, y0 - 11], [b - 40, y0 - 9.5], [b - 16, y0 - 8], [b - 7, y0 - 5], [b - 4, y0 + 1]], false, 4)]), lin(0, y0 - 11, 0, y0, [[0, '#6a4428'], [1, '#3e2614']]), true, { lw: 1.2 });
       // its mushrooms in a row, toadstools here and there, a sprig of green
       const n = 10 - t;
       for (let k = 0; k < n; k++) {

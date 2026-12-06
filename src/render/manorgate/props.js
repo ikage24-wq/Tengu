@@ -122,7 +122,7 @@ export function coachPiece() {
     P.add(win, rad(x, cy - 2, 26, [[0, '#fff3cc'], [0.6, '#ffd38a'], [1, '#e8a060']]));
     for (const s of [-1, 1]) {
       const cur = poly(cr([[x + s * 20, cy - 28], [x + s * 6, cy - 26], [x + s * 10, cy - 8], [x + s * 18, cy + 8], [x + s * 21, cy - 4]], true, 4));
-      P.add(cur, rgba('#fff6fa', 0.92), true, { lw: 1, lc: '#c8a0b8', clip: win });
+      P.add(cur, rgba('#fff6fa', 0.92), true, { lw: 1, lc: '#c8a0b8', clip: win, lineClip: win });
       P.stroke([[x + s * 12, cy - 8], [x + s * 18, cy - 10]], ROSE[2], 1.6, { clip: win });
     }
     P.stroke([[x, cy - 30], [x, cy + 18]], GOLD[3], 1.4, { clip: win });

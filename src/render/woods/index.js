@@ -430,10 +430,11 @@ export function drawWoodsGround(ctx, map, cam, width, time) {
     ctx.transform(1 + 0.008 * Math.sin(u), 0, 0.01 * Math.sin(u * 0.7), 1 + 0.01 * Math.sin(u + 0.4), 0, 0);
     both(ctx, willowCrownPiece(a - W.x, b - W.x, 5));
     ctx.restore();
+    const bark = ['#e0d2c0', '#c0ae9c', '#a08e80', '#7e6c66', '#5e4e4e'];
+    // (its limbs grow out from behind the trunk: their butts hidden in it, never stuck on its bark)
+    for (const [la, lb, ly] of L.LIMBS) both(ctx, branchPiece(la, lb, ly, W.x, WILL, bark, 'limb'));
     at(ctx, willowTrunkPiece(L.GY - y, WILLOW_TRUNK), W.x, L.GY);
     drawWillowFace(ctx, time);
-    const bark = ['#e0d2c0', '#c0ae9c', '#a08e80', '#7e6c66', '#5e4e4e'];
-    for (const [la, lb, ly] of L.LIMBS) both(ctx, branchPiece(la, lb, ly, W.x, WILL, bark, 'limb'));
     both(ctx, branchPiece(a, b, y, W.x, WILL, bark, 'wtop'));
     for (const hg of HANGS) {
       const sw = Math.sin(time * 0.9 + hg.ph) * 0.05 + st.shake * 0.012 * Math.cos(hg.ph);

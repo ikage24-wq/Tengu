@@ -16,8 +16,8 @@ export default {
   tags: ["trees", "widecherry", "cherry hills", "blossom", "shade"],
   shapes: [
     { id: "s1", name: "Trunk", type: "path", pts: [[-11.8, 0], [-5.1, -5.7], [-4, -26.4], [-3, -58.7], [3.6, -58.7], [4.2, -26.4], [5.1, -4.9], [12.2, 0]], sharp: [0, 7], ramp: "cherry_hills_cherry_bark", tone: 1.1, shade: 0.7, rim: 0.4, texture: "grain", seed: 73 },
-    { id: "s2", name: "Root", type: "path", pts: [[-5.4, -6.4], [-8.6, -4.6], [-11.7, -2.2], [-14.3, 0.4], [-16.5, 3.3], [-16, 3.8], [-13.2, 1.8], [-10.1, 0.2], [-6.9, -1], [-3.6, -1.7]], sharp: [4], ramp: "cherry_hills_cherry_bark", tone: 1.25, shade: 0.6, rim: 0.3 },
-    { id: "s3", name: "Root", type: "path", pts: [[3.6, -1.7], [6.2, -1.3], [8.6, -0.5], [11, 0.6], [13.3, 2.1], [13.8, 1.6], [12.2, -0.8], [10.2, -2.9], [7.9, -4.9], [5.4, -6.4]], sharp: [4], ramp: "cherry_hills_cherry_bark", tone: 1.25, shade: 0.6, rim: 0.3 },
+    { id: "s2", name: "Root", type: "path", pts: [[-5.4, -6.4], [-8.6, -4.6], [-11.7, -2.2], [-14.3, 0.4], [-16.5, 0.4], [-16, 0.4], [-13.2, 0.4], [-10.1, 0.2], [-6.9, -1], [-3.6, -1.7]], sharp: [4], ramp: "cherry_hills_cherry_bark", tone: 1.25, shade: 0.6, rim: 0.3 },
+    { id: "s3", name: "Root", type: "path", pts: [[3.6, -1.7], [6.2, -1.3], [8.6, -0.5], [11, 0.4], [13.3, 0.4], [13.8, 0.4], [12.2, -0.8], [10.2, -2.9], [7.9, -4.9], [5.4, -6.4]], sharp: [4], ramp: "cherry_hills_cherry_bark", tone: 1.25, shade: 0.6, rim: 0.3 },
     { id: "s4", name: "Branch", type: "path", pts: [[0.7, -54.1], [-2.7, -58.1], [-5.9, -62.3], [-8.8, -66.6], [-11.5, -71.1], [-13.1, -70.3], [-10.9, -65.4], [-8.3, -60.7], [-5.6, -56.1], [-2.6, -51.6]], ramp: "cherry_hills_cherry_bark", tone: 1.2, shade: 0.6, rim: 0.3, texture: "grain", seed: 54 },
     { id: "s5", name: "Branch", type: "path", pts: [[3.2, -51.7], [5.4, -55.6], [7.4, -59.7], [9.2, -63.8], [10.7, -68], [9.1, -68.8], [7, -64.9], [4.8, -61.1], [2.4, -57.5], [-0.2, -53.9]], ramp: "cherry_hills_cherry_bark", tone: 1.2, shade: 0.6, rim: 0.3, texture: "grain", seed: 81 },
     { id: "s6", name: "Bark band", type: "line", pts: [[-4.4, -10.6], [4.1, -11.2]], ramp: "cherry_hills_cherry_bark", tone: 0.4, w: 1, alpha: 0.7, clip: "s1" },
@@ -47,7 +47,7 @@ export default {
     { id: "s30", name: "Fallen petal", type: "path", pts: [[26.5, -0.1], [27.2, -0.6], [28.1, -0.9], [29.1, -0.7], [29.9, -0.2], [29.1, 0.6], [28.1, 0.8], [27.2, 0.5]], sharp: [0, 4], ramp: "cherry_hills_cherry_pale", tone: 0.5, shade: 0.4, rim: 0.4, cast: 0.25 },
     { id: "s31", name: "Fallen petal", type: "path", pts: [[-21.2, 0.1], [-20.5, -0.4], [-19.6, -0.7], [-18.6, -0.4], [-17.8, 0.1], [-18.6, 0.8], [-19.6, 1], [-20.5, 0.7]], sharp: [0, 4], ramp: "cherry_hills_cherry_pale", tone: 0.5, shade: 0.4, rim: 0.4, cast: 0.25 },
     { id: "s32", name: "Fallen petal", type: "path", pts: [[10.6, -0.3], [10.9, -1], [11.6, -1.4], [12.7, -1.3], [13.8, -1], [13.5, -0.2], [12.7, 0.2], [11.7, 0.1]], sharp: [0, 4], ramp: "cherry_hills_cherry_pale", tone: 0.5, shade: 0.4, rim: 0.4, cast: 0.25 },
-    { id: "s33", name: "Grass", type: "path", pts: [[-11.9, 0], [-19.4, -6.5], [-8.9, -2], [-13.2, -8.4], [-5.9, -2.3], [-8.1, -10.2], [-2.8, -2.9], [-2.2, -10.8], [0.2, -2.9], [3.5, -10.8], [3.2, -2.4], [10.3, -8.3], [6.3, -1.1], [16.2, -6.5], [9.3, 0]], sharp: [0, 1, 3, 5, 7, 9, 11, 13, 14], ramp: "cherry_hills_cherry_grass", tone: 0.8, shade: 0.55, rim: 0.4, cast: 0.25 },
+    { id: "s33", name: "Grass", type: "path", pts: [[-17.5, 0.5], [-18, 0], [-16, -3.6], [-12.6, -3.4], [-10.4, -6.2], [-6.6, -6.8], [-4.2, -4.6], [-1, -7.2], [2.8, -6.8], [5, -4.4], [8, -6], [11.6, -5.2], [14.4, -3], [16.4, 0], [16, 0.5]], sharp: [0, 14], ramp: "cherry_hills_cherry_grass", tone: 0.8, shade: 0.55, rim: 0.4, cast: 0.25 },
   ],
   from: { theme: "cherry_hills", id: "widecherry_5" },
 };

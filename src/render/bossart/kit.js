@@ -373,6 +373,23 @@ export function piece(key, box, build, { out = '#3a2d4f', lw = 2.1, fade = null 
   }
   return pc;
 }
+// Every cached piece whose key starts with `prefix` (the crop probe: tools/field-stage.html cropProbe).
+export const piecesOf = (prefix) => [...PIECES.values()].filter((pc) => pc.key.startsWith(prefix));
+// Every cached piece and how often it's been drawn (`drawn`): the studio's tips check takes the ones a map's drawing
+// used (core/tips.js).
+export const allPieces = () => [...PIECES.values()];
+// While `on`, every piece drawn is noted with where it went (its transform), in drawing order: the studio's tips check
+// looks at what's left showing of each one under the ones drawn after it (core/tips.js). Off in play.
+export const PIECE_LOG = { on: false, list: [] };
+// A piece's painting at a level of detail (for the tips check).
+export function pieceArt(pc, k) {
+  let L = pc.lods.get(k);
+  if (!L) {
+    L = render(pc, k);
+    pc.lods.set(k, L);
+  }
+  return L;
+}
 // Forgets every cached piece whose key starts with `prefix`, so it's painted again (Tengu Studio's art editor,
 // after an edit; never in play).
 export function forgetPieces(prefix) {
@@ -406,9 +423,137 @@ function render(pc, k) {
   };
   return { line: mk('line'), fill: mk('fill'), flash: null, x: x0 - pad, y: y0 - pad, w: W / k, h: H / k };
 }
+// ---------- planted on their own ----------
+// The player, 2026-12-06: "stuff just seems placed there like this with its down outline looks out of place", then
+// "save this checks so it never happens again" and "do it for all the reworked maps and dungeons". While a map that
+// plants (`GROUND`, set by scenery.js for the reworked maps) is drawn, every piece whose own bottom lands on a floor is
+// drawn planted: its sides carried on straight (or on their own slope) from where its bottom starts to round off, down
+// to just under the floor line, and cut there, so no bottom outline ever shows: it stands in its floor, never on it like
+// a cut-out set down. Things a painter plants itself (drawPieceRows) and pieces marked `pc.plant = false` are left be.
+export const GROUND = { on: false, inv: null, floors: [] };
+const PLANT_BAND = [-2.5, 5]; // a piece's bottom this far above .. below a floor's line (units): it stands on it
+const PLANT_WIDE = 6; // a bottom at least this wide (units): a thin stem's or a rope's end is left as it is
+export const PLANT_SKIP = /:(far|mid|near|back|peek)\b/; // far views and views through doorways (a 'farmgate' is no far view)
+// `view`: the world-to-canvas transform the map's things are drawn under (the canvas's own, then -camera)
+export function setGround(view, floors) {
+  GROUND.on = Boolean(view && floors?.length);
+  GROUND.inv = view ? view.inverse() : null;
+  GROUND.floors = floors ?? [];
+}
+export function clearGround() {
+  GROUND.on = false;
+}
+// The piece's bottom in its own units, from its outline art: { y, x0, x1 } (null if none)
+export function artBottom(L) {
+  if (L.bottom !== undefined) return L.bottom;
+  L.bottom = null;
+  const c = L.line;
+  if (!c || !c.width || !c.height) return null;
+  const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
+  const W = c.width;
+  const ext = new Array(c.height);
+  let low = -1;
+  for (let y = c.height - 1; y >= 0; y--) {
+    let l = -1;
+    let r = -1;
+    for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 60) { if (l < 0) l = x; r = x; }
+    ext[y] = l < 0 ? null : [l, r];
+    if (l >= 0 && low < 0) low = y;
+  }
+  if (low < 0) return null;
+  const k = c.height / L.h;
+  // its foot: every column whose lowest ink is within 2 units of the very bottom (a rounded bottom's last row is
+  // only a few pixels; the foot is the whole curve resting there - as the tips check's 'sits' measures it)
+  let x0 = W;
+  let x1 = -1;
+  for (let x = 0; x < W; x++) {
+    for (let y = c.height - 1; y >= low - 2 * k; y--) if (d[(y * W + x) * 4 + 3] > 60) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); break; }
+  }
+  L.ext = ext;
+  L.low = low;
+  L.bottom = { y: L.y + (low + 1) / k, x0: L.x + x0 / k, x1: L.x + (x1 + 1) / k };
+  return L.bottom;
+}
+// Where a piece drawn under `T` stands on a floor: the cut (its own units), or null
+export function plantCut(pc, L, T) {
+  if (!GROUND.on || pc.plant === false || PLANT_SKIP.test(pc.key)) return null;
+  const M = GROUND.inv.multiply(T);
+  if (Math.abs(M.b) > 0.25 || M.d <= 0 || Math.abs(M.c) > 0.25) return null;
+  const b = artBottom(L);
+  if (!b || (b.x1 - b.x0) * Math.abs(M.a) < PLANT_WIDE) return null;
+  const lx = (b.x0 + b.x1) / 2;
+  const x = M.a * lx + M.c * b.y + M.e;
+  const y = M.b * lx + M.d * b.y + M.f;
+  for (const f of GROUND.floors) {
+    if (x < f.x1 || x > f.x2) continue;
+    const fy = f.yAt(x);
+    if (y - fy < PLANT_BAND[0] || y - fy > PLANT_BAND[1]) continue;
+    // (the cut in its own units: one unit under the floor's line)
+    return (fy + 1 - M.f - M.b * lx) / M.d;
+  }
+  return null;
+}
+// The piece's art carried down to `cut` and cut there: from the row where its sides stop running as they do above
+// (where its bottom starts to round off) each row below is that row again, its sides carried on along their slope.
+function plantedArt(L, cut) {
+  const key = Math.round(cut * 2) / 2;
+  L.planted ??= new Map();
+  let P = L.planted.get(key);
+  if (P) return P;
+  artBottom(L);
+  const src = L.line;
+  const k = src.height / L.h;
+  const cutRow = Math.round((key - L.y) * k);
+  const H = Math.max(src.height, cutRow + 1);
+  const ext = L.ext;
+  const low = L.low;
+  // the sides' slope a little above the bottom (rows `low - 24 units` .. `low - 10 units`), then the lowest row that
+  // still follows it: below that row the bottom rounds off
+  const a0 = Math.max(0, Math.round(low - 24 * k));
+  const a1 = Math.max(a0, Math.round(low - 10 * k));
+  let yc = low;
+  let sl = 0;
+  let sr = 0;
+  if (ext[a0] && ext[a1] && a1 > a0) {
+    sl = Math.max(-1.5, Math.min(1.5, (ext[a1][0] - ext[a0][0]) / (a1 - a0)));
+    sr = Math.max(-1.5, Math.min(1.5, (ext[a1][1] - ext[a0][1]) / (a1 - a0)));
+    yc = a1;
+    for (let y = a1; y <= low; y++) {
+      const e = ext[y];
+      if (!e) break;
+      const l = ext[a1][0] + sl * (y - a1);
+      const r = ext[a1][1] + sr * (y - a1);
+      if (e[0] <= l + 1.2 * k && e[1] >= r - 1.2 * k) yc = y;
+      else break;
+    }
+  }
+  yc = Math.min(yc, cutRow);
+  const mk = (c) => {
+    const o = canvasOf(c.width, H);
+    if (!o) return null;
+    const g = o.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    // everything above the carried row as it is
+    g.drawImage(c, 0, 0, c.width, yc + 1, 0, 0, c.width, yc + 1);
+    const e = ext[yc];
+    if (e) for (let y = yc + 1; y <= cutRow; y++) {
+      const l = e[0] + sl * (y - yc);
+      const r = e[1] + sr * (y - yc);
+      const s = (r - l + 1) / (e[1] - e[0] + 1);
+      if (!(s > 0.05)) continue;
+      g.drawImage(c, 0, yc, c.width, 1, l - e[0] * s, y, c.width * s, 1);
+    }
+    return o;
+  };
+  P = { line: mk(L.line), fill: mk(L.fill), x: L.x, y: L.y, w: L.w, h: H / k, cut: key };
+  L.planted.set(key, P);
+  return P;
+}
+
 // Draws a piece in the rig's pass (`mode` 'line' or 'fill'), sharp enough for the screen; `flash`
-// (0..1) whitens it as a hit does.
+// (0..1) whitens it as a hit does. (On a map that plants, a piece standing on a floor is drawn planted.)
 export function drawPiece(ctx, pc, mode, flash = 0) {
+  pc.drawn = (pc.drawn ?? 0) + 1;
   const T = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
   const s = T && Number.isFinite(T.a) ? Math.hypot(T.a, T.b) : 3;
   const k = LODS.find((v) => v >= s * 0.92) ?? LODS[LODS.length - 1];
@@ -416,6 +561,21 @@ export function drawPiece(ctx, pc, mode, flash = 0) {
   if (!L) {
     L = render(pc, k);
     pc.lods.set(k, L);
+  }
+  const cut = T && GROUND.on ? plantCut(pc, L, T) : null;
+  if (PIECE_LOG.on && mode !== 'line' && T) PIECE_LOG.list.push({ pc, m: T, a: ctx.globalAlpha, ...(cut != null ? { rows: [-1e5, cut], planted: true } : {}) });
+  if (cut != null) {
+    const P = plantedArt(L, cut);
+    const c = mode === 'line' ? P.line : P.fill;
+    if (c) ctx.drawImage(c, P.x, P.y, P.w, P.h);
+    if (mode === 'fill' && flash > 0.01 && P.fill) {
+      ctx.save();
+      ctx.globalAlpha *= flash;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(P.fill, P.x, P.y, P.w, P.h);
+      ctx.restore();
+    }
+    return;
   }
   const c = mode === 'line' ? L.line : L.fill;
   if (!c) return;
@@ -441,8 +601,16 @@ export function drawPiece(ctx, pc, mode, flash = 0) {
 }
 // Draws only the rows y0..y1 (in the piece's own units) of a piece, as drawPiece would draw them: a slice of
 // its picture, no clipping (for bending a piece along its joints: bossart/parts.js bendPiece).
+// Planted: a prop drawn (outline, then fill) only down to `plant` units under its own floor line (its y = 0), so its
+// feet go into the ground instead of sitting on top of it; the check (tools/studio/core/tips.js) sees the same cut.
+export function drawPlanted(ctx, pc, plant = 1) {
+  drawPieceRows(ctx, pc, 'line', 0, -1e5, plant);
+  drawPieceRows(ctx, pc, 'fill', 0, -1e5, plant);
+}
 export function drawPieceRows(ctx, pc, mode, flash, y0, y1) {
+  pc.drawn = (pc.drawn ?? 0) + 1;
   const T = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
+  if (PIECE_LOG.on && mode !== 'line' && T) PIECE_LOG.list.push({ pc, m: T, a: ctx.globalAlpha, rows: [y0, y1] });
   const s = T && Number.isFinite(T.a) ? Math.hypot(T.a, T.b) : 3;
   const k = LODS.find((v) => v >= s * 0.92) ?? LODS[LODS.length - 1];
   let L = pc.lods.get(k);

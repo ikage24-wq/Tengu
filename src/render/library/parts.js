@@ -144,7 +144,7 @@ export function windowPiece() {
     P.add(ell(36, -40, 26, 26), rad(30, -46, 30, [[0, '#fffcf0'], [1, '#f2e2c8']]), false, { clip: glass });
     for (let k = 0; k < 8; k++) star4(P, -60 + k * 17, -60 + ((k * 37) % 50), 2.6, rgba('#ffffff', 0.85), 0, { clip: glass });
     // the tracery: a rose of petals round a centre, spokes
-    const tr = (pts, w) => P.add(poly(ribbon(cr(pts, false, 4), () => w, { caps: true })), lin(0, -r, 0, r, [[0, WALNUT[1]], [1, WALNUT[3]]]), true, { lw: 1.2, clip: glass });
+    const tr = (pts, w) => P.add(poly(ribbon(cr(pts, false, 4), () => w, { caps: true })), lin(0, -r, 0, r, [[0, WALNUT[1]], [1, WALNUT[3]]]), true, { lw: 1.2, clip: glass, lineClip: glass });
     for (let k = 0; k < 12; k++) {
       const a = (k / 12) * TAU;
       tr([[Math.cos(a) * 30, Math.sin(a) * 30], [Math.cos(a) * r, Math.sin(a) * r]], 5);
@@ -216,7 +216,7 @@ export function globePiece() {
     P.add(rect(-3, -46, 6, 14), BRASS[2], true, { lw: 1 });
     const g = ell(0, -66, 22, 22);
     P.add(g, rad(-7, -73, 26, [[0, '#a8d8f0'], [0.6, '#4a8ac0'], [1, '#2a4a80']]), true, { lw: 1.6 });
-    for (const [x, y, rx, ry, a] of [[-6, -72, 8, 10, 0.4], [10, -58, 7, 5, -0.3], [4, -78, 5, 3, 0]]) P.add(ell(x, y, rx, ry, a), '#8ac07a', true, { lw: 0.8, lc: '#3a6a3a', clip: g });
+    for (const [x, y, rx, ry, a] of [[-6, -72, 8, 10, 0.4], [10, -58, 7, 5, -0.3], [4, -78, 5, 3, 0]]) P.add(ell(x, y, rx, ry, a), '#8ac07a', true, { lw: 0.8, lc: '#3a6a3a', clip: g, lineClip: g });
     P.add(poly(ribbon(cr([[-24, -66], [-18, -84], [0, -90], [18, -84], [24, -66]], false, 6), () => 3.4, {})), lin(0, -90, 0, -66, [[0, BRASS[0]], [1, BRASS[3]]]), true, { lw: 1 });
   }, { out: OUT, lw: 1.6 });
 }

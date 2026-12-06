@@ -15,6 +15,7 @@ import { itemBounds, roomLights, roomLightHoles } from '../../../src/render/room
 import { VW, VH, BAR_ROOM } from './game.js';
 import { LAYOUT_CHECKS } from './layoutchecks.js';
 import { PAINTED_LAYOUTS, crowdingOf } from './crowding.js';
+import { logMap, placedTips, sitsOn, tipWords } from './tips.js';
 import { createSpawner } from '../../../src/world/mobs.js';
 import { MOBS } from '../../../src/data/mobs.js';
 
@@ -356,6 +357,19 @@ export const CHECKS = [
       }
       if (!out.length) out.push({ sev: 'info', msg: 'Every gathering spot is in its place.' });
       return out;
+    },
+  },
+  {
+    // (the player 2026-12-06, about the Glade's boughs crossing on the trunk top and the stage's foot lying over the
+    // pit's bank stone: "make a check for this, so it pops out like this")
+    id: 'tips',
+    name: 'No thin points, crossings, stuck-on, half-buried or set-down props',
+    kind: 'pixel',
+    rule: 'Every painted shape as placed on the map: no thin point or sliver, nothing crossing into a pinch, no prop stuck onto another instead of grown out of it, none half buried, none set down on its floor with its bottom outline showing instead of planted in it (tools/studio/core/tips.js; the report saves a sheet of close-ups).',
+    run({ map, S }) {
+      const { log, W, H } = logMap(map, S.t, {});
+      const found = [...sitsOn(log, map, { max: 24 }), ...placedTips(log, W, H, { max: 24 })];
+      return found.length ? found.map((f) => ({ sev: 'bad', msg: `${tipWords(f)}: ${f.key} at ${f.x}, ${f.y}.`, at: { x: f.x - 14, y: f.y - 14, w: 28, h: 28 }, tip: f })) : [{ sev: 'info', msg: 'No thin points, crossings, stuck-on or half-buried props.' }];
     },
   },
   {

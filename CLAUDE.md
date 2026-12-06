@@ -153,6 +153,32 @@ file serves that.
      habits test passing; the studio used, not only one-off pages (`status.mjs` first, the runner's `check <map>`, a
      Before & after against the old map, `review.mjs add` when done); the speed check clean; a real walk end to end
      with real keys, every door used. Only then is it shown, with pictures.
+  7. *Placed by the lock, merged, planted, checked for points* (the player 2026-12-06, after the Glade's royal-box
+     boughs crossed in an X on the trunk's top and the stage's foot lay as a thin flat point over the pit's bank
+     stone: "make a check for this, so it pops out like this"; "I also mean props that looks unmerged and out of
+     place"; "build a merge and auto lock and a lot a lot of placement fixes so it doesnt happen again"). Props
+     stand where the auto lock (`render/lock.js` `lockAll`) puts them: wholly on their floor, clear of doorways,
+     climbs' feet, posts, roots, water banks, gathering spots and each other; the map's own data is kept where the
+     lock would leave it (tests/lock.test.js). Parts that join are one piece, so they share one outline (a bough
+     grows out of its trunk; never a rod laid across it). *Everything standing on a floor is planted*: its body
+     runs on below the floor line and the painter cuts it there (kit.js `drawPieceRows`/`drawPlanted`, the Glade's
+     `plant()`), so its bottom outline never shows (the player 2026-12-06 on the box office's rounded bottom on the
+     grass: "stuff just seems placed there like this with its down outline looks out of place"); grass is tucked
+     round the foot of whatever stands in turf, and a floor's edge rail never rises above the floor line. On every
+     reworked map the kit also plants on its own (scenery.js `grounded()`, kit.js `GROUND`: a piece with a solid
+     foot on a floor is carried down and cut; `pc.plant = false` opts one out; a new reworked map joins the list in
+     scenery.js `PLANTS`, tests/planted.test.js). Every end is a blunt round nose, never a thin point. Two ways
+     points sneak in: `cr()` through points spaced very unevenly overshoots at the short end (a lip, a toe swinging
+     out, a lozenge tip): give round ends their own closely spaced curve and keep the long edges straight, or add
+     points along the long edge; and an outlined part clipped to another (`clip:`) keeps its outline outside unless
+     it also has `lineClip:`. Signs grow to fit their words (lettering.js letterSign). The tips
+     check proves it: the studio check's "No thin points, crossings, stuck-on, half-buried or set-down props" (its
+     report saves a sheet of 4x close-ups), or `tipProbe('<prefix>')` in the field stage, run a few times and in
+     every mood, comes back empty (or every finding left is looked at and judged fine: ladder rungs, rails, roof
+     eaves and rope ends read as points to it). The check is not enough on its own: before any film or picture,
+     render the whole map as 2x tiles with no hero in the way and look at every tile yourself (the player found
+     bugs 1 s into a film the check had passed); `window.spots(map, [[x, y], ...], file)` in the field stage puts
+     close-ups of any spots side by side for checking each fix.
 - **The newest word wins, the same day, and the rules keep improving** (the player, 2026-12-01: "rules
   are malleable, some are old some are bad, some were saved for no reason so its better if they
   improve overtime"). When the player changes their mind, the old rule text is updated or retired

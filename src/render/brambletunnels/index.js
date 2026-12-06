@@ -182,9 +182,17 @@ function leafPiece() {
     P.stroke([[0, 0], [0, -20]], rgba('#2e6a3a', 0.8), 1);
   }, { out: '#2e5a2e', lw: 1 });
 }
+// A ledge's body, `w` long and `d` deep, its top flat, its ends rounded: the curve through a few points spaced a
+// whole ledge apart overshot at the ends (a thin lip sticking out past them, lumps under it), so the ends are their own
+// closely spaced curves.
+function ledgeBody(w, d) {
+  const capR = cr([[w - 8, -1], [w - 2, 3], [w, 10], [w, d - 8], [w - 3, d - 3], [w - 10, d]], false, 4);
+  const capL = cr([[10, d], [3, d - 3], [0, d - 8], [0, 10], [2, 3], [8, -1]], false, 4);
+  return poly([[8, -1], [w / 2, -1.5], ...capR, [w / 2, d + 1.5], ...capL]);
+}
 function rootLedgePiece(w) {
   return piece(`bt:root${w}`, [-6, -14, w + 6, 34], (P) => {
-    const body = poly(cr([[0, 4], [w * 0.02, 0], [w * 0.5, -1], [w * 0.98, 0], [w, 6], [w, 22], [w * 0.96, 28], [w * 0.5, 30], [w * 0.04, 28], [0, 20]], true, 4));
+    const body = ledgeBody(w, 28);
     P.add(body, lin(0, 0, 0, 30, [[0, BARK[1]], [0.55, BARK[2]], [1, BARK[3]]]), true, { lw: 2 });
     for (let x = 16; x < w - 10; x += 52) P.stroke([[x, 8], [x + 26, 20]], rgba('#d8a46a', 0.26), 1.5, { clip: body });
     P.add(mossTop(3, w - 3, 3, 3.5, w), lin(0, -5, 0, 7, [[0, MOSS[0]], [1, MOSS[2]]]), true, { lw: 1, lc: MOSS[3] });
