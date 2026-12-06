@@ -149,6 +149,8 @@ export class Painter {
     this.items = [];
     this.out = out;
     this.lw = lw;
+    // (outline widths are multiplied by this: a piece drawn at a `scale` keeps its outline weight)
+    this.lk = 1;
   }
   add(path, fill, line = true, o = {}) {
     this.items.push({ path, fill, line, ...o });
@@ -183,7 +185,7 @@ export class Painter {
         if (!it.line) continue;
         ctx.save();
         if (it.lineClip) ctx.clip(it.lineClip);
-        ctx.lineWidth = it.lw ?? this.lw;
+        ctx.lineWidth = (it.lw ?? this.lw) * this.lk;
         ctx.strokeStyle = it.lc ?? this.out;
         ctx.stroke(it.path);
         ctx.restore();
@@ -365,10 +367,12 @@ let canvasOf = (w, h) => {
   return null;
 };
 // (`fade`: [y0, y1, a], the piece fading out from y0 to y1 by `a`, outline and all: a ghost's see-through tips)
-export function piece(key, box, build, { out = '#3a2d4f', lw = 2.1, fade = null } = {}) {
+// (`scale`: the piece drawn that much smaller or bigger than it is built, its outlines kept at their own weight; its
+// box, and everything measured off its art, is in the drawn size)
+export function piece(key, box, build, { out = '#3a2d4f', lw = 2.1, fade = null, scale = 1 } = {}) {
   let pc = PIECES.get(key);
   if (!pc) {
-    pc = { key, box, build, out, lw, fade, P: null, lods: new Map() };
+    pc = { key, box: scale === 1 ? box : box.map((v) => v * scale), build, out, lw, fade, scale, P: null, lods: new Map() };
     PIECES.set(key, pc);
   }
   return pc;
@@ -398,9 +402,11 @@ export function forgetPieces(prefix) {
 function render(pc, k) {
   if (!pc.P) {
     pc.P = new Painter({ out: pc.out, lw: pc.lw });
+    pc.P.lk = 1 / (pc.scale ?? 1);
     pc.build(pc.P);
   }
   const [x0, y0, x1, y1] = pc.box;
+  const s = pc.scale ?? 1;
   const pad = pc.lw + 2;
   const W = Math.max(2, Math.ceil((x1 - x0 + pad * 2) * k));
   const H = Math.max(2, Math.ceil((y1 - y0 + pad * 2) * k));
@@ -408,8 +414,8 @@ function render(pc, k) {
     const c = canvasOf(W, H);
     if (!c) return null;
     const g = c.getContext('2d');
-    g.setTransform(k, 0, 0, k, (pad - x0) * k, (pad - y0) * k);
-    pc.P.paint(g, k, which);
+    g.setTransform(k * s, 0, 0, k * s, (pad - x0) * k, (pad - y0) * k);
+    pc.P.paint(g, k * s, which);
     if (pc.fade) {
       const [f0, f1, fa] = pc.fade;
       const gr = g.createLinearGradient(0, f0, 0, f1);

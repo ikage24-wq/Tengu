@@ -17,9 +17,15 @@ import * as CLOVER from '../../../src/render/cloverhills/layout.js';
 import * as HARBOR from '../../../src/render/harbor/layout.js';
 import * as WOODS from '../../../src/render/woods/layout.js';
 import * as GLADE from '../../../src/render/glade/layout.js';
+import * as CANYON from '../../../src/render/windycanyon/layout.js';
+import * as CRAG from '../../../src/render/embercrag/layout.js';
+import * as RIDGE from '../../../src/render/moonlitridge/layout.js';
+import * as GROVE from '../../../src/render/moonleafgrove/layout.js';
+import * as RUINS from '../../../src/render/twilightruins/layout.js';
+import * as SHRINEPATH from '../../../src/render/shrinepath/layout.js';
 
 // A painted town's own layout (data only): its buildings' widths, signs, doors and small props (render/<town>/layout.js).
-export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER, harbor: HARBOR, woods: WOODS, glade: GLADE };
+export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER, harbor: HARBOR, woods: WOODS, glade: GLADE, windycanyon: CANYON, embercrag: CRAG, moonlitridge: RIDGE, moonleafgrove: GROVE, twilightruins: RUINS, shrinepath: SHRINEPATH };
 // How far apart two painted things stand at least (px), so no two press into each other (the stove into the fountain).
 const ROOM_GAP = 6;
 

@@ -371,7 +371,8 @@ function go(world, L, P, kind, o, settle) {
       break;
     }
     case 'lamps':
-      act.route = (world.map.lamps ?? []).map((l) => l.x).sort((a, b) => Math.abs(a - P.x) - Math.abs(b - P.x));
+      // (a lamp that's a fire burning day and night, `fire`, a hearth or a forge's mouth, has nothing to light: skipped)
+      act.route = (world.map.lamps ?? []).filter((l) => !l.fire).map((l) => l.x).sort((a, b) => Math.abs(a - P.x) - Math.abs(b - P.x));
       x = act.route.shift() ?? P.x;
       act.pose = 'reach';
       act.prop = 'pole';

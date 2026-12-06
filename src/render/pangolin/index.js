@@ -140,11 +140,12 @@ const FACES = {
   shut: { e: 'shut', b: [0, 0], m: 'calm' },
   dizzy: { e: 'dizzy', b: [1, -1.2], m: 'wobble' },
   hah: { e: 'open', g: [0.8, 0.8], b: [0, 0], m: 'o' },
+  blow: { e: 'squeeze', b: [-0.8, 0.6], m: 'o' },
   talkA: { e: 'open', g: [0.6, 0.3], b: [0, 0], m: 'talkA' },
   talkE: { e: 'open', g: [0.6, 0.3], b: [0, 0], m: 'talkE' },
   talkO: { e: 'open', g: [0.6, 0.3], b: [0, 0], m: 'o' },
 };
-const SHUTS = new Set(['happy', 'sheepish', 'sniff', 'shout', 'hurt', 'yawn', 'sleep', 'shut', 'dizzy']);
+const SHUTS = new Set(['happy', 'sheepish', 'sniff', 'shout', 'hurt', 'yawn', 'sleep', 'shut', 'dizzy', 'blow']);
 
 // One eye (head units): x, y its middle; o +1 the near eye, -1 the far.
 function eye(ctx, a, x, y, o, f) {
@@ -752,8 +753,10 @@ function moonstone(ctx, a, x, y, r, al) {
 }
 
 // ---------- His act and fight ----------
-const PIECES = { salute: 7.2, dig: 8.2, nap: 8.6, polish: 7.0 };
+const PIECES = { salute: 7.2, dig: 8.2, nap: 8.6, polish: 7.0, bugle: 8.6 };
 const ORDER = ['salute', 'dig', 'nap', 'polish'];
+// (the bugle call is only the watchtower bugler's: a sentry given his own `acts` list, render/twilightruins)
+const BUGLE_ARM = { shN: -104, elN: -58, hwN: -14 };
 const POOL = ['bash', 'dig', 'tail'];
 const VOWELS = ['talkA', 'talkE', 'talkO', 'talkE', 'calm'];
 
@@ -763,7 +766,7 @@ function pose(m, a, out, c) {
   const now = a.now ?? t;
   const dt = clamp(a.dt ?? 0, 0, 0.05);
   const ease = (rate) => 1 - Math.exp(-dt * rate);
-  const q = { face: null, tail0: 0, tail1: 0, tail2: 0, slip: 0, clank: 0, helmOff: 0, shine: 0, sniff: false, curl: 0, stone: 0, dig: -1, fog: -1, sweat: -1, zz: 0, sparkle: -1, bash: -1, fling: -1, sweep: -1, gather: 0, spin: false };
+  const q = { face: null, tail0: 0, tail1: 0, tail2: 0, slip: 0, clank: 0, helmOff: 0, shine: 0, sniff: false, curl: 0, stone: 0, dig: -1, fog: -1, sweat: -1, zz: 0, sparkle: -1, bash: -1, fling: -1, sweep: -1, gather: 0, spin: false, bugle: 0, bugleUp: 0, buglePeer: 0, blow: -1, puff: -1 };
   a.pg = q;
   const go = (p, k) => {
     if (k > 0.001) for (const [ch, val] of Object.entries(p)) out[ch] = (out[ch] ?? 0) + (val - (out[ch] ?? 0)) * k;
@@ -827,12 +830,13 @@ function pose(m, a, out, c) {
   if (PC && !PC.name && now >= PC.until) PC = null;
   if (!PC && calmGoal) {
     const left = typeof m.restUntil === 'number' ? m.restUntil - now : Infinity;
-    st.pgOrd ??= (m.uid ?? 0) % ORDER.length;
-    for (let i = 0; i < ORDER.length; i++) {
-      const nm = ORDER[(st.pgOrd + i) % ORDER.length];
+    const order = m.acts ?? ORDER;
+    st.pgOrd ??= (m.uid ?? 0) % order.length;
+    for (let i = 0; i < order.length; i++) {
+      const nm = order[(st.pgOrd + i) % order.length];
       if (PIECES[nm] + 0.4 <= left) {
         PC = { name: nm, t0: now + 0.2 };
-        st.pgOrd = (st.pgOrd + i + 1) % ORDER.length;
+        st.pgOrd = (st.pgOrd + i + 1) % order.length;
         break;
       }
     }
@@ -928,6 +932,42 @@ function pose(m, a, out, c) {
     const on = win(pu, 5.1, 5.4, 6.0, 6.4);
     go({ shN: -140, elN: -56, hwN: -20, tilt: 20, head: 30, neckR: 6 }, on * k);
     say('happy', win(pu, 6.1, 6.2, 6.8, 7.0) * k);
+  }
+
+  if (k > 0.001 && piece === 'bugle') {
+    // the evening call: at attention, chest out
+    const att = win(pu, 0, 0.4, 7.9, 8.5);
+    go({ tilt: -3, chest: -5, head: -3, shF: 6, elF: -12, hwF: 0 }, att * k);
+    say('proud', win(pu, 0.1, 0.3, 0.6, 0.8) * k);
+    // the bugle out from under his scales and up to his snout
+    q.bugle = sstep((pu - 0.35) / 0.35) * (1 - sstep((pu - 6.8) / 0.35)) * k;
+    const up = win(pu, 0.45, 0.95, 4.5, 4.9);
+    go({ ...BUGLE_ARM, head: -8, tilt: -6 }, up * k);
+    q.bugleUp = up;
+    // a big breath: chest swelling, a little rise on his toes, eyes wide
+    const br = win(pu, 0.95, 1.2, 1.35, 1.55);
+    add({ chest: -5 * br, lift: 0.015 * br }, k);
+    say('gasp', br * k);
+    // three proud notes, his head bobbing with each; the fourth cracks
+    if (pu > 1.5 && pu < 5.2) q.blow = pu - 1.5;
+    const toot = pu > 1.5 && pu < 3.9 ? Math.sin(((pu - 1.5) / 0.8) * Math.PI) ** 2 : 0;
+    add({ head: -3 * toot, chest: -2 * toot }, k);
+    say('blow', win(pu, 1.5, 1.6, 3.8, 3.9) * k);
+    say('surprised', win(pu, 3.9, 4.0, 4.6, 4.7) * k);
+    add({ hop: 0.04 * win(pu, 3.9, 4.0, 4.1, 4.3) }, k);
+    // he lowers it and peers into its bell; a shake, and a puff of dust comes out
+    const peer = win(pu, 4.7, 5.1, 6.2, 6.6);
+    go({ shN: -96, elN: -40, hwN: 0, head: 8, tilt: 4, neckR: 2 }, peer * k);
+    q.buglePeer = peer;
+    say('focus', win(pu, 5.0, 5.1, 5.45, 5.55) * k);
+    const shake = win(pu, 5.45, 5.55, 5.95, 6.05);
+    add({ shN: Math.sin(pu * 26) * 12 * shake }, k);
+    if (pu > 5.6 && pu < 6.8) q.puff = pu - 5.6;
+    say('sheepish', win(pu, 6.0, 6.1, 6.7, 6.8) * k);
+    // tucked away, and a smart salute, as if it went perfectly
+    const sal = win(pu, 7.0, 7.3, 8.0, 8.4);
+    go({ shN: 4, elN: -116, hwN: -10 }, sal * k);
+    say('proud', win(pu, 6.9, 7.0, 8.4, 8.6) * k);
   }
 
   // (his own marks over his head)
@@ -1072,6 +1112,107 @@ function cloud(ctx, list) {
   for (const pass of ['line', 'fill']) for (const [x, y, r, al] of list) puff(ctx, x, y, r, al, pass);
 }
 const STONES = ['#e6dcec', '#b8a8c4', '#8a7a9c'];
+// The Moon Guard's bugle (its mouthpiece at x, y, its tube along `ang`): a brass tube with its coil looped under,
+// flaring into a big bell; returns where its bell's mouth is.
+function bugle(ctx, a, x, y, ang, al, wob = 0) {
+  if (al <= 0.01) return [x, y];
+  ctx.save();
+  ctx.globalAlpha *= al;
+  ctx.translate(x, y);
+  ctx.rotate(ang + wob);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const tube = () => {
+    ctx.beginPath();
+    ctx.moveTo(0.6, 0);
+    ctx.lineTo(10.5, 0);
+    ctx.moveTo(3, 0);
+    ctx.bezierCurveTo(1.2, 0.4, 1.4, 3.0, 3.6, 3.0);
+    ctx.lineTo(7.4, 3.0);
+    ctx.bezierCurveTo(9.6, 3.0, 9.8, 0.4, 8.2, 0);
+  };
+  tube();
+  pen(ctx, '#a87842', 1.9);
+  ctx.stroke();
+  tube();
+  pen(ctx, tone(a, '#f4d088'), 1.0);
+  ctx.stroke();
+  // the bell
+  ctx.beginPath();
+  ctx.moveTo(9.6, -0.7);
+  ctx.quadraticCurveTo(12.6, -0.9, 14.6, -3.2);
+  ctx.quadraticCurveTo(15.3, 0, 14.6, 3.2);
+  ctx.quadraticCurveTo(12.6, 0.9, 9.6, 0.7);
+  ctx.closePath();
+  ctx.fillStyle = tone(a, '#f4d088');
+  ctx.fill();
+  pen(ctx, '#a87842', 0.6);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(14.5, -2.8);
+  ctx.quadraticCurveTo(15.1, 0, 14.5, 2.8);
+  pen(ctx, '#fff2cc', 0.7);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(10.2, -0.35);
+  ctx.quadraticCurveTo(12.4, -0.5, 14, -2.3);
+  pen(ctx, 'rgba(255,248,220,0.8)', 0.45);
+  ctx.stroke();
+  // the mouthpiece's little cup
+  ctx.beginPath();
+  ctx.moveTo(0.2, -0.75);
+  ctx.quadraticCurveTo(-0.5, 0, 0.2, 0.75);
+  pen(ctx, '#a87842', 0.8);
+  ctx.stroke();
+  ctx.restore();
+  return [x + Math.cos(ang + wob) * 15, y + Math.sin(ang + wob) * 15];
+}
+// A note drifting up out of the bugle (an eighth note in his soft ink and white), or the cracked one: a little wobble
+// that wavers as it goes.
+function note(ctx, x, y, s, al, cracked, f, fl = false) {
+  if (al <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha *= al;
+  ctx.translate(x, y);
+  ctx.scale(fl ? -s : s, s);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (cracked) {
+    ctx.rotate(Math.sin(f * 14) * 0.25);
+    ctx.beginPath();
+    ctx.moveTo(-2.4, 0);
+    ctx.bezierCurveTo(-1.6, -1.6, -0.8, 1.6, 0, 0);
+    ctx.bezierCurveTo(0.8, -1.6, 1.6, 1.6, 2.4, 0);
+    for (const [c, w] of [['#7a6eaa', 1.5], ['#f4f0ff', 0.7]]) {
+      pen(ctx, c, w);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+  ctx.rotate(-0.12);
+  const shape = () => {
+    ctx.beginPath();
+    ctx.ellipse(-0.9, 1.6, 1.25, 0.95, -0.4, 0, TAU);
+    ctx.moveTo(0.25, 1.4);
+    ctx.lineTo(0.25, -2.6);
+    ctx.quadraticCurveTo(1.9, -1.9, 1.6, -0.4);
+  };
+  shape();
+  pen(ctx, '#7a6eaa', 1.4);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(-0.9, 1.6, 1.25, 0.95, -0.4, 0, TAU);
+  ctx.fillStyle = '#f4f0ff';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0.25, 1.4);
+  ctx.lineTo(0.25, -2.6);
+  ctx.quadraticCurveTo(1.9, -1.9, 1.6, -0.4);
+  pen(ctx, '#f4f0ff', 0.6);
+  ctx.stroke();
+  ctx.restore();
+}
 function zee(ctx, x, y, s, al, fl = false) {
   if (al <= 0.01) return;
   ctx.save();
@@ -1186,6 +1327,38 @@ function fx(ctx, m, a, S, matOf, D) {
   if ((q.stone ?? 0) > 0.02) {
     const [sx, sy] = ptOf(a, D, 'handN', [D.J.handN[0] + 2, D.J.handN[1] + 2]);
     moonstone(ctx, a, sx, sy - 1.2, 1.6, q.stone);
+  }
+  // the bugle: at his snout while he plays (his claw under it), in his claw while he peers into its bell
+  if ((q.bugle ?? 0) > 0.02) {
+    const [hx, hy] = ptOf(a, D, 'handN', D.J.handN);
+    const [mx, my] = headAt(a, D, [22, 14]);
+    const u = q.bugleUp ?? 0;
+    const pw = q.buglePeer ?? 0;
+    // held at his claw (coming out from under his scales, going back); playing: its mouthpiece at his snout, pointing
+    // forward a touch up; peering: turned round in his claw, its bell right in front of his snout
+    const ox = mix(mix(hx + 2, mx, u), hx + 15, pw);
+    const oy = mix(mix(hy - 1, my, u), hy - 3, pw);
+    const ang = mix(mix(-0.55, -0.22, u), -3.34, pw);
+    const bell = bugle(ctx, a, ox, oy, ang, q.bugle, (q.puff ?? -1) >= 0 ? Math.sin(q.puff * 26) * 0.1 * (1 - sstep((q.puff - 0.3) / 0.2)) : 0);
+    // the notes out of its bell: three proud ones, then one that cracks (a wobble)
+    if ((q.blow ?? -1) >= 0) {
+      for (const [i, b0] of [0.1, 0.9, 1.7, 2.45].entries()) {
+        const f = (q.blow - b0) / 1.6;
+        if (f <= 0 || f >= 1) continue;
+        const nx = bell[0] + f * 9 + Math.sin(f * 6 + i) * 1.4;
+        const ny = bell[1] - 1 - f * 13;
+        note(ctx, nx, ny, (i === 3 ? 1.3 : 1.05) + f * 0.4, Math.sin(Math.PI * Math.min(1, f * 1.4)) * (1 - sstep((f - 0.7) / 0.3)), i === 3, f, a.flip);
+      }
+    }
+    // a puff of dust shaken out of it
+    if ((q.puff ?? -1) >= 0 && q.puff < 1.2) {
+      const L = [];
+      for (let i = 0; i < 3; i++) {
+        const f = clamp(q.puff / 0.9 - i * 0.12, 0, 1);
+        L.push([bell[0] + Math.cos(ang) * f * 5 - i, bell[1] + Math.sin(ang) * f * 5 - f * 2 + i * 0.6, 0.8 + f * 0.9, (1 - f) * 0.8]);
+      }
+      cloud(ctx, L);
+    }
   }
   if ((q.sparkle ?? -1) >= 0) {
     const [sx, sy] = ptOf(a, D, 'handN', [D.J.handN[0] + 2, D.J.handN[1] - 2]);

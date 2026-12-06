@@ -186,6 +186,9 @@ window.cropProbe = async (prefix) => {
   const out = [];
   for (const pc of piecesOf(prefix)) {
     const P = new Painter({ out: pc.out, lw: pc.lw });
+    // (a piece drawn at a `scale`: its box is in the drawn size, so it's painted at that size here too)
+    const sc = pc.scale ?? 1;
+    P.lk = 1 / sc;
     pc.build(P);
     const [x0, y0, x1, y1] = pc.box;
     const M = 120;
@@ -197,7 +200,8 @@ window.cropProbe = async (prefix) => {
     c.height = H;
     const g = c.getContext('2d', { willReadFrequently: true });
     g.translate(M - x0, M - y0);
-    P.paint(g, 1, 'both');
+    g.scale(sc, sc);
+    P.paint(g, sc, 'both');
     const d = g.getImageData(0, 0, W, H).data;
     const side = { left: 0, right: 0, top: 0, bottom: 0 };
     let ink = [Infinity, Infinity, -Infinity, -Infinity];

@@ -47,10 +47,13 @@ export function tickDaytime(world, dt) {
     world.night = world.forceNight ?? Math.round(nightOf(date) * 16) / 16;
     // (The game's time of day in minutes, for a clock face: Pastel Harbor's tower, the HUD clock.)
     world.clockBase = gameHour(date) * 60;
+    world.dayMs = date.getTime();
   }
   // (Between the once-a-second readings it runs on, so a clock's hands move smoothly: a real second
   // is a fifth of a game minute.)
   world.map.clockMin = ((world.clockBase ?? 0) + (world.dayT * 1440) / (DAY_MINUTES * 60)) % 1440;
+  // (The real time the day is read from, for a map that counts the days: Twilight Ruins' sentry board.)
+  world.map.dayMs = world.dayMs;
   // (A map set at dusk whatever the clock, `map.dusk`, is never lighter than that: the Grand Mochi
   // Course's summer festival.)
   world.map.night = indoors(world.map) ? 0 : Math.max(world.night ?? 0, world.map.dusk ?? 0);

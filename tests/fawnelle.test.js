@@ -11,7 +11,12 @@ import { FAWNELLE_QUESTS } from '../src/world/fawnelle.js';
 
 // Fawnelle, the Moonlit Doe under Moonleaf Grove's moon tree (world/fawnelle.js).
 const idle = { held: new Set(), pressed: new Set(), locked: false };
-const TREE = 1110;
+// (read from the map: the Moon Tree, her place under its lanterns, how far round its trunk she stands to hide)
+import { MAPS } from '../src/data/maps.js';
+import { TRUNK_HALF } from '../src/render/moonleafgrove/layout.js';
+const TREE = MAPS.grove.scenery.find((s) => s.kind === 'moontree').x;
+const HOME = MAPS.grove.npcs.find((n) => n.id === 'fawnelle').x;
+const behind = (x) => Math.abs(Math.abs(x - TREE) - (TRUNK_HALF - 8)) < 14;
 function grove(night, quests = 0) {
   const w = createWorld(createCharacter('Hana', {}));
   w.log = () => {};
@@ -31,11 +36,11 @@ test('Fawnelle hides behind the moon tree by day and comes out under its lantern
   const day = grove(0);
   run(day, 2);
   assert.equal(day.fawnelle.mode, 'hide');
-  assert.ok(Math.abs(her(day).x - TREE) < 14, `by day she stands behind the trunk (${her(day).x})`);
+  assert.ok(behind(her(day).x), `by day she stands behind the trunk (${her(day).x})`);
   const night = grove(1);
   run(night, 2);
   assert.equal(night.fawnelle.mode, 'out');
-  assert.equal(her(night).x, 1162);
+  assert.equal(her(night).x, HOME);
   // Dusk falls: she walks out, never jumping there.
   day.forceNight = 1;
   let last = her(day).x;
@@ -44,13 +49,13 @@ test('Fawnelle hides behind the moon tree by day and comes out under its lantern
     assert.ok(Math.abs(her(day).x - last) < 1, 'she walks out a little at a time');
     last = her(day).x;
   }
-  assert.ok(Math.abs(her(day).x - 1162) < 1, `out under the lanterns by night (${her(day).x})`);
+  assert.ok(Math.abs(her(day).x - HOME) < 1, `out under the lanterns by night (${her(day).x})`);
 });
 
 test('rushed at in the dark she darts behind the tree, flustered, and steps out again once you stand still', () => {
   const w = grove(1);
   run(w, 1);
-  w.body.x = 1240;
+  w.body.x = HOME + 78;
   run(w, 1);
   const before = w.fawnelle.emote.seq;
   // (Walking straight at her.)
@@ -63,7 +68,7 @@ test('rushed at in the dark she darts behind the tree, flustered, and steps out 
   assert.equal(w.fawnelle.mode, 'hide');
   assert.ok(w.fawnelle.emote.seq > before && w.fawnelle.emote.name === 'flustered');
   run(w, 2);
-  assert.ok(Math.abs(her(w).x - TREE) < 14, 'behind the trunk');
+  assert.ok(behind(her(w).x), 'behind the trunk');
   run(w, 4);
   assert.equal(w.fawnelle.mode, 'out');
   assert.equal(w.fawnelle.emote.name === 'shy' || w.fawnelle.emote.name === 'glance', true);
@@ -74,7 +79,7 @@ test('once she has said her good evening she hides no more and is never startled
   run(w, 3);
   assert.equal(w.fawnelle.mode, 'out');
   w.forceNight = 1;
-  w.body.x = 1240;
+  w.body.x = HOME + 78;
   run(w, 1);
   for (let i = 0; i < 40; i++) {
     w.body.vx = -110;

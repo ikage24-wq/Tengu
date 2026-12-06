@@ -147,15 +147,16 @@ export const NODES = {
     { ...SPOT.ore(4, { gem: 0.3 }), x: 1020, y: 290 },
   ],
   // Towns: a cozy spot or two, never in the way. Sprout's Garden Corner has a flower bed by the
-  // duck pond; Ember Crag a copper seam beside the forge; Moonleaf Grove chanterelles on Lantern
-  // Lane and duskcaps in the Rune Garden at night.
+  // duck pond; Ember Crag a copper seam in the Training Yard where the canyon road comes up; Moonleaf Grove chanterelles at the west
+  // root's foot on Lantern Lane and duskcaps in the Rune Garden's rune ring at night.
   sprout: [{ ...SPOT.herb(1, 'clover'), x: 1820, y: 480 }],
   // Pastel Harbor: sea kelp washed up on the shore between the pier and the lighthouse.
   harbor: [{ ...SPOT.herb(1, 'sea_kelp'), x: 3130, y: 480 }],
-  crag: [{ ...SPOT.ore(1), x: 1900, y: 480 }],
+  crag: [{ ...SPOT.ore(1), x: 220, y: 940 }],
+  // (the remade Grove, 2026-12-06: chanterelles in the moss at the west root's foot, duskcaps in the Rune Garden's rune
+  // ring: render/moonleafgrove/layout.js sourcesOf)
   grove: [
-    { ...SPOT.herb(2, 'chanterelle'), x: 740, y: 480 },
-    // (in the Rune Garden's open middle: at 2190 it stood inside the capsule machine; found 2026-12-02)
-    { ...SPOT.night(2), x: 1880, y: 480 },
+    { ...SPOT.herb(2, 'chanterelle'), x: 1240, y: 960 },
+    { ...SPOT.night(2), x: 3420, y: 960 },
   ],
 };

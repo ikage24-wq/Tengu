@@ -456,90 +456,105 @@ export const MAPS = {
 
 
 
-  // Twilight Ruins (its makeover, 2026-11-20): a smaller sunken temple at dusk, built round three
-  // landmarks (render/ruinsart.js) the way Mossy Woods is built round its giant trees, zones by
-  // height. In the west the bell tower: you arrive from Moonleaf Grove on its belfry floor, and its
-  // balconies step down round it, a ladder up the inside. In the middle the Moon Maiden, a giant
-  // statue asleep on her plinth in the crypt: her level forearm and her crescent crown are ledges,
-  // a vine climbs her robe, and the column of wisp-light rises beside the lantern she holds up. In
-  // the east the portico, its floors fallen in, the way to the Fox Shrine Path off its far pillar.
-  // Broken roof spans join the three tops into the Temple Roof (a gust vent on the first); a slab
-  // drifts across the Collapsed Halls; the Sunken Crypt's floor runs under it all, with tombs, to
-  // the way on to the Tanuki Tea Terraces.
+  // Twilight Ruins (remade from scratch 2026-12-06, docs/remakes/twilight-ruins.md, the player's pick "A, Nobody Told
+  // Them"): painted (render/twilightruins/, `painted: 'twilightruins'`), 3400 wide. The old Moon Guard's fortress round
+  // the Moon Temple. The war ended twenty years ago and nobody told the Pangolin Sentries, so the ruin is still held with
+  // total seriousness (the surrender letter never came: it is stuck in a Gargoyle Kids' nest on the temple's gutter, the
+  // mailbag had a shiny buckle). You come in from Moonleaf Grove through the gatehouse at the top west (Brann's nine
+  // tally marks by its gate, the HALT! sign); the rampart steps down east past the watchtower (the bugler's lookout, a
+  // teacup on its parapet) to the sandbagged guard post; down in the courtyard the old Moon Temple, a fallen lintel
+  // wedged across its columns, the ridge walk on its roof the Temple Roof (where the Caped Candle stands), the
+  // Acolytes' wisp-light rising from their great censer up through it; the east wall and the last tower, the Fox Shrine
+  // Path off its top; under it all the crypt, the pangolins' barracks (DAYS WITHOUT INCIDENT: 7,300), out east to the
+  // Tanuki Tea Terraces.
   ruins: {
-    id: 'ruins', name: 'Twilight Ruins', theme: 'ruins', town: 'grove', world: { x: 322, y: 90 },
-    look: { painted: 'ruins', noFace: true, light: 'dusk', sky: ['#5e4e9e', '#a888cc', '#f2c6d6'], far: '#9a88c8', mid: '#7a6aa8', midTrim: '#9a8ac0', islands: 'temple', material: 'crypt', ropes: 'vine', props: [], ledgeKeep: 1, critters: [], drift: 'sparkle' },
-    ...lay({
-      width: 1800, ground: 1040, by: 'y', quiet: [[40, 300, 160], [1750, 580, 150], [1760, 1040, 160]],
+    id: 'ruins', name: 'Twilight Ruins', theme: 'ruins', town: 'grove', world: { x: 322, y: 90 }, perSpawn: 3,
+    width: 3400, height: 1280, groundY: 1240,
+    look: { painted: 'twilightruins', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, light: 'dusk', sky: ['#5e4e9e', '#a888cc', '#f2c6d6'], far: '#9a88c8', mid: '#7a6aa8', midTrim: '#9a8ac0', material: 'crypt', propKeep: 0.8 },
+    zones: [
+      { name: 'Sunken Crypt', from: Infinity, color: '#5d5285' },
+      { name: 'Temple Courtyard', from: 1000, color: '#4f95e0' },
+      { name: 'The Ramparts', from: 560, color: '#c84f8a' },
+    ],
+    // (the crypt floor runs the whole way under it all; the walls, the temple and the towers stand on it, their tops
+    // the ledges)
+    terrain: [[0, 1240], [3400, 1240]],
+    // Every ledge painted as what it is (by `art`): the gatehouse's wall walk, the rampart, the watchtower's lookout,
+    // the guard post, the courtyard over the crypt, the fallen lintel across the temple's columns, the ridge walk on the
+    // temple's roof (the Temple Roof), the east wall, the last tower.
+    platforms: [
+      { x: 0, y: 300, w: 660, bare: true, art: 'gatehouse', noSpawn: true },
+      { x: 640, y: 440, w: 560, bare: true, art: 'rampart', mobs: ['boneknight'] },
+      { x: 1040, y: 250, w: 150, bare: true, art: 'watchtower', noSpawn: true },
+      { x: 1160, y: 600, w: 190, bare: true, art: 'post', noSpawn: true },
+      { x: 1290, y: 900, w: 1220, bare: true, art: 'yard', mobs: ['wisp', 'wisp', 'gloombat'] },
+      { x: 1510, y: 690, w: 680, bare: true, art: 'lintel' },
+      { x: 1720, y: 380, w: 260, bare: true, art: 'ridge', mobs: ['gloombat'] },
+      { x: 2490, y: 700, w: 420, bare: true, art: 'eastwall', mobs: ['gloombat', 'boneknight'] },
+      { x: 2890, y: 420, w: 510, bare: true, art: 'tower', mobs: ['gloombat'] },
+    ],
+    // The sentries' ladders up the walls, and ropes in the temple and down holes in the courtyard into the crypt, each
+    // from a floor to a floor.
+    ropes: [
+      { x: 650, top: 300, bottom: 440, ladder: true },
+      { x: 1060, top: 250, bottom: 440, ladder: true },
+      { x: 1194, top: 440, bottom: 600, ladder: true },
+      { x: 1336, top: 600, bottom: 900, ladder: true },
+      { x: 1420, top: 900, bottom: 1240 },
+      { x: 1530, top: 690, bottom: 900 },
+      { x: 2170, top: 690, bottom: 900 },
+      { x: 2380, top: 900, bottom: 1240 },
+      { x: 2500, top: 700, bottom: 900, ladder: true },
+      { x: 2900, top: 420, bottom: 700, ladder: true },
+    ],
+    // The Acolytes' wisp-light, rising from their great censer up through the temple to its ridge walk (Up to ride it).
+    updrafts: [{ x: 1850, w: 50, top: 330, bottom: 900, kind: 'wisplight' }],
+    // The ruins' painted scenery (render/twilightruins/), each a thing the studio's Layout tool picks and drags.
+    scenery: [
+      { kind: 'halt', x: 330, y: 300 },
+      { kind: 'bugler', x: 1110, y: 250 },
+      { kind: 'sandbags', x: 1265, y: 600 },
+      { kind: 'cape', x: 1770, y: 380 },
+      { kind: 'bunk', x: 470 }, { kind: 'bunk', x: 760 },
+      { kind: 'board', x: 1040 },
+      { kind: 'mailbox', x: 2760 },
+    ],
+    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()), the old ruins' per screen kept on
+    // the wider map: Pangolin Sentries in their barracks and marching the ramparts, Gargoyle Kids on the walls and the
+    // temple's roof, Ruin Acolytes round their temple and down in the crypt.
+    spawnRule: {
+      monsters: 24,
+      ground: 7,
       zones: [
-        // (The crypt is the open floor of the pit now: the dusk sky, only deeper.)
-        { name: 'Sunken Crypt', color: '#5d5285', mobs: ['boneknight', 'wisp'],
-          look: { sky: ['#3e3478', '#6e5ca6', '#b494cc'], far: '#7a6aac', mid: '#5e4e90' } },
-        { name: 'Collapsed Halls', color: '#4f95e0', from: 860, mobs: ['wisp', 'gloombat'] },
-        { name: 'Temple Roof', color: '#c84f8a', from: 460, mobs: ['gloombat'] },
+        { name: 'Sunken Crypt', mobs: ['boneknight', 'wisp', 'boneknight'] },
+        { name: 'Temple Courtyard', from: 1000, mobs: ['wisp', 'gloombat'] },
+        { name: 'The Ramparts', from: 560, mobs: ['gloombat', 'boneknight'] },
       ],
-      ledges: [
-        // The bell tower (x 300): the belfry floor where you arrive, its balconies stepping down
-        // round it, each growing out of the stone (`root`), the ladder up the inside.
-        { x: 0, y: 300, w: 420, noRope: true },
-        { x: 282, y: 440, w: 240, root: 'left', noRope: true }, { x: 78, y: 560, w: 240, root: 'right', noRope: true }, { x: 282, y: 680, w: 240, root: 'left', noRope: true },
-        { x: 78, y: 800, w: 240, root: 'right', noRope: true }, { x: 282, y: 920, w: 240, root: 'left', noRope: true },
-        // The Temple Roof: broken spans joining the belfry, the Maiden's crown and the portico.
-        { x: 460, y: 330, w: 360, noRope: true }, { x: 984, y: 350, w: 256, noRope: true }, { x: 1650, y: 330, w: 150, root: 'left', noRope: true },
-        // The Moon Maiden (x 900): her crown, her forearm, her plinth (drawn with her).
-        { x: 856, y: 340, w: 88, bare: true, noProps: true, noRope: true }, { x: 798, y: 640, w: 156, bare: true, noProps: true, noRope: true }, { x: 768, y: 960, w: 264, bare: true, noProps: true, noRope: true },
-        // A fallen pillar's stub beside her lantern-light, and the hall floor on to the portico.
-        { x: 958, y: 668, w: 82, noRope: true }, { x: 1086, y: 712, w: 206, noRope: true },
-        // The portico (x 1450): its entablature (drawn with it), its fallen floors, the top one running
-        // on out past its far pillar to the way to the Fox Shrine Path.
-        { x: 1262, y: 360, w: 376, bare: true, noProps: true, noRope: true },
-        { x: 1300, y: 880, w: 190, root: 'left', noRope: true }, { x: 1420, y: 740, w: 180, root: 'right', noRope: true }, { x: 1300, y: 580, w: 500, root: 'left', noRope: true },
-        // The slab of stone drifting across the halls, between the tower and the Maiden.
-        { x: 500, y: 520, w: 110, drift: { dx: 140, period: 9 } },
-      ],
-      ropes: [
-        // The ladder up inside the tower.
-        ...[[920, 1040], [800, 920], [680, 800], [560, 680], [440, 560], [300, 440]].map(([top, bottom]) => ({ x: 300, top, bottom, ladder: true })),
-        // A vine up the Maiden's robe to her forearm.
-        { x: 814, top: 640, bottom: 960 },
-        // Vines hanging inside the portico.
-        { x: 1360, top: 880, bottom: 1040 }, { x: 1452, top: 740, bottom: 880 }, { x: 1470, top: 580, bottom: 740 }, { x: 1330, top: 360, bottom: 580 },
-        // A vine down from the Fox Shrine ledge to the crypt floor.
-        { x: 1700, top: 580, bottom: 1040 },
-      ],
-    }),
-    // Its monsters, placed by hand, few and spread out, none near the ways in or out.
-    spawns: [
-      // The Temple Roof. (Two more Gargoyle Kids since the 2026-11-21 playthrough: three quests want 15 each.)
-      { mob: 'gloombat', x: 660, y: 330 }, { mob: 'gloombat', x: 1100, y: 350 }, { mob: 'gloombat', x: 1580, y: 360 },
-      { mob: 'gloombat', x: 880, y: 340 }, { mob: 'gloombat', x: 1340, y: 360 },
-      // The Collapsed Halls.
-      { mob: 'wisp', x: 420, y: 680 }, { mob: 'wisp', x: 1270, y: 712 }, { mob: 'gloombat', x: 1400, y: 580 }, { mob: 'wisp', x: 1520, y: 740 },
-      // The Sunken Crypt.
-      { mob: 'boneknight', x: 560, y: 1040 }, { mob: 'boneknight', x: 1180, y: 1040 }, { mob: 'boneknight', x: 1580, y: 1040 }, { mob: 'wisp', x: 400, y: 920 },
-      { mob: 'boneknight', x: 160, y: 1040 }, { mob: 'boneknight', x: 900, y: 960 }, { mob: 'wisp', x: 200, y: 800 }, { mob: 'wisp', x: 880, y: 640 }, { mob: 'gloombat', x: 420, y: 440 },
-    ],
-    // Its gathering spots, placed by hand, clear of the ladders and the ways.
+    },
+    spawns: [],
+    // Its gathering spots, each on its painted place (render/twilightruins/layout.js sourcesOf): temple mint in a crack of
+    // the gatehouse's wall walk and in the temple's garden bed, a young tree rooted in the rampart, an ore seam in the barracks wall
+    // and a gem seam in the east crypt, the old banners' fibre on the east wall, moon lilies on the fallen lintel at night.
     nodes: [
-      { ...SPOT.ore(2), x: 470, y: 1040 }, { ...SPOT.ore(2, { gem: 0.14 }), x: 1330, y: 1040 },
-      { ...SPOT.herb(2, 'temple_mint'), x: 160, y: 560 }, { ...SPOT.herb(2, 'temple_mint'), x: 480, y: 330 },
-      { ...SPOT.wood(2), x: 150, y: 800 }, { ...SPOT.fiber(2), x: 1132, y: 712 }, { ...SPOT.night(2), x: 1420, y: 360 },
+      { ...SPOT.herb(2, 'temple_mint'), x: 520, y: 300 }, { ...SPOT.herb(2, 'temple_mint'), x: 2440, y: 900 },
+      { ...SPOT.wood(2), x: 860, y: 440 }, { ...SPOT.ore(2), x: 600, y: 1240 }, { ...SPOT.ore(2, { gem: 0.14 }), x: 2960, y: 1240 },
+      { ...SPOT.fiber(2), x: 2700, y: 700 }, { ...SPOT.night(2), x: 2060, y: 690 },
     ],
-    // A moving part per zone: the gust vent on the roof span and the bell swinging in the belfry,
-    // the drifting slab in the halls, and the column of wisp-light rising from the crypt beside the
-    // Maiden's lantern, all the way up to the roof (Up to ride it).
-    updrafts: [{ x: 1074, w: 46, top: 330, bottom: 1040, kind: 'wisplight' }],
-    springs: [{ x: 700, y: 330, up: 150, kind: 'gust' }],
     portals: [
-      { id: 'west', x: 40, y: 300, to: 'grove', toPortal: 'east' },
-      { id: 'east', x: 1760, y: 1040, to: 'tea', toPortal: 'west', label: 'Tanuki Tea Terraces' },
+      { id: 'west', x: 110, y: 300, to: 'grove', toPortal: 'east', label: 'Moonleaf Grove', way: true, signed: true, wipe: ['#4a5a9a', '#dce4ff'], art: { kind: 'gate', light: '#ffd8a0' } },
+      { id: 'shrine', x: 3320, y: 420, to: 'shrine', toPortal: 'west', label: 'Fox Shrine Path', way: true, signed: true, wipe: ['#e8786a', '#ffe8dc'], art: { kind: 'torii', light: '#ffb894' } },
+      { id: 'east', x: 3320, y: 1240, to: 'tea', toPortal: 'west', label: 'Tanuki Tea Terraces', way: true, signed: true, wipe: ['#8ac08a', '#f0f8e0'], art: { kind: 'tunnel', light: '#ffe2a8' } },
     ],
     npcs: [],
-    // The three landmarks, standing on the crypt floor behind their ledges, and two tombs.
-    deco: [['ruintower', 300, 0], ['moonmaiden', 900, 0], ['ruinportico', 1450, 0], ['ruintomb', 590], ['ruintomb', 1230, 1]],
-    lamps: [{ x: 300, y: 500, c: '#ffe2a0' }, { x: 300, y: 740, c: '#ffe2a0' }, { x: 1024, y: 432, c: '#fff0c0' }, { x: 1450, y: 480, c: '#ffd6a8' }, { x: 590, y: 1020 }, { x: 1230, y: 1020 }],
-    spirit: { x: 1100, y: 250 },
-    habitats: { boneknight: { naps: true, home: { x: 1180, y: 1040 } }, wisp: { play: true }, gloombat: { play: true, naps: true } },
+    deco: [],
+    // Night light only where something gives it: the gate's torch, the watchtower's lantern, the great censer, the
+    // barracks' lamp, the east wall's lantern, the shrine way's paper lantern.
+    lamps: [
+      { x: 202, y: 192, c: '#ffd8a0', art: 'torch' }, { x: 1170, y: 199, c: '#ffe2a8', art: 'lantern' }, { x: 1850, y: 850, c: '#ffe6b0', art: 'censer' },
+      { x: 900, y: 1130, c: '#ffd6a0', art: 'barracks' }, { x: 2610, y: 649, c: '#ffd6a8', art: 'lantern' }, { x: 3378, y: 336, c: '#ffb894', art: 'shrine' },
+    ],
+    spirit: { x: 2660, y: 480 },
+    habitats: { boneknight: { naps: true, home: { x: 760, y: 1240 } }, wisp: { play: true }, gloombat: { play: true, naps: true } },
   },
 
 
@@ -741,214 +756,254 @@ export const MAPS = {
 // ---------- The warrior and mage homes, and the canyon road up to the warriors ----------
 
 Object.assign(MAPS, {
-  // Windy Canyon (remade 2026-11-18 for Chapter 3) is a tall canyon built out of its own rock
-  // (data/climb.js lay(), zones by height; the art in render/canyon.js): a canyon wall at each end,
-  // two rock spires and the Great Arch between them, and every ledge a sandstone shelf jutting out of
-  // one of them, so nothing floats. At the bottom the Dry Riverbed, where the Rockhound Kids sun
-  // themselves and the way into Rootwood Hollow opens at the east wall's foot; up the Cliff Shelves,
-  // stepping round the spires (a ladder up each), where the Manticore Cubs start; and on the Windy
-  // Top a walk across the whole canyon over the spires' caps, the arch and pennant-strung rope
-  // bridges, to the windmill lookout and the road to Ember Crag. The wind howls up the canyon
-  // beside the arch from the riverbed (Up to ride it) and a vent on the east spire's high shelf puffs
-  // you up to its cap.
+  // Windy Canyon (remade from scratch 2026-12-06, docs/remakes/windy-canyon.md, the player's pick "A, The Windiest
+  // Spot on the Island"): painted (render/windycanyon/, `painted: 'windycanyon'`), 3000 wide. Once the island's most
+  // famous wind sight; since festival night there is no wind, and the Rockhound Kids keep the show going by hand. West
+  // to east the climb rises: the Petal Meadow chimes on the riverbed floor; the west butte (a ladder up its face, a
+  // shelf off its side) and the forecast board (WIND TODAY: NONE); the spire, its shelf and a rope bridge across; the
+  // Great Arch, its banner hanging limp, the souvenir stall in its shade (genuine canyon wind, bottled before it
+  // stopped); beside the arch the Kids' giant homemade bellows, headbutted in turns, whose puff is your lift up to the
+  // long bridge; the east walls, the Rootwood Hollow cave in their foot, and on top the windmill (a Kid walks its wheel)
+  // and the road to Ember Crag. After the finale the wind is back: banner, windsock and sails fly on their own.
   canyon: {
     id: 'canyon', name: 'Windy Canyon', theme: 'crag', town: 'crag', world: { x: 138, y: 104 }, perSpawn: 3,
-    look: { painted: 'canyon', light: 'canyon', faceAt: 0.32, sky: ['#ffa37e', '#ffd0a4', '#ffecd2'], far: '#e8b2a4', mid: '#dc946c', material: 'canyon', islands: 'shelf', drift: null, props: [], ledgeKeep: 1, critters: ['hawk'] },
-    ...lay({
-      width: 2200, ground: 1000, by: 'y',
-      // (The riverbed sinks a little under the arch, where the water used to run.)
-      terrain: [[0, 1000], [960, 1000], [990, 1012], [1210, 1012], [1240, 1000], [2200, 1000]],
-      quiet: [[60, 1000, 160], [2100, 1000, 160], [2170, 520, 160]],
+    width: 3000, height: 1040, groundY: 1000,
+    look: { painted: 'windycanyon', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, light: 'canyon', faceAt: 0.32, sky: ['#9cc8f4', '#ffd6b0', '#ffe8cc'], far: '#eab49c', mid: '#e29e84', midTrim: '#c97c54', material: 'canyon', propKeep: 0.8 },
+    zones: [
+      { name: 'Dry Riverbed', from: Infinity, color: '#c97a3a' },
+      { name: 'Cliff Shelves', from: 900, color: '#b05a4a' },
+      { name: 'Windy Top', from: 600, color: '#6a7ad0' },
+    ],
+    // (the riverbed floor runs the whole way; the rock stands behind it, its tops and shelves the ledges)
+    terrain: [[0, 1000], [3000, 1000]],
+    // The rock (each painted from its top down to the floor), its shelves, and the rope bridges between the tops.
+    platforms: [
+      { x: 270, y: 760, w: 340, bare: true, art: 'butte' },
+      { x: 610, y: 760, w: 210, bare: true, art: 'bridge' },
+      { x: 820, y: 760, w: 100, bare: true, art: 'shelf', root: 'right' },
+      { x: 900, y: 540, w: 180, bare: true, art: 'spire' },
+      { x: 1080, y: 540, w: 180, bare: true, art: 'bridge' },
+      { x: 1260, y: 540, w: 700, bare: true, art: 'arch' },
+      { x: 1960, y: 540, w: 410, bare: true, art: 'bridge' },
+      { x: 2250, y: 780, w: 170, bare: true, art: 'shelf', root: 'right' },
+      { x: 2370, y: 540, w: 230, bare: true, art: 'butte' },
+      { x: 2560, y: 400, w: 440, bare: true, art: 'butte' },
+    ],
+    // Ladders lashed up the rock faces, each from a floor to a floor.
+    ropes: [
+      { x: 304, top: 760, bottom: 1000, ladder: true },
+      { x: 912, top: 540, bottom: 760, ladder: true },
+      { x: 2276, top: 780, bottom: 1000, ladder: true },
+      { x: 2408, top: 540, bottom: 780, ladder: true },
+      { x: 2582, top: 400, bottom: 540, ladder: true },
+    ],
+    // The Kids' bellows: its puff lifts you (Up to ride it) from the riverbed up to the long bridge.
+    updrafts: [{ x: 2120, w: 44, top: 500, bottom: 1000, kind: 'bellows' }],
+    // The canyon's painted scenery (render/windycanyon/), each a thing the studio's Layout tool picks and drags.
+    scenery: [
+      { kind: 'forecast', x: 730 },
+      { kind: 'stall', x: 1660 },
+      { kind: 'windsock', x: 1030, y: 540 },
+      { kind: 'windmill', x: 2720, y: 400 },
+    ],
+    // Its monsters spawn by the field rule from its own floors (data/climb.js lay(), worked out below with the other
+    // maps), today's per screen kept on the wider map.
+    // (the riverbed holds 7 points, about the old canyon's spacing on its floor: left to itself the rule would put 13 down
+    // there, Rockhound Kids every 70 px)
+    spawnRule: {
+      monsters: 24,
+      ground: 7,
       zones: [
-        { name: 'Dry Riverbed', color: '#c97a3a', mobs: ['pebblet'] },
-        { name: 'Cliff Shelves', color: '#b05a4a', from: 900, mobs: ['pebblet', 'scorpip'], look: { sky: ['#ffc39a', '#ffe0b8', '#fff4e2'] } },
-        { name: 'Windy Top', color: '#6a7ad0', from: 600, mobs: ['scorpip'], look: { sky: ['#8fc4ff', '#cfe6ff', '#fff2e0'] } },
+        { name: 'Dry Riverbed', mobs: ['pebblet'] },
+        { name: 'Cliff Shelves', from: 900, mobs: ['pebblet', 'scorpip'] },
+        { name: 'Windy Top', from: 600, mobs: ['scorpip'] },
       ],
-      // (`root`: the end that grows out of the rock, tucked into it; 'cap' sits on top, free both ends.
-      // Each spire's shelves cross its middle, so the ladder up it stops at every one.)
-      ledges: [
-        // The west wall's shelves and its top.
-        { x: 150, y: 880, w: 290, root: 'left', noRope: true }, { x: 150, y: 680, w: 228, root: 'left', noRope: true }, { x: 0, y: 520, w: 262, root: 'left', noRope: true },
-        // The west spire (x 600) and its cap.
-        { x: 582, y: 880, w: 250, root: 'left', noRope: true }, { x: 368, y: 780, w: 250, root: 'right', noRope: true }, { x: 582, y: 660, w: 230, root: 'left', noRope: true },
-        { x: 510, y: 520, w: 180, root: 'cap', noRope: true },
-        // The Great Arch's top.
-        { x: 876, y: 520, w: 448, root: 'cap', noRope: true },
-        // The east spire (x 1650) and its cap.
-        { x: 1418, y: 880, w: 250, root: 'right', noRope: true }, { x: 1632, y: 780, w: 250, root: 'left', noRope: true }, { x: 1438, y: 660, w: 230, root: 'right', noRope: true },
-        { x: 1560, y: 520, w: 180, root: 'cap', noRope: true },
-        // The east wall's shelves and its top, the windmill's lookout above.
-        { x: 1760, y: 880, w: 290, root: 'right', noRope: true }, { x: 1822, y: 680, w: 228, root: 'right', noRope: true }, { x: 1938, y: 520, w: 262, root: 'right', noRope: true },
-        { x: 1990, y: 400, w: 120, root: 'cap', thick: 44, noRope: true },
-        // Rope bridges between them all along the windy top (nothing grows on the planks).
-        { x: 262, y: 520, w: 248, style: 'bridge', noProps: true, noRope: true }, { x: 690, y: 520, w: 186, style: 'bridge', noProps: true, noRope: true },
-        { x: 1324, y: 520, w: 236, style: 'bridge', noProps: true, noRope: true }, { x: 1740, y: 520, w: 198, style: 'bridge', noProps: true, noRope: true },
-      ],
-      // Ladders lashed up both walls' faces and up both spires, a stretch between each shelf and the next.
-      ropes: [
-        ...[[880, 1000], [680, 880], [520, 680]].map(([top, bottom]) => ({ x: 214, top, bottom, ladder: true })),
-        ...[[880, 1000], [780, 880], [660, 780], [520, 660]].map(([top, bottom]) => ({ x: 600, top, bottom, ladder: true })),
-        ...[[880, 1000], [780, 880], [660, 780], [520, 660]].map(([top, bottom]) => ({ x: 1650, top, bottom, ladder: true })),
-        ...[[880, 1000], [680, 880], [520, 680]].map(([top, bottom]) => ({ x: 1986, top, bottom, ladder: true })),
-        // (And up the rock the windmill stands on.)
-        { x: 2016, top: 400, bottom: 520, ladder: true },
-      ],
-    }),
-    // Its monsters, placed by hand (one each), spread out, none near the ways in or out.
-    spawns: [
-      // The Dry Riverbed.
-      { mob: 'pebblet', x: 380, y: 1000 }, { mob: 'pebblet', x: 800, y: 1000 }, { mob: 'pebblet', x: 1300, y: 1000 }, { mob: 'pebblet', x: 1500, y: 1000 }, { mob: 'pebblet', x: 1800, y: 1000 },
-      // The Cliff Shelves.
-      { mob: 'pebblet', x: 350, y: 880 }, { mob: 'scorpip', x: 290, y: 680 }, { mob: 'scorpip', x: 730, y: 880 }, { mob: 'pebblet', x: 450, y: 780 }, { mob: 'scorpip', x: 720, y: 660 },
-      { mob: 'pebblet', x: 1520, y: 880 }, { mob: 'scorpip', x: 1780, y: 780 }, { mob: 'pebblet', x: 1860, y: 880 }, { mob: 'scorpip', x: 1900, y: 680 },
-      // The Windy Top.
-      { mob: 'scorpip', x: 960, y: 520 }, { mob: 'scorpip', x: 1240, y: 520 }, { mob: 'scorpip', x: 1440, y: 520 }, { mob: 'scorpip', x: 390, y: 520 }, { mob: 'scorpip', x: 1810, y: 520 },
-    ],
-    // Its gathering spots, placed by hand on open, flat ground with room round them (clear of the
-    // walls' and spires' feet, the ladders, the vent, the wind and the monsters, so nothing slides
-    // them): copper on the open sand past the west wall, a gem seam in the dry riverbed under the
-    // arch, the prickly pear before the east wall, gems on the east spire's high shelf, and at night
-    // a glittering seam on top of the arch.
+    },
+    spawns: [],
+    // Its gathering spots, each on its painted place (render/windycanyon/layout.js sourcesOf): copper on the riverbed
+    // between the spire and the arch, the prickly pear before the west butte, a gem seam under the east walls, gems on
+    // the spire's top, and at night a glittering seam on top of the arch.
     nodes: [
-      { ...SPOT.ore(1), x: 300, y: 1000 }, { ...SPOT.ore(1, { gem: 0.12 }), x: 1100, y: 1012 }, { ...SPOT.fruit(1, 'prickle_pear'), x: 1840, y: 1000 },
-      { ...SPOT.ore(1, { gem: 0.14 }), x: 1500, y: 660 }, { ...SPOT.ore(1, { gem: 0.3, night: true }), x: 1100, y: 520 },
+      { ...SPOT.ore(1), x: 1130, y: 1000 }, { ...SPOT.fruit(1, 'prickle_pear'), x: 470, y: 1000 }, { ...SPOT.ore(1, { gem: 0.12 }), x: 2470, y: 1000 },
+      { ...SPOT.ore(1, { gem: 0.14 }), x: 976, y: 540 }, { ...SPOT.ore(1, { gem: 0.3, night: true }), x: 1500, y: 540 },
     ],
-    springs: [{ x: 1600, y: 660, up: 175, kind: 'gust' }],
-    updrafts: [{ x: 1372, w: 44, top: 490, bottom: 1000, kind: 'whirl' }],
     portals: [
-      { id: 'south', x: 60, y: 1000, to: 'meadow1', toPortal: 'north' },
-      { id: 'north', x: 2170, y: 520, to: 'crag', toPortal: 'south' },
+      { id: 'south', x: 70, y: 1000, to: 'meadow1', toPortal: 'north', way: true, signed: true, wipe: ['#bfe0ff', '#e8fff2'], art: { kind: 'chimes', light: '#d6f2c4' } },
+      { id: 'north', x: 2955, y: 400, to: 'crag', toPortal: 'south', way: true, signed: true, wipe: ['#ffa37e', '#ffecd2'], art: { kind: 'road', light: '#ffc89a' } },
     ],
     npcs: [],
-    // The rock it's built from (render/canyon.js): the walls (seed 0 west, 1 east), the spires, the
-    // arch, the Hollow's cave mouth in the east wall's foot, the dry riverbed's stones; the old bones
-    // half buried in it; the windmill on its lookout and the signpost to Ember Crag.
-    deco: [
-      ['canyonwall', 82, 0], ['canyonspire', 600, 0], ['canyonarch', 1100, 0], ['canyonspire', 1650, 1], ['canyonwall', 2118, 1], ['canyonstub', 2050, 2, 520, { under: true }],
-      ['canyoncave', 2100], ['riverbed', 1100, 2], ['bones', 760],
-      ['windmillcrag', 2072, 0, 400], ['signpost', 2130, 0, 520],
-    ],
-    // Pennants strung along the rope bridges, a pair of wind chimes hung under the arch.
-    pennants: [[262, 494, 510, 494, 0], [690, 494, 876, 494, 2], [1324, 494, 1560, 494, 4], [1740, 494, 1938, 494, 1]],
-    chimes: [[1068, 591, 0], [1132, 591, 3]],
-    // (Night light only where something gives it: the Hollow's cave mouth.)
-    lamps: [{ x: 110, y: 500 }, { x: 2100, y: 968, c: '#9fe8d8' }],
-    spirit: { x: 1100, y: 430 },
-    habitats: { pebblet: { naps: true, home: { x: 1300, y: 1000 } }, scorpip: { naps: true } },
+    deco: [],
+    // Night light only where something gives it: the souvenir stall's lantern, the Hollow's cave mouth.
+    lamps: [{ x: 1760, y: 924, art: 'stall' }, { x: 2760, y: 950, c: '#9fe8d8', art: 'cave' }],
+    spirit: { x: 1610, y: 440 },
+    habitats: { pebblet: { naps: true, home: { x: 1460, y: 1000 } }, scorpip: { naps: true } },
   },
 
 
 
-  // Ember Crag (rebuilt 2026-11-03): the warriors' home under the mesas, round one landmark, the
-  // Great Forge, whose giant bellows hang slack (no wind to work them) so its fire burns low. Left
-  // to right: the Training Yard (dummies and a totem) by the canyon road, with a sandstone house;
-  // the Arena Plateau, a step up, with the Warrior Hall, the Party Board and the sparring arena;
-  // then Forge Row: Tora's Forge, the stove, the craft bench and the Great Forge, whose roof
-  // terrace (up its ladder) and chimney lookout you can climb, out to the Moonlit Ridge road.
+  // Ember Crag (remade from scratch 2026-12-06, docs/remakes/ember-crag.md, the player's pick "A, The Sword in the
+  // Crag", the sword a display only): painted (render/embercrag/, `painted: 'embercrag'`), 4700 wide. The warriors'
+  // town of warm adobe on its crag, round one landmark: a giant sword standing in a rock knuckle behind the plaza's
+  // hearth, its crossguard the town's lookout. The Great Forge's giant bellows hang slack (no wind), so its fire burns
+  // low until the finale. West to east: the canyon road; the Training Yard (dummies, the weapon rack, the Warrior Hall,
+  // whose flat roof is up a ladder, Rowan's house); the Arena Plateau a step up (the sparring arena, the emberhearth
+  // under the sword in its rock, Posy's board, a home); Forge Row (the stove, Tora's Forge, the craft bench, the capsule
+  // machine, the Great Forge with its roof terrace and chimney lookout, a home), out to the Moonlit Ridge road.
   crag: {
-    // (Its plaza's centrepiece is the hearth, a great fire-bowl, not a fountain.)
-    id: 'crag', plaza: 1300, fountain: false, name: 'Ember Crag', theme: 'crag', isTown: true, town: 'crag', job: 'warrior', world: { x: 196, y: 50 },
-    // The town stove, for cooking (data/cooking.js).
-    // The capsule machine stands on Forge Row, between the smithing bench and the great forge.
-    gacha: 1972,
-    stove: 1600,
-    // The craft bench (data/crafting.js), on Forge Row, by Tora's forge.
-    bench: 1858,
-    width: 2600, height: 520, groundY: 480,
-    look: { propKeep: 0.8 },
-    terrain: [[0, 480], [620, 480], [660, 456], [1500, 456], [1540, 480], [2600, 480]],
-    homeStyle: 'adobe',
-    // Two sandstone houses (each flat roof a ledge up the ladder at its side), the sparring arena,
-    // and the Great Forge (render/townhouses.js).
-    cottages: [530, 1400],
-    townPieces: [['arena', 1080], ['greatforge', 2150]],
+    // (Its plaza's centrepiece is the emberhearth, a great fire-bowl, not a fountain.)
+    id: 'crag', plaza: 2290, fountain: false, name: 'Ember Crag', theme: 'crag', isTown: true, town: 'crag', job: 'warrior', world: { x: 196, y: 50 },
+    // The town stove (data/cooking.js), the craft bench (data/crafting.js) by Tora's Forge, the capsule machine.
+    stove: 3100,
+    bench: 3530,
+    gacha: 3620,
+    width: 4700, height: 980, groundY: 940,
+    look: { painted: 'embercrag', floor: 'painted', ropes: 'painted', homesSigned: true, props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, light: 'canyon', faceAt: 0.32, sky: ['#ffb894', '#ffd6b8', '#fff0e2'], far: '#f0c0ae', mid: '#e8a890', midTrim: '#c97c54', material: 'canyon', propKeep: 0.8 },
+    // The street, and the Arena Plateau a step up on its stone (render/embercrag/ paints the step's face).
+    terrain: [[0, 940], [1330, 940], [1390, 892], [2960, 892], [3020, 940], [4700, 940]],
+    // Every ledge painted as what it is (by `art`): the Warrior Hall's flat roof, the sword's rock and its crossguard
+    // (the lookout), the Great Forge's roof terrace and its chimney top.
     platforms: [
-      // The houses' flat roofs (their own art: nothing drawn for them), up the ladders.
-      { x: 482, y: 360, w: 96, bare: true }, { x: 1352, y: 336, w: 96, bare: true },
-      // The Great Forge's roof terrace and its chimney lookout (drawn with the forge).
-      { x: 2030, y: 362, w: 176, bare: true }, { x: 2200, y: 244, w: 58, bare: true },
+      { x: 650, y: 700, w: 334, bare: true, art: 'roof' },
+      { x: 2130, y: 662, w: 320, bare: true, art: 'rock' },
+      { x: 2160, y: 342, w: 260, bare: true, art: 'guard' },
+      { x: 3750, y: 610, w: 330, bare: true, art: 'terrace' },
+      { x: 4050, y: 380, w: 80, bare: true, art: 'chimney' },
     ],
+    // The ladders (and the rope ladder hanging off the crossguard), each from a floor to a floor.
     ropes: [
-      { x: 490, top: 360, bottom: 480, ladder: true }, { x: 1360, top: 336, bottom: 456, ladder: true },
-      { x: 2034, top: 362, bottom: 480, ladder: true }, { x: 2202, top: 244, bottom: 362, ladder: true },
+      { x: 660, top: 700, bottom: 940, ladder: true },
+      { x: 2150, top: 662, bottom: 892, ladder: true },
+      { x: 2200, top: 342, bottom: 662, ladder: true },
+      { x: 3760, top: 610, bottom: 940, ladder: true },
+      { x: 4064, top: 380, bottom: 610, ladder: true },
+    ],
+    // The town's painted scenery (render/embercrag/), each a thing the studio's Layout tool picks and drags.
+    scenery: [
+      { kind: 'dummy', x: 330 }, { kind: 'dummy', x: 420 }, { kind: 'rack', x: 530 },
+      { kind: 'hall', x: 834 },
+      { kind: 'rowan', x: 1200 },
+      { kind: 'arena', x: 1700 },
+      { kind: 'sword', x: 2290 },
+      { kind: 'hearth', x: 2290 },
+      { kind: 'board', x: 2640 },
+      { kind: 'house', x: 2840, c: 'rose' },
+      { kind: 'tora', x: 3270 },
+      { kind: 'forge', x: 3990 },
+      { kind: 'house', x: 4440, c: 'sand' },
     ],
     portals: [
-      { id: 'start', x: 960, y: 456, hidden: true },
-      { id: 'south', x: 60, y: 480, to: 'canyon', toPortal: 'north' },
-      { id: 'ridge', x: 2540, y: 480, to: 'ridge', toPortal: 'west', label: 'Moonlit Ridge' },
+      { id: 'start', x: 2040, y: 892, hidden: true },
+      { id: 'south', x: 60, y: 940, to: 'canyon', toPortal: 'north', way: true, signed: true, wipe: ['#ffd6b0', '#fff0e2'], art: { kind: 'canyonroad', light: '#ffe0b0' } },
+      { id: 'ridge', x: 4640, y: 940, to: 'ridge', toPortal: 'west', label: 'Moonlit Ridge', way: true, signed: true, wipe: ['#8a8ad8', '#e0d8ff'], art: { kind: 'ridgeroad', light: '#d8d0ff' } },
     ],
-    npcs: [{ id: 'brann', x: 780 }, { id: 'posy', x: 1215 }, { id: 'tora', x: 1720 }],
+    npcs: [{ id: 'brann', x: 1000 }, { id: 'posy', x: 2580 }, { id: 'tora', x: 3360 }],
     // Its districts, left to right, each named as you walk in (the town rules).
     zonesBy: 'x',
     zones: [
       { name: 'Training Yard', from: 0, color: '#c97a3a' },
-      { name: 'Arena Plateau', from: 640, color: '#d0504a', look: { sky: ['#ffc8a0', '#ffe0c4', '#fff2e2'] } },
-      { name: 'Forge Row', from: 1520, color: '#e0703a', look: { sky: ['#ffb890', '#ffd8b8', '#fff0e0'] } },
+      { name: 'Arena Plateau', from: 1360, color: '#d0504a' },
+      { name: 'Forge Row', from: 2990, color: '#e0703a' },
     ],
-    // Lamps that glow at night (world/daytime.js): the yard, the arena's braziers, the forge.
-    lamps: [{ x: 300, y: 440 }, { x: 900, y: 420 }, { x: 1260, y: 420 }, { x: 1720, y: 440, c: '#ffb070' }, { x: 2340, y: 440 }, { x: 2229, y: 220, c: '#ffb070' }],
-    deco: [['totem', 160], ['dummy', 300], ['dummy', 380], ['weaponrack', 450], ['brazier', 900], ['emberhearth', 1300]],
+    // Night light only where something gives it: the Hall's lantern, the arena's braziers, the hearth, Tora's forge,
+    // the Great Forge's mouth and its chimney top.
+    lamps: [
+      { x: 914, y: 852, art: 'lantern' }, { x: 1420, y: 812, art: 'brazier' }, { x: 1980, y: 812, art: 'brazier' }, { x: 2290, y: 830, c: '#ffb070', art: 'hearth', fire: true },
+      { x: 3390, y: 850, c: '#ffb070', art: 'lantern' }, { x: 3990, y: 890, c: '#ffb070', art: 'forge', fire: true },
+    ],
+    // (nobody idles in the Great Forge's fire mouth: an adventurer's steady spot there moves to its edge)
+    standClear: [[3896, 4084]],
+    deco: [],
+    cottages: [],
+    townPieces: [],
     spawns: [],
   },
 
 
-  // Moonleaf Grove (rebuilt 2026-11-03): the mages' home in a starry night wood, round one
-  // landmark, the Starchime Tower, whose crystal wind chimes hang silent (no wind to ring them).
-  // Left to right: Lantern Lane by the woods road, with a tree home, Nim's spell shop and a
-  // glowcap home; the raised Moon Tree Plaza under the great lantern tree (its bough a ledge, up its
-  // rope); then the Rune Garden: the rune circle and its moonstones, and the Starchime Tower, whose
-  // balcony and top deck (up the ladders at its side) you can climb, by the root gate to the ruins.
+  // Moonleaf Grove (remade from scratch 2026-12-06, docs/remakes/moonleaf-grove.md, the player's pick "A, Mind the
+  // Candles"): painted (render/moonleafgrove/, `painted: 'moonleafgrove'`), 4000 wide. The mages' town in a moonlit wood,
+  // grown round one enormous Moon Tree. Years ago Nim's floating candles got loose and nobody could catch them, so now
+  // they are the town's street lights: they drift where they like and crowd under the tree's crown. West to east:
+  // Lantern Lane on the woods road (the CANDLE CROSSING sign, Yuzu's house, the stove, Nim's Spells with her candle net
+  // and her lost-and-found board, chanterelles at the root's foot); up the west root into the tree's lap, the Moon Tree
+  // Plaza (Posy's board, the moon dial, the tree, the craft bench), homes out on its boughs and its crown a lookout; down
+  // the east root to the Rune Garden (the Mage Tower, Celeste's house, the rune ring, the capsule machine, the Starchime
+  // Tower whose top deck is the Observatory road), out through the root gate to the Twilight Ruins.
   grove: {
     // (Its plaza's centrepiece is the moon dial, a rune stone under a floating moon crystal.)
-    id: 'grove', plaza: 1240, fountain: false, name: 'Moonleaf Grove', theme: 'grove', isTown: true, town: 'grove', job: 'mage', world: { x: 290, y: 122 },
-    // The town stove, for cooking (data/cooking.js).
-    // The capsule machine stands in the Rune Garden under the Starchime Tower, by the root gate.
-    gacha: 2172,
-    stove: 820,
-    // The craft bench (data/crafting.js), on the plaza, under the moon tree's boughs.
-    bench: 1000,
-    width: 2400, height: 520, groundY: 480,
-    // (Its makeover, 2026-11-21: moonstone flagstones, the painted moonlit wood behind - render/painted.js.)
-    look: { islands: 'planks', edges: 'glowcaps', material: 'moonpath', painted: 'grovewood', propKeep: 0.8 },
-    terrain: [[0, 480], [860, 480], [900, 456], [1340, 456], [1380, 480], [2400, 480]],
-    homeStyle: 'treehome',
-    // A tree home and a glowcap home on Lantern Lane, the moon tree, and the Starchime Tower
-    // (render/townhouses.js).
-    cottages: [180, [712, 'mushhome']],
-    townPieces: [['moontree', 1110], ['starchime', 2020]],
+    id: 'grove', plaza: 1780, fountain: false, name: 'Moonleaf Grove', theme: 'grove', isTown: true, town: 'grove', job: 'mage', world: { x: 290, y: 122 },
+    // The town stove (data/cooking.js), the craft bench (data/crafting.js) under the Moon Tree, the capsule machine in the
+    // Rune Garden.
+    stove: 720,
+    bench: 2340,
+    gacha: 3520,
+    width: 4000, height: 1000, groundY: 960,
+    look: { painted: 'moonleafgrove', floor: 'painted', ropes: 'painted', homesSigned: true, props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, faceAt: 0.32, sky: ['#5a4aa8', '#8a7ad0', '#d8ccf4'], far: '#6a62b0', mid: '#8a80c8', midTrim: '#c9b8ff', material: 'moonpath', propKeep: 0.8 },
+    // Lantern Lane, up the west root into the Moon Tree's lap (the plaza), down the east root to the Rune Garden.
+    terrain: [[0, 960], [1300, 960], [1420, 860], [2580, 860], [2700, 960], [4000, 960]],
+    // Every ledge painted as what it is (by `art`): the Moon Tree's two boughs (a home on each) and its crown (the
+    // lookout); the Starchime Tower's balcony and its top deck (the Observatory road).
     platforms: [
-      // A bough of the moon tree.
-      { x: 1006, y: 324, w: 92, bare: true },
-      // The Starchime Tower's balcony and its top deck (drawn with the tower).
-      { x: 1938, y: 350, w: 164, bare: true }, { x: 1960, y: 250, w: 120, bare: true },
+      { x: 1460, y: 600, w: 476, bare: true, art: 'bough' },
+      { x: 2064, y: 630, w: 476, bare: true, art: 'bough' },
+      { x: 1860, y: 360, w: 280, bare: true, art: 'crown' },
+      { x: 3590, y: 720, w: 220, bare: true, art: 'balcony' },
+      { x: 3600, y: 460, w: 200, bare: true, art: 'deck' },
     ],
+    // The ropes hanging off the boughs and up to the crown, and the tower's ladders, each from a floor to a floor.
     ropes: [
-      { x: 1086, top: 324, bottom: 456 },
-      { x: 1946, top: 350, bottom: 480, ladder: true }, { x: 2074, top: 250, bottom: 350, ladder: true },
+      { x: 1500, top: 600, bottom: 860 },
+      { x: 2500, top: 630, bottom: 860 },
+      { x: 1870, top: 360, bottom: 600 },
+      { x: 3610, top: 720, bottom: 960, ladder: true },
+      { x: 3790, top: 460, bottom: 720, ladder: true },
+    ],
+    // The town's painted scenery (render/moonleafgrove/), each a thing the studio's Layout tool picks and drags.
+    scenery: [
+      { kind: 'crossing', x: 230 },
+      { kind: 'yuzu', x: 440 },
+      { kind: 'nimshop', x: 920 },
+      { kind: 'lostfound', x: 1150 },
+      { kind: 'board', x: 1620 },
+      { kind: 'moondial', x: 1780 },
+      { kind: 'moontree', x: 2000 },
+      { kind: 'treehome', x: 1680, y: 600 },
+      { kind: 'caphome', x: 2320, y: 630 },
+      { kind: 'magetower', x: 2860 },
+      { kind: 'celeste', x: 3230 },
+      { kind: 'starchime', x: 3700 },
     ],
     portals: [
-      { id: 'start', x: 1240, y: 456, hidden: true },
-      { id: 'west', x: 40, y: 480, to: 'woods', toPortal: 'east' },
-      { id: 'east', x: 2340, y: 480, to: 'ruins', toPortal: 'west' },
-      // (The road on to the stars, 2026-11-21: under the crystal crown on the Starchime Tower's top
-      // deck, the way up to the Observatory Steps, so the canyon, the crag and the ridge come round
-      // to the Grove instead of ending at the observatory.)
-      { id: 'observatory', x: 2020, y: 250, to: 'observatory_steps', toPortal: 'grove', label: 'Observatory Steps' },
+      { id: 'start', x: 1720, y: 860, hidden: true },
+      { id: 'west', x: 60, y: 960, to: 'woods', toPortal: 'east', label: 'Mossy Woods', way: true, signed: true, wipe: ['#8ac8a0', '#e0f4e8'], art: { kind: 'woodsroad' } },
+      { id: 'east', x: 3940, y: 960, to: 'ruins', toPortal: 'west', label: 'Twilight Ruins', way: true, signed: true, wipe: ['#7a6ab0', '#d8d0f0'], art: { kind: 'rootgate' } },
+      // (The road on to the stars: under the crystal crown on the Starchime Tower's top deck, the way up to the
+      // Observatory Steps, so the canyon, the crag and the ridge come round to the Grove.)
+      { id: 'observatory', x: 3700, y: 460, to: 'observatory_steps', toPortal: 'grove', label: 'Observatory Steps', way: true, signed: true, wipe: ['#3a3a8a', '#d8e4ff'], art: { kind: 'stararch' } },
     ],
-    // (Fawnelle's place is under the moon tree's lanterns, between its trunk and the moon dial; by day
-    // she stands behind the trunk instead: world/fawnelle.js.)
-    npcs: [{ id: 'nim', x: 600 }, { id: 'fawnelle', x: 1162 }, { id: 'posy', x: 1300 }, { id: 'elowen', x: 1500 }],
+    // (Fawnelle's place is under the Moon Tree's lanterns, just past its trunk; by day she stands behind the trunk
+    // instead: world/fawnelle.js.)
+    npcs: [{ id: 'nim', x: 1040 }, { id: 'fawnelle', x: 2120 }, { id: 'posy', x: 1690 }, { id: 'elowen', x: 2990 }],
     // Its districts, left to right, each named as you walk in (the town rules).
     zonesBy: 'x',
     zones: [
       { name: 'Lantern Lane', from: 0, color: '#bfe6ff' },
-      { name: 'Moon Tree Plaza', from: 880, color: '#c9a6ff', look: { sky: ['#8a7ad0', '#b8a8e8', '#e8e0ff'] } },
-      { name: 'Rune Garden', from: 1380, color: '#9fe0b0', look: { sky: ['#7ac8b0', '#a8e0d0', '#e0f8ee'] } },
+      { name: 'Moon Tree Plaza', from: 1360, color: '#c9a6ff' },
+      { name: 'Rune Garden', from: 2640, color: '#9fe0b0' },
     ],
-    // Lamps that glow at night (world/daytime.js): the lane, the moon tree, the rune circle, the
-    // tower's windows and its moon crystal.
-    lamps: [{ x: 300, y: 440 }, { x: 760, y: 440 }, { x: 1110, y: 400, c: '#e6dcff' }, { x: 1740, y: 440, c: '#bfe6ff' }, { x: 2020, y: 400 }, { x: 2020, y: 210, c: '#bfe6ff' }],
-    deco: [['moondial', 1232], ['moonstone', 1620], ['runecircle', 1740], ['moonstone', 1860], ['rootgate', 2290]],
+    // Night light only where something gives it: the Moon Tree's lanterns, the moon dial's crystal, Nim's window, the
+    // Mage Tower's rune window, the Starchime Tower's crown crystal, the root gate's glowcaps. (The loose candles light
+    // themselves: render/moonleafgrove/.)
+    lamps: [
+      { x: 893, y: 912, art: 'window' },
+      { x: 1780, y: 764, c: '#cfeaff', art: 'crystal', fire: true },
+      { x: 1890, y: 720, c: '#ffe0a0', art: 'treelantern' }, { x: 2110, y: 740, c: '#ffe0a0', art: 'treelantern' },
+      { x: 2860, y: 835, c: '#bfe6ff', art: 'window' },
+      { x: 3700, y: 360, c: '#bfe6ff', art: 'crystal', fire: true },
+      { x: 3940, y: 860, c: '#c8a8ff', art: 'glowcap', fire: true },
+    ],
+    deco: [],
+    cottages: [],
+    townPieces: [],
     spawns: [],
   },
 
@@ -1285,7 +1340,7 @@ const POD = ['wicket', 'pod'];
 const HEAP = ['cobnut', 'acorns'];
 const LANTERN = ['lucette', 'lantern'];
 
-MAPS.canyon.portals.push({ id: 'hollow', x: 2100, y: 1000, to: 'hollow_gate', toPortal: 'south', label: 'Rootwood Hollow', mouth: 29, labelAt: 104 });
+MAPS.canyon.portals.push({ id: 'hollow', x: 2760, y: 1000, to: 'hollow_gate', toPortal: 'south', label: 'Rootwood Hollow', way: true, signed: true, wipe: ['#9a6a9a', '#ffd0a4'], art: { kind: 'cave', light: '#9fe8d8' } });
 
 Object.assign(MAPS, {
   // The Hollow Gate (remade 2026-11-18 for Chapter 3; art in render/hollowgate.js): where Windy
@@ -2990,8 +3045,6 @@ MAPS.sky.portals.push({ id: 'theatre', x: 2040, y: 1040, to: 'theatre_row', toPo
 // `n` monsters evenly along a surface from x1 to x2 at height y, taking turns from `mobs`.
 const along = (y, x1, x2, n, ...mobs) => Array.from({ length: n }, (_, i) => ({ mob: mobs[i % mobs.length], x: Math.round(x1 + ((i + 0.5) / n) * (x2 - x1)), y }));
 
-// The way to the shrine leads off the collapsed halls.
-MAPS.ruins.portals.push({ id: 'shrine', x: 1750, y: 580, to: 'shrine', toPortal: 'west', label: 'Fox Shrine Path' });
 // The tunnel to the springs leaves from the cave's east rim.
 MAPS.cave.portals.push({ id: 'springs', x: 1960, y: 400, to: 'springs', toPortal: 'west', label: 'Serpent Springs' });
 
@@ -3136,127 +3189,167 @@ Object.assign(MAPS, {
     nest: { mob: 'grandkettle', x: 2130, y: 1040, kills: 150, name: 'The giant teapot hut', wake: 'WHO is rattling MY kettles?! Everyone to the teapot hut!', stirs: ['Steam is puffing out of the giant teapot hut...', "The teapot hut's lid is rattling! Someone very old and very round is waking up."] },
   },
 
-  // The Fox Shrine Path (its makeover, 2026-11-20): a sacred hill built round its landmarks
-  // (render/shrineart.js), zones by height. The Torii Steps on the ground: you come in by the
-  // five-tier pagoda (its roofs are the steps up it, a jump apart) and walk under the giant sacred
-  // cherry with the straw rope round its trunk, foxfire rising between them (Up to ride it to the
-  // cherry's crown); a great gate opens the steep stone stair climbing the hill under a tunnel of
-  // vermilion gates. The Lantern Terraces: the pagoda's middle roofs, a lantern bridge from its
-  // fourth roof across to the cherry's boughs. The Hokora Heights: the pagoda's top roof, the
-  // cherry's crown (by the foxfire) and the summit, where the Fox Shrine stands (its doorway is the way into
-  // Tamamo's Sanctum) and the road to the Clockwork Carnival leaves.
+  // Fox Shrine Path (remade from scratch 2026-12-07, docs/remakes/fox-shrine-path.md, the player's pick "A, Round and
+  // Round"): painted (render/shrinepath/, `painted: 'shrinepath'`), 3400 wide. The sacred hill past the Ruins' red gate,
+  // at dusk, autumn maples. The foxes have bent the path so it goes in circles (the travellers' "footprints going in
+  // circles"): it climbs the hill in long switchbacks, each row a tunnel of red gates, steep shrine stairs at the turns,
+  // and a lost pilgrim has been walking round it for a week, his camps more moved-in the higher you go (a tidy bedroll,
+  // then a campfire with socks drying on a gate, then a hut with a pumpkin patch and a doormat). A Nekomata sits on the
+  // great gate at the hill's foot wearing his hat. The foxes themselves skip the circles: their foxfire rises straight up
+  // the hill (Up to ride it). On the summit the forgotten shrine (its doorway, sealed with a fox charm, the way into
+  // Tamamo's Sanctum), and the road east down the far side to the Clockwork Carnival.
   shrine: {
-    id: 'shrine', name: 'Fox Shrine Path', theme: 'shrine', town: 'grove', world: { x: 378, y: 86 }, perSpawn: 2,
-    // (The hill is soft earth under a grass cap, Petal Meadow's, not the old path's stone slabs.)
-    look: { material: 'petal', props: [], ledgeKeep: 1 },
-    ...lay({
-      width: 2000, ground: 960, by: 'y',
-      // The ground, the stair up the hill (render/shrineart.js TS_RUN x TS_RISE) and the summit.
-      terrain: [[0, 960], [1000, 960], [1480, 520], [2000, 520]],
-      // Up the cherry: from the ground to its low bough, on to its mid bough, on to its crown.
-      ropes: [{ x: 610, top: 800, bottom: 960 }, { x: 880, top: 640, bottom: 800 }, { x: 700, top: 480, bottom: 640 }],
-      quiet: [[40, 960, 200], [1965, 520, 120], [1720, 520, 90]],
+    id: 'shrine', name: 'Fox Shrine Path', theme: 'shrine', town: 'grove', world: { x: 378, y: 86 }, perSpawn: 3,
+    width: 3400, height: 1280, groundY: 1240,
+    look: { painted: 'shrinepath', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, light: 'dusk', sky: ['#5c4a8e', '#c47a9a', '#ffd6a0'], far: '#b28ab6', mid: '#a07898', midTrim: '#c898a8', material: 'petal', propKeep: 0.8 },
+    zones: [
+      { name: 'The Hill Foot', from: Infinity, color: '#d8784a' },
+      { name: 'The Long Way Round', from: 1100, color: '#e0504a' },
+      { name: 'Hokora Heights', from: 600, color: '#8f6cc4' },
+    ],
+    // (the hill's foot runs the whole way; the hill stands on it, its rows and its top the ledges)
+    terrain: [[0, 1240], [3400, 1240]],
+    // Every ledge painted as what it is (by `art`): the three rows climbing the hill's face, each a tunnel of red gates
+    // in places, and the summit.
+    platforms: [
+      { x: 360, y: 1060, w: 2540, bare: true, art: 'row1' },
+      { x: 640, y: 880, w: 2260, bare: true, art: 'row2' },
+      { x: 920, y: 700, w: 1980, bare: true, art: 'row3' },
+      { x: 1500, y: 520, w: 1900, bare: true, art: 'summit' },
+    ],
+    // The steep shrine stairs at the turns, at alternate ends (so the path doubles back on itself, round and round),
+    // each from a floor to a floor.
+    ropes: [
+      { x: 430, top: 1060, bottom: 1240, ladder: true },
+      { x: 2640, top: 880, bottom: 1060, ladder: true },
+      { x: 980, top: 700, bottom: 880, ladder: true },
+      { x: 2840, top: 520, bottom: 700, ladder: true },
+    ],
+    // The foxes' own way up: their foxfire rising straight up the hill to the summit's edge (Up to ride it).
+    updrafts: [{ x: 1440, w: 50, top: 460, bottom: 1240, kind: 'foxfire' }],
+    // The hill's painted scenery (render/shrinepath/), each a thing the studio's Layout tool picks and drags. (The Fox
+    // Shrine, its guardians and lanterns stand round its doorway, the `sanctum` door at the bottom of this file.)
+    scenery: [
+      { kind: 'greatgate', x: 250 },
+      { kind: 'camp1', x: 1880, y: 1060 },
+      { kind: 'camp3', x: 1270, y: 880 },
+      { kind: 'camp7', x: 2180, y: 700 },
+      { kind: 'pilgrim', x: 1900, y: 880 },
+      { kind: 'maple', x: 2780, y: 1060, s: 1 }, { kind: 'maple', x: 2440, y: 880, s: 0.9 }, { kind: 'maple', x: 1140, y: 700, s: 0.85 },
+      { kind: 'maple', x: 2990, y: 520, s: 1.05 }, { kind: 'maple', x: 700, y: 1240, s: 1.1 }, { kind: 'maple', x: 2900, y: 1240, s: 1 },
+    ],
+    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()), the old path's per screen kept on
+    // the wider hill: Nekomata round the hill's foot and the lower rows, Kitsune Miko up the rows and on the summit.
+    spawnRule: {
+      monsters: 32,
+      ground: 7,
       zones: [
-        { name: 'Torii Steps', color: '#e0504a', mobs: ['nekomata'] },
-        { name: 'Lantern Terraces', color: '#e0a040', from: 800, mobs: ['nekomata', 'kitsunemiko'], look: { sky: ['#ffb8a8', '#ffd8c8', '#fff0e4'] } },
-        { name: 'Hokora Heights', color: '#8f6cc4', from: 560, mobs: ['kitsunemiko'], look: { sky: ['#c8a8e0', '#e8d0f0', '#fff0f4'] } },
+        { name: 'The Hill Foot', mobs: ['nekomata'] },
+        { name: 'The Long Way Round', from: 1100, mobs: ['nekomata', 'kitsunemiko'] },
+        { name: 'Hokora Heights', from: 600, mobs: ['kitsunemiko'] },
       ],
-      ledges: [
-        // The pagoda's five roofs, a jump apart (drawn with it).
-        { x: 220, y: 880, w: 280, bare: true, noProps: true, noRope: true }, { x: 235, y: 800, w: 250, bare: true, noProps: true, noRope: true },
-        { x: 250, y: 720, w: 220, bare: true, noProps: true, noRope: true }, { x: 265, y: 640, w: 190, bare: true, noProps: true, noRope: true },
-        { x: 280, y: 560, w: 160, bare: true, noProps: true, noRope: true },
-        // The lantern bridge from the pagoda's fourth roof to the cherry's mid bough.
-        { x: 452, y: 640, w: 131, style: 'bridge', noProps: true, noRope: true },
-        // The cherry's low bough, mid bough and crown (drawn with it).
-        { x: 580, y: 800, w: 400, bare: true, noProps: true, noRope: true }, { x: 580, y: 640, w: 320, bare: true, noProps: true, noRope: true },
-        { x: 584, y: 480, w: 376, bare: true, noProps: true, noRope: true },
-      ],
-    }),
-    // Its monsters, placed by hand, three a spot, well away from the way in (the arrival rule).
-    spawns: [
-      { mob: 'nekomata', x: 500, y: 960 }, { mob: 'nekomata', x: 820, y: 960 }, { mob: 'nekomata', x: 1240, y: 740 },
-      { mob: 'nekomata', x: 440, y: 880 }, { mob: 'kitsunemiko', x: 340, y: 720 }, { mob: 'kitsunemiko', x: 330, y: 640 }, { mob: 'kitsunemiko', x: 360, y: 560 },
-      { mob: 'nekomata', x: 760, y: 800 }, { mob: 'kitsunemiko', x: 760, y: 640 }, { mob: 'kitsunemiko', x: 800, y: 480 },
-    ],
-    // Its gathering spots, placed by hand, clear of the monsters, ropes, foxfire and ways.
+    },
+    spawns: [],
+    // Its gathering spots (render/shrinepath/layout.js sourcesOf; each draws its own tree, flower or rock, and the gate
+    // tunnels and props keep clear of them): a wild cherry tree at the hill's foot and one up the third row, a young
+    // maple on the first row, night flowers (open at night) in the quiet end of the second row, the shrine plum tree on
+    // the summit, a mining rock at the hill's foot.
     nodes: [
-      { ...SPOT.wood(3), x: 300, y: 960 }, { ...SPOT.fruit(3, 'shrine_plum'), x: 680, y: 960 }, { ...SPOT.night(3), x: 940, y: 800 },
-      { ...SPOT.fruit(3, 'cherry'), x: 640, y: 640 }, { ...SPOT.fruit(3, 'cherry'), x: 920, y: 480 }, { ...SPOT.ore(3), x: 1530, y: 520 },
+      { ...SPOT.fruit(3, 'cherry'), x: 1000, y: 1240 }, { ...SPOT.fruit(3, 'cherry'), x: 1300, y: 700 },
+      { ...SPOT.wood(3), x: 1180, y: 1060 }, { ...SPOT.night(3), x: 780, y: 880 },
+      { ...SPOT.fruit(3, 'shrine_plum'), x: 1660, y: 520 }, { ...SPOT.ore(3), x: 2160, y: 1240 },
     ],
-    // A moving part per zone: foxfire rising between the pagoda and the cherry (Up to ride it to the
-    // cherry's crown), the petals drifting off the cherry, the paper lanterns on the bridge.
-    updrafts: [{ x: 560, w: 44, top: 450, bottom: 960, kind: 'foxfire' }],
-    portals: [{ id: 'west', x: 40, y: 960, to: 'ruins', toPortal: 'shrine' }],
+    portals: [
+      { id: 'west', x: 60, y: 1240, to: 'ruins', toPortal: 'shrine', label: 'Twilight Ruins', way: true, signed: true, wipe: ['#7a6aa8', '#e8dcff'], art: { kind: 'path', light: '#e0d4ff' } },
+    ],
     npcs: [],
-    // The landmarks: the pagoda, the sacred cherry, the great gate and the torii stair, the Fox
-    // Shrine with its fox guardians and a stone lantern.
-    deco: [['pagoda', 360, 0], ['sacredtree', 780, 0], ['toriistair', 1000, 0, 960], ['torii', 950], ['foxshrine', 1720, 0, 520],
-      ['foxstatue', 1610, 0, 520], ['foxstatue', 1830, 1, 520], ['stonelamp', 1506, 0, 520]],
-    lamps: [{ x: 360, y: 930 }, { x: 604, y: 836 }, { x: 956, y: 836 }, { x: 1720, y: 470 }, { x: 1544, y: 390 }, { x: 1896, y: 390 }],
-    spirit: { x: 1100, y: 300 },
-    habitats: { nekomata: { naps: true, play: true, home: { x: 780, y: 960 } }, kitsunemiko: { naps: true } },
+    deco: [],
+    // Night light only where something gives it: the lanterns on the great gate, the pilgrim's campfire, his hut's
+    // window, the carnival road's lanterns, and the shrine's own lanterns (once someone relights them).
+    lamps: [
+      { x: 182, y: 1148, c: '#ffc890', art: 'gate' }, { x: 318, y: 1148, c: '#ffc890', art: 'gate' },
+      { x: 1310, y: 850, c: '#ffb070', art: 'campfire' }, { x: 2150, y: 650, c: '#ffd6a0', art: 'hut' },
+      { x: 3150, y: 470, c: '#ffd8a0', art: 'road' }, { x: 3290, y: 470, c: '#ffd8a0', art: 'road' },
+      { x: 2120, y: 470, c: '#ffd8a0', art: 'shrine' }, { x: 2380, y: 470, c: '#ffd8a0', art: 'shrine' },
+    ],
+    spirit: { x: 1700, y: 1000 },
+    habitats: { nekomata: { naps: true, play: true, home: { x: 700, y: 1240 } }, kitsunemiko: { naps: true, home: { x: 2250, y: 520 } } },
   },
 
-  // Moonlit Ridge (its makeover, 2026-11-20): a walk up a ridgeline built round its landmarks
-  // (render/ridgeart.js), zones side by side. The Moonlit Meadow where you come in: the moon gate,
-  // two standing moonstones with a capstone across them, the moonbeam rising between them (Up to
-  // ride it onto the capstone). The Wolf Den on the knoll: the Lupinas' den, a mound of mossy
-  // boulders with a warm doorway, a lantern and a campfire (climb its side boulder to its roof), and
-  // a cloud ferrying you over the dip beyond it. The Howling Rock on the summit: a great rock shaped
-  // like a wolf howling at the moon (a gust at its foot bounces you onto its crown, the top of
-  // Howling Rock for the quests), and the road to the
-  // observatory at the summit's end.
+  // Moonlit Ridge (remade from scratch 2026-12-06, docs/remakes/moonlit-ridge.md, the player's pick "B, Still Warm"):
+  // painted (render/moonlitridge/, `painted: 'moonlitridge'`), 3600 wide, zones by height. A frosty blue night ridge,
+  // rime on everything, except one ring on top: the fallen star's crater on Howling Rock still glows like an oven, and
+  // the whole pack has moved out of the den to sleep curled round it, on green grass with flowers out of season. West to
+  // east: the road up from Ember Crag; the Moonlit Meadow and the moon gate (Up to ride its moonbeam onto the lintel);
+  // the den hill, the empty den in its foot (one sulky wolf with a hot-water bottle), a rope up its west shoulder to its
+  // pine-grown top; the tor at Howling Rock's foot (a rope up it; the "don't toast marshmallows on the star" sign and a
+  // bucket of toasting sticks on top), a rope from it up the rock to the crown and the crater; past the rock, the path
+  // up to the Observatory. After the star goes home (Lumen's "Send It Home") the crater cools into a small star-shaped
+  // pool holding the new star's reflection, and the pack goes back to the den.
   ridge: {
     id: 'ridge', name: 'Moonlit Ridge', theme: 'ridge', town: 'crag', world: { x: 246, y: 104 }, perSpawn: 3,
-    // (The ridge is soft night earth under a grass lip, not the old heavy cobbles.)
-    look: { material: 'grove', props: [], ledgeKeep: 1 },
-    ...lay({
-      width: 2000, ground: 900, by: 'x',
-      // The meadow, the knoll, the dip, the summit.
-      terrain: [[0, 900], [640, 900], [640, 780], [1000, 780], [1000, 880], [1320, 880], [1320, 640], [2000, 640]],
-      // Down each rock face, beside it from the top.
-      ropes: [{ x: 630, top: 780, bottom: 900 }, { x: 1010, top: 780, bottom: 880 }, { x: 1310, top: 640, bottom: 880 }],
-      quiet: [[40, 900, 200], [1960, 640, 120]],
+    width: 3600, height: 1140, groundY: 1100,
+    look: { painted: 'moonlitridge', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, faceAt: 0.32, sky: ['#1f2658', '#46509c', '#9a8ad6'], far: '#3c4688', mid: '#4f5aa2', midTrim: '#7a86d0', material: 'grove', propKeep: 0.8 },
+    zones: [
+      { name: 'Moonlit Meadow', from: Infinity, color: '#6a8ad0' },
+      { name: 'Wolf Den', from: 900, color: '#8a7ab0' },
+      { name: 'Howling Rock', from: 600, color: '#a8b8e0' },
+    ],
+    // (the meadow floor runs the whole way; the hill and the rock stand on it, their tops the ledges)
+    terrain: [[0, 1100], [3600, 1100]],
+    platforms: [
+      { x: 640, y: 840, w: 240, bare: true, art: 'lintel', noSpawn: true },
+      { x: 1300, y: 820, w: 950, bare: true, art: 'hill' },
+      { x: 2340, y: 760, w: 280, bare: true, art: 'tor' },
+      { x: 2600, y: 480, w: 640, bare: true, art: 'peak' },
+    ],
+    // Knotted ropes down the faces, each from a floor to a floor.
+    ropes: [
+      { x: 656, top: 840, bottom: 1100 }, { x: 1336, top: 820, bottom: 1100 },
+      { x: 2362, top: 760, bottom: 1100 },
+      { x: 2610, top: 480, bottom: 760 },
+    ],
+    // The moonbeam rising through the moon gate (Up to ride it onto the lintel).
+    updrafts: [{ x: 760, w: 50, top: 790, bottom: 1100, kind: 'wisplight' }],
+    // The ridge's painted scenery (render/moonlitridge/), each a thing the studio's Layout tool picks and drags.
+    scenery: [
+      { kind: 'den', x: 1790 },
+      { kind: 'crater', x: 2830, y: 480 },
+      { kind: 'sign', x: 2460, y: 760 },
+      { kind: 'bucket', x: 2566, y: 760 },
+      { kind: 'pine', x: 250, s: 1.05 }, { kind: 'pine', x: 1195, s: 1.2 },
+      { kind: 'pine', x: 1480, y: 820, s: 0.9 }, { kind: 'pine', x: 2110, y: 820, s: 1.1 },
+      { kind: 'pine', x: 3330, s: 1 },
+    ],
+    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()), at least the old ridge's per
+    // screen on the wider map: Lupinas on the meadow and round the den hill, Meteor Maidens up on Howling Rock.
+    spawnRule: {
+      monsters: 34,
+      ground: 9,
       zones: [
-        { name: 'Moonlit Meadow', color: '#6a8ad0', from: 0, mobs: ['lupina'] },
-        { name: 'Wolf Den', color: '#8a7ab0', from: 640, mobs: ['lupina', 'meteorgolem'], look: { sky: ['#2a2e6a', '#4a4e8a', '#8a8ac0'] } },
-        { name: 'Howling Rock', color: '#a8b8e0', from: 1320, mobs: ['meteorgolem', 'lupina'], look: { sky: ['#1e2058', '#3a3c7a', '#6a6aa8'] } },
+        { name: 'Moonlit Meadow', mobs: ['lupina'] },
+        { name: 'Wolf Den', from: 900, mobs: ['lupina', 'meteorgolem'] },
+        { name: 'Howling Rock', from: 600, mobs: ['meteorgolem'] },
       ],
-      ledges: [
-        // The moon gate's capstone (drawn with it) and a rock shelf up to the knoll.
-        { x: 270, y: 740, w: 220, bare: true, noProps: true, noRope: true },
-        { x: 500, y: 820, w: 132, root: 'right', noProps: true, noRope: true },
-        // The den's side boulder and its roof (drawn with it).
-        { x: 670, y: 720, w: 76, bare: true, noProps: true, noRope: true }, { x: 730, y: 660, w: 220, bare: true, noProps: true, noRope: true },
-        // The Howling Rock's crown and its chest (drawn with it).
-        { x: 1620, y: 480, w: 100, bare: true, noProps: true, noRope: true }, { x: 1750, y: 560, w: 84, bare: true, noProps: true, noRope: true },
-        // The cloud ferrying you over the dip, knoll to summit.
-        { x: 1004, y: 720, w: 110, drift: { dx: 206, period: 9 }, style: 'earth', material: 'sky' },
-      ],
-    }),
-    // Its monsters, placed by hand, three a spot, well away from the ways in (the arrival rule).
-    spawns: [
-      { mob: 'lupina', x: 520, y: 900 }, { mob: 'lupina', x: 380, y: 740 }, { mob: 'lupina', x: 560, y: 820 },
-      { mob: 'lupina', x: 740, y: 780 }, { mob: 'meteorgolem', x: 980, y: 780 }, { mob: 'lupina', x: 880, y: 660 },
-      { mob: 'meteorgolem', x: 1110, y: 880 }, { mob: 'meteorgolem', x: 1500, y: 640 }, { mob: 'meteorgolem', x: 1670, y: 480 },
-    ],
-    // Its gathering spots, placed by hand, clear of the monsters, ropes, moonbeam and ways.
+    },
+    spawns: [],
+    // Its gathering spots, each on its painted place (render/moonlitridge/layout.js sourcesOf): moon thyme on the
+    // meadow and on the hill, wood under the big meadow pine, silver on the hill's top, a gem seam on the crown, and
+    // foxfire lilies on the tor that open at night.
     nodes: [
-      { ...SPOT.wood(3), x: 170, y: 900 }, { ...SPOT.herb(3, 'moon_thyme'), x: 260, y: 900 }, { ...SPOT.ore(3), x: 860, y: 780 },
-      { ...SPOT.ore(3, { gem: 0.16 }), x: 760, y: 660 }, { ...SPOT.night(3), x: 1240, y: 880 }, { ...SPOT.herb(3, 'moon_thyme'), x: 1380, y: 640 },
+      { ...SPOT.herb(3, 'moon_thyme'), x: 470, y: 1100 }, { ...SPOT.wood(3), x: 1100, y: 1100 }, { ...SPOT.herb(3, 'moon_thyme'), x: 1640, y: 820 },
+      { ...SPOT.ore(3), x: 1960, y: 820 }, { ...SPOT.night(3), x: 2050, y: 1100 }, { ...SPOT.ore(3, { gem: 0.16 }), x: 3150, y: 480 },
     ],
-    // A moving part per zone: the moonbeam rising through the moon gate, the cloud over the dip,
-    // a gust at the Howling Rock's foot.
-    updrafts: [{ x: 380, w: 50, top: 700, bottom: 900, kind: 'wisplight' }],
-    springs: [{ x: 1598, y: 640, up: 180, kind: 'gust' }],
-    portals: [{ id: 'west', x: 40, y: 900, to: 'crag', toPortal: 'ridge' }],
+    portals: [
+      { id: 'west', x: 60, y: 1100, to: 'crag', toPortal: 'ridge', way: true, signed: true, wipe: ['#ffa37e', '#ffecd2'], art: { kind: 'road', light: '#ffc89a' } },
+      { id: 'observatory', x: 3530, y: 1100, to: 'observatory_steps', toPortal: 'west', label: 'Star Observatory', way: true, signed: true, wipe: ['#8a8ad8', '#e0d8ff'], art: { kind: 'path', light: '#ffe8a8' } },
+    ],
     npcs: [],
-    // The landmarks: the moon gate, the den, the Howling Rock, and moonstones by the dip and the road.
-    deco: [['moongate', 380, 0], ['wolfden', 840, 0, 780], ['wolfrock', 1650, 0, 640], ['moonstone', 1200, 0, 880], ['moonstone', 1880, 1, 640]],
-    lamps: [{ x: 380, y: 860 }, { x: 840, y: 740 }, { x: 944, y: 760 }, { x: 1650, y: 600 }],
-    spirit: { x: 1200, y: 600 },
-    habitats: { lupina: { play: true, home: { x: 840, y: 780 } }, meteorgolem: { naps: true } },
+    deco: [],
+    // Night light only where something gives it: the crater's warmth, the den's glow, the Observatory path's lantern.
+    lamps: [{ x: 2830, y: 440, c: '#ffc888', art: 'crater' }, { x: 1790, y: 1060, c: '#ffd6a0', art: 'den' }, { x: 3470, y: 1000, c: '#ffe8a8', art: 'lantern' }],
+    spirit: { x: 1760, y: 700 },
+    habitats: { lupina: { play: true, home: { x: 1790, y: 1100 } }, meteorgolem: { naps: true } },
   },
 
 
@@ -3539,9 +3632,9 @@ MAPS.grotto.ownLight = true;
 MAPS.glade.portals.push({ id: 'bower', x: 2280, y: 920, to: 'bower', toPortal: 'west', label: "Sylvana's Bower", labelAt: 66, way: true, signed: true, wipe: ['#d8f0d8', '#fff8f0'], art: { kind: 'backstage', light: '#fff0d8' } });
 // The way to the Clockwork Carnival (its rooms are with the dungeons above).
 MAPS.springs.portals.push({ id: 'volcano', x: 1760, y: 420, to: 'sugar_trail', toPortal: 'west', label: 'Candy Volcano' });
-MAPS.ridge.portals.push({ id: 'observatory', x: 1960, y: 640, to: 'observatory_steps', toPortal: 'west', label: 'Star Observatory' });
-MAPS.shrine.portals.push({ id: 'carnival', x: 1965, y: 520, to: 'carnival_gate', toPortal: 'west', label: 'Clockwork Carnival' });
-MAPS.shrine.portals.push({ id: 'sanctum', x: 1720, y: 520, to: 'sanctum', toPortal: 'west', label: "Tamamo's Sanctum", mouth: 29, labelAt: 150 });
+MAPS.shrine.portals.push({ id: 'carnival', x: 3340, y: 520, to: 'carnival_gate', toPortal: 'west', label: 'Clockwork Carnival', way: true, signed: true, wipe: ['#e8786a', '#ffe8c8'], art: { kind: 'road', light: '#ffd8a0' } });
+// (the Fox Shrine's own doorway on the summit, sealed with a fox charm until the story gets there)
+MAPS.shrine.portals.push({ id: 'sanctum', x: 2250, y: 520, to: 'sanctum', toPortal: 'west', label: "Tamamo's Sanctum", mouth: 29, labelAt: 150, art: { kind: 'shrine', light: '#b8d8ff' } });
 // The Tea Terraces' fishing stone over the pond.
 MAPS.tea.platforms.push({ x: 1620, y: 1000, w: 60, style: 'stone', walkOn: true });
 // Serpent Springs: the grotto is through the rose arch behind the waterfall.
@@ -3556,7 +3649,7 @@ MAPS.starfall.npcs.push({ id: 'twinkle', x: 300 });
 // The queens roam their regions as field bosses (from the start: the story is optional), back
 // every ten minutes or so after they fall.
 MAPS.glade.spawns.push({ mob: 'sylvana', x: 2100, y: 920, respawn: 600 });
-MAPS.shrine.spawns.push({ mob: 'tamamo', x: 780, y: 960, respawn: 600 });
+MAPS.shrine.spawns.push({ mob: 'tamamo', x: 1700, y: 1240, respawn: 600 });
 MAPS.springs.spawns.push({ mob: 'lilith', x: 1300, y: 500, respawn: 600 });
 MAPS.starfall.spawns.push({ mob: 'selene', x: 1200, y: 1040, respawn: 600 });
 
@@ -3576,10 +3669,19 @@ for (const m of Object.values(MAPS)) {
     ...(m.springs ?? []).map((s) => [s.x, s.y, 60]),
     ...(m.terrain ?? []).filter(([, y]) => y > m.groundY).map(([x, y]) => [x, y, 400]),
   ];
-  const ledges = m.platforms.filter((p) => !p.drift && !p.thick && p.art !== 'lip');
+  // (`noSpawn`: a ledge no monster belongs on, like the moon gate's lintel)
+  const ledges = m.platforms.filter((p) => !p.drift && !p.thick && !p.noSpawn && p.art !== 'lip');
   // (a field boss placed by hand, a queen's rematch, keeps its own spot)
   const bosses = (m.spawns ?? []).filter((s) => s.respawn);
-  m.spawns = [...lay({ width: m.width, ground: m.groundY, by: 'y', terrain: m.terrain, ledges, zones: R.zones, quiet, ropes: m.ropes ?? [], monsters: R.monsters }).spawns, ...bosses];
+  let laid = lay({ width: m.width, ground: m.groundY, by: 'y', terrain: m.terrain, ledges, zones: R.zones, quiet, ropes: m.ropes ?? [], monsters: R.monsters }).spawns;
+  // (`ground`: at most this many points on the ground floor, kept evenly spread: lay() gives the longest floor the
+  // most, so in a canyon whose riverbed is far longer than its ledges the monsters would herd along the bottom.)
+  if (R.ground != null) {
+    const low = laid.filter((s) => s.y === m.groundY).sort((a, b) => a.x - b.x);
+    const keep = new Set(Array.from({ length: Math.min(R.ground, low.length) }, (_, i) => low[Math.round(((i + 0.5) * low.length) / Math.min(R.ground, low.length) - 0.5)]));
+    laid = laid.filter((s) => s.y !== m.groundY || keep.has(s));
+  }
+  m.spawns = [...laid, ...bosses];
 }
 
 // Safe arrival (the map rules): no monster starts near a way in or where you appear.
@@ -3646,7 +3748,9 @@ for (const h of Object.values(SWEETHEARTS)) {
   const town = MAPS[h.map];
   town.npcs.push({ id: h.id, x: h.x });
   (town.townPieces ??= []).push([`swhouse_${h.id}`, h.house]);
-  town.portals.push({ id: `swh_${h.id}`, x: h.house, y: Math.round(groundOf(town, h.house)), to: `swh_${h.id}`, toPortal: 'door', label: `${h.name}'s House`, door: true });
+  // (a painted town whose homes carry their own painted name signs, look.homesSigned, shows the door's name tag only when
+  // you stand at it, like its other signed doors)
+  town.portals.push({ id: `swh_${h.id}`, x: h.house, y: Math.round(groundOf(town, h.house)), to: `swh_${h.id}`, toPortal: 'door', label: `${h.name}'s House`, door: true, ...(town.look?.homesSigned ? { signed: true } : {}) });
   MAPS[`swh_${h.id}`] = {
     id: `swh_${h.id}`, name: `${h.name}'s House`, theme: town.theme, isTown: true, private: true, indoor: true, town: town.town, music: town.music,
     // (Just tall enough that the camera shows the whole wall up to the ceiling line, with you on

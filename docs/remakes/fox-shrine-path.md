@@ -1,0 +1,94 @@
+# Fox Shrine Path remake (2026-12-07)
+
+The next old map in game order after Twilight Ruins: the sacred hill past the Ruins' torii, Lv 23-27 (Chapter 6,
+"Foxfire at Dusk"), the way to the Fox Shrine, Tamamo's Sanctum and the Clockwork Carnival. Windy Canyon is the model.
+Every rule of "The map remake recipe" (CLAUDE.md) is a line in the checklist at the bottom, ticked before anything is
+shown.
+
+## What the game needs from it (keep all of it working)
+
+- **Doors:** `west` to Twilight Ruins (its `shrine`, the torii on the last tower); `sanctum` into Tamamo's Sanctum (the
+  Fox Shrine's doorway, sealed with a fox charm until "The Nine-Tailed Empress"); `carnival` to the Carnival Gates
+  (its `west`). The last two are pushed onto the map at the bottom of maps.js.
+- **Monsters:** Nekomata (Lv 23, darting cats with bells, they nap and play round the big tree) and Kitsune Miko (Lv 27,
+  fox shrine maidens carrying wisp flames, who cheat at every stall of the nightly fair).
+- **Quests that name places:** "the shrine on the top terrace" (`above: 530`, story "A Forgotten Shrine" and Elowen's
+  "A Fox-Fire Offering": relight its lanterns, hang Nekomata bells, say a prayer); "Tricks on the Road" (visit, calm 20
+  Nekomata).
+- **The story facts:** foxes pick travellers' pockets on the path and leave leaves in the purses; footprints going in
+  circles; the shrine up top nobody has visited or left an offering at in years; lighting it wakes Tamamo; past the
+  shrine a fair turns up every night and the Kitsune Miko cheat at it; Vex is furious (amateur work, no signature).
+- **Moving parts today:** foxfire rising between the pagoda and the cherry (Up to ride it).
+- **Gathering today:** wood, a shrine plum tree, a night spot, two cherry spots, an ore spot. A spirit spot.
+- **The three zones by height:** Torii Steps (ground), Lantern Terraces (middle), Hokora Heights (top).
+- **Today:** 2000 wide, 1000 tall: a pagoda, a sacred cherry, a stone stair under a tunnel of red gates up to the
+  summit shrine. Ten hand-placed spawn spots.
+
+## The design
+
+- **What it's for:** the climb to a forgotten shrine on a sacred hill at dusk, where foxes play tricks on everyone. It
+  should feel like walking into a fox story: warm, a bit spooky, mostly funny.
+- **Width:** about 3400 (the old one is crammed into 2000). **Height:** tall (about 1300).
+- **Doors by the world map:** the Ruins are west (arrive at the hill's foot, west); the shrine on the summit, east of
+  the middle, its doorway the Sanctum; the Carnival is south-east, so its road leaves down the hill's far (east) side.
+- **Colours its own:** autumn maples, vermilion gates, gold dusk light and foxfire blue, so it doesn't look like the
+  Ruins' lilac stone next door.
+- **Taken jokes:** the canyon's "closed for wind", the crag's sword, the ridge's warm star, the Grove's runaway
+  candles, the Glade's poetry stage, the Ruins' pangolins who were never told (and its signs and boards).
+
+## Drafts (the player picks)
+
+Concept pictures of all three, the whole hill side on: tools/zz-shrine-concepts.html (`?save=1` writes
+tv/studio/concept/fox-shrine-path-concepts.png).
+
+- **A: Round and Round.**
+  - The foxes have bent the path so it goes in circles (the story's "footprints going in circles"), and a lost
+    pilgrim with an enormous backpack has been walking round the hill for a week.
+  - The joke: his camps all the way up, each more moved-in than the last: a tidy bedroll; then a pot on a little fire
+    and socks drying on a gate; then a tiny hut with a pumpkin patch and a doormat. His footprints loop in the dust, a
+    Nekomata sits on a gate rail wearing his hat, and he walks his round live, stopping to read his map upside down.
+  - Shape: the hill climbs east in long switchbacks, each row a tunnel of red gates, little stairs at the turns; the
+    forgotten shrine on the summit; the fair's road down the far side.
+- **B: Very Good Disguises.**
+  - The foxes are shapeshifters, and hopeless at it: half the hill is foxes pretending to be things, and every one
+    gives itself away.
+  - The joke: a stone lantern with a fluffy tail; a mossy boulder with ears; a maple bush wearing a leaf hat; a
+    "tanuki statue" that is clearly a fox in a tanuki suit; a guardian statue that faces the other way every time you
+    look back. They freeze stiff as you come near and fidget once you've passed. The two statues at the shrine are real
+    foxes standing very still, the only ones doing it well.
+  - Shape: a stone stair up the sacred hill through autumn maples, lantern terraces stepping up, the forgotten shrine
+    on the summit, the fair's road down the far side.
+- **C: The Fox Wedding.**
+  - An old saying goes that when it rains while the sun is out, the foxes are holding a wedding. On this hill it's
+    always a sun-shower, and the robberies were to pay for it.
+  - The joke: a lantern procession of foxes winding up the hill; the bride under a red parasol; the groom hiding behind
+    a gate with cold feet; the Nekomata as the band, ringing their bells; a banquet table piled with travellers' purses
+    as "gifts"; and the caterer, a tanuki from the Tea Terraces next door, glaring at the basket of leaves he was paid
+    in.
+  - Shape: the procession route climbing the hill in tiers, the banquet under a great maple halfway up, the forgotten
+    shrine on the summit, the fair's road down the far side.
+
+## The pick
+
+A, Round and Round (the player, 2026-12-07; picked from the concept pictures).
+
+## Round two (2026-12-07)
+
+The player on the first build: "looks kinda ugly and messy, might need a new concept". Why: the rows sat right on top of
+each other with tall bare banks between them (shelves, not a hill), gate tunnels ran along nearly every row (red posts
+everywhere), and nothing led the eye. The first concept drew everyone about three times too big, which hid it. The
+player asked for three new drafts, one keeping the lost pilgrim in a cleaner hill. All three use the game's sloped
+ground: the hill is the floor itself, one long walkable slope with sky round it, a few ledges, and the gates only where
+they mean something. Concept pictures with two play-zoom close-ups each (the hero at her true size):
+tools/zz-shrine-concepts2.html (`?save=1` writes tv/studio/concept/fox-shrine-path-concepts-2.png).
+
+- **A: Round and Round, cleaner.** One hill you walk up; the thousand gates climb only its first, steepest slope; his
+  camps sit on landings (bedroll, then fire and socks, then a hut at the top); the joke is two signs on one landing
+  pointing at each other, and him walking between them all week. The Nekomata in his hat on the great gate.
+- **B: The Very Real Inn.** The foxes built an inn on the hill to fool travellers. It's on stilts halfway up (its decks
+  are the ledges), and it's made of leaves and it shows: half its roof is a giant leaf, a guest sleeps on a rock "bed"
+  under a leaf "quilt", dinner is pine cones, the hot spring is a puddle, the sign says "definitely not foxes".
+- **C: The Gate Counter.** The foxes move the thousand gates around every night; an owl counts them every morning and
+  never gets 1000 (his board: 1000, 997, 1003, 1000?, 1012!?). A rolling hill of gold pampas; foxes carrying a gate
+  off live; a dip where they dump the extra gates (their top beams are the ledges over it); one real tunnel; a gate
+  stuck on the shrine's roof.

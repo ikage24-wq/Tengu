@@ -22,6 +22,7 @@ import { NPCS } from '../data/npcs.js';
 import { drawSceneBack, drawSceneFront, fireflyLights, place } from './scenery.js';
 import { roomLightHoles } from './roomsheet.js';
 import { moonTreeArt } from './townhouses.js';
+import { drawGroveTrunkOver } from './moonleafgrove/index.js';
 import { drawFawnelle, keepFawnelle, talkWindowOn, forgetFawnelle } from './fawnelle/index.js';
 import { trustOf } from '../world/fawnelle.js';
 import { SCENES } from '../data/story.js';
@@ -424,6 +425,8 @@ function drawFawnelleBody(ctx, world, cam, time) {
     return;
   }
   drawFawnelle(ctx, n.x, gy, facing, cam.x, cam.y, time, { ...feel, alpha: c?.alpha ?? 1, lift: c?.lift ?? 0 });
+  // (the painted Grove's Moon Tree draws its own trunk over her as she hides behind it: render/moonleafgrove/)
+  if (drawGroveTrunkOver(ctx, world.map, cam, n.x)) return;
   const tree = world.map.townPieces?.find(([k]) => k === 'moontree')?.[1];
   if (tree != null && Math.abs(n.x - tree) < 44) {
     const tgy = groundAt(world.map, tree) - cam.y + 3;
@@ -866,7 +869,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // The portal on your guided route, if you're following one.
   const routePortal = world.route ? nextStep(world.map.id, world.route.to)?.portal : null;
   lapStart();
-  drawSceneBack(ctx, world.map, cam, viewW, viewH, time, nearPortal?.id, () => drawStreet(ctx, world.map, cam, viewW, time, { wind: world.char.windBack && !world.windHold, name: world.char.name, x: world.body.x, y: world.body.y, rope: Boolean(world.body.rope), mobs: world.mobs, gladeSings: world.char.quests?.story_3_2?.state === 'done', bowerOpen: Boolean(world.char.quests?.story_3_2) }), routePortal?.id);
+  drawSceneBack(ctx, world.map, cam, viewW, viewH, time, nearPortal?.id, () => drawStreet(ctx, world.map, cam, viewW, time, { wind: world.char.windBack && !world.windHold, name: world.char.name, x: world.body.x, y: world.body.y, rope: Boolean(world.body.rope), mobs: world.mobs, gladeSings: world.char.quests?.story_3_2?.state === 'done', bowerOpen: Boolean(world.char.quests?.story_3_2), alderCalm: world.char.quests?.story_2_2?.state === 'done', shieldHung: world.char.quests?.brann_howl?.state === 'done', coresLit: world.char.quests?.tora_cores?.state === 'done', starHome: world.char.quests?.lumen_home?.state === 'done', capeHome: world.char.quests?.nim_cape?.state === 'done', shrineLit: world.char.quests?.story_4_2?.state === 'done', bellsHung: world.char.quests?.elowen_foxfire?.state === 'done', sanctumOpen: Boolean(world.char.quests?.story_4_3) }), routePortal?.id);
   lap('back');
   // The Dream Theatre's set pieces, behind everyone (render/theatre.js).
   if (world.dungeon && !world.cine?.home) drawTheatreSet(ctx, world, cam, time);

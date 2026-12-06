@@ -105,9 +105,9 @@ export const SWEETHEARTS = {
   },
   rowan: {
     dateLines: { great: "Best. Day. Ever. I'm going to tell Brann about it until he begs me to stop.", good: "That was grand! You're good company, you know that?", okay: "Ha, we'll get it right next time. I had fun anyway!" },
-    id: 'rowan', name: 'Rowan', title: 'Gentle Giant Knight', map: 'crag', x: 2310, color: '#8fb8e8',
+    id: 'rowan', name: 'Rowan', title: 'Gentle Giant Knight', map: 'crag', x: 1100, color: '#8fb8e8',
     quests: ['rowan_rope', 'rowan_scout', 'rowan_courage', 'rowan_watch'],
-    house: 2410,
+    house: 1200,
     // At home late (world/goinghome.js): a friend, close, sweethearts.
     late: [
       "Ah! A visitor! Mind your head. Well, you don't have to. I do.",
@@ -146,9 +146,9 @@ export const SWEETHEARTS = {
   },
   yuzu: {
     dateLines: { great: "Okay that was SO fun. You're not allowed to be this fun. It's my job!", good: 'Hee, not bad, human. Not bad at all. Again soon?', okay: "Pfft, you were hopeless. ...I had fun though. Don't tell anyone." },
-    id: 'yuzu', name: 'Yuzu', title: 'Playful Fox Spirit', map: 'grove', x: 440, color: '#ff7a4a',
+    id: 'yuzu', name: 'Yuzu', title: 'Playful Fox Spirit', map: 'grove', x: 580, color: '#ff7a4a',
     quests: ['yuzu_maps', 'yuzu_peak', 'yuzu_tail', 'yuzu_loved'],
-    house: 335,
+    house: 440,
     // At home late (world/goinghome.js): a friend, close, sweethearts.
     late: [
       "You came to MY house? At night? Bold. I like it. Sit on a cushion. Not that one, that's a trap.",
@@ -187,9 +187,9 @@ export const SWEETHEARTS = {
   },
   celeste: {
     dateLines: { great: "I didn't fall asleep once. That's how much I liked it.", good: 'Mm... that was nice. The stars seemed closer.', okay: 'That was sweet. Even the sleepy parts. Especially those.' },
-    id: 'celeste', name: 'Celeste', title: 'Sleepy Stargazer', map: 'grove', x: 1800, color: '#4a4aa8',
+    id: 'celeste', name: 'Celeste', title: 'Sleepy Stargazer', map: 'grove', x: 3350, color: '#4a4aa8',
     quests: ['celeste_pillow', 'celeste_kite', 'celeste_silk', 'celeste_dreamer'],
-    house: 1690,
+    house: 3230,
     // At home late (world/goinghome.js): a friend, close, sweethearts.
     late: [
       "Mm... oh, it's you. Come look, Saturn's up... I think. Or I dreamed it.",
@@ -273,7 +273,7 @@ export const SWEETHEARTS = {
   // tree and comes out at night). `after`: she opens up only once her story (her four quests) is done.
   fawnelle: {
     dateLines: { great: 'Seventeen new field notes! And every one of them is about you. ...I mean about humans. Mostly you.', good: 'That was very good research. We should do more research. Tomorrow?', okay: 'I only got three notes. But I liked the walking part. A lot.' },
-    id: 'fawnelle', name: 'Fawnelle', title: 'Moonlit Doe', map: 'grove', x: 1162, color: '#9d8fe0',
+    id: 'fawnelle', name: 'Fawnelle', title: 'Moonlit Doe', map: 'grove', x: 2120, color: '#9d8fe0',
     special: true, after: 'fawnelle_evening', date: 'watch',
     about: 'Came through the mist from Mistmere to prove humans are real. Studies them from behind the moon tree, notebook in hand.',
     loves: ['music_cylinder', 'lantern_paper', 'dish_milkpudding', 'moonlit_ribbon'],

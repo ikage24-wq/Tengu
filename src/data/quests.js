@@ -808,7 +808,7 @@ export const QUESTS = {
   nim_cape: {
     id: 'nim_cape', name: 'The Caped Candle', giver: 'nim', minLevel: 23, prereq: 'nim_candles',
     text: "One candle is still out there. The big one. Every night it climbs to the Temple Roof of the Twilight Ruins and just stands there, glowing, like the hero on the cover of the storybook I read them. I-I may have read it to them too many times. The Gargoyle Kids up there think it's their boss now. Clear 15 Gargoyle Kids on the roof and bring it home? Please don't tell it I said 'big'.",
-    objectives: [{ type: 'visit', map: 'ruins', above: 440, place: 'the Temple Roof of the Twilight Ruins' }, { type: 'kill', mob: 'gloombat', count: 15 }],
+    objectives: [{ type: 'visit', map: 'ruins', above: 440, x0: 1720, x1: 1980, place: 'the Temple Roof of the Twilight Ruins' }, { type: 'kill', mob: 'gloombat', count: 15 }],
     rewards: { exp: 130000, gold: 3700, items: [{ id: 'mana_elixir', qty: 10 }] },
   },
 
@@ -958,7 +958,7 @@ export const QUESTS = {
   brann_ruins: {
     id: 'brann_ruins', name: 'Where the Line Broke', giver: 'brann', minLevel: 22, prereq: 'brann_stand', family: 'warrior',
     text: "Twenty years ago I held the old gatehouse at the top of the Twilight Ruins, alone, all night. Picture it in black and white, with rain. By morning my shield was gone. Climb up there for me. The old Moon Guard's pangolins still patrol those ruins because nobody told them the war ended: relieve 15 Pangolin Sentries of duty on the way.",
-    objectives: [{ type: 'visit', map: 'ruins', above: 310, place: 'the old gatehouse at the top of the ruins' }, { type: 'kill', mob: 'boneknight', count: 15 }],
+    objectives: [{ type: 'visit', map: 'ruins', above: 310, x0: 0, x1: 660, place: 'the old gatehouse at the top of the ruins' }, { type: 'kill', mob: 'boneknight', count: 15 }],
     rewards: { exp: 120000, gold: 3300, items: [{ id: 'white_potion', qty: 10 }] },
   },
   brann_forge: {

@@ -8,6 +8,12 @@ import { drawCloverStreet } from './cloverhills/index.js';
 import { drawHarborStreet } from './harbor/index.js';
 import { drawWoodsStreet } from './woods/index.js';
 import { drawGladeStreet } from './glade/index.js';
+import { drawWindyStreet } from './windycanyon/index.js';
+import { drawCragStreet } from './embercrag/index.js';
+import { drawRidgeStreet } from './moonlitridge/index.js';
+import { drawGroveStreet } from './moonleafgrove/index.js';
+import { drawRuinsStreet } from './twilightruins/index.js';
+import { drawShrineStreet } from './shrinepath/index.js';
 import { advSkin, tagLayout, drawNameTag, motif } from '../ui/talkskin.js';
 import { drawSweetHouse } from './sweethouses.js';
 import { drawIslandPiece } from './island.js';
@@ -489,6 +495,10 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   drawCloverStreet(ctx, map, cam, width, time, hero);
   drawWoodsStreet(ctx, map, cam, width, time, hero);
   drawGladeStreet(ctx, map, cam, width, time, hero);
+  drawWindyStreet(ctx, map, cam, width, time, hero);
+  drawRidgeStreet(ctx, map, cam, width, time, hero);
+  drawRuinsStreet(ctx, map, cam, width, time, hero);
+  drawShrineStreet(ctx, map, cam, width, time, hero);
   if (!map.isTown) {
     drawQuayFront(ctx, map, cam, width, time);
     return;
@@ -497,6 +507,10 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   if (drawSproutStreet(ctx, map, cam, width, time, hero)) return;
   // Pastel Harbor paints its own buildings, stove, bench and machine (render/harbor/).
   if (drawHarborStreet(ctx, map, cam, width, time, hero)) return;
+  // Ember Crag paints its own buildings, stove, bench and machine (render/embercrag/).
+  if (drawCragStreet(ctx, map, cam, width, time, hero)) return;
+  // Moonleaf Grove paints its own buildings, stove, bench and machine (render/moonleafgrove/).
+  if (drawGroveStreet(ctx, map, cam, width, time, hero)) return;
   const ground = (wx) => snap(groundAt(map, wx) - cam.y);
   // Lantern Lagoon: the water under the boardwalk, the surf, the point's rock (render/lagoon.js).
   if (map.lagoon) drawLagoonGround(ctx, map, cam, width, 360, time);

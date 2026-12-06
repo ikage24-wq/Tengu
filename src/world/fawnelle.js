@@ -14,6 +14,7 @@
 // the way she goes (n.facing).
 import { clockNight } from './daytime.js';
 import { easedPace } from './pace.js';
+import { TRUNK_HALF } from '../render/moonleafgrove/layout.js';
 
 export const FAWNELLE_QUESTS = ['fawnelle_charms', 'fawnelle_snow', 'fawnelle_letters', 'fawnelle_evening'];
 // Behind the trunk, how far round it she stands (game px from its middle): her face and one twin
@@ -31,7 +32,10 @@ const DART = 62;
 // How far her story has gone: 0 to 4 steps done.
 export const trustOf = (char) => FAWNELLE_QUESTS.filter((q) => char.quests?.[q]?.state === 'done').length;
 
-const treeOf = (map) => map.townPieces?.find(([k]) => k === 'moontree')?.[1] ?? null;
+// (the painted Grove's Moon Tree is its scenery, render/moonleafgrove/; an older town's is a town piece)
+const treeOf = (map) => map.scenery?.find((s) => s.kind === 'moontree')?.x ?? map.townPieces?.find(([k]) => k === 'moontree')?.[1] ?? null;
+// how far round the trunk she stands to peek: the painted Moon Tree's trunk is far wider than the old one
+const peekOf = (map) => (map.look?.painted === 'moonleafgrove' ? TRUNK_HALF - 8 : PEEK);
 
 function feel(st, name) {
   st.emote = { name, seq: st.emote.seq + 1 };
@@ -60,7 +64,7 @@ export function tickFawnelle(world, dt) {
   if (!st || st.map !== map.id) {
     const side = Math.sign(b.x - tree) || 1;
     st = world.fawnelle = { map: map.id, mode: open ? 'out' : 'hide', side, emote: { name: 'neutral', seq: 0 }, calmUntil: 0, hideAt: -9, still: 0, near: false, fidgets: 0, nextFidget: world.now + 5, dart: false, rushAt: -9 };
-    n.x = open ? n.home : tree + PEEK * side;
+    n.x = open ? n.home : tree + peekOf(map) * side;
     n.facing = side;
   }
   // (A scene moves her itself: world/director.js.)
@@ -102,7 +106,7 @@ export function tickFawnelle(world, dt) {
   }
 
   // Where she's going, and her pace there (easing into the stop).
-  const target = st.mode === 'out' ? n.home : tree + PEEK * st.side;
+  const target = st.mode === 'out' ? n.home : tree + peekOf(map) * st.side;
   const d = target - n.x;
   if (Math.abs(d) > 0.05) {
     // (Turning back the other way, she starts afresh from a standstill.)

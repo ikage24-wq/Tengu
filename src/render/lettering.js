@@ -54,6 +54,60 @@ export const STYLES = {
   playbill: { font: [400, 'normal', 'Parisienne', 6.5], fill: '#6a4a7a', line: null, spacing: 0.1, board: 'none' },
   playtiny: { font: [600, 'italic', 'Cormorant Garamond', 5], fill: '#8a7a9a', line: null, spacing: 0.3, board: 'none' },
   ticket: { font: [700, 'normal', 'Mali', 5.5], fill: '#6a3a5a', line: null, spacing: 0, board: 'paper', b: ['#ffffff', '#fff4f8', '#c8a8b8'] },
+  // Windy Canyon (2026-12-06), the windiest spot on the island with no wind: the Kids' bellows lettered by hand in a
+  // round marker, chunky and proud; the souvenir stall's tourist italic, its small print; the forecast board's TV-weather
+  // serif and its chalk; the hung NONE card; the road sign in a friendly sandstone serif
+  wcHome: { font: [700, 'normal', 'Mali', 9], fill: '#fff6ea', line: '#8a4a36', spacing: 1.2, board: 'none' },
+  wcHomeBig: { font: [700, 'normal', 'Cherry Swash', 17], fill: '#ff9a7a', line: '#7a3a2a', spacing: 1.6, board: 'none' },
+  wcStall: { font: [700, 'italic', 'Alegreya', 9], fill: '#2f5f9a', line: '#ffffff', spacing: 0.4, board: 'paper', b: ['#ffffff', '#f4faff', '#8ab0d8'] },
+  wcSmall: { font: [600, 'italic', 'Cormorant Garamond', 8], fill: '#f4faff', line: '#3a5a80', spacing: 0.3, board: 'none' },
+  wcChalk: { font: [700, 'normal', 'Mali', 7], fill: '#fff6e6', line: null, spacing: 0.3, board: 'none' },
+  wcForecast: { font: [800, 'normal', 'Fraunces', 10], fill: '#fff6ea', line: '#2f4f8a', spacing: 1.6, board: 'none' },
+  wcCard: { font: [700, 'normal', 'Cherry Swash', 10], fill: '#e0603e', line: '#fff6ea', spacing: 1.2, board: 'none' },
+  wcRoad: { font: [700, 'normal', 'Alegreya', 7.5], fill: '#8a3a2a', line: '#fff6ea', spacing: 0.4, board: 'plank', b: ['#ffeed4', '#ecc090', '#a87850'] },
+  // Ember Crag (2026-12-06), the warriors' town: the Warrior Hall's name in heavy carved capitals, ember on bronze; the
+  // sword's plaque in a stately engraved serif on brass; Tora's sign a blacksmith's chunky swash, hot orange on soot;
+  // Rowan's house a big friendly rounded hand on a sky-blue board (a gentle giant's); Posy's board her own pink card;
+  // the road signs a sun-bleached carved serif on adobe-red planks
+  ecHall: { font: [900, 'normal', 'Fraunces', 11], fill: '#ffe2a0', line: '#6a2a1e', spacing: 2.4, board: 'navy', b: ['#e0866a', '#b0503a', '#6a2a1e'] },
+  ecPlaque: { font: [700, 'normal', 'Bodoni Moda', 8.5], fill: '#5a3a1e', line: '#fff2c8', spacing: 1.6, board: 'none' },
+  ecPlaqueSmall: { font: [600, 'italic', 'Cormorant Garamond', 7.5], fill: '#6a4a2a', line: null, spacing: 0.4, board: 'none' },
+  ecTora: { font: [700, 'normal', 'Cherry Swash', 10], fill: '#ffb060', line: '#3a2628', spacing: 1, board: 'plank', b: ['#8a7a80', '#5a4a52', '#3a2c34'] },
+  ecRowan: { font: [700, 'normal', 'Mali', 8.5], fill: '#ffffff', line: '#3a5a8a', spacing: 0.6, board: 'plank', b: ['#dceeff', '#9cc4ee', '#5a7ab0'] },
+  ecParty: { font: [700, 'normal', 'Cherry Swash', 8], fill: '#ffffff', line: '#c45a86', spacing: 0.6, board: 'scallop', b: ['#ffe0ec', '#ff9ec0', '#c45a86'] },
+  ecRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#fff4e2', line: '#7a3428', spacing: 0.5, board: 'plank', b: ['#f0a888', '#c86a50', '#8a4030'] },
+  ecNote: { font: [700, 'normal', 'Mali', 5.5], fill: '#6a3a4a', line: null, spacing: 0, board: 'none' },
+  // Moonlit Ridge (2026-12-06), the frosty night ridge: the marshmallow sign hand-painted by the pack, a careful round
+  // hand in violet with its one red plea; the road signs a frost-pale carved serif on moonlit lilac planks
+  mrSign: { font: [700, 'normal', 'Mali', 7.5], fill: '#4a3a7a', line: null, spacing: 0.4, board: 'none' },
+  mrPlea: { font: [700, 'normal', 'Cherry Swash', 8.5], fill: '#e05a6e', line: '#fff6f0', spacing: 0.6, board: 'none' },
+  mrRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f4ff', line: '#4a427e', spacing: 0.5, board: 'plank', b: ['#e4e0fa', '#a8a0d8', '#5e5898'] },
+  // Moonleaf Grove (render/moonleafgrove/): Nim's ribbon board, Yuzu's plaque, Celeste's starry plaque, the Mage Tower's
+  // carved plaque, Posy's scalloped board, the candle crossing's warning plank, Nim's lost notice, the road signs.
+  mgNim: { font: [700, 'italic', 'Cormorant Garamond', 10], fill: '#fff6ff', line: '#7a4a8e', spacing: 0.6, board: 'ribbon', b: ['#f6c4e0', '#d08ab8', '#7a4a8e'] },
+  mgNote: { font: [700, 'normal', 'Mali', 4], fill: '#a05676', line: null, spacing: 0, board: 'none' },
+  mgYuzu: { font: [700, 'normal', 'Cherry Swash', 9], fill: '#fff4e8', line: '#8e3a2e', spacing: 0.8, board: 'plank', b: ['#ffd0b0', '#f08a6a', '#92463c'] },
+  mgCeleste: { font: [600, 'italic', 'Cormorant Garamond', 9], fill: '#fff4c0', line: '#2a2c66', spacing: 0.8, board: 'navy', b: ['#7e88d2', '#545aaa', '#2a2c66'] },
+  mgMage: { font: [900, 'normal', 'Fraunces', 8.5], fill: '#e8f6ff', line: '#2e3a78', spacing: 2, board: 'navy', b: ['#90a4e8', '#5a64c2', '#2e3a78'] },
+  mgParty: { font: [700, 'normal', 'Cherry Swash', 7.5], fill: '#ffffff', line: '#c45a86', spacing: 0.6, board: 'scallop', b: ['#ffe0ec', '#ff9ec0', '#c45a86'] },
+  mgWarn: { font: [800, 'normal', 'Fraunces', 6.5], fill: '#5a4a1a', line: null, spacing: 1, board: 'plank', b: ['#fff2b0', '#f0cc68', '#a8823a'] },
+  mgLost: { font: [700, 'normal', 'Cherry Swash', 7.5], fill: '#c0506e', line: null, spacing: 0.6, board: 'none' },
+  mgLostSmall: { font: [700, 'normal', 'Mali', 5], fill: '#6a5a8a', line: null, spacing: 0, board: 'none' },
+  mgRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f4ff', line: '#4a4280', spacing: 0.5, board: 'plank', b: ['#e0dcf8', '#a49cd8', '#5e5898'] },
+  // Twilight Ruins (render/twilightruins/): the Moon Guard's stern stencilled orders (HALT!, the sentry board), the
+  // politer afterthoughts in a sentry's own careful hand, the chalked tally, the road signs.
+  trOrder: { font: [900, 'normal', 'Fraunces', 10], fill: '#b8424e', line: '#fff4e8', spacing: 1.6, board: 'none' },
+  trOrderSmall: { font: [800, 'normal', 'Fraunces', 6.5], fill: '#6a3a4e', line: null, spacing: 1.2, board: 'none' },
+  trPlease: { font: [700, 'normal', 'Mali', 6], fill: '#5a4a8a', line: null, spacing: 0.2, board: 'none' },
+  trBoard: { font: [800, 'normal', 'Fraunces', 6.5], fill: '#f4eeff', line: null, spacing: 1.2, board: 'none' },
+  trChalk: { font: [700, 'normal', 'Cherry Swash', 12], fill: '#fff6e8', line: null, spacing: 0.6, board: 'none' },
+  trRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f2ff', line: '#4a3a7a', spacing: 0.5, board: 'plank', b: ['#e2d8f6', '#a898d4', '#5e4e96'] },
+  // the Fox Shrine Path: a cedar road sign in a warm italic serif, cream on weathered cedar
+  spRoad: { font: [700, 'italic', 'Lora', 8], fill: '#fff6e8', line: '#6a4a48', spacing: 0.4, board: 'none' },
+  // the lost pilgrim's hand: a round, careful print, chalked on his day stakes
+  spTag: { font: [700, 'normal', 'Mali', 6.5], fill: '#fffaf0', line: '#7a5a52', spacing: 0.6, board: 'none' },
+  // his chalk on the hill: big hopeful capitals
+  spChalk: { font: [700, 'normal', 'Mali', 11], fill: '#fffaf4', line: null, spacing: 1.4, board: 'none' },
 };
 
 let ready = false;

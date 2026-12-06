@@ -704,13 +704,13 @@ export function installKits4(t) {
         if (o.above != null) {
           const nav = navOf(w().map);
           const b = w().body;
-          const high = nav.surfaces.filter((sf) => sf.yAt((sf.x1 + sf.x2) / 2) < o.above - 2).sort((m, n) => Math.abs((m.x1 + m.x2) / 2 - b.x) - Math.abs((n.x1 + n.x2) / 2 - b.x))[0];
+          const high = nav.surfaces.filter((sf) => sf.yAt((sf.x1 + sf.x2) / 2) < o.above - 2 && (o.x0 == null || ((sf.x1 + sf.x2) / 2 >= o.x0 && (sf.x1 + sf.x2) / 2 <= o.x1))).sort((m, n) => Math.abs((m.x1 + m.x2) / 2 - b.x) - Math.abs((n.x1 + n.x2) / 2 - b.x))[0];
           if (high) await navTo((high.x1 + high.x2) / 2, high.yAt((high.x1 + high.x2) / 2), 20, 60);
           await sleep(1200);
         } else await sleep(800);
         if (left().have < left().count) {
           say(`being at ${MAPS[o.map].name}${o.above != null ? ` above ${o.above}` : ''} didn't count for ${q.name}`);
-          noteVisit(c, o.map, { y: (o.above ?? 0) - 1 });
+          noteVisit(c, o.map, { x: o.x0 ?? 0, y: (o.above ?? 0) - 1 });
         }
       }
     }

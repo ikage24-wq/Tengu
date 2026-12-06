@@ -347,8 +347,8 @@ function doObjective(q, o) {
   } else if (o.type === 'visit') {
     go(o.map);
     for (let i = 0; i < 30; i++) step();
-    if (o.above != null) Q.noteVisit(c, o.map, { y: o.above - 1 });
-    if (!c.quests[q.id]?.marks?.[q.objectives.indexOf(o)]) Q.noteVisit(c, o.map, { y: -1e9 });
+    if (o.above != null) Q.noteVisit(c, o.map, { x: o.x0 ?? 0, y: o.above - 1 });
+    if (!c.quests[q.id]?.marks?.[q.objectives.indexOf(o)]) Q.noteVisit(c, o.map, { x: o.x0 ?? 0, y: -1e9 });
   } else if (o.type === 'catch') {
     for (let k = 0; k < o.count; k++) Q.recordCatch(c, o.fish);
     note('skip', `${q.id}: fishing (${o.fish}) counted`);

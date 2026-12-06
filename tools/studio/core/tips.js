@@ -157,7 +157,9 @@ export function tipsOf(pc, { max = 6, K = 3 } = {}) {
   const P = new Painter({ out: pc.out, lw: pc.lw });
   pc.build(P);
   const M = R2 + 2;
-  const [x0, y0, x1, y1] = [pc.box[0] - M, pc.box[1] - M, pc.box[2] + M, pc.box[3] + M];
+  // (a piece drawn at a `scale` is looked at in its own built units; where a tip is, is told at the drawn size)
+  const sc = pc.scale ?? 1;
+  const [x0, y0, x1, y1] = [pc.box[0] / sc - M, pc.box[1] / sc - M, pc.box[2] / sc + M, pc.box[3] / sc + M];
   const W = Math.ceil((x1 - x0) * K);
   const H = Math.ceil((y1 - y0) * K);
   if (W < 8 || H < 8 || W * H > 16e6) return [];
@@ -182,7 +184,7 @@ export function tipsOf(pc, { max = 6, K = 3 } = {}) {
   return hits.map((h) => {
     const x = x0 + h.x / K;
     const y = y0 + h.y / K;
-    return { key: pc.key, kind: h.kind, x: Math.round(x), y: Math.round(y), f: +h.f.toFixed(2), crop: closeUp((g2) => P.paint(g2, ZOOM, 'both'), x, y) };
+    return { key: pc.key, kind: h.kind, x: Math.round(x * sc), y: Math.round(y * sc), f: +h.f.toFixed(2), crop: closeUp((g2) => P.paint(g2, ZOOM, 'both'), x, y) };
   });
 }
 

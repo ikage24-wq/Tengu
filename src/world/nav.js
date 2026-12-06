@@ -11,6 +11,7 @@ const JUMP_TOP = 104; // how high a jump goes, at most
 const REACH_SIDE = 44; // how wide a gap a running jump clears
 const DROP_ACROSS = 16; // how far down a running jump across a gap may land (a step down; further falls walk off)
 const INSET = 10; // keep landings this far inside a ledge's ends
+const LIFT_SIDE = 36; // how far beside an updraft's column a ledge can be and still be drifted onto from its top
 
 const cache = new WeakMap();
 // Forgets a map's walk paths and surfaces, so they're worked out again from its layout (Tengu Studio's layout
@@ -202,6 +203,26 @@ export function navOf(map) {
     const at = Math.max(nav.surfaces[top].x1 + 4, Math.min(nav.surfaces[top].x2 - 4, r.x));
     nav.edges[top].push({ to: bottom, kind: 'ropeDown', lo: at, hi: at, rope: r });
   }
+  // An updraft (physics.js): stand at its foot, press Up, rise to its top and drift off onto a ledge
+  // it passes, or one just beside its top: a move `lift` from the floor at its foot to each (Twilight
+  // Ruins' wisp-light up to the ridge walk, the Ridge's moonbeam, the Aquarium's bubble lifts).
+  for (const u of map.updrafts ?? []) {
+    const bottom = nav.surfaces.findIndex((s) => contains(s, u.x) && Math.abs(s.yAt(u.x) - u.bottom) < 2);
+    if (bottom < 0) continue;
+    nav.surfaces.forEach((s, j) => {
+      if (j === bottom || s.drift) return;
+      const near = Math.max(s.x1 + INSET, Math.min(s.x2 - INSET, u.x));
+      const y = s.yAt(near);
+      if (Math.abs(near - u.x) > u.w / 2 + LIFT_SIDE || y < u.top + 8 || y > u.bottom - 20) return;
+      // (down just clear of the rising air, on the side with more room, so the air lets go of you over it)
+      let land = near;
+      if (contains(s, u.x)) {
+        const side = s.x2 - u.x >= u.x - s.x1 ? 1 : -1;
+        land = Math.max(s.x1 + INSET, Math.min(s.x2 - INSET, u.x + side * (u.w / 2 + 16)));
+      }
+      nav.edges[bottom].push({ to: j, kind: 'lift', lo: u.x, hi: u.x, land, secs: (u.bottom - y) / 160 + 1 });
+    });
+  }
   cache.set(map, nav);
   return nav;
 }
@@ -234,7 +255,7 @@ export function findPath(nav, from, x, to, tx) {
       const sx = Math.max(e.lo, Math.min(e.hi, at[i]));
       const land = e.land ?? sx;
       // (Onto or off a cloud: plus a wait for it to come round.)
-      const move = (e.rope ? (e.rope.bottom - e.rope.top) / CLIMB_SPEED : MOVE_COST[e.kind]) + (e.wait ?? 0);
+      const move = (e.rope ? (e.rope.bottom - e.rope.top) / CLIMB_SPEED : e.secs ?? MOVE_COST[e.kind]) + (e.wait ?? 0);
       // (Onto the goal surface, the walk from where you land to the goal counts too: off the end of a
       // ledge that's nearer the target, not the one nearer you, which can mean walking back over a
       // bounce flower that throws you straight back up.)
@@ -308,7 +329,15 @@ export function followPath(nav, body, path, tx, near = 4) {
       toward(Math.max(last.x1 + 10, Math.min(last.x2 - 10, tx)), 3);
       return { intent, lost: false };
     }
-    const s = step && (step.kind === 'jump' || step.kind === 'walk' || step.kind === 'spout') ? nav.surfaces[step.to] : null;
+    const s = step && (step.kind === 'jump' || step.kind === 'walk' || step.kind === 'spout' || step.kind === 'lift') ? nav.surfaces[step.to] : null;
+    // Riding an updraft (a lift, or a jump that took off in its column and got caught): stay in the
+    // rising air until up over the ledge, then drift off onto it (fighting the air sideways below
+    // it only bobs them about in it).
+    if (s && (step.kind === 'lift' || body.lifted)) {
+      const land = Math.max(s.x1 + INSET, Math.min(s.x2 - INSET, step.land ?? step.x));
+      toward(body.y < s.yAt(land) - 6 ? land : body.lifted?.x ?? step.x, 3);
+      return { intent, lost: false };
+    }
     const onto = s ? Math.max(s.x1 + 10, Math.min(s.x2 - 10, body.x)) : 0;
     if (s && body.y < s.yAt(onto) - 4 && Math.abs(onto - body.x) > 4) toward(onto, 3);
     else if (s) toward(step.land ?? step.x, 3);
@@ -365,7 +394,7 @@ export function followPath(nav, body, path, tx, near = 4) {
   } else if (step.kind === 'drop') {
     intent.down = true;
     intent.jump = true;
-  } else if (step.kind === 'ropeUp') intent.up = true;
+  } else if (step.kind === 'ropeUp' || step.kind === 'lift') intent.up = true;
   else if (step.kind === 'ropeDown') intent.down = true;
   return { intent, lost: false };
 }

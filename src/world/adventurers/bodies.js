@@ -260,7 +260,11 @@ function spotFor(map, id) {
   const h = [...id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
   const lo = map.walkSpan?.[0] ?? 200;
   const hi = map.walkSpan?.[1] ?? map.width - 200;
-  return lo + (h % 1000) / 1000 * (hi - lo);
+  let x = lo + (h % 1000) / 1000 * (hi - lo);
+  // (never inside a stretch the map keeps clear of loiterers, `standClear` [[x0, x1]]: a forge's fire mouth; out to
+  // its nearer edge)
+  for (const [a, b] of map.standClear ?? []) if (x > a && x < b) x = x - a < b - x ? a : b;
+  return x;
 }
 
 function addAdvHunter(world, bots, s, walkIn) {

@@ -92,13 +92,21 @@ file serves that.
 - **The map remake recipe: why Sprout Village came out good** (the player, 2026-12-02: "see how good it turned out,
   save why it became good, and don't let me keep sending bugs or wrongly placed stuff"). Every remade map follows it:
   1. *Design before drawing:* what the map is for, one landmark with the place's own joke, one clear heart; a concept
-     picture and two or three drafts the player picks from. Then roomy: wide enough that groups have air round them
-     (Sprout went 3300 to 4900); districts by purpose, not props spaced evenly along a line.
+     picture and two or three drafts the player picks from, each with two close-ups at play zoom and the hero drawn
+     at her true size (2026-12-07: the Fox Shrine Path's first concept drew everyone three times too big, so rows
+     stacked 180 apart looked fine on paper and came out as bare walls and shelves in game). Then roomy: wide enough that groups have air round them
+     (Sprout went 3300 to 4900); districts by purpose, not props spaced evenly along a line. Sized for the small
+     heroes (the player 2026-12-06 on the Grove: "stuff feel to high for the small players", "not climbs just other
+     stuff"): homes, shops, signs and towers drawn against the chibi hero's height (render/moonleafgrove/layout.js
+     SIZE scales each piece with its doors, signs and live anchors); climbs, boughs and decks keep their height.
   2. *One list of where things stand:* render/<map>/layout.js (places, things with their feet, trees, doors, lamps,
      lane bits), read by the art, the map data and the checks, so nothing drifts; added to the crowding check's
      PAINTED_LAYOUTS and given a sync test (painted ground = walked ground, every door and working piece where the
      game has it), like tests/sproutvillage.test.js.
-  3. *Painted once, in the place's own style,* with the bosses' kit (render/sproutvillage/ is the model): working
+  3. *Painted once, in the place's own style,* with the bosses' kit. The model is whichever remake is the best so far, and it moves when a better one lands
+     (the player 2026-12-06: "windy canyon is the best right now, but keep it adaptive"; "pastel harbor is kinda
+     bad", "even sprout is not that good"). Now: render/windycanyon/ (layout read from the map, lock, plant, tips
+     check, life measured). Working
      pieces repainted but keeping their life; the floor varied (mats, ruts, puddles, flowers), flat on the ground.
      Quality, not busyness (2026-12-02, the player on Clover Hills: "too much black outlines and blops, looks low
      quality"): no rows of identical ovals or dots (stone edgings, clover dots, scattered pebbles); small detail is

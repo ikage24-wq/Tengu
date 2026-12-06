@@ -47,8 +47,9 @@ test('Up in an updraft floats you to its top, and you hang there a while, then c
 });
 
 test('a drifting cloud glides back and forth and carries you with it', () => {
-  // (Twilight Ruins' drifting slab: Petal Meadow's cloud sits still since its 2026-12-02 remake, there's no wind.)
-  const map = { ...MAPS.ruins, clock: 0 };
+  // (the Sky Garden's cloud from the third terrace up to the gazebo's: Petal Meadow's cloud sits still since its
+  // 2026-12-02 remake, there's no wind, and Twilight Ruins' drifting slab went with its 2026-12-07 remake.)
+  const map = { ...MAPS.sky, clock: 0 };
   const p = map.platforms.find((q) => q.drift);
   const s = surfacesOf(map).find((q) => q.drift === p);
   map.clock = 0;

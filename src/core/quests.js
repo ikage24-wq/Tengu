@@ -139,7 +139,8 @@ export function noteTalk(char, npcId) {
 }
 
 // Being somewhere: marks off visit objectives for this map (and, with `above`, only once the hero
-// has climbed above that height). Returns the quest ids that moved.
+// has climbed above that height; with `x0`..`x1`, only on that stretch of the map, so a high place
+// is not met on another high place across the map). Returns the quest ids that moved.
 export function noteVisit(char, mapId, body = null) {
   const out = [];
   for (const [id, rec] of Object.entries(char.quests)) {
@@ -148,6 +149,7 @@ export function noteVisit(char, mapId, body = null) {
       // (An escort's visits are marked by the escort itself: world/escort.js.)
       if (o.type !== 'visit' || o.map !== mapId || rec.marks?.[i] || o.escort || o.manual) return;
       if (o.above != null && !(body && body.y <= o.above)) return;
+      if (o.x0 != null && !(body && body.x >= o.x0 && body.x <= o.x1)) return;
       (rec.marks ??= {})[i] = true;
       out.push(id);
     });

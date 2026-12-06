@@ -205,11 +205,14 @@ export function lay({ width, ground, ledges, by = 'x', zones, quiet = [], terrai
   // keep clear of ropes, quiet spots (portals, docks) and gathering spots.
   const spawns = [];
   const counts = zones.map(() => 0);
+  // (a ledge can name its own monsters, `mobs`, over its zone's: the sentries' rampart, the Kids' roof)
+  const own = new Map();
+  const mobsOf = (l, k) => l.mobs ?? zones[k].mobs;
   const length = floors.reduce((a, l) => a + l.w, 0);
   const target = monsters ?? Math.max(MOB_POINTS[0], Math.min(MOB_POINTS[1], Math.round(length / MOB_FLOOR)));
   const ok = (l, x) => {
     const k = zoneOf(x, l.y);
-    return clear(x, l.y) && zones[k].mobs?.length && !nodes.some((n) => n.y === l.y && Math.abs(n.x - x) < NODE_ROOM) && !spawns.some((s) => s.y === l.y && Math.abs(s.x - x) < MOB_GAP);
+    return clear(x, l.y) && mobsOf(l, k)?.length && !nodes.some((n) => n.y === l.y && Math.abs(n.x - x) < NODE_ROOM) && !spawns.some((s) => s.y === l.y && Math.abs(s.x - x) < MOB_GAP);
   };
   const spots = (l) => {
     const out = [];
@@ -218,7 +221,10 @@ export function lay({ width, ground, ledges, by = 'x', zones, quiet = [], terrai
   };
   const put = (l, x) => {
     const k = zoneOf(x, l.y);
-    spawns.push({ mob: zones[k].mobs[counts[k]++ % zones[k].mobs.length], x, y: l.y });
+    const list = mobsOf(l, k);
+    const n = l.mobs ? own.get(l) ?? 0 : counts[k]++;
+    if (l.mobs) own.set(l, n + 1);
+    spawns.push({ mob: list[n % list.length], x, y: l.y });
   };
   const mine = (l) => spawns.filter((s) => s.y === l.y && s.x >= l.x && s.x <= l.x + l.w).map((s) => s.x);
   for (const l of [...floors].filter((f) => f.w >= 160).sort((p, q) => q.w - p.w)) {

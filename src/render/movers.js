@@ -667,6 +667,8 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     if (u.x + u.w < cam.x - 20 || u.x - u.w > cam.x + width + 20 || u.bottom < cam.y - 20 || u.top - 40 > cam.y + height) continue;
     // (the Glade's fog machine paints its own mist: render/glade/)
     if (u.kind === 'fog') continue;
+    // (and Windy Canyon's bellows its own puff: render/windycanyon/)
+    if (u.kind === 'bellows') continue;
     if (u.kind === 'whirl') drawWhirl(ctx, u, cam, time);
     else updraft(ctx, u, cam, time);
   }

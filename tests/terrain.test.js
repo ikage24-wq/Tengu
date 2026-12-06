@@ -93,6 +93,7 @@ test('on every field map, party members can travel between any two surfaces', as
   for (const map of Object.values(MAPS).filter((m) => !m.isTown && !m.dungeon)) {
     const surfaces = surfacesOf(map);
     const nav = navOf(map);
+    const ride = { ...map, springs: [] };
     for (let trial = 0; trial < 12; trial++) {
       const a = Math.floor(rnd() * surfaces.length);
       const b = Math.floor(rnd() * surfaces.length);
@@ -111,7 +112,11 @@ test('on every field map, party members can travel between any two surfaces', as
       for (; t < 60 * 40 && !(surfaceOf(nav, body) === b && (sb.drift || Math.abs(body.x - tx) < 8)); t++) {
         const { intent, lost } = followPath(nav, body, path, tx);
         if (lost && surfaceOf(nav, body) >= 0) path = findPath(nav, surfaceOf(nav, body), body.x, b, tx) ?? [];
-        stepBody(body, map, intent, DT);
+        // (a rider, as party members are: each moves through her own fighter world, world/companions/twin.js, stepped
+        // like yours, so updrafts lift her and drifting clouds carry her; bounce flowers left out, as this test always
+        // has: one crossed on the floor on the way to a rope still bounces her in place, a known follow-up)
+        ride.clock = map.clock;
+        stepBody(body, ride, intent, DT, { rider: true });
         map.clock += DT;
       }
       map.clock = 0;

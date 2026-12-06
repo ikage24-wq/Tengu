@@ -215,7 +215,9 @@ test('a craft bench in every town, on the street a short walk from the plaza, cl
   for (const id of TOWNS) {
     const m = MAPS[id];
     assert.ok(m.bench != null, `${id} has a bench`);
-    assert.ok(Math.abs(m.bench - m.plaza) <= 850, `${id}: the bench is ${Math.abs(m.bench - m.plaza)} from the plaza`);
+    // (a short walk grows with the town, as for the shops (tests/data.test.js): up to a third of a wide remade town,
+    // like Ember Crag at 4700 with its bench on the market street by the stove and the capsule machine)
+    assert.ok(Math.abs(m.bench - m.plaza) <= Math.max(850, m.width / 3), `${id}: the bench is ${Math.abs(m.bench - m.plaza)} from the plaza`);
     // On the ground floor (nothing important up a ladder), on level ground.
     assert.ok(Math.abs(groundAt(m, m.bench - 30) - groundAt(m, m.bench + 30)) < 1, `${id}: level ground`);
     // Clear of the NPCs (so Up opens the bench, not a chat), the stove, the capsule machine and portals.

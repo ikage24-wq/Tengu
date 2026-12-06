@@ -361,7 +361,7 @@ export const SIDE_SCENES = {
     { who: 'nim', text: "That way. The Queen's palace. I-I think the candles want you to go and say hi.", mood: 'happy' },
   ],
   // ----- Tora and the Great Forge -----
-  // Yuzu's second tail (Moonleaf Grove; she stands by the Moon Tree at x 440, her house door at 335).
+  // Yuzu's second tail (Moonleaf Grove; she stands on Lantern Lane at x 580, her house door at 440).
   yuzu_maps_done: [
     { spawn: 'yuzu', at: 'player', by: 90 },
     { together: [{ walk: 'player', to: 'yuzu', gap: 70, speed: 90 }, { face: 'yuzu', to: 'player' }] },
@@ -458,7 +458,7 @@ export const SIDE_SCENES = {
     { together: [{ cam: ['rowan', 'player'], dur: 1 }, { face: 'rowan', to: 'player' }, { emote: 'rowan', kind: 'heart', dur: 1.8 }] },
     { who: 'rowan', text: "This is for you. A real knight's helm, not my old daisy one. You stood the watch too. You're a knight of the Crag now, whatever Brann says. I'll tell him. Loudly.", mood: 'happy' },
   ],
-  // Celeste's dreamer (Moonleaf Grove; she naps by her house at x 1800, its door at 1690).
+  // Celeste's dreamer (Moonleaf Grove; she naps by her house in the Rune Garden at x 3350, its door at 3230).
   celeste_pillow_done: [
     { spawn: 'celeste', at: 'player', by: 90 },
     { together: [{ walk: 'player', to: 'celeste', gap: 70, speed: 90 }, { face: 'celeste', to: 'player' }] },
@@ -602,11 +602,11 @@ export const SIDE_SCENES = {
     { together: [{ emote: 'twinkle', kind: 'note', dur: 1.8 }, { fx: 'sparkle', at: 'twinkle', top: true, n: 14 }], when: 'story_7_2' },
   ],
   // Fawnelle, the Moonlit Doe (Moonleaf Grove), from Mistmere beyond the mist, here to study humans.
-  // Her place is x 1162, under the moon tree's lanterns;
-  // the trunk is at 1110 and she stands behind it by day, so each scene starts with her stepping out.
+  // Her place is x 2120, under the Moon Tree's east lantern just past its trunk;
+  // the trunk is at 2000 and she stands behind it by day, so each scene starts with her stepping out.
   // (Her faces are her own emotions: a line's mood picks one, `expr` holds one between lines.)
   fawnelle_charms_done: [
-    { together: [{ walk: 'fawnelle', to: 1150, speed: 26 }, { walk: 'player', to: 'fawnelle', gap: 50, speed: 90 }] },
+    { together: [{ walk: 'fawnelle', to: 2120, speed: 26 }, { walk: 'player', to: 'fawnelle', gap: 50, speed: 90 }] },
     { together: [{ face: 'fawnelle', to: 'player' }, { face: 'player', to: 'fawnelle' }] },
     { who: 'fawnelle', text: 'Fifteen manes! Thank you. Now hold still. And look away. Sideways.', mood: 'shy' },
     { together: [{ fx: 'clouds', at: 'fawnelle', top: true, n: 10 }, { expr: 'fawnelle', as: 'dreamy' }] },
@@ -614,21 +614,21 @@ export const SIDE_SCENES = {
     { together: [{ expr: 'fawnelle', as: 'wonder' }, { emote: 'fawnelle', kind: 'note', dur: 1.2 }] },
     { who: 'fawnelle', text: '...Listen. Nothing! Not one jingle!', mood: 'surprised' },
     { who: 'fawnelle', text: "Right. Time to observe a human up close. That one. Posy. Watch me. No. Don't watch me.", mood: 'happy' },
-    { together: [{ walk: 'posy', to: 1030, speed: 46 }, { expr: 'fawnelle', as: 'neutral' }] },
+    { together: [{ walk: 'posy', to: 2390, speed: 46 }, { expr: 'fawnelle', as: 'neutral' }] },
     { together: [{ face: 'posy', to: -1 }, { cam: ['posy', 'player'], dur: 0.8 }] },
     { who: null, text: 'Posy wanders over to the craft bench. Fawnelle tiptoes after her, round behind the moon tree.' },
     { walk: 'fawnelle', to: 'posy', gap: 30, speed: 22 },
     { together: [{ face: 'posy', to: 'fawnelle' }, { emote: 'posy', kind: '!', dur: 1 }, { jump: 'posy' }] },
     { who: 'posy', text: 'Oh! Hello there!', mood: 'happy' },
     { together: [{ expr: 'fawnelle', as: 'flustered' }, { emote: 'fawnelle', kind: 'sweat', dur: 1.2 }] },
-    { walk: 'fawnelle', to: 1124, speed: 62 },
+    { walk: 'fawnelle', to: 2054, speed: 62 },
     { who: null, text: 'A very quiet blur, and Fawnelle is behind the moon tree again. Not a single jingle.' },
     { together: [{ face: 'fawnelle', to: 'player' }, { expr: 'fawnelle', as: 'neutral' }] },
     { who: null, text: 'She opens a little notebook and writes, very fast.' },
     { who: 'fawnelle', text: "Field note: humans say hello. Loudly. ...It wasn't the charms. It was me.", mood: 'sad' },
   ],
   fawnelle_snow_done: [
-    { together: [{ walk: 'fawnelle', to: 1150, speed: 26 }, { walk: 'player', to: 'fawnelle', gap: 50, speed: 90 }] },
+    { together: [{ walk: 'fawnelle', to: 2120, speed: 26 }, { walk: 'player', to: 'fawnelle', gap: 50, speed: 90 }] },
     { together: [{ face: 'fawnelle', to: 'player' }, { face: 'player', to: 'fawnelle' }] },
     { who: 'fawnelle', text: 'Twelve Snow Gems. Cold! Very cold. Good.', mood: 'happy' },
     { together: [{ expr: 'fawnelle', as: 'dreamy' }, { fx: 'sparkle', at: 'fawnelle', n: 12 }] },
@@ -644,7 +644,7 @@ export const SIDE_SCENES = {
     { who: 'fawnelle', text: 'Field note: a human said my name. Heart rate: could not be measured.', mood: 'shy' },
   ],
   fawnelle_letters_done: [
-    { together: [{ walk: 'fawnelle', to: 1150, speed: 26 }, { walk: 'player', to: 'fawnelle', gap: 50, speed: 90 }] },
+    { together: [{ walk: 'fawnelle', to: 2120, speed: 26 }, { walk: 'player', to: 'fawnelle', gap: 50, speed: 90 }] },
     { together: [{ face: 'fawnelle', to: 'player' }, { face: 'player', to: 'fawnelle' }] },
     { who: 'player', text: "Nim lights the candle so you have light to walk by. Elowen says people read to remember and to forget. And Posy says you're invited to every party." },
     { together: [{ emote: 'fawnelle', kind: '!', dur: 1.2 }, { expr: 'fawnelle', as: 'wonder' }] },
@@ -663,12 +663,12 @@ export const SIDE_SCENES = {
     { together: [{ walk: 'player', to: 'fawnelle', gap: 50, speed: 90 }, { face: 'fawnelle', to: 'player' }] },
     { who: 'fawnelle', text: 'Fourteen feathers. Three quills. One doe. ...Will you stand next to me?', mood: 'shy' },
     { fade: 'out', dur: 0.7, color: '#1a1030' },
-    { together: [{ night: 1 }, { place: 'fawnelle', x: 1124 }, { place: 'player', x: 1192 }, { place: 'nim', x: 1060 }, { place: 'posy', x: 1238 }, { place: 'elowen', x: 1272 }, { cam: ['nim', 'elowen'], up: 10, dur: 0.1 }] },
+    { together: [{ night: 1 }, { place: 'fawnelle', x: 2054 }, { place: 'player', x: 2250 }, { place: 'nim', x: 1870 }, { place: 'posy', x: 2310 }, { place: 'elowen', x: 2370 }, { cam: ['nim', 'elowen'], up: 10, dur: 0.1 }] },
     { together: [{ face: 'player', to: -1 }, { face: 'nim', to: 1 }, { face: 'posy', to: -1 }, { face: 'elowen', to: -1 }, { face: 'fawnelle', to: 1 }] },
     { card: 'That evening', sub: 'Under the moon tree.' },
     { fade: 'in', dur: 0.8 },
     { who: null, text: 'Under the moon tree, the Grove has gathered. Nobody looks at the tree. Very politely.' },
-    { walk: 'fawnelle', to: 1158, speed: 18 },
+    { walk: 'fawnelle', to: 2120, speed: 18 },
     { together: [{ expr: 'fawnelle', as: 'shy' }, { spot: 'fawnelle', r: 62, dur: 0.8 }] },
     { who: 'fawnelle', text: 'G... g-g...', mood: 'nervous' },
     { together: [{ emote: 'player', kind: 'heart', dur: 1.2 }, { wait: 1 }] },
@@ -910,7 +910,8 @@ export const SIDE_SCENES = {
     { together: [{ fx: 'sparks', at: 'tora', n: 14 }, { shake: 1.2, dur: 0.3 }, { emote: 'player', kind: 'sparkle', dur: 1.2 }] },
     { who: null, text: "Tora sharpens everything you own, including a spoon you didn't know you had. Two of the boards she hides behind her back. Very badly." },
     { who: 'player', text: 'What are those two for?' },
-    { together: [{ walk: 'player', to: 1665, speed: 80 }, { cam: { x: 1900, y: 380 }, dur: 1.4 }, { emote: 'tora', kind: 'sweat', dur: 1.4 }] },
+    // (Ember Crag's remake: the Great Forge stands at the east end of Forge Row, its bellows on its east side)
+    { together: [{ walk: 'player', to: 3700, speed: 80 }, { cam: { x: 4150, y: 840 }, dur: 1.4 }, { emote: 'tora', kind: 'sweat', dur: 1.4 }] },
     { together: [{ face: 'player', to: 1 }, { face: 'tora', to: 1 }] },
     { who: null, text: "Next door, the Great Forge's giant bellows hang limp, like a balloon the morning after a party. It hasn't roared since the wind stopped." },
     { together: [{ cam: ['tora', 'player'], dur: 1.2 }, { face: 'tora', to: 'player' }, { face: 'player', to: 'tora' }] },
@@ -918,7 +919,7 @@ export const SIDE_SCENES = {
   ],
   tora_bellows_done: [
     { who: 'tora', text: "Wings stitched, handles on. I'll pump, {name}. You stand by the fire and look heroic. You're good at that part.", mood: 'happy' },
-    { together: [{ walk: 'tora', to: 2205, speed: 130 }, { walk: 'player', to: 1990, speed: 110 }] },
+    { together: [{ walk: 'tora', to: 4240, speed: 200 }, { walk: 'player', to: 4090, speed: 160 }] },
     { together: [{ face: 'tora', to: 'player' }, { face: 'player', to: 'tora' }, { cam: ['tora', 'player'], dur: 0.6 }] },
     { together: [{ jump: 'tora', height: 12 }, { fx: 'dust', at: 'tora', n: 8 }, { fx: 'sparks', at: 'player', n: 6 }] },
     { together: [{ jump: 'tora', height: 12 }, { fx: 'dust', at: 'tora', n: 8 }, { fx: 'sparks', at: 'player', n: 10 }, { emote: 'player', kind: '!', dur: 1 }] },
@@ -942,7 +943,7 @@ export const SIDE_SCENES = {
   ],
   cores_done: [
     { who: 'tora', text: 'Cores in the hearth. Stand by the fire, {name}. Do the face. The brave face. Perfect.', mood: 'happy' },
-    { together: [{ walk: 'tora', to: 2205, speed: 130 }, { walk: 'player', to: 1990, speed: 110 }] },
+    { together: [{ walk: 'tora', to: 4240, speed: 200 }, { walk: 'player', to: 4090, speed: 160 }] },
     { together: [{ face: 'tora', to: 'player' }, { face: 'player', to: 'tora' }, { cam: ['tora', 'player'], dur: 0.6 }] },
     { together: [{ jump: 'tora', height: 12 }, { fx: 'dust', at: 'tora', n: 8 }, { fx: 'sparks', at: 'player', n: 8 }] },
     { together: [{ shake: 4, dur: 0.7 }, { fx: 'sparks', at: 'player', n: 36 }, { fx: 'sparkle', at: 'tora', n: 12 }, { flash: '#ffd8a0' }] },
@@ -1154,9 +1155,10 @@ export const SIDE_SCENES = {
   brann_howl_done: [
     { together: [{ walk: 'player', to: 'brann', gap: 44, speed: 70 }, { fx: 'sparkle', at: 'player', n: 10 }] },
     { who: 'player', text: "Twenty-five of the pack, and it never cracked. Not once. One wolf licked it." },
-    { together: [{ emote: 'brann', kind: 'sweat', dur: 1.6 }, { wait: 0.8 }] },
+    // (Ember Crag's remake put Tora's forge at the far end of town: she comes running in from just off-screen, by Rowan's)
+    { together: [{ emote: 'brann', kind: 'sweat', dur: 1.6 }, { wait: 0.8 }, { place: 'tora', x: 1440 }] },
     { who: 'brann', text: "Hearthguard... I left that gatehouse at dawn and never went back. I always thought I'd failed.", mood: 'sad' },
-    { together: [{ walk: 'tora', to: 'brann', gap: 28, speed: 110 }, { walk: 'player', away: 'brann', by: 36, speed: 70 }, { emote: 'tora', kind: 'anger', dur: 1.2 }] },
+    { together: [{ walk: 'tora', to: 'brann', gap: 28, speed: 150 }, { walk: 'player', away: 'brann', by: 36, speed: 70 }, { emote: 'tora', kind: 'anger', dur: 1.2 }] },
     { who: 'tora', text: "Failed? You lump. You stood there till I was safe. I was the one who ran.", mood: 'sad' },
     { together: [{ emote: 'brann', kind: 'heart', dur: 1.6 }, { emote: 'tora', kind: 'heart', dur: 1.6 }, { fx: 'sparkle', at: 'brann', n: 14 }] },
     { who: 'brann', text: "Then it goes back on its hook, where everybody can see it. And I dust it. Weekly. Thank you, both of you.", mood: 'happy' },
@@ -1221,8 +1223,8 @@ export const SIDE_SCENES = {
   ],
   elowen_lid_done: [
     { who: 'player', text: "She cried a little. Then she said to put the kettle on. And that she's bringing biscuits, so you can't win." },
-    // (Elowen stands at 1500 in Moonleaf Grove: the hero steps to her left, Mira comes up the path on her right.)
-    { together: [{ emote: 'elowen', kind: '!', dur: 1.2 }, { walk: 'player', to: 1430, speed: 70 }, { spawn: 'mira', x: 1650, facing: -1 }] },
+    // (Elowen stands at 2990 in Moonleaf Grove, by the Mage Tower: the hero steps to her left, Mira comes up the path on her right.)
+    { together: [{ emote: 'elowen', kind: '!', dur: 1.2 }, { walk: 'player', to: 2920, speed: 70 }, { spawn: 'mira', x: 3140, facing: -1 }] },
     { together: [{ walk: 'mira', to: 'elowen', gap: 34, speed: 60 }, { face: 'elowen', to: 'mira' }] },
     { who: 'mira', text: "I brought the pot. It's chipped. So am I. Hello, Elowen.", mood: 'happy' },
     { who: 'elowen', text: "Mira, I'm sorry. For all of it. And thank you, for the Grove. I should have said so a long time ago.", mood: 'sad' },

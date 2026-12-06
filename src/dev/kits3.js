@@ -83,7 +83,7 @@ export function installKits3(t) {
             if (o.type === 'catch') (rec.catches ??= {})[o.fish] = o.count;
             if (o.type === 'collect') addItem(c.inventory, o.item, o.count);
             if (o.type === 'deliver') addItem(c.inventory, o.item, 1);
-            if (o.type === 'visit' && !o.escort && !o.manual) noteVisit(c, o.map, { y: (o.above ?? 0) - 1 });
+            if (o.type === 'visit' && !o.escort && !o.manual) noteVisit(c, o.map, { x: o.x0 ?? 0, y: (o.above ?? 0) - 1 });
             if (o.type === 'talk' || o.type === 'deliver') noteTalk(c, o.npc);
           });
           c.inventory.equip = [];
