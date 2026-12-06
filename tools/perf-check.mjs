@@ -41,7 +41,10 @@ const { JOBS } = await import('../src/data/jobs.js');
 // afterimages', far below a tint every frame for everything.)
 export const LIMITS = { characters: 200, other: 20, canvases: 30, reads: 80, tints: 120 };
 // (`posed`: a figure on the hero's rig in a pose of its own: a Mochi, a summon.)
-const CHARACTER = new Set(['you', 'hero', 'grip', 'arm', 'weapon', 'mob', 'mount', 'rig', 'critter', 'posed']);
+// (`both`, `bothh`: the far arm of a two-handed grip, and its hand over the hilt: an arm like `arm`.
+// Counted as 'other' till 2026-12-06, when companions began drawing on the hero's own renderer, their
+// giant swords and staffs with it, and pushed two dungeon maps over the 'other' limit with arms.)
+const CHARACTER = new Set(['you', 'hero', 'grip', 'arm', 'both', 'bothh', 'weapon', 'mob', 'mount', 'rig', 'critter', 'posed']);
 const AHEAD = 'ahead';
 const canvas = fakeCanvas();
 const ctx = canvas.getContext('2d');
