@@ -365,7 +365,7 @@ export function installKits4(t) {
     const hitting = strikes.filter((x) => x.pct > 0);
     const grant = strikes.find((x) => x.grant)?.grant ?? null;
     return {
-      id, type: def.type, mp: a.mp ?? 0, cooldown: a.cooldown ?? 0, finisher: Boolean(def.fullGauge), movement: Boolean(def.movement),
+      id, type: def.type, mp: a.mp ?? 0, cooldown: a.cooldown ?? 0, movement: Boolean(def.movement),
       reach: Math.max(0, ...hitting.map((x) => x.range ?? x.reach ?? 0), a.range?.w ?? 0),
       tall: Math.max(40, ...hitting.map((x) => x.h ?? 0)),
       around: hitting.some((x) => x.around) || Boolean(a.range?.around),
@@ -405,17 +405,15 @@ export function installKits4(t) {
     const b = w().body;
     return w().mobs.filter((m) => m.hp > 0 && Math.abs(m.y - b.y) < sh.tall && (sh.around ? Math.abs(m.x - b.x) < sh.reach : (m.x - b.x) * dir > -10 && Math.abs(m.x - b.x) < sh.reach)).length;
   };
-  // Buffs kept up while fighting, like a player: Flow when it runs out, the shield when monsters
-  // are close, the pool when hurt.
-  async function keepBuffs(nearby) {
+  // Buffs kept up while fighting, like a player: each again when it runs out.
+  async function keepBuffs() {
     const c = w().char;
     for (const id of Object.keys(c.skills)) {
       const sh = shapeOf(id);
       if (!sh || sh.type !== 'buff' || c.mp < sh.mp + 10) continue;
       const on = c.buffs?.[sh.buff]?.until > w().now || (castAt[id] != null && w().now - castAt[id] < Math.max(sh.lasts, sh.cooldown));
       if (on) continue;
-      const want = id === 'bubbleshield' ? nearby >= 2 : id === 'tidepool' ? c.hp < (w().stats?.maxHp ?? 1) * 0.7 : true;
-      if (want && (await cast(id, false))) say(`cast ${SKILLS[id].name}`);
+      if (await cast(id, false)) say(`cast ${SKILLS[id].name}`);
     }
   }
   // The best attack for this moment: hits it'd land times its punch, against its MP (and what it
@@ -425,7 +423,7 @@ export function installKits4(t) {
     let best = null;
     for (const id of Object.keys(c.skills)) {
       const sh = shapeOf(id);
-      if (!sh || sh.type !== 'attack' || sh.movement || sh.finisher || c.mp < sh.mp) continue;
+      if (!sh || sh.type !== 'attack' || sh.movement || c.mp < sh.mp) continue;
       const n = Math.min(sh.targets, caught(sh, dir));
       if (!n) continue;
       // (Damage per cast is what clears a field; MP thrift only matters once MP runs low.)
@@ -442,7 +440,7 @@ export function installKits4(t) {
     // How far back she stands: just inside her longest reach, so monsters walk into her spells
     // instead of into her.
     const c = w().char;
-    const reaches = Object.keys(c.skills).map(shapeOf).filter((x) => x?.type === 'attack' && !x.movement && !x.finisher).map((x) => x.reach * (x.around ? 0.6 : 0.75));
+    const reaches = Object.keys(c.skills).map(shapeOf).filter((x) => x?.type === 'attack' && !x.movement).map((x) => x.reach * (x.around ? 0.6 : 0.75));
     return Math.max(30, Math.min(200, ...(reaches.length ? reaches : [30])));
   };
 
@@ -528,8 +526,7 @@ export function installKits4(t) {
         await sleep(40);
         release();
       }
-      const nearby = w().mobs.filter((x) => x.hp > 0 && Math.abs(x.x - b.x) < 160 && Math.abs(x.y - b.y) < 80).length;
-      if (opts.walk) await keepBuffs(nearby);
+      if (opts.walk) await keepBuffs();
       const pick = opts.walk ? pickAttack(dir) : null;
       if (pick) await cast(pick.id);
       else await tap('KeyZ', 110);

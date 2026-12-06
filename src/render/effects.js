@@ -25,10 +25,6 @@ import { drawDamageNumbers } from './fightui.js';
 import { strikePose } from './hero.js';
 import { weaponTrail, weaponHit, thrustStreak } from './blade-fx.js';
 import { wornGear } from '../core/character.js';
-import { drawTideShot } from './tide-fx.js';
-import { drawMothShot } from './moth-fx.js';
-import { drawSunShot } from './sun-fx.js';
-import { drawStormShot } from './storm-fx.js';
 import { drawWrFx } from './wr-fx.js';
 import { drawBlow, drawSkillDim, drawGuard, drawGuardHit, drawGuardBreak, drawThrowTech, drawPerfectGuard, drawPuff, drawGlintAt, drawWallRing, drawAirRing, drawPetalCatch, drawCrater, drawShoutRing, drawThud } from './blow-fx.js';
 // (effects made in Tengu Studio's effects editor: data/fx/)
@@ -144,7 +140,7 @@ function drawShot(ctx, f, cam) {
   const dir = Math.sign(f.tx - f.x) || 1;
   const c = f.element ? ELEMENTS[f.element].glow : SHOT_COLORS[f.shot] ?? '#ffffff';
   ctx.save();
-  if ((f.shot?.startsWith('mg') && drawMageShot(ctx, f, x, y, dir, cam)) || (f.shot?.startsWith('qv') && drawArcherShot(ctx, f, x, y, dir, cam)) || drawStrikeShot(ctx, f, x, y, dir, f.t) || ((f.shot?.startsWith('tm') || f.shot?.startsWith('ms') || f.shot?.startsWith('tc')) && drawTideShot(ctx, f, x, y, dir, cam)) || ((f.shot?.startsWith('mm') || f.shot?.startsWith('ec') || f.shot?.startsWith('sv')) && drawMothShot(ctx, f, x, y, dir)) || drawSunShot(ctx, f, x, y, dir) || ((f.shot?.startsWith('tg') || f.shot?.startsWith('tp') || f.shot?.startsWith('bw')) && drawStormShot(ctx, f, x, y, dir))) {
+  if ((f.shot?.startsWith('mg') && drawMageShot(ctx, f, x, y, dir, cam)) || (f.shot?.startsWith('qv') && drawArcherShot(ctx, f, x, y, dir, cam)) || drawStrikeShot(ctx, f, x, y, dir, f.t)) {
     ctx.restore();
     return;
   }
@@ -698,9 +694,8 @@ function drawFx(ctx, f, cam, time) {
       const by = (from0 ? f.y + from0[1] : b.y + b.h / 2) - cam.y;
       const reach = Math.max(24, Math.abs(end - start));
       const sx0 = start - cam.x;
-      // (The Moon Moth's in her lilac, her own mark already on the monster.)
-      fxSprite(ctx, f.school === 'moth' ? 'celmmstreak' : f.school === 'eclipse' ? 'celecstreak' : f.school === 'silk' ? 'celsvstreak' : pathTint(f.school, 'celstreak', 'celstreakgold', 'celstreakred'), sx0 + (dir * reach) / 2, by + 2, { p, flip: dir < 0, sx: reach / 100, sy: 0.7 });
-      if (f.school !== 'moth' && f.school !== 'eclipse' && f.school !== 'silk') fxSprite(ctx, pathTint(f.school, 'celhit', 'celholyhit', 'celhitred'), sx0 + dir * reach, by + 2, { p, scale: 0.6 });
+      fxSprite(ctx, pathTint(f.school, 'celstreak', 'celstreakgold', 'celstreakred'), sx0 + (dir * reach) / 2, by + 2, { p, flip: dir < 0, sx: reach / 100, sy: 0.7 });
+      fxSprite(ctx, pathTint(f.school, 'celhit', 'celholyhit', 'celhitred'), sx0 + dir * reach, by + 2, { p, scale: 0.6 });
       break;
     }
     case 'blaze': case 'fire': case 'holy': case 'heal': {
@@ -794,7 +789,7 @@ function drawFx(ctx, f, cam, time) {
       break;
     }
     case 'buffcast':
-      drawBuffCast(ctx, f, x, y, p, time);
+      drawBuffCast(ctx, f, x, y, p);
       break;
     case 'buff': case 'potion': {
       ctx.globalAlpha = 1 - p;
@@ -918,14 +913,6 @@ function drawFx(ctx, f, cam, time) {
     case 'ultcue':
       ultimateCue(ctx, f, x, y);
       break;
-    case 'tint': {
-      // A heavy blow's impact frame: the whole view washes flat in one tone for two drawings.
-      if (!inked(ctx)) break;
-      ctx.globalAlpha = f.t < 2 / 60 ? 0.25 : 0;
-      ctx.fillStyle = f.color ?? '#fff3c4';
-      wash(ctx);
-      break;
-    }
     case 'crack':
       // (The Warrior's own crack splitting the floor: render/wr-fx.js.)
       if (f.school === 'warrior') {
@@ -991,14 +978,9 @@ function drawFx(ctx, f, cam, time) {
 
 // The hero whose blows the smears and spikes belong to, so they line up with the weapon.
 let hero = null;
-// Effects that lie on the ground under everyone (the dancers' finisher stages: Grand Finale's spotlight and rose,
-// Golden Carousel's track, Sky Waltz's tornado, which stand round her and must not cover her face):
-// drawn behind the heroes and monsters (drawGroundFx), so they never wash over a face.
-const GROUND_FX = new Set(['mgcrater', 'mgicetrail', 'mgblizzback', 'mghwburst', 'wrspinback', 'wrcrater', 'wrshoutring', 'wrthud', 'shock', 'wallring', 'sfsun', 'phsun', 'phpillar', 'mmmoon', 'svpearlmoon', 'svmoon', 'ecnewmoon', 'ectotal', 'ecportal', 'ecdiamond', 'ecring', 'ecringbig', 'bwroll', 'bwcage', 'bwboltdown', 'bwcagebig', 'bwclapbig', 'bwboltbig', 'bwsquallfx', 'tgring', 'tgcyclone', 'tgboltbig', 'tgclap', 'tgclapbig', 'tpboltbig', 'tpclapbig', 'tpwhirlfx', 'tmwhirl', 'tmpool', 'mspool', 'tcpool', 'tcrain', 'tcmoontide', 'wdfinale', 'bdcarousel', 'skytornado', 'sddownburst', 'sdcloudnine', 'aeballista', 'consecrate', 'verdict',
-  // (the first jobs' skills as the paths play them: data/skills.js `paths`)
-  'siballad', 'siharmony', 'asmoonfall', 'asveil',
-  // (a duel skill's dimming: the stage goes dark behind the fighters, world/duel.js; the duel's dust)
-  'skilldim', 'puff']);
+// Effects that lie on the ground under everyone (craters, rings, trails, the duel's dust): drawn behind
+// the heroes and monsters (drawGroundFx), so they never wash over a face.
+const GROUND_FX = new Set(['mgcrater', 'mgicetrail', 'mgblizzback', 'mghwburst', 'wrspinback', 'wrcrater', 'wrshoutring', 'wrthud', 'wallring', 'tgclapbig', 'puff']);
 export function drawEffects(ctx, world, cam, time) {
   hero = world.char ? { look: world.char.appearance, gear: wornGear(world.char) } : null;
   for (const f of world.fx) if (!GROUND_FX.has(f.kind)) drawFx(ctx, f, cam, time);
@@ -1217,12 +1199,12 @@ function bladeCut(ctx, f, cam, p) {
   ctx.restore();
 }
 function bladeCutFree(ctx, f, cam, p) {
-  // The skill's school, else the path's own colour (a Berserker's basic blows are red too).
+  // The skill's school, else the path's own colour.
   const school = f.snd ?? f.path;
-  const name = school === 'warrior' ? (f.big ? 'celwrslashheavy' : 'celwrslash') : school === 'moth' ? 'celmmslash' : school === 'eclipse' ? 'celecslash' : school === 'silk' ? 'celsvslash' : school === 'rage' ? 'celslashred' : school === 'thunder' ? 'celslashstorm' : school === 'redstorm' ? 'celslashcrimson' : school === 'indigo' ? 'celslashindigo' : school === 'holy' || (f.big && school !== 'steel') ? 'celslashgold' : 'celslash';
+  const name = school === 'warrior' ? (f.big ? 'celwrslashheavy' : 'celwrslash') : school === 'holy' || (f.big && school !== 'steel') ? 'celslashgold' : 'celslash';
   if (f.flat) {
     // A whirl: the spin slash sweeping right round the body, seen flat.
-    fxSprite(ctx, school === 'warrior' ? 'celwrspin' : school === 'moth' ? 'celmmspin' : school === 'eclipse' ? 'celecspin' : school === 'silk' ? 'celsvspin' : school === 'rage' ? 'celspinred' : school === 'holy' ? 'celspingold' : school === 'thunder' ? 'celspinstorm' : school === 'redstorm' ? 'celspincrimson' : school === 'indigo' ? 'celspinindigo' : 'celspin', f.x - cam.x, f.y - cam.y + 2, { p, scale: (f.r ?? 60) / 40, sy: 0.42, flip: (f.dir || 1) < 0 });
+    fxSprite(ctx, school === 'warrior' ? 'celwrspin' : school === 'holy' ? 'celspingold' : 'celspin', f.x - cam.x, f.y - cam.y + 2, { p, scale: (f.r ?? 60) / 40, sy: 0.42, flip: (f.dir || 1) < 0 });
     return;
   }
   const path = bladePath(f);

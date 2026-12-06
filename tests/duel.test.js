@@ -125,7 +125,6 @@ test('the rival brain beats someone who just stands there', () => {
   // (150 s: at 12000 life a round against her runs ~45 s, two of them plus the intro and the knockout
   // ~100-110 s, and the effects' dice moved it either side of the old 120. 2026-12-04.)
   for (let i = 0; i < 60 * 150 && d.phase !== 'over'; i++) {
-    if (d.a.slowmo > 0) for (const w of [d.a, d.b]) w.slowmo -= TICK;
     tickDuel(d, TICK, NONE, think(br, TICK));
   }
   assert.equal(d.winner, 1);
@@ -164,8 +163,7 @@ test('the brain carries its combos through: openings on someone standing there r
     const d = createDuel(balanceChar('warrior', 50), balanceChar('warrior', 50), 'zz_duel_test');
     const br = createBrain(d, 1, { skill: 1, seed });
     for (let i = 0; i < 60 * 40 && d.phase !== 'over'; i++) {
-      if (d.a.slowmo > 0) for (const w of [d.a, d.b]) w.slowmo -= TICK;
-      tickDuel(d, TICK, NONE, think(br, TICK));
+        tickDuel(d, TICK, NONE, think(br, TICK));
     }
     // (Strings only: a throw or a Steel Wave from afar is one blow by design. 2026-12-04, once guards
     // paid and grabs got their job, the coach picks them more.)

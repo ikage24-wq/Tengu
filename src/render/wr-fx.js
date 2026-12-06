@@ -2,8 +2,7 @@
 // Her strips are drawn in tools/fx-art.js (wr*): the steel impact star on every monster she hits
 // (forge orange on a heavy blow), dust rolling off a heavy landing, the lance of light of a thrust,
 // and the crack a slam splits in the floor. Each is sized to the blow it shows.
-import { fxSprite } from './fx-sprites.js';
-import { onMob } from './storm-fx.js';
+import { fxSprite, onMob } from './fx-sprites.js';
 
 export function drawWrFx(ctx, f, x, y, p) {
   const dir = f.dir || 1;

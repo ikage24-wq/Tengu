@@ -31,8 +31,7 @@ function heroAt(rng, level, jobs, gate = 'hollow_gate') {
 
 test('warriors tank, everyone else deals damage', () => {
   assert.equal(roleOf('warrior', 'warrior'), 'tank');
-  for (const [job, fam] of [['tidemage', 'mage'], ['maelstrom', 'mage'], ['tempest', 'warrior']]) assert.equal(roleOf(job, fam), 'dps');
-  assert.equal(roleOf('tidecaller', 'mage'), 'healer');
+  for (const [job, fam] of [['tidemage', 'mage'], ['moonmoth', 'thief'], ['sunfeather', 'archer']]) assert.equal(roleOf(job, fam), 'dps');
   assert.equal(roleOf('novice', 'beginner'), null);
 });
 
@@ -621,7 +620,7 @@ test('the group finder brings only real jobs, and helpers use only their own rea
   const { JOBS, jobChain } = await import('../src/data/jobs.js');
   const { SKILLS } = await import('../src/data/skills.js');
   const { kitOf } = await import('../src/world/companions/twin.js');
-  for (const [seed, level, jobs] of [[3, 11, ['tidemage']], [8, 12, ['warrior']], [34, 40, ['warrior', 'stormwall']]]) {
+  for (const [seed, level, jobs] of [[3, 11, ['tidemage']], [8, 12, ['warrior']], [34, 40, ['moonmoth']]]) {
     const rng = seeded(seed);
     const world = heroAt(rng, level, jobs);
     assert.equal(startRun(world), null);

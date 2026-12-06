@@ -6,14 +6,14 @@ import { zoneLook } from './scenery.js';
 import { settings } from '../core/settings.js';
 import { ITEMS } from '../data/items.js';
 import { ELEMENTS } from './elements.js';
-import { hasVolt, hasGale, hasBulwark, isWarrior, hasTide, sunLine, thiefLine } from '../world/melee.js';
-import { needle, starFlash, shardRing, puff, crown, shock, wisp, contrast, stepped, inked, easeOut, easeIn } from './fxkit.js';
+import { isWarrior, hasTide, sunLine, thiefLine } from '../world/melee.js';
+import { needle, starFlash, shardRing, puff, crown, shock, wisp, contrast, stepped, easeOut, easeIn } from './fxkit.js';
 import { sparkle as softSparkle, cloud as softCloud, glowDisc, ring as softRing, springy, sstep } from './mobfx.js';
 
 const MAX = 600;
 
 export function createParticles() {
-  return { list: [], trauma: 0, delayed: [], ambientTimer: 0, kick: { x: 0, y: 0 } };
+  return { list: [], trauma: 0, ambientTimer: 0 };
 }
 
 // (Exported for the life-skill beats, render/life.js: chips, leaves, fluff, splashes.)
@@ -29,12 +29,8 @@ function add(fx, p) {
   fx.list.push({ age: -(p.delay ?? 0), g: 0, drag: 0, grow: 0, shape: 'dot', alpha: 1, spin: 0, ...p });
 }
 
-// A camera kick: the view jolts a few pixels the way a blow went and springs back, on top of
-// the shake (a finisher pushes it forward, a slam down, getting hit away from the hitter).
-export function kick(fx, x, y) {
-  fx.kick.x = Math.max(-8, Math.min(8, fx.kick.x + x));
-  fx.kick.y = Math.max(-8, Math.min(8, fx.kick.y + y));
-}
+// (No camera kicks any more, and no shake in fights: the player 2026-12-04. The shake below is
+// only for cutscenes and gathering.)
 
 // Screen shake is "trauma": every jolt adds to it, it drains away over time, and the camera moves
 // by its square along smooth noise, so small bumps barely register and big hits stack up into a
@@ -56,7 +52,7 @@ export function shakeOffset(fx, time) {
   if (!settings.screenShake || settings.screenShake === 'off') return [0, 0];
   // Low keeps the feel of a hit with less than half the movement.
   const k = fx.trauma * fx.trauma * SHAKE_MAX * (settings.screenShake === 'low' ? 0.45 : 1);
-  return [snap(wobble(time, 1) * k + fx.kick.x), snap(wobble(time, 7) * k * 0.7 + fx.kick.y)];
+  return [snap(wobble(time, 1) * k), snap(wobble(time, 7) * k * 0.7)];
 }
 
 // Cel dust puffs kicked up from the ground: little two-tone lumps that pop up, drift, and
@@ -72,18 +68,9 @@ export function dust(fx, x, y, count, dir = 0, color = '#f6ece2', shade = '#e2d2
   }
 }
 
-// A slam's colours for each path: [rock spikes, dust, dust shade, shockwave].
-const SLAM_TINTS = {
-  steel: ['#c9b6ff', '#efe8fb', '#cdbfe6', '#ffffff'],
-  holy: ['#ffdc78', '#f4ead8', '#cdb9a0', '#fff6d0'],
-  hawk: ['#ffc94a', '#fff6d0', '#ffd9a0', '#fff1bc'],
-  rage: ['#e01c3c', '#8a7470', '#4a3438', '#ff7a4e'],
-};
+// A slam's colours: [rock spikes, dust, dust shade, shockwave].
+const SLAM_TINT = ['#c9b6ff', '#efe8fb', '#cdbfe6', '#ffffff'];
 
-// Embers spitting up out of the ground (a Berserker's blows), `n` of them across `w`.
-function embers(fx, x, y, n, w = 30) {
-  for (let i = 0; i < n; i++) add(fx, { x: x + (Math.random() - 0.5) * w, y, vx: (Math.random() - 0.5) * 60, vy: -120 - Math.random() * 120, drag: 1.8, life: 0.5 + Math.random() * 0.3, size: 2, shape: 'needle', color: ['#ff7a4e', '#ffd7a0', '#e01c3c'][i % 3] });
-}
 
 // Landing: dust skids out to both sides along the ground, with puffs.
 export function landing(fx, x, y, hard) {
@@ -257,52 +244,26 @@ function elementOf(world) {
   return el ? ELEMENTS[el] : null;
 }
 
-// The paths drawn as real light, fire and lightning (the Paladin, the Berserker, the Stormcaller):
-// their hits throw only sparks of their own colour, no cartoon star or ring.
-const REAL_SPARKS = { holy: ['#fff3c4', '#ffd36a', '#ffffff'], rage: ['#ffd27a', '#ff7a3a', '#e0301c'], storm: ['#efe4ff', '#b48cff', '#ffffff'], thunder: ['#ffffff', '#fff3b0', '#8fb8ff'], redstorm: ['#ffffff', '#ffe0e4', '#ff5a6e'], indigo: ['#ffffff', '#ffe08a', '#9aa2f0'] };
-// A blow's school when the hit doesn't say: a warrior's path (the Warrior's steel is his alone; a
-// Thief's blade is drawn the old way still).
-const blowSchool = (j, char) => j.school ?? (hasVolt(char) ? 'thunder' : hasGale(char) ? 'redstorm' : hasBulwark(char) ? 'indigo' : null);
-const realOf = (j, char) => {
-  const school = blowSchool(j, char);
-  return school === 'thunder' && !hasVolt(char) ? null : REAL_SPARKS[school];
-};
-
 // Handles the world's game-feel cues.
 export function absorbJuice(fx, world) {
   for (const j of world.juice) {
-    if (isWarrior(world.char) && (j.type === 'hit' || j.type === 'stomp' || (j.type === 'slam' && !j.mob))) {
-      if (j.type !== 'hit') kick(fx, 0, j.type === 'slam' ? 3 : j.big ? 2 : 1);
-      continue;
-    }
+    // (No shake or view kick on any fight cue: none in fights, the player 2026-12-04. Cutscenes
+    // and gathering still shake the view through their own calls.)
+    if (isWarrior(world.char) && (j.type === 'hit' || j.type === 'stomp' || (j.type === 'slam' && !j.mob))) continue;
     // (The Mage's blows draw their own fire, frost and lightning (render/mage-fx.js): the stock
     // sparks over them showed a dark disc and a spiky burst, 2026-12-04.)
     // (The Mage's and the Archer's hits land with their own pops: render/mage-fx.js, render/archer-fx.js.)
     // (And the Thief's: render/thief-fx.js.)
     if (j.type === 'hit' && (hasTide(world.char) || sunLine(world.char) || thiefLine(world.char))) continue;
-    if (j.type === 'hit') sparks(fx, j.x, j.y, j.crit, j.dir, realOf(j, world.char) ?? elementOf(world)?.sparks, Boolean(realOf(j, world.char)));
+    if (j.type === 'hit') sparks(fx, j.x, j.y, j.crit, j.dir, elementOf(world)?.sparks);
     else if (j.type === 'kill') {
       if (j.leaf) leafPoof(fx, j.x, j.y, j.w, j.h);
       else poof(fx, j.x, j.y, j.w, j.h, j.boss);
-      if (j.boss) {
-        // The boss stop: a white flash over everything, a quake, and the world easing into slow
-        // motion for a moment while the blasts go off.
-        shake(fx, 7, 0.8);
-        kick(fx, 0, 4);
-        if (settings.screenShake === 'full' || settings.screenShake === true) add(fx, { x: 0, y: 0, vx: 0, vy: 0, life: 0.12, size: 1, shape: 'screenflash', color: '#ffffff' });
-        world.slowmo = Math.max(world.slowmo ?? 0, 0.75);
-      }
-    } else if (j.type === 'screenflash' && !world.duel) {
-      // A wash of colour over the whole screen for a beat (a finisher's big impacts).
-      if (settings.screenShake === 'full' || settings.screenShake === true) add(fx, { x: 0, y: 0, vx: 0, vy: 0, life: j.life ?? 0.14, size: 1, shape: 'screenflash', color: j.color ?? '#ffffff' });
+      // (No white flash or slow motion when a boss falls: none in fights, the player 2026-12-06.)
     } else if (j.type === 'shockring') {
       // A flat shockwave ring racing out along the ground from (x, y).
       add(fx, { x: j.x, y: j.y, vx: 0, vy: 0, delay: j.delay ?? 0, life: j.life ?? 0.5, size: j.r0 ?? 10, r1: j.r1 ?? 140, thick: j.thick ?? 8, flat: j.flat ?? 0.3, shape: 'shock', color: j.color ?? '#ffffff' });
     } else if (j.type === 'hurt') {
-      shake(fx, 3, 0.22);
-      // Jolt the view away from whatever hit you.
-      const near = world.mobs.reduce((a, m) => (m.hp > 0 && (!a || Math.abs(m.x - j.x) < Math.abs(a.x - j.x)) ? m : a), null);
-      kick(fx, near ? -Math.sign(near.x - j.x) * 2.5 : 0, 1);
       // (A blow on you, in the remade monsters' soft style, render/mobfx.js: a soft rose glow
       // springing open, one sparkle popping and closing, and three little ones tossed off it.)
       add(fx, { x: j.x, y: j.y, vx: 0, vy: 0, life: 0.26, size: 19, shape: 'softpop', color: '#ffb0c8' });
@@ -315,14 +276,9 @@ export function absorbJuice(fx, world) {
       // A companion's footwork (a lunge, a planted heel): dust kicked up from under a foot.
       dust(fx, j.x, j.y, j.count ?? 3, j.dir ?? 0);
     } else if (j.type === 'oniimpact') {
-      // The oni's club landing: a hot starburst, shards flung out, and on a big blow a red flash
-      // over the whole screen and the view kicked down.
+      // The oni's club landing: a hot starburst and shards flung out.
       add(fx, { x: j.x, y: j.y, vx: 0, vy: 0, life: j.big ? 0.26 : 0.16, size: j.big ? 30 : 16, shape: 'flash', rot: Math.random(), spikes: j.big ? 8 : 5, color: '#ff6a3a' });
       add(fx, { x: j.x, y: j.y, vx: 0, vy: 0, life: j.big ? 0.4 : 0.25, size: 6, r1: j.big ? 56 : 30, thick: j.big ? 6 : 4, shape: 'shards', n: j.big ? 11 : 7, seed: Math.random(), rot: Math.random() * 6, color: '#ffd0a0' });
-      if (j.big) {
-        add(fx, { x: 0, y: 0, vx: 0, vy: 0, life: 0.12, size: 1, shape: 'screenflash', color: '#ff4a2a' });
-        kick(fx, 0, 3);
-      } else kick(fx, 0, 1.4);
     } else if (j.type === 'confetti') {
       // A shower of confetti over (x, y), `w` wide: little paper bits tumbling down (a thank-you
       // for helping with a quest).
@@ -340,52 +296,29 @@ export function absorbJuice(fx, world) {
         const sp = 70 + Math.random() * 40;
         add(fx, { x: j.x, y: j.y - up, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 50, drag: 1.6, delay: (j.delay ?? 0) + 0.6, life: 1.1 + Math.random() * 0.4, size: 1 + Math.random() * 0.8, shape: i % 3 ? 'glow' : 'star', spin: 4, color: i % 4 ? color : '#ffffff' });
       }
-    } else if (j.type === 'kick') {
-      kick(fx, j.x ?? 0, j.y ?? 0);
-    } else if (j.type === 'shake') {
-      if (j.delay) fx.delayed.push({ at: j.delay, mag: j.mag, dur: j.dur });
-      else shake(fx, j.mag, j.dur);
     } else if (j.type === 'loot') {
       add(fx, { x: j.x, y: j.y, vx: 0, vy: 0, life: 0.4, size: 4, r1: 34, thick: 3, flat: 0.3, shape: 'shock', color: j.color });
       for (let i = 0; i < 8; i++) add(fx, { x: j.x + (Math.random() - 0.5) * 16, y: j.y, vx: (Math.random() - 0.5) * 30, vy: -110 - Math.random() * 90, drag: 2.5, life: 0.5, size: 1.8, shape: 'needle', color: i % 2 ? j.color : '#ffffff' });
       for (let i = 0; i < 5; i++) add(fx, { x: j.x + (Math.random() - 0.5) * 16, y: j.y, vx: 0, vy: -50 - Math.random() * 60, drag: 1, life: 0.7, size: 1.5, shape: 'star', spin: 4, color: i % 2 ? j.color : '#ffffff' });
     } else if (j.type === 'stomp') {
-      // A warrior plants a foot to put their weight into a big move: a puff of dust skids out
-      // from under it, the view dips, and a heavy move adds a small ring on the ground.
-      // The realistic jobs' (the Warrior and his paths) kicks up soft earthy dust, no outline.
-      const soft = hasVolt(world.char) || hasGale(world.char) || hasBulwark(world.char);
-      const [, puff, puffShade] = soft ? [null, '#d8cec4', '#b0a69e'] : SLAM_TINTS[j.school] ?? SLAM_TINTS.steel;
-      dust(fx, j.x - j.dir * 4, j.y, j.big ? 6 : 3, -j.dir, puff, puffShade, soft);
-      dust(fx, j.x + j.dir * 4, j.y, j.big ? 3 : 1, j.dir, puff, puffShade, soft);
-      kick(fx, 0, j.big ? 2 : 1);
-      if (j.big && j.school === 'rage') embers(fx, j.x, j.y, 6);
-      else if (j.big && !soft) add(fx, { x: j.x, y: j.y, vx: 0, vy: 0, life: 0.3, size: 6, r1: 34, thick: 3, flat: 0.22, shape: 'shock', color: '#ffffff' });
+      // A heavy move plants a foot (only the Warrior's are heavy, and hers are drawn in
+      // render/warrior-fx.js, so this is for anyone else's): a puff of dust skids out from under it,
+      // and a big one adds a small ring on the ground.
+      const [, puff, puffShade] = SLAM_TINT;
+      dust(fx, j.x - j.dir * 4, j.y, j.big ? 6 : 3, -j.dir, puff, puffShade);
+      dust(fx, j.x + j.dir * 4, j.y, j.big ? 3 : 1, j.dir, puff, puffShade);
+      if (j.big) add(fx, { x: j.x, y: j.y, vx: 0, vy: 0, life: 0.3, size: 6, r1: 34, thick: 3, flat: 0.22, shape: 'shock', color: '#ffffff' });
     } else if (j.type === 'slam') {
-      // (A field monster's slam: its soft ring and dust clouds are drawn whole in render/mobfx.js;
-      // here only the view dips. The rest is the warriors' own stomp.)
-      if (j.mob) {
-        kick(fx, 0, 3);
-        continue;
-      }
-      // A heavy stomp: rock spikes burst up, dust billows along the ground, and a shockwave rolls out
-      // in lavender rock; the paths' are real light and fire (render/warrior-fx.js draws their
-      // burst), so a Paladin's throws up specks of light and a Berserker's embers instead.
-      const real = j.school === 'thunder' && hasVolt(world.char);
-      const [spike, puff, puffShade, ring] = real ? ['#ffffff', '#e8e2dc', '#b0a69e', '#ffffff'] : SLAM_TINTS[j.school] ?? SLAM_TINTS.steel;
-      if (real) {
-        // The Warrior's: hot sparks off the struck ground (his burst is drawn in warrior-fx.js).
-        for (let i = 0; i < 12; i++) add(fx, { x: j.x + (Math.random() - 0.5) * j.range * 0.6, y: j.y, vx: (Math.random() - 0.5) * 160, vy: -80 - Math.random() * 140, g: 420, drag: 2, life: 0.4 + Math.random() * 0.3, size: 1.8, shape: 'needle', color: i % 3 ? '#ffc070' : '#ffffff' });
-      } else if (j.school === 'holy') {
-        for (let i = 0; i < 12; i++) add(fx, { x: j.x + (Math.random() - 0.5) * j.range, y: j.y, vx: (Math.random() - 0.5) * 40, vy: -90 - Math.random() * 110, drag: 1.6, life: 0.6 + Math.random() * 0.3, size: 1.8, shape: 'needle', color: i % 3 ? '#ffe9a0' : '#ffffff' });
-      } else if (j.school !== 'rage') add(fx, { x: j.x, y: j.y, vx: 0, vy: 0, life: 0.3, size: 30, w: 26, n: 5, shape: 'crown', color: spike });
-      const soft = real || j.school === 'holy' || j.school === 'rage';
-      for (let i = 0; i < 14; i++) dust(fx, j.x + (Math.random() - 0.5) * j.range * 1.6, j.y, 1, 0, soft ? '#d8cec4' : puff, puffShade, soft);
-      if (!soft) landing(fx, j.x, j.y, true);
-      kick(fx, 0, 3);
-      // A Berserker's has no smooth ring (his shockwaves are jagged; render/warrior-fx.js): embers
-      // spit up out of the torn ground instead.
-      if (j.school === 'rage') embers(fx, j.x, j.y, 14, j.range);
-      else if (j.school !== 'holy' && !real) add(fx, { x: j.x, y: j.y, vx: 0, vy: 0, life: 0.45, size: 16, r1: j.range * 1.3, thick: 5, flat: 0.22, shape: 'shock', color: ring });
+      // (A field monster's slam: its soft ring and dust clouds are drawn whole in render/mobfx.js.
+      // The rest is the warriors' own stomp.)
+      if (j.mob) continue;
+      // A heavy stomp (an axe's overhead): rock spikes burst up, dust billows along the ground, and a
+      // shockwave rolls out in lavender rock.
+      const [spike, puff, puffShade, ring] = SLAM_TINT;
+      add(fx, { x: j.x, y: j.y, vx: 0, vy: 0, life: 0.3, size: 30, w: 26, n: 5, shape: 'crown', color: spike });
+      for (let i = 0; i < 14; i++) dust(fx, j.x + (Math.random() - 0.5) * j.range * 1.6, j.y, 1, 0, puff, puffShade);
+      landing(fx, j.x, j.y, true);
+      add(fx, { x: j.x, y: j.y, vx: 0, vy: 0, life: 0.45, size: 16, r1: j.range * 1.3, thick: 5, flat: 0.22, shape: 'shock', color: ring });
     }
   }
   world.juice.length = 0;
@@ -409,15 +342,6 @@ const AMBIENT = {
 
 export function updateParticles(fx, dt, world, cam, viewW, viewH) {
   fx.trauma = Math.max(0, fx.trauma - (fx.drain ?? 1) * dt);
-  // A kick springs back fast.
-  const spring = Math.exp(-16 * dt);
-  fx.kick.x *= spring;
-  fx.kick.y *= spring;
-  for (const d of fx.delayed) {
-    d.at -= dt;
-    if (d.at <= 0) shake(fx, d.mag, d.dur);
-  }
-  fx.delayed = fx.delayed.filter((d) => d.at > 0);
 
   // (Indoors, none of the town's outdoor motes: no petals or sea glints drifting round a room.)
   // (`look.noAmbient`: a map with its own ambience, like Mossy Woods' leaves and fireflies.)
@@ -501,12 +425,6 @@ export function drawParticles(ctx, fx, cam, time) {
       }
       case 'contrast':
         contrast(ctx, x, y, p.size, p.color);
-        break;
-      case 'screenflash':
-        // Full-screen washes go on the main canvas only (on the glow layer too they'd blow out).
-        if (!inked(ctx)) break;
-        ctx.globalAlpha = 0.3 * (1 - t);
-        ctx.fillRect(0, 0, 640, 360);
         break;
       case 'flash': {
         // Opens tiny-to-huge in one jump, then the spikes pull in and thin out, held on twos

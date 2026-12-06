@@ -122,18 +122,11 @@ export const ROLES = {
   dps: { label: 'DPS', color: '#ff7a6b' },
 };
 
-// A group's roles, in finder order. (The healer's seat is the Tidecaller's from level 30, a
-// Warrior's before: see world/dungeon.js recruit.)
+// A group's roles, in finder order. (See world/dungeon.js recruit for who takes the healer's seat.)
 export const GROUP = ['tank', 'healer', 'dps', 'dps'];
 
 export function roleOf(jobId, family) {
   if (jobId === 'novice' || family === 'beginner') return null;
-  // (The Tempest takes the damage seat its family doesn't.)
-  if (jobId === 'tempest') return 'dps';
-  // (The Tidecaller is the party's healer.)
-  if (jobId === 'tidecaller') return 'healer';
-  // (And the Songbird, the Sunfeather's support path.)
-  if (jobId === 'songbird') return 'healer';
   if (family === 'warrior') return 'tank';
   return 'dps';
 }

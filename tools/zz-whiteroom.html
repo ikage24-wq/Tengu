@@ -185,9 +185,7 @@ const frame = (now) => {
     else queued.add(code);
   }
   endFrame(input);
-  const slow = w.slowmo > 0 && !(w.hitstop > 0);
-  if (slow) w.slowmo -= dt;
-  if (!paused) acc += (slow ? dt * 0.35 : dt) * speed;
+  if (!paused) acc += dt * speed;
   while (acc >= TICK) {
     acc -= TICK;
     tick();

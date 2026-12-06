@@ -4,7 +4,6 @@
 
 import { SKILLS } from '../data/skills.js';
 import { pillarOf } from './warrior-fx.js';
-import { fxSprite } from './fx-sprites.js';
 
 const TAU = Math.PI * 2;
 
@@ -106,20 +105,6 @@ export const BUFF_LOOKS = {
       star(ctx, x - dir * 6, y - 2, 2.5, '#ffffff', a * (0.5 + 0.5 * Math.sin(t * 9)));
     },
   },
-  quickhaste: {
-    color: '#b89cff', cast: 'gust',
-    // A faint violet ring at the feet and streaks of shadow peeling off behind (Tengu's own art).
-    back: (ctx, x, y, t, dir, a) => fxSprite(ctx, 'celringshadow', x, y, { frame: 2, scale: 0.32, sy: 0.32, alpha: a * 0.6 }),
-    front: (ctx, x, y, t, dir, a) => fxSprite(ctx, 'celstreakshadow', x - dir * 22, y - 10, { frame: Math.floor(t * 10) % 2, flip: dir < 0, scale: 0.3, alpha: a * 0.75 }),
-  },
-  // Moth Veil (the thieves' dodge buff): two of her moths circling her at chest height, the near one
-  // in front of her and the far one behind, bobbing as they fly; in her path's look (`values.look`:
-  // 0 the Moon Moth's lilac, 1 the Eclipse's dark moths, 2 the Silkweaver's pearl ones).
-  mothveil: {
-    color: '#c9b4ff',
-    back: (ctx, x, y, t, dir, a, b) => veilMoths(ctx, x, y, t, a, b, false),
-    front: (ctx, x, y, t, dir, a, b) => veilMoths(ctx, x, y, t, a, b, true),
-  },
   gmhaste: {
     color: '#ff9ec0', cast: 'gust',
     front: (ctx, x, y, t, dir, a) => {
@@ -129,16 +114,6 @@ export const BUFF_LOOKS = {
   },
 };
 
-const VEIL_LOOK = ['mm', 'ec', 'sv'];
-function veilMoths(ctx, x, y, t, a, b, front) {
-  const look = VEIL_LOOK[b?.values?.look ?? 0] ?? 'mm';
-  for (let i = 0; i < 2; i++) {
-    const ang = t * 1.7 + i * Math.PI;
-    const near = Math.sin(ang);
-    if (near > 0 !== front) continue;
-    fxSprite(ctx, `cel${look}moth`, x + Math.cos(ang) * 19, y - 30 + near * 4 + Math.sin(t * 3.1 + i * 2) * 3, { t: t + i * 0.37, flip: Math.cos(ang + 0.3) > 0 === (near > 0), scale: 0.24 + 0.04 * near, alpha: a * (0.8 + 0.2 * near) });
-  }
-}
 // A whirl of wind circling the ankles; `front` draws the near half.
 function windSwirl(ctx, x, y, t, a, color, front) {
   ctx.save();
@@ -170,27 +145,10 @@ export function drawBuffEffects(ctx, buffs, layer, x, y, time, now, dir) {
   }
 }
 
-// The cast moment for buff `f.skill`: a burst shaped for the skill.
-export function drawBuffCast(ctx, f, x, y, p, time) {
+// The cast moment for buff `f.skill`: as MapleStory draws a buff, a pillar of the skill's light from
+// the ground with the job's emblem rising inside (Tengu's own effect art).
+export function drawBuffCast(ctx, f, x, y, p) {
   ctx.save();
-  // The moment it goes up, as MapleStory draws a buff: a pillar of the skill's light from the
-  // ground with the job's emblem rising inside (Tengu's own effect art). War Cry is a battle cry
-  // bursting out instead; Iron Guard snaps plates of steel round the body behind a steel shield.
-  const school = f.school ?? SKILLS[f.skill]?.school ?? 'steel';
-  // (The mage line's buffs and the Cleric's healing reactions bring their own pictures, round the
-  // body and clear of the face, so no pillar of light goes up over them. The Tide Mage's, the
-  // Maelstrom's and the Tidecaller's too: her shell, pool, rain and blessing are their own effects.)
-  const own = SKILLS[f.skill]?.school;
-  // (The Thunderguard's too: his clap, his static shell.)
-  // (And the thieves': her moths settling round her are the picture.)
-  if (['tide', 'deep', 'moon', 'thunder', 'redstorm', 'indigo', 'moth', 'eclipse', 'silk'].includes(school) || ['tide', 'deep', 'moon', 'thunder', 'redstorm', 'indigo', 'moth', 'eclipse', 'silk'].includes(own)) {
-    ctx.restore();
-    return;
-  }
-  if (school === 'arcane' || school === 'idol' || school === 'astral' || f.skill === 'cloudnine' || f.skill === 'showstopper' || /^md(soothe|frost|spark)$/.test(f.skill ?? '')) {
-    ctx.restore();
-    return;
-  }
-  pillarOf(ctx, school, x, y, p);
+  pillarOf(ctx, f.school ?? SKILLS[f.skill]?.school ?? 'steel', x, y, p);
   ctx.restore();
 }

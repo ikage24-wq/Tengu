@@ -6,7 +6,7 @@
 // In the glowing style the player liked on Meteor Bonk (render/meteor-fx.js): soft light, travelling
 // waves, everything round (no spikes, no hollow rings, no specks), warm or deep edges so it reads on
 // a pale sky as well as a dark one.
-import { onMob } from './storm-fx.js';
+import { onMob } from './fx-sprites.js';
 import { GOLF } from '../data/golf.js';
 import { ROD } from '../data/rod.js';
 import { BLIZZ, blizzStop, blizzRock } from '../data/blizzard.js';

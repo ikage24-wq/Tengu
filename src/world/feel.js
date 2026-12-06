@@ -10,7 +10,6 @@
 //   jump cancel   Jump cuts any move short, wind-up and all (DMC).
 //   hit weight    every blow pauses the world in proportion to how hard it hits, and the monster it
 //                 hit shakes in place through the pause (Smash's hitlag).
-//   camera punch  a finisher pushes the view in on her for a beat.
 //   juggles       blows in the air hold a monster up, less and less the longer it stays up; a spike
 //                 drives it into the floor, and it bounces (world/mobs.js hitMob, tickAir).
 //   landing lag   an air move cut short by the floor leaves her crouched a beat (LAND_LAG).
@@ -119,7 +118,6 @@ export function justDodge(world, from = null) {
   world.invuln = Math.max(world.invuln ?? 0, 0.3);
   world.hitstop = Math.max(world.hitstop ?? 0, 0.07);
   if (from?.def && !from.def.boss) from.stagger = Math.max(from.stagger ?? 0, JUST.reel);
-  punch(world, 0.05, 0.3);
   world.fx.push({ kind: 'justflash', x: world.body.x, y: world.body.y, t: 0, dur: 0.35 });
   world.juice.push({ type: 'just', x: world.body.x, y: world.body.y - world.body.h / 2 });
   return true;
@@ -131,21 +129,6 @@ export function takeJust(world) {
   return true;
 }
 
-// The camera punch: `amt` more zoom at its peak, over `dur` seconds.
-export function punch(world, amt, dur = 0.32) {
-  if ((world.zoomPunch?.amt ?? 0) > amt && world.now < world.zoomPunch.at + world.zoomPunch.dur * 0.5) return;
-  world.zoomPunch = { at: world.now, amt, dur };
-}
-export function punchZoom(world) {
-  const z = world.zoomPunch;
-  if (!z) return 1;
-  const t = world.now - z.at;
-  if (t >= z.dur || t < 0) return 1;
-  // A snap in (the first 15%), then an eased drift back out.
-  const u = (t - z.dur * 0.15) / (z.dur * 0.85);
-  const k = t < z.dur * 0.15 ? t / (z.dur * 0.15) : 1 - u * u * (3 - 2 * u);
-  return 1 + z.amt * Math.max(0, Math.min(1, k));
-}
 
 // How long a blow freezes the world, from how hard it hits (Smash's hitlag grows with damage):
 // `pct` its share of a basic hit; a heavy blow and a finisher weigh more. Never past `max`.

@@ -286,13 +286,8 @@ function step(now) {
     }
   } else {
     const locked = routeInput(uiState, world, input, dt);
-    // Slow motion after a big finish (a boss falling): `world.slowmo` seconds of real time at
-    // a third of the speed, once any hit-stop is over. Off along with hit-stop.
-    if (!settings.hitStop) world.slowmo = 0;
-    const slow = world.slowmo > 0 && !(world.hitstop > 0);
-    if (slow) world.slowmo -= dt;
     // (`world.devSpeed`: the dev tools' fast-forward and pause, dev/debug.js. Never set in play.)
-    acc += (slow ? dt * 0.35 : dt) * (world.devSpeed ?? 1);
+    acc += dt * (world.devSpeed ?? 1);
     // (The dev tools' frame step: one game tick at a time while paused.)
     if (world.devSteps > 0) {
       acc += TICK;

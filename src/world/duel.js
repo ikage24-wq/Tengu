@@ -101,7 +101,6 @@ export function startRound(duel) {
     w.guardKept = null;
     w.invuln = 0;
     w.hitstop = 0;
-    w.slowmo = 0;
     w.reel = null;
     w.rose = null;
     w.duelCombo = null;
@@ -529,7 +528,6 @@ function throwTech(duel, w, m, o) {
   const mx = (w.body.x + o.body.x) / 2;
   const my = Math.min(w.body.y, o.body.y) - 26;
   o.fx.push({ kind: 'throwtech', x: mx, y: my, t: 0, dur: 0.42, seed: Math.random() });
-  o.juice.push({ type: 'shake', mag: 1.5, dur: 0.12 });
 }
 
 // Out of the blow's hold, where she is: her stand-in lets go, and her Dodge, still pressed this tick,

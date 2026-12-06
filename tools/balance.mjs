@@ -16,7 +16,6 @@ import { makeEquip } from '../src/core/items.js';
 import { addItem } from '../src/core/inventory.js';
 import { spawnMob } from '../src/world/mobs.js';
 import { cast, castBlocker } from '../src/world/combat.js';
-import { barrageOf } from '../src/world/melee.js';
 import { computeStats } from '../src/core/stats.js';
 import { JOBS } from '../src/data/jobs.js';
 import { SKILLS, skillAt } from '../src/data/skills.js';
@@ -172,16 +171,6 @@ export function makeRun(job, level, { n = 1, main = null, fight = false, mpFree 
         // (One that didn't take waits a moment; one that works on the troupe rather than the hero,
         // like Yokai Rally, is recast when it runs out.)
         if (buffs.includes(want) && (!ok || !(c.buffs[want]?.until > w.now))) tried[want] = w.now + (ok ? (w.rally?.until ?? w.now + 20) - w.now : 5);
-      }
-      // An endless barrage (Endless Fox-Fire, Endless Blade Dance, Wild Hunt) is played the way it's
-      // meant to be: held until it's flat out (its last stage), let go for the finisher, and held again.
-      const barrage = barrageOf(w);
-      if (barrage) {
-        out.held = (out.held ?? 0) + DT;
-        if (out.held > barrage.ramp + 3.3) {
-          out.held = -0.1;
-          input.held.delete('KeyZ');
-        } else if (out.held >= 0) input.held.add('KeyZ');
       }
       updateWorld(w, DT, input);
       input.pressed.clear();

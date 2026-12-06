@@ -6769,7 +6769,7 @@
   E.shockmint = shockRing(SHOWG, MINT, (ctx, pal, x, y, z, a, j) => (j % 2 ? goldStar(ctx, x, y, z * 0.8, a) : sparkle(ctx, MINT, x, y, z, j)), 951);
 
 
-  // ---------- The second jobs' own versions of their first job's skills (data/path-skills.js) ----------
+  // ---------- The second jobs' own versions of their first job's skills ----------
 
 
 

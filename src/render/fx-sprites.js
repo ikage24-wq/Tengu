@@ -43,6 +43,9 @@ function framePos(s, { p, t } = {}) {
 // mirrors it (face the other way), `rot` turns it (radians), `alpha` fades it, `sx`/`sy` stretch
 // it. A `frame` picks one drawing and holds it; otherwise the next drawing blends in as the
 // effect moves toward it.
+// A mark on a monster rides on it (knocked back, thrown up, or as it falls), from where it was hit.
+export const onMob = (f, x, y) => (f.mob ? [x + (f.mob.x - f.x), y + (f.mob.y - (f.mob.air ?? 0)) - f.y] : [x, y]);
+
 export function fxSprite(ctx, name, x, y, { p, t, frame, next: then, scale = 1, flip = false, rot = 0, alpha = 1, sx = 1, sy = 1 } = {}) {
   const { name: strip, s, k: big } = sheetOf(name);
   const img = s && image(strip);

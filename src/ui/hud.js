@@ -8,7 +8,7 @@ import { expToNext } from '../core/exp.js';
 import { countItem } from '../core/inventory.js';
 import { HOTKEYS } from '../core/character.js';
 import { drawItemIcon, drawSkillIcon } from '../render/icons.js';
-import { COLORS, THEMES, softShadow, text, box, bar, hover, clicked, tooltip, icon, sparkle, font, roundRect, lighten, darken, paper, tape, sticker, photoCorners, roughRect, doodle } from './kit.js';
+import { COLORS, THEMES, softShadow, text, box, bar, hover, clicked, tooltip, icon, sparkle, font, roundRect, lighten, darken, paper, tape, sticker, photoCorners, roughRect } from './kit.js';
 import { calmOf, soothes, CALM, SOUR } from '../world/calm.js';
 import { drawHero } from '../render/hero.js';
 import { settings, saveSettings } from '../core/settings.js';
@@ -17,7 +17,6 @@ import { fightWay } from '../world/companions/brain.js';
 import { price } from '../world/chatter.js';
 import { itemTooltip, skillTooltip } from './tooltips.js';
 import { DUNGEONS } from '../data/dungeons.js';
-import { gaugeOf } from '../world/melee.js';
 import { cooldownLeft, cooldownOf } from '../world/combat.js';
 import { HITS_WINDOW } from '../world/world.js';
 import { taskProgress, clock } from '../world/dungeon.js';
@@ -35,7 +34,6 @@ import { inParty } from '../net/together.js';
 import { drawMinimapPings } from './grouping.js';
 import { peekAlpha, peekSpots } from './peek.js';
 import { NEAR_BONUS } from '../world/teamwork.js';
-import { VW } from '../input.js';
 import { standings, derbyClock } from '../world/derby.js';
 
 // (The key a hotkey is on now, after any rebinding.)
@@ -431,14 +429,10 @@ export function drawHud(ui, state, world) {
   endPiece(part);
 
   drawHits(ui, state, world);
-  const gauge = gaugeOf(char);
-  // On a phone the Attack and Jump buttons sit over the gauge's usual spot, so it moves left,
-  // over the hotkeys.
+  // (The Side by Side badge sits where the old job gauges were; on a phone the Attack and Jump
+  // buttons are there, so it moves left, over the hotkeys.)
   const gx = ui.input?.touch ? 404 : 566;
-  piece(ui, 'gauge', { x: gx - 22, y: TRAY_Y - 32, w: 94, h: 30 }, () => {
-    if (gauge) drawGauge(ui, world, gauge, world[gauge] ?? 0, gx);
-    drawSideBySide(ui, world, gauge ? gx - 18 : ui.input?.touch ? 420 : 620);
-  });
+  piece(ui, 'gauge', { x: gx - 22, y: TRAY_Y - 32, w: 94, h: 30 }, () => drawSideBySide(ui, world, ui.input?.touch ? 420 : 620));
   if (settings.minimap) {
     const p = miniAt();
     const mb = minimapBox(world.map);
@@ -559,96 +553,6 @@ export function hotkeyAt(sx, sy) {
   return y >= HK_Y && y < HK_Y + HK_D ? HOTKEYS[i] : null;
 }
 
-// A job's gauge over the hotkeys: a Warrior's Valor (a shield), an Archer's Momentum (a feather), a
-// Berserker's Rage (a flame), a Paladin's Faith (a star) a Beastmaster's Bond (Snow wolf's Patience, a moon) or a Stormcaller's Charge (a bolt). It fills as blows land, with a notch where Rampage opens up; full, it burns bright, pulses,
-// names the state (BERSERK, SANCTIFIED), and tints the edges of the screen.
-const GAUGES = {
-  bulwark: { color: '#3a3f9e', hot: '#ffe08a', icon: 'shield', name: 'Thunderhead', full: 'EYE OF THE STORM', notch: () => null, edge: 'rgba(255,224,138,', ink: '#141433',
-    tip: 'The hits you take build it, and so do your blows and holding monsters on you; it fades slowly once the fighting stops. The fuller it runs, the less you take. From half, the thundercloud over you answers anything that hits you or your party with a bolt. Full (Eye of the Storm), every monster near you is held to you, nothing knocks you back, and Fortress is ready.' },
-  gale: { color: '#d61f45', hot: '#ffe0e4', icon: 'wing', name: 'Velocity', full: 'LIGHTSPEED', notch: () => null, edge: 'rgba(255,90,110,', ink: '#3a0a24',
-    tip: 'Your hits build it fast, and it falls fast once you stop hitting. The fuller it runs, the faster you swing; at half, every blow leaves a red afterimage of you that strikes again. Full (Lightspeed), the afterimage hits as hard as you, every finisher blinks you through the pack, and Red Thunder is ready.' },
-  volt: { color: '#3f6cf0', hot: '#fff3b0', icon: 'shield', name: 'Charge', full: 'OVERCHARGE', notch: () => null, edge: 'rgba(255,243,176,', ink: '#1c2a78',
-    tip: 'Your blows build it, faster the more monsters one blow hits, and so do the hits you take; it fades once the fighting stops. The fuller it runs, the harder you hit and the less you take. Full (Overcharge), lightning jumps from every blow to the monsters near it, a static shell shocks whatever hits you, nothing knocks you back, and Thunderfall is ready.' },
-  depth: { color: '#1f3f9a', hot: '#5fe8e0', icon: 'drop', name: 'Depth', full: 'THE ABYSS', notch: () => null, edge: 'rgba(95,232,224,', ink: '#070d33',
-    tip: 'Your hits build it; it drains once the fighting stops. The deeper it runs, the harder you hit. Full (the Abyss), every hit opens a little vortex on what it struck that shreds it three times more, and Maelstrom is ready.' },
-  moon: { color: '#2f9a8a', hot: '#fff3c0', icon: 'drop', name: 'Moonsong', full: 'SPRING TIDE', notch: () => null, edge: 'rgba(255,243,192,', ink: '#1d4a52',
-    tip: 'Your hits and your heals build it; it fades once the fighting stops. The fuller it runs, the stronger you heal. Full (Spring Tide), your heals leave a bubble on everyone they reach, every basic attack that lands drops healing on whoever in the party is hurt most, and Moon Tide is ready.' },
-  umbra: { color: '#4a2f9a', hot: '#ffd36a', icon: 'moon', name: 'Umbra', full: 'TOTALITY', notch: () => null, edge: 'rgba(255,211,106,', ink: '#120a2a',
-    tip: 'Your hits build it, backstabs and hits on marked monsters twice as fast; it fades once the fighting stops. The fuller it runs, the harder your crits land. Full (Totality), every blow you land is a crit, and Total Eclipse is ready.' },
-  melody: { color: '#4aa6e8', hot: '#ffd84a', icon: 'star', name: 'Melody', full: 'CHORUS', notch: () => null, edge: 'rgba(255,216,74,', ink: '#1e3a6a',
-    tip: 'Your shots and heals build it; it fades once the fighting stops. The fuller it runs, the more your heals mend. Full (Chorus), every shot you land mends you and the party round you, and Grand Chorus is ready.' },
-  kindling: { color: '#e8452a', hot: '#ffd36a', icon: 'flame', name: 'Kindling', full: 'BLAZE', notch: () => null, edge: 'rgba(255,179,71,', ink: '#7a1e14',
-    tip: 'Your bolts build it, faster on burning monsters; it fades once the fighting stops. The fuller it runs, the harder your burns bite. Full (Blaze), every bolt bursts where it lands, and Rebirth is ready.' },
-  daybreak: { color: '#ff9f4a', hot: '#ffe08a', icon: 'star', name: 'Daybreak', full: 'SUNRISE', notch: () => null, edge: 'rgba(255,224,138,', ink: '#8a4436',
-    tip: 'Your shots that land build it, more for each one landed in a row; a hit on you halves it, and it fades once the fighting stops. The fuller it runs, the faster you shoot. Full (Sunrise), every basic shot fans into three, and Sunrise Volley is ready.' },
-  spool: { color: '#b58fb0', hot: '#ffe08a', icon: 'moon', name: 'Spool', full: 'FULL SPOOL', notch: () => null, edge: 'rgba(255,240,214,', ink: '#563a62',
-    tip: 'Your hits build it, hits on threaded or cocooned monsters half again faster; it fades once the fighting stops. The fuller it runs, the longer your cocoons hold. Full (Full Spool), every blow you land ties a thread, and Moonspun Cocoon is ready.' },
-  moondust: { color: '#8f72e0', hot: '#ffd36a', icon: 'moon', name: 'Moondust', full: 'FULL MOON', notch: () => null, edge: 'rgba(201,180,255,', ink: '#43307e',
-    tip: 'Your cuts that land build it, faster the more monsters one blow catches; it settles once the fighting stops. The fuller it runs, the more often you crit. Full (Full Moon), every basic attack that lands sends a moth to nip another monster nearby, and Midnight Swarm is ready.' },
-  tide: { color: '#1787bb', hot: '#9ff0ff', icon: 'drop', name: 'Tide', full: 'HIGH TIDE', notch: () => null, edge: 'rgba(70,196,228,', ink: '#0c4a80',
-    tip: 'Your water that lands builds it, and so do your heals and shields; it ebbs once the fighting stops. The fuller it runs, the bigger your waves. Full (High Tide), every basic attack sends a little wave rolling after it, you and the party near you slowly mend, and Great Wave is ready.' },
-};
-function drawGauge(ui, world, kind, value, x = 566) {
-  const { ctx } = ui;
-  const G = GAUGES[kind];
-  // Its labels centre over the gauge but never run past the screen's right edge.
-  const over = (str, size) => {
-    ctx.font = font(size, true);
-    return Math.min(x + 35, VW - 4 - ctx.measureText(str).width / 2);
-  };
-  const y = TRAY_Y - 22;
-  const k = Math.min(1, value / 100);
-  const full = k >= 1;
-  // Full, a slow pulse (about a second); every gain flashes the bar white for a moment, and from
-  // 80 it turns its hot colour, almost there (FFXIV's gauges; research/archery.md 31).
-  const beat = full ? 0.5 + 0.5 * Math.sin(world.now * 7) : 0;
-  const gainAt = world[`${kind}At`] ?? -9;
-  const gained = !full && world.now - gainAt < 0.09;
-  // A full gauge glows its colour round the screen's edges on a slow pulse.
-  if (full) edgeTint(ctx, G.edge ?? 'rgba(255,214,90,', 0.22 + 0.12 * beat);
-  // (Scrapbook: a strip of paper taped down at its end, the gauge's sticker on it, the bar marked
-  // off like a ruler; full, pencil sparks fizz at both ends.)
-  paper(ctx, x, y, 70, 16, { fill: '#fffbf2', edge: full ? (beat > 0.5 ? G.color : G.hot) : '#8a6a9a', r: 4, seed: 13, width: full ? 1.8 : 1.4 });
-  tape(ctx, x + 68, y + 3, 14, 6, 0.6, G.hot, { pattern: 'stripes', alpha: 0.85 });
-  const big = 1 + beat * 0.15;
-  sticker(ctx, x + 8, y + 8, 6.2 * big, G.color, { edge: darken(G.color, 0.3), lift: 1 });
-  icon(ctx, G.icon, x + 8, y + 8.5, 8 * big, '#ffffff');
-  bar(ctx, x + 17, y + 5, 35, 6, k, gained ? '#ffffff' : (full && beat > 0.5) || (!full && k >= 0.8) ? G.hot : G.color, '', { pulse: full ? 0.3 * beat : 0 });
-  ctx.strokeStyle = 'rgba(138,106,154,0.55)';
-  ctx.lineWidth = 0.7;
-  ctx.beginPath();
-  for (let q = 0; q <= 10; q++) {
-    const tx = Math.round(x + 17 + 3.5 * q) + 0.5;
-    ctx.moveTo(tx, y + 11.5);
-    ctx.lineTo(tx, y + (q % 5 ? 13 : 14.2));
-  }
-  ctx.stroke();
-  if (full) {
-    doodle(ctx, 'spark', x - 2, y + 2, 3.2 + beat, G.hot, world.now);
-    doodle(ctx, 'spark', x + 72, y + 14, 3.2 + beat, G.hot, world.now + 1);
-  }
-  const notch = G.notch();
-  if (notch) {
-    ctx.fillStyle = value >= notch ? '#ffffff' : 'rgba(74,53,96,0.55)';
-    ctx.fillRect(Math.round(x + 17 + 35 * (notch / 100)), y + 4, 1, 8);
-  }
-  // A gauge counted in steps (the Kitsune's nine tails) shows each step on the bar.
-  if (G.ticks) {
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    for (let k = 1; k < G.ticks; k++) ctx.fillRect(Math.round(x + 17 + (35 * k) / G.ticks), y + 5, 1, 6);
-  }
-  text(ctx, G.label ? G.label(value) : `${Math.floor(value)}`, x + 67, y + 11, { size: 7, bold: true, align: 'right', color: full ? G.color : COLORS.ink });
-  if (full) {
-    text(ctx, G.full, over(G.full, 8), y - 3, { size: 8, bold: true, align: 'center', color: beat > 0.5 ? '#ffffff' : G.hot, outline: G.ink ?? (kind === 'rage' ? '#7a1030' : '#a8661a') });
-    // A full gauge is what a finisher spends: say so when you know one.
-    if (Object.values(SKILLS).some((k) => k.fullGauge && (world.char.skills[k.id] ?? 0) > 0)) {
-      const say = 'FINISHER READY';
-      text(ctx, say, over(say, 8), y - 13, { size: 8, bold: true, align: 'center', color: beat > 0.5 ? '#ffe36b' : '#ffffff', outline: '#c8243a' });
-    }
-  }
-  if (hover(ui, x, y, 70, 16)) tooltip(ui, [{ text: G.name, bold: true, color: G.color }, { text: G.tip, size: 8, color: COLORS.muted }]);
-}
-
 // Side by side (world/teamwork.js): a little party badge by the gauge while members fight near
 // you, a pip for each (up to three), easing in and out and bumping when one joins.
 const sideHud = new WeakMap();
@@ -697,17 +601,6 @@ function drawSideBySide(ui, world, x) {
   }
   ctx.restore();
   if (hover(ui, x - 8, y - 8, 16, 16)) tooltip(ui, [{ text: 'Side by Side', bold: true, color: '#c4567a' }, { text: `Fighting near ${hud.n} party member${hud.n === 1 ? '' : 's'}: +${Math.round(hud.n * NEAR_BONUS * 100)}% damage (up to 3).`, size: 8, color: COLORS.muted }]);
-}
-
-// A soft colour around the screen's edges (a full gauge's state).
-function edgeTint(ctx, rgba, a) {
-  ctx.save();
-  const g = ctx.createRadialGradient(320, 170, 140, 320, 170, 380);
-  g.addColorStop(0, `${rgba}0)`);
-  g.addColorStop(1, `${rgba}${a})`);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 640, 360);
-  ctx.restore();
 }
 
 // The hit counter, on the right: the count pops each time it climbs, takes a warmer colour as it

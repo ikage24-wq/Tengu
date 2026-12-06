@@ -113,7 +113,7 @@ test('a spinning blade sweeps smoothly round through every flip', async () => {
     const mv = rigid(moveAt(kind, p, dur));
     return { a: mv.turn * mv.weapon, orbit: mv.orbit };
   };
-  for (const [kind, dur] of [['spin', 0.9], ['spin', 0.5], ['gyre', 0.55], ['eclipse', 1.6], ['spinback', 0.46], ['cleave', 0.62], ['axehurl', 0.62]]) {
+  for (const [kind, dur] of [['spin', 0.9], ['spin', 0.5], ['eclipse', 1.6], ['cleave', 0.62]]) {
     assert.ok(MOVES[kind]);
     let last = null;
     for (let i = 0; i <= 400; i++) {
@@ -182,10 +182,8 @@ const WR_KINDS = ['wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak', 'wrthru
 
 test('the Warrior line swings round a fist kept under the chin, and nothing comes to rest before the face', async () => {
   const { moveAt, FIST_CAP } = await import('../src/render/moves.js');
-  const { PATH_VARIANTS } = await import('../src/world/melee.js');
-  const commands = ['rising', 'airslash', 'airslash2', 'meteor', 'dashstab', 'plunge', 'dash', 'ascend', 'plaircut', 'pldive', 'consecrate', 'bash', 'dragrise', 'bkairchop', 'bkdive', 'bkgore', 'bodyslam', 'shieldrush', 'verdict', 'rampage', 'eclipse', 'tgskyward', 'tgaircut', 'tgaircut2', 'tgplunge', 'tgflash', 'tgslam', 'tgrush', 'tgcleave', 'tgcyclone', 'tgrod', 'tgthunderclap', 'tgguard', 'tgfall'];
+  const commands = ['rising', 'airslash', 'airslash2', 'meteor', 'dashstab', 'dash', 'ascend', 'bash', 'eclipse', 'tgthunderclap'];
   const moves = new Set(commands);
-  for (const job of ['warrior', 'tempest', 'stormwall']) for (const step of PATH_VARIANTS[job] ?? []) for (const s of step) moves.add(s.move);
   // The Warrior's platform-fighter moveset (world/melee.js WR_MOVES, 2026-12-02).
   for (const m of WR_KINDS) moves.add(m);
   for (const weapon of ['sword', 'axe', 'spear']) {
@@ -235,15 +233,12 @@ test('life-skill moves: their own tools, nothing over the face, smooth all the w
 
 // Mid-move, not just at the ends: whenever a Warrior-line blade stands about upright over the fist
 // at her chest (a rising cut, a spin coming round, a raise before a slam), it is drawn behind her
-// head, never across her face; and each of the line's moves ends on a pose of its own.
-test('the Warrior line never passes a blade across the face mid-move, and each move ends its own way', async () => {
+// head, never across her face.
+test('the Warrior line never passes a blade across the face mid-move', async () => {
   const { moveAt } = await import('../src/render/moves.js');
   const { weaponBehind, rigid } = await import('../src/render/hero.js');
-  const { PATH_VARIANTS } = await import('../src/world/melee.js');
-  const moves = new Set(['bkeclipse', 'dragrise', 'plverdict', 'skysplit', 'leapchop', 'tgstrike', 'tgfall', 'tgcyclone', 'tgstorm', 'tgcleave', 'tgskyward']);
-  for (const job of ['warrior', 'tempest', 'stormwall']) for (const step of PATH_VARIANTS[job] ?? []) for (const s of step) moves.add(s.move);
   // The Warrior's platform-fighter moveset (world/melee.js WR_MOVES, 2026-12-02).
-  for (const m of WR_KINDS) moves.add(m);
+  const moves = new Set(WR_KINDS);
   for (const weapon of ['sword', 'axe']) {
     for (const kind of moves) {
       for (let i = 0; i <= 60; i++) {
@@ -254,14 +249,6 @@ test('the Warrior line never passes a blade across the face mid-move, and each m
         if (up > -22 && up < 30 && mv.arm < 200 && mv.back !== false) assert.ok(weaponBehind(weapon, mv.weapon, mv), `${kind} with a ${weapon} crosses her face at ${(i / 60).toFixed(2)}`);
       }
     }
-  }
-  const ends = ['tgcut', 'tgreturn', 'tgspin', 'tgstrike', 'tgclap', 'tgstorm'];
-  const seen = new Map();
-  for (const kind of ends) {
-    const mv = moveAt(kind, 1, 0.8, { weapon: 'sword' });
-    const sig = `${Math.round((((mv.weapon % 360) + 360) % 360) / 15)}`;
-    assert.ok(!seen.has(sig), `${kind} ends on the same pose as ${seen.get(sig)}`);
-    seen.set(sig, kind);
   }
 });
 

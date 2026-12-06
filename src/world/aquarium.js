@@ -357,7 +357,6 @@ function moray(world, m, up, dt) {
         o.state = 'idle';
       }
       callout(world, 'Tangled!', 'The sisters are tied in a knot: hit them now, every blow lands harder!');
-      world.juice.push({ type: 'shake', mag: 4, dur: 0.35 });
       return true;
     }
     if ((c.dir > 0 && m.x >= c.to) || (c.dir < 0 && m.x <= c.to) || m.x <= (m.fx1 ?? 0) || m.x >= (m.fx2 ?? world.map.width)) {
@@ -503,7 +502,6 @@ function tickDark(world, m, up, dt) {
     if (g.remote || D.beams.some((b) => Math.abs(g.body.x - b.x) < hw)) continue;
     hurtMember(world, g, AB.dark, g.body.x, { knock: false });
   }
-  world.juice.push({ type: 'shake', mag: 3, dur: 0.3 });
 }
 const AB_KISS = { gap: 2.2, look: 'abKiss', cast: 'Kiss Goodnight', dur: 3, pose: 'kiss', sub: 'A big kiss blown at the tank: everyone else, step clear', run: (w, m, up) => buster(w, m, tankOf(up), AB.kiss, 3, 84) };
 const AB_BLOTS = { gap: 2.4, look: 'abBlot', cast: 'Ink Blots', dur: 3, pose: 'blot', sub: 'A drop of ink over each of you: spread out!', run: (w, m, up) => spread(w, m, up, AB.blot, 3, 72) };

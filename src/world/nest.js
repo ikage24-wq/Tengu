@@ -40,7 +40,6 @@ export function wakeNest(world) {
   world.mobs.push(boss);
   world.nestKills[world.map.id] = 0;
   world.callout = { title: `${MOBS[nest.mob].name} wakes!`, sub: nest.wake, color: '#ffc83a', at: world.now };
-  world.juice.push({ type: 'shake', mag: 5, dur: 0.6 });
   world.log(`${MOBS[nest.mob].name} bursts out of ${nest.name.toLowerCase()}!`, '#ffc83a');
   return boss;
 }

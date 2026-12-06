@@ -102,8 +102,6 @@ function rand(seed) {
   };
 }
 const TICK = 1 / 60;
-// (Slow motion runs the world at this much of real time.)
-const SLOW = 0.35;
 const NONE = { held: new Set(), pressed: new Set(), locked: false };
 function withRand(r, f) {
   const keep = Math.random;
@@ -121,8 +119,6 @@ const makeDuel = (seed) => {
 };
 function stepDuel(d, r, bs, keys) {
   withRand(r, () => {
-    // (Slow motion counted in real time: SLOW of a tick's real length passes per tick.)
-    for (const w of [d.a, d.b]) if (w.slowmo > 0) w.slowmo = Math.max(0, w.slowmo - TICK / SLOW);
     // (`scriptA`/`scriptB` (d) => keys: a staged scene for a film, either side played by a script.)
     const ia = window.scriptA ? window.scriptA(d) : bs[0] ? think(bs[0], TICK) : keys ?? NONE;
     // (Practice, only when you're the one playing: the dummy presses nothing.)
@@ -595,8 +591,7 @@ const frame = (now) => {
     else queued.add(code);
   }
   endFrame(input);
-  const slow = Math.max(D.a.slowmo ?? 0, D.b.slowmo ?? 0) > 0 && !(Math.max(D.a.hitstop ?? 0, D.b.hitstop ?? 0) > 0);
-  if (!paused) acc += (slow ? dt * SLOW : dt) * speed;
+  if (!paused) acc += dt * speed;
   let ran = 0;
   while (acc >= TICK) {
     acc -= TICK;

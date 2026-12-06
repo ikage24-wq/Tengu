@@ -3,6 +3,7 @@
 // they've learned, what they think of everyone, and what they remember.
 import { ADVENTURERS } from '../../data/adventurers.js';
 import { tierFor, jobAt } from './catalog.js';
+import { JOBS } from '../../data/jobs.js';
 
 // A small seeded random source kept in the state, so every adventurer's life is reproducible.
 export function rand(s) {
@@ -80,6 +81,6 @@ export function saveGuild(g) {
 export function loadGuild(data, playerLevel, now) {
   if (!data?.adv) return newGuild(playerLevel, now);
   const g = newGuild(playerLevel, now);
-  for (const [id, s] of Object.entries(data.adv)) if (g.adv[id]) g.adv[id] = { ...g.adv[id], ...s };
+  for (const [id, s] of Object.entries(data.adv)) if (g.adv[id]) g.adv[id] = { ...g.adv[id], ...s, job: JOBS[s.job]?.retired ?? s.job ?? g.adv[id].job };
   return { ...g, board: data.board ?? [], clock: data.clock ?? now, week: data.week ?? 0 };
 }

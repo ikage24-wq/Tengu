@@ -71,33 +71,7 @@ const SPELLS = new Set(['healbloom', 'feathers', 'meteor', 'judgment', 'burst', 
 const MOUNT_JUMP = { bun: 'bunHop', crane: 'craneFlap', nimbus: 'nimbusPuff', kettle: 'kettleRattle', turtle: 'jump', gecko: 'jump' };
 const MOUNT_STEP = { bun: 'bunHop', crane: 'craneFlap', nimbus: 'nimbusPuff', kettle: 'kettleRattle', turtle: 'turtleStep', gecko: 'geckoPatter' };
 const MOUNT_STRIDE = { bun: 60, crane: 34, nimbus: 90, kettle: 40, turtle: 30, gecko: 16 };
-const NAMED = new Set(['pillar', 'aegis', 'consecrate', 'verdict', 'bloodmoon', 'eclipse', 'rageburst', 'crack', 'roar', 'hook', 'fullmoon',
-  // The Eclipse (her swarm and eyes in flight are shots).
-  'echit', 'eceyeopen', 'ecring', 'ecringbig', 'ecportal', 'ecedge', 'ecpop', 'eccloud', 'ecflurry', 'ecnewmoon', 'ecpour', 'ectotal', 'ecdiamond',
-  // The Moon Moth's second four, and her paths' versions.
-  'mmveil', 'mmdodge', 'mmdazzle', 'mmlure', 'mmlurepop', 'mmfeint', 'ecveil', 'ecdodge', 'ecdazzle', 'eclure', 'eclurepop', 'ecfeint',
-  // The Silkweaver (her thread and her swarm in flight are shots).
-  'svhit', 'svwrapup', 'svpop', 'svknot', 'svlash', 'svzipline', 'svswing', 'svwhirl', 'svreel', 'svmoon', 'svburst', 'svcloud', 'svflurry', 'svflutter', 'svpearlmoon', 'svpour', 'svveil', 'svdodge', 'svdazzle', 'svlure', 'svlurepop', 'svfeint',
-  // The Sunfeather (her arrows and sunbirds in flight are shots).
-  'sfhit', 'sfhitbig', 'sfbird', 'sfcharge', 'sfupshot', 'sfupbig', 'sffeatherfall', 'sflightfall', 'sfgolden', 'sfsun',
-  // The Phoenix (her bolts and fire birds in flight are shots).
-  'phhit', 'phhitbig', 'phbird', 'phburn', 'phstuck', 'phblast', 'phburst', 'phwings', 'phsweep', 'phpillar', 'phcharge', 'phupshot', 'phupbig', 'phfeatherfall', 'phlightfall', 'phgolden', 'phsun',
-  // The Songbird (her arrows and bluebirds in flight are shots).
-  'sbhit', 'sbhitbig', 'sbbird', 'sbnotes', 'sbmend', 'sbmelody', 'sbanthem', 'sbribbon', 'sbflock', 'sbwave', 'sbcharge', 'sbupshot', 'sbupbig', 'sbfeatherfall', 'sblightfall', 'sbgolden', 'sbsun',
-  // The Moon Moth (the swarm in flight is a shot: audio/sfx.js SHOTS).
-  'mmflutter', 'ecflutter', 'mmhit', 'mmcloud', 'mmwings', 'mmflurry', 'mmnip', 'mmmoon', 'mmpour',
-  // The Tide Mage.
-  'tmlash', 'tmsplash', 'tmsplashbig', 'tmgeyser', 'tmwhirl', 'tmfall', 'tmfallbig', 'tmhit', 'tmshieldfx', 'tmpool',
-  // The Stormwall.
-  'bwhit', 'bwplate', 'bwfield', 'bwspout', 'bwrain', 'bwcage', 'bwwall', 'bwboltdown', 'bwroll', 'bwovercastfx', 'bwcagebig', 'bwwallbig', 'bwfieldbig', 'bwsquallfx', 'bwstormcloud', 'bwclapbig', 'bwboltbig', 'bwguardshell',
-  // The Tempest.
-  'tphit', 'tpline', 'tpflashstep', 'tpwhirlfx', 'tpfloor', 'tpflashburst', 'tpbolt', 'tpcuts', 'tprush', 'tpclapbig', 'tpboltbig', 'tpguardshell', 'tpstormcloud',
-  // The Thunderguard.
-  'tghit', 'tgspark', 'tgchain', 'tgdart', 'tgburst', 'tgfloor', 'tgring', 'tgbeam', 'tgcolumn', 'tgflash', 'tgbolt', 'tgclap', 'tgrush', 'tgcyclone', 'tgrodfx', 'tgclapbig', 'tgboltbig', 'tgguardshell', 'tgstormcloud',
-  // The Tidecaller.
-  'tchit', 'tcbubblepop', 'tcribbon', 'tcdrop', 'tcpillar', 'tcdrops', 'tcdropsbig', 'tcspring', 'tcsplash', 'tcsplashbig', 'tcrevive', 'tcrain', 'tcsurge', 'tcbless', 'tcmoonfall', 'tcmoontide', 'tcglint', 'tcshellfx', 'tcpool', 'tcwhirl',
-  // The Maelstrom.
-  'mshit', 'msvortex', 'msvortexsmall', 'msbeam', 'msbeambig', 'msslam', 'msglowpop', 'msslash', 'msmaelstrom', 'msshellfx', 'mspool',
+const NAMED = new Set(['crack', 'roar', 'hook', 'fullmoon', 'tgclapbig',
   // Team moves.
   'teamcatch', 'teamrevive']);
 
@@ -703,13 +677,10 @@ export function hearWorld(world, cam) {
     else if (active > m.active) sfx('questAccept');
     m.active = active;
     m.done = done;
-    // The hit counter's tiers, and gauges filling to the top.
+    // The hit counter's tiers.
     const tier = [10, 25, 50, 100].filter((t) => (world.hits ?? 0) >= t).length;
     if (tier > (m.tier ?? 0)) sfx('tier', { n: tier });
     m.tier = tier;
-    if ((world.volt ?? 0) >= 100 && !(m.volt >= 100)) sfx('tgovercharge');
-    if ((world.gale ?? 0) >= 100 && !(m.gale >= 100)) sfx('tplightspeed');
-    if ((world.bulwark ?? 0) >= 100 && !(m.bulwark >= 100)) sfx('bweye');
     // Jumps, landings, steps, and climbing.
     // Riding, the mount's own sounds stand in for your feet (world/mount.js).
     const ride = world.riding && !world.riding.stowed ? world.riding.id : null;
@@ -756,7 +727,7 @@ export function hearWorld(world, cam) {
     [m.active, m.done] = questCounts(char);
   }
   m.fall = b.onGround ? 0 : Math.max(m.fall ?? 0, b.vy);
-  Object.assign(m, { job: char.job, level: char.level, map: world.map.id, dead: world.dead, gold: char.gold, ground: b.onGround, x: b.x, y: b.y, volt: world.volt, gale: world.gale, bulwark: world.bulwark });
+  Object.assign(m, { job: char.job, level: char.level, map: world.map.id, dead: world.dead, gold: char.gold, ground: b.onGround, x: b.x, y: b.y });
 
   // ----- The summons' voices: each one speaks up when it sets about something new -----
   hearSummons(world, m, pan);

@@ -179,8 +179,5 @@ export const ADVENTURERS = [
 
 export const ADVENTURER_BY_ID = Object.fromEntries(ADVENTURERS.map((a) => [a.id, a]));
 // Their job families (the armour and weapons they wear).
-export const FAMILY_OF = { stormwall: 'warrior', tempest: 'warrior', warrior: 'warrior', tidecaller: 'mage', maelstrom: 'mage', tidemage: 'mage', eclipse: 'thief', silkweaver: 'thief', moonmoth: 'thief', phoenix: 'archer', songbird: 'archer', sunfeather: 'archer', novice: 'warrior' };
-export const WEAPON_OF = { stormwall: 'sword', tempest: 'sword', warrior: 'sword', tidecaller: 'staff', maelstrom: 'staff', tidemage: 'staff', eclipse: 'dagger', silkweaver: 'dagger', moonmoth: 'dagger', phoenix: 'crossbow', songbird: 'bow', sunfeather: 'bow', novice: 'sword' };
-// A rookie's job line as they grow: the first job at 5, its branch at 30 (picked by their traits).
-// (The Warrior's paths are retired for now, 2026-12-04: none to grow into.)
-export const BRANCHES = { warrior: [], tidemage: [], moonmoth: [], sunfeather: [] };
+export const FAMILY_OF = { warrior: 'warrior', tidemage: 'mage', moonmoth: 'thief', sunfeather: 'archer', novice: 'warrior' };
+export const WEAPON_OF = { warrior: 'sword', tidemage: 'staff', moonmoth: 'dagger', sunfeather: 'bow', novice: 'sword' };

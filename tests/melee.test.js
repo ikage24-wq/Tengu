@@ -8,7 +8,7 @@ import { createWorld, updateWorld, loadMap, hurtPlayer } from '../src/world/worl
 import { createCharacter, gainExp, advanceJob } from '../src/core/character.js';
 import { makeEquip } from '../src/core/items.js';
 import { spawnMob } from '../src/world/mobs.js';
-import { COMBOS, PATH_COMBOS, PATH_VARIANTS, planCombo, MAX_STOP, pathOf, gaugeOf } from '../src/world/melee.js';
+import { COMBOS, PATH_COMBOS, PATH_VARIANTS, planCombo, MAX_STOP, pathOf } from '../src/world/melee.js';
 import { JOBS } from '../src/data/jobs.js';
 import { MOVES, moveAt } from '../src/render/moves.js';
 import { cast } from '../src/world/combat.js';
@@ -57,7 +57,6 @@ test('bare hands mix their blows too, and every new swing and shot is drawn', ()
   const fists = PATH_VARIANTS.fists.flat().map((s) => s.move);
   for (const m of ['headbutt', 'flyingkick', 'haymaker', 'cartwheel']) assert.ok(fists.includes(m), `${m} is a bare-handed blow`);
   const all = Object.values(PATH_VARIANTS).flat(2).map((s) => s.move);
-  for (const m of ['bwshove', 'bwcage', 'tpturn']) assert.ok(all.includes(m), `${m} is in a pool`);
   for (const m of all) assert.ok(MOVES[m], `${m} is drawn`);
 });
 
@@ -91,9 +90,8 @@ function stops(w, frames) {
     for (let i = 0; i < frames; i++) {
       w.hitstop = 0;
       updateWorld(w, DT, idle);
-      if (m.hp < last) seen.push({ stop: w.hitstop, slowmo: w.slowmo ?? 0 });
+      if (m.hp < last) seen.push({ stop: w.hitstop });
       last = m.hp;
-      w.slowmo = 0;
     }
   } finally {
     Math.random = random;
@@ -256,12 +254,6 @@ function dice(value, fn) {
     Math.random = random;
   }
 }
-// Plays the path's combo finisher (the first combo is always the path's own).
-function finisher(w) {
-  w.combo = PATH_VARIANTS[w.char.job].length - 2;
-  w.comboUntil = w.now + 1;
-  updateWorld(w, DT, press('KeyZ'));
-}
 
 test('no skill has a level limit: every skill of a path can be learned from the start', async () => {
   const { canLearn } = await import('../src/core/character.js');
@@ -360,7 +352,7 @@ test('no job can mash out its attacks: every skill plays its motion and a beat, 
     const job = label;
     const weapon = weapons[label];
     const type = weapon.split('_')[0];
-    const skills = Object.entries(SKILLS).filter(([, s]) => fam.includes(s.job) && ['attack', 'magic'].includes(s.type) && !s.fullGauge && !s.rageCost && (!s.weapons || s.weapons.includes(type)));
+    const skills = Object.entries(SKILLS).filter(([, s]) => fam.includes(s.job) && ['attack', 'magic'].includes(s.type) && !s.rageCost && (!s.weapons || s.weapons.includes(type)));
     for (const [id] of skills) {
       const w = arena(weapon);
       w.char.job = job;
@@ -468,35 +460,10 @@ const attack = { held: new Set(['KeyZ']), pressed: new Set(['KeyZ']), locked: fa
 test('the Thief plays her own string with any dagger, and her old Moondust, Umbra and Spool are gone', () => {
   const w = moonmoth();
   assert.equal(pathOf(w), 'moonmoth');
-  assert.equal(gaugeOf(w.char), null, 'no gauge');
   for (let i = 0; i < 40; i++) updateWorld(w, DT, attack);
   assert.ok(!w.moondust && !w.umbra && !w.spool, 'nothing fills an old gauge');
   assert.equal(JOBS.eclipse.retired, 'moonmoth');
   assert.equal(JOBS.silkweaver.retired, 'moonmoth');
-});
-
-test('a thief flutter-jumps once in the air (Jump again), springing on with a little hop; others do not', () => {
-  const press = { held: new Set(['Space']), pressed: new Set(['Space']), locked: false };
-  const holdJump = { held: new Set(['Space']), pressed: new Set(), locked: false };
-  const jump = (w) => {
-    updateWorld(w, DT, press);
-    for (let i = 0; i < 12; i++) updateWorld(w, DT, holdJump);
-    const vyBefore = w.body.vy;
-    updateWorld(w, DT, press);
-    return { vyBefore, vy: w.body.vy, used: w.flutterUsed };
-  };
-  const w = moonmoth();
-  const r = jump(w);
-  assert.ok(r.vy < 0 && Math.abs(w.body.vx) >= 250, `she springs on with a little hop (vy ${Math.round(r.vyBefore)} -> ${Math.round(r.vy)}, vx ${Math.round(w.body.vx)})`);
-  assert.ok(w.fx.some((f) => f.kind === 'mmflutter'), 'in a burst of moths');
-  const again = w.body.vy;
-  updateWorld(w, DT, press);
-  assert.ok(w.body.vy >= again, 'only once in the air');
-  for (let i = 0; i < 120; i++) updateWorld(w, DT, idle);
-  assert.ok(w.body.onGround && !w.flutterUsed, 'landing gives it back');
-  const v = arena('sword_0');
-  jump(v);
-  assert.ok(!v.flutterUsed, 'a warrior has no flutter jump');
 });
 
 // (The 2026-11-21 playthrough: a string of swings planned on one path, then carried on with another

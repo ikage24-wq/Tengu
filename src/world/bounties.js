@@ -165,7 +165,6 @@ function eliteMoves(world, m, dt) {
     m.enraged = true;
     m.def = { ...m.def, speed: m.def.speed * 1.5, atk: Math.round(m.def.atk * 1.2), special: { ...m.def.special, every: m.def.special.every * 0.7 } };
     world.log(`${m.def.name} flies into a rage!`, '#ff6b6b');
-    world.juice?.push({ type: 'shake', mag: 3, dur: 0.3 });
   }
   if (m.special?.warn > 0 || m.stagger > 0) return;
   const b = world.body;

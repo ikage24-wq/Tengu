@@ -141,7 +141,6 @@ const WINKS = {
       kind: 'raid', x: m.x, y: m.y, w: w.map.width, warn: 4.4, damage: 0, from: m, look: 'nqHoo',
       onLand: (world, z, members) => {
         for (const g of members) hurtMember(world, g, NQ.hoo, m.x, { knock: true });
-        world.juice.push({ type: 'shake', mag: 6, dur: 0.5 });
       },
     });
   },

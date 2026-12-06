@@ -105,7 +105,6 @@ export function tickWhale(world, dt, group, up) {
       fl.until = world.now + 1.4;
       fl.next = world.now + map.tailflip.every;
       fl.warned = false;
-      world.juice.push({ type: 'shake', mag: 4, dur: 0.6 });
     }
     if (world.now < fl.until) for (const g of up) if (Math.abs(g.body.y - map.groundY) < 2) slide(world, [g], fl.dir, map.tailflip.push, dt);
   }
@@ -381,7 +380,6 @@ function whaledream(world, m, up, dt) {
       m.x = Math.max(m.x1, Math.min(m.x2, s.diving.x));
       s.diving = null;
       m.breachAt = world.now;
-      world.juice.push({ type: 'shake', mag: 6, dur: 0.5 });
     }
     return true;
   }

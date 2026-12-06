@@ -56,8 +56,8 @@ import { cast, castBlocker, weaponElement, hurtProcs, tickLater } from './combat
 import { wrCommitted, comboLive, isWrSkill, specialOf, SPECIALS, sweepGround } from './melee.js';
 import { tryDodge, cancelMove, dodging, perfectWindow, justDodge, witchOn, mobRate, enemyStep, airFeel, FAST_FALL, JUMP_BUFFER } from './feel.js';
 import { grabPress, grabPummel, tickGrab, sendFlying } from './grab.js';
-import { SKILL_GAP, tickMelee, gaugeGuard, addAim, hasVolt, isWarrior, overcharged, eyeOfStorm, hasBulwark, barrageRelease, BARRAGE_WALK, THIEF_FEET } from './melee.js';
-import { healAround, hasTide, hasDepth, hasMoon, springDrop, hasGale, hasMoth, hasUmbra, addMark, flutterJump, veilDodge, veilMissed, blinded, lured, addThread, hasSpool, daybreakHurt, sunLine, thiefLine, stickSmoulder, kindleBite, chorusMend } from './melee.js';
+import { SKILL_GAP, tickMelee, isWarrior } from './melee.js';
+import { hasTide, sunLine, thiefLine } from './melee.js';
 import { JOBS, nextJobs } from '../data/jobs.js';
 import { celebrateLevels } from './levelup.js';
 import { DUNGEONS } from '../data/dungeons.js';
@@ -716,17 +716,6 @@ const BLOCKER_TEXT = {
   busy: null,
   weapon: "That skill needs a different weapon.",
   noone: 'No fallen party member nearby.',
-  rage: 'Not enough Rage. Land some blows first!',
-  'gauge:valor': 'A finisher needs full Valor. Keep fighting, the more at once the better!',
-  'gauge:momentum': 'A finisher needs full Momentum. Land your shots and keep out of harm!',
-  'gauge:shadow': 'A finisher needs full Shadow. Keep your hits coming fast!',
-  'gauge:spirit': 'A finisher needs full Spirit. Land your spells and heal!',
-  'gauge:ki': 'A finisher needs full Ki. Land hits and dodge blows!',
-  'gauge:tails': 'A finisher needs all nine Tails. Keep your fox-fire stars landing!',
-  'gauge:rage': 'A finisher needs full Rage. Keep swinging!',
-  'gauge:faith': 'A finisher needs full Faith. Keep fighting!',
-  'gauge:bond': "Your Illusion isn't full yet. Keep fighting!",
-  'gauge:charge': 'Not Supercharged yet: land more bolts!',
   unlearned: null,
   passive: null,
 };
@@ -851,7 +840,7 @@ export function hurtPlayer(world, rawAtk, fromX) {
   if (dodging(world) && world.invuln > 0) return;
   const char = world.char;
   const s = world.stats;
-  let dmg = absorb(world, world.body, char.buffs, Math.round(damageTaken(rawAtk, s.wdef) * (s.guard ?? 1) * (1 - cutOf(char.buffs, world.now)) * (1 - gaugeGuard(world, fromX))));
+  let dmg = absorb(world, world.body, char.buffs, Math.round(damageTaken(rawAtk, s.wdef) * (s.guard ?? 1) * (1 - cutOf(char.buffs, world.now))));
   if (s.manaShield > 0) {
     const toMp = Math.min(char.mp, Math.floor(dmg * s.manaShield));
     char.mp -= toMp;
@@ -863,11 +852,8 @@ export function hurtPlayer(world, rawAtk, fromX) {
   world.hurtAt = world.now;
   world.spent = null;
   world.juice.push({ type: 'hurt', x: world.body.x, y: world.body.y - world.body.h / 2 });
-  // (A hit halves the Sunfeather's Daybreak.)
-  daybreakHurt(world);
-  // Overcharge (a full Charge) or Static Guard, nothing knocks the Thunderguard back.
-  // (Nor the Stormwall in the Eye of the Storm, nor the Warrior winding up her Earthsplitter.)
-  if (!overcharged(world) && !eyeOfStorm(world) && !splitArmored(world) && !(char.buffs.staticguard?.until > world.now)) knockBack(world.body, fromX);
+  // (Nothing knocks the Warrior back while she winds up her Earthsplitter.)
+  if (!splitArmored(world)) knockBack(world.body, fromX);
   if (char.hp <= 0 && !world.dead) {
     world.dead = true;
     dismount(world, { quiet: true, hop: false });
@@ -1005,7 +991,6 @@ export function updateWorld(world, dt, input) {
         m.wallSeen = m.wallHit;
         const left = m.x < world.map.width / 2;
         world.hitstop = Math.max(world.hitstop, 6 / 60);
-        world.juice.push({ type: 'shake', mag: 2, dur: 0.16 });
         world.fx.push({ kind: 'wallring', x: left ? (m.x1 ?? m.x) - 12 : (m.x2 ?? m.x) + 12, y: m.y - (m.air ?? 0) - 24, dir: left ? 1 : -1, side: world.duel && world === world.duel.a ? 0 : 1, t: 0, dur: 0.5, seed: Math.random() });
       }
       continue;
@@ -1024,19 +1009,12 @@ export function updateWorld(world, dt, input) {
       sendFlying(world, m, null, gen);
       m.shakeT = Math.max(m.shakeT ?? 0, 0.14);
       world.hitstop = Math.max(world.hitstop, 0.05);
-      world.juice.push({ type: 'shake', mag: 2, dur: 0.18 });
       world.fx.push({ kind: 'wrdust', x: m.x, y: m.y - (m.air ?? 0) - (m.def.h ?? 30) / 2, r: 70, t: 0, dur: 0.4 });
-    }
-    // Spiked into the floor: it bounces and the view jolts (world/mobs.js tickAir). (No dust cloud:
-    // the player had the ground smash effects taken out, 2026-12-03.)
-    if (m.splatAt != null && m.splatSeen !== m.splatAt) {
-      m.splatSeen = m.splatAt;
-      world.juice.push({ type: 'shake', mag: 3, dur: 0.2 });
     }
     if (event === 'slam') {
       m.attackAt = world.now;
       world.fx.push({ kind: 'slam', x: m.x, y: m.def.fly ? m.spawn.y : m.y, t: 0, dur: 0.6, range: m.def.special.range });
-      world.juice.push({ type: 'shake', mag: 6, dur: 0.5 }, { type: 'slam', x: m.x, y: m.y, range: m.def.special.range, mob: true });
+      world.juice.push({ type: 'slam', x: m.x, y: m.y, range: m.def.special.range, mob: true });
       // It hits anyone standing on its floor near it (a flyer's floor is the one it hovers over).
       const onFloor = world.body.onGround && Math.abs(world.body.y - (m.def.fly ? m.spawn.y : m.y)) < 8;
       if (onFloor && Math.abs(world.body.x - m.x) < m.def.special.range && !world.dead && perfectWindow(world)) justDodge(world, m);
@@ -1049,7 +1027,7 @@ export function updateWorld(world, dt, input) {
     // A monster about to run into her as she dodges: the just dodge (world/feel.js).
     // (Only a monster that would really have hit her: stirred up, awake, free, past its attack gap
     // and coming at her. Dodging through one that's only standing there is no just dodge.)
-    if (m.hp > 0 && !world.dead && perfectWindow(world) && (m.def.aggro || world.now < m.aggroUntil) && !(m.frozenUntil > world.now) && !napping(m, world.now) && !lured(world.now, m) && world.now - (m.attackAt ?? -9) >= MOB_ATTACK_GAP && Math.sign(world.body.x - m.x) === Math.sign(m.heading ?? m.dir ?? 0) && overlaps(pbox, nearBox(mobBox(m)))) justDodge(world, m);
+    if (m.hp > 0 && !world.dead && perfectWindow(world) && (m.def.aggro || world.now < m.aggroUntil) && !(m.frozenUntil > world.now) && !napping(m, world.now) && world.now - (m.attackAt ?? -9) >= MOB_ATTACK_GAP && Math.sign(world.body.x - m.x) === Math.sign(m.heading ?? m.dir ?? 0) && overlaps(pbox, nearBox(mobBox(m)))) justDodge(world, m);
     if (witchOn(world)) continue;
     if (m.hp <= 0 || m.held || m.bowl || m.downT > 0 || m.crumpleT > 0 || world.dead || world.invuln > 0 || m.frozenUntil > world.now || napping(m, world.now)) continue;
     // (Talking to someone, or in a menu that holds your controls: a harmless monster wandering into
@@ -1062,18 +1040,13 @@ export function updateWorld(world, dt, input) {
     const open = world.now - (world.whiffAt ?? -9) < WHIFF.open;
     if (world.now - (m.attackAt ?? -9) < MOB_ATTACK_GAP * (open ? WHIFF.gap : 1)) continue;
     if (!overlaps(pbox, open ? nearBox(mobBox(m)) : mobBox(m))) continue;
-    // (Gathered under a Moonlure, gazing up at it, it pays her no mind.)
-    if (lured(world.now, m)) continue;
     m.attackAt = world.now;
-    // (A Moth Veil takes some blows outright; a dazzled monster can't land one at all.)
-    if (veilDodge(world, m)) continue;
-    if (!blinded(world.now, m) && Math.random() < mobHitChance(m.def.acc, avoid(world.stats))) {
+    if (Math.random() < mobHitChance(m.def.acc, avoid(world.stats))) {
       hurtPlayer(world, m.def.atk, m.x);
       m.gloatAt = world.now;
     } else {
       world.numbers.push({ x: world.body.x, y: world.body.y - world.body.h - 6, text: 'MISS', color: '#d4cbe8', t: 0 });
       world.invuln = 0.5;
-      veilMissed(world, m);
     }
   }
   // Team moves: revives and the side-by-side link (world/teamwork.js).
@@ -1301,9 +1274,6 @@ export function stepFighter(world, dt, input) {
     if (!world.wrStep) world.recoverAt = null;
     world.lunge = null;
   }
-  // Endless Fox-Fire's barrage doesn't root her: she walks slowly through it (and can jump into the
-  // air barrage). Its finisher roots her as any move does.
-  const streaming = basicHeld && Boolean(world.barrage) && world.recoverKind === 'basic' && !world.pose?.fin;
   // (Spinning, she drifts slowly with the arrows, still facing the way she started: world/whirl.js.)
   const whirling = Boolean(world.whirl?.drift);
   // (Casting a Blizzard, she strolls slowly along, no jumping: world/blizzard.js.)
@@ -1312,7 +1282,7 @@ export function stepFighter(world, dt, input) {
   const rushing = Boolean(world.rush?.run);
   // (Up on her leap, the arc carries her: world/leap.js.)
   const leapingNow = leapAir(world);
-  const rooted = !streaming && !whirling && !blizzHeld && !rushing && !jumpCancel && !dodging(world) && (world.attackTimer > 0.15 || world.lockTimer > 0 || attackHeld) && world.body.onGround;
+  const rooted = !whirling && !blizzHeld && !rushing && !jumpCancel && !dodging(world) && (world.attackTimer > 0.15 || world.lockTimer > 0 || attackHeld) && world.body.onGround;
   // Riding (world/mount.js): H gets on and off; an attack or a skill hops you off and goes off at
   // once; fishing, gathering and crafting put the mount away.
   if (pressed.has('KeyH')) toggleMount(world);
@@ -1329,14 +1299,12 @@ export function stepFighter(world, dt, input) {
     world.body.vx = 0;
     world.body.vy = 0;
   } else if (!(pressed.has('ArrowUp') && interact(world))) {
-    // (A thief is light on her feet: she runs THIEF_FEET faster. Yours only: the crowd's thieves walk
-    // with their groups.)
     // (drowsy from a boss's yawn: slow for a while, world/nightquill.js)
     // (Her quicker feet count on the floor only: the air drift the duel and the combos were timed on
     // stays as it was, and a running jump still carries her run's speed into the air.)
     const quick = world.body.onGround ? HERO_FEET : 1;
-    const feet = quick * (JOBS[char.job]?.family === 'thief' ? THIEF_FEET : 1) * (world.body.drowsyUntil > world.now ? 0.55 : 1);
-    stepBody(world.body, world.map, bodyIntent, dt, { ...world.stats, speed: world.stats.speed * feet, wade: WADE, ...(streaming ? { speed: world.stats.speed * BARRAGE_WALK * feet } : null), ...(whirling ? { speed: world.stats.speed * WHIRL_FEEL.walk * feet } : null), ...(blizzHeld ? { speed: world.stats.speed * BLIZZ_FEEL.walk * feet } : null), ...(rushing ? { speed: (100 * rushSpeed(world)) / RUSH_WALK } : null), ...(ride ? { ...ride, speed: ride.speed * quick } : null), rider: true, momentum: true, ...(world.duel ? { gravity: DUEL_AIR.gravity, fallGravity: DUEL_AIR.fallGravity, hang: DUEL_AIR.hang, takeoff: DUEL_AIR.jump, fall: DUEL_AIR.fall } : null), ...(world.body.fastFall ? { fall: FAST_FALL.max } : null), ...(leapingNow ? { carry: true, fall: LEAP.most } : null) });
+    const feet = quick * (world.body.drowsyUntil > world.now ? 0.55 : 1);
+    stepBody(world.body, world.map, bodyIntent, dt, { ...world.stats, speed: world.stats.speed * feet, wade: WADE, ...(whirling ? { speed: world.stats.speed * WHIRL_FEEL.walk * feet } : null), ...(blizzHeld ? { speed: world.stats.speed * BLIZZ_FEEL.walk * feet } : null), ...(rushing ? { speed: (100 * rushSpeed(world)) / RUSH_WALK } : null), ...(ride ? { ...ride, speed: ride.speed * quick } : null), rider: true, momentum: true, ...(world.duel ? { gravity: DUEL_AIR.gravity, fallGravity: DUEL_AIR.fallGravity, hang: DUEL_AIR.hang, takeoff: DUEL_AIR.jump, fall: DUEL_AIR.fall } : null), ...(world.body.fastFall ? { fall: FAST_FALL.max } : null), ...(leapingNow ? { carry: true, fall: LEAP.most } : null) });
   }
   // Short hops and fast falls, the facing held in the air, fresh taps forward (world/feel.js).
   if (!world.riding && !leapingNow) airFeel(world, intent, pressed, aloft, faced);
@@ -1345,7 +1313,7 @@ export function stepFighter(world, dt, input) {
   if (world.wdance) world.body.facing = world.wdance.dir;
   // (The charge: what she ran into, and the pile carried along on her blade.)
   rushAfter(world, wasX, dt);
-  if (aloft && world.coyoteAt !== world.now && !world.riding && !rooted && !leapingNow && (pressed.has('Space') || pressed.has('AltLeft') || pressed.has('AltRight')) && !enemyStep(world)) flutterJump(world, intent);
+  if (aloft && world.coyoteAt !== world.now && !world.riding && !rooted && !leapingNow && (pressed.has('Space') || pressed.has('AltLeft') || pressed.has('AltRight'))) enemyStep(world);
   rideAfter(world);
   world.stillTime = Math.abs(world.body.x - wasX) < 0.01 && world.body.onGround ? world.stillTime + dt : 0;
   // What the controls ask for (attacks read Up for a launcher), and how long you've been running
@@ -1379,8 +1347,6 @@ export function stepFighter(world, dt, input) {
       world.intent = intent;
       if (ok) world.attackBuffer = 0;
     }
-    // Letting go ends an Endless Fox-Fire barrage (with its finisher, if held long enough).
-    if (world.barrage && !basicHeld) barrageRelease(world);
     const buffered = world.skillBuffer;
     if (buffered && buffered.until > world.now && ((world.attackTimer <= 0 && world.lockTimer <= 0) || (world.recoverAt != null && world.now >= world.recoverAt))) useHotkey(world, buffered.binding, false);
     world.heldSince ??= {};
@@ -1478,21 +1444,8 @@ export function stepFighter(world, dt, input) {
         world.basicReadyAt = Math.min(world.basicReadyAt ?? 0, world.now + left);
         world.cometLag = null;
       }
-      if (h.gauge) addAim(world, h.gauge, m, h.el);
-      // (Spring Tide: the Tidecaller's basic shots drop healing on the party.)
-      if (h.basic) springDrop(world);
-      // (The Songbird's Chorus: her basic shots mend the party round her a little.)
-      if (h.basic) chorusMend(world);
-      // The Cleric's heal bombs mend the party round where they burst, carrying their element.
-      if (h.mend) healAround(world, m.x, m.y, h.mend, 220, true, h.el);
-      // (The Eclipse's Eye of the Night marks what it lands on.)
-      if (h.mark) addMark(world, m, h.mark);
-      // (The Silkweaver's threads, off her shots.)
-      if (h.thread) addThread(world, m, h.thread);
-      // (The Phoenix's Smoulder: a bolt stuck in it, bursting a moment later.)
-      if (h.smoulder) stickSmoulder(world, m, h);
     }
-    if (!isWarrior(world.char) && !hasTide(world.char) && !hasDepth(world.char) && !hasMoon(world.char) && !hasVolt(world.char) && !hasGale(world.char) && !hasBulwark(world.char) && !hasMoth(world.char) && !hasUmbra(world.char) && !hasSpool(world.char) && !sunLine(world.char) && !thiefLine(world.char)) world.fx.push({ kind: 'spark', via: h.via, weapon: world.stats.weaponType, path: hasVolt(world.char) ? 'thunder' : null, dir: world.body.facing, x: m.x, y: m.y - (m.air ?? 0) - m.def.h / 2, t: 0, dur: h.big ? 0.32 : 0.25, crit: h.crit || h.big, seed: Math.random() });
+    if (!isWarrior(world.char) && !hasTide(world.char) && !sunLine(world.char) && !thiefLine(world.char)) world.fx.push({ kind: 'spark', via: h.via, weapon: world.stats.weaponType, dir: world.body.facing, x: m.x, y: m.y - (m.air ?? 0) - m.def.h / 2, t: 0, dur: h.big ? 0.32 : 0.25, crit: h.crit || h.big, seed: Math.random() });
     world.juice.push({ type: 'hit', x: m.x, y: m.y - m.def.h / 2, crit: h.crit, big: h.big, party: Boolean(h.party), element: h.party ? null : h.element ?? weaponElement(char), dir: Math.sign(m.x - h.fromX) || 1, via: h.via, school: h.school, weapon: h.weapon, mob: m.def.id, boss: Boolean(m.def.boss) });
     // Endgame weapons add an elemental impact on every hit.
     const element = h.party ? null : h.element ?? weaponElement(char);
@@ -1506,7 +1459,6 @@ export function stepFighter(world, dt, input) {
     if (h.crit && !h.party && !h.bowledBy && !h.nostop) world.hitstop = Math.max(world.hitstop, 0.03);
     // Heavy shots land with their own weight.
     if (h.stop && !h.party && !h.nostop) world.hitstop = Math.max(world.hitstop, h.stop);
-    if (h.shake) world.juice.push({ type: 'shake', mag: h.shake, dur: 0.2 });
     // Online, a monster another player's game runs takes the real hit there.
     world.net?.hit(world, m, h);
     // (In a duel the last blow decides how she comes down: an ender, a slam, a sweep or a knockdown
@@ -1568,9 +1520,7 @@ export function stepFighter(world, dt, input) {
     // (Burns bite the same way, in blue flame.)
     const dot = h.poison ?? h.bleed ?? h.burn;
     if (dot) {
-      // (The Phoenix's burns bite harder the fuller her Kindling, and burn in her own flames.)
-      const bite = h.burnLook === 'ph' ? kindleBite(world) : 1;
-      m.poison = { until: world.now + dot.secs, dmg: Math.max(1, Math.round(h.damage * dot.pct * bite)), tick: m.poison?.tick ?? 1, kind: h.bleed ? 'bleed' : h.burn ? 'burn' : 'poison', look: h.burnLook };
+      m.poison = { until: world.now + dot.secs, dmg: Math.max(1, Math.round(h.damage * dot.pct)), tick: m.poison?.tick ?? 1, kind: h.bleed ? 'bleed' : h.burn ? 'burn' : 'poison' };
     }
   }
 }

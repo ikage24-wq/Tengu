@@ -4,7 +4,6 @@
 import { MAPS } from '../../data/maps.js';
 import { MOBS } from '../../data/mobs.js';
 import { expToNext, MAX_LEVEL } from '../../core/exp.js';
-import { BRANCHES } from '../../data/adventurers.js';
 
 let HUNT = null;
 let BOSSES = null;
@@ -71,29 +70,11 @@ export const TIERS = [
 export const tierFor = (level) => [...TIERS].reverse().find((t) => level >= t.level) ?? null;
 export const tierIndex = (id) => TIERS.findIndex((t) => t.id === id);
 
-// The job an adventurer holds at a level, the way a player's job line goes: a novice until 5, the
-// first job until 30, then its branch. A peer or veteran's branch is their own (`def.job`); a rookie
-// picks theirs at 30 by who they've become: the caring and patient take the support branch, the
-// proud and bold the damage one.
-const SUPPORT = new Set(['stormwall', 'tidecaller', 'silkweaver', 'songbird']);
-const BASE_OF = {};
-for (const [base, list] of Object.entries(BRANCHES)) for (const b of list) BASE_OF[b] = base;
-export function branchFor(def) {
-  const list = BRANCHES[def.path];
-  if (!list?.length) return def.path;
-  const t = def.traits;
-  const wantsSupport = t.warmth + t.patience > t.pride + t.bravery;
-  return list.find((b) => SUPPORT.has(b) === wantsSupport) ?? list[0];
-}
-export function jobAt(def, level) {
-  if (level < 5) return 'novice';
-  const base = def.path ?? BASE_OF[def.job] ?? def.job;
-  if (level < 30) return base;
-  return def.path ? branchFor(def) : def.job;
-}
+// The job an adventurer holds at a level, the way a player's job line goes: a novice until 5, then
+// their job (a rookie's is the one they're headed for, `def.path`).
+export const jobAt = (def, level) => (level < 5 ? 'novice' : def.path ?? def.job);
 // The role a job fights as in a group.
-export const roleOf = (job) =>
-  ({ stormwall: 'tank', warrior: 'tank', tidecaller: 'healer', songbird: 'healer', silkweaver: 'control', tidemage: 'support', novice: 'novice' })[job] ?? 'damage';
+export const roleOf = (job) => ({ warrior: 'tank', tidemage: 'support', novice: 'novice' })[job] ?? 'damage';
 
 // EXP to go from `level` to the next (the player's own curve).
 export const expNeed = (level) => (level >= MAX_LEVEL ? Infinity : expToNext(level));

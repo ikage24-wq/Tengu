@@ -9,7 +9,7 @@
 //   - fallen members get back up once the fight is over; if everyone falls, the room resets and
 //     the group regroups at its entrance.
 
-import { gaugeGuard, pathSchool, cloudBolt, veilDodge, veilMissed, blinded, lured } from './melee.js';
+import { pathSchool } from './melee.js';
 import { hurtProcs } from './combat.js';
 import { DUNGEONS, GROUP, ROLES, roleOf, PROVOKE, TANK_THREAT } from '../data/dungeons.js';
 import { JOBS } from '../data/jobs.js';
@@ -155,14 +155,8 @@ function recruit(world, def, role) {
   const rng = world.bots.rng;
   const [lo, hi] = def.recruit[role];
   const level = Math.floor(between(lo, hi + 1, rng));
-  // (A healer comes as a Tidecaller past level 30, the party's healer; before, while no first job
-  // heals, a sturdy Warrior fills the seat.)
-  // (The Warrior's and the Mage's paths are retired for now, 2026-12-04: healers come as Songbirds,
-  // and those two jobs as themselves.)
-  // (And the Archer's, 2026-12-05: healers past 30 now come as Mages, who have Healing Wave. And
-  // the Thief's, the same day: Thieves come as themselves.)
-  // (And since the party remake, 2026-12-06, every companion carries her whole hotbar, Healing Wave and
-  // all, so the healer is a Mage at any level: world/companions/brain.js supportKeys.)
+  // (The healer is a Mage at any level: every companion carries her whole hotbar, Healing Wave and all,
+  // world/companions/brain.js supportKeys. The tank is a Warrior.)
   const jobs = role === 'tank' ? ['warrior'] : role === 'healer' ? ['tidemage'] : level >= 30 ? pick([['warrior'], ['tidemage'], ['moonmoth'], ['moonmoth'], ['sunfeather']], rng) : [pick(['warrior', 'tidemage', 'moonmoth', 'sunfeather'], rng)];
   const bot = recruitBot(world.bots, world, { level, jobs, role, lo, hi });
   joinParty(world.bots, bot, world);
@@ -368,7 +362,6 @@ function checkClear(world) {
     callout(world, 'Room cleared!', 'The way ahead is open');
     radio(world, `clear:${world.map.id}`);
   }
-  world.juice.push({ type: 'shake', mag: 2, dur: 0.4 });
   for (const g of groupOf(world)) {
     if (g.bot && !g.bot.down && Math.random() < 0.5) groupSay(world, g.bot, last ? 'dgDone' : world.mobs.some((m) => m.def.boss) ? 'dgBoss' : 'dgClear', { boss: world.mobs.find((m) => m.def.boss)?.def.name ?? null });
   }
@@ -600,7 +593,7 @@ function clearRewards(world) {
   if (rec.bestTime == null || secs < rec.bestTime) rec.bestTime = Math.round(secs);
   rec.day = today();
   if (rec.clears === 1) world.log(`Hard mode for ${def.name} is open! Ask ${def.warden[0].toUpperCase()}${def.warden.slice(1)} at the gate.`, '#ffe36b');
-  world.juice.push({ type: 'loot', x: o.x, y: o.y - 20, color: '#ffd66b' }, { type: 'shake', mag: 2, dur: 0.3 });
+  world.juice.push({ type: 'loot', x: o.x, y: o.y - 20, color: '#ffd66b' });
   world.fx.push({ kind: 'levelup', x: o.x, y: o.y, t: 0, dur: 1.6 });
   if (levels > 0) {
     world.events.push({ type: 'levelup', level: char.level });
@@ -811,8 +804,6 @@ export function hurtMember(world, g, raw, fromX, { knock = false, pierce = false
   if (g.bot) {
     const bot = g.bot;
     // (Her dodge's i-frames don't count here, as yours don't: its dash is the way out, world/companions/sense.js.)
-    // (The Stormwall's thunderhead answers a blow on a friend near him too.)
-    if (Math.abs(body.x - world.body.x) < 400) cloudBolt(world, fromX, body.y);
     const dmg = absorb(world, body, bot.buffs, Math.round((pierce ? raw : damageTaken(raw, bot.stats.wdef)) * (bot.stats.guard ?? 1) * (1 - cutOf(bot.buffs, world.now))));
     bot.hp = Math.max(0, bot.hp - dmg);
     bot.hurt = 0.3;
@@ -832,7 +823,7 @@ export function hurtMember(world, g, raw, fromX, { knock = false, pierce = false
   if (world.god) return 0;
   const char = world.char;
   const s = world.stats;
-  let dmg = absorb(world, body, char.buffs, Math.round((pierce ? raw : damageTaken(raw, s.wdef)) * (s.guard ?? 1) * (1 - cutOf(char.buffs, world.now)) * (1 - gaugeGuard(world, fromX))));
+  let dmg = absorb(world, body, char.buffs, Math.round((pierce ? raw : damageTaken(raw, s.wdef)) * (s.guard ?? 1) * (1 - cutOf(char.buffs, world.now))));
   if (s.manaShield > 0) {
     const toMp = Math.min(char.mp, Math.floor(dmg * s.manaShield));
     char.mp -= toMp;
@@ -1072,14 +1063,6 @@ function fight(world, m, up, dt) {
   }
   m.phase += dt;
   m.aggroUntil = now + 1;
-  // (Drawn to a Moonlure: over to the lantern, gazing up, no fighting.)
-  if (lured(now, m) && m.lureX != null && !m.windup) {
-    const dx = m.lureX - m.x;
-    m.state = Math.abs(dx) > 3 ? 'walk' : 'idle';
-    if (Math.abs(dx) > 3) m.dir = Math.sign(dx);
-    m.x = Math.max(m.x1, Math.min(m.x2, m.x + Math.sign(dx) * Math.min(Math.abs(dx), speedOf(m, true) * 1.2 * dt)));
-    return;
-  }
   if (m.stagger > 0 && !m.def.boss) {
     m.stagger -= dt;
     m.x = Math.max(m.x1, Math.min(m.x2, m.x + m.knockVx * dt));
@@ -1250,9 +1233,8 @@ function swing(world, m, up) {
     world.dungeon.vfx.push({ kind: 'spit', x: m.x + m.dir * m.def.w * 0.3, y: m.y - m.def.h * 0.6, tx: g.body.x, ty: g.body.y - g.body.h / 2, t: 0, dur: travel, shot: f.shot ?? null });
     return;
   }
-  if (Math.abs(g.body.x - m.x) > reachOf(m) + 16 || Math.abs(g.body.y - m.y) > 60 || blinded(world.now, m)) {
+  if (Math.abs(g.body.x - m.x) > reachOf(m) + 16 || Math.abs(g.body.y - m.y) > 60) {
     world.numbers.push({ x: g.body.x, y: g.body.y - g.body.h - 6, text: 'MISS', color: '#d4cbe8', t: 0, small: true });
-    if (g.id === 'you') veilMissed(world, m);
     return;
   }
   // (a swing with a look of its own, def.fight.look: drawn where it lands, render/dreamfx.js; the Mirror
@@ -1263,15 +1245,11 @@ function swing(world, m, up) {
 
 function land(world, g, raw, acc, fromX, heavy = false) {
   const stats = g.bot ? g.bot.stats : world.stats;
-  // (Your Moth Veil takes some blows outright, and sends a moth back at whoever missed.)
-  if (g.id === 'you' && !heavy && veilDodge(world, null, fromX)) return;
   if (!heavy && Math.random() >= mobHitChance(acc, avoid(stats))) {
     world.numbers.push({ x: g.body.x, y: g.body.y - g.body.h - 6, text: 'MISS', color: '#d4cbe8', t: 0, small: true });
-    if (g.id === 'you') veilMissed(world, null, fromX);
     return;
   }
   hurtMember(world, g, raw, fromX, { knock: heavy });
-  if (heavy) world.juice.push({ type: 'shake', mag: 3, dur: 0.25 });
 }
 
 // ---------- Boss moves ----------
@@ -1446,9 +1424,7 @@ function tickZones(world, up, dt) {
     run.vfx.push({ kind: 'zonehit', zone: z.kind, root: z.root, x: z.x, y: z.y, w: z.w, t: 0, dur: 0.5 });
     // (Each companion here sees it land, and feels it if it caught her: world/companions/lessons.js.)
     for (const g of up) if (g.bot && z.damage && z.kind !== 'raid') landed(g.bot, world, z, inZone(world, z, g.body));
-    if (z.kind === 'floor' && !z.soft) world.juice.push({ type: 'shake', mag: 7, dur: 0.6 });
     // (Friends online step out of these in their own games.)
-    if (z.kind === 'raid') world.juice.push({ type: 'shake', mag: 4, dur: 0.4 });
     for (const g of up) if (!g.remote && inZone(world, z, g.body)) hurtMember(world, g, z.damage, z.from?.x ?? z.x, { knock: z.kind !== 'circle' && z.kind !== 'raid' && z.kind !== 'spread' && z.kind !== 'stack' });
   }
   run.zones = run.zones.filter((z) => !z.hit || z.after < (z.hold ?? 0.5));

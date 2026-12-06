@@ -185,7 +185,6 @@ export function tickGrab(world, dt) {
         m.held = true;
         m.shakeT = Math.max(m.shakeT ?? 0, 0.1);
         world.hitstop = Math.max(world.hitstop, 0.05);
-        world.juice.push({ type: 'shake', mag: 1, dur: 0.1 });
         // (Straight from the reach into the hold, easing out of it: cleared first, the hold had
         // nothing to ease from and her arm jumped. tools/jumpcheck.mjs.)
         playStep(world, { move: 'wrhold', dur: GRAB.hold + 1, carry: 0.5, strikes: [] }, 100, 'grabhold');

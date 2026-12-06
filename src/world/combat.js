@@ -26,14 +26,13 @@ import { startTblink } from './tblink.js';
 import { startHwave } from './hwave.js';
 import { thrownStars } from '../core/items.js';
 import { SKILLS, skillAt } from '../data/skills.js';
-import { pathParams } from '../data/path-skills.js';
 import { JOBS } from '../data/jobs.js';
 import { WEAPON_TYPES, physicalRange, magicRange, rollHit, accuracy, hitChance } from '../core/formulas.js';
 import { mobBox } from './mobs.js';
 import { ITEMS } from '../data/items.js';
 import { MOVE_MIN, basicMove, defaultMove } from '../render/moves.js';
 import { healMembers, buffMembers, reviveTarget, reviveMember, provoke } from './dungeon.js';
-import { hasCombo, hasPathCombo, basicCombo, skillCombo, addAim, outgoing, gaugeOf, gaugeFull, AFTER, pathSchool, schoolFor, SCHOOL_TEXT, healAround, warriorCancelOK, warriorLinkOK, isWrSkill, wrSkillBlock, wrSkillLinkOK, warriorSkill } from './melee.js';
+import { hasCombo, hasPathCombo, basicCombo, skillCombo, outgoing, AFTER, pathSchool, schoolFor, SCHOOL_TEXT, healAround, warriorCancelOK, warriorLinkOK, isWrSkill, wrSkillBlock, wrSkillLinkOK, warriorSkill } from './melee.js';
 
 // The element of the player's weapon (endgame weapons only); attack effects take it on.
 export function weaponElement(char) {
@@ -163,7 +162,6 @@ export function castBlocker(world, skillId) {
   if (s.type === 'passive') return 'passive';
   if (s.weapons && !s.weapons.includes(stats.weaponType)) return 'weapon';
   if (char.mp < skillAt(skillId, lv).mp) return 'mp';
-  if (s.fullGauge && !gaugeFull(world)) return `gauge:${gaugeOf(char) ?? 'none'}`;
   if (cooldownLeft(world, skillId) > 0) return 'cooldown';
   if (s.type === 'revive' && !reviveTarget(world, hitBox(world.body, skillAt(skillId, lv).range))) return 'noone';
   return null;
@@ -191,7 +189,6 @@ export function applyBuff(world, skillId, params) {
         m.dir = Math.sign(body.x - m.x) || m.dir;
       }
     }
-    world.juice?.push({ type: 'shake', mag: 1.5, dur: 0.2 });
   }
   if (s.party && world.dungeon) buffMembers(world, skillId, s.name, params, hitBox(body, params.range));
   world.log(`${s.name} is active.`, '#ffe36b');
@@ -234,8 +231,7 @@ export function cast(world, skillId, rng = Math.random) {
   const s = skillId ? SKILLS[skillId] : null;
   const element = weaponElement(char);
   const ranged = WEAPON_TYPES[stats.weaponType]?.ranged;
-  // (Each path plays its first job's skills its own way: data/path-skills.js.)
-  let params = s ? pathParams(skillAt(skillId, char.skills[skillId]), char.job) : ranged ? BASIC_RANGED : BASIC_MELEE;
+  let params = s ? skillAt(skillId, char.skills[skillId]) : ranged ? BASIC_RANGED : BASIC_MELEE;
   const type = s ? s.type : 'attack';
 
   char.mp -= params.mp ?? 0;
@@ -388,12 +384,9 @@ export function cast(world, skillId, rng = Math.random) {
       world.numbers.push({ x: body.x, y: body.y - body.h - 18, text: 'LINK!', color: '#ffd24f', t: 0, link: true });
       world.fx.push({ kind: 'powerup', school: s.school, x: body.x, y: body.y, t: 0, dur: 0.4 });
     }
-    // A finisher spends the path's whole gauge.
-    if (s.fullGauge) world[gaugeOf(char)] = 0;
-    if (params.aimGain) addAim(world, params.aimGain);
     // Hallowed Ground's warmth mends you and the party around you.
     if (params.mend) healAround(world, body.x, body.y, params.mend, 260);
-    skillCombo(world, skillId, { ...params, school: schoolFor(char, s.school), fullGauge: s.fullGauge }, scale);
+    skillCombo(world, skillId, { ...params, school: schoolFor(char, s.school) }, scale);
     return { ok: true };
   }
 
@@ -459,7 +452,6 @@ export function cast(world, skillId, rng = Math.random) {
   if (type === 'buff') {
     onMove(() => {
       applyBuff(world, skillId, params);
-      if (params.aimGain) addAim(world, params.aimGain);
     });
     return { ok: true };
   }
@@ -491,7 +483,6 @@ export function cast(world, skillId, rng = Math.random) {
     const box = hitBox(body, area);
     world.fx.push({ kind: fxKind, ...look, x: body.x, y: body.y, dir: body.facing, box, t: 0, dur: ultimate ? 0.9 : 0.3, element });
     if (ultimate) {
-      world.juice?.push({ type: 'shake', mag: 3, dur: 0.9, delay: 0.3 });
       world.fx.push({ kind: 'ultcue', school: s.school, x: body.x, y: body.y, t: 0, dur: 0.7 });
     }
   }

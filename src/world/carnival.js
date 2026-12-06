@@ -176,7 +176,6 @@ function leonie(world, m, up, dt) {
     m.state = 'idle';
     if (u >= 1) {
       m.dash = null;
-      if (D.kind === 'cannon') world.juice.push({ type: 'shake', mag: 4, dur: 0.3 });
     }
     return true;
   }
@@ -269,7 +268,6 @@ function marionetta(world, m, up, dt) {
     m.vulnUntil = now + 5;
     m.snapAt = now;
     callout(world, 'Her strings snapped back!', "Madame's reeling: hit her now!");
-    world.juice.push({ type: 'shake', mag: 3, dur: 0.3 });
   }
   const phase = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
   if (phase > s.phase && !m.cast) {

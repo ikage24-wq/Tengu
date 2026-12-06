@@ -150,7 +150,6 @@ const TICK = {
       for (const g of members) if (Math.abs(g.body.x - r.x) < 320 && Math.abs(g.body.y - r.y) < 30) hurt(world, g, raw * 1.4, r.x, m.def);
       world.log?.(`Nobody stood in the ring: ${def.name} bursts wide!`, '#ffb3c6');
     }
-    world.juice.push({ type: 'shake', mag: inside.length > 1 ? 4 : 7, dur: 0.5 });
     world.coopFx.push({ kind: 'split', boss: m.def.id, x: r.x, y: r.y, w: r.w, n: inside.length, t: 0, dur: 0.8 });
   },
 
@@ -318,7 +317,6 @@ export function coopHit(world, m, h) {
           s.guard = false;
           s.openUntil = world.now + def.open;
           shout(world, `${def.name} broken!`, 'Hit it hard while it\'s open');
-          world.juice.push({ type: 'shake', mag: 6, dur: 0.45 });
           world.coopFx.push({ kind: 'crack', boss: m.def.id, x: m.x, y: m.y - m.def.h / 2, w: m.def.w, h: m.def.h, t: 0, dur: 0.9 });
           world.hitstop = Math.max(world.hitstop ?? 0, 0.08);
         }

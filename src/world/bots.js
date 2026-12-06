@@ -74,33 +74,12 @@ function rollLevel(pro, rng) {
   return Math.floor(between(40, MAX_LEVEL, rng));
 }
 
-// The job path a character of this level would be on. Warriors advance to a level 30 path; the Tide
-// Mage (the new Mage, 2026-11-09) to the Maelstrom or the Tidecaller; the Moon Moth (the new Thief,
-// 2026-11-16) to the Eclipse or the Silkweaver. (The Archer line was wiped 2026-11-16.)
+// The job a character of this level would be on: a novice, then one of the four jobs. (The level 30
+// paths are gone; the one draw they took is still taken so every other player rolls just as before.)
 function jobPath(level, rng) {
   if (level < FIRST_JOB_LEVEL) return ['novice'];
   const first = pick(['warrior', 'tidemage', 'moonmoth', 'sunfeather'], rng);
-  // (The Warrior's paths are retired for now, 2026-12-04: Warriors stay Warriors. The draw is kept so
-  // every other player rolls just as before.)
-  if (first === 'warrior' && level >= 30) {
-    pick(['tempest', 'stormwall'], rng);
-    return [first];
-  }
-  // (The Mage's paths are retired for now too, 2026-12-04.)
-  if (first === 'tidemage' && level >= 30) {
-    pick(['maelstrom', 'tidecaller'], rng);
-    return [first];
-  }
-  // (And the Thief's, 2026-12-05.)
-  if (first === 'moonmoth' && level >= 30) {
-    pick(['eclipse', 'silkweaver'], rng);
-    return [first];
-  }
-  // (And the Archer's, 2026-12-05.)
-  if (first === 'sunfeather' && level >= 30) {
-    pick(['phoenix', 'songbird'], rng);
-    return [first];
-  }
+  if (level >= 30) rng();
   return [first];
 }
 

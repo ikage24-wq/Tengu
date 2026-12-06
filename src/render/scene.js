@@ -11,13 +11,11 @@ import { usingSkin } from '../data/cosmetics.js';
 import { drawSkinTag } from './cosmetics.js';
 import { awayNow } from '../world/nightmarket.js';
 import { wornGear } from '../core/character.js';
-import { drawCombatAura } from './aura.js';
-import { gaugeOf, hasGale, lungeRoom } from '../world/melee.js';
+import { lungeRoom } from '../world/melee.js';
 import { tblinkHidden } from '../world/tblink.js';
 import { wdanceSpinning } from '../world/whirldance.js';
 import { drawWhirled } from './whirl-blur.js';
-import { punchZoom } from '../world/feel.js';
-import { moveAt, MOVES, streamHover } from './moves.js';
+import { MOVES } from './moves.js';
 import { wheelShape, wheelWisps } from '../world/foxwheel.js';
 import { settings } from '../core/settings.js';
 import { NPCS } from '../data/npcs.js';
@@ -761,17 +759,8 @@ export function drawWorld(ctx, world, viewCam, time) {
   // (And a duel's camera, which pushes in on the pair: tools/zz-duel.html.)
   const zs = world.show || world.sumo || world.cine || world.duel ? (viewCam.zoom ?? 1) : 1;
   const cam = { x: snap(viewCam.x * zs) / zs, y: snap(viewCam.y * zs) / zs };
-  // A finisher's camera punch (world/feel.js `punch`): the view pushes in on her for a beat and eases
-  // back out, her place on the screen held still while it does.
-  const punch = !world.race && !world.show && !world.sumo && !world.cine && !world.duel ? punchZoom(world) : 1;
-  if (punch !== 1) {
-    const hx = b.x - cam.x;
-    const hy = b.y - b.h * 0.6 - cam.y;
-    cam.x = b.x - hx / punch;
-    cam.y = b.y - b.h * 0.6 - hy / punch;
-  }
   // (For the stage pages' frame grabs: where the view sits this frame.)
-  if (typeof window !== 'undefined') window.__sceneCam = { x: cam.x, y: cam.y, zoom: punch };
+  if (typeof window !== 'undefined') window.__sceneCam = { x: cam.x, y: cam.y, zoom: zs };
   // The shake moves the whole scene as one, its far backdrops too (2026-11-22). It used to be added
   // to the camera, which only the world's own layers follow: the stage, its props and everyone on it
   // rattled while a sky or backdrop fixed to the screen stood still behind them, and in every fight
@@ -781,7 +770,7 @@ export function drawWorld(ctx, world, viewCam, time) {
   feel.shake = [shx, shy];
   // A race's closer camera (updateCamera): the whole scene drawn larger. (Anything a race draws in
   // screen space finds the unzoomed screen in `world.race.screenT`.)
-  const zoom = (world.race || world.show || world.sumo || world.cine || world.duel) && (viewCam.zoom ?? 1) !== 1 ? viewCam.zoom : punch;
+  const zoom = (world.race || world.show || world.sumo || world.cine || world.duel) && (viewCam.zoom ?? 1) !== 1 ? viewCam.zoom : 1;
   if (world.race) world.race.screenT = ctx.getTransform();
   if (world.show) world.show.zoom = zoom;
   if (world.sumo) world.sumo.zoom = zoom;
@@ -997,7 +986,6 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   drawAfterimages(ctx, world, look, gear, cam, heroState, time);
   // The Tempest's red afterimage: a copy of him a step behind, playing the swing again a beat
   // after he does, fading as it ends.
-  if (!world.dead && hasGale(world.char)) drawEcho(ctx, world, look, gear, hx, hy, heroState);
   // The Thief's shadows, called onto them by her Z string (world/melee.js callShadow).
   // (Seen while she herself is hidden: Flash Storm's shadows are all there is of her then.)
   if (world.shadows?.length) drawShadows(ctx, world, look, gear, cam, { ...heroState, alpha: world.dead ? 0.5 : 1 });
@@ -1013,16 +1001,6 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   } else {
     feel.fellAt = undefined;
     feel.fellDust = false;
-    // A job's gauge builds up around them as the fight goes on: a Warrior's Valor, an Archer's
-    // Momentum, a Berserker's Rage, a Paladin's Faith, a Beastmaster's Bond (each 0-100).
-    const gauge = gaugeOf(world.char);
-    // In a form the aura stays at its fullest.
-    const power = gauge ? [gauge, (world[gauge] ?? 0) / 100] : null;
-    // (Floating in Endless Fox-Fire's Ascension, the aura rises with her.)
-    const ay = hy - (p.pose ? moveAt(p.pose, p.progress ?? 0, p.dur)?.lift ?? 0 : 0) - (p.flow && p.flow.float !== false ? streamHover(p.flow.heat, p.flow.t0 + (p.progress ?? 0) * (p.dur ?? 0)) : 0);
-    // A form draws the whole aura larger.
-    const auraScale = 1;
-    if (power) drawCombatAura(ctx, power[0], 'back', hx, ay, time, auraScale, power[1], b.facing);
     drawFoxWheel(ctx, world, hx, hy, time, 'back');
     // On a date: your sweetheart beside you, walking (or on a Puff Bun on a ride) (world/dates.js).
     if (world.date) drawDateBuddy(ctx, world, cam, time);
@@ -1050,7 +1028,6 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
     // A low plant she's kneeling at, in front of her hands.
     drawNodesFront(ctx, world, cam, time);
     drawFoxWheel(ctx, world, hx, hy, time, 'front');
-    if (power) drawCombatAura(ctx, power[0], 'front', hx, ay, time, auraScale, power[1], b.facing);
     // The rod and line while you fish (and the Fish / Cook hints).
     drawFishing(ctx, world, cam, time, hx, hy);
     drawPets(ctx, world, cam, time, 'front');
@@ -1359,7 +1336,6 @@ function stampCopy(ctx, x, y, alpha, img) {
 }
 
 
-
 // The two forms' looks: the glow round the hero, and the tint of the shadow (Demon Form only).
 // The Thief's shadows: copies of her in deep shadow violet, each where it was called (behind them,
 // or over them), facing its way, playing its own cut; each fades in out of its puff of smoke and
@@ -1380,16 +1356,6 @@ function drawShadows(ctx, world, look, gear, cam, state) {
   }
 }
 
-function drawEcho(ctx, world, look, gear, x, y, state) {
-  const sw = world.echoSwing;
-  if (!sw || world.now < sw.since || world.now >= sw.until) return;
-  const k = (world.now - sw.since) / sw.dur;
-  // (It stays where he swung it, a step behind; it fades in, then out, never snapping.)
-  const sx = x - state.facing * 14;
-  const alpha = Math.min(1, k * 4, (1 - k) * 3) * 0.55;
-  if (alpha <= 0.02) return;
-  drawTinted(ctx, sx, y, '#ff2e4a', 0.8, (c) => drawHero(c, look, gear, sx, y, { ...state, pose: sw.kind, progress: k, dur: sw.dur, from: null, blend: 1, job: null, alpha: state.alpha * alpha }, null));
-}
 
 function drawBuffClones(ctx, buffs, look, gear, x, y, state, time) {
   const clone = (dx, alpha, tint, k) => stampCopy(ctx, x + dx, y, state.alpha * alpha, copyImage(ctx, look, gear, { ...state, job: null }, tint, k, time, feel.anim));

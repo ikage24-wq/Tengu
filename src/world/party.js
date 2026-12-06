@@ -148,29 +148,19 @@ export function kick(bots, bot, world) {
 //   Healer    heals you from anywhere on the map, chips in with spells
 // Each also has its own reaction speed, rhythm, walking pace, and idle habits.
 
+// How far they reach when they fight, and whether from range: the Mage and the Archer from range,
+// the Thief and the Warrior up close (anyone else by their weapon).
 function weaponStyle(bot) {
   const type = bot.stats.weaponType;
-  // The Tidecaller flicks pearls and crescents of moonlit water.
-  if (bot.char.job === 'tidecaller') return { reach: 220, lift: 100, pose: pick2(['tcpearl', 'tccrescent', 'tcribbon', 'tcchain']), shot: 'tcpearl', ranged: true };
-  // The Maelstrom throws spears of the deep.
-  if (bot.char.job === 'maelstrom') return { reach: 220, lift: 100, pose: pick2(['msspear', 'msbolt', 'mscross', 'msjet']), shot: 'msspear', ranged: true };
-  // The Eclipse stabs low and rakes in close.
-  if (bot.char.job === 'eclipse') return { reach: 46, lift: 30, pose: pick2(['ecjab', 'ecslice']), shot: null, ranged: false };
-  // The Silkweaver cuts trailing thread and winds silk round her.
-  if (bot.char.job === 'silkweaver') return { reach: 50, lift: 30, pose: pick2(['svcut', 'svwrap']), shot: null, ranged: false };
-  // The Moon Moth flicks and spins in close with her two daggers.
-  if (bot.char.job === 'moonmoth') return { reach: 46, lift: 30, pose: pick2(['mmflick', 'mmhook']), shot: null, ranged: false };
-  // The Tide Mage sends her water.
-  // The Songbird shoots arrows trailing notes.
-  if (bot.char.job === 'songbird') return { reach: 210, lift: 100, pose: pick2(['sbnote', 'sbtrill', 'sbtwirl']), shot: 'sbarrow', ranged: true };
-  // The Phoenix fires burning bolts from her crossbow.
-  if (bot.char.job === 'phoenix') return { reach: 220, lift: 100, pose: pick2(['phbolt', 'phtwin', 'phkick']), shot: 'phbolt', ranged: true };
-  // The Sunfeather skips and shoots light arrows.
-  if (bot.char.job === 'sunfeather') return { reach: 210, lift: 100, pose: pick2(['sfshot', 'sfskip', 'sfdouble', 'sfhop']), shot: 'sfarrow', ranged: true };
-  if (bot.char.job === 'tidemage') return { reach: 200, lift: 100, pose: pick2(['tmwhip', 'tmroll', 'tmbubbles', 'tmgeyser']), shot: 'tmwave', ranged: true };
-  if (WEAPON_TYPES[type]?.ranged) return { reach: 190, lift: 100, pose: type === 'gauntlet' ? 'throw' : 'draw', shot: type === 'gauntlet' ? 'star' : 'arrow', ranged: true };
-  return { reach: 42, lift: 30, pose: type === 'spear' ? 'thrust' : pick2(['slash', 'slash2']), shot: null, ranged: false };
+  // (One draw, where the old per-job attack pose took one, so every other roll stays as it was.)
+  if (['tidemage', 'sunfeather', 'moonmoth'].includes(bot.char.job) || (!WEAPON_TYPES[type]?.ranged && type !== 'spear')) Math.random();
+  if (bot.char.job === 'tidemage') return { reach: 200, lift: 100, ranged: true };
+  if (bot.char.job === 'sunfeather') return { reach: 210, lift: 100, ranged: true };
+  if (bot.char.job === 'moonmoth') return { reach: 46, lift: 30, ranged: false };
+  if (WEAPON_TYPES[type]?.ranged) return { reach: 190, lift: 100, ranged: true };
+  return { reach: 42, lift: 30, ranged: false };
 }
+
 function pick2(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
@@ -178,10 +168,7 @@ function pick2(list) {
 export function makeAI(bot, rng, kind = null) {
   const st = weaponStyle(bot);
   const family = JOBS[bot.char.job].family;
-  kind ??= st.ranged ? 'sniper'
-    : bot.char.job === 'stormwall' ? (rng() < 0.8 ? 'guardian' : 'rusher')
-    : bot.char.job === 'tempest' ? 'rusher'
-    : rng() < 0.55 ? 'rusher' : 'guardian';
+  kind ??= st.ranged ? 'sniper' : rng() < 0.55 ? 'rusher' : 'guardian';
   const base = {
     rusher: { keep: 0.6, react: [0.12, 0.25] },
     guardian: { keep: 0.7, react: [0.15, 0.3] },
