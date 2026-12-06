@@ -29,7 +29,7 @@ import { drawBubble } from '../ui/chat.js';
 import { text, box } from '../ui/kit.js';
 import { NPCS } from '../data/npcs.js';
 import { groundAt, standAt } from '../world/physics.js';
-import { hopLift } from '../world/botsoul.js';
+import { hopLift } from '../world/townmoves.js';
 import { LANDMARKS } from './landmarks.js';
 import { starchimeTowerArt, chimeArt, moonCrystalArt, TOWER, TOWER_CHIMES, greatForgeArt, FORGE, fishStallArt, thatchCottageArt, gateArchArt, windmillTowerArt, windmillSailArt, WINDMILL, cottageArt, bungalowArt, townhouseArt, innArt, workshedArt, warehouseArt, adobeArcadeArt, mushHomeArt, plazaTreeArt, noticeboardArt, canalHouseArt, pierArt, adobeHouseArt, arenaArt, treeHomeArt, moonTreeArt, MOON_LANTERNS, stoveArt, stoveLidArt, stoveFlameArt } from './townhouses.js';
 import { puff } from './fxkit.js';
@@ -2349,39 +2349,6 @@ function shadow(ctx, x, y, slope = 0) {
 const AHEAD = 320;
 const groundSlope = (map, wx) => (standAt(map, wx + 6) - standAt(map, wx - 6)) / 12;
 
-// The wandering merchant's shop: a picnic rug with a few wares, and their shop's name on a board above them.
-function shopBooth(ctx, x, gy, bot, time, hovered) {
-  const rugW = 46;
-  ctx.fillStyle = '#ffd6ea';
-  ctx.beginPath();
-  ctx.ellipse(x, gy - 1, rugW / 2, 4, 0, 0, TAU);
-  ctx.fill();
-  ctx.strokeStyle = '#ff9ec0';
-  ctx.lineWidth = 1;
-  ctx.setLineDash([2, 2]);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  bot.shop.items.slice(0, 3).forEach((it, i) => {
-    const ix = x + (i === 0 ? -16 : i === 1 ? 14 : 20);
-    ctx.fillStyle = ITEM_COLORS(it.id);
-    ctx.beginPath();
-    ctx.arc(ix, gy - 4, 3, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(ix - 1.2, gy - 5.6, 1, 1);
-  });
-  // The board, bobbing a touch.
-  ctx.font = '800 7px Nunito, "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
-  const w = Math.max(48, ctx.measureText(bot.shop.title).width + 14);
-  const by = gy - 74 + Math.sin(time * 2 + bot.x * 0.01) * 1;
-  box(ctx, x - w / 2, by, w, 14, { fill: hovered ? '#fff6c9' : '#ffffff', edge: '#ff9ec0', r: 5, width: 1.5 });
-  box(ctx, x - w / 2 + 2, by + 2, 10, 10, { fill: '#ff9ec0', edge: null, r: 3 });
-  text(ctx, '$', x - w / 2 + 7, by + 10, { size: 7, bold: true, align: 'center', color: '#ffffff' });
-  text(ctx, bot.shop.title, x + 5, by + 10, { size: 7, bold: true, align: 'center', color: '#a8467a' });
-}
-
-const ITEM_COLORS = (id) => ITEMS[id]?.color ?? '#ffffff';
-
 export function drawTownsfolk(ctx, map, cam, width, time, bots = [], hoverId = null, player = null) {
   if (!map.isTown || !settings.showCrowd) return;
   drawTownLife(ctx, map, cam, width, time, player);
@@ -2411,7 +2378,6 @@ export function drawTownsfolk(ctx, map, cam, width, time, bots = [], hoverId = n
       prepareHeroes(() => drawBot(ctx, bot, x, gy, time, false, [], groundSlope(map, bot.x), true, []));
       continue;
     }
-    if (bot.shop) shopBooth(ctx, x, gy, bot, time, hoverId === bot.id);
     // Name tags further than a few steps away fade back, so a busy street stays readable.
     const far = player && Math.abs(bot.x - player.x) > 150;
     drawBot(ctx, bot, x, gy, time, hoverId === bot.id, said, groundSlope(map, bot.x), far, tags);
@@ -2423,7 +2389,7 @@ export function drawTownsfolk(ctx, map, cam, width, time, bots = [], hoverId = n
 // pros, green with a heart for party members, a title in gold and the guild underneath).
 const afkAt = new WeakMap();
 
-function drawBot(ctx, bot, x, y, time, hovered, said, slope = 0, far = false, tags = null) {
+function drawBot(ctx, bot, x, y, time, hovered, said, slope = 0, far = false, tags = null, fighter = null) {
   const fade = bot.state === 'logout' ? Math.max(0, bot.timer / 0.6) : 1 - bot.appear;
   if (bot.appear > 0 || bot.state === 'logout') {
     for (let i = 0; i < 8; i++) {
@@ -2443,7 +2409,7 @@ function drawBot(ctx, bot, x, y, time, hovered, said, slope = 0, far = false, ta
   let pose = waving ? 'cheer' : strolling || bot.moving ? 'walk' : 'idle';
   let progress = waving ? (1.6 - bot.timer) / 1.6 : 0;
   let dur = 0.5;
-  // A hop for the fun of it (up over the street and down: world/botsoul.js).
+  // A hop for the fun of it (up over the street and down: world/townmoves.js).
   const hop = !body ? hopLift(bot) : 0;
   if (hop > 0) {
     pose = 'jump';
@@ -2478,8 +2444,7 @@ function drawBot(ctx, bot, x, y, time, hovered, said, slope = 0, far = false, ta
     progress = life.progress;
   }
   const own = bot.char.appearance;
-  // (Their mood shows on their face now and then: world/botsoul.js.)
-  const look = bot.bubble ? { ...own, face: /:D|!!|xD|<3/.test(bot.bubble.text) ? 'excited' : /uwu|:3|owo/.test(bot.bubble.text) ? 'cat' : 'grin' } : bot.moodFace && !bot.afk ? { ...own, face: bot.moodFace.face } : own;
+  const look = bot.bubble ? { ...own, face: /:D|!!|xD|<3/.test(bot.bubble.text) ? 'excited' : /uwu|:3|owo/.test(bot.bubble.text) ? 'cat' : 'grin' } : own;
   const gear = wornGear(bot.char);
   const seed = seedOf(bot.id);
   // (mid-step they face the way they're going; they turn once the step is done)
@@ -2507,7 +2472,8 @@ function drawBot(ctx, bot, x, y, time, hovered, said, slope = 0, far = false, ta
       if (body.onGround && bot.rideAir) bot.rideLand = time;
       bot.rideAir = !body.onGround;
       drawMount(ctx, bot, bot.riding, x, y, time, { facing, speed: Math.abs(body.vx) / top, air: !body.onGround, vy: body.vy, landAt: bot.rideLand ?? -9 }, { look });
-    } else drawHero(ctx, look, gear, x, y, state, anim);
+    } else if (fighter && bot.twin && body && !life) fighter(ctx, bot, look, gear, x, y, state, anim);
+    else drawHero(ctx, look, gear, x, y, state, anim);
     // Their line out on the water, to the float (where it is from where they're drawn).
     if (life && bot.life.kind === 'fish') {
       const s = bot.life.spot;
@@ -2540,7 +2506,7 @@ function drawBot(ctx, bot, x, y, time, hovered, said, slope = 0, far = false, ta
   }
   if (ty == null && !hovered) {
     ctx.restore();
-    if (bot.bubble) said.push([x, y - (bot.shop ? 80 : 62), bot.bubble, skin]);
+    if (bot.bubble) said.push([x, y - 62, bot.bubble, skin]);
     return;
   }
   ty ??= y;
@@ -2577,11 +2543,13 @@ function drawBot(ctx, bot, x, y, time, hovered, said, slope = 0, far = false, ta
     if (bot.guild) text(ctx, `<${bot.guild}>`, x, ty + TL.h + (bot.title ? 18 : 10), { size: 6, bold: true, align: 'center', color: '#c9f2ff', outline: 'rgba(40,36,60,0.7)' });
   }
   ctx.restore();
-  if (bot.bubble) said.push([x, y - (bot.shop ? 80 : 62), bot.bubble, skin]);
+  if (bot.bubble) said.push([x, y - 62, bot.bubble, skin]);
 }
 
 // Your party, on any map, wherever they are.
-export function drawParty(ctx, members, cam, width, time, hoverId = null) {
+// `fighter`: how a companion with a fighter of her own is drawn (render/scene.js drawFighter: as you
+// are, from her own moves), given (ctx, bot, look, gear, x, y, state, anim).
+export function drawParty(ctx, members, cam, width, time, hoverId = null, fighter = null) {
   const said = [];
   const tags = [];
   for (const bot of members) {
@@ -2589,10 +2557,10 @@ export function drawParty(ctx, members, cam, width, time, hoverId = null) {
     const x = snap(bot.body.x - cam.x);
     if (x < -60 - AHEAD || x > width + 60 + AHEAD) continue;
     if (x < -60 || x > width + 60) {
-      prepareHeroes(() => drawBot(ctx, bot, x, snap(bot.body.y - cam.y), time, false, [], 0, true, []));
+      prepareHeroes(() => drawBot(ctx, bot, x, snap(bot.body.y - cam.y), time, false, [], 0, true, [], fighter));
       continue;
     }
-    drawBot(ctx, bot, x, snap(bot.body.y - cam.y), time, hoverId === bot.id, said, 0, false, tags);
+    drawBot(ctx, bot, x, snap(bot.body.y - cam.y), time, hoverId === bot.id, said, 0, false, tags, fighter);
   }
   if (settings.chatBubbles) for (const [x, y, b, skin] of said) drawBubble(ctx, x, y, b.text, Math.min(1, b.t * 2), null, skin ?? null);
 }

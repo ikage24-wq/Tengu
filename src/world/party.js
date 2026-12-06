@@ -5,28 +5,28 @@
 // and drop loot for you). They chat and level up alongside you, until you leave the party (or
 // they log off).
 
-import { botRide } from './botride.js';
+import { rideKeys } from './botride.js';
 import { createBody, stepBody, groundAt, knockBack } from './physics.js';
 import { computeStats } from '../core/stats.js';
 import { gainExp, autoAssignAp } from '../core/character.js';
-import { physicalRange, magicRange, accuracy, hitChance, rollHit, mobHitChance, avoid, damageTaken } from '../core/formulas.js';
+import { mobHitChance, avoid, damageTaken } from '../core/formulas.js';
 import { mobBox, MOB_ATTACK_GAP } from './mobs.js';
-import { JOBS, jobChain } from '../data/jobs.js';
-import { ITEMS } from '../data/items.js';
+import { JOBS } from '../data/jobs.js';
 import { WEAPON_TYPES } from '../core/formulas.js';
-import { speak, contextOf } from './chatter.js';
 import { botChat, sayOver } from './chatlog.js';
 import { navOf, findPath, followPath, surfaceBelow, surfaceOf } from './nav.js';
-import { roleThink, healerTurn, jumpNow, gazeNow } from './dungeon.js';
-import { COMBOS, PATH_COMBOS, PATH_VARIANTS, AFTER, planCombo, pathOf, botProcs } from './melee.js';
-import { pickTargets } from './combat.js';
-import { SKILLS } from '../data/skills.js';
-import { pathParams } from '../data/path-skills.js';
+import { roleThink, jumpNow, dangerFor, cutOf, goalAt } from './dungeon.js';
 import { inZone } from './story.js';
 import { helpGoal, tickHelpers, tickBotBuffs } from './coop-life.js';
-import { packAt, chooseSkill, commandFor, beginStep, airborne, evade, focusOf, catchable, standBy, drink, tickCallouts, callFinisher, callout, holdFire } from './botfight.js';
+import { evade, focusOf, catchable, standBy, drink, tickCallouts, callout, holdFire } from './botfight.js';
 import { coopAfterThink } from './coop.js';
-import { crewGoal } from './botsoul.js';
+import { stepTwin, twinBusy, untouchable } from './companions/twin.js';
+import { dodgeKeys, intoDanger, bracing } from './companions/sense.js';
+import { fightKeys, walkKeys, letGo, supportKeys, queuedKeys } from './companions/brain.js';
+import { landed, tickLessons } from './companions/lessons.js';
+import { stanceFor, regrouping, closeIn } from './orders.js';
+import { byYou, tickWithYou, tickCheer } from './companions/life.js';
+import { ADVENTURER_BY_ID } from '../data/adventurers.js';
 
 export const PARTY_MAX = 5; // members besides you
 export const LEVEL_GAP = 5; // they can be at most this many levels above you
@@ -43,26 +43,6 @@ export function partyMembers(bots) {
 // `voiced`: an adventurer's own line (world/chatlog.js lets nothing else through for them).
 function say(world, bot, text, important = false, voiced = false) {
   if (text) sayOver(world, bot, text, { important, voiced });
-}
-
-// Asks to come hunt (a friend, a pal, a group on the map) share one pace: at most one every few
-// minutes, and longer after you turn one down, so they stay a moment rather than a stream.
-const ASK_GAP = 300;
-const ASK_GAP_DECLINED = 600;
-
-export function mayAskAlong(bots, world) {
-  return !bots.huntAsk && world.now >= (bots.askAgainAt ?? 0);
-}
-
-// An ask just went out (`bot` asked you along for the next minute).
-export function askAlong(bots, world, bot) {
-  bots.huntAsk = { bot, until: world.now + 60 };
-  bots.askAgainAt = world.now + ASK_GAP;
-}
-
-// You said no (or let it lapse): the next ask waits longer.
-export function askDeclined(bots, world) {
-  bots.askAgainAt = Math.max(bots.askAgainAt ?? 0, world.now + ASK_GAP_DECLINED);
 }
 
 // Why a player can't be invited right now, or null.
@@ -108,7 +88,6 @@ function answer(bots, bot, world) {
     return;
   }
   joinParty(bots, bot, world);
-  say(world, bot, speak(bots.memory, 'joined', ctx, bot.style, rng), true);
   world.log(`${bot.name} joined your party!`, '#bff0dc');
 }
 
@@ -137,7 +116,7 @@ export function dismiss(bots, bot, world, { quiet = false } = {}) {
   if (bot.adv) bots.advLeft?.(bot);
   bot.body = null;
   bot.attack = null;
-  if (!quiet) say(world, bot, bot.adv ? bots.advLine?.(bot, { aloud: false }) : speak(bots.memory, 'leaving', { player: world.char.name }, bot.style, bots.rng), false, Boolean(bot.adv));
+  if (!quiet) say(world, bot, bot.adv ? bots.advLine?.(bot, { aloud: false }) : null, false, Boolean(bot.adv));
   if (world.map.isTown && bot.map === world.map.id) {
     bot.state = 'idle';
     bot.timer = between(2, 5, bots.rng);
@@ -168,13 +147,6 @@ export function kick(bots, bot, world) {
 //   Sniper    fights from range, shooting up and down ledges
 //   Healer    heals you from anywhere on the map, chips in with spells
 // Each also has its own reaction speed, rhythm, walking pace, and idle habits.
-
-export const PLAYSTYLES = {
-  rusher: { label: 'Rusher', color: '#ff7a6b' },
-  guardian: { label: 'Guardian', color: '#5aa8ff' },
-  sniper: { label: 'Sniper', color: '#3fc48a' },
-  healer: { label: 'Healer', color: '#f0b53a' },
-};
 
 function weaponStyle(bot) {
   const type = bot.stats.weaponType;
@@ -211,18 +183,17 @@ export function makeAI(bot, rng, kind = null) {
     : bot.char.job === 'tempest' ? 'rusher'
     : rng() < 0.55 ? 'rusher' : 'guardian';
   const base = {
-    rusher: { keep: 0.6, react: [0.12, 0.25], rhythm: [0.6, 0.95], special: 0.22, habits: ['roar', 'cheer'] },
-    guardian: { keep: 0.7, react: [0.15, 0.3], rhythm: [0.9, 1.3], special: 0.12, habits: ['guard', 'roar'] },
-    sniper: { keep: 0.85, react: [0.18, 0.35], rhythm: [0.95, 1.35], special: 0.15, habits: ['aimshot', 'cheer'] },
-    healer: { keep: 0.9, react: [0.2, 0.4], rhythm: [1.2, 1.8], special: 0.1, habits: ['pray', 'cheer'] },
+    rusher: { keep: 0.6, react: [0.12, 0.25] },
+    guardian: { keep: 0.7, react: [0.15, 0.3] },
+    sniper: { keep: 0.85, react: [0.18, 0.35] },
+    healer: { keep: 0.9, react: [0.2, 0.4] },
   }[kind];
   return {
     kind, ...base, weapon: st,
     // Their own spot beside you: which side, and how far.
     side: rng() < 0.5 ? -1 : 1,
     spot: between(24, 60, rng),
-    // Small personal quirks so two of a kind still move differently.
-    speed: between(0.92, 1.08, rng),
+    // (how long she'll put up with being stuck below you before catching up)
     patience: between(0.8, 1.3, rng),
   };
 }
@@ -258,6 +229,10 @@ function giveUpOutOfReach(bot, world, m, canHit, dt, giveUp) {
 // map. They stick with it until it's dead (or turns out to be out of reach), so they don't flip
 // between two. Guardians lean toward monsters near you, rushers toward packs.
 const helping = (bot, world) => Boolean(bot.helping && world.now < bot.helping);
+const braveOf = (bot) => ADVENTURER_BY_ID[bot.adv]?.traits.bravery ?? 0.5;
+// How far from you a companion's hunting goes: round you, on your floor or the ones by it.
+const LEASH = { x: 380, y: 200 };
+const leashed = (world, m) => Math.abs(m.x - world.body.x) < LEASH.x && Math.abs(m.y - world.body.y) < LEASH.y;
 
 function huntTarget(bot, world, members) {
   const br = bot.brain;
@@ -273,7 +248,11 @@ function huntTarget(bot, world, members) {
     const up = catchable(bot, world);
     if (up) return up;
     const f = focusOf(world);
-    if (f && !skip(f) && Math.abs(f.x - body.x) < 520 && Math.abs(f.y - body.y) < 200) return f;
+    // (Your monster, unless it's All out! (each on her own, a boss excepted) or she's a bold one and it
+    // already has two of you on it: she picks her own. A Focus! ping holds them all, world/grouping.js.)
+    const on = f ? members.filter((o) => o !== bot && o.brain?.target === f).length : 0;
+    const own = f && !f.def.boss && !bot.pingFocus && (stanceFor(bot, world) === 'allout' || (on >= 2 && braveOf(bot) > 0.65));
+    if (f && !own && !skip(f) && Math.abs(f.x - body.x) < 520 && Math.abs(f.y - body.y) < 200) return f;
   }
   if (cur && cur.hp > 0 && world.mobs.includes(cur) && !skip(cur) && !(helping(bot, world) && !br.rescuing)) return cur;
   br.rescuing = helping(bot, world);
@@ -284,6 +263,8 @@ function huntTarget(bot, world, members) {
   const rescue = helping(bot, world) || (bot.party && !world.dungeon && world.char.hp < world.stats.maxHp * 0.3);
   for (const m of world.mobs) {
     if (m.hp <= 0 || skip(m)) continue;
+    // (Your companions hunt round you, not off across the map: life with you, 2026-12-06.)
+    if (bot.party && !world.dungeon && !m.def.boss && !leashed(world, m)) continue;
     // Players out hunting on their own (not in your party) leave the monsters by you alone, so
     // nobody steals your kills; a queen back for a rematch draws them all in.
     if (!bot.party && !rescue && !m.def.boss && Math.abs(m.x - you.x) < 170 && Math.abs(m.y - you.y) < 90) continue;
@@ -321,13 +302,6 @@ function hunt(bot, world, members, rng) {
       return;
     }
   }
-  // (Out with a group of their own, they keep near its leader: world/botsoul.js.)
-  const stay = bot.hunter && !helping(bot, world) ? crewGoal(bot, world, rng) : null;
-  if (stay) {
-    br.target = null;
-    br.goal = stay;
-    return;
-  }
   const target = huntTarget(bot, world, members);
   br.target = target;
   // Come to help with nothing to fight by you: they run over to you.
@@ -357,7 +331,10 @@ function hunt(bot, world, members, rng) {
     }
     const s = surfaceBelow(nav, target.x, target.y);
     const surf = nav.surfaces[s];
-    const off = Math.max(near + 8, st.reach * ai.keep);
+    // (How far back a ranged one stands: a brave one closer in; All out! close, Stay back! far.)
+    const stance = stanceFor(bot, world);
+    const keep = Math.min(0.95, ai.keep * (stance === 'allout' ? 0.7 : stance === 'back' ? 1.15 : st.ranged ? 1.15 - braveOf(bot) * 0.3 : 1));
+    const off = Math.max(near + 8, st.reach * keep);
     // Their side of it, unless that runs off the ledge.
     let x = target.x + br.fightSide * off;
     if (x < surf.x1 + 8 || x > surf.x2 - 8) {
@@ -373,6 +350,12 @@ function hunt(bot, world, members, rng) {
   br.fightOn = null;
   // Just finished one off: a moment to look around for the next.
   if (world.now - (br.fought ?? -9) < 0.9) return;
+  // Your companion, with nothing to fight round you: she comes along with you (world/companions/life.js
+  // has what she does by you when you stop).
+  if (bot.party) {
+    br.goal = byYou(bot, world);
+    return;
+  }
   if (br.goal?.mode === 'wander' && world.now < br.wanderUntil) return;
   wander(bot, world, nav, rng);
 }
@@ -380,12 +363,6 @@ function hunt(bot, world, members, rng) {
 // Off to a random spot on a random ledge, for a while.
 function wander(bot, world, nav, rng) {
   const br = bot.brain;
-  const near = bot.hunter ? crewGoal(bot, world, rng, { wander: true }) : null;
-  if (near) {
-    br.goal = near;
-    br.wanderUntil = world.now + between(3, 6, rng);
-    return;
-  }
   const s = Math.floor(rng() * nav.surfaces.length);
   const surf = nav.surfaces[s];
   const x = between(Math.max(24, surf.x1 + 12), Math.min(world.map.width - 24, surf.x2 - 12), rng);
@@ -447,8 +424,36 @@ function think(bot, world, members, rng) {
     bot.brain.goal = bot.reviveGoal;
     return;
   }
-  if (world.dungeon) return roleThink(bot, world, rng);
-  if (!world.map.isTown) return hunt(bot, world, members, rng);
+  // Orders (world/orders.js): Regroup! brings her back to you before anything else.
+  // (Back with you, she stays by you for the rest of it, fighting only what comes at you.)
+  if (regrouping(bot, world)) {
+    const you = world.body;
+    if (Math.abs(bot.body.x - you.x) < 80 && Math.abs(bot.body.y - you.y) < 40) bot.regroup.back = true;
+    if (!bot.regroup.back) {
+      bot.brain.target = null;
+      bot.brain.goal = goalAt(world, you.x - (you.facing || 1) * (44 + bot.slot * 24), you.y, 'follow');
+      return;
+    }
+  }
+  if (world.dungeon) roleThink(bot, world, rng);
+  else if (!world.map.isTown) hunt(bot, world, members, rng);
+  else return townThink(bot, world, rng);
+  // Stay back: only what's at you or at her (a dungeon's tank still holds the monsters); otherwise by
+  // your side, on the side away from the fight.
+  if ((stanceFor(bot, world) === 'back' || regrouping(bot, world)) && !bot.down && !(world.dungeon && world.dungeon.roles?.[bot.id] === 'tank')) {
+    const br = bot.brain;
+    if (br.target && !closeIn(world, bot, br.target)) br.target = null;
+    if (!br.target && !br.task) {
+      const you = world.body;
+      const fight = world.mobs.find((m) => m.hp > 0 && Math.abs(m.x - you.x) < 400 && Math.abs(m.y - you.y) < 120);
+      const away = fight ? Math.sign(you.x - fight.x) || 1 : -(you.facing || 1);
+      br.goal = goalAt(world, you.x + away * (34 + bot.slot * 20), you.y, 'fight');
+    }
+  }
+}
+
+// In town: hanging around near you.
+function townThink(bot, world, rng) {
   const ai = bot.ai;
   const br = bot.brain;
   const b = world.body;
@@ -537,205 +542,6 @@ function steerTo(bot, world, members, level = false) {
   return intent;
 }
 
-// ---------- Fighting the way you do ----------
-// Members (and other players hunting here) fight with their job's own basic combo: the pool of
-// swings or shots at each step (world/melee.js PATH_VARIANTS), a fresh string each time, its steps
-// chained back to back with the same beats as yours and every blow landing on its frame. Between
-// strings they now and then throw one of their job's attack skills, and the hits they land fill
-// their gauge until they can let loose their job's big finisher, which spends it all.
-
-const GAUGE_FULL = 100;
-const GAUGE_PER_HIT = 3;
-// A string left alone this long starts over from its opener.
-const COMBO_RESET = 1.2;
-// Parts of a skill a bot can't play (buffs, heals, lasting spells): a skill with any is left out.
-const EXOTIC = ['grant', 'lantern', 'song', 'revive', 'concert', 'well', 'align', 'grand', 'heal', 'sky', 'provoke', 'rain'];
-const plain = (s) => !EXOTIC.some((k) => s[k] != null);
-const CUT_TINT = { holy: ['#ffe9a0', '#ffd24f'], rage: ['#c0102e', '#ff4a1f'] };
-
-function poolOf(bot) {
-  const path = pathOf({ char: bot.char, stats: bot.stats });
-  if (PATH_VARIANTS[path]) return PATH_VARIANTS[path];
-  // (A job with its own string and no variants plays its own string, as you do: the remade Mage's
-  // Spell Volley and the Archer's quick shots, 2026-12-05; before, they swung the weapon's plain
-  // string, a staff's thrusts from spell range, and never reached.)
-  if (PATH_COMBOS[path]) return PATH_COMBOS[path].map((s) => [s]);
-  return (COMBOS[bot.stats.weaponType] ?? COMBOS.none).map((s) => [s]);
-}
-
-// Their job's attack skills at a level that fits theirs: [{ id, steps, full, tune }].
-export function botSkills(char) {
-  const chain = jobChain(char.job);
-  const out = [];
-  for (const s of Object.values(SKILLS)) {
-    if (!chain.includes(s.job)) continue;
-    const lv = Math.max(1, Math.min(s.maxLevel, Math.round(s.maxLevel * Math.min(1, (char.level - 8) / 40))));
-    if (s.type !== 'attack') continue;
-    // (Each path plays a skill its own way: a Paladin's Shield Rush for the Shoulder Charge.)
-    const at = s.at(lv, s.maxLevel);
-    // (A bot plays a taunt or a party shield as its blows alone: the Stormwall's skills all taunt.)
-    const combo = pathParams(at, char.job).combo?.map((st) => ({ ...st, strikes: st.strikes.map(({ provoke, grant, ...k }) => k) }));
-    if (!combo || !combo.every((st) => st.strikes.every(plain))) continue;
-    if (!combo.some((st) => st.strikes.some((k) => k.pct > 0 && (k.reach > 0 || k.shot)))) continue;
-    out.push({ id: s.id, steps: combo, full: Boolean(s.fullGauge), tune: s.dmg ?? 1, rank: chain.indexOf(s.job), charge: Boolean(s.movement) });
-  }
-  // Their finisher is their own path's (a Paladin's Grand Verdict, not the Warrior's Titan Breaker).
-  const top = Math.max(-1, ...out.filter((s) => s.full).map((s) => s.rank));
-  return out.filter((s) => !s.full || s.rank === top);
-}
-
-// The next move of the fight: a step of the string they're on, or a skill (or their finisher)
-// between strings.
-function nextMove(bot, world, m, rng) {
-  const f = bot.fight;
-  if (f.queue.length) return f.queue.shift();
-  if (f.step === 0) {
-    // (A blessing only when someone needs one.) Otherwise the skill that fits: world/botfight.js.
-    const heals = f.skills.filter((s) => s.heal && !s.full);
-    const hurt = bot.hp != null && bot.hp < bot.stats.maxHp * 0.6;
-    const sk = hurt && heals.length && rng() < 0.6 ? heals[Math.floor(rng() * heals.length)] : chooseSkill(bot, world, m, f.gauge >= GAUGE_FULL, rng);
-    if (sk) {
-      if (sk.full) {
-        f.gauge = 0;
-        callFinisher(bot, world, sk, m);
-      }
-      const steps = sk.steps.map((st, i) => ({ ...st, kind: sk.full ? 'finisher' : st.dur >= 1 ? 'heavy' : 'skill', tune: sk.tune, last: i === sk.steps.length - 1 }));
-      f.queue = steps.slice(1);
-      return steps[0];
-    }
-    // A command move: the launcher and an air combo, a catch, a dash out of a run.
-    const cmd = commandFor(bot, world, m, rng);
-    if (cmd) {
-      f.queue = cmd.slice(1);
-      if (cmd[0].hop && cmd[0].dur < 0.2) callout(world, bot, 'catch');
-      return cmd[0];
-    }
-    // (A weapon's plain combo has no choices to vary.)
-    f.plan = f.pool.some((v) => v.length > 1) ? planCombo(f.pool, f.last, rng) : f.pool.map(() => 0);
-    f.last = f.plan;
-  }
-  const step = f.pool[f.step][f.plan[f.step]];
-  f.step = (f.step + 1) % f.pool.length;
-  return { ...step, kind: step.finisher ? 'basicFinisher' : 'chain', last: Boolean(step.finisher) };
-}
-
-// Fights `m` while it's in reach: one move after another, as fast as the moves themselves allow.
-function fight(bot, m, world, intent, rng) {
-  const body = bot.body;
-  const f = (bot.fight ??= { pool: poolOf(bot), skills: botSkills(bot.char), plan: null, last: null, step: 0, queue: [], readyAt: 0, gauge: 0, lastAt: -9 });
-  if (world.now - f.lastAt > COMBO_RESET) {
-    f.step = 0;
-    f.queue = [];
-  }
-  const toward = m.x < body.x ? -1 : 1;
-  // (a gaze about to land: back turned on it, no attacking till it has: Warden Nightquill's Who Goes There?)
-  const gz = world.dungeon ? gazeNow(world) : null;
-  if (gz != null) {
-    if (!intent.left && !intent.right) body.facing = gz < body.x ? 1 : -1;
-    return;
-  }
-  if (!intent.left && !intent.right) body.facing = toward;
-  if (world.now < f.readyAt || body.facing !== toward) return;
-  // Air steps whose moment has passed (they came down, or never got up) are dropped.
-  if (f.queue[0]?.air && body.onGround && !bot.hop) f.queue = f.queue.filter((s) => !s.air);
-  const step = nextMove(bot, world, m, rng);
-  if (step.air && body.onGround && !bot.hop) return;
-  beginStep(bot, world, step);
-  if (f.boost && step.kind === 'finisher') {
-    step.tune = (step.tune ?? 1) * f.boost;
-    f.boost = null;
-  }
-  // A basic swing or shot sets off their job's procs, as yours do.
-  const basic = step.kind === 'chain' || step.kind === 'basicFinisher';
-  const lead = basic ? step.strikes.find((k) => k.pct > 0) : null;
-  const procs = lead ? botProcs(bot.char, bot.stats.weaponType, lead, step.kind === 'basicFinisher', packAt(world, m), rng) : null;
-  if (procs?.shot && procs.shot !== lead) {
-    const shot = procs.shot.blast ? { ...procs.shot, pierce: true, targets: Math.max(3, procs.shot.targets ?? 1) } : procs.shot;
-    step.strikes = step.strikes.map((k) => (k === lead ? shot : k));
-  }
-  play(bot, step, m, world, rng);
-  if (procs?.strikes?.length) play(bot, { dur: step.dur, strikes: procs.strikes.map((k) => ({ ...k, at: lead.at ?? 0.4, delay: k.due })) }, m, world, rng);
-  if (procs?.step && !f.queue.length) f.queue.unshift({ ...procs.step, kind: 'skill', last: true });
-  // Stepping in (or hopping back) carries them along until the first blow, like you.
-  const first = (step.carry ?? step.strikes[0]?.at ?? 0.4) * step.dur;
-  if (step.step) bot.lunge = { v: (body.facing * step.step) / Math.max(0.05, first), until: world.now + first };
-  // The beat after it: a chained step flows on; a finisher, a skill, or the end of a string
-  // takes a breath (longer for a calmer player).
-  const breath = step.last ? between(bot.ai.rhythm[0], bot.ai.rhythm[1], rng) * 0.2 : 0;
-  f.readyAt = world.now + step.dur + (AFTER[step.kind] ?? AFTER.chain) + breath;
-  f.lastAt = f.readyAt;
-  bot.attack = { pose: step.move, t: 0, dur: step.dur, fighting: true };
-}
-
-// Plays one step: each of its blows lands on its own frame, on what it reaches.
-function play(bot, step, m, world, rng) {
-  const body = bot.body;
-  const dir = body.facing;
-  const path = pathOf({ char: bot.char, stats: bot.stats });
-  const school = path === 'warrior' ? 'thunder' : path === 'tempest' ? 'redstorm' : path === 'stormwall' ? 'indigo' : null;
-  const reachable = (look, box, n) => pickTargets(world.mobs.filter((mob) => fair(bot, world, mob)), look, box, n);
-  for (const s of step.strikes) {
-    const lag = s.at * step.dur + (s.delay ?? 0);
-    const sdir = s.turn ? -dir : dir;
-    const look = { ...body, facing: sdir };
-    if (s.burst && !s.spot) world.fx.push({ kind: s.burst, x: body.x + sdir * (s.reach || 60) * (s.burstAt ?? (s.around ? 0.3 : 0.45)), y: body.y, r: s.reach || 60, dir: sdir, t: -lag, dur: (s.burstDur ?? 0.7) + lag, seed: rng() });
-    if (!(s.pct > 0)) continue;
-    const pct = s.pct * (step.tune ?? 1);
-    const range = s.magic ? magicRange(bot.stats, pct * 1.3) : physicalRange(bot.stats, bot.stats.weaponType, pct);
-    const hit = (mob, at, i) => land(bot, world, mob, at, range, { stack: i, knock: s.knock, launch: s.launch, big: s.big, bleed: s.bleed, burn: s.burn, stun: s.stun, via: s.shot ? 'shot' : s.magic ? 'spell' : 'blade' }, rng);
-    // A spell called down on a spot (the Mage's Flame Geyser, her bolt from the air: melee.js
-    // spotSpell): under the nearest one in reach, catching all close round it.
-    if (s.spot) {
-      const mark = reachable(look, { w: s.range ?? 280, h: s.h ?? 120, dy: (s.dy ?? 0) + (s.drop ?? 0) }, 1)[0] ?? m;
-      const y = mark.def.fly ? body.y : mark.y;
-      world.fx.push({ kind: s.spot, x: mark.x, y, ox: body.x + sdir * 16, oy: body.y - 30, dir: sdir, r: s.r, tall: s.tall, t: -lag, dur: s.spot === 'mggeyser' ? 1.6 : 1.3, seed: rng() });
-      reachable({ x: mark.x, y, h: 0, facing: sdir }, { w: (s.r ?? 40) * 2, h: s.tall ?? 120, dy: -(s.tall ?? 120) / 2, around: true }, s.targets ?? 3).forEach((mob, i) => hit(mob, lag + (s.wait ?? 0) + i * 0.03, i));
-      continue;
-    }
-    if (s.shot) {
-      // Shots leave on the release frame and hit when they get there; a fan spreads over a few.
-      const from = { x: body.x + sdir * 10, y: body.y - 16 + (s.oy ?? 0) };
-      const n = s.fan ?? 1;
-      const near = reachable(look, { w: s.range ?? 280, h: s.h ?? 60 }, Math.max(n, s.targets ?? 1));
-      const aims = near.length ? near : [m];
-      for (let i = 0; i < n; i++) {
-        const mob = aims[i % aims.length];
-        const travel = Math.hypot(mob.x - from.x, mob.y - from.y) / (s.speed ?? 620);
-        hit(mob, lag + travel, i);
-        world.fx.push({ kind: 'projectile', shot: s.shot, x: from.x, y: from.y, tx: mob.x, ty: mob.y - mob.def.h / 2 + (i - (n - 1) / 2) * 6, t: -lag, dur: lag + Math.max(0.08, travel) });
-      }
-      // A piercing shot carries on through the line behind its mark.
-      if (s.pierce) aims.slice(n).forEach((mob, i) => hit(mob, lag + Math.abs(mob.x - from.x) / (s.speed ?? 620), n + i));
-      continue;
-    }
-    const box = s.around ? { w: s.reach * 2, h: s.h, around: true } : { w: s.reach, h: s.h };
-    const targets = reachable(look, box, s.targets ?? 1);
-    if (!targets.length && Math.abs(m.x - body.x) <= s.reach + m.def.w / 2) targets.push(m);
-    targets.forEach((mob, i) => hit(mob, lag, i));
-    const cy = body.y - 25;
-    if (s.arc) world.fx.push({ kind: 'arc', path: school, x: body.x + sdir * (s.around ? 0 : 10), y: cy, dir: sdir, r: s.around ? s.reach * 0.8 : s.reach * 0.52, start: s.arc[0], sweep: s.arc[1], thick: s.thick ?? 7, big: s.big, flat: s.around, color: CUT_TINT[school]?.[s.big ? 1 : 0] ?? (s.big ? '#ffb347' : '#8fb8ff'), t: -lag, dur: (s.big ? 0.32 : 0.24) + lag });
-    if (s.pierce && !s.arc && school !== 'thunder' && school !== 'redstorm' && school !== 'indigo') world.fx.push({ kind: 'pierce', school, x: body.x, y: body.y, dir: sdir, box: { x: sdir > 0 ? body.x - 6 : body.x + 6 - s.reach, y: cy - 10, w: s.reach, h: 20 }, t: -lag, dur: (s.big ? 0.35 : 0.25) + lag });
-    if (s.crack) world.fx.push({ kind: 'crack', school, x: body.x + sdir * s.reach * 0.55, y: body.y, w: s.around ? s.reach * 2 : s.reach * 1.4, t: -lag, dur: 0.7 + lag, seed: rng() });
-  }
-}
-
-// One blow of theirs landing on `mob` after `delay`: hit or miss, and their gauge filling.
-// (Their blows don't stop your world or shake your screen; that's for your own.)
-function land(bot, world, mob, delay, range, fields, rng) {
-  const level = bot.char.level;
-  const miss = rng() >= hitChance(accuracy(JOBS[bot.char.job].family, bot.stats, level), level, mob.def);
-  const roll = miss ? null : rollHit(range, bot.stats, mob.def, level, rng);
-  if (!miss && bot.fight) bot.fight.gauge = Math.min(GAUGE_FULL, bot.fight.gauge + GAUGE_PER_HIT);
-  world.pending.push({ at: world.now + delay, mob, miss, damage: roll?.damage ?? 0, crit: roll?.crit ?? false, fromX: bot.body.x, stack: 0, party: bot.id, stranger: !bot.party, ...fields });
-}
-
-// Players hunting on their own never catch the monsters by you (unless they came to help).
-function fair(bot, world, mob) {
-  const you = world.body;
-  return bot.party || helping(bot, world) || mob.def.boss || Math.abs(mob.x - you.x) >= 170 || Math.abs(mob.y - you.y) >= 90;
-}
-
-
 // ---------- Raids: a queen's moves ----------
 // Her moves are drawn on the ground a moment before they land (world/story.js). Most players see
 // them coming and step out or jump (most of the time); whoever's standing in one when it goes
@@ -762,47 +568,33 @@ function dodge(bot, world, intent, rng) {
   }
 }
 
+// A field boss's warning landing on a member standing in it, as it lands on you (world/story.js): her
+// dodge's i-frames take it, as yours do (hurtBot).
+function fieldZoneHits(bot, world, rng) {
+  for (const z of world.zones ?? []) {
+    if (!z.hit || !z.damage || (z.from && z.from.hp <= 0)) continue;
+    const seen = (bot.zonesHit ??= new WeakSet());
+    if (seen.has(z)) continue;
+    seen.add(z);
+    if ((z.after ?? 0) > 0.05) continue;
+    const on = inZone(world, z, bot.body);
+    // (Seen land, and felt if it caught her: world/companions/lessons.js.)
+    landed(bot, world, z, on && !untouchable(bot));
+    if (on) hurtBot(bot, world, z.damage, z.from?.x ?? z.x, rng);
+  }
+}
+
 // Something big (a queen's move) hitting a member out in the field.
 export function hurtBot(bot, world, raw, fromX, rng = Math.random, by = null) {
-  if (bot.down || !bot.body || !bot.stats) return;
+  if (bot.down || !bot.body || !bot.stats || untouchable(bot)) return;
   bot.hp ??= bot.stats.maxHp;
-  const dmg = damageTaken(raw, bot.stats.wdef, rng);
+  const dmg = Math.round(damageTaken(raw, bot.stats.wdef, rng) * (1 - cutOf(bot.buffs, world.now)));
   bot.hp = Math.max(0, bot.hp - dmg);
   bot.hurt = 0.3;
   bot.lunge = null;
   knockBack(bot.body, fromX);
   world.numbers.push({ x: bot.body.x, y: bot.body.y - bot.body.h - 6, text: `${dmg}`, color: '#ff8fa8', t: 0, small: true });
   if (bot.hp <= 0) fall(bot, world, rng, by);
-}
-
-// A party combo: you let your finisher loose, and the members fighting by you join in with theirs.
-export function joinCombo(bot, world, delay) {
-  const f = bot.fight;
-  if (!f) return false;
-  f.gauge = GAUGE_FULL;
-  f.step = 0;
-  f.queue = [];
-  f.readyAt = world.now + delay;
-  f.lastAt = world.now;
-  f.boost = 1.25;
-  return true;
-}
-
-// Moves a member along a step they're carried through, kept on their ledge (unless they slipped,
-// in which case off they go, and they'll say so when they land).
-function carry(bot, world, dt, rng) {
-  const body = bot.body;
-  const L = bot.lunge;
-  if (!L) return;
-  if (world.now >= L.until || bot.down) {
-    bot.lunge = null;
-    return;
-  }
-  let x = body.x + L.v * dt;
-  const nav = navOf(world.map);
-  const s = nav.surfaces[surfaceOf(nav, body)];
-  if (s) x = Math.max(s.x1 + 6, Math.min(s.x2 - 6, x));
-  body.x = clampX(world.map, x);
 }
 
 // ---------- Monsters fight back (out in the field) ----------
@@ -824,14 +616,14 @@ function takeHits(bot, world, dt, rng) {
   if (bot.down) return;
   // Resting between fights, they get their HP back slowly.
   if (bot.hp > 0 && !bot.brain?.target) bot.hp = Math.min(max, bot.hp + max * 0.03 * dt);
-  if (bot.invuln <= 0) {
+  if (bot.invuln <= 0 && !untouchable(bot)) {
     const box = { x: body.x - body.w / 2, y: body.y - body.h, w: body.w, h: body.h };
     const m = world.mobs.find((o) => o.hp > 0 && !(o.frozenUntil > world.now) && world.now - (o.attackAt ?? -9) >= MOB_ATTACK_GAP && touches(box, mobBox(o)));
     if (m) {
       m.attackAt = world.now;
       bot.invuln = BOT_INVULN;
       if (rng() < mobHitChance(m.def.acc, avoid(bot.stats))) {
-        const dmg = damageTaken(m.def.atk, bot.stats.wdef, rng);
+        const dmg = Math.round(damageTaken(m.def.atk, bot.stats.wdef, rng) * (1 - cutOf(bot.buffs, world.now)));
         bot.hp = Math.max(0, bot.hp - dmg);
         bot.hurt = 0.3;
         bot.lunge = null;
@@ -850,8 +642,9 @@ function takeHits(bot, world, dt, rng) {
       bot.hp = Math.min(max, bot.hp + add);
       world.fx.push({ kind: 'heal', x: body.x, y: body.y, t: 0, dur: 1 });
       world.numbers.push({ x: body.x, y: body.y - body.h - 14, text: `+${add}`, color: '#7ee081', t: 0, small: true });
-      if (!bot.potions && !bot.bubble && rng() < 0.6) say(world, bot, pick2(['last pot...', 'out of pots uh oh', 'shouldve bought more pots']));
-    } else if (!bot.bubble && rng() < 0.3) say(world, bot, pick2(['no pots!!', 'help', 'im gonna die lol', 'hp hp hp']));
+      // (in her own words: world/botfight.js callout)
+      callout(world, bot, 'drink');
+    }
   }
   if (bot.hp <= 0) fall(bot, world, rng, bot.hitBy && world.now - bot.hitBy.at < 3 ? bot.hitBy.def : null);
 }
@@ -880,34 +673,6 @@ function fall(bot, world, rng, by = null) {
 
 // Down in the field: lying there under the tombstone, then off to town after a few seconds.
 export const fieldDownOver = (bot, world) => bot.down && bot.tomb && world.now - bot.downAt > DOWN_FOR;
-
-// Healers keep an eye on your HP.
-function heal(bot, world, bots) {
-  const char = world.char;
-  const max = world.stats.maxHp;
-  // Themselves first when it's bad, then a partymate in trouble, then you.
-  const own = bot.stats.maxHp;
-  const mate = partyMembers(bots).find((o) => o !== bot && !o.down && o.body && o.map === world.map.id && o.hp < o.stats.maxHp * 0.5 && Math.abs(o.body.x - bot.body.x) < 400);
-  if ((bot.hp < own * 0.5 && char.hp >= max * 0.4) || (mate && char.hp >= max * 0.6)) {
-    const who = bot.hp < own * 0.5 ? bot : mate;
-    const add = Math.round(who.stats.maxHp * between(0.2, 0.3, bots.rng) + bot.stats.int * 2);
-    who.hp = Math.min(who.stats.maxHp, who.hp + add);
-    world.fx.push({ kind: 'heal', x: who.body.x, y: who.body.y, t: 0, dur: 1 });
-    world.numbers.push({ x: who.body.x, y: who.body.y - 52, text: `+${add}`, color: '#7ee081', t: 0, small: true });
-    bot.attack = { pose: 'pray', t: 0, dur: 0.7 };
-    if (who === bot) callout(world, bot, 'healSelf');
-    return true;
-  }
-  if (char.hp >= max * 0.85 || world.dead) return false;
-  if (char.hp < max * 0.5) callout(world, bot, 'heal');
-  const amount = Math.round(max * between(0.12, 0.2, bots.rng) + bot.stats.int * 2);
-  char.hp = Math.min(max, char.hp + amount);
-  world.fx.push({ kind: 'heal', x: world.body.x, y: world.body.y, t: 0, dur: 1 });
-  world.numbers.push({ x: world.body.x, y: world.body.y - 52, text: `+${amount}`, color: '#7ee081', t: 0 });
-  bot.attack = { pose: 'pray', t: 0, dur: 0.7 };
-  if (char.hp >= max * 0.5 && bots.rng() < 0.3) say(world, bot, pick2(['heal!', 'healed u', 'careful!', 'got u {emote}'.replace('{emote}', ':)'), 'hp up!']));
-  return true;
-}
 
 // ---------- Other players hunting the same map ----------
 // A player out hunting on their own (world/bots.js keeps a few on the map you're on): the same
@@ -950,36 +715,80 @@ function live(bot, world, peers, dt, rng, o) {
     br.goal = o.giveUp ?? null;
     br.stall = 0;
   }
-  // On a mount when they're getting about, off it to fight or work (world/botride.js).
-  const rideK = botRide(bot, world, intent, dt, { fighting: Boolean(br.target) && !map.isTown, busy: Boolean(bot.attack) });
-  // (drowsy from a boss's yawn: slow for a while, world/nightquill.js)
-  const drowsy = body.drowsyUntil > world.now ? 0.55 : 1;
-  stepBody(body, map, intent, dt, { speed: Math.min(135, (bot.stats.speed + 8) * bot.ai.speed) * rideK * drowsy, jump: 100, rider: true });
-  carry(bot, world, dt, rng);
-  airborne(bot, world);
-  br.stopped = body.onGround && Math.abs(body.vx) < 8 ? (br.stopped ?? 0) + dt : 0;
-  o.beforeFight?.();
+  // A companion fights as you do, in a fighter world of her own: her brain's keys, your body and
+  // moves (world/companions/).
+  return liveTwin(bot, world, intent, dt, rng, o, peers);
+}
+
+// A companion's tick, after the party's thinking and steering: walking where the steering says, and
+// once her target's in her reach, her brain's fighting keys instead (world/companions/brain.js), all
+// played by her fighter world (world/companions/twin.js).
+function liveTwin(bot, world, intent, dt, rng, o, peers) {
+  const br = bot.brain;
+  const body = bot.body;
+  const w = bot.twin;
   const m = br.target;
   const st = bot.ai.weapon;
-  // (Mid-air in a command move, they keep at it up there.)
-  const aloft = !body.onGround && !body.rope && (bot.fight?.queue?.[0]?.air || bot.hop);
-  const canHit = m && m.hp > 0 && Math.abs(m.x - body.x) <= st.reach + m.def.w / 2 + (aloft ? 30 : 0) && Math.abs(m.y - body.y) < (aloft ? 170 : Math.max(50, st.lift)) && (body.onGround || aloft);
-  giveUpOutOfReach(bot, world, m, canHit, dt, o.giveUp);
-  if (o.canFight !== false && canHit) {
-    // Turn to it once planted (walking sets their facing), and only swing at what they face.
-    fight(bot, m, world, intent, rng);
-  } else o.idle?.();
-  // Idle habits with nothing to do: a flip, a cheer, a taunt, a little stretch; in town while you
-  // stand around, out hunting once they've wandered to a spot, in a dungeon between pulls.
-  const calm = map.isTown ? br.still > 3 : world.dungeon ? !world.dungeon.combat && br.settled : br.goal?.mode === 'wander' && br.settled;
-  if (!m && body.onGround && !bot.attack && calm) {
-    br.habitIn -= dt;
-    if (br.habitIn <= 0) {
-      br.habitIn = between(6, 14, rng) * bot.ai.patience;
-      bot.attack = { pose: bot.ai.habits[Math.floor(rng() * bot.ai.habits.length)], t: 0, dur: 0.9 };
+  const aloft = !body.onGround && !body.rope;
+  // (Never from a rope: she climbs off first, as you would.)
+  const inReach = m && m.hp > 0 && (body.onGround || aloft) && Math.abs(m.x - body.x) <= st.reach + m.def.w / 2 + (aloft ? 30 : 0) && Math.abs(m.y - body.y) < (aloft ? 170 : Math.max(50, st.lift));
+  giveUpOutOfReach(bot, world, m, inReach, dt, o.giveUp);
+  // (Mid-move she keeps her hands on it till it's done: a held skill held, a string played out.)
+  // (A spot she has to be on first, a mechanic's (the Root Seal, a side of a shield) or a friend
+  // to stand by or a step back when low ('follow'): she gets there, then fights from it.)
+  const g = br.goal;
+  const away = g && (g.coop || g.mode === 'follow') && (Math.abs(g.x - body.x) > 10 || (g.y != null && Math.abs(g.y - body.y) > 14));
+  // (Standing in a dungeon warning: out of it first, never a swing more.)
+  const inDanger = Boolean(world.dungeon && dangerFor(world, body, bot));
+  const fighting = o.canFight !== false && !away && !inDanger && (inReach || (bot.hands?.queue?.length && twinBusy(bot) && m && m.hp > 0));
+  // (Her dodge, pressed the moment something's about to land on her: world/companions/sense.js.)
+  const dodge = dodgeKeys(bot, world, w, rng);
+  // (Her support: the heal, a tank's yell, whenever it's needed: world/companions/brain.js.)
+  const goTo = dodge ? null : supportKeys(bot, world, w, rng);
+  const support = !dodge && !fighting ? queuedKeys(bot) : null;
+  // (The healer heading over to someone hurt: she makes her way there, over ledges and all; the
+  // fight can wait.)
+  const heading = Boolean(goTo) && !support && !world.map.isTown && (Math.abs(goTo.x - body.x) > 30 || Math.abs(goTo.y - body.y) > 40);
+  if (heading) {
+    br.goal = goalAt(world, goTo.x, goTo.y, 'fight');
+    br.target = null;
+    Object.assign(intent, fieldSteer(bot, world, peers));
+  }
+  let keys;
+  if (dodge) {
+    letGo(bot);
+    keys = dodge;
+  } else if (support) keys = support;
+  else if (fighting && bracing(bot, world, w) && !twinBusy(bot)) {
+    // (Something she's read is about to land on her: no new move, her dodge kept for it.)
+    letGo(bot);
+    keys = new Set();
+  }
+  else if (heading) {
+    letGo(bot);
+    keys = walkKeys(intent);
+  } else if (fighting && !(bot.evade && world.now < bot.evade.until) && !(bot.dodge && world.now < bot.dodge.until)) keys = fightKeys(bot, world, w ?? { body, char: bot.char }, m, rng);
+  else {
+    letGo(bot);
+    keys = walkKeys(intent);
+    o.idle?.();
+  }
+  // (Out of a dungeon warning, she waits at its edge till it's gone off: no step, no lunging move back in.)
+  if (!dodge && world.dungeon) {
+    for (const [k, way] of [['ArrowLeft', -1], ['ArrowRight', 1]]) if (keys.has(k) && intoDanger(world, body, way, bot)) keys.delete(k);
+    if (fighting && intoDanger(world, body, body.facing, bot)) {
+      letGo(bot);
+      keys = new Set();
     }
   }
-  if (bot.attack && (bot.attack.t += dt) >= bot.attack.dur) bot.attack = null;
+  // (Her mount, when she has one: on to get about, off to fight or stand about: world/botride.js.)
+  keys = rideKeys(bot, world, bot.twin, keys, intent, dt, { fighting: fighting || (Boolean(br.target) && !world.map.isTown), busy: Boolean(dodge || support || heading) });
+  stepTwin(world, bot, dt, keys);
+  bot.riding = bot.twin.riding?.id ?? null;
+  // (What the moment taught her: world/companions/lessons.js.)
+  tickLessons(bot, world, bot.twin, dt);
+  br.stopped = body.onGround && Math.abs(body.vx) < 8 ? (br.stopped ?? 0) + dt : 0;
+  bot.attack = null;
   bot.x = body.x;
 }
 
@@ -999,6 +808,8 @@ export function tickHunter(bot, world, hunters, dt, rng) {
     return;
   }
   live(bot, world, hunters, dt, rng, {
+    // (Out on their own they fight as you do too, in a fighter world of their own; their kills
+    // are their own, `stranger`.)
     think: () => hunt(bot, world, hunters, rng),
     canThink: !bot.leaving,
     // (At a life spot, or on the way to one, they leave the monsters be: world/botlife.js.)
@@ -1030,7 +841,6 @@ function walkBackIn(bot, world) {
   bot.appear = 1;
   Object.assign(bot.brain, { goal: null, target: null, path: null });
   if (bot.adv) say(world, bot, world.bots?.advFight?.(bot, 'dgUp'), false, true);
-  else say(world, bot, pick2(['back!! sorry', 'im back, that was embarrassing', 'bought more pots this time', 'ok round 2', 'did u miss me']));
   world.log(`${bot.name} is back.`, '#9fe0b0');
 }
 
@@ -1050,7 +860,6 @@ export function shareKill(bots, world, mob) {
       autoAssignAp(bot.char);
       bot.level = bot.char.level;
       bot.stats = computeStats(bot.char);
-      say(world, bot, speak(bots.memory, 'levelUp', { player: world.char.name, level: bot.level }, bot.style, bots.rng), true);
       world.fx.push({ kind: 'levelup', x: bot.body?.x ?? bot.x, y: bot.body?.y ?? groundAt(world.map, bot.x), t: 0, dur: 1.6 });
       world.log(`${bot.name} reached level ${bot.level}!`, '#ffe36b');
     }
@@ -1100,7 +909,10 @@ export function updateParty(bots, world, dt) {
       return;
     }
     bot.stats ??= computeStats(bot.char);
-    if (!world.dungeon && !map.isTown) takeHits(bot, world, dt, rng);
+    if (!world.dungeon && !map.isTown) {
+      takeHits(bot, world, dt, rng);
+      fieldZoneHits(bot, world, rng);
+    }
     // Fallen in the field, a few seconds under the tombstone, then off to town.
     if (fieldDownOver(bot, world)) {
       Object.assign(bot, { down: false, tomb: false, hp: bot.stats.maxHp, potions: 1 + Math.floor(rng() * 5), away: world.now + between(20, 40, rng), body: null, bubble: null });
@@ -1130,6 +942,7 @@ export function updateParty(bots, world, dt) {
     // a dungeon run).
     br.still = youStill ? br.still + dt : 0;
     live(bot, world, members, dt, rng, {
+      // (Every companion fights in a fighter world of her own: world/companions/twin.js.)
       think: () => think(bot, world, members, rng),
       // (Helping you at a life spot, they head for their place beside it: world/coop-life.js.)
       afterThink: () => {
@@ -1153,20 +966,17 @@ export function updateParty(bots, world, dt) {
     if (world.dungeon) {
       const healerUp = members.some((o) => o !== bot && !o.down && world.dungeon.roles[o.id] === 'healer');
       drink(bot, world, healerUp, rng);
-      if (world.dungeon.roles[bot.id] === 'healer') {
-        br.healIn -= dt;
-        if (br.healIn <= 0) br.healIn = healerTurn(bot, world, rng);
-      }
-    } else if (bot.ai.kind === 'healer') {
-      br.healIn -= dt;
-      if (br.healIn <= 0) br.healIn = heal(bot, world, bots) ? between(6, 10, rng) : 1.5;
     }
+    // (Healers heal with their own Healing Wave, in a run or out: world/companions/brain.js supportKeys.)
+    // (Her life with you between fights: world/companions/life.js.)
+    tickWithYou(bot, world, dt, rng);
+    tickCheer(bot, world);
     if (bot.appear > 0) bot.appear = Math.max(0, bot.appear - dt * 1.5);
     // Party chat.
     bot.nextLine -= dt;
     if (bot.nextLine <= 0 && !bot.bubble) {
       bot.nextLine = between(70, 150, rng) * Math.max(1, members.length / 2);
-      const line = bot.adv ? bots.advLine?.(bot, { aloud: false }) : speak(bots.memory, 'party', contextOf(bot, bots, world), bot.style, rng);
+      const line = bot.adv ? bots.advLine?.(bot, { aloud: false }) : null;
       botChat(world, bot, line, { prefix: '[Party] ', color: '#9fe0b0', voiced: Boolean(bot.adv) });
     }
   });

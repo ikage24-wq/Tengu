@@ -951,7 +951,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // A Beastmaster's wolf and bear walk behind her; her hawk flies over her (drawn after her).
   drawPets(ctx, world, cam, time, 'back');
 
-  drawParty(ctx, bodiedIn(world.bots, world.map.id), cam, VIEW_W, time, world.hoverBot);
+  drawParty(ctx, bodiedIn(world.bots, world.map.id), cam, VIEW_W, time, world.hoverBot, drawFighter);
   // Friends in your online room.
   drawGhosts(ctx, world, cam, VIEW_W, time);
   // In a duel: the other fighter (render/duel.js).
@@ -1186,6 +1186,27 @@ const GHOST_TINT = { shadow: '#6a4ec8', rosegold: '#d26d6a', fox: '#3a6ee0', aer
 const BLUR_TINT = { kitsune: '#3a6ee0', beastmaster: '#2fae7c' };
 // Moves that leave afterimages while they rush, and over which part of the move: [from, to].
 const RUSH_MOVES = { wrrush: [0.02, 0.3], wrcrash: [0.36, 1], wrcrashair: [0.3, 1], wrplunge: [0.3, 1], wrbair: [0.15, 0.5], wrgrab: [0.14, 0.32], wrthrowf: [0.32, 0.5], wrslide: [0, 0.5], wrcomet: [0.15, 0.7] };
+// A companion with a fighter of her own (world/companions/twin.js), drawn as you are: from her own
+// moves (playerPose on her fighter world), on guard in a fight, gone while she blinks or vanishes,
+// her thief's shadows round her, a blur when she whirls. `state` is the party's own (her fade in,
+// her seed, her hurt flash).
+function drawFighter(ctx, bot, look, gear, x, y, state, anim) {
+  const fw = bot.twin;
+  // (a companion's face for the moment: world/companions/life.js)
+  if (fw.emote) look = { ...look, face: fw.emote.face };
+  const p = playerPose(fw);
+  const hidden = (fw.illusion && fw.now > fw.illusion.since + 0.25 && fw.now < fw.illusion.until - 0.2) || (fw.vanish && fw.now > fw.vanish.since && fw.now < fw.vanish.until) || tblinkHidden(fw);
+  const fought = (fw.pose && !LIFE_POSES.has(fw.pose.kind)) || fw.attackTimer > 0 || bot.brain?.target;
+  if (fought) bot.readyAt = fw.now;
+  const ready = !fw.map.isTown && fw.now - (bot.readyAt ?? -99) < 4;
+  if (fw.pose && fw.pose.home == null) fw.pose.home = ready;
+  const st = { ...p, noWeapon: Boolean(fw.boomer?.away || fw.twin?.away), time: state.time, seed: state.seed, facing: fw.body.facing, hurt: state.hurt, alpha: hidden ? 0 : state.alpha, job: fw.char.job, ready, urgent: true };
+  if (fw.shadows?.length) drawShadows(ctx, fw, look, gear, { x: fw.body.x - x, y: fw.body.y - y }, { ...st, alpha: state.alpha });
+  const whirl = wdanceSpinning(fw);
+  if (whirl > 0.15) drawWhirled(ctx, x, y, whirl, fw.now, (c) => drawHero(c, look, gear, x, y, st, anim), bot.id);
+  else drawHero(ctx, look, gear, x, y, st, anim);
+}
+
 function drawAfterimages(ctx, world, look, gear, cam, state, time) {
   const g = (feel.ghosts ??= []);
   const b = world.body;

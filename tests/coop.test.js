@@ -1,5 +1,5 @@
 // Team moves (world/teamwork.js): catching a partymate's launch, reviving by standing by, the
-// side-by-side bonus and the Group Finisher, with bot party members.
+// side-by-side bonus, with bot party members.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -10,7 +10,7 @@ import { createBody } from '../src/world/physics.js';
 import { spawnMob } from '../src/world/mobs.js';
 import { makeBotCharacter, updateBots } from '../src/world/bots.js';
 import { joinParty } from '../src/world/party.js';
-import { tickTeam, teamOf, nearCount, groupReady, CATCH_WINDOW, REVIVE_TIME, REVIVE_PCT, NEAR_MAX } from '../src/world/teamwork.js';
+import { tickTeam, teamOf, nearCount, CATCH_WINDOW, REVIVE_TIME, REVIVE_PCT, NEAR_MAX } from '../src/world/teamwork.js';
 
 function seeded(n) {
   return () => {
@@ -46,10 +46,6 @@ function scene(n = 1, { level = 40 } = {}) {
   }
   return { world, m, bots, lines, pals: [...bots.list] };
 }
-
-// (No job's skills are a party member's to play since the hotbar remakes, the Thief's last, 2026-12-05:
-// a stand-in finisher in the shape their old ones had, party.js botSkills.)
-const STAND_FIN = { id: 'standinfin', full: true, tune: 1, rank: 0, steps: [{ move: 'wrleap', dur: 0.8, strikes: [{ at: 0.6, pct: 250, reach: 80, h: 70, targets: 6 }] }] };
 
 // One blow landing now, through the world's queue (`party`: a member's).
 function blow(world, m, damage, { party, launch = 0 } = {}) {
@@ -180,48 +176,4 @@ test('bots catch your launches', () => {
     updateBots(bots, world, DT);
   }
   assert.ok(world.team.catches > 0, 'a party member caught one');
-});
-
-test('a Group Finisher needs another full gauge, spends it, and ends in a shared burst', () => {
-  const { world, bots, pals, lines } = scene(1);
-  const pal = pals[0];
-  joinParty(bots, pal, world);
-  for (let t = 0; t < 6; t += DT) {
-    updateWorld(world, DT, NONE);
-    updateBots(bots, world, DT);
-  }
-  assert.ok(pal.fight, 'they were fighting');
-  pal.fight.skills.push(STAND_FIN);
-  // Their gauge not full: your finisher is a plain party combo.
-  pal.fight.gauge = 60;
-  assert.equal(groupReady(world), false);
-  world.finisherCast = { at: world.now, id: 'fortress' };
-  updateBots(bots, world, DT);
-  assert.ok(!lines.some((l) => /Group Finisher/.test(l)));
-  assert.ok(!world.team.burst);
-  for (let t = 0; t < 4; t += DT) {
-    updateWorld(world, DT, NONE);
-    updateBots(bots, world, DT);
-  }
-  // Full: a Group Finisher.
-  pal.body.x = world.body.x + 30;
-  pal.fight.gauge = 100;
-  assert.equal(groupReady(world), true);
-  world.finisherCast = { at: world.now, id: 'fortress' };
-  updateBots(bots, world, DT);
-  assert.ok(lines.some((l) => /Group Finisher! Pal0/.test(l)));
-  assert.ok(world.team.burst);
-  let burst = false;
-  let slow = false;
-  let fin = false;
-  for (let t = 0; t < 3; t += DT) {
-    updateWorld(world, DT, NONE);
-    updateBots(bots, world, DT);
-    burst ||= world.fx.some((f) => f.kind === 'teamburst');
-    slow ||= world.slowmo > 0;
-    fin ||= pal.attack?.pose === 'wrleap';
-  }
-  assert.ok(fin, 'their finisher went off');
-  assert.ok(pal.fight.gauge < 100, 'and spent their gauge');
-  assert.ok(burst && slow, 'a shared burst with a moment of slow motion');
 });

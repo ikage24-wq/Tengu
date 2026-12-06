@@ -436,7 +436,7 @@ export function plant(char, i, id, now = nowSecs()) {
 
 // ---------- Rain on the island, and whoever lives with you ----------
 
-// Each frame on your island: while it rains (world/lives.js rolls the island's weather) the pond
+// Each frame on your island: while it rains (world/weather.js rolls the island's weather) the pond
 // under the falls fills a little (and drains again after, easing, never snapping), and whatever's
 // growing on the terrace gets watered, so it ripens sooner.
 const POND_RISE = 8;

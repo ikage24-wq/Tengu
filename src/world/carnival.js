@@ -227,11 +227,14 @@ const rope = (n) => ({
     for (let k = 0; k < n; k++) addZone(w, { kind: 'floor', x: 0, w: w.map.width, warn: 3 + k * 0.95, damage: MM.rope, from: m, seq: k + 1 });
   },
 });
+const TUG_REACH = 330;
 const TUG = {
   gap: 2.4, look: 'mmTug', cast: 'Tug of War', dur: 3.2, pose: 'tug', sub: 'She pulls one side of the floor, then heaves the other: cross over as the first lands!',
   run: (w, m, up) => {
     const dir = busySide(m, up);
-    const wall = (d) => (d > 0 ? w.map.width : 0);
+    // (Each pull reaches TUG_REACH from her, not the wall: anyone it reaches can cross over her before it
+    // lands, standing back or not, 2026-12-06.)
+    const wall = (d) => (d > 0 ? Math.min(w.map.width, m.x + TUG_REACH) : Math.max(0, m.x - TUG_REACH));
     addZone(w, { kind: 'band', x: Math.min(m.x, wall(dir)), w: Math.abs(wall(dir) - m.x), dir, warn: 3.2, damage: MM.tug, from: m, seq: 1 });
     addZone(w, { kind: 'band', x: Math.min(m.x, wall(-dir)), w: Math.abs(wall(-dir) - m.x), dir: -dir, warn: 4.5, damage: MM.tug, from: m, seq: 2 });
   },

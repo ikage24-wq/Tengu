@@ -38,6 +38,10 @@ function memoryLine(s, m, youName) {
     return { key: `heard:${m.t}`, text: fill(pick(s, COMMON.heard), { news: `${who} ${m.text}` }) };
   }
   if (m.who.includes('you')) {
+    if (SHARED.has(m.kind)) {
+      const str = LINES[s.id]?.[`mem_${m.kind}`] || COMMON[`mem_${m.kind}`];
+      return str ? { key: `yours:${m.t}`, text: fill(pick(s, str), { ...(m.about ?? {}), you: youName }) } : null;
+    }
     if (m.kind === 'beat') return { key: `yours:${m.t}`, text: `Remember when we beat ${boss}? I still grin about it.` };
     if (m.kind === 'lost') return { key: `yours:${m.t}`, text: `We'll get ${boss} next time, ${youName}. You and me.` };
     if (m.kind === 'party') return { key: `yours:${m.t}`, text: m.n > 2 ? 'We make a good team, you know.' : 'That trip with you was fun. Let\'s go again.' };
@@ -165,5 +169,17 @@ export function fightLine(g, id, kind, ctx = {}) {
   const k = DUNGEON[kind] ?? kind;
   const str = (WARN.has(k) && own.warn) || own[k] || FIGHT_COMMON[k] || (k === 'down' ? 'Ow...' : null);
   if (!str) return null;
-  return fill(pick(s, str), { boss: ctx.boss ?? 'it', skill: ctx.skill ?? 'Finisher', level: ctx.level ?? s.level });
+  return fill(pick(s, str), { ...ctx, boss: ctx.boss ?? 'it', skill: ctx.skill ?? 'Finisher', level: ctx.level ?? s.level });
 }
+
+// One of their own lines by its key (their own wording first, else the common one), filled in: what
+// they say back to you in party chat, coming over to help you at a spot (life with you, 2026-12-06).
+export function ownLine(g, id, key, vars = {}) {
+  const s = g?.adv[id];
+  if (!s) return null;
+  const str = LINES[id]?.[key] || COMMON[key] || FIGHT_COMMON[key];
+  return str ? fill(pick(s, str), vars) : null;
+}
+
+// Things that really happened with you (world/companions/life.js), said their way.
+const SHARED = new Set(['savedMe', 'savedYou', 'chain', 'learned', 'together']);

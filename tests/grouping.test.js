@@ -14,9 +14,10 @@ import { acceptQuest } from '../src/core/quests.js';
 import { countItem, removeItem } from '../src/core/inventory.js';
 import { EMOTES } from '../src/ui/emotes.js';
 import {
-  askToJoin, joinBlocker, dropPing, smartPing, pingFor, partySay, partyEmote, shareGather, partyGathered, updateGrouping, PING_GAP, PING_LIFE,
+  dropPing, smartPing, pingFor, partySay, partyEmote, shareGather, partyGathered, updateGrouping, PING_GAP, PING_LIFE,
 } from '../src/world/grouping.js';
 import { online } from '../src/net/online.js';
+import { attachGuild } from '../src/world/adventurers/bodies.js';
 import { handleTogether, togetherApi, askJoinParty, answerJoinParty, leaderOf, joinPartyBlocker } from '../src/net/together.js';
 
 function seeded(n) {
@@ -37,15 +38,19 @@ function setup(level = 20) {
   loadMap(world, 'meadow1', 'west');
   world.char.level = level;
   world.mobs = [];
-  const bots = { list: [], memory: new Set(), names: new Set(), rng: seeded(5) };
+  const bots = { list: [], memory: new Set(), names: new Set(), rng: seeded(5), clock: () => new Date(2026, 9, 28, 20, 0) };
   world.bots = bots;
+  // (the real guild: companions are adventurers, and speak in their own words)
+  attachGuild(world, bots);
   return { world, bots, lines };
 }
 
+// (Your companions are adventurers: Mochi and Pip here are Bram and Maribel under test names.)
+const ADV = { Mochi: 'bram', Pip: 'maribel' };
 function make(world, name, level, extra = {}) {
   const char = makeBotCharacter(seeded(level + name.length), { name, level });
   char.level = level;
-  const bot = { id: name, name, char, level, style: {}, map: world.map.id, x: world.body.x + 40, facing: 1, state: 'idle', session: 999, stay: 999, nextLine: 999, appear: 0, ...extra };
+  const bot = { id: name, name, char, level, style: {}, map: world.map.id, x: world.body.x + 40, facing: 1, state: 'idle', session: 999, stay: 999, nextLine: 999, appear: 0, adv: ADV[name], ...extra };
   world.bots.list.push(bot);
   return bot;
 }
@@ -57,35 +62,6 @@ function tick(world, secs) {
     updateGrouping(world, 0.1);
   }
 }
-
-test('asking to join a player here: they think it over and answer in character, by level and room', () => {
-  const { world, bots, lines } = setup(20);
-  const near = make(world, 'Mochi', 23);
-  assert.equal(askToJoin(world, near), null);
-  assert.equal(joinBlocker(world, near), 'Waiting for an answer');
-  tick(world, 3);
-  assert.ok(near.party, 'they took you in');
-  assert.equal(bots.partyLead, near.id, 'and they lead the party');
-  assert.ok(lines.some((l) => l.startsWith('Mochi:')), 'they said yes in their own words');
-  assert.ok(lines.includes("You joined Mochi's party!"));
-
-  // Too high for you: a no, with where they hunt and when to come back.
-  const { world: w2 } = setup(10);
-  const high = make(w2, 'Bram', 30);
-  askToJoin(w2, high);
-  tick(w2, 3);
-  assert.ok(!high.party);
-  assert.ok(w2.messages.some((m) => /lv25|flatten|rough|hits hard/.test(m.text)), 'the no says why');
-  // Someone minding their shop says no too.
-  const shop = make(w2, 'Tavi', 10, { shop: { items: [] } });
-  askToJoin(w2, shop);
-  tick(w2, 3);
-  assert.ok(!shop.party);
-  // Already in a party: leave it first.
-  const { world: w3 } = setup(20);
-  joinParty(w3.bots, make(w3, 'Pal', 20), w3);
-  assert.equal(joinBlocker(w3, make(w3, 'Other', 20)), 'Leave your party first');
-});
 
 function goOnline(world) {
   const sent = [];
@@ -221,7 +197,7 @@ test('a "Here!" ping brings the party to the marker, not to wherever you go next
   assert.ok(reached, `came to the marker (at ${Math.round(a.body.x)}, marker ${mark.x})`);
 });
 
-test('party chat goes to the party only; members answer it, and quick emotes, in character', () => {
+test('party chat goes to the party only; members answer it in their own words; quick emotes', () => {
   const { world } = setup(20);
   // No party: nothing to send to.
   assert.equal(partySay(world, 'hi'), false);
@@ -234,20 +210,19 @@ test('party chat goes to the party only; members answer it, and quick emotes, in
   tick(world, 2.5);
   const said = world.partyLog.filter((m) => m.text.startsWith('[Party] Mochi: '));
   assert.equal(said.length, 1, 'Mochi answers once');
-  // A quick emote: over your head, and a member may answer it.
+  // (her own words for it, data/adventurer-lines.js: ready, in Bram's way)
+  assert.ok(['Ready!', "Let's go!"].some((t) => said[0].text.includes(t.slice(0, 4))) || said[0].text.length > 16, said[0].text);
+  // Named, with nothing to answer: she answers to her name.
+  partySay(world, 'mochi');
+  tick(world, 2.5);
+  assert.equal(world.partyLog.filter((m) => m.text.startsWith('[Party] Mochi: ')).length, 2, 'answers to her name');
+  // A quick emote: over your head (a companion answers it with a move of her own, not a line:
+  // tests/companions.test.js).
   world.now += 40;
-  let answered = false;
-  for (let i = 0; i < 6 && !answered; i++) {
-    world.now += 40;
-    assert.ok(partyEmote(world, EMOTES.find((e) => e.id === 'cheer')));
-    assert.equal(world.emote.face, 'excited');
-    tick(world, 2.5);
-    answered = world.partyLog.filter((m) => m.text.startsWith('[Party] Mochi: ')).length > 1;
-  }
-  assert.ok(answered, 'a member answers the emote');
-  // And nothing repeats: every line Mochi said is different.
-  const all = world.partyLog.filter((m) => m.text.startsWith('[Party] Mochi: ')).map((m) => m.text);
-  assert.equal(new Set(all).size, all.length);
+  assert.ok(partyEmote(world, EMOTES.find((e) => e.id === 'cheer')));
+  assert.equal(world.emote.face, 'excited');
+  tick(world, 2.5);
+  assert.equal(world.partyLog.filter((m) => m.text.startsWith('[Party] Mochi: ')).length, 2, 'no made-up line for an emote');
 
   // Online: party chat reaches party friends, and only theirs shows as party chat here.
   const { sent, ghost } = goOnline(world);

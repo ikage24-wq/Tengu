@@ -43,9 +43,15 @@ export function recordFight(d, room, seed, { secs = 150, setup = null } = {}) {
     for (const b of bosses) {
       b.engaged = true;
       b.threat = { you: 1 };
+      // (its full health, as scaled for the group)
+      b.hpK0 = b.hp / b.def.hp;
     }
     const seen = new Map();
     for (let f = 0; f < secs * 60; f++) {
+      // (Worn down on a schedule as well as by the group, to a tenth by the end, so every phase comes up
+      // whatever the group's damage is: companions hit as a player of their level does since the party
+      // remake, 2026-12-06, and a slower group mustn't hide a boss's later mechanics from the check.)
+      if (!setup) for (const b of bosses) if (b.hp > 0) b.hp = Math.min(b.hp, Math.max(1, b.def.hp * b.hpK0 * (1 - 0.9 * (f / (secs * 60)))));
       updateWorld(w, DT, idle);
       updateBots(w.bots, w, DT);
       if (w.scene) w.scene = null;

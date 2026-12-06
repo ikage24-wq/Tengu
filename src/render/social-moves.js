@@ -107,7 +107,7 @@ export const SOCIAL_MOVES = {
   },
 
   // A pause mid-stroll: a glance up the street with a hand shading the eyes, then back the other
-  // way (the turn itself is the body's facing: a flip in the world, see world/botsoul.js).
+  // way (the turn itself is the body's facing: a flip in the world, see world/townmoves.js).
   lookaround(p) {
     const up = soft(seg(p, 0, 0.25)) * (1 - soft(seg(p, 0.8, 1)));
     const lean = keys(p, [[0, 0], [0.3, 1], [0.55, 0.6], [0.75, 1], [1, 0]]);

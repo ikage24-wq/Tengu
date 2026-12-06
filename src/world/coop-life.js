@@ -21,15 +21,14 @@
 // The party feast and crafting for a friend are further down.
 
 import { ITEMS } from '../data/items.js';
-import { MAPS } from '../data/maps.js';
 import { FEAST_BY_ID } from '../data/cooking.js';
 import { addItem, removeItem, countItem } from '../core/inventory.js';
 import { computeStats } from '../core/stats.js';
 import { equipBlocker } from '../core/character.js';
 import { addLifeExp, lifeAction, lifeLevel, needFor, LIFE_COLOR } from '../core/life.js';
 import { botChat } from './chatlog.js';
-import { remember } from './botmemory.js';
 import { navOf, surfaceBelow } from './nav.js';
+import { act, shared } from './companions/life.js';
 
 export const TOGETHER_WINDOW = 6;
 // How likely each bot party member is to come over, and how many at most.
@@ -39,7 +38,6 @@ export const MAX_HELPERS = 2;
 const HELP_LINGER = 2.5;
 const RESEND = 3;
 
-const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 
 export const spotKey = (world, kind, i) => `${kind}:${world.map.id}:${i}`;
 
@@ -55,18 +53,10 @@ function findName(where) {
   return id ? ITEMS[id]?.name ?? null : null;
 }
 
-function helpLine(bot, where, world, rng) {
-  const map = MAPS[world.map.id]?.name ?? 'here';
-  if (where.kind === 'fish') {
-    return pick([`fishing together at ${map}? say less`, `ill sit with u, two lines bite better`, `ooh ${map} nook, scoot over`], rng);
-  }
-  const find = findName(where);
-  const what = where.node?.kind === 'ore' || where.node?.kind === 'gem' ? 'mine' : where.node?.kind === 'wood' ? 'chop' : 'pick';
-  return pick([
-    find ? `ill help ${what} the ${find.toLowerCase()}` : `ill help ${what} this one`,
-    find ? `two of us on ${find.toLowerCase()} = more ${find.toLowerCase()}` : 'teamwork makes it go faster',
-    `brb helping ${what} :3`,
-  ], rng);
+// (in her own words, life with you 2026-12-06: data/adventurer-lines.js lifeHelp)
+function helpLine(bot, where, world) {
+  const find = where.kind === 'fish' ? 'fishing spot' : findName(where)?.toLowerCase() ?? 'spot';
+  return world.bots?.advSay?.(bot, 'lifeHelp', { find }) ?? null;
 }
 
 // You started working a spot. `where`: { key, kind: 'node' | 'fish', x, y, node?, pose, secs }.
@@ -86,7 +76,7 @@ export function startedWork(world, where, rng = Math.random) {
     const nav = navOf(world.map);
     bot.lifeHelp = { key: where.key, kind: where.kind, x: gx, y: where.y, spotX: where.x, pose: where.pose, secs: where.secs ?? 2, at: world.now, worked: -99, idle: 0, surface: surfaceBelow(nav, gx, where.y - 4) };
     helpers += 1;
-    botChat(world, bot, helpLine(bot, where, world, rng), { prefix: '[Party] ', color: '#9fe0b0' });
+    botChat(world, bot, helpLine(bot, where, world), { prefix: '[Party] ', color: '#9fe0b0', voiced: true });
   }
 }
 
@@ -126,7 +116,6 @@ export function togetherBonus(world, key, x, y) {
     if (bot.lifeHelp?.key !== key) continue;
     bot.lifeHelp.cheer = 0.9;
     const h = bot.lifeHelp;
-    remember(world.char, bot, 'life', h.kind === 'fish' ? 'Fishing' : h.pose === 'mine' ? 'Mining' : 'Gathering', world.map.id);
   }
   return { helpers, extra: helpers, rare: 1 + 0.5 * helpers, life: 1 + 0.25 * helpers };
 }
@@ -146,6 +135,8 @@ export function tickHelpers(bots, world, dt) {
     }
     h.idle = stillWorking(world, h.key) ? 0 : h.idle + dt;
     if (h.idle > HELP_LINGER || world.now - h.at > 90) {
+      // (a while at a spot with you: hers to remember, world/companions/life.js)
+      if (world.now - h.at > 12 && h.worked > 0) shared(bot, world, 'together', { what: h.kind === 'fish' ? 'Fishing' : 'Gathering' }, { feel: 0.4, sal: 0.45 });
       endHelp(bot);
       continue;
     }
@@ -155,6 +146,15 @@ export function tickHelpers(bots, world, dt) {
     body.vx *= 0.5;
     body.facing = h.spotX >= body.x ? 1 : -1;
     h.worked = world.now;
+    // (a companion works it on her own fighter, the very moves you use: render/life.js)
+    const fw = bot.twin;
+    if (fw) {
+      if (h.cheer > 0) {
+        h.cheer -= dt;
+        if (fw.pose?.kind !== 'emcheer') act(bot, world, 'cheer');
+      } else if (!fw.pose || (fw.pose.kind === h.pose && fw.pose.t <= 0.05)) fw.pose = { kind: h.pose, t: h.secs, dur: h.secs, since: fw.now };
+      continue;
+    }
     if (h.cheer > 0) {
       h.cheer -= dt;
       if (!bot.attack || bot.attack.pose !== 'cheer') bot.attack = { pose: 'cheer', t: 0, dur: 0.9 };
@@ -164,6 +164,7 @@ export function tickHelpers(bots, world, dt) {
 
 function endHelp(bot) {
   if (bot.attack && bot.attack.pose === bot.lifeHelp?.pose) bot.attack = null;
+  if (bot.twin?.pose && bot.twin.pose.kind === bot.lifeHelp?.pose) bot.twin.pose = null;
   bot.lifeHelp = null;
 }
 
@@ -216,7 +217,7 @@ export function serveFeast(world, id) {
     bot.hp = Math.min(bot.stats.maxHp, (bot.hp ?? bot.stats.maxHp) + f.heal);
     fed.push(bot.name);
     world.fx?.push({ kind: 'potion', x: bot.body.x, y: bot.body.y, t: 0, dur: 0.5, color: f.colors[0] });
-    botChat(world, bot, pick([`${f.name.toLowerCase()} hits different`, `thank u for the ${f.name.toLowerCase()}!!`, `${f.about.toLowerCase()} for ${Math.round(f.secs / 60)} min, nice`], Math.random), { prefix: '[Party] ', color: '#9fe0b0' });
+    botChat(world, bot, world.bots?.advSay?.(bot, 'thanksFor', { thing: f.name }) ?? null, { prefix: '[Party] ', color: '#9fe0b0', voiced: true });
   }
   const friends = world.net?.feast?.(world, f) ?? [];
   fed.push(...friends);
@@ -321,14 +322,10 @@ function giveBot(world, bot, item, name) {
     } else addItem(c.inventory, item.inst);
   } else addItem(c.inventory, item.id, item.qty);
   (bot.gifts ??= []).push({ id: item.inst?.id ?? item.id, from: world.char.name, at: world.now });
-  remember(world.char, bot, 'gift', name, world.map.id);
   const low = name.toLowerCase();
-  const line = wore
-    ? pick([`omg wearing the ${low} rn, ty ${world.char.name}!!`, `${low} equipped!! made by u, thats special`, `look look new ${low} :D`], Math.random)
-    : item.inst
-      ? pick([`ty for the ${low}! ill wear it when i can`, `saving the ${low} for later, thank u!`], Math.random)
-      : pick([`ty for the ${low}! perfect timing`, `${item.qty > 1 ? `${item.qty} ${low}` : low}? ur the best`], Math.random);
-  botChat(world, bot, line, { prefix: '[Party] ', color: '#9fe0b0', important: true });
-  if (wore) bot.attack = { pose: 'cheer', t: 0, dur: 0.9 };
+  // (in her own words, and a cheer if she's put it on)
+  const line = world.bots?.advSay?.(bot, wore ? 'wearing' : 'thanksFor', { thing: low }) ?? null;
+  botChat(world, bot, line, { prefix: '[Party] ', color: '#9fe0b0', important: true, voiced: true });
+  if (wore && !act(bot, world, 'cheer')) bot.attack = { pose: 'cheer', t: 0, dur: 0.9 };
   return wore;
 }

@@ -657,7 +657,8 @@ export function updateMob(m, player, dt, now) {
   } else if (((now < m.aggroUntil && m.def.aggro) || m.tauntUntil > now) && !(m.dazzleUntil > now && !m.def.boss)) {
     // (Taunted by the Warrior's Battle Shout, world/shout.js: even a peaceful one runs straight at
     // her, a little faster.)
-    const dx = player.x - m.x;
+    // (Or at a companion who yelled it over: world/shout.js.)
+    const dx = (m.tauntUntil > now && m.tauntBody ? m.tauntBody : player).x - m.x;
     if (Math.abs(dx) > 6) m.dir = Math.sign(dx);
     m.state = 'walk';
     m.x += m.dir * speedOf(m, true) * 1.35 * (m.tauntUntil > now ? 1.3 : 1) * pace(m, true, dt) * dt;

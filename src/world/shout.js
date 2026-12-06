@@ -63,6 +63,8 @@ function reach(world) {
     // (A peaceful one forgets running off or napping: it's coming for her.)
     m.habit = null;
     m.dir = Math.sign(world.body.x - m.x) || m.dir;
+    // (A companion's yell turns it on her, not on you: world/mobs.js runs at `tauntBody`.)
+    m.tauntBody = world.ally ? world.body : null;
     world.fx.push({ kind: 'puff', x: m.x, y: m.y - (m.air ?? 0), dir: 0, n: 2, size: 0.6, t: 0, dur: 0.5, seed: Math.random() });
     return false;
   });
@@ -83,7 +85,9 @@ function yell(world, s) {
   // (In a dungeon the monsters' threat turns on her too, over the party: world/dungeon.js. Its own
   // spiky cry effect left out: the yell has its own.)
   if (world.dungeon) {
-    provoke(world, 'you', body, p.radius, p.taunt);
+    // (A companion's, world/companions/twin.js: on her, in your run.)
+    const host = world.ally?.host ?? world;
+    provoke(host, world.ally ? world.ally.id : 'you', body, p.radius, p.taunt, world.ally ? 'steel' : undefined);
     const i = world.fx.findLastIndex((f) => f.kind === 'roar');
     if (i >= 0) world.fx.splice(i, 1);
   }

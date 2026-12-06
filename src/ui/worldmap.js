@@ -16,8 +16,7 @@ import { COLORS, windowFrame, text, box, button, roundRect, font, tooltip } from
 import { online, othersHere } from '../net/online.js';
 import { inParty, warpTo, warpBlocker, askParty, partyBlocker, askJoinParty, joinPartyBlocker, leaderOf } from '../net/together.js';
 import { partyMembers } from '../world/party.js';
-import { askToJoin, joinBlocker, PINGS } from '../world/grouping.js';
-import { callBuddy } from '../world/buddies.js';
+import { PINGS } from '../world/grouping.js';
 import { COL, ROW, cell, SPOT, BY_SEA, ISLE, REGION, REGION_OF, routePoints, HIDDEN, LANES, DRAW_VIA } from '../data/worldgrid.js';
 
 // The map is drawn in its own 500x260 frame, shown K times larger.
@@ -959,7 +958,6 @@ function peopleSpots(world, here, time) {
   };
   if (online.status === 'on') for (const g of online.ghosts.values()) add(g.map, { kind: 'ghost', id: g.id, ref: g, party: inParty(g.id), look: g.look });
   for (const b of partyMembers(world.bots)) add(b.away ? null : world.map.id, { kind: 'bot', id: b.id, ref: b, party: true, look: b.char?.appearance });
-  for (const b of world.bots?.list ?? []) if (b.buddy && !b.gone && !b.party && b.map) add(b.map, { kind: 'bot', id: b.id, ref: b, party: false, look: b.char?.appearance });
   const out = [];
   for (const [id, list] of at) {
     const mp = MAPS[id];
@@ -1026,7 +1024,7 @@ function drawPeople(ctx, people, hot, time) {
 function personBar(ui, state, world, win, by) {
   const f = state.mapFriend;
   const g = f.kind === 'ghost' ? online.ghosts.get(f.id) : world.bots?.list.find((b) => b.id === f.id && !b.gone);
-  if (!g || (f.kind === 'bot' && !g.party && !g.buddy)) {
+  if (!g || (f.kind === 'bot' && !g.party)) {
     state.mapFriend = null;
     return false;
   }
@@ -1050,9 +1048,6 @@ function personBar(ui, state, world, win, by) {
       const theirs = leaderOf(g.id) !== g.id || online.rosters?.has(g.id);
       if (theirs && !online.party) btn('Join', joinPartyBlocker(g), () => askJoinParty(world, g.id), { theme: 'pink', primary: true });
       else btn('Invite', partyBlocker(g), () => askParty(world, g.id), { theme: 'pink', primary: true });
-    } else {
-      btn('Join', joinBlocker(world, g), () => askToJoin(world, g), { theme: 'pink', primary: true });
-      btn('Invite', null, () => callBuddy(world.bots, world, g), { theme: 'pink' });
     }
   }
   if (g.map !== world.map.id) {

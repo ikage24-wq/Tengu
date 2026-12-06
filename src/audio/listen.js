@@ -99,7 +99,7 @@ const NAMED = new Set(['pillar', 'aegis', 'consecrate', 'verdict', 'bloodmoon', 
   // The Maelstrom.
   'mshit', 'msvortex', 'msvortexsmall', 'msbeam', 'msbeambig', 'msslam', 'msglowpop', 'msslash', 'msmaelstrom', 'msshellfx', 'mspool',
   // Team moves.
-  'teamcatch', 'teamrevive', 'teamburst']);
+  'teamcatch', 'teamrevive']);
 
 // Which monsters were already angry last frame (for their call as they turn on you).
 const spotted = new WeakMap();

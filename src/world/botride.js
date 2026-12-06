@@ -4,7 +4,6 @@
 // fight, off (with the same poof as yours) to fight, gather, fish, climb a rope or stand about.
 // Never in a dungeon run. `bot.riding` is the mount they're on (render/town.js draws it).
 
-import { MOUNTS } from '../data/mounts.js';
 
 const POOL = ['bun', 'bun', 'bun', 'kettle', 'kettle', 'nimbus', 'turtle', 'crane', 'gecko'];
 const hash = (s) => {
@@ -22,26 +21,33 @@ export function botMount(bot) {
   return bot.mountId;
 }
 
-function poof(world, bot, on) {
-  if (bot.map !== world.map?.id || !bot.body) return;
-  world.fx.push({ kind: 'mountpoof', on, mount: bot.riding ?? bot.mountId, x: bot.body.x, y: bot.body.y, t: 0, dur: 0.45, ally: true });
-}
-
-// Each step: gets on or off as it suits them, and returns their speed factor for the step.
-export function botRide(bot, world, intent, dt, { fighting = false, busy = false } = {}) {
+// Each tick, before her fighter world steps (world/party.js liveTwin): gets on or off as it suits
+// her, by pressing H the way you do, so it's your own riding she does (world/mount.js: the hop,
+// the poof, the mount's speed and jump, an attack hopping her off). `keys` is her brain's keys
+// for this tick; returns them, with H added when she gets on or off. `bot.riding` mirrors her ride
+// for the drawing (render/town.js).
+export function rideKeys(bot, world, w, keys, intent, dt, { fighting = false, busy = false } = {}) {
   const id = botMount(bot);
   const body = bot.body;
-  if (!id || !body) return 1;
-  const moving = (intent.left || intent.right) && !intent.up && !intent.down;
-  bot.rideMoving = moving ? (bot.rideMoving ?? 0) + dt : 0;
-  bot.rideStill = !moving && body.onGround ? (bot.rideStill ?? 0) + dt : 0;
-  const off = Boolean(world.dungeon) || bot.down || fighting || busy || bot.life || body.rope;
-  if (bot.riding && (off || bot.rideStill > 4)) {
-    poof(world, bot, false);
+  if (!id || !body || !w) {
     bot.riding = null;
-  } else if (!bot.riding && !off && bot.rideMoving > 1.2 && body.onGround) {
-    bot.riding = id;
-    poof(world, bot, true);
+    return keys;
   }
-  return bot.riding ? MOUNTS[bot.riding].speed / 100 : 1;
+  if (!w.char.mounts?.includes(id)) Object.assign(w.char, { mounts: [id], mount: id });
+  // (on the move: really going somewhere along the ground, not a step or two)
+  const moving = (intent.left || intent.right || Math.abs(body.vx) > 60) && !intent.up && !intent.down && Math.abs(body.vx) > 30;
+  // (a short stop beside you, keeping pace, doesn't start it over: it runs down twice as fast)
+  bot.rideMoving = moving ? (bot.rideMoving ?? 0) + dt : Math.max(0, (bot.rideMoving ?? 0) - dt * 2);
+  bot.rideStill = !moving && body.onGround ? (bot.rideStill ?? 0) + dt : 0;
+  const off = Boolean(world.dungeon) || bot.down || fighting || busy || Boolean(bot.life) || Boolean(bot.lifeHelp) || Boolean(body.rope) || Boolean(world.scene);
+  // (A monster about: she's on foot for it, at once; she rides only through quiet stretches.)
+  const near = world.mobs.some((m) => m.hp > 0 && !m.dying && Math.abs(m.x - body.x) < 320 && Math.abs(m.y - body.y) < 140);
+  const on = Boolean(w.riding);
+  // (a moment after getting off before she gets on again, so she never flickers)
+  const settled = world.now - (bot.rideAt ?? -99) > 1;
+  if ((on && (off || near || (settled && bot.rideStill > 1.5))) || (!on && settled && !off && !near && bot.rideMoving > 1.2 && body.onGround && !w.pose)) {
+    bot.rideAt = world.now;
+    return new Set([...keys, 'KeyH']);
+  }
+  return keys;
 }

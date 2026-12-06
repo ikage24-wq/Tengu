@@ -432,7 +432,7 @@ export function updateParticles(fx, dt, world, cam, viewW, viewH) {
     }
   }
 
-  // Weather (world/lives.js): rain streaking down, or snow drifting, across the view.
+  // Weather (world/weather.js): rain streaking down, or snow drifting, across the view.
   // (None falls in an underground zone: render/scenery.js zones.)
   if (world.weather && !zoneLook(world.map, cam.y + viewH * 0.6, cam.x + viewW / 2)?.underground) {
     const rain = world.weather === 'rain';

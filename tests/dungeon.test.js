@@ -4,13 +4,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { makeBotCharacter, createBots, updateBots } from '../src/world/bots.js';
-import { createWorld, updateWorld } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
 import { createCharacter } from '../src/core/character.js';
 import { partyMembers } from '../src/world/party.js';
 import { roleOf, DUNGEONS, TANK_THREAT } from '../src/data/dungeons.js';
 import { MAPS } from '../src/data/maps.js';
 import { MOBS } from '../src/data/mobs.js';
-import { planGroup, startRun, groupOf, isUp, noteHit, healerTurn } from '../src/world/dungeon.js';
+import { planGroup, startRun, groupOf, isUp, noteHit } from '../src/world/dungeon.js';
 import { navOf, surfaceOf, surfaceBelow, findPath, followPath } from '../src/world/nav.js';
 
 function seeded(n) {
@@ -50,8 +50,8 @@ test('the group finder fills a 1 tank / 1 healer / 2 DPS group around you', () =
   const tank = members.find((b) => world.dungeon.roles[b.id] === 'tank');
   const healer = members.find((b) => world.dungeon.roles[b.id] === 'healer');
   assert.equal(tank.char.job, 'warrior');
-  // (A Warrior takes the healer's seat before 30, a Tidecaller after.)
-  assert.equal(healer.char.job, 'warrior');
+  // (The healer is a Mage at any level, with her Healing Wave: the party remake, 2026-12-06.)
+  assert.equal(healer.char.job, 'tidemage');
   assert.equal(world.map.id, DUNGEONS.hollow.rooms[0]);
   for (const b of members) assert.equal(b.hp, b.stats.maxHp);
 });
@@ -620,7 +620,7 @@ test('the lung gardens: the air-blooms open only on the breath out', async () =>
 test('the group finder brings only real jobs, and helpers use only their own real skills', async () => {
   const { JOBS, jobChain } = await import('../src/data/jobs.js');
   const { SKILLS } = await import('../src/data/skills.js');
-  const { botSkills } = await import('../src/world/party.js');
+  const { kitOf } = await import('../src/world/companions/twin.js');
   for (const [seed, level, jobs] of [[3, 11, ['tidemage']], [8, 12, ['warrior']], [34, 40, ['warrior', 'stormwall']]]) {
     const rng = seeded(seed);
     const world = heroAt(rng, level, jobs);
@@ -628,7 +628,7 @@ test('the group finder brings only real jobs, and helpers use only their own rea
     for (const b of partyMembers(world.bots)) {
       assert.ok(JOBS[b.char.job] && !JOBS[b.char.job].hidden, `${b.name}: ${b.char.job} is a real job`);
       const chain = jobChain(b.char.job);
-      for (const s of botSkills(b.char)) {
+      for (const s of kitOf(b.char)) {
         assert.ok(SKILLS[s.id], `${b.name}: ${s.id} is a real skill`);
         assert.ok(chain.includes(SKILLS[s.id].job), `${b.name} (${b.char.job}) can use ${s.id}`);
       }
@@ -652,20 +652,6 @@ test('every dungeon monster and boss draws every frame as flat shapes', async ()
   }
 });
 
-test('past 30 the finder brings a Mage to heal, and she heals you', () => {
-  // (The Tidecaller and the Songbird are retired for now, 2026-12-05: a Mage, with Healing Wave, heals.)
-  const rng = seeded(21);
-  const world = heroAt(rng, 32, ['tidemage'], 'observatory_steps');
-  assert.equal(startRun(world, 'observatory'), null);
-  const healer = partyMembers(world.bots).find((b) => world.dungeon.roles[b.id] === 'healer');
-  assert.equal(healer.char.job, 'tidemage');
-  world.char.hp = Math.round(world.stats.maxHp * 0.3);
-  const before = world.char.hp;
-  healer.body.x = world.body.x + 40;
-  healerTurn(healer, world, rng);
-  assert.ok(world.char.hp > before, 'she heals you');
-});
-
 // The Moonlit Manor's residents (2026-11-29): each waits disguised as part of its room (a hedge ball,
 // a lamp, a painting, an alcove, a sewing box, a teacup, dust on a shelf), its pack on a floor of its
 // own, standing on that floor; found, the pack gives itself away a beat apart, and acts once it's out.
@@ -686,4 +672,16 @@ test('the manor residents wait in their disguises and come out when found', asyn
     for (const s of spawns) floors.set(s.pack, s.y);
     assert.equal(new Set(floors.values()).size, floors.size, `${id}: each pack on a floor of its own`);
   }
+});
+
+test('walking out the moment the last room is cleared still pays the clear', () => {
+  const rng = seeded(3);
+  const world = heroAt(rng, 11, ['tidemage']);
+  assert.equal(startRun(world), null);
+  const gold = world.char.gold;
+  const last = DUNGEONS.hollow.rooms.at(-1);
+  world.dungeon.rooms[last] = { ...(world.dungeon.rooms[last] ?? {}), cleared: true };
+  loadMap(world, DUNGEONS.hollow.gate, 'start');
+  assert.equal(world.dungeon, null);
+  assert.ok(world.char.gold >= gold + DUNGEONS.hollow.reward.gold, 'paid');
 });

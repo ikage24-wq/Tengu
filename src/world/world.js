@@ -114,7 +114,8 @@ const PORTAL_RANGE = 22;
 // duel, on the floor; your mount gets it too, so every mount stays faster than walking.)
 export const HERO_FEET = 1.12;
 
-export function createWorld(char) {
+// `noMap`: no map loaded (a companion's fighter world: its map is yours, world/companions/twin.js).
+export function createWorld(char, { noMap = false } = {}) {
   // (A piece of furniture a save was made carrying in Decorate: back where it was.)
   restoreCarried(char);
   const world = {
@@ -164,7 +165,7 @@ export function createWorld(char) {
       }
     },
   };
-  loadMap(world, char.mapId, char.portal ?? 'start');
+  if (!noMap) loadMap(world, char.mapId, char.portal ?? 'start');
   return world;
 }
 
@@ -800,8 +801,6 @@ export function killMob(world, m, byParty = false) {
   // (A party quest's shared count: world/partyquest.js.)
   pqKill(world, m);
   if (m.def.boss) world.onBossDown?.(m);
-  // (Someone you're helping may need this one: world/lives.js.)
-  world.onAnyKill?.(m);
   onMobKilled(world, m);
   // The Monster Book.
   const card = recordBook(char, m.def.id);
@@ -958,6 +957,200 @@ export function updateWorld(world, dt, input) {
   tickStorySpots(world);
   // Gadgets and room rules: plates, a room cleared, "when this, then that" (world/gadgets.js, made in the studio).
   tickGadgets(world);
+  // Her own fighting: timers, buffs, the keys, her moves and skills, her blows landing (stepFighter,
+  // also what a companion runs in a world of its own, world/companions/).
+  stepFighter(world, dt, input);
+
+  // Poison (green) and bleeding (red) tick once a second, and can finish a monster off.
+  for (const m of world.mobs) {
+    if (!m.poison || m.hp <= 0) continue;
+    if (m.poison.until <= world.now) {
+      m.poison = null;
+      continue;
+    }
+    m.poison.tick -= dt;
+    if (m.poison.tick > 0) continue;
+    m.poison.tick = 1;
+    m.hp = Math.max(m.minHp ?? 0, m.hp - m.poison.dmg);
+    const bleed = m.poison.kind === 'bleed';
+    const burn = m.poison.kind === 'burn';
+    world.fx.push({ kind: burn ? (m.poison.look ? `${m.poison.look}burn` : 'foxburn') : 'poisonpuff', bleed, mob: m, x: m.x, y: m.y, h: m.def.h, t: 0, dur: 0.6, seed: Math.random() });
+    if (m.hp <= 0) killMob(world, m);
+  }
+
+  // ----- Monsters -----
+  // In a dungeon they fight the whole group (see dungeon.js); elsewhere they hurt you on touch.
+  const pbox = playerBox(world.body);
+  tickTutorial(world);
+  updateEscort(world, dt);
+  tickMochi(world, dt, { collect: (d) => collectDrop(world, d), useItem: (id) => useItem(world, id) });
+  if (world.dungeon) tickDungeon(world, dt);
+  // Two-person boss mechanics and party quests (world/coop.js).
+  tickCoop(world, dt);
+  // Online, the monsters on a map another player got to first are run by their game; this one
+  // shows them where it says they are. Monsters chase whichever player is nearest.
+  const mirrored = Boolean(world.net?.mirrored(world));
+  tickHabits(world, dt);
+  // Guild bounties: an elite turns up on its map, and elites use their moves (world/bounties.js).
+  tickBounties(world, dt);
+  // (monsters on a floor give each other room: world/mobs.js keepApart)
+  if (!world.dungeon && !mirrored) keepApart(world.mobs, world.now);
+  if (!world.dungeon) for (const m of world.mobs) {
+    // (A duel's stand-in for the other fighter only reels from blows: world/duel.js.)
+    if (m.duel) {
+      tickStandIn(m, dt, world.now);
+      // (Slammed into the arena's edge, she bounces off it: a ring where she struck it, a freeze
+      // like a solid blow's and a small jolt. The combat remake from the pro footage, 2026-12-03.)
+      if ((m.wallHit ?? 0) !== (m.wallSeen ?? 0)) {
+        m.wallSeen = m.wallHit;
+        const left = m.x < world.map.width / 2;
+        world.hitstop = Math.max(world.hitstop, 6 / 60);
+        world.juice.push({ type: 'shake', mag: 2, dur: 0.16 });
+        world.fx.push({ kind: 'wallring', x: left ? (m.x1 ?? m.x) - 12 : (m.x2 ?? m.x) + 12, y: m.y - (m.air ?? 0) - 24, dir: left ? 1 : -1, side: world.duel && world === world.duel.a ? 0 : 1, t: 0, dur: 0.5, seed: Math.random() });
+      }
+      continue;
+    }
+    // (A monster another player hunting here just hit goes after them, not you.)
+    const foe = m.foe && world.now < m.foeUntil && !m.def.boss ? m.foe : null;
+    const mdt = dt * mobRate(world);
+    const event = mirrored ? world.net.step(m, mdt) : updateMob(m, foe ?? (world.net ? world.net.target(world, m) : world.body), mdt, world.now);
+    // Thrown into a wall, it bounced off it: a thud, dust off the wall.
+    if ((m.wallHit ?? 0) !== (m.wallSeen ?? 0)) {
+      m.wallSeen = m.wallHit;
+      // (Back off the wall it comes, bowling over anything on its way, the ones it hit going in too.)
+      // (A wall bounce counts as one more step down the chain: softer each time.)
+      const gen = (m.bowl?.gen ?? m.pingGen ?? -1) + 1;
+      m.bowl = null;
+      sendFlying(world, m, null, gen);
+      m.shakeT = Math.max(m.shakeT ?? 0, 0.14);
+      world.hitstop = Math.max(world.hitstop, 0.05);
+      world.juice.push({ type: 'shake', mag: 2, dur: 0.18 });
+      world.fx.push({ kind: 'wrdust', x: m.x, y: m.y - (m.air ?? 0) - (m.def.h ?? 30) / 2, r: 70, t: 0, dur: 0.4 });
+    }
+    // Spiked into the floor: it bounces and the view jolts (world/mobs.js tickAir). (No dust cloud:
+    // the player had the ground smash effects taken out, 2026-12-03.)
+    if (m.splatAt != null && m.splatSeen !== m.splatAt) {
+      m.splatSeen = m.splatAt;
+      world.juice.push({ type: 'shake', mag: 3, dur: 0.2 });
+    }
+    if (event === 'slam') {
+      m.attackAt = world.now;
+      world.fx.push({ kind: 'slam', x: m.x, y: m.def.fly ? m.spawn.y : m.y, t: 0, dur: 0.6, range: m.def.special.range });
+      world.juice.push({ type: 'shake', mag: 6, dur: 0.5 }, { type: 'slam', x: m.x, y: m.y, range: m.def.special.range, mob: true });
+      // It hits anyone standing on its floor near it (a flyer's floor is the one it hovers over).
+      const onFloor = world.body.onGround && Math.abs(world.body.y - (m.def.fly ? m.spawn.y : m.y)) < 8;
+      if (onFloor && Math.abs(world.body.x - m.x) < m.def.special.range && !world.dead && perfectWindow(world)) justDodge(world, m);
+      else if (onFloor && Math.abs(world.body.x - m.x) < m.def.special.range && !world.dead && !dodging(world)) {
+        hurtPlayer(world, m.def.special.damage, m.x);
+        m.gloatAt = world.now;
+      }
+    }
+    // (A napping monster is harmless: world/habits.js.)
+    // A monster about to run into her as she dodges: the just dodge (world/feel.js).
+    // (Only a monster that would really have hit her: stirred up, awake, free, past its attack gap
+    // and coming at her. Dodging through one that's only standing there is no just dodge.)
+    if (m.hp > 0 && !world.dead && perfectWindow(world) && (m.def.aggro || world.now < m.aggroUntil) && !(m.frozenUntil > world.now) && !napping(m, world.now) && !lured(world.now, m) && world.now - (m.attackAt ?? -9) >= MOB_ATTACK_GAP && Math.sign(world.body.x - m.x) === Math.sign(m.heading ?? m.dir ?? 0) && overlaps(pbox, nearBox(mobBox(m)))) justDodge(world, m);
+    if (witchOn(world)) continue;
+    if (m.hp <= 0 || m.held || m.bowl || m.downT > 0 || m.crumpleT > 0 || world.dead || world.invuln > 0 || m.frozenUntil > world.now || napping(m, world.now)) continue;
+    // (Talking to someone, or in a menu that holds your controls: a harmless monster wandering into
+    // you doesn't hurt. One you've stirred up, or one that hunts, still does. A new hero once fainted
+    // reading Kuro's practice quest among the Blossom Kits.)
+    if (input?.locked && !m.def.aggro && !(world.now < m.aggroUntil)) continue;
+    // (Platform-fighter balance, 2026-12-02, the player: "balanced and fun". Reeling from a blow it
+    // can't hit back (hitstun); right after she swings at nothing close by, it can at once.)
+    if (m.stagger > 0 && !m.def.boss) continue;
+    const open = world.now - (world.whiffAt ?? -9) < WHIFF.open;
+    if (world.now - (m.attackAt ?? -9) < MOB_ATTACK_GAP * (open ? WHIFF.gap : 1)) continue;
+    if (!overlaps(pbox, open ? nearBox(mobBox(m)) : mobBox(m))) continue;
+    // (Gathered under a Moonlure, gazing up at it, it pays her no mind.)
+    if (lured(world.now, m)) continue;
+    m.attackAt = world.now;
+    // (A Moth Veil takes some blows outright; a dazzled monster can't land one at all.)
+    if (veilDodge(world, m)) continue;
+    if (!blinded(world.now, m) && Math.random() < mobHitChance(m.def.acc, avoid(world.stats))) {
+      hurtPlayer(world, m.def.atk, m.x);
+      m.gloatAt = world.now;
+    } else {
+      world.numbers.push({ x: world.body.x, y: world.body.y - world.body.h - 6, text: 'MISS', color: '#d4cbe8', t: 0 });
+      world.invuln = 0.5;
+      veilMissed(world, m);
+    }
+  }
+  // Team moves: revives and the side-by-side link (world/teamwork.js).
+  tickTeam(world, dt);
+  // Monsters don't pop up right on top of you or your party.
+  const near = [world.body, ...(world.bots?.list ?? []).filter((b) => b.party && b.body && b.map === world.map.id).map((b) => b.body)];
+  if (world.net) near.push(...world.net.bodies(world));
+  if (!mirrored) world.mobs.push(...tickSpawner(world.spawner, world.map, world.now, near, (sp) => spawnAllowed(world, sp)));
+  // The queens' moves, and their warnings going off.
+  tickStory(world, dt, hurtPlayer);
+  world.mobs = world.mobs.filter((m) => m.hp > 0 || m.dying < 0.5);
+
+  world.drops = updateDrops(world.drops, world.map, dt);
+
+  // ----- Regeneration -----
+  world.regenTimer -= dt;
+  if (world.regenTimer <= 0 && !world.dead) {
+    world.regenTimer = REGEN_EVERY;
+    const s = world.stats;
+    const calm = world.now - Math.max(world.hurtAt ?? -99, world.hitsAt ?? -99) >= OUT_OF_FIGHT;
+    const k = REST_PCT * (world.map.isTown ? 2 : 1);
+    if (calm) {
+      char.hp = Math.min(s.maxHp, char.hp + Math.max(1, Math.round(s.maxHp * k)));
+      char.mp = Math.min(s.maxMp, char.mp + Math.max(1, Math.round(s.maxMp * k)));
+    } else char.mp = Math.min(s.maxMp, char.mp + Math.max(1, Math.round((2 + Math.floor(s.int / 20) + s.mpRegen) / 5)));
+  }
+  // Stat points go straight where the job needs them (Options: Auto stats).
+  if (char.ap > 0 && settings.autoStats !== false) autoAssignAp(char);
+
+  // ----- Visual timers -----
+  for (const f of world.fx) {
+    const was = f.t;
+    f.t += dt;
+    // (an effect made in Tengu Studio: its sounds on their frames)
+    if (f.kind === 'made') madeFxSounds(world, f, was, f.t);
+    // An effect carried along with the hero (the Paladin's wall of light as she rushes).
+    if (f.follow) {
+      f.dir = world.body.facing;
+      f.x = world.body.x + f.dir * (f.ahead ?? 0);
+      f.y = world.body.y;
+    }
+  }
+  // Arrows and bolts track the monster they were loosed at (knocked back, launched, walking): a
+  // shot heads for where it is now; a piercing one keeps its line through it out to its reach.
+  for (const f of world.fx) {
+    // (The Blade Dancer's ring flying home finds her hand wherever she has moved to.)
+    if (f.kind === 'projectile' && f.home && f.t < f.dur) {
+      f.tx = world.body.x + world.body.facing * 10;
+      f.ty = world.body.y - 15;
+    }
+    const m = f.mob;
+    if (f.kind !== 'projectile' || !m || m.hp <= 0 || f.t >= f.dur) continue;
+    const mx = m.x;
+    const my = m.y - (m.air ?? 0) - m.def.h / 2;
+    if (!f.reach) {
+      f.tx = mx;
+      f.ty = my;
+    } else {
+      const d = Math.hypot(mx - f.x, my - f.y) || 1;
+      f.tx = f.x + ((mx - f.x) / d) * f.reach;
+      f.ty = f.y + ((my - f.y) / d) * f.reach;
+    }
+  }
+  // (A ground slash hits what it really meets: world/melee.js sweepGround.)
+  sweepGround(world);
+  world.fx = world.fx.filter((f) => f.t < f.dur);
+  for (const n of world.numbers) n.t += dt;
+  world.numbers = world.numbers.filter((n) => n.t < 1.1);
+  for (const msg of world.messages) msg.t -= dt;
+  world.messages = world.messages.filter((msg) => msg.t > 0);
+}
+
+// Her own fighting, one tick: her timers and buffs, the keys (walking, jumping, the dodge, her moves,
+// her skills), and her blows landing on what they reach. Part of updateWorld for you; a companion
+// runs it alone in a world of its own (world/companions/twin.js), on the monsters of yours.
+export function stepFighter(world, dt, input) {
+  const char = world.char;
   world.attackTimer = Math.max(0, world.attackTimer - dt);
   world.lockTimer = Math.max(0, (world.lockTimer ?? 0) - dt);
   world.invuln = Math.max(0, world.invuln - dt);
@@ -1230,6 +1423,12 @@ export function updateWorld(world, dt, input) {
   for (const h of due) {
     const m = h.mob;
     if (m.hp <= 0) continue;
+    // (A companion's blow: noted for her own combo, then handed to your world to land as a party
+    // member's, world/companions/twin.js.)
+    if (world.ally) {
+      allyLanded(world, h);
+      continue;
+    }
     // (A duel's fighter who's dodged since the blow was aimed (a shot in flight): it passes through
     // her, world/duel.js.)
     if (m.duel && m.ghost) {
@@ -1374,188 +1573,33 @@ export function updateWorld(world, dt, input) {
       m.poison = { until: world.now + dot.secs, dmg: Math.max(1, Math.round(h.damage * dot.pct * bite)), tick: m.poison?.tick ?? 1, kind: h.bleed ? 'bleed' : h.burn ? 'burn' : 'poison', look: h.burnLook };
     }
   }
-
-  // Poison (green) and bleeding (red) tick once a second, and can finish a monster off.
-  for (const m of world.mobs) {
-    if (!m.poison || m.hp <= 0) continue;
-    if (m.poison.until <= world.now) {
-      m.poison = null;
-      continue;
-    }
-    m.poison.tick -= dt;
-    if (m.poison.tick > 0) continue;
-    m.poison.tick = 1;
-    m.hp = Math.max(m.minHp ?? 0, m.hp - m.poison.dmg);
-    const bleed = m.poison.kind === 'bleed';
-    const burn = m.poison.kind === 'burn';
-    world.fx.push({ kind: burn ? (m.poison.look ? `${m.poison.look}burn` : 'foxburn') : 'poisonpuff', bleed, mob: m, x: m.x, y: m.y, h: m.def.h, t: 0, dur: 0.6, seed: Math.random() });
-    if (m.hp <= 0) killMob(world, m);
-  }
-
-  // ----- Monsters -----
-  // In a dungeon they fight the whole group (see dungeon.js); elsewhere they hurt you on touch.
-  const pbox = playerBox(world.body);
-  tickTutorial(world);
-  updateEscort(world, dt);
-  tickMochi(world, dt, { collect: (d) => collectDrop(world, d), useItem: (id) => useItem(world, id) });
-  if (world.dungeon) tickDungeon(world, dt);
-  // Two-person boss mechanics and party quests (world/coop.js).
-  tickCoop(world, dt);
-  // Online, the monsters on a map another player got to first are run by their game; this one
-  // shows them where it says they are. Monsters chase whichever player is nearest.
-  const mirrored = Boolean(world.net?.mirrored(world));
-  tickHabits(world, dt);
-  // Guild bounties: an elite turns up on its map, and elites use their moves (world/bounties.js).
-  tickBounties(world, dt);
-  // (monsters on a floor give each other room: world/mobs.js keepApart)
-  if (!world.dungeon && !mirrored) keepApart(world.mobs, world.now);
-  if (!world.dungeon) for (const m of world.mobs) {
-    // (A duel's stand-in for the other fighter only reels from blows: world/duel.js.)
-    if (m.duel) {
-      tickStandIn(m, dt, world.now);
-      // (Slammed into the arena's edge, she bounces off it: a ring where she struck it, a freeze
-      // like a solid blow's and a small jolt. The combat remake from the pro footage, 2026-12-03.)
-      if ((m.wallHit ?? 0) !== (m.wallSeen ?? 0)) {
-        m.wallSeen = m.wallHit;
-        const left = m.x < world.map.width / 2;
-        world.hitstop = Math.max(world.hitstop, 6 / 60);
-        world.juice.push({ type: 'shake', mag: 2, dur: 0.16 });
-        world.fx.push({ kind: 'wallring', x: left ? (m.x1 ?? m.x) - 12 : (m.x2 ?? m.x) + 12, y: m.y - (m.air ?? 0) - 24, dir: left ? 1 : -1, side: world.duel && world === world.duel.a ? 0 : 1, t: 0, dur: 0.5, seed: Math.random() });
-      }
-      continue;
-    }
-    // (A monster another player hunting here just hit goes after them, not you.)
-    const foe = m.foe && world.now < m.foeUntil && !m.def.boss ? m.foe : null;
-    const mdt = dt * mobRate(world);
-    const event = mirrored ? world.net.step(m, mdt) : updateMob(m, foe ?? (world.net ? world.net.target(world, m) : world.body), mdt, world.now);
-    // Thrown into a wall, it bounced off it: a thud, dust off the wall.
-    if ((m.wallHit ?? 0) !== (m.wallSeen ?? 0)) {
-      m.wallSeen = m.wallHit;
-      // (Back off the wall it comes, bowling over anything on its way, the ones it hit going in too.)
-      // (A wall bounce counts as one more step down the chain: softer each time.)
-      const gen = (m.bowl?.gen ?? m.pingGen ?? -1) + 1;
-      m.bowl = null;
-      sendFlying(world, m, null, gen);
-      m.shakeT = Math.max(m.shakeT ?? 0, 0.14);
-      world.hitstop = Math.max(world.hitstop, 0.05);
-      world.juice.push({ type: 'shake', mag: 2, dur: 0.18 });
-      world.fx.push({ kind: 'wrdust', x: m.x, y: m.y - (m.air ?? 0) - (m.def.h ?? 30) / 2, r: 70, t: 0, dur: 0.4 });
-    }
-    // Spiked into the floor: it bounces and the view jolts (world/mobs.js tickAir). (No dust cloud:
-    // the player had the ground smash effects taken out, 2026-12-03.)
-    if (m.splatAt != null && m.splatSeen !== m.splatAt) {
-      m.splatSeen = m.splatAt;
-      world.juice.push({ type: 'shake', mag: 3, dur: 0.2 });
-    }
-    if (event === 'slam') {
-      m.attackAt = world.now;
-      world.fx.push({ kind: 'slam', x: m.x, y: m.def.fly ? m.spawn.y : m.y, t: 0, dur: 0.6, range: m.def.special.range });
-      world.juice.push({ type: 'shake', mag: 6, dur: 0.5 }, { type: 'slam', x: m.x, y: m.y, range: m.def.special.range, mob: true });
-      // It hits anyone standing on its floor near it (a flyer's floor is the one it hovers over).
-      const onFloor = world.body.onGround && Math.abs(world.body.y - (m.def.fly ? m.spawn.y : m.y)) < 8;
-      if (onFloor && Math.abs(world.body.x - m.x) < m.def.special.range && !world.dead && perfectWindow(world)) justDodge(world, m);
-      else if (onFloor && Math.abs(world.body.x - m.x) < m.def.special.range && !world.dead && !dodging(world)) {
-        hurtPlayer(world, m.def.special.damage, m.x);
-        m.gloatAt = world.now;
-      }
-    }
-    // (A napping monster is harmless: world/habits.js.)
-    // A monster about to run into her as she dodges: the just dodge (world/feel.js).
-    // (Only a monster that would really have hit her: stirred up, awake, free, past its attack gap
-    // and coming at her. Dodging through one that's only standing there is no just dodge.)
-    if (m.hp > 0 && !world.dead && perfectWindow(world) && (m.def.aggro || world.now < m.aggroUntil) && !(m.frozenUntil > world.now) && !napping(m, world.now) && !lured(world.now, m) && world.now - (m.attackAt ?? -9) >= MOB_ATTACK_GAP && Math.sign(world.body.x - m.x) === Math.sign(m.heading ?? m.dir ?? 0) && overlaps(pbox, nearBox(mobBox(m)))) justDodge(world, m);
-    if (witchOn(world)) continue;
-    if (m.hp <= 0 || m.held || m.bowl || m.downT > 0 || m.crumpleT > 0 || world.dead || world.invuln > 0 || m.frozenUntil > world.now || napping(m, world.now)) continue;
-    // (Talking to someone, or in a menu that holds your controls: a harmless monster wandering into
-    // you doesn't hurt. One you've stirred up, or one that hunts, still does. A new hero once fainted
-    // reading Kuro's practice quest among the Blossom Kits.)
-    if (input?.locked && !m.def.aggro && !(world.now < m.aggroUntil)) continue;
-    // (Platform-fighter balance, 2026-12-02, the player: "balanced and fun". Reeling from a blow it
-    // can't hit back (hitstun); right after she swings at nothing close by, it can at once.)
-    if (m.stagger > 0 && !m.def.boss) continue;
-    const open = world.now - (world.whiffAt ?? -9) < WHIFF.open;
-    if (world.now - (m.attackAt ?? -9) < MOB_ATTACK_GAP * (open ? WHIFF.gap : 1)) continue;
-    if (!overlaps(pbox, open ? nearBox(mobBox(m)) : mobBox(m))) continue;
-    // (Gathered under a Moonlure, gazing up at it, it pays her no mind.)
-    if (lured(world.now, m)) continue;
-    m.attackAt = world.now;
-    // (A Moth Veil takes some blows outright; a dazzled monster can't land one at all.)
-    if (veilDodge(world, m)) continue;
-    if (!blinded(world.now, m) && Math.random() < mobHitChance(m.def.acc, avoid(world.stats))) {
-      hurtPlayer(world, m.def.atk, m.x);
-      m.gloatAt = world.now;
-    } else {
-      world.numbers.push({ x: world.body.x, y: world.body.y - world.body.h - 6, text: 'MISS', color: '#d4cbe8', t: 0 });
-      world.invuln = 0.5;
-      veilMissed(world, m);
-    }
-  }
-  // Team moves: revives, the side-by-side link, a Group Finisher's burst (world/teamwork.js).
-  tickTeam(world, dt);
-  // Monsters don't pop up right on top of you or your party.
-  const near = [world.body, ...(world.bots?.list ?? []).filter((b) => b.party && b.body && b.map === world.map.id).map((b) => b.body)];
-  if (world.net) near.push(...world.net.bodies(world));
-  if (!mirrored) world.mobs.push(...tickSpawner(world.spawner, world.map, world.now, near, (sp) => spawnAllowed(world, sp)));
-  // The queens' moves, and their warnings going off.
-  tickStory(world, dt, hurtPlayer);
-  world.mobs = world.mobs.filter((m) => m.hp > 0 || m.dying < 0.5);
-
-  world.drops = updateDrops(world.drops, world.map, dt);
-
-  // ----- Regeneration -----
-  world.regenTimer -= dt;
-  if (world.regenTimer <= 0 && !world.dead) {
-    world.regenTimer = REGEN_EVERY;
-    const s = world.stats;
-    const calm = world.now - Math.max(world.hurtAt ?? -99, world.hitsAt ?? -99) >= OUT_OF_FIGHT;
-    const k = REST_PCT * (world.map.isTown ? 2 : 1);
-    if (calm) {
-      char.hp = Math.min(s.maxHp, char.hp + Math.max(1, Math.round(s.maxHp * k)));
-      char.mp = Math.min(s.maxMp, char.mp + Math.max(1, Math.round(s.maxMp * k)));
-    } else char.mp = Math.min(s.maxMp, char.mp + Math.max(1, Math.round((2 + Math.floor(s.int / 20) + s.mpRegen) / 5)));
-  }
-  // Stat points go straight where the job needs them (Options: Auto stats).
-  if (char.ap > 0 && settings.autoStats !== false) autoAssignAp(char);
-
-  // ----- Visual timers -----
-  for (const f of world.fx) {
-    const was = f.t;
-    f.t += dt;
-    // (an effect made in Tengu Studio: its sounds on their frames)
-    if (f.kind === 'made') madeFxSounds(world, f, was, f.t);
-    // An effect carried along with the hero (the Paladin's wall of light as she rushes).
-    if (f.follow) {
-      f.dir = world.body.facing;
-      f.x = world.body.x + f.dir * (f.ahead ?? 0);
-      f.y = world.body.y;
-    }
-  }
-  // Arrows and bolts track the monster they were loosed at (knocked back, launched, walking): a
-  // shot heads for where it is now; a piercing one keeps its line through it out to its reach.
-  for (const f of world.fx) {
-    // (The Blade Dancer's ring flying home finds her hand wherever she has moved to.)
-    if (f.kind === 'projectile' && f.home && f.t < f.dur) {
-      f.tx = world.body.x + world.body.facing * 10;
-      f.ty = world.body.y - 15;
-    }
-    const m = f.mob;
-    if (f.kind !== 'projectile' || !m || m.hp <= 0 || f.t >= f.dur) continue;
-    const mx = m.x;
-    const my = m.y - (m.air ?? 0) - m.def.h / 2;
-    if (!f.reach) {
-      f.tx = mx;
-      f.ty = my;
-    } else {
-      const d = Math.hypot(mx - f.x, my - f.y) || 1;
-      f.tx = f.x + ((mx - f.x) / d) * f.reach;
-      f.ty = f.y + ((my - f.y) / d) * f.reach;
-    }
-  }
-  // (A ground slash hits what it really meets: world/melee.js sweepGround.)
-  sweepGround(world);
-  world.fx = world.fx.filter((f) => f.t < f.dur);
-  for (const n of world.numbers) n.t += dt;
-  world.numbers = world.numbers.filter((n) => n.t < 1.1);
-  for (const msg of world.messages) msg.t -= dt;
-  world.messages = world.messages.filter((msg) => msg.t > 0);
 }
+
+// A companion's blow, due in her own fighter world (world/companions/twin.js): her own combo's
+// bookkeeping (the hit count, a landed step's confirm, a Z blow opening the next skill), as yours
+// is kept, then the blow itself handed to your world, where it lands as her party's: its number,
+// what it does to the monster, the kill and what it pays all go through yours.
+function allyLanded(world, h) {
+  const m = h.mob;
+  if (!h.miss) {
+    world.hits = world.now - (world.hitsAt ?? -9) <= HITS_WINDOW ? (world.hits ?? 0) + 1 : 1;
+    if (!comboLive(world)) world.comboSince = Math.min(world.now, world.moveAt ?? world.now);
+    world.hitsAt = world.now;
+    if (h.serial != null && h.serial === world.stepSerial) world.confirmStep = h.serial;
+    if (!isWrSkill(world.stepKey) && !String(world.stepKey ?? '').startsWith('wrcrash')) world.zHitAt = world.now;
+    const cl = world.cometLag;
+    if (cl && h.serial === cl.serial) {
+      const left = Math.max(0, cl.at + cl.short - world.now);
+      world.lockTimer = Math.min(world.lockTimer, left);
+      world.attackTimer = Math.min(world.attackTimer, left);
+      world.basicReadyAt = Math.min(world.basicReadyAt ?? 0, world.now + left);
+      world.cometLag = null;
+    }
+    world.youHit = { mob: m, at: world.now };
+  }
+  // (Her damage, counted for what's worked for her: world/companions/lessons.js.)
+  if (!h.miss) world.ally.dealt = (world.ally.dealt ?? 0) + (h.damage ?? 0);
+  const host = world.ally.host;
+  host.pending.push({ ...h, at: host.now, party: world.ally.id, stranger: world.ally.stranger || undefined });
+}
+

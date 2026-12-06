@@ -1,17 +1,15 @@
 // A player's profile: click another player, a friend online, or yourself to see their look, level,
-// job, guild, stat build, gear, and full stats, and to browse their shop if they have one open. A
+// job, guild, stat build, gear, and full stats, and to see what they wear. A
 // friend's profile asks their game for it (and has Invite and Trade buttons).
 
 import { ITEMS, EQUIP_SLOTS, RARITIES } from '../data/items.js';
 import { JOBS } from '../data/jobs.js';
 import { computeStats } from '../core/stats.js';
 import { physicalRange, magicRange, accuracy, avoid } from '../core/formulas.js';
-import { addItem } from '../core/inventory.js';
 import { itemName } from '../core/items.js';
 import { STAT_KEYS, wornGear } from '../core/character.js';
-import { buildLabel, buyFromShop, thank } from '../world/bots.js';
-import { PLAYSTYLES } from '../world/party.js';
-import { price } from '../world/chatter.js';
+import { buildLabel } from '../world/bots.js';
+import { fightWay } from '../world/companions/brain.js';
 import { drawHero } from '../render/hero.js';
 import { withZoom } from '../render/pixel.js';
 import { COLORS, windowFrame, tabs, text, box, button, hover, tooltip, well, sparkle, wrap, icon, font, itemSlot, fit } from './kit.js';
@@ -26,7 +24,7 @@ export function openProfile(state, who) {
   state.profile = who;
   const win = state.windows.profile;
   win.open = true;
-  win.tab = who.shop ? 2 : 0;
+  win.tab = 0;
   state.order = [...state.order.filter((k) => k !== 'profile'), 'profile'];
 }
 
@@ -86,7 +84,6 @@ export function profileWindow(ui, state, world) {
       state.order = [...state.order.filter((k) => k !== 'collection'), 'collection'];
     }
   }
-  else if (bot?.shop) tag('Shop open', ly + 184, '#ff8fc1');
   // A friend online: invite them, or trade.
   if (friend) {
     if (inParty(friend.id)) tag('In your party', ly + 169, '#3fae86');
@@ -97,10 +94,11 @@ export function profileWindow(ui, state, world) {
     }
     if (button(ui, lx + 6, ly + 184, 92, 15, 'Trade', { size: 7, enabled: !online.trade, iconName: 'coin' })) askTrade(world, friend.id);
   }
-  if (bot?.party && bot.ai) tag(`Party · ${PLAYSTYLES[bot.ai.kind].label}`, ly + (pro ? 184 : 169), PLAYSTYLES[bot.ai.kind].color);
+  const way = bot?.party ? fightWay(bot) : null;
+  if (way) tag(`Party · ${way.label}`, ly + (pro ? 184 : 169), way.color);
 
-  // Tabs: gear, stats, and their shop if one is open.
-  const names = ['Gear', 'Stats', ...(bot?.shop ? ['Shop'] : [])];
+  // Tabs: gear and stats.
+  const names = ['Gear', 'Stats'];
   win.tab = Math.min(win.tab ?? 0, names.length - 1);
   const rx = win.x + 120;
   win.tab = tabs(ui, rx, win.y + 24, names, win.tab, { w: 60 });
@@ -163,32 +161,6 @@ export function profileWindow(ui, state, world) {
     }
     return;
   }
-
-  // Shop: their wares with prices; buy straight from the list.
-  text(ctx, bot.shop.title, rx + 2, y + 6, { size: 8.5, bold: true, color: '#a8467a' });
-  text(ctx, `${price(world.char.gold)} gold`, rx + rw, y + 6, { size: 7.5, bold: true, align: 'right', color: COLORS.gold });
-  y += 12;
-  const rows = 7;
-  win.scroll = Math.max(0, Math.min(win.scroll ?? 0, bot.shop.items.length - rows));
-  if (hover(ui, rx, y, rw, rows * 22)) win.scroll = Math.max(0, Math.min(bot.shop.items.length - rows, win.scroll + ui.mouse.wheel));
-  bot.shop.items.slice(win.scroll, win.scroll + rows).forEach((it, i) => {
-    const index = i + win.scroll;
-    const def = ITEMS[it.id];
-    const cy = y + i * 22;
-    const rare = it.inst?.rarity ? RARITIES[it.inst.rarity] : null;
-    box(ctx, rx, cy, rw, 20, { fill: '#ffffff', edge: th.light, r: 6, width: 1 });
-    itemSlot(ctx, rx + 1, cy + 1, 18, it.inst ?? { id: it.id }, { shadow: false, fill: th.light, edge: th.light });
-    text(ctx, `${itemName(it.inst ?? it.id)}${it.qty > 1 ? ` x${it.qty}` : ''}`, rx + 24, cy + 9, { size: 7, bold: true, color: rare ? rare.color : COLORS.ink });
-    icon(ctx, 'coin', rx + 27, cy + 14.5, 6, '#f0b53a');
-    text(ctx, price(it.price), rx + 32, cy + 17, { size: 7, bold: true, color: world.char.gold >= it.price ? COLORS.gold : COLORS.bad });
-    if (hover(ui, rx, cy, rw - 90, 20)) tooltip(ui, itemTooltip(world.char, it.id, it.inst ?? null));
-    if (button(ui, rx + rw - 42, cy + 2, 38, 16, 'Buy', { primary: true, enabled: world.char.gold >= it.price, size: 7.5 })) {
-      const r = buyFromShop(bot, index, world.char, addItem);
-      if (r) world.log(r.text, r.ok ? '#bff0dc' : '#ffb3c6');
-      if (r?.ok) thank(world.bots, bot, world);
-    }
-  });
-  if (!bot.shop?.items.length) text(ctx, 'Sold out!', rx + rw / 2, y + 40, { size: 9, align: 'center', color: COLORS.muted });
 }
 
 // A name on up to two lines in `w`: as many words as fit on the first, the rest on the second

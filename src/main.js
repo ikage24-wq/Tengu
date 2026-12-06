@@ -90,12 +90,11 @@ function startGame(char) {
   // (the townspeople live their days: world/townlife/brain.js)
   world.lifeOn = true;
   world.settings = settings;
-  // (The crowd follows the game's day: world/botsoul.js populationAt.)
   // (Your other heroes in this save file are in town too.)
   const alts = worldChars(char.file ?? 0).filter((c) => c && c.slot !== char.slot);
-  // The people of the world are the Adventurers' Guild's sixteen (world/adventurers/), living
-  // their own lives on the game clock; nobody made up logs in.
-  world.bots = createBots(world, Math.random, { daily: true, alts, guild: true });
+  // The people of the world are the Adventurers' Guild's adventurers (world/adventurers/), living
+  // their own lives on the game clock; nobody made up.
+  world.bots = createBots(world, Math.random, { alts });
   attachGuild(world, world.bots);
   world.onKill = (m) => shareKill(world.bots, world, m);
   uiState = createUiState();
@@ -421,7 +420,7 @@ function npcPointer(ui) {
     if (!npc && !bot && settings.showCrowd && world.map.isTown) {
       bot = botsIn(world.bots, world.map.id).find((b) => {
         const by = groundAt(world.map, b.x);
-        return (Math.abs(b.x - wx) < 13 && wy > by - 46 && wy < by + 22) || (b.shop && Math.abs(b.x - wx) < 40 && wy > by - 76 && wy < by - 58);
+        return (Math.abs(b.x - wx) < 13 && wy > by - 46 && wy < by + 22);
       }) ?? null;
     }
     // Friends online.
@@ -452,7 +451,7 @@ function npcPointer(ui) {
   if (npc) world.events.push({ type: 'talk', npc: npc.id });
   // (An adventurer of the guild: a talk, not a profile; right-click still has their profile.)
   else if (bot?.adv) openAdvTalk(uiState, world, bot);
-  else if (bot) openProfile(uiState, { kind: 'bot', id: bot.id, shop: Boolean(bot.shop) });
+  else if (bot) openProfile(uiState, { kind: 'bot', id: bot.id });
   else if (friend) openProfile(uiState, { kind: 'ghost', id: friend.id });
   else if (self) openProfile(uiState, { kind: 'self' });
   if (npc || bot || friend || self) m.clicked = false;

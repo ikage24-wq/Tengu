@@ -23,7 +23,7 @@ import { newGuild, loadGuild, saveGuild } from './state.js';
 import { initGuild, tickGuild, youDid, joinYou, leaveYou, willJoin, injure } from './sim.js';
 import { gainExp, growthRate, PACE } from './grow.js';
 import { botChat } from '../chatlog.js';
-import { lineFor, fightLine } from './talk.js';
+import { lineFor, fightLine, ownLine } from './talk.js';
 import { remember } from './social.js';
 import { roleOf, TIERS } from './catalog.js';
 import { GUILD } from './mind.js';
@@ -132,6 +132,13 @@ export function attachGuild(world, bots) {
     return bodyAtYou(world, bots, g.adv[id]);
   };
   bots.advJoined = (bot) => joinYou(g, bot.adv, nowHours(bots));
+  // (one of their own lines by its key: answering you in party chat, coming to help at a spot)
+  bots.advSay = (bot, key, vars = {}) => ownLine(g, bot.adv, key, { you: world.char.name, ...vars });
+  // (a thing that really happened with you, kept to bring up later: world/companions/life.js)
+  bots.advShared = (bot, kind, text, about = {}, { feel = 0.5, sal = 0.6 } = {}) => {
+    const s = g.adv[bot.adv];
+    if (s) remember(s, nowHours(bots), kind, text, { who: ['you'], feel, sal, about });
+  };
   // A boss falls with some of them in your party: their win as much as yours, and anyone who asked
   // the board for help with it got it.
   world.onBossKill = (m) => {
@@ -193,7 +200,7 @@ function syncBodies(world, bots, g) {
       if (!bot.advGoing) {
         bot.advGoing = true;
         if (bot.hunter) bot.session = 0;
-        else goToPortal(bot, MAPS[bot.map], 'logout');
+        else goToPortal(bot, MAPS[bot.map], 'away');
       }
       continue;
     }
@@ -270,14 +277,15 @@ function addAdvHunter(world, bots, s, walkIn) {
 // The dungeon finder asks the guild for someone to fill a seat: whoever's free and fits the role
 // best (their own job's role first, near the dungeon's level). Level sync brings anyone below the
 // seat's level up to it for the run.
-const SEAT_ROLES = { tank: ['tank'], healer: ['healer'], dps: ['damage', 'control', 'support', 'novice'] };
+// (A Mage heals: every one carries Healing Wave since the party remake, 2026-12-06.)
+const SEAT_ROLES = { tank: ['tank'], healer: ['healer', 'support'], dps: ['damage', 'control', 'support', 'novice'] };
 function recruitAdventurer(world, bots, g, { role, lo, hi }) {
   const now = nowHours(bots);
   const inParty = new Set(bots.list.filter((b) => b.party && b.adv).map((b) => b.adv));
   const cands = Object.values(g.adv)
     .filter((s) => !inParty.has(s.id) && s.act.kind !== 'party')
     .map((s) => {
-      const fits = SEAT_ROLES[role]?.includes(roleOf(s.job)) ? 2 : role === 'healer' && s.level < 30 && roleOf(s.job) === 'tank' ? 1 : 0;
+      const fits = SEAT_ROLES[role]?.includes(roleOf(s.job)) ? 2 : 0;
       const free = willJoin(g, s.id).yes ? 1 : s.act.kind === 'sleep' ? -1.5 : 0;
       const near = -Math.abs(s.level - (lo + hi) / 2) * 0.08;
       return { s, sc: fits * 2 + free + near + (s.ops.you?.aff ?? 0) };

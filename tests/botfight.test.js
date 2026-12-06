@@ -6,9 +6,9 @@ import assert from 'node:assert/strict';
 
 import { makeBotCharacter, createBots, recruitBot, updateBots } from '../src/world/bots.js';
 import { createWorld, loadMap, updateWorld } from '../src/world/world.js';
-import { joinParty, partyMembers, updateParty } from '../src/world/party.js';
+import { joinParty, partyMembers } from '../src/world/party.js';
 import { startRun, groupOf, addZone, dangerFor } from '../src/world/dungeon.js';
-import { chooseSkill, commandFor, evade, callout, placeInGroup, catchable, focusOf, shapeOf } from '../src/world/botfight.js';
+import { evade, callout, placeInGroup, catchable, focusOf } from '../src/world/botfight.js';
 import { navOf } from '../src/world/nav.js';
 import { computeStats } from '../src/core/stats.js';
 import { shape } from '../src/world/chatlog.js';
@@ -36,95 +36,22 @@ function member(world, level, jobs) {
   return bot;
 }
 
-// (No job's skills are a party member's to play since the hotbar remakes, the Thief's last, 2026-12-05:
-// a stand-in skill and finisher in the shape their old ones had, party.js botSkills.)
-const STAND_SKILL = { id: 'standin', full: false, tune: 1, rank: 0, steps: [{ move: 'wrwhirl2', dur: 0.5, strikes: [{ at: 0.5, pct: 120, reach: 70, h: 60, targets: 4, around: true }] }] };
-const STAND_FIN = { id: 'standinfin', full: true, tune: 1, rank: 0, steps: [{ move: 'wrleap', dur: 0.8, strikes: [{ at: 0.6, pct: 250, reach: 80, h: 70, targets: 6 }] }] };
-
-test('a party member fights with their skills and finisher, at a human pace', () => {
-  const rng = seeded(7);
-  const { world } = heroAt(rng, 40, ['moonmoth']);
-  loadMap(world, 'woods', 'start');
-  const bot = member(world, 38, ['moonmoth']);
-  // (An average player: personalities vary how often one reaches for a skill.)
-  bot.ai = { ...bot.ai, special: 0.15 };
-  bot.stats = computeStats(bot.char);
-  const skillMoves = new Set(['wrwhirl2']);
-  const finMoves = new Set(['wrleap']);
-  const starts = [];
-  let last = null;
-  for (let i = 0; i < 60 * 90; i++) {
-    world.now += 1 / 60;
-    // (Their kit: the stand-ins, handed over as each fight starts.)
-    if (bot.fight && !bot.fight.skills.includes(STAND_FIN)) bot.fight.skills.push(STAND_SKILL, STAND_FIN);
-    for (const m of world.mobs) m.hp = m.def.hp;
-    if (bot.hp != null) bot.hp = bot.stats.maxHp;
-    updateParty(world.bots, world, 1 / 60);
-    if (bot.attack && bot.attack !== last && bot.attack.fighting) starts.push({ t: world.now, pose: bot.attack.pose });
-    last = bot.attack;
-  }
-  const used = starts.filter((s) => skillMoves.has(s.pose));
-  const fins = starts.filter((s) => finMoves.has(s.pose));
-  assert.ok(starts.length > 40, `they fought (${starts.length} moves)`);
-  assert.ok(used.length >= 2, `they used their skills (${used.length})`);
-  assert.ok(fins.length >= 1, 'and their finisher, once the gauge filled');
-  // No spam: every move waits out the one before, and skills come at most every couple of seconds.
-  for (let i = 1; i < starts.length; i++) assert.ok(starts[i].t - starts[i - 1].t >= 0.2, `a beat between moves (${starts[i - 1].pose} -> ${starts[i].pose})`);
-  assert.ok((used.length + fins.length) / 90 < 0.5, 'skills at a human pace');
-});
-
-test('skills fit the fight: area skills on a pack, the finisher saved for a boss, the launcher then an air combo', () => {
+// (Which skill, which command move: her own brain's now, world/companions/brain.js and
+// tests/companions.test.js. What's left here is what goes on round them.)
+test('a monster someone else threw up is one to jump after (a team catch)', () => {
   const rng = seeded(9);
   const { world } = heroAt(rng, 40, ['moonmoth']);
   loadMap(world, 'woods', 'start');
   const bot = member(world, 38, ['moonmoth']);
   bot.stats = computeStats(bot.char);
-  bot.ai = { special: 1, weapon: { ranged: false, reach: 42 } };
   bot.body = { x: 400, y: world.map.groundY, vx: 0, onGround: true, facing: 1 };
-  bot.fight = { skills: [STAND_SKILL, STAND_FIN], gauge: 0 };
   const base = world.mobs[0];
-  const one = { ...base, x: 430, y: world.map.groundY, hp: base.def.hp };
-  const pack = [0, 20, 40, 60, 80].map((d) => ({ ...base, x: 430 + d, y: world.map.groundY, hp: base.def.hp }));
-  bot.ai.special = 0.2;
-  const count = (mobs, target) => {
-    world.mobs = mobs;
-    let n = 0;
-    for (let i = 0; i < 400; i++) if (chooseSkill(bot, world, target, false, rng)) n++;
-    return n;
-  };
-  assert.ok(count(pack, pack[0]) > count([one], one) * 1.5, 'skills come out more on a pack');
-  // Of two skills, the area one is picked for a pack.
-  const area = { id: 'a', steps: [{ dur: 0.5, strikes: [{ at: 0.5, pct: 100, reach: 80, around: true, targets: 6 }] }] };
-  const single = { id: 's', steps: [{ dur: 0.5, strikes: [{ at: 0.5, pct: 300, reach: 60, targets: 1 }] }] };
-  assert.ok(shapeOf(area).aoe && !shapeOf(single).aoe);
-  const real = bot.fight.skills;
-  bot.fight.skills = [area, single];
-  bot.ai.special = 1;
-  world.mobs = pack;
-  let aoe = 0;
-  for (let i = 0; i < 200; i++) {
-    bot.fight.lastSkill = null;
-    if (chooseSkill(bot, world, pack[0], false, rng) === area) aoe++;
-  }
-  assert.ok(aoe > 130, `the area skill on a pack (${aoe}/200)`);
-  bot.fight.skills = real;
-  bot.ai.special = 1;
-  // A full gauge on a boss: the finisher, every time.
-  const boss = { ...base, def: { ...base.def, boss: true, name: 'Big One' }, x: 430, y: world.map.groundY, hp: 9999 };
-  world.mobs = [boss];
-  const fin = chooseSkill(bot, world, boss, true, rng);
-  assert.ok(fin?.full, 'the finisher on the boss');
-  // The launcher, then up after it with the air combo.
+  const one = { ...base, x: 430, y: world.map.groundY, hp: base.def.hp, air: 60, botLaunch: null };
   world.mobs = [one];
-  const steps = commandFor(bot, world, one, () => 0);
-  assert.ok(steps && steps[0].strikes.some((k) => k.launch > 0), 'a launcher');
-  assert.ok(steps.slice(1).length >= 2 && steps.slice(1).every((s) => s.air), 'then an air combo');
-  // A monster someone else threw up: they jump after it (a team catch).
-  one.air = 60;
-  one.botLaunch = null;
   assert.equal(catchable(bot, world), one);
-  const caught = commandFor(bot, world, one, () => 0.99);
-  assert.ok(caught[0].hop > 0 && caught.slice(1).every((s) => s.air), 'catching it in the air');
+  // (Its own launch is hers already: not one to catch.)
+  one.botLaunch = { id: bot.id, at: world.now };
+  assert.equal(catchable(bot, world), null);
 });
 
 test('your target (or your ping) is the one they focus', () => {

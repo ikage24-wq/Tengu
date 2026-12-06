@@ -293,10 +293,9 @@ const R = {
   },
   rageburst: { db: -10, max: 2, duck: [-4, 300], layers: [{ rec: 'darkFire', len: 1000 }, { rec: 'punchHeavy', rate: 0.8, db: -3 }] },
   // Team moves (world/teamwork.js): a catch clinks two notes together (a high five), a revive
-  // rises on warm strings, a Group Finisher lands on the whole band.
+  // rises on warm strings.
   teamcatch: { db: -12, vary: 4, max: 2, gap: 60, layers: [{ seq: 'G5+B5:40 D6+G6:160', synth: 'pluck', cut: 6000, ring: 0.2, tail: 200 }, sparkle('r:30 G7:60 D8:120', { db: -8 })] },
   teamrevive: { db: -10, max: 1, room: true, layers: [{ seq: 'C5:140 E5:140 G5:140 C6:600', inst: 'celesta', db: -2 }, { seq: 'C4+G4+E5:900', inst: 'string_ensemble_1', attack: 0.15, db: -6 }, sparkle('r:420 C7:40 G7:300', { db: -8 })] },
-  teamburst: { db: -7, max: 1, duck: [-8, 1400], layers: [{ rec: 'punchHeavy', rate: 0.8, db: -2 }, thump(55, 600, { slide: -1.4, db: -2 }), { seq: 'C4+G4+C5+E5:1200', inst: 'brass_section', attack: 0.02, db: -4 }, sparkle('C7:30 E7:30 G7:30 C8:400', { db: -6 })] },
   // The Thief: Shadow topping out (a hush, a low bell, a breath of strings: Phantom), night
   // falling for her dagger finisher, the full moon rising for her star finisher, and the giant
   // crescent moon's cut.

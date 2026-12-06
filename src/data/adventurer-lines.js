@@ -519,6 +519,25 @@ export const COMMON = {
   yours: "Remember when we {memory}?|I still think about when we {memory}.",
   own: "I {memory}, you know.|I {memory}.",
   asleep: "Zzz...|*snore*|Mm... five more minutes...|*mumbles something about {hobby}*",
+  // (life with you, 2026-12-06: things that really happened with you, brought up later in party chat)
+  mem_savedMe: "You got me back on my feet at {where}. I owe you one.|Still owe you for {where}, you know.",
+  mem_savedYou: "Good thing I was there when you went down at {where}!|You scared me at {where}. Don't do that again.",
+  mem_chain: "That juggle with you at {where}! {n} in a row!|{n} catches in a row at {where}. We're good at this.",
+  mem_learned: "I see {move} coming now. It took me long enough.|{move} used to get me every time. Not any more!",
+  mem_together: "{what} with you at {where} was nice.|We should go {what} again sometime.",
+  // (answering you in party chat, about what you said)
+  askReady: "Ready!|Let's go!",
+  askWait: "Okay, I'll wait.|Take your time.",
+  askThanks: "Any time!|Of course.",
+  askGg: "We did good!|Nice one!",
+  askWhere: "Right here with you at {map}.|Still at {map}, by you.",
+  askHeal: "Careful out there!|Drink something, I'll cover you!",
+  askName: "Yes?|Hm?|I'm here!",
+  // (coming over to work a spot beside you)
+  lifeHelp: "I'll help you with the {find}!|Room for one more at the {find}?",
+  // (something from you: a feast, a thing you made them)
+  thanksFor: "Thank you for the {thing}!|{thing}? You're the best.",
+  wearing: "Wearing the {thing} right now. Thank you!|Look, the {thing}! You made this?",
 };
 
 // What each says in a fight at your side (party chat: world/botfight.js callout, world/dungeon.js
@@ -564,4 +583,13 @@ export const FIGHT_COMMON = {
   pull: 'Pulling! Get ready.|Here they come!',
   up: "Back on my feet!|I'm up! Thanks!",
   levelup: 'Level {level}! Did you see that?|I just hit level {level}!',
+  // (your orders, world/orders.js)
+  orderFocus: 'On it!|That one, got it!',
+  orderRegroup: 'Coming back to you!|Right, regrouping!',
+  orderAll: 'All out? With pleasure!|Holding nothing back!',
+  orderBack: "Staying close!|Right behind you.",
+  orderEasy: 'Back to our own way.|Okay, as we were.',
+  // (your "Help!" ping, and a long juggle)
+  helpComing: "Hold on, I'm coming!|On my way to you!",
+  catchChain: '{n} in a row!|Keep it up there!',
 };

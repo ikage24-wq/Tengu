@@ -2,7 +2,6 @@
 // `celteam*` strips): the party's own sunrise peach with sky blue beside it, and two stars meeting.
 //   - teamcatch: two stars clinking on a monster caught in the air.
 //   - teamrevive: a column of peach light rising through someone getting back up.
-//   - teamburst: a Group Finisher's last burst, a star for each friend snapping into one.
 // And, drawn every frame from the world's team state: the soft link of beads between you and the
 // party members fighting by you, and the ring filling round a fallen member someone stands by.
 
@@ -20,9 +19,6 @@ export function drawTeamFx(ctx, f, x, y, p) {
     }
     case 'teamrevive':
       fxSprite(ctx, 'celteamrevive', x, y, { p, scale: 0.55 });
-      return true;
-    case 'teamburst':
-      fxSprite(ctx, 'celteamburst', x, y, { p, scale: 0.9 + 0.08 * Math.min(4, f.n ?? 2) });
       return true;
     default:
       return false;

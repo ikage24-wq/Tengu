@@ -10,10 +10,9 @@
 
 import { partyMembers, joinParty, LEVEL_GAP, PARTY_MAX } from './party.js';
 import { botChat } from './chatlog.js';
-import { voiced } from './chatter.js';
+import { answerEmote } from './companions/life.js';
 import { QUESTS } from '../data/quests.js';
 import { MAPS } from '../data/maps.js';
-import { JOBS } from '../data/jobs.js';
 import { ITEMS } from '../data/items.js';
 import { countItem, addItem } from '../core/inventory.js';
 import { partyFriends, warpTo, setGroupHandler } from '../net/together.js';
@@ -84,31 +83,6 @@ export function smartPing(world) {
   return dropPing(world, kind, { mob });
 }
 
-// Where a member is from the ping, in words: how they're getting there.
-function wayTo(bot, p) {
-  const dy = bot.body.y - p.y;
-  const dx = Math.abs(bot.body.x - p.x);
-  if (dx < 70 && Math.abs(dy) < 40) return null;
-  if (dy < -50) return 'dropping down';
-  if (dy > 50) return 'climbing up';
-  return dx > 300 ? 'running over from across the map' : 'running over';
-}
-
-const LINES = {
-  attack: ['on the {mob}!', '{mob}? got it', 'focusing ur {mob}', 'switching to the {mob}', 'ok {mob} first', '{mob} is going down', 'saw the ping, {mob} it is', 'target {mob}, on it', 'helping on the {mob}'],
-  help: ['hang on {player}, {way}!', 'coming!! {way}', 'hold on, {way}', 'pop a pot, im {way}', 'omw {player}, {way}', 'dont die!! {way}', 'i got u, {way}'],
-  helpNear: ['right here, i got u!', 'im on them, pot up', 'behind u, keep swinging', 'covering u {player}!'],
-  here: ['omw, {way}', 'ok coming, {way}', 'see ur ping, {way}', 'be right there, {way}', 'on my way, {way}'],
-  hereNear: ['already here :)', 'right next to u!', 'here!', 'with u'],
-};
-
-function line(kind, bot, p, world, rng) {
-  const way = bot.body ? wayTo(bot, p) : null;
-  const key = way || kind === 'attack' ? kind : `${kind}Near`;
-  const fill = (t) => t.replace('{mob}', p.mob?.def.name ?? 'that one').replace('{player}', world.char.name).replace('{way}', way ?? '');
-  return LINES[key].map(fill).sort(() => rng() - 0.5);
-}
-
 // The party here acts on a ping: all of them, though only one or two say so.
 export function heardPing(world, p) {
   const rng = rngOf(world);
@@ -137,42 +111,24 @@ export function heardPing(world, p) {
   }
   // The nearest one or two answer, a moment later.
   const talkers = [...members].sort((a, c) => Math.abs(a.body.x - p.x) - Math.abs(c.body.x - p.x)).slice(0, rng() < 0.35 ? 2 : 1);
-  talkers.forEach((bot, i) => queueSay(world, bot, line(p.kind, bot, p, world, rng), 0.4 + i * 0.7 + rng() * 0.5));
+  // (in her own words, data/adventurer-lines.js)
+  const say = { attack: 'orderFocus', help: 'helpComing', here: 'orderRegroup' }[p.kind];
+  talkers.forEach((bot, i) => queueSay(world, bot, say, 0.4 + i * 0.7 + rng() * 0.5));
   return members;
 }
 
 // ---------- Party chat and quick emotes ----------
 
-function queueSay(world, bot, options, delay) {
-  (world.groupSay ??= []).push({ bot, options, at: world.now + delay });
+function queueSay(world, bot, key, delay, vars = {}) {
+  (world.groupSay ??= []).push({ bot, key, vars, at: world.now + delay });
 }
 
-function sayNow(world, bot, options, { prefix = '[Party] ', color = PARTY_COLOR } = {}) {
-  const style = { ...(bot.style ?? {}), typos: false, shout: false };
-  for (const o of options) {
-    if (!o) continue;
-    const text = voiced(o, {}, style, rngOf(world));
-    if (botChat(world, bot, text, { prefix, color, important: true })) return text;
-  }
+// A party member says something, always in her own words (world/adventurers/talk.js ownLine):
+// someone with no words of her own for it says nothing.
+function sayNow(world, bot, key, vars, { prefix = '[Party] ', color = PARTY_COLOR } = {}) {
+  const text = world.bots?.advSay?.(bot, key, vars);
+  if (text && botChat(world, bot, text, { prefix, color, important: true, voiced: true })) return text;
   return null;
-}
-
-// What a party member says back to an emote meant for the party, about what's real for them.
-function emoteLines(id, bot, world) {
-  const job = JOBS[bot.char?.job]?.name?.toLowerCase();
-  const map = mapName(world.map.id);
-  const mob = world.mobs.find((m) => m.hp > 0)?.def.name;
-  const lv = bot.char?.level ?? bot.level;
-  return {
-    cheer: ['yaaay!!', `${map} is going great`, mob ? `${mob}s dont stand a chance` : 'we make a good team', 'woo! go team', `lv${lv} me approves`],
-    dance: ['dance break!!', `dancing in ${map} lol`, 'ok one dance then back to it', mob ? `the ${mob}s are watching us dance` : 'we look so silly rn'],
-    flip: ['show off :P', 'ok ok i saw that', 'teach me that flip', `cant do that as a ${job ?? 'novice'} sadly`],
-    love: ['<3', 'aww <3', 'best party', `glad i came to ${map} with u`],
-    pray: ['np!', 'anytime!', 'no problem :)', job ? `thats what a ${job} is for` : 'happy to help'],
-    flex: ['ok strongest one', 'flex harder lol', `my lv${lv} arms are tired`, 'show the gear!'],
-    sleepy: ['need a break? we can rest in town', 'same, one more round?', `${map} has been a long grind huh`, 'zzz... wait no, monsters'],
-    sad: ['aw whats wrong?', 'hey its ok!', 'want to go somewhere else?', `we can leave ${map} if its rough`],
-  }[id] ?? [];
 }
 
 // You played an emote for the party (the quick bar): it shows over your head, friends online see
@@ -185,23 +141,20 @@ export function partyEmote(world, e) {
   if (e.pose && world.body.onGround && !world.pose && !(world.attackTimer > 0)) world.pose = { kind: e.pose, t: e.dur, dur: e.dur, since: world.now };
   world.net?.partyEmote?.(world, e.id, e.label);
   if (hasParty(world)) world.log(`[Party] ${world.char.name} · ${e.label}`, PARTY_COLOR);
+  // (one of your companions answers it in kind, with her own move: world/companions/life.js)
   const rng = rngOf(world);
-  const members = here(world);
-  if (members.length && rng() < 0.75) {
-    const bot = pick(members, rng);
-    queueSay(world, bot, emoteLines(e.id, bot, world).sort(() => rng() - 0.5), 0.6 + rng() * 0.8);
-    if (['cheer', 'dance', 'love'].includes(e.id) && bot.body && !bot.attack) bot.attack = { pose: e.id === 'dance' ? 'emdance' : 'cheer', t: 0, dur: 1 };
-  }
+  const members = here(world).filter((b) => b.twin);
+  if (members.length && rng() < 0.75) answerEmote(pick(members, rng), world, e.id);
   return true;
 }
 
 const ASKS = [
-  [/\b(ready|go+|lets go|gogo)\b/i, ['ready!', 'lets gooo', 'go go', 'right behind u']],
-  [/\b(wait|brb|sec|hold on)\b/i, ['ok waiting', 'np, ill keep hunting', 'take ur time']],
-  [/\b(ty|thanks|thank you|thx)\b/i, ['np!', 'anytime :)', 'of course']],
-  [/\b(gg|nice|good job|gj)\b/i, ['gg!', 'we did good', 'nice one']],
-  [/\b(where|which way|lost)\b/i, ['im right by u on {map}', 'still on {map}', 'check the minimap, im the colored dot']],
-  [/\b(heal|pots?|potion|hp)\b/i, ['pot up!', 'got pots? i have a few', 'ill cover u']],
+  [/\b(ready|go+|lets go|gogo)\b/i, 'askReady'],
+  [/\b(wait|brb|sec|hold on)\b/i, 'askWait'],
+  [/\b(ty|thanks|thank you|thx)\b/i, 'askThanks'],
+  [/\b(gg|nice|good job|gj)\b/i, 'askGg'],
+  [/\b(where|which way|lost)\b/i, 'askWhere'],
+  [/\b(heal|pots?|potion|hp)\b/i, 'askHeal'],
 ];
 
 // You said something in party chat: it goes to the party only (friends online in your party
@@ -220,75 +173,8 @@ export function partySay(world, words) {
   const hit = ASKS.find(([re]) => re.test(words));
   if (members.length && (hit || named)) {
     const bot = named ?? pick(members, rng);
-    const opts = (hit ? hit[1] : ['yes?', 'hm?', 'whats up', 'here!']).map((t) => t.replace('{map}', mapName(world.map.id)));
-    queueSay(world, bot, opts.sort(() => rng() - 0.5), 0.7 + rng());
+    queueSay(world, bot, hit ? hit[1] : 'askName', 0.7 + rng(), { map: mapName(world.map.id) });
   }
-  return true;
-}
-
-// ---------- Asking to join a party ----------
-
-// Why you can't ask player `bot` to join their party now, or null.
-export function joinBlocker(world, bot) {
-  if (!bot) return 'Not here';
-  if (bot.party) return 'Already in your party';
-  if (world.dungeon) return 'Busy in a dungeon';
-  if (bot.joinAsk) return 'Waiting for an answer';
-  if (['leave', 'logout', 'transit'].includes(bot.state) || bot.gone) return 'They are leaving';
-  if (!bot.lfg && partyMembers(world.bots).length) return 'Leave your party first';
-  return null;
-}
-
-// Asks: they think it over a moment, then answer in their own words (see updateGrouping).
-export function askToJoin(world, bot) {
-  const why = joinBlocker(world, bot);
-  if (why) return why;
-  bot.joinAsk = { at: world.now + 1 + rngOf(world)() * 1.4 };
-  world.log(`You asked to join ${bot.name}'s party.`, '#bff0dc');
-  return null;
-}
-
-// Their answer: yes when your level fits what they're hunting and they have room.
-export function joinAnswer(world, bot) {
-  if (bot.shop) return { yes: false, say: ['im minding my shop rn, after i sell out?', 'cant, shop is open! later?'] };
-  const need = bot.level - LEVEL_GAP;
-  if (world.char.level < need) {
-    const where = mapName(bot.map);
-    return { yes: false, say: [`sry, ${where} would flatten u. come back at lv${need}?`, `im grinding lv${bot.level} stuff in ${where}, too rough for lv${world.char.level} :(`, `maybe at lv${need}! ${where} hits hard`] };
-  }
-  if (partyMembers(world.bots).length >= PARTY_MAX) return { yes: false, say: ['we are full rn sorry', 'no room left :('] };
-  const job = JOBS[world.char.job]?.name?.toLowerCase();
-  const mob = (MAPS[bot.map]?.spawns ?? []).map((s) => s.mob)[0];
-  const lines = [`sure! welcome to the party`, job && job !== 'novice' ? `a ${job}? perfect, join up` : 'yes! the more the merrier', `yay, lets clear ${mapName(bot.map)}`];
-  if (world.char.level > bot.level + 15) lines.unshift('a carry?? yes pls', `lv${world.char.level}?! carry me pls`);
-  return { yes: true, say: lines, mob };
-}
-
-function answerJoin(world, bot) {
-  bot.joinAsk = null;
-  if (['leave', 'logout', 'transit'].includes(bot.state) || bot.gone) {
-    world.log(`${bot.name} logged off before answering.`, '#d4cbe8');
-    return false;
-  }
-  const a = joinAnswer(world, bot);
-  const away = bot.map !== world.map.id;
-  const said = sayNow(world, bot, a.say.sort(() => rngOf(world)() - 0.5), { prefix: '', color: '#e6dcff' });
-  if (away && said) world.log(`[Friend] ${bot.name}: ${said}`, '#bfe0ff');
-  if (!a.yes) {
-    world.log(`${bot.name} can't take you right now.`, '#ffb3c6');
-    return false;
-  }
-  // Joining someone means going to them: a friend elsewhere brings you to their map.
-  if (away) {
-    const go = warpTo(world, bot);
-    if (go) {
-      world.log(go, '#ffb3c6');
-      return false;
-    }
-  }
-  joinParty(world.bots, bot, world);
-  world.bots.partyLead = bot.id;
-  world.log(`You joined ${bot.name}'s party!`, '#bff0dc');
   return true;
 }
 
@@ -334,10 +220,9 @@ export function updateGrouping(world, dt) {
   if (world.groupSay?.length) {
     const due = world.groupSay.filter((s) => world.now >= s.at);
     world.groupSay = world.groupSay.filter((s) => world.now < s.at);
-    for (const s of due) if (s.bot.party) sayNow(world, s.bot, s.options);
+    for (const s of due) if (s.bot.party) sayNow(world, s.bot, s.key, s.vars);
   }
   if (!bots) return;
-  for (const bot of bots.list) if (bot.joinAsk && world.now >= bot.joinAsk.at) answerJoin(world, bot);
   // A focus call holds until that monster is down (or the ping fades).
   for (const bot of partyMembers(bots)) {
     const f = bot.pingFocus;
@@ -345,7 +230,6 @@ export function updateGrouping(world, dt) {
     if (f.mob.hp <= 0 || world.now > f.until + 6) bot.pingFocus = null;
     else if (bot.brain && bot.brain.target !== f.mob) bot.brain.target = f.mob;
   }
-  if (bots.partyLead && !partyMembers(bots).some((b) => b.id === bots.partyLead)) bots.partyLead = null;
   // Your own gathers reach friends online in your party.
   const g = world.lastGathered;
   if (g && g.at !== world.sharedGatherAt) {

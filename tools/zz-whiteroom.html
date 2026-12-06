@@ -24,6 +24,7 @@ import { setHd, nextFrame } from '../src/render/pixel.js';
 import { preloadFxSprites } from '../src/render/fx-sprites.js';
 import { createInput, endFrame, VW, VH } from '../src/input.js';
 import { createBots, recruitBot, updateBots } from '../src/world/bots.js';
+import { attachGuild } from '../src/world/adventurers/bodies.js';
 import { joinParty, partyMembers } from '../src/world/party.js';
 import { groundAt } from '../src/world/physics.js';
 
@@ -71,6 +72,9 @@ const reset = () => {
   }
   Object.assign(w.body, { x: 760, y: 540, vx: 0, vy: 0, facing: 1, onGround: true });
   w.bots = createBots(w, Math.random, {});
+  // (&adv=1: the party are the guild's adventurers, as in the game; otherwise stand-ins of the jobs
+  // in &pjobs, in turn: warrior,tidemage,sunfeather,moonmoth.)
+  if (q.get('adv') === '1') attachGuild(w, w.bots);
   w.bots.spawnIn = Infinity;
   w.bots.waveIn = Infinity;
   w.bots.newsIn = Infinity;
@@ -84,7 +88,9 @@ const SPOTS = [-50, 50, -100, 100, -150];
 function addMember(hpPct = 0.4) {
   const have = allies();
   if (have.length >= SPOTS.length) return null;
-  const bot = recruitBot(w.bots, w, { level: w.char.level });
+  const PJOBS = (q.get('pjobs') ?? 'warrior,tidemage,sunfeather,moonmoth').split(',');
+  const bot = recruitBot(w.bots, w, { level: w.char.level, lo: 1, hi: 60, jobs: [PJOBS[have.length % PJOBS.length]] });
+  if (!bot) return null;
   joinParty(w.bots, bot, w);
   const x = Math.max(40, Math.min(w.map.width - 40, w.body.x + SPOTS[have.length]));
   bot.x = x;

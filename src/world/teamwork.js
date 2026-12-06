@@ -10,18 +10,11 @@
 //     they get back up with some HP (a ring fills round them). A hard hit or walking off breaks it.
 //   - Side by side: fighting near party members (up to three) hits a little harder, and a soft
 //     link of beads shows between you and those near you.
-//   - Group Finisher: your finisher while another member's gauge is full too (world/raids.js joins
-//     them in), ending in a shared burst and a short slow-motion beat.
 
 import { partyMembers } from './party.js';
 import { navOf, surfaceOf, surfaceBelow } from './nav.js';
-import { physicalRange, magicRange, rollHit } from '../core/formulas.js';
-import { JOBS } from '../data/jobs.js';
-import { sayOneOf } from './chatlog.js';
-import { remember } from './botmemory.js';
-import { gaugeFull } from './melee.js';
-import { cast, castBlocker } from './combat.js';
-import { SKILLS } from '../data/skills.js';
+import { callout } from './botfight.js';
+import { react, shared } from './companions/life.js';
 
 export const CATCH_WINDOW = 1.2; // seconds after a launch another member can catch it
 export const CATCH_BONUS = 0.25; // the first catch's extra damage
@@ -38,13 +31,11 @@ export const REVIVE_PCT = 0.3;
 export const REVIVE_X = 40;
 export const REVIVE_Y = 40;
 export const REVIVE_BREAK = 0.1; // a hit taking this share of max HP at once breaks a revive
-export const GROUP_BURST_PCT = 160; // the shared burst's power, plus GROUP_PER for each who joined
-export const GROUP_PER = 60;
 
 const pick = (list, rng = Math.random) => list[Math.floor(rng() * list.length)];
 
 export function teamState(world) {
-  return (world.team ??= { revive: {}, hpWas: {}, near: 0, links: [], burst: null, catches: 0 });
+  return (world.team ??= { revive: {}, hpWas: {}, near: 0, links: [], catches: 0 });
 }
 
 // Everyone in your party on this map: you, your bot members and your online party friends.
@@ -108,15 +99,16 @@ export function teamHit(world, m, h) {
     }
     world.fx.push({ kind: 'teamcatch', x: m.x, y: m.y - (m.air ?? 0) - m.def.h / 2, chain: L.chain, small: !yours, t: 0, dur: 0.45 });
     if (yours) world.hitstop = Math.max(world.hitstop ?? 0, who === 'you' ? 0.06 : 0.03);
-    if (yours && L.chain >= 3) world.juice.push({ type: 'shake', mag: 2, dur: 0.15 });
+    // (No shake for a long chain: none in fights, the player 2026-12-04.)
     world.net?.teamLaunch?.(world, m, L.chain);
     // A long chain ends on its last catch: up it goes one more time and comes down for good.
     if (L.chain >= CHAIN_MAX) m.lift = null;
-    // The one who caught it says so now and then (their own words, not every time).
+    // The one who caught it says so now and then, in their own words; a long one with you shows on
+    // every companion's face, and the longest are theirs to remember (world/companions/life.js).
     const bot = me.bot;
-    if (bot && yours && !bot.bubble && Math.random() < 0.3) {
-      sayOneOf(world, bot, L.chain > 2 ? [`${L.chain} in a row!!`, 'keep it up keep it up', 'juggle!!'] : ['caught it!', 'got ur launch', 'mine!!', 'nice pass'], Math.random, { t: 3 });
-    }
+    if (bot && yours && !bot.bubble && Math.random() < 0.3) callout(world, bot, L.chain > 2 ? 'catchChain' : 'catch', { n: L.chain });
+    if (yours && L.chain >= 3) for (const t of team) if (t.bot) react(t.bot, world, 'chain');
+    if (yours && L.chain >= CHAIN_MAX) for (const t of team) if (t.bot) shared(t.bot, world, 'chain', { n: L.chain }, { feel: 0.6, sal: 0.55 });
   }
   if (k !== 1) h.damage = Math.max(1, Math.round(h.damage * k));
 }
@@ -164,8 +156,6 @@ export function tickTeam(world, dt) {
   const fighting = world.now - (world.hitsAt ?? -99) < 3 || world.now - (world.hurtAt ?? -99) < 3;
   T.links = T.near && fighting ? team.filter((t) => t !== you && t.up && close(t.body, you.body, NEAR_X, NEAR_Y)).map((t) => t.body) : [];
   revives(world, team, dt);
-  tickJoin(world);
-  groupBurst(world);
 }
 
 // ---------- Revive by standing by ----------
@@ -214,10 +204,14 @@ function sendHelper(world, team, d, r) {
   if (world.now < r.callAt) return;
   if (partyMembers(world.bots).some((b) => b.reviveGoal?.for === d.id)) return;
   let best = null;
-  let bd = 600;
+  let bd = Infinity;
+  // (The tank holds the monsters while someone else goes: she goes only when no one else can.)
+  const tank = (t) => world.dungeon?.roles?.[t.id] === 'tank' && world.dungeon.combat;
   for (const t of team) {
     if (t.kind !== 'bot' || !t.up || t.bot.reviveGoal) continue;
-    const e = Math.abs(t.body.x - d.body.x) + Math.abs(t.body.y - d.body.y) * 2;
+    const far = Math.abs(t.body.x - d.body.x) + Math.abs(t.body.y - d.body.y) * 2;
+    if (far >= 600) continue;
+    const e = far + (tank(t) ? 1000 : 0);
     if (e < bd) {
       bd = e;
       best = t.bot;
@@ -233,9 +227,7 @@ function sendHelper(world, team, d, r) {
   best.brain.goal = best.reviveGoal;
   best.brain.path = null;
   best.brain.think = Math.min(best.brain.think, 0.1);
-  if (!best.bubble && Math.random() < 0.6) {
-    sayOneOf(world, best, d.kind === 'you' ? ['hold on im coming!!', `${world.char.name} dont move`, 'omw to get u up'] : [`got ${d.name}`, `${d.name} hang on`, 'getting them up!'], Math.random, { important: true, t: 3 });
-  }
+  if (!best.bubble && Math.random() < 0.6) callout(world, best, 'revive');
 }
 
 function reviveOne(world, d, by) {
@@ -251,12 +243,14 @@ function reviveOne(world, d, by) {
     const b = d.bot;
     Object.assign(b, { down: false, tomb: false, hp: Math.round(b.stats.maxHp * pct), invuln: 1.5 });
     b.reviveGoal = null;
-    // (They'll remember you picking them up: world/botmemory.js.)
-    if (by?.kind === 'you') remember(world.char, b, 'revive', null, world.map.id);
-    sayOneOf(world, b, by?.kind === 'you' ? [`ty ${world.char.name}!!`, 'saved me', 'back in it thx'] : [by?.name && `thx ${by.name}!`, 'im up im up', 'phew'], Math.random, { important: true, t: 3.5 });
+    callout(world, b, 'up');
+    // (You got her up: hers to remember.)
+    if (by?.kind === 'you') shared(b, world, 'savedMe', {}, { feel: 0.7, sal: 0.65 });
     world.log(`${byName === 'You' ? 'You' : byName} got ${b.name} back on their feet!`, '#bff0dc');
     return;
   }
+  // (She got you up: hers to remember too.)
+  if (by?.kind === 'bot') shared(by.bot, world, 'savedYou', {}, { feel: 0.6, sal: 0.6 });
   standUp(world, pct, byName);
 }
 
@@ -275,71 +269,3 @@ export function reviveRings(world) {
   return Object.values(world.team?.revive ?? {}).filter((r) => r.t > 0).map((r) => ({ x: r.x, y: r.y, k: Math.min(1, r.t / REVIVE_TIME) }));
 }
 
-// ---------- Group Finisher ----------
-
-// Whether your finisher would be a Group Finisher right now: another member near you has a full
-// gauge too (yours is checked by the finisher itself).
-export function groupReady(world) {
-  return fullNear(world).length > 0;
-}
-
-export function fullNear(world) {
-  const b = world.body;
-  const near = (o) => o && Math.abs(o.x - b.x) < 360 && Math.abs(o.y - b.y) < 160;
-  const bots = partyMembers(world.bots).filter((m) => m.body && !m.down && !m.away && m.map === world.map.id && (m.fight?.gauge ?? 0) >= 100 && near(m.body));
-  const friends = (world.net?.teamFriends?.(world) ?? []).filter((g) => !g.dead && (g.gk >= 1 || g.form) && near(g.body));
-  return [...bots, ...friends];
-}
-
-// The shared last burst, `delay` seconds from now, `n` heroes strong.
-export function queueBurst(world, delay, n) {
-  teamState(world).burst = { at: world.now + delay, n };
-}
-
-// A friend online let their Group Finisher loose by you: with your gauge full, yours goes off a
-// beat later (your own finisher, played out as ever, so nothing skips its wait).
-export function joinGroup(world) {
-  if (world.dead || !gaugeFull(world)) return;
-  const T = teamState(world);
-  T.join = { at: world.now + 0.3, until: world.now + 1.3 };
-}
-
-// Whether this finisher answers a friend's call (it doesn't call them back).
-export const answering = (world) => world.now - (world.team?.fromGroup ?? -99) < 1.5;
-
-function tickJoin(world) {
-  const T = teamState(world);
-  const J = T.join;
-  if (!J || world.now < J.at) return;
-  if (world.now > J.until || world.dead || !gaugeFull(world)) {
-    T.join = null;
-    return;
-  }
-  const id = Object.values(SKILLS).find((s) => s.fullGauge && (world.char.skills[s.id] ?? 0) > 0 && !castBlocker(world, s.id))?.id;
-  if (!id) return;
-  T.fromGroup = world.now;
-  if (cast(world, id).ok) T.join = null;
-}
-
-function groupBurst(world) {
-  const T = teamState(world);
-  const B = T.burst;
-  if (!B || world.now < B.at) return;
-  T.burst = null;
-  const b = world.body;
-  const stats = world.stats;
-  const pct = GROUP_BURST_PCT + GROUP_PER * B.n;
-  const mage = JOBS[world.char.job]?.family === 'mage';
-  const range = mage ? magicRange(stats, pct * 1.3) : physicalRange(stats, stats.weaponType, pct);
-  world.fx.push({ kind: 'teamburst', x: b.x, y: b.y - 30, n: B.n, t: 0, dur: 0.6 });
-  world.numbers.push({ x: b.x, y: b.y - 84, text: 'GROUP FINISHER!', color: '#ffb38a', t: 0, crit: true, link: true });
-  world.juice.push({ type: 'screenflash', life: 0.14, color: '#fff1dc' }, { type: 'shake', mag: 6, dur: 0.35 });
-  world.slowmo = Math.max(world.slowmo ?? 0, 0.6);
-  let i = 0;
-  for (const m of world.mobs) {
-    if (m.hp <= 0 || !close(m, b, 240, 140)) continue;
-    const roll = rollHit(range, stats, m.def, world.char.level);
-    world.pending.push({ at: world.now + 0.12 + i * 0.02, mob: m, miss: false, damage: roll.damage, crit: roll.crit, fromX: b.x, stack: i % 3, knock: 280, launch: 300, big: true, stop: i ? 0 : 0.12, team: true });
-    i++;
-  }
-}

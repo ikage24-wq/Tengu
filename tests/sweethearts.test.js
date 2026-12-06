@@ -79,10 +79,9 @@ test('a people-watching date with Fawnelle: note what she spots as the ring clos
   assert.match(startDate(wild, 'fawnelle', 'watch') ?? '', /town/);
 });
 
-test('Fawnelle never comes adventuring, but moves in with you and greets you with a dish', () => {
+test('Fawnelle moves in with you and greets you with a dish', () => {
   const w = player();
   w.char.partner = 'fawnelle';
-  assert.match(bringAlong(w), /notes/);
   w.char.home = { stage: 2, placed: [], bag: {} };
   addHearts(w.char, 'fawnelle', 10 * HEART);
   addItem(w.char.inventory, RING, 1);
@@ -217,7 +216,7 @@ test('every date has a time limit, and running out still ends it kindly', () => 
 });
 
 // ---------- Living together ----------
-import { moveIn, welcomeHome, bringAlong, movedAway } from '../src/world/sweethearts.js';
+import { moveIn, welcomeHome, movedAway } from '../src/world/sweethearts.js';
 import { AT_HOME } from '../src/data/sweethearts.js';
 import { createBots } from '../src/world/bots.js';
 import { partyMembers } from '../src/world/party.js';
@@ -236,21 +235,6 @@ test('moving in: they live on your island, bring their own piece, and greet you 
   assert.equal(welcomeHome(w), null, 'once a day');
   breakUp(w, 'rowan');
   assert.ok(!w.char.home.placed.some((p) => p.theirs === 'rowan'), 'they take their piece back to town');
-});
-
-test('your sweetheart can come adventuring in your party, in their own job and look', () => {
-  const w = player();
-  w.char.level = 20;
-  w.bots = createBots(w, () => 0.4);
-  addHearts(w.char, 'lark', 7 * HEART);
-  addItem(w.char.inventory, BOUQUET, 1);
-  giveGift(w, 'lark', BOUQUET);
-  assert.equal(bringAlong(w), null);
-  const bot = partyMembers(w.bots).find((b) => b.sweetheart === 'lark');
-  assert.ok(bot);
-  assert.equal(bot.name, 'Lark');
-  assert.equal(bot.char.appearance.hairStyle, SWEETHEARTS.lark.look.hairStyle);
-  assert.equal(bot.char.job, AT_HOME.lark.job);
 });
 
 // ---------- Going home at night (world/goinghome.js) ----------

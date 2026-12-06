@@ -370,7 +370,6 @@ export const RECORDED = {
   // Team moves.
   teamcatch: { trim: -2.1, music: true },
   teamrevive: { trim: -1.4, music: true },
-  teamburst: { trim: -3.8, music: true },
   // The emotes.
   emoteCheer: { trim: -1.8 },
   emoteDance: { trim: 3.7 },

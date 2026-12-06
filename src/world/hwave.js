@@ -55,9 +55,12 @@ export function tickHwave(world, intent = null) {
     const reach = s.params.reach ?? 150;
     const seed = Math.random();
     for (const kind of ['mghwburst', 'mghwfront']) world.fx.push({ kind, x: b.x, y: b.y, R: reach, dir: b.facing < 0 ? -1 : 1, t: 0, dur: 0.9, seed });
-    for (const g of inWave(world, b.x, b.y, reach)) {
-      if (hpOf(world, g) >= maxHpOf(world, g)) continue;
-      healMember(world, g, maxHpOf(world, g) * (s.params.healPct ?? 0.3) + (world.stats?.int ?? 0) * 0.6, 'you', { fx: false });
+    // (A companion's wave heals your group, you and her among them: world/companions/twin.js.)
+    const host = world.ally?.host ?? world;
+    const by = world.ally ? world.ally.id : 'you';
+    for (const g of inWave(host, b.x, b.y, reach)) {
+      if (hpOf(host, g) >= maxHpOf(host, g)) continue;
+      healMember(host, g, maxHpOf(host, g) * (s.params.healPct ?? 0.3) + (world.stats?.int ?? 0) * 0.6, by, { fx: false });
       world.fx.push({ kind: 'mghwheal', x: g.body.x, y: g.body.y, body: g.body, h: g.body.h ?? 40, t: 0, dur: 0.9, seed: Math.random() });
     }
   }

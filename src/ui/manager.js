@@ -63,7 +63,7 @@ import { sceneInput, drawScene, drawRadio } from './cutscene.js';
 import { drawGuide } from './guide.js';
 import { emoteWheel } from './emotes.js';
 import { drawPings } from './grouping.js';
-import { smartPing } from '../world/grouping.js';
+import { orderInput, drawOrderWheel } from './orders.js';
 
 // Places quests send you: marked off on arrival (and, for a spot up high, once you climb there).
 function noteVisits(world) {
@@ -251,7 +251,8 @@ export function routeInput(state, world, input, dt) {
     state.hideUi = !state.hideUi;
     state.hideAt = performance.now() / 1000;
   }
-  if (input.pressed.has('KeyV') && !world.scene) smartPing(world);
+  // (V: a tap pings; held, the order wheel for your companions, ui/orders.js, which has the arrows while open)
+  if (orderInput(state, world, input, dt)) return true;
   for (const [code, key] of Object.entries(TOGGLES)) {
     if (input.pressed.has(code)) state.windows[key].open = !state.windows[key].open;
   }
@@ -403,6 +404,7 @@ export function drawUi(ui, state, world) {
   }
   dimWorld(ui.ctx, state);
   drawPings(ui, state, world);
+  drawOrderWheel(ui, state, world);
   drawHud(ui, state, world);
   // The guide arrow and pill, while a route is set.
   drawGuide(ui, state, world);

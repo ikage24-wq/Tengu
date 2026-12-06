@@ -12,7 +12,8 @@ import { COLORS, THEMES, softShadow, text, box, bar, hover, clicked, tooltip, ic
 import { calmOf, soothes, CALM, SOUR } from '../world/calm.js';
 import { drawHero } from '../render/hero.js';
 import { settings, saveSettings } from '../core/settings.js';
-import { partyMembers, PLAYSTYLES } from '../world/party.js';
+import { partyMembers } from '../world/party.js';
+import { fightWay } from '../world/companions/brain.js';
 import { price } from '../world/chatter.js';
 import { itemTooltip, skillTooltip } from './tooltips.js';
 import { DUNGEONS } from '../data/dungeons.js';
@@ -33,7 +34,7 @@ import { drawClock, CLOCK_BOX } from './clock.js';
 import { inParty } from '../net/together.js';
 import { drawMinimapPings } from './grouping.js';
 import { peekAlpha, peekSpots } from './peek.js';
-import { groupReady, NEAR_BONUS } from '../world/teamwork.js';
+import { NEAR_BONUS } from '../world/teamwork.js';
 import { VW } from '../input.js';
 import { standings, derbyClock } from '../world/derby.js';
 
@@ -641,9 +642,8 @@ function drawGauge(ui, world, kind, value, x = 566) {
     text(ctx, G.full, over(G.full, 8), y - 3, { size: 8, bold: true, align: 'center', color: beat > 0.5 ? '#ffffff' : G.hot, outline: G.ink ?? (kind === 'rage' ? '#7a1030' : '#a8661a') });
     // A full gauge is what a finisher spends: say so when you know one.
     if (Object.values(SKILLS).some((k) => k.fullGauge && (world.char.skills[k.id] ?? 0) > 0)) {
-      const group = groupReady(world);
-      const say = group ? 'GROUP FINISHER READY' : 'FINISHER READY';
-      text(ctx, say, over(say, 8), y - 13, { size: 8, bold: true, align: 'center', color: beat > 0.5 ? (group ? '#ffc58a' : '#ffe36b') : '#ffffff', outline: group ? '#c4567a' : '#c8243a' });
+      const say = 'FINISHER READY';
+      text(ctx, say, over(say, 8), y - 13, { size: 8, bold: true, align: 'center', color: beat > 0.5 ? '#ffe36b' : '#ffffff', outline: '#c8243a' });
     }
   }
   if (hover(ui, x, y, 70, 16)) tooltip(ui, [{ text: G.name, bold: true, color: G.color }, { text: G.tip, size: 8, color: COLORS.muted }]);
@@ -1048,14 +1048,14 @@ function drawMinimap(ui, world) {
   }
   ctx.fillStyle = '#ff5f86';
   for (const m of world.mobs) if (m.hp > 0) ctx.fillRect(x + m.x * scale - 0.75, Y(m.y) - 1.5, 1.5, 1.5);
-  // Party members, out hunting on their own, in their playstyle's color.
+  // Your companions, each in her way of fighting's colour.
   for (const b of partyMembers(world.bots)) {
     if (!b.body || b.map !== map.id) continue;
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.arc(x + b.body.x * scale, Y(b.body.y) - 2, 2.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = PLAYSTYLES[b.ai?.kind]?.color ?? '#3fc48a';
+    ctx.fillStyle = fightWay(b)?.color ?? '#3fc48a';
     ctx.beginPath();
     ctx.arc(x + b.body.x * scale, Y(b.body.y) - 2, 1.5, 0, Math.PI * 2);
     ctx.fill();

@@ -6,18 +6,22 @@
 // about 15 ms a frame).
 const N = 5;
 let scratch = null;
-const ring = [];
-let lastAt = -1;
+// (Each whirler's own smear: yours, and a companion's, keyed by who it is.)
+const smears = new Map();
 
 // Draws her (`draw(c)` onto the context it's given) at (x, y) with a smear `k` (0-1) behind her.
-export function drawWhirled(ctx, x, y, k, now, draw) {
+// `who`: whose smear it is (you by default).
+export function drawWhirled(ctx, x, y, k, now, draw, who = 'you') {
   if (typeof document === 'undefined') {
     draw(ctx);
     return;
   }
+  let sm = smears.get(who);
+  if (!sm) smears.set(who, (sm = { ring: [], lastAt: -1 }));
+  const ring = sm.ring;
   // (A fresh spin starts a fresh smear.)
-  if (now - lastAt > 0.1 || now < lastAt) ring.length = 0;
-  lastAt = now;
+  if (now - sm.lastAt > 0.1 || now < sm.lastAt) ring.length = 0;
+  sm.lastAt = now;
   scratch ??= document.createElement('canvas');
   const m = ctx.getTransform();
   const a = m.transformPoint({ x: x - 80, y: y - 110 });

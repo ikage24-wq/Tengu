@@ -1,155 +1,21 @@
-// How the other players fight: the choices a real player makes in a fight, for every bot (party
-// members, players hunting the map, and dungeon helpers alike). world/party.js plays their moves;
-// this decides which ones, and what they do around them:
-//   - Their kit, used like a player would: area skills on a pack, single-target power on a boss,
-//     the launcher and then an air combo on something light, a dash out of a run, and the finisher
-//     (on a full gauge) saved for the boss when one is near. Always at a human pace: every move
-//     still waits out its own motion and beat (world/melee.js AFTER), nothing is mashed.
+// Around a companion's fight (2026-12-06: her moves and skills are her own brain's now,
+// world/companions/brain.js, played in her own fighter world): what she does around them.
 //   - Awareness: stepping back out of a heavy wind-up aimed at them, out of a marked patch, over a
-//     slam; focusing your target (or your ping); spreading out so they don't stand in one spot;
-//     backing off and drinking when low.
+//     slam; focusing your target (or your ping); backing off and drinking when low.
 //   - Roles: the tank faces the boss away from the group and calls its aggro, damage dealers flank
-//     it from behind, the healer stays back and keeps everyone up (themselves too).
-//   - Callouts: short lines that matter ("jump the slam!", "healing you"), through the chat gate,
-//     never the same twice, never chatter.
-//   - Co-op: catching a launch someone else made, standing by the fallen (a team revive picks
-//     them up when the game has one), standing in shared circles and splitting to both sides of a
-//     two-sided shield, where those exist. Each check looks for the thing first and does nothing
-//     without it.
+//     it from behind, the healer stays back.
+//   - Callouts: short lines that matter ("jump the slam!"), in her own words, through the chat
+//     gate, never chatter.
+//   - Co-op: catching a launch someone else made, standing by the fallen, standing in shared
+//     circles where those exist.
 
 import { commandsOf } from './melee.js';
 import { botChat } from './chatlog.js';
-import { SKILLS } from '../data/skills.js';
 
 const between = (a, b, rng) => a + rng() * (b - a);
 
-// ---------- The situation ----------
-
-// How many monsters stand with `m` (itself included): a pack calls for area skills.
-export function packAt(world, m, r = 120) {
-  let n = 1;
-  for (const o of world.mobs) if (o !== m && o.hp > 0 && Math.abs(o.x - m.x) < r && Math.abs(o.y - m.y) < 40) n++;
-  return n;
-}
-
-// What a skill is good for, read from its own strikes: how many it reaches, whether it launches,
-// and how hard it hits in all.
-export function shapeOf(sk) {
-  let targets = 1;
-  let launch = false;
-  let power = 0;
-  for (const st of sk.steps) {
-    for (const k of st.strikes ?? []) {
-      targets = Math.max(targets, (k.targets ?? 1) * (k.fan ?? 1) + (k.around ? 2 : 0) + (k.pierce ? 1 : 0));
-      if (k.launch > 0) launch = true;
-      power += k.pct ?? 0;
-    }
-  }
-  return { targets, aoe: targets >= 3, launch, power: power * (sk.tune ?? 1) };
-}
-
-// The fight's finisher: fired on a boss, on a pack, or on something tough; held while a boss in the
-// room is still to come (a real player saves it), but never held for long.
-function finisherNow(bot, world, m, pack) {
-  if (m.def.boss || pack >= 3) return true;
-  const f = bot.fight;
-  f.fullAt ??= world.now;
-  const bossAhead = world.dungeon && world.mobs.some((o) => o.def.boss && o.hp > 0);
-  if (bossAhead) return world.now - f.fullAt > 25;
-  return pack >= 2 || m.hp > m.def.hp * 0.5 || world.now - f.fullAt > 6;
-}
-
-// Picks the skill to throw between strings, or null to keep to the basic combo. `full`: their gauge
-// is full. Area skills on a pack, power on a boss, never the same skill twice running when there's
-// another, and more often when it pays off (a pack, a boss) than on a lone snail.
-export function chooseSkill(bot, world, m, full, rng) {
-  const f = bot.fight;
-  const pack = packAt(world, m);
-  if (full) {
-    const fin = f.skills.filter((s) => s.full);
-    if (fin.length && finisherNow(bot, world, m, pack)) {
-      f.fullAt = null;
-      return fin[Math.floor(rng() * fin.length)];
-    }
-  }
-  const attacks = f.skills.filter((s) => !s.full && !s.heal);
-  if (!attacks.length) return null;
-  const want = (bot.ai?.special ?? 0.15) * (pack >= 3 ? 2.2 : m.def.boss ? 1.8 : 1);
-  if (rng() >= want) return null;
-  const scored = attacks.map((s) => {
-    const sh = shapeOf(s);
-    let score = 1;
-    if (pack >= 3) score += (sh.aoe ? 3 : 0) + sh.targets * 0.3;
-    else if (pack === 1 && !sh.aoe) score += 0.8;
-    if (m.def.boss) score += sh.power / 250 + (sh.launch ? -0.5 : 0);
-    // A charge (Shoulder Charge, a flip over them) bowls through a crowd; on one it's a waste.
-    if (s.charge) score += pack >= 2 ? 1 : -0.6;
-    if (s.id === f.lastSkill && attacks.length > 1) score *= 0.1;
-    return { s, score: Math.max(0.05, score) };
-  });
-  let roll = rng() * scored.reduce((a, o) => a + o.score, 0);
-  for (const o of scored) if ((roll -= o.score) <= 0) return (f.lastSkill = o.s.id), o.s;
-  return scored.at(-1).s;
-}
-
-// The command moves (up + attack, in the air, on the run) as steps a bot plays: the launcher and its
-// air combo on something light, catching a monster someone else threw up, a dash out of a run.
-// Returns the steps, or null for a normal string.
-export function commandFor(bot, world, m, rng) {
-  const body = bot.body;
-  const cmd = commandsOf(bot.char, bot.stats.weaponType);
-  if (!cmd || !body.onGround) return null;
-  const air = (cmd.air ?? []).map((st, i, all) => ({
-    ...st,
-    strikes: st.strikes.map((k) => (k.onLand ? { ...k, onLand: false, at: 0.55 } : k)),
-    air: true,
-    kind: i === all.length - 1 ? 'command' : 'chain',
-    last: i === all.length - 1,
-  }));
-  const light = !m.def.boss && !m.def.fly;
-  // Someone threw it up: jump after it and keep it in the air (a team catch).
-  if (light && m.air > 24 && !mine(bot, world, m) && air.length && Math.abs(m.x - body.x) < 120) {
-    m.caught = { by: bot.id, at: world.now };
-    return [{ move: air[0].move, dur: 0.12, strikes: [], kind: 'chain', hop: 380, at: 0 }, ...air];
-  }
-  // The launcher, then up after it (now and then, on something that can go up).
-  if (light && cmd.up && air.length && packAt(world, m) <= 2 && rng() < 0.16) {
-    const k = cmd.up.strikes.find((s) => s.launch > 0) ?? cmd.up.strikes[0];
-    m.botLaunch = { id: bot.id, at: world.now };
-    return [{ ...cmd.up, kind: 'command', hop: k?.hop ?? 360, at: (k?.at ?? 0.5) + 0.05 }, ...air];
-  }
-  // Running in: the dash attack.
-  if (cmd.dash && Math.abs(body.vx) > 50 && Math.sign(body.vx) === Math.sign(m.x - body.x) && rng() < 0.5) return [{ ...cmd.dash, kind: 'command', last: true }];
-  return null;
-}
-
 // Whether `m` is up in the air from this bot's own launcher (not one to catch).
 const mine = (bot, world, m) => m.botLaunch?.id === bot.id && world.now - m.botLaunch.at < 2.5;
-
-// In the air for a command: the hop up after a launcher, hanging on an air cut, the dive down.
-// Runs after their body moves each frame.
-export function airborne(bot, world) {
-  const body = bot.body;
-  if (bot.hop && world.now >= bot.hop.at) {
-    if (body.onGround && !body.rope) {
-      body.vy = -bot.hop.v;
-      body.onGround = false;
-    }
-    bot.hop = null;
-  }
-  if (bot.hang && world.now < bot.hang && body.vy > 30) body.vy = 30;
-  if (bot.dive) {
-    if (body.onGround) bot.dive = null;
-    else body.vy = Math.max(body.vy, bot.dive);
-  }
-}
-
-// A step about to play: an air step sets them hanging or diving; a launcher sends them up after.
-export function beginStep(bot, world, step) {
-  if (step.hop) bot.hop = { at: world.now + (step.at ?? 0.5) * step.dur, v: step.hop };
-  if (step.hang) bot.hang = world.now + step.dur;
-  if (step.dive) bot.dive = step.dive;
-}
 
 // ---------- Awareness ----------
 
@@ -372,7 +238,6 @@ const LINES = {
   heal: ['healing you', 'heal on you, hang in there', 'got you, keep going', 'patching you up', 'you were low, healed'],
   healSelf: ['healing myself', 'patching myself up', 'self heal, one sec'],
   drink: ['drinking a pot', 'low, potting', 'one sec, drinking', 'pot down, back in'],
-  finisher: ['{skill}!', 'gauge full, {skill} on {boss}!', 'here comes {skill}', 'saving nothing, {skill}!'],
   revive: ['hang on, getting you up', 'on my way to you', 'standing by you, get up!', 'coming to pick you up'],
   catch: ['got it!', 'catching!', 'up we go', 'juggle!', 'keep it up there'],
   share: ['in the circle with you', 'standing in it, come on', 'circle! get in', 'sharing the hit'],
@@ -388,11 +253,17 @@ const LINES = {
   flood: ['its flooding, up on the ledges!', 'water! get up high', 'up, up, the floor is flooding', 'climb, its rising'],
   cover: ['behind the stone!', 'hide behind the rock!', 'get in its shadow!', 'stone, now, hide!'],
   tower: ["I'll take this tower", 'got this tower', 'on the tower', 'this ones mine'],
+  // (your orders, world/orders.js: only adventurers join you now, and they answer in their own words)
+  orderFocus: ['on it!'],
+  orderRegroup: ['coming back to you!'],
+  orderAll: ['all out!'],
+  orderBack: ['staying close!'],
+  orderEasy: ['okay, as we were'],
 };
 
 const CALL_GAP = 6; // a bot's own calls, at least this far apart
 const GROUP_GAP = 2; // anyone's, at least this far apart (urgent ones skip it)
-const URGENT = new Set(['slam', 'lane', 'windupYou', 'spores', 'brambles', 'seeds', 'stone', 'low', 'high', 'flood', 'cover', 'tower']);
+const URGENT = new Set(['orderFocus', 'orderRegroup', 'orderAll', 'orderBack', 'orderEasy', 'slam', 'lane', 'windupYou', 'spores', 'brambles', 'seeds', 'stone', 'low', 'high', 'flood', 'cover', 'tower']);
 
 // `bot` calls out `kind`; `ctx` fills the blanks (a boss, a skill). Returns whether it was said.
 export function callout(world, bot, kind, ctx = {}, rng = world.bots?.rng ?? Math.random) {
@@ -463,12 +334,6 @@ export function tickCallouts(world, members) {
       if (tank && callout(world, tank, 'aggro', { boss: m.def.name })) called.add(m);
     }
   }
-}
-
-// The finisher going off, called out when it's on a boss.
-export function callFinisher(bot, world, sk, m) {
-  if (!m?.def?.boss) return;
-  callout(world, bot, 'finisher', { skill: SKILLS[sk.id]?.name ?? 'finisher', boss: m.def.name });
 }
 
 // The fallen: the healer (or whoever's nearest) goes and stands by them, which is how a team revive

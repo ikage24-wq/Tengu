@@ -111,7 +111,7 @@ test('bot party members come to help, work beside you, and never use the spot up
     updateParty(bots, world, 0.05);
   }
   assert.ok(Math.abs(bot.body.x - bot.lifeHelp.x) < 10, `beside the spot (${bot.body.x} vs ${bot.lifeHelp.x})`);
-  assert.equal(bot.attack?.pose, 'gather', 'working it with the spot\'s move');
+  assert.equal(bot.twin?.pose?.kind ?? bot.attack?.pose, 'gather', 'working it with the spot\'s move (on her own fighter)');
   assert.equal(workersAt(world, key).count, 2);
   assert.ok(nodeReady(world, i), 'their work leaves the spot ready');
   assert.ok(!Object.keys(world.nodeRest ?? {}).length, 'nothing rested');

@@ -25,10 +25,8 @@ import { navOf, surfaceBelow } from './nav.js';
 import { partyMembers, joinParty, dismiss, makeAI } from './party.js';
 import { giveMount } from './mount.js';
 import { recruitBot } from './bots.js';
-import { SKILLS } from '../data/skills.js';
-import { speak, contextOf } from './chatter.js';
 import { botChat, sayOneOf } from './chatlog.js';
-import { placeInGroup, focusOf, behindSide, shared, callout as callOut } from './botfight.js';
+import { placeInGroup, focusOf, behindSide, shared } from './botfight.js';
 import { loadMap, killMob } from './world.js';
 import { radio, roomSetup, tickRoom, cheerOf, gnarlPhases, GNARL_WORDS, hollowCalmed, floodComing, onFloor } from './hollow.js';
 import { CHANTERELLE_MECHS, chanterelleBoss } from './chanterelle.js';
@@ -47,6 +45,7 @@ import { VOLCANO_MECHS, VOLCANO_CHANNEL, volcanoSetup, tickVolcano, volcanoBoss,
 import { THEATRE_MECHS, THEATRE_CHANNEL, theatreSetup, tickTheatre, theatreBoss, theatreHitMul, theatreKilled, pressCue, cueCount, nextCue } from './theatre.js';
 import { WHALE_MECHS, WHALE_CHANNEL, whaleSetup, tickWhale, whaleBoss, whaleHitMul, whaleKilled, tendBloom, bloomOpen } from './skywhale.js';
 import { playScene } from './story.js';
+import { sees, landed } from './companions/lessons.js';
 import { SCENES } from '../data/story.js';
 import { SETS, SET_SLOTS, setPieceId } from '../data/sets.js';
 import { today } from '../core/quests.js';
@@ -162,7 +161,9 @@ function recruit(world, def, role) {
   // and those two jobs as themselves.)
   // (And the Archer's, 2026-12-05: healers past 30 now come as Mages, who have Healing Wave. And
   // the Thief's, the same day: Thieves come as themselves.)
-  const jobs = role === 'tank' ? ['warrior'] : role === 'healer' ? (level >= 30 ? ['tidemage'] : ['warrior']) : level >= 30 ? pick([['warrior'], ['tidemage'], ['moonmoth'], ['moonmoth'], ['sunfeather']], rng) : [pick(['warrior', 'tidemage', 'moonmoth', 'sunfeather'], rng)];
+  // (And since the party remake, 2026-12-06, every companion carries her whole hotbar, Healing Wave and
+  // all, so the healer is a Mage at any level: world/companions/brain.js supportKeys.)
+  const jobs = role === 'tank' ? ['warrior'] : role === 'healer' ? ['tidemage'] : level >= 30 ? pick([['warrior'], ['tidemage'], ['moonmoth'], ['moonmoth'], ['sunfeather']], rng) : [pick(['warrior', 'tidemage', 'moonmoth', 'sunfeather'], rng)];
   const bot = recruitBot(world.bots, world, { level, jobs, role, lo, hi });
   joinParty(world.bots, bot, world);
   const ranged = bot.ai.weapon.ranged;
@@ -182,8 +183,8 @@ export function groupSay(world, bot, kind, extra = {}) {
     const own = bots.advFight(bot, kind, extra);
     return own ? botChat(world, bot, own, { prefix: '[Party] ', color: '#9fe0b0', voiced: true }) : false;
   }
-  const line = speak((bots.memory ??= new Set()), kind, { ...contextOf(bot, bots, world), ...extra }, bot.style ?? {}, bots.rng ?? Math.random);
-  return line ? botChat(world, bot, line, { prefix: '[Party] ', color: '#9fe0b0' }) : false;
+  // (Nobody else is ever in your group: nothing made up is said.)
+  return false;
 }
 
 function prep(bot) {
@@ -234,7 +235,9 @@ export function startRun(world, id = 'hollow', { hard = false } = {}) {
 // The run is over: you left (or finished). Finder recruits say goodbye and go.
 function endRun(world) {
   const run = world.dungeon;
-  if (!run.paid && roomCleared(world) && DUNGEONS[run.id].rooms.at(-1) === world.map.id) clearRewards(world);
+  // (Walked out the moment the last room was cleared, before the rewards landed: they land now. The
+  // map you're on is already the outside, so it's the last room's own state that says.)
+  if (!run.paid && run.rooms[DUNGEONS[run.id].rooms.at(-1)]?.cleared) clearRewards(world);
   world.dungeon = null;
   world.channel = null;
   for (const bot of partyMembers(world.bots)) {
@@ -807,6 +810,7 @@ export function hurtMember(world, g, raw, fromX, { knock = false, pierce = false
   const body = g.body;
   if (g.bot) {
     const bot = g.bot;
+    // (Her dodge's i-frames don't count here, as yours don't: its dash is the way out, world/companions/sense.js.)
     // (The Stormwall's thunderhead answers a blow on a friend near him too.)
     if (Math.abs(body.x - world.body.x) < 400) cloudBolt(world, fromX, body.y);
     const dmg = absorb(world, body, bot.buffs, Math.round((pierce ? raw : damageTaken(raw, bot.stats.wdef)) * (bot.stats.guard ?? 1) * (1 - cutOf(bot.buffs, world.now))));
@@ -1277,6 +1281,8 @@ export function addZone(world, z) {
   const nl = world.dungeon.nextLook;
   if (nl && !z.look) z = { ...z, look: Array.isArray(nl) ? nl[Math.min(nl.length - 1, world.dungeon.lookI++)] : nl };
   if (z.look && z.hold == null) z = { ...z, hold: LOOK_HOLD[z.look] ?? 0.6 };
+  // (Its boss's move by name, the one being cast: what a companion learns it by, world/companions/lessons.js.)
+  if (z.cast == null && z.from?.cast?.name) z = { ...z, cast: z.from.cast.name, castAt: z.from.cast.t0 };
   // (her enrage: her hits grow, world/mechanics.js enrage)
   if (z.damage && z.from?.enrage && world.now > z.from.enrage.soft) z = { ...z, damage: Math.round(z.damage * z.from.enrage.k) };
   world.dungeon.zones.push({ t: 0, hit: false, after: 0, y: world.map.groundY, ...z });
@@ -1438,6 +1444,8 @@ function tickZones(world, up, dt) {
       continue;
     }
     run.vfx.push({ kind: 'zonehit', zone: z.kind, root: z.root, x: z.x, y: z.y, w: z.w, t: 0, dur: 0.5 });
+    // (Each companion here sees it land, and feels it if it caught her: world/companions/lessons.js.)
+    for (const g of up) if (g.bot && z.damage && z.kind !== 'raid') landed(g.bot, world, z, inZone(world, z, g.body));
     if (z.kind === 'floor' && !z.soft) world.juice.push({ type: 'shake', mag: 7, dur: 0.6 });
     // (Friends online step out of these in their own games.)
     if (z.kind === 'raid') world.juice.push({ type: 'shake', mag: 4, dur: 0.4 });
@@ -1460,8 +1468,9 @@ function tickZones(world, up, dt) {
 // it has fixed in place, is stepped out of by its own player; sweeps and waves are jumped, not walked from.)
 const lasting = (z) => z.hit && z.life && z.after < z.life;
 const dodgeable = (world, z, body) => (!z.hit || lasting(z)) && !z.soak && z.kind !== 'floor' && z.kind !== 'raid' && z.kind !== 'sweep' && z.kind !== 'wave' && !shared(z) && !(z.target && !(z.bait && z.t >= z.warn - (z.lock ?? 0.5)) && groupOf(world).find((g) => g.body === body)?.id === z.target) && (z.hit || z.dodgeIn == null || z.warn - z.t < z.dodgeIn);
-export function dangerFor(world, body) {
-  return world.dungeon?.zones.find((z) => dodgeable(world, z, body) && inZone(world, z, body)) ?? null;
+// (`who`, a companion: only the ones she's noticed, world/companions/lessons.js; she may be late to one she's new to.)
+export function dangerFor(world, body, who = null) {
+  return world.dungeon?.zones.find((z) => dodgeable(world, z, body) && inZone(world, z, body) && (!who || sees(who, world, z))) ?? null;
 }
 
 // The closest safe x on the floor from (body), out of every zone about to go off.
@@ -1744,7 +1753,7 @@ export function callout(world, title, sub = '') {
 
 // ---------- Party members' minds in a dungeon ----------
 
-function goalAt(world, x, y, mode) {
+export function goalAt(world, x, y, mode) {
   const nav = navOf(world.map);
   const s = surfaceBelow(nav, x, y - 4);
   const surf = nav.surfaces[s];
@@ -1760,7 +1769,7 @@ export function roleThink(bot, world, rng) {
   if (bot.down || !br.goal) return;
   const role = world.dungeon.roles[bot.id] ?? 'dps';
   // Where they stand in the fight, as a group: world/botfight.js.
-  if (!dangerFor(world, bot.body)) placeInGroup(bot, world, role, navOf(world.map));
+  if (!dangerFor(world, bot.body, bot)) placeInGroup(bot, world, role, navOf(world.map));
   if (floodComing(world)) br.goal = ledgeGoal(world, br.goal.x, 'fight');
   // (Mother Alder's Stay With Me: the one she reaches for goes into her arms; everyone else out of her reach)
   const stay = stayWith(world);
@@ -1781,7 +1790,7 @@ export function roleThink(bot, world, rng) {
   // (and, nothing of the library's to do, never from a safe spot to one about to go off or still lying there: a
   // pool, a hedge, the open room under a cover's blast; they stay put till it's gone, or they'd step out of it
   // and straight back in, over and over)
-  else if (br.goal && !dangerFor(world, bot.body) && dangerFor(world, { x: br.goal.x, y: br.goal.y, onGround: true })) {
+  else if (br.goal && !dangerFor(world, bot.body, bot) && dangerFor(world, { x: br.goal.x, y: br.goal.y, onGround: true }, bot)) {
     br.goal = goalAt(world, bot.body.x, bot.body.y, br.goal.mode);
   }
 }
@@ -1830,8 +1839,8 @@ function thinkRole(bot, world, rng) {
   const tank = up.find((g) => g.role === 'tank');
   const lead = tank ?? up.find((g) => !g.bot) ?? me;
   const st = bot.ai.weapon;
-  // Out of anything about to go off, first.
-  if (dangerFor(world, body)) {
+  // Out of anything about to go off (that she's noticed), first.
+  if (dangerFor(world, body, bot)) {
     if (bot.attack?.pose === 'pray') bot.attack = null;
     br.goal = goalAt(world, safeX(world, body), body.y, 'fight');
     br.settled = false;
@@ -1977,77 +1986,4 @@ function nearest(list, body) {
   let best = null;
   for (const m of list) if (!best || Math.abs(m.x - body.x) < Math.abs(best.x - body.x)) best = m;
   return best;
-}
-
-// The healer's hands: heals for whoever is hurt, a group heal when several are, and getting the
-// fallen back up between fights. Returns how long until they check again.
-export function healerTurn(bot, world, rng) {
-  if (bot.down) return 0.5;
-  const run = world.dungeon;
-  const group = groupOf(world);
-  const up = group.filter((g) => isUp(world, g));
-  const me = group.find((g) => g.bot === bot);
-  const hurt = up.map((g) => ({ g, f: hpOf(world, g) / maxHpOf(world, g) })).sort((a, b) => a.f - b.f);
-  const low = hurt.filter((h) => h.f < (h.g.role === 'tank' ? 0.9 : 0.8));
-  // (The healer's own look: a Tidecaller heals with her own moves and water, a Tide Mage with hers;
-  // anyone else filling the seat prays.)
-  const job = bot.char?.job;
-  const tc = job === 'tidecaller';
-  const tm = job === 'tidemage';
-  const looks = tc ? { heal: 'tcsurge', ward: 'tcpearlshell', renew: 'tcrain', up: 'tcreturn' } : tm ? { heal: 'tmpool', ward: 'tmshield', renew: 'tmpool', up: 'tmpool' } : { heal: 'pray', ward: 'pray', renew: 'pray', up: 'pray' };
-  const mark = (kind, g, dur) => {
-    if (tc || tm) world.fx.push({ kind, x: g.body.x, y: g.body.y, h: g.body.h, t: 0, dur });
-  };
-  const cast = () => {
-    bot.attack = { pose: looks.heal, t: 0, dur: 0.7 };
-  };
-  const barrier = { id: 'healerward', name: 'Ward', pose: looks.ward, dur: 0.8 };
-  const renew = { id: 'healerrenew', name: 'Renew', pose: looks.renew, dur: 0.8 };
-  if (low.length >= 2 && low[1].f < 0.7) {
-    for (const h of hurt) {
-      if (h.f >= 0.95) continue;
-      healMember(world, h.g, maxHpOf(world, h.g) * 0.2 + bot.stats.int * 0.5, bot.id);
-    }
-    if (tc || tm) mark(tc ? 'tcsurge' : 'tmsplash', me, 0.85);
-    else run.vfx.push({ kind: 'groupheal', x: bot.body.x, y: bot.body.y, t: 0, dur: 0.8 });
-    cast();
-    if (rng() < 0.2) groupSay(world, bot, 'dgHeal');
-    return between(1.5, 1.9, rng);
-  }
-  if (low.length) {
-    healMember(world, low[0].g, maxHpOf(world, low[0].g) * between(0.22, 0.3, rng) + bot.stats.int * 0.6, bot.id);
-    mark(tc ? 'tcdrop' : 'tmhit', low[0].g, 0.7);
-    if (low[0].g.id === 'you' && low[0].f < 0.5) callOut(world, bot, 'heal');
-    else if (low[0].g.bot === bot && low[0].f < 0.5) callOut(world, bot, 'healSelf');
-    cast();
-    return between(1.1, 1.5, rng);
-  }
-  // In a fight: keep a barrier on the tank, and a Renew on the group when it's taking damage.
-  const tank = up.find((g) => g.role === 'tank');
-  const buffsOf = (g) => (g.bot ? g.bot.buffs : world.char.buffs) ?? {};
-  if (run.combat && tank && !(buffsOf(tank)[barrier.id]?.shield > 0)) {
-    giveBuff(world, tank, barrier.id, barrier.name, { barrier: 0.22 }, 20);
-    world.fx.push({ kind: 'buffcast', skill: barrier.id, name: barrier.name, x: tank.body.x, y: tank.body.y, t: 0, dur: 1.1 });
-    bot.attack = { pose: barrier.pose, t: 0, dur: barrier.dur };
-    return between(1.2, 1.6, rng);
-  }
-  if (run.combat && hurt.filter((h) => h.f < 0.92).length >= 2 && !up.some((g) => buffsOf(g)[renew.id])) {
-    for (const g of up) {
-      if (Math.abs(g.body.x - me.body.x) >= 320) continue;
-      giveBuff(world, g, renew.id, renew.name, { regenPct: 0.025 }, 20);
-    }
-    run.vfx.push({ kind: 'groupheal', x: bot.body.x, y: bot.body.y, t: 0, dur: 0.8 });
-    bot.attack = { pose: renew.pose, t: 0, dur: renew.dur };
-    return between(1.2, 1.6, rng);
-  }
-  if (!run.combat) {
-    const fallen = group.find((g) => !isUp(world, g) && Math.abs(g.body.x - me.body.x) < 44);
-    if (fallen) {
-      revive(world, fallen, 0.5);
-      mark(tc ? 'tcrevive' : 'tmsplash', fallen, 1.2);
-      bot.attack = { pose: looks.up, t: 0, dur: 1 };
-      return 1.2;
-    }
-  }
-  return 0.4;
 }

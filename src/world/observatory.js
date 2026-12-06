@@ -151,8 +151,10 @@ const FO = { hardback: 400, riffle: 150, shelf: 240, shelfW: 118, nook: 150, not
 // one after another from the far wall (`both`: from both walls in toward the nook).
 function stacks(world, m, up, dur, both) {
   const W = world.map.width;
+  // (near the group, but never far from her: whoever's fighting her has to be able to make it there,
+  // with the rest standing well back, 2026-12-06)
   const mid = up.length ? up.reduce((t, g) => t + g.body.x, 0) / up.length : m.x;
-  const gx = Math.max(220, Math.min(W - 220, mid + (Math.random() - 0.5) * 220));
+  const gx = Math.max(220, Math.min(W - 220, Math.max(m.x - 200, Math.min(m.x + 200, mid + (Math.random() - 0.5) * 220))));
   const gl = gx - FO.nook / 2;
   const gr = gx + FO.nook / 2;
   addZone(world, { kind: 'raid', x: gx, y: world.map.groundY, w: FO.nook, warn: dur + 0.9, damage: 0, tele: true, from: m, look: 'foNook' });

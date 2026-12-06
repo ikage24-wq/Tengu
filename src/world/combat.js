@@ -389,11 +389,7 @@ export function cast(world, skillId, rng = Math.random) {
       world.fx.push({ kind: 'powerup', school: s.school, x: body.x, y: body.y, t: 0, dur: 0.4 });
     }
     // A finisher spends the path's whole gauge.
-    if (s.fullGauge) {
-      world[gaugeOf(char)] = 0;
-      // (Your party may join in with theirs: a party combo, world/raids.js.)
-      world.finisherCast = { at: world.now, id: skillId };
-    }
+    if (s.fullGauge) world[gaugeOf(char)] = 0;
     if (params.aimGain) addAim(world, params.aimGain);
     // Hallowed Ground's warmth mends you and the party around you.
     if (params.mend) healAround(world, body.x, body.y, params.mend, 260);

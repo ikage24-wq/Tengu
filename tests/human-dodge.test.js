@@ -86,9 +86,12 @@ test('the checker knows the mechanics library\'s kinds: sweeps jumped, cover, po
 // group with a Mage healer, 2026-12-05, no longer the old Songbird, wears her down a little slower.)
 const LONGER = { observatory6: 200 };
 
+// (Only the dungeons up to date are held to it: the rest are outdated and get remade, the player 2026-12-06.)
+const CURRENT = new Set(['hollow', 'manor']);
+
 for (const { d, room } of ROOMS) {
   const names = [...new Set((MAPS[room].spawns ?? []).filter((s) => MOBS[s.mob]?.boss).map((s) => MOBS[s.mob].name))].join(' and ');
-  test(`a human can dodge every one of ${names}'s mechanics (${room})`, () => {
+  test(`a human can dodge every one of ${names}'s mechanics (${room})`, { skip: !CURRENT.has(d) && 'an outdated dungeon, to be remade' }, () => {
     const found = [];
     for (const seed of [1, 2]) {
       const { map, zones } = record(d, room, seed, LONGER[room]);

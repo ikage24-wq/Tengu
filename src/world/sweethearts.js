@@ -10,8 +10,6 @@ import { ITEMS } from '../data/items.js';
 import { removeItem, addItem } from '../core/inventory.js';
 import { today } from '../core/quests.js';
 import { SCENES } from '../data/story.js';
-import { recruitBot } from './bots.js';
-import { joinParty, partyMembers } from './party.js';
 
 // Their heart scenes join the game's cutscenes as sw_<id>_<key> (world/story.js playScene).
 export const sceneId = (id, key) => `sw_${id}_${key}`;
@@ -183,29 +181,3 @@ export function welcomeHome(world, day = today()) {
   return { line, dish: ok ? dish : null };
 }
 
-// Adventuring together: your sweetheart joins your party (in their own job and outfit) and fights
-// beside you; ask again to send them home. Returns a reason, or null.
-export function bringAlong(world) {
-  const char = world.char;
-  const id = char.partner;
-  if (id && SWEETHEARTS[id]?.special) return `${SWEETHEARTS[id].name} would rather stay and write up her notes. She'll be waiting.`;
-  if (!id || !world.bots) return 'Only your sweetheart can come along.';
-  const there = partyMembers(world.bots).find((b) => b.sweetheart === id);
-  if (there) {
-    there.sweetheart = null;
-    there.leaving = true;
-    there.session = 0;
-    return null;
-  }
-  if (partyMembers(world.bots).length >= 5) return 'Your party is full.';
-  const s = SWEETHEARTS[id];
-  const bot = recruitBot(world.bots, world, { level: Math.max(10, char.level), jobs: [AT_HOME[id].job] });
-  Object.assign(bot, { name: s.name, sweetheart: id, finder: null, session: 99999, stay: 99999 });
-  bot.char.name = s.name;
-  bot.char.appearance = { ...s.look };
-  bot.char.outfit = { top: { id: `cash_costume_${s.outfit}`, variant: null } };
-  joinParty(world.bots, bot, world);
-  world.log?.(`${s.name} is coming along! Ask again to send them home.`, '#ff8fc4');
-  return null;
-}
-export const alongside = (world) => Boolean(world.bots && partyMembers(world.bots).some((b) => b.sweetheart && b.sweetheart === world.char.partner));
