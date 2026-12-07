@@ -15,6 +15,7 @@ import { drawGroveStreet } from './moonleafgrove/index.js';
 import { drawRuinsStreet } from './twilightruins/index.js';
 import { drawShrineStreet } from './shrinepath/index.js';
 import { drawTeaStreet } from './teaterraces/index.js';
+import { drawCaveStreet } from './crystalcave/index.js';
 import { advSkin, tagLayout, drawNameTag, motif } from '../ui/talkskin.js';
 import { drawSweetHouse } from './sweethouses.js';
 import { drawIslandPiece } from './island.js';
@@ -501,6 +502,7 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   drawRuinsStreet(ctx, map, cam, width, time, hero);
   drawShrineStreet(ctx, map, cam, width, time, hero);
   drawTeaStreet(ctx, map, cam, width, time, hero);
+  drawCaveStreet(ctx, map, cam, width, time, hero);
   if (!map.isTown) {
     drawQuayFront(ctx, map, cam, width, time);
     return;

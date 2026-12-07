@@ -671,6 +671,8 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     if (u.kind === 'bellows') continue;
     // (and the Tea Terraces' hot pool its steam: render/teaterraces/)
     if (u.kind === 'steam') continue;
+    // (and the Crystal Cave's warm draught its own glitter: render/crystalcave/)
+    if (u.kind === 'draught') continue;
     if (u.kind === 'whirl') drawWhirl(ctx, u, cam, time);
     else updraft(ctx, u, cam, time);
   }

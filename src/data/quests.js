@@ -419,7 +419,7 @@ export const QUESTS = {
   tora_draught: {
     id: 'tora_draught', name: 'Follow the Lean', giver: 'tora', minLevel: 25, prereq: 'tora_bellows',
     text: "Every flame on Forge Row is leaning toward the Crystal Cave like it heard gossip. Go and see where my heat is going. Climb to the high crystal ledges where the air moves, and clear 20 Gem Mimics on the way. They look like treasure. They are not treasure. They bite.",
-    objectives: [{ type: 'visit', map: 'cave', above: 450, place: 'the high crystal ledges of the Glowcap Terraces' }, { type: 'kill', mob: 'crystalslime', count: 20 }],
+    objectives: [{ type: 'visit', map: 'cave', above: 450, place: 'the Skylight Ledge under the crack, where the draught goes out' }, { type: 'kill', mob: 'crystalslime', count: 20 }],
     rewards: { exp: 140000, gold: 4000, items: [] },
   },
   tora_cores: {

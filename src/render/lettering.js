@@ -125,6 +125,16 @@ export const STYLES = {
   ttWarm: { font: [700, 'italic', 'Alegreya', 9], fill: '#fff8e4', line: '#9a6a2a', spacing: 0.8, board: 'none' },
   ttCool: { font: [700, 'normal', 'Mali', 8.5], fill: '#f4fff0', line: '#4a8060', spacing: 0.8, board: 'none' },
   ttIced: { font: [800, 'normal', 'Bodoni Moda', 9.5], fill: '#ffffff', line: '#4a88a8', spacing: 2.2, board: 'none' },
+  // the Crystal Cave: Prismaris's own signs, a nervous, very polite royal: small engraved capitals in violet ink on clear
+  // crystal, his signature a big looping script; the mirrors' numbers in a gilt italic; his thrones' plaques in a
+  // stately engraved serif on gilt; his MOVED note in his rounder everyday hand; the road signs a cool lilac serif
+  ccPlease: { font: [800, 'normal', 'Bodoni Moda', 6], fill: '#5a3e96', line: null, spacing: 1, board: 'none' },
+  ccSig: { font: [400, 'normal', 'Great Vibes', 11], fill: '#8a56c8', line: null, spacing: 0, board: 'none' },
+  ccNo: { font: [800, 'italic', 'Fraunces', 6.5], fill: '#6a4428', line: null, spacing: 0.6, board: 'none' },
+  ccPlaque: { font: [800, 'normal', 'Bodoni Moda', 6.5], fill: '#fff4d0', line: '#5a3a6a', spacing: 1.6, board: 'none' },
+  ccSmall: { font: [700, 'normal', 'Bodoni Moda', 4.6], fill: '#5a3e96', line: null, spacing: 0.9, board: 'none' },
+  ccNote: { font: [700, 'normal', 'Mali', 5.5], fill: '#6a46a0', line: null, spacing: 0.2, board: 'none' },
+  ccRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f2ff', line: '#4a3e7a', spacing: 0.5, board: 'none' },
 };
 
 let ready = false;

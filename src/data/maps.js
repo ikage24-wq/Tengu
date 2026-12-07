@@ -559,92 +559,106 @@ export const MAPS = {
 
 
 
-  // Crystal Cave (its makeover, 2026-11-20): a smaller cavern built round its landmarks
-  // (render/cavecrystal.js), zones side by side. The Glowcap Terraces in the west: giant glowing
-  // mushrooms on the shelf where you come in from the Tea Terraces, their caps the high ledges (a
-  // bouncy glowcap springs you up onto the first), a small one down on the shore by the door to the
-  // Dark Throne. The Underground Lake in the middle, and sat in it a giant geode cracked open: its
-  // rim, a crystal shelf inside it and its lower lip (where you fish) are ledges, stepping stones
-  // lead out to it, and a crystal shard drifts between the small glowcap and its rim. The Shade
-  // Spires in the east: two great crystal columns on the east shelf, shelves growing out of them,
-  // crystal dust rising between (Up to ride it), the way up to the Sky Garden on the taller one's
-  // top, the tunnel to Serpent Springs off its high shelf, and the Crystal Throne's door on the east shore.
+  // Crystal Cave (remade from scratch 2026-12-07, docs/remakes/crystal-cave.md, the player's pick "A, Lights,
+  // Please"): painted (render/crystalcave/, `painted: 'crystalcave'`), 2600 wide and tall, zones by height. Prismaris
+  // is scared of the dark, so he catches the one sunbeam that falls through the crack in the cave's roof (a big prism
+  // wedged in it: DAYLIGHT: IN) and bounces it all the way down to his door with three giant crystal mirrors. The beam
+  // zigzags down the cavern and its floors follow it: the Skylight Ledge under the crack at the top (the Sky Garden up
+  // the rope ladder, Gem Mimics sunbathing by their sun loungers in the daylight), Mirror One on the west wall, the Tea road coming
+  // in at the west mouth, a crystal bridge across to Mirror Two on the east wall (Serpent Springs' warm tunnel past it,
+  // the draught rising up the east wall to the crack: Up to ride it), the low walk across to Mirror Three, and at the
+  // bottom the turtles' lake, Prismaris's Dark Throne door where the beam ends, and right next to it his old Crystal
+  // Throne, shut, with a note pinned on it: MOVED ← P. The beam
+  // only passes through the clear crystal bridges, never the rock. In Chapter 10 it goes out (he has drunk every
+  // light); after it he has a nightlight of his own.
   cave: {
-    id: 'cave', name: 'Crystal Cave', theme: 'cave', town: 'grove', world: { x: 336, y: 148 },
-    look: { ceiling: true, painted: 'crystalcave', islands: 'geode', sky: ['#1a1432', '#2a224c', '#40346c'], far: '#3e3268', mid: '#2e2650', props: [], ledgeKeep: 1, critters: [] },
-    ...lay({
-      width: 2000, ground: 960, by: 'x',
-      terrain: [[0, 640], [470, 640], [470, 800], [780, 800], [780, 960], [1220, 960], [1220, 800], [1500, 800], [1500, 640], [2000, 640]],
-      quiet: [[40, 640, 160], [560, 800, 140], [1380, 800, 140], [1960, 400, 120], [1860, 302, 120], [1640, 362, 100]],
+    id: 'cave', name: 'Crystal Cave', theme: 'cave', town: 'grove', world: { x: 336, y: 148 }, perSpawn: 3,
+    width: 2600, height: 1980, groundY: 1900,
+    look: { painted: 'crystalcave', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, ceiling: true, clouds: false, light: 'sunbeam', sky: ['#241e48', '#3a3068', '#54467e'], far: '#3e3268', mid: '#2e2650', midTrim: '#4a3e7a', propKeep: 0.8 },
+    // (listed bottom first, each from its height up)
+    zones: [
+      { name: 'Turtle Lake', from: Infinity, color: '#5ab0c8' },
+      { name: 'Mirror Galleries', from: 1460, color: '#a890e0' },
+      { name: 'Skylight Ledge', from: 460, color: '#f0c060' },
+    ],
+    // The cave's floor, the turtles' lake sunk in it. (`noWade`: the turtles turn at its banks, so the jetty is a quiet
+    // place to fish.)
+    terrain: [[0, 1900], [740, 1900], [772, 1950], [1368, 1950], [1400, 1900], [2600, 1900]],
+    water: [{ x1: 744, x2: 1396, y: 1910, kind: 'sunlake', noWade: true }],
+    // The rock ledges growing out of the walls (`wall`: the side they grow from), the clear crystal bridges across the
+    // middle (the only floors the beam may pass through), the fishing jetty, a crystal floe drifting on the lake.
+    platforms: [
+      { x: 0, y: 320, w: 640, bare: true, art: 'ledge', wall: 'west' },
+      { x: 640, y: 320, w: 980, bare: true, art: 'bridge' },
+      { x: 1620, y: 320, w: 980, bare: true, art: 'ledge', wall: 'east' },
+      { x: 0, y: 580, w: 760, bare: true, art: 'ledge', wall: 'west' },
+      { x: 0, y: 840, w: 660, bare: true, art: 'ledge', wall: 'west' },
+      { x: 660, y: 920, w: 1060, bare: true, art: 'bridge' },
+      { x: 1650, y: 1080, w: 950, bare: true, art: 'ledge', wall: 'east' },
+      { x: 0, y: 1340, w: 560, bare: true, art: 'ledge', wall: 'west' },
+      { x: 560, y: 1340, w: 1000, bare: true, art: 'bridge' },
+      { x: 1560, y: 1340, w: 1040, bare: true, art: 'ledge', wall: 'east' },
+      { x: 0, y: 1600, w: 680, bare: true, art: 'ledge', wall: 'west' },
+      { x: 1760, y: 1620, w: 840, bare: true, art: 'ledge', wall: 'east' },
+      { x: 744, y: 1900, w: 92, bare: true, art: 'jetty', walkOn: true, noSpawn: true },
+      { x: 960, y: 1906, w: 66, bare: true, art: 'floe', afloat: true, noSpawn: true, drift: { dx: 280, period: 16 } },
+    ],
+    // The crystal ladders, each from a floor to the next one down.
+    ropes: [
+      { x: 520, top: 320, bottom: 580, ladder: true }, { x: 232, top: 580, bottom: 840, ladder: true },
+      { x: 1676, top: 920, bottom: 1080, ladder: true }, { x: 2200, top: 1080, bottom: 1340, ladder: true },
+      { x: 360, top: 1340, bottom: 1600, ladder: true }, { x: 100, top: 1600, bottom: 1900, ladder: true },
+      { x: 1840, top: 1340, bottom: 1620, ladder: true }, { x: 2540, top: 1620, bottom: 1900, ladder: true },
+    ],
+    // The draught: the cave breathes in through its mouths and out through the crack, so the air rises up the east wall
+    // from Mirror Two to the Skylight Ledge, glittering with crystal dust (Up to ride it). (Tora's lean.)
+    updrafts: [{ x: 2400, w: 50, top: 280, bottom: 1080, kind: 'draught' }],
+    // The cave's painted scenery (render/crystalcave/), each a thing the studio's Layout tool picks and drags: the prism
+    // in the crack the beam starts at, the three mirrors in the order it reaches them, Prismaris's signs, the Gem Mimics' sun loungers.
+    scenery: [
+      { kind: 'prism', x: 1880, y: 190 },
+      { kind: 'mirror', n: 1, x: 690, y: 580 },
+      { kind: 'mirror', n: 2, x: 1900, y: 1080 },
+      { kind: 'mirror', n: 3, x: 600, y: 1600 },
+      { kind: 'sign', say: 'please', x: 1210, y: 320 },
+      { kind: 'sign', say: 'mind', x: 1790, y: 1080 },
+      { kind: 'loungers', x: 2060, y: 320 },
+    ],
+    // Its monsters spawn by the field rule from its own floors: Gem Mimics up in the sun, mimics and turtles down the
+    // galleries, Geode Turtles round their lake; none in the draught (`quiet`).
+    spawnRule: {
+      monsters: 24,
+      ground: 5,
+      quiet: [[2400, 1080, 60], [2400, 320, 60]],
       zones: [
-        { name: 'Glowcap Terraces', color: '#4fb0d8', from: 0, mobs: ['crystalslime', 'rockgolem'] },
-        { name: 'Underground Lake', color: '#8a7ab0', from: 760, mobs: ['rockgolem', 'crystalslime'] },
-        // (2026-11-27: the Steam Capybara keeps to Serpent Springs, its own warm water; the spires, once named
-        // for the Wraith it replaced, are the Amethyst Spires)
-        { name: 'Amethyst Spires', color: '#5d5285', from: 1480, mobs: ['rockgolem', 'crystalslime'] },
+        { name: 'Turtle Lake', mobs: ['rockgolem', 'rockgolem', 'crystalslime'] },
+        { name: 'Mirror Galleries', from: 1460, mobs: ['crystalslime', 'rockgolem'] },
+        { name: 'Skylight Ledge', from: 460, mobs: ['crystalslime'] },
       ],
-      ledges: [
-        // The glowcaps' caps (drawn with them): the big teal one, the tall pink one, the small one.
-        { x: 70, y: 426, w: 168, bare: true, noProps: true, noRope: true }, { x: 272, y: 346, w: 136, bare: true, noProps: true, noRope: true },
-        { x: 577, y: 666, w: 114, bare: true, noProps: true, noRope: true },
-        // The geode (drawn with it): its rim, the crystal shelf inside, its lower lip.
-        { x: 930, y: 640, w: 140, bare: true, noProps: true, noRope: true }, { x: 924, y: 800, w: 152, bare: true, noProps: true, noRope: true },
-        { x: 900, y: 898, w: 200, bare: true, noProps: true, noRope: true },
-        // Stepping stones out to it from either shore.
-        { x: 818, y: 880, w: 72, noRope: true }, { x: 1110, y: 880, w: 72, noRope: true },
-        // The crystal columns' sheared tops (drawn with them), and the shelves growing out of them.
-        { x: 1600, y: 362, w: 80, bare: true, noProps: true, noRope: true }, { x: 1820, y: 302, w: 80, bare: true, noProps: true, noRope: true },
-        { x: 1652, y: 560, w: 120, root: 'left', noRope: true }, { x: 1540, y: 480, w: 88, root: 'right', noRope: true },
-        { x: 1772, y: 500, w: 78, root: 'right', noRope: true }, { x: 1872, y: 400, w: 118, root: 'left', noRope: true },
-        // A long crystal walkway across the top of the cavern, from the tall pink glowcap to the first
-        // crystal column, and crystal shelves across under it above the geode, stepping up off the
-        // drifting shard.
-        { x: 420, y: 420, w: 480, noRope: true }, { x: 1080, y: 420, w: 456, noRope: true },
-        { x: 720, y: 570, w: 180, noRope: true }, { x: 900, y: 490, w: 180, noRope: true }, { x: 1080, y: 570, w: 220, noRope: true },
-        // The crystal shard drifting from the small glowcap to the geode's rim.
-        { x: 660, y: 650, w: 80, drift: { dx: 190, period: 10 } },
-      ],
-      ropes: [
-        // Down each step of the cave floor, beside the drop.
-        { x: 480, top: 640, bottom: 800 }, { x: 790, top: 800, bottom: 960 }, { x: 1210, top: 800, bottom: 960 }, { x: 1490, top: 640, bottom: 800 },
-        // Down the big and the small glowcaps' stems; inside the geode.
-        { x: 100, top: 426, bottom: 640 }, { x: 596, top: 666, bottom: 800 }, { x: 960, top: 800, bottom: 898 }, { x: 1040, top: 640, bottom: 800 },
-        // Down the crystal columns.
-        { x: 1612, top: 362, bottom: 480 }, { x: 1835, top: 302, bottom: 500 },
-        // From the high shelf down to the geode's rim, and from the east shelf down to the east shore.
-        { x: 1000, top: 490, bottom: 640 }, { x: 1270, top: 570, bottom: 800 },
-      ],
-    }),
-    // Its monsters, placed by hand, few and spread out, well away from the five ways in (the
-    // arrival rule): up on the glowcaps' caps, on the geode's rim, and up the crystal columns.
-    spawns: [
-      { mob: 'crystalslime', x: 150, y: 426 }, { mob: 'rockgolem', x: 340, y: 346 }, { mob: 'crystalslime', x: 634, y: 666 },
-      { mob: 'rockgolem', x: 560, y: 420 }, { mob: 'crystalslime', x: 760, y: 420 }, { mob: 'rockgolem', x: 1200, y: 420 }, { mob: 'rockgolem', x: 1420, y: 420 },
-      { mob: 'crystalslime', x: 1000, y: 640 }, { mob: 'rockgolem', x: 800, y: 570 }, { mob: 'crystalslime', x: 960, y: 490 }, { mob: 'rockgolem', x: 1170, y: 570 },
-      { mob: 'rockgolem', x: 1585, y: 480 }, { mob: 'crystalslime', x: 1810, y: 500 }, { mob: 'rockgolem', x: 1600, y: 640 }, { mob: 'crystalslime', x: 1880, y: 640 },
-    ],
-    // Its gathering spots, placed by hand, clear of the monsters, ropes and ways.
+    },
+    spawns: [],
+    // Its gathering spots (render/crystalcave/layout.js sourcesOf): mining rocks on the rock ledges (a gem in the one
+    // by the old throne), crystal truffles in the damp under the ledges' lips, duskcaps on the lake shore.
     nodes: [
-      { ...SPOT.ore(3), x: 420, y: 640 }, { ...SPOT.herb(3, 'crystal_truffle'), x: 260, y: 640 }, { ...SPOT.herb(3, 'crystal_truffle'), x: 720, y: 800 }, { ...SPOT.herb(3, 'crystal_truffle'), x: 1000, y: 800 },
-      { ...SPOT.herb(3, 'duskcap', { night: true }), x: 915, y: 898 }, { ...SPOT.ore(3, { gem: 0.18 }), x: 1712, y: 560 }, { ...SPOT.ore(3), x: 1560, y: 480 },
+      { ...SPOT.ore(3), x: 300, y: 1340 }, { ...SPOT.ore(3, { gem: 0.18 }), x: 2260, y: 1620 }, { ...SPOT.ore(3), x: 1720, y: 320 },
+      { ...SPOT.herb(3, 'crystal_truffle'), x: 380, y: 580 }, { ...SPOT.herb(3, 'crystal_truffle'), x: 2100, y: 1340 }, { ...SPOT.herb(3, 'crystal_truffle'), x: 1980, y: 1900 },
+      { ...SPOT.herb(3, 'duskcap', { night: true }), x: 520, y: 1900 },
     ],
-    // A moving part per zone: the bouncy glowcap on the terraces, the drifting shard over the lake,
-    // the crystal dust rising between the columns.
-    springs: [{ x: 120, y: 640, up: 230, kind: 'shroom' }],
-    updrafts: [{ x: 1760, w: 44, top: 300, bottom: 640, kind: 'wisplight' }],
     portals: [
-      { id: 'west', x: 40, y: 640, to: 'tea', toPortal: 'east', label: 'Tanuki Tea Terraces' },
-      { id: 'east', x: 1860, y: 302, to: 'sky', toPortal: 'west' },
-      { id: 'boss', x: 1380, y: 800, to: 'bossroom', toPortal: 'west', label: 'Throne' },
+      { id: 'west', x: 50, y: 840, to: 'tea', toPortal: 'east', label: 'Tanuki Tea Terraces', way: true, signed: true, wipe: ['#94c8a0', '#fff2cc'], art: { kind: 'road', light: '#fff0c0' } },
+      { id: 'east', x: 2260, y: 320, to: 'sky', toPortal: 'west', label: 'Sky Garden', way: true, signed: true, wipe: ['#8fc8ff', '#fff6ee'], art: { kind: 'crack', light: '#fff6dc' } },
+      { id: 'boss', x: 1700, y: 1900, to: 'bossroom', toPortal: 'west', label: 'Crystal Throne', way: true, signed: true, wipe: ['#3a2f7a', '#c9b6ff'], art: { kind: 'oldthrone', light: '#c9b6ff' } },
     ],
     npcs: [],
-    // The underground lake fills the cave's floor between the shores, lit from below (render/water.js).
-    water: [{ x1: 780, x2: 1220, y: 924, kind: 'cave' }],
-    // The landmarks, standing on the floors behind their ledges.
-    deco: [['glowcap', 160, 0], ['glowcap', 330, 1], ['glowcap', 640, 2], ['geode', 1000, 0], ['crystalcolumn', 1640, 0], ['crystalcolumn', 1860, 1]],
-    lamps: [{ x: 154, y: 440, c: '#9ff0ff' }, { x: 340, y: 360, c: '#ffd0e6' }, { x: 634, y: 680, c: '#9ff0ff' }, { x: 1000, y: 780, c: '#e8c8ff' }, { x: 1640, y: 500, c: '#9ff0ff' }, { x: 1860, y: 440, c: '#9ff0ff' }],
-    spirit: { x: 1000, y: 560 },
-    habitats: { crystalslime: { naps: true, home: { x: 1000, y: 800 } }, rockgolem: { naps: true }, shade: { play: true } },
+    deco: [],
+    // Night light only where something gives it: crystal clusters glowing at the walls' foot and the ledges' tips.
+    lamps: [
+      { x: 40, y: 280, c: '#9fe8ff', art: 'cluster' }, { x: 2560, y: 280, c: '#ffe0a8', art: 'cluster' }, { x: 610, y: 800, c: '#9fe8ff', art: 'cluster' },
+      { x: 2300, y: 1040, c: '#d8b8ff', art: 'cluster' }, { x: 40, y: 1560, c: '#b8f0ff', art: 'cluster' }, { x: 2400, y: 1580, c: '#d8b8ff', art: 'cluster' },
+      { x: 40, y: 1860, c: '#9fe8ff', art: 'cluster' }, { x: 2160, y: 1860, c: '#d8b8ff', art: 'cluster' },
+    ],
+    spirit: { x: 1200, y: 860 },
+    habitats: { crystalslime: { naps: true, home: { x: 2060, y: 320 } }, rockgolem: { naps: true, home: { x: 2040, y: 1900 } } },
   },
 
 
@@ -3045,8 +3059,8 @@ MAPS.sky.portals.push({ id: 'theatre', x: 2040, y: 1040, to: 'theatre_row', toPo
 // `n` monsters evenly along a surface from x1 to x2 at height y, taking turns from `mobs`.
 const along = (y, x1, x2, n, ...mobs) => Array.from({ length: n }, (_, i) => ({ mob: mobs[i % mobs.length], x: Math.round(x1 + ((i + 0.5) / n) * (x2 - x1)), y }));
 
-// The tunnel to the springs leaves from the cave's east rim.
-MAPS.cave.portals.push({ id: 'springs', x: 1960, y: 400, to: 'springs', toPortal: 'west', label: 'Serpent Springs' });
+// The tunnel to the springs leaves from Mirror Two's ledge, up the cave's east wall (its warm air the draught).
+MAPS.cave.portals.push({ id: 'springs', x: 2540, y: 1080, to: 'springs', toPortal: 'west', label: 'Serpent Springs', way: true, signed: true, wipe: ['#3c6c78', '#fff2dc'], art: { kind: 'tunnel', light: '#ffe2c0' } });
 
 Object.assign(MAPS, {
   // The Whispering Glade (remade from scratch 2026-12-06, docs/remakes/whispering-glade.md, the player's pick "B, The
@@ -3673,7 +3687,8 @@ Object.assign(MAPS, {
 MAPS.nightthrone = arena('nightthrone', 'The Dark Throne', 'cave', 'grove', { x: 366, y: 190 },
   { sky: ['#0a0820', '#1a1440', '#2f2766'], far: '#241e58', mid: '#2f2870', material: 'throne', ceiling: true, light: 'throne', islands: 'stone', skyline: 'columns', props: [] },
   [['throne', 700], ['crystalspire', 320, 1], ['crystalspire', 1080, 0]], ['cave', 'nightthrone']);
-MAPS.cave.portals.push({ id: 'nightthrone', x: 560, y: 800, to: 'nightthrone', toPortal: 'west', label: 'The Dark Throne' });
+// (In the Crystal Cave its door is where Prismaris's sunbeam ends: render/crystalcave/.)
+MAPS.cave.portals.push({ id: 'nightthrone', x: 1540, y: 1900, to: 'nightthrone', toPortal: 'west', label: 'The Dark Throne', way: true, signed: true, wipe: ['#1a1440', '#fff0c0'], art: { kind: 'darkthrone', light: '#fff0c0' } });
 // (Who waits there, for a quest's "where to go": core/quests.js mobPlaces.)
 MAPS.nightthrone.trialBoss = 'nightking';
 
