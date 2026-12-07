@@ -12,6 +12,7 @@ import { DISHES } from '../src/data/cooking.js';
 import { TIER_LEVEL } from '../src/core/life.js';
 import { MOVES } from '../src/render/moves.js';
 import { surfacesOf } from '../src/world/physics.js';
+import { spawnMob } from '../src/world/mobs.js';
 
 const nodesOf = (id) => NODES[id] ?? MAPS[id].nodes ?? [];
 const finds = (n) => [...Object.keys(n.pool), ...(n.rare ? [n.rare[0]] : [])];
@@ -101,6 +102,14 @@ test('fishing spots are only by water, quiet nooks no monster reaches, each with
       for (const sp of m.spawns) {
         if (MOBS[sp.mob].fly) assert.ok(Math.abs(sp.x - s.x) >= 240 || Math.abs(sp.y - s.y) >= 120, `${id}: a ${sp.mob} flies near the fishing spot`);
         else assert.ok(!(sp.x >= surf.x1 && sp.x <= surf.x2 && Math.abs(surf.yAt(sp.x) - sp.y) < 4), `${id}: a ${sp.mob} walks the fishing spot's floor`);
+      }
+      // (Nor one walking a floor just under it, tall enough to bump whoever fishes there: off an ice cube afloat on a
+      //  pond, the tanuki once waded right under it. Each walker's own range, as it really spawns.)
+      for (const sp of m.spawns.filter((q) => !MOBS[q.mob].fly)) {
+        const mob = spawnMob(m, sp);
+        if (s.x < mob.x1 - mob.def.w || s.x > mob.x2 + mob.def.w) continue;
+        const dy = mob.yAt(Math.max(mob.x1, Math.min(mob.x2, s.x))) - s.y;
+        assert.ok(!(dy > 4 && dy < mob.def.h), `${id}: a ${sp.mob} walks right under the fishing spot (${Math.round(dy)} px down)`);
       }
     }
   }

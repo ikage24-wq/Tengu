@@ -669,6 +669,8 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     if (u.kind === 'fog') continue;
     // (and Windy Canyon's bellows its own puff: render/windycanyon/)
     if (u.kind === 'bellows') continue;
+    // (and the Tea Terraces' hot pool its steam: render/teaterraces/)
+    if (u.kind === 'steam') continue;
     if (u.kind === 'whirl') drawWhirl(ctx, u, cam, time);
     else updraft(ctx, u, cam, time);
   }
@@ -679,6 +681,8 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     // past: worked out backwards it turned the pads inside out, a mushroom's cap to a negative size.)
     const ago = s.firedAt == null ? 9 : (map.clock ?? 0) - s.firedAt;
     const since = ago < 0 ? 9 : ago;
+    // (the Tea Terraces' kettle lid paints itself: render/teaterraces/)
+    if (s.kind === 'lid') continue;
     if (s.kind === 'hay') hay(ctx, snap(x), snap(s.y - cam.y), since, time, s.x);
     else if (s.kind === 'gust') vent(ctx, snap(x), snap(s.y - cam.y), time, since);
     else if (s.kind === 'spring') springboard(ctx, snap(x), snap(s.y - cam.y), since);

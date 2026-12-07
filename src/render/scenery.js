@@ -36,6 +36,7 @@ import { drawRidgeBack, drawRidgeGround, drawRidgeLife } from './moonlitridge/in
 import { drawGroveBack, drawGroveGround, drawGroveLife } from './moonleafgrove/index.js';
 import { drawRuinsBack, drawRuinsGround, drawRuinsLife } from './twilightruins/index.js';
 import { drawShrineBack, drawShrineGround, drawShrineLife } from './shrinepath/index.js';
+import { drawTeaBack, drawTeaGround, drawTeaLife, drawTeaFront } from './teaterraces/index.js';
 import { drawPaintedAquaGate, drawPaintedAquaKelp, drawPaintedAquaHall, drawPaintedAquaAbyss, drawPaintedTidePier } from './aquapalace.js';
 import { drawPaintedFairGate, drawPaintedMidway, drawPaintedCoasterYard, drawPaintedFerrisWheel } from './fairground.js';
 import { drawPaintedStarGate, drawPaintedStarStair, drawPaintedStarCrown } from './starlight.js';
@@ -5567,6 +5568,8 @@ function drawCritters(ctx, t, map, cam, width, height, time) {
   if (t.painted === 'twilightruins') drawRuinsLife(ctx, map, cam, width, height, time);
   // (the Fox Shrine Path's own, painted: render/shrinepath/.)
   if (t.painted === 'shrinepath') drawShrineLife(ctx, map, cam, width, height, time);
+  // (the Tanuki Tea Terraces' own, painted: render/teaterraces/.)
+  if (t.painted === 'teaterraces') drawTeaLife(ctx, map, cam, width, height, time);
   // (Not in the Mochi places, the Garden, the stadium and its courses: their life is the Mochi.)
   if (t.painted === 'town' && !(map.garden || map.mochiRace || map.mochiTown)) {
     drawVillageLife(ctx, map, cam, width, height, time, groundAt);
@@ -5819,6 +5822,7 @@ function drawSceneFrontRaw(ctx, map, cam, width, height, time) {
   if (t.painted === 'woods') drawWoodsFront(ctx, map, cam, width, height, time);
   if (t.painted === 'glade') drawGladeFront(ctx, map, cam, width, height, time);
   if (t.painted === 'windycanyon') drawWindyFront(ctx, map, cam, width, height, time);
+  if (t.painted === 'teaterraces') drawTeaFront(ctx, map, cam, width, height, time);
   drawDrift(ctx, t, cam, width, height, time, 'front');
   drawRoomPass(ctx, map, cam, width, height, time, 'front');
 }
@@ -5908,6 +5912,7 @@ BEHIND_GROUND.push(drawRidgeGround);
 BEHIND_GROUND.push(drawGroveGround);
 BEHIND_GROUND.push(drawRuinsGround);
 BEHIND_GROUND.push(drawShrineGround);
+BEHIND_GROUND.push(drawTeaGround);
 // (the Moonlit Garden's tiers: render/moongarden/.)
 BEHIND_GROUND.push(drawGardenGround);
 // (the Portrait Gallery's hall: render/gallery/.)
@@ -5973,7 +5978,7 @@ function drawSceneBackRaw(ctx, map, cam, width, height, time, nearPortalId, stre
   const backdrop = (g) => {
     drawSky(g, t, theme, width, height, time);
     // (Under a painted forest's canopy, under the sea and indoors there are no clouds to see.)
-    if (t.clouds !== false && t.painted !== 'forest' && t.painted !== 'woods' && t.painted !== 'glade' && t.painted !== 'windycanyon' && t.painted !== 'embercrag' && t.painted !== 'moonlitridge' && t.painted !== 'moonleafgrove' && t.painted !== 'twilightruins' && t.painted !== 'shrinepath' && !t.underground && !t.ceiling && !['reef', 'manorhall', 'bigtop', 'workshop', 'funhouse', 'kitchen', 'starhall', 'archive', 'orrery', 'candycave', 'forge', 'crater', 'stagehall', 'pirate', 'fairy', 'ballroom', 'backstage', 'greatstage', 'lungs', 'mirrorball', 'library', 'hallway'].includes(t.skyline)) drawClouds(g, theme, cam, width, time, air, Boolean(t.stars) && t.face === 'moon' && theme !== 'harbor' && theme !== 'grove');
+    if (t.clouds !== false && t.painted !== 'forest' && t.painted !== 'woods' && t.painted !== 'glade' && t.painted !== 'windycanyon' && t.painted !== 'embercrag' && t.painted !== 'moonlitridge' && t.painted !== 'moonleafgrove' && t.painted !== 'twilightruins' && t.painted !== 'shrinepath' && t.painted !== 'teaterraces' && !t.underground && !t.ceiling && !['reef', 'manorhall', 'bigtop', 'workshop', 'funhouse', 'kitchen', 'starhall', 'archive', 'orrery', 'candycave', 'forge', 'crater', 'stagehall', 'pirate', 'fairy', 'ballroom', 'backstage', 'greatstage', 'lungs', 'mirrorball', 'library', 'hallway'].includes(t.skyline)) drawClouds(g, theme, cam, width, time, air, Boolean(t.stars) && t.face === 'moon' && theme !== 'harbor' && theme !== 'grove');
     // A painted backdrop (painted.js) in place of the flat silhouettes, where the theme has one.
     if (t.painted === 'forest') drawPaintedForest(g, t, cam, width, height, time, layerY, air);
     else if (t.painted === 'meadow') drawPaintedMeadow(g, t, cam, width, height, time, layerY, air);
@@ -5994,6 +5999,7 @@ function drawSceneBackRaw(ctx, map, cam, width, height, time, nearPortalId, stre
     else if (t.painted === 'moonleafgrove') drawGroveBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'twilightruins') drawRuinsBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'shrinepath') drawShrineBack(g, t, cam, width, height, time, layerY, air, map);
+    else if (t.painted === 'teaterraces') drawTeaBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'moongarden') drawGardenBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'gallery') drawGalleryBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'library') drawLibraryBack(g, t, cam, width, height, time, layerY, air, map);
@@ -6050,7 +6056,7 @@ function drawSceneBackRaw(ctx, map, cam, width, height, time, nearPortalId, stre
       veil = null;
     }
     // (A painted backdrop lays its own haze at each plane's foot.)
-    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'petalmeadow' && t.painted !== 'cloverhills' && t.painted !== 'harbor' && t.painted !== 'woods' && t.painted !== 'glade' && t.painted !== 'windycanyon' && t.painted !== 'embercrag' && t.painted !== 'moonlitridge' && t.painted !== 'moonleafgrove' && t.painted !== 'twilightruins' && t.painted !== 'shrinepath' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
+    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'petalmeadow' && t.painted !== 'cloverhills' && t.painted !== 'harbor' && t.painted !== 'woods' && t.painted !== 'glade' && t.painted !== 'windycanyon' && t.painted !== 'embercrag' && t.painted !== 'moonlitridge' && t.painted !== 'moonleafgrove' && t.painted !== 'twilightruins' && t.painted !== 'shrinepath' && t.painted !== 'teaterraces' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
   };
   backdrop(ctx);
   drawDrift(ctx, t, cam, width, height, time, 'back');

@@ -108,6 +108,23 @@ export const STYLES = {
   spTag: { font: [700, 'normal', 'Mali', 6.5], fill: '#fffaf0', line: '#7a5a52', spacing: 0.6, board: 'none' },
   // his chalk on the hill: big hopeful capitals
   spChalk: { font: [700, 'normal', 'Mali', 11], fill: '#fffaf4', line: null, spacing: 1.4, board: 'none' },
+  // the foxes' bank: its gilt name on black lacquer in a proper banker's serif, the small print under it in a sly
+  // italic, the reserves' tag in a fussy clerk's hand
+  spBank: { font: [800, 'normal', 'Fraunces', 10], fill: '#f6d68a', line: '#5a3a2a', spacing: 2, board: 'none' },
+  spBankSmall: { font: [600, 'italic', 'Cormorant Garamond', 7.5], fill: '#fff2d8', line: null, spacing: 0.3, board: 'none' },
+  spClerk: { font: [700, 'normal', 'Mali', 6], fill: '#6a4038', line: null, spacing: 0.8, board: 'none' },
+  // the Tanuki Tea Terraces: the road signs in a fresh green italic; Sencha's stall in a showman's swash with a
+  // too-earnest small print under it and a doodled price; each temperature sign its own temper (HOT in heavy capitals,
+  // warm in a relaxed italic, cool in a calm round hand, ICED in thin frosty capitals spaced wide)
+  ttRoad: { font: [700, 'italic', 'Lora', 8], fill: '#f8fff0', line: '#46664a', spacing: 0.4, board: 'none' },
+  ttCave: { font: [700, 'italic', 'Lora', 8], fill: '#f2f0ff', line: '#4a3e7a', spacing: 0.4, board: 'none' },
+  ttStall: { font: [800, 'normal', 'Cherry Swash', 10], fill: '#fffdf2', line: '#3e7046', spacing: 0.8, board: 'none' },
+  ttStallSmall: { font: [600, 'italic', 'Cormorant Garamond', 7.5], fill: '#3e6a48', line: null, spacing: 0.3, board: 'none' },
+  ttPrice: { font: [700, 'normal', 'Mali', 6], fill: '#5a6a3a', line: null, spacing: 0.4, board: 'none' },
+  ttHot: { font: [800, 'normal', 'Fraunces', 10], fill: '#fff4e0', line: '#9a3a2a', spacing: 1.6, board: 'none' },
+  ttWarm: { font: [700, 'italic', 'Alegreya', 9], fill: '#fff8e4', line: '#9a6a2a', spacing: 0.8, board: 'none' },
+  ttCool: { font: [700, 'normal', 'Mali', 8.5], fill: '#f4fff0', line: '#4a8060', spacing: 0.8, board: 'none' },
+  ttIced: { font: [800, 'normal', 'Bodoni Moda', 9.5], fill: '#ffffff', line: '#4a88a8', spacing: 2.2, board: 'none' },
 };
 
 let ready = false;

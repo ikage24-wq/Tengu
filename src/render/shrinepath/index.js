@@ -1,34 +1,40 @@
-// The Fox Shrine Path (remade from scratch 2026-12-07 from the player's pick "A, Round and Round";
-// studio/concept/fox-shrine-path-concepts.png, docs/remakes/fox-shrine-path.md; data/maps.js shrine,
-// `painted: 'shrinepath'`). The sacred hill past the Twilight Ruins at dusk, climbing in switchbacks: rows of red gate
-// tunnels along its face, steep shrine stairs at alternating ends, the forgotten Fox Shrine on its summit. The foxes
-// bent the path into circles, and a lost pilgrim has been walking round the hill for a week: his camps get more
-// moved-in the higher you go (day 1 a tidy bedroll; day 3 a campfire and socks on a line; day 7 a hut with a pumpkin
-// patch and a doormat), his chalk arrow loops back on itself, and a Nekomata at the great gate wears his hat.
+// The Fox Shrine Path (remade 2026-12-07 from the player's pick "A, Leaf Money";
+// studio/concept/fox-shrine-path-concepts-3.png, docs/remakes/fox-shrine-path.md; data/maps.js shrine,
+// `painted: 'shrinepath'`). The sacred hill past the Twilight Ruins at dusk. To the foxes leaves are money, so the
+// hill's middle is their bank: the Great Maple, its trunk the vault (a round brass door, a crack open), its four boughs
+// the ledges you climb, its crown the bank's whole fortune, which keeps falling off (the island has had no wind since
+// festival night, so it just drops; once the wind is back it blows east). At its foot the exchange booth (1 gold = 1
+// leaf, fair rates!) with a Kitsune Miko at the counter, and the reserves, a heap of leaves with a Nekomata asleep on
+// top. The stone stair up the hill's flank runs through the one tunnel of red gates to the forgotten Fox Shrine.
 //   drawShrineBack    the far view (back.js; scenery.js)
-//   drawShrineGround  behind the walkers (scenery.js BEHIND_GROUND; the floor is `painted`): the hill's banks and
-//                     kerbs, its foot, the stairs, the gate tunnels, the great gate, the camps, the shrine, the props
+//   drawShrineGround  behind the walkers (scenery.js BEHIND_GROUND; the floor is `painted`): the hill, the stair and
+//                     its gates, the Great Maple and its crown, the vines, the bank, the great gate, the shrine
 //   drawShrineStreet  (town.js drawStreet, every frame): where you and the monsters are, and the story's state
-//   drawShrineLife    over it all (scenery.js drawCritters): the foxfire, the campfire, steam and smoke, lamplight
-// Everything still is painted once (bossart/kit.js pieces); only flames, light, cloth and the moving parts are drawn
-// each frame. Every position is read from the map (layout.js), so whatever the studio moves, this draws there.
+//   drawShrineLife    over it all (scenery.js drawCritters): the falling money, the foxfire, lamplight
+// Everything still is painted once (bossart/kit.js pieces); only flames, light, leaves, cloth and the moving parts are
+// drawn each frame. Every position is read from the map (layout.js), so whatever the studio moves, this draws there.
 import { TAU, lerp, rgba, drawPiece, drawPieceRows } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
-import { layoutOf, floorsOf, ROWS, SHRINE, TUNNEL, GREAT, HALF } from './layout.js';
+import { MOBS } from '../../data/mobs.js';
+import { drawMonster } from '../monsters.js';
+import { layoutOf, floorsOf, hillY, SHRINE, GREAT, TREE } from './layout.js';
 import {
-  facePiece, earthPiece, stairPiece, tunnelGatePiece, tunnelShadePiece, greatGatePiece, gateLanternPiece, shidePiece, ropePiece,
-  camp1Piece, CAMP1, camp3Piece, CAMP3, sockPiece, towelPiece, hutPiece, HUT, scarecrowPiece, sleevePiece, shrinePiece, HALL,
-  charmPiece, bellsPiece, toroPiece, foxStatuePiece, FOX, bibPiece, mapleTrunkPiece, mapleCrownPiece, MAPLE_H, chalkPiece,
-  pathDoorPiece, roadDoorPiece, polePiece, POLE, MOSS, MAPLE,
+  hillPiece, wallPiece, stairPiece, tunnelGatePiece, greatGatePiece, gateLanternPiece, shidePiece, ropePiece, greatMaplePiece,
+  crownPiece, vinePiece, vaultDoorPiece, boothBackPiece, boothFrontPiece, BOOTH, stampPiece, stampedLeafPiece,
+  reservesPiece, HEAP, shrinePiece, HALL, charmPiece, bellsPiece, toroPiece, foxStatuePiece, FOX, bibPiece,
+  pathDoorPiece, roadDoorPiece, boughUnder, MOSS, MAPLE, LEAF,
 } from './pieces.js';
 import { drawShrineFar } from './back.js';
 
 let L = null;
 let LKEY = null;
 let STRETCHES = [];
-let FACES = [];
 let TUFTS = [];
-let LEAVES = [];
+let GRASS = [];
+let WISPS = [];
+let DRIFT = [];
+let MONEY = [];
+let REL = [];
 const isShrine = (map) => map?.look?.painted === 'shrinepath';
 const both = (ctx, pc) => {
   drawPiece(ctx, pc, 'line');
@@ -78,8 +84,16 @@ function shade(ctx, x, y, rx, a = 0.2) {
 }
 const MAPH = (map) => (map.height ?? L.GY + 40) + 160;
 const nightOf = (map) => Math.max(0, Math.min(1, ((map.night ?? 0) - 0.15) / 0.5));
-// the longest stretch one bank piece covers
-const SEG = 640;
+const ease = (u) => u * u * (3 - 2 * u);
+// the longest stretch one hill piece covers
+const SEG = 600;
+
+// The Great Maple's crown, relative to its trunk's foot: [x, y, rx, ry, leaf family]. The back masses stand behind the
+// trunk and boughs, the front ones over the trunk's top (all above the highest bough's walkers), a small mass of leaf
+// at each bough's tip.
+const CROWN_BACK = [[-340, -880, 190, 130, 'wine'], [310, -900, 200, 135, 'wine'], [0, -1000, 230, 130, 'red'], [-560, -760, 120, 90, 'red'], [580, -800, 130, 90, 'red']];
+const CROWN_FRONT = [[-200, -940, 150, 100, 'orange'], [190, -960, 150, 100, 'gold'], [0, -1064, 170, 80, 'gold'], [-420, -990, 120, 85, 'orange'], [420, -1010, 120, 85, 'orange'], [-40, -850, 120, 58, 'gold']];
+const TIP = { rx: 46, ry: 34, up: 22, out: 26 };
 
 function use(map) {
   const lay = layoutOf(map);
@@ -87,126 +101,208 @@ function use(map) {
   LKEY = lay.key;
   L = lay;
   STRETCHES = [];
-  for (let x = -10; x < L.WIDTH + 10; x += 600) STRETCHES.push([x, Math.min(L.WIDTH + 10, x + 600)]);
-  // the hill's banks, back to front (the summit's first, the first row's last), each row cut into stretches; the
-  // summit's east reach, where no rows stand in front of it, is its great wall down to the hill's foot
-  FACES = [];
-  const rows = ROWS.map((k) => L[k.toUpperCase()]).filter(Boolean);
-  const rowsEnd = Math.max(...rows.map((r) => r.x1));
-  const tiers = [L.SUMMIT, ...[...rows].reverse()].filter(Boolean);
-  for (const t of tiers) {
-    const below = [...rows].filter((r) => r.top > t.top).sort((a, b) => a.top - b.top)[0];
-    const cuts = [t.x0];
-    const split = t === L.SUMMIT && rowsEnd > t.x0 && rowsEnd < t.x1 ? rowsEnd : null;
-    for (const [a, b] of split ? [[t.x0, split], [split, t.x1]] : [[t.x0, t.x1]]) {
-      const n = Math.ceil((b - a) / SEG);
-      for (let i = 1; i <= n; i++) cuts.push(Math.round(a + ((b - a) * i) / n));
-    }
-    for (let i = 0; i < cuts.length - 1; i++) {
-      const x0 = cuts[i];
-      const x1 = cuts[i + 1];
-      const wall = split != null && x0 >= split;
-      const band = wall ? L.GY - t.top : (below ? below.top : L.GY) - t.top;
-      // what stands on the floor at its foot (only low ferns and grass grow behind those)
-      const foot = t.top + band;
-      const busy = [];
-      for (const tn of L.TUNNELS) if (tn.y === foot) busy.push([tn.x0 - 10, tn.x1 + 30]);
-      for (const [sx, , sb] of L.STAIRS) if (sb === foot) busy.push([sx - 40, sx + 40]);
-      for (const [p, half] of [[L.CAMP1, HALF.camp1], [L.CAMP3, HALF.camp3], [L.CAMP7, HALF.camp7], [L.GREATGATE, HALF.greatgate]]) if (p && p.y === foot) busy.push([p.x - half - 10, p.x + half + 10]);
-      for (const d of L.DOORS) if (d.y === foot) busy.push([d.x - 70, d.x + 70]);
-      for (const p of [...L.MAPLES, ...L.CHERRIES, ...L.PLUMS, ...L.BOUGHS, ...L.LILIES, ...L.BOULDERS]) if (p.y === foot) busy.push([p.x - 50, p.x + 50]);
-      if (L.CHALK && L.CHALK.y === foot) busy.push([L.CHALK.x - 20, L.CHALK.x + 150]);
-      if (L.FOXFIRE) busy.push([L.FOXFIRE.x - 40, L.FOXFIRE.x + 40]);
-      const low = busy.filter(([a, b]) => b > x0 && a < x1).map(([a, b]) => [a - x0, b - x0]);
-      FACES.push({ x0, x1, top: t.top, band, wall, west: i === 0, east: x1 === t.x1 && t !== L.SUMMIT, seed: Math.round(x0 / 10 + t.top), ox: x0, low });
+  for (let x = -10; x < L.WIDTH + 10; x += SEG) STRETCHES.push([x, Math.min(L.WIDTH + 10, x + SEG)]);
+  REL = L.TREE ? L.BOUGHS.map((b) => ({ x0: b.x0 - L.TREE.x, x1: b.x1 - L.TREE.x, y: b.y - L.TREE.y, root: b.root })) : [];
+  const r = rng(91);
+  // grass tufts along the level ground and the boughs (they part for whoever passes)
+  TUFTS = [];
+  const busy = (x, y) => L.DOORS.some((d) => Math.abs(d.y - y) < 4 && Math.abs(d.x - x) < 60)
+    || L.VINES.some(([vx, t, b]) => (b === y || t === y) && Math.abs(vx - x) < 20)
+    || (L.TREE && y === L.TREE.y && Math.abs(x - L.TREE.x) < TREE.flare)
+    || (L.EXCHANGE && y === L.EXCHANGE.y && Math.abs(x - L.EXCHANGE.x) < 96)
+    || (L.RESERVES && y === L.RESERVES.y && Math.abs(x - L.RESERVES.x) < 58);
+  for (const [a, b, y] of floorsOf(L)) for (let x = a + 14; x < b - 14; x += 40 + r() * 60) if (!busy(x, y)) TUFTS.push({ x, y, h: 6 + r() * 7, red: r() < 0.3 });
+  // the grass along the hill's turf lip (all but the stair), each tuft's blades leaning their own way
+  GRASS = [];
+  const g = rng(57);
+  const T = L.TERRAIN;
+  for (let i = 1; i < T.length; i++) {
+    const [ax, ay] = T[i - 1];
+    const [bx, by] = T[i];
+    if (L.STAIR && ax >= L.STAIR.x0 - 1 && bx <= L.STAIR.x1 + 1) continue;
+    for (let x = ax + g() * 14; x < bx; x += 9 + g() * 12) {
+      const y = ay + ((by - ay) * (x - ax)) / Math.max(1, bx - ax) + 9;
+      const h = 6 + g() * 5;
+      GRASS.push({ x, y, h, c: g() < 0.5 ? MOSS[3] : MOSS[2], blades: [0, 1, 2, 3].map((k) => [(k - 1.5) * 2.4, (k - 1.5) * 0.35 + (g() - 0.5) * 0.3, 0.85 + g() * 0.3]) });
     }
   }
-  const r = rng(91);
-  // grass tufts along the rows and the summit (they part for whoever passes)
-  TUFTS = [];
-  const busy = (x, y) => L.DOORS.some((d) => d.y === y && Math.abs(d.x - x) < 60) || L.STAIRS.some(([sx, t, b]) => (b === y || t === y) && Math.abs(sx - x) < 30);
-  for (const [a, b, y] of floorsOf(L)) for (let x = a + 14; x < b - 14; x += 40 + r() * 60) if (!busy(x, y)) TUFTS.push({ x, y, h: 6 + r() * 7, red: r() < 0.25 });
-  // maple leaves drifting down over the hill (a few at a time)
-  LEAVES = [];
-  for (let i = 0; i < 26; i++) LEAVES.push({ x: r() * L.WIDTH, y0: 300 + r() * 700, sp: 14 + r() * 10, sw: 18 + r() * 22, ph: r() * TAU, s: 3 + r() * 2, c: r() < 0.5 ? MAPLE[2] : MAPLE[3] });
+  // the money: leaves letting go of the crown one by one, spinning down to whatever is under them, lying a while
+  MONEY = [];
+  if (L.TREE) {
+    for (let i = 0; i < 30; i++) {
+      const fam = ['gold', 'orange', 'red', 'wine'][i % 4];
+      MONEY.push({ x: L.TREE.x + (r() - 0.5) * 1000, y: L.TREE.y - 560 - r() * 260, per: 9 + r() * 7, off: r() * 20, sp: 34 + r() * 18, sw: 14 + r() * 16, turns: 2 + Math.floor(r() * 3), s: 3.4 + r() * 1.6, c: LEAF[fam][1 + Math.floor(r() * 2)], ph: r() * TAU });
+    }
+  }
+  // strays fluttering straight down across the rest of the hill (no wind to carry them; once it's back, east)
+  DRIFT = [];
+  for (let i = 0; i < 30; i++) DRIFT.push({ x: r() * L.WIDTH, y0: 300 + r() * 600, sp: 14 + r() * 10, sw: 10 + r() * 14, ph: r() * TAU, s: 3 + r() * 2, c: r() < 0.5 ? MAPLE[2] : MAPLE[3] });
+  // fox fires: soft blue-white flames that come and go over the path at dusk, each wandering its own slow loop above a
+  // floor (the hill, a bough), brighter as night comes
+  WISPS = [];
+  const f = rng(77);
+  for (let x = 120 + f() * 80; x < L.WIDTH - 80; x += 150 + f() * 110) {
+    const y = hillY(L, x);
+    if (L.FOXFIRE && Math.abs(x - L.FOXFIRE.x) < 90) continue;
+    WISPS.push({ x, y: y - 26 - f() * 30, rx: 26 + f() * 30, ry: 6 + f() * 8, sp: 0.25 + f() * 0.2, ph: f() * TAU, s: 0.75 + f() * 0.35, on: 0.12 + f() * 0.1 });
+  }
+  // (and they gather at the shrine: a few wandering wide loops round the hall)
+  if (L.SHRINE) for (let k = 0; k < 6; k++) {
+    WISPS.push({ x: L.SHRINE.x + (k - 2.5) * 52 + (f() - 0.5) * 20, y: L.SHRINE.y - 70 - f() * 90, rx: 30 + f() * 40, ry: 10 + f() * 14, sp: 0.2 + f() * 0.2, ph: f() * TAU, s: 0.8 + f() * 0.3 });
+  }
+  for (const b of L.BOUGHS) for (let k = 0; k < 2; k++) {
+    const x = b.x0 + (b.x1 - b.x0) * (0.3 + k * 0.4) + (f() - 0.5) * 40;
+    WISPS.push({ x, y: b.y - 28 - f() * 20, rx: 20 + f() * 20, ry: 5 + f() * 6, sp: 0.25 + f() * 0.2, ph: f() * TAU, s: 0.7 + f() * 0.3, on: 0.12 + f() * 0.1 });
+  }
 }
 
-// How near you are to each place (0 far .. 1 at it), eased.
-function nearness(map, time) {
-  const st = (map.spNear ??= { t: time, k: {} });
-  const dt = Math.max(0, Math.min(0.1, time - st.t));
-  st.t = time;
-  const you = map.spYou;
-  const want = (id, x, y, rx = 110) => {
-    const w = you && Math.abs(you.x - x) < rx && Math.abs(you.y - y) < 90 ? 1 : 0;
-    const k = st.k[id] ?? 0;
-    st.k[id] = k + (w - k) * (1 - Math.exp(-dt * 3));
-  };
-  for (const d of L.DOORS) want(d.id, d.x, d.y, 130);
-  return st.k;
+// The floor right under (x, y): the hill, or a bough between.
+function floorUnder(x, y) {
+  let best = hillY(L, x);
+  for (const b of L.BOUGHS) if (x >= b.x0 && x <= b.x1 && b.y >= y && b.y < best) best = b.y;
+  return best;
 }
 
 export function drawShrineGround(ctx, map, cam, width, time) {
   if (!isShrine(map)) return;
   use(map);
-  const night = nightOf(map);
   const bottom = MAPH(map);
+  const wind = Boolean(map.spWind);
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
-  // ---- the hill: its banks back to front, its foot ----
-  for (const f of FACES) if (vis(cam, width, f.x0 - 40, f.x1 + 40)) at(ctx, facePiece(f.x1 - f.x0, f.band, f.seed, f), f.x0, f.top);
-  for (const [x0, x1] of STRETCHES) if (vis(cam, width, x0, x1)) both(ctx, earthPiece(x0, x1, bottom, L.GY));
-  // ---- the gate tunnels along the rows ----
-  for (const t of L.TUNNELS) {
-    if (!vis(cam, width, t.x0 - 20, t.x1 + 30)) continue;
-    at(ctx, tunnelShadePiece(t.x1 - t.x0), t.x0, t.y);
-    let i = 0;
-    for (let x = t.x0; x <= t.x1; x += TUNNEL.gap, i++) plant(ctx, tunnelGatePiece(Math.round(x / TUNNEL.gap) + i * 7), x, t.y, 0, 3);
+  // ---- the hill, its stair and the stair's gate tunnel ----
+  for (const [x0, x1] of STRETCHES) if (vis(cam, width, x0, x1)) both(ctx, hillPiece(x0, x1, bottom, L.TERRAIN, L.STAIR, L.TREE?.x));
+  // the summit's stone wall (from the stair's top on east) and the stair up to it: one build of the same stone, drawn
+  // as one (every outline, then every fill), so no line runs between them
+  const s = L.STAIR;
+  const summit = s ? L.FLATS.find((f) => f[2] === s.y1 && f[0] >= s.x1 - 1) : null;
+  const stone = [];
+  if (summit && vis(cam, width, summit[0] - (summit[0] === s.x1 ? s.x1 - s.x0 + 60 : 60), summit[1])) stone.push([wallPiece(summit[1] - summit[0] + 10, summit[0] === s.x1 ? { dx: s.x1 - s.x0, dy: s.y0 - s.y1 } : null), summit[0], summit[2]]);
+  if (s && vis(cam, width, s.x0 - 40, s.x1 + 40)) stone.push([stairPiece(s.x1 - s.x0, s.y0 - s.y1), s.x0, s.y0]);
+  for (const pass of ['line', 'fill']) {
+    for (const [pc, x, y] of stone) {
+      ctx.save();
+      ctx.translate(x, y);
+      drawPiece(ctx, pc, pass);
+      ctx.restore();
+    }
   }
-  // ---- the stairs ----
-  for (const [x, t, b] of L.STAIRS) if (vis(cam, width, x - 40, x + 40)) plant(ctx, stairPiece(b - t), x, t, 0, b - t + PLANT);
-  // ---- the doors ----
+  drawGrass(ctx, map, cam, width, time);
+  if (s && vis(cam, width, s.x0 - 40, s.x1 + 40)) for (const [i, g] of L.GATES.entries()) plant(ctx, tunnelGatePiece(i * 7 + Math.round(g.x / 30)), g.x, g.y, 0, 3);
+  // ---- the Great Maple: its crown's back, the tree, its vault, its vines, its lanterns, its crown's front ----
+  if (L.TREE && vis(cam, width, L.TREE.x - 720, L.TREE.x + 720)) drawTree(ctx, map, time, wind);
+  // ---- the bank: the exchange booth and its teller, the reserves and their sleeper ----
+  if (L.EXCHANGE && vis(cam, width, L.EXCHANGE.x - 130, L.EXCHANGE.x + 130)) drawBooth(ctx, L.EXCHANGE.x, L.EXCHANGE.y, time);
+  if (L.RESERVES && vis(cam, width, L.RESERVES.x - 80, L.RESERVES.x + 80)) drawReserves(ctx, L.RESERVES.x, L.RESERVES.y, time, wind);
+  // ---- the great gate, the shrine, the doors ----
+  if (L.GREATGATE && vis(cam, width, L.GREATGATE.x - 140, L.GREATGATE.x + 140)) drawGreatGate(ctx, L.GREATGATE.x, L.GREATGATE.y, time);
+  if (L.SHRINE && vis(cam, width, L.SHRINE.x - SHRINE.guard - 60, L.SHRINE.x + SHRINE.guard + 60)) drawShrine(ctx, map, time);
   for (const d of L.DOORS) {
     if (!vis(cam, width, d.x - 180, d.x + 180)) continue;
     if (d.kind === 'path') plant(ctx, pathDoorPiece(), d.x, d.y);
     if (d.kind === 'road') plant(ctx, roadDoorPiece(), d.x, d.y);
   }
-  for (const l of L.ROAD_LAMPS) {
-    if (!vis(cam, width, l.x - 40, l.x + 40)) continue;
-    const fy = floorUnder(l.x - 14, l.y);
-    shade(ctx, l.x - 14, fy + 1, 10, 0.18);
-    plant(ctx, polePiece(), l.x - 14, fy);
-    at(ctx, gateLanternPiece(), l.x, fy - POLE + 2, Math.sin(time * 1.2 + l.x) * 0.07);
-  }
-  // ---- the great gate ----
-  if (L.GREATGATE && vis(cam, width, L.GREATGATE.x - 140, L.GREATGATE.x + 140)) drawGreatGate(ctx, L.GREATGATE.x, L.GREATGATE.y, time);
-  // ---- the pilgrim's camps ----
-  if (L.CAMP1 && vis(cam, width, L.CAMP1.x - 90, L.CAMP1.x + 90)) {
-    shade(ctx, L.CAMP1.x - 20, L.CAMP1.y + 1, 50, 0.2);
-    plant(ctx, camp1Piece(), L.CAMP1.x, L.CAMP1.y);
-  }
-  if (L.CAMP3 && vis(cam, width, L.CAMP3.x - 110, L.CAMP3.x + 110)) drawCamp3(ctx, L.CAMP3.x, L.CAMP3.y, time);
-  if (L.CAMP7 && vis(cam, width, L.CAMP7.x - 160, L.CAMP7.x + 160)) drawHut(ctx, L.CAMP7.x, L.CAMP7.y, time);
-  // ---- the Fox Shrine ----
-  if (L.SHRINE && vis(cam, width, L.SHRINE.x - SHRINE.guard - 60, L.SHRINE.x + SHRINE.guard + 60)) drawShrine(ctx, map, time);
-  // ---- the maples ----
-  for (const [i, m] of L.MAPLES.entries()) {
-    if (!vis(cam, width, m.x - 120 * m.s, m.x + 120 * m.s)) continue;
-    shade(ctx, m.x, m.y + 1, 30 * m.s, 0.2);
-    plant(ctx, mapleTrunkPiece(m.s), m.x, m.y);
-    at(ctx, mapleCrownPiece(m.s, i + 1), m.x, m.y + MAPLE_H.crown * m.s, Math.sin(time * 0.5 + i * 1.7) * 0.012);
-  }
-  // ---- his chalk arrow ----
-  if (L.CHALK && vis(cam, width, L.CHALK.x - 90, L.CHALK.x + 130)) at(ctx, chalkPiece(), L.CHALK.x, L.CHALK.y);
   drawTufts(ctx, map, cam, width, time);
   ctx.restore();
-  void night;
 }
-// The floor right under (x, y): the nearest floor top at or below y.
-function floorUnder(x, y) {
-  let best = L.GY;
-  for (const [a, b, fy] of floorsOf(L)) if (x >= a && x <= b && fy >= y && fy < best) best = fy;
-  return best;
+
+// The Great Maple, its crown breathing (a slow sway; a little more once the wind is back).
+function drawTree(ctx, map, time, wind) {
+  const { x, y } = L.TREE;
+  const amp = wind ? 0.024 : 0.014;
+  const sway = (i, k = 1) => (Math.sin(time * 0.45 + i * 1.9) * 0.7 + Math.sin(time * 0.71 + i) * 0.3) * amp * k + (wind ? 0.01 : 0);
+  for (const [i, [cx, cy, rx, ry, fam]] of CROWN_BACK.entries()) at(ctx, crownPiece(rx, ry, fam, i + 1), x + cx, y + cy, sway(i, 0.6));
+  shade(ctx, x, y + 1, TREE.flare + 20, 0.24);
+  plant(ctx, greatMaplePiece(REL), x, y);
+  // the vault door, a crack open, breathing on its hinge (the hinge on the hollow's west edge)
+  const hx = x - TREE.door - 2;
+  const hy = y - TREE.vault;
+  const open = 0.2 + Math.sin(time * 0.6) * 0.04;
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.scale(Math.cos(open * 1.4), 1);
+  both(ctx, vaultDoorPiece(TREE.door + 2));
+  ctx.restore();
+  // the vines off the boughs
+  for (const [i, [vx, t, b]] of L.VINES.entries()) {
+    ctx.save();
+    ctx.translate(vx, t);
+    ctx.rotate(Math.sin(time * 0.9 + i * 1.3) * (wind ? 0.012 : 0.005));
+    both(ctx, vinePiece(b - t));
+    ctx.restore();
+  }
+  // the paper lanterns hanging under the boughs
+  for (const l of L.BOUGH_LAMPS) {
+    const b = L.BOUGHS.filter((q) => l.x >= q.x0 && l.x <= q.x1 && q.y < l.y).sort((p, q) => q.y - p.y)[0];
+    const hook = b ? boughUnder(b, l.x) - 1 : l.y - 22;
+    at(ctx, gateLanternPiece(), l.x, hook, Math.sin(time * 1.1 + l.x * 0.1) * (wind ? 0.1 : 0.05));
+  }
+  for (const [i, [cx, cy, rx, ry, fam]] of CROWN_FRONT.entries()) at(ctx, crownPiece(rx, ry, fam, i + 11), x + cx, y + cy, sway(i + 5));
+  // a small mass of leaf at each bough's tip
+  for (const [i, b] of REL.entries()) {
+    const s = b.root === 'right' ? -1 : 1;
+    const tip = s > 0 ? b.x1 : b.x0;
+    at(ctx, crownPiece(TIP.rx, TIP.ry, i % 2 ? 'orange' : 'red', i + 21), x + tip + s * TIP.out, y + b.y - TIP.up, sway(i + 9, 1.2));
+  }
+}
+
+// The exchange: its back (posts, roof, sign), its teller behind the counter, the counter, the stack of sealed leaves
+// growing one every few seconds (cleared away when it gets tall), the booth's lantern on its eave.
+const TELLER = { def: null, hp: 1, uid: 9440, x: 0, y: 0, dir: 1, heading: 1, state: 'idle', stagger: 0, flash: 0, phase: 0 };
+const SEAL = 2.8;
+function drawBooth(ctx, x, y, time) {
+  shade(ctx, x, y + 1, 96, 0.2);
+  plant(ctx, boothBackPiece(), x, y);
+  TELLER.def ??= MOBS.kitsunemiko;
+  // (a puppet at full health, so no "nearly beaten" sweat drop over her)
+  TELLER.hp = TELLER.def.hp;
+  TELLER.x = x + BOOTH.teller[0];
+  TELLER.y = y + BOOTH.teller[1];
+  drawMonster(ctx, TELLER, TELLER.x, TELLER.y, time, time);
+  plant(ctx, boothFrontPiece(), x, y);
+  // the stack: one more sealed leaf every SEAL seconds, ten high, then cleared and begun again
+  const n = Math.floor(time / SEAL);
+  const k = n % 11;
+  const u = (time % SEAL) / SEAL;
+  const [sx, sy] = BOOTH.stack;
+  for (let i = 0; i < k; i++) at(ctx, stampedLeafPiece(i + n - k), x + sx + Math.sin(i * 2.3) * 1.6, y + sy - 2 - i * 2.2, Math.sin(i * 1.7) * 0.12);
+  // the newest one dropping onto the stack, a soft red pop as it's sealed
+  if (k < 10) {
+    const d = ease(Math.min(1, u / 0.18));
+    at(ctx, stampedLeafPiece(n), x + sx + Math.sin(k * 2.3) * 1.6, y + sy - 2 - k * 2.2 - (1 - d) * 10, Math.sin(k * 1.7) * 0.12 + (1 - d) * 0.6);
+    if (u > 0.18 && u < 0.4) {
+      const p = (u - 0.18) / 0.22;
+      ctx.strokeStyle = rgba('#e0504a', 0.6 * (1 - p));
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(x + sx, y + sy - 2 - k * 2.2, 4 + p * 9, 2 + p * 4, 0, 0, TAU);
+      ctx.stroke();
+    }
+  }
+  at(ctx, stampPiece(), x + BOOTH.stamp[0], y + BOOTH.stamp[1] - 5);
+  // the lantern on its eave
+  for (const l of L.BOOTH_LAMPS) {
+    const ey = y + BOOTH.roof + 4;
+    ctx.strokeStyle = '#7a5a6a';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(l.x, ey);
+    ctx.lineTo(l.x, l.y - 22);
+    ctx.stroke();
+    at(ctx, gateLanternPiece(), l.x, l.y - 22, Math.sin(time * 1.2 + l.x) * 0.06);
+  }
+}
+
+// The reserves: the heap in its tray, a Nekomata asleep on top (breathing, her z's drifting up).
+const SLEEPER = { def: null, hp: 1, uid: 9441, x: 0, y: 0, dir: -1, heading: -1, state: 'idle', stagger: 0, flash: 0, phase: 0, habit: { kind: 'nap', until: Infinity } };
+function drawReserves(ctx, x, y, time) {
+  shade(ctx, x, y + 1, 60, 0.22);
+  plant(ctx, reservesPiece(), x, y);
+  SLEEPER.def ??= MOBS.nekomata;
+  SLEEPER.hp = SLEEPER.def.hp;
+  SLEEPER.x = x - 6;
+  SLEEPER.y = y + HEAP.top + 6;
+  drawMonster(ctx, SLEEPER, SLEEPER.x, SLEEPER.y, time, time);
 }
 
 // The great gate: its posts and beams, its sacred rope and paper zigzags fluttering, its lanterns swaying.
@@ -223,27 +319,6 @@ function drawGreatGate(ctx, x, y, time) {
     at(ctx, shidePiece(4), sx, sy, Math.sin(time * 2.2 + i * 1.7) * 0.12 + Math.sin(time * 3.7 + i) * 0.05);
   }
   for (const l of L.GATE_LAMPS) at(ctx, gateLanternPiece(), l.x, l.y - 22, Math.sin(time * 1.1 + l.x * 0.1) * 0.06);
-}
-// Day 3: the fire ring, the pot, the sock line with his socks and towel swaying.
-function drawCamp3(ctx, x, y, time) {
-  shade(ctx, x, y + 1, 80, 0.2);
-  plant(ctx, camp3Piece(), x, y);
-  const [a, b] = CAMP3.poles;
-  const hang = [[0.2, 'sock', '#8ab4e8', 0], [0.4, 'sock', '#8ab4e8', 1], [0.58, 'towel'], [0.8, 'sock', '#f4a0b8', 0]];
-  for (const [i, [u, kind, c, k]] of hang.entries()) {
-    const hx = x + lerp(a, b, u);
-    const hy = y + CAMP3.line + Math.sin(u * Math.PI) * 7;
-    const sw = Math.sin(time * 1.6 + i * 1.3) * 0.1 + Math.sin(time * 2.9 + i) * 0.04;
-    at(ctx, kind === 'towel' ? towelPiece() : sockPiece(c, k), hx, hy, sw);
-  }
-}
-// Day 7: the hut, its scarecrow's sleeves flapping.
-function drawHut(ctx, x, y, time) {
-  shade(ctx, x + HUT.x, y + 1, 80, 0.22);
-  plant(ctx, hutPiece(), x, y);
-  const sx = x + HUT.scare;
-  at(ctx, scarecrowPiece(), sx, y - 86);
-  for (const s of [-1, 1]) at(ctx, sleevePiece(s), sx + s * 10, y - 70, s * (Math.sin(time * 2.1 + s) * 0.14 + 0.05));
 }
 // The shrine: its hall, its sacred rope and zigzags, the charm on its door until the sanctum opens, the bells on its
 // rope once someone hangs them, its stone lanterns (lit once someone relights them), its fox guardians and their bibs.
@@ -267,13 +342,41 @@ function drawShrine(ctx, map, time) {
     at(ctx, bibPiece(), st.x + FOX.bib[0] * st.face, st.y + FOX.bib[1], Math.sin(time * 1.5 + st.x) * 0.1);
   }
 }
+// The hill's grass along its turf lip: it parts for whoever walks through and springs back; still while the island has
+// no wind, rippling in long waves rolling east once the wind is back.
+function drawGrass(ctx, map, cam, width, time) {
+  const movers = [...(map.spYou ? [map.spYou] : []), ...(map.spMobs ?? [])];
+  const wind = Boolean(map.spWind);
+  ctx.lineCap = 'round';
+  for (const t of GRASS) {
+    if (!vis(cam, width, t.x - 12, t.x + 12)) continue;
+    let bend = wind ? 0.1 + Math.sin(time * 1.7 - t.x * 0.021) * 0.12 + Math.max(0, Math.sin(time * 0.55 - t.x * 0.006)) * 0.22 : 0;
+    for (const m of movers) {
+      if (Math.abs(m.y - (t.y - 9)) > 8) continue;
+      const d = t.x - m.x;
+      if (Math.abs(d) < 24) bend += Math.sign(d || 1) * (1 - Math.abs(d) / 24) * 0.8;
+    }
+    for (const pass of [0, 1]) {
+      ctx.strokeStyle = pass ? t.c : rgba(MOSS[4], 0.55);
+      ctx.lineWidth = pass ? 1.3 : 2.2;
+      ctx.beginPath();
+      for (const [dx, lean, tip] of t.blades) {
+        const x = t.x + dx;
+        ctx.moveTo(x, t.y + 1);
+        ctx.quadraticCurveTo(x + (lean + bend * 0.5) * t.h * 0.4, t.y - t.h * 0.6, x + (lean + bend) * t.h, t.y - t.h * tip);
+      }
+      ctx.stroke();
+    }
+  }
+}
 // Grass tufts along the floors: they part for whoever passes and spring back.
 function drawTufts(ctx, map, cam, width, time) {
   const movers = [...(map.spYou ? [map.spYou] : []), ...(map.spMobs ?? [])];
+  const lean0 = map.spWind ? 0.12 : 0;
   ctx.lineCap = 'round';
   for (const t of TUFTS) {
     if (!vis(cam, width, t.x - 10, t.x + 10)) continue;
-    let lean = Math.sin(time * 0.8 + t.x * 0.05) * 0.04;
+    let lean = Math.sin(time * 0.8 + t.x * 0.05) * 0.04 + lean0;
     for (const m of movers) {
       if (Math.abs(m.y - t.y) > 6) continue;
       const d = t.x - m.x;
@@ -308,12 +411,14 @@ export function drawShrineStreet(ctx, map, cam, width, time, hero = {}) {
   return false;
 }
 // The story's state on the map: where you are; whether the shrine's lanterns are relit (story 4.2 done), whether the
-// Nekomata's bells hang on its rope (Elowen's "foxfire" errand done), whether the sanctum is open (story 4.3 begun).
+// Nekomata's bells hang on its rope (Elowen's "foxfire" errand done), whether the sanctum is open (story 4.3 begun),
+// whether the wind is back (the finale: the falling money blows east).
 export function shrineState(map, hero = {}) {
   map.spYou = hero.x != null ? { x: hero.x, y: hero.y ?? layoutOf(map).GY } : null;
   map.spLit = Boolean(hero.shrineLit);
   map.spBells = Boolean(hero.bellsHung);
   map.spOpen = Boolean(hero.sanctumOpen);
+  map.spWind = Boolean(hero.wind);
 }
 
 // ---------- the far view ----------
@@ -324,13 +429,16 @@ export function drawShrineBack(ctx, t, cam, width, height, time, layerY, air, ma
 }
 
 // ---------- over it all (behind the walkers) ----------
+const LIE = 4;
+const FADE = 1.2;
 export function drawShrineLife(ctx, map, cam, width, height, time) {
   if (!isShrine(map)) return;
   use(map);
   const night = nightOf(map);
+  const wind = Boolean(map.spWind);
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
-  // the foxes' foxfire: a column of soft blue-white fox flames spiralling up the hill to the summit's edge
+  // the foxes' foxfire: a column of soft blue-white fox flames rising beside the tree to its top bough
   if (L.FOXFIRE && vis(cam, width, L.FOXFIRE.x - 80, L.FOXFIRE.x + 80)) {
     const { x, w, top, bottom } = L.FOXFIRE;
     const g = ctx.createLinearGradient(0, top, 0, bottom);
@@ -356,99 +464,128 @@ export function drawShrineLife(ctx, map, cam, width, height, time) {
     }
     glow(ctx, x, bottom - 20, 60, '#c8e0ff', 0.35);
   }
-  // the campfire: its flames, its glow, a soft curl of smoke; the teacup's steam; the hut's chimney smoke
-  if (L.CAMP3 && vis(cam, width, L.CAMP3.x - 120, L.CAMP3.x + 120)) {
-    const fx = L.CAMP3.x + CAMP3.fire;
-    const fy = L.CAMP3.y - 6;
-    glow(ctx, fx, fy - 10, 60, '#ffc890', 0.3 + 0.25 * night);
-    for (const [dx, s] of [[-6, 1], [5, 0.8], [0, 1.25]]) fire(ctx, fx + dx, fy, s, time + dx);
-    steam(ctx, fx, fy - 50, time, 0.18, 3);
+  // fox fires climbing the stair through its gates one after another, fading in at its foot and out at its top, as if
+  // showing you the way up to the shrine
+  if (L.STAIR && vis(cam, width, L.STAIR.x0 - 40, L.STAIR.x1 + 40)) {
+    const s = L.STAIR;
+    const n = 8;
+    for (let k = 0; k < n; k++) {
+      const u = (time / 22 + k / n) % 1;
+      const a = Math.min(1, u * 6, (1 - u) * 6) * (0.65 + 0.35 * night);
+      const x = lerp(s.x0, s.x1, u) + Math.sin(time * 0.9 + k * 1.7) * 6;
+      const y = lerp(s.y0, s.y1, u) - 34 + Math.sin(time * 1.6 + k * 2) * 4;
+      foxflame(ctx, x, y, 0.85, a, time + k * 1.3);
+    }
   }
-  if (L.CAMP1 && vis(cam, width, L.CAMP1.x - 60, L.CAMP1.x + 60)) steam(ctx, L.CAMP1.x + CAMP1.cup[0], L.CAMP1.y + CAMP1.cup[1] - 2, time, 0.35, 1);
-  if (L.CAMP7 && vis(cam, width, L.CAMP7.x - 150, L.CAMP7.x + 150)) {
-    steam(ctx, L.CAMP7.x + HUT.pipe[0], L.CAMP7.y - HUT.roof - 14, time, 0.3, 2.4);
-    for (const l of L.HUT_LAMPS) glow(ctx, l.x, l.y, 26 + night * 30, '#ffd8a0', 0.25 + 0.5 * night);
+  // fox fires wandering over the path, each fading in and out on its own slow breath
+  for (const w of WISPS) {
+    if (!vis(cam, width, w.x - w.rx - 20, w.x + w.rx + 20)) continue;
+    const u = time * w.sp + w.ph;
+    const a = (0.35 + 0.65 * Math.max(0, Math.sin(time * 0.23 + w.ph * 1.7))) * (0.65 + 0.35 * night);
+    foxflame(ctx, w.x + Math.sin(u) * w.rx, w.y + Math.sin(u * 2 + 1) * w.ry * 0.5 + Math.sin(time * 1.3 + w.ph) * 3, w.s, a, time + w.ph * 3);
   }
-  // lamplight as dusk turns to night: the gate's lanterns, the road's lanterns, the shrine's (once relit)
-  for (const l of L.GATE_LAMPS) glow(ctx, l.x, l.y, 46, '#ffc890', 0.12 + 0.4 * night);
-  for (const l of L.ROAD_LAMPS) glow(ctx, l.x, l.y, 46, '#ffd8a0', 0.12 + 0.4 * night);
-  if (map.spLit) for (const l of L.SHRINE_LAMPS) glow(ctx, l.x, l.y, 54, '#ffd8a0', 0.25 + 0.45 * night);
-  // maple leaves drifting down
-  for (const lf of LEAVES) {
+  // the money falling off the Great Maple: each leaf lets go, spins down to what's under it (east on the wind, once
+  // it's back), lies there a while and fades
+  for (const lf of MONEY) {
+    const drift = wind ? 260 : 0;
+    const lx = lf.x + drift;
+    const ly = floorUnder(lx, lf.y) - 1;
+    const fall = (ly - lf.y) / (lf.sp * (wind ? 1.5 : 1));
+    // (its cycle always long enough to land, lie and fade: never snatched back up mid-fall)
+    const c = (time + lf.off) % Math.max(lf.per, fall + LIE + FADE + 0.5);
+    if (!vis(cam, width, Math.min(lf.x, lx) - 40, Math.max(lf.x, lx) + 40)) continue;
+    if (c < fall) {
+      const u = c / fall;
+      const xx = lf.x + drift * ease(u) + Math.sin(u * lf.turns * TAU) * lf.sw * Math.sin(u * Math.PI);
+      const yy = lerp(lf.y, ly, u);
+      leafAt(ctx, xx, yy, lf.s, lf.ph + c * 3.2, lf.c, Math.min(1, u * 6));
+    } else if (c < fall + LIE + FADE) {
+      const a = c < fall + LIE ? 1 : 1 - (c - fall - LIE) / FADE;
+      leafFlat(ctx, lx, ly, lf.s, lf.ph, lf.c, a);
+    }
+  }
+  // now and then a leaf slips out of the vault's open door and flutters down in front of it
+  if (L.TREE && vis(cam, width, L.TREE.x - 120, L.TREE.x + 120)) {
+    for (let k = 0; k < 2; k++) {
+      const per = 7;
+      const c = (time + k * 3.5) % per;
+      const x0 = L.TREE.x + TREE.door - 4;
+      const y0 = L.TREE.y - TREE.vault + 8;
+      const dur = 2.4;
+      if (c < dur) {
+        const u = c / dur;
+        const xx = x0 + 10 + ease(u) * (26 + k * 18) + Math.sin(u * TAU * 1.5) * 8 * Math.sin(u * Math.PI);
+        const yy = lerp(y0, L.TREE.y - 1, ease(u));
+        leafAt(ctx, xx, yy, 3.6, c * 3 + k, k ? LEAF.gold[1] : LEAF.red[2], Math.min(1, u * 8));
+      } else if (c < dur + 3) {
+        leafFlat(ctx, x0 + 10 + 26 + k * 18, L.TREE.y - 1, 3.6, k, k ? LEAF.gold[1] : LEAF.red[2], c < dur + 2 ? 1 : 1 - (c - dur - 2));
+      }
+    }
+  }
+  // lamplight as dusk turns to night: the gate's lanterns, the booth's, the boughs', the shrine's (once relit)
+  // (each flame flickers on its own)
+  const flick = (l) => 0.82 + 0.1 * Math.sin(time * 7.3 + l.x) + 0.08 * Math.sin(time * 11.7 + l.x * 1.7);
+  for (const l of [...L.GATE_LAMPS, ...L.BOOTH_LAMPS]) glow(ctx, l.x, l.y, 46, '#ffc890', (0.12 + 0.4 * night) * flick(l));
+  for (const l of L.BOUGH_LAMPS) glow(ctx, l.x, l.y, 40, '#ffc890', (0.1 + 0.4 * night) * flick(l));
+  if (map.spLit) for (const l of L.SHRINE_LAMPS) glow(ctx, l.x, l.y, 54, '#ffd8a0', (0.25 + 0.45 * night) * flick(l));
+  // stray maple leaves fluttering down over the rest of the hill (carried east as they fall, once the wind is back)
+  for (const lf of DRIFT) {
     const span = 900;
-    const yy = lf.y0 + ((time * lf.sp + lf.ph * 100) % span);
-    const xx = lf.x + Math.sin(time * 0.7 + lf.ph) * lf.sw + ((time * 6) % 200);
+    const fallen = (time * lf.sp + lf.ph * 100) % span;
+    const yy = lf.y0 + fallen;
+    const xx = lf.x + Math.sin(time * 0.7 + lf.ph) * lf.sw + (wind ? fallen * 0.9 : 0);
     if (!vis(cam, width, xx - 10, xx + 10)) continue;
     const a = Math.min(1, Math.sin(((yy - lf.y0) / span) * Math.PI) * 2);
+    if (yy > floorUnder(xx, lf.y0) - 2) continue;
     leafAt(ctx, xx, yy, lf.s, time * 1.6 + lf.ph, lf.c, a * 0.9);
   }
   ctx.restore();
 }
 // A fox flame: a soft teardrop of blue-white fire with a curled tip, breathing.
+// (a fox fire, the old way: a round orb of cold blue flame with three tongues licking up off it, the middle one tall
+// and curling, each flickering on its own, a paler flame inside and a white heart; never a one-pointed teardrop, which
+// reads as a raindrop)
 function foxflame(ctx, x, y, s, a, t) {
   if (a <= 0.02) return;
-  glow(ctx, x, y, 14 * s, '#d8ecff', 0.35 * a);
-  const lean = Math.sin(t * 3) * 2;
+  glow(ctx, x, y - 3 * s, 20 * s, '#8fc4ff', 0.45 * a);
+  const f1 = Math.sin(t * 4.3) * 1.5 + Math.sin(t * 7.1) * 0.7;
+  const f2 = Math.sin(t * 5.2 + 1) * 1.4;
+  const f3 = Math.sin(t * 4.7 + 2) * 1.4;
+  const curl = Math.sin(t * 1.9) * 2.5;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
   ctx.beginPath();
-  ctx.moveTo(0, 5);
-  ctx.quadraticCurveTo(-6, 1, -2, -6);
-  ctx.quadraticCurveTo(lean, -10, lean + 3, -13);
-  ctx.quadraticCurveTo(6, -4, 0, 5);
-  ctx.fillStyle = rgba('#bcd8ff', 0.85 * a);
+  ctx.moveTo(-5, 0);
+  ctx.bezierCurveTo(-5.5, -4, -6 + f2 * 0.3, -7, -5 + f2 * 0.6, -10.5 + f2 * 0.4);
+  ctx.bezierCurveTo(-3.5, -8, -2.5, -7, -1.6, -8);
+  ctx.bezierCurveTo(-1.5 + f1 * 0.3, -12, curl - 1, -15, curl + 1.5, -19 + f1 * 0.5);
+  ctx.bezierCurveTo(curl + 2.5, -15, 2.5, -11, 2, -8);
+  ctx.bezierCurveTo(3, -8.5, 4 + f3 * 0.3, -9.5, 5 + f3 * 0.5, -12 + f3 * 0.4);
+  ctx.bezierCurveTo(5.8, -7, 5.4, -3, 5, 0);
+  ctx.bezierCurveTo(5, 3.4, 2.6, 5.4, 0, 5.4);
+  ctx.bezierCurveTo(-2.6, 5.4, -5, 3.4, -5, 0);
+  ctx.closePath();
+  ctx.fillStyle = rgba('#a8d0ff', 0.9 * a);
   ctx.fill();
+  // the paler flame inside
   ctx.beginPath();
-  ctx.moveTo(0, 3);
-  ctx.quadraticCurveTo(-3, 0, lean * 0.5, -6);
-  ctx.quadraticCurveTo(3, -1, 0, 3);
+  ctx.moveTo(-3, 1);
+  ctx.bezierCurveTo(-3.4, -4, -1 + f1 * 0.2, -8, curl * 0.5 + 0.6, -12 + f1 * 0.3);
+  ctx.bezierCurveTo(2, -7, 3.4, -3, 3, 1);
+  ctx.bezierCurveTo(3, 3, 1.5, 3.6, 0, 3.6);
+  ctx.bezierCurveTo(-1.5, 3.6, -3, 3, -3, 1);
+  ctx.fillStyle = rgba('#e2f0ff', 0.85 * a);
+  ctx.fill();
+  // its white heart
+  ctx.beginPath();
+  ctx.ellipse(0, 0.6, 2.6, 2.3, 0, 0, TAU);
   ctx.fillStyle = rgba('#ffffff', a);
   ctx.fill();
   ctx.restore();
 }
-// A campfire flame: a warm teardrop, licking up and breathing.
-function fire(ctx, x, y, s, t) {
-  const fl = 1 + Math.sin(t * 9) * 0.08 + Math.sin(t * 13.7) * 0.05;
-  const lean = Math.sin(t * 3.1) * 1.6;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s, s * fl);
-  ctx.beginPath();
-  ctx.moveTo(-6, 0);
-  ctx.quadraticCurveTo(-7, -8, lean * 0.4 - 1, -14);
-  ctx.quadraticCurveTo(lean, -20, lean * 1.2, -22);
-  ctx.quadraticCurveTo(8 + lean * 0.3, -9, 6, 0);
-  ctx.closePath();
-  ctx.fillStyle = rgba('#ffa860', 0.95);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-3, 0);
-  ctx.quadraticCurveTo(-3.5, -6, lean * 0.5, -12);
-  ctx.quadraticCurveTo(4, -5, 3, 0);
-  ctx.closePath();
-  ctx.fillStyle = rgba('#fff2c0', 0.95);
-  ctx.fill();
-  ctx.restore();
-}
-// Soft curls of steam or smoke rising from (x, y), `n`... `s` their size.
-function steam(ctx, x, y, time, a, s) {
-  for (let k = 0; k < 3; k++) {
-    const u = (time * 0.25 + k / 3) % 1;
-    const yy = y - u * 30 * s;
-    const xx = x + Math.sin(time * 1.3 + k * 2 + u * 4) * 4 * s;
-    const r = (4 + u * 8) * s * 0.5 + 2;
-    glow(ctx, xx, yy, r * 2, '#fffaf4', a * Math.sin(u * Math.PI));
-  }
-}
-// A small falling maple leaf at (x, y), tumbling.
-function leafAt(ctx, x, y, s, spin, c, a) {
-  if (a <= 0.02) return;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(spin);
-  ctx.scale(1, 0.55 + 0.45 * Math.cos(spin * 0.7));
-  ctx.fillStyle = rgba(c, a);
+// A maple leaf's outline (five lobes) at the origin, `s` its size.
+function leafPath(ctx, s) {
   ctx.beginPath();
   for (let k = 0; k < 10; k++) {
     const u = (k / 10) * TAU - Math.PI / 2;
@@ -459,6 +596,28 @@ function leafAt(ctx, x, y, s, spin, c, a) {
     else ctx.moveTo(px, py);
   }
   ctx.closePath();
+}
+// A small falling maple leaf at (x, y), tumbling.
+function leafAt(ctx, x, y, s, spin, c, a) {
+  if (a <= 0.02) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(spin);
+  ctx.scale(1, 0.55 + 0.45 * Math.cos(spin * 0.7));
+  ctx.fillStyle = rgba(c, a);
+  leafPath(ctx, s);
+  ctx.fill();
+  ctx.restore();
+}
+// A maple leaf lying on a floor at (x, y), flat.
+function leafFlat(ctx, x, y, s, turn, c, a) {
+  if (a <= 0.02) return;
+  ctx.save();
+  ctx.translate(x, y - s * 0.3);
+  ctx.scale(1, 0.32);
+  ctx.rotate(turn);
+  ctx.fillStyle = rgba(c, a);
+  leafPath(ctx, s);
   ctx.fill();
   ctx.restore();
 }

@@ -187,7 +187,7 @@ export const STORY_QUESTS = {
   story_4_2: s('story_4_2', 6, {
     name: 'A Forgotten Shrine', giver: 'vex', minLevel: 25, prereq: 'story_4_1',
     text: "There's a little shrine on the top terrace up there. Nobody's left an offering in years. Relight its lanterns with 10 Wisp Flames from the Kitsune Miko, and say a prayer while you're there. Make it dramatic. Foxes love a show.",
-    objectives: [{ type: 'collect', item: 'wisp_flame', count: 10 }, { type: 'visit', map: 'shrine', above: 530, place: 'the shrine on the top terrace' }],
+    objectives: [{ type: 'collect', item: 'wisp_flame', count: 10 }, { type: 'visit', map: 'shrine', above: 720, place: 'the shrine on the top terrace' }],
     rewards: { exp: 25000, gold: 660, items: [] },
     scenes: { done: 'ch4_shrine' },
   }),

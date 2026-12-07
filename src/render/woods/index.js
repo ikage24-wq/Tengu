@@ -13,7 +13,7 @@
 //   drawWoodsFront   in front of everyone (scenery.js drawSceneFront): the pond's near water, the leaves before the gecko
 // Everything still is painted once (bossart/kit.js pieces); only light, water and the moving parts are drawn each frame.
 // Every position is read from the map (layout.js), so whatever the studio moves, this draws there.
-import { TAU, lerp, cr, poly, ell, lin, rgba, mixHex, piece, drawPiece } from '../bossart/kit.js';
+import { TAU, lerp, cr, poly, ell, lin, rgba, mixHex, piece, drawPiece, drawPieceRows } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
 import { layoutOf, OAK_TRUNK, WILLOW_TRUNK } from './layout.js';
 import { LEAF, BARK, MOSS, WILL, INK, blueOf, tint, oakTrunkPiece, crownPiece, canopyDeckPiece, branchPiece, rungsPiece, willowTrunkPiece, willowCrownPiece, strandLeavesPiece, FACE_Y, bridgePiece, dockPiece, twigPiece, rootArchPiece, peekPiece, openingPath, LANTERN_AT, twigLeavesPiece, poetrySignPiece, poemPiece, floorBitPiece, placePiece, jarPiece } from './pieces.js';
@@ -40,6 +40,17 @@ const at = (ctx, pc, x, y, r = 0, s = 1) => {
   if (r) ctx.rotate(r);
   if (s !== 1) ctx.scale(s, s);
   both(ctx, pc);
+  ctx.restore();
+};
+// Planted: a thing standing in the floor is cut at the floor's line (`cut`, local), so its foot goes into it and no
+// bottom outline lies on the grass or the pond's bed (the player 2026-12-07, the Tea Terraces' straw: "not merged ...
+// look for other not merged"; the tips check's 'sunk' found these: the dock's posts, the poetry board's stakes, the
+// root arches' feet, the floor's bits and the gathering spots' beds).
+const plant = (ctx, pc, x, y, cut = 0) => {
+  ctx.save();
+  ctx.translate(x, y);
+  drawPieceRows(ctx, pc, 'line', 0, -1e5, cut);
+  drawPieceRows(ctx, pc, 'fill', 0, -1e5, cut);
   ctx.restore();
 };
 const vis = (cam, width, x0, x1) => x1 - cam.x > -80 && x0 - cam.x < width + 80;
@@ -387,7 +398,7 @@ export function drawWoodsGround(ctx, map, cam, width, time) {
   if (L.POND && vis(cam, width, L.POND.x1 - 40, L.POND.x2 + 40)) {
     drawPond(ctx, time);
     both(ctx, bankPiece());
-    if (L.DOCK) both(ctx, dockPiece(L.DOCK[0], L.DOCK[1], L.DOCK[2], L.POND.bed));
+    if (L.DOCK) plant(ctx, dockPiece(L.DOCK[0], L.DOCK[1], L.DOCK[2], L.POND.bed), 0, 0, L.POND.bed + 1);
   }
   // the giant trees: the crown (breathing), the trunk, the ladder's rungs, the branches, the canopy deck
   for (const o of L.OAKS) {
@@ -487,17 +498,21 @@ export function drawWoodsGround(ctx, map, cam, width, time) {
     ctx.restore();
     const k = ease(near[d.id] ?? 0);
     glow(ctx, d.x, d.y - 40, 50, d.light ?? '#ffffff', 0.15 + 0.25 * k);
-    at(ctx, rootArchPiece(d, d.y !== L.GY), d.x, d.y);
+    plant(ctx, rootArchPiece(d, d.y !== L.GY), d.x, d.y, 1);
   }
   // the poetry sign, its soggy poem fluttering
   if (L.SIGN && vis(cam, width, L.SIGN.x - 60, L.SIGN.x + 60)) {
-    at(ctx, poetrySignPiece(), L.SIGN.x, L.GY + 1);
+    plant(ctx, poetrySignPiece(), L.SIGN.x, L.GY + 1);
     at(ctx, poemPiece(), L.SIGN.x - 30, L.GY - 52, Math.sin(time * 1.6) * 0.12 + Math.max(0, Math.sin(time * 0.4)) ** 10 * 0.3);
   }
   if (L.HANKIES && vis(cam, width, Math.min(L.HANKIES.x0, L.HANKIES.x1), Math.max(L.HANKIES.x0, L.HANKIES.x1))) drawHankies(ctx, time);
   // the floor's marks, and each gathering spot's bed
-  for (const [x, kind] of L.FLOOR_BITS) if (vis(cam, width, x - 50, x + 50)) at(ctx, floorBitPiece(kind, Math.round(x)), x, groundAt(x) + 1);
-  for (const [list, kind] of [[L.LOGS, 'wood'], [L.SHROOMS, 'herb'], [L.BELLS, 'bell'], [L.MOSSES, 'fiber'], [L.HIVES, 'honey']]) for (const [x, y] of list) if (vis(cam, width, x - 40, x + 40)) at(ctx, placePiece(kind, Math.round(x)), x, y + 1);
+  for (const [x, kind] of L.FLOOR_BITS) if (vis(cam, width, x - 50, x + 50)) plant(ctx, floorBitPiece(kind, Math.round(x)), x, groundAt(x) + 1, -1);
+  for (const [list, kind] of [[L.LOGS, 'wood'], [L.SHROOMS, 'herb'], [L.BELLS, 'bell'], [L.MOSSES, 'fiber'], [L.HIVES, 'honey']]) for (const [x, y] of list) if (vis(cam, width, x - 40, x + 40)) {
+    // (the beds on a floor planted in it; silkmoss and the honey drip hang under a branch, drawn whole)
+    if (kind === 'fiber' || kind === 'honey') at(ctx, placePiece(kind, Math.round(x)), x, y + 1);
+    else plant(ctx, placePiece(kind, Math.round(x)), x, y + 1, -1);
+  }
   // the firefly jars, hung from the crowns on their strings, a hair of sway
   for (const j of L.JARS) {
     if (!vis(cam, width, j.x - 20, j.x + 20)) continue;

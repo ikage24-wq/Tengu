@@ -14,6 +14,7 @@
 // A spot can be a stretch of water (`span`: [x1, x2], fish from anywhere along it; `x` is where
 // the other players stand to fish it): the bobber lands as far out from you as it does from `x`,
 // or always at `bx` with `fixed`; `anyFace` casts whichever way you're facing (off a boardwalk).
+// The fish sign stands by where you stand, or at `sign` ({ x, y }) when you fish off something afloat.
 
 export const FISH = [
   { id: 'fish_minnow', name: 'Sunny Minnow', color: '#ffd66b', fin: '#ffab5a', pattern: 'plain', price: 5, rarity: 1, react: 1.2, tier: 1 },
@@ -173,7 +174,9 @@ export const SPOTS = {
   glade: [{ x: 1590, y: 1000, face: 1, bx: 1720, by: 1012, tier: 2, pool: { fish_mossbass: 5, fish_trout: 4, fish_catfish: 3, fish_koi: 1.2, fish_eel: 0.8, fish_sylphfin: 0.6, fish_dace: 4, fish_guppy: 4, fish_betta: 2, fish_wisptetra: 2.5, fish_mistgar: 1.5, fish_raincarp: 2.5, fish_sturgeon: 0.6, fish_arowana: 0.12 } }],
   // Tier 3: the glowing pool by the Crystal Throne's gate, and the serpent's hot spring.
   cave: [{ x: 1070, y: 898, face: 1, bx: 1160, by: 925, tier: 3, pool: { fish_cavefish: 6, fish_eel: 2, fish_char: 1, fish_blindfish: 5, fish_crystaltetra: 3, fish_geode: 2, fish_spiritfish: 1.5 } }],
-  tea: [{ x: 1640, y: 1000, face: 1, bx: 1700, by: 1052, tier: 3, pool: { fish_koi: 3, fish_char: 3, fish_eel: 2, fish_loach: 4, fish_carp: 4 } }],
+  // (the Tea Terraces' iced pond, from its east bank: fishing in iced tea)
+  // (Off the east ice cube afloat on the iced pond, casting into the open water; the sign stands on the bank.)
+  tea: [{ x: 1420, y: 1994, face: 1, bx: 1500, by: 2012, sign: { x: 1580, y: 2000 }, tier: 3, pool: { fish_koi: 3, fish_char: 3, fish_eel: 2, fish_loach: 4, fish_carp: 4 } }],
   springs: [{ x: 432, y: 900, face: 1, bx: 530, by: 913, tier: 3, pool: { fish_hotfish: 6, fish_char: 2, fish_koi: 1.5, fish_eel: 1.5, fish_dragonkoi: 0.3, fish_onsengoby: 4, fish_snapper: 2.5, fish_embereel: 1.5, fish_jadeserpent: 0.1 } }],
   // Tier 4: ice fishing on the frozen lake, the cloud sea off the Sky Garden's cloud dock, and the
   // star pool at Starfall.

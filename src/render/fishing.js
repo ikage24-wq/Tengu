@@ -62,9 +62,10 @@ export function drawSpots(ctx, world, cam, time) {
     // (A lily pad only on a lily pond.)
     const wk = (world.map.water ?? []).find((w) => s.bx >= w.x1 && s.bx <= w.x2)?.kind;
     if (wk === 'pond') place(ctx, padArt(), x - s.face * 16, y + 3 + Math.sin(time * 1.3 + seed) * 0.6);
-    // A little wooden sign by where you stand, a fish painted on it, reeds at its foot.
-    const sx = s.x - s.face * 18 - cam.x;
-    const sy = s.y - cam.y;
+    // A little wooden sign by where you stand, a fish painted on it, reeds at its foot (or on the
+    // bank by the water, `sign`, when you stand on something afloat: no reeds grow on an ice cube).
+    const sx = (s.sign?.x ?? s.x - s.face * 18) - cam.x;
+    const sy = (s.sign?.y ?? s.y) - cam.y;
     place(ctx, signArt(s.ice ? 'ice' : s.sky ? 'sky' : 'water'), sx, sy + 1);
     const lean = Math.sin(time * 1.1 + seed * 3) * 0.06;
     ctx.save();

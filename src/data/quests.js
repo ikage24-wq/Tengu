@@ -447,7 +447,7 @@ export const QUESTS = {
   },
   tea_lanterns: {
     id: 'tea_lanterns', name: 'Notes in the Mist', giver: 'sencha', minLevel: 26, prereq: 'tea_kettles',
-    text: "The lanterns in the Mist Hollow are covered in writing. Graffiti! On my lanterns! Go down there and bring me 8 sheets of Lantern Paper so I can see who's been, ahem, expressing themselves. Not because I'm worried. Grand Tea Masters don't worry. They steep.",
+    text: "The lanterns in the Mist Hollow are covered in writing. Graffiti! On my lanterns! Go out into the mist and bring me 8 sheets of Lantern Paper so I can see who's been, ahem, expressing themselves. Not because I'm worried. Grand Tea Masters don't worry. They steep.",
     objectives: [{ type: 'visit', map: 'tea', place: 'the Mist Hollow' }, { type: 'collect', item: 'lantern_paper', count: 8 }],
     rewards: { exp: 130000, gold: 3100, items: [] },
   },
@@ -926,7 +926,7 @@ export const QUESTS = {
   elowen_foxfire: {
     id: 'elowen_foxfire', name: 'A Fox-Fire Offering', giver: 'elowen', minLevel: 24, prereq: 'elowen_wisps', family: 'mage',
     text: "Past the Twilight Ruins, the Fox Shrine Path climbs to a little shrine on the top terrace. The foxes there grant courage, they say. Bring 10 of the little bells the Nekomata wear to hang at the shrine, and leave a prayer there for me. A long one. Use big words. I'll need it.",
-    objectives: [{ type: 'collect', item: 'nekomata_bell', count: 10 }, { type: 'visit', map: 'shrine', above: 530, place: 'the shrine on the top terrace' }],
+    objectives: [{ type: 'collect', item: 'nekomata_bell', count: 10 }, { type: 'visit', map: 'shrine', above: 720, place: 'the shrine on the top terrace' }],
     rewards: { exp: 77000, gold: 1900, items: [{ id: 'white_potion', qty: 20 }] },
   },
   elowen_lid: {

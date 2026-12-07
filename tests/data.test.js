@@ -79,8 +79,15 @@ test('ropes hang from a surface and reach one below; ledges clear the ground', (
       const bottom = surfaces.some((s) => r.x >= s.x1 && r.x <= s.x2 && Math.abs(s.yAt(r.x) - r.bottom) < 2);
       assert.ok(ropeTop(map, r) && bottom, `${map.id}: rope at x=${r.x}`);
     }
-    // (A footbridge or dock over a pool, `walkOn`, is level with the ground it leaves from.)
+    // (A footbridge or dock over a pool, `walkOn`, is level with the ground it leaves from.
+    //  A thing `afloat` on a pond, an ice cube or a lemon slice, rides the water: the ground under
+    //  it is the bed you wade over, so it only has to sit on the water's skin, over the water.)
+    const rides = (p) => p.afloat && (map.water || []).some((w) => p.x >= w.x1 && p.x + p.w + (p.drift?.dx || 0) <= w.x2 && w.y - p.y >= 0 && w.y - p.y <= 16);
     for (const p of map.platforms.filter((q) => !q.walkOn)) {
+      if (p.afloat) {
+        assert.ok(rides(p), `${map.id}: afloat ledge at (${p.x}, ${p.y}) isn't on a pond's water`);
+        continue;
+      }
       for (let x = p.x; x <= p.x + p.w; x += 10) assert.ok(groundAt(map, x) - p.y >= 44, `${map.id}: ledge at (${p.x}, ${p.y}) sits on the ground at x ${x}`);
     }
   }

@@ -158,7 +158,9 @@ export function drawCragGround(ctx, map, cam, width, time) {
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
   for (const [x0, x1] of STRETCHES) if (vis(cam, width, x0, x1)) both(ctx, groundPiece(x0, x1, bottom, L.floorAt, L.PLATEAU, L.GY));
-  for (const r of L.RAMPS) if (vis(cam, width, r.x0 - 40, r.x1 + 40)) both(ctx, stepsPiece(r.x0, r.x1, r.y0, r.y1));
+  // (the steps planted: cut at the lower floor's line, so their feet go into it, no bottom outline lying on the sand;
+  // the tips check's 'sunk', 2026-12-07)
+  for (const r of L.RAMPS) if (vis(cam, width, r.x0 - 40, r.x1 + 40)) plant(ctx, stepsPiece(r.x0, r.x1, r.y0, r.y1), 0, 0, 0, Math.max(r.y0, r.y1) + 1);
   // ---- the Training Yard ----
   for (const d of L.DOORS) {
     if (!vis(cam, width, d.x - 110, d.x + 110)) continue;

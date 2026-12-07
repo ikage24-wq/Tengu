@@ -116,6 +116,8 @@ const WALKER = { def: null, hp: 1, uid: 9310, x: 0, y: 0, dir: 1, heading: 1, st
 function drawKids(ctx, b, time, wind) {
   for (const [i, k] of KIDS.entries()) {
     k.def ??= MOBS.pebblet;
+    // (puppets at full health, so no "nearly beaten" sweat drop over them)
+    k.hp = k.def.hp;
     const s = i ? 1 : -1;
     k.x = b.x + s * KID_DX;
     k.y = L.GY;
@@ -291,6 +293,7 @@ export function drawWindyGround(ctx, map, cam, width, time) {
     at(ctx, wheelPiece(), wx, wy, -ph.wheel);
     // (the Kid walks the bottom of the wheel: his walk keeps pace with its turning)
     WALKER.def ??= MOBS.pebblet;
+    WALKER.hp = WALKER.def.hp;
     WALKER.x = (WALKER.x || 0) + dt * 1.1 * (WHEEL.r - 6);
     WALKER.y = wy + WHEEL.r - 6;
     if (wind) WALKER.state = 'idle';

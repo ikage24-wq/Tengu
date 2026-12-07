@@ -2,11 +2,11 @@
 // three painted layers at their own depths, each with life, all drawn new for the hill:
 //   sky   dusk, violet above to rose to gold at the horizon, the sun going down in the west, its glow breathing; long
 //         clouds lit gold from under; geese flying home in a soft line; the first stars as night comes
-//   far   the far hills: the Ruins' last tower and its red gate to the west, the Tea Terraces' striped hills, the
+//   far   the far hills: the Ruins' last tower and its red gate to the west, the Tea Terraces' bush-rowed hills, the
 //         Clockwork Carnival's big wheel and tents to the east (the wheel turns, its lights twinkle on at dusk)
 //   mid   the maple hills: autumn woods in red and gold, a small pagoda roof, a stream of red gates up a far hill
 //   near  big soft maple crowns behind the hill's foot, swaying slow
-import { TAU, lerp, poly, lin, rgba, mixHex, piece, drawPiece } from '../bossart/kit.js';
+import { TAU, lerp, poly, ell, lin, rgba, mixHex, piece, drawPiece } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
 import { curve } from '../windycanyon/pieces.js';
 
@@ -59,20 +59,33 @@ export function farPiece() {
       const y = farY(x + w / 2);
       P.detail(curve([[x, y + 10], [x + w * 0.2, y - h * 0.7], [x + w * 0.5, y - h], [x + w * 0.8, y - h * 0.6], [x + w, y + 10]]), lin(x, y - h, x + w, y, [[0, '#d8acc4'], [1, '#b08cb4']]));
     }
-    // the Ruins' last tower to the west, its red gate beside it
+    // the Ruins' last tower to the west, small and hazy with distance: a slim stone tower, its window slits, its
+    // crenellations, a far red gate beside it
     const tx = W * FAR_SPOTS.tower;
     const ty = farY(tx);
-    P.detail(poly([[tx - 18, ty], [tx - 15, ty - 150], [tx - 20, ty - 160], [tx + 20, ty - 160], [tx + 15, ty - 150], [tx + 18, ty]]), lin(tx - 18, 0, tx + 18, 0, [[0, '#e0c8e4'], [1, '#a890bc']]));
-    for (const k of [-14, -4, 6]) P.detail(poly([[tx + k, ty - 160], [tx + k, ty - 172], [tx + k + 7, ty - 172], [tx + k + 7, ty - 160]]), '#c8b0d4');
-    for (const s of [-1, 1]) P.stroke([[tx + 40 + s * 10, ty], [tx + 40 + s * 10, ty - 30]], '#d87a78', 2.4);
-    P.stroke([[tx + 26, ty - 32], [tx + 54, ty - 32]], '#d87a78', 3);
-    // the Tea Terraces' striped hills
+    const tw = poly([[tx - 11, ty + 4], [tx - 9, ty - 96], [tx - 13, ty - 102], [tx + 13, ty - 102], [tx + 9, ty - 96], [tx + 11, ty + 4]]);
+    P.detail(tw, lin(tx - 12, 0, tx + 12, 0, [[0, '#dcc6e0'], [0.6, '#c4aed4'], [1, '#ae98c4']]));
+    for (const k of [-11, -3, 5]) P.detail(poly([[tx + k, ty - 102], [tx + k, ty - 110], [tx + k + 6, ty - 110], [tx + k + 6, ty - 102]]), '#c8b2d6');
+    for (const y of [-80, -58, -36]) P.detail(poly([[tx - 1.4, ty + y], [tx + 1.4, ty + y], [tx + 1.4, ty + y + 8], [tx - 1.4, ty + y + 8]]), rgba('#8e78a8', 0.6));
+    P.detail(tw, lin(0, ty - 110, 0, ty + 4, [[0, rgba('#e8d4e8', 0)], [1, rgba('#d8bcd4', 0.55)]]));
+    for (const s of [-1, 1]) P.stroke([[tx + 34 + s * 7, ty], [tx + 34 + s * 7, ty - 22]], '#d88a88', 2);
+    P.stroke([[tx + 23, ty - 23], [tx + 45, ty - 23]], '#d88a88', 2.4);
+    // the Tea Terraces' hills, hazy: rows of round tea bushes following the slope, one row over the next
     for (const u of FAR_SPOTS.tea) {
       const cx = W * u;
       const cy = farY(cx);
-      const hill = curve([[cx - 170, cy + 10], [cx - 90, cy - 90], [cx, cy - 120], [cx + 90, cy - 90], [cx + 170, cy + 10]]);
-      P.detail(hill, lin(cx - 170, cy - 120, cx + 170, cy, [[0, '#c4d4a8'], [1, '#98ac94']]));
-      for (let k = 0; k < 6; k++) P.band(hill, [[cx - 200, cy - 100 + k * 20], [cx + 200, cy - 96 + k * 20]], 4, rgba('#eef4d8', 0.35));
+      const hill = curve([[cx - 170, cy + 10], [cx - 90, cy - 80], [cx, cy - 104], [cx + 90, cy - 80], [cx + 170, cy + 10]]);
+      P.detail(hill, lin(cx - 170, cy - 104, cx + 170, cy, [[0, '#cdd4b0'], [1, '#a8ae9c']]));
+      for (let k = 0; k < 6; k++) {
+        const yy = cy - 88 + k * 17;
+        const half = 70 + k * 18;
+        for (let x = cx - half; x <= cx + half; x += 9) {
+          const bump = curve([[x - 6, yy + 3], [x - 4, yy - 3], [x + 4, yy - 3.4], [x + 6, yy + 3]]);
+          P.detail(bump, rgba(k % 2 ? '#b4c09c' : '#c0caa6', 0.9), { clip: hill });
+          P.detail(ell(x - 1.5, yy - 1.5, 2.6, 1.2), rgba('#e8eed4', 0.5), { clip: hill });
+        }
+      }
+      P.detail(hill, lin(0, cy - 104, 0, cy + 10, [[0, rgba('#e4d0e0', 0.1)], [1, rgba('#c8acc8', 0.45)]]));
     }
     // the carnival's tents to the east (its wheel turns each frame)
     const wx = W * FAR_SPOTS.wheel;
@@ -84,21 +97,35 @@ export function farPiece() {
 const wheelAt = () => [SPAN.far * FAR_SPOTS.wheel, farY(SPAN.far * FAR_SPOTS.wheel) - 100];
 
 // ---------- the maple hills ----------
+// Each tile's crowns along the ridge (where, how big, which reds), so each can breathe on its own.
+const MID = [0, 1, 2, 3].map((k) => {
+  const r = rng(k * 7 + 19);
+  const out = [];
+  for (let x = -40; x < 600; x += 34 + r() * 26) {
+    const y = midY(x + k * 560) + 6;
+    const rr = 22 + r() * 18;
+    out.push({ x, y, rr, c: [['#f4a878', '#d87068'], ['#f8c890', '#e0907a'], ['#e88a80', '#b86878']][Math.floor(r() * 3)] });
+  }
+  return out;
+});
 export function midPiece(k) {
   return piece(`sp:back:mid:${k}`, [-60, 380, 620, 1100], (P) => {
-    const r = rng(k * 7 + 19);
     const line = [];
     for (let x = -60; x <= 620; x += 20) line.push([x, midY(x + k * 560)]);
     const land = poly([...line, [620, 1100], [-60, 1100]]);
     P.detail(land, lin(0, 600, 0, 900, [[0, '#c88494'], [1, '#a46a88']]));
-    // autumn woods: soft crown masses along the ridge, red and gold, lit from the west
-    for (let x = -40; x < 600; x += 34 + r() * 26) {
-      const y = midY(x + k * 560) + 6;
-      const rr = 22 + r() * 18;
-      const c = [['#f4a878', '#d87068'], ['#f8c890', '#e0907a'], ['#e88a80', '#b86878']][Math.floor(r() * 3)];
-      P.detail(curve([[x - rr, y + 4], [x - rr * 0.8, y - rr * 0.8], [x, y - rr * 1.1], [x + rr * 0.8, y - rr * 0.7], [x + rr, y + 4]]), lin(x - rr, y - rr, x + rr, y, [[0, c[0]], [1, c[1]]]));
-    }
-    // a small pagoda roof among the trees on one tile, a stream of far red gates up the hill on another
+  }, { out: '#a46a88', lw: 1 });
+}
+// autumn woods: soft crown masses along the ridge, red and gold, lit from the west
+export function midTreePiece(k, j) {
+  const { x, y, rr, c } = MID[k][j];
+  return piece(`sp:back:midtree:${k}:${j}`, [x - rr - 6, y - rr * 1.1 - 6, x + rr + 6, y + 10], (P) => {
+    P.detail(curve([[x - rr, y + 4], [x - rr * 0.8, y - rr * 0.8], [x, y - rr * 1.1], [x + rr * 0.8, y - rr * 0.7], [x + rr, y + 4]]), lin(x - rr, y - rr, x + rr, y, [[0, c[0]], [1, c[1]]]));
+  }, { out: '#a46a88', lw: 1 });
+}
+// a small pagoda roof among the trees on one tile, a stream of far red gates up the hill on another
+export function midTopPiece(k) {
+  return piece(`sp:back:midtop:${k}`, [-60, 380, 620, 1100], (P) => {
     if (k === 1) {
       const x = 300;
       const y = midY(x + k * 560) - 20;
@@ -122,23 +149,71 @@ export function midPiece(k) {
 }
 
 // ---------- the near maples ----------
+// Each tile's trees (where they stand, how big), so each can sway on its own trunk and drop its own leaves.
+const NEAR = [0, 1, 2].map((k) => {
+  const r = rng(k * 5 + 29);
+  const out = [];
+  for (let x = -20; x < 640; x += 110 + r() * 80) out.push({ x, rr: 60 + r() * 40 });
+  const q = rng(k * 11 + 3);
+  for (const t of out) t.leaves = [0, 1].map(() => ({ dx: (q() - 0.5) * t.rr * 1.3, per: 5 + q() * 4, off: q() * 9, sw: 6 + q() * 8, c: ['#f0a080', '#e08070', '#f8c890'][Math.floor(q() * 3)] }));
+  return out;
+});
 export function nearPiece(i) {
   return piece(`sp:back:near:${i % 3}`, [-80, 420, 680, 1100], (P) => {
-    const r = rng((i % 3) * 5 + 29);
     P.detail(poly([[-80, nearY], [680, nearY], [680, 1100], [-80, 1100]]), lin(0, nearY, 0, 900, [[0, '#b0768a'], [1, '#94607e']]));
-    for (let x = -20; x < 640; x += 110 + r() * 80) {
-      const rr = 60 + r() * 40;
-      const y = nearY - rr * 0.7;
-      P.detail(poly([[x - 4, nearY], [x - 3, y], [x + 3, y], [x + 4, nearY]]), '#8a6278');
-      const pts = [];
-      for (let k = 0; k < 12; k++) {
-        const a = (k / 12) * TAU;
-        const q = rr * (k % 2 ? 0.86 : 1);
-        pts.push([x + Math.cos(a) * q, y + Math.sin(a) * q * 0.8]);
-      }
-      P.detail(curve(pts), lin(x - rr, y - rr, x + rr, y + rr, [[0, '#f0a080'], [0.6, '#d07070'], [1, '#a85a70']]));
-    }
   }, { out: '#94607e', lw: 1 });
+}
+// A soft clump's outline: a round mass whose edge is a row of small scallops (leaf masses), never a smooth balloon.
+function scallop(cx, cy, r, sy, lobes) {
+  const pts = [];
+  const N = lobes * 6;
+  for (let i = 0; i < N; i++) {
+    const th = (i / N) * TAU;
+    const q = r * (0.9 + 0.1 * Math.sin(((i % 6) / 6) * Math.PI));
+    pts.push([cx + Math.cos(th) * q, cy + Math.sin(th) * q * sy]);
+  }
+  return poly(pts);
+}
+// A near maple: a slim trunk forking into the crown, and the crown a few soft clumps, lit from the west (the sun going
+// down), its underside in shade; hazy reds so it sits back behind the hill.
+export function nearTreePiece(k, j) {
+  const { x, rr } = NEAR[k][j];
+  const y = nearY - rr * 0.7;
+  return piece(`sp:back:neartree2:${k}:${j}`, [x - rr * 1.2 - 8, y - rr - 12, x + rr * 1.2 + 8, nearY + 4], (P) => {
+    const r = rng(k * 31 + j * 7 + 5);
+    P.detail(poly([[x - 4.5, nearY], [x - 2.5, y + rr * 0.2], [x - 9, y - rr * 0.1], [x - 6, y - rr * 0.14], [x, y + rr * 0.08], [x + 6, y - rr * 0.18], [x + 9, y - rr * 0.12], [x + 2.5, y + rr * 0.2], [x + 4.5, nearY]]), lin(x - 5, 0, x + 5, 0, [[0, '#a07488'], [1, '#7a5470']]));
+    // the clumps: a wide low core, a fan of clumps over it, one on top
+    const clumps = [[x, y + rr * 0.12, rr * 0.72, 0.62]];
+    const n = 4;
+    for (let c = 0; c < n; c++) {
+      const a = Math.PI + ((c + 0.5) / n) * Math.PI;
+      clumps.push([x + Math.cos(a) * rr * 0.5, y + Math.sin(a) * rr * 0.32 - rr * 0.02, rr * (0.42 + r() * 0.1), 0.78]);
+    }
+    clumps.push([x + (r() - 0.5) * rr * 0.2, y - rr * 0.42, rr * 0.4, 0.8]);
+    const fill = lin(x - rr, y - rr, x + rr * 0.6, y + rr * 0.6, [[0, '#f8b48c'], [0.5, '#e08878'], [1, '#b86274']]);
+    for (const [cx, cy, cr, sy] of clumps) P.detail(scallop(cx, cy, cr, sy, Math.max(6, Math.round(cr / 6))), fill);
+    // each clump lit on its west shoulder, the crown's underside in shade
+    for (const [cx, cy, cr, sy] of clumps) {
+      const shape = scallop(cx, cy, cr, sy, Math.max(6, Math.round(cr / 6)));
+      P.detail(ell(cx - cr * 0.3, cy - cr * sy * 0.35, cr * 0.5, cr * sy * 0.36), rgba('#ffd2a8', 0.45), { clip: shape, blur: cr * 0.2 });
+    }
+    P.detail(ell(x, y + rr * 0.5, rr * 0.9, rr * 0.3), rgba('#94607e', 0.35), { clip: scallop(...clumps[0].slice(0, 3), clumps[0][3], 8), blur: rr * 0.15 });
+  }, { out: '#94607e', lw: 1 });
+}
+// A far leaf: a tiny tumbling fleck.
+function fleck(ctx, x, y, s, rot, c, a) {
+  if (a <= 0.02) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(1, 0.3 + 0.7 * Math.abs(Math.cos(rot * 0.7)));
+  ctx.fillStyle = rgba(c, a);
+  ctx.beginPath();
+  ctx.moveTo(-s, 0);
+  ctx.quadraticCurveTo(0, -s * 0.8, s, 0);
+  ctx.quadraticCurveTo(0, s * 0.8, -s, 0);
+  ctx.fill();
+  ctx.restore();
 }
 
 const STARS = [];
@@ -188,25 +263,43 @@ export function drawShrineFar(ctx, cam, width, height, time, map, L) {
     const tw = 0.55 + 0.45 * Math.sin(time * s.sp + s.ph);
     twinkle(ctx, x, y, s.s * (1 + 0.2 * tw), (0.6 * tw + 0.3) * show);
   }
-  // long clouds lit gold from under, drifting
+  // long clouds drifting: soft domed tops over one flat base, violet on top, rose through the middle, lit gold from
+  // under by the sun going down, a bright rim along the base
   for (const c of CLOUDS) {
     const span = width + 900;
     const x = ((c.x * span + time * c.sp - cam.x * 0.02) % span + span) % span - 450;
     const y = c.y * height - cam.y * 0.03;
+    const x0 = Math.min(...c.puffs.map(([dx, , rx]) => dx - rx));
+    const x1 = Math.max(...c.puffs.map(([dx, , rx]) => dx + rx));
+    const tall = Math.max(...c.puffs.map(([, dy, , ry]) => ry * 2.3 - dy));
+    const base = 7;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
     for (const [dx, dy, rx, ry] of c.puffs) {
-      ctx.save();
-      ctx.translate(x + dx, y + dy);
-      ctx.scale(1, ry / rx);
-      const g = ctx.createRadialGradient(0, rx * 0.35, 0, 0, 0, rx);
-      g.addColorStop(0, rgba(mixHex('#ffe0b8', '#8a78b8', night), c.a));
-      g.addColorStop(0.8, rgba(mixHex('#f0b0c0', '#6a5aa0', night), c.a * 0.8));
-      g.addColorStop(1, rgba('#d8a0c0', 0));
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(0, 0, rx, 0, TAU);
-      ctx.fill();
-      ctx.restore();
+      ctx.moveTo(dx + rx, base);
+      ctx.ellipse(dx, base + dy * 0.5, rx, ry * 2.3, 0, 0, Math.PI, true);
+      ctx.closePath();
     }
+    ctx.moveTo(x0 + 18, base);
+    ctx.lineTo(x1 - 18, base);
+    ctx.quadraticCurveTo(x1, base, x1 - 6, base - 4);
+    ctx.lineTo(x0 + 6, base - 4);
+    ctx.quadraticCurveTo(x0, base, x0 + 18, base);
+    const g = ctx.createLinearGradient(0, base - tall, 0, base);
+    g.addColorStop(0, rgba(mixHex('#c898c8', '#4c4284', night), c.a * 0.85));
+    g.addColorStop(0.55, rgba(mixHex('#f0b2c0', '#6a5aa0', night), c.a));
+    g.addColorStop(1, rgba(mixHex('#ffe2bc', '#8a78b8', night), c.a));
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = rgba(mixHex('#fff0d4', '#a898d0', night), c.a * 0.55);
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0 + 22, base - 0.5);
+    ctx.lineTo(x1 - 22, base - 0.5);
+    ctx.stroke();
+    ctx.restore();
   }
   // geese flying home in a soft line
   if (night < 0.85) {
@@ -263,11 +356,44 @@ export function drawShrineFar(ctx, cam, width, height, time, map, L) {
     for (let i = first; i < first + width / step + 3; i++) {
       ctx.save();
       ctx.translate(i * step + ox, dy);
-      both(ctx, midPiece(((i % 4) + 4) % 4));
+      const k = ((i % 4) + 4) % 4;
+      // (the crowns breathe each on its own, slow, the way the Great Maple does: no wind needed)
+      const parts = [[midPiece(k), null], ...MID[k].map((t, j) => [midTreePiece(k, j), t, (Math.sin(time * 0.8 + j * 2.1 + i * 1.3) * 0.7 + Math.sin(time * 1.31 + j * 1.3) * 0.3) * 0.05]), ...(k === 1 || k === 3 ? [[midTopPiece(k), null]] : [])];
+      for (const pass of ['line', 'fill']) {
+        for (const [pc, t, a] of parts) {
+          if (!t) {
+            drawPiece(ctx, pc, pass);
+            continue;
+          }
+          ctx.save();
+          ctx.translate(t.x, t.y + 4);
+          ctx.rotate(a);
+          ctx.translate(-t.x, -t.y - 4);
+          drawPiece(ctx, pc, pass);
+          ctx.restore();
+        }
+      }
+      // a few leaves drifting down out of the woods
+      for (let q = 0; q < 4; q++) {
+        const per = 6 + q * 1.3;
+        const c = (time + q * 2.7 + i * 1.9) % per;
+        const dur = 3.4;
+        if (c >= dur) continue;
+        const u = c / dur;
+        const x0 = 70 + q * 140 + ((i * 37) % 50);
+        const y0 = midY(x0 + k * 560) - 30;
+        fleck(ctx, x0 + u * 14 + Math.sin(u * TAU) * 5, y0 + u * 30, 1.7, c * 4 + q, q % 2 ? '#f8c890' : '#e88a80', 0.8 * Math.sin(u * Math.PI));
+      }
+      // the far red gates glow at night
+      if (k === 3 && night > 0.05) for (let g = 0; g < 9; g++) {
+        const x = 120 + g * 22;
+        const y = midY(x + k * 560) - 10 - g * 9 - 15;
+        glow(ctx, x, y, 7, '#ffb080', night * (0.4 + 0.15 * Math.sin(time * 1.6 + g)));
+      }
       ctx.restore();
     }
   }
-  // the near maples, swaying slow
+  // the near maples, each crown swaying slow on its own trunk, a leaf letting go now and then
   {
     const f = LAYERS.near;
     const ox = -cam.x * f;
@@ -275,12 +401,39 @@ export function drawShrineFar(ctx, cam, width, height, time, map, L) {
     const step = 600;
     const first = Math.floor(-ox / step) - 1;
     for (let i = first; i < first + width / step + 3; i++) {
+      const k = ((i % 3) + 3) % 3;
+      const land = nearPiece(k);
+      const trees = NEAR[k].map((t, j) => [t, nearTreePiece(k, j), (Math.sin(time * 0.62 + i * 2.3 + j * 1.7) * 0.7 + Math.sin(time * 1.03 + j * 2.9 + i) * 0.3) * 0.03]);
       ctx.save();
       ctx.translate(i * step + ox, dy);
-      ctx.translate(300, nearY);
-      ctx.rotate(Math.sin(time * 0.4 + i) * 0.004);
-      ctx.translate(-300, -nearY);
-      both(ctx, nearPiece(((i % 3) + 3) % 3));
+      // (every outline first, then every fill, so the crowns still read as one soft wood)
+      for (const pass of ['line', 'fill']) {
+        drawPiece(ctx, land, pass);
+        for (const [t, pc, a] of trees) {
+          ctx.save();
+          ctx.translate(t.x, nearY);
+          ctx.rotate(a);
+          ctx.translate(-t.x, -nearY);
+          drawPiece(ctx, pc, pass);
+          ctx.restore();
+        }
+      }
+      for (const [t, , a] of trees) {
+        const top = nearY - t.rr * 0.7;
+        for (const lf of t.leaves) {
+          const c = (time + lf.off + i * 3.1) % lf.per;
+          const dur = 2.8;
+          const lie = 1.4;
+          const x0 = t.x + lf.dx + a * (nearY - top);
+          const y0 = top + t.rr * 0.25;
+          if (c < dur) {
+            const u = c / dur;
+            fleck(ctx, x0 + u * 10 + Math.sin(u * TAU * 1.2) * lf.sw * Math.sin(u * Math.PI), lerp(y0, nearY - 1, u), 2.6, c * 3.4 + lf.off, lf.c, Math.min(1, u * 6) * 0.9);
+          } else if (c < dur + lie) {
+            fleck(ctx, x0 + 10, nearY - 1, 2.6, 0.2, lf.c, 0.9 * Math.min(1, (dur + lie - c) / 0.6));
+          }
+        }
+      }
       ctx.restore();
     }
   }

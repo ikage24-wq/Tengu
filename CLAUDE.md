@@ -91,7 +91,10 @@ file serves that.
     map (a sync test), every scene and resident restaged, the speed check clean, and a real walk through it.
 - **The map remake recipe: why Sprout Village came out good** (the player, 2026-12-02: "see how good it turned out,
   save why it became good, and don't let me keep sending bugs or wrongly placed stuff"). Every remade map follows it:
-  1. *Design before drawing:* what the map is for, one landmark with the place's own joke, one clear heart; a concept
+  1. *Design before drawing, from scratch* (the player 2026-12-07: "it doesnt have to follow the old map, it can be a
+     unique new map from scratch"): the old map's layout, zones and props are no template, every draft its own shape;
+     kept are only its level band, neighbours, monsters, people and quest story. What the map is for, one landmark
+     with the place's own joke, one clear heart; a concept
      picture and two or three drafts the player picks from, each with two close-ups at play zoom and the hero drawn
      at her true size (2026-12-07: the Fox Shrine Path's first concept drew everyone three times too big, so rows
      stacked 180 apart looked fine on paper and came out as bare walls and shelves in game). Then roomy: wide enough that groups have air round them
@@ -128,8 +131,12 @@ file serves that.
      does it (tests/alive.test.js); the plants and props move on their own (sway, breathe, drip, ripple, fall) and
      react to whoever passes (flowers and grass part, leaves dip, bushes rustle, gates wake); the landmark's joke is
      acted out; critters on the rig; people where there are people. Then the life probe (`lifeProbe()` on
-     tools/field-stage.html, monsters out of the picture): every screen at least half its cells moving, in Sprout's
-     range (0.58-0.73 on its middle screens). Monsters don't count as the map's life.
+     tools/field-stage.html, monsters out of the picture; `spots` for chosen screens): every screen at least Sprout's
+     level, the Canyon's where the place allows. (2026-12-07: the probe used to look while the camera was still gliding
+     over from its last spot, and the glide read as life, so the old "half its cells, 0.58-0.73" was never real. Now it
+     waits for the camera to settle and times a true second: Sprout 0.28-0.37, Glade 0.36-0.68, Canyon 0.47-0.55,
+     the Ruins about 0.05, below the bar.) The earth under the floor and big stone walls can't move, so the rest of the
+     screen carries it. Monsters don't count as the map's life.
   4a. *A far view with depth and life* (2026-12-02, the player: "background looks so plain and bad, with no life,
      please add that into rules and checks"): never a flat sky over a band or two of hills. At least four painted
      layers at their own depths (far, middle, near, the band right behind the play floor), the neighbouring places
@@ -179,11 +186,19 @@ file serves that.
      points sneak in: `cr()` through points spaced very unevenly overshoots at the short end (a lip, a toe swinging
      out, a lozenge tip): give round ends their own closely spaced curve and keep the long edges straight, or add
      points along the long edge; and an outlined part clipped to another (`clip:`) keeps its outline outside unless
-     it also has `lineClip:`. Signs grow to fit their words (lettering.js letterSign). The tips
-     check proves it: the studio check's "No thin points, crossings, stuck-on, half-buried or set-down props" (its
-     report saves a sheet of 4x close-ups), or `tipProbe('<prefix>')` in the field stage, run a few times and in
-     every mood, comes back empty (or every finding left is looked at and judged fine: ladder rungs, rails, roof
-     eaves and rope ends read as points to it). The check is not enough on its own: before any film or picture,
+     it also has `lineClip:`. Signs grow to fit their words (lettering.js letterSign). One
+     build of the same stuff (a stair arriving at a wall) is drawn as one: one set of courses, all its lines first,
+     then all its fills, one `pc.family` (the player 2026-12-07, the Shrine's stair slab over the wall's end: "Not
+     merged"). Standing under water is still standing: a thing on a pond's or pool's bed is planted in the bed
+     like anything on a floor, its end never drawn over the earth (the player 2026-12-07, the Tea Terraces' straw,
+     its flat end on the bed's pebbles: "not merged ... make a check"). The tips
+     check proves it: the studio check's "No thin points, crossings, stuck-on, seams, half-buried, set-down or sunk
+     props" (its report saves a sheet of 4x close-ups; 'sunk' is a prop's end pushed below the ground's line yet
+     drawn whole over the earth where it still shows), or `tipProbe('<prefix>')` in the field stage, run a few times
+     and in every mood, comes back empty (or every finding left is looked at and judged fine: ladder rungs, rails,
+     roof eaves and rope ends read as points to it; a blossom caught falling a frame above the grass). A stuck-on,
+     set-down or sunk finding is never judged fine because the thing "stands in water" or "is meant to sit there":
+     that's how the straw got past me; fix it. The check is not enough on its own: before any film or picture,
      render the whole map as 2x tiles with no hero in the way and look at every tile yourself (the player found
      bugs 1 s into a film the check had passed); `window.spots(map, [[x, y], ...], file)` in the field stage puts
      close-ups of any spots side by side for checking each fix.

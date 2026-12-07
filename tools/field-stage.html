@@ -145,20 +145,37 @@ window.ticks = frames;
 // Life probe (the map remake recipe's life check, 2026-12-02, the player: "there is almost 0 life to the map"): with the
 // monsters and the hero out of the picture, how much of each screen moves on its own over a second (the share of pixels
 // that changed, 0..1), and over the whole sweep. A finished painted map keeps every screen above LIFE_MIN.
-window.lifeProbe = async ({ y = null, step = 520 } = {}) => {
+// (2026-12-07: it waits for the camera to stop gliding before it looks, and times a true second. Before, it looked
+// 40 frames after jumping 520 px, while the camera was still easing over, and the glide read as life: every spot but
+// the first read far too high. `spots` [[x, y], ...] probes those spots instead of the sweep.)
+window.lifeProbe = async ({ y = null, step = 520, spots = null } = {}) => {
   const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
   const g = c.getContext('2d', { willReadFrequently: true });
   const keep = w.mobs;
   w.mobs = [];
   const out = [];
-  for (let x = 320; x <= w.map.width - 320 + step - 1; x += step) {
-    const sx = Math.min(x, w.map.width - 320);
-    Object.assign(w.body, { x: sx, y: y ?? w.map.groundY, vx: 0, vy: 0 });
+  const sweep = [];
+  for (let x = 320; x <= w.map.width - 320 + step - 1; x += step) sweep.push([Math.min(x, w.map.width - 320), y ?? w.map.groundY]);
+  for (const [sx, sy] of spots ?? sweep) {
+    Object.assign(w.body, { x: sx, y: sy, vx: 0, vy: 0 });
     w.hideHero = true;
-    await frames(40);
-    const a = g.getImageData(0, 0, c.width, c.height).data;
-    await frames(60);
-    const b = g.getImageData(0, 0, c.width, c.height).data;
+    // (settled: the camera still for 20 frames running, or 6 seconds of game at most; and if it crept during the
+    // second after all, that second is looked at again, up to 6 times)
+    for (let n = 0, still = 0; n < 360 && still < 20; n++) {
+      const [cx, cy] = [cam.x, cam.y];
+      await frames(1);
+      still = Math.abs(cam.x - cx) + Math.abs(cam.y - cy) < 0.05 ? still + 1 : 0;
+    }
+    let a;
+    let b;
+    for (let tries = 0; tries < 6; tries++) {
+      const [cx, cy] = [cam.x, cam.y];
+      a = g.getImageData(0, 0, c.width, c.height).data;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 1000) await frames(1);
+      b = g.getImageData(0, 0, c.width, c.height).data;
+      if (Math.abs(cam.x - cx) + Math.abs(cam.y - cy) < 0.2) break;
+    }
     // `cells`: the share of the screen's 24 px cells with something moving in them (what the eye reads as life: many
     // small things moving count, one big slow swell counts once)
     let moved = 0;

@@ -446,6 +446,8 @@ const BUGLER = { def: null, hp: 1, uid: 9420, x: 0, y: 0, dir: 1, heading: 1, st
 function drawBugler(ctx, x, y, time) {
   BUGLER.def ??= MOBS.boneknight;
   if (!BUGLER.def) return;
+  // (a puppet at full health, so no "nearly beaten" sweat drop over him)
+  BUGLER.hp = BUGLER.def.hp;
   BUGLER.x = x;
   BUGLER.y = y;
   drawMonster(ctx, BUGLER, x, y, time, time);

@@ -44,8 +44,18 @@ export function spawnMob(map, spawn) {
   // open sky (`flyersStay`: Starfall Heights' crater), a flyer keeps over the floor it lives on (a
   // little past its ends), never out over the gap where a fighter on foot can't reach it.
   const keep = def.fly && map.flyersStay;
-  const x1 = def.fly ? Math.max(def.w, spawn.x - 180, keep ? surface.x1 - 24 : -Infinity) : surface.x1 + def.w / 2;
-  const x2 = def.fly ? Math.min(map.width - def.w, spawn.x + 180, keep ? surface.x2 + 24 : Infinity) : surface.x2 - def.w / 2;
+  let x1 = def.fly ? Math.max(def.w, spawn.x - 180, keep ? surface.x1 - 24 : -Infinity) : surface.x1 + def.w / 2;
+  let x2 = def.fly ? Math.min(map.width - def.w, spawn.x + 180, keep ? surface.x2 + 24 : Infinity) : surface.x2 - def.w / 2;
+  // (A pond a map marks `noWade`, the Tea Terraces' iced tea: a walker turns at its bank and never wades in, so
+  //  whoever fishes off the ice cube afloat in it is left in peace. 2026-12-07.)
+  if (!def.fly) for (const w of map.water ?? []) {
+    if (!w.noWade || w.x1 <= surface.x1 || w.x2 >= surface.x2) continue;
+    // (only the floor the pond lies in, its bed just under the water: not a ledge high above that spans it)
+    const bed = surface.yAt((w.x1 + w.x2) / 2);
+    if (bed < w.y - 2 || bed - w.y > 64) continue;
+    if (spawn.x < (w.x1 + w.x2) / 2) x2 = Math.min(x2, w.x1 - def.w / 2);
+    else x1 = Math.max(x1, w.x2 + def.w / 2);
+  }
   const x = Math.max(x1, Math.min(x2, spawn.x));
   // A flyer hovers over its spot, never below the ground there.
   const hover = def.fly ? Math.min(spawn.y - HOVER, Math.min(groundAt(map, x), groundAt(map, x - def.w / 2), groundAt(map, x + def.w / 2)) - FLY_CLEAR) : 0;

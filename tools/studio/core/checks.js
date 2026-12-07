@@ -361,15 +361,17 @@ export const CHECKS = [
   },
   {
     // (the player 2026-12-06, about the Glade's boughs crossing on the trunk top and the stage's foot lying over the
-    // pit's bank stone: "make a check for this, so it pops out like this")
+    // pit's bank stone: "make a check for this, so it pops out like this"; 2026-12-07, the Shrine's stair over its wall:
+    // "Not merged"; 2026-12-07, the Tea Terraces' straw, its end drawn over the iced pond's bed: "not merged ... make a
+    // check")
     id: 'tips',
-    name: 'No thin points, crossings, stuck-on, half-buried or set-down props',
+    name: 'No thin points, crossings, stuck-on, seams, half-buried, set-down or sunk props',
     kind: 'pixel',
-    rule: 'Every painted shape as placed on the map: no thin point or sliver, nothing crossing into a pinch, no prop stuck onto another instead of grown out of it, none half buried, none set down on its floor with its bottom outline showing instead of planted in it (tools/studio/core/tips.js; the report saves a sheet of close-ups).',
+    rule: 'Every painted shape as placed on the map: no thin point or sliver, nothing crossing into a pinch, no prop stuck onto another instead of grown out of it, no two builds of the same stuff outlined twice where one lies over the other (a seam: merge them), none half buried, none set down on its floor with its bottom outline showing or sunk into the earth of the ground with its end drawn over it (under water too), instead of planted in it (tools/studio/core/tips.js; the report saves a sheet of close-ups).',
     run({ map, S }) {
       const { log, W, H } = logMap(map, S.t, {});
       const found = [...sitsOn(log, map, { max: 24 }), ...placedTips(log, W, H, { max: 24 })];
-      return found.length ? found.map((f) => ({ sev: 'bad', msg: `${tipWords(f)}: ${f.key} at ${f.x}, ${f.y}.`, at: { x: f.x - 14, y: f.y - 14, w: 28, h: 28 }, tip: f })) : [{ sev: 'info', msg: 'No thin points, crossings, stuck-on or half-buried props.' }];
+      return found.length ? found.map((f) => ({ sev: 'bad', msg: `${tipWords(f)}: ${f.key} at ${f.x}, ${f.y}.`, at: { x: f.x - 14, y: f.y - 14, w: 28, h: 28 }, tip: f })) : [{ sev: 'info', msg: 'No thin points, crossings, stuck-on, seams or half-buried props.' }];
     },
   },
   {

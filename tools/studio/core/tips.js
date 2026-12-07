@@ -9,6 +9,7 @@
 //   a thin point   almost nothing inside: a sliver, a spike, a pointed tail, the cut-off end of something crossed
 //   a pinch        almost all inside: a deep V, two limbs crossing, two parts squeezed together
 //   half buried    a prop (on the map) mostly hidden under another one, a scrap of it poking out: it looks stuck there
+//   a seam         (on the map) two pieces of the same stuff laid one over the other, each with its own outline: not merged
 // Measured at two sizes, so a small leaf's round tip isn't a spike and a wide soft dip isn't a pinch. Each one found
 // comes back with a close-up, ringed, at 4x: it "pops out" like the player's own pictures.
 //   tipsOf(pc)                 inside one piece:  [{ key, kind, x, y (the piece's units), f, crop }]
@@ -231,7 +232,25 @@ export function placedTips(log, W, H, { max = 30, ignore = (pc) => NOT_PLACED.te
   const g = c.getContext('2d', { willReadFrequently: true });
   const tmp = canvas(8, 8);
   const stuck = [];
+  const seams = [];
   const one = canvas(8, 8);
+  // (and what's drawn so far in its own colours, for the seams)
+  const cc = canvas(W * K, H * K);
+  const cg = cc.getContext('2d', { willReadFrequently: true });
+  const oc = canvas(8, 8);
+  const putArt = (gg, e, dx, dy) => {
+    const a = pieceArt(e.pc, 1.5);
+    gg.save();
+    gg.setTransform(e.m.a * K, e.m.b * K, e.m.c * K, e.m.d * K, e.m.e * K - dx, e.m.f * K - dy);
+    if (e.rows) {
+      gg.beginPath();
+      gg.rect(-1e5, Math.min(...e.rows), 2e5, Math.abs(e.rows[1] - e.rows[0]));
+      gg.clip();
+    }
+    if (a.line) gg.drawImage(a.line, a.x, a.y, a.w, a.h);
+    if (a.fill) gg.drawImage(a.fill, a.x, a.y, a.w, a.h);
+    gg.restore();
+  };
   list.forEach((e, i) => {
     const art = pieceArt(e.pc, 1.5);
     // each piece as one solid shape in its own label colour, where it was drawn
@@ -270,8 +289,18 @@ export function placedTips(log, W, H, { max = 30, ignore = (pc) => NOT_PLACED.te
       const od = og.getImageData(0, 0, one.width, one.height).data;
       const f = stuckOn(under, od, one.width, one.height, K, (l) => family(list[l - 1].pc) === family(e.pc), (l) => family(list[l - 1].pc));
       if (f) stuck.push({ l: i + 1, over: f.over, x: bx0 + f.x, y: by0 + f.y, kind: 'stuck', f: f.depth, bad: f.len, edge: f.edge.map((q) => [bx0 + (q % one.width), by0 + Math.floor(q / one.width)]) });
+      // a seam: the same stuff each side of its edge where it lies over another
+      const ucol = cg.getImageData(bx0, by0, one.width, one.height).data;
+      oc.width = one.width;
+      oc.height = one.height;
+      const ocg = oc.getContext('2d', { willReadFrequently: true });
+      putArt(ocg, e, bx0, by0);
+      const ocol = ocg.getImageData(0, 0, oc.width, oc.height).data;
+      const sm = seamOf(under, od, ucol, ocol, one.width, one.height, (l) => family(list[l - 1].pc) === family(e.pc));
+      if (sm) seams.push({ l: i + 1, over: sm.over, x: bx0 + sm.x, y: by0 + sm.y, kind: 'seam', f: sm.f, bad: sm.like, edge: sm.edge.map((q) => [bx0 + (q % one.width), by0 + Math.floor(q / one.width)]) });
     }
     put(g, 0, 0);
+    putArt(cg, e, 0, 0);
   });
   const lab = labelsOf(g, W * K, H * K);
   // (a stuck-on end that the pieces after it cover up doesn't show: a bough's end tucked under the box it holds)
@@ -284,6 +313,9 @@ export function placedTips(log, W, H, { max = 30, ignore = (pc) => NOT_PLACED.te
     return false;
   };
   const seenStuck = stuck.filter((s) => s.edge.filter(([x, y]) => near(x, y, s.l)).length >= s.edge.length * STUCK.shows);
+  // (a seam counts where it still shows once everything after it is drawn: one between two pieces both behind a third
+  // doesn't)
+  const seenSeams = seams.filter((s) => s.edge.filter(([x, y]) => near(x, y, s.l)).length >= SEAM_EDGE * K);
   const judged = judge(lab, W * K, H * K, K, { max: max * 2 });
   const boxes = judged.boxes;
   // (a point counts only on the piece's own outlined shapes: its plain strokes, grass blades, reeds, threads, are
@@ -340,7 +372,7 @@ export function placedTips(log, W, H, { max = 30, ignore = (pc) => NOT_PLACED.te
       g2.restore();
     }
   };
-  return [...worst(seenStuck, 30, 12), ...hits, ...worst(buried, 30, 12)].map((h) => ({ key: list[h.l - 1].pc.key + (h.over ? ' on ' + list[h.over - 1].pc.key : ''), kind: h.kind, x: Math.round(h.x / K), y: Math.round(h.y / K), f: +h.f.toFixed(2), crop: closeUp(art, h.x / K, h.y / K) }));
+  return [...worst(seenStuck, 30, 12), ...worst(seenSeams, 30, 12), ...hits, ...worst(buried, 30, 12)].map((h) => ({ key: list[h.l - 1].pc.key + (h.over ? ' on ' + list[h.over - 1].pc.key : ''), kind: h.kind, x: Math.round(h.x / K), y: Math.round(h.y / K), f: +h.f.toFixed(2), crop: closeUp(art, h.x / K, h.y / K) }));
 }
 // ---------- set down, not planted ----------
 // The player, 2026-12-06, a close-up of the Glade's box office: "stuff just seems placed there like this with its down
@@ -350,6 +382,11 @@ export function placedTips(log, W, H, { max = 30, ignore = (pc) => NOT_PLACED.te
 // drawn edge, wider than a stem, lies along a floor (the ground or a platform) and isn't cut there is one.
 const SIT_BAND = [-1.5, 5]; // its bottom this far above .. below a floor's line (units)
 const SIT_WIDE = 6; // a bottom at least this wide (units): a thin stem's or a rope's end is not a bottom
+const SUNK_DEPTH = 40; // its end down to this far into the ground's earth (units), drawn over it: sunk, not planted
+const GROUNDISH = /:(ground|earth|soil|land|lane|floor)\b/; // (the ground's own strips: a lane of cobbles is the floor)
+const SUNK_RISE = 6; // its top at least this far above the floor's line (units): it stands up out of the floor (a mat or a
+// puddle lying flat on the floor's lip is a mark on it, not a thing standing in it)
+const SUNK_PROP = 60000; // units² of box, at most: a prop, not a wall or a tile of a face that runs on behind the ground
 const bottoms = new WeakMap();
 // the lowest drawn row of a piece's outline art and how wide it runs there: { y (units), x0, x1 }
 function bottomOf(pc) {
@@ -368,17 +405,63 @@ function bottomOf(pc) {
       let x0 = c.width;
       let x1 = -1;
       for (let x = 0; x < c.width; x++) if (low[x] >= most - 2 * k) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
-      b = { y: art.y + (most + 1) / k, x0: art.x + x0 / k, x1: art.x + (x1 + 1) / k };
+      // (and its top over those columns: how far it stands up; and the columns its bottom is drawn in: an arch's two
+      // feet, not the gap between them)
+      let top = c.height;
+      const cols = [];
+      for (let x = x0; x <= x1; x++) {
+        if (low[x] >= most - 2 * k) cols.push(art.x + (x + 0.5) / k);
+        for (let y = 0; y < c.height; y++) if (d[(y * c.width + x) * 4 + 3] > 60) { top = Math.min(top, y); break; }
+      }
+      b = { y: art.y + (most + 1) / k, x0: art.x + x0 / k, x1: art.x + (x1 + 1) / k, top: art.y + top / k, cols };
     }
   }
   bottoms.set(pc, b);
   return b;
 }
+// Does the world point (x, y) still show once everything drawn after log entry `i` is laid over it? (Each later piece's
+// own art at that point, its cut if it's planted, its alpha: what's left of the view through them all.)
+const artPixels = new WeakMap();
+function alphaIn(c, px, py) {
+  if (!c || px < 0 || py < 0 || px >= c.width || py >= c.height) return 0;
+  let d = artPixels.get(c);
+  if (!d) {
+    d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
+    artPixels.set(c, d);
+  }
+  return d[(py * c.width + px) * 4 + 3] / 255;
+}
+function showsAt(log, i, x, y) {
+  let see = 1;
+  for (let j = i + 1; j < log.length && see > 0.15; j++) {
+    const e = log[j];
+    if (e.a < 0.05) continue;
+    const m = e.m;
+    const det = m.a * m.d - m.b * m.c;
+    if (!det) continue;
+    const dx = x - m.e;
+    const dy = y - m.f;
+    const lx = (m.d * dx - m.c * dy) / det;
+    const ly = (-m.b * dx + m.a * dy) / det;
+    const [x0, y0, x1, y1] = e.pc.box;
+    if (lx < x0 - 4 || lx > x1 + 4 || ly < y0 - 4 || ly > y1 + 4) continue;
+    if (e.rows && (ly < Math.min(...e.rows) || ly > Math.max(...e.rows))) continue;
+    const a = pieceArt(e.pc, 1.5);
+    const c = a.fill ?? a.line;
+    if (!c) continue;
+    const px = Math.floor(((lx - a.x) / a.w) * c.width);
+    const py = Math.floor(((ly - a.y) / a.h) * c.height);
+    const o = Math.max(alphaIn(a.fill, px, py), alphaIn(a.line, px, py)) * Math.min(1, e.a);
+    see *= 1 - o;
+  }
+  return see > 0.15;
+}
 export function sitsOn(log, map, { max = 24, ignore = (pc) => NOT_PLACED.test(pc.key) } = {}) {
   const floors = surfacesOf(map);
   const seen = new Set();
   const out = [];
-  for (const e of log) {
+  for (let i = 0; i < log.length; i++) {
+    const e = log[i];
     if (ignore(e.pc) || e.a < 0.5 || !(e.pc.lw > 0)) continue;
     const m = e.m;
     // (upright only: a thing swung or turned over isn't standing on anything)
@@ -391,11 +474,31 @@ export function sitsOn(log, map, { max = 24, ignore = (pc) => NOT_PLACED.test(pc
     const x = m.a * lx + m.c * b.y + m.e;
     const y = m.b * lx + m.d * b.y + m.f;
     const on = floors.find((f) => x >= f.x1 && x <= f.x2 && y - f.yAt(x) >= SIT_BAND[0] && y - f.yAt(x) <= SIT_BAND[1]);
-    if (!on) continue;
+    // sunk: its end pushed down into the earth but drawn whole over it, so the end shows on the ground's face (the
+    // player 2026-12-07, the Tea Terraces' straw standing on the iced pond's bed, its flat end over the bed's pebbles:
+    // "not merged"; water over it is no excuse). Only the ground's earth (a ledge has air under it: a lantern hangs
+    // there) and only props (a wall or a tile of the mountain's face runs on behind the ground).
+    const sunk = !on && floors.find((f) => f.ground && x >= f.x1 && x <= f.x2 && y - f.yAt(x) > SIT_BAND[1] && y - f.yAt(x) <= SUNK_DEPTH);
+    if (sunk) {
+      // (the ground's own strips aren't things standing on it)
+      if (GROUNDISH.test(e.pc.key)) continue;
+      if (sunk.yAt(x) - (m.b * lx + m.d * b.top + m.f) < SUNK_RISE) continue;
+      const art = pieceArt(e.pc, 1.5);
+      if (art.w * art.h * Math.abs(m.a * m.d) > SUNK_PROP) continue;
+      // (and only where its end still shows once everything after it is drawn: a house's foot behind the kerb or the
+      // grass drawn in front of it is hidden, fine; see-through water over it hides nothing)
+      const pts = [0.1, 0.3, 0.5, 0.7, 0.9].map((u) => {
+        const px = b.cols[Math.min(b.cols.length - 1, Math.floor(u * b.cols.length))];
+        const py = b.y - 1.5;
+        return [m.a * px + m.c * py + m.e, m.b * px + m.d * py + m.f];
+      });
+      if (pts.filter(([px, py]) => showsAt(log, i, px, py)).length < 2) continue;
+    }
+    if (!on && !sunk) continue;
     const id = `${e.pc.key}|${Math.round(x)},${Math.round(y)}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    out.push({ key: e.pc.key, kind: 'sits', x: Math.round(x), y: Math.round(y), f: +((b.x1 - b.x0) * Math.abs(m.a)).toFixed(1) });
+    out.push({ key: e.pc.key, kind: on ? 'sits' : 'sunk', x: Math.round(x), y: Math.round(y), f: +((b.x1 - b.x0) * Math.abs(m.a)).toFixed(1) });
     if (out.length >= max) break;
   }
   // each with its close-up, everything drawn as it was
@@ -504,6 +607,63 @@ function stuckOn(under, od, w, h, K, same = () => false, fam = (l) => l) {
   }
   return best;
 }
+// ---------- two of the same stuff, an outline between ----------
+// The player, 2026-12-07, a close-up of the Fox Shrine's stair top lying over the summit wall's west end, the wall's
+// corner poking out under it: "Not merged". Two pieces of the same stuff (stone on stone, plank on plank) laid one
+// over the other, each with its own outline, read as two cut-outs stuck together. One build is drawn as one (kit.js
+// drawMerged, or all their lines first, then all their fills) and names one family (pc.family) so the checks know.
+// Along the later one's edge where the earlier one shows just past it, its colour a few units in against the earlier
+// one's a few units out: much the same along a good stretch of it, the later one a build itself (a stair, a wall, a
+// bridge: a stone lantern standing in front of a stone wall is a thing in front of it, not part of it) and mostly
+// outside the earlier, it's a seam.
+const SEAM_IN = 4; // units in from its edge, and out past it, where the two colours are taken
+const SEAM_DIFF = 30; // at most this far apart (RGB) to be the same stuff
+const SEAM_EDGE = 16; // units of same-stuff edge, at least
+const SEAM_SHARE = 0.5; // of its edge over that one, at least
+const SEAM_OUT = 0.4; // of it outside that one, at least
+const SEAM_BIG = 9000; // units² of it, at least: a build, not a thing set down
+function seamOf(under, od, ucol, ocol, w, h, same) {
+  const mine = (x, y) => x >= 0 && y >= 0 && x < w && y < h && od[(y * w + x) * 4 + 3] > 127;
+  let n = 0;
+  const over = new Map();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mine(x, y)) {
+    n++;
+    const l = under[y * w + x];
+    if (l) over.set(l, (over.get(l) ?? 0) + 1);
+  }
+  if (n < SEAM_BIG) return null;
+  const per = new Map();
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    if (!mine(x, y)) continue;
+    for (const [dx, dy] of DIRS) {
+      if (mine(x + dx, y + dy)) continue;
+      const l = under[(y + dy) * w + x + dx];
+      if (!l || same(l)) continue;
+      const [ix, iy, ox, oy] = [x - dx * SEAM_IN, y - dy * SEAM_IN, x + dx * SEAM_IN, y + dy * SEAM_IN];
+      if (!mine(ix, iy) || ox < 0 || oy < 0 || ox >= w || oy >= h || mine(ox, oy) || under[oy * w + ox] !== l) break;
+      const i = (iy * w + ix) * 4;
+      const o = (oy * w + ox) * 4;
+      if (ocol[i + 3] < 200 || ucol[o + 3] < 200) break;
+      const s = per.get(l) ?? { n: 0, like: 0, sx: 0, sy: 0, edge: [] };
+      s.n++;
+      if (Math.hypot(ocol[i] - ucol[o], ocol[i + 1] - ucol[o + 1], ocol[i + 2] - ucol[o + 2]) < SEAM_DIFF) {
+        s.like++;
+        s.sx += x;
+        s.sy += y;
+        s.edge.push(y * w + x);
+      }
+      per.set(l, s);
+      break;
+    }
+  }
+  let best = null;
+  for (const [l, s] of per) {
+    if (s.like < SEAM_EDGE || s.like / s.n < SEAM_SHARE || n - (over.get(l) ?? 0) < n * SEAM_OUT) continue;
+    if (!best || s.like > best.like) best = { over: l, x: Math.round(s.sx / s.like), y: Math.round(s.sy / s.like), like: s.like, f: +(s.like / s.n).toFixed(2), edge: s.edge };
+  }
+  return best;
+}
 function alphaArea(art) {
   const src = art.fill ?? art.line;
   if (!src) return 1;
@@ -534,7 +694,7 @@ function closeUp(paint, x, y) {
   return c;
 }
 
-const SAYS = { tip: 'a thin point', pinch: 'a pinch (things crossing)', buried: 'half buried (out of place)', stuck: 'stuck on, not merged', sits: 'set down on its floor, its bottom outline showing (plant it)' };
+const SAYS = { tip: 'a thin point', pinch: 'a pinch (things crossing)', buried: 'half buried (out of place)', stuck: 'stuck on, not merged', seam: 'a seam: same stuff, two outlines', sits: 'set down on its floor, its bottom outline showing (plant it)', sunk: 'sunk into its floor but drawn over it, its end showing on the earth (plant it)' };
 export const tipWords = (f) => SAYS[f.kind];
 // Every close-up on one sheet, numbered, its piece and what's wrong under it.
 export function tipsSheet(found, { cols = 4 } = {}) {

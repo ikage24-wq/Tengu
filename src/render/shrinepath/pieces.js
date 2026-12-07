@@ -1,19 +1,20 @@
 // The Fox Shrine Path's pieces (index.js places them where layout.js says), every one drawn new for the hill (the
-// player, 2026-12-06: "never reuse props and drawings for now, always create new hd ones"): the hill's earth banks
-// between its rows, the stone kerbs along each row, the dry-stone ends of the rows and the summit's great stone wall,
-// the hill's foot, the steep shrine stairs, the tunnels of red gates, the great gate, the pilgrim's three camps (his
-// bedroll, his campfire and sock line, his hut with its pumpkin patch and scarecrow), the forgotten Fox Shrine (its
-// stone lanterns, its fox guardians, its charm seal, its bells), the maples, the chalk arrow, the doors and the lamps.
-// Each is painted once (bossart/kit.js pieces), at the softer standard: thin soft outlines in each thing's own tone
-// (never near-black), no blob rows, small detail without outlines. Local y 0 is the floor line; whatever stands on a
-// floor runs on below it so the painter can plant it (cut at the floor, no bottom outline). The light: the sun low in
-// the west at dusk, so west faces and top edges hold a warm rim and east faces sink into rosy-violet shade.
+// player, 2026-12-06: "never reuse props and drawings for now, always create new hd ones"). Leaf Money (2026-12-07):
+// to the foxes leaves are money, so the hill's middle is their bank, the Great Maple: its trunk the vault, its four
+// boughs the ledges you climb, its crown the bank's whole fortune, forever falling off. The pieces: the hill's earth
+// and its stone stair, the stair's one tunnel of red gates, the great gate at the foot, the Great Maple (trunk, boughs
+// and vault in one piece), its crown's leaf masses, its vines, the vault's brass door, the exchange booth, the
+// reserves, the forgotten Fox Shrine on the summit (its stone lanterns, its fox guardians, its charm seal, its bells),
+// the doors and the lamps. Each is painted once (bossart/kit.js pieces), at the softer standard: thin soft outlines in
+// each thing's own tone (never near-black), no blob rows, small detail without outlines. Local y 0 is the floor line;
+// whatever stands on a floor runs on below it so the painter can plant it (cut at the floor, no bottom outline). The
+// light: the sun low in the west at dusk, so west faces and top edges hold a warm rim, east faces rosy-violet shade.
 import { TAU, lerp, poly, ell, lin, rad, rgba, mixHex, piece } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
 import { letterSign, letterWords, lettersReady } from '../lettering.js';
 import { soft } from '../glade/pieces.js';
 import { curve } from '../windycanyon/pieces.js';
-import { SHRINE, TUNNEL, GREAT } from './layout.js';
+import { SHRINE, GATE, GREAT, TREE } from './layout.js';
 
 // the hill's own colours, light to deep: warm autumn earth, honey granite, moss, the gates' vermilion, black lacquer,
 // maple red, cedar wood, paper, straw, pampas gold (gold dusk light, so nothing here goes the Ruins' lilac)
@@ -41,10 +42,14 @@ const vgrad = (y0, y1, R, a = 1, b = 3) => lin(0, y0, 0, y1, [[0, R[a]], [1, R[b
 // on a deep heart at its stem, no outline: a leaf, never a star.
 const LOBES = [[-90, 1], [-38, 0.86], [-142, 0.86], [12, 0.56], [168, 0.56]].sort((p, q) => ((p[0] + 360) % 360) - ((q[0] + 360) % 360));
 function mapleLeaf(P, x, y, s, a, col, clip) {
+  P.detail(curve(leafPts(x, y, s, a)), col, clip ? { clip } : {});
+}
+// The maple leaf's outline points (`sy` squashes it, for a leaf lying flat seen from the side).
+function leafPts(x, y, s, a, sy = 1) {
   const pts = [];
   const at = (deg, rr) => {
     const u = (deg * Math.PI) / 180 + a;
-    return [x + Math.cos(u) * rr * s, y + Math.sin(u) * rr * s];
+    return [x + Math.cos(u) * rr * s, y + Math.sin(u) * rr * s * sy];
   };
   for (let i = 0; i < LOBES.length; i++) {
     const [d, l] = LOBES[i];
@@ -53,7 +58,7 @@ function mapleLeaf(P, x, y, s, a, col, clip) {
     pts.push(at(d - 13, l * 0.78), at(d, l), at(d + 13, l * 0.78));
     pts.push(at(d + gap / 2, gap > 100 ? 0.2 : 0.42));
   }
-  P.detail(curve(pts), col, clip ? { clip } : {});
+  return pts;
 }
 // A small leaf (fern leaflet, vine leaf) at (x, y) pointing along `a`, no outline.
 function leaf(P, x, y, s, a, col, clip) {
@@ -95,381 +100,646 @@ function tuft(P, x, y, h, r, col, clip) {
 }
 
 // ---------- the hill ----------
-// The earth bank under a row (its stretch from x 0 to w, y 0 its row's path line, down `band` to the floor below and
-// a little past it, under the lower kerb): the row's stone kerb along its top, grass leaning over it, the bank's
-// rosy earth in soft strata with a few stones bedded in it and roots wandering down, moss, ferns and red-leaved shrubs
-// along its foot. `west`: this stretch starts at the row's end (a dry-stone end, battered back, its face holding the
-// sunset); `east`: it ends at the row's end (a dry-stone end in shade, its shadow falling on the wall behind it).
-// `wall`: the summit's great dry-stone wall instead of a bank (its east reach, where no rows stand in front of it).
-const KERB = 15;
-// `ox`: where this stretch starts on the map (so its strata run on unbroken into the next stretch); `low`: the local
-// spans where only low ferns and grass may grow at its foot (gate tunnels, stairs, camps and doors stand there).
-export function facePiece(w, band, seed, { west = false, east = false, wall = false, ox = 0, low = [] } = {}) {
-  const h = band + 24;
-  const lowKey = low.map(([a, b]) => `${Math.round(a)}-${Math.round(b)}`).join('.');
-  return piece(`sp:face:${w}:${band}:${seed}:${west ? 1 : 0}${east ? 1 : 0}${wall ? 1 : 0}:${lowKey}`, [-30, -24, w + 40, h + 4], (P) => {
-    const r = rng(seed * 17 + 3);
-    const bw = west ? 14 : 0;
-    const body = poly([[west ? 0 : -2, 0], [w + 2, 0], [w + 2, h], [west ? -bw : -2, h]]);
-    if (wall) greatWall(P, body, w, h, r);
-    else {
-      P.add(body, lin(0, 0, 0, band, [[0, EARTH[2]], [0.3, EARTH[1]], [0.75, EARTH[2]], [1, EARTH[3]]]), false);
-      // the light the hill holds: warm drifts where the sun reaches, deeper earth where it doesn't (soft, painterly,
-      // laid by the map's own x so they run on across the stretches)
-      for (let k = Math.floor(ox / 260) - 1; k * 260 < ox + w + 260; k++) {
-        const q = rng(k * 31 + band);
-        const cx = k * 260 + q() * 120 - ox;
-        const cy = band * (0.3 + q() * 0.4);
-        const rw = 90 + q() * 80;
-        const rh = band * (0.22 + q() * 0.14);
-        const warm = q() < 0.55;
-        P.detail(curve([[cx - rw, cy], [cx - rw * 0.4, cy - rh], [cx + rw * 0.5, cy - rh * 0.8], [cx + rw, cy + rh * 0.1], [cx + rw * 0.3, cy + rh], [cx - rw * 0.6, cy + rh * 0.8]]), rgba(warm ? EARTH[0] : EARTH[3], warm ? 0.32 : 0.2), { clip: body, blur: 18 });
-      }
-      // soft strata, a little wavy, lighter above darker (the same lines across every stretch of a row)
-      for (let i = 0, y = 36; y < band - 14; i++, y += 30 + Math.sin(i * 2.3 + band) * 8) {
-        const pts = [];
-        for (let x = -bw - 40; x <= w + 40; x += 30) pts.push([x, y + Math.sin((x + ox) * 0.011 + i * 1.7) * 5]);
-        P.band(body, pts, 4 + (i % 3) * 2, rgba(i % 2 ? EARTH[0] : EARTH[3], i % 2 ? 0.3 : 0.18), { blur: 2 });
-      }
-      // stones bedded in the bank, alone or two or three together, each lit on top, a shadow tucked under it
-      for (let x = 30 + r() * 60; x < w - 30; x += 110 + r() * 130) {
-        const y0 = 46 + r() * (band - 100);
-        const n = r() < 0.4 ? 1 : 2 + Math.floor(r() * 2);
-        for (let k = 0; k < n; k++) {
-          const sx = x + k * (16 + r() * 8) - (k === 2 ? 26 : 0);
-          const y = y0 + (k === 2 ? 14 : k * 3);
-          const sw = (k ? 14 : 20) + r() * 18;
-          const sh = (k ? 9 : 12) + r() * 9;
-          const p = soft([[sx, y + sh], [sx + sw * 0.1, y + 2], [sx + sw * 0.6, y], [sx + sw, y + 3], [sx + sw * 0.95, y + sh]], 4);
-          P.band(body, [[sx, y + sh + 2], [sx + sw, y + sh + 2]], 4, rgba(EARTH[4], 0.25), { blur: 2 });
-          P.detail(p, lin(0, y, 0, y + sh, [[0, STONE[1]], [0.6, STONE[2]], [1, STONE[3]]]), { clip: body, stroke: rgba(STONE[4], 0.7), slw: 0.9 });
-          P.band(p, [[sx + 3, y + 2.5], [sx + sw - 3, y + 3]], 2, rgba(RIM, 0.7));
-          if (r() < 0.5) P.detail(curve([[sx + 2, y + 3], [sx + sw * 0.4, y - 1], [sx + sw * 0.7, y + 2], [sx + sw * 0.4, y + 5]]), MOSS[2], { clip: p });
-        }
-      }
-      // roots reaching down from the trees above, forking, a fine side root or two
-      for (let x = 60 + r() * 80; x < w - 40; x += 150 + r() * 160) {
-        const pts = [[x, KERB]];
-        let cx = x;
-        for (let y = KERB + 10; y < KERB + 50 + r() * 60; y += 10) pts.push([(cx += (r() - 0.5) * 9), y]);
-        P.band(body, pts, (u) => 3.4 * (1 - u) + 0.6, rgba(WOOD[4], 0.6));
-        P.band(body, pts.map(([px, py]) => [px - 1, py]), (u) => 1.2 * (1 - u) + 0.3, rgba(WOOD[1], 0.5));
-        const [mx, my] = pts[Math.floor(pts.length / 2)];
-        const sd = r() < 0.5 ? -1 : 1;
-        P.band(body, [[mx, my], [mx + sd * 9, my + 8], [mx + sd * 13, my + 20]], (u) => 1.6 * (1 - u) + 0.3, rgba(WOOD[4], 0.5));
-      }
-      // moss in soft patches
-      for (let x = r() * 80; x < w; x += 110 + r() * 140) {
-        const y = 30 + r() * (band - 60);
-        const mw = 30 + r() * 40;
-        P.detail(curve([[x, y + 6], [x + mw * 0.2, y], [x + mw * 0.55, y + 2], [x + mw, y + 5], [x + mw * 0.7, y + 10], [x + mw * 0.3, y + 9]]), rgba(MOSS[2], 0.6), { clip: body });
-      }
-      // the shade under the kerb, the warm light low on the bank (both run on past the stretch, so no seams)
-      P.band(body, [[-bw - 60, KERB + 6], [w + 60, KERB + 6]], 16, rgba(EARTH[4], 0.32), { blur: 5 });
-      P.band(body, [[-bw - 60, band - 12], [w + 60, band - 12]], 26, rgba(EARTH[4], 0.16), { blur: 8 });
-      // ivy hanging from the kerb, its leaves turning red
-      for (let x = 40 + r() * 120; x < w - 30; x += 170 + r() * 190) drape(P, x, 24 + r() * 30, r, body);
-      // along its foot (standing on the row below, behind whoever walks there): ferns, grass, red shrubs, pampas;
-      // where it's free, an offering of little gates and a stone fox now and then
-      const isLow = (x) => low.some(([a, b]) => x > a - 24 && x < b + 24);
-      let gift = 0;
-      for (let x = 20 + r() * 40; x < w - 20; x += 50 + r() * 70) {
-        const k = r();
-        if (isLow(x)) {
-          if (k < 0.55) fern(P, x, band + 2, 0.8 + r() * 0.3, r, body);
-          else tuft(P, x, band + 2, 9 + r() * 6, r, MOSS[3], body);
-        } else if (k < 0.12 && gift <= 0) {
-          toriiStack(P, x, band + 2, r);
-          gift = 2;
-        } else if (k < 0.2 && gift <= 0) {
-          foxling(P, x, band + 2, r() < 0.5 ? 1 : -1, r);
-          gift = 2;
-        } else if (k < 0.48) fern(P, x, band + 2, 1 + r() * 0.5, r, body);
-        else if (k < 0.7) shrub(P, x, band + 2, 20 + r() * 14, r, body);
-        else if (k < 0.86) susuki(P, x, band + 2, 0.9 + r() * 0.4, r);
-        else tuft(P, x, band + 2, 10 + r() * 8, r, MOSS[3], body);
-        gift--;
-      }
-    }
-    // the dry-stone end where the row begins: big stones stacked, battered back, lit by the sunset
-    if (west) rowEnd(P, 0, h, band, r, 1);
-    if (east) {
-      // its shadow on the wall behind it, then its end stones in shade
-      P.detail(poly([[w, 0], [w + 34, 18], [w + 34, h], [w, h]]), lin(w, 0, w + 34, 0, [[0, rgba(DINK, 0.28)], [1, rgba(DINK, 0)]]), { blur: 3 });
-      rowEnd(P, w, h, band, r, -1);
-    }
-    // the row's kerb: rounded stones set along its front, lit tops, moss on them, joints between, grass leaning over
-    kerb(P, w, r, west, east);
-  }, { out: STONE[4], lw: 1.1 });
-}
-// The kerb along a row's front edge (y 0 .. KERB under its path line).
-function kerb(P, w, r, west, east) {
-  const strip = rectP(west ? -6 : -2, 0, w + (east ? 6 : 4) + (west ? 6 : 0), KERB);
-  P.add(strip, lin(0, 0, 0, KERB, [[0, STONE[1]], [0.5, STONE[2]], [1, STONE[3]]]), true, { lw: 1, lc: STONE[4] });
-  for (let x = (west ? -6 : 0) + 20 + r() * 30; x < w - 6; x += 34 + r() * 30) {
-    P.band(strip, [[x, 2], [x + 1, KERB - 1]], 1.4, rgba(STONE[4], 0.55));
-    P.band(strip, [[x + 1.6, 2], [x + 2.4, KERB - 2]], 1, rgba(STONE[0], 0.35));
-  }
-  P.band(strip, [[-6, 1.6], [w + 6, 1.6]], 2.4, rgba(RIM, 0.75));
-  P.band(strip, [[-6, KERB - 1], [w + 6, KERB - 1]], 3, rgba(STONE[4], 0.35));
-  // moss creeping over the kerb in soft drapes
-  for (let x = r() * 60; x < w - 20; x += 70 + r() * 90) {
-    const mw = 20 + r() * 34;
-    P.detail(curve([[x, -1], [x + mw, -1], [x + mw * 0.85, 4 + r() * 4], [x + mw * 0.5, 8 + r() * 5], [x + mw * 0.2, 5]]), lin(0, -1, 0, 12, [[0, MOSS[1]], [1, MOSS[3]]]), { clip: strip });
-  }
-  // grass at the path's front edge, leaning out over the kerb
-  for (let x = 6 + r() * 20; x < w - 6; x += 18 + r() * 26) tuft(P, x, 1, 5 + r() * 6, r, r() < 0.5 ? MOSS[3] : MOSS[2]);
-  // fallen maple leaves resting on it
-  for (let x = 30 + r() * 60; x < w - 20; x += 80 + r() * 120) mapleLeaf(P, x, 2 + r() * 3, 3 + r() * 1.5, r() * TAU, r() < 0.5 ? MAPLE[2] : MAPLE[3]);
-}
-// A row's dry-stone end at x0 (dir 1: its west end, lit; -1: its east end, in shade), from its top down `h`.
-function rowEnd(P, x0, h, band, r, dir) {
-  const pts = [];
-  let y = KERB;
-  while (y < h - 6) {
-    const sh = 22 + r() * 12;
-    const out = dir > 0 ? -((y / band) * 14) : 0;
-    const sw = 28 + r() * 10;
-    const x = dir > 0 ? x0 + out - 4 : x0 - sw + 4;
-    pts.push([x, y, sw, Math.min(sh, h - y)]);
-    y += sh;
-  }
-  for (const [x, yy, sw, sh] of pts) {
-    const p = soft([[x, yy + 1], [x + sw, yy], [x + sw + (r() - 0.5) * 3, yy + sh], [x + (r() - 0.5) * 3, yy + sh]], 5);
-    P.add(p, lin(x, 0, x + sw, 0, dir > 0 ? [[0, STONE[0]], [0.4, STONE[1]], [1, STONE[3]]] : [[0, STONE[2]], [1, mixHex(STONE[3], DINK, 0.25)]]), true, { lw: 1, lc: STONE[4] });
-    P.band(p, [[x + 3, yy + 2.5], [x + sw - 3, yy + 2.5]], 2, rgba(dir > 0 ? RIM : STONE[1], dir > 0 ? 0.65 : 0.35));
-    if (r() < 0.45) P.detail(curve([[x + 2, yy + 1], [x + sw * 0.5, yy - 1], [x + sw - 3, yy + 2], [x + sw * 0.6, yy + 7], [x + 4, yy + 5]]), MOSS[2], { clip: p });
-  }
-  // the top corner stone: the kerb's end, big and round-shouldered
-  const cx = dir > 0 ? x0 - 8 : x0 - 30;
-  const top = soft([[cx, KERB + 2], [cx + 2, -1], [cx + 36, -2], [cx + 38, KERB + 2]], 6);
-  P.add(top, lin(cx, -2, cx + 38, KERB, [[0, STONE[0]], [0.5, STONE[1]], [1, STONE[3]]]), true, { lw: 1, lc: STONE[4] });
-  P.band(top, [[cx + 4, 1], [cx + 34, 0.5]], 2.2, rgba(RIM, 0.8));
-  P.detail(curve([[cx + 6, -1], [cx + 22, -4], [cx + 33, 0], [cx + 24, 4], [cx + 10, 3]]), MOSS[2], { clip: top });
-}
-// A red-leaved shrub at (x, y) (its foot), `s` tall: two or three soft scalloped masses, lit from the west, no blobs.
-function shrub(P, x, y, s, r, clip) {
-  const masses = [[-s * 0.45, -s * 0.5, s * 0.55], [s * 0.2, -s * 0.7, s * 0.6], [s * 0.6, -s * 0.38, s * 0.45]];
-  for (const [dx, dy, rr] of masses) {
-    const pts = [];
-    for (let k = 0; k < 9; k++) {
-      const a = (k / 9) * TAU;
-      const q = rr * (k % 2 ? 0.82 : 1);
-      pts.push([x + dx + Math.cos(a) * q, Math.min(y + 2, y + dy + Math.sin(a) * q * 0.9)]);
-    }
-    const p = curve(pts);
-    P.detail(p, lin(x + dx - rr, y + dy - rr, x + dx + rr, y + dy + rr, [[0, MAPLE[2]], [0.6, MAPLE[3]], [1, MAPLE[4]]]), { clip, stroke: rgba(MAPLE[4], 0.7), slw: 0.9 });
-    P.band(p, [[x + dx - rr * 0.6, y + dy - rr * 0.5], [x + dx, y + dy - rr * 0.85]], 3, rgba(MAPLE[1], 0.6));
-  }
-}
-// Ivy hanging from a kerb at x: a few vines of different lengths swaying out a little, their leaves green near the
-// top and turning red toward the tips (autumn).
-function drape(P, x, len, r, clip) {
-  const n = 3 + Math.floor(r() * 3);
-  for (let i = 0; i < n; i++) {
-    const vx = x + i * (5 + r() * 4);
-    const l = len * (0.55 + r() * 0.7);
-    const pts = [];
-    for (let k = 0; k <= l; k += 6) pts.push([vx + Math.sin(k * 0.09 + i * 2) * 3 * (k / l), KERB - 2 + k]);
-    P.stroke(pts, rgba(MOSS[4], 0.85), 1.1, { clip });
-    for (let j = 1; j < pts.length; j++) {
-      const u = j / pts.length;
-      const col = u < 0.35 ? (j % 2 ? MOSS[2] : MOSS[3]) : u < 0.7 ? (j % 2 ? MAPLE[1] : MOSS[2]) : j % 2 ? MAPLE[2] : MAPLE[3];
-      leaf(P, pts[j][0] + (j % 2 ? 1.5 : -1.5), pts[j][1], 3 + r() * 1.6, Math.PI / 2 + (j % 2 ? -1 : 1) * (0.8 + r() * 0.5), col, clip);
+// The hill's height at x on its terrain line `pts`.
+export function lineAt(pts, x) {
+  if (x <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    const [bx, by] = pts[i];
+    if (x <= bx) {
+      const [ax, ay] = pts[i - 1];
+      return bx === ax ? Math.min(ay, by) : ay + ((by - ay) * (x - ax)) / (bx - ax);
     }
   }
+  return pts[pts.length - 1][1];
 }
-// A rotation about a foot (x, y) by `a`, for the little offerings that lean on each other.
-const turner = (x, y, a) => {
-  const c = Math.cos(a);
-  const s = Math.sin(a);
-  return (px, py) => [x + px * c - py * s, y + px * s + py * c];
-};
-// An offering of little red gates left at a bank's foot (their middle at x, foot on y): three to five of them, some
-// faded, the back ones taller, leaning on each other the way people prop them, each a whole gate in small.
-function toriiStack(P, x, y, r) {
-  const n = 3 + Math.floor(r() * 3);
-  for (let i = 0; i < n; i++) {
-    const s = 17 - i * 1.6 + r() * 3;
-    const T = turner(x + (i - (n - 1) / 2) * 8 + (r() - 0.5) * 4, y, (r() - 0.5) * 0.36);
-    const fade = r() < 0.35 ? 0.35 : 0;
-    const V = VERM.map((c) => mixHex(c, '#f8d8c8', fade));
-    for (const sd of [-1, 1]) {
-      const post = poly([T(sd * 0.36 * s - 0.06 * s, 1), T(sd * 0.32 * s - 0.05 * s, -0.84 * s), T(sd * 0.32 * s + 0.05 * s, -0.84 * s), T(sd * 0.36 * s + 0.06 * s, 1)]);
-      P.detail(post, V[2], { stroke: V[4], slw: 0.7 });
-      P.detail(poly([T(sd * 0.36 * s - 0.07 * s, 1), T(sd * 0.35 * s - 0.07 * s, -0.12 * s), T(sd * 0.35 * s + 0.07 * s, -0.12 * s), T(sd * 0.36 * s + 0.07 * s, 1)]), LACQ[2]);
+// The hill's body under its line, from x0 to x1 of the map (`pts` the terrain line, down to `bottom`; `stair` the
+// stair's stretch, its stone painted by stairPiece): warm autumn earth in soft strata that follow the surface, a turf
+// lip along the level ground with grass leaning over it, stones bedded in it, roots wandering down, ferns and red-leaved
+// shrubs along the summit's flank, fallen maple leaves on the turf (thicker under the Great Maple, `tree` its x).
+export function hillPiece(x0, x1, bottom, pts, stair, tree) {
+  const key = `sp:hill2:${x0}:${x1}:${bottom}:${pts.map((p) => p.join(',')).join(';')}:${tree}`;
+  const top = Math.min(lineAt(pts, x0), lineAt(pts, x1), ...pts.filter(([px]) => px > x0 && px < x1).map((p) => p[1]));
+  return piece(key, [x0 - 8, top - 30, x1 + 8, bottom + 2], (P) => {
+    const r = rng(x0 + 41);
+    const at = (x) => lineAt(pts, x);
+    const xs = [x0 - 6];
+    for (const [px] of pts) if (px > x0 - 6 && px < x1 + 6) xs.push(px);
+    xs.push(x1 + 6);
+    const line = xs.map((x) => [x, at(x)]);
+    const land = poly([...line, [x1 + 6, bottom], [x0 - 6, bottom]]);
+    // (the earth lightest just under the turf and deeper the further down, measured from the surface itself, never
+    // from this stretch's own top: so the stretches meet without a seam; each layer runs well past the stretch's ends
+    // so its soft edge never shows at a join)
+    const wide = (d) => {
+      const out = [];
+      for (let x = x0 - 90; x <= x1 + 90; x += 24) out.push([x, at(x) + d]);
+      return out;
+    };
+    const floor = [[x1 + 90, bottom + 400], [x0 - 90, bottom + 400]];
+    P.add(land, EARTH[2], false);
+    P.detail(poly([...wide(-30), ...wide(44).reverse()]), rgba(EARTH[1], 0.85), { clip: land, blur: 12 });
+    P.detail(poly([...wide(240), ...floor]), rgba(EARTH[3], 0.7), { clip: land, blur: 40 });
+    P.detail(poly([...wide(500), ...floor]), rgba(mixHex(EARTH[3], EARTH[4], 0.5), 0.65), { clip: land, blur: 50 });
+    // strata following the surface, each a little wavy, light and deep in turn
+    const sample = (d, wob) => {
+      const out = [];
+      for (let x = x0 - 6; x <= x1 + 6; x += 24) out.push([x, at(x) + d + Math.sin(x * 0.011 + wob) * 5 + Math.sin(x * 0.03 + wob * 2) * 2]);
+      return out;
+    };
+    // the strata: bands of earth one under another, each its own warm tone (deeper as they go down), a lit seam along
+    // the top of each and a shadow under it, pebbles caught along some seams
+    const STRATA = [[26, '#f2c896', 0.5], [62, '#e4ad80', 0.55], [112, '#efbd8c', 0.4], [168, '#d39672', 0.55], [236, '#dfa47c', 0.45], [316, '#c2826a', 0.55], [410, '#b07466', 0.55]];
+    for (const [i, [d, col, a]] of STRATA.entries()) {
+      const upper = sample(d, i * 1.7);
+      const lower = sample(STRATA[i + 1]?.[0] ?? d + 140, (i + 1) * 1.7);
+      P.detail(poly([...upper, ...[...lower].reverse()]), rgba(col, a), { clip: land });
+      P.band(land, upper.map(([x, y]) => [x, y + 2.4]), 3.4, rgba(EARTH[4], 0.16), { blur: 1.5 });
+      P.band(land, upper, 1.5, rgba(RIM, 0.32));
+      if (i % 2) for (let k = 0; k < upper.length; k += 2 + Math.floor(r() * 4)) {
+        const [qx, qy] = upper[k];
+        const ps = 2 + r() * 2.4;
+        P.detail(ell(qx + r() * 10, qy + 2 + r() * 3, ps * 1.3, ps), rgba(STONE[r() < 0.5 ? 2 : 3], 0.9), { clip: land, stroke: rgba(STONE[4], 0.5), slw: 0.7 });
+      }
     }
-    P.detail(poly([T(-0.5 * s, -0.7 * s), T(0.5 * s, -0.7 * s), T(0.5 * s, -0.62 * s), T(-0.5 * s, -0.62 * s)]), V[3], { stroke: V[4], slw: 0.6 });
-    const kas = curve([T(-0.66 * s, -1.04 * s), T(-0.4 * s, -0.93 * s), T(0.4 * s, -0.93 * s), T(0.66 * s, -1.04 * s), T(0.6 * s, -0.87 * s), T(0.4 * s, -0.8 * s), T(-0.4 * s, -0.8 * s), T(-0.6 * s, -0.87 * s)]);
-    P.detail(kas, V[2], { stroke: V[4], slw: 0.7 });
-    P.band(kas, [T(-0.62 * s, -1), T(-0.4 * s, -0.95 * s), T(0.4 * s, -0.95 * s), T(0.62 * s, -1.02 * s)], 0.14 * s, LACQ[2]);
-  }
-}
-// A little stone fox keeping watch at a bank's foot (its foot at x, y), facing `f`: sitting up on a small plinth, its
-// tail curled up behind it, a red bib, eyes shut in a sly smile.
-function foxling(P, x, y, f, r) {
-  const S = (px, py) => [x + px * f, y + py];
-  const tone = r() < 0.5 ? 0 : 1;
-  const st = (y0, y1) => lin(0, y0, 0, y1, [[0, STONE[tone]], [1, STONE[2 + tone]]]);
-  P.add(soft([S(-9, 3), S(-9, -3), S(9, -3), S(9, 3)], 2), st(-3, 3), true, { lw: 0.8, lc: STONE[4] });
-  P.band(soft([S(-9, 3), S(-9, -3), S(9, -3), S(9, 3)], 2), [S(-8, -2), S(8, -2)], 1.2, rgba(RIM, 0.7));
-  P.add(curve([S(-4, -3), S(-10, -7), S(-12, -14), S(-9, -21), S(-6, -19), S(-7, -13), S(-3, -7)]), st(-21, -3), true, { lw: 0.8, lc: STONE[4] });
-  P.add(curve([S(-6, -3), S(-6, -10), S(-3, -15), S(2, -15), S(5, -9), S(6, -3)]), st(-15, -3), true, { lw: 0.8, lc: STONE[4] });
-  const head = curve([S(-3, -14), S(-3.5, -19), S(-2.5, -25), S(0.5, -20.5), S(3, -20.5), S(5.5, -25), S(6, -18.5), S(10, -16), S(6, -13.5), S(0, -12.5)]);
-  P.add(head, st(-25, -12), true, { lw: 0.8, lc: STONE[4] });
-  P.stroke([S(1.5, -17.5), S(3, -18.4), S(4.5, -17.6)], rgba(STONE[4], 0.9), 0.8);
-  P.detail(curve([S(-1, -13.5), S(6, -13.5), S(4.5, -8.5), S(1, -9)]), VERM[2], { stroke: VERM[4], slw: 0.6 });
-  P.detail(curve([S(-5, -20), S(-3, -26), S(1, -21), S(-2, -18)]), rgba(MOSS[2], r() < 0.5 ? 0.8 : 0));
-}
-// Pampas grass (its foot at x, y), `s` its size: long arching blades going gold, and three or four soft plumes
-// nodding on their stalks.
-function susuki(P, x, y, s, r) {
-  for (let k = 0; k < 6; k++) {
-    const a = (k - 2.5) * 0.3 + (r() - 0.5) * 0.2;
-    const l = (16 + r() * 10) * s;
-    const pts = [];
-    for (let u = 0; u <= 1.001; u += 0.2) pts.push([x + Math.sin(a) * l * u + a * 8 * u * u * s, y + 1 - Math.cos(a) * l * u + 9 * u * u * s * Math.abs(a)]);
-    P.stroke(pts, k % 2 ? mixHex(MOSS[3], STRAW[3], 0.5) : MOSS[3], 1.3);
-  }
-  const n = 3 + Math.floor(r() * 2);
-  for (let k = 0; k < n; k++) {
-    const a = (k - (n - 1) / 2) * 0.22 + (r() - 0.5) * 0.1;
-    const l = (30 + r() * 10) * s;
-    const pts = [];
-    for (let u = 0; u <= 1.001; u += 0.1) pts.push([x + Math.sin(a) * l * u + 10 * s * u * u * Math.sign(a || 1), y + 1 - Math.cos(a) * l * u + 4 * s * u * u * u]);
-    P.stroke(pts.slice(0, 8), rgba(STRAW[3], 0.9), 0.9);
-    const tip = pts.slice(6);
-    const plume = poly(ribbonOf(tip, (u) => 5.5 * s * Math.sin(Math.min(1, u * 1.15 + 0.1) * Math.PI) + 0.6));
-    P.detail(plume, lin(tip[0][0], tip[0][1], tip[tip.length - 1][0], tip[tip.length - 1][1], [[0, PAMPAS[2]], [0.5, PAMPAS[1]], [1, PAMPAS[0]]]), { stroke: rgba(PAMPAS[3], 0.8), slw: 0.6 });
-    P.stroke(tip, rgba(PAMPAS[3], 0.6), 0.6, { clip: plume });
-  }
-}
-// The summit's great wall (its east reach): big fitted stones in rough courses, larger toward the foot, each lit on
-// top, moss in the joints, ferns and ivy, a soft dusk shade rising up it from the foot.
-function greatWall(P, body, w, h, r) {
-  P.add(body, lin(0, 0, 0, h, [[0, STONE[1]], [0.5, STONE[2]], [1, STONE[3]]]), false);
-  let y = KERB;
-  let row = 0;
-  while (y < h) {
-    const ch = Math.min(h - y, 30 + row * 2.4 + r() * 10);
-    let x = -2 - (row % 2 ? 20 : 0) - r() * 20;
-    while (x < w + 2) {
-      const sw = 44 + r() * 46 + row * 2;
-      const j = () => (r() - 0.5) * 4;
-      const p = soft([[x + j(), y + j()], [x + sw + j(), y + j()], [x + sw + j(), y + ch + j()], [x + j(), y + ch + j()]], 7);
-      const tone = r();
-      P.detail(p, lin(0, y, 0, y + ch, [[0, tone < 0.3 ? STONE[0] : STONE[1]], [1, tone < 0.7 ? STONE[2] : STONE[3]]]), { clip: body, stroke: rgba(STONE[4], 0.75), slw: 1.1 });
-      P.band(p, [[x + 4, y + 3], [x + sw - 4, y + 3]], 2.2, rgba(RIM, 0.45));
-      if (r() < 0.18) P.detail(curve([[x + 4, y + 2], [x + sw * 0.5, y - 2], [x + sw - 6, y + 3], [x + sw * 0.6, y + 9], [x + 8, y + 7]]), MOSS[2], { clip: p });
-      x += sw;
-    }
-    y += ch;
-    row++;
-  }
-  P.detail(rectP(-30, 0, w + 60, h), lin(0, h - 420, 0, h, [[0, rgba(DINK, 0)], [1, rgba(DINK, 0.3)]]), { clip: body });
-  // ivy falling from the summit's edge, ferns in the joints
-  for (let x = 40 + r() * 60; x < w - 30; x += 140 + r() * 120) {
-    const len = 60 + r() * 140;
-    const pts = [];
-    for (let k = 0; k <= len; k += 8) pts.push([x + Math.sin(k * 0.04 + x) * 6, KERB + k]);
-    P.stroke(pts, rgba(MOSS[4], 0.8), 1.4, { clip: body });
-    for (let i = 1; i < pts.length; i++) if (r() < 0.7) leaf(P, pts[i][0] + (i % 2 ? 2 : -2), pts[i][1], 4 + r() * 2.4, Math.PI / 2 + (i % 2 ? -1 : 1) * (0.9 + r() * 0.4), r() < 0.5 ? MOSS[2] : MOSS[3], body);
-  }
-  for (let k = 0; k < w / 120; k++) fern(P, 20 + r() * (w - 40), 80 + r() * (h - 140), 0.7 + r() * 0.3, r, body);
-}
-
-// The hill's foot (the ground floor, x0 .. x1 at gy, down to `bottom`): a packed-earth path with gravel along its
-// lit lip, the hill's rosy soil under it in soft layers, stones and roots bedded in it. No outline: the strips meet.
-export function earthPiece(x0, x1, bottom, gy) {
-  return piece(`sp:earth:${x0}:${x1}:${bottom}`, [x0 - 6, gy - 8, x1 + 6, bottom + 2], (P) => {
-    const r = rng(x0 + 29);
-    const land = rectP(x0 - 5, gy, x1 - x0 + 10, bottom - gy);
-    P.add(land, lin(0, gy, 0, bottom, [[0, EARTH[1]], [0.25, EARTH[2]], [1, EARTH[3]]]), false);
-    P.band(land, [[x0 - 5, gy + 3], [x1 + 5, gy + 3]], 6, rgba(EARTH[0], 0.85));
-    P.stroke([[x0 - 5, gy + 0.5], [x1 + 5, gy + 0.5]], rgba(EARTH[4], 0.5), 1.2);
-    for (let i = 0; i < 3; i++) P.band(land, [[x0 - 5, gy + 34 + i * 30], [lerp(x0, x1, 0.5), gy + 30 + i * 30 + (i % 2 ? 4 : -3)], [x1 + 5, gy + 34 + i * 30]], 6 - i, rgba(i % 2 ? EARTH[4] : EARTH[0], 0.14));
-    // gravel along the path's lip: small rounded stones in loose clusters (never a row)
-    for (let x = x0 + r() * 40; x < x1 - 10; x += 50 + r() * 90) {
-      const n = 2 + Math.floor(r() * 3);
+    // the stair's stretch is stone: the earth under it a shade deeper
+    if (stair) P.detail(poly([[stair.x0, stair.y0 + 30], [stair.x1, stair.y1 + 30], [stair.x1 + 40, stair.y1 + 120], [stair.x0 + 40, stair.y0 + 120]]), rgba(EARTH[4], 0.12), { clip: land, blur: 10 });
+    // bedded stones: soft, in twos and threes, never a row
+    for (let x = x0 + r() * 120; x < x1 - 40; x += 150 + r() * 200) {
+      const y = at(x) + 50 + r() * 140;
+      const n = 1 + Math.floor(r() * 3);
       for (let k = 0; k < n; k++) {
-        const px = x + k * (6 + r() * 5);
-        const py = gy + 8 + r() * 10;
-        const s = 2.4 + r() * 2.6;
-        const p = soft([[px - s * 1.3, py + s * 0.6], [px - s * 0.8, py - s * 0.7], [px + s * 0.7, py - s * 0.8], [px + s * 1.4, py + s * 0.4]], s * 0.8);
-        P.detail(p, [STONE[1], STONE[2], STONE[0]][k % 3], { stroke: rgba(STONE[4], 0.45), slw: 0.7 });
+        const px = x + k * (24 + r() * 18);
+        const py = y + (r() - 0.5) * 16;
+        const s = (k ? 7 : 11) + r() * (k ? 8 : 12);
+        // (wholly inside this stretch, never cut at its end)
+        if (px + s * 1.4 > x1 - 2 || px - s * 1.4 < x0 + 2) continue;
+        const st = soft([[px - s * 1.3, py + s * 0.5], [px - s, py - s * 0.6], [px + s * 0.8, py - s * 0.7], [px + s * 1.3, py + s * 0.4]], s * 0.7);
+        P.add(st, lin(px - s, py - s, px + s, py + s, [[0, STONE[1]], [1, STONE[3]]]), true, { lw: 0.8, lc: STONE[4], clip: land });
+        P.band(st, [[px - s, py - s * 0.45], [px + s * 0.6, py - s * 0.55]], 1.4, rgba(RIM, 0.6));
       }
     }
-    // a few bigger stones and roots deeper down
-    for (let x = x0 + r() * 120; x < x1 - 30; x += 160 + r() * 200) {
-      const y = gy + 36 + r() * 40;
-      const sw = 18 + r() * 16;
-      P.detail(soft([[x, y + 9], [x + 3, y], [x + sw, y - 1], [x + sw + 2, y + 9]], 4), rgba(STONE[2], 0.6), { clip: land });
+    // roots wandering down out of the turf
+    for (let x = x0 + 80 + r() * 200; x < x1 - 60; x += 300 + r() * 260) {
+      if ((stair && x > stair.x0 - 20 && x < stair.x1 + 20) || x > x1 - 75) continue;
+      const y = at(x) + 10;
+      const rp = [[x, y]];
+      for (let k = 1; k < 6; k++) rp.push([x + k * 12 + Math.sin(k * 1.7 + x) * 5, y + k * 9]);
+      P.band(land, rp, (u) => 3.2 * (1 - u) + 0.6, rgba(WOOD[4], 0.3));
     }
-    for (let x = x0 + 60 + r() * 100; x < x1 - 40; x += 260 + r() * 200) {
-      const pts = [[x, gy + 14]];
-      for (let k = 1; k < 6; k++) pts.push([x + k * 14, gy + 14 + k * 6 + Math.sin(k + x) * 4]);
-      P.band(land, pts, (u) => 2.6 * (1 - u) + 0.5, rgba(WOOD[4], 0.35));
+    // the turf lip along the level ground (and the rise up onto the plateau), its blades leaning over the earth
+    for (let i = 1; i < line.length; i++) {
+      const [ax, ay] = line[i - 1];
+      const [bx, by] = line[i];
+      if (stair && ax >= stair.x0 - 1 && bx <= stair.x1 + 1) continue;
+      const lip = [[ax, ay + 3], [bx, by + 3]];
+      P.band(land, lip, 7, MOSS[2]);
+      P.band(land, [[ax, ay + 0.8], [bx, by + 0.8]], 2.2, rgba(MOSS[0], 0.9));
+      P.band(land, [[ax, ay + 7], [bx, by + 7]], 2, rgba(MOSS[4], 0.35));
+      // (its grass tufts are drawn live, rippling in the breeze: index.js GRASS; the same draws are spent here so the
+      // rest of the hill's scatter stays where it was)
+      for (let x = ax + r() * 14; x < bx; x += 9 + r() * 12) for (let k = 0; k < 10; k++) r();
+    }
+    // the summit's flank (east of the stair, under the summit): ferns, red shrubs and a few boulders on its face
+    if (stair) {
+      for (let x = Math.max(x0, stair.x1 + 60); x < x1 - 30; x += 110 + r() * 120) {
+        const y = stair.y1 + WALL_H + 50 + r() * 240;
+        if (r() < 0.45) fern(P, x, y, 1.1 + r() * 0.4, r, land);
+        else for (let k = 0; k < 7; k++) mapleLeaf(P, x + (r() - 0.5) * 26, y - r() * 16, 4 + r() * 2, r() * TAU, [MAPLE[2], MAPLE[3], MAPLE[4]][k % 3], land);
+      }
+    }
+    // fallen maple leaves on the turf, thick under the Great Maple, sparse elsewhere
+    for (let x = x0 + r() * 30; x < x1; x += 10 + r() * 34) {
+      if (stair && x > stair.x0 && x < stair.x1) continue;
+      const near = tree == null ? 0 : Math.max(0, 1 - Math.abs(x - tree) / 520);
+      if (r() > 0.18 + near * 0.8) continue;
+      const [ly, ls, la, lc] = [at(x) + 1 + r() * 2, 2.6 + r() * 1.6, r() * TAU, [MAPLE[1], MAPLE[2], MAPLE[3], '#f4c25a'][Math.floor(r() * 4)]];
+      if (x - ls * 1.4 < x0 - 4 || x + ls * 1.4 > x1 + 4) continue;
+      mapleLeaf(P, x, ly, ls, la, lc);
     }
   }, { out: INK, lw: 1 });
 }
 
-// ---------- the climbs ----------
-// A steep shrine stair (from its top at 0,0 down `len`, running on past its floor), seen from its foot as it climbs
-// into the hill: solid stone steps stacked one above the next (each a lit tread over its shaded riser, the nearer
-// ones a little taller), a little narrower toward the top, stone cheeks either side holding back the bank, moss in
-// their joints, fallen maple leaves on a few treads, a squat stone post either side at the top and at the foot.
-export const STAIR = { half: 24 };
-export function stairPiece(len) {
-  const end = len + 10;
-  return piece(`sp:stair:${len}`, [-40, -30, 40, end + 4], (P) => {
-    const r = rng(len + 7);
-    const hw = (y) => STAIR.half * (0.86 + 0.14 * Math.min(1, Math.max(0, y / len)));
-    const flight = poly([[-hw(0), -2], [hw(0), -2], [hw(end), end], [-hw(end), end]]);
-    P.add(flight, lin(0, 0, 0, end, [[0, STONE[3]], [1, STONE[2]]]), true, { lw: 1, lc: STONE[4] });
-    // the steps, from the top down: each riser in shade, its tread lit along the nose
-    let y = 0;
-    let i = 0;
-    while (y < end) {
-      const u = y / len;
-      const sh = 7 + 3 * u;
-      const a = hw(y);
-      const b = hw(y + sh);
-      const tread = poly([[-a, y], [a, y], [a + 0.3, y + sh * 0.34], [-a - 0.3, y + sh * 0.34]]);
-      const riser = poly([[-a - 0.3, y + sh * 0.34], [a + 0.3, y + sh * 0.34], [b, y + sh], [-b, y + sh]]);
-      P.detail(riser, lin(-a, 0, a, 0, [[0, STONE[2]], [0.6, STONE[3]], [1, mixHex(STONE[3], DINK, 0.3)]]), { clip: flight });
-      P.detail(tread, lin(0, y, 0, y + sh * 0.34, [[0, STONE[0]], [1, STONE[1]]]), { clip: flight });
-      P.band(flight, [[-a + 1, y + 0.6], [a - 1, y + 0.6]], 1, rgba(RIM, 0.8));
-      P.band(flight, [[-a, y + sh - 0.6], [a, y + sh - 0.6]], 1.2, rgba(DINK, 0.3));
-      // worn hollow in the middle of the old treads, a joint or two in the riser
-      P.band(flight, [[-a * 0.35, y + sh * 0.2], [a * 0.35, y + sh * 0.22]], 1.2, rgba(STONE[2], 0.55));
-      if (i % 2) P.band(flight, [[(r() - 0.5) * a, y + sh * 0.4], [(r() - 0.5) * a * 0.2 + (r() - 0.5) * a, y + sh]], 0.9, rgba(STONE[4], 0.45));
-      if (r() < 0.22) mapleLeaf(P, (r() - 0.5) * a * 1.4, y + sh * 0.2, 2.6 + r(), r() * TAU, r() < 0.5 ? MAPLE[2] : MAPLE[3], flight);
-      y += sh;
-      i++;
+// ---------- the summit's stone wall ----------
+// The summit's front (its top's west end at 0,0 on the summit's edge, running `w` east, `WALL_H` down): a shrine's
+// dry-stone wall of fitted granite, every stone its own shape (big and small, lit along its top edge, shaded under),
+// tight joints with moss in them, a fern from a crack here and there, a few rain stains down its face, the summit's turf
+// along its top with grass leaning over and a vine or two trailing down. Then the hill's earth below it.
+export const WALL_H = 112;
+// Fitted dry-stone courses filling `clip` from y0 down to y1: rows that wander a little, every stone its own width, lit
+// along its top and shaded under, a chip here and there, moss in a joint now and then. `span(y, rh)` gives each row's
+// x range. (The summit wall and the stair's side are built of the same courses, so they read as one build.)
+function masonry(P, r, clip, span, y0, y1) {
+  let y = y0;
+  while (y < y1 - 4) {
+    const rh = Math.min(y1 - y + 2, 15 + r() * 11);
+    const [xa, xb] = span(y, rh);
+    let x = xa - r() * 24;
+    while (x < xb) {
+      const sw = (rh > 20 ? 28 : 18) + r() * 30;
+      const j = () => (r() - 0.5) * 3;
+      const st = soft([[x + 1.5 + j(), y + 1.5 + j()], [x + sw * 0.55, y + 0.8 + j()], [x + sw - 1.5 + j(), y + 1.8 + j()], [x + sw - 1 + j(), y + rh - 1.5 + j()], [x + sw * 0.45, y + rh - 0.6 + j()], [x + 1 + j(), y + rh - 2 + j()]], Math.min(6, rh * 0.35));
+      const tone = r();
+      const c0 = tone < 0.3 ? STONE[1] : tone < 0.8 ? mixHex(STONE[1], STONE[2], 0.5) : mixHex(STONE[2], EARTH[2], 0.35);
+      P.detail(st, lin(x, y, x + sw * 0.4, y + rh, [[0, c0], [1, mixHex(STONE[3], STONE[2], 0.4)]]), { clip, stroke: rgba(STONE[4], 0.6), slw: 1.1 });
+      // (its light and shade kept inside the wall, never on a stone's scrap past its edge)
+      P.band(clip, [[x + 4, y + 3], [x + sw * 0.6, y + 2.6], [x + sw - 5, y + 3.2]], 1.6, rgba(RIM, 0.6));
+      P.band(clip, [[x + 4, y + rh - 3], [x + sw - 4, y + rh - 3]], 3, rgba(STONE[4], 0.22), { blur: 1 });
+      if (r() < 0.12) P.detail(ell(x + sw * (0.3 + r() * 0.4), y + rh * 0.5, 2.4, 1.6), rgba(STONE[4], 0.3), { clip });
+      // moss in the joint under it
+      if (r() < 0.22) P.detail(curve([[x + sw * 0.2, y + rh - 1], [x + sw * 0.45, y + rh - 3.5], [x + sw * 0.75, y + rh - 1], [x + sw * 0.5, y + rh + 2]]), MOSS[2], { clip });
+      x += sw;
     }
-    // the stone cheeks either side, their stones stacked, the west lit, the east in shade, moss in the joints
+    y += rh;
+  }
+}
+// The stair's underside: one straight line from under its foot (-26, 66) to under its top (dx + 26, 60 - dy), its
+// slope `underK`. The summit wall's west end follows it on down, so the stair and the wall are one mass of stone.
+const underK = (dx, dy) => (dy + 6) / (dx + 52);
+// The stair's steps: about STEP wide each, every tread a cut slab TREAD thick on top of the build's courses.
+export const STEP = 12;
+const TREAD = 6;
+const stairSteps = (dx) => Math.max(4, Math.round(dx / STEP));
+// (the wall and the stair are one build, drawn as one: one family, so the checks see one build, not a seam)
+const build = (pc) => ((pc.family = 'sp:stone'), pc);
+// `st` {dx, dy, n}: the stair that arrives at the wall's west end (its top at the wall's 0,0), or null. With a stair, the
+// wall's courses run on through the stair's whole side under its treads (stairPiece draws the treads; it's drawn first,
+// the wall over it), so the stair and the wall are one build of stone: one set of courses, one outline, no seam.
+export function wallPiece(w, st = null) {
+  const h = WALL_H;
+  const k = st ? underK(st.dx, st.dy) : 0;
+  // (the stair's underside in the wall's own frame, and where it reaches the wall's foot)
+  const yU = (x) => 60 + (26 - x) * k;
+  const xb = st ? 26 - (h + 2 - 60) / k : -4;
+  const box = st ? [-st.dx - 34, -10, w + 32, Math.max(h + 16, st.dy + 74)] : [-28, -10, w + 32, h + 16];
+  return build(piece(`sp:wall3:${w}:${st ? `${st.dx},${st.dy}` : '-'}`, box, (P) => {
+    const r = rng(w + 7);
+    let face;
+    let span = () => [-4, w + 6];
+    let bottom = h;
+    if (st) {
+      // the stair's side under its treads (each tread TREAD thick), up to the summit's edge, the wall, then back down
+      // the stair's underside to its foot
+      const { dx, dy } = st;
+      const n = stairSteps(dx);
+      const run = dx / n;
+      const rise = dy / n;
+      const top = [[-dx - 26, dy + 4 + TREAD]];
+      for (let i = 0; i < n; i++) {
+        const y = dy - (i + 0.5) * rise + TREAD;
+        top.push([i * run - dx, y + rise], [i * run - dx, y], [(i + 1) * run - dx, y]);
+      }
+      // (its foot a flat footing course just under the ground, the underside rising off it: no block sunk in the earth)
+      const xf = 26 - (dy + 16 - 60) / k;
+      face = poly([...top, [0, 2], [w + 6, 2], [w + 6, h + 2], [xb, h + 2], [xf, dy + 16], [-dx - 26, dy + 16]]);
+      // (each row as wide as the build is there: from the treads' line to the wall's east end, or to the stair's underside
+      // below the wall's foot)
+      span = (y, rh) => [Math.max(-dx - 30, (-(y + rh) * dx) / dy - 8), y > h ? 26 - (y - 60) / k + 8 : w + 6];
+      bottom = dy + 18;
+    } else face = soft([[-4, 2], [w + 6, 2], [w + 6, h + 2], [8, h + 6]], 4);
+    P.add(face, lin(0, 0, 0, h, [[0, STONE[2]], [1, mixHex(STONE[3], EARTH[4], 0.3)]]), true, { lw: 1, lc: STONE[4] });
+    // the stones, row by row
+    masonry(P, r, face, span, 6, bottom);
+    // rain stains down its face, ferns from its cracks
+    for (let x = 30 + r() * 60; x < w - 20; x += 120 + r() * 160) P.band(face, [[x, 6], [x + 2, h * 0.5], [x - 1, h - 6]], (u) => 5 * (1 - u) + 1, rgba(EARTH[4], 0.1), { blur: 2 });
+    for (let x = 60 + r() * 80; x < w - 30; x += 190 + r() * 200) fern(P, x, 20 + r() * (h - 50), 0.8 + r() * 0.3, r, face);
+    // the summit's turf along its top, grass leaning over its edge, a vine trailing down now and then
+    const turf = curve([[-6, -2], [w + 8, -2], [w + 8, 6], [w * 0.5, 8], [-6, 6]]);
+    P.add(turf, lin(0, -2, 0, 8, [[0, MOSS[1]], [1, MOSS[3]]]), true, { lw: 0.9, lc: MOSS[4] });
+    for (let x = r() * 10; x < w; x += 8 + r() * 10) tuft(P, x, 8, 5 + r() * 5, r, r() < 0.5 ? MOSS[2] : MOSS[3]);
+    for (let x = 80 + r() * 100; x < w - 30; x += 160 + r() * 220) {
+      const len = 30 + r() * 50;
+      const vp = [];
+      for (let k = 0; k <= 8; k++) vp.push([x + Math.sin(k * 0.9 + x) * 3, 4 + (k / 8) * len]);
+      P.stroke(vp, MOSS[4], 1.4);
+      for (let k = 1; k <= 8; k++) leaf(P, vp[k][0], vp[k][1], 4 + r() * 1.5, k % 2 ? 0.6 : Math.PI - 0.6, k > 5 ? MAPLE[3] : MOSS[3]);
+    }
+  }, { out: STONE[4], lw: 1 }));
+}
+
+// ---------- the stair ----------
+// The stone stair up the hill's flank (its foot at 0,0, its top at dx,-dy), seen from the side. Its body is the summit
+// wall's own courses (wallPiece builds it, so the stair and the wall are one build of stone with one outline); this is
+// what sits on it: a cut granite tread on every step (lit along its nose, a shadow tucked under it, its nosing on the
+// walking line so your feet fall on the steps), a few fallen leaves, a stone landing at its foot and a threshold stone
+// where it meets the summit's turf. (Drawn with the wall, every outline first, so the treads' outlines join the
+// wall's: index.js.)
+export function stairPiece(dx, dy) {
+  return build(piece(`sp:stair3:${dx}:${dy}`, [-34, -dy - 24, dx + 38, 14], (P) => {
+    const r = rng(dx + dy);
+    const n = stairSteps(dx);
+    const run = dx / n;
+    const rise = dy / n;
+    for (let i = 0; i < n; i++) {
+      const x = i * run;
+      const y = -(i + 0.5) * rise;
+      const tread = soft([[x - 1.5, y], [x + run + 0.3, y], [x + run + 0.3, y + TREAD], [x - 1.5, y + TREAD]], 1.6);
+      P.add(tread, lin(0, y, 0, y + TREAD, [[0, STONE[1]], [1, mixHex(STONE[1], STONE[2], 0.7)]]), true, { lw: 1, lc: STONE[4] });
+      P.band(tread, [[x - 0.5, y + 1.2], [x + run - 1, y + 1.2]], 1.6, rgba(RIM, 0.8));
+      P.band(tread, [[x - 1, y + TREAD - 0.4], [x + run, y + TREAD - 0.4]], 1.2, rgba(STONE[4], 0.5));
+      // (the shadow it throws on the courses under it)
+      P.detail(poly([[x - 1, y + TREAD], [x + run, y + TREAD], [x + run, y + TREAD + 3.5], [x - 1, y + TREAD + 2]]), rgba(mixHex(STONE[4], DINK, 0.3), 0.22), { blur: 1 });
+      if (r() < 0.2) mapleLeaf(P, x + run * (0.3 + r() * 0.4), y - 0.5, 2.4 + r(), r() * TAU, r() < 0.5 ? MAPLE[2] : MAPLE[3]);
+    }
+    // the landing at the foot, the threshold stone at the top
+    const foot = soft([[-30, 6], [-28, -6], [12, -7], [16, 6]], 4);
+    P.add(foot, lin(0, -7, 0, 6, [[0, STONE[1]], [1, STONE[3]]]), true, { lw: 1, lc: STONE[4] });
+    P.band(foot, [[-26, -5], [12, -6]], 1.6, rgba(RIM, 0.7));
+    // (its edge drawn with it: it lies across the stair and the wall's turf, where their shared outline doesn't reach)
+    const sill = soft([[dx - 12, -dy + 6], [dx - 10, -dy - 3], [dx + 30, -dy - 3], [dx + 32, -dy + 8]], 4);
+    P.detail(sill, lin(0, -dy - 3, 0, -dy + 8, [[0, STONE[1]], [1, STONE[3]]]), { stroke: STONE[4], slw: 1 });
+    P.band(sill, [[dx - 8, -dy - 2], [dx + 28, -dy - 2]], 1.6, rgba(RIM, 0.7));
+    P.detail(curve([[dx + 14, -dy - 3], [dx + 24, -dy - 6], [dx + 31, -dy - 2], [dx + 22, -dy + 1]]), MOSS[2]);
+  }, { out: STONE[4], lw: 1 }));
+}
+
+// ---------- the Great Maple ----------
+// Its leaf families, light to deep: gold where the sun catches the top, orange, red, wine in the shade underneath.
+export const LEAF = {
+  gold: ['#fff4cc', '#ffd884', '#f6b452', '#d88a3e', '#a86436'],
+  orange: ['#ffe4b8', '#ffb877', '#f48a4c', '#cf5e3e', '#9a443c'],
+  red: ['#ffd6c0', '#f89a6c', '#e4624a', '#b44242', '#843240'],
+  wine: ['#f6c0b0', '#dc7a68', '#bc4c4c', '#8c3644', '#682a3e'],
+};
+const BARK = ['#f4dcc4', '#d6a888', '#ae7e66', '#835a5a', '#5e3e4c'];
+// How thick a bough is at `u` along it (0 at the trunk, 1 at its tip), below its walking top: its underside, where the
+// paper lanterns hang.
+export const boughThick = (u) => {
+  const k = Math.max(0, Math.min(1, u));
+  return lerp(46, 13, Math.pow(k, 0.8)) + Math.sin(k * Math.PI) * 6;
+};
+export const boughUnder = (b, x) => b.y + boughThick(Math.abs(x - (b.root === 'right' ? b.x1 : b.x0)) / (b.x1 - b.x0));
+// A spray of maple leaves at the end of a twig (x, y), `n` leaves in the family `C`, fanned round it.
+function spray(P, x, y, n, C, r, s = 1) {
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * TAU + r() * 0.6;
+    const d = (3 + r() * 7) * s;
+    mapleLeaf(P, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, (4.2 + r() * 2.2) * s, a + Math.PI / 2 + (r() - 0.5) * 0.6, [C[1], C[2], C[2], C[3]][k % 4]);
+  }
+}
+// The tree itself (its trunk's foot at 0,0 on the plateau; planted), one piece so the boughs grow out of the trunk with
+// one outline: its root flare humping out of the turf and diving under it, the great trunk (lit along its west side by
+// the sunset, its east side in rosy shade, deep furrows of bark with lit ridges, knots), splitting at the top into the
+// limbs that hold the crown, and its boughs (`boughs`: each `x0`, `x1` its stretch and `y` its walking top, relative to
+// the trunk's foot; `root` the side it grows from) reaching out flat-topped (the ledges): each lit along its top and
+// shaded under, a bark collar where it leaves the trunk, bark running along it, a knot, its underside gently waved,
+// a twig or two drooping from it with a spray of leaves, tapering to a tip that turns up; moss and fallen leaves on
+// their tops; the vault's round hollow in the trunk's foot, its brass frame (the door swings on it).
+export function greatMaplePiece(boughs, T = TREE) {
+  const key = `sp:tree2:${boughs.map((b) => [b.x0, b.x1, b.y, b.root].join(',')).join(';')}`;
+  const minX = Math.min(-T.flare, ...boughs.map((b) => b.x0)) - 40;
+  const maxX = Math.max(T.flare, ...boughs.map((b) => b.x1)) + 40;
+  const minY = Math.min(...boughs.map((b) => b.y)) - 260;
+  return piece(key, [minX, minY, maxX, 60], (P) => {
+    const r = rng(77);
+    const w = T.trunk;
+    const ty = minY + 70;
+    // the boughs first (the trunk's fill closes over their roots, so each grows out from inside it)
+    const bp = [];
+    for (const [i, b] of boughs.entries()) {
+      const s = b.root === 'right' ? -1 : 1;
+      const rootX = s > 0 ? b.x0 : b.x1;
+      const tipX = s > 0 ? b.x1 : b.x0;
+      const len = Math.abs(tipX - rootX);
+      const wav = (u) => Math.sin(u * 7.3 + i * 1.9) * 2.4 * Math.sin(u * Math.PI);
+      const pts = [];
+      pts.push([rootX - s * 40, b.y - 6]);
+      for (let u = 0; u <= 1.0001; u += 0.05) pts.push([rootX + s * len * u, b.y]);
+      pts.push([tipX + s * 16, b.y - 6], [tipX + s * 26, b.y - 22], [tipX + s * 22, b.y - 8], [tipX + s * 8, b.y + 9]);
+      for (let u = 1; u >= -0.001; u -= 0.05) pts.push([rootX + s * len * u, b.y + boughThick(u) + wav(u)]);
+      // (the collar: the bough's root swells into the trunk)
+      pts.push([rootX - s * 6, b.y + 66], [rootX - s * 40, b.y + 96]);
+      const p = curve(pts);
+      bp.push(p);
+      P.add(p, lin(0, b.y - 2, 0, b.y + 56, [[0, BARK[1]], [0.22, BARK[2]], [0.62, BARK[3]], [1, BARK[4]]]), true, { lw: 1.3, lc: BARK[4] });
+    }
+    // the trunk and its flare, the two limbs into the crown
+    const trunk = curve([
+      [-T.flare - 30, 50], [-T.flare, 6], [-T.flare + 40, -6], [-w - 40, -24], [-w - 8, -90], [-w, -200], [-w + 6, -330],
+      [-w - 4, ty + 150], [-w - 60, ty + 40], [-w - 90, ty - 10], [-w - 40, ty - 6], [-14, ty + 90], [26, ty - 4], [w + 70, ty - 20],
+      [w + 90, ty + 30], [w + 10, ty + 140], [w - 4, -330], [w + 2, -200], [w + 10, -90], [w + 44, -26], [T.flare - 40, -8], [T.flare, 6], [T.flare + 30, 50],
+    ]);
+    P.add(trunk, lin(-w - 40, 0, w + 40, 0, [[0, BARK[1]], [0.22, BARK[2]], [0.62, BARK[3]], [1, mixHex(BARK[3], BARK[4], 0.6)]]), true, { lw: 1.3, lc: BARK[4] });
+    const all = new Path2D();
+    all.addPath(trunk);
+    for (const p of bp) all.addPath(p);
+    // the sunset along its west side, the shade down its east side
+    P.band(trunk, [[-T.flare + 30, -4], [-w - 30, -40], [-w + 4, -140], [-w + 10, -330], [-w + 4, ty + 150], [-w - 50, ty + 40]], 10, rgba(RIM, 0.6), { blur: 2 });
+    P.band(trunk, [[w + 20, -40], [w - 8, -140], [w - 12, -330], [w - 8, ty + 150]], 26, rgba(BARK[4], 0.3), { blur: 6 });
+    // deep furrows of bark, each with a lit ridge beside it (wandering, splitting and joining, never ruled lines)
+    for (let fx = -w + 10; fx < w - 6; fx += 15 + r() * 8) {
+      const ph = r() * TAU;
+      let y0 = -20 - r() * 40;
+      while (y0 > ty + 170) {
+        const segLen = 80 + r() * 160;
+        const f = [];
+        for (let y = y0; y > Math.max(ty + 160, y0 - segLen); y -= 14) f.push([fx + Math.sin(y * 0.013 + ph) * 5 + Math.sin(y * 0.041 + ph * 2) * 1.6, y]);
+        if (f.length > 2) {
+          const lit = 1 - (fx + w) / (2 * w);
+          P.band(trunk, f, (u) => 2.6 * Math.sin(u * Math.PI) + 0.4, rgba(BARK[4], 0.45));
+          P.band(trunk, f.map(([x, y]) => [x - 3.2, y]), (u) => 1.6 * Math.sin(u * Math.PI) + 0.2, rgba(BARK[0], 0.18 + lit * 0.3));
+        }
+        y0 -= segLen + 20 + r() * 40;
+      }
+    }
+    for (const [kx, ky, kr] of [[-30, -250, 10], [34, -430, 8], [-14, -640, 11], [24, ty + 210, 9]]) {
+      if (ky < ty + 160) continue;
+      P.detail(ell(kx, ky, kr + 4, kr * 1.5 + 4), rgba(BARK[0], 0.25), { clip: trunk });
+      P.detail(ell(kx, ky + 1, kr, kr * 1.5), rgba(BARK[4], 0.55), { clip: trunk });
+      P.detail(ell(kx + 1, ky + 3, kr * 0.5, kr * 0.8), rgba('#3e2836', 0.6), { clip: trunk });
+    }
+    // the boughs: a lit top edge, bark along them, a collar where each leaves the trunk, a knot, twigs with leaves
+    for (const [i, b] of boughs.entries()) {
+      const p = bp[i];
+      const s = b.root === 'right' ? -1 : 1;
+      const rootX = s > 0 ? b.x0 : b.x1;
+      const tipX = s > 0 ? b.x1 : b.x0;
+      const along = (u, d) => [lerp(rootX, tipX, u), b.y + d * boughThick(u)];
+      P.band(p, [[rootX, b.y + 1.4], [tipX - s * 4, b.y + 1.4]], 2.4, rgba(RIM, 0.85));
+      P.band(p, [[rootX, b.y + 4], [tipX - s * 8, b.y + 3]], 3, rgba(BARK[0], 0.3), { blur: 1 });
+      for (const [d, a] of [[0.32, 0.42], [0.55, 0.38], [0.78, 0.34]]) {
+        const f = [];
+        for (let u = 0.02; u <= 0.94; u += 0.04) {
+          const q = along(u, d);
+          f.push([q[0], q[1] + Math.sin(u * 13 + d * 9 + i) * 1.3]);
+        }
+        P.band(p, f, (u) => 1.8 * Math.sin(u * Math.PI) + 0.3, rgba(BARK[4], a));
+        P.band(p, f.map(([x, y]) => [x, y - 2.6]), (u) => 1 * Math.sin(u * Math.PI) + 0.2, rgba(BARK[0], 0.2));
+      }
+      // the collar: the bark wrinkling where the bough leaves the trunk
+      for (let k = 0; k < 3; k++) {
+        const cx = rootX + s * (8 + k * 7);
+        P.band(p, [[cx - s * 2, b.y + 4], [cx + s * 3, b.y + 24], [cx - s * 1, b.y + 44]], 1.6, rgba(BARK[4], 0.35));
+      }
+      P.band(all, [[rootX - s * 4, b.y + 2], [rootX + s * 10, b.y + 30], [rootX + s * 2, b.y + 62]], 10, rgba(BARK[4], 0.25), { blur: 4 });
+      // a knot partway out
+      const ku = 0.35 + r() * 0.2;
+      const [kx, ky] = along(ku, 0.5);
+      P.detail(ell(kx, ky, 7, 5.5), rgba(BARK[4], 0.55), { clip: p });
+      P.detail(ell(kx - s, ky - 1.5, 3.6, 2.6), rgba(BARK[0], 0.4), { clip: p });
+      // a twig or two drooping from its underside, a spray of leaves on each
+      for (const tu of [0.62 + r() * 0.1, 0.86]) {
+        const [tx, tyy] = along(tu, 1);
+        const C = LEAF[['red', 'orange', 'wine'][(i + Math.round(tu * 3)) % 3]];
+        const ex = tx + s * (10 + r() * 8);
+        const ey = tyy + 16 + r() * 10;
+        P.stroke([[tx, tyy - 2], [tx + s * 5, tyy + 8], [ex, ey]], BARK[3], 2.2);
+        P.stroke([[tx + s * 5, tyy + 8], [tx + s * 1, tyy + 14]], BARK[3], 1.3);
+        spray(P, ex, ey, 9, C, r);
+        spray(P, tx + s * 1, tyy + 16, 5, C, r, 0.8);
+      }
+      // moss and fallen leaves along its top
+      for (let x = rootX + s * (20 + r() * 20); s > 0 ? x < tipX - 20 : x > tipX + 20; x += s * (36 + r() * 46)) {
+        const mw = 10 + r() * 16;
+        const moss = curve([[x - mw, b.y + 1.5], [x - mw * 0.6, b.y - 2.2], [x - mw * 0.1, b.y - 3.2], [x + mw * 0.4, b.y - 2.4], [x + mw, b.y + 1.5], [x, b.y + 4.5]]);
+        P.detail(moss, MOSS[3]);
+        P.detail(curve([[x - mw * 0.8, b.y - 0.6], [x - mw * 0.2, b.y - 3], [x + mw * 0.5, b.y - 2], [x, b.y]]), MOSS[1], { clip: moss });
+        if (r() < 0.7) mapleLeaf(P, x + (r() - 0.5) * 22, b.y - 0.6, 3 + r() * 1.5, r() * TAU, [MAPLE[2], MAPLE[3], '#f4c25a'][Math.floor(r() * 3)]);
+      }
+    }
+    // the root flare: humps of root out of the turf, each lit on top
+    for (const [x, wd] of [[-T.flare + 26, 60], [-w - 30, 46], [w + 30, 50], [T.flare - 30, 56]]) {
+      P.band(trunk, [[x - wd * 0.5, 2], [x, -12], [x + wd * 0.5, 2]], 2.4, rgba(RIM, 0.65));
+      P.band(trunk, [[x - wd * 0.4, 5], [x, -5], [x + wd * 0.4, 5]], 4, rgba(BARK[4], 0.3), { blur: 1 });
+    }
+    // moss on the flare's north side, a fern in its crook
+    P.detail(curve([[T.flare - 70, -2], [T.flare - 40, -12], [T.flare - 10, -2], [T.flare - 40, 4]]), MOSS[2], { clip: trunk });
+    fern(P, -T.flare + 52, 2, 0.9, r);
+    // the vault's hollow: a round recess in the trunk's foot, dark inside with the money glimpsed, its brass frame
+    const vy = -T.vault;
+    const hole = ell(0, vy, T.door, T.door + 4);
+    P.detail(ell(2, vy + 2, T.door + 16, T.door + 20), rgba(BARK[4], 0.35), { clip: trunk, blur: 3 });
+    P.add(ell(0, vy, T.door + 9, T.door + 13), lin(-T.door, vy - T.door, T.door, vy + T.door, [[0, BRASS[1]], [0.5, BRASS[2]], [1, BRASS[3]]]), true, { lw: 1.1, lc: BRASS[4] });
+    P.detail(hole, rad(4, vy + 6, T.door + 6, [[0, '#4a2c34'], [0.75, '#5e3a3e'], [1, '#7a4c48']]));
+    for (let k = 0; k < 16; k++) mapleLeaf(P, (r() - 0.5) * T.door * 1.3, vy + 12 + r() * (T.door - 16), 5 + r() * 3, r() * TAU, rgba([MAPLE[2], MAPLE[3], '#f4c25a'][k % 3], 0.75), hole);
+    P.detail(hole, rad(0, vy - 10, T.door, [[0, rgba('#2a1820', 0.0)], [1, rgba('#2a1820', 0.45)]]));
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * TAU;
+      P.detail(ell(Math.cos(a) * (T.door + 4.5), vy + Math.sin(a) * (T.door + 8.5), 2.2, 2.2), BRASS[0]);
+    }
+  }, { out: BARK[4], lw: 1.3 });
+}
+// The brass of the vault, light to deep.
+export const BRASS = ['#fff4cc', '#f6d47e', '#dcaa4c', '#aa7a3a', '#7a5432'];
+// The vault door (its hinge side's middle at 0,0, the door reaching east across the hollow): round brass, a ring of
+// rivets, the wheel with its spokes and hub, a leaf-shaped keyhole plate, two hinges. It hangs a crack open.
+export function vaultDoorPiece(R) {
+  return piece(`sp:vault:${R}`, [-8, -R - 10, R * 2 + 4, R + 10], (P) => {
+    const cx = R - 2;
+    const door = ell(cx, 0, R - 4, R + 2);
+    P.add(door, lin(0, -R, R * 2, R, [[0, BRASS[0]], [0.35, BRASS[1]], [0.75, BRASS[2]], [1, BRASS[3]]]), true, { lw: 1.2, lc: BRASS[4] });
+    P.detail(ell(cx, 0, R * 0.78, R * 0.84), rgba(BRASS[3], 0.3), { clip: door, stroke: rgba(BRASS[4], 0.5), slw: 1 });
+    P.detail(ell(cx - R * 0.2, -R * 0.25, R * 0.5, R * 0.42), rgba(BRASS[0], 0.4), { clip: door, blur: 2 });
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * TAU;
+      P.detail(ell(cx + Math.cos(a) * (R * 0.9), Math.sin(a) * (R * 0.95), 1.5, 1.5), BRASS[4]);
+      P.detail(ell(cx - 0.5 + Math.cos(a) * (R * 0.9), -0.5 + Math.sin(a) * (R * 0.95), 0.7, 0.7), BRASS[0]);
+    }
+    // the wheel: four spokes, its rim and hub
+    const wr = R * 0.4;
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * TAU + 0.3;
+      P.stroke([[cx, 0], [cx + Math.cos(a) * wr, Math.sin(a) * wr]], BRASS[4], 3);
+      P.stroke([[cx, 0], [cx + Math.cos(a) * wr, Math.sin(a) * wr]], BRASS[1], 1.5);
+    }
+    P.detail(ell(cx, 0, wr, wr), 'rgba(0,0,0,0)', { stroke: BRASS[4], slw: 3 });
+    P.detail(ell(cx, 0, wr, wr), 'rgba(0,0,0,0)', { stroke: BRASS[1], slw: 1.5 });
+    P.add(ell(cx, 0, 4, 4), BRASS[2], true, { lw: 0.9, lc: BRASS[4] });
+    // the keyhole plate, leaf-shaped, under the wheel
+    mapleLeaf(P, cx, R * 0.66, 5.5, 0, BRASS[3]);
+    P.detail(ell(cx, R * 0.64, 1.2, 1.9), '#4a2c34');
+    // the two hinges on its west edge
+    for (const hy of [-R * 0.5, R * 0.5]) P.add(box(-5, hy - 4, 11, 8, 2), lin(-5, 0, 6, 0, [[0, BRASS[2]], [1, BRASS[4]]]), true, { lw: 0.8, lc: BRASS[4] });
+  }, { out: BRASS[4], lw: 1.2 });
+}
+
+// One of the crown's leaf masses (its middle at 0,0, about `rx` by `ry`), in its leaf family `fam` (LEAF): built of
+// leafy clumps (a ring round its edge, a few inside), each a scalloped puff lit along its upper west rim and shaded
+// under, the lower clumps over the upper ones so every clump's lit top shows against the shade of the one behind;
+// maple leaves thick along each lit rim and scattered through, more standing out of the edge, so the mass reads as
+// foliage and never as a blob.
+export function crownPiece(rx, ry, fam, seed) {
+  return piece(`sp:crown3:${rx}:${ry}:${fam}:${seed}`, [-rx - 30, -ry - 30, rx + 30, ry + 30], (P) => {
+    const r = rng(seed * 13 + rx);
+    const C = LEAF[fam];
+    const m = Math.min(rx, ry);
+    const clumps = [];
+    const n = Math.max(5, Math.round((rx + ry) / 40));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + (r() - 0.5) * 0.5;
+      const cr = m * (0.46 + r() * 0.2);
+      clumps.push({ x: Math.cos(a) * (rx - cr * 0.8), y: Math.sin(a) * (ry - cr * 0.8), r: cr });
+    }
+    for (let i = 0; i < Math.max(2, Math.round(n / 2.5)); i++) clumps.push({ x: (r() - 0.5) * rx * 0.7, y: (r() - 0.7) * ry * 0.6, r: m * (0.55 + r() * 0.15) });
+    clumps.sort((p, q) => p.y - q.y);
+    for (const c of clumps) {
+      // a leafy edge: many small soft scallops
+      const k = Math.max(12, Math.round(c.r / 2.6));
+      const pts = [];
+      for (let j = 0; j < k; j++) {
+        const a = (j / k) * TAU;
+        const bump = j % 2 ? 0.9 + r() * 0.04 : 1 + r() * 0.06;
+        pts.push([c.x + Math.cos(a) * c.r * bump, c.y + Math.sin(a) * c.r * bump * 0.86]);
+      }
+      const p = curve(pts);
+      // (higher clumps catch more light; each lit on top, deeper underneath, never darkening into a rim)
+      const lift = Math.max(0, Math.min(1, 0.5 - c.y / (ry * 2)));
+      const hi = mixHex(C[1], C[0], lift * 0.6);
+      const mid = mixHex(C[2], C[1], lift * 0.7);
+      const lo = mixHex(C[3], C[2], lift * 0.5);
+      P.add(p, lin(c.x - c.r * 0.3, c.y - c.r, c.x + c.r * 0.2, c.y + c.r, [[0, hi], [0.45, mid], [1, lo]]), true, { lw: 1.1, lc: C[4] });
+      P.detail(ell(c.x + c.r * 0.2, c.y + c.r * 0.62, c.r * 0.95, c.r * 0.42), rgba(C[4], 0.26), { clip: p, blur: 5 });
+      // the leaves: big and bright along its lit rim, smaller and deeper through its body
+      for (let j = 0; j < Math.round(c.r / 2.4); j++) {
+        const a = -Math.PI * (0.1 + r() * 0.8);
+        const d = c.r * (0.55 + r() * 0.38);
+        mapleLeaf(P, c.x + Math.cos(a) * d, c.y + Math.sin(a) * d * 0.86, 5.5 + r() * 3.5, r() * TAU, rgba(r() < 0.45 ? C[0] : mixHex(C[1], C[0], 0.4), 0.85), p);
+      }
+      for (let j = 0; j < Math.round(c.r / 3); j++) {
+        const a = r() * TAU;
+        const d = c.r * Math.sqrt(r()) * 0.85;
+        const y = c.y + Math.sin(a) * d * 0.86;
+        mapleLeaf(P, c.x + Math.cos(a) * d, y, 5 + r() * 3, r() * TAU, rgba(y > c.y ? C[3] : C[2], 0.8), p);
+      }
+    }
+    // leaves standing out of the mass's edge (its silhouette broken by leaves)
+    for (let j = 0; j < n * 4; j++) {
+      const c = clumps[Math.floor(r() * n)];
+      const a = Math.atan2(c.y, c.x) + (r() - 0.5) * 1.8;
+      const x = c.x + Math.cos(a) * c.r * 0.98;
+      const y = c.y + Math.sin(a) * c.r * 0.84;
+      mapleLeaf(P, x, y, 5.5 + r() * 3, a + Math.PI / 2 + (r() - 0.5) * 0.8, y < 0 ? C[1] : C[3]);
+    }
+  }, { out: LEAF[fam][4], lw: 1.1 });
+}
+
+// A vine hanging off a bough (its top at 0,0 on the bough's top, down `len`): a twining woody stem wrapped round the
+// bough at its top, small leaves along it turning red, a curl at its foot. You climb it.
+export function vinePiece(len) {
+  return piece(`sp:vine:${len}`, [-16, -6, 16, len + 8], (P) => {
+    const r = rng(len);
+    const stem = [];
+    for (let y = 0; y <= len; y += 8) stem.push([Math.sin(y * 0.06) * 3.2, y]);
+    const st = poly(ribbonOf(stem, () => 3.2));
+    P.add(st, lin(-3, 0, 3, 0, [[0, '#a6b878'], [1, '#6a7a4e']]), true, { lw: 0.9, lc: '#5a6444' });
+    const st2 = [];
+    for (let y = 4; y <= len - 6; y += 8) st2.push([-Math.sin(y * 0.06 + 1.2) * 3, y]);
+    P.stroke(st2, rgba('#7a8a58', 0.8), 1.4);
+    // its wrap round the bough's top
+    for (const k of [0, 1]) P.add(curve([[-8, 2 + k * 6], [0, -1 + k * 6], [8, 2 + k * 6], [0, 6 + k * 6]]), '#8a9a62', true, { lw: 0.8, lc: '#5a6444' });
+    for (let y = 14; y < len - 4; y += 11 + r() * 6) {
+      const s = Math.round(y / 13) % 2 ? 1 : -1;
+      const red = y / len;
+      const col = mixHex(MOSS[2], MAPLE[3], Math.min(1, red * 0.9 + r() * 0.2));
+      leaf(P, Math.sin(y * 0.06) * 3, y, 5 + r() * 2, s > 0 ? 0.5 : Math.PI - 0.5, col);
+    }
+    P.stroke([[Math.sin(len * 0.06) * 3, len], [4, len + 4], [7, len + 1], [5, len - 2]], '#6a7a4e', 1.6);
+  }, { out: '#5a6444', lw: 0.9 });
+}
+
+// ---------- the exchange ----------
+// The exchange booth (its counter's foot at 0,0; planted), in two pieces so its teller stands between them: the back
+// (two cedar posts, a curved shingle roof, its black-lacquer signboard: EXCHANGE in gilt, the small print under it)
+// and the front (the counter, its lacquer panel with a gold coin and leaf, a balance on it with a gold coin in one pan
+// and a leaf in the other, perfectly level: a fair trade; the stamp pad, the stack of stamped leaves).
+export const BOOTH = { post: 78, roof: -150, stack: [50, -47], stamp: [16, -47], scale: -46, teller: [2, -24], lamp: [92, -122] };
+export function boothBackPiece() {
+  return piece(`sp:boothback:${F()}`, [-112, -206, 112, 8], (P) => {
+    for (const s of [-1, 1]) P.add(box(s * BOOTH.post - 4, BOOTH.roof, 8, -BOOTH.roof + 6, 2.5), sideLit(s * BOOTH.post - 4, s * BOOTH.post + 4, WOOD), true, { lw: 0.9, lc: WOOD[4] });
+    P.add(box(-BOOTH.post - 4, -112, BOOTH.post * 2 + 8, 6, 2), sideLit(-BOOTH.post, BOOTH.post, WOOD), true, { lw: 0.8, lc: WOOD[4] });
+    // the roof: shingles in rows, its eaves swept up at the ends
+    const roof = curve([[-108, BOOTH.roof - 2], [-96, BOOTH.roof - 10], [-40, BOOTH.roof - 34], [40, BOOTH.roof - 34], [96, BOOTH.roof - 10], [108, BOOTH.roof - 2], [104, BOOTH.roof + 6], [0, BOOTH.roof - 18], [-104, BOOTH.roof + 6]]);
+    P.add(roof, lin(0, BOOTH.roof - 34, 0, BOOTH.roof + 6, [[0, '#9a7c8e'], [1, '#6a5466']]), true, { lw: 1.1, lc: '#4e3c4c' });
+    for (const k of [0, 1, 2]) P.band(roof, [[-104 + k * 6, BOOTH.roof + 2 - k * 9], [0, BOOTH.roof - 22 - k * 6], [104 - k * 6, BOOTH.roof + 2 - k * 9]], 1.2, rgba('#c8b0c0', 0.6));
+    P.band(roof, [[-96, BOOTH.roof - 11], [-40, BOOTH.roof - 33], [40, BOOTH.roof - 33], [96, BOOTH.roof - 11]], 2, rgba(RIM, 0.5));
+    // the signboard on the ridge: black lacquer, a gilt rim, its name in gilt, the small print under it
+    const sb = soft([[-66, -204], [66, -204], [66, -168], [-66, -168]], 4);
+    P.add(sb, lin(0, -204, 0, -168, [[0, LACQ[1]], [1, LACQ[2]]]), true, { lw: 1.1, lc: '#c89450' });
+    P.band(sb, [[-62, -201], [62, -201], [62, -171], [-62, -171], [-62, -201]], 1, rgba('#f4d088', 0.7));
+    for (const s of [-1, 1]) P.add(box(s * 40 - 2.5, -170, 5, 16, 1.5), WOOD[3], true, { lw: 0.7, lc: WOOD[4] });
+    letterWords(P, 0, -191, 'EXCHANGE', 'spBank');
+    letterWords(P, 0, -178, '1 gold = 1 leaf · fair rates!', 'spBankSmall');
+  }, { out: WOOD[4], lw: 1 });
+}
+export function boothFrontPiece() {
+  return piece(`sp:boothfront:${F()}`, [-100, -80, 100, 8], (P) => {
+    const c = soft([[-90, 6], [-90, -38], [90, -38], [90, 6]], 5);
+    P.add(c, sideLit(-90, 90, WOOD, 1, 3), true, { lw: 1.1, lc: WOOD[4] });
+    const panel = soft([[-74, -32], [74, -32], [74, -6], [-74, -6]], 4);
+    P.add(panel, lin(0, -32, 0, -6, [[0, LACQ[1]], [1, LACQ[2]]]), true, { lw: 0.9, lc: '#c89450' });
+    // the emblem: a gold coin and a maple leaf side by side, an equals sign between them
+    P.add(ell(-20, -19, 8, 8), lin(-26, -25, -14, -13, [[0, BRASS[0]], [1, BRASS[2]]]), true, { lw: 0.9, lc: BRASS[4] });
+    P.detail(ell(-20, -19, 4.6, 4.6), 'rgba(0,0,0,0)', { stroke: rgba(BRASS[4], 0.6), slw: 1 });
+    for (const y of [-21.5, -16.5]) P.stroke([[-5, y], [5, y]], '#f4d088', 1.6);
+    mapleLeaf(P, 20, -18, 8.5, 0, '#f4d088');
+    P.band(c, [[-86, 2], [86, 2]], 2.6, rgba(WOOD[4], 0.25));
+    // the counter top
+    const top = soft([[-98, -38], [-96, -47], [96, -47], [98, -38]], 3);
+    P.add(top, lin(0, -47, 0, -38, [[0, WOOD[0]], [1, WOOD[2]]]), true, { lw: 1, lc: WOOD[4] });
+    P.band(top, [[-94, -45.5], [94, -45.5]], 1.4, rgba(RIM, 0.8));
+    // the balance: a post, a level beam, two pans: a gold coin in one, a leaf in the other
+    const bx = BOOTH.scale;
+    P.add(box(bx - 2, -72, 4, 26, 1.5), sideLit(bx - 2, bx + 2, BRASS), true, { lw: 0.8, lc: BRASS[4] });
+    P.add(box(bx - 10, -50, 20, 4, 1.5), BRASS[2], true, { lw: 0.8, lc: BRASS[4] });
+    P.stroke([[bx - 26, -72], [bx + 26, -72]], BRASS[4], 3);
+    P.stroke([[bx - 26, -72], [bx + 26, -72]], BRASS[1], 1.6);
     for (const s of [-1, 1]) {
-      let cy = -2;
-      while (cy < end) {
-        const ch = 12 + r() * 8;
-        const x0 = s * hw(cy);
-        const p = soft([[x0, cy], [x0 + s * 7, cy + 0.5], [x0 + s * 7.5, cy + ch], [x0, cy + ch]], 2.5);
-        P.add(p, lin(x0, 0, x0 + s * 7, 0, s < 0 ? [[0, STONE[1]], [1, STONE[0]]] : [[0, STONE[2]], [1, STONE[3]]]), true, { lw: 0.8, lc: STONE[4] });
-        if (r() < 0.35) P.detail(curve([[x0, cy + 1], [x0 + s * 4, cy - 1], [x0 + s * 7, cy + 1.5], [x0 + s * 3, cy + 4]]), MOSS[2], { clip: p });
-        cy += ch;
-      }
+      P.stroke([[bx + s * 24, -72], [bx + s * 30, -60]], rgba(BRASS[4], 0.8), 0.8);
+      P.stroke([[bx + s * 24, -72], [bx + s * 18, -60]], rgba(BRASS[4], 0.8), 0.8);
+      P.add(curve([[bx + s * 24 - 9, -60], [bx + s * 24 + 9, -60], [bx + s * 24 + 6, -55], [bx + s * 24 - 6, -55]]), BRASS[2], true, { lw: 0.8, lc: BRASS[4] });
     }
-    // squat stone posts at the top and the foot, each with a little moss cap
-    for (const [py, ph] of [[2, 20], [len + 2, 16]]) {
-      for (const s of [-1, 1]) {
-        const x = s * (hw(py) + 9);
-        const p = soft([[x - 5.5, py], [x - 4.5, py - ph], [x + 4.5, py - ph], [x + 5.5, py]], 2.5);
-        P.add(p, lin(x - 5, 0, x + 5, 0, [[0, STONE[0]], [0.5, STONE[1]], [1, STONE[3]]]), true, { lw: 0.9, lc: STONE[4] });
-        P.add(soft([[x - 6.5, py - ph + 1], [x - 5.5, py - ph - 4], [x + 5.5, py - ph - 4], [x + 6.5, py - ph + 1]], 2), lin(0, py - ph - 4, 0, py - ph + 1, [[0, STONE[0]], [1, STONE[2]]]), true, { lw: 0.8, lc: STONE[4] });
-        P.detail(curve([[x - 5, py - ph - 3], [x, py - ph - 6], [x + 4, py - ph - 3], [x - 1, py - ph - 1]]), MOSS[2]);
-      }
+    P.add(ell(bx - 24, -63, 5, 2.6), BRASS[1], true, { lw: 0.7, lc: BRASS[4] });
+    mapleLeaf(P, bx + 24, -63, 5, 0.3, MAPLE[2]);
+    // the stamp pad
+    P.add(box(BOOTH.stamp[0] - 9, -52, 18, 5, 1.5), '#8c3644', true, { lw: 0.7, lc: '#5a2a34' });
+  }, { out: WOOD[4], lw: 1.1 });
+}
+// The teller's stamp (its foot at 0,0): a lacquered handle on a little block.
+export function stampPiece() {
+  return piece('sp:stamp', [-6, -18, 6, 1], (P) => {
+    P.add(box(-5, -5, 10, 5, 1.2), '#c8463c', true, { lw: 0.7, lc: VERM[4] });
+    P.add(curve([[-2.4, -5], [-2.2, -13], [-3.6, -17], [3.6, -17], [2.2, -13], [2.4, -5]]), sideLit(-3, 3, LACQ, 0, 2), true, { lw: 0.7, lc: LACQ[2] });
+  }, { out: LACQ[2], lw: 0.7 });
+}
+// One sealed leaf for the stack (lying flat, its middle at 0,0, seen from the side so squashed): a maple leaf in one
+// of the bank's tones, its veins, a little red seal on it.
+export function stampedLeafPiece(k) {
+  const v = ((k % 6) + 6) % 6;
+  return piece(`sp:sleaf2:${v}`, [-12, -7, 12, 7], (P) => {
+    const col = [MAPLE[2], '#f4b04e', MAPLE[3], '#f6c45a', MAPLE[2], LEAF.red[2]][v];
+    const p = curve(leafPts(0, 0, 9.5, v * 1.05 + 0.4, 0.42));
+    P.add(p, lin(0, -4, 0, 4, [[0, mixHex(col, '#fff4d8', 0.25)], [1, col]]), true, { lw: 0.7, lc: MAPLE[4] });
+    P.stroke([[-6, 0.6], [6, -0.6]], rgba(MAPLE[4], 0.4), 0.6);
+    P.detail(ell(1.5, -0.4, 2.6, 1.3), '#c8463c');
+  }, { out: MAPLE[4], lw: 0.7 });
+}
+
+// ---------- the reserves ----------
+// The bank's reserves (its middle at 0,0; planted): a wide, low woven tray heaped with leaves, layered from the rim up
+// in every autumn colour (never a blob: each leaf its own shape), a velvet-rope post either side as a proper bank would
+// have, and a clerk's tag on a stick: RESERVES. (The Nekomata asleep on top is a live puppet.)
+export const HEAP = { top: -44, half: 46 };
+export function reservesPiece() {
+  return piece(`sp:reserves:${F()}`, [-64, -80, 78, 8], (P) => {
+    const r = rng(303);
+    const mound = curve([[-46, -8], [-40, -26], [-24, -40], [0, -46], [24, -40], [40, -26], [46, -8], [0, -4]]);
+    P.add(mound, lin(0, -46, 0, -6, [[0, MAPLE[2]], [1, MAPLE[3]]]), true, { lw: 1, lc: MAPLE[4] });
+    for (let row = 0; row < 6; row++) {
+      const y = -10 - row * 6.4;
+      const half = 44 - row * row * 1.1 - row * 2;
+      for (let x = -half; x <= half; x += 7 + r() * 3) mapleLeaf(P, x + (r() - 0.5) * 3, y + (r() - 0.5) * 3, 4.6 + r() * 1.8, r() * TAU, [MAPLE[1], MAPLE[2], MAPLE[3], '#f4c25a', LEAF.wine[2]][Math.floor(r() * 5)]);
     }
-  }, { out: STONE[4], lw: 1 });
+    P.detail(ell(-14, -30, 18, 9), rgba('#fff4d8', 0.25), { clip: mound, blur: 3 });
+    // the woven tray
+    const tray = soft([[-56, 6], [-54, -12], [54, -12], [56, 6]], 5);
+    P.add(tray, sideLit(-56, 56, STRAW, 1, 3), true, { lw: 1, lc: STRAW[4] });
+    for (let x = -52; x < 54; x += 7) P.band(tray, [[x, -12], [x + 3, 6]], 1, rgba(STRAW[4], 0.35));
+    P.band(tray, [[-54, -10], [54, -10]], 2, rgba(STRAW[0], 0.7));
+    // its tag
+    P.add(box(48, -60, 3, 66, 1), sideLit(48, 51, WOOD), true, { lw: 0.7, lc: WOOD[4] });
+    const tag = soft([[30, -76], [70, -76], [70, -60], [30, -60]], 2.5);
+    P.add(tag, lin(0, -76, 0, -60, [[0, PAPER[0]], [1, PAPER[2]]]), true, { lw: 0.8, lc: PAPER[3] });
+    letterWords(P, 50, -68, 'RESERVES', 'spClerk');
+  }, { out: MAPLE[4], lw: 1 });
 }
 
 // ---------- the gate tunnels ----------
@@ -477,7 +747,7 @@ export function stairPiece(len) {
 // edge, its far post up and to the east at the path's back): two vermilion posts with black-lacquered feet, the tie
 // beam and the great top beam slanting between them, its ends swept up. `seed` gives each its own age and tone.
 export function tunnelGatePiece(seed) {
-  const H = TUNNEL.h;
+  const H = GATE.h;
   const k = seed % 6;
   return piece(`sp:tgate:${k}`, [-16, -H - 12, 30, 8], (P) => {
     // some new and bright, some old and sun-faded
@@ -511,15 +781,6 @@ export function tunnelGatePiece(seed) {
   }, { out: VERM[4], lw: 0.8 });
 }
 // The tunnel's inside (x 0 .. len on its row, y 0 its path line): a soft shade behind the gates, deeper in its middle,
-// and the path inside a shade darker, so it reads as a passage you walk into.
-export function tunnelShadePiece(len) {
-  const H = TUNNEL.h;
-  return piece(`sp:tshade:${len}`, [-30, -H - 20, len + 40, 4], (P) => {
-    const p = soft([[-4, 2], [-2, -H + 6], [len + 14, -H - 2], [len + 16, 2]], 14);
-    P.detail(p, lin(0, 0, len, 0, [[0, rgba(DINK, 0.1)], [0.15, rgba(DINK, 0.26)], [0.85, rgba(DINK, 0.26)], [1, rgba(DINK, 0.1)]]), { blur: 6 });
-    P.detail(p, lin(0, -H, 0, 0, [[0, rgba(VERM[3], 0.12)], [1, rgba(VERM[3], 0)]]), { blur: 6 });
-  }, { out: INK, lw: 1 });
-}
 
 // ---------- the great gate ----------
 // The great gate at the hill's foot (its foot at 0,0; planted): two great vermilion posts on stone bases with black-
@@ -629,191 +890,6 @@ function ribbonOf(pts, w) {
     R.push([x - nx * t, y - ny * t]);
   }
   return [...L, ...R.reverse()];
-}
-
-// ---------- the pilgrim's camps ----------
-// A little wooden stake with his day chalked on it (its foot at 0,0; planted).
-function dayStake(P, x, text) {
-  P.add(box(x - 2, -30, 4, 36, 1.5), sideLit(x - 2, x + 2, WOOD), true, { lw: 0.8, lc: WOOD[4] });
-  const b = soft([[x - 17, -44], [x + 17, -45], [x + 16, -29], [x - 16, -28]], 3);
-  P.add(b, lin(0, -45, 0, -28, [[0, WOOD[1]], [1, WOOD[2]]]), true, { lw: 0.9, lc: WOOD[4] });
-  letterWords(P, x, -36.5, text, 'spTag');
-}
-// Day 1 (its middle at 0,0 on his row; planted): a neatly rolled bedroll tied with two straps, its pillow on top, his
-// shoes side by side, his teacup on a saucer (its steam drawn each frame), the stake.
-export const CAMP1 = { cup: [30, -9] };
-export function camp1Piece() {
-  return piece(`sp:camp1:${F()}`, [-74, -50, 74, 8], (P) => {
-    const roll = curve([[-52, 6], [-56, -6], [-50, -19], [6, -20], [14, -8], [8, 6]]);
-    P.add(roll, lin(0, -20, 0, 6, [[0, '#cfe0f4'], [0.5, '#9ab8de'], [1, '#6e8cbc']]), true, { lw: 1, lc: '#5a6a9a' });
-    for (const x of [-38, -22, -6]) P.band(roll, [[x, -20], [x, 6]], 3, rgba('#fffaf0', 0.65));
-    // its spiral end
-    const end = curve([[0, -18], [12, -16], [14, -6], [10, 4], [1, 5], [-3, -6]]);
-    P.add(end, lin(0, -18, 0, 5, [[0, '#e8f0fc'], [1, '#b0c4e4']]), true, { lw: 1, lc: '#5a6a9a' });
-    P.stroke([[6, -12], [9, -8], [7, -3], [3, -6], [5, -9]], rgba('#5a6a9a', 0.7), 1);
-    for (const x of [-42, -12]) P.add(box(x - 2.5, -21, 5, 28, 2), '#a8744e', true, { lw: 0.8, lc: WOOD[4] });
-    const pillow = soft([[-46, -20], [-44, -30], [-14, -31], [-12, -20]], 7);
-    P.add(pillow, lin(0, -31, 0, -20, [[0, PAPER[0]], [1, PAPER[2]]]), true, { lw: 0.9, lc: PAPER[3] });
-    P.stroke([[-29, -30], [-29, -21]], rgba(PAPER[3], 0.6), 0.9);
-    // his shoes, side by side, toes out
-    for (const [x, c] of [[-64, '#8a6a58'], [-60, '#a07a64']]) P.add(soft([[x - 6, 6], [x - 7, -4], [x + 3, -5], [x + 9, 0], [x + 9, 6]], 3), c, true, { lw: 0.8, lc: WOOD[4] });
-    // the teacup on its saucer
-    P.add(soft([[18, 6], [20, 2], [42, 2], [44, 6]], 2), PAPER[1], true, { lw: 0.8, lc: PAPER[3] });
-    const cup = curve([[23, 3], [22, -8], [38, -8], [37, 3]]);
-    P.add(cup, lin(22, 0, 38, 0, [[0, '#ffffff'], [1, '#e4d4e4']]), true, { lw: 0.8, lc: PAPER[3] });
-    P.band(cup, [[22, -4], [38, -4]], 2, rgba(VERM[2], 0.8));
-    P.stroke([[38, -6], [42, -5], [42, -1], [37, 0]], PAPER[3], 1.1);
-    dayStake(P, 60, 'DAY 1');
-  }, { out: INK, lw: 1 });
-}
-// Day 3 (its middle at 0,0; planted): a ring of stones with logs in it (the fire itself drawn each frame), a tripod of
-// sticks with a pot hung over it, a log stool, a stack of firewood, two bamboo poles with a line between them (his
-// socks and a towel hang on it, each frame), the stake.
-export const CAMP3 = { fire: 40, poles: [-78, 2], line: -84 };
-export function camp3Piece() {
-  return piece(`sp:camp3:${F()}`, [-92, -100, 92, 8], (P) => {
-    const fx = CAMP3.fire;
-    // the poles and the line
-    for (const x of CAMP3.poles) {
-      const p = box(x - 2.5, CAMP3.line - 6, 5, -CAMP3.line + 12, 2.5);
-      P.add(p, sideLit(x - 2.5, x + 2.5, ['#f4f8d8', '#d8e4a4', '#a8c078', '#7a9458', '#5a7048']), true, { lw: 0.8, lc: '#5a7048' });
-      for (let y = CAMP3.line + 10; y < 0; y += 22) P.band(p, [[x - 3, y], [x + 3, y]], 1.2, rgba('#5a7048', 0.6));
-    }
-    const [a, b] = CAMP3.poles;
-    const line = [];
-    for (let u = 0; u <= 1.0001; u += 0.1) line.push([lerp(a, b, u), CAMP3.line + Math.sin(u * Math.PI) * 7]);
-    P.stroke(line, '#8a7a7a', 1.1);
-    // the tripod and the pot
-    for (const dx of [-16, 16, 4]) P.stroke([[fx + dx, 6], [fx + dx * 0.15, -50]], dx === 4 ? WOOD[4] : WOOD[3], 2.4);
-    P.stroke([[fx, -48], [fx, -34]], '#6a6070', 1);
-    const pot = curve([[fx - 11, -32], [fx + 11, -32], [fx + 12, -22], [fx + 7, -15], [fx - 7, -15], [fx - 12, -22]]);
-    P.add(pot, lin(fx - 12, 0, fx + 12, 0, [[0, '#9a90a8'], [0.4, '#6e6484'], [1, '#4c4462']]), true, { lw: 1, lc: DINK });
-    P.band(pot, [[fx - 10, -30], [fx + 10, -30]], 2, rgba('#d8d0e8', 0.7));
-    P.stroke([[fx - 11, -32], [fx, -38], [fx + 11, -32]], '#6a6070', 1);
-    // the fire ring: stones round the logs (its front low, so the flames show over it)
-    for (const [dx, w] of [[-20, 12], [-8, 13], [5, 12], [17, 11]]) {
-      const p = soft([[fx + dx - w / 2, 6], [fx + dx - w / 2 + 1, -4], [fx + dx + w / 2 - 1, -5], [fx + dx + w / 2, 6]], 4);
-      P.add(p, lin(0, -5, 0, 6, [[0, STONE[1]], [1, STONE[3]]]), true, { lw: 0.9, lc: STONE[4] });
-      P.band(p, [[fx + dx - w / 2 + 2, -3], [fx + dx + w / 2 - 2, -3.5]], 1.4, rgba(RIM, 0.6));
-    }
-    for (const [x0, x1, y] of [[-16, 14, -6], [-10, 18, -9]]) P.add(box(fx + x0, y - 3, x1 - x0, 6, 3), lin(0, y - 3, 0, y + 3, [[0, WOOD[2]], [1, WOOD[4]]]), true, { lw: 0.8, lc: WOOD[4] });
-    // the log stool and the woodpile
-    const stool = box(-40, -16, 22, 22, 4);
-    P.add(stool, sideLit(-40, -18, WOOD), true, { lw: 0.9, lc: WOOD[4] });
-    P.add(curve([[-40, -16], [-29, -20], [-18, -16], [-29, -12]]), lin(0, -20, 0, -12, [[0, WOOD[0]], [1, WOOD[1]]]), true, { lw: 0.8, lc: WOOD[4] });
-    for (const [x, y] of [[-70, -6], [-58, -6], [-64, -16]]) {
-      P.add(curve([[x - 6, y], [x, y - 6], [x + 6, y], [x, y + 6]]), lin(x - 6, 0, x + 6, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 0.8, lc: WOOD[4] });
-      P.stroke([[x - 2, y - 1], [x + 1, y - 2.5], [x + 2.5, y + 0.5], [x - 0.5, y + 2]], rgba(WOOD[4], 0.6), 0.8);
-    }
-    dayStake(P, 76, 'DAY 3');
-  }, { out: INK, lw: 1 });
-}
-// A sock (its peg at 0,0 on the line): striped, its toe kicked out; `c` its colour.
-export function sockPiece(c, k) {
-  return piece(`sp:sock:${c}:${k}`, [-8, -4, 16, 30], (P) => {
-    const s = curve([[-4, 0], [4, 0], [4, 16], [11, 20], [12, 26], [4, 26], [-4, 18]]);
-    P.add(s, lin(-4, 0, 12, 0, [[0, mixHex(c, '#ffffff', 0.4)], [1, c]]), true, { lw: 0.8, lc: mixHex(c, DINK, 0.5) });
-    for (const y of [4, 9]) P.band(s, [[-5, y], [5, y]], 2, rgba('#fffaf0', 0.75));
-    if (k) P.detail(curve([[6, 22], [9, 21], [10, 24], [7, 25]]), rgba(mixHex(c, DINK, 0.4), 0.9));
-    P.add(box(-1.5, -3, 3, 6, 1), WOOD[1], true, { lw: 0.6, lc: WOOD[4] });
-  }, { out: DINK, lw: 0.8 });
-}
-// His towel on the line (its pegs' middle at 0,0).
-export function towelPiece() {
-  return piece('sp:towel', [-14, -4, 14, 32], (P) => {
-    const t = soft([[-11, 0], [11, 0], [12, 28], [-10, 27]], 2);
-    P.add(t, lin(-11, 0, 11, 0, [[0, '#fff4f0'], [1, '#f4c8c8']]), true, { lw: 0.8, lc: '#c08890' });
-    for (const y of [20, 23]) P.band(t, [[-12, y], [13, y]], 1.4, rgba(VERM[2], 0.7));
-    for (const x of [-7, 7]) P.add(box(x - 1.5, -3, 3, 6, 1), WOOD[1], true, { lw: 0.6, lc: WOOD[4] });
-  }, { out: '#c08890', lw: 0.8 });
-}
-// Day 7 (its middle at 0,0; planted): a little thatched hut (its round window glowing at dusk, drawn each frame; its
-// door with a doormat; a stovepipe whose smoke curls each frame), his pumpkin patch west of it, a scarecrow east of
-// it (its sleeves flap each frame), the stake.
-export const HUT = { x: 20, w: 120, wall: 64, roof: 120, window: [-30, -50], pipe: [62, -104], scare: 104, door: 46 };
-export function hutPiece() {
-  const { x, w, wall, roof } = HUT;
-  return piece(`sp:hut:${F()}`, [-140, -roof - 30, 140, 8], (P) => {
-    const r = rng(77);
-    const x0 = x - w / 2;
-    const x1 = x + w / 2;
-    // the stovepipe behind the roof
-    const [px] = HUT.pipe;
-    P.add(box(px - 5, -roof - 6, 10, 60, 2), lin(px - 5, 0, px + 5, 0, [[0, '#a8a0b8'], [1, '#6e6484']]), true, { lw: 0.9, lc: DINK });
-    P.add(box(px - 7, -roof - 10, 14, 6, 2), '#8a8098', true, { lw: 0.9, lc: DINK });
-    // the walls: plaster over a wooden frame, a stone footing
-    const walls = rectP(x0 + 6, -wall, w - 12, wall + 6);
-    P.add(walls, lin(x0, 0, x1, 0, [[0, '#fff6ec'], [0.6, '#f0dcd0'], [1, '#d8bcb8']]), true, { lw: 1, lc: WOOD[4] });
-    for (const fx of [x0 + 6, x - 4, x1 - 6]) P.add(box(fx - 3, -wall, 6, wall + 6, 1), sideLit(fx - 3, fx + 3, WOOD), true, { lw: 0.8, lc: WOOD[4] });
-    P.add(box(x0 + 4, -wall - 4, w - 8, 7, 2), vgrad(-wall - 4, -wall + 3, WOOD), true, { lw: 0.8, lc: WOOD[4] });
-    P.detail(rectP(x0 + 6, -14, w - 12, 20), lin(0, -14, 0, 6, [[0, STONE[1]], [1, STONE[3]]]), { clip: walls });
-    for (let sx = x0 + 10; sx < x1 - 10; sx += 18 + r() * 8) P.band(walls, [[sx, -14], [sx + 1, 6]], 1, rgba(STONE[4], 0.5));
-    // the round window (glass drawn dark here; its glow comes at dusk)
-    const [wx, wy] = HUT.window;
-    P.add(ell(wx, wy, 13, 13), '#7a6a8a', true, { lw: 1.4, lc: WOOD[4] });
-    P.stroke([[wx - 13, wy], [wx + 13, wy]], WOOD[3], 1.6);
-    P.stroke([[wx, wy - 13], [wx, wy + 13]], WOOD[3], 1.6);
-    // the door, a little lamp-less porch beam, the doormat
-    const dx = HUT.door;
-    const door = soft([[dx - 13, 6], [dx - 13, -46], [dx + 13, -46], [dx + 13, 6]], 3);
-    P.add(door, sideLit(dx - 13, dx + 13, WOOD, 2, 4), true, { lw: 1, lc: WOOD[4] });
-    for (const y of [-34, -18]) P.band(door, [[dx - 12, y], [dx + 12, y]], 1.2, rgba(WOOD[4], 0.5));
-    P.add(ell(dx + 8, -20, 2, 2), '#f4d088', true, { lw: 0.6, lc: WOOD[4] });
-    const mat = soft([[dx - 18, 7], [dx - 16, 1], [dx + 16, 1], [dx + 18, 7]], 2);
-    P.add(mat, lin(0, 1, 0, 7, [[0, '#f8c070'], [1, '#c88a48']]), true, { lw: 0.8, lc: WOOD[4] });
-    // the thatch: a deep rounded roof, its eaves trimmed straight, its ridge bound
-    const thatch = curve([[x0 - 14, -wall + 4], [x0 - 6, -wall - 30], [x - 30, -roof + 4], [x, -roof - 2], [x + 30, -roof + 4], [x1 + 6, -wall - 30], [x1 + 14, -wall + 4], [x, -wall - 2]]);
-    P.add(thatch, lin(x0, -roof, x1, -wall, [[0, STRAW[0]], [0.4, STRAW[1]], [1, STRAW[3]]]), true, { lw: 1.1, lc: STRAW[4] });
-    for (let k = 0; k < 14; k++) {
-      const u = (k + 0.5) / 14;
-      const bx = lerp(x0 - 10, x1 + 10, u);
-      P.band(thatch, [[x + (bx - x) * 0.3, -roof + 6], [bx, -wall + 2]], 1.4, rgba(STRAW[4], 0.35));
-    }
-    P.band(thatch, [[x0 - 12, -wall], [x1 + 12, -wall]], 5, rgba(STRAW[4], 0.4));
-    P.band(thatch, [[x - 26, -roof + 8], [x + 26, -roof + 8]], 5, rgba('#8a6a4a', 0.6));
-    P.band(thatch, [[x0 - 4, -wall - 30], [x - 30, -roof + 6]], 3, rgba(RIM, 0.6));
-    P.detail(curve([[x + 10, -roof + 18], [x + 36, -roof + 14], [x + 44, -roof + 26], [x + 22, -roof + 30]]), rgba(MOSS[2], 0.7), { clip: thatch });
-    // the pumpkin patch: vines and leaves, three pumpkins, one big
-    for (const [cx, s] of [[-118, 0.8], [-96, 1.2], [-70, 0.9]]) {
-      for (const sd of [-1, 1]) leaf(P, cx + sd * 12 * s, -4, 7 * s, sd < 0 ? Math.PI + 0.5 : -0.5, MOSS[3]);
-      const pk = curve([[cx - 12 * s, 5], [cx - 13 * s, -8 * s], [cx - 4 * s, -15 * s], [cx + 4 * s, -15 * s], [cx + 13 * s, -8 * s], [cx + 12 * s, 5]]);
-      P.add(pk, lin(cx - 13 * s, 0, cx + 13 * s, 0, [[0, '#ffc070'], [0.5, '#f8963e'], [1, '#d06a34']]), true, { lw: 1, lc: '#a8502e' });
-      for (const sx of [-5, 0, 5]) P.band(pk, [[cx + sx * s, -14 * s], [cx + sx * 1.2 * s, 4]], 1.2, rgba('#a8502e', 0.45));
-      P.add(box(cx - 1.5, -19 * s, 3, 6 * s, 1), MOSS[4], true, { lw: 0.7, lc: MOSS[4] });
-    }
-    P.stroke([[-130, 4], [-118, -2], [-104, 2], [-90, -3], [-76, 1], [-62, -2]], MOSS[4], 1.3);
-    // the scarecrow's post and its pole arms (its coat and sleeves flap each frame)
-    const sx = HUT.scare;
-    P.add(box(sx - 2.5, -86, 5, 92, 2), sideLit(sx - 2.5, sx + 2.5, WOOD), true, { lw: 0.8, lc: WOOD[4] });
-    P.add(box(sx - 26, -68, 52, 4, 2), vgrad(-68, -64, WOOD), true, { lw: 0.8, lc: WOOD[4] });
-    dayStake(P, -42, 'DAY 7');
-  }, { out: INK, lw: 1 });
-}
-// The scarecrow's body (its post's top at 0,0): a sack head with a straw hat of his own, a patched coat; `flap` which
-// of two frames its sleeves are in.
-export function scarecrowPiece() {
-  return piece('sp:scarecrow', [-30, -24, 30, 46], (P) => {
-    const coat = curve([[-12, 10], [12, 10], [16, 40], [5, 44], [-5, 44], [-16, 40]]);
-    P.add(coat, lin(-16, 0, 16, 0, [[0, '#a8c4e4'], [1, '#6e88b8']]), true, { lw: 0.9, lc: '#4e6090' });
-    P.detail(box(-8, 24, 9, 9, 1), '#f4c890', { clip: coat });
-    P.stroke([[-8, 24], [1, 33]], rgba('#a8844e', 0.8), 0.8, { clip: coat });
-    const head = curve([[-9, 10], [-10, -2], [-4, -10], [4, -10], [10, -2], [9, 10]]);
-    P.add(head, lin(0, -10, 0, 10, [[0, '#f8e8c8'], [1, '#d8bc90']]), true, { lw: 0.9, lc: STRAW[4] });
-    P.stroke([[-4, 2], [-1, 3.5], [2, 2], [5, 3.5]], rgba('#7a6040', 0.8), 1);
-    for (const ex of [-4, 4]) P.stroke([[ex - 1.5, -3], [ex + 1.5, -3]], rgba('#7a6040', 0.9), 1.4);
-    const brim = curve([[-18, -8], [0, -12], [18, -8], [0, -4]]);
-    P.add(brim, vgrad(-12, -4, STRAW), true, { lw: 0.9, lc: STRAW[4] });
-    P.add(curve([[-8, -9], [-6, -18], [6, -18], [8, -9]]), vgrad(-18, -9, STRAW, 0, 2), true, { lw: 0.9, lc: STRAW[4] });
-  }, { out: STRAW[4], lw: 0.9 });
-}
-// One of its sleeves (its shoulder at 0,0, hanging off the pole arm, `s` the side): a floppy cuff with straw poking
-// out.
-export function sleevePiece(s) {
-  return piece(`sp:sleeve:${s}`, [-24, -6, 24, 20], (P) => {
-    const sl = curve([[0, -4], [s * 18, -3], [s * 22, 6], [s * 16, 12], [0, 8]]);
-    P.add(sl, lin(0, -4, 0, 12, [[0, '#a8c4e4'], [1, '#6e88b8']]), true, { lw: 0.9, lc: '#4e6090' });
-    for (const k of [0, 1, 2]) P.stroke([[s * (18 + k), 4 + k * 2], [s * (24 + k * 2), 6 + k * 3]], STRAW[2], 1.2);
-  }, { out: '#4e6090', lw: 0.9 });
 }
 
 // ---------- the Fox Shrine ----------
@@ -1069,33 +1145,6 @@ export function mapleCrownPiece(s, seed) {
       mapleLeaf(P, Math.cos(a) * R * 1.3, R * 0.2 + Math.sin(a) * R * 0.85, 4 + r() * 2, r() * TAU, r() < 0.5 ? MAPLE[2] : MAPLE[3]);
     }
   }, { out: MAPLE[4], lw: 1.1 });
-}
-
-// ---------- the chalk arrow ----------
-// His chalk on the bank (its foot at 0,0 on his row): THIS WAY, its arrow running east, curling up and right round
-// back to its own tail.
-export function chalkPiece() {
-  return piece(`sp:chalk:${F()}`, [-90, -150, 120, 0], (P) => {
-    // the line: east along the bank, up and right round a big loop, and back down to point at its own tail
-    const pts = [];
-    for (let x = -74; x <= 26; x += 10) pts.push([x, -72 - Math.sin((x + 74) * 0.05) * 1.5]);
-    const [cx, cy, rr] = [40, -104, 32];
-    for (let a = 100; a >= -200; a -= 12) {
-      const u = (a * Math.PI) / 180;
-      pts.push([cx + Math.cos(u) * rr * (1 + (100 - a) * 0.0006), cy + Math.sin(u) * rr]);
-    }
-    const end = pts[pts.length - 1];
-    for (let k = 1; k <= 5; k++) pts.push([lerp(end[0], -58, k / 5), lerp(end[1], -80, k / 5) - Math.sin((k / 5) * Math.PI) * 6]);
-    // chalk: a soft wide stroke, a finer brighter one over it a hair off, so it reads hand-drawn
-    P.stroke(pts, rgba('#fffaf4', 0.4), 4.4);
-    P.stroke(pts.map(([x, y], i) => [x + Math.sin(i * 1.7) * 0.6, y + 0.4]), rgba('#fffaf4', 0.85), 2.2);
-    // the arrowhead, pointing back at the tail it started from
-    const [hx, hy] = pts[pts.length - 1];
-    const [px, py] = pts[pts.length - 2];
-    const d = Math.atan2(hy - py, hx - px);
-    for (const sd of [-1, 1]) P.stroke([[hx, hy], [hx - Math.cos(d + sd * 0.6) * 11, hy - Math.sin(d + sd * 0.6) * 11]], rgba('#fffaf4', 0.85), 2.4);
-    letterWords(P, -26, -58, 'THIS WAY', 'spChalk');
-  }, { out: INK, lw: 1 });
 }
 
 // ---------- the doors ----------

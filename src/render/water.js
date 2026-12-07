@@ -69,6 +69,8 @@ export function drawWaterBack(ctx, map, cam, width, time) {
   for (const w of map.water ?? []) {
     const [x0, x1] = span(w, cam, width);
     if (x1 <= x0) continue;
+    // (the Tea Terraces' iced pond paints itself: render/teaterraces/)
+    if (w.kind === 'iced') continue;
     if (w.kind === 'ice') {
       drawIce(ctx, w, cam, time, x0, x1);
       continue;
@@ -291,7 +293,7 @@ function bankLife(ctx, map, w, C, cam, time) {
 export function drawWaterFront(ctx, map, cam, width, time, waders = []) {
   for (const w of map.water ?? []) {
     const [x0, x1] = span(w, cam, width);
-    if (x1 <= x0 || w.kind === 'ice') continue;
+    if (x1 <= x0 || w.kind === 'ice' || w.kind === 'iced') continue;
     const C = pal(w);
     const k = calm(w);
     ctx.save();

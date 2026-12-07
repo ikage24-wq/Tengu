@@ -92,3 +92,34 @@ tools/zz-shrine-concepts2.html (`?save=1` writes tv/studio/concept/fox-shrine-pa
   never gets 1000 (his board: 1000, 997, 1003, 1000?, 1012!?). A rolling hill of gold pampas; foxes carrying a gate
   off live; a dip where they dump the extra gates (their top beams are the ledges over it); one real tunnel; a gate
   stuck on the shrine's roof.
+
+## Round three (2026-12-07)
+
+The player deleted round two ("delete this and suggest new ones") and asked for a concept sheet like the Windy Canyon
+one: three wide pictures, everyone at true size (tools/zz-shrine-concepts3.html, `?save=1` writes
+tv/studio/concept/fox-shrine-path-concepts-3.png). Each draft a different shape:
+
+- **A: Leaf Money.** To the foxes, leaves ARE money, so your gold for their leaves is a fair trade (the purses full of
+  leaves). The Great Maple is their bank: its boughs your ledges, a vault door in its trunk, an exchange booth
+  (1 gold = 1 leaf), the reserves (a leaf heap with a Nekomata asleep on it), the money falling off the tree.
+- **B: Hush.** The foxes keep the Empress asleep: two hills and a sagging rope bridge, every bell in a sock, lanterns
+  in nightcaps, the temple bell tucked in a quilt.
+- **C: The Hill Is a Fox.** The hill is an enormous old fox dozing in the dusk: up her tail, along her back, the shrine
+  on her head like a hat, down her nose and paws to the fair.
+
+### The pick: A, Leaf Money (the player, 2026-12-07)
+
+How it's built (fitting the world's facts):
+- **No gusts:** the island has had no wind since festival night (Windy Canyon), so the money simply keeps falling off
+  the tree (autumn). After the finale the wind is back: the leaves blow away east and the bank's Kitsune Miko chase them.
+- **The bank's staff are the hill's own:** the Kitsune Miko (the foxes; they cheat at every stall) run it: one behind
+  the exchange counter stamping leaves, others under the tree catching the falling money; a Nekomata asleep on the
+  reserves. Live puppets on their own rigs, as the canyon's Kids are.
+- **Shape, west to east:** the hill's foot (the great gate, the door to the Ruins); a short rise onto the bank's
+  plateau (the exchange, the Great Maple with the vault door in its trunk, the reserves); four boughs climbing the tree
+  (vines between them, paper lanterns under them; the foxfire rising beside the trunk, Up to ride it, onto the top
+  bough); east of the tree the one gate tunnel, climbing the steep stone stair up the hill's flank to the summit
+  (the only red tunnel on the map); the forgotten shrine on the summit (the Sanctum through its door) and the road
+  down the far side to the Carnival.
+- **Heights:** the foot 1240, the plateau 1160, the boughs 1040 / 920 / 800 / 680, the summit 700 (the "shrine on
+  the top terrace" quests now check `above: 720`).

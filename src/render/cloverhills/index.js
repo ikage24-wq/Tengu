@@ -11,7 +11,7 @@
 //   drawCloverLife    over it all (scenery.js drawCritters): sleepers' Zs, lamplight, dust, hay wisps, drips
 // Everything still is painted once (bossart/kit.js pieces); only light, water and the moving parts are drawn each frame.
 // Every position is read from the map (layout.js), so whatever the studio moves, this draws there.
-import { TAU, lerp, cr, poly, ell, lin, rgba, mixHex, piece, drawPiece } from '../bossart/kit.js';
+import { TAU, lerp, cr, poly, ell, lin, rgba, mixHex, piece, drawPiece, drawPieceRows } from '../bossart/kit.js';
 import { OUT, GRASS, SOIL, STONE, PETAL, rng, rect, flower } from '../sproutvillage/ground.js';
 import { blossomCrownPiece } from '../sproutvillage/buildings.js';
 import { drawFarmAnimal } from '../farmrigs.js';
@@ -455,7 +455,11 @@ export function drawCloverGround(ctx, map, cam, width, time) {
     ctx.save();
     ctx.translate(side < 0 ? h0 : h1, L.FY);
     if (side > 0) ctx.scale(-1, 1);
-    both(ctx, trapdoorPiece(sides.length > 1 ? 0 : h1 - h0));
+    // (cut at the floor's line: the frame is a plank rim flush with the floor round the hole, never a box stuck onto the
+    // earth beside it: the tips check, 2026-12-07, after the player's "not merged ... look for other not merged")
+    const trap = trapdoorPiece(sides.length > 1 ? 0 : h1 - h0);
+    drawPieceRows(ctx, trap, 'line', 0, -1e5, 1);
+    drawPieceRows(ctx, trap, 'fill', 0, -1e5, 1);
     ctx.restore();
   }
   // the hill and its terraces

@@ -385,7 +385,7 @@ export const MAPS = {
     ],
     // The tear pond sunk into the floor east of the willow: shallow, its banks soft, you wade through it.
     terrain: [[0, 1000], [1660, 1000], [1712, 1026], [1888, 1026], [1940, 1000], [2800, 1000]],
-    water: [{ x1: 1690, x2: 1910, y: 1010, kind: 'pond' }],
+    water: [{ x1: 1690, x2: 1910, y: 1010, kind: 'pond', noWade: true }],
     // Every ledge painted as what it is (render/woods/layout.js): the giant trees' branches (each grows from its
     // trunk, crossing it so the trunk's ladder stops at every one) and canopy decks, the willow's top limb and side
     // limbs, the rope bridges joining the crowns, the gecko's twig.
@@ -720,7 +720,7 @@ export const MAPS = {
     // the roost, the cloud drifting up to the gazebo.
     springs: [{ x: 560, y: 1040, up: 200, kind: 'blossom' }],
     updrafts: [{ x: 1610, w: 50, top: 440, bottom: 1040, kind: 'gust' }],
-    water: [{ x1: 1700, x2: 1848, y: 1054, kind: 'cloud' }],
+    water: [{ x1: 1700, x2: 1848, y: 1054, kind: 'cloud', noWade: true }],
     portals: [
       { id: 'west', x: 40, y: 1040, to: 'cave', toPortal: 'east' },
       { id: 'peak', x: 2140, y: 1040, to: 'peak', toPortal: 'east', label: 'Frozen Peak' },
@@ -3127,153 +3127,215 @@ Object.assign(MAPS, {
 
 
 
-  // The Tanuki Tea Terraces (2026-11-10, the player's pick for levels 24-28) are a valley: you
-  // arrive high on the west rim from the Twilight Ruins and come down the terraces into a misty
-  // hollow, then climb out the east side to the Crystal Cave. The Upper Rows, the tea rows on the
-  // west rim, where the Tanuki Pickers work and a kettle lid bounces you up; the Kettle Steps, the
-  // terraced slope down, where the Kettle Tanuki sit steaming and vents puff you up the steps; the
-  // Mist Hollow at the bottom, round the pond and the giant teapot hut, where the Lantern Tanuki
-  // drift (and a tea tray floats over the pond); and the Sunrise Rows, the climb out of the east
-  // side, pickers and kettles together, with the way on to the cave at the top.
+  // Tanuki Tea Terraces (remade from scratch 2026-12-07, docs/remakes/tanuki-tea-terraces.md, the player's pick "B,
+  // Hot at the Top"): painted (render/teaterraces/, `painted: 'teaterraces'`), 2600 wide and tall, zones by height. A
+  // tea mountain: the Grand Kettle's teapot hut on the summit pours tea down a chain of pools, and it cools as it
+  // falls: HOT at the top, warm, cool, and ICED at the bottom, where Master Sencha sells it as "iced tea, ancient recipe
+  // (new)". Bottom to top: the Mist Hollow (the Ruins road in from the west, Sencha's stall, the iced pond sunk in the
+  // floor with ice cubes to hop on, a lemon slice drifting and a giant bendy straw, cold mist off it; the open east
+  // bank, where the Grand Kettle comes down to fight); the Kettle Steps (the cool and warm pools' terraces down the
+  // middle, the tea rows on the flanks, bamboo ladders between every tier, a kettle lid to bounce up a tier); the Upper
+  // Rows (the hot pool's terrace, steaming, the high rows, the cave road leaving east into the Crystal Cave's
+  // mountain); the Teapot Top (the hut, the hot pool's steam your lift up to it). The sky warms as you climb.
   tea: {
-    id: 'tea', name: 'Tanuki Tea Terraces', theme: 'tea', town: 'grove', world: { x: 330, y: 120 },
-    ...lay({
-      width: 3000, ground: 1040, by: 'x',
-      // The valley: the west rim, three terraces down, the hollow (a pond sunk in it), three up.
-      terrain: [[0, 560], [900, 560], [900, 680], [1100, 680], [1100, 800], [1300, 800], [1300, 920], [1500, 920], [1500, 1040],
-        [1600, 1040], [1624, 1078], [1736, 1078], [1760, 1040], [2300, 1040], [2300, 900], [2500, 900], [2500, 760], [2700, 760], [2700, 620], [3000, 620]],
-      // Ropes down each terrace face, on its low side.
-      ropes: [{ x: 912, top: 560, bottom: 680 }, { x: 1112, top: 680, bottom: 800 }, { x: 1312, top: 800, bottom: 920 }, { x: 1512, top: 920, bottom: 1040 },
-        { x: 2288, top: 900, bottom: 1040 }, { x: 2488, top: 760, bottom: 900 }, { x: 2688, top: 620, bottom: 760 }],
-      quiet: [[40, 560, 340], [2960, 620, 200], [1650, 1000, 60]],
-      zones: [
-        { name: 'Upper Rows', color: '#7cb86a', from: 0, mobs: ['tanukipicker'], nodes: [SPOT.fruit(3, 'shrine_plum'), SPOT.fiber(3), SPOT.wood(3)] },
-        { name: 'Kettle Steps', color: '#6a7486', from: 900, mobs: ['kettletanuki', 'tanukipicker'], nodes: [SPOT.ore(3), SPOT.herb(3, 'steam_ginger')],
-          look: { sky: ['#cfe6c4', '#eef4d8', '#fff4e0'] } },
-        { name: 'Mist Hollow', color: '#c8463c', from: 1500, mobs: ['lantertanuki', 'lantertanuki', 'kettletanuki'], nodes: [SPOT.herb(3, 'duskcap', { night: true }), SPOT.night(3), SPOT.fiber(3)],
-          look: { sky: ['#b4c8c4', '#dce6dc', '#f4f2e6'] } },
-        { name: 'Sunrise Rows', color: '#e0a040', from: 2300, mobs: ['tanukipicker', 'kettletanuki'], nodes: [SPOT.fruit(3, 'cherry'), SPOT.wood(3)],
-          look: { sky: ['#ffd6a8', '#ffe8c8', '#fff6e8'] } },
-      ],
-      ledges: [
-        // The Upper Rows: tea terraces stepping up above the rim.
-        { x: 160, y: 480, w: 300 }, { x: 520, y: 480, w: 260 }, { x: 300, y: 400, w: 280 }, { x: 640, y: 400, w: 200 }, { x: 420, y: 320, w: 240 },
-        // The Kettle Steps: a ledge over each terrace.
-        { x: 940, y: 600, w: 140 }, { x: 1140, y: 720, w: 140 }, { x: 1340, y: 840, w: 140 },
-        // The Mist Hollow: ledges round the teapot hut and a high perch above it (the secret).
-        { x: 1790, y: 960, w: 180 }, { x: 1830, y: 880, w: 170 }, { x: 1870, y: 800, w: 150 }, { x: 1900, y: 720, w: 110 },
-        // The Sunrise Rows.
-        { x: 2340, y: 820, w: 140 }, { x: 2540, y: 680, w: 140 }, { x: 2760, y: 540, w: 180 },
-        // The tea tray drifting over the pond and up toward the perch.
-        { x: 1560, y: 960, w: 110, drift: { dx: 200, period: 10 } },
-      ],
-    }),
-    // A moving part per zone: a big kettle lid that bounces you up the rows, steam vents up the
-    // steps, the tea tray floating over the pond, and a vent on the sunrise climb.
-    springs: [{ x: 780, y: 560, up: 170, kind: 'kettle' }, { x: 1200, y: 800, up: 170, kind: 'gust' }, { x: 2400, y: 900, up: 170, kind: 'gust' }],
-    water: [{ x1: 1600, x2: 1760, y: 1046, kind: 'spring' }],
-    portals: [
-      { id: 'west', x: 40, y: 560, to: 'ruins', toPortal: 'east' },
-      { id: 'east', x: 2960, y: 620, to: 'cave', toPortal: 'west' },
+    id: 'tea', name: 'Tanuki Tea Terraces', theme: 'tea', town: 'grove', world: { x: 330, y: 120 }, perSpawn: 3,
+    width: 2600, height: 2040, groundY: 2000,
+    look: { painted: 'teaterraces', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, light: 'morning', sky: ['#8ccfd8', '#cdeee4', '#f2fbf2'], far: '#a8d4c8', mid: '#94c8a0', midTrim: '#6aa870', material: 'meadow', propKeep: 0.8 },
+    // (listed bottom first, each from its height up; the sky warms tier by tier: "hot at the top")
+    zones: [
+      { name: 'Mist Hollow', from: Infinity, color: '#7cc0c0' },
+      { name: 'Kettle Steps', from: 1880, color: '#d8a050', look: { sky: ['#94c8f0', '#ffe4c8', '#fff6e8'] } },
+      { name: 'Upper Rows', from: 920, color: '#7cb86a', look: { sky: ['#88c0f0', '#ffd89c', '#fff0cc'] } },
+      { name: 'Teapot Top', from: 450, color: '#e0604a', look: { sky: ['#84b4ec', '#ffbc9c', '#ffe4c4'] } },
     ],
-    // Master Sencha keeps his tea stall on the rim, where you arrive, clear of the rows.
-    npcs: [{ id: 'sencha', x: 260 }],
-    // A landmark per zone: the tea bush clipped into a sleeping tanuki on the rim, the tower of
-    // kettles on the steps, the giant teapot hut in the hollow, a smaller clipped tanuki up the
-    // sunrise rows.
-    deco: [['teatopiary', 480, 0, 560], ['kettlestack', 1200, 0, 800], ['teapothut', 2130, 0, 1040], ['teatopiary', 2600, 1, 760], ['stonelamp', 1560, 0, 1040], ['stonelamp', 2262, 0, 1040]],
-    lamps: [{ x: 1560, y: 1010 }, { x: 2262, y: 1010 }, { x: 2168, y: 970 }, { x: 600, y: 530 }],
-    spirit: { x: 1700, y: 900 },
-    habitats: { tanukipicker: { naps: true, play: true }, kettletanuki: { naps: true, home: { x: 1200, y: 800 } }, lantertanuki: { play: true, home: { x: 2130, y: 1040 } } },
-    // The area boss (world/nest.js): after enough hunting, the Grand Kettle steps out of his hut.
-    nest: { mob: 'grandkettle', x: 2130, y: 1040, kills: 150, name: 'The giant teapot hut', wake: 'WHO is rattling MY kettles?! Everyone to the teapot hut!', stirs: ['Steam is puffing out of the giant teapot hut...', "The teapot hut's lid is rattling! Someone very old and very round is waking up."] },
+    // The floor, the iced pond's bed sunk in it. (`noWade`: the tanuki turn at its banks, so the pond is a quiet place
+    // to fish off the ice cubes, `afloat` on it.)
+    terrain: [[0, 2000], [900, 2000], [930, 2036], [1530, 2036], [1560, 2000], [2600, 2000]],
+    water: [{ x1: 904, x2: 1556, y: 2008, kind: 'iced', noWade: true }],
+    // The summit; the pool terraces down the middle (`basin`: the pool's stretch, the dry rims either side holding the
+    // ladders; `spill`: where its tea pours over to the next one down), hottest at the top; the tea rows on the flanks,
+    // every tier 240 apart; the ice cubes and the drifting lemon slice on the pond.
+    platforms: [
+      { x: 1000, y: 340, w: 600, bare: true, art: 'summit' },
+      { x: 880, y: 560, w: 880, bare: true, art: 'pool', temp: 'hot', basin: [940, 1700], spill: 1300 },
+      { x: 700, y: 1040, w: 1180, bare: true, art: 'pool', temp: 'warm', basin: [820, 1800], spill: 1560 },
+      { x: 600, y: 1520, w: 1400, bare: true, art: 'pool', temp: 'cool', basin: [700, 1900], spill: 1240 },
+      { x: 560, y: 800, w: 400, bare: true, art: 'rows' },
+      { x: 1700, y: 800, w: 900, bare: true, art: 'rows' },
+      { x: 180, y: 1280, w: 580, bare: true, art: 'rows' },
+      { x: 1840, y: 1280, w: 580, bare: true, art: 'rows' },
+      { x: 120, y: 1760, w: 640, bare: true, art: 'rows' },
+      { x: 1840, y: 1760, w: 640, bare: true, art: 'rows' },
+      { x: 978, y: 1994, w: 44, bare: true, art: 'ice', noSpawn: true, afloat: true },
+      { x: 1298, y: 1994, w: 44, bare: true, art: 'ice', noSpawn: true, afloat: true },
+      { x: 1398, y: 1994, w: 44, bare: true, art: 'ice', noSpawn: true, afloat: true },
+      { x: 1060, y: 2004, w: 56, bare: true, art: 'lemon', afloat: true, drift: { dx: 100, period: 12 } },
+    ],
+    // The pickers' bamboo ladders, each from a floor to the next one down (at the pools' dry rims).
+    ropes: [
+      { x: 560, top: 1760, bottom: 2000, ladder: true }, { x: 620, top: 1520, bottom: 1760, ladder: true },
+      { x: 680, top: 1280, bottom: 1520, ladder: true }, { x: 720, top: 1040, bottom: 1280, ladder: true },
+      { x: 790, top: 800, bottom: 1040, ladder: true }, { x: 905, top: 560, bottom: 800, ladder: true },
+      { x: 1735, top: 560, bottom: 800, ladder: true }, { x: 1825, top: 800, bottom: 1040, ladder: true },
+      { x: 1860, top: 1040, bottom: 1280, ladder: true }, { x: 1925, top: 1280, bottom: 1520, ladder: true },
+      { x: 1980, top: 1520, bottom: 1760, ladder: true }, { x: 2440, top: 1760, bottom: 2000, ladder: true },
+    ],
+    // A big kettle lid on the west middle rows: stepping on it throws you up onto the high rows.
+    springs: [{ x: 600, y: 1280, up: 520, kind: 'lid' }],
+    // The hot pool's steam: your lift up to the Teapot Top (Up to ride it).
+    updrafts: [{ x: 1100, w: 50, top: 300, bottom: 560, kind: 'steam' }],
+    // The mountain's painted scenery (render/teaterraces/), each a thing the studio's Layout tool picks and drags.
+    scenery: [
+      { kind: 'hut', x: 1474 },
+      { kind: 'stall', x: 286 },
+      { kind: 'straw', x: 950 },
+      { kind: 'sign', temp: 'hot', x: 1500, y: 560 },
+      { kind: 'sign', temp: 'warm', x: 1080, y: 1040 },
+      { kind: 'sign', temp: 'cool', x: 1420, y: 1520 },
+      { kind: 'sign', temp: 'iced', x: 868 },
+      { kind: 'toro', x: 742 },
+      { kind: 'toro', x: 1640 },
+    ],
+    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()), about the old valley's per
+    // screen: Lantern Tanuki in the mist at the bottom (and pickers), Kettle Tanuki in the pools and pickers on the
+    // rows up the middle tiers, pickers and kettles up high, pickers on break by the hut; none in the steam (`quiet`).
+    spawnRule: {
+      monsters: 24,
+      ground: 6,
+      quiet: [[1100, 560, 60], [1100, 340, 60], [600, 1280, 40]],
+      zones: [
+        { name: 'Mist Hollow', mobs: ['lantertanuki', 'lantertanuki', 'tanukipicker'] },
+        { name: 'Kettle Steps', from: 1880, mobs: ['kettletanuki', 'tanukipicker'] },
+        { name: 'Upper Rows', from: 920, mobs: ['tanukipicker', 'kettletanuki'] },
+        { name: 'Teapot Top', from: 450, mobs: ['tanukipicker'] },
+      ],
+    },
+    spawns: [],
+    // Its gathering spots (render/teaterraces/layout.js sourcesOf; each draws its own tree, hedge, sprout or rock):
+    // a wild cherry and fiber on the low and middle rows, young bamboo on the rows, steam ginger on the high rows, the
+    // old plum by the hut, duskcaps and night flowers in the mist by the pond, a mining rock at the cave mountain's foot.
+    nodes: [
+      { ...SPOT.fruit(3, 'cherry'), x: 260, y: 1760 }, { ...SPOT.fiber(3), x: 400, y: 1280 }, { ...SPOT.fiber(3), x: 2200, y: 1280 },
+      { ...SPOT.wood(3), x: 2300, y: 1760 }, { ...SPOT.wood(3), x: 2260, y: 800 }, { ...SPOT.herb(3, 'steam_ginger'), x: 2000, y: 800 },
+      { ...SPOT.fruit(3, 'shrine_plum'), x: 1200, y: 340 }, { ...SPOT.ore(3), x: 2300, y: 2000 },
+      { ...SPOT.herb(3, 'duskcap', { night: true }), x: 700, y: 2000 }, { ...SPOT.night(3), x: 1780, y: 2000 },
+    ],
+    portals: [
+      { id: 'west', x: 50, y: 2000, to: 'ruins', toPortal: 'east', label: 'Twilight Ruins', way: true, signed: true, wipe: ['#7a6aa8', '#e8dcff'], art: { kind: 'road', light: '#e8dcff' } },
+      { id: 'east', x: 2515, y: 800, to: 'cave', toPortal: 'west', label: 'Crystal Cave', way: true, signed: true, wipe: ['#3e3268', '#c8b8ff'], art: { kind: 'cave', light: '#a8ecff' } },
+    ],
+    // Master Sencha keeps his iced-tea stall at the bottom, where you arrive from the Ruins.
+    npcs: [{ id: 'sencha', x: 400 }],
+    deco: [],
+    // Night light only where something gives it: the stall's lantern, the stone lanterns by the pond, a paper lantern
+    // on a post on three of the rows, the hut's round window, the cave's glow.
+    lamps: [
+      { x: 348, y: 1914, c: '#ffe2a8', art: 'stall' },
+      { x: 742, y: 1968, c: '#ffd89a', art: 'toro' }, { x: 1640, y: 1968, c: '#ffd89a', art: 'toro' },
+      { x: 200, y: 1716, c: '#ffd0a0', art: 'row' }, { x: 2360, y: 1236, c: '#ffd0a0', art: 'row' }, { x: 2130, y: 756, c: '#ffd0a0', art: 'row' },
+      { x: 1434, y: 248, c: '#ffd890', art: 'hut' },
+      { x: 2515, y: 760, c: '#9fe8ff', art: 'cave' },
+    ],
+    spirit: { x: 1300, y: 1880 },
+    habitats: { tanukipicker: { naps: true, play: true }, kettletanuki: { naps: true, home: { x: 1320, y: 560 } }, lantertanuki: { play: true, home: { x: 1700, y: 2000 } } },
+    // The area boss (world/nest.js): after enough hunting he comes down from his hut on the summit to the bottom of the
+    // falls (his fight's floor mechanics need the ground floor, the ice cubes and the low rows its ledges).
+    nest: { mob: 'grandkettle', x: 1980, y: 2000, kills: 150, name: 'The bottom of the falls', wake: "WHO is rattling MY kettles?! Stay right there, I'm coming DOWN!", stirs: ['Steam is puffing out of the teapot hut up on the summit...', "The teapot hut's lid is rattling! Someone very old and very round is getting ready to slide down the falls."] },
   },
 
-  // Fox Shrine Path (remade from scratch 2026-12-07, docs/remakes/fox-shrine-path.md, the player's pick "A, Round and
-  // Round"): painted (render/shrinepath/, `painted: 'shrinepath'`), 3400 wide. The sacred hill past the Ruins' red gate,
-  // at dusk, autumn maples. The foxes have bent the path so it goes in circles (the travellers' "footprints going in
-  // circles"): it climbs the hill in long switchbacks, each row a tunnel of red gates, steep shrine stairs at the turns,
-  // and a lost pilgrim has been walking round it for a week, his camps more moved-in the higher you go (a tidy bedroll,
-  // then a campfire with socks drying on a gate, then a hut with a pumpkin patch and a doormat). A Nekomata sits on the
-  // great gate at the hill's foot wearing his hat. The foxes themselves skip the circles: their foxfire rises straight up
-  // the hill (Up to ride it). On the summit the forgotten shrine (its doorway, sealed with a fox charm, the way into
-  // Tamamo's Sanctum), and the road east down the far side to the Clockwork Carnival.
+  // Fox Shrine Path (remade from scratch 2026-12-07, docs/remakes/fox-shrine-path.md, the player's pick "A, Leaf
+  // Money"): painted (render/shrinepath/, `painted: 'shrinepath'`), 3400 wide. The sacred hill past the Ruins' red gate,
+  // at dusk in autumn. To the foxes, leaves ARE money (so your gold for their leaves is a fair trade: the purses full of
+  // leaves), and the Great Maple is their bank. West to east: the hill's foot and its great gate; a short rise onto the
+  // bank's plateau, where a Kitsune Miko runs the exchange booth (1 gold = 1 leaf, stamped), the Great Maple stands with
+  // a round vault door in its trunk (a crack open, leaves spilling out), and a Nekomata sleeps on the reserves; the
+  // tree's four boughs climbing it, vines between them, paper lanterns under them, the money forever falling off it
+  // (the island has no wind, so it just falls; Miko catch it); the foxes' foxfire rising beside the trunk onto the top
+  // bough (Up to ride it); east of the tree the one gate tunnel, up the steep stone stair to the summit, where the
+  // forgotten shrine stands (its doorway, sealed with a fox charm, the way into Tamamo's Sanctum) and the road leaves
+  // down the far side to the Clockwork Carnival. After the finale the wind is back and blows the money away east.
   shrine: {
     id: 'shrine', name: 'Fox Shrine Path', theme: 'shrine', town: 'grove', world: { x: 378, y: 86 }, perSpawn: 3,
     width: 3400, height: 1280, groundY: 1240,
     look: { painted: 'shrinepath', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, light: 'dusk', sky: ['#5c4a8e', '#c47a9a', '#ffd6a0'], far: '#b28ab6', mid: '#a07898', midTrim: '#c898a8', material: 'petal', propKeep: 0.8 },
     zones: [
       { name: 'The Hill Foot', from: Infinity, color: '#d8784a' },
-      { name: 'The Long Way Round', from: 1100, color: '#e0504a' },
-      { name: 'Hokora Heights', from: 600, color: '#8f6cc4' },
+      { name: 'The Bank', from: 1200, color: '#e0504a' },
+      { name: 'Hokora Heights', from: 760, color: '#8f6cc4' },
     ],
-    // (the hill's foot runs the whole way; the hill stands on it, its rows and its top the ledges)
-    terrain: [[0, 1240], [3400, 1240]],
-    // Every ledge painted as what it is (by `art`): the three rows climbing the hill's face, each a tunnel of red gates
-    // in places, and the summit.
+    // The hill itself: its foot, a short rise onto the bank's plateau, the steep stone stair up its flank (under the
+    // gate tunnel), the summit running on east to the Carnival road.
+    terrain: [[0, 1240], [520, 1240], [760, 1160], [2140, 1160], [2600, 700], [3400, 700]],
+    // The Great Maple's six boughs (`root`: the side that grows out of its trunk), climbing it west, east, west, east,
+    // west, east, the top two up level with the crown's foot.
     platforms: [
-      { x: 360, y: 1060, w: 2540, bare: true, art: 'row1' },
-      { x: 640, y: 880, w: 2260, bare: true, art: 'row2' },
-      { x: 920, y: 700, w: 1980, bare: true, art: 'row3' },
-      { x: 1500, y: 520, w: 1900, bare: true, art: 'summit' },
+      { x: 1140, y: 1040, w: 390, bare: true, art: 'bough', root: 'right' },
+      { x: 1680, y: 920, w: 430, bare: true, art: 'bough', root: 'left' },
+      { x: 1060, y: 800, w: 470, bare: true, art: 'bough', root: 'right' },
+      { x: 1680, y: 680, w: 400, bare: true, art: 'bough', root: 'left' },
+      { x: 1100, y: 560, w: 430, bare: true, art: 'bough', root: 'right' },
+      { x: 1680, y: 440, w: 360, bare: true, art: 'bough', root: 'left' },
     ],
-    // The steep shrine stairs at the turns, at alternate ends (so the path doubles back on itself, round and round),
-    // each from a floor to a floor.
+    // The vines hanging off the boughs, each from a bough down to the floor under it.
     ropes: [
-      { x: 430, top: 1060, bottom: 1240, ladder: true },
-      { x: 2640, top: 880, bottom: 1060, ladder: true },
-      { x: 980, top: 700, bottom: 880, ladder: true },
-      { x: 2840, top: 520, bottom: 700, ladder: true },
+      { x: 1170, top: 1040, bottom: 1160 },
+      { x: 2080, top: 920, bottom: 1160 },
+      { x: 1320, top: 800, bottom: 1040 },
+      { x: 1850, top: 680, bottom: 920 },
+      { x: 1460, top: 560, bottom: 800 },
+      { x: 2010, top: 440, bottom: 680 },
     ],
-    // The foxes' own way up: their foxfire rising straight up the hill to the summit's edge (Up to ride it).
-    updrafts: [{ x: 1440, w: 50, top: 460, bottom: 1240, kind: 'foxfire' }],
+    // The foxes' own way up: their foxfire rising beside the trunk from the plateau onto the fourth bough (Up to ride it).
+    updrafts: [{ x: 1750, w: 50, top: 640, bottom: 1160, kind: 'foxfire' }],
     // The hill's painted scenery (render/shrinepath/), each a thing the studio's Layout tool picks and drags. (The Fox
-    // Shrine, its guardians and lanterns stand round its doorway, the `sanctum` door at the bottom of this file.)
+    // Shrine, its guardians and lanterns stand round its doorway, the `sanctum` door at the bottom of this file; the
+    // gate tunnel runs up the stair, the terrain's steep stretch.)
     scenery: [
-      { kind: 'greatgate', x: 250 },
-      { kind: 'camp1', x: 1880, y: 1060 },
-      { kind: 'camp3', x: 1270, y: 880 },
-      { kind: 'camp7', x: 2180, y: 700 },
-      { kind: 'pilgrim', x: 1900, y: 880 },
-      { kind: 'maple', x: 2780, y: 1060, s: 1 }, { kind: 'maple', x: 2440, y: 880, s: 0.9 }, { kind: 'maple', x: 1140, y: 700, s: 0.85 },
-      { kind: 'maple', x: 2990, y: 520, s: 1.05 }, { kind: 'maple', x: 700, y: 1240, s: 1.1 }, { kind: 'maple', x: 2900, y: 1240, s: 1 },
+      { kind: 'greatgate', x: 260 },
+      { kind: 'exchange', x: 934, y: 1160 },
+      { kind: 'greatmaple', x: 1605, y: 1160 },
+      { kind: 'reserves', x: 1855, y: 1160 },
     ],
-    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()), the old path's per screen kept on
-    // the wider hill: Nekomata round the hill's foot and the lower rows, Kitsune Miko up the rows and on the summit.
+    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()), about the Twilight Ruins' per
+    // screen: Nekomata (the bank's would-be robbers) at the hill's foot, Nekomata and Kitsune Miko (its staff) round
+    // the bank and up the tree, Kitsune Miko on the heights; none standing in the foxfire (`quiet`).
     spawnRule: {
-      monsters: 32,
+      monsters: 20,
       ground: 7,
+      quiet: [[1750, 1160, 60], [1750, 920, 60], [1750, 680, 60]],
       zones: [
         { name: 'The Hill Foot', mobs: ['nekomata'] },
-        { name: 'The Long Way Round', from: 1100, mobs: ['nekomata', 'kitsunemiko'] },
-        { name: 'Hokora Heights', from: 600, mobs: ['kitsunemiko'] },
+        { name: 'The Bank', from: 1200, mobs: ['nekomata', 'kitsunemiko'] },
+        { name: 'Hokora Heights', from: 760, mobs: ['kitsunemiko'] },
       ],
     },
     spawns: [],
-    // Its gathering spots (render/shrinepath/layout.js sourcesOf; each draws its own tree, flower or rock, and the gate
-    // tunnels and props keep clear of them): a wild cherry tree at the hill's foot and one up the third row, a young
-    // maple on the first row, night flowers (open at night) in the quiet end of the second row, the shrine plum tree on
-    // the summit, a mining rock at the hill's foot.
+    // Its gathering spots (render/shrinepath/layout.js sourcesOf; each draws its own tree, flower or rock): a wild cherry
+    // at the hill's foot and one at the plateau's west edge, a mining rock by the stair's foot, night flowers out on the
+    // third bough, a young maple on the fourth, the shrine plum on the summit.
     nodes: [
-      { ...SPOT.fruit(3, 'cherry'), x: 1000, y: 1240 }, { ...SPOT.fruit(3, 'cherry'), x: 1300, y: 700 },
-      { ...SPOT.wood(3), x: 1180, y: 1060 }, { ...SPOT.night(3), x: 780, y: 880 },
-      { ...SPOT.fruit(3, 'shrine_plum'), x: 1660, y: 520 }, { ...SPOT.ore(3), x: 2160, y: 1240 },
+      { ...SPOT.fruit(3, 'cherry'), x: 450, y: 1240 }, { ...SPOT.fruit(3, 'cherry'), x: 800, y: 1160 },
+      { ...SPOT.ore(3), x: 2000, y: 1160 }, { ...SPOT.night(3), x: 1110, y: 800 },
+      { ...SPOT.wood(3), x: 1950, y: 680 }, { ...SPOT.fruit(3, 'shrine_plum'), x: 2680, y: 700 },
     ],
     portals: [
       { id: 'west', x: 60, y: 1240, to: 'ruins', toPortal: 'shrine', label: 'Twilight Ruins', way: true, signed: true, wipe: ['#7a6aa8', '#e8dcff'], art: { kind: 'path', light: '#e0d4ff' } },
     ],
     npcs: [],
     deco: [],
-    // Night light only where something gives it: the lanterns on the great gate, the pilgrim's campfire, his hut's
-    // window, the carnival road's lanterns, and the shrine's own lanterns (once someone relights them).
+    // Night light only where something gives it: the great gate's lanterns, the exchange's lantern, the paper lanterns
+    // under the boughs, and the shrine's own lanterns (once someone relights them).
     lamps: [
-      { x: 182, y: 1148, c: '#ffc890', art: 'gate' }, { x: 318, y: 1148, c: '#ffc890', art: 'gate' },
-      { x: 1310, y: 850, c: '#ffb070', art: 'campfire' }, { x: 2150, y: 650, c: '#ffd6a0', art: 'hut' },
-      { x: 3150, y: 470, c: '#ffd8a0', art: 'road' }, { x: 3290, y: 470, c: '#ffd8a0', art: 'road' },
-      { x: 2120, y: 470, c: '#ffd8a0', art: 'shrine' }, { x: 2380, y: 470, c: '#ffd8a0', art: 'shrine' },
+      { x: 202, y: 1148, c: '#ffc890', art: 'gate' }, { x: 318, y: 1148, c: '#ffc890', art: 'gate' },
+      { x: 1026, y: 1052, c: '#ffd6a0', art: 'booth' },
+      { x: 1260, y: 1086, c: '#ffc890', art: 'bough' }, { x: 1440, y: 1101, c: '#ffc890', art: 'bough' },
+      { x: 1960, y: 969, c: '#ffc890', art: 'bough' }, { x: 1210, y: 848, c: '#ffc890', art: 'bough' },
+      { x: 1430, y: 860, c: '#ffc890', art: 'bough' }, { x: 1780, y: 740, c: '#ffc890', art: 'bough' },
+      { x: 1300, y: 613, c: '#ffc890', art: 'bough' }, { x: 1880, y: 492, c: '#ffc890', art: 'bough' },
+      { x: 2878, y: 650, c: '#ffd8a0', art: 'shrine' }, { x: 3142, y: 650, c: '#ffd8a0', art: 'shrine' },
     ],
-    spirit: { x: 1700, y: 1000 },
-    habitats: { nekomata: { naps: true, play: true, home: { x: 700, y: 1240 } }, kitsunemiko: { naps: true, home: { x: 2250, y: 520 } } },
+    spirit: { x: 2500, y: 600 },
+    habitats: { nekomata: { naps: true, play: true, home: { x: 330, y: 1240 } }, kitsunemiko: { naps: true, home: { x: 2700, y: 700 } } },
   },
 
   // Moonlit Ridge (remade from scratch 2026-12-06, docs/remakes/moonlit-ridge.md, the player's pick "B, Still Warm"):
@@ -3632,11 +3694,9 @@ MAPS.grotto.ownLight = true;
 MAPS.glade.portals.push({ id: 'bower', x: 2280, y: 920, to: 'bower', toPortal: 'west', label: "Sylvana's Bower", labelAt: 66, way: true, signed: true, wipe: ['#d8f0d8', '#fff8f0'], art: { kind: 'backstage', light: '#fff0d8' } });
 // The way to the Clockwork Carnival (its rooms are with the dungeons above).
 MAPS.springs.portals.push({ id: 'volcano', x: 1760, y: 420, to: 'sugar_trail', toPortal: 'west', label: 'Candy Volcano' });
-MAPS.shrine.portals.push({ id: 'carnival', x: 3340, y: 520, to: 'carnival_gate', toPortal: 'west', label: 'Clockwork Carnival', way: true, signed: true, wipe: ['#e8786a', '#ffe8c8'], art: { kind: 'road', light: '#ffd8a0' } });
+MAPS.shrine.portals.push({ id: 'carnival', x: 3350, y: 700, to: 'carnival_gate', toPortal: 'west', label: 'Clockwork Carnival', way: true, signed: true, wipe: ['#e8786a', '#ffe8c8'], art: { kind: 'road', light: '#ffd8a0' } });
 // (the Fox Shrine's own doorway on the summit, sealed with a fox charm until the story gets there)
-MAPS.shrine.portals.push({ id: 'sanctum', x: 2250, y: 520, to: 'sanctum', toPortal: 'west', label: "Tamamo's Sanctum", mouth: 29, labelAt: 150, art: { kind: 'shrine', light: '#b8d8ff' } });
-// The Tea Terraces' fishing stone over the pond.
-MAPS.tea.platforms.push({ x: 1620, y: 1000, w: 60, style: 'stone', walkOn: true });
+MAPS.shrine.portals.push({ id: 'sanctum', x: 3010, y: 700, to: 'sanctum', toPortal: 'west', label: "Tamamo's Sanctum", mouth: 29, labelAt: 150, art: { kind: 'shrine', light: '#b8d8ff' } });
 // Serpent Springs: the grotto is through the rose arch behind the waterfall.
 MAPS.springs.portals.push({ id: 'grotto', x: 1610, y: 580, to: 'grotto', toPortal: 'west', label: 'Rose Grotto', mouth: 29, labelAt: 140 });
 // Cloud cotton on the high cloud by the Moon Terrace, a quiet spot above the busy east rim
@@ -3649,7 +3709,7 @@ MAPS.starfall.npcs.push({ id: 'twinkle', x: 300 });
 // The queens roam their regions as field bosses (from the start: the story is optional), back
 // every ten minutes or so after they fall.
 MAPS.glade.spawns.push({ mob: 'sylvana', x: 2100, y: 920, respawn: 600 });
-MAPS.shrine.spawns.push({ mob: 'tamamo', x: 1700, y: 1240, respawn: 600 });
+MAPS.shrine.spawns.push({ mob: 'tamamo', x: 1500, y: 1160, respawn: 600 });
 MAPS.springs.spawns.push({ mob: 'lilith', x: 1300, y: 500, respawn: 600 });
 MAPS.starfall.spawns.push({ mob: 'selene', x: 1200, y: 1040, respawn: 600 });
 
@@ -3668,6 +3728,8 @@ for (const m of Object.values(MAPS)) {
     ...(SPOTS[m.id] ?? []).flatMap((f) => [[f.x, f.y, 300], [f.x, m.groundY, 300]]),
     ...(m.springs ?? []).map((s) => [s.x, s.y, 60]),
     ...(m.terrain ?? []).filter(([, y]) => y > m.groundY).map(([x, y]) => [x, y, 400]),
+    // (`quiet` of its own: places on the map no monster should stand, like the Fox Shrine Path's foxfire)
+    ...(R.quiet ?? []),
   ];
   // (`noSpawn`: a ledge no monster belongs on, like the moon gate's lintel)
   const ledges = m.platforms.filter((p) => !p.drift && !p.thick && !p.noSpawn && p.art !== 'lip');

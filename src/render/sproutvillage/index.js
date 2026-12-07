@@ -15,7 +15,7 @@
 //   drawSproutLife    over it all (scenery.js drawCritters): lamplight at dusk, drifting petals
 // Everything still is painted once (bossart/kit.js pieces); only light, water, smoke and the turning parts are drawn
 // each frame.
-import { TAU, rgba, cr, poly, ell, lin, rad, piece, drawPiece } from '../bossart/kit.js';
+import { TAU, rgba, cr, poly, ell, lin, rad, piece, drawPiece, drawPieceRows } from '../bossart/kit.js';
 import { LANE, SQ, RIVER, WATER_Y, SQUARE, groundY, lanePiece, vergePiece, riverBedPiece, bridgePiece, squarePiece, rampPiece, endStonePiece, laneBitsPiece, OUT, WOOD, PETAL, SKYW } from './ground.js';
 import { GLOBE, ANVIL_AT, gachaBodyPiece, gachaGlassPiece, crankPiece, benchPiece, MILL, FOUNTAIN, TOWER, WARM, PINK, CROWN_AT, BALLOONS, blossomCrownPiece, balloonPiece, blossomTreePiece, mochiGatePiece, welcomeArchPiece, kioskPiece, roadGatePiece, farmhousePiece, bakeryPiece, stallPiece, windmillPiece, ladderPiece, stovePiece, potLidPiece, fountainPiece, workshedPiece, villainTowerPiece, boardPiece, lodgePiece, watchtowerPiece, targetPiece, rangeBitsPiece, trellisPiece, lampPiece, cushionPiece } from './buildings.js';
 import { HEAVE } from './layout.js';
@@ -196,7 +196,13 @@ export function drawSproutGround(ctx, map, cam, width, time) {
   const draw = (x0, x1, pc) => vis(cam, width, x0, x1) && both(ctx, pc);
   // (the Mochi gates breathe, slow and squishy, like the sleeping Mochi they're made of)
   breatheAt(ctx, cam, width, P.palace, time, 0, mochiGatePiece('palace', P.palace, "Queen's Palace"));
-  draw(P.arch - 92, P.arch + 92, welcomeArchPiece(P.arch));
+  // (the arch planted at its floor's line: its pillars' rounded feet once hung below the lawn's edge, outlined: the tips
+  // check's 'sunk', 2026-12-07)
+  if (vis(cam, width, P.arch - 92, P.arch + 92)) {
+    const arch = welcomeArchPiece(P.arch);
+    drawPieceRows(ctx, arch, 'line', 0, -1e5, groundY(P.arch) + 1);
+    drawPieceRows(ctx, arch, 'fill', 0, -1e5, groundY(P.arch) + 1);
+  }
   draw(P.kiosk - 60, P.kiosk + 60, kioskPiece(P.kiosk));
   draw(P.road - 104, P.road + 70, roadGatePiece(P.road));
   draw(P.farm - 120, P.farm + 120, farmhousePiece(P.farm));
@@ -226,9 +232,14 @@ export function drawSproutGround(ctx, map, cam, width, time) {
   for (const [x0, x1] of SQUARES) if (vis(cam, width, x0, x1)) both(ctx, squarePiece(x0, x1, x0 + 5));
   // the lane's own marks: mats, ruts, puddles, chalk, worn stones, flowers between the cobbles
   for (const [x0, x1] of [...LANES, ...SQUARES]) if (vis(cam, width, x0, x1)) both(ctx, laneBitsPiece(x0, x1, x0 + 9, LANE_BITS));
-  // the ramps laid on the lane, and the end stones closing the square's wall
-  if (vis(cam, width, SQUARE[0], SQUARE[1])) both(ctx, rampPiece(SQUARE[0], SQUARE[1], 1));
-  if (vis(cam, width, SQUARE[2], SQUARE[3])) both(ctx, rampPiece(SQUARE[2], SQUARE[3], -1));
+  // the ramps laid on the lane, and the end stones closing the square's wall (each ramp cut at the lane's line, so its
+  // foot goes into the cobbles and no bottom outline lies along them: the tips check's 'sunk', 2026-12-07, after the
+  // player's "not merged ... look for other not merged")
+  for (const [a, b, dir] of [[SQUARE[0], SQUARE[1], 1], [SQUARE[2], SQUARE[3], -1]]) if (vis(cam, width, a, b)) {
+    const pc = rampPiece(a, b, dir);
+    drawPieceRows(ctx, pc, 'line', 0, -1e5, LANE + 0.5);
+    drawPieceRows(ctx, pc, 'fill', 0, -1e5, LANE + 0.5);
+  }
   for (const x of [SQUARE[1] + 10, SQUARE[2] - 10]) if (vis(cam, width, x - 14, x + 14)) both(ctx, endStonePiece(x));
   if (vis(cam, width, RIVER[0] - 40, RIVER[1] + 60)) {
     both(ctx, riverBedPiece());
