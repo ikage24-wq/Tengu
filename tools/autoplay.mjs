@@ -16,7 +16,7 @@
 //        (the 2026-11-21 playthrough, played in chunks)
 const S = new URL('../src/', import.meta.url).href;
 const { createWorld, updateWorld, loadMap } = await import(S + 'world/world.js');
-const { createCharacter, gainExp, advanceJob, autoAssignAp } = await import(S + 'core/character.js');
+const { createCharacter, gainExp, advanceJob } = await import(S + 'core/character.js');
 const { expToNext } = await import(S + 'core/exp.js');
 const { makeEquip } = await import(S + 'core/items.js');
 const { addItem, countItem } = await import(S + 'core/inventory.js');
@@ -80,13 +80,12 @@ function kit() {
   const best = bestWeaponId(WEAPON[JOB1], c.level);
   if (c.equipment.weapon?.id !== best) {
     try {
-      c.equipment.weapon = makeEquip(best, { variance: 0 });
+      c.equipment.weapon = makeEquip(best, { quality: 0.5 });
     } catch (e) { err('ladder weapon', e); }
   }
   const chain = [];
   for (let j = JOBS[c.job]; j; j = JOBS[j.parent]) chain.push(j.id);
   for (const [id, s] of Object.entries(SKILLS)) if (chain.includes(s.job) && !c.skills[id] && (s.reqLevel ?? 0) <= c.level) c.skills[id] = s.maxLevel;
-  autoAssignAp(c);
 }
 // The bag as a player keeps it: junk sold at a shop, old gear sold.
 const tidy = () => { try { sellJunk(c); c.inventory.equip = []; } catch (e) { err('selling junk', e); } };

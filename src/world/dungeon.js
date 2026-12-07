@@ -18,7 +18,7 @@ import { computeStats } from '../core/stats.js';
 import { gainExp } from '../core/character.js';
 import { addItem } from '../core/inventory.js';
 import { makeEquip, itemName, makeCash } from '../core/items.js';
-import { avoid, mobHitChance, damageTaken } from '../core/formulas.js';
+import { damageTaken } from '../core/formulas.js';
 import { knockBack } from './physics.js';
 import { spawnMob, yank, tickYank, tickAir, speedOf } from './mobs.js';
 import { navOf, surfaceBelow } from './nav.js';
@@ -1245,10 +1245,6 @@ function swing(world, m, up) {
 
 function land(world, g, raw, acc, fromX, heavy = false) {
   const stats = g.bot ? g.bot.stats : world.stats;
-  if (!heavy && Math.random() >= mobHitChance(acc, avoid(stats))) {
-    world.numbers.push({ x: g.body.x, y: g.body.y - g.body.h - 6, text: 'MISS', color: '#d4cbe8', t: 0, small: true });
-    return;
-  }
   hurtMember(world, g, raw, fromX, { knock: heavy });
 }
 

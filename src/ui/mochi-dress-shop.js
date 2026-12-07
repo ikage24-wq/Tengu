@@ -8,7 +8,8 @@ import { DRESS, dressOpen } from '../data/mochi-dress.js';
 import { NPCS } from '../data/npcs.js';
 import { isNight } from '../world/daytime.js';
 import { sfx } from '../audio/sfx.js';
-import { COLORS, windowFrame, text, button, hover, clicked, roundRect, icon, tooltip } from './kit.js';
+import { COLORS, text, hover, clicked, roundRect, icon, tooltip } from './kit.js';
+import { ownerFrame, ownButton } from './ownerpage.js';
 import { portraitCard, tag, heading } from './mochi-kit.js';
 
 const W = 344;
@@ -33,10 +34,13 @@ export function dressShopWindow(ui, state, world) {
     win.y = Math.max(20, 326 - H - 8);
     dlg.placedDress = true;
   }
-  if (!windowFrame(ui, win, W, H, `${npc.name}'s Outfits`, { theme: 'peach', icon: 'hanger' })) {
+  // (Drawn on the seller's own page: ui/ownerpage.js.)
+  const page = ownerFrame(ui, win, npc, W, H, `${npc.name}'s Outfits`, world, { tight: true });
+  if (!page) {
     state.npc = null;
     return;
   }
+  ui.page = page;
   const { ctx } = ui;
   const char = world.char;
   const ids = forSale(world);
@@ -54,8 +58,8 @@ export function dressShopWindow(ui, state, world) {
     portraitCard(ctx, tryOn(mochi[dlg.who], dlg.pickDress), x, y, pw, ph, world.now, { scale: baby ? 3.2 : 2.7, drop: baby ? 14 : 18, ribbon: false });
     text(ctx, mochi[dlg.who].name ?? 'Your Mochi', x + pw / 2, y + ph + 12, { size: 7.5, bold: true, align: 'center' });
     if (mochi.length > 1) {
-      if (button(ui, x, y + ph + 18, 22, 14, '<', { size: 8 })) dlg.who = (dlg.who + mochi.length - 1) % mochi.length;
-      if (button(ui, x + pw - 22, y + ph + 18, 22, 14, '>', { size: 8 })) dlg.who = (dlg.who + 1) % mochi.length;
+      if (ownButton(ui, ui.page, x, y + ph + 18, 22, 14, '<', { size: 8 })) dlg.who = (dlg.who + mochi.length - 1) % mochi.length;
+      if (ownButton(ui, ui.page, x + pw - 22, y + ph + 18, 22, 14, '>', { size: 8 })) dlg.who = (dlg.who + 1) % mochi.length;
       text(ctx, `${dlg.who + 1} / ${mochi.length}`, x + pw / 2, y + ph + 28, { size: 6.5, align: 'center', color: COLORS.muted });
     }
   } else {
@@ -96,7 +100,7 @@ export function dressShopWindow(ui, state, world) {
     const owned = dressOpen(char, dlg.pickDress);
     const short = !owned && char.gold < d.price;
     const label = owned ? 'Already yours' : `Buy ${d.name}`;
-    if (button(ui, rx, by, rw, 18, label, { primary: !owned && !short, enabled: !owned && !short, size: 8, iconName: owned ? 'check' : 'coin' })) {
+    if (ownButton(ui, ui.page, rx, by, rw, 18, label, { primary: !owned && !short, enabled: !owned && !short, size: 8, iconName: owned ? 'check' : 'coin' })) {
       char.gold -= d.price;
       (char.dressBought ??= []).push(dlg.pickDress);
       world.log(`You bought the ${d.name}! Dress a Mochi in it from its page (Wears).`, '#ffc2d4');

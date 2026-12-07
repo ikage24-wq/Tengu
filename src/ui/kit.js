@@ -9,6 +9,7 @@ import { sfx } from '../audio/sfx.js';
 import { settings, saveSettings } from '../core/settings.js';
 import { RARITIES } from '../data/items.js';
 import { drawItemIcon } from '../render/icons.js';
+import { NIGHT, T, TW, TN, serif, SERIF, stitch, stars, tag, twinkle, rr as nrr } from './night.js';
 
 // Nunito (Google Fonts, loaded by index.html) has the rounded strokes of the candy look and reads
 // well down to 6 px; the system fonts stand in until it arrives or when offline. Regular text is
@@ -482,26 +483,51 @@ export function rarityCell(ctx, x, y, w, h, color, tier, r = 4) {
   ctx.restore();
 }
 
-// One item cell, drawn the same everywhere items show (bag, equipment, shops, rewards): a cream
-// cell with a lit top edge, the item on its little ground shadow (lifted a pixel when hovered),
-// rarity as an inner ring in its color (Epic and up also glow from the corners, Legendary
-// shines), and the stack count and upgrade level in the corners. An empty cell can show a
-// greyed `ghost` of what goes there. `state`: null, 'hot', 'selected', or 'target' (a drop spot).
-export function itemSlot(ctx, x, y, s, item, { state = null, edge = '#eadcf3', fill = '#fffdfb', ghost = null, r = 7, scale = 1, shadow = true, count = true } = {}) {
+// One item cell, drawn the same everywhere items show (bag, equipment, shops, rewards), in the
+// night look: a felt pocket with a gold running stitch, the item on its little ground shadow
+// (hopping when hovered), rarity as a ring and glow in its colour (Epic and up also glow from the
+// corners, Legendary shines), and the stack count in the corner. A colour a screen passes as
+// `edge` (green for "you have it", pink for "you don't") becomes the stitch; a `fill` washes the
+// felt. An empty pocket can show a faint `ghost` of what goes there. `state`: null, 'hot',
+// 'selected', or 'target' (a drop spot).
+const SLOT_FILL = '#fffdfb';
+const SLOT_EDGE = '#eadcf3';
+export function itemSlot(ctx, x, y, s, item, { state = null, edge = SLOT_EDGE, fill = SLOT_FILL, ghost = null, r = 7, scale = 1, shadow = true, count = true } = {}) {
   const sel = state === 'selected' || state === 'target';
-  box(ctx, x, y, s, s, { fill: state === 'target' ? '#fff6d0' : sel ? '#fff3c4' : state === 'hot' && item ? '#ffffff' : fill, edge: sel ? COLORS.select : edge, r, width: sel ? 2 : 1 });
-  slotEdges(ctx, x, y, s, s, r);
-  // (Scrapbook: an item picked or under the mouse is held in by photo corners.)
-  if (item && (sel || state === 'hot')) photoCorners(ctx, x + 0.5, y + 0.5, s - 1, s - 1, sel ? '#c89a3a' : '#b89ad0', Math.max(3, s * 0.2));
+  const rad = Math.min(r, s * 0.22);
+  if (sel) {
+    ctx.save();
+    ctx.shadowColor = NIGHT.gold;
+    ctx.shadowBlur = 7;
+    nrr(ctx, x, y, s, s, rad);
+    ctx.fillStyle = NIGHT.felt2;
+    ctx.fill();
+    ctx.restore();
+  }
+  nrr(ctx, x, y, s, s, rad);
+  ctx.fillStyle = state === 'target' ? '#4a3fa0' : sel ? '#3f3592' : state === 'hot' && item ? NIGHT.felt2 : NIGHT.felt;
+  ctx.fill();
+  if (fill !== SLOT_FILL && fill) {
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.strokeStyle = sel ? NIGHT.gold : NIGHT.seam;
+  ctx.lineWidth = sel ? 1.3 : 0.8;
+  ctx.stroke();
+  const stitchCol = sel ? NIGHT.gold : edge !== SLOT_EDGE && edge ? edge : item ? NIGHT.gold3 : 'rgba(255,215,122,0.16)';
+  stitch(ctx, x + 1.6, y + 1.6, s - 3.2, s - 3.2, Math.max(1, rad - 1.4), stitchCol, edge !== SLOT_EDGE && edge ? 0.9 : 0.55, [1.5, 1.4]);
   const isz = 16 * scale;
   const ix = Math.round(x + (s - isz) / 2);
   const iy = Math.round(y + (s - isz) / 2);
   if (!item) {
     if (ghost) {
-      // A greyed outline of what belongs here.
+      // A faint outline of what belongs here.
       ctx.save();
-      ctx.globalAlpha = 0.2;
-      if ('filter' in ctx) ctx.filter = 'grayscale(1) brightness(1.1)';
+      ctx.globalAlpha = 0.22;
+      if ('filter' in ctx) ctx.filter = 'grayscale(1) brightness(1.6)';
       drawItemIcon(ctx, ghost, ix, iy, scale);
       ctx.restore();
     }
@@ -509,17 +535,23 @@ export function itemSlot(ctx, x, y, s, item, { state = null, edge = '#eadcf3', f
   }
   const tier = item.rarity ?? 0;
   const rc = RARITIES[tier]?.color;
-  if (shadow) itemShadow(ctx, x + s / 2, iy + isz - 1);
-  // (The UI redraw: a hovered item hops up on a little spring instead of a one-pixel lift.)
+  if (shadow) {
+    ctx.fillStyle = 'rgba(10,6,30,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(x + s / 2, iy + isz - 1, 5.5 * scale, 1.3 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // (A hovered item hops up on a little spring.)
   const hop = state === 'hot' ? 1 + Math.abs(Math.sin(now() * 7)) * 1.4 : 0;
   drawItemIcon(ctx, item.id, ix, iy - hop, scale, item.variant ?? null);
   if (rc) {
-    rarityCell(ctx, x, y, s, s, rc, tier, r);
+    rarityCell(ctx, x, y, s, s, rc, tier, rad);
     ctx.save();
-    ctx.globalAlpha = 0.9;
-    roundRect(ctx, x + 1.75, y + 1.75, s - 3.5, s - 3.5, Math.max(1, r - 1.5));
+    ctx.shadowColor = rc;
+    ctx.shadowBlur = tier >= 2 ? 5 : 3;
+    nrr(ctx, x + 0.6, y + 0.6, s - 1.2, s - 1.2, rad);
     ctx.strokeStyle = rc;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.2;
     ctx.stroke();
     ctx.restore();
     // Rare and better items twinkle in their top corner now and then.
@@ -527,12 +559,12 @@ export function itemSlot(ctx, x, y, s, item, { state = null, edge = '#eadcf3', f
       const k = Math.sin(now() * 2.2 + x * 0.07 + y * 0.05);
       if (k > 0.6) {
         ctx.globalAlpha = (k - 0.6) / 0.4;
-        sparkle(ctx, x + s - 4.5, y + 4.5, 1.6 + (k - 0.6) * 4, '#ffffff');
+        twinkle(ctx, x + s - 3.5, y + 3.5, 2 + (k - 0.6) * 5, '#fff3cf');
         ctx.globalAlpha = 1;
       }
     }
   }
-  if (count && item.qty > 1) text(ctx, `${item.qty}`, x + s - 2.5, y + s - 2.5, { size: 7, bold: true, align: 'right', color: '#ffffff', outline: COLORS.ink });
+  if (count && item.qty > 1) TN(ctx, `${item.qty}`, x + s - 2.2, y + s - 2.2, { size: 6.6, wt: 900, align: 'right', color: '#ffffff' });
 }
 
 // A four-pointed twinkle.
@@ -1038,22 +1070,23 @@ function fold(win, on) {
   win.moved = true;
   remember(win);
 }
-// The minimize sticker: a dash (or, folded, a little window to unfold). Returns true when clicked.
+// The minimize stud: a dash (or, folded, a little window to unfold). Returns true when clicked.
 function minimizeSticker(ui, win, bx, by, theme, folded) {
   const { ctx } = ui;
   const hot = hover(ui, bx, by, 13, 13);
-  sticker(ctx, bx + 6.5, by + 6.5, 5.6, hot ? '#ffffff' : theme.light, { edge: theme.dark });
-  ctx.strokeStyle = theme.ink;
-  ctx.lineWidth = 1.6;
+  nightStud(ctx, bx + 6.5, by + 6.5, hot);
+  ctx.strokeStyle = hot ? '#fff3cf' : NIGHT.gold;
+  ctx.lineWidth = 1.4;
   ctx.lineCap = 'round';
   ctx.beginPath();
   if (folded) {
-    ctx.rect(bx + 3.8, by + 3.8, 5.4, 5);
+    ctx.rect(bx + 4, by + 4, 5, 4.6);
   } else {
-    ctx.moveTo(bx + 3.8, by + 7.5);
-    ctx.lineTo(bx + 9.2, by + 7.5);
+    ctx.moveTo(bx + 4, by + 6.5);
+    ctx.lineTo(bx + 9, by + 6.5);
   }
   ctx.stroke();
+  ctx.lineCap = 'butt';
   if (hot) tooltip(ui, [{ text: folded ? 'Unfold' : 'Fold away', bold: true }, { text: 'Or double-click the title', size: 7, color: COLORS.muted }]);
   if (clicked(ui, bx, by, 13, 13)) {
     fold(win, !folded);
@@ -1061,34 +1094,47 @@ function minimizeSticker(ui, win, bx, by, theme, folded) {
   }
   return false;
 }
-// A folded window: just its title on washi tape, with its icon, unfold and close stickers. It can
-// still be dragged by the tape. Returns false (nothing inside to draw).
+// A folded window: just its leather band, with its icon, title, unfold and close studs. It can
+// still be dragged by the band. Returns false (nothing inside to draw).
 function folded(ui, win, w, title, theme, iconName, t) {
   const { ctx } = ui;
   const m = ui.mouse;
-  ctx.font = font(10, true);
-  const fw = Math.min(w, ctx.measureText(title).width + 84);
+  const fw = Math.min(w, TW(ctx, title, serif(9.5)) + 84);
   win.w = fw;
   win.h = 19;
   const { x, y } = win;
-  tape(ctx, x + fw / 2, y + 9, fw, 17, -0.01, theme.main, { pattern: 'stripes', alpha: 0.95 });
-  sticker(ctx, x + 11, y + 9, 7.5, '#ffffff', { edge: theme.dark });
-  icon(ctx, iconName, x + 11, y + 9.5, 10, theme.dark);
-  text(ctx, title, x + 23, y + 13, { size: 9.5, bold: true, color: '#ffffff', outline: theme.ink });
-  doodle(ctx, 'spark', x + fw - 40, y + 4, 2.5, '#ffffff', t);
-  if (minimizeSticker(ui, win, x + fw - 31, y + 2.5, theme, true)) return false;
-  const cx = x + fw - 16;
-  const hot = hover(ui, cx, y + 2.5, 13, 13);
-  sticker(ctx, cx + 6.5, y + 9, 5.6, hot ? '#ff6b8a' : theme.light, { edge: hot ? '#e04a6c' : theme.dark });
-  ctx.strokeStyle = hot ? '#ffffff' : theme.ink;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(cx + 4.2, y + 6.7);
-  ctx.lineTo(cx + 8.8, y + 11.3);
-  ctx.moveTo(cx + 8.8, y + 6.7);
-  ctx.lineTo(cx + 4.2, y + 11.3);
+  ctx.save();
+  ctx.shadowColor = 'rgba(16,10,40,0.45)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 2;
+  nrr(ctx, x, y, fw, 19, 8);
+  ctx.fillStyle = NIGHT.leather;
+  ctx.fill();
+  ctx.restore();
+  nrr(ctx, x, y, fw, 19, 8);
+  ctx.strokeStyle = NIGHT.seam;
+  ctx.lineWidth = 1.2;
   ctx.stroke();
-  if (clicked(ui, cx, y + 2.5, 13, 13)) {
+  stitch(ctx, x + 2, y + 2, fw - 4, 15, 6.5, NIGHT.gold2, 0.7, [2.2, 1.9]);
+  ctx.fillStyle = theme.main;
+  ctx.fillRect(x + fw - 46, y + 15, 7, 6);
+  icon(ctx, iconName, x + 11, y + 9.5, 10, NIGHT.gold);
+  T(ctx, title, x + 21, y + 13, serif(9.5, NIGHT.gold, { max: fw - 76 }));
+  if (minimizeSticker(ui, win, x + fw - 31, y + 3, theme, true)) return false;
+  const cx = x + fw - 16;
+  const hot = hover(ui, cx, y + 3, 13, 13);
+  nightStud(ctx, cx + 6.5, y + 9.5, hot, hot ? '#ff8fb8' : null);
+  ctx.strokeStyle = hot ? '#ffffff' : NIGHT.gold;
+  ctx.lineWidth = 1.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx + 4.3, y + 7.3);
+  ctx.lineTo(cx + 8.7, y + 11.7);
+  ctx.moveTo(cx + 8.7, y + 7.3);
+  ctx.lineTo(cx + 4.3, y + 11.7);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+  if (clicked(ui, cx, y + 3, 13, 13)) {
     win.open = false;
     return false;
   }
@@ -1106,12 +1152,15 @@ function folded(ui, win, w, title, theme, iconName, t) {
   return false;
 }
 
-export function windowFrame(ui, win, w, h, title, { theme: themeKey = win.theme ?? 'pink', icon: iconName = win.icon ?? 'star' } = {}) {
+export function windowFrame(ui, win, w, h, title, { theme: themeKey = win.theme ?? 'pink', icon: iconName = win.icon ?? 'star', page = 'paper' } = {}) {
   const { ctx } = ui;
   const m = ui.mouse;
   const theme = THEMES[themeKey] ?? THEMES.pink;
   win.w = w;
   win.h = h;
+  win.hit = null;
+  ui.flap = null;
+  if (ui.satchel?.has(win.key)) return satchelFrame(ui, win, w, h, title, theme, iconName, page);
   if (win.drag) {
     if (m.down) {
       win.x = Math.round(Math.max(0, Math.min(640 - w, m.x - win.drag.dx)));
@@ -1125,73 +1174,102 @@ export function windowFrame(ui, win, w, h, title, { theme: themeKey = win.theme 
   }
   const { x, y } = win;
   const t = now();
-  // Folded down to its title strip (the minimize sticker, or a double-click on the title).
+  // Folded down to its title strip (the minimize stud, or a double-click on the title).
   if (win.min && win.key) return folded(ui, win, w, title, theme, iconName, t);
 
-  // A scrapbook page: lifted cream paper with a hand-drawn rim in the theme's ink, faint ruled
-  // lines (a margin line down the left), the title on a strip of washi tape across the top, a
-  // sticker for its icon, tape holding a corner down, and pencil doodles in the margins.
-  const seed = (w * 7 + h * 13) % 97;
-  paper(ctx, x, y, w, h, { fill: '#fffbf2', edge: theme.ink, r: 7, seed, width: 1.8 });
+  // The night look (ui/night.js): one of her leather folios. Night leather with a gold running
+  // stitch and stars caught in the grain, the title written in gold on its spine-band at the
+  // top, and a cream paper page inside where the window's own things sit. Its own colour hangs
+  // from the band as a little felt bookmark ribbon, so every window is still its owner's.
   ctx.save();
-  roughRect(ctx, x, y, w, h, 7, seed, 0.6);
-  ctx.clip();
-  ctx.strokeStyle = theme.light;
-  ctx.globalAlpha = 0.55;
-  ctx.lineWidth = 0.8;
-  for (let ly = y + HEADER + 14; ly < y + h - 6; ly += 12) {
-    ctx.beginPath();
-    ctx.moveTo(x + 4, ly);
-    ctx.lineTo(x + w - 4, ly);
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 0.35;
-  ctx.strokeStyle = '#ff8fa8';
-  ctx.beginPath();
-  ctx.moveTo(x + 6, y + HEADER + 2);
-  ctx.lineTo(x + 6, y + h - 4);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
+  ctx.shadowColor = 'rgba(16,10,40,0.5)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 4;
+  nrr(ctx, x, y, w, h, 9);
+  ctx.fillStyle = NIGHT.leather;
+  ctx.fill();
   ctx.restore();
-  // The title tape: a long strip across the top, tilted a hair, its ends torn.
-  ctx.font = font(10, true);
-  const tw = Math.min(w - 50, ctx.measureText(title).width + 46);
-  tape(ctx, x + 8 + tw / 2, y + 8.5, tw, 15, -0.012, theme.main, { pattern: 'stripes', alpha: 0.92 });
-  // A scrap of tape on the bottom corner holding the page down.
-  tape(ctx, x + w - 8, y + h - 5, 22, 8, -0.7, theme.light, { pattern: 'dots', alpha: 0.9 });
-  // Doodles in the margin, pencilled in the theme's colour.
-  doodle(ctx, ['star', 'heart', 'swirl', 'spark'][seed % 4], x + 13, y + h - 11, 3.4, theme.main, t);
-  doodle(ctx, 'spark', x + w - 46, y + 8, 3, '#ffffff', t + 1);
+  ctx.save();
+  nrr(ctx, x, y, w, h, 9);
+  ctx.clip();
+  const lg = ctx.createLinearGradient(0, y, 0, y + h);
+  lg.addColorStop(0, 'rgba(120,96,200,0.25)');
+  lg.addColorStop(1, 'rgba(255,143,184,0.06)');
+  ctx.fillStyle = lg;
+  ctx.fillRect(x, y, w, h);
+  stars(ctx, x, y, w, HEADER + 2, Math.round(w / 14), (w * 7 + h) % 97, 0.6, t);
+  ctx.restore();
+  nrr(ctx, x, y, w, h, 9);
+  ctx.strokeStyle = NIGHT.seam;
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+  // The page: cream paper, or (a rebuilt window, `page: 'night'`) the leather itself with stars in it.
+  const px = x + 4;
+  const py = y + HEADER + 1;
+  const pw = w - 8;
+  const ph = h - HEADER - 5;
+  if (page === 'night') {
+    ctx.save();
+    nrr(ctx, x, y, w, h, 9);
+    ctx.clip();
+    stars(ctx, x, y + HEADER, w, h - HEADER, Math.round((w * h) / 3200), (w * 3 + h * 5) % 89, 0.45, t);
+    ctx.restore();
+  } else {
+    nrr(ctx, px, py, pw, ph, 5);
+    ctx.fillStyle = '#fffaf0';
+    ctx.fill();
+    ctx.save();
+    nrr(ctx, px, py, pw, ph, 5);
+    ctx.clip();
+    const pg = ctx.createLinearGradient(0, py, 0, py + 6);
+    pg.addColorStop(0, 'rgba(42,35,88,0.16)');
+    pg.addColorStop(1, 'rgba(42,35,88,0)');
+    ctx.fillStyle = pg;
+    ctx.fillRect(px, py, pw, 6);
+    ctx.restore();
+  }
+  stitch(ctx, x + 2.2, y + 2.2, w - 4.4, h - 4.4, 7.5, NIGHT.gold2, 0.7, [2.2, 1.9]);
+  // The owner's bookmark ribbon, hanging from the band over the page's top-left.
+  const bx = x + w - 52;
+  ctx.fillStyle = theme.main;
+  ctx.beginPath();
+  ctx.moveTo(bx, y + HEADER - 2);
+  ctx.lineTo(bx + 8, y + HEADER - 2);
+  ctx.lineTo(bx + 8, y + HEADER + 9);
+  ctx.lineTo(bx + 4, y + HEADER + 6.5);
+  ctx.lineTo(bx, y + HEADER + 9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = theme.ink;
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+  // The title: its icon in gold, then the name in the title voice.
+  icon(ctx, iconName, x + 12, y + 9.5, 10, NIGHT.gold);
+  T(ctx, title, x + 22, y + 13, serif(10, NIGHT.gold, { max: w - 76 }));
 
-  // The icon sticker, overlapping the tape's start.
-  sticker(ctx, x + 13, y + 8.5, 8.5, '#ffffff', { edge: theme.dark });
-  icon(ctx, iconName, x + 13, y + 9, 11, theme.dark);
-
-  text(ctx, title, x + 27, y + 12.5, { size: 10, bold: true, color: '#ffffff', outline: theme.ink });
-
-  // Close: a little round sticker with a hand-drawn cross, blushing red under the mouse.
+  // Close: a felt stud with a gold cross that turns a little and warms pink under the mouse.
   const cx = x + w - 17;
   const cy = y + 2;
   const hot = hover(ui, cx, cy, 13, 13);
-  sticker(ctx, cx + 6.5, cy + 6.5, 5.6, hot ? '#ff6b8a' : theme.light, { edge: hot ? '#e04a6c' : theme.dark });
+  nightStud(ctx, cx + 6.5, cy + 6.5, hot, hot ? '#ff8fb8' : null);
   ctx.save();
   ctx.translate(cx + 6.5, cy + 6.5);
-  if (hot) ctx.rotate(Math.PI / 4 * 0.5);
-  ctx.strokeStyle = hot ? '#ffffff' : theme.ink;
-  ctx.lineWidth = 1.7;
+  if (hot) ctx.rotate((Math.PI / 4) * 0.5);
+  ctx.strokeStyle = hot ? '#ffffff' : NIGHT.gold;
+  ctx.lineWidth = 1.4;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(-2.4, -2.6);
-  ctx.quadraticCurveTo(0.2, -0.2, 2.6, 2.4);
-  ctx.moveTo(2.5, -2.5);
-  ctx.quadraticCurveTo(-0.1, 0.3, -2.5, 2.6);
+  ctx.moveTo(-2.2, -2.2);
+  ctx.lineTo(2.2, 2.2);
+  ctx.moveTo(2.2, -2.2);
+  ctx.lineTo(-2.2, 2.2);
   ctx.stroke();
   ctx.restore();
   if (clicked(ui, cx, cy, 13, 13)) {
     win.open = false;
     return false;
   }
-  // Minimize: a sticker with a dash beside the close one (not on talk boxes and shops).
+  // Minimize: a stud with a dash beside the close one (not on talk boxes and shops).
   if (win.key && minimizeSticker(ui, win, x + w - 33, y + 2, theme, false)) return false;
   if (win.key && m.double && hover(ui, x, y, w - 36, HEADER)) {
     fold(win, true);
@@ -1209,89 +1287,252 @@ export function windowFrame(ui, win, w, h, title, { theme: themeKey = win.theme 
   return true;
 }
 
+// ---------- The satchel ----------
+// Her main menus (ui/hud.js ALL_MENUS) open inside her satchel on the right of the screen instead
+// of as separate windows: night leather with gold stitches, a flap with a brass moon buckle and
+// the page's name in gold, and a bookmark ribbon for every page hanging over the top (the open
+// one cream and longest). The world stays visible on the left. The manager (ui/manager.js) sets
+// `ui.satchel` and slides it in; a window draws through here when its key is in it.
+const RIBBON_GLYPH = 7.4;
+export function satchelRect(w, h) {
+  const SW = w + 16;
+  const bx = 634 - SW;
+  // (Its bottom stays clear of her skills' thread.)
+  const y = Math.round(Math.max(36, Math.min(312 - h, (360 - h) / 2 + 10)));
+  return { bx, by: y - 16, bw: SW, bh: h + 22, x: bx + 8, y };
+}
+function satchelFrame(ui, win, w, h, title, theme, iconName, page) {
+  const { ctx } = ui;
+  const s = ui.satchel;
+  const t = now();
+  const R = satchelRect(w, h);
+  win.x = R.x;
+  win.y = R.y;
+  win.drag = null;
+  win.min = false;
+  const { bx, by, bw, bh, x, y } = R;
+  // (Where the mouse counts as on it: the ribbons and flap too.)
+  win.hit = { x: bx - 2, y: by - 20, w: bw + 6, h: bh + 22 };
+  // The ribbons, behind the bag.
+  const items = s.keys;
+  const openI = items.findIndex(([, k]) => k === win.key);
+  const openW = TW(ctx, items[openI]?.[0] ?? title, serif(7.2)) + 26;
+  const step = Math.min(25, (bw - 30 - openW) / Math.max(1, items.length - 1));
+  let rx = bx + 14;
+  let tip = null;
+  items.forEach(([label, key, hotkey, ic], i) => {
+    const on = i === openI;
+    const rw = on ? openW : step - 2;
+    const hot = !on && hover(ui, rx, by - 18, rw, 24);
+    const top = on ? by - 20 : hot ? by - 17 : by - 13;
+    ctx.save();
+    ctx.shadowColor = 'rgba(20,12,50,0.4)';
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetY = 1.5;
+    nrr(ctx, rx, top, rw, by + 10 - top, 4);
+    ctx.fillStyle = on ? NIGHT.paper : hot ? '#4a3fa0' : NIGHT.felt2;
+    ctx.fill();
+    ctx.restore();
+    nrr(ctx, rx, top, rw, by + 10 - top, 4);
+    ctx.strokeStyle = on ? NIGHT.gold : 'rgba(255,215,122,0.4)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    icon(ctx, ic, rx + (on ? 9 : rw / 2), top + 7.4, RIBBON_GLYPH, on ? NIGHT.ink : hot ? '#fff3cf' : NIGHT.gold);
+    if (on) T(ctx, label === 'World Map' ? 'Map' : label, rx + 17, top + 10.2, serif(7.2, NIGHT.ink));
+    if (hot) tip = [{ text: label, bold: true }, { text: `Hotkey: ${hotkey}`, size: 8, color: COLORS.muted }];
+    if (!on && clicked(ui, rx, by - 18, rw, 24)) s.windows[key].open = true;
+    rx += rw + 2;
+  });
+  // The bag: night leather, stars caught in the weave, a dark seam and a gold running stitch.
+  ctx.save();
+  ctx.shadowColor = 'rgba(16,10,40,0.55)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 5;
+  nrr(ctx, bx, by, bw, bh, 16);
+  ctx.fillStyle = NIGHT.leather;
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  nrr(ctx, bx, by, bw, bh, 16);
+  ctx.clip();
+  const lg = ctx.createLinearGradient(0, by, 0, by + bh);
+  lg.addColorStop(0, 'rgba(120,96,200,0.25)');
+  lg.addColorStop(1, 'rgba(255,143,184,0.08)');
+  ctx.fillStyle = lg;
+  ctx.fillRect(bx, by, bw, bh);
+  stars(ctx, bx, by, bw, bh, Math.round((bw * bh) / 2900), 13, 0.55, t);
+  ctx.restore();
+  nrr(ctx, bx, by, bw, bh, 16);
+  ctx.strokeStyle = NIGHT.seam;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  stitch(ctx, bx + 4, by + 4, bw - 8, bh - 8, 12, NIGHT.gold2, 0.8, [2.4, 2]);
+  // A cream page for the pages still written on paper; the rebuilt ones sit on the leather.
+  if (page !== 'night') {
+    nrr(ctx, x - 2, y + HEADER, w + 4, h - HEADER + 1, 7);
+    ctx.fillStyle = '#fffaf0';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(23,18,58,0.6)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+  }
+  // The flap, flopping shut as the bag arrives, with its brass moon buckle.
+  const fa = t - (s.at ?? -9);
+  const flop = fa < 0.55 ? Math.sin(fa * 16) * Math.exp(-fa * 7) * 0.9 : 0;
+  ctx.save();
+  ctx.translate(bx + bw / 2, by + 3);
+  ctx.scale(1, 1 + flop * 0.12);
+  ctx.translate(-(bx + bw / 2), -(by + 3));
+  ctx.save();
+  ctx.shadowColor = 'rgba(10,6,30,0.45)';
+  ctx.shadowBlur = 5;
+  ctx.shadowOffsetY = 3;
+  ctx.beginPath();
+  ctx.moveTo(bx + 3, by + 10);
+  ctx.quadraticCurveTo(bx + 3, by + 3, bx + 13, by + 3);
+  ctx.lineTo(bx + bw - 13, by + 3);
+  ctx.quadraticCurveTo(bx + bw - 3, by + 3, bx + bw - 3, by + 10);
+  ctx.lineTo(bx + bw - 3, by + 22);
+  ctx.quadraticCurveTo(bx + bw / 2, by + 34, bx + 3, by + 22);
+  ctx.closePath();
+  ctx.fillStyle = NIGHT.leatherL;
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.setLineDash([2.4, 2]);
+  ctx.strokeStyle = NIGHT.gold;
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(bx + 9, by + 19.5);
+  ctx.quadraticCurveTo(bx + bw / 2, by + 29.5, bx + bw - 9, by + 19.5);
+  ctx.stroke();
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(bx + bw / 2, by + 27, 6, 0, Math.PI * 2);
+  ctx.fillStyle = NIGHT.brass;
+  ctx.fill();
+  ctx.strokeStyle = NIGHT.brassD;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(bx + bw / 2 + 2, by + 25.8, 4.3, 0, Math.PI * 2);
+  ctx.fillStyle = NIGHT.leatherL;
+  ctx.fill();
+  icon(ctx, iconName, bx + 17, by + 15, 10, NIGHT.gold);
+  T(ctx, title, bx + 26, by + 19.5, serif(13, NIGHT.gold, { max: bw / 2 - 40 }));
+  ctx.restore();
+  // Close: a brass star stud on the corner.
+  const cx = bx + bw - 4;
+  const cy = by + 4;
+  const hot = hover(ui, cx - 8, cy - 8, 16, 16);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(hot ? 0.4 : 0);
+  ctx.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
+    const r = k % 2 ? 5 : 8;
+    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.closePath();
+  ctx.fillStyle = hot ? '#ff8fb8' : NIGHT.felt;
+  ctx.fill();
+  ctx.strokeStyle = NIGHT.gold;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.strokeStyle = hot ? '#ffffff' : NIGHT.gold;
+  ctx.lineWidth = 1.3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-2, -2);
+  ctx.lineTo(2, 2);
+  ctx.moveTo(2, -2);
+  ctx.lineTo(-2, 2);
+  ctx.stroke();
+  ctx.restore();
+  if (hot) tip = [{ text: 'Close the satchel', bold: true }, { text: 'Or press its key again', size: 8, color: COLORS.muted }];
+  if (tip) tooltip(ui, tip);
+  if (clicked(ui, cx - 8, cy - 8, 16, 16)) {
+    win.open = false;
+    return false;
+  }
+  ui.theme = theme;
+  // (Where a page can put its own things on the flap: its right half.)
+  ui.flap = { x: bx + bw / 2 + 12, y: by + 6, w: bw / 2 - 26, h: 15 };
+  return true;
+}
+
+// A round felt stud with a gold rim (the night look's little round buttons).
+export function nightStud(ctx, cx, cy, hot = false, fill = null, r = 5.8) {
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = fill ?? (hot ? NIGHT.felt2 : NIGHT.felt);
+  ctx.fill();
+  ctx.strokeStyle = hot ? '#fff3cf' : NIGHT.gold2;
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+}
+
 // ---------- Widgets ----------
 
-// A glossy candy button with a lip underneath that it presses into under the mouse.
+// A button, in the night look. Plain ones are soft paper pills with an ink rim that lift under
+// the mouse; strong ones (primary, or in a theme) are night felt with a gold running stitch and the
+// label in the title voice, the stitch in the theme's colour when it has one. Pressed, it sinks.
 export function button(ui, x, y, w, h, label, { enabled = true, primary = false, size = 9, theme = null, iconName = null } = {}) {
   const { ctx } = ui;
-  const th = theme ? THEMES[theme] : primary ? (ui.theme ?? THEMES.pink) : null;
+  const th = theme ? THEMES[theme] : null;
+  const strong = primary || Boolean(th);
   const hot = enabled && hover(ui, x, y, w, h);
   const down = hot && ui.mouse.down;
-  const r = (h - 2) / 2;
   const lip = 2;
-  const face = !enabled ? '#f1ebf4' : th ? th.main : '#fffbf2';
-  const dy = down ? lip : hot ? -0.5 : 0;
-  // A sticker label: a shadow it lifts off (pressing it flat), a white die-cut border, the
-  // coloured face with a hand-drawn rim and a soft shine.
-  // (Its wobble comes from its own size and label, so a button in a dragged window keeps its shape.)
-  const seed = Math.round(w * 3 + h * 5 + String(label).length * 7) % 53;
-  const rr = Math.min(r, 6);
+  const r = Math.min((h - lip) / 2, 7);
+  const dy = down ? 1 : hot ? -0.6 : 0;
+  const bh = h - lip;
   if (enabled && !down) {
-    ctx.fillStyle = 'rgba(70,40,90,0.24)';
-    roughRect(ctx, x + 0.5, y + lip + 0.5, w, h - lip, rr, seed + 5, 0.5);
+    nrr(ctx, x + 0.5, y + 1.6, w, bh, r);
+    ctx.fillStyle = strong ? 'rgba(20,12,50,0.35)' : 'rgba(58,47,110,0.18)';
     ctx.fill();
   }
-  ctx.fillStyle = '#ffffff';
-  roughRect(ctx, x - 1.3, y + dy - 1.3, w + 2.6, h - lip + 2.6, rr + 1, seed, 0.5);
+  nrr(ctx, x, y + dy, w, bh, r);
+  ctx.fillStyle = !enabled ? '#ece6f2' : strong ? (hot ? NIGHT.felt2 : NIGHT.felt) : hot ? '#ffffff' : '#f3ecfb';
   ctx.fill();
-  ctx.fillStyle = face;
-  roughRect(ctx, x, y + dy, w, h - lip, rr, seed, 0.5);
-  ctx.fill();
-  if (enabled) {
-    ctx.save();
-    ctx.clip();
-    ctx.fillStyle = 'rgba(255,255,255,0.3)';
-    ctx.fillRect(x, y + dy, w, (h - lip) * 0.4);
-    if (hot) {
-      ctx.fillStyle = 'rgba(255,255,255,0.18)';
-      ctx.fillRect(x, y + dy, w, h);
-    }
-    ctx.restore();
-  }
-  roughRect(ctx, x, y + dy, w, h - lip, rr, seed, 0.5);
-  ctx.strokeStyle = !enabled ? '#ddd2e8' : th ? th.ink : '#8a6a9a';
-  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = !enabled ? '#d6cce2' : strong ? NIGHT.seam : hot ? NIGHT.ink : 'rgba(58,47,110,0.45)';
+  ctx.lineWidth = 0.9;
   ctx.stroke();
-  const color = !enabled ? '#b8a8c8' : th ? '#ffffff' : COLORS.ink;
-  const ty = y + dy + (h - lip) / 2 + size / 2.8;
+  if (enabled && strong) stitch(ctx, x + 1.6, y + dy + 1.6, w - 3.2, bh - 3.2, Math.max(1, r - 1.4), th ? th.main : NIGHT.gold, 0.6, [1.6, 1.4]);
+  const color = !enabled ? '#b0a4c4' : strong ? (hot ? '#fff3cf' : NIGHT.gold) : NIGHT.ink;
+  const voice = strong ? { fam: SERIF, italic: true, wt: 800 } : { wt: 900 };
+  const ty = y + dy + bh / 2 + size / 2.8;
   if (iconName) {
-    ctx.font = font(size, true);
-    const tw = ctx.measureText(label).width;
+    const tw = TW(ctx, label, { size, ...voice });
     const ix = x + w / 2 - (tw + size + 3) / 2 + size / 2;
-    icon(ctx, iconName, ix, y + dy + (h - lip) / 2, size * 1.1, color);
-    text(ctx, label, ix + size / 2 + 3, ty, { size, bold: true, color, outline: th && enabled ? th.ink : null });
-  } else {
-    text(ctx, label, x + w / 2, ty, { size, bold: true, align: 'center', color, outline: th && enabled ? th.ink : null });
-  }
+    icon(ctx, iconName, ix, y + dy + bh / 2, size * 1.1, color);
+    T(ctx, label, ix + size / 2 + 3, ty, { size, ...voice, color, max: w - size - 8 });
+  } else T(ctx, label, x + w / 2, ty, { size, ...voice, color, align: 'center', max: w - 4 });
   return enabled && clicked(ui, x, y, w, h);
 }
 
-// Pill tabs in a soft track; the current one pops out in the window's color.
+// Bookmark tabs along a fine ink line: the closed ones are night felt with their names in pale
+// ink, the open one is a cream paper tab standing taller, its name in the title voice.
 // `total` fits the row to that width instead: each tab as wide as its name plus an even share of
 // what's left, so a long name ("Character") never runs past the window.
 export function tabs(ui, x, y, labels, current, { w = 46, h = 15, total = null } = {}) {
   const { ctx } = ui;
-  const th = ui.theme ?? THEMES.pink;
   let picked = current;
   let widths = labels.map(() => w);
   if (total) {
-    ctx.font = font(Math.max(TEXT.tab.size, minText), TEXT.tab.bold);
-    const need = labels.map((l) => ctx.measureText(l).width);
+    const need = labels.map((l) => TW(ctx, l, { size: TEXT.tab.size, wt: 800 }));
     const pad = (total - (labels.length - 1) * 2 - need.reduce((a, b) => a + b, 0)) / labels.length;
     widths = need.map((n) => n + pad);
   }
   const lefts = widths.map((_, i) => widths.slice(0, i).reduce((a, b) => a + b + 2, 0));
-  // Index tabs on a page divider: paper tabs with rounded tops along a pencilled line; the open one
-  // stands a little taller in the window's colour.
   const all = widths.reduce((a, b) => a + b + 2, 0) - 2;
-  ctx.strokeStyle = th.ink;
-  ctx.globalAlpha = 0.5;
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(58,47,110,0.35)';
+  ctx.lineWidth = 0.8;
   ctx.beginPath();
   ctx.moveTo(x - 3, y + h + 0.5);
   ctx.lineTo(x + all + 3, y + h + 0.5);
   ctx.stroke();
-  ctx.globalAlpha = 1;
   labels.forEach((label, i) => {
     const tx = x + lefts[i];
     w = widths[i];
@@ -1299,7 +1540,7 @@ export function tabs(ui, x, y, labels, current, { w = 46, h = 15, total = null }
     const hot = hover(ui, tx, y, w, h);
     // A pressed tab sinks a pixel straight away.
     const dy = hot && ui.mouse.down ? 1 : 0;
-    const up = on ? 1.5 : hot ? 0.8 : 0;
+    const up = on ? 1.8 : hot ? 0.8 : 0;
     const top = y + dy - up;
     const r = Math.min(5, h / 2.5);
     ctx.beginPath();
@@ -1310,16 +1551,20 @@ export function tabs(ui, x, y, labels, current, { w = 46, h = 15, total = null }
     ctx.quadraticCurveTo(tx + w, top, tx + w, top + r);
     ctx.lineTo(tx + w, y + h);
     ctx.closePath();
-    ctx.fillStyle = on ? th.main : hot ? '#ffffff' : th.light;
+    ctx.fillStyle = on ? NIGHT.paper : hot ? NIGHT.felt2 : NIGHT.felt;
     ctx.fill();
-    ctx.strokeStyle = on ? th.ink : th.dark;
-    ctx.lineWidth = on ? 1.3 : 0.9;
+    ctx.strokeStyle = on ? NIGHT.ink : NIGHT.seam;
+    ctx.lineWidth = on ? 1 : 0.8;
     ctx.stroke();
     if (on) {
-      ctx.fillStyle = 'rgba(255,255,255,0.3)';
-      ctx.fillRect(tx + 2, top + 2, w - 4, h * 0.3);
+      ctx.save();
+      ctx.shadowColor = NIGHT.gold;
+      ctx.shadowBlur = 3;
+      ctx.fillStyle = NIGHT.gold;
+      ctx.fillRect(tx + 3, top + 0.6, w - 6, 1);
+      ctx.restore();
     }
-    text(ctx, label, tx + w / 2, y + h - 4.5 + dy - (on ? 1 : 0), { role: 'tab', align: 'center', color: on ? '#ffffff' : th.ink, outline: on ? th.ink : null });
+    T(ctx, label, tx + w / 2, y + h - 4.5 + dy - (on ? 1 : 0), on ? serif(TEXT.tab.size, NIGHT.ink, { align: 'center', max: w - 4 }) : { size: TEXT.tab.size - 0.4, wt: 800, color: hot ? '#fff3cf' : NIGHT.mute, align: 'center', max: w - 4 });
     if (clicked(ui, tx, y, w, h)) picked = i;
   });
   return picked;
@@ -1415,17 +1660,24 @@ export function darken(hex, k) {
 // An on/off switch: a pill with a knob that slides over. Returns the (possibly flipped) value.
 export function toggle(ui, x, y, on) {
   const { ctx } = ui;
-  const th = ui.theme ?? THEMES.pink;
   const w = 26;
   const h = 13;
   const hot = hover(ui, x, y, w, h);
-  box(ctx, x, y, w, h, { fill: on ? th.main : '#e6dcef', edge: on ? th.dark : '#d2c4e2', r: h / 2, width: 1 });
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(on ? x + w - h / 2 : x + h / 2, y + h / 2, h / 2 - 1.5 + (hot ? 0.5 : 0), 0, Math.PI * 2);
+  // A little felt strap with a brass stud that slides across; gold-stitched when on.
+  nrr(ctx, x, y, w, h, h / 2);
+  ctx.fillStyle = on ? NIGHT.felt2 : '#ddd4ea';
   ctx.fill();
-  ctx.strokeStyle = on ? th.dark : '#c4b4d8';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = on ? NIGHT.seam : 'rgba(58,47,110,0.35)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  if (on) stitch(ctx, x + 1.6, y + 1.6, w - 3.2, h - 3.2, (h - 3.2) / 2, NIGHT.gold2, 0.6);
+  const kx = on ? x + w - h / 2 : x + h / 2;
+  ctx.beginPath();
+  ctx.arc(kx, y + h / 2, h / 2 - 1.6 + (hot ? 0.5 : 0), 0, Math.PI * 2);
+  ctx.fillStyle = on ? NIGHT.brass : '#ffffff';
+  ctx.fill();
+  ctx.strokeStyle = on ? NIGHT.brassD : 'rgba(58,47,110,0.45)';
+  ctx.lineWidth = 0.9;
   ctx.stroke();
   return clicked(ui, x - 2, y - 2, w + 4, h + 4) ? !on : on;
 }
@@ -1441,8 +1693,9 @@ export function tooltip(ui, lines) {
 export function endUi(ui) {
   if (!ui.tooltip) return;
   const { ctx } = ui;
-  // Long lines (a skill's description) wrap at TIP_W, so the box never runs off the screen.
-  const lines = ui.tooltip.flatMap((l) => {
+  const lines0 = typeof ui.tooltip === 'string' ? [{ text: ui.tooltip }] : ui.tooltip;
+  // Long lines (a skill's description) wrap at TIP_W, so the tag never runs off the screen.
+  const lines = lines0.flatMap((l) => {
     ctx.font = font(l.size ?? 9, l.bold);
     const out = [];
     let cur = '';
@@ -1456,31 +1709,34 @@ export function endUi(ui) {
     out.push(cur);
     return out.map((t) => ({ ...l, text: t }));
   });
-  const w = Math.max(...lines.map((l) => {
-    ctx.font = font(l.size ?? 9, l.bold);
-    return ctx.measureText(l.text).width;
-  })) + 18;
+  const widthOf = (l, i) => (i === 0 && l.bold ? TW(ctx, l.text, serif((l.size ?? 9) + 0.6)) : (ctx.font = font(l.size ?? 9, l.bold), ctx.measureText(l.text).width));
   const h = lines.reduce((n, l) => n + (l.size ?? 9) + 3, 10);
+  const pt = Math.min(h * 0.45, 12);
+  const w = Math.max(...lines.map(widthOf)) + 14 + pt;
   let x = ui.mouse.x + 12;
   let y = ui.mouse.y + 10;
   if (x + w > 636) x = ui.mouse.x - w - 8;
   if (y + h > 356) y = 356 - h;
   x = Math.max(4, Math.min(636 - w, x));
   y = Math.max(4, y);
-  const accent = lines[0]?.color ?? COLORS.accent;
-  // A sticky note: pale yellow paper with a highlighter stripe down the side, taped on at the top.
-  paper(ctx, x, y, w, h, { fill: '#fffbe2', edge: '#c8b070', r: 4, seed: Math.round(w + h) % 31, width: 1.2 });
+  // A cream luggage tag, tied on with a gold string from its hole, a soft night shadow under it.
   ctx.save();
-  roughRect(ctx, x, y, w, h, 4, Math.round(w + h) % 31, 0.6);
-  ctx.clip();
-  ctx.globalAlpha = 0.85;
-  ctx.fillStyle = accent;
-  ctx.fillRect(x, y, 4, h);
+  ctx.shadowColor = 'rgba(16,10,40,0.45)';
+  ctx.shadowBlur = 7;
+  ctx.shadowOffsetY = 3;
+  tag(ctx, x, y, w, h, NIGHT.paper, NIGHT.ink);
   ctx.restore();
-  tape(ctx, x + w / 2, y + 1, Math.min(34, w * 0.4), 7, 0.04, '#ffd6ea', { pattern: 'dots', alpha: 0.8 });
+  tag(ctx, x, y, w, h, NIGHT.paper, NIGHT.ink);
+  ctx.strokeStyle = NIGHT.gold;
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(x + pt * 0.9, y + h / 2);
+  ctx.quadraticCurveTo(x - 4, y + h / 2 - 6, x - 7, y + h / 2 - 2);
+  ctx.stroke();
   let ty = y + 5;
-  for (const l of lines) {
+  lines.forEach((l, i) => {
     ty += (l.size ?? 9) + 3;
-    text(ctx, l.text, x + 10, ty - 3, { size: l.size ?? 9, bold: l.bold, color: l.color ?? COLORS.ink });
-  }
+    if (i === 0 && l.bold) T(ctx, l.text, x + pt + 5, ty - 3, serif((l.size ?? 9) + 0.6, l.color && l.color !== COLORS.ink ? l.color : NIGHT.ink));
+    else text(ctx, l.text, x + pt + 5, ty - 3, { size: l.size ?? 9, bold: l.bold, color: l.color ?? COLORS.ink });
+  });
 }

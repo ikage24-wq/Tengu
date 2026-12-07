@@ -18,11 +18,13 @@ import { helperPicks } from '../world/home.js';
 import { islandInviteWindow } from './island-invite.js';
 import { HOTKEYS, bindFirstTonics } from '../core/character.js';
 import { statsWindow } from './windows.js';
+import { bedtimeWindow } from './bedtime.js';
 import { skillsWindow } from './skills.js';
 import { bagWindow } from './bag.js';
 import { questsWindow } from './quests.js';
 import { npcWindow, deathWindow } from './npc.js';
-import { drawHud } from './hud.js';
+import { drawHud, ALL_MENUS } from './hud.js';
+import { stars } from './night.js';
 import { worldMapWindow } from './worldmap.js';
 import { createChat, chatInput, updateChat, drawChatBar } from './chat.js';
 import { adminWindow } from './admin.js';
@@ -98,6 +100,8 @@ export function createUiState() {
       sumo: { x: 150, y: 34, open: false, theme: 'peach', icon: 'star' },
       feststall: { x: 160, y: 34, open: false, theme: 'peach', icon: 'star' },
       wears: { x: 172, y: 56, open: false, theme: 'peach', icon: 'hanger' },
+      // The Bedtime Kit: where gear's numbers roll again (ui/bedtime.js), opened from the bag.
+      kit: { x: 152, y: 44, open: false, theme: 'lavender', icon: 'star', stay: true },
       raceinvite: { x: 180, y: 60, open: false, theme: 'pink', icon: 'star' },
       islandinvite: { x: 208, y: 70, open: false, theme: 'mint', icon: 'heart' },
       gardenpick: { x: 220, y: 80, open: false, theme: 'pink', icon: 'heart' },
@@ -111,7 +115,7 @@ export function createUiState() {
       auction: { x: 130, y: 40, open: false, tab: 0, theme: 'gold', icon: 'crown' },
     },
     // Window stacking, back to front. Clicking a window brings it to the front.
-    order: ['stats', 'skills', 'quests', 'bag', 'worldmap', 'cashshop', 'pet', 'online', 'collection', 'cook', 'mochi', 'race', 'show', 'sumo', 'feststall', 'eggs', 'wears', 'raceinvite', 'islandinvite', 'gardenpick', 'mochiinfo', 'closet', 'album', 'mochiname', 'craft', 'life', 'gacha', 'trade', 'auction', 'admin', 'profile', 'options'],
+    order: ['stats', 'skills', 'quests', 'bag', 'kit', 'worldmap', 'cashshop', 'pet', 'online', 'collection', 'cook', 'mochi', 'race', 'show', 'sumo', 'feststall', 'eggs', 'wears', 'raceinvite', 'islandinvite', 'gardenpick', 'mochiinfo', 'closet', 'album', 'mochiname', 'craft', 'life', 'gacha', 'trade', 'auction', 'admin', 'profile', 'options'],
     // Whose profile is open: { kind: 'self' } or { kind: 'bot', id }.
     profile: null,
     // The right-click menu on a player or yourself: { kind: 'bot' | 'self', id, x, y }.
@@ -302,7 +306,7 @@ export function routeInput(state, world, input, dt) {
   return Boolean(state.npc) || state.death || gameOn;
 }
 
-const WINDOWS = { stats: statsWindow, skills: skillsWindow, quests: questsWindow, bag: bagWindow, worldmap: worldMapWindow, admin: adminWindow, options: optionsWindow, profile: profileWindow, cashshop: cashShopWindow, pet: petWindow, online: onlineWindow, collection: collectionWindow, cook: cookingWindow, mochi: mochiCareWindow, race: raceBoardWindow, show: mochiShowWindow, sumo: mochiSumoWindow, feststall: festivalStallWindow, eggs: eggStallWindow, wears: wearStallWindow, raceinvite: raceInviteWindow, islandinvite: islandInviteWindow, gardenpick: gardenPickWindow, mochiname: mochiNameWindow, mochiinfo: mochiInfoWindow, closet: mochiClosetWindow, album: mochiAlbumWindow, craft: craftingWindow, life: lifeWindow, gacha: gachaWindow, trade: tradeWindow, auction: auctionWindow };
+const WINDOWS = { kit: bedtimeWindow, stats: statsWindow, skills: skillsWindow, quests: questsWindow, bag: bagWindow, worldmap: worldMapWindow, admin: adminWindow, options: optionsWindow, profile: profileWindow, cashshop: cashShopWindow, pet: petWindow, online: onlineWindow, collection: collectionWindow, cook: cookingWindow, mochi: mochiCareWindow, race: raceBoardWindow, show: mochiShowWindow, sumo: mochiSumoWindow, feststall: festivalStallWindow, eggs: eggStallWindow, wears: wearStallWindow, raceinvite: raceInviteWindow, islandinvite: islandInviteWindow, gardenpick: gardenPickWindow, mochiname: mochiNameWindow, mochiinfo: mochiInfoWindow, closet: mochiClosetWindow, album: mochiAlbumWindow, craft: craftingWindow, life: lifeWindow, gacha: gachaWindow, trade: tradeWindow, auction: auctionWindow };
 const POP = 0.22;
 
 // Opening windows pop in with a little overshoot.
@@ -319,8 +323,15 @@ function popScale(win, t) {
 }
 
 function inside(win, m) {
-  return win.open && win.w && m.x >= win.x && m.x < win.x + win.w && m.y >= win.y && m.y < win.y + win.h;
+  const r = win.hit ?? win;
+  return win.open && win.w && m.x >= r.x && m.x < r.x + r.w && m.y >= r.y && m.y < r.y + r.h;
 }
+
+// The pages of her satchel (kit.js satchelFrame): one open at a time, sliding in from the right.
+const SATCHEL = new Set(ALL_MENUS.map(([, key]) => key));
+const satchelOpen = (state) => ALL_MENUS.some(([, key]) => state.windows[key]?.open);
+// An ease out with a small overshoot (the satchel settles past its spot and back).
+const backOut = (u) => 1 + 2.4 * Math.pow(u - 1, 3) + 1.4 * Math.pow(u - 1, 2);
 
 // How much the world dims behind what's open: most for dialogs that take over the controls,
 // a little for the big menus, a touch for the everyday windows you keep open while playing.
@@ -330,13 +341,29 @@ const DIM = { npc: 0.2, death: 0.22, options: 0.14, cashshop: 0.14, pet: 0.1, on
 // apart from busy scenes.
 function dimWorld(ctx, state) {
   let target = 0;
-  for (const [key, win] of Object.entries(state.windows)) if (win.open) target = Math.max(target, DIM[key] ?? 0);
+  for (const [key, win] of Object.entries(state.windows)) if (win.open && !SATCHEL.has(key)) target = Math.max(target, DIM[key] ?? 0);
   if (state.npc) target = Math.max(target, DIM.npc);
   if (state.death) target = Math.max(target, DIM.death);
   const t = performance.now() / 1000;
   const dt = Math.min(0.1, t - (state.dimAt ?? t));
   state.dimAt = t;
   state.dim = target + ((state.dim ?? 0) - target) * Math.exp(-dt * 14);
+  // With the satchel open a light night falls on the world, deepest behind the bag, stars coming
+  // out in it; the left of the screen stays clear (she is still there).
+  const nt = satchelOpen(state) ? 1 : 0;
+  state.nightK = nt + ((state.nightK ?? 0) - nt) * Math.exp(-dt * 9);
+  if (state.nightK > 0.004) {
+    ctx.save();
+    ctx.globalAlpha = state.nightK;
+    const ng = ctx.createLinearGradient(0, 0, 640, 0);
+    ng.addColorStop(0, 'rgba(26,18,64,0.12)');
+    ng.addColorStop(0.36, 'rgba(26,18,64,0.36)');
+    ng.addColorStop(1, 'rgba(26,18,64,0.58)');
+    ctx.fillStyle = ng;
+    ctx.fillRect(0, 0, 640, 360);
+    stars(ctx, 200, 0, 440, 300, 50, 31, 0.6 * state.nightK, t);
+    ctx.restore();
+  }
   if (state.dim < 0.004) return;
   ctx.fillStyle = `rgba(40,22,62,${state.dim.toFixed(3)})`;
   ctx.fillRect(0, 0, 640, 360);
@@ -433,7 +460,13 @@ export function drawUi(ui, state, world) {
       // (Opened on purpose: it unfolds if it was folded away.)
       if (win.min) win.min = false;
       state.order = [...state.order.filter((k) => k !== key), key];
-      if (!win.moved) placeWindow(state, key);
+      if (SATCHEL.has(key)) {
+        // One page at a time in the satchel: the page that was open slips back in, no fuss.
+        const was = [...SATCHEL].filter((k) => k !== key && state.windows[k]?.open);
+        for (const k of was) Object.assign(state.windows[k], { open: false, wasOpen: false, closedAt: -9 });
+        if (was.length) state.pageAt = t;
+        else state.satchelAt = t;
+      } else if (!win.moved && !win.stay) placeWindow(state, key);
     }
     if (!win.open && win.wasOpen) win.closedAt = t;
     win.wasOpen = win.open;
@@ -443,6 +476,7 @@ export function drawUi(ui, state, world) {
   if (top && m.clicked) state.order = [...state.order.filter((k) => k !== top), top];
   const click = { clicked: m.clicked, right: m.right, double: m.double, wheel: m.wheel };
   const modal = Boolean(state.npc || state.death);
+  ui.satchel = { keys: ALL_MENUS, has: (key) => SATCHEL.has(key), windows: state.windows, at: state.satchelAt };
   for (const key of state.order) {
     const win = state.windows[key];
     if (!win.open) {
@@ -458,9 +492,12 @@ export function drawUi(ui, state, world) {
         const saved = { x: m.x, y: m.y, down: m.down, clicked: m.clicked, right: m.right, double: m.double, wheel: m.wheel, tip: ui.tooltip };
         Object.assign(m, { x: -999, y: -999, down: false, clicked: false, right: false, double: false, wheel: 0 });
         ctx.save();
-        ctx.translate(cx, cy);
-        ctx.scale(k, k);
-        ctx.translate(-cx, -cy);
+        if (SATCHEL.has(key)) ctx.translate(c * c * 110, 0);
+        else {
+          ctx.translate(cx, cy);
+          ctx.scale(k, k);
+          ctx.translate(-cx, -cy);
+        }
         ctx.globalAlpha = 1 - c;
         win.open = true;
         try {
@@ -480,10 +517,16 @@ export function drawUi(ui, state, world) {
     m.right = click.right && mine;
     m.double = click.double && mine;
     m.wheel = mine ? click.wheel : 0;
-    const k = popScale(win, t);
+    const k = SATCHEL.has(key) ? 1 : popScale(win, t);
     const { ctx } = ui;
     ctx.save();
-    if (k !== 1 && win.w) {
+    if (SATCHEL.has(key)) {
+      // The satchel slides in from the right and settles; a new page eases in over the last.
+      const u = Math.min(1, (t - (state.satchelAt ?? -9)) / 0.36);
+      const p = Math.min(1, (t - (state.pageAt ?? -9)) / 0.16);
+      ctx.translate((1 - backOut(u)) * 140 + (1 - p) * 6, 0);
+      ctx.globalAlpha = Math.min(1, u * 3) * (0.5 + 0.5 * p);
+    } else if (k !== 1 && win.w) {
       const cx = win.x + win.w / 2;
       const cy = win.y + win.h / 2;
       ctx.translate(cx, cy);

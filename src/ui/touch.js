@@ -10,6 +10,7 @@ import { SKILLS, skillAt } from '../data/skills.js';
 import { drawSkillIcon, drawItemIcon } from '../render/icons.js';
 import { text, icon } from './kit.js';
 import { settings } from '../core/settings.js';
+import { hotkeyAt } from './hud.js';
 
 const BASE = {
   STICK: { x: 66, y: 260, r: 34, grab: 70 },
@@ -53,8 +54,6 @@ export function touchLayout() {
   relayout();
   return { fade: FADE, parts: [STICK, ATTACK, JUMP, LOOT, CHAT, EMOTE, PING, RIDE, ...ARC] };
 }
-// The HUD's hotkey bubbles (see ui/hud.js).
-const HK = { x: 382, step: 21, y: 329.5, d: 19 };
 
 export function createTouch(canvas, input) {
   const t = { on: false, input, canvas, fingers: new Map(), stick: null, mouseId: null, screen: null, world: null, ui: null, lastTap: 0, keys: null };
@@ -203,11 +202,11 @@ function start(t, id, p, field) {
       return;
     }
     // A hotkey bubble on the HUD.
-    if (p.y >= HK.y - 2 && p.y <= HK.y + HK.d + 2 && p.x >= HK.x - 2) {
-      const i = Math.floor((p.x - HK.x + 1) / HK.step);
-      if (i >= 0 && i < HOTKEYS.length && t.world.char.hotkeys[HOTKEYS[i]]) {
-        press(input, HOTKEYS[i]);
-        t.fingers.set(id, { kind: 'key', code: HOTKEYS[i], at: performance.now() });
+    {
+      const code = hotkeyAt(p.x, p.y);
+      if (code && t.world.char.hotkeys[code]) {
+        press(input, code);
+        t.fingers.set(id, { kind: 'key', code, at: performance.now() });
         return;
       }
     }

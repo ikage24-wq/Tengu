@@ -35,7 +35,7 @@ test('made characters are real: a job for their level and gear they can wear', (
     assert.ok(c.level >= 1 && c.level <= 70);
     if (c.level < FIRST_JOB_LEVEL) assert.equal(c.job, 'novice');
     else assert.notEqual(c.job, 'novice');
-    assert.equal(c.ap, 0, 'every point is spent');
+    assert.ok(c.ap === undefined && c.base === undefined, 'no stat points: gear is the build');
     const w = c.equipment.weapon;
     if (w) assert.ok(JOBS[c.job].weapons.includes(computeStats(c).weaponType) || c.job === 'novice');
     for (const inst of Object.values(c.equipment).filter(Boolean)) assert.ok(inst.id);

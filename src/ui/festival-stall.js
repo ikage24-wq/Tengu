@@ -17,10 +17,11 @@ import { PETAL, newCatch, tickCatch, petalTokens } from '../world/petal-catch.js
 import { RING, newRings, tickRings, throwRing, ringTokens } from '../world/ring-toss.js';
 import { sfx } from '../audio/sfx.js';
 import { COLORS, windowFrame, text, button, box, clicked, hover, tabs, fit } from './kit.js';
+import { awning } from './ownerpage.js';
 import { heading } from './mochi-kit.js';
 
 const W = 300;
-const H = 254;
+const H = 260;
 const TAU = Math.PI * 2;
 // Each festival's game: how it starts, steps, takes a press, scores, and what's said under it.
 const GAMES = {
@@ -72,10 +73,12 @@ export function festivalStallWindow(ui, state, world) {
   const F = FESTIVALS[id];
   const G = GAMES[F.game];
   if (!windowFrame(ui, win, W, H, F.stall, { icon: 'star' })) return;
+  // (Dressed as its market stall: a striped awning under the title, ui/ownerpage.js.)
+  awning(ui.ctx, win.x + 4, win.y + 17, W - 8, ['#ffd77a', '#ff8fb8'], world.now);
   const { ctx } = ui;
   const char = world.char;
   const x = win.x + 10;
-  let y = win.y + 28;
+  let y = win.y + 34;
   win.tab = tabs(ui, x, y, [G.name, `Prizes (${tokensOf(char, id)} tokens)`], win.tab ?? 0, { total: W - 20, h: 14 });
   y += 20;
   if (win.tab === 1) return prizesTab(ui, win, world, x, y, id);

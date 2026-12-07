@@ -11,15 +11,12 @@
 // 88%, on one target and on a crowd alike, so neither ever outdoes a damage job: they make up for
 // it in toughness and support (the player's rule, 2026-11-07; tools/tune.mjs). A tank's `guard` is
 // the share of every hit it actually takes.
-
-export const FAMILY_STATS = {
-  beginner: { primary: 'str', secondary: 'dex' },
-  warrior: { primary: 'str', secondary: 'dex' },
-  mage: { primary: 'int', secondary: 'luk' },
-  thief: { primary: 'luk', secondary: 'dex' },
-  archer: { primary: 'dex', secondary: 'str' },
-  gm: { primary: 'int', secondary: 'luk' },
-};
+//
+// (The rules remake, 2026-12-07: no STR, DEX, INT or LUK. A hit is Attack x `power` x the move's percent,
+// core/formulas.js, and every hit lands, a monster's too. So each `power` was set again to hit as hard
+// as the job did the day before with its weapon and its points placed (within a few percent at every
+// tier), and each `guard` now also carries what the job used to dodge: a Thief took about seven hits
+// in ten, an Archer eight, a Mage and a Warrior nine. Balance proper comes later: the player's rule.)
 
 // Every class follows the same template: a first job at 5, then two paths at 30 after a trial.
 // The level a Novice picks their first job at.
@@ -36,9 +33,9 @@ export const JOBS = {
   // The Thunderguard (the Warrior remade, 2026-11-09; docs/design/thunderguard.md): the job's id
   // stays `warrior` (old saves, the trial, the tank's seat).
   warrior: {
-    id: 'warrior', guard: 0.85, power: 1.38, spread: 0.95, name: 'Thunderguard', family: 'warrior', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
+    id: 'warrior', guard: 0.8, power: 1.41, spread: 0.95, name: 'Thunderguard', family: 'warrior', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
     hp: 28, mp: 12, advanceHp: 350, advanceMp: 150, weapons: ['sword', 'axe', 'spear'],
-    blurb: 'A warrior who fights inside a storm of his own: sudden explosive strikes with sword, axe or spear, and the tank of the party. His blows and the hits he takes build Charge; full (Overcharge), lightning jumps from every blow and a static shell shocks whatever hits him. Thunder Rush, Storm Cleave, Thunderclap, Static Guard, and Thunderfall: he falls riding a giant bolt. Raises STR.',
+    blurb: 'A warrior who fights inside a storm of his own: sudden explosive strikes with sword, axe or spear, and the tank of the party. His blows and the hits he takes build Charge; full (Overcharge), lightning jumps from every blow and a static shell shocks whatever hits him. Thunder Rush, Storm Cleave, Thunderclap, Static Guard, and Thunderfall: he falls riding a giant bolt.',
   },
   // The Tide Mage (docs/design/tide-mage.md): water from the head of her staff, with INT. Whips of
   // water, rolling waves and bubbles that pop; her hits and her heals build Tide, and at High Tide
@@ -46,9 +43,9 @@ export const JOBS = {
   // (2026-12-04, the player: "start with mage", "Clear it, like Warrior": now the plain Mage, her old
   // water skills cleared for new ones in classic elements. The id stays `tidemage` for old saves.)
   tidemage: {
-    id: 'tidemage', power: 2.31, spread: 1.01, name: 'Mage', family: 'mage', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
+    id: 'tidemage', guard: 0.9, power: 3.15, spread: 1.01, name: 'Mage', family: 'mage', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
     hp: 18, mp: 26, advanceHp: 200, advanceMp: 400, weapons: ['staff'],
-    blurb: 'A mage with INT and a staff, casting the classic elements: fire, ice and lightning.',
+    blurb: 'A mage with a giant staff, casting the classic elements: fire, ice and lightning.',
   },
   // The Moon Moth (docs/design/moon-moth.md): the new Thief, a dagger in each hand and a cloud of
   // moths, with LUK. Quick flicks and spins; her cuts build Moondust, the fuller the more she crits,
@@ -56,9 +53,9 @@ export const JOBS = {
   // (2026-12-05, the player: "Thief now", "Clear it": now the plain Thief, her moth skills cleared
   // for new ones, a speedy shadow with two big daggers. The id stays `moonmoth` for old saves.)
   moonmoth: {
-    id: 'moonmoth', power: 1.86, spread: 1.62, name: 'Thief', family: 'thief', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
+    id: 'moonmoth', guard: 0.72, power: 1.79, spread: 1.62, name: 'Thief', family: 'thief', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
     hp: 22, mp: 16, advanceHp: 280, advanceMp: 220, weapons: ['dagger'],
-    blurb: 'A thief with LUK and a big dagger in each hand: a speedy shadow, all dashes and cuts from every side.',
+    blurb: 'A thief with a big dagger in each hand: a speedy shadow, all dashes and cuts from every side.',
   },
   // The new Archer (docs/design/sunfeather.md, 2026-11-16, made from scratch after the old line was
   // wiped): a dawn archer with a bow, morning light and sunbirds. Kestrel teaches her.
@@ -66,9 +63,9 @@ export const JOBS = {
   // sunbird skills cleared for new ones with trick arrows and an oversized bow. The id stays
   // `sunfeather` for old saves.)
   sunfeather: {
-    id: 'sunfeather', power: 1.8, spread: 1.25, name: 'Archer', family: 'archer', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
+    id: 'sunfeather', guard: 0.82, power: 1.82, spread: 1.25, name: 'Archer', family: 'archer', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
     hp: 22, mp: 17, advanceHp: 260, advanceMp: 240, weapons: ['bow'],
-    blurb: 'An archer with DEX and a big bow, and a quiver full of trick arrows.',
+    blurb: 'An archer with a big bow, and a quiver full of trick arrows.',
   },
   // The Sunfeather's damage path (docs/design/sunfeather.md): a heavy crossbow, every bolt in flame.
   // Asks for Kestrel's trial first.

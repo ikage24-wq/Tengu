@@ -8,7 +8,7 @@
 // ?manual steps frames from outside (window.step) for recording. A recording can hold keys
 // (window.input), cast (window.cast('id')) and reach the world (window.world).
 import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
-import { createCharacter, gainExp, advanceJob, autoAssignAp } from '../src/core/character.js';
+import { createCharacter, gainExp, advanceJob } from '../src/core/character.js';
 import { expToNext } from '../src/core/exp.js';
 import { makeEquip } from '../src/core/items.js';
 import { addItem } from '../src/core/inventory.js';
@@ -44,7 +44,6 @@ for (const id of chain.slice(1)) {
   advanceJob(c, id);
 }
 while (c.level < Number(q.get('level') ?? 50)) up();
-autoAssignAp(c);
 for (const [id, s] of Object.entries(SKILLS)) if (chain.includes(s.job)) c.skills[id] = s.maxLevel;
 // (?weapon=none fights bare-handed.)
 if (q.get('weapon') !== 'none') c.equipment.weapon = makeEquip(`${q.get('weapon') ?? WEAPON[job] ?? 'sword'}_50`, {});

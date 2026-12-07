@@ -10,7 +10,8 @@ import { RECIPES, RECIPE_BY_ID, ARTISAN_LEVELS, FAMILY_WEAPONS, TIER_LEVEL as CR
 import { TIER_LEVEL, lifeLevel } from '../src/core/life.js';
 import { createCharacter } from '../src/core/character.js';
 import { addItem, countItem, removeItem } from '../src/core/inventory.js';
-import { makeEquip, polish, boostedChance, polishChance } from '../src/core/items.js';
+import { makeEquip, enhance as polish, boostedChance, enhanceChance as polishChance } from '../src/core/items.js';
+import { plainRanges } from '../src/data/gearstats.js';
 import { recipesIn, craftBlocker, qualityOdds, rollQuality, craft, makeCrafted, equipTool, lifeTool, toolEquipped } from '../src/core/crafting.js';
 import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
 import { startCrafting, benchHere } from '../src/world/crafting.js';
@@ -70,9 +71,14 @@ test('the Artisan gear is retired: no gear recipes, and its pieces are only look
 });
 
 test('better qualities are better again, and bench-made pieces never drop', () => {
-  const total = (stats) => Object.values(stats).reduce((a, b) => a + b, 0);
-  const [f, s, m] = [0, 1, 2].map((q) => makeCrafted('ring_silver', q));
-  assert.ok(total(f.stats) <= total(s.stats) && total(s.stats) < total(m.stats));
+  // (The rules remake, 2026-12-07: quality is how well the piece's numbers roll. Fine anywhere in
+  // their ranges, Superb in the top half, a Masterwork at the very top.)
+  const roll = (it) => Math.min(...Object.values(it.roll));
+  for (let i = 0; i < 30; i++) {
+    const [f, s, m] = [0, 1, 2].map((q) => makeCrafted('ring_silver', q));
+    assert.ok(roll(f) >= 0 && roll(s) >= 0.5 && roll(m) === 1);
+  }
+  const m = makeCrafted('ring_silver', 2);
   assert.equal(m.quality, 2);
   for (const def of Object.values(MOBS)) {
     for (let i = 0; i < 20; i++) for (const l of rollLoot(def)) if (l.kind === 'item') assert.ok(!ITEMS[l.id ?? l.inst?.id]?.crafted, 'crafted gear never drops');
@@ -187,13 +193,14 @@ test('tools: every kind in four tiers, equipped into lifeTools, better each tier
 test("polishing stones help at Tora's forge, for gear up to their level", () => {
   const c = createCharacter('Hana', {});
   c.gold = 1e7;
-  const inst = makeEquip('ear_20');
+  // (A sword: an earring that rolled crit or speed has no Attack, Guard or Life to enhance.)
+  const inst = makeEquip('sword_20');
   assert.ok(boostedChance(inst, 'polish_copper') > polishChance(inst));
   addItem(c.inventory, 'polish_copper', 1);
   const r = polish(c, inst, () => 0, 'polish_copper');
   assert.ok(r.ok);
   assert.equal(countItem(c.inventory, 'polish_copper'), 0, 'one stone a try');
-  const high = makeEquip('ear_40');
+  const high = makeEquip('sword_40');
   addItem(c.inventory, 'polish_copper', 1);
   assert.equal(polish(c, high, () => 0, 'polish_copper').why, 'ore', "a copper stone is too soft for Lv 40 gear");
   addItem(c.inventory, 'polish_silver', 1);
@@ -207,7 +214,7 @@ test('rings and charms are worn in their own slots', () => {
   for (const r of RECIPES.filter((q) => q.cat === 'accessory')) {
     const def = ITEMS[r.makes];
     assert.ok(['ring', 'earring', 'charm'].includes(def.slot), r.id);
-    assert.ok(Object.keys(def.stats).length >= 2, `${def.id} has useful stats`);
+    assert.equal(plainRanges(def).any, true, `${def.id} rolls one useful number`);
   }
 });
 

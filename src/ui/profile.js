@@ -1,24 +1,26 @@
 // A player's profile: click another player, a friend online, or yourself to see their look, level,
 // job, guild, stat build, gear, and full stats, and to see what they wear. A
 // friend's profile asks their game for it (and has Invite and Trade buttons).
+// Drawn on the night leather (the screens remake, 2026-12-07): the player on a little felt stage under a
+// spotlight, their build on cream tags, their gear in felt pockets, their stats a gold ledger.
 
 import { ITEMS, EQUIP_SLOTS, RARITIES } from '../data/items.js';
 import { JOBS } from '../data/jobs.js';
 import { computeStats } from '../core/stats.js';
-import { physicalRange, magicRange, accuracy, avoid } from '../core/formulas.js';
+import { moveDamage, critMultiplier, BASE_CRIT_RATE } from '../core/formulas.js';
 import { itemName } from '../core/items.js';
-import { STAT_KEYS, wornGear } from '../core/character.js';
+import { wornGear } from '../core/character.js';
 import { buildLabel } from '../world/bots.js';
 import { fightWay } from '../world/companions/brain.js';
 import { drawHero } from '../render/hero.js';
 import { withZoom } from '../render/pixel.js';
 import { COLORS, windowFrame, tabs, text, box, button, hover, tooltip, well, sparkle, wrap, icon, font, itemSlot, fit } from './kit.js';
 import { itemTooltip } from './tooltips.js';
+import { NIGHT, T, TW, serif, rr, stitch, twinkle, tag as paperTag } from './night.js';
 import { online } from '../net/online.js';
 import { askInspect, askParty, partyBlocker, inParty, askTrade } from '../net/together.js';
 
 const SLOT_NAMES = { weapon: 'Weapon', hat: 'Hat', top: 'Top', bottom: 'Bottom', shoes: 'Shoes', gloves: 'Gloves', cape: 'Cape', earring: 'Earrings', ring: 'Ring', charm: 'Charm' };
-const STAT_COLORS = { str: '#ff7a6b', dex: '#3fc48a', int: '#5aa8ff', luk: '#f0b53a' };
 
 export function openProfile(state, who) {
   state.profile = who;
@@ -38,17 +40,17 @@ export function profileWindow(ui, state, world) {
   const char = who?.kind === 'self' ? world.char : friend ? card?.char : bot?.char;
   const H = card ? 262 : 236;
   const W = 320;
-  if (!windowFrame(ui, win, W, H, char ? `${char.name}'s Profile` : friend ? `${friend.name}'s Profile` : 'Profile')) return;
+  if (!windowFrame(ui, win, W, H, char ? `${char.name}'s Profile` : friend ? `${friend.name}'s Profile` : 'Profile', { page: 'night', icon: 'user' })) return;
   const { ctx } = ui;
   const th = ui.theme;
   if (!char) {
     if (friend) {
-      text(ctx, `Asking ${friend.name}'s game...`, win.x + W / 2, win.y + 110, { size: 9, bold: true, align: 'center', color: COLORS.muted });
+      T(ctx, `Asking ${friend.name}'s game...`, win.x + W / 2, win.y + 110, serif(9, NIGHT.mute, { align: 'center' }));
       for (let i = 0; i < 5; i++) {
         const a = world.now * 3 + (i / 5) * Math.PI * 2;
-        sparkle(ctx, win.x + W / 2 + Math.cos(a) * 16, win.y + 135 + Math.sin(a) * 8, 2.2, i % 2 ? th.main : '#ffe36b');
+        twinkle(ctx, win.x + W / 2 + Math.cos(a) * 16, win.y + 135 + Math.sin(a) * 8, 2.4, i % 2 ? NIGHT.pink : NIGHT.gold);
       }
-    } else wrap(ctx, 'This player has logged out.', win.x + 20, win.y + 50, W - 40, { size: 9, color: COLORS.muted });
+    } else T(ctx, 'This player has logged out.', win.x + W / 2, win.y + 60, serif(9, NIGHT.mute, { align: 'center' }));
     return;
   }
   const s = who.kind === 'self' ? world.stats : computeStats(char);
@@ -56,7 +58,24 @@ export function profileWindow(ui, state, world) {
   // The character on a little stage, with their name, job, guild, and build.
   const lx = win.x + 8;
   const ly = win.y + 24;
-  well(ctx, lx, ly, 104, 204, th);
+  // The stage: deep felt, a spotlight on them, a gold running stitch.
+  rr(ctx, lx, ly, 104, 204, 8);
+  ctx.fillStyle = NIGHT.feltD;
+  ctx.fill();
+  ctx.save();
+  rr(ctx, lx, ly, 104, 204, 8);
+  ctx.clip();
+  const spot = ctx.createRadialGradient(lx + 52, ly + 96, 3, lx + 52, ly + 70, 70);
+  spot.addColorStop(0, 'rgba(255,230,170,0.32)');
+  spot.addColorStop(1, 'rgba(200,184,255,0)');
+  ctx.fillStyle = spot;
+  ctx.fillRect(lx, ly, 104, 204);
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.beginPath();
+  ctx.ellipse(lx + 52, ly + 104, 26, 4.5, 0, 0, 7);
+  ctx.fill();
+  ctx.restore();
+  stitch(ctx, lx + 1.8, ly + 1.8, 100.4, 200.4, 6.5, NIGHT.gold2, 0.6);
   ctx.save();
   ctx.beginPath();
   ctx.rect(lx + 2, ly + 2, 100, 110);
@@ -64,15 +83,19 @@ export function profileWindow(ui, state, world) {
   withZoom(2, () => drawHero(ctx, char.appearance, wornGear(char), lx + 52, ly + 104, { pose: 'idle', time: world.now, scale: 1.7, facing: 1, job: char.job }));
   ctx.restore();
   const pro = bot?.pro;
-  text(ctx, char.name, lx + 52, ly + 124, { size: 9.5, bold: true, align: 'center', color: pro ? '#c99a1f' : COLORS.ink });
-  if (pro) sparkle(ctx, lx + 8, ly + 120, 3, '#ffd66b');
-  text(ctx, `Lv ${char.level} ${JOBS[char.job].name}`, lx + 52, ly + 136, { size: 7, align: 'center', color: COLORS.muted });
-  if (bot?.guild) text(ctx, `<${bot.guild}>`, lx + 52, ly + 147, { size: 7, bold: true, align: 'center', color: '#3fae86' });
+  T(ctx, char.name, lx + 52, ly + 125, serif(10, pro ? NIGHT.brass : NIGHT.gold, { align: 'center', max: 96 }));
+  if (pro) twinkle(ctx, lx + 9, ly + 121, 3, NIGHT.brass);
+  T(ctx, `Lv ${char.level} ${JOBS[char.job].name}`, lx + 52, ly + 136, { size: 7, wt: 800, align: 'center', color: NIGHT.mute });
+  if (bot?.guild) T(ctx, `<${bot.guild}>`, lx + 52, ly + 147, { size: 7, wt: 900, align: 'center', color: '#9be8b8' });
+  // A little cream tag, a thread of colour down its front.
   const tag = (label, y, fill) => {
-    ctx.font = font(7, true);
-    const w = ctx.measureText(label).width + 12;
-    box(ctx, lx + 52 - w / 2, y, w, 12, { fill, edge: null, r: 6 });
-    text(ctx, label, lx + 52, y + 8.5, { size: 7, bold: true, align: 'center', color: '#ffffff' });
+    const w = TW(ctx, label, { size: 7, wt: 900 }) + 18;
+    const x0 = lx + 52 - w / 2;
+    paperTag(ctx, x0, y, w, 12);
+    rr(ctx, x0 + 6, y + 3, 2, 6, 1);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    T(ctx, label, lx + 52 + 4, y + 8.6, { size: 7, wt: 900, align: 'center', color: NIGHT.ink });
   };
   tag(buildLabel(char), ly + 154, th.main);
   if (pro) tag('★ Top player', ly + 169, '#e0a52f');
@@ -117,47 +140,46 @@ export function profileWindow(ui, state, world) {
       const cx = rx + Math.floor(i / 5) * (cw + 4);
       const cy = y + (i % 5) * (rh + 2);
       const rare = inst?.rarity ? RARITIES[inst.rarity] : null;
-      box(ctx, cx, cy, cw, rh, { fill: hover(ui, cx, cy, cw, rh) ? '#ffffff' : '#fffdfb', edge: th.light, r: 6, width: 1 });
-      itemSlot(ctx, cx + 2, cy + (rh - 22) / 2, 22, inst, { shadow: false, fill: th.light, edge: th.light });
-      text(ctx, SLOT_NAMES[slot], cx + 28, cy + 8, { size: 6, color: COLORS.muted });
-      const color = rare ? rare.color : def ? COLORS.ink : COLORS.muted;
+      const hot = hover(ui, cx, cy, cw, rh);
+      rr(ctx, cx, cy, cw, rh, 6);
+      ctx.fillStyle = hot ? NIGHT.felt2 : 'rgba(23,18,58,0.45)';
+      ctx.fill();
+      itemSlot(ctx, cx + 2, cy + (rh - 22) / 2, 22, inst, { shadow: false, ghost: null, state: hot && inst ? 'hot' : null });
+      T(ctx, SLOT_NAMES[slot], cx + 28, cy + 8, { size: 6, wt: 700, color: NIGHT.mute });
+      const color = rare ? rare.color : def ? NIGHT.text : NIGHT.inkMute;
       const [l1, l2] = def ? twoLines(ctx, itemName(inst), cw - 32, 7) : ['—', ''];
-      text(ctx, l1, cx + 28, cy + 16.5, { size: 7, bold: true, color });
-      if (l2) text(ctx, l2, cx + 28, cy + 24.5, { size: 7, bold: true, color });
+      T(ctx, l1, cx + 28, cy + 16.5, { size: 7, wt: 900, color });
+      if (l2) T(ctx, l2, cx + 28, cy + 24.5, { size: 7, wt: 900, color });
       if (inst && hover(ui, cx, cy, cw, rh)) tooltip(ui, itemTooltip(world.char, inst.id, inst));
     });
     return;
   }
 
   if (page === 'Stats') {
-    STAT_KEYS.forEach((k, i) => {
-      const cx = rx + (i % 2) * (rw / 2 + 2);
-      const cy = y + Math.floor(i / 2) * 20;
-      box(ctx, cx, cy, rw / 2 - 2, 17, { fill: '#ffffff', edge: th.light, r: 8, width: 1 });
-      box(ctx, cx + 1, cy + 1, 28, 15, { fill: STAT_COLORS[k], edge: null, r: 7 });
-      text(ctx, k.toUpperCase(), cx + 15, cy + 11.5, { size: 7.5, bold: true, align: 'center', color: '#ffffff' });
-      const bonus = s[k] - char.base[k];
-      text(ctx, `${s[k]}`, cx + 34, cy + 12, { size: 8.5, bold: true });
-      if (bonus) text(ctx, `+${bonus}`, cx + rw / 2 - 8, cy + 12, { size: 6.5, align: 'right', color: COLORS.good });
-    });
-    y += 46;
-    const phys = physicalRange(s, s.weaponType, 100);
-    const mag = magicRange(s, 100);
-    const family = JOBS[char.job].family;
+    // (The rules remake, 2026-12-07: no stat points; what their gear adds up to.)
+    const pc = (v) => `${Math.round(v * 1000) / 10}%`;
     const rows = [
-      ['HP', `${who.kind === 'self' ? char.hp : card?.hp ?? s.maxHp} / ${s.maxHp}`], ['MP', `${who.kind === 'self' ? char.mp : card?.mp ?? s.maxMp} / ${s.maxMp}`],
-      ['Attack', `${Math.round(phys.min)} ~ ${Math.round(phys.max)}`],
-      ['Magic', family === 'mage' ? `${Math.round(mag.min)} ~ ${Math.round(mag.max)}` : `${Math.floor(s.int / 2) + s.matk}`],
-      ['Defense', `${s.wdef} / ${s.mdef}`], ['Accuracy', `${accuracy(family, s, char.level)}`], ['Avoid', `${avoid(s)}`],
-      ['Critical', `${Math.round((0.05 + s.critRate) * 100)}%`], ['Speed', `${s.speed}%`],
+      ['Life', `${who.kind === 'self' ? char.hp : card?.hp ?? s.maxHp} / ${s.maxHp}`], ['Mana', `${who.kind === 'self' ? char.mp : card?.mp ?? s.maxMp} / ${s.maxMp}`],
+      ['Attack', `${Math.round(moveDamage(s, 100)).toLocaleString()}`],
+      ['Crit chance', pc(BASE_CRIT_RATE + s.critRate)], ['Crit damage', `x${critMultiplier(s).toFixed(2)}`],
+      ['Guard', `${s.wdef}`], ['Attack speed', `+${pc(s.attackSpeed)}`], ['Skill haste', `+${pc(s.skillHaste)}`],
+      ['Move speed', `${s.speed}%`],
       ...(card ? [['Monster cards · Fish', `${card.cards ?? 0} · ${card.fish ?? 0}`]] : []),
     ];
-    well(ctx, rx, y - 4, rw, rows.length * 13 + 6, th);
+    // A gold ledger: the name, a dotted leader, the number.
     y += 7;
     for (const [k, v] of rows) {
-      text(ctx, k, rx + 8, y, { role: 'secondary' });
-      text(ctx, v, rx + rw - 8, y, { size: 7.5, bold: true, align: 'right' });
-      y += 13;
+      const kw = T(ctx, k, rx + 6, y, { size: 7, wt: 800, color: NIGHT.mute });
+      const vw = T(ctx, v, rx + rw - 6, y, serif(8, NIGHT.gold, { align: 'right' }));
+      ctx.strokeStyle = 'rgba(255,215,122,0.3)';
+      ctx.lineWidth = 0.7;
+      ctx.setLineDash([0.8, 2]);
+      ctx.beginPath();
+      ctx.moveTo(rx + 10 + kw, y - 2);
+      ctx.lineTo(rx + rw - 10 - vw, y - 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      y += 14;
     }
     return;
   }

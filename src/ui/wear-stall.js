@@ -11,10 +11,11 @@ import { drawShopModel } from '../render/shopmodel.js';
 import { stallClothes, ownsWear, buyStallWear } from '../world/garden-life.js';
 import { sfx } from '../audio/sfx.js';
 import { COLORS, windowFrame, text, fit, button, hover, clicked, tooltip, roundRect, icon } from './kit.js';
+import { awning } from './ownerpage.js';
 import { heading } from './mochi-kit.js';
 
 const W = 366;
-const H = 228;
+const H = 233;
 // Each tier's colour, and the light its model stands in. They run plainest on the left to the
 // elite one on the right, so the ladder reads straight across without a word of explanation.
 const PILL = { beginner: '#a8d8b0', mid: '#8fcfe8', end: '#c8a8f0', elite: '#ffcf5c' };
@@ -33,10 +34,12 @@ export function wearStallWindow(ui, state, world) {
     return;
   }
   if (!windowFrame(ui, win, W, H, 'Clothes Stall', { icon: 'hanger' })) return;
+  // (Dressed as its market stall: a striped awning under the title, ui/ownerpage.js.)
+  awning(ui.ctx, win.x + 4, win.y + 17, W - 8, ['#c9b8f0', '#fff7e2'], world.now);
   const { ctx } = ui;
   const char = world.char;
   const x = win.x + 10;
-  const y = win.y + 28;
+  const y = win.y + 33;
   const iw = W - 20;
   heading(ctx, "Today's four", x, y, iw);
   text(ctx, 'New four tomorrow', x + iw, y + 4, { size: 6, align: 'right', color: COLORS.muted });

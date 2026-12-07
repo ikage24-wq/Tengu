@@ -415,7 +415,8 @@ const lin = (ctx, x0, y0, x1, y1, stops) => {
   for (const [o, c] of stops) g.addColorStop(o, c);
   return g;
 };
-export function drawPaper(ctx, skin, x, y, w, h, t = 0) {
+// `margin`: where a ledger's red margin runs (the talk window keeps it clear of the face; a shop puts it after the cups).
+export function drawPaper(ctx, skin, x, y, w, h, t = 0, { margin = 100 } = {}) {
   const P = skin.pal;
   ctx.save();
   ctx.fillStyle = 'rgba(40,20,60,0.22)';
@@ -491,8 +492,8 @@ export function drawPaper(ctx, skin, x, y, w, h, t = 0) {
       }
       ctx.strokeStyle = 'rgba(220,80,80,0.5)';
       ctx.beginPath();
-      ctx.moveTo(x + 100, y + 2);
-      ctx.lineTo(x + 100, y + h - 2);
+      ctx.moveTo(x + margin, y + 2);
+      ctx.lineTo(x + margin, y + h - 2);
       ctx.stroke();
       ctx.strokeStyle = P.dark;
       ctx.lineWidth = 1.6;

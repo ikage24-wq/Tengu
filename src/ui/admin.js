@@ -43,11 +43,11 @@ export function adminWindow(ui, state, world) {
 
   switch (win.tab ?? 0) {
     case 0: {
-      text(ctx, `${char.name} · ${JOBS[char.job].name} · Lv ${char.level} · ${char.gold.toLocaleString()}g · SP ${char.sp} · AP ${char.ap}`, x, y + 8, { size: 8, bold: true });
+      text(ctx, `${char.name} · ${JOBS[char.job].name} · Lv ${char.level} · ${char.gold.toLocaleString()}g · SP ${char.sp}`, x, y + 8, { size: 8, bold: true });
       const rows = [
         ['Level', [['+1', () => setLevel(char, char.level + 1)], ['+10', () => setLevel(char, char.level + 10)], ['Max', () => setLevel(char, MAX_LEVEL)], ['1', () => setLevel(char, 1)]]],
         ['Gold', [['+10k', () => (char.gold += 10000)], ['+1M', () => (char.gold += 1000000)], ['Reset', () => (char.gold = 0)]]],
-        ['Points', [['SP +10', () => (char.sp += 10)], ['AP +50', () => (char.ap += 50)]]],
+        ['Points', [['SP +10', () => log(gmCommand(world, 'sp', ['10']))]]],
         ['Powers', [['Heal', () => log(gmCommand(world, 'heal', []))], [world.god ? 'God: ON' : 'God: off', () => log(gmCommand(world, 'god', []))], ['Kill all', () => log(gmCommand(world, 'killall', []))]]],
       ];
       rows.forEach(([label, btns], r) => {

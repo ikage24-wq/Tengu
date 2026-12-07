@@ -4,16 +4,18 @@ import { SETS } from '../data/sets.js';
 import { setsWorn, computeStats } from '../core/stats.js';
 import { physicalRange, magicRange } from '../core/formulas.js';
 import { ITEMS, RARITIES, ELEMENT_NAMES, variantsFor, gauntletStars } from '../data/items.js';
-import { itemName } from '../core/items.js';
+import { itemName, plainOf, linesOf, snore, SNORES, sureIn } from '../core/items.js';
+import { STATS, statText, statName, plainRanges, ENHANCE_MAX } from '../data/gearstats.js';
+import { MAPS } from '../data/maps.js';
 import { SKILLS, skillAt } from '../data/skills.js';
 import { JOBS } from '../data/jobs.js';
 import { COLORS } from './kit.js';
 import { QUALITIES } from '../data/crafting.js';
 
-const STAT_NAMES = {
-  watk: 'Weapon ATK', matk: 'Magic ATK', wdef: 'Weapon DEF', mdef: 'Magic DEF', str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK',
-  hp: 'Max HP', mp: 'Max MP', acc: 'Accuracy', eva: 'Avoid', speed: 'Speed', jump: 'Jump', critRate: 'Crit rate', critDamage: 'Crit damage',
-};
+// (Every number's name lives in data/gearstats.js since the rules remake, 2026-12-07.)
+const STAT_NAMES = new Proxy({}, { get: (_, k) => (k === 'jump' ? 'Jump' : STATS[k]?.name) });
+// A range as the card prints it: "78~96", "3~5%".
+const rangeText = (k, lo, hi) => (STATS[k]?.pct ? `${Math.round(lo * 1000) / 10}~${Math.round(hi * 1000) / 10}%` : `${Math.round(lo)}~${Math.round(hi)}${STATS[k]?.pts ? '%' : ''}`);
 
 // Shops pay the full price for monster drops and finds, 40% for potions and food, and a tenth
 // for gear (gear is dear to buy, and it drops often enough that it must not out-earn hunting).
@@ -33,8 +35,7 @@ export function itemTooltip(char, id, inst = null) {
   lines.push({ text: itemName(inst ?? id), bold: true, size: 10, color: rarity.color ?? COLORS.ink });
   const v = inst?.variant ? variantsFor(def)?.[inst.variant] : null;
   if (v) lines.push({ text: `◆ ${v.name} color`, bold: true, color: v.main === '#f3f0ea' || v.main === '#e8fbff' ? '#9a8fb8' : v.main });
-  if (inst?.rarity) lines.push({ text: `★ ${rarity.name}`, bold: true, color: rarity.color });
-  if (inst?.polish) lines.push({ text: `✦ Polished +${inst.polish}`, bold: true, color: '#e8a23c' });
+  if (inst?.enh) lines.push({ text: `✦ Enhanced +${inst.enh}${inst.enh >= ENHANCE_MAX ? ' (as far as it goes)' : ''}`, bold: true, color: '#e8a23c' });
   // Bench-made (data/crafting.js): its quality, or the Artisan line it belongs to.
   if (inst?.quality != null) lines.push({ text: `⚒ ${QUALITIES[inst.quality].name} craft`, bold: true, color: QUALITIES[inst.quality].color });
   else if (def.crafted && def.type === 'equip') lines.push({ text: '⚒ Made at a craft bench', bold: true, color: '#3fb383' });
@@ -47,7 +48,7 @@ export function itemTooltip(char, id, inst = null) {
     lines.push({ text: kind, color: COLORS.muted });
     if (def.weaponType === 'gauntlet') {
       const st = gauntletStars(def.reqLevel);
-      lines.push({ text: `Throws ${st.name}: attack +${st.watk}${st.element ? `, ${ELEMENT_NAMES[st.element]}` : ''}`, bold: true, color: '#9a7fd0' });
+      lines.push({ text: `Throws ${st.name}${st.element ? `: ${ELEMENT_NAMES[st.element]}` : ''}`, bold: true, color: '#9a7fd0' });
     }
     const lvOk = !char || char.level >= def.reqLevel;
     lines.push({ text: `Req. level ${def.reqLevel}`, color: lvOk ? COLORS.muted : COLORS.bad });
@@ -56,22 +57,39 @@ export function itemTooltip(char, id, inst = null) {
       const who = `${def.family[0].toUpperCase() + def.family.slice(1)}s`;
       lines.push({ text: def.starter ? `${who} and Novices` : `${who} only`, color: ok ? COLORS.muted : COLORS.bad });
     }
-    const stats = inst?.stats ?? def.stats;
-    for (const [k, v] of Object.entries(stats)) {
-      const base = def.stats[k] ?? 0;
-      const diff = v - base;
-      lines.push({ text: `${STAT_NAMES[k] ?? k} +${v}${diff > 0 ? `  (+${diff})` : ''}`, color: diff > 0 ? '#3f9f5f' : COLORS.ink });
+    // Its plain numbers: what this piece rolled, what its enhancement adds, and the range it could
+    // have rolled in (a roll near the top of its range is gold). A piece in a shop window has no
+    // roll yet: only the ranges.
+    if (inst) {
+      for (const p of plainOf(inst)) {
+        const top = p.r >= 0.9;
+        lines.push({ text: `${statName(p.key)} ${statText(p.key, p.v)}${p.plus ? ` +${p.plus}` : ''}   (${rangeText(p.key, p.lo, p.hi)})`, bold: top, color: top ? '#c98a1c' : COLORS.ink });
+      }
+    } else {
+      const { any, ...ranges } = plainRanges(def);
+      if (any) lines.push({ text: 'Rolls one of:', color: COLORS.muted, size: 8 });
+      for (const [k, [lo, hi]] of Object.entries(ranges)) lines.push({ text: `${statName(k)} +${rangeText(k, lo, hi)}`, color: COLORS.ink });
     }
+    // Its potential: asleep (how loud it snores hints at how awake it will be), or its three lines.
+    // Prime lines in the colour of how awake the piece is, fodder ones quiet.
+    if (inst?.pot?.asleep) {
+      lines.push({ text: `Zzz... Asleep: ${SNORES[snore(inst)]}`, bold: true, color: '#8f84c8' });
+      lines.push({ text: 'An Alarm Clock wakes its three lines.', size: 8, color: COLORS.muted });
+    } else if (inst?.pot) {
+      lines.push({ text: `★ ${rarity.name}`, bold: true, color: rarity.color ?? '#8f84c8' });
+      linesOf(inst).forEach((l, i) => lines.push({ text: `${l.prime ? '◆' : '·'} ${statName(l.key)} ${statText(l.key, l.v)}${inst.pot.tuck === i ? '  (tucked in)' : ''}`, bold: l.prime, color: l.prime ? RARITIES[l.t].color ?? '#8f84c8' : COLORS.muted }));
+      if (inst.pot.tier < RARITIES.length - 1) lines.push({ text: `More awake for sure within ${sureIn(inst)} Snoozes`, size: 8, color: COLORS.muted });
+    }
+    if (inst?.wait) lines.push({ text: 'A new roll is waiting: keep or take it in your bag.', bold: true, size: 8, color: '#e0609a' });
+    if (inst?.from && MAPS[inst.from]) lines.push({ text: `Found in ${MAPS[inst.from].name}`, size: 8, color: COLORS.muted });
     // A set piece: the set, how much of it you're wearing, and what each step gives.
     if (def.set && SETS[def.set]) {
       const set = SETS[def.set];
       const worn = char ? setsWorn(char.equipment)[def.set] ?? 0 : 0;
       lines.push({ text: `${set.name} set (${worn}/4 worn)`, bold: true, color: set.color === '#ffffff' ? COLORS.ink : darkened(set.color) });
       for (const [at, bonus] of Object.entries(set.bonus)) {
-        const words = Object.entries(bonus).map(([k, v]) => (k === 'critRate' || k === 'critDamage' ? `${STAT_NAMES[k] ?? k} +${Math.round(v * 100)}%` : `${STAT_NAMES[k] ?? k} +${v}`));
-        // All four main stats read as one.
-        const joined = ['str', 'dex', 'int', 'luk'].every((k) => bonus[k] === bonus.str) && bonus.str ? [`All stats +${bonus.str}`, ...words.slice(4)] : words;
-        lines.push({ text: `${at} pieces: ${joined.join(', ')}`, size: 8, color: worn >= Number(at) ? '#3f9f5f' : COLORS.muted });
+        const words = Object.entries(bonus).filter(([k]) => STATS[k]).map(([k, v]) => `${statName(k)} ${statText(k, v)}`);
+        lines.push({ text: `${at} pieces: ${words.join(', ')}`, size: 8, color: worn >= Number(at) ? '#3f9f5f' : COLORS.muted });
       }
     }
   } else if (def.star) {

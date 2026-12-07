@@ -194,12 +194,13 @@ function infoCard(ui, c, x, y, w, live, time) {
     text(ctx, v, x + w - 18, ry + 10, { size: 8, bold: true, align: 'right' });
   });
   const s = stats(c);
-  ['str', 'dex', 'int', 'luk'].forEach((k, i) => {
+  // (The rules remake, 2026-12-07: what their gear adds up to, in four numbers.)
+  [['ATK', Math.round(s.attack * s.power).toLocaleString()], ['GUARD', `${s.wdef}`], ['LIFE', s.maxHp.toLocaleString()], ['CRIT', `${Math.round((0.05 + s.critRate) * 1000) / 10}%`]].forEach(([label, v], i) => {
     const sx = x + 12 + (i % 2) * ((w - 24) / 2 + 2);
     const sy = y + 172 + Math.floor(i / 2) * 17;
     box(ctx, sx, sy, (w - 24) / 2 - 2, 14, { fill: COLORS.cell, edge: null, r: 7 });
-    text(ctx, k.toUpperCase(), sx + 7, sy + 10, { size: 7.5, bold: true, color: COLORS.muted });
-    text(ctx, `${s[k]}`, sx + (w - 24) / 2 - 9, sy + 10, { size: 8, bold: true, align: 'right' });
+    text(ctx, label, sx + 7, sy + 10, { size: 7, bold: true, color: COLORS.muted });
+    text(ctx, v, sx + (w - 24) / 2 - 9, sy + 10, { size: 8, bold: true, align: 'right' });
   });
   const need = expToNext(c.level);
   const maxed = !Number.isFinite(need);

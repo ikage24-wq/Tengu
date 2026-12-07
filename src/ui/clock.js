@@ -7,6 +7,7 @@ import { DAY_MS } from '../world/daytime.js';
 import { EVERY, FESTIVALS as GARDEN } from '../world/garden-festival.js';
 import { monthOf } from '../world/calendar.js';
 import { COLORS, text, box, hover, clicked, tooltip, icon } from './kit.js';
+import { NIGHT, T, TN, TW, serif, rr, stitch, twinkle } from './night.js';
 
 export const CLOCK_BOX = { x: 256, y: 4, w: 128, h: 17 };
 
@@ -79,12 +80,43 @@ export function drawClock(ui, state, world) {
   const { x, y, w, h } = CLOCK_BOX;
   const night = (world.night ?? 0) >= 0.5;
   const hot = hover(ui, x, y, w, h);
-  box(ctx, x, y, w, h, { fill: hot ? '#ffffff' : '#fffbf2', edge: SEASONS[d.season].color, r: 8, width: 1.4 });
-  if (night) icon(ctx, 'moon', x + 9, y + h / 2, 9, '#8a7ad8');
-  else sun(ctx, x + 9, y + h / 2, 4.4, '#ffb020');
-  text(ctx, timeText(d), x + 17, y + 11.6, { size: 7.5, bold: true, color: COLORS.ink });
-  seasonMark(ctx, d.season, x + 62, y + h / 2, 3.4);
-  text(ctx, `${d.seasonName} ${d.day}`, x + 68, y + 11.6, { size: 7.5, bold: true, color: COLORS.ink });
+  // (The night look: nothing round it. A glowing little moon, or the sun, then the hour in the
+  // title voice and the day, all in a soft night halo; the whole line centred on its spot.)
+  const tt = timeText(d);
+  const dd = `${d.seasonName} ${d.day}`;
+  const tw = TW(ctx, tt, serif(8.4));
+  const dw = TW(ctx, dd, { size: 6.6, wt: 800 });
+  const total = 12 + tw + 14 + dw;
+  const lx = x + w / 2 - total / 2;
+  const cy = y + h / 2;
+  ctx.save();
+  ctx.shadowColor = night ? NIGHT.gold : '#ffb020';
+  ctx.shadowBlur = hot ? 9 : 6;
+  if (night) {
+    ctx.beginPath();
+    ctx.arc(lx + 4, cy, 4.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff3cf';
+    ctx.fill();
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(lx + 6.2, cy - 1.3, 3.6, 0, Math.PI * 2);
+    ctx.fillStyle = NIGHT.felt2;
+    ctx.fill();
+  } else {
+    sun(ctx, lx + 4, cy, 4.4, '#ffc94a');
+    ctx.restore();
+  }
+  TN(ctx, tt, lx + 12, cy + 3.5, serif(8.4, '#fff3cf'));
+  seasonMark(ctx, d.season, lx + 12 + tw + 7, cy, 3.2);
+  TN(ctx, dd, lx + 12 + tw + 13, cy + 3.3, { size: 6.6, wt: 800, color: '#e8e0ff' });
+  if (hot) {
+    ctx.strokeStyle = NIGHT.gold2;
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(lx + 12, cy + 6.5);
+    ctx.lineTo(lx + total, cy + 6.5);
+    ctx.stroke();
+  }
   if (hot) {
     const hol = holidayOn(d);
     tooltip(ui, [{ text: dateText(d), bold: true, color: COLORS.ink }, { text: hol ? `Today: ${hol.name}!` : 'Click for the calendar', size: 8, color: hol ? '#c0782a' : COLORS.muted }]);
@@ -102,10 +134,33 @@ function drawCalendar(ui, state, world, d) {
   const x = CLOCK_BOX.x + CLOCK_BOX.w / 2 - W / 2;
   const y = CLOCK_BOX.y + CLOCK_BOX.h + 4;
   const s = SEASONS[d.season];
-  box(ctx, x, y, W, H, { fill: '#fffbf2', edge: s.color, r: 9 });
+  // (Her pocket calendar: a night felt page, gold stitched, the days as little paper squares.)
+  ctx.save();
+  ctx.shadowColor = 'rgba(16,10,40,0.5)';
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 3;
+  rr(ctx, x, y, W, H, 9);
+  ctx.fillStyle = NIGHT.leather;
+  ctx.fill();
+  ctx.restore();
+  rr(ctx, x, y, W, H, 9);
+  ctx.strokeStyle = NIGHT.seam;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  stitch(ctx, x + 3, y + 3, W - 6, H - 6, 7, NIGHT.gold2, 0.7, [2, 1.8]);
   seasonMark(ctx, d.season, x + 14, y + 13, 4.4);
-  text(ctx, `${s.name}, Year ${d.year}`, x + 24, y + 16.5, { size: 9.5, bold: true, color: COLORS.ink });
-  text(ctx, '×', x + W - 12, y + 16, { size: 10, bold: true, color: COLORS.muted });
+  T(ctx, `${s.name}, Year ${d.year}`, x + 24, y + 17, serif(10, NIGHT.gold));
+  const xh = hover(ui, x + W - 18, y + 4, 16, 16);
+  ctx.strokeStyle = xh ? '#fff3cf' : NIGHT.gold;
+  ctx.lineWidth = 1.3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x + W - 14, y + 9);
+  ctx.lineTo(x + W - 8, y + 15);
+  ctx.moveTo(x + W - 8, y + 9);
+  ctx.lineTo(x + W - 14, y + 15);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
   if (clicked(ui, x + W - 18, y + 4, 16, 16)) state.calendar = false;
   const cw = 30;
   const ch = 22;
@@ -121,14 +176,25 @@ function drawCalendar(ui, state, world, d) {
     const gf = gardenFestivalOn(at);
     const today = day === d.day;
     const past = day < d.day;
-    box(ctx, cx + 1, cy + 1, cw - 2, ch - 2, { fill: hol ? '#fff0d8' : today ? '#ffffff' : '#fffdf8', edge: today ? s.color : hol ? '#f0c080' : '#eee4f4', r: 5, width: today ? 2 : 1, plain: true });
-    text(ctx, `${day}`, cx + 5, cy + 10, { size: 7, bold: today, color: past ? COLORS.muted : COLORS.ink });
-    if (hol) text(ctx, '♪', cx + cw - 9, cy + 18, { size: 7, bold: true, color: '#c0782a' });
+    rr(ctx, cx + 1, cy + 1, cw - 2, ch - 2, 4);
+    ctx.fillStyle = hol ? '#fff0d0' : past ? 'rgba(255,247,226,0.55)' : NIGHT.paper;
+    ctx.fill();
+    if (today) {
+      ctx.save();
+      ctx.shadowColor = NIGHT.gold;
+      ctx.shadowBlur = 6;
+      ctx.strokeStyle = NIGHT.gold;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+    T(ctx, `${day}`, cx + 5, cy + 10, today ? serif(7.6, NIGHT.ink) : { size: 7, wt: 800, color: past ? NIGHT.inkMute : NIGHT.ink });
+    if (hol) T(ctx, '♪', cx + cw - 9, cy + 18, { size: 7, wt: 900, color: '#c0782a' });
     if (gf) icon(ctx, 'star', cx + 8, cy + 15, 6, '#ff9ec4');
     if (hover(ui, cx, cy, cw, ch)) tip = [{ text: `${s.name} ${day}`, bold: true, color: COLORS.ink }, ...(hol ? [{ text: hol.name, size: 8, color: '#c0782a' }] : []), ...(gf ? [{ text: `${gf.name} in the Mochi Garden`, size: 8, color: '#d0609a' }] : []), ...(today ? [{ text: 'Today', size: 8, color: COLORS.muted }] : [])];
   }
   // (what's next: the next festival this year)
   const next = HOLIDAYS.map((hd) => ({ hd, in: (hd.season * DAYS_PER_SEASON + hd.from - 1) - d.dayOfYear })).filter((n) => n.in > 0).sort((a, b) => a.in - b.in)[0];
-  text(ctx, next ? `Next: ${next.hd.name} in ${next.in} day${next.in > 1 ? 's' : ''}` : 'The New Year Festival opens the next year', x + 10, y + H - 9, { size: 7, color: COLORS.muted });
+  T(ctx, next ? `Next: ${next.hd.name} in ${next.in} day${next.in > 1 ? 's' : ''}` : 'The New Year Festival opens the next year', x + 10, y + H - 9, { size: 6.8, wt: 700, color: NIGHT.mute, max: W - 20 });
   if (tip) tooltip(ui, tip);
 }

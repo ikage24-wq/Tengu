@@ -13,13 +13,14 @@
 // rules stay deterministic for tests.
 
 import { MAX_LEVEL } from '../core/exp.js';
-import { createCharacter, gainExp, advanceJob, spendAp, STAT_KEYS } from '../core/character.js';
+import { createCharacter, gainExp, advanceJob } from '../core/character.js';
 import { computeStats } from '../core/stats.js';
 import { expToNext } from '../core/exp.js';
-import { makeEquip, makeCash, rollRarity } from '../core/items.js';
+import { makeEquip, makeCash, rollRarity, wake, linesOf } from '../core/items.js';
+import { LINE_KINDS } from '../data/gearstats.js';
 import { CASH_ITEMS } from '../data/cash.js';
 import { ITEMS, EQUIP_SLOTS } from '../data/items.js';
-import { JOBS, FAMILY_STATS, FIRST_JOB_LEVEL } from '../data/jobs.js';
+import { JOBS, FIRST_JOB_LEVEL } from '../data/jobs.js';
 import { MAPS, TOWNS } from '../data/maps.js';
 import { HAIR_STYLES, PICKABLE_EYE_STYLES, OUTFIT_STYLES, FACE_STYLES, BROW_STYLES } from '../render/hero.js';
 import { updateParty, tickHunter, fieldDownOver } from './party.js';
@@ -83,30 +84,29 @@ function jobPath(level, rng) {
   return [first];
 }
 
-const BUILDS = [
-  { id: 'standard', weight: 0.6 },
-  { id: 'pure', weight: 0.25 },
-  { id: 'hybrid', weight: 0.15 },
-];
-
-function spendBuild(char, build, rng) {
-  const { primary, secondary } = FAMILY_STATS[JOBS[char.job].family];
-  if (char.job === 'novice') {
-    while (char.ap > 0) spendAp(char, pick(STAT_KEYS, rng));
-    return;
-  }
-  const need = build === 'pure' ? 4 + Math.floor(char.level * 0.35) : build === 'hybrid' ? Math.floor(char.level * 2.2) : 4 + Math.floor(char.level * 0.8);
-  while (char.ap > 0) spendAp(char, char.base[secondary] < need ? secondary : primary);
-}
-
+// What a hero's gear makes of them, in two words (a profile's tag): the kind of line most of their
+// woken potential leans to. (The build is the gear now: there are no stat points to place.)
+const BUILD_NAMES = { fight: 'Hard hitter', tough: 'Tough nut', lucky: 'Treasure hunter' };
 export function buildLabel(char) {
   if (char.job === 'novice') return 'Beginner';
-  const { primary, secondary } = FAMILY_STATS[JOBS[char.job].family];
-  const p = char.base[primary];
-  const s = char.base[secondary];
-  if (s <= 4 + char.level * 0.4) return `Pure ${primary.toUpperCase()}`;
-  if (s >= p * 0.6) return `${primary.toUpperCase()} / ${secondary.toUpperCase()} hybrid`;
-  return `${primary.toUpperCase()} main`;
+  const lean = {};
+  for (const inst of Object.values(char.equipment ?? {})) {
+    if (!inst?.pot || inst.pot.asleep) continue;
+    for (const l of linesOf(inst)) if (l.prime) lean[LINE_KINDS[l.id].family] = (lean[LINE_KINDS[l.id].family] ?? 0) + 1 + l.t;
+  }
+  const top = Object.entries(lean).sort((a, b) => b[1] - a[1])[0];
+  return top ? BUILD_NAMES[top[0]] : 'Sleepy gear';
+}
+
+// A steady little dice of an adventurer's own (their name and the slot), so waking their gear takes
+// nothing from the shared roll that makes them who they are.
+function ownDice(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
 }
 
 // The best few items a character could wear in a slot, picked with some luck: their own job's
@@ -138,7 +138,10 @@ function gearFor(char, slot, pro, rng, variant) {
   const def = uniques.length && rng() < 0.2 ? pick(uniques, rng) : pick(pool.slice(0, 2), rng);
   const rarity = pro ? Math.max(2, rollRarity(rng)) : rollRarity(rng);
   const own = def.slot === 'earring' ? 'roll' : rng() < 0.7 ? variant : 'roll';
-  return makeEquip(def.id, { rng, rarity, variant: own });
+  const inst = makeEquip(def.id, { rng, rarity, variant: own });
+  // (An adventurer has long since woken what they wear.)
+  if (inst.pot) wake(inst, ownDice(`${char.name}|${slot}`));
+  return inst;
 }
 
 // `level` and `jobs` (the job path, first job on) pick them instead of rolling. `life` ('keen' or
@@ -152,9 +155,8 @@ export function makeBotCharacter(rng = Math.random, { pro = rng() < PRO_RATE, na
     if (JOBS[job].trial) char.quests[JOBS[job].trial] = { state: 'done', kills: {} };
     advanceJob(char, job);
   }
-  let r = rng();
-  const build = BUILDS.find((b) => (r -= b.weight) < 0)?.id ?? 'standard';
-  spendBuild(char, build, rng);
+  // (The one draw their stat build took is still taken, so everyone rolls on just as before.)
+  rng();
   // An outfit color: some go plain, most pick a color, and top players love Gilded and Dark.
   const variant = pro ? pick(['gilded', 'dark', 'dark', 'white', 'crimson', null], rng) : pick([null, null, 'dark', 'white', 'crimson', 'azure', 'gilded'], rng);
   for (const slot of EQUIP_SLOTS) {

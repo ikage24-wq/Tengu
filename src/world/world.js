@@ -41,13 +41,13 @@ import { itemName, itemColors } from '../core/items.js';
 import { QUESTS } from '../data/quests.js';
 import { SKILLS } from '../data/skills.js';
 import { computeStats } from '../core/stats.js';
-import { gainExp, usePotion, applyDeath, autoAssignAp } from '../core/character.js';
+import { gainExp, usePotion, applyDeath } from '../core/character.js';
 import { restedBonus } from './inn.js';
 import { tickAuction } from './auction.js';
 import { settings } from '../core/settings.js';
 import { addItem, countItem, removeItem } from '../core/inventory.js';
 import { recordKill } from '../core/quests.js';
-import { avoid, mobHitChance, damageTaken } from '../core/formulas.js';
+import { damageTaken, momentBonus, critMultiplier } from '../core/formulas.js';
 import { createBody, stepBody, knockBack, groundAt, DUEL_AIR, WALK_SPEED as RUSH_WALK } from './physics.js';
 import { createSpawner, tickSpawner, updateMob, tickStandIn, hitMob, mobBox, MOB_ATTACK_GAP, keepApart, KNOCKDOWN } from './mobs.js';
 import { duelGrow, DUEL_LIFT } from './brawl.js';
@@ -68,7 +68,7 @@ import { recordBook } from '../core/collection.js';
 import { spotHere, startFishing, tickFishing } from './fishing.js';
 import { nodeHere, startGathering, tickGathering } from './gathering.js';
 import { benchHere, tickCrafting } from './crafting.js';
-import { tickDaytime } from './daytime.js';
+import { tickDaytime, isNight } from './daytime.js';
 import { tickVoyage, setSail } from './voyage.js';
 import { rideStep, rideAfter, dismount, toggleMount, giveMount, ownsMount } from './mount.js';
 import { WADE, MOUNTS } from '../data/mounts.js';
@@ -271,6 +271,11 @@ export function loadMap(world, mapId, portalId) {
   if (map.home && world.char.homeNews) {
     world.log(world.char.homeNews, '#ffd6a0');
     delete world.char.homeNews;
+  }
+  // (The rules remake, 2026-12-07: what became of an old hero's stats and gear, said once.)
+  if (world.char.rulesNews) {
+    world.log("The rules changed while you slept! Gear is the build now: your gear's numbers rolled afresh, the better the rarer it was, and every skill of your job is unlocked.", '#ffd6a0');
+    delete world.char.rulesNews;
   }
   onMapLoaded(world);
   onStoryMap(world);
@@ -504,7 +509,7 @@ export function respawn(world) {
 }
 
 function pickUp(world, manual = true) {
-  const d = dropInReach(world.drops, world.body, manual);
+  const d = dropInReach(world.drops, world.body, manual, world.stats?.lootMagnet ?? 0);
   if (!d) return false;
   return collectDrop(world, d);
 }
@@ -779,7 +784,7 @@ export function killMob(world, m, byParty = false) {
   // (A GM's Double EXP counts too: world/events.js.)
   // (A calm map pays a little more: world/calm.js.)
   const calm = soothes(world.map) && isCalm(world, world.map.id) ? CALM_EXP : 0;
-  const exp = Math.round(m.def.exp * (byParty ? 0.6 : 1 + 0.1 * (world.partySize ?? 0)) * (1 + food + calm) * (world.expEvent ?? 1));
+  const exp = Math.round(m.def.exp * (byParty ? 0.6 : 1 + 0.1 * (world.partySize ?? 0)) * (1 + food + calm + (world.stats?.expPct ?? 0)) * (world.expEvent ?? 1));
   // (Well rested from a night at the inn: double, while it lasts: world/inn.js.)
   const rest = restedBonus(world, exp);
   const levels = gainExp(char, exp + rest);
@@ -803,12 +808,13 @@ export function killMob(world, m, byParty = false) {
     if (by) (world.partyCredit ??= {})[`${qid}|${m.def.id}`] = { name: by, at: world.now };
   }
   // (`m.dropX`: a big boss's loot lands beside him, not on top of his farewell.)
-  world.drops.push(...spawnDrops(rollLoot(m.def, Math.random, (d) => fitsJob(char, d)), m.dropX ?? m.x, m.y));
+  // (Gold find and Drop luck are gear lines; a piece remembers the map it was found on.)
+  world.drops.push(...spawnDrops(rollLoot(m.def, Math.random, (d) => fitsJob(char, d), { gold: world.stats?.goldFind ?? 0, luck: world.stats?.dropLuck ?? 0, from: world.map.id }), m.dropX ?? m.x, m.y));
   // A queen (or the Crystal King) drops a piece of her set for your job: always from her trial,
   // sometimes from a rematch.
   const story = m.def.id === 'crystalking' && char.quests.story_7_2?.state === 'active';
   const piece = setDropFor(char, m.def.setOf ?? m.def.id, m.trialOf || story ? 1 : 0.35);
-  if (piece) world.drops.push(...spawnDrops([{ kind: 'item', inst: makeEquip(piece, { rarity: 1, variant: 'roll' }) }], m.dropX ?? m.x, m.y));
+  if (piece) world.drops.push(...spawnDrops([{ kind: 'item', inst: makeEquip(piece, { rarity: 1, variant: 'roll', high: true, from: world.map.id }) }], m.dropX ?? m.x, m.y));
   world.juice.push({ type: 'kill', x: m.x, y: m.y, w: m.def.w, h: m.def.h, boss: Boolean(m.def.boss), mob: m.def.id, leaf: Boolean(m.def.leafPoof) });
   // A boss falls with a short stop; its weight comes from the slow motion and flash after (see
   // render/particles.js).
@@ -828,6 +834,26 @@ export function setDropFor(char, bossId, chance, rng = Math.random) {
   const missing = SET_SLOTS.filter((s) => !owned.has(setPieceId(bossId, family, s)));
   const slots = missing.length ? missing : SET_SLOTS;
   return setPieceId(bossId, family, slots[Math.floor(rng() * slots.length)]);
+}
+
+// A blow of yours as it lands: what your gear's lines add for the moment it lands in (a boss, a
+// monster in the air, one caught out of its own attack, how deep your combo runs), and a little Life
+// back for each hit (Life on hit). A counter always crits (core/formulas.js).
+// A counter: a blow that lands on a monster just as its own attack comes (the last moment of a boss's
+// wind-up) or just after it struck at you.
+const COUNTER_WINDOW = 0.6;
+const countered = (m, now) => (m.special?.warn > 0 && m.special.warn <= COUNTER_WINDOW) || now - (m.attackAt ?? -9) < COUNTER_WINDOW;
+function gearHit(world, m, h) {
+  const s = world.stats;
+  const counter = countered(m, world.now);
+  if (counter && !h.crit && !m.duel) {
+    h.crit = true;
+    h.damage = Math.round(h.damage * critMultiplier(s));
+  }
+  const hits = world.now - (world.hitsAt ?? -9) <= HITS_WINDOW ? (world.hits ?? 0) + 1 : 1;
+  const k = momentBonus(s, { boss: Boolean(m.def.boss), air: (m.air ?? 0) > 0, counter, hits });
+  if (k !== 1) h.damage = Math.max(1, Math.round(h.damage * k));
+  if (s.lifeOnHit > 0 && !world.dead && world.char.hp > 0) world.char.hp = Math.min(s.maxHp, world.char.hp + Math.max(1, Math.round(s.maxHp * s.lifeOnHit)));
 }
 
 export function hurtPlayer(world, rawAtk, fromX) {
@@ -1041,13 +1067,9 @@ export function updateWorld(world, dt, input) {
     if (world.now - (m.attackAt ?? -9) < MOB_ATTACK_GAP * (open ? WHIFF.gap : 1)) continue;
     if (!overlaps(pbox, open ? nearBox(mobBox(m)) : mobBox(m))) continue;
     m.attackAt = world.now;
-    if (Math.random() < mobHitChance(m.def.acc, avoid(world.stats))) {
-      hurtPlayer(world, m.def.atk, m.x);
-      m.gloatAt = world.now;
-    } else {
-      world.numbers.push({ x: world.body.x, y: world.body.y - world.body.h - 6, text: 'MISS', color: '#d4cbe8', t: 0 });
-      world.invuln = 0.5;
-    }
+    // (Every hit lands, a monster's too: getting out of the way is yours to do. core/formulas.js.)
+    hurtPlayer(world, m.def.atk, m.x);
+    m.gloatAt = world.now;
   }
   // Team moves: revives and the side-by-side link (world/teamwork.js).
   tickTeam(world, dt);
@@ -1071,10 +1093,10 @@ export function updateWorld(world, dt, input) {
     if (calm) {
       char.hp = Math.min(s.maxHp, char.hp + Math.max(1, Math.round(s.maxHp * k)));
       char.mp = Math.min(s.maxMp, char.mp + Math.max(1, Math.round(s.maxMp * k)));
-    } else char.mp = Math.min(s.maxMp, char.mp + Math.max(1, Math.round((2 + Math.floor(s.int / 20) + s.mpRegen) / 5)));
+      // (In a fight Mana trickles back: a little for everyone, more the more of it you have, and what
+      // your gear's Mana regen adds.)
+    } else char.mp = Math.min(s.maxMp, char.mp + Math.max(1, Math.round((2 + s.maxMp / 200 + s.mpRegen) / 5)));
   }
-  // Stat points go straight where the job needs them (Options: Auto stats).
-  if (char.ap > 0 && settings.autoStats !== false) autoAssignAp(char);
 
   // ----- Visual timers -----
   for (const f of world.fx) {
@@ -1163,7 +1185,8 @@ export function stepFighter(world, dt, input) {
     char.hp += add;
     world.numbers.push({ x: world.body.x, y: world.body.y - world.body.h - 10, text: `+${add}`, color: '#9be08f', t: 0, small: true });
   }
-  world.stats = computeStats(char, world.now);
+  // (The lines that ask about the moment: whether it is day, and the friends adventuring with you.)
+  world.stats = computeStats(char, world.now, { day: !isNight(world), friends: world.partySize ?? 0 });
   char.hp = Math.min(char.hp, world.stats.maxHp);
   char.mp = Math.min(char.mp, world.stats.maxMp);
 
@@ -1403,6 +1426,9 @@ export function stepFighter(world, dt, input) {
     }
     // (Or one who's put her guard up since: it stops on her bubble, world/guard.js.)
     if (m.duel && !h.miss && !h.guardChecked && guardBlow(world, h, m)) continue;
+    // What the moment adds to a blow of yours (gear lines: Boss damage, Juggle, Counter, Combo), and a
+    // counter always crits.
+    if (!h.party && !h.stranger && !h.miss) gearHit(world, m, h);
     if (focus && m !== focus && !h.party) h.damage = Math.max(1, Math.round(h.damage * spread));
     // (What you're fighting: your party focuses it, world/botfight.js.)
     if (!h.party && !h.miss) world.youHit = { mob: m, at: world.now };

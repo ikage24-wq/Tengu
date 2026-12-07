@@ -10,7 +10,7 @@
 // Usage: node tools/balance.mjs [level] [jobs...]   (prints a table; --json for raw numbers)
 
 import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
-import { createCharacter, gainExp, advanceJob, autoAssignAp } from '../src/core/character.js';
+import { createCharacter, gainExp, advanceJob, settleSkills } from '../src/core/character.js';
 import { expToNext } from '../src/core/exp.js';
 import { makeEquip } from '../src/core/items.js';
 import { addItem } from '../src/core/inventory.js';
@@ -31,8 +31,8 @@ const DT = 1 / 60;
 // (25 once; with today's HP every job fell in a second, so 6: the tanks last minutes, the rest seconds.)
 export const FIGHT = { k: 6 };
 
-// A character of `job` at `level`: its job line, Auto stats, every skill of its line maxed, its
-// own job's gear and weapon at the level.
+// A character of `job` at `level`: its job line, every skill of its line maxed, and the best ladder
+// weapon of its level, rolled in the middle of its range.
 export function balanceChar(job, level) {
   const chain = [];
   for (let j = JOBS[job]; j; j = JOBS[j.parent]) chain.unshift(j.id);
@@ -44,11 +44,17 @@ export function balanceChar(job, level) {
     advanceJob(c, id);
   }
   while (c.level < level) up();
-  autoAssignAp(c);
-  for (const [id, s] of Object.entries(SKILLS)) if (chain.includes(s.job)) c.skills[id] = s.maxLevel;
+  // (Every skill at its top rank whatever the level has earned: a gift of points keeps
+  // core/character.js settleSkills from putting them back.)
+  for (const [id, s] of Object.entries(SKILLS)) if (chain.includes(s.job) && c.skills[id]) c.skills[id] = s.maxLevel;
+  c.spGift = 999;
+  settleSkills(c);
+  // (The duel's specials are the duel's own, never learned in the game, so settleSkills leaves them
+  // out: given here, at their top rank, for the duel and its tests.)
+  for (const [id, s] of Object.entries(SKILLS)) if (chain.includes(s.job) && s.special) c.skills[id] = s.maxLevel;
   // (The weapons and armour were retired, 2026-11-16, to make way for new ones: every job plays
   // with the best new ladder weapon its level allows and no armour, as the game has them now.)
-  c.equipment.weapon = makeEquip(bestWeaponId(WEAPON[job], level), { variance: 0 });
+  c.equipment.weapon = makeEquip(bestWeaponId(WEAPON[job], level), { quality: 0.5 });
   const s = computeStats(c);
   c.hp = s.maxHp;
   c.mp = s.maxMp;

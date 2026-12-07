@@ -60,32 +60,36 @@ test('unique outfits exist for several slots and some are sold in shops', () => 
   for (const id of sold) assert.ok(ITEMS[id], `shop item ${id} exists`);
 });
 
-test('rarity rolls from the chance table', () => {
+// (The rules remake, 2026-12-07: a piece's rarity is how awake its potential is: Drowsy, Dreamy,
+// Lucid, Wide Awake. tests/rules.test.js covers the rest.)
+test('how awake a potential is rolls from the chance table', () => {
   assert.equal(rollRarity(() => 0.5), 0);
   assert.equal(rollRarity(() => 0.1), 1);
-  assert.equal(rollRarity(() => 0.03), 2);
+  assert.equal(rollRarity(() => 0.02), 2);
   assert.equal(rollRarity(() => 0.001), 3);
   assert.equal(RARITIES.length, 4);
 });
 
-test('rarer gear has better stats and bonus main stats', () => {
-  const normal = makeEquip('puffer_jacket', { rarity: 0, rng: () => 0.5 });
-  const rare = makeEquip('puffer_jacket', { rarity: 1, rng: () => 0.5 });
-  const legend = makeEquip('puffer_jacket', { rarity: 3, rng: () => 0.5 });
-  assert.ok(rare.stats.wdef > normal.stats.wdef);
-  assert.ok(legend.stats.wdef > rare.stats.wdef);
-  const mains = (s) => ['str', 'dex', 'int', 'luk'].filter((k) => s.stats[k]).length;
-  assert.equal(mains(normal), 0);
-  assert.equal(mains(rare), 1);
-  assert.equal(mains(legend), 4);
-  assert.equal(legend.rarity, 3);
+test("a piece's plain numbers come from its roll, never from how awake its potential is", () => {
+  const low = makeEquip('puffer_jacket', { quality: 0 });
+  const top = makeEquip('puffer_jacket', { quality: 1 });
+  assert.ok(top.stats.wdef >= low.stats.wdef && top.stats.hp > low.stats.hp);
+  const plain = makeEquip('sword_30', { rarity: 0, quality: 0.5 });
+  const legend = makeEquip('sword_30', { rarity: 3, quality: 0.5 });
+  assert.deepEqual(legend.stats, plain.stats);
+  assert.equal(legend.pot.tier, 3);
+  assert.equal(legend.pot.asleep, true);
+  assert.equal(legend.rarity, 0, 'it shows nothing until it is woken');
 });
 
-test('bosses always drop at least Rare gear', () => {
+test("a boss's gear rolls in the top half and sleeps at least Dreamy", () => {
   const loot = rollLoot(MOBS.crystalking, seq(0.9, 0.5, 0.3, 0.7));
   const gear = loot.filter((l) => l.inst);
   assert.equal(gear.length, 3);
-  for (const g of gear) assert.ok(g.inst.rarity >= 1);
+  for (const g of gear) {
+    for (const r of Object.values(g.inst.roll)) assert.ok(r >= 0.5);
+    if (g.inst.pot) assert.ok(g.inst.pot.tier >= 1 && g.inst.pot.asleep);
+  }
 });
 
 test('old saves lose weapons that no longer exist instead of breaking, and retired gear sells back', () => {
@@ -247,7 +251,7 @@ test('the starting outfit can be taken off and put back on, and old saves get it
 // system stays ready for new ones, so it's tested on a set and pieces made up for the test.
 async function withTestSet(run) {
   const { SETS, SET_SLOTS, setPieceId } = await import('../src/data/sets.js');
-  SETS.testset = { name: 'Test', level: 20, color: '#88aaff', accent: '#ffffff', bonus: { 2: { acc: 10 }, 3: { watk: 5, matk: 5 }, 4: { str: 5, dex: 5, int: 5, luk: 5, critRate: 0.05 } } };
+  SETS.testset = { name: 'Test', level: 20, color: '#88aaff', accent: '#ffffff', bonus: { 2: { wdef: 10 }, 3: { watk: 5 }, 4: { watkPct: 0.05, critRate: 0.05 } } };
   const ids = SET_SLOTS.map((slot) => setPieceId('testset', 'warrior', slot));
   SET_SLOTS.forEach((slot, i) => {
     ITEMS[ids[i]] = { id: ids[i], name: `Test ${slot}`, type: 'equip', slot, design: 'job', family: 'warrior', tier: 3, reqLevel: 20, set: 'testset', stats: { wdef: 5 }, price: 100, color: '#88aaff' };
@@ -283,11 +287,11 @@ test('a gear set adds its bonuses at 2, 3 and 4 pieces worn', async () => {
     for (const slot of SET_SLOTS.slice(0, 2)) c.equipment[slot] = makeEquip(setPieceId('testset', 'warrior', slot));
     assert.equal(setsWorn(c.equipment).testset, 2);
     const two = computeStats(c);
-    assert.ok(two.acc >= before.acc + set.bonus[2].acc, 'two pieces: accuracy');
+    assert.ok(two.wdef >= before.wdef + set.bonus[2].wdef, 'two pieces: Guard');
     for (const slot of SET_SLOTS) c.equipment[slot] = makeEquip(setPieceId('testset', 'warrior', slot));
     const four = computeStats(c);
     assert.ok(four.critRate >= before.critRate + 0.05, 'four pieces: crit');
-    assert.ok(four.str > two.str, 'four pieces: all stats');
+    assert.ok(four.attack > two.attack, 'three and four pieces: Attack');
   });
 });
 
@@ -312,25 +316,26 @@ test('a boss drops a set piece for your own job, one you are missing first', asy
   }
 });
 
-test('polishing adds a step at a time, costs gold, and never breaks the piece', async () => {
+// (Polishing became enhancement with the rules remake, 2026-12-07: +15, on the plain numbers.)
+test('enhancing adds a step at a time, costs gold, and never breaks the piece', async () => {
   const { createCharacter } = await import('../src/core/character.js');
-  const { makeEquip, polish, polishCost, POLISH_MAX } = await import('../src/core/items.js');
+  const { makeEquip, enhance, enhanceCost, gearBonus, ENHANCE_MAX } = await import('../src/core/items.js');
   const c = createCharacter('Shine', {});
-  const sword = makeEquip('sword_0');
+  const sword = makeEquip('sword_20');
   c.gold = 0;
-  assert.equal(polish(c, sword).why, 'gold');
+  assert.equal(enhance(c, sword).why, 'gold');
   c.gold = 1e9;
-  const atk = sword.stats.watk;
-  const cost = polishCost(sword);
-  assert.ok(polish(c, sword, () => 0).ok);
-  assert.equal(sword.polish, 1);
-  assert.ok(sword.stats.watk > atk);
+  const atk = gearBonus(sword).watk;
+  const cost = enhanceCost(sword);
+  assert.ok(enhance(c, sword, () => 0).ok);
+  assert.equal(sword.enh, 1);
+  assert.ok(gearBonus(sword).watk > atk);
   assert.equal(c.gold, 1e9 - cost);
-  const miss = polish(c, sword, () => 0.999);
+  const miss = enhance(c, sword, () => 0.9999);
   assert.equal(miss.ok, false);
-  assert.equal(sword.polish, 1, 'a miss keeps the polish');
-  while ((sword.polish ?? 0) < POLISH_MAX) polish(c, sword, () => 0);
-  assert.equal(polish(c, sword, () => 0).why, 'max');
+  assert.equal(sword.enh, 1, 'a miss keeps the step');
+  while ((sword.enh ?? 0) < ENHANCE_MAX) enhance(c, sword, () => 0);
+  assert.equal(enhance(c, sword, () => 0).why, 'max');
 });
 
 test('the ladder armour: every tier a set for each job, sold in a shop, drawn in its own theme', async () => {
@@ -344,7 +349,7 @@ test('the ladder armour: every tier a set for each job, sold in a shop, drawn in
       const def = ITEMS[id];
       assert.equal(def?.type, 'equip', id);
       assert.equal(def.ladder, theme);
-      assert.ok(def.stats.wdef > 0 && def.price >= 100 && def.price < 400 * L, `${id} is priced for its level`);
+      assert.ok(Object.keys(def.stats).length > 0 && def.price >= 100 && def.price < 400 * L, `${id} is priced for its level`);
       assert.ok(Object.values(NPCS).some((n) => n.shop?.includes(id)), `a shop sells ${id}`);
       if (L === 5) assert.ok(NPCS.pip.shop.includes(id), `Pip sells ${id}`);
       // Its own job and a Novice can wear it; another job can't.

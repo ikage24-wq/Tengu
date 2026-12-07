@@ -36,7 +36,6 @@ export const DEFAULT_SETTINGS = {
   muteAway: true, // quiet while the game's window isn't the one you're using
   // Gameplay
   autoPotion: 'off', // 'off' | '30%' | '50%': a tonic from your hotkeys when HP or MP drops below it
-  autoStats: true, // stat points placed for your job as soon as you get them
   autoLoot: false,
   // Phone and tablet controls
   touchLeft: false, // the stick on the right, the buttons on the left

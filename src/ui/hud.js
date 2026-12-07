@@ -24,7 +24,7 @@ import { groundAt } from '../world/physics.js';
 import { MATERIALS } from '../render/terrain.js';
 import { questMarker } from './npc.js';
 import { drawQuestTracker, trackerBox } from './quests.js';
-import { beginPiece, endPiece, piece, intoPiece, layoutOf } from './layout.js';
+import { beginPiece, endPiece, piece, intoPiece, outOfPiece, layoutOf } from './layout.js';
 import { keyName, physOf } from '../core/keys.js';
 import { THEMES as SCENE_THEMES } from '../render/scenery.js';
 import { currentLesson, skipLesson } from '../world/tutorial.js';
@@ -35,32 +35,52 @@ import { drawMinimapPings } from './grouping.js';
 import { peekAlpha, peekSpots } from './peek.js';
 import { NEAR_BONUS } from '../world/teamwork.js';
 import { standings, derbyClock } from '../world/derby.js';
+import { NIGHT, T, TW, TN, serif, thread, sagY, patch, felt, stitch, tag, stars, twinkle, pie, rr, coin, ease, swingStep } from './night.js';
 
 // (The key a hotkey is on now, after any rebinding.)
 const KEY_LABEL = (code) => keyName(physOf(code));
 const LAV = THEMES.lavender;
-// The HUD floats over the world as three soft pastel trays instead of one strip across the
-// bottom: you (portrait, bars, EXP, gold) on the left, the menu buttons in the middle, and the
-// hotkeys on the right as round candy buttons.
+// The bottom of the screen, in the night look (ui/night.js): no trays, nothing that blocks the
+// world. Her face sits in a little moon in the corner with Life and Mana as two glowing arcs round
+// it; her skills hang as felt patches from a gold thread; the menus are charms on her key ring;
+// EXP is a gold thread along the very bottom edge.
 const TRAY_Y = 322;
 const TRAY_H = 34;
-const MENU_X = 221;
-const MENU_STEP = 13.2;
-// The menu buttons' radius (eleven of them fit between the other two trays).
-const MENU_R = 6.4;
-const HK_X = 382;
-const HK_STEP = 21;
+const BOX_Y = 312;
+const BOX_H = 48;
+const PORT = { x: 25, y: 331, r: 13.5 };
+// Hotkeys: twelve patches, a little gap before the four item keys.
+const HK_X1 = 172;
+const HK_STEP = 23;
 const HK_D = 19;
-const HK_Y = TRAY_Y + (TRAY_H - HK_D) / 2;
-// A tray: a strip of scrapbook paper with a hand-drawn rim, taped down at both ends with washi
-// tape (the rim blushes red at low HP: `edge`).
-const TAPES = ['#ffb8d4', '#b8dcff', '#c8f0b0', '#ffe08a'];
-function tray(ctx, x, w, edge = null) {
-  const seed = Math.round(x + w) % 41;
-  paper(ctx, x, TRAY_Y, w, TRAY_H, { fill: '#fffbf2', edge: edge && edge !== '#f4bcd8' ? edge : '#8a6a9a', r: 8, seed, width: 1.6 });
-  const c = TAPES[seed % TAPES.length];
-  tape(ctx, x + 4, TRAY_Y + 4, 18, 8, -0.75, c, { pattern: seed % 2 ? 'dots' : 'stripes', alpha: 0.85 });
-  tape(ctx, x + w - 4, TRAY_Y + TRAY_H - 4, 18, 8, -0.75, c, { pattern: seed % 2 ? 'stripes' : 'dots', alpha: 0.85 });
+const HK_GAP = 6;
+const HK_TY = 318;
+const HK_SAG = 1.4;
+const hkX = (i) => HK_X1 + 12 + i * HK_STEP + (i >= 8 ? HK_GAP : 0);
+const HK_X2 = hkX(HOTKEYS.length - 1) + 12;
+const hkTop = (i) => sagY(HK_X1, HK_X2, HK_TY, HK_SAG, hkX(i)) + 4.5;
+// The key ring: one charm per menu, alternating round, star and pouch shapes.
+const RING_X1 = 466;
+const RING_X2 = 634;
+const RING_Y = 322;
+const RING_STEP = 20.3;
+const ringX = (i) => RING_X1 + 13 + i * RING_STEP;
+const RING_MENUS = [['Hero', 'stats', 'U', 'user'], ['Bag', 'bag', 'I', 'bag'], ['Skills', 'skills', 'K', 'book'], ['Quests', 'quests', 'L', 'scroll'], ['World Map', 'worldmap', 'M', 'map'], ['Mochi', 'pet', 'P', 'heart'], ['Friends', 'online', 'N', 'friends'], ['Options', 'options', 'Esc', 'gear']];
+// Every menu (the phone's grid and the satchel's ribbons show them all).
+export const ALL_MENUS = [['Hero', 'stats', 'U', 'user'], ['Bag', 'bag', 'I', 'bag'], ['Skills', 'skills', 'K', 'book'], ['Quests', 'quests', 'L', 'scroll'], ['Life Skills', 'life', 'G', 'leaf'], ['World Map', 'worldmap', 'M', 'map'], ['Mochi', 'pet', 'P', 'heart'], ['Friends', 'online', 'N', 'friends'], ['Collection', 'collection', 'B', 'crown'], ['Cash Shop', 'cashshop', 'O', 'gift'], ['Options', 'options', 'Esc', 'gear']];
+const BAG_CHARM = { x: ringX(1), y: RING_Y + 14 };
+// The charm's outline: round, a soft star, or the bag's pouch.
+function charmPath(ctx, i, key, cx, cy, k = 1) {
+  ctx.beginPath();
+  if (key === 'bag') ctx.roundRect(cx - 8 * k, cy - 7.5 * k, 16 * k, 15 * k, 5 * k);
+  else if (i % 2) {
+    for (let n = 0; n < 10; n++) {
+      const a = (n / 10) * Math.PI * 2 - Math.PI / 2;
+      const r = (n % 2 ? 6.2 : 8.6) * k;
+      ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    ctx.closePath();
+  } else ctx.arc(cx, cy, 7.6 * k, 0, Math.PI * 2);
 }
 
 // Bar feedback, from how a value changed since last frame: the chunk just lost holds for a
@@ -120,7 +140,7 @@ function drawPops(ctx, pops, x, y, t, gain) {
     const pop = a < 0.12 ? 1 + 0.5 * (1 - a / 0.12) : 1;
     const k = Math.min(1, (1 - a) / 0.35);
     ctx.globalAlpha = Math.max(0, k);
-    text(ctx, `${p.d > 0 ? '+' : '-'}${Math.abs(p.d).toLocaleString()}`, px, y - a * 10, { size: 6 * pop, bold: true, color: p.d > 0 ? gain : '#ff4f6b', outline: '#ffffff' });
+    TN(ctx, `${p.d > 0 ? '+' : '-'}${Math.abs(p.d).toLocaleString()}`, px, y - a * 10, { size: 6.4 * pop, wt: 900, color: p.d > 0 ? gain : '#ff7a94' });
     ctx.globalAlpha = 1;
   }
 }
@@ -154,7 +174,7 @@ export function drawHud(ui, state, world) {
   const s = world.stats;
   const t = world.now;
 
-  // ----- You: portrait, name, HP and MP pills, EXP, gold -----
+  // ----- You: a moon portrait with Life and Mana arcs, her name, the numbers, gold -----
   const need = expToNext(char.level);
   const pct = Number.isFinite(need) ? char.exp / need : 1;
   const hpR = char.hp / s.maxHp;
@@ -163,35 +183,46 @@ export function drawHud(ui, state, world) {
   const low = hpR < 0.2 && char.hp > 0;
   const beat = low ? 0.5 + 0.5 * Math.sin(t * 7) : 0;
   if (low) lowHpVignette(ctx, 0.25 + 0.3 * beat);
-  // (Each piece of the HUD can be moved, resized or hidden: ui/layout.js.)
-  let part = beginPiece(ui, 'player', { x: 4, y: TRAY_Y, w: 216, h: TRAY_H });
-  tray(ctx, 4, 216, low && beat > 0.5 ? '#ff9fb4' : '#f4bcd8');
-
   const hud = state.hud;
+  const dt = Math.max(0, Math.min(0.1, t - (hud.at ?? t)));
+  hud.at = t;
   if (hud.level != null && char.level > hud.level) hud.levelAt = t;
   hud.level = char.level;
-  drawPortrait(ctx, char, world, { hurt: hp.hurt < 0.35, low, cheer: t - (hud.levelAt ?? -9) < 3 });
-  text(ctx, char.name, 46, TRAY_Y + 10, { size: 8, bold: true });
-  ctx.font = font(8, true);
-  text(ctx, JOBS[char.job].name, 46 + ctx.measureText(char.name).width + 4, TRAY_Y + 10, { size: 6.5, color: COLORS.muted });
+  const cheer = t - (hud.levelAt ?? -9) < 3;
 
-  bar(ctx, 56 + hp.shake, TRAY_Y + 13, 112, 8, hpR, low ? (beat > 0.5 ? '#ff4f6b' : COLORS.hp) : COLORS.hp, `${char.hp} / ${s.maxHp}`, { size: 6, trail: hp.trail, trailColor: '#ffd3dc', flash: hp.flash, shine: hp.shine, pulse: low ? 0.25 + 0.5 * beat : 0, rim: true, ticks: true, stripes: hp.filling ? 1 : 0 });
-  bar(ctx, 56, TRAY_Y + 23, 112, 8, char.mp / s.maxMp, COLORS.mp, `${char.mp} / ${s.maxMp}`, { size: 6, trail: mp.trail, trailColor: '#d6ebff', flash: mp.flash, shine: mp.shine, rim: true, ticks: true, stripes: mp.filling ? 1 : 0 });
-  drawPops(ctx, changes(state, 'hp', char.hp, t), 150 + hp.shake, TRAY_Y + 10, t, '#4fc97a');
-  drawPops(ctx, changes(state, 'mp', char.mp, t), 150, TRAY_Y + 20, t, '#4fa8ff');
-  badge(ctx, 52 + hp.shake, TRAY_Y + 17, 'heart', COLORS.hp, low ? 1 + beat * 0.25 : 1 + hp.flash * 0.2);
-  badge(ctx, 52, TRAY_Y + 27, 'drop', COLORS.mp, 1 + mp.flash * 0.2);
+  // EXP: a gold thread along the very bottom, a tick every tenth; it eases up as EXP comes in and
+  // glows all along for a moment on a level up.
+  {
+    const shown = ease(hud, 'exp', Math.min(1, pct), dt, cheer ? 3 : 6);
+    ctx.fillStyle = 'rgba(30,22,70,0.35)';
+    ctx.fillRect(0, 357.6, 640, 2.4);
+    ctx.save();
+    ctx.shadowColor = NIGHT.gold;
+    ctx.shadowBlur = 4 + (cheer ? 6 * Math.max(0, 1 - (t - hud.levelAt) / 1.5) : 0);
+    ctx.fillStyle = NIGHT.gold;
+    ctx.fillRect(0, 358, 640 * shown, 1.6);
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,215,122,0.6)';
+    for (let k = 1; k < 10; k++) ctx.fillRect(k * 64, 355.8, 0.8, 2.2);
+    if (shown > 0.004 && shown < 1) twinkle(ctx, 640 * shown, 358.8, 2.6 + Math.sin(t * 4) * 0.4);
+    if (hover(ui, 0, 353, 640, 7)) tooltip(ui, [{ text: 'Experience', bold: true, color: COLORS.gold }, { text: Number.isFinite(need) ? `${char.exp.toLocaleString()} / ${need.toLocaleString()} (${(pct * 100).toFixed(1)}%)` : 'Max level', size: 8 }]);
+  }
 
-  // EXP: a little pill of its own beside the bars, filling up in gold, with the percent.
-  const ex = 174;
-  box(ctx, ex, TRAY_Y + 7, 40, 9, { fill: '#fff4d6', edge: '#f2d17a', r: 4.5, width: 1 });
-  if (pct > 0) box(ctx, ex + 1, TRAY_Y + 8, Math.max(7, 38 * Math.min(1, pct)), 7, { fill: '#ffd66b', edge: null, r: 3.5 });
-  text(ctx, Number.isFinite(need) ? `${(pct * 100).toFixed(1)}%` : 'MAX', ex + 20, TRAY_Y + 14, { size: 5.5, bold: true, align: 'center', color: '#ffffff', outline: '#c99a1f' });
-  if (hover(ui, ex, TRAY_Y + 7, 40, 9)) tooltip(ui, [{ text: 'Experience', bold: true, color: COLORS.gold }, { text: Number.isFinite(need) ? `${char.exp.toLocaleString()} / ${need.toLocaleString()} (${(pct * 100).toFixed(1)}%)` : 'Max level', size: 8 }]);
+  // (Each piece of the HUD can be moved, resized or hidden: ui/layout.js.)
+  let part = beginPiece(ui, 'player', { x: 4, y: BOX_Y, w: 150, h: BOX_H - 4 });
+  drawPortrait(ctx, char, world, { hurt: hp.hurt < 0.35, low, beat, cheer, hp, mp, hpR, mpR: char.mp / s.maxMp, t });
+  if (hover(ui, PORT.x - 22, PORT.y - 22, 44, 44)) tooltip(ui, [{ text: char.name, bold: true }, { text: `Level ${char.level} ${JOBS[char.job].name}`, size: 8, color: COLORS.muted }]);
+  const nx = 52 + hp.shake;
+  TN(ctx, char.name, 52, 326, serif(9.4, NIGHT.gold, { max: 96 }));
+  const hw = TN(ctx, char.hp.toLocaleString(), nx, 337.4, { size: 7.4, wt: 900, color: low && beat > 0.5 ? '#ff5f86' : '#ffc2d8' });
+  TN(ctx, `/ ${s.maxHp.toLocaleString()}`, nx + 2 + hw, 337.2, { size: 5.8, wt: 800, color: '#ffd9e7' });
+  const mw = TN(ctx, `${char.mp.toLocaleString()} mana`, 52, 346.2, { size: 6, wt: 800, color: '#c4e6ff' });
+  drawPops(ctx, changes(state, 'hp', char.hp, t), 130 + hp.shake, 335, t, '#7af0a8');
+  drawPops(ctx, changes(state, 'mp', char.mp, t), 130, 345, t, '#8fd0ff');
 
-  // Loot lands with a bump: the coin when gold comes in, the Bag button when an item does.
+  // Loot lands with a bump: the coin when gold comes in, the Bag charm when an item does.
   const items = Object.values(char.inventory).reduce((n, tab) => n + tab.reduce((m, e) => m + (e ? e.qty ?? 1 : 0), 0), 0);
-  // Loot picked up in the world bumps the button when its icon lands there (drawPickups) instead.
+  // Loot picked up in the world bumps the charm when its icon lands there (drawPickups) instead.
   const flying = world.pickups?.some((f) => world.now - f.at < 0.1);
   if (hud.items != null && items > hud.items && !flying) hud.bagAt = t;
   if (hud.gold != null && char.gold > hud.gold) hud.goldAt = t;
@@ -201,230 +232,276 @@ export function drawHud(ui, state, world) {
     const a = t - (at ?? -9);
     return a < 0.25 ? 1 + 0.22 * Math.sin((a / 0.25) * Math.PI) : 1;
   };
-  icon(ctx, 'coin', ex + 4, TRAY_Y + 25, 8 * bump(hud.goldAt), '#f0b53a');
-  // Big fortunes shorten (1.2m) so they always fit.
-  text(ctx, char.gold >= 10000 ? price(char.gold) : char.gold.toLocaleString(), ex + 10, TRAY_Y + 28, { size: 7, bold: true, color: COLORS.gold });
-  if (hover(ui, ex, TRAY_Y + 19, 44, 11)) tooltip(ui, [{ text: `${char.gold.toLocaleString()} gold`, bold: true, color: COLORS.gold }]);
-
+  // Gold: a brass coin and the sum, after her mana (big fortunes shorten, 1.2m, so they fit).
+  const gx0 = 52 + mw + 8;
+  ctx.save();
+  ctx.translate(gx0 + 3, 344);
+  ctx.scale(bump(hud.goldAt), bump(hud.goldAt));
+  coin(ctx, 0, 0, 3);
+  ctx.restore();
+  TN(ctx, char.gold >= 10000 ? price(char.gold) : char.gold.toLocaleString(), gx0 + 8, 346.4, { size: 6.4, wt: 900, color: NIGHT.gold });
+  if (hover(ui, gx0 - 2, 338, 50, 11)) tooltip(ui, [{ text: `${char.gold.toLocaleString()} gold`, bold: true, color: COLORS.gold }]);
   endPiece(part);
-  part = beginPiece(ui, 'menus', { x: MENU_X, y: TRAY_Y, w: 156, h: TRAY_H });
-  // ----- Menu buttons: round candy buttons in their own tray, a dot when points are waiting -----
-  const menus = [['Bag', 'bag', 'I', 'bag', 'peach'], ['Stats', 'stats', 'U', 'star', 'pink'], ['Skills', 'skills', 'K', 'book', 'lavender'], ['Quests', 'quests', 'L', 'scroll', 'mint'], ['Life Skills', 'life', 'G', 'leaf', 'mint'], ['World Map', 'worldmap', 'M', 'map', 'sky'], ['Cash Shop', 'cashshop', 'O', 'gift', 'pink'], ['Mochi', 'pet', 'P', 'heart', 'pink'], ['Friends', 'online', 'N', 'friends', 'sky'], ['Collection', 'collection', 'B', 'crown', 'gold'], ['Options', 'options', 'Esc', 'gear', 'gold']];
-  // On a phone ten 14 px bubbles are too small for a thumb: the tray folds into one big Menu
-  // button that opens a grid of big buttons (drawMenuGrid, at the end of the HUD).
+
+  // ----- The key ring: a felt charm for each menu, swinging when touched -----
+  part = beginPiece(ui, 'menus', { x: RING_X1 - 4, y: BOX_Y, w: RING_X2 - RING_X1 + 8, h: BOX_H - 4 });
+  hud.menus = ALL_MENUS;
+  hud.touch = Boolean(ui.input?.touch);
+  const swings = (hud.swing ??= {});
+  const sway = Math.sin(t * 1.1) * 0.25;
   if (ui.input?.touch) {
-    tray(ctx, MENU_X, 2 * MENU_R + 8.5 + 12);
-    const cx = MENU_X + 4.5 + 13;
-    const cy = TRAY_Y + TRAY_H / 2 - 1;
-    const th = THEMES.lavender;
+    // On a phone eight little charms are too small for a thumb: one big star charm opens a grid
+    // of every menu (drawMenuGrid, at the end of the HUD).
+    const cx = RING_X2 - 22;
+    const cy = RING_Y + 12;
     const on = Boolean(state.menuGrid);
-    ctx.fillStyle = th.dark;
+    const sw = swingStep((swings.grid ??= {}), dt);
+    thread(ctx, cx - 18, cx + 18, RING_Y, 1);
+    ctx.save();
+    ctx.translate(cx, RING_Y + 1);
+    ctx.rotate(sw);
+    ctx.translate(-cx, -RING_Y - 1);
+    ctx.strokeStyle = NIGHT.gold2;
+    ctx.lineWidth = 0.7;
     ctx.beginPath();
-    ctx.arc(cx, cy + 1.5, 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = on ? th.main : th.light;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = th.dark;
-    ctx.lineWidth = 1.2;
+    ctx.moveTo(cx, RING_Y + 1);
+    ctx.lineTo(cx, cy - 12);
     ctx.stroke();
-    for (let i = -1; i <= 1; i++) box(ctx, cx - 6, cy - 1 + i * 4, 12, 2.4, { fill: on ? '#ffffff' : th.dark, edge: null, r: 1.2 });
-    if ((char.ap > 0 || char.sp > 0) && !on) {
-      ctx.fillStyle = COLORS.bad;
-      ctx.beginPath();
-      ctx.arc(cx + 10, cy - 10, 3.5 + Math.sin(t * 6) * 0.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1;
-      ctx.stroke();
+    ctx.save();
+    ctx.shadowColor = NIGHT.shade;
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 2;
+    charmPath(ctx, 1, 'grid', cx, cy, 1.45);
+    ctx.fillStyle = on ? NIGHT.felt2 : NIGHT.felt;
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = NIGHT.gold;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    for (let i = -1; i <= 1; i++) {
+      ctx.fillStyle = NIGHT.gold;
+      ctx.fillRect(cx - 4.5, cy - 0.7 + i * 3.4, 9, 1.4);
     }
+    if (char.sp > 0 && !on) twinkle(ctx, cx + 10, cy - 9, 4 + Math.sin(t * 6) * 0.6, NIGHT.pink);
+    ctx.restore();
     if (clicked(ui, cx - 15, cy - 15, 30, 30)) {
       state.menuGrid = !on;
       state.menuGridAt = t;
+      swings.grid.v = (swings.grid.v ?? 0) + 2;
     }
-    hud.menus = menus;
-  } else tray(ctx, MENU_X, (menus.length - 1) * MENU_STEP + 2 * MENU_R + 8.5);
-  if (!ui.input?.touch) menus.forEach(([label, key, hotkey, ic, theme], i) => {
-    const cx = MENU_X + MENU_R + 4.5 + i * MENU_STEP;
-    const cy = TRAY_Y + TRAY_H / 2 - 1;
-    const th = THEMES[theme];
-    const hot = hover(ui, cx - 6.6, cy - 8, 13.2, 16);
-    const open = state.windows[key].open;
-    // Lifts under the mouse and sinks onto its lip the moment it's pressed.
-    const lift = hot && ui.mouse.down ? 1.5 : hot ? -1.5 : 0;
-    const k = key === 'bag' ? bump(hud.bagAt) : 1;
-    // (Scrapbook: a round sticker, lifting off the page under the mouse, pressed flat on a click.)
-    sticker(ctx, cx, cy + lift, MENU_R * k - 1, open ? th.main : hot ? '#ffffff' : th.light, { edge: th.dark, lift: 1.5 - lift * 0.5 });
-    icon(ctx, ic, cx, cy + lift, 7.8 * k, open ? '#ffffff' : th.dark);
-    if (hot) tooltip(ui, [{ text: label, bold: true, color: th.dark }, { text: `Hotkey: ${hotkey.length === 1 ? KEY_LABEL(`Key${hotkey}`) : hotkey}`, size: 8, color: COLORS.muted }]);
-    if (clicked(ui, cx - 6.6, cy - 8, 13.2, 16)) state.windows[key].open = !open;
-    const alert = (key === 'stats' && char.ap > 0) || (key === 'skills' && char.sp > 0);
-    if (alert) {
-      ctx.fillStyle = COLORS.bad;
+  } else {
+    thread(ctx, RING_X1, RING_X2, RING_Y, 1.2, sway);
+    RING_MENUS.forEach(([label, key, hotkey, ic], i) => {
+      const cx = ringX(i);
+      const hy = sagY(RING_X1, RING_X2, RING_Y, 1.2 + sway, cx);
+      const cy = hy + 14;
+      const open = state.windows[key]?.open;
+      const hot = hover(ui, cx - 9.5, cy - 10, 19, 20);
+      const sw = (swings[key] ??= { a: 0, v: 0 });
+      if (hot && !sw.hot) sw.v += 1.4;
+      sw.hot = hot;
+      const a = swingStep(sw, dt);
+      const k = (key === 'bag' ? bump(hud.bagAt) : 1) * (hot && ui.mouse.down ? 0.92 : 1);
+      ctx.save();
+      ctx.translate(cx, hy);
+      ctx.rotate(a);
+      ctx.translate(-cx, -hy);
+      ctx.strokeStyle = NIGHT.gold2;
+      ctx.lineWidth = 0.7;
       ctx.beginPath();
-      ctx.arc(cx + 6.5, cy - 6.5 + lift, 3 + Math.sin(t * 6) * 0.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1;
+      ctx.moveTo(cx, hy);
+      ctx.lineTo(cx, cy - 8);
       ctx.stroke();
-    }
-  });
-
+      if (open) {
+        ctx.save();
+        ctx.shadowColor = NIGHT.gold;
+        ctx.shadowBlur = 7;
+        charmPath(ctx, i, key, cx, cy, k);
+        ctx.fillStyle = NIGHT.felt2;
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.shadowColor = NIGHT.shade;
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 2;
+      charmPath(ctx, i, key, cx, cy, k);
+      ctx.fillStyle = open ? NIGHT.felt2 : hot ? '#3a3190' : NIGHT.felt;
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = NIGHT.gold;
+      ctx.lineWidth = open ? 1.3 : 0.9;
+      ctx.stroke();
+      icon(ctx, ic, cx, cy, 8.2 * k, open || hot ? '#fff3cf' : NIGHT.gold);
+      // Skill points waiting: a pink twinkle on the Skills charm.
+      if (key === 'skills' && char.sp > 0) twinkle(ctx, cx + 6.5, cy - 7, 3.4 + Math.sin(t * 6) * 0.6, NIGHT.pink);
+      ctx.restore();
+      if (hot) tooltip(ui, [{ text: label, bold: true }, { text: `Hotkey: ${hotkey.length === 1 ? KEY_LABEL(`Key${hotkey}`) : hotkey}`, size: 8, color: COLORS.muted }]);
+      if (clicked(ui, cx - 9.5, cy - 10, 19, 20)) {
+        state.windows[key].open = !open;
+        sw.v += open ? -1.6 : 2.4;
+      }
+    });
+  }
   endPiece(part);
   drawPickups(ctx, state, world, hud, t);
 
-  part = beginPiece(ui, 'hotkeys', { x: HK_X - 6, y: TRAY_Y, w: HOTKEYS.length * HK_STEP + 10, h: TRAY_H });
-  // Hotkeys: little keycaps with a lip, the key printed in a corner tab. A key sinks when pressed;
-  // a skill it casts pops with a white flash, and one you can't afford shakes instead. Skills
-  // without the MP for them grey out under a blue veil and flash a white rim when they're ready
-  // again.
+  // ----- Hotkeys: felt patches hanging from a gold thread, the key on a gold charm under each -----
+  // A key sinks when pressed and its patch swings on the thread; a skill it casts pops with a
+  // flash and sends a gold ring out, and one you can't afford shakes instead. Skills without the
+  // Mana for them grey under a blue veil; a cooldown is a night wedge that sweeps away, with the
+  // seconds in the title voice, and a gold rim flashes when it's back. With no monster near, the
+  // whole thread fades back so the world shows through.
+  part = beginPiece(ui, 'hotkeys', { x: HK_X1 - 4, y: BOX_Y, w: HK_X2 - HK_X1 + 8, h: BOX_H - 4 });
   const keys = (hud.keys ??= {});
   const typing = state.chat?.typing != null;
   const carrying = Boolean(state.windows.skills?.carry?.live || (state.windows.bag?.carry?.live && state.windows.bag.tab === 1));
-  tray(ctx, HK_X - 6, HOTKEYS.length * HK_STEP + 10, '#d9c4f4');
+  const overBar = hover(ui, HK_X1 - 4, BOX_Y, HK_X2 - HK_X1 + 8, BOX_H - 4);
+  const busy = carrying || overBar || world.mobs.some((m) => m.hp > 0 && Math.abs(m.x - world.body.x) < 380 && Math.abs(m.y - world.body.y) < 220) || HOTKEYS.some((c) => (keys[c]?.cd ?? 0) > 0);
+  const fade = ease(hud, 'hkFade', busy ? 1 : 0.55, dt, busy ? 10 : 1.5);
+  ctx.save();
+  ctx.globalAlpha *= fade;
+  thread(ctx, HK_X1, HK_X2, HK_TY, HK_SAG, sway);
+  ctx.restore();
   HOTKEYS.forEach((code, i) => {
     const b = char.hotkeys[code];
-    const k = (keys[code] ??= { at: -9, ok: true, readyAt: -9, short: false });
+    const k = (keys[code] ??= { at: -9, ok: true, readyAt: -9, short: false, a: 0, v: 0 });
     const lv = b?.skill ? char.skills[b.skill] ?? 0 : 0;
     const noMp = Boolean(lv && SKILLS[b.skill].type !== 'passive' && char.mp < skillAt(b.skill, lv).mp);
     // (A skill on cooldown: how long is left, and its whole cooldown, for the sweep over its icon.)
     const cdLeft = lv ? cooldownLeft(world, b.skill) : 0;
-    const cdAll = cdLeft > 0 ? cooldownOf(char, b.skill) : 0;
+    const cdAll = cdLeft > 0 ? cooldownOf(char, b.skill, world.stats) : 0;
+    k.cd = cdLeft;
     const blocked = noMp || cdLeft > 0;
     if (b?.skill && !blocked && !k.ok) k.readyAt = t;
     k.ok = !blocked;
     if (!typing && ui.input.pressed?.has(code)) {
       k.at = t;
       k.short = blocked;
+      if (b) k.v += blocked ? 0 : 7 * (i % 2 ? 1 : -1);
     }
     const age = t - k.at;
     const sink = age < 0.09 ? 1.5 : 0;
-    const rise = hover(ui, HK_X + i * HK_STEP, HK_Y, HK_D, HK_D) && age >= 0.09 ? -1 : 0;
+    const cx0 = hkX(i);
+    const hy = sagY(HK_X1, HK_X2, HK_TY, HK_SAG + sway, cx0);
+    const top0 = hy + 4.5;
+    const hot = hover(ui, cx0 - HK_D / 2, top0, HK_D, HK_D + 9);
+    const rise = hot && age >= 0.09 ? -1 : 0;
     const shake = k.short && age < 0.2 ? Math.round(Math.sin(age * 90) * 1.5) : 0;
-    const x = HK_X + i * HK_STEP + shake;
-    const y = HK_Y + rise;
+    const cx = cx0 + shake;
+    const top = top0 + rise + sink;
     const D = HK_D;
-    const hot = hover(ui, x, y, D, D);
-    // (Scrapbook: each hotkey is a little photo print, white-bordered and tilted its own way, the
-    // skill or item as its picture and the key on a scrap of washi tape. An empty one is a spot
-    // pencilled in with a dashed line.)
     const target = carrying && hot;
-    const tilt = ((i % 3) - 1) * 0.035;
-    const c0 = D / 2;
+    const swing = swingStep(k, dt, 70, 6);
     ctx.save();
-    ctx.translate(x + c0, y + c0 + sink);
-    ctx.rotate(tilt);
-    if (b || carrying) {
-      if (!sink) {
-        ctx.fillStyle = 'rgba(70,40,90,0.25)';
-        ctx.fillRect(-c0 + 1, -c0 + 2, D, D);
-      }
-      ctx.fillStyle = target ? '#fff3c4' : '#ffffff';
-      ctx.fillRect(-c0, -c0, D, D);
-      ctx.strokeStyle = target ? COLORS.select : hot ? LAV.dark : '#c8b8d8';
-      ctx.lineWidth = target ? 1.6 : 0.8;
-      ctx.strokeRect(-c0, -c0, D, D);
-      ctx.fillStyle = b ? '#f3ecfb' : '#fbf7ff';
-      ctx.fillRect(-c0 + 1.8, -c0 + 1.8, D - 3.6, D - 3.6);
-    } else {
-      ctx.setLineDash([2, 1.6]);
-      ctx.strokeStyle = '#b8a4d0';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(-c0 + 1, -c0 + 1, D - 2, D - 2);
-      ctx.setLineDash([]);
-    }
-    if (target || (hot && b)) photoCorners(ctx, -c0 - 0.5, -c0 - 0.5, D + 1, D + 1, target ? '#c89a3a' : LAV.dark, 4);
-    ctx.restore();
-    if (b?.skill) {
-      const pop = !k.short && age < 0.16 ? 1 + 0.15 * Math.sin((age / 0.16) * Math.PI) : 1;
+    ctx.globalAlpha *= b || target ? fade : 1;
+    ctx.translate(cx, hy);
+    ctx.rotate(swing * 0.06);
+    ctx.translate(-cx, -hy);
+    if (b || target) {
+      const pop = b?.skill && !k.short && age < 0.16 ? 1 + 0.15 * Math.sin((age / 0.16) * Math.PI) : 1;
+      if (target) {
+        ctx.save();
+        ctx.shadowColor = NIGHT.gold;
+        ctx.shadowBlur = 8;
+        patch(ctx, cx, top, D, hy, { fill: '#4a3fa0' });
+        ctx.restore();
+      } else patch(ctx, cx, top, D, hy);
       ctx.save();
-      ctx.translate(x + c0, y + c0 + sink);
-      ctx.rotate(tilt);
+      ctx.translate(cx, top + D / 2);
       ctx.scale(pop, pop);
-      ctx.beginPath();
-      ctx.rect(-c0 + 1.8, -c0 + 1.8, D - 3.6, D - 3.6);
+      ctx.translate(-cx, -top - D / 2);
+      rr(ctx, cx - D / 2, top, D, D, 4.5);
       ctx.clip();
-      drawSkillIcon(ctx, b.skill, -8, -8);
-      if (noMp) {
-        ctx.beginPath();
-        ctx.rect(-c0, -c0, D, D);
-        ctx.globalCompositeOperation = 'saturation';
-        ctx.fillStyle = '#808080';
-        ctx.fill();
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.fillStyle = 'rgba(70,110,190,0.42)';
-        ctx.fill();
-      }
-      if (cdLeft > 0 && cdAll > 0) {
-        // On cooldown: the icon greyed under a dark veil that sweeps away clockwise as it comes back.
-        const u = Math.min(1, cdLeft / cdAll);
-        ctx.beginPath();
-        ctx.rect(-c0, -c0, D, D);
-        ctx.globalCompositeOperation = 'saturation';
-        ctx.fillStyle = '#808080';
-        ctx.fill();
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.arc(0, 0, D, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * u);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(40,24,60,0.6)';
-        ctx.fill();
-      }
-      if (!k.short && age < 0.12) {
-        ctx.fillStyle = `rgba(255,255,255,${0.7 * (1 - age / 0.12)})`;
-        ctx.fillRect(-c0, -c0, D, D);
+      if (b?.skill) {
+        drawSkillIcon(ctx, b.skill, cx - 8, top + 1.5);
+        if (noMp) {
+          ctx.beginPath();
+          ctx.rect(cx - D / 2, top, D, D);
+          ctx.globalCompositeOperation = 'saturation';
+          ctx.fillStyle = '#808080';
+          ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = 'rgba(70,110,190,0.42)';
+          ctx.fill();
+        }
+        if (cdLeft > 0 && cdAll > 0) {
+          ctx.beginPath();
+          ctx.rect(cx - D / 2, top, D, D);
+          ctx.globalCompositeOperation = 'saturation';
+          ctx.fillStyle = '#808080';
+          ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+          pie(ctx, cx, top + D / 2, D, Math.min(1, cdLeft / cdAll));
+          ctx.fillStyle = 'rgba(20,12,50,0.66)';
+          ctx.fill();
+        }
+        if (!k.short && age < 0.12) {
+          ctx.fillStyle = `rgba(255,243,207,${0.7 * (1 - age / 0.12)})`;
+          ctx.fillRect(cx - D / 2, top, D, D);
+        }
+      } else if (b?.item) {
+        const n = countItem(char.inventory, b.item);
+        ctx.globalAlpha *= n ? 1 : 0.35;
+        drawItemIcon(ctx, b.item, cx - 8, top + 1.5);
       }
       ctx.restore();
-      // The time left on a cooldown, over the icon (minutes and seconds past a minute).
-      if (cdLeft > 0) {
+      stitch(ctx, cx - D / 2 + 1.5, top + 1.5, D - 3, D - 3, 3.2, hot || target ? NIGHT.gold : NIGHT.gold2);
+      if (b?.skill && cdLeft > 0) {
         const secs = Math.ceil(cdLeft);
         const label = secs >= 60 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : `${secs}`;
-        ctx.font = 'bold 7px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.lineWidth = 2.4;
-        ctx.strokeStyle = '#2a1a3a';
-        ctx.strokeText(label, x + c0, y + c0 + 2.5 + sink);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(label, x + c0, y + c0 + 2.5 + sink);
-        ctx.textAlign = 'left';
+        TN(ctx, label, cx, top + 13.4, serif(secs >= 60 ? 7.4 : 9.6, '#ffffff', { align: 'center' }));
       }
-      // A cast sends a square ripple out from the print.
+      if (b?.item) TN(ctx, `${countItem(char.inventory, b.item)}`, cx + 9.6, top + D + 0.5, { size: 5.6, wt: 900, color: '#ffffff', align: 'right' });
+    } else if (carrying || overBar) {
+      // An empty spot: only a faint stitched outline, while you're carrying something or over it.
+      stitch(ctx, cx - D / 2 + 1, top + 1, D - 2, D - 2, 4, 'rgba(255,215,122,0.42)', 0.7, [1.6, 1.6]);
+    } else {
+      ctx.beginPath();
+      ctx.arc(cx, hy + 0.4, 1.1, 0, 7);
+      ctx.fillStyle = 'rgba(255,215,122,0.5)';
+      ctx.fill();
+    }
+    // The key: a tiny gold charm under the patch.
+    if ((b || carrying || overBar) && !ui.input?.touch) {
+      const ky = top + D + 5.2;
+      ctx.beginPath();
+      ctx.arc(cx, ky, 3.7, 0, 7);
+      ctx.fillStyle = b ? NIGHT.gold : 'rgba(255,215,122,0.5)';
+      ctx.fill();
+      const kl = KEY_LABEL(code);
+      T(ctx, kl, cx, ky + 2, { size: kl.length > 1 ? 4 : 5, wt: 900, color: NIGHT.ink, align: 'center' });
+    }
+    ctx.restore();
+    if (b?.skill) {
+      // A cast sends a gold ring out from the patch.
       if (!k.short && age < 0.3) {
         const u = age / 0.3;
         const g = 1 + 7 * u;
-        ctx.globalAlpha = 1 - u;
-        ctx.strokeStyle = LAV.main;
-        ctx.lineWidth = 2 * (1 - u) + 0.5;
-        ctx.strokeRect(x - g, y - g + sink, D + g * 2, D + g * 2);
+        ctx.globalAlpha = (1 - u) * fade;
+        ctx.strokeStyle = NIGHT.gold;
+        ctx.lineWidth = 1.6 * (1 - u) + 0.4;
+        rr(ctx, cx - D / 2 - g, top - g, D + g * 2, D + g * 2, 4.5 + g);
+        ctx.stroke();
         ctx.globalAlpha = 1;
       }
       const ready = t - k.readyAt;
       if (ready < 0.3) {
         ctx.globalAlpha = 1 - ready / 0.3;
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x - 1, y - 1 + sink, D + 2, D + 2);
+        ctx.strokeStyle = '#fff3cf';
+        ctx.lineWidth = 1.6;
+        rr(ctx, cx - D / 2 - 1, top - 1, D + 2, D + 2, 5.5);
+        ctx.stroke();
+        twinkle(ctx, cx + D / 2, top, 3 * (1 - ready / 0.3), NIGHT.gold);
         ctx.globalAlpha = 1;
       }
       if (hot) tooltip(ui, skillTooltip(char, b.skill));
-    } else if (b?.item) {
-      const n = countItem(char.inventory, b.item);
-      ctx.globalAlpha = n ? 1 : 0.35;
-      drawItemIcon(ctx, b.item, x + c0 - 8, y + c0 - 8 + sink);
-      ctx.globalAlpha = 1;
-      text(ctx, `${n}`, x + D, y + D + sink, { size: 6, bold: true, align: 'right', color: '#ffffff', outline: COLORS.ink });
-      if (hot) tooltip(ui, itemTooltip(char, b.item));
-    }
-    // The key on a scrap of washi tape across the top-left corner.
-    tape(ctx, x + 2.5, y + 1.5 + sink, 11, 6.5, -0.5, b ? '#ff9ec8' : '#d8c8ec', { pattern: 'stripes', alpha: 0.95 });
-    if (!ui.input?.touch) text(ctx, KEY_LABEL(code), x + 2.5, y + 3.7 + sink, { size: 5.5, bold: true, align: 'center', color: '#ffffff', outline: b ? '#c04a86' : '#9a88b8' });
+    } else if (b?.item && hot) tooltip(ui, itemTooltip(char, b.item));
     if (b && ui.mouse.right && hot) {
       delete char.hotkeys[code];
       ui.used = true;
     }
-    clicked(ui, x, y, D, D);
+    clicked(ui, cx - D / 2, top, D, D);
   });
   endPiece(part);
 
@@ -447,13 +524,15 @@ export function drawHud(ui, state, world) {
   }
   // The game's clock and date (ui/clock.js); click for the calendar. (Not in a dungeon run: it has
   // its own timer, and the root radio talks where the clock sits.)
-  if (!world.dungeon) piece(ui, 'clock', CLOCK_BOX, () => drawClock(ui, state, world));
+  // (Hidden while her satchel is open: the bag's ribbons hang there.)
+  const satchel = ALL_MENUS.some(([, key]) => state.windows[key]?.open);
+  if (!world.dungeon && !satchel) piece(ui, 'clock', CLOCK_BOX, () => drawClock(ui, state, world));
   piece(ui, 'buffs', { x: 8, y: minimapBottom(world), w: Math.max(3, Object.keys(world.char.buffs).length) * 22, h: 28 }, () => drawBuffs(ui, world));
   if (world.dungeon) {
     drawDungeonTracker(ui, world);
     drawCallout(ctx, world);
   } else if (world.map.id === 'lagoon' && world.derby && !world.derby.done && derbyClock(world).on) drawDerbyBoard(ui, world);
-  else if (settings.questTracker) piece(ui, 'tracker', trackerBox ?? { x: 496, y: 6, w: 138, h: 15 }, () => drawQuestTracker(ui, state, world));
+  else if (settings.questTracker && !satchel) piece(ui, 'tracker', trackerBox ?? { x: 496, y: 6, w: 138, h: 15 }, () => drawQuestTracker(ui, state, world));
   if (settings.messageLog || state.chat?.typing != null) piece(ui, 'log', { x: 4, y: TRAY_Y - 82, w: 262, h: 78 }, () => drawLog(ui, world, state));
   drawBanner(ctx, world, state);
   drawTutorial(ui, world);
@@ -461,46 +540,57 @@ export function drawHud(ui, state, world) {
   if (ui.input?.touch && state.menuGrid) drawMenuGrid(ui, state, world);
 }
 
-// The phone's menu: the tray's ten windows as a grid of big buttons (icon and name) that pops up
-// over the menu button. A tap opens or closes one and folds the grid; a tap outside folds it too.
+// The phone's menu: every menu as a grid of big felt buttons (icon and name) in a little night
+// satchel that pops up over the menu charm. A tap opens or closes one and folds the grid; a tap
+// outside folds it too.
 function drawMenuGrid(ui, state, world) {
   const { ctx } = ui;
   const menus = state.hud?.menus ?? [];
-  const cols = 5;
-  const bw = 52;
+  const cols = 4;
+  const bw = 58;
   const bh = 36;
   const gap = 4;
-  const w = cols * bw + (cols - 1) * gap + 12;
-  const h = Math.ceil(menus.length / cols) * (bh + gap) - gap + 12;
-  const x = MENU_X;
-  const y = TRAY_Y - h - 6;
+  const w = cols * bw + (cols - 1) * gap + 14;
+  const h = Math.ceil(menus.length / cols) * (bh + gap) - gap + 14;
+  const x = RING_X2 - w;
+  const y = RING_Y - h - 8;
   const age = performance.now() / 1000 - (state.menuGridAt ?? -9);
-  const e = Math.min(1, age / 0.16);
-  const pop = 1 - (1 - e) * (1 - e);
+  const e = Math.min(1, age / 0.2);
+  // (An eased pop with a little overshoot, growing out of the charm.)
+  const pop = 1 + 2.2 * Math.pow(e - 1, 3) + 1.2 * Math.pow(e - 1, 2);
   ctx.save();
-  ctx.globalAlpha = pop;
-  ctx.translate(x + 18, y + h);
-  ctx.scale(0.85 + 0.15 * pop, 0.85 + 0.15 * pop);
-  ctx.translate(-(x + 18), -(y + h));
-  softShadow(ctx, x, y, w, h, 12, 3);
-  box(ctx, x, y, w, h, { fill: 'rgba(255,250,248,0.97)', edge: '#e8b8d4', r: 12, width: 2 });
+  ctx.globalAlpha = Math.min(1, e * 1.6);
+  ctx.translate(x + w - 22, y + h);
+  ctx.scale(0.8 + 0.2 * pop, 0.8 + 0.2 * pop);
+  ctx.translate(-(x + w - 22), -(y + h));
+  ctx.save();
+  ctx.shadowColor = 'rgba(16,10,40,0.55)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 4;
+  rr(ctx, x, y, w, h, 12);
+  ctx.fillStyle = NIGHT.leather;
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  rr(ctx, x, y, w, h, 12);
+  ctx.clip();
+  stars(ctx, x, y, w, h, 24, 5, 0.5, world.now);
+  ctx.restore();
+  rr(ctx, x, y, w, h, 12);
+  ctx.strokeStyle = NIGHT.seam;
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+  stitch(ctx, x + 3.5, y + 3.5, w - 7, h - 7, 9, NIGHT.gold2, 0.8, [2.4, 2]);
   const char = world.char;
-  menus.forEach(([label, key, , ic, theme], i) => {
-    const bx = x + 6 + (i % cols) * (bw + gap);
-    const by = y + 6 + Math.floor(i / cols) * (bh + gap);
-    const th = THEMES[theme];
-    const open = state.windows[key].open;
+  menus.forEach(([label, key, , ic], i) => {
+    const bx = x + 7 + (i % cols) * (bw + gap);
+    const by = y + 7 + Math.floor(i / cols) * (bh + gap);
+    const open = state.windows[key]?.open;
     const down = hover(ui, bx, by, bw, bh) && ui.mouse.down ? 1 : 0;
-    box(ctx, bx, by + 2, bw, bh - 2, { fill: th.dark, edge: null, r: 9 });
-    box(ctx, bx, by + down, bw, bh - 2, { fill: open ? th.main : th.light, edge: th.dark, r: 9, width: 1.2 });
-    icon(ctx, ic, bx + bw / 2, by + 12 + down, 12, open ? '#ffffff' : th.dark);
-    text(ctx, label === 'World Map' ? 'Map' : label === 'Life Skills' ? 'Life' : label === 'Cash Shop' ? 'Shop' : label === 'Collection' ? 'Book' : label, bx + bw / 2, by + 29 + down, { size: 7.5, bold: true, align: 'center', color: open ? '#ffffff' : th.ink ?? th.dark, outline: open ? th.dark : null });
-    if ((key === 'stats' && char.ap > 0) || (key === 'skills' && char.sp > 0)) {
-      ctx.fillStyle = COLORS.bad;
-      ctx.beginPath();
-      ctx.arc(bx + bw - 6, by + 6, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    felt(ctx, bx, by + down, bw, bh, 8, { fill: open ? NIGHT.felt2 : NIGHT.felt, stitchCol: open ? NIGHT.gold : NIGHT.gold2, shadow: !down });
+    icon(ctx, ic, bx + bw / 2, by + 13 + down, 12, open ? '#fff3cf' : NIGHT.gold);
+    T(ctx, label === 'World Map' ? 'Map' : label === 'Life Skills' ? 'Life' : label === 'Cash Shop' ? 'Shop' : label, bx + bw / 2, by + 30 + down, serif(8, open ? '#fff3cf' : NIGHT.text, { align: 'center', max: bw - 6 }));
+    if (key === 'skills' && char.sp > 0) twinkle(ctx, bx + bw - 7, by + 7, 4, NIGHT.pink);
     if (clicked(ui, bx, by, bw, bh)) {
       state.windows[key].open = !open;
       state.menuGrid = false;
@@ -530,8 +620,7 @@ function drawPickups(ctx, state, world, hud, t) {
     const e = k * k * (3 - 2 * k) * 0.4 + k * k * 0.6;
     const sx = f.x - cam.x;
     const sy = f.y - cam.y;
-    const ex = MENU_X + MENU_R + 4.5;
-    const ey = TRAY_Y + TRAY_H / 2 - 1;
+    const [ex, ey] = outOfPiece('menus', hud.touch ? RING_X2 - 22 : BAG_CHARM.x, hud.touch ? RING_Y + 12 : BAG_CHARM.y);
     const cx = (sx + ex) / 2;
     const cy = Math.min(sy, ey) - 70;
     const x = (1 - e) * (1 - e) * sx + 2 * (1 - e) * e * cx + e * e * ex;
@@ -548,9 +637,12 @@ function drawPickups(ctx, state, world, hud, t) {
 export function hotkeyAt(sx, sy) {
   // (The hotkeys may have been moved or resized: ui/layout.js.)
   const [x, y] = intoPiece('hotkeys', sx, sy);
-  const i = Math.floor((x - HK_X) / HK_STEP);
-  if (i < 0 || i >= HOTKEYS.length || x > HK_X + i * HK_STEP + HK_D) return null;
-  return y >= HK_Y && y < HK_Y + HK_D ? HOTKEYS[i] : null;
+  for (let i = 0; i < HOTKEYS.length; i++) {
+    const cx = hkX(i);
+    const top = hkTop(i);
+    if (x >= cx - HK_STEP / 2 && x < cx + HK_STEP / 2 && y >= top - 3 && y < top + HK_D + 9) return HOTKEYS[i];
+  }
+  return null;
 }
 
 // Side by side (world/teamwork.js): a little party badge by the gauge while members fight near
@@ -670,59 +762,88 @@ function badge(ctx, x, y, name, color, k) {
   ctx.restore();
 }
 
-// The hero's face in a round medallion with a level ribbon. The face reacts: a wince when hit,
-// a worried pout while HP is low, and a cheer after a level up.
-function drawPortrait(ctx, char, world, { hurt = false, low = false, cheer = false } = {}) {
-  const cx = 24;
-  const cy = TRAY_Y + 12;
-  const r = 17;
+// Her face in a little moon: felt behind, moonlight on her, a gold rim, and Life and Mana as two
+// glowing arcs round it (the bit just lost holds pale for a moment, then drains). The face
+// reacts: a wince when hit, a worried pout while Life is low, a cheer after a level up, when
+// twinkles circle the moon. Her level sits on a cream tag under it.
+function drawPortrait(ctx, char, world, { hurt = false, low = false, beat = 0, cheer = false, hp, mp, hpR, mpR, t }) {
+  const { x: cx, y: cy, r } = PORT;
+  const sx = cx + (hp?.shake ?? 0);
   ctx.save();
-  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(20,12,50,0.5)';
+  ctx.shadowBlur = 6;
   ctx.beginPath();
-  ctx.arc(cx, cy, r + 2, 0, Math.PI * 2);
+  ctx.arc(sx, cy, r + 1.5, 0, Math.PI * 2);
+  ctx.fillStyle = NIGHT.felt;
   ctx.fill();
   ctx.restore();
   ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.arc(sx, cy, r, 0, Math.PI * 2);
   ctx.clip();
-  const bg = ctx.createRadialGradient(cx, cy - 4, 2, cx, cy, r);
-  bg.addColorStop(0, low ? '#fff0f2' : '#fff3fa');
-  bg.addColorStop(1, low ? '#ff9fb4' : '#ffc2df');
+  const bg = ctx.createRadialGradient(sx, cy - 6, 1, sx, cy, r + 2);
+  bg.addColorStop(0, low ? '#6a3a7a' : '#5a4fb0');
+  bg.addColorStop(1, low ? '#3a1f50' : NIGHT.felt);
   ctx.fillStyle = bg;
-  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  ctx.fillRect(sx - r, cy - r, r * 2, r * 2);
+  stars(ctx, sx - r, cy - r, r * 2, r * 1.2, 6, 17, 0.6, t);
   const face = cheer ? 'excited' : low ? 'nervous' : char.appearance.face;
   const look = face === char.appearance.face ? char.appearance : { ...char.appearance, face };
-  drawHero(ctx, look, null, cx, cy + 27, { pose: 'idle', time: world.now, scale: 1.25, facing: 1, hurt });
+  drawHero(ctx, look, null, sx, cy + r * 1.62, { pose: 'idle', time: world.now, scale: r / 13, facing: 1, hurt });
   ctx.restore();
-  ctx.strokeStyle = low && Math.sin(world.now * 7) > 0 ? '#ff4f6b' : COLORS.accent;
-  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.arc(sx, cy, r + 1.2, 0, Math.PI * 2);
+  ctx.strokeStyle = low && beat > 0.5 ? '#ff5f86' : NIGHT.gold;
+  ctx.lineWidth = 1.1;
   ctx.stroke();
-  // A little ribbon tied at the top of the frame, its tails swaying.
-  const sw = Math.sin(world.now * 1.6) * 0.6;
-  ctx.fillStyle = COLORS.accent;
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1;
-  for (const dir of [-1, 1]) {
+  const a0 = Math.PI * 0.62;
+  const span = Math.PI * 1.76;
+  const arc = (rad, wdt, frac, trail, col, pale, back, flash) => {
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = back;
+    ctx.lineWidth = wdt;
     ctx.beginPath();
-    ctx.moveTo(cx + dir * 4, cy - r - 1);
-    ctx.lineTo(cx + dir * 9 + sw, cy - r + 6);
-    ctx.lineTo(cx + dir * 6 + sw, cy - r + 7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(cx + dir * 4, cy - r - 2.5, 4, 2.6, dir * 0.4, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(sx, cy, rad, a0, a0 + span);
     ctx.stroke();
+    if (trail > frac + 0.002) {
+      ctx.strokeStyle = pale;
+      ctx.beginPath();
+      ctx.arc(sx, cy, rad, a0 + span * Math.max(0, frac), a0 + span * Math.min(1, trail));
+      ctx.stroke();
+    }
+    if (frac > 0.001) {
+      ctx.save();
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 5 + flash * 6;
+      ctx.strokeStyle = flash > 0 ? '#ffffff' : col;
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(sx, cy, rad, a0, a0 + span * Math.min(1, frac));
+      ctx.stroke();
+      if (flash > 0) {
+        ctx.globalAlpha = 1 - flash;
+        ctx.strokeStyle = col;
+        ctx.stroke();
+      }
+      ctx.restore();
+      // A bead of light at the arc's end.
+      const ea = a0 + span * Math.min(1, frac);
+      ctx.beginPath();
+      ctx.arc(sx + Math.cos(ea) * rad, cy + Math.sin(ea) * rad, wdt * 0.42, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    }
+  };
+  arc(r + 4.6, 3 + (low ? beat * 0.8 : 0), hpR, hp.trail, low && beat > 0.5 ? '#ff4f6b' : NIGHT.life, '#ffd3dc', 'rgba(36,26,82,0.55)', hp.flash);
+  arc(r + 8.4, 1.8, mpR, mp.trail, NIGHT.mana, '#d6ebff', 'rgba(36,26,82,0.45)', mp.flash);
+  if (cheer) {
+    for (let n = 0; n < 5; n++) {
+      const a = t * 2.2 + (n / 5) * Math.PI * 2;
+      twinkle(ctx, sx + Math.cos(a) * (r + 12), cy + Math.sin(a) * (r + 12), 2.4 + Math.sin(t * 6 + n) * 0.8, n % 2 ? NIGHT.gold : '#fff3cf');
+    }
   }
-  ctx.beginPath();
-  ctx.arc(cx, cy - r - 2.4, 1.8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  box(ctx, cx - 14, cy + 14, 28, 10, { fill: COLORS.accent, edge: '#ffffff', r: 5, width: 1.5 });
-  text(ctx, `Lv ${char.level}`, cx, cy + 21.6, { size: 6.5, bold: true, align: 'center', color: '#ffffff', outline: '#c95a8f' });
+  tag(ctx, sx - 10, cy + 15.5, 20, 8.6);
+  T(ctx, `${char.level}`, sx + 2.6, cy + 22.4, { size: 6, wt: 900, color: NIGHT.ink, align: 'center' });
 }
 
 const SKY = THEMES.sky;
@@ -730,6 +851,45 @@ const SKY = THEMES.sky;
 function luma(hex) {
   const n = parseInt(hex.slice(1), 16);
   return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+}
+
+// A sheet of her night paper: indigo ink, folded in thirds (a lighter middle panel and two gold
+// crease lines), a thin gold edge and a soft shadow.
+function nightPaper(ctx, x, y, w, h, folds = false) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(20,12,50,0.4)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 2;
+  rr(ctx, x, y, w, h, 4);
+  ctx.fillStyle = 'rgba(38,30,86,0.82)';
+  ctx.fill();
+  ctx.restore();
+  if (folds) {
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.fillRect(x + w / 3, y, w / 3, h);
+    ctx.strokeStyle = 'rgba(255,215,122,0.2)';
+    ctx.lineWidth = 0.6;
+    for (const fx of [x + w / 3, x + (w * 2) / 3]) {
+      ctx.beginPath();
+      ctx.moveTo(fx, y + 1);
+      ctx.lineTo(fx, y + h - 1);
+      ctx.stroke();
+    }
+  }
+  rr(ctx, x, y, w, h, 4);
+  ctx.strokeStyle = NIGHT.gold2;
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+}
+// A little brass-rimmed felt stud (the map's fold and size buttons).
+function stud(ctx, cx, cy, hot) {
+  ctx.beginPath();
+  ctx.arc(cx, cy, 4.6, 0, Math.PI * 2);
+  ctx.fillStyle = hot ? NIGHT.felt2 : NIGHT.felt;
+  ctx.fill();
+  ctx.strokeStyle = hot ? NIGHT.gold : NIGHT.gold2;
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
 }
 
 // The minimap's size: 150 wide, its height framed on the band of the map where things are.
@@ -789,8 +949,7 @@ function minimapControls(ui, map, x, y, w, h) {
       saveSettings();
     }
   }
-  ctx.font = font(7.5, true);
-  const nw = Math.min(w, ctx.measureText(map.name).width + 26);
+  const nw = Math.min(w, TW(ctx, map.name, serif(7.8)) + 14);
   if (m.clicked && hover(ui, x - 2, y - 14, nw, 13)) {
     drag.on = true;
     drag.dx = m.x - x;
@@ -799,9 +958,8 @@ function minimapControls(ui, map, x, y, w, h) {
     m.clicked = false;
   }
   if (!settings.minimapMin) return false;
-  tape(ctx, x - 1 + nw / 2, y - 7.5, nw, 11, -0.015, SKY.main, { pattern: 'stripes', alpha: 0.92 });
-  icon(ctx, 'map', x + 6, y - 7.5, 8, '#ffffff');
-  text(ctx, map.name, x + 13, y - 4.5, { size: 7.5, bold: true, color: '#ffffff', outline: SKY.ink });
+  nightPaper(ctx, x - 4, y - 16, nw + 34, 15);
+  T(ctx, map.name, x + 1, y - 5, serif(7.8, NIGHT.gold));
   minimapStickers(ui, x, y, w, nw);
   return true;
 }
@@ -813,8 +971,8 @@ function minimapStickers(ui, x, y, w, nw) {
   const bx = x + (folded ? nw + 4 : w - 22);
   const by = y - 13;
   const hotF = hover(ui, bx, by, 11, 11);
-  sticker(ctx, bx + 5.5, by + 5.5, 4.6, hotF ? '#ffffff' : SKY.light, { edge: SKY.dark });
-  ctx.strokeStyle = SKY.ink;
+  stud(ctx, bx + 5.5, by + 5.5, hotF);
+  ctx.strokeStyle = NIGHT.gold;
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   if (folded) ctx.rect(bx + 3.2, by + 3.2, 4.6, 4.4);
@@ -832,8 +990,8 @@ function minimapStickers(ui, x, y, w, nw) {
   const sx = bx + 13;
   const size = settings.minimapSize ?? 'normal';
   const hotS = hover(ui, sx, by, 11, 11);
-  sticker(ctx, sx + 5.5, by + 5.5, 4.6, hotS ? '#ffffff' : SKY.light, { edge: SKY.dark });
-  text(ctx, { small: 'S', normal: 'M', big: 'L' }[size], sx + 5.5, by + 8.2, { size: 6.5, bold: true, align: 'center', color: SKY.ink });
+  stud(ctx, sx + 5.5, by + 5.5, hotS);
+  T(ctx, { small: 'S', normal: 'M', big: 'L' }[size], sx + 5.5, by + 8.2, { size: 6, wt: 900, align: 'center', color: NIGHT.gold });
   if (hotS) tooltip(ui, [{ text: 'Map size', bold: true }, { text: 'Small, medium or large', size: 7, color: COLORS.muted }]);
   if (clicked(ui, sx, by, 11, 11)) {
     settings.minimapSize = { small: 'normal', normal: 'big', big: 'small' }[size];
@@ -853,93 +1011,63 @@ function drawMinimap(ui, world) {
   if (minimapControls(ui, map, x, y, w, h)) return;
   const X = (v) => x + v * scale;
   const Y = (v) => y + (v - top) * sy;
-  // (Scrapbook: the map is a snapshot pasted onto paper, its name on a strip of tape.)
-  paper(ctx, x - 4, y - 16, w + 8, h + 20, { fill: '#fffbf2', edge: '#8a6a9a', r: 7, seed: 11, width: 1.6 });
-  ctx.font = font(7.5, true);
-  const nw = Math.min(w, ctx.measureText(map.name).width + 26);
-  tape(ctx, x - 1 + nw / 2, y - 7.5, nw, 11, -0.015, SKY.main, { pattern: 'stripes', alpha: 0.92 });
-  tape(ctx, x + w + 1, y + h + 1, 16, 7, -0.7, '#ffd6ea', { pattern: 'dots', alpha: 0.85 });
-  icon(ctx, 'map', x + 6, y - 7.5, 8, '#ffffff');
-  text(ctx, map.name, x + 13, y - 4.5, { size: 7.5, bold: true, color: '#ffffff', outline: SKY.ink });
+  // (The night look: her own paper map, folded in three and inked in night blue, its name in the
+  // title voice. See-through enough that the world shows at its folds.)
+  nightPaper(ctx, x - 4, y - 16, w + 8, h + 20, true);
+  const nw = Math.min(w, TW(ctx, map.name, serif(7.8)) + 14);
+  T(ctx, map.name, x + 1, y - 5, serif(7.8, NIGHT.gold, { max: w - 30 }));
   minimapStickers(ui, x, y, w, nw);
   ctx.save();
   roundRect(ctx, x, y, w, h, 6);
   ctx.clip();
-  // The map's own colors: its sky, and its hills for the ground, so each map's box has its own
-  // tint and the ground reads as a solid shape.
-  const look = { ...(SCENE_THEMES[map.theme] ?? SCENE_THEMES.meadow), ...map.look };
-  const sky = ctx.createLinearGradient(0, y, 0, y + h);
-  sky.addColorStop(0, lighten(look.sky[0], 0.55));
-  sky.addColorStop(1, lighten(look.sky[1], 0.6));
-  ctx.fillStyle = sky;
-  ctx.fillRect(x, y, w, h);
-  // Pale town hills would vanish into the sky, so those use the ground's own color.
-  const land = luma(look.mid) > 0.85 ? look.ground : look.mid;
-  const edge = darken(land, 0.35);
-  // The ground's shape: hills, plateaus, and cliffs.
+  // Night ink: the ground a pale blue wash under a blue line, ledges as blue dashes, ropes as gold
+  // threads.
   const line = map.terrain ?? [[0, map.groundY], [map.width, map.groundY]];
   ctx.beginPath();
   ctx.moveTo(x, y + h);
   for (const [tx, ty] of line) ctx.lineTo(x + tx * scale, Y(ty));
   ctx.lineTo(x + w, y + h);
   ctx.closePath();
-  ctx.fillStyle = land;
+  ctx.fillStyle = 'rgba(143,208,255,0.13)';
   ctx.fill();
-  // A soft shade down into the ground, and its top in the map's own grass (or sand, or snow).
-  const deep = ctx.createLinearGradient(0, y + h * 0.5, 0, y + h);
-  deep.addColorStop(0, 'rgba(58,45,79,0)');
-  deep.addColorStop(1, 'rgba(58,45,79,0.22)');
-  ctx.fillStyle = deep;
-  ctx.fill();
-  ctx.strokeStyle = (MATERIALS[map.look?.material ?? map.theme] ?? MATERIALS.meadow).lip;
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = NIGHT.blue;
+  ctx.lineWidth = 1.1;
   ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  line.forEach(([tx, ty], i) => (i ? ctx.lineTo(X(tx), Y(ty) + 1) : ctx.moveTo(X(tx), Y(ty) + 1)));
+  line.forEach(([tx, ty], i) => (i ? ctx.lineTo(X(tx), Y(ty)) : ctx.moveTo(X(tx), Y(ty))));
   ctx.stroke();
-  ctx.strokeStyle = edge;
-  ctx.lineWidth = 1;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  line.forEach(([tx, ty], i) => (i ? ctx.lineTo(x + tx * scale, Y(ty)) : ctx.moveTo(x + tx * scale, Y(ty))));
-  ctx.stroke();
-  // Footholds as solid ledges, ropes as thin lines.
-  ctx.fillStyle = edge;
-  for (const p of map.platforms) ctx.fillRect(x + p.x * scale, Y(p.y) - 0.5, Math.max(1, p.w * scale), 2);
-  ctx.fillStyle = '#b8875a';
-  for (const r of map.ropes) ctx.fillRect(x + r.x * scale - 0.5, Y(r.top), 1, (r.bottom - r.top) * sy);
-  // Portals as little violet arches.
+  ctx.fillStyle = 'rgba(143,208,255,0.85)';
+  for (const p of map.platforms) ctx.fillRect(x + p.x * scale, Y(p.y) - 0.5, Math.max(1, p.w * scale), 1.3);
+  ctx.fillStyle = 'rgba(255,215,122,0.6)';
+  for (const r of map.ropes) ctx.fillRect(x + r.x * scale - 0.4, Y(r.top), 0.8, (r.bottom - r.top) * sy);
+  // Doors: little pink arches.
   for (const p of map.portals) {
     if (p.hidden) continue;
     const px = x + p.x * scale;
     const py = Y(p.y);
-    ctx.fillStyle = '#ffffff';
-    roundRect(ctx, px - 3, py - 8, 6, 8, 3);
-    ctx.fill();
-    ctx.fillStyle = '#cf8ad8';
-    roundRect(ctx, px - 2.2, py - 7.2, 4.4, 7.2, 2.2);
-    ctx.fill();
-    ctx.fillStyle = '#e6dcff';
-    roundRect(ctx, px - 1, py - 5, 2, 5, 1);
-    ctx.fill();
+    ctx.strokeStyle = NIGHT.pink;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(px, py - 1, 2.6, Math.PI, 0);
+    ctx.lineTo(px + 2.6, py);
+    ctx.moveTo(px - 2.6, py - 1);
+    ctx.lineTo(px - 2.6, py);
+    ctx.stroke();
   }
-  // People: yellow pips, with a "!" or "?" when they have a quest for you.
+  // People: gold pips, with a "!" or "?" when they have a quest for you.
   for (const n of map.npcs) {
     if (awayNow(world, n)) continue;
     const nx = x + n.x * scale;
     const ny = Y(groundAt(map, n.x)) - 2.5;
     const mark = questMarker(world.char, n.id);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = mark === '?' ? '#7ff0b8' : NIGHT.gold;
     ctx.beginPath();
-    ctx.arc(nx, ny, mark ? 3.2 : 2.4, 0, Math.PI * 2);
+    ctx.arc(nx, ny, mark ? 2.6 : 1.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = mark === '?' ? '#3fc48a' : '#ffbf2f';
-    ctx.beginPath();
-    ctx.arc(nx, ny, mark ? 2.4 : 1.6, 0, Math.PI * 2);
-    ctx.fill();
-    if (mark) text(ctx, mark, nx, ny + 1.6, { size: 4.5, bold: true, align: 'center', color: '#ffffff' });
+    if (mark) T(ctx, mark, nx, ny + 1.7, { size: 4.6, wt: 900, align: 'center', color: NIGHT.ink });
   }
-  ctx.fillStyle = '#ff5f86';
+  ctx.fillStyle = '#ff8fb8';
   for (const m of world.mobs) if (m.hp > 0) ctx.fillRect(x + m.x * scale - 0.75, Y(m.y) - 1.5, 1.5, 1.5);
   // Your companions, each in her way of fighting's colour.
   for (const b of partyMembers(world.bots)) {
@@ -956,11 +1084,11 @@ function drawMinimap(ui, world) {
   // Other players hunting here: small cream dots.
   for (const b of world.bots?.list ?? []) {
     if (!b.hunter || !b.body || b.map !== map.id) continue;
-    ctx.fillStyle = '#7a6a92';
+    ctx.fillStyle = 'rgba(20,12,50,0.6)';
     ctx.beginPath();
     ctx.arc(x + b.body.x * scale, Y(b.body.y) - 2, 1.9, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#fff3d6';
+    ctx.fillStyle = NIGHT.mute;
     ctx.beginPath();
     ctx.arc(x + b.body.x * scale, Y(b.body.y) - 2, 1.3, 0, Math.PI * 2);
     ctx.fill();
@@ -986,7 +1114,7 @@ function drawMinimap(ui, world) {
   const py = Y(world.body.y) - 3;
   const f = world.body.facing ?? 1;
   const pulse = (world.now * 1.5) % 1;
-  ctx.strokeStyle = COLORS.accent;
+  ctx.strokeStyle = NIGHT.gold;
   ctx.globalAlpha = 1 - pulse;
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -1002,10 +1130,10 @@ function drawMinimap(ui, world) {
     ctx.closePath();
     ctx.fill();
   };
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = NIGHT.pink;
   ctx.lineJoin = 'round';
   arrow(1.45);
-  ctx.fillStyle = '#ff5fa2';
+  ctx.fillStyle = '#ffffff';
   arrow(1);
   ctx.restore();
   // The map's calm (world/calm.js) on the right of the title bar: a petal and a little bar that
@@ -1022,14 +1150,25 @@ function drawMinimap(ui, world) {
       by = y + 4;
     }
     const bw = by < y ? right - bx : 36;
-    box(ctx, bx, by, bw, 5, { fill: 'rgba(255,255,255,0.85)', edge: null, r: 2.5 });
-    box(ctx, bx, by, Math.max(5, bw * v), 5, { fill: v >= CALM ? '#ff7fb6' : v < SOUR ? '#b8b0c8' : '#ffb3d1', edge: null, r: 2.5 });
-    icon(ctx, 'heart', bx - 6, by + 2.5, 6, v >= CALM ? '#ff5fa2' : '#ffffff');
+    rr(ctx, bx, by + 1, bw, 3, 1.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fill();
+    ctx.save();
+    if (v >= CALM) {
+      ctx.shadowColor = NIGHT.pink;
+      ctx.shadowBlur = 4;
+    }
+    rr(ctx, bx, by + 1, Math.max(3, bw * v), 3, 1.5);
+    ctx.fillStyle = v >= CALM ? '#ff7fb6' : v < SOUR ? '#8a80b0' : '#ffb3d1';
+    ctx.fill();
+    ctx.restore();
+    icon(ctx, 'heart', bx - 6, by + 2.5, 6, v >= CALM ? NIGHT.pink : NIGHT.mute);
     if (hover(ui, bx - 10, by - 3, bw + 12, 11)) tooltip(ui, v >= CALM ? 'Calm: its spirit is back. More EXP here, extra finds when gathering.' : v < SOUR ? 'Souring: hunt here to calm it.' : `Calming: ${Math.round(v * 100)}%. Hunt here to calm it.`);
   }
 }
 
-// Active buffs: round icons with a ring that runs down as the buff wears off.
+// Active buffs: little felt rounds, a gold ring running down round each as it wears off (pink
+// and blinking in its last five seconds), the seconds under it in the night halo.
 function drawBuffs(ui, world) {
   const { ctx } = ui;
   const buffs = Object.entries(world.char.buffs);
@@ -1040,20 +1179,35 @@ function drawBuffs(ui, world) {
     const total = b.until - (b.since ?? b.until - 60);
     // (`keep`: it lasts as long as what gives it, your Mochi out with you: a full ring, no count.)
     const frac = b.keep ? 1 : total > 0 ? Math.min(1, left / total) : 1;
-    box(ctx, x - 1, y - 1, 20, 20, { fill: '#ffffff', edge: null, r: 10 });
+    ctx.save();
+    ctx.shadowColor = NIGHT.shade;
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetY = 1.5;
+    ctx.beginPath();
+    ctx.arc(x + 9, y + 9, 9.6, 0, Math.PI * 2);
+    ctx.fillStyle = NIGHT.felt;
+    ctx.fill();
+    ctx.restore();
     ctx.save();
     ctx.beginPath();
-    ctx.arc(x + 9, y + 9, 9, 0, Math.PI * 2);
+    ctx.arc(x + 9, y + 9, 8.4, 0, Math.PI * 2);
     ctx.clip();
     if (b.food || b.icon) drawItemIcon(ctx, b.food ?? b.icon, x + 1, y + 1);
     else drawSkillIcon(ctx, id, x + 1, y + 1);
     ctx.restore();
-    ctx.strokeStyle = !b.keep && left < 5 && Math.sin(world.now * 10) > 0 ? COLORS.bad : COLORS.select;
-    ctx.lineWidth = 2;
+    const ending = !b.keep && left < 5;
+    ctx.strokeStyle = 'rgba(20,12,50,0.5)';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(x + 9, y + 9, 9.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+    ctx.arc(x + 9, y + 9, 9.6, 0, Math.PI * 2);
     ctx.stroke();
-    if (!b.keep) text(ctx, `${Math.ceil(left)}`, x + 9, y + 26, { size: 6.5, bold: true, align: 'center', color: '#ffffff', outline: COLORS.ink });
+    ctx.strokeStyle = ending && Math.sin(world.now * 10) > 0 ? NIGHT.pink : NIGHT.gold;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(x + 9, y + 9, 9.6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+    if (!b.keep) TN(ctx, `${Math.ceil(left)}`, x + 9, y + 26, { size: 6.4, wt: 900, align: 'center', color: ending ? '#ffc2d8' : '#fff3cf' });
     if (hover(ui, x, y, 18, 18)) tooltip(ui, [{ text: SKILLS[id]?.name ?? b.name, bold: true }, ...(b.about ? [{ text: b.about }] : []), { text: b.keep ? 'While it lasts' : `${Math.ceil(left)}s left`, color: COLORS.muted }]);
   });
 }
@@ -1065,18 +1219,17 @@ function drawLog(ui, world, state) {
   // party's lines only).
   const typing = state.chat?.typing != null;
   const msgs = typing && state.chat.channel === 'party' && !state.chat.sendTo ? world.partyLog ?? [] : world.messages;
-  ctx.font = font(8, true);
   msgs.forEach((m, i) => {
-    const y = TRAY_Y - (typing ? 24 : 6) - (msgs.length - 1 - i) * 12;
+    const y = TRAY_Y - (typing ? 24 : 14) - (msgs.length - 1 - i) * 11;
     const a = typing ? 1 : Math.min(1, m.t);
     if (a <= 0) return;
     ctx.globalAlpha = a;
-    const w = ctx.measureText(m.text).width;
-    // (Scrapbook: each line on its own slip of dark paper, torn a little unevenly.)
-    ctx.fillStyle = 'rgba(58,40,82,0.62)';
-    roughRect(ctx, 4, y - 8.5, w + 10, 11, 3, Math.round(w) % 23, 0.35);
+    // (The night look: no slips, just the words in a soft night halo, a gold bead before each.)
+    ctx.beginPath();
+    ctx.arc(8, y - 2.6, 1.2, 0, Math.PI * 2);
+    ctx.fillStyle = NIGHT.gold2;
     ctx.fill();
-    text(ctx, m.text, 9, y, { size: 8, bold: true, color: m.color });
+    TN(ctx, m.text, 12, y, { size: 7.6, wt: 800, color: m.color, max: 250 });
   });
   ctx.globalAlpha = 1;
 }
@@ -1084,32 +1237,26 @@ function drawLog(ui, world, state) {
 // The map name drops in on a ribbon when you arrive somewhere.
 function drawBanner(ctx, world, state) {
   if (state.banner <= 0) return;
+  // The map's name, written over the world in the title voice between two gold threads that draw
+  // out from the middle, a twinkle at each end. It drifts down into place and fades away.
   const age = 2.5 - state.banner;
-  const drop = Math.min(1, age / 0.35);
-  const ease = 1 - Math.pow(1 - drop, 3);
-  const y = 30 + (1 - ease) * -24;
+  const drop = Math.min(1, age / 0.45);
+  const e = 1 - Math.pow(1 - drop, 3);
+  const y = 40 + (1 - e) * -14;
   ctx.save();
   ctx.globalAlpha = Math.min(1, state.banner * 1.5, drop * 2);
-  ctx.font = font(15, true);
-  const w = ctx.measureText(world.map.name).width + 40;
-  const x = 320 - w / 2;
-  const th = THEMES.lavender;
-  // Ribbon tails.
-  ctx.fillStyle = th.dark;
+  const w = TW(ctx, world.map.name, serif(17));
+  const reach = (w / 2 + 34) * Math.min(1, age / 0.6);
   for (const sd of [-1, 1]) {
-    const ex = sd < 0 ? x : x + w;
+    ctx.strokeStyle = NIGHT.gold2;
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
-    ctx.moveTo(ex, y + 4);
-    ctx.lineTo(ex + sd * 14, y + 4);
-    ctx.lineTo(ex + sd * 8, y + 12);
-    ctx.lineTo(ex + sd * 14, y + 20);
-    ctx.lineTo(ex, y + 20);
-    ctx.fill();
+    ctx.moveTo(320 + sd * (w / 2 + 8), y - 5);
+    ctx.lineTo(320 + sd * reach, y - 5);
+    ctx.stroke();
+    twinkle(ctx, 320 + sd * reach, y - 5, 3 + Math.sin(world.now * 4 + sd) * 0.8);
   }
-  box(ctx, x, y, w, 22, { fill: th.main, edge: '#ffffff', r: 11, width: 2 });
-  text(ctx, world.map.name, 320, y + 16, { size: 15, bold: true, align: 'center', color: '#ffffff', outline: th.ink });
-  sparkle(ctx, x + 10, y + 11, 3 + Math.sin(world.now * 4), '#ffffff');
-  sparkle(ctx, x + w - 10, y + 11, 3 + Math.cos(world.now * 4), '#ffffff');
+  TN(ctx, world.map.name, 320, y, serif(17, NIGHT.gold, { align: 'center' }));
   ctx.restore();
 }
 
@@ -1136,14 +1283,13 @@ function drawDungeonTracker(ui, world) {
   // (See-through while someone's behind it: ui/peek.js.)
   ctx.save();
   ctx.globalAlpha *= peekAlpha('dungeon', x, y, w, h);
-  box(ctx, x, y, w, h, { fill: 'rgba(255,250,246,0.85)', edge: th.main, r: 8, width: 1.2 });
-  box(ctx, x + 2, y + 2, w - 4, 11, { fill: th.main, edge: null, r: 5.5 });
-  text(ctx, def.name, x + 8, y + 10.5, { size: 7, bold: true, color: '#ffffff', outline: th.ink });
-  text(ctx, clock(world.now - run.start), x + w - 7, y + 10.5, { size: 7, bold: true, align: 'right', color: '#ffffff', outline: th.ink });
+  nightPaper(ctx, x, y, w, h);
+  T(ctx, def.name, x + 6, y + 11, serif(8.2, NIGHT.gold, { max: w - 44 }));
+  T(ctx, clock(world.now - run.start), x + w - 6, y + 11, serif(8, '#fff3cf', { align: 'right' }));
   const n = def.rooms.indexOf(world.map.id) + 1;
-  text(ctx, `${n}/${def.rooms.length}  ${world.map.name}`, x + 6, y + 22, { size: 7, bold: true, color: COLORS.ink });
-  rows.forEach((r, i) => text(ctx, `${r.done ? '✓' : r.next ? '➜' : '•'} ${r.label}`, x + 8, y + 32 + i * 10, { size: 6.5, color: r.done ? COLORS.good : r.next ? th.dark : COLORS.muted, bold: r.next }));
-  if (run.wipes) text(ctx, `Wipes: ${run.wipes}`, x + w - 6, y + 22, { size: 6, align: 'right', color: COLORS.bad });
+  T(ctx, `${n}/${def.rooms.length}  ${world.map.name}`, x + 6, y + 22, { size: 6.8, wt: 800, color: NIGHT.text, max: w - 40 });
+  rows.forEach((r, i) => T(ctx, `${r.done ? '✓' : r.next ? '➜' : '·'} ${r.label}`, x + 8, y + 32 + i * 10, { size: 6.4, wt: r.next ? 900 : 700, color: r.done ? '#7ff0b8' : r.next ? NIGHT.gold : NIGHT.mute, max: w - 14 }));
+  if (run.wipes) T(ctx, `Wipes: ${run.wipes}`, x + w - 6, y + 22, { size: 6, wt: 800, align: 'right', color: NIGHT.pink });
   ctx.restore();
 }
 
@@ -1162,16 +1308,15 @@ function drawDerbyBoard(ui, world) {
   if (you >= 5) shown.push(rows[you]);
   const h = 30 + Math.max(1, shown.length) * 10;
   const left = derbyClock(world).left ?? 0;
-  box(ctx, x, y, w, h, { fill: 'rgba(255,250,246,0.88)', edge: th.main, r: 8, width: 1.2 });
-  box(ctx, x + 2, y + 2, w - 4, 11, { fill: th.main, edge: null, r: 5.5 });
-  text(ctx, 'Fishing Derby', x + 8, y + 10.5, { size: 7, bold: true, color: '#ffffff', outline: th.ink });
-  text(ctx, `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`, x + w - 7, y + 10.5, { size: 7, bold: true, align: 'right', color: '#ffffff', outline: th.ink });
-  text(ctx, you < 0 ? 'Catch a fish to enter!' : `You're ${you + 1}${['st', 'nd', 'rd'][you] ?? 'th'} of ${rows.length}`, x + 6, y + 22, { size: 7, bold: true, color: COLORS.ink });
+  nightPaper(ctx, x, y, w, h);
+  T(ctx, 'Fishing Derby', x + 6, y + 11, serif(8.2, NIGHT.gold));
+  T(ctx, `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`, x + w - 6, y + 11, serif(8, '#fff3cf', { align: 'right' }));
+  T(ctx, you < 0 ? 'Catch a fish to enter!' : `You're ${you + 1}${['st', 'nd', 'rd'][you] ?? 'th'} of ${rows.length}`, x + 6, y + 22, { size: 6.8, wt: 800, color: NIGHT.text });
   shown.forEach((r, i) => {
     const place = rows.indexOf(r) + 1;
-    const color = r.you ? th.dark : place === 1 ? COLORS.gold : COLORS.muted;
-    text(ctx, `${place}. ${r.name}`, x + 8, y + 32 + i * 10, { size: 6.5, color, bold: r.you || place === 1 });
-    text(ctx, `${r.size} cm`, x + w - 7, y + 32 + i * 10, { size: 6.5, align: 'right', color, bold: r.you });
+    const color = r.you ? NIGHT.pink : place === 1 ? NIGHT.gold : NIGHT.mute;
+    T(ctx, `${place}. ${r.name}`, x + 8, y + 32 + i * 10, { size: 6.4, wt: r.you || place === 1 ? 900 : 700, color, max: w - 50 });
+    T(ctx, `${r.size} cm`, x + w - 7, y + 32 + i * 10, { size: 6.4, wt: r.you ? 900 : 700, align: 'right', color });
   });
 }
 
@@ -1207,30 +1352,40 @@ function drawTutorial(ui, world) {
   ctx.translate(320, y + h / 2);
   ctx.scale(pop, pop);
   ctx.translate(-320, -(y + h / 2));
-  softShadow(ctx, x, y, w, h, h / 2, 3);
-  box(ctx, x, y, w, h, { fill: 'rgba(255,250,248,0.97)', edge: '#f4bcd8', r: h / 2, width: 2 });
-  // The lesson's number, in a pink bubble.
-  ctx.fillStyle = COLORS.accent;
+  ctx.save();
+  ctx.shadowColor = 'rgba(20,12,50,0.4)';
+  ctx.shadowBlur = 5;
+  ctx.shadowOffsetY = 2;
+  tag(ctx, x - 6, y, w + 6, h);
+  ctx.restore();
+  tag(ctx, x - 6, y, w + 6, h);
+  // The lesson's number, in the title voice on a felt round.
   ctx.beginPath();
-  ctx.arc(x + 14, y + h / 2, 9, 0, Math.PI * 2);
+  ctx.arc(x + 14, y + h / 2, 8.6, 0, Math.PI * 2);
+  ctx.fillStyle = NIGHT.felt;
   ctx.fill();
-  text(ctx, `${lesson.step + 1}`, x + 14, y + h / 2 + 3, { size: 8, bold: true, align: 'center', color: '#ffffff' });
-  text(ctx, `/${lesson.of}`, x + 26, y + h / 2 + 3, { size: 6.5, bold: true, color: COLORS.muted });
+  stitch(ctx, x + 7, y + h / 2 - 7, 14, 14, 7, NIGHT.gold, 0.6);
+  T(ctx, `${lesson.step + 1}`, x + 14, y + h / 2 + 3.4, serif(9, NIGHT.gold, { align: 'center' }));
+  T(ctx, `/${lesson.of}`, x + 25, y + h / 2 + 3, { size: 6.5, wt: 800, color: NIGHT.inkMute });
   let cx = x + 44;
   parts.forEach((p, i) => {
     if (p.startsWith('[')) {
       const k = p.slice(1, -1);
-      box(ctx, cx, y + 5, widths[i] - 2, 14, { fill: '#ffffff', edge: COLORS.panelEdge, r: 4, width: 1.2 });
-      box(ctx, cx, y + 16, widths[i] - 2, 3, { fill: 'rgba(180,140,255,0.25)', edge: null, r: 1.5 });
-      text(ctx, k, cx + (widths[i] - 2) / 2, y + 15, { size: 7.5, bold: true, align: 'center', color: COLORS.ink });
-    } else text(ctx, p, cx, y + 15.5, { size, bold: true, color: COLORS.ink });
+      felt(ctx, cx, y + 5, widths[i] - 2, 14, 4, { stitchCol: NIGHT.gold3 });
+      T(ctx, k, cx + (widths[i] - 2) / 2, y + 15, { size: 7.5, wt: 900, align: 'center', color: NIGHT.gold });
+    } else T(ctx, p, cx, y + 15.5, { size, wt: 800, color: NIGHT.ink });
     cx += widths[i];
   });
   // Skip this lesson.
   const sx = x + w - 34;
   const hot = hover(ui, sx, y + 5, 28, 14);
-  box(ctx, sx, y + 5, 28, 14, { fill: hot ? '#ffffff' : '#fdeef6', edge: '#f4bcd8', r: 7, width: 1 });
-  text(ctx, 'Skip', sx + 14, y + 15, { size: 6.5, bold: true, align: 'center', color: hot ? COLORS.accent : COLORS.muted });
+  rr(ctx, sx, y + 5, 28, 14, 7);
+  ctx.fillStyle = hot ? '#f3ecfb' : 'rgba(58,47,110,0.06)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(58,47,110,0.35)';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  T(ctx, 'Skip', sx + 14, y + 15, { size: 6.5, wt: 800, align: 'center', color: hot ? NIGHT.ink : NIGHT.inkMute });
   ctx.restore();
   if (clicked(ui, sx, y + 5, 28, 14)) skipLesson(world);
 }

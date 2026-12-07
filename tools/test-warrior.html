@@ -11,7 +11,7 @@
 // the first empty character slot. Add ?job=paladin or ?job=berserker for one on a path (with the
 // path's skills maxed too and its finisher on W; a Berserker gets an axe), ?level=30 for
 // another level (30 or more for a path), ?slot=3 for a given slot.
-import { createCharacter, gainExp, advanceJob, autoAssignAp } from '../src/core/character.js';
+import { createCharacter, gainExp, advanceJob } from '../src/core/character.js';
 import { expToNext } from '../src/core/exp.js';
 import { makeEquip } from '../src/core/items.js';
 import { addItem } from '../src/core/inventory.js';
@@ -56,7 +56,6 @@ if (slot < 0) {
     advanceJob(c, job);
   }
   while (c.level < level) up();
-  autoAssignAp(c);
   // Late skills (minLevel) only once the level reaches them.
   for (const id of Object.keys(path.skills)) if (c.level < (SKILLS[id].minLevel ?? 0)) delete path.skills[id];
   Object.assign(c.skills, family.skills, path.skills);

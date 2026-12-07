@@ -4,6 +4,8 @@
 // the chute and rolls out, wobbles (longer for a rarer one), and pops open in its rarity's colour
 // to show you wearing what was inside, ready to put on. The machine never gives you a piece you
 // already have, so every ticket brings something new until the set is complete.
+// Drawn on the night leather (the screens remake, 2026-12-07): the machine on a felt stage under a spotlight, the
+// set's six pieces as cream cards once yours (a chalk outline while still in the machine), the tickets on a stub.
 
 import { GACHA_LOOKS, GACHA_MACHINES, GACHA_PRIZES, GACHA_ALBUM, GACHA_SETS, COLOURWAYS, SHINY_CHANCE } from '../data/outfits-gacha.js';
 import { SKIN_KINDS, SKIN_LABEL, ownsSkin, giveSkin } from '../data/cosmetics.js';
@@ -18,6 +20,7 @@ import { groundAt } from '../world/physics.js';
 import { sfx } from '../audio/sfx.js';
 import { COLORS, windowFrame, text, box, button, hover, tooltip, well, sparkle, fit } from './kit.js';
 import { itemTooltip } from './tooltips.js';
+import { NIGHT, T, serif, rr, stitch, twinkle } from './night.js';
 
 const W = 340;
 const H = 236;
@@ -146,7 +149,7 @@ export function gachaWindow(ui, state, world) {
   }
   const machine = world.map.town ?? world.map.id;
   const info = GACHA_MACHINES[machine];
-  if (!info || !windowFrame(ui, win, W, H, info.name)) {
+  if (!info || !windowFrame(ui, win, W, H, info.name, { page: 'night', icon: 'gift' })) {
     win.pull = null;
     return;
   }
@@ -158,11 +161,24 @@ export function gachaWindow(ui, state, world) {
   // The machine, and the pull playing out in front of it.
   const lx = win.x + 8;
   const ly = win.y + 24;
-  well(ctx, lx, ly, 120, 172, th);
+  // The stage: deep felt, a spotlight on the machine, a gold running stitch.
+  rr(ctx, lx, ly, 120, 172, 8);
+  ctx.fillStyle = NIGHT.feltD;
+  ctx.fill();
+  ctx.save();
+  rr(ctx, lx, ly, 120, 172, 8);
+  ctx.clip();
+  const spot = ctx.createRadialGradient(lx + 60, ly + 120, 4, lx + 60, ly + 90, 90);
+  spot.addColorStop(0, 'rgba(255,230,170,0.3)');
+  spot.addColorStop(1, 'rgba(200,184,255,0)');
+  ctx.fillStyle = spot;
+  ctx.fillRect(lx, ly, 120, 172);
+  ctx.restore();
+  stitch(ctx, lx + 1.8, ly + 1.8, 116.4, 168.4, 6.5, NIGHT.gold2, 0.6);
   const fx = lx + 60;
   const fy = ly + 150;
   ctx.save();
-  ctx.fillStyle = 'rgba(122,190,120,0.18)';
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
   ctx.beginPath();
   ctx.ellipse(fx + 8, fy + 1, 46, 6, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -227,7 +243,7 @@ export function gachaWindow(ui, state, world) {
 
   // The set: each piece, its rarity, and whether you have it.
   const rx = win.x + 136;
-  text(ctx, `The ${info.set} set`, rx, win.y + 33, { size: 7, bold: true, color: th.ink });
+  T(ctx, `The ${info.set} set`, rx, win.y + 34, serif(8.5, NIGHT.gold, { max: 3 * 64 - 4 }));
   const looks = machineLooks(machine);
   const cw = 64;
   const ch = 50;
@@ -236,43 +252,85 @@ export function gachaWindow(ui, state, world) {
     const y = win.y + 40 + Math.floor(i / 3) * ch;
     const have = ownsLook(char, e);
     const lit = p && t >= wob && p.look?.key === e.key;
-    box(ctx, x, y, cw - 4, ch - 4, { fill: lit ? '#fffbe6' : have ? '#f4fff2' : '#fffaf6', edge: lit ? '#ffd23f' : e.rarity === 'star' ? '#f2d27a' : '#e6dcef', r: 7, width: lit || e.rarity === 'star' ? 2 : 1 });
+    // Yours: a cream card (gold edged for a star piece, glowing as it comes out). Still inside: a chalk outline
+    // with the piece as a pale ghost.
+    if (have || lit) {
+      ctx.save();
+      if (lit) {
+        ctx.shadowColor = NIGHT.gold;
+        ctx.shadowBlur = 8;
+      } else {
+        ctx.shadowColor = 'rgba(10,6,30,0.45)';
+        ctx.shadowBlur = 3;
+        ctx.shadowOffsetY = 1;
+      }
+      rr(ctx, x, y, cw - 4, ch - 4, 7);
+      ctx.fillStyle = NIGHT.paper;
+      ctx.fill();
+      ctx.restore();
+      rr(ctx, x, y, cw - 4, ch - 4, 7);
+      ctx.strokeStyle = lit || e.rarity === 'star' ? NIGHT.brass : 'rgba(58,47,110,0.3)';
+      ctx.lineWidth = lit || e.rarity === 'star' ? 1.5 : 0.8;
+      ctx.stroke();
+    } else {
+      ctx.setLineDash([2, 2]);
+      rr(ctx, x + 0.5, y + 0.5, cw - 5, ch - 5, 7);
+      ctx.strokeStyle = e.rarity === 'star' ? 'rgba(255,215,122,0.55)' : 'rgba(185,174,224,0.45)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.save();
-    if (!have) ctx.globalAlpha = 0.45;
+    if (!have) {
+      ctx.globalAlpha = 0.5;
+      if ('filter' in ctx) ctx.filter = 'brightness(0) invert(1) opacity(0.35)';
+    }
     drawItemIcon(ctx, cashId(e), x + (cw - 4) / 2 - 12, y + 3, 1.5);
     ctx.restore();
-    text(ctx, fit(ctx, e.name, cw - 8, 6.5, true), x + (cw - 4) / 2, y + 35, { size: 6.5, bold: true, align: 'center' });
-    text(ctx, rarityOf(e.rarity).label, x + (cw - 4) / 2, y + 43, { size: 6, bold: true, align: 'center', color: LABEL_COLOR[e.rarity] });
-    if (have) {
-      box(ctx, x + 2, y + 2, 13, 8, { fill: '#7ee0a8', edge: null, r: 4 });
-      text(ctx, '✓', x + 8.5, y + 8.5, { size: 6, bold: true, align: 'center', color: '#ffffff' });
-    }
+    T(ctx, e.name, x + (cw - 4) / 2, y + 35, { size: 6.5, wt: 900, align: 'center', color: have || lit ? NIGHT.ink : NIGHT.mute, max: cw - 8 });
+    T(ctx, rarityOf(e.rarity).label, x + (cw - 4) / 2, y + 43, { size: 6, wt: 900, align: 'center', color: have || lit ? LABEL_COLOR[e.rarity] : e.rarity === 'star' ? NIGHT.gold : NIGHT.inkMute });
+    if (have) twinkle(ctx, x + 7, y + 7, 2.6, NIGHT.good);
     if (hover(ui, x, y, cw - 4, ch - 4)) tooltip(ui, [...itemTooltip(char, cashId(e)), { text: have ? 'You have this one.' : 'Still in the machine.', size: 7, color: COLORS.muted }]);
   });
   const all = looks.every((e) => ownsLook(char, e));
-  text(ctx, all ? `Whole set: ${GACHA_SETS[machine]?.bonus ?? 'its own bonus effect'}.` : 'Wear all six for the set bonus. Never a repeat.', rx, win.y + 146, { size: 6.5, color: COLORS.muted });
+  T(ctx, all ? `Whole set: ${GACHA_SETS[machine]?.bonus ?? 'its own bonus effect'}.` : 'Wear all six for the set bonus. Never a repeat.', rx, win.y + 146, { size: 6.5, wt: 700, color: all ? NIGHT.gold : NIGHT.mute, max: 3 * cw - 4 });
   // The rest of what's inside: the skins (ticked once you have them) and the bundle.
   const prizes = GACHA_PRIZES[machine] ?? [];
   const also = prizes.map((z) => `${z.kind === 'bundle' ? prizeName(z) : `${prizeName(z)}${ownsSkin(char, z.kind, z.key) ? ' ✓' : ''}`}`).join(' · ');
-  if (also) text(ctx, fit(ctx, `Also inside: ${also}`, 3 * cw - 4, 6, false), rx, win.y + 156, { size: 6, color: '#8a6ab8' });
+  if (also) T(ctx, `Also inside: ${also}`, rx, win.y + 156, { size: 6, wt: 700, color: '#c8b8ff', max: 3 * cw - 4 });
 
   // Tickets and the crank, or the piece just won.
   const by = win.y + H - 40;
-  box(ctx, rx, by, 3 * cw - 4, 32, { fill: '#fffaf6', edge: '#e6dcef', r: 8, width: 1 });
+  // The ticket stub: cream, a punched row of holes down its torn-off end.
+  ctx.save();
+  ctx.shadowColor = 'rgba(10,6,30,0.45)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 1.5;
+  rr(ctx, rx, by, 3 * cw - 4, 32, 6);
+  ctx.fillStyle = NIGHT.paper;
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = NIGHT.leather;
+  for (let k = 0; k < 5; k++) {
+    ctx.beginPath();
+    ctx.arc(rx + 3 * cw - 88, by + 4 + k * 6, 1.1, 0, 7);
+    ctx.fill();
+  }
   const tickets = countItem(char.inventory, 'gacha_ticket');
   drawItemIcon(ctx, 'gacha_ticket', rx + 4, by + 8);
-  text(ctx, `${tickets} Ticket${tickets === 1 ? '' : 's'}`, rx + 24, by + 14, { size: 8, bold: true, color: tickets ? th.ink : COLORS.bad });
-  text(ctx, 'Dailies, bosses, dungeons', rx + 24, by + 24, { size: 6, color: COLORS.muted });
+  T(ctx, `${tickets} Ticket${tickets === 1 ? '' : 's'}`, rx + 24, by + 14, serif(9, tickets ? NIGHT.ink : NIGHT.bad));
+  T(ctx, 'Dailies, bosses, dungeons', rx + 24, by + 24, { size: 6, wt: 700, color: NIGHT.inkMute, max: 3 * cw - 112 });
   if (hover(ui, rx + 4, by + 4, 70, 24)) tooltip(ui, itemTooltip(char, 'gacha_ticket'));
   const bx = rx + 3 * cw - 82;
   if (p && t < wob + 0.5) {
-    text(ctx, t < CRANK ? 'Cranking...' : t < ROLL ? 'Clunk!' : 'Here it comes...', bx + 38, by + 19, { size: 8, bold: true, align: 'center', color: th.ink });
+    T(ctx, t < CRANK ? 'Cranking...' : t < ROLL ? 'Clunk!' : 'Here it comes...', bx + 38, by + 19, serif(8.5, NIGHT.ink, { align: 'center' }));
     return;
   }
   if (p && !p.worn) {
     const r = item.rarity;
-    text(ctx, fit(ctx, p.look ? `${p.shiny ? `${p.shiny} ` : ''}${p.look.name}` : prizeName(p.prize), 120, 8, true), lx + 60, ly + 14, { size: 8, bold: true, align: 'center', color: LABEL_COLOR[r] });
-    text(ctx, p.look ? (p.shiny ? `✦ Shiny · ${rarityOf(r).label}` : rarityOf(r).label) : p.prize.kind === 'bundle' ? 'Into your bag' : `${SKIN_LABEL[p.prize.kind]} · on now`, lx + 60, ly + 24, { size: 6.5, bold: true, align: 'center', color: LABEL_COLOR[r] });
+    const glow = { common: NIGHT.blue, rare: '#c8a8ff', star: NIGHT.gold }[r] ?? NIGHT.text;
+    T(ctx, p.look ? `${p.shiny ? `${p.shiny} ` : ''}${p.look.name}` : prizeName(p.prize), lx + 60, ly + 15, serif(8.5, glow, { align: 'center', max: 112 }));
+    T(ctx, p.look ? (p.shiny ? `✦ Shiny · ${rarityOf(r).label}` : rarityOf(r).label) : p.prize.kind === 'bundle' ? 'Into your bag' : `${SKIN_LABEL[p.prize.kind]} · on now`, lx + 60, ly + 25, { size: 6.5, wt: 900, align: 'center', color: glow, max: 112 });
     if (!p.look) {
       // (A skin goes on at once; a bundle is in the bag.)
       if (button(ui, bx, by + 6, 74, 20, tickets > 0 ? 'Again' : 'Done', { primary: true, size: 7.5 })) {

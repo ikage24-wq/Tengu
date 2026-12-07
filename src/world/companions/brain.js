@@ -98,7 +98,7 @@ function sizeUp(bot, world, w, m) {
     dy: m.y - b.y,
     level: Math.abs(m.y - b.y) < 30,
     boss: Boolean(m.def.boss),
-    tough: m.hp > (bot.stats?.matk ?? 0) * 6 || (m.def.hp ?? 0) > 20 * (bot.level ?? 1),
+    tough: m.hp > (bot.stats?.watk ?? 0) * 6 || (m.def.hp ?? 0) > 20 * (bot.level ?? 1),
     round: live.filter((o) => Math.abs(o.x - b.x) < 95).length,
     line: live.filter((o) => ahead(o) > -10 && ahead(o) < 260).length,
     pack: live.filter((o) => Math.abs(o.x - m.x) < 130).length,

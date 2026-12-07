@@ -31,7 +31,7 @@ test('no star items: they are not sold, dropped or given', () => {
   assert.ok(!thief().inventory.use.some((e) => e.id.startsWith('star_')), 'new thieves get none');
 });
 
-test('a gauntlet throws its own stars, better the higher its level, and they add their attack', () => {
+test('a gauntlet throws its own stars, better the higher its level: a look, not more Attack', () => {
   assert.equal(gauntletStars(0).key, 'pebble');
   assert.equal(gauntletStars(20).key, 'mint');
   assert.equal(gauntletStars(85).key, 'starlight');
@@ -39,9 +39,8 @@ test('a gauntlet throws its own stars, better the higher its level, and they add
   // the first stars.)
   const c = thief(25, 'gauntlet_0');
   assert.equal(thrownStars(c).key, 'pebble');
-  const withStars = computeStats(c).watk;
-  const plain = ITEMS.gauntlet_0.stats.watk;
-  assert.ok(withStars >= plain + 15, 'the stars add their attack');
+  // (Every kind of weapon sits on one Attack curve since the rules remake of 2026-12-07.)
+  assert.equal(computeStats(c).watk, c.equipment.weapon.stats.watk, 'the stars add nothing on top');
   c.equipment.weapon = makeEquip('dagger_0', {});
   assert.equal(thrownStars(c), null, 'only a gauntlet throws stars');
 });

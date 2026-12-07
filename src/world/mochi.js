@@ -22,12 +22,12 @@ export const PET_REACH = { range: 110, perStyle: 14, up: 80, every: 0.25 };
 // What a grown one's form lends you while it's out, `k` (1-6) by how good it is at that form's stat.
 export const FORM_HELP = {
   run: { name: 'a little speed', values: (k) => ({ speed: 2 * k }) },
-  power: { name: 'a little attack and magic', values: (k) => ({ watk: 2 * k, matk: 2 * k }) },
+  power: { name: 'a little Attack', values: (k) => ({ watk: 2 * k }) },
   fly: { name: 'a little jump', values: (k) => ({ jump: 1.5 * k }) },
-  stamina: { name: 'HP back over time', values: (k) => ({ regenPct: 0.0015 * k }) },
-  swim: { name: 'a little more MP', values: (k) => ({ mp: 25 * k }) },
+  stamina: { name: 'Life back over time', values: (k) => ({ regenPct: 0.0015 * k }) },
+  swim: { name: 'a little more Mana', values: (k) => ({ mp: 25 * k }) },
   plain: { name: 'a little more EXP', values: (k) => ({ expPct: 0.01 * k }) },
-  moon: { name: 'a little of everything', values: (k) => ({ speed: k, watk: k, matk: k, jump: 0.75 * k, expPct: 0.005 * k }) },
+  moon: { name: 'a little of everything', values: (k) => ({ speed: k, watk: k, jump: 0.75 * k, expPct: 0.005 * k }) },
 };
 const BUFF = 'mochi:pet';
 // How it gets about: getting going and slowing down (px/s each second), its hop (gravity, and how

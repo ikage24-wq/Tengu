@@ -8,7 +8,7 @@
 //              whose odds rise with your Crafting level (the alternate path's best-in-slot)
 //   accessory  rings, earrings and charms with useful stats (also quality-rolled)
 //   potion     tonics brewed from herbs, a batch at a time
-//   stone      polishing stones for Tora's forge (core/items.js: a polish likelier to take)
+//   stone      forge stones for Tora's forge (core/items.js: an enhancement likelier to take)
 //   tool       fishing rods, pickaxes, sickles and woodaxes in four tiers, each with `life`:
 //              { skill, slot, speed, yield, rare }. Equipped into `char.lifeTools[slot]`.
 //
@@ -26,7 +26,7 @@ export const TIER_LEVEL = [0, 1, 12, 24, 36];
 
 export const CRAFT_MATERIALS = [
   ['copper_ore', 'Copper Ore', 3, '#e0915a', 'Mined from cliffs and caves on the meadow side of the island. Craft it at a bench, or bring it to Tora\'s forge.'],
-  ['iron_ore', 'Iron Ore', 5, '#a8aab8', 'Grey ore from the woods and ruins. Craft it into gear, tools and polishing stones at a bench.'],
+  ['iron_ore', 'Iron Ore', 5, '#a8aab8', 'Grey ore from the woods and ruins. Craft it into gear, tools and forge stones at a bench.'],
   ['silver_ore', 'Silver Ore', 6, '#c8d0e0', 'Bright ore from the shrine hills and caves. Craft it at a bench, or bring it to Tora\'s forge.'],
   ['mithril_ore', 'Mithril Ore', 10, '#9fe6e0', 'Light, cool ore from the peaks and the sky. The finest crafts need it.'],
   ['rose_quartz', 'Rose Quartz', 20, '#ffb3d1', 'A rare pink crystal found in copper veins. Set into rings and earrings at a bench.'],
@@ -108,14 +108,14 @@ export const TOOL_SLOTS = ['fishing', 'mining', 'gathering', 'chopping'];
 export const toolId = (kind, tier) => `${kind}_${(TOOL_KINDS[kind].made === 'wood' ? WOOD_NAMES : METAL_NAMES)[tier].toLowerCase()}`;
 export const toolLife = (kind, tier) => ({ skill: TOOL_KINDS[kind].skill, slot: TOOL_KINDS[kind].slot, tier, speed: +(0.1 * tier).toFixed(2), yield: +(0.12 * tier).toFixed(2), rare: +(0.015 * tier).toFixed(3) });
 
-// Polishing stones for Tora's forge: one stone in place of the ore, likelier to take, for gear up
+// Forge stones (they were polishing stones before the rules remake; the ids stay for saves) for Tora's forge: one stone in place of the ore, likelier to take, for gear up
 // to its level (core/items.js POLISH_STONES).
 export const STONES = [
-  { id: 'polish_copper', name: 'Copper Polishing Stone', tier: 1, upTo: 24, boost: 0.2, color: '#e0a07a', craft: 2 },
-  { id: 'polish_iron', name: 'Iron Polishing Stone', tier: 2, upTo: 39, boost: 0.2, color: '#a8aab8', craft: 13 },
-  { id: 'polish_silver', name: 'Silver Polishing Stone', tier: 3, upTo: 64, boost: 0.2, color: '#dfe6f5', craft: 25 },
-  { id: 'polish_mithril', name: 'Mithril Polishing Stone', tier: 4, upTo: 100, boost: 0.2, color: '#9fe6e0', craft: 37 },
-  { id: 'polish_star', name: 'Starstone Polishing Gem', tier: 4, upTo: 100, boost: 0.32, color: '#ffe9a6', craft: 44 },
+  { id: 'polish_copper', name: 'Copper Forge Stone', tier: 1, upTo: 24, boost: 0.2, color: '#e0a07a', craft: 2 },
+  { id: 'polish_iron', name: 'Iron Forge Stone', tier: 2, upTo: 39, boost: 0.2, color: '#a8aab8', craft: 13 },
+  { id: 'polish_silver', name: 'Silver Forge Stone', tier: 3, upTo: 64, boost: 0.2, color: '#dfe6f5', craft: 25 },
+  { id: 'polish_mithril', name: 'Mithril Forge Stone', tier: 4, upTo: 100, boost: 0.2, color: '#9fe6e0', craft: 37 },
+  { id: 'polish_star', name: 'Starstone Forge Gem', tier: 4, upTo: 100, boost: 0.32, color: '#ffe9a6', craft: 44 },
 ];
 
 // Tonics brewed from herbs. Some make the shops' tonics (cheaper this way, a batch at a time),
@@ -174,7 +174,7 @@ recipe({ id: 'craft_shrine_infusion', cat: 'potion', tier: 3, level: 27, needs: 
 recipe({ id: 'craft_starlight_nectar', cat: 'potion', tier: 4, level: 39, needs: { cloudberry: 2, snow_peach: 1, star_anise: 1 }, makes: 'starlight_nectar', qty: 3 });
 recipe({ id: 'craft_nightbloom_elixir', cat: 'potion', tier: 4, level: 44, needs: { duskcap: 1, foxfire_lily: 1, starbloom: 1 }, makes: 'nightbloom_elixir', qty: 2 });
 
-// Polishing stones.
+// Forge stones.
 for (const s of STONES) {
   const m = TIER_MATS[s.tier];
   recipe({ id: `craft_${s.id}`, cat: 'stone', tier: s.tier, level: s.craft, needs: s.id === 'polish_star' ? { starstone: 1, [m.ore]: 2 } : { [m.ore]: 3 }, makes: s.id, qty: s.id === 'polish_star' ? 1 : 2 });
@@ -267,7 +267,7 @@ export function craftedItemDefs(ITEMS, JOB_SETS, GEAR_LEVELS) {
   });
   for (const s of STONES) {
     out.push({ id: s.id, name: s.name, type: 'etc', crafted: true, price: Math.round(40 * s.tier * s.tier + (s.id === 'polish_star' ? 400 : 0)), color: s.color, stone: true,
-      desc: `Bring it to Tora's forge: one stone makes a polish ${Math.round(s.boost * 100)}% more likely to take (gear up to Lv ${s.upTo === 100 ? 'any' : s.upTo}).` });
+      desc: `Bring it to Tora's forge: one stone makes an enhancement ${Math.round(s.boost * 100)}% more likely to take (gear up to Lv ${s.upTo === 100 ? 'any' : s.upTo}).` });
   }
   for (const tn of TONICS) out.push({ id: tn.id, name: tn.name, type: 'use', crafted: true, price: tn.price, effect: tn.effect, color: tn.color, desc: tn.desc });
   for (const [kind, k] of Object.entries(TOOL_KINDS)) {

@@ -15,9 +15,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 function hero(name) {
   const char = createCharacter(name, {});
   Object.assign(char, { job: 'warrior', level: 30 });
-  char.base.str = 160;
-  char.base.dex = 70;
-  char.equipment.weapon = makeEquip('sword_0');
+  // (A strong hero: there are no stat points since the rules remake of 2026-12-07, so a strong sword.)
+  char.equipment.weapon = makeEquip('sword_30', { quality: 1 });
   const world = createWorld(char);
   loadMap(world, 'woods', 'start');
   world.god = true;

@@ -1,6 +1,8 @@
 // The cooking window, opened at a town stove (data/cooking.js): the recipes you know, each with
 // what it needs (what you have of each, in green when it's enough) and what it does, and a Cook
 // button that serves the dish (SERVINGS of it) straight away.
+// Drawn as her recipe cards on the night leather (the screens remake, 2026-12-07): each dish a cream
+// index card with a red rule, the dish on a little plate; the Sweet Kitchen's are pink.
 // Cooking is a life skill (core/life.js): each dish gives Cooking EXP and some character EXP, a
 // higher Cooking level sometimes serves one more, and a dish of a richer region (its `lv` or
 // `tier`) needs the level first.
@@ -19,6 +21,7 @@ import { cookFeast, feastReady, feastSkilled, partyBotsHere } from '../world/coo
 import { MOCHI_SWEETS, GARDEN_CROPS } from '../data/mochi-raise.js';
 import { STAT_ORDER, STAT_INFO, statIcon, tag } from './mochi-kit.js';
 import { roundRect, clicked } from './kit.js';
+import { NIGHT, T, serif, twinkle, rr } from './night.js';
 import { noteDaily } from '../world/garden-life.js';
 
 const W = 320;
@@ -45,6 +48,53 @@ export function cook(char, d, world = null, rng = Math.random) {
   return n;
 }
 
+// A recipe card: cream, a red rule under its top line like a real recipe card, ready ones edged warm.
+function recipeCard(ctx, x, y, w, h, { ok = false, sweet = false, gold = false } = {}) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(10,6,30,0.45)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 1.5;
+  rr(ctx, x, y, w, h, 5);
+  ctx.fillStyle = sweet ? '#fff4f8' : NIGHT.paper;
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  rr(ctx, x, y, w, h, 5);
+  ctx.clip();
+  ctx.strokeStyle = sweet ? 'rgba(255,143,184,0.55)' : 'rgba(224,82,127,0.45)';
+  ctx.lineWidth = 0.7;
+  // (Only under the words: the ingredients and the button sit clear of them.)
+  ctx.beginPath();
+  ctx.moveTo(x + 27, y + 14);
+  ctx.lineTo(x + 154, y + 14);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(120,160,200,0.22)';
+  ctx.beginPath();
+  ctx.moveTo(x + 27, y + 23.5);
+  ctx.lineTo(x + 154, y + 23.5);
+  ctx.stroke();
+  ctx.restore();
+  rr(ctx, x, y, w, h, 5);
+  ctx.strokeStyle = gold ? NIGHT.brass : ok ? (sweet ? NIGHT.pink : '#f0a060') : 'rgba(58,47,110,0.3)';
+  ctx.lineWidth = gold || ok ? 1.3 : 0.8;
+  ctx.stroke();
+}
+// The dish on a little plate.
+function plate(ctx, id, cx, cy, spicy = false) {
+  ctx.fillStyle = 'rgba(58,47,110,0.12)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 6, 11, 3, 0, 0, 7);
+  ctx.fill();
+  ctx.fillStyle = spicy ? '#ffe4dc' : '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 3, 11, 4.4, 0, 0, 7);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(58,47,110,0.3)';
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+  drawItemIcon(ctx, id, cx - 8, cy - 9);
+}
+
 // A Cook button, or while something's on the stove: the row it's for shows how far along it is,
 // and the rest wait. (The dish only comes out of the pot when she's done: world/lifepose.js.)
 function cookButton(ui, world, x, y, w, h, id, ok, opts = {}) {
@@ -55,22 +105,22 @@ function cookButton(ui, world, x, y, w, h, id, ok, opts = {}) {
     button(ui, x, y, w, h, 'Cook', { enabled: false, size: 7.5, ...opts });
     return false;
   }
-  ctx.fillStyle = '#fff4e6';
+  ctx.fillStyle = NIGHT.felt;
   roundRect(ctx, x, y, w, h, h / 2);
   ctx.fill();
   ctx.save();
   roundRect(ctx, x, y, w, h, h / 2);
   ctx.clip();
-  ctx.fillStyle = '#ffc98a';
+  ctx.fillStyle = 'rgba(255,215,122,0.45)';
   ctx.fillRect(x, y, w * busy, h);
   ctx.restore();
-  ctx.strokeStyle = '#e8a060';
+  ctx.strokeStyle = NIGHT.seam;
   ctx.lineWidth = 1;
   roundRect(ctx, x, y, w, h, h / 2);
   ctx.stroke();
   // (Three dots that fill in turn, so it's plainly cooking.)
   const dots = Math.floor(world.now * 3) % 4;
-  text(ctx, `Cooking${'.'.repeat(dots)}`, x + 6, y + h / 2 + 2.6, { size: 6.5, bold: true, color: '#a8582a' });
+  T(ctx, `Cooking${'.'.repeat(dots)}`, x + 6, y + h / 2 + 2.6, serif(6.5, NIGHT.gold));
   return false;
 }
 
@@ -82,7 +132,7 @@ export function cookingWindow(ui, state, world) {
     win.open = false;
     return;
   }
-  if (!windowFrame(ui, win, W, H, world.map.garden ? 'Sweet Kitchen' : 'Cooking')) return;
+  if (!windowFrame(ui, win, W, H, world.map.garden ? 'Sweet Kitchen' : 'Cooking', { page: 'night', icon: 'flame' })) return;
   const { ctx } = ui;
   const th = ui.theme;
   const char = world.char;
@@ -100,10 +150,10 @@ export function cookingWindow(ui, state, world) {
   win.scroll = Math.max(0, Math.min(win.scroll ?? 0, list.length - rows));
   for (const d of list.slice(win.scroll, win.scroll + rows)) {
     const ok = canCook(char, d);
-    box(ctx, x, y, W - 16, ROW - 3, { fill: ok ? '#fffaf0' : '#ffffff', edge: ok ? th.main : th.light, r: 8, width: 1 });
-    drawItemIcon(ctx, d.id, x + 6, y + 7);
-    text(ctx, fit(ctx, d.name, 130, 8, true), x + 28, y + 11, { size: 8, bold: true });
-    text(ctx, fit(ctx, d.about, 130, 6.5, false), x + 28, y + 21, { size: 6.5, color: '#3f9f5f' });
+    recipeCard(ctx, x, y, W - 16, ROW - 3, { ok });
+    plate(ctx, d.id, x + 14, y + 14);
+    T(ctx, d.name, x + 29, y + 11, serif(8.5, NIGHT.ink, { max: 128 }));
+    T(ctx, d.about, x + 29, y + 21, { size: 6.5, wt: 700, color: NIGHT.good, max: 128 });
     // What it needs: each ingredient's icon and have/need.
     let ix = x + 160;
     for (const [id, n] of Object.entries(d.needs)) {
@@ -126,7 +176,7 @@ export function cookingWindow(ui, state, world) {
     y += ROW;
   }
   const more = DISHES.length - list.length;
-  text(ctx, more ? `${more} more recipe${more === 1 ? '' : 's'} to learn: catch new fish!` : 'You know every recipe!', win.x + 12, win.y + H - 10, { size: 7, color: COLORS.muted });
+  T(ctx, more ? `${more} more recipe${more === 1 ? '' : 's'} to learn: catch new fish!` : 'You know every recipe!', win.x + 12, win.y + H - 10, { size: 7, wt: 700, color: NIGHT.mute });
 }
 
 // The Sweet Kitchen (your Mochi Garden): every Mochi sweet, in tabs by the stat it trains (All, and
@@ -145,16 +195,16 @@ function sweetsList(ui, win, world, x, st) {
     const on = (win.sweetTab ?? 'all') === k;
     const hx = x + i * tw;
     const over = hover(ui, hx, ty, tw - 3, 15);
-    ctx.fillStyle = on ? '#ffe0ec' : over ? '#fff4f8' : '#ffffff';
+    ctx.fillStyle = on ? '#fff4f8' : over ? NIGHT.felt2 : NIGHT.felt;
     roundRect(ctx, hx, ty, tw - 3, 15, 7.5);
     ctx.fill();
-    ctx.strokeStyle = on ? '#ff8fb8' : '#f0d8e4';
+    ctx.strokeStyle = on ? NIGHT.pink : NIGHT.seam;
     ctx.lineWidth = 1;
     ctx.stroke();
-    if (k === 'all') text(ctx, 'All', hx + (tw - 3) / 2, ty + 10.4, { size: 7, bold: true, align: 'center', color: on ? '#d0507a' : COLORS.ink });
+    if (k === 'all') T(ctx, 'All', hx + (tw - 3) / 2, ty + 10.4, { size: 7, wt: 900, align: 'center', color: on ? '#d0507a' : NIGHT.mute });
     else {
       statIcon(ctx, k, hx + 9, ty + 7.5, 4.6);
-      text(ctx, STAT_INFO[k].name, hx + 16, ty + 10.4, { size: 6.5, bold: on, color: on ? '#d0507a' : COLORS.ink });
+      T(ctx, STAT_INFO[k].name, hx + 16, ty + 10.4, { size: 6.5, wt: on ? 900 : 700, color: on ? '#d0507a' : NIGHT.mute, max: tw - 20 });
     }
     if (clicked(ui, hx, ty, tw - 3, 15)) {
       win.sweetTab = k;
@@ -171,21 +221,9 @@ function sweetsList(ui, win, world, x, st) {
   for (const sw of list.slice(win.scroll, win.scroll + rows)) {
     const ok = hasAll(char, sw);
     const spicy = sw.taste === 'spicy';
-    ctx.fillStyle = 'rgba(70,40,90,0.08)';
-    roundRect(ctx, x + 1, y + 1.5, W - 16, ROW - 3, 9);
-    ctx.fill();
-    ctx.fillStyle = ok ? '#fff4f8' : '#ffffff';
-    roundRect(ctx, x, y, W - 16, ROW - 3, 9);
-    ctx.fill();
-    ctx.strokeStyle = ok ? '#ff8fb0' : '#f0dce6';
-    ctx.lineWidth = ok ? 1.3 : 1;
-    ctx.stroke();
-    // The sweet on a round plate.
-    ctx.fillStyle = spicy ? '#ffe4dc' : '#fff0f6';
-    ctx.beginPath();
-    ctx.arc(x + 15, y + 15, 12, 0, Math.PI * 2);
-    ctx.fill();
-    drawItemIcon(ctx, sw.id, x + 7, y + 7);
+    recipeCard(ctx, x, y, W - 16, ROW - 3, { ok, sweet: true });
+    // The sweet on a little plate.
+    plate(ctx, sw.id, x + 15, y + 14, spicy);
     if (hover(ui, x + 3, y + 3, 24, 24)) tooltip(ui, itemTooltip(char, sw.id));
     text(ctx, fit(ctx, sw.name, 92, 8, true), x + 31, y + 11, { size: 8, bold: true });
     tag(ctx, spicy ? 'Spicy' : 'Sweet', x + 31 + Math.min(92, (ctx.measureText(sw.name).width || 0)) + 4, y + 8, spicy ? '#e8604a' : '#ff8fb8', { size: 5.5 });
@@ -229,14 +267,19 @@ function sweetsList(ui, win, world, x, st) {
     y += ROW;
   }
   const crops = Object.values(GARDEN_CROPS).map((c) => c.name).join(', ');
-  text(ctx, fit(ctx, `${crops}: from the crop bed in the orchard.`, W - 30, 6.5, false), win.x + 16, win.y + H - 10, { size: 6.5, color: COLORS.muted });
+  T(ctx, `${crops}: from the crop bed in the orchard.`, win.x + 14, win.y + H - 10, { size: 6.5, wt: 700, color: NIGHT.mute, max: W - 28 });
 }
 // A recipe your Cooking level can't make yet: not a button at all but a flat, dashed tag with a
 // lock and the level, so it never reads like a greyed-out Cook.
 function locked(ctx, x, y, w, h, lv) {
   ctx.save();
   ctx.setLineDash([2, 2]);
-  box(ctx, x, y + 1, w, h - 2, { fill: 'rgba(255,240,244,0.9)', edge: '#e8a0b4', r: (h - 2) / 2, width: 1 });
+  rr(ctx, x, y + 1, w, h - 2, (h - 2) / 2);
+  ctx.fillStyle = 'rgba(255,240,244,0.9)';
+  ctx.fill();
+  ctx.strokeStyle = '#e8a0b4';
+  ctx.lineWidth = 1;
+  ctx.stroke();
   ctx.restore();
   icon(ctx, 'lock', x + 9, y + h / 2, 7, COLORS.bad);
   text(ctx, `Lv ${lv}`, x + w / 2 + 5, y + h / 2 + 2.6, { size: 7.5, bold: true, align: 'center', color: COLORS.bad });
@@ -250,13 +293,13 @@ function feastTab(ui, win, world, x, y, st) {
   const party = partyBotsHere(world).length + (world.net?.partyFriends?.() ?? []).filter((g) => g.map === world.map.id).length;
   for (const f of FEASTS) {
     const ok = feastReady(char, f);
-    box(ctx, x, y, W - 16, ROW + 9, { fill: ok ? '#fff6e0' : '#ffffff', edge: ok ? '#f0b53a' : th.light, r: 8, width: ok ? 1.5 : 1 });
-    drawItemIcon(ctx, f.id, x + 6, y + 6);
-    if (ok) sparkle(ctx, x + 22, y + 6, 2.4 + Math.sin(world.now * 4 + y) * 0.6, '#ffd65a');
+    recipeCard(ctx, x, y, W - 16, ROW + 9, { ok, gold: ok });
+    plate(ctx, f.id, x + 14, y + 14);
+    if (ok) twinkle(ctx, x + 24, y + 6, 2.4 + Math.sin(world.now * 4 + y) * 0.6, NIGHT.brass);
     if (hover(ui, x + 6, y + 6, 16, 16)) tooltip(ui, itemTooltip(char, f.id));
-    text(ctx, fit(ctx, f.name, 126, 8, true), x + 28, y + 11, { size: 8, bold: true });
-    text(ctx, fit(ctx, f.about, 126, 6.5, false), x + 28, y + 21, { size: 6.5, color: '#3f9f5f' });
-    text(ctx, `Tier ${f.tier} · ${Math.round(f.secs / 60)} min · whole party`, x + 28, y + 30, { size: 6, color: COLORS.muted });
+    T(ctx, f.name, x + 29, y + 11, serif(8.5, NIGHT.ink, { max: 124 }));
+    T(ctx, f.about, x + 29, y + 21, { size: 6.5, wt: 700, color: NIGHT.good, max: 124 });
+    T(ctx, `Tier ${f.tier} · ${Math.round(f.secs / 60)} min · whole party`, x + 29, y + 31, { size: 6, wt: 700, color: NIGHT.inkMute, max: 124 });
     let ix = x + 158;
     for (const [id, n] of Object.entries(f.needs)) {
       const have = countItem(char.inventory, id);
@@ -276,5 +319,5 @@ function feastTab(ui, win, world, x, y, st) {
     if (!skilled && hover(ui, x + W - 58, y + 11, 40, 16)) tooltip(ui, [{ text: `Needs Cooking Lv ${needFor(f)}`, bold: true, color: COLORS.bad }]);
     y += ROW + 12;
   }
-  text(ctx, party ? `Eat a feast and all ${party + 1} of your party here share it.` : 'A feast feeds your whole party on the map: bring friends!', win.x + 12, win.y + H - 10, { size: 7, color: party ? '#3f9f5f' : COLORS.muted, bold: Boolean(party) });
+  T(ctx, party ? `Eat a feast and all ${party + 1} of your party here share it.` : 'A feast feeds your whole party on the map: bring friends!', win.x + 12, win.y + H - 10, { size: 7, wt: party ? 900 : 700, color: party ? '#9be8b8' : NIGHT.mute });
 }

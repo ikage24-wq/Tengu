@@ -1,4 +1,8 @@
-// The world map (M): Windbag Island laid out on a grid, each region a block of its own colour with
+// The world map (M), a page of her satchel: Windbag Island embroidered on night felt. The coast is a
+// gold running stitch, each region a felt patch in a soft night shade of its colour, the roads gold
+// stitches, and the route you're shown a pink thread pulled along them. A picked place (or a friend's
+// face) gets a cream luggage tag tied to it with what it holds and the way there.
+// (The layout under it, from the 2026-11-03 redesign:) Windbag Island laid out on a grid, each region a block of its own colour with
 // its places in a row, Ember Crag the big landmark in the middle, and the sky places on a row of
 // clouds along the top. Every place shows its name and level range, and no road crosses another.
 // Your party and your friends show as little faces by the place each is at (tap one to warp to
@@ -12,20 +16,28 @@ import { shade } from '../render/pixel.js';
 import { JOBS } from '../data/jobs.js';
 import { travelTo } from '../world/world.js';
 import { levelRange, routeBetween, setRoute } from '../world/routes.js';
-import { COLORS, windowFrame, text, box, button, roundRect, font, tooltip } from './kit.js';
+import { COLORS, windowFrame, button, roundRect, tooltip, hover } from './kit.js';
+import { NIGHT, T, TN, TW, serif, stitch, stars, twinkle, tag, ease, rr as nrr } from './night.js';
 import { online, othersHere } from '../net/online.js';
 import { inParty, warpTo, warpBlocker, askParty, partyBlocker, askJoinParty, joinPartyBlocker, leaderOf } from '../net/together.js';
 import { partyMembers } from '../world/party.js';
 import { PINGS } from '../world/grouping.js';
 import { COL, ROW, cell, SPOT, BY_SEA, ISLE, REGION, REGION_OF, routePoints, HIDDEN, LANES, DRAW_VIA } from '../data/worldgrid.js';
 
-// The map is drawn in its own 500x260 frame, shown K times larger.
-const K = 1.1;
-const W = 570;
-const H = 340;
+// The map is drawn in its own 500x260 frame, shown K times its size: as big as the satchel holds
+// above the skill patches.
+const K = 0.96;
+const W = 488;
+const H = 274;
 const MAP_W = 500;
 const MAP_H = 260;
 const INK = '#5a3f7a';
+// A colour pulled toward the night felt (k = how far).
+const toNight = (c, k = 0.5) => {
+  const a = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const b = [0x3b, 0x32, 0x82];
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
+};
 
 // The plan (the world map redesign, 2026-11-03; the rules are in docs/art/research/env.md, G).
 // The map is a grid: seven columns on one 70 px pitch and six rows on shared baselines, so every
@@ -95,29 +107,30 @@ function circle(ctx, x, y, r) {
   ctx.fill();
 }
 
-// The sea (the world map redraw: a storybook island): deeper toward the edges, rows of little wave
-// crests drifting by, sparkles on the water, and a sailboat going round the island.
+// The sea: the night felt itself, deeper toward the edges, little pale wave crests drifting by,
+// stars caught on the water, and a gold running stitch just inside its edge.
 function drawSea(ctx, ox, oy, time) {
-  const g = ctx.createRadialGradient(ox + CX, oy + CY, 60, ox + CX, oy + CY, 260);
-  g.addColorStop(0, '#bfe9ff');
-  g.addColorStop(1, '#7ec4f0');
+  const g = ctx.createRadialGradient(ox + CX, oy + CY, 60, ox + CX, oy + CY, 270);
+  g.addColorStop(0, '#2c2670');
+  g.addColorStop(1, '#1b1648');
   ctx.fillStyle = g;
-  roundRect(ctx, ox, oy, MAP_W, MAP_H, 10);
+  roundRect(ctx, ox, oy, MAP_W, MAP_H, 12);
   ctx.fill();
   ctx.save();
-  roundRect(ctx, ox, oy, MAP_W, MAP_H, 10);
+  roundRect(ctx, ox, oy, MAP_W, MAP_H, 12);
   ctx.clip();
-  // Wave crests: little white arcs in loose rows, drifting slowly.
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-  ctx.lineWidth = 0.9;
-  for (let i = 0; i < 46; i++) {
+  stars(ctx, ox, oy, MAP_W, MAP_H, 70, 77, 0.55, time);
+  // Wave crests: little pale arcs in loose rows, drifting slowly.
+  ctx.strokeStyle = 'rgba(185,174,224,0.55)';
+  ctx.lineWidth = 0.8;
+  for (let i = 0; i < 40; i++) {
     const x = ox + ((hash(i) * MAP_W + time * (3 + hash(i + 5) * 3)) % (MAP_W + 20)) - 10;
     const y = oy + hash(i + 9) * MAP_H;
     const dx = (x - ox - CX) / (RX + 34);
     const dy = (y - oy - CY) / (RY + 34);
     if (dx ** 4 + dy ** 4 < 1) continue;
     const s = 0.6 + 0.4 * Math.sin(time * 1.6 + i);
-    ctx.globalAlpha = 0.4 + 0.5 * s;
+    ctx.globalAlpha = 0.3 + 0.4 * s;
     ctx.beginPath();
     ctx.moveTo(x - 4, y);
     ctx.quadraticCurveTo(x - 2, y - 2 * s, x, y);
@@ -125,16 +138,9 @@ function drawSea(ctx, ox, oy, time) {
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  // Sparkles on the water.
-  for (let i = 0; i < 10; i++) {
-    const k = Math.sin(time * 2.2 + i * 1.7);
-    if (k < 0.5) continue;
-    ctx.globalAlpha = (k - 0.5) * 2;
-    sparkleAt(ctx, ox + hash(i + 40) * MAP_W, oy + hash(i + 41) * MAP_H, 1.2 + (k - 0.5) * 3);
-  }
-  ctx.globalAlpha = 1;
   // (The boats sail the sea lanes: drawLanes.)
   ctx.restore();
+  stitch(ctx, ox + 3, oy + 3, MAP_W - 6, MAP_H - 6, 10, NIGHT.gold2, 0.8, [2.6, 2.2]);
 }
 
 function sparkleAt(ctx, x, y, r) {
@@ -185,42 +191,46 @@ function tileRect(id) {
   return { x: p.x - left, y: p.y - up, w: left + right, h: up + down };
 }
 
-// The island: surf breathing round a sandy beach, the land in soft greens, each region a pool of
-// its own colour, and every place drawn as a little picture of itself (drawPlaces).
+// The island: surf breathing round it, a soft felt shore, the land in night felt, a gold running
+// stitch along the coast, and each region appliquéd on as a patch of its own colour (pulled into
+// the night) with its own stitched edge.
 function drawIsland(ctx, ox, oy, time = 0) {
   const x = ox + CX;
   const y = oy + CY;
-  ctx.fillStyle = 'rgba(40,90,140,0.18)';
+  ctx.fillStyle = 'rgba(8,4,30,0.35)';
   coast(ctx, x + 2, y + 5, 30);
   ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  coast(ctx, x, y, 34, time, 0.006);
+  ctx.fillStyle = 'rgba(185,174,224,0.16)';
+  coast(ctx, x, y, 35, time, 0.006);
   ctx.fill();
-  ctx.fillStyle = '#ffe9c4';
+  ctx.fillStyle = '#5a4f9c';
   coast(ctx, x, y, 30);
   ctx.fill();
   const g = ctx.createLinearGradient(0, y - RY - 24, 0, y + RY + 24);
-  g.addColorStop(0, '#c4e6b0');
-  g.addColorStop(1, '#b2dc9c');
+  g.addColorStop(0, '#463d92');
+  g.addColorStop(1, '#3a3282');
   ctx.fillStyle = g;
   coast(ctx, x, y, 24);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(90,63,122,0.28)';
-  ctx.lineWidth = 1.2;
-  coast(ctx, x, y, 30);
+  ctx.save();
+  ctx.setLineDash([2.6, 2.2]);
+  ctx.strokeStyle = NIGHT.gold;
+  ctx.lineWidth = 0.9;
+  coast(ctx, x, y, 27.5);
   ctx.stroke();
-  // Each place's tile in its region's colour (a soft shade under it, then the tile), on the land.
+  ctx.restore();
+  // Each place's patch in its region's colour, on the land.
   ctx.save();
   coast(ctx, x, y, 24);
   ctx.clip();
   const tiles = Object.keys(SPOT).filter((id) => REGION_OF[id]).map((id) => [tileRect(id), REGION[REGION_OF[id]].fill]);
-  ctx.fillStyle = 'rgba(90,120,70,0.16)';
+  ctx.fillStyle = 'rgba(10,6,34,0.3)';
   for (const [t] of tiles) {
     roundRect(ctx, ox + t.x, oy + t.y + 1.6, t.w, t.h, 10);
     ctx.fill();
   }
   for (const [t, fill] of tiles) {
-    ctx.fillStyle = fill;
+    ctx.fillStyle = toNight(fill, 0.4);
     roundRect(ctx, ox + t.x, oy + t.y, t.w, t.h, 10);
     ctx.fill();
   }
@@ -478,28 +488,31 @@ function drawIsle(ctx, ox, oy, time) {
     }
     ctx.closePath();
   };
-  ctx.fillStyle = 'rgba(40,90,140,0.18)';
+  ctx.fillStyle = 'rgba(8,4,30,0.35)';
   blob(4);
   ctx.save();
   ctx.translate(1.5, 3);
   ctx.fill();
   ctx.restore();
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.fillStyle = 'rgba(185,174,224,0.16)';
   blob(6, 0.01);
   ctx.fill();
-  ctx.fillStyle = '#ffe9c4';
+  ctx.fillStyle = '#5a4f9c';
   blob(3);
   ctx.fill();
-  ctx.fillStyle = '#c4e6b0';
+  ctx.fillStyle = '#463d92';
   blob(-2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(90,63,122,0.28)';
-  ctx.lineWidth = 1;
-  blob(3);
+  ctx.save();
+  ctx.setLineDash([2.6, 2.2]);
+  ctx.strokeStyle = NIGHT.gold;
+  ctx.lineWidth = 0.9;
+  blob(0.5);
   ctx.stroke();
+  ctx.restore();
   // The beach end you wake up on (warm sand), a palm leaning over it, and the dock's planks.
   const [bx, by] = [ox + a.x, oy + a.y];
-  ctx.fillStyle = '#ffe9c4';
+  ctx.fillStyle = '#6a5ea8';
   ctx.beginPath();
   ctx.ellipse(bx - 6, by + 4, 16, 8, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -531,13 +544,13 @@ function drawLanes(ctx, ox, oy, time) {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     // (Sea blue, so a boat's lane never reads as one of the white sky roads.)
-    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.strokeStyle = 'rgba(143,208,255,0.16)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     pts.forEach((q, i) => (i ? ctx.lineTo(ox + q.x, oy + q.y) : ctx.moveTo(ox + q.x, oy + q.y)));
     ctx.stroke();
-    ctx.strokeStyle = '#4f9fe0';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = '#8fd0ff';
+    ctx.lineWidth = 1;
     ctx.setLineDash([2.5, 3.5]);
     ctx.lineDashOffset = -time * 6;
     ctx.beginPath();
@@ -575,24 +588,24 @@ function drawClouds(ctx, ox, oy, time) {
     const y = oy + 30 + hash(i + 61) * 160;
     const s = 0.8 + hash(i + 62) * 0.6;
     const puffs = [[-10, 2, 7], [-2, -1, 9], [8, 1, 8], [15, 3, 6]];
-    ctx.fillStyle = 'rgba(60,80,120,0.07)';
+    ctx.fillStyle = 'rgba(8,4,30,0.12)';
     for (const [dx, dy, r] of puffs) circle(ctx, x + dx * s + 6, y + dy * s + 14, r * s);
-    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillStyle = 'rgba(214,206,255,0.16)';
     for (const [dx, dy, r] of puffs) circle(ctx, x + dx * s, y + dy * s, r * s);
   }
 }
 
-// A road: a winding trail, a soft worn band with a dotted line of footsteps along it.
+// A road: a gold running stitch along a soft sunken line in the felt.
 function stroke(ctx, path) {
   ctx.save();
   ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(201,154,107,0.45)';
-  ctx.lineWidth = 4.5;
+  ctx.strokeStyle = 'rgba(16,10,48,0.35)';
+  ctx.lineWidth = 3.4;
   path();
   ctx.stroke();
-  ctx.strokeStyle = '#a8764a';
-  ctx.lineWidth = 1.6;
-  ctx.setLineDash([1.6, 3.2]);
+  ctx.strokeStyle = NIGHT.gold;
+  ctx.lineWidth = 1.1;
+  ctx.setLineDash([2.2, 2.4]);
   path();
   ctx.stroke();
   ctx.restore();
@@ -609,8 +622,8 @@ function drawRoads(ctx, ox, oy, time) {
       ctx.lineCap = 'round';
       ctx.setLineDash([3, 4]);
       ctx.lineDashOffset = -time * 8;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(214,206,255,0.7)';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
       traceRoad(ctx, ox, oy, a, b);
       ctx.stroke();
@@ -624,15 +637,15 @@ function drawRoads(ctx, ox, oy, time) {
   }
 }
 
-// The planned route over the roads: a pink band that shimmers along toward where you're going.
+// The planned route over the roads: a pink thread pulled along toward where you're going.
 function drawRoute(ctx, ox, oy, time, path) {
   if (!path || path.length < 2) return;
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#ff6b9a';
-  ctx.lineWidth = 4;
-  ctx.globalAlpha = 0.85;
+  ctx.strokeStyle = '#ff8fb8';
+  ctx.lineWidth = 2.8;
+  ctx.globalAlpha = 0.95;
   ctx.beginPath();
   const first = spot(MAPS[path[0]]);
   ctx.moveTo(ox + first.x, oy + first.y);
@@ -657,9 +670,9 @@ function drawRoute(ctx, ox, oy, time, path) {
     } else traceRoad(ctx, ox, oy, spot(MAPS[from]), spot(MAPS[to]), false);
   }
   ctx.stroke();
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.6;
-  ctx.setLineDash([3, 5]);
+  ctx.strokeStyle = '#fff3f7';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2.4, 4]);
   ctx.lineDashOffset = -time * 14;
   ctx.stroke();
   ctx.restore();
@@ -674,72 +687,67 @@ function drawSky(ctx, ox, oy, time) {
     const s = id === 'sky' ? 1 : 0.7;
     const x = ox + p.x;
     const y = oy + p.y + Math.sin(time * 1.2 + i++ * 1.3) * 1.5;
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = 'rgba(214,206,255,0.75)';
     for (const [dx, dy, r] of [[-12, 4, 7], [-4, 1, 9], [7, 3, 8], [14, 5, 6]]) circle(ctx, x + dx * s, y + dy * s, r * s);
-    ctx.fillStyle = '#c4eeb0';
+    ctx.fillStyle = '#7fae8a';
     ctx.beginPath();
     ctx.ellipse(x, y - 3 * s, 13 * s, 4 * s, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 }
 
-// A town's stop: a round badge in its colour with a little roof on it, and its name on a pill.
+// A town's stop: a felt round in its colour with a gold stitched ring and a little paper house on
+// it, its name under it in gold in the title voice (no box: a soft night halo).
 function drawTown(ctx, x, y, m, picked, time) {
   const color = JOB_COLORS[m.job] ?? TOWN_COLORS[m.id] ?? COLORS.accent;
-  const r = picked ? 11.5 + Math.sin(time * 5) * 0.8 : 10;
-  ctx.fillStyle = 'rgba(90,63,122,0.2)';
-  circle(ctx, x + 1, y + 2, r);
-  ctx.fillStyle = color;
+  const r = picked ? 10.5 + Math.sin(time * 5) * 0.7 : 9.5;
+  ctx.fillStyle = 'rgba(10,6,34,0.4)';
+  circle(ctx, x + 0.8, y + 1.8, r);
+  ctx.fillStyle = toNight(color, 0.3);
   circle(ctx, x, y, r);
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = NIGHT.seam;
+  ctx.lineWidth = 0.8;
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.stroke();
-  // The roof and the door.
-  ctx.fillStyle = '#ffffff';
+  ctx.save();
+  ctx.setLineDash([1.6, 1.4]);
+  ctx.strokeStyle = picked ? '#ffffff' : NIGHT.gold;
+  ctx.lineWidth = 0.7;
   ctx.beginPath();
-  ctx.moveTo(x - 5.5, y);
-  ctx.lineTo(x, y - 5);
-  ctx.lineTo(x + 5.5, y);
+  ctx.arc(x, y, r - 1.8, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+  // The roof and the door.
+  ctx.fillStyle = NIGHT.paper;
+  ctx.beginPath();
+  ctx.moveTo(x - 5, y);
+  ctx.lineTo(x, y - 4.6);
+  ctx.lineTo(x + 5, y);
   ctx.closePath();
   ctx.fill();
-  ctx.fillRect(x - 4, y, 8, 5);
-  ctx.fillStyle = color;
-  ctx.fillRect(x - 1.2, y + 1.5, 2.4, 3.5);
-  ctx.font = font(7.5, true);
-  const w = ctx.measureText(m.name).width + 10;
-  box(ctx, x - w / 2, y + r + 2, w, 11, { fill: '#ffffff', edge: color, r: 5.5, width: 1.5 });
-  text(ctx, m.name, x, y + r + 10.5, { size: 7.5, bold: true, align: 'center', color: INK });
+  ctx.fillRect(x - 3.6, y, 7.2, 4.4);
+  ctx.fillStyle = toNight(color, 0.3);
+  ctx.fillRect(x - 1.1, y + 1.4, 2.2, 3);
+  TN(ctx, m.name, x, y + r + 9.5, serif(8, picked ? '#ffffff' : NIGHT.gold, { align: 'center' }));
 }
 
-// A place's name on a little pill right under its stop, in its region's colour: the name on top,
-// its level range small under it, so every pill fits its column.
+// A place's name right under its stop in pale thread, its level range small in gold under it (no
+// pill: a soft night halo keeps it readable on any patch).
 function drawLabel(ctx, x, y, m, picked) {
   const lv = levelRange(m)?.replace('Lv ', '');
-  const name = m.name;
-  ctx.font = font(5.4, true);
-  const nw = ctx.measureText(name).width;
-  ctx.font = font(4.8, false);
-  const lw = lv ? ctx.measureText(lv).width : 0;
-  const w = Math.max(nw, lw) + 7;
-  const h = lv ? 14 : 8.5;
-  const lx = x - w / 2;
-  const ly = y + 7;
-  const edge = EDGE[m.theme] ?? '#8c76b8';
-  box(ctx, lx, ly, w, h, { fill: picked ? '#ff6b9a' : 'rgba(255,255,255,0.96)', edge: picked ? '#ffffff' : edge, r: 4, width: 1 });
-  text(ctx, name, x, ly + 6.2, { size: 5.4, bold: true, align: 'center', color: picked ? '#ffffff' : INK });
-  if (lv) text(ctx, lv, x, ly + 11.8, { size: 4.8, align: 'center', color: picked ? '#ffe9f2' : COLORS.muted });
+  TN(ctx, m.name, x, y + 13, { size: 5.8, wt: 900, color: picked ? '#ffb3cf' : NIGHT.text, align: 'center' });
+  if (lv) TN(ctx, lv, x, y + 19, { size: 4.9, wt: 800, color: picked ? '#ffb3cf' : NIGHT.gold, align: 'center' });
 }
 
-// A field's stop: a small white dot ringed in its region's colour (the throne room's in red with
+// A field's stop: a small cream bead ringed in its region's colour (the throne room's in red with
 // a red heart). A dungeon gate's stop: a little white arch, so gates read apart from fields.
 function drawField(ctx, x, y, m, hot) {
   const edge = m.id === 'bossroom' ? '#ff6b8a' : EDGE[m.theme] ?? '#8c76b8';
-  const r = hot ? 5 : 4;
-  ctx.fillStyle = '#ffffff';
+  const r = hot ? 4.6 : 3.8;
+  ctx.fillStyle = NIGHT.paper;
   ctx.strokeStyle = edge;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.4;
   if (GATES.has(m.id)) {
     const s = r + 0.6;
     ctx.beginPath();
@@ -770,26 +778,86 @@ function drawField(ctx, x, y, m, hot) {
   }
 }
 
+// Where a tag tied to a spot on the map goes (screen units): beside it, on the side with more room,
+// kept inside the map.
+const TAG_W = 172;
+const TAG_H = 56;
+function tagSpot(fx, fy, p) {
+  const sx = fx + p.x * K;
+  const sy = fy + p.y * K;
+  const right = sx < fx + (MAP_W * K) / 2;
+  const x = right ? sx + 18 : sx - 18 - TAG_W;
+  const y = Math.max(fy + 6, Math.min(fy + MAP_H * K - TAG_H - 6, sy - TAG_H / 2));
+  return { x, y, sx, sy, right };
+}
+
+// A cream luggage tag tied by a gold thread to a spot on the map, swinging in when it first shows.
+function drawTag(ui, at, born, time) {
+  const { ctx } = ui;
+  const age = Math.max(0, time - born);
+  const k = Math.min(1, age / 0.22);
+  const swing = Math.sin(age * 11) * Math.exp(-age * 6) * 0.06;
+  const hx = at.right ? at.x : at.x + TAG_W;
+  const hy = at.y + TAG_H / 2;
+  ctx.strokeStyle = NIGHT.gold2;
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(at.sx, at.sy);
+  ctx.quadraticCurveTo((at.sx + hx) / 2, Math.max(at.sy, hy) + 8, hx, hy);
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(swing);
+  ctx.scale(0.9 + 0.1 * k, 0.9 + 0.1 * k);
+  ctx.translate(-hx, -hy);
+  ctx.globalAlpha *= k;
+  ctx.shadowColor = NIGHT.shade;
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 3;
+  if (at.right) tag(ctx, at.x, at.y, TAG_W, TAG_H);
+  else {
+    // (Pointing the other way: mirrored, so the hole is by the thread.)
+    ctx.translate(at.x + TAG_W / 2, 0);
+    ctx.scale(-1, 1);
+    ctx.translate(-(at.x + TAG_W / 2), 0);
+    tag(ctx, at.x, at.y, TAG_W, TAG_H);
+  }
+  ctx.restore();
+  return k;
+}
+
 export function worldMapWindow(ui, state, world) {
   const win = state.windows.worldmap;
-  if (!windowFrame(ui, win, W, H, 'World Map')) return;
+  if (!windowFrame(ui, win, W, H, 'World Map', { page: 'night' })) return;
   const { ctx } = ui;
   const time = world.now;
   const here = world.map.id;
   const pick = state.travelPick && MAPS[state.travelPick] && onMap(MAPS[state.travelPick]) ? MAPS[state.travelPick] : null;
   const path = pick ? routeBetween(here, pick.id) : null;
   const pathIds = path ? [here, ...path.map((p) => p.to)] : null;
-  // The map, drawn in its 400x240 frame, K times larger; the mouse is brought into that frame.
-  const fx = win.x + 10;
+  // The map, drawn in its 500x260 frame, K times its size; the mouse is brought into that frame.
+  const fx = win.x + 4;
   const fy = win.y + 22;
   const m = { x: (ui.mouse.x - fx) / K, y: (ui.mouse.y - fy) / K };
-  const over = (x, y, r) => Math.abs(m.x - x) <= r && Math.abs(m.y - y) <= r;
+  // The tag showing now (a picked place, or a tapped face), so a click on it never picks what's
+  // under it.
+  const people0 = state.mapFriend ? peopleSpots(world, here, time) : [];
+  if (state.mapFriend && !people0.length) state.mapFriend = null;
+  const friendSpot = state.mapFriend ? people0.find((q) => q.kind === state.mapFriend.kind && q.id === state.mapFriend.id) : null;
+  const tagAt = friendSpot ? tagSpot(fx, fy, friendSpot) : pick ? tagSpot(fx, fy, spot(pick)) : null;
+  const key = friendSpot ? `f:${friendSpot.id}` : pick ? `p:${pick.id}` : null;
+  if (key !== win.tagKey) {
+    win.tagKey = key;
+    win.tagAt = time;
+  }
+  const onTag = tagAt && ui.mouse.x >= tagAt.x && ui.mouse.x < tagAt.x + TAG_W && ui.mouse.y >= tagAt.y && ui.mouse.y < tagAt.y + TAG_H;
+  const over = (x, y, r) => !onTag && Math.abs(m.x - x) <= r && Math.abs(m.y - y) <= r;
   ctx.save();
   ctx.translate(fx, fy);
   ctx.scale(K, K);
   drawSea(ctx, 0, 0, time);
   ctx.save();
-  roundRect(ctx, 0, 0, MAP_W, MAP_H, 10);
+  roundRect(ctx, 0, 0, MAP_W, MAP_H, 12);
   ctx.clip();
   drawIsland(ctx, 0, 0, time);
   drawIsle(ctx, 0, 0, time);
@@ -800,16 +868,17 @@ export function worldMapWindow(ui, state, world) {
   drawSky(ctx, 0, 0, time);
   drawClouds(ctx, 0, 0, time);
   ctx.restore();
-  // (The island's name in the south-west corner of the sea, clear of Dawnlight Isle up north.)
-  box(ctx, 8, MAP_H - 23, 74, 15, { fill: '#ffffff', edge: '#f4bcd8', r: 7.5, width: 1.5 });
-  text(ctx, 'Windbag Island', 45, MAP_H - 12.5, { size: 8.5, bold: true, align: 'center', color: INK });
+  // (The island's name in the south-east corner of the sea, with a little compass star.)
+  twinkle(ctx, MAP_W - 18, MAP_H - 18, 6, NIGHT.gold);
+  twinkle(ctx, MAP_W - 18, MAP_H - 18, 2.4, NIGHT.seam);
+  TN(ctx, 'Windbag Island', MAP_W - 28, MAP_H - 14.5, serif(10, NIGHT.gold, { align: 'right' }));
 
   // The stops (fields first, then towns over them), then every name on top.
   let hovered = null;
   let tapped = null;
   // The people on the map, so a tap on a face goes to them, not the place under it.
-  const people = peopleSpots(world, here, time);
-  const personHot = people.find((q) => Math.abs(m.x - q.x) <= 7 && Math.abs(m.y - q.y) <= 7) ?? null;
+  const people = people0.length ? people0 : peopleSpots(world, here, time);
+  const personHot = onTag ? null : people.find((q) => Math.abs(m.x - q.x) <= 7 && Math.abs(m.y - q.y) <= 7) ?? null;
   if (personHot && ui.mouse.clicked && !ui.used) {
     state.mapFriend = { kind: personHot.kind, id: personHot.id };
     state.travelPick = null;
@@ -832,7 +901,7 @@ export function worldMapWindow(ui, state, world) {
     ui.used = true;
   }
 
-  // You are here: a pin bouncing over your stop.
+  // You are here: a pink pin bouncing over your stop.
   const cur = getMap(here);
   const curOn = onMap(cur) ? cur : cur.trial ? MAPS[cur.portals[0]?.to] : null;
   if (curOn) {
@@ -841,15 +910,15 @@ export function worldMapWindow(ui, state, world) {
     const px = p.x;
     const py = p.y - (curOn.isTown ? 14 : 7) - bob;
     ctx.fillStyle = '#ff6b9a';
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = NIGHT.paper;
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(px, py - 6, 5, Math.PI * 0.85, Math.PI * 2.15);
     ctx.lineTo(px, py + 1);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = NIGHT.paper;
     circle(ctx, px, py - 6, 2);
   }
   // Pings from your party elsewhere: rings going out from that place.
@@ -881,51 +950,80 @@ export function worldMapWindow(ui, state, world) {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(pulse, pulse);
-    box(ctx, -8, -5.5, 16, 11, { fill: '#fff6d8', edge: '#e0b84a', r: 5.5, width: 1 });
+    nrr(ctx, -8, -5.5, 16, 11, 5.5);
+    ctx.fillStyle = NIGHT.paper;
+    ctx.fill();
+    ctx.strokeStyle = NIGHT.brassD;
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
     ctx.fillStyle = '#c99a1f';
     circle(ctx, -4, -0.6, 1.5);
     ctx.beginPath();
     ctx.arc(-4, 3.2, 2.4, Math.PI, Math.PI * 2);
     ctx.fill();
-    text(ctx, `${crowd.length}`, 2.5, 2.6, { size: 6.5, bold: true, align: 'center', color: '#8a6a1a' });
+    T(ctx, `${crowd.length}`, 2.5, 2.6, { size: 6.5, wt: 900, align: 'center', color: '#8a6a1a' });
     ctx.restore();
-    crowdHot = Math.abs(m.x - cx) <= 8 && Math.abs(m.y - cy) <= 6;
+    crowdHot = !onTag && Math.abs(m.x - cx) <= 8 && Math.abs(m.y - cy) <= 6;
   }
   ctx.restore();
   if (personHot) {
     const r = personHot.ref;
     tooltip(ui, [{ text: r.name, bold: true, color: personHot.party ? '#e0659f' : '#3fae86' }, { text: `Lv${r.char?.level ?? r.level ?? 1} ${JOBS[r.char?.job ?? r.job]?.name ?? ''}`, size: 8, color: COLORS.muted }, { text: `In ${getMap(r.map)?.name ?? '...'}${personHot.party ? ' · your party' : personHot.kind === 'bot' ? ' · friend' : ' · online'}`, size: 8 }, { text: 'Click to warp or party up', size: 7, color: COLORS.muted }]);
   } else if (crowdHot) tooltip(ui, [{ text: `${crowd.length} player${crowd.length === 1 ? '' : 's'} here with you`, bold: true }, { text: crowd.slice(0, 6).map((b) => b.name).join(', ') + (crowd.length > 6 ? '...' : ''), size: 7.5, color: COLORS.muted }]);
+  else if (hovered && hovered.id !== pick?.id) tooltip(ui, [{ text: hovered.name, bold: true }, { text: levelRange(hovered) ?? (hovered.isTown ? 'Town' : ''), size: 8, color: COLORS.muted }]);
   if (tapped) state.travelPick = tapped.id === state.travelPick ? null : tapped.id;
 
-  // The bar under the map: the picked place (its level, monsters, how far), the way there, and a
-  // flight if it's a town.
-  const by = win.y + 22 + MAP_H * K + 4;
-  if (state.mapFriend && personBar(ui, state, world, win, by)) return;
-  if (!pick) {
-    text(ctx, 'Tap any place to see what lives there and how to get there.', win.x + 12, by + 13, { size: 8, color: COLORS.muted });
-    if (world.route) {
-      text(ctx, `Guiding you to ${MAPS[world.route.to].name}.`, win.x + 12, by + 24, { size: 7, bold: true, color: '#ff6b9a' });
-      if (button(ui, win.x + W - 92, by + 4, 80, 16, 'Stop guide', { size: 8 })) setRoute(world, null);
-    }
-    return;
+  // On the flap: what to do, or where the guide is taking you.
+  const fl = ui.flap;
+  if (fl) {
+    if (world.route && MAPS[world.route.to]) {
+      const tw = T(ctx, `Guiding you to ${MAPS[world.route.to].name}`, fl.x + 4, fl.y + 10.5, { size: 6.5, color: '#ffb3cf', max: fl.w - 50 });
+      if (button(ui, fl.x + Math.min(tw, fl.w - 50) + 10, fl.y + 0.5, 38, 14, 'Stop', { size: 6.5 })) setRoute(world, null);
+    } else T(ctx, 'Tap a place to see what lives there', fl.x + 4, fl.y + 10.5, { size: 6.3, color: NIGHT.mute, max: fl.w - 6 });
   }
+
+  // The tag: a friend's, or the picked place's (its level, monsters, how far, the way there, and a
+  // flight if you're in a town).
+  if (friendSpot && state.mapFriend && personTag(ui, state, world, win, tagAt)) return;
+  // (A friend who has gone from the map since the tap: their tag goes too.)
+  if (people0.length && state.mapFriend && !friendSpot) state.mapFriend = null;
+  if (!pick || !tagAt || friendSpot) return;
+  const k = drawTag(ui, tagAt, win.tagAt, time);
+  if (k < 1) return;
   const mobs = [...new Set((pick.spawns ?? []).filter((s) => !s.after && !MOBS[s.mob].boss).map((s) => MOBS[s.mob].name))];
   const lv = levelRange(pick);
   const isle = ISLE.includes(pick.id);
-  const far = pick.id === here ? 'You are here' : isle ? 'Dawnlight Isle, off the coast, where you washed up' : path ? `${path.length} map${path.length === 1 ? '' : 's'} away${BY_SEA.has(pick.id) ? ', by boat' : ''}` : 'No road from here yet';
-  text(ctx, `${pick.name}${lv ? `  ·  ${lv}` : ''}${pick.isTown ? (JOBS[pick.job] ? `  ·  ${JOBS[pick.job].name} town` : '  ·  town') : ''}`, win.x + 12, by + 10, { size: 8.5, bold: true });
-  text(ctx, mobs.length ? `${mobs.join(', ')}  ·  ${far}` : far, win.x + 12, by + 21, { size: 7, color: COLORS.muted });
-  let bx = win.x + W - 12;
+  const far = pick.id === here ? 'You are here' : isle ? 'Off the coast, where you washed up' : path ? `${path.length} map${path.length === 1 ? '' : 's'} away${BY_SEA.has(pick.id) ? ', by boat' : ''}` : 'No road from here yet';
+  const x = tagAt.x + (tagAt.right ? 14 : 7);
+  const w = TAG_W - 21;
+  const y = tagAt.y;
+  const kind = pick.isTown ? (JOBS[pick.job] ? `${JOBS[pick.job].name} town` : 'Town') : lv ?? '';
+  const nw = T(ctx, pick.name, x, y + 12, serif(9, NIGHT.ink, { max: w - TW(ctx, kind, { size: 6 }) - 6 }));
+  T(ctx, kind, x + Math.min(nw, w - TW(ctx, kind, { size: 6 }) - 6) + 5, y + 12, { size: 6, color: '#c43c78' });
+  // (As many monsters as fit, then how many more.)
+  let mobLine = pick.isTown ? 'No monsters: a safe place' : 'Quiet here';
+  if (mobs.length) {
+    const o = { size: 6, wt: 700 };
+    let n = mobs.length;
+    const line = (k) => mobs.slice(0, k).join(', ') + (k < mobs.length ? `  +${mobs.length - k} more` : '');
+    while (n > 1 && TW(ctx, line(n), o) > w) n--;
+    mobLine = line(n);
+  }
+  T(ctx, mobLine, x, y + 22, { size: 6, wt: 700, color: NIGHT.inkMute, max: w });
+  T(ctx, far, x, y + 31, { size: 6.2, color: NIGHT.ink, max: w });
+  let bx = x + w;
+  const by = y + TAG_H - 20;
   // (Fly goes to any place on the map, but only takes off from a town.)
   if (pick.id !== here && BY_SEA.has(pick.id)) {
     // (No flying over the sea: the ferry from Pastel Harbor goes to the lagoon.)
-    text(ctx, isle ? 'No boat back there' : 'By ferry from Pastel Harbor', bx - 4, by + 15, { size: 7, bold: true, align: 'right', color: '#3fae86' });
-    bx -= ctx.measureText(isle ? 'No boat back there' : 'By ferry from Pastel Harbor').width + 12;
+    const note = isle ? 'No boat back there' : 'By ferry from Pastel Harbor';
+    T(ctx, note, bx, by + 11, { size: 6.3, color: '#2f8f6a', align: 'right' });
+    bx -= TW(ctx, note, { size: 6.3 }) + 6;
   } else if (pick.id !== here) {
     const can = world.map.isTown;
-    bx -= 76;
-    if (button(ui, bx, by + 4, 74, 16, world.map.isTown ? 'Fly' : 'Fly (from town)', { primary: true, enabled: can, size: 7.5 })) {
+    const fw = can ? 34 : 64;
+    bx -= fw;
+    if (button(ui, bx, by, fw, 16, can ? 'Fly' : 'Fly (from town)', { primary: true, enabled: can, size: 7 })) {
       const reason = travelTo(world, pick.id);
       if (reason) world.log(reason, '#ffb3c6');
       else {
@@ -933,11 +1031,12 @@ export function worldMapWindow(ui, state, world) {
         win.open = false;
       }
     }
+    bx -= 4;
   }
   if (pick.id !== here && path) {
-    bx -= 82;
     const guiding = world.route?.to === pick.id;
-    if (button(ui, bx, by + 4, 80, 16, guiding ? 'Stop guide' : 'Show the way', { primary: !guiding, theme: 'pink', size: 7.5 })) {
+    bx -= 66;
+    if (button(ui, bx, by, 66, 16, guiding ? 'Stop guide' : 'Show the way', { primary: !guiding, theme: 'pink', size: 7 })) {
       setRoute(world, guiding ? null : pick.id);
       if (!guiding) win.open = false;
     }
@@ -984,7 +1083,7 @@ function crowdHere(world) {
 // for your party, sky blue for friends).
 function face(ctx, x, y, look, ringColor, time, seed, hot) {
   const r = hot ? 6.6 : 6;
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = NIGHT.paper;
   circle(ctx, x, y, r + 1.2);
   ctx.fillStyle = ringColor;
   circle(ctx, x, y, r);
@@ -1019,9 +1118,9 @@ function drawPeople(ctx, people, hot, time) {
   for (const q of people) face(ctx, q.x, q.y, q.look, q.party ? '#ff6b9a' : '#3fae86', time, q.seed, q === hot);
 }
 
-// The bar under the map for the person you tapped: where they are, and Warp, Join or Invite.
-// Returns false (so the place bar shows) once they're gone.
-function personBar(ui, state, world, win, by) {
+// The tag for the person you tapped: where they are, and Warp, Join or Invite. Returns false (so the
+// place's tag shows) once they're gone.
+function personTag(ui, state, world, win, at) {
   const f = state.mapFriend;
   const g = f.kind === 'ghost' ? online.ghosts.get(f.id) : world.bots?.list.find((b) => b.id === f.id && !b.gone);
   if (!g || (f.kind === 'bot' && !g.party)) {
@@ -1029,19 +1128,24 @@ function personBar(ui, state, world, win, by) {
     return false;
   }
   const { ctx } = ui;
+  if (drawTag(ui, at, win.tagAt, world.now) < 1) return true;
   const party = f.kind === 'ghost' ? inParty(g.id) : g.party;
   const job = JOBS[g.char?.job ?? g.job];
   const where = g.away ? 'in town' : g.map === world.map.id ? 'here with you' : `in ${getMap(g.map)?.name ?? '...'}`;
-  text(ctx, `${g.name}  ·  Lv${g.char?.level ?? g.level ?? 1} ${job?.name ?? ''}`, win.x + 12, by + 10, { size: 8.5, bold: true, color: party ? '#e0659f' : '#3fae86' });
-  text(ctx, `${party ? 'Your party' : f.kind === 'ghost' ? 'Online with you' : 'Friend'}  ·  ${where}`, win.x + 12, by + 21, { size: 7, color: COLORS.muted });
-  let bx = win.x + W - 12;
+  const x = at.x + (at.right ? 14 : 7);
+  const w = TAG_W - 21;
+  T(ctx, g.name, x, at.y + 12, serif(9, party ? '#c43c78' : '#2f8f6a', { max: w - 60 }));
+  T(ctx, `Lv${g.char?.level ?? g.level ?? 1} ${job?.name ?? ''}`, x + w, at.y + 12, { size: 6, color: NIGHT.inkMute, align: 'right', max: 56 });
+  T(ctx, `${party ? 'Your party' : f.kind === 'ghost' ? 'Online with you' : 'Friend'}  ·  ${where}`, x, at.y + 23, { size: 6.2, color: NIGHT.ink, max: w });
+  let bx = x + w;
+  const by = at.y + TAG_H - 20;
   const btn = (label, why, run, opts = {}) => {
-    bx -= 58;
-    if (button(ui, bx, by + 4, 56, 16, label, { size: 7.5, enabled: !why, ...opts })) {
+    bx -= 50;
+    if (button(ui, bx, by, 48, 16, label, { size: 7, enabled: !why, ...opts })) {
       const no = run();
       if (no) world.log(no, '#ffb3c6');
     }
-    if (why && ui.mouse.x >= bx && ui.mouse.x < bx + 56 && ui.mouse.y >= by + 4 && ui.mouse.y < by + 20) tooltip(ui, [{ text: why, size: 8 }]);
+    if (why && hover(ui, bx, by, 48, 16)) tooltip(ui, [{ text: why, size: 8 }]);
   };
   if (!party) {
     if (f.kind === 'ghost') {
@@ -1060,5 +1164,5 @@ function personBar(ui, state, world, win, by) {
       return no;
     }, { theme: 'sky', primary: true });
   }
-  return true;
+  return true
 }

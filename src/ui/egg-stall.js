@@ -7,10 +7,11 @@ import { rollMochi } from '../data/mochi-genes.js';
 import { drawMochiEgg } from '../render/wagashi.js';
 import { stallEggs, stallSold, buyStallEgg, EGG_PRICE, EGG_SLOTS } from '../world/garden-life.js';
 import { COLORS, windowFrame, text, button, hover, tooltip, roundRect, photoCorners, icon } from './kit.js';
+import { awning } from './ownerpage.js';
 import { heading } from './mochi-kit.js';
 
 const W = 300;
-const H = 196;
+const H = 201;
 const genes = new Map();
 const genesOf = (seed) => {
   if (!genes.has(seed)) genes.set(seed, rollMochi(seed));
@@ -27,10 +28,12 @@ export function eggStallWindow(ui, state, world) {
     return;
   }
   if (!windowFrame(ui, win, W, H, 'Egg Stall', { icon: 'gift' })) return;
+  // (Dressed as its market stall: a striped awning under the title, ui/ownerpage.js.)
+  awning(ui.ctx, win.x + 4, win.y + 17, W - 8, ['#ffb3cf', '#fff7e2'], world.now);
   const { ctx } = ui;
   const char = world.char;
   const x = win.x + 10;
-  const y = win.y + 28;
+  const y = win.y + 33;
   heading(ctx, "Today's eggs", x, y, W - 20);
   text(ctx, 'Read them before you buy: the rarer the egg, the deeper its tint, and rare ones glint.', x, y + 16, { size: 6, color: COLORS.muted });
   const seeds = stallEggs(char);

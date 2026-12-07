@@ -7,7 +7,7 @@
 import { settleStall } from '../world/stall.js';
 import { wakeAtInn } from '../world/inn.js';
 import { settleHome } from '../world/home.js';
-import { setNextUid, makeEquip } from './items.js';
+import { setNextUid, makeEquip, tidyGear } from './items.js';
 import { createInventory } from './inventory.js';
 import { ITEMS, RENAMED_ITEMS, plainWeaponId } from '../data/items.js';
 import { STARTING_CASH } from '../data/cash.js';
@@ -79,6 +79,8 @@ export function loadWorld(file) {
   for (const tab of Object.keys(createInventory())) w.storage[tab] ??= [];
   // (Nothing removed from the game stays in the chest or the wardrobe.)
   for (const tab of Object.keys(w.storage)) w.storage[tab] = w.storage[tab].filter((e) => e && ITEMS[e.id]);
+  // (Gear in the chest from before the rules remake is brought up to date like a hero's own.)
+  for (const tab of Object.keys(w.storage)) w.storage[tab].forEach(tidyGear);
   w.wardrobe = w.wardrobe.filter((id) => ITEMS[id]);
   w.playSeconds ??= 0;
   worlds.set(file, w);
@@ -235,13 +237,13 @@ export function repairSave(char) {
   // (Only what's there but broken, and the core containers if they're missing: an old save without
   // a newer field is left for the steps below that bring old saves up to date. Worn and outfit slots
   // can be empty, so they're checked item by item instead.)
-  const CORE = new Set(['appearance', 'base', 'skills', 'equipment', 'outfit', 'inventory', 'quests', 'buffs', 'hotkeys']);
+  const CORE = new Set(['appearance', 'skills', 'equipment', 'outfit', 'inventory', 'quests', 'buffs', 'hotkeys']);
   const fix = (o, tpl, inside) => {
     for (const [k, v] of Object.entries(tpl)) {
       const want = kind(v);
       const have = kind(o[k]);
       if (want === 'null' || want === 'undefined' || have === want) {
-        if (have === 'object' && want === 'object' && (k === 'base' || k === 'inventory')) fix(o[k], v, true);
+        if (have === 'object' && want === 'object' && k === 'inventory') fix(o[k], v, true);
         continue;
       }
       if (have === 'undefined' && !(inside || CORE.has(k))) continue;
@@ -257,13 +259,16 @@ export function repairSave(char) {
     if (!Array.isArray(list)) continue;
     char.inventory[tab] = list.filter(isItem).map((it) => (it.qty === undefined || (Number.isFinite(it.qty) && it.qty >= 1) ? it : { ...it, qty: 1 }));
   }
-  // (A piece of gear whose stats went missing, worn or in the bag, gets its own base stats back:
-  // without them working out your stats crashed, the 2026-11-21 save fuzz.)
-  const restats = (it) => {
-    if (isItem(it) && ITEMS[it.id]?.stats && kind(it.stats) !== 'object') it.stats = { ...ITEMS[it.id].stats };
-  };
-  for (const it of Object.values(char.equipment)) restats(it);
-  for (const list of Object.values(char.inventory)) if (Array.isArray(list)) list.forEach(restats);
+  // (The rules remake, 2026-12-07: the four stats and their points are gone, said once in the log.)
+  if (char.base || char.ap !== undefined) char.rulesNews = true;
+  delete char.base;
+  delete char.ap;
+  delete char.refunded;
+  // (Every piece of gear, worn or in the bag: one from before the rules remake is brought up to date,
+  // and one whose numbers went missing or wrong gets them back. Without them working out your stats
+  // crashed, the 2026-11-21 save fuzz.)
+  for (const it of Object.values(char.equipment)) if (isItem(it)) tidyGear(it);
+  for (const list of Object.values(char.inventory)) if (Array.isArray(list)) list.forEach(tidyGear);
   // (A hotkey that isn't a skill or an item is cleared: one bad key lost the whole hero.)
   for (const [k, v] of Object.entries(char.hotkeys)) if (!v || typeof v !== 'object' || Array.isArray(v) || (typeof v.skill !== 'string' && typeof v.item !== 'string')) delete char.hotkeys[k];
   // (A tutorial whose step isn't a lesson's number starts its lessons again from the first.)
@@ -358,7 +363,6 @@ export function updateRetiredJobs(char) {
   char.oldMageTrialCleared = true;
   for (const [id, lv] of Object.entries(char.skills ?? {})) {
     if (SKILLS[id]) continue;
-    char.sp += lv;
     delete char.skills[id];
   }
   settleSkills(char);

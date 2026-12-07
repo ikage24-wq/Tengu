@@ -10,10 +10,10 @@ export const CURSE_SECS = 30 * 60;
 export const CURSES = [
   { id: 'ignorance', name: 'Hex of Ignorance', values: { expPct: 0.1 }, about: '+10% EXP', line: "I curse you to forget everything you know! ...You'll have to learn it all again. Faster, probably." },
   { id: 'slowness', name: 'Curse of Crippling Slowness', values: { speed: 12, jump: 6 }, about: 'Faster and bouncier', line: 'I curse your legs to be SLOW! ...Hm. They look rather springy, actually. Never mind.' },
-  { id: 'frailty', name: 'Malediction of Frailty', values: { maxHpPct: 0.1, wdef: 10 }, about: '+10% max HP, +10 defence', line: 'I curse you with FRAILTY! May you crumble like a biscuit! A big, sturdy biscuit.' },
-  { id: 'clumsiness', name: 'Doom of Clumsiness', values: { critRate: 0.05, acc: 8 }, about: '+5% critical rate, +8 accuracy', line: 'I curse your hands to FUMBLE! May every swing go astray! ...Directly into a weak spot.' },
-  { id: 'lethargy', name: 'Blight of Lethargy', values: { regenPct: 0.5, maxMpPct: 0.1 }, about: 'Faster HP and MP regen, +10% max MP', line: 'I curse you to be SLEEPY! So sleepy! May you feel wonderfully rested! ...Wait.' },
-  { id: 'weakness', name: 'Hex of Wobbling Weakness', values: { watk: 8, matk: 8 }, about: '+8 attack and magic', line: 'I curse your arms to go all WOBBLY! Like noodles! Strong noodles. Very strong noodles.' },
+  { id: 'frailty', name: 'Malediction of Frailty', values: { maxHpPct: 0.1, wdef: 10 }, about: '+10% Life, +10 Guard', line: 'I curse you with FRAILTY! May you crumble like a biscuit! A big, sturdy biscuit.' },
+  { id: 'clumsiness', name: 'Doom of Clumsiness', values: { critRate: 0.05, pierce: 0.04 }, about: '+5% crit chance, +4% Pierce', line: 'I curse your hands to FUMBLE! May every swing go astray! ...Directly into a weak spot.' },
+  { id: 'lethargy', name: 'Blight of Lethargy', values: { regenPct: 0.5, maxMpPct: 0.1 }, about: 'Life and Mana come back faster, +10% Mana', line: 'I curse you to be SLEEPY! So sleepy! May you feel wonderfully rested! ...Wait.' },
+  { id: 'weakness', name: 'Hex of Wobbling Weakness', values: { watk: 8 }, about: '+8 Attack', line: 'I curse your arms to go all WOBBLY! Like noodles! Strong noodles. Very strong noodles.' },
 ];
 
 // The day's curse (the same one all day).

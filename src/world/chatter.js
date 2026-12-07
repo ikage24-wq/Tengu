@@ -298,7 +298,7 @@ export function answer(said, ctx) {
   if (has(w, ['fish', 'fishing', 'rod', 'bobber'])) return 'buy a rod from Pip or Marlo, stand at ripples on the water, press up, then attack the second it bites!';
   if (has(w, ['mount', 'mounts', 'ride', 'riding', 'bunny', 'bun'])) return level < 15 ? 'mounts! Clover in Sprout gives u a Puff Bun at lvl 15, then press H to ride' : 'Clover in Sprout has the Puff Bun quest, then theres more to find. H to ride, attacking hops u off';
   if (has(w, ['cook', 'stove', 'recipe', 'food'])) return 'every town has a stove, press up at it. a pot makes 2 dishes';
-  if (has(w, ['polish', 'enhance', 'upgrade'])) return 'Tora in Ember Crag polishes gear up to +10, gets harder each step tho';
+  if (has(w, ['polish', 'enhance', 'upgrade'])) return 'Tora in Ember Crag enhances gear up to +15, gets harder each step tho. a miss only costs the gold';
   if (has(w, ['set', 'sets'])) return 'queens drop set pieces for ur job, and clearing the Hollow gives Rootwood. full set = aura!';
   if (has(w, ['collection', 'book', 'cards'])) return 'press B for the Collection, a card for every monster you beat';
   if (has(w, ['dungeon', 'dungeons', 'warden'])) {
@@ -307,7 +307,7 @@ export function answer(said, ctx) {
   }
   if (has(w, ['job', 'advance', 'class'])) return level < FIRST_JOB_LEVEL ? `first job at lvl ${FIRST_JOB_LEVEL}, visit the instructor in their town!` : 'second job is at lvl 30, ur instructor gives a trial';
   if (has(w, ['money', 'gold', 'meso', 'rich'])) return 'sell fish and drops, and grind a map at ur level. dishes sell well too';
-  if (has(w, ['ap', 'stat', 'stats', 'str', 'dex', 'int', 'luk'])) return 'put AP in ur job\'s main stat, or just press Auto in stats (C)';
+  if (has(w, ['ap', 'stat', 'stats', 'build', 'gear'])) return 'no stat points anymore, ur gear is ur build! good rolls + woken lines. check stats (C)';
   if (has(w, ['pet', 'mochi'])) return 'Mochis are in the Mochi window (P), they pick up loot for u {emote}';
   if (has(w, ['friend', 'online', 'room'])) return 'press N to host a room and share the code, its so fun';
   if (has(w, ['party', 'pt', 'group'])) return 'right-click (or tap) a player and invite them!';

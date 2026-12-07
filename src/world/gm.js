@@ -69,7 +69,6 @@ export function setJob(char, jobId) {
   for (const [id, lv] of Object.entries(char.skills)) {
     const s = SKILLS[id];
     if (s && chain.has(s.job)) continue;
-    if (s && s.job !== 'gamemaster') char.sp += lv;
     delete char.skills[id];
   }
   settleSkills(char);
@@ -167,11 +166,10 @@ export function gmCommand(world, cmd, args) {
       char.gold = Math.max(0, char.gold + n(0, 100000));
       return `Gold: ${char.gold.toLocaleString()}.`;
     case 'sp':
-      char.sp += n(0, 10);
+      // (Skill points are worked out from the level, core/character.js: a gift on top, for testing.)
+      char.spGift = (char.spGift ?? 0) + n(0, 10);
+      settleSkills(char);
       return `SP: ${char.sp}.`;
-    case 'ap':
-      char.ap += n(0, 50);
-      return `AP: ${char.ap}.`;
     case 'tp':
       return teleport(world, args[0]) ? `Teleported to ${MAPS[args[0]].name}.` : `Maps: ${Object.keys(MAPS).join(', ')}`;
     case 'spawn':

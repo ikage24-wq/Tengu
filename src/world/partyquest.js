@@ -16,7 +16,7 @@ import { MOBS } from '../data/mobs.js';
 import { ITEMS } from '../data/items.js';
 import { NODES, KINDS } from '../data/gathering.js';
 import { lifeLevel, needFor, skillOfKind, LIFE_NAMES } from '../core/life.js';
-import { gainExp, autoAssignAp } from '../core/character.js';
+import { gainExp } from '../core/character.js';
 import { computeStats } from '../core/stats.js';
 import { addItem, countItem, removeItem } from '../core/inventory.js';
 import { partyMembers } from './party.js';
@@ -194,7 +194,6 @@ function complete(world) {
     gainExp(bot.char, r.exp);
     bot.pqDone = (bot.pqDone ?? 0) + 1;
     if (bot.char.level > before) {
-      autoAssignAp(bot.char);
       bot.level = bot.char.level;
       bot.stats = computeStats(bot.char);
     }

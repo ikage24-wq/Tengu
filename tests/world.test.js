@@ -152,7 +152,7 @@ test('skills spend MP and buffs raise stats', () => {
   assert.ok(w.char.mp < 100);
 });
 
-test('dying costs EXP and respawns you in town', () => {
+test('fainting costs no EXP and respawns you in town', () => {
   const w = newWorld();
   loadMap(w, 'meadow2', 'west');
   gainExp(w.char, 500);
@@ -161,7 +161,7 @@ test('dying costs EXP and respawns you in town', () => {
   const m = spawnMob(w.map, { mob: 'lambkin', x: w.body.x, y: w.body.y });
   m.def = { ...m.def, acc: 9999 };
   w.mobs.push(m);
-  // Monster hits cap at 98%, and a miss grants 0.5s of invulnerability, so pin the roll to a hit.
+  // (A monster's hit always lands since the rules remake of 2026-12-07; the roll stays pinned.)
   const random = Math.random;
   Math.random = () => 0;
   try {
@@ -172,7 +172,7 @@ test('dying costs EXP and respawns you in town', () => {
   assert.equal(w.dead, true);
   respawn(w);
   assert.equal(w.map.id, 'harbor');
-  assert.ok(w.char.exp < 50);
+  assert.equal(w.char.exp, 50, 'fainting costs nothing but the walk back');
   assert.ok(w.char.hp > 0);
 });
 
@@ -300,7 +300,7 @@ test('the Game Master stays locked without the passphrase, and its tools work on
   assert.ok(w.mobs.every((m) => m.hp === 0));
 });
 
-test("a GM job swap forgets skills from outside the new job's line and gives their SP back", async () => {
+test("a GM job swap forgets skills from outside the new job's line and unlocks the new job's", async () => {
   const { setJob } = await import('../src/world/gm.js');
   const { SKILLS } = await import('../src/data/skills.js');
   const w = newWorld();
@@ -312,12 +312,16 @@ test("a GM job swap forgets skills from outside the new job's line and gives the
   c.skills[beginner] = 1;
   c.skills[warriorSkill] = 2;
   c.hotkeys = { KeyQ: { skill: beginner }, KeyW: { skill: warriorSkill }, KeyE: { item: 'potion_red' } };
-  const sp = c.sp;
   setJob(c, 'tidemage');
   assert.equal(c.skills[beginner], 1, "the Novice's skills stay");
   assert.equal(c.skills[warriorSkill], undefined, "the Warrior's are gone");
-  assert.equal(c.sp, sp + 2);
-  assert.deepEqual(c.hotkeys, { KeyQ: { skill: beginner }, KeyE: { item: 'potion_red' } });
+  // (The rules remake, 2026-12-07: skill points are worked out from the level, and every skill of
+  // the new job is unlocked at once, on a free key.)
+  for (const s of Object.values(SKILLS).filter((k) => k.job === 'tidemage' && !k.special && !k.grows)) assert.ok(c.skills[s.id] >= 1, `${s.id} is unlocked`);
+  assert.ok(Number.isInteger(c.sp) && c.sp >= 0);
+  assert.deepEqual(c.hotkeys.KeyQ, { skill: beginner });
+  assert.deepEqual(c.hotkeys.KeyE, { item: 'potion_red' });
+  assert.ok(!Object.values(c.hotkeys).some((b) => b?.skill === warriorSkill), "the Warrior's skill left its key");
   setJob(c, 'gamemaster');
   const spAsGm = c.sp;
   setJob(c, 'moonmoth');
@@ -340,35 +344,41 @@ test('the first jobs, and nobody branches at 30 while the paths are retired', as
   assert.deepEqual(nextJobs('moonmoth', 30, { thief_trial: { state: 'done' } }).map((j) => j.id), [], "and the Thief's");
 });
 
-test("an old Warrior's save gives back the SP of his wiped skills, frees their keys, and keeps Elowen's trial", async () => {
+test("an old Warrior's save drops his wiped skills, frees their keys, unlocks today's, and keeps Elowen's trial", async () => {
   const { updateRetiredJobs } = await import('../src/core/save.js');
   const c = { job: 'warrior', sp: 0, skills: { bladerush: 20, shouldercharge: 10, crossslash: 5, titanbreak: 10 }, hotkeys: { KeyA: { skill: 'shouldercharge' } }, quests: { mage_trial: { state: 'done', kills: {} } } };
   updateRetiredJobs(c);
   assert.equal(c.job, 'warrior', 'still a Warrior (the Thunderguard)');
-  assert.equal(c.sp, 45, 'every wiped skill gives its points back');
-  assert.equal(c.hotkeys.KeyA, null, 'and frees its key');
+  // (The rules remake, 2026-12-07: no points to give back, they are worked out from the level;
+  // every skill of the job is unlocked instead.)
+  for (const id of ['bladerush', 'shouldercharge', 'crossslash', 'titanbreak']) assert.equal(c.skills[id], undefined, `${id} is gone`);
+  assert.ok(Object.keys(c.skills).length > 0 && Object.values(c.skills).every((lv) => lv >= 1), "today's Warrior skills are unlocked");
+  assert.ok(Number.isInteger(c.sp) && c.sp >= 0);
+  assert.notEqual(c.hotkeys.KeyA?.skill, 'shouldercharge', 'and its key is freed');
   c.quests.mage_trial = { state: 'active', kills: { crystalslime: 4 } };
   updateRetiredJobs(c);
   assert.equal(c.quests.mage_trial?.kills.crystalslime, 4, "Elowen's trial survives a reload");
 });
 
-test('old saves move to the renamed jobs and get SP back for removed skills', async () => {
+test('old saves move to the renamed jobs and lose their removed skills', async () => {
   const { updateRetiredJobs } = await import('../src/core/save.js');
   const c = { job: 'infernosage', sp: 0, skills: { petalbolt: 10, overload: 5, shadowcross: 3, fireball: 20 }, hotkeys: { KeyQ: { skill: 'overload' }, KeyW: { skill: 'petalbolt' } } };
   updateRetiredJobs(c);
   assert.equal(c.job, 'novice', 'the Mage and her old paths were removed: back to the Novice');
-  assert.equal(c.sp, 38, 'every one of the old skills gives its points back');
-  assert.deepEqual(c.skills, {});
-  assert.equal(c.hotkeys.KeyQ, null);
-  assert.equal(c.hotkeys.KeyW, null);
+  const SKILLS = (await import('../src/data/skills.js')).SKILLS;
+  const novice = (r) => Object.keys(r.skills).every((id) => SKILLS[id]?.job === 'novice');
+  assert.ok(novice(c), 'every one of the old skills is gone');
+  assert.ok(Number.isInteger(c.sp) && c.sp >= 0);
+  assert.notEqual(c.hotkeys.KeyQ?.skill, 'overload');
+  assert.notEqual(c.hotkeys.KeyW?.skill, 'petalbolt');
   // The whole Mage line was wiped (2026-11-08): its characters play as Novices (keeping their level)
   // until the new mage jobs are there, their skills' points come back, and the trial starts fresh.
   for (const was of ['mage', 'sorcerer', 'cleric', 'spiritmage', 'onmyoji', 'shrinemaiden']) {
     const r = { job: was, sp: 0, skills: { spiritbolt: 4, frostnova: 2 }, hotkeys: { KeyQ: { skill: 'spiritbolt' } }, quests: { mage_trial: { state: 'done' }, spiritmage_trial: { state: 'done' } } };
     updateRetiredJobs(r);
     assert.equal(r.job, 'novice', was);
-    assert.equal(r.sp, 6, `${was}: the skills' points come back`);
-    assert.equal(r.hotkeys.KeyQ, null);
+    assert.ok(novice(r), `${was}: the old skills are gone`);
+    assert.notEqual(r.hotkeys.KeyQ?.skill, 'spiritbolt');
     assert.ok(!r.quests.mage_trial && !r.quests.spiritmage_trial, `${was}: the old trial is gone`);
   }
   // The whole Archer and Thief lines were wiped (2026-11-16), their old jobs before them too: their
@@ -377,15 +387,14 @@ test('old saves move to the renamed jobs and get SP back for removed skills', as
     const r = { job: was, sp: 0, skills: { galevolley: 10, twinshot: 5 }, hotkeys: {} };
     updateRetiredJobs(r);
     assert.equal(r.job, now, was);
-    assert.equal(r.sp, 15, `${was}: the old skills' points come back`);
+    assert.ok(novice(r), `${was}: the old skills are gone`);
   }
   for (const [was, now] of [['assassin', 'novice'], ['nightlord', 'novice'], ['thief', 'novice'], ['shinobi', 'novice'], ['kitsune', 'novice']]) {
     const r = { job: was, sp: 0, skills: { ribbonlash: 10, crowcombo: 7, galaxyfall: 3 }, hotkeys: { KeyQ: { skill: 'crowcombo' } }, quests: { thief_trial: { state: 'done' } } };
     updateRetiredJobs(r);
     assert.equal(r.job, now, was);
-    assert.equal(r.sp, 20, `${was}: the old skills' points come back`);
-    assert.deepEqual(r.skills, {});
-    assert.equal(r.hotkeys.KeyQ, null);
+    assert.ok(novice(r), `${was}: the old skills are gone`);
+    assert.notEqual(r.hotkeys.KeyQ?.skill, 'crowcombo');
     assert.ok(!r.quests.thief_trial, `${was}: the old trial is gone`);
   }
 });
@@ -431,8 +440,7 @@ test('bag items dropped in the world land in front of you and only come back wit
   assert.equal(dropItem(w, 'cash', 0), false);
 });
 
-test('out of a fight you heal a share of your max HP every second; stat points place themselves', async () => {
-  const { settings } = await import('../src/core/settings.js');
+test('out of a fight you heal a share of your max HP every second', async () => {
   const w = newWorld();
   loadMap(w, 'meadow1', 'west');
   w.mobs = [];
@@ -445,11 +453,6 @@ test('out of a fight you heal a share of your max HP every second; stat points p
   assert.ok(w.char.hp <= Math.round(max / 2) + 1, 'not right after a hit');
   for (let i = 0; i < 60 * 5; i++) updateWorld(w, 1 / 60, idle);
   assert.ok(w.char.hp >= Math.round(max / 2) + Math.round(max * 0.02) * 2, `heals once the fight is over (${w.char.hp}/${max})`);
-  // A level up's stat points go straight where they're needed (on by default).
-  assert.equal(settings.autoStats, true);
-  gainExp(w.char, 5000);
-  updateWorld(w, 1 / 60, idle);
-  assert.equal(w.char.ap, 0);
 });
 
 test('potions heal a share of your max as well as a flat amount, so they keep up', async () => {
@@ -466,12 +469,15 @@ test('potions heal a share of your max as well as a flat amount, so they keep up
 });
 
 // (The stat-only masteries went with the Thief's old kit, 2026-12-05, the last of them: nobody has one.)
-test("an old Eclipse's save plays on as a Thief and gets the SP of her old skills back", async () => {
+test("an old Eclipse's save plays on as a Thief with today's skills unlocked", async () => {
   const { updateRetiredJobs } = await import('../src/core/save.js');
   const c = { job: 'eclipse', level: 35, sp: 0, skills: { nighteyes: 12, umbralmastery: 4, shadowstep: 3 }, hotkeys: { KeyA: { skill: 'shadowstep' } } };
   updateRetiredJobs(c);
   assert.equal(c.job, 'moonmoth', 'a Thief now');
-  assert.equal(c.sp, 12 + 4 + 3, 'every old skill gives its points back');
-  assert.deepEqual(c.skills, {});
-  assert.equal(c.hotkeys.KeyA, null, 'and frees its key');
+  const SKILLS = (await import('../src/data/skills.js')).SKILLS;
+  for (const id of ['nighteyes', 'umbralmastery', 'shadowstep']) assert.equal(c.skills[id], undefined, `${id} is gone`);
+  assert.ok(Object.keys(c.skills).some((id) => SKILLS[id].job === 'moonmoth'), "the Thief's skills are unlocked");
+  assert.ok(Object.keys(c.skills).every((id) => ['novice', 'moonmoth'].includes(SKILLS[id].job)));
+  assert.ok(Number.isInteger(c.sp) && c.sp > 0, 'with her level\'s points to raise them');
+  assert.notEqual(c.hotkeys.KeyA?.skill, 'shadowstep', 'and its key is freed');
 });

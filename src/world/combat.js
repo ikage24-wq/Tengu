@@ -27,7 +27,7 @@ import { startHwave } from './hwave.js';
 import { thrownStars } from '../core/items.js';
 import { SKILLS, skillAt } from '../data/skills.js';
 import { JOBS } from '../data/jobs.js';
-import { WEAPON_TYPES, physicalRange, magicRange, rollHit, accuracy, hitChance } from '../core/formulas.js';
+import { WEAPON_TYPES, physicalRange, magicRange, rollHit } from '../core/formulas.js';
 import { mobBox } from './mobs.js';
 import { ITEMS } from '../data/items.js';
 import { MOVE_MIN, basicMove, defaultMove } from '../render/moves.js';
@@ -117,9 +117,11 @@ export const confirmed = (world) => world.confirmStep != null && world.confirmSt
 // Cooldowns (the player's change, 2026-11-07: cooldowns are allowed now). A skill whose level
 // gives it a `cooldown` (seconds, from its at() in data/skills.js) can't be cast again until that
 // long after the last cast. The timers live on the world, by skill id.
-export const cooldownOf = (char, skillId) => {
+// (Skill haste, a gear number since the rules remake of 2026-12-07, takes its share off: pass the
+// hero's worked-out `stats` for the cooldown she really waits.)
+export const cooldownOf = (char, skillId, stats = null) => {
   const lv = char.skills?.[skillId] ?? 0;
-  return lv > 0 && SKILLS[skillId] ? skillAt(skillId, lv).cooldown ?? 0 : 0;
+  return (lv > 0 && SKILLS[skillId] ? skillAt(skillId, lv).cooldown ?? 0 : 0) * (1 - (stats?.skillHaste ?? 0));
 };
 export const cooldownLeft = (world, skillId) => Math.max(0, (world.cooldowns?.[skillId] ?? 0) - world.now);
 
@@ -236,7 +238,7 @@ export function cast(world, skillId, rng = Math.random) {
 
   char.mp -= params.mp ?? 0;
   // (Its cooldown starts the moment it's cast.)
-  if (s && params.cooldown) (world.cooldowns ??= {})[skillId] = now + params.cooldown;
+  if (s && params.cooldown) (world.cooldowns ??= {})[skillId] = now + params.cooldown * (1 - (stats.skillHaste ?? 0));
 
   // Melee basic attacks and combo skills play out as timed strikes (see melee.js).
   if (!s && (hasCombo(stats.weaponType) || hasPathCombo(world))) {
@@ -463,16 +465,16 @@ export function cast(world, skillId, rng = Math.random) {
   }
 
   if (type === 'heal') {
-    const amount = Math.round(stats.maxHp * params.healPct);
+    // (Healing power, a gear number: the rules remake, 2026-12-07.)
+    const mend = params.healPct * (1 + (stats.healBoost ?? 0));
+    const amount = Math.round(stats.maxHp * mend);
     char.hp = Math.min(stats.maxHp, char.hp + amount);
     world.numbers.push({ x: body.x, y: body.y - body.h - 6, text: `+${amount}`, color: '#7ee081', t: 0, big: false });
     world.fx.push({ kind: 'heal', x: body.x, y: body.y, t: 0, dur: 1 });
-    if (world.dungeon) healMembers(world, params.healPct, hitBox(body, area));
+    if (world.dungeon) healMembers(world, mend, hitBox(body, area));
   }
 
   const targets = pickTargets(world.mobs, body, area, params.targets);
-  const family = JOBS[char.job].family;
-  const acc = accuracy(family, stats, char.level);
   const tune = s?.dmg ?? 1;
   const range = params.pct != null ? physicalRange(stats, stats.weaponType, params.pct * tune) : magicRange(stats, params.power * tune);
   const fxKind = s?.fx ?? (ranged ? 'arrow' : 'swing');
@@ -496,8 +498,8 @@ export function cast(world, skillId, rng = Math.random) {
     const travel = params.projectile ? dist / PROJECTILE_SPEED : params.delay ?? 0.1;
     for (let n = 0; n < params.hits; n++) {
       const at = now + travel + n * 0.09 + ti * 0.02;
-      const miss = rng() >= hitChance(acc, char.level, m.def);
-      const roll = miss ? null : rollHit(range, stats, m.def, char.level, rng, params.critRate ?? 0);
+      const miss = false;
+      const roll = rollHit(range, stats, m.def, char.level, rng, params.critRate ?? 0);
       // Spells land with weight too: the first blow (and a long string's last) stops the world
       // for a moment, but the hits in between don't, so a multi-hit flows.
       const weighty = ti === 0 && type !== 'heal' && (n === 0 || (n === params.hits - 1 && params.hits > 2));

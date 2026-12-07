@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, updateWorld, loadMap, useItem } from '../src/world/world.js';
-import { createCharacter, autoAssignAp, learnSkill, equipFromBag } from '../src/core/character.js';
+import { createCharacter, learnSkill, equipFromBag } from '../src/core/character.js';
 import { acceptQuest, completeQuest, noteVisit } from '../src/core/quests.js';
 import { addItem, countItem } from '../src/core/inventory.js';
 import { LESSONS, currentLesson, ISLAND_LESSONS, skipLesson } from '../src/world/tutorial.js';
@@ -39,17 +39,18 @@ test('a new character can play the tutorial island from the beach to Sprout Vill
   run(w, keys('ArrowUp'), 0.5);
   assert.ok(step(w) >= 3, 'climbing done');
   w.body.rope = null;
-  // Kuro's first quest: a practice sword, then the stats.
+  // Kuro's first quest: a practice sword, then a word on gear (it was the stat points' lesson
+  // until the rules remake of 2026-12-07: it passes by itself after a few seconds).
   acceptQuest(c, 'tut_hello');
   assert.ok(completeQuest(c, 'tut_hello'));
   run(w, idle, 0.1);
   assert.ok(step(w) >= 4, 'talked to Kuro');
   const bag = c.inventory.equip;
   equipFromBag(c, bag.findIndex((e) => e?.id === 'sword_0'));
-  autoAssignAp(c);
-  assert.ok(c.base.str > c.base.int, 'Auto grows the stat of the weapon in hand');
   run(w, idle, 0.1);
-  assert.ok(step(w) >= 6, 'equipped and spent stats');
+  assert.equal(step(w), 5, 'equipped: the lesson on gear shows');
+  run(w, idle, 7.5);
+  assert.ok(step(w) >= 6, 'and passes');
   // Kuro's second: climb the cliff to the lookout: the rope, then shelf to shelf, then the top.
   acceptQuest(c, 'tut_lookout');
   run(w, idle, 0.1);

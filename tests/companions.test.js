@@ -116,7 +116,9 @@ test('her dodge keeps her safe as yours does, and a hit outside it lands', () =>
 
 test("a field boss's warning: mid-fight she reads most and dodges through them on her i-frames", () => {
   const random = Math.random;
-  Math.random = seeded(99);
+  // (The dice were 99 until the rules remake of 2026-12-07: hits no longer roll for a miss, so the
+  // same dice fall differently. Measured over six dice then: 6 to 11 of 12 dodged, 9 on average.)
+  Math.random = seeded(4);
   let safe = 0;
   let dodged = 0;
   for (let trial = 0; trial < 12; trial++) {

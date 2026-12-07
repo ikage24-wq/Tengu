@@ -8,8 +8,8 @@
 import { rideKeys } from './botride.js';
 import { createBody, stepBody, groundAt, knockBack } from './physics.js';
 import { computeStats } from '../core/stats.js';
-import { gainExp, autoAssignAp } from '../core/character.js';
-import { mobHitChance, avoid, damageTaken } from '../core/formulas.js';
+import { gainExp } from '../core/character.js';
+import { damageTaken } from '../core/formulas.js';
 import { mobBox, MOB_ATTACK_GAP } from './mobs.js';
 import { JOBS } from '../data/jobs.js';
 import { WEAPON_TYPES } from '../core/formulas.js';
@@ -609,15 +609,14 @@ function takeHits(bot, world, dt, rng) {
     if (m) {
       m.attackAt = world.now;
       bot.invuln = BOT_INVULN;
-      if (rng() < mobHitChance(m.def.acc, avoid(bot.stats))) {
-        const dmg = Math.round(damageTaken(m.def.atk, bot.stats.wdef, rng) * (1 - cutOf(bot.buffs, world.now)));
-        bot.hp = Math.max(0, bot.hp - dmg);
-        bot.hurt = 0.3;
-        bot.lunge = null;
-        knockBack(body, m.x);
-        bot.hitBy = { def: m.def, at: world.now };
-        world.numbers.push({ x: body.x, y: body.y - body.h - 6, text: `${dmg}`, color: '#ff8fa8', t: 0, small: true });
-      } else world.numbers.push({ x: body.x, y: body.y - body.h - 6, text: 'MISS', color: '#d4cbe8', t: 0, small: true });
+      // (Every hit lands, on your friends too; their job's `guard` is the share they take.)
+      const dmg = Math.round(damageTaken(m.def.atk, bot.stats.wdef) * (bot.stats.guard ?? 1) * (1 - cutOf(bot.buffs, world.now)));
+      bot.hp = Math.max(0, bot.hp - dmg);
+      bot.hurt = 0.3;
+      bot.lunge = null;
+      knockBack(body, m.x);
+      bot.hitBy = { def: m.def, at: world.now };
+      world.numbers.push({ x: body.x, y: body.y - body.h - 6, text: `${dmg}`, color: '#ff8fa8', t: 0, small: true });
     }
   }
   // A potion when they get low.
@@ -844,7 +843,6 @@ export function shareKill(bots, world, mob) {
     const before = bot.char.level;
     gainExp(bot.char, Math.round(mob.def.exp * 0.5));
     if (bot.char.level > before) {
-      autoAssignAp(bot.char);
       bot.level = bot.char.level;
       bot.stats = computeStats(bot.char);
       world.fx.push({ kind: 'levelup', x: bot.body?.x ?? bot.x, y: bot.body?.y ?? groundAt(world.map, bot.x), t: 0, dur: 1.6 });

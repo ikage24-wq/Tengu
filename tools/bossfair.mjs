@@ -8,7 +8,7 @@
 // Usage: node tools/bossfair.mjs [boss ...] [--family warrior|mage|thief|archer] [--react 0.3]
 const S = new URL('../src/', import.meta.url).href;
 const { createWorld, updateWorld, loadMap, useItem } = await import(S + 'world/world.js');
-const { createCharacter, gainExp, advanceJob, autoAssignAp } = await import(S + 'core/character.js');
+const { createCharacter, gainExp, advanceJob } = await import(S + 'core/character.js');
 const { expToNext } = await import(S + 'core/exp.js');
 const { makeEquip } = await import(S + 'core/items.js');
 const { addItem, countItem } = await import(S + 'core/inventory.js');
@@ -50,17 +50,16 @@ function hero(family, level, trialQuest) {
     advanceJob(c, job2);
   }
   const type = family === 'archer' && level >= 30 ? 'crossbow' : weapon1;
-  c.equipment.weapon = makeEquip(bestWeaponId(type, level), { variance: 0 });
+  c.equipment.weapon = makeEquip(bestWeaponId(type, level), { quality: 0.5 });
   const tier = TIERS.find(([l]) => l <= level)?.[1];
   const fam = JOBS[job1].family;
   for (const slot of ['hat', 'top', 'bottom', 'shoes', 'gloves', 'cape']) {
     const id = `${tier}_${fam}_${slot}`;
-    if (tier && ITEMS[id]) c.equipment[slot] = makeEquip(id, { variance: 0 });
+    if (tier && ITEMS[id]) c.equipment[slot] = makeEquip(id, { quality: 0.5 });
   }
   const chain = [];
   for (let j = JOBS[c.job]; j; j = JOBS[j.parent]) chain.push(j.id);
   for (const [id, s] of Object.entries(SKILLS)) if (chain.includes(s.job) && (s.reqLevel ?? 0) <= c.level) c.skills[id] = s.maxLevel;
-  autoAssignAp(c);
   const hp = level < 10 ? 'red_potion' : level < 20 ? 'orange_potion' : 'white_potion';
   addItem(c.inventory, hp, 40);
   addItem(c.inventory, 'blue_potion', 30);

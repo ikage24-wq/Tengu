@@ -48,6 +48,13 @@ export function intoPiece(name, x, y) {
   const o = fitted(name);
   return [(x - (r.x + o.dx)) / o.s + r.x, (y - (r.y + o.dy)) / o.s + r.y];
 }
+// Where a point in a piece's own coordinates is drawn on screen (the inverse of intoPiece).
+export function outOfPiece(name, x, y) {
+  const r = rects[name];
+  if (!r) return [x, y];
+  const o = fitted(name);
+  return [(x - r.x) * o.s + r.x + o.dx, (y - r.y) * o.s + r.y + o.dy];
+}
 // A piece's box on screen, where it's drawn now.
 function onScreen(name) {
   const r = rects[name];

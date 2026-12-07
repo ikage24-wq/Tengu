@@ -140,7 +140,11 @@ function pilot(world) {
     if (intent.jump) held.add('Space');
   };
   if (world.dead) return { held, pressed };
-  const fights = world.mobs.filter((m) => m.hp > 0 && m.engaged);
+  // (Only the ones she can get to: awake monsters up on a ledge no path reaches yet (Moonlit Manor's
+  // first floor, till its lantern is lit) left her waiting under them for good, 2026-12-07.)
+  const here = surfaceOf(nav, b);
+  const reachable = (m) => Math.abs(m.y - b.y) <= 4 || here < 0 || Boolean(findPath(nav, here, b.x, surfaceBelow(nav, m.x, m.y - 4), m.x));
+  const fights = world.mobs.filter((m) => m.hp > 0 && m.engaged && reachable(m));
   const danger = run.zones.find((z) => !z.hit && z.kind !== 'floor' && (z.kind === 'circle' ? Math.abs(b.x - z.x) < z.w / 2 + 8 : b.x >= z.x - 8 && b.x <= z.x + z.w + 8));
   if (run.zones.some((z) => !z.hit && z.kind === 'floor' && z.warn - z.t < 0.3) && b.onGround) held.add('Space');
   const room = run.room;

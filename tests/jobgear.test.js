@@ -50,15 +50,16 @@ test('a retired piece is never worn, by any job', () => {
 });
 
 test('colors are a look only: a name and a recolor, never stats', () => {
-  const ruby = makeEquip('ear_30', { variant: 'ruby' });
-  assert.deepEqual(ruby.stats, makeEquip('ear_30').stats, 'no extra stats');
+  const ruby = makeEquip('ear_30', { variant: 'ruby', rng: seeded(1) });
+  assert.deepEqual(ruby.stats, makeEquip('ear_30', { rng: seeded(1) }).stats, 'no extra stats');
   assert.equal(itemName(ruby), `Ruby ${ITEMS.ear_30.name}`);
   // Things without variants never get one.
   assert.equal(makeEquip('hoodie', { variant: 'dark' }).variant, undefined);
   assert.equal(variantsFor(ITEMS.red_potion), null);
   assert.equal(variantsFor(ITEMS.mage_cape_5), VARIANTS);
-  // Drops are the same piece every time (no random stat rolls).
-  assert.deepEqual(makeEquip('sword_0', { rng: seeded(1) }).stats, makeEquip('sword_0', { rng: seeded(2) }).stats);
+  // (The rules remake, 2026-12-07: a piece rolls its numbers. The same dice, the same piece.)
+  assert.deepEqual(makeEquip('sword_30', { rng: seeded(1) }).stats, makeEquip('sword_30', { rng: seeded(1) }).stats);
+  assert.notDeepEqual(makeEquip('sword_30', { quality: 0 }).stats, makeEquip('sword_30', { quality: 1 }).stats);
 });
 
 test('variant rolls favor the common colors and sometimes give none', () => {

@@ -9,7 +9,7 @@ import { DISHES } from '../src/data/cooking.js';
 import { MOVES } from '../src/render/moves.js';
 import { createCharacter } from '../src/core/character.js';
 import { addItem, countItem } from '../src/core/inventory.js';
-import { makeEquip, polish, oreFor, ORE_USE, boostedChance, polishChance } from '../src/core/items.js';
+import { makeEquip, enhance as polish, oreFor, ORE_USE, boostedChance, enhanceChance as polishChance } from '../src/core/items.js';
 import { surfacesOf } from '../src/world/physics.js';
 import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
 import { nodeReady } from '../src/world/gathering.js';
@@ -79,7 +79,7 @@ test("ore at Tora's makes a polish likelier to take, and is used up", () => {
   const c = createCharacter('Smith', {});
   c.gold = 1e6;
   const inst = makeEquip(Object.keys(ITEMS).find((id) => ITEMS[id].type === 'equip' && ITEMS[id].slot && ITEMS[id].slot !== 'weapon' && (ITEMS[id].reqLevel ?? 0) <= 20), {});
-  inst.polish = 6;
+  inst.enh = 6;
   assert.equal(oreFor(inst)?.id, 'copper_ore');
   assert.ok(boostedChance(inst, 'copper_ore') > polishChance(inst));
   assert.ok(boostedChance(inst, 'rose_quartz') > boostedChance(inst, 'copper_ore'));

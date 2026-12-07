@@ -8,7 +8,8 @@ import { albumOf, albumSlots, albumFound, albumFull, sealAlbum, drawPrize, prize
 import { rarityOf } from '../render/gacha.js';
 import { drawSkinTag } from '../render/cosmetics.js';
 import { drawItemIcon } from '../render/icons.js';
-import { COLORS, text, box, button, hover, tooltip, sparkle, fit } from './kit.js';
+import { COLORS, button, hover, tooltip } from './kit.js';
+import { NIGHT, T, serif, stitch, twinkle, rr } from './night.js';
 import { sfx } from '../audio/sfx.js';
 
 const LABEL_COLOR = { common: '#4a8ac8', rare: '#8a5ad8', star: '#d4a020' };
@@ -26,13 +27,13 @@ export function albumPage(ui, win, world, x, y, th) {
   const found = slots.filter((e) => albumFound(char, machine, e)).length;
 
   // The page's heading, and the arrows to turn to another machine's.
-  text(ctx, info.name, x, y + 7, { size: 8, bold: true, color: th.dark });
-  text(ctx, `The ${info.set} set`, x, y + 15, { size: 6, color: COLORS.muted });
+  T(ctx, info.name, x, y + 8, serif(8.5, NIGHT.gold, { max: 110 }));
+  T(ctx, `The ${info.set} set`, x, y + 16, { size: 5.8, wt: 700, color: NIGHT.mute, max: 110 });
   // (The Album / Style switch sits at the right of this heading: ui/collection.js.)
-  text(ctx, `${found} / ${slots.length} found  ·  ${a.pulls} pull${a.pulls === 1 ? '' : 's'}`, x + 222, y + 11, { size: 6.5, bold: true, align: 'right', color: found === slots.length ? '#c8962a' : th.dark });
+  T(ctx, `${found} / ${slots.length} found  \u00b7  ${a.pulls} pull${a.pulls === 1 ? '' : 's'}`, x + 222, y + 19, { size: 6, align: 'right', color: found === slots.length ? NIGHT.gold : NIGHT.text });
   if (MACHINES.length > 1) {
     if (button(ui, x + 116, y + 2, 12, 12, '<', { size: 6, enabled: win.page > 0 })) win.page--;
-    text(ctx, `${win.page + 1}/${MACHINES.length}`, x + 136, y + 11, { size: 5.8, align: 'center', color: COLORS.muted });
+    T(ctx, `${win.page + 1}/${MACHINES.length}`, x + 136, y + 11, { size: 5.8, align: 'center', color: NIGHT.mute });
     if (button(ui, x + 144, y + 2, 12, 12, '>', { size: 6, enabled: win.page < MACHINES.length - 1 })) win.page++;
   }
 
@@ -49,7 +50,26 @@ export function albumPage(ui, win, world, x, y, th) {
     const have = e.bundle ? a.bundles > 0 : albumFound(char, machine, e);
     const hot = hover(ui, cx, cy, cw - 4, ch - 4);
     // A capsule-tinted card: the rarity's colour across its top half once it's yours.
-    box(ctx, cx, cy, cw - 4, ch - 4, { fill: have ? '#ffffff' : '#f2ecf8', edge: have && item.rarity === 'star' ? '#f2d27a' : have ? r.capsule : '#e2d8ee', r: 9, width: have && item.rarity !== 'common' ? 2 : 1.2 });
+    // A cream sticker once it's yours (its edge in its capsule's colour), a chalk outline till then.
+    if (have) {
+      ctx.save();
+      ctx.shadowColor = NIGHT.shade;
+      ctx.shadowBlur = hot ? 7 : 4;
+      ctx.shadowOffsetY = 2;
+      rr(ctx, cx, cy, cw - 4, ch - 4, 9);
+      ctx.fillStyle = NIGHT.paper;
+      ctx.fill();
+      ctx.restore();
+      rr(ctx, cx, cy, cw - 4, ch - 4, 9);
+      ctx.strokeStyle = item.rarity === 'star' ? NIGHT.brass : r.capsule;
+      ctx.lineWidth = item.rarity !== 'common' ? 1.6 : 1;
+      ctx.stroke();
+    } else {
+      rr(ctx, cx, cy, cw - 4, ch - 4, 9);
+      ctx.fillStyle = hot ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.035)';
+      ctx.fill();
+      stitch(ctx, cx + 0.5, cy + 0.5, cw - 5, ch - 5, 9, 'rgba(185,174,224,0.35)', 0.7, [2.2, 2]);
+    }
     if (have) {
       ctx.save();
       ctx.globalAlpha = 0.22;
@@ -65,7 +85,7 @@ export function albumPage(ui, win, world, x, y, th) {
     ctx.beginPath();
     ctx.rect(cx + 1, cy + 1, cw - 6, 38);
     ctx.clip();
-    if (!have) ctx.filter = 'brightness(0) opacity(0.22)';
+    if (!have) ctx.filter = 'brightness(0) invert(1) opacity(0.13)';
     if (e.look) drawItemIcon(ctx, `cash_gacha_${e.look.key}`, cx + (cw - 4) / 2 - 12, cy + 6 + bob, 1.5);
     else {
       ctx.translate(cx + (cw - 4) / 2, cy + 33 + bob);
@@ -73,11 +93,11 @@ export function albumPage(ui, win, world, x, y, th) {
       drawPrize(ctx, e.prize ?? e.bundle, 0, 0, now + i, char);
     }
     ctx.restore();
-    if (!have) text(ctx, '?', cx + (cw - 4) / 2, cy + 26, { size: 12, bold: true, align: 'center', color: '#c8b8dc' });
-    if (have && item.rarity === 'star') sparkle(ctx, cx + cw - 14, cy + 8, 2 + Math.sin(now * 4) * 0.8, '#ffe36b');
-    text(ctx, fit(ctx, e.bundle ? prizeName(e.bundle) : e.look ? e.look.name : prizeName(e.prize), cw - 8, 6.2, true), cx + (cw - 4) / 2, cy + 46, { size: 6.2, bold: true, align: 'center', color: have ? COLORS.ink : COLORS.muted });
+    if (!have) T(ctx, '?', cx + (cw - 4) / 2, cy + 26, serif(12, 'rgba(185,174,224,0.5)', { align: 'center' }));
+    if (have && item.rarity === 'star') twinkle(ctx, cx + cw - 14, cy + 8, 2.6 + Math.sin(now * 4) * 0.8, NIGHT.brass);
+    T(ctx, e.bundle ? prizeName(e.bundle) : e.look ? e.look.name : prizeName(e.prize), cx + (cw - 4) / 2, cy + 46, { size: 6, align: 'center', color: have ? NIGHT.ink : NIGHT.mute, max: cw - 10 });
     const under = e.bundle ? (a.bundles ? `Opened ×${a.bundles}` : 'Not opened yet') : have ? (a.got[key(e)] ? `Pull #${a.got[key(e)]}` : 'Found') : r.label;
-    text(ctx, under, cx + (cw - 4) / 2, cy + 54, { size: 5.6, bold: true, align: 'center', color: have && !e.bundle ? LABEL_COLOR[item.rarity] : COLORS.muted });
+    T(ctx, under, cx + (cw - 4) / 2, cy + 54, { size: 5.4, align: 'center', color: have && !e.bundle ? LABEL_COLOR[item.rarity] : have ? NIGHT.inkMute : NIGHT.mute });
     if (hot) {
       const kind = e.look ? `${r.label} look` : e.bundle ? 'Materials, any number of times' : `${r.label} · ${SKIN_LABEL[e.prize.kind]}`;
       tooltip(ui, [{ text: e.bundle ? prizeName(e.bundle) : e.look ? e.look.name : prizeName(e.prize), bold: true }, { text: kind, size: 7, color: COLORS.muted }, { text: have ? 'In your album.' : 'Still in the machine.', size: 7, color: COLORS.muted }]);
@@ -89,15 +109,19 @@ export function albumPage(ui, win, world, x, y, th) {
   if (!z) return;
   const by = y + 22 + Math.ceil(cells.length / 5) * ch + 2;
   const full = albumFull(char, machine);
-  box(ctx, x, by, 314, 30, { fill: a.sealed ? '#fff6d6' : '#fffaf6', edge: a.sealed ? '#f0c64a' : '#e6dcef', r: 8, width: a.sealed ? 2 : 1 });
+  // The seal's strip: a cream ribbon, gold-stitched once sealed.
+  rr(ctx, x, by, 314, 30, 8);
+  ctx.fillStyle = NIGHT.paper;
+  ctx.fill();
+  if (a.sealed) stitch(ctx, x + 2, by + 2, 310, 26, 6, NIGHT.brass, 0.9);
   const skin = SKIN_KINDS[z.kind][z.key];
   ctx.save();
   ctx.font = '800 7px Nunito, "Trebuchet MS", system-ui, sans-serif';
   if (!a.sealed && !full) ctx.globalAlpha = 0.55;
   drawSkinTag(ctx, skin, x + 40, by + 10, char.name, now);
   ctx.restore();
-  text(ctx, a.sealed ? `Page sealed! ${skin.name} is yours.` : `Fill the page: ${skin.name}`, x + 80, by + 13, { size: 7, bold: true, color: a.sealed ? '#c8962a' : th.dark });
-  text(ctx, a.sealed ? 'Put it on in Style.' : full ? 'Every slot filled! Seal it.' : `Album only: never in a machine. ${slots.length - found} to go.`, x + 80, by + 22, { size: 5.8, color: COLORS.muted });
+  T(ctx, a.sealed ? `Page sealed! ${skin.name} is yours.` : `Fill the page: ${skin.name}`, x + 80, by + 13, serif(7.4, a.sealed ? '#b07a12' : NIGHT.ink, { max: 160 }));
+  T(ctx, a.sealed ? 'Put it on in Style.' : full ? 'Every slot filled! Seal it.' : `Album only: never in a machine. ${slots.length - found} to go.`, x + 80, by + 22, { size: 5.6, wt: 700, color: NIGHT.inkMute, max: 160 });
   if (!a.sealed && button(ui, x + 248, by + 7, 60, 16, 'Seal page', { primary: full, enabled: full, size: 7 }) && sealAlbum(char, machine)) {
     world.log(`${info.name}: page sealed! ${skin.name} is yours.`, '#d4a020');
     sfx('rareDrop');

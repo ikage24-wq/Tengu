@@ -7,7 +7,8 @@ import { ITEMS } from '../data/items.js';
 import { GROW_SECS, HOME_STAGES } from '../data/home.js';
 import { plantables, plant, plantLevel, plotYield } from '../world/home.js';
 import { sfx } from '../audio/sfx.js';
-import { COLORS, windowFrame, text, hover, clicked, itemSlot, tooltip, button } from './kit.js';
+import { COLORS, text, hover, clicked, itemSlot, tooltip } from './kit.js';
+import { ownerFrame, herOwn, ownButton } from './ownerpage.js';
 import { itemTooltip } from './tooltips.js';
 
 const W = 262;
@@ -26,10 +27,13 @@ export function plantWindow(ui, state, world) {
     win.y = Math.max(20, 326 - H - 8);
     dlg.placedPlant = true;
   }
-  if (!windowFrame(ui, win, W, H, `Garden plot ${dlg.plot + 1}`, { theme: 'mint', icon: 'leaf' })) {
+  // (Her own plot on her island: a board of hers, ui/ownerpage.js.)
+  const page = ownerFrame(ui, win, herOwn(world), W, H, `Garden plot ${dlg.plot + 1}`, world, { tight: true });
+  if (!page) {
     state.npc = null;
     return;
   }
+  ui.page = page;
   const { ctx } = ui;
   text(ctx, 'What shall we plant?', win.x + 12, win.y + 36, { size: 9, bold: true, color: COLORS.ink });
   text(ctx, `Ripe in ${Math.round(GROW_SECS / 60)} minutes, even while you're away. It waits for you.`, win.x + 12, win.y + 49, { size: 7, color: COLORS.muted });
@@ -63,5 +67,5 @@ export function plantWindow(ui, state, world) {
       state.npc = null;
     }
   });
-  if (button(ui, win.x + W - 62, win.y + H - 22, 54, 16, 'Close', { size: 8 })) state.npc = null;
+  if (ownButton(ui, ui.page, win.x + W - 62, win.y + H - 22, 54, 16, 'Close', { size: 8 })) state.npc = null;
 }

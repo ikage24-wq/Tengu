@@ -1,19 +1,17 @@
-// The player character: progression, points, skills, equipment, and consumables.
+// The player character: progression, skills, equipment, and consumables.
 // Pure state changes, no rendering. Game time is passed in where buffs care about it.
+// (The rules remake, 2026-12-07: no stat points. A hero's numbers come from her level and her gear,
+// core/stats.js; her skills are all hers from the day she takes the job, and her skill points raise them.)
 
 import { MAX_LEVEL, expToNext } from './exp.js';
-import { JOBS, FAMILY_STATS, jobChain, nextJobs } from '../data/jobs.js';
+import { JOBS, FIRST_JOB_LEVEL, jobChain, nextJobs } from '../data/jobs.js';
 import { SKILLS } from '../data/skills.js';
 import { ITEMS, plainWeaponId } from '../data/items.js';
 import { STARTING_CASH, CASH_PER_LEVEL } from '../data/cash.js';
 import { computeStats } from './stats.js';
 import { createInventory, addItem, removeItem } from './inventory.js';
 import { makeEquip } from './items.js';
-import { deathExpLoss } from './formulas.js';
 
-export const STAT_KEYS = ['str', 'dex', 'int', 'luk'];
-const NOVICE_SP_LEVEL_CAP = 5;
-const START_STAT = 4;
 // Which gold scale a character's purse is in (2: the rebalance where 100 is little, 1,000 is
 // decent and 100,000 is a lot). core/save.js brings older saves up to it.
 export const ECON = 2;
@@ -21,14 +19,12 @@ export const ECON = 2;
 // Each family by its first job, for "for ... only" (the families' ids are older than the jobs' names).
 const FAMILY_PLURAL = { warrior: 'Warriors', mage: 'Mages', thief: 'Thieves', archer: 'Archers' };
 export function createCharacter(name, appearance) {
-  return {
+  const char = {
     name,
     appearance,
     job: 'novice',
     level: 1,
     exp: 0,
-    base: { str: START_STAT, dex: START_STAT, int: START_STAT, luk: START_STAT },
-    ap: 9,
     sp: 0,
     baseHp: 50,
     baseMp: 5,
@@ -49,6 +45,8 @@ export function createCharacter(name, appearance) {
     hotkeys: {},
     mapId: 'sprout',
   };
+  settleSkills(char);
+  return char;
 }
 
 export function stats(char, now = 0) {
@@ -72,18 +70,13 @@ export function gainExp(char, amount) {
     char.level += 1;
     gained += 1;
     const job = JOBS[char.job];
-    char.ap += 5;
-    if (job.tier === 0) {
-      if (char.level <= NOVICE_SP_LEVEL_CAP) char.sp += 1;
-    } else {
-      char.sp += 3;
-    }
     char.baseHp += job.hp;
     char.baseMp += job.mp;
     char.cash = (char.cash ?? 0) + CASH_PER_LEVEL;
   }
   if (char.level >= MAX_LEVEL) char.exp = 0;
   if (gained) {
+    settleSkills(char);
     const s = computeStats(char);
     char.hp = s.maxHp;
     char.mp = s.maxMp;
@@ -98,61 +91,15 @@ export function canAdvance(char, jobId) {
 export function advanceJob(char, jobId) {
   if (!canAdvance(char, jobId)) return false;
   const job = JOBS[jobId];
-  // A Novice's first job gives back every stat point spent so far, to put into the new job's own
-  // stat: practicing with any weapon costs nothing.
-  if (JOBS[char.job].family === 'beginner') char.refunded = refundAp(char);
   char.job = jobId;
   char.baseHp += job.advanceHp;
   char.baseMp += job.advanceMp;
-  char.sp += 1;
+  // Every skill of the new job is hers at once, each on a key of its own.
   settleSkills(char);
   const s = computeStats(char);
   char.hp = s.maxHp;
   char.mp = s.maxMp;
   return true;
-}
-
-export function spendAp(char, stat, amount = 1) {
-  if (!STAT_KEYS.includes(stat)) return 0;
-  const n = Math.min(amount, char.ap);
-  char.base[stat] += n;
-  char.ap -= n;
-  return n;
-}
-
-// Every point spent comes back as AP (each stat back to where a new hero starts). Returns how many.
-export function refundAp(char) {
-  let n = 0;
-  for (const k of STAT_KEYS) {
-    const extra = Math.max(0, char.base[k] - START_STAT);
-    char.base[k] -= extra;
-    n += extra;
-  }
-  char.ap += n;
-  return n;
-}
-
-// The stats Auto grows: the job family's; a Novice grows the stat of the weapon in hand (a sword
-// STR, a wand INT, a bow DEX, a dagger LUK), as the family that fights with it would.
-export function apPlan(char) {
-  const family = JOBS[char.job].family;
-  if (family !== 'beginner') return FAMILY_STATS[family];
-  const main = ITEMS[char.equipment.weapon?.id]?.main ?? 'str';
-  return Object.values(FAMILY_STATS).find((f) => f.primary === main) ?? FAMILY_STATS.beginner;
-}
-
-// Spends all AP: mostly into the family's primary stat, enough into the secondary to keep accuracy up.
-export function autoAssignAp(char) {
-  const { primary, secondary } = apPlan(char);
-  // (A whole number of points, never more than a lifetime's worth, and stopping if a point won't
-  // spend: a damaged save once had a trillion and hung the game here. Found by the save fuzzer.)
-  char.ap = Math.max(0, Math.min(5000, Math.floor(Number(char.ap) || 0)));
-  while (char.ap > 0) {
-    const before = char.ap;
-    const wantSecondary = char.base[secondary] < 4 + Math.floor(char.level * 0.8);
-    spendAp(char, wantSecondary ? secondary : primary);
-    if (char.ap >= before) break;
-  }
 }
 
 // A skill of an earlier job that one of yours takes the place of (Quick Step, once Haste is yours).
@@ -163,37 +110,88 @@ export function replaced(char, skillId) {
 const REPLACERS = {};
 for (const s of Object.values(SKILLS)) if (s.replaces) (REPLACERS[s.replaces] ??= []).push(s);
 
-// Skills that no longer need SP: the stat-only ones (they grow with your level) and the ones a
-// later job replaced. Their SP comes back, and a replaced skill's hotkeys go to what replaced it.
+// ---------- Skills ----------
+// (The player, 2026-12-07: "all skills are unlocked, and make sure they can be maxed at 30".)
+// Every skill of a job is yours from the day you take it, at rank 1. Skill points raise them: a job
+// hands its points out level by level so that the last one comes exactly at the level its skills are
+// meant to be maxed by (a Novice's by her first job, a first job's by 30, where the branches open).
+// Nothing is ever spent for good: the points you hold are always what your level has earned less
+// what your ranks hold, worked out here.
+export const SKILLS_MAXED_AT = 30;
+
+// The skills of a job that rank up with points. (The duel's specials are the duel's own, not ranked
+// in the game: 2026-12-04; a stat-only `grows` skill grows by itself.)
+export function jobSkills(jobId) {
+  return Object.values(SKILLS).filter((s) => s.job === jobId && !s.special && !s.grows);
+}
+// The skills a character has: every job's in their chain, less the ones a later job replaced.
+export function ownSkills(char) {
+  return jobChain(char.job).flatMap(jobSkills).filter((s) => !replaced(char, s.id));
+}
+// The points it takes to max a job's skills from rank 1.
+export const spNeed = (jobId) => jobSkills(jobId).reduce((n, s) => n + s.maxLevel - 1, 0);
+// The level a job starts handing points out at, and the level its last one comes at.
+function spSpan(job) {
+  if (job.tier === 0) return [1, FIRST_JOB_LEVEL];
+  if (job.tier === 1) return [job.level ?? FIRST_JOB_LEVEL, SKILLS_MAXED_AT];
+  return [job.level ?? SKILLS_MAXED_AT, MAX_LEVEL];
+}
+// The skill points a character's level has earned, over every job in their chain.
+export function spEarned(char) {
+  let n = 0;
+  // (A save with no level in it counts as level 1.)
+  const level = Math.max(1, Math.floor(Number(char.level) || 1));
+  for (const id of jobChain(char.job)) {
+    const job = JOBS[id];
+    const [from, to] = spSpan(job);
+    // (A job with no level of its own, the Game Master's: all of them at once.)
+    const share = job.tier > 2 ? 1 : Math.max(0, Math.min(1, (level - from) / Math.max(1, to - from)));
+    n += Math.ceil(spNeed(id) * share - 1e-9);
+  }
+  // (Points a Game Master handed out, world/gm.js: for testing.)
+  return n + Math.max(0, Math.floor(Number(char.spGift) || 0));
+}
+export const spSpent = (char) => ownSkills(char).reduce((n, s) => n + Math.max(0, (char.skills[s.id] ?? 1) - 1), 0);
+
+// Puts a character's skills in order: every skill of their jobs unlocked at rank 1 (and on a free key,
+// if it is one you press), anything that isn't theirs any more gone (and its keys cleared), and their
+// points worked out afresh. Ranks that hold more points than the level has earned (an old save's)
+// all go back to rank 1, to be raised again.
 export function settleSkills(char) {
-  for (const [id, lv] of Object.entries(char.skills)) {
-    const s = SKILLS[id];
-    // (A skill taken out of the game (the Warrior's, 2026-12-04): its SP comes back too, and its keys
-    // are cleared, below.)
-    if (s && !(s.grows || replaced(char, id))) continue;
-    char.sp += lv;
+  char.skills ??= {};
+  char.hotkeys ??= {};
+  const own = ownSkills(char);
+  const mine = new Set(own.map((s) => s.id));
+  for (const id of Object.keys(char.skills)) {
+    if (mine.has(id)) continue;
     delete char.skills[id];
     const by = REPLACERS[id]?.find((r) => jobChain(char.job).includes(r.job));
-    for (const b of Object.values(char.hotkeys ?? {})) if (b?.skill === id) b.skill = by?.id ?? null;
-    for (const [code, b] of Object.entries(char.hotkeys ?? {})) if (b && 'skill' in b && !b.skill) char.hotkeys[code] = null;
+    for (const b of Object.values(char.hotkeys)) if (b?.skill === id) b.skill = by?.id ?? null;
+    for (const [code, b] of Object.entries(char.hotkeys)) if (b && 'skill' in b && !b.skill) char.hotkeys[code] = null;
   }
+  for (const s of own) {
+    const had = char.skills[s.id] ?? 0;
+    char.skills[s.id] = Math.max(1, Math.min(s.maxLevel, Math.floor(Number(had) || 0)));
+    // A skill that's new to her drops onto the first free hotkey.
+    if (had < 1 && s.type !== 'passive') bindFreeHotkey(char, { skill: s.id });
+  }
+  if (spSpent(char) > spEarned(char)) for (const s of own) char.skills[s.id] = 1;
+  char.sp = spEarned(char) - spSpent(char);
   return char;
 }
 
 export function canLearn(char, skillId) {
   const s = SKILLS[skillId];
-  // (The duel's specials are the duel's own, not learned in the game: 2026-12-04.)
   if (!s || char.sp <= 0 || s.grows || s.special || replaced(char, skillId)) return false;
   if (!jobChain(char.job).includes(s.job)) return false;
   return (char.skills[skillId] ?? 0) < s.maxLevel;
 }
 
+// Raises a skill one rank with a skill point.
 export function learnSkill(char, skillId) {
   if (!canLearn(char, skillId)) return false;
   char.skills[skillId] = (char.skills[skillId] ?? 0) + 1;
   char.sp -= 1;
-  // New attack and buff skills drop onto the first free hotkey.
-  if (char.skills[skillId] === 1 && SKILLS[skillId].type !== 'passive') bindFreeHotkey(char, { skill: skillId });
   clampVitals(char);
   return true;
 }
@@ -346,18 +344,18 @@ export function usePotion(char, id, now = 0) {
   if (removeItem(char.inventory, id, 1) < 1) return false;
   const s = computeStats(char, now);
   const e = def.effect;
-  char.hp = Math.min(s.maxHp, char.hp + (e.hp ?? 0) + Math.round((e.hpPct ?? 0) * s.maxHp));
-  char.mp = Math.min(s.maxMp, char.mp + (e.mp ?? 0) + Math.round((e.mpPct ?? 0) * s.maxMp));
+  // (Tonic power, a gear line: tonics and food give back that much more.)
+  const more = 1 + (s.tonic ?? 0);
+  char.hp = Math.min(s.maxHp, char.hp + Math.round(((e.hp ?? 0) + (e.hpPct ?? 0) * s.maxHp) * more));
+  char.mp = Math.min(s.maxMp, char.mp + Math.round(((e.mp ?? 0) + (e.mpPct ?? 0) * s.maxMp) * more));
   return true;
 }
 
-// Death: lose some EXP (softened by base LUK), come back with half HP.
+// Falling: nothing is lost but your buffs and the walk back. You come back with half HP.
 export function applyDeath(char) {
-  const loss = deathExpLoss(char.level, char.base.luk);
-  char.exp = Math.max(0, char.exp - loss);
   const s = computeStats(char);
   char.hp = Math.ceil(s.maxHp * 0.5);
   char.mp = Math.ceil(s.maxMp * 0.5);
   char.buffs = {};
-  return loss;
+  return 0;
 }

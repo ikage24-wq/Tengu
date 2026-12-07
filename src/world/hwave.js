@@ -60,7 +60,8 @@ export function tickHwave(world, intent = null) {
     const by = world.ally ? world.ally.id : 'you';
     for (const g of inWave(host, b.x, b.y, reach)) {
       if (hpOf(host, g) >= maxHpOf(host, g)) continue;
-      healMember(host, g, maxHpOf(host, g) * (s.params.healPct ?? 0.3) + (world.stats?.int ?? 0) * 0.6, by, { fx: false });
+      // (A share of their Life and a little of her Attack, then her Healing power: the rules remake, 2026-12-07.)
+      healMember(host, g, (maxHpOf(host, g) * (s.params.healPct ?? 0.3) + (world.stats?.attack ?? 0) * 0.4) * (1 + (world.stats?.healBoost ?? 0)), by, { fx: false });
       world.fx.push({ kind: 'mghwheal', x: g.body.x, y: g.body.y, body: g.body, h: g.body.h ?? 40, t: 0, dur: 0.9, seed: Math.random() });
     }
   }

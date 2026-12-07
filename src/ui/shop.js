@@ -1,5 +1,5 @@
 // An NPC's shop, opened from their dialog: Buy and Sell tabs, a list on the left and the picked
-// item in full on the right, like the Bag.
+// item in full on the right, like the Bag. Drawn on the shopkeeper's own page (ui/ownerpage.js).
 //
 // The list shows each item in its cell with its name, what it is, its price, and how many you
 // already have. The detail pane tries gear on your hero, compares its stats with what you wear,
@@ -14,11 +14,14 @@ import { makeEquip, itemName, itemColors } from '../core/items.js';
 import { equipBlocker, wornGear } from '../core/character.js';
 import { shade } from '../render/pixel.js';
 import { drawHero } from '../render/hero.js';
-import { COLORS, windowFrame, button, tabs, text, box, hover, clicked, tooltip, wrap, well, icon, fit, itemSlot, font } from './kit.js';
+import { COLORS, hover, clicked, tooltip } from './kit.js';
+import { T, TW, rr, coin } from './night.js';
+import { ownerFrame, herOwn, ownButton, ownTabs, ownTabsWidth, ownCup, ownCard, ownWrap, ownFont } from './ownerpage.js';
+import { motif } from './talkskin.js';
 import { itemTooltip, sellPrice } from './tooltips.js';
 import { questsWanting } from '../core/quests.js';
 import { knownRecipes } from './cooking.js';
-import { compareStats } from './bag.js';
+import { compareStats, STAT_SHORT, chipText, chipDiff } from './bag.js';
 
 const W = 396;
 const H = 250;
@@ -26,7 +29,6 @@ const LIST_W = 220;
 const ROW = 24;
 const GREEN = '#2f9f58';
 const SLOT_NAMES = { hat: 'Hat', top: 'Top', bottom: 'Bottom', shoes: 'Shoes', weapon: 'Weapon', gloves: 'Gloves', cape: 'Cape', earring: 'Earring', ring: 'Ring', charm: 'Charm' };
-const STAT_SHORT = { watk: 'ATK', matk: 'M.ATK', wdef: 'DEF', mdef: 'M.DEF', str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', hp: 'HP', mp: 'MP', acc: 'ACC', eva: 'AVD', speed: 'SPD', jump: 'JMP' };
 
 // A variant's color, darkened enough to read on the pale window.
 function lum(hex) {
@@ -92,21 +94,34 @@ export function shopWindow(ui, state, world) {
     dlg.placedShop = true;
   }
   // (The sell crate on your island's beach, world/home.js: selling only, at the shops' prices.)
-  const title = dlg.crate ? 'Sell Crate' : dlg.secret ? `${npc.name}'s Secret Stall` : `${npc.name}'s Shop`;
-  if (!windowFrame(ui, win, W, H, title, { theme: dlg.secret ? 'lavender' : 'peach', icon: dlg.secret ? 'moon' : 'shop' })) {
+  // The shop is drawn on its keeper's own page (ui/ownerpage.js): Pip's ledger, Kinako's stall...
+  const title = dlg.crate ? 'Sell Crate' : dlg.secret ? 'Secret Stall' : `${npc.name}'s Shop`;
+  // (Her own sell crate is a board of hers, her face on it.)
+  const page = ownerFrame(ui, win, dlg.crate ? herOwn(world) : npc, W, H, title, world, { sub: dlg.secret ? 'after dark' : null });
+  if (!page) {
     state.npc = null;
     return;
   }
   if (dlg.crate) dlg.tab = 1;
   const { ctx } = ui;
-  const th = ui.theme;
+  const th = page.th;
   const char = world.char;
   const shift = ui.input.held.has('ShiftLeft') || ui.input.held.has('ShiftRight');
   const was = `${dlg.tab}|${dlg.sellTab}|${dlg.buyTab}`;
-  if (dlg.crate) tabs(ui, win.x + 9, win.y + 26, ['Sell'], 0, { w: 40, h: 14 });
-  else dlg.tab = tabs(ui, win.x + 9, win.y + 26, ['Buy', 'Sell'], dlg.tab ?? 0, { w: 40, h: 14 });
-  if (dlg.tab === 0) dlg.buyTab = tabs(ui, win.x + 99, win.y + 26, ['All', 'Gear', 'Arms', 'Other'], dlg.buyTab ?? 0, { w: 30, h: 14 });
-  else dlg.sellTab = tabs(ui, win.x + 99, win.y + 26, ['Equip', 'Use', 'Etc'], dlg.sellTab ?? 0, { w: 40, h: 14 });
+  const ty = win.y + 30;
+  if (dlg.crate) ownTabs(ui, page, win.x + 12, ty, ['Sell'], 0);
+  else dlg.tab = ownTabs(ui, page, win.x + 12, ty, ['Buy', 'Sell'], dlg.tab ?? 0);
+  const kinds = dlg.tab === 0 ? ['All', 'Gear', 'Arms', 'Other'] : ['Equip', 'Use', 'Etc'];
+  const kx = win.x + 12 + LIST_W - ownTabsWidth(ctx, page, kinds, { pad: 6 });
+  if (dlg.tab === 0) dlg.buyTab = ownTabs(ui, page, kx, ty, kinds, dlg.buyTab ?? 0, { pad: 6 });
+  else dlg.sellTab = ownTabs(ui, page, kx, ty, kinds, dlg.sellTab ?? 0, { pad: 6 });
+  // A fine rule under the tabs, in their colour.
+  ctx.strokeStyle = th.dark;
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(win.x + 10, ty + 14);
+  ctx.lineTo(win.x + 12 + LIST_W, ty + 14);
+  ctx.stroke();
   const entries = entriesOf(npc, char, dlg);
   // A new list starts at the top, with its first row picked.
   if (was !== `${dlg.tab}|${dlg.sellTab}|${dlg.buyTab}`) Object.assign(dlg, { scroll: 0, sel: null, qty: 1 });
@@ -114,9 +129,9 @@ export function shopWindow(ui, state, world) {
   if (!entries.some((e) => e.key === dlg.sel)) dlg.sel = entries[0]?.key ?? null;
   const picked = entries.find((e) => e.key === dlg.sel) ?? null;
 
-  // ---- The list ----
-  const lx = win.x + 8;
-  const ly = win.y + 47;
+  // ---- The list: entries written on their page ----
+  const lx = win.x + 12;
+  const ly = win.y + 48;
   const rows = 7;
   dlg.scroll = Math.max(0, dlg.scroll ?? 0);
   if (hover(ui, lx, ly, LIST_W, rows * ROW)) dlg.scroll += ui.mouse.wheel;
@@ -125,7 +140,7 @@ export function shopWindow(ui, state, world) {
   const rw = LIST_W - (sb ? 6 : 0);
   entries.slice(dlg.scroll, dlg.scroll + rows).forEach((e, i) => {
     const y = ly + i * ROW;
-    if (listRow(ui, world, dlg, e, lx, y, rw, th)) {
+    if (listRow(ui, world, dlg, e, lx, y, rw, page)) {
       const again = state.lastClick?.key === `shop:${e.key}` && world.now - state.lastClick.at < 0.4;
       if (dlg.sel !== e.key) dlg.qty = 1;
       dlg.sel = e.key;
@@ -136,40 +151,42 @@ export function shopWindow(ui, state, world) {
   });
   if (sb) {
     const trackH = rows * ROW - 3;
-    box(ctx, lx + LIST_W - 3, ly, 3, trackH, { fill: th.light, edge: null, r: 1.5 });
-    box(ctx, lx + LIST_W - 3, ly + (trackH * dlg.scroll) / entries.length, 3, (trackH * rows) / entries.length, { fill: th.main, edge: null, r: 1.5 });
+    rr(ctx, lx + LIST_W - 3, ly, 3, trackH, 1.5);
+    ctx.fillStyle = th.light;
+    ctx.fill();
+    rr(ctx, lx + LIST_W - 3, ly + (trackH * dlg.scroll) / entries.length, 3, (trackH * rows) / entries.length, 1.5);
+    ctx.fillStyle = th.dark;
+    ctx.fill();
   }
   if (!entries.length) {
-    icon(ctx, 'bag', lx + LIST_W / 2, ly + 60, 18, th.light);
-    text(ctx, dlg.tab === 0 ? 'Nothing for you here yet.' : 'Nothing in this tab to sell.', lx + LIST_W / 2, ly + 84, { size: 8, bold: true, align: 'center', color: COLORS.muted });
+    motif(ctx, page.skin.motif, lx + LIST_W / 2, ly + 58, 7, page.skin, world.now);
+    T(ctx, dlg.tab === 0 ? 'Nothing for you here yet.' : 'Nothing in this tab to sell.', lx + LIST_W / 2, ly + 84, ownFont(page.skin, 8.5, { color: th.dark, align: 'center' }));
   }
 
   // ---- The picked item ----
-  const dx = lx + LIST_W + 6;
-  details(ui, world, dlg, picked, dx, win.y + 26, win.x + W - 8 - dx, rows * ROW + 21, th, shift);
+  const dx = lx + LIST_W + 8;
+  details(ui, world, dlg, picked, dx, win.y + 28, win.x + W - 12 - dx, rows * ROW + 22, page, shift);
 
   // ---- Footer: your gold (changes float off it), bag room, and Back ----
-  const fy = win.y + H - 23;
-  const gw = 112;
-  box(ctx, lx, fy, gw, 16, { fill: '#fff6d6', edge: '#f0cf7a', r: 8 });
-  icon(ctx, 'coin', lx + 10, fy + 8, 9, '#f0b53a');
-  text(ctx, char.gold.toLocaleString(), lx + gw / 2 + 5, fy + 11.5, { size: 8.5, bold: true, align: 'center', color: COLORS.gold });
+  const fy = win.y + H - 24;
+  coin(ctx, lx + 5, fy + 8, 4);
+  const gw = T(ctx, char.gold.toLocaleString(), lx + 13, fy + 11.5, ownFont(page.skin, 9.5, { color: th.ink }));
   const f = dlg.flash;
   if (f && world.now - f.at < 0.9) {
     const k = (world.now - f.at) / 0.9;
     ctx.globalAlpha = 1 - k * k;
-    text(ctx, f.text, lx + gw - 6, fy - 2 - k * 12, { size: 8, bold: true, align: 'right', color: f.color, outline: '#ffffff' });
+    T(ctx, f.text, lx + 13 + gw, fy - 1 - k * 12, { size: 8, wt: 900, align: 'right', color: f.color, stroke: '#ffffff', sw: 2 });
     ctx.globalAlpha = 1;
   }
   const bagTab = picked ? ITEMS[picked.id].type : ['equip', 'use', 'etc'][dlg.sellTab ?? 0];
   const used = char.inventory[bagTab]?.length ?? 0;
-  text(ctx, `Bag (${bagTab[0].toUpperCase() + bagTab.slice(1)}) ${used}/${TAB_SIZE}`, lx + gw + 8, fy + 11.5, { size: 7, bold: true, color: used >= TAB_SIZE ? COLORS.bad : COLORS.muted });
+  T(ctx, `Bag (${bagTab[0].toUpperCase() + bagTab.slice(1)}) ${used}/${TAB_SIZE}`, lx + 22 + gw, fy + 11.5, ownFont(page.skin, 6.5, { body: true, color: used >= TAB_SIZE ? COLORS.bad : th.dark }));
   // Selling: everything that's only worth gold, in one go.
   if (dlg.tab === 1) {
     const junk = junkOf(char);
     const gain = junk.reduce((n, o) => n + o.gain, 0);
-    const jx = win.x + W - 136;
-    if (button(ui, jx, fy, 70, 16, 'Sell junk', { size: 7.5, primary: gain > 0, enabled: gain > 0, theme: 'peach', iconName: 'coin' })) {
+    const jx = win.x + W - 140;
+    if (ownButton(ui, page, jx, fy, 70, 16, 'Sell junk', { size: 7.5, primary: gain > 0, enabled: gain > 0 })) {
       const got = sellJunk(char);
       dlg.flash = { at: world.now, text: `+${got.toLocaleString()}g`, color: GREEN };
       world.log(`Sold ${junk.reduce((n, o) => n + o.qty, 0)} monster drops for ${got.toLocaleString()} gold.`, '#ffe36b');
@@ -178,8 +195,8 @@ export function shopWindow(ui, state, world) {
       tooltip(ui, gain ? [{ text: `Sell for ${gain.toLocaleString()} gold`, bold: true }, ...junk.slice(0, 8).map((o) => ({ text: `${ITEMS[o.id].name} x${o.qty}`, size: 7 })), ...(junk.length > 8 ? [{ text: `and ${junk.length - 8} more`, size: 7, color: COLORS.muted }] : []), { text: 'Keeps what your quests and recipes need.', size: 7, color: COLORS.muted }]
         : [{ text: 'No junk to sell', bold: true }, { text: 'Monster drops your quests and recipes need are kept.', size: 7, color: COLORS.muted }]);
     }
-  } else text(ctx, ui.input?.touch ? 'Double-tap: buy or sell one' : 'Double-click: buy or sell one · Shift: 10', win.x + W - 70, fy + 11.5, { size: 6.5, align: 'right', color: COLORS.muted });
-  if (button(ui, win.x + W - 62, fy, 54, 16, dlg.crate ? 'Close' : 'Back', { size: 8 })) {
+  } else T(ctx, ui.input?.touch ? 'Double-tap: buy or sell one' : 'Double-click: buy or sell one · Shift: 10', win.x + W - 72, fy + 11.5, ownFont(page.skin, 6, { body: true, color: th.dark, align: 'right' }));
+  if (ownButton(ui, page, win.x + W - 64, fy, 52, 16, dlg.crate ? 'Close' : 'Back', { size: 8 })) {
     if (dlg.crate) state.npc = null;
     else dlg.mode = null;
   }
@@ -211,9 +228,11 @@ export function sellJunk(char) {
   return gold;
 }
 
-// One row: the item's cell, its name (in its color), what it is, how many you have, and its price.
-function listRow(ui, world, dlg, e, x, y, w, th) {
+// One row, written on their page: the item in a little cup, its name (in its colour), what it is, how many you
+// have, and its price after a dotted leader. The picked row wears a swipe of highlighter in their colour.
+function listRow(ui, world, dlg, e, x, y, w, page) {
   const { ctx } = ui;
+  const { th, skin } = page;
   const char = world.char;
   const def = ITEMS[e.id];
   const on = dlg.sel === e.key;
@@ -221,26 +240,47 @@ function listRow(ui, world, dlg, e, x, y, w, th) {
   const variant = e.inst?.variant ?? null;
   const shown = e.inst ?? { id: e.id, variant };
   const rare = e.inst?.rarity ? RARITIES[e.inst.rarity].color : null;
-  box(ctx, x, y, w, ROW - 2, { fill: on ? th.light : hot ? '#ffffff' : 'rgba(255,255,255,0.7)', edge: on ? th.main : rare ?? th.light, r: 7, width: on || rare ? 1.5 : 1 });
-  itemSlot(ctx, x + 2, y + 1, 20, { id: e.id, variant, rarity: e.inst?.rarity }, { shadow: false, count: false, r: 5 });
-  const color = rare ?? (variant ? readable(itemColors(shown).main) : COLORS.ink);
-  const priceW = 56;
-  text(ctx, fit(ctx, itemName(shown), w - priceW - 30, 7.5), x + 26, y + 9.5, { size: 7.5, bold: true, color });
+  if (on || hot) {
+    // (A highlighter swipe: a soft, slightly wavy band, never a box.)
+    ctx.save();
+    ctx.globalAlpha = on ? 0.55 : 0.25;
+    ctx.fillStyle = th.main;
+    ctx.beginPath();
+    ctx.moveTo(x + 22, y + 2.5);
+    ctx.quadraticCurveTo(x + w / 2, y + 1, x + w - 1, y + 3);
+    ctx.lineTo(x + w - 2, y + ROW - 4);
+    ctx.quadraticCurveTo(x + w / 2, y + ROW - 2, x + 22, y + ROW - 3.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ownCup(ctx, page, x, y + 1, 20, { id: e.id, variant, rarity: e.inst?.rarity }, { on, hot });
+  const color = rare ?? (variant ? readable(itemColors(shown).main) : th.ink);
+  const priceW = 50;
+  const nw = T(ctx, itemName(shown), x + 25, y + 9.5, ownFont(skin, 8, { body: true, color, max: w - priceW - 30 }));
   // What it is, and whether you can use it.
   let sub = kindOf(def);
-  let subColor = COLORS.muted;
+  let subColor = th.dark;
   if (def.type === 'equip') {
     if (def.reqLevel) sub += ` · Lv ${def.reqLevel}`;
     if (char.level < def.reqLevel) subColor = COLORS.bad;
   }
   const have = dlg.tab === 0 && def.type !== 'equip' ? countItem(char.inventory, e.id) : e.qty;
   if (have && def.type !== 'equip') sub += dlg.tab === 0 ? ` · have ${have}` : ` · x${have}`;
-  text(ctx, fit(ctx, sub, w - priceW - 30, 6.5, false), x + 26, y + 18, { size: 6.5, color: subColor });
-  // The price: what one costs (or sells for); red when you can't afford it.
+  T(ctx, sub, x + 25, y + 18, { size: 6.2, wt: 700, color: subColor, alpha: 0.9, max: w - priceW - 30 });
+  // The price: what one costs (or sells for); red when you can't afford it. A dotted leader runs to it.
   const price = dlg.tab === 0 ? unitCost(def, variant) : unitGain(def, e);
   const afford = dlg.tab === 1 || char.gold >= price;
-  icon(ctx, 'coin', x + w - priceW + 4, y + 11, 7, '#f0b53a');
-  text(ctx, price.toLocaleString(), x + w - 5, y + 13.5, { size: 7.5, bold: true, align: 'right', color: afford ? COLORS.gold : COLORS.bad });
+  const pw = T(ctx, price.toLocaleString(), x + w - 4, y + 13, ownFont(skin, 8, { color: afford ? th.ink : COLORS.bad, align: 'right' }));
+  coin(ctx, x + w - 10 - pw, y + 10, 2.8);
+  ctx.strokeStyle = th.main;
+  ctx.lineWidth = 0.8;
+  ctx.setLineDash([0.8, 2]);
+  ctx.beginPath();
+  ctx.moveTo(Math.min(x + 28 + nw, x + w - priceW - 2), y + 11);
+  ctx.lineTo(x + w - 16 - pw, y + 11);
+  ctx.stroke();
+  ctx.setLineDash([]);
   if (hot) tooltip(ui, itemTooltip(char, e.id, e.inst ?? null));
   return clicked(ui, x, y, w, ROW - 2);
 }
@@ -291,90 +331,125 @@ function trade(world, dlg, e, qty) {
   return true;
 }
 
-// The picked item in full: its cell, name and kind; gear tried on your hero with its stats
-// against yours, and its colors; otherwise what it does. Then how many, the total, and Buy/Sell.
-function details(ui, world, dlg, e, x, y, w, h, th, shift) {
+// The picked item in full, on a card pinned to their page: its cup, name and kind; gear tried on your hero in a
+// little oval looking-glass with its stats against yours; otherwise what it does. Then how many, the total, and
+// Buy/Sell.
+function details(ui, world, dlg, e, x, y, w, h, page, shift) {
   const { ctx } = ui;
+  const { th, skin } = page;
   const char = world.char;
-  well(ctx, x, y, w, h, th);
+  ownCard(ctx, page, x, y, w, h);
   if (!e) return;
   const def = ITEMS[e.id];
   const variant = e.inst?.variant ?? null;
   const shown = e.inst ?? (def.type === 'equip' ? makePreview(e.id) : { id: e.id, variant });
   const rare = e.inst?.rarity ? RARITIES[e.inst.rarity].color : null;
-  itemSlot(ctx, x + 6, y + 6, 36, { id: e.id, variant, rarity: e.inst?.rarity }, { scale: 2, shadow: false });
+  ownCup(ctx, page, x + 6, y + 6, 36, { id: e.id, variant, rarity: e.inst?.rarity }, { on: true, scale: 2 });
   const tx = x + 47;
   const tw = w - 53;
-  const color = rare ?? (variant ? readable(itemColors(shown).main) : COLORS.ink);
+  const color = rare ?? (variant ? readable(itemColors(shown).main) : th.ink);
   const name = itemName(e.inst ?? { id: e.id, variant });
-  ctx.font = font(8.5, true);
-  const lines = ctx.measureText(name).width > tw ? 2 : 1;
-  let ny = wrap(ctx, name, tx, y + 15, tw, { size: 8.5, bold: true, color, lineHeight: 9.5 });
-  if (lines === 1) ny = y + 25;
+  const nf = ownFont(skin, 9, { color });
+  let ny;
+  if (TW(ctx, name, nf) > tw) {
+    // Two lines, split at the word nearest the middle.
+    const words = name.split(' ');
+    let cut = 1;
+    for (let k = 1; k < words.length; k++) if (TW(ctx, words.slice(0, k).join(' '), nf) <= tw) cut = k;
+    T(ctx, words.slice(0, cut).join(' '), tx, y + 15, { ...nf, max: tw });
+    T(ctx, words.slice(cut).join(' '), tx, y + 25, { ...nf, max: tw });
+    ny = y + 35;
+  } else {
+    T(ctx, name, tx, y + 17, nf);
+    ny = y + 27;
+  }
   const why = def.type === 'equip' ? equipBlocker(char, shown) : null;
-  text(ctx, fit(ctx, why ? `Can't use: ${why}` : `${kindOf(def)}${def.reqLevel ? ` · Lv ${def.reqLevel}` : ''}`, tw, 6.5, Boolean(why)), tx, ny + 1, { size: 6.5, bold: Boolean(why), color: why ? COLORS.bad : COLORS.muted });
+  T(ctx, why ? `Can't use: ${why}` : `${kindOf(def)}${def.reqLevel ? ` · Lv ${def.reqLevel}` : ''}`, tx, ny, { size: 6.5, wt: why ? 900 : 700, color: why ? COLORS.bad : th.dark, max: tw });
 
   let cy = y + 48;
   if (def.type === 'equip') {
-    // Your hero wearing it, and its stats against what you wear.
-    box(ctx, x + 6, cy, 40, 52, { fill: '#ffffff', edge: th.light, r: 7, width: 1 });
+    // Your hero wearing it, in a little oval looking-glass, and its stats against what you wear.
+    const gx = x + 26;
+    const gy = cy + 26;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(x + 6, cy, 40, 52);
+    ctx.ellipse(gx, gy, 19, 26, 0, 0, 7);
+    ctx.fillStyle = th.light;
+    ctx.fill();
     ctx.clip();
-    drawHero(ctx, char.appearance, wornGear({ ...char, equipment: { ...char.equipment, [def.slot]: shown } }), x + 26, cy + 47, { pose: 'idle', time: world.now, scale: 0.85 });
+    const glow = ctx.createRadialGradient(gx - 6, gy - 10, 2, gx, gy, 26);
+    glow.addColorStop(0, 'rgba(255,255,255,0.9)');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(gx - 20, gy - 27, 40, 54);
+    drawHero(ctx, char.appearance, wornGear({ ...char, equipment: { ...char.equipment, [def.slot]: shown } }), gx, gy + 22, { pose: 'idle', time: world.now, scale: 0.85 });
     ctx.restore();
+    ctx.beginPath();
+    ctx.ellipse(gx, gy, 19, 26, 0, 0, 7);
+    ctx.strokeStyle = th.dark;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.strokeStyle = th.main;
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.ellipse(gx, gy, 21, 28, 0, 0, 7);
+    ctx.stroke();
     let sx = x + 51;
     let sy = cy + 8;
     for (const [k, v, d] of compareStats(char, shown)) {
-      const s = `${STAT_SHORT[k]} ${v}`;
-      const ds = d ? ` ${d > 0 ? '+' : ''}${d}` : '';
-      ctx.font = font(6.5, true);
-      const sw = ctx.measureText(s).width;
-      const cw = sw + (ds ? ctx.measureText(ds).width : 0) + 7;
+      const s = `${STAT_SHORT[k]} ${chipText(k, v)}`;
+      const ds = Math.abs(d) > 1e-9 ? ` ${chipDiff(k, d)}` : '';
+      const sw = TW(ctx, s, { size: 6.5, wt: 800 });
+      const cw = sw + (ds ? TW(ctx, ds, { size: 6.5, wt: 900 }) : 0) + 7;
       if (sx + cw > x + w - 5) {
         sx = x + 51;
         sy += 11;
         if (sy > cy + 50) break;
       }
-      box(ctx, sx, sy - 7, cw, 9.5, { fill: d > 0 ? '#e3f8ea' : d < 0 ? '#ffe6ec' : '#f4eefa', edge: null, r: 4.75 });
-      text(ctx, s, sx + 3.5, sy, { size: 6.5, bold: true, color: COLORS.ink });
-      if (ds) text(ctx, ds, sx + 3.5 + sw, sy, { size: 6.5, bold: true, color: d > 0 ? GREEN : COLORS.bad });
+      rr(ctx, sx, sy - 7, cw, 9.5, 4.75);
+      ctx.fillStyle = d > 0 ? '#e3f8ea' : d < 0 ? '#ffe6ec' : th.light;
+      ctx.fill();
+      T(ctx, s, sx + 3.5, sy, { size: 6.5, wt: 800, color: th.ink });
+      if (ds) T(ctx, ds, sx + 3.5 + sw, sy, { size: 6.5, wt: 900, color: d > 0 ? GREEN : COLORS.bad });
       sx += cw + 2.5;
     }
-    if (!char.equipment[def.slot]) text(ctx, `Nothing worn as ${SLOT_NAMES[def.slot].toLowerCase()}`, x + 51, cy + 50, { size: 6, color: COLORS.muted });
+    if (!char.equipment[def.slot]) T(ctx, `Nothing worn as ${SLOT_NAMES[def.slot].toLowerCase()}`, x + 51, cy + 50, { size: 6, wt: 700, color: th.dark });
     cy += 58;
   } else {
-    const desc = def.desc ?? '';
-    cy = wrap(ctx, desc, x + 7, cy + 2, w - 14, { size: 7, color: COLORS.ink, lineHeight: 9 }) + 2;
+    cy = ownWrap(ctx, page, def.desc ?? '', x + 7, cy + 2, w - 14, { size: 7.5, lh: 9.5 }) - 4;
     const have = countItem(char.inventory, e.id);
-    text(ctx, have ? `You have ${have}` : "You don't have any", x + 7, cy + 2, { size: 6.5, bold: true, color: have ? th.dark : COLORS.muted });
-    cy += 8;
+    T(ctx, have ? `You have ${have}` : "You don't have any", x + 7, cy + 6, { size: 6.5, wt: 800, color: th.dark });
+    cy += 12;
   }
 
   // How many, and the total.
   const max = maxQty(char, dlg, e, def, variant);
   dlg.qty = Math.max(1, Math.min(max, dlg.qty ?? 1));
-  const by = y + h - 21;
+  const by = y + h - 22;
   if (max > 1) {
     const sy = by - 21;
     const step = shift ? 10 : 1;
-    if (button(ui, x + 6, sy, 16, 15, '−', { size: 9 })) dlg.qty -= step;
-    box(ctx, x + 25, sy, 34, 13, { fill: '#ffffff', edge: th.light, r: 6.5, width: 1.2 });
-    text(ctx, `${dlg.qty}`, x + 42, sy + 9.5, { size: 8, bold: true, align: 'center', color: COLORS.ink });
+    if (ownButton(ui, page, x + 6, sy, 16, 15, '−', { size: 9 })) dlg.qty -= step;
+    rr(ctx, x + 25, sy, 34, 13, 6.5);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = th.main;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    T(ctx, `${dlg.qty}`, x + 42, sy + 9.5, ownFont(skin, 8.5, { color: th.ink, align: 'center' }));
     if (hover(ui, x + 25, sy, 34, 13)) dlg.qty -= ui.mouse.wheel;
-    if (button(ui, x + 62, sy, 16, 15, '+', { size: 9 })) dlg.qty += step;
+    if (ownButton(ui, page, x + 62, sy, 16, 15, '+', { size: 9 })) dlg.qty += step;
     // (Ten at a time with a tap, for a phone with no Shift key.)
-    if (button(ui, x + 81, sy, 24, 15, '+10', { size: 6.5 })) dlg.qty += 10;
-    if (button(ui, x + 108, sy, 26, 15, 'Max', { size: 6.5 })) dlg.qty = max;
+    if (ownButton(ui, page, x + 81, sy, 24, 15, '+10', { size: 6.5 })) dlg.qty += 10;
+    if (ownButton(ui, page, x + 108, sy, 26, 15, 'Max', { size: 6.5 })) dlg.qty = max;
     dlg.qty = Math.max(1, Math.min(max, dlg.qty));
   }
   const each = dlg.tab === 0 ? unitCost(def, variant) : unitGain(def, e);
   const total = each * dlg.qty;
   const afford = dlg.tab === 1 || char.gold >= total;
-  text(ctx, dlg.tab === 0 ? 'Total' : 'You get', x + 7, by + 6, { size: 6.5, bold: true, color: COLORS.muted });
-  icon(ctx, 'coin', x + 11, by + 12.5, 7, '#f0b53a');
-  text(ctx, total.toLocaleString(), x + 17, by + 15, { size: 8.5, bold: true, color: afford ? COLORS.gold : COLORS.bad });
+  T(ctx, dlg.tab === 0 ? 'Total' : 'You get', x + 7, by + 5, { size: 6.5, wt: 800, color: th.dark });
+  coin(ctx, x + 10.5, by + 12.5, 3.2);
+  T(ctx, total.toLocaleString(), x + 17, by + 15.5, ownFont(skin, 10, { color: afford ? th.ink : COLORS.bad }));
   const label = dlg.tab === 0 ? 'Buy' : 'Sell';
-  if (button(ui, x + w - 52, by, 46, 16, label, { enabled: afford, primary: dlg.tab === 0, theme: dlg.tab === 1 ? 'peach' : null, size: 8 })) trade(world, dlg, e, dlg.qty);
+  if (ownButton(ui, page, x + w - 54, by, 48, 17, label, { enabled: afford, primary: true, size: 8.5 })) trade(world, dlg, e, dlg.qty);
 }

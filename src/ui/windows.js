@@ -1,145 +1,199 @@
-// The Stats window (the Bag lives in bag.js, Skills in skills.js, Quests in quests.js).
+// The Hero page (the Bag lives in bag.js, Skills in skills.js, Quests in quests.js).
+// (The rules remake, 2026-12-07: there are no stat points any more. Everything here comes from your
+// level, your job and your gear, so the page only reads out what they add up to and where each number
+// comes from. Its look: "Her Things at Night", her satchel's Hero page.)
 
-import { JOBS, FAMILY_STATS } from '../data/jobs.js';
+import { JOBS } from '../data/jobs.js';
 import { expToNext } from '../core/exp.js';
-import { physicalRange, magicRange, accuracy, avoid } from '../core/formulas.js';
-import { spendAp, autoAssignAp, apPlan, STAT_KEYS, stats, wornGear } from '../core/character.js';
+import { moveDamage, critMultiplier, BASE_CRIT_RATE } from '../core/formulas.js';
+import { wornGear } from '../core/character.js';
+import { STATS, STAT_HELP, statText } from '../data/gearstats.js';
 import { drawHero } from '../render/hero.js';
-import { COLORS, windowFrame, button, text, box, bar, hover, clicked, tooltip, well, sparkle, roundRect, fit, font, darken } from './kit.js';
+import { COLORS, windowFrame, hover, tooltip } from './kit.js';
+import { NIGHT, T, TW, serif, stars, twinkle, rr as nrr } from './night.js';
 
-// ---------- Stats ----------
-
-const STAT_COLORS = { str: '#ff7a6b', dex: '#3fc48a', int: '#5aa8ff', luk: '#f0b53a' };
-const STAT_ABOUT = {
-  str: 'Strength: attack for Warriors, their paths and Novices, and some defense.',
-  dex: 'Dexterity: attack with a bow or crossbow, accuracy for everyone, a little avoid.',
-  int: 'Intelligence: magic and MP for Mages and their paths, and magic defense.',
-  luk: 'Luck: attack with a dagger or gauntlet, avoid, and a softer fall when you faint.',
-};
-const GREEN = '#2f9f58';
-
-// Your combat numbers, worked out from a set of stats: [label, value, what it means].
-function combatRows(char, s) {
-  const phys = physicalRange(s, s.weaponType, 100);
-  const mag = magicRange(s, 100);
-  const family = JOBS[char.job].family;
+// The fight: [label, shown, what it means, where it comes from].
+function fightRows(char, s) {
+  const pct = (v) => `${Math.round(v * 1000) / 10}%`;
   return [
-    ['Attack', Math.round(phys.max), `${Math.round(phys.min)} ~ ${Math.round(phys.max)}`, 'Damage range of a basic hit.'],
-    ['Magic', family === 'mage' ? Math.round(mag.max) : Math.floor(s.int / 2) + s.matk, family === 'mage' ? `${Math.round(mag.min)} ~ ${Math.round(mag.max)}` : `${Math.floor(s.int / 2) + s.matk}`, 'How hard spells and heals land.'],
-    ['Defense', s.wdef, `${s.wdef}`, 'Cuts the damage of hits.'],
-    ['M. Defense', s.mdef, `${s.mdef}`, 'Cuts the damage of magic.'],
-    ['Accuracy', accuracy(family, s, char.level), `${accuracy(family, s, char.level)}`, 'Chance to hit, against higher-level monsters too.'],
-    ['Avoid', avoid(s), `${avoid(s)}`, 'Chance to dodge a hit.'],
-    ['Critical', Math.round((0.05 + s.critRate) * 100), `${Math.round((0.05 + s.critRate) * 100)}%`, 'Chance of a critical hit.'],
-    ['Speed', s.speed, `${s.speed}%`, 'How fast you walk.'],
-    ['Jump', s.jump, `${s.jump}%`, 'How high you jump.'],
+    ['Attack', `${Math.round(moveDamage(s, 100)).toLocaleString()}`, 'What a plain hit of yours deals. Every move is a share of it.', `Gear ${s.watk}, your level x${s.levelShare.toFixed(2)}, your job x${s.power}`],
+    ['Crit chance', pct(BASE_CRIT_RATE + s.critRate), STAT_HELP.critRate, `Everyone ${pct(BASE_CRIT_RATE)}, gear ${pct(s.critRate)}`],
+    ['Crit damage', `x${critMultiplier(s).toFixed(2)}`, 'How much harder a crit hits.', `Everyone x1.50, gear ${statText('critDamage', s.critDamage)}`],
+    ['Attack speed', statText('attackSpeed', s.attackSpeed), STAT_HELP.attackSpeed, null],
+    ['Skill haste', statText('skillHaste', s.skillHaste), STAT_HELP.skillHaste, null],
+    ['Guard', `${s.wdef.toLocaleString()}`, STAT_HELP.wdef, s.guard < 1 ? `Your job also shrugs off ${pct(1 - s.guard)} of every hit` : null],
+    ['Life', `${s.maxHp.toLocaleString()}`, STAT_HELP.hp, null],
+    ['Mana', `${s.maxMp.toLocaleString()}`, STAT_HELP.mp, null],
+    ['Move speed', `${s.speed}%`, STAT_HELP.speed, null],
+    ['Jump', `${s.jump}%`, 'How high you jump.', null],
   ];
 }
 
-// The Stats window (U): who you are on the left (portrait, level, EXP, HP and MP, then your four
-// stats and the AP to spend on them, with your job's main stat marked), and what they add up to
-// on the right. Hovering a stat's + previews what one more point there changes.
+// The moments and the finds: numbers only gear lines give, greyed out while you have none of one.
+const EXTRA = ['bossDamage', 'pierce', 'combo', 'counter', 'juggle', 'lifeOnHit', 'healBoost', 'expPct', 'goldFind', 'dropLuck', 'tonic', 'mpRegen', 'lootMagnet'];
+
+// The Hero page (U), on her satchel's leather. Top left her portrait in a brass locket with her name,
+// level, EXP and Life and Mana on fine threads; under it the numbers she fights with as a gold ledger;
+// on the right a cream card pinned to the leather with what her gear's lines add for the right moment
+// and for what monsters leave behind (greyed while she has none of one).
 export function statsWindow(ui, state, world) {
   const win = state.windows.stats;
   const W = 272;
-  const H = 228;
-  if (!windowFrame(ui, win, W, H, 'Stats')) return;
+  const H = 232;
+  if (!windowFrame(ui, win, W, H, 'Hero', { page: 'night' })) return;
   const { ctx } = ui;
-  const th = ui.theme;
   const char = world.char;
   const s = world.stats;
   const job = JOBS[char.job];
-  // A Novice's main stat follows the weapon in hand.
-  const { primary, secondary } = apPlan(char);
-  const x = win.x + 8;
-  const lw = 132;
+  const t = world.now;
+  const ox = win.x;
+  const oy = win.y;
+  const lx = ox + 4;
+  const lw = 130;
+  let tip = null;
 
-  // ---- Who you are ----
-  well(ctx, x, win.y + 25, lw, 54, th);
+  // ---- Who she is: the locket ----
+  const lcx = lx + 22;
+  const lcy = oy + 52;
   ctx.save();
-  roundRect(ctx, x + 4, win.y + 29, 34, 46, 7);
-  ctx.clip();
-  ctx.fillStyle = th.light;
-  ctx.fillRect(x + 4, win.y + 29, 34, 46);
-  drawHero(ctx, char.appearance, wornGear(char), x + 21, win.y + 96, { pose: 'idle', time: world.now, scale: 1.3 });
+  ctx.shadowColor = NIGHT.shade;
+  ctx.shadowBlur = 5;
+  ctx.shadowOffsetY = 2;
+  ctx.beginPath();
+  ctx.ellipse(lcx, lcy, 20, 25, 0, 0, Math.PI * 2);
+  ctx.fillStyle = NIGHT.brass;
+  ctx.fill();
   ctx.restore();
-  text(ctx, fit(ctx, char.name, lw - 48, 10), x + 43, win.y + 39, { size: 10, bold: true, color: COLORS.ink });
-  text(ctx, `Lv ${char.level} ${job.name}`, x + 43, win.y + 49, { size: 7, bold: true, color: th.dark });
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(lcx, lcy, 17.5, 22.5, 0, 0, Math.PI * 2);
+  ctx.clip();
+  const lg = ctx.createRadialGradient(lcx, lcy - 18, 2, lcx, lcy, 30);
+  lg.addColorStop(0, '#5b4cb0');
+  lg.addColorStop(1, NIGHT.feltD);
+  ctx.fillStyle = lg;
+  ctx.fillRect(lcx - 20, lcy - 25, 40, 50);
+  stars(ctx, lcx - 18, lcy - 23, 36, 24, 6, 41, 0.6, t);
+  drawHero(ctx, char.appearance, wornGear(char), lcx, lcy + 30, { pose: 'idle', time: t, scale: 1.2 });
+  ctx.restore();
+  ctx.beginPath();
+  ctx.ellipse(lcx, lcy, 17.5, 22.5, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = NIGHT.brassD;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // (The locket's bail, a little loop on top.)
+  ctx.beginPath();
+  ctx.arc(lcx, lcy - 27, 2.6, 0, Math.PI * 2);
+  ctx.strokeStyle = NIGHT.brass;
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+  twinkle(ctx, lcx + 15, lcy - 19, 3.2);
+
+  const nx = lx + 47;
+  const nw = lw - 47;
+  T(ctx, char.name, nx, oy + 39, serif(12, NIGHT.gold, { max: nw }));
+  T(ctx, `Lv ${char.level}  \u00b7  ${job.name}`, nx, oy + 49, { size: 6.5, color: NIGHT.mute, max: nw });
+  // EXP: a gold thread filling as it grows, a bead where it's got to.
   const need = expToNext(char.level);
-  const pct = Number.isFinite(need) ? char.exp / need : 1;
-  bar(ctx, x + 43, win.y + 53, lw - 48, 6, pct, COLORS.exp, null);
-  text(ctx, Number.isFinite(need) ? `EXP ${(pct * 100).toFixed(1)}%` : 'MAX LEVEL', x + 43, win.y + 66, { size: 6.5, bold: true, color: '#c99a1f' });
-  bar(ctx, x + 43, win.y + 68, (lw - 52) / 2, 7, char.hp / s.maxHp, COLORS.hp, null);
-  bar(ctx, x + 43 + (lw - 52) / 2 + 4, win.y + 68, (lw - 52) / 2, 7, char.mp / s.maxMp, COLORS.mp, null);
-  if (hover(ui, x + 43, win.y + 66, lw - 48, 10)) tooltip(ui, [{ text: `HP ${char.hp} / ${s.maxHp}`, bold: true, color: COLORS.hp }, { text: `MP ${char.mp} / ${s.maxMp}`, bold: true, color: COLORS.mp }]);
-  if (hover(ui, x + 43, win.y + 52, lw - 48, 8)) tooltip(ui, [{ text: 'Experience', bold: true, color: COLORS.gold }, { text: Number.isFinite(need) ? `${char.exp.toLocaleString()} / ${need.toLocaleString()}` : 'Max level', size: 8 }]);
+  const pct = Number.isFinite(need) ? Math.max(0, Math.min(1, char.exp / need)) : 1;
+  const line = (y, frac, col, back) => {
+    nrr(ctx, nx, y - 1, nw, 2, 1);
+    ctx.fillStyle = back;
+    ctx.fill();
+    nrr(ctx, nx, y - 1, Math.max(2, nw * frac), 2, 1);
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(nx + nw * frac, y, 2, 0, Math.PI * 2);
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.strokeStyle = NIGHT.seam;
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+  };
+  line(oy + 55, pct, NIGHT.gold, 'rgba(255,215,122,0.18)');
+  T(ctx, Number.isFinite(need) ? `EXP ${(pct * 100).toFixed(1)}%` : 'Max level', nx, oy + 63, { size: 5.8, color: NIGHT.gold2 });
+  if (hover(ui, nx - 2, oy + 51, nw + 4, 14)) tip = [{ text: 'Experience', bold: true, color: COLORS.gold }, { text: Number.isFinite(need) ? `${char.exp.toLocaleString()} / ${need.toLocaleString()}` : 'Max level', size: 8 }];
+  line(oy + 69, Math.max(0, Math.min(1, char.hp / s.maxHp)), NIGHT.life, 'rgba(255,122,168,0.18)');
+  line(oy + 75, Math.max(0, Math.min(1, char.mp / s.maxMp)), NIGHT.mana, 'rgba(124,198,255,0.18)');
+  if (hover(ui, nx - 2, oy + 66, nw + 4, 12)) tip = [{ text: `Life ${char.hp.toLocaleString()} / ${s.maxHp.toLocaleString()}`, bold: true, color: COLORS.hp }, { text: `Mana ${char.mp.toLocaleString()} / ${s.maxMp.toLocaleString()}`, bold: true, color: COLORS.mp }];
 
-  // ---- Ability points ----
-  let y = win.y + 86;
-  // Unspent points glow and bounce a little to say "spend me".
-  const bounce = char.ap ? Math.abs(Math.sin(world.now * 4)) * 1.5 : 0;
-  box(ctx, x, y - bounce, 82, 15, { fill: char.ap ? th.main : COLORS.cell, edge: char.ap ? th.dark : null, r: 7.5 });
-  text(ctx, `${char.ap} AP to spend`, x + 41, y + 10.5 - bounce, { size: 7.5, bold: true, align: 'center', color: char.ap ? '#ffffff' : COLORS.muted, outline: char.ap ? th.ink : null });
-  if (char.ap) sparkle(ctx, x + 80, y - bounce, 2 + bounce, '#ffffff');
-  if (button(ui, x + 86, y - 1, lw - 86, 16, 'Auto', { enabled: char.ap > 0, size: 7.5 })) autoAssignAp(char);
-  if (hover(ui, x + 86, y - 1, lw - 86, 16)) tooltip(ui, [{ text: 'Auto-assign', bold: true }, { text: `Mostly ${primary.toUpperCase()}, with enough ${secondary.toUpperCase()} to keep hitting.`, size: 8, color: COLORS.muted }]);
-  y += 20;
-  let preview = null;
-  // How many points a + adds: 1, or 5 (the +5 pill below, or Shift held on a keyboard).
-  const shift5 = ui.input.held.has('ShiftLeft') || ui.input.held.has('ShiftRight');
-  const apStep = win.apStep === 5 || shift5 ? 5 : 1;
-  for (const k of STAT_KEYS) {
-    const main = k === primary;
-    const hotRow = hover(ui, x, y, lw, 19);
-    box(ctx, x, y, lw, 19, { fill: hotRow ? '#ffffff' : main ? '#fffaf0' : '#fffdfb', edge: main ? STAT_COLORS[k] : th.light, r: 7, width: main ? 1.5 : 1 });
-    box(ctx, x + 2, y + 2, 30, 15, { fill: STAT_COLORS[k], edge: null, r: 6 });
-    text(ctx, k.toUpperCase(), x + 17, y + 13, { size: 8, bold: true, align: 'center', color: '#ffffff', outline: darken(STAT_COLORS[k], 0.3) });
-    const bonus = s[k] - char.base[k];
-    text(ctx, `${s[k]}`, x + 37, y + 13.5, { size: 9.5, bold: true, color: COLORS.ink });
-    ctx.font = font(9.5, true);
-    const vw = ctx.measureText(`${s[k]}`).width;
-    if (bonus) text(ctx, `${char.base[k]}+${bonus}`, x + 40 + vw, y + 13, { size: 6.5, color: GREEN });
-    // Your job's main stat, and the one it leans on.
-    if (main || k === secondary) {
-      const tag = main ? 'MAIN' : '2ND';
-      box(ctx, x + lw - 49, y + 5, 22, 9, { fill: main ? STAT_COLORS[k] : '#f1e9f8', edge: null, r: 4.5 });
-      text(ctx, tag, x + lw - 38, y + 12, { size: 5.5, bold: true, align: 'center', color: main ? '#ffffff' : COLORS.muted });
+  // ---- What she fights with: a gold ledger on the leather ----
+  T(ctx, 'How she fights', lx + 4, oy + 92, serif(8.5, NIGHT.gold));
+  twinkle(ctx, lx + 4 + TW(ctx, 'How she fights', serif(8.5)) + 5, oy + 89, 2.4, NIGHT.gold2);
+  let y = oy + 99;
+  for (const [label, shown, about, from] of fightRows(char, s)) {
+    const hot = hover(ui, lx, y, lw, 12);
+    if (hot) {
+      nrr(ctx, lx, y, lw, 12, 4);
+      ctx.fillStyle = 'rgba(255,215,122,0.12)';
+      ctx.fill();
+      tip = [{ text: label, bold: true }, { text: about, size: 8 }, ...(from ? [{ text: from, size: 7.5, color: COLORS.muted }] : [])];
     }
-    const bx = x + lw - 21;
-    if (button(ui, bx, y + 2, 18, 15, '+', { enabled: char.ap > 0, primary: char.ap > 0, size: 9 })) spendAp(char, k, apStep);
-    if (char.ap > 0 && hover(ui, bx, y + 2, 18, 15)) preview = k;
-    if (hotRow && !hover(ui, bx, y + 2, 18, 15)) tooltip(ui, [{ text: k.toUpperCase(), bold: true, color: STAT_COLORS[k] }, { text: STAT_ABOUT[k], size: 8 }, ...(bonus ? [{ text: `${char.base[k]} from AP, +${bonus} from gear and skills`, size: 8, color: COLORS.muted }] : [])]);
-    y += 22;
+    const lwid = T(ctx, label, lx + 4, y + 8.5, { size: 6.3, color: hot ? NIGHT.text : NIGHT.mute });
+    const vw = T(ctx, shown, lx + lw - 4, y + 9, serif(8, NIGHT.gold, { align: 'right', max: 56 }));
+    // (A dotted gold leader from the name to the number.)
+    ctx.save();
+    ctx.setLineDash([0.8, 2]);
+    ctx.strokeStyle = 'rgba(255,215,122,0.3)';
+    ctx.lineWidth = 0.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(lx + 8 + lwid, y + 8);
+    ctx.lineTo(lx + lw - 8 - Math.min(vw, 56), y + 8);
+    ctx.stroke();
+    ctx.restore();
+    y += 12.5;
   }
-  // The step for the + buttons, as two little pills (what a phone uses; Shift does it on a keyboard).
-  text(ctx, ui.input?.touch ? 'Each + adds' : 'Each + adds (Shift: 5)', x + 2, y + 7, { size: 6, color: COLORS.muted });
-  [1, 5].forEach((n, i) => {
-    const px = x + lw - 46 + i * 24;
-    const on = (win.apStep ?? 1) === n;
-    box(ctx, px, y, 22, 10, { fill: on ? th.main : hover(ui, px, y, 22, 10) ? '#ffffff' : th.light, edge: on ? th.dark : null, r: 5, width: 1 });
-    text(ctx, `+${n}`, px + 11, y + 7.5, { size: 6.5, bold: true, align: 'center', color: on ? '#ffffff' : th.ink });
-    if (clicked(ui, px, y, 22, 10)) win.apStep = n;
-  });
 
-  // ---- What it adds up to ----
-  const rx = x + lw + 6;
-  const rw = win.x + W - 8 - rx;
-  const ry = win.y + 25;
-  well(ctx, rx, ry, rw, H - 33, th);
-  text(ctx, 'Combat', rx + 8, ry + 12, { size: 7.5, bold: true, color: th.dark });
-  const now = combatRows(char, s);
-  const n = preview ? Math.min(char.ap, apStep) : 0;
-  const next = preview ? combatRows(char, stats({ ...char, base: { ...char.base, [preview]: char.base[preview] + n } }, world.now)) : null;
-  // Some points only show once a few add up (defense steps every 4 STR, say).
-  if (preview) text(ctx, next.some((r, i) => r[1] !== now[i][1]) ? `+${n} ${preview.toUpperCase()}` : `+${n} ${preview.toUpperCase()}: builds up`, rx + rw - 8, ry + 12, { size: 7, bold: true, align: 'right', color: GREEN });
-  now.forEach(([label, v, shown, about], i) => {
-    const cy = ry + 19 + i * 20;
-    const d = next ? next[i][1] - v : 0;
-    const hot = hover(ui, rx + 4, cy, rw - 8, 18);
-    box(ctx, rx + 4, cy, rw - 8, 18, { fill: d > 0 ? '#eaf8ef' : hot ? '#ffffff' : 'rgba(255,255,255,0.6)', edge: null, r: 6 });
-    text(ctx, label, rx + 9, cy + 12, { size: 7, color: COLORS.muted, bold: true });
-    text(ctx, d > 0 ? next[i][2] : shown, rx + rw - 9 - (d > 0 ? 18 : 0), cy + 12.5, { size: 8.5, bold: true, align: 'right', color: d > 0 ? GREEN : COLORS.ink });
-    if (d > 0) text(ctx, `+${d}`, rx + rw - 9, cy + 12, { size: 6.5, bold: true, align: 'right', color: GREEN });
-    if (hot) tooltip(ui, [{ text: label, bold: true }, { text: about, size: 8, color: COLORS.muted }]);
+  // ---- What her gear's lines add: a cream card pinned to the leather ----
+  const cx = ox + 142;
+  const cw = W - 146;
+  const cy = oy + 26;
+  const ch = H - 30;
+  ctx.save();
+  ctx.shadowColor = NIGHT.shade;
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 3;
+  nrr(ctx, cx, cy, cw, ch, 6);
+  ctx.fillStyle = NIGHT.paper;
+  ctx.fill();
+  ctx.restore();
+  nrr(ctx, cx, cy, cw, ch, 6);
+  ctx.strokeStyle = 'rgba(58,47,110,0.55)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  // (Faint ruled lines, like her notebook.)
+  ctx.strokeStyle = 'rgba(124,160,230,0.22)';
+  ctx.lineWidth = 0.6;
+  for (let ly = cy + 32.5; ly < cy + ch - 4; ly += 13) {
+    ctx.beginPath();
+    ctx.moveTo(cx + 4, ly);
+    ctx.lineTo(cx + cw - 4, ly);
+    ctx.stroke();
+  }
+  // (A brass pin holding it on.)
+  ctx.beginPath();
+  ctx.arc(cx + cw / 2, cy + 2, 3, 0, Math.PI * 2);
+  ctx.fillStyle = NIGHT.brass;
+  ctx.fill();
+  ctx.strokeStyle = NIGHT.brassD;
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  T(ctx, 'From her gear', cx + 8, cy + 17, serif(8.5, NIGHT.ink));
+  EXTRA.forEach((k, i) => {
+    const v = s[k] ?? 0;
+    const ry = cy + 21 + i * 13;
+    const hot = hover(ui, cx + 3, ry, cw - 6, 12);
+    if (hot) {
+      nrr(ctx, cx + 3, ry, cw - 6, 12, 4);
+      ctx.fillStyle = 'rgba(255,143,184,0.16)';
+      ctx.fill();
+      tip = [{ text: STATS[k].name, bold: true }, { text: STAT_HELP[k], size: 8 }, ...(v ? [] : [{ text: 'No piece of yours has a line of it yet.', size: 7.5, color: COLORS.muted }])];
+    }
+    T(ctx, STATS[k].name, cx + 8, ry + 9, { size: 6.3, color: v ? NIGHT.ink : NIGHT.inkMute, max: cw - 50 });
+    if (v) T(ctx, statText(k, v), cx + cw - 7, ry + 9.5, serif(8, '#b0306a', { align: 'right', max: 40 }));
+    else T(ctx, '\u2013', cx + cw - 8, ry + 9, { size: 7, color: 'rgba(154,143,184,0.6)', align: 'right' });
   });
+  if (tip) tooltip(ui, tip);
 }

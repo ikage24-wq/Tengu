@@ -16,7 +16,9 @@
 
 import { ITEMS, RARITIES, ELEMENT_NAMES, variantsFor } from '../data/items.js';
 import { equipFromBag, unequip, equipBlocker, wearOutfit, removeOutfit, wornGear, stats } from '../core/character.js';
-import { itemName } from '../core/items.js';
+import { itemName, gearBonus } from '../core/items.js';
+import { STATS, statText } from '../data/gearstats.js';
+import { openKit } from './bedtime.js';
 import { sortTab, moveItem, TAB_SIZE } from '../core/inventory.js';
 import { questsWanting } from '../core/quests.js';
 import { useItem, dropItem as dropOnGround } from '../world/world.js';
@@ -26,11 +28,14 @@ import { COLORS, THEMES, windowFrame, button, tabs, text, box, bar, hover, click
 import { itemTooltip, sellPrice } from './tooltips.js';
 import { equipTool, toolEquipped } from '../core/crafting.js';
 import { hotkeyAt } from './hud.js';
+import { NIGHT, TIER, T, TW, serif, tag, felt, stitch, stars, twinkle, rangeBar, rr as nrr } from './night.js';
+import { plainOf, linesOf, snore, SNORES } from '../core/items.js';
+import { TIERS, statName } from '../data/gearstats.js';
 
-const W = 332;
-const H = 264;
-const CELL = 24;
-const SLOT = 22;
+const W = 392;
+const H = 268;
+const CELL = 31;
+const SLOT = 21;
 const TAB_KEYS = ['equip', 'use', 'etc', 'cash'];
 const TAB_NAMES = ['Equip', 'Use', 'Etc', 'Cash'];
 const SLOT_NAMES = { hat: 'Hat', face: 'Face', top: 'Top', bottom: 'Bottom', shoes: 'Shoes', weapon: 'Weapon', gloves: 'Gloves', cape: 'Cape', earring: 'Earring', ring: 'Ring', charm: 'Charm' };
@@ -49,8 +54,18 @@ const RIGHT = ['weapon', 'gloves', 'cape', 'earring', 'charm'];
 const SLOT_GHOST = { hat: 'hat_0', face: 'look_casual_glasses_face', top: 'top_0', bottom: 'bottom_0', shoes: 'shoes_0', weapon: 'sword_0', gloves: 'gloves_0', cape: 'cape_0', earring: 'ear_5', ring: 'ring_copper', charm: 'charm_oak' };
 
 // Short stat names for the compare chips, in the order they show.
-const STAT_SHORT = { watk: 'ATK', matk: 'M.ATK', wdef: 'DEF', mdef: 'M.DEF', str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK', hp: 'HP', mp: 'MP', acc: 'ACC', eva: 'AVD', speed: 'SPD', jump: 'JMP' };
-const statsOf = (inst) => (inst ? inst.stats ?? ITEMS[inst.id].stats ?? {} : {});
+// (The rules remake, 2026-12-07: every number a piece gives, its plain ones, its enhancement and its
+// woken lines, core/items.js gearBonus.)
+export const STAT_SHORT = {
+  watk: 'ATK', watkPct: 'ATK', critRate: 'CRIT', critDamage: 'C.DMG', attackSpeed: 'A.SPD', skillHaste: 'HASTE', wdef: 'GUARD', wdefPct: 'GUARD', hp: 'LIFE', maxHpPct: 'LIFE',
+  mp: 'MANA', maxMpPct: 'MANA', speed: 'MOVE', bossDamage: 'BOSS', pierce: 'PIERCE', combo: 'COMBO', counter: 'COUNTER', juggle: 'JUGGLE', lifeOnHit: 'LEECH', healBoost: 'HEAL',
+  expPct: 'EXP', goldFind: 'GOLD', dropLuck: 'DROPS', tonic: 'TONIC', mpRegen: 'M.REGEN', lootMagnet: 'MAGNET', earlyBird: 'DAY', nightOwl: 'NIGHT', partyCheer: 'CHEER',
+};
+// (A piece in a shop window has no roll yet: the middle of what it can roll.)
+const statsOf = (inst) => (inst ? (inst.stats ? gearBonus(inst) : ITEMS[inst.id].stats ?? {}) : {});
+// A number as a chip prints it ("86", "4.2%"), and a change in it ("+6", "-0.5%").
+export const chipText = (k, v) => statText(k, v, { sign: false });
+export const chipDiff = (k, d) => (STATS[k]?.pct ? `${d > 0 ? '+' : ''}${Math.round(d * 1000) / 10}%` : `${d > 0 ? '+' : ''}${Math.round(d)}`);
 
 // Every stat a piece changes against what's worn in its slot: [key, value, change].
 export function compareStats(char, inst) {
@@ -74,6 +89,8 @@ const hotkeyOf = (char, id) => {
 };
 
 const bagOf = (state) => state.windows.bag;
+// A tier's colour, deepened to read on cream paper.
+const darkenTier = (t) => ['#6a5f90', '#2f7fc0', '#7a3fd0', '#b06a00'][t] ?? NIGHT.ink;
 
 // A key for "have I seen this": equipment by its own id, stacks by item.
 const seenKey = (tab, e) => (e.uid != null ? `u${e.uid}` : `${tab}:${e.id}`);
@@ -97,23 +114,25 @@ export function bagWindow(ui, state, world) {
   }
   win.lastDrawn = world.now;
   win.lastKeys = allKeys(char);
-  if (!windowFrame(ui, win, W, H, 'Bag')) return;
+  if (!windowFrame(ui, win, W, H, 'Bag', { page: 'night' })) return;
   const { ctx } = ui;
   const th = ui.theme;
   const ox = win.x;
   const oy = win.y;
   const m = ui.mouse;
+  const t = world.now;
 
-  // ---- Layout ----
-  const lx = ox + 7;
-  const lw = 110;
-  const rx = ox + 124;
-  const rw = W - 131;
-  const gx = rx + Math.floor((rw - 8 * CELL) / 2);
-  const gy = oy + 45;
-  const doll = { x: lx, y: oy + 45, w: lw, h: 126 };
-  const fy = oy + H - 23;
-  const bin = { x: ox + W - 31, y: fy - 1, w: 22, h: 18 };
+  // ---- Layout (the night look: her satchel's Bag page, on the leather itself) ----
+  // Left: her paper doll in moonlight with her gear in felt pockets round her, her numbers under
+  // it. Right: the item pockets, how full they are, and the picked piece on a cream luggage tag.
+  const lx = ox + 4;
+  const lw = 124;
+  const rx = ox + 138;
+  const rw = W - 142;
+  const gx = rx;
+  const gy = oy + 40;
+  const doll = { x: lx, y: oy + 38, w: lw, h: 142 };
+  const bin = { x: lx, y: oy + H - 22, w: 22, h: 17 };
   const cellAt = (x, y) => {
     const c = Math.floor((x - gx) / CELL);
     const r = Math.floor((y - gy) / CELL);
@@ -131,65 +150,64 @@ export function bagWindow(ui, state, world) {
   const focus = list[focusIndex] ?? null;
   const tryOn = focus && (tab === 'equip' || tab === 'cash') ? focus : null;
 
+  // ---- Her purse, on the flap: gold and Cash on two paper tags ----
+  if (ui.flap) {
+    const f = ui.flap;
+    const pw = Math.min(84, (f.w - 4) / 2);
+    purse(ui, f.x + f.w - pw * 2 - 4, f.y, pw, char.gold.toLocaleString(), '#9a6a10', 'coin', `${char.gold.toLocaleString()} gold`);
+    purse(ui, f.x + f.w - pw, f.y, pw, (char.cash ?? 0).toLocaleString(), '#c0407e', 'cash', `${(char.cash ?? 0).toLocaleString()} Cash`);
+  }
+
   // ---- Equipment (left) ----
-  win.view = tabs(ui, lx + 9, oy + 26, ['Gear', 'Outfit'], win.view ?? 0, { w: 45, h: 13 });
+  win.view = tabs(ui, lx + 12, oy + 22, ['Gear', 'Outfit'], win.view ?? 0, { w: 46, h: 13 });
   const outfit = win.view === 1;
-  well(ctx, doll.x, doll.y, doll.w, doll.h, th);
   // The hero, wearing whatever you're pointing at in the bag.
   let gear = wornGear(char);
   const fits = tryOn && (tab === 'cash' || !equipBlocker(char, tryOn));
   const trial = fits && tab === 'equip' ? { ...char, equipment: { ...char.equipment, [ITEMS[tryOn.id].slot]: tryOn } } : null;
   if (trial) gear = wornGear(trial);
   if (fits && tab === 'cash') gear = wornGear(char, { [ITEMS[tryOn.id].slot]: tryOn });
-  // Dragging something wearable: the well lights up to take it.
   const wearable = dragged && (tab === 'equip' || tab === 'cash');
   const overDoll = hover(ui, doll.x, doll.y, doll.w, doll.h);
-  if (wearable) box(ctx, doll.x + 1, doll.y + 1, doll.w - 2, doll.h - 2, { fill: overDoll ? 'rgba(255,216,79,0.22)' : null, edge: COLORS.select, r: 7, width: overDoll ? 2.5 : 1.5 });
-  // A soft spotlight on the floor, then the hero.
+  moonlight(ctx, doll.x, doll.y, doll.w, doll.h, t, wearable ? (overDoll ? 2 : 1) : 0);
   const cx = lx + lw / 2;
-  const g = ctx.createRadialGradient(cx, oy + 108, 2, cx, oy + 108, 46);
-  g.addColorStop(0, 'rgba(255,255,255,0.9)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(lx + 26, oy + 60, lw - 52, 104);
-  ctx.fillStyle = 'rgba(90,63,122,0.13)';
-  ctx.beginPath();
-  ctx.ellipse(cx, oy + 160, 17, 3.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  drawHero(ctx, char.appearance, gear, cx, oy + 160, { pose: 'idle', time: world.now, scale: 1.2, preview: true });
+  drawHero(ctx, char.appearance, gear, cx + 4, doll.y + 131, { pose: 'idle', time: world.now, scale: 1.3, preview: true });
   if (fits) {
     const label = wearable ? (overDoll ? 'Drop to wear' : 'Drag here to wear') : 'Trying on';
-    ctx.font = textFont(6.5, true);
-    const tw = ctx.measureText(label).width + 10;
-    box(ctx, cx - tw / 2, oy + 48, tw, 10, { fill: th.main, edge: null, r: 5 });
-    text(ctx, label, cx, oy + 55.6, { size: 6.5, bold: true, align: 'center', color: '#ffffff', outline: th.ink });
+    const tw = TW(ctx, label, { size: 6.2, wt: 900 }) + 16;
+    tag(ctx, cx - tw / 2, doll.y + 4, tw, 10);
+    T(ctx, label, cx + 3, doll.y + 11.4, { size: 6.2, wt: 900, align: 'center', color: NIGHT.ink });
   }
   const target = tryOn && ((tab === 'equip' && !outfit) || (tab === 'cash' && outfit)) ? ITEMS[tryOn.id].slot : null;
   const worn = outfit ? char.outfit ?? {} : char.equipment;
   const left = outfit ? OUTFIT_LEFT : LEFT;
-  const step = 24;
   // (The outfit doll has no ring or charm.)
   const right = outfit ? RIGHT.filter((s) => s !== 'charm') : RIGHT;
-  [...left.map((s, i) => [s, lx + 4, i]), ...right.map((s, i) => [s, lx + lw - 4 - SLOT, i])].forEach(([slot, x, i]) => {
-    dollSlot(ui, state, world, slot, x, oy + 51 + i * step, worn[slot], outfit, slot === target, win);
+  [...left.map((s, i) => [s, lx + 5, i]), ...right.map((s, i) => [s, lx + lw - 5 - SLOT, i])].forEach(([slot, x, i]) => {
+    dollSlot(ui, state, world, slot, x, doll.y + 6 + i * 27, worn[slot], outfit, slot === target, win);
   });
 
-  // Your totals, and how they'd change with the piece you're trying on.
-  statPanel(ui, char, trial, lx, oy + 175, lw, 61, th, world);
+  // Her numbers, and how they'd change with the piece she's trying on.
+  statPanel(ui, char, trial, lx, doll.y + doll.h + 4, lw, 60, th, world);
 
-  // ---- Items: tabs, sort, grid, capacity ----
-  // Tabs holding something new sparkle.
+  // ---- Items: tabs, sort, pockets, how full ----
+  // Tabs holding something new twinkle.
   const fresh = TAB_KEYS.map((k) => (char.inventory[k] ?? []).some((e) => !win.seen.has(seenKey(k, e))));
-  win.tab = tabs(ui, rx + 2, oy + 26, TAB_NAMES, tabWas, { w: 37, h: 13 });
-  fresh.forEach((f, i) => f && i !== win.tab && sparkle(ctx, rx + 2 + i * 39 + 34, oy + 26, 2.6, '#ff6fae'));
+  win.tab = tabs(ui, rx + 2, oy + 22, TAB_NAMES, tabWas, { w: 40, h: 13 });
+  fresh.forEach((f, i) => f && i !== win.tab && twinkle(ctx, rx + 2 + i * 42 + 37, oy + 22, 3 + Math.sin(t * 5 + i) * 0.6, NIGHT.pink));
   if (win.tab !== tabWas) Object.assign(win, { sel: -1, carry: null, confirm: null, dropAsk: null });
-  const sortX = rx + rw - 34;
-  if (button(ui, sortX, oy + 24, 34, 16, 'Sort', { size: 7.5 })) {
+  const sortHot = hover(ui, rx + rw - 30, oy + 22, 30, 13);
+  T(ctx, 'Sort', rx + rw - 2, oy + 32, { size: 7, wt: 900, align: 'right', color: sortHot ? '#fff3cf' : NIGHT.gold });
+  if (sortHot) {
+    ctx.fillStyle = NIGHT.gold2;
+    ctx.fillRect(rx + rw - 18, oy + 34, 16, 0.8);
+    tooltip(ui, [{ text: 'Sort this tab', bold: true }, { text: 'Merges stacks and lines items up by kind.', color: COLORS.muted, size: 8 }]);
+  }
+  if (clicked(ui, rx + rw - 30, oy + 22, 30, 13)) {
     const picked = list[win.sel];
     sortTab(char.inventory, tab);
     win.sel = picked ? list.indexOf(picked) : -1;
   }
-  if (hover(ui, sortX, oy + 24, 34, 16)) tooltip(ui, [{ text: 'Sort this tab', bold: true }, { text: 'Merges stacks and lines items up by kind.', color: COLORS.muted, size: 8 }]);
 
   const dropCell = drag ? cellAt(m.x, m.y) : -1;
   // Dropping past the last item lands it at the end, so that's the cell that lights.
@@ -198,26 +216,58 @@ export function bagWindow(ui, state, world) {
     gridCell(ui, state, world, tab, list, i, gx + (i % 8) * CELL, gy + Math.floor(i / 8) * CELL, win, i === dropAt);
   }
 
-  // How full the tab is.
-  const cy = gy + 4 * CELL + 2;
+  // How full the tab is: the count in the title voice and a fine gold thread.
+  const cy = gy + 4 * CELL + 5;
   const full = list.length / TAB_SIZE;
-  text(ctx, `${list.length}/${TAB_SIZE}`, gx + 1, cy + 7, { size: 7, bold: true, color: full >= 1 ? COLORS.bad : th.ink });
-  text(ctx, full >= 1 ? 'full!' : 'slots used', gx + 26, cy + 7, { size: 6.5, color: full >= 1 ? COLORS.bad : COLORS.muted });
-  bar(ctx, gx + 72, cy + 2.5, 8 * CELL - 74, 4.5, full, full >= 1 ? COLORS.bad : full > 0.8 ? COLORS.gold : th.main, null);
+  const nw = T(ctx, `${list.length}/${TAB_SIZE}`, gx + 1, cy + 3, serif(8, full >= 1 ? NIGHT.pink : NIGHT.gold));
+  T(ctx, full >= 1 ? 'full!' : 'pockets used', gx + 5 + nw, cy + 2.6, { size: 6.2, wt: 800, color: full >= 1 ? NIGHT.pink : NIGHT.mute });
+  const bx0 = gx + 70;
+  const bw0 = rw - 72;
+  nrr(ctx, bx0, cy - 0.6, bw0, 1.8, 0.9);
+  ctx.fillStyle = 'rgba(255,215,122,0.16)';
+  ctx.fill();
+  if (full > 0) {
+    nrr(ctx, bx0, cy - 0.6, Math.max(1.8, bw0 * Math.min(1, full)), 1.8, 0.9);
+    ctx.fillStyle = full >= 1 ? NIGHT.pink : NIGHT.gold;
+    ctx.fill();
+  }
 
-  // ---- The detail strip ----
-  const dy = cy + 12;
-  details(ui, state, world, tab, rx, dy, rw, fy - 5 - dy, focus, drag ? -1 : focusIndex);
+  // ---- The picked piece: a cream luggage tag tied on with a gold string ----
+  const dy = cy + 8;
+  const dh = oy + H - 3 - dy;
+  const tier = focus?.pot && !focus.pot.asleep ? focus.pot.tier ?? 0 : 0;
+  const glow = focus && !win.confirm && !win.dropAsk && tier > 0 ? TIER[tier] : null;
+  ctx.save();
+  ctx.shadowColor = glow ?? 'rgba(10,6,30,0.45)';
+  ctx.shadowBlur = glow ? 10 : 5;
+  ctx.shadowOffsetY = glow ? 0 : 2;
+  const pt = tag(ctx, rx, dy, rw, dh);
+  ctx.restore();
+  tag(ctx, rx, dy, rw, dh);
+  // The string: from the tag's hole round the outside of the pockets up to the picked one's row.
+  if (focus && focusIndex >= 0 && !drag) {
+    const row = Math.floor(focusIndex / 8);
+    const sy = gy + row * CELL + CELL / 2;
+    ctx.strokeStyle = NIGHT.gold;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(rx + pt * 0.9, dy + dh / 2);
+    ctx.bezierCurveTo(rx - 9, dy + dh / 2 - 4, rx - 8, sy + 10, rx - 2.5, sy);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(rx - 2.5, sy, 1.3, 0, Math.PI * 2);
+    ctx.fillStyle = NIGHT.gold;
+    ctx.fill();
+  }
+  details(ui, state, world, tab, rx + pt + 2, dy, rw - pt - 4, dh, focus, drag ? -1 : focusIndex);
 
-  // ---- Footer: gold, Cash, the bin ----
-  pill(ctx, lx, fy, lw, 'coin', '#f0b53a', char.gold.toLocaleString(), COLORS.gold, '#fff6d6', '#f0cf7a');
-  pill(ctx, rx - 4, fy, 104, 'star', '#ff6fae', `${(char.cash ?? 0).toLocaleString()} Cash`, '#d0559a', '#ffe6f2', '#ff8fc1');
+  // ---- The bin, under her numbers ----
   const overBin = hover(ui, bin.x, bin.y, bin.w, bin.h);
   const binLit = dragged && overBin;
-  box(ctx, bin.x, bin.y, bin.w, bin.h, { fill: binLit ? '#ffe0e8' : overBin ? '#ffffff' : '#fbf5fd', edge: dragged ? COLORS.bad : '#e6d6ef', r: 6, width: dragged ? 1.5 : 1 });
-  icon(ctx, 'trash', bin.x + bin.w / 2, bin.y + bin.h / 2 + (binLit ? -1 : 0), 11, dragged ? COLORS.bad : COLORS.muted);
-  text(ctx, 'Drag out to drop', bin.x - 5, fy + 7, { size: 6.5, align: 'right', color: COLORS.muted });
-  text(ctx, 'Bin: throw away', bin.x - 5, fy + 14.5, { size: 6.5, align: 'right', color: COLORS.muted });
+  felt(ctx, bin.x, bin.y, bin.w, bin.h, 5, { fill: binLit ? '#6a2a5a' : overBin ? NIGHT.felt2 : NIGHT.felt, stitchCol: dragged ? NIGHT.pink : NIGHT.gold3 });
+  icon(ctx, 'trash', bin.x + bin.w / 2, bin.y + bin.h / 2 + (binLit ? -1 : 0), 10, dragged ? NIGHT.pink : NIGHT.mute);
+  T(ctx, 'Drag out to drop', bin.x + bin.w + 5, bin.y + 7, { size: 6, wt: 700, color: NIGHT.mute });
+  T(ctx, 'Bin: throw away', bin.x + bin.w + 5, bin.y + 14.5, { size: 6, wt: 700, color: NIGHT.mute });
   if (overBin && !drag) tooltip(ui, [{ text: 'Throw away', bold: true }, { text: 'Drag an item here, or pick one and click.', size: 8, color: COLORS.muted }, { text: 'You will be asked first.', size: 8, color: COLORS.muted }]);
   if (!drag && clicked(ui, bin.x, bin.y, bin.w, bin.h) && list[win.sel]) Object.assign(win, { confirm: { tab, entry: list[win.sel] }, dropAsk: null });
 
@@ -242,11 +292,9 @@ export function bagWindow(ui, state, world) {
       const ground = d.from === 'bag' && overGround(ui, state, win);
       const hint = d.from === 'bag' && hotkeyAt(m.x, m.y) && tab === 'use' ? 'Set hotkey' : d.from === 'bag' && overBin ? 'Throw away?' : ground ? (tab === 'cash' ? "Can't drop Cash items" : 'Drop on the ground') : null;
       if (hint) {
-        ctx.font = textFont(6.5, true);
-        const tw = ctx.measureText(hint).width + 10;
-        const fill = hint === 'Set hotkey' ? LAV.main : hint === 'Drop on the ground' ? THEMES.peach.dark : COLORS.bad;
-        box(ctx, m.x - tw / 2, m.y - 25, tw, 10, { fill, edge: null, r: 5 });
-        text(ctx, hint, m.x, m.y - 17.5, { size: 6.5, bold: true, align: 'center', color: '#ffffff' });
+        const tw = TW(ctx, hint, { size: 6.4, wt: 900 }) + 16;
+        tag(ctx, m.x - tw / 2, m.y - 26, tw, 11, NIGHT.paper, hint === 'Set hotkey' ? NIGHT.ink : hint === 'Drop on the ground' ? '#a85a2f' : '#c0405f');
+        T(ctx, hint, m.x + 3, m.y - 18.3, { size: 6.4, wt: 900, align: 'center', color: hint === 'Set hotkey' ? NIGHT.ink : hint === 'Drop on the ground' ? '#a85a2f' : '#c0405f' });
       }
     }
   }
@@ -257,7 +305,10 @@ export function bagWindow(ui, state, world) {
 function overGround(ui, state, win) {
   const m = ui.mouse;
   if (m.y >= 326 || m.y < 0 || m.x < 0 || m.x >= 640) return false;
-  return !Object.values(state.windows).some((w) => w.open && w.w && m.x >= w.x && m.x < w.x + w.w && m.y >= w.y && m.y < w.y + w.h);
+  return !Object.values(state.windows).some((w) => {
+    const r = w.hit ?? w;
+    return w.open && w.w && m.x >= r.x && m.x < r.x + r.w && m.y >= r.y && m.y < r.y + r.h;
+  });
 }
 
 // Drops the bag item in cell `index` on the ground: one item goes at once; for a stack, the
@@ -298,28 +349,101 @@ function placeCarried(world, win, d, at) {
   }
 }
 
-function pill(ctx, x, y, w, iconName, iconColor, label, color, fill, edge) {
-  box(ctx, x, y, w, 16, { fill, edge, r: 8 });
-  icon(ctx, iconName, x + 10, y + 8, 9, iconColor);
-  text(ctx, label, x + w / 2 + 5, y + 11.5, { size: 8.5, bold: true, align: 'center', color });
+// A paper tag on the satchel's flap for her purse: an icon and a sum (hover for the full count).
+function purse(ui, x, y, w, label, color, kind, tip) {
+  const { ctx } = ui;
+  const pt = tag(ctx, x, y, w, 13.5);
+  if (kind === 'coin') {
+    ctx.beginPath();
+    ctx.arc(x + pt + 5, y + 6.75, 3.3, 0, Math.PI * 2);
+    ctx.fillStyle = NIGHT.brass;
+    ctx.fill();
+    ctx.strokeStyle = NIGHT.brassD;
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+  } else twinkle(ctx, x + pt + 5, y + 6.75, 4.2, '#ff8fb8');
+  T(ctx, label, x + w - 4, y + 9.9, { size: 7, wt: 900, color, align: 'right', max: w - pt - 16 });
+  if (hover(ui, x, y, w, 13.5)) tooltip(ui, [{ text: tip, bold: true }]);
+}
+
+// Her paper doll's corner of the bag: a dark felt panel with a cone of moonlight falling on her, a
+// pale spot on the floor, a fine gold stitch round it. `lit`: something wearable is being dragged
+// (1) or is over it (2), so it glows gold to take it.
+function moonlight(ctx, x, y, w, h, t, lit = 0) {
+  nrr(ctx, x, y, w, h, 8);
+  ctx.fillStyle = 'rgba(14,10,40,0.55)';
+  ctx.fill();
+  ctx.save();
+  nrr(ctx, x, y, w, h, 8);
+  ctx.clip();
+  const cx = x + w / 2;
+  const sway = Math.sin(t * 0.7) * 2;
+  const g = ctx.createRadialGradient(cx, y - 10, 4, cx, y + 70, 92);
+  g.addColorStop(0, 'rgba(255,243,207,0.42)');
+  g.addColorStop(1, 'rgba(255,243,207,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(cx - 12 + sway * 0.3, y);
+  ctx.lineTo(cx + 12 + sway * 0.3, y);
+  ctx.lineTo(cx + 38 + sway, y + h);
+  ctx.lineTo(cx - 38 + sway, y + h);
+  ctx.closePath();
+  ctx.fill();
+  stars(ctx, x, y, w, h * 0.6, 10, 29, 0.5, t);
+  ctx.restore();
+  ctx.beginPath();
+  ctx.ellipse(cx + 4, y + h - 11, 26, 4.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,243,207,0.22)';
+  ctx.fill();
+  if (lit) {
+    ctx.save();
+    ctx.shadowColor = NIGHT.gold;
+    ctx.shadowBlur = lit > 1 ? 10 : 5;
+    nrr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 8);
+    ctx.strokeStyle = NIGHT.gold;
+    ctx.lineWidth = lit > 1 ? 1.8 : 1;
+    ctx.stroke();
+    ctx.restore();
+  } else stitch(ctx, x + 2.5, y + 2.5, w - 5, h - 5, 6, 'rgba(255,215,122,0.35)', 0.6, [1.6, 1.6]);
+}
+
+// A piece's enhancement, as a tiny cream tag on its pocket's corner ("+5").
+function enhTag(ctx, x, y, enh) {
+  if (!enh) return;
+  const w = TW(ctx, `+${enh}`, { size: 5.4, wt: 900 }) + 7;
+  nrr(ctx, x, y, w, 7.5, 3.75);
+  ctx.fillStyle = NIGHT.paper;
+  ctx.fill();
+  ctx.strokeStyle = NIGHT.ink;
+  ctx.lineWidth = 0.6;
+  ctx.stroke();
+  T(ctx, `+${enh}`, x + w / 2, y + 5.7, { size: 5.4, wt: 900, align: 'center', color: NIGHT.ink });
 }
 
 // Totals that gear changes, two to a row; while trying something on, each shows its change.
-const PANEL_STATS = [['ATK', 'watk'], ['M.ATK', 'matk'], ['DEF', 'wdef'], ['M.DEF', 'mdef'], ['HP', 'maxHp'], ['MP', 'maxMp'], ['STR', 'str'], ['DEX', 'dex'], ['INT', 'int'], ['LUK', 'luk']];
+// [label, where it's read from, prints as a percentage].
+const PANEL_STATS = [
+  ['Attack', (s) => Math.round(s.attack * s.power), false], ['Guard', (s) => s.wdef, false], ['Crit', (s) => 0.05 + s.critRate, true], ['Life', (s) => s.maxHp, false],
+  ['Crit dmg', (s) => 0.5 + s.critDamage, true], ['Mana', (s) => s.maxMp, false], ['Atk speed', (s) => s.attackSpeed, true], ['Haste', (s) => s.skillHaste, true], ['Boss', (s) => s.bossDamage, true], ['Move', (s) => s.speed / 100, true],
+];
+const panelText = (v, pct) => (pct ? `${Math.round(v * 1000) / 10}%` : Math.round(v).toLocaleString());
+// Her numbers in two short columns, gold on night; a number the tried-on piece raises goes mint,
+// one it lowers goes pink.
 function statPanel(ui, char, trial, x, y, w, h, th, world) {
   const { ctx } = ui;
-  box(ctx, x, y, w, h, { fill: '#ffffff', edge: th.light, r: 7, width: 1.2 });
-  box(ctx, x + w / 2 - 0.5, y + 5, 1, h - 10, { fill: th.light, edge: null, r: 0.5 });
   const now = stats(char, world.now);
   const next = trial ? stats(trial, world.now) : null;
   const cw = w / 2;
-  PANEL_STATS.forEach(([label, k], i) => {
+  ctx.fillStyle = 'rgba(255,215,122,0.18)';
+  ctx.fillRect(x + cw - 0.4, y + 3, 0.8, h - 8);
+  PANEL_STATS.forEach(([label, read, pct], i) => {
     const cx = x + (i % 2) * cw;
-    const ry = y + 11 + Math.floor(i / 2) * 11;
-    const d = next ? next[k] - now[k] : 0;
-    text(ctx, label, cx + 6, ry, { size: 6.5, bold: true, color: COLORS.muted });
-    text(ctx, (next ? next[k] : now[k]).toLocaleString(), cx + cw - (d ? 19 : 6), ry, { size: 7, bold: true, align: 'right', color: d > 0 ? GREEN : d < 0 ? COLORS.bad : COLORS.ink });
-    if (d) text(ctx, `${d > 0 ? '+' : ''}${d}`, cx + cw - 17.5, ry, { size: 6, bold: true, color: d > 0 ? GREEN : COLORS.bad });
+    const ry = y + 9 + Math.floor(i / 2) * 11;
+    const a = read(now);
+    const b = next ? read(next) : a;
+    const d = Math.abs(b - a) > 1e-9 ? b - a : 0;
+    T(ctx, label, cx + 3, ry, { size: 6, wt: 800, color: NIGHT.mute });
+    T(ctx, panelText(b, pct), cx + cw - 4, ry + 0.5, serif(8, d > 0 ? '#7ff0b8' : d < 0 ? '#ff9cbc' : NIGHT.gold, { align: 'right' }));
   });
 }
 
@@ -330,9 +454,17 @@ function dollSlot(ui, state, world, slot, x, y, inst, outfit, lit, win) {
   const hot = hover(ui, x, y, SLOT, SLOT);
   if (lit) {
     const k = 0.5 + 0.5 * Math.sin(world.now * 6);
-    box(ctx, x - 2, y - 2, SLOT + 4, SLOT + 4, { fill: null, edge: COLORS.select, r: 7, width: 1.5 + k });
+    ctx.save();
+    ctx.shadowColor = NIGHT.gold;
+    ctx.shadowBlur = 4 + 4 * k;
+    nrr(ctx, x - 1.5, y - 1.5, SLOT + 3, SLOT + 3, 6);
+    ctx.strokeStyle = NIGHT.gold;
+    ctx.lineWidth = 1 + k * 0.6;
+    ctx.stroke();
+    ctx.restore();
   }
-  itemSlot(ctx, x, y, SLOT, inst, { state: hot ? 'hot' : null, ghost: SLOT_GHOST[slot], fill: outfit ? '#fff0f7' : '#fffdfb', edge: outfit ? '#f6c6de' : '#eadcf3' });
+  itemSlot(ctx, x, y, SLOT, inst, { state: hot ? 'hot' : null, ghost: SLOT_GHOST[slot], fill: outfit ? '#ff9ec8' : undefined, edge: outfit ? 'rgba(255,158,200,0.6)' : undefined });
+  if (inst?.enh) enhTag(ctx, x - 3, y - 3, inst.enh);
   if (hot && !win.carry?.live) tooltip(ui, inst ? [...itemTooltip(char, inst.id, inst), { text: 'Double-click, or drag it into the bag, to take off', color: COLORS.muted, size: 8 }] : [{ text: `${SLOT_NAMES[slot]}${outfit ? ' outfit' : ''}`, bold: true }, { text: outfit ? 'Wear cash items from the Cash tab.' : 'Nothing worn here', size: 8, color: COLORS.muted }]);
   // Read the click once: clicked() uses it up. A press also arms a drag back into the bag.
   const press = inst && clicked(ui, x, y, SLOT, SLOT);
@@ -367,10 +499,29 @@ function gridCell(ui, state, world, tab, list, i, x, y, win, dropHere) {
   if (!entry) return;
   const def = ITEMS[entry.id];
   // The item being dragged leaves a faded copy behind.
-  if (lifted) box(ctx, x + 1, y + 1, CELL - 3, CELL - 3, { fill: 'rgba(255,253,251,0.72)', edge: null, r: 4 });
+  if (lifted) {
+    nrr(ctx, x + 1, y + 1, CELL - 3, CELL - 3, 5);
+    ctx.fillStyle = 'rgba(42,35,88,0.72)';
+    ctx.fill();
+  }
+  // A woken piece glows its tier's colour; a sleeping one has a little "z" in its corner.
+  const pot = tab === 'equip' ? entry.pot : null;
+  if (pot && !pot.asleep && (pot.tier ?? 0) > 0) {
+    ctx.save();
+    ctx.shadowColor = TIER[pot.tier];
+    ctx.shadowBlur = 6;
+    nrr(ctx, x + 0.6, y + 0.6, CELL - 2.2, CELL - 2.2, 6);
+    ctx.strokeStyle = TIER[pot.tier];
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+  } else if (pot?.asleep) T(ctx, 'z', x + CELL - 8, y + 10, serif(7.6, '#d9c8ff', { alpha: 0.75 + 0.25 * Math.sin(world.now * 2 + i) }));
+  if (entry.enh) enhTag(ctx, x + CELL - 15, y + CELL - 10, entry.enh);
   if (tab === 'equip' && equipBlocker(char, entry)) {
     // Can't wear it (yet): a pink wash.
-    box(ctx, x + 1, y + 1, CELL - 3, CELL - 3, { fill: 'rgba(255,107,138,0.16)', edge: null, r: 4 });
+    nrr(ctx, x + 1, y + 1, CELL - 3, CELL - 3, 5);
+    ctx.fillStyle = 'rgba(255,107,138,0.22)';
+    ctx.fill();
   } else if (tab === 'equip' && isUpgrade(char, entry)) {
     // Better in every way than what you wear: a green arrow badge.
     ctx.fillStyle = '#ffffff';
@@ -413,7 +564,6 @@ function details(ui, state, world, tab, x, y, w, h, entry, index) {
   const { ctx } = ui;
   const th = ui.theme;
   const char = world.char;
-  well(ctx, x, y, w, h, th);
 
   // Dropping a stack on the ground: how many?
   const ask = bagOf(state).dropAsk;
@@ -474,51 +624,73 @@ function details(ui, state, world, tab, x, y, w, h, entry, index) {
     }
   }
   if (!entry) {
-    icon(ctx, 'bag', x + w / 2, y + h / 2 - 10, 16, th.light);
+    icon(ctx, 'bag', x + w / 2, y + h / 2 - 12, 15, 'rgba(58,47,110,0.25)');
     const touch = ui.input?.touch;
-    text(ctx, touch ? 'Tap an item to see it here.' : 'Hover an item to see it here.', x + w / 2, y + h / 2 + 8, { size: 7.5, bold: true, align: 'center', color: COLORS.muted });
-    text(ctx, touch ? 'Double-tap to use or equip · Loot picks up drops' : 'Double-click to use or equip · X picks up loot', x + w / 2, y + h / 2 + 18, { size: 6.5, align: 'center', color: COLORS.muted });
+    T(ctx, touch ? 'Tap a piece to read its tag.' : 'Point at a piece to read its tag.', x + w / 2, y + h / 2 + 6, serif(8, NIGHT.ink, { align: 'center' }));
+    T(ctx, touch ? 'Double-tap to use or equip · Loot picks up drops' : 'Double-click to use or equip · X picks up loot', x + w / 2, y + h / 2 + 16, { size: 6.2, wt: 700, align: 'center', color: NIGHT.inkMute, max: w - 8 });
     return;
   }
   const def = ITEMS[entry.id];
-  // A big icon in a cell ringed in the item's rarity.
-  itemSlot(ctx, x + 6, y + 6, 40, entry, { scale: 2, shadow: false });
-  const tx = x + 52;
-  const tw = w - 58;
-  const rare = entry.rarity ? RARITIES[entry.rarity].color : null;
+  // A big icon in a felt pocket, then its name in the title voice, in its tier's colour.
+  itemSlot(ctx, x + 2, y + 7, 36, entry, { scale: 2, shadow: false });
+  if (entry.enh) enhTag(ctx, x, y + 5, entry.enh);
+  const tx = x + 43;
+  const tw = w - 45;
+  const ptier = entry.pot && !entry.pot.asleep ? entry.pot.tier ?? 0 : 0;
+  const rare = ptier > 0 ? darkenTier(ptier) : entry.rarity ? RARITIES[entry.rarity].color : null;
   const name = itemName(entry.uid ? entry : entry.id);
-  text(ctx, fit(ctx, name, tw, 9), tx, y + 15, { size: 9, bold: true, color: rare ?? COLORS.ink });
+  T(ctx, name, tx, y + 15, serif(9.4, rare ?? NIGHT.ink, { max: tw }));
   const by = y + h - 20;
   let label = null;
   let foot = null;
   if (tab === 'equip') {
     const why = equipBlocker(char, entry);
     const kind = def.slot === 'weapon' ? def.weaponType[0].toUpperCase() + def.weaponType.slice(1) : SLOT_NAMES[def.slot];
-    const sub = why ? `${kind} · Can't equip: ${why}` : `${kind}${def.reqLevel ? ` · Lv ${def.reqLevel}` : ''}${entry.rarity ? ` · ${RARITIES[entry.rarity].name}` : ''}`;
-    text(ctx, fit(ctx, sub, tw, 7, Boolean(why)), tx, y + 25, { size: 7, bold: Boolean(why), color: why ? COLORS.bad : COLORS.muted });
-    // Stats against what you're wearing, as chips: green up, pink down.
-    let sx = tx;
-    let sy = y + 37;
-    for (const [k, v, d] of compareStats(char, entry)) {
-      const s = `${STAT_SHORT[k]} ${v}`;
-      const ds = d ? ` ${d > 0 ? '+' : ''}${d}` : '';
-      ctx.font = textFont(7, true);
-      const sw = ctx.measureText(s).width;
-      const cw = sw + (ds ? ctx.measureText(ds).width : 0) + 8;
-      // A second row keeps clear of the buttons.
-      if (sx + cw > tx + tw - (sy > y + 40 ? 74 : 0)) {
-        if (sy > y + 40) break;
-        sx = tx;
-        sy += 11;
-      }
-      box(ctx, sx, sy - 7.5, cw, 10, { fill: d > 0 ? '#e3f8ea' : d < 0 ? '#ffe6ec' : '#f4eefa', edge: null, r: 5 });
-      text(ctx, s, sx + 4, sy, { size: 7, bold: true, color: COLORS.ink });
-      if (ds) text(ctx, ds, sx + 4 + sw, sy, { size: 7, bold: true, color: d > 0 ? GREEN : COLORS.bad });
-      sx += cw + 3;
-    }
-    // The rest of what the tooltip says: color, element, and what it replaces.
+    const pot = entry.pot;
+    const tier = pot && !pot.asleep ? pot.tier ?? 0 : 0;
     const tint = entry.variant ? variantsFor(def)?.[entry.variant] : null;
-    foot = [tint && `◆ ${tint.name}`, def.element && `✦ ${ELEMENT_NAMES[def.element]}`, char.equipment[def.slot] ? `vs ${itemName(char.equipment[def.slot])}` : 'nothing worn here'].filter(Boolean).join(' · ');
+    const sub = why ? `${kind} · Can't equip: ${why}` : [kind, def.reqLevel ? `Lv ${def.reqLevel}` : null, pot ? (pot.asleep ? 'Asleep' : TIERS[tier].name) : null, tint?.name, def.element ? ELEMENT_NAMES[def.element] : null].filter(Boolean).join(' · ');
+    T(ctx, sub, tx, y + 24, { size: 6, wt: why ? 900 : 800, color: why ? '#d0405f' : NIGHT.inkMute, max: tw });
+    // Its plain numbers, each with where it rolled in its range (gold near the top).
+    const lines = pot && !pot.asleep ? linesOf(entry) : [];
+    const colW = lines.length || pot?.asleep ? Math.min(124, tw - 66) : tw;
+    plainOf(entry).slice(0, 3).forEach(({ key, v, lo, hi, r, plus }, i) => {
+      const ry = y + 35 + i * 10.2;
+      T(ctx, statName(key), tx, ry, { size: 5.8, wt: 800, color: NIGHT.inkMute, max: 36 });
+      T(ctx, statText(key, v + plus, { sign: false }), tx + 60, ry + 0.4, serif(8, NIGHT.ink, { align: 'right' }));
+      if (colW >= 110) {
+        rangeBar(ctx, tx + 64, ry - 2.4, 26, r);
+        T(ctx, `${chipText(key, lo)}-${chipText(key, hi)}`, tx + 93, ry - 0.2, { size: 5, wt: 800, color: NIGHT.inkMute, max: colW - 94 });
+      }
+    });
+    // Its dream lines (or its snore, asleep), beside them past a dotted seam.
+    if (lines.length || pot?.asleep) {
+      const lx2 = tx + colW + 6;
+      ctx.save();
+      ctx.setLineDash([2, 2]);
+      ctx.strokeStyle = 'rgba(58,47,110,0.3)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(lx2 - 4, y + 6);
+      ctx.lineTo(lx2 - 4, y + h - 24);
+      ctx.stroke();
+      ctx.restore();
+      if (pot.asleep) {
+        T(ctx, 'z z', lx2, y + 15, serif(9, '#8a78c8'));
+        T(ctx, SNORES[snore(entry)] ?? 'asleep', lx2, y + 25, { size: 5.8, wt: 800, color: NIGHT.inkMute, max: x + w - lx2 - 2 });
+        T(ctx, 'Wake it in the Kit', lx2, y + 34, { size: 5.8, wt: 700, color: NIGHT.inkMute, max: x + w - lx2 - 2 });
+      } else lines.forEach((l, i) => T(ctx, `${l.prime ? '✦' : '·'} ${STAT_SHORT[l.key] ?? statName(l.key)} ${statText(l.key, l.v)}`, lx2, y + 14 + i * 10, { size: l.prime ? 6.4 : 5.8, wt: l.prime ? 900 : 700, color: l.prime ? darkenTier(l.t) : NIGHT.inkMute, max: x + w - lx2 - 2 }));
+    }
+    // Against what's worn: the biggest changes, mint up and pink down.
+    const diffs = compareStats(char, entry).filter(([, , d]) => Math.abs(d) > 1e-9).sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).slice(0, 3);
+    let fx2 = x + 4;
+    const fy2 = y + h - 8.6;
+    fx2 += T(ctx, char.equipment[def.slot] ? (diffs.length ? 'vs worn' : 'same as worn') : 'nothing worn', fx2, fy2, { size: 5.8, wt: 800, color: NIGHT.inkMute }) + 4;
+    for (const [k, , d] of diffs) {
+      const label = `${STAT_SHORT[k]} ${chipDiff(k, d)}`;
+      if (fx2 + TW(ctx, label, { size: 6.2, wt: 900 }) > x + w - 118) break;
+      fx2 += T(ctx, label, fx2, fy2, { size: 6.2, wt: 900, color: d > 0 ? GREEN : '#d0405f' }) + 5;
+    }
     label = why ? null : 'Equip';
   } else if (tab === 'cash') {
     text(ctx, `Outfit · ${SLOT_NAMES[def.slot] ?? def.slot}`, tx, y + 25, { size: 7, color: '#d0559a', bold: true });
@@ -542,11 +714,15 @@ function details(ui, state, world, tab, x, y, w, h, entry, index) {
     }
     if (def.price) foot = `Sells for ${sellPrice(entry.id).toLocaleString()} gold each`;
     if (tab === 'use') label = 'Use';
+    // The bedtime kit and its sand open the window they're used in (ui/bedtime.js).
+    if (def.kit || entry.id === 'dream_sand') label = 'Use';
     // A life tool (data/crafting.js): equip it for its skill.
     if (def.life) label = toolEquipped(char, entry.id) ? null : 'Equip';
     if (def.life && toolEquipped(char, entry.id)) foot = 'In use for its skill';
   }
-  if (foot) text(ctx, fit(ctx, foot, tw - (label ? 74 : 24) - (tab !== 'cash' ? 21 : 0), 6.5, false), tx, by + 11, { size: 6.5, color: tab === 'equip' ? COLORS.muted : COLORS.gold, bold: tab !== 'equip' });
+  // (A piece of gear has one more button, the Kit: its line starts under the icon to keep its room.)
+  const fx = tab === 'equip' ? x + 8 : tx;
+  if (foot && tab !== 'equip') text(ctx, fit(ctx, foot, tw + (tx - fx) - (label ? 74 : 24) - (tab !== 'cash' ? 21 : 0) - (tab === 'equip' ? 29 : 0), 6.5, false), fx, by + 11, { size: 6.5, color: tab === 'equip' ? COLORS.muted : COLORS.gold, bold: tab !== 'equip' });
   // Actions, right to left: the main one, drop on the ground, and the bin (which asks first).
   if (index >= 0) {
     let bx = x + w - (label ? 50 : 6);
@@ -561,6 +737,12 @@ function details(ui, state, world, tab, x, y, w, h, entry, index) {
     if (button(ui, bx, by, 18, 15, '', { size: 7.5 })) Object.assign(bagOf(state), { confirm: { tab, entry }, dropAsk: null });
     icon(ctx, 'trash', bx + 9, by + 6.5, 9, COLORS.muted);
     if (hover(ui, bx, by, 18, 15)) tooltip(ui, [{ text: 'Throw away', bold: true }, { text: 'You will be asked first.', size: 8, color: COLORS.muted }]);
+    // The bedtime kit, for a piece of gear: roll its numbers again, wake it, or melt it.
+    if (tab === 'equip') {
+      bx -= 29;
+      if (button(ui, bx, by, 26, 15, 'Kit', { size: 7 })) openKit(state, entry);
+      if (hover(ui, bx, by, 26, 15)) tooltip(ui, [{ text: 'Bedtime Kit', bold: true }, { text: 'Roll its numbers again, wake its potential, or melt it into Dream Sand.', size: 8, color: COLORS.muted }]);
+    }
   }
 }
 
@@ -582,6 +764,8 @@ function activate(state, world, tab, index) {
     bag.view = 1;
   } else if (tab === 'use') {
     useItem(world, entry.id);
+  } else if (ITEMS[entry.id]?.kit || entry.id === 'dream_sand') {
+    openKit(state, null);
   } else if (ITEMS[entry.id]?.life && equipTool(char, entry.id)) {
     world.log(`Now using your ${ITEMS[entry.id].name}.`, '#d8f5d0');
   }

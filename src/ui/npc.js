@@ -8,10 +8,9 @@ import { nextStageNeeds, buildNext, roomNeeds, buildRoom, farmNeeds, buildFarm }
 import { QUESTS } from '../data/quests.js';
 import { ITEMS } from '../data/items.js';
 import { MOBS } from '../data/mobs.js';
-import { JOBS, nextJobs, FAMILY_STATS } from '../data/jobs.js';
+import { JOBS, nextJobs } from '../data/jobs.js';
 import { questState, acceptQuest, completeQuest, objectiveProgress, objectiveText, rewardId, objectiveHint, waitingToTalk, today, questsOf, ownQuests } from '../core/quests.js';
 import { advanceJob, wornGear, giveStarterWeapon } from '../core/character.js';
-import { deathExpLoss } from '../core/formulas.js';
 import { respawn, loadMap } from '../world/world.js';
 import { playScene } from '../world/story.js';
 import { SCENES } from '../data/story.js';
@@ -39,6 +38,7 @@ import { withZoom } from '../render/pixel.js';
 import { lookRows, sameLook, fullLook, LOOK_TABS } from './looks.js';
 import { COLORS, THEMES, windowFrame, button, tabs, text, box, hover, clicked, tooltip, wrap, icon, sparkle, roundRect, font, fit, itemSlot, paper, tape, doodle, sticker, roughRect } from './kit.js';
 import { itemTooltip } from './tooltips.js';
+import { ownerFrame, ownButton, ownTabs } from './ownerpage.js';
 import { questAccepted, questCompleted, thanksFor } from './questfx.js';
 import { shopWindow } from './shop.js';
 import { dressShopWindow } from './mochi-dress-shop.js';
@@ -293,7 +293,7 @@ export function npcWindow(ui, state, world) {
       if (took.length) questAccepted(world, took);
     } });
   }
-  if (npc.polish) choices.push({ label: 'Polish gear', sub: 'Make a favourite piece stronger, up to +10', icon: 'star', primary: true, run: () => (dlg.mode = 'polish') });
+  if (npc.polish) choices.push({ label: 'Enhance gear', sub: 'Make a favourite piece stronger, up to +15', icon: 'star', primary: true, run: () => (dlg.mode = 'polish') });
   if (npc.shop) choices.push({ label: 'Browse the shop', sub: `${(npc.shop?.length ?? 0) > 0 ? 'Buy and sell' : 'Sell'} · you have ${char.gold.toLocaleString()} gold`, icon: 'shop', run: () => (dlg.mode = 'shop') });
   // Malvina's daily curse (world/malvina.js): a blessing in a terrible name, once a day.
   if (npc.id === 'malvina' && char.quests?.malv_minion?.state === 'done') {
@@ -604,25 +604,22 @@ export function npcWindow(ui, state, world) {
       const words = npc.family && char.job !== 'novice' && fam !== npc.family ? 'You walk a different path. Seek your own instructor.' : msg;
       wrap(ctx, words, tx, y + 8, tw, { size: 8.5, chars: typed(ui, dlg, `job:${words}`, world, area, words) });
     } else dlg.talking = false;
-    // One card per path: its name, what it's about, what it fights with and the stat it grows,
-    // and a Choose button (or its number key).
+    // One card per path: its name, what it's about, what it fights with, and a Choose button (or
+    // its number key).
     options.forEach((j, i) => {
       box(ctx, tx - 2, y - 4, tw + 4, 42, { fill: '#ffffff', edge: th.light, r: 8, width: 1.5 });
       text(ctx, j.name, tx + 4, y + 7, { size: 9.5, bold: true, color: th.dark });
       wrap(ctx, j.blurb, tx + 4, y + 17, tw - 70, { size: 7, lineHeight: 8.5 });
-      const stat = (FAMILY_STATS[j.family] ?? FAMILY_STATS.beginner).primary.toUpperCase();
       const uses = (j.weapons ?? []).filter((w) => w !== 'none').map((w) => w[0].toUpperCase() + w.slice(1)).join(', ');
-      text(ctx, fit(ctx, `${uses} · grows ${stat}`, tw - 70, 6.5, false), tx + 4, y + 34, { size: 6.5, color: COLORS.muted });
+      text(ctx, fit(ctx, `${uses} · every skill unlocked at once`, tw - 70, 6.5, false), tx + 4, y + 34, { size: 6.5, color: COLORS.muted });
       const picked = button(ui, tx + tw - 60, y + 9, 58, 18, `${i + 1}  Choose`, { primary: true, size: 8 }) || key === i + 1;
       y += 46;
       if (picked) {
         advanceJob(char, j.id);
-        world.log(`You are now a ${j.name}! Spend your new SP in the Skills window (K).`, '#ffe36b');
+        world.log(`You are now a ${j.name}! Every skill of the job is yours already: raise them with SP in the Skills window (K).`, '#ffe36b');
         // Your first weapon of your new kind, straight into your hands.
         const weapon = giveStarterWeapon(char, j.id);
         if (weapon) world.log(`${npc.name} hands you a ${ITEMS[weapon].name}. It's in your hands already.`, ITEMS[weapon].color ?? '#ffe36b');
-        if (char.refunded) world.log(`Your ${char.refunded} stat points are back: put them into ${(FAMILY_STATS[j.family] ?? FAMILY_STATS.beginner).primary.toUpperCase()} in Stats (U), or press Auto.`, '#ffe36b');
-        char.refunded = 0;
         world.fx.push({ kind: 'levelup', x: world.body.x, y: world.body.y, t: 0, dur: 1.6 });
         // The instructor sends you off with a scene of your own.
         playScene(world, SCENES[`job_${j.id}`] ? `job_${j.id}` : 'job_path', { job: j.name });
@@ -942,7 +939,9 @@ function styleWindow(ui, state, world) {
     win.y = Math.round((360 - H) / 2) - 8;
     dlg.placed = true;
   }
-  if (!windowFrame(ui, win, W, H, `${npc.name}'s Salon`, { theme: 'pink', icon: 'wand' })) {
+  // (Drawn on Lulu's own page, ui/ownerpage.js: her salon mirror card.)
+  const page = ownerFrame(ui, win, npc, W, H, `${npc.name}'s Salon`, world, { tight: true });
+  if (!page) {
     state.npc = null;
     return;
   }
@@ -953,18 +952,18 @@ function styleWindow(ui, state, world) {
   dlg.look = dlg.look ? fullLook(dlg.look) : fullLook(char.appearance);
   box(ctx, win.x + 8, win.y + 24, 104, H - 32, { fill: '#fdf3fb', edge: COLORS.cellEdge, r: 6 });
   withZoom(2, () => drawHero(ctx, dlg.look, wornGear(char), win.x + 60, win.y + 190, { pose: 'idle', time: world.now, scale: 2.2 }));
-  if (button(ui, win.x + 20, win.y + H - 30, 80, 15, 'As before', { size: 8, enabled: !sameLook(dlg.look, fullLook(char.appearance)) })) dlg.look = fullLook(char.appearance);
-  dlg.tab = tabs(ui, win.x + 124, win.y + 26, LOOK_TABS.map((t) => t.label), dlg.tab, { w: 50, h: 15 });
+  if (ownButton(ui, page, win.x + 20, win.y + H - 30, 80, 15, 'As before', { size: 8, enabled: !sameLook(dlg.look, fullLook(char.appearance)) })) dlg.look = fullLook(char.appearance);
+  dlg.tab = ownTabs(ui, page, win.x + 124, win.y + 27, LOOK_TABS.map((t) => t.label), dlg.tab);
   dlg.look = lookRows(ui, dlg.look, dlg.tab, win.x + 122, win.y + 46, W - 132, { cell: [20, 26, 24, 20, 32][dlg.tab], time: world.now, gap: 2 }).look;
   const cost = npc.styleCost;
   const by = win.y + H - 22;
-  if (button(ui, win.x + 122, by, 110, 15, `Done (${cost}g)`, { primary: true, enabled: char.gold >= cost && !sameLook(dlg.look, fullLook(char.appearance)) })) {
+  if (ownButton(ui, page, win.x + 122, by, 110, 15, `Done (${cost}g)`, { primary: true, enabled: char.gold >= cost && !sameLook(dlg.look, fullLook(char.appearance)) })) {
     char.gold -= cost;
     char.appearance = dlg.look;
     world.log('Lulu: You look adorable!', '#ffc2d6');
     dlg.mode = null;
   }
-  if (button(ui, win.x + W - 82, by, 72, 15, 'Cancel')) dlg.mode = null;
+  if (ownButton(ui, page, win.x + W - 82, by, 72, 15, 'Cancel')) dlg.mode = null;
 }
 
 // ---------- Fainted ----------
@@ -1006,9 +1005,8 @@ export function deathWindow(ui, state, world) {
   ctx.lineTo(x + W / 2, y + bob + 6);
   ctx.stroke();
   text(ctx, 'You fainted!', x + W / 2, y + 36, { size: 14, bold: true, align: 'center', color: '#ffffff', outline: th.ink });
-  const loss = deathExpLoss(world.char.level, world.char.base.luk);
   const helped = teamOf(world).some((t) => t.kind !== 'you' && t.up);
-  wrap(ctx, helped ? `Stay put and your party can stand by you to get you up, or wake up in town and lose ${loss} EXP.` : `You'll wake up in town and lose ${loss} EXP. Higher LUK softens the loss.`, x + 18, y + 54, W - 36, { size: 8, color: COLORS.muted });
+  wrap(ctx, helped ? 'Stay put and your party can stand by you to get you up, or wake up in town. Fainting costs you nothing but the walk back.' : "You'll wake up in town. Fainting costs you nothing but the walk back.", x + 18, y + 54, W - 36, { size: 8, color: COLORS.muted });
   ui.theme = th;
   if (button(ui, x + W / 2 - 56, y + H - 28, 112, 19, 'Return to town', { primary: true })) {
     respawn(world);

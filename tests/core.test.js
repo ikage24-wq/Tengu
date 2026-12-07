@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { expToNext, MAX_LEVEL } from '../src/core/exp.js';
-import { physicalRange, magicRange, hitChance, levelGapFactor, deathExpLoss, rollHit } from '../src/core/formulas.js';
+import { physicalRange, magicRange, rollHit } from '../src/core/formulas.js';
 import {
-  createCharacter, gainExp, advanceJob, giveStarterWeapon, autoAssignAp, learnSkill, maxSkill, equipFromBag, stats, usePotion, applyDeath,
+  createCharacter, gainExp, advanceJob, giveStarterWeapon, jobSkills, spNeed, learnSkill, maxSkill, equipFromBag, stats, usePotion, applyDeath,
 } from '../src/core/character.js';
 import { addItem, countItem, removeItem, STACK_MAX, sortTab, createInventory, moveItem } from '../src/core/inventory.js';
 import { makeEquip } from '../src/core/items.js';
@@ -28,33 +28,25 @@ test('EXP curve: quick first levels, then a steady climb to about 34 hours at 50
   assert.equal(expToNext(MAX_LEVEL), Infinity);
 });
 
-test('damage ranges grow with stats and keep min below max', () => {
-  const base = { str: 4, dex: 4, int: 4, luk: 4, watk: 14, matk: 0, mastery: 0.1 };
-  const low = physicalRange(base, 'sword');
-  const high = physicalRange({ ...base, str: 100 }, 'sword');
-  assert.ok(low.min < low.max);
-  assert.ok(high.max > low.max);
-  const mlow = magicRange({ ...base, int: 20, matk: 10 }, 150);
-  const mhigh = magicRange({ ...base, int: 100, matk: 10 }, 150);
-  assert.ok(mhigh.max > mlow.max && mlow.min <= mlow.max);
+// (The rules remake, 2026-12-07: no stat points, no accuracy or avoid, no damage range. The rest of
+// the new rules is covered in tests/rules.test.js.)
+test('every move deals one steady number, a share of Attack', () => {
+  const s = { attack: 200, power: 1.5 };
+  const basic = physicalRange(s, 'sword');
+  assert.equal(basic.min, basic.max);
+  assert.equal(basic.max, 300);
+  assert.equal(physicalRange(s, 'sword', 250).max, 750);
+  assert.equal(magicRange(s, 150).max, 450, 'spells run on the same Attack');
+  assert.ok(physicalRange({ attack: 400, power: 1.5 }, 'sword').max > basic.max);
 });
 
-test('mastery lifts minimum damage only', () => {
-  const s = { str: 80, dex: 20, int: 4, luk: 4, watk: 40, matk: 0, mastery: 0.1 };
-  const a = physicalRange(s, 'sword');
-  const b = physicalRange({ ...s, mastery: 0.6 }, 'sword');
-  assert.equal(a.max, b.max);
-  assert.ok(b.min > a.min);
-});
-
-test('hit chance is a probability and drops against stronger monsters', () => {
-  const easy = hitChance(40, 10, { level: 5, eva: 2 });
-  const hard = hitChance(40, 10, { level: 30, eva: 40 });
-  assert.ok(easy >= 0 && easy <= 1 && hard >= 0 && hard <= 1);
-  assert.ok(easy > hard);
-  assert.equal(hitChance(10, 10, { level: 15, eva: 99 }), 1, 'up to five levels above you is never missed');
-  assert.equal(levelGapFactor(10, 5), 1);
-  assert.ok(levelGapFactor(10, 15) < 1);
+test('every hit lands: no accuracy, no avoid, no level gap', () => {
+  const s = { critRate: -1, critDamage: 0 };
+  const near = rollHit({ min: 100, max: 100 }, s, { level: 1, def: 0, eva: 0 }, 1, () => 0.5);
+  const far = rollHit({ min: 100, max: 100 }, s, { level: 90, def: 0, eva: 999 }, 1, () => 0.5);
+  assert.equal(near.damage, 100);
+  assert.equal(far.damage, 100, 'a monster far above you is hit as hard');
+  assert.ok(!near.miss && !far.miss);
 });
 
 test('rollHit respects defense and reports crits', () => {
@@ -64,85 +56,58 @@ test('rollHit respects defense and reports crits', () => {
   assert.equal(hit.damage, 150, 'a crit deals +50%');
   const armored = rollHit({ min: 100, max: 100 }, { critRate: -1, critDamage: 0 }, { level: 1, def: 100 }, 1, () => 0.5);
   assert.equal(armored.damage, 50);
+  const pierced = rollHit({ min: 100, max: 100 }, { critRate: -1, pierce: 0.5 }, { level: 1, def: 100 }, 1, () => 0.5);
+  assert.equal(pierced.damage, 66, 'Pierce ignores that share of its Guard');
 });
 
-test('leveling gives AP, novice SP up to level 5 (the first job), and HP growth', () => {
+test('leveling gives a Novice her skill points by level 5 (the first job), HP growth, and no stat points', () => {
   const c = fresh();
   gainExp(c, 1e9);
   assert.equal(c.level, MAX_LEVEL);
-  assert.equal(c.sp, 4, 'novices only earn SP up to level 5');
-  assert.equal(c.ap, 9 + 5 * (MAX_LEVEL - 1));
+  assert.equal(c.sp, spNeed('novice'), "a Novice's points all come by level 5");
+  assert.ok(c.ap === undefined && c.base === undefined, 'no stat points: gear is the build');
   assert.ok(c.baseHp > 50);
 });
 
-test('job advancement needs the level and adds HP, MP, and SP', () => {
+test('job advancement needs the level, adds HP and MP, and unlocks every skill of the job', () => {
   const c = fresh();
   assert.equal(advanceJob(c, 'warrior'), false);
   gainExp(c, 110000);
   assert.ok(c.level >= 10);
   const hpBefore = c.baseHp;
-  const spBefore = c.sp;
   assert.equal(advanceJob(c, 'ilwizard'), false, 'second job needs the first');
   assert.equal(advanceJob(c, 'warrior'), true);
   assert.equal(c.baseHp, hpBefore + 350);
-  assert.equal(c.sp, spBefore + 1);
-  const lv = c.level;
-  gainExp(c, 4000000);
-  assert.equal(c.sp, spBefore + 1 + 3 * (c.level - lv), 'three SP per level after advancing');
+  for (const s of jobSkills('warrior')) assert.equal(c.skills[s.id], 1, `${s.id} is unlocked at rank 1`);
+  gainExp(c, 1e9);
+  assert.equal(c.sp, spNeed('novice') + spNeed('warrior'), 'by 30 her level has earned every point her skills can hold');
 });
 
-test('a Novice\'s first job gives back every stat point spent', () => {
+test("skills: your job's are yours from the start at rank 1, on a key; points raise them", () => {
   const c = fresh();
-  gainExp(c, 110000);
-  autoAssignAp(c);
-  assert.ok(c.base.str > 4, 'a Novice with a sword (or nothing) grows STR');
-  const spent = c.ap;
-  assert.equal(spent, 0);
-  const total = Object.values(c.base).reduce((a, b) => a + b, 0);
-  advanceJob(c, 'tidemage');
-  assert.deepEqual(c.base, { str: 4, dex: 4, int: 4, luk: 4 });
-  assert.equal(c.ap, total - 16, 'all of it back to spend');
-  autoAssignAp(c);
-  assert.ok(c.base.int > c.base.dex);
-  // Later jobs keep what's spent.
-  const before = { ...c.base };
-  gainExp(c, 30000000);
-  c.quests = {};
-  for (const j of ['cleric', 'sorcerer']) if (advanceJob(c, j)) break;
-  for (const k of Object.keys(before)) assert.ok(c.base[k] >= before[k]);
-});
-
-test('auto-assign spends every AP into the family stats', () => {
-  const c = fresh();
-  gainExp(c, 110000);
-  advanceJob(c, 'tidemage');
-  autoAssignAp(c);
-  assert.equal(c.ap, 0);
-  assert.ok(c.base.int > c.base.str);
-  assert.ok(c.base.luk > 4);
-});
-
-test('skills: learning needs SP and the right job, and binds a hotkey', () => {
-  const c = fresh();
+  assert.equal(c.skills.pebble, 1, 'unlocked from the start');
+  assert.deepEqual(c.hotkeys.KeyQ, { skill: 'pebble' });
+  assert.equal(learnSkill(c, 'pebble'), false, 'no points yet at level 1');
   gainExp(c, 160);
   assert.ok(c.sp >= 1);
-  assert.equal(learnSkill(c, 'bladerush'), false, 'warrior skill locked for novices');
+  assert.equal(learnSkill(c, 'bladerush'), false, "not a Novice's skill");
+  const sp = c.sp;
   assert.equal(learnSkill(c, 'pebble'), true);
-  assert.equal(c.skills.pebble, 1);
-  assert.deepEqual(c.hotkeys.KeyQ, { skill: 'pebble' });
+  assert.equal(c.skills.pebble, 2);
+  assert.equal(c.sp, sp - 1);
 });
 
 test('max puts every point a skill can take in at once, stopping when SP runs out', async () => {
   const { SKILLS } = await import('../src/data/skills.js');
   const c = fresh();
   c.sp = 100;
-  assert.equal(maxSkill(c, 'pebble'), SKILLS.pebble.maxLevel);
+  assert.equal(maxSkill(c, 'pebble'), SKILLS.pebble.maxLevel - 1, 'from rank 1 to the top');
   assert.equal(c.skills.pebble, SKILLS.pebble.maxLevel);
-  assert.equal(c.sp, 100 - SKILLS.pebble.maxLevel);
+  assert.equal(c.sp, 100 - (SKILLS.pebble.maxLevel - 1));
   assert.equal(maxSkill(c, 'pebble'), 0, 'nothing more once mastered');
-  c.sp = 2;
+  c.sp = 1;
   const other = Object.values(SKILLS).find((s) => s.job === 'novice' && s.id !== 'pebble' && s.maxLevel > 2).id;
-  assert.equal(maxSkill(c, other), 2);
+  assert.equal(maxSkill(c, other), 1);
   assert.equal(c.skills[other], 2);
   assert.equal(c.sp, 0);
   assert.equal(maxSkill(c, 'bladerush'), 0, 'not for another job');
@@ -151,13 +116,14 @@ test('max puts every point a skill can take in at once, stopping when SP runs ou
 test('equipping checks level', () => {
   const c = fresh();
   // (Earrings: the armour was retired, 2026-11-16, to make way for new gear.)
-  const mp = stats(c).maxMp;
+  // (An earring carries a little of any one number: which one is part of its roll.)
   addItem(c.inventory, makeEquip('earring_0'));
   addItem(c.inventory, makeEquip('ear_20'));
   assert.equal(equipFromBag(c, 1), false, 'silver hoops need level 20');
   assert.equal(equipFromBag(c, 0), true);
   assert.equal(c.equipment.earring.id, 'earring_0');
-  assert.ok(stats(c).maxMp > mp);
+  const rolled = Object.values(c.equipment.earring.stats);
+  assert.ok(rolled.length === 1 && rolled[0] > 0);
 });
 
 test('inventory stacks consumables and removes them', () => {
@@ -178,15 +144,14 @@ test('potions heal and are consumed', () => {
   assert.equal(usePotion(c, 'red_potion'), false);
 });
 
-test('death costs some EXP but never a level', () => {
+test('fainting costs no EXP and never a level', () => {
   const c = fresh();
   gainExp(c, 5000);
   const lvl = c.level;
   c.exp = 1;
-  applyDeath(c);
+  assert.equal(applyDeath(c), 0);
   assert.equal(c.level, lvl);
-  assert.equal(c.exp, 0);
-  assert.ok(deathExpLoss(10, 4) > deathExpLoss(10, 100));
+  assert.equal(c.exp, 1);
 });
 
 test('sorting a bag tab merges split stacks and orders gear by slot and level', () => {

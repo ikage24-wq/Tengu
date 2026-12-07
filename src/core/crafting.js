@@ -4,7 +4,7 @@
 // skill it serves, or 'chopping' for a woodaxe), read back with `lifeTool`.
 
 import { ITEMS } from '../data/items.js';
-import { RECIPES, QUALITIES, familyMain, TOOL_SLOTS } from '../data/crafting.js';
+import { RECIPES, TOOL_SLOTS } from '../data/crafting.js';
 import { JOBS } from '../data/jobs.js';
 import { countItem, removeItem, addItem, TAB_SIZE } from './inventory.js';
 import { makeEquip } from './items.js';
@@ -50,18 +50,11 @@ export function rollQuality(odds, rng = Math.random) {
   return u < odds[2] ? 2 : u < odds[2] + odds[1] ? 1 : 0;
 }
 
-// A crafted equipment piece of quality `q` (0-2): the piece's stats lifted by its quality, and on a
-// Superb or Masterwork piece some of the wearer's main stat.
+// A crafted equipment piece of quality `q` (0-2). Its quality is how well its numbers roll: a Fine
+// piece's land anywhere in their ranges, a Superb piece's in the top half, and a Masterwork's every
+// one at the very top.
 export function makeCrafted(id, q, rng = Math.random) {
-  const def = ITEMS[id];
-  const inst = makeEquip(id, { rng });
-  const Q = QUALITIES[q];
-  for (const k of Object.keys(inst.stats)) inst.stats[k] = Math.max(1, Math.round(def.stats[k] * Q.mult));
-  if (Q.main) {
-    const main = def.family ? familyMain(def.family) : def.main;
-    if (main) inst.stats[main] = (inst.stats[main] ?? 0) + Q.main;
-    else for (const k of ['str', 'dex', 'int', 'luk']) inst.stats[k] = (inst.stats[k] ?? 0) + Math.ceil(Q.main / 2);
-  }
+  const inst = makeEquip(id, { rng, ...(q >= 2 ? { quality: 1 } : q === 1 ? { high: true } : {}) });
   inst.quality = q;
   inst.crafted = true;
   return inst;

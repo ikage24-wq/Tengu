@@ -27,7 +27,7 @@
 import { stringScale, countString, staleScale, noteMove, duelStale } from './brawl.js';
 import { HITBOXES } from './hitboxes.js';
 import { thrownStars } from '../core/items.js';
-import { physicalRange, magicRange, rollHit, accuracy, hitChance } from '../core/formulas.js';
+import { physicalRange, magicRange, rollHit } from '../core/formulas.js';
 import { JOBS, jobChain } from '../data/jobs.js';
 import { SKILLS } from '../data/skills.js';
 import { pickTargets, hitBox, weaponElement, procOf, applyBuff } from './combat.js';
@@ -966,6 +966,8 @@ export const isWarrior = (char) => jobChain(char.job).includes('warrior');
 // Paladin's Judgment).
 export function healAround(world, x, y, pct, r) {
   const { char, body, stats } = world;
+  // (Healing power, a gear number: the rules remake, 2026-12-07.)
+  pct *= 1 + (stats.healBoost ?? 0);
   const near = Math.abs(body.x - x) <= r && Math.abs(body.y - y) < 160 && !world.dead;
   if (near && char.hp < stats.maxHp) {
     const amount = Math.max(1, Math.round(stats.maxHp * pct));
@@ -1085,7 +1087,7 @@ export function playStep(world, step, scale, key, school = null, after = 0) {
   // Basic swings run a touch quicker than their written timing.
   // Shots need the whole draw and loose, so they hold you a little longer than a cut.
   const ranged = step.strikes.some((s) => s.shot || s.rain || s.spot);
-  const dur = step.dur * (key.startsWith('basic') ? 0.9 : 1) * (1 - Math.min(0.4, stats.attackSpeed ?? 0) * 0.5);
+  const dur = step.dur * (key.startsWith('basic') ? 0.9 : 1) * (1 - (stats.attackSpeed ?? 0));
   const busy = dur * (step.finisher ? 0.92 : ranged ? 0.86 : CANCEL);
   world.attackTimer = busy;
   world.lockTimer = Math.max(world.lockTimer ?? 0, busy);
@@ -1417,7 +1419,6 @@ function land(world, s) {
   }
   // (Guard Breaker on anyone not guarding: its `plain` blow. world/guard.js breakGuard sets crushAt.)
   if (s.plain && world.crushAt !== now) s = { ...s, ...s.plain };
-  const acc = accuracy(JOBS[char.job].family, stats, char.level);
   const tune = tuneOf(s.key);
   const dmgRange = s.magic ? magicRange(stats, (s.pct * s.scale * tune) / 100) : physicalRange(stats, stats.weaponType, (s.pct * s.scale * tune) / 100);
   const cy = body.y - body.h / 2;
@@ -1466,8 +1467,9 @@ function land(world, s) {
   // (No recoil on her: push-back goes on what's hit, never the attacker (2026-12-03, the player:
   // "attacking just pushes me back"). She steps into every blow and keeps it in reach.)
   targets.forEach((m, i) => {
-    const miss = !just && !s.sure && Math.random() >= hitChance(acc, char.level, m.def);
-    let roll = miss ? null : rollHit(dmgRange, stats, m.def, char.level, Math.random, s.crit || just ? 1 : 0);
+    // (Every hit lands: core/formulas.js.)
+    const miss = false;
+    let roll = rollHit(dmgRange, stats, m.def, char.level, Math.random, s.crit || just ? 1 : 0);
     if (roll && basic) roll = { ...roll, damage: Math.max(1, Math.round(roll.damage * scaleK * (world.duel ? DUEL_BASIC : 1))) };
     else if (roll && special) roll = { ...roll, damage: Math.max(1, Math.round(roll.damage * scaleK)) };
     // A backstab hits harder on a monster that isn't facing you.
@@ -1591,12 +1593,11 @@ function playQueued(world) {
 // shot and 5 for a skill's).
 function shotHit(world, s, m, delay, stack = 0, element = null, rank = 0) {
   const { char, stats, body } = world;
-  const acc = accuracy(JOBS[char.job].family, stats, char.level);
   const sure = s.crit;
-  const miss = !sure && Math.random() >= hitChance(acc, char.level, m.def);
+  const miss = false;
   const extraCrit = sure ? 1 : 0;
   const range = s.magic ? magicRange(stats, (s.pct * s.scale * tuneOf(s.key)) / 100) : physicalRange(stats, stats.weaponType, (s.pct * s.scale * tuneOf(s.key)) / 100);
-  const rolled = miss ? null : rollHit(range, stats, m.def, char.level, Math.random, extraCrit);
+  const rolled = rollHit(range, stats, m.def, char.level, Math.random, extraCrit);
   // (A duel's stale moves, as for her blows: world/brawl.js duelStale.)
   const st = world.duel && !miss ? duelStale(world, s.key, s.serial) : 1;
   // (A spell of her air string that finds its mark holds her up level with them, as a blow in the

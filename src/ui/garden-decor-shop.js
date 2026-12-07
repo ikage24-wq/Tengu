@@ -10,7 +10,8 @@ import { countItem, addItem } from '../core/inventory.js';
 import { drawPiece, drawPieceIcon } from '../render/furniture.js';
 import { sfx } from '../audio/sfx.js';
 import { say } from './chat.js';
-import { COLORS, windowFrame, text, button, box, clicked, fit } from './kit.js';
+import { COLORS, text, box, clicked, fit } from './kit.js';
+import { ownerFrame, ownButton } from './ownerpage.js';
 import { heading } from './mochi-kit.js';
 
 const W = 344;
@@ -34,10 +35,13 @@ export function gardenShopWindow(ui, state, world) {
     win.y = Math.max(20, 326 - H - 8);
     dlg.placedDecor = true;
   }
-  if (!windowFrame(ui, win, W, H, `${npc.name}'s Garden Things`, { theme: 'peach', icon: 'gift' })) {
+  // (Drawn on the seller's own page: ui/ownerpage.js.)
+  const page = ownerFrame(ui, win, npc, W, H, `${npc.name}'s Garden Things`, world, { tight: true });
+  if (!page) {
     state.npc = null;
     return;
   }
+  ui.page = page;
   const { ctx } = ui;
   const char = world.char;
   // (A festival's own pieces aren't sold here: they're won at its stall.)
@@ -96,7 +100,7 @@ export function gardenShopWindow(ui, state, world) {
   const by = win.y + H - 24;
   text(ctx, `Your gold: ${gold(char.gold)}g`, rx, by + 10, { size: 6.5, color: COLORS.muted });
   const can = char.gold >= pick.price;
-  if (button(ui, rx + rw - 110, by, 110, 16, `Buy · ${gold(pick.price)}g`, { size: 7.5, primary: can, iconName: 'gift' })) {
+  if (ownButton(ui, ui.page, rx + rw - 110, by, 110, 16, `Buy · ${gold(pick.price)}g`, { size: 7.5, primary: can, iconName: 'gift' })) {
     if (!can) say(world, dlg.id, 'Save up a little more, dear!');
     else if (addItem(char.inventory, pick.id, 1)) {
       char.gold -= pick.price;

@@ -1,5 +1,7 @@
-// The Options window (Esc with nothing else open, or the gear button): display, interface, sound,
-// and gameplay settings, the controls, and the way out to change character or return to the title.
+// The Options page (Esc with nothing else open, or the gear charm), on her satchel's leather:
+// display, interface, sound and gameplay settings written in gold on the leather, each with its
+// brass switch or a row of felt choices (the one picked is a cream paper pill); the controls as
+// cream keycaps; and her name card with the way out to change character or return to the title.
 // Settings save as soon as they change.
 
 import { settings, saveSettings, resetSettings } from '../core/settings.js';
@@ -7,7 +9,26 @@ import { applyVolumes } from '../audio/engine.js';
 import { touchLayout } from './touch.js';
 import { toggleLayoutEditor } from './layout.js';
 import { ACTIONS, bind, physOf, keyName, resetKeys } from '../core/keys.js';
-import { COLORS, windowFrame, tabs, text, toggle, button, box, hover, clicked, wrap, tooltip } from './kit.js';
+import { COLORS, windowFrame, tabs, toggle, button, hover, clicked, tooltip } from './kit.js';
+import { NIGHT, T, TW, serif, stitch, twinkle, rr } from './night.js';
+
+// Words wrapped in any voice: returns the y under the last line (`draw` false only measures).
+function wrapT(ctx, str, x, y, width, o, lh, draw = true) {
+  let line = '';
+  for (const word of String(str).split(' ')) {
+    const t = line ? `${line} ${word}` : word;
+    if (TW(ctx, t, o) > width && line) {
+      if (draw) T(ctx, line, x, y, o);
+      y += lh;
+      line = word;
+    } else line = t;
+  }
+  if (line) {
+    if (draw) T(ctx, line, x, y, o);
+    y += lh;
+  }
+  return y;
+}
 
 // Every option here is one a player would really reach for (the "no useless features" rule).
 // A row: [setting, label, what it does, choices (pills) or a toggle].
@@ -38,7 +59,6 @@ const PAGES = {
   Gameplay: [
     ['autoPotion', 'Auto potion', 'Drinks a tonic from your hotkeys when HP or MP drops below this.', ['off', '30%', '50%']],
     ['autoLoot', 'Auto-loot', 'Pick up items just by walking over them.'],
-    ['autoStats', 'Auto stats', 'Stat points go where your job needs them as soon as you level up.'],
     ['damageNumbers', 'Damage numbers', 'Numbers pop up over monsters you hit.'],
     ['hitStop', 'Hit-stop', 'Strong hits freeze the action for an instant.'],
   ],
@@ -74,61 +94,83 @@ const TAB_NAMES = [...Object.keys(PAGES), 'Controls', 'Character'];
 
 export function optionsWindow(ui, state, world) {
   const win = state.windows.options;
-  const W = 300;
-  // Tall enough for the longest page (Gameplay's eight rows) to sit clear of the Resume button.
-  const H = 284;
-  if (!windowFrame(ui, win, W, H, 'Options')) return;
+  const W = 320;
+  // Tall enough for the longest page to sit clear of the Resume button, and short enough to sit in
+  // the satchel above the skill patches.
+  const H = 272;
+  if (!windowFrame(ui, win, W, H, 'Options', { page: 'night' })) return;
   const { ctx } = ui;
-  const th = ui.theme;
-  win.tab = tabs(ui, win.x + 10, win.y + 24, TAB_NAMES, win.tab ?? 0, { total: W - 22 });
+  win.tab = tabs(ui, win.x + 6, win.y + 25, TAB_NAMES, win.tab ?? 0, { total: W - 14, h: 14 });
   const page = TAB_NAMES[win.tab];
-  const x = win.x + 10;
+  const x = win.x + 8;
+  const w = W - 16;
   let y = win.y + 46;
+  const DESC = { size: 6, wt: 700, color: NIGHT.mute };
 
   if (PAGES[page]) {
-    // Longer pages pack their rows a little tighter so they stay clear of the buttons.
-    const step = PAGES[page].length > 6 ? 26.5 : 29;
-    for (const [key, label, desc, choices] of PAGES[page]) {
-      // The description wraps in the room left of its pills or toggle, and the row grows to fit.
-      const room = (choices ? W - 22 - choices.length * 38 : W - 52) - 14;
-      // (Measured without drawing: `chars: 0` shows nothing and returns the height it would take.)
-      const descH = wrap(ctx, desc, 0, 0, room, { role: 'minor', lineHeight: 8.5, chars: 0 });
-      const rowH = step + Math.max(0, descH - 8.5);
-      box(ctx, x - 2, y, W - 16, rowH - 3, { fill: '#ffffff', edge: th.light, r: 8, width: 1.2 });
-      text(ctx, label, x + 6, y + 11, { size: 8.5, bold: true });
-      wrap(ctx, desc, x + 6, y + 21, room, { role: 'minor', lineHeight: 8.5 });
+    for (const [i, [key, label, desc, choices]] of PAGES[page].entries()) {
+      // The description wraps in the room left of its choices or switch, and the row grows to fit.
+      const room = (choices ? w - choices.length * 36 : w - 40) - 12;
+      const descH = wrapT(ctx, desc, 0, 0, room, DESC, 7.8, false);
+      const rowH = 17 + descH;
+      const hot = hover(ui, x, y, w, rowH - 2);
+      if (hot) {
+        rr(ctx, x - 2, y - 1, w + 4, rowH - 1, 6);
+        ctx.fillStyle = 'rgba(255,215,122,0.07)';
+        ctx.fill();
+      }
+      if (i) {
+        ctx.save();
+        ctx.setLineDash([1.6, 2.2]);
+        ctx.strokeStyle = 'rgba(255,215,122,0.16)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(x + 4, y - 1.5);
+        ctx.lineTo(x + w - 4, y - 1.5);
+        ctx.stroke();
+        ctx.restore();
+      }
+      T(ctx, label, x + 4, y + 11, serif(8.4, NIGHT.text));
+      wrapT(ctx, desc, x + 4, y + 20, room, DESC, 7.8);
       if (choices) {
-        choices.forEach((c, i) => {
-          const bx = x + W - 22 - choices.length * 38 + i * 38;
+        choices.forEach((c, k) => {
+          const bx = x + w - choices.length * 36 + k * 36;
           const on = getOpt(key) === c;
-          box(ctx, bx, y + 7, 36, 13, { fill: on ? th.main : hover(ui, bx, y + 7, 36, 13) ? '#ffffff' : th.light, edge: on ? th.dark : null, r: 6.5, width: 1 });
-          text(ctx, c, bx + 18, y + 16.5, { size: 7, bold: true, align: 'center', color: on ? '#ffffff' : th.ink });
-          if (clicked(ui, bx, y + 7, 36, 13) && !on) setOpt(key, c);
+          const bh = hover(ui, bx, y + 4, 34, 13);
+          rr(ctx, bx, y + 4, 34, 13, 6.5);
+          ctx.fillStyle = on ? NIGHT.paper : bh ? NIGHT.felt2 : NIGHT.felt;
+          ctx.fill();
+          ctx.strokeStyle = on ? NIGHT.gold : NIGHT.seam;
+          ctx.lineWidth = on ? 1 : 0.8;
+          ctx.stroke();
+          if (!on) stitch(ctx, bx + 1.5, y + 5.5, 31, 10, 5, 'rgba(255,215,122,0.25)', 0.5);
+          T(ctx, c, bx + 17, y + 13, on ? serif(7, NIGHT.ink, { align: 'center' }) : { size: 6.6, color: NIGHT.mute, align: 'center' });
+          if (clicked(ui, bx, y + 4, 34, 13) && !on) setOpt(key, c);
         });
       } else {
         const was = getOpt(key);
-        const v = toggle(ui, x + W - 50, y + 7, was);
+        const v = toggle(ui, x + w - 32, y + 4, was);
         if (v !== was) setOpt(key, v);
       }
       y += rowH;
     }
     // Everything you've moved, folded or resized back where it started.
-    if (page === 'Interface' && button(ui, x, y + 1, (W - 24) / 2, 18, 'Edit layout (F2)', { size: 7.5, primary: true, iconName: 'map' })) {
+    if (page === 'Interface' && button(ui, x, y + 3, (w - 4) / 2, 18, 'Edit layout (F2)', { size: 7.5, primary: true, iconName: 'map' })) {
       win.open = false;
       toggleLayoutEditor(true);
     }
-    if (page === 'Interface' && button(ui, x + (W - 24) / 2 + 4, y + 1, (W - 24) / 2, 18, 'Reset layout', { size: 7.5 })) {
+    if (page === 'Interface' && button(ui, x + (w - 4) / 2 + 4, y + 3, (w - 4) / 2, 18, 'Reset layout', { size: 7.5 })) {
       Object.assign(settings, { windowPos: {}, layout: {}, minimapPos: null, minimapMin: false, minimapSize: 'normal', trackerPos: null });
       saveSettings();
-      for (const w of Object.values(state.windows)) {
-        if (!w.key) continue;
-        w.min = false;
-        w.moved = false;
-        if (w.home) Object.assign(w, { x: w.home.x, y: w.home.y });
+      for (const ww of Object.values(state.windows)) {
+        if (!ww.key) continue;
+        ww.min = false;
+        ww.moved = false;
+        if (ww.home) Object.assign(ww, { x: ww.home.x, y: ww.home.y });
       }
     }
     // The phone's screen in small, with the controls where they'll be.
-    if (page === 'Phone') drawTouchPreview(ctx, x + (W - 16) / 2 - 64, y + 2, 128, 72, th);
+    if (page === 'Phone') drawTouchPreview(ctx, x + w / 2 - 64, y + 4, 128, 72);
   } else if (page === 'Controls') {
     // Every action and its key; click a key, then press the new one (two actions swap if they
     // clash). Esc always closes and opens Options, so it isn't on the list.
@@ -140,43 +182,71 @@ export function optionsWindow(ui, state, world) {
       ui.input.pressed.clear();
     }
     ACTIONS.forEach(([code, what], i) => {
-      const cx = x + (i % 2) * 142;
-      const cy = y + Math.floor(i / 2) * 11.4;
+      const cx = x + (i % 2) * (w / 2 + 2);
+      const cy = y - 2 + Math.floor(i / 2) * 10.2;
       const on = listening === code;
       const name = on ? '...' : keyName(physOf(code));
       const moved = physOf(code) !== code;
-      const hot = hover(ui, cx, cy, 34, 10.5);
-      box(ctx, cx, cy, 34, 10.5, { fill: on ? th.main : hot ? '#ffffff' : th.light, edge: moved ? th.dark : th.main, r: 3, width: moved ? 1.4 : 0.8 });
-      text(ctx, name, cx + 17, cy + 8, { size: name.length > 4 ? 5.5 : 6.5, bold: true, align: 'center', color: on ? '#ffffff' : th.ink });
-      text(ctx, what, cx + 38, cy + 8, { size: 6.5, color: COLORS.ink });
+      const hot = hover(ui, cx, cy, 34, 9.5);
+      // A cream keycap with a darker lip (gold-ringed once you've moved it).
+      rr(ctx, cx, cy + 1, 34, 9, 3);
+      ctx.fillStyle = 'rgba(20,12,50,0.5)';
+      ctx.fill();
+      rr(ctx, cx, cy + (hot ? 0.5 : 0), 34, 8.6, 3);
+      ctx.fillStyle = on ? NIGHT.pink : hot ? '#ffffff' : NIGHT.paper;
+      ctx.fill();
+      if (moved) {
+        ctx.strokeStyle = NIGHT.gold;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      T(ctx, name, cx + 17, cy + 6.8, { size: name.length > 4 ? 5.2 : 6, wt: 900, align: 'center', color: on ? '#ffffff' : NIGHT.ink, max: 32 });
+      T(ctx, what, cx + 38, cy + 7, { size: 6, color: NIGHT.text, max: w / 2 - 42 });
       if (hot && !on) tooltip(ui, [{ text: `Change: ${what}`, bold: true }, { text: 'Click, then press the new key', size: 7, color: COLORS.muted }]);
-      if (clicked(ui, cx, cy, 34, 10.5)) win.listen = on ? null : code;
+      if (clicked(ui, cx, cy, 34, 9.5)) win.listen = on ? null : code;
     });
-    if (listening) text(ctx, 'Press the new key (Esc keeps the old one).', x + 76, win.y + H - 12, { size: 7, bold: true, color: th.dark });
+    if (listening) T(ctx, 'Press the new key (Esc keeps the old one).', x + 78, win.y + H - 11, { size: 6.5, color: NIGHT.pink });
     if (button(ui, x, win.y + H - 24, 70, 18, 'Reset keys', { size: 7.5 })) resetKeys();
   } else {
     const char = world.char;
-    box(ctx, x - 2, y, W - 16, 40, { fill: '#ffffff', edge: th.light, r: 8, width: 1.2 });
-    text(ctx, char.name, x + 8, y + 16, { size: 11, bold: true });
-    text(ctx, `Level ${char.level} · saved automatically`, x + 8, y + 30, { role: 'secondary' });
-    y += 50;
-    if (button(ui, x, y, W - 20, 22, 'Change character', { primary: true, iconName: 'user', size: 9 })) state.action = 'select';
+    // Her name card: cream paper with a gold star.
+    ctx.save();
+    ctx.shadowColor = NIGHT.shade;
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 3;
+    rr(ctx, x, y, w, 44, 6);
+    ctx.fillStyle = NIGHT.paper;
+    ctx.fill();
+    ctx.restore();
+    stitch(ctx, x + 3, y + 3, w - 6, 38, 4, 'rgba(58,47,110,0.2)', 0.6, [3, 2.4]);
+    T(ctx, char.name, x + 12, y + 19, serif(13, NIGHT.ink, { max: w - 40 }));
+    T(ctx, `Level ${char.level}  ·  saved automatically`, x + 12, y + 33, { size: 6.5, color: NIGHT.inkMute });
+    twinkle(ctx, x + w - 16, y + 14, 5, NIGHT.brass);
+    y += 56;
+    if (button(ui, x, y, w, 22, 'Change character', { primary: true, iconName: 'user', size: 9 })) state.action = 'select';
     y += 28;
-    if (button(ui, x, y, W - 20, 22, 'Exit to title', { iconName: 'door', size: 9 })) state.action = 'title';
+    if (button(ui, x, y, w, 22, 'Exit to title', { iconName: 'door', size: 9 })) state.action = 'title';
     y += 28;
-    if (button(ui, x, y, W - 20, 20, 'Reset all settings', { size: 8 })) {
+    if (button(ui, x, y, w, 20, 'Reset all settings', { size: 8 })) {
       resetSettings();
       applyVolumes();
     }
   }
-  if (button(ui, win.x + W - 78, win.y + H - 24, 68, 18, 'Resume', { primary: true, size: 8 })) win.open = false;
+  if (button(ui, win.x + W - 76, win.y + H - 24, 68, 18, 'Resume', { primary: true, size: 8 })) win.open = false;
 }
 
-function drawTouchPreview(ctx, x, y, w, h, th) {
+function drawTouchPreview(ctx, x, y, w, h) {
   const k = w / 640;
-  box(ctx, x - 3, y - 3, w + 6, h + 6, { fill: '#5a4a72', edge: null, r: 8 });
-  box(ctx, x, y, w, h, { fill: '#cfe9ff', edge: null, r: 4 });
-  box(ctx, x, y + h * 0.72, w, h * 0.28, { fill: '#9fdc9f', edge: null, r: 0 });
+  // A little phone: a night-leather case round a cream screen.
+  rr(ctx, x - 4, y - 4, w + 8, h + 8, 9);
+  ctx.fillStyle = NIGHT.seam;
+  ctx.fill();
+  stitch(ctx, x - 2.5, y - 2.5, w + 5, h + 5, 7, NIGHT.gold2, 0.6);
+  rr(ctx, x, y, w, h, 4);
+  ctx.fillStyle = '#cfe9ff';
+  ctx.fill();
+  ctx.fillStyle = '#9fdc9f';
+  ctx.fillRect(x, y + h * 0.72, w, h * 0.28);
   const { fade, parts } = touchLayout();
   ctx.globalAlpha = Math.min(1, 0.75 * fade);
   for (const b of parts) {
@@ -189,5 +259,5 @@ function drawTouchPreview(ctx, x, y, w, h, th) {
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  text(ctx, 'Preview', x + w / 2, y + h + 12, { size: 6.5, bold: true, align: 'center', color: th.ink });
+  T(ctx, 'Preview', x + w / 2, y + h + 13, serif(7, NIGHT.gold2, { align: 'center' }));
 }

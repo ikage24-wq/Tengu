@@ -8,7 +8,7 @@ import { MOBS } from '../data/mobs.js';
 import { JOBS, nextJobs } from '../data/jobs.js';
 import { questState, acceptQuest, completeQuest, objectiveProgress, noteTalk, noteVisit, npcMap, itemSources } from '../core/quests.js';
 import { countItem } from '../core/inventory.js';
-import { advanceJob, autoAssignAp, learnSkill, canLearn, giveStarterWeapon, equipFromBag, equipBlocker } from '../core/character.js';
+import { advanceJob, learnSkill, canLearn, giveStarterWeapon, equipFromBag, equipBlocker } from '../core/character.js';
 import { SKILLS } from '../data/skills.js';
 import { ITEMS } from '../data/items.js';
 import { NPCS, shopStock } from '../data/npcs.js';
@@ -730,7 +730,6 @@ export function installKits4(t) {
       }
       await closeTalk();
       say(r ? `handed in ${q.name} (${((w().now - began) / 60).toFixed(1)} game min)` : `could not hand in ${q.name}`);
-      if (c.ap > 0) autoAssignAp(c);
       return Boolean(r);
     }
     say(`${q.name} not finished: ${JSON.stringify(objectiveProgress(c, id).map((o) => `${o.have}/${o.count}`))}`);

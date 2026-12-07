@@ -99,11 +99,11 @@ export const NPCS = {
   tora: {
     id: 'tora', name: 'Tora', title: 'Blacksmith', role: 'shop',
     quests: ['tora_handles', 'tora_bellows', 'brann_forge', 'tora_draught', 'tora_cores'],
-    // She polishes gear at her forge (ui/polish.js).
+    // She enhances gear at her forge (ui/polish.js).
     polish: true,
     building: 'forge', sign: "Tora's Forge", gear: { weapon: { id: 'axe_25' }, gloves: { id: 'warrior_gloves_25' } },
     look: { hairStyle: 'wolf', hairColor: '#ff8a5c', skinTone: '#e7b48f', eyeColor: '#c0462f', outfitColor: '#7a5238', outfit: 'overalls', eyeStyle: 'round', face: 'grin' },
-    greeting: "Rootwood from the Hollow! Blades, axes and spears grown, not forged. Bring me anything you wear and I'll polish it too.",
+    greeting: "Rootwood from the Hollow! Blades, axes and spears grown, not forged. Bring me anything you wear and I'll hammer it stronger too.",
     shop: ['red_potion', 'orange_potion', 'white_potion', 'blue_potion', 'return_scroll', 'sword_10', 'axe_10', 'spear_10', ...JOB_SLOTS.map((s) => armourId(10, 'warrior', s)), 'sword_20', 'axe_20', 'spear_20', ...JOB_SLOTS.map((s) => armourId(20, 'warrior', s)), 'sword_30', 'axe_30', 'spear_30', ...JOB_SLOTS.map((s) => armourId(30, 'warrior', s)), 'sword_40', 'axe_40', 'spear_40', ...JOB_SLOTS.map((s) => armourId(40, 'warrior', s)), 'sword_50', 'axe_50', 'spear_50', ...JOB_SLOTS.map((s) => armourId(50, 'warrior', s)), 'ear_15', 'ear_20', 'ear_25'],
   },
   nim: {

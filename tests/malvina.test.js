@@ -13,6 +13,7 @@ import { TOWNSFOLK } from '../src/data/townsfolk.js';
 import { MOVES } from '../src/render/moves.js';
 import { createCharacter } from '../src/core/character.js';
 import { CURSES, CURSE_SECS, curseOfDay, canCurse, layCurse } from '../src/world/malvina.js';
+import { STATS } from '../src/data/gearstats.js';
 
 test('she lives in her tower in Sprout Village and sells her "evil" goods', () => {
   const m = NPCS.malvina;
@@ -52,7 +53,8 @@ test('the daily curse: only after her first quest, once a real day, a half-hour 
   assert.equal(layCurse(char, 200, new Date(2026, 10, 5, 22)), null, 'once a day');
   assert.ok(layCurse(char, 300, new Date(2026, 10, 6, 9)), 'again tomorrow');
   // Every curse is a real boost in stats the game reads.
-  const KEYS = ['str', 'dex', 'int', 'luk', 'watk', 'matk', 'wdef', 'mdef', 'acc', 'eva', 'hp', 'mp', 'speed', 'jump', 'maxHpPct', 'maxMpPct', 'critRate', 'critDamage', 'attackSpeed', 'expPct', 'regenPct'];
+  // (The numbers of the rules remake, data/gearstats.js, and the two only buffs give.)
+  const KEYS = [...Object.keys(STATS), 'jump', 'regenPct'];
   for (const k of CURSES) for (const [key, v] of Object.entries(k.values)) assert.ok(KEYS.includes(key) && v > 0, `${k.name}: ${key}`);
   // Different days bring different curses.
   const seen = new Set(Array.from({ length: 30 }, (_, i) => curseOfDay(new Date(2026, 10, 1 + i)).id));

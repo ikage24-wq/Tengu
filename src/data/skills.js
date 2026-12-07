@@ -263,7 +263,7 @@ export const SKILLS = {
   gmblessing: skill({
     id: 'gmblessing', name: 'GM Blessing', job: 'gamemaster', type: 'passive', fx: null, maxLevel: 1,
     desc: 'Bonus to everything.',
-    at: () => ({ passive: { matk: 500, watk: 500, maxHpPct: 1, critRate: 0.5 } }),
+    at: () => ({ passive: { watk: 500, maxHpPct: 1, critRate: 0.5 } }),
   }),
 
 };
