@@ -1,19 +1,15 @@
-// Your Mochi Garden (docs/design/mochi.md, step 4): Moonmortar Garden, a valley of your own where
-// your Mochi live, built like your island (world/home.js): its map is made fresh each time you
-// arrive from the garden's own record, and it's yours alone (no bots, no passers-by; friends come
-// visiting: net/visit.js). Shared by every character in the world file, as the island is.
+// Your Mochi Garden (docs/design/mochi.md, step 4): a garden of your own where your Mochi live, built like your
+// island (world/home.js): its map is made fresh each time you arrive from the garden's own record, and it's yours
+// alone (no bots, no passers-by; friends come visiting: net/visit.js). Shared by every character in the world file, as
+// the island is.
 //
 //   char.garden = { back: { map, x } (where the Mochi Bell takes you back to), mochi: [records]
 //                   (data/mochi-raise.js), eggs: [{ seed }], unlocked: { dawn, dusk } }
 //
-// Left to right, high on the left and dipping to a pond under a cliff:
-//   Mortar Gate       the gate from the Mochi Market (world/market.js, where the shops are now),
-//                     the nest of eggs, the nursery (its hearth is the sweet kitchen)
-//   The Orchard       fruit trees down the slope, the running track, the big old tree with a swing
-//   Lily Pond         the lowest point: the swimming pond, lily pads, a little fishing dock, the
-//                     waterfall (and a nook behind it, the garden's secret)
-//   Moonmortar Cliff  up the climbing rocks and the ropes: the glide launch over the pond, the
-//                     Moonmortar (the landmark)
+// "Mind the Edge" (remade from scratch 2026-12-07): the garden floats. Its shape is world/garden-shape.js, one list
+// read by the map, the Mochi and the painting (render/skygarden/): the Cloud Lift down to the Mochi Market, the rope
+// bridge over the net, the home island (the nursery, the egg nest, the open meadow, the playground), the crater lake
+// spilling off the edge into the rain-cloud pool, the Lookout up the beanstalk, the cloud steps to the Perch.
 
 import { MAPS } from '../data/maps.js';
 import { RACE_STAGES, RANK_ORDER } from '../data/mochi-race.js';
@@ -21,82 +17,72 @@ import { SPOTS } from '../data/fishing.js';
 import { HOME_POND_POOL } from '../data/home.js';
 import { seedGarden, syncGarden, mendGarden } from './garden-layout.js';
 import { groundAt } from './physics.js';
+import { SKY, DOCK, BRIDGE, NETS, LAKE, JETTY, LOOKOUT, STALK, GLIDE, POOL, SPRAY, STEPS, PERCH, NURSERY, NEST, FALLS, skyTerrain } from './garden-shape.js';
 // (The way in is through the Mochi Market.)
 import './market.js';
-
-const PLATEAU = 620;
-const ORCHARD = 700;
-const POND = 760;
-const BED = 840;
-const LEDGE = 560;
-const TOP = 380;
+const NEST_KINAKO = NEST.x1 + 26;
 
 // The garden's map, for the garden `g` (its unlocked areas).
 export function gardenMap(g = {}) {
-  const width = 3200;
-  const terrain = [
-    // The square by the gate, then down into the orchard (the big tree on its rise).
-    [0, PLATEAU], [1320, PLATEAU], [1440, ORCHARD], [1596, ORCHARD], [1620, 684], [1700, 684], [1724, ORCHARD], [2100, ORCHARD],
-    // (The pond: a bowl, its banks shelving gently down to the bed.)
-    [2176, POND], [2190, 784], [2212, 808], [2246, 828], [2300, BED], [2460, BED], [2512, 830], [2546, 810], [2570, 786], [2586, POND],
-    [2660, POND], [2660, LEDGE], [2762, LEDGE], [2762, TOP], [width, TOP],
-  ];
+  const { W: width, TOP } = SKY;
+  const terrain = skyTerrain();
   const platforms = [
-    // The little fishing dock out over the pond, from the bank where it's level with the grass.
-    { x: 2161, y: 748, w: 119, style: 'planks', dock: true, walkOn: true },
-    // The glide launch: a board jutting out from the cliff top over the pond (the upper rope hangs
-    // from it).
-    // (Level with the cliff top and ending at its edge, so you walk straight on: drawn by mg_glide,
-    // render/garden.js, its back end weighted on the lip.)
-    { x: 2706, y: TOP, w: 56, style: 'planks', bare: true },
+    // the rope bridge from the cloud dock to the island (walked straight on; Down + Jump drops you into the net)
+    { x: BRIDGE.x0, y: TOP, w: BRIDGE.x1 - BRIDGE.x0, art: 'bridge', walkOn: true, bare: true },
+    // the little jetty out over the lake, level with the grass, to fish from
+    { x: JETTY.x, y: JETTY.y, w: JETTY.w, art: 'jetty', dock: true, walkOn: true, bare: true },
+    // the Lookout, and its glide board jutting out west (level with it: you walk straight on)
+    { x: LOOKOUT.x0, y: LOOKOUT.y, w: LOOKOUT.x1 - LOOKOUT.x0, art: 'lookout', bare: true },
+    { x: GLIDE.x0, y: GLIDE.y, w: GLIDE.x1 - GLIDE.x0, art: 'glide', walkOn: true, bare: true },
+    // the cloud steps up to the Perch (every other one drifting)
+    ...STEPS.map((s) => ({ x: s.x, y: s.y, w: s.w, art: 'cloudstep', bare: true, ...(s.dx ? { drift: { dx: s.dx, period: s.period } } : {}) })),
+    { x: PERCH.x0, y: PERCH.y, w: PERCH.x1 - PERCH.x0, art: 'perch', bare: true },
   ];
-  const ropes = [
-    { x: 2654, top: LEDGE, bottom: POND },
-    { x: 2720, top: TOP, bottom: LEDGE },
-  ];
-  const spots = [{ x: 2280, y: 748, face: 1, bx: 2370, by: POND + 2, tier: 1, pool: HOME_POND_POOL }];
+  // the beanstalk up to the Lookout
+  const ropes = [{ x: STALK.x, top: STALK.top, bottom: STALK.bottom, art: 'beanstalk' }];
+  // the net bounces you back up through the bridge; the falls' spray lifts you out of the pool
+  // (the whole net bounces you, wherever you land in it: a wide spring over its sagging width)
+  const springs = [{ x: NETS.bounce, y: SKY.NET, sag: SKY.SAG + 4, w: NETS.x1 - NETS.x0 - 24, up: NETS.up, kind: 'net' }];
+  const updrafts = [{ x: SPRAY.x, w: SPRAY.w, top: SPRAY.top, bottom: SPRAY.bottom, kind: 'spray' }];
+  const spots = [{ x: JETTY.x + JETTY.w - 14, y: JETTY.y, face: 1, bx: JETTY.x + JETTY.w + 70, by: LAKE.water + 2, tier: 1, pool: HOME_POND_POOL }];
   const map = {
     id: 'garden', name: 'Mochi Garden', theme: 'town', isTown: true, private: true, garden: true, town: 'sprout',
-    // (`groundY` is where the backdrop's land sits: the valley floor, not the gate's plateau high up
-    // it, or the far hills and trees would hang in the sky.)
-    width, height: 900, groundY: 730,
+    width, height: SKY.H, groundY: SKY.RIM,
     // The garden's own data (the crop bed). (The sweet kitchen is the nursery's hearth now.)
     gardenData: g,
-    look: { sky: ['#bfe4f2', '#e2f2ea', '#fdf6e2'], far: '#a8c8a0', mid: '#8fb88a', midTrim: '#7aa676', skyline: 'course:moonmortar', painted: null, groundArt: 'moonmortar', edges: 'flowers', islands: 'planks', material: 'mochifield', propKeep: 1, portal: 'mochi', critters: [] },
+    look: { painted: 'skygarden', floor: 'painted', ropes: 'painted', plant: true, props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, clouds: false, sky: ['#9fd4f2', '#cfe9f6', '#fff4e6'], far: '#bfe0f0', mid: '#d6ecf2', midTrim: '#b8d8e6', portal: 'mochi', propKeep: 1 },
     // (No birds or butterflies: the Garden's life is your Mochi.)
     cottages: [],
-    terrain, platforms, ropes,
-    // (Its own lilies and reeds: render/garden.js.)
-    water: [{ x1: 2176, x2: 2586, y: POND, kind: 'pond', lilies: false, reeds: false }],
+    terrain, platforms, ropes, springs, updrafts,
+    water: [
+      { x1: LAKE.x1, x2: LAKE.x2, y: LAKE.water, kind: 'skylake', lilies: false, reeds: false },
+      { x1: POOL.x1, x2: POOL.x2, y: POOL.water, kind: 'cloudpool', lilies: false, reeds: false },
+    ],
     nodes: [],
     zonesBy: 'x',
     zones: [
-      { name: 'Mortar Square', from: 0, color: '#ff9ec0' },
-      { name: 'The Orchard', from: 1320, color: '#9fd87a', look: { sky: ['#b6e0ee', '#ddefe4', '#fbf2dc'] } },
-      { name: 'Lily Pond', from: 2100, color: '#6fc8e0', look: { sky: ['#a6d6ee', '#d2ebeb', '#f4f4e8'] } },
-      { name: 'Moonmortar Cliff', from: 2620, color: '#b8a8f0', look: { sky: ['#8ec6e8', '#bee0e8', '#eef6ec'] } },
+      { name: 'The Cloud Lift', from: 0, color: '#c8b8f0' },
+      { name: 'Home Meadow', from: BRIDGE.x1, color: '#ff9ec0' },
+      { name: 'The Playground', from: 2380, color: '#9fd87a' },
+      { name: 'Crater Lake', from: LAKE.x1, color: '#6fc8e0' },
+      { name: 'Rain-Cloud Pool', from: FALLS.x + 20, color: '#a8c8f0' },
     ],
-    // The garden's pieces (render/garden.js). The fixed ones are here: the nursery, the pond's reeds
-    // and lilies, the cliff. The rest - the fences, the lantern string, the mailbox, the vegetable
-    // patch, the flower beds, the well, the lantern, the see-saw, the trees, the toy box, the slide,
-    // the mushroom - are the garden's own pieces, set out where you like in Decorate
-    // (world/garden-layout.js puts them in `townPieces`: syncGarden). (The shops, the egg and clothes
-    // stalls and the stadium gate moved out to the Mochi Market, 2026-11-15.)
-    fixedPieces: [
-      ['mg_nursery', 990],
-      ['mg_reeds', 2168, 0], ['mg_lilies', 2330, 0], ['mg_lilies', 2480, 1], ['mg_reeds', 2576, 1],
-      ['mg_earthwall', 2711, { left: 2662, right: 2760, top: 562, bottom: 900, seed: 4 }], ['mg_earthwall', 2982, { left: 2764, right: 3200, top: 382, bottom: 900, seed: 9, burrow: [70, 250] }], ['mg_rockface', 2660, { top: LEDGE, bottom: POND, seed: 3, vines: 4, vineLen: 60 }], ['mg_rockface', 2762, { top: TOP, bottom: LEDGE, seed: 7, vines: 6, vineLen: 90 }], ['mg_falls', 2762],
-      ['mg_boulders', 2688], ['mg_glide', 2794], ['mg_moonmortar', 2960], ['mg_lantern', 3110, 5],
-    ],
+    // The garden's pieces: the nursery is fixed (render/garden.js draws it, and its room inside matches); everything
+    // else the island is made of is painted (render/skygarden/). The rest - the fences, the lantern string, the
+    // mailbox, the vegetable patch, the flower beds, the well, the lantern, the see-saw, the trees, the toy box, the
+    // slide, the mushroom - are the garden's own pieces, set out where you like in Decorate (world/garden-layout.js
+    // puts them in `townPieces`: syncGarden).
+    fixedPieces: [['mg_nursery', NURSERY]],
     townPieces: [],
     portals: [
-      // The gate from the Mochi Market (and where the Mochi Bell sets you down), and the nursery's door.
-      { id: 'gate', x: 70, y: PLATEAU, to: 'mochi_market', toPortal: 'garden', label: 'Mochi Market' },
-      { id: 'start', x: 200, y: PLATEAU, hidden: true },
-      { id: 'nursery', x: 990, y: PLATEAU, to: 'garden_in', toPortal: 'door', label: 'Nursery', door: true },
+      // The Cloud Lift down to the Mochi Market (and where the Mochi Bell sets you down), and the nursery's door.
+      // (the lift is painted whole, basket, balloon and its own sign: render/skygarden; no stock gateway)
+      { id: 'gate', x: DOCK.gate, y: TOP, to: 'mochi_market', toPortal: 'garden', label: 'Mochi Market', way: true, signed: true, labelAt: 104, wipe: ['#ffc6dd', '#fff6e6'] },
+      { id: 'start', x: DOCK.start, y: TOP, hidden: true },
+      { id: 'nursery', x: NURSERY, y: TOP, to: 'garden_in', toPortal: 'door', label: 'Nursery', door: true },
     ],
-    // (The cliff's lantern and the nursery's door; the pieces' own lamps are added: syncGarden.)
-    fixedLamps: [{ x: 3110, y: TOP - 44, c: '#ffd6a0' }, { x: 990, y: PLATEAU - 34, c: '#ffd27a' }],
+    // (The lift's lamp, the nursery's door, the Lookout's lantern; the pieces' own lamps are added: syncGarden.)
+    fixedLamps: [{ x: DOCK.gate + 18, y: TOP - 42, c: '#ffd6a0' }, { x: NURSERY, y: TOP - 34, c: '#ffd27a' }, { x: LOOKOUT.x1 - 83, y: LOOKOUT.y - 38, c: '#ffd6a0' }],
     lamps: [],
     // (Kinako keeps shop in the Mochi Market now; she is only here in a friend's garden, by the
     // nest, to take the presents you leave them: refreshGarden.)
@@ -146,7 +132,7 @@ export function refreshGarden(char, guest = null) {
   if (guest) {
     map.guestOf = guest;
     // Kinako by the nest, minding your friend's garden: leave them an egg or some sweets.
-    map.npcs = [{ id: 'kinako', x: 262 }];
+    map.npcs = [{ id: 'kinako', x: NEST_KINAKO }];
     MAPS.garden_in.guestOf = guest;
     map.name = `${guest.name}'s Mochi Garden`;
     MAPS.garden_in.name = `${guest.name}'s Nursery`;

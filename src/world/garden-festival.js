@@ -36,6 +36,7 @@
 
 import { DAY_MS, gameHour } from './daytime.js';
 import { monthOf } from './calendar.js';
+import { MEADOW, LAKE } from './garden-shape.js';
 export const FESTIVALS = {
   moon: { name: 'Moon Viewing', months: [8, 9, 10], token: 'Moon Token', game: 'dango', stall: 'Moon Viewing Stall' },
   snow: { name: 'Snow Lantern Festival', months: [11, 0, 1], token: 'Snow Token', game: 'snowball', stall: 'Snow Lantern Stall' },
@@ -102,17 +103,17 @@ export const stayUp = (F) => Boolean(F && F.k > 0.5 && F.hour >= 16 && F.hour < 
 // Where the festival's own pieces stand - the offering table in the orchard, facing the cliff; the
 // mortar in the square by the nursery - moved along to the nearest clear spot if something of yours
 // is set out there. `why(x, w)`: world/garden-life.js gardenSpotWhy.
-export const OFFERING = { x: 1908, w: 30 };
-export const MORTAR = { x: 1073, w: 30 };
+export const OFFERING = { x: MEADOW[1] - 60, w: 30 };
+export const MORTAR = { x: MEADOW[0] + 60, w: 30 };
 // The Snow Lantern Festival's lanterns, along the square and the orchard's flat (each a spot to stand
 // beside and light it; one with a piece of yours on it is left out).
-export const SNOW_LANTERNS = [380, 650, 840, 1110, 1480, 1600, 1780, 1900, 2040];
+export const SNOW_LANTERNS = [830, 1712, 1800, 1900, 2000, 2100, 2200, 2300, 2378];
 // Blossom Day's picnic mat, in the square by the nursery (where Moon Viewing's mortar stands).
-export const MAT = { x: 1073, w: 56 };
+export const MAT = { x: MEADOW[0] + 60, w: 56 };
 // Lantern Night: the shade the Mochi fan themselves in (the big tree's), and where the lantern boats
-// are set afloat - the lily pond's near bank.
-export const SHADE = [1600, 1700];
-export const LAUNCH = 2068;
+// are set afloat - the lake's shore, by the jetty.
+export const SHADE = [2830, 2930];
+export const LAUNCH = LAKE.x1 - 24;
 // (Anywhere in the garden if it must; null if there's nowhere at all - a garden packed full.)
 export function festivalSpot(pref, placed, why, widthOf) {
   const clear = (x) => !why(x, pref.w) && !placed.some((p) => p.map === 'garden' && Math.abs(p.x - x) < (pref.w + (widthOf(p) ?? 20)) / 2 + 2);

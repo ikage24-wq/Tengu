@@ -65,6 +65,13 @@ export const STYLES = {
   wcForecast: { font: [800, 'normal', 'Fraunces', 10], fill: '#fff6ea', line: '#2f4f8a', spacing: 1.6, board: 'none' },
   wcCard: { font: [700, 'normal', 'Cherry Swash', 10], fill: '#e0603e', line: '#fff6ea', spacing: 1.2, board: 'none' },
   wcRoad: { font: [700, 'normal', 'Alegreya', 7.5], fill: '#8a3a2a', line: '#fff6ea', spacing: 0.4, board: 'plank', b: ['#ffeed4', '#ecc090', '#a87850'] },
+  // The Mochi Garden (2026-12-07, "Mind the Edge"): the Mochi's own bouncy round hand (Cherry Swash) in sakura and sky;
+  // the warnings a cheerful red on a cloud-white plank, the asides in small handwriting, the net's tag on a paper card.
+  sgEdge: { font: [700, 'normal', 'Cherry Swash', 8], fill: '#e0506a', line: '#fff8f2', spacing: 0.5, board: 'plank', b: ['#fff6ea', '#f4d6b4', '#b88a64'] },
+  sgSmall: { font: [600, 'italic', 'Mali', 5.5], fill: '#8a5a5a', line: null, spacing: 0.2, board: 'none' },
+  sgTag: { font: [700, 'normal', 'Mali', 6.5], fill: '#5a6aa8', line: null, spacing: 0.2, board: 'paper', b: ['#ffffff', '#f4f8ff', '#a8b8dc'] },
+  sgLift: { font: [700, 'normal', 'Cherry Swash', 7.5], fill: '#ffffff', line: '#c45a86', spacing: 0.4, board: 'scallop', b: ['#fff0f6', '#ffb8d4', '#c45a86'] },
+  sgBoing: { font: [700, 'normal', 'Cherry Swash', 7], fill: '#ff7aa0', line: '#ffffff', spacing: 1, board: 'none' },
   // Ember Crag (2026-12-06), the warriors' town: the Warrior Hall's name in heavy carved capitals, ember on bronze; the
   // sword's plaque in a stately engraved serif on brass; Tora's sign a blacksmith's chunky swash, hot orange on soot;
   // Rowan's house a big friendly rounded hand on a sky-blue board (a gentle giant's); Posy's board her own pink card;

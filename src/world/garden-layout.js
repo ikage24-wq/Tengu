@@ -9,14 +9,10 @@
 import { FURNITURE_BY_ID } from '../data/furniture.js';
 import { groundAt } from './physics.js';
 import { addItem, countItem } from '../core/inventory.js';
+import { GARDEN_START, skyX } from './garden-shape.js';
 
-// Where each stood when the garden was new, left to right (as the garden was before 2026-11-15).
-export const GARDEN_START = [
-  ['garden_fence', 560], ['garden_fence_short', 1188], ['garden_lanternstring', 590], ['garden_mailbox', 226],
-  ['garden_cropbed', 440], ['garden_beanframe', 528], ['garden_flowerbed_pink', 680], ['garden_well', 790],
-  ['garden_flowerbed_blue', 1170], ['garden_lamp', 1290], ['garden_seesaw', 1468], ['garden_peachtree', 1537],
-  ['garden_toybox', 1582], ['garden_bigtree', 1660], ['garden_slide', 1830], ['garden_mushroom', 1965], ['garden_plumtree', 2074],
-];
+// Where each stands when the garden is new: on the sky island (world/garden-shape.js, 2026-12-07).
+export { GARDEN_START };
 const STARTERS = GARDEN_START.map(([id, x], k) => ({ uid: -1 - k, id, map: 'garden', x, y: 0, flip: false }));
 
 export const isBuiltin = (p) => Boolean(FURNITURE_BY_ID[p?.id]?.builtin);
@@ -28,13 +24,27 @@ export function footOf(p) {
 }
 
 // Gives a garden its starting pieces, the first time (a new garden, or one from before they could
-// move). Returns true if it did.
+// move), and moves an old valley garden's up onto the sky island (2026-12-07: the garden's own pieces go where the
+// new garden has them; anything bought and set out goes the same share of the way along the grass). Returns true if
+// it did either.
 export function seedGarden(g, ground = () => 0) {
-  if (!g || g.pieces) return false;
+  if (!g) return false;
+  if (g.pieces) {
+    if (g.sky) return false;
+    const start = new Map(GARDEN_START);
+    for (const p of g.placed ?? []) {
+      if (p.map !== 'garden') continue;
+      p.x = isBuiltin(p) && start.has(p.id) ? start.get(p.id) : skyX(p.x);
+      p.y = ground(p.x);
+    }
+    g.sky = 1;
+    return true;
+  }
   g.placed ??= [];
   let uid = Math.max(0, ...g.placed.map((p) => p.uid ?? 0));
   for (const [id, x] of GARDEN_START) g.placed.push({ uid: ++uid, id, map: 'garden', x, y: ground(x), flip: false });
   g.pieces = 1;
+  g.sky = 1;
   return true;
 }
 
@@ -54,8 +64,8 @@ export function mendGarden(char) {
 // The layout now. (`version` goes up each time it changes, so whoever follows it knows to look again.)
 export const LAYOUT = {
   version: 0, list: null, key: null,
-  mailbox: 226, crop: 440, bean: 528, well: 790, seesaw: 1468, toy: 1582, bigtree: 1660, slide: 1830, mush: 1965,
-  beds: [{ x: 680, v: 0 }, { x: 1170, v: 1 }], lamps: [1290], trees: [{ x: 1537, v: 0, uid: 0 }, { x: 2074, v: 2, uid: 0 }],
+  mailbox: null, crop: null, bean: null, well: null, seesaw: null, toy: null, bigtree: null, slide: null, mush: null,
+  beds: [], lamps: [], trees: [],
   foot: [], lines: [], fences: [], pieces: [],
 };
 const first = (pieces, kind) => pieces.find((p) => FURNITURE_BY_ID[p.id].kind === kind)?.x ?? null;

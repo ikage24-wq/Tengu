@@ -36,5 +36,6 @@ test('by day the tree and the fruit trees, a swimmer the bank too; after dark on
   assert.ok(land.every((pl) => pl.act !== 'paddle'), 'only swimmers kick their feet on the bank');
   assert.ok(swim.some((pl) => pl.act === 'paddle'));
   assert.ok(night.every((pl) => pl.act === 'meditate'));
-  for (const pl of [...land, ...swim, ...night]) assert.ok(ACTIONS[pl.act] ?? IDLE_BITS[pl.act], pl.act);
+  // (a ride's place starts the ride, world/garden-life.js startRide; every other place plays its own action)
+  for (const pl of [...land, ...swim, ...night]) assert.ok(pl.ride || (ACTIONS[pl.act] ?? IDLE_BITS[pl.act]), pl.act);
 });

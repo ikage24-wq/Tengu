@@ -53,7 +53,8 @@ export function reachOf(map) {
   const moves = nav.edges.map((list) => list.map((e) => e.to));
   // (a bounce flower throws you up onto a floor over it; an updraft lifts you to its top, where you drift off)
   for (const sp of map.springs ?? []) {
-    const from = floorAt(nav, sp.x, sp.y, 4);
+    // (a wide sagging one, a net or a trampoline, is anywhere from its ends' height down to its sag)
+    const from = floorAt(nav, sp.x, sp.y + (sp.sag ?? 0) / 2, 4 + (sp.sag ?? 0) / 2);
     if (from < 0) continue;
     nav.surfaces.forEach((s, j) => {
       if (j === from) return;
@@ -61,6 +62,19 @@ export function reachOf(map) {
       if (Math.abs(x - sp.x) <= 60 && s.yAt(x) < sp.y && sp.y - s.yAt(x) <= (sp.up ?? 120) + 10) moves[from].push(j);
     });
   }
+  // (Down + Jump drops you through a ledge onto whatever is under it. The walk paths, world/nav.js, find their own
+  // ledge as the one "below" and so never drop; counted here, so a floor only reached by dropping, like the Mochi
+  // Garden's net under its rope bridge, isn't called unreachable.)
+  nav.surfaces.forEach((a, i) => {
+    if (a.ground) return;
+    for (let x = a.x1 + 6; x <= a.x2 - 6; x += 8) {
+      let best = -1;
+      nav.surfaces.forEach((s, j) => {
+        if (j !== i && on(s, x) && s.yAt(x) > a.yAt(x) + 1 && (best < 0 || s.yAt(x) < nav.surfaces[best].yAt(x))) best = j;
+      });
+      if (best >= 0 && !moves[i].includes(best)) moves[i].push(best);
+    }
+  });
   for (const u of map.updrafts ?? []) {
     const half = (u.w ?? 60) / 2;
     nav.surfaces.forEach((a, i) => {

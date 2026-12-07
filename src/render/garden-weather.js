@@ -15,6 +15,7 @@ import { BEHIND_GROUND } from './scenery.js';
 import { openPuddles, SNOWMAN_X, WIND_DIR } from '../world/garden-life.js';
 import { groundAt, waterAt } from '../world/physics.js';
 import { VW, VH } from '../input.js';
+import { LAKE } from '../world/garden-shape.js';
 
 const TAU = Math.PI * 2;
 const hash = (n) => {
@@ -22,10 +23,10 @@ const hash = (n) => {
   return v - Math.floor(v);
 };
 // (The pond's water, x from bank to bank, and its surface: world/garden.js.)
-const POND = [2192, 2572];
-const POND_Y = 760;
+const POND = [LAKE.x1 + 10, LAKE.x2 - 10];
+const POND_Y = LAKE.water;
 // (Where the grass is that rain splashes off: the square and the orchard, not the pond or the cliff.)
-const LAND = [0, 2176];
+const LAND = [0, LAKE.x1];
 
 // ---------- The sky (from the garden's backdrop, render/gardenart.js) ----------
 // Drawn behind the far hills: a rainbow, then over the sky the grey of a rain cloud bank.

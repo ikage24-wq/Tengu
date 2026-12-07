@@ -65,7 +65,7 @@ export function placeAt(map, char, id, px, py, { free = false, ignore = null } =
   if (garden && def.where !== 'garden') return { ...out, why: 'That one goes on your island.' };
   if (!garden && def.where === 'garden') return { ...out, why: 'That one goes in your Mochi Garden.' };
   if (garden) {
-    const why = gardenSpotWhy(x + (def.ox ?? 0), def.w);
+    const why = gardenSpotWhy(x + (def.ox ?? 0), def.w, def.layer === 'back');
     if (why) return { ...out, why };
   }
   if (def.where === 'in' && !indoor) return { ...out, why: 'This one goes inside your hut.' };

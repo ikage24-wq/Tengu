@@ -76,10 +76,11 @@ test('a garden starts with its own pieces where they always stood, each fitting 
     }
     // Drawn as the garden always was.
     const drawn = w.map.townPieces.map(([k, x]) => `${k}@${x}`);
-    for (const k of ['mg_seesaw@1468', 'mg_bigtree@1660', 'mg_well@790', 'mg_fence@248', 'mg_fence@1092', 'mg_lanternline@318', 'mg_nursery@990', 'mg_moonmortar@2960']) assert.ok(drawn.includes(k), k);
-    assert.equal(life.SEESAW.x, 1468);
-    assert.equal(life.CROP_X, 440);
-    assert.equal(life.TOY_X, 1582);
+    // (the sky garden, "Mind the Edge", 2026-12-07)
+    for (const k of ['mg_seesaw@2640', 'mg_bigtree@2860', 'mg_well@1500', 'mg_fence@1248', 'mg_fence@2304', 'mg_lanternline@1028', 'mg_nursery@1010']) assert.ok(drawn.includes(k), k);
+    assert.equal(life.SEESAW.x, 2640);
+    assert.equal(life.CROP_X, 1320);
+    assert.equal(life.TOY_X, 2780);
     // (Only once: a garden that has them keeps them.)
     refreshGarden(char);
     assert.equal(char.garden.placed.length, GARDEN_START.length);
@@ -93,11 +94,11 @@ test('the garden\'s own pieces: picked up by their crown, never flipped, never s
   try {
     const { w, char } = g;
     // (High in the big tree's crown picks up the tree; down by the toy box, the toy box.)
-    assert.equal(pieceAt(char, 'garden', 1700, groundAt(w.map, 1700) - 180)?.id, 'garden_bigtree');
-    assert.equal(pieceAt(char, 'garden', 1582, groundAt(w.map, 1582) - 10)?.id, 'garden_toybox');
+    assert.equal(pieceAt(char, 'garden', 2900, groundAt(w.map, 2900) - 180)?.id, 'garden_bigtree');
+    assert.equal(pieceAt(char, 'garden', 2780, groundAt(w.map, 2780) - 10)?.id, 'garden_toybox');
     const lamp = g.piece('garden_lamp');
     assert.equal(pickUpPiece(char, lamp), lamp);
-    const q = placePiece(w.map, char, 'garden_lamp', 1262, groundAt(w.map, 1262), { flip: true, carried: true, free: true });
+    const q = placePiece(w.map, char, 'garden_lamp', 2000, groundAt(w.map, 2000), { flip: true, carried: true, free: true });
     assert.equal(typeof q, 'object');
     assert.equal(q.flip, false, 'never flipped');
     assert.ok(ITEMS.garden_seesaw.keep && ITEMS.garden_bigtree.keep, 'kept');
@@ -114,17 +115,17 @@ test('the see-saw moved: drawn where it stands, and the Mochi ride it there', ()
   const g = garden();
   try {
     const { w, run } = g;
-    g.move('garden_seesaw', 1064);
+    g.move('garden_seesaw', 2100);
     run(0.2);
-    assert.ok(w.map.townPieces.some(([k, x]) => k === 'mg_seesaw' && x === 1064));
-    assert.equal(life.SEESAW.x, 1064);
+    assert.ok(w.map.townPieces.some(([k, x]) => k === 'mg_seesaw' && x === 2100));
+    assert.equal(life.SEESAW.x, 2100);
     const [a, b] = w.gardenLife.mochi;
-    a.x = 1064 - 40;
-    b.x = 1064 + 40;
+    a.x = 2100 - 40;
+    b.x = 2100 + 40;
     assert.ok(life.startRide(w, a, 'seesaw'));
     assert.ok(life.startRide(w, b, 'seesaw'));
     run(2, 1 / 20);
-    for (const e of [a, b]) assert.ok(e.ride?.kind === 'seesaw' && Math.abs(e.x - 1064) < 30, 'on the board where it stands');
+    for (const e of [a, b]) assert.ok(e.ride?.kind === 'seesaw' && Math.abs(e.x - 2100) < 30, 'on the board where it stands');
   } finally {
     g.done();
   }
@@ -141,12 +142,12 @@ test('put away, a piece\'s play waits: no toy box, no toys; no big tree, no swin
     assert.equal(life.TOY_X, null);
     assert.equal(countItem(char.inventory, 'garden_toybox'), 1, 'in the bag');
     assert.ok(!clickTargets(w).some((c) => c.label === 'Toy box'));
-    w.body.x = 1582;
+    w.body.x = 2780;
     assert.equal(life.tossBall(w), false, 'no ball to toss');
     const e = w.gardenLife.mochi[0];
     assert.equal(life.startRide(w, e, 'swing'), false);
     assert.equal(life.startRide(w, e, 'bounce'), false);
-    assert.ok(!life.SHELTERS.some(([x]) => x === 1660));
+    assert.ok(!life.SHELTERS.some(([x]) => x === 2860));
     // A good while of garden life: nobody tries a ride that isn't there, and nothing breaks.
     run(40, 0.25);
     for (const m of w.gardenLife.mochi) {
@@ -154,9 +155,9 @@ test('put away, a piece\'s play waits: no toy box, no toys; no big tree, no swin
       assert.ok(Number.isFinite(m.x), 'stood somewhere real');
     }
     // Set out again, it's all back.
-    assert.equal(typeof placePiece(w.map, char, 'garden_toybox', 1582, groundAt(w.map, 1582), { free: true }), 'object');
+    assert.equal(typeof placePiece(w.map, char, 'garden_toybox', 2780, groundAt(w.map, 2780), { free: true }), 'object');
     run(0.2);
-    assert.equal(life.TOY_X, 1582);
+    assert.equal(life.TOY_X, 2780);
   } finally {
     g.done();
   }
@@ -187,16 +188,16 @@ test('the vegetable bed moved: picked where it stands now, and the fruit tree sh
   try {
     const { w, char, run } = g;
     assert.ok(putAway(char, g.piece('garden_flowerbed_pink')));
-    g.move('garden_cropbed', 680);
+    g.move('garden_cropbed', 1900);
     run(0.2);
-    assert.equal(life.CROP_X, 680);
-    w.body.x = 680;
+    assert.equal(life.CROP_X, 1900);
+    w.body.x = 1900;
     assert.equal(life.harvestCrops(w), true);
     assert.ok(w.gathering, 'picking');
     // (A fruit tree goes by its own record, wherever it stands.)
-    const t = g.move('garden_peachtree', 1060);
+    const t = g.move('garden_peachtree', 2200);
     run(0.2);
-    w.body.x = 1060;
+    w.body.x = 2200;
     assert.equal(life.shakeTree(w), true);
     assert.ok(char.garden.shaken[`t${t.uid}`] != null);
   } finally {
@@ -209,19 +210,19 @@ test('Decorate leaves a ride a Mochi is on till it\'s done; a friend sees your g
   try {
     const { w, char, run } = g;
     const e = w.gardenLife.mochi[0];
-    e.x = 1830 - 37;
+    e.x = 3020 - 37;
     assert.ok(life.startRide(w, e, 'slide'));
     run(0.3);
     assert.equal(life.busyPiece(w, g.piece('garden_slide')), e);
     assert.equal(life.busyPiece(w, g.piece('garden_well')), null);
     // A friend's garden, its see-saw moved: drawn where they put it.
-    const friend = { name: 'Pal', garden: { mochi: [], eggs: [], unlocked: {}, pieces: 1, placed: char.garden.placed.map((p) => ({ ...p, x: p.id === 'garden_seesaw' ? 1064 : p.x })) } };
+    const friend = { name: 'Pal', garden: { mochi: [], eggs: [], unlocked: {}, pieces: 1, sky: 1, placed: char.garden.placed.map((p) => ({ ...p, x: p.id === 'garden_seesaw' ? 2100 : p.x })) } };
     const map = refreshGarden(char, friend);
-    assert.ok(map.townPieces.some(([k, x]) => k === 'mg_seesaw' && x === 1064));
+    assert.ok(map.townPieces.some(([k, x]) => k === 'mg_seesaw' && x === 2100));
     // (And home again, as yours is.)
     const mine = refreshGarden(char);
-    assert.ok(mine.townPieces.some(([k, x]) => k === 'mg_seesaw' && x === 1468));
-    assert.equal(LAYOUT.seesaw, 1468);
+    assert.ok(mine.townPieces.some(([k, x]) => k === 'mg_seesaw' && x === 2640));
+    assert.equal(LAYOUT.seesaw, 2640);
     assert.ok(FURNITURE_BY_ID.garden_fence.layer === 'back');
   } finally {
     g.done();
@@ -237,7 +238,7 @@ test('a save made carrying a piece keeps it; none of the garden pieces ever goes
     const loaded = JSON.parse(JSON.stringify(char));
     assert.ok(!loaded.garden.placed.some((p) => p.id === 'garden_bigtree'));
     createWorld(loaded);
-    assert.ok(loaded.garden.placed.some((p) => p.id === 'garden_bigtree' && p.x === 1660), 'back where it was');
+    assert.ok(loaded.garden.placed.some((p) => p.id === 'garden_bigtree' && p.x === 2860), 'back where it was');
     assert.equal(loaded.carrying, undefined);
     // One gone missing some other way: back in the bag, to set out again.
     const lost = JSON.parse(JSON.stringify(loaded));

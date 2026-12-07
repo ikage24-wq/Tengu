@@ -75,6 +75,8 @@ export function drawWaterBack(ctx, map, cam, width, time) {
     if (w.kind === 'sunlake') continue;
     // (and Serpent Springs' quiet hot pool: render/serpentsprings/)
     if (w.kind === 'onsen') continue;
+    // (and the Mochi Garden's crater lake and rain-cloud pool: render/skygarden/)
+    if (w.kind === 'skylake' || w.kind === 'cloudpool') continue;
     if (w.kind === 'ice') {
       drawIce(ctx, w, cam, time, x0, x1);
       continue;
@@ -297,7 +299,7 @@ function bankLife(ctx, map, w, C, cam, time) {
 export function drawWaterFront(ctx, map, cam, width, time, waders = []) {
   for (const w of map.water ?? []) {
     const [x0, x1] = span(w, cam, width);
-    if (x1 <= x0 || w.kind === 'ice' || w.kind === 'iced' || w.kind === 'sunlake' || w.kind === 'onsen') continue;
+    if (x1 <= x0 || w.kind === 'ice' || w.kind === 'iced' || w.kind === 'sunlake' || w.kind === 'onsen' || w.kind === 'skylake' || w.kind === 'cloudpool') continue;
     const C = pal(w);
     const k = calm(w);
     ctx.save();

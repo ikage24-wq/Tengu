@@ -5,7 +5,7 @@
 // fallen bough, the clover patch), so a spot moved in the studio brings its place along, and must stay where it fits.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PAINTED_LAYOUTS } from '../tools/studio/core/crowding.js';
+import { PAINTED_LAYOUTS, paintedMap } from '../tools/studio/core/crowding.js';
 import { MAPS } from '../src/data/maps.js';
 import { NODES } from '../src/data/gathering.js';
 import { SPOTS } from '../src/data/fishing.js';
@@ -15,7 +15,7 @@ const NOT_YET = ['sprout'];
 
 test('every gathering and fishing spot on a painted map sits where its kind belongs', () => {
   for (const [paint, lay] of Object.entries(PAINTED_LAYOUTS)) {
-    const map = Object.values(MAPS).find((m) => m.look?.painted === paint);
+    const map = paintedMap(paint);
     if (NOT_YET.includes(map.id)) continue;
     assert.ok(lay.sourcesOf, `${map.id} says where each kind of spot belongs`);
     const places = lay.sourcesOf(map);

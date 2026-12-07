@@ -295,7 +295,8 @@ test('spring and summer: Blossom Day in April (a picnic on the mat), Lantern Nig
   const s = festGarden(6, { id: 'lantern', eve: 0.6, hour: 18.8 });
   try {
     s.w.forceNight = 0.4;
-    s.run(70);
+    // (The lake is the far end of the island from the dock they greet you at: a long walk.)
+    s.run(130);
     const L = s.w.gardenLife;
     assert.ok(L.festBoats?.boats.length >= 4, `${L.festBoats?.boats.length} boats afloat`);
     s.w.forceFestival = { id: 'lantern', eve: 1, hour: 20.5 };

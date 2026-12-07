@@ -155,16 +155,19 @@ test('a garden still as it came: the festival\'s things stand just where they al
   Object.assign(w, { forceFestival: null, forceWeather: {}, forceNight: 0, log: () => {} });
   loadMap(w, 'garden', 'start');
   updateWorld(w, 0.1, keys());
-  assert.deepEqual(life.festivalSpots(w.gardenLife), { key: '', offering: 1908, mortar: 1073, mat: 1073 });
-  assert.deepEqual(life.snowLanterns(w.gardenLife), [380, 650, 840, 1110, 1480, 1600, 1780, 1900, 2040]);
-  assert.equal(life.SNOWMAN_X, 1240);
+  // (the sky garden, 2026-12-07: the festival's things out on the open meadow, the snow lanterns along it)
+  assert.deepEqual(life.festivalSpots(w.gardenLife), { key: '', offering: 2320, mortar: 1780, mat: 1780 });
+  assert.deepEqual(life.snowLanterns(w.gardenLife), [830, 1712, 1800, 1900, 2000, 2100, 2200, 2300, 2378]);
+  assert.equal(life.SNOWMAN_X, 1840);
 });
 
 test('shuffled gardens: every piece is drawn whenever any of it is on screen', async () => {
   // (Drawn onto a stand-in canvas that only notes whether anything was drawn.)
   const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'width' || k === 'height' ? 64 : k === 'then' ? undefined : stub()), apply: () => stub(), construct: () => stub(), set: () => true });
-  const saved = { document: globalThis.document, ImageData: globalThis.ImageData };
+  const saved = { document: globalThis.document, ImageData: globalThis.ImageData, Path2D: globalThis.Path2D };
   globalThis.document = { createElement: () => stub() };
+  // (the painted ground behind it builds its shapes as paths: render/skygarden)
+  globalThis.Path2D ??= stub();
   globalThis.ImageData ??= function (w, h) {
     Object.assign(this, { width: w, height: h, data: new Uint8ClampedArray(Math.max(4, (w | 0) * (h | 0) * 4)) });
   };
@@ -206,6 +209,7 @@ test('shuffled gardens: every piece is drawn whenever any of it is on screen', a
   } finally {
     globalThis.document = saved.document;
     if (saved.ImageData === undefined) delete globalThis.ImageData;
+    if (saved.Path2D === undefined) delete globalThis.Path2D;
     refreshGarden({});
   }
 });

@@ -675,6 +675,8 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     if (u.kind === 'draught') continue;
     // (and Serpent Springs' leaky valve its own steam: render/serpentsprings/)
     if (u.kind === 'boiler') continue;
+    // (and the Mochi Garden's falls their own spray: render/skygarden/)
+    if (u.kind === 'spray') continue;
     if (u.kind === 'whirl') drawWhirl(ctx, u, cam, time);
     else updraft(ctx, u, cam, time);
   }
@@ -687,6 +689,8 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     const since = ago < 0 ? 9 : ago;
     // (the Tea Terraces' kettle lid paints itself: render/teaterraces/)
     if (s.kind === 'lid') continue;
+    // (and the Mochi Garden's net its own bounce: render/skygarden/)
+    if (s.kind === 'net') continue;
     if (s.kind === 'hay') hay(ctx, snap(x), snap(s.y - cam.y), since, time, s.x);
     else if (s.kind === 'gust') vent(ctx, snap(x), snap(s.y - cam.y), time, since);
     else if (s.kind === 'spring') springboard(ctx, snap(x), snap(s.y - cam.y), since);

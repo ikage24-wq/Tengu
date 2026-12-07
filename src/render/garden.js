@@ -64,6 +64,8 @@ import { stallWear } from '../data/mochi-wardrobe.js';
 // The valley behind it all (its backdrop registers itself).
 import './gardenart.js';
 import { signText, signBoard } from './signfont.js';
+import * as SG from './skygarden/props.js';
+import { pinWheelPiece, pinStickPiece, tuftPiece, ROPE } from './skygarden/pieces.js';
 
 const TAU = Math.PI * 2;
 const WOOD = '#c8945a';
@@ -2355,7 +2357,8 @@ function fruitTreesDrawn(ctx, map, cam, width, time) {
     // (A breath of wind through it; just shaken, it sways hard and settles.)
     const k = time - (map.shook?.[wx] ?? -9);
     const a = (lean(time, wx) + 0.45) * 0.02 + (k >= 0 && k < 0.9 ? Math.sin(k * 26) * 0.07 * (1 - k / 0.9) : 0);
-    pivoted(ctx, x, foot, a, () => place(ctx, fruitTreeArt(extra ?? 0), snap(x), foot + 5));
+    if (map.garden) SG.stand(ctx, SG.fruitTreePiece(extra ?? 0), snap(x), foot, a);
+    else pivoted(ctx, x, foot, a, () => place(ctx, fruitTreeArt(extra ?? 0), snap(x), foot + 5));
   }
 }
 BEHIND_GROUND.push(fruitTreesBehind);
@@ -2396,8 +2399,8 @@ function drawBuiltin(ctx, def, p, sx, sy, time, { ghost = null, alpha = 1, map =
   ctx.save();
   ctx.globalAlpha *= alpha;
   if (def.kind === 'mg_fruittree') {
-    place(ctx, fruitTreeArt(def.extra ?? 0), snap(sx), sy + 5);
-    treeTufts(ctx, FLAT, p.x, cam);
+    SG.stand(ctx, SG.fruitTreePiece(def.extra ?? 0), snap(sx), sy);
+    skyTreeFoot(ctx, FLAT, p.x, cam);
   } else if (def.kind === 'mg_fence' || def.kind === 'mg_lanternline') {
     // (Its picture: a short run of it.)
     const w = icon ? (def.kind === 'mg_fence' ? FENCE_BAY * 3 : 150) : def.w;
@@ -2438,6 +2441,198 @@ export function drawGardenPiece(ctx, map, kind, wx, extra, cam, width, time) {
     SNOW_CAPS.k = 0;
   }
 }
+// ---------- The sky island's garden pieces (2026-12-08) ----------
+// Each piece drawn new (render/skygarden/props.js) and set on the ground where it stands; everything on it that moves is
+// moved here, as the old ones were: the mailbox's flag, the crops growing and being picked, the flowers nodding and
+// closing at dusk, the well's bucket wound up, the lanterns swinging and lit, the see-saw's board, the swing, the
+// mushroom's cap, the toy box's pinwheel.
+const SKY_KINDS = new Set(['mg_mailbox', 'mg_cropbed', 'mg_beanframe', 'mg_flowerbed', 'mg_well', 'mg_lantern', 'mg_seesaw', 'mg_fruittree', 'mg_toybox', 'mg_bigtree', 'mg_slide', 'mg_mushroom', 'mg_fence', 'mg_lanternline']);
+// A paper lantern hung at (x, y), swinging on its own beat, and glowing at dusk.
+function skyLantern(ctx, x, y, time, wx, c, night) {
+  SG.hang(ctx, SG.paperLanternPiece(c), x, y, swing(time, wx, 1.2, wx * 0.01));
+  if (night > 0.15) glow(ctx, x, y + 13, 24, '#ffd6a0', 0.5 * night * flicker(time, wx));
+}
+// A tree's foot: a soft shade on the grass under it and a few tufts of the island's own grass round it.
+function skyTreeFoot(ctx, map, wx, cam, r = 24) {
+  ctx.fillStyle = 'rgba(80,140,70,0.2)';
+  ctx.beginPath();
+  for (let d = -r; d <= r; d += 4) ctx.lineTo(wx + d - cam.x, groundAt(map, wx + d) - cam.y - (1 - (d / r) ** 2) * 1.6);
+  for (let d = r; d >= -r; d -= 4) ctx.lineTo(wx + d - cam.x, groundAt(map, wx + d) - cam.y + 0.6 + (1 - (d / r) ** 2) * 1.4);
+  ctx.closePath();
+  ctx.fill();
+  for (const [d, k] of [[-15, 1], [13, 4], [20, 2]]) SG.stand(ctx, tuftPiece(k), snap(wx + d - cam.x), groundAt(map, wx + d) - cam.y, 0, { scale: 0.7 });
+}
+function skyPiece(ctx, map, kind, wx, extra, cam, width, time, x, gy, night) {
+  const X = snap(x);
+  switch (kind) {
+    case 'mg_mailbox': {
+      SG.stand(ctx, SG.mailboxPiece(), X, gy);
+      // (the flag: up while there's post waiting, eased up and down)
+      const want = (map.gardenData?.mail ?? []).length ? 1 : 0;
+      map.mailFlag = (map.mailFlag ?? want) + (want - (map.mailFlag ?? want)) * 0.06;
+      SG.hang(ctx, SG.mailFlagPiece(), X + SG.MAIL_FLAG[0], gy + SG.MAIL_FLAG[1], -Math.PI / 2 * map.mailFlag + Math.sin(time * 2 + wx) * 0.04 * map.mailFlag);
+      return true;
+    }
+    case 'mg_cropbed': {
+      const grow = cropGrowth(map.gardenData, Date.now() / 1000);
+      const stage = grow >= 1 ? 3 : grow >= 0.66 ? 2 : grow >= 0.33 ? 1 : 0;
+      SG.stand(ctx, SG.cropBedPiece(), X, gy);
+      const a = (lean(time, wx) + 0.4) * 0.03;
+      const cy = gy + SG.CROP_LINE;
+      // (being picked: they shiver harder as she tugs, then come up and fade as the seedlings fade in)
+      const h = map.harvest;
+      if (h && (h.quit || h.t >= h.secs)) map.harvest = null;
+      else if (h && stage === 3) {
+        const p = Math.min(1, h.t / h.secs);
+        const tug = smooth(Math.min(1, Math.max(0, (p - 0.24) / (HARVEST_FREE - 0.24))));
+        const out = smooth(Math.min(1, Math.max(0, (p - HARVEST_FREE) / 0.22)));
+        const shiver = Math.sin(h.t * 34) * tug * (1 - out);
+        if (out > 0) SG.hang(ctx, SG.cropsPiece(0), X, cy, 0, { alpha: out });
+        if (out < 1) SG.hang(ctx, SG.cropsPiece(3), X, Math.round(cy - tug * 1.2 * Math.abs(shiver) - out * 8), a + shiver * 0.05, { alpha: 1 - out });
+        return true;
+      }
+      SG.hang(ctx, SG.cropsPiece(stage), X, cy, a);
+      return true;
+    }
+    case 'mg_beanframe':
+      SG.stand(ctx, SG.beanFramePiece(), X, gy);
+      return true;
+    case 'mg_flowerbed': {
+      SG.stand(ctx, SG.flowerBedPiece(), X, gy);
+      const f = Math.max(0, Math.min(2, ((night - 0.15) / 0.6) * 2));
+      const s0 = Math.floor(f);
+      const k = f - s0;
+      for (let i = 0; i < 5; i++) {
+        const [dx, dy] = SG.FLOWER_AT(i);
+        const a = (lean(time, wx + i * 37, 0.3 * i, i) + 0.3) * 0.06;
+        const fade = k > 0.02 && s0 < 2;
+        SG.hang(ctx, SG.flowerClumpPiece(extra ?? 0, i, s0), snap(x + dx), gy + dy, a, fade ? { alpha: 1 - k } : undefined);
+        if (fade) SG.hang(ctx, SG.flowerClumpPiece(extra ?? 0, i, s0 + 1), snap(x + dx), gy + dy, a, { alpha: k });
+      }
+      return true;
+    }
+    case 'mg_well': {
+      SG.stand(ctx, SG.wellPiece(), X, gy);
+      // The bucket on its rope under the winch: down in the shaft, wound up while a Mochi turns the crank.
+      map.wellShown = (map.wellShown ?? 0) + ((map.wellPull ?? 0) - (map.wellShown ?? 0)) * 0.04;
+      const py = gy + SG.WELL_WINCH + 4;
+      const drop = 14 - 13 * map.wellShown;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(X - 40, gy - 120, 80, 96);
+      ctx.clip();
+      ctx.strokeStyle = ROPE[3];
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(X + 0.5, py);
+      ctx.lineTo(X + 0.5, py + drop);
+      ctx.stroke();
+      SG.hang(ctx, SG.bucketPiece(), X, py + drop, Math.sin(time * 0.9 + wx * 0.01) * 0.06);
+      ctx.restore();
+      return true;
+    }
+    case 'mg_lantern': {
+      const v = extra ?? 0;
+      SG.stand(ctx, SG.lampPostPiece(), X, gy);
+      skyLantern(ctx, X + SG.LAMP_HOOK[0], gy + SG.LAMP_HOOK[1], time, wx, LANTERN_BANDS[v % LANTERN_BANDS.length], night);
+      return true;
+    }
+    case 'mg_seesaw':
+      SG.stand(ctx, SG.seesawStandPiece(SEESAW.pivot), X, gy);
+      SG.hang(ctx, SG.seesawBoardPiece(SEESAW.half), X, gy - SEESAW.pivot, map.seesawAngle ?? -SEESAW.tilt);
+      return true;
+    case 'mg_fruittree':
+      // (the tree itself is drawn behind the ground's edge, fruitTreesBehind; here its foot, in front)
+      skyTreeFoot(ctx, map, wx, cam);
+      return true;
+    case 'mg_toybox': {
+      // The pinwheel stands in the box behind its front, and turns with the breeze (its own carried spin).
+      SG.stand(ctx, pinStickPiece(23), X + SG.TOY_PIN[0], gy + SG.TOY_PIN[1] + 23);
+      SG.stand(ctx, SG.toyBoxPiece(), X, gy);
+      const dt = Math.min(0.1, Math.max(0, time - (map.toyPinT ?? time)));
+      map.toyPinT = time;
+      map.toyPinA = (map.toyPinA ?? 0) + dt * (2 + lean(time, wx) * 3);
+      SG.hang(ctx, pinWheelPiece(1), X + SG.TOY_PIN[0], gy + SG.TOY_PIN[1], map.toyPinA, { scale: 0.6 });
+      return true;
+    }
+    case 'mg_bigtree': {
+      SG.stand(ctx, SG.bigTreePiece(), X, gy);
+      // The swing on its ropes (a Mochi on it: the ropes follow its ride, `map.swingAngle`; empty, it sways).
+      const bx = X + SG.SWING_TIE[0];
+      const by = gy + SG.SWING_TIE[1];
+      pivoted(ctx, bx, by, map.swingAngle ?? Math.sin(time * 1.3 + wx * 0.01) * 0.12, () => {
+        for (const [w, c] of [[1.6, ROPE[3]], [0.8, ROPE[1]]]) {
+          ctx.strokeStyle = c;
+          ctx.lineWidth = w;
+          ctx.beginPath();
+          for (const dx of [-10, 10]) {
+            ctx.moveTo(bx + dx, by);
+            ctx.lineTo(bx + dx, by + 96);
+          }
+          ctx.stroke();
+        }
+        SG.hang(ctx, SG.swingSeatPiece(), bx, by + 96);
+      });
+      skyLantern(ctx, X + SG.BIG_LAMP[0], gy + SG.BIG_LAMP[1], time, wx - 52, '#ffb8a0', night);
+      return true;
+    }
+    case 'mg_slide':
+      SG.stand(ctx, SG.slidePiece(), X, gy);
+      return true;
+    case 'mg_mushroom': {
+      SG.stand(ctx, SG.mushStemPiece(), X, gy);
+      // (pressed down as a Mochi lands on it, `map.mushDip` 0-1, and springing back: a gentle nod otherwise)
+      const dip = (map.mushDip ?? 0) * 3 + Math.sin(time * 1.1 + wx * 0.02) * 0.3;
+      SG.hang(ctx, SG.mushCapPiece(), X, gy + SG.MUSH_CAP + dip);
+      return true;
+    }
+    case 'mg_fence': {
+      const B = SG.FENCE_BAY;
+      const n = Math.round((extra.to - wx) / B);
+      for (let i = 0; i < n; i++) {
+        const bx = wx + i * B;
+        const sx = bx - cam.x;
+        if (sx < -60 || sx > width + 60) continue;
+        const v = hash(bx * 0.37) < 0.45 ? 1 + (i % 2) : 0;
+        SG.stand(ctx, SG.fenceBayPiece(v), snap(sx + B / 2), groundAt(map, bx + B / 2) - cam.y);
+      }
+      const ex = wx + n * B;
+      if (ex - cam.x > -20 && ex - cam.x < width + 20) SG.stand(ctx, SG.fenceEndPiece(), snap(ex - cam.x), groundAt(map, ex) - cam.y);
+      return true;
+    }
+    case 'mg_lanternline': {
+      // Two poles and a rope sagging between them, a paper lantern every so often along it, each swinging on its own.
+      const x1 = extra.to - cam.x;
+      const g1 = groundAt(map, extra.to) - cam.y;
+      SG.stand(ctx, SG.stringPolePiece(extra.h), X, gy);
+      SG.stand(ctx, SG.stringPolePiece(extra.h), snap(x1), g1);
+      const top0 = gy - extra.h + 2;
+      const top1 = g1 - extra.h + 2;
+      const sagAt = (u) => top0 + (top1 - top0) * u + Math.sin(u * Math.PI) * 12;
+      for (const [w, c] of [[1.6, ROPE[3]], [0.8, ROPE[1]]]) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        for (let k = 0; k <= 24; k++) {
+          const u = k / 24;
+          const px = x + (x1 - x) * u;
+          if (k) ctx.lineTo(px, sagAt(u));
+          else ctx.moveTo(px, sagAt(u));
+        }
+        ctx.stroke();
+      }
+      const n = Math.max(2, Math.round((x1 - x) / 46));
+      for (let k = 1; k < n; k++) {
+        const u = k / n;
+        const lx = x + (x1 - x) * u;
+        if ((extra.skip ?? []).some(([a, b]) => lx + cam.x > a && lx + cam.x < b)) continue;
+        skyLantern(ctx, lx, sagAt(u), time, wx + k * 31, LANTERN_BANDS[k % LANTERN_BANDS.length], night);
+      }
+      return true;
+    }
+  }
+  return false;
+}
 function drawPiece(ctx, map, kind, wx, extra, cam, width, time) {
   // (The race stadium and courses borrow the trees and lanterns: world/stadium.js; the Mochi Market
   // has the shop and the stalls: world/market.js.)
@@ -2451,6 +2646,8 @@ function drawPiece(ctx, map, kind, wx, extra, cam, width, time) {
   const gy = groundAt(map, wx) - cam.y;
   // (Night, or a part of a long course at dusk, `look.glow`: lanterns lit.)
   const night = Math.max(map.night ?? 0, zoneAt(map, 0, wx)?.look?.glow ?? 0);
+  // (The Mochi Garden's own pieces, drawn new for the sky island: render/skygarden/props.js.)
+  if (map.garden && !map.indoor && SKY_KINDS.has(kind)) return skyPiece(ctx, map, kind, wx, extra, cam, width, time, x, gy, night);
   switch (kind) {
     case 'mg_flowerbed': {
       place(ctx, flowerBedArt(), snap(x), gy + 2);

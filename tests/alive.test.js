@@ -6,7 +6,7 @@
 // result on screen; the map remake recipe in CLAUDE.md holds every screen to it before the player sees the map.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PAINTED_LAYOUTS } from '../tools/studio/core/crowding.js';
+import { PAINTED_LAYOUTS, paintedMap } from '../tools/studio/core/crowding.js';
 import { MAPS } from '../src/data/maps.js';
 
 // Sprout Village's things painted before this rule, still waiting for their life (a follow-up).
@@ -14,7 +14,7 @@ const STILL_GAPS = { sprout: ["Mira's kiosk", "Kestrel's lodge", 'the watchtower
 
 test('every thing on a painted map has life', () => {
   for (const [paint, lay] of Object.entries(PAINTED_LAYOUTS)) {
-    const map = Object.values(MAPS).find((m) => m.look?.painted === paint);
+    const map = paintedMap(paint);
     const gaps = STILL_GAPS[map.id] ?? [];
     for (const t of lay.thingsOf ? lay.thingsOf(map) : lay.THINGS) {
       if (gaps.includes(t.name)) continue;
@@ -39,7 +39,7 @@ test('Petal Meadow has no still gaps at all', () => {
 const BACK_GAPS = ['sprout'];
 test('every painted far view has depth and life', () => {
   for (const [paint, lay] of Object.entries(PAINTED_LAYOUTS)) {
-    const map = Object.values(MAPS).find((m) => m.look?.painted === paint);
+    const map = paintedMap(paint);
     if (BACK_GAPS.includes(map.id)) continue;
     assert.ok(lay.BACK?.length >= 4, `${map.id}: its far view has ${lay.BACK?.length ?? 0} layers (four at least)`);
     assert.equal(new Set(lay.BACK.map((b) => b.f)).size, lay.BACK.length, `${map.id}: each layer at its own depth`);

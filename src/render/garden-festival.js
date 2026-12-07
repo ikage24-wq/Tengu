@@ -185,8 +185,8 @@ function fireworks(ctx, cam, width, y0, time, eve) {
 
 // ---------- In the garden, behind the Mochi ----------
 // Pampas along the fences and the orchard's edge (world x), and the moon lanterns' string.
-const PAMPAS = [356, 604, 744, 1250, 1404, 2046];
-const STRING = { x0: 1442, x1: 1628, h: 88, n: 6 };
+const PAMPAS = [830, 1706, 1890, 2060, 2210, 2352];
+const STRING = { x0: 1960, x1: 2146, h: 88, n: 6 };
 export function drawFestivalBack(ctx, world, cam, time, spots, pounding, extras = {}) {
   const F = FEST.now;
   if (!F || F.k <= 0.01) return;
@@ -784,10 +784,11 @@ function lanternBoat(ctx, b, cam, time, map, night) {
   const water = pond?.y ?? 760;
   const slide = Math.max(0, (start + 4 - b.x0) / 40);
   const wx = age < slide ? b.x0 + age * 40 : start + 4 + (age - slide) * (5 + (b.seed % 7) * 0.4);
-  if (wx > 2570) return;
+  const end = (pond?.x2 ?? 2580) - 10;
+  if (wx > end) return;
   const x = wx - cam.x;
   const y = (age < slide ? Math.min(water, groundAt(map, wx)) : water) - cam.y + (age < slide ? 0 : Math.sin(time * 1.6 + b.seed) * 0.8) - 1;
-  const fade = Math.min(1, age / 0.6) * Math.max(0, Math.min(1, (2570 - wx) / 60));
+  const fade = Math.min(1, age / 0.6) * Math.max(0, Math.min(1, (end - wx) / 60));
   ctx.save();
   ctx.globalAlpha *= fade;
   glowAt(ctx, x, y - 4, 14, '255,200,120', 0.35 + 0.4 * night);

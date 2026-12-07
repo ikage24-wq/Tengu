@@ -13,9 +13,9 @@ import { rollMochi, STATS } from '../src/data/mochi-genes.js';
 import { newRecord, giveExp, evolve, MOCHI_SWEETS, GARDEN_CROPS } from '../src/data/mochi-raise.js';
 import { addItem, countItem } from '../src/core/inventory.js';
 import { ITEMS } from '../src/data/items.js';
-import { careFor, feedMochi, sayGoodbye, scheduledAt, CROP_X, CROP_GROW, GARDEN_MAX, EGG_SLOTS } from '../src/world/garden-life.js';
+import { careFor, feedMochi, sayGoodbye, scheduledAt, CROP_X, CROP_GROW, GARDEN_MAX, EGG_SLOTS, mochiFoot } from '../src/world/garden-life.js';
 import { online } from '../src/net/online.js';
-import { footingAt, groundAt } from '../src/world/physics.js';
+import { groundAt } from '../src/world/physics.js';
 import { onVisit, askGardenVisit } from '../src/net/visit.js';
 
 const keys = (pressed = []) => ({ held: new Set(), pressed: new Set(pressed) });
@@ -63,8 +63,8 @@ test('Up beside a Mochi opens its care panel; care and sweets change it', () => 
   const g = garden();
   try {
     const e = g.w.gardenLife.mochi[0];
-    // (Out in the square, clear of the doors and the stalls.)
-    Object.assign(e, { x: 650, y: g.w.map.terrain[0][1] });
+    // (Out on the meadow, clear of the doors and the pieces.)
+    Object.assign(e, { x: 2000, y: g.w.map.terrain[0][1] });
     Object.assign(g.w.body, { x: e.x + 8, y: e.y });
     assert.deepEqual(g.up(), [{ type: 'mochi' }]);
     assert.equal(g.w.gardenLife.caring, e);
@@ -552,13 +552,14 @@ test('Garden Mochi walk on the ground and swim at the pond surface, easing in an
     run(1 / 20, 1 / 20);
     for (const e of w.gardenLife.mochi) {
       if (e.hidden || e.x == null || e.scene) continue;
-      const f = footingAt(map, e.x);
+      const f = mochiFoot(map, e.x);
       const where = `${e.rec.seed} at ${e.x.toFixed(1)},${e.y.toFixed(1)}`;
       // (On a ride - the swing, the slide, the mushroom, a glide - it follows the ride's own smooth
       // path, off the ground: world/garden-life.js ridePath.)
       if (e.ride) {
         const p = last.get(e);
-        if (p) assert.ok(Math.abs(e.y - p.y) < 10, `${where}: rides smoothly (was ${p.y.toFixed(1)})`);
+        // (The island's rides fall for real, off the edge into the net and down the falls: fast, but never a jump.)
+        if (p) assert.ok(Math.abs(e.y - p.y) < 36, `${where}: rides smoothly (was ${p.y.toFixed(1)})`);
         last.set(e, { y: e.y, g: e.y });
         continue;
       }

@@ -58,6 +58,7 @@ import { noteDiary, diaryDay } from '../data/mochi-diary.js';
 import { sumoStrength } from '../data/mochi-sumo.js';
 import { festivalTick, festivalWeather, stayUp, festivalSpot, OFFERING, MORTAR, SNOW_LANTERNS, MAT, LAUNCH } from './garden-festival.js';
 import { LAYOUT, GARDEN_START, footOf, syncGarden, seedGarden } from './garden-layout.js';
+import { LAND, POND, NURSERY, EGG_SLOTS as SKY_EGGS, PUDDLES as SKY_PUDDLES, DECOR_LAND, DECOR_KEEP, MEADOW, STALK, GLIDE, LOOKOUT, RAINBOW, rainbowAt, LAKE, FALLS, POOL, SPRAY, ISLAND, NETS, BRIDGE, SKY } from './garden-shape.js';
 
 // Where things are in the garden (world/garden.js).
 // (A row of them on the ground just inside the gate, where the square's lantern lights them:
@@ -70,15 +71,18 @@ import { LAYOUT, GARDEN_START, footOf, syncGarden, seedGarden } from './garden-l
 // two sit at quite the same depth, so the five of them never line up into a rank. (A bed of straw
 // under them was tried and taken out again: at this size a low heap the width of the clutch reads
 // as a plank lying in the grass, whatever it is painted like.)
-export const EGG_SLOTS = [110, 145, 183, 130, 165];
+export const EGG_SLOTS = SKY_EGGS;
+// Where a Mochi walking about the garden stands at x: on the grass, or on a floor level with it (the rope bridge over
+// to the dock), never down in the net under the bridge; in the lake, at its surface (2026-12-07: a greeting Mochi
+// walked along the bottom of the net to reach you on the dock).
+export const mochiFoot = (map, x) => footingAt(map, x, SKY.TOP + 1);
 // How far back from the front row an egg sits (render/garden.js lifts and shrinks the back ones,
 // and draws them first so the front row laps over them).
 export const EGG_BACK = [0, 0.14, 0.05, 1, 0.72];
 // What an egg at the egg stall costs (the stall stands in the Mochi Market: `map.eggStall`).
 export const EGG_PRICE = 3000;
-const LAND = [236, 2080];
-const POND = [2230, 2530];
-const NURSERY_DOOR = 990;
+// (The island's grass, the crater lake and the nursery's door: world/garden-shape.js.)
+const NURSERY_DOOR = NURSERY;
 // The nursery's basket beds (render/garden.js mg_nurseryroom), two Mochi to a bed, curled up side by
 // side; one on its own sleeps in the middle.
 export const NURSERY_BEDS = [384, 472, 560, 648];
@@ -130,6 +134,9 @@ const ACT_NEEDS = {
   water: ['chore', { curious: 20, fun: 15 }], crank: ['chore', { curious: 20, fun: 15 }], sniff: ['explore', { curious: 30 }],
   peek: ['explore', { curious: 35 }], swing: ['ride', { fun: 50 }, 'run'], slide: ['ride', { fun: 50 }, 'run'],
   bounce: ['ride', { fun: 50 }, 'power'], glide: ['ride', { fun: 45, curious: 35 }, 'fly'],
+  // (the sky island's own: the beanstalk is a long climb, so the rainbow slide wants stamina)
+  rainbow: ['ride', { fun: 55, curious: 20 }, 'stamina'], falls: ['ride', { fun: 50, curious: 30 }, 'swim'],
+  loops: ['ride', { fun: 50 }, 'fly'], edge: ['explore', { curious: 40, fun: 20 }],
 };
 // Everything Mochi `e` could do right now.
 function brainOptions(world, life, e) {
@@ -279,12 +286,12 @@ function decorOptions(world, life, e, out) {
 // garden-weather.js draws them, as full as the ground is wet), and the dry spots to shelter under:
 // the big tree's crown, the fruit trees', the nursery's doorway. [x, how far either side]
 // (The shelters are the trees' wherever they stand, and the nursery's doorway: applyLayout.)
-export const PUDDLES = [[312, 16], [602, 13], [905, 17], [1048, 13], [1272, 15], [1752, 15]];
-export const SHELTERS = [[1660, 30], [1537, 9], [2074, 9], [990, 16]];
+export const PUDDLES = SKY_PUDDLES;
+export const SHELTERS = [];
 // Where the snow-mochi gets built when the snow lies (render/garden-weather.js) - by the square, or
 // the nearest clear spot to it - and which way the wind blows (as the rain slants and the clouds
 // roll: toward the gate).
-export let SNOWMAN_X = 1240;
+export let SNOWMAN_X = MEADOW[0] + 120;
 export const WIND_DIR = -1;
 const underCover = (x) => SHELTERS.some(([sx, r]) => Math.abs(x - sx) <= r + 4);
 // What stands on the garden's grass that the festival's things, the puddles and the snowman keep
@@ -303,14 +310,14 @@ export function openPuddles(placed = []) {
 }
 // Where a garden piece taking `w` of ground, centred at `x`, can be set out (world/decor.js): on the
 // garden's grass, clear of the nursery. (Its other pieces it mustn't bump into: world/decor.js
-// placeAt.) Why not, or null.
-const DECOR_LAND = [210, 2100];
-const DECOR_KEEP = [[958, 1022]];
-export function gardenSpotWhy(x, w) {
+// placeAt.) Why not, or null. (`back`: a piece standing at the back, a fence or a lantern string, may run on behind
+// the nursery, the nest and the beanstalk: it's drawn behind them.)
+// (DECOR_LAND, DECOR_KEEP: world/garden-shape.js.)
+export function gardenSpotWhy(x, w, back = false) {
   const a = x - w / 2;
   const b = x + w / 2;
   if (a < DECOR_LAND[0] + 4 || b > DECOR_LAND[1] - 4) return "Keep it on the garden's grass.";
-  for (const [k0, k1] of DECOR_KEEP) if (a < k1 && b > k0) return 'Keep the nursery clear.';
+  if (!back) for (const [k0, k1] of DECOR_KEEP) if (a < k1 && b > k0) return k0 > NURSERY + 60 ? (k0 > STALK.x - 60 ? "Keep the beanstalk's foot clear." : 'Keep the egg nest clear.') : 'Keep the nursery clear.';
   return null;
 }
 // Who loves a splash, and who'd sooner watch the rain from somewhere dry.
@@ -509,8 +516,8 @@ function brainTarget(world, life, e) {
       p.x = p.follow === 'you' ? f.x + off : besideProps(f.x + off, f.x - off);
     }
   }
-  // Arrived: what it came for, and a while at it.
-  if (p && !p.arrived && Math.abs(e.x - p.x) < (p.follow ? 8 : 3)) {
+  // Arrived: what it came for, and a while at it. (Not while it runs over to greet you, passing by on the way.)
+  if (p && !p.arrived && !e.greet && Math.abs(e.x - p.x) < (p.follow ? 8 : 3)) {
     p.arrived = true;
     if (p.face != null) m.dir = Math.sign(p.face - e.x) || m.dir;
     else if (p.follow) m.dir = Math.sign((p.follow === 'you' ? world.body.x : p.follow.x) - e.x) || m.dir;
@@ -553,14 +560,16 @@ function brainTarget(world, life, e) {
   return br.plan ? br.plan.x : e.x;
 }
 
-// ---------- Rides: the swing, the slide, the bouncy mushroom, and a glide off the cliff ----------
+// ---------- Rides: the swing, the slide, the bouncy mushroom, and the sky island's own ----------
 // The play things in the meadow (world/garden.js) and what a Mochi does on each. Each ride is a path
 // through time (ridePath): where the Mochi is, which way it faces, how it moves (walking, climbing,
 // flying), and for the swing the angle of the ropes, for the mushroom how far its cap is pressed
 // down. While one rides, the clock's plans for it wait; it ends on the grass, cheering.
 // (`swing` is the big tree's x, the swing hung 80 along its branch; each follows its piece, null while
-// it's put away: applyLayout. The glide is the cliff's, and stays.)
-export const PLAY = { swing: 1660, slide: 1830, mush: 1965, glide: 2050 };
+// it's put away: applyLayout. The island's own rides stay where the island has them (world/garden-shape.js): the
+// glide off the Lookout's board, the rainbow slide down into the lake, a ride over the falls into the rain-cloud
+// pool and up the spray, loop-the-loops over the meadow, and a peek over the edge that ends in the net.)
+export const PLAY = { swing: null, slide: null, mush: null, glide: STALK.x - 34, rainbow: STALK.x + 16, falls: POND[1] - 8, loops: (MEADOW[0] + MEADOW[1]) / 2, edge: ISLAND.x0 + 34 };
 // The see-saw (2026-11-15), on the flat at the foot of the slope: two Mochi, one on each end, up and
 // down; one on its own sits and waits for a friend a while (render/garden.js mg_seesaw draws the
 // board at `map.seesawAngle`, + with the right end down).
@@ -573,7 +582,10 @@ const SWING_ROPE = 96;
 const easeIO = (u) => u * u * (3 - 2 * u);
 const hop = (a, b, u, h) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(Math.PI * u) * h];
 // (How long each lasts, and the act it plays through it: render/mochi-anim.js.)
-const RIDES = { swing: { act: 'swing', hold: 7 }, bounce: { act: 'bounce', hold: 4.2 }, slide: {}, glide: {} };
+const RIDES = { swing: { act: 'swing', hold: 7 }, bounce: { act: 'bounce', hold: 4.2 }, slide: {}, glide: {}, rainbow: {}, falls: {}, loops: {}, edge: {} };
+const RIDE_AT = { swing: 'swing', slide: 'slide', bounce: 'mush', glide: 'glide', rainbow: 'rainbow', falls: 'falls', loops: 'loops', edge: 'edge' };
+// The net's line under the bridge at `x` (as the ground: world/garden-shape.js).
+const netY = (map, x) => groundAt(map, x);
 export function ridePath(map, kind, t) {
   const g = (x) => groundAt(map, x);
   if (kind === 'swing') {
@@ -631,11 +643,15 @@ export function ridePath(map, kind, t) {
     const [x, y] = hop([mx, top], [mx + 32, g(mx + 32)], easeIO(u), 14);
     return { x, y, dir: 1, dip: 0, done: u >= 1 };
   }
-  // The glide (a flyer): up and away over the pond to the launch board on the cliff top, a flap of
-  // its arms up there, then a long glide back down over the water to the meadow.
+  if (kind === 'rainbow') return rainbowPath(map, t);
+  if (kind === 'falls') return fallsPath(map, t);
+  if (kind === 'loops') return loopsPath(map, t);
+  if (kind === 'edge') return edgePath(map, t);
+  // The glide (a flyer): up beside the beanstalk to the tip of the Lookout's glide board, a flap of its arms out
+  // there, then a long glide west down over the meadow.
   const x0 = PLAY.glide;
-  const [lx, ly] = [2730, 380];
-  const land = 2096;
+  const [lx, ly] = [GLIDE.x0 + 8, GLIDE.y];
+  const land = MEADOW[0] + 180;
   if (t < 7) {
     const u = easeIO(t / 7);
     return { x: x0 + (lx - x0) * u, y: g(x0) + (ly - g(x0)) * u - Math.sin(Math.PI * u) * 40, dir: 1, mode: 'fly', moving: true };
@@ -644,11 +660,117 @@ export function ridePath(map, kind, t) {
   const u = Math.min(1, (t - 8.6) / 6.4);
   return { x: lx + (land - lx) * u, y: ly + (g(land) - ly) * u ** 1.4, dir: -1, mode: u >= 1 ? 'run' : 'fly', moving: u < 1, glide: 0.3, done: u >= 1 };
 }
+// The rainbow slide (a swimmer): up the beanstalk hand over hand, a trot along the Lookout, sat at the top of the
+// rainbow, WHOOSH down it into the lake, and a swim back to the jetty's bank.
+const STALK_UP = 5.2;
+function rainbowPath(map, t) {
+  const g = (x) => groundAt(map, x);
+  const sx = STALK.x;
+  if (t < 0.5) return { x: sx + 16 - 12 * easeIO(t / 0.5), y: g(sx + 4), dir: -1 };
+  if (t < 0.5 + STALK_UP) {
+    const u = (t - 0.5) / STALK_UP;
+    return { x: sx + 4 + 3 * Math.sin(u * 14), y: STALK.bottom + (STALK.top - STALK.bottom) * easeIO(u), dir: 1, mode: 'climb', moving: true };
+  }
+  let k = t - 0.5 - STALK_UP;
+  if (k < 0.5) {
+    const [x, y] = hop([sx + 4, STALK.top - 6], [sx + 24, LOOKOUT.y], easeIO(k / 0.5), 14);
+    return { x, y, dir: 1 };
+  }
+  k -= 0.5;
+  const run = (RAINBOW.x0 - 10 - (sx + 24)) / 120;
+  if (k < run) return { x: sx + 24 + 120 * k, y: LOOKOUT.y, dir: 1, mode: 'run', moving: true };
+  k -= run;
+  if (k < 0.7) return { x: RAINBOW.x0 - 10 + 10 * easeIO(k / 0.7), y: LOOKOUT.y, dir: 1, sit: true };
+  k -= 0.7;
+  if (k < 2.2) {
+    const [x, y] = rainbowAt((k / 2.2) ** 1.7);
+    return { x, y, dir: 1, slide: true };
+  }
+  k -= 2.2;
+  const bank = LAKE.x1 + 34;
+  if (k < 0.6) return { x: RAINBOW.x1 + 18 * easeIO(k / 0.6), y: RAINBOW.y1 + 6 * Math.sin(Math.PI * k / 0.6), dir: 1, mode: 'swim', splash: k < 0.05 };
+  k -= 0.6;
+  const swim = (RAINBOW.x1 + 18 - bank) / 64;
+  if (k < swim) return { x: RAINBOW.x1 + 18 - 64 * k, y: LAKE.water, dir: -1, mode: 'swim', moving: true };
+  k -= swim;
+  const u = Math.min(1, k / 1.2);
+  return { x: bank - 60 * easeIO(u), y: Math.min(LAKE.water, g(bank - 60 * easeIO(u))), dir: -1, mode: u < 0.5 ? 'swim' : 'run', moving: u < 1, done: u >= 1 };
+}
+// Over the falls (a swimmer): a swim to the lip, a teeter, over it and down with the water into the rain-cloud pool,
+// a bob, then up the falls' spray like a cork and a hop back onto the rim.
+function fallsPath(map, t) {
+  const x0 = PLAY.falls;
+  const lip = FALLS.x;
+  const spill = LAKE.x2 - 6;
+  if (t < 1.4) return { x: x0 + (spill - x0) * easeIO(t / 1.4), y: LAKE.water, dir: 1, mode: 'swim', moving: true };
+  // (carried along the spill channel over the rim to the very edge, then a teeter there)
+  if (t < 2.1) return { x: spill + (lip - 6 - spill) * ((t - 1.4) / 0.7), y: FALLS.lip, dir: 1, mode: 'swim', moving: true };
+  if (t < 2.7) return { x: lip - 6 + 3 * easeIO((t - 2.1) / 0.6), y: FALLS.lip + 1.5 * Math.sin((t - 2.1) * 18), dir: 1, mode: 'swim', teeter: true };
+  if (t < 3.9) {
+    const u = (t - 2.7) / 1.2;
+    return { x: lip - 3 + (SPRAY.x - 14 - lip + 3) * Math.sqrt(u), y: FALLS.lip + (POOL.water - FALLS.lip) * u * u, dir: 1, mode: 'fly', fall: true };
+  }
+  if (t < 5.2) {
+    const u = (t - 3.9) / 1.3;
+    return { x: SPRAY.x - 14 + 8 * easeIO(u), y: POOL.water + 7 * Math.sin(Math.PI * u) * (1 - u), dir: -1, mode: 'swim', splash: t < 3.96 };
+  }
+  if (t < 8.4) {
+    const u = (t - 5.2) / 3.2;
+    return { x: SPRAY.x - 6 + 9 * Math.sin(u * 9), y: POOL.water + (SPRAY.top + 30 - POOL.water) * easeIO(u), dir: -1, mode: 'fly', moving: true };
+  }
+  const u = Math.min(1, (t - 8.4) / 0.8);
+  const [x, y] = hop([SPRAY.x - 6, SPRAY.top + 30], [ISLAND.x1 - 22, SKY.TOP], easeIO(u), 18);
+  return { x, y, dir: -1, done: u >= 1 };
+}
+// Loop-the-loops (a flyer): up over the meadow, two loops, and a long swoop down.
+function loopsPath(map, t) {
+  const g = (x) => groundAt(map, x);
+  const x0 = PLAY.loops;
+  const top = SKY.TOP - 150;
+  const R = 44;
+  if (t < 1.6) {
+    const u = easeIO(t / 1.6);
+    return { x: x0 + 30 * u, y: g(x0) + (top - g(x0)) * u, dir: 1, mode: 'fly', moving: true };
+  }
+  if (t < 4.8) {
+    const a = ((t - 1.6) / 1.6) * Math.PI * 2;
+    return { x: x0 + 30 + R * Math.sin(a), y: top - R + R * Math.cos(a), dir: Math.cos(a) >= 0 ? 1 : -1, mode: 'fly', moving: true, loop: a };
+  }
+  const u = Math.min(1, (t - 4.8) / 1.8);
+  const land = x0 + 190;
+  return { x: x0 + 30 + (land - x0 - 30) * u, y: top + (g(land) - top) * u ** 1.6, dir: 1, mode: u >= 1 ? 'run' : 'fly', moving: u < 1, glide: 0.3, done: u >= 1 };
+}
+// A peek over the edge (anyone, now and then): a tiptoe to the island's west edge, a lean, a wobble... and over, into
+// the net. A bounce on it (it IS a trampoline), straight up through the bridge's planks, and a hop back onto the grass.
+function edgePath(map, t) {
+  const g = (x) => groundAt(map, x);
+  const x0 = PLAY.edge;
+  const edge = ISLAND.x0 + 8;
+  if (t < 1.2) return { x: x0 + (edge - x0) * easeIO(t / 1.2), y: SKY.TOP, dir: -1, mode: 'run', moving: true };
+  if (t < 2.4) return { x: edge - 3 * Math.max(0, Math.sin((t - 1.2) * 9)) * ((t - 1.2) / 1.2), y: SKY.TOP, dir: -1, peek: true };
+  if (t < 3.3) {
+    const u = (t - 2.4) / 0.9;
+    const x = edge - 70 * Math.sqrt(u);
+    return { x, y: SKY.TOP + (netY(map, x) - SKY.TOP) * u * u, dir: -1, mode: 'fly', fall: true };
+  }
+  const lx = edge - 70;
+  if (t < 3.7) return { x: lx, y: netY(map, lx) + 8 * Math.sin(Math.PI * (t - 3.3) / 0.4), dir: -1, dip: true };
+  if (t < 4.9) {
+    const u = (t - 3.7) / 1.2;
+    const to = [BRIDGE.x1 - 18, SKY.TOP];
+    const x = lx + (to[0] - lx) * u;
+    const y = netY(map, lx) + (to[1] - netY(map, lx)) * u - Math.sin(Math.PI * u) * 70;
+    return { x, y, dir: 1, mode: 'fly' };
+  }
+  const u = Math.min(1, (t - 4.9) / 0.7);
+  const [x, y] = hop([BRIDGE.x1 - 18, SKY.TOP], [ISLAND.x0 + 44, SKY.TOP], easeIO(u), 12);
+  return { x, y, dir: 1, done: u >= 1 };
+}
 // Starts Mochi `e` on ride `kind` (if nobody else is on that one).
 export function startRide(world, e, kind) {
   const life = world.gardenLife;
   if (kind === 'seesaw') return SEESAW.x != null && startSeesaw(world, life, e);
-  if ((kind === 'swing' ? PLAY.swing : kind === 'slide' ? PLAY.slide : kind === 'bounce' ? PLAY.mush : PLAY.glide) == null) return false;
+  if (PLAY[RIDE_AT[kind]] == null) return false;
   if (life?.mochi.some((o) => o !== e && o.ride?.kind === kind)) return false;
   e.ride = { kind, t0: world.now };
   const r = RIDES[kind];
@@ -686,6 +808,20 @@ function rideStep(world, e, map) {
     r.perched = true;
     m.action = { name: 'flaps', t0: world.now };
   }
+  // (the island's own: sat at the top of the rainbow, a wobble at the falls' lip and at the edge, a WHEE going over)
+  if ((p.sit || p.slide) && !r.sat) {
+    r.sat = true;
+    m.action = { name: 'slide', t0: world.now };
+  }
+  if ((p.peek || p.teeter) && !r.peeked) {
+    r.peeked = true;
+    m.action = { name: 'wow', t0: world.now, hold: 1.2 };
+  }
+  if (p.fall && !r.fell) {
+    r.fell = true;
+    m.action = { name: 'cheer', t0: world.now };
+  }
+  if (p.splash) map.skySplash = { x: p.x, y: p.y, t0: map.clock ?? 0 };
   if (p.done) {
     e.ride = null;
     m.hillLean = 0;
@@ -834,7 +970,8 @@ function applyLayout(L) {
   const on = standing(L.list ?? []);
   // (With room for the Mochi patting it either side; the pieces still where they always stood were
   // laid out round it.)
-  SNOWMAN_X = festivalSpot({ x: 1240, w: 72 }, on, gardenSpotWhy, (p) => FURNITURE_BY_ID[p.id]?.w) ?? festivalSpot({ x: 1240, w: 36 }, on, gardenSpotWhy, (p) => FURNITURE_BY_ID[p.id]?.w) ?? 1240;
+  const snow = MEADOW[0] + 120;
+  SNOWMAN_X = festivalSpot({ x: snow, w: 72 }, on, gardenSpotWhy, (p) => FURNITURE_BY_ID[p.id]?.w) ?? festivalSpot({ x: snow, w: 36 }, on, gardenSpotWhy, (p) => FURNITURE_BY_ID[p.id]?.w) ?? snow;
 }
 // Something was moved or put away: the rides on it end (Decorate won't pick up one in use: busyPiece),
 // a game of hide-and-seek or a snack under a tree wraps up (its tree may have gone), and every Mochi
@@ -879,7 +1016,7 @@ export function restSeesaw(map, life) {
 // is ever seen standing in the well or half inside the slide. (Places and rides are their own.)
 // (The ground taken by the mailbox, the vegetable patch, the flower beds, the well, the see-saw, the
 // toy box, the slide and the mushroom, wherever they stand: applyLayout.)
-const PROPS = [[214, 238], [384, 568], [636, 726], [764, 818], [1124, 1216], [1434, 1502], [1560, 1604], [1784, 1884], [1932, 2000]];
+const PROPS = [];
 // The nearest x to `x` with `half` either side clear of them all (a game of two, played out on open
 // grass), or failing that, clear where it stands.
 const DUO_SPAN = { tag: 78, squabble: 70, dance: 32, sumo: 48, trick: 26 };
@@ -913,7 +1050,7 @@ function placesFor(L) {
   const out = [];
   if (L.bigtree != null) out.push({ x: L.bigtree, spread: 16, act: 'nap', hold: 7, who: always, when: 'day' });
   for (const t of L.trees) out.push({ x: t.x, spread: 10, act: 'reach', who: always, when: 'day' });
-  out.push({ x: 2090, spread: 6, act: 'paddle', who: swimmer, when: 'day' });
+  out.push({ x: POND[0] - 10, spread: 6, act: 'paddle', who: swimmer, when: 'day' });
   if (L.bigtree != null) out.push({ x: L.bigtree - 52, spread: 12, act: 'meditate', who: always, when: 'night' });
   // The flower beds: a roll about in the pink one, a nap among the blue.
   for (const b of L.beds) out.push({ x: b.x, spread: 12, act: b.v ? 'nap' : 'roll', ...(b.v ? { hold: 7 } : {}), who: always, when: 'day' });
@@ -929,6 +1066,11 @@ function placesFor(L) {
   if (L.slide != null) out.push({ x: L.slide - 37, spread: 0, act: 'slide', ride: true, who: always, when: 'day' });
   if (L.mush != null) out.push({ x: L.mush - 30, spread: 0, act: 'bounce', ride: true, who: always, when: 'day' });
   out.push({ x: PLAY.glide, spread: 0, act: 'glide', ride: true, who: flyer, when: 'day' });
+  // The island's own: the rainbow slide and the falls for a swimmer, loops for a flyer, and the edge for anyone.
+  out.push({ x: PLAY.rainbow, spread: 0, act: 'rainbow', ride: true, who: swimmer, when: 'day' });
+  out.push({ x: PLAY.falls, spread: 0, act: 'falls', ride: true, who: swimmer, when: 'day' });
+  out.push({ x: PLAY.loops, spread: 0, act: 'loops', ride: true, who: flyer, when: 'day' });
+  out.push({ x: PLAY.edge, spread: 0, act: 'edge', ride: true, who: always, when: 'day' });
   return out;
 }
 // (Long enough to walk over from wherever the hour had it, and to use the place a while.)
@@ -1255,6 +1397,11 @@ export function tickGarden(world, dt) {
       if (hasQuirk(rec, 'snacker')) needsOf(rec).hunger = Math.max(0, needsOf(rec).hunger - 0.04 * dt);
       target = brainTarget(world, life, e);
     }
+    // (Time enough to run all the way over to you, once it's out: you come up by the lift, on the dock past the bridge.)
+    if (e.greet && !e.greet.run && e.x != null) {
+      e.greet.until += Math.max(0, Math.abs(e.x - world.body.x) - 200) / 70;
+      e.greet.run = true;
+    }
     if (e.greet && now < e.greet.until) target = world.body.x + (e.x != null && e.x < world.body.x ? -26 - i * 14 : 26 + i * 14);
     else e.greet = null;
     // (Blooming and paired: off to find the other.)
@@ -1274,7 +1421,8 @@ export function tickGarden(world, dt) {
     // (Its turn at one of the garden's places: over to it, and once there, what that place is for.)
     // (Only one that can walk, from near enough to get there and have a while at it: decided once
     // when its turn comes, from where the clock had it, so a visitor sees the same.)
-    let place = !minded && !toy && !other && (!night || owl) && pts(rec, 'run') >= CANT.run && placeTime(rec, now, night);
+    // (Running over to greet you, it goes nowhere else on the way.)
+    let place = !e.greet && !minded && !toy && !other && (!night || owl) && pts(rec, 'run') >= CANT.run && placeTime(rec, now, night);
     if (place) {
       const hr = Math.floor(now / HOUR);
       if (e.placeOk?.hr !== hr) e.placeOk = { hr, ok: e.x != null && Math.abs(e.x - place.x) < PLACE.reach };
@@ -1327,7 +1475,7 @@ export function tickGarden(world, dt) {
     // (One who can't swim yet stops at the water's edge.)
     if (pts(rec, 'swim') < CANT.swim && target > LAND[1]) target = LAND[1];
     if (e.x == null) e.x = sched.x;
-    const wet = footingAt(map, e.x).swim;
+    const wet = mochiFoot(map, e.x).swim;
     const v0 = wet ? (pts(rec, 'swim') >= CANT.swim ? SWIM_SPEED[tierOf(rec, 'swim')] * 0.6 : 18) : strollSpeed(rec) * (e.greet ? 2 : Math.abs(target - e.x) > 40 ? 1.5 : 1) * (e.brain?.plan?.dash && !e.brain.plan.arrived ? 2.6 : 1);
     // (As it feels: skipping along when it's happy, trudging when it's sulking or lonely.)
     const fl = feelingOf(e, world.now);
@@ -1355,7 +1503,7 @@ export function tickGarden(world, dt) {
     m.speed = Math.abs(e.vx) > 2 ? Math.abs(e.vx) : 0;
     // In the pond it swims, at the surface; on land it walks on the ground (or crawls, if it can't
     // yet). Where one gives way to the other it eases up or down, never popping.
-    const foot = footingAt(map, e.x);
+    const foot = mochiFoot(map, e.x);
     // A flyer going a long way across the garden now and then takes off and flutters there,
     // landing as it gets close (by the hour and its seed, so a visitor sees the same).
     const far = Math.abs(target - e.x);
@@ -1654,9 +1802,9 @@ const SNUBS = ['grumpy', 'loner'];
 // Where to hide in hide-and-seek: tucked in beside the garden's big things.
 // (Beside the trees, the toy box, the slide, the mushroom, the beds, wherever they stand, and by the
 // nursery: applyLayout.)
-const HIDE_SPOTS = [1520, 1612, 1640, 1786, 1928, 1108, 640, 1036, 2052];
+const HIDE_SPOTS = [];
 // The trees to count against.
-const COUNT_TREES = [1537, 1660, 2074];
+const COUNT_TREES = [];
 // Everything a Mochi could do with others, or because of its habits, or for you.
 function heartOptions(world, life, e, out, walker) {
   const rec = e.rec;

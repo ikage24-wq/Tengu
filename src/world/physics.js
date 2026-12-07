@@ -82,7 +82,8 @@ export function driftOffset(p, clock) {
 }
 
 // The moving parts riders feel (the player and the other players, not summons or monsters):
-//   springs   {x, y, up}: a bounce flower on a surface; stepping on it throws you `up` px high
+//   springs   {x, y, up}: a bounce flower on a surface; stepping on it throws you `up` px high (`w`: a wide one,
+//             a net or a trampoline, bouncing you anywhere across it, its surface from `y` down to `y + sag`)
 //   updrafts  {x, w, top, bottom}: a column of rising air; press Up in it and you float up to
 //             `top` and hover there a moment (Down lets go)
 const SPRING_REACH = 13;
@@ -98,13 +99,14 @@ function ride(body, map, intent, dt) {
     body.carryAt = o;
   } else body.carry = null;
   if (body.onGround) {
-    const sp = map.springs?.find((q) => Math.abs(q.x - body.x) <= SPRING_REACH && Math.abs(q.y - body.y) < 2);
+    const sp = map.springs?.find((q) => (q.w ? Math.abs(q.x - body.x) <= q.w / 2 && body.y >= q.y - 2 && body.y <= q.y + (q.sag ?? 0) + 2 : Math.abs(q.x - body.x) <= SPRING_REACH && Math.abs(q.y - body.y) < 2));
     if (sp) {
       body.vy = -Math.sqrt(2 * GRAVITY * sp.up);
       body.onGround = false;
       body.surface = null;
       body.y -= 1;
       sp.firedAt = map.clock ?? 0;
+      sp.firedX = body.x;
       return;
     }
   }
