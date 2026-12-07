@@ -673,6 +673,8 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     if (u.kind === 'steam') continue;
     // (and the Crystal Cave's warm draught its own glitter: render/crystalcave/)
     if (u.kind === 'draught') continue;
+    // (and Serpent Springs' leaky valve its own steam: render/serpentsprings/)
+    if (u.kind === 'boiler') continue;
     if (u.kind === 'whirl') drawWhirl(ctx, u, cam, time);
     else updraft(ctx, u, cam, time);
   }

@@ -177,7 +177,7 @@ export const SPOTS = {
   // (the Tea Terraces' iced pond, from its east bank: fishing in iced tea)
   // (Off the east ice cube afloat on the iced pond, casting into the open water; the sign stands on the bank.)
   tea: [{ x: 1420, y: 1994, face: 1, bx: 1500, by: 2012, sign: { x: 1580, y: 2000 }, tier: 3, pool: { fish_koi: 3, fish_char: 3, fish_eel: 2, fish_loach: 4, fish_carp: 4 } }],
-  springs: [{ x: 432, y: 900, face: 1, bx: 530, by: 913, tier: 3, pool: { fish_hotfish: 6, fish_char: 2, fish_koi: 1.5, fish_eel: 1.5, fish_dragonkoi: 0.3, fish_onsengoby: 4, fish_snapper: 2.5, fish_embereel: 1.5, fish_jadeserpent: 0.1 } }],
+  springs: [{ x: 1468, y: 2040, face: 1, bx: 1548, by: 2060, sign: { x: 1366, y: 2040 }, tier: 3, pool: { fish_hotfish: 6, fish_char: 2, fish_koi: 1.5, fish_eel: 1.5, fish_dragonkoi: 0.3, fish_onsengoby: 4, fish_snapper: 2.5, fish_embereel: 1.5, fish_jadeserpent: 0.1 } }],
   // Tier 4: ice fishing on the frozen lake, the cloud sea off the Sky Garden's cloud dock, and the
   // star pool at Starfall.
   peak: [{ x: 1480, y: 1136, face: 1, bx: 1556, by: 1136, ice: true, tier: 4, pool: { fish_icefish: 6, fish_auroratrout: 4, fish_trout: 1, fish_seraph: 0.4, fish_smelt: 5, fish_glacierpike: 1.5, fish_cod: 3, fish_aurorajelly: 1.2 } }],
