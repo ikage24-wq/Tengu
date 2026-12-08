@@ -814,7 +814,7 @@ export const SIDE_SCENES = {
   ],
   praline_sieve_done: [
     { together: [{ walk: 'player', to: 790, speed: 90 }, { face: 'praline', to: 'player' }] },
-    { who: 'praline', text: "Mist Veils! Light as a sigh. Stretch, stretch, and... the finest sieve in the world!", mood: 'happy' },
+    { who: 'praline', text: "Tiny Towels! Soft as a sigh. Stretch, stretch, and... the finest sieve in the world!", mood: 'happy' },
     { together: [{ fx: 'clouds', at: 'praline', n: 12 }, { emote: 'praline', kind: 'heart', dur: 1.4 }] },
     { who: 'praline', text: "Course three: cream so soft it's basically a rumour. The menu's done, chef. Now comes the frightening part.", mood: 'surprised' },
   ],

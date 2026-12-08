@@ -213,7 +213,7 @@ test('what the game needs here survived the remake', () => {
   assert.ok(M.spirit && M.lamps.length >= 6);
   // the zones by height: the pools at the bottom, the bath floors, the Grand Bath, the snowmelt top
   assert.deepEqual((M.zones ?? []).map((z) => z.name), ['Hot Spring Pools', 'Bath Floors', 'The Grand Bath', 'Snowmelt Top']);
-  // the Lamias nap, their home the Grand Bath; the capybaras play
+  // the Lamias nap, their home the Grand Bath; the Bath Hamsters play
   assert.ok(M.habitats.lamia.naps && M.habitats.shade.play);
   const home = M.habitats.lamia.home;
   assert.ok(home.y === L.ROOF.y && home.x > L.ROOF.b0 && home.x < L.ROOF.b1, "the Lamias' home is the Grand Bath");
@@ -234,10 +234,12 @@ test('the spawn rule puts every monster on a floor, about three to a screen, Lam
   for (const k of ['lamia', 'shade']) assert.ok(mobs.some((s) => s.mob === k), `no ${k}`);
   // in the yard, on every bath floor, on the roof, up the cliff and on the snowy top
   assert.ok(mobs.some((s) => s.y === L.GY), 'monsters in the yard');
-  for (const d of L.DECKS) assert.ok(mobs.some((s) => s.mob === 'lamia' && s.y === d.y), `no Lamia on the ${d.room} floor`);
+  // (any rank of the clan: the Staff, a Trainee, the Sauna Lamia, the Manager)
+  const LAMIAS = ['lamia', 'lamiatrainee', 'saunalamia', 'lamiamanager'];
+  for (const d of L.DECKS) assert.ok(mobs.some((s) => LAMIAS.includes(s.mob) && s.y === d.y), `no Lamia on the ${d.room} floor`);
   assert.ok(mobs.some((s) => s.y === L.ROOF.y && s.x >= L.ROOF.x0 && s.x <= L.ROOF.x1), 'monsters in the Grand Bath');
   assert.ok(mobs.some((s) => s.y === L.TOPL.y), 'monsters on the snowy top');
-  assert.ok(mobs.filter((s) => s.y === L.TOPL.y).every((s) => s.mob === 'shade'), 'only the capybaras up in the snow');
+  assert.ok(mobs.filter((s) => s.y === L.TOPL.y).every((s) => s.mob === 'shade'), 'only the Bath Hamsters up in the snow');
   // none in the steam lift's way (its foot and the balcony it lands on), none at the rose arch, none in the pool
   const D = L.LIFT;
   for (const s of mobs) {

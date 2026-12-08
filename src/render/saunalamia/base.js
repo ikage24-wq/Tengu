@@ -1,43 +1,7 @@
-// The Steam Capybara's rig (2026-11-26, the Wraith remade as a new creature; the id stays `shade`): a copy of
-// the Geode Bear's copy of the creature base's rig (render/geodebear/rig.js, by way of the Pangolin
-// Sentry's, Humphrey's and Tuskar's copies of the blank bases' rig), kept here so none of those is
-// touched; nothing that moves is changed. The notes it carries follow.
-// The Geode Bear's rig (2026-11-26, the Crystal Cave's Crystal Golem remade as a new creature; the id stays
-// `rockgolem`): a copy of the Pangolin Sentry's copy of the creature base's rig (render/pangolin/rig.js,
-// itself by way of Humphrey's and Tuskar's copies of the blank bases' rig), kept here so none of those
-// is touched; nothing that moves is changed. The notes it carries follow.
-// The Pangolin Sentry's rig (2026-11-26, the Twilight Ruins' Dullahan remade as a new creature; the id stays
-// `boneknight`): a copy of Humphrey the Basset Butler's copy of Tuskar's copy of the blank bases' rig
-// (render/pumpkinbutler/rig.js), kept here so none of those is touched. What this copy adds: `opts.joints`
-// (extra named points) and `opts.softParts` (extra bones with no picture of their own, each swinging on
-// the engine's soft-layer springs, rig.js), as the kid copies have them. The notes it carries follow.
-// Humphrey the Basset Butler (the Pumpkin Butler remade, 2026-11-26): his rig is a copy of Tuskar's hooked copy of the blank bases' rig
-// (render/tuskar/rig.js), kept here so neither the bases nor Tuskar's copy is touched; nothing that moves
-// is changed. The hooks and the bases' notes follow.
-// Tuskar's rig (2026-11-26, the Boar Den boss remade as the woolly mammoth calf): a copy of the blank
-// bases' rig (render/mobs/blankrigs.js), kept here so the bases themselves stay clean (the player:
-// "never edit the bases just copy the base and edit that"). Unchanged in everything that moves (its
-// skeleton, gait, sway, moves and springs; its walk reports its gait, a.gait, for the walk-pace
-// check). What this copy adds: any of the human-style kinds (his own `mammoth` build, body.js), and a
-// live dress, `opts`:
-//   opts.id        its own name (its pictures' keys)
-//   opts.skin      its skin tones { lt, base, sh, deep, ink, out, guides }
-//   opts.under / opts.over  { part: (ctx, a, mode, S, D) } drawn live just under / over a part of
-//                  the base's (torso, chest, armF, handFskin, legF, footFskin, legN, footNskin,
-//                  torsoSkin, neckSkin, head, armN, handN, handNskin, tail ...), in both passes
-//                  (mode 'line': its outline, 'fill': itself), so only its outer edge is outlined;
-//                  D the kit: D.frame(ctx, a, bone) enters a bone's frame (its pivot joint at 0, 0,
-//                  game px), D.loc(joint, bone) a joint in it, D.H, D.SC, D.K, D.J
-//   opts.noMoves   the base's own attack moves left out (its fight is drawn by its own pose)
-//   opts.hide      names of the base's own parts left undrawn (its own pieces draw them)
-//   opts.liveHead  the mannequin's head left undrawn (its own head drawn over 'head')
-//   opts.pose      (m, a, out, c) its own idle act and moves, over the base's channels
-//   opts.fx / opts.under2  (ctx, m, a, S, matOf, D) extras over everything / under everything
-//
-//   dressRig(kind, opts) -> { rig, still, stride, speed, w, h, H, D }
-//
-// The blank rigs' own notes follow.
-// (base) The blank bases, rigged and game-ready (2026-11-22, the player: "rig them to perfection", then
+// Sauna Lamia's base: a copy of the serpent base (render/mobs/blankrigs.js), made 2026-12-08 by tools/studio/new-monster.mjs.
+// Only this copy is worked on (its colours, face, dress hooks, palette options, moves): the base itself is never
+// edited, so the bases stay clean for future monsters (the player's rule). The base's own notes follow.
+// The blank bases, rigged and game-ready (2026-11-22, the player: "rig them to perfection", then
 // "heavily animate all of them to be game ready so they can be easily used ... attacks for common
 // weapons, common attacks and punches and other martial arts, guns etc"): each blank base
 // (blankbase.js, blankbases.js) as a live rig on the kid rig (kidrig.js), at its true size, with the
@@ -78,13 +42,16 @@ import { kidKit, SOFT, hold, D2R } from '../mobs/kidrig.js';
 import { CX, G, mapShape } from '../mobs/kidbase.js';
 import { blit, sprite } from '../pixel.js';
 import { blankBase, blankSkinSpec } from '../mobs/blankbase.js';
-import { blankBody, BODIES, skinSpec } from './body.js';
-import { makeSkin } from './skin.js';
+import { blankBody, BODIES, skinSpec } from '../mobs/blankbases.js';
+import { makeSkin } from '../mobs/blankskin.js';
 import { blankGait } from '../mobs/blankgait.js';
 import { weaponOf, weaponSprite, inSprite } from '../mobs/blankprops.js';
-import { MOVES, HOLDS, POOLS, LEGLESS, poseAt, lengthOf, inWindow, since } from '../mobs/blankmoves.js';
+import { MOVES as BASE_MOVES, HOLDS, POOLS, LEGLESS, poseAt, lengthOf, inWindow, since } from '../mobs/blankmoves.js';
+// (the base's moves, and hers on top: saunaRig adds them)
+const MOVES = { ...BASE_MOVES };
 import { legDefs, legPhase, stepAt, lowAngle, sinks, placeLeg } from '../mobs/blankquad.js';
 
+export const BLANK_KINDS = ['kid', 'maiden', 'queen', 'grownup', 'creature', 'player', 'brute', 'spirit', 'serpent', 'winged', 'centaur', 'deertaur'];
 
 // A base drawn standing (arms hanging), fitted into the kid box (160 x 150, feet on G) at `1 / f` of
 // its size; the kit draws it back at `f`, so it keeps its true size, every part re-rendered, never
@@ -152,10 +119,10 @@ function fitted(kind) {
   J.ribs = m(sp.ribs);
   J.navel = m(sp.navel);
   J.stern = m(sp.stern);
-  return { groups, J, f, r: hr / f, spec, m };
+  return { groups, J, f, r: hr / f, spec };
 }
 
-const CHANNELS = ['x', 'lift', 'hop', 'drop', 'pitch', 'paw', 'tilt', 'pelvis', 'waist', 'chest', 'neckR', 'shrugN', 'shrugF', 'reachN', 'reachF', 'hwN', 'hwF', 'turnC', 'turnP', 'head', 'shF', 'elF', 'shN', 'elN', 'wa', 'fxN', 'fyN', 'fxF', 'fyF', 'toeN', 'toeF', 'wing', 'wisp', 'tailW'];
+const CHANNELS = ['x', 'lift', 'hop', 'drop', 'pitch', 'paw', 'tilt', 'pelvis', 'waist', 'chest', 'neckR', 'shrugN', 'shrugF', 'reachN', 'reachF', 'hwN', 'hwF', 'turnC', 'turnP', 'head', 'shF', 'elF', 'shN', 'elN', 'wa', 'fxN', 'fyN', 'fxF', 'fyF', 'toeN', 'toeF', 'wing', 'wisp', 'tailW', 'tailA', 'tailB', 'tailC'];
 // (Guns lie along the forearm; everything else sticks out of the fist across it.)
 const ALONG = new Set(['pistol', 'rifle']);
 const smoothstep = (u) => {
@@ -194,42 +161,15 @@ const waistRel = (S) => (S.tilt ?? 0) * 0.35 + (S.waist ?? 0) * 0.55;
 const chestRel = (S) => (S.tilt ?? 0) * 0.4 + (S.waist ?? 0) * 0.45 + (S.chest ?? 0);
 const chestAng = (S) => (S.tilt ?? 0) + (S.pelvis ?? 0) + (S.waist ?? 0) + (S.chest ?? 0);
 
-export function dressRig(kind = 'kid', opts = {}) {
+function blankRig(kind, paint = null, own = {}) {
   const B = BODIES[kind] ?? {};
-  const { groups, J, f, r: handR, spec, m: toKid0 } = fitted(kind);
-  const toKid = toKid0 ?? ((p) => p);
-  if (opts.joints) Object.assign(J, opts.joints);
-  if (opts.liveHead) groups.head = [];
-  if (opts.liveWings) {
-    groups.wingF = [];
-    groups.wingN = [];
-  }
-  const K = kidKit(`tk${opts.id ?? kind}`, () => ({ groups }), J, { scale: f, flat: true });
+  // (her own fit: `own.fit(J)` may move the base's joints to suit her)
+  const FIT = fitted(kind);
+  if (own.fit) FIT.J = own.fit({ ...FIT.J });
+  const { groups, J, f, r: handR, spec } = FIT;
+  const K = kidKit(`blank${kind}`, () => ({ groups }), J, { scale: f, flat: true });
   const { rel, SC } = K;
-  const skin = makeSkin({ J, SC, C: opts.skin ?? BLANK_COLORS, spec });
-  // (the dress's kit: each bone's pivot joint, a bone's frame, a joint in it)
-  const PIV = { torso: 'hip', waistB: 'navel', chest: 'ribs', claF: 'stern', claN: 'stern', neckB: 'stern', head: 'neck', wingF: 'wingF', wingN: 'wingN', armFu: 'shF', armFf: 'elF', handF: 'wrF', armNu: 'shN', armNf: 'elN', handN: 'wrN', thighF: 'hipF', shinF: 'kneeF', footF: 'ankF', thighN: 'hipN', shinN: 'kneeN', footN: 'ankN' };
-  const D = {
-    K, J, SC, skin, PIV,
-    // (a point in the base's own units, in a bone's frame, game px)
-    base: (bone, p) => {
-      const k = toKid(p);
-      return [(k[0] - J[PIV[bone]][0]) * SC, (k[1] - J[PIV[bone]][1]) * SC];
-    },
-    loc: (j, bone) => [(J[j][0] - J[PIV[bone]][0]) * SC, (J[j][1] - J[PIV[bone]][1]) * SC],
-    frame: (ctx, a, bone) => ctx.transform(...a.blMat(bone)),
-    at: (a, bone, p) => {
-      const M = a.blMat(bone);
-      return [M[0] * p[0] + M[2] * p[1] + M[4], M[1] * p[0] + M[3] * p[1] + M[5]];
-    },
-  };
-  // (her pieces round the base's own parts, live, in both passes)
-  // (a hidden part stays as a joint for the dress to follow, drawn by nothing)
-  const dressParts = (list) => list.map((p) => ((opts.hide ?? []).includes(p.name) ? { ...p, s: null, paint: undefined } : p)).flatMap((p) => [
-    ...(opts.under?.[p.name] ? [live(`${p.name}<`, (ctx, a, mode, S) => opts.under[p.name](ctx, a, mode, S, D))] : []),
-    p,
-    ...(opts.over?.[p.name] ? [live(`${p.name}>`, (ctx, a, mode, S) => opts.over[p.name](ctx, a, mode, S, D))] : []),
-  ]);
+  const skin = makeSkin({ J, SC, C: BLANK_COLORS, spec });
   const legs = B.legs !== false;
   const spirit = B.lower === 'ghost';
   const serpent = B.lower === 'serpent';
@@ -245,7 +185,7 @@ export function dressRig(kind = 'kid', opts = {}) {
   const QL = horse ? legDefs(horse, (v) => v * SC) : null;
   const hLF = QL ? QL.foreN.lens.reduce((x, y) => x + y, 0) : 0;
   const stride = (horse ? hLF : leg) * 1.15;
-  const key = `tk${opts.id ?? kind}`;
+  const key = `bl${kind}`;
   const walkSpeed = stride * 1.4;
   const WK = blankGait(K, { stride, kick: leg * 0.24, key, walkSpeed, lean: rootAng });
   const tail = Boolean(groups.tail);
@@ -269,14 +209,17 @@ export function dressRig(kind = 'kid', opts = {}) {
     if (c?.S === S) return c.v;
     const w = a.walkW ?? 0;
     const ph = a.blSl ?? 0;
-    const amp = (0.25 + 1.1 * w) * sz;
+    // (her own copy: no humps running down the tail as she goes, a snake's body stays on the floor; her bends are
+    // sideways, along the floor, painted in index.js with the clan's glide)
+    const amp = 0.25 * sz;
     const h = [0, 1, 2, 3].map((j) => (j ? amp * (0.5 + 0.5 * Math.sin(ph - j * 1.7)) : 0));
     const ang = (d, L) => Math.asin(clamp(d / L, -0.7, 0.7));
     const tw = S.tailW ?? 0;
     const A = ang(h[1] - h[0], LA) + tw * 0.62;
     const Bt = ang(h[2] - h[1], LB) + tw * 1.45;
     const C = ang(h[3] - h[2], LC) + Math.sin(ph - 5.6) * (0.06 + 0.1 * w) + tw * 2.4;
-    const v = [A, Bt - A, C - Bt];
+    // (her own bends on top, each at its joint: tailA at the hips, tailB and tailC down the tail; saunalamia/moves.js)
+    const v = [A + (S.tailA ?? 0), Bt - A + (S.tailB ?? 0), C - Bt + (S.tailC ?? 0)];
     a.blSegs = { S, v };
     return v;
   };
@@ -452,12 +395,36 @@ export function dressRig(kind = 'kid', opts = {}) {
         return [mv, -(1 - a.ph.antic) * mv.anticT, a.ph.antic];
       }
     } else st.blAtk = false;
+    // (her own hurt, gloat and fall are her acts' (own.solo): the base's shared ones never play)
+    if (own.solo) return [null, 0, 0];
     if (m.hp > 0 && (a.hurtAgo ?? 9) < lengthOf(MOVES.hurt)) return [MOVES.hurt, a.hurtAgo, 1];
     const gl = a.now - (m.gloatAt ?? -9);
     if (m.hp > 0 && gl >= 0 && gl < lengthOf(MOVES.cheer)) return [MOVES.cheer, gl, 1];
     return [null, 0, 0];
   }
 
+  // Her bones only, as joints (her painter, saunalamia/index.js, draws every part of her on them), then
+  // the painter itself, drawn in the rig's own space.
+  const paintedParts = () => [
+    K.layer('torso', { joint: true, pivot: 'hip', at: (S) => [rel('hip')[0] + S.x, rel('hip')[1] - S.lift - (S.hop ?? 0)], rot: (S) => rootAng(S) * D2R }),
+    K.layer('waistB', { joint: true, parent: 'torso', pivot: 'navel', from: 'hip', rot: (S) => waistRel(S) * D2R }),
+    K.layer('chest', { joint: true, parent: 'waistB', pivot: 'ribs', rot: (S) => chestRel(S) * D2R }),
+    K.layer('claF', { joint: true, parent: 'chest', pivot: 'stern', from: 'ribs', at: (S) => [rel('stern', 'ribs')[0] + (S.reachF ?? 0), rel('stern', 'ribs')[1]], rot: (S) => (S.shrugF ?? 0) * D2R }),
+    K.layer('claN', { joint: true, parent: 'chest', pivot: 'stern', from: 'ribs', at: (S) => [rel('stern', 'ribs')[0] + (S.reachN ?? 0), rel('stern', 'ribs')[1]], rot: (S) => -(S.shrugN ?? 0) * D2R }),
+    K.layer('neckB', { joint: true, parent: 'chest', pivot: 'stern', from: 'ribs', rot: (S) => (S.neckR ?? 0) * D2R }),
+    K.layer('armFu', { joint: true, parent: 'claF', pivot: 'shF', from: 'stern', rot: (S) => (S.shF - (S.shrugF ?? 0)) * D2R }),
+    K.layer('armFf', { joint: true, parent: 'armFu', pivot: 'elF', rot: (S) => S.elF * D2R }),
+    K.layer('handF', { joint: true, parent: 'armFf', pivot: 'wrF', rot: (S) => (S.hwF ?? 0) * D2R }),
+    K.layer('tailC', { joint: true, parent: 'tailB', pivot: 'serp2', from: 'serp1', rot: (S, a) => segs(S, a)[2] }),
+    K.layer('tailB', { joint: true, parent: 'tailA', pivot: 'serp1', from: 'serp0', rot: (S, a) => segs(S, a)[1] }),
+    K.layer('tailA', { joint: true, pivot: 'serp0', rot: (S, a) => segs(S, a)[0] }),
+    K.layer('lower', { joint: true, pivot: 'serp0', rot: (S) => Math.asin(clamp(S.x / hgt, -0.4, 0.4)) }),
+    K.layer('head', { joint: true, parent: 'neckB', pivot: 'neck', from: 'stern', rot: (S) => S.head * D2R }),
+    K.layer('armNu', { joint: true, parent: 'claN', pivot: 'shN', from: 'stern', rot: (S) => (S.shN + (S.shrugN ?? 0)) * D2R }),
+    K.layer('armNf', { joint: true, parent: 'armNu', pivot: 'elN', rot: (S) => S.elN * D2R }),
+    K.layer('handN', { joint: true, parent: 'armNf', pivot: 'wrN', rot: (S) => (S.hwN ?? 0) * D2R }),
+    { name: 'lamia', parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a, S) => paint(ctx, a, S) },
+  ];
   const rig = makeRig({
     w: K.BW,
     h: K.BH,
@@ -469,11 +436,11 @@ export function dressRig(kind = 'kid', opts = {}) {
       shrugN: [170, 14], shrugF: [170, 14], reachN: [170, 14], reachF: [170, 14], hwN: [220, 17], hwF: [220, 17], turnC: [140, 12], turnP: [140, 12],
       shF: [150, 12], elF: [160, 12], shN: [150, 12], elN: [160, 12], wa: [170, 14],
       fxN: [260, 22], fyN: [260, 22], fxF: [260, 22], fyF: [260, 22], toeN: [400, 30], toeF: [400, 30],
-      wing: [260, 16], wisp: [90, 8], tailW: [140, 12],
+      wing: [260, 16], wisp: [90, 8], tailW: [140, 12], tailA: [120, 11], tailB: [95, 8.5], tailC: [80, 7],
     },
     walkStiff: { x: [500, 44], lift: [1400, 75], tilt: [400, 38], pelvis: [380, 34], waist: [380, 34], chest: [380, 34], head: [260, 28], neckR: [260, 28], shrugN: [300, 30], shrugF: [300, 30], reachN: [300, 30], reachF: [300, 30], turnC: [320, 32], turnP: [320, 32], shN: [320, 32], shF: [320, 32], elN: [200, 22], elF: [200, 22], wa: [320, 32] },
     fast: CHANNELS,
-    fastNow: (m, a) => Boolean(a.mo.rig?.blActive),
+    fastNow: (m, a) => Boolean(a.mo.rig?.blActive || a.mo.rig?.lamSnap),
     kick: { tilt: -40, head: 60 },
     turnKick: { tilt: 24, head: -30 },
     pose(m, a) {
@@ -488,7 +455,7 @@ export function dressRig(kind = 'kid', opts = {}) {
       st.blSl = ((st.blSl ?? 0) + (((U - U0 + 1) % 1) * TAU) + Math.max(0, a.dt) * 1.2 * (1 - (a.walkW ?? 0))) % (TAU * 64);
       a.blSl = st.blSl;
       const held = m.weapon ?? m.def.weapon ?? null;
-      const [mv0, mt, anticW] = opts.noMoves ? [null, 0, 0] : moveNow(m, a, st, held);
+      const [mv0, mt, anticW] = moveNow(m, a, st, held);
       // (A body without legs fights with its tail or wisp instead of a kick.)
       const mv = mv0?.legs && !legs ? MOVES[LEGLESS[B.lower]] : mv0;
       const weaponNow = held ?? mv?.weapon ?? null;
@@ -538,9 +505,11 @@ export function dressRig(kind = 'kid', opts = {}) {
         const sw = Math.sin(t * 2.1);
         Object.assign(walk, { x: 0.6 * sz, lift: hover + 0.6 * sz, tilt: 8 + sw * 0.8 + run * 6, pelvis: -4 + sw, waist: 4 - sw, chest: 2 + sw, shrugN: 6, shrugF: 6, reachN: H * 0.02, reachF: H * 0.01, head: -5 + sw, shF: -58 + sw * 3, elF: 38, shN: -68 + sw * 3, elN: 42, wisp: 14 + run * 10 + Math.sin(t * 4) * 5 });
       } else if (serpent) {
-        // The slither: the upper body swaying forward and back with the waves, a dancer's arms.
+        // Her glide (her own copy, 2026-12-08, the player: "a realistic snake walk without her upper body moving a
+        // lot"): the tail does the work, sliding through bends that stay put on the floor (index.js); her upper body
+        // rides on it, no step swings; her own flow and weight are in moves.js.
         const ph = a.blSl;
-        Object.assign(walk, { x: Math.sin(ph) * 0.9 * sz, lift: Math.cos(ph * 2) * 0.3 * sz, tilt: 3 + run * 5 + Math.sin(ph) * 2.4, pelvis: Math.sin(ph) * 2.4, waist: -Math.sin(ph - 0.6) * 4, chest: -Math.sin(ph - 1.2) * 2, turnC: Math.sin(ph - 0.8) * 0.3, turnP: -Math.sin(ph) * 0.2, shrugN: 2 + Math.sin(ph) * 2, shrugF: 2 - Math.sin(ph) * 2, head: -Math.sin(ph) * 2.4, shF: 10 + Math.sin(ph) * 8, elF: 16 - Math.sin(ph) * 6, shN: -12 + Math.sin(ph) * 8, elN: -18 + Math.sin(ph) * 6 });
+        Object.assign(walk, { x: 0, lift: 0, tilt: 2 + run * 4, pelvis: 0, waist: 0, chest: 0, turnC: 0, turnP: 0, shrugN: 1, shrugF: 1, reachN: 0, reachF: 0, neckR: 0, hwN: 6, hwF: -6, head: -1 - run * 2, shF: 10, elF: 16, shN: -12, elN: -18 });
         Object.assign(idle, { x: Math.sin(ph) * 0.3 * sz, tilt: Math.sin(ph) * 1, pelvis: Math.sin(ph) * 1.6, waist: -Math.sin(ph - 0.6) * 2.6, chest: -Math.sin(ph - 1.2) * 1.2, turnC: Math.sin(ph - 0.8) * 0.18, turnP: -Math.sin(ph) * 0.12 });
       }
       if (horse) {
@@ -565,6 +534,8 @@ export function dressRig(kind = 'kid', opts = {}) {
       for (const k2 of ['x', 'lift', 'hop']) base[k2] /= H;
       for (const k2 of ['drop', 'fxN', 'fyN', 'fxF', 'fyF']) base[k2] /= leg;
       const out = mv ? poseAt(mv, mt, anticW, base) : { ...base };
+      // (her own acts and faces on top: saunalamia/index.js)
+      if (own.act) own.act({ out, m, a, st, t, mv, mt, anticW, H });
       // A block held (m.guard), eased in and out.
       st.blGuard = (st.blGuard ?? 0) + ((m.guard && !mv ? 1 : 0) - (st.blGuard ?? 0)) * Math.min(1, a.dt * 12);
       if (st.blGuard > 0.001) {
@@ -572,7 +543,7 @@ export function dressRig(kind = 'kid', opts = {}) {
         for (const k2 of CHANNELS) out[k2] += (g[k2] - out[k2]) * st.blGuard;
       }
       // Beaten: it slumps as it falls.
-      if (m.hp <= 0) {
+      if (m.hp <= 0 && !own.solo) {
         st.blDeadAt ??= a.now;
         const w = Math.min(1, (a.now - st.blDeadAt) / 0.3);
         for (const [k2, v] of Object.entries(DEAD)) out[k2] += (v - out[k2]) * w;
@@ -592,8 +563,6 @@ export function dressRig(kind = 'kid', opts = {}) {
         const fl = Math.sin(t * 7);
         lay({ x: 0, lift: 0, hop: ((5 + Math.sin(t * 7 - 1.2) * 0.8) * sz) / H, tilt: 4, pelvis: -4, waist: Math.sin(t * 7 - 0.6) * 3, head: -3, shF: 22, elF: 20, shN: -22, elN: -20, fxN: (0.6 * sz) / leg, fxF: (-0.3 * sz) / leg, fyN: (0.8 * sz) / leg, toeN: 26, toeF: 22, wing: 4 + fl * 28 });
       }
-      // (her own idle act, flying and moves)
-      opts.pose?.(m, a, out, { t, H, leg, sz, mv, mt, breath, st });
       // Back to game pixels. (A serpent can't leave the ground: a jump rears it up instead; a fall coils
       // it lower. A spirit sinks only so far.)
       const res = {};
@@ -669,11 +638,10 @@ export function dressRig(kind = 'kid', opts = {}) {
     // (Each frame the bones are placed first, so the skin can follow them.)
     under: (ctx, m, a, S, matOf) => {
       a.blMat = matOf;
-      D.H = H;
-      opts.under2?.(ctx, m, a, S, matOf, D);
+      if (serpent) a.blSegsNow = segs(S, a);
       if (horse) horseUnder(S, a, matOf);
     },
-    parts: skinPasses(dressParts([
+    parts: paint ? paintedParts() : skinPasses([
       // The spine: the hips at the root (the legs hang from their sockets), the waist bending from
       // them at the navel, the chest from the waist at the ribs.
       K.layer('torso', { joint: true, pivot: 'hip', at: (S) => [rel('hip')[0] + S.x, rel('hip')[1] - S.lift - (S.hop ?? 0)], rot: (S) => rootAng(S) * D2R }),
@@ -743,7 +711,7 @@ export function dressRig(kind = 'kid', opts = {}) {
           ]
         : []),
       live('neckSkin', (ctx, a, mode, S) => skin.neck(ctx, a, mode, S)),
-      K.layer('head', { joint: Boolean(opts.liveHead), parent: 'neckB', pivot: 'neck', from: 'stern', rot: (S) => S.head * D2R }),
+      K.layer('head', { parent: 'neckB', pivot: 'neck', from: 'stern', rot: (S) => S.head * D2R }),
       // The near arm (in front) on its collarbone, the weapon in its hand under the fingers.
       K.layer('armNu', { joint: true, parent: 'claN', pivot: 'shN', from: 'stern', rot: (S) => (S.shN + (S.shrugN ?? 0)) * D2R }),
       K.layer('armNf', { joint: true, parent: 'armNu', pivot: 'elN', rot: (S) => S.elN * D2R }),
@@ -759,12 +727,8 @@ export function dressRig(kind = 'kid', opts = {}) {
       },
       K.layer('handN', { joint: true, parent: 'armNf', pivot: 'wrN', rot: (S) => (S.hwN ?? 0) * D2R }),
       live('handNskin', (ctx, a, mode, S) => skin.hand(ctx, a, mode, S, 'N')),
-    ]).concat((opts.softParts ?? []).map((p) => K.layer(p.name, { joint: true, ...p })))),
-    fx: (ctx, m, a, S, matOf) => {
-      drawFx(ctx, m, a, S, matOf);
-      D.H = H;
-      opts.fx?.(ctx, m, a, S, matOf, D);
-    },
+    ]),
+    fx: (ctx, m, a, S, matOf) => drawFx(ctx, m, a, S, matOf),
   });
 
   // ---------- Effects ----------
@@ -1097,5 +1061,12 @@ export function dressRig(kind = 'kid', opts = {}) {
     }
     ctx.restore();
   }
-  return { rig, still: K.still, stride, speed: walkSpeed, h: Math.round(K.BH * 0.86), w: Math.round(K.BW * 0.5), H, D };
+  return { rig, still: K.still, stride, speed: walkSpeed, h: Math.round(K.BH * 0.86), w: Math.round(K.BW * 0.5), H };
+}
+
+// Her rig: the serpent base's, painted by `paint` (ctx, a, S) on its bones, with her own moves on top of
+// the base's and her own acts (own.act, each frame after the pose).
+export function saunaRig(paint, own = {}) {
+  Object.assign(MOVES, own.moves ?? {});
+  return blankRig('serpent', paint, own);
 }

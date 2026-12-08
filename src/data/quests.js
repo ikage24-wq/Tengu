@@ -560,8 +560,8 @@ export const QUESTS = {
   },
 
   // Chef Praline's story (Sugar Trail): a new tasting menu for the island now the volcano's calm.
-  // Hot-spring eggs from Serpent Springs, snow syrup from Frozen Peak, a mist-fine sieve from a
-  // Mist Veil, and a tasting round for the people who helped.
+  // Hot-spring eggs from Serpent Springs, snow syrup from Frozen Peak, a silk-fine sieve from a
+  // Bath Hamster's Tiny Towel, and a tasting round for the people who helped.
   praline_eggs: {
     id: 'praline_eggs', name: 'Onsen Eggs', giver: 'praline', minLevel: 36, prereq: 'story_dessert',
     text: "New menu, chef! Course one: eggs poached in the hot springs, wobbly as a jelly. The Lamias at Serpent Springs guard the hot pools and hiss at my egg basket. Calm 15 of them so I can get in. They're grumpy without their bath. I'm grumpy without my eggs. We understand each other.",
@@ -576,8 +576,8 @@ export const QUESTS = {
   },
   praline_sieve: {
     id: 'praline_sieve', name: 'Fine as Mist', giver: 'praline', minLevel: 38, prereq: 'praline_snow',
-    text: "Course three: the softest cream on the island, but it wants a sieve finer than any sieve I own. The Steam Capybaras on Serpent Springs float about on clouds of their own steam, and the clouds leave little veils of mist behind them. You see where I'm going. Bring me 8 Mist Veils. Clean ones, please. Well. As clean as anything that lives in a bath gets.",
-    objectives: [{ type: 'collect', item: 'shade_cloth', count: 8 }],
+    text: "Course three: the softest cream on the island, but it wants a sieve finer than any sieve I own. The Bath Hamsters on Serpent Springs pinch Grandma's towels and wear them on their heads, and a towel that tiny is woven finer than silk. You see where I'm going. Bring me 8 Tiny Towels. Clean ones, please. Well. As clean as anything that lives in a bath gets.",
+    objectives: [{ type: 'collect', item: 'tiny_towel', count: 8 }],
     rewards: { exp: 320000, gold: 7200, items: [{ id: 'elixir', qty: 3 }] },
   },
   praline_menu: {

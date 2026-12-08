@@ -227,6 +227,28 @@ function hearPaws(world, m) {
   }
 }
 
+// The Lamia clan gliding (2026-12-08, the player asked for "a sliding hiss"): a soft slide for each half-bend of her tail
+// as one near you goes, by the ground she covers (so a slow one slides slowly and a stopped one is quiet), each rank at
+// her own pace and pitch (data/mobs.js `slither`), softer the further off, from where she is; never once she's beaten.
+function hearSlither(world, m) {
+  const you = world.body;
+  m.slide ??= new WeakMap();
+  for (const e of world.mobs ?? []) {
+    const sl = e.def?.slither;
+    if (!sl) continue;
+    const far = Math.abs(e.x - you.x);
+    const was = m.slide.get(e);
+    m.slide.set(e, { x: e.x, run: (was?.run ?? 0) + (was ? Math.abs(e.x - was.x) : 0) });
+    if (!was || e.hp <= 0 || far > 200 || Math.abs(e.x - was.x) > 12) {
+      m.slide.get(e).run = 0;
+      continue;
+    }
+    if (m.slide.get(e).run < sl.every) continue;
+    m.slide.get(e).run = 0;
+    sfx('slither', { pan: Math.max(-0.6, Math.min(0.6, (e.x - you.x) / 220)), db: (sl.db ?? 0) - (far / 200) * 9, rate: sl.rate ?? 1 });
+  }
+}
+
 // Mochitsuki Mountain (2026-11-16): every racer's work - yours loudest, the rest softer and panned to
 // where they are from yours, those far off not at all: each strike of its temple bell (the great
 // bell, fuller the stronger it is), each blow on its boulder and the burst, its snowball crunching
@@ -538,6 +560,7 @@ export function hearWorld(world, cam) {
   hearFestival(world, m);
   hearCanyon(world, m, cam);
   hearPaws(world, m);
+  hearSlither(world, m);
   const char = world.char;
   const b = world.body;
   const pan = (x) => Math.max(-0.7, Math.min(0.7, (x - (cam?.x ?? b.x - 320) - 320) / 400));

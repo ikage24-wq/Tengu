@@ -588,6 +588,22 @@ export function tickStandIn(m, dt, now) {
   }
 }
 
+// A manager's rally (def.rally, 2026-12-08, the Lamia Manager): her contact attacks go round her own moves in turn
+// (m.move, which her painter plays), and on her rally move ("Back to work!") the staff it names near her, on her floor,
+// hurry for a while: a brisker pace and hardly a moment standing about.
+export const HURRY = { pace: 1.4, rest: 0.35, secs: 8, near: 170, floor: 40 };
+export function rallyStaff(m, mobs, now) {
+  const R = m.def.rally;
+  if (!R || !m.def.moves?.length) return;
+  m.atkN = (m.atkN ?? m.uid ?? 0) + 1;
+  m.move = m.def.moves[m.atkN % m.def.moves.length];
+  if (m.move !== R.move) return;
+  for (const o of mobs) {
+    if (o === m || o.hp <= 0 || !R.who.includes(o.def.id)) continue;
+    if (Math.abs(o.x - m.x) < HURRY.near && Math.abs(o.y - m.y) < HURRY.floor) o.hurryUntil = now + HURRY.secs;
+  }
+}
+
 export function updateMob(m, player, dt, now) {
   if (m.hp <= 0) {
     m.dying += dt;
@@ -600,6 +616,8 @@ export function updateMob(m, player, dt, now) {
   // (Tied with the Silkweaver's threads it goes slower, a fifth for each; chilled by the Mage's
   // Blizzard, at half its pace for a moment, world/blizzard.js. The slower of the two.)
   m.slowK = Math.min(m.threadUntil > now ? m.threadSlow ?? 1 : 1, m.chillUntil > now ? m.chillSlow ?? 1 : 1);
+  // (Hurried along by their manager's "Back to work!", rallyStaff below: a brisker pace for a while.)
+  if (m.hurryUntil > now) m.slowK *= HURRY.pace;
   if (tickYank(m, dt) || tickAir(m, dt)) {
     unburyFlyer(m);
     return null;
@@ -700,6 +718,8 @@ export function updateMob(m, player, dt, now) {
       // it is told when it moves on, `m.restUntil`, so it only starts a piece it can finish)
       const rest = m.state === 'idle' && m.def.rest;
       m.timer = rest ? rest[0] + Math.random() * (rest[1] - rest[0]) : (m.state === 'walk' ? 1.5 + Math.random() * 2.5 : 0.8 + Math.random() * 1.5) * quick;
+      // (hurried: no standing about)
+      if (m.hurryUntil > now && m.state === 'idle') m.timer *= HURRY.rest;
       m.restUntil = m.state === 'idle' ? now + m.timer : null;
       m.walked = 0;
       if (m.state === 'walk' && Math.random() < 0.5) m.dir *= -1;

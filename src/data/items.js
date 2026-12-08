@@ -480,6 +480,7 @@ const ETC = [
   ['crystal_gel', 'Mimic Gem', 15, '#9fe8ff'],
   ['rock_core', 'Geode Core', 18, '#a898c8'],
   ['shade_cloth', 'Mist Veil', 20, '#5d5285'],
+  ['tiny_towel', 'Tiny Towel', 20, '#ffc3a6'],
   ['wool', 'Cloud Mane', 22, '#ffffff'],
   ['feather', 'Albatross Feather', 24, '#9fd8ff'],
   ['stardust', 'Stardust', 28, '#ffe36b'],

@@ -602,6 +602,32 @@ function shade_cloth() {
   return out;
 }
 
+// The Bath Hamster's drop (2026-12-08): a tiny peach bath towel, rolled up spa style, its rolled end showing the
+// swirl, a pale woven band near the far end, a puff of steam off it.
+function tiny_towel() {
+  const c = '#ffc3a6';
+  const body = [[4.2, 4.6], [12.6, 3.8], ...bez([13.9, 4.2], [15.2, 7.8], [13.8, 11.6], 6), [5, 12.6]];
+  const out = [S(body, c)];
+  out.push(S(clip(body, [[4, 3], [16, 3], [16, 6.2], [4, 7]]), lt(c)));
+  out.push(S(clip(body, [[4, 10.4], [16, 9.6], [16, 14], [4, 14]]), sh(c)));
+  // the pale woven band, and two soft folds running along the roll
+  out.push(S(clip(body, [[10.2, 2], [11.6, 2], [12.2, 14], [10.8, 14]]), '#fff6ee'));
+  for (const y of [7.3, 9.6]) out.push(line(bez([6.6, y], [10, y - 0.5], [13.6, y - 0.4], 6), 0.35, ink(c)));
+  // the rolled end: a round face with the swirl of the roll in it
+  out.push(...ball(oval(4.6, 8.6, 2.7, 4, 0, 24), lt(c), { glow: 0.6 }));
+  const sw = [];
+  for (let i = 0; i <= 22; i++) {
+    const q = i * 0.55;
+    const r = 0.25 + i * 0.1;
+    sw.push([4.6 + Math.cos(q) * r * 0.72, 8.6 + Math.sin(q) * r]);
+  }
+  out.push(line(sw, 0.38, ink(c)));
+  // a wisp of steam
+  out.push(line(bez3([9, 2.6], [8.2, 1.6], [9.8, 1.2], [9.2, 0.2], 8), 0.55, '#ffffff'));
+  out.push(...glint(12.4, 5, 0.7), twinkle(14.4, 1.6, 0.9, '#ffe6d8'));
+  return out;
+}
+
 function wool() {
   const out = [];
   // A lock of cloud: one fluffy swirl curling round, with pastel rainbow strands running through it.
@@ -1094,7 +1120,7 @@ function mochi_clover() {
 
 const ART = {
   fluff, shell, sprout_leaf, mushcap, pebble, stinger, leaf_fragment, tusk, moss_stone, wisp_flame,
-  bat_wing, bone_shard, crystal_gel, rock_core, shade_cloth, wool, feather, stardust, king_crystal, hollow_acorn, letter, parcel, gacha_ticket, party_token,
+  bat_wing, bone_shard, crystal_gel, rock_core, shade_cloth, tiny_towel, wool, feather, stardust, king_crystal, hollow_acorn, letter, parcel, gacha_ticket, party_token,
   sylph_feather, moon_plume, lamia_scale, snow_gem, nekomata_bell, moon_fang, bramble_claw,
   red_potion, orange_potion, white_potion, blue_potion, mana_elixir, elixir, return_scroll,
   mochi_daisy, mochi_pebble, mochi_clover,

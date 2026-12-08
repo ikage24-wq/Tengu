@@ -3511,16 +3511,16 @@ Object.assign(MAPS, {
       { kind: 'trellis', x: 2310, y: 1080 },
     ],
     // Its monsters spawn by the field rule from its own floors (data/climb.js lay()): Lamias in the yard and on every
-    // bath floor, Steam Capybaras floating among them, capybaras alone up on the snowy top; none in the steam lift or
+    // bath floor, Bath Hamsters scurrying among them, hamsters alone up on the snowy top; none in the steam lift or
     // at the rose arch (`quiet`), none on Lilith's ledge.
     spawnRule: {
       monsters: 22,
       ground: 5,
       quiet: [[440, 2040, 70], [440, 760, 70], [1760, 2040, 100]],
       zones: [
-        { name: 'Hot Spring Pools', mobs: ['lamia', 'lamia', 'shade'] },
-        { name: 'Bath Floors', from: 1880, mobs: ['lamia', 'shade', 'lamia'] },
-        { name: 'The Grand Bath', from: 920, mobs: ['lamia', 'shade'] },
+        { name: 'Hot Spring Pools', mobs: ['lamiatrainee', 'lamia', 'shade'] },
+        { name: 'Bath Floors', from: 1880, mobs: ['lamia', 'shade', 'saunalamia'] },
+        { name: 'The Grand Bath', from: 920, mobs: ['lamia', 'lamiamanager', 'shade'] },
         { name: 'Snowmelt Top', from: 580, mobs: ['shade'] },
       ],
     },
@@ -3549,7 +3549,7 @@ Object.assign(MAPS, {
       { x: 680, y: 840, c: '#ffd8a0', art: 'paper' }, { x: 1010, y: 840, c: '#ffd8a0', art: 'paper' },
       { x: 322, y: 2004, c: '#ffe6b8', art: 'stone' }, { x: 2330, y: 2004, c: '#ffe6b8', art: 'stone' },
       { x: 2062, y: 1364, c: '#ffe6b8', art: 'stone' }, { x: 2180, y: 724, c: '#ffe6b8', art: 'stone' },
-      { x: 2040, y: 364, c: '#ffe6b8', art: 'stone' },
+      { x: 1968, y: 364, c: '#ffe6b8', art: 'stone' },
     ],
     spirit: { x: 1560, y: 620 },
     habitats: { lamia: { naps: true, home: { x: 950, y: 760 } }, shade: { play: true } },
@@ -3787,6 +3787,8 @@ MAPS.glade.spawns.push({ mob: 'sylvana', x: 2100, y: 920, respawn: 600 });
 MAPS.shrine.spawns.push({ mob: 'tamamo', x: 1500, y: 1160, respawn: 600 });
 // (Lilith on her own rose ledge up the cliff, off the main ways through.)
 MAPS.springs.spawns.push({ mob: 'lilith', x: 2250, y: 1080, respawn: 600 });
+// (Madame Ophidia, the Lamia clan's head, holds the Grand Bath on the roof: her staff's field boss.)
+MAPS.springs.spawns.push({ mob: 'ophidia', x: 950, y: 760, respawn: 600 });
 MAPS.starfall.spawns.push({ mob: 'selene', x: 1200, y: 1040, respawn: 600 });
 
 // (No homestones: the shortcut-home stones at the big hunting maps' far ends were removed 2026-12-02, the player:

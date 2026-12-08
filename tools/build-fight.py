@@ -58,6 +58,8 @@ S = {
     'steam': 'Justsoundeffects - Steampunk Gadgets/AIRBrst_Steam Release Short 03_JSE_SG_Mono.wav',
     'lid': 'Justsoundeffects - Water in Motion/WATRDrip_Dripping Water On Metal Pot Lid_JSE_WIM_Mono.wav',
     'wade': 'Justsoundeffects - Water in Motion/WATRMvmt_Soft Movement 01_JSE_WIM.wav',
+    # The Lamia clan's glide (2026-12-08): soft leather dragging slowly, a snake's belly scales sliding on the floor.
+    'leather': 'Systematic-Sound - Sound Themes - Modern Cloth Foley 01/SFX CLOTH Foley Jacket Leather Rough Movement Slow Rustle.wav',
     'bubbles': 'Cinematic Sound Design - Cartoon & Animation Vol 2/Cartoon Bubbles Short.wav',
     # The Tide Mage's water (2026-11-09).
     'wimpact': 'BluezoneCorp - Designed Water/Bluezone_BC0298_designed_water_impact_006.wav',
@@ -589,6 +591,9 @@ B = {
     **{f'stepSand{i + 1}': [(src, st, 0.28, 1.25, 0, 0)] for i, (src, st) in enumerate([('snowlight', 0.07), ('snowlight', 0.37), ('snowlight', 0.65), ('snowstep', 0.05)])},
     **{f'stepCloud{i + 1}': [('paws', st, 0.26, 0.85, 0, 0)] for i, st in enumerate([2.11, 3.31, 4.27, 5.81])},
     **{f'mochiStep{i + 1}': [('paws', st, 0.22, 1.3, 0, 0)] for i, st in enumerate([2.57, 6.09, 6.55, 10.65])},
+    # A lamia's glide (2026-12-08, the player asked for "a sliding hiss"): one soft slide as her body passes each bend,
+    # cut from the leather's steadiest stretches, a touch lower, swelling in (no scrape at the start).
+    **{f'slither{i + 1}': [('leather', st, 0.5, 0.88, 0, 0, 0.14)] for i, st in enumerate([3.3, 14.25, 18.2, 15.4])},
     # Menus (2026-11-16): a cartoon plop for a click, a little boing as a window pops open, a soft
     # error, a balafon's rising notes for a skill going up.
     'click': [('plop', 0.0, 0.16, 1.05, 0, 0)],

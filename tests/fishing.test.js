@@ -208,7 +208,11 @@ test('the Auction House: buy outright, bid and win or be outbid, and list your o
   assert.ok(!A.listings(world).some((l) => l.key === buy.key), 'it is gone from the market');
   // Bid on the rest until it ends: every bid ends won or outbid, and either way the gold or the
   // goods wait in the collection box.
-  for (const l of A.listings(world).slice(0, 12)) A.placeBid(world, l.key);
+  // (twelve listings that take a bid: a cheap one at its buyout price is refused, "just buy it outright")
+  for (const l of A.listings(world)) {
+    if (Object.keys(char.auction.bids ?? {}).length >= 12) break;
+    A.placeBid(world, l.key);
+  }
   const held = Object.keys(char.auction.bids).length;
   assert.ok(held >= 10);
   now += 3600000;

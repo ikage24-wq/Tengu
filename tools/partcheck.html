@@ -1,0 +1,420 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Part check</title>
+<style>html,body{margin:0;background:#2a2440;color:#fff;font:13px monospace}canvas{display:block;max-width:100vw}</style></head><body>
+<canvas id="c"></canvas><pre id="out"></pre>
+<script type="module">
+// The part check (2026-12-08, the player on the Lamia Staff: "neck above clothes, hands outlined ... make new checks
+// to catch it, staff badge covered"). Any monster painted part by part that names its parts (render/partview.js)
+// and lists its checks on its art entry (`checks: { under, oneOf, visible }`), played through a short script (calm
+// idle, a walk each way, a wind-up and blow, a hit), and at each sampled moment drawn several ways at zoom 10:
+//   under   [part, [covers]]: the part drawn and hidden; no pixel inside the covers' shape may change (a neck drawn
+//           over the collar, a tail over the skirt, a far arm over the coat)
+//   oneOf   [parts]: those parts alone, with and without their outlines; no outline may show inside their shape (a
+//           line across the wrist where the hand meets the forearm)
+//   visible [part, share, 'calm'|'all']: at least `share` of the part's own pixels must show (a name tag covered by a
+//           sleeve)
+// A boss that fights by named casts lists them too (`checks.casts: [[name, seconds], ...]`, its m.castPose names and
+// cast lengths): each is played through after the script, sampled mid-hold, late in the hold and in its follow-through
+// (Madame Ophidia's far hand hidden behind her near sleeve through whole casts, 2026-12-08: "her other hand doesnt show
+// in most cases ... make a check for it").
+// ?mob=lamia[,other] ; window.DONE true when finished, window.RESULT the findings. Run from a terminal with
+//   npx electron tools/partcheck.cjs lamia
+// The worst moment of each finding is saved to the outbox (partcheck-<mob>-<n>.png) with the bad pixels in red.
+import { MOBS } from '../src/data/mobs.js';
+import { ARTS } from '../src/render/mobs/index.js';
+import { drawMonster } from '../src/render/monsters.js';
+import { setHd, nextFrame, gfx } from '../src/render/pixel.js';
+import { PARTVIEW } from '../src/render/partview.js';
+
+const q = new URLSearchParams(location.search);
+const ids = (q.get('mob') ?? 'lamia').split(',');
+const Z = 10;
+const out = document.getElementById('out');
+const cv = document.getElementById('c');
+gfx.noBudget = true;
+const log = (s) => (out.textContent += s + '\n');
+
+// the script: [what, seconds], and which of its moments are sampled (seconds into it) with their kind
+const SCRIPT = [['idle', 4.2], ['walk', 1.6, 1], ['walk', 1.6, -1], ['idle', 0.6], ['windup', 0.6], ['blow', 1], ['hit', 0.6], ['idle', 1]];
+const SAMPLES = [[1.1, 'calm'], [2.3, 'calm'], [3.6, 'calm'], [4.6, 'walk'], [5.3, 'walk'], [6.4, 'walk'], [7.9, 'fight'], [8.3, 'fight'], [8.7, 'fight'], [9.1, 'fight'], [9.6, 'hit']];
+function stateAt(m, def, T) {
+  let at = T;
+  let i = 0;
+  while (i < SCRIPT.length - 1 && at > SCRIPT[i][1]) at -= SCRIPT[i++][1];
+  const [what, dur, dir] = SCRIPT[i];
+  m.state = what === 'walk' ? 'walk' : 'idle';
+  if (what === 'walk') {
+    m.dir = dir;
+    m.x = (dir > 0 ? -1 : 1) * def.speed * dur * 0.5 + dir * at * def.speed;
+  } else if (i === 0) m.x = 0;
+  m.windup = what === 'windup' ? Math.max(0.001, dur - at) : 0;
+  if (what === 'blow' && m.lastWhat !== 'blow') m.attackAt = T;
+  if (what === 'hit' && m.lastWhat !== 'hit') m.flash = 0.15;
+  m.flash = Math.max(0, (m.flash ?? 0) - 1 / 60);
+  m.aggroUntil = what === 'idle' && i === 0 ? 0 : T + 2;
+  m.lastWhat = what;
+  castAt(m, T);
+}
+// (the casts, one after another from CAST0, each [name, start, seconds]: held, then let go 1.6 s before the next)
+let CASTS = [];
+let CAST0 = Infinity;
+function castAt(m, T) {
+  if (T < CAST0) return;
+  m.state = 'idle';
+  m.aggroUntil = T + 2;
+  const c = [...CASTS].reverse().find((k) => T >= k[1]);
+  if (!c) return;
+  const [name, a, d] = c;
+  if (T - a < d) Object.assign(m, { cast: { name, t0: a, dur: d }, castPose: name, windup: Math.max(0, 0.5 - (d - (T - a))) });
+  else {
+    if (m.cast) m.attackAt = a + d;
+    Object.assign(m, { cast: null, castPose: null, windup: 0 });
+  }
+}
+
+async function check(id) {
+  const def = MOBS[id];
+  const art = ARTS[def?.art];
+  if (!def || !art?.checks) return [{ id, what: 'no checks listed', bad: 1 }];
+  const C = art.checks;
+  const H = Math.ceil(def.h ?? 60);
+  const crop = [-90, -H - 24, 180, H + 32];
+  const W = crop[2] * Z;
+  const Hh = crop[3] * Z;
+  cv.width = W;
+  cv.height = Hh;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  const m = { def, x: 0, y: 0, hp: def.hp, dir: 1, state: 'idle', flash: 0, stagger: 0, phase: 0, age: 9, dying: 0, uid: 0, aggroUntil: 0, attackAt: -9, gloatAt: -9, windup: 0, odo: 0, spawn: { x: 0, y: 0 } };
+  let points = {};
+  let front = {};
+  const draw = (T, view) => {
+    points = {};
+    front = {};
+    Object.assign(PARTVIEW, { only: null, hide: null, noLines: false, points, front }, view);
+    nextFrame();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, W, Hh);
+    setHd(true, Z);
+    g.translate((-crop[0] - m.x) * Z, -crop[1] * Z);
+    g.scale(Z, Z);
+    drawMonster(g, m, m.x, 0, T, T);
+    Object.assign(PARTVIEW, { only: null, hide: null, noLines: false, points: null, front: null });
+    return g.getImageData(0, 0, W, Hh).data;
+  };
+  const set = (l) => new Set(l);
+  const diff = (P, Q, i) => Math.abs(P[i * 4] - Q[i * 4]) + Math.abs(P[i * 4 + 1] - Q[i * 4 + 1]) + Math.abs(P[i * 4 + 2] - Q[i * 4 + 2]) + Math.abs(P[i * 4 + 3] - Q[i * 4 + 3]);
+  // (a part's own shape: where drawing only it differs from drawing none of the painter's parts, so the monster
+  // drawer's own extras (its shadow, a mark over its head) never count)
+  const maskOf = (P, none) => {
+    const M = new Uint8Array(W * Hh);
+    for (let i = 0; i < W * Hh; i++) if (diff(P, none, i) > 24) M[i] = 1;
+    return M;
+  };
+  // (inside a shape: this pixel and every one `r` px round it in it)
+  const inside = (M, i, r) => {
+    const x = i % W;
+    const y = (i / W) | 0;
+    if (x < r || y < r || x >= W - r || y >= Hh - r) return false;
+    for (const [dx, dy] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) if (!M[(y + dy) * W + x + dx]) return false;
+    return true;
+  };
+  const found = [];
+  const worst = new Map();
+  let T = 0;
+  // (then the monster's own test poses, if it lists any (checks.poses: {pose, hands, pail}): arms raised, out, behind)
+  const moments = [...SAMPLES, ...(C.poses ?? []).map((p, i) => [12 + i * 0.8, 'pose', p])];
+  CAST0 = 12 + (C.poses?.length ?? 0) * 0.8 + 1;
+  CASTS = [];
+  for (const [name, d] of C.casts ?? []) {
+    const a = CASTS.length ? CASTS.at(-1)[1] + CASTS.at(-1)[2] + 1.6 : CAST0;
+    CASTS.push([name, a, d]);
+    for (const u of [d * 0.45, Math.max(d * 0.45, d - 0.6), d + 0.45]) moments.push([+(a + u).toFixed(3), 'cast ' + name, 'cast']);
+  }
+  // (a look at one moment: &at=<seconds>&only=<parts,...>&nolines=1: that drawing saved as partcheck-<mob>-at.png)
+  if (q.get('at')) {
+    const at = Number(q.get('at'));
+    const mo = moments.find(([ts]) => Math.abs(ts - at) < 0.01);
+    if (mo?.[2] && mo[2] !== 'cast') Object.assign(m, { sheetPose: mo[2].pose, sheetHands: mo[2].hands, sheetPail: mo[2].pail });
+    while (T < at - 1e-6) {
+      T += 1 / 60;
+      stateAt(m, def, T);
+      draw(T, {});
+    }
+    const only = q.get('only');
+    draw(T, { ...(only ? { only: set(only.split(',')) } : {}), noLines: !!q.get('nolines') });
+    const b = await new Promise((r) => cv.toBlob(r, 'image/png'));
+    await fetch(`/api/out?name=partcheck-${id}-at.png`, { method: 'POST', body: b });
+    return [];
+  }
+  for (const [ts, kind, pose] of moments) {
+    if (pose === 'cast') Object.assign(m, { sheetPose: null, sheetHands: null, sheetPail: null });
+    else if (pose) Object.assign(m, { sheetPose: pose.pose, sheetHands: pose.hands, sheetPail: pose.pail });
+    // (played up to the moment at the game's frame rate, so every spring is where it would be)
+    while (T < ts - 1e-6) {
+      T += 1 / 60;
+      stateAt(m, def, T);
+      draw(T, {});
+    }
+    const full = draw(T, {});
+    // (parts the painter drew in front this moment, though they usually sit under: PARTVIEW.front)
+    const inFront = front;
+    const atFront = (p) => (inFront[p] ?? 0) > 0.01;
+    const none = draw(T, { only: set([]) });
+    // (anything that changes from one drawing to the next by itself, a random sparkle, is left out, with a margin)
+    const none2 = draw(T, { only: set([]) });
+    const noisy = new Uint8Array(W * Hh);
+    for (let i = 0; i < W * Hh; i++) {
+      if (diff(none, none2, i) === 0) continue;
+      const x = i % W;
+      const y = (i / W) | 0;
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (x + dx >= 0 && x + dx < W && y + dy >= 0 && y + dy < Hh) noisy[(y + dy) * W + x + dx] = 1;
+    }
+    const N = W * Hh;
+    // (`views`: the parts drawn alone, with and without lines, for the close-ups)
+    const note = (what, bad, pix, views = null) => {
+      if (bad <= 0) return;
+      found.push({ id, what, at: +T.toFixed(2), kind, bad });
+      const k = what.replace(/\d+%/, '_');
+      if (!worst.has(k) || bad > worst.get(k).bad) worst.set(k, { bad, full, pix, what, T, kind, views });
+    };
+    for (const [part, covers] of C.under ?? []) {
+      if (atFront(part)) continue;
+      const hid = draw(T, { hide: set([part]) });
+      // (solid cover only: in a notch where no cover is drawn (between a hair comb's tip and the hair), what's under
+      // is meant to show, so a soft, half-see-through edge pixel never counts as covered)
+      const CD = draw(T, { only: set(covers) });
+      const cov = maskOf(CD, none);
+      for (let i = 0; i < N; i++) if (CD[i * 4 + 3] <= 240) cov[i] = 0;
+      const pix = [];
+      // (inside the covers, past their own outline)
+      for (let i = 0; i < N; i++) if (!noisy[i] && inside(cov, i, 3) && diff(full, hid, i) > 24) pix.push(i);
+      note(`${part} shows over ${covers.join('/')}`, pix.length > 4 ? pix.length : 0, pix);
+    }
+    for (const all of C.oneOf ?? []) {
+      const parts = all.filter((p) => !atFront(p));
+      if (!parts.length) continue;
+      const A = draw(T, { only: set(parts) });
+      const B = draw(T, { only: set(parts), noLines: true });
+      // (and anything that changes between two drawings of the same parts)
+      const A2 = draw(T, { only: set(parts) });
+      for (let i = 0; i < N; i++) if (diff(A, A2, i) > 0) noisy[i] = 1;
+      // (inside the parts' fills, by their no-lines drawing: an outline round the outside never counts, however thick)
+      // (solid fill only: the soft edge of a finger beside a gap between fingers doesn't count as inside)
+      const MB = new Uint8Array(N);
+      for (let i = 0; i < N; i++) if (diff(B, none, i) > 160 && B[i * 4 + 3] > 240) MB[i] = 1;
+      const pix = [];
+      for (let i = 0; i < N; i++) if (!noisy[i] && inside(MB, i, 2) && diff(A, B, i) > 60) pix.push(i);
+      note(`a line inside ${parts.join('+')}`, pix.length > 4 ? pix.length : 0, pix, [A, B]);
+    }
+    // joins: the parts drawn alone are one piece (no bit of them split off), and every pixel within `r` of the lines
+    // between their join points is covered (no gap at a shoulder, an underarm, an elbow, a wrist, the neck)
+    for (const [label, parts, paths, r = 3, opt = {}] of C.joins ?? []) {
+      const P = draw(T, { only: set(parts) });
+      const at = points;
+      // (gaps are looked for with `gapsWith` parts drawn too)
+      const M = maskOf(opt.gapsWith ? draw(T, { only: set([...parts, ...opt.gapsWith]) }) : P, none);
+      // (where the monster drawer's own extras are (a sparkle, its shadow), the parts can't be told apart: skipped)
+      const extra = (i) => none[i * 4 + 3] > 0 || noisy[i];
+      const Bn = draw(T, { only: set(parts), noLines: true });
+      const MF = maskOf(Bn, none);
+      const pix = [];
+      const lines = [];
+      const seen = new Uint8Array(N);
+      for (const [pi, path] of paths.entries()) {
+        const seam = opt.seamless === undefined || opt.seamless === true || (Array.isArray(opt.seamless) && opt.seamless.includes(pi));
+        for (let j = 0; j + 1 < path.length; j++) {
+          const p0 = at[path[j]];
+          const p1 = at[path[j + 1]];
+          if (!p0 || !p1) {
+            pix.push(-1);
+            continue;
+          }
+          const n = Math.ceil(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]));
+          for (let q = 0; q <= n; q++) {
+            const cx = Math.round(p0[0] + ((p1[0] - p0[0]) * q) / Math.max(1, n));
+            const cy = Math.round(p0[1] + ((p1[1] - p0[1]) * q) / Math.max(1, n));
+            for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+              if (dx * dx + dy * dy > r * r) continue;
+              const x = cx + dx;
+              const y = cy + dy;
+              if (x < 0 || y < 0 || x >= W || y >= Hh) continue;
+              const i = y * W + x;
+              if (seen[i]) continue;
+              seen[i] = 1;
+              if (extra(i)) continue;
+              if (!M[i]) pix.push(i);
+              // (and no outline where they join: inside their fills, the drawing with lines is the one without)
+              else if (seam && inside(MF, i, 2) && diff(P, Bn, i) > 60) lines.push(i);
+            }
+          }
+        }
+      }
+      // (pieces: 8-connected bits of the mask; any but the biggest, past a few px, split off)
+      const lab = new Int32Array(N);
+      const sizes = [];
+      const stack = [];
+      for (let i = 0; i < N; i++) {
+        if (!M[i] || lab[i]) continue;
+        const id = sizes.length + 1;
+        const bits = [];
+        lab[i] = id;
+        stack.push(i);
+        while (stack.length) {
+          const c = stack.pop();
+          bits.push(c);
+          const x = c % W;
+          const y = (c / W) | 0;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx;
+            const yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= W || yy >= Hh) continue;
+            const k = yy * W + xx;
+            if (M[k] && !lab[k]) {
+              lab[k] = id;
+              stack.push(k);
+            }
+          }
+        }
+        sizes.push(bits);
+      }
+      // (bits touching the drawer's own extras (a sparkle that differs between drawings) aren't the parts)
+      const real = sizes.filter((bits) => !bits.some((i) => extra(i))).sort((a, b) => b.length - a.length);
+      sizes.length = 0;
+      sizes.push(...real);
+      const split = [];
+      for (const bits of sizes.slice(1)) if (bits.length > 30) split.push(...bits);
+      // (a picture of the pieces: the biggest green, any split off red)
+      const pieces = new Uint8ClampedArray(P);
+      for (const i of sizes[0] ?? []) pieces.set([60, 200, 90, 255], i * 4);
+      for (const i of split) pieces.set([255, 0, 40, 255], i * 4);
+      pix.push(...split);
+      note(`${label} comes apart (${parts.join('+')})`, pix.length > 3 ? pix.length : 0, pix.filter((i) => i >= 0), [P, pieces]);
+      note(`${label}: a line where they join (${parts.join('+')})`, lines.length > 3 ? lines.length : 0, lines, [P, Bn]);
+    }
+    // holes: along a limb's line, the full drawing never shows the empty inside of what it goes into (that colour,
+    // or near it): the limb must be seen going in
+    for (const [label, path, col, r = 1] of C.holes ?? []) {
+      // (drawn again whole for its join points)
+      draw(T, {});
+      const pts2 = points;
+      const cr = parseInt(col.slice(1, 3), 16);
+      const cgr = parseInt(col.slice(3, 5), 16);
+      const cb = parseInt(col.slice(5, 7), 16);
+      const pix = [];
+      const seen = new Set();
+      for (let j = 0; j + 1 < path.length; j++) {
+        const p0 = pts2[path[j]];
+        const p1 = pts2[path[j + 1]];
+        if (!p0 || !p1) continue;
+        const n = Math.ceil(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]));
+        for (let q = 0; q <= n; q++) {
+          const cx = Math.round(p0[0] + ((p1[0] - p0[0]) * q) / Math.max(1, n));
+          const cy = Math.round(p0[1] + ((p1[1] - p0[1]) * q) / Math.max(1, n));
+          for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+            const i = (cy + dy) * W + cx + dx;
+            if (seen.has(i) || i < 0 || i >= N || noisy[i]) continue;
+            seen.add(i);
+            if (Math.abs(full[i * 4] - cr) + Math.abs(full[i * 4 + 1] - cgr) + Math.abs(full[i * 4 + 2] - cb) < 40) pix.push(i);
+          }
+        }
+      }
+      note(`${label}: its empty inside shows across the arm`, pix.length > 3 ? pix.length : 0, pix);
+    }
+    for (const [part, share, when = 'calm'] of C.visible ?? []) {
+      if (when === 'calm' && kind !== 'calm' && kind !== 'walk') continue;
+      const alone = maskOf(draw(T, { only: set([part]) }), none);
+      const hid = draw(T, { hide: set([part]) });
+      let n = 0;
+      let seen = 0;
+      const pix = [];
+      for (let i = 0; i < N; i++) {
+        if (!alone[i]) continue;
+        n++;
+        if (diff(full, hid, i) > 24) seen++;
+        else pix.push(i);
+      }
+      const s = n ? seen / n : 0;
+      note(`${part} only ${Math.round(s * 100)}% seen (needs ${Math.round(share * 100)}%)`, s < share ? Math.max(1, pix.length) : 0, pix);
+    }
+  }
+  // the worst moment of each finding, its bad pixels in red, saved for a look (partcheck-<mob>-<n>.png): the whole
+  // monster, then close-ups (x4) round the worst spot: the full drawing marked, and the parts alone (with lines,
+  // without)
+  let n = 0;
+  const toCanvas = (data) => {
+    const c2 = document.createElement('canvas');
+    c2.width = W;
+    c2.height = Hh;
+    const img = new ImageData(W, Hh);
+    img.data.set(data);
+    c2.getContext('2d').putImageData(img, 0, 0);
+    return c2;
+  };
+  for (const w of worst.values()) {
+    n++;
+    const marked = new Uint8ClampedArray(w.full);
+    for (const i of w.pix) for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) marked.set([255, 0, 40, 255], (i + dy * W + dx) * 4);
+    // (the close-up's middle: the red pixel with the most red round it)
+    let best = w.pix[0] ?? 0;
+    let most = -1;
+    const red = new Set(w.pix);
+    for (const i of w.pix.slice(0, 400)) {
+      let c = 0;
+      for (let dy = -12; dy <= 12; dy += 3) for (let dx = -12; dx <= 12; dx += 3) if (red.has(i + dy * W + dx)) c++;
+      if (c > most) [most, best] = [c, i];
+    }
+    const bx = best % W;
+    const by = (best / W) | 0;
+    const R = 50;
+    const S = 4;
+    const views = [marked, ...(w.views ?? [])];
+    const out2 = document.createElement('canvas');
+    out2.width = W + views.length * (2 * R * S + 12);
+    out2.height = Math.max(Hh, 2 * R * S + 60);
+    const o = out2.getContext('2d');
+    o.fillStyle = '#ece4da';
+    o.fillRect(0, 0, out2.width, out2.height);
+    o.drawImage(toCanvas(marked), 0, 0);
+    o.imageSmoothingEnabled = false;
+    views.forEach((v, j) => {
+      const x0 = W + 12 + j * (2 * R * S + 12);
+      o.fillStyle = '#fff';
+      o.fillRect(x0, 50, 2 * R * S, 2 * R * S);
+      o.drawImage(toCanvas(v), bx - R, by - R, 2 * R, 2 * R, x0, 50, 2 * R * S, 2 * R * S);
+      o.fillStyle = '#3a2d4f';
+      o.font = '16px sans-serif';
+      o.fillText(['marked', 'parts alone', 'no lines'][j], x0, 42);
+    });
+    o.strokeStyle = '#ff0028';
+    o.strokeRect(bx - R, by - R, 2 * R, 2 * R);
+    o.fillStyle = '#3a2d4f';
+    o.font = 'bold 22px sans-serif';
+    o.fillText(`${id} @ ${w.T.toFixed(2)}s ${w.kind}: ${w.what}`, 12, 30);
+    const b = await new Promise((r) => out2.toBlob(r, 'image/png'));
+    await fetch(`/api/out?name=partcheck-${id}-${n}.png`, { method: 'POST', body: b }).catch(() => {});
+  }
+  return found;
+}
+
+window.DONE = false;
+window.READY = false;
+(async () => {
+  const all = [];
+  for (const id of ids) {
+    const f = await check(id);
+    // one line per kind of finding, with the moments it was seen at
+    const by = new Map();
+    for (const x of f) {
+      const k = `${x.id}: ${x.what.replace(/\d+% seen/, '_% seen')}`;
+      if (!by.has(k)) by.set(k, []);
+      by.get(k).push(`${x.at}s ${x.kind} (${x.bad} px)`);
+    }
+    for (const [k, v] of by) log(`FAIL ${k}  at ${v.join(', ')}`);
+    if (!f.length) log(`ok   ${id}: every part check passes`);
+    all.push(...f);
+  }
+  window.RESULT = all;
+  window.DONE = true;
+  window.READY = true;
+})();
+</script></body></html>

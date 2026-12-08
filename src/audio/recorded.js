@@ -285,6 +285,8 @@ Object.assign(RECORDED, {
   stepSand: { takes: 4, trim: -3 },
   stepCloud: { takes: 4, trim: 2 },
   mochiStep: { takes: 4, trim: 0 },
+  // A lamia's glide: a soft leather slide for each bend she passes (tools/build-fight.py).
+  slither: { takes: 4, trim: 0 },
   bellRingers: { trim: 0 },
   iceCreak: { trim: 0 },
   // Your island and Pastel Harbor's clock tower (2026-11-21).

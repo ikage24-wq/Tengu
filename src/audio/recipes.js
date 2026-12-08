@@ -36,6 +36,8 @@ const R = {
   // (Snow underfoot - Frozen Peak, the garden on a snowy day - and a Mochi's own little paws.)
   stepSnow: { db: -25, vary: 8, max: 2, layers: [{ rec: 'stepSnow' }] },
   mochiStep: { db: -31, vary: 8, max: 2, gap: 70, layers: [{ rec: 'stepCarpet', rate: 1.3 }] },
+  // A lamia's glide (2026-12-08): a soft slide as she passes each bend of her tail (recorded.js; audio/listen.js hearSlither).
+  slither: { db: -30, vary: 6, max: 3, gap: 80, layers: [{ wave: 'noise', env: { a: 90, s: 160, d: 220 }, lpf: [1500, 900], hpf: [300], db: -6 }] },
   stepCloud: { db: -27, vary: 8, max: 2, layers: [{ rec: 'stepCarpet', rate: 0.9 }] },
   stepCrystal: { db: -24, vary: 6, max: 2, layers: [{ rec: 'stepStone' }, { rec: 'glass', rate: 1.6, len: 120, db: -16 }] },
   climb: { db: -24, vary: 8, max: 1, layers: [{ rec: 'leather', rate: 0.9, len: 140 }] },

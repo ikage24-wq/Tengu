@@ -49,7 +49,7 @@ import { addItem, countItem, removeItem } from '../core/inventory.js';
 import { recordKill } from '../core/quests.js';
 import { damageTaken, momentBonus, critMultiplier } from '../core/formulas.js';
 import { createBody, stepBody, knockBack, groundAt, DUEL_AIR, WALK_SPEED as RUSH_WALK } from './physics.js';
-import { createSpawner, tickSpawner, updateMob, tickStandIn, hitMob, mobBox, MOB_ATTACK_GAP, keepApart, KNOCKDOWN } from './mobs.js';
+import { createSpawner, tickSpawner, updateMob, tickStandIn, hitMob, mobBox, MOB_ATTACK_GAP, keepApart, KNOCKDOWN, rallyStaff } from './mobs.js';
 import { duelGrow, DUEL_LIFT } from './brawl.js';
 import { rollLoot, spawnDrops, updateDrops, dropInReach, dropFromHero } from './drops.js';
 import { cast, castBlocker, weaponElement, hurtProcs, tickLater } from './combat.js';
@@ -1067,6 +1067,7 @@ export function updateWorld(world, dt, input) {
     if (world.now - (m.attackAt ?? -9) < MOB_ATTACK_GAP * (open ? WHIFF.gap : 1)) continue;
     if (!overlaps(pbox, open ? nearBox(mobBox(m)) : mobBox(m))) continue;
     m.attackAt = world.now;
+    rallyStaff(m, world.mobs, world.now);
     // (Every hit lands, a monster's too: getting out of the way is yours to do. core/formulas.js.)
     hurtPlayer(world, m.def.atk, m.x);
     m.gloatAt = world.now;

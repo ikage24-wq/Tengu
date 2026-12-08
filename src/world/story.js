@@ -18,6 +18,7 @@ import { startCine, skipScene, endScene, isStaging } from './director.js';
 import { escortOnMap } from './escort.js';
 import { countItem, removeItem } from '../core/inventory.js';
 import { GRAND_KETTLE } from './grandkettle.js';
+import { OPHIDIA } from './ophidia.js';
 import { CRYSTAL_THRONE, DARK_THRONE } from './prismaris.js';
 import { REVEILLE } from './reveille.js';
 
@@ -141,6 +142,9 @@ const QUEENS = {
   // The Grand Kettle, the Tea Terraces' area boss: a set rotation of named casts in three phases,
   // each on his cast bar, in his own looks (world/grandkettle.js; rotationTurn below).
   grandkettle: GRAND_KETTLE,
+  // Madame Ophidia, the head of the Lamia clan, Serpent Springs' field boss on the Grand Bath: a set rotation of named
+  // casts in three phases, in her own looks (world/ophidia.js).
+  ophidia: OPHIDIA,
 };
 
 export const isQueen = (m) => Boolean(QUEENS[m?.def?.id]);

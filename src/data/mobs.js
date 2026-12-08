@@ -219,11 +219,12 @@ export const MOBS = {
     speed: 8, rest: [9, 13], w: 41, h: 26, art: 'rockgolem', moves: ['slap', 'snap', 'spin'], drops: [{ id: 'rock_core', chance: 0.45 }, { id: 'silver_ore', chance: 0.08 }],
   }),
   shade: mob({
-    // (the Steam Capybara, 2026-11-26, replacing the Wraith: render/steamcapybara/, on its own copy of
-    // the creature base; it floats in its own bath-cloud of steam, on Serpent Springs (since 2026-11-27
-    // no longer in the Crystal Cave); `rest` for a piece of its idle act; moves: Steam Jet, Towel Snap, Bubble Burst)
-    id: 'shade', name: 'Steam Capybara', level: 35, hp: 2650, atk: 126, def: 35, acc: 72, eva: 12, exp: 1440, gold: [14, 33],
-    speed: 56, rest: [8, 13], w: 28, h: 46, art: 'shade', fly: true, moves: ['jet', 'snap', 'bubble'], drops: [{ id: 'shade_cloth', chance: 0.45 }, { id: 'starstone', chance: 0.08 }],
+    // (the Bath Hamster, 2026-12-08, the player's pick, in the Steam Capybara's place: render/bathhamster/, on its
+    // own copy of the rodent base; a snow-white winter hamster fresh out of Grandma's baths, a towel round its head,
+    // cheeks stuffed with her bath salts, on Serpent Springs. A busy scurry; `rest` for a piece of its idle act
+    // (wash, stuff its cheeks, nap, roll in the snow). Moves: Bath Bomb, Towel Roll, Cheek Pop. Drops Tiny Towels.)
+    id: 'shade', name: 'Bath Hamster', level: 35, hp: 2650, atk: 126, def: 35, acc: 72, eva: 12, exp: 1440, gold: [14, 33],
+    speed: 34, rest: [8, 13], w: 33, h: 31, art: 'shade', moves: ['bathBomb', 'towelRoll', 'cheekPop'], drops: [{ id: 'tiny_towel', chance: 0.45 }, { id: 'starstone', chance: 0.08 }],
   }),
   // The Snowpuff Hare (2026-11-27, new in the Whistledown Marmot's place, render/snowhare/): a snow-white
   // hare of the Cloud Meadows (and Frozen Peak's lake shore) whose winter coat comes in as cloud, a cloud
@@ -289,6 +290,36 @@ export const MOBS = {
   lamia: mob({
     id: 'lamia', name: 'Lamia', level: 33, hp: 2500, atk: 116, def: 40, acc: 68, eva: 8, exp: 1320, gold: [13, 31],
     speed: 36, w: 28, h: 50, art: 'lamia', drops: [{ id: 'lamia_scale', chance: 0.5 }, { id: 'sapphire', chance: 0.08 }],
+    // (her own attacks, render/lamiastaff/moves.js; she stands about long enough for one of her idle pieces)
+    moves: ['ladleFlick', 'pailBonk', 'rinseCycle'], rest: [6.5, 11],
+    // (her glide's sound, audio/listen.js hearSlither: a soft slide every `every` px, half a bend of her tail)
+    slither: { every: 13.8, rate: 0.95, db: 0 },
+  }),
+  lamiatrainee: mob({
+    id: 'lamiatrainee', name: 'Lamia Trainee', level: 32, hp: 2100, atk: 104, def: 34, acc: 64, eva: 10, exp: 1180, gold: [12, 28],
+    speed: 38, w: 24, h: 40, art: 'lamiatrainee', drops: [{ id: 'lamia_scale', chance: 0.45 }, { id: 'sapphire', chance: 0.06 }],
+    // (the yard's newest hand, render/lamiatrainee/moves.js: a little easier than the Staff, the clan's fodder)
+    moves: ['towelSnap', 'stackShove', 'oops'], rest: [6, 10],
+    // (her glide's sound, audio/listen.js hearSlither: a soft slide every `every` px, half a bend: quick and small)
+    slither: { every: 9.2, rate: 1.2, db: -2 },
+  }),
+  saunalamia: mob({
+    id: 'saunalamia', name: 'Sauna Lamia', level: 34, hp: 2700, atk: 122, def: 42, acc: 70, eva: 8, exp: 1420, gold: [13, 32],
+    speed: 30, w: 30, h: 50, art: 'saunalamia', drops: [{ id: 'lamia_scale', chance: 0.5 }, { id: 'sapphire', chance: 0.08 }],
+    // (the sauna floor's regular with her birch whisk, render/saunalamia/moves.js: slow and lazy, hits a little harder)
+    moves: ['whiskSwat', 'heatWave', 'hatSteam'], rest: [7, 12],
+    // (her glide's sound, audio/listen.js hearSlither: a soft slide every `every` px, half a bend: a heavy, lazy drag)
+    slither: { every: 17.2, rate: 0.8, db: -1 },
+  }),
+  lamiamanager: mob({
+    id: 'lamiamanager', name: 'Lamia Manager', level: 35, hp: 3000, atk: 126, def: 46, acc: 74, eva: 10, exp: 1560, gold: [15, 36],
+    speed: 36, w: 30, h: 52, art: 'lamiamanager', drops: [{ id: 'lamia_scale', chance: 0.55 }, { id: 'sapphire', chance: 0.1 }],
+    // (the floor manager with her clipboard, render/lamiamanager/moves.js: brisk, sharper than her staff)
+    moves: ['clipboardSmack', 'memo', 'backToWork'], rest: [6, 10],
+    // (her glide's sound, audio/listen.js hearSlither: a soft slide every `every` px, half a bend: crisp and even)
+    slither: { every: 8.9, rate: 1.05, db: -2 },
+    // (her shout hurries her staff near her along, world/mobs.js rallyStaff)
+    rally: { move: 'backToWork', who: ['lamia', 'lamiatrainee', 'saunalamia'] },
   }),
   yukionna: mob({
     id: 'yukionna', name: 'Yuki-onna', level: 36, hp: 2800, atk: 128, def: 36, acc: 74, eva: 12, exp: 1520, gold: [14, 34],
@@ -1198,6 +1229,17 @@ export const MOBS = {
     id: 'grandkettle', name: 'The Grand Kettle', level: 28, hp: 95000, atk: 110, def: 30, acc: 70, eva: 2, exp: 22000,
     gold: [420, 640], speed: 26, rest: [9, 13], w: 70, h: 99, art: 'grandkettle', boss: true, moves: ['swing'],
     drops: [{ id: 'grand_brew', chance: 1, qty: 1 }, { id: 'tea_leaf', chance: 1, qty: 8 }, { id: 'kettle_lid', chance: 1, qty: 4 }, { id: 'white_potion', chance: 1, qty: 6 }],
+  }),
+  // Madame Ophidia (2026-12-08): the head of the Lamia clan, the Proprietress, Serpent Springs' field boss on the
+  // Grand Bath (render/ophidia/). She fights by her rotation of named casts in three phases (world/ophidia.js, run by
+  // world/story.js), her shut fan's rap and a flick of her tail for anyone who comes close between; `rest` for a piece
+  // of her act between. Health a first guess for her level, to be sized by a live fight (tools/bossfair.mjs).
+  ophidia: mob({
+    id: 'ophidia', name: 'Madame Ophidia', level: 37, hp: 160000, atk: 150, def: 44, acc: 86, eva: 8, exp: 40000,
+    gold: [480, 760], speed: 30, rest: [9, 13], w: 44, h: 66, art: 'ophidia', boss: true, moves: ['fanRap', 'tailFlick'],
+    drops: [{ id: 'lamia_scale', chance: 1, qty: 12 }, { id: 'sapphire', chance: 1, qty: 2 }, { id: 'elixir', chance: 1, qty: 3 }],
+    // (her glide's sound, audio/listen.js hearSlither: a soft slide every `every` px, half a bend: a long silken hush)
+    slither: { every: 22.9, rate: 0.75, db: -3 },
   }),
   lilith: mob({
     // (Health raised 2026-11-21: tools/bossfair.mjs had a player at this level's gear down her in

@@ -15,17 +15,16 @@
 //   rockgolem     Geode Turtle: an old cave-lake sea turtle whose stone shell cracked open on top like a
 //                 geode, soft amethyst crystals growing out of it that glow when it hums (2026-11-27,
 //                 replaced the Geode Bear; on its own copy of the shell crawler base: render/geodeturtle/).
-//   shade         Steam Capybara: a round, unbothered capybara floating in its own bath-cloud of steam,
-//                 an onsen towel and a yuzu on its head, at home on Serpent Springs (since 2026-11-27
-//                 no longer in the cave) (2026-11-26, replaced the Wraith; on its own copy of the creature base:
-//                 render/steamcapybara/).
+//   shade         Bath Hamster: a snow-white winter hamster fresh out of Grandma's baths, a towel round its
+//                 head, cheeks stuffed with her bath salts, on Serpent Springs (2026-12-08, replaced the Steam
+//                 Capybara; on its own copy of the rodent base: render/bathhamster/).
 
 import { PANGOLIN_ART, PANGOLIN_SIZE } from '../pangolin/index.js';
 import { ACOLYTE_ART } from '../acolyte/index.js';
 import { GARGOYLE_ART } from '../gargoyle/index.js';
 import { HERMIT_ART, HERMIT_SIZE } from '../hermit/index.js';
 import { GEODE_TURTLE_ART, GEODE_TURTLE_SIZE } from '../geodeturtle/index.js';
-import { STEAM_CAPYBARA_ART, STEAM_CAPYBARA_SIZE } from '../steamcapybara/index.js';
+import { BATH_HAMSTER } from '../bathhamster/index.js';
 
 // Every design flies or walks with its own cadence: `stride` is how far it travels per cycle.
 export const ART = {
@@ -34,7 +33,7 @@ export const ART = {
   boneknight: PANGOLIN_ART,
   crystalslime: HERMIT_ART,
   rockgolem: GEODE_TURTLE_ART,
-  shade: STEAM_CAPYBARA_ART,
+  shade: BATH_HAMSTER.art,
 };
 
 // New display names, and the hitbox each design wants: { key: { name, w, h } }.
@@ -44,5 +43,5 @@ export const INFO = {
   boneknight: { name: 'Pangolin Sentry', w: PANGOLIN_SIZE.w, h: PANGOLIN_SIZE.h },
   crystalslime: { name: 'Gem Mimic', ...HERMIT_SIZE },
   rockgolem: { name: 'Geode Turtle', w: GEODE_TURTLE_SIZE.w, h: GEODE_TURTLE_SIZE.h },
-  shade: { name: 'Steam Capybara', w: STEAM_CAPYBARA_SIZE.w, h: STEAM_CAPYBARA_SIZE.h },
+  shade: { name: 'Bath Hamster', w: BATH_HAMSTER.w, h: BATH_HAMSTER.h },
 };
