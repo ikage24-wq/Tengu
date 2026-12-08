@@ -45,6 +45,15 @@ export function wallOf(s) {
 }
 // Their wall list: a handful of bosses along their road, picked once by their seed so each has
 // their own (not every boss is a wall for everyone).
+// Each boss its own fixed roll for each adventurer (2026-12-08): drawn from their running random source, one draw per
+// boss in the game, a new boss shifted every draw after it and with it every adventurer's whole life.
+function wallRoll(s, bossId) {
+  let h = 2166136261;
+  for (const c of `${s.id}|${bossId}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ (h >>> 15), h | 1);
+  h ^= h + Math.imul(h ^ (h >>> 7), h | 61);
+  return ((h ^ (h >>> 14)) >>> 0) / 4294967296;
+}
 export function pickWalls(s, allBosses) {
   if (s.walls) return s.walls;
   // (bosses below where they stood when you met are behind them already)
@@ -53,7 +62,7 @@ export function pickWalls(s, allBosses) {
   let lastLevel = -10;
   for (const b of solo) {
     if (b.level - lastLevel < 5) continue;
-    if (rand(s) < 0.55) {
+    if (wallRoll(s, b.id) < 0.55) {
       out.push(b.id);
       lastLevel = b.level;
     }
