@@ -38,6 +38,7 @@ import { drawShrineBack, drawShrineGround, drawShrineLife } from './shrinepath/i
 import { drawTeaBack, drawTeaGround, drawTeaLife, drawTeaFront } from './teaterraces/index.js';
 import { drawCaveBack, drawCaveGround, drawCaveLife, drawCaveFront } from './crystalcave/index.js';
 import { drawSpringsBack, drawSpringsGround, drawSpringsLife, drawSpringsFront } from './serpentsprings/index.js';
+import { drawPeakBack, drawPeakGround, drawPeakLife, drawPeakFront } from './frozenpeak/index.js';
 import { drawSkyBack, drawSkyGround, drawSkyLife, drawSkyFront } from './skygarden/index.js';
 import { drawPaintedAquaGate, drawPaintedAquaKelp, drawPaintedAquaHall, drawPaintedAquaAbyss, drawPaintedTidePier } from './aquapalace.js';
 import { drawPaintedFairGate, drawPaintedMidway, drawPaintedCoasterYard, drawPaintedFerrisWheel } from './fairground.js';
@@ -5578,6 +5579,8 @@ function drawCritters(ctx, t, map, cam, width, height, time) {
   if (t.painted === 'crystalcave') drawCaveLife(ctx, map, cam, width, height, time);
   // (Serpent Springs' own, painted: render/serpentsprings/.)
   if (t.painted === 'serpentsprings') drawSpringsLife(ctx, map, cam, width, height, time);
+  // (Frozen Peak's own, painted: render/frozenpeak/.)
+  if (t.painted === 'frozenpeak') drawPeakLife(ctx, map, cam, width, height, time);
   // (The Mochi Garden's own, painted: render/skygarden/.)
   if (t.painted === 'skygarden') drawSkyLife(ctx, map, cam, width, height, time);
   // (Not in the Mochi places, the Garden, the stadium and its courses: their life is the Mochi.)
@@ -5835,6 +5838,7 @@ function drawSceneFrontRaw(ctx, map, cam, width, height, time) {
   if (t.painted === 'teaterraces') drawTeaFront(ctx, map, cam, width, height, time);
   if (t.painted === 'crystalcave') drawCaveFront(ctx, map, cam, width, height, time);
   if (t.painted === 'serpentsprings') drawSpringsFront(ctx, map, cam, width, height, time);
+  if (t.painted === 'frozenpeak') drawPeakFront(ctx, map, cam, width, height, time);
   if (t.painted === 'skygarden') drawSkyFront(ctx, map, cam, width, height, time);
   drawDrift(ctx, t, cam, width, height, time, 'front');
   drawRoomPass(ctx, map, cam, width, height, time, 'front');
@@ -5929,6 +5933,8 @@ BEHIND_GROUND.push(drawTeaGround);
 BEHIND_GROUND.push(drawCaveGround);
 // (Serpent Springs, Grandma's bathhouse tower: render/serpentsprings/.)
 BEHIND_GROUND.push(drawSpringsGround);
+// (Frozen Peak, the summer kept inside the mountain: render/frozenpeak/.)
+BEHIND_GROUND.push(drawPeakGround);
 // (The Mochi Garden, floating: render/skygarden/.)
 BEHIND_GROUND.push(drawSkyGround);
 // (the Moonlit Garden's tiers: render/moongarden/.)
@@ -6005,6 +6011,7 @@ function drawSceneBackRaw(ctx, map, cam, width, height, time, nearPortalId, stre
     else if (t.painted === 'ruins') drawPaintedRuins(g, t, cam, width, height, time, layerY, air);
     else if (t.painted === 'crystalcave') drawCaveBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'serpentsprings') drawSpringsBack(g, t, cam, width, height, time, layerY, air, map);
+    else if (t.painted === 'frozenpeak') drawPeakBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'skygarden') drawSkyBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'manorgate') drawGateBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'sprout') drawSproutBack(g, t, cam, width, height, time, layerY, air, map);
@@ -6076,7 +6083,7 @@ function drawSceneBackRaw(ctx, map, cam, width, height, time, nearPortalId, stre
       veil = null;
     }
     // (A painted backdrop lays its own haze at each plane's foot.)
-    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'petalmeadow' && t.painted !== 'cloverhills' && t.painted !== 'harbor' && t.painted !== 'woods' && t.painted !== 'glade' && t.painted !== 'windycanyon' && t.painted !== 'embercrag' && t.painted !== 'moonlitridge' && t.painted !== 'moonleafgrove' && t.painted !== 'twilightruins' && t.painted !== 'shrinepath' && t.painted !== 'teaterraces' && t.painted !== 'crystalcave' && t.painted !== 'serpentsprings' && t.painted !== 'skygarden' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
+    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'petalmeadow' && t.painted !== 'cloverhills' && t.painted !== 'harbor' && t.painted !== 'woods' && t.painted !== 'glade' && t.painted !== 'windycanyon' && t.painted !== 'embercrag' && t.painted !== 'moonlitridge' && t.painted !== 'moonleafgrove' && t.painted !== 'twilightruins' && t.painted !== 'shrinepath' && t.painted !== 'teaterraces' && t.painted !== 'crystalcave' && t.painted !== 'serpentsprings' && t.painted !== 'frozenpeak' && t.painted !== 'skygarden' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
   };
   backdrop(ctx);
   drawDrift(ctx, t, cam, width, height, time, 'back');

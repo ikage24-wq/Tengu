@@ -3556,80 +3556,116 @@ Object.assign(MAPS, {
   },
 
 
-  // Frozen Peak (its makeover, 2026-11-20): a real mountain (render/peakart.js), zones by height.
-  // You arrive on the windswept Summit by the Yuki-onna's little snow shrine; the mountain's snowy
-  // mass runs down from it to a mid shelf and then the frozen lake. A rope bridge crosses from the
-  // summit to the glacier lip of the Great Icefall, a giant frozen waterfall: the Icefall Crevasse
-  // is its ice shelves stepping down either side of it, an ice ladder cut up its middle, a floe
-  // drifting over from the mid shelf, and the howling wind beside it to ride back up. The Frozen
-  // Lake at the bottom: igloos on the shore, the ice-fishing hole, a frost vent bouncing you onto
-  // the first shelf, a high ledge, and the way out to the Sky Garden.
+  // Frozen Peak (remade from scratch 2026-12-08 from the player's pick "B", Summer, Kept Inside;
+  // docs/remakes/frozen-peak.md): painted (render/frozenpeak/, `painted: 'frozenpeak'`), tall, zones by height. Outside
+  // it is a blizzard; inside, cut into the mountain's middle, is the Yuki-onna's summer holiday home, warmed by a cut of
+  // the island's warmth they kept back from the Snow Gems they carry off (the rest still goes rose-pink to Lilith: the
+  // story is unchanged). Grass, a warm pond, deck chairs, a parasol, a peach tree in fruit, a gem sun on the ceiling and
+  // snow cones (warm). A door each side: SUMMER. KEEP DOOR SHUT. You come in from Serpent Springs at the snowy foot (the
+  // ice-fishing pond at its east end), climb an ice ladder to the west door, walk through the summer and out of the east
+  // door, then up the blizzard ledges of either face to the flat summit, where the Tail Star is only its reflection in a
+  // frozen pool. A cloud step off the summit's east end is the way up to the Sky Garden.
   peak: {
     id: 'peak', name: 'Frozen Peak', theme: 'snow', town: 'grove', world: { x: 312, y: 18 }, perSpawn: 3,
-    // (The mountain's mass is packed snow, not the snowfield's slabs.)
-    look: { material: 'snowpeak' },
-    ...lay({
-      width: 1800, ground: 1120, by: 'y', quiet: [[40, 280, 200], [1760, 1120, 160], [1550, 1120, 200]],
-      // The mountain: the summit, a cliff down to the mid shelf, a cliff down to the lake's shore;
-      // the frozen lake lies sunk in the shore behind snowy lips.
-      terrain: [[0, 280], [460, 280], [460, 700], [760, 700], [760, 1120], [1420, 1120], [1420, 1112], [1450, 1112], [1450, 1136], [1650, 1136], [1650, 1120], [1800, 1120]],
+    width: 3000, height: 2100, groundY: 2000,
+    look: { painted: 'frozenpeak', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, clouds: false, sky: ['#8a9ad8', '#b8c4ec', '#e6ecfa'], far: '#aab8e0', mid: '#c4cdee', midTrim: '#98a6d4', propKeep: 0.8 },
+    // (listed bottom first, each from its height up; the sky deepens toward the summit)
+    zones: [
+      { name: 'Snowdrift Foot', from: Infinity, color: '#7ab8e8' },
+      { name: 'Summer, Kept Inside', from: 1700, color: '#f2a85a', look: { sky: ['#8c98d4', '#b6c0ea', '#e8ecfa'] } },
+      { name: 'The Blizzard Faces', from: 1400, color: '#8f8ad0', look: { sky: ['#7a86c8', '#a6b2e4', '#dce4f8'] } },
+      { name: 'The Summit', from: 500, color: '#e8f4ff', look: { sky: ['#5e6cb8', '#93a2dc', '#d4dcf6'] } },
+    ],
+    // The snowy foot, the ice-fishing pond sunk in it at the east end (frozen: you stand on it and fish through a hole;
+    // `painted`: the Peak paints its own ice).
+    terrain: [[0, 2000], [2716, 2000], [2716, 2024], [2884, 2024], [2884, 2000], [3000, 2000]],
+    water: [{ x1: 2716, x2: 2884, y: 2024, kind: 'ice', painted: true }],
+    // The summer room's floor, one walk from the west door ledge through the room to the east one (the room's own
+    // stretch is its `room` scenery, the door ledges the rest; `basin`: the warm pond's stretch in it); the blizzard
+    // ledges up both faces (`wall`: the side the mountain is on); the flat summit (`pool`: the frozen mirror pool's
+    // stretch); the cloud step up to the Sky Garden.
+    platforms: [
+      { x: 340, y: 1640, w: 2320, bare: true, art: 'room', basin: [1270, 1530] },
+      { x: 480, y: 1360, w: 380, bare: true, art: 'ledge', wall: 'east' },
+      { x: 2140, y: 1360, w: 380, bare: true, art: 'ledge', wall: 'west' },
+      { x: 700, y: 1080, w: 420, bare: true, art: 'ledge', wall: 'east' },
+      { x: 1880, y: 1080, w: 420, bare: true, art: 'ledge', wall: 'west' },
+      { x: 930, y: 800, w: 370, bare: true, art: 'ledge', wall: 'east' },
+      { x: 1700, y: 800, w: 370, bare: true, art: 'ledge', wall: 'west' },
+      { x: 1090, y: 600, w: 290, bare: true, art: 'ledge', wall: 'east' },
+      { x: 1620, y: 600, w: 290, bare: true, art: 'ledge', wall: 'west' },
+      { x: 1290, y: 400, w: 420, bare: true, art: 'summit', pool: [1420, 1580] },
+      { x: 1660, y: 320, w: 220, bare: true, art: 'cloud', noSpawn: true },
+    ],
+    // The ice ladders cut into the faces: up to each door ledge from the foot, then ledge by ledge up both faces to the
+    // summit, each from the far end of the last (so you walk every ledge).
+    ropes: [
+      { x: 380, top: 1640, bottom: 2000, ladder: true }, { x: 2620, top: 1640, bottom: 2000, ladder: true },
+      { x: 540, top: 1360, bottom: 1640, ladder: true }, { x: 2460, top: 1360, bottom: 1640, ladder: true },
+      { x: 820, top: 1080, bottom: 1360, ladder: true }, { x: 2180, top: 1080, bottom: 1360, ladder: true },
+      { x: 960, top: 800, bottom: 1080, ladder: true }, { x: 2010, top: 800, bottom: 1080, ladder: true },
+      { x: 1260, top: 600, bottom: 800, ladder: true }, { x: 1740, top: 600, bottom: 800, ladder: true },
+      { x: 1320, top: 400, bottom: 600, ladder: true }, { x: 1660, top: 400, bottom: 600, ladder: true },
+    ],
+    // The painted scenery (render/frozenpeak/), each a thing the studio's Layout tool picks and drags: the mountain, the
+    // summer room cut into it and its two doors, and what the snow women keep in there.
+    scenery: [
+      { kind: 'mountain', x0: 40, x1: 2960 },
+      { kind: 'room', x0: 900, x1: 2100, top: 1400 },
+      { kind: 'door', side: -1, x: 900 },
+      { kind: 'door', side: 1, x: 2100 },
+      { kind: 'sign', say: 'members', x: 270 },
+      { kind: 'sign', say: 'summer', x: 760, y: 1640 },
+      { kind: 'sign', say: 'winter', x: 2240, y: 1640 },
+      { kind: 'sign', say: 'star', x: 1376, y: 400 },
+      { kind: 'luggage', x: 640 },
+      { kind: 'pine', x: 520 },
+      { kind: 'pine', x: 1040 },
+      { kind: 'pine', x: 2200 },
+      { kind: 'chair', x: 1010, y: 1640 },
+      { kind: 'parasol', x: 1590, y: 1640 },
+      { kind: 'chair', x: 1690, y: 1640, flip: true },
+      { kind: 'flowers', x: 1800, y: 1640 },
+      { kind: 'stall', x: 1960, y: 1640 },
+      { kind: 'sun', x: 1400 },
+      { kind: 'ring', x: 1400 },
+    ],
+    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()): Snowpuff Hares and snow women at
+    // the foot and up the blizzard faces, snow women on holiday in the summer room, snow women on the summit.
+    spawnRule: {
+      monsters: 31,
+      ground: 7,
+      quiet: [[900, 1640, 70], [2100, 1640, 70], [1400, 1640, 140]],
       zones: [
-        { name: 'Frozen Lake', color: '#7ab8e8', mobs: ['cloudsheep', 'yukionna'] },
-        { name: 'Icefall Crevasse', color: '#8f8ad0', from: 820, mobs: ['yukionna', 'cloudsheep'], look: { sky: ['#9fb8e8', '#c8d8f4', '#eef4ff'] } },
-        { name: 'Summit', color: '#e8f4ff', from: 460, mobs: ['yukionna'], look: { sky: ['#6a8ad0', '#a8c4f0', '#f0f6ff'] } },
+        { name: 'Snowdrift Foot', mobs: ['cloudsheep', 'yukionna'] },
+        { name: 'Summer, Kept Inside', from: 1700, mobs: ['yukionna'] },
+        { name: 'The Blizzard Faces', from: 1400, mobs: ['yukionna', 'cloudsheep'] },
+        { name: 'The Summit', from: 500, mobs: ['yukionna'] },
       ],
-      ledges: [
-        // The rope bridge from the summit to the glacier lip (drawn with the icefall).
-        { x: 460, y: 300, w: 530, style: 'bridge', noProps: true, noRope: true }, { x: 990, y: 246, w: 220, bare: true, noProps: true, noRope: true },
-        // The ice shelves stepping down either side of the icefall, each growing out of the ice.
-        { x: 820, y: 400, w: 290, root: 'right', noRope: true }, { x: 1090, y: 520, w: 210, root: 'left', noRope: true },
-        { x: 820, y: 640, w: 290, root: 'right', noRope: true }, { x: 1090, y: 760, w: 290, root: 'left', noRope: true },
-        { x: 820, y: 880, w: 290, root: 'right', noRope: true }, { x: 1090, y: 1000, w: 290, root: 'left', noRope: true },
-        // Two long ice ridges and a high ledge jutting from the east cliff.
-        { x: 1340, y: 420, w: 460, root: 'right', noRope: true }, { x: 1300, y: 640, w: 500, root: 'right', noRope: true },
-        { x: 1560, y: 880, w: 240, root: 'right', noRope: true },
-        // The ice floe drifting from the mid shelf over to the icefall.
-        { x: 762, y: 680, w: 70, drift: { dx: 70, period: 6 } },
-      ],
-      ropes: [
-        // Down the cliffs, beside them.
-        { x: 470, top: 280, bottom: 700 }, { x: 770, top: 700, bottom: 1120 },
-        // The ice ladder up the icefall's middle, a stretch between each shelf.
-        ...[[1000, 1120], [880, 1000], [760, 880], [640, 760], [520, 640], [400, 520], [246, 400]].map(([top, bottom]) => ({ x: 1100, top, bottom, ladder: true })),
-        // Down from the high ledge, and between the ridges and the ledge.
-        { x: 1690, top: 880, bottom: 1120 }, { x: 1500, top: 420, bottom: 640 }, { x: 1640, top: 640, bottom: 880 },
-      ],
-    }),
-    // Its monsters, placed by hand, three a spot, well away from the ways in (the arrival rule).
-    spawns: [
-      { mob: 'yukionna', x: 600, y: 300 }, { mob: 'yukionna', x: 840, y: 300 }, { mob: 'yukionna', x: 1160, y: 246 },
-      { mob: 'yukionna', x: 940, y: 400 }, { mob: 'yukionna', x: 1240, y: 520 }, { mob: 'cloudsheep', x: 940, y: 640 },
-      { mob: 'cloudsheep', x: 1260, y: 760 }, { mob: 'yukionna', x: 940, y: 880 }, { mob: 'cloudsheep', x: 1260, y: 1000 },
-      { mob: 'cloudsheep', x: 600, y: 700 }, { mob: 'cloudsheep', x: 940, y: 1120 }, { mob: 'yukionna', x: 1200, y: 1120 },
-      { mob: 'yukionna', x: 1440, y: 420 }, { mob: 'yukionna', x: 1680, y: 420 }, { mob: 'cloudsheep', x: 1400, y: 640 }, { mob: 'yukionna', x: 1720, y: 640 },
-    ],
-    // Its gathering spots, placed by hand, clear of the monsters, ropes and ways.
+    },
+    spawns: [],
+    // Its gathering spots (render/frozenpeak/layout.js sourcesOf): mining rocks at the mountain's foot and on the
+    // blizzard ledges (a gem-bearing one out at night), and the snow peach tree in fruit in the summer room.
     nodes: [
-      { ...SPOT.ore(4), x: 160, y: 280 }, { ...SPOT.fruit(4, 'snow_peach'), x: 290, y: 280 }, { ...SPOT.ore(4, { gem: 0.3, night: true }), x: 420, y: 280 },
-      { ...SPOT.ore(4), x: 1340, y: 1120 }, { ...SPOT.ore(4, { gem: 0.2 }), x: 1600, y: 880 },
+      { ...SPOT.ore(4), x: 1500, y: 2000 }, { ...SPOT.ore(4), x: 1060, y: 1080 }, { ...SPOT.ore(4, { gem: 0.2 }), x: 1940, y: 1080 },
+      { ...SPOT.ore(4, { gem: 0.3, night: true }), x: 1110, y: 800 }, { ...SPOT.fruit(4, 'snow_peach'), x: 1150, y: 1640 },
     ],
-    // A moving part per zone: the drifting floe, the howling wind up beside the icefall (Up to ride
-    // it), and a frost vent on the shore bouncing you onto the first shelf.
-    springs: [{ x: 1250, y: 1120, up: 160, kind: 'gust' }],
-    updrafts: [{ x: 792, w: 44, top: 250, bottom: 1120, kind: 'gust' }],
-    // The lake's ice (drawn as a frozen sheet: you stand on it and fish through a hole).
-    water: [{ x1: 1450, x2: 1650, y: 1136, kind: 'ice' }],
     portals: [
-      { id: 'west', x: 40, y: 280, to: 'springs', toPortal: 'east' },
-      { id: 'east', x: 1760, y: 1120, to: 'sky', toPortal: 'peak' },
+      { id: 'west', x: 60, y: 2000, to: 'springs', toPortal: 'east', label: 'Serpent Springs', way: true, signed: true, wipe: ['#7cc6d6', '#fff0e2'], art: { kind: 'springs', light: '#fff0e2' } },
+      { id: 'east', x: 1800, y: 320, to: 'sky', toPortal: 'peak', label: 'Sky Garden', way: true, signed: true, wipe: ['#bfe6ff', '#ffffff'], art: { kind: 'sky', light: '#f4fbff' } },
     ],
     npcs: [],
-    // The landmarks: the snow shrine and a great pine on the summit, the icefall, a snowman on the
-    // mid shelf, igloos on the shore.
-    deco: [['snowshrine', 250, 0, 280], ['snowpine', 440, 0, 280], ['icefall', 1100, 0], ['snowman', 690, 0, 700], ['igloo', 1360, 0], ['igloo', 1540, 1]],
-    lamps: [{ x: 362, y: 250 }, { x: 1326, y: 1100 }, { x: 1506, y: 1100 }, { x: 1100, y: 1080 }],
-    spirit: { x: 1400, y: 400 },
-    habitats: { yukionna: { play: true, naps: true }, cloudsheep: { naps: true, home: { x: 940, y: 1120 } } },
+    // The gem lamps hung from the summer room's ceiling; the ice lanterns standing on the ledges and at the foot.
+    lamps: [
+      { x: 1040, y: 1436, c: '#ffd0a0', art: 'gem' }, { x: 1270, y: 1428, c: '#ffd0a0', art: 'gem' },
+      { x: 1560, y: 1428, c: '#ffd0a0', art: 'gem' }, { x: 1780, y: 1436, c: '#ffd0a0', art: 'gem' },
+      { x: 860, y: 1964, c: '#d8eaff', art: 'ice' }, { x: 2400, y: 1964, c: '#d8eaff', art: 'ice' },
+      { x: 700, y: 1324, c: '#d8eaff', art: 'ice' }, { x: 2300, y: 1324, c: '#d8eaff', art: 'ice' },
+      { x: 1200, y: 764, c: '#d8eaff', art: 'ice' }, { x: 1800, y: 764, c: '#d8eaff', art: 'ice' },
+      { x: 1600, y: 364, c: '#d8eaff', art: 'ice' },
+    ],
+    spirit: { x: 1500, y: 900 },
+    habitats: { yukionna: { play: true, naps: true, home: { x: 1400, y: 1640 } }, cloudsheep: { naps: true } },
   },
 
 

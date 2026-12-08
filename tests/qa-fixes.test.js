@@ -157,7 +157,7 @@ test('a hunter gives up on a flyer hovering out of reach and goes after somethin
 });
 
 test('party members get down (and across a drifting cloud) to revive you on another floor', () => {
-  for (const [id, hx, hy, bx, by] of [['peak', 711, 580, 1055, 693], ['meadow1', 1061, 280, 886, 440]]) {
+  for (const [id, hx, hy, bx, by] of [['peak', 1100, 1640, 1000, 1080], ['meadow1', 1061, 280, 886, 440]]) {
     withRandom(5, () => {
       const world = field(id);
       for (let i = 0; i < 120; i++) step(world);

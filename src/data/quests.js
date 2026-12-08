@@ -635,7 +635,7 @@ export const QUESTS = {
   yuzu_peak: {
     id: 'yuzu_peak', name: 'The Tail Star', giver: 'yuzu', minLevel: 34, prereq: 'yuzu_maps',
     text: "The route ends at the very top of Frozen Peak, at the Tail Star. A fox who touches it grows her second tail. The elders said so! But the snow women up there freeze anything with fur. Climb to the summit, chase off 15 Yuki-onna, and tell me what you see. I'd go myself. My paws get cold. That's the only reason.",
-    objectives: [{ type: 'visit', map: 'peak', above: 360, place: 'the summit of Frozen Peak' }, { type: 'kill', mob: 'yukionna', count: 15 }],
+    objectives: [{ type: 'visit', map: 'peak', above: 460, place: 'the summit of Frozen Peak' }, { type: 'kill', mob: 'yukionna', count: 15 }],
     rewards: { exp: 110000, gold: 2800, items: [] },
   },
   yuzu_tail: {

@@ -77,6 +77,8 @@ export function drawWaterBack(ctx, map, cam, width, time) {
     if (w.kind === 'onsen') continue;
     // (and the Mochi Garden's crater lake and rain-cloud pool: render/skygarden/)
     if (w.kind === 'skylake' || w.kind === 'cloudpool') continue;
+    // (and Frozen Peak's ice-fishing pond: render/frozenpeak/)
+    if (w.kind === 'ice' && w.painted) continue;
     if (w.kind === 'ice') {
       drawIce(ctx, w, cam, time, x0, x1);
       continue;
