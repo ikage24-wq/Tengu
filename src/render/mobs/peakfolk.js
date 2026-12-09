@@ -4,10 +4,14 @@
 //            summer room (render/yeticub/)
 //   snowgirl the Snow Girl: a little snow woman in a straw kasa and a mint puffer coat, never without her shaved ice
 //            (render/snowgirl/)
+//   ermine   the Blizzard Ermine: a white stoat in goggles surfing the blizzard on its long knitted scarf
+//            (render/ermine/)
 import { YETICUB_ART } from '../yeticub/index.js';
 import { SNOWGIRL_ART } from '../snowgirl/index.js';
+import { ERMINE_ART } from '../ermine/index.js';
 
 export const ART = {
   yeticub: YETICUB_ART,
   snowgirl: SNOWGIRL_ART,
+  ermine: ERMINE_ART,
 };

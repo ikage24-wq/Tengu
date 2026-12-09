@@ -290,6 +290,13 @@ export const MOBS = {
     // long enough for one of its idle pieces)
     moves: ['snowballLob', 'bellyFlop', 'floatieBounce'], rest: [6.5, 11],
   }),
+  ermine: mob({
+    id: 'ermine', name: 'Blizzard Ermine', level: 37, hp: 2700, atk: 132, def: 34, acc: 78, eva: 16, exp: 1560, gold: [14, 36],
+    speed: 34, w: 34, h: 40, art: 'ermine', drops: [{ id: 'snow_gem', chance: 0.35 }, { id: 'starstone', chance: 0.06 }],
+    // (2026-12-09, Frozen Peak's blizzard faces: a white stoat surfing the wind on its long knitted scarf; its own
+    // attacks, render/ermine/moves.js)
+    moves: ['gustDive', 'scarfWhip', 'snowFlurry'], rest: [6, 10],
+  }),
   snowgirl: mob({
     id: 'snowgirl', name: 'Snow Girl', level: 36, hp: 2450, atk: 118, def: 32, acc: 72, eva: 12, exp: 1300, gold: [13, 30],
     speed: 24, w: 26, h: 46, art: 'snowgirl', drops: [{ id: 'snow_gem', chance: 0.4 }, { id: 'sugar_gem', chance: 0.05 }],

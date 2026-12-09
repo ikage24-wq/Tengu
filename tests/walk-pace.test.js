@@ -137,6 +137,7 @@ const STROLLS = ON_GAIT.map(([d]) => [d, stroll(d, d.speed)]);
 // (walkers whose own motion is not stepping, though they have feet)
 const NOT_STEPPING = {
   marionetta: 'hangs from her strings and is swung by them, her feet only dangling',
+  ermine: 'surfs on its scarf, its feet planted on the board: it never steps',
 };
 test('a walk moves in step: the body’s walk motion repeats with every stride', () => {
   const bad = [];
@@ -158,7 +159,7 @@ const BEFORE = new Set(`macgoblin leafling redpanda mosstort puddlekid boneknigh
   nebulawitch meteorgolem geminighosts folio eclipsesol eclipseluna astraea gummybear cottoncandy lollipopwitch peppermint
   toffee gretel bonbon understudy primadonna mugboss noodledragon monday gunner barnacleknight harpist gale matriarch
   whalestorm crystalking nightking alarm grandkettle ophidia`.split(/\s+/));
-const OWN_PACE = {};
+const OWN_PACE = { ermine: 'surfs on its scarf board: no steps, no stride' };
 test('a new monster walks the chibi way: calm steps, its own stride, a soft foot roll', () => {
   const fresh = STROLLS.filter(([d]) => !BEFORE.has(d.id) && !OWN_PACE[d.id]);
   assert.ok(fresh.some(([d]) => d.id === 'yeticub'), 'the Yeti Cub is checked');
