@@ -76,3 +76,98 @@ test('marks over a rig’s head go by its drawn body, not its box', () => {
   assert.ok(!/y - s\.h \* sy/.test(s), 'a head mark still placed at the top of the box');
   assert.ok(!/\(s\.h \* sy\)/.test(s), 'a mark still sized or placed by the box');
 });
+
+// ---------- A walk that moves in step, and the new chibi pace (2026-12-09) ----------
+// After the Yeti Cub's first walk ("the walk waddle is so clunky"): its body rocked to where it stood
+// in the world, not to its own feet, so the waddle drifted in and out of step; and on its short legs
+// it took quick little steps the gait had to stretch, rolling heel to toe like a grown-up's shoe on
+// round paws. Each walker is strolled at its roaming speed and its body (the torso: its height, its
+// sway and its tilt) and its near foot are followed:
+//   - every walker with feet: the body's walk motion repeats with every stride, so it is tied to the
+//     steps (keyed to the gait's phase, never to the world's x or the clock);
+//   - every monster made from now on (not in BEFORE): calm steps (at most 2.2 strides a second), a
+//     stride of its own long enough for its roaming speed (the gait never stretches it), and a soft
+//     foot roll (at most 24 degrees from heel to toe); one that truly needs more (real shoes on long
+//     legs) is named in OWN_PACE with its reason.
+let SEEN = null;
+globalThis.__tenguRig = { get: () => ({ seen: (o) => { SEEN = o; } }) };
+const FPS = 30;
+function stroll(def, speed) {
+  const rig = ARTS[def.art]?.rig;
+  const ctx = fakeCanvas(300, 300).getContext('2d');
+  const m = { def, hp: def.hp, uid: 1, x: 0, y: 0, dir: 1, state: 'walk', attackAt: -99, gloatAt: -99, aggroUntil: 0, odo: 0, flash: 0, phase: 0 };
+  const a = { t: 0, now: 0, dt: 1 / FPS, mood: 'calm', moving: true, mo: {}, hurtAgo: 9, flip: false, flash: 0, alpha: 1 };
+  const deg = (M) => (Math.atan2(M[1], M[0]) * 180) / Math.PI;
+  const rec = { y: [], x: [], tilt: [], foot: [] };
+  for (let i = 0; i < FPS * 5; i++) {
+    m.odo += speed / FPS;
+    m.x += speed / FPS;
+    a.t = a.now = i / FPS;
+    ctx.setTransform?.(1, 0, 0, 1, 150, 250);
+    SEEN = null;
+    rig.draw(ctx, m, a);
+    if (i < FPS * 2 || !SEEN) continue;
+    const has = (n) => SEEN.spec.byName[n];
+    const T = has('torso') ? SEEN.matOf('torso') : null;
+    if (T) rec.y.push(T[5]), rec.x.push(T[4]), rec.tilt.push(deg(T));
+    if (has('footN')) rec.foot.push(deg(SEEN.matOf('footN')));
+  }
+  SEEN = null;
+  return { gait: a.gait, rec };
+}
+// How far a signal is from repeating one stride later, against its own spread (0: in step; about 1
+// and up: no tie to the steps at all). Too small a motion to see (under 0.3) is left out.
+function offStep(sig, period) {
+  const lag = period * FPS;
+  const n = Math.floor(sig.length - lag - 1);
+  if (n < FPS || sig.length < 2) return null;
+  const mu = sig.reduce((s, v) => s + v, 0) / sig.length;
+  const sd = Math.sqrt(sig.reduce((s, v) => s + (v - mu) ** 2, 0) / sig.length);
+  if (sd < 0.3) return null;
+  let r = 0;
+  for (let i = 0; i < n; i++) {
+    const j = i + lag;
+    const later = sig[Math.floor(j)] + (sig[Math.ceil(j)] - sig[Math.floor(j)]) * (j - Math.floor(j));
+    r += (later - sig[i]) ** 2;
+  }
+  return Math.sqrt(r / n) / Math.SQRT2 / sd;
+}
+const STROLLS = ON_GAIT.map(([d]) => [d, stroll(d, d.speed)]);
+
+// (walkers whose own motion is not stepping, though they have feet)
+const NOT_STEPPING = {
+  marionetta: 'hangs from her strings and is swung by them, her feet only dangling',
+};
+test('a walk moves in step: the body’s walk motion repeats with every stride', () => {
+  const bad = [];
+  for (const [d, { gait, rec }] of STROLLS) {
+    if (!rec.foot.length || NOT_STEPPING[d.id]) continue;
+    for (const k of ['y', 'x', 'tilt']) {
+      const off = offStep(rec[k], 1 / gait.cadence);
+      if (off != null && off > 0.35) bad.push(`${d.id} (its ${k} ${off.toFixed(2)} off its steps)`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+// Every walker made before this rule, each walked and seen by the player on its own.
+const BEFORE = new Set(`macgoblin leafling redpanda mosstort puddlekid boneknight crystalslime tanukipicker kettletanuki
+  lantertanuki lamia lamiatrainee saunalamia lamiamanager tansy chanterelle nightquill alder gnarlroot porcelaindoll
+  candlebride topiarydryad lanternghost teahatter pumpkinbutler waltzrondo waltzminuet velvet marigold octoscholar abyssia
+  coralie musicballerina tindrummer jackbox marionette teddystrong balloonseller leonie marionetta gearheart cometcourier
+  nebulawitch meteorgolem geminighosts folio eclipsesol eclipseluna astraea gummybear cottoncandy lollipopwitch peppermint
+  toffee gretel bonbon understudy primadonna mugboss noodledragon monday gunner barnacleknight harpist gale matriarch
+  whalestorm crystalking nightking alarm grandkettle ophidia`.split(/\s+/));
+const OWN_PACE = {};
+test('a new monster walks the chibi way: calm steps, its own stride, a soft foot roll', () => {
+  const fresh = STROLLS.filter(([d]) => !BEFORE.has(d.id) && !OWN_PACE[d.id]);
+  assert.ok(fresh.some(([d]) => d.id === 'yeticub'), 'the Yeti Cub is checked');
+  const bad = [];
+  for (const [d, { gait, rec }] of fresh) {
+    if (gait.cadence > 2.2) bad.push(`${d.id} (${gait.cadence.toFixed(2)} strides a second)`);
+    if ((gait.k ?? 1) > 1.05) bad.push(`${d.id} (its stride stretched ${gait.k.toFixed(2)}x: too short for its speed)`);
+    const roll = rec.foot.length ? Math.max(...rec.foot) - Math.min(...rec.foot) : 0;
+    if (roll > 24) bad.push(`${d.id} (feet roll ${roll.toFixed(0)} degrees heel to toe)`);
+  }
+  assert.deepEqual(bad, []);
+});

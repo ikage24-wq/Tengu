@@ -283,6 +283,20 @@ export const MOBS = {
     id: 'lantertanuki', name: 'Lantern Tanuki', level: 28, hp: 1220, atk: 92, def: 22, acc: 60, eva: 12, exp: 840, gold: [11, 24],
     speed: 22, rest: [9, 13], w: 32, h: 52, art: 'lantertanuki', moves: ['swing', 'foxfire', 'drum'], drops: [{ id: 'lantern_paper', chance: 0.45 }, { id: 'lotus_fiber', chance: 0.08 }, { gear: 'earring', chance: 0.01 }],
   }),
+  yeticub: mob({
+    id: 'yeticub', name: 'Yeti Cub', level: 38, hp: 3250, atk: 136, def: 40, acc: 76, eva: 11, exp: 1720, gold: [15, 38],
+    speed: 30, w: 30, h: 38, art: 'yeticub', drops: [{ id: 'wool', chance: 0.5 }, { id: 'cloud_cotton', chance: 0.08 }, { id: 'angel_wings', chance: 0.01 }],
+    // (the Snowpuff Hare's place on Frozen Peak, 2026-12-09; its own attacks, render/yeticub/moves.js; it stands about
+    // long enough for one of its idle pieces)
+    moves: ['snowballLob', 'bellyFlop', 'floatieBounce'], rest: [6.5, 11],
+  }),
+  snowgirl: mob({
+    id: 'snowgirl', name: 'Snow Girl', level: 36, hp: 2450, atk: 118, def: 32, acc: 72, eva: 12, exp: 1300, gold: [13, 30],
+    speed: 24, w: 26, h: 46, art: 'snowgirl', drops: [{ id: 'snow_gem', chance: 0.4 }, { id: 'sugar_gem', chance: 0.05 }],
+    // (2026-12-09, the summer room's floor on Frozen Peak: the easy snow woman, never without her shaved ice; her own
+    // attacks, render/snowgirl/moves.js; she stands about long enough for one of her idle pieces)
+    moves: ['brainFreeze', 'coneToss'], rest: [6, 10.5],
+  }),
   lupina: mob({
     id: 'lupina', name: 'Lupina', level: 29, hp: 1500, atk: 96, def: 28, acc: 62, eva: 10, exp: 900, gold: [11, 25],
     speed: 50, gait: 'stalk', w: 24, h: 50, art: 'lupina', drops: [{ id: 'moon_fang', chance: 0.45 }, { id: 'lotus_fiber', chance: 0.08 }],

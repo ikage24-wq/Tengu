@@ -83,7 +83,9 @@ export function blankGait(K, { stride = 15, kick = 3, key = 'bg', walkSpeed = 20
   const goalOf = (S, a, k) => {
     const [dx, lift] = footAt(a[U] ?? 0, k === 'F' ? 0.5 : 0, a[R] ?? 0, a[SK] ?? 1);
     const [x, y] = rel(`ank${k}`);
-    const w = a.walkW ?? 0;
+    // (`a.strideW`, if a rig sets it: how much of the stride its feet take, apart from its walk (the Snow Girl plants
+    // her feet for a moment turning round mid-walk, render/snowgirl/moves.js))
+    const w = a.strideW ?? a.walkW ?? 0;
     // (A planted foot never follows the body's sway; `fx`/`fy` move one foot of its own.)
     return [x + dx * w + (S.x ?? 0) * 0.4 * (1 - w) + (S[`fx${k}`] ?? 0), y - lift * w - (S.hop ?? 0) - (S[`fy${k}`] ?? 0)];
   };
@@ -119,6 +121,14 @@ export function blankGait(K, { stride = 15, kick = 3, key = 'bg', walkSpeed = 20
       // (a rig drawn bigger or smaller than its own units, `a.gaitScale`: the ground it walks is
       // measured in its units, or its planted feet would slide)
       const odo = (m.odo ?? 0) / (a.gaitScale ?? 1);
+      // (no time passed (a paused game, the same moment drawn again for a check): the step stays where
+      // it is, never inching on, 2026-12-09)
+      if (!(a.dt > 0) && st[U] != null && odo === st[`${key}Odo`]) {
+        a[U] = st[U];
+        a[R] = st[R];
+        a[SK] = clamp((m.def?.speed ?? 0) / (a.gaitScale ?? 1) / (stride * 2.6), 1, 1.5);
+        return st[U];
+      }
       const dt = Math.max(1e-3, a.dt);
       const raw = Math.min(400, Math.abs(odo - (st[`${key}Odo`] ?? odo)) / dt);
       st[`${key}Odo`] = odo;
@@ -150,7 +160,7 @@ export function blankGait(K, { stride = 15, kick = 3, key = 'bg', walkSpeed = 20
       return ['F', 'N'].flatMap((k) => [
         { name: `thigh${k}`, parent: null, s: (a, S, b) => K.piece(`thigh${k}`, null, b), pivot: pv(`hip${k}`), at: (S, a) => legsOf(S, a)[k].hip, rot: (S, a) => aim(legsOf(S, a)[k].hip, legsOf(S, a)[k].knee) },
         { name: `shin${k}`, parent: null, s: (a, S, b) => K.piece(`shin${k}`, null, b), pivot: pv(`knee${k}`), at: (S, a) => legsOf(S, a)[k].knee, rot: (S, a) => aim(legsOf(S, a)[k].knee, legsOf(S, a)[k].ankle) },
-        { name: `foot${k}`, parent: null, s: (a, S, b) => K.piece(`foot${k}`, null, b), pivot: pv(`ank${k}`), at: (S, a) => legsOf(S, a)[k].ankle, rot: (S, a) => (footAt(a[U] ?? 0, k === 'F' ? 0.5 : 0, a[R] ?? 0, a[SK] ?? 1)[2] * (a.walkW ?? 0) + (S[`toe${k}`] ?? 0)) * D2R },
+        { name: `foot${k}`, parent: null, s: (a, S, b) => K.piece(`foot${k}`, null, b), pivot: pv(`ank${k}`), at: (S, a) => legsOf(S, a)[k].ankle, rot: (S, a) => (footAt(a[U] ?? 0, k === 'F' ? 0.5 : 0, a[R] ?? 0, a[SK] ?? 1)[2] * (a.strideW ?? a.walkW ?? 0) + (S[`toe${k}`] ?? 0)) * D2R },
       ]);
     },
   };

@@ -17,7 +17,7 @@
 // a painted piece or by soft dots and puffs. Every position is read from the map (layout.js), so whatever the studio
 // moves, this draws there.
 import { TAU, rgba, drawPiece, drawPieceRows } from '../bossart/kit.js';
-import { rng } from '../sproutvillage/ground.js';
+import { rng, both, at, plant, vis, visY as visYk, stirrer, sway } from '../paintedprops.js';
 import { layoutOf, POND, ROOM } from './layout.js';
 import {
   mountainPiece, mountRows, MTILE, leakOf, crestOf, roomPiece, roomDoorPiece, doorLeafPiece, DOOR, ledgePiece, ledgeDrips, summitPiece, STAR_AT,
@@ -36,50 +36,17 @@ let STREAKS = [];
 let MOTES = [];
 let VIEWH = 360;
 const isPeak = (map) => map?.look?.painted === 'frozenpeak';
-const both = (ctx, pc) => {
-  drawPiece(ctx, pc, 'line');
-  drawPiece(ctx, pc, 'fill');
-};
-const at = (ctx, pc, x, y, r = 0) => {
-  ctx.save();
-  ctx.translate(x, y);
-  if (r) ctx.rotate(r);
-  both(ctx, pc);
-  ctx.restore();
-};
-// Planted: a prop standing on a floor is cut at the floor line (`cut`, local), its body running on below it, so no
-// bottom outline ever shows (the player, 2026-12-06).
-const plant = (ctx, pc, x, y, r = 0, cut = 1) => {
-  ctx.save();
-  ctx.translate(x, y);
-  if (r) ctx.rotate(r);
-  drawPieceRows(ctx, pc, 'line', 0, -1e5, cut);
-  drawPieceRows(ctx, pc, 'fill', 0, -1e5, cut);
-  ctx.restore();
-};
-const vis = (cam, width, x0, x1) => x1 - cam.x > -80 && x0 - cam.x < width + 80;
-const visY = (cam, y0, y1) => y1 - cam.y > -80 && y0 - cam.y < VIEWH + 80;
+// (drawing, planting, on screen: the painted maps' prop kit, render/paintedprops.js)
+const visY = (cam, y0, y1) => visYk(cam, VIEWH, y0, y1);
 const pmod = (a, b) => ((a % b) + b) % b;
 const clamp01 = (u) => Math.max(0, Math.min(1, u));
 const nightOf = (map) => clamp01(((map.night ?? 0) - 0.15) / 0.5);
 const inRoom = (x, y) => L.ROOM && x > L.ROOM.x0 && x < L.ROOM.x1 && y > L.ROOM.top && y < L.ROOM.y + ROOM.turf;
 
 // What stirs when someone passes: each thing keeps a little energy, kicked up by whoever is near its floor spot and
-// dying away after they've gone.
-const STIR = new Map();
-let MOVERS = [];
-let LAST = 0;
-let DT = 0;
-function stir(id, x, y, r = 48) {
-  let near = 0;
-  for (const m of MOVERS) {
-    if (Math.abs(m.y - y) > 44) continue;
-    near = Math.max(near, 1 - Math.abs(m.x - x) / r);
-  }
-  const e = Math.max((STIR.get(id) ?? 0) * Math.exp(-DT * 1.5), near);
-  STIR.set(id, e);
-  return e;
-}
+// dying away after they've gone (the prop kit's stirrer).
+const STIR = stirrer();
+const stir = (id, x, y, r = 48) => STIR.at(id, x, y, r);
 
 function use(map) {
   const lay = layoutOf(map);
@@ -106,9 +73,7 @@ export function drawPeakGround(ctx, map, cam, width, time) {
   if (!isPeak(map)) return;
   use(map);
   const now = time;
-  DT = Math.min(0.1, Math.max(0, now - LAST));
-  LAST = now;
-  MOVERS = [...(map.fpYou ? [map.fpYou] : []), ...(map.fpMobs ?? [])];
+  STIR.tick(now, [...(map.fpYou ? [map.fpYou] : []), ...(map.fpMobs ?? [])]);
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
   // the mountain
@@ -221,7 +186,7 @@ export function drawPeakGround(ctx, map, cam, width, time) {
   for (const [i, p] of L.PINES.entries()) {
     put(p, 44, 140, (o) => {
       const e = stir(`pine${i}`, o.x, o.y, 50);
-      plant(ctx, pinePiece(), o.x, o.y, 0.022 * Math.sin(time * 0.9 + o.x * 0.01) + 0.05 * e * Math.sin(time * 9));
+      plant(ctx, pinePiece(), o.x, o.y, sway(time, o.x, { amp: 0.022 }, e));
     });
   }
   for (const [i, c] of L.CHAIRS.entries()) {

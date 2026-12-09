@@ -286,6 +286,13 @@ function softGoal(g, max) {
 //   stride    px walked per step cycle
 //   (a part may also be `soft`: a loose layer swinging on its own physics; see Soft layers above,
 //   and `paint: (ctx, a, S)` for live extras drawn on it in its own space)
+//   turn      seconds it takes to turn round, through a front view (2026-12-09, the player: "don't make anything
+//             insta turn"; then, of a squeeze-and-mirror turn: "horrible it just flips it"). `a.turnF` runs 0 (seen
+//             from the side) to 1 (facing us) and back: the monster's own pose and painter bring it round to face us
+//             by it (face, front edges, hands, feet, light), and the drawing's mirror changes only there, held at
+//             full width, where the two sides look alike. Never squeezed narrow, never mirrored mid-pose.
+//             Every monster made from then on sets it, and tests/turns.test.js holds it to it.
+//   swapKick  { channel: speed } given the moment the mirror changes, so the loose parts swing on through it
 //   fx        (ctx, m, a, S, mat) live extras over the parts (glows, rings, trails)
 //   under     (ctx, m, a, S, mat) live extras under the parts
 export function makeRig(spec) {
@@ -307,6 +314,24 @@ export function makeRig(spec) {
       // (Turning round: the moment it flips, a little lean and dip, so the loose bits swing on.)
       if (st._flip !== undefined && st._flip !== a.flip && m.hp > 0) for (const [k, v] of Object.entries(spec.turnKick ?? { tilt: 160, lift: -40 })) kick(st, k, v);
       st._flip = a.flip;
+      // (Turning round over spec.turn seconds: `_tu` runs 0 (facing right) to 1 (facing left) at an even pace; the
+      // front view `turnF` comes up early and is held round the middle, where the mirror changes, at full width.)
+      if (spec.turn > 0) {
+        const goal = a.flip ? 1 : 0;
+        st._tu ??= goal;
+        const stp = (dt > 0 ? dt : 0) / spec.turn;
+        st._tu = goal > st._tu ? Math.min(goal, st._tu + stp) : Math.max(goal, st._tu - stp);
+        const e = st._tu * st._tu * (3 - 2 * st._tu);
+        const sx = e > 0.5 || (e === 0.5 && goal === 1) ? -1 : 1;
+        const f = Math.min(1, 1.3 * Math.sin(Math.PI * e));
+        a.turnF = f * f * (3 - 2 * f);
+        if (st._sx !== undefined && st._sx !== sx && m.hp > 0) for (const [k, v] of Object.entries(spec.swapKick ?? {})) kick(st, k, v);
+        st._sx = sx;
+        a.turnSx = sx;
+      } else {
+        a.turnF = 0;
+        a.turnSx = a.flip ? -1 : 1;
+      }
       if (a.mo.hitT !== st._hit) {
         st._hit = a.mo.hitT;
         if (m.hp > 0) for (const [k, v] of Object.entries(spec.kick ?? { tilt: -2 })) kick(st, k, v);
@@ -364,7 +389,7 @@ export function makeRig(spec) {
       // (`soft` in the spec: its parts filtered smoothly, so turning them never stair-steps.)
       const look = { flash: a.flash, alpha: a.alpha, soft: Boolean(spec.soft) };
       ctx.save();
-      if (a.flip) ctx.scale(-1, 1);
+      if (a.turnSx !== 1) ctx.scale(a.turnSx, 1);
       if (H?.seen) H.seen({ spec, S, matOf, a, base: ctx.getTransform() });
       // (The live extras under and over the parts fade with the body, as it dies or appears.)
       const fade = clamp(look.alpha ?? 1, 0, 1);

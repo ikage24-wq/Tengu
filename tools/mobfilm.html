@@ -1,0 +1,194 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Monster film</title>
+<style>html,body{margin:0;background:#f3ebe2}#out{font:14px Georgia;padding:12px;white-space:pre}</style></head><body>
+<div id="out">filming...</div>
+<script type="module">
+// The Monster film (tools/studio/mobfilm.mjs runs it in a hidden window): one monster played through the same
+// program every time, frame-exact, and recorded for the player and for the look-over. Made 2026-12-09 (the player:
+// helpers, so making a monster doesn't take forever). ?mob=<id>[&only=rest,walk,turn,moves,hit,die][&z=4.2]
+//   rest   its idle, long enough for one of its idle pieces (def.rest), calm
+//   walk   across and back
+//   turn   turning round standing, then walking (render/mobs/turnkit.js)
+//   moves  each of its own attacks (def.moves) as the field plays them (a contact strike, m.attackAt at once), then
+//          the same with a wind-up of 0.6 s as a dungeon or fight plays them
+//   hit    two hits, a beat apart
+//   die    beaten
+// Each frame is shown for 4 60ths of real time while recorded (so none is dropped), then sped back to normal speed
+// by the script. It saves <mob>-film.webm to the outbox and window.RESULT: each part's start and end (s), and where
+// the monster is on screen in it (a box in film pixels, for its frame sheets).
+import { MOBS } from '../src/data/mobs.js';
+import { drawMonster } from '../src/render/monsters.js';
+import { setHd, nextFrame, gfx } from '../src/render/pixel.js';
+import { preloadFxSprites } from '../src/render/fx-sprites.js';
+const q = new URLSearchParams(location.search);
+const id = q.get('mob');
+const def = MOBS[id];
+const out = (s) => (document.getElementById('out').textContent = s);
+const FW = 1280, FH = 720, SLOW = 4;
+const Z = Number(q.get('z') ?? 4.2);
+const ONLY = (q.get('only') ?? 'rest,walk,turn,moves,hit,die').split(',');
+gfx.noBudget = true;
+preloadFxSprites();
+window.DONE = false;
+
+// The program: parts of [caption, seconds, (m, t, dt, now) => void], t from the part's start.
+function program() {
+  const P = [];
+  const speed = def.speed ?? 24;
+  const calm = (m) => Object.assign(m, { state: 'idle', aggroUntil: m.aggroUntil > 0 ? m.aggroUntil : -99, windup: 0, move: null });
+  const span = Math.min(2.2, 260 / Z / speed);
+  if (ONLY.includes('rest')) {
+    const secs = Math.min(14, Math.max(5, (def.rest?.[1] ?? 6) + 1));
+    P.push(['rest', 'Rest', secs, (m) => calm(m)]);
+  }
+  if (ONLY.includes('walk')) {
+    P.push(['walk', 'Walk', span, (m, t, dt) => (calm(m), (m.state = 'walk'), (m.dir = 1), (m.x += speed * dt))]);
+    P.push(['walk', 'Walk back', span, (m, t, dt) => (calm(m), (m.state = 'walk'), (m.dir = -1), (m.x -= speed * dt))]);
+  }
+  if (ONLY.includes('turn')) {
+    // (each turns round from whichever way it faces as the part starts)
+    const round = (m, t, dt) => {
+      if (t < dt) m.goal = -(m.dir || 1);
+      m.dir = m.goal;
+    };
+    P.push(['turn', 'Turns round, standing', 1.3, (m, t, dt) => (calm(m), round(m, t, dt))]);
+    P.push(['turn', 'And back', 1.3, (m, t, dt) => (calm(m), round(m, t, dt))]);
+    P.push(['turn', 'Walks, turns round walking', span * 1.2, (m, t, dt) => {
+      calm(m);
+      m.state = 'walk';
+      if (t < dt) m.goal = m.dir || 1;
+      m.dir = t < span * 0.5 ? m.goal : -m.goal;
+      m.x += m.dir * speed * dt;
+    }]);
+  }
+  if (ONLY.includes('moves')) {
+    const list = def.moves?.length ? def.moves : [null];
+    for (const [k, mv] of list.entries()) {
+      P.push(['moves', `${mv ?? 'Attack'} (field)`, 2.6, (m, t, dt, now) => {
+        calm(m);
+        m.dir = 1;
+        m.move = mv;
+        m.atkN = k;
+        m.aggroUntil = now + 2;
+        if (t < dt) m.attackAt = now;
+      }]);
+    }
+    for (const [k, mv] of list.entries()) {
+      P.push(['moves', `${mv ?? 'Attack'} (wound up)`, 3, (m, t, dt, now) => {
+        calm(m);
+        m.dir = 1;
+        m.move = mv;
+        m.atkN = k;
+        m.aggroUntil = now + 2;
+        m.windup = t < 0.6 ? 0.6 - t : 0;
+        if (t >= 0.6 && t - dt < 0.6) m.attackAt = now;
+      }]);
+    }
+  }
+  if (ONLY.includes('hit')) {
+    P.push(['hit', 'Hit, twice', 2.4, (m, t, dt, now) => {
+      calm(m);
+      m.aggroUntil = now + 2;
+      if ((t < dt) || (t >= 0.8 && t - dt < 0.8)) m.flash = 0.12;
+      m.flash = Math.max(0, m.flash - dt);
+    }]);
+  }
+  if (ONLY.includes('die')) {
+    P.push(['die', 'Beaten', 0.8, (m, t, dt) => (calm(m), (m.hp = 0), (m.dying = Math.min(t, 0.5)))]);
+  }
+  return P;
+}
+
+async function film() {
+  if (!def) return { error: `no monster called ${id}` };
+  const c = document.createElement('canvas');
+  c.width = FW;
+  c.height = FH;
+  const x = c.getContext('2d');
+  const m = { def, x: 0, y: 0, hp: def.hp, dir: 1, state: 'idle', flash: 0, stagger: 0, phase: 0, age: 9, dying: 0, uid: 3, aggroUntil: -99, attackAt: -9, gloatAt: -9, windup: 0, odo: 0, spawn: { x: 0, y: 0 } };
+  // (a second of warm-up first, not filmed: its springs settle, and its rig knows which way it faced before the film
+  // turns it round)
+  for (let k = 0; k < 60; k++) {
+    nextFrame();
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    setHd(true, Z);
+    x.translate(FW / 2, FH * 0.8);
+    x.scale(Z, Z);
+    drawMonster(x, m, 0, 0, -1 + k / 60, -1 + k / 60);
+  }
+  const st = c.captureStream(0);
+  const tr = st.getVideoTracks()[0];
+  const rec = new MediaRecorder(st, { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 16e6 });
+  const parts = [];
+  rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+  rec.start();
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const P = program();
+  const shots = [];
+  const dt = 1 / 60;
+  let frame = 0;
+  let next = performance.now();
+  let lastX = 0;
+  for (const [kind, cap, secs, drive] of P) {
+    // (each part from the middle, the monster set up fresh but for its springs, which carry on)
+    if (kind !== 'walk' || cap === 'Walk') m.x = kind === 'walk' ? -speedSpan() / 2 : 0;
+    if (kind !== 'die') Object.assign(m, { hp: def.hp, dying: 0 });
+    m.odo = m.odo ?? 0;
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    const t0 = frame / 60;
+    for (let t = 0; t < secs; t += dt) {
+      const now = frame / 60;
+      const x0 = m.x;
+      drive(m, t, dt, now);
+      m.odo += Math.abs(m.x - x0);
+      nextFrame();
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      const bg = x.createLinearGradient(0, 0, 0, FH);
+      bg.addColorStop(0, '#f6eee6'); bg.addColorStop(0.78, '#efe2d6'); bg.addColorStop(0.781, '#e3d3c4'); bg.addColorStop(1, '#dccab9');
+      x.fillStyle = bg;
+      x.fillRect(0, 0, FW, FH);
+      setHd(true, Z);
+      x.translate(FW / 2, FH * 0.8);
+      x.scale(Z, Z);
+      drawMonster(x, m, m.x, 0, now, now);
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.font = 'italic 30px Georgia';
+      x.fillStyle = '#6b4a5c';
+      x.textAlign = 'left';
+      x.fillText(cap, 40, 58);
+      // (where it is on screen: its box, from its hitbox size and a margin for what swings out)
+      const cx = FW / 2 + m.x * Z;
+      // (beaten, it's knocked flying: a wider box)
+      const hw = Math.max(def.w ?? 30, 30) * Z * (kind === 'die' ? 3.2 : 1.3);
+      const top = FH * 0.8 - (def.h ?? 40) * Z * 1.6;
+      box[0] = Math.min(box[0], cx - hw); box[2] = Math.max(box[2], cx + hw);
+      box[1] = Math.min(box[1], top); box[3] = Math.max(box[3], FH * 0.8 + 12 * Z);
+      tr.requestFrame();
+      frame++;
+      next += (1000 / 60) * SLOW;
+      await wait(Math.max(0, next - performance.now()));
+    }
+    lastX = m.x;
+    shots.push({ kind, cap, from: t0, to: frame / 60, box: box.map((v, i) => Math.round(Math.max(0, Math.min(i % 2 ? FH : FW, v)))) });
+    out(`filming ${id}: ${cap} done`);
+  }
+  rec.stop();
+  await new Promise((r) => (rec.onstop = r));
+  const b = new Blob(parts, { type: 'video/webm' });
+  const status = (await fetch(`/api/out?name=${id}-film.webm`, { method: 'POST', body: b })).status;
+  return { id, status, seconds: frame / 60, parts: shots, lastX };
+}
+// (how far a walk part goes, so it walks across the middle)
+function speedSpan() {
+  return (def.speed ?? 24) * Math.min(2.2, 260 / Z / (def.speed ?? 24));
+}
+film().then((r) => {
+  window.RESULT = r;
+  out(JSON.stringify(r, null, 1));
+  window.DONE = true;
+}, (e) => {
+  window.RESULT = { error: String(e?.stack ?? e) };
+  out(window.RESULT.error);
+  window.DONE = true;
+});
+</script></body></html>

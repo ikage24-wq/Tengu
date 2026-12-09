@@ -28,6 +28,7 @@ import { ART as SKYBOSS } from './skyboss.js';
 import { ART as FINALE } from './finale.js';
 import { ART as TEA } from './tea.js';
 import { ART as SPRINGS } from './springsfolk.js';
+import { ART as PEAK } from './peakfolk.js';
 import { CHICK } from '../chick/index.js';
 import { STRAWHOG } from '../strawhog/index.js';
 import { PUMPGOB } from '../pumpgob/index.js';
@@ -69,7 +70,7 @@ FARM.redpanda = BLOSSOM_RED_PANDA.art;
 FARM.puddlekid = PUDDLE_KID_ART;
 FARM.blossomfairy = BLOSSOM_FAIRY_ART;
 
-export const ARTS = { ...MEADOW, ...WILDS, ...RUINS, ...SKY, ...HOLLOW, ...BOSSES, ...MAIDENS, ...QUEENS, ...BEES, ...FARM, ...MANOR, ...MANORBOSS, ...SEA, ...SEABOSS, ...TOY, ...TOYBOSS, ...ASTRAL, ...ASTRALBOSS, ...CANDY, ...CANDYBOSS, ...STAGE, ...STAGEBOSS, ...SKYFOLK, ...SKYBOSS, ...FINALE, ...TEA, ...SPRINGS };
+export const ARTS = { ...MEADOW, ...WILDS, ...RUINS, ...SKY, ...HOLLOW, ...BOSSES, ...MAIDENS, ...QUEENS, ...BEES, ...FARM, ...MANOR, ...MANORBOSS, ...SEA, ...SEABOSS, ...TOY, ...TOYBOSS, ...ASTRAL, ...ASTRALBOSS, ...CANDY, ...CANDYBOSS, ...STAGE, ...STAGEBOSS, ...SKYFOLK, ...SKYBOSS, ...FINALE, ...TEA, ...SPRINGS, ...PEAK };
 
 export const mobBuild = (art, pose, frame, mood) => {
   const a = ARTS[art];

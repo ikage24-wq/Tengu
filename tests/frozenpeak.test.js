@@ -182,7 +182,7 @@ test('what the game needs here survived the remake', () => {
   assert.ok(M.nodes.some((n) => n.night), 'a night-only rock');
   assert.ok(M.spirit && M.lamps.length >= 8);
   assert.deepEqual((M.zones ?? []).map((z) => z.name), ['Snowdrift Foot', 'Summer, Kept Inside', 'The Blizzard Faces', 'The Summit']);
-  assert.ok(M.habitats.yukionna.naps && M.habitats.yukionna.play && M.habitats.cloudsheep.naps);
+  assert.ok(M.habitats.yukionna.naps && M.habitats.yukionna.play && M.habitats.yeticub.naps);
   const home = M.habitats.yukionna.home;
   assert.ok(home.y === L.FLOOR.y && home.x > L.ROOM.x0 && home.x < L.ROOM.x1, "the snow women's home is their summer room");
 });
@@ -192,7 +192,7 @@ test('the spawn rule puts every monster on a floor, about three to a screen, fro
   const perScreen = (M.spawns.length * (M.perSpawn ?? 1)) / ((M.width * M.height) / (640 * 360));
   assert.ok(perScreen >= 2.4 && perScreen <= 3.4, `${perScreen.toFixed(2)} monsters a screen`);
   for (const s of M.spawns) assert.ok(onFloor(s.x, s.y), `a ${s.mob} spawns in the air or on the ice at ${s.x},${s.y}`);
-  for (const k of ['yukionna', 'cloudsheep']) assert.ok(M.spawns.some((s) => s.mob === k), `no ${k}`);
+  for (const k of ['yukionna', 'yeticub']) assert.ok(M.spawns.some((s) => s.mob === k), `no ${k}`);
   assert.ok(M.spawns.some((s) => s.y === L.GY), 'monsters at the foot');
   assert.ok(M.spawns.some((s) => s.y === L.FLOOR.y && s.x > L.ROOM.x0 && s.x < L.ROOM.x1), 'snow women in their summer room');
   assert.ok(M.spawns.some((s) => s.y === L.SUMMIT.y), 'monsters on the summit');

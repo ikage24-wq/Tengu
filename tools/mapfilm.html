@@ -1,0 +1,85 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Map film</title>
+<style>html, body { margin: 0; background: #111; } iframe { border: 0; width: 1280px; height: 760px; display: block; } #out { color: #ccc; font: 12px monospace; padding: 4px; }</style>
+</head><body>
+<iframe id="stage"></iframe><div id="out"></div>
+<script type="module">
+// The Map film's page (tools/studio/mapfilm.mjs runs it in a hidden window): a plain walk through a map, the way the
+// player wants map films (2026-12-06: "record should just walk through the map not attacking"; normal speed only).
+// It loads the field stage (tools/field-stage.html: the game's own world and renderer, the hero moved only by real key
+// presses) in a frame, sets her calm (she never swings) and the game to a quarter speed (every game step drawn,
+// none dropped), then walks her floor to floor, nearest next, each by the game's own path-finding (the stage's
+// reach), till every floor is visited or `secs` of game time are filmed. Saves <map>-walk.webm to the outbox and
+// window.RESULT: { seconds, spots, failed }.
+//   ?map=peak&portal=west&secs=45&night=0&skip=40 (skip: floors narrower than this px aren't visited on their own)
+window.DONE = false;
+const q = new URLSearchParams(location.search);
+const MAP = q.get('map');
+const SECS = Number(q.get('secs') ?? 45);
+const SKIP = Number(q.get('skip') ?? 40);
+const SLOW = 4;
+const out = (s) => (document.getElementById('out').textContent = s);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+try {
+  if (!MAP) throw new Error('no ?map=');
+  const stage = document.getElementById('stage');
+  const extra = ['portal', 'night'].filter((k) => q.get(k) != null).map((k) => `&${k}=${encodeURIComponent(q.get(k))}`).join('');
+  stage.src = `field-stage.html?map=${encodeURIComponent(MAP)}&s=2${extra}`;
+  // (ready: the stage's world on this map and its walk helper there)
+  let F = null;
+  for (let i = 0; i < 300 && !(F?.W?.map?.id === MAP && F?.reach); i++) {
+    await sleep(100);
+    F = stage.contentWindow;
+  }
+  if (!(F?.W?.map?.id === MAP && F.reach)) throw new Error(`the field stage didn't open ${MAP}`);
+  const canvas = F.document.querySelector('canvas');
+  // (her calm on, the world slowed; a warm-up second, unfilmed, so everything has settled and the fonts are in)
+  F.calm = true;
+  F.timeScale = 1 / SLOW;
+  await sleep(1200 * SLOW);
+  const { navOf } = await import('../src/world/nav.js');
+  const nav = navOf(F.W.map);
+  const S = nav.surfaces;
+  const left = new Set(S.map((_, i) => i).filter((i) => S[i].x2 - S[i].x1 >= SKIP));
+
+  const rec = new MediaRecorder(canvas.captureStream(60), { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 16e6 });
+  const parts = [];
+  rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+  rec.start(1000);
+  const T0 = performance.now();
+  const gameSecs = () => (performance.now() - T0) / 1000 / SLOW;
+  const log = [];
+  while (left.size && gameSecs() < SECS) {
+    // (the nearest floor not yet visited)
+    const b = F.W.body;
+    const mid = (s) => [(s.x1 + s.x2) / 2, s.yAt((s.x1 + s.x2) / 2)];
+    const next = [...left].sort((p, r) => Math.hypot(mid(S[p])[0] - b.x, mid(S[p])[1] - b.y) - Math.hypot(mid(S[r])[0] - b.x, mid(S[r])[1] - b.y))[0];
+    left.delete(next);
+    const [x, y] = mid(S[next]);
+    const r = await F.reach(Math.round(x), y, Math.min(20, SECS - gameSecs() + 1) * SLOW);
+    // (cut short by the film's time, it isn't a floor she couldn't reach: it's one not visited)
+    if (r?.ok !== true && gameSecs() >= SECS - 0.05) {
+      left.add(next);
+      break;
+    }
+    log.push({ to: `${Math.round(S[next].x1)}-${Math.round(S[next].x2)}@${Math.round(y)}`, ok: r?.ok === true });
+    out(`${gameSecs().toFixed(1)} s game: ${log.length} floors`);
+  }
+  // (a moment standing at the end, so it doesn't cut off mid-step)
+  await sleep(600 * SLOW);
+  const done = new Promise((r) => (rec.onstop = r));
+  rec.stop();
+  await done;
+  const seconds = gameSecs();
+  F.timeScale = 1;
+  const status = (await fetch(`/api/out?name=${encodeURIComponent(MAP)}-walk.webm`, { method: 'POST', body: new Blob(parts, { type: 'video/webm' }) })).status;
+  if (status !== 200) throw new Error(`saving the film: ${status}`);
+  window.RESULT = { seconds, spots: log.length, failed: log.filter((l) => !l.ok).map((l) => l.to), left: left.size };
+  out(JSON.stringify(window.RESULT));
+} catch (e) {
+  window.RESULT = { error: String(e?.stack ?? e) };
+  out(window.RESULT.error);
+}
+window.DONE = true;
+</script>
+</body></html>

@@ -1,0 +1,13 @@
+// Frozen Peak's monsters remade on their own base copies (2026-12-09, "Summer, Kept Inside": the snow women and
+// their mountain; concept tv/studio/concept/peak-lineup.png).
+//   yeticub  the Yeti Cub, "Let Me In": a fluffy yeti cub in goggles, water wings and a swim ring, locked out of the
+//            summer room (render/yeticub/)
+//   snowgirl the Snow Girl: a little snow woman in a straw kasa and a mint puffer coat, never without her shaved ice
+//            (render/snowgirl/)
+import { YETICUB_ART } from '../yeticub/index.js';
+import { SNOWGIRL_ART } from '../snowgirl/index.js';
+
+export const ART = {
+  yeticub: YETICUB_ART,
+  snowgirl: SNOWGIRL_ART,
+};

@@ -250,8 +250,8 @@ export const STORY_QUESTS = {
   }),
   story_dessert: s('story_dessert', 8, {
     name: 'Dessert Emergency', giver: 'praline', minLevel: 35, prereq: 'story_5_2',
-    text: "Welcome to the kitchen! Today's challenge: stop a queen burying the island in cake. Queen Bonbon bakes a bigger cake every day, and the volcano is boiling over. I need a cold meringue the size of a house. Calm 15 Snowpuff Hares on Frozen Peak and bring me 6 Cloud Manes. Yes, chef!",
-    objectives: [{ type: 'kill', mob: 'cloudsheep', count: 15 }, { type: 'collect', item: 'wool', count: 6 }],
+    text: "Welcome to the kitchen! Today's challenge: stop a queen burying the island in cake. Queen Bonbon bakes a bigger cake every day, and the volcano is boiling over. I need a cold meringue the size of a house. Calm 15 Yeti Cubs on Frozen Peak and bring me 6 Cloud Manes. Yes, chef!",
+    objectives: [{ type: 'kill', mob: 'yeticub', count: 15 }, { type: 'collect', item: 'wool', count: 6 }],
     rewards: { exp: 33000, gold: 700, items: [{ id: 'white_potion', qty: 20 }] },
     scenes: { accept: 'dessert_open', done: 'dessert_done' },
   }),

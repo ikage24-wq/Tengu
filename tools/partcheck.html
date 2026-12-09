@@ -320,15 +320,247 @@ async function check(id) {
       }
       note(`${label}: its empty inside shows across the arm`, pix.length > 3 ? pix.length : 0, pix);
     }
+    // garments [part, [[endA, endB], ...]]: clothes drawn in pieces (a coat's top on the chest, its skirt on the hips)
+    // must read as one polished piece of clothing (2026-12-09, the player on the Snow Girl's coat: "make it an actual
+    // dress not 2 disconnected parts"). Along each seam (between its two marked ends):
+    //   - its colour flows on across the seam: no band where one piece's shading stops and the next one's begins
+    //   - where the seam meets the outline, the edge runs on smoothly: no notch, no step, no corner poking out
+    // (`part` may be several parts (a sleeve and its coat at the shoulder: 2026-12-09, the player on the Snow Girl's
+    // sleeves, "color mismatch on both hands clothing, need a check for it"); `opt.notch: false` where the seam ends
+    // on a corner the shape is meant to have (an armpit, the inside of a bent elbow))
+    const MEAN_STEP = Number(q.get('meanstep') ?? 99);
+    const cd = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+    for (const [part, seams, opt = {}] of C.garments ?? []) {
+      const G = draw(T, { only: set([part].flat()) });
+      const at = points;
+      const M = maskOf(G, none);
+      const solid = (x, y) => {
+        x = Math.round(x);
+        y = Math.round(y);
+        if (x < 1 || y < 1 || x >= W - 1 || y >= Hh - 1) return false;
+        const i = y * W + x;
+        return M[i] && G[i * 4 + 3] > 240 && !noisy[i];
+      };
+      // (a patch's middle colour, 7x7, each channel's median: a print or a toggle by the seam is the cloth's own
+      // detail, not a band, and never counts)
+      const colour = (x, y) => {
+        const c = [[], [], []];
+        for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+          const i = (Math.round(y) + dy) * W + Math.round(x) + dx;
+          for (let k = 0; k < 3; k++) c[k].push(G[i * 4 + k]);
+        }
+        return c.map((l) => l.sort((a, b) => a - b)[24]);
+      };
+      const cd = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+      const bandPix = [];
+      const notchPix = [];
+      let worstStep = 0;
+      let worstDent = 0;
+      for (const [ea, eb] of seams) {
+        const p0 = at[ea];
+        const p1 = at[eb];
+        if (!p0 || !p1) continue;
+        const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+        const u = [(p1[0] - p0[0]) / len, (p1[1] - p0[1]) / len];
+        const n = [-u[1], u[0]];
+        // colour across the seam: the step from just one side to just the other, against how fast it changes on
+        // each side by itself (a gradient running on is fine, a jump at the seam is not)
+        let looked = 0;
+        const bad = [];
+        // (a band runs along the seam: a run of steps one after another; a print or a toggle by the seam is a short one)
+        let run = 0;
+        let longest = 0;
+        // (and on average along the seam: one side's colour against the other's, signed, so a steady mismatch (a sleeve
+        // a shade darker than its coat) adds up while specks either way cancel)
+        const sum = [0, 0, 0];
+        let own = 0;
+        for (let s = len * 0.12; s <= len * 0.88; s += 2) {
+          const c = [p0[0] + u[0] * s, p0[1] + u[1] * s];
+          const P = (k) => [c[0] + n[0] * k, c[1] + n[1] * k];
+          if (![-16, -6, 6, 16].every((k) => solid(...P(k)))) continue;
+          looked++;
+          const a1 = colour(...P(-6));
+          const b1 = colour(...P(6));
+          const a2 = colour(...P(-16));
+          const b2 = colour(...P(6 + 10));
+          const step = cd(a1, b1) - (cd(a1, a2) + cd(b1, b2)) / 2;
+          for (let k = 0; k < 3; k++) sum[k] += b1[k] - a1[k];
+          own += (cd(a1, a2) + cd(b1, b2)) / 2;
+          worstStep = Math.max(worstStep, step);
+          if (step > 30) {
+            bad.push(Math.round(c[1]) * W + Math.round(c[0]));
+            longest = Math.max(longest, ++run);
+          } else run = 0;
+        }
+        const mean = looked ? Math.abs(sum[0]) / looked + Math.abs(sum[1]) / looked + Math.abs(sum[2]) / looked - own / looked : 0;
+        if (looked && (longest >= Math.max(6, looked * 0.2) || bad.length > looked * 0.35 || mean > MEAN_STEP)) bandPix.push(...(bad.length ? bad : [Math.round(p0[1] + (p1[1] - p0[1]) / 2) * W + Math.round(p0[0] + (p1[0] - p0[0]) / 2)]));
+        // the outline where the seam ends: how far the cloth reaches outward (along the seam, past its end) at each
+        // offset along the outline; a dent is that reach dipping in from the reach just either side
+        for (const [p, out] of opt.notch === false ? [] : [[p0, [-u[0], -u[1]]], [p1, u]]) {
+          const reach = new Map();
+          for (let v = -36; v <= 36; v++) {
+            const b = [p[0] + n[0] * v, p[1] + n[1] * v];
+            let last = null;
+            let gap = 0;
+            for (let k = -30; k <= 50; k++) {
+              if (solid(b[0] + out[0] * k, b[1] + out[1] * k) || M[Math.round(b[1] + out[1] * k) * W + Math.round(b[0] + out[0] * k)]) {
+                last = k;
+                gap = 0;
+              } else if (last !== null && ++gap > 2) break;
+            }
+            if (last !== null) reach.set(v, last);
+          }
+          // (over 1.6 units either side: cloth bends round in a curve, a seam's corner turns in a pixel or two)
+          for (let v = -20; v <= 20; v++) {
+            const d = 16;
+            if (!reach.has(v) || !reach.has(v - d) || !reach.has(v + d)) continue;
+            const dent = (reach.get(v - d) + reach.get(v + d)) / 2 - reach.get(v);
+            worstDent = Math.max(worstDent, dent);
+            if (dent > 1.5) {
+              const k = reach.get(v);
+              notchPix.push(Math.round(p[1] + n[1] * v + out[1] * k) * W + Math.round(p[0] + n[0] * v + out[0] * k));
+            }
+          }
+        }
+      }
+      // (window.GARMENT: each moment's worst step and dent, for tuning)
+      (window.GARMENT ??= []).push({ part, T: +T.toFixed(2), step: Math.round(worstStep), dent: +worstDent.toFixed(1) });
+      const pn = [part].flat().join('+');
+      note(`${pn}: a band of colour where its pieces meet (not one cloth)`, bandPix.length, bandPix);
+      note(`${pn}: a notch in its outline where its pieces meet`, notchPix.length > 2 ? notchPix.length : 0, notchPix);
+    }
+    // cloth [[parts], opt]: clothes made of pieces (a sleeve's upper and fore pieces, a sleeve and its coat) are one
+    // cloth in one light (2026-12-09, the player on the Snow Girl's sleeves: "color mismatch on both hands clothing,
+    // need a check for it"). Drawn alone without outlines, nowhere inside their fill may two shades of the same colour
+    // meet in a hard step: a seam showing (one piece a shade off the next, a piece's rounded end drawn over another).
+    // Soft shading bands ramp (no step), stitch lines are thin (the same colour either side), and a cuff, a lining, a
+    // toggle or a print is another colour (its hue or whiteness apart), so none of those count.
+    for (const [parts, opt = {}] of C.cloth ?? []) {
+      const B = draw(T, { only: set(parts), noLines: true });
+      const MS = new Uint8Array(N);
+      let x0 = W, y0 = Hh, x1 = 0, y1 = 0;
+      for (let i = 0; i < N; i++) {
+        if (B[i * 4 + 3] <= 240 || diff(B, none, i) <= 24 || noisy[i]) continue;
+        MS[i] = 1;
+        const x = i % W, y = (i / W) | 0;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+      if (x1 <= x0) continue;
+      // (each pixel's 5x5 median colour, in the parts' box)
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+      const med = new Float32Array(bw * bh * 3);
+      const tmp = [[], [], []];
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        if (!MS[y * W + x]) continue;
+        tmp[0].length = tmp[1].length = tmp[2].length = 0;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+          const j = (y + dy) * W + x + dx;
+          if (!MS[j]) continue;
+          for (let k = 0; k < 3; k++) tmp[k].push(B[j * 4 + k]);
+        }
+        const o = ((y - y0) * bw + x - x0) * 3;
+        for (let k = 0; k < 3; k++) med[o + k] = tmp[k].sort((p, q) => p - q)[tmp[k].length >> 1];
+      }
+      const mc = (x, y) => {
+        if (x < x0 || x > x1 || y < y0 || y > y1 || !inside(MS, y * W + x, 1)) return null;
+        const o = ((y - y0) * bw + x - x0) * 3;
+        return [med[o], med[o + 1], med[o + 2]];
+      };
+      // (hue in degrees and saturation, for "the same colour")
+      const hs = ([r, g, b]) => {
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+        if (d < 1) return [0, 0];
+        const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+        return [h * 60, d / mx];
+      };
+      const near = opt.near ?? 3, far = opt.far ?? 8, TH = opt.step ?? 18;
+      // (next to a white print (a snowflake), its soft edge pixels are a tint of the cloth's colour: not looked at)
+      const print = new Uint8Array(N);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const i = y * W + x;
+        if (!MS[i]) continue;
+        const [, sat] = hs([B[i * 4], B[i * 4 + 1], B[i * 4 + 2]]);
+        if (sat > 0.12 || B[i * 4] + B[i * 4 + 1] + B[i * 4 + 2] < 600) continue;
+        for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) print[(y + dy) * W + x + dx] = 1;
+      }
+      const flag = new Uint8Array(N);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        if (!MS[y * W + x] || !inside(MS, y * W + x, 3) || print[y * W + x]) continue;
+        for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+          const an = mc(x - dx * near, y - dy * near), bn = mc(x + dx * near, y + dy * near);
+          const af = mc(x - dx * far, y - dy * far), bf = mc(x + dx * far, y + dy * far);
+          if (!an || !bn || !af || !bf) continue;
+          const st = cd(an, bn) - (cd(af, an) + cd(bn, bf));
+          if (st <= TH) continue;
+          // (hard: a fill's edge changes within a pixel either side; a shading band is blurred, ramping over several)
+          const ra = (y - dy) * W + x - dx, rb = (y + dy) * W + x + dx;
+          const r1 = cd([B[ra * 4], B[ra * 4 + 1], B[ra * 4 + 2]], [B[rb * 4], B[rb * 4 + 1], B[rb * 4 + 2]]);
+          if (r1 < cd(an, bn) * 0.7) continue;
+          // (a stitch line where it steps (a puffer's quilting: shade above the stitch, light below it) is the cloth's
+          // own seam, sewn: a line darker than both sides runs along it; a piece's edge showing has none)
+          let dark = 1e9;
+          for (let k = -near; k <= near; k++) {
+            const j = (y + dy * k) * W + x + dx * k;
+            dark = Math.min(dark, B[j * 4] + B[j * 4 + 1] + B[j * 4 + 2]);
+          }
+          if (dark < Math.min(an[0] + an[1] + an[2], bn[0] + bn[1] + bn[2]) - 30) continue;
+          const [ha, sa] = hs(an), [hb, sb] = hs(bn);
+          const dh = Math.min(Math.abs(ha - hb), 360 - Math.abs(ha - hb));
+          if (sa < 0.15 || sb < 0.15 || dh > 20) continue;
+          flag[y * W + x] = 1;
+          break;
+        }
+      }
+      // (a seam is a line of them: 8-connected runs, the short ones (a speck) dropped)
+      const seen = new Uint8Array(N);
+      const pix = [];
+      let biggest = 0;
+      for (let i = 0; i < N; i++) {
+        if (!flag[i] || seen[i]) continue;
+        const run = [i];
+        seen[i] = 1;
+        for (let k = 0; k < run.length; k++) {
+          const c = run[k], x = c % W, y = (c / W) | 0;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const j = (y + dy) * W + x + dx;
+            if (flag[j] && !seen[j]) { seen[j] = 1; run.push(j); }
+          }
+        }
+        biggest = Math.max(biggest, run.length);
+        // (a seam runs on: 24 px and up at this zoom; a snowflake print's soft shadow is a speck)
+        if (run.length >= (opt.min ?? 24)) pix.push(...run);
+      }
+      (window.CLOTH ??= []).push({ parts: parts.join('+'), T: +T.toFixed(2), biggest, n: pix.length });
+      note(`${parts.join('+')}: its pieces show a colour seam (not one cloth)`, pix.length, pix, [draw(T, { only: set(parts) }), B]);
+    }
+    // within [part, [parts], r]: whatever the part shows stays inside those parts' outline (`r` px of slack): a
+    // coat's lining seen only inside its hem, never poking out beside the trim (the Snow Girl's, 2026-12-09)
+    for (const [part, parts, r = 2] of C.within ?? []) {
+      const hid = draw(T, { hide: set([part]) });
+      const Mo = maskOf(draw(T, { only: set(parts) }), none);
+      const pix = [];
+      for (let i = 0; i < N; i++) {
+        if (noisy[i] || diff(full, hid, i) <= 24 || Mo[i]) continue;
+        const x = i % W;
+        const y = (i / W) | 0;
+        let near = false;
+        for (let dy = -r; dy <= r && !near; dy++) for (let dx = -r; dx <= r && !near; dx++) if (Mo[(y + dy) * W + x + dx]) near = true;
+        if (!near) pix.push(i);
+      }
+      note(`${part} pokes out of ${parts.join('/')}`, pix.length > 3 ? pix.length : 0, pix);
+    }
     for (const [part, share, when = 'calm'] of C.visible ?? []) {
       if (when === 'calm' && kind !== 'calm' && kind !== 'walk') continue;
-      const alone = maskOf(draw(T, { only: set([part]) }), none);
+      // (its solid paint only, as the `under` rule: a soft wash meant to be see-through (a blush, a lid's tint) changes
+      // the picture too little to count as seen, though nothing covers it; the Snow Girl's face, 2026-12-09)
+      const solo = draw(T, { only: set([part]) });
+      const alone = maskOf(solo, none);
       const hid = draw(T, { hide: set([part]) });
       let n = 0;
       let seen = 0;
       const pix = [];
       for (let i = 0; i < N; i++) {
-        if (!alone[i]) continue;
+        if (!alone[i] || solo[i * 4 + 3] < 230) continue;
         n++;
         if (diff(full, hid, i) > 24) seen++;
         else pix.push(i);

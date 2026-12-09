@@ -13,7 +13,7 @@
 //   Sea      sea folk and jellies: a gurgle, a squish, bubbles
 //   People   witches, ladies, captains: anime fight voices
 const FAMILIES = {
-  Critter: ['puffle', 'tansy', 'dudley', 'cobnut', 'mosstort', 'redpanda', 'strawhog', 'snailbun', 'harvmouse', 'lambkin', 'scorpip', 'cloudsheep', 'nekomata', 'starcarto', 'cometcourier', 'cottoncandy', 'stagehand', 'sleepysheep', 'chorusgirl', 'prompter', 'paperdragon', 'primadonna', 'pumpkinbutler', 'balloonseller', 'boneknight', 'shade', 'jellyninja', 'lollipopwitch', 'gummybear', 'kiterider', 'shepherdess', 'gunner', 'harpist', 'monk'],
+  Critter: ['puffle', 'tansy', 'dudley', 'cobnut', 'mosstort', 'redpanda', 'strawhog', 'snailbun', 'harvmouse', 'lambkin', 'scorpip', 'cloudsheep', 'yeticub', 'nekomata', 'starcarto', 'cometcourier', 'cottoncandy', 'stagehand', 'sleepysheep', 'chorusgirl', 'prompter', 'paperdragon', 'primadonna', 'pumpkinbutler', 'balloonseller', 'boneknight', 'shade', 'jellyninja', 'lollipopwitch', 'gummybear', 'kiterider', 'shepherdess', 'gunner', 'harpist', 'monk'],
   Beast: ['boarlet', 'rockgolem', 'macgoblin', 'lupina', 'teddystrong', 'jackbox', 'leonie', 'tanukipicker', 'kettletanuki', 'lantertanuki', 'grandkettle', 'whalestorm', 'noodledragon', 'monday', 'chocoknight'],
   Bird: ['wicket', 'mossowlet', 'windbird', 'mothlibrarian', 'folio', 'waltzrondo', 'waltzminuet'],
   Buzz: ['lucette', 'bumble', 'queenbee'],
@@ -23,7 +23,7 @@ const FAMILIES = {
   Stone: ['crystalslime', 'gearheart', 'alarm', 'gretel'],
   Ghost: ['ghostmaid', 'candlebride', 'geminighosts', 'understudy', 'yukionna', 'marionetta', 'persona', 'playwright'],
   Sea: ['keepsake', 'jellymaid', 'anglerlamp', 'octoscholar', 'moraymurri', 'morayena', 'seahorseknight', 'pearldiver', 'barnacleknight', 'matriarch', 'whaledream', 'starspirit'],
-  People: ['pebblet', 'wisp', 'meteorgolem', 'crystalking', 'nightking', 'kitsunemiko', 'lamia', 'lamiatrainee', 'saunalamia', 'lamiamanager', 'ophidia', 'velvet', 'marigold', 'chanterelle', 'nightquill', 'puddlekid', 'blossomfairy', 'abyssia', 'coralie', 'nebulawitch', 'peppermint', 'eclipsesol', 'eclipseluna', 'astraea', 'toffee', 'bonbon', 'directrice', 'gale', 'tamamo', 'lilith', 'selene', 'mugboss'],
+  People: ['pebblet', 'snowgirl', 'wisp', 'meteorgolem', 'crystalking', 'nightking', 'kitsunemiko', 'lamia', 'lamiatrainee', 'saunalamia', 'lamiamanager', 'ophidia', 'velvet', 'marigold', 'chanterelle', 'nightquill', 'puddlekid', 'blossomfairy', 'abyssia', 'coralie', 'nebulawitch', 'peppermint', 'eclipsesol', 'eclipseluna', 'astraea', 'toffee', 'bonbon', 'directrice', 'gale', 'tamamo', 'lilith', 'selene', 'mugboss'],
 };
 const OF = new Map();
 for (const [family, ids] of Object.entries(FAMILIES)) for (const id of ids) OF.set(id, family);

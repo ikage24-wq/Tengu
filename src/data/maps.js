@@ -3630,16 +3630,16 @@ Object.assign(MAPS, {
       { kind: 'sun', x: 1400 },
       { kind: 'ring', x: 1400 },
     ],
-    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()): Snowpuff Hares and snow women at
+    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()): Yeti Cubs and snow women at
     // the foot and up the blizzard faces, snow women on holiday in the summer room, snow women on the summit.
     spawnRule: {
       monsters: 31,
       ground: 7,
       quiet: [[900, 1640, 70], [2100, 1640, 70], [1400, 1640, 140]],
       zones: [
-        { name: 'Snowdrift Foot', mobs: ['cloudsheep', 'yukionna'] },
-        { name: 'Summer, Kept Inside', from: 1700, mobs: ['yukionna'] },
-        { name: 'The Blizzard Faces', from: 1400, mobs: ['yukionna', 'cloudsheep'] },
+        { name: 'Snowdrift Foot', mobs: ['yeticub', 'yukionna'] },
+        { name: 'Summer, Kept Inside', from: 1700, mobs: ['yukionna', 'snowgirl'] },
+        { name: 'The Blizzard Faces', from: 1400, mobs: ['yukionna', 'yeticub'] },
         { name: 'The Summit', from: 500, mobs: ['yukionna'] },
       ],
     },
@@ -3665,7 +3665,7 @@ Object.assign(MAPS, {
       { x: 1600, y: 364, c: '#d8eaff', art: 'ice' },
     ],
     spirit: { x: 1500, y: 900 },
-    habitats: { yukionna: { play: true, naps: true, home: { x: 1400, y: 1640 } }, cloudsheep: { naps: true } },
+    habitats: { yukionna: { play: true, naps: true, home: { x: 1400, y: 1640 } }, snowgirl: { play: true }, yeticub: { naps: true } },
   },
 
 
