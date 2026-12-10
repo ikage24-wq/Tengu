@@ -3825,6 +3825,9 @@ MAPS.shrine.spawns.push({ mob: 'tamamo', x: 1500, y: 1160, respawn: 600 });
 MAPS.springs.spawns.push({ mob: 'lilith', x: 2250, y: 1080, respawn: 600 });
 // (Madame Ophidia, the Lamia clan's head, holds the Grand Bath on the roof: her staff's field boss.)
 MAPS.springs.spawns.push({ mob: 'ophidia', x: 950, y: 760, respawn: 600 });
+// (Lady Fubuki owns the summer room on Frozen Peak: she stands by its warm pond in the gem sun's light, the field boss of
+// the Peak; never in the pond itself, 1270..1530: tests/frozenpeak.test.js)
+MAPS.peak.spawns.push({ mob: 'fubuki', x: 1660, y: 1640, respawn: 600, x1: 980, x2: 2020 });
 MAPS.starfall.spawns.push({ mob: 'selene', x: 1200, y: 1040, respawn: 600 });
 
 // (No homestones: the shortcut-home stones at the big hunting maps' far ends were removed 2026-12-02, the player:

@@ -35,7 +35,7 @@ const FRONT = 0.95;
 const SEAM = 0.2;
 
 // (new monsters built on their own copy of the dressed rig (rig.js, not base.js), named here as they get their turn)
-const RIG_COPIES = ['yukionna'];
+const RIG_COPIES = ['fubuki', 'yukionna'];
 const NEW = [...readdirSync(RENDER).filter((d) => existsSync(join(RENDER, d, 'base.js')) && !BEFORE.has(d)), ...RIG_COPIES];
 
 // (a piece's kind, its side left out: the near and far locks, hands, legs swap places as the drawing changes sides,
@@ -118,7 +118,9 @@ test('every monster made from now on turns round through a front view: never squ
         }
         const wide = median(w);
         assert.ok(wide >= SQUEEZE, `${id} (${how}): squeezed to ${(wide * 100).toFixed(0)}% of its width ${((i - 60) / 60).toFixed(2)} s into its turn (at least ${SQUEEZE * 100}%): turn it through a front view instead`);
-        if (swap < 0 && neg > w.length / 2) swap = i;
+        // (the frame its drawing changes sides: most of its pieces mirrored, or the rig's own side changing, for a
+        // monster whose pieces are drawn the same way round both ways (Lady Fubuki's head, drawn facing us))
+        if (swap < 0 && (neg > w.length / 2 || F[i].sx !== ref.sx)) swap = i;
       }
       assert.ok(swap > 0, `${id} (${how}): its drawing never changed sides`);
       const [b, c] = [F[swap - 1], F[swap]];

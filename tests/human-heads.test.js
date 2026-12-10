@@ -174,7 +174,8 @@ function measure({ card }) {
   }).length);
   const hair = pcs.filter((p) => card.hair.test(p.key)).flatMap((p) => p.P.items);
   const r = {
-    shape: profile(headOutline(skin.P.items)),
+    // (a head drawn narrower than it's laid out, card.nx, is measured as it's shown)
+    shape: profile(headOutline(skin.P.items).map(([x, y]) => [x * (card.nx ?? 1), y])),
     face: fi.length + (skin === face ? 0 : skin.P.items.length),
     eyes,
     hair: hair.length,

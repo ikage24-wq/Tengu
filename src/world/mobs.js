@@ -56,6 +56,10 @@ export function spawnMob(map, spawn) {
     if (spawn.x < (w.x1 + w.x2) / 2) x2 = Math.min(x2, w.x1 - def.w / 2);
     else x1 = Math.max(x1, w.x2 + def.w / 2);
   }
+  // (A spawn may keep its walker to a stretch of its floor, `x1`..`x2`: Lady Fubuki stays in her summer room, between
+  // its doors. 2026-12-10.)
+  if (spawn.x1 != null) x1 = Math.max(x1, spawn.x1);
+  if (spawn.x2 != null) x2 = Math.min(x2, spawn.x2);
   const x = Math.max(x1, Math.min(x2, spawn.x));
   // A flyer hovers over its spot, never below the ground there.
   const hover = def.fly ? Math.min(spawn.y - HOVER, Math.min(groundAt(map, x), groundAt(map, x - def.w / 2), groundAt(map, x + def.w / 2)) - FLY_CLEAR) : 0;

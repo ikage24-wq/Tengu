@@ -24,6 +24,7 @@ const BOSSES = {
   chanterelle: { props: ['trowel', 'trug', 'mushroom'], casts: ['jab', 'tsk', 'tsk3', 'shake', 'sniff', 'judge', 'tip', 'stamp', 'dust'] },
   nightquill: { props: ['staff', 'lantern'], casts: [] },
   alder: { props: ['heartSeed'], casts: [] },
+  fubuki: { props: ['sceptre'], attacks: ['sceptreTap', 'nailFlick'], casts: ['entrance', 'hmph', 'door', 'sunbeam', 'tap', 'guest', 'shoulder', 'cones', 'season', 'warm', 'hmph2'] },
 };
 // How far off its way a prop may lean before it counts as pointing wrong: a 'point' prop may aim down or up
 // at the floor or the sky, never back past straight down/up toward her (its ahead-share under -0.3).

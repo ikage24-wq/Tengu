@@ -347,10 +347,20 @@ export function drawPeakLife(ctx, map, cam, width, height, time) {
   for (const [i, d] of L.RDOORS.entries()) {
     if (!vis(cam, width, d.x - 80, d.x + 80) || !visY(cam, d.y - 120, d.y + 10)) continue;
     const e = stir(`door${i}`, d.x, d.y, 70);
+    // (Lady Fubuki's snap, world/fubuki.js: the door the blizzard blows in at banged wide and flapping in the gust,
+    // easing back as it dies)
+    const G = map.fpGust;
+    let g = 0;
+    if (G && Math.abs(G.x - d.x) < 60) {
+      G.t0 ??= time;
+      const u = time - G.t0;
+      g = u < G.from ? 0 : Math.min(1, (u - G.from) / 0.12) * Math.max(0, Math.min(1, (G.from + G.secs + 0.6 - u) / 0.6));
+      if (u > G.from + G.secs + 1) map.fpGust = null;
+    }
     const hinge = d.x + d.side * (DOOR.w / 2 + 7);
     ctx.save();
     ctx.translate(hinge, d.y);
-    ctx.transform(0.85 + 0.15 * Math.sin(time * 0.6 + i) * 0.4 + 0.12 * e * Math.sin(time * 6), 0, 0, 1, 0, 0);
+    ctx.transform(0.85 + 0.15 * Math.sin(time * 0.6 + i) * 0.4 + 0.12 * e * Math.sin(time * 6) + g * (0.12 + 0.1 * Math.sin(time * 9 + Math.sin(time * 3.7))), 0, 0, 1, 0, 0);
     plant(ctx, doorLeafPiece(d.side), 0, 0);
     ctx.restore();
     glow(ctx, d.x + d.side * 40, d.y - 30, 70, WARM[2], 0.26 * (0.85 + 0.15 * Math.sin(time * 0.8 + i)) + night * 0.14);

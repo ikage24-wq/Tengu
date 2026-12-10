@@ -1265,6 +1265,15 @@ export const MOBS = {
     // (her glide's sound, audio/listen.js hearSlither: a soft slide every `every` px, half a bend: a long silken hush)
     slither: { every: 22.9, rate: 0.75, db: -3 },
   }),
+  // Lady Fubuki (2026-12-10, from scratch): Frozen Peak's field boss, the sassy, bossy snow woman who owns the summer
+  // room (render/fubuki/). She fights by her rotation of named casts in three phases, "Summer Is Members Only"
+  // (world/fubuki.js, run by world/story.js), and between them her two close swipes (render/fubuki/moves.js). Health a
+  // first guess for her level (tuning a field boss is the player's call).
+  fubuki: mob({
+    id: 'fubuki', name: 'Lady Fubuki', level: 38, hp: 180000, atk: 160, def: 46, acc: 88, eva: 10, exp: 46000,
+    gold: [520, 820], speed: 30, rest: [9, 13], w: 60, h: 128, art: 'fubuki', boss: true, moves: ['sceptreTap', 'nailFlick'],
+    drops: [{ id: 'snow_gem', chance: 1, qty: 12 }, { id: 'starstone', chance: 1, qty: 2 }, { id: 'elixir', chance: 1, qty: 3 }],
+  }),
   lilith: mob({
     // (Health raised 2026-11-21: tools/bossfair.mjs had a player at this level's gear down her in
     // under a minute, too short to see all her moves; now about a minute for it, two for most players.)

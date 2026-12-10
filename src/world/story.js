@@ -19,6 +19,7 @@ import { escortOnMap } from './escort.js';
 import { countItem, removeItem } from '../core/inventory.js';
 import { GRAND_KETTLE } from './grandkettle.js';
 import { OPHIDIA } from './ophidia.js';
+import { FUBUKI } from './fubuki.js';
 import { CRYSTAL_THRONE, DARK_THRONE } from './prismaris.js';
 import { REVEILLE } from './reveille.js';
 
@@ -145,6 +146,9 @@ const QUEENS = {
   // Madame Ophidia, the head of the Lamia clan, Serpent Springs' field boss on the Grand Bath: a set rotation of named
   // casts in three phases, in her own looks (world/ophidia.js).
   ophidia: OPHIDIA,
+  // Lady Fubuki, Frozen Peak's field boss in the summer room: Summer Is Members Only, a set rotation of named casts in
+  // three phases, in her own looks (world/fubuki.js).
+  fubuki: FUBUKI,
 };
 
 export const isQueen = (m) => Boolean(QUEENS[m?.def?.id]);
@@ -229,6 +233,11 @@ export function tickStory(world, dt, hurt) {
     if (z.follow && !z.hit && z.t < z.warn - (z.lock ?? 0.6)) {
       z.x = world.body.x;
       if (world.body.onGround) z.y = world.body.y;
+    }
+    // (A wind (Lady Fubuki's open door, world/fubuki.js) blows the hero along from `from` till it lands: slower than
+    // walking, so walking into it holds them, and it never pins anyone.)
+    if (z.wind && !z.hit && z.t >= z.wind.from && !world.dead && !world.scene && world.body) {
+      world.body.x = Math.max(16, Math.min(world.map.width - 16, world.body.x + z.wind.dir * z.wind.push * dt));
     }
     if (z.hit) {
       z.after += dt;

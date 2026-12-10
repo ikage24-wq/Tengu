@@ -23,7 +23,8 @@ const ease01 = (u) => {
   return v * v * (3 - 2 * v);
 };
 
-export function blankGait(K, { stride = 15, kick = 3, key = 'bg', walkSpeed = 20, run = 1.75, lean = null } = {}) {
+// (`roll`: how far its feet roll heel to toe, 1 the kid walk's; less for a walker in heels, 2026-12-10)
+export function blankGait(K, { stride = 15, kick = 3, key = 'bg', walkSpeed = 20, run = 1.75, lean = null, roll = 1 } = {}) {
   const { rel, pv } = K;
   const LT = (K.J('kneeN')[1] - K.J('hipN')[1]) * K.SC;
   const LS = (K.J('ankN')[1] - K.J('kneeN')[1]) * K.SC;
@@ -36,7 +37,7 @@ export function blankGait(K, { stride = 15, kick = 3, key = 'bg', walkSpeed = 20
   const par = (r, k = 1) => {
     const duty = 0.52 - 0.17 * r;
     const st = stride * k * (1 + (run - 1) * r);
-    return { duty, reach: (st * duty) / 2, kk: kick * (1 + 1.3 * r), strike: 16 + 8 * r, peel: 30 + 22 * r, st };
+    return { duty, reach: (st * duty) / 2, kk: kick * (1 + 1.3 * r), strike: (16 + 8 * r) * roll, peel: (30 + 22 * r) * roll, st };
   };
   // [x off its rest, lift, roll in degrees (+ the heel up)] for a foot at phase u (+ ph).
   function footAt(u, ph, r = 0, k = 1) {
