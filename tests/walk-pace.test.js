@@ -138,6 +138,7 @@ const STROLLS = ON_GAIT.map(([d]) => [d, stroll(d, d.speed)]);
 const NOT_STEPPING = {
   marionetta: 'hangs from her strings and is swung by them, her feet only dangling',
   ermine: 'surfs on its scarf, its feet planted on the board: it never steps',
+  yukionna: 'a snow spirit gliding on her mist, her feet hidden under her kimono: she never steps, her float is her own',
 };
 test('a walk moves in step: the body’s walk motion repeats with every stride', () => {
   const bad = [];

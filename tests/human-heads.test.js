@@ -5,7 +5,7 @@
 // be a check fitting hair eyes also" and "this had to be done to all upcoming humanoid characters").
 //
 // A humanoid is a monster or boss made from a copy of a person-shaped base (kid, maiden, queen, grown-up,
-// player, serpent, winged, centaur, deertaur). Each one made from now on (not in BEFORE) keeps a head card,
+// player, serpent, winged, centaur, deertaur, and the legless spirit since 2026-12-10). Each one made from now on (not in BEFORE) keeps a head card,
 // HEAD_CARD in its folder's head.js, saying what its head is meant to be (id, face and hair pieces, eye centres,
 // cheeks, eye family, colours; `head` its skin's piece if apart from its features); this test draws it and holds it to:
 //   - its own head shape: not a ball (cheeks, jaw and chin shaped), not a copy of any other painted head, and
@@ -53,7 +53,7 @@ const { MOBS } = await import('../src/data/mobs.js');
 const { allPieces, pieceArt, PIECE_LOG } = await import('../src/render/bossart/kit.js');
 
 const RENDER = fileURLToPath(new URL('../src/render/', import.meta.url));
-const HUMANOID = ['kid', 'maiden', 'queen', 'grownup', 'player', 'serpent', 'winged', 'centaur', 'deertaur'];
+const HUMANOID = ['kid', 'maiden', 'queen', 'grownup', 'player', 'serpent', 'winged', 'centaur', 'deertaur', 'spirit'];
 // (the humanoids made on base copies before this check, 2026-12-09)
 const BEFORE = new Set(['lamiamanager', 'lamiastaff', 'lamiatrainee', 'ophidia', 'saunalamia']);
 // The levels: the lowest of the best bosses'.
