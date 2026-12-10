@@ -51,8 +51,8 @@ let bad = 0;
 
 const esc = boss.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const tests = [
-  ['tests/held-props.test.js', `^${esc}:`, 'held props point the right way (boss rule 16)'],
-  ['tests/rig-use.test.js', `^${esc} `, 'acts with the whole rig (boss rule 17)'],
+  ['tests/held-props.test.js', `^${esc}:`, 'held props point the right way (boss rule 5)'],
+  ['tests/rig-use.test.js', `^${esc} `, 'acts with the rig (boss rule 11)'],
   ['tests/boss-layers.test.js', null, "what's behind the head hangs behind the body (every dressed rig)"],
   ...(quick ? [] : [['tests/boss-armor.test.js', null, 'super armor (every rigged boss)']]),
 ];
@@ -115,7 +115,7 @@ else {
   }
 }
 
-add(bad ? `${bad} check(s) FAILED: fix before showing her.` : 'All checks passed. Now look at the pictures side by side (boss rule 15): plainer, busier or flatter than the others is not done.');
+add(bad ? `${bad} check(s) FAILED: fix before showing her.` : 'All checks passed. Now look at the pictures side by side (boss rule 13): plainer, busier or flatter than the others is not done.');
 const dir = path.join(OUT, 'studio', 'bosscheck');
 mkdirSync(dir, { recursive: true });
 const text = lines.join('\n') + '\n';

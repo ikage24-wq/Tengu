@@ -12,7 +12,7 @@ const stamp = () => new Date().toISOString().replace(/[-:]/g, '').replace('T', '
 
 export default {
   id: 'check',
-  name: 'Check',
+  name: 'Full check',
   icon: '✓',
   group: 'check',
   order: 10,

@@ -80,8 +80,78 @@ export default {
     this.report = out;
     S.refreshPanel();
   },
+  // Every window pictured alone over the game's own view (the HUD on its own first): each to its own picture and all
+  // of them on contact sheets of four with their names and sizes (studio/screens/). The whole interface at a glance,
+  // for remaking it or looking it over. The runner's `screens` job runs this with nobody watching.
+  async shots(S, { dir = 'studio/screens' } = {}) {
+    this.frame(S);
+    this.quiet = true;
+    const wins = this.wins(S);
+    const was = Object.fromEntries(Object.entries(wins).map(([k, w]) => [k, w.open]));
+    const grab = () => {
+      S.render();
+      S.render();
+      const c = document.createElement('canvas');
+      c.width = S.canvas.width;
+      c.height = S.canvas.height;
+      c.getContext('2d').drawImage(S.canvas, 0, 0);
+      return c;
+    };
+    const post = async (c, name, type = 'image/png', q) => S.api.out(name, await new Promise((r) => c.toBlob(r, type, q)));
+    // One window open and settled (or none, for the HUD alone). The game eases a window in and fades the last one out
+    // over real time, so a shot taken straight away showed this one half popped with a ghost of the one before on top:
+    // both are skipped here.
+    const only = (key) => {
+      for (const [k, w] of Object.entries(wins)) {
+        w.open = k === key;
+        if (!w.open) Object.assign(w, { wasOpen: false, closedAt: -9 });
+      }
+      S.render();
+      if (key) wins[key].openedAt = -9;
+    };
+    only(null);
+    const shots = [{ key: 'hud', label: 'The HUD on its own', c: grab() }];
+    const skipped = [];
+    for (const key of Object.keys(wins)) {
+      if (key === 'trade') continue;
+      only(key);
+      const c = grab();
+      const w = wins[key];
+      // (some only open in their own place: a shop's counter, the garden, a cooking pot)
+      if (!w.w) skipped.push(key);
+      else shots.push({ key, label: `${key}  ${Math.round(w.w)} × ${Math.round(w.h)}`, c });
+    }
+    only(null);
+    for (const [k, o] of Object.entries(was)) wins[k].open = o;
+    this.quiet = false;
+    S.render();
+    for (const s of shots) await post(s.c, `${dir}/${s.key}.png`);
+    const sheets = [];
+    const [cw, ch, gap, bar] = [shots[0].c.width, shots[0].c.height, 8, 44];
+    for (let i = 0; i < shots.length; i += 4) {
+      const four = shots.slice(i, i + 4);
+      const sheet = document.createElement('canvas');
+      sheet.width = cw * 2 + gap;
+      sheet.height = (ch + bar) * Math.ceil(four.length / 2) + gap * (Math.ceil(four.length / 2) - 1);
+      const g = sheet.getContext('2d');
+      g.fillStyle = '#2b2140';
+      g.fillRect(0, 0, sheet.width, sheet.height);
+      four.forEach((s, j) => {
+        const x = (j % 2) * (cw + gap);
+        const y = Math.floor(j / 2) * (ch + bar + gap);
+        g.fillStyle = '#fff6fb';
+        g.font = '800 26px Nunito, sans-serif';
+        g.fillText(s.label, x + 14, y + 31);
+        g.drawImage(s.c, x, y + bar);
+      });
+      const name = `${dir}/sheet-${String(sheets.length + 1).padStart(2, '0')}.jpg`;
+      await post(sheet, name, 'image/jpeg', 0.9);
+      sheets.push(name);
+    }
+    return { windows: shots.map((s) => s.label), skipped, sheets };
+  },
   overlay(S, g) {
-    if (S.open !== 'screens' || S.mode !== 'edit' || Math.abs(S.view.zoom - 1) > 1e-6) return;
+    if (this.quiet || S.open !== 'screens' || S.mode !== 'edit' || Math.abs(S.view.zoom - 1) > 1e-6) return;
     const wins = this.wins(S);
     g.save();
     g.setTransform(S.SCALE, 0, 0, S.SCALE, 0, 0);

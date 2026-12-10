@@ -34,6 +34,12 @@
 //   npx electron tools/studio/runner.cjs storyboard hollow6 hollow_alder   a cutscene as a comic strip
 //   npx electron tools/studio/runner.cjs oldnew alder [commit] [part]   as it was at a commit beside now
 //   npx electron tools/studio/runner.cjs styles chanterelle [EYE]   every style of a boss's switch on one face (--zoom 10 for a small head)
+//   npx electron tools/studio/runner.cjs fieldcheck cave        a field map's own self-check on the field stage: every
+//                                                             tile at 2x for the look-over, tips, crop, and life on
+//                                                             every screen of every floor (studio/<map>/selfcheck/).
+//                                                             The whole self-check in one go: tools/studio/mapcheck.mjs
+//   npx electron tools/studio/runner.cjs screens [map]         every game window pictured alone over the game's view,
+//                                                             on contact sheets of four (studio/screens/)
 // Every job also writes a short summary (studio/summaries/latest.txt); every clip gets a frame sheet and phone copy.
 // The outbox: --out <folder>, or TENGU_OUT, or the tv folder beside the game, or out/ in the game.
 const { app, BrowserWindow } = require('electron');
@@ -49,13 +55,17 @@ const flag = (k) => {
 };
 const [job = 'audit', a1, a2, a3] = args;
 const OUT = flag('out') ?? process.env.TENGU_OUT ?? (fs.existsSync(path.resolve(ROOT, '..', 'tv')) ? path.resolve(ROOT, '..', 'tv') : path.join(ROOT, 'out'));
-const map = job === 'mapshots' ? 'sprout' : job === 'audit' || job === 'jitter' || job === 'closeup' || job === 'lineup' || job === 'bosspics' || job === 'oldnew' || job === 'styles' || job === 'faces' || job === 'values' || job === 'cost' || job === 'nightly' || job === 'guard' || job === 'sweep' || ((job === 'stuck' || job === 'sheet') && !/^[a-z0-9_]+$/.test(a1 ?? 'all')) || ((job === 'stuck' || job === 'sheet') && (a1 ?? 'all') === 'all') ? 'hollow4' : job === 'replay' || job === 'fuzz' ? String(a1 ?? '').split('-')[0] || 'hollow4' : a1 ?? 'hollow4';
+const map = job === 'mapshots' || (job === 'screens' && !a1) ? 'sprout' : job === 'audit' || job === 'jitter' || job === 'closeup' || job === 'lineup' || job === 'bosspics' || job === 'oldnew' || job === 'styles' || job === 'faces' || job === 'values' || job === 'cost' || job === 'nightly' || job === 'guard' || job === 'sweep' || ((job === 'stuck' || job === 'sheet') && !/^[a-z0-9_]+$/.test(a1 ?? 'all')) || ((job === 'stuck' || job === 'sheet') && (a1 ?? 'all') === 'all') ? 'hollow4' : job === 'replay' || job === 'fuzz' ? String(a1 ?? '').split('-')[0] || 'hollow4' : a1 ?? 'hollow4';
 
 // Each job, run inside the studio page (window.studio is the studio).
 const JOBS = {
   audit: `(async () => { const S = window.studio; const A = S.plugins.find((p) => p.id === 'audit'); return await A.auditAll(S, { pixels: ${JSON.stringify(a1 === 'pixels')} }); })()`,
-  check: `(async () => { const S = window.studio; const C = S.plugins.find((p) => p.id === 'check'); await C.run(S); await C.report(S); const r = C.result; return { map: S.map.id, score: r.score, grade: r.grade, findings: r.findings.filter((f) => f.sev !== 'info').map((f) => f.sev + ': ' + f.msg) }; })()`,
+  check: `(async () => { const S = window.studio; const C = S.plugins.find((p) => p.id === 'check'); await C.run(S); await C.report(S); const r = C.result; const byCheck = {}; for (const f of r.findings) { const b = (byCheck[f.check] ??= { bad: 0, warn: 0 }); if (f.sev === 'bad' || f.sev === 'warn') b[f.sev]++; else if (typeof f.value === 'number') b.value = Math.round(f.value * 1000) / 1000; } return { map: S.map.id, score: r.score, grade: r.grade, byCheck, list: r.findings.filter((f) => f.sev !== 'info').map((f) => ({ check: f.check, name: f.name, sev: f.sev, msg: f.msg })), findings: r.findings.filter((f) => f.sev !== 'info').map((f) => f.sev + ': ' + f.msg) }; })()`,
   picture: `(async () => { const S = window.studio; const C = S.plugins.find((p) => p.id === 'capture'); await C.whole(S); return { map: S.map.id, saved: true }; })()`,
+  // fieldcheck <map>: the field stage's own checks in one go (tools/field-stage.html window.fieldCheck)
+  fieldcheck: `window.fieldCheck({ life: ${JSON.stringify(a2 !== 'nolife')} })`,
+  // screens [map]: every game window pictured alone, and on contact sheets (the Screens tool's shots)
+  screens: `(async () => { const S = window.studio; const P = S.plugins.find((p) => p.id === 'screens'); return await P.shots(S); })()`,
   scene: `(async () => {
     const S = window.studio;
     const { playScene } = await import('/src/world/story.js');
@@ -446,6 +456,11 @@ const JOBS = {
   film: `(async () => { const S = window.studio; const C = S.plugins.find((p) => p.id === 'capture'); C.secs = ${Number(a2) || 4}; S.sim = true; await C.clip(S); S.sim = false; return { map: S.map.id, secs: C.secs, saved: true }; })()`,
 };
 
+// The jobs that run on another page than the studio: [its address, how to tell it's ready].
+const PAGES = {
+  fieldcheck: [`/tools/field-stage.html?map=${encodeURIComponent(map)}`, "document.title === 'ready' && Boolean(window.W && window.W.map && window.fieldCheck)"],
+};
+
 // A short plain-text summary of a job's result (at most ~25 lines), so it can be read at a glance instead of a
 // whole report: studio/summaries/<job>-<map>-<time>.txt, and the newest always in studio/summaries/latest.txt.
 const NL = String.fromCharCode(10);
@@ -495,10 +510,11 @@ app.whenReady().then(async () => {
     app.exit(code);
   };
   try {
-    await win.loadURL(`http://127.0.0.1:${port}/tools/studio/?map=${encodeURIComponent(map)}`);
-    // (until the studio is up and has its map)
+    const [page, ready] = PAGES[job] ?? [`/tools/studio/?map=${encodeURIComponent(map)}`, 'Boolean(window.studio && window.studio.map)'];
+    await win.loadURL(`http://127.0.0.1:${port}${page}`);
+    // (until the page is up and has its map)
     for (let i = 0; i < 200; i++) {
-      if (await win.webContents.executeJavaScript('Boolean(window.studio && window.studio.map)')) break;
+      if (await win.webContents.executeJavaScript(ready)) break;
       await new Promise((r) => setTimeout(r, 100));
     }
     // (every font loaded before any job draws: lettering drawn before its font arrives draws in a stand-in)

@@ -37,7 +37,9 @@ It's for us only: the desktop build never packs `tools/`, and players never see 
 - **Top bar:** the map (any map or dungeon room), Play (F8), Fit / 1:1 / 2x and the zoom, Animate (the room's
   own life runs), Simulate (the world runs: monsters, the other players), HUD (over the view at 100%), Undo /
   Redo, what's open, the pointer's world position, the server light (green: saving works).
-- **Rail:** the tools, by group: view, edit, make, check, output.
+- **Rail:** the tools, by group: view, edit, make, check, output. A group's heading folds it away (the studio
+  remembers); right-click a tool to pin it to the top; with nothing pinned, the tools opened most sit there.
+- **Find (Ctrl+K, or 🔍):** type a bit of a name to jump to any tool, map or action; Enter opens it.
 - **Panel:** the open tool's settings.
 - **Log** (bottom left): what the studio did and anything that went wrong.
 - **Keys:** F8 play/edit, Ctrl+Z / Ctrl+Y undo/redo, F fit, 1 / 2 zoom, L animate, H HUD, X x-ray, P picture.
@@ -475,6 +477,58 @@ own pastel look (`studio.css`), over the same tools:
 - **The helper**: a Mochi who greets you, gives a first-time tour, tips on a click, and reacts (hops on a
   place, spins on undo, smiles on save; says what went wrong on an error). Sounds come from the game's own library
   (`assets/audio/rec`: furniture placed, pops, a chime, Mochi chirps).
+
+## Finding things, and whole checks in one go (2026-12-07)
+
+The player: "improve it in every way and remove the clutter from it, and add stuff that will help Claude only, and
+stuff that helps me also."
+
+- **Find** (`core/rail.js installFinder`; Ctrl+K anywhere, the top bar's 🔍, the rail's Find): one box over every
+  tool with a panel, every keyboard action (`S.shortcuts()`) and every map. The best match first (a name starting
+  with what was typed, then a word starting with it, then anywhere); empty, it lists what was opened last. Enter
+  opens it: a tool turns the Workshop on if it lives there, a map loads, an action runs.
+- **The rail, tidied** (`core/rail.js buildRail`): groups fold (store `rail:fold`), tools pin (`rail:pins`), opens
+  are counted (`rail:use`) for the "Most used" five. An icon is only ever a short string (the Item maker's icon was
+  overwritten by a method of the same name and printed as code).
+- **From the command line:** `node tools/studio/find.mjs <words>` is the same finder for the runner's jobs and the
+  scripts in `tools/` and `tools/studio/`, read from their own header comments.
+- **Map check** (`node tools/studio/mapcheck.mjs <map> [--quick] [--nolife]`): the map's own test and the shared
+  map tests, the speed check on the map, the studio's check, and the runner's `fieldcheck <map>` (the field
+  stage's `fieldCheck()`: every tile at 2x saved for the look-over, the tips check, the crop check, the life
+  probe on every screen of every floor from `lifeSpots()`). One report, `studio/<map>/selfcheck/report.txt`, each
+  line `ok`, `FAIL`, `look`, `gap` (could not run) or `eyes` (mine to look at), ending with what no machine
+  checked. Exit code 1 when anything failed.
+  - *Cut-off props* (`cropSeams`): a painting cut into strips (ground, a long ledge, a wall, the roof) paints past
+    each strip's box on purpose. A spill is a finding only where no strip of the same painting, the same size
+    across the cut, reaches over that edge, and the map doesn't end there. The Crystal Cave: 41 spills, all seams.
+  - *Life*: a screen under the bar is measured twice more and passes on its best look; every reading is kept in the
+    report (a slow light show has quiet stretches).
+  - *Approved as it stands* (`--accept "<the player's words>"`, only after their yes): what the studio's check still
+    says goes into `tools/studio/accepted.json` (per check: how many wrong, how many to look at, and for the
+    plain-patch rule how much of the wall is plain). From then on the map fails only for what got worse: the plain
+    share up by more than 3 points, or more findings in any other check.
+- **The score** (`core/checks.js`): 12 off for a thing that's wrong, 5 for one to look at, and no one check takes
+  more than `CHECK_CAP` (30). Every remade map had scored 0 from the plain-patch rule alone. A painted map (one in
+  `PAINTED_LAYOUTS`) isn't asked to be dressed in the Room tool.
+- **Screens** (`runner.cjs screens [map]`; the Screens tool's `shots`): the HUD alone and each game window alone
+  over the game's view, saved one by one and four to a sheet (`studio/screens/`). Each is drawn settled: the
+  game's pop-in and the last window's fade-out are skipped. Windows that only open in their own place (a shop's
+  counter, the garden, a cooking pot) are listed as skipped.
+- **Review board**: any picture opens big (`view`): the whole window, Before and After (or a pick card's A, B, C)
+  swapped in place with Space, the arrows or 1 to 9; click for full size. Pick cards (`review.mjs pick "<title>"
+  "<question>" "<name>=<picture>" ...`) ask "which one?"; the answer is `verdict: 'pick'`, `pick: 'B'`.
+  `review.mjs list` shows every card; `review.mjs approved "<words of a title>" ["what they said"]` takes a card
+  answered in chat off the waiting list (`where: 'chat'`).
+- **Status** (`status.mjs`): what's waiting on me first (new answers and picks, open notes, new rules, play
+  errors), then where things stand, and only fresh results (a week-old alarm run or boss check is not news).
+- **A page to a picture** (`npx electron tools/studio/shot.cjs <page> <picture in the outbox> [width] [scale]`): any
+  page the studio's server serves, rendered whole off screen at its true size and saved as a PNG (or JPEG). Concept
+  sheets that are mostly words and mock-ups are written as a plain page (HTML and CSS) and pictured with it; the
+  pane's own screenshots are only 800 px wide. Anything that goes wrong ends it with a line of text, never the hidden
+  window's error box.
+- **Tidy** (`node tools/studio/tidy.mjs [--go]`): old studio output in the outbox (a map's check reports except its
+  newest, runner summaries older than three days except each job's newest) moved to `<outbox>-archive/studio-<day>/`
+  with the same paths. Without `--go` it only says what would move. It never deletes.
 
 ## Writing a tool (a plugin)
 

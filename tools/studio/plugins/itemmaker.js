@@ -92,7 +92,7 @@ export default {
     S.log(`Saved ${it.name}${it.droppers.length ? `, dropped by ${it.droppers.map((d) => MOBS[d.mob]?.name).join(', ')}` : ''}.`, 'ok');
     S.refreshPanel();
   },
-  icon(id) {
+  iconPic(id) {
     const c = h('canvas', { width: 48, height: 48, class: 'im-icon' });
     try {
       const g = c.getContext('2d');
@@ -137,7 +137,7 @@ export default {
     desc.addEventListener('change', () => set(() => (it.desc = desc.value), false));
     el.append(
       section('About it', [
-        h('div', { class: 'im-card' }, this.icon(prevId), h('div', {}, h('b', {}, it.name), h('div', { class: 'im-sub' }, `${KINDS.find(([k]) => k === it.kind)[1]} · ${this.priceOf().toLocaleString()} gold (${goldWords(this.priceOf())})`))),
+        h('div', { class: 'im-card' }, this.iconPic(prevId), h('div', {}, h('b', {}, it.name), h('div', { class: 'im-sub' }, `${KINDS.find(([k]) => k === it.kind)[1]} · ${this.priceOf().toLocaleString()} gold (${goldWords(this.priceOf())})`))),
         h('div', { class: 'row' }, h('span', { class: 'lab' }, 'Name'), name),
         h('div', { class: 'row' }, h('span', { class: 'lab' }, 'Picture'), look),
         it.looksLike ? null : h('div', { class: 'row' }, h('span', { class: 'lab' }, 'Colour'), color),

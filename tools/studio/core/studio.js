@@ -8,6 +8,7 @@ import { createHistory } from './history.js';
 import { api } from './api.js';
 import { h } from './ui.js';
 import { PLUGINS } from '../plugins/index.js';
+import { buildRail, installFinder } from './rail.js';
 
 const W = VW * SCALE;
 const H = VH * SCALE;
@@ -264,6 +265,10 @@ export async function boot() {
     addKey(k) {
       keys.push(k);
     },
+    // (every shortcut there is, for the finder)
+    shortcuts() {
+      return keys;
+    },
     remember() {
       store.set('view', S.view);
     },
@@ -514,17 +519,11 @@ export async function boot() {
 
   // ---------- The plugins ----------
   S.plugins = [...PLUGINS].sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
-  // (the Workshop's list: every tool but those reached another way, `rail: false`: the easy modes, Notes)
-  const groups = ['view', 'edit', 'make', 'check', 'output'];
-  const GROUP_NAMES = { view: 'Look around', edit: 'Change the map', make: 'Make things', check: 'Check', output: 'Pictures and films' };
-  for (const g of groups) {
-    const list = S.plugins.filter((p) => (p.group ?? 'view') === g && p.rail !== false);
-    if (!list.length) continue;
-    $('rail').append(h('div', { class: 'railgroup', title: g }, GROUP_NAMES[g] ?? g));
-    for (const p of list) {
-      $('rail').append(h('button', { 'data-id': p.id, title: `${p.name}${p.hint ? ': ' + p.hint : ''}`, onClick: () => S.openPanel(p.id) }, h('span', { class: 'ic' }, p.icon ?? p.name[0]), h('span', { class: 'nm' }, p.name)));
-    }
-  }
+  // (the Workshop's list: every tool but those reached another way, `rail: false`: the easy modes, Notes. Its groups
+  // fold, your pinned or most used tools sit on top, and the finder, Ctrl+K, finds any tool, map or action: core/rail.js)
+  S.rail = buildRail(S, $('rail'));
+  installFinder(S);
+  $('findbtn')?.addEventListener('click', () => S.finder.open());
   for (const p of S.plugins) {
     for (const k of p.keys ?? []) S.addKey({ ...k, run: () => k.run(S) });
     try {

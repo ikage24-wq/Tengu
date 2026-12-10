@@ -1,0 +1,14 @@
+{
+  "cave": {
+    "at": "2026-12-07",
+    "said": "Yes, test and commit",
+    "score": 70,
+    "checks": {
+      "bare-walls": {
+        "bad": 21,
+        "warn": 26,
+        "value": 0.356
+      }
+    }
+  }
+}

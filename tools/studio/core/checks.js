@@ -131,6 +131,9 @@ const pct = (arr, q) => {
   return a[Math.min(a.length - 1, Math.max(0, Math.round((a.length - 1) * q)))] ?? 0;
 };
 
+// The most one check can take off a map's score, however many findings it has.
+export const CHECK_CAP = 30;
+
 // ---------- the checks ----------
 export const CHECKS = [
   {
@@ -257,6 +260,9 @@ export const CHECKS = [
     run({ sheet, map }) {
       // (an outdoor map's depth is its far view and its scenery, checked by far-view and alive; dressing is a room's)
       if (!sheet && !indoors(map)) return [];
+      // (nor is a painted map's: its own painter draws its walls, its middle and its front; the Room tool isn't how it
+      // was made. 2026-12-07: the Crystal Cave, an indoor painted map, was told to "start dressing this room".)
+      if (!sheet && PAINTED_LAYOUTS[map.look?.painted]) return [];
       if (!sheet) return [{ sev: 'warn', msg: "This room isn't dressed in the studio yet (Room tool: Start dressing this room)." }];
       const out = [];
       if (!sheet.layers.back.length) out.push({ sev: 'warn', msg: 'Nothing on the walls (the back layer is empty).' });
@@ -546,7 +552,12 @@ export async function runChecks(S) {
   }
   const cost = ms - bare;
   findings.push({ check: 'speed', name: 'Drawing time', sev: cost > 1.5 ? 'warn' : 'info', msg: `${ms.toFixed(1)} ms a frame here (studio, HD); the dressing costs ${cost >= 0 ? '+' : ''}${cost.toFixed(1)} ms of it.${cost > 1.5 ? ' Too much: look for pieces drawn live every frame.' : ''}` });
-  const pen = findings.reduce((a, f) => a + (f.sev === 'bad' ? 12 : f.sev === 'warn' ? 5 : 0), 0);
+  // The score: 12 off for each thing that's wrong, 5 for each to look at, and no one check takes more than CHECK_CAP
+  // on its own. (2026-12-07: every remade map scored 0, an E, from the plain-patch rule alone, a dozen patches of one
+  // calm far view, so the score said nothing about the rest. A map now needs several different things wrong to fail.)
+  const perCheck = new Map();
+  for (const f of findings) perCheck.set(f.check, (perCheck.get(f.check) ?? 0) + (f.sev === 'bad' ? 12 : f.sev === 'warn' ? 5 : 0));
+  const pen = [...perCheck.values()].reduce((a, v) => a + Math.min(CHECK_CAP, v), 0);
   const score = Math.max(0, 100 - pen);
   const grade = score >= 92 ? 'A' : score >= 80 ? 'B' : score >= 65 ? 'C' : score >= 50 ? 'D' : 'E';
   findings.push({ check: 'seen', name: 'What players see', sev: 'info', msg: `In play the camera shows this room from y ${Math.round(seenTop)} to ${Math.round(seenBottom)}; only that is judged.`, at: { x: 0, y: seenTop, w: map.width ?? VW, h: seenBottom - seenTop }, quiet: true });

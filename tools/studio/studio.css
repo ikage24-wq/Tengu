@@ -593,3 +593,50 @@ details.lessons summary { font-weight: 900; cursor: pointer; padding: 4px 0; }
 .lesson p { margin: 3px 0; font-size: 12px; color: var(--dim); }
 .lesson p.how { color: #6a4f8a; }
 .lesson p.checks { font-size: 11px; }
+
+/* The Workshop's tool list, tidied (core/rail.js): groups fold, pinned or most-used tools on top, a Find button. */
+.railgroup[role='button'] { cursor: pointer; user-select: none; border-radius: 8px; padding: 2px 0; }
+.railgroup[role='button']:hover { background: rgba(185, 167, 240, 0.16); }
+.railgroup.folded { color: var(--dim); }
+.railgroup .fold { font-size: 9.5px; font-weight: 800; white-space: nowrap; }
+#rail button.pinned .ic { box-shadow: 0 0 0 2px var(--butter); }
+#rail button.railfind { background: var(--panel2); margin-bottom: 2px; }
+#rail button.railfind .ic { background: #fff; }
+#findbtn { font-size: 15px; }
+
+/* The finder (Ctrl+K): any tool, map or action by a bit of its name. */
+#finder { position: fixed; inset: 0; z-index: 60; display: none; background: rgba(74, 58, 106, 0.28); justify-content: center; align-items: flex-start; padding-top: 12vh; }
+#finder.open { display: flex; }
+.finderbox { width: min(560px, 92vw); background: var(--panel); border-radius: 22px; padding: 14px; box-shadow: 0 5px 0 var(--line2), 0 18px 44px rgba(74, 58, 106, 0.28); }
+.finderbox input { width: 100%; border: 2px solid var(--line2); border-radius: 14px; padding: 11px 14px; font-size: 16px; font-weight: 800; outline: none; background: var(--panel2); }
+.finderbox input:focus { border-color: var(--accent); background: #fff; }
+.finderlist { margin-top: 10px; max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+.finderrow { display: grid; grid-template-columns: 32px auto minmax(0, 1fr) auto; align-items: center; gap: 9px; border: 0; background: transparent; border-radius: 12px; padding: 6px 10px; cursor: pointer; text-align: left; }
+.finderrow.on { background: #fff3c4; }
+.finderrow .ic { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #f3ecff; font-size: 15px; }
+.finderrow .nm { font-weight: 900; font-size: 14px; white-space: nowrap; }
+.finderrow .sub { color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.finderrow .kind { font-size: 10.5px; font-weight: 900; color: var(--lilac-d); background: #f3ecff; border-radius: 9px; padding: 2px 8px; }
+.finderhelp { margin: 9px 4px 0; font-size: 11.5px; color: var(--dim); }
+.findernone { margin: 14px 6px; color: var(--dim); }
+
+/* The Review board's big view: one picture filling the window, the others swapped in place (plugins/review.js view). */
+.beforeafter img, .pickrow img { cursor: zoom-in; }
+#bigview { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: #221830; }
+.bigbar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--panel); box-shadow: 0 3px 0 var(--line2); }
+.bigbar > b { font-size: 15px; max-width: 30vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bigtabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.bigtabs .btn { margin: 0; }
+.bigtabs .pickbtn { margin-left: 10px; }
+.bighelp { flex: 1; text-align: right; font-size: 12px; font-weight: 700; color: var(--dim); }
+.bigbody { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 12px; overflow: auto; }
+.bigbody .bigpic { max-width: 100%; max-height: 100%; border-radius: 12px; cursor: zoom-in; image-rendering: auto; }
+.bigbody.full { align-items: flex-start; justify-content: flex-start; }
+.bigbody.full .bigpic { max-width: none; max-height: none; cursor: zoom-out; }
+/* A pick card's choices: each its own picture, name and button. */
+.pickrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+.pickrow figure { margin: 0; padding: 4px; border-radius: 12px; display: flex; flex-direction: column; gap: 4px; }
+.pickrow figure.picked { background: #dff6ec; box-shadow: inset 0 0 0 2px #9fe0c8; }
+.pickrow img { width: 100%; border-radius: 9px; display: block; background: #1b1424; }
+.pickrow figcaption { font-size: 12px; font-weight: 700; line-height: 1.25; }
+.pickrow .btn { margin: 0; }

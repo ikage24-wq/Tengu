@@ -189,7 +189,7 @@ window.lifeProbe = async ({ y = null, step = 520, spots = null } = {}) => {
       const py = Math.floor(i / 4 / c.width);
       hit.add(Math.floor(py / C) * cols + Math.floor(px / C));
     }
-    out.push({ x: sx, moved: +(moved / (a.length / 16)).toFixed(4), cells: +(hit.size / (cols * Math.ceil(c.height / C))).toFixed(3) });
+    out.push({ x: sx, y: sy, moved: +(moved / (a.length / 16)).toFixed(4), cells: +(hit.size / (cols * Math.ceil(c.height / C))).toFixed(3) });
   }
   w.hideHero = false;
   w.mobs = keep;
@@ -232,7 +232,12 @@ window.cropProbe = async (prefix) => {
     }
     const n = side.left + side.right + side.top + side.bottom;
     // (`ink`: where the painting really reaches, in the piece's own units, against its `box`)
-    if (n) out.push({ key: pc.key.slice(0, 48), ...side, box: pc.box, ink: [ink[0] - M + x0, ink[1] - M + y0, ink[2] - M + x0, ink[3] - M + y0] });
+    if (n) {
+      const row = { key: pc.key.slice(0, 48), ...side, box: pc.box, ink: [ink[0] - M + x0, ink[1] - M + y0, ink[2] - M + x0, ink[3] - M + y0] };
+      // (the piece itself, for cropSeams below; kept out of what gets printed or sent anywhere)
+      Object.defineProperty(row, 'pc', { value: pc });
+      out.push(row);
+    }
   }
   return out;
 };
@@ -286,6 +291,112 @@ window.tiles = async (prefix, { tw = 640, th = 360, t = performance.now() / 1000
 };
 // The full sweep in one call: every tile at 2x to look at, and the tips check (with its close-up sheets) beside them.
 window.sweep = async (prefix, tipsPrefix) => ({ tiles: await window.tiles(`${prefix}/t`), tips: await window.tipProbe(tipsPrefix, { name: `${prefix}/tips` }) });
+// A spot to stand on every screen of every floor (the ground and each platform, every 520 px along it), for the life
+// probe: a tall map's life is checked on all its floors, not only along the ground.
+window.lifeSpots = (map = w.map) => {
+  const spots = [];
+  const seen = new Set();
+  const add = (x, y) => {
+    const k = `${Math.round(x / 420)},${Math.round(y / 240)}`;
+    if (seen.has(k)) return;
+    seen.add(k);
+    spots.push([Math.round(x), Math.round(y)]);
+  };
+  const W = map.width ?? 640;
+  for (let x = 320; x <= W - 320 + 519; x += 520) add(Math.min(x, W - 320), map.groundY ?? 300);
+  for (const p of map.platforms ?? []) {
+    if ((p.w ?? 0) < 160) continue;
+    const n = Math.max(1, Math.round(p.w / 520));
+    for (let i = 0; i < n; i++) add(Math.max(320, Math.min(W - 320, p.x + (p.w * (i + 0.5)) / n)), p.y);
+  }
+  return spots;
+};
+// The whole of the map recipe's self-check that this page can do, in one call (2026-12-07; the runner's `fieldcheck`
+// job and tools/studio/mapcheck.mjs run it with nobody watching, with no 45 s limit): every tile at 2x saved for the
+// look-over, the tips check with its close-up sheets, the crop check, and the life probe on every screen of every
+// floor. Returns { map, prefix, tiles, tips, crop, life: { min, low, spots }, ok }.
+// Which of the crop check's rows are real. A big painting cut into strips (the ground, a long ledge, a wall, the roof)
+// paints past each strip's box on purpose: the strip beside it carries on from there, or the map ends there. So a row is
+// a finding only where the side that spills meets neither a neighbour's box edge nor the map's own edge, on the map as
+// drawn (`log`: tips.js logMap). Returns the rows left over, each with `sides` (the ones that are really cut) and
+// `why`.
+window.cropSeams = (rows, log, map) => {
+  const W = map.width ?? 640;
+  const H = map.height ?? (map.groundY ?? 360) + 120;
+  const boxOf = (e) => {
+    const [x0, y0, x1, y1] = e.pc.box;
+    const m = e.m;
+    const xs = [m.a * x0 + m.c * y0 + m.e, m.a * x1 + m.c * y1 + m.e];
+    const ys = [m.b * x0 + m.d * y0 + m.f, m.b * x1 + m.d * y1 + m.f];
+    return { pc: e.pc, flip: m.a < 0, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  };
+  const all = log.filter((e) => e.pc.box && e.m && Number.isFinite(e.m.a)).map(boxOf);
+  // (a neighbour: another strip of the same painting, the same size across the cut, reaching over this edge. Strips
+  // share a few pixels at each seam, so their boxes overlap there rather than only touch.)
+  const kind = (pc) => pc.key.split(':').slice(0, 2).join(':');
+  const same = (a0, a1, b0, b1) => Math.abs(a0 - b0) <= 4 && Math.abs(a1 - b1) <= 4;
+  const met = (b, side) => {
+    const sib = all.filter((o) => o !== b && kind(o.pc) === kind(b.pc));
+    if (side === 'left') return b.x0 <= 2 || sib.some((o) => o.x0 < b.x0 - 3 && o.x1 >= b.x0 - 3 && same(b.y0, b.y1, o.y0, o.y1));
+    if (side === 'right') return b.x1 >= W - 2 || sib.some((o) => o.x1 > b.x1 + 3 && o.x0 <= b.x1 + 3 && same(b.y0, b.y1, o.y0, o.y1));
+    if (side === 'top') return b.y0 <= 2 || sib.some((o) => o.y0 < b.y0 - 3 && o.y1 >= b.y0 - 3 && same(b.x0, b.x1, o.x0, o.x1));
+    return b.y1 >= H - 2 || sib.some((o) => o.y1 > b.y1 + 3 && o.y0 <= b.y1 + 3 && same(b.x0, b.x1, o.x0, o.x1));
+  };
+  const real = [];
+  for (const row of rows) {
+    const here = all.filter((b) => b.pc === row.pc);
+    if (!here.length) {
+      real.push({ ...row, sides: ['left', 'right', 'top', 'bottom'].filter((k) => row[k]), why: 'not on the map as drawn just now, so its edges could not be judged' });
+      continue;
+    }
+    const cut = new Set();
+    for (const b of here) {
+      for (const k of ['left', 'right', 'top', 'bottom']) {
+        if (!row[k]) continue;
+        // (a mirrored piece: its left is the map's right)
+        const side = b.flip && k === 'left' ? 'right' : b.flip && k === 'right' ? 'left' : k;
+        if (!met(b, side)) cut.add(k);
+      }
+    }
+    if (cut.size) real.push({ ...row, sides: [...cut], why: 'paint past its box with nothing beside it to carry on' });
+  }
+  return real;
+};
+window.fieldCheck = async ({ out = `studio/${w.map.id}/selfcheck`, lifeMin = 0.28, life = true } = {}) => {
+  const map = w.map;
+  const tiles = await window.tiles(`${out}/t`);
+  // (the pieces' own prefix: what most of the map's painted pieces are keyed with, 'cc' for the Crystal Cave)
+  const T = await import('./studio/core/tips.js');
+  const { log } = T.logMap(map, performance.now() / 1000, { sing: !!map.glSing });
+  const count = {};
+  for (const e of log) {
+    const p = e.pc.key.split(':')[0];
+    count[p] = (count[p] ?? 0) + 1;
+  }
+  const prefix = Object.entries(count).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+  const tips = prefix ? await window.tipProbe(prefix + ':', { name: `${out}/tips` }) : { placed: [], inner: [] };
+  const cropAll = prefix ? await window.cropProbe(prefix) : [];
+  const crop = window.cropSeams(cropAll, log, map).map((c) => `${c.key}: cut on the ${c.sides.join(', ')} (${c.sides.map((k) => `${k} ${c[k]}`).join(', ')}): ${c.why}`);
+  let lifeOut = null;
+  if (life) {
+    const spots = await window.lifeProbe({ spots: window.lifeSpots(map) });
+    // A screen under the bar gets a second and a third look: slow things (a light show, a creature's round) have quiet
+    // stretches, and one reading can land in one (the cave's 1970,1620 read 0.27 once and 0.34 to 0.38 after). It
+    // passes on its best look; every reading is kept in the report.
+    for (const s of spots) {
+      s.looks = [s.cells];
+      for (let k = 0; k < 2 && s.cells < lifeMin; k++) {
+        const again = (await window.lifeProbe({ spots: [[s.x, s.y]] }))[0];
+        s.looks.push(again.cells);
+        s.cells = Math.max(s.cells, again.cells);
+      }
+    }
+    const low = spots.filter((s) => s.cells < lifeMin);
+    const said = (s) => (s.looks.length > 1 ? `${s.cells} (looks: ${s.looks.join(', ')})` : `${s.cells}`);
+    lifeOut = { screens: spots.length, min: spots.length ? Math.min(...spots.map((s) => s.cells)) : null, low: low.map((s) => `${said(s)} at ${s.x},${s.y}`), spots: spots.map((s) => `${s.x},${s.y}: ${said(s)}`) };
+  }
+  return { map: map.id, prefix, tiles: tiles.length, tilesAt: `${out}/t-00.png … t-${String(tiles.length - 1).padStart(2, '0')}.png`, tips, crop, cropSeams: cropAll.length - crop.length, life: lifeOut, ok: !tips.placed.length && !tips.inner.length && !crop.length && !(lifeOut?.low.length) };
+};
 // Close-ups of any map at given spots (the whole map drawn at 2x, no hero, no monsters), side by side, to the outbox:
 // for looking at each fix and each finding by eye. window.spots('woods', [[480, 985], [2340, 985]], 'zz-pl/oaks.png').
 window.spots = async (id, list, file, { cw = 200, ch = 130, z = 2, t = 1 } = {}) => {
