@@ -345,9 +345,9 @@ export const MOBS = {
   yukionna: mob({
     id: 'yukionna', name: 'Yuki-onna', level: 36, hp: 2800, atk: 128, def: 36, acc: 74, eva: 12, exp: 1520, gold: [14, 34],
     speed: 32, w: 30, h: 50, art: 'yukionna', drops: [{ id: 'snow_gem', chance: 0.45 }, { id: 'starstone', chance: 0.08 }, { gear: 'earring', chance: 0.01 }],
-    // (2026-12-10, "Holiday Mode": a snow woman floating in a kimono with a coral summer lining, secretly on holiday in
-    // Frozen Peak's summer room; her own attacks, render/yukionna/moves.js)
-    moves: ['frostFan', 'coldShoulder', 'icicleHairpin'], rest: [6, 10],
+    // (remade from scratch 2026-12-10: a sleepy snow woman floating on her mist, secretly on holiday in Frozen Peak's
+    // summer room; her own attacks, render/yukionna/moves.js: a gust from her fan, a swat of her sleeve, a big icy yawn)
+    moves: ['fanGust', 'sleeveSwat', 'bigYawn'], rest: [6, 10],
   }),
 
   // Rootwood Hollow (the Lv 10 dungeon). In a dungeon monsters don't hurt on touch: they swing at

@@ -6,9 +6,9 @@
 //            (render/snowgirl/)
 //   ermine   the Blizzard Ermine: a white stoat in goggles surfing the blizzard on its long knitted scarf
 //            (render/ermine/)
-//   yukionna the Yuki-onna, "Holiday Mode": a snow woman floating in a white kimono with a coral summer lining, a folding
-//            fan painted with a summer sea, an icicle hairpin; secretly on holiday (render/yukionna/; replaces her old
-//            drawing in maidens.js, the player lifting the maidens' keep-their-look rule for her, 2026-12-09)
+//   yukionna the Yuki-onna: a sleepy snow woman with white hair, floating on her mist in a pale kimono with a coral summer
+//            lining, fanning herself, snow fumes rising off her; secretly on holiday (render/yukionna/; remade from
+//            scratch 2026-12-10, "Same characters, new build"; replaces her old drawing in maidens.js)
 import { YETICUB_ART } from '../yeticub/index.js';
 import { SNOWGIRL_ART } from '../snowgirl/index.js';
 import { ERMINE_ART } from '../ermine/index.js';

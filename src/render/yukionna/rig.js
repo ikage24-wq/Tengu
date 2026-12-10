@@ -1,7 +1,27 @@
-// Yuki-onna's base: a copy of the spirit base (render/mobs/blankrigs.js), made 2026-12-10 by tools/studio/new-monster.mjs.
-// Only this copy is worked on (its colours, face, dress hooks, palette options, moves): the base itself is never
-// edited, so the bases stay clean for future monsters (the player's rule). The base's own notes follow.
-// The blank bases, rigged and game-ready (2026-11-22, the player: "rig them to perfection", then
+// The new Yuki-onna's rig (2026-12-10, the full remake: "Same characters, new build"): a copy of the blank bases' rig
+// (render/mobs/blankrigs.js) on the spirit build, with the dress hooks every dressed character's copy carries, kept
+// here so the bases themselves stay clean (the player: "never edit the bases just copy the base and edit that").
+// Unchanged in everything that moves (its skeleton, gait, sway, moves and springs; its walk reports its
+// gait, a.gait, for the walk-pace check). What this copy adds: any of the human-style kinds (her own
+// build is the queen's, body.js), and a live dress, `opts`:
+//   opts.id        its own name (its pictures' keys)
+//   opts.skin      its skin tones { lt, base, sh, deep, ink, out, guides }
+//   opts.under / opts.over  { part: (ctx, a, mode, S, D) } drawn live just under / over a part of
+//                  the base's (torso, chest, armF, handFskin, legF, footFskin, legN, footNskin,
+//                  torsoSkin, neckSkin, head, armN, handN, handNskin, tail ...), in both passes
+//                  (mode 'line': its outline, 'fill': itself), so only its outer edge is outlined;
+//                  D the kit: D.frame(ctx, a, bone) enters a bone's frame (its pivot joint at 0, 0,
+//                  game px), D.loc(joint, bone) a joint in it, D.H, D.SC, D.K, D.J
+//   opts.noMoves   the base's own attack moves left out (its fight is drawn by its own pose)
+//   opts.hide      names of the base's own parts left undrawn (its own pieces draw them)
+//   opts.liveHead  the mannequin's head left undrawn (its own head drawn over 'head')
+//   opts.pose      (m, a, out, c) its own idle act and moves, over the base's channels
+//   opts.fx / opts.under2  (ctx, m, a, S, matOf, D) extras over everything / under everything
+//
+//   dressRig(kind, opts) -> { rig, still, stride, speed, w, h, H, D }
+//
+// The blank rigs' own notes follow.
+// (base) The blank bases, rigged and game-ready (2026-11-22, the player: "rig them to perfection", then
 // "heavily animate all of them to be game ready so they can be easily used ... attacks for common
 // weapons, common attacks and punches and other martial arts, guns etc"): each blank base
 // (blankbase.js, blankbases.js) as a live rig on the kid rig (kidrig.js), at its true size, with the
@@ -42,16 +62,13 @@ import { kidKit, SOFT, hold, D2R } from '../mobs/kidrig.js';
 import { CX, G, mapShape } from '../mobs/kidbase.js';
 import { blit, sprite } from '../pixel.js';
 import { blankBase, blankSkinSpec } from '../mobs/blankbase.js';
-import { blankBody, BODIES, skinSpec } from '../mobs/blankbases.js';
-import { makeSkin } from '../mobs/blankskin.js';
+import { blankBody, BODIES, skinSpec } from './body.js';
+import { makeSkin } from './skin.js';
 import { blankGait } from '../mobs/blankgait.js';
 import { weaponOf, weaponSprite, inSprite } from '../mobs/blankprops.js';
-import { MOVES as BASE_MOVES, HOLDS, POOLS, LEGLESS, poseAt, lengthOf, inWindow, since } from '../mobs/blankmoves.js';
-// (the base's moves, and her own on top: yukiRig adds them)
-const MOVES = { ...BASE_MOVES };
+import { MOVES, HOLDS, POOLS, LEGLESS, poseAt, lengthOf, inWindow, since } from '../mobs/blankmoves.js';
 import { legDefs, legPhase, stepAt, lowAngle, sinks, placeLeg } from '../mobs/blankquad.js';
 
-export const BLANK_KINDS = ['kid', 'maiden', 'queen', 'grownup', 'creature', 'player', 'brute', 'spirit', 'serpent', 'winged', 'centaur', 'deertaur'];
 
 // A base drawn standing (arms hanging), fitted into the kid box (160 x 150, feet on G) at `1 / f` of
 // its size; the kit draws it back at `f`, so it keeps its true size, every part re-rendered, never
@@ -119,7 +136,7 @@ function fitted(kind) {
   J.ribs = m(sp.ribs);
   J.navel = m(sp.navel);
   J.stern = m(sp.stern);
-  return { groups, J, f, r: hr / f, spec };
+  return { groups, J, f, r: hr / f, spec, m };
 }
 
 const CHANNELS = ['x', 'lift', 'hop', 'drop', 'pitch', 'paw', 'tilt', 'pelvis', 'waist', 'chest', 'neckR', 'shrugN', 'shrugF', 'reachN', 'reachF', 'hwN', 'hwF', 'turnC', 'turnP', 'head', 'shF', 'elF', 'shN', 'elN', 'wa', 'fxN', 'fyN', 'fxF', 'fyF', 'toeN', 'toeF', 'wing', 'wisp', 'tailW'];
@@ -161,15 +178,42 @@ const waistRel = (S) => (S.tilt ?? 0) * 0.35 + (S.waist ?? 0) * 0.55;
 const chestRel = (S) => (S.tilt ?? 0) * 0.4 + (S.waist ?? 0) * 0.45 + (S.chest ?? 0);
 const chestAng = (S) => (S.tilt ?? 0) + (S.pelvis ?? 0) + (S.waist ?? 0) + (S.chest ?? 0);
 
-function blankRig(kind, paint = null, own = {}) {
+export function dressRig(kind = 'kid', opts = {}) {
   const B = BODIES[kind] ?? {};
-  // (its own fit: `own.fit(J)` may move the base's joints to suit it)
-  const FIT = fitted(kind);
-  if (own.fit) FIT.J = own.fit({ ...FIT.J });
-  const { groups, J, f, r: handR, spec } = FIT;
-  const K = kidKit(`blank${kind}`, () => ({ groups }), J, { scale: f, flat: true });
+  const { groups, J, f, r: handR, spec, m: toKid0 } = fitted(kind);
+  const toKid = toKid0 ?? ((p) => p);
+  if (opts.liveHead) groups.head = [];
+  if (opts.liveWings) {
+    groups.wingF = [];
+    groups.wingN = [];
+  }
+  const K = kidKit(`tk${opts.id ?? kind}`, () => ({ groups }), J, { scale: f, flat: true });
   const { rel, SC } = K;
-  const skin = makeSkin({ J, SC, C: BLANK_COLORS, spec });
+  const skin = makeSkin({ J, SC, C: opts.skin ?? BLANK_COLORS, spec });
+  // (the dress's kit: each bone's pivot joint, a bone's frame, a joint in it)
+  const PIV = { torso: 'hip', waistB: 'navel', chest: 'ribs', claF: 'stern', claN: 'stern', neckB: 'stern', head: 'neck', wingF: 'wingF', wingN: 'wingN', armFu: 'shF', armFf: 'elF', handF: 'wrF', armNu: 'shN', armNf: 'elN', handN: 'wrN', thighF: 'hipF', shinF: 'kneeF', footF: 'ankF', thighN: 'hipN', shinN: 'kneeN', footN: 'ankN' };
+  const D = {
+    K, J, SC, skin, PIV,
+    // (a point in the base's own units, in a bone's frame, game px)
+    base: (bone, p) => {
+      const k = toKid(p);
+      return [(k[0] - J[PIV[bone]][0]) * SC, (k[1] - J[PIV[bone]][1]) * SC];
+    },
+    loc: (j, bone) => [(J[j][0] - J[PIV[bone]][0]) * SC, (J[j][1] - J[PIV[bone]][1]) * SC],
+    frame: (ctx, a, bone) => ctx.transform(...a.blMat(bone)),
+    at: (a, bone, p) => {
+      const M = a.blMat(bone);
+      return [M[0] * p[0] + M[2] * p[1] + M[4], M[1] * p[0] + M[3] * p[1] + M[5]];
+    },
+  };
+  // (her pieces round the base's own parts, live, in both passes)
+  // (a hidden part stays as a joint for the dress to follow, drawn by nothing)
+  // (this copy: a hidden live part loses its live drawing too, so hiding works for the skinned parts)
+  const dressParts = (list) => list.map((p) => ((opts.hide ?? []).includes(p.name) ? { ...p, s: null, paint: undefined, live: undefined } : p)).flatMap((p) => [
+    ...(opts.under?.[p.name] ? [live(`${p.name}<`, (ctx, a, mode, S) => opts.under[p.name](ctx, a, mode, S, D))] : []),
+    p,
+    ...(opts.over?.[p.name] ? [live(`${p.name}>`, (ctx, a, mode, S) => opts.over[p.name](ctx, a, mode, S, D))] : []),
+  ]);
   const legs = B.legs !== false;
   const spirit = B.lower === 'ghost';
   const serpent = B.lower === 'serpent';
@@ -185,9 +229,10 @@ function blankRig(kind, paint = null, own = {}) {
   const QL = horse ? legDefs(horse, (v) => v * SC) : null;
   const hLF = QL ? QL.foreN.lens.reduce((x, y) => x + y, 0) : 0;
   const stride = (horse ? hLF : leg) * 1.15;
-  const key = `bl${kind}`;
+  const key = `tk${opts.id ?? kind}`;
   const walkSpeed = stride * 1.4;
-  const WK = blankGait(K, { stride, kick: leg * 0.24, key, walkSpeed, lean: rootAng });
+  // (her own walk: in heels, her feet roll only a little heel to toe)
+  const WK = blankGait(K, { stride, kick: leg * 0.24, key, walkSpeed, lean: rootAng, roll: opts.footRoll ?? 1 });
   const tail = Boolean(groups.tail);
   const dist = (p, q) => Math.hypot(J[q][0] - J[p][0], J[q][1] - J[p][1]) * SC;
   const sub = (p, q) => [(J[p][0] - J[q][0]) * SC, (J[p][1] - J[q][1]) * SC];
@@ -392,33 +437,11 @@ function blankRig(kind, paint = null, own = {}) {
         return [mv, -(1 - a.ph.antic) * mv.anticT, a.ph.antic];
       }
     } else st.blAtk = false;
-    // (its own hurt, gloat and fall are its acts' (own.solo): the base's shared ones never play)
-    if (own.solo) return [null, 0, 0];
     if (m.hp > 0 && (a.hurtAgo ?? 9) < lengthOf(MOVES.hurt)) return [MOVES.hurt, a.hurtAgo, 1];
     const gl = a.now - (m.gloatAt ?? -9);
     if (m.hp > 0 && gl >= 0 && gl < lengthOf(MOVES.cheer)) return [MOVES.cheer, gl, 1];
     return [null, 0, 0];
   }
-
-  // Its bones only, as joints (its painter, yukionna/index.js, draws every part of it on them), then the painter
-  // itself, drawn in the rig's own space.
-  const paintedParts = () => [
-    K.layer('torso', { joint: true, pivot: 'hip', at: (S) => [rel('hip')[0] + S.x, rel('hip')[1] - S.lift - (S.hop ?? 0)], rot: (S) => rootAng(S) * D2R }),
-    K.layer('waistB', { joint: true, parent: 'torso', pivot: 'navel', from: 'hip', rot: (S) => waistRel(S) * D2R }),
-    K.layer('chest', { joint: true, parent: 'waistB', pivot: 'ribs', rot: (S) => chestRel(S) * D2R }),
-    K.layer('claF', { joint: true, parent: 'chest', pivot: 'stern', from: 'ribs', at: (S) => [rel('stern', 'ribs')[0] + (S.reachF ?? 0), rel('stern', 'ribs')[1]], rot: (S) => (S.shrugF ?? 0) * D2R }),
-    K.layer('claN', { joint: true, parent: 'chest', pivot: 'stern', from: 'ribs', at: (S) => [rel('stern', 'ribs')[0] + (S.reachN ?? 0), rel('stern', 'ribs')[1]], rot: (S) => -(S.shrugN ?? 0) * D2R }),
-    K.layer('neckB', { joint: true, parent: 'chest', pivot: 'stern', from: 'ribs', rot: (S) => (S.neckR ?? 0) * D2R }),
-    K.layer('armFu', { joint: true, parent: 'claF', pivot: 'shF', from: 'stern', rot: (S) => (S.shF - (S.shrugF ?? 0)) * D2R }),
-    K.layer('armFf', { joint: true, parent: 'armFu', pivot: 'elF', rot: (S) => S.elF * D2R }),
-    K.layer('handF', { joint: true, parent: 'armFf', pivot: 'wrF', rot: (S) => (S.hwF ?? 0) * D2R }),
-    ...WK.parts().map((p) => ({ ...p, s: EMPTY })),
-    K.layer('head', { joint: true, parent: 'neckB', pivot: 'neck', from: 'stern', rot: (S) => S.head * D2R }),
-    K.layer('armNu', { joint: true, parent: 'claN', pivot: 'shN', from: 'stern', rot: (S) => (S.shN + (S.shrugN ?? 0)) * D2R }),
-    K.layer('armNf', { joint: true, parent: 'armNu', pivot: 'elN', rot: (S) => S.elN * D2R }),
-    K.layer('handN', { joint: true, parent: 'armNf', pivot: 'wrN', rot: (S) => (S.hwN ?? 0) * D2R }),
-    { name: 'yuki', parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a, S) => paint(ctx, a, S) },
-  ];
 
   const rig = makeRig({
     w: K.BW,
@@ -435,11 +458,11 @@ function blankRig(kind, paint = null, own = {}) {
     },
     walkStiff: { x: [500, 44], lift: [1400, 75], tilt: [400, 38], pelvis: [380, 34], waist: [380, 34], chest: [380, 34], head: [260, 28], neckR: [260, 28], shrugN: [300, 30], shrugF: [300, 30], reachN: [300, 30], reachF: [300, 30], turnC: [320, 32], turnP: [320, 32], shN: [320, 32], shF: [320, 32], elN: [200, 22], elF: [200, 22], wa: [320, 32] },
     fast: CHANNELS,
-    fastNow: (m, a) => Boolean(a.mo.rig?.blActive || a.mo.rig?.ykSnap),
-    // (a real turn through a front view, render/mobs/turnkit.js: its act holds it facing us mid-turn)
-    turn: 0.5,
+    fastNow: (m, a) => Boolean(a.mo.rig?.blActive || a.mo.rig?.fbSnap),
+    // (her turn round, through a front view (render/mobs/turnkit.js), its seconds set by her own index.js)
+    turn: opts.turn ?? 0,
     kick: { tilt: -40, head: 60 },
-    turnKick: { tilt: 24, head: -30 },
+    turnKick: opts.turnKick ?? { tilt: 24, head: -30 },
     pose(m, a) {
       const st = (a.mo.rig ??= {});
       const t = a.t + (m.uid % 7) * 1.1;
@@ -452,7 +475,7 @@ function blankRig(kind, paint = null, own = {}) {
       st.blSl = ((st.blSl ?? 0) + (((U - U0 + 1) % 1) * TAU) + Math.max(0, a.dt) * 1.2 * (1 - (a.walkW ?? 0))) % (TAU * 64);
       a.blSl = st.blSl;
       const held = m.weapon ?? m.def.weapon ?? null;
-      const [mv0, mt, anticW] = moveNow(m, a, st, held);
+      const [mv0, mt, anticW] = opts.noMoves ? [null, 0, 0] : moveNow(m, a, st, held);
       // (A body without legs fights with its tail or wisp instead of a kick.)
       const mv = mv0?.legs && !legs ? MOVES[LEGLESS[B.lower]] : mv0;
       const weaponNow = held ?? mv?.weapon ?? null;
@@ -475,6 +498,7 @@ function blankRig(kind, paint = null, own = {}) {
         wing: 3 + Math.sin(t * 1.6) * 3, wisp: Math.sin(t * 2.2) * 5, tailW: 0,
       };
       const p = U * TAU;
+      const SR = { bob: 1, roll: 1, hips: 1, chest: 1, head: 1, lag: 0, ...(opts.strut ?? {}) };
       const roll = Math.sin(p - 0.5);
       const fold = (v) => (1 - Math.cos(v)) / 2;
       const swing = Math.cos(p - 0.15);
@@ -482,10 +506,14 @@ function blankRig(kind, paint = null, own = {}) {
         // (Walking: the hips rock with each step and turn with the forward leg, the chest turns
         // against them with the swinging arms, each shoulder coming forward with its arm; the head
         // rides steady on the neck.)
-        x: (0.2 + roll * 0.25) * sz, lift: -WK.sink(a) - 0.6 * sz + WK.bob(a) * 1.3 * sz, hop: 0, drop: 0, tilt: 1 + roll * 0.8, pelvis: Math.sin(p - 0.3) * 3, waist: 1 - Math.sin(p - 0.3) * 2.4, chest: -Math.sin(p - 0.3) * 1.2, neckR: -1 + WK.headBob(a) * 2, head: -1 - roll * 0.5 + WK.headBob(a) * 3,
+        // (this copy: `opts.strut` scales the walk's body motion, each 1 by default: bob (up and down), roll (the
+        // body's rock), hips (the hips' sway, the waist turning against it so the chest stays put), chest (the
+        // chest's turn and the shoulders' swing), head; and lag (0 by default): how far, in radians of the step,
+        // her waist, chest and head each follow a little behind her hips, a soft wave up her body)
+        x: (0.2 + roll * 0.25 * SR.roll) * sz, lift: -WK.sink(a) - 0.6 * sz + WK.bob(a) * 1.3 * sz * SR.bob, hop: 0, drop: 0, tilt: 1 + roll * 0.8 * SR.roll, pelvis: Math.sin(p - 0.3) * 3 * SR.hips, waist: 1 - Math.sin(p - 0.3 - SR.lag) * (2.4 * SR.hips + 0.6 * (SR.hips - 1)), chest: -Math.sin(p - 0.3 - SR.lag * 2) * 1.2 * SR.chest, neckR: -1 + WK.headBob(a) * 2 * SR.head, head: -1 - Math.sin(p - 0.5 - SR.lag * 3) * 0.5 * SR.head + WK.headBob(a) * 3 * SR.head,
         shF: 4 - swing * 18, elF: 8 - fold(p - 0.4) * 16, shN: -4 + swing * 18, elN: -8 - fold(p - 0.4 + Math.PI) * 16, wa: -100,
         fxN: 0, fyN: 0, fxF: 0, fyF: 0, toeN: 0, toeF: 0,
-        shrugN: 1.5 + swing * 1.2, shrugF: 1.5 - swing * 1.2, reachN: -swing * H * 0.014, reachF: swing * H * 0.014, hwN: 6, hwF: -6, turnC: -swing * 0.22, turnP: swing * 0.17,
+        shrugN: 1.5 + swing * 1.2 * SR.chest, shrugF: 1.5 - swing * 1.2 * SR.chest, reachN: -swing * H * 0.014 * SR.chest, reachF: swing * H * 0.014 * SR.chest, hwN: 6, hwF: -6, turnC: -swing * 0.22 * SR.chest, turnP: swing * 0.17 * SR.hips,
         wing: 6 + Math.sin(p * 2 - 0.6) * 4, wisp: 0, tailW: 0,
       };
       // The run: leaning in, elbows bent and pumping, the head steady.
@@ -529,8 +557,6 @@ function blankRig(kind, paint = null, own = {}) {
       for (const k2 of ['x', 'lift', 'hop']) base[k2] /= H;
       for (const k2 of ['drop', 'fxN', 'fyN', 'fxF', 'fyF']) base[k2] /= leg;
       const out = mv ? poseAt(mv, mt, anticW, base) : { ...base };
-      // (its own acts and faces on top: yukionna/moves.js)
-      if (own.act) own.act({ out, m, a, st, t, mv, mt, anticW, H, leg, gp: p, gRun: run });
       // A block held (m.guard), eased in and out.
       st.blGuard = (st.blGuard ?? 0) + ((m.guard && !mv ? 1 : 0) - (st.blGuard ?? 0)) * Math.min(1, a.dt * 12);
       if (st.blGuard > 0.001) {
@@ -538,7 +564,7 @@ function blankRig(kind, paint = null, own = {}) {
         for (const k2 of CHANNELS) out[k2] += (g[k2] - out[k2]) * st.blGuard;
       }
       // Beaten: it slumps as it falls.
-      if (m.hp <= 0 && !own.solo) {
+      if (m.hp <= 0) {
         st.blDeadAt ??= a.now;
         const w = Math.min(1, (a.now - st.blDeadAt) / 0.3);
         for (const [k2, v] of Object.entries(DEAD)) out[k2] += (v - out[k2]) * w;
@@ -558,6 +584,8 @@ function blankRig(kind, paint = null, own = {}) {
         const fl = Math.sin(t * 7);
         lay({ x: 0, lift: 0, hop: ((5 + Math.sin(t * 7 - 1.2) * 0.8) * sz) / H, tilt: 4, pelvis: -4, waist: Math.sin(t * 7 - 0.6) * 3, head: -3, shF: 22, elF: 20, shN: -22, elN: -20, fxN: (0.6 * sz) / leg, fxF: (-0.3 * sz) / leg, fyN: (0.8 * sz) / leg, toeN: 26, toeF: 22, wing: 4 + fl * 28 });
       }
+      // (her own idle act, flying and moves)
+      opts.pose?.(m, a, out, { t, H, leg, sz, mv, mt, breath, st });
       // Back to game pixels. (A serpent can't leave the ground: a jump rears it up instead; a fall coils
       // it lower. A spirit sinks only so far.)
       const res = {};
@@ -611,8 +639,10 @@ function blankRig(kind, paint = null, own = {}) {
       // and settles, never all of it at once.
       {
         const vel = (n) => st[n]?.v ?? 0;
-        if (!a.blWeaponHeld) res.hwN += clamp(-(vel('shN') + vel('elN')) * 0.02, -20, 20);
-        res.hwF += clamp(-(vel('shF') + vel('elF')) * 0.02, -20, 20);
+        // (`opts.wristLag`: how much a hand trails at the wrist, 1 the base's; less for a hand that stays poised)
+        const wl = opts.wristLag ?? 1;
+        if (!a.blWeaponHeld) res.hwN += clamp(-(vel('shN') + vel('elN')) * 0.02 * wl, -20 * wl, 20 * wl);
+        res.hwF += clamp(-(vel('shF') + vel('elF')) * 0.02 * wl, -20 * wl, 20 * wl);
         const chestV = vel('tilt') * 0.4 + vel('pelvis') + vel('waist') * 0.45 + vel('chest');
         res.neckR += clamp(-chestV * 0.012, -6, 6);
         res.head += clamp(-chestV * 0.02, -9, 9);
@@ -628,14 +658,18 @@ function blankRig(kind, paint = null, own = {}) {
       const shown = isBow(weaponNow) && mv && inWindow(mv.drawn, mt) ? 'bowDrawn' : weaponNow;
       a.blWeapon = weaponNow === 'ball' && mv?.ball && !inWindow(mv.ball, mt) ? null : shown;
       a.blMove = mv ? { mv, t: mt } : null;
+      // (its final pose, for checks: tests/rig-use.test.js, CLAUDE.md boss rule 17)
+      if (a.mo) a.mo.rigOut = res;
       return res;
     },
     // (Each frame the bones are placed first, so the skin can follow them.)
     under: (ctx, m, a, S, matOf) => {
       a.blMat = matOf;
+      D.H = H;
+      opts.under2?.(ctx, m, a, S, matOf, D);
       if (horse) horseUnder(S, a, matOf);
     },
-    parts: paint ? paintedParts() : skinPasses([
+    parts: skinPasses(dressParts([
       // The spine: the hips at the root (the legs hang from their sockets), the waist bending from
       // them at the navel, the chest from the waist at the ribs.
       K.layer('torso', { joint: true, pivot: 'hip', at: (S) => [rel('hip')[0] + S.x, rel('hip')[1] - S.lift - (S.hop ?? 0)], rot: (S) => rootAng(S) * D2R }),
@@ -705,7 +739,7 @@ function blankRig(kind, paint = null, own = {}) {
           ]
         : []),
       live('neckSkin', (ctx, a, mode, S) => skin.neck(ctx, a, mode, S)),
-      K.layer('head', { parent: 'neckB', pivot: 'neck', from: 'stern', rot: (S) => S.head * D2R }),
+      K.layer('head', { joint: Boolean(opts.liveHead), parent: 'neckB', pivot: 'neck', from: 'stern', rot: (S) => S.head * D2R }),
       // The near arm (in front) on its collarbone, the weapon in its hand under the fingers.
       K.layer('armNu', { joint: true, parent: 'claN', pivot: 'shN', from: 'stern', rot: (S) => (S.shN + (S.shrugN ?? 0)) * D2R }),
       K.layer('armNf', { joint: true, parent: 'armNu', pivot: 'elN', rot: (S) => S.elN * D2R }),
@@ -721,8 +755,12 @@ function blankRig(kind, paint = null, own = {}) {
       },
       K.layer('handN', { joint: true, parent: 'armNf', pivot: 'wrN', rot: (S) => (S.hwN ?? 0) * D2R }),
       live('handNskin', (ctx, a, mode, S) => skin.hand(ctx, a, mode, S, 'N')),
-    ]),
-    fx: (ctx, m, a, S, matOf) => drawFx(ctx, m, a, S, matOf),
+    ])),
+    fx: (ctx, m, a, S, matOf) => {
+      drawFx(ctx, m, a, S, matOf);
+      D.H = H;
+      opts.fx?.(ctx, m, a, S, matOf, D);
+    },
   });
 
   // ---------- Effects ----------
@@ -1055,22 +1093,5 @@ function blankRig(kind, paint = null, own = {}) {
     }
     ctx.restore();
   }
-  return { rig, still: K.still, stride, speed: walkSpeed, h: Math.round(K.BH * 0.86), w: Math.round(K.BW * 0.5), H, SC };
-}
-
-// Her rig: the spirit base's, painted by `paint` (ctx, a, S) on its bones, with its own moves on top of
-// the base's and its own acts (own.act, each frame after the pose).
-export function yukiRig(paint, own = {}) {
-  Object.assign(MOVES, own.moves ?? {});
-  return blankRig('spirit', paint, own);
-}
-
-// Each base as an art entry (for a dev page to put in render/mobs ARTS) and a stand-in monster
-// that uses it.
-export const BLANK_ARTS = {};
-export const BLANK_DEFS = {};
-for (const kind of BLANK_KINDS) {
-  const r = blankRig(kind);
-  BLANK_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
-  BLANK_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H };
+  return { rig, still: K.still, stride, speed: walkSpeed, h: Math.round(K.BH * 0.86), w: Math.round(K.BW * 0.5), H, D };
 }

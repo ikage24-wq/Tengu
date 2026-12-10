@@ -33,7 +33,7 @@
 //   npx electron tools/studio/runner.cjs faces | values nightquill; cost a,b,c   faces sheet, values picture, ms a frame
 //   npx electron tools/studio/runner.cjs storyboard hollow6 hollow_alder   a cutscene as a comic strip
 //   npx electron tools/studio/runner.cjs oldnew alder [commit] [part]   as it was at a commit beside now
-//   npx electron tools/studio/runner.cjs styles chanterelle [EYE]   every style of a boss's switch on one face
+//   npx electron tools/studio/runner.cjs styles chanterelle [EYE]   every style of a boss's switch on one face (--zoom 10 for a small head)
 // Every job also writes a short summary (studio/summaries/latest.txt); every clip gets a frame sheet and phone copy.
 // The outbox: --out <folder>, or TENGU_OUT, or the tv folder beside the game, or out/ in the game.
 const { app, BrowserWindow } = require('electron');
@@ -410,7 +410,7 @@ const JOBS = {
     const S = window.studio;
     const A = S.plugins.find((p) => p.id === 'anim');
     const id = ${JSON.stringify(a1 ?? 'chanterelle')};
-    const r = await A.styleSheet(id, { sw: ${JSON.stringify(a2 ?? null)}, part: ${JSON.stringify(a3 ?? 'head')} });
+    const r = await A.styleSheet(id, { sw: ${JSON.stringify(a2 ?? null)}, part: ${JSON.stringify(a3 ?? 'head')}, zoom: ${Number(flag('zoom')) || 4} });
     if (r.error) return r;
     const name = 'studio/styles/' + id + '-' + r.used.toLowerCase() + '.png';
     await S.api.out(name, r.blob);
