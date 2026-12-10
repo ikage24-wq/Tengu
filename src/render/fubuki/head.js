@@ -806,3 +806,21 @@ export function drawHeadFront(ctx, a, mode, q, flash) {
   // outline would stick out past her silhouette as a dark bump)
   if (mode !== 'line') drawTiara(ctx, mode, flash, t);
 }
+
+// Her head card (tests/human-heads.test.js, 2026-12-11: the head check reads characters on the dressed rig too): what
+// her head is meant to be, measured against the best bosses'. Written as she is, so the check says where she falls short.
+export const HEAD_CARD = {
+  id: 'fubuki',
+  face: /^fb:face:[^:]+:[^:]+:boss:0:/,
+  head: /^fb:face:/,
+  hair: /^fb:(back|front|tdot|tshadow):/,
+  eyes: EYES.map(([x]) => [x, EYE_Y]),
+  shape: { cheeks: 'mid', words: 'a grown woman\'s face: high cheekbones, a short soft V to a small neat chin' },
+  // (eye C, unimpressed: heavy lids over ice violet, a round glint)
+  eye: { family: 'almond', turn: 'level', glint: ES().glint, open: (() => { const E = eyeShape(EYES[1][0], EYE_Y, 1, {}); return [...E.top, ...E.bot]; })() },
+  colours: { skin: T.SK.base, hair: T.HR.base, hairShadow: T.HR.sh2 },
+  faces: FACES,
+  facePiece: (name) => facePiece(name),
+  tongue: { dark: T.SK.tongue, faces: ['shout', 'laugh'] },
+  collar: /^fb:collar$/,
+};

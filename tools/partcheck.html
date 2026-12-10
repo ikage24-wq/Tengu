@@ -13,6 +13,10 @@
 //           line across the wrist where the hand meets the forearm)
 //   visible [part, share, 'calm'|'all']: at least `share` of the part's own pixels must show (a name tag covered by a
 //           sleeve)
+// A character on the dressed rig (render/<name>/rig.js, 2026-12-11) draws every outline first and every fill over them,
+// so only the figure's outer edge is outlined: a part's fill covers the edge of what it sits under by design, and no
+// outline can ever be drawn over another part's fill. It says so (`checks.lines: 'outer'`), and `under` then compares
+// its fills alone (drawn with no outlines): a part under others still may not change one pixel of their fill.
 // A boss that fights by named casts lists them too (`checks.casts: [[name, seconds], ...]`, its m.castPose names and
 // cast lengths): each is played through after the script, sampled mid-hold, late in the hold and in its follow-through
 // (Madame Ophidia's far hand hidden behind her near sleeve through whole casts, 2026-12-08: "her other hand doesnt show
@@ -177,17 +181,19 @@ async function check(id) {
       const k = what.replace(/\d+%/, '_');
       if (!worst.has(k) || bad > worst.get(k).bad) worst.set(k, { bad, full, pix, what, T, kind, views });
     };
+    const outer = C.lines === 'outer';
+    const fullU = outer && C.under?.length ? draw(T, { noLines: true }) : full;
     for (const [part, covers] of C.under ?? []) {
       if (atFront(part)) continue;
-      const hid = draw(T, { hide: set([part]) });
+      const hid = draw(T, { hide: set([part]), noLines: outer });
       // (solid cover only: in a notch where no cover is drawn (between a hair comb's tip and the hair), what's under
       // is meant to show, so a soft, half-see-through edge pixel never counts as covered)
-      const CD = draw(T, { only: set(covers) });
+      const CD = draw(T, { only: set(covers), noLines: outer });
       const cov = maskOf(CD, none);
       for (let i = 0; i < N; i++) if (CD[i * 4 + 3] <= 240) cov[i] = 0;
       const pix = [];
       // (inside the covers, past their own outline)
-      for (let i = 0; i < N; i++) if (!noisy[i] && inside(cov, i, 3) && diff(full, hid, i) > 24) pix.push(i);
+      for (let i = 0; i < N; i++) if (!noisy[i] && inside(cov, i, 3) && diff(fullU, hid, i) > 24) pix.push(i);
       note(`${part} shows over ${covers.join('/')}`, pix.length > 4 ? pix.length : 0, pix);
     }
     for (const all of C.oneOf ?? []) {
@@ -356,6 +362,8 @@ async function check(id) {
       const notchPix = [];
       let worstStep = 0;
       let worstDent = 0;
+      // (the outline's reach at each end of the worst seam, for tuning: [end point, {offset: reach}])
+      const reaches = [];
       for (const [ea, eb] of seams) {
         const p0 = at[ea];
         const p1 = at[eb];
@@ -410,6 +418,7 @@ async function check(id) {
             }
             if (last !== null) reach.set(v, last);
           }
+          reaches.push([p.map(Math.round), Object.fromEntries([...reach].filter(([v]) => v % 4 === 0))]);
           // (over 1.6 units either side: cloth bends round in a curve, a seam's corner turns in a pixel or two)
           for (let v = -20; v <= 20; v++) {
             const d = 16;
@@ -424,7 +433,7 @@ async function check(id) {
         }
       }
       // (window.GARMENT: each moment's worst step and dent, for tuning)
-      (window.GARMENT ??= []).push({ part, T: +T.toFixed(2), step: Math.round(worstStep), dent: +worstDent.toFixed(1) });
+      (window.GARMENT ??= []).push({ part, T: +T.toFixed(2), step: Math.round(worstStep), dent: +worstDent.toFixed(1), reaches });
       const pn = [part].flat().join('+');
       note(`${pn}: a band of colour where its pieces meet (not one cloth)`, bandPix.length, bandPix);
       note(`${pn}: a notch in its outline where its pieces meet`, notchPix.length > 2 ? notchPix.length : 0, notchPix);

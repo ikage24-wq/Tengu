@@ -28,7 +28,7 @@ export const T = {
   SK: { hi: '#ffffff', base: '#fbf9ff', sh1: '#ebe6f8', sh2: '#d4cdec', deep: '#ab9fd0', blush: '#ff9eb4', burn: '#ff8f9c', lip: '#f08aa2', lipDk: '#b84a6c', mouth: '#5c1c38', tongue: '#ff93ac' },
   // (snow white, strong cool blue-lilac in the shade: light hair, hue-shifted shadows, never flat; outlined in its
   // own deep blue-lilac, never the skin's ink)
-  HR: { hi: '#ffffff', lt: '#fafcff', base: '#e8eefb', sh1: '#bac8ec', sh2: '#8d9ed8', deep: '#6575b6', rim: '#ffffff', out: '#7d8ac6' },
+  HR: { hi: '#ffffff', lt: '#fafcff', base: '#e7effb', sh1: '#bac8ec', sh2: '#949ed9', deep: '#6575b6', rim: '#ffffff', out: '#7d8ac6' },
   LASH: '#3c2f6a',
   SHADOW: '#ffb39c',
 };
@@ -41,7 +41,9 @@ export const COLOR = { style: 'D' };
 // ---------- Her face shape ----------
 const HEAD_PTS = (() => {
   const upR = [[0, -24], [11.4, -22.6], [17.6, -17], [20, -8], [20.2, 1.5]];
-  const lowR = [[19.8, 8], [18.4, 13.4], [15.2, 18.4], [10.4, 22], [5.4, 24.2], [1.6, 25]];
+  // (her cheeks soft and full low, rounding into a small chin, 2026-12-11: her own head, not Chanterelle's or Lady
+  // Marigold's; the head check)
+  const lowR = [[20.2, 8.4], [19.2, 14.6], [16.4, 19.8], [11.2, 23.2], [5.6, 24.9], [1.6, 25.3]];
   const lowL = lowR.map(([x, y]) => [-x, y]).reverse();
   const upL = upR.slice(1).map(([x, y]) => [-x, y]).reverse();
   return cr([...upR, ...lowR, [0, 25.3], ...lowL, ...upL], true, 3);
@@ -361,6 +363,9 @@ export const HAIR_STYLES = {
       for (const s of [-1, 1]) {
         lock(P, R, [[s * 21, -14], [s * 26, 6], [s * 26.4, 30], [s * 26, 57]], taper(9, 8.4, 0.02), { shade: -s, gy: [4, 16], end: 'blunt' });
         lock(P, R, [[s * 12, -10], [s * 16, 10], [s * 16.6, 34], [s * 16.4, 57]], taper(10, 9.4, 0.02), { shade: -s, gy: [8, 20], end: 'blunt' });
+        // (and a pair down the middle of her back, seen between her shoulders: her long hair as layered locks right
+        // across, at the bosses' level of painting; the head check, 2026-12-11)
+        lock(P, R, [[s * 4, -8], [s * 6.6, 12], [s * 7, 36], [s * 6.8, 57]], taper(9, 8.6, 0.02), { shade: -s, gy: [10, 22], end: 'blunt', strands: 3 });
       }
     },
     // (one heavy fringe, a single sheet of hair cut straight across just above her brows, so they still show and act;
@@ -561,3 +566,23 @@ export function drawHeadFront(ctx, a, mode, q, flash) {
   }
   drawPiece(ctx, frontPiece(), mode, flash);
 }
+
+// Her head card (tests/human-heads.test.js, 2026-12-11: the head check reads characters on the dressed rig too): what
+// her head is meant to be, measured against the best bosses'.
+export const HEAD_CARD = {
+  id: 'yukionna',
+  face: /^yk2:face:[^:]+:[^:]+:[^:]+:[^:]+:[^:]+:drowsy:0:/,
+  // (her skin and features are one piece; at rest any of her faces may be up, so her posture reads whichever)
+  head: /^yk2:face:/,
+  hair: /^yk2:(back|front):/,
+  eyes: EYES.map(([x]) => [x, EYE_Y]),
+  shape: { cheeks: 'low', words: 'a young woman\'s soft face: cheeks full and round low, rounding into a small chin' },
+  // (her lazy drooping eyes, the outer corners low, a little warm sun glinting in each)
+  eye: { family: 'round', turn: 'down', glint: 'sun', open: (() => { const E = eyeShape(EYES[1][0], EYE_Y, 1, ES()); return [...E.top, ...E.bot]; })() },
+  colours: { skin: T.SK.base, hair: T.HR.base, hairShadow: T.HR.sh2 },
+  faces: FACES,
+  facePiece: (name) => facePiece(name),
+  // (her tongue shows only in a yawn and a shout)
+  tongue: { dark: T.SK.tongue, faces: ['yawn', 'shout'] },
+  collar: /^yk:collar$/,
+};

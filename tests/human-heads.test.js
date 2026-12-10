@@ -54,8 +54,9 @@ const { allPieces, pieceArt, PIECE_LOG } = await import('../src/render/bossart/k
 
 const RENDER = fileURLToPath(new URL('../src/render/', import.meta.url));
 const HUMANOID = ['kid', 'maiden', 'queen', 'grownup', 'player', 'serpent', 'winged', 'centaur', 'deertaur', 'spirit'];
-// (the humanoids made on base copies before this check, 2026-12-09)
-const BEFORE = new Set(['lamiamanager', 'lamiastaff', 'lamiatrainee', 'ophidia', 'saunalamia']);
+// (the humanoids made on base copies before this check, 2026-12-09; and those on their own copy of the dressed rig
+// (render/<name>/rig.js, dressRig) before it learned to read them, 2026-12-11)
+const BEFORE = new Set(['lamiamanager', 'lamiastaff', 'lamiatrainee', 'ophidia', 'saunalamia', 'alder', 'chanterelle', 'diva', 'hostess', 'marionette', 'monday', 'nightquill', 'twins', 'velvet']);
 // The levels: the lowest of the best bosses'.
 const LEVEL = { face: 75, eye: 24, hair: 100, locks: 10, glints: 6, soft: 60 };
 // How different a head's shape must be from every other (its widths down the face against theirs, and its
@@ -139,11 +140,19 @@ const hsl = (hex) => {
 const hueGap = (a, b) => Math.abs(((hsl(a)[0] - hsl(b)[0] + 540) % 360) - 180);
 
 // the humanoids made from now on: base copies on a person-shaped base, not in BEFORE
+// (2026-12-11, the player: "teaching the two checks to read the new rig": a character on its own copy of the dressed
+// rig, render/<name>/rig.js, says its kind in its index.js's dressRig('<kind>', ...), Yuki-onna and Lady Fubuki the first)
 const NEW = [];
 for (const dir of readdirSync(RENDER)) {
+  if (BEFORE.has(dir)) continue;
   const base = join(RENDER, dir, 'base.js');
-  if (!existsSync(base) || BEFORE.has(dir)) continue;
-  const kind = readFileSync(base, 'utf8').match(/blankRig\('(\w+)'/)?.[1];
+  const dressed = join(RENDER, dir, 'rig.js');
+  const index = join(RENDER, dir, 'index.js');
+  const kind = existsSync(base)
+    ? readFileSync(base, 'utf8').match(/blankRig\('(\w+)'/)?.[1]
+    : existsSync(dressed) && existsSync(index) && /export function dressRig/.test(readFileSync(dressed, 'utf8'))
+      ? readFileSync(index, 'utf8').match(/dressRig\('(\w+)'/)?.[1]
+      : null;
   if (HUMANOID.includes(kind)) NEW.push({ dir, kind });
 }
 const CARDS = [];
@@ -296,6 +305,14 @@ test("its clothes are one cloth in one light: a cloth rule over its sleeves and 
 // for the moments about it (a lick, catching a snowflake): each face is drawn and a tongue out found by its dark
 // colour, card.tongue.dark, in a shaded fill; the faces showing one must be those card.tongue.faces names, at most
 // two, never the resting face or the blink. card.faces names its faces, card.facePiece draws one.)
+// (a colour however it's written, '#ff93ac' or 'rgba(255, 147, 172, 0.95)', as its red, green and blue, so a tongue
+// painted see-through in its own colour is still found)
+const rgbOf = (v) => {
+  const t = String(v ?? '').trim().toLowerCase();
+  if (/^#[0-9a-f]{6}/.test(t)) return [1, 3, 5].map((i) => parseInt(t.slice(i, i + 2), 16)).join(',');
+  const m = t.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+  return m ? m.slice(1, 4).join(',') : t;
+};
 const stopsOf = (f) => {
   if (typeof f === 'string') return [f];
   if (typeof f !== 'function') return [];
@@ -308,11 +325,11 @@ test('its tongue is only out when it means to be, never at rest', () => {
   for (const c of CARDS.filter((q) => q.card)) {
     const { card } = c;
     assert.ok(card.faces?.length && typeof card.facePiece === 'function' && card.tongue?.dark && Array.isArray(card.tongue.faces), `${card.id}: its head card needs faces, facePiece and tongue: { dark, faces } (tests/human-heads.test.js)`);
-    const dark = card.tongue.dark.toLowerCase();
+    const dark = rgbOf(card.tongue.dark);
     const out = card.faces.filter((name) => {
       const pc = card.facePiece(name);
       pieceArt(pc, 1);
-      return pc.P.items.some((q) => stopsOf(q.fill).some((v) => String(v).toLowerCase() === dark) || String(q.lc ?? '').toLowerCase() === dark);
+      return pc.P.items.some((q) => stopsOf(q.fill).some((v) => rgbOf(v) === dark) || rgbOf(q.lc) === dark);
     });
     for (const f of out) assert.ok(card.tongue.faces.includes(f), `${card.id}: its '${f}' face shows its tongue out, not one of its card's tongue faces (${card.tongue.faces.join(', ')})`);
     assert.ok(card.tongue.faces.length <= 2, `${card.id}: its tongue is out in ${card.tongue.faces.length} faces: keep it to the moments about it, two at most`);
@@ -353,8 +370,9 @@ test('it stands up straight: its head over its body, its chin clear of its colla
       const chinX = hp.reduce((b, p) => (p[1] > b[1] ? p : b))[0];
       const near = kp.filter((p) => Math.abs(p[0] - chinX) < (hb.x1 - hb.x0) * 0.12);
       const collarTop = Math.min(...(near.length ? near : kp).map((p) => p[1]));
-      // (its feet are where it stands: the drawing's origin, x 0)
-      const fwd = Math.abs((hb.x0 + hb.x1) / 2) / (hb.x1 - hb.x0);
+      // (its feet are where it stands: the drawing's origin, x 0; it faces +x here (dir 1, not flipped). Forward only
+      // (2026-12-11): the rule is about a hunch; a head tipped back in a yawn or a laugh is not one (Yuki-onna's yawn))
+      const fwd = (hb.x0 + hb.x1) / 2 / (hb.x1 - hb.x0);
       const sunk = (hb.y1 - collarTop) / (hb.y1 - hb.y0);
       worstF = Math.max(worstF, fwd);
       worstS = Math.max(worstS, sunk);

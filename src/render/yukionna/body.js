@@ -95,7 +95,9 @@ export const BODIES = {
   },
   spirit: {
     box: [210, 206], g: 200, cx: 105, dx: 1,
-    head: [70, 24, 26, 0.3], neck: [94, 99, 4.6], sh: [101, 13], chest: [109, 13.4], waist: [122, 10.6], hips: [134, 13.6], crotch: [140, 4],
+    // (her waist 13.5 wide, not the base's 10.6 (2026-12-11): a kimono hides the waist, worn straight, a tube from chest
+    // to hips (it's even padded so), so her kimono and obi don't pinch in at it: the part check's garment rule)
+    head: [70, 24, 26, 0.3], neck: [94, 99, 4.6], sh: [101, 13], chest: [109, 13.4], waist: [122, 13.5], hips: [134, 13.6], crotch: [140, 4],
     arm: [18, 17, 7, 5.2, 4.2], leg: [136, 6, 165, 188, 12, 8, 6], ears: 'human', foot: 10, legs: false, lower: 'ghost',
   },
   serpent: {

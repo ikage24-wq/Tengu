@@ -225,11 +225,14 @@ export function makeOutfit({ ink, lw }) {
     const t = f - i;
     return [p[0] + (mix(d[i][0], d[i + 1][0], t) + dx) * w, p[1] + mix(d[i][1], d[i + 1][1], t) * w];
   };
-  // the skirt's outline: from her hips, swelling a little over them, falling to the hem
+  // the skirt's outline: from her hips, swelling a little over them, falling to the hem (2026-12-11: its top starts
+  // on her body's own outline and flares out from it evenly, its flare
+  // growing steadily (a curve, no corner) down to the knees, so the kimono's edge
+  // runs on round the waist with no corner where the top and the skirt meet: the part check's garment rule)
   const SKIRT = () => [
-    [70.6, SK_TOP], [89.4, SK_TOP], [90.8, 100], [92.8, 110], [95.4, 121], [HEM_X[6], HEM_Y + HEM_DY[6]],
+    [70.3, SK_TOP], [89.7, SK_TOP], [89.85, 96], [90.15, 98.6], [90.7, 102], [91.6, 106], [92.8, 110], [95.4, 121], [HEM_X[6], HEM_Y + HEM_DY[6]],
     ...HEM_X.slice(1, 6).reverse().map((x, j) => [x, HEM_Y + HEM_DY[5 - j]]),
-    [HEM_X[0], HEM_Y + HEM_DY[0]], [63.6, 121], [66.8, 110], [69, 100],
+    [HEM_X[0], HEM_Y + HEM_DY[0]], [63.6, 121], [67.2, 110], [68.4, 106], [69.3, 102], [69.85, 98.6], [70.15, 96],
   ];
   function skirt(ctx, a, mode, D) {
     const W = warpOf(skirtCloth(a, D), hemShift(a));
@@ -248,6 +251,11 @@ export function makeOutfit({ ink, lw }) {
       vg.addColorStop(1, rgbaOf(O.kim.sh, 0.4));
       ctx.fillStyle = vg;
       ctx.fillRect(56, SK_TOP - 2, 50, 44);
+      // (and in shade down her far side, where it turns away from the light: so her far sleeve, hanging beside it in the
+      // same shade, meets it as one cloth, with no step of colour)
+      // (soft: many faint strokes along the edge itself, wide to narrow, so the shade ramps in a little at a time)
+      const farEdge = [[70.3, SK_TOP - 2], [70.15, 96], [69.85, 98.6], [69.3, 102], [68.4, 106], [67.2, 110], [63.6, 121], [HEM_X[0], HEM_Y + HEM_DY[0] + 2]].map(W);
+      for (let k = 16; k >= 1; k--) stroke(ctx, farEdge, rgbaOf(O.kim.sh, 0.06), k * 0.75);
       // soft long folds falling from the hips, each a shade with a light beside it
       for (const [x0, x1, al] of [[73, 69.4, 0.45], [79, 78.4, 0.35], [85, 88.8, 0.3]]) {
         const pts = [[x0, SK_TOP + 6], [mix(x0, x1, 0.5), 112], [x1, HEM_Y - 1]].map(W);
@@ -290,8 +298,9 @@ export function makeOutfit({ ink, lw }) {
     ctx.save();
     enter(ctx, a, D, 'chest');
     ctx.fillStyle = kimFill(ctx, a);
-    // (down to the obi's lower edge: below it, the skirt is the kimono)
-    ctx.fillRect(56, 60, 50, 36.4);
+    // (down to just under the obi's lower edge, tucked behind it: below the obi only the skirt shows, so no strip of the
+    // top's flat colour peeks out between them (the part check, 2026-12-11); the skirt starts higher, under it)
+    ctx.fillRect(56, 60, 50, 34.8);
     // the shade under her chest and at her far side
     const sg = ctx.createLinearGradient(0, 78, 0, 92);
     sg.addColorStop(0, rgbaOf(O.kim.sh, 0));
@@ -480,7 +489,8 @@ export function makeOutfit({ ink, lw }) {
       const g = ctx.createLinearGradient(P.Sh[0], P.Sh[1], P.cW[0], P.cW[1]);
       g.addColorStop(0, flashed(a, far ? O.kim.base : O.kim.lt));
       g.addColorStop(0.6, flashed(a, far ? O.kim.sh : O.kim.base));
-      g.addColorStop(1, flashed(a, far ? O.kim.deep : O.kim.sh));
+      // (the far one's foot only as deep as the shade down her skirt's far side, beside it: one cloth, no step)
+      g.addColorStop(1, flashed(a, O.kim.sh));
       ctx.fillStyle = g;
       ctx.fill();
       ctx.save();
@@ -829,5 +839,13 @@ const FUMES = [[63, 124, 0], [72, 77, 0], [96, 122, 1], [104, 98, 1], [60, 104, 
     ctx.restore();
   }
 
-  return { skirt, top, obi, bow, sleeve, mist, fan, neck, fx, fumes, claspX, hemShift };
+  // (for the part check: where a sleeve meets her body at the shoulder, top and underarm, and its cuff, in the rig's
+  // space, as last drawn)
+  const sleeveEnds = (a, side) => {
+    const P = a.mo?.ykSl?.[`s${side}`]?.pts;
+    if (!P) return null;
+    const { Sh, W, nx, ny } = P;
+    return { top: [Sh[0] - nx * W * 1.1, Sh[1] - ny * W * 1.1 - W * 0.3], pit: [Sh[0] + nx * W * 1.1, Sh[1] + ny * W * 1.1], cuff: P.Wr };
+  };
+  return { skirt, top, obi, bow, sleeve, mist, fan, neck, fx, fumes, claspX, hemShift, sleeveEnds };
 }

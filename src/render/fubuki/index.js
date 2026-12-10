@@ -6,6 +6,8 @@
 // coat worn as a cape, a snowy fur stole, halter top, sun-clasp belt, wide trousers, ice-heeled sandals); her hands
 // (hands.js); her staff, the Frozen Summer (sceptre.js). Her moves and fight come next.
 import { dressRig } from './rig.js';
+import { shown } from '../partview.js';
+import { PIECE_LOG } from '../bossart/kit.js';
 import { drawHeadBack, drawHeadFront, G as HG, FACES } from './head.js';
 import { makeOutfit } from './outfit.js';
 import { makeHands, blendShape } from './hands.js';
@@ -358,43 +360,56 @@ const DRESS = {
   noMoves: true,
   // (her coat, draped from her shoulders behind her, under everything: its own outline and then its fill before any of
   // her own outlines, so her body's and arms' outlines still show over it)
+  // (each piece named for the part check, tools/partcheck.html, 2026-12-11)
   under2: (ctx, m, a, S, matOf, D) => {
+    if (!shown('coat')) return;
     W.coat(ctx, a, 'line', D);
     W.coat(ctx, a, 'fill', D);
   },
   // (her fight's little effects at her hands, her staff and her head: render/fubuki/bodyfx.js)
-  fx: (ctx, m, a, S, matOf, D) => drawBodyFx(ctx, m, a, D),
+  fx: (ctx, m, a, S, matOf, D) => shown('fx') && drawBodyFx(ctx, m, a, D),
   under: {
     // (behind her whole body: the hair behind her head)
-    armF: (ctx, a, mode, S, D) => head(ctx, a, mode, D, 'back'),
+    armF: (ctx, a, mode, S, D) => shown('hairBack') && head(ctx, a, mode, D, 'back'),
   },
   over: {
     // (each trouser leg over its sandal, so the hem falls over her foot)
     footFskin: (ctx, a, mode, S, D) => {
-      W.sandal(ctx, a, mode, D, 'F');
-      W.trouserLeg(ctx, a, mode, D, 'F');
+      if (shown('sandals')) W.sandal(ctx, a, mode, D, 'F');
+      if (shown('trousers')) W.trouserLeg(ctx, a, mode, D, 'F');
     },
     footNskin: (ctx, a, mode, S, D) => {
-      W.sandal(ctx, a, mode, D, 'N');
-      W.trouserLeg(ctx, a, mode, D, 'N');
+      if (shown('sandals')) W.sandal(ctx, a, mode, D, 'N');
+      if (shown('trousers')) W.trouserLeg(ctx, a, mode, D, 'N');
     },
     torsoSkin: (ctx, a, mode, S, D) => {
-      W.torsoWear(ctx, a, mode, D);
-      W.fur(ctx, a, mode, D);
+      if (shown('clothes')) W.torsoWear(ctx, a, mode, D);
+      if (shown('fur')) W.fur(ctx, a, mode, D);
     },
-    neckSkin: (ctx, a, mode, S, D) => W.neckBand(ctx, a, mode, D),
-    head: (ctx, a, mode, S, D) => head(ctx, a, mode, D, 'front'),
+    neckSkin: (ctx, a, mode, S, D) => {
+      if (shown('neck')) W.neckBand(ctx, a, mode, D);
+      // (her neckband's top, for the head check's posture test: tests/human-heads.test.js)
+      if (mode === 'fill' && PIECE_LOG.on) {
+        ctx.save();
+        D.frame(ctx, a, 'chest');
+        const c = (x, y) => [(x - D.J.ribs[0]) * D.SC, (y - D.J.ribs[1]) * D.SC];
+        const pts = [c(76.5, 43.2), c(80, 43.8), c(84.3, 43.2), c(84.3, 45.2), c(76.5, 45.2)];
+        PIECE_LOG.list.push({ pc: { key: 'fb:collar', box: [-1, -1, 1, 1], P: { items: [{ path: { p: pts } }] } }, m: ctx.getTransform(), a: 0 });
+        ctx.restore();
+      }
+    },
+    head: (ctx, a, mode, S, D) => shown('head') && head(ctx, a, mode, D, 'front'),
     // (her staff in whichever hand holds it, her fingers closed over it)
     handFskin: (ctx, a, mode) => {
-      drawSceptre(ctx, a, mode, { ink: INK, lw: LW }, 'F');
-      HANDS.hand(ctx, a, mode, 'F');
+      if (shown('staff')) drawSceptre(ctx, a, mode, { ink: INK, lw: LW }, 'F');
+      if (shown('handF')) HANDS.hand(ctx, a, mode, 'F');
     },
     handNskin: (ctx, a, mode) => {
-      drawSceptre(ctx, a, mode, { ink: INK, lw: LW }, 'N');
-      HANDS.hand(ctx, a, mode, 'N');
+      if (shown('staff')) drawSceptre(ctx, a, mode, { ink: INK, lw: LW }, 'N');
+      if (shown('handN')) HANDS.hand(ctx, a, mode, 'N');
     },
     // (the fur's near puffs again over her near shoulder, which is drawn after the body)
-    armN: (ctx, a, mode, S, D) => W.fur(ctx, a, mode, D, true),
+    armN: (ctx, a, mode, S, D) => shown('fur') && W.fur(ctx, a, mode, D, true),
   },
   pose,
   turn: TURN,
@@ -419,5 +434,16 @@ rig.draw = (ctx, m, a) => {
 };
 rig.w = Math.round(rig.w * BIGK * 1.3);
 rig.h = Math.round(rig.h * BIGK * 1.3);
-export const FUBUKI_ART = { pad: 16, walk: 8, idle: 8, attack: 5, stride: R.stride * BIGK, atkMs: [120, 420, 220, 260], draw: R.still, rig, noHop: true };
+// Her part checks (tools/partcheck.html, 2026-12-11): her back hair and her coat (draped behind her) under her body and
+// clothes; her head and staff seen; each arm meets her body at the shoulder with no line along the seam.
+const CHECKS = {
+  lines: 'outer',
+  under: [['hairBack', ['head', 'body', 'clothes']], ['coat', ['body', 'clothes', 'fur']]],
+  visible: [['head', 0.8, 'calm'], ['staff', 0.5, 'all']],
+  joins: [
+    ['shoulder N', ['armN', 'body', 'clothes', 'fur'], [['topN', 'shN', 'pitN']], 3, { seamless: true }],
+    ['shoulder F', ['armF', 'body', 'clothes', 'fur'], [['topF', 'shF', 'pitF']], 3, { seamless: true }],
+  ],
+};
+export const FUBUKI_ART = { pad: 16, walk: 8, idle: 8, attack: 5, stride: R.stride * BIGK, atkMs: [120, 420, 220, 260], draw: R.still, rig, noHop: true, checks: CHECKS };
 export const FUBUKI_SIZE = { w: Math.round(R.w * BIGK * 1.08), h: Math.round(R.h * BIGK), speed: Math.round(R.speed * BIGK) };

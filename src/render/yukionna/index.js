@@ -12,6 +12,7 @@ import { makeHands, blendShape } from './hands.js';
 import { frontPose, midSwing, turnHold } from '../mobs/turnkit.js';
 import { yukiMoves } from './moves.js';
 import { PIECE_LOG } from '../bossart/kit.js';
+import { PARTVIEW, shown } from '../partview.js';
 
 const L = {
   ink: '#9a86b4',
@@ -32,12 +33,15 @@ function enter(ctx, a, D, bone) {
 }
 
 // ---------- Head ----------
-// (the spirit mannequin's head middle, in the base's own units, and how big her painted head is drawn on it)
-const HCX = 80;
+// (the spirit mannequin's head middle, in the base's own units, and how big her painted head is drawn on it; 79.2, a
+// touch back from 80, so at rest it sits over her, not poking forward: the head check's posture test, 2026-12-11)
+const HCX = 79.2;
 const HCY = 53.4;
 const HS = 1.18;
-// (and how far it sits down onto her neck: the player, 2026-12-10, "neck feels too long and head looks a bit big")
-const HDROP = 1.9;
+// (and how far it sits down onto her neck: the player, 2026-12-10, "neck feels too long and head looks a bit big"; 1.9
+// then, raised to 1.45 on 2026-12-11 so her chin clears her collar (the head check's posture test; the player: "Fix
+// Yuki's four first"))
+const HDROP = 1.45;
 function head(ctx, a, mode, D, part) {
   ctx.save();
   enter(ctx, a, D, 'head');
@@ -317,6 +321,13 @@ function logMarks(ctx, a, D) {
     PIECE_LOG.list.push({ pc: { key: `yk:mark:${k}`, box: [p[0] - 1, p[1] - 1, p[0] + 1, p[1] + 1] }, m: ctx.getTransform(), a: 0 });
     ctx.restore();
   }
+  // (her collar's top, where her neck comes up out of it, for the head check's posture test: tests/human-heads.test.js)
+  ctx.save();
+  D.frame(ctx, a, 'chest');
+  const c = (x, y) => [(x - D.J.ribs[0]) * D.SC, (y - D.J.ribs[1]) * D.SC];
+  const pts = [c(75.2, 69.6), c(80, 69.6), c(84.8, 69.6), c(84.8, 71.4), c(75.2, 71.4)];
+  PIECE_LOG.list.push({ pc: { key: 'yk:collar', box: [-1, -1, 1, 1], P: { items: [{ path: { p: pts } }] } }, m: ctx.getTransform(), a: 0 });
+  ctx.restore();
 }
 const DRESS = {
   id: 'yukionna',
@@ -327,48 +338,68 @@ const DRESS = {
   hide: ['lower'],
   // (under everything: the mist she floats on, and her obi's bow behind her)
   // (her moves' little effects: the fan's breeze, the swat's swish, the yawn's snowy breath)
+  // (each piece named for the part check, tools/partcheck.html: her sleeve is part of its arm, her kimono's top and
+  // skirt one garment 'kimono', her far hand drawn in front of her while it holds the fan)
   fx: (ctx, m, a, S, matOf, D) => {
-    W.fumes(ctx, a, D, true);
-    W.fx(ctx, a, D);
+    if (shown('fumes')) W.fumes(ctx, a, D, true);
+    if (shown('fx')) W.fx(ctx, a, D);
   },
   under2: (ctx, m, a, S, matOf, D) => {
-    W.mist(ctx, a, D);
-    W.fumes(ctx, a, D, false);
-    W.bow(ctx, a, 'line', D);
-    W.bow(ctx, a, 'fill', D);
+    if (shown('mist')) W.mist(ctx, a, D);
+    if (shown('fumes')) W.fumes(ctx, a, D, false);
+    if (shown('bow')) {
+      W.bow(ctx, a, 'line', D);
+      W.bow(ctx, a, 'fill', D);
+    }
   },
   under: {
     // (behind her whole body: the hair behind her head)
-    armF: (ctx, a, mode, S, D) => head(ctx, a, mode, D, 'back'),
+    armF: (ctx, a, mode, S, D) => shown('hairBack') && head(ctx, a, mode, D, 'back'),
   },
   over: {
     // (each sleeve over its arm)
-    armF: (ctx, a, mode, S, D) => W.sleeve(ctx, a, mode, D, 'F'),
-    armN: (ctx, a, mode, S, D) => W.sleeve(ctx, a, mode, D, 'N'),
+    armF: (ctx, a, mode, S, D) => shown('armF') && W.sleeve(ctx, a, mode, D, 'F'),
+    armN: (ctx, a, mode, S, D) => shown('armN') && W.sleeve(ctx, a, mode, D, 'N'),
     // (her skirt over the bottom of her body, then the kimono's top and the obi inside her outline)
     torsoSkin: (ctx, a, mode, S, D) => {
-      W.skirt(ctx, a, mode, D);
-      W.top(ctx, a, mode, D);
-      W.obi(ctx, a, mode, D);
+      if (shown('kimono')) {
+        W.skirt(ctx, a, mode, D);
+        W.top(ctx, a, mode, D);
+      }
+      if (shown('obi')) W.obi(ctx, a, mode, D);
       if (mode === 'fill') logMarks(ctx, a, D);
       // (her far hand holding the fan across her front)
       if ((a.ykHold ?? 'N') === 'F') {
-        W.fan(ctx, a, mode, D, 'F');
-        HANDS.hand(ctx, a, mode, 'F');
+        if (PARTVIEW.front) PARTVIEW.front.handF = 1;
+        if (shown('fan')) W.fan(ctx, a, mode, D, 'F');
+        if (shown('handF')) HANDS.hand(ctx, a, mode, 'F');
       }
     },
-    head: (ctx, a, mode, S, D) => head(ctx, a, mode, D, 'front'),
+    head: (ctx, a, mode, S, D) => shown('head') && head(ctx, a, mode, D, 'front'),
     // (her hands; her fan in her near hand, her fingers closed over it)
     // (her far hand: drawn here behind her, unless it holds the fan across her front: then over her body, below)
     handFskin: (ctx, a, mode) => {
-      if ((a.ykHold ?? 'N') !== 'F') HANDS.hand(ctx, a, mode, 'F');
+      if ((a.ykHold ?? 'N') !== 'F' && shown('handF')) HANDS.hand(ctx, a, mode, 'F');
     },
     handNskin: (ctx, a, mode, S, D) => {
-      if ((a.ykHold ?? 'N') === 'N') W.fan(ctx, a, mode, D, 'N');
-      HANDS.hand(ctx, a, mode, 'N');
+      if ((a.ykHold ?? 'N') === 'N' && shown('fan')) W.fan(ctx, a, mode, D, 'N');
+      if (shown('handN')) HANDS.hand(ctx, a, mode, 'N');
     },
     // (the chin's soft shadow on her neck)
-    neckSkin: (ctx, a, mode, S, D) => W.neck(ctx, a, mode, D),
+    neckSkin: (ctx, a, mode, S, D) => shown('neck') && W.neck(ctx, a, mode, D),
+  },
+  // (the part check's join points: where each sleeve meets her body at the shoulder, top and underarm; her kimono's
+  // waist either side, where its top meets its skirt under the obi)
+  points: (a, D) => {
+    const P = {};
+    for (const k of ['N', 'F']) {
+      const q = W.sleeveEnds(a, k);
+      if (q) Object.assign(P, { [`top${k}`]: q.top, [`pit${k}`]: q.pit, [`cuff${k}`]: q.cuff });
+    }
+    const T = (x, y) => D.at(a, 'torso', [(x - D.J.hip[0]) * D.SC, (y - D.J.hip[1]) * D.SC]);
+    P.waistF = T(D.J.navel[0] - 7.4, 94.6);
+    P.waistN = T(D.J.navel[0] + 7.4, 94.6);
+    return P;
   },
   pose,
   turn: TURN,
@@ -377,5 +408,27 @@ const DRESS = {
 };
 const R = dressRig('spirit', DRESS);
 const rig = R.rig;
-export const YUKIONNA_ART = { pad: 16, walk: 8, idle: 8, attack: 5, stride: R.stride * BIGK, atkMs: [120, 420, 220, 260], draw: R.still, rig, noHop: true };
+// Her part checks (tools/partcheck.html, 2026-12-11): her far arm, back hair, bow and far hand (when it's behind her)
+// under her body and kimono; each arm one shape with its sleeve, her kimono one shape; her face, obi and fan always
+// seen (the player, 2026-12-10: "the fan gets hidden when she looks back"); each sleeve one cloth with her kimono at the
+// shoulder, no line along the seam; her kimono's top and skirt one garment at the waist; all of it one cloth in one light.
+const CHECKS = {
+  lines: 'outer',
+  under: [['armF', ['body', 'kimono']], ['handF', ['body', 'kimono']], ['hairBack', ['head', 'body', 'kimono']], ['bow', ['body', 'kimono']]],
+  oneOf: [['armN'], ['armF'], ['kimono']],
+  visible: [['head', 0.8, 'calm'], ['obi', 0.7, 'calm'], ['fan', 0.5, 'all']],
+  joins: [
+    ['shoulder N', ['armN', 'body', 'kimono'], [['topN', 'shN', 'pitN']], 3, { seamless: true }],
+    ['shoulder F', ['armF', 'body', 'kimono'], [['topF', 'shF', 'pitF']], 3, { seamless: true }],
+    ['elbow N', ['armN'], [['shN', 'elN', 'wrN']], 3],
+    ['elbow F', ['armF'], [['shF', 'elF', 'wrF']], 3],
+  ],
+  garments: [
+    ['kimono', [['waistF', 'waistN']]],
+    [['armN', 'kimono'], [['topN', 'pitN']], { notch: false }],
+    [['armF', 'kimono'], [['topF', 'pitF']], { notch: false }],
+  ],
+  cloth: [[['armN', 'armF', 'kimono']]],
+};
+export const YUKIONNA_ART = { pad: 16, walk: 8, idle: 8, attack: 5, stride: R.stride * BIGK, atkMs: [120, 420, 220, 260], draw: R.still, rig, noHop: true, checks: CHECKS };
 export const YUKIONNA_SIZE = { w: Math.round(R.w * BIGK), h: Math.round(R.h * BIGK), speed: Math.round(R.speed * BIGK) };

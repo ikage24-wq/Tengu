@@ -17,6 +17,13 @@
 //   opts.liveHead  the mannequin's head left undrawn (its own head drawn over 'head')
 //   opts.pose      (m, a, out, c) its own idle act and moves, over the base's channels
 //   opts.fx / opts.under2  (ctx, m, a, S, matOf, D) extras over everything / under everything
+//   opts.points    (a, D) -> { name: [x, y] in the rig's space }: its own join points for the part check
+//
+// The part check (tools/partcheck.html, render/partview.js) reads this copy too (2026-12-11, the player: "teaching the
+// two checks to read the new rig"): each of the base's live parts is named for it (PART_NAMES: the far arm 'armF',
+// its hand 'handF', the body 'body', the neck 'neck', ...), hidden or drawn alone as the check asks; the outline pass
+// left out when it asks for no lines; every bone's joint (shN, elN, wrN, neck, hip ...) and the dress's own points
+// written to PARTVIEW.points. The dress's hooks are always called: they name their own pieces with shown().
 //
 //   dressRig(kind, opts) -> { rig, still, stride, speed, w, h, H, D }
 //
@@ -58,6 +65,7 @@
 //           swinging on their own; a wing buffet.
 
 import { makeRig, clamp, TAU } from '../mobs/rig.js';
+import { PARTVIEW, shown } from '../partview.js';
 import { kidKit, SOFT, hold, D2R } from '../mobs/kidrig.js';
 import { CX, G, mapShape } from '../mobs/kidbase.js';
 import { blit, sprite } from '../pixel.js';
@@ -158,8 +166,33 @@ const live = (name, draw) => ({ name, live: draw });
 // The two passes, as twoPass (kidrig.js) does for drawn parts: every part's outline first, then every
 // part's fill, so only the figure's outer edge is outlined; live parts draw their outline, then
 // their fill, in the same order.
+// (the names the part check knows the base's live parts by; a dress hook (`<`, `>`) names its own pieces)
+const PART_NAMES = { armF: 'armF', handFskin: 'handF', armN: 'armN', handNskin: 'handN', torsoSkin: 'body', neckSkin: 'neck', legF: 'legF', footFskin: 'footF', legN: 'legN', footNskin: 'footN' };
+let SINK = null;
+const sinkOf = (ctx) => {
+  SINK ??= new OffscreenCanvas(1, 1).getContext('2d');
+  SINK.setTransform(ctx.getTransform());
+  return SINK;
+};
+const partShown = (name) => {
+  if (/[<>]$/.test(name)) return true;
+  return shown(PART_NAMES[name] ?? name);
+};
 function skinPasses(list) {
-  const liveAs = (p, mode, suffix) => ({ name: `${p.name}${suffix}`, parent: null, at: () => [0, 0], pivot: [0, 0], s: EMPTY, paint: (ctx, a, S) => p.live(ctx, a, mode, S) });
+  const liveAs = (p, mode, suffix) => ({
+    name: `${p.name}${suffix}`,
+    parent: null,
+    at: () => [0, 0],
+    pivot: [0, 0],
+    s: EMPTY,
+    paint: (ctx, a, S) => {
+      if (mode === 'line' && PARTVIEW.noLines) return;
+      // (a hidden part still works out its shape, drawn where nothing shows, so what follows it (the obi, clipped to
+      // the body's outline) still finds it)
+      if (!partShown(p.name)) return p.live(sinkOf(ctx), a, mode, S);
+      p.live(ctx, a, mode, S);
+    },
+  });
   const first = list.map((p) => (p.live ? liveAs(p, 'line', '') : p.s ? { ...p, paint: undefined, s: (a, S) => p.s(a, S, false) } : p));
   const second = list.filter((p) => p.s || p.live).map((p) => (p.live ? liveAs(p, 'fill', '~b') : { ...p, name: `${p.name}~b`, s: (a, S) => p.s(a, S, true) }));
   return [...first, ...second];
@@ -760,6 +793,32 @@ export function dressRig(kind = 'kid', opts = {}) {
       drawFx(ctx, m, a, S, matOf);
       D.H = H;
       opts.fx?.(ctx, m, a, S, matOf, D);
+      // (for the part check: every bone's joint, and the dress's own points, in the check's canvas pixels)
+      if (PARTVIEW.points) {
+        const T = ctx.getTransform();
+        const put = (n, [x, y]) => {
+          const q = T.transformPoint(new DOMPoint(x, y));
+          PARTVIEW.points[n] = [q.x, q.y];
+        };
+        for (const [bone, j] of Object.entries(PIV)) {
+          try {
+            put(j, D.at(a, bone, [0, 0]));
+          } catch {
+            // (a bone this build doesn't have)
+          }
+        }
+        // (each shoulder's seam: the top of the round shoulder and the armpit, off the body's own outline at rest, in the
+        // chest's frame; a dress with its own sleeves gives its own, below)
+        if (spec.right?.length > 4 && spec.left?.length > 4) {
+          const nearR = Math.abs(J.shN[0] - spec.right[2][0]) <= Math.abs(J.shN[0] - spec.left[2][0]);
+          const inChest = (q) => D.at(a, 'chest', [(q[0] - J.ribs[0]) * SC, (q[1] - J.ribs[1]) * SC]);
+          for (const [k, L] of [['N', nearR ? spec.right : spec.left], ['F', nearR ? spec.left : spec.right]]) {
+            put(`top${k}`, inChest(L[2]));
+            put(`pit${k}`, inChest(L[4]));
+          }
+        }
+        for (const [n, p] of Object.entries(opts.points?.(a, D) ?? {})) put(n, p);
+      }
     },
   });
 
