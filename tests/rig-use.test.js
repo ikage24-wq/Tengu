@@ -1,10 +1,12 @@
-// A boss acts with her whole rig (CLAUDE.md boss rule 17; 2026-11-29, the player on Lady Chanterelle: "could
+// A boss acts with her whole rig (CLAUDE.md boss rule 11, was 17; 2026-11-29, the player on Lady Chanterelle: "could
 // look better feels stiff", "wasnt she fully rigged part by part?", "please in the rules, u must use all of
 // her rig"). She had been driven by a lean, her head and two arm angles between held poses, while her far
 // hand's fingers never moved once in her whole fight, her far foot never left the ground and her hair barely
 // stirred. This plays each boss through her fight (fight idle, every basic attack, every cast:
-// tests/support/rig-use.js) and fails if any joint, finger or sprung part she has moves less than its floor,
-// or if she shows too few faces. A boss lists only what her body truly lacks, and why.
+// tests/support/rig-use.js) and fails if a front-drawn arm starts inside her body, her arms lock straight, or
+// she shows too few faces. The old floor on how far every part must move was retired on 2026-12-10 (the
+// player's rule audit, after "stop over bouncy ... ur over doing it"): it pushed every boss to overact. How
+// far each part moves is now only printed, for the eye to judge on film.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeScreen } from './support/fake-screen.js';
@@ -65,7 +67,7 @@ for (const id of Object.keys(FIGHTS)) {
     const still = Object.entries(range)
       .filter(([k, v]) => !(k in lacks) && v < FLOOR(k, defs))
       .map(([k, v]) => `${k} moves only ${v.toFixed(2)} (at least ${FLOOR(k, defs).toFixed(2)})`);
-    assert.deepEqual(still, [], `${id}: parts of her rig barely act:\n  ${still.join('\n  ')}`);
+    if (still.length && process.env.RIG_USE_SHOW) console.log(`${id}: quiet parts (not a fail):\n  ${still.join('\n  ')}`);
     // (2026-11-29, the player: "arms enters her body": an arm drawn in front of her never starts from inside
     // her outline; it comes round her side)
     // (within her outline's ink line, about 2 px: the start eases along her edge so it never hops)
