@@ -48,7 +48,7 @@ import { settings } from '../core/settings.js';
 import { addItem, countItem, removeItem } from '../core/inventory.js';
 import { recordKill } from '../core/quests.js';
 import { damageTaken, momentBonus, critMultiplier } from '../core/formulas.js';
-import { createBody, stepBody, knockBack, groundAt, DUEL_AIR, WALK_SPEED as RUSH_WALK } from './physics.js';
+import { createBody, stepBody, knockBack, groundAt, npcFoot, DUEL_AIR, WALK_SPEED as RUSH_WALK } from './physics.js';
 import { createSpawner, tickSpawner, updateMob, tickStandIn, hitMob, mobBox, MOB_ATTACK_GAP, keepApart, KNOCKDOWN, rallyStaff } from './mobs.js';
 import { duelGrow, DUEL_LIFT } from './brawl.js';
 import { rollLoot, spawnDrops, updateDrops, dropInReach, dropFromHero } from './drops.js';
@@ -642,7 +642,7 @@ export function interact(world) {
     world.fx.push({ kind: 'mountpoof', on: true, mount: find.mount, x: find.x, y: find.y, t: 0, dur: 0.45 });
     return true;
   }
-  const npc = world.map.npcs.find((n) => Math.abs(n.x - b.x) < TALK_RANGE && Math.abs(groundAt(world.map, n.x) - b.y) < 6 && !(movedAway(world.char, n.id) && !world.map.home) && world.date?.id !== n.id && !n.going && !n.inside && !awayNow(world, n));
+  const npc = world.map.npcs.find((n) => Math.abs(n.x - b.x) < TALK_RANGE && Math.abs(npcFoot(world.map, n) - b.y) < 6 && !(movedAway(world.char, n.id) && !world.map.home) && world.date?.id !== n.id && !n.going && !n.inside && !awayNow(world, n));
   // (In your garden, a Mochi right beside you comes before the keeper, if it's the nearer.)
   const pal = npc && world.map.garden ? mochiNear(world) : null;
   if (pal && Math.abs(pal.x - b.x) < Math.abs(npc.x - b.x)) {
@@ -709,7 +709,7 @@ export function interact(world) {
 
 export function nearbyNpc(world) {
   const b = world.body;
-  return world.map.npcs.find((n) => Math.abs(n.x - b.x) < TALK_RANGE && Math.abs(groundAt(world.map, n.x) - b.y) < 6 && !(movedAway(world.char, n.id) && !world.map.home) && world.date?.id !== n.id && !n.going && !n.inside && !awayNow(world, n)) ?? null;
+  return world.map.npcs.find((n) => Math.abs(n.x - b.x) < TALK_RANGE && Math.abs(npcFoot(world.map, n) - b.y) < 6 && !(movedAway(world.char, n.id) && !world.map.home) && world.date?.id !== n.id && !n.going && !n.inside && !awayNow(world, n)) ?? null;
 }
 
 // The hit counter: every hit you land within this many seconds of the last adds one; a pause

@@ -13,7 +13,7 @@ import { NPCS } from './data/npcs.js';
 import { saveGame, loadGame, deleteSave, worldChars, loadWorld, createWorldFile, deleteWorld, copyWorld, addPlayTime, FILES } from './core/save.js';
 import { filesScreen } from './ui/files.js';
 import { createWorld, updateWorld, useItem } from './world/world.js';
-import { groundAt } from './world/physics.js';
+import { groundAt, npcFoot } from './world/physics.js';
 import { createCamera, updateCamera, drawWorld } from './render/scene.js';
 import { settings, loadSettings } from './core/settings.js';
 import { setHd, gfx, nextFrame } from './render/pixel.js';
@@ -409,7 +409,7 @@ function npcPointer(ui) {
     const wx = m.x + camera.x;
     const wy = m.y + camera.y;
     // (Someone bigger than the hero's body, Fawnelle, is as big to click: NPCS `wide` and `tall`.)
-    npc = world.map.npcs.find((n) => !awayNow(world, n) && Math.abs(n.x - wx) < (NPCS[n.id]?.wide ?? 14) && wy > groundAt(world.map, n.x) - (NPCS[n.id]?.tall ?? 50) && wy < groundAt(world.map, n.x) + 14) ?? null;
+    npc = world.map.npcs.find((n) => !awayNow(world, n) && Math.abs(n.x - wx) < (NPCS[n.id]?.wide ?? 14) && wy > npcFoot(world.map, n) - (NPCS[n.id]?.tall ?? 50) && wy < npcFoot(world.map, n) + 14) ?? null;
     // Party members and other players hunting, wherever they are on the map.
     if (!npc) bot = bodiedIn(world.bots, world.map.id).find((b) => Math.abs(b.body.x - wx) < 13 && wy > b.body.y - 46 && wy < b.body.y + 13) ?? null;
     if (!npc && !bot && settings.showCrowd && world.map.isTown) {

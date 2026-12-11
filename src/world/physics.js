@@ -222,6 +222,10 @@ export function groundAt(map, x) {
   return groundPieceAt(map, x).yAt(x);
 }
 
+// Where a map's person stands: on the ground, or on the raised floor their own `y` names (Twinkle in the moon's hatch on
+// Starfall Heights, standing on the board at its sill).
+export const npcFoot = (map, n) => n.y ?? groundAt(map, n.x);
+
 // Where someone who only walks the ground stands at x (townsfolk, residents): the ground, or a
 // footbridge (`walkOn`) over a dip in it, so they cross a pond on its bridge, not through the water.
 export function standAt(map, x) {

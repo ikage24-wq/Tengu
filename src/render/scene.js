@@ -35,7 +35,7 @@ import { drawMonster } from './monsters.js';
 import { drawEffects, drawGroundFx, drawWarnings, drawNumbers, drawDrops } from './effects.js';
 import { questMarker } from '../ui/npc.js';
 import { nearbyNpc } from '../world/world.js';
-import { groundAt, footingAt } from '../world/physics.js';
+import { groundAt, footingAt, npcFoot } from '../world/physics.js';
 import { text, box, COLORS } from '../ui/kit.js';
 import { createAnim, stepAnim } from './animator.js';
 import { createParticles, updateParticles, drawParticles, absorbJuice, shakeOffset, dust, elementStep, elementAura, landing } from './particles.js';
@@ -489,12 +489,12 @@ function drawNpcs(ctx, world, cam, time) {
     if (NPCS[n.id]?.drawn) {
       // (Her body is drawn earlier, drawFawnelleBody; here only her tags, at her own height.)
       const x = n.x - cam.x;
-      if (!world.scene && x > -60 && x < VIEW_W + 60) npcTags(ctx, world, n, NPCS[n.id], x, groundAt(world.map, n.x) - cam.y, near, time, NPCS[n.id].tall ?? 52);
+      if (!world.scene && x > -60 && x < VIEW_W + 60) npcTags(ctx, world, n, NPCS[n.id], x, npcFoot(world.map, n) - cam.y, near, time, NPCS[n.id].tall ?? 52);
       continue;
     }
     const npc = NPCS[n.id];
     const x = n.x - cam.x;
-    const y = groundAt(world.map, n.x) - cam.y;
+    const y = npcFoot(world.map, n) - cam.y;
     if (x < -40 || x > VIEW_W + 40) continue;
     // An NPC acting in a cutscene walks, turns and hops as the scene directs (world/director.js).
     if (n.cine) {
@@ -869,7 +869,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // The portal on your guided route, if you're following one.
   const routePortal = world.route ? nextStep(world.map.id, world.route.to)?.portal : null;
   lapStart();
-  drawSceneBack(ctx, world.map, cam, viewW, viewH, time, nearPortal?.id, () => drawStreet(ctx, world.map, cam, viewW, time, { wind: world.char.windBack && !world.windHold, name: world.char.name, x: world.body.x, y: world.body.y, rope: Boolean(world.body.rope), mobs: world.mobs, gladeSings: world.char.quests?.story_3_2?.state === 'done', bowerOpen: Boolean(world.char.quests?.story_3_2), alderCalm: world.char.quests?.story_2_2?.state === 'done', shieldHung: world.char.quests?.brann_howl?.state === 'done', coresLit: world.char.quests?.tora_cores?.state === 'done', starHome: world.char.quests?.lumen_home?.state === 'done', capeHome: world.char.quests?.nim_cape?.state === 'done', shrineLit: world.char.quests?.story_4_2?.state === 'done', bellsHung: world.char.quests?.elowen_foxfire?.state === 'done', sanctumOpen: Boolean(world.char.quests?.story_4_3), kettleAwake: world.char.quests?.tea_grandkettle?.state === 'done', caveDark: Boolean(world.char.quests?.story_7_1) && world.char.quests?.story_7_2?.state !== 'done', nightLit: world.char.quests?.story_7_2?.state === 'done', springsCold: Boolean(world.char.quests?.story_5_1) && world.char.quests?.story_5_3?.state !== 'done', spaOpen: world.char.quests?.marlo_spa?.state === 'done', grottoOpen: Boolean(world.char.quests?.story_5_3) }), routePortal?.id);
+  drawSceneBack(ctx, world.map, cam, viewW, viewH, time, nearPortal?.id, () => drawStreet(ctx, world.map, cam, viewW, time, { wind: world.char.windBack && !world.windHold, name: world.char.name, x: world.body.x, y: world.body.y, rope: Boolean(world.body.rope), mobs: world.mobs, gladeSings: world.char.quests?.story_3_2?.state === 'done', bowerOpen: Boolean(world.char.quests?.story_3_2), alderCalm: world.char.quests?.story_2_2?.state === 'done', shieldHung: world.char.quests?.brann_howl?.state === 'done', coresLit: world.char.quests?.tora_cores?.state === 'done', starHome: world.char.quests?.lumen_home?.state === 'done', capeHome: world.char.quests?.nim_cape?.state === 'done', shrineLit: world.char.quests?.story_4_2?.state === 'done', bellsHung: world.char.quests?.elowen_foxfire?.state === 'done', sanctumOpen: Boolean(world.char.quests?.story_4_3), kettleAwake: world.char.quests?.tea_grandkettle?.state === 'done', caveDark: Boolean(world.char.quests?.story_7_1) && world.char.quests?.story_7_2?.state !== 'done', nightLit: world.char.quests?.story_7_2?.state === 'done', springsCold: Boolean(world.char.quests?.story_5_1) && world.char.quests?.story_5_3?.state !== 'done', spaOpen: world.char.quests?.marlo_spa?.state === 'done', grottoOpen: Boolean(world.char.quests?.story_5_3), terraceOpen: Boolean(world.char.quests?.story_6_3), whaleAwake: world.char.quests?.story_whale?.state === 'done', whaleLamp: world.char.quests?.nimbus_voyage?.state === 'done', netHung: world.char.quests?.celeste_dreamer?.state === 'done' }), routePortal?.id);
   lap('back');
   // The Dream Theatre's set pieces, behind everyone (render/theatre.js).
   if (world.dungeon && !world.cine?.home) drawTheatreSet(ctx, world, cam, time);

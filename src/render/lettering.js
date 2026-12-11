@@ -170,6 +170,18 @@ export const STYLES = {
   fpStar: { font: [700, 'italic', 'Cormorant Garamond', 8.5], fill: '#f4f8ff', line: '#3e4a86', spacing: 1.2, board: 'none' },
   fpRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f8ff', line: '#46548e', spacing: 0.5, board: 'none' },
   fpTag: { font: [700, 'normal', 'Mali', 4.4], fill: '#c4506a', line: null, spacing: 0.2, board: 'none' },
+  // Starfall Heights (render/starfall/): the moon workshop's road signs in a warm serif on pale wood; the Moon Terrace's
+  // in a moonlit italic; the paint tins' stencilled labels; the board's chalk hand; the jack's stamped brass plate; the
+  // TEMPORARY BULB tag's cheery hand-lettering; the cradle's painted company name.
+  sfRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#fff8ec', line: '#7a5a3e', spacing: 0.5, board: 'none' },
+  sfMoonRoad: { font: [700, 'italic', 'Cormorant Garamond', 9], fill: '#4a4290', line: '#ffffff', spacing: 0.6, board: 'none' },
+  sfPot: { font: [800, 'normal', 'Alegreya', 6.2], fill: '#3a3458', line: null, spacing: 0.4, board: 'none' },
+  sfChalkBig: { font: [700, 'normal', 'Mali', 10], fill: '#f6f4ff', line: null, spacing: 0.6, board: 'none' },
+  sfChalk: { font: [600, 'normal', 'Mali', 7], fill: '#e8e6f6', line: null, spacing: 0.3, board: 'none' },
+  sfPlate: { font: [800, 'normal', 'Fraunces', 6.4], fill: '#6a4a1e', line: null, spacing: 0.5, board: 'none' },
+  sfPlateSmall: { font: [600, 'italic', 'Fraunces', 5], fill: '#7a5a2e', line: null, spacing: 0.3, board: 'none' },
+  sfBulb: { font: [700, 'normal', 'Cherry Swash', 8], fill: '#7a3a2a', line: '#fff8e0', spacing: 0.5, board: 'none' },
+  sfCradle: { font: [800, 'normal', 'Fraunces', 7], fill: '#f4fbff', line: '#3e6e98', spacing: 0.8, board: 'none' },
 };
 
 let ready = false;

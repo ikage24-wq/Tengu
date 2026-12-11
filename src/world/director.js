@@ -69,7 +69,7 @@
 // scene leave. Skipping (Esc) plays the rest out at once, so everyone ends where the scene puts them.
 
 import { SCENES } from '../data/story.js';
-import { groundAt } from './physics.js';
+import { groundAt, npcFoot } from './physics.js';
 import { seat } from './mount.js';
 import { indoors } from './daytime.js';
 import { MOVE_MIN } from '../render/moves.js';
@@ -106,7 +106,7 @@ export function actorAt(world, who) {
   if (who === 'player') return { x: world.body.x, y: world.body.y, h: 52 };
   const n = world.map.npcs.find((q) => q.id === who);
   // (Someone not on the hero's body says how tall they stand: Fawnelle.)
-  if (n) return { x: n.x, y: groundAt(world.map, n.x) - (n.cine?.lift ?? 0), h: NPCS[n.id]?.tall ?? 52 };
+  if (n) return { x: n.x, y: npcFoot(world.map, n) - (n.cine?.lift ?? 0), h: NPCS[n.id]?.tall ?? 52 };
   const m = mobActor(world, who);
   return m ? { x: m.x, y: m.y - (m.cine.lift ?? 0), h: m.def.h, mob: m } : null;
 }

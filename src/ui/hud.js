@@ -20,7 +20,7 @@ import { DUNGEONS } from '../data/dungeons.js';
 import { cooldownLeft, cooldownOf } from '../world/combat.js';
 import { HITS_WINDOW } from '../world/world.js';
 import { taskProgress, clock } from '../world/dungeon.js';
-import { groundAt } from '../world/physics.js';
+import { groundAt, npcFoot } from '../world/physics.js';
 import { MATERIALS } from '../render/terrain.js';
 import { questMarker } from './npc.js';
 import { drawQuestTracker, trackerBox } from './quests.js';
@@ -1059,7 +1059,7 @@ function drawMinimap(ui, world) {
   for (const n of map.npcs) {
     if (awayNow(world, n)) continue;
     const nx = x + n.x * scale;
-    const ny = Y(groundAt(map, n.x)) - 2.5;
+    const ny = Y(npcFoot(map, n)) - 2.5;
     const mark = questMarker(world.char, n.id);
     ctx.fillStyle = mark === '?' ? '#7ff0b8' : NIGHT.gold;
     ctx.beginPath();

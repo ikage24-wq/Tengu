@@ -3690,72 +3690,116 @@ Object.assign(MAPS, {
 
 
 
-  // Starfall Heights (its makeover, 2026-11-20): a smaller valley round its landmarks
-  // (render/starfallart.js), zones side by side. The West Rim where you arrive, a crescent moon
-  // hung over it on golden chains like a hammock (its cradle is the top of the heights), a long
-  // star-cloud bank and the steps down past the star pool. The Fallen Star Crater: the Fallen Star
-  // itself resting on the crater floor, asleep, its upper arms ledges, vines down from
-  // its arms, the starlight rising behind it (Up to ride it), Selene walking its floor and a
-  // star-cloud ferry gliding over it rim to rim. The East Rim: a long star-cloud bank, the steps
-  // up, little stars stepping up to the floating island with the gazebo, the way to the Moon
-  // Terrace, and the way to Cloudcatch Pier at the rim's end.
+  // Starfall Heights (remade from scratch 2026-12-11 from the player's pick "C", The Moon, In for Repairs:
+  // render/starfall/, `painted: 'starfall'`): tall, zones by height. The real moon is in for repairs, up on two red
+  // jacks in a workshop under the night sky, the scaffold's decks all round it and two boards across its face. Its
+  // phases are painted on by hand: half of it wet dark paint, a dashed wet-paint phase line, a Bell-Cap Monk up the
+  // painter's ladder with a brush, the pots FULL, HALF, CRESCENT and NEW on the floor, a puddle of moon paint the
+  // Stormsong Frogs sit in. Twinkle stands in as the bulb in the open hatch on its front (TEMPORARY BULB); Airbloom Lambs
+  // polish the bright side from a cleaner's cradle. You come in from the Sky Garden at the west foot and climb the
+  // scaffold round the moon to stand on its crown, where the dream net's hook and the star lantern are and the Sky Whale
+  // swims over low; the Moon Terrace's door is on the loading deck high in the east, Cloudcatch Pier's at the east foot.
   starfall: {
-    id: 'starfall', name: 'Starfall Heights', theme: 'sky', music: 'starfall', town: 'grove', world: { x: 390, y: 34 }, perSpawn: 4,
-    look: { sky: ['#1d1b48', '#4a3f8c', '#a68ad6'], sun: '#e6dcff', far: '#5a4f9e', mid: '#6a5fa8', midTrim: '#8a7cc8', face: 'moon', stars: true, shooting: true, rainbow: 0, light: 'starfall', material: 'starcloud', props: [], ledgeKeep: 1 },
-    ...lay({
-      width: 2200, ground: 1040, by: 'x',
-      // The valley: the rims, a step down either side (the star pool sunk in the west one), the crater.
-      terrain: [[0, 520], [440, 520], [440, 700], [530, 700], [544, 712], [636, 712], [650, 700], [720, 700], [720, 1040], [1480, 1040], [1480, 700], [1760, 700], [1760, 520], [2200, 520]],
-      ropes: [
-        // Down each cliff step, beside the wall.
-        { x: 450, top: 520, bottom: 700 }, { x: 730, top: 700, bottom: 1040 }, { x: 1470, top: 700, bottom: 1040 }, { x: 1750, top: 520, bottom: 700 },
-        // Down from the moon's cradle; vines down from the star's arms.
-        { x: 230, top: 382, bottom: 520 }, { x: 900, top: 759, bottom: 1040 }, { x: 1300, top: 759, bottom: 1040 },
-      ],
-      quiet: [[40, 520, 200], [2160, 520, 160], [2140, 380, 140], [500, 700, 120]],
+    id: 'starfall', name: 'Starfall Heights', theme: 'sky', music: 'starfall', town: 'grove', world: { x: 390, y: 34 }, perSpawn: 3,
+    width: 3200, height: 2100, groundY: 2000,
+    // (the cloud floor, flat wall to wall but for the shallow basin by the pier's gangway, where the pool of night
+    // sky is: you step down into it to fish, and no monster walks there)
+    // (its sides are little stairs of 6 px steps, the most a walker steps up: you walk in and out, monsters keep to
+    // the floor they're on)
+    terrain: [[0, 2000], [2860, 2000], [2860, 2006], [2868, 2006], [2868, 2012], [2876, 2012], [2876, 2018], [3024, 2018], [3024, 2012], [3032, 2012], [3032, 2006], [3040, 2006], [3040, 2000], [3200, 2000]],
+    look: { painted: 'starfall', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, clouds: false, light: 'starfall', sky: ['#2a2660', '#5a4c9e', '#a890d8'], far: '#5a4f9e', mid: '#6a5fa8', midTrim: '#8a7cc8', propKeep: 0.8 },
+    // (listed bottom first, each from its height up; the sky deepens toward the crown)
+    zones: [
+      { name: 'The Workshop Floor', from: Infinity, color: '#c8b8ff' },
+      { name: 'The Scaffold', from: 1800, color: '#e8c088' },
+      { name: "The Moon's Face", from: 1320, color: '#fff2c0' },
+      { name: 'The Crown', from: 800, color: '#9a8ad8', look: { sky: ['#1e1a50', '#463c8a', '#8e78c8'] } },
+    ],
+    // The scaffold's decks round the moon, west and east, each on its posts; the two boards across the moon's face (the
+    // lower one at the hatch's sill); the moon's flattened crown; the loading deck high in the east.
+    platforms: [
+      { x: 360, y: 1730, w: 680, bare: true, art: 'deck' }, { x: 2160, y: 1730, w: 680, bare: true, art: 'deck' },
+      { x: 700, y: 1460, w: 520, bare: true, art: 'deck' }, { x: 1980, y: 1460, w: 520, bare: true, art: 'deck' },
+      { x: 700, y: 1190, w: 1800, bare: true, art: 'board' },
+      { x: 620, y: 920, w: 360, bare: true, art: 'deck' }, { x: 2220, y: 920, w: 360, bare: true, art: 'deck' },
+      { x: 640, y: 650, w: 2060, bare: true, art: 'board' },
+      { x: 1463, y: 392, w: 274, bare: true, art: 'crown', noSpawn: true },
+      { x: 2600, y: 360, w: 540, bare: true, art: 'deck', noSpawn: true },
+    ],
+    // The scaffold ladders, deck to deck up both sides, the boards' ends on them; one up the moon's face to its crown, one
+    // to the loading deck; and the painter's ladder up the dark side (the monk on it, render/starfall/residents.js).
+    ropes: [
+      { x: 400, top: 1730, bottom: 2000, ladder: true }, { x: 2800, top: 1730, bottom: 2000, ladder: true },
+      { x: 1010, top: 1460, bottom: 1730, ladder: true }, { x: 2190, top: 1460, bottom: 1730, ladder: true },
+      { x: 730, top: 1190, bottom: 1460, ladder: true }, { x: 2470, top: 1190, bottom: 1460, ladder: true },
+      { x: 950, top: 920, bottom: 1190, ladder: true }, { x: 2250, top: 920, bottom: 1190, ladder: true },
+      { x: 660, top: 650, bottom: 920, ladder: true }, { x: 2550, top: 650, bottom: 920, ladder: true },
+      { x: 1478, top: 392, bottom: 650, ladder: true }, { x: 2620, top: 360, bottom: 650, ladder: true },
+      { x: 2060, top: 650, bottom: 1190, ladder: true, painter: true },
+    ],
+    // The painted scenery (render/starfall/), each a thing the studio's Layout tool picks and drags: the moon (its middle
+    // and radius; `paint`: how much of it is painted dark), its jacks, the hatch on its front, what stands on the floor,
+    // the crown's hook and lantern, the lambs' cradle (riding between `top` and `bottom`) and the Sky Whale's way over.
+    scenery: [
+      { kind: 'moon', x: 1600, y: 976, r: 600, paint: 0.5 },
+      { kind: 'jack', x: 1320 },
+      { kind: 'jack', x: 1880 },
+      { kind: 'hatch', x: 1600 },
+      { kind: 'pots', x: 640 },
+      { kind: 'puddle', x: 1600 },
+      { kind: 'board', x: 2460 },
+      { kind: 'timber', x: 2620 },
+      { kind: 'hook', x: 1550, y: 392 },
+      { kind: 'lantern', x: 1700, y: 392 },
+      { kind: 'cradle', x: 1240, top: 760, bottom: 1080 },
+      { kind: 'whale', y: 150 },
+    ],
+    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()): Airbloom Lambs, Stormsong Frogs and
+    // Windsock Albatrosses on the workshop floor, lambs, Sky Seahorses and albatrosses up the scaffold, Bell-Cap Monks,
+    // seahorses and frogs on the moon's face, monks and Comet Goldfish up by the crown. None on the crown or the loading
+    // deck, nor by the hatch, where Twinkle is.
+    spawnRule: {
+      monsters: 28,
+      ground: 9,
+      quiet: [[1600, 1190, 130]],
       zones: [
-        { name: 'West Rim', color: '#8fa8f0', from: 0, mobs: ['windbird', 'shepherdess', 'kiterider'] },
-        { name: 'Fallen Star Crater', color: '#e0b84a', from: 720, mobs: ['starspirit', 'monk', 'windbird'], look: { sky: ['#2a1e58', '#5a3f8c', '#c08ad6'] } },
-        { name: 'East Rim', color: '#c8b8ff', from: 1480, mobs: ['starspirit', 'harpist', 'monk'], look: { sky: ['#141238', '#3a2f7c', '#8a7ad0'] } },
+        { name: 'The Workshop Floor', mobs: ['shepherdess', 'harpist', 'windbird'] },
+        { name: 'The Scaffold', from: 1800, mobs: ['shepherdess', 'kiterider', 'windbird'] },
+        { name: "The Moon's Face", from: 1320, mobs: ['monk', 'kiterider', 'harpist'] },
+        { name: 'The Crown', from: 800, mobs: ['starspirit', 'monk'] },
       ],
-      ledges: [
-        // The moon's cradle (drawn with it).
-        { x: 220, y: 382, w: 120, bare: true, noProps: true, noRope: true },
-        // The long star-cloud banks either side of the crater.
-        { x: 446, y: 560, w: 374, noRope: true }, { x: 1380, y: 560, w: 374, noRope: true },
-        // The Fallen Star's upper arms (drawn with it).
-        { x: 885, y: 759, w: 153, bare: true, noProps: true, noRope: true }, { x: 1162, y: 759, w: 153, bare: true, noProps: true, noRope: true },
-        // Little stars stepping up to the gazebo's island (drawn with it as an island).
-        { x: 1800, y: 460, w: 80, noRope: true }, { x: 1880, y: 380, w: 320, bare: true, noProps: true, noRope: true },
-        // The star-cloud ferry, gliding across the crater rim to rim.
-        { x: 720, y: 700, w: 130, drift: { dx: 630, period: 16 } },
-      ],
-    }),
-    // Its monsters, placed by hand, three a spot, well away from the ways in (the arrival rule).
-    spawns: [
-      { mob: 'windbird', x: 500, y: 560 }, { mob: 'kiterider', x: 740, y: 560 },
-      { mob: 'shepherdess', x: 780, y: 1040 }, { mob: 'monk', x: 1000, y: 1040 }, { mob: 'starspirit', x: 1200, y: 1040 }, { mob: 'harpist', x: 1420, y: 1040 },
-      { mob: 'monk', x: 958, y: 759 }, { mob: 'starspirit', x: 1242, y: 759 },
-      { mob: 'harpist', x: 1440, y: 560 }, { mob: 'starspirit', x: 1700, y: 560 }, { mob: 'monk', x: 1680, y: 700 },
-    ],
-    // Its gathering spots, placed by hand, clear of the monsters, ropes and ways.
+    },
+    spawns: [],
+    // Its gathering spots (render/starfall/layout.js sourcesOf): cloud cotton by the garden stair, star anise where the
+    // phase paint spilled, moon rock knocked off under the moon (a glowing chip out at night), wood by the timber.
     nodes: [
-      { ...SPOT.night(4), x: 280, y: 382 }, { ...SPOT.herb(4, 'star_anise'), x: 620, y: 560 }, { ...SPOT.ore(4), x: 690, y: 700 },
-      { ...SPOT.ore(4, { gem: 0.2 }), x: 1530, y: 700 }, { ...SPOT.wood(4), x: 1570, y: 560 }, { ...SPOT.fiber(4), x: 1840, y: 460 },
+      { ...SPOT.fiber(4), x: 240, y: 2000 }, { ...SPOT.herb(4, 'star_anise'), x: 900, y: 2000 },
+      { ...SPOT.ore(4), x: 1130, y: 2000 }, { ...SPOT.ore(4, { gem: 0.3, night: true }), x: 2080, y: 2000 },
+      { ...SPOT.wood(4), x: 2740, y: 2000 },
     ],
-    // A moving part per zone: the moon swaying on its chains, starlight rising behind the Fallen
-    // Star up past its tip (Up to ride it, and catch the ferry going over), and the ferry itself.
-    updrafts: [{ x: 1100, w: 56, top: 600, bottom: 1040, kind: 'wisplight' }],
-    // The star pool sunk in the west step: night sky in the cloud.
-    water: [{ x1: 544, x2: 636, y: 712, kind: 'star' }],
-    portals: [{ id: 'west', x: 40, y: 520, to: 'sky', toPortal: 'starfall' }, { id: 'whale', x: 2160, y: 520, to: 'cloudcatch_pier', toPortal: 'west', label: 'Cloudcatch Pier' }],
-    npcs: [],
-    // The landmarks: the moon cradle, the Fallen Star, the gazebo's island and the gazebo.
-    deco: [['mooncradle', 280, 0, 424], ['fallenstar', 1100, 0], ['skyisland', 2040, 2, 510], ['skygazebo', 2020, 0, 380]],
-    lamps: [{ x: 1100, y: 840 }, { x: 2020, y: 340 }, { x: 280, y: 360 }],
-    spirit: { x: 1100, y: 520 },
-    habitats: { windbird: { play: true }, starspirit: { naps: true, home: { x: 1100, y: 1040 } }, shepherdess: { naps: true }, monk: { naps: true }, kiterider: { play: true } },
-    // Its flyers keep over the floors they live on, not out over the open crater (world/mobs.js).
+    portals: [
+      { id: 'west', x: 60, y: 2000, to: 'sky', toPortal: 'starfall', label: 'Sky Garden', way: true, signed: true, wipe: ['#c8b8ff', '#fff4e0'], art: { kind: 'garden', light: '#fff0d0' } },
+      { id: 'whale', x: 3140, y: 2000, to: 'cloudcatch_pier', toPortal: 'west', label: 'Cloudcatch Pier', way: true, signed: true, wipe: ['#9ad0f0', '#fff6e0'], art: { kind: 'pier', light: '#ffe8b0' } },
+      { id: 'terrace', x: 2760, y: 360, to: 'terrace', toPortal: 'west', label: 'Moon Terrace', way: true, signed: true, wipe: ['#3a3184', '#f4eeff'], art: { kind: 'terrace', light: '#f0ecff' } },
+    ],
+    // Twinkle stands in the moon's hatch, as its bulb (`y`: on the board at its sill).
+    npcs: [{ id: 'twinkle', x: 1600, y: 1190 }],
+    // The work lamps strung under the decks and boards.
+    lamps: [
+      { x: 560, y: 1756, c: '#ffe8b0', art: 'bulb' }, { x: 2640, y: 1756, c: '#ffe8b0', art: 'bulb' },
+      { x: 860, y: 1486, c: '#ffe8b0', art: 'bulb' }, { x: 2340, y: 1486, c: '#ffe8b0', art: 'bulb' },
+      { x: 860, y: 1216, c: '#ffe8b0', art: 'bulb' }, { x: 2340, y: 1216, c: '#ffe8b0', art: 'bulb' },
+      { x: 800, y: 946, c: '#ffe8b0', art: 'bulb' }, { x: 2400, y: 946, c: '#ffe8b0', art: 'bulb' },
+      { x: 820, y: 676, c: '#ffe8b0', art: 'bulb' }, { x: 2380, y: 676, c: '#ffe8b0', art: 'bulb' },
+      { x: 2880, y: 386, c: '#ffe8b0', art: 'bulb' },
+      // (and Twinkle herself, the temporary bulb, lighting the hatch at night: her glow is render/starfall's)
+      { x: 1600, y: 1130, c: '#fff0c0', art: 'hatch' },
+    ],
+    spirit: { x: 1600, y: 800 },
+    // The lambs and the monks keep watch round the moon: the lambs by its bright side, the monks on its face; the frogs
+    // sit in the moon-paint puddle.
+    habitats: { windbird: { play: true }, kiterider: { play: true }, starspirit: {}, shepherdess: { home: { x: 1100, y: 1460 } }, monk: { home: { x: 1820, y: 1190 } }, harpist: { home: { x: 1600, y: 2000 } } },
+    // Its flyers keep over the floors they live on (world/mobs.js).
     flyersStay: true,
   },
 
@@ -3830,12 +3874,7 @@ MAPS.shrine.portals.push({ id: 'carnival', x: 3350, y: 700, to: 'carnival_gate',
 // (the Fox Shrine's own doorway on the summit, sealed with a fox charm until the story gets there)
 MAPS.shrine.portals.push({ id: 'sanctum', x: 3010, y: 700, to: 'sanctum', toPortal: 'west', label: "Tamamo's Sanctum", mouth: 29, labelAt: 150, art: { kind: 'shrine', light: '#b8d8ff' } });
 // (Serpent Springs: the grotto is through the rose arch behind the waterfall, with its map above.)
-// Cloud cotton on the high cloud by the Moon Terrace, a quiet spot above the busy east rim
-// (placed by hand: the rim's own floors are full of monsters).
-MAPS.starfall.portals.push({ id: 'terrace', x: 2140, y: 380, to: 'terrace', toPortal: 'west', label: 'Moon Terrace' });
-// Twinkle, the fallen star, on the lip of the West Rim looking down into the crater she fell into
-// (clear of the monsters, which keep to the crater and the ledges past x 500).
-MAPS.starfall.npcs.push({ id: 'twinkle', x: 300 });
+// (Twinkle, the fallen star, stands in the moon's hatch on Starfall Heights, as its temporary bulb: with its map above.)
 
 // The queens roam their regions as field bosses (from the start: the story is optional), back
 // every ten minutes or so after they fall.
@@ -3848,7 +3887,8 @@ MAPS.springs.spawns.push({ mob: 'ophidia', x: 950, y: 760, respawn: 600 });
 // (Lady Fubuki owns the summer room on Frozen Peak, the field boss of the Peak: while the room is shut (`peak.shut`) she
 // lounges in it, out of reach, and her field spawn waits for the quest that opens it: { mob: 'fubuki', x: 1660, y: 1640,
 // respawn: 600, x1: 980, x2: 2020 }, never in the warm pond, 1270..1530)
-MAPS.starfall.spawns.push({ mob: 'selene', x: 1200, y: 1040, respawn: 600 });
+// (Selene walks the workshop floor under the moon in for repairs, east of the jacks.)
+MAPS.starfall.spawns.push({ mob: 'selene', x: 2300, y: 2000, respawn: 600 });
 
 // (No homestones: the shortcut-home stones at the big hunting maps' far ends were removed 2026-12-02, the player:
 // "just remove this portal mechanic". tests/routes.test.js keeps them out.)
