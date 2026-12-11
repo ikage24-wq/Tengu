@@ -500,3 +500,38 @@ export function drawCragLife(ctx, map, cam, width, height, time) {
   }
   ctx.restore();
 }
+
+// ---------- in front of everyone ----------
+// Near embers: a few big soft sparks off the hearth and the Great Forge drifting up past the view, out of focus, nearer
+// than the town (on screen, sliding a little faster than the street), winking out as they rise; many more once the
+// bellows heave again, blown along with the wind. Only near the fires, so the rest of the town stays clear.
+const pmod = (a, b) => ((a % b) + b) % b;
+const NEAR = 1.35;
+export function drawCragFront(ctx, map, cam, width, height, time) {
+  if (!isCrag(map)) return;
+  use(map);
+  const wind = winds(map);
+  const dusk = nightOf(map);
+  const fires = [];
+  if (L.HEARTH) fires.push([L.HEARTH.x, L.HEARTH.y + HEARTH.bowl - 20, 60, 5]);
+  if (L.FORGE) fires.push([L.FORGE.x, L.FORGE.y - 40, 80, wind ? 12 : map.ecCores ? 7 : 5]);
+  for (const [fi, [fx, fy, w, n]] of fires.entries()) {
+    const sx = (fx - cam.x) * NEAR + width * (1 - NEAR) * 0.5;
+    if (sx < -200 || sx > width + 200) continue;
+    const sy0 = fy - cam.y;
+    for (let i = 0; i < n; i++) {
+      const h = pmod(Math.sin(i * 12.97 + fi * 3.1) * 43758.5453, 1);
+      const u = pmod(time * (0.08 + h * 0.04) + i / n + fi * 0.29, 1);
+      const x = sx + (h - 0.5) * w * 1.6 + Math.sin(time * (0.9 + h * 0.5) + i * 2) * 14 + (wind ? u * 220 : u * 18);
+      const y = sy0 + 30 - u * (height * 0.9 + 120);
+      const a = Math.min(1, u * 5, (1 - u) * 2.2) * (0.75 + 0.25 * Math.sin(time * (5 + h * 3) + i));
+      if (a < 0.03) continue;
+      const r = 3 + h * 2;
+      glow(ctx, x, y, r * 5, '#ff9a4a', 0.34 * a * (0.8 + 0.4 * dusk));
+      ctx.fillStyle = rgba(u < 0.5 ? '#fff0c0' : '#ffc070', 0.85 * a);
+      ctx.beginPath();
+      ctx.ellipse(x, y, r * 0.8, r, Math.sin(time + i) * 0.4, 0, TAU);
+      ctx.fill();
+    }
+  }
+}

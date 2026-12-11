@@ -803,3 +803,40 @@ export function drawSproutLife(ctx, map, cam, width, height, time) {
     ctx.restore();
   }
 }
+
+// ---------- In front of everyone ----------
+// A few near petals off the square's blossom trees drifting down past the view, big, soft and slow (on screen, sliding
+// faster than the lane). (The river over whoever wades in it is the shared water's front, render/water.js.)
+const pmod = (a, b) => ((a % b) + b) % b;
+export function drawSproutFront(ctx, map, cam, width, height, time) {
+  if (map.id !== ID) return;
+  const night = map.night ?? 0;
+  // the near petals (fewer at night, and dimmer)
+  const SP = 260;
+  const nx = cam.x * 1.5;
+  const a0 = 0.55 * (1 - 0.6 * night);
+  for (let i = Math.floor((nx - 40) / SP); i * SP < nx + width + 40; i++) {
+    const h = pmod(Math.sin(i * 91.7) * 43758.5453, 1);
+    if (h < 0.35) continue;
+    const h2 = pmod(h * 7.31 + 0.27, 1);
+    const x = i * SP + h * SP * 0.7 - nx + Math.sin(time * (0.4 + h * 0.3) + h2 * 9) * 22;
+    const y = pmod(h2 * 1e3 + time * (16 + h * 10), height + 120) - 60;
+    const s = 1.8 + h2 * 0.8;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(time * (0.5 + h * 0.4) + h * 6);
+    ctx.scale(s, s * (0.45 + 0.55 * Math.abs(Math.cos(time * (0.9 + h * 0.5) + h2 * 5))));
+    ctx.globalAlpha = a0;
+    ctx.fillStyle = h > 0.7 ? PETAL[1] : PETAL[0];
+    ctx.strokeStyle = rgba(PETAL[3], 0.5);
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -4);
+    ctx.quadraticCurveTo(4, -2, 2.4, 3);
+    ctx.quadraticCurveTo(0, 4.4, -2.4, 3);
+    ctx.quadraticCurveTo(-4, -2, 0, -4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+}

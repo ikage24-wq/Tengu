@@ -67,3 +67,32 @@ behind the beds by design, so the tips check leaves them be.
 The reach test (`tests/data.test.js`) now counts the drop through a ledge, a net's bounce and an updraft, as the
 studio's reach check does: the net under the bridge is only reached by dropping through it, and the cloud bank is left
 up its updraft.
+
+## Gaps pass (2026-12-12): front layer, footsteps, Before & after
+
+In front of everyone: the garden's weather and festival fronts (render/garden-weather.js, render/garden-festival.js).
+
+Underfoot (data/maps.js `underfoot`, read by audio/listen.js groundOf): grass on the island, the ledges and the
+lookout, wood on the bridges, jetties and the glide, cloud on the cloud steps and perches (world/garden.js); snow when
+the garden's snow lies.
+
+## The checklist (written afterwards, 2026-12-12)
+
+This map was remade before the recipe had its checklist. Ticked: only what was checked in the 2026-12-12 gaps pass.
+Open: the recipe's other lines, not rechecked here (they may well hold; nobody has gone through them for this map).
+
+Checked in the gaps pass
+- [x] A front layer in front of the hero: found in the code
+- [x] Footsteps sound like what is underfoot, ledge by ledge (tests/footsteps.test.js walks every ledge and the floor)
+
+Open (not rechecked in this pass)
+- [ ] What it's for, one landmark with its own joke, one clear heart; three drafts to pick from
+- [ ] Roomy: groups have air; districts by purpose, not props spaced evenly along a line
+- [ ] Painted once, the softer standard: thin own-tone outlines, no blob rows, clusters with room; all new HD props
+- [ ] Every sign in a lettering style
+- [ ] Solid where you stand; joints where the ground changes kind painted over
+- [ ] Alive: every thing has `life`; the landmark's joke acted out; the life probe at least 0.5 on every screen
+- [ ] Far view: at least four painted layers, life in three, the neighbours showing
+- [ ] Every state: day and night and every story state
+- [ ] Lock, merge, plant, tips check; every prop looked at close at 2x, the whole map at 1x
+- [ ] A play check with real keys: every ladder, every door, every NPC talked to; the review card

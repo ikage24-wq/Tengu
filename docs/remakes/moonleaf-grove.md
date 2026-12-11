@@ -99,3 +99,19 @@ What was built (render/moonleafgrove/, every position read from the map):
       Before & after on the review board
 - [x] A play check with real keys: all six floors by rope and ladder, every door both ways (woods, ruins, observatory,
       Yuzu's and Celeste's houses), a Fawnelle scene at her new spot
+
+## Gaps pass (2026-12-12): front layer, footsteps, Before & after
+
+In front of everyone: new, drawGroveFront: two loose candles drifted close to the view, high up, flames brighter at
+dusk.
+
+Underfoot (data/maps.js `underfoot`, read by audio/listen.js groundOf): grass on the floor, wood on the boughs,
+crowns, balconies and decks.
+
+- [x] A front layer in front of the hero: looked at in the field stage at 2x, day and night; Before & after in
+      tv/front-layers-before-after.jpg
+- [x] Footsteps sound like what is underfoot, ledge by ledge (tests/footsteps.test.js walks every ledge and the floor)
+- [x] tools/studio/mapcheck.mjs after this pass: its own test, the shared map tests and the speed check pass; life's
+      quietest screen 0.267 (it was 0.262 without this pass, so no worse), under the 0.28 bar
+- [ ] The map check's art findings on the painted pieces (flags studio check 65/100 (C), cut-off 5 and more in the
+      full report): not this pass's work, left open, and the life under the bar with them

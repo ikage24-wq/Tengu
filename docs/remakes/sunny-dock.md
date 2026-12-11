@@ -34,3 +34,31 @@ A timber quay from the door on, the sea all along it (the meadow stays on the Pr
 water: three `sailboat_slack_1` (a new painted piece: a sagging sail off a drooping boom) floated as the quay's new
 `{ kind: 'piece' }` boats, the paddle steamer as the ferry at 1150 with the boarding door beside it at 1040, the
 lighthouse at 1268, Kuro at 860.
+
+## Gaps pass (2026-12-12): front layer, footsteps, Before & after
+
+In front of everyone: the quay's front water (render/quay.js drawQuayFront).
+
+Underfoot (data/maps.js `underfoot`, read by audio/listen.js groundOf): wood all over (one ground, the dock's own).
+
+## The checklist (written afterwards, 2026-12-12)
+
+This map was remade before the recipe had its checklist. Ticked: only what was checked in the 2026-12-12 gaps pass.
+Open: the recipe's other lines, not rechecked here (they may well hold; nobody has gone through them for this map).
+
+Checked in the gaps pass
+- [x] A front layer in front of the hero: found in the code; not looked at again in this pass
+- [x] Footsteps sound like what is underfoot, ledge by ledge (tests/footsteps.test.js walks every ledge and the floor)
+- [x] Before & after: tv/before-after-dock.jpg
+
+Open (not rechecked in this pass)
+- [ ] What it's for, one landmark with its own joke, one clear heart; three drafts to pick from
+- [ ] Roomy: groups have air; districts by purpose, not props spaced evenly along a line
+- [ ] Painted once, the softer standard: thin own-tone outlines, no blob rows, clusters with room; all new HD props
+- [ ] Every sign in a lettering style
+- [ ] Solid where you stand; joints where the ground changes kind painted over
+- [ ] Alive: every thing has `life`; the landmark's joke acted out; the life probe at least 0.5 on every screen
+- [ ] Far view: at least four painted layers, life in three, the neighbours showing
+- [ ] Every state: day and night and every story state
+- [ ] Lock, merge, plant, tips check; every prop looked at close at 2x, the whole map at 1x
+- [ ] A play check with real keys: every ladder, every door, every NPC talked to; the review card

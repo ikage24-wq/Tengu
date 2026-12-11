@@ -107,3 +107,13 @@ Building (after the pick)
   over it, the same as the Tea Terraces' ice cubes; up close it floats. The spot the check names is far from the floe
   (its colour labels blend at soft edges into a third label): a fix for the check is a follow-up. The last runner
   check did not flag it.
+
+## Gaps pass (2026-12-12): front layer, footsteps, Before & after
+
+In front of everyone: drawCaveFront (already there).
+
+Underfoot (data/maps.js `underfoot`, read by audio/listen.js groundOf): crystal on the ledges and floes, wood on the
+bridges and jetties.
+
+- [x] A front layer in front of the hero: found in the code
+- [x] Footsteps sound like what is underfoot, ledge by ledge (tests/footsteps.test.js walks every ledge and the floor)

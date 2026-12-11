@@ -621,3 +621,93 @@ function leafFlat(ctx, x, y, s, turn, c, a) {
   ctx.fill();
   ctx.restore();
 }
+
+// ---------- in front of everyone ----------
+// The bank's money falling past the view: a few big maple leaves off the Great Maple's crown, nearer than the hill (on
+// screen, sliding a little faster than it), tumbling straight down in the still air (no wind since festival night), each
+// a soft five-lobed leaf with round lobes and a vein; thicker near the tree, a stray one elsewhere. Once the wind is back
+// they blow east.
+const pmod = (a, b) => ((a % b) + b) % b;
+const NEAR = 1.4;
+function nearLeaf(ctx, x, y, s, spin, flip, P, a) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(spin);
+  ctx.scale(1, flip);
+  ctx.globalAlpha = a;
+  // five lobes fanned over the top (the middle one longest, the lowest two short), each a narrow bulge ending in a
+  // round tip, the gaps between them shallow notches; the stem's gap at the bottom
+  const lobes = [[-90, 1], [-90 - 62, 0.86], [-90 + 62, 0.86], [-90 - 122, 0.58], [-90 + 122, 0.58]].sort((p, q) => p[0] - q[0]);
+  const deg = (d) => (d * Math.PI) / 180;
+  const pt = (d, r) => [Math.cos(deg(d)) * r * s, Math.sin(deg(d)) * r * s];
+  ctx.beginPath();
+  const base = pt(90, 0.12);
+  ctx.moveTo(base[0] - s * 0.08, base[1]);
+  for (const [d, r] of lobes) {
+    const n0 = pt(d - 26, 0.36);
+    const t0 = pt(d - 9, r * 0.92);
+    const tip = pt(d, r);
+    const t1 = pt(d + 9, r * 0.92);
+    const n1 = pt(d + 26, 0.36);
+    ctx.lineTo(n0[0], n0[1]);
+    ctx.quadraticCurveTo(t0[0], t0[1], tip[0] + Math.cos(deg(d - 90)) * s * 0.07, tip[1] + Math.sin(deg(d - 90)) * s * 0.07);
+    ctx.quadraticCurveTo(tip[0] + Math.cos(deg(d)) * s * 0.1, tip[1] + Math.sin(deg(d)) * s * 0.1, tip[0] + Math.cos(deg(d + 90)) * s * 0.07, tip[1] + Math.sin(deg(d + 90)) * s * 0.07);
+    ctx.quadraticCurveTo(t1[0], t1[1], n1[0], n1[1]);
+  }
+  ctx.lineTo(base[0] + s * 0.08, base[1]);
+  ctx.closePath();
+  ctx.fillStyle = P[2];
+  ctx.fill();
+  ctx.strokeStyle = P[3];
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // the veins out to each lobe, and the stem, in its own darker colour
+  ctx.strokeStyle = rgba(P[4], 0.65);
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  for (const [d, r] of lobes) {
+    const e = pt(d, r * 0.78);
+    ctx.moveTo(base[0], base[1]);
+    ctx.lineTo(e[0], e[1]);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = P[4];
+  ctx.lineWidth = 1.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(base[0], base[1]);
+  ctx.quadraticCurveTo(s * 0.05, s * 0.42, s * 0.16, s * 0.62);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+  // a lit edge on the upper lobes
+  ctx.fillStyle = rgba(P[0], 0.4);
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.18, -s * 0.5, s * 0.18, s * 0.09, -0.6, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+export function drawShrineFront(ctx, map, cam, width, height, time) {
+  if (!isShrine(map)) return;
+  use(map);
+  const wind = Boolean(map.spWind);
+  const dim = 1 - 0.45 * nightOf(map);
+  const tree = L.TREE;
+  const kinds = [LEAF.gold, LEAF.orange, LEAF.red, LEAF.wine];
+  const SP = 150;
+  const nx = cam.x * NEAR;
+  for (let i = Math.floor((nx - 80) / SP); i * SP < nx + width + 80; i++) {
+    const h = pmod(Math.sin(i * 47.13) * 43758.5453, 1);
+    const h2 = pmod(h * 5.77 + 0.41, 1);
+    // (how near the Great Maple this slot is, on screen: leaves fall thick under its crown, a stray one elsewhere)
+    const wx = (i * SP) / NEAR;
+    const near = tree ? Math.max(0, 1 - Math.abs(wx - tree.x) / 700) : 0;
+    if (h > 0.25 + 0.7 * near) continue;
+    const fall = time * (18 + h * 12);
+    const x = i * SP + h * SP * 0.8 - nx + Math.sin(time * (0.6 + h * 0.4) + h2 * 7) * 26 + (wind ? pmod(time * (70 + h * 30), width + 300) - 150 : 0);
+    const y = pmod(h2 * 1e3 + fall - cam.y * NEAR, height + 140) - 70;
+    const spin = time * (0.7 + h * 0.6) + h2 * 9;
+    // (turning over as it falls, but never edge-on: a leaf seen edge-on is a sliver)
+    const turn = Math.cos(time * (1.1 + h * 0.5) + h * 5);
+    nearLeaf(ctx, x, y, 9 + h2 * 5, spin, Math.sign(turn || 1) * (0.38 + 0.62 * Math.abs(turn)), kinds[Math.floor(h2 * 4) % 4], 0.85 * dim);
+  }
+}

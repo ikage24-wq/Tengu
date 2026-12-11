@@ -99,3 +99,13 @@ Self-check before showing
   waders (moved to the front layer), the fishing spot on a monster floor (now a little dock, a quiet nook).
 - The studio's check: E 45 at first (plain far view, too light behind the fighting), B 85 after the overhead leaf roof
   and deeper far greens.
+
+## Gaps pass (2026-12-12): front layer, footsteps, Before & after
+
+In front of everyone: drawWoodsFront (already there).
+
+Underfoot (data/maps.js `underfoot`, read by audio/listen.js groundOf): grass on the floor and the willow tops, wood
+on the branches, canopy, limbs, bridges, twigs and dock.
+
+- [x] A front layer in front of the hero: found in the code
+- [x] Footsteps sound like what is underfoot, ledge by ledge (tests/footsteps.test.js walks every ledge and the floor)

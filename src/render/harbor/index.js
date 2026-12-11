@@ -729,4 +729,140 @@ export function drawHarborLife(ctx, map, cam, width, height, time) {
   }
   ctx.restore();
 }
+// ---------- in front of everyone ----------
+// The harbour water in front of the quay wall (below the street, so no one's feet or name): a near swell rolling along
+// it, the lamps' warm light wobbling in it at dusk, and a few honest-looking things bobbing past (a crate with its
+// "NOT STOLEN" tag hanging off it, a bottle with a note in it), drifting slowly with the tide.
+const pmod = (a, b) => ((a % b) + b) % b;
+const CRATE = ['#f2dcc0', '#d8b48e', '#b48c6a', '#8a6650', '#5e4438'];
+export function drawHarborFront(ctx, map, cam, width, height, time) {
+  if (!isHarbor(map)) return;
+  use(map);
+  const wy = L.GY + WATER;
+  if (wy - cam.y > height + 10) return;
+  const night = map.night ?? 0;
+  const dusk = Math.min(1, 0.35 + night);
+  const a = Math.max(0, cam.x - 20);
+  const b = Math.min(L.WIDTH, cam.x + width + 20);
+  const bottom = cam.y + height + 20;
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+  // the lamps in the water: a warm wobbling column under each, broken into short strokes
+  for (const [i, x] of L.LAMPS.entries()) {
+    if (x < a - 40 || x > b + 40) continue;
+    for (let k = 0; k < 7; k++) {
+      const y = wy + 5 + k * 6;
+      const w = (9 - k) * (0.8 + 0.4 * Math.sin(time * 2.3 + k * 1.7 + i));
+      const dx = Math.sin(time * 1.6 + k * 0.9 + i * 2) * 3;
+      ctx.fillStyle = rgba(k % 2 ? '#ffe2a8' : '#fff2d0', (0.5 - k * 0.05) * dusk);
+      ctx.fillRect(x + dx - w, y, w * 2, 1.6);
+    }
+  }
+  // the near swell: a soft crest rolling along the wall's foot, its foam, the deeper water in front of it
+  const crest = (x) => wy + 7 + Math.sin(x * 0.027 - time * 0.9) * 2.2 + Math.sin(x * 0.061 + time * 1.4) * 1.1;
+  ctx.beginPath();
+  ctx.moveTo(a, bottom);
+  for (let x = a; x <= b; x += 6) ctx.lineTo(x, crest(x));
+  ctx.lineTo(b, bottom);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, wy + 4, 0, wy + 70);
+  g.addColorStop(0, rgba('#7cbce0', 0.5 - 0.15 * night));
+  g.addColorStop(1, rgba('#4a7cb4', 0.72 - 0.15 * night));
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = rgba('#ffffff', 0.62 - 0.25 * night);
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  for (let x = a; x <= b; x += 6) {
+    const on = Math.sin(x * 0.05 - time * 0.9) > -0.3;
+    if (on) {
+      ctx.moveTo(x, crest(x) + 0.3);
+      ctx.lineTo(x + 6, crest(x + 6) + 0.3);
+    }
+  }
+  ctx.stroke();
+  // the flotsam, each riding the swell where it is (a slow drift east with the tide, round the harbour's length)
+  const SPAN = L.WIDTH + 400;
+  for (let k = 0; k < 4; k++) {
+    const x = pmod(300 + k * 937 + time * (4 + k * 1.3), SPAN) - 200;
+    if (x < a - 40 || x > b + 40) continue;
+    const y = crest(x) + 3;
+    const tilt = Math.sin(time * 1.2 + k * 2) * 0.12;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+    if (k % 2 === 0) {
+      // a crate, low in the water, its tag on a string, flapping a little
+      ctx.fillStyle = CRATE[1];
+      ctx.strokeStyle = CRATE[4];
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(-11, -9, 22, 13, 2.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = CRATE[3];
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-11, -3.5);
+      ctx.lineTo(11, -3.5);
+      ctx.moveTo(-5, -9);
+      ctx.lineTo(-5, -3.5);
+      ctx.moveTo(4, -3.5);
+      ctx.lineTo(4, 4);
+      ctx.stroke();
+      const f = Math.sin(time * 2.4 + k) * 0.2;
+      ctx.strokeStyle = rgba(CRATE[4], 0.8);
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(9, -8);
+      ctx.quadraticCurveTo(13, -9, 15, -6 + f * 4);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(15, -6 + f * 4);
+      ctx.rotate(0.3 + f);
+      ctx.fillStyle = '#fff4e8';
+      ctx.strokeStyle = INK;
+      ctx.beginPath();
+      ctx.moveTo(0, -2);
+      ctx.lineTo(6, -2.6);
+      ctx.lineTo(7.4, 0);
+      ctx.lineTo(6, 2.6);
+      ctx.lineTo(0, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#e05a6a';
+      ctx.fillRect(1.6, -0.6, 3.4, 1.2);
+      ctx.restore();
+    } else {
+      // a bottle lying in the water, its note rolled inside, a glint on the glass
+      ctx.fillStyle = rgba('#a8e0c8', 0.85);
+      ctx.strokeStyle = '#4a8a7a';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(0, -2, 8, 3.4, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.roundRect(7, -3.6, 6, 3.2, 1.4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#c89a6a';
+      ctx.beginPath();
+      ctx.roundRect(12, -3.4, 2.6, 2.8, 1);
+      ctx.fill();
+      ctx.fillStyle = '#fff4e0';
+      ctx.fillRect(-4, -3.2, 7, 2.2);
+      ctx.fillStyle = rgba('#ffffff', 0.8);
+      ctx.fillRect(-5, -4.6, 5, 0.9);
+    }
+    ctx.restore();
+    // the water lapping over its lower half
+    ctx.fillStyle = rgba('#6aa8d4', 0.55 - 0.15 * night);
+    ctx.beginPath();
+    ctx.ellipse(x, y + 2.5, 14, 2.6, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
 export { L as HARBOR_LAYOUT };

@@ -770,4 +770,109 @@ export function drawCloverLife(ctx, map, cam, width, height, time) {
   }
   ctx.restore();
 }
+// ---------- in front of everyone ----------
+// The cellar seen through the near earth: the cutaway's nearest lip of soil along the cellar's top, dark (out of the
+// lanterns' light), its roots hanging a little way down in front (short: they end well over any head, on the floor or
+// the root shelves), sliding past a touch faster than the cellar as you walk; dust turning slowly in the lantern light.
+// (The spring over whoever wades in it is the shared water's front, render/water.js.)
+const pmod = (a, b) => ((a % b) + b) % b;
+const NEAR = 1.3;
+export function drawCloverFront(ctx, map, cam, width, height, time) {
+  if (!isClover(map)) return;
+  use(map);
+  const C = L.CELLAR;
+  if (!C) return;
+  const sy = (y) => y - cam.y;
+  const top = C.top;
+  if (sy(top) > height + 40 || sy(C.floor) < -40) return;
+  // dust in the lantern light (in the cellar's own space, slowly turning)
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+  for (const lt of L.LANTERNS ?? []) {
+    if (!vis(cam, width, lt.x - 90, lt.x + 90)) continue;
+    for (let k = 0; k < 5; k++) {
+      const h = pmod(Math.sin(lt.x * 0.37 + k * 12.9) * 43758.5453, 1);
+      const a = time * (0.12 + h * 0.08) + k * 1.3;
+      const x = lt.x + Math.cos(a) * (26 + h * 44);
+      const y = lt.y + 34 + Math.sin(a * 1.3 + h * 5) * (20 + h * 26);
+      const tw = 0.5 + 0.5 * Math.sin(time * (1.2 + h) + k * 2);
+      ctx.fillStyle = rgba('#ffe8b8', 0.35 + 0.35 * tw);
+      ctx.beginPath();
+      ctx.arc(x, y, 0.9 + h * 0.7, 0, TAU);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+  // the near lip of earth and its roots (sliding at NEAR across; standing at the cellar's own height)
+  const nx = cam.x * NEAR;
+  const x0 = -20;
+  const x1 = width + 20;
+  const lipY = (u) => sy(top) - 4 + Math.sin(u * 0.019) * 5 + Math.sin(u * 0.047 + 2) * 2.5;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x0, sy(top) - 60);
+  for (let x = x0; x <= x1; x += 8) ctx.lineTo(x, lipY(x + nx));
+  ctx.lineTo(x1, sy(top) - 60);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, sy(top) - 60, 0, sy(top) + 6);
+  g.addColorStop(0, rgba(CELLAR_WALL[4], 0));
+  g.addColorStop(0.55, rgba(CELLAR_WALL[4], 0.85));
+  g.addColorStop(1, rgba(CELLAR_WALL[3], 0.95));
+  ctx.fillStyle = g;
+  ctx.fill();
+  // its soft lower edge, in its own darker colour
+  ctx.strokeStyle = rgba(mixHex(CELLAR_WALL[4], '#1e1418', 0.4), 0.7);
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  for (let x = x0; x <= x1; x += 8) ctx.lineTo(x, lipY(x + nx));
+  ctx.stroke();
+  // the roots: each a soft tapering curl ending in a fat round tip (never a point), a rootlet off the longer ones, a
+  // drop of water glinting on a few
+  const SP = 64;
+  for (let i = Math.floor((nx + x0) / SP); i * SP < nx + x1; i++) {
+    const h = pmod(Math.sin(i * 33.7) * 43758.5453, 1);
+    if (h < 0.4) continue;
+    const h2 = pmod(h * 6.11 + 0.19, 1);
+    const x = i * SP + h2 * SP * 0.8 - nx;
+    const y = lipY(x + nx) - 2;
+    const len = 9 + h * 20;
+    const bend = (h2 - 0.5) * 12 + Math.sin(time * (0.4 + h * 0.3) + h2 * 6) * 1.2;
+    const w = 4 + h2 * 2;
+    const tip = 2.2 + h2 * 0.8;
+    const ex = x + bend;
+    const ey = y + len;
+    ctx.fillStyle = mixHex(CELLAR_WALL[3], BARK[3], 0.35);
+    ctx.strokeStyle = rgba(CELLAR_WALL[4], 0.8);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - w, y);
+    ctx.bezierCurveTo(x - w * 0.7, y + len * 0.45, ex - tip * 1.2 - bend * 0.2, ey - len * 0.35, ex - tip, ey);
+    ctx.arc(ex, ey, tip, Math.PI, 0, true);
+    ctx.bezierCurveTo(ex + tip * 1.2 - bend * 0.2, ey - len * 0.35, x + w * 0.7, y + len * 0.45, x + w, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (len > 20) {
+      const rx = x + bend * 0.35;
+      const ry = y + len * 0.42;
+      const dir = h2 > 0.5 ? 1 : -1;
+      ctx.strokeStyle = mixHex(CELLAR_WALL[3], BARK[3], 0.35);
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.quadraticCurveTo(rx + dir * 6, ry + 1, rx + dir * 7, ry + 7);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
+    if (h > 0.85) {
+      const u = pmod(time * 0.25 + h2 * 3, 1);
+      ctx.fillStyle = rgba('#cfeeff', 0.75 * Math.sin(u * Math.PI));
+      ctx.beginPath();
+      ctx.ellipse(ex, ey + tip + 1.6 + u * 1.5, 1.3, 1.8, 0, 0, TAU);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
 export { L as CLOVER_LAYOUT };

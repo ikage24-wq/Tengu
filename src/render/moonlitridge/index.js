@@ -397,3 +397,68 @@ const FACE_GLINT = 46;
 const MIST_STEP = 420;
 const FLAKE_STEP = 36;
 export { lerp, HALF };
+
+// ---------- in front of everyone ----------
+// The frosty air, near: soft rime flakes drifting down past the view, nearer than the ridge (on screen, sliding a little
+// faster than it), catching the moonlight now and then. Near the fallen star's crater the air is warm: there the flakes
+// melt to drops and fade, and warm motes rise off the ring instead. Once the star has gone home the crater is cool and
+// the flakes fall on it too.
+const pmod = (a, b) => ((a % b) + b) % b;
+const NEAR = 1.4;
+export function drawRidgeFront(ctx, map, cam, width, height, time) {
+  if (!isRidge(map)) return;
+  use(map);
+  const home = Boolean(map.mrHome);
+  const C = L.CRATER;
+  // the crater's place on screen (at NEAR), and how warm a screen point is (1 at the ring, 0 well away)
+  const cx = C ? (C.x - cam.x) * NEAR + width * (1 - NEAR) * 0.5 : -1e4;
+  const cy = C ? C.y - cam.y : -1e4;
+  const warm = (x, y) => (home || !C ? 0 : Math.max(0, 1 - Math.hypot(x - cx, (y - cy) * 1.4) / 300));
+  const SP = 120;
+  const nx = cam.x * NEAR;
+  for (let i = Math.floor((nx - 40) / SP); i * SP < nx + width + 40; i++) {
+    const h = pmod(Math.sin(i * 63.71) * 43758.5453, 1);
+    if (h < 0.3) continue;
+    const h2 = pmod(h * 9.37 + 0.13, 1);
+    const x = i * SP + h * SP * 0.8 - nx + Math.sin(time * (0.35 + h * 0.3) + h2 * 8) * 16;
+    const y = pmod(h2 * 1e3 + time * (11 + h * 7) - cam.y * NEAR, height + 120) - 60;
+    const w = warm(x, y);
+    const r = 2 + h2 * 1.8;
+    if (w < 0.55) {
+      // a rime flake: a soft round tuft of frost, a glint when the moon catches it
+      const a = (1 - w / 0.55) * 0.7;
+      const tw = Math.max(0, Math.sin(time * (0.8 + h) + h2 * 30)) ** 6;
+      glow(ctx, x, y, r * 3.2, '#dceaff', 0.22 * a);
+      ctx.fillStyle = rgba('#f4f8ff', a);
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = rgba('#ffffff', a * (0.4 + 0.6 * tw));
+      ctx.beginPath();
+      ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.45, 0, TAU);
+      ctx.fill();
+      if (w > 0.3) {
+        // melting: a drop gathering under it
+        ctx.fillStyle = rgba('#bfe4ff', (w - 0.3) * 2.4 * a);
+        ctx.beginPath();
+        ctx.ellipse(x, y + r + 1.4, 1.1, 1.6, 0, 0, TAU);
+        ctx.fill();
+      }
+    }
+  }
+  // warm motes rising off the ring (only while the star is here)
+  if (!home && C && cx > -200 && cx < width + 200) {
+    for (let k = 0; k < 7; k++) {
+      const h = pmod(Math.sin(k * 21.7) * 43758.5453, 1);
+      const u = pmod(time * (0.05 + h * 0.03) + k / 7, 1);
+      const x = cx + (h - 0.5) * 380 + Math.sin(time * (0.7 + h * 0.4) + k) * 12;
+      const y = cy - 20 - u * 260;
+      const a = Math.min(1, u * 5, (1 - u) * 2) * 0.6;
+      glow(ctx, x, y, 9, '#ffd38a', 0.3 * a);
+      ctx.fillStyle = rgba('#fff0c8', a);
+      ctx.beginPath();
+      ctx.arc(x, y, 1.6 + h, 0, TAU);
+      ctx.fill();
+    }
+  }
+}

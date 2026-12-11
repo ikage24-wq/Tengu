@@ -64,7 +64,7 @@ the brush. Scaffold decks stand all round it and boards cross its face as floors
   - Tried and dropped: the work lamps' and Twinkle's light falling over passers-by. Strong enough to see, it washed
     the hero out; soft enough not to, it couldn't be seen.
   - Nothing in it covers more than a walker's shins; no door, ladder or fighting floor has anything over it.
-- **Footsteps** (audio/listen.js `groundOf`, the map's `grounds`): cloud on the workshop floor, wood on the decks and
+- **Footsteps** (audio/listen.js `groundOf`, the map's `underfoot`): cloud on the workshop floor, wood on the decks and
   boards, stone on the moon's crown. The map's `theme` stays `sky`, so everything else keyed on it (music falls back
   on it, the weather) is unchanged.
 

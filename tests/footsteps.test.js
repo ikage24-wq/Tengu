@@ -1,0 +1,83 @@
+// Footsteps match what's underfoot on every remade map (2026-12-12, the remake audit: a map's theme gave one sound
+// everywhere, so a wooden bough on a grassy map, or the Mochi Garden's grass island on a "town" map, sounded wrong).
+// Each remade map says what its places are (`underfoot`, audio/listen.js groundOf); this walks every ledge and the floor.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MAPS } from '../src/data/maps.js';
+import { gardenMap } from '../src/world/garden.js';
+
+// every ledge kind (by art; '-' a ledge with no art, by its style or the map's own `ledge`) and what you hear on it,
+// and floor points [x, kind]
+const WANT = {
+  dawnbeach: { ledges: { '-': 'stone', planks: 'wood' }, floor: [[400, 'sand'], [1300, 'grass']] },
+  trainfield: { floor: [[800, 'grass']] },
+  dock: { floor: [[600, 'wood']] },
+  sprout: { ledges: { '-': 'wood', planks: 'wood' }, floor: [[1000, 'stone']] },
+  meadow1: { ledges: { bough: 'wood', leaf: 'grass', lookout: 'wood', jetty: 'wood' }, floor: [[600, 'grass']] },
+  meadow2: { ledges: { field: 'grass', terrace: 'grass', loft: 'wood', shelf: 'grass', lip: 'stone' } },
+  harbor: { ledges: { deck: 'wood', nest: 'wood', gallery: 'wood' }, floor: [[600, 'stone'], [2100, 'wood'], [3000, 'stone']] },
+  woods: { ledges: { branch: 'wood', canopy: 'wood', willowtop: 'grass', limb: 'wood', bridge: 'wood', twig: 'wood', dock: 'wood' }, floor: [[300, 'grass']] },
+  glade: { ledges: { balcony: 'wood', rail: 'wood', box: 'wood', billboard: 'wood' }, floor: [[1200, 'grass']] },
+  canyon: { ledges: { butte: 'stone', bridge: 'wood', shelf: 'stone', spire: 'stone', arch: 'stone' }, floor: [[100, 'sand']] },
+  crag: { ledges: { roof: 'stone', rock: 'stone', guard: 'stone', terrace: 'stone', chimney: 'stone' }, floor: [[1500, 'sand']] },
+  grove: { ledges: { bough: 'wood', crown: 'wood', balcony: 'wood', deck: 'wood' }, floor: [[1000, 'grass']] },
+  ruins: { ledges: { gatehouse: 'stone', rampart: 'stone', yard: 'stone', tower: 'stone' } },
+  shrine: { ledges: { bough: 'wood' }, floor: [[200, 'stone']] },
+  tea: { ledges: { summit: 'stone', pool: 'stone', rows: 'grass', ice: 'crystal' }, floor: [[200, 'grass']] },
+  cave: { ledges: { ledge: 'crystal', bridge: 'wood', jetty: 'wood', floe: 'crystal' } },
+  ridge: { ledges: { lintel: 'stone', hill: 'grass', tor: 'stone', peak: 'stone' }, floor: [[400, 'grass']] },
+  springs: { ledges: { deck: 'wood', roof: 'stone', plank: 'wood', ledge: 'stone', top: 'snow', jetty: 'wood' } },
+  peak: { ledges: { ledge: 'snow', summit: 'snow', cloud: 'cloud' }, floor: [[200, 'snow']], room: [[500, 'snow'], [1000, 'grass'], [2000, 'grass'], [2500, 'snow']] },
+  sky: { ledges: { soil: 'grass', moss: 'grass', bank: 'grass', dock: 'wood', step: 'cloud', terrace: 'cloud' } },
+  starfall: { ledges: { deck: 'wood', board: 'wood', crown: 'stone' } },
+  garden: { ledges: { bridge: 'wood', jetty: 'wood', lookout: 'grass', glide: 'wood', cloudstep: 'cloud', perch: 'cloud' }, floor: [[1500, 'grass']] },
+};
+
+const mapOf = (id) => (id === 'garden' ? gardenMap().map : MAPS[id]);
+
+test('footsteps: every ledge and floor of every remade map sounds like what it is', async () => {
+  await import('../src/world/world.js');
+  const { groundOf } = await import('../src/audio/listen.js');
+  const { surfacesOf } = await import('../src/world/physics.js');
+  const bad = [];
+  for (const [id, want] of Object.entries(WANT)) {
+    const map = mapOf(id);
+    const S = surfacesOf(map);
+    const hear = (x, s) => groundOf({ map, body: { x, y: s.yAt(x), surface: s } });
+    for (const p of map.platforms) {
+      if (p.walk === false || p.drift) continue;
+      const kind = p.art ?? (p.style === 'planks' ? 'planks' : '-');
+      const w = want.ledges?.[kind];
+      if (!w) continue;
+      const x = p.x + Math.min(p.w / 2, 30);
+      const s = S.find((q) => (p.pts ? q.pts === p.pts : !q.ground && q.y === p.y && x >= q.x1 && x <= q.x2));
+      if (!s) { bad.push(`${id} ${kind} at ${p.x},${p.y}: no floor found`); continue; }
+      const got = hear(x, s);
+      if (got !== w) bad.push(`${id} ${kind} at ${p.x},${p.y}: ${got}, want ${w}`);
+    }
+    for (const [x, w] of want.floor ?? []) {
+      const s = S.find((q) => q.ground && x >= q.x1 && x <= q.x2);
+      const got = hear(x, s);
+      if (got !== w) bad.push(`${id} floor at ${x}: ${got}, want ${w}`);
+    }
+    for (const [x, w] of want.room ?? []) {
+      const p = map.platforms.find((q) => q.art === 'room');
+      const s = S.find((q) => !q.ground && q.y === p.y && x >= q.x1 && x <= q.x2);
+      const got = hear(x, s);
+      if (got !== w) bad.push(`${id} room at ${x}: ${got}, want ${w}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('footsteps: every remade map lists its kinds of ground, and every kind is one the game has a sound for', () => {
+  const SOUNDS = new Set(['grass', 'stone', 'wood', 'sand', 'cloud', 'crystal', 'snow']);
+  for (const id of Object.keys(WANT)) {
+    const map = mapOf(id);
+    const all = Object.values(WANT[id].ledges ?? {}).concat((WANT[id].floor ?? []).map((f) => f[1]));
+    for (const k of all) assert.ok(SOUNDS.has(k), `${id}: ${k}`);
+    if (['trainfield', 'dock', 'ruins'].includes(id)) continue; // one ground all over: the theme's own is right
+    assert.ok(map.underfoot, `${id} says what's underfoot`);
+    assert.ok(!Array.isArray(map.underfoot), `${id}: underfoot is by place, not the painted floor's material list`);
+  }
+});

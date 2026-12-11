@@ -116,3 +116,14 @@ Building (after the pick)
   planted in moss; ladder feet, lantern knob, chair moss mounds, booth eave. The tips check comes back empty across
   runs in both moods; the lock test, glade tests and crop/life probes pass.
 - [ ] Self-check: studio status, the runner's check, Before & after, review.mjs add
+
+## Gaps pass (2026-12-12): front layer, footsteps, Before & after
+
+In front of everyone: drawGladeFront (already there).
+
+Underfoot (data/maps.js `underfoot`, read by audio/listen.js groundOf): grass on the floor, wood on the balconies,
+rails, boxes and the billboard.
+
+- [x] A front layer in front of the hero: found in the code
+- [x] Footsteps sound like what is underfoot, ledge by ledge (tests/footsteps.test.js walks every ledge and the floor)
+- [x] Before & after: tv/before-after-glade.jpg

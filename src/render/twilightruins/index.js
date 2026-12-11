@@ -533,3 +533,60 @@ function sparkle(ctx, x, y, r, a) {
   ctx.fill();
 }
 export { STONE, RIM };
+
+// ---------- in front of everyone ----------
+// The low dusk sun through the ruin, near: a few long soft shafts of light slanting down across the view from the east
+// (where it sets behind the temple's hill), nearer than the walls (on screen, sliding a little faster than them), faint
+// and warm, breathing as the high cloud passes, dust turning slowly in them. They fade as the dusk turns to night; a little dust stays, catching the moon.
+const pmod = (a, b) => ((a % b) + b) % b;
+const NEAR = 1.3;
+export function drawRuinsFront(ctx, map, cam, width, height, time) {
+  if (!isRuins(map)) return;
+  use(map);
+  const night = nightOf(map);
+  const sun = 1 - night;
+  const SP = 340;
+  const nx = cam.x * NEAR;
+  const slant = -0.42;
+  ctx.save();
+  for (let i = Math.floor((nx - 200) / SP); i * SP < nx + width + 400; i++) {
+    const h = pmod(Math.sin(i * 17.93) * 43758.5453, 1);
+    if (h < 0.15) continue;
+    const x = i * SP + h * SP * 0.5 - nx;
+    const w = 40 + h * 50;
+    const breath = 0.75 + 0.25 * Math.sin(time * (0.15 + h * 0.08) + i * 2.1);
+    if (sun > 0.02) {
+      // the shaft: a slanting band, brightest at its top, fading out down the screen and at both its sides
+      const top = -20;
+      const bot = height * (0.75 + h * 0.2);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(x + w, top);
+      ctx.lineTo(x + w + (bot - top) * slant, bot);
+      ctx.lineTo(x + (bot - top) * slant, bot);
+      ctx.closePath();
+      const g = ctx.createLinearGradient(0, top, 0, bot);
+      g.addColorStop(0, rgba('#ffd8a8', 0.17 * sun * breath));
+      g.addColorStop(0.6, rgba('#ffc890', 0.08 * sun * breath));
+      g.addColorStop(1, rgba('#ffc890', 0));
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.restore();
+    }
+    // dust turning in it
+    for (let k = 0; k < 6; k++) {
+      const hs = pmod(Math.sin(i * 7.1 + k * 3.7) * 43758.5453, 1);
+      const u = pmod(hs + time * (0.012 + hs * 0.01), 1);
+      const yy = 10 + u * height * 0.7;
+      const xx = x + w * (0.2 + hs * 0.6) + yy * slant + Math.sin(time * (0.5 + hs * 0.4) + k) * 6;
+      const tw = 0.5 + 0.5 * Math.sin(time * (1 + hs) + k * 2);
+      ctx.fillStyle = rgba(night > 0.5 ? '#e4ecff' : '#fff0d0', (0.35 + 0.35 * tw) * (0.4 + 0.6 * sun) * Math.sin(u * Math.PI));
+      ctx.beginPath();
+      ctx.arc(xx, yy, 1 + hs * 0.9, 0, TAU);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}

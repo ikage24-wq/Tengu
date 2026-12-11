@@ -103,3 +103,19 @@ Building (after the pick)
 - [x] Lock, merge, plant, tips check; every prop looked at close at 2x, the whole map at 1x
 - [x] Self-check: studio status, the runner's check, Before & after, review.mjs; a play check with real keys: every
       rope, every door, every quest summit reached
+
+## Gaps pass (2026-12-12): front layer, footsteps, Before & after
+
+In front of everyone: new, drawRidgeFront: near soft rime flakes, melting into drops near the fallen star (unless it
+has gone home), warm motes rising off its ring.
+
+Underfoot (data/maps.js `underfoot`, read by audio/listen.js groundOf): grass on the floor and the hills, stone on the
+lintels, tors and peaks.
+
+- [x] A front layer in front of the hero: looked at in the field stage at 2x, day and night; Before & after in
+      tv/front-layers-before-after.jpg
+- [x] Footsteps sound like what is underfoot, ledge by ledge (tests/footsteps.test.js walks every ledge and the floor)
+- [x] tools/studio/mapcheck.mjs after this pass: its own test, the shared map tests and the speed check pass; life's
+      quietest screen 0.321, over the 0.28 bar
+- [ ] The map check's art findings on the painted pieces (flags studio check 53/100 (D), tips 6, cut-off 3 and more in
+      the full report): not this pass's work, left open

@@ -48,6 +48,9 @@ export function gardenMap(g = {}) {
   const map = {
     id: 'garden', name: 'Mochi Garden', theme: 'town', isTown: true, private: true, garden: true, town: 'sprout',
     width, height: SKY.H, groundY: SKY.RIM,
+    // (what's underfoot (audio/listen.js groundOf): the island and the Lookout are grass, the bridge, jetty and glide
+    // board wood, the cloud steps and the Perch cloud; snow on a snowy day)
+    underfoot: { floor: 'grass', ledge: 'grass', bridge: 'wood', jetty: 'wood', glide: 'wood', cloudstep: 'cloud', perch: 'cloud' },
     // The garden's own data (the crop bed). (The sweet kitchen is the nursery's hearth now.)
     gardenData: g,
     look: { painted: 'skygarden', floor: 'painted', ropes: 'painted', plant: true, props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, clouds: false, sky: ['#9fd4f2', '#cfe9f6', '#fff4e6'], far: '#bfe0f0', mid: '#d6ecf2', midTrim: '#b8d8e6', portal: 'mochi', propKeep: 1 },

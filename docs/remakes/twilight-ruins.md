@@ -111,3 +111,18 @@ Building (after the pick)
 - [x] Lock, merge, plant, tips check; crop probe clean by day and night; every prop looked at close
 - [x] Self-check: the runner's check, a play check with real keys: every rope and ladder, all three doors both ways,
       the wisp-light ride to the Temple Roof
+
+## Gaps pass (2026-12-12): front layer, footsteps, Before & after
+
+In front of everyone: new, drawRuinsFront: the low dusk sun in long soft shafts slanting down from the east, dust
+turning in them; they fade at night and a little dust stays.
+
+Underfoot (data/maps.js `underfoot`, read by audio/listen.js groundOf): stone all over (one ground, the theme's own).
+
+- [x] A front layer in front of the hero: looked at in the field stage at 2x, day and night; Before & after in
+      tv/front-layers-before-after.jpg
+- [x] Footsteps sound like what is underfoot, ledge by ledge (tests/footsteps.test.js walks every ledge and the floor)
+- [x] tools/studio/mapcheck.mjs after this pass: its own test, the shared map tests and the speed check pass; life's
+      quietest screen 0.047 (it was 0.027 without this pass, so no worse), under the 0.28 bar
+- [ ] The map check's art findings on the painted pieces (its other FAIL lines): not this pass's work, left open, and
+      the life under the bar with them

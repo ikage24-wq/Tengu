@@ -184,3 +184,13 @@ Building (after the pick)
 - [x] Lock, merge, plant, tips check; the whole map looked at tile by tile at 2x
 - [x] Self-check: the runner's check, the speed check, Before & after, review.mjs; a play check with real keys: every
       floor, every door both ways
+
+## Gaps pass (2026-12-12): front layer, footsteps, Before & after
+
+In front of everyone: drawSpringsFront (already there).
+
+Underfoot (data/maps.js `underfoot`, read by audio/listen.js groundOf): wood on the decks, planks and jetties, stone
+on the roofs and ledges, snow on the tops.
+
+- [x] A front layer in front of the hero: found in the code
+- [x] Footsteps sound like what is underfoot, ledge by ledge (tests/footsteps.test.js walks every ledge and the floor)

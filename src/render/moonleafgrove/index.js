@@ -499,3 +499,47 @@ export function drawGroveLife(ctx, map, cam, width, height, time) {
   }
   ctx.restore();
 }
+
+// ---------- in front of everyone ----------
+// Two of Nim's loose candles drifted close to the view: big and soft, nearer than the town (on screen, sliding a little
+// faster than the lane), wandering slowly across the upper sky of the screen where nobody stands, bobbing, their flames
+// dancing, their glow warm at dusk. By day they doze low and dim; at night they wander wider and glow.
+const pmod = (a, b) => ((a % b) + b) % b;
+const NEAR = 1.45;
+export function drawGroveFront(ctx, map, cam, width, height, time) {
+  if (!isGrove(map)) return;
+  use(map);
+  const dusk = nightOf(map);
+  const SP = 900;
+  const nx = cam.x * NEAR;
+  for (let i = Math.floor((nx - 200) / SP); i * SP < nx + width + 200; i++) {
+    const h = pmod(Math.sin(i * 29.31) * 43758.5453, 1);
+    const wide = 0.5 + 0.5 * dusk;
+    const x = i * SP + h * SP * 0.6 - nx + Math.sin(time * (0.11 + h * 0.06) + i * 1.7) * 90 * wide;
+    const y = height * (0.12 + h * 0.16) + Math.sin(time * (0.21 + h * 0.08) + i * 2.3) * 16 * (0.6 + 0.4 * dusk);
+    if (x < -80 || x > width + 80) continue;
+    const s = 1.9 + h * 0.5;
+    const tilt = Math.sin(time * (0.3 + h * 0.1) + i) * 0.1;
+    const fh = 18 * s;
+    const flick = 0.85 + 0.15 * Math.sin(time * 9 + i * 3.1) * Math.sin(time * 4.3 + i);
+    const a = 0.6 + 0.3 * dusk;
+    glow(ctx, x, y - fh - 4 * s, (24 + 26 * dusk) * s, '#ffd890', (0.14 + 0.36 * dusk) * flick);
+    ctx.save();
+    ctx.globalAlpha = a;
+    at(ctx, candlePiece(Math.round(s * 10) / 10), x, y, tilt);
+    ctx.restore();
+    const fx = x + Math.sin(tilt) * fh;
+    const fy = y - Math.cos(tilt) * fh - 4 * s;
+    const fl = (4.6 + 1.2 * flick) * s * (0.8 + 0.2 * dusk);
+    ctx.fillStyle = rgba('#ffc860', a + 0.1);
+    ctx.beginPath();
+    ctx.moveTo(fx, fy - fl * 1.5);
+    ctx.quadraticCurveTo(fx + fl * 0.75, fy - fl * 0.2, fx, fy + fl * 0.35);
+    ctx.quadraticCurveTo(fx - fl * 0.75, fy - fl * 0.2, fx, fy - fl * 1.5);
+    ctx.fill();
+    ctx.fillStyle = rgba('#fff6d0', a + 0.1);
+    ctx.beginPath();
+    ctx.ellipse(fx, fy - fl * 0.15, fl * 0.28, fl * 0.5, 0, 0, TAU);
+    ctx.fill();
+  }
+}

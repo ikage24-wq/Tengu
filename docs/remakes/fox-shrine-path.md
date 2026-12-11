@@ -123,3 +123,37 @@ How it's built (fitting the world's facts):
   down the far side to the Carnival.
 - **Heights:** the foot 1240, the plateau 1160, the boughs 1040 / 920 / 800 / 680, the summit 700 (the "shrine on
   the top terrace" quests now check `above: 720`).
+
+## Gaps pass (2026-12-12): front layer, footsteps, Before & after
+
+In front of everyone: new, drawShrineFront: near maple leaves (five round-tipped lobes, a gap at the stem, never
+edge-on) falling past the view, thicker by the bank's great tree, blown east when the wind is back.
+
+Underfoot (data/maps.js `underfoot`, read by audio/listen.js groundOf): stone on the path, wood on the boughs.
+
+## The checklist (written afterwards, 2026-12-12)
+
+This map was remade before the recipe had its checklist. Ticked: only what was checked in the 2026-12-12 gaps pass.
+Open: the recipe's other lines, not rechecked here (they may well hold; nobody has gone through them for this map).
+
+Checked in the gaps pass
+- [x] A front layer in front of the hero: looked at in the field stage at 2x, day and night; Before & after in
+      tv/front-layers-before-after.jpg
+- [x] Footsteps sound like what is underfoot, ledge by ledge (tests/footsteps.test.js walks every ledge and the floor)
+- [x] tools/studio/mapcheck.mjs after this pass: its own test, the shared map tests and the speed check pass; life's
+      quietest screen 0.269 (it was 0.244 without this pass, so no worse), under the 0.28 bar
+- [ ] The map check's art findings on the painted pieces (flags tips 54 and more in the full report): not this pass's
+      work, left open, and the life under the bar with them
+- [x] render/shrinepath/layout.js reads every position from the map; its own test passes (tests/shrinepath.test.js)
+
+Open (not rechecked in this pass)
+- [ ] What it's for, one landmark with its own joke, one clear heart; three drafts to pick from
+- [ ] Roomy: groups have air; districts by purpose, not props spaced evenly along a line
+- [ ] Painted once, the softer standard: thin own-tone outlines, no blob rows, clusters with room; all new HD props
+- [ ] Every sign in a lettering style
+- [ ] Solid where you stand; joints where the ground changes kind painted over
+- [ ] Alive: every thing has `life`; the landmark's joke acted out; the life probe at least 0.5 on every screen
+- [ ] Far view: at least four painted layers, life in three, the neighbours showing
+- [ ] Every state: day and night and every story state
+- [ ] Lock, merge, plant, tips check; every prop looked at close at 2x, the whole map at 1x
+- [ ] A play check with real keys: every ladder, every door, every NPC talked to; the review card

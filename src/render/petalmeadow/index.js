@@ -1475,4 +1475,64 @@ export function drawPetalLife(ctx, map, cam, width, height, time) {
     }
   }
 }
+// ---------- in front of everyone ----------
+// Near the view a few big dandelion seeds and pollen motes hanging in the still air (the pond over whoever wades in it
+// is the shared water's front, render/water.js), bobbing where they are because no wind carries them (on screen, sliding past a little faster than the
+// meadow). When the wind comes back they stream away east with the petals.
+const pmod = (a, b) => ((a % b) + b) % b;
+export function drawPetalFront(ctx, map, cam, width, height, time) {
+  if (!isMeadow(map)) return;
+  use(map);
+  const night = map.night ?? 0;
+  const wind = Boolean(map.pmWind);
+  // the near seeds and motes
+  const SP = 170;
+  const nx = cam.x * 1.45;
+  const ny = cam.y * 1.45;
+  const dim = 1 - 0.55 * night;
+  for (let i = Math.floor((nx - 60) / SP); i * SP < nx + width + 60; i++) {
+    const h = pmod(Math.sin(i * 57.31) * 43758.5453, 1);
+    const h2 = pmod(h * 8.17 + 0.33, 1);
+    const drift = wind ? pmod(time * (60 + h * 40), width + 200) : 0;
+    const x = pmod(i * SP + h * SP * 0.8 - nx + drift + 100, width + 200) - 100 + Math.sin(time * (0.5 + h * 0.4) + h2 * 7) * 4;
+    const y = pmod(h2 * 1e3 - ny, height + 80) - 40 + Math.sin(time * (0.7 + h * 0.5) + h * 9) * 6;
+    if (h > 0.62) {
+      // a dandelion seed: a soft round tuft on a short stalk, a little seed under it
+      const r = 6.5 + h2 * 3.5;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.sin(time * (0.6 + h * 0.3) + h2 * 5) * 0.25);
+      ctx.globalAlpha = 0.62 * dim;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      for (let k = 0; k < 9; k++) {
+        const t = -Math.PI * 0.95 + (k / 8) * Math.PI * 0.9;
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(t) * r, Math.sin(t) * r * 0.9);
+      }
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, r * 0.9);
+      ctx.stroke();
+      ctx.fillStyle = '#c8a878';
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.95, 0.9, 1.5, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = rgba('#ffffff', 0.4);
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.35, r * 0.75, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      // a pollen mote, glinting now and then
+      const tw = 0.5 + 0.5 * Math.sin(time * (1.1 + h) + h2 * 20);
+      glow(ctx, x, y, 7 + h2 * 4, GOLD[1], (0.18 + 0.12 * tw) * dim);
+      ctx.fillStyle = rgba(GOLD[0], (0.55 + 0.3 * tw) * dim);
+      ctx.beginPath();
+      ctx.arc(x, y, 1.6 + h2, 0, TAU);
+      ctx.fill();
+    }
+  }
+}
+
 export { PLACES };

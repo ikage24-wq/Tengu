@@ -25,20 +25,26 @@ const memo = new WeakMap();
 
 // What each kind of map is underfoot.
 const GROUND = { town: 'stone', meadow: 'grass', harbor: 'wood', forest: 'grass', ruins: 'stone', cave: 'crystal', sky: 'cloud', crag: 'sand', grove: 'grass', hollow: 'wood', manor: 'wood', aquarium: 'sand', carnival: 'wood', observatory: 'stone', candy: 'grass', shrine: 'stone', tea: 'grass', ridge: 'stone', springs: 'stone', snow: 'snow' };
-// What's underfoot: the map's own ground, and the garden's snow on a snowy day. A map whose ledges aren't what its theme
-// is (`grounds`, by a ledge's `art`: Starfall's wooden scaffold on its cloud floor, the Sky Garden's soil in its bottle)
-// says so; a ledge's `cloud` stretch is cloud wherever it lies.
+// What's underfoot: the map's own ground, and the garden's snow on a snowy day. A remade map says what each of its
+// places is (`underfoot`): `floor` the ground you walk, a ledge's `art` that ledge (Starfall's wooden scaffold on its
+// cloud floor, the Sky Garden's soil in its bottle), `ledge` any ledge with no art of its own; a ledge of planks is wood
+// and one of stone is stone; a ledge's `cloud` stretch is cloud wherever it lies. Each is a kind, or stretches along
+// the map, [[x0, x1, kind], ..., kind elsewhere] (Pastel Harbor's wooden pier in its stone quay).
+const kindAt = (v, x) => (typeof v === 'string' ? v : v?.find((k) => Array.isArray(k) && x >= k[0] && x <= k[1])?.[2] ?? v?.find((k) => typeof k === 'string'));
 export const groundOf = (world) => {
   const map = world.map;
   if (map.garden && !map.indoor && (SKY.now?.snow ?? 0) > 0.35) return 'snow';
+  const base = map.ground ?? GROUND[map.theme] ?? 'grass';
+  const G = map.underfoot;
   const s = world.body?.surface;
-  if (map.grounds && s && !s.ground) {
-    const x = world.body.x;
-    const p = map.platforms.find((q) => (q.pts ? q.pts === s.pts : q.y === s.y && x >= q.x - 1 && x <= q.x + q.w + 1));
-    if (p?.cloud && x >= p.cloud[0] && x <= p.cloud[1]) return 'cloud';
-    if (p && map.grounds[p.art]) return map.grounds[p.art];
-  }
-  return map.ground ?? GROUND[map.theme] ?? 'grass';
+  if (!G || !s || s.water) return base;
+  const x = world.body.x;
+  if (s.ground) return kindAt(G.floor, x) ?? base;
+  const p = map.platforms.find((q) => (q.pts ? q.pts === s.pts : q.y === s.y && x >= q.x - 1 && x <= q.x + q.w + 1));
+  if (!p) return kindAt(G.floor, x) ?? base;
+  if (p.cloud && x >= p.cloud[0] && x <= p.cloud[1]) return 'cloud';
+  const v = G[p.art] ?? (p.style === 'planks' ? 'wood' : p.style === 'stone' ? 'stone' : G.ledge);
+  return kindAt(v, x) ?? base;
 };
 // The manor's boss rooms play its boss music; the roof, Lady Marigold's waltz.
 const MANOR_BOSS_ROOMS = new Set(['manor3', 'manor5']);

@@ -64,7 +64,7 @@ Starlit Terrace, where Rowan's watch box stands and goldfish swim in the sky.
 - **movers.js:** the `skyward` updraft is painted by the map, not by the stock updraft art.
 - **tools/studio/core/crowding.js:** the tree-crowding check only compares trees on the same floor (a crown on the
   floor above was "blocking" a booth below).
-- **audio/listen.js** (added after the audit, 2026-12-11): footsteps follow the map's `grounds` by ledge. Its theme is
+- **audio/listen.js** (added after the audit, 2026-12-11): footsteps follow the map's `underfoot` by ledge. Its theme is
   still `sky` (cloud steps), so the garden's soil, moss and bank now sound like earth, the bottle's top like glass
   (cloud where the cloud lies on it), the dock like wood.
 

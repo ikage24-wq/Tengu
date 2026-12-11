@@ -119,3 +119,13 @@ Building (after the pick)
 - [x] Self-check: studio status, the runner's check (its far-view "plain patch" flags are the open sky, as on the
       Glade), Before & after, review.mjs; a play check with real keys: every ladder, the bellows lift, the bridges, all
       three doors
+
+## Gaps pass (2026-12-12): front layer, footsteps, Before & after
+
+In front of everyone: drawWindyFront (already there).
+
+Underfoot (data/maps.js `underfoot`, read by audio/listen.js groundOf): sand on the floor, stone on the buttes,
+spires, arches and shelves, wood on the bridges.
+
+- [x] A front layer in front of the hero: found in the code
+- [x] Footsteps sound like what is underfoot, ledge by ledge (tests/footsteps.test.js walks every ledge and the floor)

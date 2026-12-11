@@ -117,3 +117,13 @@ Building (after the pick)
   cube into the open water with the fish sign on the bank (`sign`), and the iced pond is `noWade`: walkers turn at
   its banks. (They waded right under the cube, tall enough to bump you; the fishing test now checks every walker's
   real range for that, which found the same at Mossy Woods' and Sky's docks, now `noWade` too.)
+
+## Gaps pass (2026-12-12): front layer, footsteps, Before & after
+
+In front of everyone: drawTeaFront (already there).
+
+Underfoot (data/maps.js `underfoot`, read by audio/listen.js groundOf): grass on the tea rows and the floor, stone on
+the summit and round the pools, crystal on the ice.
+
+- [x] A front layer in front of the hero: found in the code
+- [x] Footsteps sound like what is underfoot, ledge by ledge (tests/footsteps.test.js walks every ledge and the floor)

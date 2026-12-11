@@ -48,6 +48,8 @@ export const MAPS = {
     // (made half again wider 2026-12-02, the player: "a lot of stuff are close to each other, u can make the map much
     // wider". The room went to Gate Lane and the range; shops, the board and Kestrel stay within 700 of the plaza.)
     width: 4900, height: 520, groundY: 480,
+    // (what's underfoot (audio/listen.js groundOf): the lane is stone, the windmill's balcony, the watchtower's deck and the footbridge wood)
+    underfoot: { ledge: 'wood' },
     // (Painted to the Manor's quality 2026-12-02, render/sprout/: every building, the lanes, the river and the square
     // drawn by the village itself, so it keeps no generic cottages, pieces or deco of its own.)
     look: { painted: 'sprout', floor: 'painted', props: [], edges: null, islands: 'planks', propKeep: 0.86 },
@@ -103,6 +105,8 @@ export const MAPS = {
   meadow1: {
     id: 'meadow1', name: 'Petal Meadow', theme: 'meadow', town: 'sprout', world: { x: 118, y: 160 },
     width: 2600, height: 720, groundY: 640,
+    // (what's underfoot (audio/listen.js groundOf): the meadow and the Giant Flower's leaves are grass, its boughs, the lookout and the jetty wood)
+    underfoot: { bough: 'wood', lookout: 'wood', jetty: 'wood' },
     // One monster a spot, not two (2026-11-10: the player found the meadow crowded).
     perSpawn: 1,
     look: { painted: 'petalmeadow', floor: 'painted', ropes: 'painted', props: [], edges: null, islands: 'planks', drift: false, rainbow: 0, rabbits: 2, rabbitsAt: [760, 1760], bees: 0, sky: ['#ffd0e0', '#ffe9d8', '#fff8e8'], far: '#f3d3e8', mid: '#cdebc4', midTrim: '#8fd39a', light: 'morning', propKeep: 0.8 },
@@ -201,6 +205,8 @@ export const MAPS = {
   meadow2: {
     id: 'meadow2', name: 'Clover Hills', theme: 'meadow', town: 'harbor', world: { x: 162, y: 196 },
     width: 2600, height: 1076, groundY: 1000,
+    // (what's underfoot (audio/listen.js groundOf): fields, terraces and the cellar's earth shelves are grass, the barn loft wood, the well's lip stone)
+    underfoot: { loft: 'wood' },
     perSpawn: 2,
     look: { painted: 'cloverhills', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, rabbits: 0, bees: 0, sky: ['#7fd0ff', '#bfeaff', '#f2fff0'], far: '#b8e2a8', mid: '#a8d880', midTrim: '#7fc86e', light: 'noon', propKeep: 0.8 },
     zones: [
@@ -301,6 +307,8 @@ export const MAPS = {
     workshed: true,
     gacha: 1910,
     width: 3600, height: 560, groundY: 480,
+    // (what's underfoot (audio/listen.js groundOf): the quay is stone but its pier over the bay, and the decks, nest and gallery are wood)
+    underfoot: { floor: [[1820, 2500, 'wood'], 'stone'] },
     look: { painted: 'harbor', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, sky: ['#8a8ad8', '#f0b8d0', '#ffe4c8'], far: '#c8b8e0', mid: '#e8c8d8', midTrim: '#c8a0b8', light: 'dusk', propKeep: 0.8 },
     terrain: [[0, 480], [3600, 480]],
     // Every ledge is painted as what it is (`bare`, its look by `art`, render/harbor/layout.js): the galleon's stern
@@ -377,6 +385,8 @@ export const MAPS = {
   woods: {
     id: 'woods', name: 'Mossy Woods', theme: 'forest', town: 'harbor', world: { x: 254, y: 166 }, perSpawn: 2,
     width: 2800, height: 1040, groundY: 1000,
+    // (what's underfoot (audio/listen.js groundOf): the forest floor and the willow's top are grass; branches, canopy decks, limbs, bridges, twig and dock wood)
+    underfoot: { branch: 'wood', canopy: 'wood', limb: 'wood', bridge: 'wood', twig: 'wood', dock: 'wood' },
     look: { painted: 'woods', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], sky: ['#bfe8d0', '#e4f6dc', '#f4fbe8'], far: '#b4dcc0', mid: '#94cca4', midTrim: '#6cbc72', light: 'noon', propKeep: 0.8 },
     zones: [
       { name: 'Forest Floor', from: Infinity, color: '#4f9e55' },
@@ -574,6 +584,8 @@ export const MAPS = {
   cave: {
     id: 'cave', name: 'Crystal Cave', theme: 'cave', town: 'grove', world: { x: 336, y: 148 }, perSpawn: 3,
     width: 2600, height: 1980, groundY: 1900,
+    // (what's underfoot (audio/listen.js groundOf): crystal rock, but the bridges and the jetty are wood)
+    underfoot: { bridge: 'wood', jetty: 'wood' },
     look: { painted: 'crystalcave', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, ceiling: true, clouds: false, light: 'sunbeam', sky: ['#241e48', '#3a3068', '#54467e'], far: '#3e3268', mid: '#2e2650', midTrim: '#4a3e7a', propKeep: 0.8 },
     // (listed bottom first, each from its height up)
     zones: [
@@ -679,7 +691,7 @@ export const MAPS = {
     width: 2900, height: 1680, groundY: 1580,
     // (what's underfoot, by ledge (audio/listen.js groundOf): the garden's soil, moss and bank are earth, the bottle's
     // top is its glass (but where the cloud lies on it), the dock is wood; the cloud floor, steps and terrace are cloud)
-    grounds: { soil: 'grass', moss: 'grass', bank: 'grass', top: 'crystal', dock: 'wood' },
+    underfoot: { soil: 'grass', moss: 'grass', bank: 'grass', top: 'crystal', dock: 'wood' },
     look: { painted: 'bottlegarden', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, clouds: false, sky: ['#8fc8ff', '#c8e4ff', '#f4fbff'], far: '#c4ddf4', mid: '#d8e8fa', midTrim: '#a8c4e4', propKeep: 0.8 },
     // (listed bottom first, each from its height up; the sky deepens toward the terrace)
     zones: [
@@ -740,16 +752,17 @@ export const MAPS = {
       { kind: 'watchbox', x: 1720, y: 335 },
       { kind: 'sign', say: 'string', x: 2162 },
     ],
-    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()): the Snowpuff Hares on the cloud
-    // floor and all through the garden in the bottle, the Windsock Albatrosses on the glass and the first cloud step,
-    // the Comet Goldfish up on the Starlit Terrace.
+    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()): the Marimos on the cloud floor and
+    // all through the garden in the bottle (home: the pond), the Glass Snails polishing the glass and the first cloud
+    // step, the Comet Goldfish up on the Starlit Terrace. (The Marimo and the Glass Snail, the bottle's own folk, took
+    // the Snowpuff Hare's and the Windsock Albatross's places 2026-12-12; the albatross still lives on Starfall.)
     spawnRule: {
       monsters: 24,
       ground: 5,
       quiet: [[1025, 1160, 140], [2210, 1580, 90], [2160, 1023, 130], [340, 1580, 70], [2280, 1580, 60], [1550, 1160, 40], [1280, 1160, 40], [1660, 1023, 60], [2800, 1530, 200]],
       zones: [
-        { name: 'Cloud Meadows', mobs: ['cloudsheep'] },
-        { name: 'Windsock Roost', from: 700, mobs: ['windbird'] },
+        { name: 'Cloud Meadows', mobs: ['marimo'] },
+        { name: 'Windsock Roost', from: 700, mobs: ['glasssnail'] },
         { name: 'Starlit Terrace', from: 450, mobs: ['starspirit'] },
       ],
     },
@@ -775,7 +788,7 @@ export const MAPS = {
       { x: 556, y: 980, c: '#e8ffb0', art: 'jar' },
     ],
     spirit: { x: 1100, y: 1060 },
-    habitats: { cloudsheep: { naps: true, play: true, home: { x: 1000, y: 1160 } }, windbird: { play: true }, starspirit: { naps: true } },
+    habitats: { marimo: { play: true, home: { x: 1025, y: 1160 } }, glasssnail: {}, starspirit: { naps: true } },
   },
 
 
@@ -811,6 +824,8 @@ Object.assign(MAPS, {
   canyon: {
     id: 'canyon', name: 'Windy Canyon', theme: 'crag', town: 'crag', world: { x: 138, y: 104 }, perSpawn: 3,
     width: 3000, height: 1040, groundY: 1000,
+    // (what's underfoot (audio/listen.js groundOf): the canyon floor is sand, the buttes, spire, arch and shelves rock, the bridges wood)
+    underfoot: { butte: 'stone', spire: 'stone', arch: 'stone', shelf: 'stone', bridge: 'wood' },
     look: { painted: 'windycanyon', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, light: 'canyon', faceAt: 0.32, sky: ['#9cc8f4', '#ffd6b0', '#ffe8cc'], far: '#eab49c', mid: '#e29e84', midTrim: '#c97c54', material: 'canyon', propKeep: 0.8 },
     zones: [
       { name: 'Dry Riverbed', from: Infinity, color: '#c97a3a' },
@@ -900,6 +915,8 @@ Object.assign(MAPS, {
     bench: 3530,
     gacha: 3620,
     width: 4700, height: 980, groundY: 940,
+    // (what's underfoot (audio/listen.js groundOf): the street is sand; the Hall's roof, the sword's rock and guard, the forge's terrace and chimney are stone)
+    underfoot: { ledge: 'stone', roof: 'stone', rock: 'stone', guard: 'stone', terrace: 'stone', chimney: 'stone' },
     look: { painted: 'embercrag', floor: 'painted', ropes: 'painted', homesSigned: true, props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, light: 'canyon', faceAt: 0.32, sky: ['#ffb894', '#ffd6b8', '#fff0e2'], far: '#f0c0ae', mid: '#e8a890', midTrim: '#c97c54', material: 'canyon', propKeep: 0.8 },
     // The street, and the Arena Plateau a step up on its stone (render/embercrag/ paints the step's face).
     terrain: [[0, 940], [1330, 940], [1390, 892], [2960, 892], [3020, 940], [4700, 940]],
@@ -980,6 +997,8 @@ Object.assign(MAPS, {
     bench: 2340,
     gacha: 3520,
     width: 4000, height: 1000, groundY: 960,
+    // (what's underfoot (audio/listen.js groundOf): the grove is grass; the tree's boughs and crown, the balcony and the deck are wood)
+    underfoot: { bough: 'wood', crown: 'wood', balcony: 'wood', deck: 'wood' },
     look: { painted: 'moonleafgrove', floor: 'painted', ropes: 'painted', homesSigned: true, props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, faceAt: 0.32, sky: ['#5a4aa8', '#8a7ad0', '#d8ccf4'], far: '#6a62b0', mid: '#8a80c8', midTrim: '#c9b8ff', material: 'moonpath', propKeep: 0.8 },
     // Lantern Lane, up the west root into the Moon Tree's lap (the plaza), down the east root to the Rune Garden.
     terrain: [[0, 960], [1300, 960], [1420, 860], [2580, 860], [2700, 960], [4000, 960]],
@@ -1266,6 +1285,8 @@ Object.assign(MAPS, {
   dawnbeach: {
     id: 'dawnbeach', name: 'Dawnlight Beach', theme: 'harbor', town: 'sprout', amb: 'beach',
     width: 1500, height: 760, groundY: 680,
+    // (what's underfoot (audio/listen.js groundOf): sand on the beach, grass on the cliff top, rock on its ledges, wood on the jetty)
+    underfoot: { floor: [[1120, 1500, 'grass'], 'sand'], ledge: 'stone' },
     look: { sky: ['#ffc9a8', '#ffe6cc', '#fff6e6'], far: '#ffd9c2', mid: '#ffe8c4', midTrim: '#f2cfa0', light: 'morning', skyline: 'opensea', islands: 'shelf', material: 'sand',
       // A beach's own things on the sand (pebbles, rocks, dune grass), not the harbour's lamps and alley cats.
       props: ['pebble', 'rock', 'reed', 'pebble', 'rock'] },
@@ -3105,6 +3126,8 @@ Object.assign(MAPS, {
   glade: {
     id: 'glade', name: 'Whispering Glade', theme: 'forest', town: 'harbor', world: { x: 278, y: 160 }, perSpawn: 3,
     width: 3200, height: 1040, groundY: 1000,
+    // (what's underfoot (audio/listen.js groundOf): the glade is grass; the theatre's balcony, rail, box and billboard are wood)
+    underfoot: { balcony: 'wood', rail: 'wood', box: 'wood', billboard: 'wood' },
     look: { painted: 'glade', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, sky: ['#c8d8f0', '#dceaf2', '#eef4ee'], far: '#c0d6e2', mid: '#aecbd8', midTrim: '#8ab4c4', light: 'morning', propKeep: 0.8 },
     zones: [
       { name: 'The Stalls', from: Infinity, color: '#e889b4' },
@@ -3184,6 +3207,8 @@ Object.assign(MAPS, {
   tea: {
     id: 'tea', name: 'Tanuki Tea Terraces', theme: 'tea', town: 'grove', world: { x: 330, y: 120 }, perSpawn: 3,
     width: 2600, height: 2040, groundY: 2000,
+    // (what's underfoot (audio/listen.js groundOf): the ground and tea rows are grass, the summit and the pools' rims stone, the ice cubes ice)
+    underfoot: { summit: 'stone', pool: 'stone', ice: 'crystal' },
     look: { painted: 'teaterraces', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, light: 'morning', sky: ['#8ccfd8', '#cdeee4', '#f2fbf2'], far: '#a8d4c8', mid: '#94c8a0', midTrim: '#6aa870', material: 'meadow', propKeep: 0.8 },
     // (listed bottom first, each from its height up; the sky warms tier by tier: "hot at the top")
     zones: [
@@ -3301,6 +3326,8 @@ Object.assign(MAPS, {
   shrine: {
     id: 'shrine', name: 'Fox Shrine Path', theme: 'shrine', town: 'grove', world: { x: 378, y: 86 }, perSpawn: 3,
     width: 3400, height: 1280, groundY: 1240,
+    // (what's underfoot (audio/listen.js groundOf): the path is stone, the Great Maple's boughs wood)
+    underfoot: { bough: 'wood' },
     look: { painted: 'shrinepath', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, light: 'dusk', sky: ['#5c4a8e', '#c47a9a', '#ffd6a0'], far: '#b28ab6', mid: '#a07898', midTrim: '#c898a8', material: 'petal', propKeep: 0.8 },
     zones: [
       { name: 'The Hill Foot', from: Infinity, color: '#d8784a' },
@@ -3395,6 +3422,8 @@ Object.assign(MAPS, {
   ridge: {
     id: 'ridge', name: 'Moonlit Ridge', theme: 'ridge', town: 'crag', world: { x: 246, y: 104 }, perSpawn: 3,
     width: 3600, height: 1140, groundY: 1100,
+    // (what's underfoot (audio/listen.js groundOf): the frosty meadow and the hill are grass; the moon gate's lintel, the tor and the peak rock)
+    underfoot: { floor: 'grass', hill: 'grass' },
     look: { painted: 'moonlitridge', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, faceAt: 0.32, sky: ['#1f2658', '#46509c', '#9a8ad6'], far: '#3c4688', mid: '#4f5aa2', midTrim: '#7a86d0', material: 'grove', propKeep: 0.8 },
     zones: [
       { name: 'Moonlit Meadow', from: Infinity, color: '#6a8ad0' },
@@ -3474,6 +3503,8 @@ Object.assign(MAPS, {
   springs: {
     id: 'springs', name: 'Serpent Springs', theme: 'springs', town: 'grove', world: { x: 256, y: 40 }, perSpawn: 3,
     width: 2400, height: 2120, groundY: 2040,
+    // (what's underfoot (audio/listen.js groundOf): stone, but the bathhouse's decks, the plank bridge and the jetty are wood and the top is snow)
+    underfoot: { deck: 'wood', plank: 'wood', jetty: 'wood', top: 'snow' },
     look: { painted: 'serpentsprings', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, clouds: false, sky: ['#7cc6d6', '#c4e6e6', '#fff0e2'], far: '#8cbcc6', mid: '#a4d4cc', midTrim: '#7cbcb0', propKeep: 0.8 },
     // (listed bottom first, each from its height up; the sky pales toward the Peak's snow)
     zones: [
@@ -3598,6 +3629,8 @@ Object.assign(MAPS, {
   peak: {
     id: 'peak', name: 'Frozen Peak', theme: 'snow', town: 'grove', world: { x: 312, y: 18 }, perSpawn: 3,
     width: 3000, height: 2100, groundY: 2000,
+    // (what's underfoot (audio/listen.js groundOf): snow, but the summer room's floor is its grass and the cloud step is cloud)
+    underfoot: { room: [[900, 2100, 'grass'], 'snow'], cloud: 'cloud' },
     look: { painted: 'frozenpeak', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, clouds: false, sky: ['#8a9ad8', '#b8c4ec', '#e6ecfa'], far: '#aab8e0', mid: '#c4cdee', midTrim: '#98a6d4', propKeep: 0.8 },
     // (listed bottom first, each from its height up; the sky deepens toward the summit)
     zones: [
@@ -3734,7 +3767,7 @@ Object.assign(MAPS, {
     width: 3200, height: 2100, groundY: 2000,
     // (what's underfoot, by ledge (audio/listen.js groundOf): the scaffold's decks and boards are wood, the moon's crown
     // is moon rock; the workshop's floor is cloud)
-    grounds: { deck: 'wood', board: 'wood', crown: 'stone' },
+    underfoot: { deck: 'wood', board: 'wood', crown: 'stone' },
     // (the cloud floor, flat wall to wall but for the shallow basin by the pier's gangway, where the pool of night
     // sky is: you step down into it to fish, and no monster walks there)
     // (its sides are little stairs of 6 px steps, the most a walker steps up: you walk in and out, monsters keep to
