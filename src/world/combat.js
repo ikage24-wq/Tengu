@@ -29,6 +29,7 @@ import { SKILLS, skillAt } from '../data/skills.js';
 import { JOBS } from '../data/jobs.js';
 import { WEAPON_TYPES, physicalRange, magicRange, rollHit } from '../core/formulas.js';
 import { mobBox } from './mobs.js';
+import { keepOut } from './physics.js';
 import { ITEMS } from '../data/items.js';
 import { MOVE_MIN, basicMove, defaultMove } from '../render/moves.js';
 import { healMembers, buffMembers, reviveTarget, reviveMember, provoke } from './dungeon.js';
@@ -436,7 +437,8 @@ export function cast(world, skillId, rng = Math.random) {
     // Vanish (or dash), reappear ahead, and shake off monsters for a moment. A negative
     // distance flips you backward. Dashes with `pct` hit everything along the way.
     const from = body.x;
-    body.x = Math.max(body.w / 2, Math.min(world.map.width - body.w / 2, body.x + body.facing * params.distance));
+    // (never through a shut room's door: world/physics.js keepOut)
+    body.x = keepOut(world.map, body, Math.max(body.w / 2, Math.min(world.map.width - body.w / 2, body.x + body.facing * params.distance)));
     world.invuln = Math.max(world.invuln, 0.4);
     if (s.fx === 'charge') {
       world.fx.push({ kind: 'chargetrail', school: s.school, x: from, y: body.y, tx: body.x, dir: body.facing, t: 0, dur: 0.5 });

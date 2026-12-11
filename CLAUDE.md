@@ -170,8 +170,10 @@ isn't done. Always ship the improved version; never make a place or character wo
 
 - **Freedom for polish, check-ins for real choices:** clearly better polish needs no asking; real choices
   (an idea, a look, how it feels, what's next) get 2-4 concrete options with my pick first and samples.
-- **Concept rounds for monsters and bosses:** one concept for the whole design fitting its place and theme,
-  but face and hair get three or four quick options to pick from first. Never ask what an OK'd concept
+- **Concept rounds for monsters and bosses:** one concept for the whole design fitting its place and theme;
+  face and hair options are drawn the way Lady Fubuki's were: in the character's own head at the game's best
+  finish, as a style switch (`EYE_STYLES`/`HAIR_STYLES`, runner `styles <id>`). Never quick placeholder
+  sketches (2026-12-11: "it's horrible horrible"). Never ask what an OK'd concept
   already shows. "Not bad, but..." is not a pick: it asks for a new round. Build what was picked, part for part.
 - **The research** (`docs/art/research/`, ~350 sources) is there to look things up when a question is open,
   not a reading list.
@@ -235,15 +237,16 @@ until fixed. Everything else is checked by eye on strips, close-ups and a real m
 - **A final polish pass** zoomed in, at real size in a real map, beside a top-game reference for new designs.
 
 **Faces and eyes**
-- **Every monster and boss its own face:** own eye shape family, iris, glint, brows, mouth and expression set;
-  never the shared `faceShapes()`. Talk the face through and show options before building a humanoid head.
+- **Every monster and boss a face designed for it:** eyes, iris, glint, brows, mouth and expression set drawn
+  for that character, never the shared `faceShapes()`; sharing a trait with another character is fine
+  (2026-12-11: "idc if some share similarities"). Talk the face through and show options before building a humanoid head.
 - **Eyes** look at something and dart, fit the personality, stay level and apart, never cross; each blinks at
   its own rhythm from its id. Hurt eyes are > < (pointing to the nose).
 - **Faces react first;** brows act; expressions change through an in-between; a full mouth set (≥6 in use,
   test); talking uses vowel shapes; mouths centred; no stuck default smile (test). Blush stays; extra marks rare.
 - **Life:** personality idles for named characters; breathing and weight; secondary motion; no twinning;
   characters react to the world through animation only.
-- **Heads:** each character its own defined face shape (cheeks, jaw, chin) and a neck fitted to its painted
+- **Heads:** a defined face shape (cheeks, jaw, chin) and a neck fitted to its painted
   head; a short soft V or heart jaw, never round, never a long spike. Grown-ups read their age in features,
   not a different style. For an approved head, change one thing at a time.
 
@@ -254,8 +257,8 @@ until fixed. Everything else is checked by eye on strips, close-ups and a real m
 4. Shade in masses (under-fringe shadow, nape, lit top, rim light, one crisp broken shine ring), at most one
    fine line per clump, none on light hair at game size.
 5. Light hair gets strong hue-shifted shadows.
-6. Each head's hair is its own: copy the craft (outline only round the outside in the hair's own deep colour,
-   no line crossing inside the hair), never one boss's look; pick shading and finish for this hair type.
+6. Copy the craft (outline only round the outside in the hair's own deep colour, no line crossing inside the
+   hair); pick shading and finish for this hair type. Looking like another head is fine.
 7. Tips taper to clean points; never round drip blobs, notches, claws, spikes or needles with skin between.
 - Plan it in a short hair brief with the concept; offer three or four clearly different options on the same
   face as a switch (`HAIR = { style }`, `HAIR_STYLES`, style in every cache key; runner `styles <boss>`).

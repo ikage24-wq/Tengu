@@ -784,6 +784,31 @@ export function facePiece(name, blink = false, say = null, lsx = 1) {
   }, { out: T.out, lw: LWD });
 }
 
+// Her sunglasses, lounging (index.js lounge(); 2026-12-11, the player: "fubiki laying on a beach chair with tinted glasses
+// on"): cat-eye lenses tinted night-blue to rose, her eyes faintly through them, a thin gold frame swept up at the
+// outer corners, a glint across each lens; the arms run back under her hair.
+function glassesPiece() {
+  return piece('fb:glasses', [-24, -6, 24, 16], (P) => {
+    const gold = ['#fff2b8', '#f0c860', '#b8862e'];
+    for (const sd of [-1, 1]) {
+      const cx = sd * 9.6;
+      // (the lens, its outer top corner swept up: the cat-eye)
+      const lens = poly(cr([[cx - sd * 6.4, 2.4], [cx - sd * 1, 0.6], [cx + sd * 5.4, -0.2], [cx + sd * 8.6, -1.8], [cx + sd * 7.8, 3.6], [cx + sd * 5, 9.8], [cx, 11.4], [cx - sd * 4.8, 10.2], [cx - sd * 7, 6]], true, 6));
+      P.add(lens, lin(0, -1, 0, 11.4, [[0, rgba('#1c1a52', 0.94)], [0.5, rgba('#4a2f86', 0.86)], [1, rgba('#d0609e', 0.74)]]), true, { lc: gold[2], lw: 0.7 });
+      // its glint, a soft streak across the upper lens
+      P.band(lens, [[cx - sd * 5, 6], [cx + sd * 3, -0.4]], swell(1.6, 0.2), rgba('#ffffff', 0.45), { clip: lens, blur: 0.4 });
+      P.detail(ell(cx + sd * 4.6, 7.6, 1, 0.6), rgba('#ffffff', 0.5), { clip: lens });
+      // the gold rim along its top, catching the light
+      P.stroke(cr([[cx - sd * 6.2, 2.2], [cx - sd * 1, 0.4], [cx + sd * 5.4, -0.4], [cx + sd * 8.6, -2]], false, 5), gold[1], 0.9);
+      P.stroke(cr([[cx - sd * 3, 1.2], [cx + sd * 4, -0.2]], false, 3), rgba(gold[0], 0.9), 0.4);
+      // the arm, back under her hair
+      P.stroke([[cx + sd * 8.2, 0], [cx + sd * 11.6, -0.6]], gold[1], 0.9);
+    }
+    // the bridge over her nose
+    P.stroke(cr([[-3.4, 2.2], [0, 1.2], [3.4, 2.2]], false, 4), gold[1], 0.9);
+  }, { out: T.out, lw: LWD });
+}
+
 // ---------- Drawing her head (in its own frame, its middle at the origin) ----------
 // q: { face, mouth }
 export function drawHeadBack(ctx, a, mode, q, flash) {
@@ -802,6 +827,7 @@ export function drawHeadFront(ctx, a, mode, q, flash) {
     ctx.restore();
   }
   drawPiece(ctx, frontPiece(), mode, flash);
+  if (q.glasses) drawPiece(ctx, glassesPiece(), mode, flash);
   // (the floating tiara has no thick outer outline: each piece keeps its own fine edge, and at her hair's edge that
   // outline would stick out past her silhouette as a dark bump)
   if (mode !== 'line') drawTiara(ctx, mode, flash, t);

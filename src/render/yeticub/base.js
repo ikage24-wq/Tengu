@@ -167,7 +167,7 @@ function blankRig(kind, paint = null, own = {}) {
   const FIT = fitted(kind);
   if (own.fit) FIT.J = own.fit({ ...FIT.J });
   const { groups, J, f, r: handR, spec } = FIT;
-  const K = kidKit(`blank${kind}`, () => ({ groups }), J, { scale: f, flat: true });
+  const K = kidKit(`blank${kind}`, () => ({ groups }), J, { scale: f * (own.size ?? 1), flat: true });
   const { rel, SC } = K;
   const skin = makeSkin({ J, SC, C: BLANK_COLORS, spec });
   const legs = B.legs !== false;

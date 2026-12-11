@@ -8,11 +8,12 @@
 // player, serpent, winged, centaur, deertaur, and the legless spirit since 2026-12-10). Each one made from now on (not in BEFORE) keeps a head card,
 // HEAD_CARD in its folder's head.js, saying what its head is meant to be (id, face and hair pieces, eye centres,
 // cheeks, eye family, colours; `head` its skin's piece if apart from its features); this test draws it and holds it to:
-//   - its own head shape: not a ball (cheeks, jaw and chin shaped), not a copy of any other painted head, and
-//     fitting what it is: a child's face short, a grown-up's long; its cheeks as full where the card says
+//   - a shaped head: not a ball (cheeks, jaw and chin shaped), fitting what it is: a child's face short, a grown-up's long; its cheeks as full where the card says
 //   - eyes at the bosses' level: the resting face as finely painted as theirs, each eye built of as many
-//     layers (lid wash, crease, lash and wing, lid shadow, white, iris rim and gradient, fibres, lights); and
-//     its own eye family (shape, turn and signature glint), checked against its drawn shape, used by no one else
+//     layers (lid wash, crease, lash and wing, lid shadow, white, iris rim and gradient, fibres, lights); its eye
+//     family (shape, turn, glint) checked against its drawn shape. Sharing a head shape or an eye family with
+//     another character is fine (the player, 2026-12-11: "idc if some share similarities that's beyond
+//     stupid"); the checks that forbade it are retired
 //   - hair at the bosses' level: as many painted marks, real locks, glints and soft shading masses as theirs;
 //     hair clearly apart from the skin; light hair shaded in hue-shifted shadows, never just a darker tint
 // The levels are the lowest of Lady Marigold's, Chanterelle's, Nightquill's and Velvet's (measured 2026-12-09:
@@ -59,25 +60,11 @@ const HUMANOID = ['kid', 'maiden', 'queen', 'grownup', 'player', 'serpent', 'win
 const BEFORE = new Set(['lamiamanager', 'lamiastaff', 'lamiatrainee', 'ophidia', 'saunalamia', 'alder', 'chanterelle', 'diva', 'hostess', 'marionette', 'monday', 'nightquill', 'twins', 'velvet']);
 // The levels: the lowest of the best bosses'.
 const LEVEL = { face: 75, eye: 24, hair: 100, locks: 10, glints: 6, soft: 60 };
-// How different a head's shape must be from every other (its widths down the face against theirs, and its
-// length: Velvet's against the Lamia Trainee's, the closest two meant to differ, is 6.3), and how far from a
-// plain oval (the bosses' are 6.8..9.2 from one, the Snow Girl's first head 3.9).
-const OWN_SHAPE = 6;
+// How far from a plain oval a head must be (the bosses' are 6.8..9.2 from one, the Snow Girl's first head 3.9).
 const NOT_A_BALL = 6;
 // What a face's length (against its width) says about its age, by base.
 const AGE = { kid: [0.9, 1.12], grownup: [1.2, 1.6], queen: [1.2, 1.6] };
 const AGE_ANY = [1.05, 1.5];
-// The eye families taken: the bosses' painted eyes (shape, turn, glint).
-const TAKEN = [
-  ['tall', 'down', 'flower'], // Lady Marigold: tall soft drooping eyes, a five-petal marigold glint
-  ['almond', 'level', 'round'], // Velvet: deep-set almond under a heavy lid
-  ['tall', 'level', 'round'], // Chanterelle
-  ['round', 'level', 'round'], // Nightquill (behind her glasses)
-  ['almond', 'up', 'slit'], // the Lamia: gold slit
-];
-
-// The boss heads the new ones are measured against (the shape only: their pieces vary in kind).
-const BOSSES = { marigold: /^mg:face/, chanterelle: /^ch:faceBase/, nightquill: /^nq:faceBase/, velvet: /^vv:face/, lamiatrainee: /^lamT:face/ };
 
 function drawOnce(id) {
   const def = MOBS[id];
@@ -122,7 +109,6 @@ function profile(pts) {
   }
   return { rows, long: H / W, at };
 }
-const shapeGap = (a, b) => Math.sqrt(a.rows.reduce((s, v, k) => s + (v - b.rows[k]) ** 2, 0) / a.rows.length) * 100 + Math.abs(a.long - b.long) * 50;
 const ballGap = (a) => Math.sqrt(a.rows.reduce((s, v, k) => s + (v - Math.sqrt(Math.max(0, 1 - (2 * ((k + 1) / 40) - 1) ** 2))) ** 2, 0) / a.rows.length) * 100;
 const isWhite = (f) => typeof f === 'string' && /255,\s*255,\s*255|#fff\b|#ffffff/i.test(f);
 const hsl = (hex) => {
@@ -161,11 +147,6 @@ for (const { dir, kind } of NEW) {
   const card = existsSync(file) ? (await import(new URL(`../src/render/${dir}/head.js`, import.meta.url))).HEAD_CARD : null;
   CARDS.push({ dir, kind, card });
 }
-const BOSS_SHAPES = {};
-for (const [id, re] of Object.entries(BOSSES)) {
-  const pcs = drawOnce(id);
-  BOSS_SHAPES[id] = profile(headOutline(pcs.find((p) => re.test(p.key)).P.items));
-}
 const measured = new Map();
 function measure({ card }) {
   if (measured.has(card.id)) return measured.get(card.id);
@@ -203,26 +184,20 @@ test('every humanoid made from now on keeps a head card', () => {
   }
 });
 
-test('its head is its own shape, not a ball, and fits what it is', () => {
-  const seen = [];
+test('its head is shaped, not a ball, and fits what it is', () => {
   for (const c of CARDS.filter((q) => q.card)) {
     const { card, kind } = c;
     const s = measure(c).shape;
     assert.ok(ballGap(s) >= NOT_A_BALL, `${card.id}: its head is a plain oval (${ballGap(s).toFixed(1)} from one, at least ${NOT_A_BALL}): shape its cheeks, jaw and chin`);
-    for (const [id, o] of [...Object.entries(BOSS_SHAPES), ...seen]) {
-      assert.ok(shapeGap(s, o) >= OWN_SHAPE, `${card.id}: its head's shape is ${id}'s (${shapeGap(s, o).toFixed(1)} apart, at least ${OWN_SHAPE})`);
-    }
     const [lo, hi] = AGE[kind] ?? AGE_ANY;
     assert.ok(s.long >= lo && s.long <= hi, `${card.id}: its face is ${s.long.toFixed(2)} long to its width; on a ${kind} base it should be ${lo}..${hi}`);
     const full = { high: [0, 0.42], mid: [0.4, 0.52], low: [0.5, 1] }[card.shape.cheeks];
     assert.ok(full, `${card.id}: its card's shape.cheeks is high, mid or low`);
     assert.ok(s.at >= full[0] && s.at <= full[1], `${card.id}: its card says its cheeks are fullest ${card.shape.cheeks}, but its face is widest at ${(s.at * 100).toFixed(0)}% down`);
-    seen.push([card.id, s]);
   }
 });
 
-test("its eyes are painted at the bosses' level, in a family of its own", () => {
-  const taken = TAKEN.map((f) => f.join(' '));
+test("its eyes are painted at the bosses' level, and are what its card says", () => {
   for (const c of CARDS.filter((q) => q.card)) {
     const { card } = c;
     const r = measure(c);
@@ -235,9 +210,6 @@ test("its eyes are painted at the bosses' level, in a family of its own", () => 
     const ok = { round: [0.85, 1.12], tall: [1.1, 1.6], almond: [0.5, 0.86], wide: [0.5, 0.86] }[family];
     assert.ok(ok, `${card.id}: eye family '${family}' is round, tall, almond or wide`);
     assert.ok(asp >= ok[0] && asp <= ok[1], `${card.id}: its eyes are called ${family} but are ${asp.toFixed(2)} tall to wide`);
-    const key = [family, turn, glint].join(' ');
-    assert.ok(!taken.includes(key), `${card.id}: its eyes (${key}) are another's: change the shape, the turn or the signature glint`);
-    taken.push(key);
   }
 });
 

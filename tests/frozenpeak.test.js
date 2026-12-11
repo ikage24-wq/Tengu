@@ -177,8 +177,11 @@ test('what the game needs here survived the remake', () => {
   for (const q of visits) for (const o of q.objectives) if (o.type === 'visit' && o.map === 'peak') assert.ok(o.above == null || (L.SUMMIT.y < o.above && L.LEDGES.every((f) => f.y >= o.above)), `${q.id} visits above ${o.above}: only the summit should count`);
   for (const n of M.nodes) assert.ok(onFloor(n.x, n.y), `the ${n.kind} spot at ${n.x},${n.y} is on no floor`);
   for (const k of ['ore', 'fruit']) assert.ok(M.nodes.some((n) => n.kind === k), `no ${k} spot`);
+  // (the peach is in recipes: while the summer room is shut, its hardy tree grows out on a door ledge, where you can
+  // pick it; 2026-12-11)
   const peach = M.nodes.find((n) => n.pool?.snow_peach);
-  assert.ok(peach && peach.y === L.FLOOR.y && peach.x > L.FLOOR.x0 && peach.x < L.FLOOR.b0, 'the snow peach grows in the summer room');
+  const shut = (x, y) => (M.shut ?? []).some((r) => r.y === y && x > r.x0 && x < r.x1);
+  assert.ok(peach && peach.y === L.FLOOR.y && (M.shut?.length ? !shut(peach.x, peach.y) : peach.x > L.FLOOR.x0 && peach.x < L.FLOOR.b0), 'the snow peach grows where you can pick it');
   assert.ok(M.nodes.some((n) => n.night), 'a night-only rock');
   assert.ok(M.spirit && M.lamps.length >= 8);
   assert.deepEqual((M.zones ?? []).map((z) => z.name), ['Snowdrift Foot', 'Summer, Kept Inside', 'The Blizzard Faces', 'The Summit']);
@@ -194,7 +197,17 @@ test('the spawn rule puts every monster on a floor, about three to a screen, fro
   for (const s of M.spawns) assert.ok(onFloor(s.x, s.y), `a ${s.mob} spawns in the air or on the ice at ${s.x},${s.y}`);
   for (const k of ['yukionna', 'yeticub']) assert.ok(M.spawns.some((s) => s.mob === k), `no ${k}`);
   assert.ok(M.spawns.some((s) => s.y === L.GY), 'monsters at the foot');
-  assert.ok(M.spawns.some((s) => s.y === L.FLOOR.y && s.x > L.ROOM.x0 && s.x < L.ROOM.x1), 'snow women in their summer room');
+  // (the summer room is shut until its quest, 2026-12-11, the player: "closed for now ... should be few monsters inside
+  // and fubiki laying on a beach chair with tinted glasses on": no monster spawns in it; a few residents live there,
+  // drawn, out of reach, Lady Fubuki lounging; her field spawn waits for the room to open)
+  const shut = (x, y) => (M.shut ?? []).some((r) => r.y === y && x > r.x0 && x < r.x1);
+  if (M.shut?.length) {
+    for (const s of M.spawns) assert.ok(!shut(s.x, s.y), `a ${s.mob} spawns in the shut summer room at ${s.x}`);
+    const res = M.shut.flatMap((r) => r.residents ?? []);
+    assert.ok(res.length >= 2 && res.length <= 5, `${res.length} residents: a few`);
+    assert.ok(res.some((r) => r.mob === 'fubuki' && r.lounge), 'Lady Fubuki lounging in her summer room');
+    assert.ok(!M.spawns.some((s) => s.mob === 'fubuki'), 'her field spawn waits for the room to open');
+  } else assert.ok(M.spawns.some((s) => s.y === L.FLOOR.y && s.x > L.ROOM.x0 && s.x < L.ROOM.x1), 'snow women in their summer room');
   assert.ok(M.spawns.some((s) => s.y === L.SUMMIT.y), 'monsters on the summit');
   for (const y of new Set(L.LEDGES.filter((f) => f.y < L.FLOOR.y).map((f) => f.y))) assert.ok(M.spawns.some((s) => s.y === y), `no monster on the ledges at ${y}`);
   for (const s of M.spawns) {
@@ -269,7 +282,7 @@ test('the street hook hands the painter who is walking, so things stir as you pa
 // through plant(), cut at the floor line. Only what hangs, floats or is a floor itself may be drawn whole.
 test('everything the peak stands on a floor is planted in it, never set down on it', () => {
   const src = fs.readFileSync(new URL('../src/render/frozenpeak/index.js', import.meta.url), 'utf8');
-  const ground = ['stall', 'springsDoor', 'skyDoor', 'roomDoor', 'ladder', 'luggage', 'pine', 'chair', 'parasolPole', 'flowerStems', 'sign', 'iceLantern', 'doorLeaf', 'ring'];
+  const ground = ['stall', 'springsDoor', 'skyDoor', 'roomDoor', 'ladder', 'luggage', 'pine', 'chair', 'lounger', 'parasolPole', 'flowerStems', 'sign', 'iceLantern', 'doorLeaf', 'shutDoor', 'ring'];
   for (const n of ground) {
     assert.ok(src.includes(`plant(ctx, ${n}Piece(`), `${n}Piece is drawn without plant(): its bottom outline would sit on its floor`);
     assert.ok(!src.includes(`at(ctx, ${n}Piece(`) && !src.includes(`both(ctx, ${n}Piece(`), `${n}Piece is drawn whole somewhere (at/both): plant it`);

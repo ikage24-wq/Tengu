@@ -38,7 +38,7 @@ import { guardBlow } from './guard.js';
 import { strikePose } from '../render/hero.js';
 import { wornGear } from '../core/character.js';
 import { launchWisp } from './foxwheel.js';
-import { GRAVITY, groundAt, JUMP_SPEED } from './physics.js';
+import { GRAVITY, groundAt, JUMP_SPEED, keepOut } from './physics.js';
 import { provoke, healMembers } from './dungeon.js';
 
 // Basic attacks in a duel hit this much harder (2026-12-04, the player: "basic attacks should
@@ -1301,7 +1301,7 @@ export function tickMelee(world, dt) {
       // blade. The slide cut is meant to go through.)
       // (Crash Down's forward dive too, so it comes down on them, not past them.)
       if (world.wrStep && (b.onGround || world.dive) && world.stepKey !== 'basicdash' && dx * b.facing > 0) dx = b.facing * Math.min(Math.abs(dx), roomAhead(world, Boolean(world.dive)));
-      b.x = Math.max(b.w / 2, Math.min(world.map.width - b.w / 2, b.x + dx));
+      b.x = keepOut(world.map, b, Math.max(b.w / 2, Math.min(world.map.width - b.w / 2, b.x + dx)));
     }
   }
   // Air cuts hold you up; landing ends the air combo, and a dive lands its blow on touchdown.

@@ -285,9 +285,9 @@ export const MOBS = {
   }),
   yeticub: mob({
     id: 'yeticub', name: 'Yeti Cub', level: 38, hp: 3250, atk: 136, def: 40, acc: 76, eva: 11, exp: 1720, gold: [15, 38],
-    speed: 30, w: 30, h: 38, art: 'yeticub', drops: [{ id: 'wool', chance: 0.5 }, { id: 'cloud_cotton', chance: 0.08 }, { id: 'angel_wings', chance: 0.01 }],
+    speed: 30, w: 66, h: 84, art: 'yeticub', drops: [{ id: 'wool', chance: 0.5 }, { id: 'cloud_cotton', chance: 0.08 }, { id: 'angel_wings', chance: 0.01 }],
     // (the Snowpuff Hare's place on Frozen Peak, 2026-12-09; its own attacks, render/yeticub/moves.js; it stands about
-    // long enough for one of its idle pieces)
+    // long enough for one of its idle pieces; a huge cub since 2026-12-11, render/yeticub/art.js SIZE)
     moves: ['snowballLob', 'bellyFlop', 'floatieBounce'], rest: [6.5, 11],
   }),
   ermine: mob({
@@ -300,9 +300,10 @@ export const MOBS = {
   snowgirl: mob({
     id: 'snowgirl', name: 'Snow Girl', level: 36, hp: 2450, atk: 118, def: 32, acc: 72, eva: 12, exp: 1300, gold: [13, 30],
     speed: 24, w: 26, h: 46, art: 'snowgirl', drops: [{ id: 'snow_gem', chance: 0.4 }, { id: 'sugar_gem', chance: 0.05 }],
-    // (2026-12-09, the summer room's floor on Frozen Peak: the easy snow woman, never without her shaved ice; her own
-    // attacks, render/snowgirl/moves.js; she stands about long enough for one of her idle pieces)
-    moves: ['brainFreeze', 'coneToss'], rest: [6, 10.5],
+    // (2026-12-09, the summer room's floor on Frozen Peak: the easy snow woman, never without her shaved ice; remade
+    // from scratch 2026-12-11; her own attacks, render/snowgirl/moves.js: a brain freeze bursting out of her, a flung
+    // clump of shaved ice, a tantrum stomp; she stands about long enough for one of her idle moments)
+    moves: ['brainFreeze', 'iceFling', 'snowStomp'], rest: [6, 10],
   }),
   lupina: mob({
     id: 'lupina', name: 'Lupina', level: 29, hp: 1500, atk: 96, def: 28, acc: 62, eva: 10, exp: 900, gold: [11, 25],

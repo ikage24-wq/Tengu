@@ -8,7 +8,11 @@
 // the ground at y 0, its middle at x 0, y up negative, facing +x. The painter (index.js) puts each on its bone.
 // Its fur is soft scallops all round (never spikes), shaded lilac-blue; its outline a soft blue-grey ink, outer
 // edge only.
-import { lerp, clamp, cr, poly, smooth, ell, ribbon, swell, rgba, mixHex, lin, rad, piece } from '../bossart/kit.js';
+import { lerp, clamp, cr, poly, smooth, ell, ribbon, swell, rgba, mixHex, lin, rad, piece as kitPiece } from '../bossart/kit.js';
+// (the cub is huge, 2026-12-11, the player: "yeti is a bit small needs to be huge": index.js draws its rig and every
+// piece SIZE times the base's; its outlines kept at everyone's weight)
+export const SIZE = 2.2;
+const piece = (key, box, build, o = {}) => kitPiece(key, box, build, { ...o, line: 1 / SIZE });
 
 export const ARM_SHIFT = { N: [7, 1], F: [-7, 1] };
 // its joints at rest (the creature base's, measured)

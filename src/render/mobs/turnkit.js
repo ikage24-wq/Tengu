@@ -2,7 +2,8 @@
 // it just flips it", then "make strict rules and checks so it never happens again"). The rig turns it
 // (render/mobs/rig.js `turn`: a.turnF 0 seen from the side, 1 facing us, held round the middle; a.turnSx its
 // drawing's side, changing only while it faces us); this kit is the rest, shared mechanics only: every monster's own
-// front pose, own swing and own parts are its own. Made from the Snow Girl's turn (render/snowgirl/), the first.
+// front pose, own swing and own parts are its own. Made from the old Snow Girl's turn, the first
+// (her build is archived in tv-archive/snowgirl-old-2026-12-11).
 //
 // Giving a monster its turn, step by step (tests/turns.test.js and tools/studio/mobcheck.mjs hold it):
 //   1. its base:    `turn: 0.5` in its rig spec (seconds; at least 0.3).

@@ -3624,32 +3624,52 @@ Object.assign(MAPS, {
       { kind: 'pine', x: 2200 },
       { kind: 'chair', x: 1010, y: 1640 },
       { kind: 'parasol', x: 1590, y: 1640 },
-      { kind: 'chair', x: 1690, y: 1640, flip: true },
+      // (Lady Fubuki's own, long enough for her to lie out on: `queen`)
+      { kind: 'chair', x: 1700, y: 1640, flip: true, queen: true },
       { kind: 'flowers', x: 1800, y: 1640 },
       { kind: 'stall', x: 1960, y: 1640 },
       { kind: 'sun', x: 1400 },
       { kind: 'ring', x: 1400 },
     ],
-    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()): Yeti Cubs and snow women at the foot, Blizzard Ermines
-    // and snow women up the blizzard faces, snow women on holiday in the summer room, snow women on the summit.
+    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()): Yeti Cubs and Snow Girls at the foot,
+    // Snow Girls and snow women on the summer room's door ledges, Blizzard Ermines and snow women up the blizzard faces,
+    // snow women on the summit. None in the summer room while it's shut (`shut` below): its few residents are its own.
+    // (2026-12-11, the player: "fix the spawns": 79 monsters stood here, 34 of them shoulder to shoulder in the room)
     spawnRule: {
-      monsters: 31,
-      ground: 7,
-      quiet: [[900, 1640, 70], [2100, 1640, 70], [1400, 1640, 140]],
+      monsters: 26,
+      ground: 10,
+      quiet: [[900, 1640, 70], [2100, 1640, 70], [1500, 1640, 640]],
       zones: [
-        { name: 'Snowdrift Foot', mobs: ['yeticub', 'yukionna'] },
-        { name: 'Summer, Kept Inside', from: 1700, mobs: ['yukionna', 'snowgirl'] },
+        { name: 'Snowdrift Foot', mobs: ['yeticub', 'snowgirl'] },
+        { name: 'Summer, Kept Inside', from: 1700, mobs: ['snowgirl', 'yukionna'] },
         { name: 'The Blizzard Faces', from: 1400, mobs: ['yukionna', 'ermine'] },
         { name: 'The Summit', from: 500, mobs: ['yukionna'] },
       ],
     },
     spawns: [],
     // Its gathering spots (render/frozenpeak/layout.js sourcesOf): mining rocks at the mountain's foot and on the
-    // blizzard ledges (a gem-bearing one out at night), and the snow peach tree in fruit in the summer room.
+    // blizzard ledges (a gem-bearing one out at night), and the hardy snow peach tree in fruit on the east door ledge
+    // (out of the summer room while it's shut: the peach is in recipes).
     nodes: [
       { ...SPOT.ore(4), x: 1500, y: 2000 }, { ...SPOT.ore(4), x: 1060, y: 1080 }, { ...SPOT.ore(4, { gem: 0.2 }), x: 1940, y: 1080 },
-      { ...SPOT.ore(4, { gem: 0.3, night: true }), x: 1110, y: 800 }, { ...SPOT.fruit(4, 'snow_peach'), x: 1150, y: 1640 },
+      { ...SPOT.ore(4, { gem: 0.3, night: true }), x: 1110, y: 800 }, { ...SPOT.fruit(4, 'snow_peach'), x: 2340, y: 1640 },
     ],
+    // The summer room, shut until the quest that lets you in (2026-12-11, the player: "the summer area is an exclusive
+    // its closed for now, until i add a quest to enter it, should be few monsters inside and fubiki laying on a beach
+    // chair with tinted glasses on"): nothing walks, dashes or blinks through its doors and no path goes in
+    // (world/physics.js keepOut, world/nav.js); its doors are drawn shut. Its residents are the room's own life, seen
+    // through its open front and never reached (render/frozenpeak/residents.js): a few snow women strolling between
+    // x1 and x2 or idling, Lady Fubuki out on her lounger in her sunglasses (`lounge`: her hip's height over the floor).
+    // Opening it later: drop this, put her field spawn back (git history) and the peach can go home.
+    shut: [{
+      x0: 900, x1: 2100, y: 1640, h: 240,
+      residents: [
+        { mob: 'snowgirl', x: 1000, x1: 960, x2: 1220 },
+        { mob: 'yukionna', x: 1250 },
+        { mob: 'fubuki', x: 1700, dir: -1, lounge: 22 },
+        { mob: 'snowgirl', x: 1900, x1: 1800, x2: 2040 },
+      ],
+    }],
     portals: [
       { id: 'west', x: 60, y: 2000, to: 'springs', toPortal: 'east', label: 'Serpent Springs', way: true, signed: true, wipe: ['#7cc6d6', '#fff0e2'], art: { kind: 'springs', light: '#fff0e2' } },
       { id: 'east', x: 1800, y: 320, to: 'sky', toPortal: 'peak', label: 'Sky Garden', way: true, signed: true, wipe: ['#bfe6ff', '#ffffff'], art: { kind: 'sky', light: '#f4fbff' } },
@@ -3825,9 +3845,9 @@ MAPS.shrine.spawns.push({ mob: 'tamamo', x: 1500, y: 1160, respawn: 600 });
 MAPS.springs.spawns.push({ mob: 'lilith', x: 2250, y: 1080, respawn: 600 });
 // (Madame Ophidia, the Lamia clan's head, holds the Grand Bath on the roof: her staff's field boss.)
 MAPS.springs.spawns.push({ mob: 'ophidia', x: 950, y: 760, respawn: 600 });
-// (Lady Fubuki owns the summer room on Frozen Peak: she stands by its warm pond in the gem sun's light, the field boss of
-// the Peak; never in the pond itself, 1270..1530: tests/frozenpeak.test.js)
-MAPS.peak.spawns.push({ mob: 'fubuki', x: 1660, y: 1640, respawn: 600, x1: 980, x2: 2020 });
+// (Lady Fubuki owns the summer room on Frozen Peak, the field boss of the Peak: while the room is shut (`peak.shut`) she
+// lounges in it, out of reach, and her field spawn waits for the quest that opens it: { mob: 'fubuki', x: 1660, y: 1640,
+// respawn: 600, x1: 980, x2: 2020 }, never in the warm pond, 1270..1530)
 MAPS.starfall.spawns.push({ mob: 'selene', x: 1200, y: 1040, respawn: 600 });
 
 // (No homestones: the shortcut-home stones at the big hunting maps' far ends were removed 2026-12-02, the player:

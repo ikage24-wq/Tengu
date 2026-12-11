@@ -278,7 +278,30 @@ function swapHandSprings(a) {
   for (const [k, v] of Object.entries(st)) n[k.replace(/^fbH(s?)([FN])/, (_, s2, X) => `fbH${s2}${other(X)}`)] = v;
   a.fbHandSt = n;
 }
-function pose(m, a, out) {
+// Lounging on her sun lounger in the shut summer room (render/frozenpeak/residents.js; 2026-12-11, the player: "fubiki
+// laying on a beach chair with tinted glasses on"): her legs out along it, her near knee up, her near hand resting
+// on her middle, her far hand tucked at her side, her staff and coat put by; rig.draw lays the whole of her back along the
+// lounger's back (LOUNGE_BACK degrees, about her hip). Breathing slowly, now and then her raised foot's toes wiggling.
+const LOUNGE_BACK = 50;
+const LOUNGE = { x: 0, tilt: 0, pelvis: 0, waist: -3, chest: -2, neckR: 12, head: 26, fxN: 0.58, fyN: 0.52, toeN: 6, fxF: 0.76, fyF: 0.34, toeF: 26, shrugN: 0, shrugF: 2, reachN: 0, reachF: 0, drop: 0, turnC: 0, turnP: 0 };
+const LOUNGE_F = { sh: -25, el: -40, hw: -10, shrug: 0 };
+const LOUNGE_N = { sh: 30, el: -70, hw: -10, shrug: 0 };
+function lounge(m, a, out, hands, q, t) {
+  for (const [k, v] of Object.entries(LOUNGE)) out[k] = v;
+  out.chest += 0.8 * Math.sin(t * 1.3);
+  out.head += 0.6 * Math.sin(t * 1.3 - 0.6);
+  const wig = Math.max(0, Math.sin(t * 0.7)) ** 6;
+  out.toeN += 10 * wig * Math.sin(t * 9);
+  mixArm(out, 'F', LOUNGE_F, 1);
+  mixArm(out, 'N', LOUNGE_N, 1);
+  hands.F = 'relaxed';
+  hands.N = 'relaxed';
+  a.fbStaff = { free: 0, carry: 0, gone: 1 };
+  q.face = 'boss';
+  q.glasses = true;
+}
+function pose(m, a, out, info) {
+  if (info?.leg) a.fbLeg = info.leg;
   // (which hand holds her staff: swapped between near and far each time her drawing changes sides)
   if (a.mo) {
     const sx = a.turnSx ?? (a.flip ? -1 : 1);
@@ -292,8 +315,14 @@ function pose(m, a, out) {
   }
   const q = (a.fb ??= {});
   q.face = 'boss';
+  q.glasses = false;
   q.mouth = m.sayMouth ?? null;
   const hands = out ? ownAct(m, a, out, q) : null;
+  if (m.lounge && out && hands) {
+    lounge(m, a, out, hands, q, a.t ?? 0);
+    HANDS.handRig(m, a, Math.max(0, Math.min(0.05, a.dt ?? 0)), hands);
+    return;
+  }
   // (a cast or a close swipe of hers, over her stance (render/fubuki/moves.js); a studio sheet may ask for one by its
   // face, 'cast-<id>-<seconds>' (or '-r<seconds>' into its release, '-m<seconds>' before a swipe's strike): a name a
   // picture's file can carry)
@@ -362,7 +391,8 @@ const DRESS = {
   // her own outlines, so her body's and arms' outlines still show over it)
   // (each piece named for the part check, tools/partcheck.html, 2026-12-11)
   under2: (ctx, m, a, S, matOf, D) => {
-    if (!shown('coat')) return;
+    // (put by while she lounges: lounge())
+    if (!shown('coat') || a.fbStaff?.gone) return;
     W.coat(ctx, a, 'line', D);
     W.coat(ctx, a, 'fill', D);
   },
@@ -401,11 +431,11 @@ const DRESS = {
     head: (ctx, a, mode, S, D) => shown('head') && head(ctx, a, mode, D, 'front'),
     // (her staff in whichever hand holds it, her fingers closed over it)
     handFskin: (ctx, a, mode) => {
-      if (shown('staff')) drawSceptre(ctx, a, mode, { ink: INK, lw: LW }, 'F');
+      if (shown('staff') && !a.fbStaff?.gone) drawSceptre(ctx, a, mode, { ink: INK, lw: LW }, 'F');
       if (shown('handF')) HANDS.hand(ctx, a, mode, 'F');
     },
     handNskin: (ctx, a, mode) => {
-      if (shown('staff')) drawSceptre(ctx, a, mode, { ink: INK, lw: LW }, 'N');
+      if (shown('staff') && !a.fbStaff?.gone) drawSceptre(ctx, a, mode, { ink: INK, lw: LW }, 'N');
       if (shown('handN')) HANDS.hand(ctx, a, mode, 'N');
     },
     // (the fur's near puffs again over her near shoulder, which is drawn after the body)
@@ -429,6 +459,15 @@ rig.draw = (ctx, m, a) => {
   ctx.save();
   ctx.scale(BIGK, BIGK);
   a.gaitScale = BIGK;
+  if (m.lounge) {
+    // (lying back along her lounger, about her hip, which rests on its seat: `m.lounge` the seat's height over the floor)
+    const hip = (a.fbLeg ?? 40) * 1.06;
+    const seat = (typeof m.lounge === 'number' ? m.lounge : 0) / BIGK;
+    const s = m.dir < 0 ? -1 : 1;
+    ctx.translate(0, -seat);
+    ctx.rotate((-s * LOUNGE_BACK * Math.PI) / 180);
+    ctx.translate(0, hip);
+  }
   draw0(ctx, m, a);
   ctx.restore();
 };

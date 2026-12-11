@@ -369,10 +369,12 @@ let canvasOf = (w, h) => {
 // (`fade`: [y0, y1, a], the piece fading out from y0 to y1 by `a`, outline and all: a ghost's see-through tips)
 // (`scale`: the piece drawn that much smaller or bigger than it is built, its outlines kept at their own weight; its
 // box, and everything measured off its art, is in the drawn size)
-export function piece(key, box, build, { out = '#3a2d4f', lw = 2.1, fade = null, scale = 1 } = {}) {
+// (`line`: its outlines this much of their weight, for a piece the drawing scales up, like the huge Yeti Cub's, so they
+// come out at the same weight as everyone else's)
+export function piece(key, box, build, { out = '#3a2d4f', lw = 2.1, fade = null, scale = 1, line = 1 } = {}) {
   let pc = PIECES.get(key);
   if (!pc) {
-    pc = { key, box: scale === 1 ? box : box.map((v) => v * scale), build, out, lw, fade, scale, P: null, lods: new Map() };
+    pc = { key, box: scale === 1 ? box : box.map((v) => v * scale), build, out, lw, fade, scale, line, P: null, lods: new Map() };
     PIECES.set(key, pc);
   }
   return pc;
@@ -402,7 +404,7 @@ export function forgetPieces(prefix) {
 function render(pc, k) {
   if (!pc.P) {
     pc.P = new Painter({ out: pc.out, lw: pc.lw });
-    pc.P.lk = 1 / (pc.scale ?? 1);
+    pc.P.lk = (pc.line ?? 1) / (pc.scale ?? 1);
     pc.build(pc.P);
   }
   const [x0, y0, x1, y1] = pc.box;

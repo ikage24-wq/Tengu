@@ -66,13 +66,43 @@ export function forgetSurfaces(map) {
 export function surfacesOf(map) {
   let list = surfaceCache.get(map);
   if (!list) {
-    list = [...groundPieces(map), ...map.platforms.map((p) => p.drift
+    list = [...groundPieces(map), ...map.platforms.flatMap((p) => p.drift
       // A drifting ledge (a cloud) glides back and forth on the map's clock.
-      ? { get x1() { return p.x + driftOffset(p, map.clock ?? 0); }, get x2() { return p.x + p.w + driftOffset(p, map.clock ?? 0); }, y: p.y, ground: false, drift: p, yAt: () => p.y }
-      : { x1: p.x, x2: p.x + p.w, y: p.y, ground: false, ...(p.walkOn ? { walkOn: true } : {}), yAt: () => p.y })];
+      ? [{ get x1() { return p.x + driftOffset(p, map.clock ?? 0); }, get x2() { return p.x + p.w + driftOffset(p, map.clock ?? 0); }, y: p.y, ground: false, drift: p, yAt: () => p.y }]
+      : shutCuts(map, p).map(([x1, x2]) => ({ x1, x2, y: p.y, ground: false, ...(p.walkOn ? { walkOn: true } : {}), yAt: () => p.y })))];
     surfaceCache.set(map, list);
   }
   return list;
+}
+// A shut room (`map.shut`: [{ x0, x1, y, h }], a stretch of a floor closed for now, like Frozen Peak's summer room
+// until the quest that lets you in): its floor is a surface of its own, so the monsters on either side keep to their
+// side (world/mobs.js) and no path runs through its doors (world/nav.js); nothing walks, dashes or blinks through its
+// doors (keepOut), up to `h` over the floor.
+function shutCuts(map, p) {
+  let cuts = [[p.x, p.x + p.w]];
+  for (const s of map.shut ?? []) {
+    if (s.y !== p.y) continue;
+    cuts = cuts.flatMap(([a, b]) => [[a, Math.min(b, s.x0)], [Math.max(a, s.x0), Math.min(b, s.x1)], [Math.max(a, s.x1), b]].filter(([u, v]) => v - u > 1));
+  }
+  return cuts;
+}
+// Whether a surface is a shut room's floor (or the other side of its doors from `other`).
+export const shutRoomOf = (map, s) => (map.shut ?? []).find((r) => Math.abs(s.y - r.y) < 2 && s.x1 >= r.x0 - 1 && s.x2 <= r.x1 + 1) ?? null;
+// Where a body moving to `nx` stops, at a shut room's door if it would go through it.
+export function keepOut(map, body, nx) {
+  for (const s of map.shut ?? []) {
+    if (body.y > s.y + 2 || body.y < s.y - s.h) continue;
+    for (const d of [s.x0, s.x1]) {
+      if (body.x <= d && nx > d - WALL_PAD) {
+        nx = d - WALL_PAD;
+        body.vx = Math.min(0, body.vx ?? 0);
+      } else if (body.x >= d && nx < d + WALL_PAD) {
+        nx = d + WALL_PAD;
+        body.vx = Math.max(0, body.vx ?? 0);
+      }
+    }
+  }
+  return nx;
 }
 
 // How far a drifting ledge (`drift: { dx, period }`) has glided from its spot at `clock` (the
@@ -233,6 +263,7 @@ export const wading = (map, body) => {
 
 // Stops a body walking (or flying) into a cliff wall that rises above its feet.
 export function blockWalls(map, body, nx) {
+  nx = keepOut(map, body, nx);
   const dir = Math.sign(nx - body.x);
   if (!dir) return nx;
   const piece = groundPieceAt(map, nx + dir * WALL_PAD);

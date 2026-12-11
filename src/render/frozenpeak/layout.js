@@ -47,7 +47,7 @@ export const LEDGE = { tip: 34, grow: 0.22, most: 120 };
 export const ROOM = { rim: 26, turf: 14, arch: 70 };
 export const POND = { back: -18, surf: -8, lip: 3 };
 export const CAP = { deep: 60 };
-export const HALF = { sign: 24, luggage: 40, pine: 34, chair: 34, parasol: 30, flowers: 30, stall: 62, door: 34, lantern: 12 };
+export const HALF = { sign: 24, luggage: 40, pine: 34, chair: 34, lounger: 66, parasol: 30, flowers: 30, stall: 62, door: 34, lantern: 12 };
 const CLIMB_FOOT = 16;
 const SPOT_HALF = 36;
 
@@ -189,7 +189,7 @@ function lock(L, nodes, map) {
   add('flowers', L.FLOWERS, HALF.flowers);
   add('stall', L.STALL, HALF.stall);
   L.PINES.forEach((p, i) => add(`pine${i}`, p, HALF.pine));
-  L.CHAIRS.forEach((c, i) => add(`chair${i}`, c, HALF.chair));
+  L.CHAIRS.forEach((c, i) => add(`chair${i}`, c, c.queen ? HALF.lounger : HALF.chair));
   L.SIGNS.forEach((s, i) => add(`sign${i}`, s, HALF.sign));
   L.LANTERNS.forEach((s, i) => props.push({ id: `lantern${i}`, x: s.x, half: HALF.lantern, y: s.foot, pad: 2 }));
   const got = Object.fromEntries(lockAll(props, floors, blocks).map((o) => [o.id, o]));
@@ -223,10 +223,18 @@ export function thingsOf(map) {
     if (t) out.push({ x: d.x, y: d.y, ...t, foot: [Math.max(t.x0, -d.x), Math.min(t.x1, L.WIDTH - d.x)] });
   }
   const put = (o, half, name, life, extra = {}) => o && out.push({ x: o.x, y: o.y, name, x0: -half, x1: half, life, ...extra });
-  for (const d of L.RDOORS) put(d, HALF.door, d.side < 0 ? 'the summer room\'s west door (SUMMER. KEEP DOOR SHUT.), standing open' : 'the summer room\'s east door, standing open', 'warm light breathes out of it onto the snow; snowflakes blowing past melt to drops in its warm air; its door creaks a little shut and open again as you pass (nobody ever shuts it)');
+  // (shut while the room is, data/maps.js peak `shut`)
+  const shutAt = (d) => (map.shut ?? []).some((r) => Math.abs(r.y - d.y) < 4 && (Math.abs(d.x - r.x0) < 40 || Math.abs(d.x - r.x1) < 40));
+  for (const d of L.RDOORS) {
+    if (shutAt(d)) put(d, HALF.door, d.side < 0 ? 'the summer room\'s west door, shut: MEMBERS ONLY' : 'the summer room\'s east door, shut: MEMBERS ONLY', 'warm light leaks round its edges; its little board says MEMBERS ONLY; nobody gets in until they\'re let in');
+    else put(d, HALF.door, d.side < 0 ? 'the summer room\'s west door (SUMMER. KEEP DOOR SHUT.), standing open' : 'the summer room\'s east door, standing open', 'warm light breathes out of it onto the snow; snowflakes blowing past melt to drops in its warm air; its door creaks a little shut and open again as you pass (nobody ever shuts it)');
+  }
   put(L.LUGGAGE, HALF.luggage, 'the snow women\'s holiday luggage, stickered with SUMMER', 'snow settles on the cases and slides off the top one in a little pat; its tags flutter in the blizzard; the strap buckle glints', { low: true });
   for (const p of L.PINES) put(p, HALF.pine, 'a snowy pine at the mountain\'s foot', 'its boughs sway in the blizzard, each tier on its own beat; snow slides off a bough when you pass and it springs up', { tree: true });
-  for (const c of L.CHAIRS) put(c, HALF.chair, 'a deck chair in the summer room', 'its striped canvas breathes in the warm air; a towel on it flutters; it creaks and settles when you pass', { low: true });
+  for (const c of L.CHAIRS) {
+    if (c.queen) put(c, HALF.lounger, 'Lady Fubuki\'s sun lounger, by the warm pond', 'she lies out on it in her sunglasses, breathing slowly, now and then her raised foot\'s toes wiggling', { low: true });
+    else put(c, HALF.chair, 'a deck chair in the summer room', 'its striped canvas breathes in the warm air; a towel on it flutters; it creaks and settles when you pass', { low: true });
+  }
   put(L.PARASOL, HALF.parasol, 'the beach parasol by the warm pond', 'its scalloped edge ripples in the warm air; its fringe swings when you pass');
   put(L.FLOWERS, HALF.flowers, 'sunflowers turned to the gem sun', 'their heads nod, each on its own beat, always turned up to the gem sun; now and then a petal lets go and rocks down; they part and spring back as you pass');
   put(L.STALL, HALF.stall, 'the snow-cone stall: SNOW CONES (warm)', 'its awning\'s scallops sway; syrup drips off the cones and melts; steam curls off the cones (they are warm)');

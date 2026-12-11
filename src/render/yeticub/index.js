@@ -13,7 +13,7 @@
 import { yetiRig } from './base.js';
 import { clamp, drawPiece } from '../bossart/kit.js';
 import { shown, noLines, PARTVIEW } from '../partview.js';
-import { JD, ARM_SHIFT, HEAD_C, earPiece, EAR_ROOT, headPiece, facePiece, gogglePiece, GOG, chestPiece, hipsPiece, tailPiece, upperArmPiece, forearmPiece, pawPiece, wingPiece, WING_AT, legPiece, shinPiece, footPiece, ringBackPiece, ringFrontPiece, RING, duckPiece, DUCK_ROOT, snowballPiece } from './art.js';
+import { SIZE, JD, ARM_SHIFT, HEAD_C, earPiece, EAR_ROOT, headPiece, facePiece, gogglePiece, GOG, chestPiece, hipsPiece, tailPiece, upperArmPiece, forearmPiece, pawPiece, wingPiece, WING_AT, legPiece, shinPiece, footPiece, ringBackPiece, ringFrontPiece, RING, duckPiece, DUCK_ROOT, snowballPiece } from './art.js';
 import { MOVES, POOL, yetiAct, yetiFx } from './moves.js';
 
 // each bone's joint (design units)
@@ -22,7 +22,8 @@ const PIVOT = {
   armFu: JD.shF, armFf: JD.elF, handF: JD.wrF, armNu: JD.shN, armNf: JD.elN, handN: JD.wrN,
   thighF: JD.hipF, shinF: JD.kneeF, footF: JD.ankF, thighN: JD.hipN, shinN: JD.kneeN, footN: JD.ankN,
 };
-const S3 = 1 / 3;
+// (design units to the rig's: the cub drawn SIZE times the base's, art.js)
+const S3 = SIZE / 3;
 // (a bone's matrix, as design units at rest to the rig's space now)
 const boneM = (a, bone) => {
   const M = a.blMat(bone);
@@ -220,7 +221,7 @@ const fitArms = (J) => {
   }
   return J;
 };
-const R = yetiRig((ctx, a) => paintYeti(ctx, a), { moves: MOVES, act: yetiAct, fit: fitArms, solo: true });
+const R = yetiRig((ctx, a) => paintYeti(ctx, a), { moves: MOVES, act: yetiAct, fit: fitArms, solo: true, size: SIZE });
 // (the rig reads the monster through `a.m`)
 const drawRig = R.rig.draw;
 R.rig.draw = (ctx, m, a) => drawRig(ctx, m, Object.assign(a, { m }));

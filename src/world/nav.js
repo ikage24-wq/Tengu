@@ -4,7 +4,7 @@
 // left/right/up/down/jump intents for physics.js. Party members use it to reach monsters
 // anywhere on a field map.
 
-import { surfacesOf, forgetSurfaces, ropeTop, driftOffset, CLIMB_SPEED, WALK_SPEED, GRAVITY } from './physics.js';
+import { surfacesOf, forgetSurfaces, ropeTop, driftOffset, CLIMB_SPEED, WALK_SPEED, GRAVITY, shutRoomOf } from './physics.js';
 
 const REACH_UP = 86; // how high a jump reliably lands (the full jump is ~100px)
 const JUMP_TOP = 104; // how high a jump goes, at most
@@ -142,7 +142,8 @@ export function navOf(map) {
   };
   // The fixed surfaces, as they stand.
   const fixed = surfaces.map((_, i) => i).filter((i) => !surfaces[i].drift);
-  plan(fixed, (k) => surfaces[k], (i, e) => nav.edges[i].push(e));
+  // (never through a shut room's doors: its floor is cut from the rest, world/physics.js shutRoomOf)
+  plan(fixed, (k) => surfaces[k], (i, e) => shutRoomOf(map, surfaces[i]) === shutRoomOf(map, surfaces[e.to]) && nav.edges[i].push(e));
   // Each drifting cloud at nine points along its glide: the moves onto it and off it from there,
   // each remembering where along the glide it works (`cloudAt`, how far the cloud has glided),
   // the takeoff (off a cloud) or the landing (onto one) kept relative to the cloud, and a wait

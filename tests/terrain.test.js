@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createBody, stepBody, groundAt, surfacesOf } from '../src/world/physics.js';
+import { createBody, stepBody, groundAt, surfacesOf, shutRoomOf } from '../src/world/physics.js';
 import { navOf, findPath, followPath, surfaceOf } from '../src/world/nav.js';
 import { spawnMob, updateMob } from '../src/world/mobs.js';
 import { updateDrops } from '../src/world/drops.js';
@@ -86,7 +86,8 @@ test('loot lands on sloped ground', () => {
   assert.ok(Math.abs(drops[0].y - groundAt(MAP, 400)) < 0.5);
 });
 
-test('on every field map, party members can travel between any two surfaces', async () => {
+// (a shut room, data/maps.js `shut`, is closed to everyone until it opens: the floors inside and out are two worlds)
+test('on every field map, party members can travel between any two surfaces open to each other', async () => {
   const { MAPS } = await import('../src/data/maps.js');
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -99,6 +100,10 @@ test('on every field map, party members can travel between any two surfaces', as
       const b = Math.floor(rnd() * surfaces.length);
       const sa = surfaces[a];
       const sb = surfaces[b];
+      if (shutRoomOf(map, sa) !== shutRoomOf(map, sb)) {
+        assert.equal(findPath(nav, a, sa.x1 + 1, b, sb.x1 + 1), null, `${map.id}: a way into its shut room, from ${a} to ${b}`);
+        continue;
+      }
       const x0 = sa.x1 + 12 + rnd() * (sa.x2 - sa.x1 - 24);
       const tx = sb.x1 + 12 + rnd() * (sb.x2 - sb.x1 - 24);
       const body = createBody(x0, sa.yAt(x0));

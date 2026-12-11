@@ -3,7 +3,7 @@
 //   yeticub  the Yeti Cub, "Let Me In": a fluffy yeti cub in goggles, water wings and a swim ring, locked out of the
 //            summer room (render/yeticub/)
 //   snowgirl the Snow Girl: a little snow woman in a straw kasa and a mint puffer coat, never without her shaved ice
-//            (render/snowgirl/)
+//            (render/snowgirl/; remade from scratch 2026-12-11, swapped in for her old build)
 //   ermine   the Blizzard Ermine: a white stoat in goggles surfing the blizzard on its long knitted scarf
 //            (render/ermine/)
 //   yukionna the Yuki-onna: a sleepy snow woman with white hair, floating on her mist in a pale kimono with a coral summer

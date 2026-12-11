@@ -10,7 +10,7 @@
 // standard: thin soft outlines in each thing's own tone (never near-black), small detail without outlines, every end a
 // blunt round nose. Local y 0 is the floor line; whatever stands on a floor runs on below it so the painter can plant
 // it. The light: cold daylight from the upper west outside, warm rose-gold gem light inside.
-import { TAU, poly, ell, lin, rad, rgba, mixHex, piece } from '../bossart/kit.js';
+import { TAU, poly, ell, lin, rad, rgba, mixHex, piece, cr } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
 import { letterWords, lettersReady } from '../lettering.js';
 import { soft } from '../glade/pieces.js';
@@ -847,6 +847,75 @@ export function chairPiece(flip) {
     const sling = curve([[-15 * s, -46], [-10 * s, -46], [-2 * s, -24], [14 * s, -16], [24 * s, -18], [22 * s, -12], [6 * s, -10], [-10 * s, -26], [-20 * s, -42]]);
     P.add(sling, lin(-20 * s, 0, 24 * s, 0, [[0, STRIPE[0]], [1, STRIPE[1]]]), true, { lw: 1, lc: STRIPE[3] });
     for (const u of [0.25, 0.5, 0.75]) P.band(sling, [[(-20 + 44 * u) * s - 6 * s, -50], [(-20 + 44 * u) * s + 2 * s, -6]], 4, rgba(STRIPE[2], 0.75), { clip: sling });
+  }, { out: WOOD[5], lw: 1 });
+}
+// Lady Fubuki's own sun lounger (scenery chair `queen`; render/frozenpeak/residents.js lays her out on it): long and
+// low, a white frame on four short legs, a long striped cushion with a roll pillow at the head, its back raised at her
+// lounge's angle (render/fubuki/index.js LOUNGE_BACK, 50 degrees from upright) from just behind where her hip rests
+// (x 0, LOUNGER.hip over the floor). `flip`: its back to the east.
+export const LOUNGER = { hip: 22, back: 50 };
+export function loungerPiece(flip) {
+  const s = flip ? -1 : 1;
+  return piece(`fp:lounger:${s}`, [-70, -76, 80, 12], (P) => {
+    const a = (LOUNGER.back * Math.PI) / 180;
+    // (along her back: up and back from her hip; and out from it, under her)
+    const ux = -Math.sin(a) * s;
+    const uy = -Math.cos(a);
+    const px = -Math.cos(a) * s;
+    const py = Math.sin(a);
+    const at = (t, o) => [-6 * s + ux * t + px * o, -20 + uy * t + py * o];
+    const frame = ['#ffffff', '#eef2fa', '#d4dcec', '#a8b4cc', '#7c88a6', '#5a6482'];
+    // its legs, four short white posts to the grass
+    for (const x of [-34, -12, 30, 62]) P.add(soft([[x * s - 2, 4], [x * s - 2, -16], [x * s + 2, -16], [x * s + 2, 4]], 1.2), sideLit(x * s - 2, x * s + 2, frame, 2, 4), true, { lw: 0.8, lc: frame[5] });
+    // the frame: the seat and leg rest in one long rail, the raised back
+    P.add(soft([[-10 * s, -19], [68 * s, -19], [68 * s, -14], [-10 * s, -14]], 2), lin(0, -19, 0, -14, [[0, frame[1]], [1, frame[3]]]), true, { lw: 0.9, lc: frame[5] });
+    const b0 = at(-2, 2);
+    const b1 = at(60, 2);
+    const b2 = at(60, 7);
+    const b3 = at(-2, 7);
+    P.add(soft([b0, b1, b2, b3], 2), lin(b0[0], b0[1], b3[0], b3[1], [[0, frame[1]], [1, frame[3]]]), true, { lw: 0.9, lc: frame[5] });
+    // the back's prop down to the rail
+    P.add(soft([[at(34, 5)[0] - 1.6, at(34, 5)[1]], [at(34, 5)[0] + 1.6, at(34, 5)[1]], [-30 * s + 1.6, -17], [-30 * s - 1.6, -17]], 1), frame[3], true, { lw: 0.7, lc: frame[5] });
+    // the cushion: one long striped pad over seat, leg rest and back, rounded at both ends
+    const c0 = at(58, -1);
+    const c1 = at(58, 4.4);
+    const cush = curve([[66 * s, -19.4], [66 * s, -24.2], [4 * s, -24.2], at(2, -1), c0, at(62, 1.6), c1, at(4, 4.4), [-2 * s, -19.4]]);
+    P.add(cush, lin(0, -25, 0, -19, [[0, STRIPE[0]], [1, mixHex(STRIPE[0], STRIPE[1], 0.4)]]), true, { lw: 1, lc: STRIPE[3] });
+    for (let k = 0; k < 7; k++) P.band(cush, [[(6 + k * 9) * s, -26], [(6 + k * 9) * s, -18]], 3.2, rgba(STRIPE[1], 0.85), { clip: cush });
+    for (let k = 0; k < 5; k++) {
+      const q0 = at(6 + k * 11, -3);
+      const q1 = at(6 + k * 11, 7);
+      P.band(cush, [q0, q1], 3.2, rgba(STRIPE[1], 0.85), { clip: cush });
+    }
+    // the roll pillow at the head
+    const pc = at(56, -2.6);
+    P.add(ell(pc[0], pc[1], 6.4, 4.2, -s * (Math.PI / 2 - a)), lin(0, pc[1] - 4, 0, pc[1] + 4, [[0, '#ffffff'], [1, ICE[1]]]), true, { lw: 0.9, lc: ICE[4] });
+    P.detail(ell(pc[0] - s, pc[1] - 1.2, 2.6, 1.2, -s * (Math.PI / 2 - a)), rgba('#ffffff', 0.9));
+    // its shadow on the grass
+    P.add(ell(14 * s, 3, 52, 3), rgba(GRASS[4], 0.3), false);
+  }, { out: STRIPE[3], lw: 1 });
+}
+// A shut door in the summer room's doorway (while the room is shut, data/maps.js peak `shut`): a round-topped plank door
+// filling it, iron straps and a ring, warm light leaking round its edges, a little board hung on it.
+export function shutDoorPiece(side) {
+  return piece(`fp:shutdoor:${side}`, [-34, -DOOR.h - 4, 34, 6], (P) => {
+    const w = DOOR.w - 2;
+    const h = DOOR.h - 1;
+    const door = soft([[-w / 2, 2], [-w / 2, -h + 22], [-w / 2 + 6, -h + 6], [0, -h], [w / 2 - 6, -h + 6], [w / 2, -h + 22], [w / 2, 2]], 10);
+    P.add(door, lin(-w / 2, 0, w / 2, 0, [[0, WOOD[3]], [0.5, WOOD[2]], [1, WOOD[3]]]), true, { lw: 1, lc: WOOD[5] });
+    for (const x of [-w / 4, 0, w / 4]) P.band(door, [[x, -h], [x, 2]], 1.1, rgba(WOOD[5], 0.4), { clip: door });
+    for (const y of [-h + 24, -18]) P.band(door, [[-w / 2, y], [w / 2, y]], 3.4, rgba('#5a6482', 0.85), { clip: door });
+    for (const y of [-h + 24, -18]) for (const x of [-w / 2 + 5, w / 2 - 5]) P.detail(ell(x, y, 1, 1), rgba('#c8d0e0', 0.9));
+    // warm light round its edges, from the room behind it
+    P.stroke(cr([[-w / 2 + 1, 0], [-w / 2 + 1, -h + 22], [-w / 2 + 7, -h + 6], [0, -h + 1], [w / 2 - 7, -h + 6], [w / 2 - 1, -h + 22], [w / 2 - 1, 0]], false, 8), rgba(WARM[1], 0.6), 1.2);
+    // its ring
+    P.stroke(Array.from({ length: 13 }, (_, k) => [side * -14 + 3.2 * Math.cos((k / 12) * TAU), -38 + 3.2 * Math.sin((k / 12) * TAU)]), '#5a6482', 1.1);
+    // the board hung on it from a nail
+    P.stroke([[-7, -58], [0, -64], [7, -58]], rgba(WOOD[5], 0.9), 0.6);
+    const b = soft([[-15, -58], [15, -58], [15, -48], [-15, -48]], 2.5);
+    P.add(b, lin(0, -58, 0, -48, [[0, STRIPE[0]], [1, mixHex(STRIPE[0], WARM[2], 0.4)]]), true, { lw: 0.8, lc: STRIPE[3] });
+    letterWords(P, 0, -53, 'MEMBERS ONLY', 'fpSmall', 26);
+    P.add(soft([[-w / 2, -2], [w / 2, -2], [w / 2, 3], [-w / 2, 3]], 1.4), rgba(SNOW[1], 0.9), false);
   }, { out: WOOD[5], lw: 1 });
 }
 // The towel over a deck chair's back (its own piece so it can sway: index.js hangs it at TOWEL off the chair, local

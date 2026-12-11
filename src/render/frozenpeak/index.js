@@ -24,8 +24,9 @@ import {
   cloudPiece, ladderPiece, groundPiece, STRIP, springsDoorPiece, skyDoorPiece, signPiece, luggagePiece, LUGGAGE_TAGS,
   pinePiece, chairPiece, towelPiece, TOWEL, parasolPolePiece, parasolCanopyPiece, CANOPY, flowerStemsPiece, sunflowerHeadPiece, SUNFLOWERS,
   stallPiece, CONES, sunPiece, SUN_GLOW, gemLampPiece, ringPiece, iceLanternPiece, FLAME, WATER, GEM, WARM,
-  ICE, STRIPE,
+  ICE, STRIPE, loungerPiece, shutDoorPiece,
 } from './pieces.js';
+import { drawResidents } from './residents.js';
 import { drawPeakFar, glow, twinkle, puff, flake, mote } from './back.js';
 
 let L = null;
@@ -190,6 +191,11 @@ export function drawPeakGround(ctx, map, cam, width, time) {
     });
   }
   for (const [i, c] of L.CHAIRS.entries()) {
+    // (Lady Fubuki's long lounger: she lies out on it, residents.js)
+    if (c.queen) {
+      put(c, 80, 80, (o) => plant(ctx, loungerPiece(Boolean(o.flip)), o.x, o.y));
+      continue;
+    }
     put(c, 44, 60, (o) => {
       const e = stir(`chair${i}`, o.x, o.y, 40);
       const r = 0.03 * e * Math.sin(time * 10);
@@ -306,6 +312,8 @@ export function drawPeakLife(ctx, map, cam, width, height, time) {
       plant(ctx, ringPiece(), x, F.y + POND.surf + 1 + Math.sin(time * 1.6) * 1.2, Math.sin(time * 1.1) * 0.05, 5);
     }
   }
+  // the shut room's residents (residents.js): under the parasol's canopy
+  if (map.shut?.length && F && visY(cam, F.y - 160, F.y + 10)) drawResidents(ctx, map, time, (x0, x1) => vis(cam, width, x0, x1));
   // the parasol's canopy, rippling in the warm air (a jiggle when someone passes)
   if (L.PARASOL && vis(cam, width, L.PARASOL.x - 60, L.PARASOL.x + 60) && visY(cam, L.PARASOL.y - 140, L.PARASOL.y)) {
     const o = L.PARASOL;
@@ -346,6 +354,12 @@ export function drawPeakLife(ctx, map, cam, width, height, time) {
   // doorway onto the snow
   for (const [i, d] of L.RDOORS.entries()) {
     if (!vis(cam, width, d.x - 80, d.x + 80) || !visY(cam, d.y - 120, d.y + 10)) continue;
+    // (shut, while the room is: data/maps.js peak `shut`; a thin warm glow round it)
+    if ((map.shut ?? []).some((s) => Math.abs(s.y - d.y) < 4 && Math.abs(d.x - s.x0) < 40 || Math.abs(s.y - d.y) < 4 && Math.abs(d.x - s.x1) < 40)) {
+      plant(ctx, shutDoorPiece(d.side), d.x, d.y);
+      glow(ctx, d.x, d.y - 40, 46, WARM[2], 0.12 + night * 0.1);
+      continue;
+    }
     const e = stir(`door${i}`, d.x, d.y, 70);
     // (Lady Fubuki's snap, world/fubuki.js: the door the blizzard blows in at banged wide and flapping in the gust,
     // easing back as it dies)

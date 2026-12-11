@@ -84,8 +84,8 @@ export function blankGait(K, { stride = 15, kick = 3, key = 'bg', walkSpeed = 20
   const goalOf = (S, a, k) => {
     const [dx, lift] = footAt(a[U] ?? 0, k === 'F' ? 0.5 : 0, a[R] ?? 0, a[SK] ?? 1);
     const [x, y] = rel(`ank${k}`);
-    // (`a.strideW`, if a rig sets it: how much of the stride its feet take, apart from its walk (the Snow Girl plants
-    // her feet for a moment turning round mid-walk, render/snowgirl/moves.js))
+    // (`a.strideW`, if a rig sets it: how much of the stride its feet take, apart from its walk (the turn kit's
+    // frontPose plants the feet for a moment turning round mid-walk; 0 for a rig walking on feet of its own))
     const w = a.strideW ?? a.walkW ?? 0;
     // (A planted foot never follows the body's sway; `fx`/`fy` move one foot of its own.)
     return [x + dx * w + (S.x ?? 0) * 0.4 * (1 - w) + (S[`fx${k}`] ?? 0), y - lift * w - (S.hop ?? 0) - (S[`fy${k}`] ?? 0)];
