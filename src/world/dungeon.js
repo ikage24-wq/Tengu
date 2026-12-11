@@ -19,9 +19,9 @@ import { gainExp } from '../core/character.js';
 import { addItem } from '../core/inventory.js';
 import { makeEquip, itemName, makeCash } from '../core/items.js';
 import { damageTaken } from '../core/formulas.js';
-import { knockBack } from './physics.js';
+import { knockBack, WALK_SPEED, CLIMB_SPEED } from './physics.js';
 import { spawnMob, yank, tickYank, tickAir, speedOf } from './mobs.js';
-import { navOf, surfaceBelow } from './nav.js';
+import { navOf, surfaceBelow, findPath } from './nav.js';
 import { partyMembers, joinParty, dismiss, makeAI } from './party.js';
 import { giveMount } from './mount.js';
 import { recruitBot } from './bots.js';
@@ -1671,18 +1671,22 @@ export function roleThink(bot, world, rng) {
   const role = world.dungeon.roles[bot.id] ?? 'dps';
   // Where they stand in the fight, as a group: world/botfight.js.
   if (!dangerFor(world, bot.body, bot)) placeInGroup(bot, world, role, navOf(world.map));
-  if (floodComing(world)) br.goal = ledgeGoal(world, br.goal.x, 'fight');
+  // (a spot to be ON, `coop`, like her note stones below: as a plain fight spot they stayed on the floor to hit
+  // Mother Alder while she was in reach, and her brambles caught them: 2026-12-11, a live run of the Hollow)
+  if (floodComing(world)) br.goal = { ...ledgeGoal(world, bot.body, br.goal.x, 'fight'), coop: true };
   // (Mother Alder's Stay With Me: the one she reaches for goes into her arms; everyone else out of her reach)
   const stay = stayWith(world);
   if (stay) {
     const side = bot.body.x < stay.x ? -1 : 1;
     const mine = (world.dungeon.roles && groupOf(world).find((g) => g.bot === bot)?.id) === stay.id;
-    if (mine) br.goal = goalAt(world, stay.x + side * 34, world.map.groundY, 'fight');
+    if (mine) br.goal = { ...goalAt(world, stay.x + side * 34, world.map.groundY, 'fight'), coop: true };
     else if (Math.abs(bot.body.x - stay.x) < stay.r + 24) br.goal = goalAt(world, stay.x + side * (stay.r + 60), world.map.groundY, 'fight');
   }
   // (and her note stones: the one picked for a lit stone goes and stands on it till it chimes)
+  // (a spot to be ON, `coop`: she walks right onto it before swinging again; as a plain fight spot she stopped to hit
+  // Mother Alder once in reach, short of the stone, and it went unsung: 2026-12-11, a live run of the Hollow)
   const stone = alderStoneFor(world, groupOf(world).find((g) => g.bot === bot)?.id);
-  if (stone) br.goal = goalAt(world, stone.x, stone.y, 'fight');
+  if (stone) br.goal = { ...goalAt(world, stone.x, stone.y, 'fight'), coop: true };
   // (the shared mechanics library's: a tower, a bomb to carry off, a tether to stretch, their sun or moon half...)
   const me = groupOf(world).find((g) => g.bot === bot);
   const mg = me && mechGoal(world, me);
@@ -1691,7 +1695,7 @@ export function roleThink(bot, world, rng) {
   // (and, nothing of the library's to do, never from a safe spot to one about to go off or still lying there: a
   // pool, a hedge, the open room under a cover's blast; they stay put till it's gone, or they'd step out of it
   // and straight back in, over and over)
-  else if (br.goal && !dangerFor(world, bot.body, bot) && dangerFor(world, { x: br.goal.x, y: br.goal.y, onGround: true }, bot)) {
+  else if (br.goal && !br.goal.coop && !dangerFor(world, bot.body, bot) && dangerFor(world, { x: br.goal.x, y: br.goal.y, onGround: true }, bot)) {
     br.goal = goalAt(world, bot.body.x, bot.body.y, br.goal.mode);
   }
 }
@@ -1706,13 +1710,25 @@ function goalOn(world, m, x, mode) {
 }
 
 // The nearest ledge (not the floor) to x, as a goal.
-function ledgeGoal(world, x, mode) {
+// (The ledge soonest reached from where they stand, by the nav's own paths: by the nearest straight across, one
+// in the middle of Mother Alder's room took the top shelf, out of a jump's reach from the floor, and stood under
+// it through all her Undergrowth: 2026-12-11, a live run of the Hollow.)
+function ledgeGoal(world, body, x, mode) {
   const nav = navOf(world.map);
+  const from = surfaceBelow(nav, body.x, body.y);
   let best = null;
   nav.surfaces.forEach((s, i) => {
     if (s.ground) return;
     const cx = Math.max(s.x1 + 8, Math.min(s.x2 - 8, x));
-    const d = Math.abs(cx - x) + (world.map.groundY - s.y) * 0.2;
+    const path = findPath(nav, from, body.x, i, cx);
+    if (!path) return;
+    let at = body.x;
+    let d = 0;
+    for (const st of path) {
+      d += Math.abs(st.x - at) / WALK_SPEED + (st.rope ? (st.rope.bottom - st.rope.top) / CLIMB_SPEED : 0.5);
+      at = st.land ?? st.x;
+    }
+    d += Math.abs(cx - at) / WALK_SPEED;
     if (!best || d < best.d) best = { d, goal: { x: cx, y: s.y, mode, surface: i } };
   });
   return best?.goal ?? goalAt(world, x, world.map.groundY, mode);
