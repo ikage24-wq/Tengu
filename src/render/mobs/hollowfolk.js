@@ -14,15 +14,11 @@
 //                 an acorn, a ring of keys on his belt; Acorn Bonk and Tail Swat (render/cobnut/, 2026-12-01)
 //   lucette       Lullaby Firefly: Lucette, Mother Alder's sleepy night-light, a pink firefly humming with a
 //                 glowing lantern; Glow Seed from afar, Bump up close (render/lucette/, 2026-12-01)
-//   gnarlroot     Gnarlroot: Old Mossbeard, a huge gentle treeherd on the brute base: a canopy of leaves
-//                 for hair, knothole eyes glowing amber, a long moss beard; Elder Yomogi in his roots
-//                 (render/gnarlroot/, 2026-11-25)
 //   sapling       Root Tendril: the Rootling Dryad, a dreamy dryad on the serpent base whose lower body
 //                 is a living root along the floor (render/dryad/, 2026-11-24); she's also the
 //   leafling      field monster Rootling Dryad: the same rig, with her vine lash, petal gust and root snare
 
 import { DRYAD_ART, DRYAD_SIZE } from '../dryad/index.js';
-import { GNARL_ART } from '../gnarlroot/index.js';
 // (the Hollow's new bosses, 2026-11-29: their art first, their fights to follow)
 import { CHANTERELLE_ART, CHANTERELLE_SIZE } from '../chanterelle/index.js';
 import { NIGHTQUILL_ART, NIGHTQUILL_SIZE } from '../nightquill/index.js';
@@ -44,7 +40,6 @@ export const ART = {
   lucette: LUCETTE.art,
   sapling: DRYAD_ART,
   leafling: DRYAD_ART,
-  gnarlroot: GNARL_ART,
   chanterelle: CHANTERELLE_ART,
   nightquill: NIGHTQUILL_ART,
   alder: ALDER_ART,
@@ -59,7 +54,6 @@ export const INFO = {
   lucette: { name: 'Lullaby Firefly', w: LUCETTE.w, h: LUCETTE.h },
   sapling: { name: 'Root Tendril', w: DRYAD_SIZE.w, h: DRYAD_SIZE.h },
   leafling: { name: 'Rootling Dryad', w: DRYAD_SIZE.w, h: DRYAD_SIZE.h },
-  gnarlroot: { name: 'Gnarlroot, the Oldest Tree', w: 120, h: 150 },
   chanterelle: { name: 'Lady Chanterelle', w: CHANTERELLE_SIZE.w, h: CHANTERELLE_SIZE.h },
   nightquill: { name: 'Warden Nightquill', w: NIGHTQUILL_SIZE.w, h: NIGHTQUILL_SIZE.h },
   alder: { name: 'Mother Alder', w: ALDER_SIZE.w, h: ALDER_SIZE.h },

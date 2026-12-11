@@ -436,14 +436,6 @@ export const MOBS = {
     drops: [{ id: 'hollow_acorn', chance: 1, qty: 5 }],
     fight: { every: 2.2, reach: 70, windup: 0.6 }, mech: 'alder',
   }),
-  gnarlroot: mob({
-    // (Health sized from a live run, 2026-11-19: 16k took a level-14 group about 55 s, ten of them
-    // cutting Yomogi free; 32k is a fight of about a minute and three quarters, the Hollow's last.)
-    id: 'gnarlroot', name: 'Gnarlroot, the Oldest Tree', level: 14, hp: 32000, atk: 98, def: 20, acc: 44, eva: 2, exp: 9000, gold: [240, 360],
-    speed: 16, w: 100, h: 150, art: 'gnarlroot', boss: true, moves: ['rootSlam', 'branchSweep'],
-    drops: [{ id: 'hollow_acorn', chance: 1, qty: 5 }],
-    fight: { every: 2, reach: 74, windup: 0.55 }, mech: 'gnarl',
-  }),
 
 
   // ---------- Moonlit Manor (levels 15-20, docs/design/moonlit-manor.md) ----------

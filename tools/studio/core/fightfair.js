@@ -69,7 +69,8 @@ export function recordFight(d, room, seed, { secs = 150, setup = null } = {}) {
 }
 
 // The stretches a human can't get through: [`cast: from where`].
-export function dodgeProblems(map, zones) {
+// (`bounds` { x0, x1 }: where the fight is, for a boss on one stretch of a big field map: core/fieldfair.js)
+export function dodgeProblems(map, zones, bounds = { x0: 0, x1: map.width }) {
   const groups = new Map();
   for (const r of zones) {
     const key = Math.round(r.seen * 20);
@@ -89,7 +90,7 @@ export function dodgeProblems(map, zones) {
     const all = chain.flat();
     if (!all.some(dodgeable)) continue;
     const first = chain[0][0];
-    const spots = [-260, -140, -50, 50, 140, 260].map((dx) => ({ x: Math.max(30, Math.min(map.width - 30, first.bx + dx)), y: G }));
+    const spots = [-260, -140, -50, 50, 140, 260].map((dx) => ({ x: Math.max(bounds.x0 + 30, Math.min(bounds.x1 - 30, first.bx + dx)), y: G }));
     for (const x of failures(map, all, [...spots, ...first.group], HUMAN, first.seen)) out.push(`${x.zone.cast}: from ${Math.round(x.start.x - first.bx)} px of the boss${Math.abs(x.start.y - G) > 2 ? ' (up on a ledge)' : ''}`);
   }
   return [...new Set(out)];

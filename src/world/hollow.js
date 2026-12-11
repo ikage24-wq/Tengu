@@ -8,10 +8,8 @@
 //                     the group on (more damage) for the rest of the run.
 //   Watch Loft        Warden Nightquill's room: her fight is her own (world/nightquill.js).
 //   The Root Gate     sap surges over the floor now and then: get up on a ledge.
-//   Heart of the Hollow  Gnarlroot, the oldest tree, who says one word a day: each move comes with
-//                     the next word of his sentence crawling out over his head (slam, thorns, and
-//                     from 60% the big hug with one gap); at a third he holds on to Elder Yomogi
-//                     and won't go lower until the Root Tendrils holding it are cut.
+//   Heart of the Hollow  Mother Alder (world/alder.js), in place of Gnarlroot (his files removed
+//                     2026-12-11, like Tuskar's before him).
 
 import { addZone, adds, callout, hurtMember, isUp } from './dungeon.js';
 import { navOf, surfaceBelow } from './nav.js';
@@ -156,31 +154,7 @@ export const floodComing = (world) => ['rising', 'flooded'].includes(world.dunge
 
 // ---------- The bosses' phases ----------
 
-// Gnarlroot's sentence, one word per move, through the whole fight (he finishes it at the end:
-// data/scenes.js hollow_sleep).
-export const GNARL_WORDS = ['long', 'ago', 'the', 'little', 'ones', 'sang', 'to', 'me', 'and', 'I', 'slept', 'and', 'then', 'a', 'star', 'went', 'ding', 'and', 'they', 'all', 'ran', 'away', 'all', 'but', 'one', 'little', 'one', 'who', 'waited', 'for', 'me', 'to', 'finish', 'so', 'I', 'held', 'on', 'and', 'now', 'you', 'came', 'too', 'and'];
-
-// Gnarlroot: from 60% his hug joins his moves; at a third he holds on to Elder Yomogi, swaying, and
-// the Root Tendrils holding it come up out of the floor round him.
-export function gnarlPhases(world, m) {
-  const s = m.mech;
-  const frac = m.hp / m.def.hp;
-  if (!s.hugs && frac <= 0.6) {
-    s.hugs = true;
-    radio(world, 'hug');
-  }
-  if (!s.untangle && frac <= 0.3 + 1e-6) {
-    s.untangle = true;
-    m.swaying = true;
-    const w = world.map.width;
-    adds(world, m, 'sapling', [-170, -90, 90, 170].map((d) => Math.max(40, Math.min(w - 40, m.x + d))), null);
-    s.tendrils = true;
-    callout(world, "He's holding on to Elder Yomogi!", 'Cut the Root Tendrils to free it');
-    radio(world, 'yomogi');
-  }
-}
-
-// The Hollow calmed: Gnarlroot falls asleep at last.
+// The Hollow calmed: Mother Alder falls asleep at last.
 export function hollowCalmed(world) {
   // (Elder Yomogi goes home to the Queen's bedchamber, and stays: render/prologue.js.)
   world.char.elders = { ...(world.char.elders ?? {}), yomogi: true };

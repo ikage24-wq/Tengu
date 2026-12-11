@@ -297,10 +297,13 @@ function hollowAt(room, { hard = false } = {}) {
 }
 
 // (2026-11-30: the Heart of the Hollow is Mother Alder's now; her co-op and Hard extras wait for every dungeon's
-// remake, and data/coop.js keeps Gnarlroot's: his Root Seal is kept tested on a stand-in Gnarlroot in her room)
+// remake, and data/coop.js keeps Gnarlroot's: his Root Seal is kept tested on a stand-in Gnarlroot in her room;
+// since 2026-12-11 he's gone from the game's monsters, so the stand-in is made here, from her)
+const standIn = () => (MOBS.gnarlroot ??= { ...MOBS.alder, id: 'gnarlroot', name: 'Gnarlroot (stand-in)', mech: undefined });
 test("Gnarlroot's armour is down only while someone holds the Root Seal, and a bot takes it", () => {
   const world = hollowAt('hollow6');
   world.mobs = world.mobs.filter((m) => m.def.id !== 'alder');
+  standIn();
   const boss = bossOn(world, 'gnarlroot', 860);
   noteHit(world, boss, { damage: 1 });
   armBoss(world, boss);

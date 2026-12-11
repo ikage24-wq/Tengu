@@ -11,8 +11,9 @@ import assert from 'node:assert/strict';
 import { MAPS } from '../src/data/maps.js';
 import { MOBS } from '../src/data/mobs.js';
 import { DUNGEONS } from '../src/data/dungeons.js';
-import { dodgeable, survive, HUMAN } from '../tools/studio/core/dodgecheck.js';
+import { dodgeable, survive, baitFair, HUMAN } from '../tools/studio/core/dodgecheck.js';
 import { recordFight, dodgeProblems } from '../tools/studio/core/fightfair.js';
+import { recordFieldFight, fieldProblems, inCheckerWords } from '../tools/studio/core/fieldfair.js';
 import { navOf } from '../src/world/nav.js';
 
 
@@ -88,6 +89,34 @@ const LONGER = { observatory6: 200 };
 
 // (Only the dungeons up to date are held to it: the rest are outdated and get remade, the player 2026-12-06.)
 const CURRENT = new Set(['hollow', 'manor']);
+
+// The field bosses' fights (2026-12-11, core/fieldfair.js), each on its own map and floor, its room opened for it. (Held
+// to it as each is remade; Madame Ophidia's Hot Towel is 0.02 s short of fair, put to the player.)
+const FIELD = [{ map: 'peak', mob: 'fubuki', at: { x: 1660, y: 1640, x1: 980, x2: 2020 } }];
+test('a field boss\'s telegraphs in the checker\'s words: a marker fixing too late is caught, a low lane is jumped', () => {
+  const rec = { seen: 0, lands: 2, cast: 'c', bx: 1500, group: [], damage: 100, kind: 'mark', follow: true, w: 70, x: 1500 };
+  const late = inCheckerWords([{ ...rec, lock: 0.45 }], 1640).zones[0];
+  assert.equal(baitFair(late), false, 'too late to step out');
+  assert.ok(baitFair(inCheckerWords([{ ...rec, lock: 0.65 }], 1640).zones[0]), 'time to step out');
+  const sun = [0, 1, 2].map((i) => ({ ...rec, kind: 'lane', low: true, flow: 1, x: 1000 + i * 100, w: 100, lands: 2 + i * 0.2 }));
+  const [sweep] = inCheckerWords(sun, 1640).zones;
+  assert.equal(sweep.kind, 'sweep');
+  assert.equal(Math.round(sweep.speed), 500);
+  const { odd } = inCheckerWords([{ ...rec, kind: 'raid' }, { ...rec, kind: 'beam' }], 1640);
+  assert.deepEqual(odd, ['beam'], 'a kind it does not know is told, never skipped quietly');
+});
+for (const { map, mob, at } of FIELD) {
+  test(`a human can dodge every one of ${MOBS[mob].name}'s mechanics (${map}, a field boss)`, () => {
+    const found = [];
+    for (const seed of [1, 2]) {
+      const rec = recordFieldFight(map, mob, at, seed);
+      assert.deepEqual(rec.odd, [], 'every telegraph put in the checker\'s words');
+      assert.ok(rec.zones.some(dodgeable), 'the fight laid down something to dodge');
+      found.push(...fieldProblems(rec));
+    }
+    assert.deepEqual([...new Set(found)], [], `a human can't get out of these in time:\n  ${[...new Set(found)].join('\n  ')}`);
+  });
+}
 
 for (const { d, room } of ROOMS) {
   const names = [...new Set((MAPS[room].spawns ?? []).filter((s) => MOBS[s.mob]?.boss).map((s) => MOBS[s.mob].name))].join(' and ');

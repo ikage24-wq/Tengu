@@ -78,7 +78,7 @@ function sunbeam(q, p, dur) {
   return out;
 }
 // Snow Cone Service: three cones, each following you until a beat before it drops.
-const cones = (q, p, dur) => [0, 0.75, 1.5].map((d, i) => z('fbCone', { kind: 'mark', follow: true, lock: 0.45, x: p.x, w: 70, k: 0.7, warn: dur + d, i }));
+const cones = (q, p, dur) => [0, 0.75, 1.5].map((d, i) => z('fbCone', { kind: 'mark', follow: true, lock: 0.65, x: p.x, w: 70, k: 0.7, warn: dur + d, i }));
 // Last Warm Spot: everywhere in the room cold but a ring round her planted staff.
 function warmSpot(q, p) {
   const sx = q.x + facing(q, p) * 34;
@@ -94,7 +94,7 @@ const STEPS = {
   door: { id: 'door', name: "Door's Open, Darling", sub: 'Walk into the wind!', dur: 1.4, after: 2.6, make: doorsOpen },
   sunbeam: { id: 'sunbeam', name: 'Sunbeam', sub: 'Jump it, or get in the shade!', dur: 2.2, after: 2.6, make: (q, p) => sunbeam(q, p, 2.2) },
   tap: { id: 'tap', name: 'Sceptre Tap', sub: 'Step back!', dur: 1.8, after: 1.4, make: (q, p) => [z('fbTap', { ...lane(q, p, 130), k: 1.3 })] },
-  guest: { id: 'guest', name: 'Guest List', sub: "You're not on it. Step out late!", dur: 2.6, after: 1.6, make: (q, p) => [z('fbGuest', { kind: 'mark', follow: true, lock: 0.55, x: p.x, w: 84, k: 1 })] },
+  guest: { id: 'guest', name: 'Guest List', sub: "You're not on it. Step out late!", dur: 2.6, after: 1.6, make: (q, p) => [z('fbGuest', { kind: 'mark', follow: true, lock: 0.7, x: p.x, w: 84, k: 1 })] },
   shoulder: { id: 'shoulder', name: 'Cold Shoulder', sub: 'Out of her reach!', dur: 2.2, after: 1.6, make: (q) => [z('fbShoulder', { kind: 'circle', x: q.x, w: 260, high: true, k: 1 })] },
   cones: { id: 'cones', name: 'Snow Cone Service', sub: 'Keep moving!', dur: 1.6, after: 2.4, make: (q, p) => cones(q, p, 1.6) },
   season: { id: 'season', name: "Season's Over", sub: 'Brace yourself! Heal up!', dur: 3, after: 2, make: (q) => [z('fbSeason', { kind: 'raid', x: q.x, k: 0.55 })] },

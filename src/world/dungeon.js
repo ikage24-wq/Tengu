@@ -28,7 +28,7 @@ import { recruitBot } from './bots.js';
 import { botChat, sayOneOf } from './chatlog.js';
 import { placeInGroup, focusOf, behindSide, shared } from './botfight.js';
 import { loadMap, killMob } from './world.js';
-import { radio, roomSetup, tickRoom, cheerOf, gnarlPhases, GNARL_WORDS, hollowCalmed, floodComing, onFloor } from './hollow.js';
+import { radio, roomSetup, tickRoom, cheerOf, hollowCalmed, floodComing, onFloor } from './hollow.js';
 import { CHANTERELLE_MECHS, chanterelleBoss } from './chanterelle.js';
 import { NIGHTQUILL_MECHS, nightquillBoss } from './nightquill.js';
 import { ALDER_MECHS, alderBoss, alderDamage, stayWith, alderStoneFor } from './alder.js';
@@ -704,7 +704,6 @@ const BOSS_LINES = {
   chanterelle: '"Boots OFF my mushroom beds! Honestly, the manners these days."',
   nightquill: '"Hoo-- WHO goes there?! ...Oh. Visitors. At this hour."',
   boar: '"HALT! Who goes there?! ...You smell like acorns."',
-  gnarl: '"Hrrmm... too noisy... far too noisy..."',
   alder: '"...mmm... hush now... the little ones are sleeping..."',
   twins: '"Guests, Minuet." "Ooh, LOVELY! One, two... BOO!"',
   moray: '"Sister, guests! Shall we share them?"',
@@ -741,9 +740,6 @@ export function noteHit(world, m, h) {
   // The Sprouts' cheering.
   const body = groupOf(world).find((g) => g.id === who)?.body;
   damage = Math.round(damage * cheerOf(run) * manorHitMul(world, m) * aquaHitMul(world, m) * carnivalHitMul(world, m) * obsHitMul(world, m) * volcanoHitMul(world, m, body) * theatreHitMul(world, m) * whaleHitMul(world, m));
-  // (Gnarlroot can't be beaten, only calmed: blows bring him down to a third, no further, until the
-  // tendrils holding Yomogi are cut.)
-  if (m.def.mech === 'gnarl' && !m.mech?.freed) damage = Math.max(0, Math.min(damage, Math.ceil(m.hp - m.def.hp * 0.3)));
   // (Mother Alder: never past a third till Elder Yomogi is free, world/alder.js)
   damage = alderDamage(m, damage);
   // (a shield to break, a break bar filling, dazed after one broke: world/mechanics.js)
@@ -1298,68 +1294,6 @@ function bossMove(world, m, up, dt) {
   if (VOLCANO_MECHS.has(m.def.mech)) return volcanoBoss(world, m, up, dt);
   if (THEATRE_MECHS.has(m.def.mech)) return theatreBoss(world, m, up, dt);
   if (WHALE_MECHS.has(m.def.mech)) return whaleBoss(world, m, up, dt);
-  if (m.def.mech === 'gnarl') {
-    // Gnarlroot says one word a day. Each of his moves comes with the next word of his sentence,
-    // crawling out over his head (render/hollow.js); when the word is done, the move lands.
-    const s = (m.mech ??= { next: 5, word: 0, turn: 0, said: [], taught: {} });
-    gnarlPhases(world, m);
-    // (Calmed, not beaten: no blow, poison or burn takes him below a third until Yomogi is free.)
-    m.minHp = s.freed ? 0 : Math.ceil(m.def.hp * 0.3);
-    const now = world.now;
-    const say = m.saying;
-    const busy = say && now < say.at + say.dur;
-    if (!busy && !s.freed) {
-      s.next -= dt;
-      const pending = run.zones.some((z) => !z.hit);
-      if (s.next <= 0 && !pending && up.length) {
-        const kinds = s.hugs ? ['slam', 'thorns', 'hug'] : ['slam', 'thorns'];
-        const kind = kinds[s.turn++ % kinds.length];
-        const word = GNARL_WORDS[s.word++ % GNARL_WORDS.length];
-        const dur = { slam: 2.6, thorns: 2.2, hug: 3 }[kind];
-        m.saying = { kind, word, at: now, dur, prev: s.said.slice(-2) };
-        s.said.push(word);
-        s.next = s.untangle ? 7 : 5;
-        if (kind === 'slam') {
-          addZone(world, { kind: 'floor', x: 0, w: map.width, warn: dur, damage: 240, from: m });
-          m.slamming = now + dur;
-        } else if (kind === 'thorns') {
-          const n = 8;
-          const w = map.width / n;
-          for (let k = s.turn % 2; k < n; k += 2) addZone(world, { kind: 'thorns', x: k * w, w, warn: dur, damage: 170, from: m });
-        } else {
-          // The hug: his roots sweep in from both walls and meet, all but one gap.
-          const gap = 150;
-          const c = Math.max(140, Math.min(map.width - 140, m.x + (Math.random() < 0.5 ? -1 : 1) * (160 + Math.random() * 200)));
-          const [l, r] = [c - gap / 2, c + gap / 2];
-          addZone(world, { kind: 'thorns', x: 0, w: l, warn: dur, damage: 200, from: m });
-          addZone(world, { kind: 'thorns', x: r, w: map.width - r, warn: dur, damage: 200, from: m });
-          run.room.hug = { l, r, at: now, warn: dur };
-        }
-        // (The first time each comes, the group is told what his words mean.)
-        if (!s.taught[kind]) {
-          s.taught[kind] = true;
-          const [title, sub] = { slam: ['Root Slam!', 'When his word is done: jump, or get up on a ledge'], thorns: ['Thorns!', 'When his word is done, stand where the floor is safe'], hug: ['Big Hug!', 'Get to the gap before his word is done'] }[kind];
-          callout(world, title, sub);
-        }
-      }
-    }
-    // Holding on to Yomogi at the last: the Root Tendrils cut, he lets go.
-    if (s.untangle && !s.freed && s.tendrils && !run.room.adds.some((a) => a.def.id === 'sapling' && a.hp > 0)) {
-      s.freed = true;
-      m.minHp = 0;
-      m.yomogiFree = true;
-      // (His acorns roll out behind him, away from Yomogi and the group, for his farewell.)
-      m.dropX = m.x - ((m.heading ?? m.dir) < 0 ? -1 : 1) * 100;
-      m.swaying = false;
-      m.saying = null;
-      run.zones = [];
-      m.hp = 0;
-      killMob(world, m, true);
-      return true;
-    }
-    m.shield = Boolean(s.untangle && !s.freed);
-    return Boolean(m.saying && now < m.saying.at + m.saying.dur);
-  }
   return false;
 }
 
@@ -1683,11 +1617,6 @@ export function onMobKilled(world, m) {
   const run = world.dungeon;
   if (!run) return;
   if (m.spawn?.key) run.room.keys.push({ x: m.x, y: m.y, t: 0, got: false });
-  if (m.def.mech === 'gnarl') {
-    run.room.walls = null;
-    run.room.hug = null;
-    hollowCalmed(world);
-  }
   // (Mother Alder's lullaby sung to its end: she falls asleep at last, world/hollow.js)
   if (ALDER_MECHS.has(m.def.mech)) {
     run.room.undergrowth = null;

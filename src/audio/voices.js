@@ -19,7 +19,7 @@ const FAMILIES = {
   Buzz: ['lucette', 'bumble', 'queenbee'],
   Sprite: ['petalsprite', 'lanternghost', 'stardancer', 'musicballerina', 'marionette'],
   Goblin: ['porcelaindoll', 'gloombat', 'brownie', 'pumpgob', 'tindrummer', 'gearmole', 'teahatter'],
-  Plant: ['rufus', 'sproutling', 'leafling', 'sapling', 'gnarlroot', 'alder', 'topiarydryad', 'sylvana'],
+  Plant: ['rufus', 'sproutling', 'leafling', 'sapling', 'alder', 'topiarydryad', 'sylvana'],
   Stone: ['crystalslime', 'gearheart', 'alarm', 'gretel'],
   Ghost: ['ghostmaid', 'candlebride', 'geminighosts', 'understudy', 'yukionna', 'marionetta', 'persona', 'playwright'],
   Sea: ['keepsake', 'jellymaid', 'anglerlamp', 'octoscholar', 'moraymurri', 'morayena', 'seahorseknight', 'pearldiver', 'barnacleknight', 'matriarch', 'whaledream', 'starspirit'],
