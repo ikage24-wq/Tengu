@@ -1456,7 +1456,8 @@ Object.assign(MAPS, {
     objects: [
       { kind: 'trumpet', word: 'you...', x: 1420, y: 300 },
       { kind: 'trumpet', word: 'came...', x: 980, y: 540 },
-      { kind: 'trumpet', word: 'back...', x: 320, y: 790 },
+      // (x 320 → 420, 2026-12-11: the vine up at x 300 ran right through its mouth, and Up by it grabbed the vine)
+      { kind: 'trumpet', word: 'back...', x: 420, y: 790 },
     ],
     npcs: [],
     // (Lady Chanterelle's minions since 2026-12-01, one pack a floor, each waiting disguised as part of the room:

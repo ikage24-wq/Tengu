@@ -188,3 +188,43 @@ test('Hard mode toughens the Hollow, and a run is graded', () => {
   assert.equal(gradeOf(20 * 60, 1, 5), 'B');
   assert.equal(gradeOf(20 * 60, 3, 9), 'C');
 });
+
+// (2026-12-11: the Canopy Door's lowest trumpet had a vine rising right through it, and holding Up to listen grabbed
+// the vine and pulled her off halfway. The remade dungeons keep their ropes clear of what you work at, and a held Up
+// never takes a rope while you're working at something. Only the Hollow and the Manor so far: the rest are checked
+// as each is remade.)
+test('nothing you work at in the remade dungeons has a rope rising through it', async () => {
+  const { DUNGEONS } = await import('../src/data/dungeons.js');
+  const { MAPS } = await import('../src/data/maps.js');
+  const clash = [];
+  for (const id of ['hollow', 'manor']) {
+    for (const room of DUNGEONS[id].rooms) {
+      const map = MAPS[room];
+      for (const o of map.objects ?? []) {
+        for (const r of map.ropes ?? []) {
+          if (r.top < o.y - 2 && r.bottom >= o.y - 2 && Math.abs(r.x - o.x) < 60) clash.push(`${room} ${o.kind} at ${o.x},${o.y}: rope at x ${r.x}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(clash, []);
+});
+
+test('holding Up while you work at something never grabs a rope beside it', () => {
+  const w = run();
+  loadMap(w, 'hollow1', 'start');
+  step(w, 0.5);
+  const o = w.dungeon.room.objects.find((x) => x.kind === 'trumpet');
+  const rope = { x: o.x - 12, top: o.y - 200, bottom: o.y };
+  w.map.ropes.push(rope);
+  try {
+    Object.assign(w.body, { x: o.x - 10, y: o.y, vx: 0, vy: 0, onGround: true, rope: null });
+    updateWorld(w, DT, { held: new Set(['ArrowUp']), pressed: new Set(['ArrowUp']), locked: false });
+    assert.ok(w.channel, 'Up beside it starts listening');
+    for (let i = 0; i < 6 * 60 && !o.done; i++) updateWorld(w, DT, { held: new Set(['ArrowUp']), pressed: new Set(), locked: false });
+    assert.ok(!w.body.rope, 'still on the floor, not up the rope');
+    assert.ok(o.done, 'and heard it to the end');
+  } finally {
+    w.map.ropes.splice(w.map.ropes.indexOf(rope), 1);
+  }
+});

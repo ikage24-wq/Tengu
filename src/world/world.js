@@ -1312,7 +1312,10 @@ export function stepFighter(world, dt, input) {
   if (pressed.has('KeyH')) toggleMount(world);
   if (world.riding && (fishing || world.fishing || world.gathering || world.crafting)) dismount(world, { quiet: true, hop: false });
   if (world.riding && (attackKeys.some((k) => pressed.has(k) || held.has(k)) || Object.entries(char.hotkeys).some(([code, b]) => (b?.skill || b?.special) && pressed.has(code)))) dismount(world, { hop: false });
-  const bodyIntent = leapingNow ? { ...intent, left: false, right: false, jump: false, down: false } : rushing ? { ...intent, left: world.rush.dir < 0, right: world.rush.dir > 0, jump: false, up: false, down: false } : blizzHeld ? { ...intent, jump: false } : rooted ? { ...intent, left: false, right: false, jump: false } : intent;
+  const bodyIntent0 = leapingNow ? { ...intent, left: false, right: false, jump: false, down: false } : rushing ? { ...intent, left: world.rush.dir < 0, right: world.rush.dir > 0, jump: false, up: false, down: false } : blizzHeld ? { ...intent, jump: false } : rooted ? { ...intent, left: false, right: false, jump: false } : intent;
+  // (Up held to keep listening at a trumpet, freeing a cage, lighting a glowcap: it doesn't also grab a rope hanging by
+  // it and pull you off halfway: 2026-12-11, the Canopy Door's lowest trumpet, a vine right through it)
+  const bodyIntent = world.channel ? { ...bodyIntent0, up: false } : bodyIntent0;
   const wasX = world.body.x;
   // (In the air already before this step: a fresh Jump there is a thief's flutter jump.)
   const aloft = !world.body.onGround && !world.body.rope;
