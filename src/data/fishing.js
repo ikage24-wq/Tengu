@@ -178,10 +178,10 @@ export const SPOTS = {
   // (Off the east ice cube afloat on the iced pond, casting into the open water; the sign stands on the bank.)
   tea: [{ x: 1420, y: 1994, face: 1, bx: 1500, by: 2012, sign: { x: 1580, y: 2000 }, tier: 3, pool: { fish_koi: 3, fish_char: 3, fish_eel: 2, fish_loach: 4, fish_carp: 4 } }],
   springs: [{ x: 1468, y: 2040, face: 1, bx: 1548, by: 2060, sign: { x: 1366, y: 2040 }, tier: 3, pool: { fish_hotfish: 6, fish_char: 2, fish_koi: 1.5, fish_eel: 1.5, fish_dragonkoi: 0.3, fish_onsengoby: 4, fish_snapper: 2.5, fish_embereel: 1.5, fish_jadeserpent: 0.1 } }],
-  // Tier 4: ice fishing on the frozen lake, the cloud sea off the Sky Garden's cloud dock, and the
-  // star pool at Starfall.
+  // Tier 4: ice fishing on the frozen lake, the open sky through the gap in the Sky Garden's cloud floor (off its little
+  // dock), and the star pool at Starfall.
   peak: [{ x: 2740, y: 2024, face: 1, bx: 2830, by: 2024, ice: true, tier: 4, pool: { fish_icefish: 6, fish_auroratrout: 4, fish_trout: 1, fish_seraph: 0.4, fish_smelt: 5, fish_glacierpike: 1.5, fish_cod: 3, fish_aurorajelly: 1.2 } }],
-  sky: [{ x: 1820, y: 1040, face: -1, bx: 1745, by: 1055, tier: 4, pool: { fish_cloudcarp: 6, fish_comet: 2, fish_nebularay: 0.6, fish_whale: 0.6, fish_breeze: 5, fish_cloudkoi: 1.5, fish_sunangel: 1.5 } }],
+  sky: [{ x: 2610, y: 1580, face: -1, bx: 2530, by: 1597, tier: 4, pool: { fish_cloudcarp: 6, fish_comet: 2, fish_nebularay: 0.6, fish_whale: 0.6, fish_breeze: 5, fish_cloudkoi: 1.5, fish_sunangel: 1.5 } }],
   starfall: [{ x: 2990, y: 2018, face: -1, bx: 2900, by: 2011, sky: true, tier: 4, pool: { fish_comet: 5, fish_seraph: 3, fish_starfish: 2, fish_nebularay: 0.8, fish_whale: 0.5, fish_twinkle: 3, fish_moonfish: 1.5, fish_polaris: 0.12 } }],
   // Lantern Lagoon: the cove's rock pools (anyone can fish them), the boardwalk's edges over the
   // lagoon, and the deep water off Lighthouse Point.

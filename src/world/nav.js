@@ -100,7 +100,7 @@ export function navOf(map) {
       }
       // Drop through a ledge onto whatever is right below, wherever that's this surface (never onto a
       // bounce flower or vent).
-      if (!a.ground) {
+      if (!a.ground && !a.solid) {
         const drops = [];
         let run = null;
         for (let x = a.x1 + 6; x <= a.x2 - 6; x += 8) {
@@ -143,7 +143,18 @@ export function navOf(map) {
   // The fixed surfaces, as they stand.
   const fixed = surfaces.map((_, i) => i).filter((i) => !surfaces[i].drift);
   // (never through a shut room's doors: its floor is cut from the rest, world/physics.js shutRoomOf)
-  plan(fixed, (k) => surfaces[k], (i, e) => shutRoomOf(map, surfaces[i]) === shutRoomOf(map, surfaces[e.to]) && nav.edges[i].push(e));
+  // (nor through glass, `map.walls`: a move from one surface to another that crosses a wall's x below its top)
+  const glassy = (i, e) => (map.walls ?? []).some((w) => {
+    const a = surfaces[i];
+    const b = surfaces[e.to];
+    const x0 = e.kind === 'walk' ? (e.lo < a.x1 ? a.x1 : a.x2) : e.lo;
+    const x1 = e.kind === 'walk' ? e.lo : (e.land ?? e.lo);
+    // (a floor ending right at the glass counts: stepping off it goes through)
+    if (x0 === x1 || (x0 - w.x) * (x1 - w.x) > 0) return false;
+    const y = Math.min(a.yAt(Math.max(a.x1, Math.min(a.x2, x0))), b.yAt(Math.max(b.x1, Math.min(b.x2, x1))));
+    return y > w.top && y <= w.bottom;
+  });
+  plan(fixed, (k) => surfaces[k], (i, e) => shutRoomOf(map, surfaces[i]) === shutRoomOf(map, surfaces[e.to]) && !glassy(i, e) && nav.edges[i].push(e));
   // Each drifting cloud at nine points along its glide: the moves onto it and off it from there,
   // each remembering where along the glide it works (`cloudAt`, how far the cloud has glided),
   // the takeoff (off a cloud) or the landing (onto one) kept relative to the cloud, and a wait

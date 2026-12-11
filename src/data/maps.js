@@ -663,90 +663,116 @@ export const MAPS = {
 
 
 
-  // Sky Garden (its makeover, 2026-11-20): a smaller sky built round its landmarks
-  // (render/skyart.js), zones side by side over the cloud sea. The Cloud Meadows in the west: a big
-  // floating garden island pouring a waterfall into the clouds, a small one above it, a blossom on
-  // the cloud sea bouncing you up, the Snowpuff Hares turning their ears into the wind. A rainbow arches from the meadows
-  // over to the Windsock Roost, little clouds riding it for steps. The Windsock Roost in the middle: a round
-  // birdhouse on a tall pillar of cloud, its perches stepping up round the pillar to the balcony,
-  // the skyward wind rising beside it (Up to ride it). The Starlit Terrace in the east: floating
-  // terrace islands stepping up to the gazebo and the way to Starfall Heights, a cloud drifting to
-  // the top one; down on the cloud sea, a gap to fish and the ways to Theatre Row and Frozen Peak.
+  // Sky Garden (remade from scratch 2026-12-11 from the player's pick "C", Bottle Garden; docs/remakes/sky-garden.md):
+  // painted (render/bottlegarden/, `painted: 'bottlegarden'`), tall, zones by height. The whole garden grows inside one
+  // giant glass bottle lying on its side in the clouds, label and all ("SKY GARDEN keep UPRIGHT"). Its cork is half
+  // out and cocked up in the neck; the cork's string hangs down to the cloud floor and is the climb: up the string, in
+  // under the cork through the neck, down the soil bank into the garden: soil, a round hill with round trees, a pond,
+  // moss ledges, its own little rain cloud raining on it, and a note on the bank: WATER ME - the garden. The Snowpuff
+  // Hares live in there. The albatrosses walk the top of the glass like a beach; the skyward wind beside the bottle's
+  // base lifts you up to them. A cloud caught on the bottle's shoulder carries the beach on over the neck, cloud steps
+  // lead up to the Starlit Terrace cloud with Rowan's watch box, and the Comet Goldfish swim up there. On the cloud
+  // floor: the way to the Crystal Cave (west), Theatre Row's stage door, the fishing gap in the east cloud, and the cloud
+  // step to Frozen Peak; the way on to Starfall Heights is at the top right.
   sky: {
     id: 'sky', name: 'Sky Garden', theme: 'sky', town: 'grove', world: { x: 348, y: 36 }, perSpawn: 3,
-    ...lay({
-      width: 2200, ground: 1040, by: 'x', quiet: [[40, 1040, 160], [2040, 1040, 120], [2140, 1040, 120], [2080, 330, 160], [1800, 1040, 200]],
-      // In the quiet east corner the cloud parts on the open sky below: a gap to fish.
-      terrain: [[0, 1040], [1700, 1040], [1728, 1078], [1820, 1078], [1848, 1040], [2200, 1040]],
+    width: 2900, height: 1680, groundY: 1580,
+    look: { painted: 'bottlegarden', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, clouds: false, sky: ['#8fc8ff', '#c8e4ff', '#f4fbff'], far: '#c4ddf4', mid: '#d8e8fa', midTrim: '#a8c4e4', propKeep: 0.8 },
+    // (listed bottom first, each from its height up; the sky deepens toward the terrace)
+    zones: [
+      { name: 'Cloud Meadows', from: Infinity, color: '#ff9ec7' },
+      { name: 'Windsock Roost', from: 700, color: '#4f95e0', look: { sky: ['#86c0fa', '#c0e0ff', '#f4f8ff'] } },
+      { name: 'Starlit Terrace', from: 450, color: '#e0b84a', look: { sky: ['#6a6ad0', '#a8a0e8', '#fff0d8'], stars: true } },
+    ],
+    // The cloud floor; in the quiet east corner the cloud parts on the open sky below: the gap to fish.
+    // (its east end the cloud step up to Frozen Peak's door)
+    terrain: [[0, 1580], [2480, 1580], [2508, 1618], [2620, 1618], [2648, 1580], [2700, 1580], [2700, 1530], [2900, 1530]],
+    water: [{ x1: 2480, x2: 2648, y: 1596, kind: 'cloud', noWade: true, painted: true }],
+    // The floors: the top of the bottle's glass, its east end the cloud caught on the bottle's shoulder (`cloud`: that
+    // stretch; `solid`: no dropping through the glass); inside the bottle, the soil floor (`pond`: the pond's stretch),
+    // the round hill's top, the two moss ledges, the soil bank heaped against the shoulder that runs on out through the
+    // neck as its glass floor to the lip (`neck`: where the neck starts; `solid`); the cloud steps up to the terrace (the
+    // second one drifts); the Starlit Terrace; the little dock over the fishing gap.
+    platforms: [
+      { x: 376, y: 575, w: 1954, bare: true, art: 'top', cloud: [1700, 2330], solid: true },
+      // (the soil you walk on follows its round hill, up and over it (`pts`, the painted soil's own line: its test checks
+      // they agree); solid, so nothing drops through it and out of the bottle's glass floor)
+      { x: 392, y: 1160, w: 1168, bare: true, art: 'soil', pond: [900, 1150], solid: true, pts: [[392, 1139], [400, 1127], [410, 1112], [420, 1098.5], [430, 1088.7], [440, 1085], [690, 1085], [700, 1088.7], [710, 1098.5], [720, 1112], [730, 1127], [740, 1141.5], [750, 1153], [764, 1160], [1560, 1160]] },
+      // (the hill's top: where the painter draws it, not a ledge of its own, since the soil above already runs over it)
+      { x: 440, y: 1085, w: 250, bare: true, art: 'hill', walk: false },
+      { x: 600, y: 1005, w: 300, bare: true, art: 'moss' },
+      { x: 1260, y: 945, w: 360, bare: true, art: 'moss' },
+      { x: 1560, y: 1023, w: 640, bare: true, art: 'bank', neck: 1934, solid: true },
+      { x: 2240, y: 495, w: 130, bare: true, art: 'step' },
+      { x: 2400, y: 415, w: 110, bare: true, art: 'step', noSpawn: true, drift: { dx: 150, period: 10 } },
+      { x: 1640, y: 335, w: 1080, bare: true, art: 'terrace' },
+      { x: 2576, y: 1580, w: 72, bare: true, art: 'dock', walkOn: true, noSpawn: true },
+    ],
+    // The glass: nothing walks, falls or dashes through the bottle's base (from the hill's top down) nor the soil bank's
+    // face (world/physics.js keepOut, world/nav.js); in and out only through the neck.
+    walls: [{ x: 388, top: 590, bottom: 1240 }, { x: 1560, top: 1023, bottom: 1240 }],
+    // The climbs: the cork's string from the cloud floor up to the neck's lip; vines down off the high moss ledge and
+    // down the soil bank's face.
+    ropes: [
+      { x: 2210, top: 1023, bottom: 1580, string: true },
+      { x: 1280, top: 945, bottom: 1160, vine: true },
+      { x: 1550, top: 1023, bottom: 1160, vine: true },
+    ],
+    // The skyward wind beside the bottle's base, up to the albatrosses' beach on the glass (Up to ride it).
+    updrafts: [{ x: 340, w: 50, top: 555, bottom: 1580, kind: 'skyward' }, { x: 2280, w: 50, top: 480, bottom: 1580, kind: 'skyward' }],
+    // The painted scenery (render/bottlegarden/), each a thing the studio's Layout tool picks and drags: the bottle (its
+    // base x0, where its shoulder starts, its mouth x1; its top and bottom; its neck's top and bottom) and its cork; its
+    // label; the round trees; the rain cloud (drifting `dx` either way of x); the note; the windsock; Rowan's watch box;
+    // the signs.
+    scenery: [
+      { kind: 'bottle', x0: 380, body: 1700, x1: 2200, top: 575, bottom: 1235, neck: [775, 1035] },
+      { kind: 'cork', x: 2200, out: 118 },
+      { kind: 'label', x: 2040 },
+      { kind: 'tree', x: 600, y: 1085, big: true },
+      { kind: 'tree', x: 1400, y: 1160 },
+      { kind: 'tree', x: 1780, y: 1023 },
+      { kind: 'raincloud', x: 1000, y: 800, dx: 180 },
+      { kind: 'note', x: 1700, y: 1023 },
+      { kind: 'windsock', x: 2080, y: 575 },
+      { kind: 'watchbox', x: 1720, y: 335 },
+      { kind: 'sign', say: 'string', x: 2162 },
+    ],
+    // Its monsters spawn by the field rule from its own floors (data/climb.js lay()): the Snowpuff Hares on the cloud
+    // floor and all through the garden in the bottle, the Windsock Albatrosses on the glass and the first cloud step,
+    // the Comet Goldfish up on the Starlit Terrace.
+    spawnRule: {
+      monsters: 24,
+      ground: 5,
+      quiet: [[1025, 1160, 140], [2210, 1580, 90], [2160, 1023, 130], [340, 1580, 70], [2280, 1580, 60], [1550, 1160, 40], [1280, 1160, 40], [1660, 1023, 60], [2800, 1530, 200]],
       zones: [
-        { name: 'Cloud Meadows', color: '#ff9ec7', from: 0, mobs: ['cloudsheep'] },
-        { name: 'Windsock Roost', color: '#4f95e0', from: 880, mobs: ['windbird'], look: { sky: ['#8fc8ff', '#c8e4ff', '#fff6ee'] } },
-        { name: 'Starlit Terrace', color: '#e0b84a', from: 1560, mobs: ['starspirit'], look: { sky: ['#6a6ad0', '#a8a0e8', '#fff0d8'], stars: true } },
+        { name: 'Cloud Meadows', mobs: ['cloudsheep'] },
+        { name: 'Windsock Roost', from: 700, mobs: ['windbird'] },
+        { name: 'Starlit Terrace', from: 450, mobs: ['starspirit'] },
       ],
-      ledges: [
-        // The floating islands' tops (drawn with them): the big one, the small one above it.
-        { x: 120, y: 860, w: 560, bare: true, noProps: true, noRope: true }, { x: 180, y: 700, w: 240, bare: true, noProps: true, noRope: true },
-        // A long cloud bank over the meadows, off the rainbow's top.
-        { x: 380, y: 570, w: 520, noRope: true },
-        // Little clouds riding the rainbow, up over its top and down to the roost.
-        { x: 660, y: 790, w: 70, noRope: true }, { x: 730, y: 715, w: 70, noRope: true }, { x: 830, y: 650, w: 70, noRope: true }, { x: 910, y: 630, w: 70, noRope: true },
-        { x: 1010, y: 660, w: 70, noRope: true }, { x: 1110, y: 720, w: 70, noRope: true }, { x: 1200, y: 790, w: 70, noRope: true },
-        // The roost's perches stepping up round its pillar, and its balcony (drawn with it).
-        { x: 1400, y: 960, w: 160, style: 'planks', root: 'left', noRope: true }, { x: 1240, y: 880, w: 160, style: 'planks', root: 'right', noRope: true },
-        { x: 1400, y: 800, w: 160, style: 'planks', root: 'left', noRope: true }, { x: 1240, y: 720, w: 160, style: 'planks', root: 'right', noRope: true },
-        { x: 1400, y: 640, w: 160, style: 'planks', root: 'left', noRope: true },
-        { x: 1328, y: 456, w: 144, bare: true, noProps: true, noRope: true },
-        // The Starlit Terrace's islands (drawn with them), stepping up to the gazebo's.
-        { x: 1600, y: 760, w: 320, bare: true, noProps: true, noRope: true }, { x: 1800, y: 600, w: 320, bare: true, noProps: true, noRope: true },
-        { x: 1560, y: 440, w: 320, bare: true, noProps: true, noRope: true }, { x: 1870, y: 330, w: 240, bare: true, noProps: true, noRope: true },
-        // The cloud drifting from the third terrace up to the gazebo's.
-        { x: 1800, y: 390, w: 90, drift: { dx: 140, period: 9 } },
-        // A little cloud dock out over the gap, for fishing: no monster drifts down to it.
-        { x: 1772, y: 1040, w: 76, walkOn: true },
-      ],
-      ropes: [
-        // Vines off the islands.
-        { x: 140, top: 860, bottom: 1040 }, { x: 250, top: 700, bottom: 860 }, { x: 400, top: 570, bottom: 700 },
-        // Up the roost's pillar from the top perch to the balcony.
-        { x: 1430, top: 456, bottom: 640 },
-        // Between the terraces, and down from the first to the cloud sea.
-        { x: 1900, top: 760, bottom: 1040 }, { x: 1860, top: 600, bottom: 760 }, { x: 1840, top: 440, bottom: 600 },
-      ],
-    }),
-    // Its monsters, placed by hand, well away from the ways in (the arrival rule), three a spot.
-    spawns: [
-      // The Cloud Meadows: on the islands and the cloud sea.
-      { mob: 'cloudsheep', x: 220, y: 860 }, { mob: 'cloudsheep', x: 420, y: 860 }, { mob: 'cloudsheep', x: 620, y: 860 }, { mob: 'cloudsheep', x: 240, y: 700 },
-      { mob: 'cloudsheep', x: 640, y: 1040 }, { mob: 'cloudsheep', x: 880, y: 1040 }, { mob: 'cloudsheep', x: 1120, y: 1040 }, { mob: 'cloudsheep', x: 1360, y: 1040 }, { mob: 'cloudsheep', x: 1580, y: 1040 },
-      // The Windsock Roost (its albatrosses): on the cloud bank, round its perches and on its balcony.
-      { mob: 'windbird', x: 560, y: 570 }, { mob: 'windbird', x: 780, y: 570 },
-      { mob: 'windbird', x: 1480, y: 960 }, { mob: 'windbird', x: 1320, y: 880 }, { mob: 'windbird', x: 1480, y: 800 }, { mob: 'windbird', x: 1320, y: 720 }, { mob: 'windbird', x: 1480, y: 640 }, { mob: 'windbird', x: 1400, y: 456 },
-      // The Starlit Terrace.
-      { mob: 'starspirit', x: 1680, y: 760 }, { mob: 'starspirit', x: 1860, y: 760 }, { mob: 'starspirit', x: 1880, y: 600 }, { mob: 'starspirit', x: 2060, y: 600 }, { mob: 'starspirit', x: 1620, y: 440 },
-    ],
-    // Its gathering spots, placed by hand, clear of the monsters, ropes and ways (several on the
-    // rainbow's clouds).
+    },
+    spawns: [],
+    // Its gathering spots (render/bottlegarden/layout.js sourcesOf): cloudberries under the round trees, wood at the
+    // tree on the soil floor, cloud cotton on the cloud floor, star anise and a night starbloom up on the terrace.
     nodes: [
-      { ...SPOT.fruit(4, 'cloudberry'), x: 380, y: 700 }, { ...SPOT.fiber(4), x: 765, y: 715 }, { ...SPOT.night(4), x: 945, y: 630 },
-      { ...SPOT.fruit(4, 'cloudberry'), x: 1145, y: 720 }, { ...SPOT.wood(4), x: 760, y: 1040 }, { ...SPOT.herb(4, 'star_anise'), x: 1780, y: 440 },
+      { ...SPOT.fruit(4, 'cloudberry'), x: 480, y: 1085 }, { ...SPOT.fruit(4, 'cloudberry'), x: 1880, y: 1023 }, { ...SPOT.wood(4), x: 1470, y: 1160 },
+      { ...SPOT.fiber(4), x: 1500, y: 1580 }, { ...SPOT.herb(4, 'star_anise'), x: 2060, y: 335 }, { ...SPOT.night(4), x: 2360, y: 335 },
     ],
-    // A moving part per zone: the blossom bouncing you up onto the big island, the skyward wind by
-    // the roost, the cloud drifting up to the gazebo.
-    springs: [{ x: 560, y: 1040, up: 200, kind: 'blossom' }],
-    updrafts: [{ x: 1610, w: 50, top: 440, bottom: 1040, kind: 'gust' }],
-    water: [{ x1: 1700, x2: 1848, y: 1054, kind: 'cloud', noWade: true }],
     portals: [
-      { id: 'west', x: 40, y: 1040, to: 'cave', toPortal: 'east' },
-      { id: 'peak', x: 2140, y: 1040, to: 'peak', toPortal: 'east', label: 'Frozen Peak' },
-      { id: 'starfall', x: 2080, y: 330, to: 'starfall', toPortal: 'west', label: 'Starfall Heights' },
+      { id: 'west', x: 60, y: 1580, to: 'cave', toPortal: 'east', label: 'Crystal Cave', way: true, signed: true, wipe: ['#8a7ad0', '#fff0dc'], art: { kind: 'cave', light: '#e8dcff' } },
+      { id: 'theatre', x: 2420, y: 1580, to: 'theatre_row', toPortal: 'west', label: 'Theatre Row', way: true, signed: true, wipe: ['#c84a6a', '#ffe8a0'], art: { kind: 'theatre', light: '#ffe8a0' } },
+      { id: 'peak', x: 2810, y: 1530, to: 'peak', toPortal: 'east', label: 'Frozen Peak', way: true, signed: true, wipe: ['#bfe6ff', '#ffffff'], art: { kind: 'peak', light: '#f4fbff' } },
+      { id: 'starfall', x: 2640, y: 335, to: 'starfall', toPortal: 'west', label: 'Starfall Heights', way: true, signed: true, wipe: ['#4a3f8c', '#fff0d8'], art: { kind: 'starfall', light: '#fff0d8' } },
     ],
     npcs: [],
-    // The landmarks: the islands, the rainbow, the roost, and the gazebo on the top terrace.
-    deco: [['skyisland', 400, 0, 1030], ['skyisland', 300, 1, 810], ['rainbowarch', 940, 0, 940], ['roosttower', 1400, 0, 1040],
-      ['skyisland', 1760, 2, 890], ['skyisland', 1960, 2, 730], ['skyisland', 1720, 2, 570], ['skyisland', 1990, 1, 440], ['skygazebo', 2010, 0, 330]],
-    lamps: [{ x: 1400, y: 420 }, { x: 2010, y: 290 }, { x: 400, y: 840 }],
-    spirit: { x: 1100, y: 560 },
-    habitats: { cloudsheep: { naps: true, play: true }, windbird: { play: true }, starspirit: { naps: true } },
+    // The lamps: a lantern on the windsock's pole, the watch box's lamp, the stage door's bulbs, the cave mouth's glow,
+    // and a firefly jar hung in the big round tree.
+    lamps: [
+      { x: 2080, y: 520, c: '#fff0c8', art: 'pole' }, { x: 1720, y: 262, c: '#fff0c8', art: 'box' },
+      { x: 2420, y: 1470, c: '#ffe8a0', art: 'bulbs' }, { x: 60, y: 1520, c: '#e8dcff', art: 'cave' },
+      { x: 556, y: 980, c: '#e8ffb0', art: 'jar' },
+    ],
+    spirit: { x: 1100, y: 1060 },
+    habitats: { cloudsheep: { naps: true, play: true, home: { x: 1000, y: 1160 } }, windbird: { play: true }, starspirit: { naps: true } },
   },
 
 
@@ -3048,7 +3074,7 @@ Object.assign(MAPS, {
   },
 });
 
-MAPS.sky.portals.push({ id: 'theatre', x: 2040, y: 1040, to: 'theatre_row', toPortal: 'west', label: 'Theatre Row' });
+// (the Sky Garden's own way to Theatre Row is in its entry since its remake, 2026-12-11)
 
 // ---------- The far regions (levels 19-50) ----------
 //
@@ -3909,7 +3935,11 @@ for (const m of Object.values(MAPS)) {
     ...(R.quiet ?? []),
   ];
   // (`noSpawn`: a ledge no monster belongs on, like the moon gate's lintel)
-  const ledges = m.platforms.filter((p) => !p.drift && !p.thick && !p.noSpawn && p.art !== 'lip');
+  // (a ledge only the painter uses, `walk: false`, holds nobody; one whose top follows a line, `pts`, lends its flat
+  // stretches, so nobody starts inside the hill it runs over)
+  const ledges = m.platforms
+    .filter((p) => !p.drift && !p.thick && !p.noSpawn && p.art !== 'lip' && p.walk !== false)
+    .flatMap((p) => (p.pts ? p.pts.slice(1).flatMap(([x, y], i) => (y === p.pts[i][1] && x > p.pts[i][0] ? [{ ...p, pts: undefined, x: p.pts[i][0], y, w: x - p.pts[i][0] }] : [])) : [p]));
   // (a field boss placed by hand, a queen's rematch, keeps its own spot)
   const bosses = (m.spawns ?? []).filter((s) => s.respawn);
   let laid = lay({ width: m.width, ground: m.groundY, by: 'y', terrain: m.terrain, ledges, zones: R.zones, quiet, ropes: m.ropes ?? [], monsters: R.monsters }).spawns;

@@ -79,6 +79,8 @@ export function drawWaterBack(ctx, map, cam, width, time) {
     if (w.kind === 'skylake' || w.kind === 'cloudpool') continue;
     // (and Frozen Peak's ice-fishing pond: render/frozenpeak/)
     if (w.kind === 'ice' && w.painted) continue;
+    // (and the Sky Garden's fishing gap in its cloud floor: render/bottlegarden/)
+    if (w.kind === 'cloud' && w.painted) continue;
     if (w.kind === 'ice') {
       drawIce(ctx, w, cam, time, x0, x1);
       continue;

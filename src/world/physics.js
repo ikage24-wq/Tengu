@@ -66,10 +66,14 @@ export function forgetSurfaces(map) {
 export function surfacesOf(map) {
   let list = surfaceCache.get(map);
   if (!list) {
-    list = [...groundPieces(map), ...map.platforms.flatMap((p) => p.drift
+    // (`walk: false`: a ledge only the painter uses, the place of something drawn on a floor that already runs over it;
+    // `pts`: a ledge whose top follows a line, up and over a hill, like the ground's, 2026-12-11 for the Sky Garden)
+    list = [...groundPieces(map), ...map.platforms.filter((p) => p.walk !== false).flatMap((p) => p.drift
       // A drifting ledge (a cloud) glides back and forth on the map's clock.
       ? [{ get x1() { return p.x + driftOffset(p, map.clock ?? 0); }, get x2() { return p.x + p.w + driftOffset(p, map.clock ?? 0); }, y: p.y, ground: false, drift: p, yAt: () => p.y }]
-      : shutCuts(map, p).map(([x1, x2]) => ({ x1, x2, y: p.y, ground: false, ...(p.walkOn ? { walkOn: true } : {}), yAt: () => p.y })))];
+      : p.pts
+        ? [{ x1: p.x, x2: p.x + p.w, y: Math.min(...p.pts.map((q) => q[1])), ground: false, pts: p.pts, ...(p.solid ? { solid: true } : {}), yAt: (x) => lineY(p.pts, x) }]
+        : shutCuts(map, p).map(([x1, x2]) => ({ x1, x2, y: p.y, ground: false, ...(p.walkOn ? { walkOn: true } : {}), ...(p.solid ? { solid: true } : {}), yAt: () => p.y })))];
     surfaceCache.set(map, list);
   }
   return list;
@@ -89,7 +93,20 @@ function shutCuts(map, p) {
 // Whether a surface is a shut room's floor (or the other side of its doors from `other`).
 export const shutRoomOf = (map, s) => (map.shut ?? []).find((r) => Math.abs(s.y - r.y) < 2 && s.x1 >= r.x0 - 1 && s.x2 <= r.x1 + 1) ?? null;
 // Where a body moving to `nx` stops, at a shut room's door if it would go through it.
+// Glass (`map.walls`: [{ x, top, bottom }], see-through walls like the Sky Garden's bottle, 2026-12-11): nothing whose
+// feet are below `top` and down to `bottom` walks, falls, dashes or blinks across x, either way. (A `solid` ledge is
+// one you can't drop through: the bottle's glass top, its neck's floor.)
 export function keepOut(map, body, nx) {
+  for (const w of map.walls ?? []) {
+    if (body.y <= w.top || body.y > w.bottom) continue;
+    if (body.x <= w.x && nx > w.x - WALL_PAD) {
+      nx = w.x - WALL_PAD;
+      body.vx = Math.min(0, body.vx ?? 0);
+    } else if (body.x > w.x && nx < w.x + WALL_PAD) {
+      nx = w.x + WALL_PAD;
+      body.vx = Math.max(0, body.vx ?? 0);
+    }
+  }
   for (const s of map.shut ?? []) {
     if (body.y > s.y + 2 || body.y < s.y - s.h) continue;
     for (const d of [s.x0, s.x1]) {
@@ -399,7 +416,7 @@ export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider
 
   // ----- Jump / drop through -----
   if (intent.jump && body.onGround) {
-    if (intent.down && body.surface && !body.surface.ground) {
+    if (intent.down && body.surface && !body.surface.ground && !body.surface.solid) {
       body.dropTimer = DROP_TIME;
       body.onGround = false;
       body.y += 2;
@@ -439,6 +456,16 @@ export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider
         body.vy = 0;
         body.onGround = true;
         body.surface = piece;
+      }
+    }
+    // Walking along a ledge whose top follows a line keeps your feet on it too, up and down its slopes.
+    if (!body.onGround && was && !was.ground && was.pts && !(body.dropTimer > 0) && body.x >= was.x1 && body.x <= was.x2) {
+      const sy = was.yAt(body.x);
+      if (Math.abs(sy - prevY) <= STICK) {
+        body.y = sy;
+        body.vy = 0;
+        body.onGround = true;
+        body.surface = was;
       }
     }
     for (const s of body.onGround ? [] : surfacesOf(map)) {

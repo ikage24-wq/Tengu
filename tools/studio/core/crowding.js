@@ -27,12 +27,13 @@ import * as TEATERRACES from '../../../src/render/teaterraces/layout.js';
 import * as CRYSTALCAVE from '../../../src/render/crystalcave/layout.js';
 import * as SERPENTSPRINGS from '../../../src/render/serpentsprings/layout.js';
 import * as FROZENPEAK from '../../../src/render/frozenpeak/layout.js';
+import * as BOTTLEGARDEN from '../../../src/render/bottlegarden/layout.js';
 import * as STARFALL from '../../../src/render/starfall/layout.js';
 import * as SKYGARDEN from '../../../src/render/skygarden/layout.js';
 import { gardenMap } from '../../../src/world/garden.js';
 
 // A painted town's own layout (data only): its buildings' widths, signs, doors and small props (render/<town>/layout.js).
-export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER, harbor: HARBOR, woods: WOODS, glade: GLADE, windycanyon: CANYON, embercrag: CRAG, moonlitridge: RIDGE, moonleafgrove: GROVE, twilightruins: RUINS, shrinepath: SHRINEPATH, teaterraces: TEATERRACES, crystalcave: CRYSTALCAVE, serpentsprings: SERPENTSPRINGS, frozenpeak: FROZENPEAK, skygarden: SKYGARDEN, starfall: STARFALL };
+export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER, harbor: HARBOR, woods: WOODS, glade: GLADE, windycanyon: CANYON, embercrag: CRAG, moonlitridge: RIDGE, moonleafgrove: GROVE, twilightruins: RUINS, shrinepath: SHRINEPATH, teaterraces: TEATERRACES, crystalcave: CRYSTALCAVE, serpentsprings: SERPENTSPRINGS, frozenpeak: FROZENPEAK, bottlegarden: BOTTLEGARDEN, skygarden: SKYGARDEN, starfall: STARFALL };
 // The painted map of a painting (the Mochi Garden is built per player, world/garden.js, not in MAPS).
 export const paintedMap = (paint) => Object.values(MAPS).find((m) => m.look?.painted === paint) ?? (paint === 'skygarden' ? gardenMap() : undefined);
 // How far apart two painted things stand at least (px), so no two press into each other (the stove into the fountain).
@@ -111,10 +112,11 @@ export function crowdingOf(map) {
       if (a.y != null && b.y != null && !sameFloor(a.y, b.y)) continue;
       say(`${a.name} and ${b.name} press into each other (${Math.round(b.wx + b.x0 - (a.wx + a.x1))} px apart, needs ${ROOM_GAP})`, (a.wx + b.wx) / 2, groundAt(map, a.wx));
     }
-    // (a tree's own trunk (a thing marked `tree`, at the tree's place) is under its crown by design)
-    for (const [tx, ts] of (lay.treesOf ? lay.treesOf(map) : lay.TREES) ?? []) {
+    // (a tree's own trunk (a thing marked `tree`, at the tree's place) is under its crown by design; a tree given its
+    // floor, [x, size, y], only crowds the things on that floor: one on a floor far above or below is out of its reach)
+    for (const [tx, ts, ty] of (lay.treesOf ? lay.treesOf(map) : lay.TREES) ?? []) {
       const reach = (lay.TREE_REACH ?? 100) * ts;
-      for (const t of solid) if (!(t.tree && Math.abs(t.wx - tx) < 1) && tx + reach > t.wx + t.x0 && tx - reach < t.wx + t.x1) say(`a blossom tree's crown blocks ${t.name}`, tx, groundAt(map, tx));
+      for (const t of solid) if (!(t.tree && Math.abs(t.wx - tx) < 1) && !(ty != null && t.y != null && !sameFloor(ty, t.y)) && tx + reach > t.wx + t.x0 && tx - reach < t.wx + t.x1) say(`a blossom tree's crown blocks ${t.name}`, tx, groundAt(map, tx));
     }
     // and everything painted stands on level ground: no pot, post or wall reaching out past an edge or over a slope,
     // where it would hang in the air (2026-12-02, a pot by Malvina's tower hung out over the square's ramp)

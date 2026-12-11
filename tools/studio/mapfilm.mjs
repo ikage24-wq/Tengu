@@ -2,7 +2,8 @@
 // forever"; map films were set up by hand in the browser pane before). The rules it keeps: the hero just walks, never
 // attacks (2026-12-06); normal speed only, recorded at a quarter speed so no frame is dropped (2026-12-05); a phone
 // copy under 30 MB.
-//   node tools/studio/mapfilm.mjs <map> [--secs=45] [--portal=west] [--night=1] [--skip=40]
+//   node tools/studio/mapfilm.mjs <map> [--secs=45] [--portal=west] [--night=1] [--skip=40] [--mobs=1]
+// (No monsters unless --mobs=1: map films are plain walk-throughs, the rule book's recipe, step 7.)
 // It walks her through tools/mapfilm.html (the field stage in a hidden window, real key presses, the game's own
 // path-finding) floor to floor, nearest next, till every floor is visited or --secs of game time are filmed, and
 // saves to <outbox>/studio/mapfilm/<map>/: walk.mp4 (60 fps), walk-phone.mp4 and walk-sheet.png (filmkit.mjs).
@@ -21,7 +22,7 @@ const args = process.argv.slice(2);
 const map = args.find((a) => !a.startsWith('--'));
 const opt = (k) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 if (!map) {
-  console.error('node tools/studio/mapfilm.mjs <map> [--secs=45] [--portal=west] [--night=1] [--skip=40]');
+  console.error('node tools/studio/mapfilm.mjs <map> [--secs=45] [--portal=west] [--night=1] [--skip=40] [--mobs=1]');
   process.exit(2);
 }
 const run = (cmd, argv) =>
@@ -46,7 +47,7 @@ const secs = Number(opt('secs') ?? 45);
 // 1. the walk, recorded in the hidden window
 const raw = path.join(OUT, `${map}-walk.webm`);
 rmSync(raw, { force: true });
-const query = [`map=${encodeURIComponent(map)}`, `secs=${secs}`, ...['portal', 'night', 'skip'].filter((k) => opt(k) != null).map((k) => `${k}=${encodeURIComponent(opt(k))}`)].join('&');
+const query = [`map=${encodeURIComponent(map)}`, `secs=${secs}`, ...['portal', 'night', 'skip', 'mobs'].filter((k) => opt(k) != null).map((k) => `${k}=${encodeURIComponent(opt(k))}`)].join('&');
 console.log(`Map film: ${map}: walking (up to ${secs} s of game time, about ${Math.round((secs * 4 + 20) / 60)} min)...`);
 const { out } = await run(electron, ['tools/studio/pagerun.cjs', `tools/mapfilm.html?${query}`, `--secs=${Math.round(secs * 4 + 180)}`]);
 let res = null;

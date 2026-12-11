@@ -677,6 +677,8 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     if (u.kind === 'boiler') continue;
     // (and the Mochi Garden's falls their own spray: render/skygarden/)
     if (u.kind === 'spray') continue;
+    // (and the Sky Garden's skyward gusts their own streaks: render/bottlegarden/)
+    if (u.kind === 'skyward') continue;
     if (u.kind === 'whirl') drawWhirl(ctx, u, cam, time);
     else updraft(ctx, u, cam, time);
   }

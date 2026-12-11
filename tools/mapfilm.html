@@ -35,6 +35,11 @@ try {
   const canvas = F.document.querySelector('canvas');
   // (her calm on, the world slowed; a warm-up second, unfilmed, so everything has settled and the fonts are in)
   F.calm = true;
+  // (no monsters, unless &mobs=1: the map on its own, and nobody in her way)
+  if (q.get('mobs') !== '1') {
+    F.W.spawner.slots.length = 0;
+    F.W.mobs.length = 0;
+  }
   F.timeScale = 1 / SLOW;
   await sleep(1200 * SLOW);
   const { navOf } = await import('../src/world/nav.js');
