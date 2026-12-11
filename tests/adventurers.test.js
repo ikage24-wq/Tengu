@@ -222,10 +222,17 @@ test('away from the game the guild catches up (up to three days), and a save kee
 });
 
 test('the guild runs cheap: a game day for all sixteen in a few milliseconds', () => {
-  const g = initGuild(newGuild(30, T0));
-  const t0 = performance.now();
-  run(g, T0, 24 * 5, 30);
-  assert.ok((performance.now() - t0) / 5 < 25, 'per game day');
+  // (the fastest of three runs, each from a fresh guild: the full suite runs many test files at once, so a busy
+  // moment can slow one run down; it can never speed one up, so the fastest is the fair reading. Same limit.)
+  let best = Infinity;
+  let g = null;
+  for (let k = 0; k < 3; k++) {
+    g = initGuild(newGuild(30, T0));
+    const t0 = performance.now();
+    run(g, T0, 24 * 5, 30);
+    best = Math.min(best, (performance.now() - t0) / 5);
+  }
+  assert.ok(best < 25, `per game day: ${best.toFixed(1)} ms`);
   // (and a decision is a pure function of their state)
   const s = g.adv.ottilie;
   assert.ok(decide(g, s, { hour: 10, t: g.clock }).kind);

@@ -413,7 +413,7 @@ const DRESS = {
       if (shown('trousers')) W.trouserLeg(ctx, a, mode, D, 'N');
     },
     torsoSkin: (ctx, a, mode, S, D) => {
-      if (shown('clothes')) W.torsoWear(ctx, a, mode, D);
+      W.torsoWear(ctx, a, mode, D);
       if (shown('fur')) W.fur(ctx, a, mode, D);
     },
     neckSkin: (ctx, a, mode, S, D) => {
@@ -440,6 +440,12 @@ const DRESS = {
     },
     // (the fur's near puffs again over her near shoulder, which is drawn after the body)
     armN: (ctx, a, mode, S, D) => shown('fur') && W.fur(ctx, a, mode, D, true),
+  },
+  // (the part check's seam points: where each trouser leg meets her hips, outfit.js trouserLeg)
+  points: (a) => {
+    const P = {};
+    for (const [k, q] of Object.entries(a.fbLegTop ?? {})) Object.assign(P, { [`legTop${k}a`]: q[0], [`legTop${k}b`]: q[1] });
+    return P;
   },
   pose,
   turn: TURN,
@@ -474,15 +480,18 @@ rig.draw = (ctx, m, a) => {
 rig.w = Math.round(rig.w * BIGK * 1.3);
 rig.h = Math.round(rig.h * BIGK * 1.3);
 // Her part checks (tools/partcheck.html, 2026-12-11): her back hair and her coat (draped behind her) under her body and
-// clothes; her head and staff seen; each arm meets her body at the shoulder with no line along the seam.
+// clothes; her head and staff seen; each arm meets her body at the shoulder with no line along the seam; her trousers
+// one garment where each leg meets her hips; her top and trousers one navy cloth in one light.
 const CHECKS = {
   lines: 'outer',
-  under: [['hairBack', ['head', 'body', 'clothes']], ['coat', ['body', 'clothes', 'fur']]],
+  under: [['hairBack', ['head', 'body', 'top', 'clothes']], ['coat', ['body', 'top', 'belt', 'clothes', 'fur']]],
   visible: [['head', 0.8, 'calm'], ['staff', 0.5, 'all']],
   joins: [
-    ['shoulder N', ['armN', 'body', 'clothes', 'fur'], [['topN', 'shN', 'pitN']], 3, { seamless: true }],
-    ['shoulder F', ['armF', 'body', 'clothes', 'fur'], [['topF', 'shF', 'pitF']], 3, { seamless: true }],
+    ['shoulder N', ['armN', 'body', 'top', 'clothes', 'fur'], [['topN', 'shN', 'pitN']], 3, { seamless: true }],
+    ['shoulder F', ['armF', 'body', 'top', 'clothes', 'fur'], [['topF', 'shF', 'pitF']], 3, { seamless: true }],
   ],
+  garments: [[['clothes', 'trousers'], [['legTopNa', 'legTopNb'], ['legTopFa', 'legTopFb']]]],
+  cloth: [[['clothes', 'trousers']]],
 };
 export const FUBUKI_ART = { pad: 16, walk: 8, idle: 8, attack: 5, stride: R.stride * BIGK, atkMs: [120, 420, 220, 260], draw: R.still, rig, noHop: true, checks: CHECKS };
 export const FUBUKI_SIZE = { w: Math.round(R.w * BIGK * 1.08), h: Math.round(R.h * BIGK), speed: Math.round(R.speed * BIGK) };

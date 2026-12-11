@@ -15,6 +15,7 @@
 // the legs' and feet's shapes in the rig's own space.
 
 import { apply, invM, rippleK, hemWeight, hemState } from '../bossart/cloth.js';
+import { shown } from '../partview.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -359,6 +360,9 @@ const HIP_CURVE_F = [[-9.2, 71.4], [-9.6, 73.6], [-10.3, 76.1], [-11.3, 78.7], [
     ctx.save();
     bodyPath(ctx, a);
     ctx.clip();
+    // (for the part check, her halter is 'top', her belt and its clasp 'belt', her trousers' seat 'clothes': each
+    // garment on its own, so the cloth rule looks where her trousers' pieces meet, not at her halter's pleats)
+    if (shown('top')) {
     ctx.save();
     enter(ctx, a, D, 'chest');
     // the halter: navy, lit from the upper right, its pleats gathered up to the ring at her throat
@@ -396,6 +400,7 @@ const HIP_CURVE_F = [[-9.2, 71.4], [-9.6, 73.6], [-10.3, 76.1], [-11.3, 78.7], [
     ctx.lineWidth = 0.25;
     ctx.stroke();
     ctx.restore();
+    }
     // the trousers' high waist and seat: navy, a pleat each side, slanted pockets; the belt over it
     // (the seat lit by the same light as both trouser legs, one gradient across her whole lower body in the rig's
     // own space, so where her hips meet her legs no edge shows)
@@ -404,31 +409,38 @@ const HIP_CURVE_F = [[-9.2, 71.4], [-9.6, 73.6], [-10.3, 76.1], [-11.3, 78.7], [
     ctx.beginPath();
     ctx.rect(40, WAIST_TOP, 82, 60);
     ctx.restore();
-    ctx.save();
-    ctx.fillStyle = lowerGrad(ctx, a);
-    ctx.fill();
-    ctx.restore();
+    if (shown('clothes')) {
+      ctx.save();
+      ctx.fillStyle = lowerGrad(ctx, a, D, true);
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.save();
     enter(ctx, a, D, 'torso');
-    for (const s of [-1, 1]) {
+    if (shown('clothes')) for (const s of [-1, 1]) {
       stroke(ctx, [[CX + s * 4.2, 71.4], [CX + s * 4.6, 80], [CX + s * 5, 92]], rgbaOf(O.navy.dark, 0.5), 0.32);
       stroke(ctx, [[CX + s * 4.2 + 0.5, 71.6], [CX + s * 4.6 + 0.5, 80], [CX + s * 5 + 0.5, 90]], rgbaOf(O.navy.hi, 0.25), 0.35);
       stroke(ctx, [[CX + s * 9.6, 71.4], [CX + s * 10.8, 76], [CX + s * 12.2, 80.6]], rgbaOf(O.navy.dark, 0.6), 0.3);
     }
     // the belt: slim navy leather edged in gold, the sun clasp at the front
+    if (shown('belt')) {
     ctx.fillStyle = flashed(a, O.navy.dark);
     ctx.fillRect(40, 68.4, 82, 2.4);
     ctx.fillStyle = rgbaOf(O.gold.base, 0.9);
     ctx.fillRect(40, 68.4, 82, 0.3);
     ctx.fillRect(40, 70.5, 82, 0.3);
     stroke(ctx, [[66, 69.1], [96, 69.1]], rgbaOf(O.navy.hi, 0.35), 0.3);
+    }
     ctx.restore();
     ctx.restore();
-    ctx.save();
-    enter(ctx, a, D, 'torso');
-    glow(ctx, CX, 69.6, 4.4, '#ffe08a', 0.35);
-    sun(ctx, a, CX, 69.6, 2.5);
-    ctx.restore();
+    if (shown('belt')) {
+      ctx.save();
+      enter(ctx, a, D, 'torso');
+      glow(ctx, CX, 69.6, 4.4, '#ffe08a', 0.35);
+      sun(ctx, a, CX, 69.6, 2.5);
+      ctx.restore();
+    }
+    if (!shown('clothes')) return;
     // (the body seals its own outline with a thin stroke of skin; below her waist, where the trousers are, it is
     // painted over in the trousers' own light, so no pale line shows round her hips and between her legs)
     ctx.save();
@@ -442,7 +454,7 @@ const HIP_CURVE_F = [[-9.2, 71.4], [-9.6, 73.6], [-10.3, 76.1], [-11.3, 78.7], [
     ctx.clip();
     ctx.setTransform(M0);
     bodyPath(ctx, a);
-    ctx.strokeStyle = lowerGrad(ctx, a);
+    ctx.strokeStyle = lowerGrad(ctx, a, D);
     // (exactly the seal's own width, the skin's outline width + 0.6, so her outline below the belt stays as wide as
     // above it, no step)
     ctx.lineWidth = lw + 0.6;
@@ -474,14 +486,16 @@ const HIP_CURVE_F = [[-9.2, 71.4], [-9.6, 73.6], [-10.3, 76.1], [-11.3, 78.7], [
   // ---------- The trousers' legs: wide and flowing to her feet, a pressed crease down each ----------
   // (the one light across her hips and both legs: from her body's own width this frame, the last frame's for the far
   // leg, which is drawn before her body)
-  function lowerGrad(ctx, a) {
+  // (anchored on her hip joint, known before anything is drawn: her body's width about it from her outline when it's
+  // this frame's (her body and near leg), kept for her far leg, drawn before her body, so all three take one light and
+  // her far leg's never slips a frame behind as she moves (the part check's cloth rule, 2026-12-11))
+  function lowerGrad(ctx, a, D, fresh = false) {
+    const hx = D.at(a, 'torso', [0, 0])[0];
     const pts = a.blTorsoPts;
-    let x0 = -12;
-    let x1 = 12;
-    if (pts?.length) {
-      x0 = Math.min(...pts.map((p) => p[0]));
-      x1 = Math.max(...pts.map((p) => p[0]));
-    }
+    if (fresh && pts?.length) a.fbLowSpan = [Math.min(...pts.map((p) => p[0])) - hx, Math.max(...pts.map((p) => p[0])) - hx];
+    const [s0, s1] = a.fbLowSpan ?? [-12, 12];
+    const x0 = hx + s0;
+    const x1 = hx + s1;
     const g = ctx.createLinearGradient(x0 - (x1 - x0) * 0.1, 0, x1 + (x1 - x0) * 0.1, 0);
     g.addColorStop(0, flashed(a, O.navy.dark));
     g.addColorStop(0.3, flashed(a, O.navy.deep));
@@ -537,6 +551,9 @@ const HIP_CURVE_F = [[-9.2, 71.4], [-9.6, 73.6], [-10.3, 76.1], [-11.3, 78.7], [
       L.push([P[i][0] + nx * W[i] * 0.5, P[i][1] + ny * W[i] * 0.5]);
       Rr.push([P[i][0] - nx * W[i] * 0.5, P[i][1] - ny * W[i] * 0.5]);
     }
+    // (where this leg's cloth meets her hips' (the trousers' seat, drawn with her top): its top edge, for the part
+    // check's garment rule, index.js CHECKS)
+    (a.fbLegTop ??= {})[side] = [L[0], Rr[0]];
     // (her trousers own her whole outline from the belt down: each leg's two edges trace her hips' own curve, just
     // outside her body's edge, from under the belt to her widest hip line, then flow on down to the knee, in every pose.
     // So below the belt there is one smooth outline, never her body's edge and the leg's meeting in a bump (the player,
@@ -598,7 +615,7 @@ const HIP_CURVE_F = [[-9.2, 71.4], [-9.6, 73.6], [-10.3, 76.1], [-11.3, 78.7], [
     // lit across her whole lower body by one gradient (her hips' too), darker toward her far side
     const mid = P[Math.round(N * 0.6)];
     const w = W[Math.round(N * 0.6)];
-    ctx.fillStyle = lowerGrad(ctx, a);
+    ctx.fillStyle = lowerGrad(ctx, a, D);
     ctx.fillRect(mid[0] - w * 3, P[0][1] - 40 * SC, w * 6, 120 * SC);
     // the pressed crease, the soft folds where the legs swing, a shade along its inner edge (where it meets the
     // other leg)
@@ -608,8 +625,20 @@ const HIP_CURVE_F = [[-9.2, 71.4], [-9.6, 73.6], [-10.3, 76.1], [-11.3, 78.7], [
     stroke(ctx, crease.map(([x, y]) => [x + 0.6 * SC, y]), rgbaOf(O.navy.hi, near ? 0.4 : 0.22), 0.4 * SC);
     // (L is the leg's left edge on screen, Rr its right: her near leg's inner edge is its left, her far leg's its right)
     const inner = (near ? L : Rr).slice(Math.round(N * 0.25));
-    stroke(ctx, inner, rgbaOf(O.navy.dark, 0.7), 1 * SC);
-    if (near) stroke(ctx, inner.map(([x, y]) => [x + 0.9 * SC, y]), rgbaOf(O.navy.hi, 0.3), 0.4 * SC);
+    // (each eased in from nothing over its first stretch, never starting in a hard end where the legs overlap: the
+    // part check's cloth rule, 2026-12-11)
+    const easeIn = (pts, col, al) => {
+      const q = pts[Math.min(pts.length - 1, 2)];
+      const g = ctx.createLinearGradient(pts[0][0], pts[0][1], q[0], q[1]);
+      g.addColorStop(0, rgbaOf(col, 0));
+      g.addColorStop(1, rgbaOf(col, al));
+      return g;
+    };
+    stroke(ctx, inner, easeIn(inner, O.navy.dark, 0.7), 1 * SC);
+    if (near) {
+      const hi = inner.map(([x, y]) => [x + 0.9 * SC, y]);
+      stroke(ctx, hi, easeIn(hi, O.navy.hi, 0.3), 0.4 * SC);
+    }
     for (const k of [0.72, 0.86]) {
       const i = Math.round((N - 1) * k);
       const p = P[i];

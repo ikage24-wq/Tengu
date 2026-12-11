@@ -366,7 +366,9 @@ const MOUTHS = {
   // open
   laugh: { w: 3.6, jaw: 0.8, cL: 0.6, cR: 0.9, teeth: 1, tongue: 1 },
   shout: { w: 3.8, jaw: 1, teeth: 1, tongue: 1 },
-  o: { w: 1.8, jaw: 0.6, tongue: 0.6 },
+  o: { w: 1.8, jaw: 0.6 },
+  // (lips pursed to blow, a small round hole, no tongue: her puff on her nails)
+  pursed: { w: 1.5, jaw: 0.42 },
   grit: { w: 3.4, jaw: 0.36, cL: -0.3, cR: -0.3, teeth: 1 },
   'say-m': { w: 3, cL: 0, cR: 0 },
   'say-s': { w: 2.6, jaw: 0.34, teeth: 1 },
@@ -384,7 +386,7 @@ const EXPR = {
   cross: { eye: { lid: 0.2, lift: 0.1 }, mouth: 'frown', brow: -0.8, tw: 0, pinch: 1, blush: 0.5 },
   shout: { eye: { lid: 0.04, lift: 0.08, wide: 1.06, ik: 0.9 }, mouth: 'shout', brow: -0.9, tw: 0, pinch: 1, blush: 0.7 },
   // (a little puff on her nails: still half-lidded, her lips pursed in a small o)
-  puff: { eye: { lid: 0.36, bot: 0.08, look: [-0.22, 0.06] }, mouth: 'o', brow: -0.05, tw: 0.4, blush: 0.35 },
+  puff: { eye: { lid: 0.36, bot: 0.08, look: [-0.22, 0.06] }, mouth: 'pursed', brow: -0.05, tw: 0.4, blush: 0.35 },
   gasp: { eye: { lid: 0, wide: 1.12, ik: 0.84 }, mouth: 'o', brow: 1.2, tw: 0, blush: 0.6 },
   laugh: { closed: 'happy', mouth: 'laugh', brow: 0.5, tw: 0.4, blush: 0.75 },
   scoff: { closed: 'scoff', mouth: 'smirk', brow: 0.3, tw: 1.2, blush: 0.45 },
