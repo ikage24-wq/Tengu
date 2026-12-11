@@ -91,8 +91,11 @@ const LONGER = { observatory6: 200 };
 const CURRENT = new Set(['hollow', 'manor']);
 
 // The field bosses' fights (2026-12-11, core/fieldfair.js), each on its own map and floor, its room opened for it. (Held
-// to it as each is remade; Madame Ophidia's Hot Towel is 0.02 s short of fair, put to the player.)
-const FIELD = [{ map: 'peak', mob: 'fubuki', at: { x: 1660, y: 1640, x1: 980, x2: 2020 } }];
+// to it as each is remade.)
+const FIELD = [
+  { map: 'peak', mob: 'fubuki', at: { x: 1660, y: 1640, x1: 980, x2: 2020 } },
+  { map: 'springs', mob: 'ophidia', at: { x: 950, y: 760 } },
+];
 test('a field boss\'s telegraphs in the checker\'s words: a marker fixing too late is caught, a low lane is jumped', () => {
   const rec = { seen: 0, lands: 2, cast: 'c', bx: 1500, group: [], damage: 100, kind: 'mark', follow: true, w: 70, x: 1500 };
   const late = inCheckerWords([{ ...rec, lock: 0.45 }], 1640).zones[0];

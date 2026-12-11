@@ -15,6 +15,8 @@ const SPREAD = 50;
 // that's crowded), never closer than CLEAR to you or a partymate; with nowhere clear on the
 // whole ledge, it waits a moment and tries again.
 const ROAM = 90;
+// How far short of the map's own ends a walker turns (px).
+const EDGE = 44;
 const CLEAR = 110;
 const RETRY = 1;
 const AGGRO_TIME = 6;
@@ -58,6 +60,10 @@ export function spawnMob(map, spawn) {
   }
   // (A spawn may keep its walker to a stretch of its floor, `x1`..`x2`: Lady Fubuki stays in her summer room, between
   // its doors. 2026-12-10.)
+  // (A walker on a floor running to the map's very end turns short of it, never pressed into the edge of the screen,
+  // where two would pile up in the corner. 2026-12-11.)
+  if (!def.fly && surface.x1 <= 1) x1 = Math.max(x1, EDGE);
+  if (!def.fly && surface.x2 >= map.width - 1) x2 = Math.min(x2, map.width - EDGE);
   if (spawn.x1 != null) x1 = Math.max(x1, spawn.x1);
   if (spawn.x2 != null) x2 = Math.min(x2, spawn.x2);
   const x = Math.max(x1, Math.min(x2, spawn.x));
@@ -158,9 +164,11 @@ function spreadOut(map, slots) {
   };
   const over = [];
   for (const [q, list] of byLedge) {
-    if (!fitOf(q)) continue;
+    // (a ledge with only a little clear room still holds one, never two squeezed into it: 2026-12-11, two Puffles
+    // stood on top of each other on Petal Meadow's lookout ledge, its rope leaving room for one)
+    const cap = fitOf(q) || (openOf.get(q).length ? 1 : Infinity);
     list.sort((a, b) => a.spawn.x - b.spawn.x);
-    while (list.length > fitOf(q)) over.push(list.splice(Math.floor(list.length / 2), 1)[0]);
+    while (list.length > cap) over.push(list.splice(Math.floor(list.length / 2), 1)[0]);
   }
   const floors = surfacesOf(map).filter((q) => !q.drift && !q.walkOn);
   for (const slot of over) {

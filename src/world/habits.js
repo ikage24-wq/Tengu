@@ -55,7 +55,10 @@ export function habitGoal(m, now) {
   const h = m.habit;
   if (!h || now >= h.until) return null;
   if (h.kind === 'nap') return 'stay';
-  return { x: h.chase ? h.chase.x : h.x, speed: h.speed };
+  // (A chaser runs up to its mate, never onto it: one stopped at the end of its ledge was run into and the two stood
+  // drawn on top of each other. 2026-12-11, the player: "fix every new map spawn ... and clunky".)
+  if (h.chase) return { x: h.chase.x - (Math.sign(h.chase.x - m.x) || 1) * (m.def.w + h.chase.def.w) * 0.45, speed: h.speed };
+  return { x: h.x, speed: h.speed };
 }
 
 export const napping = (m, now) => m.habit?.kind === 'nap' && now < m.habit.until;

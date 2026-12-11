@@ -173,7 +173,8 @@ export const MOBS = {
   // Pollen Bomb, Wing Gust).
   puddlekid: mob({
     id: 'puddlekid', name: 'Puddle Kid', level: 18, hp: 620, atk: 58, def: 20, acc: 40, eva: 4, exp: 420, gold: [6, 15],
-    speed: 30, rest: [8, 13], w: 26, h: 41, art: 'puddlekid', moves: ['stomp', 'swat', 'kick'], leafPoof: true, drops: [{ id: 'moss_stone', chance: 0.75 }, { id: 'maple_log', chance: 0.08 }],
+    // (2026-12-11: roams at 25, not 30: on its short legs 30 was 2.6 steps a second, a scurry)
+    speed: 25, rest: [8, 13], w: 26, h: 41, art: 'puddlekid', moves: ['stomp', 'swat', 'kick'], leafPoof: true, drops: [{ id: 'moss_stone', chance: 0.75 }, { id: 'maple_log', chance: 0.08 }],
   }),
   blossomfairy: mob({
     id: 'blossomfairy', name: 'Blossom Fairy', level: 21, hp: 700, atk: 64, def: 14, acc: 48, eva: 12, exp: 500, gold: [7, 17],
@@ -207,7 +208,8 @@ export const MOBS = {
   crystalslime: mob({
     id: 'crystalslime', name: 'Gem Mimic', level: 27, hp: 1320, atk: 88, def: 28, acc: 58, eva: 8, exp: 800, gold: [10, 23],
     // (the Chest Hermit, 2026-11-24: render/hermit/; it bites and slams its chest's lid)
-    speed: 40, w: 28, h: 33, art: 'crystalslime', moves: ['hermitChomp', 'lidSlam'], drops: [{ id: 'crystal_gel', chance: 0.5 }, { id: 'sapphire', chance: 0.08 }, { gear: 'earring', chance: 0.01 }],
+    // (2026-12-11: roams at 22, not 40: its little legs under the chest ran 2.7 steps a second, stretched 1.5x)
+    speed: 22, w: 28, h: 33, art: 'crystalslime', moves: ['hermitChomp', 'lidSlam'], drops: [{ id: 'crystal_gel', chance: 0.5 }, { id: 'sapphire', chance: 0.08 }, { gear: 'earring', chance: 0.01 }],
   }),
   // The Geode Turtle (2026-11-27, new in the Geode Bear's place; render/geodeturtle/, on its own copy of
   // the shell crawler base's sea turtle): an old cave-lake turtle, its stone shell cracked open on top like
@@ -285,21 +287,21 @@ export const MOBS = {
   }),
   yeticub: mob({
     id: 'yeticub', name: 'Yeti Cub', level: 38, hp: 3250, atk: 136, def: 40, acc: 76, eva: 11, exp: 1720, gold: [15, 38],
-    speed: 30, w: 66, h: 84, art: 'yeticub', drops: [{ id: 'wool', chance: 0.5 }, { id: 'cloud_cotton', chance: 0.08 }, { id: 'angel_wings', chance: 0.01 }],
+    speed: 30, w: 54, h: 84, art: 'yeticub', drops: [{ id: 'wool', chance: 0.5 }, { id: 'cloud_cotton', chance: 0.08 }, { id: 'angel_wings', chance: 0.01 }],
     // (the Snowpuff Hare's place on Frozen Peak, 2026-12-09; its own attacks, render/yeticub/moves.js; it stands about
     // long enough for one of its idle pieces; a huge cub since 2026-12-11, render/yeticub/art.js SIZE)
     moves: ['snowballLob', 'bellyFlop', 'floatieBounce'], rest: [6.5, 11],
   }),
   ermine: mob({
     id: 'ermine', name: 'Blizzard Ermine', level: 37, hp: 2700, atk: 132, def: 34, acc: 78, eva: 16, exp: 1560, gold: [14, 36],
-    speed: 34, w: 34, h: 40, art: 'ermine', drops: [{ id: 'snow_gem', chance: 0.35 }, { id: 'starstone', chance: 0.06 }],
+    speed: 34, w: 28, h: 40, art: 'ermine', drops: [{ id: 'snow_gem', chance: 0.35 }, { id: 'starstone', chance: 0.06 }],
     // (2026-12-09, Frozen Peak's blizzard faces: a white stoat surfing the wind on its long knitted scarf; its own
     // attacks, render/ermine/moves.js)
     moves: ['gustDive', 'scarfWhip', 'snowFlurry'], rest: [6, 10],
   }),
   snowgirl: mob({
     id: 'snowgirl', name: 'Snow Girl', level: 36, hp: 2450, atk: 118, def: 32, acc: 72, eva: 12, exp: 1300, gold: [13, 30],
-    speed: 24, w: 26, h: 46, art: 'snowgirl', drops: [{ id: 'snow_gem', chance: 0.4 }, { id: 'sugar_gem', chance: 0.05 }],
+    speed: 24, w: 22, h: 46, art: 'snowgirl', drops: [{ id: 'snow_gem', chance: 0.4 }, { id: 'sugar_gem', chance: 0.05 }],
     // (2026-12-09, the summer room's floor on Frozen Peak: the easy snow woman, never without her shaved ice; remade
     // from scratch 2026-12-11; her own attacks, render/snowgirl/moves.js: a brain freeze bursting out of her, a flung
     // clump of shaved ice, a tantrum stomp; she stands about long enough for one of her idle moments)
@@ -345,7 +347,7 @@ export const MOBS = {
   }),
   yukionna: mob({
     id: 'yukionna', name: 'Yuki-onna', level: 36, hp: 2800, atk: 128, def: 36, acc: 74, eva: 12, exp: 1520, gold: [14, 34],
-    speed: 32, w: 30, h: 50, art: 'yukionna', drops: [{ id: 'snow_gem', chance: 0.45 }, { id: 'starstone', chance: 0.08 }, { gear: 'earring', chance: 0.01 }],
+    speed: 32, w: 26, h: 50, art: 'yukionna', drops: [{ id: 'snow_gem', chance: 0.45 }, { id: 'starstone', chance: 0.08 }, { gear: 'earring', chance: 0.01 }],
     // (remade from scratch 2026-12-10: a sleepy snow woman floating on her mist, secretly on holiday in Frozen Peak's
     // summer room; her own attacks, render/yukionna/moves.js: a gust from her fan, a swat of her sleeve, a big icy yawn)
     moves: ['fanGust', 'sleeveSwat', 'bigYawn'], rest: [6, 10],

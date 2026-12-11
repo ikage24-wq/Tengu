@@ -31,7 +31,7 @@ const STEPS = {
   coilthrow: { id: 'coilthrow', name: 'Coil Throw', sub: 'Out of her reach!', dur: 2.2, after: 1.6, make: (q) => [z('ophCoil', { kind: 'circle', x: q.x, w: 250, high: true, k: 1 })] },
   geyser: { id: 'geyser', name: 'Geyser Call', sub: 'Step off the bubbles!', dur: 2.2, after: 1.6, make: (q, p) => [-140, 0, 140].map((d, i) => z('ophGeyser', { kind: 'pillar', x: p.x + d, w: 58, k: 0.8, i })) },
   overflow: { id: 'overflow', name: 'Overflow', sub: 'Jump, or get up on a ledge!', dur: 2.6, after: 1.8, make: () => [z('ophFlood', { kind: 'floor', k: 1 })] },
-  towel: { id: 'towel', name: 'Hot Towel', sub: 'It follows you. Step away late!', dur: 2.4, after: 1.6, make: (q, p) => [z('ophTowel', { kind: 'mark', follow: true, lock: 0.6, x: p.x, w: 72, k: 1.1 })] },
+  towel: { id: 'towel', name: 'Hot Towel', sub: 'It follows you. Step away late!', dur: 2.4, after: 1.6, make: (q, p) => [z('ophTowel', { kind: 'mark', follow: true, lock: 0.65, x: p.x, w: 72, k: 1.1 })] },
   rent: { id: 'rent', name: "Rent's Due", sub: 'Brace yourself! Heal up!', dur: 3, after: 2, make: (q) => [z('ophRent', { kind: 'raid', x: q.x, k: 0.6 })] },
   embrace: {
     id: 'embrace', name: 'Coiled Embrace', sub: 'Get close to her!', dur: 3, after: 2,

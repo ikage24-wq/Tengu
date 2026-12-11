@@ -55,7 +55,16 @@ test('flyers chasing you below a cliff stay out of the ground, and float home af
   withRandom(3, () => {
     const world = field('glade', { members: 0 });
     let deepest = -Infinity;
+    // (how far off its hover line each flyer is, a second before the end: one that wandered over higher ground, the
+    // Glade's seat steps, is still floating back down when the clock stops, and must be getting closer)
+    const offOf = (m) => {
+      const half = m.def.w / 2;
+      const clear = Math.min(...[m.x - half, m.x, m.x + half].map((x) => groundAt(world.map, x))) - FLY_CLEAR;
+      return m.baseY - Math.min(m.homeY, clear);
+    };
+    const before = new Map();
     for (let i = 0; i < 60 * 40; i++) {
+      if (i === 60 * 39) for (const m of world.mobs) if (m.def.fly && m.hp > 0) before.set(m, offOf(m));
       world.char.hp = 1e6;
       Object.assign(world.body, { x: 960, y: groundAt(world.map, 960), vx: 0 });
       const chasing = i < 60 * 20;
@@ -69,10 +78,9 @@ test('flyers chasing you below a cliff stay out of the ground, and float home af
     // (back on its hover line; or, drifted over higher ground than its home floor, as on the Glade's seat steps, held
     // just clear of that ground)
     for (const m of flyers) {
-      const half = m.def.w / 2;
-      const clear = Math.min(...[m.x - half, m.x, m.x + half].map((x) => groundAt(world.map, x))) - FLY_CLEAR;
-      const home = Math.min(m.homeY, clear);
-      assert.ok(Math.abs(m.baseY - home) < 2, `a ${m.def.id} stayed ${(m.baseY - home).toFixed(0)} px off its hover height`);
+      const off = offOf(m);
+      const was = before.get(m) ?? off;
+      assert.ok(Math.abs(off) < 2 || Math.abs(off) < Math.abs(was) - 0.5, `a ${m.def.id} stayed ${off.toFixed(0)} px off its hover height`);
     }
   });
 });

@@ -512,7 +512,7 @@ function kitsune(pose, f, mood) {
   const ph = (f / n) * TAU;
   const p = f / n;
   // A gliding shrine-dance step: short, smooth strides; the hips float with barely a dip.
-  const STR = 8;
+  const STR = 9.5;
   let hip = [31, 42.6];
   let lean = 0;
   let tilt = 0;
@@ -957,7 +957,7 @@ function nekomata(pose, f, mood) {
   const ph = (f / n) * TAU;
   const p = f / n;
   // A low, sly prowl: long silent strides, shoulders rolling, head held level and steady.
-  const STR = 9;
+  const STR = 17;
   let hip = [31, 44];
   let lean = 0.08;
   let tilt = -0.04;
@@ -1391,7 +1391,7 @@ function lupina(pose, f, mood) {
   const ph = (f / n) * TAU;
   const p = f / n;
   // A confident hunter's stride: long steps, a proud upright back, hips rolling with each step.
-  const STR = 10;
+  const STR = 11.5;
   let hip = [31, 42.6];
   let lean = 0;
   let tilt = 0;
@@ -1613,11 +1613,13 @@ function arrow(p, a, P, tail) {
 }
 
 export const ART = {
-  kitsunemiko: { sub: 8, walk: 8, idle: 6, attack: 4, stride: 14, atkMs: [60, 240, 180], draw: kitsune },
+  // (2026-12-11: the shrine maiden, Nekomata and Lupina take longer steps, each `stride` twice its STR so feet stay
+  // planted: at their roaming speed their legs had blurred at 2.5 to 4 steps a second, now about 2.)
+  kitsunemiko: { sub: 8, walk: 8, idle: 6, attack: 4, stride: 19, atkMs: [60, 240, 180], draw: kitsune },
   yukionna: { pad: 5, sub: 8, walk: 8, idle: 6, attack: 4, stride: 30, atkMs: [70, 260, 200], draw: yuki },
-  nekomata: { sub: 8, walk: 8, idle: 6, attack: 4, stride: 18, atkMs: [40, 190, 130], draw: nekomata },
+  nekomata: { sub: 8, walk: 8, idle: 6, attack: 4, stride: 34, atkMs: [40, 190, 130], draw: nekomata },
   lamia: { sub: 8, walk: 8, idle: 6, attack: 4, stride: 32, atkMs: [60, 250, 190], draw: lamia },
-  lupina: { sub: 8, walk: 8, idle: 6, attack: 4, stride: 20, atkMs: [45, 220, 150], draw: lupina },
+  lupina: { sub: 8, walk: 8, idle: 6, attack: 4, stride: 23, atkMs: [45, 220, 150], draw: lupina },
 };
 
 export const INFO = {
