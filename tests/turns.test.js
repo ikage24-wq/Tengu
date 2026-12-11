@@ -35,7 +35,7 @@ const FRONT = 0.95;
 const SEAM = 0.2;
 
 // (new monsters built on their own copy of the dressed rig (rig.js, not base.js), named here as they get their turn)
-const RIG_COPIES = ['fubuki', 'yukionna', 'snowgirl'];
+const RIG_COPIES = ['fubuki', 'yukionna', 'snowgirl', 'nimbelle'];
 const NEW = [...readdirSync(RENDER).filter((d) => existsSync(join(RENDER, d, 'base.js')) && !BEFORE.has(d)), ...RIG_COPIES];
 
 // (a piece's kind, its side left out: the near and far locks, hands, legs swap places as the drawing changes sides,

@@ -3955,6 +3955,9 @@ MAPS.springs.spawns.push({ mob: 'ophidia', x: 950, y: 760, respawn: 600 });
 // respawn: 600, x1: 980, x2: 2020 }, never in the warm pond, 1270..1530)
 // (Selene walks the workshop floor under the moon in for repairs, east of the jacks.)
 MAPS.starfall.spawns.push({ mob: 'selene', x: 2300, y: 2000, respawn: 600 });
+// (Nimbelle, the bottle's rain cloud, sulks on the Sky Garden's cloud floor under her umbrella, well clear of both doors:
+// her fight wants a flat floor about 1100 px wide.)
+MAPS.sky.spawns.push({ mob: 'nimbelle', x: 1200, y: 1580, respawn: 600, x1: 700, x2: 1900 });
 
 // (No homestones: the shortcut-home stones at the big hunting maps' far ends were removed 2026-12-02, the player:
 // "just remove this portal mechanic". tests/routes.test.js keeps them out.)

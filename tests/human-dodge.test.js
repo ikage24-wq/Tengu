@@ -95,6 +95,8 @@ const CURRENT = new Set(['hollow', 'manor']);
 const FIELD = [
   { map: 'peak', mob: 'fubuki', at: { x: 1660, y: 1640, x1: 980, x2: 2020 } },
   { map: 'springs', mob: 'ophidia', at: { x: 950, y: 760 } },
+  // (Nimbelle on the Sky Garden's flat cloud floor)
+  { map: 'sky', mob: 'nimbelle', at: { x: 1200, y: 1580, x1: 700, x2: 1900 } },
 ];
 test('a field boss\'s telegraphs in the checker\'s words: a marker fixing too late is caught, a low lane is jumped', () => {
   const rec = { seen: 0, lands: 2, cast: 'c', bx: 1500, group: [], damage: 100, kind: 'mark', follow: true, w: 70, x: 1500 };

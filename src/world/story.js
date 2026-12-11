@@ -20,6 +20,7 @@ import { countItem, removeItem } from '../core/inventory.js';
 import { GRAND_KETTLE } from './grandkettle.js';
 import { OPHIDIA } from './ophidia.js';
 import { FUBUKI } from './fubuki.js';
+import { NIMBELLE } from './nimbelle.js';
 import { CRYSTAL_THRONE, DARK_THRONE } from './prismaris.js';
 import { REVEILLE } from './reveille.js';
 
@@ -149,6 +150,9 @@ const QUEENS = {
   // Lady Fubuki, Frozen Peak's field boss in the summer room: Summer Is Members Only, a set rotation of named casts in
   // three phases, in her own looks (world/fubuki.js).
   fubuki: FUBUKI,
+  // Nimbelle, the Sky Garden's field boss, the bottle's own rain cloud: Under the Weather, a set rotation of named casts
+  // in three phases, in her own looks (world/nimbelle.js).
+  nimbelle: NIMBELLE,
 };
 
 export const isQueen = (m) => Boolean(QUEENS[m?.def?.id]);

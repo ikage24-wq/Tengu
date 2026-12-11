@@ -276,6 +276,17 @@ export const MOBS = {
   }),
   // @drifter
   // @nimbelle
+  // Nimbelle (2026-12-11, render/nimbelle/): the bottle's own rain cloud, a young woman made of cloud sulking under the
+  // glass since the bottle tipped over: the Sky Garden's field boss, on its cloud floor (data/maps.js; her level and
+  // numbers a first guess, after Lady Fubuki's; her prize as the other queens', the garden's own cloud cotton, sky
+  // starstones and elixirs). She fights by her rotation of named casts in three phases,
+  // "Under the Weather" (world/nimbelle.js, run by world/story.js), and between them her two close swipes
+  // (render/nimbelle/moves.js).
+  nimbelle: mob({
+    id: 'nimbelle', name: 'Nimbelle', level: 48, hp: 220000, atk: 186, def: 55, acc: 92, eva: 10, exp: 58000,
+    gold: [600, 950], speed: 28, rest: [9, 13], w: 60, h: 120, art: 'nimbelle', boss: true, moves: ['brollyPoke', 'dripFlick'],
+    drops: [{ id: 'cloud_cotton', chance: 1, qty: 12 }, { id: 'starstone', chance: 1, qty: 2 }, { id: 'elixir', chance: 1, qty: 3 }],
+  }),
 
   // Spirit maidens out of myth, living on the mid and late maps: Nekomata and Kitsune Miko on the
   // Fox Shrine Path, Lupina on Moonlit Ridge, Lamia at Serpent Springs, Yuki-onna on Frozen Peak.
