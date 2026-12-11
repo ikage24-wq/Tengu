@@ -171,8 +171,8 @@ isn't done. Always ship the improved version; never make a place or character wo
 - **Freedom for polish, check-ins for real choices:** clearly better polish needs no asking; real choices
   (an idea, a look, how it feels, what's next) get 2-4 concrete options with my pick first and samples.
 - **Concept rounds for monsters and bosses:** one concept for the whole design fitting its place and theme;
-  face and hair options are drawn the way Lady Fubuki's were: in the character's own head at the game's best
-  finish, as a style switch (`EYE_STYLES`/`HAIR_STYLES`, runner `styles <id>`). Never quick placeholder
+  face and hair options are drawn the way Lady Fubuki's were (her process and finish, never her person rig for
+  a creature): in the character's own head at the game's best finish, as a style switch (`EYE_STYLES`/`HAIR_STYLES`, runner `styles <id>`). Never quick placeholder
   sketches (2026-12-11: "it's horrible horrible"). Never ask what an OK'd concept
   already shows. "Not bad, but..." is not a pick: it asks for a new round. Build what was picked, part for part.
 - **The research** (`docs/art/research/`, ~350 sources) is there to look things up when a question is open,
@@ -208,7 +208,13 @@ until fixed. Everything else is checked by eye on strips, close-ups and a real m
   silhouettes, moving holds.** Landings take the weight (look only, no lock). Power shows in the wind-up for
   monsters; every enemy attack has a visible wind-up (test). Hits flinch away from their side.
 - **Walks:** eased gaits keyed to the gait phase, planted feet stay put, no bug legs (hide small critters' legs
-  under fringes), chibi pace (≤2.2 strides/s, tests/walk-pace.test.js). Never mass-retune walks.
+  under fringes), chibi pace (≤2.2 strides/s), smooth with a light bounce: the body bobs ≤6% of its height and
+  never hops (a hop, skip or other odd gait only if the player picks it). Every walker is measured or named
+  with why not (tests/walk-pace.test.js). Never mass-retune walks.
+- **Legs walk before moves (2026-12-12, after the Leafsail Squirrel):** anything with legs shows, at step 2,
+  its whole body (an animal's own body designed for it, never a person rig dressed up), both arms, and a short
+  film of its walk at game speed in a real map, watched by me first. No moves until the player OKs that walk.
+  Passing checks is not looking right: look at every sheet for hidden or missing parts. One monster at a time.
 - **Sprung parts** root inside the body and never detach or jitter; keep swinging periods away from the stride;
   run the jitter probe once work is approved.
 - **Shutting eyes: close, then swap, never fade:** lids close, then a one-frame swap to the shut drawing growing

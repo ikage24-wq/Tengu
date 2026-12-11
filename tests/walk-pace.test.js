@@ -173,3 +173,66 @@ test('a new monster walks the chibi way: calm steps, its own stride, a soft foot
   }
   assert.deepEqual(bad, []);
 });
+
+// ---------- No hops, no slipping past the check (2026-12-12) ----------
+// After the Leafsail Squirrel ("fully botched"): it hopped along with both feet off the ground (a gait the player never
+// picked; walks are smooth with only a light bounce), and walkers on rigs that don't report their gait were never
+// measured at all. So:
+//   - every monster made from now on: its body bobs no more than 6% of its height as it walks, and both its feet are
+//     off the ground together at most a tenth of the time (a hop or skip only if the player picks it: OWN_PACE);
+//   - every walking monster is measured here, or named below with why it isn't (it never steps, or it was walked and
+//     seen by the player before this check). A new monster with legs on a rig the check can't read fails.
+function bounce(def) {
+  const rig = ARTS[def.art]?.rig;
+  const ctx = fakeCanvas(300, 300).getContext('2d');
+  const m = { def, hp: def.hp, uid: 1, x: 0, y: 0, dir: 1, state: 'walk', attackAt: -99, gloatAt: -99, aggroUntil: 0, odo: 0, flash: 0, phase: 0 };
+  const a = { t: 0, now: 0, dt: 1 / FPS, mood: 'calm', moving: true, mo: {}, hurtAgo: 9, flip: false, flash: 0, alpha: 1 };
+  const ty = [], fN = [], fF = [];
+  for (let i = 0; i < FPS * 5; i++) {
+    m.odo += def.speed / FPS;
+    m.x += def.speed / FPS;
+    a.t = a.now = i / FPS;
+    ctx.setTransform?.(1, 0, 0, 1, 150, 250);
+    SEEN = null;
+    rig.draw(ctx, m, a);
+    if (i < FPS * 2 || !SEEN) continue;
+    const has = (n) => SEEN.spec.byName[n];
+    if (has('torso')) ty.push(SEEN.matOf('torso')[5]);
+    if (has('footN') && has('footF')) fN.push(SEEN.matOf('footN')[5]), fF.push(SEEN.matOf('footF')[5]);
+  }
+  SEEN = null;
+  const bob = ty.length ? (Math.max(...ty) - Math.min(...ty)) / def.h : 0;
+  const g = fN.length ? Math.max(...fN, ...fF) : 0;
+  const air = fN.length ? fN.filter((y, i) => y < g - 1.5 && fF[i] < g - 1.5).length / fN.length : 0;
+  return { bob, air };
+}
+test('a new monster walks smoothly: a light bounce, never a hop', () => {
+  const fresh = ON_GAIT.filter(([d]) => !BEFORE.has(d.id) && !OWN_PACE[d.id]);
+  const bad = [];
+  for (const [d] of fresh) {
+    const { bob, air } = bounce(d);
+    if (bob > 0.06) bad.push(`${d.id} (its body bobs ${(bob * 100).toFixed(0)}% of its height)`);
+    if (air > 0.1) bad.push(`${d.id} (both feet off the ground ${(air * 100).toFixed(0)}% of the time: a hop)`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+// Walking monsters the gait check can't read, each with why that's fine. Anything flying never steps.
+const NO_STEPS = {
+  glasssnail: 'crawls on its one foot under the shell: no legs',
+  snailbun: 'a snail: crawls, no legs', shade: 'a shadow that glides', ghostmaid: 'a ghost: floats', jellymaid: 'a jelly: floats',
+  anglerlamp: 'swims', moraymurri: 'an eel: swims', morayena: 'an eel: swims', keepsake: 'floats', whaledream: 'swims',
+  pearldiver: 'swims', seahorseknight: 'a seahorse: bobs upright, no legs',
+};
+// Walked and seen by the player on their own before this check, on rigs of their own (never retuned in a batch).
+const SEEN_BEFORE = new Set(`puffle strawhog brownie harvmouse sproutling pumpgob lambkin pebblet scorpip mossowlet boarlet rockgolem
+  cloudsheep nekomata kitsunemiko lupina rufus dudley wicket cobnut lucette stardancer starcarto mothlibrarian chocoknight
+  jellyninja chorusgirl stagehand paperdragon sleepysheep prompter persona directrice playwright kiterider shepherdess monk
+  sylvana tamamo lilith selene petalsprite`.split(/\s+/));
+test('every walking monster is measured, or named with why it is not', () => {
+  const measured = new Set(ON_GAIT.map(([d]) => d.id));
+  const bad = Object.values(MOBS)
+    .filter((d) => d.speed > 0 && !d.fly && !measured.has(d.id) && !NO_STEPS[d.id] && !SEEN_BEFORE.has(d.id))
+    .map((d) => d.id);
+  assert.deepEqual(bad, [], 'walkers the gait check cannot read (report a.gait from the rig, or name it in NO_STEPS with why)');
+});
