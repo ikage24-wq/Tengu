@@ -616,7 +616,21 @@ export function rallyStaff(m, mobs, now) {
   }
 }
 
+// A slick (def.slick, 2026-12-12, the Glass Snail): its contact attacks go round its own moves in turn (m.move, which its
+// painter plays, so the two always agree), and its slick move ({ move }) leaves you sliding on the glass, slowed for a
+// moment (a slow, never a stun: world.js feet, body.slickUntil).
+export const SLICK = { pace: 0.7, secs: 2 };
+export function slickHit(m, body, now) {
+  const S = m.def.slick;
+  if (!S || !m.def.moves?.length) return;
+  if (m.move === S.move) body.slickUntil = now + SLICK.secs;
+  m.atkN = (m.atkN ?? m.uid ?? 0) + 1;
+  m.move = m.def.moves[m.atkN % m.def.moves.length];
+}
+
 export function updateMob(m, player, dt, now) {
+  // (A slick monster always has its next move picked, so its painter never picks one of its own: slickHit above.)
+  if (m.def.slick && !m.move && m.def.moves?.length) m.move = m.def.moves[(m.uid ?? 0) % m.def.moves.length];
   if (m.hp <= 0) {
     m.dying += dt;
     return null;

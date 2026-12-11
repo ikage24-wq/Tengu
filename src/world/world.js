@@ -49,7 +49,7 @@ import { addItem, countItem, removeItem } from '../core/inventory.js';
 import { recordKill } from '../core/quests.js';
 import { damageTaken, momentBonus, critMultiplier } from '../core/formulas.js';
 import { createBody, stepBody, knockBack, groundAt, npcFoot, DUEL_AIR, WALK_SPEED as RUSH_WALK } from './physics.js';
-import { createSpawner, tickSpawner, updateMob, tickStandIn, hitMob, mobBox, MOB_ATTACK_GAP, keepApart, KNOCKDOWN, rallyStaff } from './mobs.js';
+import { createSpawner, tickSpawner, updateMob, tickStandIn, hitMob, mobBox, MOB_ATTACK_GAP, keepApart, KNOCKDOWN, rallyStaff, slickHit, SLICK } from './mobs.js';
 import { duelGrow, DUEL_LIFT } from './brawl.js';
 import { rollLoot, spawnDrops, updateDrops, dropInReach, dropFromHero } from './drops.js';
 import { cast, castBlocker, weaponElement, hurtProcs, tickLater } from './combat.js';
@@ -1068,6 +1068,7 @@ export function updateWorld(world, dt, input) {
     if (!overlaps(pbox, open ? nearBox(mobBox(m)) : mobBox(m))) continue;
     m.attackAt = world.now;
     rallyStaff(m, world.mobs, world.now);
+    slickHit(m, world.body, world.now);
     // (Every hit lands, a monster's too: getting out of the way is yours to do. core/formulas.js.)
     hurtPlayer(world, m.def.atk, m.x);
     m.gloatAt = world.now;
@@ -1330,7 +1331,9 @@ export function stepFighter(world, dt, input) {
     // (Her quicker feet count on the floor only: the air drift the duel and the combos were timed on
     // stays as it was, and a running jump still carries her run's speed into the air.)
     const quick = world.body.onGround ? HERO_FEET : 1;
-    const feet = quick * (world.body.drowsyUntil > world.now ? 0.55 : 1);
+    // (and sliding on a Glass Snail's slick: slowed on the floor for a moment, world/mobs.js slickHit)
+    const slid = world.body.onGround && world.body.slickUntil > world.now ? SLICK.pace : 1;
+    const feet = quick * slid * (world.body.drowsyUntil > world.now ? 0.55 : 1);
     stepBody(world.body, world.map, bodyIntent, dt, { ...world.stats, speed: world.stats.speed * feet, wade: WADE, ...(whirling ? { speed: world.stats.speed * WHIRL_FEEL.walk * feet } : null), ...(blizzHeld ? { speed: world.stats.speed * BLIZZ_FEEL.walk * feet } : null), ...(rushing ? { speed: (100 * rushSpeed(world)) / RUSH_WALK } : null), ...(ride ? { ...ride, speed: ride.speed * quick } : null), rider: true, momentum: true, ...(world.duel ? { gravity: DUEL_AIR.gravity, fallGravity: DUEL_AIR.fallGravity, hang: DUEL_AIR.hang, takeoff: DUEL_AIR.jump, fall: DUEL_AIR.fall } : null), ...(world.body.fastFall ? { fall: FAST_FALL.max } : null), ...(leapingNow ? { carry: true, fall: LEAP.most } : null) });
   }
   // Short hops and fast falls, the facing held in the air, fresh taps forward (world/feel.js).

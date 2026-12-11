@@ -22,7 +22,7 @@ const FAMILIES = {
   Plant: ['rufus', 'sproutling', 'leafling', 'sapling', 'alder', 'topiarydryad', 'sylvana'],
   Stone: ['crystalslime', 'gearheart', 'alarm', 'gretel'],
   Ghost: ['ghostmaid', 'candlebride', 'geminighosts', 'understudy', 'yukionna', 'marionetta', 'persona', 'playwright'],
-  Sea: ['keepsake', 'jellymaid', 'anglerlamp', 'octoscholar', 'moraymurri', 'morayena', 'seahorseknight', 'pearldiver', 'barnacleknight', 'matriarch', 'whaledream', 'starspirit'],
+  Sea: ['keepsake', 'jellymaid', 'anglerlamp', 'octoscholar', 'moraymurri', 'morayena', 'seahorseknight', 'pearldiver', 'barnacleknight', 'matriarch', 'whaledream', 'starspirit', 'marimo', 'glasssnail'],
   People: ['pebblet', 'snowgirl', 'wisp', 'meteorgolem', 'crystalking', 'nightking', 'kitsunemiko', 'lamia', 'lamiatrainee', 'saunalamia', 'lamiamanager', 'ophidia', 'fubuki', 'velvet', 'marigold', 'chanterelle', 'nightquill', 'puddlekid', 'blossomfairy', 'abyssia', 'coralie', 'nebulawitch', 'peppermint', 'eclipsesol', 'eclipseluna', 'astraea', 'toffee', 'bonbon', 'directrice', 'gale', 'tamamo', 'lilith', 'selene', 'mugboss'],
 };
 const OF = new Map();

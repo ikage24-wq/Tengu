@@ -254,6 +254,28 @@ export const MOBS = {
     id: 'starspirit', name: 'Comet Goldfish', level: 48, hp: 5650, atk: 186, def: 55, acc: 92, eva: 16, exp: 2880, gold: [20, 50],
     speed: 26, rest: [9, 14], w: 32, h: 30, art: 'starspirit', fly: true, moves: ['swish', 'bubble', 'dash'], drops: [{ id: 'stardust', chance: 0.45 }, { id: 'starstone', chance: 0.08 }, { id: 'star_cape', chance: 0.01 }],
   }),
+  // The Sky Garden's own folk, being made 2026-12-11 (render/mobs/bottlefolk.js): studio-only until swapped into the
+  // map. Each monster's entry goes at its own marker line below, and nowhere else.
+  // @marimo
+  // The Marimo (2026-12-11, render/marimo/): a pond moss ball that walks out of the garden's pond dripping, rolls, and
+  // floats up on its own bubbles when it's happy. In the Sky Garden since 2026-12-12, in the Snowpuff Hare's place, with
+  // its numbers; it drops a silky moss, the sky isles' cloud cotton and the hare's rare Angel Wings. (Speed 22, calm
+  // short steps; `rest` for its idle act at the pond's edge. Moves: Roll Charge, Bubble Pop, Splash.)
+  marimo: mob({
+    id: 'marimo', name: 'Marimo', level: 38, hp: 3250, atk: 136, def: 40, acc: 76, eva: 11, exp: 1720, gold: [15, 38],
+    speed: 22, rest: [10, 16], w: 22, h: 29, art: 'marimo', moves: ['rollcharge', 'bubblepop', 'splash'], drops: [{ id: 'silkmoss', chance: 0.5 }, { id: 'cloud_cotton', chance: 0.08 }, { id: 'angel_wings', chance: 0.01 }],
+  }),
+  // @glasssnail
+  // The Glass Snail (2026-12-11, render/glasssnail/): a chibi snail standing tall like a little slug, who keeps the
+  // bottle's glass top polished, its shell the bottle's own clear glass. In the Sky Garden since 2026-12-12, in the
+  // Windsock Albatross's place, with its numbers; it drops sea glass and skywood. Its Slick Slide leaves you sliding on
+  // the glass, slowed for a moment (`slick`, world/mobs.js slickHit).
+  glasssnail: mob({
+    id: 'glasssnail', name: 'Glass Snail', level: 43, hp: 4250, atk: 160, def: 45, acc: 84, eva: 15, exp: 2240, gold: [18, 43],
+    speed: 10, w: 22, h: 46, art: 'glasssnail', moves: ['squeegeeSwipe', 'bucketSplash', 'slickSlide'], slick: { move: 'slickSlide' }, rest: [10, 16], drops: [{ id: 'sea_glass', chance: 0.45 }, { id: 'skywood_log', chance: 0.08 }],
+  }),
+  // @drifter
+  // @nimbelle
 
   // Spirit maidens out of myth, living on the mid and late maps: Nekomata and Kitsune Miko on the
   // Fox Shrine Path, Lupina on Moonlit Ridge, Lamia at Serpent Springs, Yuki-onna on Frozen Peak.

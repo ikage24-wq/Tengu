@@ -173,7 +173,8 @@ test('what the game needs here survived the remake', () => {
   assert.ok(spot.bx > L.GAP.x0 && spot.bx < L.GAP.x1, 'into the gap in the clouds');
   assert.ok(M.spirit && M.lamps.length >= 5);
   assert.deepEqual((M.zones ?? []).map((z) => z.name), ['Cloud Meadows', 'Windsock Roost', 'Starlit Terrace']);
-  assert.ok(M.habitats.cloudsheep && M.habitats.windbird && M.habitats.starspirit);
+  assert.ok(M.habitats.marimo && M.habitats.glasssnail && M.habitats.starspirit);
+  assert.ok(M.habitats.marimo.home.x >= L.SOIL.p0 && M.habitats.marimo.home.x <= L.SOIL.p1, 'the Marimos are at home in the pond');
 });
 
 test('the spawn rule puts every monster on a floor, about three to a screen, from the clouds to the terrace', () => {
@@ -185,10 +186,10 @@ test('the spawn rule puts every monster on a floor, about three to a screen, fro
     assert.ok(!inPond(s.x, s.y), `a ${s.mob} spawns in the pond at ${s.x}`);
     assert.ok(!L.STEPS.some((f) => f.y === s.y), `a ${s.mob} on a cloud step`);
   }
-  for (const k of ['cloudsheep', 'windbird', 'starspirit']) assert.ok(M.spawns.some((s) => s.mob === k), `no ${k}`);
+  for (const k of ['marimo', 'glasssnail', 'starspirit']) assert.ok(M.spawns.some((s) => s.mob === k), `no ${k}`);
   assert.ok(M.spawns.some((s) => s.y === L.GY), 'monsters on the cloud floor');
-  assert.ok(M.spawns.some((s) => s.y === L.TOP.y && s.mob === 'windbird'), 'albatrosses walking the glass top');
-  assert.ok(M.spawns.some((s) => s.y === L.SOIL.y), 'hares in the garden');
+  assert.ok(M.spawns.some((s) => s.y === L.TOP.y && s.mob === 'glasssnail'), 'glass snails polishing the glass top');
+  assert.ok(M.spawns.some((s) => s.y === L.SOIL.y), 'marimos in the garden');
   assert.ok(M.spawns.some((s) => s.y === L.TERRACE.y), 'star spirits on the terrace');
 });
 
@@ -287,4 +288,24 @@ test('footsteps: earth in the garden, glass on the bottle, cloud outside', async
   const top = map.platforms.find((p) => p.art === 'top');
   assert.equal(on(top.x + 20, top.y), 'crystal', 'the glass top');
   assert.equal(on((top.cloud[0] + top.cloud[1]) / 2, top.y), 'cloud', 'the cloud lying on it');
+});
+
+test("the Glass Snail's Slick Slide slows you for a moment (a slow, never a stun), its other moves don't", async () => {
+  const { MOBS } = await import('../src/data/mobs.js');
+  const { slickHit, updateMob, SLICK } = await import('../src/world/mobs.js');
+  const def = MOBS.glasssnail;
+  assert.equal(def.slick?.move, 'slickSlide');
+  assert.ok(SLICK.pace > 0.5 && SLICK.pace < 1 && SLICK.secs <= 3, 'a light, short slow');
+  const m = { def, uid: 0, hp: 1, x: 0, y: 0 };
+  try { updateMob(m, { x: 999, y: 999 }, 0, 0); } catch {}
+  assert.ok(def.moves.includes(m.move), 'its painter is handed the move from the start');
+  const seen = new Set();
+  for (let i = 0; i < 6; i++) {
+    const body = {};
+    const was = m.move;
+    slickHit(m, body, 10);
+    seen.add(was);
+    assert.equal(body.slickUntil === 10 + SLICK.secs, was === 'slickSlide', `${was} ${body.slickUntil ? 'slowed' : 'did not slow'} you`);
+  }
+  assert.equal(seen.size, def.moves.length, 'it goes round all its moves');
 });
