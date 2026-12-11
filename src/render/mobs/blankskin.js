@@ -29,6 +29,7 @@
 
 import { CHAR_LINE } from '../pixel.js';
 import { legDrawer } from './blankquad.js';
+import { makeFingers } from './blankhands.js';
 
 const smoothstep = (u) => {
   const v = Math.min(1, Math.max(0, u));
@@ -69,7 +70,9 @@ const lerp2 = (p, q, u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
 const SHADE_DIR = [-0.42, 0.91];
 const GUIDE = '#cfc6e2';
 
-export function makeSkin({ J, SC, C, spec }) {
+// (`fingers`: a base with real fingers (blankhands.js) gives their build, { len, w }; without it the hand stays the
+// first bases' mitten, so every monster already drawn through this skin keeps its own look.)
+export function makeSkin({ J, SC, C, spec, fingers = null }) {
   const OUT = 2; // the outline: 1 game px each side of an edge, the outer half showing
   const local = (p, pivot) => [(p[0] - J[pivot][0]) * SC, (p[1] - J[pivot][1]) * SC];
   const at = (a, part, p, pivot) => apply(a.blMat(part), local(p, pivot));
@@ -83,9 +86,9 @@ export function makeSkin({ J, SC, C, spec }) {
     ctx.beginPath();
     pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   };
-  const edge = (ctx) => {
+  const edge = (ctx, k = 1) => {
     ctx.strokeStyle = CHAR_LINE;
-    ctx.lineWidth = OUT;
+    ctx.lineWidth = OUT * k;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.stroke();
@@ -461,11 +464,19 @@ export function makeSkin({ J, SC, C, spec }) {
     // it melts in: torso's `seat`)
     drawTube(ctx, a, mode, pts, wl, k === 'F', rootN);
   }
+  const fingered = fingers ? makeFingers({ C, colour, edge, build: fingers }) : null;
   function hand(ctx, a, mode, S, k) {
     const A = spec.arm;
     const M = a.blMat(`hand${k}`);
     const c = local(J[`hand${k}`], `wr${k}`);
     const far = k === 'F';
+    // (the hand's frame, its middle and size, kept for a dress on a copy: gloves, rings)
+    (a.blShapes ??= {})[`hand${k}`] = { M, c, r: A.hr * SC };
+    if (fingered) {
+      fingered.step(a, a.blHandWant);
+      fingered.draw(ctx, a, mode, k, { M, c, r: A.hr * SC, wrist: (A.aw1 * SC) / 2 });
+      return;
+    }
     ctx.save();
     ctx.transform(...M);
     ctx.beginPath();

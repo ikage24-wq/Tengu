@@ -43,6 +43,7 @@ import { makeRig, clamp, TAU } from './rig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
+import { makeFingers, movesWant } from './blankhands.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299' };
@@ -359,6 +360,23 @@ export const MERMAID_MOVES = {
     ],
   },
 };
+// The hands each move asks for (blankhands.js): a swimmer's flat hands, a singer's open one, a caster's palms.
+const MERMAID_HANDS = {
+  tailSlap: 'open',
+  orb: 'cast',
+  splash: { N: 'flat', F: 'open' },
+  sing: { N: 'flat', F: 'open' },
+  jump: 'flat',
+  dash: 'flat',
+  dodge: 'open',
+  hurt: 'open',
+  knockdown: 'open',
+  twirl: 'open',
+  preen: { N: 'open', F: 'relaxed' },
+  stretch: 'open',
+};
+// (her fingers against her hand: the merkid's short and chubby, as the kid base's)
+const MERMAID_FINGERS = { mermaid: { len: 1, w: 1 }, merkid: { len: 0.82, w: 1.12 } };
 export const MERMAID_SHOW = ['tailSlap', 'orb', 'splash', 'sing', 'jump', 'dash', 'dodge', 'hurt', 'knockdown', 'twirl', 'preen', 'stretch'];
 const lengthOf = (mv) => mv.keys[mv.keys.length - 1][0];
 const EASES = { out: (u) => 1 - (1 - u) ** 3, in: (u) => u * u * u, io: ease };
@@ -444,6 +462,7 @@ function mermaidRig(kind) {
       }),
     };
   }
+  const MV_NAME = new Map(Object.entries(MV).map(([name, mv]) => [mv, name]));
 
   // ---------- The body's outline at rest, each point with its bones ----------
   // Bones: 0 the hips, 1 the waist, 2 the chest, 3 the neck, 4 the far collarbone, 5 the near.
@@ -765,9 +784,9 @@ function mermaidRig(kind) {
     const f = (v) => Math.round(v + (255 - v) * k);
     return al >= 1 ? `rgb(${f(r)},${f(g)},${f(b)})` : `rgba(${f(r)},${f(g)},${f(b)},${al})`;
   };
-  const ink = (ctx) => {
+  const ink = (ctx, k = 1) => {
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2 * k;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.stroke();
@@ -1006,15 +1025,16 @@ function mermaidRig(kind) {
     const ws = [A.w0 * 0.9, A.w0 * 0.96, A.w0, A.w0 * 0.98, mix(A.w0, A.we, 0.7), A.we, A.we * 1.05, mix(A.we, A.w1, 0.6), A.w1];
     return [pts, ws];
   }
-  const handShape = (ctx, arm, grow = 0) => {
-    const r = A.hand;
-    const c = add(arm.wr, rot([0, r * 0.9], arm.aH));
-    const th = add(arm.wr, rot([r * 0.72, r * 0.5], arm.aH));
-    ctx.moveTo(c[0] + r + grow, c[1]);
-    ctx.ellipse(c[0], c[1], r + grow, r * 0.95 + grow, arm.aH, 0, TAU);
-    ctx.moveTo(th[0] + r * 0.42 + grow, th[1]);
-    ctx.ellipse(th[0], th[1], r * 0.42 + grow, r * 0.38 + grow, arm.aH, 0, TAU);
-  };
+  // The hand: four fingers and a thumb on springs (blankhands.js), in the wrist's frame, the thumb toward the front.
+  const fingers = makeFingers({ C, colour: tone, edge: ink, build: MERMAID_FINGERS[kind] ?? MERMAID_FINGERS.mermaid });
+  const handFrame = (arm) => ({ M: [Math.cos(arm.aH), Math.sin(arm.aH), -Math.sin(arm.aH), Math.cos(arm.aH), arm.wr[0], arm.wr[1]], c: [0, A.hand * 0.9], r: A.hand, wrist: A.w1 / 2 });
+  function drawHand(ctx, a, mode, s, arm) {
+    const fr = handFrame(arm);
+    // (its frame kept for a dress on a copy: gloves, rings)
+    (a.blShapes ??= {})[`hand${s}`] = fr;
+    fingers.step(a, a.blHandWant);
+    fingers.draw(ctx, a, mode, s, fr);
+  }
   function drawArm(ctx, a, mode, s) {
     const sk = a.mm;
     const arm = sk.arms[s];
@@ -1027,8 +1047,8 @@ function mermaidRig(kind) {
     if (mode === 'line') {
       tubePath(ctx, pts, ws);
       disc();
-      handShape(ctx, arm);
       ink(ctx);
+      drawHand(ctx, a, mode, s, arm);
       return;
     }
     const body = tone(a, far ? C.sh : C.base);
@@ -1060,20 +1080,7 @@ function mermaidRig(kind) {
       ctx.fill('nonzero');
     }
     ctx.restore();
-    // The hand: a mitten and a thumb, its palm side shaded.
-    ctx.beginPath();
-    handShape(ctx, arm);
-    ctx.fillStyle = rim;
-    ctx.fill('nonzero');
-    ctx.beginPath();
-    handShape(ctx, arm, -0.4);
-    ctx.fillStyle = body;
-    ctx.fill('nonzero');
-    const pc = add(arm.wr, rot([-A.hand * 0.15, A.hand * 1.25], arm.aH));
-    ctx.beginPath();
-    ctx.ellipse(pc[0], pc[1], A.hand * 0.5, A.hand * 0.26, arm.aH, 0, TAU);
-    ctx.fillStyle = rim;
-    ctx.fill();
+    drawHand(ctx, a, mode, s, arm);
   }
 
   // A hip fin: a soft rounded fan from its root inside the hips, two faint rays.
@@ -1687,6 +1694,7 @@ function mermaidRig(kind) {
       out.elF = clamp(out.elF, -160, 160);
       st.mmFast = Boolean(mv) && !mv.idle;
       a.mmMove = mv ? { mv, t: mt, antic: anticW } : null;
+      a.blHandWant = movesWant(m, a, mv ? MV_NAME.get(mv) : null, MERMAID_HANDS, { travel: swim > 0.5 && !posed ? 'flat' : null });
       a.mmNap = nap ? 1 : 0;
       const res = {};
       for (const c of CH) res[c] = out[c] ?? 0;

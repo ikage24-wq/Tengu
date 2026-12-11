@@ -35,6 +35,7 @@ import { makeRig, clamp, TAU } from './rig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
+import { makeFingers, movesWant } from './blankhands.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299' };
@@ -414,6 +415,24 @@ export const SCORPTAUR_MOVES = {
     ],
   },
 };
+// The hands each move asks for (blankhands.js): palms thrust out flat, a spell's open hands, fists behind the sting,
+// arms flung up as she rears.
+const SCORPTAUR_HANDS = {
+  sting: 'fist',
+  palm: 'flat',
+  cast: 'cast',
+  sandburst: 'open',
+  sweep: 'open',
+  jump: 'open',
+  dash: 'flat',
+  dodge: 'open',
+  hurt: 'open',
+  knockdown: 'open',
+  flick: 'open',
+};
+const SCORPTAUR_NAME = new Map(Object.entries(SCORPTAUR_MOVES).map(([name, mv]) => [mv, name]));
+// (her fingers against her hand: the scorp kid's short and chubby, as the kid base's)
+const SCORPTAUR_FINGERS = { scorptaur: { len: 1, w: 1 }, scorpkid: { len: 0.82, w: 1.12 } };
 export const SCORPTAUR_SHOW = ['sting', 'palm', 'cast', 'sandburst', 'sweep', 'jump', 'dash', 'dodge', 'hurt', 'knockdown', 'flick'];
 const lastKey = (mv) => mv.keys[mv.keys.length - 1][0];
 const CURVES = { out: (u) => 1 - (1 - u) ** 3, in: (u) => u * u * u, io: ease };
@@ -940,9 +959,9 @@ function scorptaurRig(kind) {
     const f = (v) => Math.round(v + (255 - v) * k);
     return al >= 1 ? `rgb(${f(r)},${f(g)},${f(b)})` : `rgba(${f(r)},${f(g)},${f(b)},${al})`;
   };
-  const outline = (ctx) => {
+  const outline = (ctx, k = 1) => {
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2 * k;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.stroke();
@@ -1537,39 +1556,15 @@ function scorptaurRig(kind) {
     ctx.globalAlpha = 1;
     ctx.restore();
   }
-  // A hand: a mitten with a thumb, turned at the wrist, a soft shade under it.
+  // A hand: four fingers and a thumb on springs (blankhands.js), turned at the wrist.
+  const fingers = makeFingers({ C, colour: tone, edge: outline, build: SCORPTAUR_FINGERS[kind] ?? SCORPTAUR_FINGERS.scorptaur });
   function drawHand(ctx, a, mode, k) {
-    const sk = a.sk;
-    const A = sk.arms[k];
-    const far = k === 'F';
-    ctx.save();
-    ctx.translate(...A.wr);
-    ctx.rotate(A.ang);
-    const c = [0, AR.hr * 0.9];
-    ctx.beginPath();
-    for (const [x, y, rx, ry] of [[c[0], c[1], AR.hr, AR.hr * 0.95], [c[0] + AR.hr * 0.71, c[1] - AR.hr * 0.33, AR.hr * 0.4, AR.hr * 0.38]]) {
-      ctx.moveTo(x + rx, y);
-      ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
-    }
-    if (mode === 'line') {
-      outline(ctx);
-      ctx.restore();
-      return;
-    }
-    ctx.fillStyle = tone(a, far ? C.deep : C.sh);
-    ctx.fill();
-    ctx.beginPath();
-    for (const [x, y, rx, ry] of [[c[0], c[1], AR.hr - 0.5, AR.hr * 0.95 - 0.5], [c[0] + AR.hr * 0.71, c[1] - AR.hr * 0.33, Math.max(0.2, AR.hr * 0.4 - 0.5), Math.max(0.2, AR.hr * 0.38 - 0.5)]]) {
-      ctx.moveTo(x + rx, y);
-      ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
-    }
-    ctx.fillStyle = tone(a, far ? C.sh : C.base);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(c[0] - AR.hr * 0.14, c[1] + AR.hr * 0.36, AR.hr * 0.54, AR.hr * 0.3, 0, 0, TAU);
-    ctx.fillStyle = tone(a, far ? C.deep : C.sh);
-    ctx.fill();
-    ctx.restore();
+    const A = a.sk.arms[k];
+    const fr = { M: [Math.cos(A.ang), Math.sin(A.ang), -Math.sin(A.ang), Math.cos(A.ang), A.wr[0], A.wr[1]], c: [0, AR.hr * 0.9], r: AR.hr, wrist: AR.w1 / 2 };
+    // (its frame kept for a dress on a copy: gloves, rings)
+    (a.blShapes ??= {})[`hand${k}`] = fr;
+    fingers.step(a, a.blHandWant);
+    fingers.draw(ctx, a, mode, k, fr);
   }
 
   // ---------- Effects: sparkles on a hit, the spell's light, the sand wave, dust, speed lines ----------
@@ -1842,6 +1837,7 @@ function scorptaurRig(kind) {
       else if (!mv && m.cine?.mood === 'angry') Object.assign(out, { tR: 1, tC: 0.2, shN: -32, elN: -92, shF: -28, elF: -90, tilt: 4, crouch: 0.15 });
       st.sActive = Boolean(mv);
       a.sMove = mv ? { mv, t: mt } : null;
+      a.blHandWant = movesWant(m, a, mv ? SCORPTAUR_NAME.get(mv) : null, SCORPTAUR_HANDS, { travel: !mv && m.cine?.mood === 'angry' ? 'fist' : null });
       const res = {};
       for (const c of CH) res[c] = out[c] ?? 0;
       res.x = out.x * H;

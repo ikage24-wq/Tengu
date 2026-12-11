@@ -35,6 +35,7 @@ import { makeRig, clamp, TAU } from './rig.js';
 import { hold } from './kidrig.js';
 import { E } from './kit.js';
 import { sprite } from '../pixel.js';
+import { makeFingers, movesWant } from './blankhands.js';
 
 const D2R = Math.PI / 180;
 const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', nose: '#8f84ab', mouth: '#7d7299' };
@@ -346,6 +347,23 @@ export const ARACHNE_MOVES = {
 };
 export const ARACHNE_SHOW = ['webShot', 'legStab', 'webWrap', 'spell', 'jump', 'dash', 'dodge', 'hurt', 'knockdown', 'curtsy'];
 const POOL = ['webShot', 'legStab', 'webWrap', 'spell'];
+// The hands each move asks for (blankhands.js): the silk shot from an open palm, spun and pushed off with both,
+// thrown up as the legs rear, a wave after the bow.
+const ARACHNE_HANDS = {
+  webShot: { N: 'cast', F: 'relaxed' },
+  legStab: 'open',
+  webWrap: 'cast',
+  spell: 'cast',
+  jump: 'open',
+  dash: 'open',
+  dodge: 'open',
+  hurt: 'open',
+  knockdown: 'open',
+  curtsy: { N: 'open', F: 'relaxed' },
+};
+const ARACHNE_NAME = new Map(Object.entries(ARACHNE_MOVES).map(([name, mv]) => [mv, name]));
+// (her fingers against her hand: the spider kid's short and chubby, as the kid base's)
+const ARACHNE_FINGERS = { arachne: { len: 1, w: 1 }, spiderkid: { len: 0.82, w: 1.12 } };
 const lastKey = (mv) => mv.keys[mv.keys.length - 1][0];
 const EASES = { out: (u) => 1 - (1 - u) ** 3, in: (u) => u * u * u, io: ease };
 // A move's pose at time t (before 0: the wind-up, easing from the rest pose into the first key).
@@ -773,9 +791,9 @@ function arachneRig(kind) {
     const v = (x) => Math.round(x + (255 - x) * f);
     return al >= 1 ? `rgb(${v(r)},${v(g)},${v(b)})` : `rgba(${v(r)},${v(g)},${v(b)},${al})`;
   };
-  const ink = (ctx) => {
+  const ink = (ctx, k = 1) => {
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2 * k;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.stroke();
@@ -906,23 +924,30 @@ function arachneRig(kind) {
   }
   // An arm: one rounded shape from a point inside the shoulder through the elbow to the wrist, a soft
   // darker line just inside its edge (so an arm over the body reads); its root plain, melting into
-  // the body; a mitten hand with a thumb.
+  // the body; the hand, four fingers and a thumb on springs (blankhands.js) in the wrist's frame.
   const armShapes = (r, grow = 0) => [
     capsule(r.inner, r.sj, aw0 * 0.45 + grow, aw0 * 0.5 + grow),
     capsule(r.sj, r.el, aw0 / 2 + grow, ew / 2 + grow, aw0 * 0.03),
     capsule(r.el, r.wr, ew / 2 + grow, aw1 / 2 + grow, ew * 0.06),
   ];
-  const handShapes = (r, grow = 0) => [oval(r.handAt([0, hr * 0.9]), hr + grow, hr * 0.95 + grow, r.rHand, 18), oval(r.handAt([hr * 0.72, hr * 0.55]), hr * 0.42 + grow, hr * 0.4 + grow, r.rHand, 12)];
+  const fingers = makeFingers({ C, colour: tone, edge: ink, build: ARACHNE_FINGERS[kind] ?? ARACHNE_FINGERS.arachne });
+  function drawHand(ctx, a, mode, key, r) {
+    const fr = { M: [Math.cos(r.rHand), Math.sin(r.rHand), -Math.sin(r.rHand), Math.cos(r.rHand), r.wr[0], r.wr[1]], c: [0, hr * 0.9], r: hr, wrist: aw1 / 2 };
+    // (its frame kept for a dress on a copy: gloves, rings)
+    (a.blShapes ??= {})[`hand${key}`] = fr;
+    fingers.step(a, a.blHandWant);
+    fingers.draw(ctx, a, mode, key, fr);
+  }
   function drawArm(ctx, a, mode, key) {
     const sk = a.ak;
     const r = sk.arms[key];
     const far = key === 'F';
     const body = armShapes(r);
-    const hand = handShapes(r);
     const ballP = oval(r.sj, ball, ball, 0, 18);
     if (mode === 'line') {
-      trace(ctx, [...body, ballP, ...hand]);
-      return ink(ctx);
+      trace(ctx, [...body, ballP]);
+      ink(ctx);
+      return drawHand(ctx, a, mode, key, r);
     }
     const base = far ? C.sh : C.base;
     const shade = far ? C.deep : C.sh;
@@ -960,20 +985,7 @@ function arachneRig(kind) {
     trace(ctx, [body[0], ballP]);
     ctx.fillStyle = tone(a, base);
     ctx.fill('nonzero');
-    // the hand
-    trace(ctx, hand);
-    ctx.fillStyle = tone(a, shade);
-    ctx.fill('nonzero');
-    trace(ctx, handShapes(r, -0.5));
-    ctx.fillStyle = tone(a, base);
-    ctx.fill('nonzero');
-    ctx.save();
-    trace(ctx, handShapes(r, -0.5));
-    ctx.clip('nonzero');
-    trace(ctx, [oval(r.handAt([-hr * 0.15, hr * 1.35]), hr * 0.62, hr * 0.32, r.rHand, 14)]);
-    ctx.fillStyle = tone(a, shade, 0.85);
-    ctx.fill();
-    ctx.restore();
+    drawHand(ctx, a, mode, key, r);
   }
   // The trunk: her torso and the spider's front body as one shape. Her forms (the chest's light, the
   // far side's shade, a light down the near edge, construction lines) ease away to the plain colour
@@ -1598,6 +1610,7 @@ function arachneRig(kind) {
       else if (!mv && m.cine?.mood === 'angry') Object.assign(out, { crouch: 0.2, pitch: 4, waist: 6, shN: 70, elN: 50, shF: -70, elF: 50, fUp: 0.3 });
       st.arActive = Boolean(mv);
       a.arMove = mv ? { mv, t: mt } : null;
+      a.blHandWant = movesWant(m, a, mv ? ARACHNE_NAME.get(mv) : null, ARACHNE_HANDS, { travel: !mv && m.cine?.mood === 'angry' ? 'fist' : null });
       const res = {};
       for (const c of CH) res[c] = out[c] ?? 0;
       res.x = out.x * H;

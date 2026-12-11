@@ -43,6 +43,7 @@ import { blankBody, BODIES, skinSpec } from './blankbases.js';
 import { makeSkin } from './blankskin.js';
 import { blankGait } from './blankgait.js';
 import { weaponOf, weaponSprite, inSprite } from './blankprops.js';
+import { handWant } from './blankhands.js';
 import { MOVES, HOLDS, POOLS, LEGLESS, poseAt, lengthOf, inWindow, since } from './blankmoves.js';
 import { BEAST_ARTS, BEAST_DEFS } from './blankbeast.js';
 import { CAT_ARTS, CAT_DEFS } from './blankcat.js';
@@ -146,6 +147,21 @@ const rotR = ([x, y], r) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) 
 const DEAD = { drop: 0.35, tilt: 18, waist: 12, head: 22, shN: 8, elN: -5, shF: -8, elF: 5, fxN: 0.1, fxF: -0.05, wing: -10, wisp: 10 };
 const isBow = (w) => w === 'bow' || w === 'bowDrawn';
 const BLANK_COLORS = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6' };
+// Real fingers on the people-shaped bases (blankhands.js, 2026-12-12: "Need fingers for humanoid characters like
+// fubuki"), each its own build: a kid's short and chubby, a lady's longer and slim, a brute's thick. The player body
+// (reference only) and the upright animal mannequin (paws) keep their hands.
+const FINGERS = {
+  kid: { len: 0.82, w: 1.12 },
+  maiden: { len: 1, w: 1 },
+  queen: { len: 1.08, w: 0.95 },
+  grownup: { len: 0.96, w: 1.04 },
+  brute: { len: 0.82, w: 1.28 },
+  spirit: { len: 1, w: 1 },
+  serpent: { len: 1, w: 1 },
+  winged: { len: 1, w: 1 },
+  centaur: { len: 1, w: 1 },
+  deertaur: { len: 1, w: 1 },
+};
 // A part drawn live by the skin (blankskin.js) rather than from a sprite: it sits at the rig's root
 // and draws in the rig's space, its outline in the first pass and its fill in the second.
 const EMPTY = () => sprite('rig|blankempty', () => ({ w: 1, h: 1, shapes: [], res: 1, bare: true }));
@@ -178,7 +194,7 @@ function blankRig(kind) {
   const { groups, J, f, r: handR, spec } = fitted(kind);
   const K = kidKit(`blank${kind}`, () => ({ groups }), J, { scale: f, flat: true });
   const { rel, SC } = K;
-  const skin = makeSkin({ J, SC, C: BLANK_COLORS, spec });
+  const skin = makeSkin({ J, SC, C: BLANK_COLORS, spec, fingers: FINGERS[kind] ?? null });
   const legs = B.legs !== false;
   const spirit = B.lower === 'ghost';
   const serpent = B.lower === 'serpent';
@@ -611,6 +627,8 @@ function blankRig(kind) {
       const shown = isBow(weaponNow) && mv && inWindow(mv.drawn, mt) ? 'bowDrawn' : weaponNow;
       a.blWeapon = weaponNow === 'ball' && mv?.ball && !inWindow(mv.ball, mt) ? null : shown;
       a.blMove = mv ? { mv, t: mt } : null;
+      // (what its hands do: grip what it holds, fists to fight, a palm to cast or when hit, limp once beaten)
+      a.blHandWant = handWant(m, a, { caster: Boolean(m.def.caster) });
       return res;
     },
     // (Each frame the bones are placed first, so the skin can follow them.)
