@@ -5,9 +5,9 @@
 
 import { E, T, F, R, mix, sparkLine } from './kit.js';
 import { ramp, crescent, shine, smear, chain, wave, smooth, breath, sway } from './meadow.js';
-import { simpleEye, simpleMouth, blush, band, deadEye, tear, vein } from './faces.js';
+import { simpleEye, simpleMouth, blush, band, deadEye, tear } from './faces.js';
 
-export { E, T, F, R, mix, ramp, crescent, shine, smear, chain, wave, smooth, breath, sway, band, tear, vein };
+export { E, T, F, R, mix, ramp, crescent, shine, smear, chain, wave, smooth, breath, sway, band, tear };
 
 export const TAU = Math.PI * 2;
 export const D2R = Math.PI / 180;
@@ -122,7 +122,6 @@ export function cuteFace(cx, cy, k, mood, { iris = '#5a8ad8', inkC = '#2a1a3a', 
   if (mouthDy !== null) out.push(...simpleMouth(cx + 0.4 * k, cy + mouthDy * k, { k: k * 0.95, mood: mm, lip }));
   if (mood === 'hurt') out.push(...tear(near[0] + 0.6 * k, cy + 1.4 * k, 0.8 * k, { type: 'stream', len: 2.6 * k }));
   if (mood === 'sad' && !atk) out.push(...tear(near[0] + 0.6 * k, cy + 1.6 * k, 0.6 * k, { type: 'stream', len: 1.6 * k }));
-  if (mood === 'angry' && !atk) out.push(...vein(cx + 3.6 * k, cy - 3.4 * k, 0.6 * k));
   return out;
 }
 

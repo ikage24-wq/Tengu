@@ -119,17 +119,6 @@ export function drawIcon(ctx, icon, x, y, time = 0) {
         ctx.fill();
       }
       return;
-    case 'anger': {
-      ctx.strokeStyle = '#ff5a5a';
-      ctx.lineWidth = 1.1;
-      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-        ctx.beginPath();
-        ctx.moveTo(x + sx * 0.8, y + sy * 2.6);
-        ctx.quadraticCurveTo(x + sx * 0.8, y + sy * 0.8, x + sx * 2.6, y + sy * 0.8);
-        ctx.stroke();
-      }
-      return;
-    }
     // Picture words.
     case 'sweet':
       ctx.fillStyle = '#c8945a';
@@ -294,8 +283,9 @@ export function drawHearts(ctx, world, life, cam, time) {
       over(d.a, GAME_ICON[d.asked] ?? 'heart', 0, 1.0);
       over(d.b, 'dots', 0.4, 1.6);
     } else if (d.kind === 'squabble') {
-      over(d.a, 'anger', 0.3, 2.2);
-      over(d.b, 'anger', 0.5, 2.2);
+      // (a little storm cloud each, no anger mark: the player, 2026-12-11)
+      over(d.a, 'cloud', 0.3, 2.2);
+      over(d.b, 'cloud', 0.5, 2.2);
     } else {
       // The asking: what it wants to do, over its head as it gets there.
       if (d.kind !== 'comfort') over(d.a, GAME_ICON[d.kind] ?? 'heart', 0, 1.3);

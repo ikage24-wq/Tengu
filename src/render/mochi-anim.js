@@ -964,7 +964,7 @@ export const IDLE_BITS = {
   // Grumpy: folds its arms, stomps, huffs a puff of steam.
   sig_grumpy: { dur: 3, keys: [
     KEY(0, {}), KEY(0.2, { brows: [[-0.4, 0.8], [-0.4, 0.8]], mouth: 'mochifrown' }), KEY(0.5, { ...CROSSED, cross: 0.5, mouth: 'mochifrown', tilt: 6 }),
-    KEY(0.9, { ...CROSSED, cross: 0.5, legF: [1.4, -2.2, 20], mouth: 'mochifrown' }), KEY(1.15, { ...CROSSED, cross: 0.6, legF: [1.4, 0, 0], bob: 0.8, mouth: 'mochifrown', extra: ['steam0', 'vein'] }),
+    KEY(0.9, { ...CROSSED, cross: 0.5, legF: [1.4, -2.2, 20], mouth: 'mochifrown' }), KEY(1.15, { ...CROSSED, cross: 0.6, legF: [1.4, 0, 0], bob: 0.8, mouth: 'mochifrown', extra: ['steam0'] }),
     KEY(2.2, { ...CROSSED, cross: 0.5, mouth: 'mochifrown', tilt: -4, glance: -1 }), KEY(3, {})] },
   // Dreamy: gazes up at the sky, chin on its hand, lost in a daydream.
   sig_dreamy: { dur: 3.6, keys: [
@@ -1367,7 +1367,7 @@ export const ACTIONS = {
   // gloom, looking off to the side; now and then it peeks at you, then turns its head away again,
   // hmph. At the end it gets up, a bit embarrassed.
   sulk: { dur: 5, loop: [1.6, 3.6], keys: [
-    KEY(0, {}), KEY(0.2, { ...CROSSED, puff: true, brows: [[-0.4, 0.8], [-0.4, 0.8]], mouth: 'mochipout', extra: ['vein'] }),
+    KEY(0, {}), KEY(0.2, { ...CROSSED, puff: true, brows: [[-0.4, 0.8], [-0.4, 0.8]], mouth: 'mochipout' }),
     KEY(0.6, { ...CROSSED, turned: true, puff: true, tilt: -8, closed: [true, true], mouth: 'mochipout', extra: ['steam0'] }),
     KEY(1.1, { glance: 1, ...SIT, legF: [2.4, -3, 60], legB: [1.8, -2.6, 50], front: [3, -2], back: [4, -2], tilt: 10, hy: 1.8, eyes: 'half', puff: true, mouth: 'mochipout', extra: ['gloom'], sprout: 'sad' }),
     KEY(1.6, { glance: 1, ...SIT, legF: [2.4, -3, 60], legB: [1.8, -2.6, 50], front: [3, -2], back: [4, -2], tilt: 10, hy: 1.8, eyes: 'half', puff: true, mouth: 'mochipout', extra: ['gloom'], sprout: 'sad' }),

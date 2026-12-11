@@ -1782,9 +1782,9 @@ export function drawRace(ctx, world, cam, time) {
 const FX_LIFE = { pass: 1.1, splash: 0.7, chalk: 0.6, whoosh: 0.6, land: 0.6, finish: 1, emote: 1.3, luck: 1.2 };
 // How a racer reacts to being overtaken, by personality: a cross puff (the hot-headed), a sweat drop
 // (the nervous), or a startled "!" (everyone else). Getting past someone: a little note, pleased.
-const HOT = new Set(['grumpy', 'bossy', 'proud', 'sassy', 'dramatic', 'brave', 'cool', 'stoic']);
 const NERVY = new Set(['timid', 'shy', 'clumsy', 'clingy', 'sleepy', 'lazy', 'gentle', 'dreamy']);
-const passedMark = (r) => (HOT.has(r.rec.personality) ? 'angry' : NERVY.has(r.rec.personality) ? 'sweat' : 'bang');
+// (no anger mark, the player 2026-12-11: a hot-headed one passed gives a "!" like the rest)
+const passedMark = (r) => (NERVY.has(r.rec.personality) ? 'sweat' : 'bang');
 function emote(fx, r, mark, time) {
   if (time - (r.emoteAt ?? -9) < 1.6) return;
   r.emoteAt = time;
@@ -1880,15 +1880,6 @@ function drawEmote(ctx, x, y, mark, k) {
     ctx.beginPath();
     ctx.arc(0, 3, 1.2, 0, TAU);
     ctx.fill();
-  } else if (mark === 'angry') {
-    ctx.strokeStyle = '#ee4060';
-    ctx.lineWidth = 1.4;
-    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      ctx.beginPath();
-      ctx.moveTo(sx * 1, sy * 3.6);
-      ctx.quadraticCurveTo(sx * 1.2, sy * 1.2, sx * 3.6, sy * 1);
-      ctx.stroke();
-    }
   } else if (mark === 'sweat') {
     ctx.fillStyle = '#5ab4f0';
     ctx.beginPath();

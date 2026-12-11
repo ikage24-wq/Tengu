@@ -853,8 +853,8 @@ function tear(pen, x, y, s, look) {
   pen.taper([[x - 0.3 * s, y - 0.4 * s], [x, y + 0.4 * s]], 0.35 * s, 0.5 * s, mix(c, '#ffffff', 0.4), { n: 1 });
 }
 
-// Things that sit over the hair: a sweat drop on the temple (hurt), an anger mark (angry, if
-// look.vein), drawn after the hair.
+// Things that sit over the hair: a sweat drop on the temple (hurt), drawn after the hair. (No anger mark: the player,
+// 2026-12-11.)
 export function heroineTop(at, mood, look) {
   const pen = painter(at, look.k ?? 1, look.lineK ?? 1);
   const x = expression(mood, look);
@@ -864,11 +864,6 @@ export function heroineTop(at, mood, look) {
     pen.poly([[sx, sy - 1.6], [sx + 0.9, sy + 0.3], [sx + 0.7, sy + 1.1], [sx, sy + 1.4], [sx - 0.7, sy + 1.1], [sx - 0.9, sy + 0.3]], shade(c, -22));
     pen.poly([[sx, sy - 1.05], [sx + 0.62, sy + 0.35], [sx + 0.45, sy + 0.9], [sx, sy + 1.05], [sx - 0.45, sy + 0.9], [sx - 0.62, sy + 0.35]], c);
     pen.oval(sx - 0.2, sy + 0.4, 0.2, 0.32, '#ffffff');
-  }
-  if (x.vein && mood === 'angry') {
-    const [vx, vy] = look.veinAt ?? [11, -11];
-    const c = '#ff4d6d';
-    for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pen.taper([[vx + dx * 0.4, vy + dy * 1.4], [vx + dx * 0.4, vy + dy * 0.45], [vx + dx * 1.4, vy + dy * 0.4]], 0.5, 0.5, c, { n: 2 });
   }
   return pen.out;
 }

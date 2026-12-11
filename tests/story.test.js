@@ -39,7 +39,8 @@ test('the story chains from Mira at level 1 to the Crystal King, every step real
   const STAGING = ['walkin', 'cutin', 'title', 'cam', 'walk', 'face', 'jump', 'emote', 'say', 'wait', 'fade', 'flash', 'shake', 'fx', 'spawn', 'leave', 'act', 'mood', 'free', 'spot', 'ride', 'trip', 'place', 'wind', 'night', 'perform', 'expr', 'together', 'ring', 'eyes',
     // A scene's own cast and sets (world/cast.js).
     'set', 'cast', 'show', 'hide', 'peek', 'pose', 'carry', 'crown', 'sprout', 'slump', 'flag', 'play', 'dress', 'duck', 'toss', 'blow', 'sound', 'music', 'amb'];
-  const EMOTES = ['!', '?', 'heart', 'note', 'sweat', 'anger', 'zzz', 'sparkle', 'idea'];
+  // (no 'anger': the anger mark is gone from everything, the player 2026-12-11)
+  const EMOTES = ['!', '?', 'heart', 'note', 'sweat', 'zzz', 'sparkle', 'idea'];
   const BURSTS = ['sparkle', 'hearts', 'petals', 'leaves', 'wind', 'confetti', 'spores', 'dust', 'rubble', 'notes', 'china', 'bubbles', 'ink', 'gears', 'pages', 'starfall', 'sparks', 'caramel', 'crumbs', 'shout', 'feathers', 'owldown', 'coins', 'shells', 'clouds'];
   // People, and monsters (a boss acts in its own entrance); only people step in and out.
   // (And whoever the scene casts for itself, from the step that casts them on: world/cast.js.)

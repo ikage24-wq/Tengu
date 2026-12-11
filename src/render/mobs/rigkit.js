@@ -1,6 +1,6 @@
 // Rig kit: small helpers every live-rig monster uses (shapes, the house face, step phases, stills).
 import { E, T, F, stroke } from './kit.js';
-import { simpleEye, deadEye, tear, vein } from './faces.js';
+import { simpleEye, deadEye, tear } from './faces.js';
 import { part, partBare, smooth, clamp, TAU } from './rig.js';
 import { sprite } from '../pixel.js';
 
@@ -117,7 +117,6 @@ export const faceShapes = (mood, o) => {
   else if (mood === 'angry' || mood === 'hurt') out.push(...stroke(arcP(mx, my + 0.6 * k, mw * 0.45, mw * 0.3, 200, 340, 6), 0.42 * k, INK));
   else out.push(...stroke([[mx - mw * 0.45, my], [mx, my + 0.5 * k], [mx + mw * 0.45, my - 0.1 * k]], 0.4 * k, INK));
   if (mood === 'hurt') out.push(...tear(eyes[0][0] + 0.6 * k, eyes[0][1] + 1.6 * k, 0.8 * k, { type: 'stream', len: 2 }));
-  if (mood === 'angry') out.push(...vein(eyes[0][0] - 3.6 * k, eyes[0][1] - 5 * k, 0.7 * k));
   return out;
 };
 

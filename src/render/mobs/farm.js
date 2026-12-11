@@ -6,7 +6,7 @@
 
 import { MACGOBLIN_ART, MACGOBLIN_SIZE } from '../macgoblin/index.js';
 import { E, T, F, mix, shade, stroke } from './kit.js';
-import { simpleEye, simpleMouth, deadEye, sweat, vein } from './faces.js';
+import { simpleEye, simpleMouth, deadEye, sweat } from './faces.js';
 import { ramp, crescent, shine, smear, breath, sway, chain, wave } from './meadow.js';
 import { part, makeRig, stateBlend, inPart } from './rig.js';
 

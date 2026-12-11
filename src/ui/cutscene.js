@@ -273,22 +273,6 @@ function drawEmote(ctx, e, x, y, real) {
     ctx.restore();
     return;
   }
-  if (k === 'anger') {
-    // The cross-shaped vein, throbbing.
-    const th = 1 + Math.max(0, Math.sin(e.t * 12)) * 0.15;
-    ctx.scale(th, th);
-    ctx.strokeStyle = '#ff4d6d';
-    ctx.lineWidth = 2.2;
-    ctx.lineCap = 'round';
-    for (const [a, b] of [[[-5, -5], [-1.5, -1.5]], [[5, -5], [1.5, -1.5]], [[-5, 5], [-1.5, 1.5]], [[5, 5], [1.5, 1.5]]]) {
-      ctx.beginPath();
-      ctx.moveTo(a[0], a[1]);
-      ctx.quadraticCurveTo(0, 0, b[0] + (a[0] > 0 ? 3 : -3), b[1]);
-      ctx.stroke();
-    }
-    ctx.restore();
-    return;
-  }
   if (k === 'zzz') {
     for (let i = 0; i < 3; i++) {
       const u = ((e.t * 0.6 + i / 3) % 1);

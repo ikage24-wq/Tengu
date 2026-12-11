@@ -1901,8 +1901,8 @@ export const MOVES = {
     const rest = soft(seg(e, 0.86, dur));
     const ph = Math.floor(e * 14);
     return {
-      face: e < S.stomp ? { puff: true, mouth: 'tiny', cross: 0.6, brows: [[-0.3, 1], [-0.3, 1]], blush: 1.2, extra: [e > 0.1 ? 'veinbig' : 'vein'] }
-        : yell > 0.3 ? { closed: [true, true], mouth: 'yell', brows: [[-0.2, 1], [-0.2, 1]], extra: [`steam${ph % 3}`, 'veinbig'] }
+      face: e < S.stomp ? { puff: true, mouth: 'tiny', cross: 0.6, brows: [[-0.3, 1], [-0.3, 1]], blush: 1.2 }
+        : yell > 0.3 ? { closed: [true, true], mouth: 'yell', brows: [[-0.2, 1], [-0.2, 1]], extra: [`steam${ph % 3}`] }
           : tongue > 0.3 ? { mouth: 'tongue', closed: [false, true], brows: [[0.2, 0.4], [0.4, -0.2]] }
             : undefined,
       // (The fluid pass, 2026-12-05: a settle wobble of the blade back onto her shoulder.)

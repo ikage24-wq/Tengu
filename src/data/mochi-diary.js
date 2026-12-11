@@ -24,7 +24,7 @@ export const LINES = {
   snack: { icon: 'sweet', say: ['{a} and {b} shared a snack.', '{a} and {b} had a picnic snack together.'] },
   comfort: { icon: 'heart', say: ['{b} was sad, so {a} came over for a hug.', '{a} cheered {b} up with a pat and a hug.'] },
   makeup: { icon: 'heart', say: ['{a} and {b} made up. Friends again!'] },
-  squabble: { icon: 'anger', say: ['{a} and {b} had a squabble and stomped off.', '{a} and {b} fell out a bit.'] },
+  squabble: { icon: 'cloud', say: ['{a} and {b} had a squabble and stomped off.', '{a} and {b} fell out a bit.'] },
   decline: { icon: 'cloud', say: ['{a} asked {b} to play, but {b} said no.'] },
   seesaw: { icon: 'kite', say: ['{a} and {b} rode the see-saw. Up, down, up!'] },
   hatched: { icon: 'star', say: ['{a} hatched! A brand-new little Mochiko.'] },

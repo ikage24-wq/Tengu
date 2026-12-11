@@ -744,7 +744,7 @@ function mouthShapes(kind, sk) {
   }
 }
 
-// Little cartoon marks around the head: an anger vein, a sweat drop, sparkles, a shine.
+// Little cartoon marks around the head: a sweat drop, sparkles, a shine. (No anger vein: the player, 2026-12-11.)
 function faceExtras(extra) {
   const out = [];
   for (const e of extra) {
@@ -828,13 +828,7 @@ function faceExtras(extra) {
       for (const side of [-1, 1]) out.push(F(T([[FACE_X + side * 0.9, MY + 0.9], [FACE_X + side * 2, MY + 0.9], [FACE_X + side * 1.5, MY - 0.7]], '#ffffff')));
       continue;
     }
-    if (e === 'vein' || e === 'veinbig') {
-      const k = e === 'veinbig' ? 1.3 : 1;
-      const [vx, vy] = [23.4, 8.6];
-      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-        out.push(stroke([[vx + sx * 0.5 * k, vy + sy * 1.6 * k], [vx + sx * 0.5 * k, vy + sy * 0.5 * k], [vx + sx * 1.6 * k, vy + sy * 0.5 * k]], 0.6, '#ff4d6d'));
-      }
-    } else if (e.startsWith('sweat')) {
+    if (e.startsWith('sweat')) {
       const dy = Number(e.slice(5)) || 0;
       // On the temple beside the eye, sliding down toward the ear (never onto the eye).
       const [sx, sy] = [26.6, 11.4 + dy * 0.6];
@@ -968,10 +962,12 @@ export function faceFrame(kind, time) {
     }
     case 'angry': {
       const p = at(1.2);
-      const f = { lid: 0.2, cross: 0.9, mouth: 'grit', brows: [[-0.2, 0.9], [-0.2, 0.9]], extra: [win(p, 0, 0.5) ? 'veinbig' : 'vein'] };
+      // (the brows twitching down on its beat, where the anger vein used to throb)
+      const tw = win(p, 0, 0.5) ? 0.15 : 0;
+      const f = { lid: 0.2, cross: 0.9, mouth: 'grit', brows: [[-0.2, 0.9 + tw], [-0.2, 0.9 + tw]] };
       // Now and then a huff: a shout and steam blowing from both sides.
       const huff = at(5);
-      if (win(huff, 0.6, 0.85)) Object.assign(f, { mouth: 'yell', extra: [...f.extra, `steam${Math.min(2, Math.floor((huff - 0.6) * 12))}`] });
+      if (win(huff, 0.6, 0.85)) Object.assign(f, { mouth: 'yell', extra: [`steam${Math.min(2, Math.floor((huff - 0.6) * 12))}`] });
       return f;
     }
     case 'excited': {
@@ -1072,7 +1068,7 @@ export function faceFrame(kind, time) {
       // then a peek back with a little smirk and a blush.
       const p = at(3.6);
       if (win(p, 0, 0.25)) return { lids: [0.55, 0], mouth: 'sneer', brows: [[-0.1, 0.4], [1.7, -0.5]] };
-      if (win(p, 0.25, 0.4)) return { lids: [0.55, 0], mouth: 'o', brows: [[-0.1, 0.4], [Math.floor(t * 8) % 2 ? 2.2 : 1.8, -0.6]], extra: ['vein'] };
+      if (win(p, 0.25, 0.4)) return { lids: [0.55, 0], mouth: 'o', brows: [[-0.1, 0.4], [Math.floor(t * 8) % 2 ? 2.2 : 1.8, -0.6]] };
       if (win(p, 0.4, 0.6)) return { lids: [0.6, 0.3], glance: -1, mouth: 'pursed', brows: [[0.2, 0.2], [1.2, -0.4]] };
       if (win(p, 0.6, 0.75)) return { closed: ['blink', 'blink'], mouth: 'pursed', brows: [[1, -0.3], [1.2, -0.4]] };
       return { lid: 0.4, glance: 1, mouth: 'smirk', brows: [[0.2, 0.1], [1.4, -0.5]], blush: 1 };
@@ -1124,11 +1120,10 @@ export function faceFrame(kind, time) {
       if (win(p, 0.75, 0.95)) Object.assign(f, { wide: true, mouth: 'gasp', extra: [...f.extra, `bang${Math.min(3, Math.floor((p - 0.75) * 20))}`] });
       return f;
     }
-    // Tantrum: a scheme backfired again. Cheeks puffed, brows down hard, eyes welling, an anger
-    // vein throbbing; between puffs a wail.
+    // Tantrum: a scheme backfired again. Cheeks puffed, brows down hard, eyes welling; between puffs a wail.
     case 'tantrum': {
       const p = at(1.4);
-      const f = { cross: 0.9, puff: true, mouth: 'tiny', brows: [[-0.3, 1], [-0.3, 1]], teary: 1, blush: 1.4, extra: [win(p, 0, 0.5) ? 'veinbig' : 'vein'] };
+      const f = { cross: 0.9, puff: true, mouth: 'tiny', brows: [[-0.3, 1], [-0.3, 1]], teary: 1, blush: 1.4 };
       if (win(p, 0.6, 0.95)) Object.assign(f, { puff: false, mouth: 'yell', teary: 2, closed: [true, true] });
       return f;
     }

@@ -191,8 +191,9 @@ export function rigTop(art, rig, def) {
   return top;
 }
 
-// Emote bubbles over the head: "!" right after it gets angry, a pulsing anger mark while it
-// chases, a sweat drop when hit, and music notes or z's while it lazes about.
+// Emote bubbles over the head: "!" right after it gets angry, a sweat drop when hit, and music notes or z's while it
+// lazes about. (No anger mark while it chases: the player, 2026-12-11, "remove this anger thing i dont like it from
+// everything".)
 function drawEmote(ctx, m, mood, x, top, t, now, headX = null) {
   // (`ownEmotes` on an art: its rig draws every one of these marks itself, in its own style, on its
   // drawn head: the Puddle Kid, 2026-11-26)
@@ -237,17 +238,6 @@ function drawEmote(ctx, m, mood, x, top, t, now, headX = null) {
     ctx.fillText('♪', hx + e * 6, top - 3 - e * 10 - Math.abs(Math.sin(e * 14)) * 2);
   } else if (now - em.lostAt < 1.4 && m.hp > 0 && !m.def.boss) {
     bubble('?', '#8f7cc4', now - em.lostAt);
-  } else if (mood === 'angry') {
-    const k = 1 + 0.25 * Math.max(0, Math.sin(t * 8));
-    ctx.strokeStyle = '#ff4d6d';
-    ctx.lineWidth = 1.4;
-    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      ctx.beginPath();
-      ctx.moveTo(hx + sx * 0.8 * k, top - 6 + sy * 2.6 * k);
-      ctx.lineTo(hx + sx * 0.8 * k, top - 6 + sy * 0.8 * k);
-      ctx.lineTo(hx + sx * 2.6 * k, top - 6 + sy * 0.8 * k);
-      ctx.stroke();
-    }
   } else if (mood === 'hurt') {
     ctx.fillStyle = '#9fdcff';
     ctx.beginPath();

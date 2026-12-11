@@ -15,7 +15,7 @@
 // strike, impact, recover).
 
 import { R, E, T, F, mix, sparkLine } from './kit.js';
-import { vein, band } from './faces.js';
+import { band } from './faces.js';
 import { ramp, hue, crescent, shine, chain, sway } from './meadow.js';
 import { MANTICUB } from '../manticore/index.js';
 import { PEBBLET } from '../pebblet/index.js';

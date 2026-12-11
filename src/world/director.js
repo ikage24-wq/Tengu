@@ -9,7 +9,7 @@
 //   { walk: actor, away, by }     back off `by` px from another actor (whichever side they're on)
 //   { face: actor, to }           turn to face another actor, or 1 / -1
 //   { jump: actor }               a little hop
-//   { emote: actor, kind, dur }   an emote pops over their head: ! ? heart note sweat anger zzz
+//   { emote: actor, kind, dur }   an emote pops over their head: ! ? heart note sweat zzz
 //                                 sparkle idea
 //   { say: actor, text }          a speech bubble in the world, waits for a press like a line
 //   { wait: secs }

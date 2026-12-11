@@ -439,7 +439,7 @@ export function castStep(world, step) {
 }
 
 // What a Mochi's voice sounds like for each emote and each line's mood.
-const VOICE_MOOD = { '!': 'call', '?': 'call', idea: 'call', heart: 'happy', note: 'happy', sparkle: 'happy', sweat: 'sad', anger: 'sad', zzz: 'sleepy' };
+const VOICE_MOOD = { '!': 'call', '?': 'call', idea: 'call', heart: 'happy', note: 'happy', sparkle: 'happy', sweat: 'sad', zzz: 'sleepy' };
 const LINE_MOOD = { happy: 'happy', sad: 'sad', sleepy: 'sleepy', surprised: 'call', angry: 'sad' };
 
 function voice(world, a, mood) {

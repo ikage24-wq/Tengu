@@ -763,7 +763,7 @@ export const SCENES = {
   // ----- Chapter 2 -----
   ch2_open: [
     { card: 'Chapter 3', sub: 'Roots Run Deep' },
-    { together: [{ emote: 'rook', kind: 'anger', dur: 1.4 }, { shake: 1.4, dur: 0.4 }] },
+    { together: [{ shake: 1.4, dur: 0.4 }] },
     { who: 'rook', text: 'Every night, BOOM. Every night! My tea jumps right out of the cup. Last night it did a backflip and landed in my hat.', mood: 'angry' },
     { who: 'rook', text: "It's coming from under Windy Canyon. Bramble at the Hollow Gate will know more. Nod at his rules. There are a lot of them." },
   ],
@@ -887,14 +887,14 @@ export const SCENES = {
   ],
   ch4_road: [
     { who: 'player', text: "It's foxes. Every pocket on the path is full of leaves." },
-    { together: [{ emote: 'vex', kind: 'anger', dur: 1.4 }, { jump: 'vex', height: 10 }] },
+    { together: [{ jump: 'vex', height: 10 }] },
     { who: 'vex', text: 'Leaves? They take your gold and leave LEAVES? No style. No signature. I always leave a little card.', mood: 'angry' },
     { who: 'vex', text: "There's a shrine up top nobody visits any more. Light it up, and let's see who comes running.", mood: 'happy' },
   ],
   ch4_shrine: [
     { who: null, text: 'The little shrine glows. The lanterns flicker, then hold. Somewhere above, nine tails stir.' },
     { who: 'vex', text: "You lit it? Then she knows we're here. Whoever 'she' is. Nine tails. I counted. Showing off.", mood: 'surprised' },
-    { together: [{ emote: 'vex', kind: 'anger', dur: 1.4 }, { jump: 'vex', height: 10 }] },
+    { together: [{ jump: 'vex', height: 10 }] },
     { who: 'vex', text: "And there's a fairground past the shrine that turns up every night and hands out prizes. For FREE. No skill, no sleight of hand, nothing. It's an insult to the profession.", mood: 'angry' },
     { who: 'vex', text: "A tin soldier ran away from it and he's camped at its gates. Go and see him before I do something petty.", mood: 'happy' },
   ],

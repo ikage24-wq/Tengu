@@ -621,22 +621,6 @@ export function tear(x, y, k = 1, o = {}) {
   return sweat(x, y, k * 0.8, { c, ink });
 }
 
-// The anger vein: four curved brackets around a gap, bulging toward its center.
-export function vein(x, y, k = 1, c = '#ff4d6d') {
-  const out = [];
-  const g = 0.45 * k;
-  const r = 1.75 * k;
-  for (const [qx, qy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-    // A quarter circle about the bracket's outer corner, so its bulge faces the middle.
-    const pts = range(6).map((t) => {
-      const a = (Math.PI / 2) * (0.1 + t * 0.8);
-      return [x + qx * (r - (r - g) * Math.cos(a)), y + qy * (r - (r - g) * Math.sin(a))];
-    });
-    out.push(band(pts, taper(1.15 * k, 0.5), shade(c, -32)), band(pts, taper(0.7 * k, 0.4), c));
-  }
-  return out;
-}
-
 // ---------- Simple faces ----------
 // The player asked for simple eyes and mouths, not overdetailed ones (first the bees', then the
 // meadow's tortoise and fox kit). Following the art bible
