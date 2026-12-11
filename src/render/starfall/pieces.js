@@ -611,7 +611,69 @@ export function groundPiece(L, x0, x1, bottom) {
         P.band(land, [[x - rr * 0.8, y + rr * 0.5], [x, y + rr * 0.72], [x + rr * 0.8, y + rr * 0.5]], 3.2, rgba(CLOUD[5], 0.16 * a), { clip: land, blur: 2 });
       }
     }
+    // the pool of night sky let into it by the pier's gangway (part of the floor: painted with it)
+    const Q = poolOf(L);
+    if (Q && Q.x1 > E0 && Q.x0 < E1) paintPool(P, Q);
   }, { out: CLOUD[5], lw: 1.1 });
+}
+
+// ---------- the pool of night sky ----------
+// The little pool of night sky in the basin by the pier's gangway (the fishing spot): a soft round bowl let into the
+// cloud floor, night blue deepening down, a few stars in it (each its own size, a couple warm), a faint milky band of
+// far stars across it. Its surface stands POOL.surf over the basin's floor (where you stand to fish, wading); the bowl
+// runs on POOL.deep under it. Absolute coordinates, from the layout's basin.
+export const POOL = { surf: 7, deep: 16 };
+// The pool's ends at its surface (where the basin's slopes cross it), its surface and its deepest line.
+export function poolOf(L) {
+  const B = L.BASIN;
+  if (!B) return null;
+  const y = B.y - POOL.surf;
+  // (each slope runs from the last point at floor height to the basin's floor: where it crosses the surface)
+  const T = L.TERRAIN;
+  const w0 = Math.max(...T.filter(([x, yy]) => yy === L.GY && x <= B.x0).map(([x]) => x));
+  const e0 = Math.min(...T.filter(([x, yy]) => yy === L.GY && x >= B.x1).map(([x]) => x));
+  const k = (B.y - y) / (B.y - L.GY);
+  return { x0: B.x0 + (w0 - B.x0) * k, x1: B.x1 + (e0 - B.x1) * k, y, bed: B.y, deep: B.y + POOL.deep, b0: B.x0, b1: B.x1, mid: (B.x0 + B.x1) / 2 };
+}
+function poolShape(Q) {
+  // (its sides run down the basin's slopes, then round into a soft bowl under the floor: never a square notch)
+  return soft([[Q.x0 - 2, Q.y], [Q.x1 + 2, Q.y], [Q.b1 + 1, Q.bed], [Q.b1 - 10, Q.deep - 4], [Q.mid + 30, Q.deep], [Q.mid - 30, Q.deep], [Q.b0 + 10, Q.deep - 4], [Q.b0 - 1, Q.bed]], 7);
+}
+// The pool, painted into the cloud floor's strip (groundPiece): the bowl, its stars, the light off its rim, and the
+// cloud's lip curled over its two ends (the painted joint between the floor and the sky in it).
+function paintPool(P, Q) {
+  const p = poolShape(Q);
+  P.add(p, lin(0, Q.y, 0, Q.deep, [[0, '#6a5cb0'], [0.35, '#3c3484'], [1, '#1c1848']]), true, { lw: 1, lc: CLOUD[5] });
+  // a faint milky band of far stars slanting across it
+  P.band(p, [[Q.x0 + 10, Q.deep - 2], [Q.mid, Q.y + 8], [Q.x1 - 10, Q.y + 2]], 7, rgba('#d8ccff', 0.14), { clip: p, blur: 4 });
+  // its stars: dots each its own size, a soft glow round the bigger ones (they twinkle, index.js)
+  const r = rng(2903);
+  for (let i = 0; i < 16; i++) {
+    const x = Q.b0 + 6 + r() * (Q.b1 - Q.b0 - 12);
+    const y = Q.y + 4 + r() * (Q.deep - Q.y - 8);
+    const s = 0.5 + r() * r() * 1.3;
+    const c = i % 6 === 2 ? '#fff0c0' : '#f4f0ff';
+    if (s > 1.1) P.detail(ell(x, y, s * 3, s * 3), rgba(c, 0.18), { clip: p, blur: 2 });
+    P.detail(ell(x, y, s, s), rgba(c, 0.6 + r() * 0.4), { clip: p });
+  }
+  P.band(p, [[Q.x0, Q.y + 1.4], [Q.x1, Q.y + 1.4]], 2.4, rgba('#ffffff', 0.35), { clip: p });
+  for (const sd of [-1, 1]) {
+    const x = sd < 0 ? Q.x0 : Q.x1;
+    const c = soft([[x - sd * 14, Q.y - 4], [x - sd * 2, Q.y - 5], [x + sd * 9, Q.y - 1.4], [x + sd * 11, Q.y + 2.4], [x + sd * 2, Q.y + 3.4], [x - sd * 14, Q.y + 3]], 3.4);
+    // (its outline only on its water side: on the cloud side it melts into the floor)
+    P.add(c, lin(0, Q.y - 5, 0, Q.y + 3.4, [[0, '#ffffff'], [0.6, CLOUD[1]], [1, CLOUD[3]]]), true, { lw: 0.9, lc: CLOUD[5], lineClip: poly(sd < 0 ? [[x - 4, Q.y - 12], [x + 24, Q.y - 12], [x + 24, Q.y + 10], [x - 4, Q.y + 10]] : [[x + 4, Q.y - 12], [x - 24, Q.y - 12], [x - 24, Q.y + 10], [x + 4, Q.y + 10]]) });
+    P.detail(ell(x + sd * 2, Q.y - 3, 4.4, 1.2), rgba('#ffffff', 0.9));
+  }
+}
+// The pool's water from its surface down to the basin's floor, drawn over whoever wades (index.js drawStarFront): no
+// outline of its own (the floor's pool already has its rim), only the water's tint and its bright surface.
+export function poolWaterPiece(L) {
+  const Q = poolOf(L);
+  return piece(`sf:poolwater:${H(L)}`, [Q.x0 - 4, Q.y - 2, Q.x1 + 4, Q.bed + 2], (P) => {
+    const w = soft([[Q.x0 + 1, Q.y], [Q.x1 - 1, Q.y], [Q.b1, Q.bed + 1], [Q.b0, Q.bed + 1]], 3);
+    P.add(w, lin(0, Q.y, 0, Q.bed + 1, [[0, '#6a5cb0'], [1, '#3c3484']]), false);
+    P.band(w, [[Q.x0, Q.y + 1.2], [Q.x1, Q.y + 1.2]], 2, rgba('#ffffff', 0.35), { clip: w });
+  }, { out: CLOUD[5], lw: 1 });
 }
 
 // ---------- the ways out ----------

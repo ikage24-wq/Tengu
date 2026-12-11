@@ -12,6 +12,9 @@
 //                   paint's glints, drops off the moon into the puddle and its rings, the pots' paint, the jacks' hiss,
 //                   the moonlight stair (barred until the terrace opens), petals up the garden stair, dream motes
 //                   past the crown, wisps over the floor
+//   drawStarFront   in front of the walkers (scenery.js drawSceneFront): the pool of night sky round whoever wades in
+//                   it (its water, its stars, rings round them, the cloud's lip at its ends), the wet moon paint round
+//                   the soles of whoever stands in the puddle, and a few near stars drifting down past the view
 // Everything still is painted once (bossart/kit.js pieces); only what moves is drawn each frame, by turning or moving
 // a painted piece or by soft dots and puffs. Every position is read from the map (layout.js), so whatever the studio
 // moves, this draws there.
@@ -25,6 +28,7 @@ import {
   plankPiece, TIMBER_TOP, hookPiece, HOOK, lanternPostPiece, lanternPiece, LANTERN_ARM, LANTERN_FLAME, hatchLeafPiece,
   bulbSignPiece, cradlePiece, CRADLE, bulbPiece, BULB_GLOW, whalePiece, whaleFinPiece, whaleTailPiece, WHALE_SIZE,
   postPiece, WHALE_FIN, WHALE_TAIL, WHALE_EYE, WHALE_LAMP, MOON, PAINT, LAMP, PETAL, CLOUD,
+  poolOf, poolWaterPiece,
 } from './pieces.js';
 import { drawCrew, brushTip } from './residents.js';
 import { drawStarFar, glow, twinkle, puff, spark } from './back.js';
@@ -188,6 +192,8 @@ export function drawStarGround(ctx, map, cam, width, time) {
     const bottom = L.H + 160;
     for (const [x0, x1] of STRETCHES) if (vis(cam, width, x0, x1)) both(ctx, groundPiece(L, x0, x1, bottom));
   }
+  // (the pool of night sky let into it by the pier's gangway is painted with it; its water over whoever wades is
+  // drawStarFront's)
   // the ladders
   for (const [x, top, bottom, painter] of L.LADDERS) if (vis(cam, width, x - 20, x + 20) && visY(cam, top - 20, bottom + 10)) plant(ctx, ladderPiece(bottom - top, painter), x, top, 0, bottom - top + 1);
   // the ways out
@@ -453,4 +459,84 @@ export function drawStarLife(ctx, map, cam, width, height, time) {
     }
   }
   ctx.restore();
+}
+
+// ---------- in front of the walkers ----------
+// The pool of night sky round whoever wades in it, the wet moon paint round the soles of whoever stands in the puddle, a
+// few near stars drifting down past the view. Nothing here covers more than a walker's shins (the pool, the paint, the
+// cloud's lip at the pool's ends), and the near stars are few, small and soft, so fights, the doors and the hero stay
+// clear. (The work lamps' light falling over passers-by was tried and dropped: soft enough not to wash the hero out, it
+// couldn't be seen.)
+const NEAR = 1.4; // (the near stars are nearer the eye than the floor: they slide past this much faster)
+export function drawStarFront(ctx, map, cam, width, height, time) {
+  if (!isStar(map)) return;
+  use(map);
+  VIEWH = height;
+  const night = nightOf(map);
+  const movers = [...(map.sfYou ? [map.sfYou] : []), ...(map.sfMobs ?? [])];
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+  // the pool of night sky: its water over whoever wades (see-through, only down to the floor they stand on: their name
+  // under their feet stays clear), its stars twinkling, its surface rippling, rings round whoever is in it, the cloud's
+  // lip curled over its ends
+  const Q = L.BASIN && poolOf(L);
+  if (Q && vis(cam, width, Q.x0 - 30, Q.x1 + 30) && visY(cam, Q.y - 20, Q.deep + 10)) {
+    ctx.save();
+    ctx.globalAlpha = 0.78;
+    at(ctx, poolWaterPiece(L), 0, 0);
+    ctx.restore();
+    for (let k = 0; k < 4; k++) {
+      const u = pmod(time / (3.4 + k * 0.7) + k * 0.31, 1);
+      if (u < 0.4) twinkle(ctx, Q.b0 + 16 + ((k * 53) % (Q.b1 - Q.b0 - 32)), Q.y + 3 + ((k * 7) % (Q.deep - Q.y - 7)), 2.6 * Math.sin((u / 0.4) * Math.PI), 0.9, k === 2 ? '#fff0c0' : '#ffffff');
+    }
+    ctx.strokeStyle = rgba('#efe8ff', 0.75);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let x = Q.x0 + 4; x <= Q.x1 - 4; x += 6) {
+      const yy = Q.y + 0.6 + Math.sin(x * 0.07 - time * 1.3) * 0.5;
+      if (x === Q.x0 + 4) ctx.moveTo(x, yy);
+      else ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+    for (const m of movers) if (m.x > Q.x0 && m.x < Q.x1 && m.y > Q.y) for (let k = 0; k < 2; k++) {
+      const u = pmod(time / 1.8 + k / 2 + m.x * 0.01, 1);
+      ring(ctx, m.x, Q.y + 1, 12 + u * 14, 0.55 * (1 - u), '#efe8ff');
+    }
+  }
+  // the wet moon paint round the soles of whoever stands in the puddle: a glossy lip, a slow ring spreading off them
+  const O = L.PUDDLE;
+  if (O && vis(cam, width, O.x - PUDDLE_W, O.x + PUDDLE_W) && visY(cam, O.y - 20, O.y + 10)) {
+    for (const m of movers) {
+      if (Math.abs(m.x - O.x) > PUDDLE_W - 10 || Math.abs(m.y - O.y) > 4) continue;
+      const u = pmod(time / 1.6 + m.x * 0.013, 1);
+      ring(ctx, m.x, O.y, 10 + u * 18, 0.7 * (1 - u), MOON[0]);
+      ctx.fillStyle = rgba(MOON[1], 0.95);
+      ctx.strokeStyle = rgba(MOON[4], 0.7);
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.ellipse(m.x, O.y - 0.6, 10, 1.8, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = rgba('#ffffff', 0.9);
+      ctx.beginPath();
+      ctx.ellipse(m.x - 3, O.y - 1.4, 4, 0.6, 0, 0, TAU);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+  // a few near stars drifting down past the view, soft and out of focus (on screen, sliding faster than the floor)
+  const SP = 190;
+  const nx = cam.x * NEAR;
+  const ny = cam.y * NEAR;
+  const a0 = 0.5 + 0.5 * night;
+  for (let i = Math.floor((nx - 40) / SP); i * SP < nx + width + 40; i++) {
+    const h = pmod(Math.sin(i * 78.233) * 43758.5453, 1);
+    const h2 = pmod(h * 9.13 + 0.41, 1);
+    const x = i * SP + h * SP * 0.8 - nx + Math.sin(time * (0.3 + h * 0.3) + h2 * 9) * 10;
+    const y = pmod(h2 * 1e3 + time * (9 + h * 8) - ny, height + 120) - 60;
+    const tw = 0.5 + 0.5 * Math.sin(time * (1.4 + h) + h * 30);
+    const r = 2 + h2 * 1.6;
+    glow(ctx, x, y, r * 4, h > 0.8 ? '#fff0c0' : '#e8e0ff', (0.16 + 0.1 * tw) * a0);
+    spark(ctx, x, y, r * (0.8 + 0.3 * tw), (0.3 + 0.25 * tw) * a0, h > 0.8 ? '#fff0c0' : '#f4f0ff');
+  }
 }

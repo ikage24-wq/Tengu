@@ -25,8 +25,21 @@ const memo = new WeakMap();
 
 // What each kind of map is underfoot.
 const GROUND = { town: 'stone', meadow: 'grass', harbor: 'wood', forest: 'grass', ruins: 'stone', cave: 'crystal', sky: 'cloud', crag: 'sand', grove: 'grass', hollow: 'wood', manor: 'wood', aquarium: 'sand', carnival: 'wood', observatory: 'stone', candy: 'grass', shrine: 'stone', tea: 'grass', ridge: 'stone', springs: 'stone', snow: 'snow' };
-// What's underfoot: the map's own ground, and the garden's snow on a snowy day.
-const groundOf = (world) => (world.map.garden && !world.map.indoor && (SKY.now?.snow ?? 0) > 0.35 ? 'snow' : GROUND[world.map.theme] ?? 'grass');
+// What's underfoot: the map's own ground, and the garden's snow on a snowy day. A map whose ledges aren't what its theme
+// is (`grounds`, by a ledge's `art`: Starfall's wooden scaffold on its cloud floor, the Sky Garden's soil in its bottle)
+// says so; a ledge's `cloud` stretch is cloud wherever it lies.
+export const groundOf = (world) => {
+  const map = world.map;
+  if (map.garden && !map.indoor && (SKY.now?.snow ?? 0) > 0.35) return 'snow';
+  const s = world.body?.surface;
+  if (map.grounds && s && !s.ground) {
+    const x = world.body.x;
+    const p = map.platforms.find((q) => (q.pts ? q.pts === s.pts : q.y === s.y && x >= q.x - 1 && x <= q.x + q.w + 1));
+    if (p?.cloud && x >= p.cloud[0] && x <= p.cloud[1]) return 'cloud';
+    if (p && map.grounds[p.art]) return map.grounds[p.art];
+  }
+  return map.ground ?? GROUND[map.theme] ?? 'grass';
+};
 // The manor's boss rooms play its boss music; the roof, Lady Marigold's waltz.
 const MANOR_BOSS_ROOMS = new Set(['manor3', 'manor5']);
 const AQUA_BOSS_ROOMS = new Set(['aquarium4', 'aquarium5', 'aquarium6']);

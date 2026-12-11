@@ -259,7 +259,41 @@ test('everything the workshop stands on a floor is planted in it, never set down
   }
   // (drawn whole: the decks, the boards and the cloud floor are floors themselves; the whale swims; the jack handles
   // sit in their sockets; the TEMPORARY BULB board, the work lamps, the pier lamp, the cradle and the lantern hang; the
-  // notice and the loose plank ride on top of the board and the timber)
-  const whole = new Set(['whale', 'whaleTail', 'whaleFin', 'jackHandle', 'deck', 'board', 'bulbSign', 'bulb', 'ground', 'pierLamp', 'notice', 'plank', 'lantern', 'cradle']);
+  // notice and the loose plank ride on top of the board and the timber; the pool's water over the waders is water,
+  // no outline of its own (the pool itself is painted with the cloud floor))
+  const whole = new Set(['whale', 'whaleTail', 'whaleFin', 'jackHandle', 'deck', 'board', 'bulbSign', 'bulb', 'ground', 'pierLamp', 'notice', 'plank', 'lantern', 'cradle', 'poolWater']);
   for (const [, n] of src.matchAll(/(?:at|both)\(ctx, (\w+)Piece\(/g)) assert.ok(whole.has(n), `${n}Piece is drawn whole: if it stands on a floor, plant it (and add it to the planted list here)`);
+});
+
+// The front layer (drawStarFront, the player's audit 2026-12-11: every remade map has one, like the Springs' and the
+// Cave's): the pool of night sky in the basin by the pier (the fishing spot) lies in the floor where you stand to fish,
+// its water over whoever wades only down to the floor (their name under their feet stays clear), and the game draws it.
+test('the front layer: the pool of night sky lies in the basin, under the fishing spot, and the game draws it', async () => {
+  const map = MAPS.starfall;
+  const L = layoutOf(map);
+  const { poolOf, poolWaterPiece, POOL } = await import('../src/render/starfall/pieces.js');
+  const Q = poolOf(L);
+  assert.ok(Q, 'the basin has its pool');
+  assert.equal(Q.bed, L.BASIN.y);
+  assert.ok(Q.x0 < L.BASIN.x0 && Q.x1 > L.BASIN.x1 && Q.x0 > L.BASIN.x0 - 20 && Q.x1 < L.BASIN.x1 + 20, 'its ends are where the basin\'s slopes cross its surface');
+  for (const f of SPOTS.starfall) {
+    assert.ok(f.bx > Q.x0 && f.bx < Q.x1 && f.x > Q.x0 && f.x < Q.x1, 'you fish from in the pool, into the pool');
+    assert.ok(Math.abs(f.by - Q.y) <= 2, `the float sits on the pool's surface (${f.by} vs ${Q.y})`);
+  }
+  assert.ok(Q.bed - Q.y === POOL.surf && POOL.surf <= 10, 'you wade in it no deeper than your shins');
+  assert.ok(poolWaterPiece(L).box[3] <= Q.bed + 2, 'its water over the waders stops at the floor they stand on');
+  const scenery = fs.readFileSync(new URL('../src/render/scenery.js', import.meta.url), 'utf8');
+  assert.ok(scenery.includes("t.painted === 'starfall') drawStarFront("), 'the game draws the front layer');
+});
+
+// What's underfoot (audio/listen.js groundOf): the workshop's floor is cloud, the scaffold's decks and boards wood, the
+// moon's crown moon rock.
+test('footsteps: cloud on the floor, wood on the scaffold, stone on the crown', async () => {
+  await import('../src/world/world.js');
+  const { groundOf } = await import('../src/audio/listen.js');
+  const { surfacesOf } = await import('../src/world/physics.js');
+  const map = MAPS.starfall;
+  const on = (x, y) => groundOf({ map, body: { x, y, surface: surfacesOf(map).find((s) => x >= s.x1 && x <= s.x2 && Math.abs(s.yAt(x) - y) < 2) } });
+  assert.equal(on(200, map.groundY), 'cloud');
+  for (const p of map.platforms) assert.equal(on(p.x + p.w / 2, p.y), p.art === 'crown' ? 'stone' : 'wood', `${p.art} at ${p.x}, ${p.y}`);
 });

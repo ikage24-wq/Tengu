@@ -41,7 +41,7 @@ import { drawSpringsBack, drawSpringsGround, drawSpringsLife, drawSpringsFront }
 import { drawPeakBack, drawPeakGround, drawPeakLife, drawPeakFront } from './frozenpeak/index.js';
 import { drawBottleBack, drawBottleGround, drawBottleLife, drawBottleFront } from './bottlegarden/index.js';
 import { drawSkyBack, drawSkyGround, drawSkyLife, drawSkyFront } from './skygarden/index.js';
-import { drawStarBack, drawStarGround, drawStarLife } from './starfall/index.js';
+import { drawStarBack, drawStarGround, drawStarLife, drawStarFront } from './starfall/index.js';
 import { drawPaintedAquaGate, drawPaintedAquaKelp, drawPaintedAquaHall, drawPaintedAquaAbyss, drawPaintedTidePier } from './aquapalace.js';
 import { drawPaintedFairGate, drawPaintedMidway, drawPaintedCoasterYard, drawPaintedFerrisWheel } from './fairground.js';
 import { drawPaintedStarGate, drawPaintedStarStair, drawPaintedStarCrown } from './starlight.js';
@@ -5847,6 +5847,7 @@ function drawSceneFrontRaw(ctx, map, cam, width, height, time) {
   if (t.painted === 'frozenpeak') drawPeakFront(ctx, map, cam, width, height, time);
   if (t.painted === 'bottlegarden') drawBottleFront(ctx, map, cam, width, height, time);
   if (t.painted === 'skygarden') drawSkyFront(ctx, map, cam, width, height, time);
+  if (t.painted === 'starfall') drawStarFront(ctx, map, cam, width, height, time);
   drawDrift(ctx, t, cam, width, height, time, 'front');
   drawRoomPass(ctx, map, cam, width, height, time, 'front');
 }

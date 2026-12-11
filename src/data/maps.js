@@ -677,6 +677,9 @@ export const MAPS = {
   sky: {
     id: 'sky', name: 'Sky Garden', theme: 'sky', town: 'grove', world: { x: 348, y: 36 }, perSpawn: 3,
     width: 2900, height: 1680, groundY: 1580,
+    // (what's underfoot, by ledge (audio/listen.js groundOf): the garden's soil, moss and bank are earth, the bottle's
+    // top is its glass (but where the cloud lies on it), the dock is wood; the cloud floor, steps and terrace are cloud)
+    grounds: { soil: 'grass', moss: 'grass', bank: 'grass', top: 'crystal', dock: 'wood' },
     look: { painted: 'bottlegarden', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, clouds: false, sky: ['#8fc8ff', '#c8e4ff', '#f4fbff'], far: '#c4ddf4', mid: '#d8e8fa', midTrim: '#a8c4e4', propKeep: 0.8 },
     // (listed bottom first, each from its height up; the sky deepens toward the terrace)
     zones: [
@@ -3729,6 +3732,9 @@ Object.assign(MAPS, {
   starfall: {
     id: 'starfall', name: 'Starfall Heights', theme: 'sky', music: 'starfall', town: 'grove', world: { x: 390, y: 34 }, perSpawn: 3,
     width: 3200, height: 2100, groundY: 2000,
+    // (what's underfoot, by ledge (audio/listen.js groundOf): the scaffold's decks and boards are wood, the moon's crown
+    // is moon rock; the workshop's floor is cloud)
+    grounds: { deck: 'wood', board: 'wood', crown: 'stone' },
     // (the cloud floor, flat wall to wall but for the shallow basin by the pier's gangway, where the pool of night
     // sky is: you step down into it to fish, and no monster walks there)
     // (its sides are little stairs of 6 px steps, the most a walker steps up: you walk in and out, monsters keep to

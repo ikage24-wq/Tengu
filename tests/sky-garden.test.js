@@ -267,3 +267,24 @@ test('everything the garden stands on a floor is planted in it, never set down o
   const whole = new Set(['cradle', 'bottle', 'label', 'soil', 'bough', 'vine', 'string', 'cork', 'jar', 'shoulderCloud', 'sock', 'ground', 'step', 'terrace', 'pennant', 'lantern', 'glassFront']);
   for (const [, n] of src.matchAll(/(?:at|both)\(ctx, (\w+)Piece\(/g)) assert.ok(whole.has(n), `${n}Piece is drawn whole: if it stands on a floor, plant it (and add it to the planted list here)`);
 });
+
+// What's underfoot (audio/listen.js groundOf): inside the bottle the soil, the moss ledges and the bank are earth; its top
+// is glass but where the cloud lies on it; the dock is wood; the cloud floor, the steps and the terrace are cloud.
+test('footsteps: earth in the garden, glass on the bottle, cloud outside', async () => {
+  await import('../src/world/world.js');
+  const { groundOf } = await import('../src/audio/listen.js');
+  const { surfacesOf } = await import('../src/world/physics.js');
+  const map = MAPS.sky;
+  const on = (x, y) => groundOf({ map, body: { x, y, surface: surfacesOf(map).find((s) => x >= s.x1 && x <= s.x2 && Math.abs(s.yAt(x) - y) < 2) } });
+  assert.equal(on(100, map.groundY), 'cloud');
+  const want = { soil: 'grass', moss: 'grass', bank: 'grass', dock: 'wood', step: 'cloud', terrace: 'cloud' };
+  for (const p of map.platforms) {
+    if (p.walk === false || p.drift || !want[p.art]) continue;
+    const x = p.x + p.w / 2;
+    const y = p.pts ? surfacesOf(map).find((s) => s.pts === p.pts).yAt(x) : p.y;
+    assert.equal(on(x, y), want[p.art], `${p.art} at ${p.x}, ${p.y}`);
+  }
+  const top = map.platforms.find((p) => p.art === 'top');
+  assert.equal(on(top.x + 20, top.y), 'crystal', 'the glass top');
+  assert.equal(on((top.cloud[0] + top.cloud[1]) / 2, top.y), 'cloud', 'the cloud lying on it');
+});

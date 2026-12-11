@@ -35,8 +35,9 @@ export function drawSpots(ctx, world, cam, time) {
       place(ctx, iceHoleArt(), x, y + 8);
       ctx.globalAlpha = 0.5 + 0.5 * Math.sin(time * 1.7 + s.bx * 0.02);
       place(ctx, glintArt('#e8f4ff'), x - 6, y + 2);
-    } else if (s.sky) {
-      // A little pool of night sky in the cloud, its stars twinkling each on its own beat.
+    } else if (s.sky && !world.map.look?.painted) {
+      // A little pool of night sky in the cloud, its stars twinkling each on its own beat (a painted map paints its own:
+      // Starfall Heights' in render/starfall/).
       place(ctx, skyPoolArt(), x, y + 9);
       for (let k = 0; k < 5; k++) {
         ctx.globalAlpha = Math.max(0, Math.sin(time * 2.2 + k * 1.7 + s.bx * 0.01));

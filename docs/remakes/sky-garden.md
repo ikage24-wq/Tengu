@@ -64,10 +64,13 @@ Starlit Terrace, where Rowan's watch box stands and goldfish swim in the sky.
 - **movers.js:** the `skyward` updraft is painted by the map, not by the stock updraft art.
 - **tools/studio/core/crowding.js:** the tree-crowding check only compares trees on the same floor (a crown on the
   floor above was "blocking" a booth below).
+- **audio/listen.js** (added after the audit, 2026-12-11): footsteps follow the map's `grounds` by ledge. Its theme is
+  still `sky` (cloud steps), so the garden's soil, moss and bank now sound like earth, the bottle's top like glass
+  (cloud where the cloud lies on it), the dock like wood.
 
 ## Checks
 
-- **tests/sky-garden.test.js** (15 tests):
+- **tests/sky-garden.test.js** (16 tests; the 16th, the footsteps, added after the audit):
   - The bottle and its walls, and the garden inside.
   - The soil walked as painted.
   - Every floor reachable.
@@ -85,7 +88,51 @@ Starlit Terrace, where Rowan's watch box stands and goldfish swim in the sky.
   - Over the hill, onto the bough, and across the pond.
 - Day and night looked at. No story state changes this map's art.
 
+## The checklist (every line ticked before showing)
+
+Added after the build (2026-12-11, late, after the audit): a line is ticked only where it was checked then, by the
+check named on it. One line is still open.
+
+Design and drafts
+- [x] What it's for, one landmark with its own joke, one clear heart; drafts to pick from (three drafts, `sky3` on
+      tools/zz-skystar-concepts.html; the player picked C)
+- [x] Concept pictures with play-zoom close-ups, the hero at her true size (that page: each idea the whole map and two
+      close-ups at play zoom, everyone at true size)
+- [x] Roomy: groups have air; zones by purpose and height (three zones by height; the crowding test passes)
+
+Building (after the pick)
+- [x] render/bottlegarden/layout.js reads every position from the map; a sync test (the shared layouts test; the
+      soil's walk line against the painted soil)
+- [x] Painted once, all new HD props; every end a blunt round nose; everything planted (the planted test; the tips
+      check finds nothing)
+- [x] Every sign in a lettering style (every word on the map is `letterWords`; no raw canvas text in the painter)
+- [x] Solid where you stand; strips overlap with the same pixels (the cut-off check: 4 strip edges meet as meant)
+- [x] Alive: the life probe at Sprout's level or better on every screen (17 screens, the quietest 0.284, over the
+      0.28 bar)
+- [x] Far view: four painted layers, life in all four, the neighbours showing (Frozen Peak's tip in the far range)
+- [x] Field rule spawns; every gathering spot on its own kind of place (`spawnRule`; the gathering-fit test)
+- [x] A front layer in front of the walkers (the glass's sheen inside the bottle, the pond round whoever wades)
+- [x] Footsteps match what's underfoot (tests/sky-garden.test.js: earth in the garden, glass on the top, cloud
+      outside, wood on the dock)
+- [x] Every state: day and night (looked at at night in play: the bottle, the terrace, the cloud floor); no story
+      state changes its art (its street hook takes none, and none of its doors is story-locked)
+- [x] Lock, merge, plant, tips check (the shared lock and planted tests; tips: nothing found)
+- [ ] The whole map looked at tile by tile at 2x. OPEN: not done in this pass (the map check's own 2x tiles aren't
+      being saved: see Follow-ups).
+
+Self-check
+- [x] The runner's check (tools/studio/mapcheck.mjs: everything ok but the studio score, 70 C, its "bare walls" the
+      pale far clouds through the glass), the speed check (characters 4/200, canvases 0/30)
+- [x] Before & after (tv/sky-garden-before-after.jpg), the review card (put up after the audit, waiting for the
+      player under Review; they OK'd the film in chat)
+- [x] A play check with real keys: every floor (the tour reached all 11), every door both ways with Up (the Crystal
+      Cave, Theatre Row, Frozen Peak, Starfall Heights; a hero far below Starfall's level is asked to press Up again,
+      as every such door does)
+
 ## Follow-ups (not done here)
+
+- The map check's 2x tiles (`studio/<map>/selfcheck/t-NN.png`) are refused by the studio server, whose outbox names
+  take at most two folders, so its "look at every tile" list points at files that don't exist.
 
 - The old painter render/skyart.js still gives landmarks.js its SKY_KINDS. Clear it out with the other old
   painters.
