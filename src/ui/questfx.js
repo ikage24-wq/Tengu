@@ -318,7 +318,7 @@ function launch(state, world, rw, sx, sy) {
   const fx = fxOf(world);
   if (rw.kind === 'item') {
     const cam = state.cam;
-    if (cam && ITEMS[rw.it.id]) (world.pickups ??= []).push({ id: rw.it.id, variant: rw.it.variant === 'roll' ? null : rw.it.variant ?? null, x: sx + cam.x, y: sy + cam.y, at: world.now });
+    if (cam && ITEMS[rw.it.id]) (world.pickups ??= []).push({ id: rw.it.id, variant: rw.it.variant === 'roll' ? null : rw.it.variant ?? null, x: sx / (cam.zoom ?? 1) + cam.x, y: sy / (cam.zoom ?? 1) + cam.y, at: world.now });
     sfx('pickup');
     return;
   }

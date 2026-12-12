@@ -406,8 +406,9 @@ function npcPointer(ui) {
   let self = false;
   let thing = null;
   if (!uiState.npc && !uiState.death && !ui.used) {
-    const wx = m.x + camera.x;
-    const wy = m.y + camera.y;
+    // (The screen is drawn zoomed when the camera is: the action camera in a fight, render/scene.js.)
+    const wx = m.x / (camera.zoom ?? 1) + camera.x;
+    const wy = m.y / (camera.zoom ?? 1) + camera.y;
     // (Someone bigger than the hero's body, Fawnelle, is as big to click: NPCS `wide` and `tall`.)
     npc = world.map.npcs.find((n) => !awayNow(world, n) && Math.abs(n.x - wx) < (NPCS[n.id]?.wide ?? 14) && wy > npcFoot(world.map, n) - (NPCS[n.id]?.tall ?? 50) && wy < npcFoot(world.map, n) + 14) ?? null;
     // Party members and other players hunting, wherever they are on the map.

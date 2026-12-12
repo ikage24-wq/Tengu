@@ -618,8 +618,9 @@ function drawPickups(ctx, state, world, hud, t) {
     const k = age / FLIGHT;
     // Ease in: it lifts off gently and speeds into the button.
     const e = k * k * (3 - 2 * k) * 0.4 + k * k * 0.6;
-    const sx = f.x - cam.x;
-    const sy = f.y - cam.y;
+    // (The screen is drawn zoomed when the camera is: the action camera in a fight, render/scene.js.)
+    const sx = (f.x - cam.x) * (cam.zoom ?? 1);
+    const sy = (f.y - cam.y) * (cam.zoom ?? 1);
     const [ex, ey] = outOfPiece('menus', hud.touch ? RING_X2 - 22 : BAG_CHARM.x, hud.touch ? RING_Y + 12 : BAG_CHARM.y);
     const cx = (sx + ex) / 2;
     const cy = Math.min(sy, ey) - 70;

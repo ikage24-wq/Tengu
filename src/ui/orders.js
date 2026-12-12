@@ -88,8 +88,9 @@ export function drawOrderWheel(ui, state, world) {
   if (!(w.amt > 0)) return;
   const { ctx } = ui;
   const b = world.body;
-  const cx = b.x - cam.x;
-  const cy = b.y - cam.y - b.h * 0.55;
+  // (The screen is drawn zoomed when the camera is: the action camera in a fight, render/scene.js.)
+  const cx = (b.x - cam.x) * (cam.zoom ?? 1);
+  const cy = (b.y - cam.y - b.h * 0.55) * (cam.zoom ?? 1);
   const u = open ? easeBack(w.amt) : smooth(w.amt);
   const stance = stanceOf(world);
   ctx.save();

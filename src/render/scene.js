@@ -105,10 +105,134 @@ export function createCamera() {
 // swing it), leans toward a boss you're fighting, and only follows you up and down once you
 // land, so jumps don't bob the view (unless you'd leave the screen).
 const LOOKAHEAD = 44;
+
+// The action camera (a try-out, 2026-12-12, the player: "can we try an action camera setup?"). The
+// classic one above follows you at one fixed size; this one plays the shot like an action game's:
+// - In a fight (any monster near you that's after you or you've hit, a boss that's begun) it eases
+//   in a little to frame you and them together (at most AC.zoom), and widens again as you part,
+//   the way a fighting game's camera frames both fighters. Out of the fight it eases back out.
+//   It moves only with where everyone stands, slowly, on a spring: never a punch-in on a blow
+//   (the rule: no camera punches, shakes or flashes in fights).
+// - Running, it leads further the way you go, so you see what's coming.
+// - Dropping, it looks down ahead of you, to where you'll land.
+// `cam.style = 'classic'` puts the old camera back (window.__tengu.camera, to compare).
+const AC = {
+  zoom: 1.2, // the closest it comes, in a fight (the view 533 x 300 world pixels, not 640 x 360)
+  near: 300, // how far aside a foe can be and still count as in your fight
+  high: 170, // and how far up or down
+  padX: 230, // the room kept around the fight, side to side (both ends' bodies and a step more)
+  padY: 120, // and over the tallest head
+  run: 0.42, // seconds of running it leads by
+  runMax: 76,
+  fallFrom: 140, // dropping faster than this (px/s), it starts to look down
+  fall: 0.14,
+  fallMax: 60,
+};
+// A critically damped spring: it starts from stillness and settles without overshoot. Sub-stepped,
+// so a long frame can't throw it.
+function spring(s, key, goal, w, dt) {
+  const v = key + 'V';
+  for (let left = Math.min(dt, 0.1); left > 1e-6; left -= 1 / 120) {
+    const h = Math.min(left, 1 / 120);
+    s[v] = (s[v] ?? 0) + (w * w * (goal - s[key]) - 2 * w * (s[v] ?? 0)) * h;
+    s[key] += s[v] * h;
+  }
+}
+// The monsters in your fight: near you, and after you (or hit by you) or a boss that's begun.
+// (`leaving`: the way you've been walking for a moment, if you have: a fight you walk away from is
+// behind you, and the view turns to where you're going, not back at it.)
+function fightFoes(world, b, leaving) {
+  const out = [];
+  for (const m of world.mobs) {
+    if (!(m.hp > 0) || Math.abs(m.x - b.x) > AC.near || Math.abs(m.y - b.y) > AC.high) continue;
+    if (leaving && (m.x - b.x) * leaving < -40) continue;
+    if (m.def.boss ? !bossWaiting(world, m) : world.now < m.aggroUntil) out.push(m);
+  }
+  return out;
+}
+function actionCamera(cam, world, dt, fresh) {
+  const map = world.map;
+  const b = world.body;
+  // (Your speed, from how far you moved, steadied: a teleport or a door is one big step, so it's
+  // capped before it counts.)
+  const step = (d) => (fresh || !(dt > 0) ? 0 : Math.max(-420, Math.min(420, d / dt)));
+  const vx = step(b.x - (cam.bx ?? b.x));
+  const vy = step(b.y - (cam.by ?? b.y));
+  cam.bx = b.x;
+  cam.by = b.y;
+  const s = fresh || !cam.ac ? (cam.ac = { off: (cam.face ?? 1) * LOOKAHEAD, zoom: 1, down: 0, vx: 0, vy: 0 }) : cam.ac;
+  const ease = 1 - Math.exp(-dt * 6);
+  s.vx += (vx - s.vx) * ease;
+  s.vy += (vy - s.vy) * ease;
+  // The fight's frame: from the leftmost to the rightmost of you and your foes, and from the tallest
+  // head down to the lowest feet.
+  // (Walking on for over a third of a second; a lunge in a combo is shorter.)
+  s.walk = Math.abs(s.vx) > 90 ? (s.walk ?? 0) + dt : 0;
+  const foes = fightFoes(world, b, s.walk > 0.35 ? Math.sign(s.vx) : 0);
+  let zGoal = 1;
+  let offGoal;
+  if (foes.length) {
+    let x0 = b.x;
+    let x1 = b.x;
+    let y0 = b.y - (b.h ?? 46);
+    let y1 = b.y;
+    for (const m of foes) {
+      x0 = Math.min(x0, m.x);
+      x1 = Math.max(x1, m.x);
+      y0 = Math.min(y0, m.y - (m.def.h ?? 40));
+      y1 = Math.max(y1, m.y);
+    }
+    zGoal = Math.max(1, Math.min(AC.zoom, VIEW_W / (x1 - x0 + AC.padX), VIEW_H / (y1 - y0 + AC.padY)));
+    // (Centred on the fight, but never so far from you that you'd sit near the edge.)
+    offGoal = Math.max(-110, Math.min(110, (x0 + x1) / 2 - b.x));
+  } else offGoal = (cam.face ?? 1) * LOOKAHEAD + Math.max(-AC.runMax, Math.min(AC.runMax, s.vx * AC.run));
+  const falling = !b.onGround && !b.rope && s.vy > AC.fallFrom;
+  const downGoal = falling ? Math.min(AC.fallMax, (s.vy - AC.fallFrom) * AC.fall) : 0;
+  // (A new map always opens unzoomed: through the door at the usual size, easing in if a fight's there.)
+  if (fresh) Object.assign(s, { off: offGoal, zoom: 1, down: downGoal, offV: 0, zoomV: 0, downV: 0 });
+  else {
+    spring(s, 'off', offGoal, 2.6, dt);
+    spring(s, 'zoom', zGoal, 2.2, dt);
+    spring(s, 'down', downGoal, 3.2, dt);
+  }
+  const z = Math.max(1, s.zoom);
+  const vw = VIEW_W / z;
+  const vh = VIEW_H / z;
+  // Where the view's middle wants to be (side to side), and where your feet sit in it (up and down):
+  // the view is zoomed about those, so a zoom never slides you across the screen.
+  // Vertical follow happens on the ground (or a rope); in the air the camera holds, unless you
+  // get near the top or bottom of the view.
+  const footY = fresh || b.onGround || b.rope ? b.y : cam.footY;
+  const screenY = b.y - cam.y;
+  cam.footY = !fresh && (screenY < 70 / z || screenY > vh - 40 / z) ? b.y : footY;
+  const cx = b.x + s.off;
+  const fy = cam.footY + s.down;
+  // (Picked up from wherever the camera is, if something else moved it since: a cutscene, a race.)
+  const moved = !s.at || Math.abs(s.at.x - cam.x) > 0.01 || Math.abs(s.at.y - cam.y) > 0.01 || s.at.map !== map.id;
+  if (fresh) Object.assign(s, { cx, fy });
+  else {
+    if (moved) Object.assign(s, { cx: cam.x + vw / 2, fy: cam.y + vh * 0.6 });
+    s.cx += (cx - s.cx) * (1 - Math.exp(-dt * 8));
+    s.fy += (fy - s.fy) * (1 - Math.exp(-dt * (b.onGround ? 6 : 10)));
+  }
+  cam.zoom = z;
+  cam.action = true;
+  // (For the classic camera, if it's switched back: its lookahead carries on from here.)
+  cam.look = s.off;
+  // The camera can sit a bar's height below the map so the floor shows above the status bar.
+  cam.x = Math.max(0, Math.min(map.width - vw, s.cx - vw / 2));
+  cam.y = Math.max(0, Math.min(map.height - vh + BAR_ROOM / z, s.fy - vh * 0.6));
+  s.at = { x: cam.x, y: cam.y, map: map.id };
+  cam.ready = true;
+  cam.mapId = map.id;
+}
+
 export function updateCamera(cam, world, dt) {
   const map = world.map;
   const b = world.body;
   const fresh = !cam.ready || cam.mapId !== map.id;
+  // (Set again below by the action camera, whose zoom drawWorld then draws.)
+  cam.action = false;
   // A cutscene holding the camera (world/director.js): it centres where the scene points, with any
   // shake about that point. Otherwise the scene learns where the camera is, to pan from there.
   const cine = world.cine;
@@ -191,8 +315,6 @@ export function updateCamera(cam, world, dt) {
     }
     return;
   }
-  // (Out of a race the view is never zoomed.)
-  cam.zoom = 1;
   // The lookahead turns around once you've faced the other way for a moment.
   if (b.facing !== cam.face) {
     cam.turned = (cam.turned ?? 0) + dt;
@@ -201,6 +323,12 @@ export function updateCamera(cam, world, dt) {
       cam.turned = 0;
     }
   } else cam.turned = 0;
+  if (cam.style !== 'classic' && !world.duel) {
+    actionCamera(cam, world, dt, fresh);
+    return;
+  }
+  // The classic camera (`cam.style` 'classic'): out of a race the view is never zoomed.
+  cam.zoom = 1;
   const boss = world.mobs.find((m) => m.def.boss && m.hp > 0 && !bossWaiting(world, m) && Math.abs(m.x - b.x) < 300 && Math.abs(m.y - b.y) < 160);
   const lookTo = boss ? Math.max(-90, Math.min(90, (boss.x - b.x) * 0.3)) : (cam.face ?? 1) * LOOKAHEAD;
   cam.look = fresh ? lookTo : cam.look + (lookTo - cam.look) * (1 - Math.exp(-dt * 2.2));
@@ -759,8 +887,8 @@ export function drawWorld(ctx, world, viewCam, time) {
   // spikes along a lip, outlines) was drawn half in two pixels and flickered as it slid across them
   // while you walked. On the pixel grid the whole scene steps together, crisp, every frame.
   // (In the Mochi Show's close shots, on the zoomed screen's pixels: render/show.js.)
-  // (And a duel's camera, which pushes in on the pair: tools/zz-duel.html.)
-  const zs = world.show || world.sumo || world.cine || world.duel ? (viewCam.zoom ?? 1) : 1;
+  // (And a duel's camera, which pushes in on the pair: tools/zz-duel.html. And the action camera's.)
+  const zs = world.show || world.sumo || world.cine || world.duel || viewCam.action ? (viewCam.zoom ?? 1) : 1;
   const cam = { x: snap(viewCam.x * zs) / zs, y: snap(viewCam.y * zs) / zs };
   // (For the stage pages' frame grabs: where the view sits this frame.)
   if (typeof window !== 'undefined') window.__sceneCam = { x: cam.x, y: cam.y, zoom: zs };
@@ -773,7 +901,7 @@ export function drawWorld(ctx, world, viewCam, time) {
   feel.shake = [shx, shy];
   // A race's closer camera (updateCamera): the whole scene drawn larger. (Anything a race draws in
   // screen space finds the unzoomed screen in `world.race.screenT`.)
-  const zoom = (world.race || world.show || world.sumo || world.cine || world.duel) && (viewCam.zoom ?? 1) !== 1 ? viewCam.zoom : 1;
+  const zoom = (world.race || world.show || world.sumo || world.cine || world.duel || viewCam.action) && (viewCam.zoom ?? 1) !== 1 ? viewCam.zoom : 1;
   if (world.race) world.race.screenT = ctx.getTransform();
   if (world.show) world.show.zoom = zoom;
   if (world.sumo) world.sumo.zoom = zoom;

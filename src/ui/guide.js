@@ -18,8 +18,9 @@ export function drawGuide(ui, state, world) {
   const { ctx } = ui;
   const t = world.now;
   const p = step.portal;
-  const x = p.x - cam.x;
-  const y = p.y - cam.y;
+  // (The screen is drawn zoomed when the camera is: the action camera in a fight, render/scene.js.)
+  const x = (p.x - cam.x) * (cam.zoom ?? 1);
+  const y = (p.y - cam.y) * (cam.zoom ?? 1);
   const onScreen = x > 16 && x < 624 && y > 40 && y < 330;
   ctx.save();
   if (onScreen) {

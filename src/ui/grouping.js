@@ -68,8 +68,9 @@ export function drawPings(ui, state, world) {
     const k = PINGS[p.kind];
     const { age, pop, fade } = life(p, now);
     const s = pingSpot(p);
-    const x = s.x - cam.x;
-    const gy = s.y - cam.y;
+    // (The screen is drawn zoomed when the camera is: the action camera in a fight, render/scene.js.)
+    const x = (s.x - cam.x) * (cam.zoom ?? 1);
+    const gy = (s.y - cam.y) * (cam.zoom ?? 1);
     const on = x > 10 && x < 630 && gy > 24 && gy < 345;
     ctx.save();
     ctx.globalAlpha = fade;

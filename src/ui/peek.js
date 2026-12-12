@@ -19,7 +19,9 @@ export function peekSpots(state, world) {
   spots = [];
   const cam = state.cam;
   if (!cam || !world.map || world.scene) return;
-  const add = (x, y, w, h) => spots.push({ x: x - w / 2 - cam.x, y: y - h - cam.y, w, h });
+  // (The screen is drawn zoomed when the camera is: the action camera in a fight, render/scene.js.)
+  const z = cam.zoom ?? 1;
+  const add = (x, y, w, h) => spots.push({ x: (x - w / 2 - cam.x) * z, y: (y - h - cam.y) * z, w: w * z, h: h * z });
   if (world.body) add(world.body.x, world.body.y, 20, world.body.h ?? 40);
   for (const m of world.mobs ?? []) if (m.hp > 0) add(m.x, m.y, m.def?.w ?? 30, m.def?.h ?? 30);
   for (const b of partyMembers(world.bots)) if (b.body && b.map === world.map.id) add(b.body.x, b.body.y, 20, b.body.h ?? 40);
