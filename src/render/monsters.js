@@ -14,6 +14,13 @@ import { springy, cloud as softCloud } from './mobfx.js';
 import { ARTS, mobBuild } from './mobs/index.js';
 import { bodyFromPixels, bodyAs, lieDown, lieFix } from './bodybox.js';
 
+// A monster's size beside the hero (data/mob-sizes.js): its whole drawing scaled about its feet, its hitbox with it.
+// Inside the drawing everything goes by the box it's drawn at (artW, artH), and what comes from the world (how far
+// it's walked, how high it's up) is turned into the drawing's own size, so its feet stay planted as it walks.
+const sizeOf = (d) => d.size ?? 1;
+const artW = (d) => d.artW ?? d.w;
+const artH = (d) => d.artH ?? d.h;
+
 export { ARTS };
 
 // How many frames an art has for walking (or flying), idling, and attacking (0: no attack pose),
@@ -76,7 +83,7 @@ const fine = (x, n, sub = SUB) => {
 // move faster than a slow one's. Flyers beat their wings at the rate that stride and speed set.
 // (`raw`: the exact phase, unstepped, for an art's live body motion.)
 function walkFrame(m, fr, t, fast, raw = false) {
-  const stride = fr.stride ?? m.def.w * 1.2;
+  const stride = fr.stride ?? artW(m.def) * 1.2;
   const step = raw ? (x, n) => ((x % n) + n) % n : (x, n) => fine(x, n, fr.sub);
   if (fr.cycle || !m.def.speed) return step((t / (fr.cycle ?? 0.8)) * fr.walk, fr.walk);
   if (m.def.fly) return step(((t * fast * m.def.speed) / stride) * fr.walk, fr.walk);
@@ -253,7 +260,7 @@ function drawEmote(ctx, m, mood, x, top, t, now, headX = null) {
   ctx.save();
   ctx.font = '800 9px Nunito, "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
-  const hx = x + ((m.heading ?? m.dir) < 0 ? -1 : 1) * (headX ?? m.def.w * 0.32);
+  const hx = x + ((m.heading ?? m.dir) < 0 ? -1 : 1) * (headX ?? artW(m.def) * 0.32);
   // A bubble that pops in with an overshoot and holds.
   const bubble = (mark, color, e) => {
     const k = pop(e);
@@ -373,7 +380,7 @@ function deathPose(m, mo, D) {
     }
     return out;
   }
-  const peak = clamp(m.def.h * 0.45, 8, 20) + (mo.air0 ?? 0) * 0.3;
+  const peak = clamp(artH(m.def) * 0.45, 8, 20) + (mo.air0 ?? 0) * 0.3;
   if (D < DIE_ARC) {
     const k = D / DIE_ARC;
     out.dy = -(4 * k * (1 - k) * peak + (mo.air0 ?? 0) * (1 - k));
@@ -430,14 +437,26 @@ export function drawMonster(ctx, m, x, y, time, now = time) {
   if (m.cine?.freed && m.cine.alpha < 1) {
     ctx.save();
     ctx.globalAlpha *= Math.max(0, m.cine.alpha);
-    drawMonsterNow(ctx, m, x, y, time, now);
+    drawSized(ctx, m, x, y, time, now);
     ctx.restore();
     return;
   }
   // A tanuki in disguise (`leafPoof`) is gone the instant it's beaten: it went up in smoke and left
   // a leaf (render/particles.js leafPoof).
   if (m.def.leafPoof && m.hp <= 0 && (m.dying ?? 0) > 0.03) return;
+  drawSized(ctx, m, x, y, time, now);
+}
+
+// (At its size beside the hero, data/mob-sizes.js: scaled about its feet.)
+function drawSized(ctx, m, x, y, time, now) {
+  const k = sizeOf(m.def);
+  if (k === 1) return drawMonsterNow(ctx, m, x, y, time, now);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  ctx.translate(-x, -y);
   drawMonsterNow(ctx, m, x, y, time, now);
+  ctx.restore();
 }
 
 function drawMonsterNow(ctx, m, x, y, time, now = time) {
@@ -497,7 +516,7 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   const fdt = Math.max(mo.dt ?? 0, 1 / 240);
   const pay = Math.min(mo.odoDue ?? 0, Math.max(1, (m.def.speed || 40) * 3 * fdt, 360 * fdt));
   mo.odoDue = (mo.odoDue ?? 0) - pay;
-  m.odo = (m.odo ?? 0) + pay;
+  m.odo = (m.odo ?? 0) + pay / sizeOf(m.def);
   const [pose, frame, rawFrame] = poseOf(m, fr, moving, t, now, mo);
   // A rigged boss (render/mobs/rig.js) is posed live from its parts; its box stands in for a sprite.
   // Everyone else: in-between poses are drawn in the background; until one is ready, its whole frame
@@ -609,7 +628,7 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
 
   // Knocked up into the air: drawn above its shadow, tumbling a little.
   // Bounders leave the ground on each leap, in step with how fast it carries them.
-  const leap = m.def.gait === 'bound' && moving && !flying && !frozen ? Math.max(0, Math.sin(m.phase * 7)) * m.def.h * 0.3 : 0;
+  const leap = m.def.gait === 'bound' && moving && !flying && !frozen ? Math.max(0, Math.sin(m.phase * 7)) * artH(m.def) * 0.3 : 0;
   // Body language: two happy hops while gloating, a little hop in an idle happy beat, and a
   // nervous tremble when nearly beaten (bosses keep their dignity).
   let act = 0;
@@ -618,11 +637,11 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   if (m.hp > 0 && !frozen && !boss) {
     const e = now - (m.gloatAt ?? -9);
     const hops = !ARTS[m.def.art]?.noHop;
-    if (hops && e >= 0 && e < 0.7) act = Math.abs(Math.sin((e / 0.35) * Math.PI)) * Math.max(3, m.def.h * 0.12);
+    if (hops && e >= 0 && e < 0.7) act = Math.abs(Math.sin((e / 0.35) * Math.PI)) * Math.max(3, artH(m.def) * 0.12);
     else if (hops && mood === 'happy' && !moving) act = Math.abs(Math.sin(t * 9)) * 1.5;
     if (lowOn(m)) x += Math.floor(time * 20) % 2 ? 0.5 : -0.5;
   }
-  const air = (m.air > 0 && m.hp > 0 ? m.air : 0) + leap + lift + act;
+  const air = (m.air > 0 && m.hp > 0 ? m.air / sizeOf(m.def) : 0) + leap + lift + act;
   ctx.save();
   ctx.translate(snap(x), snap(y - air));
   if (m.hp > 0 && !armored) {
@@ -636,7 +655,7 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
     }
   }
   if (m.hp > 0 && (mo.spin || (mo.twist && !boss))) {
-    const hh = (bh ?? m.def.h ?? 30) * 0.45;
+    const hh = (bh ?? artH(m.def) ?? 30) * 0.45;
     ctx.translate(0, -hh);
     ctx.rotate((mo.spin ?? 0) + (boss ? 0 : (mo.twist ?? 0)));
     ctx.translate(0, hh);
@@ -689,7 +708,7 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
         ctx.rotate(ang);
         ctx.translate(-pivot, 0);
       } else {
-        const half = (m.def.w ?? 30) / 2;
+        const half = (artW(m.def) ?? 30) / 2;
         ctx.translate(-d * (half + bh / 2) * k + d * half, 0);
         ctx.rotate(d * (Math.PI / 2) * k);
         ctx.translate(-d * half, 0);
@@ -758,7 +777,7 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   if (time - (mo.landT ?? -9) < 0.32) landPuff(ctx, x, y, s.w, (time - mo.landT) / 0.32);
   const dazed = !frozen && m.hp > 0 && !boss && (m.crumpleT > 0 || m.downT > 0 || now - (m.upAt ?? -9) < 0.5);
   // (Lying down, over its side: as high as it's wide, as drawn.)
-  const lyingH = mo.fix ? mo.fix.h : mo.lie?.L != null ? (mo.lie.R - mo.lie.L) * sx : body?.L != null ? (body.R - body.L) * sx : (m.def.w ?? 30);
+  const lyingH = mo.fix ? mo.fix.h : mo.lie?.L != null ? (mo.lie.R - mo.lie.L) * sx : body?.L != null ? (body.R - body.L) * sx : (artW(m.def) ?? 30);
   if (dazed) dizzyStars(ctx, x, y - (bh * sy + (lyingH - bh * sy) * (mo.down ?? 0)) - 2, time + m.uid);
   if (frozen && m.hold === 'stun') dizzyStars(ctx, x, y - bh * sy - 2, time + m.uid);
   // The Silkweaver's cocoon: wrapped in pearl silk, swaying a little, loosening as it runs out.

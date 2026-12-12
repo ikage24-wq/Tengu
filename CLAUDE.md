@@ -290,6 +290,10 @@ until fixed. Everything else is checked by eye on strips, close-ups and a real m
 - **Nothing from the hero** (hair, faces, outfits, `drawHero`, the player base). Queens and the six maidens keep
   their designs (polish only; the Lamia and Yuki-onna were the player's exceptions).
 - **Fits its area;** before calling one out of theme, check quests and scenes for story ties.
+- **The size of what it is,** beside the hero (39 px) and its area's crowd: bugs and mice by her knee, small
+  animals under her chin, kids her height, grown folk a head over, big animals well over, a boss over its own
+  monsters (`src/data/mob-sizes.js`; one lineup a map with the hero: `tools/size-check.html`, headless by
+  `npx electron tools/studio/pagerun.cjs tools/size-check.html --own`). Never a tall one through the floor above.
 - **No draw-order breaks:** back hair and far ears hang under `armF` (tests/boss-layers.test.js); check the
   draw order at every joint on crops.
 - **Dressed rigs:** clothes clipped to the body each frame (`a.blTorsoPts`); one shared skin function painted

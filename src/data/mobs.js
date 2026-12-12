@@ -15,6 +15,7 @@
 // (monsters edited in Tengu Studio: data/edits/)
 import { applyEdits } from './edits/apply.js';
 import { MOB_EDITS } from './edits/mobs.js';
+import { MOB_SIZE } from './mob-sizes.js';
 
 const mob = (def) => ({ fly: false, aggro: true, boss: false, ...def });
 
@@ -1340,3 +1341,11 @@ for (const m of Object.values(MOBS)) {
 // Monsters edited in Tengu Studio's data editor (docs/studio.md, "Data"; data/edits/mobs.js), laid over the
 // monsters above, last.
 applyEdits(MOBS, MOB_EDITS);
+
+// Each monster at the size of what it is, beside the hero (data/mob-sizes.js): its hitbox scaled with its drawing.
+// (artW, artH: the box as it was drawn before, which its own drawing still goes by: render/monsters.js.)
+for (const [id, k] of Object.entries(MOB_SIZE)) {
+  const m = MOBS[id];
+  if (!m) continue;
+  Object.assign(m, { size: k, artW: m.w, artH: m.h, w: Math.round(m.w * k), h: Math.round(m.h * k) });
+}

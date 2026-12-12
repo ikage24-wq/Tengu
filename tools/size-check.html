@@ -1,0 +1,211 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Size check</title>
+<body style="margin: 0; background: #1c1a24; color: #eee; font: 13px sans-serif">
+<pre id="out">Measuring every monster beside the hero...</pre>
+<div id="sheets"></div>
+<script type="module">
+// The size check (2026-12-12, the player: "mobs sizes are bad and needs to match the area and theme"). Every
+// monster drawn as the game draws it, standing idle, its body read back from real pixels (render/bodybox.js: a
+// bubble or sparkle drifting free over it left out), beside the hero drawn the same way. Then one lineup a map:
+// the hero and each monster that lives there, feet on one floor line, at twice the game's size, each with its
+// name, level and height. Run headless: npx electron tools/studio/pagerun.cjs tools/size-check.html --own
+// window.RESULT: { hero: { w, h }, mobs: [{ id, name, level, boss, w, h, maps }], sheets: { map: dataURL } }.
+import { MOBS } from '../src/data/mobs.js';
+import { MAPS } from '../src/data/maps.js';
+import { createWorld, loadMap } from '../src/world/world.js';
+import { spawnMob } from '../src/world/mobs.js';
+import { drawMonster, rigTop } from '../src/render/monsters.js';
+import { drawHero } from '../src/render/hero.js';
+import { wornGear } from '../src/core/character.js';
+import { ARTS } from '../src/render/mobs/index.js';
+import { setHd } from '../src/render/pixel.js';
+import { preloadFxSprites } from '../src/render/fx-sprites.js';
+import { bodyFromPixels } from '../src/render/bodybox.js';
+import { balanceChar } from './balance.mjs';
+
+const Z = 2;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+setHd(true, Z);
+preloadFxSprites();
+const world = createWorld(balanceChar('warrior', 30));
+world.log = () => {};
+loadMap(world, 'sky', 'west');
+const only = new URLSearchParams(location.search).get('maps')?.split(',');
+
+const defs = Object.values(MOBS).filter((d) => ARTS[d.art]);
+for (let i = 0; i < 8; i++) {
+  const missing = defs.filter((d) => ARTS[d.art].rig && !rigTop(d.art, ARTS[d.art].rig, d));
+  if (!missing.length) break;
+  await wait(1100);
+}
+
+// (the body read at the world's own size; the picture at Z times it)
+const BW = 400;
+const BH = 320;
+const X = 200;
+const Y = 280;
+const bodyCv = document.createElement('canvas');
+bodyCv.width = BW;
+bodyCv.height = BH;
+const bc = bodyCv.getContext('2d', { willReadFrequently: true });
+const measure = () => {
+  const b = bodyFromPixels(bc.getImageData(0, 0, BW, BH).data, BW, BH, X, Y, 1);
+  return b ? { w: Math.round(b.R - b.L), h: Math.round(b.T - b.B), box: b } : null;
+};
+
+// The hero, idle, as the game draws her.
+const look = world.char.appearance;
+const gear = wornGear(world.char);
+const heroState = (t) => ({ pose: 'idle', time: t, seed: 1, scale: 1, job: world.char.job, facing: 1 });
+bc.clearRect(0, 0, BW, BH);
+drawHero(bc, look, gear, X, Y, heroState(1));
+const hero = measure();
+const heroPic = document.createElement('canvas');
+heroPic.width = BW * Z;
+heroPic.height = BH * Z;
+{
+  const g = heroPic.getContext('2d');
+  g.setTransform(Z, 0, 0, Z, 0, 0);
+  drawHero(g, look, gear, X, Y, heroState(1));
+}
+
+// Each monster: stood idle a while, its body alone measured at 1x, its whole drawing (shadow too) at Z.
+const shots = {};
+for (const def of defs) {
+  const m = spawnMob(world.map, { mob: def.id, x: 1200, y: 1580 });
+  Object.assign(m, { state: 'idle', dir: 1, heading: 1, timer: 99, age: 9 });
+  const pic = document.createElement('canvas');
+  pic.width = BW * Z;
+  pic.height = BH * Z;
+  const g = pic.getContext('2d');
+  const rig = ARTS[def.art].rig;
+  const own = rig?.draw;
+  let t = 0;
+  for (let i = 0; i < 40; i++, t += 1 / 30) {
+    const last = i === 39;
+    if (last) {
+      bc.setTransform(1, 0, 0, 1, 0, 0);
+      bc.clearRect(0, 0, BW, BH);
+      if (rig) {
+        rig.draw = function (c, mm, a) {
+          if (mm !== m) return own.call(this, c, mm, a);
+          const T = c.getTransform();
+          bc.setTransform(T.a / Z, T.b / Z, T.c / Z, T.d / Z, T.e / Z, T.f / Z);
+          bc.globalAlpha = c.globalAlpha;
+          own.call(this, bc, mm, a);
+          bc.setTransform(1, 0, 0, 1, 0, 0);
+          return own.call(this, c, mm, a);
+        };
+      } else {
+        g.drawImage = function (...args) {
+          const T = this.getTransform();
+          bc.setTransform(T.a / Z, T.b / Z, T.c / Z, T.d / Z, T.e / Z, T.f / Z);
+          bc.globalAlpha = this.globalAlpha;
+          bc.drawImage(...args);
+          bc.setTransform(1, 0, 0, 1, 0, 0);
+          return CanvasRenderingContext2D.prototype.drawImage.apply(this, args);
+        };
+      }
+    }
+    try {
+      g.setTransform(Z, 0, 0, Z, 0, 0);
+      g.clearRect(0, 0, BW, BH);
+      drawMonster(g, m, X, Y, t, t);
+    } finally {
+      if (rig) rig.draw = own;
+      delete g.drawImage;
+    }
+  }
+  shots[def.id] = { pic, size: measure() };
+}
+
+// Which maps each lives on.
+const homes = {};
+for (const [id, map] of Object.entries(MAPS)) for (const s of map.spawns ?? []) (homes[s.mob] ??= new Set()).add(id);
+
+// The tight box of everything drawn in a picture (shadow and all), in its own pixels.
+const boxOf = (cv) => {
+  const d = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data;
+  let x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < cv.height; y++)
+    for (let x = 0; x < cv.width; x++)
+      if (d[(y * cv.width + x) * 4 + 3] > 24) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+};
+const heroBox = boxOf(heroPic);
+
+// One lineup a map: the hero first, then its monsters by level, feet on one line.
+const sheets = {};
+const cols = (list) => list.map((c) => ({ ...c, box: boxOf(c.pic) })).filter((c) => c.box);
+for (const [id, map] of Object.entries(MAPS)) {
+  if (only && !only.includes(id)) continue;
+  const ids = [...new Set((map.spawns ?? []).map((s) => s.mob))].filter((k) => shots[k]);
+  if (!ids.length) continue;
+  ids.sort((a, b) => (MOBS[a].boss ? 1 : 0) - (MOBS[b].boss ? 1 : 0) || (MOBS[a].level ?? 0) - (MOBS[b].level ?? 0));
+  const list = cols([
+    { label: 'Hero', sub: `${hero.h} px`, pic: heroPic, hero: true },
+    ...ids.map((k) => ({ label: MOBS[k].name.split(',')[0], sub: `Lv ${MOBS[k].level}${MOBS[k].boss ? ' boss' : ''} · ${shots[k].size?.h ?? '?'} px`, pic: shots[k].pic })),
+  ]);
+  const gap = 28;
+  const feetY = Y * Z;
+  const above = Math.max(...list.map((c) => feetY - c.box.y));
+  const below = Math.max(...list.map((c) => c.box.y + c.box.h - feetY), 0);
+  const meas = document.createElement('canvas').getContext('2d');
+  meas.font = '700 15px Nunito, sans-serif';
+  for (const c of list) c.col = Math.ceil(Math.max(c.box.w, meas.measureText(c.label).width, meas.measureText(c.sub).width));
+  const W = list.reduce((n, c) => n + c.col + gap, gap);
+  const H = Math.ceil(52 + above + Math.max(below, 8) + 46);
+  const out = document.createElement('canvas');
+  out.width = W;
+  out.height = H;
+  const o = out.getContext('2d');
+  o.fillStyle = '#2a2036';
+  o.fillRect(0, 0, W, H);
+  o.font = '800 17px Nunito, sans-serif';
+  o.fillStyle = '#ffd98a';
+  o.textAlign = 'left';
+  o.fillText(`${map.name ?? id}  (${id})  at 2x`, gap, 28);
+  const floor = 52 + above;
+  o.strokeStyle = 'rgba(255,217,138,0.4)';
+  o.beginPath();
+  o.moveTo(0, floor + 0.5);
+  o.lineTo(W, floor + 0.5);
+  o.stroke();
+  // (the hero's height, carried across faintly)
+  o.strokeStyle = 'rgba(160,220,255,0.35)';
+  o.setLineDash([6, 6]);
+  o.beginPath();
+  o.moveTo(0, floor - hero.h * Z + 0.5);
+  o.lineTo(W, floor - hero.h * Z + 0.5);
+  o.stroke();
+  o.setLineDash([]);
+  let x = gap;
+  o.textAlign = 'center';
+  for (const c of list) {
+    o.drawImage(c.pic, c.box.x, c.box.y, c.box.w, c.box.h, x + (c.col - c.box.w) / 2, floor - (feetY - c.box.y), c.box.w, c.box.h);
+    o.font = '700 15px Nunito, sans-serif';
+    o.fillStyle = c.hero ? '#a0dcff' : '#ffe9c8';
+    o.fillText(c.label, x + c.col / 2, floor + Math.max(below, 8) + 18);
+    o.font = '600 13px Nunito, sans-serif';
+    o.fillStyle = '#c9b8d8';
+    o.fillText(c.sub, x + c.col / 2, floor + Math.max(below, 8) + 36);
+    x += c.col + gap;
+  }
+  sheets[id] = out.toDataURL('image/png');
+  const img = new Image();
+  img.src = sheets[id];
+  img.style.display = 'block';
+  document.getElementById('sheets').append(img);
+}
+
+const mobs = defs.map((d) => ({ id: d.id, name: d.name, level: d.level, boss: Boolean(d.boss), hit: [d.w, d.h], w: shots[d.id].size?.w, h: shots[d.id].size?.h, maps: [...(homes[d.id] ?? [])] }));
+window.RESULT = { hero: { w: hero?.w, h: hero?.h, box: heroBox && { w: heroBox.w / Z, h: heroBox.h / Z } }, mobs, sheets };
+window.DONE = true;
+document.getElementById('out').textContent = `Hero ${hero?.w}x${hero?.h}\n` + mobs.sort((a, b) => b.h - a.h).map((r) => `${r.name.padEnd(36)} Lv ${String(r.level).padStart(2)} ${r.boss ? 'boss' : '    '} ${String(r.w).padStart(4)} x ${String(r.h).padStart(4)}  ${r.maps.join(' ')}`).join('\n');
+</script>

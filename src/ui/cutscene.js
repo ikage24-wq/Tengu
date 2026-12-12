@@ -234,7 +234,9 @@ const actorAt = (world, who) => {
   const rig = m && ARTS[m.def.art]?.rig;
   const b = rig ? rigTop(m.def.art, rig, m.def) : null;
   if (!b) return a;
-  return { ...a, h: b.h, x: a.x + ((m.heading ?? m.dir) < 0 ? -1 : 1) * b.hc };
+  // (as big as it's drawn: data/mob-sizes.js)
+  const k = m.def.size ?? 1;
+  return { ...a, h: b.h * k, x: a.x + ((m.heading ?? m.dir) < 0 ? -1 : 1) * b.hc * k };
 };
 
 const easeOutBack = (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
