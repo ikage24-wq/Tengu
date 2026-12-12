@@ -124,7 +124,7 @@ export const QUESTS = {
   },
   bramble_wipe: {
     id: 'bramble_wipe', name: 'The Great Wipe', giver: 'bramble', minLevel: 12, prereq: 'hollow_heart',
-    text: "Why all the rules? Because of the Great Wipe, that's why. Ten years ago some fool ran into the Hollow alone and woke the whole canyon. Don't ask who. Clear 15 Manticore Cubs off the canyon road, and whatever you do, don't ask Brann in Ember Crag. He wasn't even there. Probably.",
+    text: "Why all the rules? Because of the Great Wipe, that's why. Ten years ago some fool ran into the Hollow alone and woke the whole canyon. Don't ask who. Clear 15 Windwatch Meerkats off the canyon road, and whatever you do, don't ask Brann in Ember Crag. He wasn't even there. Probably.",
     objectives: [
       { type: 'kill', mob: 'scorpip', count: 15 },
       { type: 'talk', npc: 'brann', say: "The Great Wipe? I was the tank that day. A young warden ran right past me into the Hollow, yelling his own name. 'BRAAAAMBLE!' The canyon shook for a month. Tell him I still hear it at night." },
@@ -313,8 +313,8 @@ export const QUESTS = {
     rewards: { exp: 2200, gold: 140, items: [{ id: 'red_potion', qty: 20 }] },
   },
   canyon_stingers: {
-    id: 'canyon_stingers', name: 'Stinging Remarks', giver: 'rook', minLevel: 11, prereq: 'canyon_eggs',
-    text: "The Manticore Cubs up there are worse. Bring me 12 of their stingers so the herbalist can brew an antidote for the crew.",
+    id: 'canyon_stingers', name: 'Mending the Windsock', giver: 'rook', minLevel: 11, prereq: 'canyon_eggs',
+    text: "The Windwatch Meerkats up there are worse. They bark at the crew all day for a wind that never comes, in jumpers cut from our old windsocks. Bring me 12 scraps of windsock back and I'll stitch us a new one.",
     objectives: [{ type: 'collect', item: 'stinger', count: 12 }],
     rewards: { exp: 10000, gold: 320, items: [] },
   },
@@ -868,7 +868,7 @@ export const QUESTS = {
   },
   kestrel_canyon: {
     id: 'kestrel_canyon', name: 'The Arrow That Never Landed', giver: 'kestrel', minLevel: 12, prereq: 'kestrel_targets',
-    text: "Fine, you heard the story. Everyone has. There's a song. It rhymes 'Kestrel' with 'never fell'. I shot it from the very top of Windy Canyon and it never came down. Climb up there and tell me what the wind does. Mind the Manticore Cubs nesting on the ledges: calm 15 of them.",
+    text: "Fine, you heard the story. Everyone has. There's a song. It rhymes 'Kestrel' with 'never fell'. I shot it from the very top of Windy Canyon and it never came down. Climb up there and tell me what the wind does. Mind the Windwatch Meerkats keeping watch on the ledges: calm 15 of them.",
     objectives: [{ type: 'visit', map: 'canyon', above: 420, place: 'the very top of Windy Canyon' }, { type: 'kill', mob: 'scorpip', count: 15 }],
     rewards: { exp: 6900, gold: 180, items: [] },
   },

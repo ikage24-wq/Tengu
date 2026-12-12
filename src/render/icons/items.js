@@ -379,31 +379,31 @@ function scute(c = '#22a6a8', gloss = '#e8fff6', streak = '#b8fff0') {
   return out;
 }
 
+// The Windwatch Meerkat's drop (2026-12-12, in the Manticore Stinger's place; the id stays for saves and quests): a
+// scrap torn off one of Windy Canyon's old windsocks, the cloth the meerkats cut their jumpers from. White with the
+// sock's coral bands, gently curled as if a breeze were in it, its torn end frayed into soft threads.
 function stinger() {
-  const c = '#ff6b8e';
-  const plum = '#7a3470';
-  const out = [];
-  // A tail segment behind.
-  out.push(...ball(oval(2.4, 14.2, 2, 1.6, -40, 20), shade(c, -10), { glow: 0.6 }));
-  out.push(S(tube(turn(arcPts(2.4, 14.2, 1.3, 1.6, -60, 60, 6), -40, 2.4, 14.2), 0.4, 0.2), dk(c)));
-  // The needle: arching up and over, then stabbing down to a sharp point.
-  const needle = bez3([7.4, 8.4], [10, 3.6], [14, 0.6], [14.8, 9], 18);
-  out.push(S(tube(needle, (u) => 2.8 * Math.pow(1 - u, 0.85) + 0.1), dk(plum)));
-  out.push(S(tube(needle.slice(0, 15).map(([x, y]) => [x - 0.22, y - 0.18]), (u) => 1.8 * (1 - u) + 0.1), plum));
-  out.push(S(tube(needle.slice(2, 10).map(([x, y]) => [x - 0.4, y - 0.5]), 0.5, 0.25), mix(plum, '#ffffff', 0.45)));
-  out.push(S(tube(needle.slice(15), 0.7, 0.1), '#f4d8e8'));
-  // The plump venom bulb, plated.
-  const bulb = oval(6.2, 10.2, 4, 3.1, -48, 30);
-  out.push(...ball(bulb, c, { k: 0.95 }));
-  for (const d of [-1.4, 0.5]) {
-    const cx = 6.2 + d * 0.67;
-    const cy = 10.2 - d * 0.74;
-    out.push(S(tube(turn(arcPts(cx, cy, 1, 3, -70, 70, 8), -48, cx, cy), 0.36, 0.2), sh(c)));
+  const c = '#fbf3e6';
+  const coral = '#ef8466';
+  const top = bez3([2.2, 5.6], [6, 2.4], [10, 5.2], [14.4, 3], 10);
+  const bot = bez3([14.2, 9.6], [10.4, 12], [6.4, 9.4], [2.6, 12.6], 10);
+  const body = [...top, ...bot];
+  const out = [S(body, sh(c))];
+  out.push(S(clip(body, [[0, 0], [16, 0], [16, 6.4], [0, 8.6]]), c));
+  out.push(S(clip(body, [[0, 0], [16, 0], [16, 4.2], [0, 6.4]]), lt(c)));
+  // its three coral bands, leaning with the curl, lit along the top like the cloth
+  for (const [x0, x1] of [[4, 5.7], [7.6, 9.2], [11, 12.4]]) {
+    const band = clip(body, [[x0 + 0.6, 0], [x1 + 0.6, 0], [x1 - 0.6, 16], [x0 - 0.6, 16]]);
+    out.push(S(band, coral));
+    out.push(S(clip(band, [[0, 0], [16, 0], [16, 5], [0, 7.2]]), lt(coral)));
+    out.push(S(clip(band, [[0, 9.4], [16, 8], [16, 16], [0, 16]]), sh(coral)));
   }
-  // A drop of venom falling from the point.
-  const drop = [...bez([14.6, 11.2], [15.8, 13], [14.6, 13.6], 4), ...bez([14.6, 13.6], [13.4, 13], [14.6, 11.2], 4).slice(1)];
-  out.push(...ball(drop, '#a8f070', { glow: 0.8 }));
-  out.push(...glint(4.8, 9.2, 0.75));
+  // the stitched hem along its top edge, and a soft fold through the middle
+  out.push(line(top.map(([x, y]) => [x, y + 0.9]), 0.3, mix(sh(c), coral, 0.25)));
+  out.push(line(bez([3.4, 9], [8.6, 7.6], [13.6, 6.4], 8), 0.35, sh(c)));
+  // the torn end: soft frayed threads curling off it
+  for (const [y, d] of [[6.6, 1], [8.4, -0.6], [10.2, 0.8]]) out.push(line(bez([14.4, y], [15.4, y + d * 0.6], [15.6, y + d * 1.2], 5), 0.4, sh(c)));
+  out.push(...glint(5.6, 4.6, 0.75), twinkle(13.6, 1.6, 0.8, '#ffe2d6'));
   return out;
 }
 

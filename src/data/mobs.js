@@ -111,7 +111,7 @@ export const MOBS = {
     // toss, the weathervane spin.)
     speed: 9, w: 34, h: 30, art: 'lambkin', moves: ['bash', 'toss', 'whirl'], drops: [{ id: 'curly_wool', chance: 0.45 }, { id: 'honeycomb', chance: 0.08 }, { gear: 'earring', chance: 0.01 }],
   }),
-  // Windy Canyon (the Manticore Cub remade from scratch 2026-11-18, render/mobs/manticorerig.js).
+  // Windy Canyon (since 2026-12-12 the Windwatch Meerkat up high, render/windwatch/).
   // The Rockhound Kid (2026-11-22, replacing the Basilisk Hatchling; the id stays for saves and
   // quests): since 2026-11-25 Yodel, a cliff goat kid in a woven sunset poncho with a brass bell who
   // yodels and listens for the canyon's echo (render/pebblet/, its own copy of the hoofed base).
@@ -123,13 +123,15 @@ export const MOBS = {
     id: 'pebblet', name: 'Rockhound Kid', level: 9, hp: 150, atk: 28, def: 9, acc: 24, eva: 3, exp: 72, gold: [2, 7],
     speed: 19, w: 29, h: 37, art: 'rockhound', moves: ['headbutt', 'yodel', 'buck'], drops: [{ id: 'pebble', chance: 0.5 }, { id: 'copper_ore', chance: 0.08 }],
   }),
-  // The Sunset Manticub (2026-11-25): a chubby lion cub with a sunset ruff, little bat wings it can't fly
-  // with yet and a scorpion tail tipped with a heart (its "stinger"). Speed 16 with no creep-and-run:
-  // it walks the cat base's own walk at that pace, chasing too (faster, the walk, trot and bound swap
-  // about and the legs tangle).
+  // The Windwatch Meerkat (2026-12-12, in the Manticore Cub's place; the id stays for saves and quests): one of the
+  // canyon's meerkat lookouts, standing watch for a wind that never comes, in a jumper cut from an old windsock with a
+  // pinwheel stuck in its back that never turns (render/windwatch/, its own copy of the rodent base). Speed 16: its
+  // own trot, each paw planted from the ground covered. Between walks it rests (`rest`) long enough for its idle acts
+  // to play through: up on its hind feet watching the canyon, sniffing the sky, feeling for a breeze, a yawn. Moves:
+  // the alarm bark, the sand scrabble, the big huff. Drops a scrap of windsock.
   scorpip: mob({
-    id: 'scorpip', name: 'Manticore Cub', level: 12, hp: 250, atk: 37, def: 10, acc: 30, eva: 5, exp: 190, gold: [3, 9],
-    speed: 16, w: 32, h: 42, art: 'scorpip', moves: ['swipe', 'stalk', 'bite'], drops: [{ id: 'stinger', chance: 0.45 }, { id: 'iron_ore', chance: 0.08 }, { id: 'cargo_pants', chance: 0.01 }],
+    id: 'scorpip', name: 'Windwatch Meerkat', level: 12, hp: 250, atk: 37, def: 10, acc: 30, eva: 5, exp: 190, gold: [3, 9],
+    speed: 16, rest: [7, 13], w: 31, h: 28, art: 'windwatch', moves: ['bark', 'scrabble', 'huff'], drops: [{ id: 'stinger', chance: 0.45 }, { id: 'iron_ore', chance: 0.08 }, { id: 'cargo_pants', chance: 0.01 }],
   }),
   leafling: mob({
     // (the Rootling Dryad, 2026-11-24: the Root Tendril's dryad as a field monster, on the serpent base;

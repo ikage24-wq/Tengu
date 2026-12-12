@@ -111,7 +111,7 @@ export const STORY_QUESTS = {
   }),
   story_root: s('story_root', 3, {
     name: 'What the Root Remembers', giver: 'bramble', minLevel: 13, prereq: 'story_2_2',
-    text: "Mother Alder talks in her sleep now, and I wrote it all down. Rule 41: listen to roots. Take my scroll to Elowen in Moonleaf Grove, she reads spirits. And clear 15 Manticore Cubs off the canyon road first, they keep waking her. Quietly. Nobody charges.",
+    text: "Mother Alder talks in her sleep now, and I wrote it all down. Rule 41: listen to roots. Take my scroll to Elowen in Moonleaf Grove, she reads spirits. And clear 15 Windwatch Meerkats off the canyon road first, their barking keeps waking her. Quietly. Nobody charges.",
     gives: [{ id: 'parcel' }],
     objectives: [
       { type: 'kill', mob: 'scorpip', count: 15 },

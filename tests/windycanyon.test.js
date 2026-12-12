@@ -110,7 +110,7 @@ test('what the game needs here survived the remake', () => {
   assert.ok(M.nodes.some((n) => n.night), 'the night seam is still here');
   assert.ok(M.nodes.filter((n) => n.y < L.GY).length >= 2, 'two seams up on the rock');
   assert.ok(M.spirit && M.lamps.length >= 2);
-  // the monsters: Rockhound Kids on the riverbed and the low shelves, Manticore Cubs up high, all on floors; the
+  // the monsters: Rockhound Kids on the riverbed and the low shelves, Windwatch Meerkats up high, all on floors; the
   // riverbed no more crowded than the old canyon's floor (a point every 300 px or more, three Kids to a point), the
   // rock holding about as many as it fits
   const mobs = M.spawns.filter((s) => !s.respawn);
@@ -119,7 +119,7 @@ test('what the game needs here survived the remake', () => {
   assert.ok(low.length <= L.WIDTH / 300, `${low.length} points on the riverbed: they'd herd`);
   for (const s of M.spawns) assert.ok(onFloor(s.x, s.y), `a ${s.mob} spawns in the air at ${s.x},${s.y}`);
   assert.ok(mobs.some((s) => s.mob === 'pebblet' && s.y === L.GY), 'Kids on the riverbed');
-  assert.ok(mobs.filter((s) => s.mob === 'scorpip' && s.y < L.GY).length >= 5, 'Cubs up on the rock');
+  assert.ok(mobs.filter((s) => s.mob === 'scorpip' && s.y < L.GY).length >= 5, 'Meerkats up on the rock');
 });
 
 test('nothing in the canyon overlaps, floats or stands in a doorway (the crowding check)', () => {

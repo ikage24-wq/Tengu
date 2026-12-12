@@ -2,8 +2,8 @@
 //   rockhound  Rockhound Kid: Yodel, a cliff goat kid in a woven sunset poncho with a brass bell who
 //              yodels for the canyon's echo, on its own copy of the hoofed base's goat kid
 //              (render/pebblet/, 2026-11-25)
-//   scorpip    Manticore Cub: the Sunset Manticub, a lion cub with bat wings and a scorpion tail, on its
-//              own copy of the cat base's tiger cub (render/manticore/, 2026-11-25)
+//   scorpip    Windwatch Meerkat: a meerkat lookout in a windsock jumper with a pinwheel that never turns,
+//              on its own copy of the rodent base (render/windwatch/, 2026-12-12)
 //   (leafling, the Dryad, is the Rootling Dryad now: render/dryad/, listed in hollowfolk.js)
 //   boarlet    Warg: Tuskar's Hound, a scrappy charcoal-blue wolf pup in a red bandana and a
 //              tusk-charm collar, on its own copy of the wolf base (render/warg/, 2026-11-25)
@@ -17,9 +17,9 @@
 import { R, E, T, F, mix, sparkLine } from './kit.js';
 import { band } from './faces.js';
 import { ramp, hue, crescent, shine, chain, sway } from './meadow.js';
-import { MANTICUB } from '../manticore/index.js';
 import { PEBBLET } from '../pebblet/index.js';
 import { WARG } from '../warg/index.js';
+import { WINDWATCH_ART, WINDWATCH_SIZE } from '../windwatch/index.js';
 
 // ---------- Geometry helpers ----------
 
@@ -199,7 +199,7 @@ export const ART = {
   // (The Basilisk Hatchling was wiped 2026-11-22; the Rockhound Kid took its place, remade 2026-11-25
   // as Yodel, the cliff goat kid.)
   rockhound: PEBBLET.art,
-  scorpip: MANTICUB.art,
+  windwatch: WINDWATCH_ART,
   // (Remade 2026-11-20 as the Wolf Pup: a live rig.)
   boarlet: WARG.art,
 };
@@ -207,6 +207,6 @@ export const ART = {
 // New display names, and the hitbox each design wants: { key: { name, w, h } }.
 export const INFO = {
   rockhound: { name: 'Rockhound Kid', w: PEBBLET.w, h: PEBBLET.h },
-  scorpip: { name: 'Manticore Cub', w: MANTICUB.w, h: MANTICUB.h },
+  windwatch: { name: 'Windwatch Meerkat', w: WINDWATCH_SIZE.w, h: WINDWATCH_SIZE.h },
   boarlet: { name: 'Warg', w: WARG.w, h: WARG.h },
 };

@@ -467,7 +467,7 @@ const ETC = [
   ['pumpkin_seed', 'Pumpkin Seed', 4, '#f6e2b0'],
   ['curly_wool', 'Curly Hay', 4, '#f2d070'],
   ['pebble', 'Felt Scale', 5, '#cfc4b2'],
-  ['stinger', 'Manticore Stinger', 6, '#ff6b9a'],
+  ['stinger', 'Windsock Scrap', 6, '#ef8466'],
   ['leaf_fragment', 'Dryad Leaf', 5, '#7fd17a'],
   ['tusk', 'Warg Fang', 7, '#fff4dc'],
   ['moss_scute', 'Mossy Scute', 7, '#7aa860'],
