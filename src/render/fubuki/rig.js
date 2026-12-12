@@ -73,8 +73,7 @@ import { blit, sprite } from '../pixel.js';
 import { blankBase, blankSkinSpec } from '../mobs/blankbase.js';
 import { blankBody, BODIES, skinSpec } from './body.js';
 import { makeSkin } from './skin.js';
-// (her own legs, render/fubuki/gait.js: the shared gait's strut with feet of her own that never slide, 2026-12-12)
-import { fubukiGait } from './gait.js';
+import { blankGait } from '../mobs/blankgait.js';
 import { weaponOf, weaponSprite, inSprite } from '../mobs/blankprops.js';
 import { MOVES, HOLDS, POOLS, LEGLESS, poseAt, lengthOf, inWindow, since } from '../mobs/blankmoves.js';
 import { legDefs, legPhase, stepAt, lowAngle, sinks, placeLeg } from '../mobs/blankquad.js';
@@ -267,7 +266,7 @@ export function dressRig(kind = 'kid', opts = {}) {
   const key = `tk${opts.id ?? kind}`;
   const walkSpeed = stride * 1.4;
   // (her own walk: in heels, her feet roll only a little heel to toe)
-  const WK = fubukiGait(K, { stride, kick: leg * 0.24, key, walkSpeed, lean: rootAng, roll: opts.footRoll ?? 1, turn: opts.turn ?? 0 });
+  const WK = blankGait(K, { stride, kick: leg * 0.24, key, walkSpeed, lean: rootAng, roll: opts.footRoll ?? 1 });
   const tail = Boolean(groups.tail);
   const dist = (p, q) => Math.hypot(J[q][0] - J[p][0], J[q][1] - J[p][1]) * SC;
   const sub = (p, q) => [(J[p][0] - J[q][0]) * SC, (J[p][1] - J[q][1]) * SC];

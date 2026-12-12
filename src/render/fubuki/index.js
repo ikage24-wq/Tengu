@@ -73,8 +73,14 @@ const FRONT = { x: 0, tilt: 0, pelvis: 0, waist: 0, chest: 0, neckR: 0, head: 0,
 function turnAct(a, out) {
   const S = (a.mo.fbT ??= {});
   const f = frontPose(out, a, FRONT);
-  // (walking, her feet are her own (render/fubuki/gait.js): planted where she set them down, the lifted one finishing
-  // its step, never folded up to a stand, which swept her far foot along the ground: a moonwalk, 2026-12-12)
+  // (walking, her feet plant for the pivot on the turn's own even clock (the rig's `_tu`), eased down to a stand at the
+  // middle of the turn and eased back out after it: her front view comes up in a tenth of a second, and planted by it
+  // her stride folded up in six frames, her feet slamming together)
+  const tu = a.mo.rig?._tu;
+  if (tu != null && tu > 0 && tu < 1 && (a.walkW ?? 0) > 0) {
+    const c = Math.cos(Math.PI * tu);
+    a.strideW = (a.walkW ?? 0) * c * c;
+  }
   if (f > 0) {
     const mid = midSwing(f);
     // (her arms flicked out clear of her sides on the way, so neither crosses her body as her drawing changes sides)
