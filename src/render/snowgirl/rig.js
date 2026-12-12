@@ -490,7 +490,9 @@ export function dressRig(kind = 'kid', opts = {}) {
       fxN: [260, 22], fyN: [260, 22], fxF: [260, 22], fyF: [260, 22], toeN: [400, 30], toeF: [400, 30],
       wing: [260, 16], wisp: [90, 8], tailW: [140, 12],
     },
-    walkStiff: { x: [500, 44], lift: [1400, 75], tilt: [400, 38], pelvis: [380, 34], waist: [380, 34], chest: [380, 34], head: [260, 28], neckR: [260, 28], shrugN: [300, 30], shrugF: [300, 30], reachN: [300, 30], reachF: [300, 30], turnC: [320, 32], turnP: [320, 32], shN: [320, 32], shF: [320, 32], elN: [200, 22], elF: [200, 22], wa: [320, 32] },
+    // (her boots near-exact while she walks: a soft spring on them carried its speed on as she turned round mid-walk, and
+    // a planted boot slid (tests/moonwalk.test.js))
+    walkStiff: { fxN: [40000, 400], fxF: [40000, 400], fyN: [40000, 400], fyF: [40000, 400], x: [500, 44], lift: [1400, 75], tilt: [400, 38], pelvis: [380, 34], waist: [380, 34], chest: [380, 34], head: [260, 28], neckR: [260, 28], shrugN: [300, 30], shrugF: [300, 30], reachN: [300, 30], reachF: [300, 30], turnC: [320, 32], turnP: [320, 32], shN: [320, 32], shF: [320, 32], elN: [200, 22], elF: [200, 22], wa: [320, 32] },
     fast: CHANNELS,
     fastNow: (m, a) => Boolean(a.mo.rig?.blActive || a.mo.rig?.fbSnap),
     // (her turn round, through a front view (render/mobs/turnkit.js), its seconds set by her own index.js)
@@ -589,7 +591,7 @@ export function dressRig(kind = 'kid', opts = {}) {
       // every channel of it, body offsets and feet in rig units like the walk above; its feet are its own channels, so
       // its own pose must switch the gait's steps off, a.strideW 0)
       if (opts.walk && legs && !spirit && !serpent && !horse) {
-        const own = opts.walk(a, { U, run, H, leg, sz, t, stride, k: a[`${key}K`] ?? 1 });
+        const own = opts.walk(a, { U, run, H, leg, sz, t, stride, k: a[`${key}K`] ?? 1, m });
         for (const k2 of CHANNELS) walk[k2] = own[k2] ?? (k2 === 'wa' ? -100 : 0);
       }
       // In move units: body offsets in body heights, feet and sitting in leg lengths.

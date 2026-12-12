@@ -156,36 +156,129 @@ function footOf(q, D, reach, kick, leg) {
 }
 // (how much of her walk's own motion goes on as she turns: all of it seen from the side, none once she's nearly square)
 const turnSettle = (a) => 1 - sm01(((a.turnF ?? 0) - 0.3) / 0.55);
+// (a Hermite curve from p0 to p1 with speeds m0, m1 at its ends, at t 0..1)
+const herm = (p0, p1, m0, m1, t) => {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * p0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * p1 + (t3 - t2) * m1;
+};
+// (her boots trade places as her drawing changes sides facing us: the near one is drawn where the far one stood, so the
+// rig's springs for them trade too, mirrored, or a boot would slide across to its new place)
+function tradeSprings(R) {
+  if (!R) return;
+  const flip = (v) => v && { x: -v.x, v: -v.v };
+  [R.fxN, R.fxF] = [flip(R.fxF), flip(R.fxN)];
+  [R.fyN, R.fyF] = [R.fyF, R.fyN];
+  [R.toeN, R.toeF] = [R.toeF, R.toeN];
+  for (const k of ['fxN', 'fxF', 'fyN', 'fyF', 'toeN', 'toeF']) if (!R[k]) delete R[k];
+}
 function walkOf(a, c) {
   const W0 = (a.mo.sgW ??= { p: 0 });
-  const { U, run, H, leg, stride, k } = c;
-  // (her phase carried on by the ground covered: the rig's step phase moved on by dU walks dU of its stride)
-  const stWK = stride * k * (1 + 0.75 * run);
-  const S = stride * k * WALK.short * (1 + 0.45 * run);
-  const dU = W0.U == null ? 0 : (((U - W0.U) % 1) + 1) % 1;
-  W0.U = U;
-  if (dU < 0.5) W0.p = (W0.p + (dU * stWK) / S) % 1;
-  const p = W0.p;
+  const { run, H, leg, stride, k, m } = c;
+  const dt = Math.max(0, Math.min(0.05, a.dt ?? 0));
+  const f = clamp01(a.turnF ?? 0);
+  // (facing us she takes shorter, quicker steps over the same ground, still planted)
+  const amp = 1 - 0.6 * f;
+  const S0 = stride * k * WALK.short * (1 + 0.45 * run);
+  const S = S0 * amp;
+  // (her steps carried on by the ground she really covers, in her own units (the game draws her scaled, a.gaitScale):
+  // not the gait's eased speed, which lags as she stops to turn and sets off again, and a planted boot would slide)
+  const odo = (m?.odo ?? 0) / (a.gaitScale ?? 1);
+  const d = Math.min(S0 * 0.5, Math.abs(odo - (W0.odo ?? odo)));
+  W0.odo = odo;
+  // (how much she's really going somewhere: none while the game holds her on the spot to turn round, world/mobs.js)
+  // (her roaming pace counted as the game counts her ground, render/monsters.js: over her size)
+  const roam = Math.max(1, (m?.def?.speed ?? 24) / (m?.def?.size ?? 1) / (a.gaitScale ?? 1));
+  W0.go = (W0.go ?? 1) + (Math.min(1, d / Math.max(1e-6, dt) / roam) - (W0.go ?? 1)) * Math.min(1, dt * 12);
+  const go = dt > 0 ? W0.go : 1;
+  // A boot on the ground stays where she set it down (never a moonwalk: the player 2026-12-12, "it did a moonwalk";
+  // tests/moonwalk.test.js). Turning round mid-walk the game moves her the new way at once, while she's still drawn
+  // facing the old way until the middle of her turn: so she goes along the way she's DRAWN facing (+1 forward, -1 back),
+  // a planted boot moves back under her by exactly the ground she covers, and a lifted one is carried a step ahead the
+  // way she's going (back in a turn's first half, short steps sideways facing us). Her steps never fade out while she
+  // still travels. When the drawing changes sides, her boots trade places (each where it stood) with their steps.
+  const sx = a.turnSx ?? (a.flip ? -1 : 1);
+  const mx = m?.x ?? 0;
+  const dxw = mx - (W0.px ?? mx);
+  W0.px = mx;
+  if (Math.abs(dxw) > 1e-4) W0.dir = Math.sign(dxw) * sx;
+  const dir = W0.dir ?? 1;
+  const PH = (W0.ph ??= { N: W0.p, F: (W0.p + 0.5) % 1 });
+  const FT = (W0.ft ??= {});
+  if (W0.sx !== undefined && W0.sx !== sx) {
+    [PH.N, PH.F] = [PH.F, PH.N];
+    const n = FT.N;
+    FT.N = FT.F && { ...FT.F, x: -FT.F.x, lx: -FT.F.lx };
+    FT.F = n && { ...n, x: -n.x, lx: -n.lx };
+    W0.dirS = -(W0.dirS ?? 1);
+    // (her body's beat shifts with them, half a stride, so her sway and arms stay in step with the boot now near)
+    if (W0.ub != null) W0.ub = (W0.ub + 0.5) % 1;
+    tradeSprings(a.mo.rig);
+  }
+  W0.sx = sx;
+  // (eased, so a boot already in the air turns back over a few frames, never in one)
+  W0.dirS = Math.max(-1, Math.min(1, (W0.dirS ?? 1) + (dir - (W0.dirS ?? 1)) * Math.min(1, dt * 14)));
+  const dirS = W0.dirS;
+  const D = WALK.duty - 0.05 * run;
+  // (square to us she pivots on her boots: a planted one waits, a lifted one finishes its step and sets down, so both are
+  // down as her drawing changes sides; then she steps on out of it)
+  const piv = sm01((f - 0.75) / 0.2);
+  const du = d / S;
+  // (a lifted boot always finishes its step and comes down, even held on the spot; a planted one waits for ground)
+  const air = Math.max(du * (1 + piv), dt * 1.6);
+  PH.N = (PH.N + (PH.N < D ? du * (1 - piv) : air)) % 1;
+  PH.F = (PH.F + (PH.F < D ? du * (1 - piv) : air)) % 1;
+  // (her body's beat: two bounces a stride, eased back into step with her near boot after an early step, never jolted)
+  const near = ((((PH.N - (W0.ub ?? PH.N) + 0.25) % 1) + 1) % 1) - 0.25;
+  // (at her usual walking beat even while her steps quicken facing us: a quicker bounce would shake her whole body)
+  const dub = du * amp;
+  W0.ub = (((W0.ub ?? PH.N) + dub + Math.max(-dub * 0.5, Math.min(dub * 0.5, near))) % 1 + 1) % 1;
+  const p = W0.ub;
+  W0.p = PH.N;
   a.sgWalkP = p;
   // (what her own steps are doing, for the walk checks (tests/walk-pace.test.js): her strides a second on her own stride)
   if (a.gait) a.gait = { ...a.gait, cadence: a.gait.v / S, stride: S };
-  const D = WALK.duty - 0.05 * run;
   const reach = (S * D) / 2;
+  // (how far a planted boot may be left before it must step: from her full side-on step, not her short ones facing us,
+  // or it would be dragged in as she comes round)
+  const far = (reach / amp) * 1.6;
   const kick = leg * (WALK.knee + 0.06 * run);
-  // (her steps settle to planted feet as she comes round to face us, all still before her drawing changes sides)
-  const st = turnSettle(a);
   const out = { wa: -100 };
   // (her body's own rise and fall: lowest as each boot takes her weight, her knees giving, highest in the little lift
   // between steps; never higher than a planted boot lets her, so she's never off the ground standing on it)
-  let lift = (WALK.rest - 1) * leg + WALK.hop * leg * (0.5 - 0.5 * Math.cos(4 * Math.PI * (p - D / 2)));
-  for (const [X, ph] of [['N', 0], ['F', 0.5]]) {
-    const q = (p + ph) % 1;
+  // (half of it while she pivots square to us, both boots down)
+  let lift = (WALK.rest - 1) * leg + WALK.hop * leg * (1 - 0.5 * piv) * (0.5 - 0.5 * Math.cos(4 * Math.PI * (p - D / 2)));
+  const still = (a.walkW ?? 0) < 0.02;
+  for (const X of ['N', 'F']) {
+    const s0 = (FT[X] ??= { x: footOf(PH[X], D, reach, kick, leg)[0], lx: 0, down: PH[X] < D });
+    // (a planted boot left too far behind, as one set down facing us when she turns back side on, steps now)
+    if (!still && PH[X] < D && s0.x * dirS < -reach * 1.15) PH[X] = D;
+    const q = PH[X];
     const [dx, ly, roll] = footOf(q, D, reach, kick, leg);
-    out[`fx${X}`] = dx * st;
-    out[`fy${X}`] = ly * st;
-    out[`toe${X}`] = roll * st;
+    if (still) Object.assign(s0, { x: dx, lx: dx, down: q < D });
+    else if (q < D) {
+      s0.down = true;
+      s0.x = Math.max(-far, Math.min(far, s0.x - d * dir));
+    } else {
+      if (s0.down) Object.assign(s0, { down: false, lx: s0.x });
+      const v = (q - D) / (1 - D);
+      // (a step ahead the way she's going; held on the spot, back down at its own place)
+      const tan = dirS * go * ((-2 * reach * (1 - D)) / D);
+      s0.x = herm(s0.lx, dirS * reach * go, tan, tan, v);
+    }
+    out[`fx${X}`] = s0.x;
+    out[`fy${X}`] = ly;
+    // (rolling onto her toe and dangling it are side-on things: gone facing us and walking back)
+    out[`toe${X}`] = roll * (1 - f) * Math.max(0, dirS);
     // (her hips as high as each planted boot lets them, her knees soft: never off the ground, never a leg snapped straight)
-    if (q < D) lift = Math.min(lift, Math.sqrt(Math.max(0, (0.985 * leg) ** 2 - (dx * st) ** 2)) - leg + ly * st);
+    if (q < D) lift = Math.min(lift, Math.sqrt(Math.max(0, (0.985 * leg) ** 2 - s0.x ** 2)) - leg + ly);
+  }
+  // (after an early step, her boots ease back to half a stride apart: only the one in the air hurries or waits)
+  const gap = ((((PH.F - PH.N) % 1) + 1) % 1) - 0.5;
+  if (Math.abs(gap) > 1e-4 && du > 0) {
+    const fix = Math.max(-du * 0.6, Math.min(du * 0.6, gap));
+    if (PH.F >= D) PH.F = (((PH.F - fix) % 1) + 1) % 1;
+    else if (PH.N >= D) PH.N = (((PH.N + fix) % 1) + 1) % 1;
   }
   // (her lifted knee pushing her coat's hem: how high it's up, and how far forward, for outfit.js's skirt cloth)
   let up = 0;
