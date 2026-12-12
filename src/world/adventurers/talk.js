@@ -181,5 +181,6 @@ export function ownLine(g, id, key, vars = {}) {
   return str ? fill(pick(s, str), vars) : null;
 }
 
-// Things that really happened with you (world/companions/life.js), said their way.
+// Things that really happened with you (world/companions/life.js), said their way. (`chain`, a Team Catch chain
+// together, is no longer made since 2026-12-12, but saved memories of one are still told.)
 const SHARED = new Set(['savedMe', 'savedYou', 'chain', 'learned', 'together']);

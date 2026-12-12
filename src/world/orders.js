@@ -4,7 +4,7 @@
 //   → Focus!     everyone on the monster you face (or the one you're fighting), till it's down;
 //   ← Regroup!   everyone drops what they're doing and comes back to you;
 //   ↓ Stay back  (holds till you say otherwise) they stay by you, fighting only what comes at you or
-//                at them, nothing long or committed, no running off after a launch;
+//                at them, nothing long or committed;
 //   ↑ All out!   (holds till you say otherwise) every skill they have, held full, each on her own
 //                monster, ranged ones in close, never careful.
 // The same order again sets them back to their own way. Your companions answer in their own words

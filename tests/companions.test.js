@@ -15,7 +15,7 @@ import { DODGE } from '../src/world/feel.js';
 import { MOBS } from '../src/data/mobs.js';
 import { giveOrder, stanceOf } from '../src/world/orders.js';
 import { orderInput } from '../src/ui/orders.js';
-import { landed, tickLessons, passOdds, healYouAt, careful, mindOf, worked } from '../src/world/companions/lessons.js';
+import { landed, tickLessons, healYouAt, careful, mindOf, worked } from '../src/world/companions/lessons.js';
 import { react, shared } from '../src/world/companions/life.js';
 import { partyEmote } from '../src/world/grouping.js';
 import { EMOTES } from '../src/ui/emotes.js';
@@ -279,54 +279,6 @@ function byMob(seed) {
 }
 const nearest = (world) => world.mobs.filter((o) => o.hp > 0 && !o.def.fly && Math.abs(o.y - world.body.y) < 30).sort((a, b) => Math.abs(a.x - world.body.x) - Math.abs(b.x - world.body.x))[0];
 
-test('your launches are caught by your companions, the high ones by jumping up after them', () => {
-  let launched = 0;
-  let caught = 0;
-  let inAir = 0;
-  for (const seed of [5, 6, 7]) {
-    const { world, pals } = byMob(seed);
-    for (let k = 0; k < 6; k++) {
-      const m = nearest(world);
-      if (!m) break;
-      m.hp = m.def.hp * 50;
-      world.body.x = m.x - 40;
-      world.body.facing = 1;
-      const c0 = world.team?.catches ?? 0;
-      updateWorld(world, DT, { held: new Set(['ArrowUp', 'KeyZ']), pressed: new Set(['KeyZ']) });
-      updateParty(world.bots, world, DT);
-      let up = false;
-      for (let i = 0; i < 60 * 2; i++) {
-        updateWorld(world, DT, NONE);
-        updateParty(world.bots, world, DT);
-        up ||= m.lift?.by === 'you';
-        if (m.lift && pals.some((p) => p.id === m.lift.by && !p.body.onGround)) inAir++;
-      }
-      if (up) launched++;
-      if ((world.team?.catches ?? 0) > c0) caught++;
-    }
-  }
-  assert.ok(launched >= 10, `launched ${launched}`);
-  assert.ok(caught >= launched * 0.7, `caught ${caught} of ${launched}`);
-  assert.ok(inAir > 0, 'some caught up in the air');
-});
-
-test('with you beside her target, she sends it up for you to catch', () => {
-  const { world, pals } = byMob(8);
-  let passes = 0;
-  for (let i = 0; i < 60 * 30; i++) {
-    const m = pals[0].brain.target;
-    // (You stand by whatever she's fighting.)
-    if (m && m.hp > 0) {
-      m.hp = Math.max(m.hp, m.def.hp * 0.5);
-      world.body.x = m.x + (pals[0].body.x < m.x ? 50 : -50);
-    }
-    updateWorld(world, DT, NONE);
-    updateParty(world.bots, world, DT);
-    for (const p of pals) if (p.hands?.passAt === world.now) passes++;
-  }
-  assert.ok(passes >= 2, `sent up for you ${passes} times`);
-});
-
 // ---------- Adapting (2026-12-06) ----------
 
 // A Hollow run with the real guild (adventurers, with minds that learn), and one of them fighting.
@@ -417,48 +369,6 @@ test('a boss fight seen out, won or wiped, adds to her feel for that boss', () =
   assert.equal(k.wins, 1);
   assert.ok(k.mastery > mastery);
   world.mobs.splice(world.mobs.indexOf(boss), 1);
-});
-
-test('she learns whether you catch her passes, and passes more to someone who catches than to someone who never does', () => {
-  // (`catches`: you catch them, or you let them fall; `known`: what she already thinks of you.)
-  const run = (catches, known, seed = 5) => {
-    const was = Math.random;
-    Math.random = seeded(seed);
-    try {
-      const { world, pals } = byMob(8);
-      if (known != null) for (const p of pals) mindOf(p, world).know.you = { catches: known, passes: 9, hurt: 0.2 };
-      let passes = 0;
-      for (let i = 0; i < 60 * 40; i++) {
-        const m = pals[0].brain.target;
-        if (m && m.hp > 0) {
-          m.hp = Math.max(m.hp, m.def.hp * 0.5);
-          world.body.x = m.x + (pals[0].body.x < m.x ? 50 : -50);
-        }
-        updateWorld(world, DT, NONE);
-        updateParty(world.bots, world, DT);
-        for (const p of pals) {
-          if (p.hands?.passAt !== world.now) continue;
-          passes++;
-          if (catches && p.lessons?.pass) p.lessons.pass.m.lift = { by: 'you', at: world.now, chain: 1 };
-        }
-      }
-      // (What the ones who passed think of your catching now.)
-      const told = pals.map((p) => mindOf(p, world).know.you).filter((y) => y?.passes > 0);
-      return { passes, catches: told.reduce((a, y) => a + y.catches, 0) / Math.max(1, told.length), odds: passOdds(pals[0], world) };
-    } finally {
-      Math.random = was;
-    }
-  };
-  const yes = run(true);
-  const no = run(false);
-  assert.ok(yes.catches > 0.6 && no.catches < 0.4, `what she thinks of your catching: ${yes.catches.toFixed(2)} vs ${no.catches.toFixed(2)} (from 0.5)`);
-  // (Over a few runs: one 40 s run is only a handful of passes either way.)
-  const seeds = [5, 6, 7, 8];
-  const catcher = seeds.map((s) => run(true, 1, s));
-  const dropper = seeds.map((s) => run(false, 0, s));
-  assert.ok(catcher[0].odds > dropper[0].odds * 2, `odds ${catcher[0].odds} vs ${dropper[0].odds}`);
-  const sum = (list) => list.reduce((a, r) => a + r.passes, 0);
-  assert.ok(sum(catcher) >= sum(dropper) * 2 && sum(catcher) >= 12, `passes ${sum(catcher)} vs ${sum(dropper)}`);
 });
 
 test("a healer who's seen you take a beating heals you sooner", () => {
@@ -554,12 +464,11 @@ test('Regroup!: they drop what they are doing and come back to you', () => {
   for (const p of pals) assert.ok(Math.abs(p.body.x - world.body.x) < 120, `${p.name} by you (${Math.round(p.body.x - world.body.x)} px)`);
 });
 
-test('Stay back: they fight only what comes at you or at them, stay by you, and never run off after a launch', () => {
+test('Stay back: they fight only what comes at you or at them, and stay by you', () => {
   const { world, pals } = byMob(15);
   assert.equal(giveOrder(world, 'back'), 'back');
   let far = 0;
   let wrong = 0;
-  let passes = 0;
   run(world, 20, (i) => {
     // (A few seconds to walk back to you first.)
     if (i < 180) return;
@@ -567,12 +476,10 @@ test('Stay back: they fight only what comes at you or at them, stay by you, and 
       if (Math.abs(p.body.x - world.body.x) > 260) far++;
       const t = p.brain.target;
       if (t && t.hp > 0 && p.twin?.pose && !(Math.abs(t.x - world.body.x) < 170 || Math.abs(t.x - p.body.x) < 90)) wrong++;
-      if (p.hands?.passAt === world.now) passes++;
     }
   });
   assert.ok(far < 60, `away from you ${far} ticks`);
   assert.equal(wrong, 0, 'fighting something far off');
-  assert.equal(passes, 0, 'no launches for a catch');
 });
 
 test('All out!: every skill they have, each the moment it is back; the same order again calls it off', () => {
@@ -726,19 +633,18 @@ test('your emote is answered in kind, with her own move and face (no made-up lin
   assert.equal(world.partyLog?.length ?? 0, said, 'nothing said for it');
 });
 
-test('her face shows what happens: delight at a long juggle, worry when you are low, joy when a boss falls (and a cheer)', () => {
+// (Delight at a long juggle went with Team Catch, 2026-12-12: monsters only flinch now.)
+test('her face shows what happens: worry when you are low, joy when a boss falls (and a cheer)', () => {
   const { world, pals } = quiet(24, 1);
   const [p] = pals;
-  react(p, world, 'chain');
-  assert.equal(p.twin.emote.face, 'excited');
-  run(world, 2);
-  assert.equal(p.twin.emote, null, 'wears off');
   world.char.hp = 1;
   run(world, 0.1);
   assert.equal(p.twin.emote?.face, 'sad');
   world.char.hp = world.stats.maxHp;
   run(world, 2);
+  assert.equal(p.twin.emote, null, 'wears off');
   react(p, world, 'win');
+  assert.equal(p.twin.emote.face, 'excited');
   let cheered = false;
   run(world, 2, () => (cheered ||= p.twin.pose?.kind === 'emcheer'));
   assert.ok(cheered, 'a cheer once free');

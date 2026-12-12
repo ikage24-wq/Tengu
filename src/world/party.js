@@ -18,7 +18,7 @@ import { navOf, findPath, followPath, surfaceBelow, surfaceOf } from './nav.js';
 import { roleThink, jumpNow, dangerFor, cutOf, goalAt } from './dungeon.js';
 import { inZone } from './story.js';
 import { helpGoal, tickHelpers, tickBotBuffs } from './coop-life.js';
-import { evade, focusOf, catchable, standBy, drink, tickCallouts, callout, holdFire } from './botfight.js';
+import { evade, focusOf, standBy, drink, tickCallouts, callout, holdFire } from './botfight.js';
 import { coopAfterThink } from './coop.js';
 import { stepTwin, twinBusy, untouchable } from './companions/twin.js';
 import { dodgeKeys, intoDanger, bracing } from './companions/sense.js';
@@ -230,10 +230,8 @@ function huntTarget(bot, world, members) {
   const spot = bot.pingSpot && world.now < bot.pingSpot.until ? bot.pingSpot : null;
   if (spot && body && (Math.abs(body.x - spot.x) > 60 || Math.abs(body.y - spot.y) > 40)) return null;
   if (spot) bot.pingSpot = null;
-  // In your party: a monster thrown up nearby to catch, then whatever you're fighting (or pinged).
+  // In your party: whatever you're fighting (or pinged).
   if (bot.party) {
-    const up = catchable(bot, world);
-    if (up) return up;
     const f = focusOf(world);
     // (Your monster, unless it's All out! (each on her own, a boss excepted) or she's a bold one and it
     // already has two of you on it: she picks her own. A Focus! ping holds them all, world/grouping.js.)

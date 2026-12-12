@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
 import { createCharacter, gainExp, advanceJob } from '../src/core/character.js';
 import { makeEquip } from '../src/core/items.js';
-import { spawnMob, hitMob, tickAir, knockInto, KNOCKDOWN, mobBox } from '../src/world/mobs.js';
+import { spawnMob, hitMob, tickAir, knockInto, KNOCKDOWN, mobBox, BRACE } from '../src/world/mobs.js';
 import { DODGE, hitPause } from '../src/world/feel.js';
 import { sendFlying } from '../src/world/grab.js';
 import { wrCommitted, WR_FRAMES, WR_KIT, PRESS } from '../src/world/melee.js';
@@ -39,6 +39,10 @@ function arena(mobs = [360]) {
   run(w, 10 / 60);
   return w;
 }
+// Monsters only flinch since 2026-12-12 (world/mobs.js onlyFlinches): launches, juggles, spikes, knockdowns and
+// wall splats are the duel's, on its stand-in for the other fighter (world/duel.js). This makes one of a monster,
+// for the tests of those.
+const standIn = (m) => Object.assign(m, { duel: { world: { now: 0 } } });
 
 test('Shift dodges: a backstep with nothing held, a dash the way you hold, eased out, untouchable', () => {
   const w = arena([]);
@@ -78,7 +82,7 @@ test('one air dodge per jump, dashing the way she faces', () => {
   assert.equal(w.pose?.kind, k, 'no second air dodge');
 });
 
-test('a just dodge: a monster coming at her as she dodges reels, and her next blow is a sure crit that launches', () => {
+test('a just dodge: a monster coming at her as she dodges reels, and her next blow is a sure crit; it stays on its feet', () => {
   const w = arena([336]);
   const m = w.mobs[0];
   m.def = { ...m.def, aggro: true };
@@ -104,7 +108,7 @@ test('a just dodge: a monster coming at her as she dodges reels, and her next bl
     air = Math.max(air, m.air ?? 0);
   }
   assert.ok(!(w.justUntil > w.now), 'the reward is spent');
-  assert.ok(air > 40, `launched hard (${air.toFixed(0)}px)`);
+  assert.equal(air, 0, 'a monster only flinches: on its feet');
 });
 
 test('dodging through a monster that is only standing there is no just dodge', () => {
@@ -130,9 +134,9 @@ test('a jump can not cut a swing short in its wind-up: the blow still lands (the
   assert.ok(m.hp < hp, 'it landed');
 });
 
-test('a spike drives a monster in the air into the floor, and it bounces', () => {
+test('a spike drives the duel\'s stand-in in the air into the floor, and it bounces', () => {
   const w = arena();
-  const m = w.mobs[0];
+  const m = standIn(w.mobs[0]);
   m.air = 60;
   m.airV = 0;
   hitMob(m, 10, w.body.x, w.now, { spike: true });
@@ -277,10 +281,11 @@ test('fast fall: Down from the top of a jump drops her much quicker than falling
   assert.ok(!w.body.fastFall);
 });
 
-test('knockdown: a monster that bounces off a hard landing lies flat a beat, and a hit on it pops it back up', () => {
+test('knockdown: the duel\'s stand-in, laid flat by a big blow, lies there a beat, and a hit on it pops it back up', () => {
   const w = arena([360]);
-  const m = w.mobs[0];
-  // (A high launch: it comes down hard enough to bounce.)
+  const m = standIn(w.mobs[0]);
+  // (A high launch that lays it flat, as a big blow's does, world.js m.flat.)
+  m.flat = true;
   hitMob(m, 1, 300, w.now, { launch: 460, knock: 0 });
   let down = false;
   for (let i = 0; i < 200 && !down; i++) {
@@ -298,17 +303,21 @@ test('knockdown: a monster that bounces off a hard landing lies flat a beat, and
   }
   assert.ok(top > 15, `popped up ${top.toFixed(0)}px`);
   // A spike on it keeps it on the floor.
-  const n = arena([360]).mobs[0];
+  const n = standIn(arena([360]).mobs[0]);
   n.downT = 0.5;
   hitMob(n, 1, 300, 0, { spike: true });
   assert.ok(!(n.airV > 0));
 });
 
-test('wall bounce: knocked hard into the end of the map, a monster bounces back off it once; off a ledge it just stops', () => {
-  const m = arena([360]).mobs[0];
+test('the end of the map: a monster shoved into it just stops there; the duel\'s stand-in thrown into it splats on it, once', () => {
+  const mob = arena([360]).mobs[0];
+  Object.assign(mob, { x1: 100, walls: [true, false], x: 105, knockVx: -500 });
+  assert.equal(knockInto(mob, 90), 100);
+  assert.ok(!(mob.airV > 0) && !(mob.air > 0) && !mob.wallHit, 'stopped on its feet');
+  const m = standIn(arena([360]).mobs[0]);
   Object.assign(m, { x1: 100, walls: [true, false], x: 105, knockVx: -500 });
   assert.equal(knockInto(m, 90), 100);
-  assert.ok(m.knockVx > 0 && m.airV > 0 && m.wallHit === 1, 'bounced back up off it');
+  assert.ok(m.splatT > 0 && m.wallHit === 1, 'splatted on it');
   m.knockVx = -500;
   knockInto(m, 90);
   assert.equal(m.wallHit, 1, 'once a flight');
@@ -316,8 +325,8 @@ test('wall bounce: knocked hard into the end of the map, a monster bounces back 
   Object.assign(ledge, { x1: 100, walls: [false, false], knockVx: -500 });
   knockInto(ledge, 90);
   assert.ok(ledge.knockVx < 0 && !ledge.wallHit);
-  // A soft push into a wall doesn't bounce.
-  const soft = arena([360]).mobs[0];
+  // A soft push into a wall doesn't splat.
+  const soft = standIn(arena([360]).mobs[0]);
   Object.assign(soft, { x1: 100, walls: [true, false], knockVx: -120 });
   knockInto(soft, 90);
   assert.ok(!soft.wallHit);
@@ -374,41 +383,21 @@ test('coyote time: just off a ledge she can still jump, a moment later not; a ju
   assert.ok(jumped, 'went off on landing');
 });
 
-test('monster ping-pong: a monster sent flying by a heavy blow bowls over the next one, which flies on into the one after', () => {
+test('no monster ping-pong: a heavy blow never sends a monster flying into the others; each only flinches from its own blows', () => {
   const w = arena([340, 420, 500]);
   const [a, b, c] = w.mobs;
   const hb = b.hp;
   const hc = c.hp;
-  // (With a little lift of its own, as the forward-air gives: still sent on the low arc.)
-  hitMob(a, 1, 300, w.now, { knock: 420, launch: 60 });
+  hitMob(a, 1, 300, w.now, { knock: 420, launch: 60, fly: true });
   sendFlying(w, a);
-  assert.ok(a.bowl, 'flying');
-  run(w, 1.2);
-  assert.ok(b.hp < hb, 'bowled the next one over');
-  assert.ok(c.hp < hc, 'and that one the one after');
-  // A soft nudge sends nothing flying; a boss is never sent.
-  const s = arena([340]).mobs[0];
-  s.knockVx = 60;
-  sendFlying(w, s);
-  assert.ok(!s.bowl);
-});
-
-test('monster ping-pong: a flying monster never bowls over the ones on a ledge above or below it', () => {
-  // (2026-12-04: the bump only compared the height off each one's own floor, so every monster
-  // standing in that column on every ledge of the map took the hit.)
-  const w = arena([340, 400, 400]);
-  const [a, up, low] = w.mobs;
-  for (const [m, dy] of [[up, -220], [low, 160]]) Object.assign(m, { y: m.y + dy, baseY: m.baseY + dy, homeY: (m.homeY ?? m.y) + dy, floorAt: () => m.y });
-  const hu = up.hp;
-  const hl = low.hp;
-  hitMob(a, 1, 300, w.now, { knock: 420, launch: 60 });
-  sendFlying(w, a);
-  for (let i = 0; i < 20; i++) {
-    for (const [m, dy] of [[up, -220], [low, 160]]) m.y = w.map.groundY + dy;
+  assert.ok(!a.bowl, 'not sent flying');
+  let top = 0;
+  for (let i = 0; i < 72; i++) {
     updateWorld(w, DT, idle);
+    top = Math.max(top, a.air ?? 0);
   }
-  assert.equal(up.hp, hu, 'the one above untouched');
-  assert.equal(low.hp, hl, 'the one below untouched');
+  assert.equal(top, 0, 'on its feet');
+  assert.ok(b.hp === hb && c.hp === hc, 'the others untouched');
 });
 
 test('holding Z keeps her planted where she stands; a tap still steps into the blow', () => {
@@ -425,46 +414,21 @@ test('holding Z keeps her planted where she stands; a tap still steps into the b
   assert.ok(Math.abs(t.body.x - t0) > 3, `a tap still steps (${Math.round(t.body.x - t0)} px)`);
 });
 
-test('monster ping-pong dies out: on a packed map one blow never carries on to the whole map', () => {
-  // (2026-12-04: each wall bounce restarted the chain, so every monster on the map kept bowling
-  // the others over and the game lagged. Each step down the chain now knocks softer.)
-  const xs = [];
-  for (let x = 340; x < 2400; x += 34) xs.push(x);
-  const w = arena(xs);
-  const full = w.mobs.map((m) => m.hp);
-  hitMob(w.mobs[0], 1, 300, w.now, { knock: 420, launch: 60 });
-  sendFlying(w, w.mobs[0]);
-  // (Each one bowled over once, not again by every monster flying past; and no freezes from them.)
-  const hits = w.mobs.map(() => 0);
-  let last = w.mobs.map((m) => m.hp);
-  let froze = 0;
-  for (let i = 0; i < 240; i++) {
-    updateWorld(w, DT, idle);
-    w.mobs.forEach((m, j) => { if (m.hp < last[j]) hits[j]++; });
-    last = w.mobs.map((m) => m.hp);
-    froze = Math.max(froze, w.hitstop ?? 0);
-  }
-  assert.ok(hits.every((n) => n <= 2), `hit at most once each, bar a wall bounce (${hits.filter((n) => n).join(' ')})`);
-  assert.ok(froze < 0.03, `no freeze from the knock-on hits (${froze})`);
-  const hurt = w.mobs.filter((m, i) => m.hp < full[i]).length;
-  assert.ok(hurt >= 2, 'the chain still bowls a few over');
-  assert.ok(hurt <= 8, `stayed near the blow (${hurt} of ${w.mobs.length} hurt)`);
-  assert.ok(w.mobs.every((m) => !m.bowl), 'all settled');
-});
-
-test('the dash attack: attack out of a short run is the slide cut, and it pops the monster up high enough to jump after', () => {
+test('the dash attack: attack out of a short run is the slide cut, and it hits the monster where it stands', () => {
   // (Where the slide's blade really reaches: the hit boxes fitted to the drawn blades, 2026-12-03.)
   const w = arena([430]);
   const m = w.mobs[0];
   run(w, 0.3, holding(['ArrowRight']));
   updateWorld(w, DT, keys(['ArrowRight'], ['KeyZ']));
   assert.equal(w.pose.kind, 'wrslide');
+  const hp = m.hp;
   let top = 0;
   for (let i = 0; i < 50; i++) {
     updateWorld(w, DT, idle);
     top = Math.max(top, m.air ?? 0);
   }
-  assert.ok(top > 40, `popped up ${top.toFixed(0)}px`);
+  assert.ok(m.hp < hp, 'hit');
+  assert.equal(top, 0, 'on its feet');
 });
 
 // ---- The player's report, 2026-12-02: "down grab makes them fall from the floor", "hitbox when
@@ -472,7 +436,7 @@ test('the dash attack: attack out of a short run is the slide cut, and it pops t
 // monster to air with no reason". Each one checked here.
 // (2026-12-03 the player chose a big finisher for each Z string, "knocks down or launches": the jab's
 // fifth step, the crescent, throws it up and away on purpose. Nothing before it does.)
-test('mashing attack on the ground never sends the monster up out of reach, but for the jab string\'s own finisher', () => {
+test('mashing attack on the ground never sends the monster up, the jab string\'s finisher included', () => {
   const w = arena([336]);
   const m = w.mobs[0];
   let top = 0;
@@ -490,10 +454,10 @@ test('mashing attack on the ground never sends the monster up out of reach, but 
     if (by === 'wrskybreak') launched = Math.max(launched, m.air ?? 0);
     else top = Math.max(top, m.air ?? 0);
   }
-  // (Up to the off-the-floor pop after a knockdown, world/brawl.js: still well in a swing's reach.)
-  assert.ok(top < 45, `stayed down (${top.toFixed(0)}px)`);
-  assert.ok(launched > 60, `the finisher threw it up (${launched.toFixed(0)}px)`);
-  // (The jab string knocks it down a step away; she steps in after it, never pushed back.)
+  // (2026-12-12, the player: monsters only flinch, never knocked up or down.)
+  assert.equal(top, 0, `stayed down (${top.toFixed(0)}px)`);
+  assert.equal(launched, 0, `the finisher too (${launched.toFixed(0)}px)`);
+  assert.ok(!(m.downT > 0));
   assert.ok(hits > 5, `${hits} hits`);
 });
 
@@ -588,9 +552,20 @@ test('the moveset: each direction plays its own move, on the ground and in the a
   assert.equal(air(['ArrowDown']).pose.kind, 'wrplunge', 'down air');
 });
 
-test('the uppercut sends it up but leaves her on the ground: she jumps after it herself', () => {
+test('the uppercut leaves a monster reeling on its feet, and her on the ground; the duel\'s stand-in it sends up, and she jumps after it herself', () => {
+  const mw = arena([336]);
+  const mob = mw.mobs[0];
+  updateWorld(mw, DT, keys(['ArrowUp'], ['KeyZ']));
+  let mtop = 0;
+  let reeled = false;
+  for (let i = 0; i < 40; i++) {
+    updateWorld(mw, DT, idle);
+    mtop = Math.max(mtop, mob.air ?? 0);
+    reeled ||= mob.stagger > 0;
+  }
+  assert.ok(reeled && mtop === 0, `the monster reels on its feet (${mtop.toFixed(0)}px)`);
   const w = arena([336]);
-  const m = w.mobs[0];
+  const m = standIn(w.mobs[0]);
   updateWorld(w, DT, keys(['ArrowUp'], ['KeyZ']));
   let top = 0;
   let her = 0;
@@ -630,17 +605,22 @@ test('the jab: Z alone runs five steps (two cuts, the cross cuts, the spin, the 
   assert.equal(b.jab, 1);
 });
 
-test('the low sweep trips a monster flat in front of her', () => {
-  const w = arena([336]);
-  const m = w.mobs[0];
-  updateWorld(w, DT, keys(['ArrowDown'], ['KeyZ']));
-  let down = false;
-  for (let i = 0; i < 30; i++) {
-    updateWorld(w, DT, idle);
-    down ||= m.downT > 0;
+test('the low sweep: a monster reels where it stands, on its feet; the duel\'s stand-in it trips flat in front of her', () => {
+  for (const duel of [false, true]) {
+    const w = arena([336]);
+    const m = duel ? standIn(w.mobs[0]) : w.mobs[0];
+    updateWorld(w, DT, keys(['ArrowDown'], ['KeyZ']));
+    let down = false;
+    let reeled = false;
+    for (let i = 0; i < 30; i++) {
+      updateWorld(w, DT, idle);
+      down ||= m.downT > 0;
+      reeled ||= m.stagger > 0;
+    }
+    assert.equal(down, duel, duel ? 'the stand-in tripped' : 'the monster stays up');
+    if (!duel) assert.ok(reeled, 'it reels');
+    assert.ok(Math.abs(m.x - 336) < 20, 'right there, not knocked away');
   }
-  assert.ok(down);
-  assert.ok(Math.abs(m.x - 336) < 20, 'right there, not knocked away');
 });
 
 test('landing lag: an air move cut short by the floor leaves her crouched a beat; one that finishes in the air does not', () => {
@@ -667,9 +647,9 @@ test('landing lag: an air move cut short by the floor leaves her crouched a beat
   assert.ok(!lag2, 'a full jump nair finishes up there: no lag');
 });
 
-test('juggles fade: every hit in the air lifts it less, and after a few it slips out and drops', () => {
+test('juggles fade (the duel\'s stand-in): every hit in the air lifts it less, and after a few it slips out and drops', () => {
   const w = arena([360]);
-  const m = w.mobs[0];
+  const m = standIn(w.mobs[0]);
   hitMob(m, 1, 300, w.now, { launch: 400, knock: 0 });
   // (Each one hit at the top of its rise, as a juggle's blows land.)
   const lifts = [];
@@ -744,8 +724,9 @@ test('a monster reeling from her blows cannot hit back; a whiff right next to on
   assert.ok(idleAt != null && whiffAt != null && whiffAt < idleAt - 30, `${whiffAt} vs ${idleAt} frames`);
 });
 
-test('a jump out of a landed move goes straight into an air move: uppercut, jump, up air, forward air', () => {
+test('a jump out of a landed move goes straight into an air move: uppercut, jump, up air, forward air (on the duel\'s stand-in, sent up)', () => {
   const w = arena([336]);
+  standIn(w.mobs[0]);
   updateWorld(w, DT, keys(['ArrowUp'], ['KeyZ']));
   let t = 0;
   while (!(w.confirmStep === w.stepSerial && w.now >= w.recoverAt) && t++ < 60) updateWorld(w, DT, holding(['ArrowUp']));
@@ -1001,9 +982,9 @@ test('the Up and Down strings: every blow lands, what they hit stays at the heig
   const random = Math.random;
   Math.random = () => 0.5;
   try {
-    const go = (held, frames) => {
+    const go = (held, frames, duel = false) => {
       const w = arena([345]);
-      const m = w.mobs[0];
+      const m = duel ? standIn(w.mobs[0]) : w.mobs[0];
       const hits = [];
       let hp = m.hp;
       // (Where each was as the blow came: the frame before, as a spike drives it down at once.)
@@ -1015,9 +996,15 @@ test('the Up and Down strings: every blow lands, what they hit stays at the heig
       }
       return hits;
     };
-    const up = go(['ArrowUp'], 118);
+    // (A monster stays on the floor, so every blow of the Up string lands on it there; the air string she leaps
+    // into after it is for the duel's stand-in, sent up with her.)
+    const onFloor = go(['ArrowUp'], 118);
+    const ground = ['wrupper', 'wrhalo', 'wrpogo', 'wrhopcut', 'wrascend'];
+    assert.deepEqual([...new Set(onFloor.map((h) => h.kind))].slice(0, 5), ground, 'every blow of the up string lands on a monster');
+    assert.ok(onFloor.every((h) => h.air === 0), 'and it never leaves the floor');
+    const up = go(['ArrowUp'], 118, true);
     const order = [...new Set(up.map((h) => h.kind))];
-    assert.deepEqual(order, ['wrupper', 'wrhalo', 'wrpogo', 'wrhopcut', 'wrascend', 'wraircut', 'wrairback', 'wrmeteor'], 'every blow of the up string and the air string after it lands');
+    assert.deepEqual(order, [...ground, 'wraircut', 'wrairback', 'wrmeteor'], 'every blow of the up string and the air string after it lands on the stand-in');
     const tall = arena([345]).mobs[0].def.h;
     for (const h of up) {
       // (Its feet no higher than her blade reaches over her head; in the air, near her own height:
@@ -1027,6 +1014,7 @@ test('the Up and Down strings: every blow lands, what they hit stays at the heig
       else assert.ok(h.her - (h.air + tall) <= 24 && h.air - h.her <= 60, `${h.kind}: hit ${h.air.toFixed(0)} px up with her at ${h.her.toFixed(0)}`);
     }
     const dn = go(['ArrowDown'], 72);
+    assert.ok(dn.every((h) => h.air === 0), 'a monster never leaves the floor');
     assert.deepEqual([...new Set(dn.map((h) => h.kind))], ['wrsweep', 'wrfloorstab', 'wrlowx', 'wrkneeflick', 'wrquake'], 'every blow of the down string lands');
     for (const h of dn) assert.ok(h.air <= 24, `${h.kind}: hit ${h.air.toFixed(0)} px up, over its low blades`);
     assert.ok(dn.at(-1).stun, 'the quake stuns');
@@ -1240,6 +1228,45 @@ test('mashing a Z string, her drawn lunges never carry her figure into the monst
       }
       assert.ok(worst > -6, `${name}: her figure lunged ${(-worst).toFixed(1)} px into the monster`);
     }
+  } finally {
+    Math.random = random;
+  }
+});
+
+// 2026-12-12, the player: "they should just get hit stunned a bit only monsters tho cuz atm they will never use any
+// of their attacks could even add super armor sometimes". Mashing a string, a monster reels a step at a time; on
+// the blow that would have knocked it down it braces (BRACE): blows hurt it but never move it, and it hits back.
+test('a string can not keep a monster reeling for good: it braces, takes blows without flinching or budging, and hits back', () => {
+  const random = Math.random;
+  Math.random = () => 0.5;
+  try {
+    const w = arena([345]);
+    const m = w.mobs[0];
+    m.def = { ...m.def, aggro: true, speed: 40 };
+    let braceAt = null;
+    let hitBack = null;
+    let movedBraced = 0;
+    let reeledBraced = false;
+    let hp = m.hp;
+    let hurtBraced = 0;
+    for (let f = 0; f < 240; f++) {
+      const x = m.x;
+      updateWorld(w, DT, keys([], f % 2 ? [] : ['KeyZ']));
+      if (braceAt == null && m.braceUntil > w.now) braceAt = w.now;
+      const on = m.braceUntil > w.now && braceAt != null && w.now > braceAt;
+      if (on) {
+        movedBraced = Math.max(movedBraced, Math.abs(m.x - x) - Math.abs(m.def.speed) * DT * 2);
+        reeledBraced ||= m.stagger > 0;
+        if (m.hp < hp) hurtBraced++;
+        if (hitBack == null && m.attackAt >= braceAt) hitBack = m.attackAt;
+      }
+      hp = m.hp;
+    }
+    assert.ok(braceAt != null, 'it braced');
+    assert.ok(hurtBraced > 0, 'her blows still hurt it');
+    assert.ok(!reeledBraced, 'it never reels while braced');
+    assert.ok(movedBraced < 1, `never pushed (${movedBraced.toFixed(1)} px)`);
+    assert.ok(hitBack != null && hitBack - braceAt <= BRACE.time, 'it hits back');
   } finally {
     Math.random = random;
   }

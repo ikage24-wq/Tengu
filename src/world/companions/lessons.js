@@ -8,9 +8,9 @@
 //     may miss till it's nearly on her (or misread it and be late). Her overall feel for a boss (its
 //     mastery, world/adventurers/learn.js, which her life off the screen grows too) helps with every
 //     one of its moves, and every fight she sees out, won or wiped, adds to it.
-//   You: whether you catch the monsters she sends up for you (she passes more to someone who
-//     catches, less to someone who never does), and how much you get hurt (a healer who's seen you
-//     take a beating keeps you topped up sooner).
+//   You: how much you get hurt (a healer who's seen you take a beating keeps you topped up sooner).
+//     (Whether you caught the monsters she sent up for you went with the launches, 2026-12-12: monsters
+//     only flinch now, world/mobs.js onlyFlinches. Old saves may still hold `catches`/`passes`; unread.)
 //   What works: each hotbar skill, by what it was used on (a boss, a pack, one monster), scored by
 //     the damage it did; she reaches for what's worked for her.
 //   In a fight going badly: hit again and again in a few seconds, she gets careful (eyes up, nothing
@@ -30,8 +30,8 @@ export function mindOf(bot, world) {
   if (s) return s;
   return (bot.mind ??= { id: bot.adv, know: { boss: {}, value: {}, map: {}, tactics: 0, taught: 0 } });
 }
-const youOf = (s) => (s.know.you ??= { catches: 0.5, passes: 0, hurt: 0.2 });
-const stateOf = (bot) => (bot.lessons ??= { zones: new WeakMap(), hits: [], hpWas: null, youWas: null, fight: null, trial: null, pass: null, youLost: 0, youT: 0 });
+const youOf = (s) => (s.know.you ??= { hurt: 0.2 });
+const stateOf = (bot) => (bot.lessons ??= { zones: new WeakMap(), hits: [], hpWas: null, youWas: null, fight: null, trial: null, youLost: 0, youT: 0 });
 
 // The boss behind a warning, and the move's own name (the cast's, world/bossfight.js; a field
 // boss's warnings by their look).
@@ -127,7 +127,7 @@ export function landed(bot, world, z, onHer) {
   if (!L.fight || L.fight.m !== m) L.fight = { m, wipes: world.dungeon?.wipes ?? 0 };
 }
 
-// Each tick, the lessons that come with time: a boss fight seen out, a pass to you caught or not,
+// Each tick, the lessons that come with time: a boss fight seen out,
 // how much you got hurt in a fight, her own hits (careful), a skill's damage counted up.
 export function tickLessons(bot, world, w, dt) {
   const L = stateOf(bot);
@@ -154,19 +154,6 @@ export function tickLessons(bot, world, w, dt) {
     // (A patient one stays careful longer; a brave one shakes it off sooner.)
     const t = traitsOf(bot);
     L.carefulTill = now + 5 + t.patience * 4 - t.bravery * 2;
-  }
-  // A pass to you: caught (you hit it while it's up there) or let fall.
-  if (L.pass) {
-    const lift = L.pass.m.lift;
-    const caught = lift && lift.by === 'you' && lift.chain >= 1;
-    if (caught || now - L.pass.at > 1.4 || L.pass.m.hp <= 0) {
-      const y = youOf(s);
-      if (L.pass.m.hp > 0 || caught) {
-        y.catches += ((caught ? 1 : 0) - y.catches) * 0.3;
-        y.passes += 1;
-      }
-      L.pass = null;
-    }
   }
   // How much you get hurt in a fight, folded in every ten seconds of fighting beside her.
   if (bot.party && world.char && !world.dead) {
@@ -195,15 +182,6 @@ export function tickLessons(bot, world, w, dt) {
   }
 }
 
-// A pass she's just sent up for you (world/companions/brain.js): watched for a catch.
-export function passed(bot, m, now) {
-  stateOf(bot).pass = { m, at: now };
-}
-// How often she passes to you: more to someone who catches them.
-export function passOdds(bot, world) {
-  const y = youOf(mindOf(bot, world));
-  return clamp(0.35 + y.catches * 1.3, 0.15, 1.6);
-}
 // How hurt you have to be before her heal is for you: sooner for someone who's often in trouble.
 export function healYouAt(bot, world, base) {
   const y = youOf(mindOf(bot, world));

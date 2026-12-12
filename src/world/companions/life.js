@@ -117,12 +117,10 @@ export function answerEmote(bot, world, id) {
   return kind ? act(bot, world, kind) : false;
 }
 
-// Something happening, on her face: 'chain' (a long juggle), 'youLow' (you're in trouble), 'win'
-// (a boss down).
+// Something happening, on her face: 'youLow' (you're in trouble), 'win' (a boss down).
 export function react(bot, world, kind) {
   if (!bot.party || bot.down) return;
-  if (kind === 'chain') face(bot, 'excited', 1.4);
-  else if (kind === 'youLow') face(bot, 'sad', 1.6);
+  if (kind === 'youLow') face(bot, 'sad', 1.6);
   else if (kind === 'win') {
     face(bot, 'excited', 2.5);
     bot.cheerAt = world.now + 0.3 + (bot.slot ?? 0) * 0.25;

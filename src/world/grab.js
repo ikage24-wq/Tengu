@@ -294,7 +294,8 @@ export const PING = { speed: 180, time: 0.6, pct: 60, launch: 220, carry: 1.5, h
 // (`hit`: the monsters this chain has already bowled over, shared down the chain, so in a packed
 // group each one takes a single knock-on hit, not one from every monster flying past it.)
 export function sendFlying(world, m, by = null, gen = 0, chainSet = null) {
-  if (m.def.boss || m.held || m.hp <= 0 || Math.abs(m.knockVx ?? 0) < PING.speed) return;
+  // (Never a monster: it only flinches, world/mobs.js onlyFlinches.)
+  if (!m.duel || m.def.boss || m.held || m.hp <= 0 || Math.abs(m.knockVx ?? 0) < PING.speed) return;
   m.pingGen = gen;
   // (Knocked off its feet: a low, fast arc through the air, which carries it into the next one;
   // along the floor it would scrape to a stop before it got there.)

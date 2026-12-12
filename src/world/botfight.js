@@ -6,16 +6,12 @@
 //     it from behind, the healer stays back.
 //   - Callouts: short lines that matter ("jump the slam!"), in her own words, through the chat
 //     gate, never chatter.
-//   - Co-op: catching a launch someone else made, standing by the fallen, standing in shared
-//     circles where those exist.
+//   - Co-op: standing by the fallen, standing in shared circles where those exist.
 
 import { commandsOf } from './melee.js';
 import { botChat } from './chatlog.js';
 
 const between = (a, b, rng) => a + rng() * (b - a);
-
-// Whether `m` is up in the air from this bot's own launcher (not one to catch).
-const mine = (bot, world, m) => m.botLaunch?.id === bot.id && world.now - m.botLaunch.at < 2.5;
 
 // ---------- Awareness ----------
 
@@ -239,7 +235,6 @@ const LINES = {
   healSelf: ['healing myself', 'patching myself up', 'self heal, one sec'],
   drink: ['drinking a pot', 'low, potting', 'one sec, drinking', 'pot down, back in'],
   revive: ['hang on, getting you up', 'on my way to you', 'standing by you, get up!', 'coming to pick you up'],
-  catch: ['got it!', 'catching!', 'up we go', 'juggle!', 'keep it up there'],
   share: ['in the circle with you', 'standing in it, come on', 'circle! get in', 'sharing the hit'],
   peel: ['its on me, bringing it to the tank', 'got one on me, running it back', '{boss} on me, tank grab it'],
   otherSide: ["I'll take the other side", 'going round the back', 'other side, go', 'hitting it from behind'],
@@ -355,20 +350,3 @@ export function standBy(bot, world, members, rng) {
   return { x: d.body.x + (Math.sign(bot.body.x - d.body.x) || 1) * between(10, 18, rng), y: d.body.y };
 }
 
-// A monster someone else just threw up into the air, close enough to jump after (a team catch):
-// yours, another member's. Only for those with an air combo, and only while it's still rising or
-// hanging up there.
-export function catchable(bot, world) {
-  const body = bot.body;
-  if (!body?.onGround || !bot.stats) return null;
-  const cmd = commandsOf(bot.char, bot.stats.weaponType);
-  if (!cmd?.air?.length) return null;
-  // (Another bot's launch is caught only now and then: one roll per launch, the player's pick.)
-  const rng = world.bots?.rng ?? Math.random;
-  const ok = (m) => {
-    if (!m.lift || m.lift.by === 'you') return true;
-    if (m.lift.roll === undefined) m.lift.roll = rng() < 0.2;
-    return m.lift.roll;
-  };
-  return world.mobs.find((m) => m.hp > 0 && m.air > 24 && ok(m) && !mine(bot, world, m) && !m.def.boss && !(m.caught && world.now - m.caught.at < 1.5 && m.caught.by !== bot.id) && Math.abs(m.x - body.x) < 160 && Math.abs(m.y - body.y) < 60) ?? null;
-}

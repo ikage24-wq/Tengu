@@ -92,7 +92,7 @@ const MOUNT_STEP = { bun: 'bunHop', crane: 'craneFlap', nimbus: 'nimbusPuff', ke
 const MOUNT_STRIDE = { bun: 60, crane: 34, nimbus: 90, kettle: 40, turtle: 30, gecko: 16 };
 const NAMED = new Set(['crack', 'roar', 'hook', 'fullmoon', 'tgclapbig',
   // Team moves.
-  'teamcatch', 'teamrevive']);
+  'teamrevive']);
 
 // Which monsters were already angry last frame (for their call as they turn on you).
 const spotted = new WeakMap();

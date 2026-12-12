@@ -119,6 +119,8 @@ function moodOf(m, t, now, held, armored = false) {
   if (m.cine?.mood) return m.cine.mood;
   // (a boss's super armor: a blow's flash doesn't pull a hurt face, only its rare stagger does)
   if ((m.flash > 0 || m.stagger > 0) && !armored) return 'hurt';
+  // (Braced against her string, world/mobs.js BRACE: cross, coming back at her.)
+  if (armored && m.braceUntil > now && !m.def.boss) return 'angry';
   if (m.special?.warn > 0) return 'angry';
   if (held) return 'hurt';
   if (gloating(m, now, 0.9)) return 'happy';
@@ -453,7 +455,8 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   // their own idles, faces and attacks play through the whole fight. An armored blow sets mo.flashT only;
   // mo.hitT, which every rig's flinch and loose-part kick answers (render/mobs/rig.js spec.kick, the blank
   // bases' body bounces), and mo.stagT, their hurt time, never move for a living boss.)
-  const armored = boss && m.hp > 0;
+  // (A monster braced against a string has the same super armor for a moment, world/mobs.js BRACE.)
+  const armored = (boss || m.braceUntil > now) && m.hp > 0;
   if (m.flash > mo.flash + 0.02 && armored) mo.flashT = time;
   else if (m.flash > mo.flash + 0.02) {
     mo.hitT = time;
@@ -479,7 +482,7 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   if (!(m.flash > 0)) mo.stagHurt = false;
   // Frozen monsters stop animating: their clock stands still with the ice.
   const t = (frozen ? m.phase : time) + m.uid * 0.37;
-  const mood = moodOf(m, t, now, time < mo.hurtUntil, boss && m.hp > 0 && !mo.stagHurt);
+  const mood = moodOf(m, t, now, time < mo.hurtUntil, armored && !(boss && mo.stagHurt));
   mo.fast = mood === 'angry' ? 1.5 : 1;
   const fr = framesOf(m.def.art);
   // The distance it has walked, as drawn (a teleport or a new spawn doesn't count).

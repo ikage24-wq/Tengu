@@ -576,7 +576,6 @@ export const FIGHT_COMMON = {
   drink: 'Drinking a potion.|One sec, potion.',
   finisher: '{skill}!',
   revive: "Hang on, I'm getting you up!|Coming to you!",
-  catch: 'Got it!|Up it goes!',
   share: 'In the circle with you!|Get in the circle!',
   peel: "It's on me, bringing it to the tank!",
   otherSide: "I'll take the other side!|Going round the back!",
@@ -591,5 +590,4 @@ export const FIGHT_COMMON = {
   orderEasy: 'Back to our own way.|Okay, as we were.',
   // (your "Help!" ping, and a long juggle)
   helpComing: "Hold on, I'm coming!|On my way to you!",
-  catchChain: '{n} in a row!|Keep it up there!',
 };

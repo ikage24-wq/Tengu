@@ -1,5 +1,4 @@
-// Team moves (world/teamwork.js): catching a partymate's launch, reviving by standing by, the
-// side-by-side bonus, with bot party members.
+// Team moves (world/teamwork.js): reviving by standing by, the side-by-side bonus, with bot party members.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -10,7 +9,7 @@ import { createBody } from '../src/world/physics.js';
 import { spawnMob } from '../src/world/mobs.js';
 import { makeBotCharacter, updateBots } from '../src/world/bots.js';
 import { joinParty } from '../src/world/party.js';
-import { tickTeam, teamOf, nearCount, CATCH_WINDOW, REVIVE_TIME, REVIVE_PCT, NEAR_MAX } from '../src/world/teamwork.js';
+import { tickTeam, teamOf, nearCount, REVIVE_TIME, REVIVE_PCT, NEAR_MAX } from '../src/world/teamwork.js';
 
 function seeded(n) {
   return () => {
@@ -52,40 +51,6 @@ function blow(world, m, damage, { party, launch = 0 } = {}) {
   world.pending.push({ at: world.now, mob: m, miss: false, damage, crit: false, fromX: world.body.x, stack: 0, knock: 0, launch, party });
   updateWorld(world, DT, NONE);
 }
-
-test('a Team Catch: a hit on a monster a partymate launched hits harder, juggles it and chains', () => {
-  const { world, m, pals } = scene(1);
-  const before = m.hp;
-  // Your own launch, then your own follow-up: no catch (that's just your combo).
-  blow(world, m, 100, { launch: 300 });
-  blow(world, m, 100);
-  assert.equal(world.team.catches, 0, 'your own launch is yours to follow');
-  // Side by side with one member: +4%.
-  assert.equal(before - m.hp, 208);
-  for (let t = 0; t < 2; t += DT) updateWorld(world, DT, NONE);
-  // Pal launches it; you catch it in the air.
-  blow(world, m, 100, { party: pals[0].id, launch: 300 });
-  assert.equal(m.lift.by, pals[0].id);
-  let hp = m.hp;
-  blow(world, m, 100);
-  assert.equal(world.team.catches, 1);
-  assert.equal(hp - m.hp, Math.round(100 * 1.04 * 1.25), 'the catch hits a quarter harder');
-  assert.ok(world.numbers.some((n) => n.text === 'TEAM!'));
-  assert.ok(world.fx.some((f) => f.kind === 'teamcatch'));
-  assert.ok(m.airV > 0 || m.air > 0, 'and keeps it up');
-  // Pal catches it back: a chain of two, a little harder again.
-  hp = m.hp;
-  blow(world, m, 100, { party: pals[0].id });
-  assert.equal(world.team.catches, 2);
-  assert.equal(hp - m.hp, Math.round(100 * 1.04 * 1.35));
-  assert.ok(world.numbers.some((n) => n.text === 'TEAM! x2'));
-  // Too late: once it's landed and the window has passed, nothing to catch.
-  for (let t = 0; t < CATCH_WINDOW + 1; t += DT) updateWorld(world, DT, NONE);
-  hp = m.hp;
-  blow(world, m, 100);
-  assert.equal(world.team.catches, 2);
-  assert.equal(hp - m.hp, 104);
-});
 
 test('side by side: +4% damage for each member fighting near you, at most three', () => {
   const { world, m, pals } = scene(5);
@@ -164,16 +129,4 @@ test('bots in your party walk over and get you up, and each other', () => {
     back = !a.down && !a.away;
   }
   assert.ok(back, `${b.name} got ${a.name} up before they had to go back to town`);
-});
-
-test('bots catch your launches', () => {
-  const { world, bots, m, pals } = scene(2);
-  for (const p of pals) joinParty(bots, p, world);
-  let t = 0;
-  for (; t < 30 && !world.team?.catches; t += DT) {
-    if (Math.round(t / DT) % 45 === 0) world.pending.push({ at: world.now, mob: m, miss: false, damage: 1, crit: false, fromX: world.body.x, stack: 0, knock: 0, launch: 400 });
-    updateWorld(world, DT, NONE);
-    updateBots(bots, world, DT);
-  }
-  assert.ok(world.team.catches > 0, 'a party member caught one');
 });

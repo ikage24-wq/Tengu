@@ -69,12 +69,11 @@ player before it is merged.
 ## Built: team moves (wave 1, part 1)
 
 All in world/teamwork.js; the same with bot party members and with friends online (a friend's
-game works out its own catches and revives and tells yours: net/together.js, `team` messages).
+game works out its own revives and tells yours: net/together.js, `team` messages).
 
-- **Team Catch.** A monster one member launches can be caught in the air by another for 1.2 s:
-  +25% damage (+10% more per catch in a chain, up to +60%), it pops back up, "TEAM!" (x2, x3...)
-  and two stars clinking. Bots near a launch often go for the catch; their own launches are
-  yours to catch.
+- **Team Catch: removed 2026-12-12.** (A monster one member launched could be caught in the air by
+  another for a bonus, and bots launched monsters for you to catch.) Monsters only flinch since then
+  (world/mobs.js onlyFlinches), so nothing goes up to catch, and the player had it taken out.
 - **Revive by standing by.** Stand by a fallen member for 2.5 s (a peach ring fills round them):
   up with 30% HP. A hit taking a tenth of your HP at once, or walking off, breaks it. Bots walk
   over to get you or each other up; a fallen bot in the field waits while someone helps.
@@ -85,7 +84,7 @@ game works out its own catches and revives and tells yours: net/together.js, `te
   and a short slow-motion beat. The HUD says GROUP FINISHER READY. A friend online with a full
   gauge plays their own finisher a beat later.
 - Effects in the party's own colours (sunrise peach and sky blue, two stars meeting):
-  `celteamcatch`, `celteamlink`, `celteamrevive`, `celteamburst` (tools/fx-art.js).
+  `celteamlink`, `celteamrevive`, `celteamburst` (tools/fx-art.js).
 
 - The telegraphs are Tengu's own effect art (tools/fx-art.js, the `celco*` strips), each in its
   boss's shapes: the share ring's rim carries the Queen Bee's honeycomb and bees, the Myconid

@@ -71,7 +71,7 @@ test('she tees it up and drives it: three bounces along the floor, a splash on e
   assert.equal(w.golf, null, 'done');
 });
 
-test('everything it bowls through is bumped once, and everything round the burst is popped up', () => {
+test('everything it bowls through is bumped once, and everything round the burst is hit, on its feet', () => {
   const end = 600 + GOLF.tee + reach;
   const w = arena([720, 800, end - 20, end + 30]);
   tap(w);
@@ -88,7 +88,8 @@ test('everything it bowls through is bumped once, and everything round the burst
   }
   assert.ok(hits[0] >= 1 && hits[1] >= 1, `the ones on the way are hit (${hits})`);
   assert.ok(hits[2] >= 1 && hits[3] >= 1, 'the ones round the burst are hit');
-  assert.ok(up > 30, `the burst pops them up (${Math.round(up)})`);
+  // (2026-12-12, the player: monsters only flinch, never knocked up. world/mobs.js onlyFlinches.)
+  assert.equal(up, 0, `on its feet (${Math.round(up)})`);
 });
 
 test('she can walk out of the follow-through, and the ball flies on without her', () => {

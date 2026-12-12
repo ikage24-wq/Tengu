@@ -82,7 +82,7 @@ test('every pose of the string draws, and every effect draws without throwing', 
   for (const shot of ['mgspark', 'mgfireball', 'mgcrystal', 'mgrollorb']) for (let t = 0; t < 0.3; t += 0.05) assert.equal(drawMageShot(ctx, { shot, x: 0, y: 0, tx: 200, ty: 0, t, dur: 0.3 }, 100, 0, 1, { x: 0, y: 0 }), true);
 });
 
-test('up + Z: a pillar of fire erupts under the one ahead and throws it up, from mid range', () => {
+test('up + Z: a pillar of fire erupts under the one ahead and hits it, from mid range; a monster stays on its feet', () => {
   const w = arena([820]);
   const before = w.mobs[0].hp;
   run(w, DT, keys(['ArrowUp', 'KeyZ'], ['KeyZ']));
@@ -96,7 +96,8 @@ test('up + Z: a pillar of fire erupts under the one ahead and throws it up, from
   }
   assert.ok(spot && Math.abs(spot.x - 820) < 2, 'it erupts right under it');
   assert.ok(w.mobs[0].hp < before, 'it lands');
-  assert.ok(air > 30, `it throws it up (${air})`);
+  // (2026-12-12, the player: monsters only flinch, never knocked up. world/mobs.js onlyFlinches.)
+  assert.equal(air, 0, `on its feet (${air})`);
   // (Nothing there: it erupts on open floor ahead of her and hits nothing.)
   const empty = arena([]);
   run(empty, DT, keys(['ArrowUp', 'KeyZ'], ['KeyZ']));

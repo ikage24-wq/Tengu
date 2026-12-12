@@ -76,7 +76,7 @@ test('Up held leaps high, forward held leaps far', () => {
   assert.ok(far.far > mid.far + 60, `further (${Math.round(far.far)} vs ${Math.round(mid.far)})`);
 });
 
-test('the landing pops everything near it up into the air; one far off is left alone', () => {
+test('the landing hits everything near it, on its feet; one far off is left alone', () => {
   const w = arena([900, 960, 1400]);
   // (Far: lands round 600 + ~300.)
   const hp0 = w.mobs.map((m) => m.hp);
@@ -84,7 +84,8 @@ test('the landing pops everything near it up into the air; one far off is left a
   run(w, 0.15);
   const [a, b, far] = w.mobs;
   assert.ok(a.hp < hp0[0] && b.hp < hp0[1], 'both near ones hit');
-  assert.ok((a.air ?? 0) > 10 && (b.air ?? 0) > 10, `popped up (${Math.round(a.air)}, ${Math.round(b.air)})`);
+  // (2026-12-12, the player: monsters only flinch, never knocked up. world/mobs.js onlyFlinches.)
+  assert.ok(!(a.air > 0) && !(b.air > 0), `on their feet (${Math.round(a.air ?? 0)}, ${Math.round(b.air ?? 0)})`);
   assert.equal(far.hp, hp0[2], 'the far one untouched');
 });
 

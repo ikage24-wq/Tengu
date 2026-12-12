@@ -41,7 +41,7 @@ function arena(mobs = [], x0 = 600) {
   return w;
 }
 
-test('held, she spins on the spot throwing daggers all round her; let go, a ring of them flings everything up', () => {
+test('held, she spins on the spot throwing daggers all round her; let go, a ring of them hits everything round her', () => {
   const w = arena([480, 700, 740]);
   updateWorld(w, DT, keys(['KeyQ'], ['KeyQ']));
   assert.equal(w.pose?.kind, 'tfwhirl');
@@ -68,7 +68,8 @@ test('held, she spins on the spot throwing daggers all round her; let go, a ring
   }
   for (const m of w.mobs) assert.ok((marks.get(m)?.size ?? 0) >= 3, `cut over and over, either side of her (${m.x < 600 ? 'behind' : 'ahead'}: ${marks.get(m)?.size})`);
   for (const m of w.mobs) assert.ok([...(marks.get(m) ?? [])].some((f) => f.kind === 'tfhitbig'), 'the ring reaches every one');
-  assert.ok(flung > 20, `flung up (${Math.round(flung)})`);
+  // (2026-12-12, the player: monsters only flinch, never knocked up. world/mobs.js onlyFlinches.)
+  assert.equal(flung, 0, `on their feet (${Math.round(flung)})`);
   assert.ok(!w.wdance, 'over, every dagger gone');
 });
 

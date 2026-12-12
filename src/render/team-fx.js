@@ -1,6 +1,5 @@
 // Team moves' effects (world/teamwork.js), in Tengu's own effect art (tools/fx-art.js, the
-// `celteam*` strips): the party's own sunrise peach with sky blue beside it, and two stars meeting.
-//   - teamcatch: two stars clinking on a monster caught in the air.
+// `celteam*` strips): the party's own sunrise peach with sky blue beside it.
 //   - teamrevive: a column of peach light rising through someone getting back up.
 // And, drawn every frame from the world's team state: the soft link of beads between you and the
 // party members fighting by you, and the ring filling round a fallen member someone stands by.
@@ -11,12 +10,6 @@ import { reviveRings } from '../world/teamwork.js';
 
 export function drawTeamFx(ctx, f, x, y, p) {
   switch (f.kind) {
-    case 'teamcatch': {
-      // A longer chain clinks bigger.
-      const k = Math.min(1.4, 0.5 + 0.12 * (f.chain ?? 1)) * (f.small ? 0.6 : 1);
-      fxSprite(ctx, 'celteamcatch', x, y, { p, scale: k, rot: ((f.chain ?? 1) % 2 ? 0.15 : -0.15) });
-      return true;
-    }
     case 'teamrevive':
       fxSprite(ctx, 'celteamrevive', x, y, { p, scale: 0.55 });
       return true;

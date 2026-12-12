@@ -68,7 +68,7 @@ test('with nothing in the way it lobs in an arc, sticks in the floor ahead, fizz
   assert.equal(w.bomb, null, 'done');
 });
 
-test('it sticks in the first monster it meets, rides along on it, and the pop knocks everything round it away and up', () => {
+test('it sticks in the first monster it meets, rides along on it, and the pop knocks everything round it away', () => {
   const w = arena([760, 800, 1100]);
   tap(w);
   const was = w.mobs.map((m) => m.hp);
@@ -85,7 +85,8 @@ test('it sticks in the first monster it meets, rides along on it, and the pop kn
   assert.ok(stuck != null && Math.abs(stuck - 760) < 30, `stuck in the first one (${Math.round(stuck)})`);
   assert.ok(w.mobs[0].hp < was[0] && w.mobs[1].hp < was[1], 'both near ones hit');
   assert.equal(w.mobs[2].hp, was[2], 'the far one is not');
-  assert.ok(up > 30, `popped up (${Math.round(up)})`);
+  // (2026-12-12, the player: monsters only flinch, never knocked up. world/mobs.js onlyFlinches.)
+  assert.equal(up, 0, `on its feet (${Math.round(up)})`);
   assert.ok(away > 10, `knocked away from it (${Math.round(away)})`);
 });
 

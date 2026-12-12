@@ -25,6 +25,7 @@
 // Pressing again while a step plays carries on to the next one; wait too long and it starts over.
 
 import { stringScale, countString, staleScale, noteMove, duelStale } from './brawl.js';
+import { onlyFlinches } from './mobs.js';
 import { HITBOXES } from './hitboxes.js';
 import { thrownStars } from '../core/items.js';
 import { physicalRange, magicRange, rollHit } from '../core/formulas.js';
@@ -371,7 +372,7 @@ const mk = (k, move, extra, ...strikes) => {
   const f = fr(k);
   const ats = [f.at, ...f.more];
   if (ats.length !== strikes.length) throw new Error(`${k}: ${ats.length} blows in its frame data, ${strikes.length} written`);
-  return { move, dur: f.dur, ...(f.link ? { link: f.link } : null), ...extra, strikes: strikes.map((s, i) => ({ at: ats[i], ...(i ? { nochain: true } : null), ...s })) };
+  return { move, dur: f.dur, ...(f.link ? { link: f.link } : null), ...extra, strikes: strikes.map((s, i) => ({ at: ats[i], ...(i ? { nochain: true } : null), ...(extra.vsMob ? { vsMob: extra.vsMob } : null), ...s })) };
 };
 // Z mashed (2026-12-03, the player: "need more combos, new animations, simple tho no hard combos,
 // mostly spamming z"): the direction held on a string's first press picks it, then Z alone runs it
@@ -395,27 +396,31 @@ const WR_MOVES = {
   ],
   // (Forward + Z is a string of its own: the thrust, a stepping wheel cut, a twin stab, a shoulder
   // bash, then a leaping cleave that slams it flat, an ender like the jab's crescent. 2026-12-03.)
-  ftilt: mk('ftilt', 'wrthrust', { step: 16 }, { pct: 56, reach: 104, h: 46, pierce: true, targets: 2, knock: 40, hs: 28, fx: 'wrhitbig', big: true, stop: 0.05, shake: 1 }),
-  fwd1: mk('fwd1', 'wrwheel', { step: 14 }, { pct: 40, reach: 80, h: 70, targets: 2, knock: 40, hs: 28, arc: [20, 200], thick: 11, fx: 'wrhit', stop: 0.04 }),
-  fwd2: mk('fwd2', 'wrtwinstab', { step: 8 },
+  // (`vsMob`, on this string and the Up string: how hard each blow hits a monster. Monsters only flinch since
+  // 2026-12-12 (world/mobs.js onlyFlinches), so these two no longer lose time throwing it out of reach, and
+  // mashed at full strength they out-damaged the jab by a third and more (tests/feel.test.js). In the duel,
+  // where they still launch, and on bosses, who never went up, they hit as ever.)
+  ftilt: mk('ftilt', 'wrthrust', { vsMob: 0.85, step: 16 }, { pct: 56, reach: 104, h: 46, pierce: true, targets: 2, knock: 40, hs: 28, fx: 'wrhitbig', big: true, stop: 0.05, shake: 1 }),
+  fwd1: mk('fwd1', 'wrwheel', { vsMob: 0.85, step: 14 }, { pct: 40, reach: 80, h: 70, targets: 2, knock: 40, hs: 28, arc: [20, 200], thick: 11, fx: 'wrhit', stop: 0.04 }),
+  fwd2: mk('fwd2', 'wrtwinstab', { vsMob: 0.85, step: 8 },
     { pct: 26, reach: 96, h: 46, pierce: true, targets: 2, knock: 10, hs: 24, fx: 'wrhit' },
     { pct: 30, reach: 100, h: 46, pierce: true, targets: 2, knock: 24, hs: 24, fx: 'wrhit', stop: 0.04 }),
   // (Struck with her shoulder: no blade smear.)
-  fwd3: mk('fwd3', 'wrbump', { step: 12 }, { pct: 38, reach: 58, h: 60, targets: 2, knock: 30, hs: 26, fx: 'wrhitbig', stop: 0.05, shake: 1 }),
+  fwd3: mk('fwd3', 'wrbump', { vsMob: 0.85, step: 12 }, { pct: 38, reach: 58, h: 60, targets: 2, knock: 30, hs: 26, fx: 'wrhitbig', stop: 0.05, shake: 1 }),
   // (Its ender carries her to the wall (2026-12-04): a long low flight (`fly`: no drag on it,
   // world/mobs.js) that splats her on it when it's near (WALL_SPLAT), and lands her flat when it isn't.)
-  fwd4: mk('fwd4', 'wrcleave', { step: 16, after: 0.08, finisher: true }, { pct: 74, reach: 86, h: 70, targets: 3, knock: 400, launch: 190, fly: true, arc: [-150, 168], thick: 13, fx: 'wrhitbig', big: true, stop: 0.08, shake: 3 }),
+  fwd4: mk('fwd4', 'wrcleave', { vsMob: 0.85, step: 16, after: 0.08, finisher: true }, { pct: 74, reach: 86, h: 70, targets: 3, knock: 400, launch: 190, fly: true, arc: [-150, 168], thick: 13, fx: 'wrhitbig', big: true, stop: 0.08, shake: 3 }),
   // Up + Z, then Z (2026-12-03): keep it up. The uppercut throws it up; then blows aimed up over her
   // head keep popping it up there like a ball (a halo cut over her head, two stabs straight up, a
   // hopping rising cut), and the ender throws it sky-high with her leaping up after it, straight
   // into the air string.
-  utilt: mk('utilt', 'wrupper', { step: 8 }, { pct: 60, reach: 74, h: 96, targets: 2, knock: 20, launch: 290, arc: [80, -175], thick: 11, fx: 'wrhit', stop: 0.05 }),
-  up1: mk('up1', 'wrhalo', { step: 6 }, { pct: 32, reach: 66, h: 120, dy: -34, targets: 2, knock: 8, juggle: 22, hs: 28, arc: [100, -220], thick: 10, fx: 'wrhit' }),
-  up2: mk('up2', 'wrpogo', { step: 2 },
+  utilt: mk('utilt', 'wrupper', { vsMob: 0.75, step: 8 }, { pct: 60, reach: 74, h: 96, targets: 2, knock: 20, launch: 290, arc: [80, -175], thick: 11, fx: 'wrhit', stop: 0.05 }),
+  up1: mk('up1', 'wrhalo', { vsMob: 0.75, step: 6 }, { pct: 32, reach: 66, h: 120, dy: -34, targets: 2, knock: 8, juggle: 22, hs: 28, arc: [100, -220], thick: 10, fx: 'wrhit' }),
+  up2: mk('up2', 'wrpogo', { vsMob: 0.75, step: 2 },
     { pct: 16, reach: 58, h: 124, dy: -38, targets: 2, knock: 4, juggle: 24, hs: 24, arc: [24, -48], thick: 8, span: 0.1, fx: 'wrhit' },
     { pct: 20, reach: 58, h: 124, dy: -38, targets: 2, knock: 4, juggle: 26, hs: 24, arc: [24, -48], thick: 8, span: 0.1, fx: 'wrhit', stop: 0.04 }),
-  up3: mk('up3', 'wrhopcut', { step: 5 }, { pct: 32, reach: 70, h: 120, dy: -34, targets: 2, knock: 10, juggle: 24, hs: 28, arc: [120, -210], thick: 11, fx: 'wrhit', stop: 0.04 }),
-  up4: mk('up4', 'wrascend', { step: 6, after: 0.06, finisher: true, toAir: true }, { pct: 64, reach: 78, h: 124, dy: -36, targets: 3, knock: 20, launch: 470, hop: 470, arc: [110, -250], thick: 14, span: 0.2, fx: 'wrhitbig', big: true, stop: 0.09, shake: 3 }),
+  up3: mk('up3', 'wrhopcut', { vsMob: 0.75, step: 5 }, { pct: 32, reach: 70, h: 120, dy: -34, targets: 2, knock: 10, juggle: 24, hs: 28, arc: [120, -210], thick: 11, fx: 'wrhit', stop: 0.04 }),
+  up4: mk('up4', 'wrascend', { vsMob: 0.75, step: 6, after: 0.06, finisher: true, toAir: true }, { pct: 64, reach: 78, h: 124, dy: -36, targets: 3, knock: 20, launch: 470, hop: 470, arc: [110, -250], thick: 14, span: 0.2, fx: 'wrhitbig', big: true, stop: 0.09, shake: 3 }),
   // Down + Z, then Z (2026-12-03): on the floor. The low sweep trips it flat; a stab down into it
   // where it lies bounces it back up off the floor (world/mobs.js, once a knockdown); two quick low
   // cuts and a crouching spin keep it bobbing low, and the ender drives the blade into the ground,
@@ -1472,6 +1477,8 @@ function land(world, s) {
     let roll = rollHit(dmgRange, stats, m.def, char.level, Math.random, s.crit || just ? 1 : 0);
     if (roll && basic) roll = { ...roll, damage: Math.max(1, Math.round(roll.damage * scaleK * (world.duel ? DUEL_BASIC : 1))) };
     else if (roll && special) roll = { ...roll, damage: Math.max(1, Math.round(roll.damage * scaleK)) };
+    // (A blow that hits a monster softer than a fighter, `vsMob`: the Forward and Up strings, WR_MOVES.)
+    if (roll && s.vsMob && onlyFlinches(m)) roll = { ...roll, damage: Math.max(1, Math.round(roll.damage * s.vsMob)) };
     // A backstab hits harder on a monster that isn't facing you.
     const behind = Math.sign(m.dir || 1) === Math.sign(m.x - body.x);
     const stab = s.backstab ?? 0;

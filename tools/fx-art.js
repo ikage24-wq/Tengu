@@ -5806,40 +5806,6 @@
   const TEAM = ['#ffffff', '#fff1dc', '#ffc58a', '#ff9670', '#c4567a'];
   const TEAMSKY = PAL.sky;
 
-  // A Team Catch on a monster: two little stars, peach and sky, fly in from either side and clink
-  // together in a burst, a ring flicks out, and they break into beads and sparkles.
-  E.teamcatch = (() => {
-    const c = 110;
-    return {
-      w: 220, h: 220, n: 8, fps: 30, px: c, py: c,
-      draw(ctx, i) {
-        if (i <= 1) {
-          const d = [46, 18][i];
-          goldStar(ctx, c - d, c + d * 0.3, 15 + i * 3, -0.4 + i * 0.4, TEAM);
-          goldStar(ctx, c + d, c - d * 0.3, 15 + i * 3, 0.4 - i * 0.4, TEAMSKY);
-          for (const sd of [-1, 1]) speedLine(ctx, sd < 0 ? TEAM : TEAMSKY, c + sd * (d + 46), c - sd * (d * 0.3 + 14), c + sd * (d + 16), c - sd * (d * 0.3 + 4), 5);
-          return;
-        }
-        if (i <= 4) {
-          const k = (i - 2) / 2;
-          starburst(ctx, TEAM, c, c, [30, 38, 32][i - 2], 10, 901, { inner: 0.36, rot: i * 0.2 });
-          celRing(ctx, TEAMSKY, c, c, 34 + k * 40, 12 - k * 7, { broken: k * 0.5, seed: 902 });
-          goldStar(ctx, c - 12 - k * 22, c - 4, 12 - k * 4, -0.5 - k, TEAM);
-          goldStar(ctx, c + 12 + k * 22, c + 4, 12 - k * 4, 0.5 + k, TEAMSKY);
-          return;
-        }
-        const k = (i - 5) / 2;
-        const R = rng(903);
-        for (let j = 0; j < 10; j++) {
-          const a = (j / 10) * TAU + R() * 0.4;
-          const d = 46 + k * 40 + R() * 14;
-          const r = (j % 3 ? 6 : 9) * (1 - k * 0.6);
-          sparkle(ctx, j % 2 ? TEAM : TEAMSKY, c + Math.cos(a) * d, c + Math.sin(a) * d - k * 10, r, j);
-        }
-      },
-    };
-  })();
-
   // A bead of the link between party members fighting side by side (loops): a small peach
   // sparkle with a sky heart, breathing.
   E.teamlink = {

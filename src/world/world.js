@@ -91,7 +91,7 @@ import { tickDerby } from './derby.js';
 import { tickFawnelle } from './fawnelle.js';
 import { calmKill, tickCalm, isCalm, soothes, CALM_EXP } from './calm.js';
 import { tickHabits, napping } from './habits.js';
-import { teamHit, teamLanded, tickTeam } from './teamwork.js';
+import { teamHit, tickTeam } from './teamwork.js';
 import { nestKill } from './nest.js';
 import { tickCoop, coopHit, pqKill } from './coop.js';
 import { DISH_BY_ID } from '../data/cooking.js';
@@ -1515,21 +1515,23 @@ export function stepFighter(world, dt, input) {
       }
       continue;
     }
-    teamLanded(world, m, h);
+    // Braced on this blow (world/mobs.js BRACE): it plants its feet, a puff of dust under it.
+    if (m.braceAt === world.now) world.fx.push({ kind: 'wrdust', x: m.x, y: m.y - (m.air ?? 0) - 6, r: Math.max(34, (m.def.w ?? 30) * 0.9), t: 0, dur: 0.35 });
     // Sent flying hard by her own blow: it bowls over whatever it runs into (world/grab.js).
     // (Not a crumpling blow: that one leaves it reeling on its feet.)
     if (!h.party && !h.stranger && !m.bowl && !h.crumple) sendFlying(world, m, h.bowledBy, h.gen ?? 0, h.bowlSet);
     // A crumpling blow (`crumple`): it sinks reeling where it stands (world/mobs.js).
-    if (h.crumple && !m.def.boss && !m.held) m.crumpleT = Math.max(m.crumpleT ?? 0, h.crumple);
+    // (A monster only flinches, world/mobs.js onlyFlinches: crumples, trips and knockdowns are the duel's.)
+    if (h.crumple && m.duel && !m.held) m.crumpleT = Math.max(m.crumpleT ?? 0, h.crumple);
     // Tripped (the low sweep): knocked flat where it stands, in front of her (world/mobs.js KNOCKDOWN).
-    if (h.trip && !m.def.boss && !m.held && !(m.air > 0) && !m.def.fly) {
+    if (h.trip && m.duel && !m.held && !(m.air > 0) && !m.def.fly) {
       m.downT = KNOCKDOWN.time;
       m.fallDir = Math.sign(m.x - h.fromX) || 1;
       m.knockVx = 0;
     }
     // A knockdown ender (`down`: px it slides off along the floor): flat on its back a short step
     // away, where a hit on the floor pops it back up once (world/mobs.js KNOCKDOWN).
-    if (h.down && !m.def.boss && !m.held && !(m.air > 0) && !m.def.fly) {
+    if (h.down && m.duel && !m.held && !(m.air > 0) && !m.def.fly) {
       m.downT = KNOCKDOWN.time;
       m.fallDir = Math.sign(m.x - h.fromX) || 1;
       // (Sliding to a stop: 0.8 of its speed kept a frame, so it covers speed / 12 px.)

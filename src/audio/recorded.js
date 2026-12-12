@@ -130,7 +130,6 @@ export const RECORDED = {
   tmswish: { trim: 0 },
   tcbubblepop: { trim: 0 },
   // Team moves.
-  teamcatch: { trim: -2.1, music: true },
   teamrevive: { trim: -1.4, music: true },
   // The emotes.
   emoteCheer: { trim: -1.8 },

@@ -125,11 +125,15 @@ tests/melee.test.js, tests/anim.test.js.
 - **Feel, every job** (`world/feel.js`): dodge (Shift; untouchable for most of it, cancels a move only once its
   blow is out); just dodge (a split-second freeze, a whiffed monster reels, next blow a sure crit; bosses don't
   reel); jump cancels on a landed blow, buffered jump; no lost presses; short hop, fast fall, coyote time, eight-
-  way air dodge, Enemy Step; juggles that fade (~6 hits); monster reactions (twist, tumble, bounce, dizzy).
+  way air dodge, Enemy Step.
+- **Monsters only flinch** (2026-12-12, the player): a blow holds one reeling a moment and pushes it a little
+  (a big one skids it along the floor); never launched, juggled, spiked, knocked down or sent flying. After a
+  string of six it braces (super armor, 1.4 s) and hits back. Launches, juggles and knockdowns are the duel's
+  stand-in's only. Bosses never flinch. world/mobs.js onlyFlinches; tests/feel.test.js.
 - **No screen effects in fights:** no shake, camera punch, slow motion, dim, tint or screen flash (the short
   per-blow hit freezes stay). tests/no-fight-shake.test.js.
-- **No hard crowd control:** no stuns, freezes, sleeps, roots or pins from moves; hitstun, knockdowns,
-  launches and throws are the control. A slow is fine.
+- **No hard crowd control:** no stuns, freezes, sleeps, roots or pins from moves; hitstun is the control (and
+  in the duel knockdowns, launches and throws). A slow is fine.
 - **Never limit fun:** no once-per-combo or press-blocking rules; fix loops Smash style (stale moves, damage
   scaling, end lag, real defence).
 - **One button and a direction:** each direction starts its own Z string; mash Z through five steps to a big

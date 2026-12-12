@@ -391,7 +391,6 @@ S['castSteel'] = [[('blade', 0.0, 0.36, 0, 0), ('leversmall', 0.0, 0.2, -6, 100)
 # Blade Dancer.
 # Sky Dancer.
 # Team moves.
-S['teamcatch'] = [[('syringe', 0.0, 0.2, 0, 0), ('body', peak('body', 1.16, 1.46), 0.2, -10, 0)]]
 S['teamrevive'] = [[('astonish', 3.0, 1.3, 0, 0), ('light', 0.0, 1.0, -4, 0)]]
 S['teamburst'] = [[('bigboom', 0.0, 1.4, 0, 0), ('smash', peak('smash', 0, 0.6), 0.4, -4, 0)]]
 

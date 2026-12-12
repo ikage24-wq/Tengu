@@ -11,7 +11,7 @@ import { addItem, removeItem, countItem, TAB_SIZE } from '../core/inventory.js';
 import { loadMap } from '../world/world.js';
 import { friendWorking, friendFeast } from '../world/coop-life.js';
 import { onPartyQuestMsg } from '../world/partyquest.js';
-import { friendLaunched, standUp } from '../world/teamwork.js';
+import { standUp } from '../world/teamwork.js';
 import { applyCoopShared } from '../world/coopboss.js';
 import { setSail, setSailHandler, ROUTES } from '../world/voyage.js';
 
@@ -555,24 +555,15 @@ export const togetherApi = {
   teamFriends(world) {
     return partyFriends().filter((g) => g.map === world.map.id && g.body);
   },
-  teamLaunch(world, m, chain) {
-    if (!online.party) return;
-    m.net ??= `${online.id}:${m.uid}`;
-    send({ t: 'team', op: 'launch', map: world.map.id, mob: m.net, chain });
-  },
   teamRevive(world, to, pct) {
     send({ t: 'team', op: 'revive', to, pct, name: world.char.name });
   },
 };
 
-// A party friend's team move, worked out in their game: a launch you can catch, getting you back
-// up.
+// A party friend's team move, worked out in their game: getting you back up.
 function onTeam(world, msg, g) {
   if (!inParty(msg.id) || (msg.map && msg.map !== world.map.id)) return;
-  if (msg.op === 'launch') {
-    const m = world.mobs.find((o) => o.net === msg.mob || `${online.id}:${o.uid}` === msg.mob);
-    friendLaunched(world, m, msg.id, msg.chain ?? 0);
-  } else if (msg.op === 'revive' && msg.to === online.id) standUp(world, Math.min(1, Math.max(0.05, Number(msg.pct) || 0.3)), g?.name ?? 'A friend');
+  if (msg.op === 'revive' && msg.to === online.id) standUp(world, Math.min(1, Math.max(0.05, Number(msg.pct) || 0.3)), g?.name ?? 'A friend');
 }
 
 export function handleTogether(world, msg, g) {

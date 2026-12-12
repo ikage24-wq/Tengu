@@ -43,7 +43,7 @@ function arena(mobs = [], x0 = 600) {
 }
 const tap = (w) => updateWorld(w, DT, keys([], ['KeyQ']));
 
-test('she summons it: the ring opens, the meteor drops on the spot ahead, everything near it is hit and popped up', () => {
+test('she summons it: the ring opens, the meteor drops on the spot ahead, everything near it is hit, on its feet', () => {
   const spot = 600 + METEOR.ahead;
   const w = arena([spot - 30, spot + 40, 1100]);
   tap(w);
@@ -57,10 +57,11 @@ test('she summons it: the ring opens, the meteor drops on the spot ahead, everyt
   let up = false;
   for (let i = 0; i < 40; i++) {
     updateWorld(w, DT, idle);
-    if (w.mobs[0].air > 10 && w.mobs[1].air > 10) up = true;
+    if (w.mobs[0].air > 0 || w.mobs[1].air > 0) up = true;
   }
   assert.ok(w.mobs[0].hp < 1e9 && w.mobs[1].hp < 1e9, 'both near the spot hit');
-  assert.ok(up, 'popped up into the air');
+  // (2026-12-12, the player: monsters only flinch, never knocked up. world/mobs.js onlyFlinches.)
+  assert.ok(!up, 'on their feet');
   assert.equal(w.mobs[2].hp, 1e9, 'one far off is not');
   assert.ok(w.fx.some((f) => f.kind === 'mgcrater'), 'a crater');
   assert.ok(Math.abs(w.body.x - 600) < 8, 'she summons it from where she stands');

@@ -301,8 +301,8 @@ export function tickYank(m, dt) {
   return true;
 }
 
-// A hit: knocked back (`knock` px/s, away from the blow; negative pulls in), and popped up into
-// the air by a launcher (`launch` px/s); bosses stand firm.
+// A hit on the duel's stand-in (a monster only flinches, above): knocked back (`knock` px/s, away from the blow;
+// negative pulls in), and popped up into the air by a launcher (`launch` px/s).
 // Juggles (world/feel.js): blows in the air hold a monster up, but less and less the longer it has
 // been up, so no string keeps one there for good (gone after JUGGLE_MAX seconds aloft).
 // (Platform-fighter juggles since 2026-12-02, the player: "balanced and fun": every hit it takes
@@ -313,6 +313,39 @@ const juggleK = (m, now) => Math.max(0, Math.min(1 - (m.juggleHits ?? 0) / JUGGL
 // frame advantage, so a string that's quick enough truly combos. world/melee.js WR_MOVES.)
 // (`chain`: false for a move's blows after its first, which don't count toward a knockdown.)
 // (`fly`: sent flying with no drag till it lands: the forward string's wall carry.)
+// Monsters only flinch (2026-12-12, the player: "I kinda dont like monsters getting knocked up", then "I dont like
+// them even falling on the ground they should just get hit stunned a bit only monsters tho cuz atm they will never
+// use any of their attacks could even add super armor sometimes"): a blow holds a monster in its hitstun and pushes
+// it a little, nothing more. No launch, juggle, spike, knockdown, crumple, trip, wall bounce or being sent flying;
+// those stay for the duel's stand-in for the other fighter (`m.duel`), and bosses stand firm as ever.
+// And a string can't keep one reeling for good: on the blow that would have knocked it down (CHAIN.down in a row,
+// world/brawl.js) it braces instead, super armor for BRACE.time: blows still hurt it and light it up, but it
+// doesn't flinch or budge, and it comes at her and hits back (a counter punishes that, world.js gearHit).
+export const BRACE = { time: 1.4 };
+// (A blow that would have thrown it (any launcher, or the forward string's finisher, a `fly` blow) carries a monster
+// off along the floor instead of through the air: it skids on its feet, keeping SKID of its speed a frame while it
+// reels, so a big blow's push carries up to about 100 px; a launcher with a light push still barely moves it.)
+export const SKID = 0.95;
+export const onlyFlinches = (m) => !m.duel && !m.def.boss;
+export const braced = (m, now) => m.braceUntil > now && m.hp > 0;
+function flinch(m, fromX, now, knock, hs, chain, fly, launch) {
+  m.fly = false;
+  m.skid = fly || launch > 0;
+  if (braced(m, now)) {
+    m.knockVx = 0;
+    return;
+  }
+  if (chain && chainHit(m, now)) {
+    m.braceUntil = now + BRACE.time;
+    m.braceAt = now;
+    m.stagger = 0;
+    m.knockVx = 0;
+    return;
+  }
+  m.stagger = Math.max(m.stagger, hs != null ? hs / 60 : knock > 150 ? 0.4 : 0.25);
+  m.knockVx = (m.x >= fromX ? 1 : -1) * knock * (knock >= 250 ? 0.75 : 0.5);
+}
+
 export function hitMob(m, damage, fromX, now, { knock = 90, launch = 0, spike = false, hold = null, hs = null, fly = false, chain = true } = {}) {
   // (`m.minHp`: a boss that can't be brought lower for now, like Gnarlroot holding on to Yomogi.)
   m.hp = Math.max(m.minHp ?? 0, m.hp - damage);
@@ -323,7 +356,8 @@ export function hitMob(m, damage, fromX, now, { knock = 90, launch = 0, spike = 
   m.aggroUntil = now + AGGRO_TIME;
   // A hit wakes it from a nap; a peaceful one that's hurt runs off (world/habits.js).
   m.habit = !m.def.aggro && !m.def.boss && m.hp > 0 ? { kind: 'flee', x: m.x + (m.x >= fromX ? 1 : -1) * 300, speed: 1.8, until: now + 2.5 } : null;
-  if (!m.def.boss) {
+  if (onlyFlinches(m)) flinch(m, fromX, now, knock, hs, chain, fly, launch);
+  else if (!m.def.boss) {
     m.stagger = Math.max(m.stagger, hs != null ? hs / 60 : knock > 150 ? 0.4 : 0.25);
     // Everyday blows barely nudge (half their push), so monsters stay in reach; heavy ones still
     // shove clearly (three quarters), and launchers send them up as ever.
@@ -417,8 +451,9 @@ export function tickAir(m, dt) {
       Object.assign(m, { air: 0, airV: 0, bounced: false, wallBounced: false, tumble: 0, juggleHits: 0, stagger: FEET.lag, feetAt: (m.feetAt ?? 0) + 1 });
       return true;
     }
-    // (Or dropped out of a juggle: a monster that took blows up there lands flat, world/brawl.js.)
-    const down = (m.duel ? m.flat : m.bounced || (m.juggleHits ?? 0) >= 2) && !m.spiked && !m.def.fly && !m.def.boss;
+    // (Laid flat by its blow, the stand-in lands flat; a monster only flinches, so it always lands on its feet,
+    // onlyFlinches above.)
+    const down = m.duel && m.flat && !m.spiked && !m.def.fly && !m.def.boss;
     m.air = 0;
     m.airV = m.spiked ? 330 : hard ? 150 : 0;
     if (m.spiked) m.splatAt = (m.splatAt ?? 0) + 1;
@@ -439,10 +474,9 @@ export function tickAir(m, dt) {
 
 // Knocked down: how long it lies there, and how hard a hit on it while it's down bounces it up.
 export const KNOCKDOWN = { time: 0.8, otg: 250 };
-// Where a monster knocked along to `nx` ends up: within its ends, and bounced back off a wall (the
-// map's own ends) when it's thrown into one hard enough (`wallHit` counts them, for the world's
-// dust and thud).
-export const WALL_BOUNCE = { speed: 220, keep: 0.45, up: 240 };
+// Where a monster knocked along to `nx` ends up: within its ends. (A monster only flinches, so it
+// just stops at a wall; the duel's stand-in thrown into one hard enough, past `speed`, splats on it.)
+export const WALL_BOUNCE = { speed: 220 };
 // A duel fighter thrown into a wall splats on it instead (2026-12-04, the player picked it from the
 // duel lab: "corners matter"): stuck flat to it for `hold` s, where she can be hit again, then she
 // peels off it, pushed out `off` px/s and up `up`, falling to the floor.
@@ -463,13 +497,6 @@ export function knockInto(m, nx) {
     m.wallBounced = true;
     m.wallHit = (m.wallHit ?? 0) + 1;
     m.tumble = 0;
-  } else if (wall && Math.abs(m.knockVx ?? 0) > WALL_BOUNCE.speed && !m.wallBounced && !m.def.boss) {
-    m.knockVx = -m.knockVx * WALL_BOUNCE.keep;
-    m.airV = Math.max(m.airV ?? 0, WALL_BOUNCE.up);
-    m.air = Math.max(m.air ?? 0, 1);
-    m.wallBounced = true;
-    m.wallHit = (m.wallHit ?? 0) + 1;
-    m.tumble = Math.sign(m.knockVx) * 8;
   }
   return Math.max(lo, Math.min(hi, nx));
 }
@@ -693,7 +720,7 @@ export function updateMob(m, player, dt, now) {
   } else if (m.stagger > 0) {
     m.stagger -= dt;
     m.x = knockInto(m, m.x + m.knockVx * dt);
-    m.knockVx *= 0.85;
+    m.knockVx *= m.skid ? SKID : 0.85;
   } else if (m.special?.warn > 0 || m.cast) {
     // Bosses stand still while winding up (or casting: world/story.js rotationTurn).
   } else if (m.lureUntil > now && !m.def.boss && m.lureX != null) {

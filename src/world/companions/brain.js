@@ -5,8 +5,8 @@
 // Where she goes and what she's after is the party's thinking (world/party.js: hunting the map, her
 // role in a dungeon run, standing by the fallen, a ping); this is the fight itself once she's there:
 //   - facing it first (a tap of the arrow its way), never swinging at air;
-//   - her job's Z string, tapped to its own rhythm, with the command moves mixed in (the launcher on
-//     something light, then up after it for the air string; the dash attack running in);
+//   - her job's Z string, tapped to its own rhythm, with the command moves mixed in (the dash attack
+//     running in);
 //   - her hotbar, read like a player reads it: each skill kept for what it's good at (a pack round
 //     her, a line ahead, a boss, closing a gap, getting out), only off cooldown and with the MP for it,
 //     held for as long as a held one is worth, with a little of her own taste in which she likes;
@@ -19,7 +19,7 @@ import { cooldownLeft, castBlocker } from '../combat.js';
 import { skillAt } from '../../data/skills.js';
 import { groupOf, isUp, hpOf, maxHpOf } from '../dungeon.js';
 import { callout } from '../botfight.js';
-import { passOdds, passed, healYouAt, tried, worked, careful } from './lessons.js';
+import { healYouAt, tried, worked, careful } from './lessons.js';
 import { stanceFor } from '../orders.js';
 
 const between = (a, b, rng) => a + rng() * (b - a);
@@ -79,7 +79,9 @@ const WAYS = {
   pride: { label: 'Show-off', color: '#f08ac0', text: 'Reaches for her big skills.' },
   patience: { label: 'Steady', color: '#5aa8ff', text: 'Reads boss moves early, and waits for the right moment.' },
   drive: { label: 'Relentless', color: '#ffa04d', text: 'Keeps her eyes up and never lets up between blows.' },
-  warmth: { label: 'Team player', color: '#3fc48a', text: 'Sends monsters up for you to catch.' },
+  // (Her passes, monsters sent up for you to catch, went with the launches, 2026-12-12; warmth shows in what
+  // she joins in on, world/companions/life.js.)
+  warmth: { label: 'Team player', color: '#3fc48a', text: 'Joins in when the party cheers or dances.' },
   curiosity: { label: 'Curious', color: '#b48cff', text: 'Likes trying her skills.' },
 };
 export function fightWay(bot) {
@@ -215,24 +217,9 @@ function plan(bot, world, w, m, rng) {
   if (b.facing !== way && Math.abs(m.x - b.x) > 6) return [{ keys: [toward], t: TICK * 2 }];
   const f = sizeUp(bot, world, w, m);
   // Your order (world/orders.js): All out! (every skill, held full, never careful) or Stay back (short,
-  // safe moves, nothing that sends her off after a launch).
+  // safe moves).
   const stance = stanceFor(bot, world);
   const wary = stance === 'back' || (stance !== 'allout' && careful(bot, world));
-  // Combos with you (world/teamwork.js Team Catch): one sent up high by someone else, she jumps up
-  // after it and plays her air string on it; one by you and light enough, she sends it up for you.
-  const up = m.air ?? 0;
-  if (stance !== 'back' && m.lift && m.lift.by !== bot.id && up > 40 && !f.boss && b.onGround && f.dx < 80) {
-    return [{ keys: ['Space'], t: TICK * Math.round(between(5, 9, rng)) }, { keys: [], t: between(0.06, 0.12, rng) }, { keys: ['KeyZ'], t: TICK * 3 }, { keys: [], t: 0.12 }, { keys: ['KeyZ'], t: TICK * 3 }, { keys: [], t: 0.12 }, { keys: ['KeyZ'], t: TICK * 3 }, { keys: [], t: 0.1 }];
-  }
-  const you = world.body;
-  const byYou = bot.party && !world.dead && you.onGround && Math.abs(you.x - m.x) < 120 && Math.abs(you.y - m.y) < 40;
-  // (More to you if you catch them, fewer if they keep falling: world/companions/lessons.js.)
-  if (stance !== 'back' && byYou && !f.boss && !m.def.fly && !m.lift && f.dx < 60 && f.pack <= 2 && b.onGround && rng() < 0.25 * (0.6 + taste.t.warmth * 0.8) * passOdds(bot, world)) {
-    // (Up it goes, and she leaves it to you: no chasing it up herself.)
-    me.passAt = world.now;
-    passed(bot, m, world.now);
-    return [{ keys: ['ArrowUp', 'KeyZ'], t: TICK * 3 }, { keys: [], t: between(0.45, 0.7, rng) }];
-  }
   // A hotbar skill, now and then, for what it's for.
   if (rng() < (stance === 'allout' ? Math.min(0.95, taste.skills * 1.5) : taste.skills * 0.5)) {
     const choices = [];
@@ -259,10 +246,6 @@ function plan(bot, world, w, m, rng) {
       tried(bot, w, c.id, f, hold);
       return [{ keys: [c.code], t: hold }, { keys: [], t: TICK * 2 }];
     }
-  }
-  // The launcher and up after it, on something light that can go up (not while careful).
-  if (!wary && !f.boss && !m.def.fly && f.dx < 60 && f.pack <= 2 && b.onGround && rng() < 0.12) {
-    return [{ keys: ['ArrowUp', 'KeyZ'], t: TICK * 3 }, { keys: [], t: 0.22 }, { keys: ['Space'], t: TICK * 4 }, { keys: [], t: 0.06 }, { keys: ['KeyZ'], t: TICK * 3 }, { keys: [], t: 0.12 }, { keys: ['KeyZ'], t: TICK * 3 }, { keys: [], t: 0.12 }, { keys: ['KeyZ'], t: TICK * 3 }, { keys: [], t: 0.1 }];
   }
   // Her Z string: a tap, then the beat to the next.
   return [{ keys: ['KeyZ'], t: TICK * 3 }, { keys: [], t: Math.max(TICK * 2, taste.beat + between(-0.02, 0.04, rng)) }];

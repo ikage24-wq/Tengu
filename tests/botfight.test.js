@@ -8,7 +8,7 @@ import { makeBotCharacter, createBots, recruitBot, updateBots } from '../src/wor
 import { createWorld, loadMap, updateWorld } from '../src/world/world.js';
 import { joinParty, partyMembers } from '../src/world/party.js';
 import { startRun, groupOf, addZone, dangerFor } from '../src/world/dungeon.js';
-import { evade, callout, placeInGroup, catchable, focusOf } from '../src/world/botfight.js';
+import { evade, callout, placeInGroup, focusOf } from '../src/world/botfight.js';
 import { navOf } from '../src/world/nav.js';
 import { computeStats } from '../src/core/stats.js';
 import { shape } from '../src/world/chatlog.js';
@@ -38,22 +38,6 @@ function member(world, level, jobs) {
 
 // (Which skill, which command move: her own brain's now, world/companions/brain.js and
 // tests/companions.test.js. What's left here is what goes on round them.)
-test('a monster someone else threw up is one to jump after (a team catch)', () => {
-  const rng = seeded(9);
-  const { world } = heroAt(rng, 40, ['moonmoth']);
-  loadMap(world, 'woods', 'start');
-  const bot = member(world, 38, ['moonmoth']);
-  bot.stats = computeStats(bot.char);
-  bot.body = { x: 400, y: world.map.groundY, vx: 0, onGround: true, facing: 1 };
-  const base = world.mobs[0];
-  const one = { ...base, x: 430, y: world.map.groundY, hp: base.def.hp, air: 60, botLaunch: null };
-  world.mobs = [one];
-  assert.equal(catchable(bot, world), one);
-  // (Its own launch is hers already: not one to catch.)
-  one.botLaunch = { id: bot.id, at: world.now };
-  assert.equal(catchable(bot, world), null);
-});
-
 test('your target (or your ping) is the one they focus', () => {
   const rng = seeded(4);
   const { world } = heroAt(rng, 30, ['tidemage'], 'woods');
