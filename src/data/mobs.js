@@ -21,10 +21,13 @@ const mob = (def) => ({ fly: false, aggro: true, boss: false, ...def });
 
 export const MOBS = {
   puffle: mob({
-    id: 'puffle', name: 'Blossom Kit', level: 1, hp: 12, atk: 6, def: 0, acc: 8, eva: 0, exp: 8, gold: [1, 2],
-    // (Speed 18 with no dart: it ambles the fox base's own walk and eases into a playful trot when it
-    // gives chase; a creep-then-run gait makes a four-legged base flip between gaits.)
-    speed: 18, w: 33, h: 32, art: 'puffle', aggro: false, drops: [{ id: 'fluff', chance: 0.6 }, { id: 'cotton', chance: 0.08 }, { id: 'kitty_ears', chance: 0.01 }],
+    id: 'puffle', name: 'Honeypaw', level: 1, hp: 12, atk: 6, def: 0, acc: 8, eva: 0, exp: 8, gold: [1, 2],
+    // (The Honeypaw, 2026-12-12, render/honeypaw/: a honey bear cub that sneaks honey from the meadow's hive, the
+    // first monster a new hero meets; its id stays `puffle` for saves and quests. Speed 16: its own amble, one paw
+    // at a time, never a dart. Its three moves, Honey Swat, Tumble Bump and Bear Hug Flop, it takes in turn; it
+    // drops its fluff and, now and then, a bit of the comb it pinched.)
+    speed: 16, w: 26, h: 32, art: 'honeypaw', aggro: false, moves: ['swat', 'bump', 'flop'],
+    drops: [{ id: 'fluff', chance: 0.6 }, { id: 'honeycomb', chance: 0.08 }, { id: 'kitty_ears', chance: 0.01 }],
   }),
   snailbun: mob({
     id: 'snailbun', name: 'Bud Snail', level: 2, hp: 22, atk: 8, def: 0, acc: 10, eva: 0, exp: 12, gold: [1, 2],

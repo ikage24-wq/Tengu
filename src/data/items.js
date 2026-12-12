@@ -455,7 +455,7 @@ add({ id: 'return_scroll', name: 'Homeward Scroll', type: 'use', price: 40, effe
 // ---------- Monster drops (etc) ----------
 
 const ETC = [
-  ['fluff', 'Fox Fluff', 1, '#fff0fa'],
+  ['fluff', 'Cub Fluff', 1, '#f6d2a2'],
   ['shell', 'Snail Bud', 2, '#ff9ec0'],
   ['bee_fuzz', 'Puffbee Fluff', 1, '#ffd65a'],
   ['sprite_petal', 'Dandelion Seed', 2, '#f4f0ff'],

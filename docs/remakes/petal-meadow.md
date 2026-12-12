@@ -9,7 +9,7 @@ painted once in its own style, alive, every state looked at, and the self-check 
 - **Doors:** `west` to Sprout Village (its `east`, the meadow gate), `east` to Clover Hills (meadow2), `north` up to
   Windy Canyon (from the top of the map).
 - **Its monsters, levels 1-3, one a spot** (the player, 2026-11-10: crowded at two): Bud Snails on the ground,
-  Puffbees round their hive, Blossom Kits playing in the boughs, Dandelion Puffs drifting near the top. Their habits:
+  Puffbees round their hive, Honeypaws (honey bear cubs) playing in the boughs, Dandelion Puffs drifting near the top. Their habits:
   the snails doze and creep to the giant flower, the bees bob about the hive, the kits play chase, the puffs nap at
   night. Spot count kept (about 22) so the levelling pace holds; checked with tools/playthrough.mjs after.
 - **The Queen Bee** (level 6 area boss) bursts out of the giant hive after 150 kills; her fight needs room on the
@@ -53,7 +53,7 @@ east cherry's trunk carries up out of its crown, in open sky, reached by a ladde
   to the west, 480 and 350 to the east; the head asleep, drooping east above them; the stake, string ties and plaster
   on its west side), the hive hanging from the big east leaf (the Queen Bee's floor under it), the east cherry (two
   boughs and the lookout with the canyon gate), the lily pond and its jetty, the Clover Hills hedge arch.
-- Monsters: snails in the fields, Puffbees round the hive, Blossom Kits on the cherry boughs and leaves, Dandelion
+- Monsters: snails in the fields, Puffbees round the hive, Honeypaws on the cherry boughs and leaves, Dandelion
   Puffs near the top; about 22 spots, one monster each.
 - The joke, alive: the head breathes in its sleep and nods against the stake; full dandelion clocks never blow; the
   chimes hang still until the wind comes back (then the head lifts and the chimes ring).

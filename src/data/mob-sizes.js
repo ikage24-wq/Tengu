@@ -9,7 +9,7 @@
 // much its drawing is scaled about its feet (render/monsters.js drawMonster), and its hitbox with it (data/mobs.js).
 // Not listed: as drawn. Bosses as drawn too, unless listed (Madame Ophidia, over her lamias).
 export const MOB_SIZE = {
-  puffle: 0.85, // Blossom Kit: about 28 px, a fox kit, its long tail out behind
+  puffle: 0.9, // Honeypaw: about 28 px, a honey bear cub, up to her chin
   snailbun: 0.88, // Bud Snail: about 22 px, a snail, by her knee
   bumble: 0.83, // Puffbee: about 24 px, a round bee
   petalsprite: 0.8, // Dandelion Puff: about 40 px, a seed child under her puff: a child, as tall as her

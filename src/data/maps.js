@@ -179,7 +179,7 @@ export const MAPS = {
       // Beehive Banks: Puffbees round the hive, on the flower's low leaves.
       ...[990, 1060, 1240].map((x) => ({ mob: 'bumble', x, y: 560 })),
       ...[1500, 1570, 1630].map((x) => ({ mob: 'bumble', x, y: 480 })),
-      // Blossom Boughs: the Blossom Kits' playground in the cherries and up the flower.
+      // Blossom Boughs: the Honeypaws' playground in the cherries and up the flower.
       ...[300, 340].map((x) => ({ mob: 'puffle', x, y: 400 })),
       ...[560].map((x) => ({ mob: 'puffle', x, y: 360 })),
       ...[1860, 1900].map((x) => ({ mob: 'puffle', x, y: 400 })),
@@ -1274,7 +1274,7 @@ export const TOWNS = ['sprout', 'harbor', 'crag', 'grove'];
 
 // ---------- Dawnlight Isle: the tutorial island (world/tutorial.js walks you through it) ----------
 // Three small maps, west to east: the beach you wake up on (ledges to jump to and a rope to
-// climb), the practice field (a few harmless Blossom Kits), and the dock with the boat to Sprout
+// climb), the practice field (a few harmless Honeypaws), and the dock with the boat to Sprout
 // Village. Kuro, a young tengu, waits on each to show you the next thing. None of it is on the
 // world map: the island is off the coast.
 Object.assign(MAPS, {
@@ -1314,7 +1314,7 @@ Object.assign(MAPS, {
   },
   // The Practice Field (remade 2026-12-01, docs/remakes/practice-field.md): a rolling meadow round one huge blossom
   // tree with a rope swing. Kuro keeps his homemade dojo in its shade (a driftwood gate, a dummy with a pot for a
-  // helmet, a target nobody has hit); the Blossom Kits play on the open meadow east of it, the floor clear to fight on.
+  // helmet, a target nobody has hit); the Honeypaws play on the open meadow east of it, the floor clear to fight on.
   trainfield: {
     id: 'trainfield', name: 'Practice Field', theme: 'meadow', town: 'sprout',
     width: 1600, height: 560, groundY: 480,

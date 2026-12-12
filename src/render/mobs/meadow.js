@@ -1,6 +1,6 @@
 // Monster art: Petal Meadow and Clover Hills (levels 1-8), the first monsters a player meets.
-//   puffle      Blossom Kit: the Sakura Bud Kit, a petal-pink fox kit whose tail ends in a cherry-blossom
-//               bud that blooms when it pounces (on its own copy of the fox base, render/foxkit/, 2026-11-25)
+//   puffle      Honeypaw: a honey bear cub that sneaks honey from the meadow's hive, a cherry petal in its
+//               crown tufts (made from scratch 2026-12-12, render/honeypaw/, its art key 'honeypaw')
 //   snailbun    Bud Snail: the Cinnamon Swirl, a cream snail whose shell is an iced cinnamon roll with a
 //               strawberry on top (on its own copy of the shell crawler base, render/budsnail/, 2026-11-25)
 //   sproutling  Turnip Tot: the Mufflebeet, a round ruby beet always a little chilly in the root
@@ -10,7 +10,7 @@
 // art builds on.
 
 import { E, T, F } from './kit.js';
-import { FOXKIT } from '../foxkit/index.js';
+import { HONEYPAW_ART } from '../honeypaw/index.js';
 import { BUDSNAIL } from '../budsnail/index.js';
 import { TURNIPTOT } from '../turniptot/index.js';
 
@@ -212,8 +212,8 @@ function O(cx, cy, rx, ry, deg, c, n = 18) {
 }
 
 export const ART = {
-  // (Remade 2026-11-25 on the fox base: the Sakura Bud Kit, render/foxkit/.)
-  puffle: FOXKIT.art,
+  // (Remade 2026-12-12 from scratch: the Honeypaw, a honey bear cub, render/honeypaw/; drawn for the mob `puffle`.)
+  honeypaw: HONEYPAW_ART,
   // (Remade 2026-11-25 on the shell crawler base: the Cinnamon Swirl, render/budsnail/.)
   snailbun: BUDSNAIL.art,
   // (Remade 2026-11-25 on the veggie critter base: the Mufflebeet, render/turniptot/.)
@@ -222,7 +222,7 @@ export const ART = {
 
 // New display names, and the hitbox each design wants: { key: { name, w, h } }.
 export const INFO = {
-  puffle: { name: 'Blossom Kit', w: FOXKIT.w, h: FOXKIT.h },
+  puffle: { name: 'Honeypaw', w: 26, h: 32 },
   snailbun: { name: 'Bud Snail', w: BUDSNAIL.w, h: BUDSNAIL.h },
   sproutling: { name: 'Turnip Tot', w: TURNIPTOT.w, h: TURNIPTOT.h },
 };

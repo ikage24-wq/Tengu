@@ -8,9 +8,9 @@ its own style (CLAUDE.md, "The Manor is the quality bar").
 - **Doors:** `west` (from Dawnlight Beach's clifftop door, `east`) and `east` to Sunny Dock (`dock`'s `west`).
 - **Kuro** waits by the west door: you tell him what you saw from the lookout (A Better View), take Practice Makes
   Perfect, hand it in.
-- **The tutorial lessons here** (`world/tutorial.js`): defeat 3 Blossom Kits with Z, pick up 3 Fox Fluff with X,
+- **The tutorial lessons here** (`world/tutorial.js`): defeat 3 Honeypaws with Z, pick up 3 Cub Fluff with X,
   drink a red potion, hand in, learn Quick Step (K), put it on a hotkey; then east to the dock.
-- **Four Blossom Kits** (`puffle`), harmless, "they just love a game of chase": the first fight. The floor stays clear
+- **Four Honeypaws** (`puffle`, honey bear cubs since 2026-12-12), harmless, "they just love a game of chase": the first fight. The floor stays clear
   for fighting (2 floor props a screen of area).
 - **Gathering:** clover, cotton and a tree (`data/gathering.js`); no fishing or mining on the tutorial isle.
 - No hunters; tropical critters; off the world map.
@@ -23,7 +23,7 @@ its own style (CLAUDE.md, "The Manor is the quality bar").
 - **Its landmark:** Kuro's homemade dojo: a little driftwood gate (he's a tengu) with a hand-painted sign, and his
   practice dummies stuffed with your Mochi fluff.
 - **Its joke:** Kuro's improvised training gear (a dummy with a pot for a helmet, a target with every arrow nowhere
-  near the middle); the Blossom Kits treat it all as a playground; the windless isle again (a training flag hanging
+  near the middle); the Honeypaws treat it all as a playground; the windless isle again (a training flag hanging
   straight down).
 - **The route:** in from the clifftop on the west, Kuro at his gate, the kits' open meadow, the path east to the dock.
 

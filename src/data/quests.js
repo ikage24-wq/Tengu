@@ -29,7 +29,7 @@ export const QUESTS = {
   },
   tut_practice: {
     id: 'tut_practice', name: 'Practice Makes Perfect', giver: 'kuro', minLevel: 1, prereq: 'tut_lookout',
-    text: 'Those Blossom Kits are harmless, they just love a game of chase. Defeat 3 with Z and pick up 3 Fox Fluff with X.',
+    text: 'Those Honeypaws are harmless little honey thieves, they just love a game of chase. Defeat 3 with Z and pick up 3 Cub Fluff with X.',
     objectives: [{ type: 'kill', mob: 'puffle', count: 3 }, { type: 'collect', item: 'fluff', count: 3 }],
     rewards: { exp: 130, gold: 24, items: [{ id: 'blue_potion', qty: 5 }] },
   },
@@ -48,7 +48,7 @@ export const QUESTS = {
   },
   fluffy: {
     id: 'fluffy', name: 'Fluffy Business', giver: 'mira', minLevel: 1, prereq: 'first_steps',
-    text: 'The Blossom Kits in Petal Meadow shed the softest fluff. Could you bring me 8 Fox Fluff?',
+    text: 'The Honeypaws in Petal Meadow shed the softest fluff, and it smells of honey. Could you bring me 8 Cub Fluff?',
     objectives: [{ type: 'collect', item: 'fluff', count: 8 }],
     rewards: { exp: 220, gold: 42, items: [] },
   },
@@ -278,7 +278,7 @@ export const QUESTS = {
   },
   lulu_runway: {
     id: 'lulu_runway', name: 'Runway Ready', giver: 'lulu', minLevel: 8, prereq: 'lulu_gossip',
-    text: "Inspiration struck! A spring line with fluffy trim and straw buttons. I need 9 Fox Fluff from the Blossom Kits and 7 Curly Hay from the Hayloft Tortoises in Clover Hills. The first piece is yours!",
+    text: "Inspiration struck! A spring line with fluffy trim and straw buttons. I need 9 Cub Fluff from the Honeypaws and 7 Curly Hay from the Hayloft Tortoises in Clover Hills. The first piece is yours!",
     objectives: [{ type: 'collect', item: 'fluff', count: 9 }, { type: 'collect', item: 'curly_wool', count: 7 }],
     rewards: { exp: 2000, gold: 170, items: [{ id: 'cash_casual_cardigan', qty: 1 }] },
   },
