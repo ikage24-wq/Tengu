@@ -17,4 +17,8 @@ export const BALLOON = {
   lift: 95, // this high, px
   float: 1.9, // hanging up there, drifting down gently, bobbing, the balloon going soft (player 2026-12-05: "they fall too fast")
   low: 68, // POP still well up: only then does it drop (like any launch)
+  // A monster stays on its feet (2026-12-12, the player: monsters only flinch, never go up or down): the balloon
+  // puffs up and tugs at it the whole float, and it plods along at this share of its pace till the POP. (Only the
+  // duel's fighter is still carried up.)
+  slow: 0.35,
 };

@@ -372,7 +372,7 @@ const mk = (k, move, extra, ...strikes) => {
   const f = fr(k);
   const ats = [f.at, ...f.more];
   if (ats.length !== strikes.length) throw new Error(`${k}: ${ats.length} blows in its frame data, ${strikes.length} written`);
-  return { move, dur: f.dur, ...(f.link ? { link: f.link } : null), ...extra, strikes: strikes.map((s, i) => ({ at: ats[i], ...(i ? { nochain: true } : null), ...(extra.vsMob ? { vsMob: extra.vsMob } : null), ...s })) };
+  return { move, dur: f.dur, ...(f.link ? { link: f.link } : null), ...extra, strikes: strikes.map((s, i) => ({ at: ats[i], ...(i ? { nochain: true } : null), ...(extra.vsMob ? { vsMob: extra.vsMob } : null), ...(extra.onFoot ? { onFoot: extra.onFoot } : null), ...s })) };
 };
 // Z mashed (2026-12-03, the player: "need more combos, new animations, simple tho no hard combos,
 // mostly spamming z"): the direction held on a string's first press picks it, then Z alone runs it
@@ -420,7 +420,9 @@ const WR_MOVES = {
     { pct: 16, reach: 58, h: 124, dy: -38, targets: 2, knock: 4, juggle: 24, hs: 24, arc: [24, -48], thick: 8, span: 0.1, fx: 'wrhit' },
     { pct: 20, reach: 58, h: 124, dy: -38, targets: 2, knock: 4, juggle: 26, hs: 24, arc: [24, -48], thick: 8, span: 0.1, fx: 'wrhit', stop: 0.04 }),
   up3: mk('up3', 'wrhopcut', { vsMob: 0.75, step: 5 }, { pct: 32, reach: 70, h: 120, dy: -34, targets: 2, knock: 10, juggle: 24, hs: 28, arc: [120, -210], thick: 11, fx: 'wrhit', stop: 0.04 }),
-  up4: mk('up4', 'wrascend', { vsMob: 0.75, step: 6, after: 0.06, finisher: true, toAir: true }, { pct: 64, reach: 78, h: 124, dy: -36, targets: 3, knock: 20, launch: 470, hop: 470, arc: [110, -250], thick: 14, span: 0.2, fx: 'wrhitbig', big: true, stop: 0.09, shake: 3 }),
+  // (`onFoot`: Ascend hops her up after what it sent up, for the air string; with nothing sent up (a monster only
+  // flinches, a boss never goes up, a miss in the field) she stays on her feet, drawn as this. The duel as ever.)
+  up4: mk('up4', 'wrascend', { vsMob: 0.75, step: 6, after: 0.06, finisher: true, toAir: true, onFoot: 'wrascendground' }, { pct: 64, reach: 78, h: 124, dy: -36, targets: 3, knock: 20, launch: 470, hop: 470, arc: [110, -250], thick: 14, span: 0.2, fx: 'wrhitbig', big: true, stop: 0.09, shake: 3 }),
   // Down + Z, then Z (2026-12-03): on the floor. The low sweep trips it flat; a stab down into it
   // where it lies bounces it back up off the floor (world/mobs.js, once a knockdown); two quick low
   // cuts and a crouching spin keep it bobbing low, and the ender drives the blade into the ground,
@@ -1527,7 +1529,13 @@ function land(world, s) {
   }
   // A launcher hops you up after them, ready for an air combo.
   if (s.rise && !body.onGround) body.vy = Math.min(body.vy, -s.rise);
-  if (s.hop && body.onGround) {
+  // (Ascend, `onFoot`: only after something it sent up, or in the duel; else she stays on her feet. 2026-12-12.)
+  const stay = s.onFoot && !world.duel && !targets.some((m) => !onlyFlinches(m) && !m.def.boss);
+  if (stay && body.onGround && world.pose?.kind === WR_MOVES.up4.move) {
+    world.pose.kind = s.onFoot;
+    world.stepToAir = false;
+  }
+  if (s.hop && body.onGround && !stay) {
     body.vy = -s.hop;
     body.onGround = false;
     world.airCombo = 0;

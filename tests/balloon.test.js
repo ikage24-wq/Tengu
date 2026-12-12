@@ -1,5 +1,7 @@
 // Balloon Arrow, the Archer's fourth hotbar skill (2026-12-05, the player's pick from the trick
 // arrows: a launch that floats down slowly, never a hold). world/balloon.js, data/balloon.js.
+// (Since 2026-12-12 monsters only flinch: a monster stays on its feet, tugged and slowed till the pop; the
+// duel's fighter, stood in for here by a monster with `duel` set as in tests/feel.test.js, still goes up.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCharacter, gainExp, advanceJob } from '../src/core/character.js';
@@ -43,9 +45,35 @@ function arena(mobs = [], x0 = 600, boss = false) {
   return w;
 }
 const tap = (w) => updateWorld(w, DT, keys([], ['KeyQ']));
+const standIn = (m) => Object.assign(m, { duel: { world: { now: 0 } } });
 
-test('it sticks in the first one, the balloon lifts it up, it floats slowly down, the balloon pops and it drops', () => {
+test('on a monster: it sticks in the first one, the balloon tugs at it on its feet, slowed hard, until it pops', () => {
   const w = arena([760, 820]);
+  tap(w);
+  assert.equal(w.pose?.kind, 'qvballoon');
+  const hp = w.mobs.map((m) => m.hp);
+  let up = 0;
+  let slowed = 0;
+  let pop = null;
+  for (let i = 0; i < 260; i++) {
+    updateWorld(w, DT, idle);
+    up = Math.max(up, w.mobs[0].air ?? 0);
+    if (w.mobs[0].slowK === BALLOON.slow) slowed++;
+    pop ??= w.fx.find((f) => f.kind === 'qvballoonpop') ? i : null;
+  }
+  assert.ok(w.mobs[0].hp < hp[0], 'the first is hit');
+  assert.equal(w.mobs[1].hp, hp[1], 'only the first');
+  assert.equal(up, 0, 'never off its feet');
+  // (tugged the whole float, as long as a balloon carried one up before)
+  assert.ok(pop != null && slowed / 60 > (BALLOON.rise + BALLOON.float) * 0.9, `slowed till the pop (${(slowed / 60).toFixed(2)} s)`);
+  assert.equal(w.mobs[0].slowK, 1, 'its own pace again after the pop');
+  assert.equal(w.mobs[1].slowK ?? 1, 1, 'the other untouched');
+  assert.equal((w.balloons ?? []).length, 0);
+});
+
+test('on the duel\'s fighter: the balloon lifts it up, it floats slowly down, the balloon pops and it drops', () => {
+  const w = arena([760, 820]);
+  standIn(w.mobs[0]);
   tap(w);
   assert.equal(w.pose?.kind, 'qvballoon');
   assert.ok(cooldownLeft(w, 'balloonarrow') > 0, 'cooldown started');

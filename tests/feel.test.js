@@ -993,15 +993,19 @@ test('the Up and Down strings: every blow lands, what they hit stays at the heig
         updateWorld(w, DT, keys(held, ['KeyZ']));
         if (m.hp !== hp) hits.push({ kind: w.pose?.kind, air, her, stun: m.frozenUntil > w.now });
         hp = m.hp;
+        // (how high she goes once Ascend has landed)
+        if (hits.some((h) => h.kind?.startsWith('wrascend'))) hits.rose = Math.max(hits.rose ?? 0, w.map.groundY - w.body.y);
       }
       return hits;
     };
-    // (A monster stays on the floor, so every blow of the Up string lands on it there; the air string she leaps
-    // into after it is for the duel's stand-in, sent up with her.)
+    // (A monster stays on the floor, so every blow of the Up string lands on it there, and Ascend, with nothing
+    // sent up to follow, leaves her on her feet, drawn as wrascendground (2026-12-12). The leap and the air string
+    // after it are for the duel's stand-in, sent up with her.)
     const onFloor = go(['ArrowUp'], 118);
     const ground = ['wrupper', 'wrhalo', 'wrpogo', 'wrhopcut', 'wrascend'];
-    assert.deepEqual([...new Set(onFloor.map((h) => h.kind))].slice(0, 5), ground, 'every blow of the up string lands on a monster');
+    assert.deepEqual([...new Set(onFloor.map((h) => h.kind))].slice(0, 5), [...ground.slice(0, 4), 'wrascendground'], 'every blow of the up string lands on a monster');
     assert.ok(onFloor.every((h) => h.air === 0), 'and it never leaves the floor');
+    assert.ok((onFloor.rose ?? 0) < 8, `Ascend leaves her on her feet (${(onFloor.rose ?? 0).toFixed(0)} px up)`);
     const up = go(['ArrowUp'], 118, true);
     const order = [...new Set(up.map((h) => h.kind))];
     assert.deepEqual(order, [...ground, 'wraircut', 'wrairback', 'wrmeteor'], 'every blow of the up string and the air string after it lands on the stand-in');

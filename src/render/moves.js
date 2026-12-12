@@ -2928,14 +2928,18 @@ export const MOVES = {
   // world carries her up after it, world/melee.js `hop`); at the top she lets it swing on back over
   // her head and down behind her, then brings it up onto her shoulder, legs tucked, ready for the
   // air string.
-  wrascend(p) {
+  // (`ground`: wrascendground, below.)
+  wrascend(p, dur, ground = false) {
     const h = ASCEND;
     const from = h - 0.08;
     const crouch = soft(seg(p, 0, from));
     const c = cutE(seg(p, from, h));
     const tall = c * (1 - soft(seg(p, 0.3, 0.46)));
     const twirl = soft(seg(p, 0.3, 0.8));
-    const tk = soft(seg(p, 0.36, 0.5)) * (1 - soft(seg(p, 0.86, 1)));
+    const tk = ground ? 0 : soft(seg(p, 0.36, 0.5)) * (1 - soft(seg(p, 0.86, 1)));
+    // (on the ground: down off her toes into a little give at the knees once the blade has swung over; sooner, the
+    // lowered shoulder folds her sword arm too tight as it passes her head)
+    const give = ground ? bump(p, 0.42, 0.66) : 0;
     const low = crouch * (1 - c);
     return {
       // (The fluid pass, 2026-12-05: a rise onto her toes before she drops into the
@@ -2946,7 +2950,7 @@ export const MOVES = {
       tilt: 0.14 * low - 0.14 * tall + 0.08 * tk * Math.sin(seg(p, 0.5, 1) * Math.PI * 2),
       trail: (c > 0 && p < 0.3) || (twirl > 0.05 && twirl < 0.95),
       rig: (r) => {
-        r.squat = q(4.4 * low);
+        r.squat = q(4.4 * low + 1.8 * give);
         if (tk > 0.4) tuck(r);
         else danceLegs(r, [low, [4.4, 0, 12], [-5.4, 0, -18]], [tall, [3, -5, 54], [-1, 1, -8]]);
         r.backArm = [q(-4 * low + 3 * tall - 3 * tk), q(2 * low - 13 * tall - 3 * tk)];
@@ -2963,6 +2967,14 @@ export const MOVES = {
         }
       },
     };
+  },
+  // Ascend kept on her feet (2026-12-12): against monsters, who only flinch now (world/mobs.js onlyFlinches),
+  // nothing goes up with the blow for her to follow, so the world doesn't carry her up after it (world/melee.js
+  // `onFoot`). The same crouch and rip up onto her toes, the same blade swung on over her head and down behind
+  // her, but she comes back down onto her feet, a little give at the knees, instead of tucking up for the air
+  // string. (Swapped in for Ascend at its blow, where the two are still one drawing.)
+  wrascendground(p, dur) {
+    return ASCEND_RAW(p, dur, true);
   },
   // ---- The down string (2026-12-03): on the floor ----
   // Floor skewer: she drops onto one knee with the hilt drawn back to her hip, then drives the point
@@ -5444,6 +5456,9 @@ export const MOVES = {
     };
   },
 };
+// (Ascend as drawn, before the loosening and squash beats below wrap it: its on-foot version is wrapped with them
+// once in its own right, so it must not call the wrapped one.)
+const ASCEND_RAW = MOVES.wrascend;
 
 
 // The Warrior's moves, loosened (2026-12-02, the player: "its very stiff now"). Her moves were
@@ -5460,12 +5475,12 @@ export const MOVES = {
 // stopped and the hit came three frames later. 2026-12-03.)
 // (A drawing with several blows lists them all: the first is re-timed onto its frame like any other,
 // and the rest keep their spacing from it, so they must sit where the frame data puts them.)
-export const CONTACT = { wrchop: 0.4, wrrise: 0.4, wrheavy: HEAVY, wrthrust: 0.44, wrwheel: 0.5, wrcleave: 0.48, wrupper: 0.38, wrsweep: 0.42, wrslide: 0.46, wraircut: 0.33, wrfair: 0.34, wrbair: 0.3, wrairup: 0.34, wrxcut: XCUT, wrtwinstab: TWIN, wrskybreak: SKY, wrbump: 0.4, wrrush: RUSH, wrrising: RISE, wrgale: WHIRL, wrwave: WAVE, wrhalo: HALO, wrpogo: POGO, wrhopcut: HOP, wrascend: ASCEND, wrfloorstab: STAB, wrlowx: LOWX, wrkneeflick: FLICK, wrquake: QUAKE, wrairback: AIRBACK, wrmeteor: METEOR, wrcrescent: CRESC, wrpetal: PETAL, wrbreaker: BRK, wrcomet: COMET, wrsteel: STEEL, wrlunge: LUNGE, wrskylark: LARK, wrhook: HOOK, wrhookair: HOOK_AIR };
+export const CONTACT = { wrchop: 0.4, wrrise: 0.4, wrheavy: HEAVY, wrthrust: 0.44, wrwheel: 0.5, wrcleave: 0.48, wrupper: 0.38, wrsweep: 0.42, wrslide: 0.46, wraircut: 0.33, wrfair: 0.34, wrbair: 0.3, wrairup: 0.34, wrxcut: XCUT, wrtwinstab: TWIN, wrskybreak: SKY, wrbump: 0.4, wrrush: RUSH, wrrising: RISE, wrgale: WHIRL, wrwave: WAVE, wrhalo: HALO, wrpogo: POGO, wrhopcut: HOP, wrascend: ASCEND, wrascendground: ASCEND, wrfloorstab: STAB, wrlowx: LOWX, wrkneeflick: FLICK, wrquake: QUAKE, wrairback: AIRBACK, wrmeteor: METEOR, wrcrescent: CRESC, wrpetal: PETAL, wrbreaker: BRK, wrcomet: COMET, wrsteel: STEEL, wrlunge: LUNGE, wrskylark: LARK, wrhook: HOOK, wrhookair: HOOK_AIR };
 // Where each one's cut starts (0-1 of the drawing). However quick the blow's frame data, the cut
 // itself is given at least CUT_FRAMES frames on screen, taken out of the wind-up: a fighting game's
 // quick moves skip the wind-up, never the swing (Smash's frame-5 airs are nearly all swing). Cut
 // in one or two frames, the blade read as flipped round, not swung. 2026-12-03.
-const CUT_FROM = { wrchop: 0.35, wrrise: 0.34, wrheavy: HEAVY - 0.09, wrthrust: 0.37, wrwheel: 0.26, wrcleave: 0.41, wrupper: 0.29, wrsweep: 0.34, wrslide: 0.42, wraircut: 0.27, wrfair: 0.28, wrbair: 0.16, wrairup: 0.27, wrxcut: 0.03, wrtwinstab: 0.1, wrskybreak: 0.18, wrbump: 0.3, wrrush: RUSH - 0.1, wrrising: RISE - 0.09, wrgale: WHIRL[0] - 0.08, wrwave: WAVE - 0.1, wrhalo: HALO - 0.09, wrpogo: 0.02, wrhopcut: HOP - 0.09, wrascend: ASCEND - 0.09, wrfloorstab: STAB - 0.08, wrlowx: 0.02, wrkneeflick: FLICK - 0.07, wrquake: QUAKE - 0.11, wrairback: AIRBACK - 0.08, wrmeteor: METEOR - 0.08, wrcrescent: CRESC - 0.09, wrpetal: 0.02, wrbreaker: BRK - 0.08, wrcomet: COMET[0] - 0.08 , wrsteel: STEEL - 0.1, wrlunge: LUNGE - 0.08, wrskylark: LARK[0] - 0.06, wrhook: HOOK - 0.09, wrhookair: HOOK_AIR - 0.09 };
+const CUT_FROM = { wrchop: 0.35, wrrise: 0.34, wrheavy: HEAVY - 0.09, wrthrust: 0.37, wrwheel: 0.26, wrcleave: 0.41, wrupper: 0.29, wrsweep: 0.34, wrslide: 0.42, wraircut: 0.27, wrfair: 0.28, wrbair: 0.16, wrairup: 0.27, wrxcut: 0.03, wrtwinstab: 0.1, wrskybreak: 0.18, wrbump: 0.3, wrrush: RUSH - 0.1, wrrising: RISE - 0.09, wrgale: WHIRL[0] - 0.08, wrwave: WAVE - 0.1, wrhalo: HALO - 0.09, wrpogo: 0.02, wrhopcut: HOP - 0.09, wrascend: ASCEND - 0.09, wrascendground: ASCEND - 0.09, wrfloorstab: STAB - 0.08, wrlowx: 0.02, wrkneeflick: FLICK - 0.07, wrquake: QUAKE - 0.11, wrairback: AIRBACK - 0.08, wrmeteor: METEOR - 0.08, wrcrescent: CRESC - 0.09, wrpetal: 0.02, wrbreaker: BRK - 0.08, wrcomet: COMET[0] - 0.08 , wrsteel: STEEL - 0.1, wrlunge: LUNGE - 0.08, wrskylark: LARK[0] - 0.06, wrhook: HOOK - 0.09, wrhookair: HOOK_AIR - 0.09 };
 const CUT_FRAMES = 3;
 // (Frames on screen: a basic move plays at 0.9 of its length, 60 a second, so 54 to each second
 // of its written length.)
@@ -5492,7 +5507,7 @@ function contactTime(kind, p, hit, dur, f) {
   const from = hit - cut;
   return p < from ? Math.pow(p / from, f.pre ?? 1) * k : k + ((p - from) / cut) * (c - k);
 }
-const WR_LOOSE = ['wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak', 'wrthrust', 'wrwheel', 'wrtwinstab', 'wrbump', 'wrcleave', 'wrupper', 'wrsweep', 'wraircut', 'wrfair', 'wrbair', 'wrairup', 'wrplunge', 'wrplungeland', 'wrslide', 'wrland', 'wrrush', 'wrrising', 'wrgale', 'wrwave', 'wrcrash', 'wrhalo', 'wrpogo', 'wrhopcut', 'wrascend', 'wrfloorstab', 'wrlowx', 'wrkneeflick', 'wrquake', 'wrairback', 'wrmeteor', 'wrcrescent', 'wrbreaker', 'wrcomet', 'wrsteel', 'wrlunge', 'wrskylark', 'wrhook', 'wrhookair'];
+const WR_LOOSE = ['wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak', 'wrthrust', 'wrwheel', 'wrtwinstab', 'wrbump', 'wrcleave', 'wrupper', 'wrsweep', 'wraircut', 'wrfair', 'wrbair', 'wrairup', 'wrplunge', 'wrplungeland', 'wrslide', 'wrland', 'wrrush', 'wrrising', 'wrgale', 'wrwave', 'wrcrash', 'wrhalo', 'wrpogo', 'wrhopcut', 'wrascend', 'wrascendground', 'wrfloorstab', 'wrlowx', 'wrkneeflick', 'wrquake', 'wrairback', 'wrmeteor', 'wrcrescent', 'wrbreaker', 'wrcomet', 'wrsteel', 'wrlunge', 'wrskylark', 'wrhook', 'wrhookair'];
 // (Not the Petal Flip, nor Crash Down's air roll: a whole turn, read by the looseness as a lurch.)
 // (And the Thief's quick cuts, 2026-12-05: smoothed, a 0.3 s cut was smeared over half its move.)
 const WR_CRISP = new Set(['tfwhirl', 'tfsdash', 'tfsdashair', 'tfsdashdown', 'tfboom', 'tfcatch', ...WR_LOOSE, 'wrpetal', 'tfcut', 'tfrise', 'tfflurry', 'tfcall', 'tfup', 'tfaira', 'tfairb', 'tfdive', 'tfland', 'tfdash', 'tfphantom', 'tfstorm']);
@@ -6516,6 +6531,7 @@ const JOINTS = {
     both: soft(seg(p, 0.02, ASCEND - 0.08)) * (1 - soft(seg(p, ASCEND, ASCEND + 0.1))), from: ASCEND - 0.08, hit: ASCEND, lean: 1,
     reach: keyed(p, [[0, 8.6], [ASCEND - 0.08, 8], [ASCEND, 9.4], [ASCEND + 0.1, 8.6]]),
   }),
+  wrascendground: (mv, p) => JOINTS.wrascend(mv, p),
   // ---- The down string ----
   // (Low sweep: both hands round the sweep.)
   wrsweep: (mv, p) => onJoints(mv, p, {

@@ -6,9 +6,13 @@
 // the balloon just strains and pops. A hotbar skill with a cooldown (data/skills.js balloonarrow);
 // its clock is data/balloon.js, shared with the drawing (render/moves.js qvballoon,
 // render/archer-fx.js).
+// (Since 2026-12-12 a monster only flinches, never goes up or down (world/mobs.js onlyFlinches): the balloon puffs
+// up and tugs at it just as long, but it stays on its feet, slowed hard (BALLOON.slow) till the pop. Only the
+// duel's fighter is still carried up.)
 import { BALLOON } from '../data/balloon.js';
 import { physicalRange, rollHit } from '../core/formulas.js';
 import { outgoing } from './melee.js';
+import { onlyFlinches } from './mobs.js';
 
 const live = (m) => m.hp > 0 && !m.held && !m.dying;
 const easeOut = (t) => 1 - (1 - Math.max(0, Math.min(1, t))) ** 3;
@@ -90,6 +94,11 @@ function tie(world, s, m, a) {
   // (Where on it the arrow sits, from its feet: it rides along wherever it's knocked.)
   const feet = m.y - (m.air ?? 0);
   const bl = { mob: m, dir: s.dir, at: world.now, dx: Math.max(-8, Math.min(8, a.x - m.x)), dy: Math.max(-(m.def.h ?? 30) + 6, a.y - feet), heavy: Boolean(m.def.boss), from: m.air ?? 0 };
+  // (A monster stays on its feet, tugged and slowed till the pop.)
+  if (!bl.heavy && onlyFlinches(m)) {
+    bl.grounded = true;
+    m.balloonUntil = world.now + BALLOON.inflate + BALLOON.rise + BALLOON.float;
+  }
   bl.fx = { kind: 'qvballoon', x: m.x, y: m.y, mob: m, dir: s.dir, bl, h: m.def.h ?? 30, t: 0, dur: 1e6, seed: s.fx.seed };
   world.fx.push(bl.fx);
   world.balloons = [...(world.balloons ?? []).filter((o) => o.mob !== m), bl];
@@ -120,6 +129,7 @@ function carry(world, bl) {
   const sy = m.y - (m.air ?? 0) + bl.dy;
   Object.assign(bl.fx, { x: m.x, y: m.y, sx, sy, e });
   if (!live(m)) {
+    m.balloonUntil = 0;
     bl.fx.t = bl.fx.dur;
     world.fx.push({ kind: 'qvballoonaway', x: sx, y: sy, dir: bl.dir, t: 0, dur: 2, seed: bl.fx.seed });
     return false;
@@ -130,7 +140,7 @@ function carry(world, bl) {
     if (!bl.heavy && m.air > 0) m.airV = 60;
     return false;
   }
-  const h = bl.heavy ? null : balloonAir(bl, e);
+  const h = bl.heavy || bl.grounded ? null : balloonAir(bl, e);
   if (h != null) {
     const h2 = balloonAir(bl, e + 1 / 60) ?? h;
     m.air = h;

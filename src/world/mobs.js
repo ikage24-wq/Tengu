@@ -4,6 +4,7 @@ import { MOBS } from '../data/mobs.js';
 import { surfacesOf, groundPieceAt, groundAt, waterAt, WALK_SPEED } from './physics.js';
 import { habitGoal } from './habits.js';
 import { chainHit } from './brawl.js';
+import { BALLOON } from '../data/balloon.js';
 
 // A monster comes back somewhere between these many seconds after it falls (a map's own
 // `respawn` sets the shortest wait instead), so a cleared ledge fills up again bit by bit.
@@ -667,8 +668,9 @@ export function updateMob(m, player, dt, now) {
   // (Held in a grab: it hangs where she holds it, world/grab.js.)
   if (m.held) return null;
   // (Tied with the Silkweaver's threads it goes slower, a fifth for each; chilled by the Mage's
-  // Blizzard, at half its pace for a moment, world/blizzard.js. The slower of the two.)
-  m.slowK = Math.min(m.threadUntil > now ? m.threadSlow ?? 1 : 1, m.chillUntil > now ? m.chillSlow ?? 1 : 1);
+  // Blizzard, at half its pace for a moment, world/blizzard.js; tugged by a Balloon Arrow's balloon, at
+  // BALLOON.slow till it pops, world/balloon.js. The slowest of them.)
+  m.slowK = Math.min(m.threadUntil > now ? m.threadSlow ?? 1 : 1, m.chillUntil > now ? m.chillSlow ?? 1 : 1, m.balloonUntil > now ? BALLOON.slow : 1);
   // (Hurried along by their manager's "Back to work!", rallyStaff below: a brisker pace for a while.)
   if (m.hurryUntil > now) m.slowK *= HURRY.pace;
   if (tickYank(m, dt) || tickAir(m, dt)) {
