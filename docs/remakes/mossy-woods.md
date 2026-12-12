@@ -13,8 +13,8 @@ anything is shown, the concept pictures included.
 - **Its monsters, Lv 11-18, two a spot:**
   - Moss Piglets on the forest floor and the low branches;
   - Moss Owlets through the branches;
-  - Blossom Red Pandas in the canopy.
-  - Habitats: the piglets play and nap with a home on the floor, the owlets and pandas nap.
+  - Weeping Lorises in the canopy (the Blossom Red Panda's place since 2026-12-12).
+  - Habitats: the piglets play and nap with a home on the floor, the owlets and lorises nap.
   - Spawned by the field rule from its own floors (`spawnRule`), keeping at least today's monsters per screen.
 - **Gathering spots:** ore, wood ×2, chanterelle, fibre, honey and a night herb, each on its own painted place.
 - **The secret:** the Ivy Gecko mount suns itself on a twig half hidden in the east crown (`finds`, data/mounts.js:

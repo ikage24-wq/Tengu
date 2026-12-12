@@ -472,7 +472,7 @@ const ETC = [
   ['tusk', 'Warg Fang', 7, '#fff4dc'],
   ['moss_scute', 'Mossy Scute', 7, '#7aa860'],
   ['owl_down', 'Mossy Down', 6, '#a8d48e'],
-  ['panda_fluff', 'Ringed Tail Fluff', 9, '#d9663a'],
+  ['panda_fluff', 'Soft Loris Fluff', 9, '#e4ab70'],
   ['moss_stone', 'Heartwood', 9, '#8fbf7a'],
   ['wisp_flame', 'Wisp Flame', 10, '#ffcf5a'],
   ['bat_wing', 'Gutter Feather', 11, '#b8b0d4'],

@@ -137,14 +137,13 @@ export const MOBS = {
     id: 'leafling', name: 'Rootling Dryad', level: 11, hp: 210, atk: 33, def: 8, acc: 28, eva: 4, exp: 168, gold: [3, 8],
     speed: 44, w: 30, h: 56, art: 'leafling', moves: ['vineLash', 'petalGust', 'rootSnare'], fight: { every: 1.6, reach: 30, windup: 0.5 }, drops: [{ id: 'leaf_fragment', chance: 0.5 }, { id: 'maple_log', chance: 0.08 }, { id: 'sundress', chance: 0.01 }],
   }),
-  // Mossy Woods' canopy (new 2026-11-12; since 2026-11-26 the Blossom Red Panda, remade from scratch:
-  // a dozy, flower-loving red panda with hay fever, a hibiscus behind his ear, on his own copy of the
-  // rodent base: render/redpanda/). He pads about slowly and stands for `rest` seconds between walks,
-  // long enough for a piece of his act (world/mobs.js); his attacks in turn: Big Scary, Pollen Sneeze,
-  // Tail Swish.
+  // Mossy Woods' canopy (new 2026-11-12; since 2026-12-12 the Weeping Loris, made from scratch: a slow loris, a
+  // sad poet of the woods' poetry nights, a lace hanky tied at its throat, render/loris/; its id stays `redpanda`
+  // for saves and quests). It creeps about very slowly and stands for `rest` seconds between walks, long enough for
+  // a piece of its act (world/mobs.js); its attacks in turn: Sudden Nip, Hanky Flick, Sob Burst.
   redpanda: mob({
-    id: 'redpanda', name: 'Blossom Red Panda', level: 18, hp: 620, atk: 58, def: 18, acc: 42, eva: 6, exp: 420, gold: [6, 15],
-    speed: 32, rest: [11, 18], w: 35, h: 38, art: 'redpanda', moves: ['scary', 'sneeze', 'swish'], drops: [{ id: 'panda_fluff', chance: 0.45 }, { id: 'maple_log', chance: 0.08 }],
+    id: 'redpanda', name: 'Weeping Loris', level: 18, hp: 620, atk: 58, def: 18, acc: 42, eva: 6, exp: 420, gold: [6, 15],
+    speed: 14, rest: [11, 18], w: 26, h: 31, art: 'loris', moves: ['nip', 'hankysnap', 'sobburst'], drops: [{ id: 'panda_fluff', chance: 0.45 }, { id: 'maple_log', chance: 0.08 }],
   }),
   // Mossy Woods' branches (new 2026-11-12): since 2026-11-25 the Leaf Cloak Owlet, a snowy owlet in a
   // maple-leaf cloak, on its own copy of the owl base (render/owlet/); moving, it takes off and glides.

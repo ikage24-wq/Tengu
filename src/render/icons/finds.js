@@ -226,13 +226,13 @@ function owl_down() {
   return out;
 }
 
-// (2026-11-12) The Red Panda's Ringed Tail Fluff: a fat fluffy tuft of tail fur in rust and pale
-// orange rings.
+// (2026-11-12; since 2026-12-12 the Weeping Loris's, id kept) Soft Loris Fluff: a round woolly puff of its
+// honey-fawn fur, a cream tuft and a cocoa wisp of its stripe in it.
 function panda_fluff() {
-  const out = [S(oval(8, 8.4, 4.6, 6.4, 35), sh('#d9663a'))];
-  const rings = ['#d9663a', '#f2a878', '#d9663a', '#f2a878', '#c4542e'];
-  rings.forEach((c, i) => out.push(S(oval(5 + i * 1.6, 11.6 - i * 1.8, 3.6 - i * 0.3, 3.2 - i * 0.25), c)));
-  for (const [x, y, d] of [[3.2, 13.2, -40], [12.6, 3.6, 40], [11.4, 6.2, 60]]) out.push(S(oval(x, y, 0.8, 1.6, d), '#f2a878'));
+  const out = [S(oval(8, 8.6, 5.6, 5.4, 20), sh('#cc8c52'))];
+  for (const [x, y, rx, ry, c] of [[6, 9.6, 3.4, 3.2, '#e4ab70'], [10, 9.2, 3.2, 3, '#e4ab70'], [8, 6.6, 3.4, 3, '#f5d3a4'], [7.2, 11, 2.4, 1.9, '#fbe9cf']]) out.push(S(oval(x, y, rx, ry), c));
+  out.push(S(tube(bez([8.6, 3.8], [9.4, 6.4], [8.4, 9], 6), 0.55), '#b67c57'));
+  for (const [x, y, d] of [[3, 12.6, -40], [13, 4.4, 40], [12.2, 12.4, 50]]) out.push(S(oval(x, y, 0.8, 1.5, d), '#f5d3a4'));
   out.push(...glint(6.4, 9, 0.5));
   return out;
 }
