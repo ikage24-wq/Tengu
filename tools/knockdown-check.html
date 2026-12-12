@@ -1,0 +1,162 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Knockdown check</title>
+<body style="margin: 0; background: #1c1a24; color: #eee; font: 13px sans-serif">
+<pre id="out">Knocking every monster down...</pre>
+<script type="module">
+// The knockdown check (2026-12-12, the player on a knocked-down Marimo lying a body's width away from its shadow:
+// "find others who do it like that and fix it", "make a check so it doesnt happen again"). Every monster that can
+// be knocked down (all but the bosses) is knocked over the way the game does it (render/monsters.js drawMonster,
+// world/mobs.js downT), facing each way and falling each way, and once it's down its body is read back from real
+// pixels: it must lie centred over its feet, where its shadow is, and on the floor, not sunk into it or floating
+// over it. Run headless by tests/knockdown.test.js (tools/pixelrun.cjs); opened in a browser it shows its table.
+// window.RESULT: { checked, rows: [{ id, flip, d, dx, gap }], bad: [...] }.
+import { MOBS } from '../src/data/mobs.js';
+import { createWorld, loadMap } from '../src/world/world.js';
+import { spawnMob, KNOCKDOWN } from '../src/world/mobs.js';
+import { drawMonster, rigTop } from '../src/render/monsters.js';
+import { ARTS } from '../src/render/mobs/index.js';
+import { setHd } from '../src/render/pixel.js';
+import { preloadFxSprites } from '../src/render/fx-sprites.js';
+import { bodyFromPixels, dipOf } from '../src/render/bodybox.js';
+import { balanceChar } from './balance.mjs';
+
+// How far off it may lie: its weight's middle from its feet's middle (either way), and how far it still is from
+// resting on the floor (render/bodybox.js lieFix: its broad bottom on it, no part deeper in it than a few px), over
+// it or into it: 4 px, or an eighth of its size for a big one (its shadow is about that tall: less doesn't show).
+// That in the frame it lies most like (the middle one); and never twice that for a tenth of a second (3 frames): it's
+// read as it lies 15 times a second, and between readings it goes on breathing, flapping, flinching, swinging a paw,
+// so one reading's lag may show for a frame. (The Marimo before the fix: 27 px off its shadow.)
+const LIE = { dx: [4, 0.12], float: [4, 0.12], sink: [4, 0.12] };
+const WORST = 2;
+const HELD = 3;
+const room = ([px, share], size) => Math.max(px, share * size);
+// (how long after the blow it's settled lying down: it tips over in about a fifth of a second, is read as it lies,
+// and slid onto the floor)
+const SETTLE = 0.35;
+// (how far off a reading is: 1 at the edge of what's allowed)
+const off = (q) => Math.max(Math.abs(q.dx) / room(LIE.dx, q.w), q.gap / room(LIE.float, q.h), -q.gap / room(LIE.sink, q.h));
+
+const K = 4;
+const X = 150;
+const Y = 160;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+setHd(true, K);
+preloadFxSprites();
+const world = createWorld(balanceChar('warrior', 30));
+world.log = () => {};
+loadMap(world, 'sky', 'west');
+
+const mobs = Object.values(MOBS).filter((d) => !d.boss && ARTS[d.art]);
+// (a rig's pieces may still be on their way: measured again a second apart until they're all in)
+for (let i = 0; i < 8; i++) {
+  const missing = mobs.filter((d) => ARTS[d.art].rig && !rigTop(d.art, ARTS[d.art].rig, d));
+  if (!missing.length) break;
+  await wait(1100);
+}
+
+const scratch = document.createElement('canvas');
+scratch.width = 300 * K;
+scratch.height = 220 * K;
+const sc = scratch.getContext('2d');
+// (the body read at the world's own size, as the game reads it (render/monsters.js lieBody): a whisker or a wand's
+// half-pixel line is too faint there to count as body, so it isn't body here either)
+const bodyCv = document.createElement('canvas');
+bodyCv.width = 300;
+bodyCv.height = 220;
+const bc = bodyCv.getContext('2d', { willReadFrequently: true });
+
+const rows = [];
+for (const def of mobs) {
+  // (a monster still on its old drawn frames has no rig: its frame is told apart from its shadow and its stars by
+  // being the one thing drawn turned on its side)
+  const rig = ARTS[def.art].rig;
+  for (const flip of [false, true]) {
+    for (const d of [1, -1]) {
+      const m = spawnMob(world.map, { mob: def.id, x: 1200, y: 1580 });
+      Object.assign(m, { state: 'idle', dir: flip ? -1 : 1, heading: flip ? -1 : 1, timer: 99, age: 9, downT: 0, fallDir: d });
+      // (as in a fight: standing about a while, then a blow knocks it over (world/mobs.js hitMob: a flash, down for
+      // KNOCKDOWN.time), and every frame it lies there is looked at, from once it's settled (SETTLE after the blow)
+      // till it starts getting up: the worst one counts, so a wing flapping into the floor or a pose that lifts it
+      // off it is caught)
+      const own = rig?.draw;
+      let worst = null;
+      const seen = [];
+      let none = false;
+      let t = 0;
+      for (let i = 0; i < 40 + Math.ceil(KNOCKDOWN.time * 30) + 4; i++, t += 1 / 30) {
+        if (i === 40) Object.assign(m, { flash: 0.12, downT: KNOCKDOWN.time });
+        else if (i > 40) m.downT = Math.max(0, m.downT - 1 / 30);
+        m.flash = Math.max(0, m.flash - 1 / 30);
+        const look = i >= 40 + SETTLE * 30 && m.downT > 0;
+        if (look) {
+          // (its body alone, drawn where the game draws it, at the world's own size)
+          bc.setTransform(1, 0, 0, 1, 0, 0);
+          bc.clearRect(0, 0, bodyCv.width, bodyCv.height);
+          // (drawn there instead of the scratch canvas: once a frame, as the game draws it; the game's own readings,
+          // on copies of it, go on as they are)
+          if (rig) {
+            rig.draw = function (c, mm, a) {
+              if (mm !== m) return own.call(this, c, mm, a);
+              const T = c.getTransform();
+              bc.setTransform(T.a / K, T.b / K, T.c / K, T.d / K, T.e / K, T.f / K);
+              bc.globalAlpha = c.globalAlpha;
+              return own.call(this, bc, mm, a);
+            };
+          } else {
+            sc.drawImage = function (...args) {
+              const T = this.getTransform();
+              if (Math.abs(T.b) <= 0.7 * Math.hypot(T.a, T.b)) return CanvasRenderingContext2D.prototype.drawImage.apply(this, args);
+              bc.setTransform(T.a / K, T.b / K, T.c / K, T.d / K, T.e / K, T.f / K);
+              bc.globalAlpha = this.globalAlpha;
+              return bc.drawImage(...args);
+            };
+          }
+        }
+        try {
+          sc.setTransform(K, 0, 0, K, 0, 0);
+          sc.clearRect(0, 0, 300, 220);
+          drawMonster(sc, m, X, Y, t, t);
+        } finally {
+          if (rig) rig.draw = own;
+          delete sc.drawImage;
+        }
+        if (!look) continue;
+        const b = bodyFromPixels(bc.getImageData(0, 0, bodyCv.width, bodyCv.height).data, bodyCv.width, bodyCv.height, X, Y, 1);
+        if (!b) {
+          none = true;
+          continue;
+        }
+        // (its weight's middle over its feet; resting on the floor: render/bodybox.js)
+        const r = { dx: +b.mx.toFixed(1), gap: +Math.min(b.mB, b.B + dipOf(b)).toFixed(1), w: +(b.R - b.L).toFixed(1), h: +(b.T - b.B).toFixed(1), at: +((i - 40) / 30).toFixed(2) };
+        seen.push(r);
+        if (!worst || off(r) > off(worst)) worst = r;
+      }
+      if (none || !worst) {
+        rows.push({ id: def.id, flip, d, none: true });
+        continue;
+      }
+      // (the middle frame of them all, by how far off it is: how it lies most of the time; and the worst it stays for
+      // HELD frames in a row, with its first frame)
+      const mid = [...seen].sort((p, q) => off(p) - off(q))[Math.floor(seen.length / 2)];
+      let held = seen[0];
+      let heldOff = -1;
+      for (let j = 0; j + HELD <= seen.length; j++) {
+        const run = seen.slice(j, j + HELD);
+        const o = Math.min(...run.map(off));
+        if (o > heldOff) {
+          heldOff = o;
+          held = run[0];
+        }
+      }
+      rows.push({ id: def.id, flip, d, ...held, offWorst: +heldOff.toFixed(2), offMid: +off(mid).toFixed(2), mid, peak: +off(worst).toFixed(2) });
+    }
+  }
+}
+// (w, h: how wide and how high it lies)
+const bad = rows.filter((r) => r.none || r.offMid > 1 || r.offWorst > WORST);
+window.RESULT = { checked: mobs.length, rows, bad, LIE, WORST };
+window.DONE = true;
+const line = (r) => `${r.id.padEnd(16)} ${r.flip ? 'facing left ' : 'facing right'} falls ${r.d > 0 ? 'right' : 'left '}  ` + (r.none ? 'nothing drawn' : `worst at ${r.at}s: middle ${String(r.dx).padStart(6)}  over floor ${String(r.gap).padStart(6)}  (${r.offWorst}; most of the time ${r.offMid})`);
+document.getElementById('out').textContent = `${window.RESULT.checked} monsters, ${bad.length} lying wrong\n\n` + bad.map(line).join('\n') + '\n\nAll:\n' + rows.map(line).join('\n');
+</script>

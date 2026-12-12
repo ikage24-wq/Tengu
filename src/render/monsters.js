@@ -12,6 +12,7 @@ import { springStep } from './animator.js';
 import { fxSprite } from './fx-sprites.js';
 import { springy, cloud as softCloud } from './mobfx.js';
 import { ARTS, mobBuild } from './mobs/index.js';
+import { bodyFromPixels, bodyAs, lieDown, lieFix } from './bodybox.js';
 
 export { ARTS };
 
@@ -141,6 +142,8 @@ const pop = (e) => (e <= 0 ? 0 : e >= 0.2 ? 1 : e < 0.1 ? (e / 0.1) * 1.3 : 1.3 
 // the head (emotes, dizzy stars, a lullaby's z's, dazzle dust) go by its drawn body instead: its
 // calm pose drawn once off screen, its top found (its height above the feet) and the middle of its
 // head (from its middle, toward the way it faces). Until measured, or with no canvas: the box.
+// (2026-12-12: read up from its feet, render/bodybox.js, so a bubble drifting free over it isn't its head; and with
+// its left and right edges, `L`, `R`, and how high it hovers, `B`, for lying down when it's knocked over.)
 const rigTops = new Map();
 const rigTries = new Map();
 export function rigTop(art, rig, def) {
@@ -154,41 +157,88 @@ export function rigTop(art, rig, def) {
   rigTries.set(art, tr);
   let top = null;
   try {
-    const W = Math.ceil(rig.w * 3);
-    const Hc = Math.ceil(rig.h * 2 + 20);
+    // (drawn at twice the size, for half-pixel edges)
+    const K = 2;
+    const W = Math.ceil(rig.w * 3) * K;
+    const Hc = Math.ceil(rig.h * 2 + 20) * K;
     const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, Hc) : null;
     const c = cv?.getContext('2d');
     if (c) {
-      const gy = Hc - 10;
+      const gy = Hc - 10 * K;
       c.translate(W / 2, gy);
+      c.scale(K, K);
       const m = { def, hp: def.hp, uid: 0, x: 0, y: 0, dir: 1, state: 'idle', attackAt: -99, gloatAt: -99, aggroUntil: 0, odo: 0, flash: 0, phase: 0 };
       rig.draw(c, m, { t: 0, now: 0, dt: 0, mood: 'calm', moving: false, mo: {}, hurtAgo: 9, flip: false, flash: 0, alpha: 1 });
-      const px = c.getImageData(0, 0, W, Hc).data;
-      const solid = (x, y) => px[(y * W + x) * 4 + 3] > 140;
-      let y0 = -1;
-      for (let y = 0; y < gy && y0 < 0; y++) {
-        let n = 0;
-        for (let x = 0; x < W; x++) if (solid(x, y)) n++;
-        if (n >= 2) y0 = y;
-      }
-      if (y0 >= 0) {
-        const h = gy - y0;
-        // (the head: the top quarter of the body, its left and right edges)
-        let lo = W;
-        let hi = -1;
-        for (let y = y0; y < y0 + h * 0.25; y++) for (let x = 0; x < W; x++) if (solid(x, y)) {
-          lo = Math.min(lo, x);
-          hi = Math.max(hi, x);
-        }
-        // (hx: a mark's spot, a little toward the way it faces; hc: the middle of its head)
-        top = { h, hx: (lo + hi) / 2 - W / 2 + (hi - lo) * 0.2, hc: (lo + hi) / 2 - W / 2 };
-      }
+      const b = bodyFromPixels(c.getImageData(0, 0, W, Hc).data, W, Hc, W / 2, gy, K);
+      // (h: its top's height; hx: a mark's spot, a little toward the way it faces; hc: the middle of its head)
+      if (b && b.T > 1) top = { h: b.T, hx: b.hx, hc: b.hc, L: b.L, R: b.R, T: b.T, B: b.B };
     }
   } catch {
     top = null;
   }
   if (top || tr.n >= 8) rigTops.set(art, top);
   return top;
+}
+// The same for a monster still on its old drawn frames (no rig): read once from a calm frame's own pixels.
+const spriteBodies = new Map();
+function spriteBody(art, s, calm) {
+  if (spriteBodies.has(art)) return spriteBodies.get(art);
+  if (!calm || !s?.canvas) return null;
+  let top = null;
+  try {
+    const img = s.canvas;
+    const c = img.getContext?.('2d');
+    const res = s.res ?? 1;
+    const pad = s.pad ?? 1;
+    if (c && img.width && img.height) {
+      const b = bodyFromPixels(c.getImageData(0, 0, img.width, img.height).data, img.width, img.height, (pad + s.w / 2) * res, (pad + s.h) * res, res);
+      if (b && b.T > 1) top = { h: b.T, hx: b.hx, hc: b.hc, L: b.L, R: b.R, T: b.T, B: b.B };
+    }
+  } catch {
+    top = null;
+  }
+  spriteBodies.set(art, top);
+  return top;
+}
+// A knocked-down monster's body, in the pose it's drawn in right now (a red panda sitting up in its idle, a lantern
+// held out, a hurt flinch: not the calm pose rigTop reads), standing or, given `local` (how it's drawn about its
+// feet), as it lies (a tail or hair hanging with gravity, a wing mid-flap): in world px about its feet, as
+// bodyFromPixels gives it. `draw(c)` draws it about its feet; `size` its box's bigger side. Drawn at the world's own
+// size on one shared canvas, one reading a frame between them all (a reading costs about as much as drawing it again,
+// 1.5-3 ms: a crowd knocked down at once takes turns): null when it's not its turn this frame, or there's no canvas.
+const lieReads = { at: -1, left: 0, cv: null };
+// (a rig drawn on copies of the monster and its springs, as they stand, with no time passing: whatever the drawing
+// notes stays off the real ones)
+const rigOnce = (rig, m, a) => (c) => rig.draw(c, { ...m }, { ...a, dt: 0, mo: { ...a.mo, rig: a.mo.rig && { ...a.mo.rig } }, flash: 0, alpha: 1 });
+function lieBody(size, draw, time, local = null) {
+  if (lieReads.at !== time) {
+    lieReads.at = time;
+    lieReads.left = 1;
+  }
+  if (lieReads.left <= 0 || typeof OffscreenCanvas === 'undefined') return null;
+  lieReads.left--;
+  try {
+    const S = size;
+    const W = Math.ceil(S * 3);
+    const Hc = Math.ceil(S * 2.5 + 20);
+    // (grown as a bigger one needs it, never shrunk; on the graphics card: reading back from there is quicker than
+    // drawing a detailed rig without it)
+    const cv = lieReads.cv;
+    if (!cv || cv.width < W || cv.height < Hc) lieReads.cv = new OffscreenCanvas(Math.max(W, cv?.width ?? 0), Math.max(Hc, cv?.height ?? 0));
+    const c = lieReads.cv.getContext('2d');
+    if (!c) return null;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.clearRect(0, 0, W, Hc);
+    const gy = Math.ceil(S * 2 + 10);
+    c.translate(W / 2, gy);
+    if (local) c.transform(local.a, local.b, local.c, local.d, local.e, local.f);
+    draw(c);
+    const b = bodyFromPixels(c.getImageData(0, 0, W, Hc).data, W, Hc, W / 2, gy, 1);
+    return b && b.T - b.B > 1 ? b : null;
+  } catch {
+    return null;
+  }
 }
 
 // Emote bubbles over the head: "!" right after it gets angry, a sweat drop when hit, and music notes or z's while it
@@ -458,7 +508,7 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   const s = rig ? { w: rig.w, h: rig.h } : (frame % 1 && spriteLater(mobKey(art, frame, mood, pose), { kind: 'mob', art, pose, frame, mood })) || (pose === 'attack' || mood === 'hurt' || mood === 'dead' ? monsterSprite(art, whole, mood, pose) : spriteAsync(mobKey(art, whole, mood, pose), () => mobBuild(art, pose, whole, mood), `mob|${art}|${pose}`, () => ({ kind: 'mob', art, pose, frame: whole, mood })));
 
   // (a rig's drawn body, for the marks over its head: its box is taller than it)
-  const body = rig ? rigTop(art, rig, m.def) : null;
+  const body = rig ? rigTop(art, rig, m.def) : spriteBody(art, s, pose !== 'attack' && mood !== 'hurt' && mood !== 'dead');
   const bh = body?.h ?? s.h;
 
   // Squash (+ wide and short, - tall and thin) follows its pose on a jelly spring.
@@ -528,6 +578,8 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   let rot = 0;
   let lift = 0;
   let white = 0;
+  // (lying knocked down: how it's drawn from its feet on, for reading it as it lies)
+  let lieFrom = null;
   let puff = -1;
   if (m.hp <= 0) {
     const d = deathPose(m, mo, m.dying ?? 0);
@@ -596,13 +648,49 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
     // it lies centred where it stood, inside its own box (world/mobs.js mobBox lies down with it),
     // with its stars over it. The player, 2026-12-02: it used to tip over its feet, half into the
     // floor and out of its box.)
+    // (2026-12-12: over the corner of its body as drawn, render/bodybox.js, not its box: the Marimo,
+    // its height read off a bubble over it, lay a body's width from its shadow; a long tail sank into
+    // the floor. tests/knockdown.test.js knocks every monster down and checks it.)
+    // (Its body read standing as it goes over, the pose it's in, to tip it over; then, lying, read again as it lies
+    // 15 times a second (in drawing it, below), and slid to lie with its weight over its feet and its broad
+    // bottom on the floor, no part of it deep in it (render/bodybox.js lieFix: a paw, a wing tip moving about don't
+    // move it; a long tail under it holds it up): `mo.fix`, eased.)
+    if (mo.down <= 0.01) {
+      mo.lie = null;
+      mo.fix = null;
+      mo.fixGoal = null;
+    } else if (!mo.lie && rig) {
+      const flip = (m.heading ?? m.dir) < 0;
+      const read = lieBody(Math.max(rig.w, rig.h), rigOnce(rig, m, { t, now, mood, moving, mo, hurtAgo: time - Math.max(mo.hitT, mo.flashT ?? -9), flip }), time);
+      // (read as it faces, kept as if facing right)
+      if (read) mo.lie = bodyAs(read, flip);
+    } else if (!mo.lie && body?.L != null) mo.lie = body;
+    if (mo.fixGoal) {
+      const g = mo.fixGoal;
+      const f = (mo.fix ??= { x: g.x, y: g.y, h: g.h });
+      const e = (rate) => 1 - Math.exp(-fdt3 * rate);
+      // (sideways gently: a flapping wing swings its weight's middle about faster than it's read, so it's evened out)
+      f.x += (g.x - f.x) * e(5);
+      f.y += (g.y - f.y) * e(16);
+      f.h += (g.h - f.h) * e(16);
+    }
     if (mo.down > 0.01) {
       const d = m.fallDir ?? 1;
       const k = mo.down;
-      const half = (m.def.w ?? 30) / 2;
-      ctx.translate(-d * (half + bh / 2) * k + d * half, 0);
-      ctx.rotate(d * (Math.PI / 2) * k);
-      ctx.translate(-d * half, 0);
+      const lie = mo.lie || (body?.L != null ? body : null);
+      if (mo.fix) ctx.translate(mo.fix.x * k, mo.fix.y * k);
+      lieFrom = ctx.getTransform();
+      if (lie?.L != null) {
+        const [shift, ang, pivot] = lieDown(bodyAs(lie, (m.heading ?? m.dir) < 0, sx, sy), d, k);
+        ctx.translate(shift, 0);
+        ctx.rotate(ang);
+        ctx.translate(-pivot, 0);
+      } else {
+        const half = (m.def.w ?? 30) / 2;
+        ctx.translate(-d * (half + bh / 2) * k + d * half, 0);
+        ctx.rotate(d * (Math.PI / 2) * k);
+        ctx.translate(-d * half, 0);
+      }
     }
     if (mo.crumple > 0.01) {
       ctx.rotate(Math.sin(time * 7) * 0.12 * mo.crumple);
@@ -645,7 +733,19 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   const rigFlash = white || (since >= 0 && since < 0.16 ? (0.21 - 0.07 * huge) * (since < 0.02 ? 1 : 1 - smooth((since - 0.02) / 0.14)) : 0);
   // (a boss's rig reacts to its staggers only: super armor)
   const hurtAgo = boss && m.hp > 0 ? time - (mo.stagT ?? -99) : since;
-  if (rig) rig.draw(ctx, m, { t, now, dt: mo.dt, mood, moving, mo, hurtAgo, flip: (m.heading ?? m.dir) < 0, flash: rigFlash / 8, alpha });
+  const rigArgs = { t, now, dt: mo.dt, mood, moving, mo, hurtAgo, flip: (m.heading ?? m.dir) < 0, flash: rigFlash / 8, alpha };
+  // (down, read as it lies, 15 times a second: how far to slide it to lie on the floor over its feet, and how high
+  // it lies, for its stars)
+  // (a monster still on its old drawn frames: its frame as it's drawn)
+  if ((rig || s.canvas) && lieFrom && mo.down > 0.97 && !(time >= (mo.fixAt ?? -9) && time - mo.fixAt < 1 / 15)) {
+    const draw = rig ? rigOnce(rig, m, rigArgs) : (c) => blit(c, s, -s.w / 2, -s.h, { flip: (m.heading ?? m.dir) < 0, flash: 0, alpha: 1, soft: Boolean(live) });
+    const b = lieBody(rig ? Math.max(rig.w, rig.h) : Math.max(s.w, s.h), draw, time, lieFrom.inverse().multiply(ctx.getTransform()));
+    if (b) {
+      mo.fixAt = time;
+      mo.fixGoal = lieFix(b);
+    }
+  }
+  if (rig) rig.draw(ctx, m, rigArgs);
   else blit(ctx, s, -s.w / 2, -s.h, { flip: (m.heading ?? m.dir) < 0, flash: flash / 8, alpha, soft: Boolean(live) });
   ctx.restore();
   if (puff >= 0) poofCloud(ctx, x, y, s.w, puff);
@@ -654,8 +754,9 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   // just back up from it).
   if (time - (mo.landT ?? -9) < 0.32) landPuff(ctx, x, y, s.w, (time - mo.landT) / 0.32);
   const dazed = !frozen && m.hp > 0 && !boss && (m.crumpleT > 0 || m.downT > 0 || now - (m.upAt ?? -9) < 0.5);
-  // (Lying down, over its side: as high as it's wide.)
-  if (dazed) dizzyStars(ctx, x, y - (bh * sy + ((m.def.w ?? 30) - bh * sy) * (mo.down ?? 0)) - 2, time + m.uid);
+  // (Lying down, over its side: as high as it's wide, as drawn.)
+  const lyingH = mo.fix ? mo.fix.h : mo.lie?.L != null ? (mo.lie.R - mo.lie.L) * sx : body?.L != null ? (body.R - body.L) * sx : (m.def.w ?? 30);
+  if (dazed) dizzyStars(ctx, x, y - (bh * sy + (lyingH - bh * sy) * (mo.down ?? 0)) - 2, time + m.uid);
   if (frozen && m.hold === 'stun') dizzyStars(ctx, x, y - bh * sy - 2, time + m.uid);
   // The Silkweaver's cocoon: wrapped in pearl silk, swaying a little, loosening as it runs out.
   // (Fitted to its shape: as wide as it and as tall, kept a cocoon's shape between those; fading in as
