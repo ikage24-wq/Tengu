@@ -573,7 +573,15 @@ function unburyFlyer(m) {
 // start from a standstill eases in over GO seconds rather than leaping to full speed.
 const TURN = 0.2;
 const GO = 0.3;
-function turnAndEase(m, x0, dt) {
+// A monster drawn turning round (render/mobs/rig.js spec.turn) shows its old side for the first half of
+// the turn: it stays where it is until the drawing has come round to face us (`m.faceDrawn`, the side
+// it is drawn from, set as it's drawn), and only then sets off, so it never walks backwards
+// (2026-12-12, the player: "it did a moonwalk", then "now he just walks back"). The drawn turn is the
+// turn itself, so a drawn monster starts it at once, after only a moment's pause, not TURN.
+// (FACE_WAIT: the longest it waits on a drawing that has stopped being drawn, off screen.)
+const TURN_DRAWN = 0.05;
+const FACE_WAIT = 0.8;
+export function turnAndEase(m, x0, dt) {
   m.heading ??= m.dir;
   const dx = m.x - x0;
   const want = Math.sign(dx) || m.dir;
@@ -582,13 +590,21 @@ function turnAndEase(m, x0, dt) {
     m.x = x0;
     m.turnT = (m.turnT ?? 0) + dt;
     m.go = 0;
-    if (m.turnT >= TURN) {
+    if (m.turnT >= (m.faceDrawn !== undefined ? TURN_DRAWN : TURN)) {
       m.heading = want;
       m.turnT = 0;
+      m.faceWait = 0;
     }
     return;
   }
   m.turnT = 0;
+  if (m.faceDrawn !== undefined && m.faceDrawn !== m.heading && Math.abs(dx) > 1e-6 && (m.faceWait ?? 0) < FACE_WAIT) {
+    // (still drawn from its old side: it turns where it stands)
+    m.x = x0;
+    m.faceWait = (m.faceWait ?? 0) + dt;
+    m.go = 0;
+    return;
+  }
   if (Math.abs(dx) < 1e-6) {
     m.go = Math.max(0, (m.go ?? 0) - dt / 0.15);
     return;

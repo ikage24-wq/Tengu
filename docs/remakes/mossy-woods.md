@@ -12,7 +12,7 @@ anything is shown, the concept pictures included.
   - `glade` up in the east canopy to the Whispering Glade (its `west` comes out here).
 - **Its monsters, Lv 11-18, two a spot:**
   - Moss Piglets on the forest floor and the low branches;
-  - Moss Owlets through the branches;
+  - Moss Owlets through the branches (a rain-cloud grey owlet chick with a sprout on its head since 2026-12-12);
   - Weeping Lorises in the canopy (the Blossom Red Panda's place since 2026-12-12).
   - Habitats: the piglets play and nap with a home on the floor, the owlets and lorises nap.
   - Spawned by the field rule from its own floors (`spawnRule`), keeping at least today's monsters per screen.

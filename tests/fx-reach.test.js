@@ -17,9 +17,7 @@ const { MOBS } = await import('../src/data/mobs.js');
 // How far (in body heights, past the body's box) an effect may stray.
 const REACH = 0.6;
 // Not emotions but part of a little scene, meant to come from farther off (each says what it is).
-const SCENERY = {
-  mossowlet: 'a leaf blowing past on the breeze, which it watches go by',
-};
+const SCENERY = {};
 
 // A recording 2D context: a full transform, and the box of everything painted since `clear()`.
 function recorder() {

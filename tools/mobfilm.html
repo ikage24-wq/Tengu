@@ -18,6 +18,9 @@
 // the monster is on screen in it (a box in film pixels, for its frame sheets).
 import { MOBS } from '../src/data/mobs.js';
 import { drawMonster } from '../src/render/monsters.js';
+// (turning round mid-walk, moved by the game's own turning, as in the field: a film that moved it by hand skipped it,
+// and hid a monster walking backwards through its turn, 2026-12-12)
+import { turnAndEase } from '../src/world/mobs.js';
 import { setHd, nextFrame, gfx } from '../src/render/pixel.js';
 import { preloadFxSprites } from '../src/render/fx-sprites.js';
 const q = new URLSearchParams(location.search);
@@ -58,7 +61,9 @@ function program() {
       m.state = 'walk';
       if (t < dt) m.goal = m.dir || 1;
       m.dir = t < span * 0.5 ? m.goal : -m.goal;
+      const x0 = m.x;
       m.x += m.dir * speed * dt;
+      turnAndEase(m, x0, dt);
     }]);
   }
   if (ONLY.includes('moves')) {

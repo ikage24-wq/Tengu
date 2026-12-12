@@ -18,7 +18,7 @@ export const MOB_SIZE = {
   brownie: 0.77, // Chickling: about 20 px, a chick
   lambkin: 1.35, // Hayloft Tortoise: about 46 px, a tortoise carrying a whole barn
   harvmouse: 0.67, // Harvest Mouse: about 22 px, a mouse
-  mossowlet: 0.87, // Moss Owlet: about 26 px, an owlet
+  mossowlet: 0.85, // Moss Owlet: a little owlet chick, as filmed and approved
   redpanda: 1, // Weeping Loris: about 30 px as drawn (as filmed and approved), a slow loris, below her chin
   wisp: 0.92, // Ruin Acolyte: about 44 px, a hooded acolyte
   gloombat: 0.83, // Gargoyle Kid: about 40 px, a gargoyle kid: a child

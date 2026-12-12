@@ -36,9 +36,9 @@ import { PUMPGOB } from '../pumpgob/index.js';
 import { LAMBKIN } from '../lambkin/index.js';
 import { HARV_MOUSE } from '../harvest/index.js';
 import { MOSSTORT } from '../mosstort/index.js';
-import { OWLET } from '../owlet/index.js';
 import { BLOSSOM_RED_PANDA } from '../redpanda/index.js';
 import { LORIS_ART } from '../loris/index.js';
+import { MOSSOWL_ART } from '../mossowl/index.js';
 import { PUDDLE_KID_ART } from '../puddlekid/index.js';
 import { BLOSSOM_FAIRY_ART } from '../blossomfairy/index.js';
 
@@ -61,15 +61,15 @@ FARM.harvmouse = HARV_MOUSE.art;
 // (The Moss Tortoise, new for Mossy Woods 2026-11-12; since 2026-11-26 Tumble the Moss Piglet, a
 // tardigrade on its own copy of the veggie base: render/mosstort/.)
 FARM.mosstort = MOSSTORT.art;
-// (The Moss Owlet, new for Mossy Woods 2026-11-12; since 2026-11-25 the Leaf Cloak Owlet, on its own
-// copy of the owl base: render/owlet/.)
-FARM.mossowlet = OWLET.art;
 // (The Red Panda, new for Mossy Woods 2026-11-12; since 2026-11-26 the Blossom Red Panda, a flower-
 // loving red panda with hay fever, on his own copy of the rodent base: render/redpanda/.)
 FARM.redpanda = BLOSSOM_RED_PANDA.art;
 // (Since 2026-12-12 the canopy's Weeping Loris, a slow-loris sad poet made from scratch: render/loris/; the mob
 // keeps its id `redpanda`, the old panda's art stays registered for the studio.)
 FARM.loris = LORIS_ART;
+// (The Moss Owlet, new for Mossy Woods 2026-11-12; since 2026-12-12 a rain-cloud grey owlet chick made from scratch:
+// render/mossowl/; the mob keeps its id `mossowlet`.)
+FARM.mossowl = MOSSOWL_ART;
 // (Whispering Glade's tanukis in disguise, 2026-11-13: live rigs. Since 2026-11-26 both are remade
 // from scratch, each on her own copy of the kid base: render/puddlekid/, render/blossomfairy/.)
 FARM.puddlekid = PUDDLE_KID_ART;

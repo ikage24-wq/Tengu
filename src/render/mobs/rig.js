@@ -328,6 +328,9 @@ export function makeRig(spec) {
         if (st._sx !== undefined && st._sx !== sx && m.hp > 0) for (const [k, v] of Object.entries(spec.swapKick ?? {})) kick(st, k, v);
         st._sx = sx;
         a.turnSx = sx;
+        // (the side it is drawn from, for the game: a monster waits there till its drawing has come round,
+        // world/mobs.js turnAndEase, so it never walks backwards)
+        m.faceDrawn = sx;
       } else {
         a.turnF = 0;
         a.turnSx = a.flip ? -1 : 1;

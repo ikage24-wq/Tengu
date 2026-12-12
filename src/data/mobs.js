@@ -147,11 +147,13 @@ export const MOBS = {
     id: 'redpanda', name: 'Weeping Loris', level: 18, hp: 620, atk: 58, def: 18, acc: 42, eva: 6, exp: 420, gold: [6, 15],
     speed: 14, rest: [11, 18], w: 26, h: 31, art: 'loris', moves: ['nip', 'hankysnap', 'sobburst'], drops: [{ id: 'panda_fluff', chance: 0.45 }, { id: 'maple_log', chance: 0.08 }],
   }),
-  // Mossy Woods' branches (new 2026-11-12): since 2026-11-25 the Leaf Cloak Owlet, a snowy owlet in a
-  // maple-leaf cloak, on its own copy of the owl base (render/owlet/); moving, it takes off and glides.
+  // Mossy Woods' branches (new 2026-11-12; since 2026-12-12 the Moss Owlet, made from scratch: a rain-cloud grey owlet
+  // chick that has caught the woods' sadness, a little sprout growing from the moss on its head, render/mossowl/; its
+  // id stays `mossowlet` for saves and quests). It hops about on foot, a fledgling; its attacks in turn: Pounce,
+  // Flusterflap, Hoo Lament.
   mossowlet: mob({
     id: 'mossowlet', name: 'Moss Owlet', level: 11, hp: 220, atk: 33, def: 8, acc: 29, eva: 7, exp: 168, gold: [3, 8],
-    speed: 38, w: 22, h: 35, art: 'mossowlet', moves: ['swoop', 'wingSlap', 'call'], drops: [{ id: 'owl_down', chance: 0.5 }, { id: 'silkmoss', chance: 0.08 }],
+    speed: 20, w: 15, h: 27, art: 'mossowl', moves: ['pounce', 'fluster', 'lament'], drops: [{ id: 'owl_down', chance: 0.5 }, { id: 'silkmoss', chance: 0.08 }],
   }),
   // Mossy Woods' forest floor (new 2026-11-12; since 2026-11-26 Tumble the Moss Piglet, a cuddly
   // tardigrade with a moss cushion on its back, on its own copy of the veggie base: render/mosstort/).
