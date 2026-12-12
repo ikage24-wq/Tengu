@@ -208,9 +208,10 @@ until fixed. Everything else is checked by eye on strips, close-ups and a real m
   `render/mobs/turnkit.js`, tests/turns.test.js on every new monster). Your own hero turns instantly.
 - **Never a moonwalk (2026-12-12):** turning round mid-walk, a monster never travels against the way it is drawn
   facing (the game holds it till its drawing faces the new way: world/mobs.js turnAndEase, m.faceDrawn), and a foot
-  on the ground never slides: feet stepped by the ground really covered, a lifted one always
-  finishing its step, the feet trading places mirrored where the drawing changes sides, never faded out while the body
-  still moves (tests/moonwalk.test.js; recipe in render/mossowl/base.js and render/snowgirl/index.js walkOf).
+  on the ground never slides, turning mid-walk or where it stands: feet stepped by the ground really covered, a
+  lifted one always finishing its step, the feet trading places mirrored where the drawing changes sides, never faded
+  out while the body still moves (tests/moonwalk.test.js; recipe in render/mossowl/base.js, standing feet in
+  render/gargkid/base.js, render/snowgirl/index.js walkOf).
 - **Unique moves, many frames:** never reuse another monster's or the base's moves, idles or effects; read
   other code only for plumbing.
 - **Arcs, uneven timing, no linear body motion (test), chain not block, a strong line of action, readable
