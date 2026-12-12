@@ -313,7 +313,7 @@ export const EYE = { style: 'A' };
 const ES = () => EYE_STYLES[EYE.style] ?? EYE_STYLES.A;
 
 // Its faces: what the eyes, brows and mouth do. closed: the eyes shut (a shut drawing).
-export const FACES = ['calm', 'happy', 'focus', 'hurt', 'wide', 'sleepy', 'asleep', 'lick', 'dizzy', 'blink', 'sniff', 'yawn', 'beam'];
+export const FACES = ['calm', 'happy', 'focus', 'hurt', 'wide', 'sleepy', 'asleep', 'lick', 'dizzy', 'blink', 'sniff', 'yawn'];
 const FACE = {
   calm: { mouth: 'w', blush: 0.7 },
   happy: { closed: 'happy', mouth: 'open', blush: 1, brow: -0.2 },
@@ -329,8 +329,6 @@ const FACE = {
   sniff: { lid: 0.42, mouth: 'small', blush: 0.85, brow: -0.25, browUp: 1 },
   // (a big sleepy yawn, eyes squeezed shut)
   yawn: { closed: 'happy', mouth: 'yawn', blush: 0.9, brow: -0.3 },
-  // (square to you as it turns round: a cheerful look, eyes bright and open, mouth open in a smile)
-  beam: { wide: 1.05, mouth: 'open', blush: 1, brow: -0.25, browUp: 1.2 },
 };
 export const FACE_TABLE = Object.fromEntries(Object.entries(FACE).map(([k, v]) => [k, { closed: Boolean(v.closed) }]));
 

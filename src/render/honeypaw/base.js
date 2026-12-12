@@ -358,22 +358,6 @@ function drawFx(ctx, a, layer) {
 }
 
 // ---------- Seeing it from its turn ----------
-// How far its BODY has come round, 0 side on to 1 square to us. Only its face turns to us (rig turnF, held round the
-// middle of the turn); its body stays side on, twisting a little toward us (a three-quarter at most), and swings
-// through only at the very middle, where the drawing changes sides, quickly, behind its face, which is looking right
-// at you by then. The player 2026-12-12, of a monster square to us mid-turn: "remove the fking front view dog shit";
-// the pick: "face us view", the face, never the whole body. (From the rig's own even-paced turn `_tu`, eased as
-// the rig eases it, so the body's swing lands exactly where the mirror changes: no flip, no squeeze.)
-const TWIST = 0.25;
-const SWING = 0.22;
-function bodyTurnOf(a) {
-  const tu = a.mo?.rig?._tu;
-  if (tu === undefined) return 0;
-  const e = tu * tu * (3 - 2 * tu);
-  const dm = Math.abs(2 * e - 1);
-  const tw = TWIST * ss(clamp((1 - dm) / 0.7, 0, 1));
-  return tw + (1 - tw) * ss(clamp((SWING - dm) / SWING, 0, 1));
-}
 // Its view: θ from its usual three-quarter side view round to facing us. A point (x, y, z) -> [X, Y, depth].
 function viewOf(turnF) {
   // (straight from turnF, already eased by the rig: a second ease on top swung it round in a tenth of a second)
@@ -445,8 +429,7 @@ function honeyRig() {
     const st = a.mo.rig;
     const w = a.walkW ?? 0;
     const u = st.hpU ?? 0;
-    const bt = bodyTurnOf(a);
-    const V = viewOf(bt * 0.96);
+    const V = viewOf(a.turnF);
     // the amble's rocking: hips highest as a hind paw passes under them, shoulders as a forepaw does (a quarter
     // stride on), so it rocks from one to the other; its weight over the hind paw that holds it
     const hipB = -GAIT.rock * Math.cos(4 * Math.PI * (u - GAIT.duty / 2)) * w;
@@ -461,14 +444,12 @@ function honeyRig() {
       return [S.x + PIVOT[0] + rx, PIVOT[1] + ry + lift, z + sway];
     };
     const breath = 1 + (S.breath ?? 0);
-    // (square to you mid-turn, its body and legs a touch rounder across: a plump little cub from the front too)
-    const zk = 1 + 0.2 * (st.hpSpl ?? 0);
-    const body = [RUMP, CHEST].map(([x, y, rx, ry, rz]) => ({ c3: bp([x, y, 0]), e: V.ell(bp([x, y, 0]), rx, ry * breath, rz * zk, pitch) }));
+    const body = [RUMP, CHEST].map(([x, y, rx, ry, rz]) => ({ c3: bp([x, y, 0]), e: V.ell(bp([x, y, 0]), rx, ry * breath, rz, pitch) }));
     // its legs: each paw where the amble has it (or at rest), its ankle on it, its joint between
     const legs = {};
     // (its paws on the ground: where each is, seen from here (X along the ground as drawn, D its depth), kept from
     // frame to frame, so a paw that's down stays where it was set down whatever the body does above it)
-    const kT = lerp(1, 0.55, bt);
+    const kT = lerp(1, 0.55, a.turnF ?? 0);
     const half = (GAIT.cycle * GAIT.duty) / 2;
     const reach = half * kT * (st.hpRk ?? 1);
     const pw = (st.hpPaw ??= {});
@@ -479,7 +460,7 @@ function honeyRig() {
       const g = pawAt(u, L);
       const lf = g.lift * w;
       const r = g.roll * w;
-      const pz0 = L.at[2] * (L.hind ? 0.98 : 0.9) * (1 + 0.55 * (st.hpSpl ?? 0));
+      const pz0 = L.at[2] * (L.hind ? 0.98 : 0.9);
       // (standing, its far paws stand a little forward of its near ones, all four seen; walking, where each steps clearest)
       const rest = lerp(L.stand ?? L.rest, L.rest, w) + S.x * 0.3 * (1 - w);
       const Xr = rest * V.c - pz0 * V.s;
@@ -546,7 +527,7 @@ function honeyRig() {
       const J = V.P(knee);
       const A = V.P(ank);
       const paw = V.ell(ctr, PAW.len / 2, PAW.h / 2, PAW.wz / 2, rr);
-      legs[k] = { L: zk === 1 ? L : { ...L, w: L.w.map((v) => v * (1 + (zk - 1) * 0.75)) }, T, J, A, paw, roll: rr, depth: (T[2] + A[2]) / 2, ctr };
+      legs[k] = { L, T, J, A, paw, roll: rr, depth: (T[2] + A[2]) / 2, ctr };
     }
     // (standing: in each pair, if neither paw is stepping, the one left farthest from its place steps, once it's more
     // than a little way off; drawn from next frame)
@@ -586,7 +567,7 @@ function honeyRig() {
     const earN = e.x * 0.5 - tw[0] * 0.3 - flat * 0.85 + Math.max(0, S.ears) * 0.1;
     const earF = e.x * 0.5 - tw[1] * 0.3 - flat * 0.85 + Math.max(0, S.ears) * 0.1;
     const piv = V.P(bp([PIVOT[0], PIVOT[1], 0]));
-    return { V, bp, body, legs, hp, ha, mouth, tail, earN, earF, piv, pitch, w, zk, pawN: S.paw ?? 0 };
+    return { V, bp, body, legs, hp, ha, mouth, tail, earN, earF, piv, pitch, w };
   }
 
   // ---------- Drawing ----------
@@ -706,9 +687,6 @@ function honeyRig() {
   // body, so nothing changes)
   function drawPawOver(ctx, a, mode) {
     if (mode !== 'fill') return;
-    // (only while it's lifting it: faded in with the lift, so its own outline never lies across the body otherwise)
-    const on = clamp((a.bk.pawN ?? 0) / 0.3, 0, 1);
-    if (on < 0.01) return;
     const Lg = a.bk.legs.foreN;
     const shape = legShape(Lg);
     const reg = new Path2D();
@@ -719,7 +697,6 @@ function honeyRig() {
     // (only where it's over the body: elsewhere the leg itself already shows it)
     ctx.clip(reg);
     ctx.clip(bodyShape(a.bk));
-    ctx.globalAlpha *= on;
     stroke(ctx, shape);
     drawLeg(ctx, a, 'fill', Lg);
     ctx.restore();
@@ -772,7 +749,7 @@ function honeyRig() {
     const V = sk.V;
     const [cx, cy, crx, cry, crz] = CHEST;
     // (a point on the chest's round: lon round from its front, lat down from its middle)
-    const on = (lon, lat) => sk.bp([cx + crx * 1.01 * Math.cos(lat) * Math.cos(lon), cy + cry * 1.01 * Math.sin(lat), crz * (sk.zk ?? 1) * 1.01 * Math.cos(lat) * Math.sin(lon)]);
+    const on = (lon, lat) => sk.bp([cx + crx * 1.01 * Math.cos(lat) * Math.cos(lon), cy + cry * 1.01 * Math.sin(lat), crz * 1.01 * Math.cos(lat) * Math.sin(lon)]);
     const lo = Math.max(-1.05, -V.th + 0.12);
     if (lo >= 1.05) return;
     const up = [];
@@ -916,7 +893,7 @@ function honeyRig() {
       const trv = Math.abs(odo - (st.hpOdo0 ?? odo));
       st.hpTravel = trv > 6 ? 0 : trv;
       st.hpOdo0 = odo;
-      const kT = lerp(1, 0.55, bodyTurnOf(a));
+      const kT = lerp(1, 0.55, a.turnF ?? 0);
       const duWalk = st.hpTravel / (GAIT.cycle * kT);
       const duTurn = a.moving ? dt * 2.5 * ss(clamp((a.turnF ?? 0) / 0.25, 0, 1)) : 0;
       const duOn = Math.max(duWalk, duTurn);
@@ -1047,14 +1024,6 @@ function honeyRig() {
       add('ears', 0.3 * tf);
       const first = (a.turnSx ?? 1) !== (a.flip ? -1 : 1);
       eye[0] += (first ? -0.7 : 0.7) * ss(clamp(tf / 0.5, 0, 1));
-      // (its face round to you mid-turn: a cheerful look at you, eyes on you a moment, mouth open in a smile, and a
-      // little dip as it turns. The player 2026-12-12, of a turn facing us: "it looks so distrusting". As its body
-      // swings through at the middle its paws plant wider and it rounds out, so even then it's a plump little cub)
-      const spl = ss(clamp((tf - 0.35) / 0.55, 0, 1));
-      if (calmOK && spl > 0.5 && faceW <= 0.5) (face = 'beam'), (faceW = 1);
-      if (calmOK) eye[0] *= 1 - 0.75 * spl;
-      add('crouch', 0.25 * spl);
-      st.hpSpl = ss(clamp((bodyTurnOf(a) - 0.3) / 0.6, 0, 1));
       // In a fight: its move; a flinch from a blow (back a touch, head thrown back, ears flat); braced after a string of
       // blows (planted, head down, ears back, determined: world/mobs.js BRACE)
       let mvFace = null;
@@ -1121,7 +1090,7 @@ function honeyRig() {
       // (a quick blink as it comes round to face you, once a turn)
       if (tf > 0.85 && !st.hpTurnBlink) (st.hpTurnBlink = true), (st.bkNext = Math.min(st.bkNext ?? 1e9, a.now ?? a.t ?? 0));
       if (tf < 0.3) st.hpTurnBlink = false;
-      const blink = !m.faceTest && ['calm', 'focus', 'sleepy', 'sniff', 'beam'].includes(want) ? blinker(st, a) : 0;
+      const blink = !m.faceTest && ['calm', 'focus', 'sleepy', 'sniff'].includes(want) ? blinker(st, a) : 0;
       a.hpFace = faceSwitch(st, want, a.dt ?? 0, FACE_TABLE, { blink, blinkFace: 'blink' });
       // (where its eyes look: quick, ahead of its head)
       const dtE = Math.min(0.05, Math.max(0, a.dt ?? 0));
