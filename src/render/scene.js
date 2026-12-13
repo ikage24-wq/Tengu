@@ -1122,6 +1122,12 @@ function drawMobs(ctx, world, cam, time, late = false) {
     // A monster hopping in a cutscene (world/director.js) is lifted off its feet.
     const y = m.y - cam.y - (m.cine?.lift ?? 0);
     if (x < -80 || x > VIEW_W + 80) continue;
+    // Nor one wholly above or below the view (2026-12-13). The tall maps drew 21 to 25 monsters a frame with about
+    // 4 in view: every one in the columns of the map over and under the screen. The margin is three times its own
+    // height and 90 px more, so a hop, a hover, its size beside the hero and a camera's next step never show one
+    // arriving. Never a boss, an elite, or anyone in a cutscene. Only the drawing is skipped: it lives on as before.
+    const tall = (m.def.h ?? 40) * 3 + 90;
+    if ((y < -tall || y > VIEW_H + tall) && !m.def.boss && !m.def.elite && !m.cine && !world.scene && !world.cine) continue;
     // In a dungeon a swing winds back, then lunges.
     const lean = m.windup > 0 ? -m.dir * 2.5 : m.lunge > 0 ? m.dir * 6 * (m.lunge / 0.18) : 0;
     // During hit-stop the monster just struck shudders in place, harder than anyone else and
