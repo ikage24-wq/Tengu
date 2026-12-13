@@ -452,6 +452,13 @@ eye and live runs, never replace them; if a tool makes a check weaker or slower 
 - **Which tool?** `node tools/studio/find.mjs <words>`; Ctrl+K in the studio.
 - **Session start:** `node tools/studio/status.mjs` (the player's answers, picks, pinned notes, new rules from
   `docs/studio/new-rules.md` to write in here, errors from their play); read their notes before guessing.
+- **What's left to finish (2026-12-13):** `node tools/studio/finish.mjs` (3 seconds; `--area <name>` for one
+  area in full). The finish board reads the game itself and lists, in game order, what is not finished yet:
+  maps not remade, monsters not their own build, bosses whose fight is not held to the dodge check, screens
+  still in the old look, stale text, leftovers. Pick the next job from it, top area first. It only counts
+  what the code can honestly show; a kind with no honest marker goes to "can't tell", never to "done".
+  Flipping when turning is not counted (the player, 2026-12-13: "Fuck the flips ignore that"); `--turns`
+  still shows it. Never change a marker to make the number look better.
 - **Review:** `review.mjs add "<title>" "<plain words>" <before> <after>` for finished changes; `review.mjs pick`
   for concept sheets; `review.mjs approved "<title words>"` when they answer in chat; `doing|fixed <note-id>`.
 - **Code for something on screen:** X-ray *What's here* or `studio.whatsHere(x, y)`.

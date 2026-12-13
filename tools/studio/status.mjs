@@ -156,6 +156,21 @@ if (errLog) {
   if (recent.length) todo(`Errors in the player's own play (last 7 days): ${recent.length}, ${kinds.size} kind(s) (${errLog})`);
   for (const [k, n] of [...kinds].sort((a, b) => b[1] - a[1]).slice(0, 5)) todo(`  ${n}x ${k.slice(0, 150)}`);
 }
+// The finish board (tools/studio/finish.mjs): how much of the game is finished, and the next area to finish. Its last
+// board is used while it's newer than the last commit and a day; otherwise it's run again here (about 6 s).
+{
+  const bj = path.join(OUT, 'studio', 'finish', 'board.json');
+  const last = Number(git('log', '-1', '--format=%ct')) * 1000 || 0;
+  const t = existsSync(bj) ? statSync(bj).mtimeMs : 0;
+  if (!t || t < last || Date.now() - t > DAY) spawnSync(process.execPath, [path.join(ROOT, 'tools/studio/finish.mjs')], { cwd: ROOT, stdio: 'ignore' });
+  try {
+    const b = JSON.parse(readFileSync(bj, 'utf8'));
+    const o = b.overall;
+    add(`Finish board: ${o.done} of ${o.total} finished (${Math.round((100 * o.done) / o.total)}%); next to finish: ${b.next ?? 'nothing'}${b.failed?.length ? `; READING FAILED: ${b.failed[0]}` : ''} (node tools/studio/finish.mjs)`);
+  } catch {
+    add('Finish board: could not be read (node tools/studio/finish.mjs)');
+  }
+}
 // Old studio output piling up in the outbox (tools/studio/tidy.mjs moves it to the archive; it never deletes).
 try {
   const { plan } = await import('./tidy.mjs');
