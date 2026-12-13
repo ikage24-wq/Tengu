@@ -79,6 +79,8 @@ body.playing #cats, body.playing #tray, body.playing #panel, body.playing #rail 
 .round:disabled { opacity: 0.35; cursor: default; }
 .savechip { border: 0; border-radius: 16px; padding: 8px 12px; font-weight: 900; font-size: 13px; cursor: pointer; background: var(--mint); color: #1f6b52; box-shadow: 0 3px 0 #5cc29e; }
 .savechip.dirty { background: var(--butter); color: #7a5300; box-shadow: 0 3px 0 #e6bf4f; animation: nudge 2.4s ease-in-out infinite; }
+/* a try-out studio (server.mjs --dry): the Saved sign says nothing is kept, and never nudges */
+body.dry .savechip, body.dry .savechip.dirty { background: #ffe1ea; color: #8a2a4a; box-shadow: 0 3px 0 #f0a8bd; animation: none; }
 @keyframes nudge { 0%, 88%, 100% { transform: none; } 92% { transform: rotate(-4deg); } 96% { transform: rotate(4deg); } }
 .pillbtn { list-style: none; border: 0; background: #fff; border-radius: 16px; padding: 8px 12px; font-weight: 900; font-size: 13px; color: var(--dim); cursor: pointer; box-shadow: var(--press); }
 .pillbtn::-webkit-details-marker { display: none; }

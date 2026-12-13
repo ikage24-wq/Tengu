@@ -610,7 +610,9 @@ started once. What came of it:
   the game's data (`/api/save`, `/api/remove`, the Library's two) is answered "saved" and written nowhere;
   `server.dry` lists what would have been, and `/api/ping` says `dry: true`. What may never be saved is still
   refused; the outbox is written as ever, so hand it a throwaway folder. For the smoke run, and for trying a tool
-  without fear. (Random pressing in the audit would otherwise have saved rooms, pieces, moves and monster edits: the
+  without fear. The page knows (`S.dry`): the Saved sign reads "Try-out: nothing is saved", in pink. The launch
+  config `studio-dry` (port 8791) is such a studio: Claude's own tab for testing, so the player's studio tab and
+  its stored view are never touched. (Random pressing in the audit would otherwise have saved rooms, pieces, moves and monster edits: the
   smoke run's dry server turns away about forty saves each time.)
 - **Parked tools** (`node tools/studio/find.mjs --parked`): a script parks itself with a header line
   `// Parked (date): why`. It stays in its place and is still found by a word, marked with its reason; the whole

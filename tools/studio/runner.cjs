@@ -186,7 +186,7 @@ const JOBS = {
     const presses = tools.reduce((n, t) => n + t.pressed, 0);
     const byTool = {};
     for (const e of errors) (byTool[e.tool] ??= []).push(e.button + ': ' + e.what + (e.at ? ' (' + e.at + ')' : ''));
-    return { tools: tools.length, presses, errors: errors.length, byTool, pressed: Object.fromEntries(tools.map((t) => [t.id, t.pressed])), slowest: slowest.sort((a, b) => b.secs - a.secs).slice(0, 12), leftAlone: [...leftAlone], longest: tools.slice().sort((a, b) => b.secs - a.secs).slice(0, 8).map((t) => t.id + ' ' + t.secs + ' s'), secs: Math.round((performance.now() - t0) / 100) / 10 };
+    return { tools: tools.length, presses, errors: errors.length, byTool, pressed: Object.fromEntries(tools.map((t) => [t.id, t.pressed])), slowest: slowest.sort((a, b) => b.secs - a.secs).slice(0, 12), leftAlone: [...leftAlone], sign: document.getElementById('savebtn')?.textContent ?? null, longest: tools.slice().sort((a, b) => b.secs - a.secs).slice(0, 8).map((t) => t.id + ' ' + t.secs + ' s'), secs: Math.round((performance.now() - t0) / 100) / 10 };
   })()`,
   // screens [map]: every game window pictured alone, and on contact sheets (the Screens tool's shots)
   screens: `(async () => { const S = window.studio; const P = S.plugins.find((p) => p.id === 'screens'); return await P.shots(S); })()`,

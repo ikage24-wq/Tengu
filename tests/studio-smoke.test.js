@@ -58,6 +58,8 @@ test('every studio tool opens and every button in it can be pressed: no error, n
     for (const id of ['playtests', 'compare', 'screens', 'check', 'fightmaker', 'room', 'library', 'anim']) assert.ok(result.pressed[id] > 0, `${id} was pressed`);
     // (the dry server turned the saves away, and the game's data is as it was)
     assert.ok(result.wouldHaveSaved > 0, 'the presses did try to save');
+    // (a try-out studio says so where the Saved sign is, so nobody believes a room built in one was kept)
+    assert.equal(result.sign, 'Try-out: nothing is saved');
     const after = saved();
     const changed = [...new Set([...before.keys(), ...after.keys()])].filter((f) => before.get(f) !== after.get(f));
     assert.deepEqual(changed, [], 'the smoke run changed files in the game');

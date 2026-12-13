@@ -542,6 +542,14 @@ export async function boot() {
   $('server').classList.toggle('ok', Boolean(ping.ok));
   $('server').title = ping.ok ? `Studio server: saving edits into ${ping.root}, pictures into ${ping.out}` : 'No studio server: this page is being served by something else, so it can look but not save.';
   if (!ping.ok) S.log('No studio server: open the studio from its own launch config to save edits and pictures.', 'warn');
+  // (a dry server, server.mjs --dry, is a try-out studio: it says so where the Saved sign is, so nobody builds a
+  // room in it and believes it was kept)
+  S.dry = Boolean(ping.dry);
+  if (S.dry) {
+    document.body.classList.add('dry');
+    $('server').title = `A try-out studio: nothing is saved into the game (pictures go into ${ping.out})`;
+    S.log('A try-out studio: every save is answered and written nowhere.', 'warn');
+  }
   const startMap = new URLSearchParams(location.search).get('map') ?? store.get('map', 'hollow4');
   S.goTo(startMap) || S.goTo('hollow4');
   const v = store.get('view', null);

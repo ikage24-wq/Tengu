@@ -198,7 +198,7 @@ export function easy(S) {
   const paint = () => {
     const d = dirtyNow();
     saveBtn.classList.toggle('dirty', d);
-    saveBtn.textContent = d ? 'Save ●' : 'Saved ✓';
+    saveBtn.textContent = S.dry ? 'Try-out: nothing is saved' : d ? 'Save ●' : 'Saved ✓';
   };
   setInterval(paint, 700);
   const saveAll = async () => {
