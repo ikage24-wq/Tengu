@@ -26,6 +26,7 @@ import { strikePose } from './hero.js';
 import { weaponTrail, weaponHit, thrustStreak } from './blade-fx.js';
 import { wornGear } from '../core/character.js';
 import { drawWrFx } from './wr-fx.js';
+import { drawWarriorCut } from './warrior-blow-fx.js';
 import { drawBlow, drawSkillDim, drawGuard, drawGuardHit, drawGuardBreak, drawThrowTech, drawPerfectGuard, drawPuff, drawGlintAt, drawWallRing, drawAirRing, drawPetalCatch, drawCrater, drawShoutRing, drawThud } from './blow-fx.js';
 // (effects made in Tengu Studio's effects editor: data/fx/)
 import { drawMadeFx } from './madefx.js';
@@ -1209,7 +1210,8 @@ function bladeCutFree(ctx, f, cam, p) {
   }
   const path = bladePath(f);
   // (The Warrior's own cuts: a ribbon drawn along her blade's real path, wrRibbon.)
-  if (school === 'warrior' && path) return wrRibbon(ctx, f, cam, p, path);
+  // (Remade 2026-12-13: render/warrior-blow-fx.js drawWarriorCut. Not on the glow pass in a duel.)
+  if (school === 'warrior' && path) return gfx.glowPass && f.duel ? undefined : drawWarriorCut(ctx, f, f.bx - cam.x, f.by - cam.y, p, path);
   // (And the Thief's, her own thin trail: tfTrail. Never the stock crescent for a cut too short to
   // trace: that drew a big pale blue one over her.)
   if (school === 'thief') return path ? tfTrail(ctx, f, cam, p, path) : undefined;

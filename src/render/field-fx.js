@@ -67,6 +67,10 @@ function element(glow, rim, deep, mid, heart) {
 export const FIRE = element([255, 160, 112], [222, 70, 104], [255, 132, 56], [255, 198, 70], [255, 246, 206]);
 export const ICE = element([150, 206, 250], [96, 140, 226], [104, 178, 244], [176, 226, 255], [244, 252, 255]);
 export const ZAP = element([150, 176, 255], [86, 104, 232], [88, 142, 255], [160, 214, 255], [248, 252, 255]);
+// (The Warrior's: cold bright steel for her cuts, forge orange for a heavy blow, and plain floor dust.)
+export const STEEL = element([150, 182, 240], [70, 96, 176], [98, 146, 232], [168, 208, 255], [255, 255, 255]);
+export const FORGE = element([255, 190, 124], [208, 104, 76], [255, 156, 72], [255, 214, 124], [255, 250, 228]);
+export const DUST = element([222, 208, 196], [156, 134, 136], [200, 182, 172], [234, 222, 210], [251, 247, 240]);
 // (A storm cloud: lilac greys with a pale top, for the Lightning Rod's.)
 export const STORM = element([176, 176, 226], [104, 100, 178], [146, 150, 208], [204, 210, 244], [246, 248, 255]);
 export const HEAL = element([140, 232, 210], [40, 150, 160], [84, 208, 190], [176, 246, 226], [246, 255, 250]);

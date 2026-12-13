@@ -3,10 +3,15 @@
 // (forge orange on a heavy blow), dust rolling off a heavy landing, the lance of light of a thrust,
 // and the crack a slam splits in the floor. Each is sized to the blow it shows.
 import { fxSprite, onMob } from './fx-sprites.js';
+import { drawWarriorBlowFx } from './warrior-blow-fx.js';
 
 export function drawWrFx(ctx, f, x, y, p) {
   const dir = f.dir || 1;
   const flip = dir < 0;
+  // (Her hit marks, floor dust and the thrust's lance: remade 2026-12-13, render/warrior-blow-fx.js.
+  // Not the hit mark or the lance in a duel: its own burst and ribbon already mark those.)
+  if ((f.kind === 'wrhit' || f.kind === 'wrhitbig' || f.kind === 'wrthrust') && f.duel) return true;
+  if (drawWarriorBlowFx(ctx, f, x, y, p)) return true;
   switch (f.kind) {
     case 'wrhit':
     case 'wrhitbig': {
