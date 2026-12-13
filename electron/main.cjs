@@ -32,6 +32,10 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
 
+// A page's console message is an error: since Electron 35 its details are on the event (`level` 'error'); the old
+// extra arguments (level 3) are on their way out, so both are read.
+const isError = (e, level) => (e?.level ?? level) === 'error' || (e?.level ?? level) >= 3;
+
 function serveGame() {
   protocol.handle(SCHEME, (req) => {
     const { pathname } = new URL(req.url);
@@ -110,7 +114,7 @@ function createWindow() {
     }
   };
   win.webContents.on('console-message', (e, level, message, line, sourceId) => {
-    if (level >= 3) logError(`${message} (${String(sourceId).replace(/^.*?\/\/[^/]+\//, '')}:${line})`);
+    if (isError(e, level)) logError(`${e.message ?? message} (${String(e.sourceId ?? sourceId).replace(/^.*?\/\/[^/]+\//, '')}:${e.lineNumber ?? line})`);
   });
   win.webContents.on('render-process-gone', (e, d) => logError(`the game stopped: ${d.reason}`));
   win.webContents.on('unresponsive', () => logError('the game stopped answering for a while'));
@@ -167,7 +171,7 @@ app.on('second-instance', () => {
 // and that a save survives, then quit with exit code 0 (fine) or 1 (something broke).
 async function smokeTest() {
   const errors = [];
-  win.webContents.on('console-message', (e, level, message) => { if (level >= 3) errors.push(message); });
+  win.webContents.on('console-message', (e, level, message) => { if (isError(e, level)) errors.push(e.message ?? message); });
   await new Promise((r) => win.webContents.once('did-finish-load', r));
   await new Promise((r) => setTimeout(r, 4000));
   const ok = await win.webContents.executeJavaScript("typeof window.twzt === 'object' && (localStorage.setItem('tengu-smoke', '1'), localStorage.getItem('tengu-smoke') === '1')").catch((e) => errors.push(String(e)) && false);

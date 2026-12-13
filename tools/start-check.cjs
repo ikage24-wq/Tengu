@@ -216,7 +216,12 @@ function main() {
       const wc = win.webContents;
       const errors = [];
       // errors, and any effect strip the list missed (render/fx-sprites.js warns)
-      wc.on('console-message', (e, level, message) => { if ((level >= 3 || /^Effect strip/.test(message)) && errors.length < 20) errors.push(message.slice(0, 200)); });
+      // (Electron 35 and later: the details are on the event; the old extra arguments are read too.)
+      wc.on('console-message', (e, level, message) => {
+        const lv = e?.level ?? level;
+        const text = String(e?.message ?? message);
+        if ((lv === 'error' || lv >= 3 || /^Effect strip/.test(text)) && errors.length < 20) errors.push(text.slice(0, 200));
+      });
       await wc.loadURL('about:blank');
       wc.debugger.attach('1.3');
       const cdp = (m, p = {}) => wc.debugger.sendCommand(m, p);

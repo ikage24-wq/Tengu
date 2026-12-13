@@ -573,6 +573,12 @@ stuff that helps me also."
   (`Math.random()` for `drawRandom()`, render/drawrand.js) changed nothing else in a drawing: it undoes the swaps on
   paper and compares the rest with the commit, line by line. "same" = the same picture at a steady speed. Checked by
   `tests/draw-random.test.js`.
+- **Saves carried over** (`npx electron tools/studio/savecarry.cjs write|read --profile=<folder> [--save=<keys.json>]
+  [--out=<file.json>]`): for an Electron upgrade. `write` puts a save into a throwaway storage folder with one Electron,
+  as players have it on their disk; `read` loads every hero there, saves it, checks the backup is the save from before,
+  and exports every world, on a fixed clock, with any Electron. Copy the folder, `read` one copy with the old Electron
+  and one with the new: the two results must be the same. Never the player's own storage (refused). Never shown.
+  Checked by `tests/studio-savecarry.test.js`.
 - **Tidy** (`node tools/studio/tidy.mjs [--go]`): old studio output in the outbox (a map's check reports except its
   newest, runner summaries older than three days except each job's newest) moved to `<outbox>-archive/studio-<day>/`
   with the same paths. Without `--go` it only says what would move. It never deletes.

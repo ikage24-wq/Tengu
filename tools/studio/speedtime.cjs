@@ -93,8 +93,10 @@ async function runMachine(kind) {
   wc.setFrameRate(240);
   if (GPU) wc.on('paint', (e) => e.texture?.release());
   const errors = [];
+  // (Electron 35 and later: the details are on the event; the old extra arguments are read too.)
   wc.on('console-message', (e, level, message, line, src) => {
-    if (level >= 3 && errors.length < 20) errors.push(`${message.slice(0, 200)} @ ${String(src).replace('app://tengu/', '')}:${line}`);
+    const lv = e?.level ?? level;
+    if ((lv === 'error' || lv >= 3) && errors.length < 20) errors.push(`${String(e?.message ?? message).slice(0, 200)} @ ${String(e?.sourceId ?? src).replace('app://tengu/', '')}:${e?.lineNumber ?? line}`);
   });
   await wc.loadURL('app://tengu/__blank');
   const dbg = wc.debugger;
