@@ -4,6 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { FX_SHEETS } from '../src/render/fx-sheets.js';
+import { FX_GROUPS } from '../src/render/fx-groups.js';
+import { check as groupsCheck } from '../tools/fx-groups.mjs';
 
 const root = new URL('../', import.meta.url);
 const pngSize = (path) => {
@@ -37,6 +39,12 @@ test('every effect strip the code uses is listed', () => {
     for (const [, name] of src.matchAll(/'(cel[a-z]+)'/g)) assert.ok(FX_SHEETS[name], `${file} names "${name}"`);
   }
 
+});
+
+// Engine upgrade 10 (2026-12-13): only the strips the code names load, by group (tools/fx-groups.mjs).
+test('the list of strips the game loads is up to date', () => {
+  assert.deepEqual(groupsCheck(), []);
+  for (const name of Object.values(FX_GROUPS).flat()) assert.ok(FX_SHEETS[name] && !FX_SHEETS[name].of, `${name} is a strip of its own`);
 });
 
 test("every school has its ring and pillar of light in Tengu's own art", () => {

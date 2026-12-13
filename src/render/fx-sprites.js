@@ -6,22 +6,43 @@
 // drawings the next one fades in over the last, so effects flow instead of stepping.
 
 import { FX_SHEETS } from './fx-sheets.js';
+import { FX_GROUPS } from './fx-groups.js';
 import { gfx } from './pixel.js';
 
 const images = {};
+const LISTED = new Set(Object.values(FX_GROUPS).flat());
+function load(name) {
+  if (!images[name]) {
+    // (A strip the list doesn't name still loads, late: say so, so the list gets it. tools/fx-groups.mjs)
+    if (!LISTED.has(name)) console.warn(`Effect strip ${name} is not in render/fx-groups.js: run node tools/fx-groups.mjs`);
+    const img = new Image();
+    images[name] = img;
+    img.ready = new Promise((done) => { img.onload = img.onerror = done; });
+    img.src = new URL(`../../assets/fx/${name}.png`, import.meta.url).href;
+  }
+  return images[name];
+}
 function image(name) {
   if (typeof Image === 'undefined') return null;
-  if (!images[name]) {
-    const img = new Image();
-    img.src = new URL(`../../assets/fx/${name}.png`, import.meta.url).href;
-    images[name] = img;
-  }
-  return images[name].complete && images[name].naturalWidth ? images[name] : null;
+  const img = load(name);
+  return img.complete && img.naturalWidth ? img : null;
 }
 
-// Starts loading every strip, so the first use of an effect never shows a blank frame.
+// Only the strips the game draws are loaded (render/fx-groups.js, made by tools/fx-groups.mjs from
+// the code; engine upgrade 10, 2026-12-13): before, all 433 strips (436 MB) loaded at start, most
+// of them art from the retired paths that nothing draws any more. A group loads all at once.
+const groups = {};
+export function loadFxGroup(group) {
+  if (typeof Image === 'undefined') return Promise.resolve();
+  return (groups[group] ??= Promise.all(FX_GROUPS[group].map((n) => load(n).ready)));
+}
+
+// At start: the fight's own strips first (every job's, the monsters' and the maps'), so the first
+// use of an effect never shows a blank frame; then the two-person bosses', the story scenes' and
+// the auras', one group after another.
 export function preloadFxSprites() {
-  for (const [name, s] of Object.entries(FX_SHEETS)) if (!s.of) image(name);
+  const [first, ...rest] = Object.keys(FX_GROUPS);
+  rest.reduce((after, g) => after.then(() => loadFxGroup(g)), loadFxGroup(first));
 }
 
 // A big version ({ of, k }) plays its effect's strip k times larger.
