@@ -534,14 +534,6 @@ stuff that helps me also."
   Compared with the saved baseline (`tools/data/speed-baseline.json`); `--save` makes the run the new baseline.
   Beside the repaint count (`npm run speed`), never instead of it. Times move with what else the PC is doing: run
   before and after back to back, twice. Its sums are tested in `tests/studio-speedtime.test.js`.
-- **Monster pictures check** (`node tools/studio/mobpics.mjs <mob>[,<mob>...] [--film] [--stills] [--debug]`): does a
-  monster look the same drawn from its kept pictures (render/monsters.js "Poses kept as pictures") as painted live,
-  and is it quicker? Plays it through `tools/mobpics-check.html` in a hidden window (rest, walk, turns, every attack,
-  hits) frame by frame at 144 Hz, live and kept side by side; passes when its picture painted every frame is the live
-  painting (clearly-off pixels within twice what moving the live painting one pixel gives), it is kept while calm at
-  about 60 paintings a second, and drawing it kept is quicker. Gives its PIC_BOX line from its measured reach.
-  `--film`: before | after at normal speed, 144 fps, cropped, 2x; `--stills`: calm moments at 2x. Into the outbox
-  under `studio/mobpics/`. Its rule and sums are tested in `tests/studio-mobpics.test.js`.
 - **Controls proof** (`npx electron tools/studio/controls.cjs <scenario>`): the real game played by a simulated game
   controller (the browser's pad reading returns a pad the scenario moves) or by real touch events at a phone's
   (844 x 390) or a tablet's (1180 x 820) size, never shown on screen (offscreen, 60 frames a second, muted, its own

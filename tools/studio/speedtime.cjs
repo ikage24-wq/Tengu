@@ -10,6 +10,9 @@
 //   npm run speed:timed -- --root <folder>    time the game files in another folder (an older copy, say)
 //   npm run speed:timed -- --out <file.json>  where this run's numbers go (default: the system's temp folder)
 //   npm run speed:timed -- --gpu              draw on the graphics card's shared surface (see below)
+//   npm run speed:timed -- --probe <file.js>  after each place's timing, run that file's code in the game (an async
+//                                             function body; __tengu, M and P are there) and keep what it returns
+//                                             beside the place's numbers (a look inside, e.g. what the monsters do)
 //
 // The player's saves are never touched: the game runs with its own empty storage in a temp folder, deleted after.
 // Nothing shows on the screen, ever (the player's rule, 2026-12-13): the window is never shown, and it draws
@@ -44,6 +47,7 @@ const PLACES = opt('places')?.split(',') ?? null;
 const SECS = Number(opt('secs', 8));
 const WARM = Number(opt('warm', 3));
 const GPU = args.includes('--gpu');
+const PROBE = opt('probe') ? fs.readFileSync(path.resolve(opt('probe')), 'utf8') : null;
 const OUT = opt('out', path.join(os.tmpdir(), `tengu-speed-${Date.now()}.json`));
 
 const MACHINE = {
@@ -222,6 +226,10 @@ async function runMachine(kind) {
       if (parts.draw) parts['draw:rest'] = { avg: +Math.max(0, parts.draw.avg - Object.entries(parts).filter(([k]) => k.startsWith('draw:')).reduce((a, [, v]) => a + v.avg, 0)).toFixed(2), p99: null };
       const w = __tengu.world;
       return { ...P.stat(iv), referenceMs: busy, parts, longTasks: lt.length, monsters: w.mobs.filter((m) => m.hp > 0).length, glowOff: M.pixel.gfx.noGlow, lightOff: M.pixel.gfx.noLight, pictureMemory: M.pixel.cacheInfo() };`);
+    if (PROBE) {
+      r.probe = await js(PROBE);
+      log(`${kind} ${place} probe: ${JSON.stringify(r.probe)}`);
+    }
     // The breakdown: a short processor profile after the timing, so it never slows the timed frames.
     await cdp('Profiler.enable');
     await cdp('Profiler.setSamplingInterval', { interval: 250 });
