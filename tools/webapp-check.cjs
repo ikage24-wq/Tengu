@@ -53,6 +53,7 @@ if (process.type === 'browser') main();
 
 function main() {
   const { app, BrowserWindow } = require('electron');
+  require('./studio/core/quiet.cjs')('webapp-check');
   const args = process.argv.slice(process.argv.findIndex((a) => a.endsWith('webapp-check.cjs')) + 1);
   const at = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : null);
   const log = (...a) => console.log('[webapp-check]', ...a);

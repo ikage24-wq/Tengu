@@ -52,6 +52,7 @@ if (process.type === 'browser') main();
 
 function main() {
   const { app, BrowserWindow, protocol, net } = require('electron');
+  require('./studio/core/quiet.cjs')('fx-check');
   const args = process.argv.slice(process.argv.findIndex((a) => a.endsWith('fx-check.cjs')) + 1);
   const opt = { old: 'HEAD', swap: [], one: null, raw: null, root: null };
   for (let i = 0; i < args.length; i++) {

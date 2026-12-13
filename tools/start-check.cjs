@@ -118,6 +118,7 @@ if (process.type === 'browser') main();
 
 function main() {
   const { app, BrowserWindow, protocol, net } = require('electron');
+  require('./studio/core/quiet.cjs')('start-check');
   const args = process.argv.slice(process.argv.findIndex((a) => a.endsWith('start-check.cjs')) + 1);
   const opt = parseArgs(args);
   const machines = opt.only ? [opt.only] : ['pc', 'phone'];

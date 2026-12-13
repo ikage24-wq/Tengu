@@ -90,3 +90,12 @@ test('every studio Electron tool loads the quiet guard before anything else runs
     assert.ok(guard < src.indexOf('app.whenReady'), `${f}.cjs loads it before the app starts`);
   }
 });
+
+test("the engine checks load the quiet guard too (tools/start-check, fx-check, webapp-check, studio/doorcheck)", () => {
+  for (const [f, name] of [['../tools/start-check.cjs', 'start-check'], ['../tools/fx-check.cjs', 'fx-check'], ['../tools/webapp-check.cjs', 'webapp-check'], ['../tools/studio/doorcheck.cjs', 'doorcheck']]) {
+    const src = readFileSync(new URL(f, import.meta.url), 'utf8');
+    const guard = src.indexOf(`quiet.cjs')('${name}')`);
+    assert.ok(guard > 0, `${f} loads the quiet guard as ${name}`);
+    assert.ok(guard < src.indexOf('app.whenReady'), `${f} loads it before the app starts`);
+  }
+});
