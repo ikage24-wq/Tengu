@@ -33,7 +33,7 @@ import { TWIN as TWIN_BOOM } from '../data/twinboom.js';
 import { SDASH } from '../data/sdash.js';
 import { WDANCE, wdanceSpin } from '../data/whirldance.js';
 import { ROD } from '../data/rod.js';
-import { BLIZZ, blizzDur, blizzStop, blizzRock } from '../data/blizzard.js';
+import { BLIZZ, blizzDur, blizzStop } from '../data/blizzard.js';
 import { TBLINK } from '../data/tblink.js';
 import { HWAVE } from '../data/hwave.js';
 import { SOCIAL_MOVES, SOCIAL_MIN } from './social-moves.js';
@@ -2314,47 +2314,54 @@ export const MOVES = {
       },
     };
   },
-  // Healing Spring (the player: "Healing for her party so she can be a support"): she heaves the
-  // giant staff up high in both hands, up on her toes, eyes shut, cheeks puffed with the effort; then
-  // taps its foot down on the floor with a bob (the spring wells up round her); a happy little hop on
-  // the spot, eyes squeezed into smiles and mouth open, the staff still planted upright, her free
-  // hand out palm-up over the water; then a bouncy settle, the staff back on her shoulder.
+  // Healing Wave (the player: "Healing for her party so she can be a support", "a traditional heal,
+  // that you can cast"), re-animated 2026-12-13. Everything in it is slow and soft, the one gentle
+  // thing she does: she draws the giant staff up in front of her in both hands, rising onto her toes
+  // with her eyes closed and a breath in, hair lifting; sets its foot down with a little curtsy, one
+  // foot behind, head bowed over it; and as the wave rolls out she opens up, head lifting into a
+  // smile, her free hand sweeping out wide, swaying once to each side while her hair and cape float
+  // down; then the staff back on her shoulder.
+  // (The staff stays upright and out in front of her head: 0 points straight up; -46 its rest.)
   mghwave(p, dur = HWAVE.dur) {
     const e = p * dur;
-    const B = HWAVE;
-    const heave = soft(seg(e, 0, B.lift)) * (1 - cutE(seg(e, B.lift + 0.02, B.tap)));
-    const plant = soft(seg(e, B.lift + 0.02, B.tap)) * (1 - soft(seg(e, dur - 0.24, dur)));
-    const tap = bump(e, B.tap - 0.02, B.tap + 0.14);
-    const hop = bump(e, B.tap + 0.1, B.tap + 0.36);
-    const offer = soft(seg(e, B.tap, B.tap + 0.12)) * (1 - soft(seg(e, dur - 0.2, dur)));
-    // (Up high upright, then down planted upright in front: 0 straight up, -46 its rest.)
-    // (Held out in front the whole way from the lift to the settle, never dipping back over her
-    // shoulder between the heave and the tap.)
-    const held = soft(seg(e, 0, B.lift)) * (1 - soft(seg(e, dur - 0.24, dur)));
-    const weapon = lerp(-46, lerp(-6, 4, heave), held);
-    const arm = lerp(30, lerp(84, 118, heave), held);
+    const H = HWAVE;
+    const rise = soft(seg(e, 0.03, H.lift)) * (1 - soft(seg(e, H.lift, H.tap)));
+    const curtsy = soft(seg(e, H.lift, H.tap + 0.02)) * (1 - soft(seg(e, H.tap + 0.06, H.tap + 0.24)));
+    const open = soft(seg(e, H.tap + 0.04, H.tap + 0.22)) * (1 - soft(seg(e, dur - 0.3, dur - 0.06)));
+    const sway = e < H.tap ? 0 : keyed(e, [[H.tap, 0], [H.tap + 0.16, 1, soft], [H.tap + 0.36, -0.7, soft], [H.tap + 0.52, 0.2, soft], [dur, 0, soft]]);
     return {
-      face: e < B.tap ? { closed: ['blink', 'blink'], mouth: 'o', brows: [[0.3, 0.6], [0.3, 0.6]] }
-        : e < dur - 0.18 ? { closed: [true, true], mouth: 'open', brows: [[-0.2, 0.8], [-0.2, 0.8]] }
-          : undefined,
-      weapon, arm,
-      grip: q(-6 * plant),
-      // (Planted till the settle: the guard's ease home waits for it.)
+      face: e < H.tap + 0.06 ? { closed: [true, true], mouth: 'tiny', brows: [[0.3, 0], [0.3, 0]] } : undefined,
+      weapon: keyed(e, [[0, -46], [0.1, -22, soft], [H.lift, -3, soft], [H.tap, 0, soft], [dur - 0.26, 0, lin], [dur, -46, soft]]),
+      arm: keyed(e, [[0, 30], [H.lift, 124, soft], [H.tap, 86, soft], [H.tap + 0.12, 80, soft], [dur - 0.26, 82, lin], [dur, 30, soft]]),
+      // (Its foot set down on the floor from the tap until she lifts it away.)
+      sink: e > H.tap - 0.02 && e < dur - 0.24,
+      lift: q(2.2 * rise + 1.4 * bump(e, H.tap + 0.1, H.tap + 0.4)),
+      lunge: 0.6 * curtsy + 0.8 * sway,
+      tilt: -0.05 * rise + 0.08 * curtsy - 0.03 * open + 0.04 * sway,
+      squash: -0.05 * rise + 0.06 * curtsy - 0.03 * bump(e, H.tap + 0.1, H.tap + 0.4),
+      trail: false,
+      // (On guard, the staff starts for the guard only as she lifts it away: render/hero.js homeward.)
       homeFrom: (dur - 0.24) / dur,
-      lift: q(3 * heave + 4 * hop),
-      lunge: 0,
-      tilt: -0.04 * heave + 0.05 * tap - 0.03 * hop,
-      squash: -0.05 * heave + 0.09 * tap - 0.06 * hop,
       rig: (r) => {
-        r.squat = q(1.4 * tap + 0.6 * bump(e, B.tap + 0.34, B.tap + 0.5));
-        danceLegs(r, [heave, [0.6, -1.8, 6], [-0.6, -1.8, -6]], [hop, [1, -2.2, 8], [-1, -2, -8]]);
-        r.backArm = [q(-4 * offer), q(-2.5 * offer)];
-        r.hairLift = hop > 0.3 ? -1 : tap > 0.4 ? 1 : 0;
-        r.hairWave = hop > 0.2 ? 1 : 0;
-        r.cape = Math.round(-2 * hop + 2 * tap);
+        r.squat = q(0.9 * curtsy + 0.15 * open);
+        // (Up on her toes; the curtsy, one foot drawn back behind; her weight from foot to foot on the sway.)
+        danceLegs(r, [rise, [0.4, -0.6, 6], [-0.4, -0.6, -6]], [curtsy, [1.2, 0, 4], [-2, 0, -16]], [open * Math.abs(sway), [1 + 0.6 * sway, 0, 4 * sway], [-1 + 0.6 * sway, 0, 4 * sway]]);
+        // (Her free hand sweeping out wide and up, palm to the wave.)
+        r.backArm = [q(-3 * open), q(-2.4 * open + 0.6 * sway * open)];
+        r.hx = q((r.hx ?? 0) + 0.8 * curtsy + 1.2 * sway * open);
+        r.tilt = Math.round(((r.tilt ?? 0) - 8 * rise + 12 * curtsy - 6 * open + 6 * sway * open) / 2) * 2;
+        tails(r, keyed(e, [[0, 0], [H.lift, 1.8, soft], [H.tap, -1.2, soft], [H.tap + 0.16, 2.4, soft], [H.tap + 0.36, -1.4, soft], [H.tap + 0.5, 0.6, soft], [dur, 0, soft]]));
+        r.cape = Math.round(keyed(e, [[0, 0], [H.lift, -3, soft], [H.tap, 2, soft], [H.tap + 0.16, -5, soft], [H.tap + 0.38, 3, soft], [H.tap + 0.52, -1, soft], [dur, 0, soft]]));
+        r.hairLift = rise > 0.5 || (e > H.tap && e < H.tap + 0.3) ? 1 : 0;
+        r.hairWave = e > H.tap && e < H.tap + 0.44 ? 1 : 0;
+        if (e >= H.tap + 0.06 && e < dur - 0.06) {
+          r.eyes = 'happy';
+          r.mouth = e < H.tap + 0.3 ? 'open' : 'cat';
+        }
       },
     };
   },
+
   // ---- Her Z string, Spell Volley (world/melee.js MG_STRING), re-animated 2026-12-13 ----
   // Four casts, four different shapes, so the string reads at a glance: an underhand scoop, an overhand
   // flick, a straight poke, a bowl along the floor. Each has its wind-up, its overshoot and its settle

@@ -20,7 +20,7 @@ export function startHwave(world, skillId, params) {
   world.recoverKind = 'skill';
   world.attackTimer = 0;
   world.lockTimer = HWAVE.free;
-  // (The crystal gathering water as she heaves the staff up: render/mage-fx.js healGather.)
+  // (The crystal gathering water as she heaves the staff up: render/mage-heal-fx.js.)
   const b = world.body;
   s.gather = { kind: 'mghwgather', x: b.x, y: b.y, body: b, dir: b.facing < 0 ? -1 : 1, t: 0, dur: HWAVE.tap + 0.35, seed: Math.random() };
   world.fx.push(s.gather);
