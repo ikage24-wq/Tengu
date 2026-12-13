@@ -635,6 +635,42 @@ started once. What came of it:
   by full name and by name without its ending), and 49 scratch pages likewise. 76 scratch pages stay: a note, a doc
   or a comment names each of them.
 
+## Four tools after the audit (2026-12-13)
+
+The player, of the list the audit ended with: "1 to 4 do it super fast".
+
+- **Job balance for today's four jobs** (`node tools/jobbalance.mjs [levels]`, `npm run balance`, 16 s for five
+  levels; the Balance tool's first section plays them at one level): Warrior, Mage, Thief, Archer in the real game
+  against practice dummies, the better of two ways counted: one skill leaned on (the old way), or every attack
+  skill pressed as it comes ready (`run()` in `tools/balance.mjs` takes a list for `main`). Each as a share of the
+  damage jobs' average; what stands out is said in words (a damage job more than a quarter off, a tank
+  out-damaging them, the pack test too soft or too hard to tell them apart). It measures and never changes a
+  number. Report: `<outbox>/studio/jobs/jobs.txt`. First reading: the Mage about 134% and the Archer about 72% on
+  one target at every level; the pack test tells nothing (everyone lasts it at 10 to 30, everyone falls at once
+  from 40).
+- **Health check** (`node tools/studio/health.mjs [--quick]`; the Finish board's "Run it now"): the smoke run, the
+  nightly checks (whole-game audit, stuck finder, picture guard, each against its last run), the finish board and
+  what's unused, one after the other, hidden, one report: `<outbox>/studio/health/latest.md` (+ `latest.json`).
+  About 5 minutes; `--quick` (2 minutes) runs the audit alone in place of the nightly. Exits 1 when something is
+  broken (a button that errors, a broken map, a step that left no result); "to look at" exits 0. The server starts
+  it for the page (`POST /api/health/run`, one at a time, never on a dry server) and hands out the last result
+  (`GET /api/health`).
+- **What's unused** (`node tools/studio/unused.mjs`, 2 s): the pages and scripts in `tools/` (the studio's own folder
+  left out) whose file name, or name without its ending when six letters or more, stands as a whole word in no other
+  text: code, tests, docs, rule book, package.json, other tools, launch configs, memory notes. It only lists.
+  A name found only inside a longer name is shown as such.
+- **Finish board in the studio** (the 🏁 chip in the top bar, with the share finished; also in the Workshop list):
+  the board `finish.mjs` reads, as a page: the totals, what is next, every area in game order with what is left and
+  why (a map opens with a click), the leftover folders, and under it the health check. The server reads the board
+  with a child process each time (`GET /api/finish`, `?fresh=1` to read again; about 2 s), since a server that
+  lives for days would hand out a stale copy of the game's data; the page reads it again when it is over an hour old.
+
+The same day, the player: "there is no thunder guard its a warrior". The base job was still named Thunderguard in
+`src/data/jobs.js`, with a blurb listing that job's five skills, none of which exist; the job cards in
+`JOB_SCENES` still said Thunderguard, Sunfeather, Moon Moth and Tide Mage. Names and blurb fixed. The instructors'
+speeches when a job is taken still speak of the old jobs (the storm, the water, the moths, the sunbirds): story
+text, left for the player to decide.
+
 ## Writing a tool (a plugin)
 
 A tool is one file in `tools/studio/plugins/`, listed in `plugins/index.js`. Everything is optional but `id`

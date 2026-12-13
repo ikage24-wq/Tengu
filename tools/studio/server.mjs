@@ -7,6 +7,9 @@
 //   GET  /api/ls?dir=<folder>    a folder's files, for the asset browser
 //   GET  /api/outls?dir=<folder> an outbox folder's files (saved playtests)
 //   GET  /api/ping               who's serving what
+//   GET  /api/finish[?fresh=1]   the finish board (finish.mjs): the last one read, or read now by a child process
+//   GET  /api/health             the last health check (health.mjs), and whether one is running
+//   POST /api/health/run[?quick=1] starts one, hidden (never on a dry server)
 //   GET  /out/<file>             what's in the outbox (the studio previews what it saved)
 //   POST /api/library/save?path=   the Library tool (docs/library.md): a kept draft into a built theme's own folder
 //   POST /api/library/remove?path= (props/, backgrounds/, fx/ and its index), a background set added to the game
@@ -15,7 +18,7 @@
 // (docs/studio.md has the whole studio: its parts, its plugins and how to add one.)
 
 import http from 'node:http';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { readFile, writeFile, mkdir, readdir, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -156,6 +159,22 @@ export function createStudioServer({ out, dry = false }) {
     dryLog.push({ what, path: rel, bytes: data.length });
     return send(res, 200, { ok: true, dry: true, path: rel, bytes: data.length, removed: false });
   };
+  // The finish board, read by a child process each time (this server lives for days: its own copy of the game's
+  // data would go stale). One reading at a time; the child also leaves board.json in the outbox.
+  let boardRun = null;
+  const readBoard = () =>
+    (boardRun ??= new Promise((resolve) => {
+      execFile(process.execPath, ['tools/studio/finish.mjs', '--json'], { cwd: ROOT, env: { ...process.env, TENGU_OUT: OUT }, maxBuffer: 64 << 20, windowsHide: true }, (err, stdout) => {
+        boardRun = null;
+        try {
+          resolve(JSON.stringify(JSON.parse(stdout)));
+        } catch {
+          resolve({ ok: false, why: String(err?.message ?? 'the finish board gave no answer') });
+        }
+      });
+    }));
+  // The health check started from the studio (tools/studio/health.mjs): one at a time.
+  let healthKid = null;
   // (films being finished: a frame sheet and phone copy made beside each saved clip; `settle()` waits for them)
   const films = new Set();
   const server = http.createServer(async (req, res) => {
@@ -225,6 +244,26 @@ export function createStudioServer({ out, dry = false }) {
         const data = await gitShow(m[1], relp);
         if (!data) return send(res, 404, `not in ${m[1]}: ${relp}`, 'text/plain');
         return send(res, 200, data, TYPES[path.extname(relp).toLowerCase()] ?? 'application/octet-stream');
+      }
+      if (p === '/api/finish') {
+        const kept = url.searchParams.get('fresh') ? null : await readFile(path.join(OUT, 'studio', 'finish', 'board.json'), 'utf8').catch(() => null);
+        return send(res, 200, kept ?? (await readBoard()));
+      }
+      if (p === '/api/health') {
+        const last = await readFile(path.join(OUT, 'studio', 'health', 'latest.json'), 'utf8').then(JSON.parse).catch(() => null);
+        return send(res, 200, { ok: true, running: Boolean(healthKid), since: healthKid?.since ?? null, quick: healthKid?.quick ?? null, last });
+      }
+      if (p === '/api/health/run' && req.method === 'POST') {
+        await body(req);
+        if (dry) return send(res, 200, { ok: false, why: 'A try-out studio starts no checks.' });
+        if (healthKid) return send(res, 200, { ok: true, running: true, already: true, since: healthKid.since });
+        const quick = Boolean(url.searchParams.get('quick'));
+        const kid = spawn(process.execPath, ['tools/studio/health.mjs', ...(quick ? ['--quick'] : [])], { cwd: ROOT, env: { ...process.env, TENGU_OUT: OUT }, stdio: 'ignore', windowsHide: true });
+        healthKid = { kid, since: new Date().toISOString(), quick };
+        const over = () => (healthKid?.kid === kid ? (healthKid = null) : null);
+        kid.on('exit', over);
+        kid.on('error', over);
+        return send(res, 200, { ok: true, running: true, since: healthKid.since });
       }
       if (p === '/api/find') {
         // Which game files name this thing ('id' or "id" in quotes, or a folder of that name): what draws it.

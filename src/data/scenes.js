@@ -2716,7 +2716,7 @@ export const WHALE_RADIO = {
 // second (by job).
 export const JOB_SCENES = {
   warrior: [
-    { card: 'A New Path', sub: 'Thunderguard' },
+    { card: 'A New Path', sub: 'Warrior' },
     { who: 'brann', text: "Welcome to Ember Crag, {name}. Feel that? The air's gone tight around you. That's the storm, and it's yours now. You stand in front, and you let it out on whatever comes.", mood: 'happy' },
     { who: 'brann', text: "Wind it up, let it go, take the hits and send them back as thunder. Now go strike something that deserves it! Not me." },
   ],
@@ -2741,17 +2741,17 @@ export const JOB_SCENES = {
     { who: 'kestrel', text: "Crank it, brace it, let it fly. Everything you hit will burn, and the more it burns the hotter you get. And when you're burning bright enough... well. You'll see what a phoenix is for." },
   ],
   sunfeather: [
-    { card: 'A New Path', sub: 'Sunfeather' },
+    { card: 'A New Path', sub: 'Archer' },
     { who: 'kestrel', text: "There it is! Did you see the light on the string, {name}? Morning light, that is. The sunbirds will follow it anywhere.", mood: 'happy' },
     { who: 'kestrel', text: "Keep your distance and keep moving. Shoot, skip, shoot. The more you land in a row, the brighter it gets. Now go and make the sun come up on something." },
   ],
   moonmoth: [
-    { card: 'A New Path', sub: 'Moon Moth' },
+    { card: 'A New Path', sub: 'Thief' },
     { who: 'vex', text: "Look at that, {name}. The moths found you before I'd finished talking. They never come to the loud ones. You must be quieter than you look.", mood: 'happy' },
     { who: 'vex', text: "A blade in each hand, and when it gets crowded, be the moths. Cut, scatter, come back together behind them. And don't go near the lanterns. Trust me." },
   ],
   tidemage: [
-    { card: 'A New Path', sub: 'Tide Mage' },
+    { card: 'A New Path', sub: 'Mage' },
     { who: 'elowen', text: "The water answers you, {name}. It came up the moment you touched the staff. It usually sulks for a week first. Rude of it, really.", mood: 'happy' },
     { who: 'elowen', text: "Strike with it, and mend with it. And keep your feet dry if you can. You won't. Nobody does." },
   ],

@@ -64,6 +64,22 @@ test('a parked tool stays findable by a word, marked with why, and out of the wh
   assert.equal(run('--parked').split('\n').filter((l) => /^(node|npx) /.test(l)).length, parked.length);
 });
 
+test("what's unused lists only tools nothing names, and the health report says what is broken", async () => {
+  const { unused, unusedText } = await import('../tools/studio/unused.mjs');
+  const u = unused({ notes: false });
+  assert.ok(u.tools > 50 && u.read > 500, `${u.tools} tools, ${u.read} texts`);
+  const listed = [...u.saved, ...u.scratch].map((r) => r.file);
+  // (named by the docs, the tests or other tools: never listed)
+  for (const f of ['tools/boss-room.html', 'tools/balance.mjs', 'tools/jobbalance.mjs', 'tools/perf-check.mjs']) assert.ok(!listed.includes(f), f);
+  // (the studio's own folder is held by its registry and the smoke run)
+  assert.ok(listed.every((f) => f.startsWith('tools/') && !f.startsWith('tools/studio/')));
+  assert.match(unusedText({ read: 3, tools: 2, saved: [{ file: 'tools/old.html', changed: '2026-10-01' }], scratch: [] }), /Saved with the game, named nowhere: 1\n {2}tools\/old\.html/);
+  const { healthText } = await import('../tools/studio/health.mjs');
+  const text = healthText({ when: '2026-12-13T16:00:00.000Z', quick: true, took: 90, ok: false, verdict: '1 broken', steps: [{ name: 'The buttons', state: 'broken', line: '1 button ended in an error', more: ['playtests: Record: boom'] }, { name: 'Unused tools', state: 'fine', line: 'every page is named', more: [] }] });
+  assert.match(text, /\*\*1 broken\*\*/);
+  assert.match(text, /- BROKEN {2}The buttons: 1 button ended in an error\n {4}- playtests: Record: boom\n- fine {2}Unused tools/);
+});
+
 test('the studio never sends anyone to a scratch page', () => {
   // (2026-12-13: the Fight maker's "Fight it" opened tools/zz-bossroom.html, a page that was never saved with the
   // game, so in a fresh copy the button opened nothing. The room is tools/boss-room.html now.)

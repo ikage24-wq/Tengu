@@ -47,5 +47,6 @@ import build from './build.js';
 import checkup from './checkup.js';
 import scenemaker from './scenemaker.js';
 import guide from './guide.js';
+import finish from './finish.js';
 
-export const PLUGINS = [build, guide, checkup, scenemaker, world, atlas, xray, play, playtests, screens, assets, room, layout, tasks, mapgen, art, library, palette, anim, fx, scene, fight, fightmaker, questmaker, itemmaker, monstercard, dressup, contentweb, mochilab, data, check, stuck, balance, audit, rules, texts, notes, review, newmap, dungeons, capture, compare];
+export const PLUGINS = [build, guide, checkup, finish, scenemaker, world, atlas, xray, play, playtests, screens, assets, room, layout, tasks, mapgen, art, library, palette, anim, fx, scene, fight, fightmaker, questmaker, itemmaker, monstercard, dressup, contentweb, mochilab, data, check, stuck, balance, audit, rules, texts, notes, review, newmap, dungeons, capture, compare];

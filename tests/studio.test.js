@@ -54,6 +54,29 @@ test('the studio server serves fresh, saves where it may, refuses the rest', asy
   }
 });
 
+test('the studio server hands out the finish board and the health check, and a dry one starts no check', async () => {
+  const out = await mkdtemp(path.join(os.tmpdir(), 'studio-board-'));
+  const server = createStudioServer({ out, dry: true });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    // (read by a child process, so never a stale copy; it leaves the board in the outbox, and that one is handed out next)
+    const b = await (await fetch(`${base}/api/finish`)).json();
+    assert.ok(b.overall.total > 300 && b.overall.done > 0 && b.areas.length > 20, JSON.stringify(b.overall ?? b));
+    assert.ok(existsSync(path.join(out, 'studio', 'finish', 'board.json')));
+    assert.equal((await (await fetch(`${base}/api/finish`)).json()).made, b.made, 'the kept board, not a new reading');
+    const h = await (await fetch(`${base}/api/health`)).json();
+    assert.deepEqual([h.ok, h.running, h.last], [true, false, null]);
+    const run = await (await fetch(`${base}/api/health/run`, { method: 'POST' })).json();
+    assert.equal(run.ok, false);
+    assert.match(run.why, /try-out/);
+    assert.equal((await (await fetch(`${base}/api/health`)).json()).running, false);
+  } finally {
+    await new Promise((r) => server.close(r));
+    await rm(out, { recursive: true, force: true });
+  }
+});
+
 test('a dry studio server answers every save and writes nothing into the game', async () => {
   const out = await mkdtemp(path.join(os.tmpdir(), 'studio-dry-'));
   const server = createStudioServer({ out, dry: true });

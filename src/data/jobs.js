@@ -30,12 +30,14 @@ export const JOBS = {
     blurb: 'Everyone starts here. Train up to level 5, then pick a path.',
   },
 
-  // The Thunderguard (the Warrior remade, 2026-11-09; docs/design/thunderguard.md): the job's id
-  // stays `warrior` (old saves, the trial, the tank's seat).
+  // The Warrior. (Remade 2026-11-09 as "the Thunderguard", docs/design/thunderguard.md, then from scratch with the
+  // other three base jobs; its name and blurb still said Thunderguard and that job's skills until 2026-12-13, when
+  // the player: "there is no thunder guard its a warrior".) The job's id stays `warrior` (old saves, the trial,
+  // the tank's seat).
   warrior: {
-    id: 'warrior', guard: 0.8, power: 1.41, spread: 0.95, name: 'Thunderguard', family: 'warrior', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
+    id: 'warrior', guard: 0.8, power: 1.41, spread: 0.95, name: 'Warrior', family: 'warrior', tier: 1, parent: 'novice', level: FIRST_JOB_LEVEL,
     hp: 28, mp: 12, advanceHp: 350, advanceMp: 150, weapons: ['sword', 'axe', 'spear'],
-    blurb: 'A warrior who fights inside a storm of his own: sudden explosive strikes with sword, axe or spear, and the tank of the party. His blows and the hits he takes build Charge; full (Overcharge), lightning jumps from every blow and a static shell shocks whatever hits him. Thunder Rush, Storm Cleave, Thunderclap, Static Guard, and Thunderfall: he falls riding a giant bolt.',
+    blurb: 'A warrior with a big sword, always in the thick of it: spins, charges, and slams that split the ground.',
   },
   // The Tide Mage (docs/design/tide-mage.md): water from the head of her staff, with INT. Whips of
   // water, rolling waves and bubbles that pop; her hits and her heals build Tide, and at High Tide

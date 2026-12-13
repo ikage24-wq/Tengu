@@ -67,7 +67,7 @@ function mobNear(level) {
   return Object.values(MOBS).filter((m) => !m.boss && !m.fly).sort((a, b) => Math.abs(a.level - level) - Math.abs(b.level - level))[0];
 }
 
-const kind = (id) => {
+export const kind = (id) => {
   const s = SKILLS[id];
   // (A Novice's pebble is left behind once a job is chosen.)
   if (!s || s.job === 'novice' || s.type === 'passive' || s.type === 'revive' || s.type === 'blink') return null;
@@ -79,7 +79,8 @@ const kind = (id) => {
 };
 
 // One run: the job plays for `secs` against `n` targets (dummies, or real monsters that fight back
-// when `fight`). `main` is the attack skill it leans on (null: basics only).
+// when `fight`). `main` is the attack skill it leans on (null: basics only); a list of them is every
+// one pressed as it comes ready, the first in the list first (tools/jobbalance.mjs).
 export function run(job, level, { secs = 30, ...opts } = {}) {
   const r = makeRun(job, level, opts);
   while (r.t < secs && !r.died) r.tick();
@@ -167,7 +168,7 @@ export function makeRun(job, level, { n = 1, main = null, fight = false, mpFree 
       const ready = (id) => !castBlocker(w, id) && !(tried[id] > w.now);
       // (Hurt in a fight, a healer heals first.)
       const mend = fight && c.hp < computeStats(c).maxHp * 0.5 ? heals.find(ready) : null;
-      const want = mend ?? buffs.find((id) => !(c.buffs[id]?.until > w.now) && ready(id)) ?? finishers.find(ready) ?? (main && ready(main) ? main : null);
+      const want = mend ?? buffs.find((id) => !(c.buffs[id]?.until > w.now) && ready(id)) ?? finishers.find(ready) ?? (Array.isArray(main) ? main.find(ready) ?? null : main && ready(main) ? main : null);
       if (want) {
         const ok = cast(w, want).ok;
         if (ok) {

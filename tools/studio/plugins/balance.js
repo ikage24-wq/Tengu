@@ -1,7 +1,7 @@
 // Balance (docs/studio.md, "Generators"; core/balance.js): the monsters' numbers by level drawn as curves with the
 // ones off them; money an hour on every hunting map on the money scale; where the levelling pace jumps. It reports
-// and never changes a number: any change comes to you first. (The job balance and the full levelling pace have
-// their own tools: tools/balance.mjs, tools/playthrough.mjs.)
+// and never changes a number: any change comes to you first. Today's four jobs are played here too, at one level
+// (tools/jobbalance.mjs does every level from the command line; the full levelling pace: tools/playthrough.mjs).
 import { statCurves, moneyPerHour, levelPace, proposeFix, moneyBreakdown, STATS } from '../core/balance.js';
 import { section, slider, note, button, buttons, h } from '../core/ui.js';
 import { MOBS } from '../../../src/data/mobs.js';
@@ -9,6 +9,8 @@ import { simGacha, gachaMachines } from '../core/gacha.js';
 import { walkChains } from '../core/routes.js';
 import { MAPS } from '../../../src/data/maps.js';
 import { NPCS } from '../../../src/data/npcs.js';
+import { JOBS } from '../../../src/data/jobs.js';
+import { TODAY, OFF, jobRow, finishTable } from '../../jobbalance.mjs';
 
 const fmt = (v) => (v >= 10000 ? `${Math.round(v / 1000)}k` : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)));
 
@@ -68,6 +70,24 @@ export default {
   init() {
     this.kpm = 4;
     this.perDay = 1.5;
+    this.jobLevel = 30;
+    this.jobs = null;
+    this.jobsBusy = null;
+  },
+  // Today's four jobs played at one level, one job a moment so the page keeps drawing (about a second each).
+  async measureJobs(S) {
+    if (this.jobsBusy) return;
+    const level = this.jobLevel;
+    const rows = [];
+    for (const j of TODAY) {
+      this.jobsBusy = `Playing the ${JOBS[j].name}…`;
+      if (S.open === this.id) S.refreshPanel();
+      await new Promise((r) => setTimeout(r, 30));
+      rows.push(jobRow(j, level));
+    }
+    this.jobs = finishTable(rows, level);
+    this.jobsBusy = null;
+    if (S.open === this.id) S.refreshPanel();
   },
   // A proposal taken: the change made through the Data tool (undoable; saved only with its save).
   useFix(S, o, fix) {
@@ -79,6 +99,24 @@ export default {
     S.refreshPanel();
   },
   panel(S, el) {
+    const T = this.jobs;
+    const share = (by) => h('span', { class: 'dim', style: { flex: '0 0 44px', textAlign: 'right' } }, `${Math.round(by * 100)}%`);
+    // (red: a damage job more than a quarter off the others, or a tank out-damaging them; a tank below them is as meant)
+    const jbar = (by, tank) => h('div', { class: 'fbar', style: { maxWidth: '90px' } }, h('i', { style: { width: `${Math.min(100, Math.round(by * 50))}%`, background: (tank ? by > 1 : Math.abs(by - 1) > OFF) ? '#ffb4a8' : tank ? '#b9a7f0' : '#7fd6b4' } }));
+    el.append(section("Today's four jobs", [
+      note('Each job played in the real game against practice dummies, the better of two ways: one skill leaned on, or every skill pressed as it comes ready. The share is of the damage jobs\' average. Numbers only: nothing is changed.'),
+      slider('Level', { min: 5, max: 50, step: 5, get: () => this.jobLevel, set: (v) => (this.jobLevel = v) }),
+      buttons(button(this.jobsBusy ?? (T ? 'Play them again' : 'Play the four jobs'), () => this.measureJobs(S), { kind: 'main', title: 'About five seconds' })),
+      ...(T ? [
+        h('div', { class: 'fkind' }, `Level ${T.level}: damage a second on one target (average ${T.single})`),
+        ...T.rows.map((r) => h('div', { class: 'row', title: `Played with: ${r.singleHow}` }, h('span', { class: 'lab' }, r.name), jbar(r.singleBy, r.role === 'tank'), h('span', { style: { flex: '0 0 48px', textAlign: 'right' } }, fmt(r.single)), share(r.singleBy))),
+        h('div', { class: 'fkind' }, `On five targets (average ${T.pack})`),
+        ...T.rows.map((r) => h('div', { class: 'row', title: `Played with: ${r.packHow}` }, h('span', { class: 'lab' }, r.name), jbar(r.packBy, r.role === 'tank'), h('span', { style: { flex: '0 0 48px', textAlign: 'right' } }, fmt(r.pack)), share(r.packBy))),
+        h('div', { class: 'fkind' }, 'Life, and how long a full MP bar lasts'),
+        ...T.rows.map((r) => h('div', { class: 'row' }, h('span', { class: 'lab' }, r.name), h('span', { class: 'dim' }, `${r.maxHp} life, ${r.mpLasts == null || r.mpLasts === Infinity ? 'uses no MP' : `MP lasts ${r.mpLasts} s`}${r.heal ? `, heals ${r.heal} a second` : ''}`))),
+        ...(T.standsOut.length ? T.standsOut.map((s) => note(`Stands out: ${s}.`, 'warn')) : [note('None of the four stands out at this level.', 'ok')]),
+      ] : []),
+    ], { id: 'balance-jobs' }));
     const curves = statCurves();
     const D = S.plugins.find((p) => p.id === 'data');
     const unsaved = D?.dirty?.has('mobs');

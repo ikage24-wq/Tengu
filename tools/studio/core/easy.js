@@ -367,7 +367,7 @@ export function easy(S) {
   key('w', 'Workshop (every expert tool)', () => workshop());
 
   // ---------- side panels from the top bar: 📌 Note (pin what you see), ⭐ Review (say yes to my changes) ----------
-  const SIDES = { notes: ['notebtn', 'Click the room where something looks off, then say what you see. I\'ll get a picture of the spot.'], review: ['reviewbtn', 'What I changed, before and after. A 👍 or a 👎 with a comment is all I need.'] };
+  const SIDES = { notes: ['notebtn', 'Click the room where something looks off, then say what you see. I\'ll get a picture of the spot.'], review: ['reviewbtn', 'What I changed, before and after. A 👍 or a 👎 with a comment is all I need.'], finish: ['finishbtn', 'How much of the game is finished and what is left, read from the game itself.'] };
   const side = (id) => {
     if (S.mode === 'play') setEasy(S.easy.back ?? 'build', { quiet: true });
     if (body.classList.contains('workshop')) workshop(false);
@@ -389,6 +389,9 @@ export function easy(S) {
   });
   $('notebtn').addEventListener('click', () => side('notes'));
   $('reviewbtn').addEventListener('click', () => side('review'));
+  $('finishbtn').addEventListener('click', () => side('finish'));
+  // (the chip shows the share finished from the start: the last board read, or one read now by the server)
+  plug('finish')?.load(S);
   key('n', 'Pin a note', () => side('notes'));
   key('r', 'Review my changes', () => side('review'));
   // (the button of the side panel that's open is lit; any other tool lets go of it)

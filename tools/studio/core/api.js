@@ -17,6 +17,25 @@ export const api = {
       return { ok: false, why: 'no studio server' };
     }
   },
+  // The finish board (tools/studio/finish.mjs): the last one read, or read now (`fresh`, about 2 s).
+  async finish(fresh = false) {
+    try {
+      return await json(await fetch('/api/finish' + (fresh ? '?fresh=1' : ''), { cache: 'no-store' }));
+    } catch {
+      return { ok: false, why: 'no studio server' };
+    }
+  },
+  // The health check (tools/studio/health.mjs): { running, since, last }, and starting one.
+  async health() {
+    try {
+      return await json(await fetch('/api/health', { cache: 'no-store' }));
+    } catch {
+      return { ok: false, why: 'no studio server' };
+    }
+  },
+  async healthRun(quick = false) {
+    return json(await fetch('/api/health/run' + (quick ? '?quick=1' : ''), { method: 'POST' }));
+  },
   // Saves `text` to a game path the studio owns (src/data/rooms, pieces, studio; docs/studio).
   async save(path, text) {
     return json(await fetch('/api/save?path=' + encodeURIComponent(path), { method: 'POST', body: text }));

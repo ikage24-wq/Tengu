@@ -28,7 +28,7 @@ function sparkle(ctx, x, y, r, color) {
 
 // A silly subtitle under the logo, rolled fresh on every page load.
 const oneOf = (list) => list[Math.floor(Math.random() * list.length)];
-const JOB_NAMES = ['Thunderguard', 'Stormwall', 'Tempest', 'Tide Mage', 'Tidecaller', 'Maelstrom'];
+const JOB_NAMES = ['Warrior', 'Mage', 'Thief', 'Archer'];
 const QUOTE_MAKERS = [
   () => `${oneOf(JOB_NAMES)}s are perfectly balanced. Probably.`,
   () => `${oneOf(['Mira', 'Marlo', 'Lulu', 'The Crystal King'])} says hi!`,

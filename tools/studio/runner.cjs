@@ -376,7 +376,7 @@ const JOBS = {
     const text = R.alarmsText([['The whole-game audit', audit.since ?? { appeared: [], gone: [] }, audit.since?.file], ['The stuck finder', stuck.since ?? { appeared: [], gone: [] }, stuck.since?.file], ['The picture guard', first ? null : (C.guard?.since ?? { appeared: (C.guard?.changed ?? []).map((c) => ({ map: c.map, what: 'its picture changed (' + c.share + '% of it)' })), gone: [] }), C.guard?.since?.file]], names) + (filled ? String.fromCharCode(10) + '(The picture guard took a baseline tonight for ' + filled + ' map' + (filled === 1 ? '' : 's') + ' it had none for, to compare with from tomorrow.)' + String.fromCharCode(10) : '');
     const name = 'studio/alarms/alarms-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.md';
     await S.api.out(name, new Blob([text], { type: 'text/markdown' }));
-    return { alarms: name, newSince: { audit: audit.since?.appeared.length ?? null, stuck: stuck.since?.appeared.length ?? null, pictures: first ? 'baseline taken' : C.guard?.since?.appeared.length ?? null }, baselined: filled };
+    return { alarms: name, audit: { maps: audit.maps, broken: audit.broken, warnings: audit.warnings }, newSince: { audit: audit.since?.appeared.length ?? null, stuck: stuck.since?.appeared.length ?? null, pictures: first ? 'baseline taken' : C.guard?.since?.appeared.length ?? null }, baselined: filled };
   })()`,
   fuzz: `(async () => {
     const S = window.studio;
