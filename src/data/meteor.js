@@ -1,6 +1,6 @@
 // Meteor Bonk, the Mage's first hotbar skill (2026-12-04, the player picked it, then: "Big dramatic
 // summon", "Fixed spot ahead", "Pops them up + crater"). One clock for the gameplay (world/meteor.js)
-// and the drawing (render/moves.js mgsummon, render/meteor-fx.js), in seconds from the start.
+// and the drawing (render/moves.js mgsummon, render/mage-meteor-fx.js), in seconds from the start.
 export const METEOR = {
   gather: 0.2, // she draws the giant staff in to her chest in both hands, eyes shut
   circle: 0.26, // a ring of fire starts drawing itself in the sky

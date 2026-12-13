@@ -3,7 +3,7 @@
 // drops), "Fixed spot ahead" and "Pops them up + crater"; then "the magic circles needs to be on each
 // other", then "just keep 1" (one circle over the spot), and "need to hold down the skill for a
 // stronger attack" (this skill alone: the circle grows a ring of light per step held). A hotbar skill with a cooldown (data/skills.js meteorbonk); its clock
-// is data/meteor.js, shared with the drawing (render/moves.js mgsummon, render/meteor-fx.js).
+// is data/meteor.js, shared with the drawing (render/moves.js mgsummon, render/mage-meteor-fx.js).
 import { METEOR, meteorLevel } from '../data/meteor.js';
 import { magicRange, rollHit } from '../core/formulas.js';
 import { footingAt } from './physics.js';
@@ -64,7 +64,7 @@ export function tickMeteor(world, intent = null, held = null, dt = 1 / 60) {
   const lvl = meteorLevel(s.held);
   if (!s.circled && e >= METEOR.circle) {
     s.circled = true;
-    // (The circle over the spot; `lv` when each ring held on was added: render/meteor-fx.js.)
+    // (The circle over the spot; `lv` when each ring held on was added: render/mage-meteor-fx.js.)
     s.ring = { kind: 'mgring', x: s.x, y: s.y, dy: -METEOR.high, dir: s.dir, drop: METEOR.drop - METEOR.circle, fall: METEOR.land - METEOR.drop, lv: [], t: 0, dur: METEOR.land - METEOR.circle + 0.7, seed: Math.random() };
     world.fx.push(s.ring);
   }

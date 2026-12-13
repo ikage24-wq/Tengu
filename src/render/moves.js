@@ -2018,59 +2018,61 @@ export const MOVES = {
     };
   },
   // ---------- The Mage (2026-12-04, from scratch) ----------
-  // Meteor Bonk (the player picked a "Big dramatic summon"): she gathers the giant staff in to her
-  // chest in both hands, eyes shut; rises up onto her toes and lifts it high overhead, arched back,
-  // hair and robes billowing up in the heat while the ring of fire opens in the sky, holding it
-  // there trembling; then snaps it down in one hand to point at the spot (GO!), flinches with her
-  // eyes squeezed shut at the BOOM, and settles with a smug little grin, the staff back on her
-  // shoulder. (The staff: 0 points straight up, 90 level ahead, -46 its rest over her shoulder.)
+  // Meteor Bonk (the player picked a "Big dramatic summon"), re-animated 2026-12-13. Its beats are the
+  // skill's own (data/meteor.js, in seconds): she stands the giant staff in front of her in both hands
+  // and bows her head to it, eyes shut; rises onto her toes and lifts it high overhead as the ring
+  // opens, stretched tall, looking up at it, hair and cape lifting in the heat; held, she stays there
+  // trembling with the weight of it, the cape beating; a last heave up, then one hand lets go and she
+  // swings it down to point at the spot, stepping into it; she ducks from the BOOM with her eyes shut,
+  // hair and cape blown back; peeks out of one eye, grins, and shoulders the staff.
+  // (The staff: 0 points straight up, 90 level ahead, -46 its rest over her shoulder. `dur` longer than
+  // the skill's own means it was held: the extra is spent at the top.)
   mgsummon(p, dur = MG_METEOR.dur) {
-    const e = p * dur;
     const M = MG_METEOR;
-    // (Held on: the clock stretches at the top, everything after the raise comes `hold` later.)
-    const hold = Math.max(0, dur - M.dur);
-    const T = (s) => (s <= M.raise ? s : s + hold);
-    const k = (s) => T(s) / dur;
-    const gather = soft(seg(e, 0, M.gather));
-    const rise = soft(seg(e, M.gather, M.raise));
-    const point = ease(seg(e, T(M.point - 0.07), T(M.point)));
-    const up = rise * (1 - point);
-    // (How far into the hold: she trembles harder, floats higher and the robes whip wilder.)
-    const strain = hold > 0 ? seg(e, M.raise, M.raise + hold) * (1 - point) : 0;
-    const held = seg(e, M.raise, T(M.point - 0.07)) > 0 && point < 1 ? 1 : 0;
-    const shake = held * Math.sin(e * 70) * (0.5 + 0.5 * seg(e, M.raise, T(M.point - 0.07)) + 1.2 * strain);
-    const flinch = bump(e, T(M.land) - 0.02, T(M.land) + 0.3);
-    const rest = soft(seg(e, T(M.land) + 0.22, dur));
-    const reach = point * (1 - rest);
-    const weapon = keyed(p, [[0, -46], [k(M.gather), 8], [k(M.raise), -4], [k(M.point - 0.07), -8], [k(M.point), 64, cutE], [k(M.point + 0.06), 70, ease], [k(M.land + 0.22), 60], [1, -46]]) + 2 * shake;
-    const arm = keyed(p, [[0, 30], [k(M.gather), 74], [k(M.raise), 172], [k(M.point - 0.07), 176], [k(M.point), 118, cutE], [k(M.land + 0.22), 112], [1, 30]]) + 1.5 * shake;
-    const w = e * (11 + 6 * strain);
+    const held = Math.max(0, dur - M.dur);
+    const t = p * dur;
+    const e = t <= M.raise ? t : t <= M.raise + held ? M.raise : t - held; // her clock, the hold taken out
+    const up = t > M.raise - 0.04 && e < M.drop + 0.02 ? 1 : 0;
+    const ht = Math.max(0, t - M.raise); // how long it's been up there
+    const bow = soft(seg(e, 0.02, M.gather)) * (1 - soft(seg(e, M.gather, M.gather + 0.14)));
+    const high = soft(seg(e, M.gather, M.raise - 0.02)) * (1 - easeIn(seg(e, M.point - 0.08, M.point)));
+    const go = easeIn(seg(e, M.point - 0.08, M.point));
+    const duck = soft(seg(e, M.land - 0.02, M.land + 0.08)) * (1 - soft(seg(e, M.land + 0.22, M.land + 0.42)));
+    const rest = soft(seg(e, M.land + 0.34, M.dur));
+    // (Trembling under it while it's held, harder the longer: her body, never the staff.)
+    const shake = up * Math.min(1, 0.35 + ht * 0.5);
+    const beat = Math.sin(ht * 9);
     return {
-      face: e < M.gather + 0.06 ? { closed: [true, true], mouth: 'pout', brows: [[-0.3, 0.6], [-0.3, 0.6]] }
-        : e < T(M.point - 0.07) ? (strain > 0.15 ? { closed: [true, true], mouth: 'grit', brows: [[-0.3, 0.9], [-0.3, 0.9]] } : { lid: 0.1, mouth: 'yell', brows: [[-0.2, 0.8], [-0.2, 0.8]] })
-          : e < T(M.land) - 0.02 ? { lid: 0.3, cross: 0.2, mouth: 'tongue', brows: [[-0.1, 0.6], [-0.1, 0.6]] }
-            : e < T(M.land) + 0.24 ? { closed: [true, true], mouth: 'grit', brows: [[0.4, 0.6], [0.4, 0.6]] }
-              : undefined,
-      weapon, arm,
-      // (Up on her toes, floating a little off them at the top, bobbing as she holds it.)
-      lift: q((7 + 5 * strain) * up + 1.2 * up * Math.sin(e * 9) + 2.5 * flinch),
-      lunge: -1.5 * gather * (1 - rise) + 5 * reach,
-      tilt: 0.04 * gather * (1 - rise) - 0.12 * up + 0.06 * reach - 0.05 * flinch,
-      squash: 0.08 * gather * (1 - rise) - 0.06 * bump(e, M.gather, M.raise) - 0.06 * flinch + 0.06 * bump(e, T(M.land) + 0.2, T(M.land) + 0.44),
-      trail: point > 0 && point < 1,
+      face: e < M.gather + 0.06 ? { closed: [true, true], mouth: 'tiny', brows: [[0.1, 0.4], [0.1, 0.4]] }
+        : e < M.point - 0.08 ? (held > 0.2 && up ? { lid: 0.1, mouth: Math.floor(ht * 7) % 2 ? 'grit' : 'wavy', brows: [[-0.2, 0.7], [-0.2, 0.7]] } : { lid: 0, mouth: 'o', brows: [[0.5, 0], [0.5, 0]] })
+          : e < M.land - 0.02 ? { lid: 0.2, mouth: 'yell', brows: [[-0.3, 0.9], [-0.3, 0.9]] }
+            : e < M.land + 0.3 ? { closed: [true, true], mouth: 'wavy', brows: [[0.5, -0.4], [0.5, -0.4]] }
+              : e < M.land + 0.5 ? { closed: [false, true], mouth: 'tiny', brows: [[0.4, 0], [0.2, 0.2]] }
+                : undefined,
+      weapon: keyed(e, [[0, -46], [M.gather, -5, soft], [M.raise - 0.02, 4, soft], [M.raise + 0.08, 6, ease], [M.point - 0.08, -6, soft], [M.point, 84, easeIn], [M.point + 0.08, 90, ease], [M.land, 88, lin], [M.land + 0.1, 72, ease], [M.land + 0.34, 74, lin], [M.dur, -46, soft]]),
+      arm: keyed(e, [[0, 30], [M.gather, 74, soft], [M.raise - 0.02, 170, soft], [M.raise + 0.08, 177, ease], [M.point - 0.08, 180, soft], [M.point, 84, easeIn], [M.point + 0.08, 78, ease], [M.land, 80, lin], [M.land + 0.1, 96, ease], [M.land + 0.34, 92, lin], [M.dur, 30, soft]]),
+      lift: q(2.6 * high + 1.2 * bump(e, M.land + 0.36, M.land + 0.56)),
+      lunge: keyed(e, [[0, 0], [M.gather, 1, soft], [M.raise, -1.5, soft], [M.point - 0.08, -2.5, soft], [M.point, 5, easeIn], [M.point + 0.08, 6.5, ease], [M.land, 6, lin], [M.land + 0.1, 2, ease], [M.land + 0.34, 3, soft], [M.dur, 0, soft]]),
+      tilt: keyed(e, [[0, 0], [M.gather, 0.1, soft], [M.raise, -0.07, soft], [M.point - 0.08, -0.12, soft], [M.point, 0.14, easeIn], [M.point + 0.08, 0.18, ease], [M.land, 0.14, lin], [M.land + 0.1, -0.12, ease], [M.land + 0.34, -0.04, soft], [M.dur, 0, soft]]),
+      squash: 0.05 * bow - 0.07 * high + 0.012 * shake * beat - 0.06 * bump(e, M.point - 0.04, M.point + 0.1) + 0.09 * duck + 0.03 * bump(e, M.land + 0.4, M.land + 0.56),
+      trail: false,
       rig: (r) => {
-        r.squat = q(2.2 * gather * (1 - rise) + 1.6 * bump(e, T(M.land) + 0.2, T(M.land) + 0.44));
-        danceLegs(r, [gather * (1 - rise), [1.6, 0, 6], [-1.8, 0, -6]], [up, [1.2, -2.6, 8], [-1.2, -2.2, -10]], [reach, [2.6, 0, 6], [-2.4, 0, -8]]);
-        if (up > 0.6) r.air = true;
-        // (Her robes and hair billow up in the rising heat, rippling, while she holds it up.)
-        r.hairLift = up > 0.3 ? -1 : point > 0.3 && point < 0.95 ? 1 : 0;
-        r.hairWave = up > 0.3 || flinch > 0.4 ? 1 : 0;
-        r.cape = Math.round(up * (5 + 3 * strain + 3 * Math.sin(w)) - 3 * reach * (1 - flinch) + 4 * flinch);
-        // (The free hand flung back for balance as she points; up on the staff with the other till then.)
-        r.backArm = [q(-4 * reach - 2 * flinch), q(-3 * reach + 2 * flinch)];
-        if (e >= T(M.land) + 0.26 && rest < 0.9) {
+        r.squat = q(0.5 * bow + 0.4 * go * (1 - duck) * (1 - rest) + 1 * duck);
+        danceLegs(r, [bow, [0.8, 0, 2], [-0.8, 0, -2]], [high, [0.6, -0.5, 4], [-0.6, -0.5, -4]], [go * (1 - rest), [2.6, 0, 6], [-2, 0, -10]]);
+        // (Her free hand: thrown back as she points, over her head as she ducks.)
+        r.backArm = [q(-2.6 * go * (1 - duck) * (1 - rest) + 1 * duck), q(-2 * go * (1 - duck) * (1 - rest) - 5 * duck)];
+        r.hx = q((r.hx ?? 0) + 0.5 * shake * Math.sign(Math.sin(ht * 46)) + 1.2 * go * (1 - duck) * (1 - rest) - 1 * duck);
+        r.tilt = Math.round(((r.tilt ?? 0) + 10 * bow - 12 * high + 10 * duck) / 2) * 2;
+        // (Hair and cape: lifting in the heat under the ring and beating while it's held; thrown
+        // forward by the point; blown back by the blast; settling.)
+        const calm = keyed(e, [[0, 0], [M.gather, -1.2, soft], [M.raise, 2.2, soft], [M.point - 0.08, 2.6], [M.point + 0.02, -3.2, ease], [M.point + 0.16, 2, soft], [M.land, 0.6], [M.land + 0.1, 4, ease], [M.land + 0.3, -2.4, soft], [M.land + 0.46, 1.2], [M.land + 0.58, -0.5], [M.dur, 0]]);
+        tails(r, calm + 0.8 * shake * beat);
+        r.cape = Math.round(keyed(e, [[0, 0], [M.gather, 2, soft], [M.raise, -4, soft], [M.point - 0.08, -5], [M.point + 0.04, 5, ease], [M.point + 0.2, -2, soft], [M.land, 0], [M.land + 0.1, -7, ease], [M.land + 0.3, 3, soft], [M.land + 0.46, -1.4], [M.dur, 0]]) + 1.6 * shake * beat);
+        r.hairLift = high > 0.4 || (duck > 0.3 && e < M.land + 0.3) ? 1 : 0;
+        r.hairWave = up ? 1 : 0;
+        if (e >= M.land + 0.5 && rest < 0.92) {
           r.eyes = 'happy';
-          r.mouth = 'cat';
+          r.mouth = 'grin';
         }
       },
     };

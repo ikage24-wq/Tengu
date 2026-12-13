@@ -3,7 +3,7 @@
 // three-element orb bowled along the floor; and the marks each leaves on what it hits. And her
 // command moves (2026-12-05): the Flame Geyser's pillar of fire, the fire dart and the bolt hammered
 // down from the air, the ice shard slung off a skid and the strip of ice she skids on.
-// In the glowing style the player liked on Meteor Bonk (render/meteor-fx.js): soft light, travelling
+// In the glowing style of the first Meteor Bonk: soft light, travelling
 // waves, everything round (no spikes, no hollow rings, no specks), warm or deep edges so it reads on
 // a pale sky as well as a dark one.
 import { onMob } from './fx-sprites.js';

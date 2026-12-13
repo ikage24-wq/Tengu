@@ -2,7 +2,7 @@
 // Everything is drawn in screen space from world positions minus the camera.
 
 import { drawBoomer } from './boomer-fx.js';
-import { drawMeteorFx } from './meteor-fx.js';
+import { drawMeteorFx } from './mage-meteor-fx.js';
 import { drawMageShot, drawMageFx, drawMageTip } from './mage-fx.js';
 import { drawArcherShot, drawArcherFx, drawArcherCharge } from './archer-fx.js';
 import { drawThiefFx, drawTwinDagger } from './thief-fx.js';
@@ -567,7 +567,7 @@ function drawFx(ctx, f, cam, time) {
     ctx.restore();
     return;
   }
-  // (The Mage's Meteor Bonk: render/meteor-fx.js.)
+  // (The Mage's Meteor Bonk: render/mage-meteor-fx.js.)
   if (f.kind === 'mgring' || f.kind === 'mgrock' || f.kind === 'mgboom' || f.kind === 'mgcrater') {
     drawMeteorFx(ctx, f, x, y, p, time);
     ctx.restore();
