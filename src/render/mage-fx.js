@@ -8,6 +8,7 @@
 // a pale sky as well as a dark one.
 import { onMob } from './fx-sprites.js';
 import { drawGolfFx } from './golf-fx.js';
+import { drawVolleyShot, drawVolleyFx, drawStaffTip } from './mage-volley-fx.js';
 import { ROD } from '../data/rod.js';
 import { BLIZZ, blizzStop, blizzRock } from '../data/blizzard.js';
 import { TBLINK } from '../data/tblink.js';
@@ -312,6 +313,7 @@ function outline(ctx, pts, lw, col, a) {
 // ---------- In flight ----------
 // `f.x, f.y` where it was shot from (world), (x, y) where its head is now (screen).
 export function drawMageShot(ctx, f, x, y, dir, cam) {
+  if (drawVolleyShot(ctx, f, x, y, dir, cam)) return true;
   if (!['mgspark', 'mgfireball', 'mgcrystal', 'mgrollorb', 'mgdart', 'mgshard', 'mgfrostgem'].includes(f.shot)) return false;
   const ox = f.x - cam.x;
   const oy = f.y - cam.y;
@@ -467,6 +469,7 @@ export function drawMageFx(ctx, f, x, y, p) {
   const dir = f.dir || 1;
   const seed = f.seed ?? 0.5;
   const u = p * (f.dur ?? 0.5);
+  if (drawVolleyFx(ctx, f, x, y, p, u)) return true;
   switch (f.kind) {
     case 'mgfireburst': {
       // (The fireball landing: a full-size burst on it.)
@@ -1793,6 +1796,9 @@ function iceTrail(ctx, f, x, y, u, seed) {
 // brighter, motes of it spiralling in, and its own sign at the heart (a flame licking up, a spinning
 // snowflake, crackles running round), then a flare as the spell leaves it.
 export function drawMageTip(ctx, x, y, f, u) {
+  return drawStaffTip(ctx, x, y, f, u);
+}
+function oldTip(ctx, x, y, f, u) {
   const E = f.el === 'fire' ? FIRE : f.el === 'ice' ? ICE : ZAP;
   const seed = f.seed ?? 0.5;
   const c = smooth((u - f.from) / Math.max(0.05, f.to - f.from)) * smooth((u - f.from + 0.08) / 0.08);

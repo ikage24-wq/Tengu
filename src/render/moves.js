@@ -193,6 +193,14 @@ function keyed(p, keys) {
 }
 // A cut's own curve: quick out of its start, slowing into the blow without stopping dead.
 const cutE = (t) => lerp(soft(t), ease(t), 0.5);
+// (The Mage's 2026-12-13 pass.) A straight ease, for a held beat that still drifts; and the giant staff
+// drawn just short enough to skim the floor while it points down past her hands (it's longer than her
+// hands are high), as a club's head does at the bottom of its arc.
+const lin = (t) => t;
+const skim = (weapon, hand = 11, head = 46) => {
+  const c = Math.cos((weapon * Math.PI) / 180);
+  return c < -0.05 ? Math.min(1, hand / (head * -c)) : 1;
+};
 // Where the Warrior's newer drawings land their blows (0-1 of the move), exactly where world/melee.js
 // WR_FRAMES puts them ((frame - 1) / total): the cross cuts' three, the twin stab's two, the
 // crescent's one. tests/anim.test.js checks the two agree.
@@ -2330,175 +2338,151 @@ export const MOVES = {
       },
     };
   },
-  // ---- Her Z string, Spell Volley (world/melee.js MG_STRING, 2026-12-04) ----
-  // (The player: "need to be same quality animations as the meteor skill". Each one acted out in
-  // beats, as Meteor Bonk is: an anticipation, the cast, an overshoot, a settle, the hair and robes
-  // a beat behind, the free arm acting, and her face changing with every beat.)
-  // Lob (fireball, thrown at 0.46): a little skip back onto her back foot, the staff drawn back
-  // over her shoulder and further, leaning way back with her free hand held out in front to aim,
-  // tongue out, one eye shut; then an overhand throw that brings her up onto her front toes, the
-  // staff whipping over and on past level; she wobbles on one foot with it, catches her balance,
-  // and watches it go with her free hand up shading her eyes, then a smug little nod.
+  // ---- Her Z string, Spell Volley (world/melee.js MG_STRING), re-animated 2026-12-13 ----
+  // Four casts, four different shapes, so the string reads at a glance: an underhand scoop, an overhand
+  // flick, a straight poke, a bowl along the floor. Each has its wind-up, its overshoot and its settle
+  // in her body, hair and cape; the staff itself moves in clean arcs and never wobbles.
+  // (The staff: 0 straight up, 90 forward, 180 or -180 straight down, -90 back; -46 its rest over her
+  // shoulder. A move that ends on -406 has gone the whole way round.)
+  // Lob (the fireball leaves at 0.46): she sinks onto her back foot, the staff swung down behind her,
+  // free hand out in front to aim, tongue out; then scoops it forward and up in one big underhand
+  // swing, up onto her toes as it lets go; the staff carries on up and over, back onto her shoulder.
   mglob(p) {
-    const skip = bump(p, 0, 0.16);
-    const draw = soft(seg(p, 0.04, 0.34));
-    const go = cutE(seg(p, 0.36, 0.46));
-    const over = bump(p, 0.46, 0.62);
-    const wob = Math.sin(seg(p, 0.48, 0.78) * Math.PI * 3) * (1 - seg(p, 0.48, 0.78));
-    const look = soft(seg(p, 0.6, 0.72)) * (1 - soft(seg(p, 0.88, 1)));
-    const s = soft(seg(p, 0.72, 1));
-    const lean = draw * (1 - go);
+    const wind = soft(seg(p, 0.04, 0.3));
+    const toss = easeIn(seg(p, 0.36, 0.46));
+    const rest = soft(seg(p, 0.76, 1));
+    const weapon = keyed(p, [[0, -46], [0.1, -56], [0.3, -128, soft], [0.36, -134, lin], [0.46, -292, easeIn], [0.58, -322, ease], [0.76, -320, lin], [1, -406, soft]]);
+    const arm = keyed(p, [[0, 30], [0.3, -46, soft], [0.36, -50, lin], [0.46, 84, easeIn], [0.58, 128, ease], [0.76, 126, lin], [1, 30, soft]]);
+    const fore = skim(weapon);
     return {
       face: p < 0.36 ? { closed: [false, true], mouth: 'tongue', brows: [[-0.2, 0.5], [0.3, 0.2]] }
-        : p < 0.56 ? { lid: 0.1, mouth: 'yell', brows: [[-0.2, 0.8], [-0.2, 0.8]] }
-          : p < 0.9 ? { lid: 0.35, mouth: 'cat', brows: [[0.1, 0.3], [0.1, 0.3]] }
+        : p < 0.58 ? { lid: 0, mouth: 'yell', brows: [[0.3, 0.3], [0.3, 0.3]] }
+          : p < 0.8 ? { lid: 0.05, mouth: 'o', brows: [[0.4, 0.1], [0.4, 0.1]] }
             : undefined,
-      // (A shorter throw, 2026-12-05, the player: "the staff still moves a lot".)
-      weapon: keyed(p, [[0, -46], [0.16, -40], [0.34, -36], [0.46, 44, cutE], [0.56, 54, ease], [0.7, 48, soft], [1, -46]]),
-      arm: keyed(p, [[0, 30], [0.16, 120], [0.34, 166], [0.46, 118, cutE], [0.56, 96, ease], [0.7, 104, soft], [1, 30]]),
-      lift: q(2.5 * skip + 5 * over + 0.8 * Math.abs(wob)),
-      lunge: -2.5 * lean + 7 * go * (1 - 0.5 * s) + 1.2 * wob,
-      tilt: -0.16 * lean + 0.2 * go * (1 - 0.85 * s) + 0.05 * wob,
-      squash: -0.04 * skip + 0.06 * lean - 0.07 * over + 0.06 * bump(p, 0.7, 0.84),
-      trail: go > 0 && go < 1,
+      weapon, arm, fore,
+      sink: fore < 0.98,
+      lift: q(2.6 * bump(p, 0.4, 0.68) + 0.8 * bump(p, 0.7, 0.84)),
+      lunge: keyed(p, [[0, 0], [0.3, -3, soft], [0.36, -3.6, lin], [0.46, 3, easeIn], [0.56, 5.5, ease], [0.74, 4], [1, 0, soft]]),
+      tilt: keyed(p, [[0, 0], [0.3, -0.1, soft], [0.36, -0.12, lin], [0.46, 0.1, easeIn], [0.54, 0.16, ease], [0.66, 0.04, soft], [0.8, 0.07], [1, 0, soft]]),
+      squash: 0.05 * bump(p, 0.24, 0.4) - 0.06 * bump(p, 0.42, 0.56) + 0.03 * bump(p, 0.58, 0.72),
+      trail: false,
       rig: (r) => {
-        r.squat = q(1.6 * lean + 1.4 * bump(p, 0.7, 0.86));
-        danceLegs(r, [lean, [1.2, 0, 4], [-3.4, 0, -16]], [go * (1 - s), [4.2, -1.4, 12], [-3.6, -1.2, -10]], [Math.abs(wob) * (1 - s), [2.6, -2, 10], [-2.6, -3.4, -30]]);
-        if (over > 0.5) r.air = true;
-        // (The free hand out in front aiming; flung back by the throw; up to her brow, watching.)
-        r.backArm = [q(4 * lean - 5 * go * (1 - look) + 3 * look), q(-2 * lean - 2 * go * (1 - look) - 6 * look)];
-        r.hairLift = lean > 0.5 ? 1 : go > 0.3 && over > 0.2 ? -1 : 0;
-        r.hairWave = go > 0.2 && s < 0.6 ? 1 : 0;
-        r.cape = Math.round(4 * lean - 6 * go * (1 - s) + 2 * Math.sin(p * 18) * (1 - s));
-      },
-    };
-  },
-  // Fan (three crystals, the big flick at 0.42), a sprinkle: she hoists the staff up high in front
-  // of her in both hands, tipped forward, and gives it two little shakes like a salt shaker, bobbing
-  // with each, a sly grin; then one big flick that hops her up off her toes, the crystals fanning
-  // off the head, and she lands in a pose, free arm out, with a wink, and bobs back down.
-  // (Held up high the whole time: tipped below level the giant staff lies on the floor.)
-  mgfan(p) {
-    const hoist = soft(seg(p, 0, 0.12));
-    const shake1 = bump(p, 0.12, 0.22);
-    const shake2 = bump(p, 0.22, 0.32);
-    const flick = cutE(seg(p, 0.34, 0.42));
-    const hop = bump(p, 0.38, 0.64);
-    const pose = soft(seg(p, 0.5, 0.58)) * (1 - soft(seg(p, 0.78, 0.9)));
-    const s = soft(seg(p, 0.82, 1));
-    const up = hoist * (1 - s);
-    return {
-      face: p < 0.34 ? { lid: 0.4, mouth: 'grin', brows: [[0.2, -0.2], [0.2, 0.4]] }
-        : p < 0.5 ? { lid: 0.1, mouth: 'open', brows: [[-0.2, 0.7], [-0.2, 0.7]] }
-          : undefined,
-      // (Held steady now, 2026-12-05, the player: "the staff is still shaking": the two shakes swung
-      // it 45 degrees each way; she bobs with them, the staff doesn't.)
-      weapon: keyed(p, [[0, -46], [0.12, 16], [0.32, 20, soft], [0.42, 54, cutE], [0.52, 46, ease], [0.66, 48, soft], [1, -46]]),
-      arm: keyed(p, [[0, 30], [0.12, 128], [0.17, 118, ease], [0.22, 132, soft], [0.27, 116, ease], [0.32, 138, soft], [0.42, 112, cutE], [0.52, 120, ease], [1, 30]]),
-      lift: q(1.6 * (shake1 + shake2) + 6 * hop),
-      lunge: 1.5 * (shake1 + shake2) + 4 * flick * (1 - 0.6 * s),
-      tilt: 0.05 * (shake1 + shake2) - 0.04 * up * (1 - flick) + 0.1 * flick * (1 - pose) - 0.06 * pose,
-      squash: 0.07 * bump(p, 0.15, 0.2) + 0.07 * bump(p, 0.25, 0.3) - 0.07 * hop + 0.08 * bump(p, 0.6, 0.74),
-      trail: flick > 0 && flick < 1,
-      rig: (r) => {
-        r.squat = q(1.4 * bump(p, 0.14, 0.21) + 1.4 * bump(p, 0.24, 0.31) + 2 * bump(p, 0.32, 0.38) + 1.6 * bump(p, 0.6, 0.76));
-        danceLegs(r, [up * (1 - flick), [1.8, 0, 4], [-2, 0, -6]], [hop, [1.6, -2.6, 10], [-2, -2.4, -14]], [pose, [2.2, 0, 6], [-2.6, -3.6, -28]]);
-        if (hop > 0.4) r.air = true;
-        r.backArm = [q(1.5 * up * (1 - flick) - 6 * Math.max(flick * (1 - s), pose)), q(-1 * up - 4 * pose)];
-        r.hairLift = hop > 0.3 ? -1 : bump(p, 0.12, 0.32) > 0.5 ? 1 : 0;
-        r.hairWave = hop > 0.2 || bump(p, 0.12, 0.32) > 0.3 ? 1 : 0;
-        r.cape = Math.round(2 * Math.sin(p * 40) * (shake1 + shake2) + 5 * hop - 2 * pose);
-        if (p >= 0.5 && p < 0.8) {
-          r.eyes = 'wink';
-          r.mouth = 'cat';
-        } else if (s > 0.3 && s < 0.9) {
+        r.squat = q(0.7 * wind * (1 - toss) + 0.4 * bump(p, 0.62, 0.78));
+        danceLegs(r, [wind * (1 - toss), [1.2, -1, 10], [-2.2, 0, -6]], [toss * (1 - rest), [2.2, 0, 4], [-1.2, -2.4, -26]]);
+        // (Her free hand out in front to aim, then flung back behind her for balance.)
+        r.backArm = [q(3 * wind * (1 - toss) - 2.4 * toss * (1 - rest)), q(-4 * wind * (1 - toss) - 1.5 * toss * (1 - rest))];
+        r.hx = q((r.hx ?? 0) - 0.8 * wind * (1 - toss) + 1.2 * toss * (1 - rest));
+        tails(r, keyed(p, [[0, 0], [0.3, 2.4, soft], [0.38, 1.6], [0.48, -3, ease], [0.6, 2.6, soft], [0.72, -1.2], [0.84, 0.7], [1, 0]]));
+        r.cape = Math.round(keyed(p, [[0, 0], [0.3, -3, soft], [0.38, -2], [0.5, 5, ease], [0.62, -3, soft], [0.76, 1.4], [0.88, -0.6], [1, 0]]));
+        r.hairLift = toss > 0.3 && p < 0.66 ? 1 : 0;
+        if (p >= 0.8 && rest < 0.9) {
           r.eyes = 'happy';
           r.mouth = 'cat';
         }
       },
     };
   },
-  // Chain (spark, at 0.44): she plants the staff straight up in both hands with a bounce, and the
-  // charge runs up her: hair standing on end, frizzing, trembling harder and harder up on her toes,
-  // eyes wide, mouth wobbly; then the conductor's downbeat, the staff swung down to point in one
-  // hand with a stamp, the spark cracking off; aftershocks shiver through her; and she lifts the
-  // smoking staff tip to her lips and blows it out, pleased with herself.
-  mgchain(p, dur = 0.78) {
-    const e = p * dur;
-    const plant = soft(seg(p, 0, 0.12));
-    const charge = seg(p, 0.12, 0.36);
-    const down = cutE(seg(p, 0.36, 0.44));
-    const after = bump(p, 0.44, 0.7);
-    const blow = soft(seg(p, 0.66, 0.78)) * (1 - soft(seg(p, 0.9, 1)));
-    const up = plant * (1 - down);
-    const shake = up * Math.sin(e * 90) * (0.5 + charge * 2.2) + after * Math.sin(e * 70) * 1.2;
+  // Fan (the three crystals leave at 0.42): up on her toes with a breath in, the staff reared up and
+  // back behind her head like a fishing rod; then an overhand flick, the staff whipped over the top and
+  // stopped dead pointing ahead, her weight dropping onto her front foot; a wink, and home.
+  mgfan(p) {
+    const rear = soft(seg(p, 0.06, 0.3));
+    const flick = easeIn(seg(p, 0.34, 0.42));
+    const rest = soft(seg(p, 0.74, 1));
+    const weapon = keyed(p, [[0, -46], [0.12, -42], [0.3, -112, soft], [0.34, -117, lin], [0.42, 58, easeIn], [0.5, 84, ease], [0.74, 82, lin], [1, -46, soft]]);
+    const arm = keyed(p, [[0, 30], [0.3, 158, soft], [0.34, 162, lin], [0.42, 98, easeIn], [0.5, 78, ease], [0.74, 80, lin], [1, 30, soft]]);
     return {
-      face: p < 0.12 ? { lid: 0.2, mouth: 'pout', brows: [[-0.2, 0.5], [-0.2, 0.5]] }
-        : p < 0.36 ? { lid: 0, cross: 0.15, mouth: 'wavy', brows: [[0.6, 0.9], [0.6, 0.9]] }
-          : p < 0.5 ? { closed: [true, true], mouth: 'yell', brows: [[-0.3, 0.9], [-0.3, 0.9]] }
-            : p < 0.66 ? { lid: 0.1, mouth: 'o', brows: [[0.4, 0.6], [0.4, 0.6]] }
-              : blow > 0.3 ? { closed: [true, true], mouth: 'o', brows: [[0.2, 0.2], [0.2, 0.2]] }
-                : undefined,
-      weapon: keyed(p, [[0, -46], [0.12, -4], [0.36, -2], [0.44, 64, cutE], [0.54, 58, ease], [0.66, 60, soft], [0.78, 26, soft], [0.9, 24], [1, -46]]),
-      arm: keyed(p, [[0, 30], [0.12, 92], [0.36, 112], [0.44, 98, cutE], [0.54, 94, ease], [0.66, 96, soft], [0.78, 74, soft], [0.9, 72], [1, 30]]),
-      lift: q(5 * charge * up + 1 * Math.abs(shake)),
-      lunge: 6 * down * (1 - blow) - 1 * plant * (1 - down),
-      tilt: -0.04 * up + 0.14 * down * (1 - 0.7 * blow) + 0.03 * shake,
-      squash: 0.1 * bump(p, 0.06, 0.18) - 0.09 * charge * up + 0.03 * Math.sin(e * 45) * charge * up + 0.12 * bump(p, 0.42, 0.56),
-      trail: down > 0 && down < 1,
+      face: p < 0.34 ? { lid: 0, mouth: 'o', brows: [[0.4, 0.1], [0.4, 0.1]] }
+        : p < 0.52 ? { lid: 0.3, mouth: 'grit', brows: [[-0.3, 0.8], [-0.3, 0.8]] }
+          : p < 0.8 ? { closed: [false, true], mouth: 'grin', brows: [[0.2, 0.3], [-0.1, 0.5]] }
+            : undefined,
+      weapon, arm,
+      lift: q(2 * rear * (1 - flick) + 0.8 * bump(p, 0.56, 0.72)),
+      lunge: keyed(p, [[0, 0], [0.3, -2.4, soft], [0.34, -2.8, lin], [0.42, 3.6, easeIn], [0.5, 5.2, ease], [0.62, 4], [0.74, 4.4], [1, 0, soft]]),
+      tilt: keyed(p, [[0, 0], [0.3, -0.1, soft], [0.34, -0.12, lin], [0.42, 0.11, easeIn], [0.5, 0.16, ease], [0.6, 0.06, soft], [0.72, 0.09], [1, 0, soft]]),
+      squash: -0.04 * rear * (1 - flick) + 0.07 * bump(p, 0.42, 0.56) - 0.02 * bump(p, 0.56, 0.7),
+      trail: false,
       rig: (r) => {
-        r.squat = q(2 * bump(p, 0.06, 0.18) + 2.4 * bump(p, 0.42, 0.58));
-        danceLegs(r, [up, [1.2, -1.6 * charge, 6], [-1.2, -1.6 * charge, -6]], [down * (1 - blow), [4.2, 0, 10], [-3.8, 0, -14]], [blow, [1.4, 0, 2], [-1.4, 0, -4]]);
-        if (charge > 0.6 && up > 0.6) r.air = true;
-        // (Her hair stands on end with the charge, frizzing, and settles after.)
-        r.hairLift = charge > 0.1 && down < 0.6 ? -1 : after > 0.3 ? -1 : 0;
-        r.hairWave = (charge > 0.1 && down < 0.6) || after > 0.2 ? 1 : 0;
-        r.cape = Math.round(up * (2 + 3 * charge) * Math.sin(e * 40) - 6 * down * (1 - blow) + 2 * after);
-        // (The free hand clenched by her chest through the charge, thrown back on the downbeat.)
-        r.backArm = [q(2 * up - 5 * down * (1 - blow) + 2 * blow), q(-2 * up - 3 * down * (1 - blow))];
+        r.squat = q(0.75 * bump(p, 0.4, 0.62) + 0.25 * bump(p, 0.62, 0.78));
+        danceLegs(r, [rear * (1 - flick), [1, -0.6, 6], [-1.6, -0.6, -4]], [flick * (1 - rest), [2.3, 0, 4], [-1.8, -1.4, -16]]);
+        // (Her free hand on her hip, elbow out, popping off it with the flick.)
+        r.backArm = [q(-1.2 * rear * (1 - rest) - 1.6 * bump(p, 0.4, 0.56)), q(-1 * rear * (1 - rest))];
+        r.tilt = Math.round(((r.tilt ?? 0) - 6 * rear * (1 - flick) + 8 * bump(p, 0.52, 0.8)) / 2) * 2;
+        tails(r, keyed(p, [[0, 0], [0.3, 2, soft], [0.36, 1.4], [0.44, -3, ease], [0.54, 2.4, soft], [0.66, -1.2], [0.78, 0.6], [1, 0]]));
+        r.cape = Math.round(keyed(p, [[0, 0], [0.3, -2, soft], [0.36, -1], [0.46, 5, ease], [0.58, -3, soft], [0.7, 1.4], [0.82, -0.6], [1, 0]]));
+        r.hairLift = flick > 0.3 && p < 0.56 ? 1 : 0;
       },
     };
   },
-  // Roll (finisher, the orb bowled at 0.56): she cups the staff head to the floor to gather the orb
-  // with her tongue out, then a big bowler's backswing, the staff swung back and up behind her, up
-  // on her toes; she strides into a deep lunge, her back knee almost on the floor, and bowls it low
-  // along the ground; follows through, the staff sweeping on up ahead of her, balanced on her front
-  // foot with her back leg kicked up behind, wobbling; then hops round square with a fist pump and a
-  // huge grin and swings the staff onto her shoulder.
-  mgroll(p) {
-    const cup = soft(seg(p, 0, 0.14));
-    const back = soft(seg(p, 0.14, 0.42));
-    const bowl = cutE(seg(p, 0.44, 0.56));
-    const follow = soft(seg(p, 0.56, 0.72)) * (1 - soft(seg(p, 0.8, 0.9)));
-    const pump = bump(p, 0.8, 1);
-    const s = soft(seg(p, 0.86, 1));
-    const deep = bump(p, 0.48, 0.74);
-    const wob = Math.sin(seg(p, 0.6, 0.82) * Math.PI * 3) * follow;
+  // Chain (the spark leaves at 0.44): the staff swung down level like a lance and drawn back to her
+  // hip in both hands, teeth set; a straight poke, her whole body behind it; and the kick of it: she
+  // skids back a step, hair on end, eyes wide, then shakes it off.
+  mgchain(p, dur = 0.78) {
+    const draw = soft(seg(p, 0.06, 0.26));
+    const poke = easeIn(seg(p, 0.36, 0.44));
+    const kick = bump(p, 0.44, 0.66);
+    const rest = soft(seg(p, 0.7, 1));
+    const weapon = keyed(p, [[0, -46], [0.08, -22], [0.24, 82, soft], [0.36, 87, lin], [0.44, 90, easeIn], [0.64, 90, lin], [1, -46, soft]]);
+    const arm = keyed(p, [[0, 30], [0.24, -8, soft], [0.36, -14, lin], [0.44, 88, easeIn], [0.52, 84, ease], [0.64, 80, lin], [1, 30, soft]]);
     return {
-      face: p < 0.14 ? { lid: 0.3, mouth: 'tongue', brows: [[0, 0.4], [0, 0.4]] }
-        : p < 0.44 ? { lid: 0.2, mouth: 'grit', brows: [[-0.3, 0.9], [-0.3, 0.9]] }
-          : p < 0.6 ? { closed: [true, true], mouth: 'yell', brows: [[-0.3, 0.9], [-0.3, 0.9]] }
-            : p < 0.8 ? { lid: 0, mouth: 'o', brows: [[0.4, 0.6], [0.4, 0.6]] }
+      face: p < 0.36 ? { lid: 0.3, mouth: 'grit', brows: [[-0.3, 0.8], [-0.3, 0.8]] }
+        : p < 0.48 ? { closed: [true, true], mouth: 'yell', brows: [[-0.2, 0.9], [-0.2, 0.9]] }
+          : p < 0.7 ? { lid: 0, mouth: 'o', brows: [[0.5, 0], [0.5, 0]] }
+            : p < 0.88 ? { lid: 0.1, mouth: 'wavy', brows: [[0.3, 0.2], [0.3, 0.2]] }
               : undefined,
-      // (No backswing now, 2026-12-05, the player: "the staff still moves a lot": it was swung right
-      // round behind her up to 318 and bowled from there; any backswing down lays it on the floor.)
-      weapon: keyed(p, [[0, -46], [0.14, 118], [0.42, 98, soft], [0.56, 146, cutE], [0.64, 146, ease], [0.76, 92, soft], [0.86, 70], [1, -46]]),
-      arm: keyed(p, [[0, 30], [0.14, 54], [0.42, 60, soft], [0.56, 62, cutE], [0.64, 70, ease], [0.76, 140, soft], [0.86, 120], [1, 30]]),
-      lift: q(2.5 * back * (1 - bowl) + 3 * pump + 0.8 * Math.abs(wob)),
-      lunge: -1 * cup * (1 - back) - 2 * back * (1 - bowl) + 9 * bowl * (1 - 0.4 * follow) * (1 - s) + 1.5 * wob,
-      tilt: 0.12 * cup * (1 - back) - 0.12 * back * (1 - bowl) + 0.24 * deep - 0.04 * pump + 0.05 * wob,
-      squash: 0.08 * cup * (1 - back) - 0.04 * back * (1 - bowl) + 0.12 * bump(p, 0.52, 0.66) - 0.06 * pump + 0.06 * bump(p, 0.9, 1),
-      trail: bowl > 0 && bowl < 1,
+      weapon, arm,
+      reach: keyed(p, [[0, 8.6], [0.24, 6.4, soft], [0.36, 6, lin], [0.44, 12, easeIn], [0.54, 10.5, ease], [0.66, 10.5, lin], [1, 8.6, soft]]),
+      lift: q(0.9 * bump(p, 0.5, 0.64)),
+      lunge: keyed(p, [[0, 0], [0.24, -4, soft], [0.36, -5, lin], [0.44, 7, easeIn], [0.52, 2.6, ease], [0.62, 3.6, soft], [0.72, 3], [1, 0, soft]]),
+      tilt: keyed(p, [[0, 0], [0.24, -0.05, soft], [0.36, -0.07, lin], [0.44, 0.15, easeIn], [0.52, -0.1, ease], [0.62, 0.03, soft], [0.72, -0.02], [1, 0, soft]]),
+      squash: 0.05 * draw * (1 - poke) - 0.07 * bump(p, 0.4, 0.5) + 0.05 * bump(p, 0.5, 0.62),
+      trail: false,
       rig: (r) => {
-        r.squat = q(2.4 * cup * (1 - back) + 4 * deep + 1.4 * bump(p, 0.9, 1));
-        danceLegs(r, [cup * (1 - back), [2.4, 0, 8], [-2.4, 0, -10]], [back * (1 - bowl), [1.4, -2.2, 8], [-2, -2, -14]], [deep, [6.6, 0, 24], [-7, 0, -38]], [follow, [3.4, 0, 10], [-3.2, -6, -50]], [pump * (1 - s), [1.6, -2.4, 10], [-1.6, -2.2, -10]]);
-        if (pump > 0.5) r.air = true;
-        // (The free hand cupping the orb, flung out for balance in the follow-through, then a fist up.)
-        r.backArm = [q(3 * cup * (1 - back) - 4 * back * (1 - bowl) - 6 * follow + 2 * pump), q(1 * cup * (1 - back) - 2 * follow - 7 * pump)];
-        r.hairLift = back > 0.5 && bowl < 0.3 ? -1 : bowl > 0.3 && follow < 0.6 ? 1 : pump > 0.3 ? -1 : 0;
-        r.hairWave = bowl > 0.2 || pump > 0.2 ? 1 : 0;
-        r.cape = Math.round(3 * back * (1 - bowl) - 7 * bowl * (1 - follow) + 3 * Math.sin(p * 20) * follow + 4 * pump);
-        if (pump > 0.3 && s < 0.95) {
+        r.squat = q(0.6 * draw * (1 - poke) + 0.5 * kick);
+        danceLegs(r, [draw * (1 - poke), [1.4, 0, 2], [-2.4, 0, -8]], [poke * (1 - rest), [2.6, 0, 6], [-2, 0, -10]], [kick, [1.8, -0.8, 10], [-2.4, 0, -6]]);
+        r.hx = q((r.hx ?? 0) - 0.8 * draw * (1 - poke) + 1.2 * poke * (1 - kick) * (1 - rest) - 1 * kick);
+        tails(r, keyed(p, [[0, 0], [0.24, 1.6, soft], [0.36, 1], [0.46, -3, ease], [0.54, 3, ease], [0.64, -1.4, soft], [0.76, 0.8], [0.88, -0.3], [1, 0]]));
+        r.cape = Math.round(keyed(p, [[0, 0], [0.24, -2, soft], [0.36, -1], [0.46, 4, ease], [0.56, -4, ease], [0.68, 1.6, soft], [0.8, -0.6], [1, 0]]));
+        // (The kick of it: hair on end for a beat.)
+        r.hairLift = p > 0.44 && p < 0.68 ? 1 : 0;
+        r.hairWave = p > 0.44 && p < 0.74 ? 1 : 0;
+      },
+    };
+  },
+  // Roll (the orb leaves at 0.56), the finisher: a bowler's delivery. A step up; the staff swung up
+  // and back behind her in both hands as she sinks, one eye shut down the lane; then the long low
+  // swing through, her back leg kicking up behind as she lets it go; she holds the pose on one foot
+  // watching it roll, a little hop, and stands.
+  mgroll(p) {
+    const wind = soft(seg(p, 0.12, 0.4));
+    const bowl = easeIn(seg(p, 0.47, 0.56));
+    const hold = soft(seg(p, 0.56, 0.66)) * (1 - soft(seg(p, 0.82, 0.94)));
+    const rest = soft(seg(p, 0.84, 1));
+    const weapon = keyed(p, [[0, -46], [0.12, -36], [0.4, -150, soft], [0.47, -156, lin], [0.56, -262, easeIn], [0.68, -306, ease], [0.84, -304, lin], [1, -406, soft]]);
+    const arm = keyed(p, [[0, 30], [0.12, 56], [0.4, -84, soft], [0.47, -90, lin], [0.56, 58, easeIn], [0.68, 112, ease], [0.84, 110, lin], [1, 30, soft]]);
+    const fore = skim(weapon);
+    return {
+      face: p < 0.47 ? { closed: [false, true], mouth: 'pout', brows: [[-0.3, 0.7], [0.2, 0.3]] }
+        : p < 0.62 ? { lid: 0, mouth: 'yell', brows: [[-0.2, 0.9], [-0.2, 0.9]] }
+          : p < 0.84 ? { lid: 0, mouth: 'o', brows: [[0.4, 0.1], [0.4, 0.1]] }
+            : undefined,
+      weapon, arm, fore,
+      sink: fore < 0.98,
+      lift: q(0.8 * bump(p, 0.02, 0.14) + 1.6 * bump(p, 0.74, 0.9)),
+      lunge: keyed(p, [[0, 0], [0.14, 2], [0.4, -5, soft], [0.47, -6, lin], [0.56, 9, easeIn], [0.66, 12.5, ease], [0.76, 11], [0.84, 11.4], [1, 0, soft]]),
+      tilt: keyed(p, [[0, 0], [0.4, -0.12, soft], [0.47, -0.14, lin], [0.56, 0.2, easeIn], [0.64, 0.26, ease], [0.74, 0.16, soft], [0.84, 0.18], [1, 0, soft]]),
+      squash: 0.05 * bump(p, 0.34, 0.5) - 0.06 * bump(p, 0.5, 0.62) + 0.04 * bump(p, 0.62, 0.76),
+      trail: false,
+      rig: (r) => {
+        r.squat = q(0.5 * wind * (1 - bowl) + 0.95 * bowl * (1 - rest) * (0.6 + 0.4 * hold));
+        // (The bowler's finish: down over her front knee, her back leg kicked up behind her.)
+        danceLegs(r, [wind * (1 - bowl), [1.4, 0, 2], [-2.2, 0, -8]], [bowl * (1 - rest), [2.8, 0, 6], [-2.4, -4.6, -52]]);
+        r.backArm = [q(-2.6 * bowl * (1 - rest)), q(-3 * bowl * (1 - rest))];
+        r.hx = q((r.hx ?? 0) - 0.8 * wind * (1 - bowl) + 1.4 * bowl * (1 - rest));
+        tails(r, keyed(p, [[0, 0], [0.14, -1], [0.4, 2.6, soft], [0.48, 1.8], [0.58, -3, ease], [0.68, 3, soft], [0.78, -1.4], [0.88, 0.8], [1, 0]]));
+        r.cape = Math.round(keyed(p, [[0, 0], [0.4, -3, soft], [0.48, -2], [0.6, 5, ease], [0.72, -3, soft], [0.82, 1.4], [0.92, -0.6], [1, 0]]));
+        r.hairLift = bowl > 0.3 && p < 0.7 ? 1 : 0;
+        if (p >= 0.84 && rest < 0.9) {
           r.eyes = 'happy';
           r.mouth = 'grin';
         }
