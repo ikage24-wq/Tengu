@@ -441,7 +441,8 @@ once at the end of a job, not per piece. Each rule is a lag that was really foun
 - **Weaker machines:** a phone's budget holds 60 fps in a full town fight; Fast/Sharp steps extras down itself.
 - **Every change:** anything that draws, spawns or thinks goes into the speed test when built; never slower
   without saying so. Errors while drawing are lag too: guard lookups that can miss.
-- **Measure like a player:** live, with the browser pane showing (a hidden pane is throttled); dungeon rooms
+- **Measure like a player:** live in the real game, in a window the player never sees (hidden, with background
+  throttling switched off; a throttled window gives wrong numbers); dungeon rooms
   entered through a run (`startRun`), asserting the map; inputs pressed and held like a real key; spots over
   every surface (`surfacesOf`); findings written to a log for the player.
 
@@ -453,6 +454,13 @@ tools/studio/runner.cjs <job>`) writes reports, pictures and films to the outbox
 read `studio/summaries/latest.txt` first. Use them before writing a one-off `tools/zz-*` page. They add to the
 eye and live runs, never replace them; if a tool makes a check weaker or slower than by hand, fix or retire it.
 
+- **Nothing on the player's screen (2026-12-13: "they are taking over my own screen").** Every game or page a
+  session runs is invisible: the studio's hidden-window tools (`pagerun.cjs`, `shot.cjs`, the film tools), a
+  window made `show: false`, never shown, focused, raised or fullscreen, `backgroundThrottling: false` so it
+  still runs at full speed, no sound out loud. No computer use, screen control or browser for testing the game.
+  What can't be proven hidden is left to the player and said so in the report.
+- **A missing tool is made in the studio (2026-12-13: "if a studio doesn't have the tool make it"):** a proper
+  studio tool with its test and a line in the studio's list, not a loose script or a `zz-` page.
 - **Which tool?** `node tools/studio/find.mjs <words>`; Ctrl+K in the studio.
 - **Session start:** `node tools/studio/status.mjs` (the player's answers, picks, pinned notes, new rules from
   `docs/studio/new-rules.md` to write in here, errors from their play); read their notes before guessing.
