@@ -155,8 +155,21 @@ const pop = (e) => (e <= 0 ? 0 : e >= 0.2 ? 1 : e < 0.1 ? (e / 0.1) * 1.3 : 1.3 
 // its left and right edges, `L`, `R`, and how high it hovers, `B`, for lying down when it's knocked over.)
 const rigTops = new Map();
 const rigTries = new Map();
-export function rigTop(art, rig, def) {
+// (`later`, the game's own drawing: not on a kind's first frames. Reading the picture back makes the browser build
+// every part of the monster there and then, 0.1 to 0.45 s a kind the first time it's drawn: that was most of the
+// hold on first entering a map (2026-12-13, found with tools/studio/live.js `slow`). A second and a bit after a kind
+// is first drawn its parts are built and the measure costs a few ms; and one kind at a time, a tenth of a second
+// apart. Until then, as before it's measured: the box. A scene's actors and the checks measure at once.)
+const rigAsked = new Map();
+let rigMeasuredAt = -9;
+export function rigTop(art, rig, def, later = false) {
   if (rigTops.has(art)) return rigTops.get(art);
+  if (later) {
+    const t = performance.now() / 1000;
+    if (!rigAsked.has(art)) rigAsked.set(art, t);
+    if (t - rigAsked.get(art) < 1.2 || t - rigMeasuredAt < 0.1) return null;
+    rigMeasuredAt = t;
+  }
   // (nothing drawn yet, its pieces still on their way: a few more tries, a second apart)
   const tr = (rigTries.get(art) ?? { n: 0, at: -9 });
   const now = performance.now() / 1000;
@@ -171,7 +184,8 @@ export function rigTop(art, rig, def) {
     const W = Math.ceil(rig.w * 3) * K;
     const Hc = Math.ceil(rig.h * 2 + 20) * K;
     const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, Hc) : null;
-    const c = cv?.getContext('2d');
+    // (read back at once, so kept in memory, not on the graphics card)
+    const c = cv?.getContext('2d', { willReadFrequently: true });
     if (c) {
       const gy = Hc - 10 * K;
       c.translate(W / 2, gy);
@@ -530,7 +544,7 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   const s = rig ? { w: rig.w, h: rig.h } : (frame % 1 && spriteLater(mobKey(art, frame, mood, pose), { kind: 'mob', art, pose, frame, mood })) || (pose === 'attack' || mood === 'hurt' || mood === 'dead' ? monsterSprite(art, whole, mood, pose) : spriteAsync(mobKey(art, whole, mood, pose), () => mobBuild(art, pose, whole, mood), `mob|${art}|${pose}`, () => ({ kind: 'mob', art, pose, frame: whole, mood })));
 
   // (a rig's drawn body, for the marks over its head: its box is taller than it)
-  const body = rig ? rigTop(art, rig, m.def) : spriteBody(art, s, pose !== 'attack' && mood !== 'hurt' && mood !== 'dead');
+  const body = rig ? rigTop(art, rig, m.def, true) : spriteBody(art, s, pose !== 'attack' && mood !== 'hurt' && mood !== 'dead');
   const bh = body?.h ?? s.h;
 
   // Squash (+ wide and short, - tall and thin) follows its pose on a jelly spring.

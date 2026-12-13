@@ -579,6 +579,13 @@ stuff that helps me also."
   and exports every world, on a fixed clock, with any Electron. Copy the folder, `read` one copy with the old Electron
   and one with the new: the two results must be the same. Never the player's own storage (refused). Never shown.
   Checked by `tests/studio-savecarry.test.js`.
+- **Live speed kit** (`const L = await import('/tools/studio/live.js')` in a page of the game in the live pane, such as
+  `tools/field-stage.html?map=starfall`): `await L.slow(() => go('peak', 'start'))` runs an action and names the functions
+  and files the time went to, what the worst frame was doing, and how much of it was the browser's own work;
+  `{ of: 'getImageData' }` adds who calls a function. `await L.ab('name')` flips `globalThis.__ab.name` off, on, off, on
+  and gives the scene's steps both ways: before and after, back to back, in the running game. `await L.sweep()` stands
+  the hero at spots all over the map and gives the worst places, the best and the average: one spot never tells a tall
+  map's speed. Checked by `tests/studio-live.test.js`.
 - **Tidy** (`node tools/studio/tidy.mjs [--go]`): old studio output in the outbox (a map's check reports except its
   newest, runner summaries older than three days except each job's newest) moved to `<outbox>-archive/studio-<day>/`
   with the same paths. Without `--go` it only says what would move. It never deletes.

@@ -138,7 +138,7 @@ const body = (req) =>
     req.on('error', rej);
   });
 const send = (res, code, data, type = 'application/json; charset=utf-8') => {
-  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'Document-Policy': 'js-profiling', 'Access-Control-Allow-Origin': '*' });
   res.end(typeof data === 'string' || Buffer.isBuffer(data) ? data : JSON.stringify(data));
 };
 
