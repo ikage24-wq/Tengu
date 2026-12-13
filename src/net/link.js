@@ -33,6 +33,9 @@ const localMode = () => globalThis.TENGU_NET_LOCAL || (typeof location !== 'unde
 
 // A link: { id, host, send(msg), close() }, calling handlers.onMessage(msg, fromId),
 // handlers.onPeer(id, joined), handlers.onClose(reason). Messages are plain JSON objects.
+// A host's link.gate(id), when set, says which guests are let in: the host passes messages on only
+// to and from those (sendTo still reaches anyone, for the answer to a hello), and link.drop(id)
+// lets one go.
 export function openLink(code, asHost, handlers) {
   return localMode() ? localLink(code, asHost, handlers) : peerLink(code, asHost, handlers);
 }
@@ -48,8 +51,9 @@ function peerLink(code, asHost, handlers) {
   // To everyone else (the host fans it out; a guest only knows the host).
   link.send = (msg, except = null) => {
     const raw = JSON.stringify(msg);
-    for (const [id, conn] of link.peers) if (id !== except && conn.open) conn.send(raw);
+    for (const [id, conn] of link.peers) if (id !== except && conn.open && (!link.gate || link.gate(id))) conn.send(raw);
   };
+  link.drop = (id) => link.peers.get(id)?.close();
   link.sendTo = (id, msg) => {
     const conn = link.peers.get(id);
     if (conn?.open) conn.send(JSON.stringify(msg));
@@ -72,7 +76,7 @@ function peerLink(code, asHost, handlers) {
         return;
       }
       // The host passes everything on to the others.
-      if (link.host) link.send(msg, conn.peer);
+      if (link.host && (!link.gate || link.gate(conn.peer))) link.send(msg, conn.peer);
       handlers.onMessage(msg, conn.peer);
     });
     conn.on('close', () => {
@@ -124,6 +128,7 @@ function localLink(code, asHost, handlers) {
   const post = (data) => ch.postMessage(data);
   link.send = (msg, except = null) => post({ from: id, except, to: null, msg });
   link.sendTo = (to, msg) => post({ from: id, to, msg });
+  link.drop = () => {};
   link.close = () => {
     if (link.closed) return;
     post({ from: id, bye: true });
@@ -158,7 +163,7 @@ function localLink(code, asHost, handlers) {
       return;
     }
     if (!data.msg || (data.to && data.to !== id) || data.except === id) return;
-    if (asHost) link.send(data.msg, data.from);
+    if (asHost && (!link.gate || link.gate(data.from))) link.send(data.msg, data.from);
     handlers.onMessage(data.msg, data.from);
   };
   if (asHost) setTimeout(() => handlers.onReady?.(), 0);

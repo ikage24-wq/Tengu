@@ -17,8 +17,11 @@ import { handleTogether, togetherApi, tickParty } from './together.js';
 import { runApi, friendsAtGate, startShared } from './dungeonrun.js';
 import { noteHit } from '../world/dungeon.js';
 import { coopHit, coopShared } from '../world/coopboss.js';
+import { VERSION } from '../version.js';
 
 export const ROOM_MAX = 4;
+// A guest that hears nothing back from the room after saying hello gives up.
+const CHECK_WAIT = 15000;
 const SEND_EVERY = 1 / 20;
 const MOBS_EVERY = 1 / 10;
 const COOP_EVERY = 1 / 5;
@@ -41,7 +44,54 @@ export const online = {
   profileIn: 0,
   claim: null, // the map whose monsters this game runs for the room
   world: null,
+  // The game version this game says hello with (src/version.js; the desktop app and the web
+  // version read the same file). A guest is let in only on the same version, before anything
+  // else passes between the games.
+  version: VERSION,
+  admitted: new Set(), // (host) the guests that passed the version check
+  checkTimer: null,
 };
+
+// Which of two versions is older: <0 when a is older. A missing version (a game from before the
+// check, which never says one) is older than any.
+export function compareVersions(a, b) {
+  const parts = (v) => (typeof v === 'string' && v ? v.split('.').map((n) => parseInt(n, 10) || 0) : null);
+  const pa = parts(a);
+  const pb = parts(b);
+  if (!pa || !pb) return (pa ? 1 : 0) - (pb ? 1 : 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
+// The plain words for a version mismatch, from this game's side: who has to update. 'short' fits
+// the join screen's note; 'lines' are two chat-log lines (each short enough for the log's width).
+// `who` names the other game: 'the host' for a guest, the friend's name for the host.
+export function versionMessage(mine, theirs, who, guest) {
+  const order = compareVersions(mine, theirs);
+  const v = (x) => (x ? `v${x}` : 'old version');
+  const label = guest ? 'host' : 'them';
+  const both = `(${label}: ${v(theirs)}, you: ${v(mine)})`;
+  const head = guest ? "Couldn't join" : `${who} couldn't join`;
+  if (order < 0) {
+    return {
+      short: 'Your game is older: update Tengu.',
+      lines: [`${head}: your game is older than ${guest ? "the host's" : 'theirs'}.`, `Update Tengu to play together ${both}.`],
+    };
+  }
+  if (order > 0) {
+    return {
+      short: guest ? 'The host needs to update Tengu.' : 'They need to update Tengu.',
+      lines: [`${head}: ${guest ? "the host's" : 'their'} game is older than yours.`, `They need to update Tengu ${both}.`],
+    };
+  }
+  return {
+    short: 'Both games need updating.',
+    lines: [`${head}: different versions.`, `Both update Tengu to the newest ${both}.`],
+  };
+}
 
 export const isOnline = () => online.status === 'on';
 // Dungeon runs and the queens' trial arenas are each player's own.
@@ -55,6 +105,9 @@ const inMyRun = (world, g) => !world.dungeon?.shared || Boolean(world.dungeon.ro
 function reset() {
   clearInterval(online.beat);
   online.beat = null;
+  clearTimeout(online.checkTimer);
+  online.checkTimer = null;
+  online.admitted = new Set();
   const w = online.world;
   // Back on your own: the monsters you were shown become yours.
   if (w?.mirror?.endsWith(`@${w.map.id}`)) adopt(w);
@@ -128,19 +181,19 @@ function handlers(first) {
     onReady() {
       const world = w();
       online.id = online.link.id;
-      online.status = 'on';
-      online.order = online.host ? [online.id] : [];
-      world.net = fullApi();
-      world.char.playedOnline = true;
-      if (online.host) world.log(`Room ${online.code} is open! Friends join with this code.`, '#bff0dc');
-      else send({ t: 'hi', name: world.char.name });
-      sendProfile(world);
-      // (A "still here" every two seconds on a timer of its own, so a game that stops drawing for a
-      // while (minimised, another tab in front) isn't taken for gone by the others.)
-      clearInterval(online.beat);
-      online.beat = setInterval(() => {
-        if (online.status === 'on') send({ t: 'hb' });
-      }, 2000);
+      if (online.host) {
+        // (The host passes messages on only to and from guests that passed the version check.)
+        online.link.gate = (id) => online.admitted.has(id);
+        return goOn(world);
+      }
+      // A guest says hello with its version and waits: it is in only once the host's roster names
+      // it on the same version (receive, 'roster'); a mismatch ends it there ('version').
+      send({ t: 'hi', name: world.char.name, v: online.version });
+      clearTimeout(online.checkTimer);
+      online.checkTimer = setTimeout(() => {
+        if (online.status === 'connecting' && online.link) leaveRoom(w(), 'The room did not answer');
+      }, CHECK_WAIT);
+      online.checkTimer.unref?.();
     },
     onPeer(id, joined) {
       if (!online.host || joined) return;
@@ -163,6 +216,46 @@ function handlers(first) {
       receive(w(), msg);
     },
   };
+}
+
+// In the room: the host once its room opens, a guest once the host has let it in.
+function goOn(world) {
+  clearTimeout(online.checkTimer);
+  online.checkTimer = null;
+  online.status = 'on';
+  online.order = online.host ? [online.id] : [];
+  world.net = fullApi();
+  world.char.playedOnline = true;
+  if (online.host) world.log(`Room ${online.code} is open! Friends join with this code.`, '#bff0dc');
+  sendProfile(world);
+  // (A "still here" every two seconds on a timer of its own, so a game that stops drawing for a
+  // while (minimised, another tab in front) isn't taken for gone by the others.)
+  clearInterval(online.beat);
+  online.beat = setInterval(() => {
+    if (online.status === 'on') send({ t: 'hb' });
+  }, 2000);
+}
+
+// (Host) A guest on another version: tell it, say so here, and let its link go. A game from
+// before the check doesn't understand the message, so its link is closed a moment later.
+function refuse(world, msg) {
+  const words = versionMessage(online.version, msg.v, String(msg.name || 'A friend').slice(0, 12), false);
+  online.link.sendTo(msg.id, { t: 'version', v: online.version, id: online.id });
+  for (const line of words.lines) world.log(line, '#ffb3c6');
+  const link = online.link;
+  const drop = setTimeout(() => {
+    if (online.link === link && !online.admitted.has(msg.id)) link.drop?.(msg.id);
+  }, 1500);
+  drop.unref?.();
+}
+
+// (Guest) Turned away for a version mismatch.
+function refused(world, hostVersion) {
+  const words = versionMessage(online.version, hostVersion, 'the host', true);
+  online.link?.close();
+  reset();
+  online.error = words.short;
+  for (const line of words.lines) world.log(line, '#ffb3c6');
 }
 
 // ---------- Hooks the world calls (world.net) ----------
@@ -470,9 +563,14 @@ export function devReceive(msg) {
 
 function receive(world, msg) {
   if (!msg?.id || msg.id === online.id) return;
+  // The version check comes before anything else: the host hears nothing but a hello from a guest
+  // it hasn't let in, and a guest waiting to be let in hears nothing but the answer.
+  if (online.host && msg.t !== 'hi' && !online.admitted.has(msg.id)) return;
+  if (!online.host && online.status !== 'on' && msg.t !== 'roster' && msg.t !== 'version' && msg.t !== 'full') return;
   switch (msg.t) {
     case 'hi': {
       if (!online.host) return;
+      if (msg.v !== online.version) return refuse(world, msg);
       if (!online.order.includes(msg.id)) {
         // (Before turning anyone away: let go of places held by players gone quiet, a game that
         // crashed or was refreshed without saying goodbye, so they can come straight back in.)
@@ -484,15 +582,28 @@ function receive(world, msg) {
         online.order.push(msg.id);
         world.log(`${msg.name} joined the room!`, '#bff0dc');
       }
+      online.admitted.add(msg.id);
       ghostOf(msg.id).name = msg.name;
-      send({ t: 'roster', order: online.order });
+      // (The roster carries the host's version: the guest goes in on it.)
+      send({ t: 'roster', order: online.order, v: online.version });
       sendProfile(world);
       return;
     }
     case 'full':
       leaveRoom(world, 'That room is full');
       return;
+    case 'version':
+      // The host is on another version and turned this game away.
+      if (!online.host && online.status !== 'on') refused(world, msg.v);
+      return;
     case 'roster': {
+      if (!online.host && online.status !== 'on') {
+        // Waiting to be let in: a roster that doesn't name this game is about someone else; one that
+        // does lets it in only on the same version (a host from before the check sends none).
+        if (!msg.order?.includes(online.id)) return;
+        if (msg.v !== online.version) return refused(world, msg.v);
+        goOn(world);
+      }
       const before = new Set(online.order);
       online.order = msg.order;
       if (msg.gone) {

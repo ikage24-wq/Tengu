@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 import { createCharacter } from '../src/core/character.js';
 import { makeEquip } from '../src/core/items.js';
-import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap } from './support/world.js';
 
 globalThis.TENGU_NET_LOCAL = true;
 const DT = 1 / 60;
@@ -174,4 +174,117 @@ test('in a shared dungeon run friends see each other and the leader\'s monsters;
   assert.equal(A.othersHere(a).length, 0, 'a solo run shows no one');
   A.leaveRoom(a);
   B.leaveRoom(b);
+});
+
+// The version check (engine upgrade 7, 2026-12-13): a guest is let in only on the host's version,
+// before anything else passes between the games; on a mismatch nobody joins and each side is told
+// which game needs updating.
+async function pair(hostVersion, guestVersion) {
+  const A = await import('../src/net/online.js?player=a' + Math.random());
+  const B = await import('../src/net/online.js?player=b' + Math.random());
+  A.online.version = hostVersion;
+  B.online.version = guestVersion;
+  const a = hero('Hana');
+  const b = hero('Kai');
+  A.hostRoom(a);
+  await wait(20);
+  B.joinRoom(b, A.online.code);
+  await play([[A, a], [B, b]], 1);
+  return { A, B, a, b };
+}
+const said = (world, words) => world.messages.some((m) => m.text.includes(words));
+
+test('two games on the same version join as before', async () => {
+  const { A, B, a, b } = await pair('0.1.12', '0.1.12');
+  assert.equal(B.online.status, 'on');
+  assert.deepEqual(B.online.order, A.online.order);
+  assert.equal(A.online.order.length, 2);
+  assert.equal(A.othersHere(a)[0]?.name, 'Kai');
+  assert.equal(B.othersHere(b)[0]?.name, 'Hana');
+  assert.ok(said(b, 'You joined room'));
+  assert.equal(B.online.error, null);
+  A.leaveRoom(a);
+  B.leaveRoom(b);
+});
+
+test('a guest on an older version is turned away, and both are told the guest must update', async () => {
+  const { A, B, a, b } = await pair('0.1.12', '0.1.11');
+  assert.equal(B.online.status, 'off', 'the guest is not in the room');
+  assert.equal(B.online.error, 'Your game is older: update Tengu.');
+  assert.ok(said(b, "Couldn't join: your game is older than the host's."));
+  assert.ok(said(b, 'Update Tengu to play together (host: v0.1.12, you: v0.1.11).'));
+  assert.equal(A.online.status, 'on', 'the host keeps its room');
+  assert.deepEqual(A.online.order, [A.online.id], 'nobody joined');
+  assert.equal(A.online.ghosts.size, 0, 'the host shows no one');
+  assert.ok(said(a, "Kai couldn't join: their game is older than yours."));
+  assert.ok(said(a, 'They need to update Tengu (them: v0.1.11, you: v0.1.12).'));
+  assert.ok(!said(a, 'joined the room'));
+  assert.equal(b.net, null, 'the guest plays on alone');
+  A.leaveRoom(a);
+});
+
+test('a guest on a newer version is turned away, and both are told the host must update', async () => {
+  const { A, B, a, b } = await pair('0.1.11', '0.2.0');
+  assert.equal(B.online.status, 'off');
+  assert.equal(B.online.error, 'The host needs to update Tengu.');
+  assert.ok(said(b, "Couldn't join: the host's game is older than yours."));
+  assert.ok(said(a, "Kai couldn't join: your game is older than theirs."));
+  assert.ok(said(a, 'Update Tengu to play together (them: v0.2.0, you: v0.1.11).'));
+  assert.deepEqual(A.online.order, [A.online.id]);
+  A.leaveRoom(a);
+});
+
+test('a game from before the check is kept out: nothing it sends reaches the host or the other guests', async () => {
+  const { openLink } = await import('../src/net/link.js');
+  const A = await import('../src/net/online.js?player=a' + Math.random());
+  const C = await import('../src/net/online.js?player=c' + Math.random());
+  const a = hero('Hana');
+  const c = hero('Mira');
+  A.hostRoom(a);
+  await wait(20);
+  C.joinRoom(c, A.online.code);
+  await play([[A, a], [C, c]], 0.5);
+  assert.equal(C.online.status, 'on');
+  // An old game says hello without a version and starts talking at once, as games did before.
+  const heard = [];
+  const old = openLink(A.online.code, false, {
+    onReady() {
+      const id = old.id;
+      old.send({ t: 'hi', name: 'Oldie', id });
+      old.send({ t: 'prof', name: 'Oldie', id, level: 9 });
+      old.send({ t: 'chat', text: 'hello?', id });
+    },
+    onMessage: (msg) => heard.push(msg.t),
+    onPeer() {},
+    onClose() {},
+  });
+  await play([[A, a], [C, c]], 0.5);
+  assert.ok(heard.includes('version'), 'the old game is told');
+  assert.ok(!heard.includes('roster'), 'and never let in');
+  assert.equal(A.online.order.length, 2);
+  assert.ok(![...A.online.ghosts.values()].some((g) => g.name === 'Oldie'), 'the host shows no old game');
+  assert.ok(![...C.online.ghosts.values()].some((g) => g.name === 'Oldie'), 'nor does the other guest');
+  assert.ok(!said(c, 'hello?') && !said(a, 'hello?'));
+  assert.ok(said(a, "Oldie couldn't join: their game is older than yours."));
+  assert.ok(said(a, '(them: old version, you: '));
+  old.close();
+  A.leaveRoom(a);
+  C.leaveRoom(c);
+});
+
+test('which version is older, and the words stay short enough for the chat log', async () => {
+  const { compareVersions } = await import('../src/net/online.js');
+  assert.ok(compareVersions('0.1.9', '0.1.11') < 0);
+  assert.ok(compareVersions('0.2.0', '0.1.11') > 0);
+  assert.equal(compareVersions('1.0', '1.0.0'), 0);
+  assert.ok(compareVersions(undefined, '0.0.1') < 0, 'no version is the oldest');
+  assert.equal(compareVersions(undefined, undefined), 0);
+  const { versionMessage } = await import('../src/net/online.js');
+  for (const [m, t] of [['0.1.11', '0.10.12'], ['0.10.12', '0.1.11'], ['1.0', '1.0.0'], ['0.10.12', undefined]]) {
+    // (Names are at most 12 letters: ui/creator.js.)
+    for (const words of [versionMessage(m, t, 'the host', true), versionMessage(m, t, 'Abcdefghijkl', false)]) {
+      for (const line of words.lines) assert.ok(line.length <= 64, line);
+      assert.ok(words.short.length <= 34, words.short); // (the join screen's note is narrow)
+    }
+  }
 });

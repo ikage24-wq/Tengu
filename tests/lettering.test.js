@@ -23,10 +23,13 @@ test('no painted map writes in the plain UI font', () => {
 });
 
 test("every lettering style's font is one the game loads", () => {
+  // (the game's own fonts since 2026-12-13: index.html links assets/fonts/fonts.css, tools/fonts.mjs)
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('href="assets/fonts/fonts.css"'), 'index.html loads the game\'s own fonts');
+  const css = fs.readFileSync(new URL('../assets/fonts/fonts.css', import.meta.url), 'utf8');
   for (const [name, s] of Object.entries(STYLES)) {
     assert.ok(SIGN_FONTS.includes(s.font[2]), `${name} uses ${s.font[2]}, not one of the sign fonts`);
-    assert.ok(html.includes(s.font[2].replace(/ /g, '+')), `${name}'s font ${s.font[2]} isn't loaded by index.html`);
+    assert.ok(css.includes(`font-family: '${s.font[2]}';`), `${name}'s font ${s.font[2]} isn't one of the game's own fonts`);
   }
 });
 
