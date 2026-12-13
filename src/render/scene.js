@@ -1258,6 +1258,25 @@ export function drawWorld(ctx, world, viewCam, time) {
     if (feel.world !== world) feel.anim = createAnim();
     feel.world = world;
     feel.mapId = world.map.id;
+    // (Through a doorway the wipe's cover goes up first, below.)
+    feel.cover = world.doorWipe ? 3 : 0;
+  }
+  // A doorway's cover goes up before the new place is drawn (2026-12-13). A place's first drawing builds its
+  // pictures, a quarter to a third of a second on a first visit: it used to happen with the old place still on
+  // screen, frozen, and the wipe's clock ran through it, so the wipe was half open when it first showed. Now one
+  // frame of the wipe's flat colour comes first, the building happens behind it, and the wipe's clock starts on the
+  // first quick frame after: it always opens whole, from the start.
+  if (feel.cover > 0) {
+    if (!world.doorWipe) feel.cover = 0;
+    else {
+      feel.enteredAt = time;
+      if (feel.cover-- === 3) {
+        world.doorWipe.colors ??= wipeColors(world.map);
+        ctx.fillStyle = world.doorWipe.colors[0];
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+        return;
+      }
+    }
   }
   absorbJuice(feel.fx, world);
   // (In a duel, the other fighter's blows land on you: their sparks and kicks too, world/duel.js.)
