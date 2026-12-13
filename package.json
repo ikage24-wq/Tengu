@@ -12,9 +12,9 @@
     "speed:timed": "electron tools/studio/speedtime.cjs",
     "desktop": "electron .",
     "icon": "electron electron/make-icon.cjs",
-    "dist": "electron-builder --win --publish never",
-    "release": "electron-builder --win --publish always",
-    "version": "node tools/sync-version.mjs && git add src/version.js"
+    "dist": "electron-builder --win --publish never --config tools/builder.config.cjs",
+    "release": "electron-builder --win --publish always --config tools/builder.config.cjs",
+    "version": "node tools/sync-version.mjs && node tools/ship.mjs --write && git add src/version.js webapp-files.js"
   },
   "devDependencies": {
     "electron": "^33.4.11",

@@ -8,6 +8,9 @@
 //   npx electron tools/fx-check.cjs --swap src/render/fx-sprites.js --swap src/render/pixel.js
 //                                       the files taken from that commit (default: the effect player, fx-sprites.js)
 //
+//   npx electron tools/fx-check.cjs --root <folder>   draw "now" from another folder, such as the installer's own files
+//                                       (node tools/ship.mjs --copy <folder>); the commit's files still come from git
+//
 // Saves both drawings side by side in the outbox (fx-check/) and says how many pixels differ (it should be none).
 const path = require('node:path');
 const fs = require('node:fs');
@@ -50,7 +53,7 @@ if (process.type === 'browser') main();
 function main() {
   const { app, BrowserWindow, protocol, net } = require('electron');
   const args = process.argv.slice(process.argv.findIndex((a) => a.endsWith('fx-check.cjs')) + 1);
-  const opt = { old: 'HEAD', swap: [], one: null, raw: null };
+  const opt = { old: 'HEAD', swap: [], one: null, raw: null, root: null };
   for (let i = 0; i < args.length; i++) {
     const k = args[i].replace(/^--/, '');
     if (k === 'swap') opt.swap.push(args[++i].replace(/\\/g, '/').replace(/^\//, ''));
@@ -66,7 +69,7 @@ function main() {
         const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tengu-fxcheck-'));
         const draw = (as) => {
           const raw = path.join(tmp, `${as}.rgba`);
-          const p = spawnSync(process.execPath, [__filename, '--one', as, '--raw', raw, '--old', opt.old, ...opt.swap.flatMap((s) => ['--swap', s])], { encoding: 'utf8', timeout: 300000 });
+          const p = spawnSync(process.execPath, [__filename, '--one', as, '--raw', raw, '--old', opt.old, ...opt.swap.flatMap((s) => ['--swap', s]), ...(opt.root && as === 'now' ? ['--root', opt.root] : [])], { encoding: 'utf8', timeout: 300000 });
           const line = (p.stdout ?? '').split(/\r?\n/).find((l) => l.startsWith('RESULT '));
           if (!line) throw new Error(`the ${as} drawing failed: ${(p.stdout ?? '').slice(-600)} ${(p.stderr ?? '').slice(-600)}`);
           const r = JSON.parse(line.slice(7));
@@ -85,7 +88,7 @@ function main() {
         const size = `${now.w}x${now.h}`;
         fs.writeFileSync(path.join(tmp, 'both.rgba'), Buffer.concat([old.px, now.px]));
         execFileSync(ffmpeg, ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', size, '-i', path.join(tmp, 'both.rgba'), '-vf', 'tile=2x1', '-frames:v', '1', pic]);
-        const out = { at: new Date().toISOString(), old: opt.old, swap: opt.swap, strips: SAMPLES.flatMap(([, n]) => n).length, missingNow: now.missing, missingOld: old.missing, ...d, picture: pic };
+        const out = { at: new Date().toISOString(), old: opt.old, swap: opt.swap, root: opt.root, strips: SAMPLES.flatMap(([, n]) => n).length, missingNow: now.missing, missingOld: old.missing, ...d, picture: pic };
         fs.writeFileSync(pic.replace(/\.png$/, '.json'), JSON.stringify(out, null, 2));
         fs.rmSync(tmp, { recursive: true, force: true });
         log(d.pixels === 0 ? `the same: all ${out.strips} strips, ${VARIANTS.length} ways each, every pixel equal to ${opt.old}` : `${d.pixels} pixels differ from ${opt.old} (by up to ${d.most} of 255)`);
@@ -107,8 +110,9 @@ function main() {
       const p = decodeURIComponent(new URL(req.url).pathname);
       if (p === '/__fxcheck.html') return new Response('<!DOCTYPE html><html><body style="margin:0;background:#000"></body></html>', { headers: { 'content-type': 'text/html' } });
       if (oldFiles[p]) return new Response(oldFiles[p], { headers: { 'content-type': 'text/javascript' } });
-      const file = path.normalize(path.join(REPO, p));
-      if (!file.startsWith(REPO)) return new Response('Not found', { status: 404 });
+      const GAME = opt.root ? path.resolve(opt.root) : REPO;
+      const file = path.normalize(path.join(GAME, p));
+      if (!file.startsWith(GAME)) return new Response('Not found', { status: 404 });
       return net.fetch(pathToFileURL(file).toString());
     });
     const win = new BrowserWindow({ show: false, width: 800, height: 600, webPreferences: { offscreen: true } });

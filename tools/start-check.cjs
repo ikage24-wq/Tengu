@@ -12,7 +12,15 @@
 //   npx electron tools/start-check.cjs --film first-use.mp4 also film a cold start straight into a fight (PC): the
 //                                       Warrior's first blows on a meadow monster and the Queen Bee's first Royal Honey
 //                                       Bomb, stepped one game frame per picture so it plays at true speed
+//   npx electron tools/start-check.cjs --root <folder>      run the game from another folder, such as the installer's own
+//                                       files (node tools/ship.mjs --copy <folder>): files it asks for and can't find are listed
 //   npx electron tools/start-check.cjs --out <file.json>    where the numbers go (default: the outbox, start-check/)
+//   npx electron tools/start-check.cjs --put src/render/mobs/index.js <file>
+//                                       a try-out: that game file served from another file (several --put allowed);
+//                                       with --old (no --swap needed), each run is done twice, in turns, with and without
+//   npx electron tools/start-check.cjs --profile --runs 1   where the start's time goes, up to the title: reading the
+//                                       code files, compiling, each file's own setup, the rest (a processor profile;
+//                                       the raw profile is saved beside the numbers, for Chrome's or VS Code's viewer)
 //
 // Nothing shows on screen: every window is hidden (never shown or focused), kept at full speed. The player's saves are
 // never touched: each run has its own empty storage in a temp folder, deleted after. The
@@ -30,15 +38,17 @@ const PHONE = { w: 844, h: 390, dpr: 3, cpu: 4 };
 
 // --name value pairs (a --swap may be given several times).
 function parseArgs(argv) {
-  const o = { only: null, runs: 3, old: null, swap: [], refuse: null, film: null, out: null, one: null, as: 'now' };
+  const o = { only: null, runs: 3, old: null, swap: [], refuse: null, film: null, out: null, one: null, as: 'now', root: null, profile: false, put: [] };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, '');
     if (!(k in o)) continue;
+    if (k === 'profile') { o.profile = true; continue; }
     const v = argv[++i];
     if (k === 'swap') o.swap.push(v.replace(/\\/g, '/').replace(/^\//, ''));
+    else if (k === 'put') o.put.push([v.replace(/\\/g, '/').replace(/^\//, ''), path.resolve(argv[++i])]);
     else o[k] = k === 'runs' ? Math.max(1, Number(v) || 1) : v;
   }
-  if (o.old && !o.swap.length) throw new Error('--old needs --swap <file> (the files to take from that commit)');
+  if (o.old && !o.swap.length && !o.put.length) throw new Error('--old needs --swap <file> (the files to take from that commit)');
   return o;
 }
 
@@ -76,7 +86,32 @@ function byKind(metrics) {
   return out;
 }
 
-module.exports = { parseArgs, median, summary, byKind };
+// Where a processor profile's time went: idle (waiting for files), the garbage collector, the engine's own work
+// (mostly compiling), and the game's code by file and by folder, each file's own setup (its top level) apart.
+function profileSummary(p) {
+  const nodes = new Map(p.nodes.map((n) => [n.id, n]));
+  const self = new Map();
+  for (let i = 0; i < p.samples.length; i++) self.set(p.samples[i], (self.get(p.samples[i]) ?? 0) + (p.timeDeltas[i] ?? 0) / 1000);
+  const kinds = {}, files = {}, dirs = {}, setup = {};
+  let total = 0;
+  for (const [id, ms] of self) {
+    total += ms;
+    const n = nodes.get(id);
+    const { functionName: fn, url } = n.callFrame;
+    const rel = url.replace(/^app:\/\/tengu\//, '');
+    const kind = fn === '(idle)' ? 'idle' : fn === '(garbage collector)' ? 'garbage' : fn === '(program)' ? 'engine' : fn === '(root)' ? 'engine' : rel.startsWith('src/') ? 'game' : 'other';
+    kinds[kind] = (kinds[kind] ?? 0) + ms;
+    if (kind !== 'game') continue;
+    files[rel] = (files[rel] ?? 0) + ms;
+    const d = rel.split('/').slice(0, 3).join('/');
+    dirs[d] = (dirs[d] ?? 0) + ms;
+    if (n.callFrame.lineNumber === 0 && n.callFrame.columnNumber === 0) setup[rel] = (setup[rel] ?? 0) + ms;
+  }
+  const top = (o, k = 15) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, k).map(([f, ms]) => [f, Math.round(ms)]);
+  return { totalMs: Math.round(total), kinds: Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, Math.round(v)])), setupMs: Math.round(Object.values(setup).reduce((a, b) => a + b, 0)), topSetup: top(setup), topFiles: top(files), topFolders: top(dirs) };
+}
+
+module.exports = { parseArgs, median, summary, byKind, profileSummary };
 
 // (run by Electron: its main process; a test only borrows the helpers above)
 if (process.type === 'browser') main();
@@ -91,7 +126,7 @@ function main() {
   if (!opt.one) {
     const { spawnSync } = require('node:child_process');
     const run = (machine, as, film) => {
-      const a = [__filename, '--one', machine, '--as', as, ...(opt.old ? ['--old', opt.old] : []), ...opt.swap.flatMap((s) => ['--swap', s]), ...(opt.refuse ? ['--refuse', opt.refuse] : []), ...(film ? ['--film', film] : [])];
+      const a = [__filename, '--one', machine, '--as', as, ...(opt.old ? ['--old', opt.old] : []), ...opt.swap.flatMap((s) => ['--swap', s]), ...(opt.refuse ? ['--refuse', opt.refuse] : []), ...(opt.root ? ['--root', opt.root] : []), ...(opt.profile ? ['--profile'] : []), ...opt.put.flatMap((p) => ['--put', ...p]), ...(film ? ['--film', film] : [])];
       const p = spawnSync(process.execPath, a, { encoding: 'utf8', maxBuffer: 1 << 26, timeout: 600000 });
       const line = (p.stdout ?? '').split(/\r?\n/).find((l) => l.startsWith('RESULT '));
       if (!line) throw new Error(`a ${machine} run failed: ${(p.stdout ?? '').slice(-800)} ${(p.stderr ?? '').slice(-800)}`);
@@ -102,7 +137,7 @@ function main() {
     };
     app.whenReady().then(() => {
       try {
-        const out = { at: new Date().toISOString(), commit: execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: REPO }).toString().trim(), old: opt.old, swap: opt.swap, refuse: opt.refuse, machines: {} };
+        const out = { at: new Date().toISOString(), commit: execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: REPO }).toString().trim(), old: opt.old, swap: opt.swap, refuse: opt.refuse, root: opt.root, machines: {} };
         for (const m of machines) {
           const now = [], before = [];
           for (let i = 0; i < opt.runs; i++) {
@@ -111,6 +146,7 @@ function main() {
               const r = run(m, as, null);
               (as === 'old' ? before : now).push(r);
               log(m, as === 'old' ? `as at ${opt.old}` : 'now', `title ${r.titleMs} ms, read ${r.read.totalMB} MB (strips ${r.read.fxMB}), memory at title ${r.mem.title.total} MB, in a fight ${r.mem.fight.total} MB`);
+              if (r.profile) log(m, 'where the start went:', JSON.stringify(r.profile));
             }
           }
           out.machines[m] = { now: summary(now), ...(opt.old ? { before: summary(before) } : {}), runs: [...now, ...before] };
@@ -120,7 +156,7 @@ function main() {
           const file = path.isAbsolute(opt.film) ? opt.film : path.join(OUTBOX, 'start-check', opt.film);
           fs.mkdirSync(path.dirname(file), { recursive: true });
           const r = run('pc', 'now', file);
-          out.film = { file, readyAtTitle: r.readyAtTitle, readyInFight: r.readyInFight, ...r.film, errors: r.errors };
+          out.film = { file, readyAtTitle: r.readyAtTitle, readyInFight: r.readyInFight, ...r.film, errors: r.errors, missing: r.missing };
           log('film', JSON.stringify(out.film));
         }
         const file = opt.out ?? path.join(OUTBOX, 'start-check', `start-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`);
@@ -140,6 +176,8 @@ function main() {
   app.commandLine.appendSwitch('js-flags', '--expose-gc');
   protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
   const oldFiles = Object.fromEntries(opt.old ? opt.swap.map((f) => [`/${f}`, execFileSync('git', ['show', `${opt.old}:${f}`], { cwd: REPO, maxBuffer: 1 << 28 })]) : []);
+  // (--put: served in place of the game's file on the runs that are not "as at --old")
+  const putFiles = Object.fromEntries(opt.put.map(([f, from]) => [`/${f}`, fs.readFileSync(from)]));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const finish = (code) => { try { fs.rmSync(TMP, { recursive: true, force: true }); } catch {} app.exit(code); };
   process.on('unhandledRejection', (e) => { log('failed:', String(e?.stack ?? e)); finish(3); });
@@ -147,13 +185,20 @@ function main() {
   app.whenReady().then(async () => {
     let served = null;
     let useOld = false;
+    const GAME = opt.root ? path.resolve(opt.root) : REPO;
+    const missing = [];
     protocol.handle('app', (req) => {
       const { pathname } = new URL(req.url);
       const p = decodeURIComponent(pathname === '/' ? '/index.html' : pathname);
-      const file = path.normalize(path.join(REPO, p));
-      if (!file.startsWith(REPO)) return new Response('Not found', { status: 404 });
+      const file = path.normalize(path.join(GAME, p));
+      if (!file.startsWith(GAME)) return new Response('Not found', { status: 404 });
+      if (!(useOld && oldFiles[p]) && !(!useOld && putFiles[p]) && !fs.existsSync(file)) { if (missing.length < 50) missing.push(p); return new Response('Not found', { status: 404 }); }
       if (opt.refuse && p.startsWith(`/${opt.refuse}`)) return new Response('refused', { status: 404 });
       const kind = p.startsWith('/assets/fx/') ? 'fx' : p.endsWith('.js') ? 'code' : 'other';
+      if (!useOld && putFiles[p]) {
+        served?.add(kind, putFiles[p].length);
+        return new Response(putFiles[p], { headers: { 'content-type': 'text/javascript' } });
+      }
       if (useOld && oldFiles[p]) {
         served?.add(kind, oldFiles[p].length);
         return new Response(oldFiles[p], { headers: { 'content-type': p.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' } });
@@ -184,10 +229,23 @@ function main() {
       const read = { totalMB: 0, fxMB: 0, codeMB: 0, otherMB: 0, fx: 0, lastFx: 0 };
       const t0 = Date.now();
       served = { add(kind, bytes) { read.totalMB += bytes / 1e6; read[`${kind}MB`] += bytes / 1e6; if (kind === 'fx') { read.fx++; read.lastFx = Date.now() - t0; } } };
+      if (opt.profile) { await cdp('Profiler.enable'); await cdp('Profiler.setSamplingInterval', { interval: 250 }); await cdp('Profiler.start'); }
       const loaded = new Promise((r) => wc.once('did-finish-load', r));
       wc.loadURL('app://tengu/index.html');
       await loaded;
       const titleMs = await js(`for (let i = 0; i < 3000; i++) { if (globalThis.__tengu?.screen === 'title') { await new Promise(r => requestAnimationFrame(r)); return Math.round(performance.now()); } await new Promise(r => setTimeout(r, 10)); } return null;`);
+      let profile = null;
+      if (opt.profile) {
+        const { profile: raw } = await cdp('Profiler.stop');
+        const dir = path.join(OUTBOX, 'start-check');
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, `start-${machine}.cpuprofile`), JSON.stringify(raw));
+        // (the files' own reading times, from the page: when the first and last code file came in)
+        const files = await js(`const e = performance.getEntriesByType('resource').filter((r) => r.name.endsWith('.js'));
+          let n = 0; const c = () => { n++; if (n < 1e6) requestAnimationFrame(c); }; requestAnimationFrame(c); await new Promise(r => setTimeout(r, 1000));
+          return { code: e.length, firstMs: Math.round(Math.min(...e.map((r) => r.startTime))), lastMs: Math.round(Math.max(...e.map((r) => r.responseEnd))), framesPerSecond: n };`);
+        profile = { ...profileSummary(raw), files };
+      }
       // How many of the effect strips the game draws are ready the moment the title shows.
       const ready = () => js(`try { const fx = await import('/src/render/fx-sprites.js'); const { FX_GROUPS } = await import('/src/render/fx-groups.js');
         const c = document.createElement('canvas').getContext('2d'); const out = {};
@@ -200,7 +258,7 @@ function main() {
       const mem = async () => { await js('gc(); await new Promise(r => setTimeout(r, 200)); gc(); return 1;'); return byKind(app.getAppMetrics()); };
       await sleep(2000);
       const memTitle = await mem();
-      const result = { machine, old, titleMs, lastFxMs: read.fx ? read.lastFx : null, readyAtTitle, read: { totalMB: +read.totalMB.toFixed(1), fxMB: +read.fxMB.toFixed(1), codeMB: +read.codeMB.toFixed(1), otherMB: +read.otherMB.toFixed(1), fxFiles: read.fx }, mem: { title: memTitle }, errors };
+      const result = { machine, old, titleMs, profile, lastFxMs: read.fx ? read.lastFx : null, readyAtTitle, read: { totalMB: +read.totalMB.toFixed(1), fxMB: +read.fxMB.toFixed(1), codeMB: +read.codeMB.toFixed(1), otherMB: +read.otherMB.toFixed(1), fxFiles: read.fx }, mem: { title: memTitle }, errors };
       // Into a fight: a throwaway level-35 Warrior with a sword, in the meadow beside the Queen Bee and a monster.
       await js(`
         const gm = await import('/src/world/gm.js'); const world = await import('/src/world/world.js'); const coop = await import('/src/world/coopboss.js'); const items = await import('/src/core/items.js');
@@ -230,6 +288,7 @@ function main() {
         await js(`clearInterval(window.__play); K('keyup', 'KeyZ'); return 1;`);
       }
       result.mem.fight = await mem();
+      result.missing = [...missing];
       served = null;
       return result;
     }

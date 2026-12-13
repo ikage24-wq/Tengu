@@ -6,6 +6,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Tengu</title>
+  <!-- The web version as an app: added to the home screen, plays with no internet after the first visit, updates itself
+       (manifest.webmanifest, sw.js, src/core/webapp.js). -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#2b2140" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
   <!-- The game's own fonts (assets/fonts/, written by tools/fonts.mjs): Nunito for all the text and each sign's and
        close-up boss's own lettering (render/lettering.js, ui/closeup.js TYPE). Each face reads its file in the game
        first and the same face on Google Fonts only if that file is missing. -->
@@ -25,5 +30,6 @@
   <canvas id="game" tabindex="0"></canvas>
   <div id="turn"><div class="phone"></div>Turn your phone sideways to play</div>
   <script src="src/main.js" type="module"></script>
+  <script src="src/core/webapp.js" type="module"></script>
 </body>
 </html>
