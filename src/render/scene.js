@@ -19,7 +19,8 @@ import { MOVES } from './moves.js';
 import { wheelShape, wheelWisps } from '../world/foxwheel.js';
 import { settings } from '../core/settings.js';
 import { NPCS } from '../data/npcs.js';
-import { drawSceneBack, drawSceneFront, fireflyLights, place } from './scenery.js';
+import { drawSceneBack, drawSceneFront, fireflyLights, place, THEMES, setBumper } from './scenery.js';
+import { MAPS } from '../data/maps.js';
 import { roomLightHoles } from './roomsheet.js';
 import { moonTreeArt } from './townhouses.js';
 import { drawGroveTrunkOver } from './moonleafgrove/index.js';
@@ -35,11 +36,14 @@ import { drawMonster } from './monsters.js';
 import { drawEffects, drawGroundFx, drawWarnings, drawNumbers, drawDrops } from './effects.js';
 import { questMarker } from '../ui/npc.js';
 import { nearbyNpc } from '../world/world.js';
-import { groundAt, footingAt, npcFoot } from '../world/physics.js';
+import { groundAt, footingAt, npcFoot, surfacesOf } from '../world/physics.js';
 import { text, box, COLORS } from '../ui/kit.js';
 import { createAnim, stepAnim } from './animator.js';
-import { createParticles, updateParticles, drawParticles, absorbJuice, shakeOffset, dust, elementStep, elementAura, landing } from './particles.js';
+import { createParticles, updateParticles, drawParticles, absorbJuice, shakeOffset, dust, elementStep, elementAura, landing, groundKick, joyBurst, rareLanding, bigLanding } from './particles.js';
+import { TRY } from '../core/tryouts.js';
+import { groundOf } from '../audio/listen.js';
 import { ITEMS } from '../data/items.js';
+import { joyOf, JOY_COLOR } from '../world/drops.js';
 import { drawBubble, flushBubbles } from '../ui/chat.js';
 import { skinFor, drawNameTag, themeOf, fontOf } from '../ui/talkskin.js';
 import { drawLifeProp } from './lifeprops.js';
@@ -55,6 +59,8 @@ import { drawStreet, drawTownsfolk, npcRoutine, drawParty, drawFallen, animFor }
 import { botsIn, bodiedIn } from '../world/bots.js';
 import { partyMembers } from '../world/party.js';
 import { drawGhosts } from './ghosts.js';
+import { othersHere } from '../net/online.js';
+import { selfOn } from '../world/gadgets.js';
 import { drawReel, drawDuelFoe } from './duel.js';
 import { drawTeamOverlay } from './team-fx.js';
 import { drawSpots, drawFishing } from './fishing.js';
@@ -205,15 +211,29 @@ function actionCamera(cam, world, dt, fresh) {
   const footY = fresh || b.onGround || b.rope ? b.y : cam.footY;
   const screenY = b.y - cam.y;
   cam.footY = !fresh && (screenY < 70 / z || screenY > vh - 40 / z) ? b.y : footY;
+  // (The try-out `climbLook`, core/tryouts.js: on a rope the view leans the way you climb, so you see the top
+  // you're heading for (or the floor below), held while you pause on it and eased back once you're off.)
+  if (TRY.climbLook) {
+    if (!b.rope) s.climbAim = 0;
+    else if (Math.abs(s.vy) > 25) s.climbAim = s.vy < 0 ? -58 : 46;
+    s.climb ??= 0;
+    if (fresh) Object.assign(s, { climb: 0, climbV: 0 });
+    else spring(s, 'climb', s.climbAim ?? 0, 2.6, dt);
+  }
   const cx = b.x + s.off;
-  const fy = cam.footY + s.down;
+  const fy = cam.footY + s.down + (TRY.climbLook ? s.climb ?? 0 : 0);
   // (Picked up from wherever the camera is, if something else moved it since: a cutscene, a race.)
   const moved = !s.at || Math.abs(s.at.x - cam.x) > 0.01 || Math.abs(s.at.y - cam.y) > 0.01 || s.at.map !== map.id;
-  if (fresh) Object.assign(s, { cx, fy });
+  if (fresh) Object.assign(s, { cx, fy, fyV: 0 });
   else {
     if (moved) Object.assign(s, { cx: cam.x + vw / 2, fy: cam.y + vh * 0.6 });
     s.cx += (cx - s.cx) * (1 - Math.exp(-dt * 8));
-    s.fy += (fy - s.fy) * (1 - Math.exp(-dt * (b.onGround ? 6 : 10)));
+    // (climbLook: up and down on a spring that starts from stillness, so the catch-up after a drop or a climb
+    // eases in instead of starting at full speed the frame you land.)
+    if (TRY.climbLook) {
+      if (moved) s.fyV = 0;
+      spring(s, 'fy', fy, b.onGround ? 7 : 10, dt);
+    } else s.fy += (fy - s.fy) * (1 - Math.exp(-dt * (b.onGround ? 6 : 10)));
   }
   cam.zoom = z;
   cam.action = true;
@@ -227,7 +247,37 @@ function actionCamera(cam, world, dt, fresh) {
   cam.mapId = map.id;
 }
 
+// The guard (the feel plan's item 8, 2026-12-13): a broken number anywhere in the camera's sums (a NaN from a
+// spring that started undefined, a body thrown to Infinity, a frame time that came out NaN or negative) used to
+// stick in its state for good: every frame after worked from it, the view never drew a real place again and the
+// picture froze. Now a bad step counts as no time, and if the camera still comes out broken it starts over fresh
+// where you stand (or, if where you stand is broken too, holds the last good view until you're back), so one bad
+// number costs at most a frame.
+const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 export function updateCamera(cam, world, dt) {
+  if (!finite(dt) || dt < 0) dt = 0;
+  if (!finite(cam.turned)) cam.turned = 0;
+  // (Her position broken: nothing true to follow. Clamped to the map, Infinity would throw the view to the far edge.)
+  const b = world.body;
+  if (!world.show && !world.sumo && !world.race?.cam && !(finite(b?.x) && finite(b?.y))) {
+    if (cam.good) Object.assign(cam, cam.good);
+    return;
+  }
+  followCamera(cam, world, dt);
+  if (finite(cam.x) && finite(cam.y) && finite(cam.zoom ?? 1)) {
+    cam.good = { x: cam.x, y: cam.y, zoom: cam.zoom ?? 1 };
+    return;
+  }
+  Object.assign(cam, { ready: false, ac: null, show: null, look: undefined, footY: undefined, bx: undefined, by: undefined, zoom: 1, turned: 0 });
+  followCamera(cam, world, 0);
+  if (finite(cam.x) && finite(cam.y) && finite(cam.zoom ?? 1)) {
+    cam.good = { x: cam.x, y: cam.y, zoom: cam.zoom ?? 1 };
+    return;
+  }
+  // (Still broken: the body itself is. Hold the last good view; the next frame tries afresh.)
+  Object.assign(cam, { x: 0, y: 0, zoom: 1 }, cam.good, { ready: false, ac: null, quake: null });
+}
+function followCamera(cam, world, dt) {
   const map = world.map;
   const b = world.body;
   const fresh = !cam.ready || cam.mapId !== map.id;
@@ -382,6 +432,278 @@ function poseProgress(p) {
 
 // How near the ground (px) a move in the air starts keeping its weapon above it (playerPose).
 const FLOOR_NEAR = 40;
+// Her face acts (the feel switch `faceActs`, the feel list's item 9, 2026-12-13): the moment she's in, for her face
+// (render/hero.js momentFace). Proud for a beat on a level up; startled when a boss's telegraph opens up round her (a
+// dungeon boss's marked floor, a field boss's slam); a pout once the squeeze of being hit has passed. Each from the
+// world's own time, never the real clock. { kind, age, side } or null.
+function faceMoment(world) {
+  const b = world.body;
+  const now = world.now ?? 0;
+  const f = (feel.face ??= {});
+  if (f.world !== world) Object.assign(f, { world, level: world.char.level, proudAt: -9, startleAt: -9 });
+  if (world.char.level > f.level) f.proudAt = now;
+  f.level = world.char.level;
+  // (A telegraph opening near her: only its first moment startles, and not again within a second and a half.)
+  if (now - f.startleAt > 1.5) {
+    for (const z of world.dungeon?.zones ?? []) {
+      if (z.kind === 'raid' || z.t > 0.25 || z.hit) continue;
+      const near = z.kind === 'floor' || (z.kind === 'band' ? b.x > z.x - 12 && b.x < z.x + z.w + 12 : Math.abs(z.x - b.x) < (z.w ?? 60) / 2 + 16);
+      if (near) Object.assign(f, { startleAt: now, side: Math.sign((z.kind === 'band' ? z.x + z.w / 2 : z.x) - b.x) || b.facing });
+    }
+    for (const m of world.mobs) {
+      const sp = m.special;
+      if (!m.def.boss || !sp || !(sp.warn > 0) || sp.warn < (m.def.special.warn ?? 1) - 0.25) continue;
+      if (Math.abs(m.x - b.x) < (m.def.special.range ?? 0) + 10) Object.assign(f, { startleAt: now, side: Math.sign(m.x - b.x) || b.facing });
+    }
+  }
+  // (A pout only after a real hit's squeeze, not a move's own untouchable stretch.)
+  f.hurt = world.invuln > 0.6 && !world.pose ? true : world.invuln > 0 ? f.hurt : false;
+  // (A fright or a hit cuts a proud moment short.)
+  if (now - f.startleAt < 0.8) return { kind: 'startled', age: now - f.startleAt, side: f.side };
+  if (f.hurt && !world.pose && world.invuln > 0.12 && world.invuln <= 0.6) return { kind: 'pout', age: 0.6 - world.invuln };
+  if (now - f.proudAt < 2.8 && !(world.invuln > 0)) return { kind: 'proud', age: now - f.proudAt };
+  return null;
+}
+
+// Idles that fit the place (the feel switch `placeIdles`, the feel list's item 10, 2026-12-13): once she has stood
+// still for a few seconds, now and then she does what the place asks for: shivers in the snow, fans herself in the
+// heat of Ember Crag's forges and the hot springs (not Windy Canyon, which shares the crag look), yawns and stretches out under the night sky, looks up at the sky on an open
+// day. Indoors she just stands. { kind, u } while an act plays (u its 0-1 progress), else null; on the world's time.
+const PLACE_IDLE = { after: 4, every: 11, len: { shiver: 2.4, fan: 2.6, yawn: 2.8, lookup: 2.4 } };
+function placeIdleOf(world, pose) {
+  const b = world.body;
+  const now = world.now ?? 0;
+  const f = (feel.idle ??= { since: null });
+  const still = pose.pose === 'idle' && b.onGround && !world.pose && !world.dead && Math.abs(b.vx) < 8 && !world.riding && !world.duel;
+  if (!still || f.world !== world || f.map !== world.map.id) {
+    Object.assign(f, { since: still ? now : null, world, map: world.map.id });
+    return null;
+  }
+  f.since ??= now;
+  const map = world.map;
+  if (map.indoor || indoors(map)) return null;
+  const kind = groundOf(world) === 'snow' || map.theme === 'snow' || map.theme === 'ridge' ? 'shiver'
+    : map.id === 'crag' || map.theme === 'springs' ? 'fan'
+    : (map.night ?? 0) > 0.5 ? 'yawn'
+    : 'lookup';
+  const t = now - f.since - PLACE_IDLE.after;
+  if (t < 0) return null;
+  const s = t % PLACE_IDLE.every;
+  const len = PLACE_IDLE.len[kind];
+  return s < len ? { kind, u: s / len, s } : null;
+}
+
+// Footprints (the feel switch `footprints`, the feel list's item 11, 2026-12-13): her steps press little prints into
+// snow and sand that slowly fill in, and for a few steps after she comes out of the water every step leaves a wet print
+// that dries. Soft ovals on the floor at her feet, a landing two side by side. Kept per map, at most 48, on the world's
+// own time; on any other ground (grass, wood, stone) dry feet leave nothing.
+const PRINT = { snow: { c: 'rgba(120,140,190,', a: 0.34, life: 9 }, sand: { c: 'rgba(150,105,60,', a: 0.3, life: 7 }, wet: { c: 'rgba(70,90,120,', a: 0.3, life: 2.6 } };
+function leavePrint(world, b, e, wet) {
+  const ground = groundOf(world);
+  const kind = wet ? null : feel.wetSteps > 0 ? 'wet' : ground === 'snow' || ground === 'sand' ? ground : null;
+  if (feel.wetSteps > 0 && !wet && e === 'step') feel.wetSteps--;
+  if (!kind) return;
+  const list = feel.prints?.map === world.map.id ? feel.prints.list : ((feel.prints = { map: world.map.id, list: [] }).list);
+  const at = world.now ?? 0;
+  feel.printSide = -(feel.printSide || 1);
+  const put = (x) => list.push({ x, y: b.y, at, kind, side: feel.printSide });
+  if (e === 'land') {
+    put(b.x - 3);
+    put(b.x + 3);
+  } else put(b.x - b.facing * 4);
+  if (list.length > 48) list.splice(0, list.length - 48);
+}
+// Petals and snow that settle (the feel switch `settle`, the feel list's item 31, the cheap version, 2026-12-13): on a
+// map whose air drifts with petals or snow, now and then one comes down in front of her through the view, swaying,
+// and lands on the floor or a ledge, lies there a few seconds (a petal flat, a flake a little dot that melts) and
+// fades. At most 36 at once, on the world's own time; outdoors only. (The drift in the air was already there,
+// render/scenery.js drawDrift; it never came down.)
+const SETTLING = {
+  petal: { colors: ['#ffc6de', '#ffe3ef', '#fff4f8'], every: 0.55, fall: 22, lie: 4.5 },
+  snow: { colors: ['#ffffff', '#f2f6ff', '#e8eeff'], every: 0.3, fall: 26, lie: 3 },
+};
+function drawSettling(ctx, world, cam) {
+  const map = world.map;
+  const kind = map.indoor ? null : map.look?.drift ?? THEMES[map.theme]?.drift;
+  const S = SETTLING[kind];
+  const now = world.now ?? 0;
+  const st = (feel.settle ??= { map: null, list: [], next: 0, at: now, n: 0 });
+  if (st.map !== map.id) Object.assign(st, { map: map.id, list: [], next: now + 1, at: now });
+  const dt = Math.min(0.1, Math.max(0, now - st.at));
+  st.at = now;
+  if (!S) return;
+  // (a new one now and then, somewhere across the view, landing on the first floor under it)
+  if (now >= st.next && st.list.length < 36) {
+    st.next = now + S.every * (0.6 + hash01(st.n) * 0.8);
+    const x = cam.x + 20 + hash01(st.n + 0.5) * (VIEW_W - 40);
+    const top = cam.y + 20;
+    let floor = null;
+    for (const s of surfacesOf(map)) {
+      if (x < s.x1 || x > s.x2) continue;
+      const y = s.yAt(x);
+      if (y > top + 60 && (floor == null || y < floor)) floor = y;
+    }
+    if (floor != null && floor - cam.y < 380) {
+      const drop = 50 + hash01(st.n + 0.25) * 110;
+      st.list.push({ x, y: floor - drop, land: floor, c: S.colors[st.n % S.colors.length], seed: hash01(st.n + 0.75) * 6.28, down: null });
+    }
+    st.n++;
+  }
+  ctx.save();
+  for (let i = st.list.length - 1; i >= 0; i--) {
+    const p = st.list[i];
+    if (p.down == null) {
+      p.y += S.fall * dt;
+      if (p.y >= p.land) Object.assign(p, { y: p.land, down: now });
+    } else if (now - p.down > S.lie + 1) {
+      st.list.splice(i, 1);
+      continue;
+    }
+    const x = p.x - cam.x + (p.down == null ? Math.sin(now * 2.2 + p.seed) * 4 : 0);
+    if (x < -10 || x > VIEW_W + 10) continue;
+    const y = p.y - cam.y;
+    const lying = p.down == null ? 0 : now - p.down;
+    // (eases in as it starts to fall; fades over its last second on the ground)
+    const age = p.down == null ? (p.y - (p.land - 160)) / 30 : 9;
+    ctx.globalAlpha = Math.max(0, Math.min(1, age, S.lie + 1 - lying)) * 0.9;
+    ctx.fillStyle = p.c;
+    ctx.beginPath();
+    if (kind === 'petal') {
+      // (tumbling as it falls, lying flat once down)
+      const turn = p.down == null ? Math.sin(now * 3 + p.seed) : 0;
+      ctx.ellipse(x, y - (p.down == null ? 0 : 0.6), 2, p.down == null ? 1 + Math.abs(turn) * 0.4 : 0.8, p.down == null ? now * 1.6 + p.seed : 0.15, 0, Math.PI * 2);
+    } else {
+      // (a flake: round as it falls, a little dot that melts away on the ground)
+      const r = p.down == null ? 1.2 : 1.2 * Math.max(0.3, 1 - lying / (S.lie + 1));
+      ctx.ellipse(x, y - 0.5, r * (p.down == null ? 1 : 1.3), r * (p.down == null ? 1 : 0.7), 0, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+  ctx.restore();
+}
+const hash01 = (n) => {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+
+function drawPrints(ctx, world, cam) {
+  const P = feel.prints;
+  if (!P || P.map !== world.map.id || !P.list.length) return;
+  const now = world.now ?? 0;
+  ctx.save();
+  for (let i = P.list.length - 1; i >= 0; i--) {
+    const p = P.list[i];
+    const st = PRINT[p.kind];
+    const u = (now - p.at) / st.life;
+    if (u >= 1) {
+      P.list.splice(i, 1);
+      continue;
+    }
+    const x = p.x - cam.x;
+    if (x < -10 || x > VIEW_W + 10) continue;
+    // (full for most of its life, then filling in: a soft fade, never a pop)
+    const a = st.a * (u < 0.55 ? 1 : 1 - (u - 0.55) / 0.45);
+    ctx.fillStyle = `${st.c}${a.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(x, p.y - cam.y + 0.6 + p.side * 0.4, 2.4, 0.9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// A victory pose (the feel switch `victory`, the feel list's item 23, 2026-12-13; render/hero.js victoryPose): when a
+// boss falls, the next time within five seconds that she stands still, her weapon's own pose plays once, 2.6 s; moving
+// ends it. On the world's own time. { u, s } while it plays, else null.
+const VICTORY = { len: 2.6, after: 0.6, wait: 5 };
+function victoryOf(world, pose) {
+  const now = world.now ?? 0;
+  const v = (feel.victory ??= { seen: new WeakSet(), at: -99, start: null });
+  for (const m of world.mobs) {
+    if (!m.def.boss || m.hp > 0 || v.seen.has(m)) continue;
+    v.seen.add(m);
+    if (!world.dead) Object.assign(v, { at: now + VICTORY.after, start: null });
+  }
+  const still = pose.pose === 'idle' && world.body.onGround && !world.pose && !world.dead && !world.riding;
+  if (v.start != null) {
+    const s = now - v.start;
+    if (still && s < VICTORY.len) return { u: s / VICTORY.len, s };
+    Object.assign(v, { start: null, at: -99 });
+    return null;
+  }
+  if (still && now >= v.at && now < v.at + VICTORY.wait) {
+    v.start = now;
+    return { u: 0, s: 0 };
+  }
+  return null;
+}
+
+// What she looks at (the feel switch `lookAt`, the feel list's item 22, 2026-12-13): a boss near her before all, then a
+// chest she hasn't opened, then a friend or a party member beside her. Only her eyes move (render/hero.js liveFace):
+// `glance` 1 toward the way she faces, -1 back over her shoulder; `up` when it's well above her.
+function eyesOn(world) {
+  const b = world.body;
+  const at = (x, y) => ({ glance: Math.sign(x - b.x) === -b.facing ? -1 : 1, up: y < b.y - 60 });
+  let best = null;
+  let bestD = Infinity;
+  const near = (x, y, r) => {
+    const d = Math.abs(x - b.x);
+    if (d > 8 && d < r && Math.abs(y - b.y) < 140 && d < bestD) {
+      bestD = d;
+      best = at(x, y - 20);
+    }
+  };
+  for (const m of world.mobs) if (m.def.boss && m.hp > 0) near(m.x, m.y, 320);
+  if (best) return best;
+  for (const g of world.map.gadgets ?? []) if (g.kind === 'chest' && !selfOn(world, g.id, 'A')) near(g.x, g.y, 150);
+  if (best) return best;
+  for (const o of othersHere(world)) near(o.body.x, o.body.y, 140);
+  for (const o of world.bots?.list ?? []) if (o.party && o.body && o.map === world.map.id) near(o.body.x, o.body.y, 140);
+  return best;
+}
+
+// Her shadow in a jump (the feel list's item 20, 2026-12-13): on the first floor under her feet, smaller and fainter
+// the higher she is, gone past 260 px. (Leaning with each map's sun was the other half of the item: where the sun sits
+// is kept in render/post.js, another session's file, so that half waits.)
+function airShadow(ctx, world, b, cam) {
+  let floor = null;
+  for (const s of surfacesOf(world.map)) {
+    if (b.x < s.x1 || b.x > s.x2) continue;
+    const y = s.yAt(b.x);
+    if (y >= b.y - 2 && (!floor || y < floor.y)) floor = { s, y };
+  }
+  if (!floor) return;
+  const h = floor.y - b.y;
+  if (h > 260) return;
+  const u = h / 260;
+  footShadow(ctx, b.x - cam.x, floor.y - cam.y, 13 * (1 - 0.5 * u), slopeAt(floor.s, b.x), 1 - 0.8 * u);
+}
+
+// Joy moments (the feel switch `joyMoments`, item 12): a level up rains the place's own bits after its column of
+// light, and a rare find (a unique piece, a Mochi egg: world/drops.js joyOf) twinkles as it lands.
+const landedSeen = new WeakSet();
+export function joyPlace(world) {
+  const map = world.map;
+  const theme = map.theme ?? '';
+  if (map.town || map.indoor) return 'town';
+  if (groundOf(world) === 'snow' || /snow|ridge|peak/.test(theme)) return 'snow';
+  if (/cave|crystal|hollow|ruin/.test(theme) || map.underground) return 'cave';
+  if (/crag|volcan|ember|springs|forge/.test(theme)) return 'fire';
+  if (/beach|harbor|sea|coral|aquarium|dock/.test(theme) || (map.water ?? []).some((w) => w.kind === 'sea')) return 'sea';
+  return 'meadow';
+}
+function joyMoments(world, b) {
+  const lv = world.char?.level ?? 0;
+  if (feel.joy?.world === world && lv > feel.joy.level && !world.dead) joyBurst(feel.fx, b.x, b.y, joyPlace(world));
+  feel.joy = { world, level: lv };
+  for (const d of world.drops ?? []) {
+    if (!d.landed || landedSeen.has(d)) continue;
+    landedSeen.add(d);
+    const r = joyOf(d);
+    // (not for a piece she dropped herself)
+    if (r && !d.dropped) rareLanding(feel.fx, d.x, d.y, JOY_COLOR[r], r);
+  }
+}
+
 export function playerPose(world) {
   const b = world.body;
   // At a spot or fishing, the life skill's own move plays (render/life.js).
@@ -857,7 +1179,22 @@ export function drawWorld(ctx, world, viewCam, time) {
   if (world.duelFoe) absorbJuice(feel.fx, world.duelFoe);
   // Endgame weapons leave elemental footsteps and wrap their wielder in sparkles.
   const element = settings.weaponEffects && world.char.equipment.weapon ? ITEMS[world.char.equipment.weapon.id].element : null;
+  // (The try-out `groundSteps`, core/tryouts.js: what's underfoot kicks up its own puff and bits instead.)
+  // (Wading counts as water: feet under a pond's surface, as in Petal Meadow's lily pond.)
+  const wading = () => (world.map.water ?? []).some((w) => b.x >= w.x1 && b.x <= w.x2 && b.y >= w.y - 1);
+  const kick = TRY.groundSteps && !world.riding ? (b.swimming || b.surface?.water || wading() ? 'water' : groundOf(world)) : null;
+  // (Footprints: the feel switch `footprints`, item 11. Wet ones for a few steps after she leaves the water.)
+  const wet = TRY.footprints && !world.riding && (b.swimming || b.surface?.water || wading());
+  if (wet) feel.wetSteps = 6;
   for (const e of stepAnim(feel.anim, b, dt)) {
+    if (TRY.footprints && !world.riding && e !== 'jump' && b.onGround) leavePrint(world, b, e, wet);
+    if (e === 'land' && feel.anim.landBig && !world.riding) bigLanding(feel.fx, b.x, b.y, kick ?? groundOf(world));
+    if (kick) {
+      groundKick(feel.fx, kick, e === 'step' ? b.x - b.facing * 6 : b.x, b.y, e, e === 'step' ? -b.facing : 0, e === 'land' && (feel.anim.land ?? 0) >= 0.14);
+      if (element && e === 'step') elementStep(feel.fx, b.x - b.facing * 4, b.y, element, b.facing);
+      if (element && e === 'land') for (const dx of [-6, 0, 6]) elementStep(feel.fx, b.x + dx, b.y, element, Math.sign(dx) || 1);
+      continue;
+    }
     if (e === 'step') {
       dust(feel.fx, b.x - b.facing * 6, b.y, 1, -b.facing);
       if (element) elementStep(feel.fx, b.x - b.facing * 4, b.y, element, b.facing);
@@ -869,6 +1206,7 @@ export function drawWorld(ctx, world, viewCam, time) {
     if (e === 'jump') dust(feel.fx, b.x, b.y, 3);
   }
   if (element && !world.dead) elementAura(feel.fx, b.x, b.y, element, dt);
+  if (TRY.joyMoments) joyMoments(world, b);
   // (A duel's other fighter carries her weapon's sparkles too.)
   const foe = world.duelFoe;
   const foeEl = foe && settings.weaponEffects && foe.char.equipment.weapon ? ITEMS[foe.char.equipment.weapon.id].element : null;
@@ -922,10 +1260,24 @@ export function drawWorld(ctx, world, viewCam, time) {
 
 // Through a painted doorway (a portal's `wipe`: the colours of where it leads), the new place opens up from
 // where you stand: a soft circle widening out of a wash of the destination's colours, eased, about 0.7 s.
+// (Since 2026-12-13, the feel plan's item 4, every exit wipes. One with no colours of its own takes the place's:
+// the pair another doorway into it already wipes in (that place's approved colours), else its sky's middle and foot:
+// the top of a night sky is a deep indigo, a heavy flat wash for a whole beat.)
 const WIPE_SECS = 0.7;
+const WIPE_INTO = new Map();
+function wipeColors(map) {
+  if (WIPE_INTO.has(map.id)) return WIPE_INTO.get(map.id);
+  let pair = null;
+  for (const m of Object.values(MAPS)) if ((pair = (m.portals ?? []).find((p) => p.to === map.id && p.wipe)?.wipe)) break;
+  const sky = map.look?.sky ?? THEMES[map.theme]?.sky;
+  pair ??= sky?.length ? [sky[Math.floor((sky.length - 1) / 2)], sky[sky.length - 1]] : ['#ffe4c8', '#fff6ea'];
+  WIPE_INTO.set(map.id, pair);
+  return pair;
+}
 function drawDoorWipe(ctx, world, cam, time) {
   const w = world.doorWipe;
   if (!w) return;
+  w.colors ??= wipeColors(world.map);
   const u = (time - (feel.enteredAt ?? time)) / WIPE_SECS;
   if (u >= 1) {
     world.doorWipe = null;
@@ -986,6 +1338,52 @@ function steady(ctx, fn) {
 }
 
 // Everything in the world, back to front, at the camera `cam` (drawWorld).
+// Never lose her behind scenery (the try-out `seeThrough`, core/tryouts.js; the feel plan's item 5, 2026-12-13): a tree's
+// crown or a front bush that hides her shows her through it, softly, as a pale see-through of herself. She's drawn on a
+// small layer of her own (`heroLayer`, the box round her), put on the screen as ever; then, after the scenery in front,
+// that scenery is drawn again on a second small layer as a stencil, and only the part of her it covers comes through,
+// at half strength. Where nothing hides her, nothing changes. (2026-12-13: no place in the game was found where scenery
+// actually hides her; the front layers of the remade maps keep clear of the walkers. Kept off for the player's word.)
+const PEEK = { w: 220, h: 200, up: 150, show: 0.5 };
+const peekCanvases = [];
+function peekCanvas(i, w, h) {
+  let c = peekCanvases[i];
+  if (!c) c = peekCanvases[i] = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+  if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });
+  const g = c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = 1;
+  g.clearRect(0, 0, w, h);
+  return g;
+}
+function heroLayer(ctx, hx, hy) {
+  const T = ctx.getTransform();
+  const k = Math.hypot(T.a, T.b);
+  const x = hx - PEEK.w / 2;
+  const y = hy - PEEK.up;
+  const g = peekCanvas(0, Math.ceil(PEEK.w * k), Math.ceil(PEEK.h * k));
+  g.imageSmoothingEnabled = ctx.imageSmoothingEnabled;
+  g.setTransform(k, 0, 0, k, -x * k, -y * k);
+  return { canvas: g.canvas, ctx: g, x, y, k };
+}
+function drawPeek(ctx, world, cam, viewW, viewH, time, p) {
+  const g = peekCanvas(1, p.canvas.width, p.canvas.height);
+  g.imageSmoothingEnabled = ctx.imageSmoothingEnabled;
+  g.setTransform(p.k, 0, 0, p.k, -p.x * p.k, -p.y * p.k);
+  drawSceneFront(g, world.map, cam, viewW, viewH, time);
+  // (From her waist up only: water over her legs as she wades is meant to hide them.)
+  g.clearRect(p.x, p.y + PEEK.up - 16, PEEK.w, PEEK.h);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  g.drawImage(p.canvas, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  ctx.save();
+  ctx.globalAlpha *= PEEK.show;
+  ctx.drawImage(g.canvas, 0, 0, g.canvas.width, g.canvas.height, p.x, p.y, PEEK.w, PEEK.h);
+  ctx.restore();
+}
+
 function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // (Zoomed in, the scenery is laid out for the smaller piece of the world in view, so its planes
   // sit where they would on a screen that size.)
@@ -997,6 +1395,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // The portal on your guided route, if you're following one.
   const routePortal = world.route ? nextStep(world.map.id, world.route.to)?.portal : null;
   lapStart();
+  setBumper(world.riding || world.dead ? null : world.body);
   drawSceneBack(ctx, world.map, cam, viewW, viewH, time, nearPortal?.id, () => drawStreet(ctx, world.map, cam, viewW, time, { wind: world.char.windBack && !world.windHold, name: world.char.name, x: world.body.x, y: world.body.y, rope: Boolean(world.body.rope), mobs: world.mobs, gladeSings: world.char.quests?.story_3_2?.state === 'done', bowerOpen: Boolean(world.char.quests?.story_3_2), alderCalm: world.char.quests?.story_2_2?.state === 'done', shieldHung: world.char.quests?.brann_howl?.state === 'done', coresLit: world.char.quests?.tora_cores?.state === 'done', starHome: world.char.quests?.lumen_home?.state === 'done', capeHome: world.char.quests?.nim_cape?.state === 'done', shrineLit: world.char.quests?.story_4_2?.state === 'done', bellsHung: world.char.quests?.elowen_foxfire?.state === 'done', sanctumOpen: Boolean(world.char.quests?.story_4_3), kettleAwake: world.char.quests?.tea_grandkettle?.state === 'done', caveDark: Boolean(world.char.quests?.story_7_1) && world.char.quests?.story_7_2?.state !== 'done', nightLit: world.char.quests?.story_7_2?.state === 'done', springsCold: Boolean(world.char.quests?.story_5_1) && world.char.quests?.story_5_3?.state !== 'done', spaOpen: world.char.quests?.marlo_spa?.state === 'done', grottoOpen: Boolean(world.char.quests?.story_5_3), terraceOpen: Boolean(world.char.quests?.story_6_3), whaleAwake: world.char.quests?.story_whale?.state === 'done', whaleLamp: world.char.quests?.nimbus_voyage?.state === 'done', netHung: world.char.quests?.celeste_dreamer?.state === 'done' }), routePortal?.id);
   lap('back');
   // The Dream Theatre's set pieces, behind everyone (render/theatre.js).
@@ -1026,6 +1425,8 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   drawEscort(ctx, world, cam, time);
   lap('people');
   drawWarnings(ctx, world, cam, time);
+  if (TRY.footprints) drawPrints(ctx, world, cam);
+  if (TRY.settle) drawSettling(ctx, world, cam);
   drawGroundFx(ctx, world, cam, time);
   if (world.duelFoe) drawGroundFx(ctx, world.duelFoe, cam, time);
   // (Not while a scene has stepped over to a set, like the Queen's bedchamber: world/cast.js.)
@@ -1079,10 +1480,12 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   lap('party');
 
   const p = playerPose(world);
+  let peek = null;
   // Blink while recovering from a hit, but not through a move's own untouchable stretch (dashes,
   // dodges, finishers): that should read as power, not as being hurt.
   const blink = world.invuln > 0 && !world.pose && Math.floor(time * 16) % 2 === 0;
   if (b.onGround && !(world.reel && (world.reel.kind === 'down' || world.reel.kind === 'ko'))) footShadow(ctx, b.x - cam.x, b.y - cam.y, 13, slopeAt(b.surface, b.x));
+  else if (TRY.airShadow && !b.onGround && !b.rope && !b.swimming && !world.riding && !world.dead) airShadow(ctx, world, b, cam);
   // A chat emoticon shows on the face for a few seconds.
   const look = world.emote ? { ...world.char.appearance, face: world.emote.face } : world.char.appearance;
   const hx = snap(b.x - cam.x);
@@ -1102,7 +1505,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // (And through a stage vanish, the Trickster's Vanishing Act, from one puff of smoke to the next.)
   // (And a streak of lightning through the Mage's Thunder Blink, world/tblink.js.)
   const hidden = (world.illusion && world.now > world.illusion.since + 0.25 && world.now < world.illusion.until - 0.2) || (world.vanish && world.now > world.vanish.since && world.now < world.vanish.until) || tblinkHidden(world);
-  const heroState = { ...p, noWeapon: Boolean(world.boomer?.away || world.twin?.away), time, facing: b.facing, hurt: world.invuln > 0.6 && !world.pose, alpha: world.dead ? 0.5 : hidden ? 0 : blink ? 0.45 : 1, job: world.char.job, ready, low, urgent: true };
+  const heroState = { ...p, noWeapon: Boolean(world.boomer?.away || world.twin?.away), time, facing: b.facing, hurt: world.invuln > 0.6 && !world.pose, alpha: world.dead ? 0.5 : hidden ? 0 : blink ? 0.45 : 1, job: world.char.job, ready, low, urgent: true, moment: TRY.faceActs ? faceMoment(world) : null, lookAt: TRY.lookAt ? eyesOn(world) : null, victory: TRY.victory ? victoryOf(world, p) : null, placeIdle: TRY.placeIdles ? placeIdleOf(world, p) : null };
   // At her life skills: the find held up in her hand, and where the rod's tip is for the line.
   if (LIFE_POSES.has(p.pose)) {
     heroState.onHands = holdFind(lifeFind(world));
@@ -1138,24 +1541,28 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
     // Riding: the mount with the hero in its seat (render/mounts.js). On a rope the gecko clings
     // to it head up behind the climbing hero; the other mounts are stowed while you climb.
     const ride = world.riding;
-    if (ride && !ride.stowed && !b.rope) drawMount(ctx, world, ride.id, hx, hy, world.now, rideMotion(world), { look });
+    // (The try-out `seeThrough`: she's drawn on a layer of her own first, kept for after the scenery in front.)
+    peek = TRY.seeThrough && !hidden ? heroLayer(ctx, hx, hy) : null;
+    const hc = peek?.ctx ?? ctx;
+    if (ride && !ride.stowed && !b.rope) drawMount(hc, world, ride.id, hx, hy, world.now, rideMotion(world), { look });
     else {
       if (ride && b.rope && !ride.stowed) {
-        ctx.save();
-        ctx.translate(hx, hy - 18);
-        ctx.rotate(-Math.PI / 2);
-        drawMount(ctx, world, ride.id, 0, 18, world.now, rideMotion(world));
-        ctx.restore();
+        hc.save();
+        hc.translate(hx, hy - 18);
+        hc.rotate(-Math.PI / 2);
+        drawMount(hc, world, ride.id, 0, 18, world.now, rideMotion(world));
+        hc.restore();
       }
       // (Spinning so fast she's a blur, the Thief's Whirl Dance: render/whirl-blur.js smears her
       // last few frames behind her, as strong as she's fast, world/whirldance.js.)
       const whirl = wdanceSpinning(world);
       // (Reeling from a duel's blow: render/duel.js.)
-      if (!(world.duel && drawReel(ctx, world, look, gear, hx, hy, heroState, feel.anim))) {
-        if (whirl > 0.15) drawWhirled(ctx, hx, hy, whirl, world.now, (c) => drawHero(c, look, gear, hx, hy, heroState, feel.anim));
-        else drawHero(ctx, look, gear, hx, hy, heroState, feel.anim);
+      if (!(world.duel && drawReel(hc, world, look, gear, hx, hy, heroState, feel.anim))) {
+        if (whirl > 0.15) drawWhirled(hc, hx, hy, whirl, world.now, (c) => drawHero(c, look, gear, hx, hy, heroState, feel.anim));
+        else drawHero(hc, look, gear, hx, hy, heroState, feel.anim);
       }
     }
+    if (peek) ctx.drawImage(peek.canvas, 0, 0, peek.canvas.width, peek.canvas.height, peek.x, peek.y, PEEK.w, PEEK.h);
     // A low plant she's kneeling at, in front of her hands.
     drawNodesFront(ctx, world, cam, time);
     drawFoxWheel(ctx, world, hx, hy, time, 'front');
@@ -1226,6 +1633,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // camera), but under the effects.
   lap('light');
   drawSceneFront(ctx, world.map, cam, viewW, viewH, time);
+  if (peek) drawPeek(ctx, world, cam, viewW, viewH, time, peek);
   lap('front');
   if (inRun) {
     drawHollowFront(ctx, world, cam, time);
@@ -1262,7 +1670,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   lap('fx');
   // (No damage numbers in a duel: the combat remake from the pro footage, 2026-12-03. Not one of the
   // four fighting games shows any; the hit itself, the freeze and the health bar tell it.)
-  if (settings.damageNumbers && !world.duelFoe) drawNumbers(ctx, world, cam);
+  if (settings.damageNumbers && !world.duelFoe) drawNumbers(ctx, world, cam, { w: viewW, h: viewH });
   // (The boss plaque and a callout sit on the screen, not in the scene: they hold still through a
   // shake. The plaque: render/fightui.js.)
   steady(ctx, () => drawBossPlaque(ctx, world, cam, time));

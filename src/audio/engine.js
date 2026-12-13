@@ -245,6 +245,83 @@ export function stop(voice, fade = 0.05, at = 0) {
   }
 }
 
+// The place's own echo (the try-out `placeEcho`, core/tryouts.js; listen.js picks the place): a cave rings and
+// answers back, a hall or a room holds a sound a moment, a canyon throws it back in a few slaps, a forest softens it,
+// an open field stays dry. Every effect and voice is sent to it (never the interface or the music, which carries its
+// own); the wet is warmed by a lowpass so the echo sits behind the sound, never on top of it. Changing place, the old
+// echo fades out and the new one in over about half a second. Until the first call nothing here exists, so with the
+// try-out off the mix is exactly as before.
+const PLACES = {
+  forest: { secs: 0.55, decay: 4, db: -10, lp: 3800 },
+  town: { secs: 0.45, decay: 4, db: -12, lp: 4800 },
+  hall: { secs: 1.1, decay: 3, db: -5, lp: 4200 },
+  cave: { secs: 2, decay: 2.4, db: 0, lp: 3400, early: 0.075 },
+  canyon: { secs: 1.5, decay: 2.2, db: -3, lp: 3000, taps: [0.2, 0.41, 0.63] },
+  water: { secs: 0.8, decay: 3, db: -8, lp: 4000 },
+};
+let placeIn = null;
+let placeNow = 'open';
+const placeWet = new Map();
+function echoImpulse({ secs, decay, early = 0, taps = [] }) {
+  const sr = ac.sampleRate;
+  const len = Math.floor(sr * secs);
+  const buf = ac.createBuffer(2, len, sr);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    // (a soft tail, starting a few ms in, with a short gap so the dry sound stays clear)
+    const gap = Math.floor(sr * (0.012 + c * 0.004));
+    for (let i = gap; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay) * 0.55;
+    // (the first wall answering, and a canyon's slaps: short bursts, each softer than the last)
+    const bursts = [...(early ? [[early, 0.9]] : []), ...taps.map((t, n) => [t + c * 0.006, 0.8 * 0.55 ** n])];
+    for (const [at, amp] of bursts) {
+      const i0 = Math.floor(sr * at);
+      const n = Math.floor(sr * 0.018);
+      for (let i = 0; i < n && i0 + i < len; i++) d[i0 + i] += (Math.random() * 2 - 1) * amp * Math.pow(1 - i / n, 2);
+    }
+    // (scaled to carry exactly the sound's own energy, so a place's `db` is how much quieter the whole echo is than
+    // the sound: left to the browser's own scaling, `normalize`, every echo came out almost silent)
+    let e = 0;
+    for (let i = 0; i < len; i++) e += d[i] * d[i];
+    const k = 1 / Math.sqrt(e || 1);
+    for (let i = 0; i < len; i++) d[i] *= k;
+  }
+  return buf;
+}
+// (Which echo is on now, for a check.)
+export const placeIs = () => placeNow;
+export function setPlace(kind) {
+  if (!ac) return;
+  const want = PLACES[kind] ? kind : 'open';
+  if (want === placeNow) return;
+  placeNow = want;
+  if (!placeIn) {
+    placeIn = ac.createGain();
+    for (const name of ['sfx', 'voice']) buses[name].connect(placeIn);
+  }
+  const t = ac.currentTime;
+  for (const [k, g] of placeWet) if (k !== want) g.gain.setTargetAtTime(0, t, 0.2);
+  if (want === 'open') return;
+  let g = placeWet.get(want);
+  if (!g) {
+    const p = PLACES[want];
+    const conv = ac.createConvolver();
+    conv.normalize = false;
+    conv.buffer = echoImpulse(p);
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = p.lp;
+    lp.Q.value = 0.5;
+    g = ac.createGain();
+    g.gain.value = 0;
+    placeIn.connect(conv);
+    conv.connect(lp);
+    lp.connect(g);
+    g.connect(master);
+    placeWet.set(want, g);
+  }
+  g.gain.setTargetAtTime(dbGain(PLACES[want].db), t, 0.2);
+}
+
 // A live stream of everything the game plays (for recording a clip with sound).
 export function captureStream() {
   if (!ac) return null;

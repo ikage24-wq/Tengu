@@ -7,6 +7,8 @@
 // smoothed so the change between them doesn't pop.
 // Strides are short for the chibi's little legs: a long one makes each planted foot slide
 // further under the body than the legs are tall, and every step turns into the splits.
+import { TRY } from '../core/tryouts.js';
+
 export const WALK_STRIDE = 17;
 export const RUN_STRIDE = 38;
 const gaitOf = (speed) => Math.max(0, Math.min(1, (speed - 50) / 50));
@@ -59,6 +61,11 @@ function spring(a, key, vKey, target, k, damp, dt) {
 
 // body: { vx, vy, onGround, rope, facing, y }. Returns this frame's events
 // ('step', 'land', 'jump') so the renderer can puff dust.
+// How long a landing's crouch lasts (and how deep, read as land / 0.16), from the speed she lands at: a plain jump
+// (550) about 0.1 s, a fall from 180 px (740) the hard one, from 300 px (950) the big one.
+export const BIG_FALL = 950;
+export const landDepth = (vy) => (vy < 700 ? 0.05 + vy / 11000 : Math.min(0.32, 0.12 + (vy - 700) / 2000));
+
 export function stepAnim(a, body, dt) {
   a.t += dt;
   a.events = [];
@@ -82,7 +89,10 @@ export function stepAnim(a, body, dt) {
   // squash and its bounce too (render/hero.js LAND_WOBBLE; the old keep-its-shape rule was retired by
   // the player 2026-12-03): `landT` how long since she touched down, `landA` how hard (0.5-1).
   if (!a.wasGround && body.onGround && !body.rope && a.prevVy > 120) {
-    a.land = Math.min(0.16, 0.08 + a.prevVy / 6000);
+    // (The feel list's item 21, 2026-12-13: a hop or a plain jump lands lightly, a big fall deep and a beat longer.
+    // The old depth reached its deepest at any jump's speed, so every landing was the same "hard" one.)
+    a.land = TRY.landings ? landDepth(a.prevVy) : Math.min(0.16, 0.08 + a.prevVy / 6000);
+    a.landBig = TRY.landings && a.prevVy >= BIG_FALL;
     a.landT = 0;
     a.landA = Math.min(1, 0.5 + a.prevVy / 1800);
     a.events.push('land');

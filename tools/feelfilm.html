@@ -1,0 +1,321 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Feel film</title>
+<style>html, body { margin: 0; background: #111; } iframe { border: 0; width: 1280px; height: 760px; display: block; } #out { color: #ccc; font: 12px monospace; padding: 4px; }</style>
+</head><body>
+<iframe id="stage"></iframe><div id="out"></div>
+<script type="module">
+// The Feel film's page (tools/studio/feelfilm.mjs runs it in a hidden window; made 2026-12-13 for the feel list). One
+// fixed moment of play (a take, tools/studio/feeltakes.js) on the field stage (tools/field-stage.html: the game's own
+// world and renderer, the hero moved only by real key presses), its random numbers seeded so every run is the same
+// moment, at a quarter speed (every game step drawn) or, with sound, at normal speed. Records the canvas (and the
+// game's sound) and saves it to the outbox as <name>.webm; window.RESULT: { seconds, perf, zmax, mob }.
+//   ?take=fight&on=a,b&off=c&label=AFTER&name=feel/x   on/off: feel switches (src/core/tryouts.js) for this film
+//   &perf=1: normal speed, no film, frame times only.
+import { TAKES } from './studio/feeltakes.js';
+
+window.DONE = false;
+const q = new URLSearchParams(location.search);
+const TAKE = q.get('take') ?? 'fight';
+const T = TAKES[TAKE];
+const PERF = q.get('perf') === '1';
+const SOUND = Boolean(T?.sound) && !PERF;
+const SLOW = PERF || SOUND ? 1 : 4;
+const out = (s) => (document.getElementById('out').textContent = s);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const list = (k) => (q.get(k) ?? '').split(',').filter(Boolean);
+try {
+  if (!T) throw new Error(`no take "${TAKE}" (tools/studio/feeltakes.js)`);
+  const stage = document.getElementById('stage');
+  // (day unless the take asks for night: never the game's own clock, so every run is the same moment)
+  const night = q.get('night') ?? T.night ?? 0;
+  stage.src = `field-stage.html?map=${T.map}&s=2&portal=west&night=${night}${T.god ? `&god=${T.god}` : ''}${T.job ? `&job=${T.job}` : ''}`;
+  let F = null;
+  for (let i = 0; i < 300 && !(F?.W?.map?.id === T.map && F?.hold); i++) {
+    await sleep(100);
+    F = stage.contentWindow;
+  }
+  if (!(F?.W?.map?.id === T.map)) throw new Error(`the field stage didn't open ${T.map}`);
+  // (`hour`: the player's clock stopped at that hour, for the sounds and music that follow it)
+  if (T.hour != null) {
+    const Real = F.Date;
+    F.Date = class extends Real {
+      constructor(...a) {
+        super(...(a.length ? a : [2026, 11, 13, T.hour, 0, 0]));
+      }
+    };
+    F.Date.now = () => new Real(2026, 11, 13, T.hour, 0, 0).getTime();
+  }
+  // (the feel switches for this film, before anything is drawn in it)
+  const FT = (await F.eval(`import('../src/core/tryouts.js')`)).TRY;
+  for (const k of list('on')) FT[k] = true;
+  for (const k of list('off')) FT[k] = false;
+  const W = F.W;
+  W.spawner.slots.length = 0;
+  W.mobs.length = 0;
+  let seed = 12345;
+  F.Math.random = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  if (T.nudge) W.body.x += T.nudge;
+  if (T.at) Object.assign(W.body, { x: T.at[0], y: T.at[1], vx: 0, vy: 0, facing: 1 });
+  const { spawnMob } = await F.eval(`import('../src/world/mobs.js')`);
+  const sturdy = (m) => Object.assign(m, { dir: -1, hp: 99999, maxHp: 99999 });
+  for (const [id, x] of T.mobs ?? []) W.mobs.push(T.weak ? Object.assign(spawnMob(W.map, { mob: id, x, y: W.body.y }), { hp: 1 }) : sturdy(spawnMob(W.map, { mob: id, x, y: W.body.y })));
+  // (a take with a fight and no monsters of its own: the map's first monster just ahead of her)
+  if (T.fight && !T.mobs) W.mobs.push(sturdy(spawnMob(W.map, { mob: W.map.spawns?.[0]?.mob ?? 'snailbun', x: W.body.x + 200, y: W.body.y })));
+  let hear = null;
+  let audioStream = null;
+  if (SOUND) {
+    const E = await F.eval(`import('../src/audio/engine.js')`);
+    const L = await F.eval(`import('../src/audio/listen.js')`);
+    E.unlock();
+    // (the music off unless asked: the film is for the sounds)
+    if (q.get('music') !== '1' && !T.music) {
+      const { settings } = await F.eval(`import('../src/core/settings.js')`);
+      settings.musicVolume = 'off';
+      E.applyVolumes();
+    }
+    hear = () => L.hearWorld(W, F.CAM);
+    audioStream = E.captureStream();
+  }
+  F.timeScale = 1 / SLOW;
+  let hearing = Boolean(hear);
+  (async () => {
+    while (hearing) {
+      await F.ticks(1);
+      hear();
+    }
+  })();
+  await sleep(SOUND ? 4000 : 1500 * SLOW);
+  const game = F.document.querySelector('canvas');
+  // The close-up: a quarter of the view at twice the size, following her softly.
+  const CLOSE = Boolean(T.close) && q.get('close') !== '0';
+  const canvas = CLOSE ? Object.assign(document.createElement('canvas'), { width: game.width, height: game.height }) : game;
+  if (CLOSE) document.body.append(canvas);
+  let cxS = null;
+  let cyS = null;
+  const closeUp = () => {
+    const c = F.__sceneCam ?? { x: 0, y: 0, zoom: 1 };
+    const k = (game.width / 640) * (c.zoom ?? 1);
+    const hx = (W.body.x - c.x) * k;
+    const hy = (W.body.y - 20 - c.y) * k;
+    cxS = cxS == null ? hx : cxS + (hx - cxS) * 0.12;
+    cyS = cyS == null ? hy : cyS + (hy - cyS) * 0.12;
+    const sw = game.width / 2;
+    const sh = game.height / 2;
+    const sx = Math.round(Math.max(0, Math.min(game.width - sw, cxS - sw / 2)));
+    const sy = Math.round(Math.max(0, Math.min(game.height - sh, cyS - sh * 0.55)));
+    const g2 = canvas.getContext('2d');
+    g2.imageSmoothingEnabled = false;
+    g2.drawImage(game, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  };
+  const label = q.get('label') ?? '';
+  const g = canvas.getContext('2d');
+  let rec = null;
+  const parts = [];
+  if (!PERF) {
+    const stream = canvas.captureStream(60);
+    for (const tr of audioStream?.getAudioTracks() ?? []) stream.addTrack(tr);
+    rec = new MediaRecorder(stream, { mimeType: audioStream ? 'video/webm;codecs=vp9,opus' : 'video/webm;codecs=vp9', videoBitsPerSecond: 16e6 });
+    rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+    rec.start(1000);
+  }
+  let zmax = 0;
+  let mob = null;
+  let going = true;
+  (async () => {
+    while (going) {
+      await F.ticks(1);
+      zmax = Math.max(zmax, F.__sceneCam?.zoom ?? 0);
+      const m0 = W.mobs[0];
+      if (m0) {
+        mob ??= { moved: 0, lastX: m0.x, airMax: 0 };
+        mob.moved += Math.abs(m0.x - mob.lastX);
+        mob.lastX = m0.x;
+        mob.airMax = Math.max(mob.airMax, m0.air ?? 0);
+      }
+      if (CLOSE) closeUp();
+      if (!label) continue;
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.font = 'bold 22px sans-serif';
+      g.fillStyle = 'rgba(0,0,0,0.45)';
+      g.fillRect(10, 10, g.measureText(label).width + 20, 34);
+      g.fillStyle = '#fff';
+      g.fillText(label, 20, 35);
+      g.restore();
+    }
+  })();
+  F.__frameTimes?.reset?.();
+  const hold = (code, ms) => F.hold(code, ms * SLOW);
+  const key = (type, code) => F.dispatchEvent(new F.KeyboardEvent(type, { code, key: code, bubbles: true }));
+  const wait = (ms) => F.ticks(Math.round((ms / 16.67) * SLOW));
+  const tap = async (code, gap = 90) => {
+    key('keydown', code);
+    await F.ticks(Math.round(2 * SLOW));
+    key('keyup', code);
+    await F.ticks(Math.max(1, Math.round((gap / 16.67) * SLOW)));
+  };
+  const t0 = performance.now();
+  // The scripts (tools/studio/feeltakes.js PLAYS).
+  const PLAYS = {
+    async fight() {
+      await hold('ArrowRight', 700);
+      await wait(350);
+      await hold('ArrowLeft', 420);
+      await wait(300);
+      await hold('ArrowRight', 900);
+      for (let i = 0; i < 5; i++) await tap('KeyZ', 170);
+      await wait(250);
+      await tap('Space', 120);
+      await tap('KeyZ', 500);
+      await wait(500);
+      for (let i = 0; i < 3; i++) await tap('KeyZ', 170);
+      await wait(700);
+      await hold('ArrowLeft', 1400);
+      await wait(500);
+    },
+    async jumps() {
+      await wait(500);
+      await tap('Space', 70);
+      await wait(1000);
+      await hold('Space', 300);
+      await wait(1000);
+      await hold('ArrowRight', 500);
+      await hold('ArrowUp', 3600);
+      await wait(500);
+      await hold('ArrowRight', 1500);
+      await wait(1800);
+    },
+    async look() {
+      await wait(2600);
+      await hold('ArrowRight', 500);
+      await wait(1800);
+      await hold('ArrowLeft', 300);
+      await wait(2600);
+    },
+    async victory() {
+      await wait(400);
+      for (let i = 0; i < 3; i++) await tap('KeyZ', 200);
+      await wait(4800);
+    },
+    async climb() {
+      await hold('ArrowRight', 500);
+      await hold('ArrowUp', 3600);
+      await wait(500);
+      await hold('ArrowRight', 1500);
+      await wait(1600);
+    },
+    async steps() {
+      await hold('ArrowRight', 1300);
+      await wait(350);
+      await hold('Space', 260);
+      await wait(900);
+      key('keydown', 'ArrowRight');
+      await wait(350);
+      await hold('Space', 260);
+      await wait(700);
+      key('keyup', 'ArrowRight');
+      await wait(500);
+      await hold('ArrowLeft', 900);
+      await wait(600);
+      if (T.fight) {
+        await hold('ArrowRight', 500);
+        for (let i = 0; i < 5; i++) await tap('KeyZ', 170);
+        await wait(1400);
+      }
+    },
+    async wade() {
+      // Into the pond, a moment in it, and out the far side onto the grass.
+      await hold('ArrowRight', 1000);
+      await wait(600);
+      await hold('ArrowRight', 2400);
+      await wait(1800);
+    },
+    async exits() {
+      // (Between exits the film pauses: the stage's own jump to the next door is no exit.)
+      for (const [map, portal] of T.exits) {
+        rec?.pause();
+        F.go(map, portal);
+        W.spawner.slots.length = 0;
+        W.mobs.length = 0;
+        await wait(1200);
+        rec?.resume();
+        await wait(700);
+        await tap('ArrowUp', 1800);
+      }
+    },
+    async stomps() {
+      await hold('ArrowRight', 500);
+      await tap('KeyZ', 600);
+      await hold('ArrowLeft', 2600);
+      await wait(1500);
+      await hold('ArrowRight', 400);
+      await tap('KeyZ', 400);
+      await hold('ArrowLeft', 2200);
+      await wait(1500);
+    },
+    async face() {
+      const { celebrateLevels } = await F.eval(`import('../src/world/levelup.js')`);
+      await wait(900);
+      W.char.level += 1;
+      celebrateLevels(W, 1);
+      await wait(2400);
+      const boss = W.mobs[0];
+      boss.special = { timer: 99, warn: boss.def.special.warn };
+      await wait(3600);
+      await hold('ArrowLeft', 300);
+      await wait(1200);
+    },
+    async joy() {
+      // A level up; then the drops in turn a little ahead of her: a plain potion, a unique piece, a Mochi egg.
+      const { celebrateLevels } = await F.eval(`import('../src/world/levelup.js')`);
+      const { spawnDrops } = await F.eval(`import('../src/world/drops.js')`);
+      // (`folk`: that many townspeople out and about stand round her, the way a busy plaza would have them)
+      const folk = Object.values(W.town?.people ?? {}).filter((P) => !P.inside && !P.away).slice(0, T.folk ?? 0);
+      folk.forEach((P, i) => Object.assign(P, { x: W.body.x + (i - 1) * 46 + (i === 1 ? 70 : 0), walkTo: null }));
+      await wait(800);
+      W.char.level += 1;
+      celebrateLevels(W, 1);
+      await wait(3200);
+      for (const [i, id] of ['red_potion', 'flower_crown', 'mochi_egg'].entries()) {
+        W.drops.push(...spawnDrops([{ kind: 'item', id, qty: 1 }], W.body.x + 44 + i * 30, W.body.y));
+        await wait(1300);
+      }
+      await wait(1600);
+    },
+    async walk() {
+      await hold('ArrowRight', 2600);
+      await wait(400);
+      await hold('ArrowLeft', 2600);
+      await wait(900);
+    },
+    async listen() {
+      await wait(Number(q.get('still') ?? 12000));
+    },
+    async idle() {
+      await hold('ArrowRight', 300);
+      await wait(Number(q.get('still') ?? 8200));
+    },
+  };
+  if (!PLAYS[T.play]) throw new Error(`no script "${T.play}"`);
+  await PLAYS[T.play]();
+  going = false;
+  hearing = false;
+  const seconds = (performance.now() - t0) / 1000 / SLOW;
+  const perf = F.__frameTimes?.summary?.() ?? null;
+  if (rec) {
+    const done = new Promise((r) => (rec.onstop = r));
+    rec.stop();
+    await done;
+    const name = q.get('name') ?? `feel-${TAKE}`;
+    const status = (await fetch(`/api/out?name=${encodeURIComponent(name)}.webm`, { method: 'POST', body: new Blob(parts, { type: 'video/webm' }) })).status;
+    if (status !== 200) throw new Error(`saving the film: ${status}`);
+  }
+  window.RESULT = { seconds, perf, zmax, mob, sound: SOUND, slow: SLOW };
+  out(JSON.stringify(window.RESULT));
+} catch (e) {
+  window.RESULT = { error: String(e?.stack ?? e) };
+  out(window.RESULT.error);
+}
+window.DONE = true;
+</script>
+</body></html>

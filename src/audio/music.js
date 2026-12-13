@@ -47,7 +47,8 @@ function leave(fade) {
 // faded up while there's a fight on (`setFight`).
 let fightK = 0;
 function startFight(c) {
-  const key = `${c.key}-fight`;
+  // (A field's calm night keeps the day song's bars, so the day song's fight layer fits it: songs.js `fightOf`.)
+  const key = `${SONGS[c.key]?.fightOf ?? c.key}-fight`;
   // A recorded track has no fight layer of its own.
   if (!SONGS[key] || trackFor(c.key)) return;
   const go = (song) => {

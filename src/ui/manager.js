@@ -67,6 +67,7 @@ import { drawGuide } from './guide.js';
 import { emoteWheel } from './emotes.js';
 import { drawPings } from './grouping.js';
 import { orderInput, drawOrderWheel } from './orders.js';
+import { zoomed, toLocal } from './uisize.js';
 
 // Places quests send you: marked off on arrival (and, for a spot up high, once you climb there).
 function noteVisits(world) {
@@ -325,7 +326,9 @@ function popScale(win, t) {
 
 function inside(win, m) {
   const r = win.hit ?? win;
-  return win.open && win.w && m.x >= r.x && m.x < r.x + r.w && m.y >= r.y && m.y < r.y + r.h;
+  // (Bigger at the Interface size: the mouse taken into the window's own coordinates, ui/uisize.js.)
+  const [x, y] = toLocal(win.zoomT, m.x, m.y);
+  return win.open && win.w && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 }
 
 // The pages of her satchel (kit.js satchelFrame): one open at a time, sliding in from the right.
@@ -504,7 +507,7 @@ export function drawUi(ui, state, world) {
         ctx.globalAlpha = 1 - c;
         win.open = true;
         try {
-          WINDOWS[key](ui, state, world);
+          zoomed(ui, win, () => WINDOWS[key](ui, state, world));
         } finally {
           win.open = false;
           win.wasOpen = false;
@@ -522,23 +525,25 @@ export function drawUi(ui, state, world) {
     m.wheel = mine ? click.wheel : 0;
     const k = SATCHEL.has(key) ? 1 : popScale(win, t);
     const { ctx } = ui;
-    ctx.save();
-    if (SATCHEL.has(key)) {
-      // The satchel slides in from the right and settles; a new page eases in over the last.
-      const u = Math.min(1, (t - (state.satchelAt ?? -9)) / 0.36);
-      const p = Math.min(1, (t - (state.pageAt ?? -9)) / 0.16);
-      ctx.translate((1 - backOut(u)) * 140 + (1 - p) * 6, 0);
-      ctx.globalAlpha = Math.min(1, u * 3) * (0.5 + 0.5 * p);
-    } else if (k !== 1 && win.w) {
-      const cx = win.x + win.w / 2;
-      const cy = win.y + win.h / 2;
-      ctx.translate(cx, cy);
-      ctx.scale(k, k);
-      ctx.translate(-cx, -cy);
-      ctx.globalAlpha = Math.min(1, (k - 0.85) / 0.15 + 0.3);
-    }
-    WINDOWS[key](ui, state, world);
-    ctx.restore();
+    zoomed(ui, win, () => {
+      ctx.save();
+      if (SATCHEL.has(key)) {
+        // The satchel slides in from the right and settles; a new page eases in over the last.
+        const u = Math.min(1, (t - (state.satchelAt ?? -9)) / 0.36);
+        const p = Math.min(1, (t - (state.pageAt ?? -9)) / 0.16);
+        ctx.translate((1 - backOut(u)) * 140 + (1 - p) * 6, 0);
+        ctx.globalAlpha = Math.min(1, u * 3) * (0.5 + 0.5 * p);
+      } else if (k !== 1 && win.w) {
+        const cx = win.x + win.w / 2;
+        const cy = win.y + win.h / 2;
+        ctx.translate(cx, cy);
+        ctx.scale(k, k);
+        ctx.translate(-cx, -cy);
+        ctx.globalAlpha = Math.min(1, (k - 0.85) / 0.15 + 0.3);
+      }
+      WINDOWS[key](ui, state, world);
+      ctx.restore();
+    });
     if (mine) click.clicked = m.clicked;
   }
   // A click no window used still reaches the dialogs and the game.
@@ -548,7 +553,7 @@ export function drawUi(ui, state, world) {
   m.wheel = click.wheel;
   if (top && !modal) ui.used = true;
   drawMenu(ui, state, world);
-  if (state.npc) withPop(ui, state.windows.npc, t, () => npcWindow(ui, state, world));
+  if (state.npc) zoomed(ui, state.windows.npc, () => withPop(ui, state.windows.npc, t, () => npcWindow(ui, state, world)));
   else state.windows.npc.openedAt = null;
   if (state.death) deathWindow(ui, state, world);
   // The emote wheel, Bramble on the root radio in Rootwood Hollow, and a story scene over everything.

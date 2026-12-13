@@ -7,9 +7,11 @@
 
 import { sfx } from '../audio/sfx.js';
 import { settings, saveSettings } from '../core/settings.js';
-import { RARITIES } from '../data/items.js';
+import { RARITIES, ITEMS } from '../data/items.js';
+import { TRY } from '../core/tryouts.js';
 import { drawItemIcon } from '../render/icons.js';
 import { NIGHT, T, TW, TN, serif, SERIF, stitch, stars, tag, twinkle, rr as nrr } from './night.js';
+import { tipZoom } from './uisize.js';
 
 // Nunito (Google Fonts, loaded by index.html) has the rounded strokes of the candy look and reads
 // well down to 6 px; the system fonts stand in until it arrives or when offline. Regular text is
@@ -84,7 +86,40 @@ let px = 1;
 let minText = 0;
 export const touchText = () => minText > 0;
 
+// Whether the pointer was over something clickable last frame (a game controller's pointer clicks
+// there instead of fighting: ui/pad.js).
+let hotNow = false;
+let hotLast = false;
+export const pointerOnUi = () => hotLast;
+
+// Tab rows a game controller's shoulder buttons can turn (only while its pointer is over a
+// window: ui/pad.js): every row drawn this frame registers; at the frame's end the one nearest the
+// pointer is picked, and it turns on the next frame.
+let tabRows = [];
+let tabTurn = null;
+export function tabRow(ui, key, x, y, w, h) {
+  tabRows.push({ key, x, y, w, h });
+  if (tabTurn?.key !== key) return 0;
+  const dir = tabTurn.dir;
+  tabTurn = null;
+  return dir;
+}
+function pickTabRow(ui) {
+  tabTurn = null;
+  const step = ui.input?.padTab;
+  if (step && tabRows.length) {
+    const m = ui.mouse;
+    const gap = (q) => Math.hypot(Math.max(q.x - m.x, 0, m.x - q.x - q.w), Math.max(q.y - m.y, 0, m.y - q.y - q.h));
+    const best = tabRows.reduce((a, q) => (gap(q) < gap(a) ? q : a));
+    tabTurn = { key: best.key, dir: step };
+  }
+  if (ui.input) ui.input.padTab = 0;
+  tabRows = [];
+}
+
 export function beginUi(ctx, input) {
+  hotLast = hotNow;
+  hotNow = false;
   px = ctx.getTransform?.().a || 1;
   minText = input?.touch ? 7.5 : 0;
   return { ctx, input, mouse: input.mouse, used: false, tooltip: null, dragging: null };
@@ -99,6 +134,7 @@ export function hover(ui, x, y, w, h) {
 
 // True when the mouse was clicked inside the box this frame. Marks the click as used.
 export function clicked(ui, x, y, w, h) {
+  if (!hotNow && hover(ui, x, y, w, h)) hotNow = true;
   if (ui.mouse.clicked && hover(ui, x, y, w, h)) {
     ui.used = true;
     ui.mouse.clicked = false;
@@ -564,7 +600,69 @@ export function itemSlot(ctx, x, y, s, item, { state = null, edge = SLOT_EDGE, f
       }
     }
   }
+  if (TRY.aliveItems) aliveItem(ctx, item, ix, iy - hop, isz, x + y);
   if (count && item.qty > 1) TN(ctx, `${item.qty}`, x + s - 2.2, y + s - 2.2, { size: 6.6, wt: 900, align: 'right', color: '#ffffff' });
+}
+
+// Items look alive in their slots (the feel switch `aliveItems`, the feel list's item 19, 2026-12-13): a hot dish
+// steams, a gem or crystal shimmers, a weapon catches a glint now and then. Each slot keeps its own beat (`seed`), so a
+// full bag never pulses together.
+const STEAMY = /^dish_.*(tea|soup|stew|broth|curry|hotpot|noodle|cocoa|latte|ramen)/;
+const SHINY = /^(?!fish_).*(crystal(?!_(gel|truffle))|_gem|^amethyst|^sapphire|pearl|astral|stardust|polish_star)/;
+const alive = new Map();
+let shineCanvas = null;
+function aliveOf(id) {
+  if (alive.has(id)) return alive.get(id);
+  const def = ITEMS[id];
+  const kind = !def ? null : STEAMY.test(id) ? 'steam' : SHINY.test(id) ? 'shimmer' : def.type === 'equip' && def.slot === 'weapon' ? 'glint' : null;
+  alive.set(id, kind);
+  return kind;
+}
+function aliveItem(ctx, item, ix, iy, isz, seed) {
+  const kind = aliveOf(item.id);
+  if (!kind) return;
+  const t = now() + seed * 0.37;
+  ctx.save();
+  if (kind === 'steam') {
+    // Two soft wisps curling up off it, one after the other.
+    for (let i = 0; i < 2; i++) {
+      const u = (t * 0.45 + i * 0.5) % 1;
+      ctx.globalAlpha = Math.sin(u * Math.PI) * 0.5;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ix + isz / 2 - 2 + i * 4 + Math.sin(u * 6 + i) * 1.4, iy + 3 - u * 8, 1.1 + u * 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // A soft slanted shine sweeping across it: often for a gem's shimmer, rarely for a weapon's glint.
+    const every = kind === 'shimmer' ? 2.6 : 5.5;
+    const u = (t % every) / 0.55;
+    if (u < 1 && globalThis.document) {
+      // (On the icon only: the band is laid on a copy of the icon, kept where the icon is, then drawn over it.)
+      const K = 4;
+      const g = (shineCanvas ??= Object.assign(document.createElement('canvas'), { width: 16 * K, height: 16 * K })).getContext('2d');
+      g.globalCompositeOperation = 'source-over';
+      g.clearRect(0, 0, 16 * K, 16 * K);
+      drawItemIcon(g, item.id, 0, 0, K, item.variant ?? null);
+      const sx = (-6 + 28 * u) * K;
+      g.beginPath();
+      g.moveTo(sx, 0);
+      g.lineTo(sx + 3 * K, 0);
+      g.lineTo(sx - 3 * K, 16 * K);
+      g.lineTo(sx - 6 * K, 16 * K);
+      g.closePath();
+      // (white where the icon is, then only the band of it kept)
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, 16 * K, 16 * K);
+      g.globalCompositeOperation = 'destination-in';
+      g.fill();
+      g.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = Math.sin(u * Math.PI) * (kind === 'shimmer' ? 0.55 : 0.45);
+      ctx.drawImage(shineCanvas, ix, iy, isz, isz);
+    }
+  }
+  ctx.restore();
 }
 
 // A four-pointed twinkle.
@@ -1320,6 +1418,9 @@ function satchelFrame(ui, win, w, h, title, theme, iconName, page) {
   const step = Math.min(25, (bw - 30 - openW) / Math.max(1, items.length - 1));
   let rx = bx + 14;
   let tip = null;
+  // (A pad's shoulders turn the pages when the pointer is nearest the ribbons.)
+  const turn = tabRow(ui, 'ribbons', bx, by - 20, bw, 30);
+  if (turn && openI >= 0) s.windows[items[(openI + turn + items.length) % items.length][1]].open = true;
   items.forEach(([label, key, hotkey, ic], i) => {
     const on = i === openI;
     const rw = on ? openW : step - 2;
@@ -1527,6 +1628,9 @@ export function tabs(ui, x, y, labels, current, { w = 46, h = 15, total = null }
   }
   const lefts = widths.map((_, i) => widths.slice(0, i).reduce((a, b) => a + b + 2, 0));
   const all = widths.reduce((a, b) => a + b + 2, 0) - 2;
+  // A pad's shoulder buttons turn this row when it's the one nearest its pointer (ui/pad.js).
+  const turn = tabRow(ui, `t${Math.round(x)},${Math.round(y)}`, x, y, all, h);
+  if (turn) picked = (current + turn + labels.length) % labels.length;
   ctx.strokeStyle = 'rgba(58,47,110,0.35)';
   ctx.lineWidth = 0.8;
   ctx.beginPath();
@@ -1691,6 +1795,7 @@ export function tooltip(ui, lines) {
 }
 
 export function endUi(ui) {
+  pickTabRow(ui);
   if (!ui.tooltip) return;
   const { ctx } = ui;
   const lines0 = typeof ui.tooltip === 'string' ? [{ text: ui.tooltip }] : ui.tooltip;
@@ -1713,12 +1818,18 @@ export function endUi(ui) {
   const h = lines.reduce((n, l) => n + (l.size ?? 9) + 3, 10);
   const pt = Math.min(h * 0.45, 12);
   const w = Math.max(...lines.map(widthOf)) + 14 + pt;
+  // (Bigger at the Interface size, ui/uisize.js: placed by its size on the screen, drawn about its corner.)
+  const z = tipZoom();
   let x = ui.mouse.x + 12;
   let y = ui.mouse.y + 10;
-  if (x + w > 636) x = ui.mouse.x - w - 8;
-  if (y + h > 356) y = 356 - h;
-  x = Math.max(4, Math.min(636 - w, x));
+  if (x + w * z > 636) x = ui.mouse.x - w * z - 8;
+  if (y + h * z > 356) y = 356 - h * z;
+  x = Math.max(4, Math.min(636 - w * z, x));
   y = Math.max(4, y);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(z, z);
+  ctx.translate(-x, -y);
   // A cream luggage tag, tied on with a gold string from its hole, a soft night shadow under it.
   ctx.save();
   ctx.shadowColor = 'rgba(16,10,40,0.45)';
@@ -1739,4 +1850,5 @@ export function endUi(ui) {
     if (i === 0 && l.bold) T(ctx, l.text, x + pt + 5, ty - 3, serif((l.size ?? 9) + 0.6, l.color && l.color !== COLORS.ink ? l.color : NIGHT.ink));
     else text(ctx, l.text, x + pt + 5, ty - 3, { size: l.size ?? 9, bold: l.bold, color: l.color ?? COLORS.ink });
   });
+  ctx.restore();
 }

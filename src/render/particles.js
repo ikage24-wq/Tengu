@@ -68,6 +68,95 @@ export function dust(fx, x, y, count, dir = 0, color = '#f6ece2', shade = '#e2d2
   }
 }
 
+// Footsteps, jumps and landings that kick up what the ground is made of (the try-out `groundSteps`, core/tryouts.js;
+// `kind` from audio/listen.js groundOf, or 'water'): the puff in the ground's own colours, and a few bits of it, few
+// and soft (grass blades, snow powder, grit, wood dust, a wisp of cloud, crystal twinkles, droplets and a ripple).
+// `what` is 'step', 'jump' or 'land'; `hard` a hard landing.
+const GROUND_KICK = {
+  grass: { color: '#eaf6dc', shade: '#c4e2b0', bit: 'leaf', bitColor: '#8fd07a', bitShade: '#6fb460', n: [2, 3, 4], soft: true, bitSize: 1.5 },
+  snow: { color: '#ffffff', shade: '#dde6ff', bit: 'dot', bitColor: '#ffffff', n: [3, 5, 8], soft: true },
+  sand: { color: '#f6e6c8', shade: '#e2c89c', bit: 'dot', bitColor: '#d8b88a', n: [1, 2, 4] },
+  stone: { color: '#f0ecf4', shade: '#d6d0e0', bit: 'dot', bitColor: '#c4bcd0', n: [0, 1, 2] },
+  wood: { color: '#f4e8dc', shade: '#e0ccb8', bit: null, n: [0, 0, 0] },
+  cloud: { color: '#ffffff', shade: '#e8e4fa', bit: 'cloud', bitColor: '#ffffff', bitShade: '#ece6fa', n: [1, 2, 3] },
+  crystal: { color: '#eefaff', shade: '#cfe6f6', bit: 'twinkle', bitColor: '#dff6ff', n: [1, 1, 2] },
+  water: { color: '#eef8ff', shade: '#cfe6f6', bit: 'drop', bitColor: '#d6efff', n: [2, 4, 6] },
+};
+// Joy moments (the feel switch `joyMoments`, the feel list's item 12, 2026-12-13). A level up's burst of the place's
+// own bits, after its column of light (render/effects.js 'levelup'): petals in a meadow, soft flakes on snow, crystal
+// glints in a cave, warm embers by fire, bubbles by the sea, pastel confetti in town. Round and cute, drifting down.
+const JOY = {
+  meadow: { shapes: ['petal', 'petal', 'leaf'], colors: ['#ffc0d8', '#ffe0ec', '#fff3c4', '#b8e8a0'], fall: 1 },
+  snow: { shapes: ['glow', 'glow', 'twinkle'], colors: ['#ffffff', '#e4f2ff', '#cfe6ff'], fall: 0.5 },
+  cave: { shapes: ['glint', 'twinkle', 'glow'], colors: ['#c9b6ff', '#9ae8ff', '#ffffff', '#f0a2d4'], fall: 0.4 },
+  fire: { shapes: ['glow', 'glow', 'star'], colors: ['#ffd36b', '#ffb347', '#ffe9a8'], fall: -0.6 },
+  sea: { shapes: ['softring', 'glow'], colors: ['#d8fbff', '#9ae8ff', '#ffffff'], fall: -0.8 },
+  town: { shapes: ['pixel', 'pixel', 'star'], colors: ['#ffb3c6', '#a8e0ff', '#ffe36b', '#c9f0b0', '#d8c0ff'], fall: 1.2 },
+};
+export function joyBurst(fx, x, y, place) {
+  const J = JOY[place] ?? JOY.meadow;
+  for (let i = 0; i < 36; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6;
+    const sp = 50 + Math.random() * 60;
+    const shape = J.shapes[i % J.shapes.length];
+    add(fx, {
+      x: x + (Math.random() - 0.5) * 10,
+      y: y - 70,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp * 0.8,
+      g: 60 * J.fall,
+      drag: 1.4,
+      delay: 0.5 + Math.random() * 0.3,
+      life: 2 + Math.random() * 0.8,
+      size: shape === 'softring' ? 2.4 : shape === 'pixel' ? 1.8 : 1.8 + Math.random() * 0.7,
+      shape,
+      spin: (Math.random() - 0.5) * 6,
+      sway: 18,
+      color: J.colors[i % J.colors.length],
+    });
+  }
+}
+// A rare piece of gear landing: a little ring of twinkles in its colour, more for rarer, as its beam grows.
+export function rareLanding(fx, x, y, color, rarity) {
+  const n = 4 + rarity * 3;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    add(fx, { x, y: y - 8, vx: Math.cos(a) * 46, vy: Math.sin(a) * 30 - 20, drag: 3, life: 0.7 + rarity * 0.12, size: 1.6, shape: i % 2 ? 'twinkle' : 'star', spin: 3, color: i % 3 ? color : '#ffffff' });
+  }
+  add(fx, { x, y, vx: 0, vy: 0, life: 0.45, size: 3, r1: 18 + rarity * 6, thick: 2, flat: 0.3, shape: 'softring', color });
+}
+
+// A big fall's landing (the feel list's item 21): a soft ring of the ground's own colour spreading flat from her feet,
+// under the usual hard puff. Round and soft, no shake.
+export function bigLanding(fx, x, y, kind = 'grass') {
+  const g = GROUND_KICK[kind] ?? GROUND_KICK.grass;
+  add(fx, { x, y, vx: 0, vy: 0, life: 0.45, size: 2, r1: 26, thick: 2, flat: 0.22, shape: 'softring', color: kind === 'water' ? '#ffffff' : g.color });
+}
+
+export function groundKick(fx, kind, x, y, what, dir = 0, hard = false) {
+  const g = GROUND_KICK[kind] ?? GROUND_KICK.grass;
+  const i = what === 'step' ? 0 : what === 'jump' ? 1 : 2;
+  if (kind === 'water') {
+    // (Water: no dust, a ripple spreading on the surface and droplets.)
+    add(fx, { x, y, vx: 0, vy: 0, life: what === 'step' ? 0.4 : 0.6, size: 2, r1: what === 'step' ? 9 : hard ? 22 : 15, thick: 1.2, flat: 0.25, shape: 'softring', color: '#ffffff' });
+  } else if (what === 'land') {
+    for (const side of [-1, 1]) add(fx, { x: x + side * 4, y, vx: side * (hard ? 70 : 45), vy: 0, drag: 6, life: hard ? 0.4 : 0.3, size: hard ? 14 : 9, h: hard ? 5 : 3.5, dir: side, shape: 'wisp', color: g.color, shade: g.shade });
+    dust(fx, x, y, hard ? 5 : 3, 0, g.color, g.shade, g.soft);
+  } else dust(fx, x - dir * 2, y, what === 'step' ? 1 : 3, what === 'step' ? dir : 0, g.color, g.shade, g.soft);
+  if (!g.bit) return;
+  const n = g.n[i] + (hard ? 1 : 0);
+  for (let k = 0; k < n; k++) {
+    const side = what === 'step' ? dir || 1 : k % 2 ? 1 : -1;
+    const up = what === 'step' ? 40 : 70;
+    const base = { x: x + side * (1 + Math.random() * 4), y: y - 1, vx: side * (14 + Math.random() * 34), vy: -up * (0.6 + Math.random() * 0.6), phase: Math.random() * 6 };
+    if (g.bit === 'leaf') add(fx, { ...base, g: 260, drag: 3, floor: y, life: 0.55 + Math.random() * 0.25, size: (g.bitSize ?? 1.1) + Math.random() * 0.5, shape: 'leaf', color: g.bitColor, shade: g.bitShade, alpha: 1 });
+    else if (g.bit === 'cloud') add(fx, { ...base, vy: -10 - Math.random() * 12, vx: base.vx * 0.5, drag: 3, life: 0.6 + Math.random() * 0.2, size: 2.6 + Math.random() * 1.4, shape: 'cloud', color: g.bitColor, shade: g.bitShade });
+    else if (g.bit === 'twinkle') add(fx, { ...base, vy: -20 - Math.random() * 16, drag: 4, life: 0.4, size: 2.2, shape: 'twinkle', rot: Math.random() * 0.6, spin: 1.5, color: g.bitColor });
+    else if (g.bit === 'drop') add(fx, { ...base, vy: -(60 + Math.random() * 60) * (what === 'step' ? 0.7 : 1), g: 520, drag: 1, life: 0.32 + Math.random() * 0.12, size: 0.8 + Math.random() * 0.5, color: g.bitColor });
+    else add(fx, { ...base, g: 380, drag: 2, floor: y, life: 0.35 + Math.random() * 0.2, size: g.soft ? 0.9 + Math.random() * 0.6 : 0.5 + Math.random() * 0.35, color: g.bitColor });
+  }
+}
+
 // A slam's colours: [rock spikes, dust, dust shade, shockwave].
 const SLAM_TINT = ['#c9b6ff', '#efe8fb', '#cdbfe6', '#ffffff'];
 

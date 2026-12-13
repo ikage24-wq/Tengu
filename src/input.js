@@ -16,10 +16,16 @@ export function createInput(canvas) {
     mouse: { x: -1, y: -1, down: false, clicked: false, double: false, released: false, right: false, wheel: 0 },
     typed: [], // printable characters typed this frame, for name entry
     raw: [], // the physical keys pressed this frame (before rebinding)
+    // What was played with last: 'keys' (keyboard and mouse), 'pad' (ui/pad.js) or 'touch'
+    // (ui/touch.js). Hints on screen show that one's buttons.
+    device: 'keys',
+    padRaw: [], // a game controller's buttons pressed this frame, for the Controls page to catch
+    padTab: 0, // a pad's shoulder button turning the tabs of the window under its pointer
   };
 
   window.addEventListener('keydown', (e) => {
     if (!e.repeat) input.raw.push(e.code);
+    input.device = 'keys';
     const code = gameCode(e.code);
     if (code) {
       if (!input.held.has(code)) input.pressed.add(code);
@@ -40,8 +46,13 @@ export function createInput(canvas) {
     input.mouse.x = ((e.clientX - r.left) / r.width) * VW;
     input.mouse.y = ((e.clientY - r.top) / r.height) * VH;
   };
-  canvas.addEventListener('mousemove', toGame);
+  canvas.addEventListener('mousemove', (e) => {
+    // (A real move of the mouse; touch screens send none between taps.)
+    if (input.device === 'pad' && (e.movementX || e.movementY)) input.device = 'keys';
+    if (input.device !== 'pad') toGame(e);
+  });
   canvas.addEventListener('mousedown', (e) => {
+    if (input.device === 'pad') input.device = 'keys';
     toGame(e);
     if (e.button === 2) input.mouse.right = true;
     else {
@@ -69,6 +80,8 @@ export function endFrame(input) {
   input.pressed.clear();
   input.typed.length = 0;
   input.raw.length = 0;
+  input.padRaw.length = 0;
+  input.padTab = 0;
   input.mouse.clicked = false;
   input.mouse.double = false;
   input.mouse.released = false;

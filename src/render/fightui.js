@@ -848,23 +848,60 @@ function kindOf(n) {
 const isDamage = (n) => /^\d+$/.test(n.text) && !n.small && n.color !== '#ff6b8a';
 const DELAY = 2 / 60;
 let side = 0;
+let lane = 1;
 
-// The numbers (effects.js drawNumbers stacks each monster's into a column first: n.lift).
-export function drawDamageNumbers(ctx, world, cam) {
+// A number's size: how much of the monster's HP it took (party members' smaller), and its tier.
+function sizeOf(n, kind) {
+  const wgt = n.weight ?? 0.05;
+  const tier = (wgt >= 0.25 ? 1.25 : wgt >= 0.1 ? 1.1 : wgt < 0.02 ? 0.88 : 1) * (n.party ? 0.72 : 1);
+  const base = (n.crit ? 17 : kind === 'miss' ? 11.5 : n.small ? 10.5 : kind === 'hurt' ? 13 : 14) * tier;
+  return [Math.max(9, base), tier];
+}
+// Where it goes, on the view: hits rise on a small arc away from the blow (the side it came from's other side; a
+// string's numbers in two lanes, near and far, so they fan out on that side instead of piling up), heals drift up
+// slow and sway, your own hurts hop and then fall away.
+function placeOf(n, age, kind, cam) {
+  let x = n.x - cam.x;
+  let y;
+  if (kind === 'hurt' || kind === 'hurtAlly') {
+    x += n.side * 6 * easeOut(age / 0.7);
+    y = n.y - cam.y - 12 * easeOut(age / 0.22) + 24 * easeIn((age - 0.22) / 0.85);
+  } else if (n.text[0] === '+') {
+    x += Math.sin(age * 5 + n.x * 0.13) * 1.4;
+    y = n.y - cam.y - easeOut(age / 0.9) * 20 - (n.lift ?? 0);
+  } else {
+    x += n.side * (n.small ? 5 : 12) * n.lane * easeOut(age / 0.5);
+    y = n.y - cam.y - (easeOut(age / 0.6) * 24 + Math.max(0, age - 0.6) * 6) - (n.lift ?? 0);
+  }
+  return [x, y];
+}
+
+// The numbers (effects.js drawNumbers stacks each monster's into a column first: n.lift). `view`: the size of the
+// piece of the world on screen (smaller when the action camera has zoomed in on a fight). Every number is kept
+// inside it: a monster's column that would rise past the top slides down together, so it still reads as a list,
+// and one at a side edge is held in (2026-12-13, the feel plan's item 6: numbers used to leave the screen).
+export function drawDamageNumbers(ctx, world, cam, view = { w: 640, h: 360 }) {
   const skin = usingSkin(world.char, 'dmg');
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   const totals = new Map();
+  // (First, how far each monster's column must come down to clear the top: its highest number's top edge.)
+  const down = new Map();
   for (const n of world.numbers) {
     if (n.t < DELAY) continue;
-    n.side ??= side = -side || 1;
+    n.side ??= n.away || (side = -side || 1);
+    n.lane ??= n.away ? (lane = lane === 1 ? 0.5 : 1) : 1;
+    const kind = kindOf(n);
+    const [size] = sizeOf(n, kind);
+    const over = size + 3 - placeOf(n, n.t - DELAY, kind, cam)[1];
+    const key = n.mob ?? n;
+    if (over > (down.get(key) ?? 0)) down.set(key, over);
+  }
+  for (const n of world.numbers) {
+    if (n.t < DELAY) continue;
     const age = n.t - DELAY;
     const kind = kindOf(n);
-    // A hit's size follows how much of the monster's HP it took; party members' are smaller.
-    const wgt = n.weight ?? 0.05;
-    const tier = (wgt >= 0.25 ? 1.25 : wgt >= 0.1 ? 1.1 : wgt < 0.02 ? 0.88 : 1) * (n.party ? 0.72 : 1);
-    const base = (n.crit ? 17 : kind === 'miss' ? 11.5 : n.small ? 10.5 : kind === 'hurt' ? 13 : 14) * tier;
-    const size = Math.max(9, base);
+    const [size, tier] = sizeOf(n, kind);
     const mine = skin && isDamage(n) && !n.party;
     let st;
     if (mine) {
@@ -872,21 +909,12 @@ export function drawDamageNumbers(ctx, world, cam) {
       st = n.crit && age < 0.035 ? { top: '#ffffff', bottom: lighten(fill, 0.6), edge: skin.edge } : { top: lighten(fill, 0.45), bottom: fill, edge: skin.edge };
     } else if (kind === 'crit' && age < 0.035) st = STYLES.critFlash;
     else st = kind === 'word' ? styleOf('word', n.color) : n.text[0] === '+' || n.text[0] === '(' ? styleOf('word', n.color) : STYLES[kind];
-    // Where it goes: hits rise on a little arc (fanning out, every other one leaning the other
-    // way), heals drift up slow and sway, your own hurts hop and then fall away.
-    let x = n.x - cam.x;
-    let y;
+    let [x, y] = placeOf(n, age, kind, cam);
     const hurt = kind === 'hurt' || kind === 'hurtAlly';
-    if (hurt) {
-      x += n.side * 6 * easeOut(age / 0.7);
-      y = n.y - cam.y - 12 * easeOut(age / 0.22) + 24 * easeIn((age - 0.22) / 0.85);
-    } else if (n.text[0] === '+') {
-      x += Math.sin(age * 5 + n.x * 0.13) * 1.4;
-      y = n.y - cam.y - easeOut(age / 0.9) * 20 - (n.lift ?? 0);
-    } else {
-      x += n.side * (n.small ? 4 : 9) * easeOut(age / 0.5);
-      y = n.y - cam.y - (easeOut(age / 0.6) * 24 + Math.max(0, age - 0.6) * 6) - (n.lift ?? 0);
-    }
+    // (Kept inside the view: its column brought down clear of the top, itself held in from the sides and the foot.)
+    y = Math.min(view.h - 6, y + (down.get(n.mob ?? n) ?? 0));
+    const half = n.text.length * size * 0.33 + (n.crit ? 9 : 3);
+    x = Math.max(half, Math.min(view.w - half, x));
     const fade = n.t > 0.78 ? clamp01((1.1 - n.t) / 0.32) : 1;
     ctx.globalAlpha = fade * smooth(age / 0.05) * (n.party ? 0.62 : tier < 1 ? 0.88 : 1);
     // A crit: a soft warm glow blooming behind it as it lands.
@@ -937,7 +965,7 @@ export function drawDamageNumbers(ctx, world, cam) {
       const g = totals.get(key) ?? { sum: 0, count: 0, top: Infinity, x: n.x, oldest: 0, youngest: 9 };
       g.sum += Number(n.text);
       g.count++;
-      g.top = Math.min(g.top, n.y - (n.lift ?? 0));
+      g.top = Math.min(g.top, n.y - (n.lift ?? 0) + (down.get(n.mob ?? n) ?? 0));
       g.oldest = Math.max(g.oldest, n.t);
       g.youngest = Math.min(g.youngest, n.t);
       totals.set(key, g);
@@ -947,8 +975,8 @@ export function drawDamageNumbers(ctx, world, cam) {
   for (const g of totals.values()) {
     if (g.count < 3 || g.oldest - g.youngest > 0.65 || g.youngest < 0.12) continue;
     const age = g.youngest - 0.12;
-    const x = g.x - cam.x;
-    const y = g.top - cam.y - 34 - easeOut(age / 0.5) * 10;
+    const x = Math.max(24, Math.min(view.w - 24, g.x - cam.x));
+    const y = Math.max(16, g.top - cam.y - 34 - easeOut(age / 0.5) * 10);
     ctx.globalAlpha = (g.oldest > 0.8 ? clamp01((1.1 - g.oldest) / 0.3) : 1) * smooth(age / 0.06);
     const k = 1 + 0.35 * (1 - spring(age));
     numberRun(ctx, g.sum.toLocaleString('en-US'), x, y, 13, STYLES.total, 'center', () => [k, 0]);

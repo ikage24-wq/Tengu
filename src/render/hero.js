@@ -36,6 +36,7 @@ import { drawJobAura, AURA_JOBS } from './aura.js';
 import { moveAt, streamFlow } from './moves.js';
 import { heroineEye } from './mobs/heroine.js';
 import { HAIR_STYLES, BANG_STYLES, hairStyleOf, coversEye, hairParts, hairNape } from './hair.js';
+import { TRY } from '../core/tryouts.js';
 
 export { HAIR_STYLES, BANG_STYLES, hairStyleOf };
 // Eye styles offered in the creator and salon. The closed-eye ones (happy, sleepy, wink) are now
@@ -1274,6 +1275,29 @@ export function faceFrame(kind, time) {
 // set jaw), shouts on the blow and grins after; jumping, it whoops on the way up and gasps on the
 // way down; after a fight it stays set and focused; low on health it frets and sweats. At rest
 // the eyes wander now and then. Sampled at FACE_FPS like the expressions.
+// Her face in a moment (the feel switch `faceActs`, the feel list's item 9, 2026-12-13). Proud on a level up: the lids
+// come down (a frame half shut, then the one-frame swap to the closed smile, the game's eye rule), a pleased cat smile,
+// brows lifted, a blush and a twinkle, then open again the same way. Startled when a boss's telegraph opens round her:
+// eyes popped wide, a little "o", brows shot up, a glance at it and a sweat drop. A pout once a hit's squeeze has
+// passed: lids a touch low, cross brows, the pouting mouth and a blush. Each eases back to her own face as it ends.
+function momentFace(m) {
+  const a = m.age;
+  if (m.kind === 'proud') {
+    // (Held past the level-up's own beam of light, which covers her for its first second: the closed smile, then eyes
+    // open on a pleased little smile.)
+    const brows = [[0.3, 0.35], [0.3, 0.35]];
+    if (a < 0.06 || (a > 1.9 && a < 1.98)) return { closed: ['half', 'half'], mouth: 'cat', brows, blush: 0.8 };
+    if (a <= 1.9) return { closed: [true, true], mouth: 'cat', brows, blush: 1.1, extra: [Math.floor(a * 6) % 2 ? 'spark1' : 'spark0'] };
+    return { shine: true, mouth: 'cat', brows, blush: 0.9 };
+  }
+  if (m.kind === 'startled') {
+    if (a > 0.65) return { lid: 0.15, mouth: 'o', brows: [[0.9, -0.3], [0.9, -0.3]], glance: m.side ?? 0 };
+    return { wide: true, mouth: 'o', brows: [[1.4, -0.5], [1.4, -0.5]], glance: m.side ?? 0, extra: ['drop'] };
+  }
+  if (m.kind === 'pout') return { lid: a < 0.08 ? 0.1 : 0.22, mouth: 'pout', brows: [[-0.1, 0.55], [-0.1, 0.55]], blush: 1.4, extra: a > 0.05 && a < 0.3 ? ['sighpuff'] : [] };
+  return null;
+}
+
 function liveFace(look, state, mv) {
   const time = Math.floor(((state.time ?? 0) + (state.seed ?? 0) * 1.37) * FACE_FPS) / FACE_FPS;
   const beat = (n) => Math.floor(time * n);
@@ -1286,6 +1310,9 @@ function liveFace(look, state, mv) {
   if (mv?.face) return mv.face;
   // An emote (render/emote-moves.js) wears the emote's own expression, never the battle face.
   if (mv?.expression) return faceFrame(look.face ?? 'smile', time);
+  // (A moment she's in, when not in a move: render/scene.js faceMoment.)
+  const moment = !mv && state.moment ? momentFace(state.moment) : null;
+  if (moment) return moment;
   if (mv && state.flow) {
     const h = state.flow.heat;
     if (h < 0.45) return { lid: 0.2, mouth: 'smirk', brows: [[0, 0.3], [0.5, -0.2]] };
@@ -1308,7 +1335,10 @@ function liveFace(look, state, mv) {
     const p = (time % 2.4) / 2.4;
     return { ...base, closed: null, heart: false, brows: [[0.6, -0.7], [0.6, -0.7]], mouth: 'wavy', glance: p > 0.5 && p < 0.7 ? -1 : p > 0.75 && p < 0.9 ? 1 : 0, extra: [`sweat${Math.round(p * 4)}`] };
   }
-  if (state.ready && pose === 'idle') return { ...base, lid: Math.max(base.lid ?? 0, 0.15), cross: Math.max(base.cross ?? 0, 0.35), brows: [[-0.2, 0.5], [-0.2, 0.5]] };
+  // (What she's looking at, render/scene.js lookOf: her eyes on it, the feel list's item 22.)
+  const at = state.lookAt && !base.closed && !base.spiral ? { glance: state.lookAt.glance, ...(state.lookAt.up ? { look: 'up' } : {}) } : null;
+  if (state.ready && pose === 'idle') return { ...base, lid: Math.max(base.lid ?? 0, 0.15), cross: Math.max(base.cross ?? 0, 0.35), brows: [[-0.2, 0.5], [-0.2, 0.5]], ...at };
+  if (at) return { ...base, ...at };
   // At rest the eyes wander: a look one way, a look the other, each held a moment.
   if (base.glance === undefined && !base.closed && !base.spiral) {
     const p = (time * 0.23 + (state.seed ?? 0) * 0.17) % 1;
@@ -2579,7 +2609,8 @@ function solveRig(state, anim, mv = null) {
   // between: 2026-12-04.)
   if (anim?.land > 0 && pose !== 'jump') {
     const v = Math.min(1, anim.land / 0.16);
-    const k = Math.round(4 * v * v * (3 - 2 * v)) / 2;
+    // (a big fall goes half as deep again: the feel list's item 21)
+    const k = Math.round((anim.landBig ? 6 : 4) * v * v * (3 - 2 * v)) / 2;
     if (k > 0) {
       r.by = 0;
       r.squat = k;
@@ -3092,6 +3123,96 @@ const BOW_ARM = [-0.5, -2.5];
 // The crossbow's: slung on her back, nose up behind her shoulder.
 const CROSSBOW_REST = -62;
 const CROSSBOW_ARM = [-1, -3];
+// An idle that fits the place (the feel switch `placeIdles`, item 10): the body's part (offsets on top of her resting
+// rig, eased in and out, small) and the face's. `s` is seconds into the act, on the world's time.
+// A townsperson's wave as she comes near (the feel switch `waves`, the feel list's item 24, 2026-12-13): once each
+// time she comes within reach (`near`), 1.6 s, then not again until she has gone away and come back, and not within
+// 15 s. Kept per person (`key`), on the scene's own time. -> a place act { kind: 'wave', u, s, side } or null.
+// (`side` -1: she's behind them, so they look back over their shoulder: people here have no front view to turn
+// through, and the rule book bars a flip.)
+const WAVES = new Map();
+export function noticeWave(key, near, side, time) {
+  if (!TRY.waves) return null;
+  let w = WAVES.get(key);
+  if (!w) WAVES.set(key, (w = { in: false, at: -99 }));
+  if (near && !w.in && time - w.at > 15) w.at = time;
+  w.in = near;
+  if (WAVES.size > 300) WAVES.delete(WAVES.keys().next().value);
+  const s = time - w.at;
+  return s >= 0 && s < 1.6 ? { kind: 'wave', u: s / 1.6, s, side } : null;
+}
+
+function placeIdle({ kind, u, s, side }) {
+  const seg = (p, a, b) => Math.max(0, Math.min(1, (p - a) / (b - a)));
+  const k = smooth(seg(u, 0, 0.2)) * (1 - smooth(seg(u, 0.8, 1)));
+  const q2 = (v) => Math.round(v * 2) / 2;
+  if (kind === 'shiver') {
+    // Arms hugged in, shoulders up, a small quick tremble that dies away as she settles; teeth chattering.
+    const tremble = Math.sin(s * 34) * 0.5 * k * (1 - 0.5 * u);
+    return { rig: { backArm: [q2(2.5 * k), q2(-3 * k)], by: q2(-0.5 * k), hx: q2(tremble) }, face: { lid: 0.2, mouth: Math.floor(s * 10) % 2 ? 'wavy' : 'grit', brows: [[0.6, -0.6], [0.6, -0.6]], blush: 0.8 } };
+  }
+  if (kind === 'fan') {
+    // The free hand up by her face, flapping a breeze at it; flushed, a drop of sweat.
+    const flap = Math.sin(s * 11) * 1.2 * k;
+    return { rig: { backArm: [q2(1.5 * k), q2(-8 * k + flap)], tilt: Math.round(-2 * k) }, face: { lid: 0.35, mouth: 'tiny', brows: [[0.5, -0.4], [0.5, -0.4]], blush: 1.3, extra: ['sweat1'] } };
+  }
+  if (kind === 'yawn') {
+    // A stretch up with the free arm and a big yawn, eyes squeezed, a tear at the end.
+    const up = smooth(seg(u, 0.1, 0.45)) * (1 - smooth(seg(u, 0.7, 0.95)));
+    const yawning = u > 0.2 && u < 0.7;
+    return { rig: { backArm: [q2(-1.5 * up), q2(-12 * up)], by: q2(-0.5 * up), hy: q2(-0.5 * up) }, face: yawning ? { closed: ['hurt', 'hurt'], mouth: 'yawn', brows: [[0.6, -0.4], [0.6, -0.4]] } : { lid: 0.5, mouth: 'tiny', extra: u >= 0.7 ? ['tear0'] : [] } };
+  }
+  if (kind === 'wave') {
+    // The free hand up by the head, waving at the wrist; a happy face, eyes on her.
+    const up = smooth(seg(u, 0, 0.18)) * (1 - smooth(seg(u, 0.8, 1)));
+    const w = Math.sin(s * 12) * 1.4 * up;
+    return { rig: { backArm: [q2(-1 * up + w), q2(-11 * up)] }, face: { mouth: 'D', closed: u > 0.2 && u < 0.55 ? [true, true] : null, brows: [[0.4, -0.2], [0.4, -0.2]], blush: 0.7, ...(side < 0 ? { glance: -1 } : {}) } };
+  }
+  // Looking up at the sky: head back a touch, eyes up, a little "oh".
+  return { rig: { hy: q2(-0.5 * k), tilt: Math.round(-3 * k) }, face: k > 0.3 ? { look: 'up', glance: 0, mouth: u > 0.3 && u < 0.6 ? 'o' : 'smile', brows: [[0.6, -0.2], [0.6, -0.2]] } : {} };
+}
+
+// A victory pose (the feel switch `victory`, the feel list's item 23, 2026-12-13; render/scene.js victoryOf): after a
+// boss falls, her weapon's own. A greatsword (or axe or spear) thrust straight up overhead and pumped twice, the other
+// fist on her hip, a big grin; a staff raised high, sparkling, a pleased cat smile; a wand spun once round in the
+// fingers and pointed up at the sky; a bow held up high and the free hand waving; the Thief's dagger flicked up to
+// stand point-up, a hand on her hip and a wink; bare hands both up. A small damped hop at the start. Eases in and out
+// of her rest like the idles; the blade never crosses her face. { arm, angle, rig, face, sparkle }
+function victoryPose(type, { u, s }) {
+  const seg = (p, a, b) => Math.max(0, Math.min(1, (p - a) / (b - a)));
+  const k = smooth(seg(u, 0, 0.16)) * (1 - smooth(seg(u, 0.84, 1)));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const q2 = (v) => Math.round(v * 2) / 2;
+  const hop = Math.max(0, Math.sin(s * 9)) * Math.exp(-s * 3.5) * 1.6;
+  const by = q2(-hop);
+  const grin = u < 0.4 ? { closed: [true, true], mouth: 'D', brows: [[0.5, -0.3], [0.5, -0.3]], blush: 1 } : { shine: true, mouth: 'D', brows: [[0.5, -0.3], [0.5, -0.3]], blush: 0.8 };
+  switch (type) {
+    case 'sword':
+    case 'axe':
+    case 'spear': {
+      const pump = (u > 0.3 && u < 0.7 ? Math.max(0, Math.sin((u - 0.3) * Math.PI * 5)) : 0) * k;
+      const rest = { sword: -58, axe: -52, spear: -62 }[type];
+      return { arm: [lerp(1, 1.5, k), lerp(-5, -11, k) - 1.5 * pump], angle: lerp(rest, -4, k), rig: { backArm: [q2(2 * k), q2(1 * k)], by }, face: grin };
+    }
+    case 'staff':
+      return { arm: [lerp(1, 1.5, k), lerp(-5, -11, k)], angle: lerp(-46, 8, k) + Math.sin(s * 4) * 4 * k, sparkle: k > 0.6, rig: { backArm: [q2(1.5 * k), q2(0.5 * k)], by }, face: { closed: u < 0.3 ? [true, true] : null, mouth: 'cat', brows: [[0.4, 0.2], [0.4, 0.2]], blush: 1, extra: [Math.floor(s * 6) % 2 ? 'spark1' : 'spark0'] } };
+    case 'wand': {
+      const spin = smooth(seg(u, 0.05, 0.4));
+      return { arm: [lerp(0.5, 1.5, k), lerp(0, -9, k)], angle: lerp(115, 20, k) + 360 * spin, sparkle: u > 0.3 && k > 0.5, rig: { backArm: [q2(1.5 * k), q2(0.5 * k)], by }, face: { closed: u < 0.35 ? [true, true] : null, mouth: 'cat', brows: [[0.4, 0.2], [0.4, 0.2]], blush: 1, extra: [Math.floor(s * 6) % 2 ? 'spark1' : 'spark0'] } };
+    }
+    case 'bow': {
+      const wave = Math.sin(s * 10) * 1.2 * k;
+      return { arm: [lerp(BOW_ARM[0], 1.5, k), lerp(BOW_ARM[1], -10, k)], angle: lerp(BOW_REST, -96, k), rig: { backArm: [q2(-1.5 * k + wave), q2(-10 * k)], by }, face: { closed: [false, u > 0.15 && u < 0.85], mouth: 'grin', brows: [[0.3, -0.2], [0.6, -0.3]], blush: 0.9 } };
+    }
+    case 'dagger':
+      return { arm: [1, 0], angle: lerp(DAGGER_REST, 30, smooth(seg(u, 0.05, 0.22)) * k), rig: { backArm: [q2(2 * k), q2(1 * k)], by, tilt: Math.round(-1 * k) }, face: { closed: [false, u > 0.15 && u < 0.85], lid: 0.15, mouth: 'smirk', brows: [[0.2, 0.1], [0.8, -0.3]], blush: 0.8 } };
+    default: {
+      const wave = Math.sin(s * 10) * 1 * k;
+      return { arm: [lerp(0, 0.5, k), lerp(0, -10, k) + wave], angle: 0, rig: { backArm: [q2(-0.5 * k), q2(-10 * k - wave)], by }, face: grin };
+    }
+  }
+}
+
 function weaponIdle(type, t, job) {
   const bump = (p, a, b) => (p < a || p > b ? 0 : Math.sin(((p - a) / (b - a)) * Math.PI));
   const seg = (p, a, b) => Math.max(0, Math.min(1, (p - a) / (b - a)));
@@ -3956,7 +4077,11 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
   // Both hands on the hilt (`mv.both`): the far arm leaves the body drawing and is drawn on its own.
   if (attack && (mv.both ?? 0) > 0 && rig.view !== 'back') rig.gripped = true;
   // (Bare hands have idle bits too, unless someone else is already moving the arms: an NPC.)
-  const idleW = !attack && pose === 'idle' && !state.ready && rig.view !== 'back' && (g.weapon || !state.rig) ? weaponIdle(g.weapon?.type ?? 'none', (state.time ?? 0) + (state.seed ?? 0) * 1.37, state.job) : null;
+  // (An idle that fits the place, render/scene.js placeIdleOf, has the weapon rest while it plays.)
+  // (A victory pose after a boss falls, render/scene.js victoryOf, takes the weapon arm the way an idle bit does.)
+  const winAct = !attack && pose === 'idle' && rig.view !== 'back' && !state.rig && state.victory ? victoryPose(g.weapon?.type ?? 'none', state.victory) : null;
+  const placeAct = !winAct && !attack && pose === 'idle' && !state.ready && rig.view !== 'back' && !state.rig && state.placeIdle ? placeIdle(state.placeIdle) : null;
+  const idleW = winAct ?? (!placeAct && !attack && pose === 'idle' && !state.ready && rig.view !== 'back' && (g.weapon || !state.rig) ? weaponIdle(g.weapon?.type ?? 'none', (state.time ?? 0) + (state.seed ?? 0) * 1.37, state.job) : null);
   // An arm the mood is already posing (crossed, on the hips, behind the back) keeps its pose: the
   // bit's own move for that arm is dropped rather than piled on top of it.
   const posed = rig.posed ?? {};
@@ -3972,9 +4097,17 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
   }
   // A greatsword (or an axe or spear) is carried over the shoulder, blade back behind the head
   // and the grip at the chest, so it never hides the face (the hand comes up to the shoulder for it).
+  // The place's idle: the free arm, the head and the face act it.
+  if (placeAct) {
+    for (const [key, v] of Object.entries(placeAct.rig)) {
+      if (key === 'backArm' && posed.back) continue;
+      if (Array.isArray(v)) rig[key] = rig[key].map((x, i) => x + v[i]);
+      else rig[key] = (rig[key] ?? 0) + v;
+    }
+  }
   const shouldered = HEFTED.has(g.weapon?.type) && !attack && over == null && !state.ready && !idleW && rig.view !== 'back' && !state.rig;
   if (shouldered) rig.frontArm = [rig.frontArm[0] + 1, rig.frontArm[1] - 5];
-  if (rig.view !== 'back') rig.face = liveFace(look, state, mv);
+  if (rig.view !== 'back') rig.face = winAct?.face && !state.hurt ? { ...liveFace(look, state, mv), ...winAct.face } : placeAct?.face && !state.moment && !state.hurt ? { ...liveFace(look, state, mv), ...placeAct.face } : liveFace(look, state, mv);
   // Only for the crowd: you, and the previews (the shop, the bag, the creator), stay exact and
   // are drawn on the spot.
   // A walk runs on a loop of fixed frames, like a sprite sheet: the springs' settled place is read

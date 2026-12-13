@@ -35,8 +35,8 @@ import { wornGear } from '../core/character.js';
 import { settings } from '../core/settings.js';
 import { R, E, T, F, mix, snap, footShadow, slopeAt } from './pixel.js';
 import { ramp, planks, stones, windowPane, lightUL, leanFrame, swing, pivoted, wallShade, beam, gable } from './propkit.js';
-import { art, place, houseArt, mushHouseArt, treehouseArt, tentArt, hitsLedge } from './scenery.js';
-import { drawHero, prepareHeroes } from './hero.js';
+import { art, place, houseArt, mushHouseArt, treehouseArt, tentArt, hitsLedge, lightsOf } from './scenery.js';
+import { drawHero, prepareHeroes, noticeWave } from './hero.js';
 import { lookFor, drawTownLife } from './townlife.js';
 import { createAnim, stepAnim } from './animator.js';
 import { drawBubble } from '../ui/chat.js';
@@ -561,6 +561,7 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   // crag's flat-roofed sandstone houses, the grove's tree homes.
   // An entry is a place, or [place, kind] for one of the street's other buildings (the bungalow,
   // the townhouse, the inn), so a street mixes tall, low and wide buildings.
+  const lit = lightsOf(map);
   for (const entry of map.cottages ?? []) {
     const [wx, kind] = Array.isArray(entry) ? entry : [entry, null];
     const x = wx - cam.x;
@@ -574,9 +575,9 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
     else if (style === 'thatch') chimneySmoke(ctx, x + 27, hy - 128, time, seed);
     else if (style === 'farmhouse') chimneySmoke(ctx, x + 53, hy - 118, time, seed);
     else if (style === 'bungalow') chimneySmoke(ctx, x + 40, hy - 100, time, seed);
-    else if (style === 'inn') glowSoft(ctx, x + 25, hy - 40, 18, '#ffe9a6', 0.3 + 0.06 * Math.sin(time * 1.7));
-    // Lit windows breathe a little light at night.
-    if (style.startsWith('canal') || style === 'treehome' || style === 'mushhome') glowSoft(ctx, x, hy - s.h * 0.55, 46, '#ffe9a6', 0.16 + 0.04 * Math.sin(time * 1.3 + seed * 9));
+    else if (style === 'inn' && lit > 0) glowSoft(ctx, x + 25, hy - 40, 18, '#ffe9a6', (0.3 + 0.06 * Math.sin(time * 1.7)) * lit);
+    // Lit windows breathe a little light at night (and only then: `lit`, the feel list's item 25).
+    if (lit > 0 && (style.startsWith('canal') || style === 'treehome' || style === 'mushhome')) glowSoft(ctx, x, hy - s.h * 0.55, 46, '#ffe9a6', (0.16 + 0.04 * Math.sin(time * 1.3 + seed * 9)) * lit);
   }
   // Your hut's rooms (render/island.js) are its walls and floor: drawn first, so its stove (in the
   // kitchen nook) stands in front of them.
@@ -2390,7 +2391,10 @@ export function drawTownsfolk(ctx, map, cam, width, time, bots = [], hoverId = n
     if (x < -40 - AHEAD || x > width + 40 + AHEAD) continue;
     const face = at.pausedFor != null && at.pausedFor < 1 ? 'grin' : p.look.face;
     const anim = animFor(`v|${map.id}|${p.a}`, at.x, at.facing, time);
-    const draw = () => drawHero(ctx, { ...p.look, face }, null, x, gy, { pose: at.walking ? 'walk' : 'idle', time: time + p.seed, seed: p.seed, facing: at.facing }, anim);
+    // (standing about, someone waves as she comes near: the feel list's item 24)
+    const near = Boolean(player) && !at.walking && Math.abs(player.x - at.x) < 64 && Math.abs(player.y - standAt(map, at.x)) < 40;
+    const wave = player ? noticeWave(`v|${map.id}|${p.a}`, near, Math.sign(player.x - at.x) === at.facing ? 1 : -1, time) : null;
+    const draw = () => drawHero(ctx, { ...p.look, face }, null, x, gy, { pose: at.walking ? 'walk' : 'idle', time: time + p.seed, seed: p.seed, facing: at.facing, ...(wave ? { placeIdle: wave } : {}) }, anim);
     if (x < -40 || x > width + 40) {
       prepareHeroes(draw);
       continue;

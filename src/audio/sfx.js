@@ -27,6 +27,7 @@ import { sfxBuffer, isRecorded } from './bank.js';
 import { RECORDED } from './recorded.js';
 import { RECIPES } from './recipes.js';
 import { voiceOf } from './voices.js';
+import { TRY } from '../core/tryouts.js';
 
 const UI = new Set(['click', 'cursor', 'cancel', 'open', 'close', 'denied', 'openPaper', 'openBag', 'skillUp', 'buy']);
 const JINGLES = new Set(['levelup', 'questDone', 'questAccept', 'jobUp', 'rareDrop', 'itemGet', 'bossDefeated', 'death']);
@@ -111,7 +112,7 @@ function voice(name, o = {}) {
 // and play tests, which can rebuild exactly what was heard).
 export const log = [];
 
-const STEPS = { grass: 'stepGrass', stone: 'stepStone', wood: 'stepWood', sand: 'stepSand', cloud: 'stepCloud', crystal: 'stepCrystal', snow: 'stepSnow' };
+export const STEPS = { grass: 'stepGrass', stone: 'stepStone', wood: 'stepWood', sand: 'stepSand', cloud: 'stepCloud', crystal: 'stepCrystal', snow: 'stepSnow' };
 // What each element or school adds to a blow (weapon themes, star elements, spell schools).
 const COLOUR = {
   holy: 'holyHit', rage: 'rageHit', fire: 'fireHit', demonic: 'fireHit', ice: 'iceHit', lightning: 'zapHit', storm: 'zapHit', laser: 'zapHit', cyber: 'zapHit',
@@ -164,6 +165,11 @@ const SOUNDS = {
     if (mat && !colour) voice(mat, { pan, db: (big ? 2 : 0) - 3, rate: heft });
     if (crit) duck(-4, 120);
     if (big) duck(boss ? -8 : -5, 150);
+    // (A low thud under a big blow or a crit that has none of its own: the blade's big blow and the heavy bolts
+    // carry theirs already. Started first, so the cap on sounds starting at once never drops it: the feel list's
+    // item 16.)
+    const thudded = (big && (via === 'blade' || via === 'chain')) || HEAVY_HITS.has(via) || (big && ARROWS.has(via));
+    if (TRY.heavyHits && (big || crit) && !thudded) voice('hitBody', { pan, db: boss ? 1 : 0 });
     if (ARROWS.has(via) || HEAVY_HITS.has(via)) voice(big || HEAVY_HITS.has(via) ? 'arrowHitHeavy' : 'arrowHit', { pan, db });
     else if (via === 'star' || via === 'moonstar' || via === 'nightstar' || via === 'giantstar' || via === 'pebble') voice('starHit', { pan, db });
     else if (via !== 'blade' && via !== 'chain' && school && COLOUR[school]) voice(COLOUR[school], { pan, db: db + 2 });

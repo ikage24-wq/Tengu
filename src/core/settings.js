@@ -26,6 +26,8 @@ export const DEFAULT_SETTINGS = {
   minimapPos: null, // where the minimap was dragged to ({ x, y }), or null for the top left
   minimapMin: false, // folded down to its name
   keys: {}, // actions moved onto other keys (core/keys.js): { KeyI: 'KeyJ' }
+  padKeys: {}, // actions moved onto other game controller buttons (core/pad.js): { KeyZ: 'b3' }
+  uiSize: 'auto', // Interface size (ui/uisize.js): 'auto' (big on a small screen), 'normal' or 'big'
   layout: {}, // each HUD piece moved, resized or hidden (ui/layout.js): { hotkeys: { dx, dy, s, hide } }
   showFps: false,
   messageLog: true,

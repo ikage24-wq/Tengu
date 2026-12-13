@@ -25,8 +25,12 @@ import { MATERIALS } from '../render/terrain.js';
 import { questMarker } from './npc.js';
 import { drawQuestTracker, trackerBox } from './quests.js';
 import { beginPiece, endPiece, piece, intoPiece, outOfPiece, layoutOf } from './layout.js';
-import { keyName, physOf } from '../core/keys.js';
+import { hudZoom } from './uisize.js';
+import { keyName, physOf, ACTIONS } from '../core/keys.js';
+import { padOf, buttonName } from '../core/pad.js';
+import { drawPadGlyph, padGlyphW } from './padglyph.js';
 import { THEMES as SCENE_THEMES } from '../render/scenery.js';
+import { TRY } from '../core/tryouts.js';
 import { currentLesson, skipLesson } from '../world/tutorial.js';
 import { othersHere } from '../net/online.js';
 import { drawClock, CLOCK_BOX } from './clock.js';
@@ -83,6 +87,13 @@ function charmPath(ctx, i, key, cx, cy, k = 1) {
   } else ctx.arc(cx, cy, 7.6 * k, 0, Math.PI * 2);
 }
 
+// A number counting to its new value over about a third of a second (the feel switch `easeBars`, item 18).
+function counted(hud, key, value, dt) {
+  if (!TRY.easeBars || hud[key] == null || Math.abs(value - hud[key]) < 0.5) return (hud[key] = value);
+  hud[key] = value + (hud[key] - value) * Math.exp(-dt * 12);
+  return Math.round(hud[key]);
+}
+
 // Bar feedback, from how a value changed since last frame: the chunk just lost holds for a
 // moment and then drains; a heal flashes the bar white and sweeps a shine across it; a blow
 // nudges it, and one of a tenth of the bar or more shakes it hard.
@@ -104,9 +115,13 @@ function meter(state, key, ratio, t) {
   }
   m.v = ratio;
   if (t > m.hold) m.trail = ratio + (m.trail - ratio) * Math.exp(-dt * 4);
+  // (The feel switch `easeBars`, item 18: a heal fills the bar up smoothly instead of in one jump; a loss still drops
+  // at once, its chunk left in the trail.)
+  m.fill = !TRY.easeBars || m.fill == null || ratio < m.fill ? ratio : ratio + (m.fill - ratio) * Math.exp(-dt * 9);
   const heal = t - m.healAt;
   const hit = t - m.hitAt;
   return {
+    fill: m.fill,
     trail: m.trail,
     flash: heal < 0.15 ? 1 - heal / 0.15 : 0,
     shine: heal < 0.4 ? heal / 0.4 : null,
@@ -214,9 +229,10 @@ export function drawHud(ui, state, world) {
   if (hover(ui, PORT.x - 22, PORT.y - 22, 44, 44)) tooltip(ui, [{ text: char.name, bold: true }, { text: `Level ${char.level} ${JOBS[char.job].name}`, size: 8, color: COLORS.muted }]);
   const nx = 52 + hp.shake;
   TN(ctx, char.name, 52, 326, serif(9.4, NIGHT.gold, { max: 96 }));
-  const hw = TN(ctx, char.hp.toLocaleString(), nx, 337.4, { size: 7.4, wt: 900, color: low && beat > 0.5 ? '#ff5f86' : '#ffc2d8' });
+  // (The numbers count to their new value, quickly, as the bars ease: the feel switch `easeBars`.)
+  const hw = TN(ctx, counted(hud, 'hpN', char.hp, dt).toLocaleString(), nx, 337.4, { size: 7.4, wt: 900, color: low && beat > 0.5 ? '#ff5f86' : '#ffc2d8' });
   TN(ctx, `/ ${s.maxHp.toLocaleString()}`, nx + 2 + hw, 337.2, { size: 5.8, wt: 800, color: '#ffd9e7' });
-  const mw = TN(ctx, `${char.mp.toLocaleString()} mana`, 52, 346.2, { size: 6, wt: 800, color: '#c4e6ff' });
+  const mw = TN(ctx, `${counted(hud, 'mpN', char.mp, dt).toLocaleString()} mana`, 52, 346.2, { size: 6, wt: 800, color: '#c4e6ff' });
   drawPops(ctx, changes(state, 'hp', char.hp, t), 130 + hp.shake, 335, t, '#7af0a8');
   drawPops(ctx, changes(state, 'mp', char.mp, t), 130, 345, t, '#8fd0ff');
 
@@ -463,7 +479,19 @@ export function drawHud(ui, state, world) {
       ctx.fill();
     }
     // The key: a tiny gold charm under the patch.
-    if ((b || carrying || overBar) && !ui.input?.touch) {
+    if ((b || carrying || overBar) && ui.input?.device === 'pad') {
+      // With a pad: the button it's on, its trigger's name before it (ui/padglyph.js).
+      const id = padOf(code);
+      const ky = top + D + 5.6;
+      const fam = ui.input.padFamily ?? 'xbox';
+      const sh = id.startsWith('L+') ? 6 : id.startsWith('R+') ? 7 : null;
+      const bid = id.replace(/^[LR]\+/, '');
+      const tw = sh != null ? TW(ctx, buttonName(sh, fam), { size: 4.4, wt: 900 }) + 1 : 0;
+      const gw = padGlyphW(bid, 6.6, fam);
+      const x0 = cx - (tw + gw) / 2;
+      if (sh != null) TN(ctx, buttonName(sh, fam), x0, ky + 1.6, { size: 4.4, wt: 900, color: NIGHT.gold });
+      drawPadGlyph(ctx, bid, x0 + tw, ky, 6.6, fam, { alpha: b ? 1 : 0.5 });
+    } else if ((b || carrying || overBar) && !ui.input?.touch) {
       const ky = top + D + 5.2;
       ctx.beginPath();
       ctx.arc(cx, ky, 3.7, 0, 7);
@@ -533,7 +561,10 @@ export function drawHud(ui, state, world) {
     drawCallout(ctx, world);
   } else if (world.map.id === 'lagoon' && world.derby && !world.derby.done && derbyClock(world).on) drawDerbyBoard(ui, world);
   else if (settings.questTracker && !satchel) piece(ui, 'tracker', trackerBox ?? { x: 496, y: 6, w: 138, h: 15 }, () => drawQuestTracker(ui, state, world));
-  if (settings.messageLog || state.chat?.typing != null) piece(ui, 'log', { x: 4, y: TRAY_Y - 82, w: 262, h: 78 }, () => drawLog(ui, world, state));
+  if (settings.messageLog || state.chat?.typing != null) {
+    const box = ui.input?.touch && state.chat?.typing == null ? touchLogBox(state) : { x: 4, y: TRAY_Y - 82, w: 262, h: 78 };
+    piece(ui, 'log', box, () => drawLog(ui, world, state, box.lines ? box : null));
+  }
   drawBanner(ctx, world, state);
   drawTutorial(ui, world);
   if (settings.showFps) drawFps(ctx, state);
@@ -835,8 +866,8 @@ function drawPortrait(ctx, char, world, { hurt = false, low = false, beat = 0, c
       ctx.fill();
     }
   };
-  arc(r + 4.6, 3 + (low ? beat * 0.8 : 0), hpR, hp.trail, low && beat > 0.5 ? '#ff4f6b' : NIGHT.life, '#ffd3dc', 'rgba(36,26,82,0.55)', hp.flash);
-  arc(r + 8.4, 1.8, mpR, mp.trail, NIGHT.mana, '#d6ebff', 'rgba(36,26,82,0.45)', mp.flash);
+  arc(r + 4.6, 3 + (low ? beat * 0.8 : 0), hp.fill ?? hpR, hp.trail, low && beat > 0.5 ? '#ff4f6b' : NIGHT.life, '#ffd3dc', 'rgba(36,26,82,0.55)', hp.flash);
+  arc(r + 8.4, 1.8, mp.fill ?? mpR, mp.trail, NIGHT.mana, '#d6ebff', 'rgba(36,26,82,0.45)', mp.flash);
   if (cheer) {
     for (let n = 0; n < 5; n++) {
       const a = t * 2.2 + (n / 5) * Math.PI * 2;
@@ -1214,8 +1245,40 @@ function drawBuffs(ui, world) {
 }
 
 // The message log: each line on its own soft pill so it reads over any background.
-function drawLog(ui, world, state) {
+// On a phone the log never sits under the thumb stick or the buttons (2026-12-13): it takes the left column under
+// the minimap, the buffs and the party, down to where the party panel stops above the stick (ui/party.js), the
+// newest few lines only and narrow, so it never reaches the middle where she stands.
+const TOUCH_LOG_FLOOR = 214;
+function touchLogBox(state) {
+  const y = (state.leftColumnY ?? 110) + 2;
+  const lines = Math.max(1, Math.min(3, Math.floor((TOUCH_LOG_FLOOR - y) / (11 * hudZoom()))));
+  return { x: 4, y, w: 196, h: lines * 11 + 3, lines };
+}
+
+function drawLog(ui, world, state, box = null) {
   const { ctx } = ui;
+  if (box) {
+    world.messages.slice(-box.lines).forEach((m, i, shown) => {
+      const y = box.y + 9 + (i - shown.length + box.lines) * 11;
+      const a = Math.min(1, m.t);
+      if (a <= 0) return;
+      ctx.globalAlpha = a;
+      ctx.beginPath();
+      ctx.arc(8, y - 2.6, 1.2, 0, Math.PI * 2);
+      ctx.fillStyle = NIGHT.gold2;
+      ctx.fill();
+      // A long line is cut short (the rest is in the full log) rather than squeezed small.
+      const o = { size: 7.6, wt: 800, color: m.color };
+      let line = m.text;
+      if (TW(ctx, line, o) > box.w - 12) {
+        while (line.length > 4 && TW(ctx, `${line}…`, o) > box.w - 12) line = line.slice(0, -1);
+        line = `${line.trimEnd()}…`;
+      }
+      TN(ctx, line, 12, y, o);
+    });
+    ctx.globalAlpha = 1;
+    return;
+  }
   // While chatting the log sits above the chat bar and shows in full (on the Party tab, the
   // party's lines only).
   const typing = state.chat?.typing != null;
@@ -1342,7 +1405,14 @@ function drawTutorial(ui, world) {
   const parts = hint.split(/(\[[^\]]+\])/).filter(Boolean);
   const size = 8.5;
   ctx.font = font(size, true);
-  const widths = parts.map((p) => (p.startsWith('[') ? ctx.measureText(p.slice(1, -1)).width + 10 : ctx.measureText(p).width));
+  // With a pad, a key's cap becomes the pad's button for that action.
+  const fam = ui.input?.padFamily ?? 'xbox';
+  const padId = (p) => {
+    if (ui.input?.device !== 'pad' || !p.startsWith('[')) return null;
+    const act = ACTIONS.find(([code]) => keyName(physOf(code)) === p.slice(1, -1));
+    return act ? padOf(act[0]) || null : null;
+  };
+  const widths = parts.map((p) => (padId(p) ? padGlyphW(padId(p), 12, fam) + 5 : p.startsWith('[') ? (ctx.font = font(size, true), ctx.measureText(p.slice(1, -1)).width + 10) : (ctx.font = font(size, true), ctx.measureText(p).width)));
   const w = Math.min(600, widths.reduce((a, b) => a + b, 0) + 92);
   const h = 24;
   const x = 320 - w / 2;
@@ -1370,7 +1440,8 @@ function drawTutorial(ui, world) {
   T(ctx, `/${lesson.of}`, x + 25, y + h / 2 + 3, { size: 6.5, wt: 800, color: NIGHT.inkMute });
   let cx = x + 44;
   parts.forEach((p, i) => {
-    if (p.startsWith('[')) {
+    if (padId(p)) drawPadGlyph(ctx, padId(p), cx + 1.5, y + h / 2, 12, fam);
+    else if (p.startsWith('[')) {
       const k = p.slice(1, -1);
       felt(ctx, cx, y + 5, widths[i] - 2, 14, 4, { stitchCol: NIGHT.gold3 });
       T(ctx, k, cx + (widths[i] - 2) / 2, y + 15, { size: 7.5, wt: 900, align: 'center', color: NIGHT.gold });

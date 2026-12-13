@@ -34,6 +34,8 @@ import { drawCragBack, drawCragGround, drawCragLife, drawCragFront } from './emb
 import { drawRidgeBack, drawRidgeGround, drawRidgeLife, drawRidgeFront } from './moonlitridge/index.js';
 import { drawGroveBack, drawGroveGround, drawGroveLife, drawGroveFront } from './moonleafgrove/index.js';
 import { drawRuinsBack, drawRuinsGround, drawRuinsLife, drawRuinsFront } from './twilightruins/index.js';
+import { TRY } from '../core/tryouts.js';
+import { indoors } from '../world/daytime.js';
 import { drawShrineBack, drawShrineGround, drawShrineLife, drawShrineFront } from './shrinepath/index.js';
 import { drawTeaBack, drawTeaGround, drawTeaLife, drawTeaFront } from './teaterraces/index.js';
 import { drawCaveBack, drawCaveGround, drawCaveLife, drawCaveFront } from './crystalcave/index.js';
@@ -1323,6 +1325,61 @@ function drawRainbow(ctx, width, height, alpha) {
     ctx.arc(width * 0.3, height * 0.78, 190 - i * 5, Math.PI * 1.05, Math.PI * 1.95);
     ctx.stroke();
   });
+  ctx.restore();
+}
+
+// Far-off life in an open sky (the feel switch `farLife`, the feel list's item 32, 2026-12-13): by day a little flock
+// of birds, far away and nearly the sky's colour, crosses now and then, wings beating; at night now and then a
+// shooting star slides down the sky and fades. On the scene's own time, never the clock; behind everything else.
+function drawFarLife(ctx, t, map, cam, width, time, air, night) {
+  ctx.save();
+  if (!night) {
+    const cycle = Math.floor(time / 27);
+    const u = (time - cycle * 27) / 13;
+    if (u < 1 && hash(cycle + 900) > 0.25) {
+      const dir = hash(cycle + 901) < 0.5 ? 1 : -1;
+      const x0 = dir > 0 ? -40 : width + 40;
+      const y0 = 46 + hash(cycle + 902) * 70 - cam.y * 0.02;
+      const n = 3 + Math.floor(hash(cycle + 903) * 3);
+      ctx.strokeStyle = mix(t.far ?? '#8a7aa8', air, 0.35);
+      ctx.lineWidth = 1;
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.75 * Math.min(1, u * 6, (1 - u) * 6);
+      for (let i = 0; i < n; i++) {
+        const x = x0 + dir * (u * (width + 80) - i * 9 - (i % 2) * 3);
+        const y = y0 + (i % 2) * 5 + i * 1.5 + Math.sin(time * 0.8 + i) * 2;
+        const w = 2.2 + Math.sin(time * 9 + i * 1.7) * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x - 3, y - w * 0.5);
+        ctx.quadraticCurveTo(x - 1.5, y - w, x, y);
+        ctx.quadraticCurveTo(x + 1.5, y - w, x + 3, y - w * 0.5);
+        ctx.stroke();
+      }
+    }
+  } else {
+    const cycle = Math.floor(time / 11);
+    const u = (time - cycle * 11) / 0.9;
+    if (u < 1 && hash(cycle + 950) > 0.3) {
+      const x0 = 60 + hash(cycle + 951) * (width - 120);
+      const y0 = 30 + hash(cycle + 952) * 60;
+      const dir = hash(cycle + 953) < 0.5 ? 1 : -1;
+      const len = 70;
+      const hx = x0 + dir * u * len;
+      const hy = y0 + u * len * 0.45;
+      const fade = Math.sin(Math.PI * u);
+      const g = ctx.createLinearGradient(hx - dir * 34, hy - 15, hx, hy);
+      g.addColorStop(0, 'rgba(255,250,230,0)');
+      g.addColorStop(1, `rgba(255,250,230,${0.85 * fade})`);
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(hx - dir * 34, hy - 15);
+      ctx.lineTo(hx, hy);
+      ctx.stroke();
+      glow(ctx, hx, hy, 5, '#fff6d8', 0.6 * fade);
+    }
+  }
   ctx.restore();
 }
 
@@ -5343,9 +5400,124 @@ function drawPortals(ctx, map, cam, time, nearId, routeId = null) {
   }
 }
 
+// How lit the lamps and windows are (the feel switch `townLights`, the feel list's item 25, 2026-12-13): out of
+// doors they follow the hour, dark by day, coming on through dusk (the game's night amount, world/daytime.js), full at
+// night; indoors and with the switch off, always lit as before. Set as the back of the scene is drawn.
+export const lightsOf = (map) => (!TRY.townLights || map.indoor || indoors(map) ? 1 : Math.min(1, (map.night ?? 0) * 1.6));
+let LIT = 1;
+
 // ---------- Props on the ground and ledges ----------
 
-function prop(ctx, kind, x, y, seed, t, time, wx = x) {
+// Things you can bump (the feel switch `bumps`, the feel list's item 13, 2026-12-13): walking or running through a
+// flower, a reed or a bush rustles it, brushing a sign wobbles it, passing a hanging lantern or chime sets it swinging,
+// each a small damped spring the way she was going. (The remade maps' own painted props do their own: the Petal
+// Meadow's bush rustles as she passes, render/petalmeadow.) scene.js tells it where she is each frame (setBumper).
+const BUMPER = { x: NaN, y: NaN, vx: 0 };
+const bumped = new Map();
+const REACH = { flower: 6, reed: 7, snowtuft: 7, bush: 12, sign: 7, lantern: 8, chime: 8 };
+export function setBumper(body) {
+  BUMPER.x = body?.x ?? NaN;
+  BUMPER.y = body?.y ?? NaN;
+  BUMPER.vx = body?.vx ?? 0;
+  BUMPER.ground = Boolean(body?.onGround);
+}
+
+// Critters react (the feel switch `critters`, the feel list's item 26, 2026-12-13). A bird pecking on the ground
+// that she comes at flies up and away from her and is gone a while, then is back at its spot (`flown`, per map and
+// bird). A butterfly near her when she has stood still a few seconds flutters over and perches on top of her head,
+// then flies back to its loops after a few seconds or as soon as she moves (`perch`). On the scene's own time.
+const flown = new Map();
+const perch = { still: null, i: -1, at: 0, out: null, map: null, last: -99 };
+function birdFlown(map, i, wx, gy, time) {
+  const key = `${map.id}|${i}`;
+  let f = flown.get(key);
+  if (!f && TRY.critters && BUMPER.ground !== undefined && Math.abs(BUMPER.x - wx) < 42 && Math.abs(BUMPER.y - gy) < 30 && Math.abs(BUMPER.vx) > 20) {
+    flown.set(key, (f = { at: time, dir: Math.sign(wx - BUMPER.x) || 1 }));
+  }
+  if (!f) return null;
+  const s = time - f.at;
+  if (s > 9 || s < 0) {
+    flown.delete(key);
+    return null;
+  }
+  return { s, dir: f.dir };
+}
+function perchOf(map, i, bx, by, life, time) {
+  if (!TRY.critters) return null;
+  if (perch.map !== map.id) Object.assign(perch, { map: map.id, i: -1, still: null, out: null });
+  const still = BUMPER.ground && Math.abs(BUMPER.vx) < 4;
+  if (!still) perch.still = null;
+  else perch.still ??= time;
+  const head = [BUMPER.x + 1, BUMPER.y - 44];
+  // (one at a time, from a few seconds' stillness, near enough, not again for a while)
+  if (perch.i < 0 && perch.still != null && time - perch.still > 3 && time - perch.last > 20 && life > 0.9 && Math.hypot(bx - head[0], by - head[1]) < 150) Object.assign(perch, { i, at: time, out: null });
+  if (perch.i !== i) return null;
+  // (leaves after a few seconds, or the moment she moves)
+  if (perch.out == null && (!still || time - perch.at > 6.5)) perch.out = time;
+  const ease = (u) => u * u * (3 - 2 * u);
+  const k = perch.out == null ? ease(Math.min(1, (time - perch.at) / 1.4)) : 1 - ease(Math.min(1, (time - perch.out) / 1.2));
+  if (perch.out != null && time - perch.out > 1.2) {
+    Object.assign(perch, { i: -1, last: time });
+    return null;
+  }
+  // (a little arc on the way, and the wings slow as it sits)
+  const lift = Math.sin(Math.PI * k) * 14;
+  return [bx + (head[0] - bx) * k, by + (head[1] - by) * k - lift];
+}
+
+function flyingBird(ctx, color, x, y, time, i) {
+  const flap = Math.sin(time * 16 + i) * 2.6;
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.strokeStyle = shade(color, -0.35);
+  ctx.lineWidth = 1;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 2.6, 1.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - 5, y - 1 - flap);
+  ctx.quadraticCurveTo(x - 2.5, y - 3 - flap * 0.4, x, y - 1);
+  ctx.quadraticCurveTo(x + 2.5, y - 3 - flap * 0.4, x + 5, y - 1 - flap);
+  ctx.stroke();
+  ctx.restore();
+}
+function bumpOf(kind, wx, wy, time) {
+  const reach = REACH[kind];
+  if (!reach || !TRY.bumps) return 0;
+  const near = Math.abs(BUMPER.x - wx) < reach && Math.abs(BUMPER.y - wy) < 8;
+  // (Most props, most frames: nowhere near her and nothing swinging. No key built, nothing looked up.)
+  if (!near && !bumped.size) return 0;
+  const key = Math.round(wx) * 4096 + Math.round(wy);
+  let s = bumped.get(key);
+  // (once on the way in; standing in it does nothing more)
+  if (near && !s?.in && Math.abs(BUMPER.vx) > 25) bumped.set(key, (s = { at: time, k: Math.sign(BUMPER.vx) * Math.min(1, 0.65 + Math.abs(BUMPER.vx) / 400), in: true }));
+  else if (s) s.in = near;
+  if (!s) return 0;
+  const u = time - s.at;
+  if (u > 2.4 || u < 0) {
+    if (!near) bumped.delete(key);
+    return 0;
+  }
+  // (from rest, out to its widest a beat in, then back and forth smaller and smaller: no snap)
+  return s.k * Math.exp(-u * 2.2) * Math.sin(u * 9);
+}
+
+function prop(ctx, kind, x, y, seed, t, time, wx = x, wy = null) {
+  const b = wy == null ? 0 : bumpOf(kind, wx, wy, time);
+  if (!b || kind === 'lantern' || kind === 'chime') return propDrawn(ctx, kind, x, y, seed, t, time, wx, b);
+  // Plants and bushes lean from their root, a sign tips on its post.
+  ctx.save();
+  ctx.translate(x, y);
+  if (kind === 'sign') ctx.rotate(b * 0.1);
+  else ctx.transform(1, 0, -b * (kind === 'bush' ? 0.24 : 0.55), 1, 0, 0);
+  ctx.translate(-x, -y);
+  propDrawn(ctx, kind, x, y, seed, t, time, wx, 0);
+  ctx.restore();
+}
+
+function propDrawn(ctx, kind, x, y, seed, t, time, wx, bump) {
   // Small plants lean with the wind as it rolls past them, each with its own flutter.
   const sway = leanFrame(time, wx, 5, 0, seed * 9);
   switch (kind) {
@@ -5354,9 +5526,11 @@ function prop(ctx, kind, x, y, seed, t, time, wx = x) {
     case 'tuft': return place(ctx, tuftArt(t.trim === '#ffffff' ? '#8fdc9a' : t.trim, sway), x, y);
     case 'bush': return place(ctx, bushArt(t.mid === '#ffffff' ? '#8fdc9a' : mix(t.trim, '#7fd19a', 0.5), seed > 0.82, blinking(time, seed)), x, y);
     case 'lamp': {
-      glow(ctx, x, y - 36, 22, '#fff3a6', 0.45 * flicker(time, seed * 9));
+      // (lit with the hour: LIT, the feel list's item 25)
+      if (LIT > 0) glow(ctx, x, y - 36, 22, '#fff3a6', 0.45 * LIT * flicker(time, seed * 9));
       place(ctx, lampArt(), x, y);
-      // A moth circling the light.
+      // A moth circling the light (once it's lit).
+      if (LIT < 0.4) return;
       const a = time * 3 + seed * 10;
       rect(ctx, x + Math.cos(a) * 9, y - 36 + Math.sin(a * 1.3) * 6, 2, 2, '#ffffff');
       return;
@@ -5408,7 +5582,7 @@ function prop(ctx, kind, x, y, seed, t, time, wx = x) {
     case 'pine': return place(ctx, pineArt(seed, Boolean(t.snowcaps), leanFrame(time, wx, 5, 0.1, seed * 3)), x, y + 1);
     case 'reed': return place(ctx, reedArt(sway), x, y + 1);
     case 'snowtuft': return place(ctx, snowTuftArt(sway), x, y + 1);
-    case 'chime': return place(ctx, chimeArt(leanFrame(time, wx, 5, 0.2, seed * 5)), x, y);
+    case 'chime': return place(ctx, chimeArt(Math.max(0, Math.min(4, leanFrame(time, wx, 5, 0.2, seed * 5) + Math.round(bump * 3.6)))), x, y);
     case 'torch':
       glow(ctx, x, y - 26, 18, '#ffb35a', 0.5 * flicker(time, seed * 5));
       return place(ctx, torchArt(Math.floor(time * 7 + seed * 5) % 3), x, y);
@@ -5422,7 +5596,7 @@ function prop(ctx, kind, x, y, seed, t, time, wx = x) {
     case 'lantern':
       // The paper lantern swings on its hook; its light follows it.
       {
-        const a = swing(time, wx, 1, seed * 7);
+        const a = swing(time, wx, 1, seed * 7) + bump * 0.5;
         glow(ctx, x + 3 - Math.sin(a) * 4, y - 22, 16, '#ff9ec0', 0.5 * flicker(time, seed * 7));
         place(ctx, lanternPostArt(), x, y);
         pivoted(ctx, x + 3, y - 34 + 8, a, () => place(ctx, lanternArt(), x, y));
@@ -5505,7 +5679,7 @@ function drawProps(ctx, t, map, cam, width, time) {
       if (!s.ground && !SMALL_PROPS.includes(kind)) kind = BIG_PROPS.includes(kind) ? (map.look?.ledgeProp !== undefined ? map.look.ledgeProp : t.ledgeProp ?? 'flower') : kind;
       // (An interior can leave its ledges bare: ledgeProp null.)
       if (!kind) continue;
-      prop(ctx, kind, snap(x), snap(sy - cam.y), seed, t, time, wx);
+      prop(ctx, kind, snap(x), snap(sy - cam.y), seed, t, time, wx, sy);
     }
   });
 }
@@ -5604,7 +5778,22 @@ function drawCritters(ctx, t, map, cam, width, height, time) {
       const frame = cyc > 2 && cyc % 0.6 < 0.3 ? 2 : 0;
       const x = wx - cam.x;
       if (x < -20 || x > width + 20) continue;
-      place(ctx, birdArt(pick(['#ffffff', '#ffd6a5', '#bfe0ff', '#ffc6de'], hash(i + 2)), frame), x, groundAt(map, wx) - cam.y - hop, { flip: hash(i + 7) <= 0.5 });
+      const color = pick(['#ffffff', '#ffd6a5', '#bfe0ff', '#ffc6de'], hash(i + 2));
+      // (startled off by her, item 26: up and away for a second and a half, gone, then hopping back in at its spot)
+      const off = birdFlown(map, i, wx, groundAt(map, wx), time);
+      if (off && off.s < 1.6) {
+        const u = off.s / 1.6;
+        ctx.save();
+        ctx.globalAlpha = 1 - u * u;
+        flyingBird(ctx, color, x + off.dir * u * 110, groundAt(map, wx) - cam.y - 4 - u * 70 - Math.sin(u * 9) * 3, time, i);
+        ctx.restore();
+        continue;
+      }
+      if (off && off.s < 8) continue;
+      ctx.save();
+      if (off) ctx.globalAlpha = off.s - 8;
+      place(ctx, birdArt(color, frame), x, groundAt(map, wx) - cam.y - hop, { flip: hash(i + 7) <= 0.5 });
+      ctx.restore();
     }
   }
   // Butterflies flutter in loops above the ground.
@@ -5618,9 +5807,12 @@ function drawCritters(ctx, t, map, cam, width, height, time) {
       const home = bugHome(map, i + 40 + cycle * 13);
       if (!home) continue;
       const ph = time * 0.6 + i;
-      const bx = home[0] + Math.sin(ph) * 50;
       const flap = time * 6 + i * 0.7;
-      const by = home[1] - 34 - hash(i + 9) * 34 + Math.sin(time * 1.7 + i * 2) * 10 - Math.abs(Math.sin(flap * Math.PI)) * 3;
+      let bx = home[0] + Math.sin(ph) * 50;
+      let by = home[1] - 34 - hash(i + 9) * 34 + Math.sin(time * 1.7 + i * 2) * 10 - Math.abs(Math.sin(flap * Math.PI)) * 3;
+      // (perched on her head a while, item 26)
+      const on = perchOf(map, i, bx, by, life, time);
+      if (on) [bx, by] = on;
       const x = bx - cam.x;
       const y = by - cam.y;
       if (x < -20 || x > width + 20 || y < -20 || y > height + 20) continue;
@@ -5986,6 +6178,7 @@ export function drawSceneBack(ctx, map, cam, width, height, time, nearPortalId, 
   return grounded(ctx, map, cam, () => drawSceneBackRaw(ctx, map, cam, width, height, time, nearPortalId, street, routePortalId));
 }
 function drawSceneBackRaw(ctx, map, cam, width, height, time, nearPortalId, street = null, routePortalId = null) {
+  LIT = lightsOf(map);
   // A blank test room (tools/zz-whiteroom.html, `look.blank`): plain white over a soft grey floor,
   // with a faint grid every 40 px so speed and distance read on film. Nothing else.
   if (map.look?.blank) {
@@ -6023,7 +6216,10 @@ function drawSceneBackRaw(ctx, map, cam, width, height, time, nearPortalId, stre
   const backdrop = (g) => {
     drawSky(g, t, theme, width, height, time);
     // (Under a painted forest's canopy, under the sea and indoors there are no clouds to see.)
-    if (t.clouds !== false && t.painted !== 'forest' && t.painted !== 'woods' && t.painted !== 'glade' && t.painted !== 'windycanyon' && t.painted !== 'embercrag' && t.painted !== 'moonlitridge' && t.painted !== 'moonleafgrove' && t.painted !== 'twilightruins' && t.painted !== 'shrinepath' && t.painted !== 'teaterraces' && t.painted !== 'crystalcave' && t.painted !== 'skygarden' && !t.underground && !t.ceiling && !['reef', 'manorhall', 'bigtop', 'workshop', 'funhouse', 'kitchen', 'starhall', 'archive', 'orrery', 'candycave', 'forge', 'crater', 'stagehall', 'pirate', 'fairy', 'ballroom', 'backstage', 'greatstage', 'lungs', 'mirrorball', 'library', 'hallway'].includes(t.skyline)) drawClouds(g, theme, cam, width, time, air, Boolean(t.stars) && t.face === 'moon' && theme !== 'harbor' && theme !== 'grove');
+    if (t.clouds !== false && t.painted !== 'forest' && t.painted !== 'woods' && t.painted !== 'glade' && t.painted !== 'windycanyon' && t.painted !== 'embercrag' && t.painted !== 'moonlitridge' && t.painted !== 'moonleafgrove' && t.painted !== 'twilightruins' && t.painted !== 'shrinepath' && t.painted !== 'teaterraces' && t.painted !== 'crystalcave' && t.painted !== 'skygarden' && !t.underground && !t.ceiling && !['reef', 'manorhall', 'bigtop', 'workshop', 'funhouse', 'kitchen', 'starhall', 'archive', 'orrery', 'candycave', 'forge', 'crater', 'stagehall', 'pirate', 'fairy', 'ballroom', 'backstage', 'greatstage', 'lungs', 'mirrorball', 'library', 'hallway'].includes(t.skyline)) {
+      drawClouds(g, theme, cam, width, time, air, Boolean(t.stars) && t.face === 'moon' && theme !== 'harbor' && theme !== 'grove');
+      if (TRY.farLife && !map.indoor && theme !== 'cave' && theme !== 'hollow') drawFarLife(g, t, map, cam, width, time, air, (map.night ?? 0) >= 0.5 || (Boolean(t.stars) && t.face === 'moon'));
+    }
     // A painted backdrop (painted.js) in place of the flat silhouettes, where the theme has one.
     if (t.painted === 'forest') drawPaintedForest(g, t, cam, width, height, time, layerY, air);
     else if (t.painted === 'meadow') drawPaintedMeadow(g, t, cam, width, height, time, layerY, air);

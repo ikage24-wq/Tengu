@@ -100,6 +100,16 @@ export function rollLoot(def, rng = Math.random, fits = null, find = null) {
 }
 export const EGG_DROP = { mob: 1 / 1500, boss: 1 / 25 };
 
+// How rare a drop is to see land, for its joy moment (the feel switch `joyMoments`, render/scene.js and
+// audio/listen.js): 0 for most things; 2 for a unique piece; 3 for a Mochi egg. (Gear's own grade sleeps until it
+// is woken, so a piece of gear shows nothing of it as it drops.)
+export function joyOf(d) {
+  const id = d.inst?.id ?? d.id;
+  if (id === 'mochi_egg' || id === 'mochi_egg_star') return 3;
+  return ITEMS[id]?.unique ? 2 : 0;
+}
+export const JOY_COLOR = { 2: '#ff9ec0', 3: '#ffe36b' };
+
 let nextUid = 1;
 
 // Places loot in the world, fanned out around x and popping upward.

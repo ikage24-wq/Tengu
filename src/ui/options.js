@@ -9,6 +9,8 @@ import { applyVolumes } from '../audio/engine.js';
 import { touchLayout } from './touch.js';
 import { toggleLayoutEditor } from './layout.js';
 import { ACTIONS, bind, physOf, keyName, resetKeys } from '../core/keys.js';
+import { padOf, bindPad, resetPad, PAD_DEFAULTS } from '../core/pad.js';
+import { drawPadGlyph, padGlyphW } from './padglyph.js';
 import { COLORS, windowFrame, tabs, toggle, button, hover, clicked, tooltip } from './kit.js';
 import { NIGHT, T, TW, serif, stitch, twinkle, rr } from './night.js';
 
@@ -43,6 +45,7 @@ const PAGES = {
     ['showCrowd', 'Townsfolk and players', 'Villagers and other players wandering the towns.'],
   ],
   Interface: [
+    ['uiSize', 'Interface size', 'Bigger windows, text and HUD for small screens. Auto makes it big on a phone.', ['auto', 'normal', 'big']],
     ['minimap', 'Minimap', 'Drag it by its name; fold it or resize it with its stickers.'],
     ['minimapSize', 'Minimap size', 'How big the minimap is.', ['small', 'normal', 'big']],
     ['questTracker', 'Quest tracker', 'Your pinned quests on a card you can drag anywhere.'],
@@ -172,12 +175,22 @@ export function optionsWindow(ui, state, world) {
     // The phone's screen in small, with the controls where they'll be.
     if (page === 'Phone') drawTouchPreview(ctx, x + w / 2 - 64, y + 4, 128, 72);
   } else if (page === 'Controls') {
-    // Every action and its key; click a key, then press the new one (two actions swap if they
-    // clash). Esc always closes and opens Options, so it isn't on the list.
+    // Every action and its key (or, on the Pad side, its game controller button); click one, then
+    // press the new key or button (two actions swap if they clash). Esc and Start always close
+    // things and open Options, so they aren't on the list.
+    win.padSide ??= ui.input.device === 'pad';
+    const pad = win.padSide;
+    const fam = ui.input.padFamily ?? 'xbox';
     const listening = win.listen;
-    if (listening && ui.input.raw?.length) {
+    if (listening && !pad && ui.input.raw?.length) {
       const k = ui.input.raw[0];
       if (k !== 'Escape') bind(listening, k);
+      win.listen = null;
+      ui.input.pressed.clear();
+    }
+    if (listening && pad && (ui.input.padRaw?.length || ui.input.raw?.includes('Escape'))) {
+      const b = ui.input.padRaw?.[0];
+      if (b && b !== 'Start') bindPad(listening, b);
       win.listen = null;
       ui.input.pressed.clear();
     }
@@ -186,27 +199,38 @@ export function optionsWindow(ui, state, world) {
       const cy = y - 2 + Math.floor(i / 2) * 10.2;
       const on = listening === code;
       const name = on ? '...' : keyName(physOf(code));
-      const moved = physOf(code) !== code;
+      const moved = pad ? padOf(code) !== (PAD_DEFAULTS[code] ?? '') : physOf(code) !== code;
       const hot = hover(ui, cx, cy, 34, 9.5);
-      // A cream keycap with a darker lip (gold-ringed once you've moved it).
+      // A cream keycap with a darker lip (gold-ringed once you've moved it); on the Pad side a
+      // night felt cap with the pad's own button sewn on.
       rr(ctx, cx, cy + 1, 34, 9, 3);
       ctx.fillStyle = 'rgba(20,12,50,0.5)';
       ctx.fill();
       rr(ctx, cx, cy + (hot ? 0.5 : 0), 34, 8.6, 3);
-      ctx.fillStyle = on ? NIGHT.pink : hot ? '#ffffff' : NIGHT.paper;
+      ctx.fillStyle = on ? NIGHT.pink : pad ? (hot ? NIGHT.felt2 : NIGHT.leatherL) : hot ? '#ffffff' : NIGHT.paper;
       ctx.fill();
       if (moved) {
         ctx.strokeStyle = NIGHT.gold;
         ctx.lineWidth = 1;
         ctx.stroke();
       }
-      T(ctx, name, cx + 17, cy + 6.8, { size: name.length > 4 ? 5.2 : 6, wt: 900, align: 'center', color: on ? '#ffffff' : NIGHT.ink, max: 32 });
+      if (pad && !on) {
+        const id = padOf(code);
+        const gw = padGlyphW(id, 7.4, fam);
+        drawPadGlyph(ctx, id, cx + 17 - gw / 2, cy + 4.4 + (hot ? 0.5 : 0), 7.4, fam);
+      } else T(ctx, name, cx + 17, cy + 6.8, { size: name.length > 4 ? 5.2 : 6, wt: 900, align: 'center', color: on ? '#ffffff' : NIGHT.ink, max: 32 });
       T(ctx, what, cx + 38, cy + 7, { size: 6, color: NIGHT.text, max: w / 2 - 42 });
-      if (hot && !on) tooltip(ui, [{ text: `Change: ${what}`, bold: true }, { text: 'Click, then press the new key', size: 7, color: COLORS.muted }]);
+      if (hot && !on) tooltip(ui, [{ text: `Change: ${what}`, bold: true }, { text: pad ? 'Click, then press the new button (hold a trigger first for its set)' : 'Click, then press the new key', size: 7, color: COLORS.muted }]);
       if (clicked(ui, cx, cy, 34, 9.5)) win.listen = on ? null : code;
     });
-    if (listening) T(ctx, 'Press the new key (Esc keeps the old one).', x + 78, win.y + H - 11, { size: 6.5, color: NIGHT.pink });
-    if (button(ui, x, win.y + H - 24, 70, 18, 'Reset keys', { size: 7.5 })) resetKeys();
+    if (listening) T(ctx, pad ? 'Press a button (Start: keep)' : 'Press a key (Esc: keep)', x + 150, win.y + H - 11, { size: 6.5, color: NIGHT.pink, max: 84 });
+    else if (pad) T(ctx, 'Right stick: the pointer', x + 150, win.y + H - 11, { size: 6, color: NIGHT.mute, max: 84 });
+    if (button(ui, x, win.y + H - 24, 70, 18, pad ? 'Reset pad' : 'Reset keys', { size: 7.5 })) (pad ? resetPad : resetKeys)();
+    // Which side the list shows: the keyboard's keys or the pad's buttons.
+    if (button(ui, x + 74, win.y + H - 24, 70, 18, pad ? 'Show keys' : 'Show pad', { size: 7.5, iconName: pad ? 'chat' : 'star' })) {
+      win.padSide = !pad;
+      win.listen = null;
+    }
   } else {
     const char = world.char;
     // Her name card: cream paper with a gold star.

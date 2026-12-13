@@ -5,7 +5,7 @@
 // costs the world nothing; only who you've just walked up to is remembered, so they can turn and
 // say hello.
 
-import { drawHero, HAIR_STYLES, PICKABLE_EYE_STYLES, OUTFIT_STYLES, BROW_STYLES } from './hero.js';
+import { drawHero, noticeWave, HAIR_STYLES, PICKABLE_EYE_STYLES, OUTFIT_STYLES, BROW_STYLES } from './hero.js';
 import { createAnim, stepAnim } from './animator.js';
 import { R, E, T, F, snap, footShadow } from './pixel.js';
 import { art, place } from './scenery.js';
@@ -431,7 +431,9 @@ export function drawTownLife(ctx, map, cam, width, time, player = null) {
     // (someone heaving on the windmill rope: where their hands are, so the rope runs through them, drawn after)
     const heaving = p.act.type === 'life' && map.svHeave?.count && at.lean != null && Math.abs(wx - PULLEY.x) < 120;
     const onHands = at.prop ? (c, f) => drawLifeProp(c, at.prop, f[0], f[1], time) : heaving ? (c, f) => ropeHands.push(c.getTransform().transformPoint(new DOMPoint(f[0], f[1]))) : null;
-    const state = { pose: at.pose, progress: at.progress ?? 0, dur: at.dur ?? 0.5, time: time + p.seed, seed: p.seed, facing, ready: at.ready ?? false, onHands };
+    // (a hello comes with a wave: the feel list's item 24)
+    const wave = noticeWave(`t|${p.id}`, Boolean(talk?.hello), 1, time);
+    const state = { pose: at.pose, progress: at.progress ?? 0, dur: at.dur ?? 0.5, time: time + p.seed, seed: p.seed, facing, ready: at.ready ?? false, onHands, ...(wave && !at.prop && !heaving ? { placeIdle: wave } : {}) };
     if (kid) {
       ctx.save();
       ctx.translate(x, gy);

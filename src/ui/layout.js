@@ -7,6 +7,7 @@
 
 import { settings, saveSettings } from '../core/settings.js';
 import { COLORS, text, button, hover, clicked, roundRect, font, tape, sticker, tooltip } from './kit.js';
+import { hudZoom } from './uisize.js';
 
 export const PIECES = {
   player: 'Your card',
@@ -30,8 +31,11 @@ function setLayout(name, change) {
 
 // A piece's move and size, kept wholly on the screen (a piece made bigger near an edge grows
 // away from it instead of off it).
+const GROWS = new Set(['player', 'log', 'tracker', 'clock', 'gauge']);
 function fitted(name) {
   const o = layoutOf(name);
+  // (Bigger at the Interface size, ui/uisize.js: on top of the player's own size for it.)
+  if (GROWS.has(name)) o.s *= hudZoom();
   const r = rects[name];
   if (!r) return o;
   const w = r.w * o.s;

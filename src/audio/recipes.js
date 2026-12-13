@@ -175,6 +175,9 @@ const R = {
       { drum: 'P', db: -7 },
     ],
   },
+  // The body of a big blow that has no thump of its own (a big spell, star or arrow, a crit): a low round thud
+  // and a soft heavy bump (the feel switch `heavyHits`, item 16; sfx.js hit).
+  hitBody: { db: -9, vary: 3, max: 2, gap: 60, layers: [thump(72, 230, { db: 0, slide: -2 }), { rec: 'softHeavy', rate: 0.85, len: 220, db: -8 }] },
   crit: { db: -10, gap: 120, vary: 2, max: 2, layers: [{ rec: 'punch' }, { drum: 'P', db: -4 }, { rec: 'clang', db: -3 }, sparkle('A6+E7:200', { at: 15, db: -8 })] },
   // Path and element colours, laid over a blow.
   holyHit: { db: -15, gap: 90, max: 2, room: true, layers: [{ rec: 'holyBlast', len: 700 }, sparkle('E6+B6:400', { db: -6 })] },
@@ -379,6 +382,8 @@ const R = {
   hawkCry: { db: -29, vary: 6, max: 1, gap: 4000, layers: [{ wave: 'saw', f0: 2300, slide: -1.1, vib: [12, 3], env: { a: 20, s: 280, d: 420 }, lpf: [3600] }] },
   windChime: { db: -27, vary: 3, max: 1, gap: 2000, room: true, layers: [{ seq: 'E7:120 B6:160 G7:200 D7:300', synth: 'bell', tail: 1600 }] },
   // Towns: far-off chatter (muffled voices), and the town bell now and then.
+  // A smithy's hammer ringing on the anvil far off, two strokes and a lighter third (Ember Crag's town, item 14).
+  smithy: { db: -27, vary: 4, max: 1, gap: 1200, room: true, layers: [{ rec: 'clang', rate: 0.92 }, { rec: 'clang', rate: 0.95, at: 330, db: -1 }, { rec: 'clangLight', at: 600, db: -4 }] },
   chatter: { db: -33, vary: 18, max: 2, gap: 400, layers: [{ wave: 'tri', arp: [520, 610, 560, 650, 580, 540], arpStep: 75, vib: [6, 3], env: { a: 10, s: 400, d: 80 }, lpf: [1700] }] },
   // Warden Nightquill's curfew bell over the Watch Loft's door (2026-11-30, her entrance): a deep brass
   // stroke, its hum left ringing in the rafters.

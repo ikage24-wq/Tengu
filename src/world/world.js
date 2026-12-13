@@ -100,6 +100,7 @@ import { onStoryMap, tickStory, storyLock, spawnAllowed } from './story.js';
 import { tickStorySpots } from './storyspots.js';
 import { tickGadgets, useGadget } from './gadgets.js';
 import { madeFxSounds } from './madefx.js';
+import { TRY } from '../core/tryouts.js';
 
 const INVULN = 1.2;
 const REGEN_EVERY = 1;
@@ -586,7 +587,10 @@ export function interact(world) {
   }
   if (portal) {
     // (a painted doorway's own wipe, in the colours of where it leads: render/scene.js)
-    world.doorWipe = portal.wipe ? { colors: portal.wipe, x: world.body.x - portal.x } : null;
+    // (Every exit wipes since 2026-12-13, the feel plan's item 4: one without colours of its own takes them from where
+    // it leads, when it's drawn there: render/scene.js wipeColors. A plain doorway no longer cuts while a painted one wipes.
+    // The feel switch `exitWipes`, core/tryouts.js, puts back the old cut.)
+    world.doorWipe = portal.wipe || TRY.exitWipes ? { colors: portal.wipe ?? null, x: world.body.x - portal.x } : null;
     loadMap(world, portal.to, portal.toPortal);
     world.log(`Entered ${world.map.name}.`, '#cfe8ff');
     return true;
@@ -1456,7 +1460,11 @@ export function stepFighter(world, dt, input) {
       world.numbers.push({ x: m.x, y: top, text: 'MISS', color: '#d4cbe8', t: 0, mob: m.uid });
       continue;
     }
-    world.numbers.push({ x: m.x, y: top, text: `${h.damage}`, color: h.crit ? '#ffb347' : '#fff6fb', t: 0, crit: h.crit, small: h.small && !h.crit, weight: h.damage / m.def.hp, party: Boolean(h.party), mob: m.uid });
+    // (`away`: which way its number arcs, away from where the blow came from: render/fightui.js. A partymate's or
+    // another player's blow with no known start leaves it 0, and those fan either way as before.)
+    const from = h.fromX ?? (h.party || h.stranger ? null : world.body.x);
+    const away = from == null ? 0 : Math.sign(m.x - from);
+    world.numbers.push({ x: m.x, y: top, text: `${h.damage}`, color: h.crit ? '#ffb347' : '#fff6fb', t: 0, crit: h.crit, small: h.small && !h.crit, weight: h.damage / m.def.hp, party: Boolean(h.party), mob: m.uid, away });
     // Your own hits keep the hit counter going (see HITS_WINDOW).
     if (!h.party) {
       world.hits = world.now - (world.hitsAt ?? -9) <= HITS_WINDOW ? (world.hits ?? 0) + 1 : 1;

@@ -765,6 +765,25 @@ for (const [key, lead] of Object.entries(EVENING)) {
   };
 }
 
+// Each field's calm night (the feel switch `nightMusic`, the feel list's item 15, 2026-12-13; the cheap version: the
+// same tune, softer, fewer instruments, not a second tune per place). At the same pace and bar for bar, so the fight
+// layer still comes in over it in step (`fightOf`): the drums well back, the arpeggio, the riser and the loudest colour
+// parts (timpani, glockenspiel, guitar) left out, the lead a touch quieter, more room round it. Named "-calm" so the
+// towns' own evening versions ("harbor-night") keep theirs.
+const CALM_OUT = new Set(['arp', 'riser', 'timp', 'glock', 'guitar']);
+for (const key of ['meadow', 'harbor', 'crag', 'forest', 'grove', 'ruins', 'sky', 'shrine', 'ridge', 'springs', 'peak', 'starfall']) {
+  const song = SONGS[key];
+  SONGS[`${key}-calm`] = {
+    ...song,
+    name: `${key}-calm`,
+    fightOf: key,
+    drums: (song.drums ?? 1) * 0.35,
+    pump: Math.min(song.pump ?? 0.4, 0.12),
+    reverb: { ...song.reverb, wet: (song.reverb?.wet ?? 0.25) + 0.1 },
+    tracks: Object.fromEntries(Object.entries(song.tracks).map(([k, tr]) => [k, CALM_OUT.has(k) ? { ...tr, gain: 0 } : k === 'lead' || k === 'flute' ? { ...tr, gain: tr.gain * 0.85 } : k === 'violin' ? { ...tr, gain: tr.gain * 0.6 } : tr])),
+  };
+}
+
 // Each field and town song's fight layer: the same song, bar for bar (so it loops in step with
 // it), faded in on top while there's a fight on (music.js). Over the drops it adds offbeat hats;
 // where the song has no drums (the intro, the breakdown) it brings in the song's own beat, so a

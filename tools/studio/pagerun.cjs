@@ -38,6 +38,9 @@ app.whenReady().then(async () => {
   }
   // (a real window kept hidden, not an offscreen one: a page that records a film needs its canvas painted)
   const win = new BrowserWindow({ show: false, width: 1400, height: 900, webPreferences: { backgroundThrottling: false } });
+  // (Never a sound out loud on the player's PC (2026-12-13): the window is muted; a film with sound records the game's
+  // own sound straight into the film, which the mute leaves alone.)
+  win.webContents.setAudioMuted(true);
   const timer = setTimeout(() => {
     say({ error: `not finished after ${secs} s` });
     app.exit(2);

@@ -12,7 +12,7 @@ import { isNight } from '../world/daytime.js';
 import { wornGear } from '../core/character.js';
 import { drawFawnellePhoto } from '../render/fawnelle/index.js';
 import { skinFor, themeOf, drawPaper, drawFaceFrame, facePath, motif } from './talkskin.js';
-import { hover, clicked } from './kit.js';
+import { hover, clicked, tabRow } from './kit.js';
 import { T, TW, rr, twinkle } from './night.js';
 
 // Their lettering, at a size.
@@ -147,6 +147,9 @@ export function ownTabs(ui, page, x, y, labels, current, { h = 14, gap = 2, pad 
   const { ctx } = ui;
   const { th, skin } = page;
   let picked = current;
+  // (A pad's shoulder buttons turn the row nearest its pointer: kit.js tabRow.)
+  const turn = tabRow(ui, `o${Math.round(x)},${Math.round(y)}`, x, y - 2, ownTabsWidth(ctx, page, labels, { gap, pad }), h + 2);
+  if (turn) picked = (current + turn + labels.length) % labels.length;
   let tx = x;
   labels.forEach((label, i) => {
     const on = i === current;

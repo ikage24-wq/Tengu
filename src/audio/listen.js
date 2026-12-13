@@ -8,10 +8,12 @@
 // hunters on the map, friends online) is theirs: it plays softer, behind your own sounds (`ally`;
 // sfx.js). The music follows the map.
 
-import { sfx } from './sfx.js';
+import { sfx, STEPS } from './sfx.js';
 import { updateMusic, setFight, setMuffle, musicNow } from './music.js';
 import { updateAmbience, updateNearLoops, dayPart } from './ambience.js';
 import { prepareSongs } from './bank.js';
+import { SONGS } from './songs.js';
+import { joyOf } from '../world/drops.js';
 import { getMap } from '../data/maps.js';
 import { SKILLS } from '../data/skills.js';
 import { isQueen } from '../world/story.js';
@@ -20,6 +22,8 @@ import { CART_BEAT } from '../data/mochi-race.js';
 import { SKY } from '../world/garden-weather.js';
 import { rumbleAt } from '../world/rumble.js';
 import { windAt } from '../render/terrain.js';
+import { setPlace } from './engine.js';
+import { TRY } from '../core/tryouts.js';
 
 const memo = new WeakMap();
 
@@ -46,6 +50,22 @@ export const groundOf = (world) => {
   const v = G[p.art] ?? (p.style === 'planks' ? 'wood' : p.style === 'stone' ? 'stone' : G.ledge);
   return kindAt(v, x) ?? base;
 };
+// The place's echo (the try-out `placeEcho`, engine.js setPlace): a room or hall holds a sound, a cave or an
+// underground zone rings, a canyon or a crag throws it back, under trees it softens, in town the stone answers a
+// little, by hot springs and in the aquarium it's wet; anywhere open (fields, sky, snow that swallows sound) dry.
+const ECHO = { cave: 'cave', hollow: 'hall', crag: 'canyon', forest: 'forest', grove: 'forest', town: 'town', ruins: 'town', shrine: 'town', springs: 'water', aquarium: 'hall', manor: 'hall', observatory: 'hall' };
+export function placeOf(world) {
+  const map = world.map;
+  if (map.indoor) return 'hall';
+  if (map.id === 'canyon') return 'canyon';
+  // (the zone she's in, as render/scenery.js zoneAt finds it: by height, or along the map with `zonesBy: 'x'`)
+  const x = world.body?.x ?? 0;
+  const y = world.body?.y ?? 0;
+  let z = map.zones?.[0];
+  for (const n of map.zones ?? []) if (map.zonesBy === 'x' ? x >= n.from : y <= n.from) z = n;
+  if (z?.look?.underground ?? map.look?.underground) return 'cave';
+  return ECHO[map.theme] ?? 'open';
+}
 // The manor's boss rooms play its boss music; the roof, Lady Marigold's waltz.
 const MANOR_BOSS_ROOMS = new Set(['manor3', 'manor5']);
 const AQUA_BOSS_ROOMS = new Set(['aquarium4', 'aquarium5', 'aquarium6']);
@@ -82,7 +102,9 @@ export function songFor(map, world = null) {
   if (R && map.race) return R.phase === 'done' ? 'racewin' : R.finalAt != null ? 'raceclimax' : 'race';
   if (map.music) return map.music;
   if (map.isTown) return `${TOWN_SONG[map.town] ?? 'town'}${dayPart() === 'night' ? '-night' : ''}`;
-  return { crag: 'crag', meadow: 'meadow', forest: 'forest', ruins: 'ruins', cave: 'cave', sky: 'sky', harbor: 'harbor', grove: 'grove', shrine: 'shrine', tea: 'shrine', ridge: 'ridge', springs: 'springs', snow: 'peak' }[map.theme] ?? 'meadow';
+  const song = { crag: 'crag', meadow: 'meadow', forest: 'forest', ruins: 'ruins', cave: 'cave', sky: 'sky', harbor: 'harbor', grove: 'grove', shrine: 'shrine', tea: 'shrine', ridge: 'ridge', springs: 'springs', snow: 'peak' }[map.theme] ?? 'meadow';
+  // (At night a field out under the sky plays its calm version: the feel switch `nightMusic`, songs.js "-calm".)
+  return TRY.nightMusic && !map.indoor && dayPart() === 'night' && SONGS[`${song}-calm`] ? `${song}-calm` : song;
 }
 
 const SPELLS = new Set(['healbloom', 'feathers', 'meteor', 'judgment', 'burst', 'quake', 'vortex', 'beam', 'xslash', 'smoke', 'hammer', 'dragon', 'stampede', 'bladestorm', 'rain', 'thunderblast', 'gust', 'zapstrike', 'chainarc', 'staticfield', 'skybolt', 'stormsky', 'gigabolt']);
@@ -265,6 +287,63 @@ function hearSlither(world, m) {
     if (m.slide.get(e).run < sl.every) continue;
     m.slide.get(e).run = 0;
     sfx('slither', { pan: Math.max(-0.6, Math.min(0.6, (e.x - you.x) / 220)), db: (sl.db ?? 0) - (far / 200) * 9, rate: sl.rate ?? 1 });
+  }
+}
+
+// Big monsters' own footsteps (the try-out `bigSteps`, core/tryouts.js; the feel plan's item 7, 2026-12-13): a heavy
+// step for each stride of a big one near you as it walks: the ground's own footstep from the recorded library, pitched
+// down by its size (a yeti cub thuds, a towering boss thumps, with the library's stomp under it), by the ground it
+// covers (a slow one steps slowly, one standing is quiet), softer the further off, from where it is. Never one that
+// flies or glides (the lamias have their slither), one in the air, or one that's beaten.
+const BIG = 60;
+// Joy moments (the feel switch `joyMoments`, item 12): a rare find twinkles as it lands (world/drops.js joyOf: a unique
+// piece, a Mochi egg), with a soft rising chime; a level up with townspeople round her gets their clapping under the jingle
+// (they already cheer: world/townlife/brain.js townYouDid).
+const heardLanded = new WeakSet();
+function hearJoy(world, m, cam) {
+  const b = world.body;
+  for (const d of world.drops ?? []) {
+    if (!d.landed || heardLanded.has(d)) continue;
+    heardLanded.add(d);
+    const r = joyOf(d);
+    if (!r || d.dropped || Math.abs(d.x - b.x) > 420) continue;
+    const pan = Math.max(-0.7, Math.min(0.7, (d.x - (cam?.x ?? b.x - 320) - 320) / 400));
+    sfx('twinkle', { pan });
+    if (r >= 2) for (const [i, k] of [1, 1.26, 1.5].entries()) setTimeout(() => sfx('sweetChime', { pan, rate: k }), 140 + i * 110);
+  }
+  const lv = world.char?.level ?? 0;
+  if (m.joyLevel != null && lv > m.joyLevel && world.town) {
+    const near = Object.values(world.town.people ?? {}).filter((P) => !P.inside && !P.away && Math.abs(P.x - b.x) < 160).length;
+    if (near) setTimeout(() => sfx('tgclapbig', { db: near > 2 ? 0 : -4 }), 650);
+  }
+  m.joyLevel = lv;
+}
+
+function hearStrides(world, m) {
+  const you = world.body;
+  const step = STEPS[groundOf(world)] ?? 'stepGrass';
+  m.stride ??= new WeakMap();
+  for (const e of world.mobs ?? []) {
+    const d = e.def;
+    if (!d || d.fly || d.slither || !((d.h ?? 0) >= BIG)) continue;
+    const far = Math.hypot(e.x - you.x, (e.y - you.y) * 1.5);
+    const was = m.stride.get(e);
+    const s = { x: e.x, run: (was?.run ?? 0) + (was ? Math.abs(e.x - was.x) : 0), left: !was?.left };
+    m.stride.set(e, s);
+    if (!was || e.hp <= 0 || (e.air ?? 0) > 1 || far > 300 || Math.abs(e.x - was.x) > 12) {
+      s.run = 0;
+      continue;
+    }
+    if (s.run < d.h * 0.5) {
+      s.left = was.left;
+      continue;
+    }
+    s.run = 0;
+    const k = Math.min(1, (d.h - BIG) / 70);
+    const pan = Math.max(-0.6, Math.min(0.6, (e.x - you.x) / 220));
+    const db = -1 + 5 * k - (far / 300) * 11;
+    sfx(step, { pan, db, rate: (0.8 - 0.26 * k) * (s.left ? 1 : 0.96) });
+    if (k > 0.55) sfx('stomp', { pan, db: db - 13 + 6 * (k - 0.55) });
   }
 }
 
@@ -580,6 +659,8 @@ export function hearWorld(world, cam) {
   hearCanyon(world, m, cam);
   hearPaws(world, m);
   hearSlither(world, m);
+  if (TRY.bigSteps) hearStrides(world, m);
+  if (TRY.joyMoments) hearJoy(world, m, cam);
   const char = world.char;
   const b = world.body;
   const pan = (x) => Math.max(-0.7, Math.min(0.7, (x - (cam?.x ?? b.x - 320) - 320) / 400));
@@ -814,6 +895,7 @@ export function hearWorld(world, cam) {
   // (A cutscene can change the place's sound: festival night in the bedchamber. world/cast.js `amb`.)
   updateAmbience(world.cine?.amb ? { ...world.map, amb: world.cine.amb } : world.map, m.fightK);
   updateNearLoops(world.map, b.x, b.y);
+  setPlace(TRY.placeEcho ? placeOf(world) : 'open');
 }
 
 // Each summon: what it says when it starts a move, and now and then when it's idle.

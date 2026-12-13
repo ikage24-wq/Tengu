@@ -12,6 +12,7 @@
 
 import { context, busNode, now, audioReady, decodeFile } from './engine.js';
 import { sfx } from './sfx.js';
+import { TRY } from '../core/tryouts.js';
 
 // The time of day from the player's clock: 'dawn', 'day', 'dusk' or 'night'.
 export function dayPart(date = new Date()) {
@@ -96,6 +97,25 @@ const PLACES = {
     bed: { lp: 420, hp: 80, db: -40, lfo: 0.05, depth: 0.3 }, rec: 'marina', recDb: -19,
     day: [['chatter', 1.5, 4], ['gull', 5, 12], ['townBell', 30, 60]],
     night: [['chatter', 5, 12], ['woodCreak', 6, 14], ['townBell', 40, 80]],
+  },
+  // The three towns that shared the plain town's sounds have their own (the feel switch `townSounds`, the feel list's
+  // item 14, 2026-12-13; placeOf). Ember Crag, the warriors' town: the smithy's hammer ringing far off, a hawk over
+  // the cliffs; by night the forge still banked, crickets. Moonleaf Grove: leaves and wind chimes in the trees, birds;
+  // an owl and the chimes by night. The lagoon: the shore's waves and gulls under the chatter.
+  forgetown: {
+    bed: { lp: 420, hp: 80, db: -40, lfo: 0.05, depth: 0.3 }, rec: 'townday', recDb: -11,
+    day: [['chatter', 1.5, 4], ['smithy', 4, 9], ['hawkCry', 14, 30], ['townBell', 30, 60]],
+    night: [['chatter', 6, 14], ['smithy', 9, 20], ['cricket', 1, 3]],
+  },
+  grovetown: {
+    bed: { lp: 520, hp: 90, db: -40, lfo: 0.05, depth: 0.3 }, rec: 'forest', recDb: -20,
+    day: [['chatter', 2, 5], ['windChime', 6, 13], ['leafRustle', 5, 11], ['birdTrill', 6, 14]],
+    night: [['chatter', 7, 15], ['windChime', 8, 16], ['owl', 14, 30], ['cricket', 0.8, 2.4]],
+  },
+  lagoontown: {
+    bed: { lp: 420, hp: 80, db: -40, lfo: 0.05, depth: 0.3 }, rec: 'shore', recDb: -20,
+    day: [['chatter', 2, 5], ['gull', 6, 14], ['waveWash', 5, 10]],
+    night: [['chatter', 7, 15], ['waveWash', 5, 10], ['cricket', 1, 3]],
   },
   town: {
     bed: { lp: 420, hp: 80, db: -40, lfo: 0.05, depth: 0.3 }, rec: 'townday', recDb: -9,
@@ -210,7 +230,7 @@ export function placeOf(map) {
   if (map.dungeon === 'skywhale' || map.theme === 'skywhale') return 'skywhale';
   if (map.dungeon || map.theme === 'hollow') return 'hollow';
   if (map.indoor) return 'room';
-  if (map.isTown) return 'town';
+  if (map.isTown) return (TRY.townSounds && { crag: 'forgetown', grove: 'grovetown', lagoon: 'lagoontown' }[map.id]) || 'town';
   if (map.theme === 'grove' || map.theme === 'shrine' || map.theme === 'springs' || map.theme === 'tea') return 'forest';
   return PLACES[map.theme] ? map.theme : 'meadow';
 }
@@ -274,10 +294,13 @@ function startBed(kind) {
   src.connect(lp);
   lp.connect(hp);
   hp.connect(gain);
-  gain.connect(out);
+  // (`hush`: the whole bed, built and recorded, turned down together: a town at night.)
+  const hush = ac.createGain();
+  hush.connect(out);
+  gain.connect(hush);
   src.start();
   lfo.start();
-  bed = { kind, src, gain, lfo };
+  bed = { kind, src, gain, lfo, hush, hushK: 1 };
   if (PLACES[kind].rec) playRecorded(kind);
 }
 
@@ -308,7 +331,7 @@ function playRecorded(kind) {
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(Math.pow(10, PLACES[kind].recDb / 20), t + 2.5);
     src.connect(gain);
-    gain.connect(out);
+    gain.connect(mine.hush ?? out);
     src.start(t, Math.random() * buf.duration);
     mine.gain.gain.cancelScheduledValues(t);
     mine.gain.gain.setValueAtTime(mine.gain.gain.value, t);
@@ -349,6 +372,13 @@ export function updateAmbience(map, quiet = 0) {
   if (!kind) return;
   const t = now();
   const part = dayPart();
+  // A town goes quieter at night: its whole bed eases down by half, its little sounds 5 dB (the feel switch
+  // `townSounds`, item 14).
+  const hushK = TRY.townSounds && map.isTown && !map.indoor && part === 'night' ? 0.5 : 1;
+  if (bed?.hush && bed.hushK !== hushK) {
+    bed.hushK = hushK;
+    bed.hush.gain.setTargetAtTime(hushK, t, 2.5);
+  }
   const list = PLACES[kind][part === 'night' ? 'night' : 'day'];
   for (const [name, lo, hi] of list) {
     const at = next.get(name);
@@ -361,7 +391,7 @@ export function updateAmbience(map, quiet = 0) {
     // Dusk and dawn thin the birds out; a fight drowns the small sounds.
     if ((part === 'dusk' || part === 'dawn') && name.startsWith('bird') && Math.random() < 0.4) continue;
     if (Math.random() < quiet * 0.8) continue;
-    sfx(name, { bus: 'amb', pan: (Math.random() * 2 - 1) * 0.7, db: -quiet * 6 });
+    sfx(name, { bus: 'amb', pan: (Math.random() * 2 - 1) * 0.7, db: -quiet * 6 - (hushK < 1 ? 5 : 0) });
   }
 }
 

@@ -1501,10 +1501,10 @@ function stackNumbers(numbers) {
   }
 }
 
-export function drawNumbers(ctx, world, cam) {
+export function drawNumbers(ctx, world, cam, view) {
   stackNumbers(world.numbers);
-  // (Drawn in the soft remake's look: render/fightui.js.)
-  drawDamageNumbers(ctx, world, cam);
+  // (Drawn in the soft remake's look, kept inside `view`, the piece of the world on screen: render/fightui.js.)
+  drawDamageNumbers(ctx, world, cam, view);
 }
 
 // Loot plays out in beats: it pops out with a white flash and spins (edge-on and back) while it

@@ -34,6 +34,8 @@ import { tickNet, leaveRoom, othersHere } from './net/online.js';
 import { ISLAND_LESSONS } from './world/tutorial.js';
 import { playScene } from './world/story.js';
 import { createTouch, touchFrame } from './ui/touch.js';
+import { measureScreen } from './ui/uisize.js';
+import { createPad, padPoll, padFrame } from './ui/pad.js';
 import { targetAt, walkTo, steer } from './world/clicks.js';
 
 loadSettings();
@@ -43,6 +45,8 @@ const ctx = canvas.getContext('2d');
 const input = createInput(canvas);
 // Phones and tablets: on-screen controls (see ui/touch.js).
 const touch = createTouch(canvas, input);
+// Game controllers (see ui/pad.js).
+const pad = createPad(input);
 
 // Render at the display's pixel density so text stays sharp; the game itself is 640x360.
 // (Big screen: Fast draws at most twice the game's size and lets the screen stretch it, smoothly,
@@ -230,7 +234,9 @@ function step(now) {
   ctx.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
   ctx.imageSmoothingEnabled = false;
   setHd(settings.hdGraphics, pixelScale);
+  measureScreen(canvas);
   const ui = beginUi(ctx, input);
+  padPoll(pad, dt, screen, world, uiState);
 
   if (screen !== 'game') {
     updateMusic('title');
@@ -370,6 +376,7 @@ function step(now) {
 
   // The touch controls over everything else while playing.
   touchFrame(touch, ctx, screen, world, uiState);
+  padFrame(pad, ctx, screen, world, uiState);
   if (canvas.style.filter !== VIVID) canvas.style.filter = VIVID;
   endUi(ui);
   endFrame(input);
