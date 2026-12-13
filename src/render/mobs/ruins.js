@@ -3,9 +3,9 @@
 //   acolyte       Ruin Acolyte: a floating hooded temple girl with a censer and a wisp living in it
 //                 (2026-11-22, replaced the Will-o'-Wisp; since 2026-11-26 rebuilt to the new standard on
 //                 her own copy of the kid base: render/acolyte/).
-//   gargoyle      Gargoyle Kid: an impish little gargoyle with stone wings, horns and tail, who turns to
-//                 stone for fun (2026-11-22, replaced the Imp; since 2026-11-26 rebuilt to the new
-//                 standard on her own copy of the kid base: render/gargoyle/).
+//   gargkid       Gargoyle Kid: the Roof Sentinel, a young stone gargoyle on four clawed paws, wings folded,
+//                 still keeping watch on the temple roof (2026-12-13, made from scratch on its own copy of
+//                 the lynx base, replacing the flying gargoyle: render/gargkid/).
 //   boneknight    Pangolin Sentry: the old Moon Guard's mascot pangolins in their dented helmets, still
 //                 on patrol in the Sunken Crypt (2026-11-26, replaced the Dullahan; on its own copy of the
 //                 creature base: render/pangolin/).
@@ -21,25 +21,25 @@
 
 import { PANGOLIN_ART, PANGOLIN_SIZE } from '../pangolin/index.js';
 import { ACOLYTE_ART } from '../acolyte/index.js';
-import { GARGOYLE_ART } from '../gargoyle/index.js';
 import { HERMIT_ART, HERMIT_SIZE } from '../hermit/index.js';
 import { GEODE_TURTLE_ART, GEODE_TURTLE_SIZE } from '../geodeturtle/index.js';
 import { BATH_HAMSTER } from '../bathhamster/index.js';
+import { GARGKID_ART } from '../gargkid/index.js';
 
 // Every design flies or walks with its own cadence: `stride` is how far it travels per cycle.
 export const ART = {
   acolyte: ACOLYTE_ART,
-  gargoyle: GARGOYLE_ART,
   boneknight: PANGOLIN_ART,
   crystalslime: HERMIT_ART,
   rockgolem: GEODE_TURTLE_ART,
   shade: BATH_HAMSTER.art,
+  gargkid: GARGKID_ART,
 };
 
 // New display names, and the hitbox each design wants: { key: { name, w, h } }.
 export const INFO = {
   acolyte: { name: 'Ruin Acolyte', w: 26, h: 40 },
-  gargoyle: { name: 'Gargoyle Kid', w: 28, h: 38 },
+  gargkid: { name: 'Gargoyle Kid', w: 30, h: 30 },
   boneknight: { name: 'Pangolin Sentry', w: PANGOLIN_SIZE.w, h: PANGOLIN_SIZE.h },
   crystalslime: { name: 'Gem Mimic', ...HERMIT_SIZE },
   rockgolem: { name: 'Geode Turtle', w: GEODE_TURTLE_SIZE.w, h: GEODE_TURTLE_SIZE.h },

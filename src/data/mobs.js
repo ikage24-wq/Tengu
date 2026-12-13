@@ -195,14 +195,15 @@ export const MOBS = {
     id: 'wisp', name: 'Ruin Acolyte', level: 20, hp: 660, atk: 62, def: 18, acc: 46, eva: 7, exp: 480, gold: [7, 16],
     speed: 34, rest: [8, 13], w: 26, h: 40, art: 'acolyte', fly: true, moves: ['swing', 'wisp', 'cloud'], drops: [{ id: 'wisp_flame', chance: 0.45 }, { id: 'amethyst', chance: 0.08 }],
   }),
-  // The Gargoyle Kid (2026-11-22, replacing the Imp; since 2026-11-26 rebuilt on her own copy of the
-  // kid base, render/gargoyle/): an impish little gargoyle from the temple's gutters, flying on heavy
-  // stone wings (two beats, then a sinking glide), who freezes into a statue for fun. A steady flier,
-  // easy to follow (the Imp's darting made it the slowest hunt in the game). `rest` long enough for a
-  // piece of her idle act; moves: Horn Dive, Gutter Spout, Stone Drop.
+  // The Gargoyle Kid (2026-12-13, made from scratch on its own copy of the lynx base, render/gargkid/; it replaced the
+  // flying gargoyle of 2026-11-22): the Roof Sentinel, a young stone gargoyle still keeping watch on the Moon Temple's
+  // roof for a guard that never came back. A lean, serious four-beat prowl on clawed paws, its wings folded; idle
+  // acting (keeps watch, rouses its wings, hears something, goes still as its statue), `rest` long enough for one;
+  // moves: Statue Pounce, Wing Buffet, Horn Butt, with a flinch (stone chips knocked off it) and a brace. It keeps its
+  // id for saves and quests, and its drops.
   gloombat: mob({
     id: 'gloombat', name: 'Gargoyle Kid', level: 22, hp: 740, atk: 67, def: 15, acc: 50, eva: 8, exp: 540, gold: [7, 18],
-    speed: 50, rest: [8, 13], w: 28, h: 38, art: 'gargoyle', fly: true, moves: ['dive', 'spout', 'drop'], drops: [{ id: 'bat_wing', chance: 0.65 }, { id: 'silver_ore', chance: 0.08 }],
+    speed: 30, rest: [8, 13], w: 30, h: 30, art: 'gargkid', moves: ['statuePounce', 'wingBuffet', 'hornButt'], drops: [{ id: 'bat_wing', chance: 0.65 }, { id: 'silver_ore', chance: 0.08 }],
   }),
   // The Pangolin Sentry (2026-11-26, replacing the Dullahan; render/pangolin/, on its own copy of the
   // creature base): the old Moon Guard's mascot pangolins, still on patrol in the Sunken Crypt in their

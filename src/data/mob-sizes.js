@@ -21,7 +21,7 @@ export const MOB_SIZE = {
   mossowlet: 0.85, // Moss Owlet: a little owlet chick, as filmed and approved
   redpanda: 1, // Weeping Loris: about 30 px as drawn (as filmed and approved), a slow loris, below her chin
   wisp: 0.92, // Ruin Acolyte: about 44 px, a hooded acolyte
-  gloombat: 0.83, // Gargoyle Kid: about 40 px, a gargoyle kid: a child
+  gloombat: 1, // Gargoyle Kid: about 40 px on all fours, a young gargoyle about her height, as filmed and approved
   rockgolem: 1.55, // Geode Turtle: about 34 px, a big geode turtle, the cave's strongest
   marimo: 0.86, // Marimo: about 24 px, a moss ball
   glasssnail: 0.67, // Glass Snail: about 32 px, a snail, shell and eye stalks in

@@ -12,7 +12,8 @@ before anything is shown.
   said the shrine door was missing, which was wrong.)
 - **Monsters:** Pangolin Sentries (Lv 24, the old Moon Guard's pangolins in dented helmets, "still on patrol for a war
   that ended twenty years ago"), Ruin Acolytes (Lv 20, censers; Nim's runaway candles live in them as wisps), Gargoyle
-  Kids (Lv 22, nest in the temple gutters lined with Gutter Feathers, steal anything shiny: Marina's diving-lamp glass).
+  Kids (Lv 22, nest in the temple gutters lined with Gutter Feathers, steal anything shiny: Marina's diving-lamp glass;
+  since 2026-12-13 a young stone gargoyle on four paws keeping watch on the roof).
 - **Quests that name places:** the Temple Roof (Nim's Caped Candle stands there every night, `above: 440`); the old
   gatehouse at the top (Brann held it alone all night twenty years ago; tally marks on its wall, nine of them;
   `above: 310`); wisp-light (Elowen's kettle lid); Gutter Feathers (Tora's bellows, Rowan's fletching).
