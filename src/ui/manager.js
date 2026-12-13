@@ -24,6 +24,7 @@ import { bagWindow } from './bag.js';
 import { questsWindow } from './quests.js';
 import { npcWindow, deathWindow } from './npc.js';
 import { drawHud, ALL_MENUS } from './hud.js';
+import { drawSaveNote } from './savenote.js';
 import { stars } from './night.js';
 import { worldMapWindow } from './worldmap.js';
 import { createChat, chatInput, updateChat, drawChatBar } from './chat.js';
@@ -433,6 +434,8 @@ export function drawUi(ui, state, world) {
   drawPings(ui, state, world);
   drawOrderWheel(ui, state, world);
   drawHud(ui, state, world);
+  // A save that didn't go through: the note under the clock until one does (ui/savenote.js).
+  drawSaveNote(ui.ctx);
   // The guide arrow and pill, while a route is set.
   drawGuide(ui, state, world);
   // Quest moments: taking one, an objective filling, a quest ready, the reward card.

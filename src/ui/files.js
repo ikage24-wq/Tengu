@@ -4,12 +4,16 @@
 // the world's name, its heroes with their levels, the time played and when it was last played; an
 // empty one is a fresh poster asking for a new world. Pick one to play it; copy it into an empty
 // file, or delete it (after a warning).
+// Save safety (2026-12-13, core/save.js): a world can be taken home as a file (the scroll beside Copy) and brought
+// back into an empty file (the scroll beside Create World); a world whose save wouldn't read and was loaded from
+// its last good save wears the theatre's UNDERSTUDY stamp.
 
 import { drawHero } from '../render/hero.js';
 import { withZoom } from '../render/pixel.js';
 import { wornGear } from '../core/character.js';
-import { FILES } from '../core/save.js';
-import { COLORS, text, box, button, hover, clicked, font, icon, tooltip } from './kit.js';
+import { FILES, exportWorld, importWorld, loadWorld, worldChars, saveHealth } from '../core/save.js';
+import { COLORS, text, box, button, hover, clicked, font, icon, tooltip, roundRect } from './kit.js';
+import { NIGHT, felt, T, serif } from './night.js';
 
 // Silly world names to start from (a new world can be renamed before it's made).
 const NAMES = ['Biscuit Bay', 'Snail Hollow', 'Grindstone Isle', 'Loot Lagoon', 'Side Quest Shores', 'Puffbun Point', 'Mount Respawn',
@@ -165,6 +169,7 @@ function playbill(ui, i, w, chars, time, live, state) {
       text(ctx, k, x + 16, ry + 9, { size: 7, bold: true, color: COLORS.muted });
       text(ctx, v, x + W - 16, ry + 9, { size: 7.5, bold: true, align: 'right', color: COLORS.ink });
     });
+    if (state.restored?.has(i)) understudy(ctx, x + W - 36, y + 96);
   }
   ctx.restore();
   if (live && clicked(ui, x, Y, W, H - 32)) {
@@ -174,26 +179,60 @@ function playbill(ui, i, w, chars, time, live, state) {
   // Under the selected playbill: Play (or New World), and Copy and Delete for a world.
   if (!on) return null;
   const by = Y + H - 26;
-  if (!w) return button(ui, x + 12, by, W - 24, 20, 'Create World', { primary: true, size: 10, enabled: live }) ? 'open' : null;
-  if (button(ui, x + 10, by, W - 66, 20, 'Play', { primary: true, size: 10, enabled: live })) return 'open';
+  if (!w) {
+    if (button(ui, x + 10, by, W - 44, 20, 'Create World', { primary: true, size: 10, enabled: live })) return 'open';
+    return roundButton(ui, x + W - 30, by, 'scroll', 'Bring in a world from a file', 'import', true, live);
+  }
+  if (button(ui, x + 10, by, W - 88, 20, 'Play', { primary: true, size: 10, enabled: live })) return 'open';
   const free = state.worlds.findIndex((o) => !o);
-  for (const [k, ic, tip, act, ok] of [[0, 'copy', free < 0 ? 'No empty file to copy into' : `Copy to File ${free + 1}`, 'copy', free >= 0], [1, 'trash', 'Delete this world', 'delete?', true]]) {
-    const tx = x + W - 52 + k * 22;
-    const h = live && hover(ui, tx, by, 20, 20);
-    box(ctx, tx, by, 20, 20, { fill: h && ok ? (act === 'copy' ? '#e6f4ff' : '#ffd3dc') : '#f3e8fb', edge: COLORS.cellEdge, r: 10, width: 1.2 });
-    icon(ctx, ic, tx + 10, by + 10, 10, ok ? (h && act !== 'copy' ? COLORS.bad : COLORS.muted) : '#d0c8d8');
-    if (h) tooltip(ui, [{ text: tip, bold: true }]);
-    if (live && ok && clicked(ui, tx, by, 20, 20)) return act;
+  for (const [k, ic, tip, act, ok] of [[0, 'scroll', 'Take a copy home as a file', 'export?', true], [1, 'copy', free < 0 ? 'No empty file to copy into' : `Copy to File ${free + 1}`, 'copy', free >= 0], [2, 'trash', 'Delete this world', 'delete?', true]]) {
+    const r = roundButton(ui, x + W - 74 + k * 22, by, ic, tip, act, ok, live);
+    if (r) return r;
   }
   return null;
 }
+
+// A round button under a playbill: the scroll (a file, out or in) warm as the playbill's paper, Copy blue, Delete red.
+function roundButton(ui, tx, by, ic, tip, act, ok, live) {
+  const { ctx } = ui;
+  const h = live && hover(ui, tx, by, 20, 20);
+  const hot = { copy: '#e6f4ff', 'delete?': '#ffd3dc' }[act] ?? '#fff1cc';
+  box(ctx, tx, by, 20, 20, { fill: h && ok ? hot : '#f3e8fb', edge: COLORS.cellEdge, r: 10, width: 1.2 });
+  const col = !ok ? '#d0c8d8' : act === 'delete?' ? (h ? COLORS.bad : COLORS.muted) : ic === 'scroll' ? '#a0703a' : COLORS.muted;
+  icon(ctx, ic, tx + 10, by + 10, 10, col);
+  if (h) tooltip(ui, [{ text: tip, bold: true }]);
+  if (live && ok && clicked(ui, tx, by, 20, 20)) return act;
+  return null;
+}
+
+// The stamp on a world whose save was loaded from its last good one: the understudy went on tonight.
+function understudy(ctx, cx, cy) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-0.22);
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = '#c8304e';
+  ctx.lineWidth = 1.4;
+  roundRect(ctx, -32, -12, 64, 24, 4);
+  ctx.stroke();
+  ctx.lineWidth = 0.6;
+  roundRect(ctx, -29.5, -9.5, 59, 19, 3);
+  ctx.stroke();
+  text(ctx, 'UNDERSTUDY', 0, 0, { size: 7.5, bold: true, align: 'center', color: '#c8304e' });
+  text(ctx, 'last good save went on', 0, 6.5, { size: 4.6, bold: true, align: 'center', color: '#c8304e' });
+  ctx.restore();
+}
+
+// Which files had a save loaded from its backup (core/save.js saveHealth.restored: a world's key or a hero's).
+const restoredFiles = () => new Set(saveHealth.restored.map((r) => /^twzt-w(\d+)(-|$)/.exec(r.key)).filter(Boolean).map((m) => Number(m[1])));
 
 // `state`: { file, worlds: [world|null x3], chars: [[...4] x3], confirm, naming, name }.
 // Returns 'open', 'create', 'copy', 'delete', 'back' or null.
 export function filesScreen(ui, time, state) {
   const { ctx } = ui;
   const keys = ui.input.pressed;
-  const live = !state.confirm && !state.naming;
+  const live = !state.confirm && !state.naming && !state.exporting && !state.notice && !state.reading;
+  state.restored = restoredFiles();
   backstage(ctx, time);
   text(ctx, 'Choose a save file', 320, 32, { size: 15, bold: true, align: 'center', color: '#ffe9a6', outline: '#5a2a3a' });
   text(ctx, 'Each one is a world of its own. Up to four heroes live in it and share an island, a Monster Book, a wardrobe and a storage chest.', 320, 46, { size: 7.5, align: 'center', color: 'rgba(255,240,220,0.8)' });
@@ -220,24 +259,113 @@ export function filesScreen(ui, time, state) {
     state.confirm = true;
     pick = null;
   }
+  if (pick === 'export?') {
+    state.exporting = true;
+    pick = null;
+  }
+  if (pick === 'import') {
+    pickSaveFile(state);
+    pick = null;
+  }
   if (state.naming) pick = naming(ui, state, time) ?? pick;
   if (state.confirm) pick = confirmDelete(ui, state) ?? pick;
+  if (state.exporting) exportWindow(ui, state);
+  if (state.notice) noticeWindow(ui, state);
   return pick;
 }
 
-function modal(ctx, title, h) {
+function modal(ctx, title, h, w = 240) {
   ctx.fillStyle = 'rgba(30,14,40,0.55)';
   ctx.fillRect(0, 0, 640, 360);
-  const x = 200;
+  const x = 320 - w / 2;
   const y = 180 - h / 2;
   ctx.fillStyle = 'rgba(20,8,30,0.35)';
-  ctx.fillRect(x + 3, y + 5, 240, h);
+  ctx.fillRect(x + 3, y + 5, w, h);
   ctx.fillStyle = '#fff3d8';
-  ctx.fillRect(x, y, 240, h);
+  ctx.fillRect(x, y, w, h);
   ctx.fillStyle = '#d83a5a';
-  ctx.fillRect(x, y, 240, 22);
+  ctx.fillRect(x, y, w, 22);
   text(ctx, title, 320, y + 15, { size: 10, bold: true, align: 'center', color: '#ffffff' });
   return { x, y };
+}
+
+// Taking a world home: what goes in the file, and the warning that it holds the friend code's secret key, sewn on
+// a patch of night felt so it reads as the one thing to remember.
+function exportWindow(ui, state) {
+  const { ctx } = ui;
+  const w = state.worlds[state.file];
+  const n = state.chars[state.file].filter(Boolean).length;
+  const { x, y } = modal(ctx, 'Take a copy home', 150, 260);
+  text(ctx, `${w?.name ?? 'This world'} and its ${n} hero${n === 1 ? '' : 'es'}, as one file`, 320, y + 40, { size: 9, bold: true, align: 'center', color: COLORS.ink });
+  text(ctx, 'to keep safe, or to play on another computer.', 320, y + 52, { size: 7.5, align: 'center', color: COLORS.muted });
+  felt(ctx, x + 14, y + 62, 232, 46, 6, { shadow: true });
+  icon(ctx, 'lock', x + 31, y + 85, 13, NIGHT.pink);
+  T(ctx, 'Keep this file to yourself.', x + 47, y + 78, serif(9, NIGHT.gold));
+  T(ctx, 'It holds your friend code\u2019s secret key:', x + 47, y + 90, { size: 7, wt: 700, color: NIGHT.text });
+  T(ctx, 'anyone who has it can visit as you.', x + 47, y + 100, { size: 7, wt: 700, color: NIGHT.text });
+  if (button(ui, x + 20, y + 118, 130, 20, 'Save the File', { primary: true, size: 10 })) {
+    state.exporting = false;
+    const body = exportWorld(state.file);
+    if (body) download(`${(w?.name ?? 'World').replace(/[^\w '&-]/g, '')} - Tengu save.json`, body);
+  }
+  if (button(ui, x + 160, y + 118, 80, 20, 'Cancel', { size: 10 }) || ui.input.pressed.has('Escape')) state.exporting = false;
+}
+
+// What came of bringing a world in: on the bill, or why not (nothing was changed).
+const WHY = {
+  'not a save': ['That file isn\u2019t a Tengu save.', 'Pick a file saved with "Take a copy home".'],
+  newer: ['That save is from a newer Tengu.', 'Update the game, then bring it in.'],
+  'not empty': ['This file isn\u2019t empty any more.', 'Pick an empty playbill to bring it into.'],
+  damaged: ['That save is damaged.', 'A hero in it wouldn\u2019t load, so nothing was changed.'],
+  storage: ['There\u2019s no room to save it.', 'The game\u2019s storage is full; nothing was changed.'],
+  unread: ['That file couldn\u2019t be read.', 'Nothing was changed.'],
+};
+function noticeWindow(ui, state) {
+  const { ctx } = ui;
+  const nt = state.notice;
+  const { x, y } = modal(ctx, nt.ok ? 'Welcome back!' : 'Couldn\u2019t bring it in', 96);
+  const [a, b] = nt.ok ? [`${nt.name} is on the bill again.`, `In File ${nt.file + 1}, with every hero it had.`] : WHY[nt.why] ?? WHY.unread;
+  text(ctx, a, 320, y + 42, { size: 9.5, bold: true, align: 'center', color: COLORS.ink });
+  text(ctx, b, 320, y + 56, { size: 7.5, align: 'center', color: COLORS.muted });
+  if (button(ui, x + 70, y + 68, 100, 20, 'OK', { primary: true, size: 10 }) || ui.input.pressed.has('Escape') || ui.input.pressed.has('Enter')) state.notice = null;
+}
+
+// The file going home: the browser's own download (the desktop app asks where to put it).
+function download(name, body) {
+  if (typeof document === 'undefined') return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+// Bringing one in: the system's own file picker, then the file read into the empty playbill picked.
+let picker = null;
+function pickSaveFile(state) {
+  if (typeof document === 'undefined') return;
+  const to = state.file;
+  picker ??= Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' });
+  picker.value = '';
+  picker.onchange = async () => {
+    const f = picker.files?.[0];
+    if (!f) return;
+    state.reading = true;
+    let r;
+    try {
+      r = importWorld(await f.text(), to);
+    } catch {
+      r = { ok: false, why: 'unread' };
+    }
+    state.reading = false;
+    if (r.ok) {
+      state.worlds[to] = loadWorld(to);
+      state.chars[to] = worldChars(to);
+      state.file = to;
+    }
+    state.notice = { ...r, file: to, name: state.worlds[to]?.name };
+  };
+  picker.click?.();
 }
 
 // Naming a new world: a suggested silly name to keep, reroll or type over.

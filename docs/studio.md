@@ -548,6 +548,12 @@ stuff that helps me also."
   sound into the film. Before, after and one over the other go to `<outbox>/studio/feelfilm/<take>/`; `--join=<file>`
   puts several takes' films one after another; `--perf` gives frame times only; `--list` lists the takes. Its takes
   and queries are tested in `tests/studio-feelfilm.test.js`.
+- **Save screens proof** (`npx electron tools/studio/saveproof.cjs [--save=<keys.json>] [--out=<folder>]`): the real
+  game, never shown, with a save put into its own empty storage, clicked through every save screen with real mouse
+  clicks: a world taken home as a file (the download caught, no dialog), brought back into an empty file (the file
+  picker answered, no dialog), a damaged save loaded from its backup (the UNDERSTUDY stamp), and a full storage in
+  play (the "Couldn't save!" note, then "Saved!", then gone). Pictures at game size and a result in
+  `<outbox>/studio/saves/`. Checked by `tests/save-screens.test.js`.
 - **Tidy** (`node tools/studio/tidy.mjs [--go]`): old studio output in the outbox (a map's check reports except its
   newest, runner summaries older than three days except each job's newest) moved to `<outbox>-archive/studio-<day>/`
   with the same paths. Without `--go` it only says what would move. It never deletes.
