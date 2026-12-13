@@ -142,24 +142,21 @@ function shutEye(P, o, kind, S) {
 
 // The eye in its style: the round socket shade in the disc, the iris (or the glossy dark of a chick's eye), the pupil,
 // the glints, the lid and its rim, the wet shine and a tear.
-function paintEye(P, o, st, ex, look) {
-  const S = ST[st];
-  const lid = clamp((S.lid ?? 0) + (ex.lid ?? 0), 0, 0.96);
-  const droop = (S.droop ?? 0) + (ex.droop ?? 0);
-  const bot = (S.bot ?? 0) + (ex.bot ?? 0);
-  // the socket: a soft shade round the eye in the cream disc (an owl's eye sits in a ring of finer feathers)
-  P.detail(ell(0.2 * o, 0.6, EW * 0.64, EH * 0.62), rgba(T.DISC.sh, 0.55), { blur: 1.2 });
-  P.detail(ell(0, 0.2, EW * 0.56, EH * 0.55), rgba(T.DISC.rim, 0.22), { blur: 0.8 });
-  const { top, low, pts, ry } = openingOf(o, lid, droop, bot);
-  const W = poly(pts);
-  // the white round the iris (an owl's shows almost none: a soft pale rim)
-  P.detail(W, lin(0, -ry, 0, ry, [[0, '#d9dcea'], [0.5, '#f4f4fa'], [1, '#ffffff']]));
-  const ir = (S.size * Math.min(EW, EH)) / 2;
-  const [lx, ly] = look;
-  const ix = lx * (EW / 2 - ir) * 0.9;
-  const iy = ly * (EH / 2 - ir) * 0.9 + 0.3;
+// (layer: 'all' the whole eye in one picture, as eyePiece paints it; in play (drawEye) it comes in layers instead, so
+// a glance never paints a new picture: 'back' the socket and the white, 'shade' the lid's shade, 'top' the rims, the
+// lid, the wet and a tear, each painted once for its mood and lids; the iris and the glints painted once and moved to
+// where the eye looks, clipped to the opening as here.)
+const lidsOf = (S, ex) => [clamp((S.lid ?? 0) + (ex.lid ?? 0), 0, 0.96), (S.droop ?? 0) + (ex.droop ?? 0), (S.bot ?? 0) + (ex.bot ?? 0)];
+const irisR = (S) => (S.size * Math.min(EW, EH)) / 2;
+const irisAt = (S, [lx, ly]) => {
+  const ir = irisR(S);
+  return [lx * (EW / 2 - ir) * 0.9, ly * (EH / 2 - ir) * 0.9 + 0.3];
+};
+// the iris, its glow, ring and pupil (clipped to the opening W where one is given)
+function paintIris(P, S, ix, iy, W) {
+  const ir = irisR(S);
   const iris = ell(ix, iy, ir, ir * 1.02);
-  const WI = [W, iris];
+  const WI = W ? [W, iris] : iris;
   const [ring, dk, mid, low2] = S.ir;
   P.detail(iris, lin(ix, iy - ir, ix, iy + ir, [[0, dk], [0.45, mid], [1, low2]]), { clip: W });
   // the iris's glow from below (light through the wet lens)
@@ -176,9 +173,10 @@ function paintEye(P, o, st, ex, look) {
   P.detail(iris, 'rgba(0,0,0,0)', { clip: WI, stroke: rgba(ring, 0.6), slw: 2, blur: 0.5 });
   // the pupil
   P.detail(ell(ix + 0.1, iy + 0.1, ir * S.pupil, ir * S.pupil * 1.04), rad(ix, iy, ir * S.pupil * 1.1, [[0, S.pupilC], [0.8, S.pupilC], [1, mixHex(S.pupilC, dk, 0.6)]]), { clip: W });
-  // the lid's shade over the top of the eye
-  P.detail(poly(ribbon(top, () => EH * 0.34, { n: 1 })), rgba('#3a3458', 0.3), { clip: W, blur: 0.9 });
-  // the glints: a big soft window up toward the light, a small one low on the other side
+}
+// the glints: a big soft window up toward the light, a small one low on the other side
+function paintGlints(P, S, ix, iy, W) {
+  const ir = irisR(S);
   const gx = ix + ir * 0.34;
   const gy = iy - ir * 0.36;
   if (S.glint === 'window') {
@@ -188,6 +186,26 @@ function paintEye(P, o, st, ex, look) {
     P.detail(ell(gx, gy, ir * 0.27, ir * 0.25), '#ffffff', { clip: W });
   }
   P.detail(ell(ix - ir * 0.42, iy + ir * 0.44, ir * 0.14, ir * 0.12), rgba('#ffffff', 0.9), { clip: W });
+}
+function paintEye(P, o, st, ex, look, layer = 'all') {
+  const S = ST[st];
+  const [lid, droop, bot] = lidsOf(S, ex);
+  const all = layer === 'all';
+  if (all || layer === 'back') {
+    // the socket: a soft shade round the eye in the cream disc (an owl's eye sits in a ring of finer feathers)
+    P.detail(ell(0.2 * o, 0.6, EW * 0.64, EH * 0.62), rgba(T.DISC.sh, 0.55), { blur: 1.2 });
+    P.detail(ell(0, 0.2, EW * 0.56, EH * 0.55), rgba(T.DISC.rim, 0.22), { blur: 0.8 });
+  }
+  const { top, low, pts, ry } = openingOf(o, lid, droop, bot);
+  const W = poly(pts);
+  // the white round the iris (an owl's shows almost none: a soft pale rim)
+  if (all || layer === 'back') P.detail(W, lin(0, -ry, 0, ry, [[0, '#d9dcea'], [0.5, '#f4f4fa'], [1, '#ffffff']]));
+  const [ix, iy] = irisAt(S, look);
+  if (all) paintIris(P, S, ix, iy, W);
+  // the lid's shade over the top of the eye
+  if (all || layer === 'shade') P.detail(poly(ribbon(top, () => EH * 0.34, { n: 1 })), rgba('#3a3458', 0.3), { clip: W, blur: 0.9 });
+  if (all) paintGlints(P, S, ix, iy, W);
+  if (!all && layer !== 'top') return;
   // wet along the lower lid: a thin bright shine, the eye brimming
   if (S.wet) P.detail(poly(ribbon(low.slice(4, -4), swell(1.3, 0.05), { n: 1 })), rgba('#e6f2ff', 0.75 * S.wet), { clip: W, blur: 0.35 });
   // the rim: the lid line strong (thicker toward the outer corner), the lower line soft
@@ -213,7 +231,7 @@ function paintEye(P, o, st, ex, look) {
 // (gaze: where it's looking just now, [x, y] -1..1 on top of its mood's look, its eyes glancing about; lid: its lids
 // heavy with sleep, 0..1 on top of its mood's. Both in eighths, so a glance moves the irises in small even steps.)
 // (back: its head turned right round, looking behind it: its mood's look turns the other way)
-export function eyePiece(which, name = 'calm', blink = false, f = 0, gaze = null, lidUp = 0, back = false) {
+function eyeOf(which, name, blink, f, gaze, lidUp, back) {
   const st = ES();
   const ex = exprOf(name);
   const q = qf(f, 8);
@@ -231,10 +249,46 @@ export function eyePiece(which, name = 'calm', blink = false, f = 0, gaze = null
   const kind = stage >= 3 ? 'down' : ex.closed;
   const lidK = !kind && stage > 0 ? (stage === 1 ? 0.45 : 0.8) : 0;
   const ee = lidK ? { ...e, lid: lerp(e.lid ?? 0, 1, lidK) } : e;
+  return { st, o, q, gx, gy, lu, look, stage, kind, lidK, ee };
+}
+// The whole eye in one picture (Tengu Studio's sheets; in play drawEye draws it in layers, looking the same).
+export function eyePiece(which, name = 'calm', blink = false, f = 0, gaze = null, lidUp = 0, back = false) {
+  const { st, o, q, gx, gy, lu, look, stage, kind, lidK, ee } = eyeOf(which, name, blink, f, gaze, lidUp, back);
   return piece(`mo:eye:${st}:${which}:${name}:${kind ?? 'o'}${lidK ? `b${stage}` : ''}:${q}:${gx},${gy},${lu}${back ? ':back' : ''}`, [-10, -10, 10, 11], (P) => {
     if (kind) shutEye(P, o, kind, ST[st]);
     else paintEye(P, o, st, ee, look);
   }, { out: T.out, lw: LWD });
+}
+// The eye in play, in layers (2026-12-13): one picture for every glance, lid and turn of its head made the game paint
+// new ones all the time (the speed test), so each layer is painted once and the iris and glints moved to where it
+// looks. The same pictures as eyePiece's, pixel for pixel but for rounding.
+const eyeLayer = (st, which, name, tag, lu, ee, o, layer) =>
+  piece(`mo:eye-${layer}:${st}:${which}:${name}:${tag}:${lu}`, [-10, -10, 10, 11], (P) => paintEye(P, o, st, ee, [0, 0], layer), { out: T.out, lw: LWD });
+const irisPiece = (st, part) =>
+  piece(`mo:eye-${part}:${st}`, [-10, -10, 10, 10], (P) => (part === 'iris' ? paintIris : paintGlints)(P, ST[st], 0, 0, null), { out: T.out, lw: LWD });
+function drawEye(ctx, which, name, blink, f, gaze, lidUp, back, flash) {
+  const { st, o, lu, look, stage, kind, lidK, ee } = eyeOf(which, name, blink, f, gaze, lidUp, back);
+  if (kind) return drawPiece(ctx, piece(`mo:eye-shut:${st}:${which}:${kind}`, [-10, -10, 10, 11], (P) => shutEye(P, o, kind, ST[st]), { out: T.out, lw: LWD }), 'fill', flash);
+  const S = ST[st];
+  const tag = lidK ? `b${stage}` : 'o';
+  const [lid, droop, bot] = lidsOf(S, ee);
+  const { pts } = openingOf(o, lid, droop, bot);
+  const [ix, iy] = irisAt(S, look);
+  const moved = (part) => {
+    ctx.save();
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.clip();
+    ctx.translate(ix, iy);
+    drawPiece(ctx, irisPiece(st, part), 'fill', flash);
+    ctx.restore();
+  };
+  drawPiece(ctx, eyeLayer(st, which, name, tag, lu, ee, o, 'back'), 'fill', flash);
+  moved('iris');
+  drawPiece(ctx, eyeLayer(st, which, name, tag, lu, ee, o, 'shade'), 'fill', flash);
+  moved('glint');
+  drawPiece(ctx, eyeLayer(st, which, name, tag, lu, ee, o, 'top'), 'fill', flash);
 }
 
 // ---------- Its face: the head's down, the disc, beak, brows and blush ----------
@@ -668,7 +722,7 @@ export function drawHead(ctx, a, mode, name = 'calm', blink = false, f = 0, gaze
       ctx.save();
       ctx.translate(back ? -ex : ex, ey);
       ctx.scale(kx, ky);
-      drawPiece(ctx, eyePiece(back ? (which === 'N' ? 'F' : 'N') : which, name, blink, f, gaze, lidUp, back), 'fill', fl);
+      drawEye(ctx, back ? (which === 'N' ? 'F' : 'N') : which, name, blink, f, gaze, lidUp, back, fl);
       ctx.restore();
     }
   }
