@@ -2067,63 +2067,85 @@ export const MOVES = {
       },
     };
   },
-  // Fireball Golf (the player picked "Proper golf swing"): she steps up to the ball and bends over
-  // it, the giant staff's head down at it, tongue out, one eye shut, sizing it up; two little
-  // waggles; a big slow backswing, turning away, the staff wound up high behind her, a beat at the
-  // top; then the downswing whips through (THWACK) and on round into a high follow-through, the staff
-  // wrapped over her shoulder, up on her front toe, back heel up; she lets go with one hand to shade
-  // her eyes and watch it bounce away, then a smug little nod.
+  // Fireball Golf (the player picked "Proper golf swing"), re-animated 2026-12-13. Six beats, each with
+  // its own wind-up, overshoot and settle in her body, hair and cape (the staff itself moves in clean
+  // arcs, never wobbling: only its two waggles, which are the joke):
+  //   - a little hop back to measure it, the giant staff swung down off her shoulder to rest behind the ball;
+  //   - bent over it, tongue out, one eye shut, two waggles with a wiggle of the hips;
+  //   - the backswing: slow off the ball, coiling onto her back foot, front heel up, the staff high behind;
+  //   - a held breath at the top, sinking a touch, then the whip down through the ball, stepping into it;
+  //   - the finish: tall, arched back, up on her front toe, the staff wrapped round over her shoulder;
+  //   - one hand up to shade her eyes, up on tiptoe peeking after it, then a smug little nod.
   mggolf(p, dur = GOLF.dur) {
     const e = p * dur;
     const G = GOLF;
     const k = (s) => s / dur;
-    const setup = soft(seg(e, 0, G.address));
-    const wag = Math.sin(seg(e, G.address, G.waggle) * Math.PI * 2) * (1 - seg(e, G.address, G.waggle));
-    const back = soft(seg(e, G.waggle, G.top));
-    const down = cutE(seg(e, G.top + 0.04, G.impact));
+    const T = { back: 21, at: 112, arm: 34, hand: 11, head: 46, fin: -104, finArm: 150 };
+    const inAddr = soft(seg(e, 0.02, G.address));
+    const wag = Math.sin(seg(e, G.address + 0.01, G.waggle - 0.01) * Math.PI * 4) * Math.sin(seg(e, G.address, G.waggle) * Math.PI) ** 0.5;
+    const coil = soft(seg(e, G.waggle, G.top - 0.02));
+    const down = easeIn(seg(e, G.top + 0.04, G.impact));
     const thru = ease(seg(e, G.impact, G.finish));
-    const look = soft(seg(e, G.finish + 0.06, G.finish + 0.16)) * (1 - soft(seg(e, dur - 0.14, dur)));
-    const nod = bump(e, dur - 0.3, dur - 0.16);
-    const rest = soft(seg(e, dur - 0.2, dur));
-    const bent = setup * (1 - thru);
-    // (Her hands are only a little way off the floor, so the staff reaches forward along it to the
-    // ball, its head resting behind it; round the back and through it goes the whole way round, a
-    // full circle, drawn short as it passes pointing down (turned toward us, `fore`) so it sweeps
-    // past over the floor instead of stabbing into it.)
-    const wpn = keyed(p, [[0, -46], [k(0.06), 40], [k(G.address), 110, soft], [k(G.address + 0.05), 117], [k(G.address + 0.1), 104], [k(G.address + 0.15), 115], [k(G.waggle), 110], [k(G.waggle + 0.07), 200, ease], [k(G.waggle + 0.12), 268], [k(G.top), 318, soft], [k(G.top + 0.04), 322], [k(G.impact), 110, cutE], [k(G.impact + 0.06), 40, ease], [k(G.impact + 0.12), -12, ease], [k(G.finish), -62, soft], [k(dur - 0.2), -58], [1, -46]]) + 3 * wag;
-    const off = Math.abs(((((wpn - 180) % 360) + 540) % 360) - 180);
-    const fore = off < 70 ? 0.26 + 0.12 * (off / 70) : 0.38 + 0.62 * soft(seg(off, 70, 112));
-    const weapon = wpn;
-    const arm = keyed(p, [[0, 30], [k(G.address), 56, soft], [k(G.waggle), 56], [k(G.waggle + 0.07), -10], [k(G.waggle + 0.12), -80], [k(G.top), -140, soft], [k(G.top + 0.04), -142], [k(G.impact), 56, cutE], [k(G.impact + 0.08), 120, ease], [k(G.finish), 142, soft], [k(dur - 0.2), 136], [1, 30]]);
-    const out = 1 - Math.min(soft(seg(e, 0, 0.06)), 1 - rest);
+    const look = soft(seg(e, G.finish + 0.03, G.finish + 0.13)) * (1 - soft(seg(e, dur - 0.16, dur - 0.04)));
+    const nod = bump(e, dur - 0.26, dur - 0.1);
+    const rest = soft(seg(e, dur - 0.16, dur));
+    // The staff: 0 straight up, 90 forward, 180 straight down, 270 back. Down to the ball, two waggles,
+    // round the back and up, a held top, then the whole way through and over her shoulder.
+    const A = T.at;
+    const weapon = keyed(p, [[0, -46], [k(0.045), 30, easeIn], [k(G.address), A, ease], [k(G.address + 0.05), A + 8], [k(G.address + 0.1), A - 3], [k(G.address + 0.15), A + 7], [k(G.waggle), A],
+      [k(G.waggle + 0.07), A + 30, easeIn], [k(G.waggle + 0.14), 262, (t) => t], [k(G.top - 0.02), 322, ease], [k(G.top + 0.04), 328, (t) => t],
+      [k(G.impact), A - 2, easeIn], [k(G.impact + 0.05), 44, (t) => t], [k(G.finish), T.fin, ease], [k(dur - 0.16), T.fin + 3, (t) => t], [1, -46, soft]]);
+    const arm = keyed(p, [[0, 30], [k(G.address), T.arm, soft], [k(G.waggle), T.arm], [k(G.waggle + 0.08), 4], [k(G.waggle + 0.14), -70, (t) => t], [k(G.top - 0.02), -128, ease], [k(G.top + 0.04), -132, (t) => t],
+      [k(G.impact), T.arm + 12, easeIn], [k(G.impact + 0.05), 108, (t) => t], [k(G.finish), T.finArm, ease], [k(dur - 0.16), T.finArm - 2, (t) => t], [1, 30, soft]]);
+    // (Pointing down past her hands the staff's head would go under the floor: it's drawn short there,
+    // just enough to skim the floor, as a club's head does at the bottom of its arc.)
+    const c = Math.cos((weapon * Math.PI) / 180);
+    const fore = c < -0.05 ? Math.min(1, T.hand / (T.head * -c)) : 1;
+    // Her body: the hop back, the coil, the drive through, tall in the finish, peeking, home again.
+    const B = T.back;
+    const lunge = keyed(p, [[0, 0], [k(0.07), -B - 2.5, ease], [k(G.address + 0.03), -B], [k(G.waggle), -B], [k(G.top - 0.02), -B - 3, soft], [k(G.top + 0.04), -B - 3.5],
+      [k(G.impact), -B + 8, easeIn], [k(G.impact + 0.07), -B + 14, ease], [k(G.finish + 0.02), -B + 11.5], [k(G.finish + 0.14), -B + 14, soft], [k(dur - 0.2), -B + 13.5], [1, 0, soft]]) + 0.9 * wag;
+    const hop = bump(e, 0, 0.09);
+    const peek = look * (0.6 + 0.4 * Math.abs(Math.sin(seg(e, G.finish + 0.1, dur - 0.2) * Math.PI * 2)));
+    const lift = 2.2 * hop + 2.6 * thru * (1 - look) * (1 - rest) + 2.4 * peek * (1 - rest) - 0.6 * nod;
+    const tilt = keyed(p, [[0, 0], [k(0.05), -0.05], [k(G.address + 0.02), 0.13, soft], [k(G.address + 0.06), 0.1], [k(G.waggle), 0.1], [k(G.top - 0.02), 0.02, soft], [k(G.top + 0.04), 0],
+      [k(G.impact), 0.16, easeIn], [k(G.impact + 0.08), -0.17, ease], [k(G.finish + 0.03), -0.11], [k(G.finish + 0.14), 0.05, soft], [k(dur - 0.24), 0.04], [k(dur - 0.16), 0.09], [1, 0, soft]]) + 0.025 * wag;
+    const squash = 0.05 * hop * (e > 0.045 ? 1 : -0.6) + 0.02 * inAddr * (1 - coil) + 0.05 * bump(e, G.top - 0.03, G.top + 0.07) - 0.07 * bump(e, G.impact - 0.03, G.impact + 0.09) + 0.03 * bump(e, G.finish - 0.02, G.finish + 0.08) + 0.03 * nod;
     return {
-      face: e < G.waggle ? { closed: [false, true], mouth: 'tongue', brows: [[-0.2, 0.5], [0.3, 0.2]] }
-        : e < G.top + 0.04 ? { lid: 0.25, mouth: 'grit', brows: [[-0.3, 0.8], [-0.3, 0.8]] }
-          : e < G.impact + 0.08 ? { lid: 0.1, mouth: 'yell', brows: [[-0.2, 0.9], [-0.2, 0.9]] }
-            : e < dur - 0.3 ? { lid: 0.3, mouth: 'open', brows: [[0.3, 0.2], [0.3, 0.2]] }
-              : undefined,
+      face: e < G.waggle ? { closed: [false, true], mouth: 'tongue', brows: wag > 0.3 ? [[0.3, 0.3], [-0.2, 0.6]] : [[-0.2, 0.5], [0.3, 0.2]] }
+        : e < G.top + 0.04 ? { lid: 0.3, mouth: 'grit', brows: [[-0.3, 0.8], [-0.3, 0.8]] }
+          : e < G.impact + 0.07 ? { closed: [true, true], mouth: 'yell', brows: [[-0.2, 0.9], [-0.2, 0.9]] }
+            : e < G.finish + 0.05 ? { lid: 0, mouth: 'open', brows: [[0.4, 0.1], [0.4, 0.1]] }
+              : e < dur - 0.28 ? { lid: 0.05, mouth: 'open', brows: [[0.3, 0.2], [0.3, 0.2]] }
+                : undefined,
       weapon, arm, fore,
-      // (Its foot never pressed into the floor (`sink`): the swing is worked out round the ball, the
-      // part a foreshortened staff could poke under the floor cut off where it's drawn.)
-      sink: out < 0.5,
-      // (Up on her front toe in the finish; a little bob at the nod.)
-      lift: q(2.5 * thru * (1 - rest) + 1.2 * nod * (1 - rest)),
-      lunge: 2 * bent - 3 * back * (1 - down) + 5 * down * (1 - rest) + 0.8 * wag,
-      // (Bent over the ball; turned a touch away at the top; tall and arched back in the finish.)
-      tilt: 0.05 * bent + 0.04 * back * (1 - down) - 0.12 * thru * (1 - rest) + 0.03 * wag + 0.05 * nod,
-      squash: 0.02 * setup * (1 - back) + 0.03 * back * (1 - down) - 0.05 * bump(e, G.impact - 0.02, G.impact + 0.1),
-      trail: down > 0 && thru < 0.9,
+      // (Never pressed into the floor: whatever of a short-drawn staff could poke under it is cut off.)
+      sink: e > 0.03 && rest < 0.5,
+      lift: q(lift),
+      lunge,
+      tilt,
+      squash,
+      trail: false,
       rig: (r) => {
-        r.squat = q((0.5 * setup + 0.3 * back) * (1 - thru) + 0.5 * nod);
-        // (Feet planted wide over the ball, weight onto the back foot in the backswing, then all of it
-        // onto the front, the back heel up on its toe in the finish.)
-        danceLegs(r, [bent * (1 - back), [1.8, 0, 4], [-2, 0, -4]], [back * (1 - down), [1.4, 0, 2], [-2.4, 0, -8]], [thru * (1 - rest), [2.2, 0, 6], [-1.2, -2.6, -30]]);
+        r.squat = q(0.7 * inAddr * (1 - coil) + 0.35 * coil * (1 - down) + 0.5 * bump(e, G.top - 0.04, G.top + 0.08) + 0.25 * Math.abs(wag) + 0.5 * nod);
+        // (Feet wide over the ball; onto the back foot in the backswing, the front heel peeling up; all
+        // of it onto the front through the ball, the back foot up on its toe in the finish.)
+        danceLegs(r, [inAddr * (1 - coil), [1.9, 0, 4], [-2, 0, -4]], [coil * (1 - down), [1.3, -1.4, 14], [-2.5, 0, -8]], [thru * (1 - rest), [2.4, 0, 6], [-1.1, -2.8, -32]]);
+        // (Her eyes on the ball: head down over it, cocked one way then the other as she sizes it up;
+        // up and after it once it's gone.)
+        r.hx = q((r.hx ?? 0) + 1.1 * inAddr * (1 - thru) - 0.8 * coil * (1 - down) + 1.4 * look * (1 - rest));
+        r.tilt = Math.round(((r.tilt ?? 0) + 6 * inAddr * (1 - coil) + 5 * wag - 4 * coil * (1 - down) - 6 * thru * (1 - look) * (1 - rest) + 8 * nod) / 2) * 2;
         // (The free hand up to her brow, watching it go.)
         r.backArm = [q(3 * look), q(-6 * look)];
-        r.hairLift = down > 0.2 && thru < 0.6 ? 1 : thru > 0.6 && rest < 0.5 ? -1 : 0;
+        // (Hair and cape a beat behind her: swinging forward as she hops back and coils, whipped back by
+        // the drive, forward again over the finish, then settling in smaller and smaller swings.)
+        tails(r, keyed(p, [[0, 0], [k(0.07), 2.5, ease], [k(G.address + 0.05), -1], [k(G.address + 0.1), 0.6 + wag], [k(G.waggle), 0.4], [k(G.top - 0.02), 2.4, soft], [k(G.top + 0.04), 1.4],
+          [k(G.impact + 0.02), -3, ease], [k(G.finish), 3, soft], [k(G.finish + 0.1), -1.4], [k(G.finish + 0.2), 0.8], [k(dur - 0.16), -0.3], [k(dur - 0.08), 1.2], [1, 0]]));
+        r.hairLift = down > 0.2 && thru < 0.6 ? 1 : thru > 0.6 && look < 0.5 && rest < 0.5 ? -1 : 0;
         r.hairWave = down > 0.3 && rest < 0.4 ? 1 : 0;
-        r.cape = Math.round(-3 * back * (1 - down) + 5 * down * (1 - thru) - 3 * thru * (1 - rest));
-        if (e >= dur - 0.3 && rest < 0.9) {
+        r.cape = Math.round(keyed(p, [[0, 0], [k(0.07), 3, ease], [k(G.address + 0.06), -1], [k(G.waggle), 0], [k(G.top - 0.02), -3, soft], [k(G.top + 0.04), -2],
+          [k(G.impact + 0.03), 5, ease], [k(G.finish + 0.02), -4, soft], [k(G.finish + 0.12), 1.6], [k(G.finish + 0.22), -0.8], [1, 0]]));
+        if (e >= dur - 0.28 && rest < 0.9) {
           r.eyes = 'happy';
           r.mouth = 'cat';
         }

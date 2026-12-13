@@ -90,7 +90,7 @@ function roll(world, s) {
   b.y = floor - b.high * 4 * k * (1 - k);
   Object.assign(s.fx, { x: b.x, y: b.y - GOLF.r, hop: b.hop, k });
   s.fx.trail.push([b.x, b.y - GOLF.r]);
-  if (s.fx.trail.length > 10) s.fx.trail.shift();
+  if (s.fx.trail.length > 16) s.fx.trail.shift();
   bowl(world, s);
   if (k < 1) return;
   // Landed: a splash, and on to the next hop, or the big burst on the last (or at the map's edge).
@@ -136,7 +136,7 @@ function bowl(world, s) {
     if (Math.abs(m.x - b.x) > GOLF.r + half || by < top - GOLF.r || by > feet + GOLF.r) continue;
     s.hit.add(m);
     hit(world, s, m, s.params.pct, { knock: GOLF_FEEL.knock, launch: GOLF_FEEL.bump });
-    world.fx.push({ kind: 'mghitfire', x: m.x, y: by, dir: s.dir, t: 0, dur: 0.45, seed: Math.random() });
+    world.fx.push({ kind: 'mggolfbump', x: m.x, y: by, dir: s.dir, t: 0, dur: 0.45, seed: Math.random() });
   }
 }
 
