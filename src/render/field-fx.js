@@ -67,6 +67,8 @@ function element(glow, rim, deep, mid, heart) {
 export const FIRE = element([255, 160, 112], [222, 70, 104], [255, 132, 56], [255, 198, 70], [255, 246, 206]);
 export const ICE = element([150, 206, 250], [96, 140, 226], [104, 178, 244], [176, 226, 255], [244, 252, 255]);
 export const ZAP = element([150, 176, 255], [86, 104, 232], [88, 142, 255], [160, 214, 255], [248, 252, 255]);
+// (A storm cloud: lilac greys with a pale top, for the Lightning Rod's.)
+export const STORM = element([176, 176, 226], [104, 100, 178], [146, 150, 208], [204, 210, 244], [246, 248, 255]);
 export const HEAL = element([140, 232, 210], [40, 150, 160], [84, 208, 190], [176, 246, 226], [246, 255, 250]);
 
 function lutOf(E, crisp) {

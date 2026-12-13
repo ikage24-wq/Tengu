@@ -2162,50 +2162,48 @@ export const MOVES = {
       },
     };
   },
-  // Lightning Rod (the player picked "Plant it, thunk"): a little crouch, then she hops and swings
-  // the giant staff up upright over her head in both hands, eyes wide; slams it straight down onto
-  // its foot, THUNK, squashing with the jolt, eyes squeezed shut; then leans on it, grinning up at the
-  // storm cloud gathering over the rod, a little bounce of glee; then the staff back on her shoulder.
+  // Lightning Rod (the player picked "Plant it, thunk"), re-animated 2026-12-13. Its beats are the
+  // skill's own (data/rod.js, in seconds): a dip, then she jumps with the giant staff swung up upright
+  // over her head in both hands, knees tucked; comes down with it, THUNK, the staff driven onto its
+  // foot as she lands in a deep squat behind it, eyes shut; the jolt runs up through her, hair on end;
+  // then she hangs off it, rocking back on her heels to look up at the cloud, and shoulders it.
+  // (The staff stays upright all through: 0 points straight up; -46 its rest over her shoulder.)
   mgrod(p, dur = ROD.dur) {
-    const e = p * dur;
-    const R = ROD;
-    const k = (s) => s / dur;
-    const crouch = bump(e, 0, R.lift - 0.06);
-    const up = soft(seg(e, 0.06, R.lift)) * (1 - cutE(seg(e, R.lift + 0.02, R.plant)));
-    const jolt = bump(e, R.plant - 0.02, R.plant + 0.14);
-    const lean = soft(seg(e, R.plant + 0.06, R.plant + 0.18)) * (1 - soft(seg(e, dur - 0.24, dur - 0.04)));
-    const glee = lean * Math.max(0, Math.sin(seg(e, R.plant + 0.18, dur - 0.24) * Math.PI * 2));
-    const rest = soft(seg(e, dur - 0.24, dur));
-    // (Upright overhead, then straight down onto its foot a little ahead, held planted, and back to
-    // her shoulder. 0 is straight up, -46 its rest over her shoulder.)
-    const weapon = keyed(p, [[0, -46], [k(R.lift - 0.08), -20], [k(R.lift), -4, soft], [k(R.lift + 0.04), -2], [k(R.plant), 10, cutE], [k(R.plant + 0.06), 6, ease], [k(dur - 0.24), 8], [1, -46, soft]]);
-    const arm = keyed(p, [[0, 30], [k(R.lift - 0.08), 120], [k(R.lift), 168, soft], [k(R.lift + 0.04), 172], [k(R.plant), 58, cutE], [k(R.plant + 0.06), 64, ease], [k(dur - 0.24), 66], [1, 30, soft]]);
-    // (Her hands slide up the shaft as it comes down, so its foot meets the floor ahead.)
-    const grip = 14 * soft(seg(e, R.lift + 0.04, R.plant)) * (1 - rest);
+    const t = p * dur;
+    const dip = soft(seg(t, 0, 0.06)) * (1 - soft(seg(t, 0.06, 0.14)));
+    const jump = soft(seg(t, 0.06, ROD.lift)) * (1 - easeIn(seg(t, ROD.lift + 0.02, ROD.plant)));
+    const thunk = easeIn(seg(t, ROD.lift + 0.02, ROD.plant));
+    const jolt = bump(t, ROD.plant, ROD.plant + 0.2);
+    const hang = soft(seg(t, ROD.plant + 0.1, ROD.free + 0.04)) * (1 - soft(seg(t, 0.6, 0.72)));
+    const rest = soft(seg(t, 0.62, dur));
     return {
-      face: e < R.lift + 0.04 ? { lid: 0, mouth: 'open', brows: [[-0.1, 0.9], [-0.1, 0.9]] }
-        : e < R.plant + 0.1 ? { closed: [true, true], mouth: 'grit', brows: [[0.3, 0.6], [0.3, 0.6]] }
-          : undefined,
-      weapon, arm, grip,
-      // (Its foot stabbed into the floor: the part under it cut off where it's drawn.)
-      sink: e > R.lift && rest < 0.5,
-      lift: q(5 * up + 1.5 * glee),
-      lunge: -1.5 * crouch + 3 * jolt + 2 * lean,
-      tilt: 0.05 * crouch - 0.08 * up + 0.07 * jolt + 0.05 * lean - 0.03 * glee,
-      squash: 0.07 * crouch - 0.05 * up + 0.1 * jolt - 0.03 * glee,
-      trail: up > 0.5 && jolt < 0.5,
+      face: t < ROD.lift + 0.02 ? { lid: 0, mouth: 'o', brows: [[0.5, 0], [0.5, 0]] }
+        : t < ROD.plant + 0.14 ? { closed: [true, true], mouth: 'grit', brows: [[-0.2, 0.9], [-0.2, 0.9]] }
+          : t < 0.66 ? { lid: 0, mouth: 'open', brows: [[0.5, 0], [0.5, 0]] }
+            : undefined,
+      weapon: keyed(t, [[0, -46], [0.1, -18, soft], [ROD.lift, 0, soft], [ROD.plant, 3, easeIn], [ROD.plant + 0.08, 0, ease], [0.6, -2, lin], [dur, -46, soft]]),
+      arm: keyed(t, [[0, 30], [0.08, 60, soft], [ROD.lift, 174, soft], [ROD.plant, 78, easeIn], [ROD.plant + 0.08, 66, ease], [ROD.free, 84, soft], [0.6, 86, lin], [dur, 30, soft]]),
+      // (Planted: its foot on the floor from the THUNK until she lifts it away.)
+      sink: t > ROD.plant - 0.02 && t < 0.64,
+      lift: q(4.6 * jump + 0.8 * bump(t, 0.66, 0.78)),
+      lunge: keyed(t, [[0, 0], [ROD.lift, 1, soft], [ROD.plant, 3, easeIn], [ROD.plant + 0.1, 2, ease], [ROD.free + 0.04, -2.5, soft], [0.6, -2, lin], [dur, 0, soft]]),
+      tilt: keyed(t, [[0, 0], [0.06, 0.06, soft], [ROD.lift, -0.08, soft], [ROD.plant, 0.14, easeIn], [ROD.plant + 0.1, 0.08, ease], [ROD.free + 0.04, -0.14, soft], [0.6, -0.12, lin], [dur, 0, soft]]),
+      squash: 0.06 * dip - 0.07 * jump + 0.1 * jolt - 0.04 * bump(t, ROD.plant + 0.16, ROD.plant + 0.32),
+      trail: false,
       rig: (r) => {
-        r.squat = q(1.4 * crouch + 1.6 * jolt + 0.4 * lean);
-        danceLegs(r, [crouch, [1.4, 0, 4], [-1.6, 0, -4]], [up, [1, -2.4, 8], [-1, -2, -10]], [Math.max(jolt, lean), [2, 0, 6], [-2, 0, -6]]);
-        if (up > 0.6) r.air = true;
-        r.hairLift = up > 0.4 ? -1 : jolt > 0.3 ? 1 : 0;
-        r.hairWave = jolt > 0.2 || glee > 0.3 ? 1 : 0;
-        r.cape = Math.round(-3 * up + 4 * jolt + 1.5 * glee);
-        // (The free hand a fist pumped up by her cheek, gleeful, while she leans on it.)
-        r.backArm = [q(2 * lean), q(-5 * lean)];
-        if (lean > 0.5) {
+        r.squat = q(0.5 * dip + 0.6 * jump + 1.1 * thunk * (1 - hang) * (1 - rest) + 0.2 * hang);
+        // (Knees tucked in the air; a wide low squat on the THUNK; heels down, toes up as she hangs back.)
+        danceLegs(r, [jump, [1.2, -2.6, 20], [-0.2, -2.2, 10]], [thunk * (1 - hang) * (1 - rest), [2.4, 0, 8], [-2.4, 0, -8]], [hang, [1.6, -0.5, -14], [-0.6, 0, -4]]);
+        r.hx = q((r.hx ?? 0) + 1 * thunk * (1 - hang) * (1 - rest) - 1.2 * hang);
+        r.tilt = Math.round(((r.tilt ?? 0) - 8 * jump + 8 * thunk * (1 - hang) * (1 - rest) - 14 * hang) / 2) * 2;
+        tails(r, keyed(t, [[0, 0], [0.06, -1], [ROD.lift, 2.6, soft], [ROD.plant, 3.4], [ROD.plant + 0.08, -3.4, ease], [ROD.plant + 0.2, 2.4, soft], [ROD.free + 0.06, -1.6], [0.6, 0.6], [0.7, -0.3], [dur, 0]]));
+        r.cape = Math.round(keyed(t, [[0, 0], [ROD.lift, -4, soft], [ROD.plant, -6], [ROD.plant + 0.08, 6, ease], [ROD.plant + 0.22, -3, soft], [ROD.free + 0.08, 2], [0.62, -1], [dur, 0]]));
+        // (The jolt: hair on end for a beat.)
+        r.hairLift = jump > 0.4 || (t > ROD.plant && t < ROD.plant + 0.26) ? 1 : 0;
+        r.hairWave = t > ROD.plant && t < ROD.plant + 0.3 ? 1 : 0;
+        if (t >= 0.5 && rest < 0.9) {
           r.eyes = 'happy';
-          r.mouth = 'cat';
+          r.mouth = 'grin';
         }
       },
     };
