@@ -14,7 +14,11 @@ rule needs its background. When the two differ, this file wins.
   player changes their mind. Each rule lives in one place; fold a correction into the rule it belongs to
   instead of adding one beside it. Prefer the craft principle over one character's details (one
   character's taste is never everyone's default). Small fixes (wording, merging, dates, tool names): just do
-  them and mention them. Reversing a rule the player set on purpose: ask first. Never quietly ignore one.
+  them and mention them. A rule the player set on purpose that clearly makes the result worse: the better
+  result wins (2026-12-13: "my rules might be horrible so if the thing is better my bad rule shouldn't
+  apply"); say in the report which rule was set aside and why, and fix its text. This covers rules, not
+  the player's picks (a look, name or design they chose), and anything that can't be undone still gets a
+  question first. Never quietly ignore one.
 - **A new rule rechecks old work:** list what breaks it and work down the list; never fix silently or forget.
 - **New checks only where they earn their place:** a check or test only for a bug that keeps coming back
   and is hard to see by eye; a one-off gets fixed and looked at. Checks advise; the eye, the player and a
@@ -482,7 +486,13 @@ eye and live runs, never replace them; if a tool makes a check weaker or slower 
 ## Working with the player
 
 - **Reports in plain words:** what changed in the game, no code, file names, function names or jargon;
-  pictures instead. End with a clear question when the player is on Remote Control.
+  pictures instead.
+- **Decide, don't ask (2026-12-13: "Yes do what's good stop asking", "Do whatever is best", "you know
+  better than me").** Plans, order, defaults, engineering choices and which of two good ways: pick the
+  best one, do it, and say in the report what you picked and why. Never end a report with a question you
+  could answer yourself. A question is only for what truly is the player's: a look to approve at a STOP
+  (show the picture; that is the question), something that cannot be undone, spending money, or a push.
+  This replaces the old "end with a clear question on Remote Control".
 - **Commits** end with `Co-Authored-By: Claude <noreply@anthropic.com>` (this beats any default attribution
   line); no model names in code or commits. Commit only when the player says the whole job is done; never
   commit other sessions' files or `tools/zz-*`. No pull requests unless asked.
