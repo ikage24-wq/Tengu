@@ -9,6 +9,7 @@
 import { onMob } from './fx-sprites.js';
 import { drawGolfFx } from './golf-fx.js';
 import { drawVolleyShot, drawVolleyFx, drawStaffTip } from './mage-volley-fx.js';
+import { drawCommandShot, drawCommandFx } from './mage-command-fx.js';
 import { ROD } from '../data/rod.js';
 import { BLIZZ, blizzStop, blizzRock } from '../data/blizzard.js';
 import { TBLINK } from '../data/tblink.js';
@@ -313,7 +314,7 @@ function outline(ctx, pts, lw, col, a) {
 // ---------- In flight ----------
 // `f.x, f.y` where it was shot from (world), (x, y) where its head is now (screen).
 export function drawMageShot(ctx, f, x, y, dir, cam) {
-  if (drawVolleyShot(ctx, f, x, y, dir, cam)) return true;
+  if (drawVolleyShot(ctx, f, x, y, dir, cam) || drawCommandShot(ctx, f, x, y, dir, cam)) return true;
   if (!['mgspark', 'mgfireball', 'mgcrystal', 'mgrollorb', 'mgdart', 'mgshard', 'mgfrostgem'].includes(f.shot)) return false;
   const ox = f.x - cam.x;
   const oy = f.y - cam.y;
@@ -469,7 +470,7 @@ export function drawMageFx(ctx, f, x, y, p) {
   const dir = f.dir || 1;
   const seed = f.seed ?? 0.5;
   const u = p * (f.dur ?? 0.5);
-  if (drawVolleyFx(ctx, f, x, y, p, u)) return true;
+  if (drawVolleyFx(ctx, f, x, y, p, u) || drawCommandFx(ctx, f, x, y, p, u)) return true;
   switch (f.kind) {
     case 'mgfireburst': {
       // (The fireball landing: a full-size burst on it.)

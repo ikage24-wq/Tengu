@@ -14,7 +14,7 @@ const EL = { fire: FIRE, ice: ICE, zap: ZAP };
 const TRI = [FIRE, ICE, ZAP];
 
 // A point every half step along a path, newest first.
-function fine(path) {
+export function fine(path) {
   const out = [];
   for (let i = 0; i < path.length; i++) {
     out.push(path[i]);
@@ -23,7 +23,7 @@ function fine(path) {
   return out;
 }
 // A chubby gem of ice at (x, y) pointing along `ang`: an ink rim, its body, a pale facet, a glint.
-function gem(ctx, x, y, ang, L, W, a = 1) {
+export function gem(ctx, x, y, ang, L, W, a = 1) {
   if (L < 1 || a <= 0) return;
   const shape = (l, w) => {
     ctx.beginPath();
@@ -64,7 +64,7 @@ function gem(ctx, x, y, ang, L, W, a = 1) {
   ctx.restore();
 }
 // A squiggle of lightning from (x0, y0) to (x1, y1): waves running along it, still at both ends.
-function squiggle(x0, y0, x1, y1, u, seed, amp, lift = 0) {
+export function squiggle(x0, y0, x1, y1, u, seed, amp, lift = 0) {
   const d = Math.hypot(x1 - x0, y1 - y0);
   const n = Math.max(4, Math.round(d / 2));
   const nx = -(y1 - y0) / (d || 1);

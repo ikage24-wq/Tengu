@@ -19,7 +19,7 @@
 //   enemy step    Jump in the air right next to a monster kicks off it: a fresh jump, and the air
 //                 dodge, air string and air launcher are hers again (DMC).
 
-import { outgoing, LAND_LAG, wrCommitted, SPECIAL_FALL } from './melee.js';
+import { outgoing, LAND_LAG, wrCommitted, SPECIAL_FALL, isWarrior } from './melee.js';
 import { airBox } from './combat.js';
 import { JUMP_SPEED, DUEL_AIR } from './physics.js';
 import { bossReact } from './bossreact.js';
@@ -219,9 +219,14 @@ export function airFeel(world, intent, pressed, wasAloft, faced = world.body.fac
   const { body } = world;
   // (In the air she keeps facing the way she was (Smash), so Back + attack is a back-air; only
   // just off the floor can she still turn. A fresh tap the way she faces is the forward-air's.)
+  // (2026-12-13, the player, on the Mage: "bug found i cant look left or right when jumping". Only
+  // the Warrior has a back-air to hold her facing for; the others shoot the way they face, so they
+  // turn freely in the air between moves, and keep their facing through a move itself. A helper's
+  // own fighter world keeps the old way: her hops about after you were tuned on it.)
+  const turns = !world.ally && !isWarrior(world.char) && (!world.pose || world.pose.look);
   if (!body.onGround && !body.rope) {
     if (!wasAloft) world.leftFloorAt = world.now;
-    else if (world.now - (world.leftFloorAt ?? -9) > AIR_TURN) body.facing = faced;
+    else if (!turns && world.now - (world.leftFloorAt ?? -9) > AIR_TURN) body.facing = faced;
   }
   const jumpPress = pressed.has('Space') || pressed.has('AltLeft') || pressed.has('AltRight');
   if (body.onGround || body.rope) {

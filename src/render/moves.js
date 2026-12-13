@@ -2431,9 +2431,10 @@ export const MOVES = {
             : p < 0.88 ? { lid: 0.1, mouth: 'wavy', brows: [[0.3, 0.2], [0.3, 0.2]] }
               : undefined,
       weapon, arm,
-      reach: keyed(p, [[0, 8.6], [0.24, 6.4, soft], [0.36, 6, lin], [0.44, 12, easeIn], [0.54, 10.5, ease], [0.66, 10.5, lin], [1, 8.6, soft]]),
+      // (Her arm is 9.4 long at its straightest: the poke's length comes from her lunge.)
+      reach: keyed(p, [[0, 8.6], [0.24, 6.6, soft], [0.36, 6.2, lin], [0.44, 9.4, easeIn], [0.54, 9, ease], [0.66, 9, lin], [1, 8.6, soft]]),
       lift: q(0.9 * bump(p, 0.5, 0.64)),
-      lunge: keyed(p, [[0, 0], [0.24, -4, soft], [0.36, -5, lin], [0.44, 7, easeIn], [0.52, 2.6, ease], [0.62, 3.6, soft], [0.72, 3], [1, 0, soft]]),
+      lunge: keyed(p, [[0, 0], [0.24, -4, soft], [0.36, -5, lin], [0.44, 9, easeIn], [0.52, 4, ease], [0.62, 5, soft], [0.72, 4.4], [1, 0, soft]]),
       tilt: keyed(p, [[0, 0], [0.24, -0.05, soft], [0.36, -0.07, lin], [0.44, 0.15, easeIn], [0.52, -0.1, ease], [0.62, 0.03, soft], [0.72, -0.02], [1, 0, soft]]),
       squash: 0.05 * draw * (1 - poke) - 0.07 * bump(p, 0.4, 0.5) + 0.05 * bump(p, 0.5, 0.62),
       trail: false,
@@ -2489,207 +2490,170 @@ export const MOVES = {
       },
     };
   },
-  // ---- Her command moves (world/melee.js, the Mage's up, air and run, 2026-12-05) ----
-  // Flame Geyser (up + Z; the spot glows at 0.44, the pillar erupts about 0.18 later): a little
-  // hop in, the staff gathered upright in both hands; up onto her toes lifting it high; THUMP, its
-  // foot slammed down on the floor in a deep squat; she holds it planted, trembling with the rumble,
-  // gritting her teeth and peeking at the spot; then yanks it up and thrusts it high overhead,
-  // springing up off the floor with the eruption, hair flying up; and lands, a happy wiggle, staff
-  // back on her shoulder.
+  // ---- Her command moves (world/melee.js, the Mage's up, air and run), re-animated 2026-12-13 ----
+  // Flame Geyser (up + Z; the spot lights at 0.44, the fountain stands up a moment later): she crouches
+  // and lowers the staff's head to the floor ahead in both hands, peeking at the spot; then scoops it
+  // straight up, rising onto her toes with it, as if lifting the fire out of the ground; a hop as it
+  // erupts, staff held high, and she watches it with her mouth open before shouldering it.
   mggeyser(p) {
-    const gather = soft(seg(p, 0, 0.14));
-    const raise = soft(seg(p, 0.14, 0.36));
-    const thump = cutE(seg(p, 0.36, 0.44));
-    const hold = seg(p, 0.44, 0.58) > 0 && p < 0.6 ? 1 : 0;
-    const yank = cutE(seg(p, 0.58, 0.66));
-    const hop = bump(p, 0.6, 0.86);
-    const s = soft(seg(p, 0.84, 1));
-    const up = raise * (1 - thump);
-    const shake = hold * Math.sin(p * 260) * (0.6 + 1.4 * seg(p, 0.44, 0.58));
+    const low = soft(seg(p, 0.06, 0.3));
+    const up = easeIn(seg(p, 0.36, 0.44));
+    const rest = soft(seg(p, 0.78, 1));
+    const weapon = keyed(p, [[0, -46], [0.08, -20], [0.3, 150, soft], [0.36, 157, lin], [0.44, 30, easeIn], [0.56, 8, ease], [0.78, 10, lin], [1, -46, soft]]);
+    const arm = keyed(p, [[0, 30], [0.3, 44, soft], [0.36, 40, lin], [0.44, 150, easeIn], [0.56, 170, ease], [0.78, 168, lin], [1, 30, soft]]);
+    const fore = skim(weapon, 8);
     return {
-      face: p < 0.14 ? { lid: 0.3, mouth: 'pout', brows: [[-0.3, 0.6], [-0.3, 0.6]] }
-        : p < 0.36 ? { lid: 0.1, mouth: 'grin', brows: [[-0.2, 0.8], [-0.2, 0.8]] }
-          : p < 0.58 ? { closed: [true, false], mouth: 'grit', brows: [[-0.3, 0.9], [0.2, 0.6]] }
-            : p < 0.84 ? { lid: 0, mouth: 'yell', brows: [[0.4, 0.8], [0.4, 0.8]] }
-              : undefined,
-      weapon: keyed(p, [[0, -46], [0.14, -8], [0.36, -4, soft], [0.44, 4, cutE], [0.48, 10, ease], [0.53, 4, soft], [0.58, 4], [0.66, 30, cutE], [0.74, 22, ease], [0.86, 26, soft], [1, -46]]),
-      arm: keyed(p, [[0, 30], [0.14, 84], [0.36, 150, soft], [0.44, 66, cutE], [0.58, 70], [0.66, 172, cutE], [0.74, 164, ease], [0.86, 160, soft], [1, 30]]),
-      lift: q(6 * up + 15 * hop + 0.6 * Math.abs(shake)),
-      lunge: -1.5 * gather * (1 - raise) + 3 * thump * (1 - yank) + 1.5 * yank * (1 - s) + 0.5 * shake,
-      tilt: 0.06 * gather * (1 - raise) - 0.08 * up + 0.12 * thump * (1 - yank) - 0.1 * yank * (1 - s) + 0.02 * shake,
-      squash: 0.12 * bump(p, 0.04, 0.16) - 0.1 * up + 0.18 * bump(p, 0.42, 0.56) - 0.12 * hop + 0.12 * bump(p, 0.86, 0.98),
-      trail: (thump > 0 && thump < 1) || (yank > 0 && yank < 1),
-      rig: (r) => {
-        r.squat = q(2.4 * gather * (1 - raise) + 3.4 * thump * (1 - yank) + 2.4 * bump(p, 0.86, 1));
-        danceLegs(r, [gather * (1 - raise), [1.6, 0, 6], [-1.8, 0, -6]], [up, [1.2, -2.4, 8], [-1.2, -2.2, -8]], [thump * (1 - yank), [3.2, 0, 6], [-3.2, 0, -8]], [hop, [1.6, -3, 14], [-2.4, -4.6, -40]]);
-        if (hop > 0.4) r.air = true;
-        // (The free hand cupped on the staff through the thump, flung up and out with the eruption.)
-        r.backArm = [q(1 * up - 2 * thump * (1 - yank) - 5 * yank * (1 - s)), q(-2 * up - 1 * thump * (1 - yank) - 6 * hop)];
-        r.hairLift = up > 0.5 ? -1 : yank > 0.3 && s < 0.6 ? -1 : 0;
-        r.hairWave = yank > 0.2 && s < 0.7 ? 1 : hold ? 1 : 0;
-        r.cape = Math.round(3 * up - 2 * thump * (1 - yank) + 6 * hop + 1.5 * shake);
-        if (p >= 0.74 && p < 0.84) {
-          r.eyes = 'happy';
-          r.mouth = 'grin';
-        } else if (s > 0.3 && s < 0.9) {
-          r.eyes = 'happy';
-          r.mouth = 'cat';
-        }
-      },
-    };
-  },
-  // Air fire dart (in the air, flung at 0.46): she tucks her knees up and swings the staff back up
-  // behind her head, arching back, tongue out, one eye shut to aim; whips it over and down at them,
-  // jack-knifing forward with her legs kicked out behind; the staff overshoots and wobbles; then she
-  // floats, robes billowing, the staff swung back up onto her shoulder.
-  mgairfire(p) {
-    const coil = soft(seg(p, 0, 0.36));
-    const whip = cutE(seg(p, 0.38, 0.46));
-    const over = bump(p, 0.46, 0.64);
-    const wob = Math.sin(seg(p, 0.5, 0.8) * Math.PI * 3) * (1 - seg(p, 0.5, 0.8));
-    const s = soft(seg(p, 0.7, 1));
-    const back = coil * (1 - whip);
-    return {
-      face: p < 0.38 ? { closed: [false, true], mouth: 'tongue', brows: [[-0.2, 0.5], [0.3, 0.2]] }
-        : p < 0.6 ? { lid: 0.1, mouth: 'yell', brows: [[-0.2, 0.8], [-0.2, 0.8]] }
-          : { lid: 0.35, mouth: 'cat', brows: [[0.1, 0.3], [0.1, 0.3]] },
-      weapon: keyed(p, [[0, -46], [0.2, -62], [0.36, -70, soft], [0.46, 62, cutE], [0.56, 70, ease], [0.68, 56, soft], [1, -46]]),
-      arm: keyed(p, [[0, 30], [0.2, 140], [0.36, 160, soft], [0.46, 104, cutE], [0.56, 96, ease], [0.68, 104, soft], [1, 30]]),
-      lift: q(3 * back + 4 * over),
-      lunge: -2 * back + 5 * whip * (1 - s) + 1 * wob,
-      tilt: -0.2 * back + 0.3 * whip * (1 - 0.8 * s) + 0.06 * wob,
-      squash: 0.1 * back - 0.1 * over + 0.06 * bump(p, 0.72, 0.9),
-      trail: whip > 0 && whip < 1,
-      rig: (r) => {
-        tuck(r);
-        danceLegs(r, [1, [2.6, -5, 10], [-1.6, -2.6, -10]], [back, [2.8, -6, 24], [-1.2, -4.4, -6]], [whip * (1 - s), [2.4, -2, 4], [-3.4, -3.6, -46]], [s, [1.4, -2, 6], [-1.4, -1.6, -8]]);
-        r.air = true;
-        r.backArm = [q(3 * back - 5 * whip * (1 - s) + 1 * s), q(-2 * back - 3 * whip * (1 - s) - 2 * s)];
-        r.hairLift = back > 0.5 ? 1 : -1;
-        r.hairWave = 1;
-        r.cape = Math.round(3 * back - 6 * whip * (1 - s) + 4 * s + 2 * Math.sin(p * 16));
-      },
-    };
-  },
-  // Air ice burst (in the air, the crystals burst out at 0.44): she curls up into a little ball
-  // round the staff, hugging it in both hands, eyes squeezed shut, tipping forward; then bursts open
-  // like a star, legs and free arm flung wide, the staff flung out ahead and down, the crystals
-  // fanning off its head; holds the star with a wink, wobbling, and gathers back in.
-  mgairice(p) {
-    const curl = soft(seg(p, 0, 0.32));
-    const burst = cutE(seg(p, 0.34, 0.44));
-    const star = soft(seg(p, 0.4, 0.5)) * (1 - soft(seg(p, 0.72, 0.9)));
-    const wob = Math.sin(seg(p, 0.46, 0.76) * Math.PI * 4) * star;
-    const s = soft(seg(p, 0.76, 1));
-    const ball = curl * (1 - burst);
-    return {
-      face: p < 0.34 ? { closed: [true, true], mouth: 'pout', brows: [[0.1, 0.5], [0.1, 0.5]] }
-        : p < 0.5 ? { lid: 0, mouth: 'open', brows: [[0.4, 0.8], [0.4, 0.8]] }
-          : undefined,
-      weapon: keyed(p, [[0, -46], [0.32, -12, soft], [0.44, 58, cutE], [0.54, 66, ease], [0.7, 58, soft], [1, -46]]),
-      arm: keyed(p, [[0, 30], [0.32, 58, soft], [0.44, 120, cutE], [0.54, 114, ease], [0.7, 116, soft], [1, 30]]),
-      lift: q(3 * ball + 3.5 * star),
-      lunge: 1 * ball + 3 * burst * (1 - s) + 0.8 * wob,
-      tilt: 0.2 * ball + 0.06 * burst * (1 - star) - 0.04 * star + 0.04 * wob,
-      squash: 0.2 * ball - 0.15 * bump(p, 0.38, 0.56) + 0.04 * wob,
-      trail: burst > 0 && burst < 1,
-      rig: (r) => {
-        r.air = true;
-        danceLegs(r, [1, [2.6, -5, 10], [-1.6, -2.6, -10]], [ball, [3, -7, 40], [0.4, -6, 30]], [star, [3.8, -0.6, 22], [-4.4, -2, -40]], [s, [1.6, -2.4, 8], [-1.4, -1.8, -8]]);
-        r.backArm = [q(2 * ball - 7 * star - 1 * s), q(-1 * ball - 6 * star + 2 * wob)];
-        r.hairLift = star > 0.3 ? -1 : 1;
-        r.hairWave = burst > 0.1 && s < 0.7 ? 1 : 0;
-        r.cape = Math.round(-2 * ball + 6 * star + 2 * wob);
-        if (p >= 0.5 && p < 0.76) {
-          r.eyes = 'wink';
-          r.mouth = 'grin';
-        }
-      },
-    };
-  },
-  // Air bolt (the finisher in the air, hammered down at 0.5): she bobs up and swings the staff up
-  // overhead in both hands, arching back; the charge runs up her, hair standing on end and frizzing,
-  // trembling harder, eyes wide, mouth wobbly; then hammers it down to point at them, jack-knifing
-  // forward with her legs kicked back, the bolt cracking down off its head; aftershocks shiver
-  // through her; and she twirls it back up onto her shoulder with a pleased grin, legs pedalling.
-  mgairbolt(p, dur = 0.58) {
-    const e = p * dur;
-    const up = soft(seg(p, 0, 0.14));
-    const charge = seg(p, 0.14, 0.42);
-    const ham = cutE(seg(p, 0.42, 0.5));
-    const after = bump(p, 0.5, 0.74);
-    const s = soft(seg(p, 0.74, 1));
-    const held = up * (1 - ham);
-    const shake = held * Math.sin(e * 90) * (0.4 + charge * 2) + after * Math.sin(e * 70) * 1.2;
-    return {
-      face: p < 0.14 ? { lid: 0.2, mouth: 'pout', brows: [[-0.2, 0.5], [-0.2, 0.5]] }
-        : p < 0.42 ? { lid: 0, cross: 0.15, mouth: 'wavy', brows: [[0.6, 0.9], [0.6, 0.9]] }
-          : p < 0.56 ? { closed: [true, true], mouth: 'yell', brows: [[-0.3, 0.9], [-0.3, 0.9]] }
-            : p < 0.74 ? { lid: 0.1, mouth: 'o', brows: [[0.4, 0.6], [0.4, 0.6]] }
-              : undefined,
-      weapon: keyed(p, [[0, -46], [0.14, -30], [0.42, -40, soft], [0.5, 64, cutE], [0.6, 70, ease], [0.74, 60, soft], [1, -46]]),
-      arm: keyed(p, [[0, 30], [0.14, 164], [0.42, 170, soft], [0.5, 100, cutE], [0.6, 94, ease], [0.74, 100, soft], [1, 30]]),
-      lift: q(5 * held + 2.5 * charge * held + 0.8 * Math.abs(shake)),
-      lunge: -1.5 * held + 5 * ham * (1 - s),
-      tilt: -0.18 * held + 0.32 * ham * (1 - 0.8 * s) + 0.02 * shake,
-      squash: -0.1 * held * charge + 0.04 * Math.sin(e * 45) * charge * held + 0.15 * bump(p, 0.48, 0.62),
-      trail: ham > 0 && ham < 1,
-      rig: (r) => {
-        r.air = true;
-        const ped = Math.sin(seg(p, 0.74, 1) * Math.PI * 4) * s * (1 - s) * 4;
-        danceLegs(r, [1, [2.6, -5, 10], [-1.6, -2.6, -10]], [held, [1.4, -1 - 1.6 * charge, 6], [-1.6, -1.4 - 1.6 * charge, -8]], [ham * (1 - s), [2.4, -1.6, 2], [-3.6, -4, -52]], [s, [1.6 + 0.6 * ped, -2.4, 8 + 8 * ped], [-1.4 - 0.6 * ped, -1.8, -8 + 8 * ped]]);
-        r.hairLift = charge > 0.05 && ham < 0.6 ? -1 : after > 0.3 ? -1 : 0;
-        r.hairWave = (charge > 0.05 && ham < 0.6) || after > 0.2 ? 1 : 0;
-        r.cape = Math.round(held * (2 + 3 * charge) * Math.sin(e * 40) - 6 * ham * (1 - s) + 2 * after + 3 * s);
-        r.backArm = [q(2 * held - 5 * ham * (1 - s) + 1 * s), q(-3 * held - 3 * ham * (1 - s))];
-        if (s > 0.3 && s < 0.95) {
-          r.eyes = 'happy';
-          r.mouth = 'grin';
-        }
-      },
-    };
-  },
-  // Ice Skid Shot (out of a run, slung at 0.5): she drops onto one foot on the ice she freezes
-  // under her and skids on low like a surfer, free arm out for balance, wobbling, the staff trailing
-  // up behind her and drawn further back as she goes, tongue out; slings it over and forward like a
-  // pitcher, the shard flying off its head, up on her front foot with her back leg kicked up behind;
-  // (the staff kept well up both ways: crouched this low, near level it lay along the floor)
-  // wobbles on with the last of the slide, then hops off square with a grin, staff back on her
-  // shoulder.
-  mgskid(p) {
-    const drop = soft(seg(p, 0, 0.12));
-    const glide = seg(p, 0.12, 0.4);
-    const sling = cutE(seg(p, 0.4, 0.5));
-    const follow = soft(seg(p, 0.5, 0.6)) * (1 - soft(seg(p, 0.74, 0.86)));
-    const hop = bump(p, 0.76, 0.96);
-    const s = soft(seg(p, 0.84, 1));
-    const low = drop * (1 - sling);
-    const wob = 1.4 * Math.sin(p * 30) * low * (1 - glide * 0.4) + 1.3 * Math.sin(seg(p, 0.5, 0.78) * Math.PI * 3) * follow;
-    return {
-      face: p < 0.4 ? { closed: [false, true], mouth: 'tongue', brows: [[0.1, 0.4], [-0.2, 0.6]] }
-        : p < 0.56 ? { lid: 0.1, mouth: 'yell', brows: [[-0.2, 0.8], [-0.2, 0.8]] }
-          : p < 0.76 ? { lid: 0, mouth: 'o', brows: [[0.4, 0.6], [0.4, 0.6]] }
+      face: p < 0.36 ? { lid: 0.25, mouth: 'pout', brows: [[-0.3, 0.7], [-0.3, 0.7]] }
+        : p < 0.56 ? { closed: [true, true], mouth: 'yell', brows: [[-0.2, 0.9], [-0.2, 0.9]] }
+          : p < 0.82 ? { lid: 0, mouth: 'o', brows: [[0.5, 0], [0.5, 0]] }
             : undefined,
-      weapon: keyed(p, [[0, -46], [0.12, -30], [0.4, -40, soft], [0.5, 56, cutE], [0.6, 64, ease], [0.74, 54, soft], [1, -46]]),
-      arm: keyed(p, [[0, 30], [0.12, 60], [0.4, 140, soft], [0.5, 100, cutE], [0.6, 94, ease], [0.74, 102, soft], [1, 30]]),
-      lift: q(8 * hop + 0.8 * Math.abs(wob)),
-      lunge: -2.5 * low + 7 * sling * (1 - 0.5 * s) + 1.2 * wob,
-      tilt: -0.1 * low - 0.04 * glide * low + 0.22 * sling * (1 - 0.8 * s) + 0.05 * wob,
-      squash: 0.15 * bump(p, 0, 0.16) + 0.07 * low - 0.1 * hop + 0.12 * bump(p, 0.9, 1),
-      trail: sling > 0 && sling < 1,
+      weapon, arm, fore,
+      sink: fore < 0.98,
+      lift: q(1.6 * up * (1 - soft(seg(p, 0.5, 0.56))) + 3.4 * bump(p, 0.5, 0.74)),
+      lunge: keyed(p, [[0, 0], [0.3, 3, soft], [0.36, 3.6, lin], [0.44, 1, easeIn], [0.56, -1.5, ease], [0.78, -1], [1, 0, soft]]),
+      tilt: keyed(p, [[0, 0], [0.3, 0.2, soft], [0.36, 0.22, lin], [0.44, -0.04, easeIn], [0.56, -0.12, ease], [0.68, -0.06, soft], [0.78, -0.08], [1, 0, soft]]),
+      squash: 0.07 * low * (1 - up) - 0.08 * bump(p, 0.4, 0.56) + 0.05 * bump(p, 0.7, 0.84),
+      trail: false,
       rig: (r) => {
-        r.squat = q(4.2 * low + 2 * bump(p, 0.9, 1));
-        danceLegs(r, [low, [4, 0, 12], [-4, -1.4, -20]], [sling * (1 - follow) * (1 - s), [4.4, 0, 12], [-3.6, -1, -14]], [follow, [3.4, 0, 10], [-3.2, -6, -50]], [hop, [1.6, -2.6, 12], [-2, -2.4, -14]]);
-        if (hop > 0.5) r.air = true;
-        // (The free hand held out in front for balance on the ice, flung back by the sling.)
-        r.backArm = [q(5 * low - 6 * sling * (1 - s) + 1.5 * wob), q(-3 * low - 2 * follow - 4 * hop)];
-        r.hairLift = low > 0.4 ? 1 : sling > 0.3 && follow < 0.6 ? -1 : 0;
-        r.hairWave = 1;
-        r.cape = Math.round(-5 * low - 6 * sling * (1 - follow) + 2 * wob + 4 * hop);
-        if (hop > 0.3 && s < 0.95) {
-          r.eyes = 'happy';
-          r.mouth = 'grin';
-        }
+        r.squat = q(1.1 * low * (1 - up) + 0.5 * bump(p, 0.7, 0.86));
+        danceLegs(r, [low * (1 - up), [2.2, 0, 4], [-1.8, 0, -6]], [up * (1 - rest), [1, -0.6, 4], [-1, -0.6, -4]]);
+        r.hx = q((r.hx ?? 0) + 1.2 * low * (1 - up) - 0.8 * up * (1 - rest));
+        r.tilt = Math.round(((r.tilt ?? 0) + 8 * low * (1 - up) - 10 * up * (1 - rest)) / 2) * 2;
+        tails(r, keyed(p, [[0, 0], [0.3, -2, soft], [0.38, -1.4], [0.48, 3.4, ease], [0.6, -2.6, soft], [0.72, 1.4], [0.84, -0.6], [1, 0]]));
+        r.cape = Math.round(keyed(p, [[0, 0], [0.3, 3, soft], [0.38, 2], [0.5, -5, ease], [0.62, 3, soft], [0.76, -1.4], [0.88, 0.6], [1, 0]]));
+        r.hairLift = p > 0.42 && p < 0.72 ? 1 : 0;
+      },
+    };
+  },
+  // Air fire dart (in the air, thrown at 0.46): a javelin. She arches back with her knees tucked, the
+  // staff drawn back by her ear pointing down at them, one eye shut; then throws her whole body into a
+  // straight line behind it, arm shot out, legs together behind her; and floats, staff swung home.
+  mgairfire(p) {
+    const draw = soft(seg(p, 0.02, 0.3));
+    const jab = easeIn(seg(p, 0.36, 0.46));
+    const rest = soft(seg(p, 0.72, 1));
+    return {
+      face: p < 0.36 ? { closed: [false, true], mouth: 'tongue', brows: [[-0.2, 0.5], [0.3, 0.2]] }
+        : p < 0.6 ? { lid: 0.2, mouth: 'yell', brows: [[-0.3, 0.8], [-0.3, 0.8]] }
+          : p < 0.84 ? { lid: 0, mouth: 'grin', brows: [[0.3, 0.2], [0.3, 0.2]] }
+            : undefined,
+      weapon: keyed(p, [[0, -46], [0.3, 118, soft], [0.36, 121, lin], [0.46, 127, easeIn], [0.72, 127, lin], [1, 314, soft]]),
+      arm: keyed(p, [[0, 30], [0.3, -34, soft], [0.36, -40, lin], [0.46, 76, easeIn], [0.56, 70, ease], [0.72, 68, lin], [1, 30, soft]]),
+      reach: keyed(p, [[0, 8.6], [0.3, 6.6, soft], [0.36, 6.2, lin], [0.46, 9.4, easeIn], [0.56, 9, ease], [0.72, 9, lin], [1, 8.6, soft]]),
+      lift: q(1.4 * draw * (1 - jab)),
+      lunge: keyed(p, [[0, 0], [0.3, -3, soft], [0.36, -3.6, lin], [0.46, 7, easeIn], [0.56, 5.4, ease], [0.72, 5], [1, 0, soft]]),
+      tilt: keyed(p, [[0, 0], [0.3, -0.16, soft], [0.36, -0.19, lin], [0.46, 0.3, easeIn], [0.56, 0.24, ease], [0.72, 0.2, soft], [1, 0, soft]]),
+      squash: 0.06 * draw * (1 - jab) - 0.08 * bump(p, 0.4, 0.58),
+      trail: false,
+      rig: (r) => {
+        r.squat = q(0.5 * draw * (1 - jab));
+        danceLegs(r, [draw * (1 - jab), [1.6, -3.2, 26], [0.2, -2.4, 14]], [jab * (1 - rest), [-1.6, -1.6, -34], [-2.4, -1.4, -40]]);
+        r.backArm = [q(2.6 * draw * (1 - jab) - 2.6 * jab * (1 - rest)), q(-3.4 * draw * (1 - jab) - 1 * jab * (1 - rest))];
+        r.hx = q((r.hx ?? 0) - 0.8 * draw * (1 - jab) + 1.2 * jab * (1 - rest));
+        tails(r, keyed(p, [[0, 0], [0.3, 2.4, soft], [0.38, 1.6], [0.48, -3.4, ease], [0.6, 2, soft], [0.74, -1], [0.88, 0.4], [1, 0]]));
+        r.cape = Math.round(keyed(p, [[0, 0], [0.3, -3, soft], [0.38, -2], [0.5, 5, ease], [0.64, -2, soft], [0.8, 1], [1, 0]]));
+        r.hairLift = jab > 0.3 && p < 0.7 ? 1 : 0;
+      },
+    };
+  },
+  // Air frost pearls (in the air, scattered at 0.44): knees tucked right up out of the way, she swings
+  // the staff down behind her and then sweeps it through under her feet like a pendulum, the pearls
+  // scattering off its head as it comes up ahead; her legs kick out into a split with the swing; the
+  // staff carries on up and round onto her shoulder.
+  mgairice(p) {
+    const back = soft(seg(p, 0.02, 0.28));
+    const sweep = easeIn(seg(p, 0.34, 0.44));
+    const rest = soft(seg(p, 0.72, 1));
+    return {
+      face: p < 0.34 ? { lid: 0.2, mouth: 'pout', brows: [[-0.2, 0.6], [-0.2, 0.6]] }
+        : p < 0.56 ? { closed: [true, true], mouth: 'grin', brows: [[0.3, 0.2], [0.3, 0.2]] }
+          : p < 0.84 ? { closed: [false, true], mouth: 'cat', brows: [[0.2, 0.3], [0, 0.4]] }
+            : undefined,
+      weapon: keyed(p, [[0, -46], [0.28, -138, soft], [0.34, -144, lin], [0.44, -238, easeIn], [0.54, -256, ease], [0.72, -254, lin], [1, -406, soft]]),
+      arm: keyed(p, [[0, 30], [0.28, -26, soft], [0.34, -30, lin], [0.44, 58, easeIn], [0.54, 74, ease], [0.72, 72, lin], [1, 30, soft]]),
+      lift: q(1.6 * back * (1 - sweep) + 0.8 * bump(p, 0.44, 0.62)),
+      lunge: keyed(p, [[0, 0], [0.28, -2, soft], [0.34, -2.4, lin], [0.44, 2.6, easeIn], [0.54, 3.6, ease], [0.72, 3], [1, 0, soft]]),
+      tilt: keyed(p, [[0, 0], [0.28, 0.14, soft], [0.34, 0.16, lin], [0.44, -0.1, easeIn], [0.54, -0.16, ease], [0.66, -0.1, soft], [0.76, -0.12], [1, 0, soft]]),
+      squash: 0.08 * back * (1 - sweep) - 0.08 * bump(p, 0.38, 0.56),
+      trail: false,
+      rig: (r) => {
+        r.squat = q(0.8 * back * (1 - sweep));
+        // (Tucked right up for the staff to pass under; then the split.)
+        danceLegs(r, [back * (1 - sweep), [1.2, -4.4, 24], [0.4, -4, 18]], [sweep * (1 - rest), [3, -2.2, 46], [-3, -1.8, -46]]);
+        r.hx = q((r.hx ?? 0) + 1 * back * (1 - sweep) - 0.8 * sweep * (1 - rest));
+        r.tilt = Math.round(((r.tilt ?? 0) + 8 * back * (1 - sweep) - 6 * sweep * (1 - rest)) / 2) * 2;
+        tails(r, keyed(p, [[0, 0], [0.28, -2, soft], [0.36, -1.2], [0.46, 3.4, ease], [0.58, -2.4, soft], [0.72, 1.2], [0.86, -0.4], [1, 0]]));
+        r.cape = Math.round(keyed(p, [[0, 0], [0.28, 3, soft], [0.36, 2], [0.48, -5, ease], [0.6, 3, soft], [0.76, -1.2], [1, 0]]));
+        r.hairLift = sweep > 0.3 && p < 0.66 ? 1 : 0;
+      },
+    };
+  },
+  // Air bolt (the air finisher, called down at 0.5): she stretches up tall, the staff held straight up
+  // overhead in both hands, the charge standing her hair on end; then plunges it down at them and
+  // tucks her knees up behind it as the bolt drops off its head; a bounce, eyes wide, and she swings
+  // it down round her back onto her shoulder.
+  mgairbolt(p, dur = 0.58) {
+    const up = soft(seg(p, 0.02, 0.32));
+    const plunge = easeIn(seg(p, 0.42, 0.5));
+    const rest = soft(seg(p, 0.78, 1));
+    return {
+      face: p < 0.42 ? { lid: 0, mouth: 'wavy', brows: [[0.4, 0.1], [0.4, 0.1]] }
+        : p < 0.6 ? { closed: [true, true], mouth: 'yell', brows: [[-0.2, 0.9], [-0.2, 0.9]] }
+          : p < 0.84 ? { lid: 0, mouth: 'o', brows: [[0.5, 0], [0.5, 0]] }
+            : undefined,
+      weapon: keyed(p, [[0, -46], [0.32, 0, soft], [0.42, 2, lin], [0.5, 166, easeIn], [0.6, 174, ease], [0.78, 173, lin], [1, 314, soft]]),
+      arm: keyed(p, [[0, 30], [0.32, 176, soft], [0.42, 178, lin], [0.5, 62, easeIn], [0.6, 52, ease], [0.78, 54, lin], [1, 30, soft]]),
+      lift: q(2.4 * up * (1 - plunge) + 1.8 * bump(p, 0.56, 0.76)),
+      lunge: keyed(p, [[0, 0], [0.32, -1, soft], [0.42, -1.4, lin], [0.5, 2.6, easeIn], [0.6, 3.2, ease], [0.78, 3], [1, 0, soft]]),
+      tilt: keyed(p, [[0, 0], [0.32, -0.08, soft], [0.42, -0.1, lin], [0.5, 0.14, easeIn], [0.6, 0.18, ease], [0.7, 0.1, soft], [0.78, 0.12], [1, 0, soft]]),
+      squash: -0.08 * up * (1 - plunge) + 0.1 * bump(p, 0.46, 0.62) - 0.04 * bump(p, 0.62, 0.76),
+      trail: false,
+      rig: (r) => {
+        r.squat = q(1 * plunge * (1 - rest));
+        // (Stretched long, toes pointed; then both knees up on the staff.)
+        danceLegs(r, [up * (1 - plunge), [0.4, 0.6, -8], [-0.4, 0.6, -14]], [plunge * (1 - rest), [1.8, -4, 30], [0.6, -3.6, 22]]);
+        r.hx = q((r.hx ?? 0) + 0.8 * plunge * (1 - rest));
+        r.tilt = Math.round(((r.tilt ?? 0) - 8 * up * (1 - plunge) + 8 * plunge * (1 - rest)) / 2) * 2;
+        tails(r, keyed(p, [[0, 0], [0.32, 1, soft], [0.44, 0.6], [0.52, 3.6, ease], [0.64, -2.8, soft], [0.76, 1.4], [0.88, -0.5], [1, 0]]));
+        r.cape = Math.round(keyed(p, [[0, 0], [0.32, 2, soft], [0.44, 1], [0.54, -6, ease], [0.66, 3, soft], [0.8, -1.2], [1, 0]]));
+        // (The charge: hair on end from the moment it gathers till the bounce is done.)
+        r.hairLift = p > 0.16 && p < 0.74 ? 1 : 0;
+        r.hairWave = p > 0.16 && p < 0.8 ? 1 : 0;
+      },
+    };
+  },
+  // Ice Skid Shot (out of a run, struck at 0.5): a hockey slapshot. She drops low and glides on the
+  // ice like a skater, one leg long behind her, the staff drawn back up behind in both hands, tongue
+  // out; then swings it down along the ice and through, striking the shard away along the floor; the
+  // swing carries on up and she coasts on one foot, a wink, and stands.
+  mgskid(p) {
+    const glide = soft(seg(p, 0.02, 0.16));
+    const draw = soft(seg(p, 0.1, 0.34));
+    const hit = easeIn(seg(p, 0.4, 0.5));
+    const rest = soft(seg(p, 0.8, 1));
+    const weapon = keyed(p, [[0, -46], [0.1, -62], [0.34, -108, soft], [0.4, -112, lin], [0.5, -238, easeIn], [0.6, -288, ease], [0.8, -286, lin], [1, -406, soft]]);
+    const arm = keyed(p, [[0, 30], [0.34, -52, soft], [0.4, -56, lin], [0.5, 52, easeIn], [0.6, 98, ease], [0.8, 96, lin], [1, 30, soft]]);
+    const fore = skim(weapon, 8);
+    return {
+      face: p < 0.4 ? { closed: [false, true], mouth: 'tongue', brows: [[-0.2, 0.5], [0.3, 0.2]] }
+        : p < 0.58 ? { lid: 0.2, mouth: 'yell', brows: [[-0.3, 0.8], [-0.3, 0.8]] }
+          : p < 0.84 ? { closed: [false, true], mouth: 'grin', brows: [[0.2, 0.3], [0, 0.4]] }
+            : undefined,
+      weapon, arm, fore,
+      sink: fore < 0.98,
+      lift: q(1.2 * bump(p, 0.8, 0.94)),
+      lunge: keyed(p, [[0, 0], [0.34, -2, soft], [0.4, -2.6, lin], [0.5, 3, easeIn], [0.6, 4.6, ease], [0.8, 3.6], [1, 0, soft]]),
+      tilt: keyed(p, [[0, 0], [0.16, 0.14, soft], [0.34, 0.08, soft], [0.4, 0.06, lin], [0.5, 0.22, easeIn], [0.6, 0.26, ease], [0.72, 0.16, soft], [0.8, 0.18], [1, 0, soft]]),
+      squash: 0.06 * glide * (1 - hit) - 0.06 * bump(p, 0.44, 0.6) + 0.03 * bump(p, 0.6, 0.74),
+      trail: false,
+      rig: (r) => {
+        r.squat = q(1 * glide * (1 - rest) * (1 - 0.3 * hit));
+        // (The skater: low over her front knee, the other leg long behind; it kicks up with the shot.)
+        danceLegs(r, [glide * (1 - hit), [2.4, 0, 6], [-3, 0, -22]], [hit * (1 - rest), [2.6, 0, 6], [-2.6, -3.6, -48]]);
+        r.hx = q((r.hx ?? 0) + 1 * glide * (1 - rest));
+        tails(r, keyed(p, [[0, 0], [0.16, -3, soft], [0.34, -2.4], [0.42, -1.6], [0.52, 2.6, ease], [0.64, -2.8, soft], [0.76, 1.4], [0.88, -0.6], [1, 0]]));
+        r.cape = Math.round(keyed(p, [[0, 0], [0.16, -4, soft], [0.36, -3], [0.44, -2], [0.54, 5, ease], [0.66, -3, soft], [0.8, 1.2], [1, 0]]));
+        r.hairLift = (p > 0.06 && p < 0.36) || (hit > 0.3 && p < 0.7) ? 1 : 0;
       },
     };
   },
@@ -6450,7 +6414,7 @@ const JOINTS = {
   mgairfire: (mv, p) => onJoints(mv, p, { both: 0, from: 0.38, hit: 0.46, lean: 0.8 }),
   mgairice: (mv, p) => onJoints(mv, p, { both: soft(seg(p, 0.02, 0.12)) * (1 - soft(seg(p, 0.33, 0.38))), from: 0.34, hit: 0.44, lean: 0.6 }),
   mgairbolt: (mv, p, dur = 0.58) => onJoints(mv, p, { both: soft(seg(p, 0.02, 0.12)) * (1 - soft(seg(p, 0.56, 0.68))), from: 0.42, hit: 0.5, lean: 1 }),
-  mgskid: (mv, p) => onJoints(mv, p, { both: 0, from: 0.4, hit: 0.5, lean: 0.8 }),
+  mgskid: (mv, p) => onJoints(mv, p, { both: soft(seg(p, 0.04, 0.14)) * (1 - soft(seg(p, 0.66, 0.76))), from: 0.4, hit: 0.5, lean: 0.8 }),
   // (Comet Dive: both hands driving the point down.)
   wrcomet: (mv, p) => onJoints(mv, p, { both: soft(seg(p, 0, 0.1)), from: COMET[0] - 0.08, hit: COMET[0], lean: 1 }),
   // ---- The dash, the plunge and the landings ----

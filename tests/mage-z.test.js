@@ -168,3 +168,20 @@ test('the staff head glows while she winds up each command move', () => {
   run(s, DT, keys(['ArrowRight', 'KeyZ'], ['KeyZ']));
   assert.ok(s.fx.some((f) => f.kind === 'mgtip' && f.el === 'ice'), 'the run skid lights it with ice');
 });
+
+// (2026-12-13, the player: "bug found i cant look left or right when jumping".)
+test('in the air she turns to look the way you hold, and shoots that way; mid-cast she keeps her facing', () => {
+  const w = arena([500]);
+  run(w, DT, keys(['Space'], ['Space']));
+  run(w, 0.25, keys(['Space']));
+  assert.equal(w.body.onGround, false);
+  run(w, 0.1, keys(['ArrowLeft']));
+  assert.equal(w.body.facing, -1, 'turned left in the air');
+  const hp = w.mobs[0].hp;
+  run(w, DT, keys(['ArrowLeft'], ['KeyZ']));
+  assert.equal(w.pose?.kind, 'mgairfire');
+  run(w, 0.1, keys(['ArrowRight']));
+  assert.equal(w.body.facing, -1, 'the cast keeps her facing');
+  run(w, 0.6);
+  assert.ok(w.mobs[0].hp < hp, 'the dart went left, into the one behind her');
+});
