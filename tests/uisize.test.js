@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { settings } from '../src/core/settings.js';
-import { measureScreen, bigText, windowZoom, toLocal, toScreen, BIG } from '../src/ui/uisize.js';
+import { measureScreen, bigText, windowZoom, toLocal, toScreen, BIG, viewFor } from '../src/ui/uisize.js';
 
 const screenOf = (w) => ({ getBoundingClientRect: () => ({ width: w }) });
 
@@ -46,4 +46,17 @@ test('a bigger window fits on the screen wherever it was, and taps land where it
   settings.uiSize = 'normal';
   assert.equal(windowZoom(boxes[0]), null, 'Normal leaves windows as they are');
   settings.uiSize = was;
+});
+
+test('the view takes the screen\'s shape: wider or taller, never smaller than 640 x 360, between 4:3 and 2.4:1', () => {
+  assert.deepEqual(viewFor(1920, 1080), [640, 360], '16:9');
+  assert.deepEqual(viewFor(844, 390), [779, 360], 'a phone: wider');
+  assert.deepEqual(viewFor(1180, 820), [640, 445], 'a tablet: taller');
+  assert.deepEqual(viewFor(2560, 1080), [853, 360], 'ultrawide');
+  assert.deepEqual(viewFor(5120, 1440), [864, 360], '32:9 stops at 2.4:1');
+  assert.deepEqual(viewFor(390, 844), [640, 480], 'upright stops at 4:3');
+  for (const [w, h] of [[800, 600], [1366, 768], [3440, 1440], [2532, 1170]]) {
+    const [vw, vh] = viewFor(w, h);
+    assert.ok(vw >= 640 && vh >= 360);
+  }
 });

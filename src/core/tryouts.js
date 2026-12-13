@@ -52,19 +52,29 @@ export const TRY = {
   victory: true,
   // Far-off life in an open sky: a little flock of birds crossing now and then by day, a shooting star at night
   // (item 32).
-  farLife: true,
+  // OFF 2026-12-13: after two redos the day flock still didn't show in its film and the night star only faintly (the
+  // master's two-redo rule).
+  farLife: false,
   // Petals and snowflakes come down near her and settle on the floor and the ledges a while before they fade
   // (item 31, the cheap version).
   settle: true,
   // Townsfolk notice you: a townsperson saying hello, or a villager standing about as you come near, waves with the
-  // free hand and smiles (item 24, the cheap version: no turning, no new lines).
-  waves: true,
+  // free hand and smiles (item 24, the cheap version: no turning, no new lines). OFF 2026-12-13: after two redos the
+  // wave still didn't show in its film (the master's two-redo rule); her waving back goes with it.
+  waves: false,
   // Towns keep the hour: lamps and lit windows dark by day, coming on through dusk, full at night (item 25, the cheap
   // version; the chimney smoke was already there).
   townLights: true,
   // Critters react: a bird she runs at flies off and comes back later; a butterfly perches on her head when she
   // stands still a while (item 26).
   critters: true,
+  // Sitting on a bench she stops at, petting a cat she stands by (item 27; the waving back is under `waves`).
+  benchPet: true,
+  // Bosses react to her dodges (item 29): only bosses that opt in with `reacts` (none of the old ones), world/bossreact.js.
+  bossReacts: true,
+  // Your Mochi copies you (item 30): her idles, waves, sitting and petting, a beat later, in its own acts (not her victory
+  // pose: left out 2026-12-13, see render/scene.js MOCHI_COPY).
+  mochiCopies: true,
 };
 
 try {

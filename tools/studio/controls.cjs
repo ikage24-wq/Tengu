@@ -5,6 +5,10 @@
 //   npx electron tools/studio/controls.cjs padtour --out=<folder>
 //   npx electron tools/studio/controls.cjs phone-moves --keys   the same moves on the keyboard, to compare (-keys)
 //   npx electron tools/studio/controls.cjs phone-windows [--screen=tablet] [--size=big|normal]   every window measured
+//   npx electron tools/studio/controls.cjs phone-places [--size=big|normal]   the windows that open only in their own place
+//     (stalls, stove, bench, garden, invites), reached there and measured
+//   npx electron tools/studio/controls.cjs shapes --screen=phone|tablet|hd|ultra   the view at each screen shape: town, field, tall map,
+//     a small room, a dungeon room, a boss fight, a cutscene (edges checked for anything left undrawn)
 //                                     on another screen (-tablet) or at a forced Interface size (-big, -normal)
 // Scenarios are page code in tools/studio/controls/<name>.js, run after tools/studio/controls/helpers.js (the fake
 // pad FP, TOUCH for fingers, filmStart/filmStop, intoGame, goMap). The size comes from the name: phone-* is 844 x 390
@@ -32,9 +36,11 @@ const KEYS = argv.includes('--keys');
 const arg = (k) => (argv.find((a) => a.startsWith(`--${k}=`)) ?? '').slice(k.length + 3) || null;
 const SCREEN = arg('screen');
 const UISIZE = arg('size');
-const NAME = [SCEN.replace(/^phone-/, SCREEN ? `${SCREEN}-` : 'phone-'), UISIZE, KEYS ? 'keys' : null].filter(Boolean).join('-');
+// (--only=a,b: just those, for the scenarios that take it: phone-windows)
+const ONLY = arg('only');
+const NAME = [/^phone-/.test(SCEN) ? SCEN.replace(/^phone-/, SCREEN ? `${SCREEN}-` : 'phone-') : SCREEN ? `${SCEN}-${SCREEN}` : SCEN, UISIZE, KEYS ? 'keys' : null].filter(Boolean).join('-');
 const OUT = (argv.find((a) => a.startsWith('--out=')) ?? '').slice(6) || path.join(OUTBOX, 'studio', 'controls');
-const SIZE = { pad: { w: 1280, h: 720, dpr: 1 }, phone: { w: 844, h: 390, dpr: 3, mobile: true }, tablet: { w: 1180, h: 820, dpr: 2, mobile: true } };
+const SIZE = { pad: { w: 1280, h: 720, dpr: 1 }, phone: { w: 844, h: 390, dpr: 3, mobile: true }, tablet: { w: 1180, h: 820, dpr: 2, mobile: true }, hd: { w: 1280, h: 720, dpr: 1 }, ultra: { w: 2560, h: 1080, dpr: 1 } };
 const sizeOf = (name) => SIZE[/^(phone|tablet)/.exec(name)?.[1] ?? 'pad'];
 // The window's settings, kept here so the test can read them: hidden, offscreen, never throttled.
 const WINDOW = (P) => ({ show: false, paintWhenInitiallyHidden: true, width: P.w, height: P.h, useContentSize: true, webPreferences: { offscreen: true, backgroundThrottling: false, contextIsolation: true, autoplayPolicy: 'no-user-gesture-required' } });
@@ -164,7 +170,7 @@ app.whenReady().then(async () => {
   const helpers = fs.readFileSync(path.join(HERE, 'helpers.js'), 'utf8');
   let result;
   try {
-    result = await js(`const PREFIX = ${JSON.stringify(NAME)};\nconst OPTS = ${JSON.stringify({ keys: KEYS, size: UISIZE })};\n${helpers}\n${fs.readFileSync(scenFile, 'utf8')}`);
+    result = await js(`const PREFIX = ${JSON.stringify(NAME)};\nconst OPTS = ${JSON.stringify({ keys: KEYS, size: UISIZE, only: ONLY ? ONLY.split(',') : null })};\n${helpers}\n${fs.readFileSync(scenFile, 'utf8')}`);
   } catch (e) {
     result = { error: String(e?.stack ?? e) };
   }

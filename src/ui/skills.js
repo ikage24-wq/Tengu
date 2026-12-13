@@ -108,7 +108,8 @@ export function skillsWindow(ui, state, world) {
   const sx = ox + 4;
   const tabW = Math.min(50, Math.floor((SAMPLER_W - 40) / chain.length) - 2);
   const was = win.tab;
-  win.tab = tabs(ui, sx + 2, oy + 25, chain.map((j) => JOBS[j].short ?? JOBS[j].name), win.tab, { w: tabW, h: 14 });
+  // (Each book's tab as wide as its name needs, out of the same row: a long name ("Thunderguard") isn't squeezed small.)
+  win.tab = tabs(ui, sx + 2, oy + 25, chain.map((j) => JOBS[j].short ?? JOBS[j].name), win.tab, { h: 14, total: chain.length * (tabW + 2) - 2 });
   if (win.tab !== was) win.pick = null;
   const job = chain[win.tab];
   spool(ui, sx + SAMPLER_W - 20 - TW(ctx, `${char.sp}`, serif(9.5)) - TW(ctx, 'SP', { size: 6 }), oy + 24, char.sp);

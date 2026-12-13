@@ -534,35 +534,56 @@ stuff that helps me also."
   Compared with the saved baseline (`tools/data/speed-baseline.json`); `--save` makes the run the new baseline.
   Beside the repaint count (`npm run speed`), never instead of it. Times move with what else the PC is doing: run
   before and after back to back, twice. Its sums are tested in `tests/studio-speedtime.test.js`.
+- **Monster pictures check** (`node tools/studio/mobpics.mjs <mob>[,<mob>...] [--film] [--stills] [--debug]`): does a
+  monster look the same drawn from its kept pictures (render/monsters.js "Poses kept as pictures") as painted live,
+  and is it quicker? Plays it through `tools/mobpics-check.html` in a hidden window (rest, walk, turns, every attack,
+  hits) frame by frame at 144 Hz, live and kept side by side; passes when its picture painted every frame is the live
+  painting (clearly-off pixels within twice what moving the live painting one pixel gives), it is kept while calm at
+  about 60 paintings a second, and drawing it kept is quicker. Gives its PIC_BOX line from its measured reach.
+  `--film`: before | after at normal speed, 144 fps, cropped, 2x; `--stills`: calm moments at 2x. Into the outbox
+  under `studio/mobpics/`. Its rule and sums are tested in `tests/studio-mobpics.test.js`.
 - **Controls proof** (`npx electron tools/studio/controls.cjs <scenario>`): the real game played by a simulated game
   controller (the browser's pad reading returns a pad the scenario moves) or by real touch events at a phone's
   (844 x 390) or a tablet's (1180 x 820) size, never shown on screen (offscreen, 60 frames a second, muted, its own
   empty storage). Scenarios are page code in `tools/studio/controls/` (`padtour`: a fight, a rope, a shop, Options and
   chat by pad; `phone-moves`: every Warrior move by touch, filmed; `phone-look`, `tablet-look`: the touch layout in a
-  field and a boss fight; `feel-ui`: the feel list's bars and bag, filmed with their switches off then on). Pictures, a result and MP4 films (with sheet and phone copy) go to
+  field and a boss fight; `feel-ui`: the feel list's bars and bag, filmed with their switches off then on;
+  `phone-windows`: every window opened alone and every word on it measured in points, `--screen=tablet`, `--size=normal|big`,
+  `--only=hud,worldmap,...`; `phone-places`: the windows that open only in their own place (stalls, stove, bench, gacha,
+  the garden's Mochi windows, invites, admin, auction), reached there and measured the same way (the text meter is
+  `textMeter()` in `controls/helpers.js`); `shapes --screen=phone|tablet|hd|ultra`: the view at a screen's shape in a
+  town, a field, a tall map, a small room, a dungeon room, a boss fight, a cutscene and the Mochi show and sumo halls,
+  each picture's edges checked for anything left undrawn and the HUD's pieces checked against each other for overlap
+  (each piece says where it drew with `hudBox`, `src/ui/uisize.js`)). Pictures, a result and MP4 films (with sheet and phone copy) go to
   `<outbox>/studio/controls/`. The hidden window is guarded by `tests/studio-controls.test.js`.
 - **Feel film** (`node tools/studio/feelfilm.mjs <take> --compare`, 2026-12-13, for the feel list in
   `tv/feel-check/feel-list.md`): a fixed moment of play (a take in `tools/studio/feeltakes.js`: a fight, a climb, steps
   on snow, a level up, a town at night...) filmed with its feel switches (`src/core/tryouts.js`) off, then on, in the
   field stage through `tools/feelfilm.html`, in a hidden muted window (`pagerun.cjs`); sound takes record the game's
   sound into the film. Before, after and one over the other go to `<outbox>/studio/feelfilm/<take>/`; `--join=<file>`
-  puts several takes' films one after another; `--perf` gives frame times only; `--list` lists the takes. Its takes
-  and queries are tested in `tests/studio-feelfilm.test.js`.
+  puts several takes' films one after another; `--stack=<file> <before> <after>` puts any two films one over the other;
+  `--perf` gives frame times only; `--list` lists the takes. A take can stage its moment: monsters (`mobs`, `weak`), a
+  job, the hour, townsfolk round her (`folk`), a Mochi out with her (`mochi`), pieces stood on the map for the film only
+  (`deco`), how long she stands still (`still`), god mode off (`god: '0'`). Its takes and queries are tested in
+  `tests/studio-feelfilm.test.js`.
 - **Save screens proof** (`npx electron tools/studio/saveproof.cjs [--save=<keys.json>] [--out=<folder>]`): the real
   game, never shown, with a save put into its own empty storage, clicked through every save screen with real mouse
   clicks: a world taken home as a file (the download caught, no dialog), brought back into an empty file (the file
   picker answered, no dialog), a damaged save loaded from its backup (the UNDERSTUDY stamp), and a full storage in
   play (the "Couldn't save!" note, then "Saved!", then gone). Pictures at game size and a result in
   `<outbox>/studio/saves/`. Checked by `tests/save-screens.test.js`.
+- **Door check** (`npx electron tools/studio/doorcheck.cjs [--only pc] [--doors 14] [--from sprout] [--root <folder>]`): the real
+  game walked through real doors, hidden, timing every frame from the press to 2.5 s after arriving (worst frame, slow
+  frames, monsters without art). For map-change work: run before and after, back to back. Baseline 2026-12-13, PC:
+  worst frame after a door, middle 317 ms. Tested in `tests/doorcheck.test.js`.
+- **Phase swap check** (`node tools/studio/phaseswap.mjs [file ...] [--ref <commit>]`): proof that a clock-speed
+  fix (`time * (speed)` swapped for `phase(owner, 'site', time, speed)`, render/phase.js) or a randomness fix
+  (`Math.random()` for `drawRandom()`, render/drawrand.js) changed nothing else in a drawing: it undoes the swaps on
+  paper and compares the rest with the commit, line by line. "same" = the same picture at a steady speed. Checked by
+  `tests/draw-random.test.js`.
 - **Tidy** (`node tools/studio/tidy.mjs [--go]`): old studio output in the outbox (a map's check reports except its
   newest, runner summaries older than three days except each job's newest) moved to `<outbox>-archive/studio-<day>/`
   with the same paths. Without `--go` it only says what would move. It never deletes.
-- **Dress-up sheets** (`node tools/studio/dress.mjs [maiden|fox|all] [--only=...] [--to=studio/dress]`, 2026-12-13):
-  every picture that shows the blank bases' dress-up layers at work, drawn from `tools/dress.html` with the picture
-  tool: one row of options per layer group on the same body (the lists in `src/render/mobs/blankstandins.js`; an
-  option's `note` is printed under it as "still rough"), the mixed outfits standing and mid-walk, the neck up close.
-  `--same[=commit]` proves dressing changed no bare base: all 60 at four moments, as the game drew them at a commit
-  (the server's `/git/<ref>/` files) against now, pixel for pixel. Its plan is guarded by `tests/studio-dress.test.js`.
 
 ## Writing a tool (a plugin)
 

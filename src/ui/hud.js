@@ -24,8 +24,8 @@ import { groundAt, npcFoot } from '../world/physics.js';
 import { MATERIALS } from '../render/terrain.js';
 import { questMarker } from './npc.js';
 import { drawQuestTracker, trackerBox } from './quests.js';
-import { beginPiece, endPiece, piece, intoPiece, outOfPiece, layoutOf } from './layout.js';
-import { hudZoom } from './uisize.js';
+import { beginPiece, endPiece, piece, intoPiece, outOfPiece, layoutOf, placed } from './layout.js';
+import { hudZoom, anchored, hudBox, hudBoxes, stepDown, TOUCH_SPOTS, FRAME } from './uisize.js';
 import { keyName, physOf, ACTIONS } from '../core/keys.js';
 import { padOf, buttonName } from '../core/pad.js';
 import { drawPadGlyph, padGlyphW } from './padglyph.js';
@@ -224,7 +224,7 @@ export function drawHud(ui, state, world) {
   }
 
   // (Each piece of the HUD can be moved, resized or hidden: ui/layout.js.)
-  let part = beginPiece(ui, 'player', { x: 4, y: BOX_Y, w: 150, h: BOX_H - 4 });
+  let part = beginPiece(ui, 'player', { x: 4, y: BOX_Y, w: 150, h: BOX_H - 4, ...cardOnTouch(ui) });
   drawPortrait(ctx, char, world, { hurt: hp.hurt < 0.35, low, beat, cheer, hp, mp, hpR, mpR: char.mp / s.maxMp, t });
   if (hover(ui, PORT.x - 22, PORT.y - 22, 44, 44)) tooltip(ui, [{ text: char.name, bold: true }, { text: `Level ${char.level} ${JOBS[char.job].name}`, size: 8, color: COLORS.muted }]);
   const nx = 52 + hp.shake;
@@ -260,7 +260,7 @@ export function drawHud(ui, state, world) {
   endPiece(part);
 
   // ----- The key ring: a felt charm for each menu, swinging when touched -----
-  part = beginPiece(ui, 'menus', { x: RING_X1 - 4, y: BOX_Y, w: RING_X2 - RING_X1 + 8, h: BOX_H - 4 });
+  part = beginPiece(ui, 'menus', ui.input?.touch ? charmOnTouch() : { x: RING_X1 - 4, y: RING_Y - 6, w: RING_X2 - RING_X1 + 8, h: BOX_Y + BOX_H - 4 - (RING_Y - 6) });
   hud.menus = ALL_MENUS;
   hud.touch = Boolean(ui.input?.touch);
   const swings = (hud.swing ??= {});
@@ -368,7 +368,7 @@ export function drawHud(ui, state, world) {
   // Mana for them grey under a blue veil; a cooldown is a night wedge that sweeps away, with the
   // seconds in the title voice, and a gold rim flashes when it's back. With no monster near, the
   // whole thread fades back so the world shows through.
-  part = beginPiece(ui, 'hotkeys', { x: HK_X1 - 4, y: BOX_Y, w: HK_X2 - HK_X1 + 8, h: BOX_H - 4 });
+  part = beginPiece(ui, 'hotkeys', { x: HK_X1 - 4, y: HK_TY - 4, w: HK_X2 - HK_X1 + 8, h: BOX_Y + BOX_H - 4 - (HK_TY - 4) });
   const keys = (hud.keys ??= {});
   const typing = state.chat?.typing != null;
   const carrying = Boolean(state.windows.skills?.carry?.live || (state.windows.bag?.carry?.live && state.windows.bag.tab === 1));
@@ -468,7 +468,7 @@ export function drawHud(ui, state, world) {
         const label = secs >= 60 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : `${secs}`;
         TN(ctx, label, cx, top + 13.4, serif(secs >= 60 ? 7.4 : 9.6, '#ffffff', { align: 'center' }));
       }
-      if (b?.item) TN(ctx, `${countItem(char.inventory, b.item)}`, cx + 9.6, top + D + 0.5, { size: 5.6, wt: 900, color: '#ffffff', align: 'right' });
+      if (b?.item) TN(ctx, `${countItem(char.inventory, b.item)}`, cx + 9.6, top + D + (ui.input?.touch ? 1.5 : 0.5), { size: ui.input?.touch ? PHONE_TEXT : 5.6, wt: 900, color: '#ffffff', align: 'right' });
     } else if (carrying || overBar) {
       // An empty spot: only a faint stitched outline, while you're carrying something or over it.
       stitch(ctx, cx - D / 2 + 1, top + 1, D - 2, D - 2, 4, 'rgba(255,215,122,0.42)', 0.7, [1.6, 1.6]);
@@ -536,8 +536,10 @@ export function drawHud(ui, state, world) {
   drawHits(ui, state, world);
   // (The Side by Side badge sits where the old job gauges were; on a phone the Attack and Jump
   // buttons are there, so it moves left, over the hotkeys.)
-  const gx = ui.input?.touch ? 404 : 566;
-  piece(ui, 'gauge', { x: gx - 22, y: TRAY_Y - 32, w: 94, h: 30 }, () => drawSideBySide(ui, world, ui.input?.touch ? 420 : 620));
+  // (Its piece is just the badge and its dots, lifted clear of the hotkeys' and the menus' threads below even when the
+  // HUD is bigger, ui/uisize.js: no two HUD pieces on each other.)
+  const gx = ui.input?.touch ? 420 : 620;
+  piece(ui, 'gauge', { x: gx - 10, y: SIDE_Y - 8.5, w: 20, h: 21.5, quiet: !world.team?.near, anchor: 'b' }, () => drawSideBySide(ui, world, gx));
   if (settings.minimap) {
     const p = miniAt();
     const mb = minimapBox(world.map);
@@ -554,15 +556,16 @@ export function drawHud(ui, state, world) {
   // its own timer, and the root radio talks where the clock sits.)
   // (Hidden while her satchel is open: the bag's ribbons hang there.)
   const satchel = ALL_MENUS.some(([, key]) => state.windows[key]?.open);
-  if (!world.dungeon && !satchel) piece(ui, 'clock', CLOCK_BOX, () => drawClock(ui, state, world));
-  piece(ui, 'buffs', { x: 8, y: minimapBottom(world), w: Math.max(3, Object.keys(world.char.buffs).length) * 22, h: 28 }, () => drawBuffs(ui, world));
+  if (!world.dungeon && !satchel) piece(ui, 'clock', clockOnTouch(ui), () => drawClock(ui, state, world));
+  piece(ui, 'buffs', { x: 8, y: minimapBottom(world), w: Math.max(3, Object.keys(world.char.buffs).length) * 22, h: 28, quiet: !Object.keys(world.char.buffs).length }, () => drawBuffs(ui, world));
   if (world.dungeon) {
-    drawDungeonTracker(ui, world);
+    // (Top right, out in the screen's corner as the quest card is: ui/uisize.js.)
+    anchored(ui, 'rt', () => drawDungeonTracker(ui, world));
     drawCallout(ctx, world);
   } else if (world.map.id === 'lagoon' && world.derby && !world.derby.done && derbyClock(world).on) drawDerbyBoard(ui, world);
   else if (settings.questTracker && !satchel) piece(ui, 'tracker', trackerBox ?? { x: 496, y: 6, w: 138, h: 15 }, () => drawQuestTracker(ui, state, world));
   if (settings.messageLog || state.chat?.typing != null) {
-    const box = ui.input?.touch && state.chat?.typing == null ? touchLogBox(state) : { x: 4, y: TRAY_Y - 82, w: 262, h: 78 };
+    const box = ui.input?.touch && state.chat?.typing == null ? touchLogBox(state) : { x: 4, y: TRAY_Y - 82, w: 262, h: 72 };
     piece(ui, 'log', box, () => drawLog(ui, world, state, box.lines ? box : null));
   }
   drawBanner(ctx, world, state);
@@ -583,17 +586,20 @@ function drawMenuGrid(ui, state, world) {
   const gap = 4;
   const w = cols * bw + (cols - 1) * gap + 14;
   const h = Math.ceil(menus.length / cols) * (bh + gap) - gap + 14;
-  const x = RING_X2 - w;
-  const y = RING_Y - h - 8;
+  // (Dropping from the menu charm, up at the top right on a touch screen: TOUCH_SPOTS, ui/touch.js.)
+  const at = TOUCH_SPOTS.menu;
+  const x = at ? Math.max(4 - FRAME.ox, Math.min(640 + FRAME.ox - 4 - w, at.x - FRAME.ox + 22 - w)) : RING_X2 - w;
+  const y = at ? at.y - FRAME.oy + 21 : RING_Y - h - 8;
+  const oy0 = at ? y : y + h;
   const age = performance.now() / 1000 - (state.menuGridAt ?? -9);
   const e = Math.min(1, age / 0.2);
   // (An eased pop with a little overshoot, growing out of the charm.)
   const pop = 1 + 2.2 * Math.pow(e - 1, 3) + 1.2 * Math.pow(e - 1, 2);
   ctx.save();
   ctx.globalAlpha = Math.min(1, e * 1.6);
-  ctx.translate(x + w - 22, y + h);
+  ctx.translate(x + w - 22, oy0);
   ctx.scale(0.8 + 0.2 * pop, 0.8 + 0.2 * pop);
-  ctx.translate(-(x + w - 22), -(y + h));
+  ctx.translate(-(x + w - 22), -oy0);
   ctx.save();
   ctx.shadowColor = 'rgba(16,10,40,0.55)';
   ctx.shadowBlur = 10;
@@ -620,7 +626,7 @@ function drawMenuGrid(ui, state, world) {
     const down = hover(ui, bx, by, bw, bh) && ui.mouse.down ? 1 : 0;
     felt(ctx, bx, by + down, bw, bh, 8, { fill: open ? NIGHT.felt2 : NIGHT.felt, stitchCol: open ? NIGHT.gold : NIGHT.gold2, shadow: !down });
     icon(ctx, ic, bx + bw / 2, by + 13 + down, 12, open ? '#fff3cf' : NIGHT.gold);
-    T(ctx, label === 'World Map' ? 'Map' : label === 'Life Skills' ? 'Life' : label === 'Cash Shop' ? 'Shop' : label, bx + bw / 2, by + 30 + down, serif(8, open ? '#fff3cf' : NIGHT.text, { align: 'center', max: bw - 6 }));
+    T(ctx, label === 'World Map' ? 'Map' : label === 'Life Skills' ? 'Life' : label === 'Cash Shop' ? 'Shop' : label, bx + bw / 2, by + 30.5 + down, serif(8.6, open ? '#fff3cf' : NIGHT.text, { align: 'center', max: bw - 6 }));
     if (key === 'skills' && char.sp > 0) twinkle(ctx, bx + bw - 7, by + 7, 4, NIGHT.pink);
     if (clicked(ui, bx, by, bw, bh)) {
       state.windows[key].open = !open;
@@ -680,6 +686,28 @@ export function hotkeyAt(sx, sy) {
 // Side by side (world/teamwork.js): a little party badge by the gauge while members fight near
 // you, a pip for each (up to three), easing in and out and bumping when one joins.
 const sideHud = new WeakMap();
+// On a touch screen the thumbs rest on the bottom corners (the stick, the buttons round Attack: ui/touch.js), so what
+// the player must read or reach there moves where no thumb covers it: her card to the top, beside the minimap (its
+// top edge level with the minimap's) with the clock after it, and the menu charm to the top right, beside the chat charm.
+// (Placed from where the layout last put the minimap, ui/layout.js placed: steady through a cutscene.)
+function cardOnTouch(ui) {
+  if (!ui.input?.touch) return {};
+  const mm = settings.minimap ? placed('minimap') : null;
+  return { at: mm ? { x: mm.x + mm.w + 6, y: mm.y } : { x: 4 - FRAME.l, y: 4 - FRAME.t }, fixed: true };
+}
+function clockOnTouch(ui) {
+  const card = ui.input?.touch ? placed('player') : null;
+  return card ? { ...CLOCK_BOX, at: { x: card.x + card.w + 6, y: card.y }, fixed: true } : CLOCK_BOX;
+}
+const CHARM = { x: RING_X2 - 22, y: RING_Y + 12 };
+function charmOnTouch() {
+  const r = { x: CHARM.x - 18, y: RING_Y - 2, w: 36, h: CHARM.y + 15 - (RING_Y - 2) };
+  const at = TOUCH_SPOTS.menu;
+  return at ? { ...r, at: { x: at.x - FRAME.ox - 20, y: at.y - FRAME.oy - (CHARM.y - r.y) }, fixed: true } : r;
+}
+const SIDE_Y = TRAY_Y - 27;
+// The smallest words the HUD draws at its own size on a touch screen: 9 points on a phone (390 points tall for 360 units).
+const PHONE_TEXT = 8.4;
 function drawSideBySide(ui, world, x) {
   const { ctx } = ui;
   const n = world.team?.near ?? 0;
@@ -688,7 +716,7 @@ function drawSideBySide(ui, world, x) {
   hud.n = n;
   hud.a += ((n ? 1 : 0) - hud.a) * 0.15;
   if (hud.a < 0.02) return;
-  const y = TRAY_Y - 14;
+  const y = SIDE_Y;
   const pop = Math.max(0, 1 - (world.now - hud.bump) / 0.25);
   ctx.save();
   ctx.globalAlpha = hud.a;
@@ -981,7 +1009,7 @@ function minimapControls(ui, map, x, y, w, h) {
       saveSettings();
     }
   }
-  const nw = Math.min(w, TW(ctx, map.name, serif(7.8)) + 14);
+  const nw = Math.min(w, TW(ctx, map.name, serif(ui.input?.touch ? PHONE_TEXT : 7.8)) + 14);
   if (m.clicked && hover(ui, x - 2, y - 14, nw, 13)) {
     drag.on = true;
     drag.dx = m.x - x;
@@ -991,7 +1019,7 @@ function minimapControls(ui, map, x, y, w, h) {
   }
   if (!settings.minimapMin) return false;
   nightPaper(ctx, x - 4, y - 16, nw + 34, 15);
-  T(ctx, map.name, x + 1, y - 5, serif(7.8, NIGHT.gold));
+  T(ctx, map.name, x + 1, y - 5, serif(ui.input?.touch ? PHONE_TEXT : 7.8, NIGHT.gold));
   minimapStickers(ui, x, y, w, nw);
   return true;
 }
@@ -1023,7 +1051,7 @@ function minimapStickers(ui, x, y, w, nw) {
   const size = settings.minimapSize ?? 'normal';
   const hotS = hover(ui, sx, by, 11, 11);
   stud(ctx, sx + 5.5, by + 5.5, hotS);
-  T(ctx, { small: 'S', normal: 'M', big: 'L' }[size], sx + 5.5, by + 8.2, { size: 6, wt: 900, align: 'center', color: NIGHT.gold });
+  T(ctx, { small: 'S', normal: 'M', big: 'L' }[size], sx + 5.5, by + (ui.input?.touch ? 8.6 : 8.2), { size: ui.input?.touch ? PHONE_TEXT : 6, wt: 900, align: 'center', color: NIGHT.gold });
   if (hotS) tooltip(ui, [{ text: 'Map size', bold: true }, { text: 'Small, medium or large', size: 7, color: COLORS.muted }]);
   if (clicked(ui, sx, by, 11, 11)) {
     settings.minimapSize = { small: 'normal', normal: 'big', big: 'small' }[size];
@@ -1046,8 +1074,9 @@ function drawMinimap(ui, world) {
   // (The night look: her own paper map, folded in three and inked in night blue, its name in the
   // title voice. See-through enough that the world shows at its folds.)
   nightPaper(ctx, x - 4, y - 16, w + 8, h + 20, true);
-  const nw = Math.min(w, TW(ctx, map.name, serif(7.8)) + 14);
-  T(ctx, map.name, x + 1, y - 5, serif(7.8, NIGHT.gold, { max: w - 30 }));
+  const ns = ui.input?.touch ? PHONE_TEXT : 7.8;
+  const nw = Math.min(w, TW(ctx, map.name, serif(ns)) + 14);
+  T(ctx, map.name, x + 1, y - 5, serif(ns, NIGHT.gold, { max: w - 30 }));
   minimapStickers(ui, x, y, w, nw);
   ctx.save();
   roundRect(ctx, x, y, w, h, 6);
@@ -1250,9 +1279,11 @@ function drawBuffs(ui, world) {
 // newest few lines only and narrow, so it never reaches the middle where she stands.
 const TOUCH_LOG_FLOOR = 214;
 function touchLogBox(state) {
-  const y = (state.leftColumnY ?? 110) + 2;
+  // (and below a boss's plaque while one's up, ui/uisize.js hudBox: on a taller screen the column moves up beside it)
+  const boss = hudBoxes().find((b) => b.name === 'boss');
+  const y = Math.max((state.leftColumnY ?? 110) + 2, boss ? boss.y + boss.h + 4 - FRAME.oy + FRAME.t : 0);
   const lines = Math.max(1, Math.min(3, Math.floor((TOUCH_LOG_FLOOR - y) / (11 * hudZoom()))));
-  return { x: 4, y, w: 196, h: lines * 11 + 3, lines };
+  return { x: 4, y, w: 196, h: lines * 11 + 3, lines, anchor: 'lt' };
 }
 
 function drawLog(ui, world, state, box = null) {
@@ -1301,12 +1332,16 @@ function drawLog(ui, world, state, box = null) {
 // The map name drops in on a ribbon when you arrive somewhere.
 function drawBanner(ctx, world, state) {
   if (state.banner <= 0) return;
+  // (Under any piece above it, as the player's card at the top on a phone: ui/uisize.js stepDown.)
+  const wide = TW(ctx, world.map.name, serif(17)) + 76;
+  const down = stepDown({ x: 320 - wide / 2, y: 22, w: wide, h: 26 }, hudBoxes(), ['radio']);
   // The map's name, written over the world in the title voice between two gold threads that draw
   // out from the middle, a twinkle at each end. It drifts down into place and fades away.
   const age = 2.5 - state.banner;
   const drop = Math.min(1, age / 0.45);
   const e = 1 - Math.pow(1 - drop, 3);
-  const y = 40 + (1 - e) * -14;
+  const y = 40 + down + (1 - e) * -14;
+  hudBox('banner', { x: 320 - wide / 2, y: y - 17, w: wide, h: 22 });
   ctx.save();
   ctx.globalAlpha = Math.min(1, state.banner * 1.5, drop * 2);
   const w = TW(ctx, world.map.name, serif(17));
@@ -1344,6 +1379,7 @@ function drawDungeonTracker(ui, world) {
   if (task) rows.push({ label: `${task.label} ${task.have}/${task.need}`, done: task.have >= task.need });
   if (run.room?.cleared) rows.push({ label: 'Head through the exit', done: false, next: true });
   const h = 30 + rows.length * 10;
+  hudBox('dungeon', { x, y, w, h });
   // (See-through while someone's behind it: ui/peek.js.)
   ctx.save();
   ctx.globalAlpha *= peekAlpha('dungeon', x, y, w, h);

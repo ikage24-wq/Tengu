@@ -21,7 +21,7 @@ import { calledOf } from '../data/mochi-names.js';
 // (What each sort of thing it can come to love is called, for its page.)
 const LOVES_WORDS = { swim: 'swimming', ride: 'the swing, the slide and the mushroom', run: 'running about', play: 'playing', chore: 'helping in the garden', explore: 'exploring', social: 'company', rest: 'a good nap', snack: 'picking fruit' };
 import { VW, VH } from '../input.js';
-import { COLORS, windowFrame, text, button, hover, tooltip, fit, roundRect, icon } from './kit.js';
+import { COLORS, windowFrame, text, button, hover, tooltip, fit, roundRect, icon, touchText } from './kit.js';
 import { STAT_ORDER, STAT_INFO, RARITY_COLOR, portraitCard, statRow, feelMeter, heading, tag, cap } from './mochi-kit.js';
 
 const W = 344;
@@ -193,13 +193,20 @@ export function mochiInfoWindow(ui, state, world) {
     ctx.strokeStyle = '#f2d8e4';
     ctx.lineWidth = 1;
     ctx.stroke();
-    text(ctx, RACE_STAGES[id].tab, cx + 5, by + 10.5, { size: 6, bold: true, color: '#a8467a' });
+    // (On a phone the course's name is bigger, so it takes the whole pill and the medals hang on its bottom seam.)
+    const big = touchText();
+    if (big) text(ctx, RACE_STAGES[id].tab, cx + cw / 2, by + 9.5, { size: 6, bold: true, color: '#a8467a', align: 'center', max: cw - 4 });
+    else text(ctx, RACE_STAGES[id].tab, cx + 5, by + 10.5, { size: 6, bold: true, color: '#a8467a' });
     // (Beginner, Challenge, Master as dots; the Hatchling medal is in the tooltip.)
     RANK_ORDER.filter((rk) => rk !== 'hatchling').forEach((rk, k) => {
       const medal = rec.medals?.[medalKey(id, rk)];
-      const mx = cx + cw - 22 + k * 7;
+      const mx = big ? cx + cw / 2 - 7 + k * 7 : cx + cw - 22 + k * 7;
       ctx.beginPath();
-      ctx.arc(mx, by + 8, 2.8, 0, Math.PI * 2);
+      ctx.arc(mx, big ? by + 16 : by + 8, 2.8, 0, Math.PI * 2);
+      if (big && !medal) {
+        ctx.fillStyle = '#fff6fa';
+        ctx.fill();
+      }
       if (medal) {
         ctx.fillStyle = MEDAL_COLOR[medal];
         ctx.fill();

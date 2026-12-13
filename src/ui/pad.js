@@ -320,10 +320,13 @@ export function padFrame(pad, ctx, screen, world, ui) {
 }
 
 // On the start screens a little "Type" tab brings the pad keyboard up for names.
-const TYPE_TAB = { x: VW - 62, y: VH - 24, w: 54, h: 16 };
-const inTypeTab = (p) => p.x >= TYPE_TAB.x && p.x < TYPE_TAB.x + TYPE_TAB.w && p.y >= TYPE_TAB.y && p.y < TYPE_TAB.y + TYPE_TAB.h;
+const typeTabBox = () => ({ x: VW - 62, y: VH - 24, w: 54, h: 16 });
+const inTypeTab = (p) => {
+  const T = typeTabBox();
+  return p.x >= T.x && p.x < T.x + T.w && p.y >= T.y && p.y < T.y + T.h;
+};
 function typeTab(pad, ctx) {
-  const { x, y, w, h } = TYPE_TAB;
+  const { x, y, w, h } = typeTabBox();
   const hot = pad.pointer.awake && inTypeTab(pad.pointer);
   felt(ctx, x, y, w, h, 6, { fill: hot ? NIGHT.felt2 : NIGHT.felt, shadow: true });
   T(ctx, pad.kb.open ? 'Done' : 'Type', x + w / 2, y + 11, { size: 7.5, wt: 900, color: NIGHT.gold, align: 'center' });

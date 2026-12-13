@@ -1341,18 +1341,18 @@ function drawFarLife(ctx, t, map, cam, width, time, air, night) {
       const x0 = dir > 0 ? -40 : width + 40;
       const y0 = 46 + hash(cycle + 902) * 70 - cam.y * 0.02;
       const n = 3 + Math.floor(hash(cycle + 903) * 3);
-      ctx.strokeStyle = mix(t.far ?? '#8a7aa8', air, 0.35);
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = mix(t.far ?? '#8a7aa8', '#4a3f63', 0.35);
+      ctx.lineWidth = 1.4;
       ctx.lineCap = 'round';
-      ctx.globalAlpha = 0.75 * Math.min(1, u * 6, (1 - u) * 6);
+      ctx.globalAlpha = 0.85 * Math.min(1, u * 6, (1 - u) * 6);
       for (let i = 0; i < n; i++) {
         const x = x0 + dir * (u * (width + 80) - i * 9 - (i % 2) * 3);
         const y = y0 + (i % 2) * 5 + i * 1.5 + Math.sin(time * 0.8 + i) * 2;
-        const w = 2.2 + Math.sin(time * 9 + i * 1.7) * 1.4;
+        const w = 3 + Math.sin(time * 9 + i * 1.7) * 1.8;
         ctx.beginPath();
-        ctx.moveTo(x - 3, y - w * 0.5);
-        ctx.quadraticCurveTo(x - 1.5, y - w, x, y);
-        ctx.quadraticCurveTo(x + 1.5, y - w, x + 3, y - w * 0.5);
+        ctx.moveTo(x - 4, y - w * 0.5);
+        ctx.quadraticCurveTo(x - 2, y - w, x, y);
+        ctx.quadraticCurveTo(x + 2, y - w, x + 4, y - w * 0.5);
         ctx.stroke();
       }
     }
@@ -1371,13 +1371,13 @@ function drawFarLife(ctx, t, map, cam, width, time, air, night) {
       g.addColorStop(0, 'rgba(255,250,230,0)');
       g.addColorStop(1, `rgba(255,250,230,${0.85 * fade})`);
       ctx.strokeStyle = g;
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 2;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(hx - dir * 34, hy - 15);
       ctx.lineTo(hx, hy);
       ctx.stroke();
-      glow(ctx, hx, hy, 5, '#fff6d8', 0.6 * fade);
+      glow(ctx, hx, hy, 7, '#fff6d8', 0.8 * fade);
     }
   }
   ctx.restore();
@@ -5639,8 +5639,17 @@ function zzz(ctx, x, y, time, seed) {
 const SMALL_PROPS = ['flower', 'tulip', 'tuft', 'rock', 'glowshroom', 'crystal', 'candle', 'cloudpuff', 'moss', 'pebble', 'rootcurl', 'reed', 'snowtuft'];
 const BIG_PROPS = ['pine', 'stonelamp', 'chime', 'lamp', 'bench', 'mailbox', 'column', 'target', 'dummy', 'rack', 'poster', 'lantern', 'torch', 'bush', 'cat', 'crate', 'barrel', 'cactus', 'hlantern'];
 
-function drawProps(ctx, t, map, cam, width, time) {
-  const surfaces = surfacesOf(map).map((s) => ({ x: s.x1, w: s.x2 - s.x1, ground: s.ground, yAt: s.yAt, drift: s.drift }));
+// Where the props stand on a map, and which: [{ kind, wx, sy, seed }]. Worked out once per map and kept (it was
+// worked out again every frame), and worked out again when its floors change (the layout editor) or a thing or a
+// decoration is added or taken away. Also used for her idles by a bench or a cat (render/scene.js, item 27).
+const SPOTS = new WeakMap();
+export function propSpots(map, t) {
+  const floors = surfacesOf(map);
+  const stamp = `${map.objects?.length ?? 0}|${map.deco?.length ?? 0}|${map.npcs.length}|${map.portals.length}`;
+  const kept = SPOTS.get(floors);
+  if (kept && kept.props === t.props && kept.ledgeProp === t.ledgeProp && kept.stamp === stamp) return kept.spots;
+  const spots = [];
+  const surfaces = floors.map((s) => ({ x: s.x1, w: s.x2 - s.x1, ground: s.ground, yAt: s.yAt, drift: s.drift }));
   // A map can thin its props (`look.propKeep`, the share of spots left bare).
   const keep = map.look?.propKeep ?? (map.isTown ? 0.66 : 0.52);
   surfaces.forEach((s, si) => {
@@ -5670,8 +5679,6 @@ function drawProps(ctx, t, map, cam, width, time) {
       if (map.ropes.some((r) => Math.abs(r.x - wx) < 16 && r.top <= sy + 1 && r.bottom >= sy - 1)) continue;
       // Nothing stands on a steep slope.
       if (Math.abs(s.yAt(wx + 6) - s.yAt(wx - 6)) > 5) continue;
-      const x = wx - cam.x;
-      if (x < -40 || x > width + 40) continue;
       // A zone grows its own props.
       const props = zoneAt(map, sy, wx)?.look?.props ?? t.props;
       let kind = props[Math.floor(hash(wx + si) * props.length)];
@@ -5679,10 +5686,36 @@ function drawProps(ctx, t, map, cam, width, time) {
       if (!s.ground && !SMALL_PROPS.includes(kind)) kind = BIG_PROPS.includes(kind) ? (map.look?.ledgeProp !== undefined ? map.look.ledgeProp : t.ledgeProp ?? 'flower') : kind;
       // (An interior can leave its ledges bare: ledgeProp null.)
       if (!kind) continue;
-      prop(ctx, kind, snap(x), snap(sy - cam.y), seed, t, time, wx, sy);
+      spots.push({ kind, wx, sy, seed });
     }
   });
+  SPOTS.set(floors, { props: t.props, ledgeProp: t.ledgeProp, stamp, spots });
+  return spots;
 }
+
+// The props near a spot, as last drawn on this map (her bench and cat idles, render/scene.js): [{ kind, wx, sy, seed,
+// cat, seat }], `cat` on a bench with a cat asleep on it (as the bench draws it), `seat` the height of a bench's seat
+// over the floor. The big benches set as decorations count too (SEATS: the fair's bench).
+const DRAWN = new WeakMap();
+const SEATS = { bench: 8, fairbench: 13 };
+export function propsNear(map, wx, wy, range, kinds) {
+  const t = DRAWN.get(map);
+  const out = t ? propSpots(map, t).filter((p) => kinds.includes(p.kind) && Math.abs(p.wx - wx) < range && Math.abs(p.sy - wy) < 3).map((p) => ({ ...p, cat: p.kind === 'cat' || (p.kind === 'bench' && p.seed > 0.7), seat: SEATS[p.kind] })) : [];
+  if (kinds.includes('bench')) {
+    for (const [kind, dx, , dy] of map.deco ?? []) if (SEATS[kind] && kind !== 'bench' && Math.abs(dx - wx) < range && (dy == null || Math.abs(dy - wy) < 3)) out.push({ kind: 'bench', wx: dx, sy: dy ?? wy, seed: 0, cat: false, seat: SEATS[kind] });
+  }
+  return out;
+}
+
+function drawProps(ctx, t, map, cam, width, time) {
+  DRAWN.set(map, t);
+  for (const p of propSpots(map, t)) {
+    const x = p.wx - cam.x;
+    if (x < -40 || x > width + 40) continue;
+    prop(ctx, p.kind, snap(x), snap(p.sy - cam.y), p.seed, t, time, p.wx, p.sy);
+  }
+}
+
 
 // A soft wash of the sky's color over the backdrop, thickest near the ground, so the far and
 // middle layers recede and the play layer reads clearly in front.

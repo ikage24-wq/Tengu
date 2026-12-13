@@ -8,6 +8,7 @@
 
 import { drawHayate } from '../render/hayate.js';
 import { NPCS } from '../data/npcs.js';
+import { hudBox, hudBoxes, FRAME } from './uisize.js';
 import { MOBS } from '../data/mobs.js';
 import { SCENES } from '../data/story.js';
 import { wornGear } from '../core/character.js';
@@ -731,6 +732,7 @@ function drawLine(ctx, world, step, t, atTop = false) {
   ctx.save();
   ctx.globalAlpha *= rise;
   softShadow(ctx, x, y, W, H, 12, 4);
+  hudBox('scene words', { x, y, w: W, h: H });
   if (narration) box(ctx, x, y, W, H, { fill: 'rgba(46,32,72,0.92)', edge: '#c9b6ff', r: 14, width: 2.5 });
   else {
     box(ctx, x, y, W, H, { fill: 'rgba(255,250,246,0.97)', edge: color, r: 14, width: 2.5 });
@@ -924,7 +926,18 @@ function drawSpeaker(ctx, world, step, x, y, t, nod = false) {
 // out, fading after a few seconds. While the room's name banner is up it eases down to sit under it.
 export function drawRadio(ui, world, banner = 0) {
   const r = world.radio;
-  if (!r || world.scene) return;
+  if (!r) return;
+  if (world.scene) return;
+  // (Back after a while unseen - a cutscene draws no interface - it takes its place afresh rather than easing on from
+  // where it was.)
+  const under = banner > 0 ? 1 : 0;
+  const seen = performance.now();
+  if (r.seen == null || seen - r.seen > 200) {
+    r.under = under;
+    r.spot = null;
+  }
+  r.seen = seen;
+  r.under += (under - r.under) * 0.15;
   const age = world.now - r.at;
   if (age > 5.5) {
     world.radio = null;
@@ -933,16 +946,54 @@ export function drawRadio(ui, world, banner = 0) {
   const { ctx } = ui;
   const a = Math.min(1, age / 0.25, (5.5 - age) / 0.5);
   const npc = NPCS[r.who];
-  const W = 250;
   // Tall enough for the whole line, however it wraps (measured without drawing).
-  const H = Math.max(34, 19 + wrap(ctx, r.text, 0, 0, W - 46, { size: 7.5, chars: 0, lineHeight: 9 }));
-  const under = banner > 0 ? 1 : 0;
-  r.under = (r.under ?? under) + (under - (r.under ?? under)) * 0.15;
-  const x = 320 - W / 2;
-  const y = 6 + 52 * r.under * r.under * (3 - 2 * r.under);
+  const tall = (w) => Math.max(34, 19 + wrap(ctx, r.text, 0, 0, w - 46, { size: 7.5, chars: 0, lineHeight: 9 }));
+  let W = 250;
+  let H = tall(W);
+  // (At the top of the screen, like the other pieces in the top third, ui/layout.js: on a taller screen than 16:9 it
+  // moves up out of the frame with them; under a banner it stays the banner's distance below it, in the frame.)
+  const sink = r.under * r.under * (3 - 2 * r.under);
+  const ribbon = hudBoxes().find((b) => b.name === 'banner');
+  let y = (6 - FRAME.t) * (1 - sink) + Math.max(58, ribbon ? ribbon.y - FRAME.oy + ribbon.h + 3 : 0) * sink;
+  // Never on another HUD piece (ui/uisize.js hudBox: the minimap, the quest card, the boss's plaque, all drawn already
+  // this frame): in the free space between the pieces at its height, wider when it needs to be so its line takes fewer
+  // rows and fits above the boss's plaque; and if it still can't, under the plaque.
+  const others = hudBoxes()
+    .filter((b) => b.name !== 'radio' && b.name !== 'banner')
+    .map((b) => ({ ...b, x: b.x - FRAME.ox, y: b.y - FRAME.oy }));
+  const span = (y0, y1) => {
+    let L = 0;
+    let R = 640;
+    for (const b of others) {
+      if (b.name === 'boss' || b.y >= y1 || b.y + b.h <= y0) continue;
+      if (b.x + b.w / 2 < 320) L = Math.max(L, b.x + b.w);
+      else R = Math.min(R, b.x);
+    }
+    return [L + 4, R - 4];
+  };
+  const boss = others.find((b) => b.name === 'boss');
+  const fit = (y0, yMax) => {
+    const [L, R] = span(y0, Math.min(yMax, y0 + 60));
+    const most = Math.max(160, Math.min(400, R - L));
+    W = Math.min(250, most);
+    H = tall(W);
+    while (y0 + H > yMax && W < most) H = tall((W = Math.min(most, W + 30)));
+    return [L, R];
+  };
+  let [L, R] = fit(y, boss ? boss.y - 3 : 360);
+  if (boss && y + H > boss.y - 3) {
+    y = boss.y + boss.h + 3;
+    [L, R] = fit(y, 360);
+  }
+  // (It glides to a new place - above the plaque, under it - rather than jumping there.)
+  const goal = { x: Math.max(L, Math.min(R - W, 320 - W / 2)), y };
+  r.spot = r.spot ? { x: r.spot.x + (goal.x - r.spot.x) * 0.25, y: r.spot.y + (goal.y - r.spot.y) * 0.25 } : goal;
+  const x = r.spot.x;
+  y = r.spot.y;
   ctx.save();
   ctx.globalAlpha = a;
   box(ctx, x, y, W, H, { fill: 'rgba(255,250,246,0.9)', edge: '#a6dca2', r: 12, width: 2 });
+  hudBox('radio', { x, y, w: W, h: H });
   // Their face in a round frame, with little signal waves.
   ctx.save();
   ctx.beginPath();

@@ -20,6 +20,8 @@ import { gfx, mix } from './pixel.js';
 import { bossWaiting } from '../world/dungeon.js';
 import { usingSkin } from '../data/cosmetics.js';
 import { numberDeco } from './cosmetics.js';
+import { reactOf, REACT } from '../world/bossreact.js';
+import { mobBox } from '../world/mobs.js';
 
 const TAU = Math.PI * 2;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -263,6 +265,63 @@ function bossesFor(world, cam, hidden) {
 }
 
 // The boss plaque, on the screen (scene.js draws it over the world, held still through shakes).
+// A boss's reaction to her dodge (world/bossreact.js, the feel list's item 29): a little round bubble over its head
+// with its line, popping in with a small damped bounce and fading out; a sweat drop beside a flustered one's, a wink
+// star beside a taunt. In its own ink and paper if its `reacts` gives them, else the plaque's.
+export function drawBossReacts(ctx, world, cam) {
+  for (const m of world.mobs ?? []) {
+    if (!m.def?.reacts) continue;
+    const r = reactOf(m, world.now ?? 0);
+    if (!r?.line) continue;
+    const box = mobBox(m);
+    const pal = paletteOf(m);
+    const ink = m.def.reacts.ink ?? pal.ink;
+    const paper = m.def.reacts.paper ?? '#ffffff';
+    const pop = spring(r.u * REACT.hold);
+    const a = Math.min(1, r.u * 12) * (1 - smooth(Math.max(0, (r.u - 0.8) / 0.2)));
+    const size = 8;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.font = font(size, true);
+    const w = Math.ceil(ctx.measureText(r.line).width) + 12;
+    const h = size + 8;
+    const x = Math.round(box.x + box.w / 2 - cam.x);
+    // (kept inside the top of the view for a tall boss, beside its head then)
+    const y = Math.max(6, Math.round(box.y - cam.y - 10 - h - (1 - pop) * 4));
+    ctx.globalAlpha *= a;
+    ctx.translate(x, y + h / 2);
+    ctx.scale(0.85 + 0.15 * pop, 0.85 + 0.15 * pop);
+    ctx.translate(0, -h / 2);
+    // (the bubble, its tail pointing down at the boss)
+    ctx.fillStyle = paper;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    roundRect(ctx, -w / 2, 0, w, h, h / 2);
+    ctx.moveTo(-3, h - 0.5);
+    ctx.quadraticCurveTo(-1, h + 5, 1.5, h + 6);
+    ctx.quadraticCurveTo(0.5, h + 3, 3, h - 0.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = paper;
+    ctx.fillRect(-2.4, h - 1.6, 5, 2);
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(r.line, 0, h / 2 + 0.5);
+    // (a sweat drop for a flustered boss, a little star for a taunt, by the bubble's corner)
+    const cx = w / 2 + 2;
+    if (r.kind === 'flustered') {
+      ctx.fillStyle = '#9fd8ff';
+      ctx.beginPath();
+      ctx.moveTo(cx, -3);
+      ctx.quadraticCurveTo(cx + 3, 1.5, cx, 2.5);
+      ctx.quadraticCurveTo(cx - 3, 1.5, cx, -3);
+      ctx.fill();
+    } else sparkle(ctx, cx, -1, 3.2, '#ffd36b', 1);
+    ctx.restore();
+  }
+}
 export function drawBossPlaque(ctx, world, cam, time) {
   const list = bossesFor(world, cam, Boolean(world.scene));
   if (list.length) {

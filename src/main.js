@@ -2,7 +2,7 @@
 
 import { timed, record } from './core/frametimes.js';
 import { awayNow } from './world/nightmarket.js';
-import { createInput, endFrame, VW, VH } from './input.js';
+import { createInput, endFrame, VW, VH, setView } from './input.js';
 import { beginUi, endUi } from './ui/kit.js';
 import { titleScreen, selectScreen, creatorScreen, randomLook } from './ui/screens.js';
 import { createUiState, routeInput, drawUi } from './ui/manager.js';
@@ -34,7 +34,7 @@ import { tickNet, leaveRoom, othersHere } from './net/online.js';
 import { ISLAND_LESSONS } from './world/tutorial.js';
 import { playScene } from './world/story.js';
 import { createTouch, touchFrame } from './ui/touch.js';
-import { measureScreen } from './ui/uisize.js';
+import { measureScreen, viewFor, inFrame, frameCam } from './ui/uisize.js';
 import { createPad, padPoll, padFrame } from './ui/pad.js';
 import { targetAt, walkTo, steer } from './world/clicks.js';
 
@@ -56,6 +56,8 @@ let pixelScale = 1;
 let fitFor = null;
 function fit() {
   fitFor = settings.sharpness;
+  // (The view takes the screen's shape: no bars, more of the map. ui/uisize.js viewFor.)
+  setView(...viewFor(window.innerWidth, window.innerHeight));
   const fitScale = Math.min(window.innerWidth / VW, window.innerHeight / VH);
   canvas.style.width = `${Math.floor(VW * fitScale)}px`;
   canvas.style.height = `${Math.floor(VH * fitScale)}px`;
@@ -241,9 +243,12 @@ function step(now) {
   if (screen !== 'game') {
     updateMusic('title');
     stopAmbience();
+    // (Round the theatre's stage on a screen of another shape: the page's own colour, drawn, never left see-through.)
+    ctx.fillStyle = '#2b2140';
+    ctx.fillRect(0, 0, VW, VH);
   }
   if (screen === 'title') {
-    if (titleScreen(ui, time)) {
+    if (inFrame(ctx, input.mouse, () => titleScreen(ui, time))) {
       loadFiles();
       // (The last file played is picked to start with.)
       const recent = files.worlds.map((w, f) => [w?.lastPlayed ?? -1, f]).sort((p, q) => q[0] - p[0])[0];
@@ -251,7 +256,7 @@ function step(now) {
       screen = 'files';
     }
   } else if (screen === 'files') {
-    const pick = filesScreen(ui, time, files);
+    const pick = inFrame(ctx, input.mouse, () => filesScreen(ui, time, files));
     if (pick === 'back') screen = 'title';
     if (pick === 'open') openFile(files.file);
     if (pick === 'create') {
@@ -267,7 +272,7 @@ function step(now) {
       loadFiles();
     }
   } else if (screen === 'select') {
-    const pick = selectScreen(ui, time, chars, lobby);
+    const pick = inFrame(ctx, input.mouse, () => selectScreen(ui, time, chars, lobby));
     if (pick === 'back') {
       loadFiles();
       screen = 'files';
@@ -282,7 +287,7 @@ function step(now) {
       screen = 'creator';
     }
   } else if (screen === 'creator') {
-    const pick = creatorScreen(ui, time, draft);
+    const pick = inFrame(ctx, input.mouse, () => creatorScreen(ui, time, draft));
     if (pick === 'back') screen = 'select';
     if (pick === 'start') {
       const char = newCharacter(draft.name.trim(), draft.look, lobby.slot, draft.tutorial !== false, lobby.file);
@@ -347,8 +352,9 @@ function step(now) {
       drawWorld(ctx, world, camera, time);
     });
     // The HUD needs the camera to fly picked-up loot from the world into the Bag button.
-    uiState.cam = camera;
-    drawUi(ui, uiState, world);
+    // (The interface is laid out in its frame in the screen's middle, ui/uisize.js: it sees the camera from there.)
+    uiState.cam = frameCam(camera);
+    inFrame(ctx, input.mouse, () => drawUi(ui, uiState, world));
     // (The dev tools' overlays, drawn over everything: dev/debug.js. Nothing in play.)
     globalThis.__tengu?.afterDraw?.(ctx, world, camera);
     record('draw', performance.now() - drawAt);
@@ -378,7 +384,7 @@ function step(now) {
   touchFrame(touch, ctx, screen, world, uiState);
   padFrame(pad, ctx, screen, world, uiState);
   if (canvas.style.filter !== VIVID) canvas.style.filter = VIVID;
-  endUi(ui);
+  inFrame(ctx, input.mouse, () => endUi(ui));
   endFrame(input);
 }
 

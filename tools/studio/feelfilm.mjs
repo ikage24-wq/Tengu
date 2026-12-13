@@ -6,6 +6,7 @@
 //   node tools/studio/feelfilm.mjs <take> [--on=a,b] [--off=a,b]   one film, the feel switches (src/core/tryouts.js) as set
 //   node tools/studio/feelfilm.mjs <take> --compare                 before (the take's switches off) over after (on)
 //   node tools/studio/feelfilm.mjs <take> --perf                    frame times only, at normal speed, no film
+//   ... --perf --probe=#ff9ec4,#ffb3d1   also counts the ellipses drawn in those colours (is it drawn at all?)
 //   node tools/studio/feelfilm.mjs --stack=<file.mp4> <before.mp4> <after.mp4>  any two films (another tool's, such as the
 //                                   controls proof's feel-ui), before over after, labelled, 720 wide, at normal speed
 //   node tools/studio/feelfilm.mjs --join=<file.mp4> <take> [take...]  the takes' compare films one after another, as
@@ -33,7 +34,7 @@ export function plan(take, args) {
   const T = TAKES[take];
   if (!T) throw new Error(`no take "${take}": node tools/studio/feelfilm.mjs --list`);
   const opt = (k) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
-  const base = [`take=${take}`, ...['still', 'night', 'close'].filter((k) => opt(k) != null).map((k) => `${k}=${opt(k)}`)];
+  const base = [`take=${take}`, ...['still', 'night', 'close', 'probe'].filter((k) => opt(k) != null).map((k) => `${k}=${opt(k)}`)];
   if (args.includes('--perf')) return [{ name: 'perf', query: [...base, 'perf=1'].join('&') }];
   const on = opt('on') ? opt('on').split(',') : [];
   const off = opt('off') ? opt('off').split(',') : [];
@@ -103,6 +104,7 @@ async function main(args) {
     if (f.name === 'perf') {
       const laps = Object.entries(res.perf ?? {}).map(([k, v]) => `${k} ${v.avg.toFixed(2)} ms (p99 ${v.p99.toFixed(1)})`);
       console.log(`Frame times on this PC, ${res.seconds.toFixed(1)} s:\n  ${laps.join('\n  ')}`);
+      if (res.probe) console.log(`Probe: ${res.probe.n} ellipses in those colours, the last at ${JSON.stringify(res.probe.at)}`);
       writeFileSync(path.join(dir, 'perf.json'), JSON.stringify(res, null, 2));
       return 0;
     }

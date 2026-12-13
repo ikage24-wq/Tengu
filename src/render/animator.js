@@ -61,10 +61,12 @@ function spring(a, key, vKey, target, k, damp, dt) {
 
 // body: { vx, vy, onGround, rope, facing, y }. Returns this frame's events
 // ('step', 'land', 'jump') so the renderer can puff dust.
-// How long a landing's crouch lasts (and how deep, read as land / 0.16), from the speed she lands at: a plain jump
-// (550) about 0.1 s, a fall from 180 px (740) the hard one, from 300 px (950) the big one.
-export const BIG_FALL = 950;
-export const landDepth = (vy) => (vy < 700 ? 0.05 + vy / 11000 : Math.min(0.32, 0.12 + (vy - 700) / 2000));
+// How long a landing's crouch lasts (and how deep, read as land / 0.16), from how far she fell (the top of her flight
+// to the floor): a hop (30 px) a light dip, a plain jump (100 px) about 0.13 s, a big fall (BIG_FALL, 180 px, about
+// twice a full jump's height) deep and longer. By height, not speed: falls are capped at 700 px/s
+// (world/physics.js MAX_FALL), reached after about 160 px, so a speed never told a big fall from a long one.
+export const BIG_FALL = 180;
+export const landDepth = (drop) => (drop < BIG_FALL ? 0.05 + drop / 1200 : Math.min(0.32, 0.2 + (drop - BIG_FALL) / 1500));
 
 export function stepAnim(a, body, dt) {
   a.t += dt;
@@ -91,8 +93,9 @@ export function stepAnim(a, body, dt) {
   if (!a.wasGround && body.onGround && !body.rope && a.prevVy > 120) {
     // (The feel list's item 21, 2026-12-13: a hop or a plain jump lands lightly, a big fall deep and a beat longer.
     // The old depth reached its deepest at any jump's speed, so every landing was the same "hard" one.)
-    a.land = TRY.landings ? landDepth(a.prevVy) : Math.min(0.16, 0.08 + a.prevVy / 6000);
-    a.landBig = TRY.landings && a.prevVy >= BIG_FALL;
+    const drop = body.y - (a.airTop ?? body.y);
+    a.land = TRY.landings ? landDepth(drop) : Math.min(0.16, 0.08 + a.prevVy / 6000);
+    a.landBig = TRY.landings && drop >= BIG_FALL;
     a.landT = 0;
     a.landA = Math.min(1, 0.5 + a.prevVy / 1800);
     a.events.push('land');
@@ -106,6 +109,8 @@ export function stepAnim(a, body, dt) {
   a.rise = Math.max(0, a.rise - dt);
   a.wasGround = body.onGround || Boolean(body.rope);
   a.prevVy = body.vy;
+  // (the top of her flight, for how far a landing fell)
+  a.airTop = a.wasGround ? null : Math.min(a.airTop ?? body.y, body.y);
 
   // Hair and cape trail behind motion and float when falling.
   const speed = Math.max(-1, Math.min(1, localVx / 125));

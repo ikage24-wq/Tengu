@@ -11,7 +11,7 @@ import { RARITIES, ITEMS } from '../data/items.js';
 import { TRY } from '../core/tryouts.js';
 import { drawItemIcon } from '../render/icons.js';
 import { NIGHT, T, TW, TN, serif, SERIF, stitch, stars, tag, twinkle, rr as nrr } from './night.js';
-import { tipZoom } from './uisize.js';
+import { tipZoom, usable } from './uisize.js';
 
 // Nunito (Google Fonts, loaded by index.html) has the rounded strokes of the candy look and reads
 // well down to 6 px; the system fonts stand in until it arrives or when offline. Regular text is
@@ -1822,10 +1822,11 @@ export function endUi(ui) {
   const z = tipZoom();
   let x = ui.mouse.x + 12;
   let y = ui.mouse.y + 10;
-  if (x + w * z > 636) x = ui.mouse.x - w * z - 8;
-  if (y + h * z > 356) y = 356 - h * z;
-  x = Math.max(4, Math.min(636 - w * z, x));
-  y = Math.max(4, y);
+  const U = usable();
+  if (x + w * z > U.x1) x = ui.mouse.x - w * z - 8;
+  if (y + h * z > U.y1) y = U.y1 - h * z;
+  x = Math.max(U.x0, Math.min(U.x1 - w * z, x));
+  y = Math.max(U.y0, y);
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(z, z);

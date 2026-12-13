@@ -36,6 +36,7 @@
 //   alHush     Hush (everyone): the room hushed and dimmed, a ribbon of music (five staff lines, notes riding on
 //              it) winding in round her; landing, it rolls out to both walls, two more after it, notes falling
 import { glow, pen, sparkle, ell, hash, clamp, TAU, mix, dust, cue } from '../marigold/fx.js';
+import { VW } from '../../input.js';
 import { fxWin as W, fxStage as S, fxBand as band, shock, burst, rgbaH, fxEase as ease, fxEaseIn as easeIn, fxSpringy as springy } from '../chanterelle/looks.js';
 
 // her colours (light to deep), and soft inks (never near-black)
@@ -52,7 +53,6 @@ const INKG = '#2f5a48';
 const INKB = '#5a3a26';
 const sinp = (v) => Math.sin(Math.PI * clamp(v, 0, 1));
 const loop = (v) => ((v % 1) + 1) % 1;
-const VW = 640;
 
 // ---------- Painters ----------
 // A soft alder leaf: round-ended, gently toothed in big ones, a midrib and side veins; s its length, ang its turn,

@@ -19,7 +19,7 @@ import { MOVES } from './moves.js';
 import { wheelShape, wheelWisps } from '../world/foxwheel.js';
 import { settings } from '../core/settings.js';
 import { NPCS } from '../data/npcs.js';
-import { drawSceneBack, drawSceneFront, fireflyLights, place, THEMES, setBumper } from './scenery.js';
+import { drawSceneBack, drawSceneFront, fireflyLights, place, THEMES, setBumper, propsNear } from './scenery.js';
 import { MAPS } from '../data/maps.js';
 import { roomLightHoles } from './roomsheet.js';
 import { moonTreeArt } from './townhouses.js';
@@ -30,7 +30,7 @@ import { SCENES } from '../data/story.js';
 import { TYPE } from '../ui/cutscene.js';
 import { drawCast } from './cast.js';
 import { drawEscort } from './escort.js';
-import { drawHero, setLight, rimLightOf } from './hero.js';
+import { drawHero, setLight, rimLightOf, lastWaveAt, noticeWave } from './hero.js';
 import { gameHour, isNight, indoors } from '../world/daytime.js';
 import { drawMonster } from './monsters.js';
 import { drawEffects, drawGroundFx, drawWarnings, drawNumbers, drawDrops } from './effects.js';
@@ -69,7 +69,7 @@ import { lifePose, lifeFind, holdFind, lifeBeats, botLifeBeats, onRodTip, clearR
 import { drawSpirit, drawSoured } from './spirit.js';
 import { nextStep } from '../world/routes.js';
 import { drawZonesBack, drawZonesFront, drawCallout, drawTrialSet } from './trial.js';
-import { drawBossPlaque } from './fightui.js';
+import { drawBossPlaque, drawBossReacts } from './fightui.js';
 import { drawHollowBack, drawHollowFront, drawDarkness } from './hollow.js';
 import { drawManorBack, drawManorFront, drawManorObject, MANOR_HINT } from './manor.js';
 import { drawCanopyObject } from './canopydoor/index.js';
@@ -98,9 +98,16 @@ import { bossWaiting } from '../world/dungeon.js';
 // Render-side state that persists between frames: the player's animation and the particles.
 const feel = { anim: createAnim(), fx: createParticles(), last: null, world: null };
 
-export const VIEW_W = 640;
-export const VIEW_H = 360;
+// The view's size: 640 x 360 on a 16:9 screen, wider or taller on other shapes (input.js setView, the engine check's
+// upgrade 19): read live, the screen's shape can change (a phone turned, a window resized).
+import { VW as VIEW_W, VH as VIEW_H } from '../input.js';
+import { atFrame, drewAnything, hudBox, stepDown, FRAME as UI_FRAME } from '../ui/uisize.js';
+import { placed } from '../ui/layout.js';
+export { VIEW_W, VIEW_H };
 const BAR_ROOM = 34;
+// The least the camera zooms on a map: a room narrower or shorter than the view is filled by it rather than showing
+// what's past its edges (a wide phone in a 640-wide room). 1 on every map the view fits in.
+const zoomFloor = (map) => Math.max(1, VIEW_W / Math.max(1, map.width), (VIEW_H - BAR_ROOM) / Math.max(1, map.height));
 
 export function createCamera() {
   return { x: 0, y: 0, ready: false };
@@ -201,7 +208,7 @@ function actionCamera(cam, world, dt, fresh) {
     spring(s, 'zoom', zGoal, 2.2, dt);
     spring(s, 'down', downGoal, 3.2, dt);
   }
-  const z = Math.max(1, s.zoom);
+  const z = Math.max(zoomFloor(map), s.zoom);
   const vw = VIEW_W / z;
   const vh = VIEW_H / z;
   // Where the view's middle wants to be (side to side), and where your feet sit in it (up and down):
@@ -295,7 +302,7 @@ function followCamera(cam, world, dt) {
       cam.quake = sh ? [Math.sin(t * 61) * sh, Math.cos(t * 53) * sh * 0.6] : null;
       // (`cine.zoom`: the scene's camera pushed in for a close shot; the view is that much smaller,
       // centred on the same point, and drawWorld scales it up to fill the screen.)
-      const z = Math.max(1, cine.zoom ?? 1);
+      const z = Math.max(zoomFloor(map), cine.zoom ?? 1);
       const vw = VIEW_W / z;
       const vh = VIEW_H / z;
       cam.zoom = z;
@@ -338,9 +345,12 @@ function followCamera(cam, world, dt) {
     }
     const s = cam.show;
     s.w = Math.min(s.w, HB.x1 - HB.x0);
-    cam.zoom = VIEW_W / s.w;
+    // (On a screen taller than 16:9 the shot's width would show past the hall's top and bottom: it zooms in to the
+    // hall's height instead, the same middle, a little off the sides. The engine check's upgrade 19.)
+    cam.zoom = Math.max(VIEW_W / s.w, VIEW_H / (HB.y1 - HB.y0));
+    const vw = VIEW_W / cam.zoom;
     const vh = VIEW_H / cam.zoom;
-    cam.x = Math.max(HB.x0, Math.min(HB.x1 - s.w, s.x));
+    cam.x = Math.max(HB.x0, Math.min(HB.x1 - vw, s.x + (s.w - vw) / 2));
     cam.y = Math.max(HB.y0, Math.min(HB.y1 - vh, s.y));
     Object.assign(cam, { ready: true, mapId: map.id });
     return;
@@ -351,7 +361,7 @@ function followCamera(cam, world, dt) {
   const rc = world.race?.cam;
   if (rc) {
     const cut = fresh || rc.cut !== cam.raceCut;
-    const zGoal = rc.zoom ?? 1;
+    const zGoal = Math.max(zoomFloor(map), rc.zoom ?? 1);
     cam.zoom = cut || !cam.zoom ? zGoal : cam.zoom + (zGoal - cam.zoom) * (1 - Math.exp(-dt * 2.4));
     const vw = VIEW_W / cam.zoom;
     const vh = VIEW_H / cam.zoom;
@@ -378,18 +388,20 @@ function followCamera(cam, world, dt) {
     return;
   }
   // The classic camera (`cam.style` 'classic'): out of a race the view is never zoomed.
-  cam.zoom = 1;
+  cam.zoom = zoomFloor(map);
+  const vw = VIEW_W / cam.zoom;
+  const vh = VIEW_H / cam.zoom;
   const boss = world.mobs.find((m) => m.def.boss && m.hp > 0 && !bossWaiting(world, m) && Math.abs(m.x - b.x) < 300 && Math.abs(m.y - b.y) < 160);
   const lookTo = boss ? Math.max(-90, Math.min(90, (boss.x - b.x) * 0.3)) : (cam.face ?? 1) * LOOKAHEAD;
   cam.look = fresh ? lookTo : cam.look + (lookTo - cam.look) * (1 - Math.exp(-dt * 2.2));
-  const tx = Math.max(0, Math.min(map.width - VIEW_W, b.x + cam.look - VIEW_W / 2));
+  const tx = Math.max(0, Math.min(map.width - vw, b.x + cam.look - vw / 2));
   // Vertical follow happens on the ground (or a rope); in the air the camera holds, unless you
   // get near the top or bottom of the view.
   const footY = fresh || b.onGround || b.rope ? b.y : cam.footY;
   const screenY = b.y - cam.y;
-  cam.footY = !fresh && (screenY < 70 || screenY > VIEW_H - 40) ? b.y : footY;
+  cam.footY = !fresh && (screenY < 70 || screenY > vh - 40) ? b.y : footY;
   // The camera can sit a bar's height below the map so the floor shows above the status bar.
-  const ty = Math.max(0, Math.min(map.height - VIEW_H + BAR_ROOM, cam.footY - VIEW_H * 0.6));
+  const ty = Math.max(0, Math.min(map.height - vh + BAR_ROOM / cam.zoom, cam.footY - vh * 0.6));
   if (fresh) {
     cam.x = tx;
     cam.y = ty;
@@ -465,10 +477,52 @@ function faceMoment(world) {
   return null;
 }
 
+// Your Mochi copies you (the feel switch `mochiCopies`, the feel list's item 30, 2026-12-13): when she starts one of the
+// place's idles, waves, sits down on a bench or pets a cat, the Mochi out with her does its
+// own version a beat later (or once it's done fetching, if that's soon), from its own acts (render/mochi-anim.js): a shiver in the cold, flapping at the heat, a
+// yawn at night, a "wow" at the sky, a wave, plopping down to sit, a curious sniff at the cat. Not while it's
+// already busy. (The level up's cheer was there already: world/mochi.js.)
+// (Her victory pose isn't copied: after a boss the Mochi is off fetching the drops, and twice the cheer never came; left
+// out 2026-12-13 by the master's two-redo rule.)
+const MOCHI_COPY = { shiver: 'brr', fan: 'flaps', yawn: 'yawn', lookup: 'wow', wave: 'wave', sit: 'plop', pet: 'sniff' };
+const MOCHI_BEAT = 0.45;
+const MOCHI_WAIT = 2.5;
+function mochiCopies(world, state) {
+  const p = world.mochi;
+  if (!p?.m) return;
+  const now = world.now ?? 0;
+  const c = (feel.copy ??= { key: null, name: null, at: 0 });
+  const idle = state.placeIdle;
+  const kind = idle && !idle.rise && MOCHI_COPY[idle.kind] ? idle.kind : null;
+  // (each start once: the kind and when it began)
+  const key = kind ? `${kind}|${Math.round((now - (idle.s ?? 0)) * 4)}` : null;
+  if (key && key !== c.key) Object.assign(c, { key, name: MOCHI_COPY[kind], at: now + MOCHI_BEAT });
+  if (!kind) c.key = null;
+  // (acting already, it does it once it's free, if that's soon; handed over while it fetches a drop, it plays as soon
+  // as it stops (render/mochi-anim.js plays an action only standing), and is dropped if that isn't soon)
+  if (c.name && now >= c.at) {
+    if (!p.m.action) {
+      p.m.action = { name: c.name, t0: null, hold: 0, copy: true };
+      c.until = now + MOCHI_WAIT;
+      c.name = null;
+    } else if (now > c.at + MOCHI_WAIT) c.name = null;
+  }
+  if (p.m.action?.copy && p.m.action.t0 == null && now > (c.until ?? 0)) p.m.action = null;
+}
+
+// Waving back (the feel switch `waves`, the feel list's item 27, 2026-12-13): a beat after a townsperson waves at her,
+// if she's standing, she waves back the same way (render/hero.js noticeWave, lastWaveAt).
+function waveBack(time, pose) {
+  if (!TRY.waves || pose.pose !== 'idle') return null;
+  const s = time - lastWaveAt() - 0.4;
+  return s >= 0 && s < 1.6 ? { kind: 'wave', u: s / 1.6, s, side: 1 } : null;
+}
+
 // Idles that fit the place (the feel switch `placeIdles`, the feel list's item 10, 2026-12-13): once she has stood
 // still for a few seconds, now and then she does what the place asks for: shivers in the snow, fans herself in the
 // heat of Ember Crag's forges and the hot springs (not Windy Canyon, which shares the crag look), yawns and stretches out under the night sky, looks up at the sky on an open
 // day. Indoors she just stands. { kind, u } while an act plays (u its 0-1 progress), else null; on the world's time.
+const smoothstep = (u) => u * u * (3 - 2 * u);
 const PLACE_IDLE = { after: 4, every: 11, len: { shiver: 2.4, fan: 2.6, yawn: 2.8, lookup: 2.4 } };
 function placeIdleOf(world, pose) {
   const b = world.body;
@@ -476,11 +530,33 @@ function placeIdleOf(world, pose) {
   const f = (feel.idle ??= { since: null });
   const still = pose.pose === 'idle' && b.onGround && !world.pose && !world.dead && Math.abs(b.vx) < 8 && !world.riding && !world.duel;
   if (!still || f.world !== world || f.map !== world.map.id) {
-    Object.assign(f, { since: still ? now : null, world, map: world.map.id });
-    return null;
+    // (getting up off a bench eases her hips up over a quarter second as she sets off, item 27)
+    const rise = f.sat != null && f.world === world && f.map === world.map.id && now - f.sat < 0.25 && b.onGround && !world.dead ? { kind: 'sit', u: 1, s: 1, k: 1 - (now - f.sat) / 0.25, rise: true, seat: f.seat } : null;
+    if (f.sitting) f.sat = now;
+    if (!rise && f.sat != null && now - f.sat >= 0.25) f.sat = null;
+    Object.assign(f, { since: still ? now : null, world, map: world.map.id, sitting: false });
+    return rise;
   }
   f.since ??= now;
   const map = world.map;
+  // A bench right where she stands: she sits down on it after a moment and stays sat until she moves; a cat beside
+  // her, the way she faces, or asleep on the bench: she pets it now and then (the feel switch `benchPet`, the feel
+  // list's item 27, 2026-12-13).
+  if (TRY.benchPet) {
+    const near = propsNear(map, b.x, b.y, 26, ['bench', 'cat']);
+    const cat = near.find((p) => p.cat && Math.abs(p.wx - b.x) > 6 && Math.sign(p.wx - b.x) === b.facing);
+    const bench = near.find((p) => p.kind === 'bench' && !p.cat && Math.abs(p.wx - b.x) < (p.seat > 8 ? 24 : 9));
+    const t = now - f.since - 1;
+    if (bench && t >= 0) {
+      f.sitting = true;
+      f.seat = bench.seat;
+      return { kind: 'sit', u: Math.min(1, t / 0.6), s: t, k: smoothstep(Math.min(1, t / 0.6)), seat: bench.seat };
+    }
+    if (cat && t >= 0) {
+      const s = t % 7;
+      return s < 3.2 ? { kind: 'pet', u: s / 3.2, s, low: cat.kind === 'cat' } : null;
+    }
+  }
   if (map.indoor || indoors(map)) return null;
   const kind = groundOf(world) === 'snow' || map.theme === 'snow' || map.theme === 'ridge' ? 'shiver'
     : map.id === 'crag' || map.theme === 'springs' ? 'fan'
@@ -519,31 +595,36 @@ function leavePrint(world, b, e, wet) {
 // fades. At most 36 at once, on the world's own time; outdoors only. (The drift in the air was already there,
 // render/scenery.js drawDrift; it never came down.)
 const SETTLING = {
-  petal: { colors: ['#ffc6de', '#ffe3ef', '#fff4f8'], every: 0.55, fall: 22, lie: 4.5 },
-  snow: { colors: ['#ffffff', '#f2f6ff', '#e8eeff'], every: 0.3, fall: 26, lie: 3 },
+  petal: { colors: ['#ff8fbb', '#ffa6c9', '#ffbcd6'], every: 0.3, fall: 22, lie: 4.5 },
+  snow: { colors: ['#ffffff', '#f2f6ff', '#e8eeff'], every: 0.22, fall: 26, lie: 3 },
 };
 function drawSettling(ctx, world, cam) {
   const map = world.map;
-  const kind = map.indoor ? null : map.look?.drift ?? THEMES[map.theme]?.drift;
+  // (the snow maps are painted with their own blizzard and no drift of the theme's: the snow still settles there)
+  const kind = map.indoor || indoors(map) ? null : map.look?.drift || (map.theme === 'snow' ? 'snow' : THEMES[map.theme]?.drift);
   const S = SETTLING[kind];
   const now = world.now ?? 0;
   const st = (feel.settle ??= { map: null, list: [], next: 0, at: now, n: 0 });
-  if (st.map !== map.id) Object.assign(st, { map: map.id, list: [], next: now + 1, at: now });
+  // (and afresh when the clock starts over, a new world: else the next one would wait for the old clock's time)
+  if (st.map !== map.id || now < st.at - 0.5) Object.assign(st, { map: map.id, list: [], next: now + 1, at: now });
   const dt = Math.min(0.1, Math.max(0, now - st.at));
   st.at = now;
   if (!S) return;
   // (a new one now and then, somewhere across the view, landing on the first floor under it)
-  if (now >= st.next && st.list.length < 36) {
+  if (now >= st.next && st.list.length < 48) {
     st.next = now + S.every * (0.6 + hash01(st.n) * 0.8);
     const x = cam.x + 20 + hash01(st.n + 0.5) * (VIEW_W - 40);
     const top = cam.y + 20;
     let floor = null;
+    let on = null;
     for (const s of surfacesOf(map)) {
       if (x < s.x1 || x > s.x2) continue;
       const y = s.yAt(x);
-      if (y > top + 60 && (floor == null || y < floor)) floor = y;
+      if (y > top + 60 && (floor == null || y < floor)) [floor, on] = [y, s];
     }
-    if (floor != null && floor - cam.y < 380) {
+    // (snow only settles on snow: not in the Frozen Peak's warm summer room, say)
+    const fits = kind !== 'snow' || groundOf({ map, body: { x, surface: on } }) === 'snow';
+    if (floor != null && fits && floor - cam.y < 380) {
       const drop = 50 + hash01(st.n + 0.25) * 110;
       st.list.push({ x, y: floor - drop, land: floor, c: S.colors[st.n % S.colors.length], seed: hash01(st.n + 0.75) * 6.28, down: null });
     }
@@ -571,10 +652,10 @@ function drawSettling(ctx, world, cam) {
     if (kind === 'petal') {
       // (tumbling as it falls, lying flat once down)
       const turn = p.down == null ? Math.sin(now * 3 + p.seed) : 0;
-      ctx.ellipse(x, y - (p.down == null ? 0 : 0.6), 2, p.down == null ? 1 + Math.abs(turn) * 0.4 : 0.8, p.down == null ? now * 1.6 + p.seed : 0.15, 0, Math.PI * 2);
+      ctx.ellipse(x, y - (p.down == null ? 0 : 1), 3.4, p.down == null ? 1.7 + Math.abs(turn) * 0.6 : 1.4, p.down == null ? now * 1.6 + p.seed : 0.15, 0, Math.PI * 2);
     } else {
       // (a flake: round as it falls, a little dot that melts away on the ground)
-      const r = p.down == null ? 1.2 : 1.2 * Math.max(0.3, 1 - lying / (S.lie + 1));
+      const r = p.down == null ? 1.9 : 1.9 * Math.max(0.3, 1 - lying / (S.lie + 1));
       ctx.ellipse(x, y - 0.5, r * (p.down == null ? 1 : 1.3), r * (p.down == null ? 1 : 0.7), 0, 0, Math.PI * 2);
     }
     ctx.fill();
@@ -985,7 +1066,9 @@ function drawNpcs(ctx, world, cam, time) {
       const anim = animFor(`npc|${world.map.id}|${n.id}`, n.x, facing, time);
       const look = life.face ? { ...lookOf(world, npc), face: life.face } : lookOf(world, npc);
       const hands = life.prop ? (c, f) => drawLifeProp(c, life.prop, f[0], f[1], time) : null;
-      drawHero(ctx, look, npc.gear ?? null, x, y - lift, { pose: life.pose ?? 'idle', progress: life.progress ?? 0, dur: life.dur ?? 0.5, time, seed: n.x % 97, facing, job: npc.showJob, ready: life.ready ?? false, onHands: hands }, life.pose === 'walk' ? anim : null);
+      // (stood empty-handed, they wave as you walk up: the feel list's item 24)
+      const wave = noticeWave(`n|${n.id}`, close, 1, time);
+      drawHero(ctx, look, npc.gear ?? null, x, y - lift, { pose: life.pose ?? 'idle', progress: life.progress ?? 0, dur: life.dur ?? 0.5, time, seed: n.x % 97, facing, job: npc.showJob, ready: life.ready ?? false, onHands: hands, placeIdle: (life.pose ?? 'idle') === 'idle' && !life.prop ? wave : null }, life.pose === 'walk' ? anim : null);
       ctx.restore();
       if (world.scene) continue;
       if (life.say) drawBubble(ctx, x, y - 64, life.say, 1, null, skinFor(n.id));
@@ -1000,6 +1083,8 @@ function drawNpcs(ctx, world, cam, time) {
     const spin = sw?.k != null && sw.k > 0.15 && sw.k < 0.8 ? (Math.floor((sw.k - 0.15) / 0.1) % 2 ? -1 : 1) : 1;
     const facing = (r.facing && !close ? r.facing : world.body.x < n.x ? -1 : 1) * spin;
     const busy = r.pose && !close && sw?.k == null;
+    // (they wave as you walk up, stood idle with nothing in their hands: the feel list's item 24)
+    const wave = noticeWave(`n|${n.id}`, close && !world.scene, 1, time);
     const base = sw?.night ? npc.nightLook ?? lookOf(world, npc) : lookOf(world, npc);
     const look = r.face && sw?.k == null ? { ...base, face: r.face } : sw?.k != null ? { ...base, face: 'excited' } : base;
     const gear = sw?.night ? npc.nightGear : npc.gear;
@@ -1007,7 +1092,7 @@ function drawNpcs(ctx, world, cam, time) {
     footShadow(ctx, x, y, 12);
     // (Something they carry behind them: Shelly's shell.)
     r.back?.(ctx, x, y - (r.lift ?? 0), time, facing);
-    drawHero(ctx, look, gear ?? null, x, y - (r.lift ?? 0) - hop, { pose: hop > 0.5 ? 'jump' : busy ? r.pose : 'idle', vy: -40, progress: r.progress ?? 0, dur: 0.5, time, seed: n.x % 97, facing, job: npc.showJob, rig: r.rig, onHands: r.hands });
+    drawHero(ctx, look, gear ?? null, x, y - (r.lift ?? 0) - hop, { pose: hop > 0.5 ? 'jump' : busy ? r.pose : 'idle', vy: -40, progress: r.progress ?? 0, dur: 0.5, time, seed: n.x % 97, facing, job: npc.showJob, rig: r.rig, onHands: r.hands, placeIdle: hop <= 0.5 && !busy && !r.hands && !r.rig && sw?.k == null ? wave : null });
     if (r.extra && sw?.k == null) r.extra(ctx, x, y - (r.lift ?? 0), time, facing);
     if (sw?.k != null) drawSwapPuff(ctx, x, y, sw.k, sw.toNight);
     // (During a cutscene, no name tags, markers or prompts: the scene has the stage.)
@@ -1426,7 +1511,6 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   lap('people');
   drawWarnings(ctx, world, cam, time);
   if (TRY.footprints) drawPrints(ctx, world, cam);
-  if (TRY.settle) drawSettling(ctx, world, cam);
   drawGroundFx(ctx, world, cam, time);
   if (world.duelFoe) drawGroundFx(ctx, world.duelFoe, cam, time);
   // (Not while a scene has stepped over to a set, like the Queen's bedchamber: world/cast.js.)
@@ -1505,7 +1589,8 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // (And through a stage vanish, the Trickster's Vanishing Act, from one puff of smoke to the next.)
   // (And a streak of lightning through the Mage's Thunder Blink, world/tblink.js.)
   const hidden = (world.illusion && world.now > world.illusion.since + 0.25 && world.now < world.illusion.until - 0.2) || (world.vanish && world.now > world.vanish.since && world.now < world.vanish.until) || tblinkHidden(world);
-  const heroState = { ...p, noWeapon: Boolean(world.boomer?.away || world.twin?.away), time, facing: b.facing, hurt: world.invuln > 0.6 && !world.pose, alpha: world.dead ? 0.5 : hidden ? 0 : blink ? 0.45 : 1, job: world.char.job, ready, low, urgent: true, moment: TRY.faceActs ? faceMoment(world) : null, lookAt: TRY.lookAt ? eyesOn(world) : null, victory: TRY.victory ? victoryOf(world, p) : null, placeIdle: TRY.placeIdles ? placeIdleOf(world, p) : null };
+  const heroState = { ...p, noWeapon: Boolean(world.boomer?.away || world.twin?.away), time, facing: b.facing, hurt: world.invuln > 0.6 && !world.pose, alpha: world.dead ? 0.5 : hidden ? 0 : blink ? 0.45 : 1, job: world.char.job, ready, low, urgent: true, moment: TRY.faceActs ? faceMoment(world) : null, lookAt: TRY.lookAt ? eyesOn(world) : null, victory: TRY.victory ? victoryOf(world, p) : null, placeIdle: waveBack(time, p) ?? (TRY.placeIdles ? placeIdleOf(world, p) : null) };
+  if (TRY.mochiCopies) mochiCopies(world, heroState);
   // At her life skills: the find held up in her hand, and where the rod's tip is for the line.
   if (LIFE_POSES.has(p.pose)) {
     heroState.onHands = holdFind(lifeFind(world));
@@ -1633,6 +1718,9 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // camera), but under the effects.
   lap('light');
   drawSceneFront(ctx, world.map, cam, viewW, viewH, time);
+  // (petals and snow settling, over the front layer: drawn with the people they were hidden under the ground's own
+  // front edge)
+  if (TRY.settle) drawSettling(ctx, world, cam);
   if (peek) drawPeek(ctx, world, cam, viewW, viewH, time, peek);
   lap('front');
   if (inRun) {
@@ -1671,10 +1759,22 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   // (No damage numbers in a duel: the combat remake from the pro footage, 2026-12-03. Not one of the
   // four fighting games shows any; the hit itself, the freeze and the health bar tell it.)
   if (settings.damageNumbers && !world.duelFoe) drawNumbers(ctx, world, cam, { w: viewW, h: viewH });
+  // (a boss's reaction to her dodge, over its head: world/bossreact.js, the feel list's item 29)
+  if (TRY.bossReacts) drawBossReacts(ctx, world, cam);
   // (The boss plaque and a callout sit on the screen, not in the scene: they hold still through a
   // shake. The plaque: render/fightui.js.)
-  steady(ctx, () => drawBossPlaque(ctx, world, cam, time));
-  steady(ctx, () => drawCallout(ctx, world));
+  // (Both laid out in the interface's 640 x 360 frame: drawn in it, so they line up with its middle at any screen
+  // shape, ui/uisize.js. The plaque's box, for the HUD check: its name, bar and cast bar.)
+  // (Under the HUD's pieces at the top, as the player's card and the clock beside it on a phone: where the layout
+  // placed them, ui/layout.js, since the HUD is drawn after the world.)
+  const plaque = { x: 176, y: 48, w: 310, h: 46 };
+  const tops = [placed('player'), world.dungeon ? null : placed('clock')].filter(Boolean).map((b) => ({ ...b, x: b.x + UI_FRAME.ox, y: b.y + UI_FRAME.oy }));
+  const down = stepDown(plaque, tops);
+  steady(ctx, () => atFrame(ctx, () => {
+    ctx.translate(0, down);
+    if (drewAnything(ctx, () => drawBossPlaque(ctx, world, cam, time))) hudBox('boss', { ...plaque, y: plaque.y + down });
+  }));
+  steady(ctx, () => atFrame(ctx, () => drawCallout(ctx, world)));
   if (settings.chatBubbles) drawBubbles(ctx, world, cam);
   // Every bubble queued this frame (yours, NPCs', the crowd's, your party's), laid out together.
   flushBubbles(ctx, Boolean(world.scene));

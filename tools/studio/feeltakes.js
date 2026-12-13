@@ -46,22 +46,46 @@ export const TAKES = {
   // Ember Crag's town by day and at night, its own sounds (the towns' own sounds, quieter at night).
   crag_day: { what: "Ember Crag's town by day, its sounds", map: 'crag', hour: 13, play: 'listen', switches: ['townSounds'], sound: true },
   crag_night: { what: "Ember Crag's town at night, its sounds", map: 'crag', night: 1, hour: 23, play: 'listen', switches: ['townSounds'], sound: true },
-  // Batch 4. A hop, a full jump, then up the vine and a big fall off the bough: her shadow in the air, and the landings.
-  airshadow: { what: 'A hop, a jump, a fall off the Petal Meadow bough: her shadow', map: 'meadow1', at: [470, 640], play: 'jumps', switches: ['airShadow'], close: true },
-  landings: { what: 'A hop, a jump, a fall off the Petal Meadow bough: the landings', map: 'meadow1', at: [470, 640], play: 'jumps', switches: ['landings'], close: true },
+  // Batch 4. A hop, a full jump, then a big fall (lifted 260 px and let go): her shadow in the air, and the landings.
+  airshadow: { what: 'A hop, a jump and a big fall on the dock: her shadow', map: 'dock', at: [600, 480], play: 'jumps', switches: ['airShadow'], close: true },
+  landings: { what: 'A hop, a jump and a big fall in Petal Meadow: the landings', map: 'meadow1', at: [470, 640], play: 'jumps', switches: ['landings'], close: true },
   // A boss standing behind her, then in front: her eyes on it.
-  lookboss: { what: 'Big Barnaby behind her, then ahead: her eyes on him', map: 'meadow1', at: [600, 640], mobs: [['macgoblin', 470]], play: 'look', switches: ['lookAt'], close: true },
+  lookboss: { what: 'Old MacGoblin behind her, then ahead: her eyes on him', map: 'meadow1', at: [600, 640], mobs: [['macgoblin', 470]], play: 'look', switches: ['lookAt'], close: true },
   // A weak boss beaten by each job: the victory pose.
-  victory_warrior: { what: "The Warrior beats a weak Big Barnaby: her victory pose", map: 'meadow1', at: [600, 640], mobs: [['macgoblin', 650]], weak: true, play: 'victory', switches: ['victory'], close: true },
-  victory_mage: { what: "The Mage beats a weak Big Barnaby: her victory pose", map: 'meadow1', at: [600, 640], mobs: [['macgoblin', 650]], weak: true, job: 'tidemage', play: 'victory', switches: ['victory'], close: true },
-  victory_archer: { what: "The Archer beats a weak Big Barnaby: her victory pose", map: 'meadow1', at: [600, 640], mobs: [['macgoblin', 650]], weak: true, job: 'sunfeather', play: 'victory', switches: ['victory'], close: true },
-  victory_thief: { what: "The Thief beats a weak Big Barnaby: her victory pose", map: 'meadow1', at: [600, 640], mobs: [['macgoblin', 650]], weak: true, job: 'moonmoth', play: 'victory', switches: ['victory'], close: true },
+  victory_warrior: { what: "The Warrior beats a weak Old MacGoblin: her victory pose", map: 'meadow1', at: [600, 640], mobs: [['macgoblin', 650]], weak: true, play: 'victory', switches: ['victory'], close: true },
+  victory_mage: { what: "The Mage beats a weak Old MacGoblin: her victory pose", map: 'meadow1', at: [600, 640], mobs: [['macgoblin', 650]], weak: true, job: 'tidemage', play: 'victory', switches: ['victory'], close: true },
+  victory_bow: { what: "The Archer at level 15 (a bow) beats a weak Old MacGoblin: her victory pose", map: 'meadow1', at: [600, 640], mobs: [['macgoblin', 650]], weak: true, job: 'sunfeather', lv: 15, play: 'victory', switches: ['victory'], close: true },
+  victory_archer: { what: "The Archer (the Sunfeather's crossbow) beats a weak Old MacGoblin: her victory pose", map: 'meadow1', at: [600, 640], mobs: [['macgoblin', 650]], weak: true, job: 'sunfeather', play: 'victory', switches: ['victory'], close: true },
+  victory_thief: { what: "The Thief beats a weak Old MacGoblin: her victory pose", map: 'meadow1', at: [600, 640], mobs: [['macgoblin', 650]], weak: true, job: 'moonmoth', play: 'victory', switches: ['victory'], close: true },
   // Standing still a while in four places: snow, heat, night, an open day.
   idle_snow: { what: 'Standing still in the snow', map: 'peak', play: 'idle', switches: ['placeIdles'], close: true },
   idle_heat: { what: 'Standing still in Ember Crag', map: 'crag', play: 'idle', switches: ['placeIdles'], close: true },
   idle_night: { what: 'Standing still at night in Petal Meadow', map: 'meadow1', at: [640, 640], night: 1, play: 'idle', switches: ['placeIdles'], close: true },
   idle_day: { what: 'Standing still on an open day in Petal Meadow', map: 'meadow1', at: [640, 640], play: 'idle', switches: ['placeIdles'], close: true },
+  // Batch 6. Her Mochi with her in the snow, then her victory pose: it copies her a beat later.
+  mochi_snow: { what: 'Standing in the snow with her Mochi out', map: 'peak', mochi: true, play: 'idle', switches: ['mochiCopies'], close: true },
+  mochi_win: { what: 'The Warrior beats a weak Old MacGoblin with her Mochi out', map: 'meadow1', at: [600, 640], mobs: [['macgoblin', 650]], weak: true, mochi: true, play: 'victory', switches: ['mochiCopies'], close: true },
+  // A boss that opts in to reactions (lent the example lines for the film): flustered by a just dodge, then a
+  // taunt when its blow lands right after a dodge pressed too early.
+  bossreact: { what: 'Old MacGoblin, lent the example reactions: a just dodge, then a dodge too early', map: 'meadow1', at: [600, 640], mobs: [['macgoblin', 690]], god: '0', play: 'react', switches: ['bossReacts'] },
+  // Batch 5. Walking up to a townsperson in Sprout Village: they wave, she waves back.
+  wave: { what: 'Walking up to a townsperson in Sprout Village: a wave each way', map: 'sprout', at: [3020, 480], play: 'greet', switches: ['waves'], close: true },
+  // Stopping at a bench a while, then off again: she sits on it. (The game's one seat is the fair bench in the Ferris
+  // Wheel room, a dungeon room the stage can't open on its own: the same bench is stood on the dock for the film.)
+  bench: { what: "Stopping at the fair's bench (stood in Petal Meadow for the film), then setting off", map: 'meadow1', at: [890, 640], deco: [['fairbench', 900]], play: 'sit', switches: ['benchPet'], close: true },
+  // Standing by a cat on the dock: she pets it.
+  pet: { what: 'Standing by a cat on the dock', map: 'dock', at: [712, 480], play: 'sit', switches: ['benchPet'], close: true },
+  // Petal Meadow's birds as she runs through them; then standing still for a butterfly.
+  critters: { what: "Running through Petal Meadow's birds, then standing still", map: 'meadow2', at: [250, 1000], play: 'critters', switches: ['critters'], close: true },
+  // The dock through the evening into night: its lamps coming on.
+  // Standing a while where petals drift (Sprout Village) and in the Frozen Peak's snow: some settle on the floor.
+  settle_petals: { what: 'Standing in Sprout Village as petals drift down and settle', map: 'sprout', at: [3020, 480], play: 'listen', still: 9000, switches: ['settle'], close: true },
+  settle_snow: { what: 'Standing at the foot of the Frozen Peak as the snow settles', map: 'peak', play: 'listen', still: 9000, switches: ['settle'], close: true },
+  // The far background: Sprout Village's sky by day (a flock of birds going over) and at night (a shooting star).
+  farlife_day: { what: "Sprout Village's far sky by day", map: 'sprout', at: [3020, 480], play: 'listen', still: 45000, switches: ['farLife'] },
+  farlife_night: { what: "Sprout Village's far sky at night", map: 'sprout', at: [3020, 480], night: 1, hour: 23, play: 'listen', still: 25000, switches: ['farLife'] },
+  dusk: { what: 'The dock from day through dusk into night: its lamps', map: 'dock', at: [700, 480], play: 'dusk', switches: ['townLights'] },
 };
 
 // The scripts the page knows (tools/feelfilm.html PLAYS).
-export const PLAYS = ['fight', 'climb', 'steps', 'wade', 'exits', 'stomps', 'face', 'idle', 'joy', 'walk', 'listen', 'jumps', 'look', 'victory'];
+export const PLAYS = ['fight', 'climb', 'steps', 'wade', 'exits', 'stomps', 'face', 'idle', 'joy', 'walk', 'listen', 'jumps', 'look', 'victory', 'greet', 'sit', 'critters', 'dusk', 'react'];

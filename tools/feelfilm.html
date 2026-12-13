@@ -28,7 +28,7 @@ try {
   const stage = document.getElementById('stage');
   // (day unless the take asks for night: never the game's own clock, so every run is the same moment)
   const night = q.get('night') ?? T.night ?? 0;
-  stage.src = `field-stage.html?map=${T.map}&s=2&portal=west&night=${night}${T.god ? `&god=${T.god}` : ''}${T.job ? `&job=${T.job}` : ''}`;
+  stage.src = `field-stage.html?map=${T.map}&s=2&portal=west&night=${night}${T.god ? `&god=${T.god}` : ''}${T.job ? `&job=${T.job}` : ''}${T.lv ? `&lv=${T.lv}` : ''}`;
   let F = null;
   for (let i = 0; i < 300 && !(F?.W?.map?.id === T.map && F?.hold); i++) {
     await sleep(100);
@@ -56,6 +56,31 @@ try {
   F.Math.random = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   if (T.nudge) W.body.x += T.nudge;
   if (T.at) Object.assign(W.body, { x: T.at[0], y: T.at[1], vx: 0, vy: 0, facing: 1 });
+  // (`deco`: pieces stood on the map for the film only, [kind, x])
+  if (T.deco) W.map.deco = [...(W.map.deco ?? []), ...T.deco];
+  // (`?probe=<colours>`: counts the ellipses filled in those colours anywhere in the game, and where the last were,
+  // for checking that something is drawn at all when a film shows nothing: RESULT.probe)
+  const PROBE = q.get('probe')?.split(',');
+  if (PROBE) {
+    // (on every canvas of the stage: the world is drawn on canvases of its own before the screen)
+    F.__probe = { n: 0, at: [] };
+    for (const proto of [F.CanvasRenderingContext2D.prototype, F.OffscreenCanvasRenderingContext2D?.prototype].filter(Boolean)) {
+      const ell = proto.ellipse;
+      proto.ellipse = function (...a) {
+        if (PROBE.includes(String(this.fillStyle).toLowerCase())) { F.__probe.n++; F.__probe.at = [...F.__probe.at.slice(-9), [Math.round(a[0]), Math.round(a[1]), +this.globalAlpha.toFixed(2)]]; }
+        return ell.apply(this, a);
+      };
+    }
+  }
+  // (`mochi`: a Mochi from her garden out with her, a fresh one rolled from a fixed seed)
+  if (T.mochi) {
+    const { rollMochi } = await F.eval(`import('../src/data/mochi-genes.js')`);
+    const { newRecord } = await F.eval(`import('../src/data/mochi-raise.js')`);
+    const { takeAlong } = await F.eval(`import('../src/world/mochi.js')`);
+    const rec = newRecord(rollMochi(7, { coat: null }));
+    W.char.garden = { ...(W.char.garden ?? {}), back: null, mochi: [rec], eggs: [], unlocked: {} };
+    takeAlong(W.char, rec);
+  }
   const { spawnMob } = await F.eval(`import('../src/world/mobs.js')`);
   const sturdy = (m) => Object.assign(m, { dir: -1, hp: 99999, maxHp: 99999 });
   for (const [id, x] of T.mobs ?? []) W.mobs.push(T.weak ? Object.assign(spawnMob(W.map, { mob: id, x, y: W.body.y }), { hp: 1 }) : sturdy(spawnMob(W.map, { mob: id, x, y: W.body.y })));
@@ -178,12 +203,12 @@ try {
       await tap('Space', 70);
       await wait(1000);
       await hold('Space', 300);
-      await wait(1000);
-      await hold('ArrowRight', 500);
-      await hold('ArrowUp', 3600);
-      await wait(500);
-      await hold('ArrowRight', 1500);
-      await wait(1800);
+      await wait(1100);
+      // (a big fall: lifted 260 px straight up where she stands and let go, the same every time)
+      W.body.y -= 260;
+      W.body.vy = 0;
+      W.body.onGround = false;
+      await wait(2600);
     },
     async look() {
       await wait(2600);
@@ -282,6 +307,55 @@ try {
       }
       await wait(1600);
     },
+    async react() {
+      // (the boss borrows the example lines, on a copy of its data for this film only: no boss has them in the game)
+      const { EXAMPLE_REACTS } = await F.eval(`import('../src/world/bossreact.js')`);
+      const { justDodge } = await F.eval(`import('../src/world/feel.js')`);
+      const { hurtPlayer } = await F.eval(`import('../src/world/world.js')`);
+      const boss = W.mobs[0];
+      boss.def = { ...boss.def, reacts: EXAMPLE_REACTS };
+      await wait(900);
+      // a just dodge of its blow: flustered
+      await tap('ShiftLeft', 60);
+      justDodge(W, boss);
+      await wait(2200);
+      // (back up to it)
+      await hold('ArrowRight', 700);
+      await wait(1400);
+      // a dodge pressed too early, then its blow lands: a taunt
+      await tap('ShiftLeft', 60);
+      await wait(300);
+      W.invuln = 0;
+      hurtPlayer(W, 5, boss.x);
+      await wait(3200);
+    },
+    async greet() {
+      // (one townsperson out and about stands a little way ahead; she walks up to them and stops)
+      const P = Object.values(W.town?.people ?? {}).find((P) => !P.inside && !P.away);
+      if (P) Object.assign(P, { x: W.body.x + 140, walkTo: null });
+      await wait(900);
+      await hold('ArrowRight', 650);
+      await wait(4200);
+    },
+    async sit() {
+      await wait(5200);
+      await hold('ArrowRight', 600);
+      await wait(1200);
+    },
+    async critters() {
+      await hold('ArrowRight', 4200);
+      await wait(9000);
+    },
+    async dusk() {
+      // (the night amount stepped from day to full night, as the clock would over the evening)
+      for (let n = 0; n <= 16; n++) {
+        W.forceNight = n / 16;
+        W.night = n / 16;
+        W.map.night = n / 16;
+        await wait(450);
+      }
+      await wait(1500);
+    },
     async walk() {
       await hold('ArrowRight', 2600);
       await wait(400);
@@ -289,11 +363,11 @@ try {
       await wait(900);
     },
     async listen() {
-      await wait(Number(q.get('still') ?? 12000));
+      await wait(Number(q.get('still') ?? T.still ?? 12000));
     },
     async idle() {
       await hold('ArrowRight', 300);
-      await wait(Number(q.get('still') ?? 8200));
+      await wait(Number(q.get('still') ?? T.still ?? 8200));
     },
   };
   if (!PLAYS[T.play]) throw new Error(`no script "${T.play}"`);
@@ -310,7 +384,7 @@ try {
     const status = (await fetch(`/api/out?name=${encodeURIComponent(name)}.webm`, { method: 'POST', body: new Blob(parts, { type: 'video/webm' }) })).status;
     if (status !== 200) throw new Error(`saving the film: ${status}`);
   }
-  window.RESULT = { seconds, perf, zmax, mob, sound: SOUND, slow: SLOW };
+  window.RESULT = { seconds, perf, zmax, mob, sound: SOUND, slow: SLOW, probe: F.__probe ?? null };
   out(JSON.stringify(window.RESULT));
 } catch (e) {
   window.RESULT = { error: String(e?.stack ?? e) };

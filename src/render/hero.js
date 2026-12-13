@@ -3131,18 +3131,25 @@ const CROSSBOW_ARM = [-1, -3];
 // (`side` -1: she's behind them, so they look back over their shoulder: people here have no front view to turn
 // through, and the rule book bars a flip.)
 const WAVES = new Map();
+// When someone last waved at her (render/scene.js has her wave back, item 27).
+export const lastWaveAt = () => WAVES.last ?? -99;
 export function noticeWave(key, near, side, time) {
   if (!TRY.waves) return null;
   let w = WAVES.get(key);
   if (!w) WAVES.set(key, (w = { in: false, at: -99 }));
-  if (near && !w.in && time - w.at > 15) w.at = time;
+  if (near && !w.in && time - w.at > 15) {
+    w.at = time;
+    WAVES.last = time;
+  }
   w.in = near;
   if (WAVES.size > 300) WAVES.delete(WAVES.keys().next().value);
   const s = time - w.at;
   return s >= 0 && s < 1.6 ? { kind: 'wave', u: s / 1.6, s, side } : null;
 }
 
-function placeIdle({ kind, u, s, side }) {
+// How deep she squats per pixel of a bench's seat height, to sit on it (item 27).
+const SIT_SQUAT = 0.3;
+function placeIdle({ kind, u, s, side, k: sat = 1, rise = false, low = false, seat = 8 }) {
   const seg = (p, a, b) => Math.max(0, Math.min(1, (p - a) / (b - a)));
   const k = smooth(seg(u, 0, 0.2)) * (1 - smooth(seg(u, 0.8, 1)));
   const q2 = (v) => Math.round(v * 2) / 2;
@@ -3163,20 +3170,36 @@ function placeIdle({ kind, u, s, side }) {
     return { rig: { backArm: [q2(-1.5 * up), q2(-12 * up)], by: q2(-0.5 * up), hy: q2(-0.5 * up) }, face: yawning ? { closed: ['hurt', 'hurt'], mouth: 'yawn', brows: [[0.6, -0.4], [0.6, -0.4]] } : { lid: 0.5, mouth: 'tiny', extra: u >= 0.7 ? ['tear0'] : [] } };
   }
   if (kind === 'wave') {
-    // The free hand up by the head, waving at the wrist; a happy face, eyes on her.
+    // The free hand up in front, beside the face, waving at the wrist; a happy face, eyes on her. (In front: the far
+    // arm raised by the head is hidden by the hair, as with her big twin tails.)
     const up = smooth(seg(u, 0, 0.18)) * (1 - smooth(seg(u, 0.8, 1)));
     const w = Math.sin(s * 12) * 1.4 * up;
-    return { rig: { backArm: [q2(-1 * up + w), q2(-11 * up)] }, face: { mouth: 'D', closed: u > 0.2 && u < 0.55 ? [true, true] : null, brows: [[0.4, -0.2], [0.4, -0.2]], blush: 0.7, ...(side < 0 ? { glance: -1 } : {}) } };
+    return { rig: { backArm: [q2(8 * up + w), q2(-12 * up)] }, face: { mouth: 'D', closed: u > 0.2 && u < 0.55 ? [true, true] : null, brows: [[0.4, -0.2], [0.4, -0.2]], blush: 0.7, ...(side < 0 ? { glance: -1 } : {}) } };
+  }
+  if (kind === 'sit') {
+    // Sat on the bench: hips down to the seat, both feet out in front, swinging a little by turns; hands in her lap;
+    // a contented face, eyes closing now and then. `k` eases her down (and back up as she sets off: `rise`).
+    const kk = sat;
+    const swing = rise ? 0 : Math.sin(s * 2.4) * 0.8 * kk;
+    return { rig: { squat: q2(seat * SIT_SQUAT * kk), frontLeg: [q2(3.5 * kk), q2(-1.5 * kk + Math.max(0, swing)), 0], backLeg: [q2(3 * kk), q2(-1.5 * kk + Math.max(0, -swing)), 0], backArm: [q2(2 * kk), q2(1 * kk)] }, face: kk > 0.5 ? { lid: 0.3, closed: Math.floor(s / 3) % 3 === 2 && s % 3 < 1.2 ? [true, true] : null, mouth: 'smile', blush: 0.6 } : {} };
+  }
+  if (kind === 'pet') {
+    // Petting a cat: down a little (a crouch to one on the ground), the free hand out and down, stroking; eyes
+    // closed happy, a pleased little mouth.
+    const stroke = Math.sin(s * 6) * 1.2 * k;
+    return { rig: { squat: q2((low ? 2.5 : 1) * k), backArm: [q2((4 + stroke) * k), q2((low ? 3 : 1) * k)], tilt: Math.round(2 * k) }, face: { closed: u > 0.15 && u < 0.85 ? [true, true] : null, mouth: 'cat', blush: 1, brows: [[0.4, -0.2], [0.4, -0.2]] } };
   }
   // Looking up at the sky: head back a touch, eyes up, a little "oh".
   return { rig: { hy: q2(-0.5 * k), tilt: Math.round(-3 * k) }, face: k > 0.3 ? { look: 'up', glance: 0, mouth: u > 0.3 && u < 0.6 ? 'o' : 'smile', brows: [[0.6, -0.2], [0.6, -0.2]] } : {} };
 }
 
 // A victory pose (the feel switch `victory`, the feel list's item 23, 2026-12-13; render/scene.js victoryOf): after a
-// boss falls, her weapon's own. A greatsword (or axe or spear) thrust straight up overhead and pumped twice, the other
+// boss falls, her weapon's own. A greatsword (or axe or spear) thrust up high, tipped back over her shoulder so her
+// face shows, and pumped twice, the other
 // fist on her hip, a big grin; a staff raised high, sparkling, a pleased cat smile; a wand spun once round in the
-// fingers and pointed up at the sky; a bow held up high and the free hand waving; the Thief's dagger flicked up to
-// stand point-up, a hand on her hip and a wink; bare hands both up. A small damped hop at the start. Eases in and out
+// fingers and pointed up at the sky; a bow lifted flat over her head like a trophy, rocking, the free hand waving; the Thief's dagger flicked up to
+// stand point-up, a hand on her hip and a wink; a heavy crossbow hoisted up at the sky, the free hand
+// waving; bare hands both up. A small damped hop at the start. Eases in and out
 // of her rest like the idles; the blade never crosses her face. { arm, angle, rig, face, sparkle }
 function victoryPose(type, { u, s }) {
   const seg = (p, a, b) => Math.max(0, Math.min(1, (p - a) / (b - a)));
@@ -3192,17 +3215,21 @@ function victoryPose(type, { u, s }) {
     case 'spear': {
       const pump = (u > 0.3 && u < 0.7 ? Math.max(0, Math.sin((u - 0.3) * Math.PI * 5)) : 0) * k;
       const rest = { sword: -58, axe: -52, spear: -62 }[type];
-      return { arm: [lerp(1, 1.5, k), lerp(-5, -11, k) - 1.5 * pump], angle: lerp(rest, -4, k), rig: { backArm: [q2(2 * k), q2(1 * k)], by }, face: grin };
+      return { arm: [lerp(1, 1.5, k), lerp(-5, -11, k) - 1.5 * pump], angle: lerp(rest, -34, k) - 6 * pump, rig: { backArm: [q2(2 * k), q2(1 * k)], by }, face: grin };
     }
     case 'staff':
-      return { arm: [lerp(1, 1.5, k), lerp(-5, -11, k)], angle: lerp(-46, 8, k) + Math.sin(s * 4) * 4 * k, sparkle: k > 0.6, rig: { backArm: [q2(1.5 * k), q2(0.5 * k)], by }, face: { closed: u < 0.3 ? [true, true] : null, mouth: 'cat', brows: [[0.4, 0.2], [0.4, 0.2]], blush: 1, extra: [Math.floor(s * 6) % 2 ? 'spark1' : 'spark0'] } };
+      return { arm: [lerp(1, 6, k), lerp(-5, -8, k)], angle: lerp(-46, 14, k) + Math.sin(s * 4) * 4 * k, sparkle: k > 0.6, rig: { backArm: [q2(1.5 * k), q2(0.5 * k)], by }, face: { closed: u < 0.3 ? [true, true] : null, mouth: 'cat', brows: [[0.4, 0.2], [0.4, 0.2]], blush: 1, extra: [Math.floor(s * 6) % 2 ? 'spark1' : 'spark0'] } };
     case 'wand': {
       const spin = smooth(seg(u, 0.05, 0.4));
       return { arm: [lerp(0.5, 1.5, k), lerp(0, -9, k)], angle: lerp(115, 20, k) + 360 * spin, sparkle: u > 0.3 && k > 0.5, rig: { backArm: [q2(1.5 * k), q2(0.5 * k)], by }, face: { closed: u < 0.35 ? [true, true] : null, mouth: 'cat', brows: [[0.4, 0.2], [0.4, 0.2]], blush: 1, extra: [Math.floor(s * 6) % 2 ? 'spark1' : 'spark0'] } };
     }
-    case 'bow': {
+    case 'bow':
+    case 'crossbow': {
+      // The bow or crossbow stays as she carries it (three tries at raising it failed: up, it crossed her face or went
+      // behind her; left out 2026-12-13 by the master's two-redo rule): a wink and the free hand waving by her chin.
       const wave = Math.sin(s * 10) * 1.2 * k;
-      return { arm: [lerp(BOW_ARM[0], 1.5, k), lerp(BOW_ARM[1], -10, k)], angle: lerp(BOW_REST, -96, k), rig: { backArm: [q2(-1.5 * k + wave), q2(-10 * k)], by }, face: { closed: [false, u > 0.15 && u < 0.85], mouth: 'grin', brows: [[0.3, -0.2], [0.6, -0.3]], blush: 0.9 } };
+      const crossbow = type === 'crossbow';
+      return { arm: crossbow ? CROSSBOW_ARM : BOW_ARM, angle: crossbow ? CROSSBOW_REST : BOW_REST, rig: { backArm: [q2(-1.5 * k + wave), q2(-10 * k)], by }, face: { closed: [false, u > 0.15 && u < 0.85], mouth: 'grin', brows: [[0.3, -0.2], [0.6, -0.3]], blush: 0.9 } };
     }
     case 'dagger':
       return { arm: [1, 0], angle: lerp(DAGGER_REST, 30, smooth(seg(u, 0.05, 0.22)) * k), rig: { backArm: [q2(2 * k), q2(1 * k)], by, tilt: Math.round(-1 * k) }, face: { closed: [false, u > 0.15 && u < 0.85], lid: 0.15, mouth: 'smirk', brows: [[0.2, 0.1], [0.8, -0.3]], blush: 0.8 } };
@@ -4080,7 +4107,7 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
   // (An idle that fits the place, render/scene.js placeIdleOf, has the weapon rest while it plays.)
   // (A victory pose after a boss falls, render/scene.js victoryOf, takes the weapon arm the way an idle bit does.)
   const winAct = !attack && pose === 'idle' && rig.view !== 'back' && !state.rig && state.victory ? victoryPose(g.weapon?.type ?? 'none', state.victory) : null;
-  const placeAct = !winAct && !attack && pose === 'idle' && !state.ready && rig.view !== 'back' && !state.rig && state.placeIdle ? placeIdle(state.placeIdle) : null;
+  const placeAct = !winAct && !attack && (pose === 'idle' || state.placeIdle?.rise) && !state.ready && rig.view !== 'back' && !state.rig && state.placeIdle ? placeIdle(state.placeIdle) : null;
   const idleW = winAct ?? (!placeAct && !attack && pose === 'idle' && !state.ready && rig.view !== 'back' && (g.weapon || !state.rig) ? weaponIdle(g.weapon?.type ?? 'none', (state.time ?? 0) + (state.seed ?? 0) * 1.37, state.job) : null);
   // An arm the mood is already posing (crossed, on the hips, behind the back) keeps its pose: the
   // bit's own move for that arm is dropped rather than piled on top of it.

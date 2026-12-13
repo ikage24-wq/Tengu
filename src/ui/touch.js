@@ -28,7 +28,7 @@ import { settings } from '../core/settings.js';
 import { hotkeyAt } from './hud.js';
 import { cooldownLeft, cooldownOf } from '../world/combat.js';
 import { mobBox } from '../world/mobs.js';
-import { screenRect } from './uisize.js';
+import { screenRect, onScreen, hudScreenBox, hudBoxes, TOUCH_SPOTS } from './uisize.js';
 
 // ---------- The layout, in points ----------
 
@@ -45,6 +45,8 @@ const PT = {
   social: { x: -30, top: 104, r: 19 },
   fan: { step: 46, r: 20 },
 };
+// The HUD's menu charm (ui/hud.js charmOnTouch), in game units: half its width, and how far it reaches above its middle.
+const MENU_CHARM = { half: 18, up: 14 };
 const MIN_HIT = 24; // the smallest touch radius, in points (a 48-point circle)
 const DEAD = 0.24; // of the stick's radius
 
@@ -88,10 +90,13 @@ function relayout(canvas, flip = settings.touchLeft) {
     skills: PT.skills.angs.map((a) => ring(a, PT.skills.R, PT.skills.r)),
     page: ring(PT.page.ang, PT.page.R, PT.page.r),
     social: { x: X(VW + PT.social.x * u), y: PT.social.top * u, r: PT.social.r * u, hit: hit(PT.social.r) },
+    // (The HUD's menu charm, ui/hud.js, sits here beside the chat charm on a touch screen, clear of every thumb.)
+    // (It's drawn at the HUD's own size, not in points: MENU_CHARM game units across, its centre this far in.)
+    menu: { x: X(VW + (PT.social.x - PT.social.r) * u - 6 - MENU_CHARM.half), y: PT.social.top * u, r: MENU_CHARM.half },
   };
   // The chat charm's fan: Chat, Emote, Ping, Ride, opening toward the middle.
   L.fan = [['chat', 'Chat', null], ['heart', 'Emote', 'KeyT'], ['pin', 'Ping', 'KeyV'], ['paw', 'Ride', 'KeyH']].map(([ic, label, code], i) => ({
-    x: L.social.x + (flip ? 1 : -1) * PT.fan.step * (i + 1) * u, y: L.social.y, r: PT.fan.r * u, hit: hit(PT.fan.r), icon: ic, label, code,
+    x: L.social.x + (flip ? 1 : -1) * PT.fan.step * (i + 2) * u, y: L.social.y, r: PT.fan.r * u, hit: hit(PT.fan.r), icon: ic, label, code,
   }));
   return L;
 }
@@ -198,8 +203,10 @@ function arcKeys(t) {
 }
 
 // Whether the controls are up: in the game, with no dialog or chat taking over, and no pad in use.
+// (Not in a story scene either: it holds the world still and a tap moves it on, ui/cutscene.js; the buttons would sit
+// on its words.)
 function controlsUp(t) {
-  return t.on && t.input.device !== 'pad' && t.screen === 'game' && t.world && t.ui && !t.ui.npc && !t.ui.death;
+  return t.on && t.input.device !== 'pad' && t.screen === 'game' && t.world && t.ui && !t.ui.npc && !t.ui.death && !t.world.scene;
 }
 
 function overWindow(t, p) {
@@ -207,7 +214,7 @@ function overWindow(t, p) {
   return Object.values(t.ui.windows).some((w) => {
     const r = screenRect(w) ?? w;
     return w.open && w.w && p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
-  }) || Boolean(t.ui.menu) || inRect(t.ui.menuGrid && t.ui.menuGridRect, p.x, p.y, 0);
+  }) || Boolean(t.ui.menu) || inRect(t.ui.menuGrid && onScreen(t.ui.menuGridRect), p.x, p.y, 0);
 }
 
 function inRect(r, x, y, pad) {
@@ -395,7 +402,7 @@ function steer(t, p) {
 // screen this frame.
 function keepClear(t) {
   const w = t.world;
-  const cam = t.ui?.cam;
+  const cam = t.ui?.cam?.view ?? t.ui?.cam;
   if (!w || !cam) return [];
   const z = cam.zoom ?? 1;
   const sx = (x) => (x - cam.x) * z;
@@ -428,9 +435,9 @@ function hitsBox(b, r, q) {
 function covering(t, b, r) {
   const ui = t.ui;
   const rects = Object.values(ui.windows).filter((w) => w.open && w.w).map((w) => screenRect(w));
-  if (ui.menuGrid && ui.menuGridRect) rects.push(ui.menuGridRect);
+  if (ui.menuGrid && ui.menuGridRect) rects.push(onScreen(ui.menuGridRect));
   // Typing in chat: the line being written and the talk above it (ui/chat.js, ui/hud.js) are a window too.
-  if (ui.chat?.typing != null) rects.push({ x: 4, y: 309, w: 382, h: 18 }, { x: 4, y: 240, w: 262, h: 70 });
+  if (ui.chat?.typing != null) rects.push(onScreen({ x: 4, y: 309, w: 382, h: 18 }), onScreen({ x: 4, y: 240, w: 262, h: 70 }));
   return rects.some((q) => hitsBox(b, r, q));
 }
 function fadeFor(t, name, b, r, clear) {
@@ -463,6 +470,11 @@ export function touchFrame(t, ctx, screen, world, ui) {
   }
   if (ui.chat?.typing == null) t.chatOpen = false;
   const l = relayout(t.canvas);
+  // (The chat and menu charms' row drops below the dungeon's tracker while one is up at the top right: ui/hud.js.)
+  const run = hudBoxes().find((b) => b.name === 'dungeon');
+  const row = Math.max(PT.social.top * l.u, run && run.x < l.social.x + l.social.r && run.x + run.w > l.menu.x - l.menu.r ? run.y + run.h + 4 + Math.max(l.social.r, MENU_CHARM.up) : 0);
+  for (const b of [l.social, l.menu, ...l.fan]) b.y = row;
+  TOUCH_SPOTS.menu = { x: l.menu.x, y: row, r: l.menu.r };
   const time = performance.now() / 1000;
   const clear = keepClear(t);
   const { keys, pages } = arcKeys(t);
@@ -484,6 +496,16 @@ export function touchFrame(t, ctx, screen, world, ui) {
     }
   }
   ctx.restore();
+  // Where each control is, for the check that nothing of the HUD sits under a thumb's button (ui/uisize.js hudBox).
+  const round = (name, b) => hudScreenBox(name, { x: b.x - b.r, y: b.y - b.r, w: b.r * 2, h: b.r * 2 }, true);
+  round('stick', { ...at, r: l.stick.r });
+  for (const k of ['attack', 'jump', 'dodge', 'loot', 'social']) round(k, l[k]);
+  keys.forEach((_, i) => round(`skill${i}`, l.skills[i]));
+  if (pages > 1) round('page', l.page);
+  for (const b of [l.jump, l.dodge, l.loot]) {
+    const w = b.label.length * 5.2 + 4;
+    hudScreenBox(`${b.label.toLowerCase()} name`, { x: b.x - w / 2, y: b.y + b.r + 1.5, w, h: 9 });
+  }
 }
 
 // Night felt round with a gold running stitch; it sinks a little and its stitch lights while held.
@@ -535,7 +557,7 @@ function drawRound(ctx, t, b, alpha, face) {
   ctx.translate(0, sink);
   face();
   ctx.restore();
-  if (b.label) TN(ctx, b.label, b.x, b.y + b.r + 8, { size: 6.5, wt: 900, color: NIGHT.text, align: 'center', alpha: lineA(alpha) * 0.95 });
+  if (b.label) TN(ctx, b.label, b.x, b.y + b.r + 8.5, { size: 8.4, wt: 900, color: NIGHT.text, align: 'center', alpha: lineA(alpha) * 0.95 });
 }
 
 // Attack: the biggest round, a gold star in it that twinkles when pressed.

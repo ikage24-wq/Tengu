@@ -22,6 +22,7 @@
 import { outgoing, LAND_LAG, wrCommitted, SPECIAL_FALL } from './melee.js';
 import { airBox } from './combat.js';
 import { JUMP_SPEED, DUEL_AIR } from './physics.js';
+import { bossReact } from './bossreact.js';
 
 // The air dodge up or down covers less than one to the side (it would fly her off the screen),
 // and a diagonal splits it.
@@ -118,6 +119,8 @@ export function justDodge(world, from = null) {
   world.invuln = Math.max(world.invuln ?? 0, 0.3);
   world.hitstop = Math.max(world.hitstop ?? 0, 0.07);
   if (from?.def && !from.def.boss) from.stagger = Math.max(from.stagger ?? 0, JUST.reel);
+  // (a boss that opts in is flustered by it: world/bossreact.js)
+  bossReact(world, from, 'flustered');
   world.fx.push({ kind: 'justflash', x: world.body.x, y: world.body.y, t: 0, dur: 0.35 });
   world.juice.push({ type: 'just', x: world.body.x, y: world.body.y - world.body.h / 2 });
   return true;

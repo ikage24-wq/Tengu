@@ -101,6 +101,7 @@ import { tickStorySpots } from './storyspots.js';
 import { tickGadgets, useGadget } from './gadgets.js';
 import { madeFxSounds } from './madefx.js';
 import { TRY } from '../core/tryouts.js';
+import { hitAfterDodge } from './bossreact.js';
 
 const INVULN = 1.2;
 const REGEN_EVERY = 1;
@@ -882,6 +883,8 @@ export function hurtPlayer(world, rawAtk, fromX) {
   world.hurtAt = world.now;
   world.spent = null;
   world.juice.push({ type: 'hurt', x: world.body.x, y: world.body.y - world.body.h / 2 });
+  // (caught right after a dodge: a boss that opts in taunts her, world/bossreact.js)
+  hitAfterDodge(world, fromX);
   // (Nothing knocks the Warrior back while she winds up her Earthsplitter.)
   if (!splitArmored(world)) knockBack(world.body, fromX);
   if (char.hp <= 0 && !world.dead) {

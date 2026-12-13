@@ -4,8 +4,14 @@
 
 import { gameCode } from './core/keys.js';
 
-export const VW = 640;
-export const VH = 360;
+// The view's size in game pixels: 640 x 360 on a 16:9 screen, wider or taller on other shapes so the game fills the
+// screen and shows more of the map (ui/uisize.js viewFor, main.js fit). Read live: never copied at load.
+export let VW = 640;
+export let VH = 360;
+export function setView(w, h) {
+  VW = w;
+  VH = h;
+}
 
 const GAME_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'AltLeft', 'AltRight', 'Tab', 'F9', 'F2']);
 

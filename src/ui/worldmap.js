@@ -18,6 +18,7 @@ import { travelTo } from '../world/world.js';
 import { levelRange, routeBetween, setRoute } from '../world/routes.js';
 import { COLORS, windowFrame, button, roundRect, tooltip, hover } from './kit.js';
 import { NIGHT, T, TN, TW, serif, stitch, stars, twinkle, tag, ease, rr as nrr } from './night.js';
+import { touchText } from './kit.js';
 import { online, othersHere } from '../net/online.js';
 import { inParty, warpTo, warpBlocker, askParty, partyBlocker, askJoinParty, joinPartyBlocker, leaderOf } from '../net/together.js';
 import { partyMembers } from '../world/party.js';
@@ -698,7 +699,7 @@ function drawSky(ctx, ox, oy, time) {
 
 // A town's stop: a felt round in its colour with a gold stitched ring and a little paper house on
 // it, its name under it in gold in the title voice (no box: a soft night halo).
-function drawTown(ctx, x, y, m, picked, time) {
+function drawTown(ctx, x, y, m, picked, time, lx = x) {
   const color = JOB_COLORS[m.job] ?? TOWN_COLORS[m.id] ?? COLORS.accent;
   const r = picked ? 10.5 + Math.sin(time * 5) * 0.7 : 9.5;
   ctx.fillStyle = 'rgba(10,6,34,0.4)';
@@ -729,15 +730,48 @@ function drawTown(ctx, x, y, m, picked, time) {
   ctx.fillRect(x - 3.6, y, 7.2, 4.4);
   ctx.fillStyle = toNight(color, 0.3);
   ctx.fillRect(x - 1.1, y + 1.4, 2.2, 3);
-  TN(ctx, m.name, x, y + r + 9.5, serif(8, picked ? '#ffffff' : NIGHT.gold, { align: 'center' }));
+  TN(ctx, m.name, lx, y + r + 9.5, serif(8, picked ? '#ffffff' : NIGHT.gold, { align: 'center' }));
 }
 
 // A place's name right under its stop in pale thread, its level range small in gold under it (no
 // pill: a soft night halo keeps it readable on any patch).
-function drawLabel(ctx, x, y, m, picked) {
+// (On a phone the words are bigger, so they read at 9 points on the screen: LABEL_TOUCH.)
+const LABEL_TOUCH = 7.9;
+const labelSize = (size) => (touchText() ? Math.max(size, LABEL_TOUCH) : size);
+function drawLabel(ctx, x, y, m, picked, lx = x) {
   const lv = levelRange(m)?.replace('Lv ', '');
-  TN(ctx, m.name, x, y + 13, { size: 5.8, wt: 900, color: picked ? '#ffb3cf' : NIGHT.text, align: 'center' });
-  if (lv) TN(ctx, lv, x, y + 19, { size: 4.9, wt: 800, color: picked ? '#ffb3cf' : NIGHT.gold, align: 'center' });
+  TN(ctx, m.name, lx, y + 13, { size: labelSize(5.8), wt: 900, color: picked ? '#ffb3cf' : NIGHT.text, align: 'center' });
+  if (lv) TN(ctx, lv, lx, y + (touchText() ? 20.5 : 19), { size: labelSize(4.9), wt: 800, color: picked ? '#ffb3cf' : NIGHT.gold, align: 'center' });
+}
+
+// Where each stop's name sits across: under its stop, unless that brings it within a few units of a neighbour's on the
+// same row (the bigger words on a phone), when the two ease apart, half each, never off the map. Returns id -> x.
+function labelSpots(ctx, stops) {
+  const at = new Map();
+  const rows = new Map();
+  for (const mp of stops) {
+    const p = spot(mp);
+    const w = mp.isTown
+      ? TW(ctx, mp.name, serif(8))
+      : Math.max(TW(ctx, mp.name, { size: labelSize(5.8), wt: 900 }), TW(ctx, levelRange(mp)?.replace('Lv ', '') ?? '', { size: labelSize(4.9), wt: 800 }));
+    const row = Math.round(p.y / 6);
+    if (!rows.has(row)) rows.set(row, []);
+    rows.get(row).push({ id: mp.id, x: p.x, w });
+  }
+  for (const row of rows.values()) {
+    row.sort((a, b) => a.x - b.x);
+    for (let pass = 0; pass < 3; pass++)
+      for (let i = 1; i < row.length; i++) {
+        const a = row[i - 1];
+        const b = row[i];
+        const over = a.x + a.w / 2 + 6 - (b.x - b.w / 2);
+        if (over <= 0) continue;
+        a.x -= over / 2;
+        b.x += over / 2;
+      }
+    for (const l of row) at.set(l.id, Math.max(l.w / 2 + 2, Math.min(500 - l.w / 2 - 2, l.x)));
+  }
+  return at;
 }
 
 // A field's stop: a small cream bead ringed in its region's colour (the throne room's in red with
@@ -886,14 +920,15 @@ export function worldMapWindow(ui, state, world) {
     ui.used = true;
   }
   const stops = Object.values(MAPS).filter(onMap).sort((a, b) => Number(Boolean(a.isTown)) - Number(Boolean(b.isTown)));
+  const lx = labelSpots(ctx, stops);
   for (const mp of stops) {
     const p = spot(mp);
     const r = mp.isTown ? 12 : 8;
     if (over(p.x, p.y, r)) hovered = mp;
-    if (mp.isTown) drawTown(ctx, p.x, p.y, mp, pick?.id === mp.id, time);
+    if (mp.isTown) drawTown(ctx, p.x, p.y, mp, pick?.id === mp.id, time, lx.get(mp.id));
     else drawField(ctx, p.x, p.y, mp, hovered === mp || pick?.id === mp.id);
   }
-  for (const mp of stops) if (!mp.isTown) drawLabel(ctx, spot(mp).x, spot(mp).y, mp, pick?.id === mp.id);
+  for (const mp of stops) if (!mp.isTown) drawLabel(ctx, spot(mp).x, spot(mp).y, mp, pick?.id === mp.id, lx.get(mp.id));
   if (hovered && ui.mouse.clicked && !ui.used) {
     tapped = hovered;
     state.mapFriend = null;

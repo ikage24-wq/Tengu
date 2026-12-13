@@ -70,6 +70,7 @@ async function filmStop(name) {
 // the up launcher, the running stab and the air combo. So the hero is given a sword unless weapon is null.)
 async function intoGame(name = 'Probe', { level = 25, job = 'warrior', weapon = 'sword_20' } = {}) {
   const gm = await import('/src/world/gm.js');
+  window.__inp = await import('/src/input.js');
   window.twzt.start(name);
   await wait(1500);
   const w = W();
@@ -95,14 +96,92 @@ async function goMap(id, portal = null) {
   await frames(30);
 }
 
+// ---- A text meter (phone-windows, phone-places): every word a frame draws, how tall it is on the screen in points ----
+// measure(name, setup, { box }) runs setup, waits, records one frame's words, keeps those inside the box (a window by
+// default) that aren't the HUD's or the world's behind it (measured alone first, as 'hud'), and takes a picture.
+async function textMeter() {
+  const { screenRect, onScreen } = await import('/src/ui/uisize.js');
+  const inp = await import('/src/input.js');
+  const canvas = document.getElementById('game');
+  const rect = () => canvas.getBoundingClientRect();
+  // The text each frame draws: every fillText/strokeText seen while `rec` is on, with its size on screen.
+  let rec = null;
+  let behind = new Set();
+  let behindText = new Set();
+  const C2D = CanvasRenderingContext2D.prototype;
+  for (const fn of ['fillText', 'strokeText']) {
+    const orig = C2D[fn];
+    C2D[fn] = function (s, x, y, ...rest) {
+      if (rec && this.canvas === canvas && String(s).trim()) {
+        const m = this.getTransform();
+        const px = Number(/(\d+(?:\.\d+)?)px/.exec(this.font)?.[1] ?? 10);
+        const r = rect();
+        const k = r.height / canvas.height; // backing pixels to points
+        const tw = this.measureText(String(s)).width;
+        const align = this.textAlign;
+        const x0 = align === 'center' ? x - tw / 2 : align === 'right' || align === 'end' ? x - tw : x;
+        const sx = (m.a * x0 + m.c * y + m.e) * k;
+        const sy = (m.b * x0 + m.d * y + m.f) * k;
+        rec.push({ s: String(s).slice(0, 40), pt: px * Math.abs(m.d) * k, x0: sx, x1: sx + tw * Math.abs(m.a) * k, y: sy, alpha: this.globalAlpha });
+      }
+      return orig.call(this, s, x, y, ...rest);
+    };
+  }
+  const W_CSS = () => rect().width;
+  const H_CSS = () => rect().height;
+  async function measure(name, setup, { settle = 40, box = () => UI().windows[name] } = {}) {
+    await setup();
+    await frames(settle);
+    rec = [];
+    await frames(1);
+    // Only the window's own words: those inside where it is on the screen (the HUD behind it is measured alone).
+    const win0 = box();
+    // (a game window that never drew itself opens only in its own place: no box, listed as skipped)
+    const r0 = !win0 ? null : 'open' in win0 ? (win0.w ? screenRect(win0) : null) : win0;
+    const u = W_CSS() / inp.VW;
+    const inBox = (t) => !r0 || (t.y >= r0.y * u - 2 && t.y <= (r0.y + r0.h) * u + 12 && t.x1 >= r0.x * u - 2 && t.x0 <= (r0.x + r0.w) * u + 2);
+    // (and not the HUD or the world behind it: words drawn in the same place with nothing open are left out)
+    const key = (t) => `${t.s}@${Math.round(t.x0 / 3)},${Math.round(t.y / 3)}`;
+    const all = rec.filter((t) => t.alpha > 0.3);
+    if (name.startsWith('hud')) behind = new Set(all.map(key));
+  // (A name tag sways, so a word under 9 points that was there with nothing open is the world's or the HUD's by its
+  // text too, not only where it was.)
+  if (name.startsWith('hud')) behindText = new Set(all.map((t) => t.s));
+    const texts = all.filter((t) => inBox(t) && (name.startsWith('hud') || (!behind.has(key(t)) && !(t.pt < 9 && behindText.has(t.s)))));
+    rec = null;
+    await shot(`${PREFIX}-${name}.png`);
+    const pts = texts.map((t) => t.pt).sort((a, b) => a - b);
+    const small = texts.filter((t) => t.pt < 9);
+    const off = texts.filter((t) => t.x0 < -1 || t.x1 > W_CSS() + 1 || t.y < 0 || t.y > H_CSS() + 2);
+    const win = win0;
+    return {
+      texts: texts.length,
+      minPt: +(pts[0] ?? 0).toFixed(1),
+      medianPt: +(pts[Math.floor(pts.length / 2)] ?? 0).toFixed(1),
+      under9pt: small.length,
+      under9examples: [...new Set(small.map((t) => t.s))].slice(0, 6),
+      under9all: [...new Map(small.map((t) => [t.s, +t.pt.toFixed(1)])).entries()].map(([s, pt]) => `${s} ${pt}`),
+      offScreen: off.map((t) => t.s).slice(0, 6),
+      box: r0 ? { x: Math.round(r0.x), y: Math.round(r0.y), w: Math.round(r0.w), h: Math.round(r0.h), zoom: +(win0.zoom ?? 1).toFixed(2), fits: r0.x >= 0 && r0.y >= 0 && r0.x + r0.w <= inp.VW && r0.y + r0.h <= inp.VH } : null,
+    };
+  }
+  const closeAll = () => {
+    const u = UI();
+    for (const k of Object.keys(u.windows)) Object.assign(u.windows[k], { open: false, wasOpen: false, closedAt: -9 });
+    u.npc = null;
+    u.menuGrid = false;
+  };
+    return { measure, closeAll, onScreen, W_CSS, H_CSS };
+}
+
 // ---- Real touch events (sent by the browser's own touch layer, through tools/studio/controls.cjs) ----
 // Sent the moment the page asks (a binding the tool listens to, in order), without waiting for an answer, so a tap
-// held for 4 frames is held for 4 frames: given in game coordinates (640 x 360), turned into the screen's points here.
+// held for 4 frames is held for 4 frames: given in game coordinates (the view, 640 x 360 on 16:9), turned into the screen's points here.
 const TOUCH = {
   pts: new Map(),
   send(type) {
     const b = document.getElementById('game').getBoundingClientRect();
-    const touchPoints = [...this.pts].map(([id, p]) => ({ id, x: b.left + (p.x / 640) * b.width, y: b.top + (p.y / 360) * b.height, radiusX: 8, radiusY: 8, force: 1 }));
+    const touchPoints = [...this.pts].map(([id, p]) => ({ id, x: b.left + (p.x / (window.__inp?.VW ?? 640)) * b.width, y: b.top + (p.y / (window.__inp?.VH ?? 360)) * b.height, radiusX: 8, radiusY: 8, force: 1 }));
     window.__touch(JSON.stringify({ type, touchPoints }));
     return frames(1);
   },

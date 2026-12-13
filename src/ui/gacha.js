@@ -18,9 +18,9 @@ import { drawItemIcon } from '../render/icons.js';
 import { drawMachine, drawCapsule, drawBurst, rarityOf } from '../render/gacha.js';
 import { groundAt } from '../world/physics.js';
 import { sfx } from '../audio/sfx.js';
-import { COLORS, windowFrame, text, box, button, hover, tooltip, well, sparkle, fit } from './kit.js';
+import { COLORS, windowFrame, text, box, button, hover, tooltip, well, sparkle, fit, touchText } from './kit.js';
 import { itemTooltip } from './tooltips.js';
-import { NIGHT, T, serif, rr, stitch, twinkle } from './night.js';
+import { NIGHT, T, TW, serif, rr, stitch, twinkle } from './night.js';
 
 const W = 340;
 const H = 236;
@@ -297,7 +297,17 @@ export function gachaWindow(ui, state, world) {
   // The rest of what's inside: the skins (ticked once you have them) and the bundle.
   const prizes = GACHA_PRIZES[machine] ?? [];
   const also = prizes.map((z) => `${z.kind === 'bundle' ? prizeName(z) : `${prizeName(z)}${ownsSkin(char, z.kind, z.key) ? ' ✓' : ''}`}`).join(' · ');
-  if (also) T(ctx, `Also inside: ${also}`, rx, win.y + 156, { size: 6, wt: 700, color: '#c8b8ff', max: 3 * cw - 4 });
+  // (Over as many lines as it needs, up to three, rather than squeezed small: on a phone the words are bigger.)
+  if (also) {
+    const o = { size: 6, wt: 700, color: '#c8b8ff' };
+    const lines = [''];
+    for (const [i, part] of [`Also inside:`, ...also.split(' · ')].entries()) {
+      const next = lines[lines.length - 1] + (i === 0 ? '' : i === 1 ? ' ' : ' · ') + part;
+      if (lines[lines.length - 1] && TW(ctx, next, o) > 3 * cw - 4 && lines.length < 3) lines.push(part);
+      else lines[lines.length - 1] = next;
+    }
+    lines.forEach((l, i) => T(ctx, l, rx, win.y + 156 + i * (touchText() ? 9.5 : 8), { ...o, max: 3 * cw - 4 }));
+  }
 
   // Tickets and the crank, or the piece just won.
   const by = win.y + H - 40;

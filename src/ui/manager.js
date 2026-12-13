@@ -23,7 +23,7 @@ import { skillsWindow } from './skills.js';
 import { bagWindow } from './bag.js';
 import { questsWindow } from './quests.js';
 import { npcWindow, deathWindow } from './npc.js';
-import { drawHud, ALL_MENUS } from './hud.js';
+import { drawHud, ALL_MENUS, buffsBottom } from './hud.js';
 import { drawSaveNote } from './savenote.js';
 import { stars } from './night.js';
 import { worldMapWindow } from './worldmap.js';
@@ -67,7 +67,7 @@ import { drawGuide } from './guide.js';
 import { emoteWheel } from './emotes.js';
 import { drawPings } from './grouping.js';
 import { orderInput, drawOrderWheel } from './orders.js';
-import { zoomed, toLocal } from './uisize.js';
+import { zoomed, toLocal, leftColumn, anchored, hudBox } from './uisize.js';
 
 // Places quests send you: marked off on arrival (and, for a spot up high, once you climb there).
 function noteVisits(world) {
@@ -443,9 +443,19 @@ export function drawUi(ui, state, world) {
   drawGuide(ui, state, world);
   // Quest moments: taking one, an objective filling, a quest ready, the reward card.
   drawQuestFx(ui, state, world);
-  drawPartyPanel(ui, state, world);
-  drawPartyQuestCard(ui, state, world);
-  drawChatBar(ui, state.chat, world);
+  // (Under the minimap, out in the screen's corner with it: ui/uisize.js.)
+  leftColumn(ui, () => {
+    drawPartyPanel(ui, state, world);
+    drawPartyQuestCard(ui, state, world);
+    // (the column's box, for the HUD check: from under the buffs to where the column ends)
+    const top = buffsBottom(world);
+    if ((state.leftColumnY ?? top) > top + 2) hudBox('party', { x: 6, y: top, w: 120, h: state.leftColumnY - top });
+  });
+  // (Bottom left, out in the screen's corner: ui/uisize.js.)
+  anchored(ui, 'lb', () => {
+    drawChatBar(ui, state.chat, world);
+    if (state.chat?.typing != null && !state.chat.sendTo) hudBox('chat', { x: 4, y: 309, w: 382, h: 18 });
+  });
   // Editing the layout: the HUD under the editor, no windows.
   if (editingLayout()) {
     drawLayoutEditor(ui);

@@ -5,6 +5,7 @@
 // rim tracing round as it comes, a last pulse before it lands, arrows for which way to go. Soft and round (the
 // game's own look), readable over any room. A boss gives its own look in place of these (`look` on the pattern).
 import { glow, pen, sparkle, hash, clamp, TAU, mix, cue } from './marigold/fx.js';
+import { VW, VH } from '../input.js';
 import { fxWin as W, fxStage as S, fxBand as band, shock, burst, rgbaH, fxEase as ease } from './chanterelle/looks.js';
 
 const DANGER = ['#fff1ea', '#ffc2a8', '#ff8a66', '#e0604a', '#a8403a'];
@@ -13,8 +14,6 @@ const GOLD = ['#fffbe8', '#ffe28a', '#ffc24a', '#d88a20'];
 const SKY = ['#eef6ff', '#b8d8ff', '#6aa8f0', '#3a6ab0'];
 const LILAC = ['#f6eeff', '#d8c4ff', '#a888e8', '#6a50b0'];
 const INK = '#4a3a48';
-const VW = 640;
-const VH = 360;
 const loop = (v) => ((v % 1) + 1) % 1;
 const sinp = (v) => Math.sin(Math.PI * clamp(v, 0, 1));
 

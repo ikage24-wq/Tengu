@@ -7,7 +7,7 @@
 
 import { settings, saveSettings } from '../core/settings.js';
 import { COLORS, text, button, hover, clicked, roundRect, font, tape, sticker, tooltip } from './kit.js';
-import { hudZoom } from './uisize.js';
+import { hudZoom, FRAME, UI_W, UI_H, hudBox } from './uisize.js';
 
 export const PIECES = {
   player: 'Your card',
@@ -38,10 +38,26 @@ function fitted(name) {
   if (GROWS.has(name)) o.s *= hudZoom();
   const r = rects[name];
   if (!r) return o;
+  // (`rect.at`: where it sits by default when that isn't where it's drawn, as the player's card at the top on a phone;
+  // `rect.fixed`: already placed for this screen, so it doesn't move out with a side's third.)
+  if (r.at) {
+    o.dx += r.at.x - r.x;
+    o.dy += r.at.y - r.y;
+  }
   const w = r.w * o.s;
   const h = r.h * o.s;
-  o.dx = Math.max(-r.x, Math.min(640 - w - r.x, o.dx));
-  o.dy = Math.max(-r.y, Math.min(360 - h - r.y, o.dy));
+  // (On a screen wider or taller than the frame, ui/uisize.js: a piece in a side's third moves out to that side's
+  // edge, short of a notch; one in the middle stays in the middle.)
+  const mx = r.x + o.dx + w / 2;
+  const my = r.y + o.dy + h / 2;
+  // (`rect.anchor`, as 'lt': a piece that belongs to a corner wherever it sits, like the phone's log under the minimap.)
+  const A = r.fixed ? '-' : r.anchor ?? '';
+  if (A.includes('l') || (!A && mx < UI_W / 3)) o.dx -= FRAME.l;
+  else if (A.includes('r') || (!A && mx > (UI_W * 2) / 3)) o.dx += FRAME.r;
+  if (A.includes('t') || (!A && my < UI_H / 3)) o.dy -= FRAME.t;
+  else if (A.includes('b') || (!A && my > (UI_H * 2) / 3)) o.dy += FRAME.b;
+  o.dx = Math.max(-FRAME.l - r.x, Math.min(UI_W + FRAME.r - w - r.x, o.dx));
+  o.dy = Math.max(-FRAME.t - r.y, Math.min(UI_H + FRAME.b - h - r.y, o.dy));
   return o;
 }
 
@@ -65,6 +81,9 @@ function onScreen(name) {
   const o = fitted(name);
   return { x: r.x + o.dx, y: r.y + o.dy, w: r.w * o.s, h: r.h * o.s };
 }
+// Where a piece was last placed, in the frame's units (kept through frames the HUD isn't drawn, as in a cutscene), or
+// null when it has never been drawn or the player hid it.
+export const placed = (name) => (rects[name] && !layoutOf(name).hide ? onScreen(name) : null);
 
 let editing = false;
 export const editingLayout = () => editing;
@@ -79,6 +98,8 @@ export function toggleLayoutEditor(on = !editing) {
 export function beginPiece(ui, name, rect) {
   rects[name] = rect;
   const o = fitted(name);
+  // (Where it is, for the check that no two HUD pieces overlap: ui/uisize.js. `rect.quiet`: drawing nothing now.)
+  if (!o.hide && !rect.quiet) hudBox(name, onScreen(name));
   const { ctx } = ui;
   const m = ui.mouse;
   const saved = { x: m.x, y: m.y, clicked: m.clicked, down: m.down, right: m.right, double: m.double, wheel: m.wheel };
