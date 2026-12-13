@@ -15,6 +15,8 @@
 // it draws offscreen at 60 frames a second. The player's saves are never touched: it runs with its own empty storage
 // in a temp folder. No sound is played out loud.
 const { app, BrowserWindow, protocol, net } = require('electron');
+// (never an error box on the screen, and a stop by itself when its caller has gone: core/quiet.cjs)
+require('./core/quiet.cjs')('controls');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');

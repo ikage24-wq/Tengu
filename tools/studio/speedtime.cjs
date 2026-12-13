@@ -22,6 +22,8 @@
 // Frame times move with whatever else the PC is doing: run before and after back to back, with nothing heavy running
 // (other game windows, films, test runs), and run twice to see the spread.
 const { app, BrowserWindow, protocol, net } = require('electron');
+// (never an error box on the screen, and a stop by itself when its caller has gone: core/quiet.cjs)
+require('./core/quiet.cjs')('speedtime');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
