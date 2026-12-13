@@ -9,6 +9,8 @@
 // The page is ready when its fonts and pictures are loaded and, if it sets window.READY, once that is true.
 // The studio's server must be running (port 8790, or TENGU_STUDIO_PORT). The outbox: --out, TENGU_OUT, or tv.
 const { app, BrowserWindow } = require('electron');
+// (never an error box on the screen, and a stop by itself when its caller has gone: core/quiet.cjs)
+require('./core/quiet.cjs')('shot');
 const path = require('path');
 const fs = require('fs');
 

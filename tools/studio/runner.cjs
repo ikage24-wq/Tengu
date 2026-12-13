@@ -43,6 +43,8 @@
 // Every job also writes a short summary (studio/summaries/latest.txt); every clip gets a frame sheet and phone copy.
 // The outbox: --out <folder>, or TENGU_OUT, or the tv folder beside the game, or out/ in the game.
 const { app, BrowserWindow } = require('electron');
+// (never an error box on the screen, and a stop by itself when its caller has gone: core/quiet.cjs)
+require('./core/quiet.cjs')('runner');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');

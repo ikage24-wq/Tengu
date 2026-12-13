@@ -6,6 +6,8 @@
 // desktop app serves it, electron/main.cjs): no server, for checks in the test suite (tests/knockdown.test.js).
 // Used by the Monster film (tools/studio/mobfilm.mjs).
 const { app, BrowserWindow, protocol, net } = require('electron');
+// (never an error box on the screen, and a stop by itself when its caller has gone: core/quiet.cjs)
+require('./core/quiet.cjs')('pagerun');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
