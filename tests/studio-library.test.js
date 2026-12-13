@@ -193,7 +193,8 @@ test("Add to game writes exactly what the Art, Effects and Colours tools write",
   const edits = { meadow_grass: ['#e2f6ba', '#bae68a', '#8ac662', '#5c9644', '#345c2c'] };
   assert.deepEqual((await imp(L.palettesFile(edits))).PALETTE_EDITS, edits);
   assert.match(L.palettesFile({}), /export const PALETTE_EDITS = \{\};\n$/);
-  assert.equal(L.palettesFile({}), readFileSync(path.join(ROOT, 'src/data/pieces/colours/palettes.js'), 'utf8').replace(/export const PALETTE_EDITS = [\s\S]*$/, 'export const PALETTE_EDITS = {};\n'));
+  // (the file as git checked it out: on Windows git may give it CRLF line ends; the tool always writes LF)
+  assert.equal(L.palettesFile({}), readFileSync(path.join(ROOT, 'src/data/pieces/colours/palettes.js'), 'utf8').replace(/\r\n/g, '\n').replace(/export const PALETTE_EDITS = [\s\S]*$/, 'export const PALETTE_EDITS = {};\n'));
   assert.deepEqual((await imp(L.backdropsIndex([]))).BACKDROP_SETS, {});
 });
 
