@@ -3,7 +3,7 @@
 // is clear" fires once its monsters are beaten; a sign reads its words.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap } from './support/world.js';
 import { makeBotCharacter } from '../src/world/bots.js';
 import { MAPS } from '../src/data/maps.js';
 import { useGadget, tickGadgets, gadgetOn } from '../src/world/gadgets.js';

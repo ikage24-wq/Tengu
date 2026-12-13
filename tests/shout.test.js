@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCharacter, gainExp, advanceJob } from '../src/core/character.js';
 import { makeEquip } from '../src/core/items.js';
-import { createWorld, updateWorld, loadMap, hurtPlayer } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap, hurtPlayer } from './support/world.js';
 import { spawnMob } from '../src/world/mobs.js';
 import { SHOUT } from '../src/data/shout.js';
 import { cooldownLeft } from '../src/world/combat.js';

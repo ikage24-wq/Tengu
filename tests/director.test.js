@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 
 import { SCENES } from '../src/data/story.js';
 import { createCharacter } from '../src/core/character.js';
-import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap } from './support/world.js';
 import { playScene, advanceScene } from '../src/world/story.js';
 
 const DT = 1 / 60;

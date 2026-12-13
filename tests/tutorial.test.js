@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, updateWorld, loadMap, useItem } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap, useItem } from './support/world.js';
 import { createCharacter, learnSkill, equipFromBag } from '../src/core/character.js';
 import { acceptQuest, completeQuest, noteVisit } from '../src/core/quests.js';
 import { addItem, countItem } from '../src/core/inventory.js';

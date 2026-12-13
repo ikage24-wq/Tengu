@@ -11,7 +11,7 @@ import { MOUNTS } from '../src/data/mounts.js';
 import { SCENES, STORY_LOCKS, TRIALS, STORY_QUESTS } from '../src/data/story.js';
 import { createCharacter, gainExp } from '../src/core/character.js';
 import { acceptQuest, questState, completeQuest, noteTalk } from '../src/core/quests.js';
-import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap } from './support/world.js';
 import { playScene, advanceScene, storyLock } from '../src/world/story.js';
 
 const DT = 1 / 60;

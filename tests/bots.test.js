@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createBots, updateBots, makeBotCharacter } from '../src/world/bots.js';
-import { createWorld, loadMap, updateWorld } from '../src/world/world.js';
+import { createWorld, loadMap, updateWorld } from './support/world.js';
 import { createCharacter } from '../src/core/character.js';
 import { computeStats } from '../src/core/stats.js';
 import { JOBS, FIRST_JOB_LEVEL } from '../src/data/jobs.js';

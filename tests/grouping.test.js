@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createWorld, loadMap, updateWorld } from '../src/world/world.js';
+import { createWorld, loadMap, updateWorld } from './support/world.js';
 import { createCharacter } from '../src/core/character.js';
 import { makeBotCharacter, updateBots, createBots } from '../src/world/bots.js';
 import { joinParty, partyMembers } from '../src/world/party.js';

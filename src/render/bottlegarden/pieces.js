@@ -40,6 +40,17 @@ export const FROST = ['#f6fdff', '#dcf2fc', '#b8e2f6', '#8cc8ea', '#64a8d6'];
 export const F = () => (lettersReady() ? 'f' : 'n');
 export const box = (x, y, w, h, r = 3) => soft([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], r);
 const rect = (x0, y0, x1, y1) => poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
+// A box around a soft detail, `m` wider all round than it (enough for its blur), clipped to before a big cloud's own
+// outline: the same picture, but the graphics card works out the big outline, and the blur, only around the detail,
+// not over the whole wide picture for every one of hundreds of details. Clipped to the big outline alone, the first
+// entry into the Sky Garden froze the game for 11 s (the far cloud range, back.js; the engine check, 2026-12-13).
+export function around(x0, y0, x1, y1, m) {
+  const p = new Path2D();
+  p.rect(x0 - m, y0 - m, x1 - x0 + m * 2, y1 - y0 + m * 2);
+  return p;
+}
+export const aroundEll = (x, y, rx, ry, m) => around(x - rx, y - ry, x + rx, y + ry, m);
+export const aroundPts = (pts, m) => around(Math.min(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1])), Math.max(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[1])), m);
 const smooth01 = (u) => u * u * (3 - 2 * u);
 export const hashOf = (s) => {
   let h = 2166136261;
@@ -645,14 +656,15 @@ export function cradlePiece(L, k) {
     // (its first slice carries the base end's lobes, out past the glass; each slice its own stretch)
     const tile = rect(k === 0 ? a - 70 : a, B.top, k === 2 ? b + 120 : b, B.bottom + CUSHION.deep + 30);
     P.add(heap, cloudFill(B.bottom - 40, B.bottom + CUSHION.deep), true, { clip: tile, lineClip: tile, lw: 1.1, lc: CLOUD[5] });
+    // (each shading clipped first to a box around itself: see `around`)
     for (const [x, y, r] of lobes) {
-      P.detail(ell(x + r * 0.1, y + r * 0.38, r * 0.85, r * 0.36), rgba(CLOUD[4], 0.38), { clip: [heap, tile], blur: 2.5 });
-      P.detail(ell(x - r * 0.2, y - r * 0.4, r * 0.55, r * 0.22), rgba('#ffffff', 0.75), { clip: [heap, tile], blur: 3 });
+      P.detail(ell(x + r * 0.1, y + r * 0.38, r * 0.85, r * 0.36), rgba(CLOUD[4], 0.38), { clip: [aroundEll(x + r * 0.1, y + r * 0.38, r * 0.85, r * 0.36, 2.5 * 5), heap, tile], blur: 2.5 });
+      P.detail(ell(x - r * 0.2, y - r * 0.4, r * 0.55, r * 0.22), rgba('#ffffff', 0.75), { clip: [aroundEll(x - r * 0.2, y - r * 0.4, r * 0.55, r * 0.22, 3 * 5), heap, tile], blur: 3 });
       // a soft fold round each hanging puff's lower edge, so the cushion's underside reads as puffs, not one band
       if (y < B.bottom + 30) continue;
       const fold = [];
       for (let t = 0.25; t <= 0.75 + 1e-9; t += 0.1) fold.push([x + Math.cos(Math.PI * t) * r * 0.8, y + Math.sin(Math.PI * t) * r * 0.62]);
-      P.band(heap, fold, 1.4, rgba(CLOUD[5], 0.45), { clip: [heap, tile], blur: 0.6 });
+      P.band(heap, fold, 1.4, rgba(CLOUD[5], 0.45), { clip: [aroundPts(fold, 1.4 + 0.6 * 5 + 1), heap, tile], blur: 0.6 });
     }
   }, { out: CLOUD[5], lw: 1.1 });
 }

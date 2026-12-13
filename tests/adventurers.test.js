@@ -239,7 +239,7 @@ test('the guild runs cheap: a game day for all sixteen in a few milliseconds', (
 });
 
 // ---------- In the game (world/adventurers/bodies.js) ----------
-import { createWorld, loadMap } from '../src/world/world.js';
+import { createWorld, loadMap } from './support/world.js';
 import { createCharacter } from '../src/core/character.js';
 import { createBots, updateBots, botsIn, bodiedIn } from '../src/world/bots.js';
 import { invite } from '../src/world/party.js';

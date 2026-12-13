@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { makeBotCharacter, createBots, recruitBot, updateBots } from '../src/world/bots.js';
-import { createWorld, loadMap, updateWorld } from '../src/world/world.js';
+import { createWorld, loadMap, updateWorld } from './support/world.js';
 import { joinParty, partyMembers } from '../src/world/party.js';
 import { startRun, groupOf, addZone, dangerFor } from '../src/world/dungeon.js';
 import { evade, callout, placeInGroup, focusOf } from '../src/world/botfight.js';

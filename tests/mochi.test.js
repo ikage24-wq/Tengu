@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap } from './support/world.js';
 import { createCharacter } from '../src/core/character.js';
 import { addItem, countItem } from '../src/core/inventory.js';
 import { spawnDrops } from '../src/world/drops.js';

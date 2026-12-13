@@ -10,7 +10,7 @@ const { checkMaps, checkSkills, checkWindows, LIMITS } = await import('../tools/
 const { installFakeScreen, fakeCanvas } = await import('./support/fake-screen.js');
 installFakeScreen();
 const { balanceChar } = await import('../tools/balance.mjs');
-const { createWorld, updateWorld, loadMap } = await import('../src/world/world.js');
+const { createWorld, updateWorld, loadMap } = await import('./support/world.js');
 const { createCamera, updateCamera, drawWorld } = await import('../src/render/scene.js');
 const { setHd, nextFrame, paintStats, resetPaintStats } = await import('../src/render/pixel.js');
 

@@ -5,7 +5,7 @@
 // stage; the same day plays the same way twice.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, loadMap, updateWorld, interact } from '../src/world/world.js';
+import { createWorld, loadMap, updateWorld, interact } from './support/world.js';
 import { createCharacter } from '../src/core/character.js';
 import { playScene } from '../src/world/story.js';
 

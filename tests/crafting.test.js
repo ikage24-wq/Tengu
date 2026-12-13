@@ -13,7 +13,7 @@ import { addItem, countItem, removeItem } from '../src/core/inventory.js';
 import { makeEquip, enhance as polish, boostedChance, enhanceChance as polishChance } from '../src/core/items.js';
 import { plainRanges } from '../src/data/gearstats.js';
 import { recipesIn, craftBlocker, qualityOdds, rollQuality, craft, makeCrafted, equipTool, lifeTool, toolEquipped } from '../src/core/crafting.js';
-import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap } from './support/world.js';
 import { startCrafting, benchHere } from '../src/world/crafting.js';
 import { groundAt } from '../src/world/physics.js';
 import { rollLoot } from '../src/world/drops.js';

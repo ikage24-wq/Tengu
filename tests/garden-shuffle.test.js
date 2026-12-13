@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCharacter } from '../src/core/character.js';
-import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap } from './support/world.js';
 import { rollMochi, PERSONALITIES } from '../src/data/mochi-genes.js';
 import { newRecord, giveExp } from '../src/data/mochi-raise.js';
 import { FURNITURE_BY_ID } from '../src/data/furniture.js';

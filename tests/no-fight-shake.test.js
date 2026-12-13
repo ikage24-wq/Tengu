@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createWorld } from '../src/world/world.js';
+import { createWorld } from './support/world.js';
 import { createParticles, absorbJuice, shakeOffset } from '../src/render/particles.js';
 import { settings } from '../src/core/settings.js';
 import { makeBotCharacter } from '../src/world/bots.js';

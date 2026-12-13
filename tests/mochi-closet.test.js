@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCharacter } from '../src/core/character.js';
-import { createWorld, loadMap } from '../src/world/world.js';
+import { createWorld, loadMap } from './support/world.js';
 import { rollMochi } from '../src/data/mochi-genes.js';
 import { newRecord } from '../src/data/mochi-raise.js';
 import { stallClothes, buyStallWear, ownsWear } from '../src/world/garden-life.js';

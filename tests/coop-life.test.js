@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { groundAt } from '../src/world/physics.js';
 import assert from 'node:assert/strict';
 
-import { createWorld, loadMap, useItem } from '../src/world/world.js';
+import { createWorld, loadMap, useItem } from './support/world.js';
 import { createCharacter } from '../src/core/character.js';
 import { addItem, countItem } from '../src/core/inventory.js';
 import { computeStats } from '../src/core/stats.js';

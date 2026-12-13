@@ -46,7 +46,7 @@ test('snow sounds like snow: Frozen Peak and Cloud Glide have a winter wind (no 
   const { placeOf } = await import('../src/audio/ambience.js');
   const { MAPS } = await import('../src/data/maps.js');
   const { createCharacter } = await import('../src/core/character.js');
-  const { createWorld, updateWorld, loadMap } = await import('../src/world/world.js');
+  const { createWorld, updateWorld, loadMap } = await import('./support/world.js');
   const { hearWorld } = await import('../src/audio/listen.js');
   assert.equal(placeOf(MAPS.peak), 'snow');
   assert.equal(placeOf(MAPS.mrace_glide), 'snow');
@@ -71,7 +71,7 @@ test('snow sounds like snow: Frozen Peak and Cloud Glide have a winter wind (no 
 
 test("the garden's Mochi patter about near you: a soft little paw step as each walks", async () => {
   const { createCharacter } = await import('../src/core/character.js');
-  const { createWorld, updateWorld, loadMap } = await import('../src/world/world.js');
+  const { createWorld, updateWorld, loadMap } = await import('./support/world.js');
   const { hearWorld } = await import('../src/audio/listen.js');
   const { rollMochi } = await import('../src/data/mochi-genes.js');
   const { newRecord } = await import('../src/data/mochi-raise.js');

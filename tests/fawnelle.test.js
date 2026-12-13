@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCharacter } from '../src/core/character.js';
-import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap } from './support/world.js';
 import { playScene, advanceScene } from '../src/world/story.js';
 import { skipScene } from '../src/world/director.js';
 import { NPCS } from '../src/data/npcs.js';

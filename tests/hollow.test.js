@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createWorld, updateWorld, loadMap, killMob } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap, killMob } from './support/world.js';
 import { createBots, makeBotCharacter, recruitBot } from '../src/world/bots.js';
 import { joinParty } from '../src/world/party.js';
 import { startRun, gradeOf, noteHit, HARD } from '../src/world/dungeon.js';

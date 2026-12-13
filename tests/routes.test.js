@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { MAPS } from '../src/data/maps.js';
 import { createCharacter } from '../src/core/character.js';
 import { acceptQuest } from '../src/core/quests.js';
-import { createWorld, loadMap } from '../src/world/world.js';
+import { createWorld, loadMap } from './support/world.js';
 import { routeBetween, nextStep, questTarget, setRoute, checkArrival, levelRange } from '../src/world/routes.js';
 
 test('every place on the island can be reached from Sprout Village, and back', () => {

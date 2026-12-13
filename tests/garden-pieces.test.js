@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCharacter } from '../src/core/character.js';
-import { createWorld, updateWorld, loadMap, dropItem } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap, dropItem } from './support/world.js';
 import { rollMochi } from '../src/data/mochi-genes.js';
 import { newRecord, giveExp } from '../src/data/mochi-raise.js';
 import { countItem } from '../src/core/inventory.js';

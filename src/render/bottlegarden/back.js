@@ -11,7 +11,7 @@ import { TAU, poly, ell, lin, rgba, mixHex, piece, drawPiece } from '../bossart/
 import { rng } from '../sproutvillage/ground.js';
 import { curve } from '../windycanyon/pieces.js';
 import { BACK } from './layout.js';
-import { FROST } from './pieces.js';
+import { FROST, aroundEll, aroundPts } from './pieces.js';
 
 const [, FAR_F, MID_F, NEAR_F] = BACK.map((b) => b.f);
 const both = (ctx, pc) => {
@@ -115,6 +115,8 @@ const farRows = [];
   const r = rng(17);
   for (let k = 0; k < 13; k++) for (let x = -20 + r() * 40; x < FAR_SPAN + 40; x += 50 + r() * 40) farRows.push([x, 506 + k * 30 + r() * 10, 30 + r() * 24, k]);
 }
+// (Every shading and fold below is clipped to the whole cloud range, 2600 wide: each is clipped first to a box around
+// itself (pieces.js `around`). Clipped to the range alone, the first entry into the Sky Garden froze the game for 11 s.)
 // Frozen Peak's tip, poking up out of the cloud range
 export const PEAK_TIP = { u: 0.78, top: 360, w: 120 };
 function farPiece() {
@@ -133,21 +135,21 @@ function farPiece() {
     range.addPath(curve([[-40, mids[0][1]], ...mids, [FAR_SPAN + 40, mids[0][1]], [FAR_SPAN + 40, 900], [-40, 900]]));
     P.add(range, lin(0, 340, 0, 760, [[0, '#ffffff'], [0.6, '#eaf2fe'], [1, '#c8daf4']]), true, { lw: 1, lc: '#a8bce0' });
     for (const [x, y, r] of farTops) {
-      P.detail(ell(x + r * 0.2, y + r * 0.85, r * 0.9, r * 0.3), rgba('#a8bce0', 0.4), { clip: range, blur: 3 });
-      P.detail(ell(x - r * 0.25, y + r * 0.05, r * 0.5, r * 0.2), rgba('#ffffff', 0.9), { clip: range, blur: 2.5 });
+      P.detail(ell(x + r * 0.2, y + r * 0.85, r * 0.9, r * 0.3), rgba('#a8bce0', 0.4), { clip: [aroundEll(x + r * 0.2, y + r * 0.85, r * 0.9, r * 0.3, 3 * 5), range], blur: 3 });
+      P.detail(ell(x - r * 0.25, y + r * 0.05, r * 0.5, r * 0.2), rgba('#ffffff', 0.9), { clip: [aroundEll(x - r * 0.25, y + r * 0.05, r * 0.5, r * 0.2, 2.5 * 5), range], blur: 2.5 });
       // a soft fold under each billow, where it rolls over the one below
       const fold = [];
       for (let t = 0.2; t <= 0.8 + 1e-9; t += 0.1) fold.push([x + Math.cos(Math.PI * t) * r * 0.92, y + r * 0.5 + Math.sin(Math.PI * t) * r * 0.74]);
-      P.band(range, fold, 1.1, rgba('#a8bce0', 0.7), { clip: range, blur: 0.5 });
+      P.band(range, fold, 1.1, rgba('#a8bce0', 0.7), { clip: [aroundPts(fold, 1.1 + 0.5 * 5 + 1), range], blur: 0.5 });
     }
     // deeper down, more billows rolling on below the tops, each with its lit crown and its soft blue underside, fading
     // into the haze
     // (each row a line of round cloud tops, the nearer rows lower down and over the ones behind: a sea of scallops)
     for (const [x, y, r, k] of farRows) {
       const a = 1 - k * 0.03;
-      P.add(ell(x, y, r, r * 0.6), lin(0, y - r * 0.6, 0, y + r * 0.6, [[0, '#ffffff'], [0.5, '#eef2fd'], [1, '#c8d0f0']]), false, { clip: range, stroke: rgba('#94a6d8', 0.9 * a), slw: 1.1 });
-      P.detail(ell(x + r * 0.1, y + r * 0.42, r * 0.8, r * 0.16), rgba('#aab0e0', 0.6 * a), { clip: range, blur: 1.5 });
-      P.detail(ell(x - r * 0.2, y - r * 0.32, r * 0.5, r * 0.14), rgba('#ffffff', 0.95), { clip: range, blur: 1.5 });
+      P.add(ell(x, y, r, r * 0.6), lin(0, y - r * 0.6, 0, y + r * 0.6, [[0, '#ffffff'], [0.5, '#eef2fd'], [1, '#c8d0f0']]), false, { clip: [aroundEll(x, y, r, r * 0.6, 2), range], stroke: rgba('#94a6d8', 0.9 * a), slw: 1.1 });
+      P.detail(ell(x + r * 0.1, y + r * 0.42, r * 0.8, r * 0.16), rgba('#aab0e0', 0.6 * a), { clip: [aroundEll(x + r * 0.1, y + r * 0.42, r * 0.8, r * 0.16, 1.5 * 5), range], blur: 1.5 });
+      P.detail(ell(x - r * 0.2, y - r * 0.32, r * 0.5, r * 0.14), rgba('#ffffff', 0.95), { clip: [aroundEll(x - r * 0.2, y - r * 0.32, r * 0.5, r * 0.14, 1.5 * 5), range], blur: 1.5 });
     }
   }, { out: '#a8bce0', lw: 1 });
 }

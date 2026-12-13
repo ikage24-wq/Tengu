@@ -5,7 +5,7 @@
 // monsters of a kind stand bunched together, and the monsters still spread over the field instead of gathering.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, loadMap, updateWorld } from '../src/world/world.js';
+import { createWorld, loadMap, updateWorld, fixClock, NOON, MIDNIGHT } from './support/world.js';
 import { createCharacter } from '../src/core/character.js';
 import { MAPS } from '../src/data/maps.js';
 
@@ -13,16 +13,19 @@ const input = { held: new Set(), pressed: new Set(), locked: false };
 const DT = 1 / 30;
 const fields = Object.values(MAPS).filter((m) => m.habitats && !m.dungeon && m.spawns?.length && !m.isTown);
 
-for (const map of fields) {
-  test(`${map.id}: its monsters never gather in a heap`, () => {
-    const w = createWorld(createCharacter('Hana', {}));
-    w.log = () => {};
-    loadMap(w, map.id, map.portals[0].id);
-    w.god = true;
+// (on a fixed game clock, at noon and again at midnight: by day they roam and play, by night some nap; run on the real
+// clock this went red or green by the hour it ran, support/world.js)
+for (const map of fields) for (const [when, at] of [['by day', NOON], ['by night', MIDNIGHT]]) {
+  test(`${map.id}: its monsters never gather in a heap (${when})`, () => {
+    // (the rolls fixed before the map loads, so its monsters start in the same spots every run too)
     let seed = 7;
     const rnd = Math.random;
     Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     try {
+      const w = fixClock(createWorld(createCharacter('Hana', {})), at);
+      w.log = () => {};
+      loadMap(w, map.id, map.portals[0].id);
+      w.god = true;
       let worst = null;
       // (a heap is the same ones still bunched three samples running: a pair playing chase may run past a third)
       let last = new Map();

@@ -3,7 +3,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createWorld, loadMap, updateWorld } from '../src/world/world.js';
+import { createWorld, loadMap, updateWorld } from './support/world.js';
 import { createCharacter } from '../src/core/character.js';
 import { makeBotCharacter, createBots, recruitBot, updateBots } from '../src/world/bots.js';
 import { joinParty, updateParty, hurtBot, partyMembers } from '../src/world/party.js';

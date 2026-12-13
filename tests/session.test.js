@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { installFakeScreen } from './support/fake-screen.js';
 
 installFakeScreen();
-const { createWorld, updateWorld, loadMap } = await import('../src/world/world.js');
+const { createWorld, updateWorld, loadMap } = await import('./support/world.js');
 const { createBots, updateBots } = await import('../src/world/bots.js');
 const { MAPS } = await import('../src/data/maps.js');
 const { balanceChar } = await import('../tools/balance.mjs');

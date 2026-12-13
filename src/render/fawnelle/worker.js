@@ -4,6 +4,11 @@
 // (her units), her emotion and how far into it, whether she's talking, and the views wanted (her whole
 // body at the screen's density; a close portrait for a talk or a cutscene). This steps her rig once,
 // builds her once, paints each view, and hands the pictures back (ImageBitmaps, moved, not copied).
+// (The meadow monsters' drawings load first, the order the game's own page loads them in. Her art reaches the monster
+// rig, and the rig reaches the meadow monsters; loaded from her art first, the Bud Snail asked the rig for a value it
+// hadn't made yet and this painter stopped before it started, every time, so she was painted on the game's thread
+// instead: the engine check, 2026-12-13. The same files either way, in a working order.)
+import '../mobs/meadow.js';
 import { stepFawnelle, paintFawnelle, resetFawnelle } from './art.js';
 
 const canvases = new Map();

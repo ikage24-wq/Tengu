@@ -10,7 +10,7 @@
 // standard: thin soft outlines in each thing's own tone (never near-black), small detail without outlines, every end a
 // blunt round nose. Local y 0 is the floor line; whatever stands on a floor runs on below it so the painter can plant
 // it. The light: cold daylight from the upper west outside, warm rose-gold gem light inside.
-import { TAU, poly, ell, lin, rad, rgba, mixHex, piece, cr } from '../bossart/kit.js';
+import { TAU, poly, ell, lin, rad, rgba, mixHex, piece, cr, ribbon } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
 import { letterWords, lettersReady } from '../lettering.js';
 import { soft } from '../glade/pieces.js';
@@ -108,13 +108,46 @@ function mountPath(L) {
   for (let y = top + 18; y <= foot; y += 18) pts.push([edgeX(L, 1, y), y]);
   return { pts, path: poly(pts) };
 }
+// (The mountain's shadings are clipped to the whole mountain. Clipped to that alone, the graphics card worked out the
+// mountain's edge, and each blur, over the whole 9,000-pixel-wide row for every one of them: the first entry into
+// Frozen Peak froze the game for about 1.8 s on it (the engine check, 2026-12-13). So in the mountain a band or a glow
+// is clipped first to a box around its own shape, wide enough for its soft edge: the same picture, worked out only
+// where it's drawn.)
+function boxed(P) {
+  const box = (pts, m) => {
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [x, y] of pts) {
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+    const p = new Path2D();
+    p.rect(x0 - m, y0 - m, x1 - x0 + m * 2, y1 - y0 + m * 2);
+    return p;
+  };
+  const edge = (o) => (o.blur ?? 0) * 5 + 2;
+  const B = Object.create(P);
+  B.band = (clip, line, w, col, o = {}) => {
+    if (line.length < 2) return P.band(clip, line, w, col, o);
+    // (the band's own outline, as Painter.band draws it)
+    const pts = ribbon(line, typeof w === 'function' ? w : () => w, { n: o.n ?? 6 });
+    return P.band(clip, line, w, col, { ...o, clip: [box(pts, edge(o)), ...[].concat(o.clip ?? clip)] });
+  };
+  B.glow = (clip, x, y, r, col, a, o = {}) => {
+    const c = [box([[x - r, y - r], [x + r, y + r]], edge(o)), ...[].concat(o.clip ?? clip)];
+    return P.glow(c, x, y, r, col, a, { ...o, clip: c });
+  };
+  return B;
+}
 export function mountainPiece(L, row) {
   const M = L.MOUNT;
   const [y0, y1] = mountRows(L)[row];
   const xa = M.x0 - 60;
   const xb = M.x1 + 60;
   const key = `fp:mount:${H(L)}:${row}`;
-  return piece(key, [xa, y0 - 4, xb, y1 + 4], (P) => {
+  return piece(key, [xa, y0 - 4, xb, y1 + 4], (P0) => {
+    const P = boxed(P0);
     const { path: mt } = mountPath(L);
     // (each row paints a little above its top edge, the same pixels as the row above, and is drawn after it, over
     // them: so no seam shows where they meet, and each row ends exactly on its bottom edge, the cut index.js draws it

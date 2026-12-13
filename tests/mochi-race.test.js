@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCharacter } from '../src/core/character.js';
-import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap } from './support/world.js';
 import { MAPS } from '../src/data/maps.js';
 import { rollMochi, STATS } from '../src/data/mochi-genes.js';
 import { newRecord } from '../src/data/mochi-raise.js';

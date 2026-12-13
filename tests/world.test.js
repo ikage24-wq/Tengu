@@ -5,7 +5,7 @@ import { MAPS } from '../src/data/maps.js';
 import { createBody, stepBody } from '../src/world/physics.js';
 import { createCharacter, gainExp, learnSkill, advanceJob } from '../src/core/character.js';
 import { cast } from '../src/world/combat.js';
-import { createWorld, updateWorld, loadMap, respawn, hops, travelTo, travelCost, dropItem } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap, respawn, hops, travelTo, travelCost, dropItem } from './support/world.js';
 import { addItem, countItem } from '../src/core/inventory.js';
 import { makeEquip } from '../src/core/items.js';
 import { TOWNS } from '../src/data/maps.js';

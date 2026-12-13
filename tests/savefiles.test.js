@@ -149,7 +149,7 @@ test("listing a world's heroes doesn't change the playing hero's way back from t
 });
 
 test('your other heroes walk the towns as themselves, with "Your hero" under their name', async () => {
-  const { createWorld } = await import('../src/world/world.js');
+  const { createWorld } = await import('./support/world.js');
   const { createBots } = await import('../src/world/bots.js');
   const me = createCharacter('Me', {});
   const alt = Object.assign(createCharacter('Altie', {}), { level: 23, mapId: 'harbor', slot: 1 });

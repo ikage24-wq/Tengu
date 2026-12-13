@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createWorld, loadMap, updateWorld } from '../src/world/world.js';
+import { createWorld, loadMap, updateWorld } from './support/world.js';
 import { createCharacter } from '../src/core/character.js';
 import { computeStats } from '../src/core/stats.js';
 import { createBody } from '../src/world/physics.js';

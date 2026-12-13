@@ -12,7 +12,7 @@ import { SPOTS, BITE_WAIT, FISH_BY_ID } from '../src/data/fishing.js';
 import { DISHES } from '../src/data/cooking.js';
 import { createCharacter } from '../src/core/character.js';
 import { addItem, countItem } from '../src/core/inventory.js';
-import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
+import { createWorld, updateWorld, loadMap } from './support/world.js';
 import { startGathering, tickGathering } from '../src/world/gathering.js';
 import { startFishing } from '../src/world/fishing.js';
 import { cook, dishTier } from '../src/ui/cooking.js';

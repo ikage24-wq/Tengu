@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createCharacter } from '../src/core/character.js';
-import { createWorld } from '../src/world/world.js';
+import { createWorld } from './support/world.js';
 import { SWEETHEARTS, SWEETHEART_IDS, HEART, BOUQUET, RING } from '../src/data/sweethearts.js';
 import { NPCS } from '../src/data/npcs.js';
 import { MAPS } from '../src/data/maps.js';
