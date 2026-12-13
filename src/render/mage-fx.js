@@ -12,6 +12,7 @@ import { drawVolleyShot, drawVolleyFx, drawStaffTip } from './mage-volley-fx.js'
 import { drawCommandShot, drawCommandFx } from './mage-command-fx.js';
 import { drawRodFx } from './mage-rod-fx.js';
 import { drawBlizzardFx } from './mage-blizzard-fx.js';
+import { drawBlinkFx } from './mage-blink-fx.js';
 import { ROD } from '../data/rod.js';
 import { BLIZZ, blizzStop, blizzRock } from '../data/blizzard.js';
 import { TBLINK } from '../data/tblink.js';
@@ -472,7 +473,7 @@ export function drawMageFx(ctx, f, x, y, p) {
   const dir = f.dir || 1;
   const seed = f.seed ?? 0.5;
   const u = p * (f.dur ?? 0.5);
-  if (drawVolleyFx(ctx, f, x, y, p, u) || drawCommandFx(ctx, f, x, y, p, u) || drawRodFx(ctx, f, x, y, p, u) || drawBlizzardFx(ctx, f, x, y, p, u)) return true;
+  if (drawVolleyFx(ctx, f, x, y, p, u) || drawCommandFx(ctx, f, x, y, p, u) || drawRodFx(ctx, f, x, y, p, u) || drawBlizzardFx(ctx, f, x, y, p, u) || drawBlinkFx(ctx, f, x, y, p, u)) return true;
   switch (f.kind) {
     case 'mgfireburst': {
       // (The fireball landing: a full-size burst on it.)

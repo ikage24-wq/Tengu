@@ -2265,38 +2265,52 @@ export const MOVES = {
       },
     };
   },
-  // Thunder Blink (the player picked "One long zap" and "Becomes a lightning streak"; a blink, no
-  // damage, any direction): a crackling little crouch, the staff hugged to her chest, eyes squeezed
-  // shut, and zap, she's a streak of lightning (hidden: render/scene.js, world/tblink.js); out of it
-  // with a pop: a little hop up on her toes, the staff flung up ahead and her free arm out, a wink
-  // and a grin, ta-da; then a bouncy landing and the staff back on her shoulder.
+  // Thunder Blink (the player picked "One long zap", "Becomes a lightning streak" and "add a bit of
+  // end lag"; a blink, no damage, any direction), re-animated 2026-12-13. She tucks up small round
+  // the staff with a gasp, and she's a streak of lightning (hidden: render/scene.js,
+  // world/tblink.js). She comes out of it going too fast: stretched out ahead with the staff held
+  // out for balance and her free arm thrown up, heels dug in, hair still catching up; rocks forward
+  // onto her toes and back again, eyes spinning shut, her hair on end with the static; then a
+  // shake, a grin, and the staff back on her shoulder.
+  // (The staff: 0 points straight up, 90 level ahead, -46 its rest over her shoulder.)
   mgtblink(p, dur = TBLINK.dur) {
     const e = p * dur;
     const B = TBLINK;
-    const crouch = soft(seg(e, 0, B.go)) * (1 - soft(seg(e, B.out, B.out + 0.08)));
-    const pop = bump(e, B.out, B.out + 0.26);
-    const tada = soft(seg(e, B.out, B.out + 0.08)) * (1 - soft(seg(e, dur - 0.22, dur)));
-    const land = bump(e, B.out + 0.2, B.out + 0.38);
-    // (Hugged upright to her chest, then flung up ahead of her, tip high: 0 straight up, -46 its
-    // rest over her shoulder.)
-    const weapon = lerp(lerp(-46, -18, crouch), 16, tada);
-    const arm = lerp(lerp(30, 68, crouch), 128, tada);
+    const o = e - B.out; // since she came out
+    const tuck = soft(seg(e, 0, B.go)) * (1 - soft(seg(e, B.out - 0.02, B.out + 0.04)));
+    const skid = soft(seg(o, -0.02, 0.04)) * (1 - soft(seg(o, 0.1, 0.24)));
+    const rest = soft(seg(o, 0.28, dur - B.out));
+    // (The wobble: forward onto her toes, back on her heels, and a last small one.)
+    const wob = o < 0 ? 0 : keyed(o, [[0, -1, soft], [0.12, 0.9, soft], [0.22, -0.5, soft], [0.32, 0.25, soft], [0.42, 0, soft]]);
     return {
-      face: e < B.out ? { closed: [true, true], mouth: 'grit', brows: [[0.3, 0.6], [0.3, 0.6]] }
-        : e < dur - 0.16 ? { closed: [false, true], mouth: 'grin', brows: [[-0.1, 0.7], [-0.1, 0.7]] }
-          : undefined,
-      weapon, arm,
-      lift: q(5 * pop),
-      lunge: 0,
-      tilt: 0.06 * crouch - 0.05 * pop + 0.03 * land,
-      squash: 0.08 * crouch - 0.08 * pop + 0.07 * land,
+      face: e < B.out ? { lid: 0, mouth: 'o', brows: [[0.6, 0], [0.6, 0]] }
+        : o < 0.1 ? { lid: 0, mouth: 'yell', brows: [[0.6, -0.2], [0.6, -0.2]] }
+          : o < 0.34 ? { closed: [true, true], mouth: 'wavy', brows: [[0.4, -0.4], [0.4, -0.4]] }
+            : undefined,
+      weapon: keyed(e, [[0, -46], [B.go, -8, soft], [B.out, 30, lin], [B.out + 0.05, 76, ease], [B.out + 0.14, 58, soft], [B.out + 0.24, 68, soft], [B.out + 0.34, 62, soft], [dur, -46, soft]]),
+      arm: keyed(e, [[0, 30], [B.go, 64, soft], [B.out, 80, lin], [B.out + 0.05, 96, ease], [B.out + 0.14, 82, soft], [B.out + 0.24, 90, soft], [B.out + 0.34, 84, soft], [dur, 30, soft]]),
+      lift: q(1.6 * bump(o, 0.08, 0.26) + 0.8 * bump(o, 0.36, 0.48)),
+      lunge: 5.5 * skid + 2 * wob * (1 - rest),
+      tilt: 0.12 * tuck + 0.17 * wob * (1 - rest),
+      squash: 0.1 * tuck - 0.08 * skid + 0.05 * bump(o, 0.1, 0.26),
+      trail: false,
       rig: (r) => {
-        r.squat = q(1.6 * crouch + 1.2 * land);
-        danceLegs(r, [crouch, [1.4, 0, 4], [-1.6, 0, -4]], [pop, [1.2, -2.4, 8], [-1.2, -1.8, -10]]);
-        r.backArm = [q(-3.5 * tada), q(-6 * tada)];
-        r.hairLift = pop > 0.3 ? -1 : crouch > 0.5 ? 1 : 0;
-        r.hairWave = pop > 0.2 ? 1 : 0;
-        r.cape = Math.round(-3 * pop + 2 * land);
+        r.squat = q(1.3 * tuck + 0.7 * skid + 0.3 * Math.max(0, wob) * (1 - rest));
+        // (Tucked up small; heels dug in and toes up as she skids; up on her toes on the rock forward.)
+        danceLegs(r, [tuck, [0.8, -1.6, 18], [0, -1.4, 10]], [skid, [3, 0, -18], [-2.4, 0, -6]], [Math.max(0, wob) * (1 - rest), [1.2, 0, 10], [-1, -0.6, 14]]);
+        // (Her free arm thrown up and back for balance, circling with the wobble.)
+        r.backArm = [q((-2.6 * skid - 1.4 * wob) * (1 - rest)), q((-4.5 * skid - 2 * Math.abs(wob)) * (1 - rest))];
+        r.hx = q((r.hx ?? 0) - 1.4 * skid + 1.6 * wob * (1 - rest));
+        r.tilt = Math.round(((r.tilt ?? 0) + 10 * tuck - 12 * skid + 10 * wob * (1 - rest)) / 2) * 2;
+        tails(r, o < 0 ? -1.2 * tuck : keyed(o, [[0, 3.6], [0.06, -3.8, ease], [0.16, 2.6, soft], [0.26, -1.6, soft], [0.36, 0.8], [0.44, -0.3], [dur - B.out, 0]]));
+        r.cape = Math.round(o < 0 ? 2 * tuck : keyed(o, [[0, -7], [0.06, 6, ease], [0.18, -4, soft], [0.28, 2, soft], [0.38, -1], [dur - B.out, 0]]));
+        // (Her hair on end with the static, until she shakes it out.)
+        r.hairLift = o > 0 && o < 0.4 ? 1 : 0;
+        r.hairWave = o > 0 && o < 0.3 ? 1 : 0;
+        if (o >= 0.34 && rest < 0.9) {
+          r.eyes = 'happy';
+          r.mouth = 'grin';
+        }
       },
     };
   },
