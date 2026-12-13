@@ -456,9 +456,11 @@ test('Regroup!: they drop what they are doing and come back to you', () => {
   // (You walk off from the fight.)
   world.body.x = Math.max(60, world.body.x - 420);
   assert.equal(giveOrder(world, 'regroup'), 'regroup');
+  // (back with you as the game counts it, world/party.js: within 80 px across and 40 up or down. The test used 70 and
+  // failed once a slower Moss Owlet, 2026-12-12, left one companion stopped at 70 px, back by the game's own count)
   let back = 0;
   run(world, 6, () => {
-    back = pals.filter((p) => Math.abs(p.body.x - world.body.x) < 70 && Math.abs(p.body.y - world.body.y) < 50).length;
+    back = pals.filter((p) => Math.abs(p.body.x - world.body.x) < 80 && Math.abs(p.body.y - world.body.y) < 40).length;
   });
   assert.ok(back === pals.length || pals.every((p) => !p.regroup), `back with you: ${back} of ${pals.length}`);
   for (const p of pals) assert.ok(Math.abs(p.body.x - world.body.x) < 120, `${p.name} by you (${Math.round(p.body.x - world.body.x)} px)`);
