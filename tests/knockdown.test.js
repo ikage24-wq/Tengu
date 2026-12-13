@@ -79,7 +79,13 @@ test('it lies down over its corner: as wide as it stood tall, centred on its fee
   }
 });
 
-test('every monster knocked down lies on its shadow, on the floor (real pixels, hidden window)', { timeout: 400_000 }, async () => {
+// SWITCHED OFF 2026-12-13 (the rule book audit), not deleted. The same day this check was made (2026-12-12) the
+// player decided monsters are never knocked down again, only flinch ("I dont like them even falling on the ground"),
+// so no monster in the game can be in the pose this reads, and it cost 100 s of a hidden window on every run.
+// The measure's own tests above still run. Switch it back on (delete the `skip` line) the day anything in the game
+// can knock a monster down again.
+const OFF = 'monsters only flinch since 2026-12-12: nothing in the game knocks one down';
+test('every monster knocked down lies on its shadow, on the floor (real pixels, hidden window)', { timeout: 400_000, skip: OFF }, async () => {
   // (Electron is one of the project's own tools; without it this can't run, and must say so, not pass)
   const electron = createRequire(import.meta.url)('electron');
   assert.equal(typeof electron, 'string', 'Electron is missing: npm install');

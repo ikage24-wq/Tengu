@@ -65,7 +65,9 @@ async function parts() {
     return { gap: 'electron not found' };
   }
   const { code, out } = await run(electron, ['tools/studio/partcheck.cjs', mob]);
-  const lines = out.trim().split(/\r?\n/).filter((l) => l.trim());
+  // (the hidden window's own log lines, "[1234:1212/113650.314:ERROR:gpu_disk_cache...", are not findings: on
+  // 2026-12-12 they filled the Honeypaw's report and hid what the part check really said. Keep them out.)
+  const lines = out.trim().split(/\r?\n/).filter((l) => l.trim() && !/^\[\d+:\d+\/[\d.]+:[A-Z]+:/.test(l.trim()));
   if (code === 2 || !lines.length) return { gap: lines.pop() ?? 'no answer' };
   return { ok: code === 0, lines };
 }

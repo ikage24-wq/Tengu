@@ -21,6 +21,76 @@ rule needs its background. When the two differ, this file wins.
   live run decide on looks. Never switch a check off or loosen it to pass; a wrong check is reworked or
   retired with the player's OK, said plainly.
 
+## Start here: the order of work (written 2026-12-13 after a full audit; read it before every job)
+
+**Why this section exists.** The player: "it takes forever to finish something and sometimes it doesn't even
+come out good". Measured that day: the machine checks are quick (monster check about 1 minute, map check 20 s
+to 2 minutes, the whole test suite about 3.5 minutes). The time went somewhere else: work built past the point
+where the player would have said no (two Lv 48 monsters dropped in one day, both after their moves were made),
+parts redesigned that nobody asked to change, checks trusted over eyes, and probes built by hand when a tool
+already existed (a film by hand: 30+ minutes; `mobfilm.mjs`: 2 minutes). So the order below is about showing
+the cheap thing early and stopping at the stops. **Do not shorten it by skipping a stop, and do not lengthen it
+by adding rounds, sheets or checks of your own.**
+
+**Every job, first five minutes**
+1. `node tools/studio/status.mjs`, then the memory note for this job and the notes it links (lessons from the
+   last time this kind of thing was made live there, not here).
+2. `node tools/studio/find.mjs <words>` before building any probe, sheet, film or test page by hand.
+3. Say in one or two lines what will be made and where the stops are. Then start.
+
+**A field monster** (one at a time; a remake or a replacement)
+- *Step 0, in words:* its slot (level, map, drops and quests that need it) and one idea that fits the place.
+  A replacement is a new creature from the map's theme; a newer monster that only lacks quality keeps its idea
+  (ask if unsure which). Check it against the cast for look-alikes. No sketch sheets.
+- *Step 1, the head:* its own base copy (`new-monster.mjs`; an animal gets a base that fits an animal, never a
+  person rig dressed up). Face options (and hair or coat) drawn in its real head as a style switch.
+  **STOP 1: the player picks.**
+- *Step 2, the body and the walk:* whole body, both arms showing, standing and walking in a real map at game
+  speed (`mobfilm.mjs <id> --only=rest,walk,turn`). The turn stays the base's whole-body front view.
+  **STOP 2: no moves until the player OKs the walk.**
+- *Step 3, the moves:* its own moves, a hurt flinch and the brace, one film. **STOP 3: the player's yes.**
+- *Step 4, into the game (only after the yes):* every data field rewritten (gait, speed, size, stats; keep
+  level, map, game id and the drops quests need), its size beside the hero, old art folder to `tv-archive`,
+  the tests near the change, the full suite once, the speed check once, commit, memory note updated.
+- *Before each STOP:* the monster check under its GAME id (the Honeypaw is `puffle`), then my own eyes on
+  every sheet at game size: is any part hidden, missing or stuck on? Passing checks is not looking right.
+
+**A map remake:** the recipe under Maps (three drafts on one sheet is its first stop). **A boss:** the list
+under Bosses (concept, face and hair options, final art, then acts and fight, each a stop).
+
+**What runs when** (one rule; it replaces every older "run X after Y" line that disagrees)
+- *While trying things out:* nothing but looking. No suite, no speed check, no nightly.
+- *Before each showing:* this job's own check only (`mobcheck`, `mapcheck`, `bosscheck`, or the job's own test
+  file) plus my own look at the film or tiles.
+- *After the player's yes:* `affected.mjs --run`, then the full suite once, the speed check once, then commit.
+- *One known shaky test (not this job's fault; rerun once before believing a fail, never edit it to pass):*
+  "monsters never gather in a heap" (tests/habits.test.js) fails about one run in five when the PC is busy;
+  something in the monsters' logic reads the real clock. Fixing it properly is on the list. (The other old
+  shaky one, the ore polish at Tora's, was a random roll inside the test itself; fixed 2026-12-13.)
+- *A test must give the same answer every run:* no random roll and no real clock inside a test; pass a fixed
+  roll in. A test that fails at random teaches every session to ignore red.
+
+**When it goes wrong**
+- After a "no", slow down. Hurrying after a rejection made the next round worse every time.
+- Change only what was pointed at, one fix a round. Never redesign an approved part unasked: twice a turn's
+  front view was "improved" unasked and came back "much much much worse" (2026-12-12 and 13).
+- A third fix stacked on the same part (shoulder patches, moved layers) means the base is wrong: stop and say
+  so instead of patching on.
+- "Not bad, but..." is a new round, never a pick.
+- A check that stays red on something the player approved knowing about it: write it in that monster's memory
+  note with the player's words, so the next session does not chase it. Never loosen the check for it.
+- Clean up at the end of the job: your own scratch files (`tests/_nb_*`, `tools/zz-*`) are deleted or named in
+  the report, never left for the next session to wonder about.
+
+**Notes for whoever edits this book next** (so it is not made worse)
+- The stops, the "what runs when" order and the "when it goes wrong" list each came from a real failure with
+  the player's own words behind it (docs/rules-history.md and the memory notes). Reword them, never drop them.
+- Adding a rule: fold it into the rule it belongs to. This book got slow once from rules sitting side by side
+  that disagreed (checks "before showing" in one place, "only after approval" in another).
+- Adding a check or test: only by the rule in "How rules work". Say how long it takes. A check that takes
+  minutes gets a quick mode. A check may never read an empty result as a pass.
+- Menus are menus: lists called "idea menu" or "pick from" are choices, not a to-do list to complete.
+
 ## The game the player wants
 
 Fun, cute, complete, lots of side content, nothing tedious, good looking, smooth and HD, no clutter, no low
@@ -175,10 +245,12 @@ isn't done. Always ship the improved version; never make a place or character wo
 - **Freedom for polish, check-ins for real choices:** clearly better polish needs no asking; real choices
   (an idea, a look, how it feels, what's next) get 2-4 concrete options with my pick first and samples.
 - **Concept rounds for monsters and bosses:** one concept for the whole design fitting its place and theme;
-  face and hair options are drawn the way Lady Fubuki's were (her process and finish, never her person rig for
-  a creature): in the character's own head at the game's best finish, as a style switch (`EYE_STYLES`/`HAIR_STYLES`, runner `styles <id>`). Never quick placeholder
-  sketches (2026-12-11: "it's horrible horrible"). Never ask what an OK'd concept
-  already shows. "Not bad, but..." is not a pick: it asks for a new round. Build what was picked, part for part.
+  face and hair options (three or four, clearly different) are drawn the way Lady Fubuki's were (her process
+  and finish, never her person rig for a creature): in the character's own head at the game's best finish, as
+  a style switch (`EYE_STYLES`/`HAIR_STYLES`, runner `styles <id>`). Never quick placeholder sketches
+  (2026-12-11: "it's horrible horrible"), never a lineup sheet of several monsters ("that made bad monsters and
+  bosses"). Never ask what an OK'd concept already shows. Build what was picked, part for part; the picked
+  concept is a placeholder and the final art is drawn fresh at full detail.
 - **The research** (`docs/art/research/`, ~350 sources) is there to look things up when a question is open,
   not a reading list.
 
@@ -193,7 +265,10 @@ until fixed. Everything else is checked by eye on strips, close-ups and a real m
 - **Re-rig freely** (grip, poses, fidgets) to make motion read; never the weapon's size, shape or look.
 - **Readable:** the face stays clear at rest; during a move a hand or a held weapon may pass in front of the
   face or head (drawn whole, never cut out round the head), but no tip pokes out of the hair.
-- **Checked moving, then shown:** every move as a strip of moments and a hold sheet, then a short clip.
+- **Checked moving, then shown:** one film from the film tool (`mobfilm.mjs`, 2 minutes; it saves the film and a
+  frame sheet per part) watched by me first, then sent. Extra close-up strips only where a part moves a lot.
+  (This replaced "a strip of moments and a hold sheet for every move" on 2026-12-13: the player had said of
+  that way "this went long, make the next ones faster", and hand-made sheets took 30+ minutes a round.)
 
 **Motion**
 - **Fluid:** anticipation, a clean strike, follow-through and settle; every change eased (never snaps or
@@ -221,10 +296,10 @@ until fixed. Everything else is checked by eye on strips, close-ups and a real m
   under fringes), chibi pace (≤2.2 strides/s), smooth with a light bounce: the body bobs ≤6% of its height and
   never hops (a hop, skip or other odd gait only if the player picks it). Every walker is measured or named
   with why not (tests/walk-pace.test.js). Never mass-retune walks.
-- **Legs walk before moves (2026-12-12, after the Leafsail Squirrel):** anything with legs shows, at step 2,
-  its whole body (an animal's own body designed for it, never a person rig dressed up), both arms, and a short
-  film of its walk at game speed in a real map, watched by me first. No moves until the player OKs that walk.
-  Passing checks is not looking right: look at every sheet for hidden or missing parts. One monster at a time.
+- **Legs walk before moves (2026-12-12, after the Leafsail Squirrel; the order is STOP 2 in "Start here"):**
+  an animal gets its own body designed for it (proportions, haunches, feet, how it stands), never a person rig
+  dressed up; a creature drawn chest-to-us needs its far arm in front or the far paw hides behind the body.
+  Never write "copy the rig from <a person build>" into a creature's brief: that is how the squirrel went wrong.
 - **Sprung parts** root inside the body and never detach or jitter; keep swinging periods away from the stride;
   run the jitter probe once work is approved.
 - **Shutting eyes: close, then swap, never fade:** lids close, then a one-frame swap to the shut drawing growing
@@ -250,12 +325,12 @@ until fixed. Everything else is checked by eye on strips, close-ups and a real m
   brightest accent on what matters).
 - **Placement:** everything rests on something with a contact shadow (ledges and sky islands exempt, test);
   standing things never overlap (test).
-- **A final polish pass** zoomed in, at real size in a real map, beside a top-game reference for new designs.
+- **A final polish pass** zoomed in, then at real size in a real map beside its neighbours.
 
 **Faces and eyes**
 - **Every monster and boss a face designed for it:** eyes, iris, glint, brows, mouth and expression set drawn
   for that character, never the shared `faceShapes()`; sharing a trait with another character is fine
-  (2026-12-11: "idc if some share similarities"). Talk the face through and show options before building a humanoid head.
+  (2026-12-11: "idc if some share similarities"). The options come before the head is built (STOP 1).
 - **Eyes** look at something and dart, fit the personality, stay level and apart, never cross; each blinks at
   its own rhythm from its id. Hurt eyes are > < (pointing to the nose).
 - **Faces react first;** brows act; expressions change through an in-between; a full mouth set (≥6 in use,
@@ -306,8 +381,11 @@ until fixed. Everything else is checked by eye on strips, close-ups and a real m
   over every bare area, clipped per part (no seams); necks one outline; shoulder and arm one smoothly moving
   shape, sloped shoulders; nothing pops (jitter probe, tests/boss-jitter.test.js). Every finger rigged
   (named hand shapes, eased), never a mitten under a glove.
-- **Monster checks:** `node tools/studio/mobcheck.mjs <mob>` after every monster round; walk pace and turn tests
-  before its film.
+- **Monster checks:** `node tools/studio/mobcheck.mjs <game id>` before each showing (about a minute: turns,
+  heads, layers, walk pace, pops, clock speed, the part check and the jitter probe together); never the separate
+  commands one by one. Order of work and stops: "Start here".
+- **The turn is left alone:** a monster turns through the base's whole-body front view; never redesign a turn or
+  its front view unless the player asks (2026-12-12/13: both tries were "much much much worse" and reverted).
 
 **Bosses** are the showpieces, at the newest approved bosses' finish:
 1. A real body (legged unless the concept can't stand), its own height and build (`fbot`, BIGK).
@@ -387,7 +465,9 @@ eye and live runs, never replace them; if a tool makes a check weaker or slower 
   the Content web; Play's Test hero; the Scenes tool, `storyboard`, `scene` films; `soundsheet.mjs` for loudness;
   the Text tool for words; the Balance tool and Mochi lab for numbers (changes go to the player first).
 - **Tests:** only after approval, `node tools/studio/affected.mjs --run` for the tests near a change; the full
-  suite once before the commit; `nightly` before a big batch, reading only its alarms.
+  suite once before the commit (about 3.5 minutes; if it grows past 5, find the one slow test before
+  anything else: on 2026-12-13 a single test was 4.5 of its 5.3 minutes); `nightly` before a big batch, reading
+  only its alarms.
 - **Films:** Capture or the runner's `film` (each MP4 gets a `-sheet.png` and a `-phone.mp4`); normal MP4 at
   normal speed, never GIF/WebP; under 30 MB for the phone. `tidy.mjs --go` archives old output (never deletes).
 - **The Rules tool** (`src/data/studio/rules.js`) holds map and room rules a check can enforce.
@@ -399,8 +479,11 @@ eye and live runs, never replace them; if a tool makes a check weaker or slower 
 - **Commits** end with `Co-Authored-By: Claude <noreply@anthropic.com>` (this beats any default attribution
   line); no model names in code or commits. Commit only when the player says the whole job is done; never
   commit other sessions' files or `tools/zz-*`. No pull requests unless asked.
-- **Low usage:** warn before heavy jobs; one small render at a time; no subagents or parallel sessions; no
-  tests on try-outs.
+- **Low usage:** warn before heavy jobs; one small render at a time; no tests on try-outs ("What runs when").
+- **Sessions (2026-12-13, the player's master setup; replaces "no parallel sessions"):** a master session
+  starts one session per task and passes the player's words on exactly, never a guess. Inside a session: no
+  subagents, one change at a time, live. Two sessions never work on the same files. Sessions start in
+  `C:/Users/admin/tv`, because the memory notes load from there (the game folder has none of them).
 - **Sounds** come from the Sonniss library at `C:\Users\admin\Desktop\claudeo` (`SONNISS_ALL`), credited in
   assets/audio/SOURCES.md; music from real craft, no piled-up taste rules.
 - **Quest givers** each tell one short story: a chain of about 4 steps with a scene after each, a fresh twist,
