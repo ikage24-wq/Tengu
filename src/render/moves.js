@@ -2208,54 +2208,57 @@ export const MOVES = {
       },
     };
   },
-  // Blizzard (the player picked "Slow walk" and "Up to 3 seconds"; remade 2026-12-05 from a twirl,
-  // the player: "holding the staff up and casting blizzard", then a wide storm, no cloud): a little dip,
-  // then she swings the giant staff up in both hands and holds it high out in front of her, upright,
-  // and casts: the staff rocks side to side and pumps up on each swing as she calls the storm down,
-  // chanting, hair and skirt whipped by the wind, leaning back a touch under it; standing she's
-  // braced, walking her own walk strolls under it (`stroll`, render/hero.js strollLegs). Let go, the
-  // storm blows itself out: a pleased little bounce up on her toes, eyes closed happy, and a bouncy
-  // settle, the staff back on her shoulder. (Its length stretches while held.)
+  // Blizzard (the player picked "Slow walk", "Up to 3 seconds" and "holding the staff up and casting
+  // blizzard", a wide storm, no cloud), re-animated 2026-12-13. A dip, then she lifts the giant staff
+  // high out in front of her in both hands, upright, and holds it dead steady while the storm goes
+  // round her: hunched under it with her eyes screwed up against the wind, teeth chattering, hair and
+  // cape streaming and snapping, leaning with each gust; the longer it's held the harder she shivers.
+  // Standing she's braced; walking, her own walk strolls under it (`stroll`, render/hero.js
+  // strollLegs). Let go, the cold catches up with her: a breath in, head back, and a sneeze that
+  // tips the staff forward; a sniffle, a grin, and the staff back on her shoulder.
+  // (Its length stretches while held. The staff: 0 points straight up, -46 its rest.)
   mgblizz(p, dur = blizzDur(BLIZZ.tap)) {
     const e = p * dur;
-    const B = BLIZZ;
     const T = blizzStop(dur);
-    const crouch = bump(e, 0, B.up * 0.7);
-    const up = soft(seg(e, B.up * 0.3, B.up));
-    const cast = up * (1 - soft(seg(e, T - 0.02, T + 0.06)));
-    const done = bump(e, T - 0.02, T + B.fin + 0.16);
-    const rest = soft(seg(e, dur - B.end, dur));
-    // (One rock a cycle, side to side; a pump up on each swing; at a steady clock from the raise.)
-    const ph = 2 * Math.PI * B.pump * Math.max(0, e - B.up);
-    const rock = blizzRock(e) * cast;
-    const pump = (0.5 - 0.5 * Math.cos(2 * ph)) * cast;
-    // (Held up out in front of her, the hand at her shoulder, the staff standing straight up from it
-    // (0 straight up, -46 its rest over her shoulder), clear of her face; her hand low on the shaft.)
-    const weapon = lerp(lerp(-46, B.rock * rock, up), -46, rest);
-    const arm = lerp(lerp(30, 128 + 5 * pump + 6 * done, up), 30, rest);
+    const F = T + BLIZZ.fin;
+    const c = Math.max(0, e - BLIZZ.up); // the casting clock
+    const dip = soft(seg(e, 0, 0.08)) * (1 - soft(seg(e, 0.08, 0.2)));
+    const up = soft(seg(e, 0.06, BLIZZ.up));
+    const cast = up * (1 - soft(seg(e, T, F)));
+    const gust = Math.sin(c * 2.4) * cast;
+    const flap = Math.sin(c * 5.2);
+    const shiver = Math.sign(Math.sin(c * 52)) * cast * soft(seg(c, 0.3, 1.4));
+    const back = soft(seg(e, T + 0.02, F + 0.05)) * (1 - easeIn(seg(e, F + 0.05, F + 0.12)));
+    const choo = easeIn(seg(e, F + 0.05, F + 0.12)) * (1 - soft(seg(e, F + 0.2, F + 0.36)));
     return {
-      face: e < B.up ? { lid: 0, mouth: 'open', brows: [[-0.1, 0.8], [-0.1, 0.8]] }
-        : e < T - 0.02 ? { lid: 0.3, mouth: pump > 0.5 ? 'open' : 'o', brows: [[0.15, 0.55], [0.15, 0.55]] }
-          : undefined,
-      weapon, arm, grip: -8 * up * (1 - rest),
-      lift: q(1.2 * pump + 2.5 * done),
-      lunge: -1.2 * crouch,
-      tilt: 0.05 * crouch - 0.035 * cast + 0.015 * rock - 0.03 * done,
+      face: e < BLIZZ.up ? { lid: 0, mouth: 'o', brows: [[0.5, 0], [0.5, 0]] }
+        : e < T + 0.02 ? { lid: 0.4, mouth: Math.floor(c * 7) % 2 ? 'wavy' : 'grit', brows: [[-0.1, 0.6], [-0.1, 0.6]] }
+          : e < F + 0.05 ? { closed: [true, true], mouth: 'open', brows: [[0.6, -0.3], [0.6, -0.3]] }
+            : e < F + 0.2 ? { closed: [true, true], mouth: 'yell', brows: [[-0.2, 0.8], [-0.2, 0.8]] }
+              : undefined,
+      weapon: keyed(e, [[0, -46], [0.08, -30, soft], [BLIZZ.up, 2, soft], [T, 2, lin], [F, -4, soft], [F + 0.12, 28, easeIn], [F + 0.22, 22, ease], [dur, -46, soft]]),
+      arm: keyed(e, [[0, 30], [0.08, 52, soft], [BLIZZ.up, 132, soft], [T, 132, lin], [F, 138, soft], [F + 0.12, 98, easeIn], [F + 0.24, 90, ease], [dur, 30, soft]]),
+      lift: q(1.2 * bump(e, 0.1, 0.36) + 1.4 * back + 1.4 * bump(e, F + 0.1, F + 0.32)),
+      lunge: -1.2 * cast + 0.8 * gust - 1.5 * back + 3.4 * choo,
+      tilt: 0.05 * dip - 0.05 * cast + 0.035 * gust - 0.12 * back + 0.17 * choo,
+      squash: 0.05 * dip - 0.04 * bump(e, 0.1, 0.34) + 0.03 * cast - 0.05 * back + 0.08 * choo,
+      trail: false,
+      // (Her own walk strolls under the cast.)
       stroll: cast,
-      // (Through the steady cast, drawn exactly as rocked, no follow-through lag: the crystal's light
-      // is drawn where the rock puts it, render/mage-fx.js.)
-      poised: e > B.up + 0.1 && e < T - 0.02,
-      // (On guard, it eases over to the guard only from the settle: render/hero.js homeward.)
-      homeFrom: (dur - B.end) / dur,
-      squash: 0.07 * crouch - 0.03 * pump - 0.04 * done + 0.05 * bump(e, T + B.fin, T + B.fin + 0.24),
+      // (On guard, the staff starts for the guard only after the sneeze: render/hero.js homeward.)
+      homeFrom: (F + 0.14) / dur,
       rig: (r) => {
-        r.squat = q(1.4 * crouch + 0.3 * cast + 1.1 * bump(e, T + B.fin, T + B.fin + 0.24));
-        danceLegs(r, [crouch, [1.4, 0, 4], [-1.6, 0, -4]], [cast, [2, 0, 6], [-1.8, 0, -6]], [done * (1 - rest), [1, -2, 6], [-1, -2, -6]]);
-        // (The wind: hair lifted and rippling, the skirt flapping one way and the other.)
-        r.hairLift = cast > 0.4 || done > 0.3 ? -1 : 0;
-        r.hairWave = cast > 0.3 ? 1 : 0;
-        r.cape = Math.round(3 * cast * Math.sin(ph * 2 + 0.6) + 2 * done);
-        if (e >= T + 0.02 && rest < 0.9) {
+        r.squat = q(0.5 * dip + 0.35 * cast + 0.8 * choo);
+        danceLegs(r, [cast, [1.4, 0, 4], [-1.4, 0, -4]], [choo, [2.2, 0, 8], [-1.6, 0, -6]]);
+        r.hx = q((r.hx ?? 0) + 0.5 * shiver + 0.6 * gust - 1.6 * back + 2.2 * choo);
+        r.tilt = Math.round(((r.tilt ?? 0) - 6 * cast + 4 * gust - 14 * back + 14 * choo) / 2) * 2;
+        // (Hair and cape: streaming and snapping in the wind; thrown by the sneeze; settling.)
+        const sneeze = e < F ? 0 : keyed(e, [[F, 0], [F + 0.05, -2.4, soft], [F + 0.13, 3.6, ease], [F + 0.26, -1.6, soft], [F + 0.36, 0.6], [dur, 0]]);
+        tails(r, cast * (2.2 + 1.1 * flap) + sneeze);
+        r.cape = Math.round(cast * (-4 - 2 * Math.sin(c * 5.2 + 1)) + 1.6 * sneeze);
+        r.hairWave = cast > 0.5 ? 1 : 0;
+        r.hairLift = back > 0.5 ? 1 : 0;
+        if (e >= F + 0.2 && e < dur - 0.04) {
           r.eyes = 'happy';
           r.mouth = 'cat';
         }
