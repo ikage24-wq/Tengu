@@ -3,6 +3,11 @@
 // characters share: the home island (each keeps their own way back from it), the Monster Book, the
 // wardrobe of every cash look any of them has owned, and the storage chest. Everything else (level,
 // job, gear, gold, the story) is each character's own. Buffs and timers aren't saved.
+//
+// Save safety (the engine check, 2026-12-13: one copy only, a failed save never told, no version, no way to move a
+// save): every save keeps the last good one beside it (`-backup`), and a save that won't read is loaded from that;
+// how the last save went is in `saveHealth`, for the warning the player sees; every save carries its version
+// (SAVE_VERSION); a whole save file can be written out as text and read back in (exportWorld, importWorld).
 
 import { settleStall } from '../world/stall.js';
 import { wakeAtInn } from '../world/inn.js';
@@ -24,6 +29,24 @@ const worldKey = (file) => `twzt-w${file}`;
 const OLD_SLOTS = 8;
 export const oldKey = (slot = 0) => (slot ? `twzt-save-v1-${slot}` : 'twzt-save-v1');
 const MIGRATED = 'twzt-files-v1';
+// The last good save of each key, kept beside it.
+export const backupKey = (k) => `${k}-backup`;
+
+// The save's version, written into every hero's save and every world's. A save with none is from before (version 0)
+// and loads exactly as it always has: its missing parts are filled in by the update steps in loadGame, as before.
+// A later change to the save's shape goes up one, with its own update step there.
+// Room kept for the online and taxi work (the engine check's notes): the world will carry `net` (the player's
+// permanent friend code and its secret key, the friends list with each friend's remembered key, the door setting,
+// open to friends unless changed), and a hero `towns` (the towns reached, for the taxi). Saving keeps every field it
+// finds, and export carries them all, the secret key with them (so the export screen tells the player to keep the
+// file to themselves).
+export const SAVE_VERSION = 1;
+
+// How saving is going, for the warning the player sees: `ok` false from a failed save until the next one that
+// works, `fails` in a row, `failedAt` (real ms) and `why` (the browser's reason: storage full, or none at all);
+// `restored`, the saves loaded from their backup because the save itself wouldn't read.
+export const saveHealth = { ok: true, fails: 0, failedAt: 0, why: null, restored: [] };
+let lastError = null;
 
 const read = (k) => {
   try {
@@ -37,10 +60,80 @@ const write = (k, v) => {
   try {
     localStorage.setItem(k, JSON.stringify(v));
     return true;
+  } catch (err) {
+    lastError = err?.name || 'Error';
+    return false;
+  }
+};
+// A save as written: `v` with its version, under `k`; what was there before, if it read as a save, kept as its
+// backup. (The new save goes first: a backup that won't fit leaves the older backup where it was.)
+const writeKept = (k, v) => {
+  let before = null;
+  try {
+    before = localStorage.getItem(k);
+  } catch {
+    before = null;
+  }
+  if (!write(k, { ...v, saveVersion: SAVE_VERSION })) return false;
+  if (before && isSave(before)) {
+    try {
+      localStorage.setItem(backupKey(k), before);
+    } catch {
+      // (no room for it: the older backup stays)
+    }
+  }
+  return true;
+};
+const isSave = (raw) => {
+  try {
+    const v = JSON.parse(raw);
+    return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
   } catch {
     return false;
   }
 };
+// A save read back: the save itself, or, if it's there but won't read, its backup (noted in saveHealth.restored).
+// A save that was deleted stays deleted: its backup goes with it.
+const readKept = (k) => {
+  const v = read(k);
+  if (v && typeof v === 'object') return v;
+  let raw = null;
+  try {
+    raw = localStorage.getItem(k);
+  } catch {
+    raw = null;
+  }
+  if (raw == null) return null;
+  const b = read(backupKey(k));
+  if (!b || typeof b !== 'object') return null;
+  noteRestored(k);
+  // (The damaged one is kept aside, as loadGame keeps a hero that won't load.)
+  try {
+    localStorage.setItem(`${k}-broken`, raw);
+  } catch { /* storage full */ }
+  return b;
+};
+const noteRestored = (k) => {
+  if (!saveHealth.restored.some((r) => r.key === k)) saveHealth.restored.push({ key: k, at: Date.now() });
+};
+// (The version is the save's, not the hero's or the world's: it's left off them once read.)
+const unversioned = (v) => {
+  if (v) delete v.saveVersion;
+  return v;
+};
+function noteSave(ok) {
+  if (ok) {
+    saveHealth.ok = true;
+    saveHealth.fails = 0;
+    saveHealth.why = null;
+  } else {
+    saveHealth.ok = false;
+    saveHealth.fails++;
+    saveHealth.failedAt = Date.now();
+    saveHealth.why = lastError ?? 'unknown';
+  }
+  return ok;
+}
 const remove = (k) => {
   try {
     localStorage.removeItem(k);
@@ -71,7 +164,7 @@ export function loadWorld(file) {
   migrateOldSaves();
   const worlds = opened();
   if (worlds.has(file)) return worlds.get(file);
-  const w = read(worldKey(file));
+  const w = unversioned(readKept(worldKey(file)));
   if (!w) return null;
   w.book ??= {};
   w.wardrobe ??= [];
@@ -98,12 +191,13 @@ export function createWorldFile(file, name) {
 export function saveWorld(file) {
   const w = opened().get(file);
   if (!w) return false;
-  return write(worldKey(file), { ...w, home: w.home ? { ...w.home, back: null } : null });
+  return writeKept(worldKey(file), { ...w, home: w.home ? { ...w.home, back: null } : null });
 }
 
 export function deleteWorld(file) {
-  for (let s = 0; s < PER_FILE; s++) remove(charKey(file, s));
+  for (let s = 0; s < PER_FILE; s++) deleteSave(s, file);
   remove(worldKey(file));
+  remove(backupKey(worldKey(file)));
   opened().delete(file);
 }
 
@@ -120,6 +214,62 @@ export function copyWorld(from, to) {
   }
   opened().delete(to);
   return true;
+}
+
+// A whole save file (its world and its heroes, by slot) as text, to keep or move to another computer. Everything
+// saved goes with it, the friend code's secret key too once there is one: the file is the player's to keep to
+// themselves. (The world in play is saved first, as copyWorld does, so the file is as of now.)
+export function exportWorld(file) {
+  if (!loadWorld(file)) return null;
+  saveWorld(file);
+  const heroes = Array.from({ length: PER_FILE }, (_, s) => readKept(charKey(file, s)));
+  return JSON.stringify({ tengu: 'save', version: SAVE_VERSION, exportedAt: Date.now(), world: readKept(worldKey(file)), heroes });
+}
+
+// Reads a file written by exportWorld into the empty save file `to`. It's refused, with nothing written, if the text
+// isn't one, is from a newer game than this one, the file isn't empty, or a hero in it won't load. { ok, why }.
+export const IMPORT_MAX = 8 * 1024 * 1024;
+export function importWorld(text, to) {
+  if (typeof text !== 'string' || text.length > IMPORT_MAX) return { ok: false, why: 'not a save' };
+  let got;
+  try {
+    got = JSON.parse(text);
+  } catch {
+    return { ok: false, why: 'not a save' };
+  }
+  const plain = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+  if (!plain(got) || got.tengu !== 'save' || !plain(got.world) || !Array.isArray(got.heroes) || got.heroes.length > PER_FILE) return { ok: false, why: 'not a save' };
+  if (!Number.isInteger(got.version) || got.version < 0) return { ok: false, why: 'not a save' };
+  if (got.version > SAVE_VERSION) return { ok: false, why: 'newer' };
+  if (got.heroes.some((c) => c != null && !plain(c))) return { ok: false, why: 'not a save' };
+  if (loadWorld(to) || Array.from({ length: PER_FILE }, (_, s) => hasSave(s, to)).some(Boolean)) return { ok: false, why: 'not empty' };
+  const keys = [worldKey(to), ...Array.from({ length: PER_FILE }, (_, s) => charKey(to, s))];
+  // (No leftover backup or broken copy in the empty file may stand in for what's read in.)
+  const clear = () => {
+    for (const k of keys) [k, backupKey(k), `${k}-broken`].forEach(remove);
+    opened().delete(to);
+  };
+  clear();
+  let ok = write(worldKey(to), got.world);
+  got.heroes.forEach((c, s) => {
+    if (c && ok) ok = write(charKey(to, s), { ...c, slot: s, file: to });
+  });
+  if (!ok) {
+    clear();
+    return { ok: false, why: 'storage' };
+  }
+  // Every hero in it must load, as it will when picked.
+  try {
+    ok = Boolean(loadWorld(to)) && got.heroes.every((c, s) => !c || loadGame(s, to));
+  } catch {
+    ok = false;
+  }
+  if (!ok) {
+    clear();
+    return { ok: false, why: 'damaged' };
+  }
+  opened().delete(to);
+  return { ok: true, why: null };
 }
 
 // Time played in a world, kept as it's played.
@@ -161,13 +311,28 @@ export function saveGame(char) {
   addLooks(w, looksOf(char));
   w.lastPlayed = Date.now();
   const data = { ...char, buffs: {}, savedAt: Date.now(), home: undefined, garden: undefined, book: undefined, homeBack: char.home?.back ?? null, gardenBack: char.garden?.back ?? null, file };
-  return write(charKey(file, char.slot ?? 0), data) && saveWorld(file);
+  lastError = null;
+  return noteSave(writeKept(charKey(file, char.slot ?? 0), data) && saveWorld(file));
 }
 
 export function loadGame(slot = 0, file = 0) {
+  const got = loadFrom(slot, file, () => unversioned(readKept(charKey(file, slot))));
+  if (got !== false) return got;
+  // (It wouldn't load: a copy is kept beside it, so making a new hero in this slot never throws the old one away,
+  // and the last good save, its backup, is loaded instead if there is one.)
+  try {
+    const raw = localStorage.getItem(charKey(file, slot));
+    if (raw) localStorage.setItem(`${charKey(file, slot)}-broken`, raw);
+  } catch { /* storage full */ }
+  const back = loadFrom(slot, file, () => unversioned(read(backupKey(charKey(file, slot)))));
+  if (back) noteRestored(charKey(file, slot));
+  return back || null;
+}
+// A hero loaded from `get` (null if there's none; false if it wouldn't load).
+function loadFrom(slot, file, get) {
   try {
     loadWorld(file);
-    const char = read(charKey(file, slot));
+    const char = get();
     if (!char) return null;
     repairSave(char);
     char.slot = slot;
@@ -216,14 +381,8 @@ export function loadGame(slot = 0, file = 0) {
     char.buffs = {};
     return char;
   } catch (err) {
-    // (Still couldn't load it: a copy is kept beside it, so making a new hero in this slot never
-    // throws the old one away.)
     console.error('A save could not be loaded:', err);
-    try {
-      const raw = localStorage.getItem(charKey(file, slot));
-      if (raw) localStorage.setItem(`${charKey(file, slot)}-broken`, raw);
-    } catch { /* storage full */ }
-    return null;
+    return false;
   }
 }
 
@@ -382,11 +541,12 @@ export function giveStartingOutfit(char) {
 
 export function hasSave(slot = 0, file = 0) {
   migrateOldSaves();
-  return Boolean(read(charKey(file, slot)));
+  return Boolean(readKept(charKey(file, slot)));
 }
 
 export function deleteSave(slot = 0, file = 0) {
   remove(charKey(file, slot));
+  remove(backupKey(charKey(file, slot)));
 }
 
 // Saves from before save files (eight loose character slots) move into the files, four to a

@@ -9,6 +9,7 @@
     "start": "python3 -m http.server 8000",
     "balance": "node tools/rolecheck.mjs",
     "speed": "node tools/perf-check.mjs",
+    "speed:timed": "electron tools/studio/speedtime.cjs",
     "desktop": "electron .",
     "icon": "electron electron/make-icon.cjs",
     "dist": "electron-builder --win --publish never",

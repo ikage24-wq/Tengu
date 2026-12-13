@@ -1,0 +1,1715 @@
+{
+ "otherProgramsRunning": 25,
+ "at": "2026-12-13T11:35:32.908Z",
+ "drawn": "offscreen",
+ "root": "C:\\Users\\admin\\AppData\\Local\\Temp\\claude\\s\\346774448458\\scratchpad\\eng\\head",
+ "secs": 8,
+ "warm": 3,
+ "cpu": "Intel(R) Core(TM) i9-14900K",
+ "machines": {
+  "pc": {
+   "machine": "pc",
+   "screen": "1280 x 720",
+   "slowedBy": 1,
+   "startup": {
+    "pageLoadMs": 3414,
+    "titleMs": 3413
+   },
+   "places": {
+    "town": {
+     "arrived": {
+      "map": "sprout",
+      "loadMs": 4.4,
+      "firstSecondWorstMs": 954,
+      "firstSecondFps": 1.9
+     },
+     "frames": 927,
+     "fps": 114.8,
+     "avgMs": 8.71,
+     "p50": 8.3,
+     "p95": 16.6,
+     "p99": 20.9,
+     "max": 87.5,
+     "over25ms": 6,
+     "over50ms": 3,
+     "referenceMs": 19.9,
+     "parts": {
+      "logic": {
+       "avg": 0.11,
+       "p99": 0.4
+      },
+      "bots": {
+       "avg": 0.03,
+       "p99": 0.2
+      },
+      "sound": {
+       "avg": 0.04,
+       "p99": 0.2
+      },
+      "draw:back": {
+       "avg": 1.56,
+       "p99": 2.7
+      },
+      "draw:people": {
+       "avg": 0.75,
+       "p99": 1.9
+      },
+      "draw:mobs": {
+       "avg": 0.02,
+       "p99": 0.1
+      },
+      "draw:party": {
+       "avg": 0.01,
+       "p99": 0.1
+      },
+      "draw:hero": {
+       "avg": 0.63,
+       "p99": 7
+      },
+      "draw:light": {
+       "avg": 0.18,
+       "p99": 0.4
+      },
+      "draw:front": {
+       "avg": 0.04,
+       "p99": 0.2
+      },
+      "draw:fx": {
+       "avg": 0.52,
+       "p99": 1.1
+      },
+      "draw": {
+       "avg": 5.2,
+       "p99": 12.3
+      },
+      "draw:rest": {
+       "avg": 1.49,
+       "p99": null
+      }
+     },
+     "longTasks": 3,
+     "monsters": 0,
+     "glowOff": false,
+     "lightOff": false,
+     "pictureMemory": {
+      "sprites": 2974,
+      "mb": 255,
+      "maxSprites": 12000,
+      "maxMb": 384
+     },
+     "where": [
+      [
+       "(browser: painting and the rest)",
+       53.3
+      ],
+      [
+       "render/hero",
+       5.5
+      ],
+      [
+       "render/pixel",
+       4.2
+      ],
+      [
+       "(memory clean-up)",
+       3.9
+      ],
+      [
+       "core/quests",
+       3.9
+      ],
+      [
+       "ui/hud",
+       3.1
+      ],
+      [
+       "render/scenery",
+       3.1
+      ],
+      [
+       "render/scene",
+       2.1
+      ],
+      [
+       "ui/night",
+       2.1
+      ],
+      [
+       "render/sproutvillage",
+       1.9
+      ],
+      [
+       "render/post",
+       1.6
+      ],
+      [
+       "render/hair",
+       1.5
+      ],
+      [
+       "render/bossart",
+       1.4
+      ],
+      [
+       "render/jobgear",
+       1.2
+      ]
+     ]
+    },
+    "field": {
+     "arrived": {
+      "map": "meadow1",
+      "loadMs": 1.7,
+      "firstSecondWorstMs": 554.2,
+      "firstSecondFps": 24.9
+     },
+     "frames": 607,
+     "fps": 75.5,
+     "avgMs": 13.25,
+     "p50": 12.5,
+     "p95": 20.9,
+     "p99": 29.1,
+     "max": 45.9,
+     "over25ms": 8,
+     "over50ms": 0,
+     "referenceMs": 11.3,
+     "parts": {
+      "logic": {
+       "avg": 0.27,
+       "p99": 0.8
+      },
+      "bots": {
+       "avg": 0.03,
+       "p99": 0.2
+      },
+      "sound": {
+       "avg": 0.05,
+       "p99": 0.2
+      },
+      "draw:back": {
+       "avg": 2.62,
+       "p99": 4.8
+      },
+      "draw:people": {
+       "avg": 0.01,
+       "p99": 0.1
+      },
+      "draw:mobs": {
+       "avg": 3.61,
+       "p99": 7.6
+      },
+      "draw:party": {
+       "avg": 0.01,
+       "p99": 0.1
+      },
+      "draw:hero": {
+       "avg": 2.66,
+       "p99": 5.6
+      },
+      "draw:light": {
+       "avg": 0.22,
+       "p99": 0.5
+      },
+      "draw:front": {
+       "avg": 0.09,
+       "p99": 0.2
+      },
+      "draw:fx": {
+       "avg": 0.61,
+       "p99": 1.5
+      },
+      "draw": {
+       "avg": 11.17,
+       "p99": 20.1
+      },
+      "draw:rest": {
+       "avg": 1.34,
+       "p99": null
+      }
+     },
+     "longTasks": 0,
+     "monsters": 28,
+     "glowOff": false,
+     "lightOff": false,
+     "pictureMemory": {
+      "sprites": 4452,
+      "mb": 373,
+      "maxSprites": 12000,
+      "maxMb": 384
+     },
+     "where": [
+      [
+       "(browser: painting and the rest)",
+       43.8
+      ],
+      [
+       "render/pixel",
+       7.9
+      ],
+      [
+       "render/honeypaw",
+       5.1
+      ],
+      [
+       "render/mobs",
+       4.5
+      ],
+      [
+       "(memory clean-up)",
+       4.5
+      ],
+      [
+       "render/budsnail",
+       4.4
+      ],
+      [
+       "render/hair",
+       4.2
+      ],
+      [
+       "render/hero",
+       3.2
+      ],
+      [
+       "render/petalmeadow",
+       3.2
+      ],
+      [
+       "render/bossart",
+       1.8
+      ],
+      [
+       "ui/hud",
+       1.8
+      ],
+      [
+       "render/scenery",
+       1.6
+      ],
+      [
+       "render/scene",
+       1.3
+      ],
+      [
+       "world/world",
+       1.3
+      ]
+     ]
+    },
+    "packed": {
+     "arrived": {
+      "map": "starfall",
+      "loadMs": 3.5,
+      "firstSecondWorstMs": 541.6,
+      "firstSecondFps": 14.8
+     },
+     "frames": 256,
+     "fps": 31.7,
+     "avgMs": 31.54,
+     "p50": 33.2,
+     "p95": 37.6,
+     "p99": 41.7,
+     "max": 100,
+     "over25ms": 208,
+     "over50ms": 2,
+     "referenceMs": 17.4,
+     "parts": {
+      "logic": {
+       "avg": 1.55,
+       "p99": 2.8
+      },
+      "bots": {
+       "avg": 0.04,
+       "p99": 0.2
+      },
+      "sound": {
+       "avg": 0.09,
+       "p99": 0.3
+      },
+      "draw:back": {
+       "avg": 4.61,
+       "p99": 6.7
+      },
+      "draw:people": {
+       "avg": 0.03,
+       "p99": 0.1
+      },
+      "draw:mobs": {
+       "avg": 15.82,
+       "p99": 23.5
+      },
+      "draw:party": {
+       "avg": 0.02,
+       "p99": 0.1
+      },
+      "draw:hero": {
+       "avg": 3.96,
+       "p99": 6.1
+      },
+      "draw:light": {
+       "avg": 0.31,
+       "p99": 0.6
+      },
+      "draw:front": {
+       "avg": 0.11,
+       "p99": 0.3
+      },
+      "draw:fx": {
+       "avg": 0.2,
+       "p99": 1.6
+      },
+      "draw": {
+       "avg": 27.08,
+       "p99": 36.4
+      },
+      "draw:rest": {
+       "avg": 2.02,
+       "p99": null
+      }
+     },
+     "longTasks": 1,
+     "monsters": 85,
+     "glowOff": true,
+     "lightOff": true,
+     "pictureMemory": {
+      "sprites": 4847,
+      "mb": 384,
+      "maxSprites": 12000,
+      "maxMb": 384
+     },
+     "where": [
+      [
+       "(browser: painting and the rest)",
+       41.7
+      ],
+      [
+       "render/treefrog",
+       9.9
+      ],
+      [
+       "render/bloomlamb",
+       6.9
+      ],
+      [
+       "render/albatross",
+       5.4
+      ],
+      [
+       "render/mobs",
+       4.5
+      ],
+      [
+       "render/pixel",
+       4.2
+      ],
+      [
+       "(memory clean-up)",
+       3.9
+      ],
+      [
+       "world/world",
+       2.6
+      ],
+      [
+       "render/skyhorse",
+       2.6
+      ],
+      [
+       "render/hair",
+       2.4
+      ],
+      [
+       "render/starfall",
+       2.3
+      ],
+      [
+       "render/hero",
+       1.9
+      ],
+      [
+       "render/monsters",
+       1.6
+      ],
+      [
+       "world/mobs",
+       1.3
+      ]
+     ]
+    },
+    "boss": {
+     "arrived": {
+      "map": "manor6",
+      "loadMs": 11.5,
+      "firstSecondWorstMs": 220.8,
+      "firstSecondFps": 21.4
+     },
+     "frames": 416,
+     "fps": 51.6,
+     "avgMs": 19.39,
+     "p50": 16.7,
+     "p95": 33.3,
+     "p99": 50,
+     "max": 83.3,
+     "over25ms": 70,
+     "over50ms": 4,
+     "referenceMs": 12.6,
+     "parts": {
+      "logic": {
+       "avg": 0.25,
+       "p99": 0.6
+      },
+      "bots": {
+       "avg": 0.24,
+       "p99": 0.5
+      },
+      "sound": {
+       "avg": 0.05,
+       "p99": 0.2
+      },
+      "draw:back": {
+       "avg": 1.7,
+       "p99": 3.7
+      },
+      "draw:people": {
+       "avg": 0.02,
+       "p99": 0.1
+      },
+      "draw:mobs": {
+       "avg": 0.11,
+       "p99": 0.3
+      },
+      "draw:party": {
+       "avg": 6.61,
+       "p99": 15.5
+      },
+      "draw:hero": {
+       "avg": 3.52,
+       "p99": 7.4
+      },
+      "draw:light": {
+       "avg": 0.01,
+       "p99": 0.1
+      },
+      "draw:front": {
+       "avg": 0.04,
+       "p99": 0.1
+      },
+      "draw:fx": {
+       "avg": 0.12,
+       "p99": 1.2
+      },
+      "draw": {
+       "avg": 14.07,
+       "p99": 27.4
+      },
+      "draw:rest": {
+       "avg": 1.94,
+       "p99": null
+      }
+     },
+     "longTasks": 2,
+     "monsters": 1,
+     "glowOff": true,
+     "lightOff": true,
+     "pictureMemory": {
+      "sprites": 4982,
+      "mb": 384,
+      "maxSprites": 12000,
+      "maxMb": 384
+     },
+     "where": [
+      [
+       "(browser: painting and the rest)",
+       35.3
+      ],
+      [
+       "render/pixel",
+       17.8
+      ],
+      [
+       "render/hero",
+       8.9
+      ],
+      [
+       "render/hair",
+       8.2
+      ],
+      [
+       "(memory clean-up)",
+       8.1
+      ],
+      [
+       "render/jobgear",
+       2.8
+      ],
+      [
+       "render/mobs",
+       2.6
+      ],
+      [
+       "render/gear",
+       2.2
+      ],
+      [
+       "render/scenery",
+       1.3
+      ],
+      [
+       "ui/hud",
+       1.3
+      ],
+      [
+       "ui/night",
+       1
+      ],
+      [
+       "render/manorhill",
+       0.8
+      ],
+      [
+       "render/scene",
+       0.8
+      ],
+      [
+       "src/main.js",
+       0.7
+      ]
+     ]
+    },
+    "garden": {
+     "arrived": {
+      "map": "garden",
+      "loadMs": 3.4,
+      "firstSecondWorstMs": 308.3,
+      "firstSecondFps": 15.4
+     },
+     "frames": 496,
+     "fps": 61.5,
+     "avgMs": 16.25,
+     "p50": 12.6,
+     "p95": 29.1,
+     "p99": 45.9,
+     "max": 74.9,
+     "over25ms": 35,
+     "over50ms": 3,
+     "referenceMs": 11.8,
+     "parts": {
+      "logic": {
+       "avg": 0.32,
+       "p99": 0.8
+      },
+      "bots": {
+       "avg": 0.3,
+       "p99": 0.6
+      },
+      "sound": {
+       "avg": 0.08,
+       "p99": 0.3
+      },
+      "draw:back": {
+       "avg": 4.02,
+       "p99": 19
+      },
+      "draw:people": {
+       "avg": 0.03,
+       "p99": 0.1
+      },
+      "draw:mobs": {
+       "avg": 0.02,
+       "p99": 0.1
+      },
+      "draw:party": {
+       "avg": 4.23,
+       "p99": 12.8
+      },
+      "draw:hero": {
+       "avg": 2.07,
+       "p99": 8.4
+      },
+      "draw:light": {
+       "avg": 0.15,
+       "p99": 0.3
+      },
+      "draw:front": {
+       "avg": 0.04,
+       "p99": 0.2
+      },
+      "draw:fx": {
+       "avg": 0.07,
+       "p99": 0.4
+      },
+      "draw": {
+       "avg": 12.67,
+       "p99": 30.9
+      },
+      "draw:rest": {
+       "avg": 2.04,
+       "p99": null
+      }
+     },
+     "longTasks": 1,
+     "monsters": 0,
+     "glowOff": true,
+     "lightOff": true,
+     "pictureMemory": {
+      "sprites": 4684,
+      "mb": 384,
+      "maxSprites": 12000,
+      "maxMb": 384
+     },
+     "where": [
+      [
+       "(browser: painting and the rest)",
+       46
+      ],
+      [
+       "render/pixel",
+       10.3
+      ],
+      [
+       "render/hero",
+       6.2
+      ],
+      [
+       "(memory clean-up)",
+       5.9
+      ],
+      [
+       "render/skygarden",
+       3.4
+      ],
+      [
+       "render/hair",
+       3
+      ],
+      [
+       "ui/hud",
+       2
+      ],
+      [
+       "ui/night",
+       1.3
+      ],
+      [
+       "render/bossart",
+       1.3
+      ],
+      [
+       "render/scenery",
+       1.3
+      ],
+      [
+       "render/scene",
+       1.3
+      ],
+      [
+       "render/mochi-anim",
+       1.3
+      ],
+      [
+       "render/jobgear",
+       1.1
+      ],
+      [
+       "render/town",
+       1
+      ]
+     ]
+    },
+    "windows": {
+     "arrived": {
+      "map": "sprout",
+      "loadMs": 2.4,
+      "firstSecondWorstMs": 45.8,
+      "firstSecondFps": 66.5
+     },
+     "frames": 633,
+     "fps": 78.6,
+     "avgMs": 12.72,
+     "p50": 12.5,
+     "p95": 20.8,
+     "p99": 29.2,
+     "max": 54.2,
+     "over25ms": 10,
+     "over50ms": 1,
+     "referenceMs": 12.3,
+     "parts": {
+      "logic": {
+       "avg": 0.22,
+       "p99": 0.6
+      },
+      "bots": {
+       "avg": 0.26,
+       "p99": 0.6
+      },
+      "sound": {
+       "avg": 0.05,
+       "p99": 0.2
+      },
+      "draw:back": {
+       "avg": 2.91,
+       "p99": 4.7
+      },
+      "draw:people": {
+       "avg": 0.46,
+       "p99": 1.1
+      },
+      "draw:mobs": {
+       "avg": 0.02,
+       "p99": 0.1
+      },
+      "draw:party": {
+       "avg": 1.46,
+       "p99": 7.1
+      },
+      "draw:hero": {
+       "avg": 1.29,
+       "p99": 6.6
+      },
+      "draw:light": {
+       "avg": 0.13,
+       "p99": 0.3
+      },
+      "draw:front": {
+       "avg": 0.05,
+       "p99": 0.2
+      },
+      "draw:fx": {
+       "avg": 0.07,
+       "p99": 0.2
+      },
+      "draw": {
+       "avg": 9.45,
+       "p99": 19.1
+      },
+      "draw:rest": {
+       "avg": 3.06,
+       "p99": null
+      }
+     },
+     "longTasks": 0,
+     "monsters": 0,
+     "glowOff": true,
+     "lightOff": true,
+     "pictureMemory": {
+      "sprites": 4620,
+      "mb": 384,
+      "maxSprites": 12000,
+      "maxMb": 384
+     },
+     "where": [
+      [
+       "(browser: painting and the rest)",
+       51.9
+      ],
+      [
+       "render/pixel",
+       7.6
+      ],
+      [
+       "render/hero",
+       6
+      ],
+      [
+       "(memory clean-up)",
+       3.7
+      ],
+      [
+       "core/quests",
+       2.4
+      ],
+      [
+       "ui/night",
+       2.3
+      ],
+      [
+       "ui/hud",
+       2.1
+      ],
+      [
+       "render/hair",
+       2
+      ],
+      [
+       "ui/kit",
+       1.9
+      ],
+      [
+       "render/scenery",
+       1.9
+      ],
+      [
+       "render/scene",
+       1.6
+      ],
+      [
+       "render/jobgear",
+       1.2
+      ],
+      [
+       "render/sproutvillage",
+       1.2
+      ],
+      [
+       "world/world",
+       1.1
+      ]
+     ]
+    }
+   },
+   "errors": []
+  },
+  "phone": {
+   "machine": "phone",
+   "screen": "844 x 390",
+   "slowedBy": 4,
+   "startup": {
+    "pageLoadMs": 13798,
+    "titleMs": 13798
+   },
+   "places": {
+    "town": {
+     "arrived": {
+      "map": "sprout",
+      "loadMs": 15.6,
+      "firstSecondWorstMs": 745.8,
+      "firstSecondFps": 2.7
+     },
+     "frames": 137,
+     "fps": 16.6,
+     "avgMs": 60.21,
+     "p50": 50.1,
+     "p95": 120.9,
+     "p99": 245.8,
+     "max": 258.3,
+     "over25ms": 137,
+     "over50ms": 73,
+     "referenceMs": 57.1,
+     "parts": {
+      "logic": {
+       "avg": 3.14,
+       "p99": 6.5
+      },
+      "bots": {
+       "avg": 0.22,
+       "p99": 1.1
+      },
+      "sound": {
+       "avg": 0.41,
+       "p99": 1.8
+      },
+      "draw:back": {
+       "avg": 11.06,
+       "p99": 62.2
+      },
+      "draw:people": {
+       "avg": 4.94,
+       "p99": 30.1
+      },
+      "draw:mobs": {
+       "avg": 0.14,
+       "p99": 0.5
+      },
+      "draw:party": {
+       "avg": 0.06,
+       "p99": 0.5
+      },
+      "draw:hero": {
+       "avg": 5.85,
+       "p99": 24.3
+      },
+      "draw:light": {
+       "avg": 0.85,
+       "p99": 2.2
+      },
+      "draw:front": {
+       "avg": 0.38,
+       "p99": 1.3
+      },
+      "draw:fx": {
+       "avg": 1.44,
+       "p99": 3.5
+      },
+      "draw": {
+       "avg": 39.87,
+       "p99": 101.2
+      },
+      "draw:rest": {
+       "avg": 15.15,
+       "p99": null
+      }
+     },
+     "longTasks": 50,
+     "monsters": 0,
+     "glowOff": true,
+     "lightOff": true,
+     "pictureMemory": {
+      "sprites": 1925,
+      "mb": 201,
+      "maxSprites": 12000,
+      "maxMb": 384
+     },
+     "where": [
+      [
+       "(browser: painting and the rest)",
+       48.3
+      ],
+      [
+       "render/hero",
+       5.7
+      ],
+      [
+       "(memory clean-up)",
+       5.2
+      ],
+      [
+       "render/pixel",
+       4.4
+      ],
+      [
+       "render/scene",
+       4.4
+      ],
+      [
+       "render/scenery",
+       3.2
+      ],
+      [
+       "core/quests",
+       3
+      ],
+      [
+       "ui/night",
+       2.9
+      ],
+      [
+       "ui/hud",
+       2.4
+      ],
+      [
+       "render/sproutvillage",
+       1.6
+      ],
+      [
+       "world/townlife",
+       1.5
+      ],
+      [
+       "src/main.js",
+       1.2
+      ],
+      [
+       "render/bossart",
+       1.2
+      ],
+      [
+       "world/world",
+       1.1
+      ]
+     ]
+    },
+    "field": {
+     "arrived": {
+      "map": "meadow1",
+      "loadMs": 15.8,
+      "firstSecondWorstMs": 1416.5,
+      "firstSecondFps": 0.7
+     },
+     "frames": 50,
+     "fps": 6,
+     "avgMs": 166.72,
+     "p50": 154.1,
+     "p95": 295.8,
+     "p99": 445.8,
+     "max": 445.8,
+     "over25ms": 50,
+     "over50ms": 50,
+     "referenceMs": 94.9,
+     "parts": {
+      "logic": {
+       "avg": 14.21,
+       "p99": 78.7
+      },
+      "bots": {
+       "avg": 0.36,
+       "p99": 1.2
+      },
+      "sound": {
+       "avg": 0.84,
+       "p99": 4.6
+      },
+      "draw:back": {
+       "avg": 19.91,
+       "p99": 97.3
+      },
+      "draw:people": {
+       "avg": 0.14,
+       "p99": 0.5
+      },
+      "draw:mobs": {
+       "avg": 60.51,
+       "p99": 99.8
+      },
+      "draw:party": {
+       "avg": 0.13,
+       "p99": 0.3
+      },
+      "draw:hero": {
+       "avg": 20.63,
+       "p99": 32.4
+      },
+      "draw:light": {
+       "avg": 1.4,
+       "p99": 3.8
+      },
+      "draw:front": {
+       "avg": 0.99,
+       "p99": 2
+      },
+      "draw:fx": {
+       "avg": 4.95,
+       "p99": 115.1
+      },
+      "draw": {
+       "avg": 129.65,
+       "p99": 249.6
+      },
+      "draw:rest": {
+       "avg": 20.99,
+       "p99": null
+      }
+     },
+     "longTasks": 50,
+     "monsters": 28,
+     "glowOff": true,
+     "lightOff": true,
+     "pictureMemory": {
+      "sprites": 2382,
+      "mb": 239,
+      "maxSprites": 12000,
+      "maxMb": 384
+     },
+     "where": [
+      [
+       "(browser: painting and the rest)",
+       40.7
+      ],
+      [
+       "render/pixel",
+       8.4
+      ],
+      [
+       "render/mobs",
+       4.8
+      ],
+      [
+       "render/budsnail",
+       4.7
+      ],
+      [
+       "render/honeypaw",
+       4
+      ],
+      [
+       "render/bossart",
+       3.5
+      ],
+      [
+       "world/world",
+       3.5
+      ],
+      [
+       "render/petalmeadow",
+       2.9
+      ],
+      [
+       "(memory clean-up)",
+       2.7
+      ],
+      [
+       "render/hero",
+       2.5
+      ],
+      [
+       "render/monsters",
+       2.2
+      ],
+      [
+       "render/hair",
+       1.8
+      ],
+      [
+       "src/main.js",
+       1.7
+      ],
+      [
+       "world/mobs",
+       1.6
+      ]
+     ]
+    },
+    "packed": {
+     "arrived": {
+      "map": "starfall",
+      "loadMs": 8.1,
+      "firstSecondWorstMs": 641.5,
+      "firstSecondFps": 3.9
+     },
+     "frames": 74,
+     "fps": 8.9,
+     "avgMs": 111.98,
+     "p50": 104.1,
+     "p95": 170.8,
+     "p99": 291.7,
+     "max": 291.7,
+     "over25ms": 74,
+     "over50ms": 74,
+     "referenceMs": 52,
+     "parts": {
+      "logic": {
+       "avg": 14.41,
+       "p99": 50.4
+      },
+      "bots": {
+       "avg": 0.15,
+       "p99": 1.3
+      },
+      "sound": {
+       "avg": 0.59,
+       "p99": 3.2
+      },
+      "draw:back": {
+       "avg": 10.15,
+       "p99": 23.6
+      },
+      "draw:people": {
+       "avg": 0.07,
+       "p99": 0.4
+      },
+      "draw:mobs": {
+       "avg": 54.97,
+       "p99": 123.2
+      },
+      "draw:party": {
+       "avg": 0.05,
+       "p99": 0.3
+      },
+      "draw:hero": {
+       "avg": 8.57,
+       "p99": 15.9
+      },
+      "draw:light": {
+       "avg": 0.84,
+       "p99": 3.4
+      },
+      "draw:front": {
+       "avg": 0.43,
+       "p99": 1.7
+      },
+      "draw:fx": {
+       "avg": 0.46,
+       "p99": 5.6
+      },
+      "draw": {
+       "avg": 84.59,
+       "p99": 171.3
+      },
+      "draw:rest": {
+       "avg": 9.05,
+       "p99": null
+      }
+     },
+     "longTasks": 74,
+     "monsters": 85,
+     "glowOff": true,
+     "lightOff": true,
+     "pictureMemory": {
+      "sprites": 2543,
+      "mb": 251,
+      "maxSprites": 12000,
+      "maxMb": 384
+     },
+     "where": [
+      [
+       "(browser: painting and the rest)",
+       38.5
+      ],
+      [
+       "render/treefrog",
+       11.4
+      ],
+      [
+       "world/world",
+       8
+      ],
+      [
+       "render/bloomlamb",
+       5.3
+      ],
+      [
+       "render/pixel",
+       4.7
+      ],
+      [
+       "render/mobs",
+       4.4
+      ],
+      [
+       "(memory clean-up)",
+       3.9
+      ],
+      [
+       "world/mobs",
+       2.7
+      ],
+      [
+       "render/starfall",
+       2.5
+      ],
+      [
+       "render/albatross",
+       2.3
+      ],
+      [
+       "render/monsters",
+       1.8
+      ],
+      [
+       "render/hero",
+       1.8
+      ],
+      [
+       "render/skyhorse",
+       1.3
+      ],
+      [
+       "render/hair",
+       1.3
+      ]
+     ]
+    },
+    "boss": {
+     "arrived": {
+      "map": "manor6",
+      "loadMs": 40.6,
+      "firstSecondWorstMs": 529.2,
+      "firstSecondFps": 4.6
+     },
+     "frames": 111,
+     "fps": 13.6,
+     "avgMs": 73.71,
+     "p50": 70.7,
+     "p95": 116.7,
+     "p99": 137.5,
+     "max": 220.9,
+     "over25ms": 111,
+     "over50ms": 109,
+     "referenceMs": 47.5,
+     "parts": {
+      "logic": {
+       "avg": 2.03,
+       "p99": 4.1
+      },
+      "bots": {
+       "avg": 1.21,
+       "p99": 3
+      },
+      "sound": {
+       "avg": 0.3,
+       "p99": 1.3
+      },
+      "draw:back": {
+       "avg": 6.55,
+       "p99": 11.5
+      },
+      "draw:people": {
+       "avg": 0.08,
+       "p99": 0.4
+      },
+      "draw:mobs": {
+       "avg": 0.37,
+       "p99": 0.7
+      },
+      "draw:party": {
+       "avg": 33.49,
+       "p99": 51.5
+      },
+      "draw:hero": {
+       "avg": 8.25,
+       "p99": 44.5
+      },
+      "draw:light": {
+       "avg": 0.02,
+       "p99": 0.2
+      },
+      "draw:front": {
+       "avg": 0.14,
+       "p99": 0.4
+      },
+      "draw:fx": {
+       "avg": 0.46,
+       "p99": 4.3
+      },
+      "draw": {
+       "avg": 56.62,
+       "p99": 107.7
+      },
+      "draw:rest": {
+       "avg": 7.26,
+       "p99": null
+      }
+     },
+     "longTasks": 111,
+     "monsters": 1,
+     "glowOff": true,
+     "lightOff": true,
+     "pictureMemory": {
+      "sprites": 4386,
+      "mb": 384,
+      "maxSprites": 12000,
+      "maxMb": 384
+     },
+     "where": [
+      [
+       "(browser: painting and the rest)",
+       30.3
+      ],
+      [
+       "render/pixel",
+       19.1
+      ],
+      [
+       "render/hero",
+       9.9
+      ],
+      [
+       "render/hair",
+       7.3
+      ],
+      [
+       "(memory clean-up)",
+       4.1
+      ],
+      [
+       "render/mobs",
+       3.6
+      ],
+      [
+       "render/jobgear",
+       3.1
+      ],
+      [
+       "render/gear",
+       2.8
+      ],
+      [
+       "render/scenery",
+       1.6
+      ],
+      [
+       "ui/hud",
+       1.4
+      ],
+      [
+       "world/world",
+       1.2
+      ],
+      [
+       "src/main.js",
+       1.1
+      ],
+      [
+       "ui/night",
+       1
+      ],
+      [
+       "render/scene",
+       0.9
+      ]
+     ]
+    },
+    "garden": {
+     "arrived": {
+      "map": "garden",
+      "loadMs": 12.9,
+      "firstSecondWorstMs": 666.6,
+      "firstSecondFps": 3.9
+     },
+     "frames": 47,
+     "fps": 5.7,
+     "avgMs": 176.48,
+     "p50": 137.4,
+     "p95": 366.6,
+     "p99": 466.7,
+     "max": 466.7,
+     "over25ms": 47,
+     "over50ms": 47,
+     "referenceMs": 66.2,
+     "parts": {
+      "logic": {
+       "avg": 12.47,
+       "p99": 94.4
+      },
+      "bots": {
+       "avg": 1.97,
+       "p99": 4.9
+      },
+      "sound": {
+       "avg": 1.12,
+       "p99": 3.2
+      },
+      "draw:back": {
+       "avg": 29.6,
+       "p99": 124.6
+      },
+      "draw:people": {
+       "avg": 0.2,
+       "p99": 1
+      },
+      "draw:mobs": {
+       "avg": 0.11,
+       "p99": 0.5
+      },
+      "draw:party": {
+       "avg": 55.53,
+       "p99": 173.2
+      },
+      "draw:hero": {
+       "avg": 5.73,
+       "p99": 17.9
+      },
+      "draw:light": {
+       "avg": 0.81,
+       "p99": 2.1
+      },
+      "draw:front": {
+       "avg": 0.25,
+       "p99": 0.8
+      },
+      "draw:fx": {
+       "avg": 0.3,
+       "p99": 1.2
+      },
+      "draw": {
+       "avg": 108.65,
+       "p99": 246.3
+      },
+      "draw:rest": {
+       "avg": 16.12,
+       "p99": null
+      }
+     },
+     "longTasks": 48,
+     "monsters": 0,
+     "glowOff": true,
+     "lightOff": true,
+     "pictureMemory": {
+      "sprites": 4888,
+      "mb": 384,
+      "maxSprites": 12000,
+      "maxMb": 384
+     },
+     "where": [
+      [
+       "(browser: painting and the rest)",
+       41.7
+      ],
+      [
+       "render/pixel",
+       16
+      ],
+      [
+       "(memory clean-up)",
+       6.3
+      ],
+      [
+       "render/hero",
+       4.6
+      ],
+      [
+       "render/skygarden",
+       2.3
+      ],
+      [
+       "render/bossart",
+       2.3
+      ],
+      [
+       "world/garden-life",
+       1.6
+      ],
+      [
+       "world/world",
+       1.6
+      ],
+      [
+       "ui/night",
+       1.6
+      ],
+      [
+       "render/hair",
+       1.4
+      ],
+      [
+       "ui/hud",
+       1.4
+      ],
+      [
+       "render/mochi-anim",
+       1.3
+      ],
+      [
+       "render/garden",
+       1.2
+      ],
+      [
+       "render/scenery",
+       1.2
+      ]
+     ]
+    },
+    "windows": {
+     "arrived": {
+      "map": "sprout",
+      "loadMs": 8.2,
+      "firstSecondWorstMs": 216.6,
+      "firstSecondFps": 10.5
+     },
+     "frames": 84,
+     "fps": 10.2,
+     "avgMs": 98.05,
+     "p50": 83.3,
+     "p95": 224.9,
+     "p99": 249.9,
+     "max": 249.9,
+     "over25ms": 84,
+     "over50ms": 81,
+     "referenceMs": 48.9,
+     "parts": {
+      "logic": {
+       "avg": 4.84,
+       "p99": 74.2
+      },
+      "bots": {
+       "avg": 2.72,
+       "p99": 72.4
+      },
+      "sound": {
+       "avg": 0.5,
+       "p99": 2.3
+      },
+      "draw:back": {
+       "avg": 17.06,
+       "p99": 97.8
+      },
+      "draw:people": {
+       "avg": 4.42,
+       "p99": 17.2
+      },
+      "draw:mobs": {
+       "avg": 0.25,
+       "p99": 2.5
+      },
+      "draw:party": {
+       "avg": 19.8,
+       "p99": 49.4
+      },
+      "draw:hero": {
+       "avg": 3.85,
+       "p99": 24
+      },
+      "draw:light": {
+       "avg": 0.91,
+       "p99": 2.4
+      },
+      "draw:front": {
+       "avg": 0.35,
+       "p99": 1.1
+      },
+      "draw:fx": {
+       "avg": 1.08,
+       "p99": 2
+      },
+      "draw": {
+       "avg": 68.34,
+       "p99": 188.9
+      },
+      "draw:rest": {
+       "avg": 20.62,
+       "p99": null
+      }
+     },
+     "longTasks": 81,
+     "monsters": 0,
+     "glowOff": true,
+     "lightOff": true,
+     "pictureMemory": {
+      "sprites": 4735,
+      "mb": 384,
+      "maxSprites": 12000,
+      "maxMb": 384
+     },
+     "where": [
+      [
+       "(browser: painting and the rest)",
+       43.2
+      ],
+      [
+       "render/pixel",
+       15.2
+      ],
+      [
+       "(memory clean-up)",
+       7.8
+      ],
+      [
+       "render/hero",
+       7
+      ],
+      [
+       "render/hair",
+       2.2
+      ],
+      [
+       "render/scene",
+       1.9
+      ],
+      [
+       "ui/night",
+       1.9
+      ],
+      [
+       "render/scenery",
+       1.6
+      ],
+      [
+       "ui/hud",
+       1.2
+      ],
+      [
+       "core/quests",
+       1.1
+      ],
+      [
+       "world/world",
+       1.1
+      ],
+      [
+       "world/townlife",
+       1
+      ],
+      [
+       "render/mobs",
+       1
+      ],
+      [
+       "ui/kit",
+       0.9
+      ]
+     ]
+    }
+   },
+   "errors": []
+  }
+ }
+}

@@ -488,6 +488,13 @@ function frontPiece() {
 // (`lsx`: the way she faces, 1 to -1, eased through 0 as she turns to face us: only her glance turns with her)
 export function facePiece(name, blink = false, say = null, lsx = 1, close = 0, grow = 1) {
   const ex0 = EXPR[name] ?? EXPR.cheery;
+  // (Named only by what changes the picture, so one face is never painted twice under two names: her glance turns
+  // only open eyes that glance (`look`), lids close only open eyes, a shut eye grows only while shut. The speed check,
+  // 2026-12-13: on her first visit to Frozen Peak about a third of her new faces were repeats.)
+  const shut = Boolean(blink || ex0.closed);
+  if (shut || !ex0.eye?.look) lsx = 1;
+  if (shut) close = 0;
+  else grow = 1;
   const ex = lsx !== 1 && ex0.eye?.look ? { ...ex0, eye: { ...ex0.eye, look: [ex0.eye.look[0] * lsx, ex0.eye.look[1]] } } : ex0;
   const { SK } = T;
   return piece(`sg2:face:${EYE.style}:${HAIR.style}:${name}:${blink ? 1 : 0}:${say ?? ''}:${lsx}:${close}:${grow}`, [-24, -26, 24, 26], (P) => {
