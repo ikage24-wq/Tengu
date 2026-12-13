@@ -16,6 +16,7 @@
 // (Cute, not gross: knots long and narrow with the grain, never round and ringed; the rings are the trunk's,
 // round her, never round a spot.)
 import { TAU, cr, poly, ell, rgba, lin, rad, ribbon, piece, drawPiece } from '../bossart/kit.js';
+import { phase } from '../phase.js';
 
 const ID = 'hollow6';
 const G = 380;
@@ -429,7 +430,7 @@ export function drawHeartBack(ctx, t, cam, width, height, time, layerY, air, map
     ctx.stroke();
   }
   // sap glowing along a few rings: her heart, breathing slowly (calmer once she sleeps)
-  const breath = 0.6 + 0.4 * Math.sin(time * (calm ? 0.6 : 1.1));
+  const breath = 0.6 + 0.4 * Math.sin(phase(null, 'alderheart:breath', time, calm ? 0.6 : 1.1));
   for (const [rx, a0, a1] of [[264, 1.06, 1.3], [264, 1.7, 1.93], [390, 1.12, 1.4], [390, 1.6, 1.86], [558, 1.17, 1.33], [558, 1.68, 1.82], [726, 1.1, 1.24], [726, 1.76, 1.9]]) {
     ctx.beginPath();
     ctx.ellipse(RING.x, RING.y, rx, rx * 0.66, 0, Math.PI * a0, Math.PI * a1);

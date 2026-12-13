@@ -7,6 +7,7 @@ import { E, T, F, R, sprite, blit, snap, mix, shade } from './pixel.js';
 import { ITEMS } from '../data/items.js';
 import { GACHA_LOOKS, GACHA_SETS, COLOURWAYS } from '../data/outfits-gacha.js';
 import { recolourCtx } from '../core/colourway.js';
+import { phase } from './phase.js';
 
 const INK = '#3a2d4f';
 const RARITY = {
@@ -281,7 +282,7 @@ export function drawMachine(ctx, x, y, { crank = 0, shake = false, theme = SPROU
   // The marquee: bulbs round the globe, every third lit, the pattern chasing round (faster while
   // you crank).
   const n = 18;
-  const step = Math.floor(time * (shake ? 14 : 5));
+  const step = Math.floor(phase(theme, 'gacha:bulbs', time, shake ? 14 : 5));
   // (The bulbs sit on a gold ring round the globe.)
   ctx.strokeStyle = '#c8962a';
   ctx.lineWidth = 2.2;

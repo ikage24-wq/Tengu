@@ -17,6 +17,7 @@ import { sprite, blit, R, E, T, F, snap } from './pixel.js';
 import { drawPosed } from './hero.js';
 import { ik, limb, pawCycle, bone } from './quadruped.js';
 import { MOUNTS } from '../data/mounts.js';
+import { drawRandom } from './drawrand.js';
 
 const TAU = Math.PI * 2;
 export const MW = 64;
@@ -602,9 +603,9 @@ export function drawMount(ctx, who, mount, x, y, time, motion, rider = null) {
   // Steam from the kettle's spout, a wake behind the turtle.
   const sx = (bx) => (flip ? x + (MW / 2 - bx) : x - MW / 2 + bx);
   const fx = bits(st, time, [
-    ...(steam && Math.random() < dt * 30 ? [{ kind: 'steam', x: sx(55), y: top + 19, vx: facing * 10, life: 0.6 }] : []),
-    ...(wake && Math.random() < dt * 18 ? [{ kind: 'wake', x: sx(12), y: y - 2, vx: -facing * 14, life: 0.7 }] : []),
-    ...(mount === 'nimbus' && m.speed > 0.15 && Math.random() < dt * 8 ? [{ kind: 'puff', x: sx(10), y: top + 30, vx: -facing * 12, life: 0.9 }] : []),
+    ...(steam && drawRandom() < dt * 30 ? [{ kind: 'steam', x: sx(55), y: top + 19, vx: facing * 10, life: 0.6 }] : []),
+    ...(wake && drawRandom() < dt * 18 ? [{ kind: 'wake', x: sx(12), y: y - 2, vx: -facing * 14, life: 0.7 }] : []),
+    ...(mount === 'nimbus' && m.speed > 0.15 && drawRandom() < dt * 8 ? [{ kind: 'puff', x: sx(10), y: top + 30, vx: -facing * 12, life: 0.9 }] : []),
   ]);
   for (const b of fx) {
     const k = (time - b.t0) / b.life;

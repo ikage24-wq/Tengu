@@ -27,6 +27,7 @@
 import { TAU, clamp, sstep, ell, pen, glow, sparkle, hash } from './fx.js';
 import { GOLD, ROSE, CREAM, DAWN, SNOOZE, PLUME, SLEEP } from './palette.js';
 import { drawHandbell } from './dress.js';
+import { phase } from '../phase.js';
 
 const SW = 640;
 const SH = 360;
@@ -182,7 +183,7 @@ function button(ctx, x, y, lit, pressed, time, dim = 0) {
   }
 }
 // the alarm building over a stretch of floor: a soft rose shiver rising from it
-function alarmBand(ctx, x0, x1, y, p, time) {
+function alarmBand(ctx, x0, x1, y, p, time, owner = null) {
   if (x1 - x0 < 2) return;
   ctx.save();
   const h = 26 + 40 * p;
@@ -195,7 +196,7 @@ function alarmBand(ctx, x0, x1, y, p, time) {
   ctx.lineCap = 'round';
   pen(ctx, rgba(ROSE.deep, 0.35 + 0.4 * p), 1.4);
   for (let x = x0 + 14; x < x1 - 8; x += 38) {
-    const sh = Math.sin(time * (18 + 20 * p) + x) * (1 + 2 * p);
+    const sh = Math.sin(phase(owner, 'reveille:alarm', time, 18 + 20 * p) + x) * (1 + 2 * p);
     ctx.beginPath();
     ctx.moveTo(x - 4 + sh, y - 8);
     ctx.lineTo(x + sh, y - 13 - 4 * p);
@@ -290,7 +291,7 @@ function snoozeWarn(ctx, z, x, y, p, time) {
   if (show <= 0.01) return;
   ctx.save();
   ctx.globalAlpha *= show;
-  alarmBand(ctx, Math.max(-4, left), Math.min(SW + 4, right), y, p, time);
+  alarmBand(ctx, Math.max(-4, left), Math.min(SW + 4, right), y, p, time, z);
   if (z.art) {
     const pop = sstep(p / 0.15);
     for (const bx of z.xs ?? []) {
@@ -472,7 +473,7 @@ function lightWarn(ctx, z, x, y, p, time) {
   ctx.fillStyle = g;
   ctx.fillRect(left, y - 80, right - left, 82);
   ctx.restore();
-  alarmBand(ctx, left, right, y, p * 0.8, time);
+  alarmBand(ctx, left, right, y, p * 0.8, time, z);
 }
 function lightHit(ctx, z, x, y, u, e, fade, time) {
   if (z.art) {

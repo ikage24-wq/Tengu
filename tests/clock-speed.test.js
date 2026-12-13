@@ -13,15 +13,11 @@ const ROOT = new URL('../src/render/', import.meta.url);
 // names that are fixed per item in every place they're used (checked by hand 2026-12-02)
 const STEADY = new Set(['i', 'j', 'k', 'h', 'f', 'r', 'row', 'hs', 'par', 'seed', 'rarity', 't', 's_index']);
 // file:name pairs fixed per item where a short name could mean either (checked by hand)
-const STEADY_AT = new Set(['courseart.js:s', 'lagoon.js:t', 'assets/index.js:a.fps']);
-const KNOWN = new Set([
-  'astraea/looks.js:p', 'bossfx.js:p', 'chanterelle/looks.js:p', 'mochi-toys.js:wind', 'town.js:wind', 'courseart.js:near', 'garden-weather.js:near',
-  'courseart.js:flap', 'fishing.js:run', 'harbor/index.js:pulling', 'sproutvillage/index.js:pulling', 'alderheart/index.js:calm', 'aquarium.js:c.on',
-  'cosmetics.js:ring', 'courseart.js:brisk', 'courseart.js:whip', 'courseart.js:beat', 'dungeon.js:freeing', 'furniture.js:WEATHER_WIND.boost',
-  'garden.js:heat', 'garden.js:lean', 'garden.js:wx', 'garden.js:time',
-  // bosses' glows and motes quickening as a move charges (`p`, the move's progress)
-  'folio/looks.js:p', 'gale/looks.js:p', 'grandkettle/looks.js:p', 'moray/looks.js:p', 'reveille/looks.js:p', 'sulk/looks.js:p', 'toffee/looks.js:p', 'twins/looks.js:p', 'island.js:step', 'library/index.js:on', 'mochi-toys.js:w', 'gacha.js:shake', 'courseart.js:shake', 'hostess/looks.js:lit',
-]);
+const STEADY_AT = new Set(['courseart.js:s', 'lagoon.js:t', 'assets/index.js:a.fps', 'garden-weather.js:near']);
+// (2026-12-13, engine upgrade 24: the rest now carry their phase forward, render/phase.js. These two wait because
+// their drawing has nothing steady to keep its phase on: the cheer squad's flag is drawn through the pose with no
+// one's name, and a cage is drawn by scene.js with a clock shifted per cage.)
+const KNOWN = new Set(['courseart.js:brisk', 'dungeon.js:freeing']);
 
 function speedsIn(code) {
   // (comments blanked out, their lines kept)

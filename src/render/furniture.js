@@ -16,6 +16,7 @@ import { drawMount } from './mounts.js';
 import { FISH_BY_ID } from '../data/fishing.js';
 import { gameHour } from '../world/daytime.js';
 import { WEATHER_WIND } from './terrain.js';
+import { phase } from './phase.js';
 
 const TAU = Math.PI * 2;
 const WOOD = '#c89a6a';
@@ -830,7 +831,7 @@ export function drawPiece(ctx, p, x, y, time, { night = 0, char = null, ghost = 
   }
   // The pinwheels, turning - faster in a wind.
   if (def.id === 'garden_pinwheels') {
-    const spin = time * (2.4 + WEATHER_WIND.boost * 6);
+    const spin = phase(p, 'pinwheel', time, 2.4 + WEATHER_WIND.boost * 6);
     const sticks = [[6.4, 3], [13.4, 1], [20.4, 4]];
     for (const [i, [sx, sy]] of sticks.entries()) {
       const px = x - def.w / 2 + (p.flip ? def.w - sx : sx);

@@ -66,6 +66,7 @@ import './gardenart.js';
 import { signText, signBoard } from './signfont.js';
 import * as SG from './skygarden/props.js';
 import { pinWheelPiece, pinStickPiece, tuftPiece, ROPE } from './skygarden/pieces.js';
+import { phase } from './phase.js';
 
 const TAU = Math.PI * 2;
 const WOOD = '#c8945a';
@@ -1276,7 +1277,7 @@ function nurseryLife(ctx, ox, oy, time, night, heat = 0) {
   // kitchen: while you cook at it, `heat`, the kettle comes up to a rolling steam.)
   const puffs = 4 + Math.round(4 * heat);
   for (let i = 0; i < puffs; i++) {
-    const u = (time * (0.3 + 0.25 * heat) + i / puffs) % 1;
+    const u = (phase(null, 'nursery:puffs', time, 0.3 + 0.25 * heat) + i / puffs) % 1;
     const sx = ox + 278 + Math.sin(u * 5 + i * 1.6) * (2 + u * 8);
     const sy = oy + 328 - u * 56;
     ctx.globalAlpha = Math.min(1, u * 5) * (1 - u) ** 1.3 * 0.5;
@@ -2777,7 +2778,7 @@ function drawPiece(ctx, map, kind, wx, extra, cam, width, time) {
       const py = gy - 46;
       ctx.fillStyle = WOOD_DK;
       ctx.fillRect(snap(px - 0.5), snap(py), 1, 22);
-      const a = time * (2 + lean(time, wx) * 3);
+      const a = phase(null, 'garden:pinwheel:' + wx, time, 2 + lean(time, wx) * 3);
       const cols = ['#ff9ec0', '#9fd0f0', '#ffd27a', '#a8dc94'];
       for (let k = 0; k < 4; k++) {
         const t = a + (k * Math.PI) / 2;

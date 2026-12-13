@@ -1,5 +1,6 @@
 // How the capsule skins (data/cosmetics.js) dress your chat bubble, name tag and damage numbers:
 // the decorations drawn round them, each alive (petals drifting, a vine's leaves stirring).
+import { phase } from './phase.js';
 
 const TAU = Math.PI * 2;
 
@@ -342,7 +343,7 @@ export function bubbleDeco(ctx, deco, bx, by, w, h, time) {
     // swinging and now and then ringing (a little shake and two sound arcs).
     rope(ctx, bx - 0.6, by - 0.6, w + 1.2, h + 1.2, 5);
     const ring = (time % 3.2) < 0.5;
-    const sw = Math.sin(time * (ring ? 18 : 2)) * (ring ? 0.35 : 0.12);
+    const sw = Math.sin(phase(deco, 'deco:ring', time, ring ? 18 : 2)) * (ring ? 0.35 : 0.12);
     ctx.save();
     ctx.translate(bx + w - 3, by - 1.6);
     ctx.rotate(sw);

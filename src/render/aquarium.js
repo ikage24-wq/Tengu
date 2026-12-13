@@ -9,6 +9,7 @@ import { art, place } from './scenery.js';
 import { drawMochiAnim } from './mochi-anim.js';
 import { rollMochi } from '../data/mochi-genes.js';
 import { WARABI } from '../data/scenes.js';
+import { phase } from './phase.js';
 
 const TAU = Math.PI * 2;
 const WARABI_MOCHI = { genes: null, dir: 1, speed: 0, dist: 0, size: 'grown', runPoints: 300, easy: true, idleBits: ['lookaround'] };
@@ -189,7 +190,7 @@ export function drawAquaBack(ctx, world, cam, time) {
     ctx.save();
     const n = c.on ? 18 : 5;
     for (let k = 0; k < n; k++) {
-      const u = (time * (c.on ? 0.9 : 0.2) + k * 0.13) % 1;
+      const u = (phase(c, 'aqua:current', time, c.on ? 0.9 : 0.2) + k * 0.13) % 1;
       const span = c.x2 - c.x1;
       const wx = c.dir > 0 ? c.x1 + u * span : c.x2 - u * span;
       const x = wx - cam.x;

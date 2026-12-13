@@ -21,6 +21,7 @@
 //              darkening as its pillow comes, the pillow arcing in; landing, a soft bounce and puffs
 //   sbSun      Sunshower (everyone, his last phase): a soft warm tint, rain and a rainbow arching over the
 //              deck; landing, the rain sparkles through it, "...sniff!"
+import { phase } from '../phase.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -395,7 +396,7 @@ function sobWarn(ctx, z, x, y, p, time) {
   for (const d of [-1, 1]) {
     const n = Math.max(2, Math.floor((R - r0) / 26));
     for (let i = 0; i < n; i++) {
-      const v = (time * (1.2 + p) + i * 0.37 + (d > 0 ? 0.5 : 0)) % 1;
+      const v = (phase(z, 'sulk:sob', time, 1.2 + p) + i * 0.37 + (d > 0 ? 0.5 : 0)) % 1;
       const sx = x + d * (r0 + 10 + ((i + 0.5) / n) * (R - r0 - 20));
       streak(ctx, sx, y - 90 + v * 80, 10, (0.3 + 0.6 * p) * Math.sin(Math.PI * v));
     }

@@ -44,6 +44,7 @@ import { NOODLE_OWN_WARN } from './noodle/looks.js';
 import { MONDAY_OWN_WARN } from './monday/looks.js';
 import { REVEILLE_OWN_WARN } from './reveille/looks.js';
 import { PRISMARIS_OWN_WARN } from './prismaris/looks.js';
+import { phase } from './phase.js';
 
 const TAU = Math.PI * 2;
 const SW = 640;
@@ -302,7 +303,7 @@ export function castWarn(ctx, z, x, y, p, time) {
   } else if (look === 'shush') {
     // Rings of hush rolling out from her beak, quicker as it comes.
     for (let k = 0; k < 3; k++) {
-      const u = (time * (0.8 + p) + k / 3) % 1;
+      const u = (phase(z, 'bossfx:shush', time, 0.8 + p) + k / 3) % 1;
       for (const side of [-1, 1]) arcs(ctx, x + side * (12 + u * 60), y - 70, 12 + u * 30, side, (1 - u) * (0.35 + p * 0.55), '#e8dcff', 2.4);
     }
   } else if (look === 'overdue' || look === 'books' || look === 'study') {

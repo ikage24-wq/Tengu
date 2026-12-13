@@ -26,6 +26,8 @@ import { rollMochi } from '../data/mochi-genes.js';
 import { introLen, PODIUM, CREST_AHEAD } from '../world/mochi-race.js';
 import { WATER_BED, WATER_LIFE, swell } from './water.js';
 import { MAPS } from '../data/maps.js';
+import { phase } from './phase.js';
+import { drawRandom } from './drawrand.js';
 
 const TAU = Math.PI * 2;
 // (Screen-space repeats for a backdrop plane: index i, its screen x, `factor` of the camera.)
@@ -876,7 +878,7 @@ export function noteRace(map, R, cam, time) {
     r.kickAt = r.m.dist;
     for (let k = 0; k < (map.look.leaves || map.look.calm ? 1 : 2); k++) {
       const kick = map.look.kicks ?? PETALS;
-      KICKS.push({ x: r.x - 4 - Math.random() * 4, y: r.y - 1, vx: -12 - Math.random() * 26, vy: -26 - Math.random() * 30, age: 0, life: 0.8 + Math.random() * 0.4, rot: Math.random() * 6, spin: (Math.random() - 0.5) * 14, c: kick[Math.floor(Math.random() * kick.length)] });
+      KICKS.push({ x: r.x - 4 - drawRandom() * 4, y: r.y - 1, vx: -12 - drawRandom() * 26, vy: -26 - drawRandom() * 30, age: 0, life: 0.8 + drawRandom() * 0.4, rot: drawRandom() * 6, spin: (drawRandom() - 0.5) * 14, c: kick[Math.floor(drawRandom() * kick.length)] });
     }
   }
   for (const p of KICKS) {
@@ -1260,7 +1262,7 @@ function shakeTrees(map, R, mo, time) {
     mo.trees[wx] = time;
     const top = groundAt(map, wx) - 128;
     for (let k = 0, n = kind === 'mr_sakura' ? 16 : 6; k < n; k++) {
-      FALLS.push({ x: wx + (Math.random() - 0.5) * 110, y: top + Math.random() * 50, vx: (Math.random() - 0.5) * 10, vy: 6 + Math.random() * 12, age: -Math.random() * 0.3, life: 2.4 + Math.random() * 1.2, rot: Math.random() * 6, spin: (Math.random() - 0.5) * 6, phase: Math.random() * 6, c: (map.look.petals ?? PETALS)[k % (map.look.petals ?? PETALS).length] });
+      FALLS.push({ x: wx + (drawRandom() - 0.5) * 110, y: top + drawRandom() * 50, vx: (drawRandom() - 0.5) * 10, vy: 6 + drawRandom() * 12, age: -drawRandom() * 0.3, life: 2.4 + drawRandom() * 1.2, rot: drawRandom() * 6, spin: (drawRandom() - 0.5) * 6, phase: drawRandom() * 6, c: (map.look.petals ?? PETALS)[k % (map.look.petals ?? PETALS).length] });
     }
   }
 }
@@ -1664,7 +1666,7 @@ const SQUAD_FPS = 24;
 // A blossom pom-pom: a puff of petal fronds in pinks and white round a pale heart, the fronds
 // turning and shimmering as it's shaken.
 function pomPom(ctx, x, y, time, seed, shake, P = CASTS.sakura.pom, k = 0.72) {
-  const spin = time * (0.8 + shake * 1.2) + seed;
+  const spin = phase(P, 'pom:' + seed, time, 0.8 + shake * 1.2) + seed;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k, k);
@@ -2163,7 +2165,7 @@ const rowboatArt = (v) => art(`mc-rowboat|${v}`, 44, 14, () => [
 function rowboat(ctx, x, y, v, time, youX = null) {
   const near = youX != null && Math.abs(youX - x) < 90;
   const bob = Math.sin(time * 1.4 + v * 2) * 1.1;
-  const tilt = Math.sin(time * (near ? 2.6 : 1.1) + v) * (near ? 0.06 : 0.03);
+  const tilt = Math.sin(phase(null, 'rowboat:' + v, time, near ? 2.6 : 1.1) + v) * (near ? 0.06 : 0.03);
   pivoted(ctx, x, y, tilt, () => {
     const pool = picnickers();
     for (let k = 0; k < 2; k++) {
@@ -2283,7 +2285,7 @@ function stepDrops(map, dt, time) {
       if (RINGS.length < 40) RINGS.push({ x: p.x, y: w.y, t: time });
     } else if (!w && p.y >= groundAt(map, p.x)) {
       p.age = p.life;
-      if (!p.c && WET.length < 60) WET.push({ x: p.x, y: groundAt(map, p.x), t: time, r: 1.2 + Math.random() * 1.4 });
+      if (!p.c && WET.length < 60) WET.push({ x: p.x, y: groundAt(map, p.x), t: time, r: 1.2 + drawRandom() * 1.4 });
     }
   }
   for (let i = DROPS.length - 1; i >= 0; i--) if (DROPS[i].age >= DROPS[i].life) DROPS.splice(i, 1);
@@ -2301,19 +2303,19 @@ function noteLake(map, R, mo, dt, time) {
     const was = r.caMode;
     r.caMode = r.m.mode;
     if (R.phase !== 'run' || !was || was === r.m.mode) {
-      if (r.caOut != null && time - r.caOut < 1.4 && Math.random() < dt * 7) drop(r.x - 2 + Math.random() * 4, r.y - 6 - Math.random() * 8, (Math.random() - 0.5) * 8, 10);
+      if (r.caOut != null && time - r.caOut < 1.4 && drawRandom() < dt * 7) drop(r.x - 2 + drawRandom() * 4, r.y - 6 - drawRandom() * 8, (drawRandom() - 0.5) * 8, 10);
       continue;
     }
     if (r.m.mode === 'swim') {
       const w = waterUnder(map, r.x + 6) ?? waterUnder(map, r.x - 6);
       const y = w ? w.y : r.y;
       CROWNS.push({ x: r.x + 4, y, t: time, big: r.you, seed: r.x });
-      for (let k = 0, n = r.you ? 20 : 12; k < n; k++) drop(r.x + 4 + (Math.random() - 0.4) * 10, y - 1, (Math.random() - 0.35) * 80, -60 - Math.random() * 90);
+      for (let k = 0, n = r.you ? 20 : 12; k < n; k++) drop(r.x + 4 + (drawRandom() - 0.4) * 10, y - 1, (drawRandom() - 0.35) * 80, -60 - drawRandom() * 90);
     } else if (was === 'swim') {
       r.caOut = time;
       for (let k = 0; k < 14; k++) {
         const s = k % 2 ? 1 : -1;
-        drop(r.x + s * (3 + Math.random() * 4), r.y - 8 - Math.random() * 12, s * (35 + Math.random() * 45), -30 - Math.random() * 45, 0.9);
+        drop(r.x + s * (3 + drawRandom() * 4), r.y - 8 - drawRandom() * 12, s * (35 + drawRandom() * 45), -30 - drawRandom() * 45, 0.9);
       }
     }
   }
@@ -2323,7 +2325,7 @@ function noteLake(map, R, mo, dt, time) {
     if (k < 0.15 || k > 1.0) continue;
     const w = waterUnder(map, wx);
     const H = jetHeight(k);
-    for (const s of [-1, 1]) if (Math.random() < 0.55) drop(wx + s * (8 + 0.14 * H), (w?.y ?? 0) - H, s * (12 + Math.random() * 34), -20 - Math.random() * 30, 1.1);
+    for (const s of [-1, 1]) if (drawRandom() < 0.55) drop(wx + s * (8 + 0.14 * H), (w?.y ?? 0) - H, s * (12 + drawRandom() * 34), -20 - drawRandom() * 30, 1.1);
   }
 }
 // A buoy fountain's height `k` seconds after yours passed: it leaps up, holds a moment, falls away.
@@ -3806,7 +3808,7 @@ function noteMaple(map, R, mo, time) {
   (mo.tops ??= {})[wx] ??= time;
   // (The pounders on its ledge go too: they're keyed by their own spot.)
   for (const [kind, px] of map.townPieces ?? []) if (kind === 'mr_pound' && px > wx && px < wx + 120) mo.tops[px] ??= time;
-  for (let k = 0; k < 9; k++) drop(wx - 4 - Math.random() * 22, e.top + 2, (Math.random() - 0.5) * 16, -10 - Math.random() * 20, 2.2, ['#c8a07a', '#a8805a', '#e0c098'][k % 3]);
+  for (let k = 0; k < 9; k++) drop(wx - 4 - drawRandom() * 22, e.top + 2, (drawRandom() - 0.5) * 16, -10 - drawRandom() * 20, 2.2, ['#c8a07a', '#a8805a', '#e0c098'][k % 3]);
 }
 // ---------- Cloud Glide ('course:snow'; its redraw, 2026-11-13) ----------
 // A winter glide off a snowy peak (the seasons' last: spring, summer, autumn, winter). Far off,
@@ -3893,7 +3895,7 @@ function streamers(ctx, px, top, time, k, n0) {
     ctx.beginPath();
     for (let i = 0; i <= 10; i++) {
       const u = i / 10;
-      const wave = Math.sin(time * (5 + whip * 10) - u * 7 + r * 2) * (1.2 + whip * 3) * u;
+      const wave = Math.sin(phase(null, 'streamers:' + n0, time, 5 + whip * 10) - u * 7 + r * 2) * (1.2 + whip * 3) * u;
       const x = px + u * len;
       const y = top + 2 + r * 3 + u * (4 - whip * 3) + wave;
       if (i) ctx.lineTo(x, y);
@@ -3918,11 +3920,11 @@ function snowMarker(ctx, x, gy, time, wx, k) {
   ctx.moveTo(x + 2, gy - 38);
   for (let i = 0; i <= 8; i++) {
     const u = i / 8;
-    ctx.lineTo(x + 2 + u * 18, gy - 38 + u * 4 + Math.sin(time * (4 + flap * 12) - u * 6) * (1 + flap * 2.4) * u);
+    ctx.lineTo(x + 2 + u * 18, gy - 38 + u * 4 + Math.sin(phase(null, 'snowmarker:' + wx, time, 4 + flap * 12) - u * 6) * (1 + flap * 2.4) * u);
   }
   for (let i = 8; i >= 0; i--) {
     const u = i / 8;
-    ctx.lineTo(x + 2 + u * 18, gy - 31 + u * 0.6 + Math.sin(time * (4 + flap * 12) - u * 6) * (1 + flap * 2.4) * u);
+    ctx.lineTo(x + 2 + u * 18, gy - 31 + u * 0.6 + Math.sin(phase(null, 'snowmarker:' + wx, time, 4 + flap * 12) - u * 6) * (1 + flap * 2.4) * u);
   }
   ctx.closePath();
   ctx.fill();
@@ -4227,12 +4229,12 @@ function noteSnow(map, R, mo, time) {
     if (R.phase !== 'run' || !was || was === r.m.mode) continue;
     if (r.m.mode === 'fly' && r.you) {
       mo.launch ??= time;
-      for (let k = 0; k < 14; k++) drop(r.x + Math.random() * 6, r.y - 4 - Math.random() * 10, 20 + Math.random() * 60, -30 - Math.random() * 50, 1.2, k % 2 ? '#fff4b0' : '#ffffff');
+      for (let k = 0; k < 14; k++) drop(r.x + drawRandom() * 6, r.y - 4 - drawRandom() * 10, 20 + drawRandom() * 60, -30 - drawRandom() * 50, 1.2, k % 2 ? '#fff4b0' : '#ffffff');
     }
     if (was === 'fly' && r.m.mode === 'run') {
       const gy = groundAt(map, r.x);
       if (RINGS.length < 40) RINGS.push({ x: r.x, y: gy, t: time });
-      for (let k = 0; k < (r.you ? 14 : 8); k++) drop(r.x + (Math.random() - 0.5) * 10, gy - 1, (Math.random() - 0.5) * 70, -30 - Math.random() * 50, 1, SNOWS[k % 3]);
+      for (let k = 0; k < (r.you ? 14 : 8); k++) drop(r.x + (drawRandom() - 0.5) * 10, gy - 1, (drawRandom() - 0.5) * 70, -30 - drawRandom() * 50, 1, SNOWS[k % 3]);
     }
   }
   if (R.phase === 'run') for (const [kind, wx] of map.townPieces ?? []) if (kind === 'mr_marker' && RUN.you.x >= wx) (mo.markers ??= {})[wx] ??= time;
@@ -6112,7 +6114,7 @@ function subjects(ctx, map, x, gy, wx, time) {
     // Its little flag, held up and waving.
     const fx = mx + facing * 5;
     const fy = gy - 15 - hop - beat * 1.6;
-    const wave = Math.sin(time * (6 + beat) + k * 2) * 0.3;
+    const wave = Math.sin(phase(null, 'subject:' + wx + ':' + k, time, 6 + beat) + k * 2) * 0.3;
     ctx.save();
     ctx.translate(fx, fy);
     ctx.rotate(facing * (0.5 + wave));

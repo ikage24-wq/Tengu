@@ -19,6 +19,7 @@ import { puff } from '../fxkit.js';
 import { layoutOf } from './layout.js';
 import { INK, CLOCK, nightMarketPiece, canalHousePiece, fishStallPiece, cartPiece, chainBenchPiece, clockTowerPiece, padlockPiece, officePiece, fishVanePiece, fountainPiece, boardPiece, stovePiece, workshedPiece, boardwalkPiece, galleonPiece, mothHallPiece, mothLanternPiece, marloweHousePiece, warehousePiece, warehouseDoorsPiece, netRackPiece, berthPiece, steamerPiece, lighthousePiece, lampPiece, gatePiece, peekPiece, openingPath } from './buildings.js';
 import { drawHarborFar } from './back.js';
+import { phase } from '../phase.js';
 
 let L = null;
 let LKEY = null;
@@ -452,7 +453,7 @@ function drawGacha(ctx, map, x, gy, time) {
   both(ctx, crankPiece());
   ctx.restore();
   const n = 14;
-  const step = Math.floor(time * (pulling ? 14 : 4));
+  const step = Math.floor(phase(map, 'harbor:bulbs', time, pulling ? 14 : 4));
   for (let i = 0; i < n; i++) {
     const a = Math.PI * (1.08 + (i / (n - 1)) * 0.84);
     const lx = Math.cos(a) * (GLOBE.r + 4);

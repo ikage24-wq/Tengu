@@ -36,6 +36,7 @@ import { PLOT_X, TIER_Y, TIER_X, G, IN, hutWidth, plotGrowth } from '../world/ho
 import { ROOM_BY_ID, FARM_SECS } from '../data/home.js';
 import { drawItemIcon } from './icons.js';
 import { drawFarmAnimal } from './farmrigs.js';
+import { phase } from './phase.js';
 
 const TAU = Math.PI * 2;
 const WOOD = '#c89a6a';
@@ -867,7 +868,7 @@ export function drawIslandPiece(ctx, map, kind, wx, extra, cam, width, time) {
         const color = ITEMS[plot.id]?.color ?? '#ff8fb0';
         const pic = plantArt(lookOf(plot.id), color, step);
         for (const dx of [-17, 0, 17]) {
-          const sway = Math.sin(time * (step >= 4 ? 2.4 : 1.5) + i * 1.7 + dx * 0.11) * (step >= 4 ? 0.09 : 0.05);
+          const sway = Math.sin(phase(null, 'island:plant:' + plot.id + ':' + dx, time, step >= 4 ? 2.4 : 1.5) + i * 1.7 + dx * 0.11) * (step >= 4 ? 0.09 : 0.05);
           ctx.save();
           ctx.translate(snap(px + dx), ty - 2);
           ctx.rotate(sway);

@@ -55,6 +55,7 @@ import { drawQuayBack, drawQuayFront } from './quay.js';
 import { drawLagoonGround, drawLagoonPiece, drawLagoonOverhead, drawVoyage, drawVoyageDeck } from './lagoon.js';
 import { drawCoinPiece } from './coinbridge.js';
 import { drawProloguePiece } from './prologue.js';
+import { phase } from './phase.js';
 
 const hash = (n) => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -665,7 +666,7 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
       // (With the wind back, they swing and ring all the time.)
       const nudge = wind ? 0.75 + 0.25 * Math.sin(time * 0.7) : Math.max(0, Math.sin(time * 0.5)) ** 10;
       for (const [cx, len] of TOWER_CHIMES) {
-        const a = Math.sin(time * (wind ? 3.1 : 2.2) + cx * 0.3) * (0.015 + (wind ? 0.16 : 0.09) * nudge);
+        const a = Math.sin(phase(null, 'town:chime:' + cx, time, wind ? 3.1 : 2.2) + cx * 0.3) * (0.015 + (wind ? 0.16 : 0.09) * nudge);
         const ay = top + ccy + 18 - Math.sqrt(Math.max(0, 1 - ((cx - ccx) / ccr) ** 2)) * 14;
         ctx.save();
         ctx.translate(left + cx, ay);
@@ -682,10 +683,10 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
       const left = x - FORGE.w / 2;
       const top = gy + 2 - FORGE.h;
       // (With the wind back, the bellows fill: the fire roars bright and the sparks fly thick.)
-      glowSoft(ctx, left + FORGE.mouth[0], gy - 12, wind ? 64 : 46, '#ff8a3a', (wind ? 0.42 : 0.28) + 0.08 * Math.sin(time * (wind ? 2.6 : 1.4) + wx * 0.01));
+      glowSoft(ctx, left + FORGE.mouth[0], gy - 12, wind ? 64 : 46, '#ff8a3a', (wind ? 0.42 : 0.28) + 0.08 * Math.sin(phase(null, 'town:forge', time, wind ? 2.6 : 1.4) + wx * 0.01));
       chimneySmoke(ctx, left + (FORGE.chimney[0] + FORGE.chimney[1]) / 2, top - 4, time, wx * 0.01);
       for (let k = 0; k < (wind ? 3 : 1); k++) {
-        const u = (time * (wind ? 0.9 : 0.5) + k / 3) % 1;
+        const u = (phase(null, 'town:sparks', time, wind ? 0.9 : 0.5) + k / 3) % 1;
         if (u < 0.5) sparkleAt(ctx, left + FORGE.mouth[0] + Math.sin(time * 3 + k * 2) * 12, gy - 10 - u * 50, 1.6 * (1 - u * 2), '#ffd36b', 1 - u * 2);
       }
     } else if (kind === 'fishstall') place(ctx, fishStallArt(), snap(x), gy + 2);

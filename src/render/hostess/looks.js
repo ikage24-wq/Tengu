@@ -21,6 +21,7 @@
 //               moonlight gathering; landing, twelve gold rings of sound rolling out over the roof
 
 import { glow, pen, sparkle, ell, hash, sstep, clamp, TAU } from '../marigold/fx.js';
+import { phase } from '../phase.js';
 
 const GOWN = ['#ffe6a6', '#ffbb4c', '#f6922e', '#d06a24'];
 const PETAL = ['#fff4c4', '#ffd26a', '#ffae3c'];
@@ -217,7 +218,7 @@ function stepsWarn(ctx, z, x, y, p, time) {
   const lit = 0.35 + 0.65 * sstep(wait);
   floorRing(ctx, x, y, r, `rgba(255,214,120,${0.12 + 0.2 * lit})`, 'rgba(196,143,44,1)', lit, 1.6 + lit);
   for (let f = 0; f < 3; f++) {
-    const an = time * (1 + lit * 2) + (f / 3) * TAU;
+    const an = phase(z, 'hostess:steps', time, 1 + lit * 2) + (f / 3) * TAU;
     print(ctx, x + Math.cos(an) * r * 0.55, y + Math.sin(an) * r * 0.14, 5, an + Math.PI / 2, 0.4 + 0.6 * lit);
   }
   const ny = y - 48 + Math.sin(time * 3 + n) * 2;

@@ -10,6 +10,7 @@
 // Drawn from progress `p` (0-1) at (x, y), the healed one's feet. Returns false for kinds it doesn't draw.
 import { glow, sparkle, hash, TAU } from './marigold/fx.js';
 import { fxWin as W, fxStage as S, fxEase as ease, fxSpringy as springy, rgbaH } from './chanterelle/looks.js';
+import { drawRandom } from './drawrand.js';
 
 const MINT = ['#f2fff8', '#c8f6de', '#86e2b6', '#46b486'];
 const GOLDH = ['#fffbe8', '#ffe6a0'];
@@ -138,7 +139,7 @@ function crown(ctx, x, y, p, k) {
 }
 
 function heal(ctx, f, x, y, p, { k = 1, ring = 26, full = true } = {}) {
-  const seed = (f.seed ??= Math.random());
+  const seed = (f.seed ??= drawRandom());
   if (full) ribbons(ctx, x, y, p, k, seed, false);
   floorBloom(ctx, x, y, p, k, ring * k, seed);
   // the warm glow gathering at their heart (low on the chest and soft, never fogging their face)

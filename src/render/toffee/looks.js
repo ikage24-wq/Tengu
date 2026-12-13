@@ -26,6 +26,7 @@
 // reeled back along the floor on its taffy strand.
 
 import { glow, pen, sparkle, ell, hash, sstep, clamp, TAU, steam } from './fx.js';
+import { phase } from '../phase.js';
 
 const SW = 640;
 const CARA = ['#fff2c0', '#ffc860', '#e8902c', '#b4601c'];
@@ -357,7 +358,7 @@ function ringWarn(ctx, z, x, y, p, time) {
   glow(ctx, x, y - 12, inner, '#fff0b8', 0.2 + 0.25 * p);
   // rings of sound humming out across the floor beyond it, faster as it comes
   for (let k = 0; k < 5; k++) {
-    const ph = (time * (0.5 + p) + k / 5) % 1;
+    const ph = (phase(z, 'toffee:ring', time, 0.5 + p) + k / 5) % 1;
     const rr = inner + 10 + ph * 520;
     ctx.save();
     ctx.globalAlpha = (0.15 + 0.45 * p) * (1 - ph);

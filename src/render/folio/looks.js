@@ -23,6 +23,7 @@
 import { TAU, clamp, sstep, ell, pen, glow, sparkle, hash, dust } from './fx.js';
 import { drawBook, rounded, star5 } from './dress.js';
 import { INDIGO, CREAM, GOLD, INK } from './palette.js';
+import { phase } from '../phase.js';
 
 const SW = 640;
 const rgba = (hex, al) => {
@@ -257,7 +258,7 @@ function riffleWarn(ctx, z, x, y, p, time) {
   drawBook(ctx, null, 'fill', cx, cy, 0, 1, (time * 1.8) % 1, 2.6 * k + 0.01, 2);
   const n = 18;
   for (let i = 0; i < n; i++) {
-    const an = time * (1.2 + p) + (i / n) * TAU;
+    const an = phase(z, 'folio:riffle', time, 1.2 + p) + (i / n) * TAU;
     const rr = 70 + 140 * k + Math.sin(i * 3 + time) * 10;
     page(ctx, cx + Math.cos(an) * rr, cy + 20 + Math.sin(an) * rr * 0.22, 4.4, an * 2, k * (0.5 + 0.5 * Math.sin(an)));
   }

@@ -44,6 +44,7 @@ import {
   glow, pen, sparkle, ell, hash, clamp, mix, TAU,
 } from './fxparts.js';
 import { sstep } from '../marigold/fx.js';
+import { phase } from '../phase.js';
 
 const ease = (u) => 1 - (1 - clamp(u, 0, 1)) ** 3;
 const back = (u) => {
@@ -101,7 +102,7 @@ function frozenWarn(ctx, z, x, y, p, time) {
   pen(ctx, RUBY[1], 1.2);
   ctx.stroke();
   ctx.restore();
-  ornateClock(ctx, x, cy, r, hand, 0.25 + 0.75 * build, 'ruby', time * (1 + (1 - p) * 4), { sec: hand * 4 });
+  ornateClock(ctx, x, cy, r, hand, 0.25 + 0.75 * build, 'ruby', phase(z, 'twins:clock', time, 1 + (1 - p) * 4), { sec: hand * 4 });
 }
 function frozenHit(ctx, z, x, y, u, e, fade, time) {
   const cy = z.ceil ? y + 128 : y - 128;

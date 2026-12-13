@@ -47,6 +47,7 @@ const breathe = (time, k) => 0.9 + 0.1 * Math.sin(time * 1.7 + k * 2.3) * Math.s
 
 // ---------- Where everything stands (layout.js, shared with the studio's overlap check) ----------
 import { PLACES, LAMPS, CUSHIONS, TARGETS, TREES, LANE_BITS, PULLEY } from './layout.js';
+import { phase } from '../phase.js';
 export { PLACES, LAMPS };
 // The lanes in stretches (no piece grows huge), the square in two.
 const LANES = [[-10, 600], [600, 1200], [1200, 1800], [1800, 2480], [2680, 2750], [3650, 4300], [4300, 4910]];
@@ -609,7 +610,7 @@ function drawGacha(ctx, map, x, gy, time) {
   ctx.restore();
   // the little lights round the globe, every third lit, chasing round (faster while it turns)
   const n = 14;
-  const step = Math.floor(time * (pulling ? 14 : 4));
+  const step = Math.floor(phase(map, 'sprout:bulbs', time, pulling ? 14 : 4));
   for (let i = 0; i < n; i++) {
     const a = Math.PI * (1.08 + (i / (n - 1)) * 0.84);
     const lx = Math.cos(a) * (GLOBE.r + 4);

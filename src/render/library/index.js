@@ -14,6 +14,7 @@
 //   drawLibraryStorm   a page storm: the upwind window banging open, pages streaming across the floor
 import { TAU, lerp, rgba, drawPiece } from '../bossart/kit.js';
 import { bayPiece, walkPiece, ladderPiece, windowPiece, fireplacePiece, armchairPiece, deskPiece, globePiece, mapTablePiece, coverPiece, spinePiece, BAY, WINDOW, BOOKC, WALNUT, BRASS } from './parts.js';
+import { phase } from '../phase.js';
 
 const ID = 'manor4';
 const FLOORS = [1100, 920, 740, 560];
@@ -417,7 +418,7 @@ export function drawLibraryStorm(ctx, world, cam, time) {
     ctx.stroke();
   }
   for (let k = 0; k < n; k++) {
-    const u = (time * (on ? 1.3 : 0.4) + k * 0.137) % 1;
+    const u = (phase(world.dungeon?.room?.storm ?? null, 'library:pages', time, on ? 1.3 : 0.4) + k * 0.137) % 1;
     const px = st.dir > 0 ? u * 700 - 30 : 670 - u * 700;
     const py = y - 12 - ((k * 37) % 90) + Math.sin(time * 6 + k) * 6;
     ctx.save();

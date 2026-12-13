@@ -24,6 +24,7 @@
 // shown as a calm pale patch while a gale is coming.
 
 import { glow, pen, sparkle, ell, sstep, clamp, TAU } from './fx.js';
+import { phase } from '../phase.js';
 
 const WIND = ['#ffffff', '#e2f0ff', '#a8c8f0', '#7ea2d8'];
 const NAVY = '#363a70';
@@ -111,7 +112,7 @@ function blankWarn(ctx, z, x, y, p, time) {
   const r = z.w / 2;
   floorRing(ctx, x, y, r, 'rgba(226,240,255,0.35)', WIND[3], 0.5 + 0.4 * p, 2);
   for (let i = 0; i < 6; i++) {
-    const an = (i / 6) * TAU + time * (2 + 3 * p);
+    const an = (i / 6) * TAU + phase(z, 'gale:blank', time, 2 + 3 * p);
     const rr = r * (1.25 - 0.6 * p);
     const px = x + Math.cos(an) * rr;
     const py = y - 10 + Math.sin(an) * rr * 0.32;
@@ -187,7 +188,7 @@ function downWarn(ctx, z, x, y, p, time) {
   floorRing(ctx, x, y, r, 'rgba(226,240,255,0.25)', WIND[3], 0.4 + 0.5 * p, 1.8);
   for (let i = 0; i < 10; i++) {
     const an = (i / 10) * TAU;
-    const ph = (time * (0.9 + p) + i * 0.13) % 1;
+    const ph = (phase(z, 'gale:down', time, 0.9 + p) + i * 0.13) % 1;
     const px = x + Math.cos(an) * r * 0.9;
     const py = y - 50 + ph * 44 + Math.sin(an) * r * 0.2;
     ctx.save();
@@ -219,7 +220,7 @@ function blowWarn(ctx, z, x, y, p, time) {
   ctx.fillRect(-20, -20, 700, 420);
   ctx.restore();
   for (let i = 0; i < 12; i++) {
-    const ph = (time * (0.6 + p) + i * 0.083) % 1;
+    const ph = (phase(z, 'gale:blow', time, 0.6 + p) + i * 0.083) % 1;
     swoosh(ctx, -40 + ph * 720, 40 + ((i * 53) % 260), 40, (i % 2 ? 3 : -3), 1.6, (0.25 + 0.45 * p) * Math.sin(Math.PI * ph));
   }
 }

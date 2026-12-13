@@ -7,6 +7,7 @@
 // Their props are drawn live in the paws: `hold` 'kite' (its spool, the string up to the kite),
 // 'bubblewand' (and the bubbles it blows), 'top' (in the paw, then spinning on the grass);
 // `reveal` eases how far along each is (the kite up, the top down and spinning, the bubbles blowing).
+import { phase } from './phase.js';
 
 const KEY = (t, o) => [t, o];
 const C2 = [true, true];
@@ -466,7 +467,7 @@ export function drawKite(ctx, x, y, k, d, up, wind, time, seed = 0, m = null) {
   // Where the kite is: up and behind, swaying with the wind - and, flown boldly, swung round in loops.
   const h = (62 + wind * 26) * u;
   const back = (34 + wind * 16) * u;
-  const sway = Math.sin(time * (1.1 + wind) + seed) * (2 + wind * 4) * u;
+  const sway = Math.sin(phase(m, 'kite:' + seed, time, 1.1 + wind) + seed) * (2 + wind * 4) * u;
   const la = time * 2.2 + seed;
   // (It flies behind the Mochi the way it's facing in the garden - not a twirl's turn - held from its
   // middle, not its paw, and eased over when it changes sides: the kite swoops across overhead,
@@ -700,7 +701,7 @@ export function drawTop(ctx, x, y, k, d, on, ground, time, m) {
     lean = fallen ? d * 1.35 : Math.sin(time * 7) * w * 0.4;
     // (Leaning or down on its side, it rests on its side, not through the grass.)
     ty = gy - Math.abs(Math.sin(lean)) * 4.4 * k;
-    spin = fallen ? 0 : time * (30 - w * 18);
+    spin = fallen ? 0 : phase(m, 'top:spin', time, 30 - w * 18);
     m.topAt = [tx, ty];
   }
   ctx.save();

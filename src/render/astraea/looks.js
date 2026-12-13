@@ -30,6 +30,7 @@
 //               trembling; landing, a great bright flash and falling stars
 import { TAU, clamp, sstep, ell, pen, glow, sparkle, hash } from './fx.js';
 import { STAR, PLUM, DUSK, GOLD, WOOD, BEAD } from './palette.js';
+import { phase } from '../phase.js';
 
 const SW = 640;
 const rgba = (hex, al) => {
@@ -307,7 +308,7 @@ function chartWarn(ctx, z, x, y, p, time) {
   // (little stars falling in it, more as it comes)
   const n = Math.max(1, Math.round(w / 40));
   for (let i = 0; i < n; i++) {
-    const v = (time * (0.5 + p) + hash(i + (z.seed ?? 0)) ) % 1;
+    const v = (phase(z, 'astraea:chart', time, 0.5 + p) + hash(i + (z.seed ?? 0)) ) % 1;
     const sx = x + ((i + 0.5) / n) * w + Math.sin(i * 2.3) * 6;
     sparkle(ctx, sx, y - 70 + v * 64, 1.6 + p * 1.2, Math.sin(Math.PI * v) * (0.4 + 0.6 * p), STAR.lt);
   }

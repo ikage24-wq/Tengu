@@ -22,6 +22,7 @@
 //               leaves swirling; landing, a flood of tea and leaves
 
 import { glow, pen, sparkle, ell, hash, sstep, clamp, TAU } from './fx.js';
+import { phase } from '../phase.js';
 
 const SW = 640;
 const MATCHA = ['#f4fae0', '#cfe89a', '#94c25a', '#5e8e38'];
@@ -352,7 +353,7 @@ function steamWarn(ctx, z, x, y, p, time) {
   ctx.fill();
   ctx.restore();
   for (let i = 0; i < 4; i++) {
-    const v = (time * (0.8 + p) + i / 4) % 1;
+    const v = (phase(z, 'kettle:steam', time, 0.8 + p) + i / 4) % 1;
     puff(ctx, x + Math.sin(v * 6 + i * 2) * r * 0.3, y - 4 - v * (20 + 40 * p), 2 + v * 4, (0.3 + 0.6 * p) * Math.sin(Math.PI * v), STEAM);
   }
 }

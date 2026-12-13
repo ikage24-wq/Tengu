@@ -20,6 +20,7 @@
 //              for each of you it needs round its rim; landing, it pops wide in sparkles
 //   mrSquabble Grotto Squabble (everyone): bubbles and little huffy puffs all over the floor, a
 //              teal haze; landing, a soft flash and a gust of bubbles
+import { phase } from '../phase.js';
 
 const TAU = Math.PI * 2;
 const SW = 640;
@@ -193,7 +194,7 @@ function peekWarn(ctx, z, x, y, p, time) {
   // bubbles rising out of the hole, faster as she nears
   const n = 6 + Math.round(10 * p);
   for (let i = 0; i < n; i++) {
-    const v = (time * (0.6 + 1.2 * p) + hash(i * 3.1)) % 1;
+    const v = (phase(z, 'moray:peek', time, 0.6 + 1.2 * p) + hash(i * 3.1)) % 1;
     const bx = x + (hash(i * 7.3) - 0.5) * r * 0.9 + Math.sin(v * 7 + i) * 3;
     bubble(ctx, bx, y - 6 - v * (60 + 30 * p), 1.4 + hash(i) * 2.4, Math.sin(Math.PI * v) * (0.5 + 0.5 * p));
   }
@@ -333,7 +334,7 @@ function twirlWarn(ctx, z, x, y, p, time) {
   floorRing(ctx, x, y, r, rgba(col.lt, 0.18 + 0.15 * p), rgba(col.ink, 0.85), 1, 1.8);
   // the swirl: three soft water streaks running round her, faster as she winds up
   for (let k = 0; k < 3; k++) {
-    const sp = time * (1.6 + 3 * p) + (k / 3) * TAU;
+    const sp = phase(z, 'moray:twirl', time, 1.6 + 3 * p) + (k / 3) * TAU;
     ctx.save();
     ctx.globalAlpha = 0.35 + 0.45 * p;
     for (const [w, c] of [[4, BUB.edge], [2, '#e8faff']]) {

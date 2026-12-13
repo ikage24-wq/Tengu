@@ -13,6 +13,7 @@ import { art, place } from './scenery.js';
 import { ramp } from './propkit.js';
 import { R, E, T, F } from './pixel.js';
 import { rodTip } from './life.js';
+import { phase } from './phase.js';
 
 const TAU = Math.PI * 2;
 
@@ -305,9 +306,9 @@ export function drawFriendFishing(ctx, f, hx, hy, cam, time, at = null) {
 function drawReel(ctx, f, tip, bx0, by0, hx, hy, time) {
   const r = f.reel;
   const run = r.run > 0;
-  const fx = bx0 + Math.sin(time * (run ? 14 : 5)) * (run ? 10 : 4) - (r.got - 0.5) * 10 * f.spot.face;
+  const fx = bx0 + Math.sin(phase(r, 'reel:shake', time, run ? 14 : 5)) * (run ? 10 : 4) - (r.got - 0.5) * 10 * f.spot.face;
   const fy = by0 + 2;
-  for (let k = 0; k < 3; k++) ripple(ctx, fx, fy, (time * (run ? 3 : 1.5) + k / 3) % 1, run ? 1.6 : 1.2);
+  for (let k = 0; k < 3; k++) ripple(ctx, fx, fy, (phase(r, 'reel:ripple', time, run ? 3 : 1.5) + k / 3) % 1, run ? 1.6 : 1.2);
   if (Math.sin(time * 3) > 0.6) {
     ctx.fillStyle = f.fish.color;
     ctx.beginPath();

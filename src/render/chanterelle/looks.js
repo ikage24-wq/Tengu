@@ -24,6 +24,7 @@
 //              mushrooms springs up and settles back
 
 import { glow, pen, sparkle, ell, hash, sstep, clamp, TAU, mix, smooth, dust, cue, hexRgb } from '../marigold/fx.js';
+import { phase } from '../phase.js';
 
 const CAP = ['#fff2bc', '#ffd270', '#f4aa3e', '#c87a26', '#8a4e16'];
 const TOAD = ['#ffc4b4', '#f46a56', '#d23e34', '#8e2228'];
@@ -1766,7 +1767,7 @@ function judgeWarn(ctx, z, x, y, p, time) {
   const swell = 1 + last * (0.08 + Math.sin(time * 34) * 0.02);
   toadstool(ctx, tx, y + 1, 25 * ease(up) * swell, up, Math.max(0, Math.sin(time * 7)) * 0.35 * p - (stretch - up) * 2, -side * 0.06 + Math.sin(time * 34) * 0.03 * last);
   // its spots pulsing
-  if (up > 0.2) glow(ctx, tx, y - 25 * 1.4, 22, '#ffd0c4', 0.18 * up * (0.5 + 0.5 * Math.sin(time * (4 + 6 * p))));
+  if (up > 0.2) glow(ctx, tx, y - 25 * 1.4, 22, '#ffd0c4', 0.18 * up * (0.5 + 0.5 * Math.sin(phase(z, 'chant:spots', time, 4 + 6 * p))));
   // the bursts of loam where they come up (and go down through a switch)
   for (const [px, k] of [[gx, 0], [tx, 1]]) {
     const v = Math.max(pop, 1 - sstep(p / 0.18));
@@ -2009,7 +2010,7 @@ function cropWarn(ctx, z, x, y, p, time) {
   ctx.fillStyle = 'rgba(86,56,32,0.85)';
   ctx.fill();
   ctx.restore();
-  glow(ctx, x, y - 2, w * 0.42, '#ffcf70', (0.08 + 0.3 * S(p, 0.5, 1)) * (0.7 + 0.3 * Math.sin(time * (8 + 10 * p))));
+  glow(ctx, x, y - 2, w * 0.42, '#ffcf70', (0.08 + 0.3 * S(p, 0.5, 1)) * (0.7 + 0.3 * Math.sin(phase(z, 'chant:crop', time, 8 + 10 * p))));
   // the zigzag crack running out from its middle both ways
   const run = ease(W(p, 0, 0.45));
   ctx.save();
