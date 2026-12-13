@@ -71,5 +71,3 @@ export function shakeFrames(frames, kind, r) {
   }
   return out;
 }
-const START_NOW = 1000;
-const blank = () => ({ x: -1, y: -1, down: false, clicked: false, double: false, released: false, right: false, wheel: 0 });

@@ -44,6 +44,44 @@ test('the command-line finder reads every runner job and script from their own h
   assert.ok(!all.some((t) => /zz-/.test(t.run)), 'scratch pages are left out');
 });
 
+test('a parked tool stays findable by a word, marked with why, and out of the whole list', () => {
+  const all = tools(ROOT);
+  const parked = all.filter((t) => t.parked);
+  // (2026-12-13: the duel tools while the duel is paused, the job-number tools laid out for the retired paths)
+  for (const want of ['duellab.mjs', 'arena.mjs', 'rolecheck.mjs', 'tune.mjs', 'balance.mjs']) {
+    const t = parked.find((x) => x.run.includes(want));
+    assert.ok(t, `${want} is parked`);
+    assert.ok(t.parked.length > 20, `${want} says why`);
+    assert.ok(!/Parked \(/.test(t.what), `${want}: the reason is kept apart from what the tool does`);
+    assert.ok(existsSync(path.join(ROOT, 'tools', want)), `${want} stays in its place (tests and tools load it)`);
+  }
+  for (const live of ['status.mjs', 'perf-check.mjs', 'popcheck.mjs', 'jumpcheck.mjs']) assert.ok(!all.find((x) => x.run.includes(live)).parked, `${live} is not parked`);
+  const run = (...a) => execFileSync(process.execPath, [path.join(ROOT, 'tools/studio/find.mjs'), ...a], { encoding: 'utf8' });
+  const whole = run();
+  assert.ok(!/duellab\.mjs/.test(whole), 'the whole list leaves parked tools out');
+  assert.match(whole, new RegExp(`\\(${parked.length} parked tools are left out`));
+  assert.match(run('duel', 'lab'), /duellab\.mjs.*\(parked\)\s+PARKED: the duel is paused/);
+  assert.equal(run('--parked').split('\n').filter((l) => /^(node|npx) /.test(l)).length, parked.length);
+});
+
+test('the studio never sends anyone to a scratch page', () => {
+  // (2026-12-13: the Fight maker's "Fight it" opened tools/zz-bossroom.html, a page that was never saved with the
+  // game, so in a fresh copy the button opened nothing. The room is tools/boss-room.html now.)
+  const dirs = ['tools/studio', 'tools/studio/core', 'tools/studio/plugins'];
+  for (const dir of dirs) {
+    for (const f of readdirSync(path.join(ROOT, dir))) {
+      if (!/\.(js|mjs|cjs|html)$/.test(f)) continue;
+      const src = readFileSync(path.join(ROOT, dir, f), 'utf8');
+      for (const m of src.matchAll(/['"`](\/?tools\/[\w./-]+\.html)/g)) {
+        const page = m[1].replace(/^\//, '');
+        assert.ok(!/\/zz-/.test(page), `${dir}/${f} opens a scratch page: ${page}`);
+        assert.ok(existsSync(path.join(ROOT, page)), `${dir}/${f} names a page that is not there: ${page}`);
+      }
+    }
+  }
+  assert.ok(existsSync(path.join(ROOT, 'tools/boss-room.html')));
+});
+
 test('the tidy moves only old check reports and old summaries, and keeps the newest of each', () => {
   const out = tmp();
   try {

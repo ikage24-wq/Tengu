@@ -1,3 +1,4 @@
+// Parked (2026-12-13): still laid out for the eight retired job paths, which now play as their base jobs; to be replaced by one tool for the four jobs when balance work starts.
 // Whether each job's finisher and buffs pay off: damage over 30 s (one target and five) with the
 // skill in the rotation against without it, the rest played the job's best way.
 // Usage: node tools/skillcheck.mjs [level] [jobs...]

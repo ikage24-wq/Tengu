@@ -142,8 +142,20 @@ const send = (res, code, data, type = 'application/json; charset=utf-8') => {
   res.end(typeof data === 'string' || Buffer.isBuffer(data) ? data : JSON.stringify(data));
 };
 
-export function createStudioServer({ out }) {
+// dry: the studio as a try-out. Every save into the game's own data (rooms, pieces, moves, the Library's items,
+// removals too) is answered "saved" and written nowhere; `server.dry` lists what would have been. The outbox is
+// written as ever (hand it a throwaway folder). For the smoke run (runner.cjs smoke: every button of every tool
+// pressed) and for trying a tool without fear: node tools/studio/server.mjs --dry. (2026-12-13)
+export function createStudioServer({ out, dry = false }) {
   const OUT = path.resolve(out);
+  const dryLog = [];
+  // (the request is read to its end either way, so the page's fetch completes)
+  const dryRun = async (req, res, what, file) => {
+    const data = req.method === 'POST' ? await body(req) : Buffer.alloc(0);
+    const rel = path.relative(ROOT, file).replace(/\\/g, '/');
+    dryLog.push({ what, path: rel, bytes: data.length });
+    return send(res, 200, { ok: true, dry: true, path: rel, bytes: data.length, removed: false });
+  };
   // (films being finished: a frame sheet and phone copy made beside each saved clip; `settle()` waits for them)
   const films = new Set();
   const server = http.createServer(async (req, res) => {
@@ -154,10 +166,11 @@ export function createStudioServer({ out }) {
         res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST', 'Access-Control-Allow-Headers': '*' });
         return res.end();
       }
-      if (p === '/api/ping') return send(res, 200, { ok: true, root: ROOT, out: OUT, saveRoots: SAVE_ROOTS });
+      if (p === '/api/ping') return send(res, 200, { ok: true, root: ROOT, out: OUT, saveRoots: SAVE_ROOTS, dry });
       if (p === '/api/save' && req.method === 'POST') {
         const file = savable(url.searchParams.get('path'));
         if (!file) return send(res, 403, { ok: false, why: 'the studio only saves its own data (' + SAVE_ROOTS.join(', ') + ')' });
+        if (dry) return dryRun(req, res, 'save', file);
         const data = await body(req);
         await mkdir(path.dirname(file), { recursive: true });
         await writeFile(file, data);
@@ -166,6 +179,7 @@ export function createStudioServer({ out }) {
       if (p === '/api/remove' && req.method === 'POST') {
         const file = savable(url.searchParams.get('path'));
         if (!file) return send(res, 403, { ok: false, why: 'the studio only removes its own data (' + SAVE_ROOTS.join(', ') + ')' });
+        if (dry) return dryRun(req, res, 'remove', file);
         const had = await stat(file).catch(() => null);
         if (had) await unlink(file);
         return send(res, 200, { ok: true, path: path.relative(ROOT, file).replace(/\\/g, '/'), removed: Boolean(had) });
@@ -177,10 +191,12 @@ export function createStudioServer({ out }) {
         if (lp.theme && !(await stat(path.join(ROOT, 'src/data/library', lp.theme, 'index.js')).catch(() => null))) return send(res, 403, { ok: false, why: `there's no built theme ${lp.theme}` });
         if (p === '/api/library/remove') {
           if (lp.index && lp.theme) return send(res, 403, { ok: false, why: "a theme's index is never removed" });
+          if (dry) return dryRun(req, res, 'library remove', lp.file);
           const had = await stat(lp.file).catch(() => null);
           if (had) await unlink(lp.file);
           return send(res, 200, { ok: true, path: path.relative(ROOT, lp.file).replace(/\\/g, '/'), removed: Boolean(had) });
         }
+        if (dry) return dryRun(req, res, 'library save', lp.file);
         const data = await body(req);
         await mkdir(path.dirname(lp.file), { recursive: true });
         await writeFile(lp.file, data);
@@ -253,10 +269,11 @@ export function createStudioServer({ out }) {
     }
   });
   server.settle = () => Promise.all([...films]);
+  server.dry = dryLog;
   return server;
 }
 
-// Run directly: node tools/studio/server.mjs --port 8790 --out <outbox folder>
+// Run directly: node tools/studio/server.mjs --port 8790 --out <outbox folder> [--dry]
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const arg = (k, d) => {
     const i = process.argv.indexOf('--' + k);
@@ -264,7 +281,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   };
   const port = Number(arg('port', 8790));
   const out = arg('out', path.join(ROOT, 'out'));
-  createStudioServer({ out }).listen(port, '127.0.0.1', () => {
-    console.log(`Tengu Studio on http://localhost:${port}/tools/studio/  (game: ${ROOT}, outbox: ${path.resolve(out)})`);
+  const dry = process.argv.includes('--dry');
+  createStudioServer({ out, dry }).listen(port, '127.0.0.1', () => {
+    console.log(`Tengu Studio on http://localhost:${port}/tools/studio/  (game: ${ROOT}, outbox: ${path.resolve(out)})${dry ? '  DRY: nothing is saved into the game' : ''}`);
   });
 }

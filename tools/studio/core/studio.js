@@ -244,6 +244,9 @@ export async function boot() {
       const changed = S.open !== id;
       S.open = id;
       if (changed) now?.onOpen?.(S);
+      // (a tool's marks over the view go with it: 2026-12-13, the Full check's squares stayed over the map under
+      // every tool opened after it, until something else happened to redraw the view)
+      if (changed) S.redraw();
       for (const b of $('rail').querySelectorAll('button')) b.classList.toggle('on', b.dataset.id === id);
       store.set('open', id);
       S.refreshPanel();

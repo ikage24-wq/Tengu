@@ -1,3 +1,4 @@
+// Parked (2026-12-13): the duel is paused by the player; kept in place (tests and other tools load some of these), to pick up when duel work starts again.
 // The rival brain's practice (2026-12-04, the player: "simulate a lot of duels, need to practice ...
 // learning in a way that looks insanely pro"). Generations of duels between copies of the brain
 // (world/duelbrain.js): each duel she learns as she goes what works (her own `learn`); after each

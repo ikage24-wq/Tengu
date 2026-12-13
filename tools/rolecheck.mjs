@@ -1,3 +1,4 @@
+// Parked (2026-12-13): still laid out for the eight retired job paths, which now play as their base jobs; to be replaced by one tool for the four jobs when balance work starts.
 // Checks the role rule at many levels: a tank or a healer never outdoes any damage job, on one
 // target or on five. Prints each job's damage against the damage jobs' average.
 // Usage: node tools/rolecheck.mjs [levels...]

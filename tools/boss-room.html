@@ -1,0 +1,242 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Boss test room</title>
+<style>html, body { margin: 0; background: #1c1830; } canvas { display: block; image-rendering: pixelated; width: 100vw; max-height: calc(100vh - 24px); object-fit: contain; } #hud { position: fixed; left: 8px; bottom: 6px; color: #fff; font: 12px monospace; text-shadow: 0 1px 2px #000; }</style>
+</head><body>
+<canvas id="game"></canvas><div id="hud"></div>
+<script type="module">
+// Dev tool: a blank boss test room (Tengu Studio's Fight maker opens it for "Fight it"; it was a scratch page,
+// tools/zz-bossroom.html, until 2026-12-13, so a fresh copy of the game had no room to fight in). One flat floor, a low ledge each side, nothing else in it: a boss
+// (?boss=chanterelle) waits in the middle, you play with the real keyboard (arrows, Z attack, Space
+// jump, Q/W/E skills) and a found group of four fights beside you, inside a real Rootwood Hollow run,
+// so the boss's casts, telegraphs and cast bar all work as in the dungeon.
+// ?boss=chanterelle&job=warrior&lv=14&god=1&group=1. From outside: window.W the world,
+// window.again() a fresh boss and group, window.boss() the boss now, window.casts() the cast log.
+import { balanceChar } from './balance.mjs';
+import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
+import { createBots, updateBots } from '../src/world/bots.js';
+import { attachGuild } from '../src/world/adventurers/bodies.js';
+import { startRun } from '../src/world/dungeon.js';
+import { MAPS } from '../src/data/maps.js';
+import { MOBS } from '../src/data/mobs.js';
+import { DUNGEONS } from '../src/data/dungeons.js';
+import { createCamera, updateCamera, drawWorld } from '../src/render/scene.js';
+import { setHd, nextFrame } from '../src/render/pixel.js';
+import { preloadFxSprites } from '../src/render/fx-sprites.js';
+import { createInput, endFrame, VW, VH } from '../src/input.js';
+import { beginUi, endUi } from '../src/ui/kit.js';
+import { createUiState, drawUi } from '../src/ui/manager.js';
+import { INFO } from '../src/render/mobs/hollowfolk.js';
+
+const of = window.fetch;
+window.fetch = (u, o) => of(String(u).replace(/^https?:\/\/127\.0\.0\.1:8002\/(save\/)?/, '/save/'), o);
+const q = new URLSearchParams(location.search);
+const S = Number(q.get('s') ?? 2);
+const BOSS = q.get('boss') ?? 'chanterelle';
+const canvas = document.getElementById('game');
+canvas.width = VW * S;
+canvas.height = VH * S;
+const ctx = canvas.getContext('2d');
+const input = createInput(canvas);
+preloadFxSprites();
+
+// ?boss=trainer: the mechanics library's practice rotation (world/mechanics.js MECH_TRAINER, docs/mechanics.md),
+// every mechanic one after another, on a stand-in dressed as another boss (&art=alder, the default).
+if (BOSS === 'trainer') {
+  const like = MOBS[q.get('art') ?? 'alder'];
+  MOBS.trainer = { ...like, id: 'trainer', name: 'Practice Dummy', mech: 'trainer', hp: 400000, drops: [] };
+}
+// ?boss=made:<id>: a fight made in Tengu Studio's Fight maker (world/fightmaker.js), on the same stand-in. The studio
+// passes an unsaved one through localStorage ('tengu-studio:fightmaker:try').
+if (BOSS.startsWith('made:')) {
+  const like = MOBS[q.get('art') ?? 'alder'];
+  try {
+    const tried = JSON.parse(localStorage.getItem('tengu-studio:fightmaker:try') ?? 'null');
+    if (tried && 'made:' + tried.id === BOSS) globalThis.__tenguMadeFight = (id) => (id === tried.id ? tried : null);
+  } catch {}
+  MOBS[BOSS] = { ...like, id: BOSS, name: q.get('name') ?? 'Practice Dummy', mech: BOSS, hp: Number(q.get('hp') ?? 60000), drops: [] };
+}
+// The boss, if the game doesn't have it yet: a stand-in fighter with the Hollow's first boss's numbers.
+if (!MOBS[BOSS]) {
+  const info = INFO?.[BOSS] ?? { name: BOSS, w: 50, h: 100 };
+  MOBS[BOSS] = {
+    fly: false, aggro: true, id: BOSS, name: info.name, level: 12, hp: 18000, atk: 84, def: 16, acc: 40, eva: 2, exp: 0, gold: [0, 0],
+    speed: 40, w: info.w, h: info.h, art: BOSS, boss: true, drops: [],
+    fight: { every: 1.8, reach: 44, windup: 0.5 },
+  };
+}
+// The blank room: a flat root floor, a low ledge at each end, the Hollow's own light and nothing else.
+MAPS.zz_bossroom = {
+  id: 'zz_bossroom', name: 'Boss Test Room', theme: 'hollow', town: 'crag', dungeon: 'hollow',
+  width: 1400, height: 600, groundY: 540,
+  terrain: [[0, 540], [1400, 540]],
+  platforms: [{ x: 60, y: 450, w: 220 }, { x: 1120, y: 450, w: 220 }],
+  ropes: [],
+  look: { sky: ['#3a2a4a', '#5a4268', '#7a5a86'], far: '#4a3858', mid: '#5e4870', midTrim: '#7e6492', material: 'rootfloor', islands: 'rootshelf', props: [], clouds: false, light: 'grove' },
+  portals: [{ id: 'west', x: 40, y: 540, to: 'hollow1', toPortal: 'east' }],
+  objects: [],
+  npcs: [],
+  deco: [],
+  spawns: [{ mob: BOSS, x: 900, y: 540 }],
+};
+
+// (&char=bot: a hero built the way the dungeon test builds one, tools/dungeon-stage.html, the measure the
+// Hollow's bosses were sized by; else a job-balance hero: every skill maxed, her own gear at the level)
+const { makeBotCharacter } = await import('../src/world/bots.js');
+const char = q.get('char') === 'bot'
+  ? makeBotCharacter(Math.random, { name: 'Tester', pro: true, level: Number(q.get('lv') ?? 14), jobs: [q.get('job') ?? 'warrior'] })
+  : balanceChar(q.get('job') ?? 'warrior', Number(q.get('lv') ?? 14));
+char.mapId = DUNGEONS.hollow.gate;
+const w = createWorld(char);
+w.log = () => {};
+if (q.get('group') !== '0') {
+  w.bots = createBots(w, Math.random, { clock: () => new Date(2026, 9, 28, 20, 0) });
+  // (The real guild's adventurers fill the group, as in the game; ?adv=0 for nameless stand-ins.)
+  if (q.get('adv') !== '0') attachGuild(w, w.bots);
+}
+const why = startRun(w, 'hollow');
+if (why) console.log('no run:', why);
+const enter = () => {
+  if (w.dungeon?.rooms) delete w.dungeon.rooms.zz_bossroom;
+  loadMap(w, 'zz_bossroom', 'west');
+  w.scene = null;
+  w.cine = null;
+  w.god = q.get('god') !== '0';
+  w.body.x = 300;
+};
+enter();
+const cam = createCamera();
+const ui = createUiState();
+// (the HUD's state, for films that drive it: window.ui)
+window.ui = ui;
+
+// The cast log: every cast the boss starts, with the time into the fight.
+const casts = [];
+let fightAt = null;
+let lastCast = null;
+const hud = document.getElementById('hud');
+let t = 0;
+let last = performance.now();
+let acc = 0;
+const frameWaiters = [];
+const chan = new MessageChannel();
+let lastDraw = 0;
+chan.port1.onmessage = () => {
+  const now = performance.now();
+  if (now - lastDraw >= 1000 / 60) {
+    lastDraw = now;
+    frame(now);
+    while (frameWaiters.length) frameWaiters.shift()();
+  }
+  chan.port2.postMessage(0);
+};
+const boss = () => w.mobs.find((m) => m.def.id === BOSS);
+const frame = (now) => {
+  acc += Math.min(0.1, (now - last) / 1000);
+  last = now;
+  while (acc >= 1 / 60) {
+    updateWorld(w, 1 / 60, { held: input.held, pressed: input.pressed, locked: false });
+    if (w.bots) updateBots(w.bots, w, 1 / 60);
+    updateCamera(cam, w, 1 / 60);
+    endFrame(input);
+    const b = boss();
+    if (b?.engaged && fightAt == null) fightAt = w.now;
+    const c = b?.cast;
+    if (c && c !== lastCast) casts.push({ at: +(w.now - (fightAt ?? w.now)).toFixed(1), cast: c.name });
+    lastCast = c ?? null;
+    t += 1 / 60;
+    acc -= 1 / 60;
+  }
+  nextFrame();
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  setHd(true, S);
+  drawWorld(ctx, w, cam, t);
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ui.cam = cam;
+  try {
+    const u = beginUi(ctx, input);
+    drawUi(u, ui, w);
+    endUi(u);
+  } catch (e) {
+    /* the HUD needs bits of a full game; the fight still plays */
+  }
+  const b = boss();
+  hud.textContent = `${b?.def.name ?? BOSS}: ${b ? Math.max(0, Math.round(b.hp)) : 0} / ${b?.def.hp ?? 0}${b?.cast ? `  casting ${b.cast.name}` : ''}   fight ${fightAt != null ? (w.now - fightAt).toFixed(0) : 0}s   arrows move, Z attack, Space jump, Q/W/E skills`;
+};
+chan.port2.postMessage(0);
+
+// (window.pilot = true: your hero fights by herself, the way a player would: walks up to the boss and
+// attacks, steps out of whatever is about to go off; for films)
+const { dangerFor, safeX } = await import('../src/world/dungeon.js');
+const PILOT_KEYS = ['ArrowLeft', 'ArrowRight', 'KeyZ'];
+const pilotTick = () => {
+  for (const k of PILOT_KEYS) input.held.delete(k);
+  const b = boss();
+  if (!window.pilot || !b || b.hp <= 0 || !w.dungeon) return;
+  const body = w.body;
+  const go = (x) => {
+    if (Math.abs(x - body.x) > 6) input.held.add(x > body.x ? 'ArrowRight' : 'ArrowLeft');
+  };
+  if (dangerFor(w, body)) return go(safeX(w, body));
+  const spot = b.x + (Math.sign(body.x - b.x) || -1) * 46;
+  if (Math.abs(body.x - spot) > 14) return go(spot);
+  body.facing = Math.sign(b.x - body.x) || 1;
+  input.held.add('KeyZ');
+};
+const tick0 = frame;
+// (the pilot's keys go in just before each frame's step)
+// (window.manual = true: the stage stops on its own and is stepped one 60th at a time by window.step(),
+// for smooth films in a throttled pane)
+window.step = () => {
+  pilotTick();
+  tick0(last + 1000 / 60);
+};
+chan.port1.onmessage = () => {
+  const now = performance.now();
+  if (window.manual) {
+    lastDraw = now;
+    chan.port2.postMessage(0);
+    return;
+  }
+  if (now - lastDraw >= 1000 / 60) {
+    lastDraw = now;
+    pilotTick();
+    tick0(now);
+    while (frameWaiters.length) frameWaiters.shift()();
+  }
+  chan.port2.postMessage(0);
+};
+// (window.rec(secs, name): the canvas recorded to a video posted to the local receiver)
+window.rec = async (secs, name, bits = 3.5e6) => {
+  const stream = canvas.captureStream(60);
+  const type = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m));
+  const r = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: bits });
+  const parts = [];
+  r.ondataavailable = (e) => parts.push(e.data);
+  const done = new Promise((res) => (r.onstop = res));
+  r.start(1000);
+  for (let i = 0; i < Math.round(secs * 60); i++) {
+    await new Promise((res) => frameWaiters.push(res));
+    if (window.recStop?.()) break;
+  }
+  r.stop();
+  await done;
+  const blob = new Blob(parts, { type });
+  if (name) await fetch(`http://127.0.0.1:8001/${name}`, { method: 'POST', body: blob });
+  return { type, bytes: blob.size };
+};
+window.W = w;
+window.boss = boss;
+window.casts = () => casts;
+window.again = () => {
+  casts.length = 0;
+  fightAt = null;
+  enter();
+};
+// (one of the stage's own frames, for scripts; the picture as it stands)
+window.tick = () => new Promise((res) => frameWaiters.push(res));
+window.canvasEl = canvas;
+window.shot = () => canvas.toDataURL('image/jpeg', 0.88);
+window.ready = true;
+</script>
+</body></html>

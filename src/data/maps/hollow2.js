@@ -5,7 +5,7 @@ import { lay } from '../climb.js';
 // her garden, tidy to a fault, for visitors who never come: her potting shed in the west root wall (the way
 // in), her raised beds up the back wall (GOOD and BAD! stakes), tea laid for two (one cup never used), the
 // drying rack and the root door east. Flat and open, laid like the boss test room she was tuned in
-// (tools/zz-bossroom.html): her whole fight is played on its floor, a low shelf at each end. The light of
+// (tools/boss-room.html): her whole fight is played on its floor, a low shelf at each end. The light of
 // her day turns with her phases (map.kgDay, world/chanterelle.js).
 export default {
   id: 'hollow2', name: "Chanterelle's Kitchen Garden", theme: 'hollow', town: 'crag', dungeon: 'hollow',

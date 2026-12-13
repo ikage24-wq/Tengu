@@ -40,6 +40,11 @@
 //                                                             The whole self-check in one go: tools/studio/mapcheck.mjs
 //   npx electron tools/studio/runner.cjs screens [map]         every game window pictured alone over the game's view,
 //                                                             on contact sheets of four (studio/screens/)
+//   npx electron tools/studio/runner.cjs smoke [tool] [presses]   every studio tool opened and every button in it
+//                                                             pressed once (60 a tool at most), with nothing saved (a
+//                                                             dry server, a throwaway outbox, no dialogs or windows):
+//                                                             every error by tool and button; exits 1 if there is one
+//                                                             (--whole presses the whole-game jobs too)
 // Every job also writes a short summary (studio/summaries/latest.txt); every clip gets a frame sheet and phone copy.
 // The outbox: --out <folder>, or TENGU_OUT, or the tv folder beside the game, or out/ in the game.
 const { app, BrowserWindow } = require('electron');
@@ -57,7 +62,7 @@ const flag = (k) => {
 };
 const [job = 'audit', a1, a2, a3] = args;
 const OUT = flag('out') ?? process.env.TENGU_OUT ?? (fs.existsSync(path.resolve(ROOT, '..', 'tv')) ? path.resolve(ROOT, '..', 'tv') : path.join(ROOT, 'out'));
-const map = job === 'mapshots' || (job === 'screens' && !a1) ? 'sprout' : job === 'audit' || job === 'jitter' || job === 'closeup' || job === 'lineup' || job === 'bosspics' || job === 'oldnew' || job === 'styles' || job === 'faces' || job === 'values' || job === 'cost' || job === 'nightly' || job === 'guard' || job === 'sweep' || ((job === 'stuck' || job === 'sheet') && !/^[a-z0-9_]+$/.test(a1 ?? 'all')) || ((job === 'stuck' || job === 'sheet') && (a1 ?? 'all') === 'all') ? 'hollow4' : job === 'replay' || job === 'fuzz' ? String(a1 ?? '').split('-')[0] || 'hollow4' : a1 ?? 'hollow4';
+const map = job === 'mapshots' || (job === 'screens' && !a1) ? 'sprout' : job === 'smoke' ? flag('map') ?? 'hollow4' : job === 'audit' || job === 'jitter' || job === 'closeup' || job === 'lineup' || job === 'bosspics' || job === 'oldnew' || job === 'styles' || job === 'faces' || job === 'values' || job === 'cost' || job === 'nightly' || job === 'guard' || job === 'sweep' || ((job === 'stuck' || job === 'sheet') && !/^[a-z0-9_]+$/.test(a1 ?? 'all')) || ((job === 'stuck' || job === 'sheet') && (a1 ?? 'all') === 'all') ? 'hollow4' : job === 'replay' || job === 'fuzz' ? String(a1 ?? '').split('-')[0] || 'hollow4' : a1 ?? 'hollow4';
 
 // Each job, run inside the studio page (window.studio is the studio).
 const JOBS = {
@@ -66,6 +71,123 @@ const JOBS = {
   picture: `(async () => { const S = window.studio; const C = S.plugins.find((p) => p.id === 'capture'); await C.whole(S); return { map: S.map.id, saved: true }; })()`,
   // fieldcheck <map>: the field stage's own checks in one go (tools/field-stage.html window.fieldCheck)
   fieldcheck: `window.fieldCheck({ life: ${JSON.stringify(a2 !== 'nolife')} })`,
+  // smoke [tool] [presses]: every tool's panel opened and every button pressed once. (2026-12-13, the studio audit:
+  // the Playtests tool had crashed on its first line since the day it was made, and nothing ever pressed it.)
+  // Nothing reaches the screen, the clipboard or the game's files: the server is dry, dialogs answer "no", windows,
+  // file pickers and downloads are swallowed, and the page can't be navigated away.
+  smoke: `(async () => {
+    const S = window.studio;
+    const only = ${JSON.stringify(a1 && a1 !== 'all' ? a1 : null)};
+    const MAX = ${Number(a2) || 60};
+    const WHOLE = ${JSON.stringify(process.argv.includes('--whole'))};
+    const BUDGET = ${Number(flag('secs')) || 150} * 1000;
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const errors = [];
+    let tool = '(starting)';
+    let last = '';
+    const note = (what, at) => errors.length < 200 && errors.push({ tool, button: last, what: String(what).replace(/\\s+/g, ' ').slice(0, 260), ...(at ? { at } : {}) });
+    window.addEventListener('error', (e) => note(e.message, (e.filename || '').split('/').slice(-2).join('/') + ':' + e.lineno));
+    window.addEventListener('unhandledrejection', (e) => note('in a promise: ' + (e.reason?.stack ? String(e.reason.stack).split('\\n').slice(0, 2).join(' ') : e.reason)));
+    window.confirm = () => false;
+    window.prompt = () => null;
+    window.alert = () => {};
+    window.open = () => null;
+    window.print = () => {};
+    const inputClick = HTMLInputElement.prototype.click;
+    HTMLInputElement.prototype.click = function () { if (this.type !== 'file') inputClick.call(this); };
+    const linkClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { if (!this.hasAttribute('download') && !/^(blob|data):/.test(this.href)) linkClick.call(this); };
+    for (const k of ['showOpenFilePicker', 'showSaveFilePicker', 'showDirectoryPicker']) if (window[k]) window[k] = () => Promise.reject(new DOMException('no picker in the smoke run', 'AbortError'));
+    if (window.Clipboard) Clipboard.prototype.writeText = Clipboard.prototype.write = async () => {};
+    Element.prototype.requestFullscreen = async () => {};
+    const label = (b) => (b.textContent.trim() || b.title || b.getAttribute('aria-label') || '(no words)').replace(/\\s+/g, ' ').slice(0, 60);
+    const body = document.getElementById('panelbody');
+    const inWorkshop = (on) => document.body.classList.contains('workshop') !== on && S.easy?.workshop?.(on);
+    const settle = async () => {
+      if (S.mode !== 'edit') S.setMode('edit');
+      if (S.open !== tool) S.openPanel(tool);
+      // (the easy studio hides the panel outside its workshop; the tools are pressed in the workshop)
+      document.body.classList.add('workshop');
+      const broke = [...body.querySelectorAll('.note.bad')].find((n) => /^This panel broke/.test(n.textContent));
+      if (broke) note(broke.textContent);
+      return Boolean(broke);
+    };
+    const t0 = performance.now();
+    const HOME = S.map.id;
+    const tools = [];
+    let cut = null;
+    // Every button of one part of the page pressed once (by its words: a list of forty "Open"s is one press).
+    const slowest = [];
+    const leftAlone = new Set();
+    const pressAll = async (find, after) => {
+      const seen = new Set();
+      // (a job over the whole game, a button made with whole: true in core/ui.js, is left alone: it has its own runner job)
+      const next = () => find().find((x) => !x.disabled && x.getClientRects().length && !seen.has(label(x)) && (WHOLE || !x.dataset.whole || (leftAlone.add(tool + ': ' + label(x)), false)));
+      // (a panel filled a moment after it opens still gets pressed)
+      for (let i = 0; i < 6 && !next(); i++) await sleep(100);
+      let pressed = 0;
+      for (let i = 0; i < MAX; i++) {
+        if (performance.now() - t0 > BUDGET) { cut = tool; break; }
+        // (one more look a moment later: a list that fills after a save, a result that brings its own buttons)
+        const b = next() ?? (await sleep(200), next());
+        if (!b) break;
+        last = label(b);
+        seen.add(last);
+        const at = performance.now();
+        b.click();
+        pressed++;
+        await sleep(30);
+        const stop = await after();
+        const took = performance.now() - at;
+        if (took > 400) slowest.push({ tool, button: last, secs: Math.round(took / 100) / 10 });
+        if (stop) break;
+      }
+      return pressed;
+    };
+    for (const p of S.plugins.filter((q) => q.panel && (!only || q.id === only))) {
+      tool = p.id;
+      last = '(opening it)';
+      // (every tool starts in the same room, entered afresh: the Dungeons tool before it had opened another, the
+      // Play tool had fought the boss)
+      S.goTo(HOME, { keepView: true, keepHistory: true });
+      await sleep(120);
+      inWorkshop(true);
+      await settle();
+      await sleep(100);
+      const at = performance.now();
+      tools.push({ id: p.id, pressed: await pressAll(() => [...body.querySelectorAll('button')], settle), secs: Math.round((performance.now() - at) / 100) / 10 });
+      if (cut) break;
+    }
+    // The studio's own buttons, outside any tool: the top bar, the time of day, the easy studio's tabs and tray.
+    if (!only && !cut) {
+      const own = () => [...document.querySelectorAll('button')].filter((x) => !x.closest('#panelbody') && !x.closest('#rail'));
+      const calm = async () => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+        if (S.mode !== 'edit') S.setMode('edit');
+        return false;
+      };
+      for (const [name, workshop] of [['(the workshop bar)', true], ['(the easy studio)', false]]) {
+        tool = name;
+        last = '(opening it)';
+        if (S.map.id !== HOME) S.goTo(HOME, { keepView: true, keepHistory: true });
+        S.openPanel('build');
+        inWorkshop(workshop);
+        await sleep(200);
+        const at = performance.now();
+        tools.push({ id: name, pressed: await pressAll(own, async () => (inWorkshop(workshop), calm())), secs: Math.round((performance.now() - at) / 100) / 10 });
+        if (cut) break;
+      }
+      tool = '(the end)';
+    }
+    // (what the last presses started gets a moment to fail)
+    last = '(after its last button)';
+    await sleep(1500);
+    if (cut) { tool = cut; last = '(the time ran out)'; note('The smoke run was cut short after ' + Math.round(BUDGET / 1000) + ' s: ' + tools.length + ' tools reached. Run the rest one by one: runner.cjs smoke <tool>'); }
+    const presses = tools.reduce((n, t) => n + t.pressed, 0);
+    const byTool = {};
+    for (const e of errors) (byTool[e.tool] ??= []).push(e.button + ': ' + e.what + (e.at ? ' (' + e.at + ')' : ''));
+    return { tools: tools.length, presses, errors: errors.length, byTool, pressed: Object.fromEntries(tools.map((t) => [t.id, t.pressed])), slowest: slowest.sort((a, b) => b.secs - a.secs).slice(0, 12), leftAlone: [...leftAlone], longest: tools.slice().sort((a, b) => b.secs - a.secs).slice(0, 8).map((t) => t.id + ' ' + t.secs + ' s'), secs: Math.round((performance.now() - t0) / 100) / 10 };
+  })()`,
   // screens [map]: every game window pictured alone, and on contact sheets (the Screens tool's shots)
   screens: `(async () => { const S = window.studio; const P = S.plugins.find((p) => p.id === 'screens'); return await P.shots(S); })()`,
   scene: `(async () => {
@@ -503,12 +625,19 @@ app.whenReady().then(async () => {
     return;
   }
   const { createStudioServer } = await import(pathToFileURL(path.join(__dirname, 'server.mjs')).href);
-  const server = createStudioServer({ out: OUT });
+  // (the smoke run saves nothing: a dry server, and a throwaway outbox for what its presses write)
+  const smoke = job === 'smoke';
+  const scrap = smoke ? fs.mkdtempSync(path.join(require('os').tmpdir(), 'tengu-smoke-')) : null;
+  const server = createStudioServer({ out: scrap ?? OUT, dry: smoke });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   const win = new BrowserWindow({ show: false, width: 1500, height: 1000, webPreferences: { backgroundThrottling: false } });
+  // (a job never makes a sound or a second window: a page's window.open would be a window on the screen)
+  win.webContents.setAudioMuted(true);
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   const done = (code) => {
     server.close();
+    if (scrap) fs.rmSync(scrap, { recursive: true, force: true });
     app.exit(code);
   };
   try {
@@ -521,8 +650,14 @@ app.whenReady().then(async () => {
     }
     // (every font loaded before any job draws: lettering drawn before its font arrives draws in a stand-in)
     await win.webContents.executeJavaScript('Promise.all([...document.fonts].map((f) => f.load().catch(() => null))).then(() => document.fonts.ready).then(() => true)');
+    // (the smoke run's presses can't take the page somewhere else, or throw a download onto the disk)
+    if (smoke) {
+      win.webContents.on('will-navigate', (e) => e.preventDefault());
+      win.webContents.session.on('will-download', (e) => e.preventDefault());
+    }
     const t0 = Date.now();
     const result = await win.webContents.executeJavaScript(JOBS[job]);
+    if (smoke) result.wouldHaveSaved = server.dry.length;
     const seconds = Math.round((Date.now() - t0) / 100) / 10;
     // (every clip saved gets its frame sheet and phone copy before the runner goes)
     const films = await server.settle();
@@ -534,7 +669,7 @@ app.whenReady().then(async () => {
       // (no outbox)
     }
     console.log(JSON.stringify({ job, map, out: OUT, seconds, summary, result }, null, 2));
-    done(0);
+    done(smoke && result.errors ? 1 : 0);
   } catch (e) {
     writeSummary(`${job} ${args.slice(1).join(' ')}: FAILED: ${e.message}${NL}`, `${job}-${map}-${stamp()}-failed.txt`);
     console.error(`The ${job} job failed: ${e.message}`);

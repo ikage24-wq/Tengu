@@ -159,4 +159,4 @@ const QUAKE = { gap: 2.6, cast: 'Checkerboard Quake', dur: 3, pose: 'stamp', sub
 
 Every pattern takes `{ dur, damage, look }` (and its own options), lays down what it needs, and leaves the rest
 to the engine: landing, damage, the helpers, drawing. `MECH_TRAINER` in `mechanics.js` is a practice rotation
-that runs every one of them; the blank boss room (`tools/zz-bossroom.html?boss=trainer`) fights it.
+that runs every one of them; the blank boss room (`tools/boss-room.html?boss=trainer`) fights it.

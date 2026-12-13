@@ -183,7 +183,7 @@ export default {
       // (no storage: the saved version plays)
     }
     const look = this.look ?? 'alder';
-    window.open(`/tools/zz-bossroom.html?boss=made:${encodeURIComponent(f.id)}&art=${look}&name=${encodeURIComponent(f.name)}&group=1&job=${this.job ?? 'warrior'}&lv=14`, '_blank');
+    window.open(`/tools/boss-room.html?boss=made:${encodeURIComponent(f.id)}&art=${look}&name=${encodeURIComponent(f.name)}&group=1&job=${this.job ?? 'warrior'}&lv=14`, '_blank');
     S.easy?.say('Opened the boss room in a new tab: arrows to move, Z to attack, Space to jump.', { ms: 4000 });
   },
   // Give the fight to a boss (data/edits/mobs.js `mech`), or give a boss its own fight back.

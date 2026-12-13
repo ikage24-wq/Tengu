@@ -1,3 +1,4 @@
+// Parked (2026-12-13): the duel is paused by the player; kept in place (tests and other tools load some of these), to pick up when duel work starts again.
 // The duel lab (2026-12-04, the player: "simulate a lot of duels ... then figure out the worst moves,
 // bad moves, pointless moves, op moves"). Plays many duels between two copies of the rival brain
 // (world/duelbrain.js) in the white room, exactly as played, and keeps a ledger for every move each

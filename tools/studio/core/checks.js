@@ -173,7 +173,7 @@ export const CHECKS = [
         const xs = blob.map((k) => Number(k.split(',')[0]));
         const ys = blob.map((k) => Number(k.split(',')[1]));
         const at = { x: Math.min(...xs) * CELL, y: Math.min(...ys) * CELL, w: (Math.max(...xs) - Math.min(...xs) + 1) * CELL, h: (Math.max(...ys) - Math.min(...ys) + 1) * CELL };
-        out.push({ sev: blob.length >= 10 ? 'bad' : 'warn', msg: `${indoors(map) ? 'A plain patch of wall' : 'A plain patch of the far view'}, about ${Math.round(at.w)} × ${Math.round(at.h)}: give it structure or a story (a beam, boards, a shelf, a light).`, at });
+        out.push({ sev: blob.length >= 10 ? 'bad' : 'warn', msg: indoors(map) ? `A plain patch of wall, about ${Math.round(at.w)} × ${Math.round(at.h)}: give it structure or a story (a beam, boards, a shelf, a light).` : `A plain patch of the far view, about ${Math.round(at.w)} × ${Math.round(at.h)}: give it depth or life (a line of hills, far roofs, trees, drifting clouds).`, at });
       }
       const share = walls.length ? bare.size / walls.length : 0;
       out.push({ sev: 'info', msg: `${Math.round(share * 100)}% of the wall is plain.`, value: share });

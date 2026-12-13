@@ -54,6 +54,37 @@ test('the studio server serves fresh, saves where it may, refuses the rest', asy
   }
 });
 
+test('a dry studio server answers every save and writes nothing into the game', async () => {
+  const out = await mkdtemp(path.join(os.tmpdir(), 'studio-dry-'));
+  const server = createStudioServer({ out, dry: true });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const rel = 'src/data/layouts/zz-dry-run.js';
+  // (a file that is there stays there: one of the game's own rooms, asked to be removed)
+  const real = 'src/data/rooms/hollow4.js';
+  const before = readFileSync(path.join(ROOT, real), 'utf8');
+  try {
+    assert.equal((await (await fetch(`${base}/api/ping`)).json()).dry, true);
+    const saved = await (await fetch(`${base}/api/save?path=${encodeURIComponent(rel)}`, { method: 'POST', body: 'export default 1;' })).json();
+    assert.deepEqual([saved.ok, saved.dry, saved.path, saved.bytes], [true, true, rel, 17]);
+    assert.equal(existsSync(path.join(ROOT, rel)), false, 'nothing was written');
+    const gone = await (await fetch(`${base}/api/remove?path=${encodeURIComponent(real)}`, { method: 'POST' })).json();
+    assert.deepEqual([gone.ok, gone.dry, gone.removed], [true, true, false]);
+    assert.equal(readFileSync(path.join(ROOT, real), 'utf8'), before, 'nothing was removed');
+    const lib = await (await fetch(`${base}/api/library/save?path=${encodeURIComponent('src/data/library/alpine/props/zz_dry_run.js')}`, { method: 'POST', body: 'x' })).json();
+    assert.deepEqual([lib.ok, lib.dry], [true, true]);
+    assert.equal(existsSync(path.join(ROOT, 'src/data/library/alpine/props/zz_dry_run.js')), false, 'the Library wrote nothing');
+    // (what it may never save is still refused, dry or not; the outbox is written as ever)
+    assert.equal((await fetch(`${base}/api/save?path=${encodeURIComponent('src/world/world.js')}`, { method: 'POST', body: 'x' })).status, 403);
+    assert.equal((await fetch(`${base}/api/out?name=${encodeURIComponent('studio/test/a.txt')}`, { method: 'POST', body: 'hello' })).status, 200);
+    assert.equal(await readFile(path.join(out, 'studio', 'test', 'a.txt'), 'utf8'), 'hello');
+    assert.deepEqual(server.dry.map((d) => d.what), ['save', 'remove', 'library save']);
+  } finally {
+    server.close();
+    await rm(out, { recursive: true, force: true });
+  }
+});
+
 test("every tool in the studio's registry exists, with its own id", () => {
   const dir = path.join(ROOT, 'tools', 'studio', 'plugins');
   const reg = readFileSync(path.join(dir, 'index.js'), 'utf8');

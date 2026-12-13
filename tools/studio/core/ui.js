@@ -74,8 +74,12 @@ export function picker(label, options, get, set, { search = options.length > 14,
   return h('div', { class: 'row picker', title: hint }, kids);
 }
 
-export function button(label, onClick, { kind = '', title, key } = {}) {
-  return h('button', { class: 'btn ' + kind, title: title ?? (key ? `${label} (${key})` : undefined), onClick }, label);
+// whole: a job over the whole game (every map pictured, wandered, sheeted): it says so when pointed at, and the
+// smoke run (runner.cjs smoke) leaves it alone, since each has its own runner job (guard, stuck, sheet).
+export function button(label, onClick, { kind = '', title, key, whole = false } = {}) {
+  const b = h('button', { class: 'btn ' + kind, title: title ?? (whole ? 'A job over the whole game: it takes a while' : key ? `${label} (${key})` : undefined), onClick }, label);
+  if (whole) b.dataset.whole = '1';
+  return b;
 }
 export const buttons = (...btns) => h('div', { class: 'btns' }, btns);
 

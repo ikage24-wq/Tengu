@@ -42,8 +42,11 @@ export default {
     S.emit('view');
     S.redraw();
   },
-  // Before on the left of x, the view now on the right, labelled, into g (canvas pixels).
-  compose(g, now, x) {
+  // Before on the left of x, the view now on the right, labelled, into g (canvas pixels). The before is handed in:
+  // a film keeps the one it started with. (2026-12-13: "Forget the before" pressed while a film was being saved
+  // crashed the film on its next frame.)
+  compose(g, now, x, before = this.before) {
+    if (!before) return;
     const W = now.width;
     const H = now.height;
     g.drawImage(now, 0, 0);
@@ -51,7 +54,7 @@ export default {
     g.beginPath();
     g.rect(0, 0, x, H);
     g.clip();
-    g.drawImage(this.before.canvas, 0, 0, W, H);
+    g.drawImage(before.canvas, 0, 0, W, H);
     g.restore();
     g.fillStyle = 'rgba(14,8,22,0.85)';
     g.fillRect(x - 2, 0, 4, H);
@@ -112,6 +115,8 @@ export default {
     return c;
   },
   async savePair(S) {
+    const before = this.before;
+    if (!before) return S.log('Take the before picture first.', 'warn');
     const now = this.nowPicture(S);
     const W = S.W;
     const H = S.H;
@@ -121,7 +126,7 @@ export default {
     const g = c.getContext('2d');
     g.fillStyle = '#1a1020';
     g.fillRect(0, 0, c.width, c.height);
-    g.drawImage(this.before.canvas, 0, 44);
+    g.drawImage(before.canvas, 0, 44);
     g.drawImage(now, W + 12, 44);
     g.font = '800 20px Nunito, sans-serif';
     g.fillStyle = '#f4ecff';
@@ -133,6 +138,8 @@ export default {
   },
   // A short film: the divider sweeping from one side to the other and back.
   async saveFilm(S) {
+    const before = this.before;
+    if (!before) return S.log('Take the before picture first.', 'warn');
     const now = this.nowPicture(S);
     const c = document.createElement('canvas');
     c.width = S.W;
@@ -143,7 +150,7 @@ export default {
     const blob = await recordCanvas(c, frames, () => {
       const u = i++ / Math.max(1, frames - 1);
       const k = 0.5 - 0.5 * Math.cos(u * Math.PI * 2);
-      this.compose(g, now, Math.round((0.04 + 0.92 * k) * S.W));
+      this.compose(g, now, Math.round((0.04 + 0.92 * k) * S.W), before);
     });
     const name = `studio/${S.map.id}/before-after-${stamp()}.mp4`;
     const r = await S.api.out(name, blob);
@@ -178,8 +185,8 @@ export default {
     return section('Guard every map', [
       note('A picture of every map’s art (at noon, no one in it) kept as a baseline; later each drawn again and compared block by block, so a change meant for one room can’t quietly change others. Drawing is exactly repeatable, so anything it finds really changed.'),
       buttons(
-        button(this.guarding && this.guarding.startsWith('Taking') ? this.guarding : 'Take a baseline of every map', () => this.guardBase(S), { kind: 'main' }),
-        button(this.guarding && this.guarding.startsWith('Checking') ? this.guarding : 'Check every map against it', () => this.guardCheck(S)),
+        button(this.guarding && this.guarding.startsWith('Taking') ? this.guarding : 'Take a baseline of every map', () => this.guardBase(S), { kind: 'main', whole: true }),
+        button(this.guarding && this.guarding.startsWith('Checking') ? this.guarding : 'Check every map against it', () => this.guardCheck(S), { whole: true }),
       ),
       ...(G ? [
         note(`${G.changed.length} changed, ${G.same} the same${G.missing.length ? `, ${G.missing.length} with no baseline yet` : ''}.`, G.changed.length ? 'warn' : 'ok'),

@@ -52,7 +52,22 @@ export default {
     S.redraw();
   },
   onOpen(S) {
+    this.was = { hud: S.hud, view: { ...S.view } };
     this.frame(S);
+  },
+  // Leaving puts the view and the HUD switch back as they were. (2026-12-13: the HUD stayed on over every other
+  // tool, the Check tools' marks and the Room tool's pieces drawn under it.)
+  onClose(S) {
+    const was = this.was;
+    this.was = null;
+    if (!was) return;
+    S.hud = was.hud;
+    const box = document.getElementById('hud');
+    if (box) box.checked = was.hud;
+    Object.assign(S.view, was.view);
+    S.keepInside();
+    S.emit('view');
+    S.redraw();
   },
   setOpen(S, key, on, only = false) {
     const wins = this.wins(S);

@@ -1,3 +1,4 @@
+// Parked (2026-12-13): the duel is paused by the player; kept in place (tests and other tools load some of these), to pick up when duel work starts again.
 // The combo finder (2026-12-04, the player: "simulate a lot of duels ... practice spacing, combing,
 // juggling, throwing into wall and keeping the combo up ... learning in a way that looks insanely
 // pro"). From each opener, in the duel exactly as played (real key presses into world/duel.js), it

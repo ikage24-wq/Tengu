@@ -75,10 +75,12 @@ export default {
   },
   // ---- test heroes: a job, a level and gear, swapped in where you stand ----
   heroSection(S, w) {
-    this.job ??= BALANCE_JOBS.includes(w.char.job) ? w.char.job : 'tidemage';
+    // (today's jobs only: the eight retired paths are still data, for old saves, and play as their base jobs)
+    const jobs = BALANCE_JOBS.filter((j) => !JOBS[j]?.retired);
+    this.job ??= jobs.includes(w.char.job) ? w.char.job : 'tidemage';
     this.level ??= w.char.level;
     this.gear ??= 'ladder';
-    const job = h('select', {}, ...BALANCE_JOBS.map((j) => h('option', { value: j, selected: this.job === j }, JOBS[j]?.name ?? j)));
+    const job = h('select', {}, ...jobs.map((j) => h('option', { value: j, selected: this.job === j }, JOBS[j]?.name ?? j)));
     job.addEventListener('change', () => (this.job = job.value));
     const gear = h('select', { title: 'What they wear' }, h('option', { value: 'ladder', selected: this.gear === 'ladder' }, 'Their level’s best weapon, every skill maxed'), h('option', { value: 'player', selected: this.gear === 'player' }, 'Like a real player (gear and outfits)'));
     gear.addEventListener('change', () => (this.gear = gear.value));

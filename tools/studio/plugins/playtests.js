@@ -10,6 +10,11 @@ import { MAPS } from '../../../src/data/maps.js';
 import { section, button, buttons, note, facts, h } from '../core/ui.js';
 
 const stamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+// Every playtest starts at the same world clock, and is played back with no mouse. (2026-12-13: both of these sat in
+// core/shake.js, unexported, since the tool was made, so recording, checking, shaking and filming all broke on
+// their first line. The smoke run, runner.cjs smoke, presses every tool's buttons now: tests/studio-smoke.test.js.)
+const START_NOW = 1000;
+const blank = () => ({ x: -1, y: -1, down: false, clicked: false, double: false, released: false, right: false, wheel: 0 });
 export default {
   id: 'playtests',
   name: 'Playtests',

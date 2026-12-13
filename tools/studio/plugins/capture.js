@@ -242,7 +242,7 @@ export default {
           this.sheet.times = v ? [...new Set([...this.sheet.times, t.id])] : this.sheet.times.filter((x) => x !== t.id);
           S.store.set('capture:sheet', this.sheet);
         })),
-        buttons(button(this.busy && this.busyText ? this.busyText : `Make the sheet (${this.sheetMaps(S, this.sheet.which).length} maps)`, () => this.contactSheet(S), { kind: 'main' })),
+        buttons(button(this.busy && this.busyText ? this.busyText : `Make the sheet (${this.sheetMaps(S, this.sheet.which).length} maps)`, () => this.contactSheet(S), { kind: 'main', whole: true })),
         note('Each map whole, at each time of day, a row a map: eight maps a page, into your tv folder under studio/sheets. Good for seeing a dungeon or a whole area together.'),
       ]),
       section('Saved this session', [this.shots.length ? h('div', { class: 'shots' }, this.shots.slice(0, 20).map((n) => h('div', {}, h('a', { href: S.api.outUrl(n), target: '_blank' }, n)))) : note('Nothing yet.')]),

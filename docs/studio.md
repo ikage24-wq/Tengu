@@ -590,6 +590,49 @@ stuff that helps me also."
   newest, runner summaries older than three days except each job's newest) moved to `<outbox>-archive/studio-<day>/`
   with the same paths. Without `--go` it only says what would move. It never deletes.
 
+## The audit (2026-12-13)
+
+The player: "go through all of it ... go ham", then "you are free to change even the look of it and everything".
+Every tool was opened in the live pane and every button pressed with saving blocked; the command tools were each
+started once. What came of it:
+
+- **Smoke run** (`npx electron tools/studio/runner.cjs smoke [tool] [presses] [--map hollow4] [--secs 150]`): the
+  studio in its hidden window, every tool's panel opened in the same room entered afresh, and every button in it
+  pressed once (by its words: a list of forty "Open"s is one press; 60 a tool at most), then the studio's own bars
+  (the top bar, the time of day, the easy studio's tabs and tray). Every error is listed by tool and button, with
+  the slowest buttons; it exits 1 if there is one. A button made with `whole: true` (`core/ui.js button`: a baseline
+  of every map, every map wandered, a contact sheet) says so when pointed at and is left alone, since each has its
+  own runner job (`guard`, `stuck`, `sheet`); `--whole` presses those too. About 370 presses in 80 s. Nothing can reach the screen, the clipboard or the game's files:
+  the server is dry, dialogs answer "no", windows, file pickers, downloads and leaving the page are swallowed, the
+  sound is off. Made because the Playtests tool had crashed on its first line since the day it was made (two names
+  it used sat unexported in `core/shake.js`) and nothing ever pressed it. `tests/studio-smoke.test.js` runs it.
+- **Dry server** (`node tools/studio/server.mjs --dry`, `createStudioServer({ out, dry: true })`): every save into
+  the game's data (`/api/save`, `/api/remove`, the Library's two) is answered "saved" and written nowhere;
+  `server.dry` lists what would have been, and `/api/ping` says `dry: true`. What may never be saved is still
+  refused; the outbox is written as ever, so hand it a throwaway folder. For the smoke run, and for trying a tool
+  without fear. (Random pressing in the audit would otherwise have saved rooms, pieces, moves and monster edits: the
+  smoke run's dry server turns away about forty saves each time.)
+- **Parked tools** (`node tools/studio/find.mjs --parked`): a script parks itself with a header line
+  `// Parked (date): why`. It stays in its place and is still found by a word, marked with its reason; the whole
+  list leaves it out and counts it. Parked: the five duel tools (the duel is paused), and the five job-number tools
+  (`balance.mjs`'s report, `tune.mjs`, `tune-skills.mjs`, `rolecheck.mjs`, `skillcheck.mjs`: still laid out for the
+  eight retired paths). `tools/balance.mjs` itself is not to be moved: `balanceChar()` and `measure()` are loaded by
+  the stage pages, the Play tool and five tests.
+- **The boss room is a saved page** (`tools/boss-room.html?boss=<id>|trainer|made:<id>`): the Fight maker's "Fight
+  it" opened `tools/zz-bossroom.html`, a scratch page never saved with the game. `tests/studio-tools.test.js` holds
+  that no studio code names a scratch page, and that every page it names is there.
+- **Fixed:** Playtests (record, check, shake, film: all four broke on `START_NOW`/`blank`); Before & after (a film
+  keeps the before picture it started with; "Forget the before" mid-film crashed it); Screens (leaving it puts the
+  HUD switch and the view back); any tool's marks over the view go when another tool opens (the Full check's squares
+  stayed under every tool after it); the plain-patch finding speaks of hills and roofs outdoors, not beams and shelves.
+- **Not a bug:** the Full check scores Sprout Village 5 of 100. The findings are real under the rules written after
+  the town was made (eight painted things with no life, 25 thin points, plain far view): nothing in the check was
+  loosened.
+- **Moved out** (to `tv-archive/studio-cleanup-2026-12-13/`, with a read-me; nothing deleted): 34 old pages and 3
+  scripts in `tools/` that nothing named (the game, tests, docs, rule book, memory notes, other tools: searched twice,
+  by full name and by name without its ending), and 49 scratch pages likewise. 76 scratch pages stay: a note, a doc
+  or a comment names each of them.
+
 ## Writing a tool (a plugin)
 
 A tool is one file in `tools/studio/plugins/`, listed in `plugins/index.js`. Everything is optional but `id`

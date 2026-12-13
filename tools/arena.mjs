@@ -1,3 +1,4 @@
+// Parked (2026-12-13): the duel is paused by the player; kept in place (tests and other tools load some of these), to pick up when duel work starts again.
 // The duel's white room (tools/zz-duel.html MAPS.zz_duel) for tools run in node: without it a duel
 // on 'zz_duel' fell back to another map, a long one with ledges, and its numbers were off (found
 // 2026-12-04: the advantage table's strange strings). Import it before making a duel.

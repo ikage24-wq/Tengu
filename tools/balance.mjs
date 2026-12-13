@@ -1,3 +1,4 @@
+// Parked (2026-12-13): only its printed report (the eight retired job paths, which now play as their base jobs); balanceChar() and measure() here are in daily use by the stage pages, the studio and the tests, so the file stays as it is.
 // Job balance: plays every job in the real game (world/world.js, the same code the game runs)
 // against practice dummies and measures what matters for its role:
 //   single  damage per second on one dummy           pack  damage per second on five

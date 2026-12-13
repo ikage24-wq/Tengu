@@ -1,3 +1,4 @@
+// Parked (2026-12-13): the duel is paused by the player; kept in place (tests and other tools load some of these), to pick up when duel work starts again.
 // The advantage table (2026-12-04, the combat remake: the numbers a training room would show, the
 // player: "i dont care if it doesnt make it better for you", so measured here instead). Every Warrior
 // move played on Saffron standing still and on Saffron guarding (high, and low with Down), in the

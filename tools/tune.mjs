@@ -1,3 +1,4 @@
+// Parked (2026-12-13): still laid out for the eight retired job paths, which now play as their base jobs; to be replaced by one tool for the four jobs when balance work starts.
 // Finds each job's damage tuning (data/jobs.js): `power` (everything it hits) from one-target
 // damage, and `spread` (its hits on the monsters past the first) from five-target damage, so the
 // roles land where they should at the job's own stage (first jobs at levels 20 and 28, paths at 40, 50 and

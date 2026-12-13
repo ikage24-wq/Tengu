@@ -1,3 +1,4 @@
+// Parked (2026-12-13): still laid out for the eight retired job paths, which now play as their base jobs; to be replaced by one tool for the four jobs when balance work starts.
 // Tunes finishers (data/skills.js `dmg`) so spending a full gauge always pays: with the finisher
 // in the rotation a job does at least `GAIN` more damage over 30 s, on one target and on five,
 // than holding its gauge full. A first job's finisher is tuned on the first job (level 28), a

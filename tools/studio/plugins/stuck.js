@@ -196,7 +196,7 @@ export default {
     const W = this.world;
     el.append(
       section('Every map', [
-        buttons(button(this.busy && this.busy.startsWith('Map') ? this.busy : 'Wander every map', () => this.runAll(S))),
+        buttons(button(this.busy && this.busy.startsWith('Map') ? this.busy : 'Wander every map', () => this.runAll(S), { whole: true })),
         W
           ? h('div', {}, [
             note(`${W.at}: ${W.maps} maps (${W.skipped} skipped) in ${W.minutes} min. ${W.found.length ? 'Something to look at in:' : 'Nothing found anywhere.'}`, W.found.length ? 'warn' : 'ok'),
