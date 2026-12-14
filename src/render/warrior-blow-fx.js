@@ -254,9 +254,43 @@ export function drawWarriorBlowFx(ctx, f, x, y, p) {
     case 'wrthrust':
       lance(ctx, f, x, y, p);
       return true;
+    case 'wrsplash':
+      splash(ctx, f, x, y, p);
+      return true;
     default:
       return false;
   }
+}
+
+// A splash of water (Bull Rush: kicked back by her scraping foot and her running feet, thrown ahead
+// as she heaves the pile off, burst off a wall she runs into): a lip of water thrown the way `dir`
+// from (x, y), one body as it leaves, pulling apart into round drops that arc over and fall, each
+// shrinking away. `size` 1 for a big one; `wall` bursts both up and down off a wall's face.
+function splash(ctx, f, x, y, p) {
+  const dir = f.dir < 0 ? -1 : 1;
+  const seed = f.seed ?? 0.5;
+  const S = f.size ?? 1;
+  const n = f.wall ? 9 : Math.round(4 + 3 * S);
+  const blobs = [];
+  const t = p * (f.dur ?? 0.5);
+  for (let i = 0; i < n; i++) {
+    const k = n > 1 ? i / (n - 1) : 0.5;
+    const j = rnd(seed, i);
+    // (thrown out and up, each its own way; off a wall, fanned up and down its face)
+    const ang = f.wall ? (k - 0.5) * 2.6 : -(0.35 + 1.0 * k + 0.2 * (j - 0.5));
+    const v = (95 + 120 * rnd(seed, i + 9)) * (0.55 + 0.45 * S);
+    const vx = Math.cos(ang) * v * dir;
+    const vy = Math.sin(ang) * v;
+    const px = x + vx * t * (1 - 0.6 * p);
+    const py = y + vy * t + (f.wall ? 60 : 260) * t * t;
+    const r = (3.2 + 5.6 * S * (0.5 + 0.5 * rnd(seed, i + 20))) * (1 - smooth(seg(p, 0.45, 1))) * smooth(p / 0.08 + 0.3);
+    blobs.push([px, Math.min(py, f.wall ? 1e9 : y + 1), r, 0.5, r * (1 + 0.25 * (1 - p))]);
+  }
+  // (the lip it leaves from: a low swell at its foot that sinks away at once)
+  const foot = (6 + 8 * S) * (1 - smooth(p / 0.4));
+  if (!f.wall) blobs.push([x + dir * 3 * S, y - foot * 0.3, foot * 1.5, 0.5, foot * 0.6]);
+  else blobs.push([x, y, foot * 0.7, 0.5, foot * 2.2]);
+  field(ctx, blobs, STEEL, 0.85, 'glass');
 }
 
 // The wake a rush leaves behind her (render/scene.js: the slide, the plunge, the back air's whip

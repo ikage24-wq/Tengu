@@ -57,7 +57,7 @@ export function tickRush(world, held, intent = null) {
     const scrape = Math.floor((e / RUSH.wind) * 2 + 0.35);
     if (r.phase === 'wind' && scrape > r.scrapes && r.scrapes < 2) {
       r.scrapes = scrape;
-      world.fx.push({ kind: 'puff', x: world.body.x - r.dir * 10, y: world.body.y, dir: -r.dir, n: 2, size: 0.6, t: 0, dur: 0.7, seed: Math.random() });
+      world.fx.push({ kind: 'wrsplash', x: world.body.x - r.dir * 10, y: world.body.y, dir: -r.dir, size: 0.7, t: 0, dur: 0.45, seed: Math.random() });
     }
     if (e >= RUSH.wind && r.phase === 'wind') r.phase = 'run';
     r.run = r.phase === 'run';
@@ -129,7 +129,7 @@ export function rushAfter(world, wasX, dt) {
     // Dust kicked up behind her running feet.
     if (world.now >= r.puffAt) {
       r.puffAt = world.now + 0.11;
-      world.fx.push({ kind: 'puff', x: b.x - r.dir * 8, y: b.y, dir: -r.dir, n: 1, size: 0.55, t: 0, dur: 0.6, seed: Math.random() });
+      world.fx.push({ kind: 'wrsplash', x: b.x - r.dir * 8, y: b.y, dir: -r.dir, size: 0.6, t: 0, dur: 0.4, seed: Math.random() });
     }
   }
   placePile(world, r);
@@ -184,7 +184,7 @@ function fling(world, r) {
     blow(world, m, r.params.finPct ?? r.params.pct, { bowlSet: together, fromX: b.x - r.dir * 20, knock: RUSH_FEEL.flingKnock + 30 * i, launch: RUSH_FEEL.flingLaunch + RUSH_FEEL.flingUp * (i % 3), big: true, stop: RUSH_FEEL.flingStop });
     world.fx.push({ kind: 'wrhitbig', x: m.x, y: m.y - (m.air ?? 0) - (m.def.h ?? 30) / 2, dir: r.dir, t: 0, dur: 0.3, seed: Math.random() });
   });
-  world.fx.push({ kind: 'puff', x: b.x + r.dir * 6, y: b.y, dir: r.dir, n: 4, size: 0.9, streak: true, t: 0, dur: 0.9, seed: Math.random() });
+  world.fx.push({ kind: 'wrsplash', x: b.x + r.dir * 6, y: b.y, dir: r.dir, size: 1.6, t: 0, dur: 0.65, seed: Math.random() });
   world.pose = { from: outgoing(world), kind: 'wrbullfling', t: RUSH.fling, dur: RUSH.fling, since: world.now, rush: r, free: RUSH.flingFree };
   world.lockTimer = RUSH.flingFree;
   world.recoverAt = world.now + RUSH.flingFree;
@@ -206,7 +206,7 @@ function crash(world, r, boss) {
     world.fx.push({ kind: 'wrhitbig', x: m.x, y: m.y - (m.air ?? 0) - (m.def.h ?? 30) / 2, dir: -r.dir, t: 0, dur: 0.3, seed: Math.random() });
   });
   if (boss) blow(world, boss, r.params.crashPct ?? r.params.pct, { fromX: b.x, knock: 0, big: true, stop: RUSH_FEEL.crashStop });
-  world.fx.push({ kind: 'wallring', x: wallX, y: b.y - 24, dir: -r.dir, t: 0, dur: 0.45, seed: Math.random() });
+  world.fx.push({ kind: 'wrsplash', wall: true, x: wallX, y: b.y - 24, dir: -r.dir, size: 1.3, t: 0, dur: 0.5, seed: Math.random() });
   // Bounced back off it, eased out (an arc up and down: render/moves.js wrbullbonk).
   world.lunge = { v: 0, dist: -r.dir * RUSH.bounce, since: world.now, until: world.now + 0.36 };
   world.pose = { from: outgoing(world), kind: 'wrbullbonk', t: RUSH.bonk, dur: RUSH.bonk, since: world.now, rush: r, free: RUSH.bonkFree };
