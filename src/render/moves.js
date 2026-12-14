@@ -4295,6 +4295,8 @@ export const MOVES = {
   // Cut (at 0.36, the back dagger at 0.64): she rises onto her toes with the front dagger cocked up
   // over her shoulder, a narrow-eyed pout; it whips down across them as she drops into it, and the
   // back hand hooks its dagger round after it; a grin, a bob, and she's ready again.
+  // (Weak-spots list 2026-12-14: her body barely moved under the copies. All three: bigger step in,
+  // rise, lean and dip, same keys and timing.)
   tfcut(p) {
     const coil = keyed(p, [[0, 0], [0.24, 1, ease], [0.3, 1], [0.36, 0, cutE]]);
     const hit = bump(p, 0.33, 0.52);
@@ -4307,14 +4309,14 @@ export const MOVES = {
       arm: keyed(p, [[0, 30], [0.24, 150, ease], [0.3, 156], [0.36, 72, cutE], [0.44, 54, ease], [0.56, 40], [0.68, 24], [0.86, 34], [1, 30]]), firm: true,
       offTo: keyed(p, [[0, 380], [0.54, 375], [0.64, 458, cutE], [0.74, 466, ease], [0.86, 420], [1, 400]]),
       offK: keyed(p, [[0, 0], [0.44, 0], [0.54, 1, ease], [0.8, 1], [1, 0]]),
-      lunge: keyed(p, [[0, 0], [0.24, -1.5, ease], [0.36, 4, cutE], [0.52, 3], [0.64, 6, cutE], [0.8, 3], [1, 0]]),
-      lift: q(1.6 * coil),
-      tilt: keyed(p, [[0, 0], [0.24, -0.06, ease], [0.36, 0.12, cutE], [0.5, 0.06], [0.64, 0.14, cutE], [0.78, 0.04], [0.9, -0.01], [1, 0]]),
+      lunge: 1.8 * keyed(p, [[0, 0], [0.24, -1.5, ease], [0.36, 4, cutE], [0.52, 3], [0.64, 6, cutE], [0.8, 3], [1, 0]]),
+      lift: q(3 * coil),
+      tilt: 1.4 * keyed(p, [[0, 0], [0.24, -0.06, ease], [0.36, 0.12, cutE], [0.5, 0.06], [0.64, 0.14, cutE], [0.78, 0.04], [0.9, -0.01], [1, 0]]),
       squash: -0.05 * coil + 0.07 * hit + 0.05 * hook - 0.02 * bump(p, 0.82, 0.95),
       rig: (r) => {
         r.backArm = [q(keyed(p, [[0, 0], [0.24, -3, ease], [0.44, -3], [0.54, -4, ease], [0.64, 7, cutE], [0.74, 6], [1, 0]])), q(keyed(p, [[0, 0], [0.24, -1], [0.44, -2], [0.54, -6, ease], [0.64, -2, cutE], [0.74, -1], [1, 0]]))];
         danceLegs(r, [coil, [2, -1, 4], [-2.8, -1.4, -14]], [Math.max(hit, hook), [3.6, 0, 8], [-4, 0, -12]]);
-        r.squat = q(1.6 * hit + 1.4 * hook + 0.6 * bob);
+        r.squat = q(2.8 * hit + 2.4 * hook + 0.8 * bob);
         tails(r, keyed(p, [[0, 0], [0.26, 1.5], [0.38, -2.5, cutE], [0.52, 1], [0.66, -2], [0.8, 1], [1, 0]]));
         if (coil > 0.5) r.hairLift = 1;
         r.hx = q(-0.7 * hit - 0.5 * hook + 0.4 * coil);
@@ -4340,14 +4342,14 @@ export const MOVES = {
       arm: keyed(p, [[0, 30], [0.24, 14, ease], [0.3, 12], [0.38, 140, cutE], [0.48, 152, ease], [0.6, 96], [0.74, 46], [0.88, 28], [1, 30]]), firm: true,
       offTo: keyed(p, [[0, 350], [0.56, 345], [0.66, 446, cutE], [0.78, 452, ease], [0.88, 420], [1, 400]]),
       offK: keyed(p, [[0, 0], [0.46, 0], [0.56, 1, ease], [0.82, 1], [1, 0]]),
-      lunge: keyed(p, [[0, 0], [0.24, 1, ease], [0.38, 4, cutE], [0.56, 3], [0.66, 6, cutE], [0.82, 2], [1, 0]]),
-      lift: q(2.6 * up),
-      tilt: keyed(p, [[0, 0], [0.24, 0.12, ease], [0.38, -0.08, cutE], [0.52, -0.04], [0.66, 0.12, cutE], [0.8, 0.03], [1, 0]]),
+      lunge: 1.8 * keyed(p, [[0, 0], [0.24, 1, ease], [0.38, 4, cutE], [0.56, 3], [0.66, 6, cutE], [0.82, 2], [1, 0]]),
+      lift: q(4.6 * up),
+      tilt: 1.4 * keyed(p, [[0, 0], [0.24, 0.12, ease], [0.38, -0.08, cutE], [0.52, -0.04], [0.66, 0.12, cutE], [0.8, 0.03], [1, 0]]),
       squash: 0.08 * dip - 0.07 * up + 0.05 * stab + 0.02 * bob,
       rig: (r) => {
         r.backArm = [q(keyed(p, [[0, 0], [0.24, -2, ease], [0.46, -3], [0.56, -4, ease], [0.66, 8, cutE], [0.78, 7], [1, 0]])), q(keyed(p, [[0, 0], [0.24, 1], [0.46, -2], [0.56, -6, ease], [0.66, -3, cutE], [0.78, -2], [1, 0]]))];
         danceLegs(r, [dip, [3.4, 0, 8], [-3.6, 0, -12]], [up, [2, -1.4, 6], [-2.6, -1.8, -16]], [stab, [3.6, 0, 8], [-4, 0, -12]]);
-        r.squat = q(3 * dip + 1.2 * stab + 0.6 * bob);
+        r.squat = q(4.6 * dip + 2.2 * stab + 0.8 * bob);
         tails(r, keyed(p, [[0, 0], [0.24, -2], [0.38, 2.5, cutE], [0.52, 1], [0.66, -2], [0.82, 1], [1, 0]]));
         if (up > 0.4) r.hairLift = -1;
         else if (dip > 0.5) r.hairLift = 1;
@@ -4373,14 +4375,14 @@ export const MOVES = {
       arm: keyed(p, [[0, 30], [0.12, 146, ease], [0.2, 70, cutE], [0.3, 56], [0.38, 46], [0.48, 40], [0.56, 140, cutE], [0.66, 148], [0.76, 100], [0.9, 36], [1, 30]]), firm: true,
       offTo: keyed(p, [[0, 370], [0.3, 370], [0.38, 462, cutE], [0.46, 466, ease], [0.64, 385, ease], [0.74, 458, cutE], [0.84, 462, ease], [1, 420]]),
       offK: keyed(p, [[0, 0], [0.18, 0], [0.3, 1, ease], [0.88, 1], [1, 0]]),
-      lunge: keyed(p, [[0, 0], [0.2, 3, cutE], [0.3, 2], [0.38, 5, cutE], [0.48, 3], [0.56, 5, cutE], [0.66, 3], [0.74, 6, cutE], [0.88, 2], [1, 0]]),
-      lift: q(1.4 * skip),
-      tilt: keyed(p, [[0, 0], [0.12, -0.04], [0.2, 0.1, cutE], [0.3, 0.04], [0.38, 0.12, cutE], [0.48, 0.02], [0.56, -0.04, cutE], [0.66, 0.02], [0.74, 0.13, cutE], [0.88, 0.02], [1, 0]]),
+      lunge: 1.8 * keyed(p, [[0, 0], [0.2, 3, cutE], [0.3, 2], [0.38, 5, cutE], [0.48, 3], [0.56, 5, cutE], [0.66, 3], [0.74, 6, cutE], [0.88, 2], [1, 0]]),
+      lift: q(2.6 * skip),
+      tilt: 1.4 * keyed(p, [[0, 0], [0.12, -0.04], [0.2, 0.1, cutE], [0.3, 0.04], [0.38, 0.12, cutE], [0.48, 0.02], [0.56, -0.04, cutE], [0.66, 0.02], [0.74, 0.13, cutE], [0.88, 0.02], [1, 0]]),
       squash: 0.06 * hit - 0.04 * skip + 0.02 * bob,
       rig: (r) => {
         r.backArm = [q(keyed(p, [[0, 0], [0.3, -4, ease], [0.38, 7, cutE], [0.46, 6], [0.64, -4, ease], [0.74, 8, cutE], [0.84, 7], [1, 0]])), q(keyed(p, [[0, 0], [0.3, -6, ease], [0.38, -1, cutE], [0.46, 0], [0.64, -6, ease], [0.74, -3, cutE], [0.84, -2], [1, 0]]))];
         danceLegs(r, [skip, [2, -1.2, 6], [-2.6, -1.6, -14]], [hit, [3.4, 0, 8], [-3.8, 0, -12]]);
-        r.squat = q(1.4 * hit + 0.6 * bob);
+        r.squat = q(2.4 * hit + 0.8 * bob);
         tails(r, keyed(p, [[0, 0], [0.2, -2.5, cutE], [0.38, 2.5, cutE], [0.56, -2.5, cutE], [0.74, 2.5, cutE], [0.88, -1], [1, 0]]));
         if (skip > 0.5) r.hairLift = 1;
         r.hx = q(-0.6 * hit + 0.3 * skip);
