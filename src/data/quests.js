@@ -459,7 +459,7 @@ export const QUESTS = {
   },
   daily_tea: {
     id: 'daily_tea', name: 'Daily: Tea Break', giver: 'sencha', minLevel: 24, daily: true, prereq: 'tea_grandkettle',
-    text: "The pickers get a tea break now. Contractually. Someone still has to pick. Calm 20 Tanuki Pickers who are 'on break' in the Upper Rows, and I'll pay you in actual gold, not exposure.",
+    text: "The pickers get a tea break now. Contractually. Someone still has to pick. And the Matcha Goat Kids are in the Upper Rows again, 'picking'. Into their own mouths. Shoo 20 of them, and I'll pay you in actual gold, not exposure.",
     objectives: [{ type: 'kill', mob: 'tanukipicker', count: 20 }],
     rewards: { exp: 21000, gold: 400, items: [{ id: 'white_potion', qty: 10 }, { id: 'gacha_ticket', qty: 1 }] },
   },
@@ -519,7 +519,7 @@ export const QUESTS = {
   },
   marina_tea: {
     id: 'marina_tea', name: 'Something Warm', giver: 'marina', minLevel: 24, prereq: 'marina_imps',
-    text: "Since the tide stuck, the deep's gone cold. Not 'brr' cold. 'I can hear my teeth from up here' cold. The divers come up blue. The Tanuki Pickers on the Tea Terraces grow the best tea on the island, and they're very protective of it. Bring me 10 Fresh Tea Leaves. Ask nicely first. Then less nicely.",
+    text: "Since the tide stuck, the deep's gone cold. Not 'brr' cold. 'I can hear my teeth from up here' cold. The divers come up blue. The goat kids on the Tea Terraces pick the best tea on the island, and they're very protective of it. Mostly because they're eating it. Bring me 10 Fresh Tea Leaves. Ask nicely first. Then less nicely.",
     objectives: [{ type: 'collect', item: 'tea_leaf', count: 10 }],
     rewards: { exp: 41000, gold: 1100, items: [{ id: 'white_potion', qty: 10 }] },
   },

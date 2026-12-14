@@ -1,7 +1,8 @@
 // Monster art: the Tanuki Tea Terraces (the player's pick, 2026-11-10). Every one is a live rig of its
 // own now (the last two since 2026-11-20, the player's picks from concept sheets); this file lists them.
-//   tanukipicker  Tanuki Picker: on his contracted tea break, on the creature base (render/tanuki/,
-//                 2026-11-25): a headband, a towel, a pocketed apron, a thermos, a big steaming teacup.
+//   matchagoat    Matcha Goat Kid (tanukipicker's slot, 2026-12-14): a little matcha-green goat with a picking
+//                 basket of tea on its back, a tea bud on its crown, on its own copy of the goat kid base
+//                 (render/matchagoat/). It replaced the Tanuki Picker, whose art is gone.
 //   kettletanuki  Kettle Tanuki: the terraces' own Bunbuku, a tanuki stuck halfway into a copper tea
 //                 kettle he wears like a barrel, its lid for a hat (2026-11-26, rebuilt from scratch on
 //                 his own copy of the creature base: render/kettletanuki/).
@@ -16,18 +17,18 @@
 
 import { GRAND_KETTLE_ART, GRAND_KETTLE_SIZE } from '../grandkettle/index.js';
 import { KETTLE_TANUKI_ART, KETTLE_TANUKI_SIZE } from '../kettletanuki/index.js';
-import { TANUKI_ART } from '../tanuki/index.js';
+import { MATCHAGOAT_ART, MATCHAGOAT_SIZE } from '../matchagoat/index.js';
 import { LANTERN_TANUKI_ART, LANTERN_TANUKI_SIZE } from '../lantertanuki/index.js';
 
 export const ART = {
-  tanukipicker: TANUKI_ART,
+  matchagoat: MATCHAGOAT_ART,
   kettletanuki: KETTLE_TANUKI_ART,
   lantertanuki: LANTERN_TANUKI_ART,
   grandkettle: GRAND_KETTLE_ART,
 };
 
 export const INFO = {
-  tanukipicker: { name: 'Tanuki Picker', w: 26, h: 34 },
+  matchagoat: { name: 'Matcha Goat Kid', w: MATCHAGOAT_SIZE.w, h: MATCHAGOAT_SIZE.h },
   kettletanuki: { name: 'Kettle Tanuki', w: KETTLE_TANUKI_SIZE.w, h: KETTLE_TANUKI_SIZE.h },
   lantertanuki: { name: 'Lantern Tanuki', w: LANTERN_TANUKI_SIZE.w, h: LANTERN_TANUKI_SIZE.h },
   grandkettle: { name: 'The Grand Kettle', w: GRAND_KETTLE_SIZE.w, h: GRAND_KETTLE_SIZE.h },

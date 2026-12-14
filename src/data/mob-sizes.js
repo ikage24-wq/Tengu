@@ -43,7 +43,7 @@ export const MOB_SIZE = {
   tindrummer: 0.82, // Cymbal Monkey: about 40 px, a toy cymbal monkey
   jackbox: 1.1, // Boxing Kangaroo: about 54 px, a kangaroo, standing tall
   teddystrong: 1.31, // Hippo Strongman: about 64 px, a hippo strongman: the biggest of the carnival crowd
-  tanukipicker: 0.89, // Tanuki Picker: about 40 px, a young tanuki picker
+  tanukipicker: 0.89, // Matcha Goat Kid: a goat kid, its tea bud about her chin
   kettletanuki: 0.87, // Kettle Tanuki: about 52 px, a grown tanuki
   cometcourier: 0.62, // Star Glider: about 34 px, a sugar glider, tail curled up
   starcarto: 0.84, // Constellation Starfish: about 32 px, a starfish

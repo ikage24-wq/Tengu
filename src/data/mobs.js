@@ -311,9 +311,15 @@ export const MOBS = {
   }),
   // The Tanuki Tea Terraces (render/mobs/tea.js): the pickers on the upper rows, the kettles on the
   // steps, the lanterns down in the misty hollow (and out at night).
+  // The Matcha Goat Kid (2026-12-14, render/matchagoat/, on its own copy of the goat kid base): replaced the Tanuki
+  // Picker in his slot (the player's pick of four new ideas, built and approved step by step: concept, painted head
+  // with eye B and the tea-bud top C, body and walk, moves). A little mountain goat that hops up the terraces nibbling
+  // the tea, a picking basket on its back (most of the harvest goes in its mouth). Its three: a head-down charge, a
+  // leap that lands front hooves first, and a flick of tea leaves out of its basket. It flips to turn (the player:
+  // "they dont need front view"). The tanuki picker is gone entirely; the id stays so the spawns and quests hold.
   tanukipicker: mob({
-    id: 'tanukipicker', name: 'Tanuki Picker', level: 24, hp: 900, atk: 78, def: 18, acc: 55, eva: 12, exp: 640, gold: [9, 20],
-    speed: 36, w: 26, h: 36, art: 'tanukipicker', moves: ['teaSplash', 'tailWhip'], drops: [{ id: 'tea_leaf', chance: 0.45 }, { id: 'cedar_log', chance: 0.08 }],
+    id: 'tanukipicker', name: 'Matcha Goat Kid', level: 24, hp: 900, atk: 78, def: 18, acc: 55, eva: 12, exp: 640, gold: [9, 20],
+    speed: 30, w: 30, h: 32, art: 'matchagoat', moves: ['charge', 'leap', 'flick'], drops: [{ id: 'tea_leaf', chance: 0.45 }, { id: 'cedar_log', chance: 0.08 }],
   }),
   // (the Kettle Tanuki, rebuilt 2026-11-26 on its own copy of the creature base, render/kettletanuki/:
   // a tanuki stuck halfway into a copper kettle; `rest` for a piece of his act; moves: Steam Whistle,

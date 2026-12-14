@@ -748,7 +748,7 @@ export const SIDE_SCENES = {
   ],
   marina_tea_done: [
     { together: [{ walk: 'player', to: 790, speed: 90 }, { face: 'marina', to: 'player' }] },
-    { who: 'marina', text: "Tea leaves! And they only bit you a little? The Pickers must like you.", mood: 'happy' },
+    { who: 'marina', text: "Tea leaves! And they only headbutted you a little? The goats must like you.", mood: 'happy' },
     { together: [{ fx: 'clouds', at: 'marina', n: 8 }, { emote: 'marina', kind: 'heart', dur: 1.4 }] },
     { who: null, text: 'She brews a kettle on the pier, wraps it in a towel and lowers it on a rope into the sea. Somewhere below, a diver gives a very happy thumbs up.' },
     { who: 'marina', text: "Hot tea, on tap, at the bottom of the sea. I'm a genius. You helped. A bit. Mostly I'm a genius.", mood: 'happy' },
