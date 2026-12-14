@@ -367,7 +367,7 @@ export function drawArcherFx(ctx, f, x, y, p) {
       for (let i = 0; i < n; i++) {
         const ts = U + 0.04 + (i / n) * SH * 0.95 + rnd(seed, i) * 0.06;
         const v = u - ts;
-        if (v < 0 || v > F + 0.4) continue;
+        if (v < 0 || v > F + 0.26) continue;
         const x0 = bx + (rnd(seed, i + 100) - 0.5) * w * 0.5;
         const x1 = x + (rnd(seed, i + 200) - 0.5) * w;
         const y0 = by + 6;
@@ -379,12 +379,13 @@ export function drawArcherFx(ctx, f, x, y, p) {
           ctx.save();
           ctx.translate(ax, ay);
           ctx.rotate(ang);
-          wake(ctx, -20, 0, -1, 0, Math.min(26, (ay - y0) * 0.5), 2.6, [hex('#fff4f8'), hex('#ffc6d8'), hex('#ffb0c8')], 0.6);
+          wake(ctx, -20, 0, -1, 0, Math.min(20, (ay - y0) * 0.5), 2.2, [hex('#fff4f8'), hex('#ffc6d8'), hex('#ffb0c8')], 0.6);
           arrowShape(ctx, 22, 0.95, Math.sin(v * 60 + i));
           ctx.restore();
         } else {
           // Landed: standing in the floor, head buried, a little wobble, fading; a tiny puff.
-          const lv = (v - F) / 0.4;
+          // (Weak-spots list 2026-12-14: the floor got busy. Landed arrows go sooner, one puff each.)
+          const lv = (v - F) / 0.26;
           const wob = Math.sin(lv * 30) * Math.exp(-lv * 6) * 0.25;
           ctx.save();
           ctx.globalAlpha *= 1 - smooth((lv - 0.4) / 0.6);
@@ -392,7 +393,7 @@ export function drawArcherFx(ctx, f, x, y, p) {
           ctx.rotate(ang + wob);
           arrowShape(ctx, 22, 0.95, 0);
           ctx.restore();
-          if (lv < 0.5) for (const sd of [-1, 1]) puff(ctx, x1 + sd * (3 + 8 * easeOut(lv / 0.5)), y - 2 - 3 * easeOut(lv / 0.5), 3 * (1 - smooth(lv / 0.5)), 1 - smooth(lv / 0.5));
+          if (lv < 0.5) puff(ctx, x1, y - 3 - 4 * easeOut(lv / 0.5), 4 * (1 - smooth(lv / 0.5)), 1 - smooth(lv / 0.5));
         }
       }
       return true;
@@ -616,7 +617,6 @@ export function drawArcherFx(ctx, f, x, y, p) {
     case 'qvricochetping': {
       // A bonk: a soft round pop, and a chubby round star that bounces up out of it, spinning a
       // little, each bonk in the string its own sweet colour, fading as it drifts up.
-      const col = PING_COLS[((f.n ?? 1) - 1) % PING_COLS.length];
       pop(ctx, x, y, p, seed, 0.6);
       const up = easeOut(p / 0.5);
       const k = easeOutBack(p / 0.18) * (1 - smooth((p - 0.55) / 0.45));
@@ -832,45 +832,7 @@ function rubberBall(ctx, x, y, r, squish = 0) {
   ctx.restore();
 }
 
-// The bonk stars, one colour for each bonk in the string.
-const PING_COLS = [
-  { body: '#ffd36e', edge: '#f2a93b' },
-  { body: '#ffa8c4', edge: '#e8709a' },
-  { body: '#9fe3c8', edge: '#4fbf98' },
-  { body: '#b9c6ff', edge: '#7d8fe6' },
-  { body: '#ffc29a', edge: '#ee8f5c' },
-];
 
-// A chubby five-point star: fat rounded points (curves, never spikes), a soft shine.
-function chubbyStar(ctx, x, y, r, rot, col) {
-  if (r <= 0.3) return;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  ctx.beginPath();
-  for (let i = 0; i < 5; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
-    const b = a + Math.PI / 5;
-    const tip = [Math.cos(a) * r, Math.sin(a) * r];
-    const dip = [Math.cos(b) * r * 0.52, Math.sin(b) * r * 0.52];
-    if (i === 0) ctx.moveTo(Math.cos(a - 0.22) * r * 0.86, Math.sin(a - 0.22) * r * 0.86);
-    ctx.quadraticCurveTo(tip[0] * 1.08, tip[1] * 1.08, Math.cos(a + 0.22) * r * 0.86, Math.sin(a + 0.22) * r * 0.86);
-    const na = a + (Math.PI * 2) / 5;
-    ctx.quadraticCurveTo(dip[0], dip[1], Math.cos(na - 0.22) * r * 0.86, Math.sin(na - 0.22) * r * 0.86);
-  }
-  ctx.closePath();
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = Math.max(1, r * 0.22);
-  ctx.strokeStyle = col.edge;
-  ctx.stroke();
-  ctx.fillStyle = col.body;
-  ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.7)';
-  ctx.beginPath();
-  ctx.ellipse(-r * 0.18, -r * 0.28, r * 0.22, r * 0.13, -0.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
 
 const BALLOONS = [
   { body: '#ff9ec4', light: '#ffd3e4', deep: '#e56f9c' },

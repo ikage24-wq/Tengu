@@ -1,5 +1,5 @@
 // The Thief's effects (2026-12-05, the remake: a speedy shadow with two big daggers): soft shadow
-// violet, round and smooth, never spiky. Her cuts' trails are render/effects.js tfTrail (TF_TRAIL);
+// violet, round and smooth, never spiky. Her cuts' trails are render/thief-blow-fx.js drawThiefCut;
 // here are the tiny pops they leave on what they hit, and the smoke her shadows step out of. Drawn from progress `p` (0-1) and a seed; (x, y) is a monster's feet for marks on it.
 
 import { drawThiefHit, drawThiefPoof, drawThiefTail } from './thief-blow-fx.js';
