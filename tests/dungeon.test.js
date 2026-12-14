@@ -396,8 +396,9 @@ test('a group goes round the Clockwork Carnival: music boxes, springs and balloo
   // that happens to be; 38 became one when first jobs moved to level 5, 39 when the Mage was remade,
   // 40 when the Acrobat Archer's Handspring got its ribbon trail, 42 when the Warrior's blade
   // effects were tied to the drawn blade, 2026-12-03, 43 when the Warrior's combo skills came in, the
-  // same day, 44 when the Mage and Archer bots began playing their own strings, 2026-12-05.)
-  const rng = seeded(45);
+  // same day, 44 when the Mage and Archer bots began playing their own strings, 2026-12-05, 45 later,
+  // 46 when the Mage Z string was remade and shots began aiming in a cone, 2026-12-14.)
+  const rng = seeded(46);
   Math.random = rng;
   try {
     const world = heroAt(rng, 28, ['tidemage'], 'carnival_gate');

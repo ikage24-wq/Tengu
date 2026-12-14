@@ -70,7 +70,8 @@ export function installFakeScreen() {
   globalThis.window ??= globalThis;
   globalThis.addEventListener ??= noop;
   globalThis.removeEventListener ??= noop;
-  globalThis.ImageData ??= class { constructor(data, w, h) { this.data = data; this.width = w; this.height = h; } };
+  // (Both browser forms: new ImageData(data, w, h) and a blank new ImageData(w, h).)
+  globalThis.ImageData ??= class { constructor(data, w, h) { if (typeof data === 'number') { h = w; w = data; data = new Uint8ClampedArray(Math.max(1, w * h * 4)); } this.data = data; this.width = w; this.height = h; } };
   globalThis.OffscreenCanvas ??= class { constructor(w, h) { const c = fakeCanvas(); c.width = w; c.height = h; return c; } };
   globalThis.Image ??= class { decode() { return Promise.resolve(); } };
   // (Sound files never arrive: the sound engine waits quietly.)

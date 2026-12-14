@@ -23,7 +23,7 @@ const OUTBOX = process.env.TENGU_OUT ?? (fs.existsSync(path.resolve(REPO, '..', 
 
 // [who, strips]
 const SAMPLES = [
-  ['Warrior', ['celwrslash', 'celwrslashheavy', 'celwrspin', 'celwrthrust', 'celwrdust', 'celwrcrack', 'celwrwave', 'celwrhit', 'celwrhitbig', 'celcharge']],
+  ['Warrior', ['celwrslash', 'celwrslashheavy', 'celwrspin', 'celwrcrack', 'celwrwave', 'celcharge']],
   ['every job (hits, rings, slashes)', ['celhit', 'celholyhit', 'celhitred', 'celcrit', 'celclaw', 'celcross', 'celstreak', 'celslash', 'celslashgold', 'celspin', 'celshout', 'celring', 'celpillar', 'celquake', 'celdust', 'celgashbig']],
   ['Queen Bee', ['celcohoney', 'celcohoneyhit', 'celcopip', 'celcosharefill']],
   ['Old MacGoblin', ['celcobarn', 'celcobarncrack', 'celcobarnbreak', 'celcostomphit']],

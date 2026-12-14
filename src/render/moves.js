@@ -5696,7 +5696,7 @@ const CUT_FRAMES = 3;
 // like the sword is even swinging just stabbing". Landed at the end of the cut, the blade stopped
 // on the blow and stayed pointed at them: every cut read as a stab.) The thrusts, the stabs, the
 // slams into the floor and the drawings redrawn with the blow mid-arc have none.
-export const CONTACT_LEAD = { wrwheel: 0.08, wrcleave: 0.06, wrsweep: 0.06, wrkneeflick: 0.045, wrslide: 0.02, wrgale: 0.025, wrbreaker: 0.055, wrrush: 0.055, wrlowx: 0.03 };
+export const CONTACT_LEAD = { wrwheel: 0.1, wrupper: 0.05, wrxcut: 0.06, wrcleave: 0.06, wrsweep: 0.06, wrkneeflick: 0.045, wrslide: 0.02, wrgale: 0.025, wrbreaker: 0.055, wrrush: 0.055, wrlowx: 0.03 };
 function contactTime(kind, p, hit, dur, f) {
   const cs = CONTACT[kind];
   const lead = CONTACT_LEAD[kind] ?? 0;
