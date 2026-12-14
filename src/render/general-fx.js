@@ -275,9 +275,9 @@ export function drawLevelLight(ctx, x, y, t, p) {
   field(ctx, blobs, FORGE, out, 'glass');
 }
 
-// A fast fall's wake (render/scene.js): one soft ribbon of air up along the path she just dropped,
+// A fast fall's wake, a dodge's and a dagger dash's (render/scene.js): one soft ribbon along the path she just took,
 // fat at her and thinning to its tail, in place of the grey copies of her.
-export function drawFallWake(ctx, pts, cam, time, life) {
+export function drawFallWake(ctx, pts, cam, time, life, E = STEEL) {
   if (pts.length < 2) return;
   const blobs = [];
   for (let i = 0; i < pts.length; i++) {
@@ -286,8 +286,8 @@ export function drawFallWake(ctx, pts, cam, time, life) {
       const px = a.x + (b.x - a.x) * j * 0.5, py = a.y + (b.y - a.y) * j * 0.5;
       const young = 1 - clamp01((time - a.at) / life);
       if (young <= 0.03) continue;
-      blobs.push([px - cam.x, py - cam.y, 2 + 8 * young ** 1.3, 0.1 + 0.2 * young]);
+      blobs.push([px - cam.x, py - cam.y, 2.5 + 10 * young ** 1.3, 0.12 + 0.22 * young]);
     }
   }
-  if (blobs.length) field(ctx, blobs, STEEL, 0.75, 'glass');
+  if (blobs.length) field(ctx, blobs, E, 0.95, 'glass');
 }

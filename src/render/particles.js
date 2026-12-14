@@ -140,20 +140,26 @@ export function groundKick(fx, kind, x, y, what, dir = 0, hard = false) {
     // (Water: no dust, a ripple spreading on the surface and droplets.)
     add(fx, { x, y, vx: 0, vy: 0, life: what === 'step' ? 0.4 : 0.6, size: 2, r1: what === 'step' ? 9 : hard ? 22 : 15, thick: 1.2, flat: 0.25, shape: 'softring', color: '#ffffff' });
   } else if (what === 'land') {
-    for (const side of [-1, 1]) add(fx, { x: x + side * 4, y, vx: side * (hard ? 70 : 45), vy: 0, drag: 6, life: hard ? 0.4 : 0.3, size: hard ? 14 : 9, h: hard ? 5 : 3.5, dir: side, shape: 'wisp', color: g.color, shade: g.shade });
-    dust(fx, x, y, hard ? 5 : 3, 0, g.color, g.shade, g.soft);
-  } else dust(fx, x - dir * 2, y, what === 'step' ? 1 : 3, what === 'step' ? dir : 0, g.color, g.shade, g.soft);
+    // (A landing: one flat ring of the ground's colour spreading from her feet, and its dust.)
+    add(fx, { x, y, vx: 0, vy: 0, life: hard ? 0.42 : 0.32, size: 2, r1: hard ? 22 : 14, thick: hard ? 2 : 1.5, flat: 0.22, shape: 'softring', color: g.color });
+    kickDust(fx, x, y, hard ? 5 : 3, 0, g);
+  } else kickDust(fx, x - dir * 2, y, what === 'step' ? 1 : 3, what === 'step' ? dir : 0, g);
   if (!g.bit) return;
-  const n = g.n[i] + (hard ? 1 : 0);
+  // (The ground's own bits: a few small round beads in its colour, hopping up and dropping back.)
+  const n = Math.min(4, g.n[i] + (hard ? 1 : 0));
   for (let k = 0; k < n; k++) {
     const side = what === 'step' ? dir || 1 : k % 2 ? 1 : -1;
     const up = what === 'step' ? 40 : 70;
-    const base = { x: x + side * (1 + Math.random() * 4), y: y - 1, vx: side * (14 + Math.random() * 34), vy: -up * (0.6 + Math.random() * 0.6), phase: Math.random() * 6 };
-    if (g.bit === 'leaf') add(fx, { ...base, g: 260, drag: 3, floor: y, life: 0.55 + Math.random() * 0.25, size: (g.bitSize ?? 1.1) + Math.random() * 0.5, shape: 'leaf', color: g.bitColor, shade: g.bitShade, alpha: 1 });
-    else if (g.bit === 'cloud') add(fx, { ...base, vy: -10 - Math.random() * 12, vx: base.vx * 0.5, drag: 3, life: 0.6 + Math.random() * 0.2, size: 2.6 + Math.random() * 1.4, shape: 'cloud', color: g.bitColor, shade: g.bitShade });
-    else if (g.bit === 'twinkle') add(fx, { ...base, vy: -20 - Math.random() * 16, drag: 4, life: 0.4, size: 2.2, shape: 'twinkle', rot: Math.random() * 0.6, spin: 1.5, color: g.bitColor });
-    else if (g.bit === 'drop') add(fx, { ...base, vy: -(60 + Math.random() * 60) * (what === 'step' ? 0.7 : 1), g: 520, drag: 1, life: 0.32 + Math.random() * 0.12, size: 0.8 + Math.random() * 0.5, color: g.bitColor });
-    else add(fx, { ...base, g: 380, drag: 2, floor: y, life: 0.35 + Math.random() * 0.2, size: g.soft ? 0.9 + Math.random() * 0.6 : 0.5 + Math.random() * 0.35, color: g.bitColor });
+    const light = g.bit === 'cloud' || g.bit === 'twinkle';
+    add(fx, { x: x + side * (1 + Math.random() * 4), y: y - 1, vx: side * (14 + Math.random() * 34) * (light ? 0.5 : 1), vy: light ? -12 - Math.random() * 14 : -up * (0.6 + Math.random() * 0.6), g: light ? 0 : g.bit === 'drop' ? 520 : 300, drag: light ? 3 : 2, floor: light ? undefined : y, life: 0.4 + Math.random() * 0.2, size: (light ? 2.4 : g.bit === 'leaf' ? 1.9 : 1.5) + Math.random() * 0.7, swell: 0, see: 0.9, plain: true, shape: 'bead', color: g.bitColor, shade: g.bitShade ?? g.bitColor });
+  }
+}
+// The ground's dust for a step, a jump or a landing: see-through round beads in its colours, let go
+// low along the floor, drifting and lifting as they thin.
+function kickDust(fx, x, y, count, dir, g) {
+  for (let i = 0; i < count; i++) {
+    const side = dir || (i % 2 ? 1 : -1);
+    add(fx, { x: x + side * (2 + Math.random() * 4), y: y - 3, vx: side * (22 + Math.random() * 40), vy: -8 - Math.random() * 16, drag: 5, life: 0.36 + Math.random() * 0.18, size: 4 + Math.random() * 2.2, shape: 'bead', color: g.color, shade: g.shade });
   }
 }
 
@@ -507,6 +513,23 @@ export function drawParticles(ctx, fx, cam, time) {
     const x = p.x - cam.x;
     const y = p.y - cam.y;
     switch (p.shape) {
+      case 'bead': {
+        // A see-through round bead in its own colour (the ground's dust and bits, 2026-12-14): pops
+        // open with a little bounce, swells a touch and thins away. Soft edge, white heart.
+        const k = t < 0.22 ? springy(t / 0.22) : 1 + (p.swell ?? 0.35) * (t - 0.22);
+        const r = Math.max(0.4, p.size * k);
+        const gr = ctx.createRadialGradient(x - r * 0.2, y - r * 0.25, 0, x, y, r);
+        gr.addColorStop(0, p.plain ? p.color : '#ffffff');
+        gr.addColorStop(0.4, p.color);
+        gr.addColorStop(0.8, p.shade ?? p.color);
+        gr.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.globalAlpha = Math.max(0, (p.alpha ?? 1) * (p.see ?? 0.8) * (1 - sstep(Math.max(0, (t - 0.35) / 0.65))));
+        ctx.fillStyle = gr;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
       case 'needle': {
         const sp = Math.hypot(p.vx, p.vy);
         needle(ctx, x, y, Math.atan2(p.vy, p.vx), Math.max(2, Math.min(10, sp * 0.05)) * (1 - t * 0.5), p.size * (1 - t * 0.7), p.color);

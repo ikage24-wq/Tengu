@@ -61,6 +61,7 @@ import { botsIn, bodiedIn } from '../world/bots.js';
 import { partyMembers } from '../world/party.js';
 import { drawGhosts } from './ghosts.js';
 import { drawFallWake } from './general-fx.js';
+import { INK } from './thief-blow-fx.js';
 import { othersHere } from '../net/online.js';
 import { selfOn } from '../world/gadgets.js';
 import { drawReel, drawDuelFoe } from './duel.js';
@@ -1858,9 +1859,15 @@ function drawAfterimages(ctx, world, look, gear, cam, state, time) {
   // (In a duel, fewer and fainter: at the close camera a copy every few pixels piled into a white
   // fog over both fighters. Toned down 2026-12-03 with the rest of the duel's effects.)
   const gap = world.duel ? 2 : 1;
-  if ((w === 'dagger' || w === 'gauntlet') && GHOST_MOVES.has(world.pose?.kind) && (!last || Math.abs(last.x - b.x) > 7 || Math.abs(last.y - b.y) > 7)) g.push({ x: b.x, y: b.y, at: time, state, tint: GHOST_TINT.shadow });
-  // A dodge (world/feel.js, every job) leaves a trail of cool blue copies every 10 pixels.
-  if ((world.pose?.kind?.startsWith('dodge') || world.pose?.kind === 'wrdash') && world.now - world.pose.since < 0.22 && (!last || Math.abs(last.x - b.x) > 10 * gap || Math.abs(last.y - b.y) > 10 * gap)) g.push({ x: b.x, y: b.y, at: time, state, tint: '#6f86b8' });
+  // (A dagger dash and a dodge leave one see-through ribbon along the way now, violet for the dagger and
+  // cool blue for the dodge, not tinted copies of her: render/general-fx.js drawFallWake, 2026-12-14.)
+  const dashing = (w === 'dagger' || w === 'gauntlet') && GHOST_MOVES.has(world.pose?.kind);
+  const dodging = (world.pose?.kind?.startsWith('dodge') || world.pose?.kind === 'wrdash') && world.now - world.pose.since < 0.22;
+  const trail = (feel.trail ??= []);
+  const lastT = trail.at(-1);
+  if ((dashing || dodging) && (!lastT || Math.hypot(lastT.x - b.x, lastT.y - b.y) > 4)) trail.push({ x: b.x, y: b.y - b.h * 0.45, at: time, ink: dashing });
+  while (trail.length && (time - trail[0].at > 0.24 || time < trail[0].at)) trail.shift();
+  if (trail.length > 1) drawFallWake(ctx, trail, cam, time, 0.24, trail.at(-1).ink ? INK : undefined);
   // Her big rushing moves leave steel-grey copies too, while they're moving fast: the plunge's drop, the back-air's whip round, a grab's thrust, a fling, a fast fall.
   const rush = RUSH_MOVES[world.pose?.kind];
   const age = world.pose ? (world.now - world.pose.since) / world.pose.dur : 1;
