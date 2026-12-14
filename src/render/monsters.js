@@ -643,18 +643,12 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   // Knocked up into the air: drawn above its shadow, tumbling a little.
   // Bounders leave the ground on each leap, in step with how fast it carries them.
   const leap = m.def.gait === 'bound' && moving && !flying && !frozen ? Math.max(0, Math.sin(m.phase * 7)) * artH(m.def) * 0.3 : 0;
-  // Body language: two happy hops while gloating, a little hop in an idle happy beat, and a
-  // nervous tremble when nearly beaten (bosses keep their dignity).
-  let act = 0;
-  // (`noHop` on an art: it shows these moments in its own moves and face instead; it also goes
-  // without the idle notes drawEmote floats over the others.)
-  if (m.hp > 0 && !frozen && !boss) {
-    const e = now - (m.gloatAt ?? -9);
-    const hops = !ARTS[m.def.art]?.noHop;
-    if (hops && e >= 0 && e < 0.7) act = Math.abs(Math.sin((e / 0.35) * Math.PI)) * Math.max(3, artH(m.def) * 0.12);
-    else if (hops && mood === 'happy' && !moving) act = Math.abs(Math.sin(t * 9)) * 1.5;
-    if (lowOn(m)) x += Math.floor(time * 20) % 2 ? 0.5 : -0.5;
-  }
+  // Body language: a nervous tremble when nearly beaten (bosses keep their dignity). The shared hops
+  // (two while gloating, one in an idle happy beat) are gone from everything: the player, 2026-12-14,
+  // "never add that hop again to anything". A monster shows those moments in its own moves and face.
+  // (`noHop` on an art now only drops the idle notes drawEmote floats over the others.)
+  const act = 0;
+  if (m.hp > 0 && !frozen && !boss && lowOn(m)) x += Math.floor(time * 20) % 2 ? 0.5 : -0.5;
   const air = (m.air > 0 && m.hp > 0 ? m.air / sizeOf(m.def) : 0) + leap + lift + act;
   ctx.save();
   ctx.translate(snap(x), snap(y - air));
