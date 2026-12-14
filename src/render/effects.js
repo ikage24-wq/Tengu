@@ -1169,7 +1169,9 @@ function bladePath(f) {
   }
   let travel = 0;
   for (let i = 1; i < pts.length; i++) travel += Math.hypot(pts[i].tip[0] - pts[i - 1].tip[0], pts[i].tip[1] - pts[i - 1].tip[1]);
-  const path = pts.length >= 4 && travel > 24 ? pts : null;
+  // (The Warrior's short cuts and stabs are drawn from their path too (render/warrior-blow-fx.js
+  // drawWarriorCut): left untraced, they fell back to the old stock crescent.)
+  const path = pts.length >= 4 && travel > ((f.snd ?? f.path) === 'warrior' ? 8 : 24) ? pts : null;
   traced.set(f, path);
   return path;
 }
@@ -1212,6 +1214,8 @@ function bladeCutFree(ctx, f, cam, p) {
   // (The Warrior's own cuts: a ribbon drawn along her blade's real path, wrRibbon.)
   // (Remade 2026-12-13: render/warrior-blow-fx.js drawWarriorCut. Not on the glow pass in a duel.)
   if (school === 'warrior' && path) return gfx.glowPass && f.duel ? undefined : drawWarriorCut(ctx, f, f.bx - cam.x, f.by - cam.y, p, path);
+  // (never the stock crescent for one of her cuts too short to trace)
+  if (school === 'warrior' && f.move && !f.duel) return;
   // (And the Thief's, her own thin trail: tfTrail. Never the stock crescent for a cut too short to
   // trace: that drew a big pale blue one over her.)
   if (school === 'thief') return path ? tfTrail(ctx, f, cam, p, path) : undefined;
