@@ -98,21 +98,33 @@ function storm(ctx, f, x, y, front) {
     const big = 1 + 0.35 * smooth(seg(age, 0.4, 2.4));
     const cx = x - dir * 6 + Math.sin(e * 1.7) * 5;
     const cy = y - 132 + Math.sin(e * 2.6) * 3;
-    const cr = 13 * big * outCubic(grow);
+    // (It breathes slowly asleep, stretches up in a yawn as it wakes, then works like a bellows: it
+    // swells as it draws breath and squeezes as it blows, over and over.)
+    const blowing = age >= 0.95 && out <= 0.3;
+    const cyc = blowing ? ((age - 0.95) / 0.62) % 1 : 0;
+    const bell = blowing ? (cyc < 0.45 ? smooth(cyc / 0.45) : 1 - smooth((cyc - 0.45) / 0.3)) : 0;
+    const yawn = Math.sin(Math.PI * clamp01((age - 0.3) / 0.4));
+    const breath = age < 0.3 || out > 0.3 ? 0.04 * Math.sin(e * 3) : 0;
+    const cr = 13 * big * outCubic(grow) * (1 + breath + 0.1 * bell);
+    const tall = 1 + 0.16 * yawn - 0.07 * bell;
     const puffs = [[cx, cy, cr, 0.5]];
     for (let i = 0; i < 5; i++) {
       const a = Math.PI + (i / 4) * Math.PI;
-      puffs.push([cx + Math.cos(a) * cr * 0.95, cy + Math.sin(a) * cr * 0.5 + cr * 0.15, cr * (0.62 + 0.08 * Math.sin(e * 3 + i * 2)), 0.36]);
+      puffs.push([cx + Math.cos(a) * cr * 0.95, cy + Math.sin(a) * cr * 0.5 * tall + cr * 0.15, cr * (0.62 + 0.08 * Math.sin(e * 3 + i * 2)), 0.36]);
     }
     puffs.push([cx - cr * 0.7, cy + cr * 0.35, cr * 0.6, 0.36], [cx + cr * 0.7, cy + cr * 0.35, cr * 0.6, 0.36]);
     field(ctx, puffs, ICE, live, 'glass');
-    const mood = out > 0.3 ? 'sleepy' : age < 0.35 ? 'sleepy' : age < 0.9 ? 'calm' : 'blow';
-    cuteFace(ctx, cx, cy + cr * 0.12, cr * 0.95, mood, e, '#3f5a9a', live);
+    // asleep, a yawn, awake with a blink or two, then: cheeks filling (squeeze), blowing (blow)
+    const mood = out > 0.3 || age < 0.3 ? 'sleepy' : age < 0.7 ? 'startled' : age < 0.95 ? 'calm' : cyc < 0.45 ? 'squeeze' : 'blow';
+    const shut = (age >= 0.3 && age < 0.52) || Math.abs(age - 0.7) < 0.05 || Math.abs(age - 0.95) < 0.05 || (age > 0.7 && age < 0.95 && Math.abs(age - 0.84) < 0.04);
+    cuteFace(ctx, cx, cy + cr * 0.12, cr * 0.95, mood, e, '#3f5a9a', live, shut);
     // (its breath: round puffs blown down into the storm)
-    if (mood === 'blow') {
+    if (blowing) {
       for (let i = 0; i < 3; i++) {
-        const q = (e * 1.6 + i / 3) % 1;
-        bead(ctx, cx + Math.sin(q * 4 + i * 2) * 5 * q, cy + cr * 0.6 + q * 34, (2 + 2.4 * q) * (1 - q) * big, live, ICE);
+        // (each breath leaves as the cloud squeezes, one puff after another)
+        const q = (cyc - 0.45 + 1 + i * 0.12) % 1;
+        if (q > 0.7) continue;
+        bead(ctx, cx + Math.sin(q * 6 + i * 2) * 6 * q, cy + cr * 0.6 + outCubic(q / 0.7) * 40, (2.2 + 3.4 * q) * (1 - q / 0.7) * big, live, ICE);
       }
     }
   }

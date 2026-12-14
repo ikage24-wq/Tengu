@@ -54,7 +54,9 @@ function tee(ctx, f, x, y, u) {
   lick(blobs, x, cy - r * 0.25, 15 + 6 * hot, r * 0.72, u, sd, 5, 1.45);
   fire(ctx, blobs);
   // Its face (render/face-fx.js): calm on the tee, worried as she winds up, eyes screwed shut for the hit.
-  cuteFace(ctx, x, cy + r * 0.1, r * 1.1, hot > 0.85 ? 'squeeze' : hot > 0.15 ? 'worried' : 'calm', u, '#8a2a1c', smooth(seg(g, 0.6, 1)));
+  // (it trembles more and more as the swing comes, and blinks across each change of face)
+  const shiver = Math.sin(u * 46) * 0.9 * hot;
+  cuteFace(ctx, x + shiver, cy + r * 0.1, r * 1.1, hot > 0.85 ? 'squeeze' : hot > 0.15 ? 'worried' : 'calm', u, '#8a2a1c', smooth(seg(g, 0.6, 1)), Math.abs(hot - 0.15) < 0.07 || (u % 1.3) < 0.07);
   for (let i = 0; i < 3; i++) {
     const q = (u * 0.85 + i / 3 + sd) % 1;
     bead(ctx, x + (rnd(sd, i) - 0.5) * 24 + Math.sin(q * 5 + i) * 2.4, y - 5 - q * 27, 1.7 * Math.sin(Math.PI * q) * g, 1);

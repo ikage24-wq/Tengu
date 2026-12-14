@@ -13,7 +13,9 @@
 //   blow      eyes shut in arches, cheeks puffed, a round "o" (blowing)
 //   glee      dot eyes, the mouth open in a grin
 const TAU = Math.PI * 2;
-export function cuteFace(ctx, x, y, R, mood = 'calm', u = 0, ink = '#4a3560', a = 1) {
+// `blink`: its eyes shut for this frame (callers shut them for a few frames across a change of mood, so
+// one face never snaps into the next: lids close, the face changes behind them, lids open).
+export function cuteFace(ctx, x, y, R, mood = 'calm', u = 0, ink = '#4a3560', a = 1, blink = false) {
   if (R < 2.2 || a <= 0.03) return;
   ctx.save();
   ctx.globalAlpha *= a;
@@ -42,7 +44,7 @@ export function cuteFace(ctx, x, y, R, mood = 'calm', u = 0, ink = '#4a3560', a 
     if (mood === 'happy' || mood === 'blow') {
       ctx.arc(sd * ex, ey + R * 0.08, R * 0.14, Math.PI * 1.12, Math.PI * 1.88);
       ctx.stroke();
-    } else if (mood === 'sleepy') {
+    } else if (mood === 'sleepy' || blink) {
       ctx.moveTo(sd * ex - R * 0.13, ey + R * 0.03);
       ctx.quadraticCurveTo(sd * ex, ey + R * 0.1, sd * ex + R * 0.13, ey + R * 0.03);
       ctx.stroke();
