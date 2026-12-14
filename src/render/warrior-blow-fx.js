@@ -19,7 +19,7 @@ function hit(ctx, f, x, y, p, big) {
   const E = big ? FORGE : STEEL;
   const s = big ? 1.3 : 1;
   // (over in a third of a second, however long the game keeps the mark)
-  p = clamp01((p * (f.dur ?? 0.3)) / (big ? 0.36 : 0.3));
+  p = clamp01((p * (f.dur ?? 0.3)) / (big ? 0.34 : 0.3));
   if (p >= 1) return;
   const out = outCubic(p / 0.6);
   const fade = 1 - smooth(seg(p, 0.3, 1));
@@ -44,7 +44,7 @@ function hit(ctx, f, x, y, p, big) {
   }
   // (a heavy blow: a second, wider crescent running on ahead of the first)
   if (big) {
-    const R2 = (13 + 19 * out) * s;
+    const R2 = (13 + 11 * out) * s;
     const n2 = Math.ceil((R2 * 1.3) / 1.6);
     for (let i = 0; i <= n2; i++) {
       const k = i / n2;
@@ -140,17 +140,17 @@ function lance(ctx, f, x, y, p) {
   const age = p - 0.14;
   if (age > 0) {
     const g = outCubic(age / 0.5);
-    ring(ctx, x + vx * L * 0.62, y + vy * L * 0.62, 2.5 + 3.5 * g, 7 + 11 * g, 1.4 * (1 - g) + 0.3, 1 - smooth(age / 0.6), STEEL, Math.atan2(vy, vx));
+    ring(ctx, x + vx * L * 0.62, y + vy * L * 0.62, 3 + 4 * g, 9 + 13 * g, 1.4 * (1 - g) + 0.3, 1 - smooth(age / 0.6), STEEL, Math.atan2(vy, vx));
   }
   const blobs = [];
   const n = Math.max(6, Math.round((head - tail) / 2.2));
   for (let i = 0; i <= n && head - tail > 3; i++) {
     const s = i / n;
     const d = lerp(tail, head, s);
-    blobs.push([x + vx * d, y + vy * d, 1.8 + 3.4 * s * s, 0.36 * fade * (0.3 + 0.7 * s)]);
+    blobs.push([x + vx * d, y + vy * d, 2.2 + 4.4 * s * s, 0.3 * (0.3 + 0.7 * s)]);
   }
-  blobs.push([x + vx * head, y + vy * head, 6.5 * (1 - 0.5 * p), 0.8 * fade]);
-  field(ctx, blobs, STEEL);
+  blobs.push([x + vx * head, y + vy * head, 8.5 * (1 - 0.5 * p), 0.8]);
+  field(ctx, blobs, STEEL, fade);
   ctx.restore();
 }
 
