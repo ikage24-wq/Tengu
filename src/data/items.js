@@ -499,7 +499,7 @@ const ETC = [
   // The Tanuki Tea Terraces (2026-11-10).
   ['tea_leaf', 'Fresh Tea Leaf', 22, '#7cc46a'],
   ['bamboo_tine', 'Bamboo Tine', 24, '#e2c98a'],
-  ['lantern_paper', 'Lantern Paper', 26, '#f4e4c4'],
+  ['lantern_paper', 'Boba Cup', 26, '#d9a066'],
   ['grand_brew', 'Grand Kettle Brew', 1250, '#b8e07a'],
   ['moonlit_ribbon', 'Moonlit Ribbon', 90, '#c9a6ff'],
   ['porcelain_shard', 'Porcelain Shard', 12, '#ffe6ee'],

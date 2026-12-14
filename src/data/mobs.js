@@ -332,12 +332,15 @@ export const MOBS = {
     id: 'kettletanuki', name: 'Whisk Spider', level: 26, hp: 1150, atk: 82, def: 26, acc: 56, eva: 10, exp: 740, gold: [10, 22],
     speed: 14, rest: [9, 13], w: 30, h: 26, art: 'whiskspider', moves: ['teapounce', 'whisk', 'bubble'], drops: [{ id: 'bamboo_tine', chance: 0.45 }, { id: 'tea_leaf', chance: 0.12 }],
   }),
-  // (the Lantern Tanuki, rebuilt 2026-11-26 on its own copy of the creature base,
-  // render/lantertanuki/: the hollow's night watchman with a paper lantern on a pole; `rest` for a
-  // piece of his act; moves: Lantern Swing, Foxfire, Belly Drum)
   lantertanuki: mob({
-    id: 'lantertanuki', name: 'Lantern Tanuki', level: 28, hp: 1220, atk: 92, def: 22, acc: 60, eva: 12, exp: 840, gold: [11, 24],
-    speed: 22, rest: [9, 13], w: 32, h: 52, art: 'lantertanuki', moves: ['swing', 'foxfire', 'drum'], drops: [{ id: 'lantern_paper', chance: 0.45 }, { id: 'lotus_fiber', chance: 0.08 }, { gear: 'earring', chance: 0.01 }],
+    id: 'lantertanuki', name: 'Iced-Tea Merkid', level: 28, hp: 1220, atk: 92, def: 22, acc: 60, eva: 12, exp: 840, gold: [11, 24],
+    // (2026-12-14, render/teamerkid/, replacing the Lantern Tanuki in its slot: a little merkid waitress floating in the
+    // Mist Hollow with a tray of iced teas held up on one hand, milk-tea hair in two buns, a lemon top and a tail like a
+    // glass of milk tea. Her tricks are all done with her tray: Ice Volley (pops a cube up and bats it at you), Tray
+    // Boomerang, and Boba Splash, which leaves a sticky puddle that slows you (`slick`). A slow, easy swim, on the
+    // player's word: "again stop animating walks to fast". Her drop keeps lantern_paper's id: now a Boba Cup.)
+    speed: 12, rest: [9, 13], fly: true, w: 24, h: 40, art: 'teamerkid', moves: ['iceToss', 'trayBoom', 'bobaSplash'], slick: { move: 'bobaSplash' },
+    drops: [{ id: 'lantern_paper', chance: 0.45 }, { id: 'lotus_fiber', chance: 0.08 }, { gear: 'earring', chance: 0.01 }],
   }),
   yeticub: mob({
     id: 'yeticub', name: 'Yeti Cub', level: 38, hp: 3250, atk: 136, def: 40, acc: 76, eva: 11, exp: 1720, gold: [15, 38],

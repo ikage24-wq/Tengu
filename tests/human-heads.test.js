@@ -54,7 +54,7 @@ const { MOBS } = await import('../src/data/mobs.js');
 const { allPieces, pieceArt, PIECE_LOG } = await import('../src/render/bossart/kit.js');
 
 const RENDER = fileURLToPath(new URL('../src/render/', import.meta.url));
-const HUMANOID = ['kid', 'maiden', 'queen', 'grownup', 'player', 'serpent', 'winged', 'centaur', 'deertaur', 'spirit'];
+const HUMANOID = ['kid', 'maiden', 'queen', 'grownup', 'player', 'serpent', 'winged', 'centaur', 'deertaur', 'spirit', 'merkid', 'mermaid'];
 // (the humanoids made on base copies before this check, 2026-12-09; and those on their own copy of the dressed rig
 // (render/<name>/rig.js, dressRig) before it learned to read them, 2026-12-11)
 const BEFORE = new Set(['lamiamanager', 'lamiastaff', 'lamiatrainee', 'ophidia', 'saunalamia', 'alder', 'chanterelle', 'diva', 'hostess', 'marionette', 'monday', 'nightquill', 'twins', 'velvet']);
@@ -63,7 +63,7 @@ const LEVEL = { face: 75, eye: 24, hair: 100, locks: 10, glints: 6, soft: 60 };
 // How far from a plain oval a head must be (the bosses' are 6.8..9.2 from one, the Snow Girl's first head 3.9).
 const NOT_A_BALL = 6;
 // What a face's length (against its width) says about its age, by base.
-const AGE = { kid: [0.9, 1.12], grownup: [1.2, 1.6], queen: [1.2, 1.6] };
+const AGE = { kid: [0.9, 1.12], merkid: [0.9, 1.12], grownup: [1.2, 1.6], queen: [1.2, 1.6] };
 const AGE_ANY = [1.05, 1.5];
 
 function drawOnce(id) {
@@ -134,11 +134,16 @@ for (const dir of readdirSync(RENDER)) {
   const base = join(RENDER, dir, 'base.js');
   const dressed = join(RENDER, dir, 'rig.js');
   const index = join(RENDER, dir, 'index.js');
-  const kind = existsSync(base)
+  // (a copy of the sea folk base, render/mobs/blankmermaid.js, says its kind in its index.js's MERMAID_DEFS['<kind>']:
+  // the Iced-Tea Merkid the first, 2026-12-14, the player: "This is a humanoid looking character so it must follow chant")
+  const seaKind = existsSync(base) && existsSync(index) && /function mermaidRig\(/.test(readFileSync(base, 'utf8'))
+    ? readFileSync(index, 'utf8').match(/MERMAID_DEFS\['(\w+)'\]/)?.[1]
+    : null;
+  const kind = seaKind ?? (existsSync(base)
     ? readFileSync(base, 'utf8').match(/blankRig\('(\w+)'/)?.[1]
     : existsSync(dressed) && existsSync(index) && /export function dressRig/.test(readFileSync(dressed, 'utf8'))
       ? readFileSync(index, 'utf8').match(/dressRig\('(\w+)'/)?.[1]
-      : null;
+      : null);
   if (HUMANOID.includes(kind)) NEW.push({ dir, kind });
 }
 const CARDS = [];
@@ -319,7 +324,7 @@ const onScreen = (T, [x, y]) => [T.a * x + T.c * y + T.e, T.b * x + T.d * y + T.
 test('it stands up straight: its head over its body, its chin clear of its collar', () => {
   for (const c of CARDS.filter((q) => q.card)) {
     const { card } = c;
-    assert.ok(card.collar, `${card.id}: its head card needs collar: its collar or neckline piece (tests/human-heads.test.js)`);
+    assert.ok(card.collar || card.collarOf, `${card.id}: its head card needs collar: its collar or neckline piece (tests/human-heads.test.js)`);
     const def = MOBS[card.id];
     const m = { def, hp: def.hp, uid: 1, x: 0, y: 0, dir: 1, state: 'idle', attackAt: -99, gloatAt: -99, aggroUntil: 0, odo: 0, flash: 0, phase: 0, restUntil: 0 };
     const mo = {};
@@ -334,11 +339,14 @@ test('it stands up straight: its head over its body, its chin clear of its colla
       PIECE_LOG.on = false;
       const headRe = card.head ?? card.face;
       const H = PIECE_LOG.list.find((e) => headRe.test(e.pc.key));
-      const K = PIECE_LOG.list.find((e) => card.collar.test(e.pc.key));
-      assert.ok(H && K, `${card.id}: its head (${headRe}) and collar (${card.collar}) weren't drawn at rest`);
+      // (a body painted straight onto the canvas, not in pieces, gives its neckline's points itself: collarOf(a), in
+      // canvas pixels: the Iced-Tea Merkid's, 2026-12-14)
+      const K = card.collarOf ? null : PIECE_LOG.list.find((e) => card.collar.test(e.pc.key));
+      const KP = card.collarOf?.(a);
+      assert.ok(H && (K || KP?.length), `${card.id}: its head (${headRe}) and collar (${card.collar ?? 'collarOf'}) weren't drawn at rest`);
       const hp = headOutline(H.pc.P.items).map((p) => onScreen(H.m, p));
       const hb = boxOf(hp);
-      const kp = (K.pc.P.items.flatMap((q) => q.path?.p ?? [])).map((p) => onScreen(K.m, p));
+      const kp = KP ?? (K.pc.P.items.flatMap((q) => q.path?.p ?? [])).map((p) => onScreen(K.m, p));
       const chinX = hp.reduce((b, p) => (p[1] > b[1] ? p : b))[0];
       const near = kp.filter((p) => Math.abs(p[0] - chinX) < (hb.x1 - hb.x0) * 0.12);
       const collarTop = Math.min(...(near.length ? near : kp).map((p) => p[1]));

@@ -446,8 +446,8 @@ export const QUESTS = {
     rewards: { exp: 44000, gold: 1200, items: [] },
   },
   tea_lanterns: {
-    id: 'tea_lanterns', name: 'Notes in the Mist', giver: 'sencha', minLevel: 26, prereq: 'tea_kettles',
-    text: "The lanterns in the Mist Hollow are covered in writing. Graffiti! On my lanterns! Go out into the mist and bring me 8 sheets of Lantern Paper so I can see who's been, ahem, expressing themselves. Not because I'm worried. Grand Tea Masters don't worry. They steep.",
+    id: 'tea_lanterns', name: 'Competition in the Mist', giver: 'sencha', minLevel: 26, prereq: 'tea_kettles',
+    text: "Someone is serving tea in the Mist Hollow. ICED tea. With little pearls in it! On MY terraces! Go out into the mist and bring me 8 Boba Cups so I can taste the competition. Not because I'm worried. Grand Tea Masters don't worry. They steep.",
     objectives: [{ type: 'visit', map: 'tea', place: 'the Mist Hollow' }, { type: 'collect', item: 'lantern_paper', count: 8 }],
     rewards: { exp: 130000, gold: 3100, items: [] },
   },
@@ -548,13 +548,13 @@ export const QUESTS = {
   },
   tock_watch: {
     id: 'tock_watch', name: 'On Patrol', giver: 'tock', minLevel: 28, prereq: 'tock_bells',
-    text: "Sentry duty, sir! Climb to the top of the carousel by the gates. Best lookout at the fair. Then help me with the Lantern Tanuki on the Tea Terraces: they shine their lanterns at our sign all night, and it gets in the horses' eyes. 15 of them, sir. Politely!",
+    text: "Sentry duty, sir! Climb to the top of the carousel by the gates. Best lookout at the fair. Then help me with the Iced-Tea Merkids on the Tea Terraces: they keep skimming their trays at our sign, and the horses get splashed with tea. 15 of them, sir. Politely!",
     objectives: [{ type: 'visit', map: 'carnival_gate', above: 230, place: 'the top of the carousel' }, { type: 'kill', mob: 'lantertanuki', count: 15 }],
     rewards: { exp: 120000, gold: 3000, items: [{ id: 'elixir', qty: 2 }] },
   },
   tock_rest: {
     id: 'tock_rest', name: 'At Ease, Soldier', giver: 'tock', minLevel: 29, prereq: 'tock_watch',
-    text: "Sir. A confession, sir. I've never stopped. Not once. I'm afraid of what happens when the key runs down. It goes dark, sir. Everyone says the Queen sleeps beautifully. I'd like to try. Just a little. With a light. Bring me 8 Lantern Papers and I'll fold one. You can stay. If you like.",
+    text: "Sir. A confession, sir. I've never stopped. Not once. I'm afraid of what happens when the key runs down. It goes dark, sir. Everyone says the Queen sleeps beautifully. I'd like to try. Just a little. With a light. They say something sweet before bed helps. Bring me 8 Boba Cups and I'll try one. You can stay. If you like.",
     objectives: [{ type: 'collect', item: 'lantern_paper', count: 8 }],
     rewards: { exp: 89000, gold: 2100, items: [{ id: 'elixir', qty: 3 }] },
   },

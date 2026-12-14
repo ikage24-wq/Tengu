@@ -320,6 +320,21 @@ function tide_pearl() {
   return out;
 }
 
+// (the Boba Cup, 2026-12-14: lantern_paper's id, now the Iced-Tea Merkid's drop) a clear cup of milk tea, a cream top,
+// boba pearls at its foot and a striped pink straw.
+function lantern_paper() {
+  const glass = '#eef8ff';
+  const tea = '#d9a066';
+  const out = [];
+  out.push(...ball([[4.2, 4.4], [11.8, 4.4], [11, 15], [5, 15]], glass, { glow: 0.5 }));
+  out.push(S([[4.6, 7], [11.4, 7], [10.8, 14.4], [5.2, 14.4]], tea), S([[4.6, 7], [11.4, 7], [11.3, 8.2], [4.7, 8.2]], '#fbecd6'));
+  out.push(S([[9.2, 7], [11.4, 7], [10.8, 14.4], [9.4, 14.4]], sh(tea)));
+  for (const [x, y] of [[6.3, 13.2], [8.2, 13.4], [10, 13.1], [7.2, 11.6], [9.2, 11.7]]) out.push(...disc(x, y, 0.95, '#4a2a26', { glow: 0.9 }));
+  out.push(line([[8.4, 12], [10.6, 1.2]], 0.55, '#ff9ab4'), line([[9.1, 8.5], [9.5, 6.5]], 0.6, W), line([[10.1, 3.6], [10.4, 2.2]], 0.6, W));
+  out.push(...glint(5.4, 5.8, 0.5));
+  return out;
+}
+
 function sea_glass() {
   const c = '#9fe8d8';
   const out = [];
@@ -1093,7 +1108,7 @@ const ART = {
   seed_seamelon: seedPacket('#8fd8a8'), seed_sunpine: seedPacket('#ffd05a'), seed_lantern: seedPacket('#ffa86b'),
   look_gacha_dewsparkle_face: dewsparkle,
   royal_jelly, home_shell, mount_kettle, mount_nimbus, lantern_bait,
-  bee_fuzz, sprite_petal, hay_quill, pumpkin_seed, curly_wool, woven_nest, moss_scute, owl_down, panda_fluff, brownie_crumb, moonlit_ribbon, porcelain_shard, bamboo_tine, candle_wax, tide_pearl, sea_glass,
+  bee_fuzz, sprite_petal, hay_quill, pumpkin_seed, curly_wool, woven_nest, moss_scute, owl_down, panda_fluff, brownie_crumb, moonlit_ribbon, porcelain_shard, bamboo_tine, candle_wax, tide_pearl, sea_glass, lantern_paper,
   jelly_ribbon, golden_ticket, astral_shard, sugar_gem, taffy_twist, cocoa_bean, encore_rose, sequin, script_page, sky_scale, sky_silk,
   barnacle_shell, moth_scale, meteorite, tin_spring, music_cylinder, derby_medal, promise_bouquet, seashell_ring,
   clover, honeycomb, cherry, wild_strawberry, prickle_pear, sea_kelp, moonpetal, chanterelle, whisperberry, temple_mint, duskcap, shrine_plum,

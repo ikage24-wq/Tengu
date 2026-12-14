@@ -72,7 +72,7 @@ export default {
     { kind: 'toro', x: 1640 },
   ],
   // Its monsters spawn by the field rule from its own floors (data/climb.js lay()), about the old valley's per
-  // screen: Lantern Tanuki in the mist at the bottom (and pickers), Whisk Spiders in the pools and goats on the
+  // screen: Iced-Tea Merkids in the mist at the bottom (and pickers), Whisk Spiders in the pools and goats on the
   // rows up the middle tiers, pickers and kettles up high, pickers on break by the hut; none in the steam (`quiet`).
   spawnRule: {
     monsters: 24,
