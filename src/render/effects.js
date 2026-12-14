@@ -27,7 +27,7 @@ import { weaponTrail, weaponHit, thrustStreak } from './blade-fx.js';
 import { wornGear } from '../core/character.js';
 import { drawWrFx } from './wr-fx.js';
 import { drawWarriorCut, drawWarriorSpin, drawWarriorCrack, drawWarriorShout, drawWarriorThud } from './warrior-blow-fx.js';
-import { drawBlow, drawSkillDim, drawGuard, drawGuardHit, drawGuardBreak, drawThrowTech, drawPerfectGuard, drawPuff, drawGlintAt, drawWallRing, drawAirRing, drawPetalCatch, drawCrater, drawShoutRing, drawThud } from './blow-fx.js';
+import { drawBlow, drawSkillDim, drawGuard, drawGuardHit, drawGuardBreak, drawThrowTech, drawPerfectGuard, drawPuff, drawGlintAt, drawWallRing, drawAirRing, drawPetalCatch } from './blow-fx.js';
 // (effects made in Tengu Studio's effects editor: data/fx/)
 import { drawMadeFx } from './madefx.js';
 
@@ -1024,7 +1024,7 @@ function drawGlint(ctx, f, cam) {
 // her. It's worked out from the spin's own clock (data/whirl.js), so it runs exactly through the
 // blade wherever the blade is drawn, and carries its path through the frames the blade, edge on to
 // the camera, isn't. Soft steel with a white core; a couple of wind curls round her feet.
-const SPIN_RIBBON = { trail: 0.55, n: 32, depth: 6, w: 10, core: 0.42, edge: '#b9c8ff', feetR: 30, feetDepth: 6 };
+const SPIN_RIBBON = { trail: 0.55, depth: 6, feetR: 30, feetDepth: 6 };
 function drawSpinRibbon(ctx, f, cam, back) {
   const w = f.spin;
   const world = f.owner;
@@ -1196,15 +1196,7 @@ function bladeCutFree(ctx, f, cam, p) {
   if (school !== 'warrior') weaponTrail(ctx, f, cx, cy, mid, r, cw, p);
 }
 
-// The Warrior's slash trail (the combat remake's polish batch, 2026-12-03, the player picked it:
-// "slash trails redrawn per move"), as the fighting games draw theirs: laid along the very path
-// her blade swept (bladePath), so every move's trail is its own shape. It's all there in one frame;
-// a white razor edge along the tip's path, the blade's pale steel behind it, darkening to a deep
-// blue at the tail; widest where the blade is now, thin where it started. It holds through the
-// blow's freeze, then the tail eats forward and what's left breaks into pieces that drift apart
-// and fade. Her colours, from the old swipe's: white, pale, steel, deep (never near-black).
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
-const WR_RIBBON = { show: 0.06, hold: 0.42, pieces: 5, inner: [0.1, 0.4], light: [198, 220, 244], mid: [142, 168, 212], deep: [90, 106, 168] };
 // The Thief's cut (2026-12-05, the player of her first trails, the Warrior's ribbon in violet: "too
 // messy"): a thin, solid crescent along the dagger's tip over the end of its swing only, snapping on
 // with the cut and drawn back into its head as it fades, all in one piece (no breaking up, no drift),
@@ -1271,106 +1263,6 @@ function tfTrail(ctx, f, cam, p, path) {
     ctx.moveTo(seg[i].o[0], seg[i].o[1]);
     ctx.lineTo(seg[i + 1].o[0], seg[i + 1].o[1]);
     ctx.stroke();
-  }
-  ctx.restore();
-}
-function wrRibbon(ctx, f, cam, p, path) {
-  // (Not on the glow pass in a duel: its bloom spread a white haze over whoever the cut crossed,
-  // at the close camera the loudest thing on screen. The player, 2026-12-03: toned down.)
-  if (gfx.glowPass && f.duel) return;
-  const R = WR_RIBBON;
-  const n = path.length - 1;
-  const ox = f.bx - cam.x;
-  const oy = f.by - cam.y;
-  const big = f.big ? 1.25 : 1;
-  // (Each point: the tip, and the ribbon's inner edge down the blade toward the hand, deeper at the head.)
-  const pts = path.map((q, i) => {
-    const u = i / n;
-    const k = Math.min(0.85, (R.inner[0] + (R.inner[1] - R.inner[0]) * u) * big);
-    return { u, o: [ox + q.tip[0], oy + q.tip[1]], i: [ox + q.tip[0] + (q.hand[0] - q.tip[0]) * k, oy + q.tip[1] + (q.hand[1] - q.tip[1]) * k] };
-  });
-  const head = n * clamp01(p / R.show);
-  const go = clamp01((p - R.hold) / (1 - R.hold));
-  const tail = n * go * go;
-  const mix = (a, b, k) => a.map((v, j) => Math.round(v + (b[j] - v) * k));
-  const colAt = (u) => (u < 0.5 ? mix(R.deep, R.mid, u / 0.5) : mix(R.mid, R.light, (u - 0.5) / 0.5));
-  const at = (x) => {
-    const i = Math.min(n - 1, Math.floor(x));
-    const k = x - i;
-    const a = pts[i];
-    const b = pts[i + 1];
-    const lerp2 = (p0, p1) => [p0[0] + (p1[0] - p0[0]) * k, p0[1] + (p1[1] - p0[1]) * k];
-    return { u: a.u + (b.u - a.u) * k, o: lerp2(a.o, b.o), i: lerp2(a.i, b.i) };
-  };
-  // (Breaking: the stretch left is cut into pieces with gaps opening between them; each shrinks to
-  // its own middle and drifts out from her a little.)
-  const pieces = go > 0 ? R.pieces : 1;
-  const span = head - tail;
-  if (span <= 0.05) return;
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  for (let c = 0; c < pieces; c++) {
-    let a = tail + (span * c) / pieces;
-    let b = tail + (span * (c + 1)) / pieces;
-    const shrink = go * 0.55;
-    const m = (a + b) / 2;
-    a = m + (a - m) * (1 - shrink);
-    b = m + (b - m) * (1 - shrink);
-    const steps = Math.max(2, Math.ceil((b - a) * 2));
-    const seg = [];
-    for (let s = 0; s <= steps; s++) seg.push(at(a + ((b - a) * s) / steps));
-    // (Drifting out: along the way from the inner edge to the tip.)
-    const mid = seg[Math.floor(seg.length / 2)];
-    const nx = mid.o[0] - mid.i[0];
-    const ny = mid.o[1] - mid.i[1];
-    const nl = Math.hypot(nx, ny) || 1;
-    const drift = 7 * go;
-    const dx = (nx / nl) * drift;
-    const dy = (ny / nl) * drift + 4 * go * go;
-    ctx.globalAlpha = 1 - go;
-    // The body: one shape, deep at the tail to pale at the head (a run of colour along it).
-    const s0 = seg[0];
-    const s1 = seg.at(-1);
-    const gr = ctx.createLinearGradient((s0.o[0] + s0.i[0]) / 2 + dx, (s0.o[1] + s0.i[1]) / 2 + dy, (s1.o[0] + s1.i[0]) / 2 + dx, (s1.o[1] + s1.i[1]) / 2 + dy);
-    for (const k of [0, 0.25, 0.5, 1]) {
-      const u = s0.u + (s1.u - s0.u) * k;
-      const [r, g, bl] = colAt(u);
-      gr.addColorStop(k, `rgba(${r},${g},${bl},${(0.22 + 0.33 * u) * clamp01(u / 0.25)})`);
-    }
-    ctx.fillStyle = gr;
-    ctx.beginPath();
-    seg.forEach((q, s) => (s ? ctx.lineTo(q.o[0] + dx, q.o[1] + dy) : ctx.moveTo(q.o[0] + dx, q.o[1] + dy)));
-    for (let s = seg.length - 1; s >= 0; s--) ctx.lineTo(seg[s].i[0] + dx, seg[s].i[1] + dy);
-    ctx.closePath();
-    ctx.fill();
-    // The white band along the edge, over the fresher half.
-    ctx.fillStyle = 'rgba(255,255,255,0.8)';
-    ctx.beginPath();
-    const fresh = seg.filter((q) => q.u >= 0.35);
-    if (fresh.length > 1) {
-      fresh.forEach((q, s) => (s ? ctx.lineTo(q.o[0] + dx, q.o[1] + dy) : ctx.moveTo(q.o[0] + dx, q.o[1] + dy)));
-      for (let s = fresh.length - 1; s >= 0; s--) {
-        const q = fresh[s];
-        const k = 0.18 * clamp01((q.u - 0.35) / 0.35);
-        ctx.lineTo(q.o[0] + (q.i[0] - q.o[0]) * k + dx, q.o[1] + (q.i[1] - q.o[1]) * k + dy);
-      }
-      ctx.closePath();
-      ctx.fill();
-    }
-    // The razor edge: a bright line right along the tip's path, thickest at the head.
-    for (let s = 0; s < seg.length - 1; s++) {
-      const q0 = seg[s];
-      const q1 = seg[s + 1];
-      // (Fading in from nothing at the tail: no hard hook where the cut began.)
-      ctx.globalAlpha = (1 - go) * clamp01(q0.u / 0.3);
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = (0.3 + 1.9 * q1.u * q1.u) * big;
-      ctx.beginPath();
-      ctx.moveTo(q0.o[0] + dx, q0.o[1] + dy);
-      ctx.lineTo(q1.o[0] + dx, q1.o[1] + dy);
-      ctx.stroke();
-    }
   }
   ctx.restore();
 }

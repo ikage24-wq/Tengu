@@ -2,31 +2,15 @@
 // Her strips are drawn in tools/fx-art.js (wr*): the steel impact star on every monster she hits
 // (forge orange on a heavy blow), dust rolling off a heavy landing, the lance of light of a thrust,
 // and the crack a slam splits in the floor. Each is sized to the blow it shows.
-import { fxSprite, onMob } from './fx-sprites.js';
+import { fxSprite } from './fx-sprites.js';
 import { drawWarriorBlowFx } from './warrior-blow-fx.js';
 
 export function drawWrFx(ctx, f, x, y, p) {
-  const dir = f.dir || 1;
-  const flip = dir < 0;
   // (Her hit marks, floor dust and the thrust's lance: remade 2026-12-13, render/warrior-blow-fx.js.
   // Not the hit mark or the lance in a duel: its own burst and ribbon already mark those.)
   if ((f.kind === 'wrhit' || f.kind === 'wrhitbig' || f.kind === 'wrthrust') && f.duel) return true;
   if (drawWarriorBlowFx(ctx, f, x, y, p)) return true;
   switch (f.kind) {
-    case 'wrhit':
-    case 'wrhitbig': {
-      // On the monster, at about chest height; each hit turned a little its own way so a string of
-      // them never stamps the same mark.
-      // (Not in a duel: its steel impact star is spiky, and the duel's own smooth burst already
-      // marks the hit, render/blow-fx.js drawBlow. The player, 2026-12-03: nothing spiky.)
-      if (f.duel) return true;
-      const [mx, my] = onMob(f, x, y);
-      const big = f.kind === 'wrhitbig';
-      return fxSprite(ctx, `cel${f.kind}`, mx, my - (f.h ?? 40) * 0.55, { p, flip, scale: big ? 0.62 : 0.5, rot: ((f.seed ?? 0.5) - 0.5) * 0.5 }) || true;
-    }
-    case 'wrdust':
-      // Rolling out along the floor both ways, as wide as the blow reaches.
-      return fxSprite(ctx, 'celwrdust', x, y + 2, { p, scale: Math.min(1.3, Math.max(0.7, (f.r ?? 90) / 100)) }) || true;
     case 'wrcrack':
       return fxSprite(ctx, 'celwrcrack', x, y + 1, { p, scale: Math.min(1.2, Math.max(0.6, (f.w ?? 100) / 130)) }) || true;
     case 'justflash': {
@@ -67,13 +51,6 @@ export function drawWrFx(ctx, f, x, y, p) {
       ctx.restore();
       return true;
     }
-    case 'wrthrust':
-      // (Not in a duel: her slash ribbon already draws the thrust along the blade, and the lance on
-      // top ran long white lines across the close camera.)
-      if (f.duel) return true;
-      // From her hand out along the blade (`ang`, the blade's angle as drawn: 90 is level), as long
-      // as the blow reaches past it (world/melee.js bladeAt).
-      return fxSprite(ctx, 'celwrthrust', x, y, { p, flip, rot: (((f.ang ?? 90) - 90) * Math.PI) / 180 * dir, scale: Math.min(1.2, Math.max(0.5, (f.r ?? 90) / 80)) }) || true;
   }
   return false;
 }
