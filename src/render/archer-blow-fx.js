@@ -84,3 +84,14 @@ export function arrowCharge(ctx, x, y, k, u, seed, gathering) {
   }
   field(ctx, blobs, GOLD, 0.95, 'glass');
 }
+
+// One see-through bead of her light (rose, or `gold`): what every puff and warm ball in her trick
+// shots is made of now (render/archer-fx.js puff, orb).
+export function lightBead(ctx, x, y, r, a, gold = false) {
+  if (r <= 0.5 || a <= 0.02) return;
+  field(ctx, [[x, y, r, 0.6]], gold ? GOLD : ROSE, Math.min(1, a), 'glass');
+}
+// A flat ring of her light opening (the bomb's ring of air).
+export function lightRing(ctx, x, y, rx, ry, w, a, gold = true) {
+  ring(ctx, x, y, rx, ry, w, a, gold ? GOLD : ROSE);
+}

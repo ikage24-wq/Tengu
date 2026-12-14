@@ -8,7 +8,7 @@
 // feathers, no spikes, no specks.
 
 import { RAIN } from '../data/rain.js';
-import { arrowWake, arrowPop, arrowLoose, arrowCharge } from './archer-blow-fx.js';
+import { arrowWake, arrowPop, arrowLoose, arrowCharge, lightBead, lightRing } from './archer-blow-fx.js';
 import { BALLOON } from '../data/balloon.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -37,6 +37,8 @@ const FLETCH_DEEP = '#e8638e';
 const GLOW = { core: hex('#ffffff'), mid: hex('#fff0c8'), body: hex('#ffb98a'), edge: hex('#e8789c') };
 
 function glow(ctx, x, y, r, col, a) {
+  // (Halved 2026-12-14: a faint wash only, so the see-through beads over it stay see-through.)
+  a *= 0.5;
   if (a <= 0 || r <= 0) return;
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, rgba(col, a));
@@ -57,16 +59,8 @@ function glowAlong(ctx, x, y, ang, rx, ry, col, a) {
 }
 // A warm ball: white heart, cream, peach, a pink edge, soft outside.
 function orb(ctx, x, y, r, a) {
-  if (r <= 0.4 || a <= 0) return;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgba(GLOW.core, a));
-  g.addColorStop(0.35, rgba(GLOW.mid, a));
-  g.addColorStop(0.75, rgba(GLOW.body, a * 0.85));
-  g.addColorStop(1, rgba(GLOW.edge, 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
+  // (Remade 2026-12-14 as a see-through bead of gold light: render/archer-blow-fx.js.)
+  lightBead(ctx, x, y, r, a, true);
 }
 
 // An arrow, its head at (0, 0) pointing along +x, `L` long, `s` its size (1 the nocked arrow's).
@@ -154,15 +148,8 @@ function feather(ctx, x, y, s, ang, col, a) {
 // A soft puff: a little cloud ball, cream at its heart, pink at its soft edge (no outline: an inked
 // ring read as a bubble).
 function puff(ctx, x, y, r, a) {
-  if (r <= 0.4 || a <= 0) return;
-  const g = ctx.createRadialGradient(x - r * 0.25, y - r * 0.3, 0, x, y, r);
-  g.addColorStop(0, rgba(hex('#fffaf0'), a));
-  g.addColorStop(0.6, rgba(hex('#ffe0ea'), a * 0.9));
-  g.addColorStop(1, rgba(hex('#ffb0c8'), 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
+  // (Remade 2026-12-14 as a see-through bead of rose light: render/archer-blow-fx.js.)
+  lightBead(ctx, x, y, r, a);
 }
 // A round pop: a warm flash in the middle, soft puffs blooming out a little and melting away.
 function pop(ctx, x, y, p, seed, k) {
@@ -683,13 +670,7 @@ export function drawArcherFx(ctx, f, x, y, p) {
       // The ring of air.
       const rp = easeOut(p / 0.35);
       if (p < 0.5) {
-        ctx.save();
-        ctx.strokeStyle = `rgba(255,240,220,${0.7 * (1 - smooth(p / 0.45))})`;
-        ctx.lineWidth = 6 * (1 - rp) + 1.5;
-        ctx.beginPath();
-        ctx.ellipse(x, y, r * rp, r * 0.7 * rp, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
+        lightRing(ctx, x, y, r * rp, r * 0.7 * rp, 6 * (1 - rp) + 1.5, 0.7 * (1 - smooth(p / 0.45)));
       }
       // The cloud: a round bunch of puffs, bloomed out quick, see-through enough that the ones in
       // it still show, rising a little and melting from the edge in (the heart last, never a hole).
