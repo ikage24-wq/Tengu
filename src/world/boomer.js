@@ -137,6 +137,8 @@ function caught(world, s) {
   world.pose = { from: bonk ? null : outgoing(world), kind: bonk ? 'wrcatchbonk' : 'wrcatch', t: dur, dur, since: bonk ? now - 1 : now, catch: true };
   world.lockTimer = 0;
   world.attackTimer = 0;
+  // (The catch: a small splash of water off her hand where the blade smacks home.)
+  if (!bonk) world.fx.push({ kind: 'wrsplash', x: world.body.x + world.body.facing * 12, y: world.body.y - 30, dir: -world.body.facing, size: 0.5, t: 0, dur: 0.35, seed: Math.random() });
   if (bonk) world.fx.push({ kind: 'wrhit', x: world.body.x, y: world.body.y - 46, dir: 0, t: 0, dur: 0.28, seed: Math.random() });
 }
 

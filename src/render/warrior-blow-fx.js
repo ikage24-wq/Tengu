@@ -226,7 +226,7 @@ function lanceAt(ctx, x, y, vx, vy, L, p, E) {
   const age = p - 0.14;
   if (age > 0) {
     const g = outCubic(age / 0.5);
-    ring(ctx, x + vx * L * 0.62, y + vy * L * 0.62, (3 + 4 * g) * k, (9 + 13 * g) * k, 1.4 * (1 - g) + 0.3, 0.6 * (1 - smooth(age / 0.6)), E, Math.atan2(vy, vx));
+    ring(ctx, x + vx * L * 0.62, y + vy * L * 0.62, (4 + 5 * g) * k, (12 + 16 * g) * k, 1.8 * (1 - g) + 0.4, 0.65 * (1 - smooth(age / 0.6)), E, Math.atan2(vy, vx));
   }
   const blobs = [];
   const n = Math.max(6, Math.round((head - tail) / 2.2));
@@ -234,9 +234,9 @@ function lanceAt(ctx, x, y, vx, vy, L, p, E) {
     const s = i / n;
     const d = lerp(tail, head, s);
     // (a swell running back down it)
-    blobs.push([x + vx * d, y + vy * d, (2.2 + 4.4 * s * s) * (1 + 0.2 * Math.sin(s * 8 + p * 20)) * k, 0.28 * (0.3 + 0.7 * s)]);
+    blobs.push([x + vx * d, y + vy * d, (3 + 6 * s * s) * (1 + 0.2 * Math.sin(s * 8 + p * 20)) * k, 0.28 * (0.3 + 0.7 * s)]);
   }
-  blobs.push([x + vx * head, y + vy * head, 8.5 * (1 - 0.5 * p) * k, 0.72]);
+  blobs.push([x + vx * head, y + vy * head, 11 * (1 - 0.5 * p) * k, 0.66]);
   field(ctx, blobs, E, fade, 'glass');
   ctx.restore();
 }

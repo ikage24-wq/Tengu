@@ -8,7 +8,7 @@
 // feathers, no spikes, no specks.
 
 import { RAIN } from '../data/rain.js';
-import { arrowWake, arrowPop, arrowLoose, arrowCharge, lightBead, lightRing } from './archer-blow-fx.js';
+import { arrowWake, arrowPop, arrowLoose, arrowCharge, lightBead, lightRing, bombCloud } from './archer-blow-fx.js';
 import { BALLOON } from '../data/balloon.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -620,7 +620,8 @@ export function drawArcherFx(ctx, f, x, y, p) {
       pop(ctx, x, y, p, seed, 0.6);
       const up = easeOut(p / 0.5);
       const k = easeOutBack(p / 0.18) * (1 - smooth((p - 0.55) / 0.45));
-      if (k > 0) chubbyStar(ctx, x - dir * 4 * up, y - 10 - 16 * up, 6.5 * k, (rnd(seed, 1) - 0.5) * 0.6 + dir * p * 1.4, col);
+      // (Weak-spots list 2026-12-14: the chubby star is a round bead of her light now, gold and rose by turns.)
+      if (k > 0) lightBead(ctx, x - dir * 4 * up, y - 10 - 16 * up, 5.5 * k, 0.9, (f.n ?? 1) % 2 === 1);
       return true;
     }
     case 'qvfliparrow': {
@@ -674,18 +675,7 @@ export function drawArcherFx(ctx, f, x, y, p) {
       }
       // The cloud: a round bunch of puffs, bloomed out quick, see-through enough that the ones in
       // it still show, rising a little and melting from the edge in (the heart last, never a hole).
-      const lift = 14 * k * smooth((p - 0.15) / 0.85);
-      const n = 8;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 + seed * 5;
-        const grow = easeOutBack(p / (0.14 + 0.04 * rnd(seed, i)));
-        const d = r * (0.18 + 0.2 * easeOut(p / 0.35)) * (0.85 + 0.3 * rnd(seed, i + 3));
-        const pr = r * (0.15 + 0.05 * rnd(seed, i + 7)) * grow * (1 - 0.45 * smooth((p - 0.2) / 0.6));
-        const fade = 0.7 * (1 - smooth((p - 0.18 - 0.08 * rnd(seed, i + 11)) / 0.4));
-        puff(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7 - lift * (1.1 - Math.sin(a) * 0.3), pr, fade);
-      }
-      orb(ctx, x, y - lift, r * 0.26 * easeOutBack(p / 0.1) * (1 - smooth((p - 0.06) / 0.3)), 1);
-      puff(ctx, x, y - lift, r * 0.24 * easeOutBack(p / 0.16) * (1 - 0.4 * smooth(p / 0.8)), 0.75 * (1 - smooth((p - 0.3) / 0.45)));
+      bombCloud(ctx, x, y, r, p, seed);
       // Confetti and ribbons flung up, tumbling down.
       const cols = ['#ff8fb0', '#ffd27a', '#9fd8ff', '#c6a8ff', '#ffffff'];
       for (let i = 0; i < 10; i++) {

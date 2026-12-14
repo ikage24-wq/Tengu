@@ -95,3 +95,28 @@ export function lightBead(ctx, x, y, r, a, gold = false) {
 export function lightRing(ctx, x, y, rx, ry, w, a, gold = true) {
   ring(ctx, x, y, rx, ry, w, a, gold ? GOLD : ROSE);
 }
+
+// The Bomb Arrow's cloud as ONE body of see-through light (the weak-spots list, 2026-12-14: it read
+// as a bunch of separate bubbles): eight lobes round a heart, close enough to melt together, bloomed
+// out quick, lifting a little and melting from the edge in.
+export function bombCloud(ctx, x, y, r, p, seed) {
+  const k = r / 90;
+  const lift = 14 * k * smooth(seg(p, 0.15, 1));
+  const gone = 1 - smooth(seg(p, 0.3, 0.8));
+  if (gone <= 0.02) return;
+  const blobs = [];
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + seed * 5;
+    const grow = outBack(clamp01(p / (0.14 + 0.04 * rnd(seed, i))), 1.4);
+    const d = r * (0.16 + 0.16 * outCubic(clamp01(p / 0.35))) * (0.85 + 0.3 * rnd(seed, i + 3));
+    const pr = r * (0.2 + 0.05 * rnd(seed, i + 7)) * grow * (1 - 0.25 * smooth(seg(p, 0.2, 0.8)));
+    blobs.push([x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7 - lift * (1.1 - Math.sin(a) * 0.3), pr, 0.3]);
+  }
+  const heart = r * 0.3 * outBack(clamp01(p / 0.12), 1.4);
+  blobs.push([x, y - lift, heart, 0.34]);
+  field(ctx, blobs, ROSE, 0.9 * gone, 'glass');
+  // (a gold heart for the first instant: the bang)
+  const bang = 1 - smooth(seg(p, 0.04, 0.3));
+  if (bang > 0.02) field(ctx, [[x, y - lift, r * 0.24 * outBack(clamp01(p / 0.1), 1.4), 0.6]], GOLD, bang, 'glass');
+}
