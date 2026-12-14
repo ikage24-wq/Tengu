@@ -669,16 +669,26 @@ export const MOVES = {
   },
   // Landing lag (world/feel.js): an air move cut short by the floor, a quick crouch on the
   // touchdown, the blade lowered, then up again.
+  // (Remade 2026-12-14 with the Warrior's own pass: the touchdown squashes her wide, she springs up a
+  // touch taller than she stands and rocks back level, knees taking it, her free arm out for balance.)
   wrland(p) {
     const k = 1 - soft(seg(p, 0.3, 1));
+    const hit = 1 - soft(seg(p, 0, 0.26));
+    const up = bump(p, 0.42, 0.8);
+    const home = rebound(p, 0.7, 1);
     return {
-      weapon: WR_W + (124 - WR_W) * k, arm: lerp(WR_A, 30, k), tilt: 0.12 * k, lunge: 1.5 * k,
+      weapon: WR_W + (124 - WR_W) * k, arm: lerp(WR_A, 30, k), tilt: 0.09 * k - 0.03 * up + 0.02 * home, lunge: 1.5 * k,
+      squash: keyed(p, [[0, 0.02], [0.1, 0.13], [0.3, 0.06], [0.56, -0.05, ease], [0.78, 0.02], [1, 0]]),
       rig: (r) => {
-        r.squat = q(4 * k);
-        wideLegs(r);
-        r.backArm = [q(-3 * k), q(1 * k)];
+        r.squat = q(3.4 * k + 1 * hit - 0.6 * up);
+        danceLegs(r, [k, [3.6, 0, 16], [-4, 0, -22]], [up, [1.6, 0, 4], [-1.8, 0, -6]]);
+        r.backArm = [q(-4 * k + 2 * up), q(2 * hit - 2 * up + 1 * home)];
         r.hairLift = k > 0.5 ? 1 : 0;
-        r.cape = Math.round(3 * k);
+        r.cape = Math.round(4 * hit - 3 * up + 2 * home);
+        if (hit > 0.3) {
+          r.mouth = 'o';
+          r.eyes = 'open';
+        } else if (up > 0.3) r.eyes = 'happy';
       },
     };
   },
@@ -3621,13 +3631,19 @@ export const MOVES = {
       // (Point down and a touch forward, 170: straight down, the floor tipped it back behind her
       // the frame she landed and the landing threw it forward again. As Crash Down, tools/jumpcheck.mjs.)
       weapon: flip > 0 ? lerp(-20, 170, flip) : lerp(WR_W, -20, lift), arm: flip > 0 ? lerp(168, 92, flip) : lerp(WR_A, 168, lift),
-      lift: 4 * lift * (1 - flip), tilt: 0.12 * flip, trail: flip > 0 && flip < 1, firm: true,
+      lift: 4 * lift * (1 - flip), tilt: -0.08 * lift * (1 - flip) + 0.12 * flip, trail: flip > 0 && flip < 1, firm: true,
+      // (Remade 2026-12-14: gathered small at the top, then drawn out long as she drops, knees up
+      // under her and her heels kicked up behind, hair and cape streaming up.)
+      squash: keyed(p, [[0, 0], [0.04, 0.08], [0.17, -0.1, ease], [0.6, -0.12], [1, -0.12]]),
       rig: (r) => {
-        tuck(r);
-        r.backArm = [q(3 * flip), q(-3 * lift)];
+        airLegs(r, [lift, [3, -6.4, 20], [-0.6, -5.4, 4]], [flip, [1.4, -6.2, -6], [-3.2, -5, -44]]);
+        r.backArm = [q(3 * flip), q(-3 * lift - 1 * flip)];
         r.hairLift = -1;
-        r.cape = -4;
-        if (flip > 0.5) r.mouth = 'grit';
+        r.cape = Math.round(-4 - 3 * flip);
+        if (flip > 0.5) {
+          r.mouth = 'yell';
+          r.eyes = 'half';
+        } else if (lift > 0.3) r.mouth = 'grit';
       },
     };
   },
@@ -3642,14 +3658,27 @@ export const MOVES = {
     const rebound = Math.sin(Math.PI * seg(p, 0.18, 0.45));
     const yank = bump(p, 0.48, 0.8);
     return {
-      weapon: lerp(WR_W, 158, k) + 5 * slam - 14 * yank, arm: lerp(WR_A, 40, k) - 4 * slam + 10 * yank, tilt: 0.2 * k + 0.07 * slam - 0.05 * yank, lunge: 3 * k,
+      weapon: lerp(WR_W, 158, k) + 5 * slam - 14 * yank, arm: lerp(WR_A, 40, k) - 4 * slam + 10 * yank, tilt: 0.13 * k + 0.06 * slam - 0.06 * yank, lunge: 3 * k,
+      // (Remade 2026-12-14: flattened wide by the slam, springing back up through her knees, and a
+      // little stretch as she hauls the blade free.)
+      squash: keyed(p, [[0, 0.06], [0.07, 0.15], [0.22, 0.08], [0.36, 0.03], [0.5, 0.06], [0.66, -0.06, ease], [0.84, 0.02], [1, 0]]),
       rig: (r) => {
-        r.squat = q(4.4 * k + 1.3 * slam - 1 * rebound * k);
-        danceLegs(r, [k, [4.4, 0, 12], [-5.6, 0, -40]]);
-        r.backArm = [q(5 * k), q(5 * k)];
+        r.squat = q(3.8 * k + 1.3 * slam - 1 * rebound * k);
+        danceLegs(r, [k, [4.4, 0, 12], [-5.6, 0, -40]], [slam, [5.6, 0, 20], [-6.4, 0, -48]], [yank, [2.4, 0, 6], [-3, 0, -14]]);
+        r.backArm = [q(5 * k - 3 * yank), q(5 * k - 4 * yank)];
         r.hairLift = k > 0.6 ? 1 : 0;
-        r.cape = Math.round(3 * k);
-        if (k > 0.5) r.mouth = 'grit';
+        r.cape = Math.round(5 * slam + 2 * k - 4 * yank);
+        if (slam > 0.3) {
+          r.mouth = 'yell';
+          r.eyes = 'hurt';
+        } else if (yank > 0.3) {
+          r.mouth = 'grit';
+          r.eyes = 'half';
+        } else if (k > 0.5) r.mouth = 'grit';
+        else if (p > 0.84) {
+          r.mouth = 'grin';
+          r.eyes = 'happy';
+        }
       },
     };
   },
@@ -3669,10 +3698,13 @@ export const MOVES = {
     const home = rebound(p, 0.74, 1);
     return {
       weapon: (s > 0 ? lerp(110, WR_W, s) : wp) + 6 * carry - 12 * home, firm: true, arm: lerp(lerp(lerp(WR_A, 28, drop), 82, c), WR_A, s) - 5 * carry + 9 * home,
-      lunge: 6 * drop * (1 - s) + 0.8 * skid - 1.2 * home, lift: 1.2 * bump(p, 0.64, 0.84), tilt: 0.24 * drop * (1 - c) + 0.12 * c * (1 - s) + 0.02 * skid + 0.04 * home, trail: c > 0 && p < 0.64,
+      // (Remade 2026-12-14: she sits back into the skid, front leg shot out and her weight behind it,
+      // not lying forward; the cut throws her up and forward out of it, then she drops and settles.)
+      lunge: 6 * drop * (1 - s) + 0.8 * skid - 1.2 * home, lift: 2.2 * bump(p, 0.52, 0.8), tilt: -0.1 * drop * (1 - c) + 0.16 * c * (1 - s) + 0.02 * skid + 0.04 * home, trail: c > 0 && p < 0.64,
+      squash: keyed(p, [[0, 0], [0.08, -0.04], [0.18, 0.1, ease], [0.42, 0.08], [0.54, -0.09, ease], [0.68, 0.05], [0.84, -0.02], [1, 0]]),
       rig: (r) => {
-        r.squat = q(3.6 * drop * (1 - s));
-        danceLegs(r, [drop * (1 - c), [7, 0, 34], [-4, 0, -40]], [c * (1 - s), [5, 0, 10], [-5, 0, -16]]);
+        r.squat = q(3.2 * drop * (1 - s) - 1.2 * c * (1 - s));
+        danceLegs(r, [drop * (1 - c), [8, 0, 44], [-2.4, 0, -52]], [c * (1 - s), [5, 0, 10], [-5.6, 0, -22]]);
         // (The front foot steps out into the slide, lifted as it goes, never dragged.)
         r.frontLeg[1] -= q(2 * bump(p, 0, 0.18));
         // (The free arm out behind like a surfer through the slide, then in to her side.)
@@ -5761,7 +5793,7 @@ for (const kind of MG_FLOW) {
 // stretch and squash as it settles, and after the last blow rocks back a
 // touch past upright before standing. Their own coils, steps and lunges are as drawn. (Not the plunge
 // and the landings: no blow of their own to time it on; not Crash Down: its blow lands with her.)
-export const SQUASH_HAND = new Set(['tfwhirl', 'tfsdash', 'tfsdashair', 'tfsdashdown', 'tfboom', 'tfcatch', 'qvbomb', 'qvrain', 'qvgrapple', 'qvballoon', 'qvricochet', 'qvbackflip', 'qvsnap', 'qvdip', 'qvhop', 'qvpower', 'qvbounce', 'qvairsnap', 'qvairflick', 'qvairsplit', 'qvvault', 'mgsummon', 'mggolf', 'mgrod', 'mgblizz', 'mgtblink', 'mghwave', 'mglob', 'mgfan', 'mgchain', 'mgroll', 'mggeyser', 'mgairfire', 'mgairice', 'mgairbolt', 'mgskid', 'wrwhirl2', 'wrbull', 'wrbullfling', 'wrbullbonk', 'wrsplit', 'wrshout', 'wrthrow', 'wrcatch', 'wrcatchbonk', 'wrleap', 'wrleapfall', 'wrleapland', 'wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak', 'tfcut', 'tfrise', 'tfflurry', 'tfcall', 'tfup', 'tfaira', 'tfairb', 'tfdive', 'tfland', 'tfdash', 'tfphantom', 'tfstorm']);
+export const SQUASH_HAND = new Set(['tfwhirl', 'tfsdash', 'tfsdashair', 'tfsdashdown', 'tfboom', 'tfcatch', 'qvbomb', 'qvrain', 'qvgrapple', 'qvballoon', 'qvricochet', 'qvbackflip', 'qvsnap', 'qvdip', 'qvhop', 'qvpower', 'qvbounce', 'qvairsnap', 'qvairflick', 'qvairsplit', 'qvvault', 'mgsummon', 'mggolf', 'mgrod', 'mgblizz', 'mgtblink', 'mghwave', 'mglob', 'mgfan', 'mgchain', 'mgroll', 'mggeyser', 'mgairfire', 'mgairice', 'mgairbolt', 'mgskid', 'wrwhirl2', 'wrbull', 'wrbullfling', 'wrbullbonk', 'wrsplit', 'wrshout', 'wrthrow', 'wrcatch', 'wrcatchbonk', 'wrleap', 'wrleapfall', 'wrleapland', 'wrchop', 'wrrise', 'wrxcut', 'wrheavy', 'wrskybreak', 'tfcut', 'tfrise', 'tfflurry', 'tfcall', 'tfup', 'tfaira', 'tfairb', 'tfdive', 'tfland', 'tfdash', 'tfphantom', 'tfstorm', 'wrslide', 'wrplunge', 'wrplungeland', 'wrland']);
 // (Squishier and bouncier 2026-12-04, the player: "i like the squish and bouncy animations and make
 // it extremely fluid": was coil -0.05, hit 0.075, mid 0.05, back -0.025, again 0.01, rock -0.035, and
 // one bounce less.)

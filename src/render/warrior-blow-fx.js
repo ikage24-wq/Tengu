@@ -258,3 +258,37 @@ export function drawWarriorBlowFx(ctx, f, x, y, p) {
       return false;
   }
 }
+
+// The wake a rush leaves behind her (render/scene.js: the slide, the plunge, the back air's whip
+// round, a grab's thrust): round drops of water strung out where her middle has just been (`pts`:
+// [{ x, y, at }] in the world, oldest first), a fat one at her back and smaller ones behind; slow,
+// they melt into one tail, fast, they pull apart into drops; gone a quarter second after she stops.
+// Never a thread or a point. In place of the old grey copies of her.
+export function drawWarriorWake(ctx, pts, cam, time, life) {
+  const newest = pts[pts.length - 1];
+  const left = 1 - clamp01((time - newest.at) / (life * 0.7));
+  if (left <= 0.03) return;
+  const blobs = [];
+  const N = 6;
+  // (laid by how far back along her path, not by time: a fat tail at her back whose end pinches
+  // off into two or three drops, the same shape however fast she went)
+  let i = pts.length - 1;
+  let walked = 0;
+  for (let j = 0; j < N; j++) {
+    const want = j * 9 + j * j * 1.2;
+    while (i > 0 && walked + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) < want) {
+      walked += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      i--;
+    }
+    if (i === 0) break;
+    const a = pts[i];
+    const b = pts[i - 1];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d > 40) break;
+    const k = clamp01((want - walked) / Math.max(0.001, d));
+    const size = (1 - j / N) ** 1.1 * left;
+    const r = (2.2 + 8.5 * size) * (1 + 0.12 * Math.sin(time * 16 + j * 1.7));
+    blobs.push([lerp(a.x, b.x, k) - cam.x, lerp(a.y, b.y, k) - cam.y, r, 0.4 + 0.08 * size, r * 1.15]);
+  }
+  field(ctx, blobs, STEEL, 0.8 * Math.min(1, left * 2), 'glass');
+}

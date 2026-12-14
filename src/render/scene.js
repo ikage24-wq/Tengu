@@ -34,6 +34,7 @@ import { drawHero, setLight, rimLightOf, lastWaveAt, noticeWave } from './hero.j
 import { gameHour, isNight, indoors } from '../world/daytime.js';
 import { drawMonster } from './monsters.js';
 import { drawEffects, drawGroundFx, drawWarnings, drawNumbers, drawDrops } from './effects.js';
+import { drawWarriorWake } from './warrior-blow-fx.js';
 import { questMarker } from '../ui/npc.js';
 import { nearbyNpc } from '../world/world.js';
 import { groundAt, footingAt, npcFoot, surfacesOf } from '../world/physics.js';
@@ -1826,7 +1827,7 @@ const GHOST_TINT = { shadow: '#6a4ec8', rosegold: '#d26d6a', fox: '#3a6ee0', aer
 // The endless barrages' speed blur: blue fox fire, the green of the wind.
 const BLUR_TINT = { kitsune: '#3a6ee0', beastmaster: '#2fae7c' };
 // Moves that leave afterimages while they rush, and over which part of the move: [from, to].
-const RUSH_MOVES = { wrrush: [0.02, 0.3], wrcrash: [0.36, 1], wrcrashair: [0.3, 1], wrplunge: [0.3, 1], wrbair: [0.15, 0.5], wrgrab: [0.14, 0.32], wrthrowf: [0.32, 0.5], wrslide: [0, 0.5], wrcomet: [0.15, 0.7] };
+const RUSH_MOVES = { wrrush: [0.02, 0.3], wrcrash: [0.36, 1], wrcrashair: [0.3, 1], wrplunge: [0.06, 1], wrbair: [0.15, 0.5], wrgrab: [0.14, 0.32], wrthrowf: [0.32, 0.5], wrslide: [0, 0.5], wrcomet: [0.15, 0.7] };
 // A companion with a fighter of her own (world/companions/twin.js), drawn as you are: from her own
 // moves (playerPose on her fighter world), on guard in a fight, gone while she blinks or vanishes,
 // her thief's shadows round her, a blur when she whirls. `state` is the party's own (her fade in,
@@ -1862,7 +1863,16 @@ function drawAfterimages(ctx, world, look, gear, cam, state, time) {
   // Her big rushing moves leave steel-grey copies too, while they're moving fast: the plunge's drop, the back-air's whip round, a grab's thrust, a fling, a fast fall.
   const rush = RUSH_MOVES[world.pose?.kind];
   const age = world.pose ? (world.now - world.pose.since) / world.pose.dur : 1;
-  if (((rush && age >= rush[0] && age <= rush[1]) || b.fastFall) && (!last || Math.abs(last.x - b.x) > 9 * gap || Math.abs(last.y - b.y) > 9 * gap)) g.push({ x: b.x, y: b.y, at: time, state, tint: '#8a93a8' });
+  // (The Warrior's own rushes leave a wake of water instead: warrior-blow-fx.js drawWarriorWake. The
+  // player, 2026-12-14: "make all new warrior effect transparent and fluid"; the grey copies piled
+  // into a fog behind her slide and her plunge.)
+  const rushing = rush && age >= rush[0] && age <= rush[1];
+  const wake = (feel.wake ??= []);
+  const lastW = wake.at(-1);
+  if (rushing && (!lastW || Math.hypot(lastW.x - b.x, lastW.y - b.y) > 3)) wake.push({ x: b.x + b.facing * 6, y: b.y - b.h * 0.42, at: time });
+  while (wake.length && (time - wake[0].at > 0.22 || time < wake[0].at)) wake.shift();
+  if (wake.length > 1) drawWarriorWake(ctx, wake, cam, time, 0.22);
+  if (!rush && b.fastFall && (!last || Math.abs(last.x - b.x) > 9 * gap || Math.abs(last.y - b.y) > 9 * gap)) g.push({ x: b.x, y: b.y, at: time, state, tint: '#8a93a8' });
   // Endless Fox-Fire blurs with speed: copies of the poses she just threw from linger in blue fox
   // fire on top of her, more often, longer and brighter the further the barrage has built, so flat
   // out her arms are a smear of hands and stars. They drift back off her a little as they fade.
