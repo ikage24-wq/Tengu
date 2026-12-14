@@ -1692,7 +1692,9 @@ function fire(world, strike) {
   if (s.muzzle) world.fx.push({ kind: s.muzzle, school: s.school, x: ox, y: oy, dir: s.dir, t: 0, dur: 0.6, seed: Math.random() });
   if (s.ground) return groundSlash(world, s);
   const speed = s.speed ?? 680;
-  const box = { w: s.range, h: s.h ?? 60 };
+  // (It looks for its mark in a cone that opens out ahead of her, not a flat band: world/combat.js
+  // pickTargets. A piercing shot's is narrower, since it can only tip a little off level.)
+  const box = { w: s.range, h: s.h ?? 60, cone: s.flat ? 0 : s.pierce ? 0.2 : 0.4 };
   const element = star?.element ?? (s.key.startsWith('basic') ? weaponElement(world.char) : null);
   // A twin arrow trails its first a beat behind (`lag`).
   const lag = s.lag ?? 0;
@@ -1712,7 +1714,7 @@ function fire(world, strike) {
   // A finisher shot that finds a mark opens a Link too (see land).
   if (s.finisher && pickTargets(world.mobs, body, box, 1).length) world.finisherAt = { at: world.now, key: s.key };
   if (s.pierce) {
-    const line = pickTargets(world.mobs, body, box, s.targets ?? 1);
+    let line = pickTargets(world.mobs, body, box, s.targets ?? 1);
     // It flies at the first monster in its line (up or down to it, from the air or onto a slope)
     // and on through, out to its full range; each one it passes is hit as the bolt gets there.
     const first = line[0];
@@ -1730,6 +1732,9 @@ function fire(world, strike) {
     }
     const ux = Math.cos(aim);
     const uy = Math.sin(aim);
+    // (Only what the arrow really passes: with the cone, one above her line and one below it could
+    // both be picked, and one straight arrow can't run through both.)
+    line = line.filter((m) => m === first || Math.abs((m.x - ox) * uy - (m.y - (m.air ?? 0) - m.def.h / 2 - oy) * ux) <= box.h / 2 + m.def.h / 2);
     // A whirling shot keeps cutting what it passes (`ticks` more times, `tickGap` apart).
     line.forEach((m, i) => {
       const at = Math.max(0, (m.x - ox) * ux + (m.y - (m.air ?? 0) - m.def.h / 2 - oy) * uy) / speed + lag;

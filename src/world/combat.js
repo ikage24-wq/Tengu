@@ -91,11 +91,22 @@ const dodgedBy = (m) => {
   return true;
 };
 // Live monsters in the box, nearest first, up to `targets`.
+// (`range.cone`, shots only, 2026-12-14, the player: "ranged attacks arrows for example have bad
+// tracking": a shot looked only in a flat band level with her, 60 px tall, so a monster a little up a
+// slope or down a step was never aimed at and the arrow flew level past it. With a cone the band opens
+// out with distance: that much higher or lower per pixel ahead.)
 export function pickTargets(mobs, body, range, targets) {
   const box = hitBox(body, range);
+  const cy = box.y + box.h / 2;
+  const inCone = (m) => {
+    if (!range.cone) return false;
+    const dx = (m.x - body.x) * body.facing;
+    if (dx < 0 || dx > range.w) return false;
+    return Math.abs(m.y - Math.max(0, m.air ?? 0) - m.def.h / 2 - cy) <= box.h / 2 + m.def.h / 2 + range.cone * dx;
+  };
   return mobs
     // (A monster down on the floor that's already been popped up once is out of reach till it stands: world/brawl.js.)
-    .filter((m) => m.hp > 0 && !(m.downT > 0 && m.otgUsed) && overlaps(box, airBox(m)) && !dodgedBy(m))
+    .filter((m) => m.hp > 0 && !(m.downT > 0 && m.otgUsed) && (overlaps(box, airBox(m)) || inCone(m)) && !dodgedBy(m))
     .sort((a, b) => Math.abs(a.x - body.x) - Math.abs(b.x - body.x))
     .slice(0, targets);
 }
