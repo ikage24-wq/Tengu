@@ -2052,8 +2052,8 @@ export const MOVES = {
                 : e < S.yank + 0.2 ? { mouth: 'o', brows: [[0.6, -0.6], [0.6, -0.6]] }
                   : undefined,
       weapon, arm,
-      lift: q(9 * up + 6 * stumble),
-      lunge: -1.5 * dip * (1 - rise) + 4.5 * step * (1 - out) - 9 * back * (1 - rest * 0.6) * soft(seg(e, S.yank, S.yank + 0.2)),
+      lift: q(9 * up + 11 * stumble),
+      lunge: -1.5 * dip * (1 - rise) + 4.5 * step * (1 - out) - 17 * back * (1 - rest * 0.6) * soft(seg(e, S.yank, S.yank + 0.2)),
       // (Arched back up top; pitched right over it as it lands, springing; leaning back on each tug;
       // knocked back on her heels as it pops out.)
       tilt: 0.06 * dip * (1 - rise) - 0.16 * up + step * (1 - out) * (0.16 - 0.08 * soft(seg(e, S.plant + 0.04, S.plant + 0.2)) + 0.05 * tug + 0.012 * charge * Math.sin(e * 75)) + 0.04 * ring - 0.3 * stumble,

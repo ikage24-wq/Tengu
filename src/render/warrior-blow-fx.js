@@ -413,8 +413,8 @@ function vent(ctx, f, x, y, p) {
     const k = i / (n - 1) - 0.5;
     const on = smooth((build - Math.abs(k) * 0.7) / 0.3);
     if (on <= 0.02) continue;
-    const h = (10 + 40 * build * (1 - 1.1 * k * k)) * on;
-    lick(blobs, x + k * (20 + 26 * build), y, h, (4 + 5 * build) * on, t * 1.6, rnd(seed, i), 5, 1.3);
+    const h = (16 + 58 * build * (1 - 1.1 * k * k)) * on;
+    lick(blobs, x + k * (20 + 26 * build), y, h, (5 + 7 * build) * on, t * 1.6, rnd(seed, i), 5, 1.3);
   }
   for (let i = 0; i < 3; i++) {
     const q = (t * 1.1 + rnd(seed, i + 7)) % 1;
@@ -433,18 +433,18 @@ function boom(ctx, f, x, y, p) {
   const R = f.r ?? 72;
   const pop = outBack(p / 0.22, 1.5);
   const split = smooth(seg(p, 0.26, 0.8));
-  const gone = 1 - smooth(seg(p, 0.5, 1));
+  const gone = 1 - smooth(seg(p, 0.45, 0.95));
   const blobs = [];
   // (the body: fat at the floor, a taller head riding up on it)
   const body = 24 * pop * (1 - 0.75 * split);
-  blobs.push([x, y - 12 * pop, body * 1.25, 0.5, body]);
-  blobs.push([x, y - (30 + 26 * split) * pop, body * 0.95, 0.46]);
+  blobs.push([x, y - 12 * pop, body * 1.25, 0.34, body]);
+  blobs.push([x, y - (30 + 26 * split) * pop, body * 0.95, 0.3]);
   // (the puffs it pulls apart into, each off on its own way up)
   for (let i = 0; i < 7; i++) {
     const a = -Math.PI / 2 + (i / 6 - 0.5) * 2.5 + (rnd(seed, i) - 0.5) * 0.3;
     const d = (14 + 46 * split * (0.6 + 0.4 * rnd(seed, i + 5))) * pop;
-    const r = (10 + 5 * rnd(seed, i + 11)) * pop * (1 - 0.8 * smooth(seg(p, 0.4, 1)));
-    blobs.push([x + Math.cos(a) * d, y - 20 * pop + Math.sin(a) * d - 22 * split, r, 0.44]);
+    const r = (11 + 5 * rnd(seed, i + 11)) * pop * (1 - 0.4 * smooth(seg(p, 0.4, 1)));
+    blobs.push([x + Math.cos(a) * d, y - 20 * pop + Math.sin(a) * d - 22 * split, r, 0.34]);
   }
   // (rolling out along the floor both ways)
   for (const sd of [-1, 1]) {
@@ -473,8 +473,8 @@ export function drawWarriorShout(ctx, f, x, y, p) {
   for (let i = 0; i < 3; i++) {
     const k = clamp01((sec - i * 0.09) / 0.42);
     if (k <= 0 || k >= 1) continue;
-    const R = (10 + 44 * outCubic(k)) * (1 + 0.12 * i);
-    ring(ctx, x, hy, R, R * 0.82, 2.4 * (1 - k) + 0.5, 0.75 * (1 - smooth(seg(k, 0.4, 1))), FORGE);
+    const R = (12 + 74 * outCubic(k)) * (1 + 0.12 * i);
+    ring(ctx, x, hy, R, R * 0.82, 3.2 * (1 - k) + 0.6, 0.8 * (1 - smooth(seg(k, 0.5, 1))), FORGE);
   }
   const blobs = [];
   const u = clamp01(sec / SHOUT.wave);
@@ -483,7 +483,7 @@ export function drawWarriorShout(ctx, f, x, y, p) {
   for (const side of [-1, 1]) {
     if (D > 8 && fade > 0) {
       // (the front: a round swell leaning the way it goes, a lower shoulder behind it)
-      const big = (11 - 4 * u) * fade * (1 + 0.1 * Math.sin(sec * 22));
+      const big = (19 - 7 * u) * fade * (1 + 0.1 * Math.sin(sec * 22));
       blobs.push([x + side * D, y - big * 0.7, big, 0.5, big * 0.9]);
       blobs.push([x + side * (D - big * 1.1), y - big * 0.4, big * 0.75, 0.42, big * 0.55]);
       blobs.push([x + side * (D - big * 2.2), y - big * 0.25, big * 0.5, 0.36, big * 0.34]);
@@ -494,7 +494,7 @@ export function drawWarriorShout(ctx, f, x, y, p) {
       const age = sec - born;
       if (age <= 0) continue;
       const k = clamp01(age / 0.36);
-      const rr = (3.4 + 1.6 * rnd(seed, d + side)) * (1 - k * k);
+      const rr = (5.2 + 2 * rnd(seed, d + side)) * (1 - k * k);
       blobs.push([x + side * d, y - 3 - 12 * Math.sin(k * Math.PI) * (1 - 0.4 * k), rr, 0.5]);
     }
   }
@@ -515,14 +515,16 @@ export function drawWarriorBoomer(ctx, trail, x, y, len, spin, turn) {
     const m = Math.max(1, Math.round(d / 2.5));
     for (let j = 0; j < m; j++) {
       const k = 1 - (i - 1 + j / m) / n;
-      const r = (1 + 6 * k ** 1.4) * (1 + 0.16 * Math.sin(k * 10 + spin));
+      if (k < 0.3) continue;
+      const r = (2 + 5 * ((k - 0.3) / 0.7) ** 1.2) * (1 + 0.16 * Math.sin(k * 10 + spin));
       blobs.push([lerp(ax, bx, j / m), lerp(ay, by, j / m), r, 0.42 * Math.min(1, 2.5 / r + 0.1) * (0.4 + 0.6 * k)]);
     }
   }
   if (n > 2) {
     const [tx, ty] = trail[n - 1];
     const [ux, uy] = trail[n - 2];
-    blobs.push([tx + (tx - ux) * 0.9, ty + (ty - uy) * 0.9 + 2, 2.6, 0.5]);
+    blobs.push([tx, ty + 2, 2.2, 0.5]);
+    blobs.push([(tx + ux) / 2 + (ux - tx) * 0.8, (ty + uy) / 2 + (uy - ty) * 0.8 + 1, 2.8, 0.5]);
   }
   const R = len * 0.44;
   for (const off of [0, Math.PI]) {
@@ -545,7 +547,7 @@ export function drawWarriorThud(ctx, f, x, y, p) {
   const seed = f.seed ?? 0.5;
   const R = f.r ?? 80;
   const out = outCubic(p / 0.6);
-  const gone = 1 - smooth(seg(p, 0.55, 1));
+  const gone = 1 - smooth(seg(p, 0.7, 1));
   const blobs = [];
   const up = Math.sin(clamp01(p / 0.4) * Math.PI);
   blobs.push([x, y - 8 * up, 34 * (0.4 + 0.6 * up), 0.5 * up, 15 * up + 2]);
@@ -559,7 +561,7 @@ export function drawWarriorThud(ctx, f, x, y, p) {
       const k = (i + 0.5) / 3;
       const vx = side * R * (0.35 + 0.75 * k) * (0.9 + 0.2 * rnd(seed, i + side * 7));
       const h = 62 - 26 * k + 10 * rnd(seed, i + 20 + side);
-      const q = clamp01(p / (0.7 + 0.25 * rnd(seed, i + 40)));
+      const q = clamp01(p / (0.55 + 0.2 * rnd(seed, i + 40)));
       const r = (10 - 4 * k) * (1 - 0.6 * q * q) * smooth(p / 0.06);
       if (q >= 1) continue;
       blobs.push([x + vx * outCubic(q), y - 4 - h * 4 * q * (1 - q), r, 0.56]);
