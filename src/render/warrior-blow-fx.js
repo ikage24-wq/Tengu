@@ -363,7 +363,7 @@ export function drawWarriorSpin(ctx, o) {
     // ends burn out to white)
     const [px, py] = pt(t - len / N);
     const step = Math.hypot(x - px, y - py);
-    blobs.push([x, y, wide, (0.46 + 0.3 * u * u) * Math.min(1, step / wide + 0.09)]);
+    blobs.push([x, y, wide, (0.42 + 0.22 * u * u) * Math.min(1, step / wide + 0.12)]);
   }
   for (let d = 1; d <= 2; d++) {
     const t = a - len - d * 0.045;
