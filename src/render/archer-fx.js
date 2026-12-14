@@ -10,7 +10,6 @@
 import { RAIN } from '../data/rain.js';
 import { arrowWake, arrowPop, arrowLoose, arrowCharge, lightBead, lightRing, bombCloud, rainCircle } from './archer-blow-fx.js';
 import { BALLOON } from '../data/balloon.js';
-import { cuteFace } from './face-fx.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const easeOut = (t) => 1 - (1 - clamp01(t)) ** 3;
@@ -524,7 +523,7 @@ export function drawArcherFx(ctx, f, x, y, p) {
       ctx.moveTo(tx, ay);
       ctx.bezierCurveTo(tx - dir * 6 + Math.sin(e * 5) * 3, ay - (ay - by) * 0.35, bx + Math.sin(e * 4 + 1) * 4, by + R * 1.1 + (ay - by) * 0.2, bx, by + R * 1.12 + 2);
       ctx.stroke();
-      drawBalloon(ctx, bx, by, R * (1 + 0.12 * wob), R * (1.12 - 0.1 * wob), balloonColor(seed), sway * 0.012, soft2, soft2 > 0.72 ? 'startled' : soft2 > 0.3 || strain > 0.3 ? 'worried' : fill < 0.95 ? 'glee' : 'happy', e);
+      drawBalloon(ctx, bx, by, R * (1 + 0.12 * wob), R * (1.12 - 0.1 * wob), balloonColor(seed), sway * 0.012, soft2);
       return true;
     }
     case 'qvballoonpop': {
@@ -583,7 +582,7 @@ export function drawArcherFx(ctx, f, x, y, p) {
       ctx.rotate(Math.PI / 2 + Math.sin(u * 4) * 0.3);
       arrowShape(ctx, 22, 1, 0);
       ctx.restore();
-      drawBalloon(ctx, bx, by, 13 * k, 14.5 * k, balloonColor(seed), Math.sin(u * 3) * 0.1, 0, 'happy', u);
+      drawBalloon(ctx, bx, by, 13 * k, 14.5 * k, balloonColor(seed), Math.sin(u * 3) * 0.1, 0);
       ctx.restore();
       return true;
     }
@@ -773,9 +772,6 @@ export function bombBall(ctx, x, y, r, { fuse = 0, t = 0, dir = 1, scale = 1 } =
   ctx.beginPath();
   ctx.arc(x - R * 0.02, y - R * 0.6, R * 0.09, 0, Math.PI * 2);
   ctx.fill();
-  // Its face (render/face-fx.js): calm on the string, worried once the fuse is lit, then holding its
-  // breath with its cheeks puffed and its eyes screwed shut just before it goes.
-  cuteFace(ctx, x + dir * R * 0.06, y + R * 0.12, R * 0.92, fuse <= 0 ? 'calm' : fuse < 0.5 ? 'worried' : 'squeeze', t, '#fff3e6');
   // The cap.
   ctx.save();
   ctx.translate(cx, cy + 0.6 * scale);
@@ -841,7 +837,7 @@ function balloonColor(seed) {
 }
 // A glossy round balloon: a soft egg, lit from the top left, a big shine and a little one, a tied
 // knot at the bottom. `soft` (0-1) a little saggy and dull as it goes soft.
-function drawBalloon(ctx, x, y, rx, ry, col, tilt = 0, soft = 0, mood = 'happy', u = 0) {
+function drawBalloon(ctx, x, y, rx, ry, col, tilt = 0, soft = 0) {
   if (rx <= 0.5) return;
   ctx.save();
   ctx.translate(x, y);
@@ -863,9 +859,6 @@ function drawBalloon(ctx, x, y, rx, ry, col, tilt = 0, soft = 0, mood = 'happy',
   ctx.quadraticCurveTo(0, ry - 1, 2, ry + 2.6);
   ctx.quadraticCurveTo(0, ry + 1.6, -2, ry + 2.6);
   ctx.fill();
-  // Its face (render/face-fx.js): happy as it floats, worried as it strains or goes soft, startled
-  // the moment before it pops.
-  cuteFace(ctx, 0, ry * 0.12, Math.min(rx, ry) * 0.9, mood, u, col.deep);
   // The shine.
   ctx.fillStyle = `rgba(255,255,255,${0.75 - 0.35 * soft})`;
   ctx.beginPath();
