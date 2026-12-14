@@ -18,8 +18,8 @@ export function arrowWake(ctx, x, y, bx, by, L, W, big, t = 0, seed = 0.5) {
   const step = 2;
   for (let d = 0; d <= L; d += step) {
     const k = 1 - d / L;
-    const r = (0.9 + W * 0.55 * k ** 1.2) * (1 + 0.16 * Math.sin(d * 0.22 - t * 26 + seed * 6));
-    blobs.push([x + bx * d, y + by * d, r, (0.2 + 0.3 * k) * Math.min(1, step / r + 0.25)]);
+    const r = (1.4 + W * 0.7 * k ** 1.2) * (1 + 0.16 * Math.sin(d * 0.22 - t * 26 + seed * 6));
+    blobs.push([x + bx * d, y + by * d, r, (0.15 + 0.22 * k) * Math.min(1, step / r + 0.25)]);
   }
   blobs.push([x + bx * (L + 4), y + by * (L + 4), big ? 3 : 2, 0.5]);
   if (big) {
@@ -52,10 +52,8 @@ export function arrowPop(ctx, x, y, p, seed, k) {
   field(ctx, blobs, E, fade, 'glass');
   const R = (6 + 12 * out) * k;
   ring(ctx, x, y, R, R * 0.9, 2 * (1 - p) + 0.4, 0.65 * fade, E);
-  if (big) {
-    const R2 = (9 + 20 * outCubic(clamp01((p - 0.08) / 0.6))) * k;
-    ring(ctx, x, y, R2, R2 * 0.9, 1.5 * (1 - p) + 0.3, 0.45 * fade, E);
-  }
+  // (The power shot's second ring is gone, the weak-spots list 2026-12-14: three hits in a row made
+  // too many gold rings at once.)
 }
 
 // The power shot leaving the bow: a round bead off the bow and a flat ring of air standing across
@@ -73,7 +71,7 @@ export function arrowLoose(ctx, x, y, dir, p) {
 // it is let go.
 export function arrowCharge(ctx, x, y, k, u, seed, gathering) {
   if (k <= 0) return;
-  const blobs = [[x, y, (3 + 6 * k) * (1 + 0.08 * Math.sin(u * 40)), 0.6]];
+  const blobs = [[x, y, (4.5 + 8 * k) * (1 + 0.08 * Math.sin(u * 40)), 0.6]];
   if (gathering) {
     for (let i = 0; i < 4; i++) {
       const q = (u * 2.2 + i / 4 + rnd(seed, i) * 0.1) % 1;
@@ -111,11 +109,11 @@ export function bombCloud(ctx, x, y, r, p, seed) {
     const grow = outBack(clamp01(p / (0.14 + 0.04 * rnd(seed, i))), 1.4);
     const d = r * (0.16 + 0.16 * outCubic(clamp01(p / 0.35))) * (0.85 + 0.3 * rnd(seed, i + 3));
     const pr = r * (0.2 + 0.05 * rnd(seed, i + 7)) * grow * (1 - 0.25 * smooth(seg(p, 0.2, 0.8)));
-    blobs.push([x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7 - lift * (1.1 - Math.sin(a) * 0.3), pr, 0.3]);
+    blobs.push([x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7 - lift * (1.1 - Math.sin(a) * 0.3), pr, 0.24]);
   }
   const heart = r * 0.3 * outBack(clamp01(p / 0.12), 1.4);
   blobs.push([x, y - lift, heart, 0.34]);
-  field(ctx, blobs, ROSE, 0.9 * gone, 'glass');
+  field(ctx, blobs, ROSE, 0.72 * gone, 'glass');
   // (a gold heart for the first instant: the bang)
   const bang = 1 - smooth(seg(p, 0.04, 0.3));
   if (bang > 0.02) field(ctx, [[x, y - lift, r * 0.24 * outBack(clamp01(p / 0.1), 1.4), 0.6]], GOLD, bang, 'glass');
