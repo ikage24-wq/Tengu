@@ -357,13 +357,17 @@ export function drawWarriorSpin(ctx, o) {
     const t = a - len * (1 - u);
     if (far(t) !== back) continue;
     const nose = 1 - smooth(seg(u, 0.86, 1));
-    const wide = (2 + 9 * u ** 1.2 * fat) * (0.55 + 0.45 * nose) * (1 + 0.2 * Math.sin(u * 9 - a * 14));
-    const [x, y] = pt(t);
+    // (2026-12-14, "just spin improvments": a fatter, bolder head; and the water behind the blade is
+    // flung, not painted on: it ripples along its length and sags as it falls away, more toward the
+    // tail, while the head stays locked to the blade.)
+    const wide = (2.5 + 10.5 * u ** 1.15 * fat) * (0.55 + 0.45 * nose) * (1 + 0.2 * Math.sin(u * 9 - a * 14));
+    const loose = (1 - u) ** 1.4;
+    const [x, y] = pt(t, R * (1 + 0.07 * loose), ty + (2.6 * Math.sin(u * 12 - a * 20) + 5 * loose) * loose * fat);
     // (seen edge on, the circle's two ends bunch up on the screen: each carries less there, or the
     // ends burn out to white)
     const [px, py] = pt(t - len / N);
     const step = Math.hypot(x - px, y - py);
-    blobs.push([x, y, wide, (0.42 + 0.22 * u * u) * Math.min(1, step / wide + 0.12)]);
+    blobs.push([x, y, wide, (0.46 + 0.22 * u * u) * Math.min(1, step / wide + 0.12)]);
   }
   for (let d = 1; d <= 2; d++) {
     const t = a - len - d * 0.045;
@@ -378,16 +382,17 @@ export function drawWarriorSpin(ctx, o) {
   if (grown > 0.05) rings.push({ off: [0.25, 0.75], r: feetR * 1.3, y: ty * 0.5, k: grown });
   for (const ring of rings) {
     for (const off of ring.off) {
-      for (let i = 0; i <= 12; i++) {
-        const u = i / 12;
-        const t = a + off - 0.2 * (1 - u);
+      // (close enough together to run into one stroke: twelve along the longer arc showed as a row of dots)
+      for (let i = 0; i <= 30; i++) {
+        const u = i / 30;
+        const t = a + off - 0.34 * (1 - u);
         if (far(t) !== back) continue;
         const [x, y] = pt(t, ring.r, ring.y, feetDepth);
-        swirl.push([x, y, (0.8 + 2.4 * u) * ring.k, 0.22 + 0.12 * u]);
+        swirl.push([x, y, (1.4 + 3.2 * u) * ring.k, 0.2 + 0.12 * u]);
       }
     }
   }
-  field(ctx, swirl, STEEL, 0.45 * go, 'glass');
+  field(ctx, swirl, STEEL, 0.75 * go, 'glass');
 }
 
 // ---- Earthsplitter (world/split.js; the player, 2026-12-14: "hold flame erupts a bit then explodes") ----

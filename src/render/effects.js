@@ -1008,7 +1008,9 @@ function drawGlint(ctx, f, cam) {
 // her. It's worked out from the spin's own clock (data/whirl.js), so it runs exactly through the
 // blade wherever the blade is drawn, and carries its path through the frames the blade, edge on to
 // the camera, isn't. Soft steel with a white core; a couple of wind curls round her feet.
-const SPIN_RIBBON = { trail: 0.55, depth: 6, feetR: 30, feetDepth: 6 };
+// (`trail` 0.55 -> 0.82 on 2026-12-14, the player: "just spin improvments": the water wraps nearly the
+// whole way round her, so the spin reads as a ring and not a short crescent.)
+const SPIN_RIBBON = { trail: 0.82, depth: 6, feetR: 30, feetDepth: 6 };
 function drawSpinRibbon(ctx, f, cam, back) {
   const w = f.spin;
   const world = f.owner;

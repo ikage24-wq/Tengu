@@ -43,9 +43,13 @@ export function drawWhirled(ctx, x, y, k, now, draw, who = 'you') {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // The smear, oldest first, where she is now (she spins on the spot; the camera may drift).
+  // (2026-12-14, "just spin improvments": each older copy is swept wider sideways about her middle, the
+  // way a spinning top smears, and the copies are washed violet (her ink) as they're kept, so the blur
+  // is a clean sweep of colour and not grey smudges of her outline.)
   ring.forEach((c, i) => {
-    ctx.globalAlpha = k * (0.16 + (0.34 * (i + 1)) / ring.length);
-    ctx.drawImage(c, rx, ry);
+    const s = 1 + 0.3 * k * (1 - i / ring.length);
+    ctx.globalAlpha = k * (0.14 + (0.3 * (i + 1)) / ring.length);
+    ctx.drawImage(c, rx - (rw * (s - 1)) / 2, ry, rw * s, rh);
   });
   // Her, a touch see-through flat out so the turns melt together.
   ctx.globalAlpha = 1 - 0.2 * k;
@@ -63,5 +67,9 @@ export function drawWhirled(ctx, x, y, k, now, draw, who = 'you') {
   kc.filter = `blur(${(1 + 1.2 * k).toFixed(2)}px)`;
   kc.drawImage(scratch, 0, 0);
   kc.filter = 'none';
+  kc.globalCompositeOperation = 'source-atop';
+  kc.fillStyle = 'rgba(150, 124, 232, 0.62)';
+  kc.fillRect(0, 0, rw, rh);
+  kc.globalCompositeOperation = 'source-over';
   ring.push(keep);
 }
