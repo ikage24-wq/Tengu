@@ -536,3 +536,35 @@ export function drawWarriorBoomer(ctx, trail, x, y, len, spin, turn) {
   }
   field(ctx, blobs, STEEL, 0.85, 'glass');
 }
+
+// ---- Leap Slam (world/leap.js) ----
+// She comes down: the floor gives like a pond. A fat round swell jumps up where she lands and drops
+// back, a low wave of water rolls out both ways as far as the slam reaches (`f.r`), and a crown of
+// round drops is thrown up and out over it, falling back as it goes.
+export function drawWarriorThud(ctx, f, x, y, p) {
+  const seed = f.seed ?? 0.5;
+  const R = f.r ?? 80;
+  const out = outCubic(p / 0.6);
+  const gone = 1 - smooth(seg(p, 0.55, 1));
+  const blobs = [];
+  const up = Math.sin(clamp01(p / 0.4) * Math.PI);
+  blobs.push([x, y - 8 * up, 34 * (0.4 + 0.6 * up), 0.5 * up, 15 * up + 2]);
+  for (const side of [-1, 1]) {
+    const big = (17 - 8 * out) * smooth(p / 0.08);
+    const D = R * out;
+    blobs.push([x + side * D, y - big * 0.7, big, 0.5, big * 0.9]);
+    blobs.push([x + side * (D - big * 1.2), y - big * 0.4, big * 0.8, 0.4, big * 0.5]);
+    blobs.push([x + side * (D - big * 2.5), y - big * 0.2, big * 0.55, 0.34, big * 0.3]);
+    for (let i = 0; i < 3; i++) {
+      const k = (i + 0.5) / 3;
+      const vx = side * R * (0.35 + 0.75 * k) * (0.9 + 0.2 * rnd(seed, i + side * 7));
+      const h = 62 - 26 * k + 10 * rnd(seed, i + 20 + side);
+      const q = clamp01(p / (0.7 + 0.25 * rnd(seed, i + 40)));
+      const r = (10 - 4 * k) * (1 - 0.6 * q * q) * smooth(p / 0.06);
+      if (q >= 1) continue;
+      blobs.push([x + vx * outCubic(q), y - 4 - h * 4 * q * (1 - q), r, 0.56]);
+    }
+  }
+  field(ctx, blobs, STEEL, 0.95 * gone, 'glass');
+  ring(ctx, x, y, R * out, 8 * out, 2.6 * (1 - p) + 0.4, 0.5 * (1 - smooth(seg(p, 0.3, 0.8))), STEEL);
+}

@@ -45,7 +45,7 @@ function takeoff(world, s) {
   b.onGround = false;
   b.y -= 1;
   world.lockTimer = 0;
-  world.fx.push({ kind: 'puff', x: b.x, y: b.y + 1, dir: 0, n: 4, size: 0.8, t: 0, dur: 0.5, seed: Math.random() });
+  world.fx.push({ kind: 'wrsplash', x: b.x, y: b.y + 1, dir: -s.dir, size: 0.8, t: 0, dur: 0.45, seed: Math.random() });
 }
 
 // Every frame, before her body steps (world/world.js): the crouch, the arc, the landing.
