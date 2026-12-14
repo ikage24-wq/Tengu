@@ -223,14 +223,14 @@ export const MOBS = {
     // and flicks a rainbow. Strolls slowly, one leg at a time: the player, "walking to fast and stiff")
     speed: 10, w: 29, h: 22, art: 'prismscorp', moves: ['sunfocus', 'pinchpinch', 'rainbowflick'], drops: [{ id: 'crystal_gel', chance: 0.5 }, { id: 'sapphire', chance: 0.08 }, { gear: 'earring', chance: 0.01 }],
   }),
-  // The Geode Turtle (2026-11-27, new in the Geode Bear's place; render/geodeturtle/, on its own copy of
-  // the shell crawler base's sea turtle): an old cave-lake turtle, its stone shell cracked open on top like
-  // a geode, amethyst crystals glowing out of it (the Geode Cores). It rows along on its flippers at a
-  // sea turtle's slow pace (8); `rest` long enough for a piece of its idle act; moves: a flipper slap, a
-  // snap, a shell spin.
+  // (2026-12-14, render/nightoctopus/, replacing the Geode Turtle in its slot: a shy rosy octopus round Turtle Lake who's
+  // scared of the dark, so she wears a jar of glow-worms on her head as a nightlight, and hoards the glowing Geode
+  // Cores too. In the field each move is her scared reaction to being bumped: Spooked Flash (her jar flashes at you),
+  // Glow-worm Toss, Shy Ink (a sticky puddle that slows you, `slick`). Between walks, her little acts (`rest`): the jar
+  // check, a look behind her, nodding off, a cuddle. A slow crawl, half the base's speed.)
   rockgolem: mob({
-    id: 'rockgolem', name: 'Geode Turtle', level: 32, hp: 2450, atk: 112, def: 45, acc: 66, eva: 6, exp: 1280, gold: [13, 30],
-    speed: 8, rest: [9, 13], w: 41, h: 26, art: 'rockgolem', moves: ['slap', 'snap', 'spin'], drops: [{ id: 'rock_core', chance: 0.45 }, { id: 'silver_ore', chance: 0.08 }],
+    id: 'rockgolem', name: 'Nightlight Octopus', level: 32, hp: 2450, atk: 112, def: 45, acc: 66, eva: 6, exp: 1280, gold: [13, 30],
+    speed: 8, rest: [9, 13], w: 32, h: 35, art: 'nightoctopus', moves: ['jarFlash', 'wormFlick', 'inkHide'], slick: { move: 'inkHide' }, drops: [{ id: 'rock_core', chance: 0.45 }, { id: 'silver_ore', chance: 0.08 }],
   }),
   shade: mob({
     // (the Bath Hamster, 2026-12-08, the player's pick, in the Steam Capybara's place: render/bathhamster/, on its

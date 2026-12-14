@@ -225,7 +225,7 @@ const NO_STEPS = {
   pearldiver: 'swims', seahorseknight: 'a seahorse: bobs upright, no legs',
 };
 // Walked and seen by the player on their own before this check, on rigs of their own (never retuned in a batch).
-const SEEN_BEFORE = new Set(`puffle strawhog brownie harvmouse sproutling pumpgob lambkin pebblet scorpip boarlet rockgolem
+const SEEN_BEFORE = new Set(`puffle strawhog brownie harvmouse sproutling pumpgob lambkin pebblet scorpip boarlet
   cloudsheep nekomata kitsunemiko lupina rufus dudley wicket cobnut lucette stardancer starcarto mothlibrarian chocoknight
   jellyninja chorusgirl stagehand paperdragon sleepysheep prompter persona directrice playwright kiterider shepherdess monk
   sylvana tamamo lilith selene petalsprite`.split(/\s+/));

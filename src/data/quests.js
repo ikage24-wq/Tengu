@@ -168,7 +168,7 @@ export const QUESTS = {
     // (Put away while the Warrior's paths are retired, 2026-12-04: Brann no longer offers it.)
     retired: true,
     id: 'warrior_trial', name: "The Warrior's Trial", giver: 'brann', minLevel: 30, family: 'warrior',
-    text: "You've grown strong, but the next path asks more than strength. Go to the Crystal Cave and face down 20 Geode Turtles. Stand your ground the whole time. If you step back, I'll know. I'll feel it in my shield arm. Then come back and I'll show you the Stormwall's way and the Tempest's way.",
+    text: "You've grown strong, but the next path asks more than strength. Go to the Crystal Cave and face down 20 Nightlight Octopuses. Stand your ground the whole time, ink and all. If you step back, I'll know. I'll feel it in my shield arm. Then come back and I'll show you the Stormwall's way and the Tempest's way.",
     objectives: [{ type: 'kill', mob: 'rockgolem', count: 20 }],
     rewards: { exp: 220000, gold: 5400, items: [{ id: 'elixir', qty: 5 }] },
   },
@@ -424,7 +424,7 @@ export const QUESTS = {
   },
   tora_cores: {
     id: 'tora_cores', name: 'Hot Iron', giver: 'tora', minLevel: 30, prereq: 'tora_draught',
-    text: "Geode Cores burn hotter than any coal and hold their heat like a grudge: nothing can slurp it out of them. 10 from the Geode Turtles: they grow them in their shells. They'll say they need them. Everybody says that. Her first fire makes you a proper pair of gloves, made for your trade.",
+    text: "Geode Cores burn hotter than any coal and hold their heat like a grudge: nothing can slurp it out of them. 10 from the Nightlight Octopuses: they hoard them round their lake to keep the dark away. They'll say they need them. Everybody says that. Her first fire makes you a proper pair of gloves, made for your trade.",
     objectives: [{ type: 'collect', item: 'rock_core', count: 10 }],
     rewards: { exp: 240000, gold: 6100, items: [] },
   },

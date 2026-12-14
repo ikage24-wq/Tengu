@@ -11,26 +11,26 @@
 //   prismscorp    Prism Scorpion (crystalslime): a little sun-tanned scorpion lounging in the cave's sunbeam in heart
 //                 sunglasses, its tail's tip a crystal prism it focuses the sun through (2026-12-14, replaced the Gem
 //                 Mimic; on its own copy of the scorpion base: render/prismscorp/).
-//   rockgolem     Geode Turtle: an old cave-lake sea turtle whose stone shell cracked open on top like a
-//                 geode, soft amethyst crystals growing out of it that glow when it hums (2026-11-27,
-//                 replaced the Geode Bear; on its own copy of the shell crawler base: render/geodeturtle/).
+//   nightoctopus  Nightlight Octopus (rockgolem): a shy rosy octopus scared of the dark, a jar of glow-worms on her
+//                 head as a nightlight (2026-12-14, replaced the Geode Turtle; on its own copy of the octopus base:
+//                 render/nightoctopus/).
 //   shade         Bath Hamster: a snow-white winter hamster fresh out of Grandma's baths, a towel round its
 //                 head, cheeks stuffed with her bath salts, on Serpent Springs (2026-12-08, replaced the Steam
 //                 Capybara; on its own copy of the rodent base: render/bathhamster/).
 
 import { ACOLYTE_ART } from '../acolyte/index.js';
-import { GEODE_TURTLE_ART, GEODE_TURTLE_SIZE } from '../geodeturtle/index.js';
 import { BATH_HAMSTER } from '../bathhamster/index.js';
 import { GARGKID_ART } from '../gargkid/index.js';
 import { BELLMOTH_ART, BELLMOTH_SIZE } from '../bellmoth/index.js';
 import { PRISMSCORP_ART, PRISMSCORP_SIZE } from '../prismscorp/index.js';
+import { NIGHTOCTOPUS_ART, NIGHTOCTOPUS_SIZE } from '../nightoctopus/index.js';
 
 // Every design flies or walks with its own cadence: `stride` is how far it travels per cycle.
 export const ART = {
   acolyte: ACOLYTE_ART,
   bellmoth: BELLMOTH_ART,
   prismscorp: PRISMSCORP_ART,
-  rockgolem: GEODE_TURTLE_ART,
+  nightoctopus: NIGHTOCTOPUS_ART,
   shade: BATH_HAMSTER.art,
   gargkid: GARGKID_ART,
 };
@@ -41,6 +41,6 @@ export const INFO = {
   gargkid: { name: 'Gargoyle Kid', w: 30, h: 30 },
   bellmoth: { name: 'Moon Moth Bellringer', w: BELLMOTH_SIZE.w, h: BELLMOTH_SIZE.h },
   prismscorp: { name: 'Prism Scorpion', ...PRISMSCORP_SIZE },
-  rockgolem: { name: 'Geode Turtle', w: GEODE_TURTLE_SIZE.w, h: GEODE_TURTLE_SIZE.h },
+  nightoctopus: { name: 'Nightlight Octopus', ...NIGHTOCTOPUS_SIZE },
   shade: { name: 'Bath Hamster', w: BATH_HAMSTER.w, h: BATH_HAMSTER.h },
 };

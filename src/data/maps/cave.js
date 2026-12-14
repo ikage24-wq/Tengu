@@ -68,7 +68,7 @@ export default {
     { kind: 'loungers', x: 2060, y: 320 },
   ],
   // Its monsters spawn by the field rule from its own floors: Prism Scorpions up in the sun, scorpions and turtles down the
-  // galleries, Geode Turtles round their lake; none in the draught (`quiet`).
+  // galleries, Nightlight Octopuses round their lake; none in the draught (`quiet`).
   spawnRule: {
     monsters: 24,
     ground: 5,

@@ -936,7 +936,7 @@ export const SIDE_SCENES = {
     { who: 'player', text: 'Frost all over the crystals. And a warm draught sneaking east toward Serpent Springs, like it was late for something.' },
     { together: [{ emote: 'tora', kind: '?', dur: 1.4 }, { wait: 0.4 }] },
     { who: 'tora', text: "A draught? With no wind? That's not weather. That's somebody slurping.", mood: 'surprised' },
-    { who: 'player', text: 'The only warm things left down there are the Geode Turtles. Their crystals glow like coals.' },
+    { who: 'player', text: 'The only warm things left down there are the Nightlight Octopuses. They hoard glowing crystals like coals.' },
     { together: [{ emote: 'tora', kind: 'idea', dur: 1.4 }, { jump: 'tora', height: 14 }, { fx: 'sparks', at: 'tora', n: 16 }] },
     { who: 'tora', text: "Of course they do! Geode Cores hold heat like a grudge. Nobody can slurp what's locked inside a rock.", mood: 'happy' },
     { who: 'tora', text: "So the plan is: we beat up some rocks, take their warm feelings, and put them in my oven. Very heroic. Don't tell Brann, he'll want to make a speech about it.", mood: 'happy' },
@@ -1127,7 +1127,7 @@ export const SIDE_SCENES = {
   ],
   // ----- The instructors' trials -----
   trial_brann: [
-    { who: 'brann', text: "The Geode Turtles are slow, heavy, and they never back down. Neither should you. Neither do I. It's my whole personality." },
+    { who: 'brann', text: "The Nightlight Octopuses flash you, pelt you and ink you, and they never stop. Don't you back down either. Neither do I. It's my whole personality." },
     { who: 'brann', text: "Twenty of them. Stand your ground the whole time. Then we talk about your future. I've prepared a speech. It's short." },
   ],
   // ----- Brann's shield -----
