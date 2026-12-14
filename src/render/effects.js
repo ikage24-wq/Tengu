@@ -2,6 +2,7 @@
 // Everything is drawn in screen space from world positions minus the camera.
 
 import { drawBoomer } from './boomer-fx.js';
+import { drawThiefCut } from './thief-blow-fx.js';
 import { drawMeteorFx } from './mage-meteor-fx.js';
 import { drawMageShot, drawMageFx, drawMageTip } from './mage-fx.js';
 import { drawArcherShot, drawArcherFx, drawArcherCharge } from './archer-fx.js';
@@ -1149,7 +1150,7 @@ function bladeCutFree(ctx, f, cam, p) {
   if (school === 'warrior' && f.move && !f.duel) return;
   // (And the Thief's, her own thin trail: tfTrail. Never the stock crescent for a cut too short to
   // trace: that drew a big pale blue one over her.)
-  if (school === 'thief') return path ? tfTrail(ctx, f, cam, p, path) : undefined;
+  if (school === 'thief') return path ? (gfx.glowPass && f.duel ? undefined : drawThiefCut(ctx, f, f.bx - cam.x, f.by - cam.y, p, path)) : undefined;
   let cx, cy, mid, cw, r;
   if (path) {
     // The middle of the cut: the hands' average, the tip's angle halfway along, and which way

@@ -2014,6 +2014,7 @@ function stampCopy(ctx, x, y, alpha, img) {
 // The Thief's shadows: copies of her in deep shadow violet, each where it was called (behind them,
 // or over them), facing its way, playing its own cut; each fades in out of its puff of smoke and
 // back out into another.
+// (Kept solid: a see-through copy was tried 2026-12-14 and the player said "Looks worse now".)
 function drawShadows(ctx, world, look, gear, cam, state) {
   for (const sh of world.shadows) {
     if (world.now < sh.since || world.now >= sh.until) continue;

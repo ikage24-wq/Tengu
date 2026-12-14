@@ -31,7 +31,7 @@ const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${clamp01(a)})`;
 
 // ---- The elements ----
 // Each: its glow, its ink rim, two bands and its heart (for the field), and the same for the pieces.
-function element(glow, rim, deep, mid, heart) {
+export function element(glow, rim, deep, mid, heart) {
   const ramp = [
     [0, ...glow, 0],
     [0.2, ...glow, 0.12],

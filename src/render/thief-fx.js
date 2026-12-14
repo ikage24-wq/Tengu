@@ -2,6 +2,7 @@
 // violet, round and smooth, never spiky. Her cuts' trails are render/effects.js tfTrail (TF_TRAIL);
 // here are the tiny pops they leave on what they hit, and the smoke her shadows step out of. Drawn from progress `p` (0-1) and a seed; (x, y) is a monster's feet for marks on it.
 
+import { drawThiefHit, drawThiefPoof } from './thief-blow-fx.js';
 import { weaponSprite, weaponScale } from './hero.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -54,6 +55,11 @@ export function drawThiefFx(ctx, f, x, y, p) {
   switch (f.kind) {
     case 'tfhit':
     case 'tfhitbig': {
+      // (Remade 2026-12-14 on the heat field, still very small: render/thief-blow-fx.js.)
+      drawThiefHit(ctx, f, x, y, p, f.kind === 'tfhitbig');
+      return true;
+    }
+    case 'tfhitold': {
       // Very minimal (player, 2026-12-05): just a small white pop where the cut lands, gone in a blink.
       const [mx, my] = onMob(f, x, y);
       const cy = my - (f.h ?? 40) * 0.52;
@@ -66,7 +72,11 @@ export function drawThiefFx(ctx, f, x, y, p) {
       ctx.fill();
       return true;
     }
-    case 'tfpoof': {
+    case 'tfpoof':
+      // (Remade 2026-12-14 as ink in water: render/thief-blow-fx.js.)
+      drawThiefPoof(ctx, f, x, y, p);
+      return true;
+    case 'tfpoofold': {
       // A shadow stepping out of (or melting back into) the air: a soft round cloud of violet smoke
       // that blooms, rolls up a little and thins away; smaller as it goes.
       const k = f.small ? 0.7 : 1;
