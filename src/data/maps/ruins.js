@@ -64,7 +64,7 @@ export default {
     { kind: 'mailbox', x: 2760 },
   ],
   // Its monsters spawn by the field rule from its own floors (data/climb.js lay()), the old ruins' per screen kept on
-  // the wider map: Pangolin Sentries in their barracks and marching the ramparts, Gargoyle Kids on the walls and the
+  // the wider map: Moon Moth Bellringers in the crypt and ringing along the ramparts (the pangolins' bugler on his tower), Gargoyle Kids on the walls and the
   // temple's roof, Ruin Acolytes round their temple and down in the crypt.
   spawnRule: {
     monsters: 24,

@@ -205,13 +205,16 @@ export const MOBS = {
     id: 'gloombat', name: 'Gargoyle Kid', level: 22, hp: 740, atk: 67, def: 15, acc: 50, eva: 8, exp: 540, gold: [7, 18],
     speed: 30, rest: [8, 13], w: 30, h: 30, art: 'gargkid', moves: ['statuePounce', 'wingBuffet', 'hornButt'], drops: [{ id: 'bat_wing', chance: 0.65 }, { id: 'silver_ore', chance: 0.08 }],
   }),
-  // The Pangolin Sentry (2026-11-26, replacing the Dullahan; render/pangolin/, on its own copy of the
-  // creature base): the old Moon Guard's mascot pangolins, still on patrol in the Sunken Crypt in their
-  // dented helmets because nobody told them the war ended. A short-legged waddle at its own pace;
-  // `rest` long enough for a piece of its idle act; moves: Helmet Bash, Rubble Fling, Tail Sweep.
+  // The Moon Moth Bellringer (2026-12-14, render/bellmoth/, on its own copy of the bee base): replaced the Pangolin
+  // Sentry (2026-11-26; the id stays, and the quests that count it). The Moon Guard's dusk bells were rung to call the
+  // watch; the moon moths that nest in the belfry and the crypt took the job over and still ring their little handbells
+  // every dusk, because nobody told them the war ended. Moves: Bell Toll, Dusk Dive, Moon Dust (its dust leaves you
+  // sliding, slowed a moment: `slick`, a slow, never a stun). It flips at once when it turns, on the player's word
+  // (tests/turns.test.js). The pangolin lives on as the watchtower bugler (render/twilightruins/, art 'pangolinbugler').
+  // Its Bone Shards: it lines its nest in the crypt with them.
   boneknight: mob({
-    id: 'boneknight', name: 'Pangolin Sentry', level: 24, hp: 1120, atk: 78, def: 30, acc: 54, eva: 6, exp: 700, gold: [9, 21],
-    speed: 22, rest: [9, 13], w: 30, h: 49, art: 'boneknight', moves: ['bash', 'dig', 'tail'], drops: [{ id: 'bone_shard', chance: 0.5 }, { id: 'silver_ore', chance: 0.08 }],
+    id: 'boneknight', name: 'Moon Moth Bellringer', level: 24, hp: 1120, atk: 78, def: 30, acc: 54, eva: 6, exp: 700, gold: [9, 21],
+    speed: 30, rest: [9, 13], w: 30, h: 36, art: 'bellmoth', fly: true, moves: ['toll', 'dive', 'dust'], slick: { move: 'dust' }, drops: [{ id: 'bone_shard', chance: 0.5 }, { id: 'silver_ore', chance: 0.08 }],
   }),
   crystalslime: mob({
     id: 'crystalslime', name: 'Gem Mimic', level: 27, hp: 1320, atk: 88, def: 28, acc: 58, eva: 8, exp: 800, gold: [10, 23],

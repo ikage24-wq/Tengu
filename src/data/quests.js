@@ -158,7 +158,7 @@ export const QUESTS = {
   },
   restless_ruins: {
     id: 'restless_ruins', name: 'Restless Ruins', giver: 'rook', minLevel: 20, prereq: 'leaf_samples',
-    text: "The Pangolin Sentries in the Twilight Ruins are still on patrol for a war that ended twenty years ago. Relieve 25 of them of duty.",
+    text: "The Moon Moths in the Twilight Ruins still ring the old Moon Guard's dusk bells, calling a watch that ended twenty years ago. Nobody told them. Settle 25 of them down for the night.",
     objectives: [{ type: 'kill', mob: 'boneknight', count: 25 }],
     rewards: { exp: 79000, gold: 2100, items: [{ id: 'ear_20', qty: 1, variant: 'roll' }] },
   },
@@ -465,7 +465,7 @@ export const QUESTS = {
   },
   daily_crag: {
     id: 'daily_crag', name: 'Daily: Off Duty', giver: 'brann', minLevel: 24, daily: true,
-    text: "The Pangolin Sentries never stay off duty for long. Relieve 20 of them today, and keep your guard up. They headbutt.",
+    text: "Those Moon Moths are back at their bells every dusk, ringing for a watch nobody stands any more. Settle 20 of them today, and mind the dust: it'll have you sliding.",
     objectives: [{ type: 'kill', mob: 'boneknight', count: 20 }],
     rewards: { exp: 23000, gold: 600, items: [{ id: 'white_potion', qty: 10 }, { id: 'gacha_ticket', qty: 1 }] },
   },
@@ -957,13 +957,13 @@ export const QUESTS = {
   },
   brann_ruins: {
     id: 'brann_ruins', name: 'Where the Line Broke', giver: 'brann', minLevel: 22, prereq: 'brann_stand', family: 'warrior',
-    text: "Twenty years ago I held the old gatehouse at the top of the Twilight Ruins, alone, all night. Picture it in black and white, with rain. By morning my shield was gone. Climb up there for me. The old Moon Guard's pangolins still patrol those ruins because nobody told them the war ended: relieve 15 Pangolin Sentries of duty on the way.",
+    text: "Twenty years ago I held the old gatehouse at the top of the Twilight Ruins, alone, all night. Picture it in black and white, with rain. By morning my shield was gone. Climb up there for me. The moon moths up there still ring the Moon Guard's dusk bells because nobody told them the war ended: settle 15 Moon Moth Bellringers on the way.",
     objectives: [{ type: 'visit', map: 'ruins', above: 310, x0: 0, x1: 660, place: 'the old gatehouse at the top of the ruins' }, { type: 'kill', mob: 'boneknight', count: 15 }],
     rewards: { exp: 120000, gold: 3300, items: [{ id: 'white_potion', qty: 10 }] },
   },
   brann_forge: {
     id: 'brann_forge', name: "The Smith's Secret", giver: 'tora', minLevel: 24, prereq: 'brann_ruins', family: 'warrior',
-    text: "Shh! Don't tell him. That shield? I've got it. I was the scared recruit he held that gatehouse for. I went back for it years later, and it's been in pieces under my bench ever since, next to my feelings. Bring me 10 Bone Shards for rivets, and I'll make it whole. The Pangolin Sentries dig them up in the crypt and hoard them like treasure.",
+    text: "Shh! Don't tell him. That shield? I've got it. I was the scared recruit he held that gatehouse for. I went back for it years later, and it's been in pieces under my bench ever since, next to my feelings. Bring me 10 Bone Shards for rivets, and I'll make it whole. The Moon Moths line their nests in the crypt with them, so they'll have plenty.",
     objectives: [{ type: 'collect', item: 'bone_shard', count: 10 }],
     rewards: { exp: 130000, gold: 3500, items: [] },
   },

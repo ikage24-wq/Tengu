@@ -444,7 +444,8 @@ function drawTufts(ctx, map, cam, width, time) {
 // digging up on a tower)
 const BUGLER = { def: null, hp: 1, uid: 9420, x: 0, y: 0, dir: 1, heading: 1, state: 'idle', stagger: 0, flash: 0, phase: 0, acts: ['bugle', 'salute', 'nap', 'bugle', 'polish'] };
 function drawBugler(ctx, x, y, time) {
-  BUGLER.def ??= MOBS.boneknight;
+  // (the field's sentries are Moon Moths now, 2026-12-14: the bugler keeps the old pangolin's own art and moves)
+  BUGLER.def ??= MOBS.boneknight && { ...MOBS.boneknight, name: 'Pangolin Sentry', art: 'pangolinbugler', fly: false, slick: undefined, speed: 22, w: 30, h: 49, moves: ['bash', 'dig', 'tail'] };
   if (!BUGLER.def) return;
   // (a puppet at full health, so no "nearly beaten" sweat drop over him)
   BUGLER.hp = BUGLER.def.hp;
