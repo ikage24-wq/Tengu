@@ -66,6 +66,21 @@ function airKick(r, k) {
   r.frontLeg = [q(2.6 + 1.2 * k), q(-5 + 2.4 * k), Math.round(10 + 16 * k)];
   r.backLeg = [q(-1.6 - 1 * k), q(-2.6 + 1.2 * k), Math.round(-10 - 18 * k)];
 }
+// In the air, her legs blended from the tuck through any number of shapes ([weight, front, back],
+// each [dx, dy, angle], later ones over earlier ones): what an air blow's body acting is drawn with.
+function airLegs(r, ...shapes) {
+  tuck(r);
+  let f = [2.6, -5, 10];
+  let b = [-1.6, -2.6, -10];
+  for (const [k, pf, pb] of shapes) {
+    const w = Math.max(0, Math.min(1, k));
+    if (w <= 0) continue;
+    f = f.map((v, i) => lerp(v, pf[i], w));
+    b = b.map((v, i) => lerp(v, pb[i], w));
+  }
+  r.frontLeg = [q(f[0]), q(f[1]), Math.round(f[2] / 2) * 2];
+  r.backLeg = [q(b[0]), q(b[1]), Math.round(b[2] / 2) * 2];
+}
 function lungeLegs(r, k = 1) {
   r.frontLeg = [q(3.6 * k), 0, 4];
   r.backLeg = [q(-3 * k), 0, -10];
@@ -440,25 +455,25 @@ export const MOVES = {
       },
     };
   },
-  // Up air: tucked with the blade low behind, then a big arc up over her head that ends high and
-  // forward, the blade in sight the whole way (straight up it hid behind her head).
+  // Up in the air, the scoop (re-animated from scratch 2026-12-14; the blade's scoop under and up
+  // kept). She folds right up, knees to her chest, the blade dropped behind her; then shoots out
+  // long, toes pointed straight down, as she scoops it up over her head; and kicks her feet twice as
+  // she comes back down into her tuck.
   wrairup(p) {
     const [w, c, s] = wrBeats(p, 0.24, 0.03, 0.12, 0.2);
+    const fold = w * (1 - c);
+    const long = c * (1 - s);
+    const kick = Math.sin(seg(p, 0.62, 0.98) * Math.PI * 4) * (p > 0.62 && p < 0.98 ? 1 : 0);
     return {
-      // (The blade drops back behind her for the wind-up, then scoops under and up: it used to
-      // swing the long way round, forward through the target, in the wind-up. 2026-12-03.)
-      // (Written one way all through the swing (-164 on to -316); it's put back the usual way round
-      // (44) only once the blade is still, before it settles: a blade written two ways mid-swing read
-      // to the follow-through as a turn back the other way, and it flicked. 2026-12-03.)
       weapon: s > 0 ? lerp(44, WR_W, s) : c > 0 ? lerp(-164, -316, c) : lerp(WR_W, -164, w), arm: lerp(lerp(lerp(WR_A, 22, w), 160, c), WR_A, s),
-      // (The fluid pass, 2026-12-05: a little dip before the rise, a settle wobble at
-      // home, and the legs flung down long as she stretches up.)
-      lift: 8 * c * (1 - s) - 1 * bump(p, 0, 0.1), tilt: -0.04 * bump(p, 0, 0.1) + 0.1 * w * (1 - c) - 0.12 * c * (1 - s) + 0.04 * rebound(p, 0.72, 1), trail: c > 0 && p < 0.62,
+      lift: 8 * long - 1 * bump(p, 0, 0.1), tilt: -0.04 * bump(p, 0, 0.1) + 0.13 * fold - 0.14 * long + 0.04 * rebound(p, 0.72, 1),
+      squash: keyed(p, [[0, 0], [0.24, 0.11], [0.39, -0.12, ease], [0.5, -0.08], [0.66, 0.03], [0.82, -0.015], [1, 0]]),
+      trail: c > 0 && p < 0.62,
       rig: (r) => {
-        airKick(r, c * (1 - s));
-        r.backArm = [q(-3 * w * (1 - c) + 2 * c * (1 - s)), q(2 * w * (1 - c) - 6 * c * (1 - s) + 2 * rebound(p, 0.72, 1))];
+        airLegs(r, [fold, [3.2, -7, 26], [-0.4, -6, 6]], [long, [1.2, -0.4, 2], [-1.2, 0, -6]], [0.6 * Math.abs(kick) * s, kick > 0 ? [3.8, -3.4, 26] : [1.6, -5.6, 2], kick > 0 ? [-0.8, -4.4, 4] : [-2.8, -1.8, -24]]);
+        r.backArm = [q(-3 * fold + 2 * long), q(2 * fold - 7 * long + 2 * rebound(p, 0.72, 1))];
         r.hairLift = c > 0.3 && s < 0.6 ? -1 : 0;
-        r.cape = Math.round(-5 * c * (1 - s) + 3 * rebound(p, 0.72, 1));
+        r.cape = Math.round(4 * fold - 7 * long + 3 * rebound(p, 0.72, 1));
         wrFace(r, w, c, s);
         if (c > 0.3 && s < 0.2) r.mouth = 'yell';
         else if (s > 0.4 && s < 0.9) r.eyes = 'happy';
@@ -3223,27 +3238,30 @@ export const MOVES = {
     };
   },
   // ---- The air string (2026-12-03) ----
-  // Air windmill: the blade swung back off her shoulder, down behind and under her, then ripped up
-  // through them in front and over her head in one unbroken backward circle, leaning back with it;
-  // it settles on her shoulder, already home. (One way round all the way: its wind-up is the first
-  // half of the circle.)
+  // The second, the backhand cut up (re-animated from scratch 2026-12-14; the blade's whip round
+  // kept). Her legs go the other way to her blade: swung forward together as she winds it back,
+  // whipped behind her as it comes round and up, her back arched and her free arm flung wide; then
+  // she folds back into her tuck, pleased.
   wrairback(p) {
     const h = AIRBACK;
     const from = h - 0.07;
     const w = soft(seg(p, 0, from));
     const c = cutE(seg(p, from, h));
     const s = soft(seg(p, 0.4, 1));
+    const wind = w * (1 - c);
+    const whip = c * (1 - s);
     return {
       weapon: keyed(p, [[0, WR_W], [from, -212], [h, -300, cutE], [h + 0.1, -372, ease], [0.4, -380], [1, WR_W - 360]]),
       arm: keyed(p, [[0, WR_A], [from, 30], [h, 110, cutE], [h + 0.1, 140], [0.4, 90], [1, WR_A]]),
-      // (The fluid pass, 2026-12-05: a curl the other way before she whips round, and a
-      // settle wobble of the body and blade coming home.)
-      tilt: -0.05 * bump(p, 0, 0.1) + 0.12 * w * (1 - c) - 0.16 * c * (1 - s) + 0.04 * rebound(p, 0.6, 1), lift: 1.5 * c * (1 - s), trail: c > 0 && p < 0.34,
+      tilt: -0.05 * bump(p, 0, 0.1) + 0.15 * wind - 0.2 * whip + 0.04 * rebound(p, 0.6, 1), lift: 1.5 * whip,
+      squash: keyed(p, [[0, 0], [from, 0.07], [h, -0.08, cutE], [h + 0.12, -0.04], [0.5, 0.03], [0.7, -0.015], [1, 0]]),
+      trail: c > 0 && p < 0.34,
       rig: (r) => {
-        airKick(r, c * (1 - s));
-        r.backArm = [q(-3 * w * (1 - c) + 4 * c * (1 - s)), q(-3 * w * (1 - c) - 4 * c * (1 - s) + 2 * rebound(p, 0.6, 1))];
+        airLegs(r, [wind, [4.8, -3.8, 40], [1.4, -3.4, 22]], [whip, [0.4, -2, -14], [-4.4, -1.8, -46]]);
+        r.hx = q((r.hx ?? 0) - 1 * whip);
+        r.backArm = [q(-3 * wind + 5 * whip), q(-3 * wind - 5 * whip + 2 * rebound(p, 0.6, 1))];
         r.hairLift = c > 0.3 && s < 0.5 ? -1 : 1;
-        r.cape = Math.round(3 * w * (1 - c) - 5 * c * (1 - s) + 3 * rebound(p, 0.6, 1));
+        r.cape = Math.round(4 * wind - 7 * whip + 3 * rebound(p, 0.6, 1));
         wrFace(r, w, c, s);
         if (c > 0.3 && s < 0.3) r.eyes = 'half';
         else if (s > 0.4 && s < 0.9) {
@@ -3253,11 +3271,10 @@ export const MOVES = {
       },
     };
   },
-  // Meteor (the air string's ender): she arches back hauling the blade up over her head, then pitches
-  // forward over it and smashes it straight down through them, spiking them into the floor; she
-  // hangs pitched over a beat, then rights herself with it back on her shoulder as she falls.
-  // (The blade's angle is her body's: pitched forward, a blade written straight down points back
-  // under her, so it's written short of down and her pitch carries it on.)
+  // The air string's finisher, the Meteor (re-animated from scratch 2026-12-14; the overhead smash
+  // and the pitch over it kept). She stretches out long, the blade reared right back over her head
+  // and her legs trailing straight down; then throws everything over the top, her legs flung up
+  // behind her as she pitches over the blade like a diver; and gathers her knees back under her.
   wrmeteor(p) {
     const h = METEOR;
     const from = h - 0.07;
@@ -3266,18 +3283,18 @@ export const MOVES = {
     const k = c(seg(p, from, h));
     const s = soft(seg(p, 0.42, 1));
     const over = k * (1 - s);
+    const long = w * (1 - k);
     return {
       weapon: keyed(p, [[0, WR_W], [from, -26], [h, 140, c], [h + 0.1, 148, ease], [0.42, 146], [1, WR_W + 360]]),
       arm: keyed(p, [[0, WR_A], [from, 168], [h, 56, c], [0.42, 50], [1, WR_A]]),
-      // (The fluid pass, 2026-12-05: a little forward curl before she arches back, and
-      // the flip settled with a wobble as she comes upright.)
-      tilt: 0.05 * bump(p, 0, 0.1) - 0.16 * w * (1 - k) + 0.5 * over + 0.05 * rebound(p, 0.62, 1), lift: 2 * w * (1 - k), trail: k > 0 && p < h + 0.08,
+      tilt: 0.05 * bump(p, 0, 0.1) - 0.2 * long + 0.5 * over + 0.05 * rebound(p, 0.62, 1), lift: 2 * long,
+      squash: keyed(p, [[0, 0], [0.06, 0.05], [from, -0.11], [h, 0.1, c], [h + 0.1, 0.05], [0.5, -0.03], [0.72, 0.02], [1, 0]]),
+      trail: k > 0 && p < h + 0.08,
       rig: (r) => {
-        airKick(r, 0.6 * w * (1 - k));
-        if (over > 0.5) r.backLeg = [-2.6, -4.4, -50];
-        r.backArm = [q(-3 * w * (1 - k) + 3 * over), q(-7 * w * (1 - k) + 2 * over)];
+        airLegs(r, [long, [1.4, -0.8, 2], [-1.6, -0.2, -12]], [over, [0.2, -4.8, -24], [-3.8, -5.2, -58]]);
+        r.backArm = [q(-3 * long + 4 * over), q(-8 * long + 2 * over)];
         r.hairLift = w > 0.5 && k < 0.3 ? -1 : over > 0.3 ? 1 : -1;
-        r.cape = Math.round(4 * w * (1 - k) + 6 * over + 3 * rebound(p, 0.62, 1));
+        r.cape = Math.round(5 * long + 7 * over + 3 * rebound(p, 0.62, 1));
         if (w > 0.5 && k < 0.3) {
           r.mouth = 'grit';
           r.eyes = 'half';
@@ -3508,25 +3525,27 @@ export const MOVES = {
       },
     };
   },
-  // Back-air (Smash): Back + attack in the air: she whips round to face the other way, the blade
-  // brought in a wide arc up over the top from behind her and down through what was at her back.
+  // Behind her in the air, the cross-up slash (re-animated from scratch 2026-12-14; her widest cut,
+  // the blade's path over the top kept). She balls up tight with the blade wound right round behind
+  // her, then opens out like a star as it comes over, legs thrown wide and her back arched; the swing
+  // carries her legs through under her, and she comes out of it with a wink.
   wrbair(p) {
-    // (Her widest cut, near three-quarters of a turn: given a little longer, gathering speed and
-    // easing out, so it reads frame by frame as one swing over the top and not a blade flipped
-    // round. 2026-12-03.)
     const w = soft(seg(p, 0, 0.14));
     const c = soft(seg(p, 0.16, 0.32));
     const s = soft(seg(p, 0.52, 1));
+    const ball = w * (1 - c);
+    const open = c * (1 - s);
+    const thru = bump(p, 0.44, 0.8);
     return {
-      // (The fluid pass, 2026-12-05: a settle wobble of the body and blade at home,
-      // her legs kicking out with the whip round.)
       weapon: lerp(lerp(lerp(WR_W, -150, w), 112, c), WR_W, s) - 12 * rebound(p, 0.7, 1), arm: lerp(lerp(lerp(WR_A, 20, w), 96, c), WR_A, s) + 9 * rebound(p, 0.7, 1),
-      tilt: 0.04 * bump(p, 0, 0.08) - 0.2 * w * (1 - c) + 0.24 * c * (1 - s) + 0.04 * rebound(p, 0.7, 1), lift: 3 * c * (1 - s), trail: c > 0 && p < 0.62,
+      tilt: 0.04 * bump(p, 0, 0.08) - 0.22 * ball + 0.24 * open + 0.04 * rebound(p, 0.7, 1), lift: 3 * open,
+      squash: keyed(p, [[0, 0], [0.14, 0.1], [0.32, -0.1], [0.46, -0.03], [0.62, 0.04], [0.8, -0.02], [1, 0]]),
+      trail: c > 0 && p < 0.62,
       rig: (r) => {
-        airKick(r, c * (1 - s));
-        r.backArm = [q(-5 * w * (1 - c) + 4 * c * (1 - s)), q(-2 * w * (1 - c) - 2 * c * (1 - s))];
+        airLegs(r, [ball, [3, -6.8, 24], [-0.6, -5.8, 4]], [open, [5.4, -3, 42], [-4.6, -2.4, -44]], [thru * s, [4.4, -4.6, 34], [0.6, -3.8, 18]]);
+        r.backArm = [q(-5 * ball + 5 * open), q(-2 * ball - 4 * open)];
         r.hairLift = w > 0.5 && c < 0.4 ? 1 : -1;
-        r.cape = Math.round(4 * w * (1 - c) - 6 * c * (1 - s) + 3 * rebound(p, 0.7, 1));
+        r.cape = Math.round(5 * ball - 8 * open + 3 * rebound(p, 0.7, 1));
         wrFace(r, w, c, s);
         if (s > 0.4 && s < 0.9) {
           r.mouth = 'cat';
@@ -3535,45 +3554,58 @@ export const MOVES = {
       },
     };
   },
-  // Forward-air (Smash): a fresh tap forward + attack in the air: both hands up over her head, then a
-  // heavy chop down and out ahead that sends them flying away.
+  // Forward in the air, the heavy chop (re-animated from scratch 2026-12-14; the blade's path kept).
+  // She hauls the blade up with her knees pulled high, then chops, her front leg driven straight
+  // down and ahead like an axe kick and her back leg thrown up behind; the weight of it tips her
+  // forward, and she swings her legs back under her.
   wrfair(p) {
     const [w, c, s] = wrBeats(p, 0.24, 0.04, 0.1, 0.18);
-    // (The fluid pass, 2026-12-05: a forward curl before she hauls it up, the chop
-    // carried past and back, legs kicking with it, and a settle wobble.)
     const carry = bump(p, 0.4, 0.6);
     const home = rebound(p, 0.7, 1);
+    const haul = w * (1 - c);
+    const chop = c * (1 - s);
     return {
       weapon: lerp(lerp(lerp(WR_W, -12, w), 158, c), WR_W, s) + 6 * carry - 12 * home, arm: lerp(lerp(lerp(WR_A, 166, w), 52, c), WR_A, s) - 6 * carry + 9 * home,
-      tilt: 0.05 * bump(p, 0, 0.1) - 0.1 * w * (1 - c) + 0.3 * c * (1 - s) + 0.05 * carry + 0.04 * home, lift: 2 * w * (1 - c), trail: c > 0 && p < 0.62,
+      tilt: 0.05 * bump(p, 0, 0.1) - 0.13 * haul + 0.3 * chop + 0.05 * carry + 0.04 * home, lift: 2 * haul,
+      squash: keyed(p, [[0, 0], [0.24, -0.09], [0.38, 0.09, ease], [0.52, 0.03], [0.7, -0.03], [0.86, 0.015], [1, 0]]),
+      trail: c > 0 && p < 0.62,
       rig: (r) => {
-        airKick(r, c * (1 - s));
-        r.backArm = [q(-2 * w * (1 - c) + 4 * c * (1 - s)), q(-8 * w * (1 - c) + 2 * c * (1 - s) + 2 * home)];
+        airLegs(r, [haul, [3.4, -6.6, 26], [-0.4, -5.4, 4]], [chop, [5.2, -2.4, 50], [-3.4, -4, -48]]);
+        r.backArm = [q(-2 * haul + 5 * chop), q(-9 * haul + 2 * chop + 2 * home)];
         r.hairLift = c > 0.3 && s < 0.5 ? -1 : 1;
-        r.cape = Math.round(-5 * c * (1 - s) + 3 * home);
+        r.cape = Math.round(4 * haul - 7 * chop + 3 * home);
         wrFace(r, w, c, s);
         if (s > 0.4 && s < 0.9) r.eyes = 'happy';
       },
     };
   },
-  // Air cut: a quick chop down and across in mid-air.
+  // The air string's opener, the air cut (re-animated from scratch 2026-12-14; the blade's path
+  // kept). A jackknife: she curls up small, throws her legs down and back as she rears the blade
+  // behind her, then snaps shut on the cut, front leg kicked straight out ahead; her legs pedal
+  // once as she comes out of it.
   wraircut(p) {
     const [w, c, s] = wrBeats(p, 0.24, 0.03, 0.1, 0.16);
-    // (The fluid pass, 2026-12-05: a curl forward before she rears back, the cut
-    // carried past low and back, her legs kicking with it, and a settle wobble at home.)
     const pre = bump(p, 0, 0.1);
     const carry = bump(p, 0.36, 0.56);
     const home = rebound(p, 0.68, 1);
+    const arch = w * (1 - c);
+    const snap = c * (1 - s);
+    const pedal = Math.sin(seg(p, 0.6, 0.96) * Math.PI * 2) * (p > 0.6 && p < 0.96 ? 1 : 0);
     return {
       weapon: lerp(lerp(lerp(WR_W, -36, w), 140, c), WR_W, s) + 8 * carry - 12 * home, arm: lerp(lerp(lerp(WR_A, 152, w), 58, c), WR_A, s) - 6 * carry + 9 * home,
-      tilt: 0.05 * pre - 0.06 * w * (1 - c) + 0.16 * c * (1 - s) + 0.05 * carry + 0.04 * home, trail: c > 0 && p < 0.6,
+      tilt: 0.07 * pre - 0.12 * arch + 0.18 * snap + 0.05 * carry + 0.04 * home, lift: 1.4 * arch,
+      squash: keyed(p, [[0, 0], [0.08, 0.06], [0.24, -0.08], [0.37, 0.07, ease], [0.5, 0.02], [0.66, -0.03], [0.82, 0.015], [1, 0]]),
+      trail: c > 0 && p < 0.6,
       rig: (r) => {
-        airKick(r, c * (1 - s));
-        r.backArm = [q(-4 * w * (1 - c) + 2 * c * (1 - s) + 2 * carry), q(-4 * w * (1 - c) - 2 * carry + 2 * home)];
+        airLegs(r, [pre, [3.2, -6.2, 22], [-0.8, -5, 2]], [arch, [0.8, -1.6, -10], [-3.6, -1.2, -38]], [snap, [5.4, -4.4, 44], [-2.8, -1.4, -26]], [0.5 * Math.abs(pedal) * s, pedal > 0 ? [4, -3.6, 28] : [1.6, -5.6, 2], pedal > 0 ? [-2.8, -2, -24] : [-0.6, -4, 8]]);
+        r.backArm = [q(-4 * arch + 2 * snap + 2 * carry), q(-5 * arch - 2 * carry + 2 * home)];
         r.hairLift = -1;
-        r.cape = Math.round(-3 + 2 * w * (1 - c) - 3 * carry + 3 * home);
+        r.cape = Math.round(-3 + 3 * arch - 5 * snap - 3 * carry + 3 * home);
         wrFace(r, w, c, s);
-        if (s > 0.4 && s < 0.9) r.eyes = 'happy';
+        if (s > 0.4 && s < 0.9) {
+          r.mouth = 'grin';
+          r.eyes = 'happy';
+        }
       },
     };
   },

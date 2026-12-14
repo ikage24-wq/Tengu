@@ -1,5 +1,8 @@
 // The marks every one of the Warrior's blows leaves (world/melee.js, world/feel.js), made from
-// scratch 2026-12-13 on the heat field (render/field-fx.js). Round and quick, nothing spiky:
+// scratch 2026-12-13 on the heat field (render/field-fx.js). Round and quick, nothing spiky.
+// (2026-12-14, the player: "make all new warrior effect transparent and fluid": all of it is drawn as
+// tinted water now (the field's 'glass' look), see-through, and it moves like water: a swell running
+// back along the smear, a drop pinched off its tail, the hit's bead wobbling like jelly.)
 //   wrhit      on what she hit: a bead of bright steel that pops and a fat crescent of light thrown
 //              on the way the cut went;
 //   wrhitbig   a heavy blow: the same in forge orange, bigger, a second crescent running on ahead
@@ -28,7 +31,9 @@ function hit(ctx, f, x, y, p, big) {
   const blobs = [];
   // The pop: a bead that swells, then shrinks away to nothing in the first third.
   const pop = (4 + 7 * outCubic(p / 0.16)) * (1 - smooth(seg(p, 0.14, 0.4)));
-  blobs.push([mx, cy, pop * s, 0.85]);
+  // (a jelly wobble: wide then tall then round)
+  const wob = 0.2 * Math.sin(p * 26) * (1 - smooth(p / 0.4));
+  blobs.push([mx, cy, pop * s * (1 + wob), 0.8, pop * s * (1 - wob)]);
   // The splash: a fat crescent thrown on the way the cut went, thinning to its two ends, opening
   // and sliding out as it goes.
   const R = (9 + 9 * out) * s;
@@ -39,8 +44,10 @@ function hit(ctx, f, x, y, p, big) {
   for (let i = 0; i <= n; i++) {
     const k = i / n;
     const a = mid + (k - 0.5) * 2 * half;
-    const fat = Math.sin(k * Math.PI) ** 0.8;
-    blobs.push([cx + Math.cos(a) * R, cyy + Math.sin(a) * R, (0.9 + 2.5 * fat * (1 - 0.5 * p)) * s, 0.2 + 0.34 * fat]);
+    // (a lip of water: a swell running along it, its two ends curling back in)
+    const fat = Math.sin(k * Math.PI) ** 0.8 * (1 + 0.22 * Math.sin(k * 8 + p * 15 + seed * 6));
+    const lip = R * (1 - 0.16 * (2 * k - 1) ** 2 * out);
+    blobs.push([cx + Math.cos(a) * lip, cyy + Math.sin(a) * lip, (0.9 + 2.7 * fat * (1 - 0.5 * p)) * s, 0.2 + 0.32 * fat]);
   }
   // (a heavy blow: a second, wider crescent running on ahead of the first)
   if (big) {
@@ -49,12 +56,13 @@ function hit(ctx, f, x, y, p, big) {
     for (let i = 0; i <= n2; i++) {
       const k = i / n2;
       const a = mid + (k - 0.5) * 1.3;
-      const fat = Math.sin(k * Math.PI) ** 0.8;
-      blobs.push([cx + Math.cos(a) * R2, cyy + Math.sin(a) * R2, (0.8 + 1.9 * fat * (1 - 0.6 * p)) * s, 0.16 + 0.3 * fat]);
+      const fat = Math.sin(k * Math.PI) ** 0.8 * (1 + 0.22 * Math.sin(k * 7 - p * 13 + seed * 9));
+      const lip = R2 * (1 - 0.14 * (2 * k - 1) ** 2 * out);
+      blobs.push([cx + Math.cos(a) * lip, cyy + Math.sin(a) * lip, (0.8 + 2.1 * fat * (1 - 0.6 * p)) * s, 0.16 + 0.3 * fat]);
     }
   }
   // (fading as a whole, its colours kept: let down by its heat it would darken to an outline)
-  field(ctx, blobs, E, fade);
+  field(ctx, blobs, E, fade, 'glass');
 }
 
 // A cut's smear (render/effects.js bladeCut): light laid along the path her blade's tip really took
@@ -87,6 +95,38 @@ export function drawWarriorCut(ctx, f, ox, oy, p, path) {
     if (fine.length) total += Math.hypot(tip[0] - fine[fine.length - 1].tip[0], tip[1] - fine[fine.length - 1].tip[1]);
     fine.push({ tip, hand, at: total });
   }
+  // (Only the cut itself: where the tip's path turns sharply back on itself, the blade is turning
+  // out of its wind-up (dropped, early on) or being carried back after the blow (dropped, later).
+  // Laid over the fold, the light doubled up into a white knob at the band's end.)
+  let from = 0;
+  let to = fine.length - 1;
+  for (let i = 0, j = 0, k = 0; i < fine.length; i++) {
+    while (j < fine.length && fine[j].at < fine[i].at + 4) j++;
+    while (k < fine.length && (k <= j || fine[k].at < fine[Math.min(j, fine.length - 1)].at + 4)) k++;
+    if (k >= fine.length) break;
+    const ax = fine[j].tip[0] - fine[i].tip[0];
+    const ay = fine[j].tip[1] - fine[i].tip[1];
+    const bx = fine[k].tip[0] - fine[j].tip[0];
+    const by = fine[k].tip[1] - fine[j].tip[1];
+    const la = Math.hypot(ax, ay);
+    const lb = Math.hypot(bx, by);
+    // (a real turn back, past a right angle: a rising cut's path has corners of its own, kept)
+    if (la > 0.5 && lb > 0.5 && (ax * bx + ay * by) / (la * lb) > -0.15) continue;
+    // (only near its two ends: a corner in the middle of a cut is the cut's own)
+    if (fine[j].at < total * 0.25) from = j;
+    else if (fine[j].at > total * 0.65) {
+      to = j;
+      break;
+    }
+  }
+  if (from > 0 || to < fine.length - 1) {
+    const base = fine[from].at;
+    fine.splice(to + 1);
+    fine.splice(0, from);
+    for (const q of fine) q.at -= base;
+    total = fine[fine.length - 1].at;
+  }
+  if (fine.length < 3) return;
   // (A stab, not a swing: the blade hardly turns and its tip hardly travels. A band across the blade
   // says nothing there; a lance of light up the blade does.)
   const first = fine[Math.round(fine.length * 0.3)];
@@ -99,6 +139,7 @@ export function drawWarriorCut(ctx, f, ox, oy, p, path) {
   }
   if (total < 6) return;
   const blobs = [];
+  const ph = ((f.bx ?? 0) * 0.37 + (f.at ?? 0) * 11) % 6.283;
   const count = Math.max(8, Math.round(total / 1.6));
   const gap = total / count;
   let at = 0;
@@ -118,17 +159,34 @@ export function drawWarriorCut(ctx, f, ox, oy, p, path) {
     const body = smooth(s / 0.6);
     // (and rounded off at the blade's end too)
     const nose = 1 - smooth(seg(s, 0.78, 1));
-    const w = (1.2 + 4.6 * body) * (0.5 + 0.5 * nose) * big * live;
+    // (a swell running back along it from the blade, like water flung off it)
+    const swell = 1 + 0.2 * body * Math.sin(s * 6.5 + p * 16 + ph);
+    const wide = (1.2 + 4.8 * body) * (0.5 + 0.5 * nose) * swell * big;
+    const w = wide * live;
     // (how many of these overlap here: the closer they sit for their size, the less each carries)
-    const share = Math.min(1, Math.max(0.05, gap / w));
+    // (by its full width, and let down with it as the last of it thins away: by the thinned width,
+    // each carried more the thinner it got, and the last of the band went out as a white-hot knob)
+    const share = Math.min(1, Math.max(0.05, gap / wide)) * (0.35 + 0.65 * live);
     for (let j = 0; j < 4; j++) {
       const d = 0.03 + j * 0.1 * body;
-      const hot = (0.2 + 0.5 * s * s) * (0.4 + 0.6 * nose) * (1 - 0.24 * j) * share;
+      const hot = (0.2 + 0.36 * s * s) * (0.4 + 0.6 * nose) * (1 - 0.24 * j) * share;
       blobs.push([ox + lerp(tip[0], hand[0], d), oy + lerp(tip[1], hand[1], d), w * (1 - 0.1 * j), hot]);
     }
   }
+  // (A round bead of it at the end of its tail as the tail runs up it (two on a heavy blow), sinking
+  // a little and pinching off: a thread of water ends in a drop, never a point.)
+  const run = smooth(seg(p, 0.14, 0.3)) * (1 - smooth(seg(p, 0.6, 0.82)));
+  for (let d = 1; d <= (f.big ? 2 : 1) && run > 0.05; d++) {
+    const u = tail - d * 0.035 * (0.5 + p);
+    if (u < 0.03) continue;
+    while (at > 0 && fine[at].at > u * total) at--;
+    const a = fine[at];
+    const b = fine[Math.min(fine.length - 1, at + 1)];
+    const k = clamp01((u * total - a.at) / Math.max(0.001, b.at - a.at));
+    blobs.push([ox + lerp(a.tip[0], b.tip[0], k), oy + lerp(a.tip[1], b.tip[1], k) + 7 * p * p * d, (5.4 - 1 * d) * big * run, 0.5]);
+  }
   // (let go as a whole, its colours kept: let down by its heat, what was left darkened to an outline)
-  field(ctx, blobs, E, fade * Math.min(1, live * 1.6));
+  field(ctx, blobs, E, fade * Math.min(1, live * 1.6), 'glass');
 }
 
 function dust(ctx, f, x, y, p) {
@@ -146,7 +204,7 @@ function dust(ctx, f, x, y, p) {
       blobs.push([x + sd * R * k * out, y - r * 0.6 - 3 * p - 1.5 * roll, r, 0.42 * fade * (1 - 0.35 * k), r * 0.74]);
     }
   }
-  field(ctx, blobs, DUST);
+  field(ctx, blobs, DUST, 0.7);
 }
 
 function lance(ctx, f, x, y, p) {
@@ -167,17 +225,18 @@ function lanceAt(ctx, x, y, vx, vy, L, p, E) {
   const age = p - 0.14;
   if (age > 0) {
     const g = outCubic(age / 0.5);
-    ring(ctx, x + vx * L * 0.62, y + vy * L * 0.62, (3 + 4 * g) * k, (9 + 13 * g) * k, 1.4 * (1 - g) + 0.3, 1 - smooth(age / 0.6), E, Math.atan2(vy, vx));
+    ring(ctx, x + vx * L * 0.62, y + vy * L * 0.62, (3 + 4 * g) * k, (9 + 13 * g) * k, 1.4 * (1 - g) + 0.3, 0.6 * (1 - smooth(age / 0.6)), E, Math.atan2(vy, vx));
   }
   const blobs = [];
   const n = Math.max(6, Math.round((head - tail) / 2.2));
   for (let i = 0; i <= n && head - tail > 3; i++) {
     const s = i / n;
     const d = lerp(tail, head, s);
-    blobs.push([x + vx * d, y + vy * d, (2.2 + 4.4 * s * s) * k, 0.3 * (0.3 + 0.7 * s)]);
+    // (a swell running back down it)
+    blobs.push([x + vx * d, y + vy * d, (2.2 + 4.4 * s * s) * (1 + 0.2 * Math.sin(s * 8 + p * 20)) * k, 0.28 * (0.3 + 0.7 * s)]);
   }
-  blobs.push([x + vx * head, y + vy * head, 8.5 * (1 - 0.5 * p) * k, 0.8]);
-  field(ctx, blobs, E, fade);
+  blobs.push([x + vx * head, y + vy * head, 8.5 * (1 - 0.5 * p) * k, 0.72]);
+  field(ctx, blobs, E, fade, 'glass');
   ctx.restore();
 }
 

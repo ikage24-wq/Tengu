@@ -62,7 +62,23 @@ function element(glow, rim, deep, mid, heart) {
     [0.82, ...heart, 1],
     [1, ...heart, 1],
   ];
-  return { ramp, softRamp, lut: null, softLut: null, glow, rim, deep, mid, heart };
+  // The glass one (the player, of the Warrior's effects, 2026-12-14: "transparent and fluid"): tinted
+  // water. See-through all the way, a thin deeper line at its edge like a drop's, its colour only a
+  // wash over what is behind it, and a pale shine where it is thickest.
+  const glassRamp = [
+    [0, ...glow, 0],
+    [0.16, ...glow, 0.05],
+    [0.25, ...glow, 0.14],
+    [0.29, ...mix(glow, rim, 0.7), 0.6],
+    [0.33, ...mix(rim, deep, 0.5), 0.5],
+    [0.4, ...deep, 0.3],
+    [0.58, ...mix(deep, mid, 0.6), 0.3],
+    [0.72, ...mid, 0.4],
+    [0.84, ...mix(mid, heart, 0.7), 0.66],
+    [0.93, ...heart, 0.85],
+    [1, ...heart, 0.9],
+  ];
+  return { ramp, softRamp, glassRamp, lut: null, softLut: null, glassLut: null, glow, rim, deep, mid, heart };
 }
 export const FIRE = element([255, 160, 112], [222, 70, 104], [255, 132, 56], [255, 198, 70], [255, 246, 206]);
 export const ICE = element([150, 206, 250], [96, 140, 226], [104, 178, 244], [176, 226, 255], [244, 252, 255]);
@@ -76,10 +92,10 @@ export const STORM = element([176, 176, 226], [104, 100, 178], [146, 150, 208], 
 export const HEAL = element([140, 232, 210], [40, 150, 160], [84, 208, 190], [176, 246, 226], [246, 255, 250]);
 
 function lutOf(E, crisp) {
-  const key = crisp ? 'lut' : 'softLut';
+  const key = crisp === 'glass' ? 'glassLut' : crisp ? 'lut' : 'softLut';
   if (E[key]) return E[key];
   const L = new Uint8ClampedArray(256 * 4);
-  const R = crisp ? E.ramp : E.softRamp;
+  const R = crisp === 'glass' ? E.glassRamp : crisp ? E.ramp : E.softRamp;
   for (let i = 0; i < 256; i++) {
     const h = i / 255;
     let k = 1;
@@ -113,7 +129,8 @@ let FIELD = null;
 let FC = null;
 let HEAT = new Float32Array(1 << 14);
 // Draws one body from its blobs, each [x, y, radius, heat, radius up and down (if not round)], in
-// the element `E`'s colours. `crisp` for clean hard bands (Fireball Golf); otherwise the soft look.
+// the element `E`'s colours. `crisp` for clean hard bands (Fireball Golf), 'glass' for see-through
+// tinted water (the Warrior's); otherwise the soft look.
 // (The heat is summed here in plain numbers and painted once: reading a picture back from the screen
 // card for every body cost a millisecond each, and a finisher draws sixteen a frame.)
 export function field(ctx, blobs, E = FIRE, alpha = 1, crisp = false) {
@@ -143,7 +160,7 @@ export function field(ctx, blobs, E = FIRE, alpha = 1, crisp = false) {
   const w = Math.ceil(x1 - x0) + 2;
   const h = Math.ceil(y1 - y0) + 2;
   const m = ctx.getTransform();
-  let k = Math.min(crisp ? 2.5 : 1.6, Math.max(1, Math.hypot(m.a, m.b)));
+  let k = Math.min(crisp === true ? 2.5 : crisp ? 2 : 1.6, Math.max(1, Math.hypot(m.a, m.b)));
   if (w * h * k * k > 600000) k = Math.sqrt(600000 / (w * h));
   const W = Math.max(2, Math.ceil(w * k));
   const H = Math.max(2, Math.ceil(h * k));
