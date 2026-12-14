@@ -69,22 +69,46 @@ export function drawWarriorCut(ctx, f, ox, oy, p, path) {
   // first stretch, where the blade was still turning out of the wind-up, left off; then the tail
   // runs up it.)
   const head = clamp01(0.7 + p / 0.1);
-  const tail = 0.22 + 0.78 * smooth(seg(p, 0.15, 1)) ** 1.3;
-  if (head - tail < 0.02) return;
+  const tail = 0.22 + 0.78 * smooth(seg(p, 0.12, 0.82)) ** 1.2;
+  if (head - tail < 0.04) return;
   const fade = 1 - smooth(seg(p, 0.55, 1));
-  const live = smooth((head - tail) / 0.35);
-  const blobs = [];
-  let prev = null;
-  // (walked in small steps so the light is one unbroken band, never a row of dots; the heats are
-  // small because a dozen blobs overlap at every point of it and they add up)
-  const steps = n * 4;
-  for (let i = 0; i <= steps; i++) {
-    const u = i / steps;
-    if (u < tail || u > head) continue;
-    const x = u * n;
+  const live = smooth((head - tail) / 0.5);
+  // (The tip's path measured out, so the light is laid along it in even steps whatever the blade's
+  // speed: laid by time, it piled up into a white knob wherever the blade slowed to a stop.)
+  const fine = [];
+  let total = 0;
+  for (let i = 0; i <= n * 4; i++) {
+    const x = (i / 4);
     const a = path[Math.min(n - 1, Math.floor(x))];
     const b = path[Math.min(n, Math.floor(x) + 1)];
     const k = x - Math.floor(x);
+    const tip = [lerp(a.tip[0], b.tip[0], k), lerp(a.tip[1], b.tip[1], k)];
+    const hand = [lerp(a.hand[0], b.hand[0], k), lerp(a.hand[1], b.hand[1], k)];
+    if (fine.length) total += Math.hypot(tip[0] - fine[fine.length - 1].tip[0], tip[1] - fine[fine.length - 1].tip[1]);
+    fine.push({ tip, hand, at: total });
+  }
+  // (A stab, not a swing: the blade hardly turns and its tip hardly travels. A band across the blade
+  // says nothing there; a lance of light up the blade does.)
+  const first = fine[Math.round(fine.length * 0.3)];
+  const last = fine[fine.length - 1];
+  const turn = Math.abs(Math.atan2(last.tip[0] - last.hand[0], -(last.tip[1] - last.hand[1])) - Math.atan2(first.tip[0] - first.hand[0], -(first.tip[1] - first.hand[1])));
+  const len = Math.hypot(last.tip[0] - last.hand[0], last.tip[1] - last.hand[1]);
+  if (len > 4 && (f.move === 'wrpogo' || (turn < 0.6 && total < len * 2.2))) {
+    lanceAt(ctx, ox + last.hand[0], oy + last.hand[1], (last.tip[0] - last.hand[0]) / len, (last.tip[1] - last.hand[1]) / len, len * 1.5, p, E);
+    return;
+  }
+  if (total < 6) return;
+  const blobs = [];
+  const count = Math.max(8, Math.round(total / 1.6));
+  const gap = total / count;
+  let at = 0;
+  for (let i = 0; i <= count; i++) {
+    const u = i / count;
+    if (u < tail || u > head) continue;
+    while (at < fine.length - 2 && fine[at + 1].at < u * total) at++;
+    const a = fine[at];
+    const b = fine[at + 1];
+    const k = clamp01((u * total - a.at) / Math.max(0.001, b.at - a.at));
     const tip = [lerp(a.tip[0], b.tip[0], k), lerp(a.tip[1], b.tip[1], k)];
     const hand = [lerp(a.hand[0], b.hand[0], k), lerp(a.hand[1], b.hand[1], k)];
     // (0 at the tail, 1 at the blade)
@@ -92,19 +116,19 @@ export function drawWarriorCut(ctx, f, ox, oy, p, path) {
     // (a band a good third of the blade deep at the blade's end of it, drawn down to a point at
     // its tail; what is left of it thins away as the tail catches up, never a blob left hanging)
     const body = smooth(s / 0.6);
-    const w = (1.2 + 4.6 * body) * big * live;
-    const gap = prev ? Math.hypot(tip[0] - prev[0], tip[1] - prev[1]) : 9;
-    if (gap < w * 0.5 && u < head - 0.01) continue;
-    prev = tip;
+    // (and rounded off at the blade's end too)
+    const nose = 1 - smooth(seg(s, 0.78, 1));
+    const w = (1.2 + 4.6 * body) * (0.5 + 0.5 * nose) * big * live;
     // (how many of these overlap here: the closer they sit for their size, the less each carries)
-    const share = Math.min(1, Math.max(0.2, gap / w));
+    const share = Math.min(1, Math.max(0.05, gap / w));
     for (let j = 0; j < 4; j++) {
       const d = 0.03 + j * 0.1 * body;
-      const hot = (0.2 + 0.5 * s * s) * (1 - 0.24 * j) * share * fade * live;
+      const hot = (0.2 + 0.5 * s * s) * (0.4 + 0.6 * nose) * (1 - 0.24 * j) * share;
       blobs.push([ox + lerp(tip[0], hand[0], d), oy + lerp(tip[1], hand[1], d), w * (1 - 0.1 * j), hot]);
     }
   }
-  field(ctx, blobs, E);
+  // (let go as a whole, its colours kept: let down by its heat, what was left darkened to an outline)
+  field(ctx, blobs, E, fade * Math.min(1, live * 1.6));
 }
 
 function dust(ctx, f, x, y, p) {
@@ -129,28 +153,31 @@ function lance(ctx, f, x, y, p) {
   const dir = f.dir < 0 ? -1 : 1;
   // (the blade's angle as drawn: 0 straight up, 90 level ahead)
   const a = ((f.ang ?? 90) * Math.PI) / 180;
-  const vx = dir * Math.sin(a);
-  const vy = -Math.cos(a);
-  const L = Math.max(30, f.r ?? 90);
+  lanceAt(ctx, x, y, dir * Math.sin(a), -Math.cos(a), Math.max(30, f.r ?? 90), p, STEEL);
+}
+
+// A lance of light from (x, y) along (vx, vy), L long, with the hoop it pops through.
+function lanceAt(ctx, x, y, vx, vy, L, p, E) {
   const head = L * outCubic(p / 0.3);
   const tail = L * 0.8 * smooth(seg(p, 0.25, 0.9));
   const fade = 1 - smooth(seg(p, 0.45, 1));
+  const k = clamp01(L / 60);
   ctx.save();
   // (the hoop it pops through)
   const age = p - 0.14;
   if (age > 0) {
     const g = outCubic(age / 0.5);
-    ring(ctx, x + vx * L * 0.62, y + vy * L * 0.62, 3 + 4 * g, 9 + 13 * g, 1.4 * (1 - g) + 0.3, 1 - smooth(age / 0.6), STEEL, Math.atan2(vy, vx));
+    ring(ctx, x + vx * L * 0.62, y + vy * L * 0.62, (3 + 4 * g) * k, (9 + 13 * g) * k, 1.4 * (1 - g) + 0.3, 1 - smooth(age / 0.6), E, Math.atan2(vy, vx));
   }
   const blobs = [];
   const n = Math.max(6, Math.round((head - tail) / 2.2));
   for (let i = 0; i <= n && head - tail > 3; i++) {
     const s = i / n;
     const d = lerp(tail, head, s);
-    blobs.push([x + vx * d, y + vy * d, 2.2 + 4.4 * s * s, 0.3 * (0.3 + 0.7 * s)]);
+    blobs.push([x + vx * d, y + vy * d, (2.2 + 4.4 * s * s) * k, 0.3 * (0.3 + 0.7 * s)]);
   }
-  blobs.push([x + vx * head, y + vy * head, 8.5 * (1 - 0.5 * p), 0.8]);
-  field(ctx, blobs, STEEL, fade);
+  blobs.push([x + vx * head, y + vy * head, 8.5 * (1 - 0.5 * p) * k, 0.8]);
+  field(ctx, blobs, E, fade);
   ctx.restore();
 }
 
