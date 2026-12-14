@@ -8,6 +8,7 @@
 // feathers, no spikes, no specks.
 
 import { RAIN } from '../data/rain.js';
+import { arrowWake, arrowPop, arrowLoose, arrowCharge } from './archer-blow-fx.js';
 import { BALLOON } from '../data/balloon.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -118,34 +119,9 @@ function arrowShape(ctx, L, s, fl = 0) {
 
 // A soft wake behind a shot: a teardrop of light tapering away from (x, y) along (bx, by), `L` long
 // and `W` wide at its head, its colour fading out down its length, a bright core line inside it.
-function wake(ctx, x, y, bx, by, L, W, cols, a) {
-  if (L <= 1 || W <= 0 || a <= 0) return;
-  const nx = -by;
-  const ny = bx;
-  const ex = x + bx * L;
-  const ey = y + by * L;
-  const g = ctx.createLinearGradient(x, y, ex, ey);
-  g.addColorStop(0, rgba(cols[0], a));
-  g.addColorStop(0.35, rgba(cols[1], a * 0.75));
-  g.addColorStop(1, rgba(cols[2], 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(x + nx * W * 0.5 - bx * W * 0.4, y + ny * W * 0.5 - by * W * 0.4);
-  ctx.quadraticCurveTo(x + bx * L * 0.3 + nx * W, y + by * L * 0.3 + ny * W, ex, ey);
-  ctx.quadraticCurveTo(x + bx * L * 0.3 - nx * W, y + by * L * 0.3 - ny * W, x - nx * W * 0.5 - bx * W * 0.4, y - ny * W * 0.5 - by * W * 0.4);
-  ctx.quadraticCurveTo(x - bx * W * 0.9, y - by * W * 0.9, x + nx * W * 0.5 - bx * W * 0.4, y + ny * W * 0.5 - by * W * 0.4);
-  ctx.closePath();
-  ctx.fill();
-  const c = ctx.createLinearGradient(x, y, x + bx * L * 0.7, y + by * L * 0.7);
-  c.addColorStop(0, `rgba(255,255,255,${0.9 * a})`);
-  c.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.strokeStyle = c;
-  ctx.lineCap = 'round';
-  ctx.lineWidth = Math.max(1, W * 0.28);
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x + bx * L * 0.7, y + by * L * 0.7);
-  ctx.stroke();
+function wake(ctx, x, y, bx, by, L, W, cols, a, t = 0, seed = 0.5) {
+  // (Remade 2026-12-14 as light through rose water: render/archer-blow-fx.js.)
+  if (a > 0) arrowWake(ctx, x, y, bx, by, L, W, cols[0] === GLOW.mid, t, seed);
 }
 
 // A curly little feather drifting: a round-tipped leaf with a soft curl, rocking as it falls.
@@ -190,16 +166,8 @@ function puff(ctx, x, y, r, a) {
 }
 // A round pop: a warm flash in the middle, soft puffs blooming out a little and melting away.
 function pop(ctx, x, y, p, seed, k) {
-  const fl = 1 - smooth(p / 0.3);
-  glow(ctx, x, y, 20 * k * (0.6 + 0.5 * easeOut(p / 0.2)), GLOW.mid, 0.85 * fl);
-  orb(ctx, x, y, 8 * k * easeOutBack(p / 0.12) * (1 - smooth((p - 0.08) / 0.35)), 1);
-  const n = 5;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + seed * 6;
-    const d = (6 + 12 * easeOut(p / 0.45)) * k * (0.85 + 0.3 * rnd(seed, i));
-    const r = (5.5 - 2.5 * smooth(p / 0.6)) * k * (0.8 + 0.4 * rnd(seed, i + 9));
-    puff(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, r, 1 - smooth((p - 0.15) / 0.45));
-  }
+  // (Remade 2026-12-14: render/archer-blow-fx.js.)
+  arrowPop(ctx, x, y, p, seed, k);
 }
 
 // ---------- In flight ----------
@@ -249,19 +217,12 @@ export function drawArcherShot(ctx, f, x, y, dir, cam) {
   const S = 2.1 * grow;
   const tail = 22 * S;
   const L = Math.min(170, from) * easeOut(t / 0.12);
-  wake(ctx, x + bx * tail * 0.5, y + by * tail * 0.5, bx, by, L + tail * 0.3, 11 * grow, [GLOW.mid, GLOW.body, GLOW.edge], 0.9);
-  for (let i = 0; i < 4; i++) {
-    const q = (t * 3 + i / 4) % 1;
-    const d = tail + q * Math.max(0, L - tail);
-    const side = (rnd(seed, i) - 0.5) * 14 * q;
-    glow(ctx, x + bx * d - by * side, y + by * d + bx * side, 4 + 2 * (1 - q), GLOW.mid, 0.7 * (1 - q) * smooth(q / 0.15));
-  }
+  wake(ctx, x + bx * tail * 0.5, y + by * tail * 0.5, bx, by, L + tail * 0.3, 11 * grow, [GLOW.mid, GLOW.body, GLOW.edge], 0.9, t, seed);
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(ang);
-  glow(ctx, 0, 0, 14 * grow, GLOW.mid, 0.7);
   arrowShape(ctx, tail, S, Math.sin(t * 40));
-  orb(ctx, 1 * S, 0, 5 * grow, 0.9);
+  arrowCharge(ctx, 1 * S, 0, 0.5 * grow, t, seed, false);
   ctx.restore();
   return true;
 }
@@ -347,14 +308,7 @@ export function drawArcherFx(ctx, f, x, y, p) {
     }
     case 'qvloose': {
       // The power shot leaving the bow: a warm round puff off the bow and a soft ring of air.
-      const fl = 1 - smooth(p / 0.3);
-      glow(ctx, x + dir * 10, y, 20 * easeOut(p / 0.2), GLOW.mid, 0.7 * fl);
-      orb(ctx, x + dir * 8, y, 6 * easeOutBack(p / 0.1) * (1 - smooth((p - 0.05) / 0.25)), 1);
-      for (let i = 0; i < 4; i++) {
-        const a = Math.PI + (i - 1.5) * 0.6;
-        const d = 8 + 12 * easeOut(p / 0.5);
-        puff(ctx, x + dir * (4 - Math.cos(a) * d), y + Math.sin(a) * d * 0.7, 5 - 2 * smooth(p / 0.6), 1 - smooth((p - 0.1) / 0.45));
-      }
+      arrowLoose(ctx, x, y, dir, p);
       return true;
     }
     case 'qvbombarrow': {
@@ -805,18 +759,7 @@ export function drawArcherCharge(ctx, x, y, f, u) {
   const flare = u >= f.to ? 1 - smooth((u - f.to) / 0.18) : 0;
   const k = u < f.to ? c : flare;
   if (k <= 0) return;
-  const seed = f.seed ?? 0.5;
-  glow(ctx, x, y, 10 + 18 * k, GLOW.mid, 0.55 * k);
-  orb(ctx, x, y, 3 + 5 * k, k);
-  if (u < f.to) {
-    // Soft motes of light drifting in to it.
-    for (let i = 0; i < 6; i++) {
-      const q = (u * 2.2 + i / 6 + rnd(seed, i) * 0.1) % 1;
-      const r = 30 * (1 - q) + 3;
-      const a = i * 1.05 + q * 2.6;
-      glow(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, 3 + 1.5 * (1 - q), GLOW.body, 0.75 * c * Math.sin(q * Math.PI));
-    }
-  }
+  arrowCharge(ctx, x, y, k, u, f.seed ?? 0.5, u < f.to);
 }
 
 // The bomb on her trick arrow (world/bomb.js; on the string, render/hero.js drawString): a round
