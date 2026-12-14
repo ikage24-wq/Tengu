@@ -285,6 +285,19 @@ function porcelain_shard() {
   return out;
 }
 
+// A Bamboo Tine (2026-12-14): one springy strip shed off the Whisk Spider's whisk, curled over at its tip, a node
+// part way down and a drop of matcha froth still on it.
+function bamboo_tine() {
+  const c = '#e2c98a';
+  const path = [[4, 14.4], [5.6, 10], [7.6, 6.4], [10.2, 3.4], [12.6, 2.4], [13.6, 3.8], [12.4, 5.2]];
+  const out = [S(tube(path, (t) => 1.5 - t * 0.7), sh(c)), S(tube(path.map(([x, y]) => [x - 0.3, y - 0.3]), (t) => 1.1 - t * 0.55), c)];
+  out.push(S(tube([[5, 11.4], [6.6, 12.2]], 0.45), sh(c)));
+  out.push(S(tube([[4.6, 13.6], [6.4, 8.8], [8.6, 5.4]], 0.3), lt(c)));
+  out.push(S(oval(10.4, 9.6, 2.4, 1.9, 0, 18), '#98c072'), S(oval(10, 9.2, 1.9, 1.4, 0, 16), '#f4fae4'));
+  out.push(...glint(9.4, 8.6, 0.4));
+  return out;
+}
+
 function candle_wax() {
   const c = '#fff4d6';
   const out = [S(oval(8, 12.4, 6, 2.6, 0, 22), sh(c)), S(oval(7.6, 12, 5, 1.8, 0, 20), c)];
@@ -1080,7 +1093,7 @@ const ART = {
   seed_seamelon: seedPacket('#8fd8a8'), seed_sunpine: seedPacket('#ffd05a'), seed_lantern: seedPacket('#ffa86b'),
   look_gacha_dewsparkle_face: dewsparkle,
   royal_jelly, home_shell, mount_kettle, mount_nimbus, lantern_bait,
-  bee_fuzz, sprite_petal, hay_quill, pumpkin_seed, curly_wool, woven_nest, moss_scute, owl_down, panda_fluff, brownie_crumb, moonlit_ribbon, porcelain_shard, candle_wax, tide_pearl, sea_glass,
+  bee_fuzz, sprite_petal, hay_quill, pumpkin_seed, curly_wool, woven_nest, moss_scute, owl_down, panda_fluff, brownie_crumb, moonlit_ribbon, porcelain_shard, bamboo_tine, candle_wax, tide_pearl, sea_glass,
   jelly_ribbon, golden_ticket, astral_shard, sugar_gem, taffy_twist, cocoa_bean, encore_rose, sequin, script_page, sky_scale, sky_silk,
   barnacle_shell, moth_scale, meteorite, tin_spring, music_cylinder, derby_medal, promise_bouquet, seashell_ring,
   clover, honeycomb, cherry, wild_strawberry, prickle_pear, sea_kelp, moonpetal, chanterelle, whisperberry, temple_mint, duskcap, shrine_plum,

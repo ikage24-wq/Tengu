@@ -44,7 +44,7 @@ export const MOB_SIZE = {
   jackbox: 1.1, // Boxing Kangaroo: about 54 px, a kangaroo, standing tall
   teddystrong: 1.31, // Hippo Strongman: about 64 px, a hippo strongman: the biggest of the carnival crowd
   tanukipicker: 0.89, // Matcha Goat Kid: a goat kid, its tea bud about her chin
-  kettletanuki: 0.87, // Kettle Tanuki: about 52 px, a grown tanuki
+  kettletanuki: 0.9, // Whisk Spider: a round spider, its back about the hero's waist
   cometcourier: 0.62, // Star Glider: about 34 px, a sugar glider, tail curled up
   starcarto: 0.84, // Constellation Starfish: about 32 px, a starfish
   cottoncandy: 0.6, // Floss Chinchilla: about 34 px, a chinchilla

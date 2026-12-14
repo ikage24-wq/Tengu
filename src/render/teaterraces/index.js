@@ -569,7 +569,7 @@ export function drawTeaLife(ctx, map, cam, width, height, time) {
   }
   // the pools: light shimmering on the tea, bubbles popping in the hot one
   for (const p of L.POOLS) if (vis(cam, width, p.b0, p.b1) && visY(cam, p.y - 20, p.y + 10)) drawShimmer(ctx, p, time);
-  // the soaker: a Kettle Tanuki dozing in the hot pool, up to its chin
+  // the soaker: a Whisk Spider dozing in the hot pool, up to its eyes
   drawSoaker(ctx, cam, width, time);
   // the hut: its snores (a puff out from under the lid, a "z" drifting up), its window glowing once he's awake, its
   // spout's last drop of tea hanging and falling
@@ -897,7 +897,8 @@ function drawShimmer(ctx, p, time) {
     }
   }
 }
-// A Kettle Tanuki soaking in the hot pool up to its chin, dozing, rings spreading round it.
+// A Whisk Spider soaking in the hot pool up to its eyes, dozing, rings spreading round it (the Kettle Tanuki's
+// place since 2026-12-14).
 const SOAKER = { def: null, hp: 1, uid: 9450, x: 0, y: 0, dir: 1, heading: 1, state: 'idle', stagger: 0, flash: 0, phase: 0, habit: { kind: 'nap', until: Infinity } };
 const SOAK = { dx: 70, sink: 10 };
 function drawSoaker(ctx, cam, width, time) {

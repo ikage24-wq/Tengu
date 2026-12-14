@@ -441,8 +441,8 @@ export const QUESTS = {
   },
   tea_kettles: {
     id: 'tea_kettles', name: 'Kettle Discipline', giver: 'sencha', minLevel: 25, prereq: 'tea_leaves',
-    text: "Bad news: my kettles have grown legs. And opinions. A kettle should whistle, not sulk on the Kettle Steps. Calm 15 Kettle Tanuki and bring me 5 of their lids. A kettle without a lid is a kettle that listens.",
-    objectives: [{ type: 'kill', mob: 'kettletanuki', count: 15 }, { type: 'collect', item: 'kettle_lid', count: 5 }],
+    text: "Bad news: my whisks have grown legs. Eight each. They sit on the Kettle Steps whisking the hot pools into froth and pouncing on anyone who comes for a cup. Calm 15 Whisk Spiders and bring me 5 of the tines they shed. A whisk that's lost a few tines is a whisk that listens.",
+    objectives: [{ type: 'kill', mob: 'kettletanuki', count: 15 }, { type: 'collect', item: 'bamboo_tine', count: 5 }],
     rewards: { exp: 44000, gold: 1200, items: [] },
   },
   tea_lanterns: {
@@ -536,8 +536,8 @@ export const QUESTS = {
   // lantern so he can rest in the dark without being scared of it.
   tock_key: {
     id: 'tock_key', name: 'A Spare Key', giver: 'tock', minLevel: 26, prereq: 'story_fair',
-    text: "Sir! My key, sir. It slips. Every turn, a little less tock in the tick. Brass, sir, that's what it wants, and the Kettle Tanuki on the Tea Terraces wear the finest brass on the island. As lids. Bring me 8 Little Kettle Lids and I'll make a spare. For emergencies, sir. Like now.",
-    objectives: [{ type: 'collect', item: 'kettle_lid', count: 8 }],
+    text: "Sir! My key, sir. It slips. Every turn, a little less tock in the tick. Spring, sir, that's what it wants, and the Whisk Spiders on the Tea Terraces shed the springiest bamboo on the island. As tines. Bring me 8 Bamboo Tines and I'll wind a spare. For emergencies, sir. Like now.",
+    objectives: [{ type: 'collect', item: 'bamboo_tine', count: 8 }],
     rewards: { exp: 77000, gold: 1800, items: [{ id: 'white_potion', qty: 10 }] },
   },
   tock_bells: {

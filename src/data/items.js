@@ -142,6 +142,8 @@ RENAMED_ITEMS.straw_tuft = 'hay_quill';
 RENAMED_ITEMS.ribbon = 'curly_wool';
 // (The Wind Ferret's whiskers, 2026-11-11: it's gone, and the Harvest Mouse drops Woven Nests.)
 RENAMED_ITEMS.wind_whisker = 'woven_nest';
+// (The Kettle Tanuki's lids, 2026-12-14: it's gone, and the Whisk Spider sheds Bamboo Tines off its whisk.)
+RENAMED_ITEMS.kettle_lid = 'bamboo_tine';
 
 // ---------- Armor ----------
 
@@ -496,7 +498,7 @@ const ETC = [
   ['hollow_acorn', 'Hollow Acorn', 75, '#d99a5a'],
   // The Tanuki Tea Terraces (2026-11-10).
   ['tea_leaf', 'Fresh Tea Leaf', 22, '#7cc46a'],
-  ['kettle_lid', 'Little Kettle Lid', 24, '#7a849a'],
+  ['bamboo_tine', 'Bamboo Tine', 24, '#e2c98a'],
   ['lantern_paper', 'Lantern Paper', 26, '#f4e4c4'],
   ['grand_brew', 'Grand Kettle Brew', 1250, '#b8e07a'],
   ['moonlit_ribbon', 'Moonlit Ribbon', 90, '#c9a6ff'],

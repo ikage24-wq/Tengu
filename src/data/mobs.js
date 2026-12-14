@@ -321,12 +321,15 @@ export const MOBS = {
     id: 'tanukipicker', name: 'Matcha Goat Kid', level: 24, hp: 900, atk: 78, def: 18, acc: 55, eva: 12, exp: 640, gold: [9, 20],
     speed: 30, w: 30, h: 32, art: 'matchagoat', moves: ['charge', 'leap', 'flick'], drops: [{ id: 'tea_leaf', chance: 0.45 }, { id: 'cedar_log', chance: 0.08 }],
   }),
-  // (the Kettle Tanuki, rebuilt 2026-11-26 on its own copy of the creature base, render/kettletanuki/:
-  // a tanuki stuck halfway into a copper kettle; `rest` for a piece of his act; moves: Steam Whistle,
-  // Lid Toss, Belly Bonk)
+  // (the Whisk Spider, 2026-12-14, in the Kettle Tanuki's slot (the player's pick from four new ideas): a round
+  // jumping spider whose head-body is whisked matcha froth and whose abdomen is a bamboo tea whisk, on its own copy of
+  // the jumping spider base (render/whiskspider/). It walks slow and methodical, one leg at a time (the player);
+  // moves: Tea Pounce (a whisk wiggle, a leap, a froth splash), Whisk Whirl (froth flung over its head), Froth
+  // Bubble. It drops Bamboo Tines (the Kettle Lids' place). The Kettle Tanuki is gone entirely; the id stays so the
+  // spawns and quests hold.)
   kettletanuki: mob({
-    id: 'kettletanuki', name: 'Kettle Tanuki', level: 26, hp: 1150, atk: 82, def: 26, acc: 56, eva: 6, exp: 740, gold: [10, 22],
-    speed: 22, rest: [9, 13], w: 32, h: 48, art: 'kettletanuki', moves: ['steam', 'lid', 'bonk'], drops: [{ id: 'kettle_lid', chance: 0.45 }, { id: 'tea_leaf', chance: 0.12 }],
+    id: 'kettletanuki', name: 'Whisk Spider', level: 26, hp: 1150, atk: 82, def: 26, acc: 56, eva: 10, exp: 740, gold: [10, 22],
+    speed: 14, rest: [9, 13], w: 30, h: 26, art: 'whiskspider', moves: ['teapounce', 'whisk', 'bubble'], drops: [{ id: 'bamboo_tine', chance: 0.45 }, { id: 'tea_leaf', chance: 0.12 }],
   }),
   // (the Lantern Tanuki, rebuilt 2026-11-26 on its own copy of the creature base,
   // render/lantertanuki/: the hollow's night watchman with a paper lantern on a pole; `rest` for a
@@ -1297,7 +1300,7 @@ export const MOBS = {
   grandkettle: mob({
     id: 'grandkettle', name: 'The Grand Kettle', level: 28, hp: 95000, atk: 110, def: 30, acc: 70, eva: 2, exp: 22000,
     gold: [420, 640], speed: 26, rest: [9, 13], w: 70, h: 99, art: 'grandkettle', boss: true, moves: ['swing'],
-    drops: [{ id: 'grand_brew', chance: 1, qty: 1 }, { id: 'tea_leaf', chance: 1, qty: 8 }, { id: 'kettle_lid', chance: 1, qty: 4 }, { id: 'white_potion', chance: 1, qty: 6 }],
+    drops: [{ id: 'grand_brew', chance: 1, qty: 1 }, { id: 'tea_leaf', chance: 1, qty: 8 }, { id: 'bamboo_tine', chance: 1, qty: 4 }, { id: 'white_potion', chance: 1, qty: 6 }],
   }),
   // Madame Ophidia (2026-12-08): the head of the Lamia clan, the Proprietress, Serpent Springs' field boss on the
   // Grand Bath (render/ophidia/). She fights by her rotation of named casts in three phases (world/ophidia.js, run by
