@@ -4774,9 +4774,9 @@ export const MOVES = {
       arm: keyed(p, [[0, 30], [g * 0.4, 38, ease], [g * 0.8, 68, cutE], [g, 64, ease], [v - 0.01, 66], [v, 72], [ap, 72], [ap + 0.015, 76, cutE], [ap + 0.05, 68, ease], [ap + 0.09, 72, ease], [ck - 0.01, 24, soft], [ck + 0.012, 18, cutE], [ck + 0.04, 24, ease], [0.92, 26, ease], [0.96, 33, ease], [1, 30]]), firm: true,
       offTo: keyed(p, [[0, 380], [g * 0.8, 426, cutE], [g, 420, ease], [1, 420]]),
       offK: keyed(p, [[0, 0], [g * 0.4, 0], [g * 0.8, 1, cutE], [v - 0.01, 1], [v, 0], [1, 0]]),
-      lunge: q(-1 * Math.max(0, crouch) + 1.5 * low),
-      lift: q(3 * Math.max(0, -crouch) + 1.4 * Math.max(0, snap) * 0 + 1.2 * bump(p, ck + 0.02, ck + 0.1)),
-      tilt: 0.1 * Math.max(0, crouch) + 0.16 * low - 0.03 * breathe - 0.04 * bump(p, ck + 0.02, ck + 0.12),
+      lunge: q(-3 * Math.max(0, crouch) + 3.2 * low),
+      lift: q(5 * Math.max(0, -crouch) + 1.4 * Math.max(0, snap) * 0 + 1.2 * bump(p, ck + 0.02, ck + 0.1)),
+      tilt: 0.16 * Math.max(0, crouch) + 0.23 * low - 0.03 * breathe - 0.04 * bump(p, ck + 0.02, ck + 0.12),
       squash: 0.09 * crouch + 0.1 * Math.max(0, low - 1) * 3 + 0.03 * low + 0.05 * snap - 0.04 * bump(p, ck + 0.02, ck + 0.1) + 0.02 * bob,
       rig: (r) => {
         r.backArm = [q(5 * Math.max(0, crouch) * (p < v ? 1 : 0) - 6 * Math.min(1, low)), q(-6 * Math.max(0, crouch) * (p < v ? 1 : 0) + 1 * Math.min(1, low))];
@@ -4820,14 +4820,14 @@ export const MOVES = {
       thrown: gone, offThrown: gone,
       offTo: keyed(p, [[0, 380], [k(T.coil), 300, ease], [k(T.release), 450, cutE], [1, 450]]),
       offK: keyed(p, [[0, 0], [k(0.05), 0.4, ease], [k(T.coil), 1, ease], [1, 1]]),
-      lift: q(3 * toes),
-      lunge: q(1 * bump(p, 0, k(0.08)) - 2.5 * coil + 4 * thru - 1 * bob),
+      lift: q(5 * toes),
+      lunge: q(1 * bump(p, 0, k(0.08)) - 5 * coil + 9 * thru - 1 * bob),
       // (Rocked right back on her heels, then thrown forward into it, then up and back a touch.)
-      tilt: 0.03 * bump(p, 0, k(0.08)) - 0.15 * coil + 0.2 * thru - 0.05 * toes,
+      tilt: 0.03 * bump(p, 0, k(0.08)) - 0.22 * coil + 0.3 * thru - 0.05 * toes,
       squash: -0.03 * bump(p, 0, k(0.08)) + 0.07 * coil - 0.04 * thru + 0.06 * bump(p, k(T.release + 0.1), k(T.release + 0.2)) - 0.05 * toes + 0.025 * bob,
       trail: false,
       rig: (r) => {
-        r.squat = q(1.6 * coil + 1.4 * thru + 0.6 * bob);
+        r.squat = q(3 * coil + 2.6 * thru + 0.8 * bob);
         // (Weight on the back foot winding up; a big step in with the throw; up on her toes after.)
         danceLegs(r, [coil, [2.6, 0, 10], [-3.6, 0, -14]], [thru, [4.6, 0, 16], [-3.4, 0, -12]], [toes, [2.2, -1.2, 6], [-2.4, -1.4, -12]]);
         // (The back hand: down low behind her winding up, swung through underhand, flung out ahead.)
@@ -4856,13 +4856,13 @@ export const MOVES = {
       arm: keyed(p, [[0, 92], [0.1, 100, ease], [0.34, 128, ease], [0.58, 68, ease], [0.64, 64, ease], [0.82, 66], [0.94, 26, ease], [1, 30, soft]]),
       offTo: keyed(p, [[0, 460], [0.1, 470, ease], [0.58, 66, ease], [0.64, 74, ease], [0.82, 66, soft], [1, 20, ease]]),
       offK: keyed(p, [[0, 1], [0.82, 1], [1, 0, ease]]),
-      lift: q(6 * hop),
-      lunge: q(-2 * snatch + 1 * hop - 1 * land),
-      tilt: -0.08 * snatch + 0.05 * hop + 0.04 * land - 0.03 * cross,
+      lift: q(9 * hop),
+      lunge: q(-4.5 * snatch + 1 * hop - 1 * land),
+      tilt: -0.14 * snatch + 0.07 * hop + 0.06 * land - 0.03 * cross,
       squash: 0.08 * snatch - 0.05 * hop + 0.09 * land + 0.025 * bob,
       trail: false,
       rig: (r) => {
-        r.squat = q(1.4 * snatch + 1.8 * land + 0.6 * bob);
+        r.squat = q(2.6 * snatch + 3.4 * land + 0.8 * bob);
         danceLegs(r, [hop, [2.4, -2.2, 12], [-2, -1.6, -10]]);
         if (hop > 0.5) r.air = true;
         r.backArm = [q(6 * snatch - 2 * hop + 3 * cross), q(-3 * snatch - 3 * hop - 2 * cross)];
@@ -4899,8 +4899,8 @@ export const MOVES = {
       arm: keyed(p, [[0, 30], [g * 0.5, 22, ease], [g, -8, ease], [(g + z) / 2, -16, ease], [z, -12], [z + 0.07, 76, cutE], [z + 0.17, 58, ease], [z + 0.28, 63, soft], [0.84, 26, ease], [0.93, 33, ease], [1, 30]]), firm: true,
       offTo: 380, offK: 0,
       lift: q(3 * zipT),
-      lunge: q(-1 * coil + 2 * zipT - 2 * skid + 1.4 * spring),
-      tilt: -0.05 * coil + 0.32 * zipT - 0.18 * skid + 0.05 * spring,
+      lunge: q(-3 * coil + 2 * zipT - 4.5 * skid + 2 * spring),
+      tilt: -0.09 * coil + 0.32 * zipT - 0.27 * skid + 0.07 * spring,
       squash: 0.08 * coil - 0.05 * zipT + 0.08 * bump(p, z, z + 0.12) + 0.025 * bob,
       trail: false,
       rig: (r) => {
@@ -4909,7 +4909,7 @@ export const MOVES = {
           r.frontLeg = [2.6, -3, 14];
           r.backLeg = [-3, -1.6, -22];
         } else danceLegs(r, [coil, [2, 0, 6], [-2.6, 0, -8]], [skid, [5, 0, 14], [-4.6, 0, -26]]);
-        r.squat = q(2 * coil + 2.6 * skid + 0.5 * bob);
+        r.squat = q(3.4 * coil + 4.4 * skid + 0.7 * bob);
         r.backArm = [q(-5 * zipT + 3 * skid), q(-2 * skid)];
         r.hx = q(-1 * zipT + 1 * skid - 0.5 * spring);
         tails(r, q(keyed(p, [[0, 0], [g, 1.5, ease], [g + 0.05, -3, cutE], [z, -3], [z + 0.07, 3, ease], [z + 0.17, -1.5, ease], [z + 0.3, 0.8, soft], [1, 0, soft]])));

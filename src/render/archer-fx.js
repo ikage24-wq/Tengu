@@ -8,7 +8,7 @@
 // feathers, no spikes, no specks.
 
 import { RAIN } from '../data/rain.js';
-import { arrowWake, arrowPop, arrowLoose, arrowCharge, lightBead, lightRing, bombCloud } from './archer-blow-fx.js';
+import { arrowWake, arrowPop, arrowLoose, arrowCharge, lightBead, lightRing, bombCloud, rainCloud } from './archer-blow-fx.js';
 import { BALLOON } from '../data/balloon.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -355,12 +355,13 @@ export function drawArcherFx(ctx, f, x, y, p) {
         const bob = Math.sin(u * 2.4) * 1.5;
         glow(ctx, bx, by - 4, w * 0.4 * g, GLOW.mid, 0.25 * cl);
         const top = [[-0.2, -9, 11], [0.04, -13, 13], [0.24, -8, 10]];
-        for (const [fx2, dy, r] of top) puff(ctx, bx + fx2 * w * 0.55, by + dy + bob, r * g, 0.95 * cl);
+        const cloud = top.map(([fx2, dy, r]) => [bx + fx2 * w * 0.55, by + dy + bob, r * g]);
         for (let i = 0; i < 7; i++) {
           const k = i / 6;
           const r = (6 + 4 * Math.sin(Math.PI * k) + 1.5 * rnd(seed, i + 40)) * g;
-          puff(ctx, bx + (k - 0.5) * w * 0.55, by - 2 * Math.sin(Math.PI * k) + Math.sin(u * 3 + i * 1.7) * 0.8 + bob, r, 0.95 * cl);
+          cloud.push([bx + (k - 0.5) * w * 0.55, by - 2 * Math.sin(Math.PI * k) + Math.sin(u * 3 + i * 1.7) * 0.8 + bob, r]);
         }
+        rainCloud(ctx, cloud, 0.95 * cl);
       }
       // The shower.
       const n = RAIN.arrows;
