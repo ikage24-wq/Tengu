@@ -34,10 +34,10 @@ function cloud(ctx, x, y, R, p, seed, E, n = 6) {
     const a = (i / n) * TAU + seed * 5;
     const grow = outBack(clamp01(p / (0.16 + 0.05 * rnd(seed, i))), 1.3);
     const d = R * (0.16 + 0.2 * outCubic(clamp01(p / 0.4))) * (0.85 + 0.3 * rnd(seed, i + 3));
-    blobs.push([x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7 - lift, R * (0.5 + 0.08 * rnd(seed, i + 7)) * grow, 0.17]);
+    blobs.push([x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7 - lift, R * (0.5 + 0.08 * rnd(seed, i + 7)) * grow, 0.24]);
   }
   blobs.push([x, y - lift, R * 0.5 * outBack(clamp01(p / 0.14), 1.3), 0.2]);
-  field(ctx, blobs, E, 0.85 * gone, 'glass');
+  field(ctx, blobs, E, gone, 'glass');
 }
 
 // A see-through bead in any colour (the potion's own, a buff's school colour).
@@ -68,13 +68,14 @@ export function drawGeneralFx(ctx, f, x, y, p) {
       const blobs = [];
       for (let i = 0; i < n; i++) {
         const k = i / (n - 1);
-        const go = outCubic(clamp01(p / (0.5 + 0.3 * k)));
-        const r = (8 + 4 * rnd(seed, i)) * S * outBack(clamp01(p / 0.16), 1.3) * (1 - 0.45 * smooth(seg(p, 0.35, 1)));
-        blobs.push([x + dir * (4 + (12 + 20 * k) * go) * S, y - r * 0.7 - (3 + 9 * k) * p * S, r, 0.3, r * 0.85]);
+        const q = clamp01((p - 0.07 * i) / (1 - 0.07 * i));
+        const go = outCubic(clamp01(q / (0.5 + 0.3 * k)));
+        const r = (6 + 5 * (1 - k) + 2 * rnd(seed, i)) * S * outBack(clamp01(q / 0.16), 1.5) * (1 - 0.5 * smooth(seg(q, 0.35, 1)));
+        blobs.push([x + dir * (4 + (10 + 26 * k) * go) * S, y - r * 0.7 - (2 + 13 * k * k) * q * S, r, 0.44, r * 0.85]);
       }
       // (a forward kick-off: one long low roll of dust under them)
       if (f.streak) blobs.push([x + dir * 10 * S * outCubic(clamp01(p / 0.4)), y - 2.5, 20 * S * (1 - 0.5 * p), 0.26, 4.5 * S]);
-      field(ctx, blobs, DUST, 0.8 * fade, 'glass');
+      field(ctx, blobs, DUST, fade, 'glass');
       return true;
     }
     case 'impact': {
@@ -169,16 +170,16 @@ export function drawGeneralFx(ctx, f, x, y, p) {
       // (a jump in the air: one flat ring opening under her feet and a soft roll of air in it)
       const fade = 1 - smooth(seg(p, 0.4, 1));
       const k = outCubic(p);
-      ring(ctx, x, y + 3 * k, 8 + 20 * k, 2.4 + 5 * k, 2.6 * (1 - p) + 0.5, 0.8 * fade, DUST);
-      field(ctx, [[x, y + 2, (5 + 6 * k) * (1 - smooth(seg(p, 0.2, 0.8))), 0.3, 3]], DUST, 0.7 * fade, 'glass');
+      ring(ctx, x, y + 3 * k, 8 + 22 * k, 2.4 + 5.5 * k, 3.4 * (1 - p) + 0.8, fade, STEEL);
+      field(ctx, [[x - 7 * k, y + 2, (6 + 5 * k) * (1 - smooth(seg(p, 0.2, 0.8))), 0.3, 3.4], [x + 7 * k, y + 2, (6 + 5 * k) * (1 - smooth(seg(p, 0.2, 0.8))), 0.3, 3.4]], STEEL, 0.8 * fade, 'glass');
       return true;
     }
     case 'wallring': {
       // (a kick off a wall: an upright ring on the wall and a puff pushed out from it)
       const fade = 1 - smooth(seg(p, 0.4, 1));
       const k = outCubic(p);
-      ring(ctx, x, y, 2.4 + 5 * k, 8 + 20 * k, 2.6 * (1 - p) + 0.5, 0.8 * fade, DUST);
-      field(ctx, [[x + dir * (4 + 12 * k), y, (5 + 5 * k) * (1 - smooth(seg(p, 0.25, 0.85))), 0.3]], DUST, 0.7 * fade, 'glass');
+      ring(ctx, x, y, 2.4 + 5.5 * k, 8 + 22 * k, 3.4 * (1 - p) + 0.8, fade, STEEL);
+      field(ctx, [[x + dir * (4 + 14 * k), y - 4 * k, (6 + 5 * k) * (1 - smooth(seg(p, 0.25, 0.85))), 0.32], [x + dir * (3 + 8 * k), y + 5 * k, (4 + 4 * k) * (1 - smooth(seg(p, 0.2, 0.75))), 0.3]], STEEL, 0.85 * fade, 'glass');
       return true;
     }
     case 'justflash': {
@@ -227,11 +228,11 @@ export function drawGeneralFx(ctx, f, x, y, p) {
       const fade = 1 - smooth(seg(p, 0.55, 1));
       const tail = smooth(seg(p, 0.1, 1)) * 0.85;
       const blobs = [];
-      const N = Math.max(6, Math.min(60, Math.round(Math.abs(dx) / 4)));
+      const N = Math.max(6, Math.min(60, Math.round(Math.abs(dx) / 5)));
       for (let i = 0; i <= N; i++) {
         const k = i / N;
         if (k < tail) continue;
-        blobs.push([x + dx * k, y - 24 + Math.sin(k * 5 + seed * 6) * 2, 3 + 6 * (k - tail) / (1 - tail + 0.001), 0.2]);
+        blobs.push([x + dx * k, y - 24 + Math.sin(k * 5 + seed * 6) * 2, 4 + 8 * ((k - tail) / (1 - tail + 0.001)) ** 1.3, 0.3]);
       }
       if (blobs.length) field(ctx, blobs, E, 0.9 * fade, 'glass');
       return true;
@@ -239,4 +240,54 @@ export function drawGeneralFx(ctx, f, x, y, p) {
     default:
       return false;
   }
+}
+
+// Level up's light (render/effects.js draws the words over it): a gold ring opens along the floor, a
+// soft see-through column of light rises through her, two hoops climb it and round beads spiral up.
+export function drawLevelLight(ctx, x, y, t, p) {
+  const out = 1 - smooth(seg(p, 0.72, 1));
+  const k0 = outCubic(clamp01(t / 0.45));
+  ring(ctx, x, y - 2, 10 + 50 * k0, 3 + 11 * k0, 4 * (1 - clamp01(t / 0.6)) + 0.6, (1 - smooth(seg(t, 0.25, 0.6))) * 0.9, FORGE);
+  const rise = outCubic(clamp01((t - 0.08) / 0.3));
+  if (rise <= 0) return;
+  const h = 150 * rise;
+  const ga = ctx.globalAlpha;
+  const g = ctx.createLinearGradient(0, y - h, 0, y);
+  g.addColorStop(0, 'rgba(255,236,170,0)');
+  g.addColorStop(0.5, 'rgba(255,226,140,0.3)');
+  g.addColorStop(1, 'rgba(255,214,124,0.5)');
+  ctx.globalAlpha = ga * out;
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(x, y - h / 2, 17 + 2 * Math.sin(t * 5), h / 2 + 4, 0, 0, TAU);
+  ctx.fill();
+  ctx.globalAlpha = ga;
+  for (let i = 0; i < 2; i++) {
+    const q = ((t * 0.9 + i * 0.5) % 1);
+    ring(ctx, x, y - 6 - (h - 16) * q, 20 - 5 * q, 6 - 1.5 * q, 2.2, 0.8 * out * Math.sin(q * Math.PI), FORGE);
+  }
+  const blobs = [];
+  for (let i = 0; i < 6; i++) {
+    const q = ((t * 0.7 + i / 6) % 1);
+    const a = i * 2.1 + t * 3.2;
+    blobs.push([x + Math.cos(a) * (19 - 6 * q), y - 4 - (h - 8) * q, 3.8 * Math.sin(q * Math.PI), 0.52]);
+  }
+  field(ctx, blobs, FORGE, out, 'glass');
+}
+
+// A fast fall's wake (render/scene.js): one soft ribbon of air up along the path she just dropped,
+// fat at her and thinning to its tail, in place of the grey copies of her.
+export function drawFallWake(ctx, pts, cam, time, life) {
+  if (pts.length < 2) return;
+  const blobs = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[Math.min(pts.length - 1, i + 1)];
+    for (let j = 0; j < 2; j++) {
+      const px = a.x + (b.x - a.x) * j * 0.5, py = a.y + (b.y - a.y) * j * 0.5;
+      const young = 1 - clamp01((time - a.at) / life);
+      if (young <= 0.03) continue;
+      blobs.push([px - cam.x, py - cam.y, 2 + 8 * young ** 1.3, 0.1 + 0.2 * young]);
+    }
+  }
+  if (blobs.length) field(ctx, blobs, STEEL, 0.75, 'glass');
 }

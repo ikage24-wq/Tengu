@@ -1,7 +1,7 @@
 // Skill effects, projectiles, hit sparks, damage numbers, and loot on the ground.
 // Everything is drawn in screen space from world positions minus the camera.
 
-import { drawGeneralFx } from './general-fx.js';
+import { drawGeneralFx, drawLevelLight } from './general-fx.js';
 import { drawBoomer } from './boomer-fx.js';
 import { drawThiefCut } from './thief-blow-fx.js';
 import { drawMeteorFx } from './mage-meteor-fx.js';
@@ -814,35 +814,12 @@ function drawFx(ctx, f, cam, time) {
       break;
     }
     case 'levelup': {
-      // A sequence, one beat after another: a gold ring bursts along the ground, a column of
-      // light shoots up, "LEVEL UP!" drops in letter by letter with a bounce, and a shine sweeps
-      // across it; motes in the column cycle through the gold ramp.
+      // The light (render/general-fx.js drawLevelLight: a ring along the floor, a see-through column,
+      // hoops and beads climbing it), then "LEVEL UP!" drops in letter by letter with a bounce and a
+      // shine sweeps across it.
       const t = f.t;
       const out = p > 0.75 ? (1 - p) / 0.25 : 1;
-      if (t < 0.4) {
-        const k = easeOut(t / 0.4);
-        ctx.globalAlpha = 1 - t / 0.4;
-        shock(ctx, x, y - 2, 10 + 46 * k, 3 + 10 * k, 5 * (1 - k) + 1, '#ffe36b');
-      }
-      const rise = easeOut(Math.min(1, Math.max(0, (t - 0.08) / 0.25)));
-      if (rise > 0) {
-        const h = 150 * rise;
-        ctx.globalAlpha = out;
-        const g = ctx.createLinearGradient(0, y - h, 0, y);
-        g.addColorStop(0, 'rgba(255,243,166,0)');
-        g.addColorStop(1, 'rgba(255,243,166,0.75)');
-        ctx.fillStyle = g;
-        ctx.fillRect(x - 16, y - h, 32, h);
-        ctx.fillStyle = '#ffffff';
-        ctx.globalAlpha = out * 0.8;
-        ctx.fillRect(x - 3, y - h * 0.85, 6, h * 0.85);
-        const ramp = ['#ffffff', '#fff3a6', '#ffe36b', '#ffb347', '#ffe36b', '#fff3a6'];
-        const step = Math.floor(time * 12);
-        ctx.globalAlpha = out;
-        for (let i = 0; i < 10; i++) {
-          sparkle(ctx, x - 22 + ((i * 17) % 44), y - ((t * 100 + i * 23) % h), 3, ramp[(i + step) % ramp.length]);
-        }
-      }
+      drawLevelLight(ctx, x, y, t, p);
       // The words go on the main canvas only, so the glow doesn't wash the gold out to white.
       if (!inked(ctx)) break;
       const word = 'LEVEL UP!';

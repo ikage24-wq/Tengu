@@ -60,6 +60,7 @@ import { drawStreet, drawTownsfolk, npcRoutine, drawParty, drawFallen, animFor }
 import { botsIn, bodiedIn } from '../world/bots.js';
 import { partyMembers } from '../world/party.js';
 import { drawGhosts } from './ghosts.js';
+import { drawFallWake } from './general-fx.js';
 import { othersHere } from '../net/online.js';
 import { selfOn } from '../world/gadgets.js';
 import { drawReel, drawDuelFoe } from './duel.js';
@@ -1872,7 +1873,13 @@ function drawAfterimages(ctx, world, look, gear, cam, state, time) {
   if (rushing && (!lastW || Math.hypot(lastW.x - b.x, lastW.y - b.y) > 3)) wake.push({ x: b.x + b.facing * 6, y: b.y - b.h * 0.42, at: time });
   while (wake.length && (time - wake[0].at > 0.22 || time < wake[0].at)) wake.shift();
   if (wake.length > 1) drawWarriorWake(ctx, wake, cam, time, 0.22);
-  if (!rush && b.fastFall && (!last || Math.abs(last.x - b.x) > 9 * gap || Math.abs(last.y - b.y) > 9 * gap)) g.push({ x: b.x, y: b.y, at: time, state, tint: '#8a93a8' });
+  // (A fast fall leaves one ribbon of air up along her drop, not grey copies of her: render/general-fx.js
+  // drawFallWake, 2026-12-14.)
+  const fall = (feel.fall ??= []);
+  const lastF = fall.at(-1);
+  if (!rush && b.fastFall && (!lastF || Math.hypot(lastF.x - b.x, lastF.y - b.y) > 4)) fall.push({ x: b.x, y: b.y - b.h * 0.7, at: time });
+  while (fall.length && (time - fall[0].at > 0.2 || time < fall[0].at)) fall.shift();
+  if (fall.length > 1) drawFallWake(ctx, fall, cam, time, 0.2);
   // Endless Fox-Fire blurs with speed: copies of the poses she just threw from linger in blue fox
   // fire on top of her, more often, longer and brighter the further the barrage has built, so flat
   // out her arms are a smear of hands and stars. They drift back off her a little as they fade.
