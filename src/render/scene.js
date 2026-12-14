@@ -60,7 +60,7 @@ import { drawStreet, drawTownsfolk, npcRoutine, drawParty, drawFallen, animFor }
 import { botsIn, bodiedIn } from '../world/bots.js';
 import { partyMembers } from '../world/party.js';
 import { drawGhosts } from './ghosts.js';
-import { drawFallWake } from './general-fx.js';
+import { drawFallWake, drawGroupHeal } from './general-fx.js';
 import { INK } from './thief-blow-fx.js';
 import { othersHere } from '../net/online.js';
 import { selfOn } from '../world/gadgets.js';
@@ -84,7 +84,7 @@ import { drawCarnivalBack, drawCarnivalFront, drawCarnivalObject, CARNIVAL_HINT 
 import { drawObsBack, drawObsFront, drawObsObject, OBS_HINT } from './observatory.js';
 import { castWarn, castHit, OWN_WARN } from './bossfx.js';
 import { dreamShot } from './dreamfx.js';
-import { healRing, shotOrb, crashBurst } from './mobfx.js';
+import { shotOrb, crashBurst } from './mobfx.js';
 import { drawVolcanoBack, drawVolcanoFront, drawVolcanoObject, VOLCANO_HINT } from './volcano.js';
 import { drawTheatreBack, drawTheatreFront, drawTheatreObject, drawTheatreSet, THEATRE_HINT } from './theatre.js';
 import { drawWhaleBack, drawWhaleFront, drawWhaleObject, drawWhaleSet, WHALE_HINT } from './skywhale.js';
@@ -2162,7 +2162,7 @@ function drawDungeonFront(ctx, world, cam, time) {
     ctx.save();
     // (In the remade monsters' soft style: render/mobfx.js.)
     if (v.kind === 'groupheal') {
-      healRing(ctx, x, y, p);
+      drawGroupHeal(ctx, x, y, p);
     } else if (v.kind === 'spit') {
       const sx = x + (v.tx - v.x) * p;
       const sy = y + (v.ty - v.y) * p - Math.sin(p * Math.PI) * 18;

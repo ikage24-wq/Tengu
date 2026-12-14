@@ -405,13 +405,3 @@ function plus(ctx, x, y, s, al) {
   ctx.stroke();
   ctx.restore();
 }
-export function healRing(ctx, x, y, p) {
-  const e = easeOut(p);
-  const fade = 1 - sstep((p - 0.35) / 0.65);
-  ring(ctx, x, y - 4, 30 + e * 120, 6 + e * 18, 3 * (1 - p) + 0.6, '#8fe0a0', fade);
-  glowDisc(ctx, x, y - 20, 26, '#c8f8d4', 0.4 * fade);
-  for (let k = 0; k < 3; k++) {
-    const u = clamp01(p * 1.3 - k * 0.12);
-    plus(ctx, x + (k - 1) * 16, y - 26 - u * 22 - (k === 1 ? 6 : 0), 3.4 * pop(u, 0.3, 0.5), 1);
-  }
-}

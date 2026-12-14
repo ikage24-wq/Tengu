@@ -17,6 +17,9 @@
 //   ultcue      rings drawn in to her and a bead swelling, the tell before a big move
 //   castcircle  a flat circle on the floor with beads running round it
 //   blink chargetrail  one ribbon from where she was to where she is
+//   heal healbloom healglow  a mint ring and pool at their feet, strands of beads winding up, a pop over their head
+//   teamrevive  a peach ring, a soft column of light and rising beads
+//   hearts      soft see-through hearts floating up
 import { field, ring, DUST, STEEL, FIRE, ICE, ZAP, HEAL, FORGE, clamp01, seg, smooth, outCubic, outBack, rnd } from './field-fx.js';
 
 const TAU = Math.PI * 2;
@@ -237,6 +240,53 @@ export function drawGeneralFx(ctx, f, x, y, p) {
       if (blobs.length) field(ctx, blobs, E, 0.9 * fade, 'glass');
       return true;
     }
+    case 'heal':
+      if (f.box) return false; // (an old area spell of the same name keeps its own drawing)
+      healLight(ctx, x, y, p, seed, 1, 26, true);
+      return true;
+    case 'healbloom':
+      healLight(ctx, x, y, p, seed, 1, f.r ? Math.min(140, f.r) : 90, true);
+      return true;
+    case 'healglow':
+      healLight(ctx, x, y, p, seed, 0.7, 16, false);
+      return true;
+    case 'teamrevive': {
+      // (getting back up: a peach ring along the floor, a soft column of light through them, beads rising)
+      const out = 1 - smooth(seg(p, 0.65, 1));
+      const k0 = outCubic(clamp01(p / 0.35));
+      ring(ctx, x, y - 2, 8 + 30 * k0, 2.5 + 8 * k0, 3.2 * (1 - p) + 0.6, 0.9 * (1 - smooth(seg(p, 0.3, 0.7))), FORGE);
+      const h = 84 * outCubic(clamp01((p - 0.06) / 0.3));
+      if (h > 2) {
+        const ga = ctx.globalAlpha;
+        const g = ctx.createLinearGradient(0, y - h, 0, y);
+        g.addColorStop(0, 'rgba(255,214,180,0)');
+        g.addColorStop(1, 'rgba(255,196,150,0.5)');
+        ctx.globalAlpha = ga * out;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(x, y - h / 2, 14, h / 2 + 3, 0, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = ga;
+        const blobs = [];
+        for (let i = 0; i < 4; i++) {
+          const q = (p * 1.6 + i / 4) % 1;
+          const a = i * 2.3 + p * 6;
+          blobs.push([x + Math.cos(a) * (14 - 4 * q), y - 4 - (h - 6) * q, 3.4 * Math.sin(q * Math.PI), 0.5]);
+        }
+        field(ctx, blobs, FORGE, out, 'glass');
+      }
+      return true;
+    }
+    case 'hearts': {
+      // (someone pleased with you: soft see-through hearts floating up, swaying, thinning away)
+      const N = f.n ?? 3;
+      for (let i = 0; i < N; i++) {
+        const k = clamp01(p * 1.3 - i * 0.12);
+        if (k <= 0 || k >= 1) continue;
+        softHeart(ctx, x + (i - (N - 1) / 2) * 9 + Math.sin(k * 6 + i) * 3, y - k * 34, 4.2 * outBack(clamp01(k / 0.2), 1.6), i % 2 ? '#ffb3cf' : '#ff7fa8', 0.9 * (1 - smooth(seg(k, 0.55, 1))));
+      }
+      return true;
+    }
     default:
       return false;
   }
@@ -290,4 +340,73 @@ export function drawFallWake(ctx, pts, cam, time, life, E = STEEL) {
     }
   }
   if (blobs.length) field(ctx, blobs, E, 0.95, 'glass');
+}
+
+// A heal on someone (the old mint flower, ribbons and twinkles, in the see-through look): a mint ring
+// spreading along the floor from a pool of light at their feet, two strands of beads winding up round
+// them, a soft bead of warmth at their heart, and a round bead that pops over their head as it ends.
+// `k` its size, `ringR` how far the floor ring spreads, `full` the strands and the pop too.
+function healLight(ctx, x, y, p, seed, k, ringR, full) {
+  const fade = 1 - smooth(seg(p, 0.7, 1));
+  const v = clamp01((p - 0.04) / 0.56);
+  if (v > 0 && v < 1) {
+    const R = 8 * k + outCubic(v) * ringR;
+    ring(ctx, x, y - 1, R, R * 0.3, 2.8 * k * (1 - v) + 0.6, 0.9 * (1 - v), HEAL);
+  }
+  const pool = outBack(clamp01(p / 0.3), 1.4) * (1 - smooth(seg(p, 0.4, 0.85)));
+  const blobs = [[x, y - 2, 15 * k * pool, 0.4, 4.5 * k * pool]];
+  // the warmth at their heart
+  blobs.push([x, y - 20 * k, (5 + 5 * Math.sin(clamp01((p - 0.08) / 0.78) * Math.PI)) * k, 0.34 * Math.sin(clamp01((p - 0.08) / 0.78) * Math.PI)]);
+  const H = 62 * k;
+  const n = full ? 2 : 1;
+  for (let sIdx = 0; sIdx < n; sIdx++) {
+    for (let i = 0; i < (full ? 5 : 3); i++) {
+      const q = clamp01((p - 0.05 - i * 0.06) / 0.6);
+      if (q <= 0 || q >= 1) continue;
+      const h = outCubic(q) * H;
+      const an = seed * TAU + sIdx * Math.PI + (h / H) * TAU * 1.15 + p * 2;
+      const near = Math.sin(an) * 0.5 + 0.5;
+      blobs.push([x + Math.cos(an) * (15 - 5 * (h / H)) * k, y - h + Math.sin(an) * 3 * k, (3.6 + 2.6 * near) * k * Math.sin(q * Math.PI) ** 0.6 * (1 - i * 0.1), 0.46 + 0.16 * near]);
+    }
+  }
+  field(ctx, blobs, HEAL, fade, 'glass');
+  if (!full) return;
+  const c = clamp01((p - 0.5) / 0.5);
+  if (c > 0 && c < 1) {
+    const hy = y - 60 * k;
+    const a = 1 - smooth(seg(c, 0.5, 1));
+    field(ctx, [[x, hy, 6.5 * k * outBack(clamp01(c / 0.35), 1.8) * (1 - 0.4 * smooth(seg(c, 0.4, 1))), 0.6]], FORGE, a, 'glass');
+    ring(ctx, x, hy, (5 + 13 * outCubic(c)) * k, (5 + 13 * outCubic(c)) * k, 1.6 * (1 - c) + 0.4, 0.7 * a, HEAL);
+  }
+}
+
+// A party healer's heal over the whole group in a dungeon (render/scene.js): one wide mint ring rolling
+// out along the floor, a pool of light where it started, three beads rising.
+export function drawGroupHeal(ctx, x, y, p) {
+  const fade = 1 - smooth(seg(p, 0.35, 1));
+  const e = outCubic(p);
+  ring(ctx, x, y - 4, 30 + e * 120, 6 + e * 18, 3.4 * (1 - p) + 0.7, 0.9 * fade, HEAL);
+  const blobs = [[x, y - 6, 26 * outBack(clamp01(p / 0.3), 1.3), 0.34, 7]];
+  for (let i = 0; i < 3; i++) {
+    const u = clamp01(p * 1.3 - i * 0.12);
+    blobs.push([x + (i - 1) * 18, y - 22 - u * 28 - (i === 1 ? 6 : 0), 6 * Math.sin(u * Math.PI), 0.55]);
+  }
+  field(ctx, blobs, HEAL, fade, 'glass');
+}
+
+function softHeart(ctx, x, y, r, color, a) {
+  if (r <= 0.3 || a <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha *= a;
+  const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, 0, x, y, r * 1.5);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.35, color);
+  g.addColorStop(1, color + '55');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x, y + r * 0.95);
+  ctx.bezierCurveTo(x - r * 1.3, y, x - r * 0.95, y - r, x, y - r * 0.3);
+  ctx.bezierCurveTo(x + r * 0.95, y - r, x + r * 1.3, y, x, y + r * 0.95);
+  ctx.fill();
+  ctx.restore();
 }
