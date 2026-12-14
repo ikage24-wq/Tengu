@@ -6,5 +6,6 @@ import { BUG_ARTS, BUG_DEFS } from './base.js';
 
 const art = BUG_ARTS.blank_bee;
 const def = BUG_DEFS.bee;
-export const BELLMOTH_ART = { ...art };
+// (noHop, 2026-12-14: it has its own idle and its own proud bow, so none of the shared idle hops and notes)
+export const BELLMOTH_ART = { ...art, noHop: true };
 export const BELLMOTH_SIZE = { w: def.w, h: def.h, speed: def.speed };
