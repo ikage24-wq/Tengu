@@ -168,6 +168,6 @@ export function rainCircle(ctx, x, y, rx, open, a, u) {
   }
   ctx.restore();
   ctx.globalAlpha = ga;
-  const beat = 5 + 1.4 * Math.sin(u * 8);
+  const beat = 7 + 2.4 * Math.sin(u * u * 9);
   field(ctx, [[x, y, beat * open, 0.6, beat * 0.5 * open]], GOLD, a, 'glass');
 }

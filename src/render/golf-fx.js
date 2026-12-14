@@ -7,6 +7,7 @@
 // lick of flame left on each landing, a round bonk on anything it bowls into, and the hole-out: a
 // bloom of fire whose petals open and curl away, leaving a little flag standing in the embers.
 import { GOLF } from '../data/golf.js';
+import { cuteFace } from './face-fx.js';
 
 import { TAU, clamp01, lerp, seg, smooth, outCubic, outBack, rnd, FIRE, field, soft, pool, ring as ringOf, bead as beadOf, streamer, lick } from './field-fx.js';
 
@@ -52,6 +53,8 @@ function tee(ctx, f, x, y, u) {
   const blobs = [[x, cy, r * 1.24, 0.82], [x, cy + r * 0.1, r * (0.6 + 0.22 * hot), 0.42 + 0.3 * hot]];
   lick(blobs, x, cy - r * 0.25, 15 + 6 * hot, r * 0.72, u, sd, 5, 1.45);
   fire(ctx, blobs);
+  // Its face (render/face-fx.js): calm on the tee, worried as she winds up, eyes screwed shut for the hit.
+  cuteFace(ctx, x, cy + r * 0.1, r * 1.1, hot > 0.85 ? 'squeeze' : hot > 0.15 ? 'worried' : 'calm', u, '#8a2a1c', smooth(seg(g, 0.6, 1)));
   for (let i = 0; i < 3; i++) {
     const q = (u * 0.85 + i / 3 + sd) % 1;
     bead(ctx, x + (rnd(sd, i) - 0.5) * 24 + Math.sin(q * 5 + i) * 2.4, y - 5 - q * 27, 1.7 * Math.sin(Math.PI * q) * g, 1);
@@ -178,6 +181,8 @@ function ball(ctx, f, x, y, u) {
     const [nx, ny] = side(j, (i % 2 ? 1 : -1) * (4 + 7 * q));
     bead(ctx, pts[j][0] + nx, pts[j][1] + ny - 9 * q * q, 1.9 * Math.sin(Math.PI * q) ** 0.7, 1);
   }
+  // (its face, screaming all the way)
+  cuteFace(ctx, x, y, R * 1.1, 'scream', u, '#8a2a1c');
 }
 
 // ---- A bounce: the splat ----

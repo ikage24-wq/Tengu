@@ -1,5 +1,6 @@
 // Blizzard's effects (world/blizzard.js; its clock data/blizzard.js), made from scratch 2026-12-13 on
-// the heat field (render/field-fx.js). A wide storm that goes round her, no cloud:
+// the heat field (render/field-fx.js). A wide storm that goes round her, and since 2026-12-14 one
+// small cloud with a face over her head that wakes up and blows (a try-out the player asked to test):
 //   the storm   long scarves of cold wind circling her at five heights, all the same way round, each
 //               passing behind her and coming round in front (the far half is drawn behind her and
 //               the monsters, the near half in front), with fat round snowballs riding them down;
@@ -11,6 +12,7 @@
 import { BLIZZ, blizzStop } from '../data/blizzard.js';
 import { TAU, clamp01, seg, smooth, outCubic, rnd, ICE, field, pool, ring, bead } from './field-fx.js';
 import { onMob } from './fx-sprites.js';
+import { cuteFace } from './face-fx.js';
 
 // Each scarf: height over the floor (px), its share of the reach, how flat its circle lies (px),
 // turns a second, its length (radians), its thickness, where it starts.
@@ -89,6 +91,29 @@ function storm(ctx, f, x, y, front) {
     for (let i = 0; i < 2; i++) {
       const a = e * 5 + i * Math.PI;
       bead(ctx, tx + Math.cos(a) * 14, ty + Math.sin(a) * 5, 1.7, live, ICE);
+    }
+    // The storm's own little cloud over her head (render/face-fx.js): asleep as the storm starts,
+    // then awake, then blowing with its cheeks puffed, swelling the longer the storm runs.
+    const age = e - BLIZZ.up;
+    const big = 1 + 0.35 * smooth(seg(age, 0.4, 2.4));
+    const cx = x - dir * 6 + Math.sin(e * 1.7) * 5;
+    const cy = y - 132 + Math.sin(e * 2.6) * 3;
+    const cr = 13 * big * outCubic(grow);
+    const puffs = [[cx, cy, cr, 0.5]];
+    for (let i = 0; i < 5; i++) {
+      const a = Math.PI + (i / 4) * Math.PI;
+      puffs.push([cx + Math.cos(a) * cr * 0.95, cy + Math.sin(a) * cr * 0.5 + cr * 0.15, cr * (0.62 + 0.08 * Math.sin(e * 3 + i * 2)), 0.36]);
+    }
+    puffs.push([cx - cr * 0.7, cy + cr * 0.35, cr * 0.6, 0.36], [cx + cr * 0.7, cy + cr * 0.35, cr * 0.6, 0.36]);
+    field(ctx, puffs, ICE, live, 'glass');
+    const mood = out > 0.3 ? 'sleepy' : age < 0.35 ? 'sleepy' : age < 0.9 ? 'calm' : 'blow';
+    cuteFace(ctx, cx, cy + cr * 0.12, cr * 0.95, mood, e, '#3f5a9a', live);
+    // (its breath: round puffs blown down into the storm)
+    if (mood === 'blow') {
+      for (let i = 0; i < 3; i++) {
+        const q = (e * 1.6 + i / 3) % 1;
+        bead(ctx, cx + Math.sin(q * 4 + i * 2) * 5 * q, cy + cr * 0.6 + q * 34, (2 + 2.4 * q) * (1 - q) * big, live, ICE);
+      }
     }
   }
   ctx.restore();
