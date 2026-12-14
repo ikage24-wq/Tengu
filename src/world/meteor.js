@@ -70,7 +70,7 @@ export function tickMeteor(world, intent = null, held = null, dt = 1 / 60) {
   }
   if (!s.dropped && e >= METEOR.drop) {
     s.dropped = true;
-    world.fx.push({ kind: 'mgrock', x: s.x, y: s.y, dx: 0, dy: -METEOR.high, size: 1 + 0.2 * lvl, dir: s.dir, t: 0, dur: METEOR.land - METEOR.drop, seed: Math.random() });
+    world.fx.push({ kind: 'mgrock', x: s.x, y: s.y, dx: 0, dy: -METEOR.high, size: 1 + 0.2 * lvl, lvl, dir: s.dir, t: 0, dur: METEOR.land - METEOR.drop, seed: Math.random() });
   }
   if (e >= METEOR.land) {
     boom(world, s, lvl);
