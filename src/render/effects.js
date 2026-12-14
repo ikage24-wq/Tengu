@@ -1,6 +1,7 @@
 // Skill effects, projectiles, hit sparks, damage numbers, and loot on the ground.
 // Everything is drawn in screen space from world positions minus the camera.
 
+import { drawGeneralFx } from './general-fx.js';
 import { drawBoomer } from './boomer-fx.js';
 import { drawThiefCut } from './thief-blow-fx.js';
 import { drawMeteorFx } from './mage-meteor-fx.js';
@@ -554,6 +555,11 @@ function drawFx(ctx, f, cam, time) {
   const x = f.x - cam.x;
   const y = f.y - cam.y;
   ctx.save();
+  // (The general effects, remade 2026-12-14: render/general-fx.js. It takes the ones it knows.)
+  if (drawGeneralFx(ctx, f, x, y, p)) {
+    ctx.restore();
+    return;
+  }
   if (f.kind === 'mgtip') {
     drawTip(ctx, f, cam);
     ctx.restore();

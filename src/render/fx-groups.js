@@ -63,13 +63,9 @@ export const FX_GROUPS = {
     'celtgclapbig',
     'celwindspin',
     'celwrcrack',
-    'celwrdust',
-    'celwrhit',
-    'celwrhitbig',
     'celwrslash',
     'celwrslashheavy',
     'celwrspin',
-    'celwrthrust',
     'celwrwave',
   ],
   coop: [

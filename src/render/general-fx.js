@@ -1,0 +1,242 @@
+// The game's general effects (the ones every job and every map shares), remade 2026-12-14 on the
+// heat field (render/field-fx.js) in the same see-through, flowing look as the four jobs' own: the
+// player, "Just replace all at once". Round all the way: no stars, no spikes, no specks, few pieces.
+// render/effects.js drawFx asks here first; an effect not listed below keeps its old drawing.
+//   puff        foot dust: a few round rolls of dust let go along the floor, rising as they thin
+//   impact      a plain hit on a monster: one bead that pops, three drops, a ring
+//   spark       a small flash at a muzzle or a hand
+//   buff potion a ring opening at her feet and round beads spiralling up, in the effect's colour
+//   powerup     a ring of warm light lifting off the floor round her, beads rising in it
+//   roar        two rings rolling out as far as the roar reaches
+//   mountpoof   one soft cloud of dust blooming where the mount appears or goes
+//   chargeglow  a bead of light swelling at her hand while she charges
+//   blinksmoke  one soft puff where she vanished
+//   blinkin     a ring closing in and a bead of light where she arrives
+//   airring wallring  a ring and a roll of air off a jump in the air or a kick off a wall
+//   justflash   a warm bead and a ring for perfect timing
+//   ultcue      rings drawn in to her and a bead swelling, the tell before a big move
+//   castcircle  a flat circle on the floor with beads running round it
+//   blink chargetrail  one ribbon from where she was to where she is
+import { field, ring, DUST, STEEL, FIRE, ICE, ZAP, HEAL, FORGE, clamp01, seg, smooth, outCubic, outBack, rnd } from './field-fx.js';
+
+const TAU = Math.PI * 2;
+const BY_SCHOOL = { fire: FIRE, blaze: FIRE, ice: ICE, frost: ICE, lightning: ZAP, storm: ZAP, thunder: ZAP, holy: FORGE, light: FORGE, nature: HEAL, heal: HEAL, wind: HEAL };
+const elementOf = (f) => BY_SCHOOL[f.school] ?? BY_SCHOOL[f.element] ?? STEEL;
+
+// One soft cloud: `n` lobes round a heart, bloomed out quick, lifting and melting away. One field,
+// so the lobes are a single body (never a bunch of separate bubbles).
+function cloud(ctx, x, y, R, p, seed, E, n = 6) {
+  const gone = 1 - smooth(seg(p, 0.35, 1));
+  if (gone <= 0.02) return;
+  const lift = R * 0.35 * smooth(seg(p, 0.1, 1));
+  const blobs = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + seed * 5;
+    const grow = outBack(clamp01(p / (0.16 + 0.05 * rnd(seed, i))), 1.3);
+    const d = R * (0.16 + 0.2 * outCubic(clamp01(p / 0.4))) * (0.85 + 0.3 * rnd(seed, i + 3));
+    blobs.push([x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7 - lift, R * (0.5 + 0.08 * rnd(seed, i + 7)) * grow, 0.17]);
+  }
+  blobs.push([x, y - lift, R * 0.5 * outBack(clamp01(p / 0.14), 1.3), 0.2]);
+  field(ctx, blobs, E, 0.85 * gone, 'glass');
+}
+
+// A see-through bead in any colour (the potion's own, a buff's school colour).
+function tintBead(ctx, x, y, r, color, a) {
+  if (r <= 0.5 || a <= 0.02) return;
+  const ga = ctx.globalAlpha;
+  ctx.globalAlpha = ga * clamp01(a);
+  const g = ctx.createRadialGradient(x - r * 0.2, y - r * 0.25, 0, x, y, r);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.35, color);
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fill();
+  ctx.globalAlpha = ga;
+}
+
+export function drawGeneralFx(ctx, f, x, y, p) {
+  const seed = f.seed ?? 0.5;
+  const dir = f.dir < 0 ? -1 : 1;
+  switch (f.kind) {
+    case 'puff': {
+      const S = f.size ?? 1;
+      const n = Math.max(2, Math.min(4, f.n ?? 3));
+      const fade = 1 - smooth(seg(p, 0.45, 1));
+      if (fade <= 0.02) return true;
+      const blobs = [];
+      for (let i = 0; i < n; i++) {
+        const k = i / (n - 1);
+        const go = outCubic(clamp01(p / (0.5 + 0.3 * k)));
+        const r = (8 + 4 * rnd(seed, i)) * S * outBack(clamp01(p / 0.16), 1.3) * (1 - 0.45 * smooth(seg(p, 0.35, 1)));
+        blobs.push([x + dir * (4 + (12 + 20 * k) * go) * S, y - r * 0.7 - (3 + 9 * k) * p * S, r, 0.3, r * 0.85]);
+      }
+      // (a forward kick-off: one long low roll of dust under them)
+      if (f.streak) blobs.push([x + dir * 10 * S * outCubic(clamp01(p / 0.4)), y - 2.5, 20 * S * (1 - 0.5 * p), 0.26, 4.5 * S]);
+      field(ctx, blobs, DUST, 0.8 * fade, 'glass');
+      return true;
+    }
+    case 'impact': {
+      const E = elementOf(f);
+      const cy = y - (f.h ?? 44) / 2;
+      const fade = 1 - smooth(seg(p, 0.4, 1));
+      const pop = (5 + 9 * outCubic(clamp01(p / 0.18))) * (1 - smooth(seg(p, 0.18, 0.7)));
+      const blobs = [[x, cy, pop, 0.66]];
+      const out = outCubic(clamp01(p / 0.6));
+      for (let i = 0; i < 3; i++) {
+        const a = seed * 6 + (i / 3) * TAU;
+        blobs.push([x + Math.cos(a) * (8 + 15 * out), cy + Math.sin(a) * (8 + 15 * out) * 0.85 + 6 * p * p, 3.4 * (1 - 0.7 * smooth(seg(p, 0.3, 1))), 0.5]);
+      }
+      field(ctx, blobs, E, fade, 'glass');
+      const R = 8 + 16 * out;
+      ring(ctx, x, cy, R, R * 0.9, 2.2 * (1 - p) + 0.4, 0.65 * fade, E);
+      return true;
+    }
+    case 'spark': {
+      const r = (3 + 5 * outCubic(clamp01(p / 0.3))) * (1 - smooth(seg(p, 0.3, 1)));
+      field(ctx, [[x, y, r, 0.62]], FORGE, 1 - smooth(seg(p, 0.5, 1)), 'glass');
+      return true;
+    }
+    case 'buff':
+    case 'potion': {
+      const color = f.color ?? '#ffe36b';
+      const fade = 1 - smooth(seg(p, 0.55, 1));
+      const ga = ctx.globalAlpha;
+      ctx.globalAlpha = ga * 0.85 * fade;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.6 * (1 - p) + 0.6;
+      ctx.beginPath();
+      ctx.ellipse(x, y - 2, 5 + 19 * outCubic(p), 1.6 + 5 * outCubic(p), 0, 0, TAU);
+      ctx.stroke();
+      ctx.globalAlpha = ga;
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * TAU + p * 4.5;
+        const near = Math.sin(a) * 0.5 + 0.5;
+        tintBead(ctx, x + Math.cos(a) * 15, y - 8 - p * 38 - Math.sin(a) * 4, (3 + 1.6 * near) * Math.sin(Math.min(1, p * 4) * Math.PI * 0.5), color, fade * (0.6 + 0.4 * near));
+      }
+      return true;
+    }
+    case 'powerup': {
+      const E = elementOf(f);
+      const B = f.big ? 1.35 : 1;
+      const fade = 1 - smooth(seg(p, 0.5, 1));
+      const up = outCubic(p);
+      ring(ctx, x, y - 4 - 34 * up * B, (20 - 4 * up) * B, (6 - 1.5 * up) * B, 2.6 * (1 - p) + 0.6, 0.85 * fade, E);
+      ring(ctx, x, y - 2, (8 + 22 * up) * B, (2.5 + 6 * up) * B, 2 * (1 - p) + 0.4, 0.6 * fade, E);
+      const blobs = [];
+      for (let i = 0; i < 4; i++) {
+        const q = clamp01(p * 1.3 - i * 0.08);
+        const a = seed * 6 + i * 1.7 + q * 3;
+        blobs.push([x + Math.cos(a) * 13 * B, y - 6 - 46 * q * B, 3.6 * Math.sin(q * Math.PI) * B, 0.52]);
+      }
+      field(ctx, blobs, E, fade, 'glass');
+      return true;
+    }
+    case 'roar': {
+      const E = elementOf(f);
+      const R = f.r ?? 120;
+      for (let i = 0; i < 2; i++) {
+        const q = clamp01((p - i * 0.18) / 0.8);
+        if (q <= 0) continue;
+        const k = outCubic(q);
+        ring(ctx, x, y - 24, R * k, R * k * 0.78, 4 * (1 - q) + 0.8, 0.75 * (1 - smooth(seg(q, 0.45, 1))), E);
+      }
+      return true;
+    }
+    case 'mountpoof':
+      cloud(ctx, x, y - 16, 26, p, seed + (f.on ? 0.3 : 0), DUST, 7);
+      return true;
+    case 'chargeglow': {
+      const E = elementOf(f);
+      const grow = 3 + 6 * smooth(p);
+      field(ctx, [[x, y, grow * (1 + 0.1 * Math.sin(p * 40)), 0.6]], E, 0.95 * smooth(p / 0.15), 'glass');
+      return true;
+    }
+    case 'blinksmoke':
+      if (f.t < 0) return true;
+      cloud(ctx, x, y - 22, 20, p, seed, DUST, 5);
+      return true;
+    case 'blinkin': {
+      const E = elementOf(f);
+      const fade = 1 - smooth(seg(p, 0.5, 1));
+      const R = 26 * (1 - outCubic(p)) + 4;
+      ring(ctx, x, y - 22, R, R, 2.4, 0.8 * fade, E);
+      field(ctx, [[x, y - 22, (4 + 8 * outCubic(clamp01(p / 0.25))) * (1 - smooth(seg(p, 0.25, 0.9))), 0.62]], E, fade, 'glass');
+      return true;
+    }
+    case 'airring': {
+      // (a jump in the air: one flat ring opening under her feet and a soft roll of air in it)
+      const fade = 1 - smooth(seg(p, 0.4, 1));
+      const k = outCubic(p);
+      ring(ctx, x, y + 3 * k, 8 + 20 * k, 2.4 + 5 * k, 2.6 * (1 - p) + 0.5, 0.8 * fade, DUST);
+      field(ctx, [[x, y + 2, (5 + 6 * k) * (1 - smooth(seg(p, 0.2, 0.8))), 0.3, 3]], DUST, 0.7 * fade, 'glass');
+      return true;
+    }
+    case 'wallring': {
+      // (a kick off a wall: an upright ring on the wall and a puff pushed out from it)
+      const fade = 1 - smooth(seg(p, 0.4, 1));
+      const k = outCubic(p);
+      ring(ctx, x, y, 2.4 + 5 * k, 8 + 20 * k, 2.6 * (1 - p) + 0.5, 0.8 * fade, DUST);
+      field(ctx, [[x + dir * (4 + 12 * k), y, (5 + 5 * k) * (1 - smooth(seg(p, 0.25, 0.85))), 0.3]], DUST, 0.7 * fade, 'glass');
+      return true;
+    }
+    case 'justflash': {
+      // (perfect timing: a warm bead that pops at her chest and one ring off it)
+      const fade = 1 - smooth(seg(p, 0.45, 1));
+      const k = outCubic(p);
+      field(ctx, [[x, y - 26, (6 + 10 * outCubic(clamp01(p / 0.2))) * (1 - smooth(seg(p, 0.2, 0.8))), 0.62]], FORGE, fade, 'glass');
+      ring(ctx, x, y - 26, 10 + 26 * k, 10 + 26 * k, 2.6 * (1 - p) + 0.5, 0.75 * fade, FORGE);
+      return true;
+    }
+    case 'ultcue': {
+      // (the tell before a big move: two rings drawn in to her, then a bead swelling at her chest)
+      const E = elementOf(f);
+      for (let i = 0; i < 2; i++) {
+        const q = clamp01((p - i * 0.2) / 0.6);
+        if (q <= 0 || q >= 1) continue;
+        const R = 46 * (1 - outCubic(q)) + 6;
+        ring(ctx, x, y - 24, R, R, 1.4 + 2 * q, 0.75 * Math.sin(q * Math.PI), E);
+      }
+      field(ctx, [[x, y - 24, 4 + 9 * smooth(p), 0.56]], E, 0.9 * smooth(seg(p, 0.1, 0.5)) * (1 - smooth(seg(p, 0.85, 1))), 'glass');
+      return true;
+    }
+    case 'castcircle': {
+      // (a spell being readied: a flat circle on the floor round her, beads running round it)
+      const E = elementOf(f);
+      const B = f.big ? 1.3 : 1;
+      const open = outBack(clamp01(p / 0.2), 1.4);
+      const a = open * (1 - smooth(seg(p, 0.8, 1)));
+      const R = 26 * B * open;
+      ring(ctx, x, y - 1, R, R * 0.28, 2.2, 0.85 * a, E);
+      ring(ctx, x, y - 1, R * 0.66, R * 0.66 * 0.28, 1.4, 0.6 * a, E);
+      const u = f.t ?? 0;
+      const blobs = [];
+      for (let i = 0; i < 4; i++) {
+        const th = (i / 4) * TAU + u * 2.4;
+        blobs.push([x + Math.cos(th) * R * 0.83, y - 1 + Math.sin(th) * R * 0.83 * 0.28, (2.2 + 1.2 * (Math.sin(th) * 0.5 + 0.5)) * B, 0.5]);
+      }
+      field(ctx, blobs, E, a, 'glass');
+      return true;
+    }
+    case 'blink':
+    case 'chargetrail': {
+      // (a dash too quick to see: one ribbon from where she was to where she is, thinning from the tail)
+      const E = elementOf(f);
+      const dx = (f.tx ?? f.x) - f.x;
+      const fade = 1 - smooth(seg(p, 0.55, 1));
+      const tail = smooth(seg(p, 0.1, 1)) * 0.85;
+      const blobs = [];
+      const N = Math.max(6, Math.min(60, Math.round(Math.abs(dx) / 4)));
+      for (let i = 0; i <= N; i++) {
+        const k = i / N;
+        if (k < tail) continue;
+        blobs.push([x + dx * k, y - 24 + Math.sin(k * 5 + seed * 6) * 2, 3 + 6 * (k - tail) / (1 - tail + 0.001), 0.2]);
+      }
+      if (blobs.length) field(ctx, blobs, E, 0.9 * fade, 'glass');
+      return true;
+    }
+    default:
+      return false;
+  }
+}
