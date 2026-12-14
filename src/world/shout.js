@@ -65,7 +65,7 @@ function reach(world) {
     m.dir = Math.sign(world.body.x - m.x) || m.dir;
     // (A companion's yell turns it on her, not on you: world/mobs.js runs at `tauntBody`.)
     m.tauntBody = world.ally ? world.body : null;
-    world.fx.push({ kind: 'puff', x: m.x, y: m.y - (m.air ?? 0), dir: 0, n: 2, size: 0.6, t: 0, dur: 0.5, seed: Math.random() });
+    world.fx.push({ kind: 'wrsplash', x: m.x, y: m.y - (m.air ?? 0), dir: Math.sign(m.x - world.body.x) || 1, size: 0.5, t: 0, dur: 0.4, seed: Math.random() });
     return false;
   });
 }

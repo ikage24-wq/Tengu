@@ -13,6 +13,7 @@
 //              popping through a hoop on the way.
 import { clamp01, lerp, seg, smooth, outCubic, outBack, rnd, STEEL, FORGE, DUST, FIRE, field, ring, pool, lick } from './field-fx.js';
 import { onMob } from './fx-sprites.js';
+import { SHOUT } from '../data/shout.js';
 
 function hit(ctx, f, x, y, p, big) {
   const [mx, my] = onMob(f, x, y);
@@ -457,4 +458,45 @@ function boom(ctx, f, x, y, p) {
   pool(ctx, x, y + 1, R * (0.5 + 0.7 * outCubic(p / 0.4)), 0.55 * gone, FIRE);
   field(ctx, blobs, FIRE, 0.92 * gone, 'glass');
   ring(ctx, x, y - 1, R * outCubic(p / 0.5), 5 * outCubic(p / 0.5), 1.6 * (1 - p) + 0.3, 0.5 * (1 - smooth(seg(p, 0.25, 0.7))), FIRE);
+}
+
+// ---- Battle Shout (world/shout.js) ----
+// Her yell: three round ripples of it swelling out from her mouth one after another, warm and
+// see-through, and under them a low wave of water rolling out along the floor both ways, reaching
+// each monster as it turns on her (the same clock as the game's: data/shout.js `wave`), a round
+// swell at its front and a few drops left behind it. In place of the old dust clouds and yell lines.
+export function drawWarriorShout(ctx, f, x, y, p) {
+  const seed = f.seed ?? 0.5;
+  const sec = p * (f.dur ?? 0.87);
+  const r = f.r ?? 220;
+  const hy = y - 30;
+  for (let i = 0; i < 3; i++) {
+    const k = clamp01((sec - i * 0.09) / 0.42);
+    if (k <= 0 || k >= 1) continue;
+    const R = (10 + 44 * outCubic(k)) * (1 + 0.12 * i);
+    ring(ctx, x, hy, R, R * 0.82, 2.4 * (1 - k) + 0.5, 0.75 * (1 - smooth(seg(k, 0.4, 1))), FORGE);
+  }
+  const blobs = [];
+  const u = clamp01(sec / SHOUT.wave);
+  const D = r * outCubic(u);
+  const fade = 1 - clamp01((sec - SHOUT.wave) / 0.3);
+  for (const side of [-1, 1]) {
+    if (D > 8 && fade > 0) {
+      // (the front: a round swell leaning the way it goes, a lower shoulder behind it)
+      const big = (11 - 4 * u) * fade * (1 + 0.1 * Math.sin(sec * 22));
+      blobs.push([x + side * D, y - big * 0.7, big, 0.5, big * 0.9]);
+      blobs.push([x + side * (D - big * 1.1), y - big * 0.4, big * 0.75, 0.42, big * 0.55]);
+      blobs.push([x + side * (D - big * 2.2), y - big * 0.25, big * 0.5, 0.36, big * 0.34]);
+    }
+    // (drops left behind it, hopping up once and sinking away)
+    for (let d = 30, j = 0; d < r; d += 36 + 24 * rnd(seed, 40 + j++ + side * 9)) {
+      const born = SHOUT.wave * (1 - Math.cbrt(1 - d / r));
+      const age = sec - born;
+      if (age <= 0) continue;
+      const k = clamp01(age / 0.36);
+      const rr = (3.4 + 1.6 * rnd(seed, d + side)) * (1 - k * k);
+      blobs.push([x + side * d, y - 3 - 12 * Math.sin(k * Math.PI) * (1 - 0.4 * k), rr, 0.5]);
+    }
+  }
+  field(ctx, blobs, STEEL, 0.85, 'glass');
 }
