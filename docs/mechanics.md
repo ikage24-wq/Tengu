@@ -7,6 +7,9 @@ mechanic here is a pattern a boss's rotation step can call (`src/world/mechanics
 (`tests/human-dodge.test.js`). The older shared patterns (`world/bossfight.js`: raidwide, buster, stack, spread,
 out, donut, band, cleave) are still there; this adds to them.
 
+More to draw from, not built yet: `docs/raid-data/` (2026-12-14) holds 200 further mechanics numbered 41 to 240,
+180 boss tells, dungeon and raid structure, and the fights they were studied from. Text only.
+
 Sources read for it: the FFXIV community glossaries (Materia Raiding, the consolegameswiki and Gamer Escape
 common-mechanics pages, akhmorning's raiding fundamentals), WoW raid guides (Icy Veins, Wowhead, Siege of
 Orgrimmar and current-season guides), Guild Wars 2 raid guides (GuildJen, MetaBattle, Hardstuck, the GW2 wiki on
