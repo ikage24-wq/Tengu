@@ -13,7 +13,6 @@
 //              popping through a hoop on the way.
 import { clamp01, lerp, seg, smooth, outCubic, outBack, rnd, STEEL, FORGE, DUST, FIRE, field, ring, pool, lick } from './field-fx.js';
 import { onMob } from './fx-sprites.js';
-import { cuteFace } from './face-fx.js';
 import { SHOUT } from '../data/shout.js';
 
 function hit(ctx, f, x, y, p, big) {
@@ -416,7 +415,6 @@ function vent(ctx, f, x, y, p) {
   const t = p * (f.dur ?? 0.5);
   const build = 0.25 + 0.75 * smooth(p / 0.9);
   const blobs = [];
-  const heads = [];
   const n = 5;
   for (let i = 0; i < n; i++) {
     const k = i / (n - 1) - 0.5;
@@ -424,7 +422,6 @@ function vent(ctx, f, x, y, p) {
     if (on <= 0.02) continue;
     const h = (16 + 58 * build * (1 - 1.1 * k * k)) * on;
     lick(blobs, x + k * (36 + 44 * build), y, h, (5 + 7 * build) * on, t * 1.6, rnd(seed, i), 5, 1.3);
-    heads.push([x + k * (36 + 44 * build), y - (5 + 7 * build) * on * 0.9, (5 + 7 * build) * on, i]);
   }
   for (let i = 0; i < 3; i++) {
     const q = (t * 1.1 + rnd(seed, i + 7)) % 1;
@@ -433,9 +430,6 @@ function vent(ctx, f, x, y, p) {
   }
   const fade = 1 - smooth(seg(p, 0.9, 1));
   field(ctx, blobs, FIRE, 0.9 * fade, 'glass');
-  // Each flame's little head peeking out of the crack (render/face-fx.js): sleepy at first, then
-  // looking about, then gleeful as they grow tall with the hold.
-  for (const [hx, hy, hr, i] of heads) cuteFace(ctx, hx, hy, hr * 1.15, build < 0.5 ? 'sleepy' : build < 0.78 ? 'calm' : 'glee', t + i, '#9a2f1e', fade);
 }
 
 // The floor blows: one round body of fire swelling up out of the crack with a pop, a ring of it
