@@ -292,3 +292,52 @@ export function drawWarriorWake(ctx, pts, cam, time, life) {
   }
   field(ctx, blobs, STEEL, 0.8 * Math.min(1, left * 2), 'glass');
 }
+
+// Whirligig's ribbon (render/effects.js drawSpinRibbon works out where: `pt(turns, r, y, depth)` a
+// point on the blade's flat circle round her, `far(turns)` whether that is behind her; drawn twice,
+// the far half under her and the near half over her). A ring of water flung off the blade: fat and
+// round at the blade, thinning back round her with a swell running along it, its tail ending in
+// two drops; a swirl of it round her feet, and a second, wider one round her middle once the spin
+// has grown.
+export function drawWarriorSpin(ctx, o) {
+  const { pt, far, a, len, back, size, fade, go, ty, R, feetR, feetDepth, grown } = o;
+  const blobs = [];
+  const N = Math.max(16, Math.round((len * Math.PI * 2 * R) / 2));
+  const fat = 0.6 + 0.4 * size;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    const t = a - len * (1 - u);
+    if (far(t) !== back) continue;
+    const nose = 1 - smooth(seg(u, 0.86, 1));
+    const wide = (1.4 + 6.4 * u ** 1.2 * fat) * (0.55 + 0.45 * nose) * (1 + 0.2 * Math.sin(u * 9 - a * 14));
+    const [x, y] = pt(t);
+    // (seen edge on, the circle's two ends bunch up on the screen: each carries less there, or the
+    // ends burn out to white)
+    const [px, py] = pt(t - len / N);
+    const step = Math.hypot(x - px, y - py);
+    blobs.push([x, y, wide, (0.4 + 0.3 * u * u) * Math.min(1, step / wide + 0.07)]);
+  }
+  for (let d = 1; d <= 2; d++) {
+    const t = a - len - d * 0.045;
+    if (far(t) !== back) continue;
+    const [x, y] = pt(t, R, ty + 2 * d);
+    blobs.push([x, y, (3 - 0.7 * d) * fat, 0.5]);
+  }
+  field(ctx, blobs, STEEL, fade, 'glass');
+  if (go <= 0.02) return;
+  const swirl = [];
+  const rings = [{ off: [0, 0.5], r: feetR, y: -3, k: 1 }];
+  if (grown > 0.05) rings.push({ off: [0.25, 0.75], r: feetR * 1.3, y: ty * 0.5, k: grown });
+  for (const ring of rings) {
+    for (const off of ring.off) {
+      for (let i = 0; i <= 12; i++) {
+        const u = i / 12;
+        const t = a + off - 0.2 * (1 - u);
+        if (far(t) !== back) continue;
+        const [x, y] = pt(t, ring.r, ring.y, feetDepth);
+        swirl.push([x, y, (0.8 + 2.4 * u) * ring.k, 0.22 + 0.12 * u]);
+      }
+    }
+  }
+  field(ctx, swirl, STEEL, 0.7 * go, 'glass');
+}

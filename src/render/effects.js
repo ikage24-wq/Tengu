@@ -26,7 +26,7 @@ import { strikePose } from './hero.js';
 import { weaponTrail, weaponHit, thrustStreak } from './blade-fx.js';
 import { wornGear } from '../core/character.js';
 import { drawWrFx } from './wr-fx.js';
-import { drawWarriorCut } from './warrior-blow-fx.js';
+import { drawWarriorCut, drawWarriorSpin } from './warrior-blow-fx.js';
 import { drawBlow, drawSkillDim, drawGuard, drawGuardHit, drawGuardBreak, drawThrowTech, drawPerfectGuard, drawPuff, drawGlintAt, drawWallRing, drawAirRing, drawPetalCatch, drawCrater, drawShoutRing, drawThud } from './blow-fx.js';
 // (effects made in Tengu Studio's effects editor: data/fx/)
 import { drawMadeFx } from './madefx.js';
@@ -1056,78 +1056,9 @@ function drawSpinRibbon(ctx, f, cam, back) {
     return [x0 + dir * Math.cos(th) * r, y0 + y + Math.sin(th) * depth];
   };
   const far = (turns) => Math.sin(turns * Math.PI * 2) < 0;
-  const N = SPIN_RIBBON.n;
-  // A tapered band (no round ends: a capped stroke left a bead at the blade): each run of samples on
-  // this side of her filled as one shape, its edge colour then its white core.
-  const samples = [];
-  for (let i = 0; i <= N; i++) {
-    const u = i / N;
-    const t = a - len * (1 - u);
-    samples.push({ t, p: pt(t), k: u ** 1.4 });
-  }
-  const runs = [];
-  let run = null;
-  for (let i = 0; i < N; i++) {
-    const mine = far((samples[i].t + samples[i + 1].t) / 2) === back;
-    if (mine) {
-      if (!run) runs.push((run = [samples[i]]));
-      run.push(samples[i + 1]);
-    } else run = null;
-  }
-  const band = (pts, half) => {
-    const left = [];
-    const right = [];
-    pts.forEach((s, i) => {
-      const a0 = pts[Math.max(0, i - 1)].p;
-      const b0 = pts[Math.min(pts.length - 1, i + 1)].p;
-      const dx = b0[0] - a0[0];
-      const dy = b0[1] - a0[1];
-      const l = Math.hypot(dx, dy) || 1;
-      const h = half * s.k;
-      left.push([s.p[0] - (dy / l) * h, s.p[1] + (dx / l) * h]);
-      right.push([s.p[0] + (dy / l) * h, s.p[1] - (dx / l) * h]);
-    });
-    ctx.beginPath();
-    left.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
-    ctx.closePath();
-    ctx.fill();
-  };
-  for (const pts of runs) {
-    if (pts.length < 2) continue;
-    ctx.globalAlpha = 0.85 * fade;
-    ctx.fillStyle = SPIN_RIBBON.edge;
-    band(pts, (SPIN_RIBBON.w * (0.6 + 0.4 * size)) / 2);
-    ctx.globalAlpha = 0.95 * fade;
-    ctx.fillStyle = '#ffffff';
-    band(pts, (SPIN_RIBBON.w * (0.6 + 0.4 * size) * SPIN_RIBBON.core) / 2);
-  }
-  // Wind curls round her feet: two short soft arcs going round with her.
+  // (Remade 2026-12-14 on the heat field, as water: render/warrior-blow-fx.js drawWarriorSpin.)
   const go = Math.min(1, Math.max(0, (e - WHIRL.wind) / WHIRL.ramp)) * fade;
-  if (go <= 0) return;
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.5;
-  ctx.lineCap = 'butt';
-  // (Grown, a second ring of wind whirls round her middle, wider: the tornado.)
-  const grown = (size - 1) / (WHIRL.grow - 1);
-  const rings = [{ off: [0, 0.5], r: SPIN_RIBBON.feetR * size, y: -2, al: 0.4 }];
-  if (grown > 0.05) rings.push({ off: [0.25, 0.75], r: SPIN_RIBBON.feetR * size * 1.3, y: ty * 0.5, al: 0.35 * grown });
-  for (const ring of rings) {
-    for (const off of ring.off) {
-      for (let i = 0; i < 10; i++) {
-        const t0 = a + off - 0.2 * (1 - i / 10);
-        const t1 = a + off - 0.2 * (1 - (i + 1) / 10);
-        if (far((t0 + t1) / 2) !== back) continue;
-        const [ax, ay] = pt(t0, ring.r, ring.y, SPIN_RIBBON.feetDepth * size);
-        const [bx, by] = pt(t1, ring.r, ring.y, SPIN_RIBBON.feetDepth * size);
-        ctx.globalAlpha = ring.al * go * ((i + 1) / 10);
-        ctx.beginPath();
-        ctx.moveTo(ax, ay);
-        ctx.lineTo(bx, by);
-        ctx.stroke();
-      }
-    }
-  }
+  drawWarriorSpin(ctx, { pt, far, a, len, back, size, fade, go, ty, R, feetR: SPIN_RIBBON.feetR * size, feetDepth: SPIN_RIBBON.feetDepth * size, grown: (size - 1) / (WHIRL.grow - 1) });
 }
 
 // Where the weapon was at the moment a blow landed (offsets from the feet), or null.
