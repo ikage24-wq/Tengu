@@ -8,9 +8,9 @@
 //                 the lynx base, replacing the flying gargoyle: render/gargkid/).
 //   bellmoth      Moon Moth Bellringer (boneknight): fluffy moon moths still ringing the Moon Guard's dusk bells
 //                 (2026-12-14, replaced the Pangolin Sentry; on its own copy of the bee base: render/bellmoth/).
-//   crystalslime  Gem Mimic: the Chest Hermit, a fluffy ginger critter carrying a treasure chest on its
-//                 back like a hermit crab; it bites, and slams the lid (2026-11-24, on the creature
-//                 base; render/hermit/).
+//   prismscorp    Prism Scorpion (crystalslime): a little sun-tanned scorpion lounging in the cave's sunbeam in heart
+//                 sunglasses, its tail's tip a crystal prism it focuses the sun through (2026-12-14, replaced the Gem
+//                 Mimic; on its own copy of the scorpion base: render/prismscorp/).
 //   rockgolem     Geode Turtle: an old cave-lake sea turtle whose stone shell cracked open on top like a
 //                 geode, soft amethyst crystals growing out of it that glow when it hums (2026-11-27,
 //                 replaced the Geode Bear; on its own copy of the shell crawler base: render/geodeturtle/).
@@ -19,17 +19,17 @@
 //                 Capybara; on its own copy of the rodent base: render/bathhamster/).
 
 import { ACOLYTE_ART } from '../acolyte/index.js';
-import { HERMIT_ART, HERMIT_SIZE } from '../hermit/index.js';
 import { GEODE_TURTLE_ART, GEODE_TURTLE_SIZE } from '../geodeturtle/index.js';
 import { BATH_HAMSTER } from '../bathhamster/index.js';
 import { GARGKID_ART } from '../gargkid/index.js';
 import { BELLMOTH_ART, BELLMOTH_SIZE } from '../bellmoth/index.js';
+import { PRISMSCORP_ART, PRISMSCORP_SIZE } from '../prismscorp/index.js';
 
 // Every design flies or walks with its own cadence: `stride` is how far it travels per cycle.
 export const ART = {
   acolyte: ACOLYTE_ART,
   bellmoth: BELLMOTH_ART,
-  crystalslime: HERMIT_ART,
+  prismscorp: PRISMSCORP_ART,
   rockgolem: GEODE_TURTLE_ART,
   shade: BATH_HAMSTER.art,
   gargkid: GARGKID_ART,
@@ -40,7 +40,7 @@ export const INFO = {
   acolyte: { name: 'Ruin Acolyte', w: 26, h: 40 },
   gargkid: { name: 'Gargoyle Kid', w: 30, h: 30 },
   bellmoth: { name: 'Moon Moth Bellringer', w: BELLMOTH_SIZE.w, h: BELLMOTH_SIZE.h },
-  crystalslime: { name: 'Gem Mimic', ...HERMIT_SIZE },
+  prismscorp: { name: 'Prism Scorpion', ...PRISMSCORP_SIZE },
   rockgolem: { name: 'Geode Turtle', w: GEODE_TURTLE_SIZE.w, h: GEODE_TURTLE_SIZE.h },
   shade: { name: 'Bath Hamster', w: BATH_HAMSTER.w, h: BATH_HAMSTER.h },
 };

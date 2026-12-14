@@ -217,10 +217,11 @@ export const MOBS = {
     speed: 30, rest: [9, 13], w: 30, h: 36, art: 'bellmoth', fly: true, moves: ['toll', 'dive', 'dust'], slick: { move: 'dust' }, drops: [{ id: 'bone_shard', chance: 0.5 }, { id: 'silver_ore', chance: 0.08 }],
   }),
   crystalslime: mob({
-    id: 'crystalslime', name: 'Gem Mimic', level: 27, hp: 1320, atk: 88, def: 28, acc: 58, eva: 8, exp: 800, gold: [10, 23],
-    // (the Chest Hermit, 2026-11-24: render/hermit/; it bites and slams its chest's lid)
-    // (2026-12-11: roams at 22, not 40: its little legs under the chest ran 2.7 steps a second, stretched 1.5x)
-    speed: 22, w: 28, h: 33, art: 'crystalslime', moves: ['hermitChomp', 'lidSlam'], drops: [{ id: 'crystal_gel', chance: 0.5 }, { id: 'sapphire', chance: 0.08 }, { gear: 'earring', chance: 0.01 }],
+    id: 'crystalslime', name: 'Prism Scorpion', level: 27, hp: 1320, atk: 88, def: 28, acc: 58, eva: 8, exp: 800, gold: [10, 23],
+    // (2026-12-14, render/prismscorp/, replacing the Gem Mimic in its slot: a little sun-tanned scorpion lounging in the
+    // cave's sunbeam in heart sunglasses, its tail's tip a crystal prism; it focuses the sunbeam onto you, snips twice,
+    // and flicks a rainbow. Strolls slowly, one leg at a time: the player, "walking to fast and stiff")
+    speed: 10, w: 29, h: 22, art: 'prismscorp', moves: ['sunfocus', 'pinchpinch', 'rainbowflick'], drops: [{ id: 'crystal_gel', chance: 0.5 }, { id: 'sapphire', chance: 0.08 }, { gear: 'earring', chance: 0.01 }],
   }),
   // The Geode Turtle (2026-11-27, new in the Geode Bear's place; render/geodeturtle/, on its own copy of
   // the shell crawler base's sea turtle): an old cave-lake turtle, its stone shell cracked open on top like

@@ -479,7 +479,7 @@ const ETC = [
   ['wisp_flame', 'Wisp Flame', 10, '#ffcf5a'],
   ['bat_wing', 'Gutter Feather', 11, '#b8b0d4'],
   ['bone_shard', 'Bone Shard', 13, '#efe8d8'],
-  ['crystal_gel', 'Mimic Gem', 15, '#9fe8ff'],
+  ['crystal_gel', 'Prism Chip', 15, '#9fe8ff'],
   ['rock_core', 'Geode Core', 18, '#a898c8'],
   ['shade_cloth', 'Mist Veil', 20, '#5d5285'],
   ['tiny_towel', 'Tiny Towel', 20, '#ffc3a6'],

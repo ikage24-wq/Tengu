@@ -4,7 +4,7 @@
 // pieces: the roof (its rock, its stalactites, the crack open to the sky), the walls, the rock ledges grown out of
 // them, the clear crystal bridges across the middle (and the crystal column holding up a bridge's free end), the cave's
 // floor and the turtles' lake, the prism wedged in the crack, the three mirrors (their stands, and their glass, which
-// tilts to bounce the beam on), Prismaris's signs, the Gem Mimics' sun loungers, the crystal ladders, the glowing
+// tilts to bounce the beam on), Prismaris's signs, the Prism Scorpions' sun loungers, the crystal ladders, the glowing
 // crystal clusters, the jetty and the crystal floe, and the doors (the Tea tunnel, the rope ladder up through the crack,
 // the warm tunnel to Serpent Springs, the old Crystal Throne, Prismaris's Dark Throne). Each is painted once
 // (bossart/kit.js pieces) at the softer standard: thin soft outlines in each thing's own tone (never near-black), small
@@ -674,7 +674,7 @@ export function signPiece(say) {
   }, { out: GOLD[4], lw: 1 });
 }
 
-// ---------- the Gem Mimics' sun loungers ----------
+// ---------- the Prism Scorpions' sun loungers ----------
 // (their middle at 0,0, planted) Two low crystal-framed sun loungers facing each other under a striped parasol, a pink
 // striped towel over one with a pair of little sunglasses on it, a mint one over the other.
 export function loungersPiece() {

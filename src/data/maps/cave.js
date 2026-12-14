@@ -5,7 +5,7 @@ import { SPOT } from '../gathering.js';
 // is scared of the dark, so he catches the one sunbeam that falls through the crack in the cave's roof (a big prism
 // wedged in it: DAYLIGHT: IN) and bounces it all the way down to his door with three giant crystal mirrors. The beam
 // zigzags down the cavern and its floors follow it: the Skylight Ledge under the crack at the top (the Sky Garden up
-// the rope ladder, Gem Mimics sunbathing by their sun loungers in the daylight), Mirror One on the west wall, the Tea road coming
+// the rope ladder, Prism Scorpions sunbathing by their sun loungers in the daylight), Mirror One on the west wall, the Tea road coming
 // in at the west mouth, a crystal bridge across to Mirror Two on the east wall (Serpent Springs' warm tunnel past it,
 // the draught rising up the east wall to the crack: Up to ride it), the low walk across to Mirror Three, and at the
 // bottom the turtles' lake, Prismaris's Dark Throne door where the beam ends, and right next to it his old Crystal
@@ -57,7 +57,7 @@ export default {
   // from Mirror Two to the Skylight Ledge, glittering with crystal dust (Up to ride it). (Tora's lean.)
   updrafts: [{ x: 2400, w: 50, top: 280, bottom: 1080, kind: 'draught' }],
   // The cave's painted scenery (render/crystalcave/), each a thing the studio's Layout tool picks and drags: the prism
-  // in the crack the beam starts at, the three mirrors in the order it reaches them, Prismaris's signs, the Gem Mimics' sun loungers.
+  // in the crack the beam starts at, the three mirrors in the order it reaches them, Prismaris's signs, the Prism Scorpions' sun loungers.
   scenery: [
     { kind: 'prism', x: 1880, y: 190 },
     { kind: 'mirror', n: 1, x: 690, y: 580 },
@@ -67,7 +67,7 @@ export default {
     { kind: 'sign', say: 'mind', x: 1790, y: 1080 },
     { kind: 'loungers', x: 2060, y: 320 },
   ],
-  // Its monsters spawn by the field rule from its own floors: Gem Mimics up in the sun, mimics and turtles down the
+  // Its monsters spawn by the field rule from its own floors: Prism Scorpions up in the sun, scorpions and turtles down the
   // galleries, Geode Turtles round their lake; none in the draught (`quiet`).
   spawnRule: {
     monsters: 24,

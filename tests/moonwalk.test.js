@@ -126,9 +126,9 @@ const WALKERS = RUNS.filter(([, r]) => r.feet).map(([d, r]) => [d, r.rows]);
 // remade from now on is never added (the Weeping Loris, still being made that day, fixes its own before it goes in).
 // (The Snow Girl, on it at first, was fixed the same day: render/snowgirl/index.js walkOf.)
 //   marionette    the Marionette: a foot drags walking out of the turn (36 px/s, walking 20)
-//   puddlekid, crystalslime, nightquill, candlebride, peppermint, harpist: a foot slides along the ground as it turns
+//   puddlekid, nightquill, candlebride, peppermint, harpist: a foot slides along the ground as it turns
 //                 on the spot (9 to 51 px/s), instead of stepping round
-const TO_FIX = new Set(['marionette', 'puddlekid', 'crystalslime', 'nightquill', 'candlebride', 'peppermint', 'harpist']);
+const TO_FIX = new Set(['marionette', 'puddlekid', 'nightquill', 'candlebride', 'peppermint', 'harpist']);
 
 test('the moonwalk check finds the walkers whose feet it can read', () => {
   assert.ok(WALKERS.length >= 10, `only ${WALKERS.length} found`);

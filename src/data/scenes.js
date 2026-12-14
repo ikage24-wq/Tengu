@@ -1286,7 +1286,7 @@ export const SIDE_SCENES = {
     { who: 'vex', text: "Now the fun part. Two ways from here. When the moon slides over the sun, everything goes dark but a ring of fire: that's the Eclipse. Or go back to where moths begin, and spin: that's the Silkweaver. Pick one." },
   ],
   trial_elowen: [
-    { who: 'elowen', text: "Twenty Gem Mimics in the Crystal Cave. They look like treasure. They are not treasure. They bite." },
+    { who: 'elowen', text: "Twenty Prism Scorpions in the Crystal Cave. They look like they're on holiday. They are not on holiday. They pinch." },
     { who: 'elowen', text: "Hit them with all the sea you've got. Hard things teach you how hard the water can be.", mood: 'happy' },
   ],
   trial_elowen_done: [

@@ -537,10 +537,11 @@ function crystal_gel() {
   out.push(S([[5.8, g], [10.2, g], tip], sh(c)));
   out.push(S([[10.2, g], [Rx, g], tip], dk(c)));
   for (const [p, q] of [[[L, g], [Rx, g]], [[5.8, g], tip], [[10.2, g], tip], [[4.6, top], [5.8, g]], [[11.4, top], [10.2, g]]]) out.push(line([p, q], 0.26, mix(c, '#3a7aa8', 0.45)));
-  // The mimic's eye on the table, and a grin of little teeth along the girdle.
-  out.push(S(oval(8, 4.2, 1.9, 1.25, 0, 22), W), S(oval(8, 4.2, 1.2, 1.15, 0, 18), '#ffb43c'), S(oval(8, 4.2, 0.34, 1.05, 0, 12), '#3a2140'), S(oval(7.5, 3.75, 0.28, 0.28, 0, 8), W));
-  out.push(S([[3.6, g], [4.4, g], [4, 7.6]], W), S([[5.4, g], [6.4, g], [5.9, 8]], W), S([[9.6, g], [10.6, g], [10.1, 8]], W), S([[11.6, g], [12.4, g], [12, 7.6]], W));
-  out.push(S(tube([[2.6, 5.4], [4.4, 3.2]], 0.42), W), twinkle(13.6, 1.6, 1.2), S(oval(6.6, 10, 0.32, 0.9, -15, 10), W));
+  // (the Prism Chip, 2026-12-14: a chip off a Prism Scorpion's tail, no longer the Gem Mimic's gem) a little band of
+  // rainbow caught across its pavilion, the light it splits, and a sparkle on its crown.
+  const RB = ['#ff9aa8', '#ffc48a', '#fff0a0', '#a8e8a8', '#9ccaff', '#c4a8ff'];
+  RB.forEach((col, k) => out.push(S([[5.2 + k * 0.95, 8.6 + k * 0.25], [6.15 + k * 0.95, 8.6 + k * 0.25], [7.4 + k * 0.42, 12.6], [6.9 + k * 0.42, 12.6]], col)));
+  out.push(S(tube([[2.6, 5.4], [4.4, 3.2]], 0.42), W), twinkle(13.6, 1.6, 1.2), S(oval(8.4, 4.1, 1.5, 0.55, -8, 12), W));
   return out;
 }
 

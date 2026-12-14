@@ -252,7 +252,7 @@ export function thingsOf(map) {
     if (t) out.push({ x: d.x, y: d.y, ...t, foot: [Math.max(t.x0, -d.x), Math.min(t.x1, L.WIDTH - d.x)] });
   }
   for (const m of L.MIRRORS) out.push({ x: m.x, y: m.y, name: `Mirror No. ${m.n} on its swivel stand`, x0: -HALF.mirror, x1: HALF.mirror, life: 'the sunbeam strikes its glass and leaps on, sparkles bursting where it hits; a pool of its light lies round the stand' });
-  if (L.LOUNGERS) out.push({ x: L.LOUNGERS.x, y: L.LOUNGERS.y, name: 'the Gem Mimics’ sun loungers and parasol', x0: -HALF.loungers, x1: HALF.loungers, life: 'the daylight from the crack lies over them, dust motes turning in it; a Sky Garden petal drifts down now and then' });
+  if (L.LOUNGERS) out.push({ x: L.LOUNGERS.x, y: L.LOUNGERS.y, name: 'the Prism Scorpions’ sun loungers and parasol', x0: -HALF.loungers, x1: HALF.loungers, life: 'the daylight from the crack lies over them, dust motes turning in it; a Sky Garden petal drifts down now and then' });
   for (const s of L.SIGNS) out.push({ x: s.x, y: s.y, name: s.say === 'mind' ? 'the MIND THE BEAM sign' : 'the PLEASE DO NOT BLOCK THE LIGHT sign', x0: -HALF.sign, x1: HALF.sign, low: true, life: 'its crystal plaque glints now and then in the beam’s light' });
   for (const c of L.CLUSTERS) out.push({ x: c.x, y: c.foot, name: 'a glowing crystal cluster at the wall’s foot', x0: -HALF.cluster, x1: HALF.cluster, low: true, life: 'its crystals glow, breathing slow, each on its own beat; a glint runs up them' });
   return out;

@@ -178,7 +178,7 @@ export const QUESTS = {
     // (Put away while the Mage's paths are retired, 2026-12-04: Elowen no longer offers it.)
     retired: true,
     id: 'mage_trial', name: "The Mage's Trial", giver: 'elowen', minLevel: 30, family: 'mage',
-    text: "The water you've called so far is the friendly kind, the kind that sits on top. There is more under it. Go to the Crystal Cave and break 20 Gem Mimics: hard little things, so hit them with everything the sea has. Then come back, and I'll show you the deep.",
+    text: "The water you've called so far is the friendly kind, the kind that sits on top. There is more under it. Go to the Crystal Cave and cool off 20 Prism Scorpions: sunbaked little things, so hit them with everything the sea has. Then come back, and I'll show you the deep.",
     objectives: [{ type: 'kill', mob: 'crystalslime', count: 20 }],
     rewards: { exp: 120000, gold: 3100, items: [{ id: 'elixir', qty: 5 }] },
   },
@@ -418,7 +418,7 @@ export const QUESTS = {
   },
   tora_draught: {
     id: 'tora_draught', name: 'Follow the Lean', giver: 'tora', minLevel: 25, prereq: 'tora_bellows',
-    text: "Every flame on Forge Row is leaning toward the Crystal Cave like it heard gossip. Go and see where my heat is going. Climb to the high crystal ledges where the air moves, and clear 20 Gem Mimics on the way. They look like treasure. They are not treasure. They bite.",
+    text: "Every flame on Forge Row is leaning toward the Crystal Cave like it heard gossip. Go and see where my heat is going. Climb to the high crystal ledges where the air moves, and clear 20 Prism Scorpions on the way. They look like they're on holiday. They are not on holiday. They pinch.",
     objectives: [{ type: 'visit', map: 'cave', above: 450, place: 'the Skylight Ledge under the crack, where the draught goes out' }, { type: 'kill', mob: 'crystalslime', count: 20 }],
     rewards: { exp: 140000, gold: 4000, items: [] },
   },
