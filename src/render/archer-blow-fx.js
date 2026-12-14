@@ -118,3 +118,56 @@ export function bombCloud(ctx, x, y, r, p, seed) {
   const bang = 1 - smooth(seg(p, 0.04, 0.3));
   if (bang > 0.02) field(ctx, [[x, y - lift, r * 0.24 * outBack(clamp01(p / 0.1), 1.4), 0.6]], GOLD, bang, 'glass');
 }
+
+// Arrow Rain's summoning circle (the player, 2026-12-14: the cloud was "so static", "make it a an
+// arrow rain summon circle animated and fits the arrows"): a ring of light lying flat in the sky,
+// seen from below, that the arrows fall out of. A gold outer ring and a rose inner one, little arrow
+// marks pointing down running round between them, cream beads running the other way inside, a ring
+// pulsing outward, a gold heart beating at its middle. `open` 0 to 1 its size as it opens, `a` its
+// alpha, `u` the skill's clock. All round: no stars, no spikes.
+export function rainCircle(ctx, x, y, rx, open, a, u) {
+  if (a <= 0.02 || open <= 0.02) return;
+  const TAU = Math.PI * 2;
+  const R = rx * open;
+  const ry = R * 0.3;
+  field(ctx, [[x, y, R * 0.95, 0.26, ry * 1.3]], ROSE, 0.55 * a, 'glass');
+  ring(ctx, x, y, R, ry, 3, 0.95 * a, GOLD);
+  ring(ctx, x, y, R * 0.7, ry * 0.7, 1.8, 0.85 * a, ROSE);
+  const q = (u * 0.9) % 1;
+  ring(ctx, x, y, R * (0.7 + 0.55 * q), ry * (0.7 + 0.55 * q), 1.6 * (1 - q) + 0.3, 0.6 * a * (1 - q), GOLD);
+  const ga = ctx.globalAlpha;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // (the arrow marks: a short shaft and a round-cornered head, pointing down, bigger and brighter
+  // on the near side of the ring)
+  for (let i = 0; i < 8; i++) {
+    const ang = u * 1.5 + (i / 8) * TAU;
+    const near = Math.sin(ang);
+    const px = x + Math.cos(ang) * R * 0.85;
+    const py = y + near * ry * 0.85;
+    const s = 3 * open * (0.85 + 0.25 * near);
+    ctx.globalAlpha = ga * a * (0.55 + 0.45 * (near * 0.5 + 0.5));
+    ctx.strokeStyle = i % 2 ? '#ff8fb0' : '#ffc860';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(px, py - s * 1.5);
+    ctx.lineTo(px, py + s);
+    ctx.moveTo(px - s, py);
+    ctx.lineTo(px, py + s);
+    ctx.lineTo(px + s, py);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#fff6e6';
+  for (let i = 0; i < 6; i++) {
+    const ang = -u * 2.2 + (i / 6) * TAU;
+    ctx.globalAlpha = ga * a * (0.6 + 0.4 * (Math.sin(ang) * 0.5 + 0.5));
+    ctx.beginPath();
+    ctx.arc(x + Math.cos(ang) * R * 0.48, y + Math.sin(ang) * ry * 0.48, 1.7 * open, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.globalAlpha = ga;
+  const beat = 5 + 1.4 * Math.sin(u * 8);
+  field(ctx, [[x, y, beat * open, 0.6, beat * 0.5 * open]], GOLD, a, 'glass');
+}
