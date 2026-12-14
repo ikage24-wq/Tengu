@@ -672,16 +672,17 @@ export const MOVES = {
   // (Remade 2026-12-14 with the Warrior's own pass: the touchdown squashes her wide, she springs up a
   // touch taller than she stands and rocks back level, knees taking it, her free arm out for balance.)
   wrland(p) {
-    const k = 1 - soft(seg(p, 0.3, 1));
-    const hit = 1 - soft(seg(p, 0, 0.26));
-    const up = bump(p, 0.42, 0.8);
+    // (Weak-spots list 2026-12-14: too short to read. She sits deeper and stays down longer.)
+    const k = 1 - soft(seg(p, 0.5, 1));
+    const hit = 1 - soft(seg(p, 0, 0.3));
+    const up = bump(p, 0.58, 0.9);
     const home = rebound(p, 0.7, 1);
     return {
       weapon: WR_W + (124 - WR_W) * k, arm: lerp(WR_A, 30, k), tilt: 0.09 * k - 0.03 * up + 0.02 * home, lunge: 1.5 * k,
-      squash: keyed(p, [[0, 0.02], [0.1, 0.13], [0.3, 0.06], [0.56, -0.05, ease], [0.78, 0.02], [1, 0]]),
+      squash: keyed(p, [[0, 0.02], [0.1, 0.15], [0.45, 0.08], [0.68, -0.05, ease], [0.86, 0.02], [1, 0]]),
       rig: (r) => {
-        r.squat = q(3.4 * k + 1 * hit - 0.6 * up);
-        danceLegs(r, [k, [3.6, 0, 16], [-4, 0, -22]], [up, [1.6, 0, 4], [-1.8, 0, -6]]);
+        r.squat = q(5.2 * k + 1.4 * hit - 0.6 * up);
+        danceLegs(r, [k, [4.6, 0, 20], [-5, 0, -26]], [up, [1.6, 0, 4], [-1.8, 0, -6]]);
         r.backArm = [q(-4 * k + 2 * up), q(2 * hit - 2 * up + 1 * home)];
         r.hairLift = k > 0.5 ? 1 : 0;
         r.cape = Math.round(4 * hit - 3 * up + 2 * home);

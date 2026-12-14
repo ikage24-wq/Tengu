@@ -277,7 +277,7 @@ function splash(ctx, f, x, y, p) {
   const dir = f.dir < 0 ? -1 : 1;
   const seed = f.seed ?? 0.5;
   const S = f.size ?? 1;
-  const n = f.wall ? 9 : Math.round(4 + 3 * S);
+  const n = f.wall ? 9 : Math.round(3 + 2 * S);
   const blobs = [];
   const t = p * (f.dur ?? 0.5);
   for (let i = 0; i < n; i++) {
@@ -290,7 +290,7 @@ function splash(ctx, f, x, y, p) {
     const vy = Math.sin(ang) * v;
     const px = x + vx * t * (1 - 0.6 * p);
     const py = y + vy * t + (f.wall ? 60 : 260) * t * t;
-    const r = (3.2 + 5.6 * S * (0.5 + 0.5 * rnd(seed, i + 20))) * (1 - smooth(seg(p, 0.45, 1))) * smooth(p / 0.08 + 0.3);
+    const r = (4.4 + 6.4 * S * (0.6 + 0.4 * rnd(seed, i + 20))) * (1 - smooth(seg(p, 0.45, 1))) * smooth(p / 0.08 + 0.3);
     blobs.push([px, Math.min(py, f.wall ? 1e9 : y + 1), r, 0.5, r * (1 + 0.25 * (1 - p))]);
   }
   // (the lip it leaves from: a low swell at its foot that sinks away at once)
@@ -310,13 +310,15 @@ export function drawWarriorWake(ctx, pts, cam, time, life) {
   const left = 1 - clamp01((time - newest.at) / (life * 0.7));
   if (left <= 0.03) return;
   const blobs = [];
-  const N = 6;
-  // (laid by how far back along her path, not by time: a fat tail at her back whose end pinches
-  // off into two or three drops, the same shape however fast she went)
+  // (Redone 2026-12-14, the weak-spots list: it read as a row of small bubbles. Now one ribbon of
+  // water laid along her path in even steps, fat at her back and narrowing to a round end, a slow
+  // swell running down it, and one drop let go behind it. Still never a thread or a point.)
+  const L = 78 * left;
+  const step = 3;
   let i = pts.length - 1;
   let walked = 0;
-  for (let j = 0; j < N; j++) {
-    const want = j * 9 + j * j * 1.2;
+  let end = null;
+  for (let want = 0; want <= L; want += step) {
     while (i > 0 && walked + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) < want) {
       walked += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
       i--;
@@ -327,9 +329,14 @@ export function drawWarriorWake(ctx, pts, cam, time, life) {
     const d = Math.hypot(a.x - b.x, a.y - b.y);
     if (d > 40) break;
     const k = clamp01((want - walked) / Math.max(0.001, d));
-    const size = (1 - j / N) ** 1.1 * left;
-    const r = (2.2 + 8.5 * size) * (1 + 0.12 * Math.sin(time * 16 + j * 1.7));
-    blobs.push([lerp(a.x, b.x, k) - cam.x, lerp(a.y, b.y, k) - cam.y, r, 0.4 + 0.08 * size, r * 1.15]);
+    const u = 1 - want / L;
+    const r = (4.2 + 7 * u ** 1.2) * (1 + 0.14 * Math.sin(want * 0.2 - time * 18)) * (0.8 + 0.2 * left);
+    end = [lerp(a.x, b.x, k) - cam.x, lerp(a.y, b.y, k) - cam.y, r];
+    blobs.push([end[0], end[1], r, 0.46 * Math.min(1, step / r + 0.22), r * 1.1]);
+  }
+  if (end && blobs.length > 4) {
+    const p0 = blobs[blobs.length - 4];
+    blobs.push([end[0] + (end[0] - p0[0]) * 1.1, end[1] + (end[1] - p0[1]) * 1.1, 2.8 * left, 0.5]);
   }
   field(ctx, blobs, STEEL, 0.8 * Math.min(1, left * 2), 'glass');
 }
@@ -350,13 +357,13 @@ export function drawWarriorSpin(ctx, o) {
     const t = a - len * (1 - u);
     if (far(t) !== back) continue;
     const nose = 1 - smooth(seg(u, 0.86, 1));
-    const wide = (1.4 + 6.4 * u ** 1.2 * fat) * (0.55 + 0.45 * nose) * (1 + 0.2 * Math.sin(u * 9 - a * 14));
+    const wide = (2 + 9 * u ** 1.2 * fat) * (0.55 + 0.45 * nose) * (1 + 0.2 * Math.sin(u * 9 - a * 14));
     const [x, y] = pt(t);
     // (seen edge on, the circle's two ends bunch up on the screen: each carries less there, or the
     // ends burn out to white)
     const [px, py] = pt(t - len / N);
     const step = Math.hypot(x - px, y - py);
-    blobs.push([x, y, wide, (0.4 + 0.3 * u * u) * Math.min(1, step / wide + 0.07)]);
+    blobs.push([x, y, wide, (0.46 + 0.3 * u * u) * Math.min(1, step / wide + 0.09)]);
   }
   for (let d = 1; d <= 2; d++) {
     const t = a - len - d * 0.045;
@@ -380,7 +387,7 @@ export function drawWarriorSpin(ctx, o) {
       }
     }
   }
-  field(ctx, swirl, STEEL, 0.7 * go, 'glass');
+  field(ctx, swirl, STEEL, 0.45 * go, 'glass');
 }
 
 // ---- Earthsplitter (world/split.js; the player, 2026-12-14: "hold flame erupts a bit then explodes") ----
