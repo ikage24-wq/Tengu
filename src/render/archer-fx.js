@@ -8,7 +8,7 @@
 // feathers, no spikes, no specks.
 
 import { RAIN } from '../data/rain.js';
-import { arrowWake, arrowPop, arrowLoose, arrowCharge, lightBead, lightRing, bombCloud, rainCloud } from './archer-blow-fx.js';
+import { arrowWake, arrowPop, arrowLoose, arrowCharge, lightBead, lightRing, bombCloud } from './archer-blow-fx.js';
 import { BALLOON } from '../data/balloon.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -150,6 +150,19 @@ function feather(ctx, x, y, s, ang, col, a) {
 function puff(ctx, x, y, r, a) {
   // (Remade 2026-12-14 as a see-through bead of rose light: render/archer-blow-fx.js.)
   lightBead(ctx, x, y, r, a);
+}
+// Arrow Rain's cloud puff, as it was before the 2026-12-14 remake (kept on the player's word): a
+// little cloud ball, cream at its heart, pink at its soft edge.
+function cloudPuff(ctx, x, y, r, a) {
+  if (r <= 0.4 || a <= 0) return;
+  const g = ctx.createRadialGradient(x - r * 0.25, y - r * 0.3, 0, x, y, r);
+  g.addColorStop(0, rgba(hex('#fffaf0'), a));
+  g.addColorStop(0.6, rgba(hex('#ffe0ea'), a * 0.9));
+  g.addColorStop(1, rgba(hex('#ffb0c8'), 0));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
 }
 // A round pop: a warm flash in the middle, soft puffs blooming out a little and melting away.
 function pop(ctx, x, y, p, seed, k) {
@@ -353,15 +366,16 @@ export function drawArcherFx(ctx, f, x, y, p) {
         // A round little cloud: a flat-bottomed row of puffs under a domed top of bigger ones.
         const g = easeOutBack(Math.min(1, (u - U) / 0.25));
         const bob = Math.sin(u * 2.4) * 1.5;
-        glow(ctx, bx, by - 4, w * 0.4 * g, GLOW.mid, 0.25 * cl);
+        glow(ctx, bx, by - 4, w * 0.4 * g, GLOW.mid, 0.5 * cl);
         const top = [[-0.2, -9, 11], [0.04, -13, 13], [0.24, -8, 10]];
-        const cloud = top.map(([fx2, dy, r]) => [bx + fx2 * w * 0.55, by + dy + bob, r * g]);
+        // (The player, 2026-12-14: "The arrow rain effect was better before fixing, just the upper cloud thing":
+        // the cloud is drawn with its original soft cream puffs again, cloudPuff below.)
+        for (const [fx2, dy, r] of top) cloudPuff(ctx, bx + fx2 * w * 0.55, by + dy + bob, r * g, 0.95 * cl);
         for (let i = 0; i < 7; i++) {
           const k = i / 6;
           const r = (6 + 4 * Math.sin(Math.PI * k) + 1.5 * rnd(seed, i + 40)) * g;
-          cloud.push([bx + (k - 0.5) * w * 0.55, by - 2 * Math.sin(Math.PI * k) + Math.sin(u * 3 + i * 1.7) * 0.8 + bob, r]);
+          cloudPuff(ctx, bx + (k - 0.5) * w * 0.55, by - 2 * Math.sin(Math.PI * k) + Math.sin(u * 3 + i * 1.7) * 0.8 + bob, r, 0.95 * cl);
         }
-        rainCloud(ctx, cloud, 0.95 * cl);
       }
       // The shower.
       const n = RAIN.arrows;

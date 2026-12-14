@@ -118,11 +118,3 @@ export function bombCloud(ctx, x, y, r, p, seed) {
   const bang = 1 - smooth(seg(p, 0.04, 0.3));
   if (bang > 0.02) field(ctx, [[x, y - lift, r * 0.24 * outBack(clamp01(p / 0.1), 1.4), 0.6]], GOLD, bang, 'glass');
 }
-
-// Arrow Rain's little cloud as ONE soft body (the player, 2026-12-14: "Arrow rain sky smoke got
-// worse" once its puffs were separate see-through beads): every puff `[x, y, r]` in one field, so
-// they melt into a single cloud with a lumpy edge.
-export function rainCloud(ctx, puffs, a) {
-  if (a <= 0.02 || !puffs.length) return;
-  field(ctx, puffs.map(([x, y, r]) => [x, y - r * 0.3, r * 1.75, 0.2]), ROSE, Math.min(1, a), 'glass');
-}
