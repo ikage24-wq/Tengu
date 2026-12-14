@@ -14,7 +14,7 @@ export function drawBoomer(ctx, f, x, y, weapon, time) {
   const turn = Math.sign(f.dir ?? 1) || 1;
   // (Remade 2026-12-14 on the heat field, as water: a tail of it along the way it came and a ring
   // of it flung round by the spin. render/warrior-blow-fx.js drawWarriorBoomer.)
-  drawWarriorBoomer(ctx, trail.map(([tx, ty]) => [x + tx - f.x, y + ty - f.y]), x, y, len, spin, turn);
+  drawWarriorBoomer(ctx, trail.map(([tx, ty]) => [x + tx - f.x, y + ty - f.y]).reverse(), x, y, len, spin, turn);
   ctx.globalAlpha = 1;
   if (spr) {
     const at = [-(spr.grip[0] + 1) * ws, -(spr.grip[1] + 1) * ws, spr.cw * ws, spr.ch * ws];

@@ -102,3 +102,26 @@ export function drawThiefPoof(ctx, f, x, y, p) {
   }
   field(ctx, blobs, INK, fade, 'glass');
 }
+
+// Behind a thrown dagger (Twin Boomerang's pair, Whirl Dance's little ones): a thin thread of ink
+// along the way it came (`pts`: screen points, the newest first), round at the dagger and thinning
+// back, ending in a small round drop, never a point. `small` for Whirl Dance's.
+export function drawThiefTail(ctx, pts, small, alpha = 1) {
+  const n = pts.length;
+  if (n < 2) return;
+  const blobs = [];
+  const w = small ? 2.6 : 4;
+  for (let i = 1; i < n; i++) {
+    const [ax, ay] = pts[i - 1];
+    const [bx, by] = pts[i];
+    const m = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 2));
+    for (let j = 0; j < m; j++) {
+      const k = 1 - (i - 1 + j / m) / n;
+      const r = 1 + w * k ** 1.3;
+      blobs.push([lerp(ax, bx, j / m), lerp(ay, by, j / m), r, 0.4 * Math.min(1, 2 / r + 0.2) * (0.45 + 0.55 * k)]);
+    }
+  }
+  const [tx, ty] = pts[n - 1];
+  blobs.push([tx, ty, small ? 1.8 : 2.4, 0.5]);
+  field(ctx, blobs, INK, 0.85 * alpha, 'glass');
+}

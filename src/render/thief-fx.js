@@ -2,7 +2,7 @@
 // violet, round and smooth, never spiky. Her cuts' trails are render/effects.js tfTrail (TF_TRAIL);
 // here are the tiny pops they leave on what they hit, and the smoke her shadows step out of. Drawn from progress `p` (0-1) and a seed; (x, y) is a monster's feet for marks on it.
 
-import { drawThiefHit, drawThiefPoof } from './thief-blow-fx.js';
+import { drawThiefHit, drawThiefPoof, drawThiefTail } from './thief-blow-fx.js';
 import { weaponSprite, weaponScale } from './hero.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -108,33 +108,8 @@ export function drawTwinDagger(ctx, f, x, y, weapon) {
   ctx.globalAlpha *= 1 - fade;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  if (f.small && trail.length > 2) {
-    // (A smooth ribbon through the trail, thinning to nothing at its tail.)
-    for (let i = trail.length - 1; i > 1; i--) {
-      const k = i / trail.length;
-      const [ax, ay] = trail[i];
-      const [bx, by] = trail[i - 1];
-      const [cx, cy] = trail[i - 2];
-      ctx.strokeStyle = rgba(C.mid, 0.34 * k * k);
-      ctx.lineWidth = 0.6 + 2.6 * k;
-      ctx.beginPath();
-      ctx.moveTo(x + (ax + bx) / 2 - f.x, y + (ay + by) / 2 - f.y);
-      ctx.quadraticCurveTo(x + bx - f.x, y + by - f.y, x + (bx + cx) / 2 - f.x, y + (by + cy) / 2 - f.y);
-      ctx.stroke();
-    }
-  } else {
-    for (let i = trail.length - 1; i > 0; i--) {
-      const [ax, ay] = trail[i];
-      const [bx, by] = trail[i - 1];
-      const k = i / trail.length;
-      ctx.strokeStyle = rgba(C.mid, 0.4 * k);
-      ctx.lineWidth = 0.8 + 3.2 * k;
-      ctx.beginPath();
-      ctx.moveTo(x + ax - f.x, y + ay - f.y);
-      ctx.lineTo(x + bx - f.x, y + by - f.y);
-      ctx.stroke();
-    }
-  }
+  // (Remade 2026-12-14 as a thread of ink: render/thief-blow-fx.js drawThiefTail.)
+  if (trail.length > 1) drawThiefTail(ctx, trail.map(([tx, ty]) => [x + tx - f.x, y + ty - f.y]).reverse(), Boolean(f.small), 1 - fade);
   const spr = weapon ? weaponSprite(weapon, 0) : null;
   if (spr) {
     const grow = f.small ? 0.55 + 0.45 * easeOutBack(f.grow ?? 1) : 1;
