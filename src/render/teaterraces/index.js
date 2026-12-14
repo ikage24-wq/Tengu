@@ -900,7 +900,8 @@ function drawShimmer(ctx, p, time) {
 // A Whisk Spider soaking in the hot pool up to its eyes, dozing, rings spreading round it (the Kettle Tanuki's
 // place since 2026-12-14).
 const SOAKER = { def: null, hp: 1, uid: 9450, x: 0, y: 0, dir: 1, heading: 1, state: 'idle', stagger: 0, flash: 0, phase: 0, habit: { kind: 'nap', until: Infinity } };
-const SOAK = { dx: 70, sink: 10 };
+// (sunk so the Whisk Spider's eyes and leaf stay above the tea: it is far shorter than the tanuki was)
+const SOAK = { dx: 70, sink: -6 };
 function drawSoaker(ctx, cam, width, time) {
   const p = L.POOLS.find((q) => q.temp === 'hot');
   if (!p) return;
