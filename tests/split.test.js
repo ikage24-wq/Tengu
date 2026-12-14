@@ -73,7 +73,7 @@ test('nothing knocks her out of the wind-up: hit, she takes the damage but stays
   assert.equal(w.pose?.kind, 'wrsplit', 'still winding up');
   const m = w.mobs[0];
   const mh = m.hp;
-  run(w, 0.4);
+  run(w, SPLIT.chop - 0.3 + 0.1);
   assert.ok(m.hp < mh, 'the chop still lands');
 });
 
@@ -108,9 +108,9 @@ test('the drawing: every frame finite; the blade sunk in the floor only while st
     const mv = moveAt('wrsplit', f / 60 / D, D);
     for (const v of [mv.weapon, mv.arm, mv.tilt, mv.lift, mv.lunge, mv.squash]) assert.ok(Number.isFinite(v), `frame ${f}`);
     const e = f / 60;
-    if (e < SPLIT.chop - 0.02 || e > SPLIT.yank + 0.05) assert.ok(!mv.sink, `not sunk at ${e.toFixed(2)}`);
+    if (e < SPLIT.plant - 0.02 || e > SPLIT.yank + 0.05) assert.ok(!mv.sink, `not sunk at ${e.toFixed(2)}`);
   }
-  assert.ok(moveAt('wrsplit', (SPLIT.chop + 0.3) / D, D).sink, 'sunk while stuck');
+  assert.ok(moveAt('wrsplit', (SPLIT.plant + 0.3) / D, D).sink, 'sunk while she holds it in the floor');
   const top = moveAt('wrsplit', SPLIT.top / D, D);
   assert.ok(top.arm > 150 && top.lift > 4, 'up on a hop, the sword over her head');
 });

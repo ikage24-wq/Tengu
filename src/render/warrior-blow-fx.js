@@ -11,7 +11,7 @@
 //   wrdust     floor dust rolling out both ways as wide as the blow reaches, rounding up and gone;
 //   wrthrust   the thrust: a lance of light run out along the blade from her hand, fat at its tip,
 //              popping through a hoop on the way.
-import { clamp01, lerp, seg, smooth, outCubic, rnd, STEEL, FORGE, DUST, field, ring } from './field-fx.js';
+import { clamp01, lerp, seg, smooth, outCubic, outBack, rnd, STEEL, FORGE, DUST, FIRE, field, ring, pool, lick } from './field-fx.js';
 import { onMob } from './fx-sprites.js';
 
 function hit(ctx, f, x, y, p, big) {
@@ -257,6 +257,12 @@ export function drawWarriorBlowFx(ctx, f, x, y, p) {
     case 'wrsplash':
       splash(ctx, f, x, y, p);
       return true;
+    case 'wrsplitvent':
+      vent(ctx, f, x, y, p);
+      return true;
+    case 'wrsplitboom':
+      boom(ctx, f, x, y, p);
+      return true;
     default:
       return false;
   }
@@ -374,4 +380,81 @@ export function drawWarriorSpin(ctx, o) {
     }
   }
   field(ctx, swirl, STEEL, 0.7 * go, 'glass');
+}
+
+// ---- Earthsplitter (world/split.js; the player, 2026-12-14: "hold flame erupts a bit then explodes") ----
+// The crack her blade leaves in the floor: a glow lying along it, brightening while she holds the
+// blade in, flaring as it blows, then cooling away once the sword is out (`f.out`).
+export function drawWarriorCrack(ctx, f, x, y) {
+  const age = f.t ?? 0;
+  const cool = f.out != null ? 1 - smooth((age - f.out) / 0.55) : 1;
+  if (cool <= 0.02) return;
+  const grow = smooth(age / 0.45);
+  pool(ctx, x, y + 1, (26 + 30 * grow) * (0.9 + 0.1 * Math.sin(age * 9)), 0.5 * cool * (0.4 + 0.6 * grow), FIRE);
+  const blobs = [];
+  const half = 10 + 20 * grow;
+  for (let i = -5; i <= 5; i++) {
+    const k = i / 5;
+    blobs.push([x + k * half, y + 1 + Math.sin(k * 5 + (f.seed ?? 0) * 9) * 1.2, 2.6 * (1 - 0.6 * k * k), 0.3, 1.6 * (1 - 0.5 * k * k)]);
+  }
+  field(ctx, blobs, FIRE, 0.8 * cool, 'glass');
+}
+
+// Flame coming up out of the crack while she holds the blade in: a few low licks, see-through, that
+// stand a little taller and spread a little wider as it builds, with a round ember or two let go.
+function vent(ctx, f, x, y, p) {
+  const seed = f.seed ?? 0.5;
+  const t = p * (f.dur ?? 0.5);
+  const build = 0.25 + 0.75 * smooth(p / 0.9);
+  const blobs = [];
+  const n = 5;
+  for (let i = 0; i < n; i++) {
+    const k = i / (n - 1) - 0.5;
+    const on = smooth((build - Math.abs(k) * 0.7) / 0.3);
+    if (on <= 0.02) continue;
+    const h = (10 + 40 * build * (1 - 1.1 * k * k)) * on;
+    lick(blobs, x + k * (20 + 26 * build), y, h, (4 + 5 * build) * on, t * 1.6, rnd(seed, i), 5, 1.3);
+  }
+  for (let i = 0; i < 3; i++) {
+    const q = (t * 1.1 + rnd(seed, i + 7)) % 1;
+    const bx = x + (rnd(seed, i + 3) - 0.5) * 44 * build + Math.sin(q * 5 + i) * 3;
+    blobs.push([bx, y - 12 - q * (30 + 34 * build), 3.4 * (1 - q) * build, 0.5]);
+  }
+  const fade = 1 - smooth(seg(p, 0.9, 1));
+  field(ctx, blobs, FIRE, 0.9 * fade, 'glass');
+}
+
+// The floor blows: one round body of fire swelling up out of the crack with a pop, a ring of it
+// rolling out along the floor as wide as the shockwave reaches, then the body pulling apart into
+// round puffs that rise, shrink and are gone. Round all the way: no rays, no spikes.
+function boom(ctx, f, x, y, p) {
+  const seed = f.seed ?? 0.5;
+  const R = f.r ?? 72;
+  const pop = outBack(p / 0.22, 1.5);
+  const split = smooth(seg(p, 0.26, 0.8));
+  const gone = 1 - smooth(seg(p, 0.5, 1));
+  const blobs = [];
+  // (the body: fat at the floor, a taller head riding up on it)
+  const body = 24 * pop * (1 - 0.75 * split);
+  blobs.push([x, y - 12 * pop, body * 1.25, 0.5, body]);
+  blobs.push([x, y - (30 + 26 * split) * pop, body * 0.95, 0.46]);
+  // (the puffs it pulls apart into, each off on its own way up)
+  for (let i = 0; i < 7; i++) {
+    const a = -Math.PI / 2 + (i / 6 - 0.5) * 2.5 + (rnd(seed, i) - 0.5) * 0.3;
+    const d = (14 + 46 * split * (0.6 + 0.4 * rnd(seed, i + 5))) * pop;
+    const r = (10 + 5 * rnd(seed, i + 11)) * pop * (1 - 0.8 * smooth(seg(p, 0.4, 1)));
+    blobs.push([x + Math.cos(a) * d, y - 20 * pop + Math.sin(a) * d - 22 * split, r, 0.44]);
+  }
+  // (rolling out along the floor both ways)
+  for (const sd of [-1, 1]) {
+    for (let j = 1; j <= 4; j++) {
+      const k = j / 4;
+      const out = outCubic(p / 0.5) * R * k;
+      const r = (9 - 5 * k) * (1 - smooth(seg(p, 0.3 + 0.1 * k, 0.9))) * smooth(p / 0.1);
+      blobs.push([x + sd * out, y - r * 0.6, r, 0.44, r * 0.8]);
+    }
+  }
+  pool(ctx, x, y + 1, R * (0.5 + 0.7 * outCubic(p / 0.4)), 0.55 * gone, FIRE);
+  field(ctx, blobs, FIRE, 0.92 * gone, 'glass');
+  ring(ctx, x, y - 1, R * outCubic(p / 0.5), 5 * outCubic(p / 0.5), 1.6 * (1 - p) + 0.3, 0.5 * (1 - smooth(seg(p, 0.25, 0.7))), FIRE);
 }

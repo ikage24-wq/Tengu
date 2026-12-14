@@ -26,7 +26,7 @@ import { strikePose } from './hero.js';
 import { weaponTrail, weaponHit, thrustStreak } from './blade-fx.js';
 import { wornGear } from '../core/character.js';
 import { drawWrFx } from './wr-fx.js';
-import { drawWarriorCut, drawWarriorSpin } from './warrior-blow-fx.js';
+import { drawWarriorCut, drawWarriorSpin, drawWarriorCrack } from './warrior-blow-fx.js';
 import { drawBlow, drawSkillDim, drawGuard, drawGuardHit, drawGuardBreak, drawThrowTech, drawPerfectGuard, drawPuff, drawGlintAt, drawWallRing, drawAirRing, drawPetalCatch, drawCrater, drawShoutRing, drawThud } from './blow-fx.js';
 // (effects made in Tengu Studio's effects editor: data/fx/)
 import { drawMadeFx } from './madefx.js';
@@ -607,7 +607,7 @@ function drawFx(ctx, f, cam, time) {
     return;
   }
   if (f.kind === 'wrcrater') {
-    drawCrater(ctx, f, x, y);
+    drawWarriorCrack(ctx, f, x, y);
     ctx.restore();
     return;
   }

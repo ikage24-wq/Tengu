@@ -1994,6 +1994,10 @@ export const MOVES = {
       },
     };
   },
+  // (Redone 2026-12-14, the player: "hold flame erupts a bit then explodes": the blade goes in at
+  // SPLIT.plant and she holds it there, shoving it deeper twice while flame licks up, a shake building;
+  // she sees it coming a beat before SPLIT.chop, when the floor blows and throws the sword out and
+  // her back a hop. The text below is the first version's: its tugs are now the two shoves.)
   // Earthsplitter (2026-12-04, the player's pick "Big single hit": nothing knocks her out of it, a
   // crater and a little shockwave, the sword stuck in the floor and tugged out; world/split.js, its
   // clock data/split.js). A quick crouch, then up on a little hop hauling the sword right over her
@@ -2008,21 +2012,24 @@ export const MOVES = {
     const k = (s) => s / dur;
     const dip = bump(e, 0, S.dip + 0.1);
     const rise = soft(seg(e, S.dip, S.top));
-    const fall = seg(e, S.chop - 0.06, S.chop);
+    const fall = seg(e, S.plant - 0.06, S.plant);
     const up = rise * (1 - fall * fall);
-    const step = soft(seg(e, S.chop - 0.08, S.chop));
-    const ring = e >= S.chop ? Math.exp(-(e - S.chop) * 8) * Math.cos((e - S.chop) * 24) : 0;
+    const step = soft(seg(e, S.plant - 0.08, S.plant));
+    const ring = e >= S.plant ? Math.exp(-(e - S.plant) * 8) * Math.cos((e - S.plant) * 24) : 0;
     const tug = Math.max(...S.tug.map((t) => bump(e, t - 0.08, t + 0.1)));
-    const jig = tug * Math.sin(e * 75);
+    // (Held in the floor: a shake that builds till it blows; in the last beat she sees it coming.)
+    const charge = seg(e, S.plant + 0.08, S.chop) * (e < S.chop ? 1 : 0);
+    const uhoh = e >= S.chop - 0.1 && e < S.chop;
+    const jig = (tug + 0.6 * charge) * Math.sin(e * 75);
     const out = soft(seg(e, S.yank, S.yank + 0.12));
     const stumble = bump(e, S.yank, S.yank + 0.24);
     const back = bump(e, S.yank, dur);
     const land = bump(e, S.yank + 0.2, S.yank + 0.36);
     const rest = soft(seg(e, S.yank + 0.18, dur));
-    const stuck = e >= S.chop + 0.14 && e < S.yank;
+    const stuck = e >= S.plant + 0.14 && e < S.yank;
     // (Stuck, she stands behind it, the hilt at her chest and the blade slanting down into the floor.)
-    let weapon = keyed(p, [[0, WR_W], [k(S.dip + 0.04), -10], [k(S.top), -34], [k(S.chop - 0.06), -48], [k(S.chop), 150, cutE], [k(S.chop + 0.05), 156, ease], [k(S.chop + 0.14), 148]]);
-    let arm = keyed(p, [[0, WR_A], [k(S.dip + 0.04), 130], [k(S.top), 168], [k(S.chop - 0.06), 174], [k(S.chop), 90, cutE], [k(S.chop + 0.14), 96]]);
+    let weapon = keyed(p, [[0, WR_W], [k(S.dip + 0.04), -10], [k(S.top), -34], [k(S.plant - 0.06), -48], [k(S.plant), 150, cutE], [k(S.plant + 0.05), 156, ease], [k(S.plant + 0.14), 148]]);
+    let arm = keyed(p, [[0, WR_A], [k(S.dip + 0.04), 130], [k(S.top), 168], [k(S.plant - 0.06), 174], [k(S.plant), 90, cutE], [k(S.plant + 0.14), 96]]);
     if (stuck) {
       weapon = 148 + 3 * jig;
       arm = 96 + 3 * tug;
@@ -2038,29 +2045,29 @@ export const MOVES = {
     arm += 8 * home;
     return {
       face: e < S.dip + 0.04 ? { lid: 0.25, mouth: 'grit', brows: [[-0.3, 0.7], [-0.3, 0.7]] }
-        : e < S.chop - 0.06 ? { lid: 0.2, cross: 0.4, mouth: 'tongue', brows: [[-0.2, 0.6], [-0.2, 0.6]] }
-          : e < S.chop + 0.12 ? { closed: [true, true], mouth: 'yell', brows: [[-0.1, 0.8], [-0.1, 0.8]] }
-            : e < S.tug[0] - 0.09 ? { mouth: 'o', brows: [[0.4, -0.4], [0.4, -0.4]] }
+        : e < S.plant - 0.06 ? { lid: 0.2, cross: 0.4, mouth: 'tongue', brows: [[-0.2, 0.6], [-0.2, 0.6]] }
+          : e < S.plant + 0.12 ? { closed: [true, true], mouth: 'yell', brows: [[-0.1, 0.8], [-0.1, 0.8]] }
+            : uhoh ? { mouth: 'o', brows: [[0.7, -0.7], [0.7, -0.7]], extra: ['sweat0'] }
               : e < S.yank ? (tug > 0.35 ? { closed: [true, true], mouth: 'grit', brows: [[-0.4, 0.8], [-0.4, 0.8]], extra: ['sweat0'] } : { lid: 0.2, mouth: 'pout', brows: [[0.2, 0.5], [0.2, 0.5]], extra: ['sweat0'] })
                 : e < S.yank + 0.2 ? { mouth: 'o', brows: [[0.6, -0.6], [0.6, -0.6]] }
                   : undefined,
       weapon, arm,
-      lift: q(9 * up + 3.5 * stumble),
-      lunge: -1.5 * dip * (1 - rise) + 4.5 * step * (1 - out) - 6 * back * (1 - rest * 0.6) * soft(seg(e, S.yank, S.yank + 0.2)),
+      lift: q(9 * up + 6 * stumble),
+      lunge: -1.5 * dip * (1 - rise) + 4.5 * step * (1 - out) - 9 * back * (1 - rest * 0.6) * soft(seg(e, S.yank, S.yank + 0.2)),
       // (Arched back up top; pitched right over it as it lands, springing; leaning back on each tug;
       // knocked back on her heels as it pops out.)
-      tilt: 0.06 * dip * (1 - rise) - 0.16 * up + step * (1 - out) * (0.16 - 0.08 * soft(seg(e, S.chop + 0.04, S.chop + 0.2)) - 0.08 * tug) + 0.04 * ring - 0.24 * stumble,
-      squash: 0.1 * dip * (1 - rise) - 0.07 * bump(e, S.dip, S.top) + 0.2 * Math.max(-0.4, ring) - 0.05 * tug + 0.08 * land,
-      trail: fall > 0 && e < S.chop + 0.04 || (out > 0.05 && out < 0.95),
+      tilt: 0.06 * dip * (1 - rise) - 0.16 * up + step * (1 - out) * (0.16 - 0.08 * soft(seg(e, S.plant + 0.04, S.plant + 0.2)) + 0.05 * tug + 0.012 * charge * Math.sin(e * 75)) + 0.04 * ring - 0.3 * stumble,
+      squash: 0.1 * dip * (1 - rise) - 0.07 * bump(e, S.dip, S.top) + 0.2 * Math.max(-0.4, ring) + 0.06 * tug + 0.03 * charge - 0.08 * bump(e, S.yank, S.yank + 0.16) + 0.08 * land,
+      trail: fall > 0 && e < S.plant + 0.04 || (out > 0.05 && out < 0.95),
       firm: true,
-      sink: e >= S.chop - 0.01 && e < S.yank + 0.03,
+      sink: e >= S.plant - 0.01 && e < S.yank + 0.03,
       rig: (r) => {
         r.squat = q(2.6 * dip * (1 - rise) + step * (1 - out) * (1 + 2 * Math.max(0, ring)) + 2 * land);
         danceLegs(r, [dip * (1 - rise), [2.6, 0, 4], [-3.4, 0, -8]], [up, [2.4, -3, 14], [-2.6, -2.4, -16]], [step * (1 - out), [6, 0, 16], [-5, 0, -22]], [tug, [6.4, 0, 20], [-6.8, 0, -30]], [stumble, [3, -2, 22], [-1.8, -2.6, -8]]);
         if (up > 0.45 || stumble > 0.55) r.air = true;
         // (One hand let go as it pops out: the free arm windmills.)
         r.backArm = [q(-4 * Math.cos(w) * stumble - 2 * up), q(-5 * Math.sin(w) * stumble - 4 * up)];
-        r.hairLift = e < S.chop - 0.06 && rise > 0.2 ? -1 : (e >= S.chop - 0.06 && e < S.chop + 0.1) || stumble > 0.3 ? 1 : 0;
+        r.hairLift = e < S.plant - 0.06 && rise > 0.2 ? -1 : (e >= S.plant - 0.06 && e < S.plant + 0.1) || stumble > 0.3 ? 1 : 0;
         r.hairWave = ring > 0.3 || stumble > 0.5 ? 1 : 0;
         r.cape = Math.round(4 * up - 7 * step * (1 - out) * Math.max(0, ring) + 5 * stumble);
         if (e >= S.yank + 0.2 && rest < 0.92) {

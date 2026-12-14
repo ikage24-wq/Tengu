@@ -43,10 +43,21 @@ export function tickSplit(world, intent = null) {
   const e = pose.dur - pose.t;
   world.lockTimer = Math.max(0, SPLIT.free - e);
   // (The glint on the blade's tip as it gets up over her head: render/effects.js drawGlint.)
-  if (!s.glint && e >= SPLIT.glint && e < SPLIT.chop) {
+  if (!s.glint && e >= SPLIT.glint && e < SPLIT.plant) {
     s.glint = true;
-    const cut = SPLIT.chop - e;
+    const cut = SPLIT.plant - e;
     world.fx.push({ kind: 'glint', x: world.body.x, y: world.body.y, body: world.body, move: 'wrsplit', moveDur: SPLIT.dur, lead: e, owner: world, at: world.now, cut, dir: s.dir, side: 0, t: 0, dur: cut + 0.5 });
+  }
+  // The blade goes in: a crack in the floor, and flame starting to lick up out of it till it blows.
+  if (!s.planted && e >= SPLIT.plant) {
+    s.planted = true;
+    const { body } = world;
+    if (body.onGround) {
+      const at = body.x + s.dir * SPLIT_FEEL.at;
+      s.crater = { kind: 'wrcrater', x: at, y: body.y, dir: s.dir, t: 0, dur: SPLIT.dur - SPLIT.plant + 0.5, seed: Math.random() };
+      world.fx.push(s.crater);
+      world.fx.push({ kind: 'wrsplitvent', x: at, y: body.y, dir: s.dir, t: 0, dur: SPLIT.chop - SPLIT.plant + 0.06, seed: Math.random() });
+    }
   }
   if (!s.landed && e >= SPLIT.chop) {
     s.landed = true;
@@ -101,12 +112,8 @@ function chop(world, s) {
     blow(world, m, s.params.wavePct ?? s.params.pct * 0.1, { fromX: at, knock: F.waveKnock, launch: m.def.boss ? 0 : F.waveLaunch, hs: 18, stop: 0 });
     world.fx.push({ kind: 'wrhit', x: m.x, y: m.y - (m.air ?? 0) - (m.def.h ?? 30) / 2, dir: Math.sign(m.x - at) || s.dir, t: 0, dur: 0.25, seed: Math.random() });
   }
-  // (The crater only where there's floor under the blade.)
-  if (body.onGround) {
-    s.crater = { kind: 'wrcrater', x: at, y: body.y, dir: s.dir, t: 0, dur: SPLIT.dur - SPLIT.chop + 0.5, seed: Math.random() };
-    world.fx.push(s.crater);
-    world.fx.push({ kind: 'puff', x: at, y: body.y, dir: 0, n: 6, size: 0.95, t: 0, dur: 0.9, seed: Math.random() });
-  }
+  // (The explosion only where there's floor under the blade.)
+  if (body.onGround) world.fx.push({ kind: 'wrsplitboom', x: at + s.dir * 14, y: body.y, dir: s.dir, r: F.wave, t: 0, dur: 0.62, seed: Math.random() });
 }
 
 // Out it pops: a few clods flung up and a little puff; the crater starts to fade.
@@ -114,5 +121,4 @@ function yanked(world, s) {
   s.yanked = true;
   if (!s.crater) return;
   s.crater.out = s.crater.t;
-  world.fx.push({ kind: 'puff', x: s.crater.x, y: s.crater.y, dir: -s.dir, n: 2, size: 0.55, t: 0, dur: 0.6, seed: Math.random() });
 }
