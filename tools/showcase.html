@@ -1,0 +1,237 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Showcase stage</title>
+<style>html, body { margin: 0; background: #1d1830; } canvas { display: block; width: 100vw; max-height: 100vh; object-fit: contain; }</style>
+</head><body>
+<canvas id="game"></canvas>
+<script type="module">
+// The showcase stage (2026-12-14, the player: "I wanna do a sick cool job showcase video ... vs a dummy"): a job
+// against Kuro's Practice Dummy (data/mobs.js practicedummy) on a real map, drawn as the game draws it, nothing over
+// it: no test overlay, no help text. Every game key is the game's own (Q W E R A S D F are her skills here, as in
+// the game: the white test room takes R and F for its own controls). It runs on its own frame clock, so it keeps
+// going in a hidden pane or window, and films are frame-exact.
+//   ?map=trainfield&x=520&dummy=600&job=warrior&lv=40&hour=21
+// From outside: W the world, reset(), ticks(n), key(type, code), tap(code), hold(code, ms), speed(k) (1 normal,
+// 0.25 quarter: hold times in route() follow it), route(steps) (a combo played by key presses, see below),
+// rec(secs, name) (the canvas to an MP4 in the outbox through the studio server), D the dummy.
+import { balanceChar } from './balance.mjs';
+import { createWorld, updateWorld, loadMap } from '../src/world/world.js';
+import { spawnMob } from '../src/world/mobs.js';
+import { createCamera, updateCamera, drawWorld } from '../src/render/scene.js';
+import { setHd, nextFrame } from '../src/render/pixel.js';
+import { preloadFxSprites } from '../src/render/fx-sprites.js';
+import { createInput, endFrame, VW, VH } from '../src/input.js';
+import { createBots } from '../src/world/bots.js';
+import { groundAt } from '../src/world/physics.js';
+import { castBlocker } from '../src/world/combat.js';
+import { GAME_HOUR_MS } from '../src/world/daytime.js';
+
+const q = new URLSearchParams(location.search);
+const S = Number(q.get('s') ?? 2);
+const MAP = q.get('map') ?? 'trainfield';
+const canvas = document.getElementById('game');
+canvas.width = VW * S;
+canvas.height = VH * S;
+const ctx = canvas.getContext('2d');
+const input = createInput(canvas);
+preloadFxSprites();
+
+const char = balanceChar(q.get('job') ?? 'warrior', Number(q.get('lv') ?? 40));
+char.name = q.get('name') ?? char.name;
+const w = createWorld(char);
+w.log = () => {};
+let D = null;
+const reset = () => {
+  loadMap(w, MAP, q.get('portal') ?? 'start');
+  w.scene = null;
+  w.cine = null;
+  w.god = true;
+  w.spawner.slots = [];
+  w.mobs = [];
+  w.bots = createBots(w, Math.random, {});
+  w.bots.spawnIn = Infinity;
+  w.bots.waveIn = Infinity;
+  w.bots.newsIn = Infinity;
+  // (The hour held still, so every take has the same light: ?hour=21 by default, the moon up over the petals.)
+  const hour = Number(q.get('hour') ?? 21);
+  w.dayClock = () => new Date(hour * GAME_HOUR_MS);
+  w.dayT = 1;
+  w.forceNight = undefined;
+  const dx = Number(q.get('dummy') ?? 600);
+  D = spawnMob(w.map, { mob: 'practicedummy', x: dx, y: groundAt(w.map, dx) });
+  w.mobs.push(D);
+  window.D = D;
+  const x = Number(q.get('x') ?? 520);
+  Object.assign(w.body, { x, y: groundAt(w.map, x), vx: 0, vy: 0, facing: 1, onGround: true });
+  w.char.hp = w.stats.maxHp;
+  w.char.mp = w.stats.maxMp;
+  w.cooldowns = {};
+};
+reset();
+const cam = createCamera();
+// The film camera (window.film = { zoom: 1.6 }, null for the game's own): closer than the game's action camera
+// (which goes to 1.2 at most), framing her and the dummy together, widening when they part, the floor low in the
+// shot and lifting only for a jump. Eased on every axis, never a punch-in. For films only: the game keeps its own.
+window.film = { zoom: 1.6 };
+const film = { x: null, y: 0, z: 1 };
+const ease = (a, b, r) => a + (b - a) * (1 - Math.exp(-TICK * r));
+const filmCam = () => {
+  const f = window.film;
+  if (!f) return (film.x = null);
+  const b = w.body;
+  const mid = (b.x + D.x) / 2;
+  const zGoal = Math.max(1, Math.min(f.zoom, VW / (Math.abs(b.x - D.x) + 260)));
+  film.z = film.x === null ? zGoal : ease(film.z, zGoal, 3);
+  const vw = VW / film.z;
+  const vh = VH / film.z;
+  const floor = groundAt(w.map, D.x);
+  const gx = Math.max(0, Math.min(w.map.width - vw, mid - vw / 2));
+  const gy = Math.max(0, Math.min(w.map.height - vh, Math.min(floor - vh * 0.74, b.y - 90 - vh * 0.2) - (f.lift ?? 0)));
+  if (film.x === null) Object.assign(film, { x: gx, y: gy });
+  film.x = ease(film.x, gx, 5);
+  film.y = ease(film.y, gy, 4);
+  Object.assign(cam, { x: film.x, y: film.y, zoom: film.z });
+};
+
+let speed = 1;
+let recTrack = null;
+let t = 0;
+let last = performance.now();
+let acc = 0;
+let queued = new Set();
+const frameWaiters = [];
+const TICK = 1 / 60;
+// One game tick as the game runs it (src/main.js): hitlag holds the world for its ticks (effects already showing
+// play on), presses wait for the next tick.
+const tick = () => {
+  if (w.hitstop > 0) {
+    w.hitstop -= TICK;
+    for (const f of w.fx) if (f.t >= 0) f.t += TICK;
+  } else {
+    updateWorld(w, TICK, { held: new Set(input.held), pressed: queued, locked: false });
+    queued = new Set();
+  }
+  updateCamera(cam, w, TICK);
+  filmCam();
+  t += TICK;
+};
+const frame = (now) => {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  for (const code of input.pressed) queued.add(code);
+  endFrame(input);
+  // (Filming: exactly one game tick a drawn frame, and that frame handed to the film, whatever the clock does.)
+  if (recTrack) tick();
+  else {
+    acc += dt * speed;
+    while (acc >= TICK) {
+      acc -= TICK;
+      tick();
+    }
+  }
+  nextFrame();
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  setHd(true, S);
+  drawWorld(ctx, w, cam, t);
+  recTrack?.requestFrame();
+};
+// (Its own clock: a message loop, not the screen's refresh, so it runs at 60 a second hidden too.)
+const chan = new MessageChannel();
+let lastDraw = 0;
+chan.port1.onmessage = () => {
+  const now = performance.now();
+  if (now - lastDraw >= 1000 / 60) {
+    lastDraw = now;
+    frame(now);
+    for (const f of frameWaiters.splice(0)) f();
+  }
+  chan.port2.postMessage(0);
+};
+chan.port2.postMessage(0);
+const frames = (n) => new Promise((res) => {
+  let k = 0;
+  const go = () => (++k >= n ? res() : frameWaiters.push(go));
+  frameWaiters.push(go);
+});
+// (Waits and holds are in game frames: at quarter speed they take four times as many drawn frames.)
+const k = () => (recTrack ? 1 : 1 / speed);
+window.key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }));
+window.ticks = async (n) => { await frames(Math.max(1, Math.round(n * k()))); };
+window.tap = async (code) => { window.key('keydown', code); await frames(Math.max(2, Math.round(3 * k()))); window.key('keyup', code); };
+window.hold = async (code, ms) => { window.key('keydown', code); await frames(Math.round((ms / (1000 / 60)) * k())); window.key('keyup', code); };
+window.speed = (v) => (speed = v);
+// A combo as presses, each step a word: 'z' tap Z, 'w 8' wait 8 frames, 'd ArrowUp' / 'u ArrowUp' hold or let
+// go, 't Space' tap any key, 'h KeyE 1500' hold a key that long (ms). Returns the blows that landed and when, the
+// longest gap between two, and where she and the dummy ended up.
+window.route = async (steps) => {
+  if (window.film) Object.assign(window.film, { zoom: 1.6, lift: 0 });
+  const t0 = t;
+  let hp = D.hp;
+  const at = [];
+  const iv = () => {
+    if (D.hp < hp) {
+      at.push(+(t - t0).toFixed(2));
+      hp = D.hp;
+    }
+  };
+  const watch = setInterval(iv, 2);
+  for (const s of steps) {
+    const [c, a, b] = s.split(' ');
+    if (c === 'z') await window.tap('KeyZ');
+    else if (c === 'w') await window.ticks(Number(a));
+    else if (c === 'd') window.key('keydown', a);
+    else if (c === 'u') window.key('keyup', a);
+    else if (c === 't') await window.tap(a);
+    else if (c === 'h') await window.hold(a, Number(b));
+    // ('face': a quick tap of the arrow toward the dummy, so she turns to it wherever a move left her.)
+    else if (c === 'face') {
+      const arrow = D.x < w.body.x ? 'ArrowLeft' : 'ArrowRight';
+      window.key('keydown', arrow);
+      await frames(Math.max(1, Math.round(2 * k())));
+      window.key('keyup', arrow);
+    }
+    // ('cam 1.3 60': the film camera's closest zoom and how far it lifts, for a move that fills the sky.)
+    else if (c === 'cam') window.film && Object.assign(window.film, { zoom: Number(a), lift: Number(b ?? 0) });
+    // (Waits on the game, so a cancel comes on its first frame: 'hit' till the next blow lands on the dummy,
+    // 'rec' till the move's cancel window opens (her last blow is out), 'free' till she's on the floor and a Z would start now (the game's own check, world/combat.js castBlocker),
+    // 'land' till she's on the floor. Each gives up after `a` frames, 90 if not given.)
+    else if (c === 'hit' || c === 'rec' || c === 'free' || c === 'land') {
+      const hp0 = D.hp;
+      const done = () =>
+        c === 'hit' ? D.hp < hp0 : c === 'land' ? w.body.onGround : c === 'rec' ? w.now >= (w.recoverAt ?? 0) : w.body.onGround && !w.dive && castBlocker(w, null) === null;
+      // ('free' and 'land' first give a move just pressed up to 12 frames to start: a skill can take a few to begin.)
+      if (c === 'free' || c === 'land') for (let i = 0; i < 12 * k() && done(); i++) await frames(1);
+      for (let i = 0; i < Number(a ?? 90) * k() && !done(); i++) await frames(1);
+    }
+  }
+  clearInterval(watch);
+  iv();
+  const gaps = at.slice(1).map((v, i) => +(v - at[i]).toFixed(2));
+  return { hits: at.length, secs: +(t - t0).toFixed(2), maxGap: gaps.length ? Math.max(...gaps) : 0, gaps: gaps.join(' '), her: Math.round(w.body.x), dummy: Math.round(D.x) };
+};
+// (window.rec(secs, name): the canvas recorded to an MP4 in the outbox, through the studio server.)
+// (Frame-exact: while it films, every drawn frame is one game tick and one film frame, so the film is re-timed to
+// 60 a second afterwards (ffmpeg setpts=N/60/TB) and plays at true game speed however slowly it was drawn.)
+window.rec = async (secs, name, bits = 16e6) => {
+  const type = ['video/mp4;codecs=avc1', 'video/mp4'].find((m) => MediaRecorder.isTypeSupported(m));
+  const stream = canvas.captureStream(0);
+  const r = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: bits });
+  const parts = [];
+  r.ondataavailable = (e) => parts.push(e.data);
+  const done = new Promise((res) => (r.onstop = res));
+  r.start();
+  recTrack = stream.getVideoTracks()[0];
+  await frames(Math.round(secs * 60));
+  recTrack = null;
+  r.stop();
+  await done;
+  const blob = new Blob(parts, { type });
+  if (name) await fetch('/api/out?name=' + encodeURIComponent(name), { method: 'POST', body: blob });
+  return { type, bytes: blob.size };
+};
+window.W = w;
+window.reset = reset;
+window.cam = cam;
+window.ready = true;
+</script>
+</body></html>

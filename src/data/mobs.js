@@ -1326,6 +1326,13 @@ export const MOBS = {
     drops: [{ id: 'stardust', chance: 1, qty: 20 }, { id: 'moon_plume', chance: 0.5 }, { id: 'elixir', chance: 1, qty: 5 }],
     special: { kind: 'slam', every: 5.5, warn: 1.2, damage: 480, range: 440 },
   }),
+  // Kuro's Practice Dummy (2026-12-14, the job showcase film): his dojo's sack-on-a-post with a pot for a helmet,
+  // rocking on its weighted foot when hit (render/practicedummy/). Never walks, turns or strikes back; it can't be
+  // worn down (its health is endless for a showcase) and drops nothing. Spawned only where asked for.
+  practicedummy: mob({
+    id: 'practicedummy', name: 'Practice Dummy', level: 1, hp: 1e9, atk: 0, def: 0, acc: 0, eva: 0, exp: 0, gold: [0, 0],
+    speed: 0, w: 26, h: 58, art: 'practicedummy', aggro: false, dummy: true, moves: [], drops: [],
+  }),
 };
 
 // Steady fights: monster HP grew faster than a hero's damage (an at-level monster took about 6

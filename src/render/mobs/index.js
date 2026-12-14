@@ -32,6 +32,7 @@ import { ART as PEAK } from './peakfolk.js';
 import { ART as BOTTLE } from './bottlefolk.js';
 import { CHICK } from '../chick/index.js';
 import { STRAWHOG } from '../strawhog/index.js';
+import { PRACTICE_DUMMY_ART } from '../practicedummy/index.js';
 import { PUMPGOB } from '../pumpgob/index.js';
 import { LAMBKIN } from '../lambkin/index.js';
 import { HARV_MOUSE } from '../harvest/index.js';
@@ -48,6 +49,8 @@ FARM.brownie = CHICK.art;
 // (The Strawhog, new for Clover Hills 2026-11-11; since 2026-11-25 the Scarebun, a bunny dressed as a
 // scarecrow on its own copy of the bunny base: render/strawhog/.)
 FARM.strawhog = STRAWHOG.art;
+// (Kuro's Practice Dummy, 2026-12-14: render/practicedummy/.)
+FARM.practicedummy = PRACTICE_DUMMY_ART;
 // (The Pumpkin Goblin, new for Clover Hills 2026-11-11; since 2026-11-25 Honkers, the farm's guard
 // goose, on its own copy of the bird base, grown from the duck into a goose that never flies:
 // render/pumpgob/.)

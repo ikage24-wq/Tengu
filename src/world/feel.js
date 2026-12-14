@@ -87,6 +87,9 @@ export function tryDodge(world, intent, pressed) {
   const back = dir !== b.facing;
   const from = outgoing(world);
   cancelMove(world);
+  // (A dodge goes through them, as a roll does in Smash: the Warrior's step-in rule (stop against what's in front)
+  // is for her blows, and it was left on after one, so a dodge after a blow stopped dead at the monster. 2026-12-14.)
+  world.wrStep = false;
   world.dodge = { at: world.now, dir, back, air };
   world.dodgeReadyAt = world.now + DODGE.gap;
   world.invuln = Math.max(world.invuln ?? 0, DODGE.iframes);
