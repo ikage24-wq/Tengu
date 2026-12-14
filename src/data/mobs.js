@@ -210,7 +210,7 @@ export const MOBS = {
   // watch; the moon moths that nest in the belfry and the crypt took the job over and still ring their little handbells
   // every dusk, because nobody told them the war ended. Moves: Bell Toll, Dusk Dive, Moon Dust (its dust leaves you
   // sliding, slowed a moment: `slick`, a slow, never a stun). It flips at once when it turns, on the player's word
-  // (tests/turns.test.js). The pangolin lives on as the watchtower bugler (render/twilightruins/, art 'pangolinbugler').
+  // (tests/turns.test.js). The pangolin is gone entirely (the player, 2026-12-14: "fully delete the pangolin").
   // Its Bone Shards: it lines its nest in the crypt with them.
   boneknight: mob({
     id: 'boneknight', name: 'Moon Moth Bellringer', level: 24, hp: 1120, atk: 78, def: 30, acc: 54, eva: 6, exp: 700, gold: [9, 21],

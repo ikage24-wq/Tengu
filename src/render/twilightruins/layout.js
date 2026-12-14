@@ -3,7 +3,7 @@
 // own: the gatehouse, the rampart, the watchtower, the guard post, the courtyard, the fallen lintel, the temple's ridge
 // walk, the east wall and the last tower are the map's platforms (by `art`), and the Moon Temple stands where its ridge
 // walk and lintel are; the ladders and ropes are its ropes; the Acolytes' wisp-light is its updraft (rising from their
-// great censer at the temple's door); the HALT! sign, the bugler, the sandbags, the Caped Candle, the bunks and the
+// great censer at the temple's door); the HALT! sign, the sandbags, the Caped Candle, the bunks and the
 // sentry board are its `scenery`; the torch, the lanterns, the censer, the barracks lamp and the shrine way's paper
 // lantern are its lamps; the gate, the torii and the crypt tunnel are its doors; temple mint and moon lilies grow
 // where its herb spots are.
@@ -53,7 +53,6 @@ function build(map) {
     BEAM: (map.updrafts ?? []).find((u) => u.kind === 'wisplight') ?? null,
     ROPES: (map.ropes ?? []).map((r) => [r.x, r.top, r.bottom, Boolean(r.ladder)]),
     HALT: one('halt'),
-    BUGLER: one('bugler'),
     SANDBAGS: one('sandbags'),
     CAPE: one('cape'),
     BOARD: one('board'),
@@ -102,7 +101,6 @@ function lock(L, nodes) {
   const props = [];
   const add = (id, o, half) => o && props.push({ id, x: o.x, half, y: o.y ?? L.GY });
   add('halt', L.HALT, HALF.halt);
-  add('bugler', L.BUGLER, HALF.bugler);
   add('sandbags', L.SANDBAGS, HALF.sandbags);
   add('cape', L.CAPE, HALF.cape);
   add('board', L.BOARD, HALF.board);
@@ -112,14 +110,14 @@ function lock(L, nodes) {
   L.LOCKS = props.map((p) => ({ ...got[p.id], from: p.x }));
   const x = (id, fallback) => (got[id] && !got[id].why ? got[id].x : fallback);
   const y = (id, fallback) => got[id]?.y ?? fallback;
-  for (const k of ['HALT', 'BUGLER', 'SANDBAGS', 'CAPE', 'BOARD', 'MAILBOX']) {
+  for (const k of ['HALT', 'SANDBAGS', 'CAPE', 'BOARD', 'MAILBOX']) {
     const id = k.toLowerCase();
     if (L[k]) L[k] = { ...L[k], x: x(id, L[k].x), y: y(id, L[k].y ?? L.GY) };
   }
   L.BUNKS = L.BUNKS.map((b, i) => ({ ...b, x: x(`bunk${i}`, b.x), y: y(`bunk${i}`, b.y) }));
 }
 // Each prop's half footprint on its floor (its piece's own width, pieces.js), and the lock's other sizes.
-export const HALF = { halt: 50, bugler: 24, sandbags: 34, cape: 22, board: 66, bunk: 62, mailbox: 24 };
+export const HALF = { halt: 50, sandbags: 34, cape: 22, board: 66, bunk: 62, mailbox: 24 };
 // The Moon Temple's sizes round its middle: its steps' half width, its columns (from the middle; the pair under the
 // fallen lintel broken off), the door between the middle pair, its roof's eaves over the entablature.
 export const TEMPLE = { half: 456, steps: 26, cols: [80, 240, 400], broken: 240, eaves: 470, entab: 44 };
@@ -139,7 +137,6 @@ export function thingsOf(map) {
   }
   if (L.TEMPLE) out.push({ x: L.TEMPLE.x, y: L.TEMPLE.y, name: 'the Moon Temple', x0: -TEMPLE.half, x1: TEMPLE.half, low: true, life: "the Acolytes' great censer smoulders at its door, wisp-light spiralling up from it through the temple to the roof; ivy sways on its columns; the crescent in its pediment glows at night" });
   if (L.HALT) out.push({ x: L.HALT.x, y: L.HALT.y, name: 'the HALT! sign', x0: -HALF.halt, x1: HALF.halt, signs: [[-48, -100, 48, -41]], life: 'it leans a little on its posts, rocking in the breeze' });
-  if (L.BUGLER) out.push({ x: L.BUGLER.x, y: L.BUGLER.y, name: 'the bugler on the watchtower', x0: -HALF.bugler, x1: HALF.bugler, life: 'a Pangolin Sentry on lookout, his teacup on the parapet: he blows the evening call on his bugle (the last note always cracks), salutes, polishes his helmet, and nods off (he was NOT asleep)' });
   if (L.SANDBAGS) out.push({ x: L.SANDBAGS.x, y: L.SANDBAGS.y, name: 'the moss sandbags', x0: -HALF.sandbags, x1: HALF.sandbags, low: true, life: 'moss on the bags ripples in the breeze; a little flag stuck in the top flutters' });
   if (L.CAPE) out.push({ x: L.CAPE.x, y: L.CAPE.y, name: 'the Caped Candle', x0: -HALF.cape, x1: HALF.cape, life: "Nim's runaway candle stands on the Temple Roof, its little cape fluttering, its flame breathing, gazing at the sky (until it goes home)" });
   if (L.BOARD) out.push({ x: L.BOARD.x, y: L.BOARD.y, name: 'the sentry board', x0: -HALF.board, x1: HALF.board, signs: [[-62, -118, 62, -54]], life: 'DAYS WITHOUT INCIDENT: 7,300 on the day the game began, and it goes up by one every game day' });

@@ -1,8 +1,8 @@
 // Twilight Ruins (remade from scratch 2026-12-06 from the player's pick "A, Nobody Told Them";
 // studio/concept/twilight-ruins-concepts.png, docs/remakes/twilight-ruins.md; data/maps.js ruins,
 // `painted: 'twilightruins'`). The old Moon Guard's fortress round the Moon Temple, at dusk. The war ended twenty years
-// ago and nobody told the Pangolin Sentries, so the ruin is still held with total seriousness: the HALT! sign at the
-// gate (password: please), a bugler on the watchtower with his teacup, sandbags at the guard post, the sentry board in
+// ago and nobody told the moon moths, who still ring its dusk bells; the ruin is still held with total seriousness: the HALT!
+// sign at the gate (password: please), a forgotten teacup on the watchtower, sandbags at the guard post, the sentry board in
 // the barracks (DAYS WITHOUT INCIDENT: 7,300), and the surrender letter that never came, stuck in a Gargoyle Kids' nest
 // on the temple's eaves.
 //   drawRuinsBack    the far view (back.js; scenery.js)
@@ -14,8 +14,6 @@
 // each frame. Every position is read from the map (layout.js), so whatever the studio moves, this draws there.
 import { TAU, lerp, rgba, drawPiece, drawPieceRows } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
-import { MOBS } from '../../data/mobs.js';
-import { drawMonster } from '../monsters.js';
 import { layoutOf, floorsOf, WALLS, TEMPLE } from './layout.js';
 import {
   wallPiece, watchtowerPiece, cryptPiece, yardPiece, ladderPiece, ropePiece, templeLines, stepsPiece, cellaPiece, columnPiece,
@@ -234,8 +232,6 @@ export function drawRuinsGround(ctx, map, cam, width, time) {
     plant(ctx, crookPiece(), l.x - 16, fy);
     at(ctx, lanternPiece(), l.x, fy - CROOK, Math.sin(time * 1.1 + l.x) * 0.06);
   }
-  // ---- the bugler on his watchtower (a live Pangolin Sentry, his own rig) ----
-  if (L.BUGLER && vis(cam, width, L.BUGLER.x - 60, L.BUGLER.x + 60)) drawBugler(ctx, L.BUGLER.x, L.BUGLER.y, time);
   // ---- the gathering spots' places: temple mint, the moon lilies (open at night) ----
   for (const [x, y] of L.MINT) if (vis(cam, width, x - 40, x + 40)) plant(ctx, mintPiece(Math.round(x)), x, y, Math.sin(time * 0.9 + x) * 0.02);
   for (const [x, y] of L.LILIES) if (vis(cam, width, x - 40, x + 40)) plant(ctx, lilyPiece(night > 0.4), x, y, Math.sin(time * 0.8 + x) * 0.02);
@@ -438,20 +434,6 @@ function drawTufts(ctx, map, cam, width, time) {
     ctx.stroke();
     ctx.restore();
   }
-}
-// The bugler: a Pangolin Sentry on lookout, a live puppet on his own rig (render/pangolin/), never prop art.
-// (his own act: the evening call on his bugle twice in every round, a salute, a nap he was NOT having, a polish; no
-// digging up on a tower)
-const BUGLER = { def: null, hp: 1, uid: 9420, x: 0, y: 0, dir: 1, heading: 1, state: 'idle', stagger: 0, flash: 0, phase: 0, acts: ['bugle', 'salute', 'nap', 'bugle', 'polish'] };
-function drawBugler(ctx, x, y, time) {
-  // (the field's sentries are Moon Moths now, 2026-12-14: the bugler keeps the old pangolin's own art and moves)
-  BUGLER.def ??= MOBS.boneknight && { ...MOBS.boneknight, name: 'Pangolin Sentry', art: 'pangolinbugler', fly: false, slick: undefined, speed: 22, w: 30, h: 49, moves: ['bash', 'dig', 'tail'] };
-  if (!BUGLER.def) return;
-  // (a puppet at full health, so no "nearly beaten" sweat drop over him)
-  BUGLER.hp = BUGLER.def.hp;
-  BUGLER.x = x;
-  BUGLER.y = y;
-  drawMonster(ctx, BUGLER, x, y, time, time);
 }
 
 // ---------- every frame, in the street pass: where you and the monsters are, and the story's state ----------

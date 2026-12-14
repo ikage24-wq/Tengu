@@ -1139,7 +1139,7 @@ export const SIDE_SCENES = {
     { who: 'brann', text: "...That's where my shield hung. Lost it a long time ago. It's a long story. It has a flashback in it. Another day.", mood: 'sad' },
   ],
   brann_ruins_done: [
-    { who: 'player', text: "I climbed to the gatehouse. Claw marks, old scratches on the wall, and a little pangolin in a dented helmet who saluted me and asked if the war was over yet." },
+    { who: 'player', text: "I climbed to the gatehouse. Claw marks, old scratches on the wall, and a little moon moth with a handbell who rang it at me and asked if the watch was over yet." },
     { who: 'brann', text: "Tally marks. One for every hour I held that door. I stopped counting at nine. Numbers were never my class.", mood: 'sad' },
     { who: 'brann', text: "A recruit was behind me that night. Shaking like a leaf. I told her to run, and she ran. Fastest anyone has ever run. Genuinely impressive.", mood: 'sad' },
     { together: [{ emote: 'tora', kind: '!', dur: 1.4 }, { fx: 'sparks', at: 'tora', n: 8 }] },

@@ -2,14 +2,14 @@ import { SPOT } from '../gathering.js';
 
 // Twilight Ruins (remade from scratch 2026-12-06, docs/remakes/twilight-ruins.md, the player's pick "A, Nobody Told
 // Them"): painted (render/twilightruins/, `painted: 'twilightruins'`), 3400 wide. The old Moon Guard's fortress round
-// the Moon Temple. The war ended twenty years ago and nobody told the Pangolin Sentries, so the ruin is still held with
+// the Moon Temple. The war ended twenty years ago and nobody told the moon moths, who still ring its dusk bells, so the ruin is still held with
 // total seriousness (the surrender letter never came: it is stuck in a Gargoyle Kids' nest on the temple's gutter, the
 // mailbag had a shiny buckle). You come in from Moonleaf Grove through the gatehouse at the top west (Brann's nine
-// tally marks by its gate, the HALT! sign); the rampart steps down east past the watchtower (the bugler's lookout, a
+// tally marks by its gate, the HALT! sign); the rampart steps down east past the watchtower (a forgotten
 // teacup on its parapet) to the sandbagged guard post; down in the courtyard the old Moon Temple, a fallen lintel
 // wedged across its columns, the ridge walk on its roof the Temple Roof (where the Caped Candle stands), the
 // Acolytes' wisp-light rising from their great censer up through it; the east wall and the last tower, the Fox Shrine
-// Path off its top; under it all the crypt, the pangolins' barracks (DAYS WITHOUT INCIDENT: 7,300), out east to the
+// Path off its top; under it all the crypt, the old barracks (DAYS WITHOUT INCIDENT: 7,300), out east to the
 // Tanuki Tea Terraces.
 export default {
   id: 'ruins', name: 'Twilight Ruins', theme: 'ruins', town: 'grove', world: { x: 322, y: 90 }, perSpawn: 3,
@@ -56,7 +56,6 @@ export default {
   // The ruins' painted scenery (render/twilightruins/), each a thing the studio's Layout tool picks and drags.
   scenery: [
     { kind: 'halt', x: 330, y: 300 },
-    { kind: 'bugler', x: 1110, y: 250 },
     { kind: 'sandbags', x: 1265, y: 600 },
     { kind: 'cape', x: 1770, y: 380 },
     { kind: 'bunk', x: 470 }, { kind: 'bunk', x: 760 },
@@ -64,7 +63,7 @@ export default {
     { kind: 'mailbox', x: 2760 },
   ],
   // Its monsters spawn by the field rule from its own floors (data/climb.js lay()), the old ruins' per screen kept on
-  // the wider map: Moon Moth Bellringers in the crypt and ringing along the ramparts (the pangolins' bugler on his tower), Gargoyle Kids on the walls and the
+  // the wider map: Moon Moth Bellringers in the crypt and ringing along the ramparts, Gargoyle Kids on the walls and the
   // temple's roof, Ruin Acolytes round their temple and down in the crypt.
   spawnRule: {
     monsters: 24,

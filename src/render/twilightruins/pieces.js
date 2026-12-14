@@ -1,7 +1,7 @@
 // Twilight Ruins' pieces (index.js places them where layout.js says), every one drawn new for the ruins (the player,
 // 2026-12-06: "never reuse props and drawings for now, always create new hd ones"): the Moon Guard's walls (the
 // gatehouse, the rampart, the guard post, the east wall, the last tower) in lilac moonstone at dusk, the watchtower, the
-// crypt under it all (the pangolins' barracks, the crypt hall and its shield wall, the east passage), the courtyard's
+// crypt under it all (the old barracks, the crypt hall and its shield wall, the east passage), the courtyard's
 // slab, the Moon Temple (its steps, its cella and door, its columns, the fallen lintel, its entablature and pediment,
 // the ridge walk), the Acolytes' great censer, the ladders and ropes, the HALT! sign, the moss sandbags, the Caped
 // Candle, the bunks, the sentry board, the gargoyle nest with the surrender letter, the three doors (the gatehouse gate,
@@ -240,7 +240,7 @@ export function wallPiece(kind, w, h, seed, gaps = []) {
 
 // The watchtower standing on the rampart (its lookout 0 .. w at y 0, its foot at h on the rampart, planted): a slim
 // square tower with a round-arched door at its foot, a slit, its lookout's crenellated parapet, and the teacup on the
-// west merlon (the bugler's; steam curls off it live).
+// west merlon (left by a sentry long gone; steam still curls off it live).
 export function watchtowerPiece(w, h) {
   return piece(`tr:watch:${w}:${h}`, [-12, -48, w + 12, h + 8], (P) => {
     const r = rng(w + h);

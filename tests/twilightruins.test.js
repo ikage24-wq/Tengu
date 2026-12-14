@@ -1,10 +1,10 @@
 // Painted Twilight Ruins (render/twilightruins/, the 2026-12-06 remake, docs/remakes/twilight-ruins.md, "A, Nobody Told
-// Them": the war ended twenty years ago and nobody told the Pangolin Sentries, so the ruin is still held like a
+// Them": the war ended twenty years ago and nobody told the moon moths, so the ruin is still held like a
 // fortress). Everything it paints is read from its map (layout.js layoutOf), so what's edited in the studio is what the
 // game draws. These hold the ruins together: every ledge painted as what it is, the walls stepping down east to the
 // temple, every climb from a floor to a floor, the Temple Roof and the gatehouse the quests send you to, the door
 // rules, every door joined both ways, monsters and gathering spots on floors, every lamp on its holder, the Caped
-// Candle's state, the bugler's own act, and no position left as a number in the art's code.
+// Candle's state, and no position left as a number in the art's code.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -43,7 +43,6 @@ test('the ruins are all there, and every ledge is painted as what it is', () => 
   assert.ok(L.BEAM && L.BEAM.x > L.RIDGE.x0 && L.BEAM.x < L.RIDGE.x1 && L.BEAM.top <= L.RIDGE.top + 60 && L.BEAM.bottom === L.YARD.top, 'the wisp-light lifts you onto the ridge walk');
   // the jokes where the story put them
   assert.ok(L.HALT.y === L.GATEHOUSE.top, 'the HALT! sign stands by the gate');
-  assert.ok(L.BUGLER.y === L.WATCH.top, 'the bugler stands on the watchtower');
   assert.ok(L.SANDBAGS.y === L.POST.top, 'the sandbags are at the guard post');
   assert.ok(L.CAPE.y === L.RIDGE.top, 'the Caped Candle is on the Temple Roof');
   assert.ok(L.BOARD.y === L.GY && L.BOARD.x < L.YARD.x0, 'the sentry board is in the barracks');
@@ -152,16 +151,14 @@ test("the Caped Candle's state: on the Temple Roof until Nim's quest sends it ho
   assert.ok(!M.look.ownLight, 'the ruins keep the shared day clock');
 });
 
-test("the sentry board counts the game's days, and the bugler has his own act", () => {
+test("the sentry board counts the game's days, and the pangolin is gone", () => {
   const src = fs.readFileSync(new URL('index.js', ART), 'utf8');
   assert.ok(/dateOf\(map\.dayMs\)/.test(src), "the board reads the game's day");
   const day = fs.readFileSync(new URL('../src/world/daytime.js', import.meta.url), 'utf8');
   assert.ok(/world\.map\.dayMs = /.test(day), 'the day clock hands every map its time');
-  // the watchtower bugler blows the evening call; the wild sentries keep their own four pieces (no bugles in the field)
-  const acts = src.match(/acts: \[([^\]]+)\]/)[1];
-  assert.ok(acts.includes("'bugle'") && !acts.includes("'dig'"), 'the bugler bugles and never digs up on his tower');
-  const pg = fs.readFileSync(new URL('../src/render/pangolin/index.js', import.meta.url), 'utf8');
-  assert.ok(/const ORDER = \['salute', 'dig', 'nap', 'polish'\];/.test(pg) && /m\.acts \?\? ORDER/.test(pg), "the wild sentries' act is unchanged");
+  // (the player, 2026-12-14: "fully delete the pangolin": no bugler, no pangolin art left)
+  assert.ok(!/BUGLER|pangolin/i.test(src), 'no pangolin bugler in the ruins');
+  assert.ok(!fs.existsSync(new URL('../src/render/pangolin/', import.meta.url)), 'the pangolin art is gone');
 });
 
 test('nothing in the ruins overlaps, floats or stands in a doorway (the crowding check)', () => {
@@ -170,7 +167,8 @@ test('nothing in the ruins overlaps, floats or stands in a doorway (the crowding
 });
 
 test('the lock keeps every prop where the map says (within a little)', () => {
-  assert.ok(L.LOCKS.length >= 8);
+  // (7 since the bugler went with the pangolin, 2026-12-14)
+  assert.ok(L.LOCKS.length >= 7);
   for (const l of L.LOCKS) {
     assert.ok(!l.why, `${l.id} found no place: ${l.why}`);
     assert.ok(Math.abs(l.x - l.from) <= 4, `${l.id} was moved ${l.x - l.from} px: move it in the map`);
