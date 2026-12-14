@@ -59,39 +59,10 @@ export function drawThiefFx(ctx, f, x, y, p) {
       drawThiefHit(ctx, f, x, y, p, f.kind === 'tfhitbig');
       return true;
     }
-    case 'tfhitold': {
-      // Very minimal (player, 2026-12-05): just a small white pop where the cut lands, gone in a blink.
-      const [mx, my] = onMob(f, x, y);
-      const cy = my - (f.h ?? 40) * 0.52;
-      const k = (f.kind === 'tfhitbig' ? 1.4 : 1) * (f.crit ? 1.2 : 1);
-      const q = clamp01(p / 0.35);
-      if (q >= 1) return true;
-      ctx.fillStyle = rgba(C.core, 0.9 * (1 - q));
-      ctx.beginPath();
-      ctx.arc(mx, cy, 6 * k * (1 - q * q), 0, Math.PI * 2);
-      ctx.fill();
-      return true;
-    }
     case 'tfpoof':
       // (Remade 2026-12-14 as ink in water: render/thief-blow-fx.js.)
       drawThiefPoof(ctx, f, x, y, p);
       return true;
-    case 'tfpoofold': {
-      // A shadow stepping out of (or melting back into) the air: a soft round cloud of violet smoke
-      // that blooms, rolls up a little and thins away; smaller as it goes.
-      const k = f.small ? 0.7 : 1;
-      glow(ctx, x, y, 18 * k, C.mid, 0.3 * (1 - smooth(p / 0.35)));
-      ctx.save();
-      ctx.globalAlpha *= 0.75;
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2 + seed * 5;
-        const d = (8 + 12 * easeOut(p / 0.5)) * k * (0.8 + 0.4 * rnd(seed, i));
-        const r = (4.6 - 2 * smooth(p)) * k * (0.8 + 0.4 * rnd(seed, i + 5)) * easeOutBack(p / 0.16) * (1 - smooth((p - 0.25) / 0.6));
-        shade(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.75 - 8 * smooth(p), r);
-      }
-      ctx.restore();
-      return true;
-    }
     default:
       return false;
   }

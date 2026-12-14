@@ -234,9 +234,9 @@ function lanceAt(ctx, x, y, vx, vy, L, p, E) {
     const s = i / n;
     const d = lerp(tail, head, s);
     // (a swell running back down it)
-    blobs.push([x + vx * d, y + vy * d, (3 + 6 * s * s) * (1 + 0.2 * Math.sin(s * 8 + p * 20)) * k, 0.28 * (0.3 + 0.7 * s)]);
+    blobs.push([x + vx * d, y + vy * d, (4.2 + 8.5 * s * s) * (1 + 0.2 * Math.sin(s * 8 + p * 20)) * k, 0.28 * (0.3 + 0.7 * s)]);
   }
-  blobs.push([x + vx * head, y + vy * head, 11 * (1 - 0.5 * p) * k, 0.66]);
+  blobs.push([x + vx * head, y + vy * head, 14.5 * (1 - 0.5 * p) * k, 0.62]);
   field(ctx, blobs, E, fade, 'glass');
   ctx.restore();
 }
@@ -421,11 +421,11 @@ function vent(ctx, f, x, y, p) {
     const on = smooth((build - Math.abs(k) * 0.7) / 0.3);
     if (on <= 0.02) continue;
     const h = (16 + 58 * build * (1 - 1.1 * k * k)) * on;
-    lick(blobs, x + k * (20 + 26 * build), y, h, (5 + 7 * build) * on, t * 1.6, rnd(seed, i), 5, 1.3);
+    lick(blobs, x + k * (36 + 44 * build), y, h, (5 + 7 * build) * on, t * 1.6, rnd(seed, i), 5, 1.3);
   }
   for (let i = 0; i < 3; i++) {
     const q = (t * 1.1 + rnd(seed, i + 7)) % 1;
-    const bx = x + (rnd(seed, i + 3) - 0.5) * 44 * build + Math.sin(q * 5 + i) * 3;
+    const bx = x + (rnd(seed, i + 3) - 0.5) * 76 * build + Math.sin(q * 5 + i) * 3;
     blobs.push([bx, y - 12 - q * (30 + 34 * build), 3.4 * (1 - q) * build, 0.5]);
   }
   const fade = 1 - smooth(seg(p, 0.9, 1));

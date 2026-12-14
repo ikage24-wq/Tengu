@@ -1227,8 +1227,8 @@ function callShadow(world, s, n, at) {
   const hit = moveHit(c.move);
   const facing = m ? -dir * c.side : -dir;
   (world.shadows ??= []).push({ x, y, lift: c.lift, facing, move: c.move, dur: SHADOW_SPAN, since: at - hit * SHADOW_SPAN, until: at - hit * SHADOW_SPAN + SHADOW_SPAN });
-  world.fx.push({ kind: 'tfpoof', x, y: y - c.lift - 18, dir: facing, t: -Math.max(0, at - hit * SHADOW_SPAN - world.now), dur: 0.45, seed: Math.random() });
-  world.fx.push({ kind: 'tfpoof', x, y: y - 18, dir: facing, t: -Math.max(0, at - hit * SHADOW_SPAN + SHADOW_SPAN * 0.82 - world.now), dur: 0.45, seed: Math.random(), small: true });
+  world.fx.push({ kind: 'tfpoof', x, y: y - c.lift - 6, dir: facing, t: -Math.max(0, at - hit * SHADOW_SPAN - world.now), dur: 0.45, seed: Math.random() });
+  world.fx.push({ kind: 'tfpoof', x, y: y - 6, dir: facing, t: -Math.max(0, at - hit * SHADOW_SPAN + SHADOW_SPAN * 0.82 - world.now), dur: 0.45, seed: Math.random(), small: true });
   return m ? { ...s, only: m, targets: 1 } : { ...s, reach: 70 };
 }
 // (Where a shadow's move cuts, 0-1: its first blow in the string.)
