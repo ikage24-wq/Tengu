@@ -2022,7 +2022,7 @@ function drawShadows(ctx, world, look, gear, cam, state) {
     // (An after-image (`hold`, her dash's streak) is a still of her move where she passed, there at
     // once and fading away.)
     const still = sh.hold != null;
-    const alpha = still ? 0.45 * (1 - k) ** 1.5 : Math.min(1, k / 0.14, (1 - k) / 0.2) * 0.8;
+    const alpha = still ? 0.66 * (1 - k) ** 1.3 : Math.min(1, k / 0.14, (1 - k) / 0.2) * 0.8;
     if (alpha <= 0.02) continue;
     const sx = snap(sh.x - cam.x);
     // (One called up in the air drops as it cuts, landing as it melts away: never hanging there.)
