@@ -13,6 +13,7 @@ import { JOBS } from '../src/data/jobs.js';
 import { MOVES, moveAt } from '../src/render/moves.js';
 import { cast } from '../src/world/combat.js';
 import { addItem } from '../src/core/inventory.js';
+import { SPLIT } from '../src/data/split.js';
 
 const DT = 1 / 60;
 const idle = { held: new Set(), pressed: new Set(), locked: false };
@@ -141,7 +142,8 @@ test('once a blow lands, moving cuts the follow-through short and skills can cut
   run(w, 0.2);
   assert.equal(cast(w, 'earthsplitter').ok, true, 'a skill cuts into the recovery');
   assert.equal(w.pose.kind, 'wrsplit', 'the chop plays');
-  run(w, 0.6);
+  // (Earthsplitter redone 2026-12-14: she holds the blade in the floor till it blows, free after.)
+  run(w, SPLIT.free + 0.05);
   const after = w.body.x;
   assert.ok(after >= x, 'never pushed back');
   for (let i = 0; i < 20; i++) updateWorld(w, DT, { held: new Set(['ArrowLeft']), pressed: new Set(), locked: false });
