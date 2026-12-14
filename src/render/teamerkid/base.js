@@ -80,6 +80,21 @@ const rgbOf = (c) => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 // A smooth closed curve through every point (each span a cubic leaning along its neighbours).
+// A shade or light band with a soft edge (in her own units; the blur is in canvas pixels, so it's scaled by the drawing's
+// own zoom), so two shades of one colour never meet in a hard straight line: the whole figure in one light (the
+// player, 2026-12-14, on the figure lessons: parts blend in seamlessly)
+const NO_SIDE_FINS = true;
+function softFill(ctx, pts, fill, r) {
+  const T = ctx.getTransform?.();
+  const s = T ? Math.hypot(T.a, T.b) : 0;
+  ctx.save();
+  if (s > 0 && 'filter' in ctx) ctx.filter = `blur(${(r * s).toFixed(2)}px)`;
+  ctx.beginPath();
+  loopPath(ctx, pts);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.restore();
+}
 function loopPath(ctx, pts) {
   const k = pts.length;
   ctx.moveTo(pts[0][0], pts[0][1]);
@@ -979,11 +994,17 @@ function mermaidRig(kind) {
     const top = (x) => sk.skin(withW([x, -0.35 + Math.cos((x / W) * 1.2) * 0.5]));
     const poly = [];
     for (let i = 0; i <= 8; i++) poly.push(top(W - (i / 8) * 2 * W));
+    // (on past the tip, clipped to her body: her tail's own colour right to its end, so no skin shows where the fluke
+    // joins)
+    const tip = unit(sub(tl.pos[tl.pos.length - 1], tl.pos[tl.pos.length - 2]));
+    const past = (p) => add(p, mul(tip, 3));
     const region = () => {
       ctx.beginPath();
       ctx.moveTo(...poly[0]);
       for (const p of poly.slice(1)) ctx.lineTo(...p);
       for (const p of [...tl.back].slice(1)) ctx.lineTo(...p);
+      ctx.lineTo(...past(tl.back[tl.back.length - 1]));
+      ctx.lineTo(...past(tl.front[tl.front.length - 1]));
       for (const p of [...tl.front].reverse()) ctx.lineTo(...p);
       ctx.closePath();
     };
@@ -1001,10 +1022,7 @@ function mermaidRig(kind) {
     ctx.clip();
     const n = nSeg;
     // (its back in shade, its front lit)
-    ctx.beginPath();
-    loopPath(ctx, [...tl.back.slice(1), ...tl.pos.slice(1).map((p, j) => sub(p, mul(tl.nrm[j], T.hw[j + 1] * (0.55 + 0.3 * (j / n))))).reverse()]);
-    ctx.fillStyle = tone(a, TC.sh, 0.75);
-    ctx.fill();
+    softFill(ctx, [...tl.back.slice(1), past(tl.back[tl.back.length - 1]), ...tl.pos.slice(1).map((p, j) => sub(p, mul(tl.nrm[j], T.hw[j + 1] * (0.55 + 0.3 * (j / n))))).reverse()], tone(a, TC.sh, 0.75), 0.6);
     glow(ctx, a, add(lerp2(tl.pos[1], tl.pos[2], 0.5), mul(tl.nrm[0], T.hw[1] * 0.35)), T.hw[1] * 1.1, TC.cream, 0.6);
     // (the ribbon of milk curling down it)
     ctx.strokeStyle = tone(a, TC.cream, 0.85);
@@ -1133,19 +1151,13 @@ function mermaidRig(kind) {
     {
       const edge = [...SHADE.edge.map(sk.skin), ...tl.back];
       const inner = [...SHADE.inner.map(sk.skin), ...tl.pos.slice(1).map((p, j) => sub(p, mul(tl.nrm[j], T.hw[j + 1] * (0.62 + 0.3 * (j / n)))))];
-      ctx.beginPath();
-      loopPath(ctx, [...edge, ...inner.reverse()]);
-      ctx.fillStyle = tone(a, C.sh);
-      ctx.fill();
+      softFill(ctx, [...edge, ...inner.reverse()], tone(a, C.sh), 0.5);
     }
     // (a light down the near side, on down the tail's front)
     {
       const edge = [...LIGHT.edge.map(sk.skin), ...tl.front.slice(0, n - 1).map((p, j) => sub(p, mul(tl.nrm[j], T.hw[j + 1] * 0.04)))];
       const inner = [...LIGHT.inner.map(sk.skin), ...tl.pos.slice(1, n).map((p, j) => add(p, mul(tl.nrm[j], T.hw[j + 1] * (0.82 + 0.1 * (j / n)))))];
-      ctx.beginPath();
-      loopPath(ctx, [...edge, ...inner.reverse()]);
-      ctx.fillStyle = tone(a, C.lt);
-      ctx.fill();
+      softFill(ctx, [...edge, ...inner.reverse()], tone(a, C.lt), 0.5);
     }
     // (soft lights: the chest turning with it, the near hip, down the tail's middle)
     const tc = clamp(sk.S.turnC + clamp(sk.S.side, 0, 1) * 0.8, -1, 1);
@@ -1579,6 +1591,9 @@ function mermaidRig(kind) {
     return [q(-0.35, 0), q(0.1, -0.34 * sg), q(0.55, -0.46 * sg), q(0.92, -0.3 * sg), q(1.04, 0.02 * sg), q(0.86, 0.2 * sg), q(0.5, 0.36 * sg), q(0.1, 0.32 * sg)];
   };
   function drawFin(ctx, a, mode, s) {
+    // (none on her: the base's little side fins sat behind her tail and only their tips poked out under it, loose bits
+    // that read as nothing at her size. A part on her near side is drawn in front of her or not at all.)
+    if (NO_SIDE_FINS) return;
     const sk = a.mm;
     const f = sk.fins?.[s];
     if (!f) return;
