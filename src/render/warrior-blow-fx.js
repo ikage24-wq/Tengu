@@ -500,3 +500,39 @@ export function drawWarriorShout(ctx, f, x, y, p) {
   }
   field(ctx, blobs, STEEL, 0.85, 'glass');
 }
+
+// ---- Sword Boomerang (world/boomer.js, drawn by render/boomer-fx.js) ----
+// Round the whirling sword: a tail of water along the way it came (`trail`: screen points, the
+// newest first), fat behind the sword and thinning to a couple of drops, and two short lips of
+// water chasing the blade round its spin (`spin` its angle, `turn` which way, `len` its length).
+export function drawWarriorBoomer(ctx, trail, x, y, len, spin, turn) {
+  const blobs = [];
+  const n = trail.length;
+  for (let i = 1; i < n; i++) {
+    const [ax, ay] = trail[i - 1];
+    const [bx, by] = trail[i];
+    const d = Math.hypot(bx - ax, by - ay);
+    const m = Math.max(1, Math.round(d / 2.5));
+    for (let j = 0; j < m; j++) {
+      const k = 1 - (i - 1 + j / m) / n;
+      const r = (1 + 6 * k ** 1.4) * (1 + 0.16 * Math.sin(k * 10 + spin));
+      blobs.push([lerp(ax, bx, j / m), lerp(ay, by, j / m), r, 0.42 * Math.min(1, 2.5 / r + 0.1) * (0.4 + 0.6 * k)]);
+    }
+  }
+  if (n > 2) {
+    const [tx, ty] = trail[n - 1];
+    const [ux, uy] = trail[n - 2];
+    blobs.push([tx + (tx - ux) * 0.9, ty + (ty - uy) * 0.9 + 2, 2.6, 0.5]);
+  }
+  const R = len * 0.44;
+  for (const off of [0, Math.PI]) {
+    const a0 = spin + off - Math.PI / 2;
+    for (let i = 0; i <= 10; i++) {
+      const k = i / 10;
+      const a = a0 - turn * (1.5 - 1.35 * k);
+      const r = 0.8 + 3.4 * k * (1 - 0.5 * smooth(seg(k, 0.8, 1)));
+      blobs.push([x + Math.cos(a) * R, y + Math.sin(a) * R, r, 0.3 + 0.2 * k]);
+    }
+  }
+  field(ctx, blobs, STEEL, 0.85, 'glass');
+}
