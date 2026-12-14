@@ -110,18 +110,19 @@ export function drawThiefTail(ctx, pts, small, alpha = 1) {
   const n = pts.length;
   if (n < 2) return;
   const blobs = [];
-  const w = small ? 2.6 : 4;
+  // (Weak-spots list 2026-12-14: thin and pale, and the far end ran to a fine line. Fatter, bolder, and
+  // the last third is dropped so it ends round.)
+  const w = small ? 3.4 : 5;
   for (let i = 1; i < n; i++) {
     const [ax, ay] = pts[i - 1];
     const [bx, by] = pts[i];
     const m = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 2));
     for (let j = 0; j < m; j++) {
       const k = 1 - (i - 1 + j / m) / n;
-      const r = 1 + w * k ** 1.3;
-      blobs.push([lerp(ax, bx, j / m), lerp(ay, by, j / m), r, 0.4 * Math.min(1, 2 / r + 0.2) * (0.45 + 0.55 * k)]);
+      if (k < 0.3) continue;
+      const r = 1.8 + w * ((k - 0.3) / 0.7) ** 1.2;
+      blobs.push([lerp(ax, bx, j / m), lerp(ay, by, j / m), r, 0.5 * Math.min(1, 2 / r + 0.2) * (0.55 + 0.45 * k)]);
     }
   }
-  const [tx, ty] = pts[n - 1];
-  blobs.push([tx, ty, small ? 1.8 : 2.4, 0.5]);
-  field(ctx, blobs, INK, 0.85 * alpha, 'glass');
+  field(ctx, blobs, INK, 0.95 * alpha, 'glass');
 }
