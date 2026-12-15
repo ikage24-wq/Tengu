@@ -8,6 +8,8 @@ import hollow2 from '../src/data/maps/hollow2.js';
 import hollow3 from '../src/data/maps/hollow3.js';
 import hollow4 from '../src/data/maps/hollow4.js';
 import hollow5 from '../src/data/maps/hollow5.js';
+import hollow6 from '../src/data/maps/hollow6.js';
+import * as AH from '../src/render/alderheart/layout.js';
 import * as BT from '../src/render/brambletunnels/layout.js';
 import * as CD from '../src/render/canopydoor/layout.js';
 import * as KG from '../src/render/kitchengarden/layout.js';
@@ -115,4 +117,35 @@ test('the Root Gate: everything stands on a floor, the door has a lock and a wor
     for (const t of [RG.SNAIL, RG.STALL]) if (spans(t.y)) assert.ok(Math.abs(t.x - r.x) > 40, `the vine at ${r.x} hangs through what's at ${t.x}`);
   }
   for (const t of [RG.STALL, RG.TAP, RG.SNAIL, RG.BARRELS, RG.VENT, ...RG.NOOKS, ...RG.POOLS, ...RG.ROOTS]) assert.ok(t.life, `${t.id ?? t.x ?? 'a root'} says how it lives`);
+});
+
+test("the Heart of the Hollow: the doors, seats and lanterns are where they are drawn, nothing stands across a door, and everything lives", () => {
+  const portal = (id) => hollow6.portals.find((p) => p.id === id);
+  assert.deepEqual([portal('west').x, portal('west').y], [AH.WEST.x, AH.WEST.y]);
+  assert.deepEqual([portal('out').x, portal('out').y], [AH.EAST.x, AH.EAST.y]);
+  assert.equal(hollow6.spawns[0].x, AH.ME, 'she sleeps under her cradle, the rings round her');
+  for (const d of [AH.WEST, AH.EAST]) {
+    for (const p of hollow6.platforms) assert.ok(d.x + d.hw + 20 < p.x || d.x - d.hw - 20 > p.x + p.w, `a balcony at ${p.x} crosses the door at ${d.x}`);
+    assert.ok(d.x - d.hw - 20 > 0 && d.x + d.hw + 20 < hollow6.width, 'the door is inside the room');
+  }
+  // every lantern the fight lights is drawn once, and lit once
+  assert.equal(AH.STRINGS.reduce((n, s) => n + s.xs.length, 0), hollow6.alLanterns);
+  assert.deepEqual([...AH.LIGHT_ORDER].sort((a, b) => a - b), [...Array(hollow6.alLanterns).keys()]);
+  // a line of the lullaby for each seat, a count on each seat, and each seat on a floor
+  assert.equal(AH.VERSE.length, hollow6.alSeats.length);
+  for (const [x, y] of hollow6.alSeats) {
+    assert.ok(AH.MARKS[x], `the seat at ${x} has its number`);
+    assert.ok(y === AH.G || hollow6.platforms.some((p) => p.y === y && x >= p.x + 20 && x <= p.x + p.w - 20), `the seat at ${x} stands on nothing`);
+  }
+  // no bed is behind a balcony or a door, and no lantern hangs over one
+  for (const [x, y] of AH.BEDS) {
+    for (const p of hollow6.platforms) assert.ok(p.x - 8 > x + 24 || p.x + p.w + 8 < x - 24 || p.y - 8 > y + 10 || p.y + 16 < y - 56, `the bed at ${x},${y} is behind the balcony at ${p.x}`);
+    for (const s of AH.STRINGS) for (const lx of s.xs) {
+      const u = (lx - s.a[0]) / (s.b[0] - s.a[0]);
+      const ly = s.a[1] + (s.b[1] - s.a[1]) * u + s.sag * 4 * u * (1 - u);
+      assert.ok(Math.abs(lx - x) > 30 || ly + 36 < y - 50, `the lantern at ${lx} hangs over the bed at ${x}`);
+    }
+  }
+  for (const t of [AH.HEART, AH.KNOT, AH.WEST, AH.EAST, AH.BOWER, AH.LAMPER, AH.GAZER, AH.HEIGHTS, AH.SLIPS, AH.CAPS, AH.HOPS, ...AH.STRINGS]) assert.ok(t.life, `the thing at ${t.x} says how it lives`);
+  assert.ok(AH.BEDLIFE);
 });

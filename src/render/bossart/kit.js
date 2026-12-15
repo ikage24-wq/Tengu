@@ -57,7 +57,8 @@ export const join = (...ps) => {
 };
 export const mirrorX = (pts, mx = 0) => pts.map(([x, y]) => [2 * mx - x, y]);
 export const shift = (pts, dx, dy) => pts.map(([x, y]) => [x + dx, y + dy]);
-// A band along a line, `w(u)` its width (u 0..1 along it), round at both ends: its outline points.
+// A band along a line, `w(u)` its width (u 0..1 along it), round at both ends (`caps` a number: in how many steps, for
+// a thick one seen up close): its outline points.
 export function ribbon(line, w, { n = 8, caps = true } = {}) {
   const c = cr(line, false, n);
   const N = c.length;
@@ -81,8 +82,9 @@ export function ribbon(line, w, { n = 8, caps = true } = {}) {
     const dx = ny * s;
     const dy = -nx * s;
     const o = [];
-    for (let k = 1; k < 6; k++) {
-      const a = (k / 6) * Math.PI;
+    const steps = caps === true ? 6 : caps;
+    for (let k = 1; k < steps; k++) {
+      const a = (k / steps) * Math.PI;
       o.push([c[i][0] + (nx * Math.cos(a) + dx * Math.sin(a)) * h, c[i][1] + (ny * Math.cos(a) + dy * Math.sin(a)) * h]);
     }
     return o;

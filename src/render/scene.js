@@ -2117,6 +2117,13 @@ function drawDungeonBack(ctx, world, cam, time) {
     world.map.kgOpen = room.cleared;
   }
   // (the Watch Loft's cadets know who walks by, and the owl on its door wakes once she's beaten: render/watchloft/)
+  if (world.map.id === 'hollow6') {
+    world.map.alMovers = moversOf(world);
+    // (her humming, eased: it goes out through the rings behind her)
+    const say = world.mobs.find((m) => m.def.mech === 'alder' && m.hp > 0)?.saying;
+    const hum = say && world.now - say.at < say.dur ? 1 : 0;
+    world.map.alHum = (world.map.alHum ?? 0) + (hum - (world.map.alHum ?? 0)) * 0.04;
+  }
   if (world.map.id === 'hollow4') {
     world.map.nqMovers = moversOf(world);
     if (room.cleared && !world.map.nqOpen) world.map.nqOpenAt = time;

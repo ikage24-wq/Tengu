@@ -127,9 +127,9 @@ export function mossAlong(P, line, w, u0, u1, seed, thick = 5) {
   for (let k = 1; k < m; k++) if (hash(seed + k * 5) < 0.6) P.stroke([[(a[k][0] * 2 + b[k][0]) / 3, (a[k][1] * 2 + b[k][1]) / 3], [a[k][0] + 1.4, a[k][1] + 0.6]], rgba(k % 2 ? MOSS[3] : MOSS[0], 0.55), 1, { clip: shape });
 }
 // A root or branch: a tapering body lit along its back, furrowed along its length, deep underneath.
-export function woodLimb(P, line, w, { C = BARK, seed = 1, lines = 4 } = {}) {
-  const body = poly(ribbon(line, w, { n: 16 }));
-  P.detail(poly(ribbon(line, (u) => w(u) + 2.4, { n: 16 })), C[4]);
+export function woodLimb(P, line, w, { C = BARK, seed = 1, lines = 4, caps = true } = {}) {
+  const body = poly(ribbon(line, w, { n: 16, caps }));
+  P.detail(poly(ribbon(line, (u) => w(u) + 2.4, { n: 16, caps })), C[4]);
   P.detail(body, C[2]);
   const c = cr(line, false, 16);
   const N = c.length - 1;

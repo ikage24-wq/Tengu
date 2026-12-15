@@ -16,7 +16,7 @@ export default {
   // over them, the high ones flanking the knothole)
   platforms: [
     { x: 320, y: 300, w: 150, style: 'alBrace' }, { x: 520, y: 300, w: 160, style: 'alStem' },
-    { x: 1040, y: 300, w: 160, style: 'alStem' }, { x: 1250, y: 300, w: 150, style: 'alBrace' },
+    { x: 1040, y: 300, w: 160, style: 'alStem' }, { x: 1238, y: 300, w: 134, style: 'alBrace' },
     { x: 420, y: 220, w: 140, style: 'alHang' }, { x: 1160, y: 220, w: 140, style: 'alHang' },
     { x: 600, y: 140, w: 120, style: 'alHang' }, { x: 1000, y: 140, w: 120, style: 'alHang' },
   ],
@@ -25,11 +25,11 @@ export default {
   alSeats: [[480, G], [600, 300], [1120, 300], [1240, G]],
   // (the festival lanterns over the room: render/alderheart/, lit by world/hollow.js tickRoom)
   alLanterns: 12,
-  look: { painted: 'alderheart', floor: 'painted', islands: 'alStem', ropes: 'root', ceiling: null, sky: ['#2a1810', '#58351e', '#b87a42'], far: '#58351e', mid: '#86532e', midTrim: '#f6cc88', props: [], clouds: false, critters: ['firefly'], light: 'alderheart', drift: false },
+  look: { painted: 'alderheart', floor: 'painted', islands: 'alStem', ropes: 'root', ceiling: null, sky: ['#2a1810', '#58351e', '#b87a42'], far: '#58351e', mid: '#86532e', midTrim: '#f6cc88', props: [], clouds: false, critters: [], light: 'alderheart', drift: false },
   deco: [],
   portals: [
-    { id: 'west', x: 40, y: G, to: 'hollow5', toPortal: 'east', mouth: 29, labelAt: 118 },
-    { id: 'out', x: 1450, y: G, to: 'hollow_gate', toPortal: 'start', label: 'Exit', sealed: true, mouth: 29, labelAt: 118 },
+    { id: 'west', x: 62, y: G, to: 'hollow5', toPortal: 'east', mouth: 29, way: true, labelAt: 144 },
+    { id: 'out', x: 1438, y: G, to: 'hollow_gate', toPortal: 'start', label: 'Exit', sealed: true, mouth: 29, way: true, bare: true, labelAt: 144 },
   ],
   objects: [],
   npcs: [],
