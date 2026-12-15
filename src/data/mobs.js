@@ -436,13 +436,14 @@ export const MOBS = {
     speed: 14, rest: [6, 10], w: 30, h: 37, art: 'mushjelly', moves: ['sneeze', 'lightToss', 'capPop', 'capBonk'], drops: [{ id: 'mushcap', chance: 0.45 }, { id: 'hollow_acorn', chance: 0.1 }],
     fight: { every: 2.2, reach: 26, windup: 0.6, range: 160, shot: 'babyshroom', close: ['capBonk'] },
   }),
-  // Dudley the Bell Cub (2026-12-01, Warden Nightquill's minion in the Bramble Tunnels, render/dudley/): his
-  // little night watchman, a tiger cub with a bell on his tail, on its own copy of the cat base. Moves: Nip (a quick bite) and Bell Bonk
-  // (his tail whipped over, its bell clonked down on you), in turn.
+  // The Pruning Crab (2026-12-15, render/prunecrab/, replacing the Bell Cub in its slot): Warden Nightquill's gardener, a
+  // blackberry for a hat, one claw a pair of garden shears. Fussy: its claws never rest, but its feet are slow and careful
+  // (the player: "he walks waaay to fast"). Moves: Snip, Sweep (its clippings flung) and Topiary (a bush clipped into a leaf
+  // heart), in turn. (The id stays for saves and quests; the numbers and drops too.)
   dudley: mob({
-    id: 'dudley', name: 'Bell Cub', level: 11, hp: 320, atk: 38, def: 9, acc: 32, eva: 5, exp: 140, gold: [3, 8],
-    speed: 24, rest: [8, 13], w: 32, h: 30, art: 'dudley', moves: ['bite', 'swipe'], drops: [{ id: 'hollow_acorn', chance: 0.14 }, { id: 'oak_log', chance: 0.3 }],
-    fight: { every: 1.6, reach: 28, windup: 0.4 },
+    id: 'dudley', name: 'Pruning Crab', level: 11, hp: 320, atk: 38, def: 9, acc: 32, eva: 5, exp: 140, gold: [3, 8],
+    speed: 14, rest: [5, 8], w: 34, h: 36, art: 'prunecrab', moves: ['snip', 'sweep', 'topiary'], drops: [{ id: 'hollow_acorn', chance: 0.14 }, { id: 'oak_log', chance: 0.3 }],
+    fight: { every: 1.6, reach: 56, windup: 0.6 },
   }),
   // Wicket the Watch Bat (2026-12-01, Warden Nightquill's minion in the Bramble Tunnels, render/wicket/): his
   // look-out, a small caramel bat on its own copy of the bird base, always on the wing. Moves: Ping from afar (its

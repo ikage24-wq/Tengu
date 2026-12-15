@@ -7,8 +7,8 @@
 //                 (render/trufflepup/, 2026-12-15; the Canopy Door's minion)
 //   mushjelly     Mushroom Jelly (the mob `rufus`): a jellyfish that grew in the wood, a glowing violet mushroom cap on lace
 //                 legs, spore lights on its threads; sneezes baby mushrooms, Cap Bonk up close (render/mushjelly/, 2026-12-15)
-//   dudley        Bell Cub: Dudley, Warden Nightquill's little night watchman, a tiger cub in a navy capelet
-//                 with a gold bell on his tail; Nip and Bell Bonk (render/dudley/, 2026-12-01)
+//   prunecrab     Pruning Crab (the mob `dudley`): Warden Nightquill's gardener, a rose-pink crab with a blackberry for a hat,
+//                 wellies and a claw of garden shears; Snip, Sweep, Topiary (render/prunecrab/, 2026-12-15)
 //   wicket        Watch Bat: Wicket, Warden Nightquill's look-out, a caramel bat in a navy sash and a lace collar;
 //                 Ping from afar, Nibble up close (render/wicket/, 2026-12-01)
 //   cobnut        Acorn Keykeeper: Cobnut, Mother Alder's keeper of the Root Gate's keys, a rusty squirrel hugging
@@ -27,7 +27,7 @@ import { ALDER_ART, ALDER_SIZE } from '../alder/index.js';
 // (the bosses' minions, 2026-12-01; being replaced one by one since 2026-12-15, the Truffle Pup first)
 import { TRUFFLEPUP_ART, TRUFFLEPUP_SIZE } from '../trufflepup/index.js';
 import { MUSHJELLY_ART, MUSHJELLY_SIZE } from '../mushjelly/index.js';
-import { DUDLEY } from '../dudley/index.js';
+import { PRUNECRAB_ART, PRUNECRAB_SIZE } from '../prunecrab/index.js';
 import { WICKET } from '../wicket/index.js';
 import { COBNUT } from '../cobnut/index.js';
 import { LUCETTE } from '../lucette/index.js';
@@ -35,7 +35,7 @@ import { LUCETTE } from '../lucette/index.js';
 export const ART = {
   trufflepup: TRUFFLEPUP_ART,
   mushjelly: MUSHJELLY_ART,
-  dudley: DUDLEY.art,
+  prunecrab: PRUNECRAB_ART,
   wicket: WICKET.art,
   cobnut: COBNUT.art,
   lucette: LUCETTE.art,
@@ -49,7 +49,7 @@ export const ART = {
 export const INFO = {
   trufflepup: { name: 'Truffle Pup', w: TRUFFLEPUP_SIZE.w, h: TRUFFLEPUP_SIZE.h },
   mushjelly: { name: 'Mushroom Jelly', w: MUSHJELLY_SIZE.w, h: MUSHJELLY_SIZE.h },
-  dudley: { name: 'Bell Cub', w: DUDLEY.w, h: DUDLEY.h },
+  prunecrab: { name: 'Pruning Crab', w: PRUNECRAB_SIZE.w, h: PRUNECRAB_SIZE.h },
   wicket: { name: 'Watch Bat', w: WICKET.w, h: WICKET.h },
   cobnut: { name: 'Acorn Keykeeper', w: COBNUT.w, h: COBNUT.h },
   lucette: { name: 'Lullaby Firefly', w: LUCETTE.w, h: LUCETTE.h },

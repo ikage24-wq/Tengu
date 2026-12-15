@@ -6,8 +6,9 @@
 //   shrooms  a Mushroom Jelly sat down among a little cluster of ordinary mushrooms, its lace legs bunched up for a
 //            stem, being a mushroom: but it peeks now and then, and its lights still hang under the brim; found, it
 //            shivers, its eyes pop open and it floats up in a puff of spores; the little ones stay
-//   bramble  Dudley curled up in a soft bramble bush (the Bramble Tunnels), only his tail and its gold bell poking
-//            out, swaying, ringing softly; found, the bush shakes and he bursts out over the top in a burst of leaves
+//   bramble  a Pruning Crab in a soft blackberry bush (the Bramble Tunnels), its hat sat on top for the biggest berry, its
+//            eyes peeking over the leaves now and then, its shears snipping at the side; found, the bush shakes and it
+//            climbs out over the top in a burst of leaves
 //   pod      Wicket hanging upside down from a root, wrapped in his wings like a dry pod, his ears and sleepy face
 //            at the bottom; found, the pod jiggles, his wings flick open and he drops into flight
 //   acorns   Cobnut in a heap of acorns in a root nook (the Root Gate), his bushy tail curling up behind it;
@@ -21,6 +22,7 @@ import { TAU, lerp, clamp, cr, poly, ell, rgba, lin, rad, ribbon, piece, drawPie
 import { curls, earPiece, shroomPiece as shroomPiece2 } from './trufflepup/head.js';
 import { drawCap } from './mushjelly/head.js';
 import { spore } from './mushjelly/shot.js';
+import { drawEyes as crabEyes, drawHat as crabHat } from './prunecrab/head.js';
 
 export const HOLLOW_LURKS = ['basket', 'shrooms', 'bramble', 'pod', 'acorns', 'lantern'];
 const BARK = ['#a8744a', '#8a5a34', '#6a4226', '#4a2a16', '#2e1a0e'];
@@ -148,7 +150,7 @@ function shroomPiece(v) {
     P.add(ell(v ? -14 : 16, -0.5, 9, 2.4), MOSS[1], true, { lw: 0.6, lc: MOSS[3] });
   }, { out: '#6a4630', lw: 0.8 });
 }
-// Dudley's bush: soft looping bramble stems in a round clump, leaves, berries, a pink blossom; never a thorn
+// The Pruning Crab's bush: soft looping bramble stems in a round clump, leaves, blackberries, a pink blossom; never a thorn
 function bushPiece() {
   return piece('hl:bush', [-24, -34, 24, 2], (P) => {
     P.add(poly(cr([[-21, 0], [-22, -14], [-14, -27], [0, -31], [14, -27], [22, -14], [21, 0]], true, 6)), rad(-4, -22, 30, [[0, '#7aa44a'], [0.7, '#4e7a34'], [1, '#3a5a2a']]), true, { lw: 1.2 });
@@ -167,8 +169,9 @@ function bushPiece() {
       P.add(ell(x, y, 3.4, 1.8, hash(k + 40) * 3), '#8ac45a', true, { lw: 0.5 });
     }
     for (const [x, y] of [[-9, -10], [7, -19], [12, -7], [-3, -24]]) {
-      P.add(ell(x, y, 2.2, 2.2), '#c84a7a', true, { lw: 0.6 });
-      P.detail(ell(x - 0.7, y - 0.7, 0.7, 0.7), rgba('#ffffff', 0.65));
+      P.add(ell(x, y, 2.7, 2.9), '#5f3798', true, { lw: 0.6 });
+      for (const [a, b] of [[-1.2, -0.9], [1.1, -1], [0, 0.6], [-1.5, 1.1], [1.5, 1]]) P.detail(ell(x + a, y + b, 0.95, 0.95), '#8e5cc0');
+      P.detail(ell(x + 0.9, y - 1.3, 0.5, 0.45), rgba('#ffffff', 0.8));
     }
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * TAU;
@@ -177,58 +180,45 @@ function bushPiece() {
     P.add(ell(-12, -20, 1, 1), '#ffe08a', false);
   }, { out: '#2e4a22', lw: 1.2 });
 }
-// his tail out of the side of the bush, the gold bell near its tip, swaying
-function dudleyTail(ctx, time, seed, shake) {
-  const sw = Math.sin(time * 1.4 + seed) * 0.25 + shake * 0.1;
-  const pts = [];
-  for (let i = 0; i <= 8; i++) {
-    const u = i / 8;
-    // (a question-mark curl up over the bush's shoulder, swaying from its root)
-    const q = [[13, -12], [27, -15], [29, -37], [19, -39]];
-    const b = (k) => (1 - u) ** 3 * q[0][k] + 3 * (1 - u) ** 2 * u * q[1][k] + 3 * (1 - u) * u * u * q[2][k] + u ** 3 * q[3][k];
-    const dx = b(0) - 13;
-    const dy = b(1) + 12;
-    const r = sw * u;
-    pts.push([13 + dx * Math.cos(r) - dy * Math.sin(r), -12 + dx * Math.sin(r) + dy * Math.cos(r)]);
-  }
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#5e5470';
-  ctx.lineWidth = 5.6;
-  ctx.beginPath();
-  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  ctx.stroke();
-  ctx.strokeStyle = '#d8d4e4';
-  ctx.lineWidth = 4.2;
-  ctx.stroke();
-  // a soft smudge or two along it
-  ctx.strokeStyle = '#9c96ae';
-  ctx.lineWidth = 4.2;
-  for (const k of [3, 6]) {
-    ctx.beginPath();
-    ctx.moveTo(...pts[k]);
-    ctx.lineTo(...pts[k + 1]);
-    ctx.stroke();
-  }
-  // the bell, hung near the tip, swinging a beat behind
-  const [bx, by] = pts[7];
+// the Pruning Crab in it: its hat sat on top for the biggest berry of all; its eyes up over the leaves now and then, is
+// anyone looking? and its shears out at the side, never quite able to leave a twig alone
+function bladePiece() {
+  return piece('hl:blade', [-4, -20, 8, 5], (P) => {
+    const b = poly(cr([[-0.4, 3], [2.4, 1], [4, -5], [3.8, -11], [1.6, -16.4], [0, -17.4], [-0.5, -12], [-0.5, -4]], true, 6));
+    P.add(b, lin(0, 0, 4, 0, [[0, '#f4f7ff'], [0.5, '#dfe6f4'], [1, '#a9b4d2']]), true, { lw: 1 });
+    P.stroke(cr([[0.9, -3], [1.1, -9], [0.7, -14.4]], false, 4), '#ffffff', 0.9, { clip: b });
+  }, { out: '#6b3d5c', lw: 1 });
+}
+function hidingCrab(ctx, time, seed, r, found) {
+  const peek = (time * 0.23 + seed) % 1;
+  const up = found ? 1 : Math.sin(clamp((peek - 0.62) / 0.26, 0, 1) * Math.PI) ** 0.5;
   ctx.save();
-  ctx.translate(bx + 1.6, by + 1);
-  ctx.rotate(Math.sin(time * 1.4 + seed - 0.6) * 0.3);
-  const g = ctx.createRadialGradient(-0.8, 1, 0.3, 0, 2, 3.4);
-  g.addColorStop(0, '#fff0a8');
-  g.addColorStop(0.6, '#f2c04a');
-  g.addColorStop(1, '#b8862a');
-  ctx.fillStyle = g;
-  ctx.strokeStyle = '#8a6420';
-  ctx.lineWidth = 0.6;
-  ctx.beginPath();
-  ctx.arc(0, 2.2, 2.8, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-1.6, 3.2);
-  ctx.lineTo(1.6, 3.2);
-  ctx.stroke();
+  ctx.translate(3, -14 - up * 12.5);
+  ctx.scale(0.8, 0.8);
+  const face = found ? 'up' : peek > 0.73 && peek < 0.75 ? 'blink' : 'calm';
+  for (const mode of ['line', 'fill']) crabEyes(ctx, mode, 0, face);
+  ctx.restore();
+  // (two quick snips, every few seconds)
+  const q = (time + seed) % 3.4;
+  const snip = found ? 0 : Math.max(Math.sin(span(q, 0.2, 0.5) * Math.PI), Math.sin(span(q, 0.6, 0.9) * Math.PI));
+  ctx.save();
+  ctx.translate(17, -13);
+  ctx.rotate(0.95 + r * 0.06 + Math.sin(time * 1.1 + seed) * 0.03);
+  for (const sd of [-1, 1]) {
+    ctx.save();
+    ctx.scale(sd, 1);
+    ctx.rotate(0.06 + 0.3 * (found ? 1 : 0.35 + 0.65 * snip));
+    both(ctx, bladePiece());
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function hidingHat(ctx, time, seed, r) {
+  ctx.save();
+  ctx.translate(-6.4, -27.6 - Math.abs(r) * 1.4);
+  ctx.rotate(-0.1 + r * 0.1 + Math.sin(time * 0.9 + seed) * 0.02);
+  ctx.scale(0.8, 0.8);
+  for (const mode of ['line', 'fill']) crabHat(ctx, mode, 0);
   ctx.restore();
 }
 // the root Wicket (or Lucette's pod) hangs from, out of the dark above
@@ -371,7 +361,7 @@ export function hollowLurkLook(m) {
   }
   // (its cap up off the ground from where it sat, its legs let down under it)
   if (k === 'shrooms') return u < 0.4 ? { hide: true } : { a: 1, s: 1, dy: lerp(12, 0, ease(span(u, 0.4, 0.7))) - Math.sin(span(u, 0.4, 0.95) * Math.PI) * 9, clipY: 0 };
-  if (k === 'bramble') return u < 0.4 ? { hide: true } : { a: 1, s: lerp(0.6, 1, easeBack(span(u, 0.4, 0.8))), dy: -lerp(12, 0, ease(span(u, 0.4, 0.9))) - Math.sin(span(u, 0.4, 0.9) * Math.PI) * 24 };
+  if (k === 'bramble') return u < 0.4 ? { hide: true } : { a: 1, s: lerp(0.6, 1, easeBack(span(u, 0.4, 0.8))), dy: -lerp(12, 0, ease(span(u, 0.4, 0.9))) - Math.sin(span(u, 0.4, 0.9) * Math.PI) * 16 };
   if (k === 'pod') return u < 0.42 ? { hide: true } : { a: ease(span(u, 0.42, 0.55)), s: lerp(0.7, 1, ease(span(u, 0.42, 0.8))), dy: lerp(POD_Y + 18, 0, ease(span(u, 0.42, 0.95))) };
   if (k === 'lantern') return u < 0.5 ? { hide: true } : { a: ease(span(u, 0.5, 0.65)), s: lerp(0.5, 1, ease(span(u, 0.5, 0.9))), dy: lerp(LANTERN_Y + 16, 0, ease(span(u, 0.5, 1))) };
   return null;
@@ -410,10 +400,12 @@ export function drawHollowLurkBack(ctx, world, cam, time) {
       both(ctx, shroomPiece(0));
     } else if (p.kind === 'bramble') {
       const r = u < 0 ? 0 : u < 0.4 ? rattle(0.4) : Math.sin(time * 30) * (1 - span(u, 0.4, 1)) * 0.6;
-      if (u < 0.4) dudleyTail(ctx, time, seed, r);
       ctx.save();
+      ctx.scale((p.m.dir ?? 1) < 0 ? -1 : 1, 1);
       ctx.rotate(r * 0.05);
+      if (u < 0.4) hidingCrab(ctx, time, seed, r, u > 0.12);
       both(ctx, bushPiece());
+      if (u < 0.4) hidingHat(ctx, time, seed, r);
       ctx.restore();
     } else if (p.kind === 'pod') {
       ctx.save();
