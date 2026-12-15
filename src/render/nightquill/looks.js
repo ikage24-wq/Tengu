@@ -1,1299 +1,462 @@
-// Warden Nightquill's cast looks (2026-11-30, world/nightquill.js): each telegraph drawn whole in her own look
-// (no plain floor marker under it: render/bossfx.js OWN_WARN) while its cast winds up (`warn`, p 0..1 through
-// the warning), and in place of the plain flash as it lands (`hit`, u 0..1 over its hold). Her long night of the
-// watch in her colours: lantern gold, midnight blue and the moon's pale lilac, owl umber and cream, soft
-// feathers. Built like Lady Chanterelle's (the player: "the effects needs to be heavily detailed and have a lot
-// of frames, and a lot of transitions animations"), then redrawn heavier (2026-11-30, the player: "heavy redraw
-// the effects to be very detailed"): every painter in detail (barred, barbed feathers with lit shafts; a
-// filigree lantern with panes, a layered flame and embers; a carved crook with a ribbon and a moon charm; owl
-// eyes in feathered discs with fibred irises; an owl's silhouette with fingered primaries; smoke and mist as
-// layered clouds), and every look in many overlapping stages, each eased into the next, never a cut; dozens
-// of bits on their own seeds and moments; positions never rounded.
-//   nqHook     Crook Hook (the tank): a moonlit ring traced round the tank, crescents set into it, her crook
-//              swinging over it like a pendulum, its lantern on its chain; landing, it hooks down: a crescent
-//              smear, a flash, a moon pressed into the floor, cracks of light, feathers flung
-//   nqSweep    Lantern Sweep (a side): her lantern's light cone washing out over the floor, its bright edge
-//              sweeping again and again, chevrons running the way it goes; landing, a great arc of light
-//              rolls out to the wall, heat shimmering behind it, embers rising
-//   nqGaze     Who Goes There? (everyone): the room dims, two great owl eyes in feathered discs open over it,
-//              their irises searching; landing, the eyes flare: rays, rings of amber light, then they shut
-//   nqFeather  Feather Flurry (spots): a great feather drifting down over each spot, air curling under it,
-//              its shadow growing; landing, it bursts in a poof of down
-//   nqPool     Curfew's pools of light (safe): a little lantern set on the floor, its rays and warm pool, its
-//              starred ring, motes spiralling; guttering at the last, a curl of smoke
-//   nqDark     Curfew's dark (between the pools): cold indigo smoke rolling along the floor, faint stars in
-//              it, a chill pulse each beat drawing lilac motes up out of it
-//   nqSwoopLo  Silent Swoop, low (jump): a great owl's shadow skimming the floor; landing, she rushes past
-//              in a blur, the wake curling behind her
-//   nqSwoopHi  Silent Swoop, high (stay down): wings overhead, their shadow on the floor, the gust high up
-//   nqBeam     Night Rounds (the beam): her lantern's beam searching down onto the floor; landing, Spotted!
-//   nqHoo      Forty Winks (everyone): z's, a dream bubble and a little moon circling her as she dozes;
-//              landing, the bubble pops and HOO! rings and gusts blow out both ways
-//   nqYawn     Contagious Yawn (outside her glow): her lantern's glow a starred gold ring, lilac drowse
-//              clouds rising round it; landing, a wave of sleepy mist rolls out over the room
-//   nqLast     Last Light (all but the lantern): her lantern planted mid-room on her crook, walls of night
-//              smoke creeping in from both sides; landing, they close on the light, which flares and holds
-import { glow, pen, ell, hash, clamp, TAU, mix, cue } from '../marigold/fx.js';
-import { W, S, band, streak, shock, burst, wisp, letters, rgbaH, ease, easeIn, springy, sparkle, dust } from '../softfx.js';
-import { mote } from '../chanterelle/looks.js';
+// Warden Nightquill's cast looks (2026-11-30, world/nightquill.js): each telegraph drawn whole in her own look (no plain
+// floor marker under it: render/bossfx.js OWN_WARN) while its cast winds up (`warn`, p 0..1 through the warning), and in
+// place of the plain flash as it lands (`hit`, u 0..1 over its hold).
+// Redrawn from nothing 2026-12-15 (the player: "heavily polished art effects and animations fitting their own unique
+// style"): her watch is one long bedtime. Each cast is one small joke of hers, made of painted bedtime things (bedtime.js),
+// in lantern gold, midnight blue and lilac; all of it round, soft and eased, nothing spiked, no rays, no specks in rings.
+//   nqHook     Crook Hook (the tank): her crook let down over you like a hook from the wings of a stage; it nods off
+//              halfway, catches itself; landing, yoink! it goes back up with a nightcap on it
+//   nqSweep    Lantern Sweep (a side): her light rolled out over the floor, every moth in the place after it; landing,
+//              a great soft wave of it goes by with the moths tumbling along in it
+//   nqGaze     Who Goes There? (everyone): her great wooden glasses over the room, two heavy lids in them that droop, start
+//              open, look one way, then the other; landing they flash, then her eyes close and the glasses slide off
+//   nqFeather  Feather Flurry (spots): a pillow fight: a feather rocks down onto the spot, then the pillow it fell out of
+//   nqPool     Curfew's pools of light (safe): a braided bedside rug, a night light on it, her slippers by it; after, the
+//              rug rolls itself up
+//   nqDark     Curfew's dark (between the pools): a night blanket pulled over the floor, somebody wriggling about under it
+//   nqSwoopLo  Silent Swoop, low (jump), nqSwoopHi, high (stay down): her shadow on the wing, all in midnight blue, in her
+//              nightcap, on a long ribbon of night air
+//   nqBeam     Night Rounds (the beam): her lantern going its rounds on its own, owl footprints pattering along under it
+//   nqHoo      Forty Winks (everyone): she counts sheep over her crook, 37, 38, 39, 40... HOO! and they all scatter
+//   nqYawn     Contagious Yawn (outside her glow): a row of drowsy little clouds, each catching the yawn off the last
+//   nqLast     Last Light (all but the lantern): velvet bed curtains drawn from both walls, right up to her lantern
+// (Everything moves on its own eased clock from p, u or plain time; nothing is rounded to a pixel.)
+import { glow, ell, hash, clamp, TAU, mix } from '../marigold/fx.js';
+import { W, S, band, twang, ease, easeIn, sinp, springy, rgbaH, brush, arcPts, cloud, dust, shock, letters } from '../softfx.js';
+import { at } from '../canopydoor/paint.js';
+import { cr, poly, drawPiece } from '../bossart/kit.js';
+import { litLantern, crookPiece, HOOK } from './plumes.js';
+import * as B from './bedtime.js';
 
-const GOLD = ['#fff6d4', '#ffe08a', '#ffbe55', '#e08a2a', '#8a4e14'];
-const NIGHT = ['#e8e4ff', '#a8a0e0', '#5a5498', '#2e2a5a', '#16142e'];
-const UMBER = ['#fbf2e2', '#e0c49a', '#a8784a', '#6e4a2c', '#3e2a1a'];
-const LILAC = ['#f6eaff', '#d8c0f4', '#a888d8', '#6a4a9a'];
-// soft inks (never near-black)
-const FINK = '#6a4a30';
-const BINK = '#8a4e14';
-// cloud palettes: shadow, body, light, rim
-const SMOKE = ['#16142e', '#2e2a5a', '#4a4486', '#8a84c8'];
-const MIST = ['#8a6ab8', '#b49ae0', '#dcc8f6', '#f6eaff'];
-const CREAMY = ['#e8d6bc', '#f6ecdc', '#fffaf0', '#ffffff'];
-const sinp = (v) => Math.sin(Math.PI * clamp(v, 0, 1));
+const { NAVY, LILA, WARM, DOWN } = B;
+const FACE = '"Cherry Swash", "Trebuchet MS", serif';
 const loop = (v) => ((v % 1) + 1) % 1;
-
-// ---------- Painters ----------
-// A soft owl feather: a slender vane curving off its shaft (narrow on its leading edge, broad on its trailing
-// edge, a soft round tip), cream into umber; big ones in detail: faint bars, fine barbs, a fluff of after-
-// feather at the quill (small ones stay plain: barred little feathers read as bugs); s its length, ang its
-// turn, flip its turn over (its underside paler).
-function feather(ctx, x, y, s, ang, al = 1, flip = 1) {
-  if (al <= 0.01 || s <= 0.3) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.translate(x, y);
-  ctx.rotate(ang);
-  ctx.scale(Math.max(0.2, Math.abs(flip)), 1);
-  const back = flip < 0;
-  const big = s >= 14;
-  const bend = s * 0.07;
-  // the shaft's curve: x along it at height yy
-  const sx = (yy) => bend * (1 - ((yy / s + 0.5) - 0.5) ** 2 * 4);
-  const vane = () => {
-    ctx.beginPath();
-    ctx.moveTo(sx(-s * 0.5), -s * 0.5);
-    ctx.bezierCurveTo(s * 0.26 + bend, -s * 0.42, s * 0.24 + bend, s * 0.12, s * 0.05, s * 0.4);
-    ctx.lineTo(-s * 0.03, s * 0.4);
-    ctx.bezierCurveTo(-s * 0.12 + bend, s * 0.1, -s * 0.13 + bend, -s * 0.36, sx(-s * 0.5), -s * 0.5);
-    ctx.closePath();
-  };
-  vane();
-  const g = ctx.createLinearGradient(0, -s * 0.5, 0, s * 0.45);
-  g.addColorStop(0, back ? '#fffaf0' : UMBER[0]);
-  g.addColorStop(0.35, back ? UMBER[0] : UMBER[1]);
-  g.addColorStop(1, back ? UMBER[1] : UMBER[2]);
-  ctx.fillStyle = g;
-  ctx.fill();
-  pen(ctx, rgbaH(FINK, 0.75), Math.max(0.35, s * 0.035));
-  ctx.stroke();
-  if (big) {
-    ctx.save();
-    vane();
-    ctx.clip();
-    // faint soft bars across its trailing side
-    for (const v of [-0.22, 0.0, 0.2]) {
-      ctx.beginPath();
-      ctx.moveTo(bend, v * s);
-      ctx.quadraticCurveTo(s * 0.16 + bend, v * s - s * 0.03, s * 0.3 + bend, v * s - s * 0.1);
-      pen(ctx, rgbaH(UMBER[3], back ? 0.12 : 0.22), s * 0.06);
-      ctx.stroke();
-    }
-    // fine barbs angled off the shaft toward the tip
-    pen(ctx, 'rgba(255,246,228,0.35)', Math.max(0.25, s * 0.012));
-    ctx.beginPath();
-    for (let i = 0; i < 9; i++) {
-      const yy = -s * 0.36 + (i / 8) * s * 0.7;
-      ctx.moveTo(sx(yy), yy);
-      ctx.quadraticCurveTo(sx(yy) + s * 0.1, yy - s * 0.03, sx(yy) + s * 0.26, yy - s * 0.12);
-      ctx.moveTo(sx(yy), yy);
-      ctx.lineTo(sx(yy) - s * 0.12, yy - s * 0.08);
-    }
-    ctx.stroke();
-    // a sheen down its leading edge
-    const sg = ctx.createLinearGradient(-s * 0.12, 0, s * 0.05, 0);
-    sg.addColorStop(0, 'rgba(255,250,240,0.4)');
-    sg.addColorStop(1, 'rgba(255,250,240,0)');
-    ctx.fillStyle = sg;
-    ctx.fillRect(-s * 0.15, -s * 0.5, s * 0.2, s);
-    ctx.restore();
-    // the after-feather fluff at its quill
-    pen(ctx, 'rgba(251,242,226,0.7)', Math.max(0.3, s * 0.022));
-    ctx.beginPath();
-    for (const [dx, dy] of [[-0.12, 0.3], [-0.08, 0.36], [0.14, 0.28], [0.1, 0.35]]) {
-      ctx.moveTo(sx(s * 0.38), s * 0.38);
-      ctx.quadraticCurveTo(dx * s * 0.5 + bend * 0.3, (dy + 0.06) * s, dx * s, dy * s);
-    }
-    ctx.stroke();
-  }
-  // the shaft: tapered, lit, curving with the vane
-  ctx.beginPath();
-  ctx.moveTo(sx(s * 0.5) - s * 0.02, s * 0.5);
-  ctx.quadraticCurveTo(bend * 1.2 - s * 0.008, 0, sx(-s * 0.46), -s * 0.46);
-  ctx.quadraticCurveTo(bend * 1.2 + s * 0.008, 0, sx(s * 0.5) + s * 0.02, s * 0.5);
-  ctx.closePath();
-  ctx.fillStyle = back ? UMBER[2] : 'rgba(255,250,240,0.95)';
-  ctx.fill();
-  ctx.restore();
-}
-// A puff of soft down: a soft glow, layered cream rounds, a fuzzy rim of small pale rounds (no strands, no
-// heart: strands on a round read as legs); spin turns its fuzz.
-function down(ctx, x, y, r, al, spin = 0) {
-  if (al <= 0.01 || r <= 0.2) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  glow(ctx, x, y, r * 2, '#fff6e8', 0.35);
-  ctx.fillStyle = 'rgba(251,242,226,0.45)';
-  ctx.beginPath();
-  for (let i = 0; i < 9; i++) {
-    const an = (i / 9) * TAU + spin;
-    const px = x + Math.cos(an) * r * 0.85;
-    const py = y + Math.sin(an) * r * 0.75;
-    ctx.moveTo(px + r * 0.36, py);
-    ctx.ellipse(px, py, r * 0.36, r * 0.32, 0, 0, TAU);
-  }
-  ctx.fill();
-  for (const [dx, dy, k, c] of [[0, 0.06, 0.86, rgbaH(UMBER[1], 0.85)], [-0.06, -0.06, 0.7, rgbaH(UMBER[0], 0.9)]]) {
-    ell(ctx, x + dx * r, y + dy * r, r * k, r * k * 0.9);
-    ctx.fillStyle = c;
-    ctx.fill();
-  }
-  ctx.restore();
-}
-// Soft rays fanning out round (x, y), r0 to r1, n of them (lengths varied), w their width at the root.
-function rays(ctx, x, y, r0, r1, n, al, col, rot = 0, w = 4) {
-  if (al <= 0.01 || r1 <= r0) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  const g = ctx.createRadialGradient(0, 0, r0, 0, 0, r1);
-  g.addColorStop(0, rgbaH(col, 0.75));
-  g.addColorStop(0.6, rgbaH(col, 0.25));
-  g.addColorStop(1, rgbaH(col, 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  const dw = w / Math.max(1, r0) / 2;
-  for (let i = 0; i < n; i++) {
-    const an = (i / n) * TAU;
-    const L = r0 + (r1 - r0) * (0.6 + 0.4 * hash(i * 3.7));
-    ctx.moveTo(Math.cos(an - dw) * r0, Math.sin(an - dw) * r0);
-    ctx.lineTo(Math.cos(an) * L, Math.sin(an) * L);
-    ctx.lineTo(Math.cos(an + dw) * r0, Math.sin(an + dw) * r0);
-  }
-  ctx.fill();
-  ctx.restore();
-}
-// A soft round five-pointed star with a glow.
-function star(ctx, x, y, r, al, col = GOLD[0], rot = 0) {
-  if (al <= 0.01 || r <= 0.2) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  glow(ctx, x, y, r * 2.2, col, 0.4);
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const an = -Math.PI / 2 + (i / 10) * TAU;
-    const rr = i % 2 ? r * 0.46 : r;
-    if (i === 0) ctx.moveTo(Math.cos(an) * rr, Math.sin(an) * rr);
-    else ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr);
-  }
-  ctx.closePath();
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = r * 0.3;
-  ctx.strokeStyle = col;
-  ctx.stroke();
-  ctx.fillStyle = '#ffffff';
-  ctx.fill();
-  ctx.restore();
-}
-// A crescent moon, its hollow facing right before rot.
-function moon(ctx, x, y, r, al, col = GOLD[1], rot = 0, ink = BINK) {
-  if (al <= 0.01 || r <= 0.2) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  glow(ctx, x, y, r * 2, col, 0.35);
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  ctx.beginPath();
-  ctx.moveTo(r * 0.2, -r);
-  ctx.bezierCurveTo(-r * 1.25, -r * 1.05, -r * 1.25, r * 1.05, r * 0.2, r);
-  ctx.bezierCurveTo(-r * 0.55, r * 0.72, -r * 0.55, -r * 0.72, r * 0.2, -r);
-  ctx.closePath();
-  pen(ctx, ink, Math.max(0.4, r * 0.16));
-  ctx.stroke();
-  ctx.fillStyle = col;
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.2, -r * 0.7);
-  ctx.quadraticCurveTo(-r * 0.75, 0, -r * 0.2, r * 0.7);
-  pen(ctx, 'rgba(255,255,250,0.7)', Math.max(0.3, r * 0.12));
-  ctx.stroke();
-  ctx.restore();
-}
-// An ember: a small glowing teardrop, its tail trailing behind it (ang its heading).
-function ember(ctx, x, y, s, al, ang = -Math.PI / 2) {
-  if (al <= 0.01 || s <= 0.1) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  glow(ctx, x, y, s * 3, GOLD[2], 0.5);
-  ctx.translate(x, y);
-  ctx.rotate(ang + Math.PI / 2);
-  ctx.beginPath();
-  ctx.moveTo(0, -s);
-  ctx.quadraticCurveTo(s, 0, 0, s * 2.4);
-  ctx.quadraticCurveTo(-s, 0, 0, -s);
-  ctx.fillStyle = GOLD[1];
-  ctx.fill();
-  ell(ctx, 0, -s * 0.1, s * 0.5, s * 0.5);
-  ctx.fillStyle = '#fffbe8';
-  ctx.fill();
-  ctx.restore();
-}
-// A soft cloud of layered lobes (smoke, mist, a poof of down): its shadow, body and lit tops, a rim.
-function cloud(ctx, x, y, r, al, pal, seed = 0, sy = 1) {
-  if (al <= 0.01 || r <= 0.3) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  if (sy !== 1) {
-    ctx.translate(x, y);
-    ctx.scale(1, sy);
-    ctx.translate(-x, -y);
-  }
-  const base = ctx.globalAlpha;
-  const lobes = [[-0.56, 0.16, 0.54], [0.52, 0.14, 0.56], [0, 0.06, 0.8], [-0.3, -0.26, 0.54], [0.3, -0.22, 0.5], [0.04, -0.44, 0.42]];
-  const J = (i) => 0.85 + 0.3 * hash(seed * 7.3 + i * 1.9);
-  for (let pass = 0; pass < 3; pass++) {
-    ctx.globalAlpha = base * [0.8, 1, 0.55][pass];
-    ctx.fillStyle = pal[pass];
-    ctx.beginPath();
-    for (let i = 0; i < lobes.length; i++) {
-      const [dx, dy, k] = lobes[i];
-      if (pass === 2 && dy > 0.1) continue;
-      const rr = r * k * J(i) * (pass === 2 ? 0.74 : pass === 1 ? 0.92 : 1);
-      const oy = pass === 0 ? r * 0.1 : pass === 2 ? -r * 0.12 : 0;
-      ctx.moveTo(x + dx * r + rr, y + dy * r + oy);
-      ctx.ellipse(x + dx * r, y + dy * r + oy, rr, rr * 0.86, 0, 0, TAU);
-    }
-    ctx.fill();
-  }
-  ctx.globalAlpha = base;
-  pen(ctx, rgbaH(pal[3], 0.4), Math.max(0.4, r * 0.05));
-  ctx.beginPath();
-  for (const i of [3, 4, 5]) {
-    const [dx, dy, k] = lobes[i];
-    const rr = r * k * J(i) * 0.9;
-    ctx.moveTo(x + dx * r + Math.cos(-2.5) * rr, y + dy * r + Math.sin(-2.5) * rr * 0.86);
-    ctx.ellipse(x + dx * r, y + dy * r, rr, rr * 0.86, 0, -2.5, -0.8);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
-// A little ribbon bow (midnight blue), its two tails fluttering (time).
-function bow(ctx, x, y, s, time, al = 1, col = NIGHT[2]) {
-  if (al <= 0.01 || s <= 0.2) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.translate(x, y);
-  ctx.lineCap = 'round';
-  for (const sd of [-1, 1]) {
-    const fl = Math.sin(time * 4 + sd) * s * 0.5;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(sd * s * 0.6, s * 1.2, sd * s * 0.2 + fl, s * 2, sd * s * 0.7 + fl, s * 2.8);
-    pen(ctx, NIGHT[3], s * 0.62);
-    ctx.stroke();
-    pen(ctx, col, s * 0.4);
-    ctx.stroke();
-  }
-  for (const sd of [-1, 1]) {
-    ctx.beginPath();
-    ctx.ellipse(sd * s * 0.75, -s * 0.05, s * 0.78, s * 0.48, sd * 0.25, 0, TAU);
-    pen(ctx, NIGHT[3], s * 0.2);
-    ctx.stroke();
-    ctx.fillStyle = col;
-    ctx.fill();
-    ell(ctx, sd * s * 0.75, -s * 0.2, s * 0.4, s * 0.16);
-    ctx.fillStyle = rgbaH(NIGHT[1], 0.6);
-    ctx.fill();
-  }
-  ell(ctx, 0, 0, s * 0.32, s * 0.38);
-  ctx.fillStyle = NIGHT[1];
-  ctx.fill();
-  ctx.restore();
-}
-// A chain of little brass links from (x0, y0) to (x1, y1).
-function chain(ctx, x0, y0, x1, y1, link, al = 1) {
-  if (al <= 0.01) return;
-  const L = Math.hypot(x1 - x0, y1 - y0);
-  const n = Math.max(2, Math.round(L / link));
-  const an = Math.atan2(y1 - y0, x1 - x0);
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  for (let i = 0; i < n; i++) {
-    const k = (i + 0.5) / n;
-    ctx.beginPath();
-    ctx.ellipse(mix(x0, x1, k), mix(y0, y1, k), link * 0.6, link * (i % 2 ? 0.18 : 0.32), an, 0, TAU);
-    pen(ctx, i % 2 ? GOLD[3] : GOLD[2], Math.max(0.5, link * 0.2));
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-// Her lantern in detail: a filigree dome with a ring and finial, four panes of warm glass in a brass frame
-// (a glint on the glass), a layered flame (orange, gold, a white heart), a footed base; soft rays and its halo
-// when lit; lit by `lit` (0..1+); on (x, y) its foot.
-function lantern(ctx, x, y, s, lit, al = 1, time = 0) {
+const FLUFF = [DOWN[0], DOWN[1], DOWN[2]];
+const MIST = [LILA[0], LILA[1], LILA[2]];
+// draw at a share of full strength
+const faded = (ctx, al, fn) => {
   if (al <= 0.01) return;
   ctx.save();
   ctx.globalAlpha *= clamp(al, 0, 1);
-  const L = Math.max(0, lit);
-  const L1 = Math.min(1, L);
-  const fl = 0.85 + 0.15 * Math.sin(time * 13) + 0.05 * Math.sin(time * 31);
-  const fy = y - s * 1.1;
-  glow(ctx, x, fy, s * 6 * Math.max(0.3, L), GOLD[2], 0.42 * L * fl);
-  if (L > 0.45 && s > 3) rays(ctx, x, fy, s * 1.1, s * (4.6 + L * 1.4), 10, (L - 0.45) * 0.4 * fl, GOLD[1], time * 0.15, s * 0.6);
-  ctx.translate(x, y);
-  // the glass: four panes, tapering down
-  const glass = () => {
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.74, -s * 1.86);
-    ctx.lineTo(s * 0.74, -s * 1.86);
-    ctx.lineTo(s * 0.62, -s * 0.36);
-    ctx.lineTo(-s * 0.62, -s * 0.36);
-    ctx.closePath();
-  };
-  glass();
-  const g = ctx.createRadialGradient(0, -s * 1.1, 0, 0, -s * 1.1, s * 1.1);
-  g.addColorStop(0, `rgba(255,250,224,${0.55 + 0.45 * L1})`);
-  g.addColorStop(0.6, `rgba(255,210,120,${0.4 + 0.4 * L1})`);
-  g.addColorStop(1, `rgba(200,120,40,${0.35 + 0.3 * L1})`);
-  ctx.fillStyle = g;
-  ctx.fill();
-  // the flame: layered, swaying
-  const sw = Math.sin(time * 9) * s * 0.06;
-  const fh = s * 0.55 * fl * (0.6 + 0.4 * L1);
-  for (const [k, c] of [[1, `rgba(240,140,50,${0.55 + 0.4 * L1})`], [0.7, `rgba(255,214,110,${0.6 + 0.4 * L1})`], [0.38, 'rgba(255,253,240,0.95)']]) {
-    ctx.beginPath();
-    ctx.moveTo(sw * 1.6, -s * 1.0 - fh * k * 1.2);
-    ctx.bezierCurveTo(s * 0.3 * k, -s * 1.0 - fh * k * 0.3, s * 0.24 * k, -s * 0.72, 0, -s * 0.7);
-    ctx.bezierCurveTo(-s * 0.24 * k, -s * 0.72, -s * 0.3 * k, -s * 1.0 - fh * k * 0.3, sw * 1.6, -s * 1.0 - fh * k * 1.2);
-    ctx.fillStyle = c;
-    ctx.fill();
-  }
-  // the wick's cup
-  ell(ctx, 0, -s * 0.62, s * 0.22, s * 0.08);
-  ctx.fillStyle = GOLD[3];
-  ctx.fill();
-  // the glint on the glass
-  ctx.save();
-  glass();
-  ctx.clip();
-  pen(ctx, 'rgba(255,255,250,0.55)', Math.max(0.4, s * 0.12));
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.56, -s * 1.7);
-  ctx.lineTo(-s * 0.44, -s * 0.6);
-  ctx.stroke();
-  pen(ctx, 'rgba(255,255,250,0.3)', Math.max(0.3, s * 0.06));
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.36, -s * 1.74);
-  ctx.lineTo(-s * 0.3, -s * 1.3);
-  ctx.stroke();
+  fn();
   ctx.restore();
-  // the frame: its outline and posts
-  pen(ctx, BINK, Math.max(0.5, s * 0.13));
-  glass();
-  ctx.stroke();
-  pen(ctx, GOLD[3], Math.max(0.35, s * 0.09));
-  ctx.beginPath();
-  for (const k of [-0.24, 0.24]) {
-    ctx.moveTo(k * s * 1.02, -s * 1.84);
-    ctx.lineTo(k * s * 0.86, -s * 0.38);
-  }
-  ctx.stroke();
-  // the base: a band on two little feet
-  ctx.beginPath();
-  ctx.roundRect(-s * 0.82, -s * 0.42, s * 1.64, s * 0.34, s * 0.14);
-  ctx.fillStyle = GOLD[3];
-  ctx.fill();
-  pen(ctx, BINK, Math.max(0.4, s * 0.08));
-  ctx.stroke();
-  for (const sd of [-1, 1]) {
-    ell(ctx, sd * s * 0.56, -s * 0.06, s * 0.2, s * 0.1);
-    ctx.fillStyle = GOLD[4];
-    ctx.fill();
-  }
-  pen(ctx, 'rgba(255,240,200,0.7)', Math.max(0.3, s * 0.06));
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.66, -s * 0.36);
-  ctx.lineTo(s * 0.5, -s * 0.36);
-  ctx.stroke();
-  // the dome: a ridged band, the filigree dome with a little crescent set in it, the finial and the ring
-  ctx.beginPath();
-  ctx.roundRect(-s * 0.9, -s * 2.16, s * 1.8, s * 0.34, s * 0.14);
-  ctx.fillStyle = GOLD[3];
-  ctx.fill();
-  pen(ctx, BINK, Math.max(0.4, s * 0.08));
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.78, -s * 2.14);
-  ctx.quadraticCurveTo(-s * 0.7, -s * 2.86, 0, -s * 2.94);
-  ctx.quadraticCurveTo(s * 0.7, -s * 2.86, s * 0.78, -s * 2.14);
-  ctx.closePath();
-  const dg = ctx.createLinearGradient(-s, 0, s, 0);
-  dg.addColorStop(0, GOLD[1]);
-  dg.addColorStop(0.45, GOLD[2]);
-  dg.addColorStop(1, GOLD[3]);
-  ctx.fillStyle = dg;
-  ctx.fill();
-  ctx.stroke();
-  if (s > 3) {
-    pen(ctx, rgbaH(GOLD[4], 0.6), Math.max(0.3, s * 0.05));
-    ctx.beginPath();
-    for (const k of [-0.42, 0, 0.42]) {
-      ctx.moveTo(k * s * 1.4, -s * 2.16);
-      ctx.quadraticCurveTo(k * s * 0.9, -s * 2.6, k * s * 0.3, -s * 2.9);
-    }
-    ctx.stroke();
-    moon(ctx, s * 0.06, -s * 2.48, s * 0.17, 0.9 * Math.min(1, 0.4 + L), '#fff6d4', 0.3, BINK);
-  }
-  ell(ctx, 0, -s * 3.02, s * 0.16, s * 0.16);
-  ctx.fillStyle = GOLD[2];
-  ctx.fill();
-  pen(ctx, GOLD[3], Math.max(0.4, s * 0.1));
-  ctx.beginPath();
-  ctx.arc(0, -s * 3.32, s * 0.3, 0, TAU);
-  ctx.stroke();
-  ctx.restore();
-}
-// Her crook in detail: a walnut shaft (its grain, a brass ferrule and carved rings), curling over into its
-// hook; a midnight ribbon tied below the hook, a little moon charm hanging off its tip; drawn with its hook
-// at (x, y), turned ang.
-function crook(ctx, x, y, s, ang, al = 1, time = 0) {
-  if (al <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.translate(x, y);
-  ctx.rotate(ang);
-  ctx.lineCap = 'round';
-  const path = () => {
-    ctx.beginPath();
-    ctx.moveTo(0, s * 6);
-    ctx.lineTo(0, 0);
-    ctx.bezierCurveTo(0, -s * 1.2, s * 1.6, -s * 1.6, s * 1.7, -s * 0.4);
-    ctx.quadraticCurveTo(s * 1.7, s * 0.2, s * 1.2, s * 0.4);
-  };
-  path();
-  pen(ctx, '#4e3018', s * 0.44);
-  ctx.stroke();
-  path();
-  pen(ctx, '#a8743e', s * 0.3);
-  ctx.stroke();
-  path();
-  pen(ctx, '#c8955a', s * 0.17);
-  ctx.stroke();
-  // the grain: thin dark runs along the shaft
-  pen(ctx, 'rgba(90,54,26,0.55)', Math.max(0.3, s * 0.035));
-  ctx.beginPath();
-  for (let i = 0; i < 5; i++) {
-    const y0 = s * (0.6 + i * 1.05);
-    const dx = (i % 2 ? 1 : -1) * s * 0.07;
-    ctx.moveTo(dx, y0);
-    ctx.quadraticCurveTo(dx * 1.6, y0 + s * 0.35, dx * 0.6, y0 + s * 0.7);
-  }
-  ctx.moveTo(s * 0.2, -s * 0.7);
-  ctx.quadraticCurveTo(s * 0.9, -s * 1.25, s * 1.5, -s * 0.8);
-  ctx.stroke();
-  path();
-  pen(ctx, 'rgba(255,236,190,0.55)', s * 0.06);
-  ctx.stroke();
-  // the carved rings and the brass ferrule
-  for (const [yy, c, h] of [[s * 0.55, GOLD[3], 0.18], [s * 0.85, '#6e4424', 0.1], [s * 1.05, '#6e4424', 0.1]]) {
-    ctx.beginPath();
-    ctx.roundRect(-s * 0.25, yy - s * h, s * 0.5, s * h * 2, s * 0.06);
-    ctx.fillStyle = c;
-    ctx.fill();
-  }
-  pen(ctx, 'rgba(255,240,200,0.7)', Math.max(0.3, s * 0.05));
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.12, s * 0.42);
-  ctx.lineTo(-s * 0.12, s * 0.68);
-  ctx.stroke();
-  // the moon charm swinging off the hook's tip
-  const sw = Math.sin(time * 3.1) * 0.35 - ang * 0.5;
-  const cx = s * 1.2 + Math.sin(sw) * s * 0.9;
-  const cy = s * 0.4 + Math.cos(sw) * s * 0.9;
-  pen(ctx, rgbaH(GOLD[1], 0.8), Math.max(0.3, s * 0.05));
-  ctx.beginPath();
-  ctx.moveTo(s * 1.2, s * 0.4);
-  ctx.lineTo(cx, cy);
-  ctx.stroke();
-  moon(ctx, cx, cy + s * 0.3, s * 0.32, 1, GOLD[1], -sw + 0.5, BINK);
-  // the ribbon
-  bow(ctx, 0, s * 1.3, s * 0.42, time, 1);
-  ctx.restore();
-}
-// A big owl eye in its feathered facial disc (the gaze over the room): opened by `open` (0..1; shut, a soft
-// lash line), its amber iris fibred, ringed and caught with light, the pupil narrowing as it glares (glint);
-// look -1..1 turns it.
-function bigEye(ctx, x, y, r, open, al, glint, look = 0) {
-  if (al <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  // the facial disc: soft feathers round it, cream into umber
-  const dr = r * 1.55;
-  ctx.save();
-  ctx.translate(x, y);
-  const dg = ctx.createRadialGradient(0, 0, r * 0.8, 0, 0, dr);
-  dg.addColorStop(0, rgbaH(UMBER[1], 0.7));
-  dg.addColorStop(0.7, rgbaH(UMBER[2], 0.45));
-  dg.addColorStop(1, rgbaH(UMBER[3], 0));
-  ctx.fillStyle = dg;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, dr, dr * 0.94, 0, 0, TAU);
-  ctx.fill();
-  for (const [c, off, wk] of [[rgbaH(UMBER[3], 0.5), 0, 0.07], [rgbaH(UMBER[0], 0.6), 0.5, 0.045]]) {
-    pen(ctx, c, r * wk);
-    ctx.beginPath();
-    for (let i = 0; i < 26; i++) {
-      const an = ((i + off) / 26) * TAU;
-      const r0 = r * 1.04;
-      const r1 = dr * (0.86 + 0.12 * hash(i * 2.3 + off));
-      const rm = (r0 + r1) / 2;
-      ctx.moveTo(Math.cos(an) * r0, Math.sin(an) * r0 * 0.94);
-      ctx.quadraticCurveTo(Math.cos(an + 0.08) * rm, Math.sin(an + 0.08) * rm * 0.94, Math.cos(an + 0.04) * r1, Math.sin(an + 0.04) * r1 * 0.94);
-    }
-    ctx.stroke();
-  }
-  ctx.restore();
-  glow(ctx, x, y, r * 2, GOLD[2], 0.2 + 0.45 * glint);
-  if (open <= 0.02) {
-    // shut: a soft lash line, curved down
-    ctx.beginPath();
-    ctx.moveTo(x - r * 0.9, y);
-    ctx.quadraticCurveTo(x, y + r * 0.32, x + r * 0.9, y);
-    pen(ctx, '#5a3a26', Math.max(1, r * 0.1));
-    ctx.stroke();
-    ctx.beginPath();
-    for (const k of [-0.5, 0, 0.5]) {
-      ctx.moveTo(x + k * r * 0.8, y + r * 0.14 * (1 - k * k));
-      ctx.lineTo(x + k * r * 0.95, y + r * 0.34);
-    }
-    pen(ctx, '#5a3a26', Math.max(0.7, r * 0.06));
-    ctx.stroke();
-    ctx.restore();
-    return;
-  }
-  const h = r * 0.84 * open;
-  const lid = () => {
-    ctx.beginPath();
-    ctx.moveTo(x - r, y);
-    ctx.bezierCurveTo(x - r * 0.62, y - h * 1.22, x + r * 0.62, y - h * 1.22, x + r, y);
-    ctx.bezierCurveTo(x + r * 0.62, y + h * 1.12, x - r * 0.62, y + h * 1.12, x - r, y);
-    ctx.closePath();
-  };
-  lid();
-  ctx.fillStyle = '#3a2210';
-  ctx.fill();
-  ctx.save();
-  lid();
-  ctx.clip();
-  const ix = x + look * r * 0.18;
-  const ir = r * 0.7;
-  const g = ctx.createRadialGradient(ix, y - r * 0.08, 0, ix, y, ir);
-  g.addColorStop(0, '#3a1c04');
-  g.addColorStop(0.32, '#b87812');
-  g.addColorStop(0.72, '#ffbe40');
-  g.addColorStop(0.92, '#ffe680');
-  g.addColorStop(1, '#a86a10');
-  ell(ctx, ix, y, ir, ir);
-  ctx.fillStyle = g;
-  ctx.fill();
-  // the iris' fibres
-  const pr = r * (0.3 - 0.12 * clamp(glint, 0, 1));
-  for (const [c, off] of [['rgba(255,244,190,0.38)', 0], ['rgba(120,64,8,0.35)', 0.5]]) {
-    pen(ctx, c, Math.max(0.4, r * 0.035));
-    ctx.beginPath();
-    for (let i = 0; i < 22; i++) {
-      const an = ((i + off) / 22) * TAU;
-      ctx.moveTo(ix + Math.cos(an) * pr * 1.1, y + Math.sin(an) * pr * 1.1);
-      ctx.lineTo(ix + Math.cos(an + 0.05) * ir * 0.92, y + Math.sin(an + 0.05) * ir * 0.92);
-    }
-    ctx.stroke();
-  }
-  ell(ctx, ix, y, ir, ir);
-  pen(ctx, 'rgba(110,60,10,0.7)', Math.max(0.6, r * 0.05));
-  ctx.stroke();
-  ell(ctx, ix, y, pr, pr * 1.06);
-  ctx.fillStyle = '#1e1006';
-  ctx.fill();
-  ell(ctx, ix - r * 0.24, y - r * 0.26, r * 0.15, r * 0.15);
-  ctx.fillStyle = '#ffffff';
-  ctx.fill();
-  ell(ctx, ix + r * 0.22, y + r * 0.2, r * 0.065, r * 0.065);
-  ctx.fill();
-  // the upper lid's shadow over it
-  const sg = ctx.createLinearGradient(0, y - h * 1.0, 0, y - h * 0.3);
-  sg.addColorStop(0, 'rgba(60,30,10,0.55)');
-  sg.addColorStop(1, 'rgba(60,30,10,0)');
-  ctx.fillStyle = sg;
-  ctx.fillRect(x - r, y - h * 1.2, r * 2, h);
-  ctx.restore();
-  lid();
-  pen(ctx, '#5a3a26', Math.max(1, r * 0.08));
-  ctx.stroke();
-  // the upper lid's rim, heavier, a few lash feathers; the lower rim lit
-  ctx.beginPath();
-  ctx.moveTo(x - r, y);
-  ctx.bezierCurveTo(x - r * 0.62, y - h * 1.22, x + r * 0.62, y - h * 1.22, x + r, y);
-  pen(ctx, '#5a3a26', Math.max(1.4, r * 0.13));
-  ctx.stroke();
-  ctx.beginPath();
-  for (const k of [-0.7, -0.35, 0, 0.35, 0.7]) {
-    const lx = x + k * r * 0.86;
-    const ly = y - h * 0.92 * (1 - k * k * 0.75);
-    ctx.moveTo(lx, ly);
-    ctx.quadraticCurveTo(lx + k * r * 0.12, ly - r * 0.16, lx + k * r * 0.28, ly - r * 0.24);
-  }
-  pen(ctx, '#5a3a26', Math.max(0.8, r * 0.06));
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(x - r * 0.6, y + h * 0.86);
-  ctx.quadraticCurveTo(x, y + h * 1.0, x + r * 0.6, y + h * 0.86);
-  pen(ctx, 'rgba(255,244,220,0.6)', Math.max(0.6, r * 0.05));
-  ctx.stroke();
-  ctx.restore();
-}
-// A pale "z" drifting (a doze), a soft lilac glow behind it.
-function zee(ctx, x, y, s, al, ang = 0) {
-  if (al <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  glow(ctx, x, y, s * 1.4, LILAC[2], 0.35);
-  cue(ctx, 'z', x, y, s, 1, ang, NIGHT[2], NIGHT[0]);
-  ctx.restore();
-}
-// The owl's silhouette from above, wings spread (head toward +x): a big round head with ear tufts, broad
-// wings with a straight leading edge and a few fingered primaries, a short fan of a tail (no scalloped
-// trailing edges: those read as a moth). Closed polygons, each wound the same way (one fill covers them all).
-const OWL_WING = [[0.18, 0.1], [0.26, 0.3], [0.3, 0.52], [0.25, 0.72], [0.15, 0.9], [0.05, 1.04], [0.02, 0.96], [-0.05, 1.02], [-0.06, 0.93], [-0.13, 0.97], [-0.13, 0.87], [-0.2, 0.88], [-0.21, 0.74], [-0.17, 0.52], [-0.16, 0.3], [-0.12, 0.1]];
-const OWL_TAIL = [[-0.14, -0.07], [-0.32, -0.11], [-0.37, -0.06], [-0.39, 0], [-0.37, 0.06], [-0.32, 0.11], [-0.14, 0.07]];
-const OWL_TUFT = [[0.44, -0.14], [0.56, -0.25], [0.52, -0.12]];
-function polyArea(pts) {
-  let a = 0;
-  for (let i = 0; i < pts.length; i++) {
-    const [x0, y0] = pts[i];
-    const [x1, y1] = pts[(i + 1) % pts.length];
-    a += x0 * y1 - x1 * y0;
-  }
-  return a;
-}
-function smoothPoly(ctx, pts) {
-  const n = pts.length;
-  const m = (i) => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2];
-  const m0 = m(n - 1);
-  ctx.moveTo(m0[0], m0[1]);
-  for (let i = 0; i < n; i++) {
-    const mm = m(i);
-    ctx.quadraticCurveTo(pts[i][0], pts[i][1], mm[0], mm[1]);
-  }
-  ctx.closePath();
-}
-function owlPath(ctx, s, wf, sweep) {
-  ctx.beginPath();
-  ctx.moveTo(s * 0.42, 0);
-  ctx.ellipse(s * 0.12, 0, s * 0.3, s * 0.15, 0, 0, TAU);
-  ctx.moveTo(s * 0.58, 0);
-  ctx.ellipse(s * 0.42, 0, s * 0.16, s * 0.17, 0, 0, TAU);
-  const parts = [OWL_TAIL, OWL_TUFT, OWL_TUFT.map(([px, py]) => [px, -py])];
-  for (const sd of [1, -1]) parts.push(OWL_WING.map(([px, py]) => [px - sweep * py * py * 0.3, sd * py * wf]));
-  for (const raw of parts) {
-    let pts = raw.map(([px, py]) => [px * s, py * s]);
-    if (polyArea(pts) < 0) pts = pts.slice().reverse();
-    smoothPoly(ctx, pts);
-  }
-}
-// A great owl's shadow, its head at x facing dir, at height y; squash flattens it onto the floor (0.3) or
-// tilts it overhead (0.6); beat its wingbeat; rim a moonlit edge. Drawn solid on a side canvas first (its
-// soft edge, then its body over it), then laid down see-through in one go: no seams where its parts overlap.
-let owlCv = null;
-function owlShadow(ctx, x, y, s, dir, al, beat = 0, squash = 0.38, rim = 0) {
-  if (al <= 0.01 || s <= 1) return;
-  const wf = 1 + Math.sin(beat) * 0.1;
-  const sweep = Math.cos(beat) * 0.25;
-  const CW = Math.ceil(s * 2.5);
-  const CH = Math.ceil(s * 2.5 * squash) + 8;
-  if (!owlCv) owlCv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(CW, CH) : document.createElement('canvas');
-  if (owlCv.width < CW || owlCv.height < CH) {
-    owlCv.width = Math.max(owlCv.width, CW);
-    owlCv.height = Math.max(owlCv.height, CH);
-  }
-  const o = owlCv.getContext('2d');
-  o.setTransform(1, 0, 0, 1, 0, 0);
-  o.clearRect(0, 0, CW, CH);
-  o.translate(CW / 2, CH / 2);
-  o.scale(dir, squash);
-  owlPath(o, s, wf, sweep);
-  const rk = clamp(rim, 0, 1);
-  o.strokeStyle = `rgb(${Math.round(mix(46, 150, rk))},${Math.round(mix(42, 144, rk))},${Math.round(mix(90, 210, rk))})`;
-  o.lineWidth = Math.max(3, s * 0.035);
-  o.lineJoin = 'round';
-  o.stroke();
-  const g = o.createRadialGradient(s * 0.1, 0, 0, s * 0.1, 0, s);
-  g.addColorStop(0, '#120f2a');
-  g.addColorStop(1, '#221e48');
-  o.fillStyle = g;
-  o.fill();
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1) * 0.74;
-  ctx.drawImage(owlCv, 0, 0, CW, CH, x - dir * s * 0.56 - CW / 2, y - CH / 2, CW, CH);
-  ctx.restore();
-}
+};
 const headOf = (z, x, y) => [x, y - (z.from?.def?.h ?? 112) * 0.95];
-// A floor ring with crescents and small stars set into it, turning slowly (her watch's own marker).
-function nightRing(ctx, x, y, r, al, time, n = 4, col = GOLD[2], spin = 0.2) {
-  if (al <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ell(ctx, x, y, r, r * 0.24);
-  pen(ctx, rgbaH(col, 0.9), 2.4);
-  ctx.stroke();
-  pen(ctx, 'rgba(255,250,230,0.85)', 0.8);
-  ctx.stroke();
-  // an inner dotted ring
-  ctx.fillStyle = rgbaH(col, 0.8);
-  ctx.beginPath();
-  for (let i = 0; i < 28; i++) {
-    const an = (i / 28) * TAU - time * spin * 0.6;
-    const px = x + Math.cos(an) * r * 0.86;
-    const py = y + Math.sin(an) * r * 0.86 * 0.24;
-    ctx.moveTo(px + 1, py);
-    ctx.ellipse(px, py, 1, 0.6, 0, 0, TAU);
-  }
-  ctx.fill();
-  for (let i = 0; i < n; i++) {
-    const an = (i / n) * TAU + time * spin;
-    const px = x + Math.cos(an) * r;
-    const py = y + Math.sin(an) * r * 0.24;
-    const front = 0.55 + 0.45 * Math.sin(an);
-    if (i % 2) star(ctx, px, py, 3.2 * front + 1, 0.9, GOLD[0], time);
-    else moon(ctx, px, py, 3.6 * front + 1.2, 0.95, GOLD[1], an, BINK);
-  }
-  ctx.restore();
-}
-// A ring of soft scallops (a hoot's sound ring): r its radius, flattened by k.
-function scallopRing(ctx, x, y, r, k, al, col, w) {
-  if (al <= 0.01 || r <= 1) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  const n = Math.max(10, Math.round(r / 9));
-  ctx.beginPath();
-  for (let i = 0; i <= n; i++) {
-    const an = (i / n) * TAU;
-    const px = x + Math.cos(an) * r;
-    const py = y + Math.sin(an) * r * k;
-    if (i === 0) ctx.moveTo(px, py);
-    else {
-      const am = ((i - 0.5) / n) * TAU;
-      ctx.quadraticCurveTo(x + Math.cos(am) * r * 1.06, y + Math.sin(am) * r * 1.06 * k, px, py);
+
+// Beside her, over her shoulder, where her great glasses and her dreams hang (straight up over her head is her health
+// bar's place): on the side she had her back to as the cast began, and kept there however she turns.
+const SIDE = new WeakMap();
+const besideHer = (z, hx, hy) => {
+  if (!SIDE.has(z)) SIDE.set(z, -(z.from?.dir ?? 1) || -1);
+  return [hx + SIDE.get(z) * 112, hy + 16, SIDE.get(z)];
+};
+
+// ---------- Shared bits ----------
+// A ring laid on the floor round (x, y): one brush stroke drawn from its back both ways to the front as g goes 0..1, broad
+// where it comes toward you; a pale light along it.
+function floorRing(ctx, x, y, r, g, al, [hi, mid, lo], w = 4) {
+  if (al <= 0.01 || g <= 0.01) return;
+  faded(ctx, al, () => {
+    for (const [k, c, dy] of [[1.5, lo, 0.5], [1, mid, 0], [0.38, hi, -0.7]]) for (const sd of [-1, 1]) {
+      const pts = arcPts(x, y + dy, r, r * 0.24, -Math.PI / 2, -Math.PI / 2 + sd * Math.PI * g, 24);
+      brush(ctx, pts, (u) => {
+        const a = -Math.PI / 2 + sd * Math.PI * g * u;
+        return w * k * (0.4 + 0.42 * Math.abs(Math.sin(a)) + (Math.sin(a) > 0 ? 0.28 : 0));
+      }, c);
     }
-  }
-  pen(ctx, col, w);
-  ctx.stroke();
-  pen(ctx, 'rgba(255,255,255,0.5)', w * 0.35);
-  ctx.stroke();
-  ctx.restore();
+  });
 }
-// Chevrons along the floor running toward dir (where a move goes), pulsing in sequence.
-function chevrons(ctx, x0, x1, y, dir, al, time, col = GOLD[1], n = 6) {
-  if (al <= 0.01) return;
-  ctx.save();
-  for (let i = 0; i < n; i++) {
-    const k = (i + 0.5) / n;
-    const cx = mix(x0, x1, dir > 0 ? k : 1 - k);
-    const pulse = 0.35 + 0.65 * Math.max(0, Math.sin(time * 6 - k * 6));
-    ctx.globalAlpha = clamp(al * pulse, 0, 1);
+// a soft round of colour lying on the floor
+function floorPool(ctx, x, y, r, al, c0, c1, ky = 0.24) {
+  faded(ctx, al, () => {
+    ctx.translate(x, y);
+    ctx.scale(1, ky);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, c0);
+    g.addColorStop(0.75, c1);
+    g.addColorStop(1, c1.replace(/[\d.]+\)$/, '0)'));
+    ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(cx - dir * 5, y - 5);
-    ctx.lineTo(cx + dir * 3, y);
-    ctx.lineTo(cx - dir * 5, y + 5);
-    pen(ctx, rgbaH(GOLD[4], 0.7), 4);
-    ctx.stroke();
-    pen(ctx, col, 2);
-    ctx.stroke();
-  }
-  ctx.restore();
+    ctx.arc(0, 0, r, 0, TAU);
+    ctx.fill();
+  });
 }
-// A curl of air (an eddy): a small spiral stroke, unwinding with v.
-function curl(ctx, x, y, s, al, dir = 1, v = 0, col = 'rgba(240,236,255,0.7)') {
-  if (al <= 0.01 || s <= 0.3) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.beginPath();
-  for (let i = 0; i <= 14; i++) {
-    const k = i / 14;
-    const an = dir * (k * 4.2 + v * 2);
-    const rr = s * (1 - k * 0.8);
-    const px = x + Math.cos(an) * rr - dir * k * s * 1.2;
-    const py = y + Math.sin(an) * rr * 0.7;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  pen(ctx, col, Math.max(0.6, s * 0.16));
-  ctx.stroke();
-  ctx.restore();
+// the dome of warm light over a pool of it
+function dome(ctx, x, y, r, al) {
+  faded(ctx, al, () => {
+    const g = ctx.createRadialGradient(x, y - r * 0.16, 0, x, y - r * 0.16, r * 1.12);
+    g.addColorStop(0, 'rgba(255,226,150,0.62)');
+    g.addColorStop(0.55, 'rgba(255,206,120,0.24)');
+    g.addColorStop(1, 'rgba(255,196,110,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * 1.2, r * 1.3, 0, Math.PI, TAU);
+    ctx.ellipse(x, y, r * 1.2, r * 0.26, 0, 0, Math.PI);
+    ctx.fill();
+  });
 }
+// her lantern, hanging from (x, y), swung by `swing`
+function hangLantern(ctx, x, y, s, swing, lit, time, al = 1) {
+  faded(ctx, al, () => {
+    ctx.translate(x, y);
+    ctx.rotate(swing);
+    ctx.scale(s, s);
+    const a = { t: time, flash: 0, parts: { glow: lit, lamp: swing } };
+    litLantern(ctx, a, 'line');
+    litLantern(ctx, a, 'fill');
+  });
+}
+// a moth flying, `lean` the way it goes
+function moth(ctx, x, y, s, time, i, al = 1, lean = 0) {
+  faded(ctx, al, () => {
+    ctx.translate(x, y);
+    ctx.rotate(lean);
+    ctx.scale(s, s);
+    const f = 0.74 + 0.26 * Math.sin(time * 17 + i * 2.1);
+    for (const sd of [-1, 1]) at(ctx, B.mothWingPiece(), sd * 1.6, -0.6, sd * (0.12 - f * 0.1), sd * f, 1);
+    at(ctx, B.mothPiece(), 0, 0);
+  });
+}
+// a feather rocking down through the air: v its life, (dx) how wide it rocks
+const rock = (v, wide, seed) => {
+  const a = v * 9.5 + seed * 6.3;
+  return [Math.sin(a) * wide, -Math.abs(Math.cos(a)) * wide * 0.22, Math.cos(a) * 0.85];
+};
+const down = (ctx, x, y, s, rot, al, i = 0) => faded(ctx, al, () => at(ctx, B.downPiece(i % 2), x, y, rot, s));
+const plumeAt = (ctx, x, y, s, rot, al, v = 0) => faded(ctx, al, () => at(ctx, B.featherPiece(v), x, y, rot, s));
+// her nightcap: (x, y) the middle of its cuff; `flop` swings its end (0: hanging to its own right)
+function nightcap(ctx, x, y, s, rot, flop, al = 1) {
+  faded(ctx, al, () => {
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.scale(s, s);
+    at(ctx, B.capTailPiece(), ...B.CAPTOP, flop - rot);
+    at(ctx, B.capPiece(), 0, 0);
+  });
+}
+// a thread of smoke going up from (x, y), h tall, wavering and thinning out
+function smoke(ctx, x, y, h, al, ph, col) {
+  faded(ctx, al, () => brush(ctx, Array.from({ length: 23 }, (_, i) => {
+    const q = i / 22;
+    return [x + Math.sin(q * 6.2 - ph) * h * 0.13 * q ** 0.7, y - q * h];
+  }), (q) => h * 0.13 * Math.sin(Math.PI * q ** 0.75) + 0.2, col));
+}
+// a breath of air going along and rolling up at its end: a long fine tail at (x, y), the way it goes, its roll s across
+function roll(ctx, x, y, s, dir, v, al, col) {
+  const pts = [];
+  for (let i = 0; i <= 12; i++) pts.push([x + dir * (i / 12) * s * 2.6, y - Math.sin((i / 12) * Math.PI) * s * 0.16]);
+  const [cx, cy] = [x + dir * s * 2.6, y - s * 0.62];
+  for (let i = 1; i <= 20; i++) {
+    const a = Math.PI / 2 - (i / 20) * (3.4 + v * 2);
+    const r = s * 0.62 * (1 - (i / 20) * 0.72);
+    pts.push([cx + dir * Math.cos(a) * r, cy + Math.sin(a) * r]);
+  }
+  faded(ctx, al, () => brush(ctx, pts, (q) => s * 0.3 * Math.sin(Math.PI * (0.02 + q * 0.94)) ** 0.8, col));
+}
+// a floaty Z
+const zed = (ctx, x, y, size, rot, al, col = LILA[4]) => letters(ctx, 'z', x, y, size, col, LILA[0], () => ({ rot, al }), FACE);
 
 // ---------- Crook Hook (the tank) ----------
+const HS = 5;
+// her crook turned upside down, the bottom of its curl at (x, y)
+function hookAt(ctx, x, y, rot, al, cap = 0, flop = 0) {
+  faded(ctx, al, () => {
+    ctx.translate(x, y - 130);
+    ctx.rotate(rot);
+    ctx.translate(0, 130);
+    ctx.save();
+    ctx.rotate(Math.PI);
+    ctx.scale(HS, HS);
+    ctx.translate(-4.4, 35.6);
+    drawPiece(ctx, crookPiece(), 'line');
+    drawPiece(ctx, crookPiece(), 'fill');
+    ctx.restore();
+    // (what it caught sits on its tip, like a hat on a peg)
+    if (cap > 0.01) nightcap(ctx, -12, -45, 1.02 * cap, -0.12 + flop * 0.3, -1.05 + flop, 1);
+  });
+}
 function hookWarn(ctx, z, x, y, p, time) {
   const r = z.w / 2;
+  const g = S(p, 0, 0.35);
   const last = S(p, 0.84, 1);
-  // the floor inside cooling to night blue, faint stars twinkling in it
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, 0.24);
-  const fg = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  fg.addColorStop(0, rgbaH(NIGHT[3], 0.1 + 0.3 * S(p, 0, 0.5) + 0.12 * last));
-  fg.addColorStop(0.8, rgbaH(NIGHT[2], 0.12 + 0.22 * S(p, 0, 0.5)));
-  fg.addColorStop(1, rgbaH(NIGHT[2], 0));
-  ctx.fillStyle = fg;
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-  for (let i = 0; i < 7; i++) {
-    const tw = sinp(loop(time * 0.5 + hash(i * 4.1)));
-    star(ctx, x + (hash(i * 2.7) - 0.5) * r * 1.4, y + (hash(i * 5.3) - 0.5) * r * 0.3, 1.4 + tw * 1.2, tw * 0.7 * S(p, 0.1, 0.5), NIGHT[0], time * 0.4 + i);
-  }
-  // the ring traced round the tank by a spark, then its crescents and stars set into it
-  const tr = S(p, 0, 0.24);
-  if (tr > 0.01 && tr < 1) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(x, y, r, r * 0.24, 0, Math.PI * 0.5, Math.PI * 0.5 + TAU * tr);
-    pen(ctx, GOLD[3], 3.2);
-    ctx.stroke();
-    pen(ctx, GOLD[1], 1.4);
-    ctx.stroke();
-    ctx.restore();
-    const an = Math.PI * 0.5 + TAU * tr;
-    sparkle(ctx, x + Math.cos(an) * r, y + Math.sin(an) * r * 0.24, 4, 1, GOLD[1]);
-    for (let k = 1; k < 5; k++) ember(ctx, x + Math.cos(an - k * 0.12) * r, y + Math.sin(an - k * 0.12) * r * 0.24 - k * 2, 1.2 - k * 0.2, 1 - k * 0.22, an + Math.PI);
-  }
-  const ringR = r * (1 - 0.1 * last * (0.5 + 0.5 * Math.sin(time * 16)));
-  nightRing(ctx, x, y, ringR, S(p, 0.2, 0.34), time, 6, GOLD[2], 0.4 + p);
-  // the pendulum's path, dotted, overhead
-  const ap = S(p, 0.12, 0.34);
-  const hy = y - 96 + p * 18;
-  ctx.save();
-  ctx.globalAlpha *= ap * 0.45 * (1 - last);
-  ctx.setLineDash([2, 6]);
-  ctx.lineDashOffset = -time * 20;
-  ctx.beginPath();
-  ctx.arc(x - 6, hy - 60, 74, Math.PI * 0.5 - 0.7, Math.PI * 0.5 + 0.7);
-  pen(ctx, GOLD[0], 1.4);
-  ctx.stroke();
-  ctx.restore();
-  // her crook overhead, swinging like a pendulum, each swing closer; at the last drawn right back
-  const sw = Math.sin(time * 3.4) * (1 - S(p, 0.75, 0.95)) * (0.7 - 0.4 * p) - last * 0.75;
-  crook(ctx, x - 6, hy, 6 + 2 * ap, sw, ap, time);
-  // its lantern swinging from the hook on its chain, a beat behind
-  const hs = 6 + 2 * ap;
-  const hx = x - 6 + (Math.cos(sw) * 1.2 - Math.sin(sw) * 0.4) * hs;
-  const hky = hy + (Math.sin(sw) * 1.2 + Math.cos(sw) * 0.4) * hs;
-  const la = sw * 0.8 - Math.sin(time * 3.4 - 0.5) * 0.25;
-  const lx = hx + Math.sin(la) * 18;
-  const ly = hky + Math.cos(la) * 18;
-  chain(ctx, hx, hky, lx, ly - 2, 3.2, ap);
-  lantern(ctx, lx, ly + 12, 3.6, 0.8 + 0.7 * last, ap, time);
-  // embers drifting off the lantern, motes of its light settling on the tank
-  for (let i = 0; i < 6; i++) {
-    const v = loop(time * 0.7 + hash(i * 2.9));
-    ember(ctx, lx + Math.sin(v * 5 + i) * 6, ly - 4 - v * 26, 1 - v * 0.5, sinp(v) * ap * 0.8);
-  }
-  for (let i = 0; i < 10; i++) {
-    const v = loop(time * 0.6 + hash(i * 3.1));
-    mote(ctx, x + (hash(i * 7.3) - 0.5) * r * 1.4, hy + 20 + v * (y - hy - 20), 1 + hash(i) * 0.5, sinp(v) * S(p, 0.2, 0.5));
-  }
-  // at the last: a crescent glyph over the tank swelling, the ring pulsing
-  if (last > 0.01) {
-    moon(ctx, x, y - 30 - last * 6, 6 + springy(last) * 6, last * (0.6 + 0.4 * Math.sin(time * 18)), GOLD[1], -0.6, BINK);
-    for (const d of [0, 0.5]) {
-      const v = loop(time * 2.6 + d);
-      shock(ctx, x, y, r * (1 + v * 0.22), last * (1 - v) * 0.6, 1.2, GOLD[2]);
-    }
+  floorPool(ctx, x, y, r, g, 'rgba(76,71,142,0.75)', 'rgba(51,47,106,0.5)');
+  floorRing(ctx, x, y, r * (1 - 0.05 * last + 0.02 * Math.sin(time * 5)), g, 1, [LILA[0], LILA[2], NAVY[3]], 3.6);
+  // the crook comes down from above, swinging; its nod: lower and lower, then up with a start; then drawn up to strike
+  const drop = springy(W(p, 0.04, 0.34));
+  const nod = S(p, 0.4, 0.62) * (1 - S(p, 0.63, 0.67));
+  const start = twang((p - 0.63) * (z.warn ?? 2.6), 15, 4);
+  const h = 78 + (1 - drop) * 150 - nod * 20 + start * 9 + last * 24;
+  const rot = Math.sin(time * 2.3) * 0.12 * (1 - nod) * (1 - last) + nod * 0.2 - last * 0.16;
+  hookAt(ctx, x, y - h, rot, S(p, 0.03, 0.15));
+  for (let i = 0; i < 2; i++) {
+    const v = W(p, 0.44 + i * 0.08, 0.64 + i * 0.08);
+    if (v > 0 && v < 1) zed(ctx, x + 34 + v * 12 + Math.sin(v * 6) * 3, y - h - 6 - v * 24, 11 + v * 6, 0.2 - v * 0.3, sinp(v));
   }
 }
 function hookHit(ctx, z, x, y, u, e, fade, time) {
   const r = z.w / 2;
-  const sw = ease(W(u, 0, 0.12));
-  // the crescent smear: a wide soft band, a bright band, a white core, two thin echoes, sparkles along it
-  if (u < 0.34) {
-    const fo = 1 - S(u, 0.12, 0.34);
-    const a0 = -Math.PI / 2 - 0.9;
-    const a1 = a0 + sw * 1.9;
-    ctx.save();
-    ctx.globalAlpha *= fo;
-    for (const [rr, w, c] of [[64, 22, 'rgba(255,214,140,0.3)'], [64, 12, 'rgba(255,236,190,0.65)'], [64, 4, 'rgba(255,253,244,0.98)'], [50, 2, 'rgba(255,240,200,0.7)'], [78, 1.6, 'rgba(255,240,200,0.6)']]) {
-      if (a1 <= a0 + (rr !== 64 ? 0.25 : 0)) continue;
-      ctx.beginPath();
-      ctx.arc(x - 6, y - 76, rr, a0 + (rr !== 64 ? 0.25 : 0), a1);
-      pen(ctx, c, w);
-      ctx.stroke();
-    }
-    ctx.restore();
-    for (let i = 0; i < 6; i++) {
-      const an = a0 + (a1 - a0) * (i / 5);
-      sparkle(ctx, x - 6 + Math.cos(an) * (64 + (hash(i) - 0.5) * 16), y - 76 + Math.sin(an) * (64 + (hash(i) - 0.5) * 16), 2.4, fo * hash(i * 3 + 1), GOLD[0]);
-    }
+  const dn = easeIn(W(u, 0, 0.07));
+  const up = springy(W(u, 0.16, 0.62));
+  const h = mix(102, 12, dn) + up * 84;
+  const go = 1 - S(u, 0.8, 1);
+  floorPool(ctx, x, y, r, 1 - S(u, 0.1, 0.5), 'rgba(76,71,142,0.7)', 'rgba(51,47,106,0.45)');
+  const v = W(u, 0.05, 0.6);
+  if (v > 0 && v < 1) shock(ctx, x, y, r * (0.5 + ease(v) * 1), (1 - v) ** 1.3, 3, LILA[2], LILA[0]);
+  for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const vv = W(u, 0.05 + i * 0.02, 0.5 + i * 0.1);
+    if (vv > 0 && vv < 1) dust(ctx, x + sd * (12 + ease(vv) * (24 + i * 13)), y - 3 - ease(vv) * (9 - i * 3), 8 - i * 1.4, 1 - vv, LILA[0], LILA[2]);
   }
-  // the crook swinging through
-  const cAl = 1 - S(u, 0.5, 0.8);
-  const a2 = mix(-0.75, 1.4, sw);
-  crook(ctx, x - 6 + Math.sin(a2) * 30, y - 76 + (1 - Math.cos(a2)) * 20, 8, a2, cAl, time);
-  // the flash
-  const fl = band(u, 0.08, 0.11, 0.14, 0.36);
-  if (fl > 0.01) {
-    glow(ctx, x, y - 10, 70, '#fff0c8', 0.75 * fl);
-    rays(ctx, x, y - 12, 10, 70 + fl * 20, 12, fl * 0.8, GOLD[1], u * 0.6, 7);
-    burst(ctx, x, y - 10, 30, fl, '#fff6dc', 8, u);
+  // the sweep of its way up
+  const sw = band(u, 0.17, 0.26, 0.34, 0.55);
+  if (sw > 0.01) {
+    const pts = arcPts(x - 26, y - 46, 40, 46, 1.35, -0.7, 20);
+    faded(ctx, sw, () => {
+      brush(ctx, pts, (q) => 15 * Math.sin(Math.PI * q ** 0.7), LILA[2]);
+      brush(ctx, pts, (q) => 8 * Math.sin(Math.PI * q ** 0.7), LILA[0]);
+    });
   }
-  // the moon pressed into the floor, glowing and fading; cracks of light running out from it
-  const im = band(u, 0.1, 0.14, 0.55, 0.95);
-  if (im > 0.01) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(1, 0.3);
-    moon(ctx, 0, 0, r * 0.42, im * 0.8, GOLD[1], -0.4, BINK);
-    ctx.restore();
+  const swing = twang((u - 0.2) * 1.1, 9, 3.2) * 0.5;
+  hookAt(ctx, x, y - h, swing * 0.6, go, springy(W(u, 0.15, 0.42)), -swing * 2.6);
+  for (let i = 0; i < 5; i++) {
+    const vv = W(u, 0.14 + hash(i) * 0.08, 1);
+    if (vv <= 0) continue;
+    const [dx, dy, rot] = rock(vv, 10, hash(i * 3.1));
+    down(ctx, x + (i - 2) * (9 + ease(vv * 2) * 12) + dx, y - 22 - sinp(Math.min(1, vv * 1.4) * 0.5) * (30 + hash(i * 4.7) * 34) + easeIn(vv) * 58 + dy, 0.72, rot, 1 - S(vv, 0.75, 1), i);
   }
-  for (const [d, k] of [[0.1, 1], [0.18, 0.65], [0.26, 0.4]]) {
-    const v = W(u, d, d + 0.5);
-    if (v > 0 && v < 1) shock(ctx, x, y, 10 + ease(v) * r * 1.6, (1 - v) * k, 2.2 * k, GOLD[2]);
-  }
-  // feathers flung out and fluttering down, down puffs, sparks with trails, embers rising, dust
-  for (let i = 0; i < 14; i++) {
-    const v = W(u, 0.1 + hash(i) * 0.06, 0.95);
-    if (v <= 0 || v >= 1) continue;
-    const an = -Math.PI * 0.08 - (i / 13) * Math.PI * 0.84;
-    const out = ease(W(v, 0, 0.3));
-    const px = x + Math.cos(an) * out * (30 + hash(i * 3) * 34) + Math.sin(v * 7 + i) * 7 * v;
-    const py = y - 20 + Math.sin(an) * out * 34 + easeIn(W(v, 0.25, 1)) * 34;
-    feather(ctx, px, py, 8 + hash(i * 5) * 4, Math.sin(v * 6 + i) * 0.9, 1 - S(v, 0.75, 1), Math.cos(v * 9 + i));
-  }
-  for (let i = 0; i < 4; i++) {
-    const v = W(u, 0.12 + hash(i * 7.7) * 0.1, 0.85);
-    if (v <= 0 || v >= 1) continue;
-    const an = -Math.PI * (0.15 + 0.7 * hash(i * 3.9));
-    const d = r * (0.4 + 0.5 * hash(i * 1.3));
-    down(ctx, x + Math.cos(an) * ease(v) * d + Math.sin(v * 5 + i) * 4, y - 14 + Math.sin(an) * ease(v) * 26 + easeIn(W(v, 0.4, 1)) * 12, 3 + ease(v) * 2, (1 - v) * 0.8, v * 2 + i);
-  }
-  for (let i = 0; i < 12; i++) {
-    const v = W(u, 0.1, 0.6 + hash(i * 2) * 0.2);
-    if (v <= 0 || v >= 1) continue;
-    const an = -Math.PI * (0.12 + 0.76 * hash(i * 9));
-    const d = ease(v) * (22 + hash(i * 4) * 40);
-    streak(ctx, x + Math.cos(an) * d * 0.6, y - 10 + Math.sin(an) * d * 0.6, x + Math.cos(an) * d, y - 10 + Math.sin(an) * d + v * v * 22, 1.8, GOLD[1], 1 - v);
-  }
-  for (let i = 0; i < 8; i++) {
-    const v = W(u, 0.2 + hash(i * 6) * 0.2, 1);
-    if (v <= 0 || v >= 1) continue;
-    ember(ctx, x + (hash(i * 2.2) - 0.5) * r * 1.2 + Math.sin(v * 6 + i) * 5, y - 10 - v * 50, 1.3 * (1 - v * 0.5), sinp(v) * 0.9);
-  }
-  for (let i = 0; i < 6; i++) {
-    const v = W(u, 0.12 + i * 0.05, 1);
-    if (v > 0) dust(ctx, x + (i % 2 ? 1 : -1) * (8 + ease(v) * r * (0.5 + (i >> 1) * 0.3)), y - 2 - v * 6, 3 + v * 4, (1 - v) * 0.7);
-  }
+  const wa = springy(W(u, 0.18, 0.5));
+  if (wa > 0.02) letters(ctx, 'yoink!', x + ((z.from?.x ?? x - 1) > x ? -50 : 50), y - 70 - ease(W(u, 0.18, 1)) * 14, 19 * clamp(wa, 0, 1.2), NAVY[3], LILA[0], (j) => ({ dy: -Math.sin(clamp(u * 9 - 1.7 - j * 0.35, 0, Math.PI)) * 8, rot: (j - 2.5) * 0.05, al: 1 - S(u, 0.74, 0.94) }), FACE);
 }
 
 // ---------- Lantern Sweep (a side) ----------
+// Where the moths are, after the front of the light: i-th of them, its front at k (0..1 along the side)
+const TALL = 330; // how far up her light is drawn (the hit is floor to rafters: `tall`, world/nightquill.js)
+function moths(ctx, at0, y, k, time, n, al, hurry) {
+  for (let i = 0; i < n; i++) {
+    const kx = k - 0.02 - i * 0.075 - hash(i * 2.7) * 0.04 + Math.sin(time * 1.7 + i * 1.9) * 0.018;
+    const my = y - 20 - loop(i * 0.382 + 0.2) * 128 + Math.sin(time * 4.2 + i * 2.4) * 7;
+    const a = al * S(kx, -0.02, 0.05);
+    moth(ctx, at0(kx), my, 0.95 + hash(i * 7.7) * 0.4, time, i, a, Math.sin(time * 3.1 + i) * 0.22 + hurry * 0.5);
+  }
+}
 function sweepWarn(ctx, z, x, y, p, time) {
   const dir = z.dir ?? 1;
   const x0 = dir > 0 ? x : x + z.w;
-  const len = z.w;
-  const at = (k) => x0 + dir * k * len;
-  const last = S(p, 0.84, 1);
-  const ga = S(p, 0, 0.6);
-  // her lantern's light cone, from up by her shoulder out over the floor
-  ctx.save();
-  ctx.globalAlpha *= 0.15 + 0.4 * ga + 0.15 * last;
-  const cg = ctx.createLinearGradient(at(0), 0, at(1), 0);
-  cg.addColorStop(0, 'rgba(255,232,170,0.7)');
-  cg.addColorStop(0.5, 'rgba(255,214,140,0.3)');
-  cg.addColorStop(1, 'rgba(255,214,140,0.04)');
-  ctx.fillStyle = cg;
-  ctx.beginPath();
-  ctx.moveTo(at(0), y - 64);
-  ctx.quadraticCurveTo(at(0.5), y - 90, at(1), y - 96);
-  ctx.lineTo(at(1), y);
-  ctx.lineTo(at(0), y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-  // dapples of light on the floor drifting under it
-  for (let i = 0; i < 7; i++) {
-    const v = loop(time * 0.12 + hash(i * 3.3));
-    const px = at(mix(0.05, 0.95, loop(hash(i * 1.7) + v * 0.2)));
-    ctx.save();
-    ctx.globalAlpha *= sinp(v) * 0.55 * ga;
-    ell(ctx, px, y - 1, 16 + hash(i) * 22, 3 + hash(i) * 2);
-    ctx.fillStyle = 'rgba(255,226,150,0.6)';
-    ctx.fill();
-    ctx.restore();
-  }
-  // its bright edge sweeping out from her, again and again, quicker as it nears
-  const ph = time * 0.7 + p * p * (z.warn ?? 2.8) * 0.8;
-  for (let k = 0; k < 3; k++) {
-    const v = loop(ph + k / 3);
-    const ex = at(ease(v));
-    const al = sinp(v) * (0.3 + 0.6 * S(p, 0.1, 0.5));
-    ctx.save();
-    ctx.globalAlpha *= al;
-    const eg = ctx.createLinearGradient(ex - dir * 50, 0, ex, 0);
-    eg.addColorStop(0, 'rgba(255,236,180,0)');
-    eg.addColorStop(1, 'rgba(255,244,210,0.75)');
-    ctx.fillStyle = eg;
+  const at0 = (k) => x0 + dir * k * z.w;
+  const last = S(p, 0.82, 1);
+  // her light rolled out over the floor, as far as it will go
+  const out = ease(W(p, 0, 0.4));
+  faded(ctx, 0.75 + 0.25 * last, () => {
+    const g = ctx.createLinearGradient(at0(0), 0, at0(1), 0);
+    g.addColorStop(0, 'rgba(255,224,140,0.62)');
+    g.addColorStop(0.6, 'rgba(255,206,120,0.34)');
+    g.addColorStop(1, 'rgba(255,196,106,0.2)');
+    ctx.fillStyle = g;
+    const e = out;
+    // (up to the rafters, thinning as it goes: the whole side is hers, ledge and all)
+    const rows = 14;
+    const base = ctx.globalAlpha;
+    for (let i = 0; i < rows; i++) {
+      const [v0, v1] = [i / rows, (i + 1) / rows];
+      ctx.globalAlpha = base * mix(0.95, 0.26, ease(v0));
+      const ex = (v) => at0(e * (1 - 0.05 * v));
+      ctx.beginPath();
+      ctx.moveTo(at0(0), y - v0 * TALL);
+      ctx.lineTo(ex(v0), y - v0 * TALL);
+      ctx.lineTo(ex(v1), y - v1 * TALL);
+      ctx.lineTo(at0(0), y - v1 * TALL);
+      ctx.fill();
+    }
+  });
+  // where it stops, close by her: a soft bright edge, the height of it
+  faded(ctx, S(p, 0, 0.3) * (0.6 + 0.4 * last), () => {
+    const g = ctx.createLinearGradient(0, y - TALL, 0, y);
+    g.addColorStop(0, 'rgba(255,233,166,0)');
+    g.addColorStop(0.45, 'rgba(255,233,166,0.5)');
+    g.addColorStop(1, 'rgba(255,251,230,0.95)');
+    ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(ex - dir * 40, y);
-    ctx.quadraticCurveTo(ex, y - 40, ex - dir * 30, y - 76);
-    ctx.lineTo(ex - dir * 60, y - 76);
-    ctx.quadraticCurveTo(ex - dir * 30, y - 40, ex - dir * 80, y);
-    ctx.closePath();
+    ctx.moveTo(at0(0) - 1, y);
+    ctx.quadraticCurveTo(at0(0) - 1.6, y - TALL * 0.5, at0(0), y - TALL);
+    ctx.quadraticCurveTo(at0(0) + 1.6, y - TALL * 0.5, at0(0) + 1, y);
     ctx.fill();
-    ctx.restore();
-    sparkle(ctx, ex - dir * 30, y - 76, 2.6, al, GOLD[0]);
-    for (let j = 0; j < 3; j++) streak(ctx, ex - dir * (34 + j * 8), y - 18 - j * 20, ex - dir * (8 + j * 5), y - 20 - j * 20, 1.2, 'rgba(255,250,230,0.8)', al * 0.7);
-  }
-  // chevrons along the floor running the way it sweeps
-  chevrons(ctx, at(0.1), at(0.95), y - 4, dir, S(p, 0.15, 0.4) * 0.7, time);
-  // golden motes rising off the floor in it, embers among them
-  for (let i = 0; i < 16; i++) {
-    const v = loop(time * 0.5 + hash(i * 3.7));
-    const mx = at(hash(i * 5.3)) + Math.sin(v * 5 + i) * 4;
-    if (i % 4 === 0) ember(ctx, mx, y - 4 - v * 70, 1.1, sinp(v) * (0.3 + 0.6 * p));
-    else mote(ctx, mx, y - 4 - v * 64, 1 + hash(i) * 0.6, sinp(v) * (0.3 + 0.6 * p));
-  }
-  // at the last: the floor's edge glowing, sparkles along it
-  if (last > 0.01) {
-    ctx.save();
-    ctx.globalAlpha *= last * (0.6 + 0.4 * Math.sin(time * 18));
-    pen(ctx, GOLD[2], 4);
-    ctx.beginPath();
-    ctx.moveTo(at(0), y);
-    ctx.lineTo(at(1), y);
-    ctx.stroke();
-    pen(ctx, GOLD[0], 1.4);
-    ctx.stroke();
-    ctx.restore();
-    for (let i = 0; i < 6; i++) sparkle(ctx, at((i + 0.5) / 6), y - 2, 2.4, last * sinp(loop(time * 2 + i / 6)), GOLD[1]);
-  }
+  });
+  // its edge on the floor, a brushed gold line the whole length of it
+  const line = (w, c, dy) => brush(ctx, Array.from({ length: 25 }, (_, i) => [at0((out * i) / 24), y + dy]), (q) => w * Math.sin(Math.PI * (0.06 + q * 0.88)) ** 0.5, c);
+  line(5.4, WARM[3], 0.6);
+  line(3.2, WARM[1], 0);
+  // the light's bright front, going over it and over it, quicker each time
+  const ph = p * 1.6 + p * p * 1.4;
+  const k = loop(ph) * out;
+  const fa = sinp(loop(ph)) ** 0.5 * (1 - last * 0.4);
+  front(ctx, at0, y, k, 190, fa * 0.6, dir, 66);
+  moths(ctx, at0, y, out * (0.56 + 0.4 * (0.5 - 0.5 * Math.cos(time * 1.3))), time, 9, S(p, 0.1, 0.4), 0);
+}
+// the rounded front of a wave of light, bowed the way it goes, at k along; h high, as thick as one w high would be
+function front(ctx, at0, y, k, h, al, dir, w) {
+  if (al <= 0.01) return;
+  const px = at0(k);
+  const pts = (bow, lean) => Array.from({ length: 19 }, (_, i) => {
+    const q = i / 18;
+    return [px + dir * (Math.sin(Math.PI * (0.15 + q * 0.7)) * bow - bow - lean * q * q), y - 1 - q * h];
+  });
+  faded(ctx, al, () => {
+    brush(ctx, pts(20, 16), (q) => w * 0.5 * Math.sin(Math.PI * (0.16 + q * 0.8)) ** 1.1, rgbaH(WARM[2], 0.55));
+    brush(ctx, pts(22, 14).map(([a, b]) => [a + dir * w * 0.07, b]), (q) => w * 0.28 * Math.sin(Math.PI * (0.14 + q * 0.82)), WARM[1]);
+    brush(ctx, pts(24, 12).map(([a, b]) => [a + dir * w * 0.13, b]), (q) => w * 0.12 * Math.sin(Math.PI * (0.1 + q * 0.86)), WARM[0]);
+  });
 }
 function sweepHit(ctx, z, x, y, u, e, fade, time) {
   const dir = z.dir ?? 1;
   const x0 = dir > 0 ? x : x + z.w;
-  const len = z.w;
-  // the floor washed in warm light, an afterglow lingering on it
-  const wash = band(u, 0, 0.06, 0.3, 0.95);
-  if (wash > 0.01) {
-    ctx.save();
-    ctx.globalAlpha *= wash * 0.38;
-    const g = ctx.createLinearGradient(0, y - 96, 0, y + 2);
-    g.addColorStop(0, 'rgba(255,226,160,0)');
-    g.addColorStop(1, 'rgba(255,226,160,1)');
-    ctx.fillStyle = g;
-    ctx.fillRect(Math.min(x0, x0 + dir * len), y - 96, len, 98);
-    ctx.restore();
-  }
-  // a great arc of lantern light rolling out to the wall, two behind it; rays and streaks at its front
-  for (const [d, k] of [[0, 1], [0.1, 0.6], [0.2, 0.35]]) {
-    const v = W(u, d, d + 0.6);
-    if (v <= 0 || v >= 1) continue;
-    const ex = x0 + dir * ease(v) * len;
-    ctx.save();
-    ctx.globalAlpha *= (1 - v) * k;
-    const g = ctx.createLinearGradient(ex - dir * 100, 0, ex, 0);
-    g.addColorStop(0, 'rgba(255,214,140,0)');
-    g.addColorStop(0.75, 'rgba(255,230,170,0.75)');
-    g.addColorStop(1, 'rgba(255,252,236,0.97)');
+  const at0 = (k) => x0 + dir * k * z.w;
+  const k = W(u, 0, 0.56);
+  const kk = k * (1.6 - 0.6 * k);
+  // what it has washed over, dying down
+  const wash = 1 - S(u, 0.3, 0.85);
+  faded(ctx, wash * 0.24, () => {
+    const g = ctx.createLinearGradient(0, y - TALL, 0, y);
+    g.addColorStop(0, 'rgba(255,214,130,0)');
+    g.addColorStop(1, 'rgba(255,220,140,0.8)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(ex - dir * 90, y);
-    ctx.quadraticCurveTo(ex + dir * 12, y - 54, ex - dir * 40, y - 108);
-    ctx.lineTo(ex - dir * 70, y - 108);
-    ctx.quadraticCurveTo(ex - dir * 30, y - 54, ex - dir * 130, y);
+    const e1 = Math.min(1, kk);
+    ctx.moveTo(at0(0), y);
+    ctx.lineTo(at0(0), y - TALL);
+    ctx.lineTo(at0(e1 * 0.95), y - TALL);
+    ctx.quadraticCurveTo(at0(e1 + 0.01), y - TALL * 0.5, at0(e1), y);
     ctx.closePath();
     ctx.fill();
-    ctx.restore();
-    if (k === 1) glow(ctx, ex - dir * 24, y - 54, 50, GOLD[0], (1 - v) * 0.45);
-    for (let i = 0; i < 7; i++) {
-      const sy = y - 8 - i * 15;
-      streak(ctx, ex - dir * (44 + i * 6 + hash(i) * 20), sy, ex + dir * 6, sy - 2, 1.6, 'rgba(255,248,220,0.9)', (1 - v) * k);
-    }
-    // light wisps curling off its crest
-    for (let i = 0; i < 3; i++) curl(ctx, ex - dir * (50 + i * 10), y - 100 - i * 6, 7 - i, (1 - v) * k * 0.8, -dir, v + i, 'rgba(255,246,214,0.8)');
-    // heat shimmering behind it
-    if (k === 1) {
-      ctx.save();
-      ctx.globalAlpha *= (1 - v) * 0.45;
-      pen(ctx, 'rgba(255,240,200,0.7)', 1);
-      ctx.beginPath();
-      for (let j = 0; j < 4; j++) {
-        const sy = y - 14 - j * 22;
-        for (let q = 0; q <= 10; q++) {
-          const px = ex - dir * (110 + q * 12);
-          const py = sy + Math.sin(q * 1.3 + time * 10 + j) * 2.2;
-          if (q === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
+  });
+  // long soft strokes of it drawn out behind the wave
+  for (let i = 0; i < 7; i++) {
+    const yy = y - 12 - i * 31;
+    const a = Math.max(0, kk - 0.2 - hash(i) * 0.24);
+    const b = kk - 0.05;
+    if (b - a < 0.02) continue;
+    faded(ctx, (1 - S(u, 0.4, 0.7)) * 0.85, () => brush(ctx, Array.from({ length: 15 }, (_, j) => [at0(mix(a, b, j / 14)), yy + Math.sin(j * 0.5 + i + u * 6) * 3]), (q) => 5 * Math.sin(Math.PI * q ** 1.3), i % 2 ? WARM[0] : WARM[2]));
   }
-  for (let i = 0; i < 18; i++) {
-    const v = W(u, 0.05 + hash(i) * 0.3, 1);
-    if (v <= 0) continue;
-    sparkle(ctx, x0 + dir * hash(i * 6.1) * len, y - 8 - hash(i * 2.3) * 70 - v * 22, 2.4 * sinp(v), sinp(v), GOLD[1]);
+  front(ctx, at0, y, kk, 250, (1 - S(kk, 0.86, 1.02)) * S(u, 0, 0.04), dir, 92);
+  // every moth in the place, head over heels in it; left behind, they flutter up after it
+  for (let i = 0; i < 9; i++) {
+    const mine = 0.14 + loop(i * 0.618) * 0.8;
+    const held = Math.min(kk - 0.02 - i * 0.014, mine);
+    if (held <= 0) continue;
+    const loose = W(u, 0, 1) * S(kk - mine, 0, 0.3);
+    const spin = (1 - loose) * (kk * 16 + i);
+    moth(ctx, at0(held), y - 18 - loop(i * 0.382) * 140 - loose * 26 + Math.sin(time * 6 + i) * 5, 1 + hash(i * 7) * 0.4, time, i, 1 - S(u, 0.75, 1), (1 - loose) * spin * dir + loose * Math.sin(time * 4 + i) * 0.3);
   }
-  for (let i = 0; i < 14; i++) {
-    const v = W(u, 0.1 + hash(i * 4.4) * 0.35, 1);
-    if (v <= 0 || v >= 1) continue;
-    ember(ctx, x0 + dir * hash(i * 3.9) * len + Math.sin(v * 6 + i) * 6, y - 6 - v * 80, 1.2, sinp(v) * 0.9);
-  }
-  for (let i = 0; i < 5; i++) {
-    const v = W(u, i * 0.08, 0.7 + i * 0.06);
-    if (v > 0 && v < 1) dust(ctx, x0 + dir * ((i + 0.5) / 5) * len + dir * v * 20, y - 2 - v * 5, 3 + v * 4, (1 - v) * 0.5);
+  for (let i = 0; i < 6; i++) {
+    const t0 = (i + 0.5) / 6;
+    const vv = W(u, t0 * 0.46, t0 * 0.46 + 0.4);
+    if (vv > 0 && vv < 1) dust(ctx, at0(t0), y - 3 - ease(vv) * 7, 5 + ease(vv) * 5, 1 - vv, WARM[0], WARM[2]);
   }
 }
 
 // ---------- Who Goes There? (everyone) ----------
-function gazeWarn(ctx, z, x, y, p, time) {
-  const [hx, hy] = headOf(z, x, y);
-  const last = S(p, 0.82, 1);
-  // the room dimming at its edges
-  const dim = S(p, 0, 0.6) * 0.3 + last * 0.12;
-  if (dim > 0.01) {
+// Her two great eyes in her glasses: open (0 shut, 1 wide), look (-1..1), their size, the light in them
+function greatEyes(ctx, x, y, s, rot, open, look, pupil, flash, al, discs = 1) {
+  faded(ctx, al, () => {
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.scale(s, s);
+    for (const sd of [-1, 1]) faded(ctx, discs, () => at(ctx, B.discPiece(), sd * B.GLASS_X, 2, sd * 0.12, 0.94));
     for (const sd of [-1, 1]) {
+      const ex = sd * B.GLASS_X;
       ctx.save();
-      const g = ctx.createLinearGradient(x + sd * 200, 0, x + sd * 760, 0);
-      g.addColorStop(0, 'rgba(22,20,46,0)');
-      g.addColorStop(1, `rgba(22,20,46,${dim})`);
-      ctx.fillStyle = g;
-      ctx.fillRect(Math.min(x + sd * 200, x + sd * 760), y - 320, 560, 324);
+      ell(ctx, ex, 0, B.GLASS_R, B.GLASS_R);
+      ctx.clip();
+      ctx.fillStyle = DOWN[1];
+      ctx.fillRect(ex - 34, -34, 68, 68);
+      const lx = ex + look * 9;
+      at(ctx, B.irisPiece(), lx, 1, 0, 1.32);
+      ctx.fillStyle = '#2a1420';
+      ell(ctx, lx, 1, 12 * pupil, 12.6 * pupil);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ell(ctx, lx - 6, -7, 4.6, 5.6, -0.3);
+      ctx.fill();
+      ell(ctx, lx + 6, 8, 2.2, 2.4);
+      ctx.fill();
+      // her lids, upper one heavy; a lash line along it
+      const ly = mix(27, -37, clamp(open, 0, 1));
+      const sag = mix(9, -5, clamp(open, 0, 1));
+      for (const [dy, c] of [[0, '#4a2a1c'], [-3.4, '#d9a878']]) {
+        ctx.beginPath();
+        ctx.moveTo(ex - 36, -40);
+        ctx.lineTo(ex + 36, -40);
+        ctx.lineTo(ex + 36, ly + dy - sag * 0.6);
+        ctx.quadraticCurveTo(ex, ly + dy + sag, ex - 36, ly + dy - sag * 0.6);
+        ctx.closePath();
+        ctx.fillStyle = c;
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.ellipse(ex, ly - 13, 21, 5, 0, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.strokeStyle = 'rgba(122,74,44,0.5)';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      if (flash > 0.01) {
+        ctx.fillStyle = `rgba(255,244,196,${clamp(flash, 0, 1)})`;
+        ctx.fillRect(ex - 34, -34, 68, 68);
+      }
+      // the shine on the glass
+      faded(ctx, 0.5, () => brush(ctx, arcPts(ex, 0, 23, 23, 3.5, 4.5, 10), (q) => 5 * Math.sin(Math.PI * q) + 0.2, '#ffffff'));
       ctx.restore();
     }
+    at(ctx, B.specsPiece(), 0, 0);
+  });
+}
+function gazeWarn(ctx, z, x, y, p, time) {
+  const [hx, hy] = headOf(z, x, y);
+  const sec = p * (z.warn ?? 2.6);
+  const inn = springy(W(p, 0, 0.24));
+  const last = S(p, 0.82, 0.96);
+  // asleep on their feet; a start; left; right; straight at you
+  const wake = S(p, 0.3, 0.36);
+  const open = mix(0.36 - 0.26 * S(p, 0.1, 0.28), 0.74 + 0.26 * last + twang(sec - 0.8, 16, 5) * 0.14, wake) - 0.8 * band(p, 0.585, 0.605, 0.615, 0.64);
+  const look = mix(0, -1, S(p, 0.4, 0.48)) + 2 * S(p, 0.6, 0.69) - S(p, 0.8, 0.88);
+  const droop = S(p, 0.1, 0.28) * (1 - wake);
+  const [gx, g0] = besideHer(z, hx, hy);
+  const gy = g0 - (1 - Math.min(1.05, inn)) * 60 + droop * 9 + Math.sin(time * 1.9) * 2;
+  glow(ctx, gx, gy, 130, WARM[2], 0.24 * S(p, 0.3, 0.5) + 0.22 * last);
+  greatEyes(ctx, gx, gy, 0.82 + 0.1 * last, 0.07 * droop + look * 0.04 + twang(sec - 0.8, 14, 5) * 0.05, open, look, mix(1, 0.62, last), 0, S(p, 0, 0.1));
+  for (let i = 0; i < 2; i++) {
+    const v = W(p, 0.08 + i * 0.08, 0.28 + i * 0.07);
+    if (v > 0 && v < 1) zed(ctx, gx + 66 + v * 12, gy - 24 - v * 20, 12 + i * 4, 0.2 - v * 0.3, sinp(v));
   }
-  // swivel arcs turning round her head, one way then the other, each with a little arrowhead
-  const sw = Math.sin(time * 4.4);
-  for (let k = 0; k < 3; k++) {
-    const rr = 22 + k * 10;
-    ctx.save();
-    ctx.globalAlpha *= (0.3 + 0.5 * S(p, 0.05, 0.4)) * (1 - last * 0.6) * (1 - k * 0.2);
-    pen(ctx, k === 1 ? NIGHT[1] : GOLD[1], 2 - k * 0.5);
-    const a0 = -Math.PI / 2 + sw * 1.2 + k * 2.1;
-    ctx.beginPath();
-    ctx.ellipse(hx, hy, rr, rr * 0.4, 0, a0, a0 + 1.4);
-    ctx.stroke();
-    const ax = hx + Math.cos(a0 + 1.4) * rr;
-    const ay = hy + Math.sin(a0 + 1.4) * rr * 0.4;
-    ctx.beginPath();
-    ctx.moveTo(ax - 3, ay - 2.4);
-    ctx.lineTo(ax, ay);
-    ctx.lineTo(ax - 3, ay + 2.4);
-    ctx.stroke();
-    ctx.restore();
-  }
-  // two great owl eyes in their discs opening over the room, their irises searching, then fixed on you
-  const op = S(p, 0.18, 0.72);
-  const eyY = y - 190;
-  const look = Math.sin(time * 1.7) * (1 - last);
-  for (const sd of [-1, 1]) bigEye(ctx, x + sd * 52, eyY, 30, op * (0.94 + 0.06 * Math.sin(time * 2 + sd)), S(p, 0.1, 0.3), last, look);
-  // the brow between them, a soft V of feathers, lowering into a glare
-  const ba = S(p, 0.25, 0.6);
-  if (ba > 0.01) {
-    ctx.save();
-    ctx.globalAlpha *= ba;
-    ctx.beginPath();
-    ctx.moveTo(x - 30, eyY - 46 + last * 6);
-    ctx.quadraticCurveTo(x - 10, eyY - 38, x, eyY - 22 + last * 4);
-    ctx.quadraticCurveTo(x + 10, eyY - 38, x + 30, eyY - 46 + last * 6);
-    pen(ctx, rgbaH(UMBER[3], 0.7), 5);
-    ctx.stroke();
-    pen(ctx, UMBER[1], 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-  // stars and loose feathers drifting round the eyes
-  for (let i = 0; i < 8; i++) {
-    const v = loop(time * 0.3 + hash(i * 2.2));
-    const an = v * TAU + i;
-    star(ctx, x + Math.cos(an) * (110 + hash(i) * 40), eyY + Math.sin(an) * 40, 1.6 + hash(i * 3) * 1.2, sinp(v) * 0.7 * op, NIGHT[0], time + i);
-  }
-  for (let i = 0; i < 4; i++) {
-    const v = loop(time * 0.25 + hash(i * 5.5));
-    feather(ctx, x + (hash(i * 3.1) - 0.5) * 300 + Math.sin(v * 5 + i) * 12, eyY - 40 + v * 140, 7, Math.sin(v * 4 + i) * 0.8, sinp(v) * 0.7 * op, Math.cos(v * 6 + i));
-  }
-  // hoot rings rolling out from her
-  for (let k = 0; k < 3; k++) {
-    const v = loop(time * 0.8 + k / 3);
-    scallopRing(ctx, hx, hy + 8, 14 + v * 76, 0.5, (1 - v) * 0.45 * S(p, 0.1, 0.4), NIGHT[1], 1.8 * (1 - v) + 0.5);
-  }
-  const hp = band(p, 0.12, 0.22, 0.58, 0.72);
-  if (hp > 0.01) {
-    ctx.save();
-    ctx.globalAlpha *= hp;
-    cue(ctx, 'Hoo?', hx + 32, hy - 28 - Math.sin(time * 3) * 2, 13 * springy(W(p, 0.12, 0.32)), 1, -0.1, NIGHT[3], NIGHT[0]);
-    ctx.restore();
-  }
-  // at the last: the glare: flares on the irises, the air round them bright
-  if (last > 0.01) {
-    glow(ctx, x, eyY, 140, GOLD[2], 0.25 * last * (0.6 + 0.4 * Math.sin(time * 20)));
-    for (const sd of [-1, 1]) {
-      rays(ctx, x + sd * 52, eyY, 8, 44 + last * 10, 8, last * 0.55, GOLD[0], time * 0.8 * sd, 4);
-      sparkle(ctx, x + sd * 52 - 7, eyY - 8, 5 * last, last, '#ffffff');
-    }
-  }
+  const wa = S(p, 0.4, 0.44);
+  if (wa > 0.01) letters(ctx, 'Hoo goes there?', gx, gy + 58, 17, NAVY[3], LILA[0], (j) => {
+    const v = W(p, 0.4 + j * 0.016, 0.5 + j * 0.016);
+    return { al: S(v, 0, 0.3), dy: (1 - springy(v)) * 12 + Math.sin(time * 3 + j * 0.6) * 1.2, rot: Math.sin(time * 2.2 + j) * 0.04 };
+  }, FACE);
 }
 function gazeHit(ctx, z, x, y, u, e, fade, time) {
   const [hx, hy] = headOf(z, x, y);
-  const eyY = y - 190;
-  const flash = band(u, 0, 0.04, 0.12, 0.42);
-  if (flash > 0.01) {
-    ctx.save();
-    ctx.globalAlpha *= flash * 0.32;
-    ctx.fillStyle = '#ffd890';
-    ctx.fillRect(x - 760, y - 320, 1520, 324);
-    ctx.restore();
-  }
-  // the eyes flare, glare a beat, then shut (lids down to a soft lash line)
-  const open = 1 - S(u, 0.45, 0.72);
-  const al = 1 - S(u, 0.78, 0.98);
-  for (const sd of [-1, 1]) {
-    const ex = x + sd * 52;
-    rays(ctx, ex, eyY, 10, 60 + flash * 40, 12, flash * 0.8, GOLD[0], u + sd, 6);
-    bigEye(ctx, ex, eyY, 30 * (1 + flash * 0.12), open, al, Math.min(1, flash + 0.4 * (1 - open)));
-    burst(ctx, ex, eyY, 44 * flash, flash, '#fff2c8', 8, u);
-  }
-  for (const [d, k] of [[0, 1], [0.1, 0.7], [0.2, 0.45]]) {
-    const v = W(u, d, d + 0.7);
+  const [gx, gy] = besideHer(z, hx, hy);
+  const fl = band(u, 0, 0.04, 0.12, 0.4);
+  // two rounds of lantern light swelling out of the lenses over the room, one inside the other
+  for (const sd of [-1, 1]) for (const [d, c, k] of [[0, WARM[2], 0.2], [0.06, WARM[1], 0.22], [0.12, WARM[0], 0.24]]) {
+    const v = W(u, d, d + 0.5);
     if (v <= 0 || v >= 1) continue;
-    scallopRing(ctx, hx, hy, 20 + ease(v) * 600, 0.4, (1 - v) * k, GOLD[2], 3 * (1 - v) + 0.6);
+    const r = 28 + ease(v) * 190;
+    const wd = r * 0.22 * (1 - v);
+    faded(ctx, (1 - v) * k, () => {
+      ctx.beginPath();
+      ctx.arc(gx + sd * 31, gy, r, 0, TAU);
+      ctx.arc(gx + sd * 31, gy, Math.max(0.1, r - wd), 0, TAU);
+      ctx.fillStyle = c;
+      ctx.fill('evenodd');
+    });
   }
-  for (let i = 0; i < 16; i++) {
-    const v = W(u, 0.04 + hash(i) * 0.1, 0.8);
-    if (v <= 0 || v >= 1) continue;
-    const an = (i / 16) * TAU;
-    sparkle(ctx, x + Math.cos(an) * (44 + ease(v) * 140), eyY + Math.sin(an) * (22 + ease(v) * 70), 3 * (1 - v), 1 - v, GOLD[1]);
-  }
-  // feathers shaken loose, drifting down; stars blinking out
-  for (let i = 0; i < 8; i++) {
-    const v = W(u, 0.06 + hash(i * 4) * 0.12, 1);
-    if (v <= 0 || v >= 1) continue;
-    const fx = x + (hash(i * 2.9) - 0.5) * 360;
-    feather(ctx, fx + Math.sin(v * 6 + i) * 14, eyY - 20 + ease(v) * 120, 7 + hash(i) * 3, Math.sin(v * 5 + i) * 0.9, 1 - S(v, 0.7, 1), Math.cos(v * 7 + i));
-  }
-  for (let i = 0; i < 6; i++) {
-    const v = W(u, 0.1 + i * 0.04, 0.9);
-    if (v <= 0 || v >= 1) continue;
-    star(ctx, x + (i - 2.5) * 60, eyY - 50 - ease(v) * 30, 2.6 * sinp(v), sinp(v), GOLD[0], v * 3);
+  glow(ctx, gx, gy, 120, WARM[1], 0.4 * fl);
+  // then that was quite enough: her lids come down, the glasses slide off her nose
+  const shut = S(u, 0.36, 0.6);
+  const slide = easeIn(W(u, 0.62, 1));
+  greatEyes(ctx, gx + slide * 14, gy + twang(u * 1.3, 18, 6) * 5 + slide * 46, 0.92 - 0.08 * shut, slide * 0.42, 1 - 0.96 * shut, 0, mix(0.5, 0.95, S(u, 0.15, 0.5)), fl, 1 - S(u, 0.78, 1), 1 - S(u, 0.6, 0.8));
+  for (let i = 0; i < 3; i++) {
+    const v = W(u, 0.52 + i * 0.1, 0.8 + i * 0.1);
+    if (v > 0 && v < 1) zed(ctx, gx + 60 + v * 14 + i * 5, gy - 22 - v * 26, 13 + i * 4, 0.2 - v * 0.35, sinp(v));
   }
 }
 
@@ -1301,819 +464,769 @@ function gazeHit(ctx, z, x, y, u, e, fade, time) {
 function featherWarn(ctx, z, x, y, p, time) {
   const r = z.w / 2;
   const seed = z.seed ?? 0;
-  const last = S(p, 0.84, 1);
-  // its shadow on the floor, growing as it comes down
-  const sh = 0.4 + 0.6 * ease(p);
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, 0.24);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * sh);
-  g.addColorStop(0, rgbaH(NIGHT[3], 0.2 + 0.4 * p));
-  g.addColorStop(1, rgbaH(NIGHT[3], 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(0, 0, r * sh, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-  // its ring traced, then ticked like a feather's barbs
-  const tr = S(p, 0.05, 0.3);
-  if (tr > 0.01) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(x, y, r, r * 0.24, 0, -Math.PI / 2, -Math.PI / 2 + TAU * tr);
-    pen(ctx, UMBER[2], 2.2 + last);
-    ctx.stroke();
-    pen(ctx, 'rgba(251,242,226,0.85)', 0.8);
-    ctx.stroke();
-    ctx.beginPath();
-    const n = 18;
-    for (let i = 0; i < n * tr; i++) {
-      const an = -Math.PI / 2 + (i / n) * TAU;
-      const cx = x + Math.cos(an) * r;
-      const cy = y + Math.sin(an) * r * 0.24;
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(an + 0.5) * 5, cy + Math.sin(an + 0.5) * 5 * 0.24 - 2);
-    }
-    pen(ctx, rgbaH(UMBER[1], 0.8), 1);
-    ctx.stroke();
-    ctx.restore();
-  }
-  // the feather drifting down over it, swaying, turning over, spinning at the last; its afterimages
-  const fy = mix(y - 160, y - 26, easeIn(p));
-  const swayAt = (tt) => Math.sin(tt * 2.2 + seed) * 18 * (1 - p * 0.6);
-  const spin = last * last * 6;
-  for (const [lag, k] of [[0.24, 0.15], [0.12, 0.3]]) {
-    feather(ctx, x + swayAt(time - lag), fy - lag * 40 * (0.3 + p), 20, Math.sin((time - lag) * 2.2 + seed) * 0.5 + 0.3 + spin, S(p, 0, 0.15) * k, Math.cos((time - lag) * 1.6 + seed));
-  }
-  feather(ctx, x + swayAt(time), fy, 20, Math.sin(time * 2.2 + seed) * 0.5 + 0.3 + spin, S(p, 0, 0.15), Math.cos(time * 1.6 + seed));
-  // air curling under it as it falls
+  const near = S(p, 0.2, 1);
+  floorPool(ctx, x, y, r * (0.55 + 0.45 * near), 0.45 + 0.55 * near, 'rgba(51,47,106,0.7)', 'rgba(76,71,142,0.4)');
+  floorRing(ctx, x, y, r, S(p, 0, 0.4), 1, [DOWN[0], DOWN[2], DOWN[4]], 3);
+  // one feather, rocking all the way down from somewhere up there
+  const v = W(p, 0, 0.8);
+  const [dx, dy, rot] = rock(v * 0.95, 24 * (1 - v * 0.5), hash(seed * 3.3));
+  const fx = x + dx;
+  const fy = y - 168 + ease(v * 0.82) * 162 + dy;
+  if (v < 1) plumeAt(ctx, fx, fy - 12, 0.86, rot + 0.5, S(p, 0, 0.08) * (1 - S(v, 0.95, 1)), seed % 3 === 2 ? 1 : 0);
   for (let i = 0; i < 3; i++) {
-    const v = loop(time * 0.9 + i / 3);
-    const sd = i % 2 ? 1 : -1;
-    curl(ctx, x + swayAt(time) + sd * (8 + v * 16), fy + 12 + v * 10, 5 - v * 2, sinp(v) * 0.6 * S(p, 0.1, 0.4), sd, v);
+    const vv = loop(p * 1.4 + hash(i * 2.9 + seed));
+    const [ax, ay, ar] = rock(vv, 9, hash(i + seed));
+    down(ctx, x + (i - 1) * r * 0.62 + ax, y - 110 + vv * 106 + ay, 0.66, ar, sinp(vv) * S(p, 0.15, 0.35), i + seed);
   }
-  // a few smaller feathers trailing it, down drifting
-  for (let i = 0; i < 3; i++) {
-    const v = loop(time * 0.4 + hash(i + seed * 3));
-    feather(ctx, x + Math.sin(time * 1.8 + i * 2) * r * 0.6, fy - 30 + v * 40, 8, Math.sin(time * 2 + i), sinp(v) * 0.7 * S(p, 0.2, 0.5), Math.cos(time * 2 + i));
-  }
-  for (let i = 0; i < 3; i++) {
-    const v = loop(time * 0.3 + hash(i * 4.1 + seed));
-    down(ctx, x + (hash(i * 6 + seed) - 0.5) * r * 1.4 + Math.sin(v * 6) * 6, fy - 40 + v * 70, 2.6, sinp(v) * 0.7 * S(p, 0.2, 0.5), time + i);
-  }
-  if (last > 0.01) {
-    for (const d of [0, 0.5]) {
-      const v = loop(time * 3 + d);
-      shock(ctx, x, y, r * (1 + v * 0.15), last * 0.5 * (1 - v), 1, UMBER[2], '#fff6e8');
-    }
+  // and the pillow it came out of: peeping over, hauled up, held there wobbling
+  const pin = W(p, 0.56, 0.78);
+  if (pin > 0) {
+    const up = S(p, 0.84, 1);
+    const wob = Math.sin(time * 15 + seed) * 0.05 * up;
+    const sq = twang((p - 0.6) * 2.6, 12, 4) * 0.12;
+    faded(ctx, S(pin, 0, 0.25), () => at(ctx, B.pillowPiece(), x + Math.sin(time * 2.4 + seed) * 3 * (1 - up), y - 200 + springy(pin) * 92 - up * 20, (seed % 2 ? -1 : 1) * 0.16 + wob, 0.8 * (1 + sq), 0.8 * (1 - sq + up * 0.08)));
   }
 }
 function featherHit(ctx, z, x, y, u, e, fade, time) {
   const r = z.w / 2;
   const seed = z.seed ?? 0;
-  const fl = band(u, 0, 0.04, 0.08, 0.3);
-  if (fl > 0.01) burst(ctx, x, y - 14, 22, fl, '#fff6e8', 6, 0.3);
-  // a poof of down: one soft cream cloud swelling and thinning, two lower ones tucked into it
-  for (const [dx, dy, k, d] of [[-0.4, 4, 0.7, 0.03], [0.42, 5, 0.66, 0.05], [0, 0, 1, 0]]) {
-    const v = W(u, d, 0.75 + d);
-    if (v <= 0 || v >= 1) continue;
-    cloud(ctx, x + dx * r * (0.4 + 0.6 * ease(v)), y - 14 + dy - ease(v) * 8, (8 + ease(v) * 12) * k, (1 - v) * 0.6, CREAMY, seed + d * 100);
+  const dn = easeIn(W(u, 0, 0.08));
+  const t = Math.max(0, u - 0.08);
+  const flat = u < 0.08 ? 0 : 0.52 * Math.exp(-t * 9) * Math.cos(t * 21);
+  const al = 1 - S(u, 0.86, 0.96);
+  const limp = S(u, 0.5, 0.88); // (no feathers left in it: it goes flat)
+  floorPool(ctx, x, y, r, 1 - S(u, 0.2, 0.6), 'rgba(51,47,106,0.6)', 'rgba(76,71,142,0.35)');
+  const v = W(u, 0.07, 0.6);
+  if (v > 0 && v < 1) shock(ctx, x, y, r * (0.7 + ease(v) * 0.75), (1 - v) ** 1.4, 2.4, DOWN[2], DOWN[0]);
+  // down knocked out of it both ways along the floor
+  for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const vv = W(u, 0.07 + i * 0.02, 0.62 + i * 0.1);
+    if (vv > 0 && vv < 1) cloud(ctx, x + sd * (20 + ease(vv) * (18 + i * 14)), y - 6 - ease(vv) * (16 - i * 5), 12 - i * 1.6, 1 - vv, FLUFF);
   }
-  for (const [d, k] of [[0, 1], [0.1, 0.55]]) {
-    const v = W(u, d, d + 0.5);
-    if (v > 0 && v < 1) shock(ctx, x, y, 8 + ease(v) * r * 1.4, (1 - v) * k, 1.6 * k, UMBER[2], '#fff6e8');
-  }
-  for (let i = 0; i < 6; i++) {
-    const v = W(u, 0.02 + hash(i * 2.1) * 0.08, 0.75 + hash(i) * 0.2);
-    if (v <= 0 || v >= 1) continue;
-    const an = -Math.PI * (0.05 + 0.9 * hash(i * 5.3 + 1));
-    const d = r * (0.5 + 0.6 * hash(i * 1.9));
-    down(ctx, x + Math.cos(an) * ease(v) * d + Math.sin(v * 6 + i) * 4, y - 12 + Math.sin(an) * ease(v) * 30 + easeIn(W(v, 0.4, 1)) * 16, 2.4 + ease(v) * 2.4, (1 - v) * 0.9, v * 3 + i);
-  }
-  for (let i = 0; i < 10; i++) {
-    const v = W(u, 0.02 + hash(i * 3) * 0.08, 0.95);
-    if (v <= 0 || v >= 1) continue;
-    const an = -Math.PI * (0.08 + 0.84 * (i / 9));
-    const out = ease(W(v, 0, 0.3));
-    feather(ctx, x + Math.cos(an) * out * (18 + hash(i) * 22) + Math.sin(v * 6 + i) * 5 * v, y - 14 + Math.sin(an) * out * 24 + easeIn(W(v, 0.3, 1)) * 20, 7 + hash(i * 2) * 2, Math.sin(v * 5 + i), 1 - S(v, 0.7, 1), Math.cos(v * 9 + i));
-  }
-  for (let i = 0; i < 6; i++) {
-    const v = W(u, 0.05 + i * 0.03, 0.7);
-    if (v <= 0 || v >= 1) continue;
-    sparkle(ctx, x + (hash(i * 5.1) - 0.5) * r * 1.4, y - 14 - v * 26, 2.2 * sinp(v), sinp(v), '#fff6e8');
-  }
-  for (let i = 0; i < 4; i++) {
-    const v = W(u, 0.1 + i * 0.06, 1);
-    if (v > 0) dust(ctx, x + (i % 2 ? 1 : -1) * (6 + ease(v) * r * 0.7), y - 2 - v * 5, 2.6 + v * 3, (1 - v) * 0.6, '#fbf2e2', '#d8c0a0');
+  const ph = 22 * (1 - flat) * 0.8 * (1 - limp * 0.76);
+  faded(ctx, al, () => at(ctx, B.pillowPiece(), x, mix(y - 128, y - ph, dn), (seed % 2 ? -1 : 1) * mix(0.16, 0.03, dn) + twang(t, 16, 6) * 0.08, 0.8 * (1 + flat * 0.6 + limp * 0.12), 0.8 * (1 - flat) * (1 - limp * 0.76)));
+  // its feathers up in the air, then rocking down, each in its own time
+  for (let i = 0; i < 8; i++) {
+    const vv = W(u, 0.08 + hash(i * 1.3 + seed) * 0.05, 1);
+    if (vv <= 0) continue;
+    const a = -Math.PI / 2 + (i - 3.5) * 0.36;
+    const far = ease(Math.min(1, vv * 2.2)) * (34 + hash(i * 3 + seed) * 24);
+    const [dx, dy, rot] = rock(vv * 0.8, 8 * S(vv, 0.2, 0.5), hash(i * 5 + seed));
+    const px = x + Math.cos(a) * far + dx;
+    const py = y - 18 + Math.sin(a) * far + easeIn(W(vv, 0.25, 1)) * 34 + dy;
+    const q = 1 - S(vv, 0.72, 1);
+    if (i % 3 === 1) plumeAt(ctx, px, py, 0.42, rot + a * 0.4, q, i % 2);
+    else down(ctx, px, py, 0.8, rot, q, i);
   }
 }
 
 // ---------- Curfew: pools of lantern light (safe) ----------
+const pair = (ctx, x, y, s, al) => faded(ctx, al, () => {
+  at(ctx, B.slipperPiece(), x + 4, y - 4, 0, s);
+  at(ctx, B.slipperPiece(), x, y, 0, s);
+});
+// the rug rolling itself up from its near side (k 0..1): what's left of it, and the roll lying right across it, as deep as
+// the rug is there, its end toward you
+function rugAway(ctx, x, y, r, k, al) {
+  const ex = x + r * mix(1, -0.9, k);
+  faded(ctx, al, () => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x - r * 1.2, y - 40, ex - (x - r * 1.2), 80);
+    ctx.clip();
+    at(ctx, B.rugPiece(), x, y, 0, r / 102);
+    ctx.restore();
+    const deep = r * B.RUGK * Math.sqrt(Math.max(0, 1 - ((ex - x) / r) ** 2));
+    const w = 11 + k * 9;
+    const ln = [[ex, y - deep - w * 0.3], [ex, y], [ex, y + deep - w * 0.3]];
+    for (const [q, c, dx] of [[1.18, WARM[4], 0], [1, WARM[3], 0], [0.7, WARM[2], -0.1], [0.24, WARM[0], -0.2]]) brush(ctx, ln.map(([a, b]) => [a + dx * w, b]), () => w * q, c);
+    at(ctx, B.rollPiece(), ex, y + deep + w * 0.16, 0, w / 21);
+  });
+}
 function poolWarn(ctx, z, x, y, p, time) {
   const r = z.w / 2;
   const seed = z.seed ?? 0;
-  const total = z.warn ?? 15;
-  const tt = p * total;
-  const inA = S(tt, 0.3, 1.4);
-  const gut = S(p, 0.9, 1) * (0.5 + 0.5 * Math.sin(time * 22 + seed));
-  const lit = inA * (1 - gut * 0.6);
-  // the glow rising off it, its warm pool on the floor
-  ctx.save();
-  ctx.globalAlpha *= lit;
-  const g = ctx.createRadialGradient(x, y - 10, 0, x, y - 10, r * 1.3);
-  g.addColorStop(0, 'rgba(255,232,170,0.55)');
-  g.addColorStop(0.7, 'rgba(255,214,140,0.2)');
-  g.addColorStop(1, 'rgba(255,214,140,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(x - r * 1.3, y - r * 1.4, r * 2.6, r * 1.5);
-  ctx.restore();
-  if (lit > 0.01) {
-    ctx.save();
-    ctx.globalAlpha *= lit;
-    ctx.translate(x, y);
-    ctx.scale(1, 0.24);
-    const pg = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-    pg.addColorStop(0, 'rgba(255,240,190,0.5)');
-    pg.addColorStop(0.8, 'rgba(255,220,150,0.25)');
-    pg.addColorStop(1, 'rgba(255,214,140,0.1)');
-    ctx.fillStyle = pg;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, TAU);
-    ctx.fill();
-    // its rays laid out on the floor round the lantern
-    rays(ctx, 0, 0, 10, r * 0.95, 12, 0.35, GOLD[1], time * 0.1 + seed, 9);
-    ctx.restore();
+  const tt = p * (z.warn ?? 15);
+  const lay = ease(W(tt, 0.1, 0.9));
+  // (her last beat of dark is over a good second before this ends: that long to put the light out and roll up the rug,
+  // here, where it's still under your feet)
+  const bye = tt - ((z.warn ?? 15) - 1.15);
+  const lit = S(tt, 0.7, 1.5) * (1 - 0.35 * band(bye, -1.2, -0.8, -0.2, 0) * (0.5 + 0.5 * Math.sin(time * 9 + seed))) * (1 - S(bye, 0, 0.25));
+  const rolled = S(bye, 0.25, 1.05);
+  const end = 1 - S(bye, 1.02, 1.15);
+  // the rug unrolled out of its middle, then everything set down on it
+  const k = r / 102;
+  if (rolled > 0.005) rugAway(ctx, x, y, r, rolled, end);
+  else if (lay > 0.01) {
+    at(ctx, B.rugPiece(), x, y, 0, k * lay, k);
+    if (lay < 0.99) for (const sd of [-1, 1]) at(ctx, B.rollPiece(), x + sd * r * lay * 0.98, y + 5, sd * lay * 7, 0.9 * (1 - lay * 0.4));
   }
-  nightRing(ctx, x, y, r, lit, time + seed, 4, GOLD[2], 0.15);
-  // the little lantern set down in its middle, landing with a bump as the pool comes (in her Watch Loft the
-  // post's own lantern lights instead, z.post: render/watchloft/; a cone of its light falls to the pool)
+  floorPool(ctx, x, y, r * 1.06, lit * 0.8, 'rgba(255,236,170,0.6)', 'rgba(255,214,130,0.22)', 0.26);
+  dome(ctx, x, y, r * 1.05, lit * (0.9 + 0.06 * Math.sin(time * 2.6 + seed)));
+  const shoe = springy(W(tt, 1, 1.5));
+  if (shoe > 0.01) pair(ctx, x + r * 0.4, y + 5 - (1 - Math.min(1, shoe)) * 16 - sinp(W(bye, 0.1, 0.4)) * 14, 1, S(tt, 1, 1.15) * (1 - S(bye, 0.25, 0.4)));
   if (z.post) {
-    ctx.save();
-    ctx.globalAlpha *= lit * 0.5;
-    const cg = ctx.createLinearGradient(0, y - 104, 0, y);
-    cg.addColorStop(0, 'rgba(255,236,180,0.7)');
-    cg.addColorStop(1, 'rgba(255,220,150,0.15)');
-    ctx.fillStyle = cg;
-    ctx.beginPath();
-    ctx.moveTo(x - 8, y - 104);
-    ctx.lineTo(x + 8, y - 104);
-    ctx.lineTo(x + r * 0.9, y);
-    ctx.lineTo(x - r * 0.9, y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+    // (in her Watch Loft the post's own lantern lights instead, z.post: render/watchloft/: its light falls to the rug)
+    faded(ctx, lit * 0.55, () => {
+      const g = ctx.createLinearGradient(0, y - 104, 0, y);
+      g.addColorStop(0, 'rgba(255,236,180,0.75)');
+      g.addColorStop(1, 'rgba(255,220,150,0.08)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x - 8, y - 104);
+      ctx.quadraticCurveTo(x, y - 108, x + 8, y - 104);
+      ctx.quadraticCurveTo(x + r * 0.4, y - 40, x + r * 0.9, y);
+      ctx.lineTo(x - r * 0.9, y);
+      ctx.quadraticCurveTo(x - r * 0.4, y - 40, x - 8, y - 104);
+      ctx.fill();
+    });
   } else {
-    const drop = springy(W(tt, 0, 0.8));
-    lantern(ctx, x, y - (1 - Math.min(1, drop)) * 40, 6.4, lit, clamp(tt * 3, 0, 1), time + seed);
-    if (tt > 0.5 && tt < 1.1) dust(ctx, x, y - 1, 3 + (tt - 0.5) * 8, (1.1 - tt) * 1.2);
+    const drop = springy(W(tt, 0.6, 1.2));
+    hangLantern(ctx, x - r * 0.1, y - 27 - (1 - Math.min(1, drop)) * 30, 2.6, 0, bye > 0 ? lit : Math.max(0.2, lit), time + seed, S(tt, 0.6, 0.8) * (1 - S(bye, 0.4, 0.6)));
   }
-  // motes spiralling up round it, the odd ember
-  for (let i = 0; i < 8; i++) {
-    const v = loop(time * 0.35 + hash(i * 2.9 + seed));
-    const an = v * TAU * 1.5 + i;
-    const rr = r * (0.7 - v * 0.4);
-    if (i % 3 === 0) ember(ctx, x + Math.cos(an) * rr * 0.5, y - 20 - v * 40, 1, sinp(v) * lit);
-    else mote(ctx, x + Math.cos(an) * rr, y - 6 - v * 46 + Math.sin(an) * 4, 1, sinp(v) * lit);
-  }
-  // guttering: curls of smoke off the lantern
-  const gk = z.post ? 0 : S(p, 0.88, 1);
-  if (gk > 0.01) {
-    for (let i = 0; i < 2; i++) {
-      const v = loop(time * 0.8 + i * 0.5);
-      curl(ctx, x + Math.sin(v * 4 + i) * 3, y - 24 - v * 18, 3 + v * 2, sinp(v) * gk * 0.6, i ? 1 : -1, v, 'rgba(200,190,200,0.7)');
-    }
+  // two moths going round the light
+  const ly = z.post ? y - 62 : y - 22;
+  for (let i = 0; i < 2; i++) {
+    const a = time * (1.5 + i * 0.4) + i * 2.6 + seed * 1.7;
+    moth(ctx, x + Math.cos(a) * r * (0.42 + i * 0.12), ly - 4 + Math.sin(a * 1.7) * 12, 0.85, time, i + seed, lit, -Math.sin(a) * 0.35);
   }
 }
 function poolHit(ctx, z, x, y, u, e, fade, time) {
-  // the lights come back up: the pool's ring widens and fades, sparkles, the lantern dims, a last curl
+  // lights up: only the smoke of it left
   const r = z.w / 2;
-  nightRing(ctx, x, y, r * (1 + ease(u) * 0.2), 1 - S(u, 0, 0.6), time, 4, GOLD[2], 0.15);
-  for (let i = 0; i < 8; i++) {
-    const v = W(u, i * 0.04, 0.6 + i * 0.04);
-    if (v <= 0 || v >= 1) continue;
-    sparkle(ctx, x + (hash(i * 3.3) - 0.5) * r * 1.4, y - 10 - v * 34, 2.4 * sinp(v), sinp(v), GOLD[1]);
-  }
-  if (z.post) return;
-  lantern(ctx, x, y, 6.4, 1 - u, 1 - S(u, 0.5, 1), time);
-  for (let i = 0; i < 2; i++) {
-    const v = W(u, 0.2 + i * 0.15, 1);
-    if (v > 0 && v < 1) curl(ctx, x + (i ? 2 : -2), y - 24 - v * 22, 3.4, sinp(v) * 0.7, i ? 1 : -1, v, 'rgba(200,190,200,0.7)');
-  }
+  const v = W(u, 0, 0.9);
+  if (v > 0 && v < 1) smoke(ctx, x - r * 0.1, (z.post ? y - 92 : y - 28) - ease(v) * 14, 20 + ease(v) * 26, sinp(v) * 0.85, v * 7, '#e8def0');
 }
 
 // ---------- Curfew: the dark between them ----------
-function darkWarn(ctx, z, x, y, p, time) {
-  const k = z.tick ?? 0;
-  const near = S(p, 0.55, 1);
-  const n = Math.max(2, Math.round(z.w / 56));
-  // cold indigo fog lying low along the floor, its banks drifting, thickening toward its beat
-  ctx.save();
-  ctx.globalAlpha *= 0.25 + 0.35 * near;
-  const fg = ctx.createLinearGradient(0, y - 22, 0, y + 2);
-  fg.addColorStop(0, 'rgba(46,42,90,0)');
-  fg.addColorStop(1, 'rgba(46,42,90,0.85)');
-  ctx.fillStyle = fg;
-  ctx.fillRect(x, y - 22, z.w, 24);
-  ctx.restore();
-  for (let i = 0; i < n * 2; i++) {
-    const v = loop(time * 0.12 + hash(i * 1.7 + k));
-    const cx = x + loop(hash(i * 2.9 + k) + v * 0.15) * z.w;
-    cloud(ctx, cx, y - 6, 14 + hash(i * 3) * 8 + near * 4, (0.2 + 0.3 * near) * sinp(v), SMOKE, i + k, 0.5);
-  }
-  // wisps curling up out of it
-  ctx.save();
-  pen(ctx, NIGHT[1], 2);
-  for (let i = 0; i < n; i++) {
-    const v = loop(time * 0.4 + hash(i * 2.3 + k));
-    const wx = x + (i + 0.5) * (z.w / n) + Math.sin(time + i) * 6;
-    ctx.globalAlpha = (0.15 + 0.4 * near) * sinp(v);
-    ctx.beginPath();
-    ctx.moveTo(wx, y - 8);
-    ctx.quadraticCurveTo(wx + 8 * Math.sin(time * 2 + i), y - 16 - v * 10, wx - 4, y - 26 - v * 22);
-    ctx.stroke();
-  }
-  ctx.restore();
-  // faint stars twinkling in it
-  for (let i = 0; i < n; i++) {
-    const tw = sinp(loop(time * 0.7 + hash(i * 4.9 + k)));
-    star(ctx, x + hash(i * 6.1 + k) * z.w, y - 8 - hash(i * 3.7) * 22, 1.2 + tw, tw * 0.6, NIGHT[0], time + i);
-  }
-  // near its beat: a cold shimmer along the floor
-  if (near > 0.3) {
+const TICK = 1.5;
+const TICKS = 8;
+// The night blanket over [x, x + w]: `up` how far it's pulled on, `heave` a breath going through it
+function blanket(ctx, x, y, w, up, heave, time, al) {
+  if (al <= 0.01 || up <= 0.01) return;
+  const n = Math.max(6, Math.round(w / 12));
+  // somebody under it, going from end to end and back
+  const g = 0.5 - 0.5 * Math.cos(time * 0.9 + x * 0.013);
+  const hx = mix(0.14, 0.86, g) * w;
+  const hw = Math.min(24, w * 0.22);
+  const top = (px) => {
+    const e = Math.min(1, px / 16, (w - px) / 16);
+    const s = Math.sin((Math.max(0, e) * Math.PI) / 2);
+    const lump = Math.exp(-(((px - hx) / hw) ** 2)) * (13 + Math.sin(time * 7) * 1.4) * (w > 60 ? 1 : 0.4);
+    return s * up * (15 + Math.sin(px * 0.045 + time * 1.3) * 2.6 + Math.sin(px * 0.021 - time * 0.8) * 2.4 + lump + heave * (9 + 5 * Math.sin(px * 0.05 + time * 5)));
+  };
+  const line = cr(Array.from({ length: n + 1 }, (_, i) => [x + (i / n) * w, y + 1 - top((i / n) * w)]), false, 4);
+  const hem = cr(Array.from({ length: n + 1 }, (_, i) => [x + w - (i / n) * w, y + 5 + Math.sin(i * 1.9 + x) * 1.2]), false, 3);
+  const shape = poly([...line, ...hem]);
+  faded(ctx, al, () => {
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = NAVY[4];
+    ctx.lineWidth = 2.6;
+    ctx.stroke(shape);
+    const f = ctx.createLinearGradient(0, y - 34, 0, y + 6);
+    f.addColorStop(0, NAVY[1]);
+    f.addColorStop(0.45, NAVY[2]);
+    f.addColorStop(1, NAVY[3]);
+    ctx.fillStyle = f;
+    ctx.fill(shape);
     ctx.save();
-    ctx.globalAlpha *= (near - 0.3) * (0.5 + 0.5 * Math.sin(time * 14));
-    pen(ctx, LILAC[1], 1.2);
-    ctx.beginPath();
-    ctx.moveTo(x, y - 1);
-    ctx.lineTo(x + z.w, y - 1);
-    ctx.stroke();
+    ctx.clip(shape);
+    // the light along its back, quilting lines that ride over whatever is under it, sewn on moons
+    brush(ctx, line.map(([a, b]) => [a, b + 2.6]), () => 2.6, rgbaH(NAVY[0], 0.75));
+    for (const k of [0.4, 0.74]) brush(ctx, line.map(([a, b]) => [a, mix(b, y + 5, k)]), () => 1, rgbaH(NAVY[4], 0.55));
+    const m = Math.max(1, Math.round(w / 46));
+    for (let i = 0; i < m; i++) {
+      const px = ((i + 0.5) / m) * w;
+      const ty = y + 1 - top(px);
+      const sl = Math.atan2(top(px - 5) - top(px + 5), 10);
+      ctx.save();
+      ctx.translate(x + px, mix(ty, y + 4, 0.56));
+      ctx.rotate(sl * 0.7);
+      ctx.scale(0.78, 0.78 * clamp((y + 4 - ty) / 18, 0.4, 1.2));
+      drawPiece(ctx, B.patchPiece(i % 2), 'line');
+      drawPiece(ctx, B.patchPiece(i % 2), 'fill');
+      ctx.restore();
+      const qx = (i / m) * w;
+      brush(ctx, [[x + qx, y + 1 - top(qx)], [x + qx + 1.4, y - 5], [x + qx, y + 6]], () => 1, rgbaH(NAVY[4], 0.45));
+    }
     ctx.restore();
-  }
+    // its turned-down edge, lilac
+    brush(ctx, hem.map(([a, b]) => [a, b - 1]), (q) => 4.6 * Math.sin(Math.PI * (0.05 + q * 0.9)) ** 0.4, LILA[3]);
+    brush(ctx, hem.map(([a, b]) => [a, b - 1.8]), (q) => 2.6 * Math.sin(Math.PI * (0.05 + q * 0.9)) ** 0.4, LILA[1]);
+    // now and then they look out
+    const peep = band(loop(time * 0.23 + x * 0.003), 0.3, 0.36, 0.56, 0.62);
+    if (peep > 0.02 && w > 60) for (const sd of [-1, 1]) {
+      const ex = x + hx + sd * 5;
+      const ey = y - 3.6;
+      ctx.fillStyle = NAVY[4];
+      ell(ctx, ex, ey, 4.4, 4.4 * peep);
+      ctx.fill();
+      ctx.fillStyle = WARM[1];
+      ell(ctx, ex, ey, 3.2, 3.3 * peep);
+      ctx.fill();
+      ctx.fillStyle = '#2a1420';
+      ell(ctx, ex + Math.sin(time * 2) * 0.9, ey, 1.4, 1.7 * peep);
+      ctx.fill();
+    }
+  });
+}
+function darkWarn(ctx, z, x, y, p, time) {
+  // (every beat of it is its own zone, all winding up at once: only the one whose turn is next draws the blanket)
+  const left = (1 - p) * (z.warn ?? 3.6);
+  const k = z.tick ?? 0;
+  if (k > 0 && left > TICK) return;
+  const tt = p * (z.warn ?? 3.6);
+  const up = k ? 1 : springy(W(tt, 0.4, 2.2));
+  const since = TICK - left;
+  const heave = (k ? Math.exp(-since * 3.2) * Math.cos(since * 6) : 0) - 0.5 * S(left, 0.45, 0.05);
+  blanket(ctx, x, y, z.w, up, heave, time, k ? 1 : S(tt, 0.2, 0.6));
 }
 function darkHit(ctx, z, x, y, u, e, fade, time) {
-  // a chill pulse across it, the smoke heaving up, the drained motes rising lilac with their trails
-  const v = W(u, 0, 0.8);
-  ctx.save();
-  ctx.globalAlpha *= (1 - v) * 0.5;
-  const g = ctx.createLinearGradient(0, y - 46, 0, y + 2);
-  g.addColorStop(0, 'rgba(90,84,152,0)');
-  g.addColorStop(1, 'rgba(90,84,152,0.9)');
-  ctx.fillStyle = g;
-  ctx.fillRect(x, y - 46, z.w, 48);
-  ctx.restore();
-  const n = Math.max(2, Math.round(z.w / 56));
+  // a breath goes through it, and takes some of yours: sleepy little puffs and a z
+  if ((z.tick ?? 0) >= TICKS - 1) blanket(ctx, x + z.w * 0.5 * S(u, 0.2, 1), y, z.w * (1 - 0.5 * S(u, 0.2, 1)), 1 - S(u, 0.35, 1), 1 - u, time, 1 - S(u, 0.7, 1));
+  const n = Math.max(1, Math.round(z.w / 64));
   for (let i = 0; i < n; i++) {
-    const vv = W(u, hash(i) * 0.15, 0.85);
-    if (vv <= 0 || vv >= 1) continue;
-    cloud(ctx, x + (i + 0.5) * (z.w / n), y - 8 - ease(vv) * 10, 14 + ease(vv) * 8, (1 - vv) * 0.45, SMOKE, i, 0.6);
-  }
-  for (let i = 0; i < n * 2; i++) {
-    const vv = W(u, hash(i) * 0.25, 1);
-    if (vv <= 0 || vv >= 1) continue;
-    const mx = x + ((i + 0.5) / (n * 2)) * z.w + Math.sin(vv * 6 + i) * 4;
-    const my = y - 6 - ease(vv) * 36;
-    mote(ctx, mx, my, 1.3, sinp(vv), true);
-    if (i % 3 === 0) sparkle(ctx, mx + 3, my - 6, 1.8 * sinp(vv), sinp(vv) * 0.8, LILAC[0]);
+    const v = W(u, hash(i * 2.3 + (z.tick ?? 0)) * 0.2, 0.95);
+    if (v <= 0 || v >= 1) continue;
+    const px = x + ((i + 0.5) / n) * z.w + Math.sin(v * 5 + i) * 4;
+    cloud(ctx, px, y - 16 - hash(i * 5.3) * 9 - ease(v) * 18, 6.5 + hash(i * 3.1) * 3.5 + ease(v) * 3, sinp(v * 0.5 + 0.5), MIST);
+    if (i % 2 === (z.tick ?? 0) % 2) zed(ctx, px + 9, y - 28 - ease(v) * 26, 13, 0.25 - v * 0.4, sinp(v));
   }
 }
 
 // ---------- Silent Swoop ----------
+// Her shadow on the wing at (x, y), flying `dir`; flap -1 (down) .. 1 (up)
+function nightOwl(ctx, x, y, s, dir, flap, tilt, time, al, talk = 1) {
+  faded(ctx, al, () => {
+    ctx.translate(x, y);
+    ctx.scale(dir * s, s);
+    ctx.rotate(tilt);
+    const wing = (far) => {
+      ctx.save();
+      ctx.translate(far ? 8 : 1, far ? -7 : -2);
+      // (a wing's lift folds its feathers back on the way up and spreads them on the way down)
+      const base = mix(0.35, Math.PI - 0.35, (flap + 1) / 2);
+      const spread = mix(0.2, 0.135, (flap + 1) / 2);
+      ctx.scale(far ? 0.9 : 1, 1);
+      for (let i = 6; i >= 0; i--) at(ctx, B.owlQuillPiece(i, far), -i * 1.2 * Math.cos(base), Math.cos(base) * -2 + i * 0.4, base + (i - 2) * spread, 1);
+      at(ctx, B.owlArmPiece(far), 0, 0, base, 1, 1);
+      ctx.restore();
+    };
+    wing(true);
+    at(ctx, B.owlBodyPiece(), 0, 0);
+    wing(false);
+    // her nightcap, its end streaming out behind
+    const st = Math.PI * 0.62 + Math.sin(time * 9) * 0.16;
+    nightcap(ctx, 21, -17, 0.8, -0.22, st, talk);
+    glow(ctx, 25, -2, 30, WARM[1], 0.42);
+  });
+}
+// a ribbon of night air along the way she flies, from a to b
+function air(ctx, a, b, y, wd, amp, ph, c, al) {
+  if (al <= 0.01 || Math.abs(b - a) < 4) return;
+  faded(ctx, al, () => brush(ctx, Array.from({ length: 29 }, (_, i) => [mix(a, b, i / 28), y + Math.sin(i * 0.36 + ph) * amp]), (q) => wd * Math.sin(Math.PI * q) ** 0.9, c));
+}
 function swoopWarn(ctx, z, x, y, p, time, high) {
   const dir = z.dir ?? 1;
-  const W0 = x;
-  const W1 = x + (z.w ?? 1400);
-  const hy = high ? y - 74 : y - 10;
-  const last = S(p, 0.82, 1);
-  // the shadow gliding over, darker each pass, quicker as it comes (overhead: its shadow on the floor too)
-  const ph = time * 0.45 + p * p * (z.warn ?? 2.4) * 0.6;
-  const v = loop(ph);
-  const sx = dir > 0 ? mix(W0 - 140, W1 + 140, v) : mix(W1 + 140, W0 - 140, v);
-  const al = (0.15 + 0.45 * p) * sinp(v);
-  if (high) {
-    owlShadow(ctx, sx - dir * 20, y - 2, 110, dir, al * 0.5, time * 6, 0.22);
-    owlShadow(ctx, sx, hy, 120, dir, al, time * 6, 0.6, 0.6);
-  } else owlShadow(ctx, sx, y - 2, 140, dir, al, time * 6, 0.32, 0.3);
-  // wind lines at that height, streaming the way it flies, some curling at their ends
-  for (let i = 0; i < 12; i++) {
-    const vv = loop(time * 0.9 + hash(i * 3.3));
-    const lx = dir > 0 ? mix(W0, W1, vv) : mix(W1, W0, vv);
-    const ly = hy - 4 - hash(i * 7.1) * 26;
-    const wa = sinp(vv) * (0.2 + 0.6 * p);
-    streak(ctx, lx - dir * 36, ly, lx, ly, 1.2, high ? 'rgba(200,196,240,0.6)' : 'rgba(230,220,200,0.6)', wa);
-    if (i % 4 === 0) curl(ctx, lx + dir * 4, ly - 3, 3.4, wa * 0.8, dir, vv, high ? 'rgba(220,216,255,0.7)' : 'rgba(240,232,214,0.7)');
+  const ww = z.w ?? 1400;
+  const at0 = (k) => (dir > 0 ? x + k * ww : x + (1 - k) * ww);
+  const hy = high ? y - 74 : y - 13;
+  const last = S(p, 0.78, 1);
+  // the road she will take, all its length: one deep soft band of night at that height, its edge lit
+  const open = S(p, 0, 0.35);
+  faded(ctx, (0.4 + 0.3 * last) * open, () => {
+    const h = high ? 26 : 17;
+    const g = ctx.createLinearGradient(0, hy - h, 0, hy + h);
+    g.addColorStop(0, rgbaH(NAVY[2], 0));
+    g.addColorStop(0.5, rgbaH(NAVY[2], 0.95));
+    g.addColorStop(1, rgbaH(NAVY[2], 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(x, hy - h, ww, high ? h * 2 : h + 14);
+  });
+  for (let i = 0; i < 9; i++) {
+    const v = loop(time * 0.34 + i / 9);
+    const a = at0(v * 1.3 - 0.3);
+    const b = at0(v * 1.3 - 0.3 + 0.16);
+    air(ctx, a, b, hy + ((i % 3) - 1) * (high ? 13 : 7), 3 + (i % 3) + last * 1.6, 3.6, time * 2 + i, i % 2 ? LILA[1] : NAVY[0], sinp(v) * (0.4 + 0.5 * p));
   }
-  // a feather or two drifting down from its passing; dust stirred on the floor
-  for (let i = 0; i < 3; i++) {
-    const raw = time * 0.3 + hash(i * 6.6);
-    const vv = loop(raw);
-    const fx = W0 + hash(i * 4.4 + Math.floor(raw) * 1.3) * (W1 - W0);
-    feather(ctx, fx + Math.sin(vv * 6) * 10, hy - 30 + vv * (y - hy + 20), 7, Math.sin(vv * 5 + i), sinp(vv) * 0.7 * p, Math.cos(vv * 7 + i));
+  for (let i = 0; i < 5; i++) {
+    const v = loop(time * 0.3 + hash(i * 3.1));
+    down(ctx, at0(v), hy + Math.sin(time * 2.4 + i * 2) * 8, 0.72, time * 1.4 + i, sinp(v) * S(p, 0.1, 0.4), i);
   }
-  if (!high) {
-    for (let i = 0; i < 6; i++) {
-      const vv = loop(time * 0.6 + hash(i * 5.3));
-      dust(ctx, W0 + hash(i * 2.2) * (W1 - W0), y - 2, 2 + vv * 3, sinp(vv) * 0.4 * p);
-    }
-  }
-  // at the last: its line pulsing, chevrons running along it
-  if (last > 0.01) {
-    ctx.save();
-    ctx.globalAlpha *= last * (0.5 + 0.5 * Math.sin(time * 20));
-    pen(ctx, high ? NIGHT[1] : GOLD[2], 3);
-    ctx.beginPath();
-    ctx.moveTo(W0, hy);
-    ctx.lineTo(W1, hy);
-    ctx.stroke();
-    pen(ctx, '#ffffff', 1);
-    ctx.stroke();
-    ctx.restore();
-    chevrons(ctx, W0 + 40, W1 - 40, hy - 10, dir, last * 0.8, time, high ? NIGHT[0] : GOLD[1], 10);
+  // she goes over it once, far off and pale, to show you; her shadow runs under her
+  const v = W(p, 0.08, 0.74);
+  if (v > 0 && v < 1) {
+    const sx = at0(mix(-0.08, 1.08, v));
+    if (high) floorPool(ctx, sx, y, 46, 0.6 * sinp(v), 'rgba(31,27,72,0.6)', 'rgba(31,27,72,0.35)');
+    nightOwl(ctx, sx, hy - (high ? 4 : 16), 0.62, dir, Math.sin(time * 6.5), 0.04, time, 0.62 * sinp(v) ** 0.5);
   }
 }
 function swoopHit(ctx, z, x, y, u, e, fade, time, high) {
   const dir = z.dir ?? 1;
-  const W0 = x;
-  const W1 = x + (z.w ?? 1400);
-  const hy = high ? y - 74 : y - 12;
-  // she rushes across: the silhouette, three blurred afterimages behind it, the gust and its wake
-  const sxAt = (uu) => {
-    const v = ease(W(uu, 0, 0.45));
-    return dir > 0 ? mix(W0 - 160, W1 + 160, v) : mix(W1 + 160, W0 - 160, v);
-  };
-  const sx = sxAt(u);
-  const oa = 1 - S(u, 0.4, 0.55);
-  if (high) owlShadow(ctx, sx - dir * 30, y - 2, 150, dir, oa * 0.4, time * 10, 0.22);
-  for (const [lag, k] of [[0.06, 0.15], [0.04, 0.25], [0.02, 0.4]]) owlShadow(ctx, sxAt(u - lag), hy, 170, dir, oa * k, time * 10 - lag * 20, high ? 0.6 : 0.42);
-  owlShadow(ctx, sx, hy, 170, dir, oa * 0.95, time * 10, high ? 0.6 : 0.42, 0.7);
+  const ww = z.w ?? 1400;
+  const at0 = (k) => (dir > 0 ? x + k * ww : x + (1 - k) * ww);
+  const hy = high ? y - 76 : y - 24;
+  const pos = (q) => mix(-0.14, 1.16, W(q, 0, 0.5) ** 0.9);
+  const k = pos(u);
+  // the air she leaves: long ribbons drawn out behind her that curl as they go
+  const wa = 1 - S(u, 0.42, 0.85);
+  for (let i = 0; i < 5; i++) {
+    const yy = hy + (i - 2) * (high ? 13 : 8);
+    air(ctx, at0(Math.max(0, k - 0.34 - hash(i) * 0.14)), at0(Math.min(1, k - 0.04)), yy, 8 - Math.abs(i - 2) * 1.6, 4 + u * 8, i * 1.7 + u * 7, [NAVY[1], LILA[1], NAVY[0], LILA[2], NAVY[1]][i], wa * 0.9);
+  }
   for (let i = 0; i < 7; i++) {
-    const ly = hy - 26 + (i / 6) * 48 + (hash(i * 5) - 0.5) * 10;
-    const tail = 140 + hash(i) * 180;
-    const lead = 20 + hash(i * 7) * 40;
-    streak(ctx, sx - dir * (lead + tail), ly, sx - dir * lead, ly, 1 + hash(i * 3) * 1.4, high ? 'rgba(220,216,255,0.7)' : 'rgba(255,248,232,0.7)', (1 - S(u, 0.35, 0.7)) * 0.6);
+    const t0 = (i + 0.5) / 7;
+    const v = W(u, t0 * 0.48, t0 * 0.48 + 0.5);
+    if (v <= 0 || v >= 1) continue;
+    const px = at0(t0) + dir * ease(v) * 26;
+    if (i % 2) roll(ctx, px - dir * 20, hy + 6, 17 + ease(v) * 5, dir, v, sinp(v) * 0.9, LILA[1]);
+    const [dx, dy, rot] = rock(v * 0.8, 12, hash(i));
+    if (i % 3 === 0) plumeAt(ctx, px + dx, hy - 12 + v * (high ? 44 : 14) + dy, 0.5, rot, sinp(v), 0);
+    else down(ctx, px + dx, hy - 6 + v * (high ? 40 : 10) + dy, 0.9, rot, sinp(v), i);
+    if (!high) dust(ctx, at0(t0), y - 3 - ease(v) * 6, 6 + ease(v) * 5, 1 - v, LILA[0], LILA[2]);
   }
-  // the wake: eddies curling behind where she passed
-  for (let i = 0; i < 8; i++) {
-    const t0 = (i / 8) * 0.4;
-    const vv = W(u, t0, t0 + 0.5);
-    if (vv <= 0 || vv >= 1) continue;
-    const ex = dir > 0 ? mix(W0, W1, (i + 0.5) / 8) : mix(W1, W0, (i + 0.5) / 8);
-    curl(ctx, ex, hy - 12 + (i % 2 ? 18 : -6), 7 + vv * 5, sinp(vv) * 0.7, -dir, vv, high ? 'rgba(220,216,255,0.75)' : 'rgba(255,246,230,0.75)');
-  }
-  // feathers kicked up in its wake, falling; down; dust rolling along the floor
-  for (let i = 0; i < 14; i++) {
-    const t0 = (i / 14) * 0.4;
-    const vv = W(u, t0, t0 + 0.6);
-    if (vv <= 0 || vv >= 1) continue;
-    const fx = dir > 0 ? mix(W0, W1, i / 13) : mix(W1, W0, i / 13);
-    feather(ctx, fx + Math.sin(vv * 6 + i) * 12, hy - 10 + vv * (y - hy - 4), 7 + hash(i) * 3, Math.sin(vv * 5 + i), 1 - S(vv, 0.7, 1), Math.cos(vv * 8 + i));
-  }
-  for (let i = 0; i < 6; i++) {
-    const t0 = (i / 6) * 0.4;
-    const vv = W(u, t0 + 0.05, t0 + 0.6);
-    if (vv <= 0 || vv >= 1) continue;
-    const fx = dir > 0 ? mix(W0, W1, (i + 0.3) / 6) : mix(W1, W0, (i + 0.3) / 6);
-    down(ctx, fx - dir * vv * 30, hy + vv * 30, 2.6, (1 - vv) * 0.8, vv * 3 + i);
-  }
-  if (!high) {
-    for (let i = 0; i < 10; i++) {
-      const vv = W(u, (i / 10) * 0.3, 1);
-      if (vv <= 0) continue;
-      dust(ctx, (dir > 0 ? mix(W0, W1, i / 9) : mix(W1, W0, i / 9)) - dir * vv * 34, y - 2 - vv * 7, 4 + vv * 6, (1 - vv) * 0.7);
-    }
+  if (u < 0.56) {
+    const sx = at0(k);
+    floorPool(ctx, sx, y, 70, high ? 0.7 : 1, 'rgba(31,27,72,0.65)', 'rgba(31,27,72,0.35)');
+    const flap = high ? Math.sin(u * 26) : 0.25 + 0.3 * Math.sin(u * 16);
+    nightOwl(ctx, at0(pos(u - 0.035)), hy + 2, 1.3, dir, flap, 0.05, time, 0.28);
+    nightOwl(ctx, sx, hy, 1.36, dir, flap, high ? 0.03 : 0.07, time, 1);
   }
 }
 
-// ---------- Night Rounds (the beam) ----------
+// ---------- Night Rounds (her lantern, on foot) ----------
+// The lantern has climbed down off her crook and goes the rounds by itself, on its own two owl feet, from one wall to
+// the other, its pool of light hurrying along the floor with it: low, so you hop over it.
+const PACE = 3.1; // strides a second
+// one print of its feet on the floor at x, the i-th along
+function print(ctx, x, y, i, dir, al, pop = 1) {
+  if (al <= 0.01) return;
+  faded(ctx, al, () => {
+    ctx.translate(x, y + (i % 2 ? 4.6 : -3.4));
+    ctx.scale(1.1 * pop, 0.6 * pop);
+    at(ctx, B.printPiece(), 0, 0, (dir * Math.PI) / 2);
+  });
+}
+// the light it throws on the floor: gold, then cream inside it, flat and clear-edged (as wide as it catches you)
+function pool(ctx, x, y, r, al) {
+  faded(ctx, al, () => {
+    for (const [k, c, a] of [[1, WARM[3], 0.75], [0.9, WARM[2], 0.9], [0.66, WARM[1], 1], [0.36, WARM[0], 1]]) {
+      ctx.fillStyle = rgbaH(c, a);
+      ell(ctx, x, y + (1 - k) * -0.8, r * k, r * k * 0.24);
+      ctx.fill();
+    }
+  });
+}
+// the lantern itself walking at x: `g` its stride (in steps), `tip` how far it leans, `look` its glow
+function walker(ctx, x, y, dir, g, tip, time, al, walk = 1) {
+  if (al <= 0.01) return;
+  const st = (o) => {
+    const q = loop((g + o) / 2);
+    // (planted and passing under it for half of its stride, then up and over to the next)
+    const on = q < 0.5;
+    const v = on ? q * 2 : (q - 0.5) * 2;
+    return [walk * (on ? mix(10, -10, v) : mix(-10, 10, ease(v))), on ? 0 : -Math.sin(Math.PI * v) * 8 * walk, on ? 0 : (v < 0.5 ? 0.5 : -0.3) * sinp(v) * walk];
+  };
+  const bob = Math.abs(Math.sin(g * Math.PI)) * 3.6 * walk;
+  const hy = y - 13 - bob;
+  const SZ = 2.75;
+  faded(ctx, al, () => {
+    for (const [o, sh] of [[1, 4], [0, -4]]) {
+      const [fx, fy, rot] = st(o);
+      const px = x + dir * (fx * 0.8 + sh * 0.5);
+      const [ax, ay] = [x + dir * sh * 0.6, hy - 2];
+      // (a short leg in fluffy feather trousers, like hers)
+      const leg = Array.from({ length: 9 }, (_, i) => {
+        const q = i / 8;
+        return [mix(ax, px, q) + dir * Math.sin(Math.PI * q) * 1.8, mix(ay, y + fy - 2.4, q)];
+      });
+      brush(ctx, leg, (q) => 8.6 - q * 3.4, B.DOWN[4]);
+      brush(ctx, leg, (q) => 6.6 - q * 3.2, o ? B.DOWN[3] : B.DOWN[1]);
+      ctx.save();
+      ctx.translate(px, y + fy);
+      ctx.scale(dir, 1);
+      at(ctx, B.footPiece(o), 0, 0, rot, 0.92);
+      ctx.restore();
+    }
+  });
+  // (it leans from the hips: hung from its ring, so the ring goes over and its foot stays on its legs)
+  const tall = 12.6 * SZ;
+  hangLantern(ctx, x - Math.sin(tip) * -tall, hy - Math.cos(tip) * tall + 1, SZ, tip, 1.2, time, al);
+}
 function beamWarn(ctx, z, x, y, p, time) {
-  const cx = x + z.w / 2;
-  const seed = z.step ?? 0;
-  const near = S(p, 0.4, 1);
-  // the beam searching in from the side, settling onto its patch of floor as it nears
-  const off = (1 - ease(S(p, 0, 0.8))) * (seed % 2 ? -1 : 1) * 120 + Math.sin(time * 2 + seed) * 10 * (1 - near);
-  const bx = cx + off;
-  const top = y - 250;
-  const al = 0.15 + 0.55 * S(p, 0.05, 1);
-  ctx.save();
-  ctx.globalAlpha *= al;
-  const g = ctx.createLinearGradient(0, top, 0, y);
-  g.addColorStop(0, 'rgba(255,240,190,0)');
-  g.addColorStop(0.5, 'rgba(255,240,190,0.35)');
-  g.addColorStop(1, 'rgba(255,240,190,0.8)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(cx - 20, top);
-  ctx.lineTo(cx + 20, top);
-  ctx.lineTo(bx + z.w / 2, y);
-  ctx.lineTo(bx - z.w / 2, y);
-  ctx.closePath();
-  ctx.fill();
-  // its bright core and edges
-  const cg = ctx.createLinearGradient(0, top, 0, y);
-  cg.addColorStop(0, 'rgba(255,252,236,0)');
-  cg.addColorStop(1, 'rgba(255,252,236,0.6)');
-  ctx.fillStyle = cg;
-  ctx.beginPath();
-  ctx.moveTo(cx - 6, top);
-  ctx.lineTo(cx + 6, top);
-  ctx.lineTo(bx + z.w * 0.18, y);
-  ctx.lineTo(bx - z.w * 0.18, y);
-  ctx.closePath();
-  ctx.fill();
-  pen(ctx, 'rgba(255,246,214,0.5)', 1);
-  ctx.beginPath();
-  ctx.moveTo(cx - 20, top);
-  ctx.lineTo(bx - z.w / 2, y);
-  ctx.moveTo(cx + 20, top);
-  ctx.lineTo(bx + z.w / 2, y);
-  ctx.stroke();
-  // its spot on the floor: rings, a turning dotted ring
-  ell(ctx, bx, y, z.w / 2, z.w * 0.12);
-  ctx.fillStyle = 'rgba(255,240,190,0.4)';
-  ctx.fill();
-  pen(ctx, GOLD[2], 1.6);
-  ctx.stroke();
-  ell(ctx, bx, y, z.w * 0.3, z.w * 0.072);
-  pen(ctx, 'rgba(255,250,230,0.8)', 1);
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(255,250,230,0.85)';
-  ctx.beginPath();
-  for (let i = 0; i < 16; i++) {
-    const an = (i / 16) * TAU + time * 0.8;
-    const px = bx + Math.cos(an) * z.w * 0.42;
-    const py = y + Math.sin(an) * z.w * 0.1;
-    ctx.moveTo(px + 0.9, py);
-    ctx.ellipse(px, py, 0.9, 0.6, 0, 0, TAU);
+  const dir = z.dir ?? 1;
+  const len = z.speed * z.life;
+  const left = (1 - p) * (z.warn ?? 2.6);
+  // the way it will go: a line of warm light drawn out along the floor, its prints to come glowing faintly in it
+  const out = ease(W(p, 0.05, 0.5));
+  const ln = Array.from({ length: 33 }, (_, i) => [x + (dir * len * out * i) / 32, y + 1]);
+  if (out > 0.02) {
+    faded(ctx, 0.5 + 0.3 * p, () => {
+      brush(ctx, ln, (q) => 13 * Math.sin(Math.PI * (0.05 + q * 0.9)) ** 0.4, rgbaH(WARM[3], 0.34));
+      brush(ctx, ln, (q) => 7 * Math.sin(Math.PI * (0.05 + q * 0.9)) ** 0.4, rgbaH(WARM[2], 0.5));
+    });
+    const n = Math.floor(len / 46);
+    for (let i = 0; i < n; i++) {
+      const v = S(out - (i + 0.5) / n, 0, 0.06);
+      const run = band(loop(time * 0.8 - i / n), 0, 0.06, 0.1, 0.22);
+      print(ctx, x + dir * (i + 0.5) * 46, y, i, dir, v * (0.4 + 0.5 * run));
+    }
   }
-  ctx.fill();
-  ctx.restore();
-  // dust turning in it
-  for (let i = 0; i < 8; i++) {
-    const v = loop(time * 0.5 + hash(i * 3.1 + seed));
-    const hh = v * 200;
-    const wAt = mix(z.w / 2, 20, hh / 250);
-    mote(ctx, mix(bx, cx, hh / 250) + (hash(i * 7) - 0.5) * wAt * 1.2, y - 10 - hh, 0.9, sinp(v) * al);
+  // and the lantern, down off its hook: it drops in, shakes itself, jogs on the spot, and leans to go
+  const inn = W(p, 0.1, 0.3);
+  if (inn > 0) {
+    const go = S(0.45 - left, 0, 0.45);
+    const jog = S(p, 0.42, 0.6);
+    const wob = twang((p - 0.3) * (z.warn ?? 2.6), 13, 4) * 0.2 * (inn >= 1 ? 1 : 0);
+    const lx = x + dir * 30 - dir * 10 * go;
+    pool(ctx, lx, y, (z.sw / 2 + 6) * springy(inn), 0.8 * S(inn, 0.5, 1));
+    walker(ctx, lx, y - (1 - Math.min(1, springy(inn))) * 90, dir, jog * time * PACE * 1.3, wob + dir * 0.2 * go, time, S(inn, 0, 0.2), jog * 0.5);
   }
-  // the glare up where it comes from
-  glow(ctx, cx, top, 30, GOLD[1], 0.4 * al);
-  if (near > 0.5) rays(ctx, cx, top, 4, 30, 8, (near - 0.5) * 0.8, GOLD[0], time, 3);
 }
 function beamHit(ctx, z, x, y, u, e, fade, time) {
-  const cx = x + z.w / 2;
-  const top = y - 250;
-  const fl = band(u, 0, 0.05, 0.14, 0.55);
-  ctx.save();
-  ctx.globalAlpha *= fl * 0.75;
-  const g = ctx.createLinearGradient(0, top, 0, y);
-  g.addColorStop(0, 'rgba(255,248,220,0)');
-  g.addColorStop(1, 'rgba(255,250,236,1)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(cx - 16, top);
-  ctx.lineTo(cx + 16, top);
-  ctx.lineTo(cx + z.w / 2, y);
-  ctx.lineTo(cx - z.w / 2, y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-  if (fl > 0.01) {
-    ctx.save();
-    ctx.translate(cx, y);
-    ctx.scale(1, 0.24);
-    rays(ctx, 0, 0, 10, z.w * 0.9, 12, fl * 0.6, GOLD[0], u, 10);
-    ctx.restore();
-    glow(ctx, cx, y - 6, z.w * 0.6, '#fff2c8', 0.5 * fl);
+  const dir = z.dir ?? 1;
+  const sec = z.after ?? u * (z.hold ?? 4.8);
+  const go = Math.min(sec, z.life);
+  const lx = x + dir * z.speed * go;
+  const bye = S(sec, z.life, z.hold ?? z.life + 0.5);
+  // its prints left behind it, cooling
+  const i1 = Math.floor((z.speed * go) / 46);
+  for (let i = Math.max(0, i1 - 9); i < i1; i++) {
+    const ago = (z.speed * go - (i + 0.5) * 46) / z.speed;
+    print(ctx, x + dir * (i + 0.5) * 46, y, i, dir, (1 - S(ago, 0.2, 1.3)) * (1 - bye), 1 + 0.3 * (1 - S(ago, 0, 0.25)));
   }
-  for (const [d, k] of [[0, 1], [0.1, 0.55]]) {
-    const v = W(u, d, d + 0.5);
-    if (v > 0 && v < 1) shock(ctx, cx, y, 10 + ease(v) * z.w * 0.7, (1 - v) * k, 1.6 * k, GOLD[2]);
+  // what's still ahead of it
+  const n = Math.floor((z.speed * z.life) / 46);
+  for (let i = i1 + 1; i < Math.min(n, i1 + 8); i++) print(ctx, x + dir * (i + 0.5) * 46, y, i, dir, 0.45 * (1 - (i - i1) / 8));
+  for (let i = 0; i < 4; i++) {
+    const vv = loop(sec * PACE * 0.5 + i / 4);
+    dust(ctx, lx - dir * (16 + vv * 34 + i * 3), y - 3 - ease(vv) * 7, 4 + vv * 4, (1 - vv) * 0.8 * (1 - bye), WARM[0], WARM[2]);
   }
-  // Spotted! over it
-  const sp = band(u, 0.02, 0.1, 0.5, 0.8);
-  if (sp > 0.01) {
-    ctx.save();
-    ctx.globalAlpha *= sp;
-    const sz = 20 * springy(W(u, 0.02, 0.3));
-    glow(ctx, cx, y - 62 - ease(u) * 10, sz * 1.6, GOLD[1], 0.5);
-    cue(ctx, '!', cx, y - 62 - ease(u) * 10, sz, 1, Math.sin(u * 30) * 0.08 * (1 - u), GOLD[4], '#fff8e8');
-    ctx.restore();
+  // a soft streak of its light trailing after it
+  for (const [h, w, c] of [[16, 7, WARM[2]], [30, 5, WARM[1]], [46, 4, WARM[2]]]) {
+    const ln = Array.from({ length: 11 }, (_, i) => [lx - dir * (20 + i * 7), y - h - Math.sin(i * 0.5 + sec * 9 + h) * 2.4]);
+    faded(ctx, 0.5 * S(sec, 0, 0.2) * (1 - bye), () => brush(ctx, ln, (q) => w * 0.8 * Math.sin(Math.PI * q ** 0.6), c));
   }
-  for (let i = 0; i < 10; i++) {
-    const v = W(u, 0.02 + hash(i) * 0.1, 0.75);
-    if (v <= 0 || v >= 1) continue;
-    const an = -Math.PI * (0.1 + 0.8 * (i / 9));
-    sparkle(ctx, cx + Math.cos(an) * ease(v) * z.w * 0.7, y - 6 + Math.sin(an) * ease(v) * 40, 2.4 * (1 - v), 1 - v, GOLD[1]);
-  }
-  for (let i = 0; i < 5; i++) {
-    const v = W(u, 0.1 + i * 0.05, 1);
-    if (v > 0 && v < 1) ember(ctx, cx + (hash(i * 4) - 0.5) * z.w, y - 6 - v * 50, 1.1, sinp(v) * 0.8);
-  }
+  pool(ctx, lx, y, z.sw / 2 + 6, 1 - bye);
+  walker(ctx, lx, y - ease(bye) * 22, dir, sec * PACE * 2, dir * 0.16 + Math.sin(sec * PACE * TAU) * 0.07, time, 1 - bye);
 }
 
 // ---------- Forty Winks: HOO! (everyone) ----------
+function sheep(ctx, x, y, s, dir, rot, legs, al) {
+  faded(ctx, al, () => {
+    ctx.translate(x, y);
+    ctx.scale(dir * s, s);
+    ctx.translate(0, -12);
+    ctx.rotate(rot);
+    ctx.translate(0, 12);
+    for (const [lx, k] of [[-8, 1], [-4, -1], [3, 1], [7, -1]]) at(ctx, B.sheepLegPiece(), lx, -6.4, legs * k);
+    at(ctx, B.sheepPiece(), 0, 0);
+  });
+}
 function hooWarn(ctx, z, x, y, p, time) {
   const [hx, hy] = headOf(z, x, y);
-  const doze = 1 - S(p, 0.85, 0.95);
-  const inA = S(p, 0.05, 0.25);
-  // a soft night bubble of sleep round her head
-  glow(ctx, hx, hy, 44, LILAC[2], 0.3 * doze * inA);
-  // z's drifting up from her as she dozes, bigger and slower as she sinks
-  for (let i = 0; i < 5; i++) {
-    const v = loop(time * 0.32 + i / 5);
-    zee(ctx, hx + 14 + v * 30 + Math.sin(v * 5 + i) * 6, hy - 8 - v * 54, 8 + v * 10, sinp(v) * doze * inA, Math.sin(v * 4) * 0.2);
+  const sec = p * (z.warn ?? 4.4);
+  const up = springy(W(sec, 0.25, 1));
+  const gone = S(p, 0.955, 1);
+  if (up <= 0.01) return;
+  const [bx, b0, sd] = besideHer(z, hx, hy);
+  const by = b0 + 9 + Math.sin(time * 1.6) * 2.4;
+  const k = up * (1 - gone * 0.1) * (1 + 0.018 * Math.sin(time * 2.2));
+  // the thought, coming up out of her in three bubbles
+  for (let i = 0; i < 3; i++) {
+    const v = springy(W(sec, 0.1 + i * 0.12, 0.5 + i * 0.12));
+    if (v > 0.02) cloud(ctx, hx + sd * (18 + i * 10), hy + 2 + i * 4, (2.6 + i * 1.5) * v, 1, MIST);
   }
-  // a dream bubble swelling and shrinking with her breath, a little moon and star inside it
-  const br = 0.5 + 0.5 * Math.sin(time * 2.2);
-  const bR = (6 + br * 5) * doze * inA;
-  if (bR > 0.5) {
-    const bx = hx - 18;
-    const by = hy + 4;
-    ctx.save();
-    ell(ctx, bx, by, bR, bR);
-    const bg = ctx.createRadialGradient(bx - bR * 0.3, by - bR * 0.3, 0, bx, by, bR);
-    bg.addColorStop(0, 'rgba(246,234,255,0.5)');
-    bg.addColorStop(1, 'rgba(168,136,216,0.25)');
-    ctx.fillStyle = bg;
-    ctx.fill();
-    pen(ctx, 'rgba(216,192,244,0.8)', 1);
-    ctx.stroke();
-    ell(ctx, bx - bR * 0.38, by - bR * 0.4, bR * 0.22, bR * 0.14, -0.6);
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.fill();
-    ctx.restore();
-    moon(ctx, bx + bR * 0.1, by + bR * 0.1, bR * 0.32, 0.8, GOLD[1], 0.2, BINK);
-    star(ctx, bx - bR * 0.3, by + bR * 0.25, bR * 0.16, 0.8, GOLD[0], time);
+  ctx.save();
+  ctx.translate(bx, by);
+  ctx.scale(k, k);
+  const rim = [];
+  for (let i = 0; i < 80; i++) {
+    const a = (i / 80) * TAU;
+    const b = 1 + 0.075 * Math.abs(Math.sin(a * 5 + 0.5));
+    rim.push([Math.cos(a) * 66 * b, Math.sin(a) * 40 * b]);
   }
-  // a little moon and stars circling her head
+  const shape = poly(rim);
+  ctx.strokeStyle = LILA[4];
+  ctx.lineWidth = 9;
+  ctx.lineJoin = 'round';
+  ctx.stroke(shape);
+  ctx.strokeStyle = LILA[0];
+  ctx.lineWidth = 6;
+  ctx.stroke(shape);
+  ctx.clip(shape);
+  // inside it: a night, a moon, a hill, and her crook laid across two posts for them to jump
+  const sky = ctx.createLinearGradient(0, -44, 0, 30);
+  sky.addColorStop(0, NAVY[3]);
+  sky.addColorStop(1, LILA[2]);
+  ctx.fillStyle = sky;
+  ctx.fillRect(-80, -50, 160, 100);
+  glow(ctx, 42, -24, 26, WARM[1], 0.5);
+  ctx.fillStyle = WARM[0];
+  ctx.beginPath();
+  ctx.arc(42, -24, 9, 0.7, TAU - 0.9);
+  ctx.arc(45.4, -26, 6.8, TAU - 1.1, 0.95, true);
+  ctx.fill();
+  for (let i = 0; i < 7; i++) {
+    ctx.fillStyle = rgbaH(WARM[0], 0.5 + 0.4 * Math.sin(time * 2 + i * 2));
+    ell(ctx, -58 + i * 15 + hash(i) * 8, -36 + hash(i * 3) * 20, 1.3, 1.3);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#7a86c8';
+  ell(ctx, 6, 52, 92, 34);
+  ctx.fill();
+  ctx.fillStyle = '#95a4dc';
+  ell(ctx, 0, 54, 88, 32);
+  ctx.fill();
+  const ground = 22;
+  for (const sx of [-9, 9]) brush(ctx, [[sx, ground + 3], [sx, ground - 7], [sx, ground - 17]], () => 4, '#6e4828');
+  brush(ctx, [[-17, ground - 11], [0, ground - 12], [17, ground - 11]], () => 4, '#a3744a');
+  brush(ctx, [[-16, ground - 12], [0, ground - 13], [16, ground - 12]], () => 1.2, '#e8c492');
+  // 37, 38, 39, 40, each one slower than the last
+  const jump = (i) => [0.9 + i * 0.78 + i * i * 0.03, 1];
   for (let i = 0; i < 4; i++) {
-    const an = time * 1.1 + (i / 4) * TAU;
-    const px = hx + Math.cos(an) * 26;
-    const py = hy - 22 + Math.sin(an) * 6;
-    const k = (0.6 + 0.4 * Math.sin(an)) * doze * inA;
-    if (i === 0) moon(ctx, px, py, 3.4 * (0.8 + 0.2 * Math.sin(an)), k, GOLD[1], an, BINK);
-    else star(ctx, px, py, 2.4 * (0.8 + 0.2 * Math.sin(an)), k, NIGHT[0], an);
+    const [t0, d] = jump(i);
+    const v = (sec - t0) / d;
+    if (v < -0.2 || v > 1.4) continue;
+    const q = clamp(v, 0, 1);
+    const hop = Math.sin(Math.PI * clamp((q - 0.22) / 0.56, 0, 1));
+    const run = q < 0.22 || q > 0.78;
+    sheep(ctx, mix(-78, 78, v), ground + 2 - hop * 26 - (run ? Math.abs(Math.sin(v * 30)) * 2 : 0), 0.86, 1, mix(-0.3, 0.3, clamp((q - 0.2) / 0.6, 0, 1)) * (hop > 0 ? 1 : 0), run ? Math.sin(v * 34) * 0.5 : hop * 0.75, 1);
   }
-  // at the last: the bubble pops, her eyes snap open: the air round her quivering
-  const pop = band(p, 0.84, 0.87, 0.9, 0.96);
-  if (pop > 0.01) burst(ctx, hx - 18, hy + 4, 12, pop, LILAC[0], 6, p * 4);
-  const wake = S(p, 0.85, 1);
-  if (wake > 0.01) {
-    for (let k = 0; k < 3; k++) {
-      ctx.save();
-      ctx.globalAlpha *= wake * (1 - k * 0.3);
-      pen(ctx, k === 1 ? NIGHT[1] : GOLD[1], 2 - k * 0.5);
-      ctx.beginPath();
-      ctx.ellipse(hx, hy, 18 + k * 12 + Math.sin(time * 30 + k) * 2, 9 + k * 6, 0, 0, TAU);
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.save();
-    ctx.globalAlpha *= wake;
-    cue(ctx, '!', hx + 22, hy - 30, 14 * springy(W(p, 0.86, 1)), 1, 0.15, GOLD[4], '#fff8e8');
-    ctx.restore();
+  ctx.restore();
+  for (let i = 0; i < 4; i++) {
+    const [t0] = jump(i);
+    const v = W(sec, t0 + 0.34, t0 + 1.12);
+    if (v > 0 && v < 1) letters(ctx, String(37 + i), bx + 2, by - 18 - ease(v) * 11, 15 + (i === 3 ? 5 : 0), LILA[4], LILA[0], (j) => ({ rot: (j - 0.5) * 0.1, al: sinp(v) ** 0.5 }), FACE);
   }
 }
 function hooHit(ctx, z, x, y, u, e, fade, time) {
   const [hx, hy] = headOf(z, x, y);
-  // HOO! thrown out, each letter shaking loose
-  const pop = springy(W(u, 0, 0.35));
-  glow(ctx, hx + 6, hy - 34, Math.max(1, 50 * pop), NIGHT[1], 0.35 * (1 - S(u, 0.6, 0.95)));
-  letters(ctx, 'HOO!', hx + 6, hy - 34 - ease(u) * 16, 22 * (0.3 + 0.7 * pop), NIGHT[3], NIGHT[0], (j) => ({ dx: (j - 1.5) * S(u, 0.45, 1) * 8 + Math.sin(u * 40 + j) * 1.5 * (1 - u), dy: -S(u, 0.45, 1) * (6 + hash(j) * 10), rot: (hash(j * 3) - 0.5) * S(u, 0.45, 1) * 0.8, al: 1 - S(u, 0.7, 0.95) }));
-  // scalloped sound rings, gusts blowing outward both ways, curling at their ends
-  for (const [d, k] of [[0, 1], [0.08, 0.7], [0.16, 0.45]]) {
-    const v = W(u, d, d + 0.6);
+  const [bx, b0] = besideHer(z, hx, hy);
+  const by = b0 + 9;
+  // the thought bursts into puffs
+  for (let i = 0; i < 9; i++) {
+    const v = W(u, 0, 0.4 + hash(i) * 0.14);
+    if (v >= 1) continue;
+    const a = (i / 9) * TAU;
+    cloud(ctx, bx + Math.cos(a) * (46 + ease(v) * 46), by + Math.sin(a) * (26 + ease(v) * 30), 17, 1 - v, MIST);
+  }
+  // the hoot goes out both ways: big soft mouthfuls of air, one behind the other, rolling along the floor
+  for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) {
+    const v = W(u, i * 0.06, i * 0.06 + 0.62);
     if (v <= 0 || v >= 1) continue;
-    scallopRing(ctx, hx, hy + 30, 20 + ease(v) * 560, 0.35, (1 - v) * k, NIGHT[1], 4 * (1 - v) + 0.6);
+    const px = x + sd * (26 + ease(v) * (560 - i * 70));
+    const h = (74 - i * 9) * (0.6 + 0.5 * ease(v));
+    const pts = Array.from({ length: 17 }, (_, j) => [px + sd * (Math.sin((Math.PI * j) / 16) * h * 0.42 - h * 0.2), y - 6 - (j / 16) * h * 1.5]);
+    faded(ctx, (1 - v) ** 0.8, () => {
+      brush(ctx, pts, (q) => h * 0.3 * Math.sin(Math.PI * q) ** 1.1, i % 2 ? LILA[2] : NAVY[1]);
+      brush(ctx, pts.map(([a, b]) => [a + sd * 3, b]), (q) => h * 0.14 * Math.sin(Math.PI * q) ** 1.1, LILA[0]);
+    });
+    dust(ctx, px - sd * 12, y - 4, 10 - i, (1 - v) * 0.9, LILA[0], LILA[2]);
   }
-  for (const sd of [-1, 1]) {
-    for (let i = 0; i < 8; i++) {
-      const v = W(u, 0.02 + i * 0.02, 0.6 + i * 0.02);
-      if (v <= 0 || v >= 1) continue;
-      const ly = y - 10 - i * 12;
-      const lx = x + sd * (30 + ease(v) * 420);
-      streak(ctx, lx - sd * 64, ly, lx, ly, 1.8, 'rgba(232,228,255,0.85)', 1 - v);
-      if (i % 2 === 0) curl(ctx, lx + sd * 4, ly - 3, 4, (1 - v) * 0.8, sd, v);
-    }
-  }
-  // feathers and down blown off her, the circling stars flung away, z's scattering
-  for (let i = 0; i < 16; i++) {
-    const v = W(u, 0.02 + hash(i) * 0.08, 0.95);
-    if (v <= 0 || v >= 1) continue;
-    const an = (i / 16) * TAU;
-    const out = ease(W(v, 0, 0.35));
-    feather(ctx, hx + Math.cos(an) * out * (40 + hash(i) * 56), hy + 20 + Math.sin(an) * out * 30 + easeIn(W(v, 0.3, 1)) * 44, 8, an + v * 4, 1 - S(v, 0.7, 1), Math.cos(v * 8 + i));
-  }
+  // and every sheep she had counted goes with it
   for (let i = 0; i < 6; i++) {
-    const v = W(u, 0.04 + i * 0.02, 0.8);
-    if (v <= 0 || v >= 1) continue;
-    const an = (i / 6) * TAU + 0.4;
-    down(ctx, hx + Math.cos(an) * ease(v) * 60, hy + 10 + Math.sin(an) * ease(v) * 30, 3, (1 - v) * 0.8, v * 4);
+    const sd = i % 2 ? 1 : -1;
+    const v = W(u, 0.02 + i * 0.025, 1);
+    if (v <= 0) continue;
+    const far = ease(v) * (150 + hash(i * 3) * 190) + 14;
+    const fall = W(v, 0, 0.4);
+    const b1 = Math.abs(Math.cos(v * 13)) * Math.exp(-v * 4.2) * 60;
+    const py = v < 0.4 ? mix(by, y - 2, easeIn(fall)) - sinp(fall) * 20 : y - 2 - b1;
+    sheep(ctx, bx + sd * far, py, 1.05, sd, (1 - S(v, 0.55, 0.75)) * v * 15, Math.sin(v * 40) * 0.5, 1 - S(v, 0.8, 1));
   }
-  for (let i = 0; i < 6; i++) {
-    const v = W(u, 0.02 + i * 0.03, 0.7 + i * 0.03);
-    if (v <= 0 || v >= 1) continue;
-    const an = -Math.PI * (0.1 + 0.8 * (i / 5));
-    const px = hx + Math.cos(an) * ease(v) * 120;
-    const py = hy - 20 + Math.sin(an) * ease(v) * 60;
-    if (i % 2) star(ctx, px, py, 3 * (1 - v * 0.5), 1 - v, NIGHT[0], v * 6);
-    else zee(ctx, px, py, 10 * (1 - v * 0.4), 1 - v, v * 3 * (i % 4 ? 1 : -1));
-  }
-  for (let i = 0; i < 6; i++) {
-    const v = W(u, 0.05, 0.9);
-    if (v > 0 && v < 1) dust(ctx, x + (i - 2.5) * 30 + (i < 3 ? -1 : 1) * ease(v) * 64, y - 2, 4 + v * 5, (1 - v) * 0.6);
-  }
+  const pop = springy(W(u, 0, 0.32));
+  letters(ctx, 'HOO!', bx, by + 4 - ease(u) * 10, 46 * clamp(pop, 0.01, 1.3), NAVY[3], LILA[0], (j) => ({ dx: (j - 1.5) * ease(W(u, 0, 0.5)) * 5, dy: -Math.sin(clamp(u * 10 - j * 0.5, 0, Math.PI)) * 12 + easeIn(W(u, 0.6, 1)) * 8, rot: (j - 1.5) * 0.06 + Math.sin(u * 30 + j) * 0.05 * (1 - u), al: 1 - S(u, 0.72, 0.95) }), FACE);
 }
 
 // ---------- Contagious Yawn (outside her glow) ----------
+// her lantern's light round (x, y), r across: the one safe place
+// (`fill`: how strong the light itself is; thin once it lands, since a landing is drawn in front of everybody)
+function herGlow(ctx, x, y, r, al, time, fill = 1) {
+  floorPool(ctx, x, y, r, al * fill, 'rgba(255,238,176,0.75)', 'rgba(255,212,124,0.45)');
+  dome(ctx, x, y, r * 0.92, al * 0.8 * fill);
+  floorRing(ctx, x, y, r * (1 + 0.008 * Math.sin(time * 2.6)), 1, al, [WARM[0], WARM[2], WARM[3]], 4.4);
+}
+// a drowsy little cloud: yawn 0..1 how wide its mouth is, stretch it takes with it
+function cloudlet(ctx, x, y, s, yawn, sway, v, al) {
+  faded(ctx, al, () => {
+    ctx.translate(x, y);
+    ctx.rotate(sway);
+    ctx.scale(s * (1 - 0.06 * yawn), s * (1 + 0.16 * yawn));
+    at(ctx, B.cloudletPiece(v), 0, 0);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = LILA[4];
+    ctx.lineWidth = 2;
+    for (const sd of [-1, 1]) {
+      // (shut eyes, squeezed up as the yawn takes it)
+      ctx.beginPath();
+      if (yawn > 0.35) ctx.arc(sd * 10, 1 - yawn * 2, 3.8, Math.PI * 1.12, Math.PI * 1.88);
+      else ctx.arc(sd * 10, -2.4, 3.8, Math.PI * 0.12, Math.PI * 0.88);
+      ctx.stroke();
+    }
+    const my = 4.6 + yawn * 2;
+    ctx.fillStyle = LILA[4];
+    ell(ctx, 0, my, 1.8 + yawn * 4.4, 1.1 + yawn * 6);
+    ctx.fill();
+    if (yawn > 0.2) {
+      ctx.fillStyle = '#f49ab8';
+      ell(ctx, 0, my + yawn * 3.4, 3 * yawn, 2.2 * yawn);
+      ctx.fill();
+    }
+    if (yawn > 0.6) {
+      ctx.fillStyle = '#d8f2ff';
+      ell(ctx, 16, 4.4, 1.5, 2.1, 0.2);
+      ctx.fill();
+    }
+  });
+}
+const CLN = 8;
+const cloudAt = (x, inner, sd, i) => x + sd * (inner + 30 + i * 58);
+function mist(ctx, x, y, inner, al) {
+  for (const sd of [-1, 1]) faded(ctx, al, () => {
+    const g = ctx.createLinearGradient(0, y - 44, 0, y + 4);
+    g.addColorStop(0, rgbaH(LILA[2], 0));
+    g.addColorStop(1, rgbaH(LILA[2], 0.85));
+    ctx.fillStyle = g;
+    const a = x + sd * inner;
+    const b = x + sd * (inner + CLN * 58 + 400);
+    ctx.beginPath();
+    ctx.moveTo(a, y + 4);
+    ctx.quadraticCurveTo(a + sd * 6, y - 30, a + sd * 60, y - 46);
+    ctx.lineTo(b, y - 46);
+    ctx.lineTo(b, y + 4);
+    ctx.closePath();
+    ctx.fill();
+  });
+}
 function yawnWarn(ctx, z, x, y, p, time) {
   const inner = z.inner ?? 104;
-  const last = S(p, 0.82, 1);
-  // her lantern's glow: a safe gold ring round her, rays laid out within it
-  ctx.save();
-  ctx.globalAlpha *= 0.35 + 0.4 * S(p, 0, 0.5);
-  ctx.translate(x, y);
-  ctx.scale(1, 0.24);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, inner);
-  g.addColorStop(0, 'rgba(255,232,170,0.5)');
-  g.addColorStop(0.85, 'rgba(255,214,140,0.35)');
-  g.addColorStop(1, 'rgba(255,214,140,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(0, 0, inner, 0, TAU);
-  ctx.fill();
-  rays(ctx, 0, 0, 14, inner * 0.95, 12, 0.3 + 0.2 * last, GOLD[1], time * 0.1, 10);
-  ctx.restore();
-  nightRing(ctx, x, y, inner * (1 + last * 0.03 * Math.sin(time * 16)), S(p, 0, 0.3), time, 8, GOLD[2], 0.25);
-  glow(ctx, x, y - 40, inner * 0.9, GOLD[1], 0.18 + 0.1 * last);
-  // the low mist along the floor outside her glow, thickening
-  ctx.save();
-  ctx.globalAlpha *= 0.12 + 0.3 * p;
-  const lg = ctx.createLinearGradient(0, y - 30, 0, y + 2);
-  lg.addColorStop(0, 'rgba(180,154,224,0)');
-  lg.addColorStop(1, 'rgba(180,154,224,0.8)');
-  ctx.fillStyle = lg;
-  ctx.fillRect(x + inner, y - 30, 640, 32);
-  ctx.fillRect(x - inner - 640, y - 30, 640, 32);
-  ctx.restore();
-  // lilac drowse rising outside it: soft clouds, z's, slow sparkles
-  for (const sd of [-1, 1]) {
-    for (let i = 0; i < 8; i++) {
-      const v = loop(time * 0.18 + hash(i * 2.1 + sd));
-      const mx = x + sd * (inner + 30 + hash(i * 5.7) * 520);
-      cloud(ctx, mx + Math.sin(v * 4 + i) * 6, y - 14 - v * 60, 10 + v * 10 + last * 4, sinp(v) * (0.1 + 0.3 * p), MIST, i * 3 + (sd > 0 ? 1 : 0), 0.85);
-      if (i % 3 === 0) zee(ctx, mx + 10, y - 40 - v * 80, 7 + v * 5, sinp(v) * 0.7 * S(p, 0.2, 0.5), Math.sin(v * 3) * 0.2);
-      if (i % 2) sparkle(ctx, mx - 14, y - 30 - v * 70, 1.8, sinp(loop(v * 2)) * 0.6 * p, LILAC[0]);
-    }
+  mist(ctx, x, y, inner, 0.65 * S(p, 0.1, 0.7));
+  herGlow(ctx, x, y, inner, S(p, 0, 0.25), time);
+  for (const sd of [-1, 1]) for (let i = CLN - 1; i >= 0; i--) {
+    const v = springy(W(p, 0.14 + i * 0.05, 0.42 + i * 0.05));
+    if (v <= 0.01) continue;
+    // (the first in the row is already going)
+    const first = i === 0 ? S(p, 0.86, 1) * 0.4 : 0;
+    cloudlet(ctx, cloudAt(x, inner, sd, i), y - 22 * Math.min(1.1, v) - Math.sin(time * 1.6 - i * 0.7) * 2.4, (0.86 + hash(i * 3 + sd) * 0.2) * Math.min(1.06, v), first, Math.sin(time * 1.1 + i + sd) * 0.05, (i + (sd > 0 ? 1 : 0)) % 2, 1);
   }
 }
 function yawnHit(ctx, z, x, y, u, e, fade, time) {
   const inner = z.inner ?? 104;
-  // a lilac wash over the room outside her glow
-  const wa = band(u, 0.05, 0.2, 0.5, 1) * 0.3;
-  if (wa > 0.01) {
-    for (const sd of [-1, 1]) {
-      ctx.save();
-      ctx.globalAlpha *= wa;
-      // (soft all round: fading up, and fading in from the glow's edge)
-      const vg = ctx.createLinearGradient(0, y - 130, 0, y + 2);
-      vg.addColorStop(0, 'rgba(216,192,244,0)');
-      vg.addColorStop(1, 'rgba(216,192,244,1)');
-      ctx.fillStyle = vg;
-      ctx.beginPath();
-      ctx.moveTo(x + sd * inner * 0.8, y + 2);
-      ctx.quadraticCurveTo(x + sd * (inner + 40), y - 60, x + sd * (inner + 140), y - 130);
-      ctx.lineTo(x + sd * 820, y - 130);
-      ctx.lineTo(x + sd * 820, y + 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+  const bye = S(u, 0.78, 1);
+  mist(ctx, x, y, inner, (0.65 + 0.35 * band(u, 0, 0.2, 0.5, 0.8)) * (1 - bye));
+  herGlow(ctx, x, y, inner, 1 - bye, time, 0.1);
+  for (const sd of [-1, 1]) for (let i = CLN - 1; i >= 0; i--) {
+    const t0 = i * 0.062;
+    const yw = Math.max(i === 0 ? 0.4 * (1 - S(u, 0, 0.1)) : 0, band(u, t0, t0 + 0.12, t0 + 0.26, t0 + 0.4));
+    const cx = cloudAt(x, inner, sd, i);
+    const cy = y - 22 - yw * 9 - Math.sin(time * 1.6 - i * 0.7) * 2.4;
+    cloudlet(ctx, cx, cy + bye * 12, (0.86 + hash(i * 3 + sd) * 0.2) * (1 + yw * 0.16), yw, Math.sin(time * 1.1 + i + sd) * 0.05 - sd * yw * 0.1, (i + (sd > 0 ? 1 : 0)) % 2, 1 - bye);
+    // what comes out of it drifts on to the next
+    const v = W(u, t0 + 0.2, t0 + 0.62);
+    if (v > 0 && v < 1) {
+      roll(ctx, cx + sd * (4 + v * 16), cy - 22 - v * 6, 12, sd, v, sinp(v) * 0.95, LILA[0]);
+      if (i % 2 === 0) zed(ctx, cx + sd * 8, cy - 30 - v * 24, 16, sd * (0.2 - v * 0.3), sinp(v));
     }
-  }
-  // a wave of sleepy mist rolling out over the room from the edge of her glow, both ways
-  for (const sd of [-1, 1]) {
-    for (let k = 0; k < 10; k++) {
-      const v = W(u, k * 0.03, 0.7 + k * 0.03);
-      if (v <= 0 || v >= 1) continue;
-      const mx = x + sd * (inner + ease(v) * 600 - k * 20);
-      cloud(ctx, mx, y - 22 - Math.sin(k * 2) * 14, 22 + ease(v) * 14, (1 - v) * 0.38, MIST, k + (sd > 0 ? 20 : 0), 0.8);
-    }
-    for (let i = 0; i < 5; i++) {
-      const v = W(u, 0.1 + i * 0.07, 1);
-      if (v > 0) zee(ctx, x + sd * (inner + 60 + i * 100), y - 40 - v * 56, 12 + v * 4, sinp(v), sd * 0.2);
-    }
-    for (let i = 0; i < 6; i++) {
-      const v = W(u, 0.15 + i * 0.05, 1);
-      if (v > 0 && v < 1) sparkle(ctx, x + sd * (inner + 40 + hash(i * 3 + sd) * 520), y - 20 - v * 60, 2 * sinp(v), sinp(v), LILAC[0]);
-    }
-  }
-  // the glow's ring sparkling: safe
-  nightRing(ctx, x, y, inner, 1 - S(u, 0.4, 1), time, 8, GOLD[2], 0.25);
-  for (let i = 0; i < 12; i++) {
-    const v = W(u, hash(i) * 0.3, 1);
-    if (v <= 0) continue;
-    const an = (i / 12) * TAU + u;
-    sparkle(ctx, x + Math.cos(an) * inner, y + Math.sin(an) * inner * 0.24 - v * 12, 2.4 * sinp(v), sinp(v), GOLD[1]);
   }
 }
 
 // ---------- Last Light (everyone to the lantern) ----------
-// A wall of night from edge out toward sd: its dark, a rolling bank of smoke along its front, wisps reaching
-// out of it, stars deep in it.
-function darkWall(ctx, y, edge, sd, al, time, p) {
-  if (al <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha *= al;
-  const g = ctx.createLinearGradient(edge, 0, edge + sd * 160, 0);
-  g.addColorStop(0, 'rgba(22,20,46,0)');
-  g.addColorStop(0.4, 'rgba(22,20,46,0.6)');
-  g.addColorStop(1, 'rgba(22,20,46,0.88)');
-  ctx.fillStyle = g;
-  ctx.fillRect(Math.min(edge, edge + sd * 900), y - 320, 900, 324);
-  ctx.restore();
-  // (low soft banks rolling along the floor at its foot, see-through: clouds stacked up its front read as a
-  // column of balls)
-  for (let i = 0; i < 3; i++) {
-    const v = loop(time * 0.3 + hash(i * 3 + sd));
-    cloud(ctx, edge + sd * (20 + i * 46 + Math.sin(time * 0.8 + i) * 8), y - 8, 30 + hash(i * 5) * 10, al * 0.5 * (0.7 + 0.3 * sinp(v)), SMOKE, i + (sd > 0 ? 9 : 0), 0.5);
-  }
-  for (let i = 0; i < 6; i++) {
-    const v = loop(time * 0.6 + hash(i * 3 + sd));
-    wisp(ctx, edge - sd * 4, y - 20 - i * 46, 5, sinp(v) * 0.5 * al * S(p, 0.1, 0.4), -sd, v);
-    star(ctx, edge + sd * (60 + hash(i * 7) * 120), y - 30 - hash(i * 2) * 240, 1.6 + hash(i) * 1.2, al * 0.6 * sinp(loop(time * 0.5 + hash(i * 9))), NIGHT[0], time * 0.3 + i);
-  }
+// One bed curtain, its leading edge at `edge`, out to the wall (sd the side it hangs on); `bunch` how gathered it is,
+// `sway` its folds swinging from the rail
+function drape(ctx, y, edge, wall, sd, bunch, sway, time, al) {
+  if (al <= 0.01 || (wall - edge) * sd < 4) return;
+  const h = B.FOLD.h;
+  const top = y - h - 12;
+  const step = mix(34, 24, bunch);
+  const n = Math.min(26, Math.ceil(((wall - edge) * sd) / step) + 1);
+  faded(ctx, al, () => {
+    for (let i = n - 1; i >= 0; i--) {
+      const lag = Math.exp(-i * 0.22);
+      const fx = edge + sd * (i * step + B.FOLD.w * 0.4);
+      const sk = sway * lag + Math.sin(time * 1.5 - i * 0.6) * 0.012;
+      ctx.save();
+      ctx.translate(fx, top);
+      ctx.transform(1, 0, sk, 1, 0, 0);
+      ctx.scale((step / 34) * (1 + 0.08 * Math.sin(time * 1.3 + i * 1.7)) * sd, 1);
+      drawPiece(ctx, B.foldPiece(i % 3), 'line');
+      drawPiece(ctx, B.foldPiece(i % 3), 'fill');
+      ctx.restore();
+    }
+    // her tassel on its leading edge
+    at(ctx, B.tasselPiece(), edge + sd * 7 + sway * h * 0.52, top + h * 0.52, -sway * 1.4 + Math.sin(time * 2.3) * 0.06, 1.15);
+  });
 }
+function rail(ctx, x, y, half, al) {
+  faded(ctx, al, () => {
+    const ry = y - B.FOLD.h - 14;
+    for (const [w, c, dy] of [[8, WARM[4], 0], [5.4, WARM[3], 0], [1.8, WARM[0], -1.4]]) brush(ctx, [[x - half, ry + dy], [x, ry + dy], [x + half, ry + dy]], () => w, c);
+  });
+}
+// her crook stood in the floor, its lantern hanging from it
+function standing(ctx, x, y, s, swing, lit, time, al) {
+  faded(ctx, al, () => {
+    ctx.save();
+    ctx.translate(x - HOOK[0] * s, y - 7.4 * s);
+    ctx.scale(s, s);
+    drawPiece(ctx, crookPiece(), 'line');
+    drawPiece(ctx, crookPiece(), 'fill');
+    ctx.restore();
+    hangLantern(ctx, x, y - 7.4 * s + HOOK[1] * s, s * 1.45, swing, lit, time);
+  });
+}
+const CS = 2.3;
 function lastWarn(ctx, z, x, y, p, time) {
   const inner = z.inner ?? 86;
   const half = 700;
-  const last = S(p, 0.8, 1);
-  // the dark creeping in from both walls toward the light
-  const creep = ease(p) * (half - inner - 30);
-  for (const sd of [-1, 1]) darkWall(ctx, y, x + sd * (half - creep), sd, 1, time, p);
-  // the light: its pool, rays laid out on the floor, a starred ring that must hold everyone
-  const flick = 1 + 0.5 * last * (0.6 + 0.4 * Math.sin(time * 14));
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, 0.24);
-  const g2 = ctx.createRadialGradient(0, 0, 0, 0, 0, inner);
-  g2.addColorStop(0, 'rgba(255,236,180,0.65)');
-  g2.addColorStop(1, 'rgba(255,214,140,0.12)');
-  ctx.fillStyle = g2;
-  ctx.beginPath();
-  ctx.arc(0, 0, inner, 0, TAU);
-  ctx.fill();
-  rays(ctx, 0, 0, 12, inner * 0.95, 12, 0.4 * flick, GOLD[1], time * 0.08, 10);
-  ctx.restore();
-  nightRing(ctx, x, y, inner * (1 - last * 0.03 * (0.5 + 0.5 * Math.sin(time * 16))), 1, time, 6, GOLD[2], 0.2);
-  glow(ctx, x, y - 50, inner * 1.2, GOLD[2], 0.22 * flick);
-  // her staff stood in the floor, the lantern hanging off its hook on its chain
-  const drop = springy(W(p, 0, 0.18));
-  const dy = (1 - Math.min(1, drop)) * 60;
-  const da = clamp(drop, 0, 1);
-  crook(ctx, x - 8, y - 60 - dy, 6, 0, da, time);
-  chain(ctx, x + 0.5, y - 58 - dy, x + 1, y - 50 - dy, 2.6, da);
-  lantern(ctx, x + 1, y - 32 - dy, 5, flick, da, time);
-  if (p > 0.12 && p < 0.3) dust(ctx, x - 8, y - 1, 4 + (p - 0.12) * 40, (0.3 - p) * 4);
-  // embers rising off it, motes circling in the light
-  for (let i = 0; i < 8; i++) {
-    const v = loop(time * 0.45 + hash(i * 2.2));
-    if (i % 2) ember(ctx, x + Math.sin(v * 5 + i) * 10, y - 60 - v * 80, 1.2, sinp(v) * 0.8);
-    else {
-      const an = v * TAU + i;
-      mote(ctx, x + Math.cos(an) * inner * 0.7, y - 6 - v * 30 + Math.sin(an) * 4, 1.1, sinp(v));
-    }
+  const sec = p * (z.warn ?? 4);
+  // drawn a tug at a time, the way curtains are: four good pulls
+  const pull = (q) => {
+    const n = 4;
+    const i = Math.min(n - 1, Math.floor(q * n));
+    return (i + ease(clamp((q * n - i) * 1.5, 0, 1))) / n;
+  };
+  const q = W(p, 0.06, 0.98);
+  const pos = pull(q) * 0.86;
+  const tug = Math.sin(Math.PI * clamp(loop(q * 4) * 1.5, 0, 1)) * (q > 0 && q < 1 ? 1 : 0);
+  herGlow(ctx, x, y, inner, S(p, 0, 0.2), time);
+  const dr = springy(W(sec, 0, 0.6));
+  standing(ctx, x, y - (1 - Math.min(1, dr)) * 50, CS, twang(sec - 0.35, 7, 1.6) * 0.5 + Math.sin(time * 1.8) * 0.05, 1.2, time, S(sec, 0, 0.2));
+  if (sec > 0.28 && sec < 0.9) for (const sd of [-1, 1]) dust(ctx, x - 12 + sd * (8 + (sec - 0.28) * 34), y - 3, 7, 1 - (sec - 0.28) / 0.62, WARM[0], WARM[2]);
+  rail(ctx, x, y, half + 30, S(p, 0, 0.12));
+  for (const sd of [-1, 1]) drape(ctx, y, x + sd * mix(half, inner + 8, pos), x + sd * (half + 20), sd, 0, sd * 0.16 * tug, time, 0.95);
+  for (let i = 0; i < 2; i++) {
+    const a = time * (1.4 + i * 0.5) + i * 3;
+    moth(ctx, x + Math.cos(a) * 46, y - 56 + Math.sin(a * 1.6) * 20, 0.95, time, i, S(p, 0.1, 0.25), -Math.sin(a) * 0.35);
   }
 }
 function lastHit(ctx, z, x, y, u, e, fade, time) {
   const inner = z.inner ?? 86;
-  // the dark slams in from both walls to the light's edge, then draws back, its smoke rolling away
-  const slam = ease(W(u, 0, 0.12));
-  const back = S(u, 0.5, 1);
-  for (const sd of [-1, 1]) darkWall(ctx, y, x + sd * mix(inner + 120, inner + 8, slam) + sd * back * 520, sd, 1 - back, time, 1);
-  // the light flares and holds: rays, a burst, shock rings
-  const fl = band(u, 0.06, 0.1, 0.22, 0.65);
-  if (fl > 0.01) {
-    glow(ctx, x, y - 40, inner * 1.7, '#fff0c8', 0.65 * fl);
-    rays(ctx, x, y - 40, 14, inner * 1.25, 14, fl * 0.45, GOLD[0], u, 8);
-    burst(ctx, x, y - 44, 44, fl, '#fff6dc', 10, u);
-  }
-  for (const [d, k] of [[0.06, 1], [0.14, 0.6]]) {
-    const v = W(u, d, d + 0.55);
-    if (v > 0 && v < 1) shock(ctx, x, y, inner * (0.6 + ease(v) * 0.6), (1 - v) * k, 2 * k, GOLD[2]);
-  }
-  const ka = 1 - S(u, 0.6, 0.95);
-  nightRing(ctx, x, y, inner, 1 - S(u, 0.5, 0.95), time, 6, GOLD[2], 0.2 + fl);
-  crook(ctx, x - 8, y - 60, 6, 0, ka, time);
-  chain(ctx, x + 0.5, y - 58, x + 1, y - 50, 2.6, ka);
-  lantern(ctx, x + 1, y - 32, 5, 1.6 - u, ka, time);
-  for (let i = 0; i < 14; i++) {
-    const vv = W(u, 0.08 + hash(i) * 0.1, 0.9);
-    if (vv <= 0 || vv >= 1) continue;
-    const an = (i / 14) * TAU;
-    sparkle(ctx, x + Math.cos(an) * (20 + ease(vv) * inner * 1.1), y - 40 + Math.sin(an) * (10 + ease(vv) * 46), 2.6 * (1 - vv), 1 - vv, GOLD[1]);
-  }
-  for (let i = 0; i < 10; i++) {
-    const vv = W(u, 0.1 + hash(i * 3) * 0.3, 1);
-    if (vv <= 0 || vv >= 1) continue;
-    ember(ctx, x + (hash(i * 5.5) - 0.5) * inner * 1.4 + Math.sin(vv * 6 + i) * 6, y - 20 - vv * 90, 1.3, sinp(vv));
+  const half = 700;
+  // shut with a swish, right up to the light, which will not have it; then thrown open on the morning
+  const shut = ease(W(u, 0, 0.09));
+  const bump = twang((u - 0.09) * 1.5, 11, 4.4);
+  const open = S(u, 0.42, 0.86);
+  const gone = 1 - S(u, 0.8, 1);
+  const start = mix(inner + 8 + (half - inner - 8) * 0.14, inner + 5, shut) + Math.max(0, bump) * 30;
+  herGlow(ctx, x, y, inner * (1 + 0.06 * Math.max(0, bump)), gone, time, 0.1);
+  const v = W(u, 0.08, 0.55);
+  // the light swelling up against them: three flat rounds of it
+  if (v > 0 && v < 1) for (const [k, c] of [[1, WARM[2]], [0.78, WARM[1]], [0.54, WARM[0]]]) faded(ctx, (1 - v) ** 1.2 * 0.13, () => {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.ellipse(x, y, inner * k * (0.75 + 0.3 * ease(v)), inner * k * (0.8 + 0.5 * ease(v)), 0, Math.PI, TAU);
+    ctx.ellipse(x, y, inner * k * (0.75 + 0.3 * ease(v)), inner * k * 0.24, 0, 0, Math.PI);
+    ctx.fill();
+  });
+  standing(ctx, x, y, CS, bump * 0.4, 1.5 - S(u, 0.5, 1) * 0.5, time, gone);
+  rail(ctx, x, y, half + 30, gone);
+  for (const sd of [-1, 1]) {
+    drape(ctx, y, x + sd * mix(start, half, open), x + sd * (half + 20), sd, open * 0.6, sd * (-0.12 * Math.max(-0.6, bump) - 0.22 * sinp(open)), time, 0.97 * gone);
+    for (let i = 0; i < 4; i++) {
+      const vv = W(u, 0.07 + i * 0.025, 0.5 + i * 0.05);
+      if (vv > 0 && vv < 1) cloud(ctx, x + sd * (inner + 10 + i * 24 + ease(vv) * 12), y - 7 - ease(vv) * (12 - i * 2), 13 - i * 1.5, 1 - vv, MIST);
+    }
   }
 }
 

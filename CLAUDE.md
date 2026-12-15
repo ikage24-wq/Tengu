@@ -415,8 +415,12 @@ until fixed. Everything else is checked by eye on strips, close-ups and a real m
 
 **Boss fights:** full super armor (only a flash, never a stagger, tests/boss-armor.test.js); a fight idle in
 character; posed wind-ups and strikes (elbows bent ≥25°); every cast's effect fully detailed in her own look;
-FFXIV-style named rotations per phase with a cast bar (`world/bossfight.js`), new themed mechanics from her own
-story (mechanics library `docs/mechanics.md`), ~1.5-2 minutes for a group, and the human-dodge check passing
+FFXIV-style named rotations with a cast bar (`world/bossfight.js`), new themed mechanics from her own
+story (mechanics library `docs/mechanics.md`); the fight goes by its story, never by the boss's health (`actDone`, Acts:
+each part's casts once through, in order, the early parts 3-4 casts, the last going round; her room's light moves on
+with every cast; older bosses change over as they're remade); side-on attacks, each LOW (hop it, or a ledge), HIGH
+(stay down) or FULL HEIGHT (`tall`: sideways only), the drawing showing exactly which, what's dropped on someone on a
+ledge landing on the ledge; ~1.5-2 minutes for a group, and the human-dodge check passing
 (a fail means more time or a second way out, never a test change). Unique entrances opening with the group's
 walk-in (`{ walkin: true }`), close-up scenes with her own lettering and panel colours; cutscenes draw the hero
 and NPCs as the game draws them.

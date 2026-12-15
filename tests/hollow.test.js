@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import { createWorld, updateWorld, loadMap, killMob } from './support/world.js';
 import { createBots, makeBotCharacter, recruitBot } from '../src/world/bots.js';
 import { joinParty } from '../src/world/party.js';
-import { startRun, gradeOf, noteHit, HARD } from '../src/world/dungeon.js';
+import { startRun, gradeOf, noteHit, HARD, dangerFor } from '../src/world/dungeon.js';
 import { MOBS } from '../src/data/mobs.js';
 import { NQ_ROTATIONS } from '../src/world/nightquill.js';
+import { CH_ROTATIONS } from '../src/world/chanterelle.js';
 import { AL_ROTATIONS, LULLABY, STONE_LINES, stayWith } from '../src/world/alder.js';
 import { AL_FX, AL_HOLD } from '../src/render/alder/looks.js';
 
@@ -78,7 +79,7 @@ test('the sap floods the Root Gate floor now and then, and only the floor', () =
   assert.ok(w.char.hp >= up - 1);
 });
 
-test('Mother Alder sings a line of her lullaby with each cast, turns to Summer, holds on at a third till her lullaby is sung back to her on the note stones, and falls asleep at the end', () => {
+test('Mother Alder sings a line of her lullaby with each cast, turns to Summer when Spring is sung through, then holds on till her lullaby is sung back to her on the note stones, and falls asleep at the end', () => {
   const w = run();
   loadMap(w, 'hollow6', 'west');
   const m = w.mobs.find((x) => x.def.id === 'alder');
@@ -90,18 +91,18 @@ test('Mother Alder sings a line of her lullaby with each cast, turns to Summer, 
   assert.ok(m.cast && AL_ROTATIONS.spring.some((c) => c.cast === m.cast.name), 'a Spring cast');
   assert.equal(m.saying?.line, LULLABY[0], 'her first line');
   assert.ok(w.dungeon.zones.some((z) => !z.hit && z.look?.startsWith('al')), 'warned in her own look');
-  // Summer from 65%, once her cast is done.
-  m.hp = m.def.hp * 0.6;
-  for (let k = 0; k < 80 && m.mech.phase !== 2; k++) step(w, 0.1);
+  // Summer once Spring is sung through, whatever her health.
+  for (let k = 0; k < 600 && m.mech.phase !== 2; k++) step(w, 0.1);
   assert.equal(m.mech.phase, 2, 'Summer');
-  // Blows can't take her below a third...
-  const third = Math.ceil(m.def.hp / 3);
-  m.hp = third + 50;
+  assert.equal(m.mech.line, AL_ROTATIONS.spring.length, 'every Spring cast sung once');
+  // Blows can't take the last tenth of her health while he isn't free...
+  const last = Math.ceil(m.def.hp / 10);
+  m.hp = last + 50;
   const dealt = noteHit(w, m, { damage: 99999, party: null });
-  assert.equal(m.hp - dealt, third, 'no lower than a third');
+  assert.equal(m.hp - dealt, last, 'no lower than a tenth');
   m.hp -= dealt;
-  step(w, 0.1);
-  // ...where she clutches Elder Yomogi (her cast dropped) and nothing gets past her: Sing Her to Sleep.
+  // ...and worn down to it early, she turns to him as soon as her cast is done: Sing Her to Sleep.
+  for (let k = 0; k < 120 && m.mech.phase !== 3; k++) step(w, 0.1);
   assert.ok(m.holding && m.shield && m.mech.phase === 3, 'she holds on');
   assert.ok(!w.dungeon.room.adds.length, "no Root Tendrils (they were Gnarlroot's)");
   assert.equal(noteHit(w, m, { damage: 500, party: null }), 0, 'nothing gets past while she holds on');
@@ -154,6 +155,64 @@ test('Mother Alder sings a line of her lullaby with each cast, turns to Summer, 
 });
 
 // Her own look for every cast (render/alder/looks.js), each warned and landing on its own hold.
+// A fight goes by its story, not by the boss's health (world/bossfight.js Acts; the player, 2026-12-15).
+const ACTS = [
+  ['hollow2', 'chanterelle', [CH_ROTATIONS.MORNING, CH_ROTATIONS.AFTERNOON, CH_ROTATIONS.HARVEST], 'kgDay'],
+  ['hollow4', 'nightquill', [NQ_ROTATIONS.FIRST, NQ_ROTATIONS.LIGHTS_OUT, NQ_ROTATIONS.DAWN], 'nqNight'],
+  ['hollow6', 'alder', [AL_ROTATIONS.spring, AL_ROTATIONS.summer, AL_ROTATIONS.holding], 'alSong'],
+];
+for (const hurt of [false, true]) {
+  test(`the Hollow's bosses play each part of their fight through once, in order, ${hurt ? 'nearly beaten' : 'unhurt'}`, () => {
+    for (const [room, id, acts, light] of ACTS) {
+      const w = run();
+      loadMap(w, room, 'west');
+      w.god = true;
+      const m = w.mobs.find((x) => x.def.id === id);
+      m.engaged = true;
+      m.threat = { you: 10 };
+      const casts = [];
+      let last = null;
+      let lit = 0;
+      for (let i = 0; i < 60 * 80 && (m.mech?.phase ?? 1) < 3; i++) {
+        m.hp = m.def.hp * (hurt ? 0.12 : 1);
+        updateWorld(w, DT, idle);
+        if (w.scene) w.scene = null;
+        if (m.cast && m.cast !== last) casts.push(m.cast.name);
+        last = m.cast;
+        assert.ok((w.map[light] ?? 0) >= lit - 1e-6, `${id}: her room's light only ever goes on`);
+        lit = w.map[light] ?? 0;
+      }
+      assert.deepEqual(casts, [...acts[0], ...acts[1]].map((c) => c.cast), `${id}: every cast once, in order`);
+      assert.ok(casts.length <= 8, `${id}: short early parts, so a good group sees the last`);
+    }
+  });
+}
+
+// Seen from the side, a ledge is a way out only of what lies low (world/dungeon.js inZone).
+test("no ledge is out of the Hollow bosses' full-height attacks, and something dropped on someone up there lands there", () => {
+  const w = run();
+  loadMap(w, 'hollow4', 'west');
+  const m = w.mobs.find((x) => x.def.id === 'nightquill');
+  m.mech = { phase: 1 };
+  const ledge = { x: 220, y: 462, onGround: true };
+  Object.assign(w.body, ledge, { vx: 0, vy: 0 });
+  const up = [{ id: 'you', body: w.body, role: 'dps' }];
+  const lay = (cast) => {
+    w.dungeon.zones = [];
+    Object.values(NQ_ROTATIONS).flat().find((c) => c.cast === cast).run(w, m, up);
+    return w.dungeon.zones;
+  };
+  const caught = () => dangerFor(w, { ...ledge }) != null;
+  lay('Lantern Sweep');
+  assert.ok(caught(), 'the light is floor to rafters');
+  lay('Last Light');
+  assert.ok(caught(), 'the curtains too');
+  assert.ok(lay('Feather Flurry').some((z) => z.x === ledge.x && z.y === ledge.y), 'a feather on the ledge');
+  const [walk] = lay('Night Rounds');
+  assert.equal(walk.kind, 'sweep', 'the lantern runs along the floor');
+  assert.ok(!caught() && !walk.high, 'and a ledge is over it');
+});
+
 test("every one of Mother Alder's casts is drawn in her own look", () => {
   const looks = new Set();
   for (const list of Object.values(AL_ROTATIONS)) for (const c of list) if (c.look) looks.add(c.look);

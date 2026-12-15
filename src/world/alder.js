@@ -4,21 +4,23 @@
 // story: the star went ding, the little ones ran away, all but Elder Yomogi, who stayed for the end; so she held on.
 // Her fight is a lullaby in three seasons. Every cast is named on her cast bar and drawn in her own look
 // (render/alder/looks.js: seeds and sprouts, falling leaves, bark and roots, rose and fresh green, the Heart
-// Seed's warm light), and with each she sings the next line of her lullaby over her head (m.saying.line). Phases
-// go by her health:
-//   Spring (to 65%)   There, There (she pats the tank's head: everyone else, step clear); Seed Sowing (seeds
+// Seed's warm light), and with each she sings the next line of her lullaby over her head (m.saying.line). The
+// seasons go by her song (world/bossfight.js Acts): a season is a verse, sung through once; the last goes round.
+//   Spring            There, There (she pats the tank's head: everyone else, step clear); Seed Sowing (seeds
 //                     scattered on everyone's spot and a few more burst into bramble blooms one after another:
 //                     step off them in turn); Falling Leaves (a big leaf drifts onto each of you: spread out);
 //                     Sing Along (she hums a note to one of you: gather on them and sing it back together).
-//   Summer (to 1/3)   Growth Rings (rings of new wood grow out from her: out, in, out); Tuck In (her moss quilt
-//                     tucks in one half of the room, then the other: move to the open side, then back across);
-//                     Undergrowth (brambles fill the floor for a few beats: up onto the root shelves); and
-//                     Spring's, quicker.
-//   Sing Her to Sleep (at 1/3) she clutches Elder Yomogi and her song falters: four note stones light up one after
+//   Summer            Growth Rings (a tree's rings, standing upright round her: out, in, out); Tuck In (her moss quilt
+//                     tucks in one half of the room, then the other: move to the open side, then back across,
+//                     or up onto a shelf); Undergrowth (brambles fill the floor for a few beats: up onto the
+//                     root shelves); Sing Along.
+//   Sing Her to Sleep  she clutches Elder Yomogi and her song falters: four note stones light up one after
 //                     another, on the floor and up on the low shelves; someone stands on each as it chimes, singing
 //                     a line back to her. Each line loosens her hold; after the fourth she lets him go. A stone
 //                     nobody stands on: she holds on tighter (a soft hit on everyone) and it comes round again.
-//                     Till then nothing takes her below a third. (Her own, 2026-11-30, in place of Gnarlroot's
+//                     She can't be beaten till he's free (a strong group would miss the heart of her story): the
+//                     last tenth of her health waits for it, and if she's worn down to that early, she turns to him
+//                     as soon as her cast is done. (Her own, 2026-11-30, in place of Gnarlroot's
 //                     Root Tendrils: FFXIV's towers in her lullaby.)
 //   Winter (the end)  Stay With Me (she reaches for one of you: that one stays in her arms to the song's last
 //                     note; anyone else in reach is swept aside, and if the one she reached for walks away, the
@@ -31,7 +33,7 @@
 
 import { addZone, callout, hurtMember } from './dungeon.js';
 import { navOf } from './nav.js';
-import { runRotation, buster, stack, spread, tankOf, raidwide } from './bossfight.js';
+import { runRotation, actDone, storyAt, footY, buster, stack, spread, tankOf, raidwide } from './bossfight.js';
 
 export const ALDER_MECHS = new Set(['alder']);
 const AL = { pat: 300, seed: 150, leaf: 130, note: 360, ring: 170, tuck: 200, bramble: 60, embrace: 240, broken: 260, last: 170, hush: 190, squeeze: 140 };
@@ -66,10 +68,11 @@ const PAT = { gap: 2.9, look: 'alPat', cast: 'There, There', dur: 2.6, pose: 'pa
 function sow(w, m, up, dur) {
   const F = floorOf(w);
   const gy = w.map.groundY;
-  const spots = up.map((g) => g.body.x);
-  for (let k = 0; k < 2; k++) spots.push(F.x0 + Math.random() * (F.x1 - F.x0));
-  spots.sort((a, b) => Math.abs(a - m.x) - Math.abs(b - m.x));
-  spots.forEach((x, i) => addZone(w, { kind: 'circle', x, y: gy, w: 72, warn: dur + i * 0.32, damage: AL.seed, from: m, noSprout: true, look: 'alSeed', seed: i, dodgeIn: DUE, call: 'seeds' }));
+  // (on whatever each is standing on: a shelf is no way out of them)
+  const spots = up.map((g) => [g.body.x, footY(w, g.body)]);
+  for (let k = 0; k < 2; k++) spots.push([F.x0 + Math.random() * (F.x1 - F.x0), gy]);
+  spots.sort((a, b) => Math.abs(a[0] - m.x) - Math.abs(b[0] - m.x));
+  spots.forEach(([x, y], i) => addZone(w, { kind: 'circle', x, y, w: 72, warn: dur + i * 0.32, damage: AL.seed, from: m, noSprout: true, look: 'alSeed', seed: i, dodgeIn: DUE, call: 'seeds' }));
 }
 const SOW = { gap: 2.9, look: null, cast: 'Seed Sowing', dur: 2.5, pose: 'sow', sub: 'Seeds scattered all over: step off each one before it blooms!', run: (w, m, up) => sow(w, m, up, 2.5) };
 
@@ -85,12 +88,13 @@ function singAlong(w, m, up, dur) {
 const SING = { gap: 2.9, look: 'alNote', cast: 'Sing Along', dur: 3, pose: 'hum', sub: 'She hums a note to one of you: everyone gather on them and sing it back!', run: (w, m, up) => singAlong(w, m, up, 3) };
 
 // ---------- Summer ----------
-// Growth Rings: a tree's rings of new wood grow out from her: get out, then in, then out again.
+// Growth Rings: the rings of a tree, seen from the side as you'd see them on a cut trunk, standing upright round her:
+// the middle of it (out!), then all that's outside it, floor to roof (in!), then the middle again.
 function rings(w, m, dur) {
   const gy = w.map.groundY;
-  addZone(w, { kind: 'circle', x: m.x, y: gy, w: 280, warn: dur, damage: AL.ring, from: m, noSprout: true, look: 'alRing', ring: 0, dodgeIn: DUE });
-  addZone(w, { kind: 'donut', x: m.x, y: gy, w: w.map.width * 3, inner: 124, warn: dur + 1.7, damage: AL.ring, from: m, look: 'alRing', ring: 1, dodgeIn: DUE });
-  addZone(w, { kind: 'circle', x: m.x, y: gy, w: 280, warn: dur + 3.3, damage: AL.ring, from: m, noSprout: true, look: 'alRing', ring: 2, dodgeIn: DUE });
+  addZone(w, { kind: 'circle', round: true, x: m.x, y: gy, w: 280, warn: dur, damage: AL.ring, from: m, noSprout: true, look: 'alRing', ring: 0, dodgeIn: DUE });
+  addZone(w, { kind: 'donut', tall: true, x: m.x, y: gy, w: w.map.width * 3, inner: 124, warn: dur + 1.7, damage: AL.ring, from: m, look: 'alRing', ring: 1, dodgeIn: DUE });
+  addZone(w, { kind: 'circle', round: true, x: m.x, y: gy, w: 280, warn: dur + 3.3, damage: AL.ring, from: m, noSprout: true, look: 'alRing', ring: 2, dodgeIn: DUE });
 }
 const RINGS = { gap: 2.9, look: null, cast: 'Growth Rings', dur: 2.6, pose: 'rings', sub: 'Rings of new wood grow out from her: out, then in, then out again!', run: (w, m) => rings(w, m, 2.6) };
 
@@ -107,7 +111,7 @@ function tuck(w, m, dur) {
     addZone(w, { kind: 'band', x: a, w: b - a, warn: dur + k * TUCK_AFTER, damage: AL.tuck, from: m, look: 'alRoot', side, step: k, dir: -side, showAt: k ? dur - 0.5 : 0, dodgeIn: k ? TUCK_AFTER - 0.5 : undefined });
   });
 }
-const TUCK = { gap: 2.9, look: null, cast: 'Tuck In', dur: 2.6, pose: 'tuck', sub: 'Her quilt tucks in one half of the room, then the other: move to the open side, then back!', run: (w, m) => tuck(w, m, 2.6) };
+const TUCK = { gap: 2.9, look: null, cast: 'Tuck In', dur: 2.6, pose: 'tuck', sub: 'Her quilt tucks in one half of the room, then the other: move to the open side, then back, or get up onto a shelf!', run: (w, m) => tuck(w, m, 2.6) };
 
 // Undergrowth: brambles grow up over the whole floor and stay a few beats: up onto the root shelves. (The group
 // head for the shelves while it's coming: alderUndergrowth, world/hollow.js floodComing.)
@@ -166,7 +170,8 @@ export function stayWith(world) {
   return m ? { id: m.mech.chosen.id, x: m.x, r: ARMS } : null;
 }
 
-// The Last Leaves: a wave of falling leaves sweeps the room from one wall to the other: follow on behind it.
+// The Last Leaves: a wave of falling leaves, from the roof down, sweeps the room from one wall to the other: follow on
+// behind it (no shelf is out of it).
 function lastLeaves(w, m, dur) {
   const F = floorOf(w);
   const n = 5;
@@ -174,7 +179,7 @@ function lastLeaves(w, m, dur) {
   const dir = Math.random() < 0.5 ? 1 : -1;
   for (let k = 0; k < n; k++) {
     const x = dir > 0 ? F.x0 + k * bw : F.x1 - (k + 1) * bw;
-    addZone(w, { kind: 'band', x: x - 14, w: bw + 28, warn: dur + k * 0.6, damage: AL.last, from: m, look: 'alLast', dir, step: k, of: n, dodgeIn: DUE });
+    addZone(w, { kind: 'band', tall: true, x: x - 14, w: bw + 28, warn: dur + k * 0.6, damage: AL.last, from: m, look: 'alLast', dir, step: k, of: n, dodgeIn: DUE });
   }
 }
 const LAST = { gap: 2.9, look: null, cast: 'The Last Leaves', dur: 2.6, pose: 'release', sub: 'The last leaves sweep across the room: follow along behind the wave!', run: (w, m) => lastLeaves(w, m, 2.6) };
@@ -186,13 +191,16 @@ const HUSH = { gap: 2.9, look: 'alHush', cast: 'Hush', dur: 3, pose: 'hush', sub
 const cradled = (step) => ({ ...step, pose: 'cradle' });
 
 const SPRING = [PAT, SOW, LEAVES, SING];
-const SUMMER = [RINGS, PAT, TUCK, SOW, UNDER, LEAVES, SING];
+const SUMMER = [RINGS, TUCK, UNDER, SING];
 const HOLDING = [{ ...cradled(LEAVES), gap: 4.2 }];
 const WINTER = [STAY, LAST, PAT, HUSH, LEAVES, RINGS, SING, TUCK];
 // (for tests and the studio)
 export const AL_ROTATIONS = { spring: SPRING, summer: SUMMER, holding: HOLDING, winter: WINTER };
 
-// ---------- Sing Her to Sleep (at a third) ----------
+// (how far her song has got, for her room: 0 spring, 1 summer, 2 holding on, 3 winter)
+const SONG = [SPRING, SUMMER, HOLDING, WINTER];
+
+// ---------- Sing Her to Sleep ----------
 // Four note stones, one after another (two lit at most), each a line of her lullaby sung back to her by whoever
 // stands on it as it chimes. A helper is picked for each as it lights (the nearest not already on one, the tank
 // last: world/dungeon.js roleThink sends them); anyone standing on it sings it.
@@ -267,21 +275,22 @@ function endCast(m, s) {
   if (s.rot) s.rot.end = null;
 }
 
-// Blows can't take her past a third till Yomogi is free (so she always gets to hold on to him first). (A third
-// in whole points, the same one her turn checks, so a blow stopped there turns her.)
-const thirdOf = (m) => Math.ceil(m.def.hp / 3);
+// Blows can't take the last tenth of her health till Yomogi is free (so she always gets to hold on to him first). (In
+// whole points, the same ones her turn checks, so a blow stopped there turns her.)
+const lastOf = (m) => Math.ceil(m.def.hp / 10);
 export function alderDamage(m, damage) {
   if (!ALDER_MECHS.has(m.def.mech) || m.mech?.freed) return damage;
-  return Math.max(0, Math.min(damage, m.hp - thirdOf(m)));
+  return Math.max(0, Math.min(damage, m.hp - lastOf(m)));
 }
 
 export function alderBoss(world, m, up, dt) {
   const now = world.now;
   const room = world.dungeon.room;
+  if (!m.mech && world.map) world.map.alSong = 0;
   const s = (m.mech ??= { phase: 1, line: 0 });
-  const frac = m.hp / m.def.hp;
-  // Sing Her to Sleep: at a third she clutches Elder Yomogi, and the note stones begin.
-  if (!s.held && m.hp <= thirdOf(m)) {
+  // Sing Her to Sleep: summer sung through (or worn down to her last tenth before it, so nobody stands there hitting
+  // her for nothing), she clutches Elder Yomogi, and the note stones begin.
+  if (!s.held && !m.cast && ((s.phase === 2 && actDone(m, SUMMER)) || m.hp <= lastOf(m))) {
     s.held = true;
     s.phase = 3;
     endCast(m, s);
@@ -303,9 +312,9 @@ export function alderBoss(world, m, up, dt) {
     callout(world, 'Elder Yomogi is free!', 'Winter: she sings her lullaby to its end');
   }
   m.shield = Boolean(s.held && !s.freed);
-  m.minHp = s.freed ? 0 : thirdOf(m);
-  // (Summer, once her cast is done; holding on and letting go turn at once, above)
-  if (s.phase === 1 && frac <= 0.65 && !m.cast) {
+  m.minHp = s.freed ? 0 : lastOf(m);
+  // (spring sung through: Summer)
+  if (s.phase === 1 && actDone(m, SPRING)) {
     s.phase = 2;
     m.phaseAt = now;
     callout(world, 'Summer!', 'The Hollow grows round her: watch the rings, the roots and the floor!');
@@ -323,9 +332,10 @@ export function alderBoss(world, m, up, dt) {
   if (room.undergrowth && now > room.undergrowth.until) room.undergrowth = null;
   // (a turn of the season: her own little moment before the next cast)
   if (m.phaseAt != null && now - m.phaseAt < 1.8) return true;
-  const list = s.phase === 1 ? SPRING : s.phase === 2 ? SUMMER : s.phase === 3 ? HOLDING : WINTER;
+  if (world.map) world.map.alSong = (world.map.alSong ?? 0) + (storyAt(m, SONG, now) - (world.map.alSong ?? 0)) * Math.min(1, dt * 0.8);
+  const list = SONG[s.phase - 1];
   const was = m.cast;
-  const busy = runRotation(world, m, list, up, dt);
+  const busy = runRotation(world, m, list, up, dt, { quicken: s.phase === 4 });
   // each new cast sings the next line of her lullaby over her head
   if (m.cast && m.cast !== was) {
     m.saying = { line: LULLABY[s.line % LULLABY.length], at: now, dur: m.cast.dur };

@@ -22,6 +22,7 @@
 
 import { addZone, callout } from './dungeon.js';
 // (fights tuned in Tengu Studio: data/fights/)
+import { navOf, surfaceBelow } from './nav.js';
 import { FIGHT_TUNES } from '../data/fights/index.js';
 
 // A step's timing, tuned in the studio or its own: { gap, dur }. (Tengu Studio's fight editor, dev only, can
@@ -112,13 +113,39 @@ export const tankOf = (up) => up.find((g) => g.role === 'tank') ?? up[0];
 export const healerOf = (up) => up.find((g) => g.role === 'healer') ?? pick(up);
 export const dpsOf = (up) => { const d = up.filter((g) => g.role !== 'tank' && g.role !== 'healer'); return d.length ? pick(d) : pick(up); };
 
+// ---------- Acts: a fight that goes by its own story ----------
+// (The player, 2026-12-15: phases by health are a bad idea. A strong group skipped attacks nobody had seen, a weak one
+// sat through the same four over and over. So an act is a list of casts played through once, in order, and the next
+// begins when it's done; the last goes round, a touch quicker each time, till the boss falls. Health only says when the
+// fight ends. Keep the early acts short (three or four casts), so that a good group still sees the last one.)
+// Whether m has played `list` right through (and isn't casting)...
+export const actDone = (m, list) => !m.cast && m.mech.rot?.list === list && (m.mech.rot.laps ?? 0) >= 1;
+// ...and how far through it she is, 0..1 (what her room's light follows, so a turn is seen coming).
+export function actPart(m, list, now) {
+  const s = m.mech.rot;
+  if (s?.list !== list) return 0;
+  if (s.laps) return 1;
+  const cast = m.cast ? Math.min(1, (now - m.cast.t0) / Math.max(0.2, m.cast.dur)) : 0;
+  return (s.i + cast) / list.length;
+}
+// Where the story has got to, 0..acts-1, in between as an act goes on: most of the way to the next act by its end, the
+// rest as it turns.
+export const storyAt = (m, acts, now) => Math.min(acts.length - 1, m.mech.phase - 1 + 0.6 * actPart(m, acts[m.mech.phase - 1], now));
+
+// The top of whatever `body` is standing on or over: a thing dropped on someone up on a ledge lands on the ledge.
+export function footY(world, body) {
+  const nav = navOf(world.map);
+  const s = nav.surfaces[surfaceBelow(nav, body.x, body.y - 4)];
+  return s ? s.yAt(Math.max(s.x1, Math.min(s.x2, body.x))) : world.map.groundY;
+}
+
 // ---------- The rotation ----------
 // Runs `list` for boss m (its state in m.mech.rot, so a wipe resets it). Returns true while m is
 // casting (it doesn't swing at the tank then). `ctx` is passed on to each step's run().
 export function runRotation(world, m, list, up, dt, ctx = {}) {
   const s = (m.mech.rot ??= { i: 0, wait: list[0] ? timing(m, list[0]).gap : 2, list });
   // A new list (a new phase): start it from the top, after its first gap.
-  if (s.list !== list) Object.assign(s, { i: 0, wait: list[0] ? timing(m, list[0]).gap : 2, list, end: null });
+  if (s.list !== list) Object.assign(s, { i: 0, wait: list[0] ? timing(m, list[0]).gap : 2, list, end: null, laps: 0 });
   globalThis.__tenguFight?.seen?.(m, list, s, world.now);
   const caster = ctx.caster ?? m;
   if (s.end != null) {
@@ -135,7 +162,9 @@ export function runRotation(world, m, list, up, dt, ctx = {}) {
       s.who = null;
       s.end = null;
       s.i = (s.i + 1) % list.length;
-      s.wait = timing(m, list[s.i]).gap;
+      // (each time round again a touch quicker, if asked: the last act of a fight, until she falls)
+      if (!s.i) s.laps = (s.laps ?? 0) + 1;
+      s.wait = timing(m, list[s.i]).gap * (ctx.quicken ? Math.max(0.65, 0.88 ** (s.laps ?? 0)) : 1);
     }
     return true;
   }

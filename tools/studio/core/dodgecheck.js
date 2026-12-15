@@ -52,6 +52,8 @@ export const mover = (z) => Boolean(z.push || z.drift || z.pull);
 // Does a human standing at x on a surface whose top is y get hit as it lands (world/dungeon.js inZone)? (Sweeps
 // and waves hit as their fronts pass: survive.)
 export function hits(z, x, y, groundY) {
+  if (z.tall) y = z.kind === 'circle' || z.kind === 'donut' ? z.y : groundY;
+  if (z.round) return Math.hypot(x - z.x, y - z.y) < z.w / 2 + 6;
   if (z.kind === 'circle') return Math.abs(x - z.x) < z.w / 2 + 6 && Math.abs(y - z.y) < 16;
   if (z.kind === 'floor') return Math.abs(y - groundY) < 2;
   if (z.kind === 'donut') return Math.abs(x - z.x) > z.inner - 4 && Math.abs(x - z.x) < z.w / 2 + 6 && Math.abs(y - z.y) < 34;

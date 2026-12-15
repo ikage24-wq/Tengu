@@ -1298,7 +1298,12 @@ function bossMove(world, m, up, dt) {
 }
 
 // A zone going off: whoever is standing in it gets hit.
+// (Seen from the side, a zone has a height as well: `tall`, floor to ceiling, so a ledge is no way out of it;
+// `round`, an upright ring or disc, measured straight from its middle; else it lies low along the floor, and a hop or
+// a ledge takes you over it. Its look has to show which.)
 function inZone(world, z, body) {
+  if (z.tall) body = { x: body.x, y: z.kind === 'circle' || z.kind === 'donut' ? z.y : world.map.groundY, onGround: true };
+  if (z.round) return Math.hypot(body.x - z.x, body.y - z.y) < z.w / 2 + 6;
   if (z.kind === 'circle' || z.kind === 'tower') return Math.abs(body.x - z.x) < z.w / 2 + 6 && Math.abs(body.y - z.y) < 16;
   // (world/mechanics.js: a blast everywhere but in the shadow behind a stone; a sweep or a wave where its front is)
   if (z.kind === 'cover') return !inShadow(z, body.x);

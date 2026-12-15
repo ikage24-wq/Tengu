@@ -1,16 +1,18 @@
 // Lady Chanterelle, the Prim Forager (Rootwood Hollow's first boss, remade 2026-11-29 with her new look,
 // render/chanterelle/). A badger lady out foraging with her trug and trowel, fought as a day of her
 // foraging: every cast is named on her cast bar and drawn in her own look (render/chanterelle/looks.js:
-// golden chanterelles, red toadstools, willow and loam, her rust ribbon). Phases go by her health:
-//   Morning Forage (to 65%)   Trowel Jab (the tank's marker); Tsk, Tsk! (everyone); Spore Shake (a spore
+// golden chanterelles, red toadstools, willow and loam, her rust ribbon). Her day goes by her
+// own work (world/bossfight.js Acts): each part of it is played through once, and the last goes round till she falls.
+//   Morning Forage            Trowel Jab (the tank's marker); Tsk, Tsk! (everyone); Spore Shake (a spore
 //                             cloud on each of you: spread out); Truffle Hunt (she sniffs along the floor
 //                             and dirt mounds push up all over it; one glints gold where her truffle is:
 //                             stand on the gold one, the rest burst into mushroom rings).
-//   Afternoon Sorting (to 30%) Good Mushroom, Bad Mushroom (a giant golden chanterelle and a giant red
+//   Afternoon Sorting         Good Mushroom, Bad Mushroom (a giant golden chanterelle and a giant red
 //                             toadstool sprout either side of her; she points at the toadstool and it bursts
-//                             over its whole side of the room: go to the chanterelle's side); Basket Tip (a
+//                             over its whole side of the room, floor to roof, so no ledge is safe: go to the
+//                             chanterelle's side); Basket Tip (a
 //                             great trug tips over one of you: everyone in under it to share the load); a
-//                             bigger Truffle Hunt; the jab, the tsk.
+//                             scolding.
 //   Harvest Home (the end)    Bumper Crop (she stamps and the floor sprouts in rows running out from her
 //                             feet both ways: step in behind each row as it pops); Good Mushroom, Bad
 //                             Mushroom with a switch (her finger flicks and the two swap sides late);
@@ -19,7 +21,7 @@
 // m.mech.phase, m.phaseAt (a phase change: her own little moment before the next cast).
 
 import { addZone, callout } from './dungeon.js';
-import { runRotation, raidwide, buster, stack, spread, tankOf } from './bossfight.js';
+import { runRotation, actDone, storyAt, raidwide, buster, stack, spread, tankOf } from './bossfight.js';
 
 export const CHANTERELLE_MECHS = new Set(['chanterelle']);
 const CH = { buster: 300, raid: 95, spread: 120, mound: 150, toad: 170, tip: 400, crop: 150, tsk3: 60 };
@@ -59,12 +61,12 @@ function judge(w, m, dur, swap) {
   const bad = Math.random() < 0.5 ? -1 : 1;
   const x0 = m.x + bad * -18;
   const x1 = bad < 0 ? F.x0 - 40 : F.x1 + 40;
-  addZone(w, { kind: 'band', x: Math.min(x0, x1), w: Math.abs(x1 - x0), dir: bad, warn: dur, damage: CH.toad, from: m, look: 'chJudge', bossX: m.x, bad, swapAt: swap ? 0.62 : null });
+  addZone(w, { kind: 'band', tall: true, x: Math.min(x0, x1), w: Math.abs(x1 - x0), dir: bad, warn: dur, damage: CH.toad, from: m, look: 'chJudge', bossX: m.x, bad, swapAt: swap ? 0.62 : null });
   m.mech.judge = { bad, swapAt: swap ? 0.62 : null, t0: w.now, dur };
 }
 const JUDGE = (swap, dur) => ({
   gap: 2.4, look: null, cast: 'Good Mushroom, Bad Mushroom', dur, pose: 'judge',
-  sub: swap ? 'Watch her finger: the toadstool may switch sides! Go to the golden chanterelle' : 'The red toadstool bursts over its side: go to the golden chanterelle!',
+  sub: swap ? 'Watch her finger: the toadstool may switch sides! Go to the golden chanterelle' : 'The red toadstool bursts over its whole side, ledge and all: go to the golden chanterelle!',
   run: (w, m) => judge(w, m, dur, swap),
 });
 
@@ -95,7 +97,7 @@ function bumper(w, m, dur) {
     }
   }
 }
-const CROP = { gap: 2.6, look: null, cast: 'Bumper Crop', dur: 2.4, pose: 'stamp', sub: 'Rows of mushrooms sprout out from her feet: step in behind each row as it pops!', run: (w, m) => bumper(w, m, 2.4) };
+const CROP = { gap: 2.6, look: null, cast: 'Bumper Crop', dur: 2.4, pose: 'stamp', sub: 'Rows of mushrooms sprout out from her feet: hop over each row as it pops, or step in behind it!', run: (w, m) => bumper(w, m, 2.4) };
 
 // Tsk, Tsk, TSK!: three scoldings, one after another, the last the loudest.
 const TSK3 = {
@@ -105,22 +107,24 @@ const TSK3 = {
   },
 };
 
-const MORNING = [SPORES, JAB, TRUFFLE(5, 3.4), TSK];
-const AFTERNOON = [JUDGE(false, 3.2), TIP, JAB, TRUFFLE(6, 3.2), SPORES, TSK];
+const MORNING = [SPORES, JAB, TRUFFLE(5, 3.4)];
+const AFTERNOON = [JUDGE(false, 3.2), TSK, TIP];
 const HARVEST = [CROP, JUDGE(true, 3.2), TIP, JAB, TSK3, TRUFFLE(6, 3), SPORES];
+
+const DAY = [MORNING, AFTERNOON, HARVEST];
+// (for the tests)
+export const CH_ROTATIONS = { MORNING, AFTERNOON, HARVEST };
 
 export function chanterelleBoss(world, m, up, dt) {
   const now = world.now;
   if (!m.mech && world.map) world.map.kgDay = 0;
   const s = (m.mech ??= { phase: 1 });
-  const frac = m.hp / m.def.hp;
-  const phase = frac > 0.65 ? 1 : frac > 0.3 ? 2 : 3;
-  // (her Kitchen Garden's light turns with her day, eased over a few seconds: render/kitchengarden/)
-  if (world.map) world.map.kgDay = (world.map.kgDay ?? 0) + ((s.phase - 1) - (world.map.kgDay ?? 0)) * Math.min(1, dt * 0.8);
-  if (phase > s.phase && !m.cast) {
-    s.phase = phase;
+  // (her Kitchen Garden's light moves on with her day, a little with every cast: render/kitchengarden/)
+  if (world.map) world.map.kgDay = (world.map.kgDay ?? 0) + (storyAt(m, DAY, now) - (world.map.kgDay ?? 0)) * Math.min(1, dt * 0.8);
+  if (s.phase < DAY.length && actDone(m, DAY[s.phase - 1])) {
+    s.phase++;
     m.phaseAt = now;
-    if (phase === 2) callout(world, 'Afternoon Sorting!', 'She sorts the good from the bad: mind which mushroom she points at!');
+    if (s.phase === 2) callout(world, 'Afternoon Sorting!', 'She sorts the good from the bad: mind which mushroom she points at!');
     else callout(world, 'Harvest Home!', 'She stamps her boot: the whole floor is about to sprout!');
   }
   // (a phase change: her own little moment before the next cast)
@@ -132,5 +136,5 @@ export function chanterelleBoss(world, m, up, dt) {
     const u = (now - j.t0) / j.dur;
     m.dir = j.swapAt != null && u < j.swapAt ? -j.bad : j.bad;
   }
-  return runRotation(world, m, s.phase === 1 ? MORNING : s.phase === 2 ? AFTERNOON : HARVEST, up, dt);
+  return runRotation(world, m, DAY[s.phase - 1], up, dt, { quicken: s.phase === DAY.length });
 }

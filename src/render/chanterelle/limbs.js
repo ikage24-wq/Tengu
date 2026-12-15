@@ -13,26 +13,7 @@
 // Sizes are in the body's own units (body.js), U of them to the drawing's pixel.
 import { bendMap } from '../bossart/parts.js';
 import { mixHex } from '../bossart/kit.js';
-import { L, clamp, mix, rgbaOf, flashed, paint, curve, trace, soft, fine, crease, dot, glow } from './tones.js';
-
-const U = 1 / 3;
-// (body units along a bone from `o` toward `q`, and across it: + the side she faces when the bone hangs down)
-const frameOf = (o, q) => {
-  const l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1;
-  const x = (q[0] - o[0]) / l;
-  const y = (q[1] - o[1]) / l;
-  const f = (al, ac) => [o[0] + (x * al + y * ac) * U, o[1] + (y * al - x * ac) * U];
-  f.len = l / U;
-  f.dir = [x, y];
-  return f;
-};
-const lerp2 = (p, q, u) => [mix(p[0], q[0], u), mix(p[1], q[1], u)];
-const widthAt = (stops, u) => {
-  let i = 0;
-  while (i < stops.length - 2 && u > stops[i + 1][0]) i++;
-  const v = clamp((u - stops[i][0]) / (stops[i + 1][0] - stops[i][0]), 0, 1);
-  return mix(stops[i][1], stops[i + 1][1], v * v * (3 - 2 * v));
-};
+import { L, clamp, mix, lerp2, rgbaOf, flashed, paint, curve, trace, soft, fine, crease, dot, glow, U, frameOf, widthAt } from './tones.js';
 
 // ---------- Legs ----------
 export function legs(ctx, a, mode, D, side) {

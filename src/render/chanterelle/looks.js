@@ -1533,12 +1533,13 @@ function judgeWarn(ctx, z, x, y, p, time) {
   gh.addColorStop(0, 'rgba(244,106,86,0)');
   gh.addColorStop(1, 'rgba(244,106,86,0.7)');
   ctx.fillStyle = gh;
-  const NB = 56;
+  // (up past the ledges, thinning: the whole side is its own, floor to roof)
+  const NB = 64;
   const base = ctx.globalAlpha;
   for (let i = 0; i < NB; i++) {
     const v = i / NB;
-    ctx.globalAlpha = base * (0.14 + 0.34 * p) * up * (1 - v) ** 1.6;
-    ctx.fillRect(x0, y + 2 - (i + 1) * 2, x1 - x0, 2);
+    ctx.globalAlpha = base * (0.14 + 0.34 * p) * up * ((1 - v) ** 1.8 * 0.72 + 0.28 * (1 - v));
+    ctx.fillRect(x0, y + 2 - (i + 1) * 5, x1 - x0, 5);
   }
   ctx.restore();
   // the rolling curl of fog along the line near her
@@ -1554,7 +1555,7 @@ function judgeWarn(ctx, z, x, y, p, time) {
   for (let i = 0; i < 16; i++) {
     const v = (time * 0.25 + hash(i * 2.9)) % 1;
     const mx = bx + side * (30 + hash(i * 6.1) * 560);
-    mote(ctx, mx + Math.sin(time * 1.3 + i) * 6, y - 6 - v * 80, 1.3 + hash(i) * 0.7, Math.sin(Math.PI * v) * up * (0.3 + 0.6 * p), true);
+    mote(ctx, mx + Math.sin(time * 1.3 + i) * 6, y - 6 - v * 190, 1.3 + hash(i) * 0.7, Math.sin(Math.PI * v) * up * (0.3 + 0.6 * p), true);
   }
   // the golden side: warm, rays fanning up, sparkles
   glow(ctx, gx, y - 30, 64, GOLDG, 0.3 * up);
@@ -1644,6 +1645,8 @@ function judgeHit(ctx, z, x, y, u, e, fade, time) {
     const px = tx + side * (k * 640);
     const curl = Math.sin(reach * Math.PI) * 12 * (1 - k * 0.5);
     puff(ctx, px + side * curl * 0.6, y - 22 - Math.sin(k * 9 + i) * 10 - reach * 12 - curl, (14 + hash(i) * 12) * ease(reach), (1 - S(u, 0.5, 1)) * 0.9, true);
+    // (and billowing up past the ledges)
+    if (i % 2) puff(ctx, px + side * (curl * 0.4 - 12), y - 74 - hash(i * 5.1) * 46 - reach * 26 - curl, (13 + hash(i * 2.3) * 11) * ease(S(reach, 0.1, 1)), (1 - S(u, 0.42, 0.9)) * 0.72, true);
   }
   ctx.save();
   ctx.globalAlpha *= band(u, 0.1, 0.3, 0.55, 1) * 0.25;

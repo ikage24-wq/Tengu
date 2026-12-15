@@ -14,9 +14,13 @@
 //   brows  small soft feathery brows that droop when she's drowsy
 //   mouth  small; a yawn, a hoot
 //   glasses big round walnut spectacles, brass rivets, clear lenses (2026-11-29)
-import { TAU, lerp, clamp, cr, poly, smooth, ell, ribbon, sideOf, swell, taper, rgba, mixHex, lin, rad, hlock, star4, piece, drawPiece, drawPieceRows, Painter } from '../bossart/kit.js';
-import { crownShine } from '../bossart/hair.js';
+import { TAU, clamp, cr, poly, ell, ribbon, swell, rgba, mixHex, lin, rad, piece, drawPiece, drawPieceRows, Painter } from '../bossart/kit.js';
 import { aboutPivot, bendPiece } from '../bossart/parts.js';
+import { thin } from '../bossart/locks.js';
+import { G, T, LWD } from './headtones.js';
+import { FRINGE_LOCKS, SIDE_LOCKS, BACK_LOCKS, backPiece, backLockPiece, braidPiece, sidePiece, topPiece, fringeLockPiece, tuftPiece } from './hair.js';
+
+export { G, T };
 
 // (a point a share f of the way along a line, by length)
 const alongLine = (line, f) => {
@@ -34,19 +38,6 @@ const alongLine = (line, f) => {
 // (a piece bent along its joints, drawn row by row: bossart/parts.js bendPiece)
 const bentPiece = (ctx, pc, mode, flash, joints, chain) => bendPiece(ctx, (y0, y1) => drawPieceRows(ctx, pc, mode, flash, y0, y1), joints, chain, pc.box[1] - 4, pc.box[3] + 4);
 
-export const G = 0.56;
-const BIGK = 1.84;
-const LWD = 2 / (1.3 * G) / BIGK;
-export const T = {
-  out: '#6a4a40',
-  SK: { hi: '#fffaf6', base: '#fbebe2', sh1: '#efccc2', sh2: '#dcaca2', deep: '#bf8a80', blush: '#f2a0a8', lip: '#dc7884', lipDk: '#9a404c', mouth: '#5a1e28' },
-  HR: { hi: '#fff0d8', lt: '#e8b88a', base: '#b07448', sh1: '#8a5430', sh2: '#643a20', deep: '#40220f', rim: '#ffd8b0', out: '#4e2a16' },
-  HD: { hi: '#ecd6b6', lt: '#a8825e', base: '#7c5a40', sh1: '#5e422e', sh2: '#432e20', deep: '#2c1e14', rim: '#dcbc94', out: '#3a2618' },
-  DISC: ['#fbf2e2', '#efe0c6', '#d4bc98'],
-  EY: { dk: '#4a2c04', mid: '#a86e10', base: '#e8a820', lt: '#ffe680', pupil: '#120a02', ring: '#2a1804', gold: '#fff2b0', amber: '#ff9a30' },
-  LASH: '#2e2018',
-};
-
 // ---------- Her face: a round moon face, full low cheeks, a tiny soft chin ----------
 const HEAD_PTS = (() => {
   const upR = [[0, -23.4], [11.8, -21.8], [18.4, -15.6], [21, -6.4], [21.2, 3]];
@@ -56,157 +47,6 @@ const HEAD_PTS = (() => {
   return cr([...upR, ...lowR, [0, 25], ...lowL, ...upL], true, 3);
 })();
 export const HEAD = () => poly(HEAD_PTS);
-
-// ---------- Hair and ear tufts (designed, then drawn; no stray lines: every line inside the hair is drawn right
-// after its own lock, clipped to it, before the locks in front) ----------
-const FY = [-40, 50];
-// her hair: tawny chestnut down from the roots, paling to cream at the ends
-const hairFill = (y0, y1) => lin(0, y0, 0, y1, [[0, mixHex(T.HR.base, T.HR.hi, 0.18)], [0.45, T.HR.base], [0.78, mixHex(T.HR.base, T.HR.lt, 0.6)], [1, '#f6e2c2']]);
-// The fringe (2026-11-29, the player: "Need bangs covering forehead", then "Straight bangs"): straight
-// bangs across her whole forehead, each lock falling straight down from her crown and ending in a soft
-// round tip just over her brows, the tips at nearly one height with a gentle unevenness; the locks overlap so
-// no forehead shows between them; two fine locks over them. Each [line root..tip, width, shade side, main?].
-const FRINGE_LOCKS = (() => {
-  const xs = [-17.6, -12, -6.4, -0.8, 4.8, 10.4, 16];
-  // (a bit longer, the player: "Make it a bit longer": the tips just past her brows)
-  const tips = [1.2, 1.8, 0.8, 2, 1.2, 1.6, 0.6];
-  const out = xs.map((x, i) => [[[x * 0.82, -25.6], [x * 0.94, -14], [x, -4], [x * 1.01, tips[i]]], taper(7.8, 3, 0.25), x < 0 ? -1 : 1, true]);
-  out.push([[[-3.6, -24.6], [-3.8, -13], [-3.6, -2]], taper(2.2, 0.6), -1, false]);
-  out.push([[[7.6, -24.6], [7.8, -13], [7.8, -2.4]], taper(2.2, 0.6), 1, false]);
-  return out;
-})();
-// the locks either side of her face, from under her crown to her jaw, their ends turning in
-const SIDE_LOCKS = (s) => [
-  [[[s * 18, -14], [s * 20.2, -2], [s * 20, 9], [s * 18.6, 16], [s * 16.2, 20.4]], taper(6.4, 2.6, 0.3), -s],
-  [[[s * 16.4, -12], [s * 17.6, -1], [s * 17, 8], [s * 15.6, 13.4]], taper(4.2, 1.8, 0.3), -s],
-];
-// Her hair behind her head (2026-11-29, in place of the hood): a soft fluffy bob, a deep mass round the
-// crown down to her neck, three full locks a side swelling out past her cheeks and curling back in under at
-// her neck, each ending in a soft round cream tip.
-const BACK = 40;
-const CROWN = [[23.4, -4], [24, -13.4], [20.4, -22.6], [12.2, -29], [0, -31.6], [-12.2, -29], [-20.4, -22.6], [-24, -13.4], [-23.4, -4]];
-const EDGE = [[-20.4, 1], [-17.8, -6.4], [-13, -13], [-7.4, -16.8], [0, -18], [7.4, -16.8], [13, -13], [17.8, -6.4], [20.4, 1]];
-// (2026-11-30, more bones, as Lady Chanterelle's: the mass, and each of the six locks its own piece, bending
-// along its own three joints, pinned; BACK_LOCKS: [side, line root..tip, width at root, width at tip])
-const BACK_LOCKS = [-1, 1].flatMap((s) => [
-  [s, [[s * 10, -26], [s * 22, -12], [s * 26.4, 4], [s * 26, 16.4], [s * 22, 24.4], [s * 18, 25.4]], 10, 4.4],
-  [s, [[s * 15, -22], [s * 25.6, -6], [s * 28.6, 9], [s * 27.6, 20], [s * 23.8, 26.8], [s * 20.2, 27]], 9, 4],
-  [s, [[s * 19, -16], [s * 27.8, 0], [s * 29.6, 12.4], [s * 28.4, 22.4], [s * 25.2, 27.6]], 7, 3.2],
-]);
-function backPiece() {
-  const { HR } = T;
-  return piece('nq:back', [-40, -46, 40, BACK], (P) => {
-    const pts = [[22.6, -6], [26.4, 6], [26.6, 18], [22, 26], [12, 27], [0, 26], [-12, 27], [-22, 26], [-26.6, 18], [-26.4, 6], [-22.6, -6], [-21.6, -22], [-12.2, -30.6], [0, -32.4], [12.2, -30.6], [21.6, -22]];
-    const back = smooth(pts, 5);
-    P.add(back, lin(0, -32, 0, 26, [[0, mixHex(HR.base, HR.sh1, 0.4)], [1, mixHex(HR.sh1, HR.sh2, 0.5)]]));
-    P.band(back, [[-16, 12], [0, 15], [16, 12]], 7, rgba(HR.deep, 0.45), { blur: 1.2 });
-  }, { out: T.HR.out, lw: LWD });
-}
-function backLockPiece(i) {
-  const { HR } = T;
-  const [sd, line, w0, w1] = BACK_LOCKS[i];
-  return piece(`nq:back:${i}`, [-40, -46, 40, BACK], (P) => {
-    hlock(P, HR, line, taper(w0, w1, 0.3), { shade: -sd, fill: hairFill(-30, 29), fy: FY, gy: [-12, 2], strands: 1, gloss: 0.5, edge: 0.4 });
-  }, { out: T.HR.out, lw: LWD });
-}
-// Her slim braid (2026-11-29, "rich, never plain"; its own part, braid): a thin braid falling in front of her
-// far side lock from her temple to her jaw, its plaits lit along their tops, tied off with a cream ribbon and a
-// little gold crescent bead.
-function braidPiece() {
-  const { HR } = T;
-  return piece('nq:braid', [-28, -12, -10, 30], (P) => {
-    const n = 7;
-    const pts = [];
-    for (let k = 0; k <= n; k++) pts.push([lerp(-20.2, -18.8, k / n) + Math.sin(k * 0.8) * 0.3, lerp(-4, 17, k / n)]);
-    for (let k = 0; k < n; k++) {
-      const [x, y] = pts[k];
-      const sd = k % 2 ? 1 : -1;
-      const pl = poly(cr([[x + sd * 1.4, y - 0.5], [x + sd * 0.2, y - 1.4], [x - sd * 1.3, y + 1.1], [x - sd * 0.2, y + 3.2], [x + sd * 1.3, y + 2.2]], true, 3));
-      P.add(pl, lin(x, y - 1.4, x, y + 3.2, [[0, mixHex(HR.base, HR.hi, 0.25)], [0.5, HR.base], [1, HR.sh1]]), true, { lc: HR.out, lw: LWD * 0.8 });
-      P.stroke([[x + sd * 0.9, y - 0.5], [x - sd * 0.5, y + 0.9]], rgba(HR.hi, 0.6), 0.25, { clip: pl });
-    }
-    const e = pts[n];
-    P.add(ell(e[0] - 0.9, e[1] - 0.3, 1.1, 0.6, 0.4), T.DISC[0], true, { lc: T.HD.out, lw: LWD * 0.6 });
-    P.add(ell(e[0] + 0.9, e[1] - 0.3, 1.1, 0.6, -0.4), T.DISC[0], true, { lc: T.HD.out, lw: LWD * 0.6 });
-    const moon = new Path2D();
-    moon.ellipse(e[0], e[1] + 1.4, 0.9, 0.9, 0, 0, TAU);
-    moon.ellipse(e[0] + 0.4, e[1] + 1.2, 0.75, 0.75, 0, 0, TAU);
-    P.detail(moon, '#f4c450', { rule: 'evenodd' });
-  }, { out: T.HR.out, lw: LWD });
-}
-// The locks either side of her face, a piece each (each its own part: sideL, sideR).
-function sidePiece(s) {
-  const { HR } = T;
-  return piece(`nq:side:${s}`, [-28, -20, 28, 26], (P) => {
-    {
-      for (const [line, w, sh] of SIDE_LOCKS(s)) {
-        const shp = hlock(P, HR, line, w, { shade: sh, fill: hairFill(-14, 22), fy: FY, gy: [-6, 2], strands: 1, rim: 0.5, edge: 0.4 });
-        const e = sideOf(line, w, sh * 0.9);
-        P.stroke(e.slice(Math.round(e.length * 0.3), Math.round(e.length * 0.8)), rgba(HR.sh2, 0.45), 0.4, { clip: shp });
-      }
-    }
-  }, { out: T.HR.out, lw: LWD });
-}
-// Her crown (2026-11-30, more bones: the fringe's locks now each a piece of their own, bending along two
-// joints): lit from above with a ring of shine, its sides deeper.
-const capFillOf = () => lin(0, -31, 0, 4, [[0, mixHex(T.HR.base, T.HR.hi, 0.3)], [0.5, T.HR.base], [1, mixHex(T.HR.base, T.HR.sh1, 0.36)]]);
-function topPiece() {
-  const { HR } = T;
-  return piece('nq:top', [-28, -40, 28, 8], (P) => {
-    const cap = poly(cr([...EDGE, ...CROWN], true, 5));
-    P.add(cap, capFillOf());
-    P.detail(poly(cr(ribbon(EDGE, () => 3, { n: 4 }), true, 2)), rgba(HR.sh1, 0.4), { clip: cap, blur: 0.6 });
-    const sides = new Path2D();
-    sides.rect(-30, -34, 60, 40);
-    P.detail(sides, lin(-25, 0, 25, 0, [[0, rgba(HR.sh1, 0.4)], [0.25, rgba(HR.sh1, 0)], [0.75, rgba(HR.sh1, 0)], [1, rgba(HR.sh1, 0.32)]]), { clip: cap });
-    crownShine(P, HR, cap, -22, CROWN.slice(1, 5).map(([x, y]) => [x - 1.6, y + 1.3]).reverse());
-  }, { out: T.HR.out, lw: LWD });
-}
-// one lock of her bangs, its side lines inside it, its one glint on the shine ring
-function fringeLockPiece(i) {
-  const { HR } = T;
-  return piece(`nq:fr:${i}`, [-28, -40, 28, 8], (P) => {
-    const [line, w, sd, main] = FRINGE_LOCKS[i];
-    const shp = hlock(P, HR, line, w, { shade: sd, fill: capFillOf(), fy: FY, gloss: 0, strands: main ? 1 : 0, outline: main, tone: main ? 0 : -0.06 });
-    if (main) for (const k of [-0.9, 0.9]) {
-      const e = sideOf(line, w, k);
-      P.stroke(e.slice(Math.round(e.length * 0.3), Math.round(e.length * 0.8)), rgba(HR.sh2, 0.5), 0.42, { clip: shp });
-    }
-    const arcY = (dx) => -17 + 5.6 * (dx / 20) ** 2;
-    const mid = sideOf(line, w, -sd * 0.12);
-    const hit = mid.findIndex(([x, y]) => y > arcY(x) - 0.4);
-    if (hit < 0) return;
-    const seg = mid.slice(Math.max(0, hit - 3), hit + 4);
-    if (seg.length < 3) return;
-    const k = main ? 1 : 0.7;
-    P.detail(poly(ribbon(seg, swell(1.15 * k, 0.05), { n: 1 })), rgba(HR.hi, 0.6), { clip: shp, blur: 0.25 });
-    P.detail(poly(ribbon(seg.slice(1, -1), swell(0.42 * k, 0.03), { n: 1 })), rgba('#ffffff', 0.85), { clip: shp, blur: 0.08 });
-  }, { out: T.HR.out, lw: LWD });
-}
-// Her ear tufts (2026-11-29, in place of the hood): an owl's tufts growing from her crown, each a soft fan of
-// three broad rounded feathers leaning out, the middle one longest; umber deepening at the root, paling to a
-// cream edge at the tip; a lit shaft down each (inside it). Their roots hide under her crown.
-function tuftPiece(s) {
-  const { HD } = T;
-  return piece(`nq:tuft:${s}`, [-46, -66, 46, -14], (P) => {
-    {
-      const tx = s * 13.4;
-      const ty = -24.6;
-      // (big and soft, leaning well out: never thin spikes or antlers)
-      for (const [ang, len, w, sh] of [[1.2, 13.6, 8.4, -1], [0.78, 17.4, 9.6, 1], [0.4, 13.2, 8, 1]]) {
-        const dx = Math.sin(ang) * s;
-        const dy = -Math.cos(ang);
-        const line = [[tx, ty], [tx + dx * len * 0.45 + s * 0.6, ty + dy * len * 0.45], [tx + dx * len, ty + dy * len]];
-        const wf = taper(w, w * 0.62, 0.45);
-        const tip = line[2];
-        const fill = lin(tx, ty, tip[0], tip[1], [[0, HD.base], [0.5, mixHex(HD.base, HD.lt, 0.6)], [0.8, HD.hi], [1, T.DISC[0]]]);
-        const shp = hlock(P, HD, line, wf, { shade: sh * s, fill, fy: [-48, -24], gy: [-46, -38], strands: 0, gloss: 0.5 });
-        const e = sideOf(line, wf, 0);
-        P.stroke(e.slice(Math.round(e.length * 0.2), Math.round(e.length * 0.82)), rgba(HD.hi, 0.5), 0.35, { clip: shp });
-      }
-    }
-  }, { out: T.HD.out, lw: LWD });
-}
 
 // ---------- Faces ----------
 const EXPR = {
@@ -294,33 +134,36 @@ function openEye(P, clip, x, y, o, sp, layer = 'all') {
   const ry = ir * 1.06;
   const iris = ell(ix, iy, ir, ry);
   P.detail(iris, rad(ix, iy - ry * 0.4, ir * 1.35, [[0, EY.dk], [0.32, EY.mid], [0.68, EY.base], [1, EY.lt]]), { clip: C(W) });
-  // (the owl's iris: two soft rings, fine fibres light and dark in turn, an amber glow round the pupil, a
-  // bright bounce of light along its lower edge, a dark limbal ring)
-  P.detail(ell(ix, iy + ry * 0.42, ir * 0.82, ry * 0.42), rgba(EY.lt, 0.7), { clip: C(W, iris), blur: 0.5 });
-  P.detail(iris, 'rgba(0,0,0,0)', { clip: C(W, iris), stroke: rgba(EY.dk, 0.75), slw: 1.4, blur: 0.5 });
-  for (let k = 0; k < 34; k++) {
-    const an = (k / 34) * TAU + 0.1;
+  // (the owl's iris: deep under the lid, honey below, where the light gathers; fine fibres fanning from the pupil, each
+  // thinning to nothing; a dark rim melting inward)
+  P.detail(ell(ix, iy - ry * 0.5, ir * 1.1, ry * 0.62), rgba(EY.dk, 0.5), { clip: C(W, iris), blur: 0.9 });
+  P.detail(ell(ix, iy + ry * 0.5, ir * 0.8, ry * 0.44), rgba(EY.lt, 0.85), { clip: C(W, iris), blur: 0.7 });
+  P.detail(iris, 'rgba(0,0,0,0)', { clip: C(W, iris), stroke: rgba(EY.dk, 0.8), slw: 1.5, blur: 0.5 });
+  for (let k = 0; k < 26; k++) {
+    const an = (k / 26) * TAU + 0.1;
     const c = Math.cos(an);
     const sn = Math.sin(an);
-    const r0 = 0.42 + ((k * 7) % 5) * 0.015;
-    const r1 = 0.72 + ((k * 11) % 7) * 0.03;
-    P.stroke([[ix + c * ir * r0, iy + sn * ry * r0], [ix + c * ir * r1, iy + sn * ry * r1]], k % 2 ? rgba(EY.dk, 0.3) : rgba(EY.lt, 0.45), k % 2 ? 0.2 : 0.24, { clip: C(W, iris) });
+    const r0 = 0.46 + ((k * 7) % 5) * 0.012;
+    const r1 = 0.74 + ((k * 11) % 7) * 0.026;
+    P.detail(thin([[ix + c * ir * r0, iy + sn * ry * r0], [ix + c * ir * (r0 + r1) * 0.5, iy + sn * ry * (r0 + r1) * 0.5], [ix + c * ir * r1, iy + sn * ry * r1]], 0.42), k % 2 ? rgba(EY.dk, 0.3) : rgba(EY.lt, 0.6), { clip: C(W, iris) });
   }
-  for (const [rr, al] of [[0.66, 0.4], [0.84, 0.3]]) P.detail(ell(ix, iy, ir * rr, ry * rr), 'rgba(0,0,0,0)', { clip: C(W, iris), stroke: rgba(EY.gold, al), slw: 0.3 });
-  P.detail(ell(ix, iy + 0.2, ir * 0.58, ry * 0.58), rad(ix, iy + 0.2, ir * 0.6, [[0, rgba(EY.amber, 0.85)], [0.7, rgba(EY.amber, 0.5)], [1, rgba(EY.amber, 0)]]), { clip: C(W, iris), blur: 0.3 });
-  P.detail(poly(ribbon(cr([[ix - ir * 0.64, iy + ry * 0.56], [ix, iy + ry * 0.88], [ix + ir * 0.64, iy + ry * 0.56]], false, 6), swell(0.7, 0.03), { n: 1 })), rgba(EY.lt, 0.9), { clip: C(W, iris), blur: 0.3 });
-  P.detail(iris, 'rgba(0,0,0,0)', { clip: C(W), stroke: EY.ring, slw: 0.7 });
+  P.detail(ell(ix, iy + 0.2, ir * 0.6, ry * 0.6), rad(ix, iy + 0.2, ir * 0.62, [[0, rgba(EY.amber, 0.9)], [0.66, rgba(EY.amber, 0.55)], [1, rgba(EY.amber, 0)]]), { clip: C(W, iris) });
+  P.detail(thin(cr([[ix - ir * 0.66, iy + ry * 0.5], [ix, iy + ry * 0.86], [ix + ir * 0.66, iy + ry * 0.5]], false, 8), 0.8), rgba('#fff8d0', 0.9), { clip: C(W, iris), blur: 0.22 });
+  P.detail(iris, 'rgba(0,0,0,0)', { clip: C(W), stroke: EY.ring, slw: 0.66 });
   const pr = ir * 0.4;
-  P.detail(ell(ix, iy + 0.2, pr, pr * 1.05), rad(ix, iy, pr * 1.3, [[0, EY.pupil], [0.75, EY.pupil], [1, EY.dk]]), { clip: C(W) });
-  // her glints: a crescent moon high on the iris, a small star low opposite, a faint reflection
+  P.detail(ell(ix, iy + 0.2, pr, pr * 1.06), rad(ix, iy, pr * 1.3, [[0, EY.pupil], [0.75, EY.pupil], [1, EY.dk]]), { clip: C(W) });
+  // her glints: a crescent moon high on the iris, two round lights low opposite
   const gx = ix - o * ir * 0.36;
-  const gy = iy - ry * 0.36;
-  const moon = new Path2D();
-  moon.ellipse(gx, gy, ir * 0.3, ir * 0.3, 0, 0, TAU);
-  moon.ellipse(gx + o * ir * 0.14, gy - ir * 0.1, ir * 0.24, ir * 0.24, 0, 0, TAU);
-  P.detail(moon, '#ffffff', { clip: C(W), rule: 'evenodd' });
-  star4(P, ix + o * ir * 0.4, iy + ry * 0.4, ir * 0.2, 'rgba(255,255,255,0.9)', 0, { clip: C(W) });
-  P.detail(poly(ribbon(cr([[ix - o * ir * 0.5, iy + ry * 0.12], [ix - o * ir * 0.64, iy + ry * 0.38], [ix - o * ir * 0.5, iy + ry * 0.6]], false, 4), swell(0.4, 0.02), { n: 1 })), rgba('#ffffff', 0.4), { clip: C(W), blur: 0.15 });
+  const gy = iy - ry * 0.34;
+  const gr = ir * 0.33;
+  const horn = 0.72;
+  const moon = poly([
+    ...Array.from({ length: 25 }, (_, i) => { const q = horn + ((TAU - 2 * horn) * i) / 24; return [gx + o * Math.cos(q) * gr, gy + Math.sin(q) * gr]; }),
+    ...cr([[gx + o * Math.cos(horn) * gr, gy - Math.sin(horn) * gr], [gx - o * gr * 0.06, gy - gr * 0.36], [gx - o * gr * 0.14, gy + gr * 0.12], [gx + o * Math.cos(horn) * gr, gy + Math.sin(horn) * gr]], false, 6),
+  ]);
+  P.detail(moon, '#ffffff', { clip: C(W) });
+  P.detail(ell(ix + o * ir * 0.42, iy + ry * 0.4, ir * 0.13, ir * 0.15), 'rgba(255,255,255,0.95)', { clip: C(W) });
+  P.detail(ell(ix + o * ir * 0.2, iy + ry * 0.58, ir * 0.065, ir * 0.07), 'rgba(255,255,255,0.85)', { clip: C(W) });
   }
   if (!O) return;
   // the shade the heavy lid casts across the top of the eye
@@ -350,111 +193,63 @@ function openEye(P, clip, x, y, o, sp, layer = 'all') {
     const r0 = [top[i][0] + n[0] * lashW[i] * 0.55, top[i][1] + n[1] * lashW[i] * 0.55];
     P.detail(bandOf([r0, [r0[0] + n[0] * 0.8 + o * 0.5, r0[1] + n[1] * 0.8], [r0[0] + n[0] * 1.3 + o * 1.2, r0[1] + n[1] * 1.3 + 0.1]], [lashW[i] * 0.8, lashW[i] * 0.5, 0.12]), T.LASH);
   }
-  P.stroke(cr(E.top.slice(1, 5).map(([px, py]) => [px, py - 2.6]), false, 4), rgba(SK.deep, 0.65), 0.4);
-  P.stroke(cr(E.bot.slice(1, 4), false, 4), rgba(SK.deep, 0.6), 0.42);
-  P.detail(ell(E.inner[0] + o * 0.6, E.inner[1] - 0.2, 0.9, 0.6), rgba('#f2a6b0', 0.7));
-  P.detail(poly(ribbon(bot.slice(0, Math.round(bot.length * 0.3)), (u) => 0.5 * (1 - u) ** 0.8 + 0.04, { n: 1 })), rgba(T.LASH, 0.65));
+  // a sheen along the line; the lid's crease, thinning to nothing at both ends; the lower lid, its waterline, two small
+  // lashes at its outer corner
+  P.detail(thin(lashMid.slice(Math.round(N * 0.3), N - 1).map(([px, py]) => [px, py - 0.16]), 0.3), rgba('#b08a6a', 0.55));
+  P.detail(thin(cr(E.top.slice(1, 5).map(([px, py]) => [px, py - 2.5]), false, 10), 0.6), rgba(SK.deep, 0.75));
+  P.detail(ell(E.inner[0] + o * 0.6, E.inner[1] - 0.1, 1, 0.6), rgba('#f2a6b0', 0.75), { clip: [white], blur: 0.2 });
+  P.detail(thin(bot, 0.5), rgba(SK.deep, 0.75));
+  P.detail(poly(ribbon(bot.slice(0, Math.round(bot.length * 0.4)), (u) => 0.62 * (1 - u) ** 0.9 + 0.03, { n: 1 })), rgba(T.LASH, 0.8));
+  for (const [u, dx, dy] of [[0.12, 1.1, 0.8], [0.24, 0.8, 0.95]]) {
+    const p = bot[Math.round(u * (bot.length - 1))];
+    P.detail(poly(ribbon([p, [p[0] + o * dx * 0.5, p[1] + dy * 0.6], [p[0] + o * dx, p[1] + dy]], (v) => 0.4 * (1 - v) + 0.03, { n: 5 })), rgba(T.LASH, 0.75));
+  }
 }
+// (2026-12-15: every shut eye one smooth curve, full in its middle and fine at its ends, with soft lashes at its outer
+// corner; never a bent stroke of one width)
 function closedEye(P, x, y, o, kind) {
   const w = 12;
   const L = T.LASH;
+  const band = (pts, wd, n = 10) => P.detail(poly(ribbon(pts, wd, { n })), L);
+  const arc = (x0, y0, x1, y1, up) => Array.from({ length: 25 }, (_, i) => {
+    const u = i / 24;
+    return [x + o * w * (x0 + (x1 - x0) * u), y + y0 + (y1 - y0) * u - up * 4 * u * (1 - u)];
+  });
+  const full = (u) => 0.4 + 1.2 * Math.sin(Math.PI * Math.min(1, u * 0.86 + 0.08)) ** 0.8;
+  const lashes = (list) => {
+    for (const [u, y0, dx, dy] of list) band([[x + o * w * u, y + y0], [x + o * (w * u + dx * 0.6), y + y0 + dy * 0.35], [x + o * (w * u + dx), y + y0 + dy]], (v) => 0.85 * (1 - v) ** 0.8 + 0.06);
+  };
   if (kind === 'happy') {
-    P.stroke(cr([[x - o * w * 0.5, y + 1.6], [x, y - 2.4], [x + o * w * 0.5, y + 1.6]], false, 5), L, 1.4);
-  } else if (kind === 'sleep') {
-    // (asleep: the lid shut in a soft sagging curve, its lashes resting at the outer corner)
-    P.stroke(cr([[x - o * w * 0.5, y - 0.2], [x - o * w * 0.1, y + 2], [x + o * w * 0.48, y + 0.6]], false, 5), L, 1.35);
-    P.stroke(cr([[x + o * w * 0.44, y + 0.8], [x + o * w * 0.62, y + 2.2]], false, 2), rgba(L, 0.8), 0.8);
+    band(arc(-0.5, 1.8, 0.5, 1.6, 4), full, 1);
+    lashes([[0.46, 1, 1.5, 0.9], [0.38, -0.2, 1.9, -0.5]]);
   } else if (kind === 'squint') {
-    // (a yawn: screwed shut, the lids pressed into soft arcs)
-    P.stroke(cr([[x - o * w * 0.5, y - 0.6], [x - o * w * 0.1, y + 0.8], [x + o * w * 0.45, y + 0.2]], false, 5), L, 1.4);
-    P.stroke(cr([[x - o * w * 0.3, y + 2.2], [x + o * w * 0.1, y + 2.6], [x + o * w * 0.35, y + 2]], false, 3), rgba(L, 0.6), 0.8);
+    // (a yawn: screwed shut, pressed down in the middle, a crease under it and a sleepy tear at the corner)
+    band(arc(-0.46, 0.6, 0.48, 0.2, -1), (u) => full(u) * 1.1, 1);
+    lashes([[0.42, 0.6, 1.5, -0.7], [0.4, 0.9, 1.6, 0.7]]);
+    P.detail(thin(arc(-0.26, 2.7, 0.32, 2.5, -0.5), 0.7), rgba(T.SK.deep, 0.8));
+    P.detail(thin(arc(-0.3, -2.2, 0.3, -2.4, 0.7), 0.6), rgba(T.SK.deep, 0.6));
+    const tx = x + o * w * 0.42;
+    const ty = y + 3.2;
+    const tear = poly(cr([[tx, ty - 1.5], [tx + 0.62, ty - 0.3], [tx + 0.66, ty + 0.5], [tx, ty + 1.1], [tx - 0.66, ty + 0.5], [tx - 0.62, ty - 0.3]], true, 6));
+    P.detail(tear, lin(0, ty - 1.5, 0, ty + 1.1, [[0, '#f4fcff'], [1, '#a8d8f2']]), { stroke: rgba('#6aa4c8', 0.8), slw: 0.2 });
+    P.detail(ell(tx - 0.22, ty + 0.2, 0.2, 0.3), '#ffffff');
   } else if (kind === 'hurt') {
     // (> <, each point toward the nose: the player, 2026-11-29)
-    P.stroke([[x + o * w * 0.45, y - 2.2], [x - o * w * 0.3, y + 0.4], [x + o * w * 0.45, y + 2.8]], L, 1.3);
+    const tip = [x - o * w * 0.3, y + 0.4];
+    for (const dy of [-2.9, 2.8]) band([tip, [x + o * w * 0.08, y + 0.4 + dy * 0.48], [x + o * w * 0.44, y + 0.4 + dy]], (u) => 1.45 - 0.95 * u ** 1.6);
   } else if (kind === 'dizzy') {
     const pts = [];
-    for (let k = 0; k <= 30; k++) {
-      const an = (k / 30) * TAU * 1.8;
-      const r = 0.6 + (k / 30) * 4;
+    for (let k = 0; k <= 90; k++) {
+      const an = (k / 90) * TAU * 2;
+      const r = 0.4 + (k / 90) * 4;
       pts.push([x + Math.cos(an) * r, y + Math.sin(an) * r]);
     }
-    P.stroke(pts, L, 0.9);
+    band(pts, (u) => 0.3 + 0.8 * Math.sin(Math.PI * (0.12 + u * 0.8)), 1);
   } else {
-    P.stroke(cr([[x - o * w * 0.5, y + 0.4], [x, y + 2.2], [x + o * w * 0.52, y + 0.6]], false, 5), L, 1.3);
-  }
-}
-// Her brows (2026-11-29, "eyebrows rule": her own, an owl's): three small soft feathers each, overlapping, fanning
-// from the inner end out and up, the outermost rising into a little tuft; tawny, each lit along its top; they
-// droop at the outer ends when she's sleepy and press down at the inner ends when she's stern
-function brows(P, clip, b) {
-  const { HR } = T;
-  for (const [x, o] of EYES) {
-    const cx = x - o * 1.4;
-    const cy = EYE_Y - 6.4 - b * 0.6;
-    const droop = b < 0.3 ? 0.9 : 0;
-    const press = Math.min(0, b) * -0.7;
-    // each feather: [root x, root y, angle up from level, length, width]
-    const feathers = [[-3, 0.5 + press, 0.05, 3, 1.1], [-0.8, -0.2 + press * 0.4, -0.15 + droop * 0.25, 3.2, 1.2], [1.4, -0.3, -0.45 + droop * 0.6, 3, 1]];
-    for (const [fx, fy, ang, len, w] of feathers) {
-      const r = [cx + o * fx, cy + fy];
-      const dir = [o * Math.cos(ang), Math.sin(ang)];
-      const tip = [r[0] + dir[0] * len, r[1] + dir[1] * len];
-      const nrm = [-dir[1], dir[0]];
-      const f = poly(cr([r, [r[0] + dir[0] * len * 0.45 + nrm[0] * w * 0.5, r[1] + dir[1] * len * 0.45 + nrm[1] * w * 0.5], tip, [r[0] + dir[0] * len * 0.45 - nrm[0] * w * 0.5, r[1] + dir[1] * len * 0.45 - nrm[1] * w * 0.5]], true, 3));
-      P.detail(f, lin(r[0], r[1] - 1, r[0], r[1] + 1, [[0, HR.lt], [0.5, HR.base], [1, HR.sh2]]), { clip });
-      P.stroke([[r[0] + dir[0] * 0.4, r[1] + dir[1] * 0.4 - 0.15], [tip[0] - dir[0] * 0.5, tip[1] - dir[1] * 0.5 - 0.15]], rgba(HR.hi, 0.55), 0.16, { clip: [clip, f] });
-    }
-  }
-}
-// Her mouth (2026-11-29, "mouth rule": her own, an owl's): small and round, sleepy; its top edge comes to one
-// soft point in the middle (a hint of the owl, never a beak); every open mouth a rounded shape under that
-// point, a hoot a little pursed ring; a dimple at each corner when she smiles.
-function mouth(P, clip, kind) {
-  const { SK } = T;
-  const y = 17.6;
-  const st = (pts, w = 0.7, col = SK.lipDk) => P.stroke(cr(pts, false, 5), col, w, { clip });
-  const vTop = (xw, yy) => [[-xw, yy], [-xw * 0.45, yy + 0.1], [0, yy + 0.55], [xw * 0.45, yy + 0.1], [xw, yy]];
-  const open = (xw, top, bot, opt = {}) => {
-    const pts = [...vTop(xw, top), [xw * 0.95, top + (bot - top) * 0.45], [xw * 0.6, bot - 0.2], [0, bot], [-xw * 0.6, bot - 0.2], [-xw * 0.95, top + (bot - top) * 0.45]];
-    const mo = poly(cr(pts, true, 4));
-    P.detail(mo, SK.mouth, { clip, stroke: SK.lipDk, slw: 0.4 });
-    if (opt.teeth) P.detail(poly([[-5, top - 1], [5, top - 1], [5, top + 1.1], [-5, top + 1.1]]), '#ffffff', { clip: [mo] });
-    if (opt.tongue !== false) P.detail(ell(0, bot - 0.6, xw * 0.6, 0.8), rgba('#ff8a9a', 0.9), { clip: [mo] });
-    return mo;
-  };
-  const dimples = (xw, yy) => {
-    for (const sd of [-1, 1]) st([[sd * xw, yy - 0.3], [sd * (xw + 0.35), yy + 0.15]], 0.35);
-  };
-  if (kind === 'small') {
-    // asleep on her feet: a small soft round mouth a little open
-    open(1.1, y, y + 1.6, { tongue: false });
-  } else if (kind === 'yawn') {
-    open(2.6, y - 0.8, y + 4.8);
-  } else if (kind === 'hoot') {
-    // a pursed ring
-    P.detail(ell(0, y + 0.8, 1.5, 1.6), SK.mouth, { clip, stroke: SK.lipDk, slw: 0.55 });
-    P.detail(ell(0, y + 0.8, 1.5, 1.6), 'rgba(0,0,0,0)', { clip, stroke: rgba(SK.lip, 0.8), slw: 0.35 });
-    P.detail(ell(0, y + 1.5, 0.7, 0.4), rgba('#ff8a9a', 0.8), { clip });
-  } else if (kind === 'o') {
-    open(1.7, y - 0.2, y + 3);
-  } else if (kind === 'frown') {
-    st([[-2.4, y + 1], [-1, y + 0.3], [0, y + 0.55], [1, y + 0.3], [2.4, y + 1]], 0.75);
-  } else if (kind === 'grit') {
-    const mo = open(3, y, y + 2, { tongue: false });
-    P.detail(poly([[-3, y], [3, y], [3, y + 1.7], [-3, y + 1.7]]), '#ffffff', { clip: [mo] });
-  } else if (kind === 'wave') {
-    st([[-3, y + 0.6], [-1.4, y - 0.2], [0, y + 0.7], [1.4, y - 0.2], [3, y + 0.6]], 0.65);
-  } else if (kind === 'smile') {
-    open(2.6, y - 0.3, y + 2.5);
-    dimples(2.6, y - 0.3);
-  } else if (kind.startsWith('say-')) {
-    const k = kind.slice(4);
-    if (k === 'm') st(vTop(2, y + 0.3), 0.85);
-    else if (k === 's') open(1.8, y, y + 1.7);
-    else if (k === 'a') open(2.2, y - 0.3, y + 3);
-    else if (k === 'o') open(1.3, y - 0.2, y + 2.5, { tongue: false });
-    else if (k === 'e') open(2.6, y, y + 1.6, { tongue: false, teeth: true });
-    else open(3, y - 0.4, y + 4, { teeth: true });
+    // (asleep, or a blink: the lid shut in a soft sagging curve, its lashes resting on her cheek)
+    band(arc(-0.5, 0.1, 0.5, 0.6, kind === 'sleep' ? -2.1 : -1.7), full, 1);
+    lashes([[0.46, 1.1, 1.5, 1.3], [0.34, 1.9, 1.3, 1.6], [0.2, 2.3, 0.8, 1.6]]);
+    P.detail(thin(arc(-0.36, -2.6, 0.36, -2.3, -0.5), 0.55), rgba(T.SK.deep, 0.55));
   }
 }
 // ---------- Her face on bones (2026-11-30, as Lady Chanterelle's: the player, "the rig is very simple, it needs
@@ -465,7 +260,9 @@ function mouth(P, clip, kind) {
 //   jaw     how open her mouth is                 corners each corner up or down; ring (a hoot's pucker)
 //   cheeks  her blush and a puff of each cheek    nose    a twitch
 // Shutting her eyes: her lids close, then the shut eye swaps in from a flat line (never a fade; CLAUDE.md).
-// her feather brows from their bones: [inner, outer] each, + up
+// Her brows (2026-11-29, "eyebrows rule": her own, an owl's): three small soft feathers each, fanning from the inner end
+// out and up, the outermost a little tuft; they droop when she's sleepy, press down at the inner ends when she's stern.
+// From their bones: [inner, outer] each, + up
 function browsBones(P, clip, B) {
   const { HR } = T;
   for (const [x, o] of EYES) {
@@ -482,62 +279,82 @@ function browsBones(P, clip, B) {
       const nrm = [-dir[1], dir[0]];
       const fp = poly(cr([r, [r[0] + dir[0] * len * 0.45 + nrm[0] * w * 0.5, r[1] + dir[1] * len * 0.45 + nrm[1] * w * 0.5], tip, [r[0] + dir[0] * len * 0.45 - nrm[0] * w * 0.5, r[1] + dir[1] * len * 0.45 - nrm[1] * w * 0.5]], true, 3));
       P.detail(fp, lin(r[0], r[1] - 1, r[0], r[1] + 1, [[0, HR.lt], [0.5, HR.base], [1, HR.sh2]]), { clip });
-      P.stroke([[r[0] + dir[0] * 0.4, r[1] + dir[1] * 0.4 - 0.15], [tip[0] - dir[0] * 0.5, tip[1] - dir[1] * 0.5 - 0.15]], rgba(HR.hi, 0.55), 0.16, { clip: [clip, fp] });
+      P.detail(thin(cr([[r[0] + dir[0] * 0.2, r[1] + dir[1] * 0.2 - 0.12], [r[0] + dir[0] * len * 0.5, r[1] + dir[1] * len * 0.5 - 0.2], tip], false, 5), 0.34), rgba(HR.hi, 0.7), { clip: [clip, fp] });
     }
   }
 }
-// her mouth from its bones: M = { w (half width), jaw (how open), cL, cR (each corner + up), ring (a hoot's
-// pucker), teeth, tongue (how much shows), wave (a flustered wobble) }; its top edge always that one soft point
+// Her mouth (2026-11-29, "mouth rule": her own, an owl's): small and round, sleepy; its top edge always comes to one soft
+// point in the middle (a hint of the owl, never a beak). From its bones: M = { w (half width), jaw (how open), cL, cR
+// (each corner + up), ring (a hoot's pucker), teeth, tongue (how much shows), wave (a flustered wobble) }
+// (2026-12-15: the line full in its middle and fine at its corners; a deep rose inside, a round tongue, teeth that
+// follow her lip; a yawn rounder, never a square hole)
 function mouthBones(P, clip, M) {
   const { SK } = T;
   const y = 17.6;
   const { jaw, cL, cR, ring } = M;
-  const w = M.w * (1 - ring * 0.45);
-  const top = [[-w, y - cL], [-w * 0.45, y + 0.1], [0, y + 0.55], [w * 0.45, y + 0.1], [w, y - cR]];
+  const w = M.w * (1 - ring * 0.12);
+  // (a hoot: the same line rounded up into a little o)
+  const up = ring * 0.95;
+  const side = ring * 0.5;
+  const top = cr([[-w, y - cL + side], [-w * (0.5 + ring * 0.22), y + 0.02 - up * 0.6], [0, y + 0.6 - up * 1.75], [w * (0.5 + ring * 0.22), y + 0.02 - up * 0.6], [w, y - cR + side]], false, 10);
+  const line = (pts, al, k = 1) => P.detail(poly(ribbon(pts, (u) => (0.26 + 0.46 * Math.sin(Math.PI * u) ** 0.6) * k, { n: 1 })), rgba(SK.lipDk, al), { clip });
   if (jaw > 0.02) {
-    const bot = y + jaw * 4.8;
-    const mo = poly(cr([...top, [w * 0.95, y + (bot - y) * 0.45], [w * 0.6, bot - 0.2], [0, bot], [-w * 0.6, bot - 0.2], [-w * 0.95, y + (bot - y) * 0.45]], true, 4));
-    P.detail(mo, SK.mouth, { clip, stroke: SK.lipDk, slw: 0.4 + ring * 0.2 });
+    const h = jaw * 4.8;
+    const bot = y + h;
+    const low = cr([[w, y - cR + side], [w * 1.02, y + h * 0.42 + side * 0.4], [w * 0.74, y + h * 0.82], [0, bot], [-w * 0.74, y + h * 0.82], [-w * 1.02, y + h * 0.42 + side * 0.4], [-w, y - cL + side]], false, 10);
+    const mo = poly([...top, ...low]);
+    P.detail(mo, lin(0, y, 0, bot, [[0, '#46141e'], [1, '#85303e']]), { clip, stroke: SK.lipDk, slw: 0.42 + ring * 0.2 });
     if (ring > 0.05) P.detail(mo, 'rgba(0,0,0,0)', { clip, stroke: rgba(SK.lip, 0.8 * ring), slw: 0.35 });
-    if (M.teeth > 0.02) P.detail(poly([[-5, y - 1], [5, y - 1], [5, y + 1.1], [-5, y + 1.1]]), '#ffffff', { clip: [mo], alpha: Math.min(1, M.teeth) });
-    if (M.tongue > 0.02) P.detail(ell(0, bot - 0.6, w * 0.6, 0.8), rgba('#ff8a9a', 0.9 * Math.min(1, M.tongue)), { clip: [mo] });
+    if (M.tongue > 0.02) {
+      const tg = ell(0, bot + 0.1, w * 0.68, Math.min(1.9, h * 0.44));
+      P.detail(tg, lin(0, bot - 1.8, 0, bot, [[0, '#ffa0ac'], [1, '#e26c80']]), { clip: [mo], alpha: Math.min(1, M.tongue) });
+      P.detail(ell(-w * 0.2, bot - Math.min(1.2, h * 0.28), w * 0.2, 0.2), rgba('#ffe4e6', 0.8 * Math.min(1, M.tongue)), { clip: [mo, tg] });
+    }
+    if (M.teeth > 0.02) {
+      const grit = M.tongue < 0.3 ? 1 : 0;
+      P.detail(poly(ribbon(top.map(([px, py]) => [px, py + 0.3]), () => 1.6 + grit * 2.4, { n: 1, caps: false })), '#fffaf2', { clip: [mo], alpha: Math.min(1, M.teeth) });
+      if (grit) P.detail(thin(cr([[-w * 0.86, y + h * 0.46], [0, y + h * 0.6], [w * 0.86, y + h * 0.46]], false, 8), 0.3), rgba(SK.lipDk, 0.6 * Math.min(1, M.teeth)), { clip: [mo] });
+    }
+    line(top, 1, 0.8);
   }
   const sw = (1 - Math.min(1, M.wave)) * (1 - clamp(jaw * 4, 0, 1));
-  if (sw > 0.02) P.stroke(cr(top, false, 5), rgba(SK.lipDk, sw), 0.7, { clip });
-  if (M.wave > 0.02) P.stroke(cr([[-3, y + 0.6], [-1.4, y - 0.2], [0, y + 0.7], [1.4, y - 0.2], [3, y + 0.6]], false, 5), rgba(SK.lipDk, Math.min(1, M.wave)), 0.65, { clip });
-  if (Math.min(cL, cR) > 0.3 && jaw > 0.1) for (const sd of [-1, 1]) P.stroke([[sd * w, y - 0.6], [sd * (w + 0.35), y - 0.15]], rgba(SK.lipDk, 0.6), 0.35, { clip });
+  if (sw > 0.02) line(top, sw);
+  if (M.wave > 0.02) line(cr([[-3, y + 0.6], [-1.5, y - 0.2], [0, y + 0.7], [1.5, y - 0.2], [3, y + 0.6]], false, 10), Math.min(1, M.wave));
+  if (Math.min(cL, cR) > 0.3 && jaw > 0.1) for (const sd of [-1, 1]) P.detail(thin(cr([[sd * (w + 0.1), y - 0.95], [sd * (w + 0.5), y - 0.5], [sd * (w + 0.4), y + 0.05]], false, 5), 0.42), rgba(SK.lipDk, 0.7), { clip });
 }
 // the base: her head, its shading, the fringe's shadow, the facial disc, the cheek tufts (no eyes, brows, nose,
 // mouth or blush: those are on bones)
-function faceBasePiece() {
+function faceBase(P, head) {
   const { SK } = T;
-  return piece('nq:faceBase', [-24, -27, 24, 28], (P) => {
-    const head = HEAD();
-    P.add(head, lin(0, -23, 0, 25, [[0, SK.hi], [0.55, SK.base], [1, mixHex(SK.base, SK.sh1, 0.45)]]), true, { stroke: rgba(SK.deep, 0.3), slw: 0.5 });
-    P.glow(head, 7, -6, 22, SK.hi, 0.65);
-    P.band(head, [[-19.6, -6], [-20.4, 4], [-19, 13], [-14, 20]], swell(3.2, 0.3), rgba(SK.sh1, 0.5), { blur: 1.2 });
-    P.glow(head, 12.4, 10.6, 7, SK.hi, 0.6);
-    for (const sd of [-1, 1]) P.band(head, [[sd * 19.6, 11], [sd * 17.6, 16.6], [sd * 13.4, 21], [sd * 7.8, 23.4]], swell(2.2, 0.2), rgba(SK.sh1, sd < 0 ? 0.44 : 0.26), { blur: 1.1 });
-    P.detail(ell(0.6, 22.6, 3.2, 1.6), rad(0.6, 22.6, 3.2, [[0, rgba(SK.hi, 0.75)], [1, rgba(SK.hi, 0)]]), { clip: head });
-    for (const [line, w, , main] of FRINGE_LOCKS) if (main) P.detail(poly(ribbon(line.map(([x, y]) => [x + 0.4, y + 2]), w, { n: 8 })), rgba(SK.sh2, 0.5), { clip: head, blur: 0.8 });
-    P.band(head, [[20.4, -2], [20.2, 7], [18.2, 14], [14, 19.6]], swell(1, 0.1), rgba('#fff6ea', 0.85), { blur: 0.5 });
-    for (const [ex2] of EYES) P.detail(ell(ex2, EYE_Y + 1, 9.4, 8.6), rad(ex2, EYE_Y + 1, 9.4, [[0, 'rgba(255,250,240,0)'], [0.72, 'rgba(255,250,240,0)'], [0.88, 'rgba(255,250,240,0.55)'], [1, 'rgba(255,250,240,0)']]), { clip: head, blur: 0.6 });
-    for (const sd of [-1, 1]) {
-      for (const [y0, len] of [[12, 3], [15.4, 2.6], [18.4, 2.2]]) {
-        const x0 = sd * (20.6 - (y0 - 12) * 0.36);
-        P.detail(poly(cr([[x0, y0 - 1.2], [x0 - sd * len, y0 + 0.2], [x0 - sd * len * 0.3, y0 + 0.4], [x0, y0 + 1.2]], true, 3)), '#fbf2e2', { clip: head });
-      }
+  P.add(head, lin(0, -23, 0, 25, [[0, SK.hi], [0.55, SK.base], [1, mixHex(SK.base, SK.sh1, 0.45)]]), true, { stroke: rgba(SK.deep, 0.3), slw: 0.5 });
+  P.glow(head, 7, -6, 22, SK.hi, 0.65);
+  P.band(head, [[-19.6, -6], [-20.4, 4], [-19, 13], [-14, 20]], swell(3.2, 0.3), rgba(SK.sh1, 0.5), { blur: 1.2 });
+  P.glow(head, 12.4, 10.6, 7, SK.hi, 0.6);
+  for (const sd of [-1, 1]) P.band(head, [[sd * 19.6, 11], [sd * 17.6, 16.6], [sd * 13.4, 21], [sd * 7.8, 23.4]], swell(2.2, 0.2), rgba(SK.sh1, sd < 0 ? 0.44 : 0.26), { blur: 1.1 });
+  P.detail(ell(0.6, 22.6, 3.2, 1.6), rad(0.6, 22.6, 3.2, [[0, rgba(SK.hi, 0.75)], [1, rgba(SK.hi, 0)]]), { clip: head });
+  for (const [line, w, , main] of FRINGE_LOCKS) if (main) P.detail(poly(ribbon(line.map(([x, y]) => [x + 0.4, y + 2]), w, { n: 8 })), rgba(SK.sh2, 0.5), { clip: head, blur: 0.8 });
+  P.band(head, [[20.4, -2], [20.2, 7], [18.2, 14], [14, 19.6]], swell(1, 0.1), rgba('#fff6ea', 0.85), { blur: 0.5 });
+  for (const [ex2] of EYES) P.detail(ell(ex2, EYE_Y + 1, 9.4, 8.6), rad(ex2, EYE_Y + 1, 9.4, [[0, 'rgba(255,250,240,0)'], [0.72, 'rgba(255,250,240,0)'], [0.88, 'rgba(255,250,240,0.55)'], [1, 'rgba(255,250,240,0)']]), { clip: head, blur: 0.6 });
+  for (const sd of [-1, 1]) {
+    for (const [y0, len] of [[12, 3], [15.4, 2.6], [18.4, 2.2]]) {
+      const x0 = sd * (20.6 - (y0 - 12) * 0.36);
+      P.detail(poly(cr([[x0, y0 - 1.2], [x0 - sd * len, y0 + 0.2], [x0 - sd * len * 0.3, y0 + 0.4], [x0, y0 + 1.2]], true, 3)), '#fbf2e2', { clip: head });
     }
-  }, { out: T.out, lw: LWD });
+  }
+}
+function faceBasePiece() {
+  return piece('nq:faceBase', [-24, -27, 24, 28], (P) => faceBase(P, HEAD()), { out: T.out, lw: LWD });
 }
 // her small soft nose, its own piece so it can twitch
-function nosePiece() {
+function noseArt(P, head) {
   const { SK } = T;
-  return piece('nq:nose', [-4, 10, 4, 17], (P) => {
-    const head = HEAD();
-    P.detail(ell(-0.8, 13.4, 1, 1.6), rgba(SK.sh2, 0.45), { clip: head, blur: 0.5 });
-    P.detail(ell(0.3, 14.3, 0.7, 0.5), rgba('#ffffff', 0.85), { clip: head });
-  }, { out: T.out, lw: LWD });
+  P.detail(ell(0, 14.9, 1.5, 0.6), rgba(SK.sh2, 0.6), { clip: head, blur: 0.4 });
+  P.detail(thin(cr([[-1, 12.4], [-1.15, 13.8], [-0.5, 14.8]], false, 8), 0.7), rgba(SK.sh2, 0.6), { clip: head, blur: 0.25 });
+  P.detail(ell(0.2, 13.9, 1.05, 0.95), rgba('#f6b4ac', 0.4), { clip: head, blur: 0.4 });
+  P.detail(ell(0.35, 13.7, 0.5, 0.36), rgba('#ffffff', 0.9), { clip: head, blur: 0.1 });
+}
+function nosePiece() {
+  return piece('nq:nose', [-4, 10, 4, 17], (P) => noseArt(P, HEAD()), { out: T.out, lw: LWD });
 }
 function irisPiece(o) {
   const x = EYES.find((e) => e[1] === o)[0];
@@ -640,7 +457,8 @@ function drawFaceBones(ctx, a, mode, B, flash) {
   for (const [x, o] of EYES) {
     const i = o < 0 ? 0 : 1;
     const sp = { lid: B.lid[i], bot: B.bot[i], lift: B.lift[i], wide: B.wide, look: [0, 0], ik: 1 };
-    const su = clamp((Math.min(B.shut, B.lid[i]) - 0.9) / 0.09, 0, 1);
+    // (either eye can be shut on its own: peek; a blink, too, ends on the shut eye)
+    const su = clamp((B.lid[i] - 0.9) / 0.09, 0, 1);
     if (su <= 0) {
       ctx.save();
       const P = new Painter({ out: T.out, lw: LWD });
@@ -669,7 +487,7 @@ function drawFaceBones(ctx, a, mode, B, flash) {
       ctx.translate(0, EYE_Y);
       ctx.scale(1, sy);
       ctx.translate(0, -EYE_Y);
-      drawPiece(ctx, closedPiece(B.shutKind, o), 'fill', flash);
+      drawPiece(ctx, closedPiece(B.shut > 0.06 ? B.shutKind : 'sleep', o), 'fill', flash);
       ctx.restore();
     }
   }
@@ -686,49 +504,29 @@ function drawFaceBones(ctx, a, mode, B, flash) {
   mouthBones(P4, head, B.mouth);
   P4.paint(ctx, k, 'fill');
 }
+// (a whole face as one picture, for sheets and tests: the same parts, at rest)
+const browsOf = (b) => ({ L: [b * (b < 0 ? 1.4 : 1.2), b], R: [b * (b < 0 ? 1.4 : 1.2), b] });
 export function facePiece(name, blink = false, say = null) {
   const ex = EXPR[name] ?? EXPR.sleepy;
-  const { SK } = T;
   return piece(`nq:face:${name}:${blink ? 1 : 0}:${say ?? ''}`, [-24, -27, 24, 28], (P) => {
     const head = HEAD();
-    P.add(head, lin(0, -23, 0, 25, [[0, SK.hi], [0.55, SK.base], [1, mixHex(SK.base, SK.sh1, 0.45)]]), true, { stroke: rgba(SK.deep, 0.3), slw: 0.5 });
-    P.glow(head, 7, -6, 22, SK.hi, 0.65);
-    P.band(head, [[-19.6, -6], [-20.4, 4], [-19, 13], [-14, 20]], swell(3.2, 0.3), rgba(SK.sh1, 0.5), { blur: 1.2 });
-    P.glow(head, 12.4, 10.6, 7, SK.hi, 0.6);
-    for (const sd of [-1, 1]) P.band(head, [[sd * 19.6, 11], [sd * 17.6, 16.6], [sd * 13.4, 21], [sd * 7.8, 23.4]], swell(2.2, 0.2), rgba(SK.sh1, sd < 0 ? 0.44 : 0.26), { blur: 1.1 });
-    P.detail(ell(0.6, 22.6, 3.2, 1.6), rad(0.6, 22.6, 3.2, [[0, rgba(SK.hi, 0.75)], [1, rgba(SK.hi, 0)]]), { clip: head });
-    // the fringe's soft shadow on her face
-    for (const [line, w, , main] of FRINGE_LOCKS) if (main) P.detail(poly(ribbon(line.map(([x, y]) => [x + 0.4, y + 2]), w, { n: 8 })), rgba(SK.sh2, 0.5), { clip: head, blur: 0.8 });
-    P.band(head, [[20.4, -2], [20.2, 7], [18.2, 14], [14, 19.6]], swell(1, 0.1), rgba('#fff6ea', 0.85), { blur: 0.5 });
-    for (const [bx] of EYES) P.detail(ell(bx * 1.24, 14.6, 5.4, 2.6), rgba(SK.blush, ex.blush * 0.8), { clip: head, blur: 1.2 });
-    const kind = blink ? 'down' : ex.closed;
+    faceBase(P, head);
+    for (const [bx] of EYES) P.detail(ell(bx * 1.24, 14.6, 5.4, 2.6), rgba(T.SK.blush, ex.blush * 0.8), { clip: head, blur: 1.2 });
     for (const [x, o] of EYES) {
-      if (kind) closedEye(P, x, EYE_Y, o, kind);
-      else openEye(P, head, x, EYE_Y, o, { ...ex.eye, lid: (o < 0 ? ex.eye?.lidL : ex.eye?.lidR) ?? ex.eye?.lid });
+      const lid = (o < 0 ? ex.eye?.lidL : ex.eye?.lidR) ?? ex.eye?.lid;
+      if (blink || ex.closed || lid > 0.9) closedEye(P, x, EYE_Y, o, ex.closed ?? 'sleep');
+      else openEye(P, head, x, EYE_Y, o, { ...ex.eye, lid });
     }
-    brows(P, head, ex.brow);
-    // a small soft nose: a shade on its shadow side, a tip of light (the beak tried 2026-11-29 was reverted:
-    // the player wanted her own nose back)
-    P.detail(ell(-0.8, 13.4, 1, 1.6), rgba(SK.sh2, 0.45), { clip: head, blur: 0.5 });
-    P.detail(ell(0.3, 14.3, 0.7, 0.5), rgba('#ffffff', 0.85), { clip: head });
-    // the owl's facial disc: a soft pale halo round each eye, no lines (lines here read as cracks)
-    for (const [ex2] of EYES) P.detail(ell(ex2, EYE_Y + 1, 9.4, 8.6), rad(ex2, EYE_Y + 1, 9.4, [[0, 'rgba(255,250,240,0)'], [0.72, 'rgba(255,250,240,0)'], [0.88, 'rgba(255,250,240,0.55)'], [1, 'rgba(255,250,240,0)']]), { clip: head, blur: 0.6 });
-    // soft feather tufts of down at her cheeks' edges, cream, lit, under her side locks
-    for (const sd of [-1, 1]) {
-      for (const [y0, len] of [[12, 3], [15.4, 2.6], [18.4, 2.2]]) {
-        const x0 = sd * (20.6 - (y0 - 12) * 0.36);
-        const tuft = poly(cr([[x0, y0 - 1.2], [x0 - sd * len, y0 + 0.2], [x0 - sd * len * 0.3, y0 + 0.4], [x0, y0 + 1.2]], true, 3));
-        P.detail(tuft, '#fbf2e2', { clip: head });
-      }
-    }
-    mouth(P, head, say ?? ex.mouth);
+    browsBones(P, head, browsOf(ex.brow));
+    noseArt(P, head);
+    mouthBones(P, head, MOUTH_BONES[say ?? ex.mouth] ?? MOUTH_BONES.small);
   }, { out: T.out, lw: LWD });
 }
 
 // Her brows again, alone, to show through her bangs (the anime way: brows seen faintly through the hair)
 function browsPiece(name) {
   const ex = EXPR[name] ?? EXPR.sleepy;
-  return piece(`nq:brows:${name}`, [-20, -8, 20, 8], (P) => brows(P, HEAD(), ex.brow), { out: T.out, lw: LWD });
+  return piece(`nq:brows:${name}`, [-20, -8, 20, 8], (P) => browsBones(P, HEAD(), browsOf(ex.brow)), { out: T.out, lw: LWD });
 }
 
 // ---------- Her glasses (2026-11-29, the player: "large wooden highly detailed round glasses") ----------
@@ -777,9 +575,9 @@ function glassesPiece() {
       P.detail(lens, rad(cx, cy, R, [[0, 'rgba(60,40,30,0)'], [0.78, 'rgba(60,40,30,0)'], [1, 'rgba(60,40,30,0.26)']]));
       for (const [off, w, al] of [[-2.6, 1.5, 0.32], [0.4, 0.55, 0.42]]) {
         const a0 = [cx - R + off * 0.4, cy - 1 + off];
-        P.stroke([[a0[0] - 1, a0[1] + 4.6], [a0[0] + 5.6, a0[1] - 2.6]], rgba('#ffffff', al), w, { clip: lens, blur: 0.25 });
+        P.detail(thin(cr([[a0[0] - 1, a0[1] + 4.6], [a0[0] + 2, a0[1] + 0.6], [a0[0] + 5.6, a0[1] - 2.6]], false, 8), w * 1.2), rgba('#ffffff', al), { clip: lens });
       }
-      star4(P, cx + R * 0.46, cy - R * 0.5, 0.9, 'rgba(255,255,255,0.9)', 0, { clip: lens });
+      P.detail(thin(cr([[cx + R * 0.3, cy - R * 0.78], [cx + R * 0.66, cy - R * 0.54], [cx + R * 0.82, cy - R * 0.2]], false, 8), 0.5), rgba('#ffffff', 0.75), { clip: lens });
       // the rim: a ring of walnut
       const ring = new Path2D();
       ring.ellipse(cx, cy, R + W, R + W, 0, 0, TAU);
