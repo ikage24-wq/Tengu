@@ -510,7 +510,7 @@ function tickChannels(world, dt, group) {
     const task = taskProgress(world);
     world.log(`${g.bot ? g.name : 'You'} found an acorn key (${task.have}/${task.need}). It flies up to the heartwood door!`, '#ffd66b');
     // (it flies to its keyhole in the door: render/rootgate/ fills one more)
-    world.juice.push({ type: 'loot', x: 800 + (task.have - 2) * 66, y: 356, color: '#ffe68c' });
+    world.juice.push({ type: 'loot', x: 800 + (task.have - 2) * 46, y: 347, color: '#ffe68c' });
     world.juice.push({ type: 'loot', x: k.x, y: k.y - 10, color: '#ffd66b' });
     if (task.have >= task.need) callout(world, 'The heartwood door unlocks!', 'Clear the rest and head through');
   }

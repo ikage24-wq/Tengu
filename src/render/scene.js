@@ -2079,6 +2079,11 @@ function drawBubbles(ctx, world, cam) {
 
 // The room's things on the floor: glowcaps, cages, keys, roots sealing the exit, and
 // the warnings of boss moves about to go off.
+// (who's walking about, the hero first, for a painted room to stir as they pass)
+const moversOf = (world) => {
+  const b = world.body;
+  return [{ x: b.x, y: b.y, vx: b.vx, rope: b.rope }, ...world.mobs.filter((m) => m.hp > 0 && !(m.spawn?.lurk && !m.revealed)).map((m) => ({ x: m.x, y: m.y }))];
+};
 function drawDungeonBack(ctx, world, cam, time) {
   const run = world.dungeon;
   const room = run.room;
@@ -2086,6 +2091,7 @@ function drawDungeonBack(ctx, world, cam, time) {
   // (the Root Gate's heartwood door is its own seal, drawn with the room: render/rootgate/)
   if (world.map.id === 'hollow5') {
     world.map.rootKeys = room.keysGot;
+    world.map.rgMovers = moversOf(world);
     const f = room.flood;
     world.map.sapRise = !f || f.state === 'calm' ? 0 : f.state === 'rising' ? f.since / world.map.flood.warn : Math.min(1, f.t);
     if (room.cleared && !world.map.rootGateOpen) world.map.rootGateAt = time;
@@ -2106,8 +2112,7 @@ function drawDungeonBack(ctx, world, cam, time) {
   }
   // (the Bramble Tunnels' stump house lights a window for each Sprout home: render/brambletunnels/)
   if (world.map.id === 'hollow3') {
-    const b = world.body;
-    world.map.btMovers = [{ x: b.x, y: b.y, vx: b.vx, rope: b.rope }, ...world.mobs.filter((m) => m.hp > 0 && !(m.spawn?.lurk && !m.revealed)).map((m) => ({ x: m.x, y: m.y }))];
+    world.map.btMovers = moversOf(world);
     // (how long ago each was freed, the first first)
     world.map.btHome = room.objects.filter((o) => o.kind === 'cage' && o.done).map((o) => world.now - (o.doneAt ?? world.now - 99)).sort((p, q) => q - p);
     if (room.cleared && !world.map.btOpen) world.map.btOpenAt = time;

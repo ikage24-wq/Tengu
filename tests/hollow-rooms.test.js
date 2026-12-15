@@ -5,8 +5,10 @@ import assert from 'node:assert/strict';
 
 import hollow1 from '../src/data/maps/hollow1.js';
 import hollow3 from '../src/data/maps/hollow3.js';
+import hollow5 from '../src/data/maps/hollow5.js';
 import * as BT from '../src/render/brambletunnels/layout.js';
 import * as CD from '../src/render/canopydoor/layout.js';
+import * as RG from '../src/render/rootgate/layout.js';
 
 test('the Canopy Door: everything stands on a floor, the doors and veins match the room, and everything lives', () => {
   const on = (x, y) => y === CD.GROUND || hollow1.platforms.some((p) => p.y === y && !p.drift && x >= p.x + 8 && x <= p.x + p.w - 8);
@@ -50,4 +52,27 @@ test('the Bramble Tunnels: everything stands on a floor, nothing worked with Up 
   // a window for every Sprout
   assert.equal(BT.WINDOWS.length, hollow3.objects.filter((o) => o.kind === 'cage').length);
   for (const t of [BT.WEST, BT.EAST, BT.HOUSE, BT.GRANNY, BT.HAMMOCK, ...BT.BURROWS, ...BT.POOLS, ...BT.FAR, ...BT.PASSAGES]) assert.ok(t.life, `${t.id ?? t.who ?? t.x} says how it lives`);
+});
+
+test('the Root Gate: everything stands on a floor, the door has a lock and a word for every key, the vines hang clear, and everything lives', () => {
+  const on = (x, y) => y === RG.GROUND || hollow5.platforms.some((p) => p.y === y && x >= p.x + 8 && x <= p.x + p.w - 8);
+  const stands = { TUFTS: RG.TUFTS, STALL: [[RG.STALL.x - 60, RG.STALL.y], [RG.STALL.x + 76, RG.STALL.y]], SNAIL: [[RG.SNAIL.x, RG.SNAIL.y]], BARRELS: [[RG.BARRELS.x, RG.BARRELS.y]], TAP: [[RG.TAP.x, RG.TAP.foot]] };
+  for (const [name, list] of Object.entries(stands)) for (const [x, y] of list) assert.ok(on(x, y), `${name} at ${x},${y} stands on nothing`);
+  const portal = (id) => hollow5.portals.find((p) => p.id === id);
+  assert.deepEqual([portal('west').x, portal('west').y], [RG.WEST.x, RG.WEST.y]);
+  assert.deepEqual([portal('east').x, portal('east').y], [RG.DOOR.x, RG.DOOR.y]);
+  // a lock in the bar and a word round the arch for each key, and one word still to come
+  assert.equal(RG.LOCKS.length, hollow5.task.count);
+  assert.equal(RG.WORDS.length, hollow5.task.count + 1);
+  assert.equal(hollow5.spawns.filter((s) => s.key).length, hollow5.task.count);
+  assert.equal(hollow5.updrafts[0].x, RG.VENT.x);
+  // nothing grows, pools or hangs where somebody climbs
+  for (const r of hollow5.ropes) {
+    const spans = (y) => y > r.top + 4 && y <= r.bottom + 4;
+    for (const [x, y] of RG.TUFTS) if (spans(y)) assert.ok(Math.abs(x - r.x) >= 24, `the vine at ${r.x} hangs through the tuft at ${x},${y}`);
+    for (const p of RG.POOLS) if (r.bottom === RG.GROUND) assert.ok(Math.abs(p.x - r.x) > p.w / 2 + 8, `the vine at ${r.x} hangs in the pool at ${p.x}`);
+    for (const [x, top, drop] of RG.PODS) if (top + drop > r.top && top < r.bottom) assert.ok(Math.abs(x - r.x) > 30, `the vine at ${r.x} brushes the pod at ${x}`);
+    for (const t of [RG.SNAIL, RG.STALL]) if (spans(t.y)) assert.ok(Math.abs(t.x - r.x) > 40, `the vine at ${r.x} hangs through what's at ${t.x}`);
+  }
+  for (const t of [RG.STALL, RG.TAP, RG.SNAIL, RG.BARRELS, RG.VENT, ...RG.NOOKS, ...RG.POOLS, ...RG.ROOTS]) assert.ok(t.life, `${t.id ?? t.x ?? 'a root'} says how it lives`);
 });

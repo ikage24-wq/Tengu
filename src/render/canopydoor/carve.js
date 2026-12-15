@@ -11,6 +11,7 @@ const L = {
   C: [0.64, [[0.6, -0.86, 0.3, -0.98], [0.32, -0.99, 0.05, -0.56], [0.05, -0.6, 0.28, -0.02], [0.26, -0.03, 0.62, -0.14]]],
   D: [0.68, [[0.1, -1, 0.1, 0], [0.06, -0.98, 0.5, -0.8], [0.48, -0.84, 0.62, -0.4], [0.62, -0.44, 0.06, -0.01]]],
   E: [0.58, [[0.1, -1, 0.1, 0], [0.08, -0.95, 0.56, -0.98], [0.1, -0.5, 0.46, -0.53], [0.08, -0.04, 0.58, -0.06]]],
+  F: [0.56, [[0.1, -1, 0.1, 0], [0.08, -0.95, 0.56, -0.98], [0.1, -0.5, 0.46, -0.53]]],
   H: [0.72, [[0.1, -1, 0.1, 0], [0.62, -1, 0.62, 0], [0.1, -0.48, 0.62, -0.54]]],
   I: [0.2, [[0.1, -1, 0.1, 0]]],
   K: [0.66, [[0.1, -1, 0.1, 0], [0.58, -0.98, 0.12, -0.46], [0.24, -0.56, 0.64, 0]]],
@@ -101,6 +102,8 @@ const CUTS = {
   wall: { lip: 'rgba(255,220,170,0.3)', cut: '#5a2d18', lit: '#f0c48a', rim: 'rgba(30,12,10,0.85)' },
   // run full of sap
   sap: { lip: 'rgba(255,226,150,0.45)', cut: '#e0862a', lit: '#fff0ae', rim: 'rgba(70,26,8,0.9)' },
+  // full of sap in pale wood: burning bright, a dark scorched edge to tell it from the wood
+  ember: { lip: 'rgba(122,44,8,0.6)', cut: '#ff9420', lit: '#fff6c0', rim: '#6e2408', edge: 0.17 },
 };
 // A word cut into the wood, its middle at x, its feet on y. `k` 0..1: how much of it is cut so far (returns where the
 // knife is, while it's cutting).
@@ -118,7 +121,7 @@ export function drawCarved(ctx, word, x, y, size, look = 'ring', k = 1) {
     if (p === 'cut') {
       // (the bruised edge of the cut)
       ctx.strokeStyle = C.rim;
-      ctx.lineWidth = size * 0.07;
+      ctx.lineWidth = size * (C.edge ?? 0.07);
       ctx.lineJoin = 'round';
       ctx.stroke(g.cut);
     }

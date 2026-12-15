@@ -53,7 +53,7 @@ import { drawPaintedDawnPalace } from './dawnpalace.js';
 import { drawPaintedHollowTrunk, drawVine, drawPaintedRootRoom, drawRootRope } from './hollowrooms.js';
 import { drawCanopyBack, drawCanopyGround, drawCanopyVine } from './canopydoor/index.js';
 import { drawBrambleBack, drawBrambleGround, drawBrambleRope } from './brambletunnels/index.js';
-import { drawRootGateBack, drawRootGateGround } from './rootgate/index.js';
+import { drawRootGateBack, drawRootGateGround, drawRootGateRope } from './rootgate/index.js';
 import { drawKitchenBack, drawKitchenGround } from './kitchengarden/index.js';
 import { drawLoftBack, drawLoftGround } from './watchloft/index.js';
 import { drawHeartBack, drawHeartGround } from './alderheart/index.js';
@@ -5292,6 +5292,11 @@ function drawRopes(ctx, map, cam, time = 0) {
       continue;
     }
     // (the Bramble Tunnels' knotted roots, render/brambletunnels/)
+    // (and the Root Gate's twined vines, render/rootgate/)
+    if (ropeLook === 'rgVine') {
+      drawRootGateRope(ctx, r, cam, time, map);
+      continue;
+    }
     if (ropeLook === 'btRoot') {
       drawBrambleRope(ctx, r, cam, time, map);
       continue;
@@ -6203,7 +6208,7 @@ BEHIND_GROUND.push(drawLibraryGround);
 BEHIND_GROUND.push(drawCanopyGround);
 // (the Bramble Tunnels, under his roots: render/brambletunnels/.)
 BEHIND_GROUND.push(drawBrambleGround);
-// (the Root Gate, before his heart: render/rootgate/.)
+// (the Root Gate, before her heart: render/rootgate/.)
 BEHIND_GROUND.push(drawRootGateGround);
 // (Lady Chanterelle's Kitchen Garden, under his roots: render/kitchengarden/.)
 BEHIND_GROUND.push(drawKitchenGround);

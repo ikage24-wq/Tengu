@@ -2641,8 +2641,8 @@ export function drawIsland(ctx, theme, p, cam, time, pi, look = null, map = null
     else if (style === 'cdLimb' || style === 'cdFungus' || style === 'cdLeaf') drawCanopyLedge(ctx, x, y, w, style, time, cam, map);
     // (the Bramble Tunnels' root logs and earth shelves, render/brambletunnels/)
     else if (style === 'btRoot' || style === 'btEarth') drawBrambleLedge(ctx, x, y, w, style, cam);
-    // (the Root Gate's root shelves and sap lily pads, render/rootgate/)
-    else if (style === 'rgShelf' || style === 'rgPad') drawRootGateLedge(ctx, x, y, w, style, time);
+    // (the Root Gate's plaited root ledges, render/rootgate/)
+    else if (style === 'rgShelf') drawRootGateLedge(ctx, x, y, w, style, time, cam);
     // (Lady Chanterelle's potting shelf and drying rack, render/kitchengarden/)
     else if (style === 'kgShelf' || style === 'kgRack') drawKitchenLedge(ctx, x, y, w, style);
     // (Warden Nightquill's watch desk and the branch under her roost, render/watchloft/)

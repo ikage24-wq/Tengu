@@ -7,6 +7,7 @@ import { R, E, T, F, mix } from './pixel.js';
 import { ramp } from './propkit.js';
 import { art, place, face } from './scenery.js';
 import { drawSprout, JOIN, SMALL } from './brambletunnels/folk.js';
+import { drawRootGateSap } from './rootgate/index.js';
 import { groupOf } from '../world/dungeon.js';
 
 const TAU = Math.PI * 2;
@@ -160,9 +161,11 @@ export function drawHollowFront(ctx, world, cam, time) {
   const gy = map.groundY - cam.y;
   // The sap: bubbling on the floor as it comes, then a sticky amber flood.
   const f = room.flood;
-  if (f && f.state !== 'calm') {
+  const level = !f || f.state === 'calm' ? 0 : f.state === 'rising' ? (f.since / map.flood.warn) * 6 : f.t < 1 ? 14 * f.t : 14;
+  // (the Root Gate's own: render/rootgate/)
+  if (level > 0 && map.id === 'hollow5') drawRootGateSap(ctx, cam, 640, gy, level, f.state === 'rising' ? 1 : 0, time);
+  else if (f && f.state !== 'calm') {
     const def = map.flood;
-    const level = f.state === 'rising' ? (f.since / def.warn) * 6 : f.t < 1 ? 14 * f.t : 14;
     const sea = def.color === 'sea';
     const melt = def.color === 'caramel';
     const frost = def.color === 'frosting';

@@ -14,10 +14,28 @@ const box = (pts, m) => {
 };
 // Moss lying along the top of a curve: its crown just proud of the wood, its hem in soft round lobes, its ends blunt.
 // (u0..u1 how far along; w(u) the wood's width there)
-function mossOver(P, pts, w, u0, u1, seed, deep = 0.5) {
-  const c = cr(pts, false, 24);
-  const N = c.length - 1;
-  const [a, b] = [Math.round(u0 * N), Math.round(u1 * N)];
+// (`round`: its two ends as round as a thumb, instead of thinning away)
+export function mossOver(P, pts, w, u0, u1, seed, deep = 0.5, round = false) {
+  let c = cr(pts, false, 24);
+  let N = c.length - 1;
+  let [a, b] = [Math.round(u0 * N), Math.round(u1 * N)];
+  let W = w;
+  if (round) {
+    // (points every 2 px, so the ends have the points to be round with)
+    const d = [];
+    const U = [];
+    for (let i = a; i < b; i++) {
+      const n = Math.max(1, Math.round(Math.hypot(c[i + 1][0] - c[i][0], c[i + 1][1] - c[i][1]) / 2));
+      for (let j = 0; j < n; j++) {
+        d.push([c[i][0] + ((c[i + 1][0] - c[i][0]) * j) / n, c[i][1] + ((c[i + 1][1] - c[i][1]) * j) / n]);
+        U.push((i + j / n) / N);
+      }
+    }
+    c = d;
+    N = d.length - 1;
+    [a, b] = [0, N];
+    W = (u) => w(U[Math.round(u * N)]);
+  }
   const S = [0];
   for (let i = a + 1; i <= b; i++) S.push(S[S.length - 1] + Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]));
   const len = S[S.length - 1];
@@ -28,8 +46,9 @@ function mossOver(P, pts, w, u0, u1, seed, deep = 0.5) {
     let [nx, ny] = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l];
     if (ny > 0) [nx, ny] = [-nx, -ny];
     const s = S[i - a];
-    const e = Math.min(1, Math.sqrt(Math.min(s, len - s) / 16 + 0.002));
-    const h = w(i / N) / 2;
+    const k = Math.min(1, Math.min(s, len - s) / 9);
+    const e = round ? Math.sqrt(k * (2 - k)) : Math.min(1, Math.sqrt(Math.min(s, len - s) / 16 + 0.002));
+    const h = W(i / N) / 2;
     const lobe = 0.3 + 0.7 * Math.abs(Math.sin(s / 13 + seed + 0.8 * Math.sin(s / 31 + seed)));
     const up = h - 2 + (4 + 0.9 * Math.sin(s / 7 + seed)) * e;
     const dn = h - 2 - (3 + h * deep * lobe) * e;
@@ -41,9 +60,10 @@ function mossOver(P, pts, w, u0, u1, seed, deep = 0.5) {
   const ys = [...top, ...hem].map((p) => p[1]);
   P.detail(poly(hem.map(([x, y]) => [x, y + 2.4]).concat(top.slice().reverse())), 'rgba(24,10,20,0.4)');
   P.add(b2, lin(0, Math.min(...ys), 0, Math.max(...ys), [[0, MOSS[0]], [0.5, MOSS[1]], [1, MOSS[2]]]), false, { stroke: rgba(MOSS[4], 0.8), slw: 1.3 });
-  P.stroke(mid.slice(3, -3), rgba(MOSS[0], 0.85), 1.8, { clip: b2 });
+  const [g, gap] = round ? [5, 14] : [3, 5];
+  P.stroke(mid.slice(g, -g), rgba(MOSS[0], 0.85), 1.8, { clip: b2 });
   P.stroke(hem.slice(2, -2).map(([x, y]) => [x, y - 1.2]), rgba(MOSS[3], 0.5), 2, { clip: b2 });
-  for (let i = 4; i < mid.length - 4; i += 5) P.stroke([[mid[i][0], mid[i][1] + 3], [mid[i][0] + 1.4, mid[i][1] - 0.6]], rgba(i % 2 ? MOSS[3] : MOSS[0], 0.6), 1.1, { clip: b2 });
+  for (let i = g + 1; i < mid.length - g - 1; i += gap) P.stroke([[mid[i][0], mid[i][1] + 3], [mid[i][0] + 1.4, mid[i][1] - 0.6]], rgba(i % 2 ? MOSS[3] : MOSS[0], 0.6), 1.1, { clip: b2 });
 }
 const plank = (P, x0, y0, x1, y1, c = ['#c8935c', '#9a6638']) => {
   const b = poly(cr([[x0, y0 + 1], [x0 + 4, y0], [(x0 + x1) / 2, y0 + 0.5], [x1 - 4, y0], [x1, y0 + 1], [x1, y1 - 1], [x1 - 4, y1], [(x0 + x1) / 2, y1 - 0.4], [x0 + 4, y1], [x0, y1 - 1]], true, 3));
