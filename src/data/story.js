@@ -585,10 +585,15 @@ export const SCENES = {
     { jump: 'kuro', onMap: 'dawnbeach' },
     { who: 'kuro', text: "I'm Kuro! Welcome to Dawnlight Isle. Come and talk to me when you're up.", mood: 'happy', onMap: 'dawnbeach' },
   ],
-  // Leaving Dawnlight Isle (Kuro's last quest): a breeze, for just a moment.
+  // Leaving Dawnlight Isle (Kuro's last quest): a breeze, for just a moment. (Two goodbyes until 2026-12-16: an older
+  // one in data/scenes.js played instead of this one, so nobody ever felt the breeze. Its lines are here now. The dock's
+  // pinwheels start with the wind below: world/story.js breezeFelt.)
   isle_farewell: [
     { together: [{ face: 'kuro', to: 'player' }, { face: 'player', to: 'kuro' }] },
-    { who: 'kuro', text: "Find Mira in Sprout Village. She'll look after you. She looks after everybody.", mood: 'happy' },
+    { who: 'kuro', text: "You've got the hang of it! The Queen would be proud. If she were awake, anyway.", mood: 'happy' },
+    { who: 'kuro', text: "Find Mira in Sprout Village. She'll look after you. She looks after everybody." },
+    { who: 'player', text: 'Will I see you again?' },
+    { who: 'kuro', text: "Of course! Friends on this island always find each other. On the wind, you know.", mood: 'happy' },
     { wait: 0.4 },
     { together: [{ fx: 'wind', at: 'player', n: 10 }, { sound: 'breeze', at: 'player' }, { emote: 'kuro', kind: '!' }] },
     { wait: 0.6 },

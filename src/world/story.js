@@ -67,6 +67,13 @@ export function sceneStep(world) {
   return sc ? SCENES[sc.id][sc.i] : null;
 }
 
+// The first breeze in weeks: back from the moment Kuro feels it in the goodbye on the dock, and for good after.
+const BREEZE_STEP = SCENES.isle_farewell.findIndex((s) => s.together?.some((x) => x.fx === 'wind'));
+export function breezeFelt(world) {
+  if (world.char.quests?.tut_farewell?.state !== 'done') return false;
+  return world.scene?.id !== 'isle_farewell' || world.scene.i >= BREEZE_STEP;
+}
+
 // Moves the scene on a line; past the last one it ends. `all` skips the rest (its staging plays
 // out at once, so everyone ends up where the scene leaves them: world/director.js).
 export function advanceScene(world, all = false) {

@@ -5,7 +5,6 @@
 
 // Which quests play which scene, on accepting and on handing in.
 export const QUEST_SCENES = {
-  tut_farewell: { done: 'tut_bye' },
   snail_trouble: { done: 'pip_snails_done' },
   // (The parcel is handed in to Rook; Pip hears about the tag when you take her next errand.)
   pip_souvenirs: { accept: 'pip_parcel_done', done: 'pip_souvenirs_done' },
@@ -116,13 +115,6 @@ export const QUEST_SCENES = {
 };
 
 export const SIDE_SCENES = {
-  // ----- The tutorial's goodbye -----
-  tut_bye: [
-    { who: 'kuro', text: "You've got the hang of it! The Queen would be proud. If she were awake, anyway.", mood: 'happy' },
-    { who: 'kuro', text: "The boat goes to Sprout Village. Find Mira there. She makes the best tea on the island." },
-    { who: 'player', text: 'Will I see you again?' },
-    { who: 'kuro', text: "Of course! Friends on this island always find each other. On the wind, you know.", mood: 'happy' },
-  ],
   // ----- Sprout Village and the harbor -----
   // ----- Pip, who has never left the shop -----
   // Malvina Grimsworth, the villainess whose schemes all come out helpful (her tower at the west end

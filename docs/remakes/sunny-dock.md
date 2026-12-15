@@ -1,3 +1,18 @@
+# Sunny Dock, second remake (2026-12-16)
+
+The player: "we need to do this to the first maps" (heavy polish, alive, fitting the place, words made of the place's own material), "you can freely change the layout to make it better", "need to chill on the added monsters/animals/critters". Painted by `src/render/sunnydock/`; it no longer uses `render/quay.js`.
+
+The story: the wind stopped weeks ago, so the sailors stuck in the bay moved in, and their boats are a village now. Only the paddle ferry goes anywhere. **Red and white pinwheels always mean waiting for the wind**: they stand dead still, spin when you run by, and once Kuro's goodbye is done (`tut_farewell`, `breezeBack` in render/scene.js, `map.sdAir`) they all turn slowly, the pennants fly and the washing sways.
+
+West to east: the gate of oars from the field on its green bank; the pier over clear water, what the sailors dropped lying on the bottom; the board of sailings (LATER, LATER, LATER, NOW); the washing boat and the garden boat with a bridge of planks between their masts; Kuro among the pinwheels; the lighthouse; the luggage (your fluff from the beach, the next honey jar for the field); the ferry. Up the masts: over the cabin roof, or the net. Up the lighthouse: its steps, or the rope. Down: the line of signal flags from the gallery to the ferry.
+
+- Words (FIELD, LATER, NOW, SPROUT) are lengths of mooring rope, their ends whipped in red: `paint.js ropeWord`.
+- Animals: four fish and whoever lives in the teapot.
+- The far view: Sprout Village ahead, the beach's arch and the field's blossom tree behind, all of it upside down in the still sea.
+- Tests: `tests/sunnydock.test.js`.
+
+---
+
 # Sunny Dock remake (2026-12-01)
 
 The third of the "first 30 minutes" remakes from scratch (after Dawnlight Beach and the Practice Field), built to the

@@ -31,6 +31,26 @@
       }
     }
   },
+  "dock": {
+    "at": "2026-12-15",
+    "said": "nice next map",
+    "score": 30,
+    "checks": {
+      "bare-walls": {
+        "bad": 6,
+        "warn": 0,
+        "value": 0.773
+      },
+      "fight-band": {
+        "bad": 0,
+        "warn": 2
+      },
+      "tips": {
+        "bad": 9,
+        "warn": 0
+      }
+    }
+  },
   "trainfield": {
     "at": "2026-12-15",
     "said": "Nice, next map",

@@ -69,3 +69,16 @@ at the bottom, and change a principle when a map proves it wrong.
 - Went wrong: the meadow was too short, and the safe-arrival rule dropped a monster without a word: **count the monsters in
   the running map**, never in the data file.
 - Went wrong: from the top of the tree the far hills were a plain green wall: **look at the far view from the highest ledge**.
+
+**Sunny Dock (2026-12-16).** The player: "nice next map".
+- Worked: the floor cut open (a pier with the sea under it) turned the dullest third of the screen, a plank wall, into a
+  place of its own; things from the two maps before wait in the luggage; the places you've been and the one you're going
+  to stand in the far view.
+- Worked: a change the player causes (the goodbye brings the breeze) shown by the whole map at once.
+- Went wrong at first: clouds so big and white there was no sky; **colour the sky first, then add clouds until it's a
+  third full**.
+- Went wrong at first: props hung in front of props (washing over a cabin door, struts over the lighthouse door): **a door,
+  a face or a word never has anything in front of it**.
+- Went wrong at first: at night the far hill was see-through; **darken a far piece, never fade it**.
+- Went wrong: the scene the whole map was built round had never played; an older goodbye overruled it. **Play every scene
+  the map leans on, through the real hand-in, before building on it.**
