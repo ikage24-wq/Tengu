@@ -9,8 +9,8 @@
 //   bramble  a Pruning Crab in a soft blackberry bush (the Bramble Tunnels), its hat sat on top for the biggest berry, its
 //            eyes peeking over the leaves now and then, its shears snipping at the side; found, the bush shakes and it
 //            climbs out over the top in a burst of leaves
-//   pod      Wicket hanging upside down from a root, wrapped in his wings like a dry pod, his ears and sleepy face
-//            at the bottom; found, the pod jiggles, his wings flick open and he drops into flight
+//   pod      a Dreamcatcher Spider asleep on its thread under a root, head down, its back one more dreamcatcher hung in
+//            the tree, a bubble at its nose; found, its eyes pop open, its fur stands on end and it lets itself down
 //   acorns   Cobnut in a heap of acorns in a root nook (the Root Gate), his bushy tail curling up behind it;
 //            found, the acorns jostle and he springs up out of the heap, acorns flying
 //   lantern  Lucette as one of the room's glowing lantern pods on its root, her two glowing feelers peeking out
@@ -22,6 +22,8 @@ import { TAU, lerp, clamp, cr, poly, ell, rgba, lin, rad, ribbon, piece, drawPie
 import { curls, earPiece, shroomPiece as shroomPiece2 } from './trufflepup/head.js';
 import { drawCap } from './mushjelly/head.js';
 import { spore } from './mushjelly/shot.js';
+import { T as SPIDER, FK, HOOP, COAT, drawHead as spiderHead, drawBack as spiderBack, drawFeather as spiderFeather } from './dreamspider/head.js';
+import { stirred } from './dreamspider/fluff.js';
 import { drawEyes as crabEyes, drawHat as crabHat } from './prunecrab/head.js';
 
 export const HOLLOW_LURKS = ['basket', 'shrooms', 'bramble', 'pod', 'acorns', 'lantern'];
@@ -221,41 +223,76 @@ function hidingHat(ctx, time, seed, r) {
   for (const mode of ['line', 'fill']) crabHat(ctx, mode, 0);
   ctx.restore();
 }
-// the root Wicket (or Lucette's pod) hangs from, out of the dark above
+// the root the Dreamcatcher Spider (or Lucette's pod) hangs from, out of the dark above
 function rootPiece(len) {
   return piece(`hl:root${len}`, [-10, -len - 4, 10, 4], (P) => {
     const line = cr([[0, 0], [-4, -len * 0.35], [3, -len * 0.7], [-2, -len]], false, 8);
     P.add(poly(ribbon(line, (u) => 1.6 + u * 2.4, { n: 12 })), lin(0, -len, 0, 0, [[0, BARK[3]], [1, BARK[2]]]), true, { lw: 1 });
   }, { out: BARK[4], lw: 1 });
 }
-// Wicket wrapped in his wings, upside down: a soft leathery pod, his sleepy face and ear tips at the bottom
-function podPiece() {
-  return piece('hl:pod', [-11, -16, 11, 16], (P) => {
-    // his little feet gripping the root
-    for (const x of [-2, 2]) P.add(ell(x, -14.5, 1.4, 1.8), '#a66c40', true, { lw: 0.5 });
-    // his ears, hanging down
-    for (const sd of [-1, 1]) {
-      const ear = poly(cr([[sd * 2.5, 9], [sd * 7.5, 13.5], [sd * 5.5, 16], [sd * 1.2, 12]], true, 4));
-      P.add(ear, '#c88a54', true, { lw: 0.7 });
-      P.detail(poly(cr([[sd * 3.4, 11], [sd * 6.4, 13.6], [sd * 5, 14.8], [sd * 2.6, 12.4]], true, 3)), '#f4b0c0');
+// the Dreamcatcher Spider asleep on its thread, head down: its back one more dreamcatcher hung in the tree, its feathers
+// and its socks dangling, a bubble at its nose; found, its eyes pop open and its fur stands on end
+function sockPiece() {
+  return piece('hl:sock', [-4, -2, 4, 12], (P) => {
+    P.add(poly(cr([[-2, 0], [2, 0], [2.2, 8], [1.4, 10.4], [-1.4, 10.4], [-2.2, 8]], true, 5)), lin(-2, 0, 2, 0, [[0, '#fff2de'], [1, '#e8cdc4']]), true, { lw: 2 });
+    P.add(poly([[-2.1, 0], [2.1, 0], [2.1, 2], [-2.1, 2]]), '#e88fb0', false);
+  }, { out: SPIDER.out, lw: 2 });
+}
+const thread = (ctx, y0, y1, x1 = 0) => {
+  ctx.beginPath();
+  ctx.moveTo(0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.strokeStyle = '#8a86c0';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.strokeStyle = '#f6f2ff';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+};
+function hidingSpider(ctx, time, seed, found) {
+  const t = time + seed;
+  const puff = found > 0 ? ease(found * 3) : 0;
+  const coats = { head: stirred(COAT.head, t, puff), back: stirred(COAT.back, t + 0.6, puff) };
+  const breath = Math.sin(t * 1.3);
+  const face = found > 0.12 ? 'startle' : 'doze';
+  const parts = (mode) => {
+    spiderBack(ctx, mode, 0, coats, breath);
+    [1.35, 1.95, 2.6].forEach((q, i) => {
+      ctx.save();
+      ctx.translate((HOOP.x + Math.cos(q) * (HOOP.r + 1)) * FK, (HOOP.y + Math.sin(q) * (HOOP.r + 1)) * FK);
+      ctx.rotate(0.07 * Math.sin(t * 1.1 + i * 1.3));
+      spiderFeather(ctx, mode, 0, i);
+      ctx.restore();
+    });
+    for (const [x, y, q, f] of [[-8.4, 5.6, 0.42, 0], [10, 5.4, -0.46, 1], [-5.6, 9.4, 0.16, 2], [12, 10, -0.2, 3]]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(q + 0.06 * Math.sin(t * 1.2 + f * 1.7) + (found > 0 ? Math.sin(time * 34 + f) * 0.12 : 0));
+      drawPiece(ctx, sockPiece(), mode);
+      ctx.restore();
     }
-    // his head, upside down
-    P.add(ell(0, 8.5, 6.6, 5.6), rad(-1, 10, 8, [[0, '#e8b884'], [1, '#c88a54']]), true, { lw: 0.9 });
-    // eyes shut (curving the other way up), pink cheeks, the cream muzzle
-    P.stroke(cr([[-4.4, 9.2], [-3, 10.2], [-1.6, 9.2]], false, 4), '#3a2420', 0.7);
-    P.stroke(cr([[1.6, 9.2], [3, 10.2], [4.4, 9.2]], false, 4), '#3a2420', 0.7);
-    P.detail(ell(-4.6, 7.6, 1.4, 0.9), rgba('#ff9a8a', 0.55));
-    P.detail(ell(4.6, 7.6, 1.4, 0.9), rgba('#ff9a8a', 0.55));
-    P.detail(ell(0, 6.6, 2, 1.4), '#f8e6cc');
-    // the wings wrapped round him: two leathery folds overlapping, their finger lines running down
-    const wrap = poly(cr([[0, -13], [7.5, -9], [9, 0], [6.5, 6], [0, 5], [-6.5, 6], [-9, 0], [-7.5, -9]], true, 5));
-    P.add(wrap, lin(-9, 0, 9, 0, [[0, '#6c4230'], [0.5, '#8e5a40'], [1, '#b07a58']]), true, { lw: 1 });
-    P.stroke(cr([[0, -13], [1.4, -4], [0, 5]], false, 4), '#5e3626', 0.9, { clip: wrap });
-    for (const sd of [-1, 1]) P.stroke(cr([[sd * 5, -10], [sd * 6.4, -2], [sd * 5, 5]], false, 4), rgba('#5e3626', 0.7), 0.6, { clip: wrap });
-    P.detail(ell(-3.6, -6, 1.6, 4), rgba('#ffffff', 0.18), { clip: wrap });
-    // the navy sash peeping between the folds
-    P.add(poly(cr([[-1.6, -4], [1.6, -4], [1.2, 2], [-1.2, 2]], true, 2)), '#2e3a70', true, { lw: 0.5 });
-  }, { out: '#5e3a2e', lw: 1 });
+    ctx.save();
+    ctx.translate(2.2, 13.4 + breath * 0.25);
+    ctx.scale(0.92, -0.92);
+    spiderHead(ctx, mode, 0, face, coats, breath);
+    ctx.restore();
+  };
+  parts('line');
+  parts('fill');
+  if (found > 0) return;
+  // (the bubble, growing and shrinking as it breathes)
+  const r = 2.6 + 0.9 * breath;
+  ctx.beginPath();
+  ctx.arc(8 + r * 0.6, 8.4 - r * 0.4, r, 0, TAU);
+  ctx.fillStyle = 'rgba(200,222,255,0.6)';
+  ctx.fill();
+  ctx.strokeStyle = '#6f7fc0';
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(8 + r * 0.3, 8.4 - r * 0.75, r * 0.24, 0, TAU);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
 }
 // Cobnut's heap: acorns piled in a root nook, a couple of oak leaves
 function acornAt(P, x, y, r, tilt) {
@@ -342,6 +379,11 @@ function stage(m) {
 // where a hanging thing hangs: the pod's middle above the floor
 const POD_Y = -54;
 const LANTERN_Y = -56;
+// (the spider on its thread: how high its feet are as it lets itself down)
+const spiderDrop = (u) => {
+  const v = span(u, 0.42, 0.92);
+  return -36 * (1 - v * v * (3 - 2 * v));
+};
 
 // The monster itself while it comes out (as render/manorlurk.js lurkLook): alpha, a lift, a scale about its feet,
 // a clip line it rises over; or hidden; null once it's out.
@@ -362,7 +404,7 @@ export function hollowLurkLook(m) {
   // (its cap up off the ground from where it sat, its legs let down under it)
   if (k === 'shrooms') return u < 0.4 ? { hide: true } : { a: 1, s: 1, dy: lerp(12, 0, ease(span(u, 0.4, 0.7))) - Math.sin(span(u, 0.4, 0.95) * Math.PI) * 9, clipY: 0 };
   if (k === 'bramble') return u < 0.4 ? { hide: true } : { a: 1, s: lerp(0.6, 1, easeBack(span(u, 0.4, 0.8))), dy: -lerp(12, 0, ease(span(u, 0.4, 0.9))) - Math.sin(span(u, 0.4, 0.9) * Math.PI) * 16 };
-  if (k === 'pod') return u < 0.42 ? { hide: true } : { a: ease(span(u, 0.42, 0.55)), s: lerp(0.7, 1, ease(span(u, 0.42, 0.8))), dy: lerp(POD_Y + 18, 0, ease(span(u, 0.42, 0.95))) };
+  if (k === 'pod') return u < 0.42 ? { hide: true } : { a: 1, s: lerp(0.88, 1, ease(span(u, 0.42, 0.6))), dy: spiderDrop(u) };
   if (k === 'lantern') return u < 0.5 ? { hide: true } : { a: ease(span(u, 0.5, 0.65)), s: lerp(0.5, 1, ease(span(u, 0.5, 0.9))), dy: lerp(LANTERN_Y + 16, 0, ease(span(u, 0.5, 1))) };
   return null;
 }
@@ -409,17 +451,26 @@ export function drawHollowLurkBack(ctx, world, cam, time) {
       ctx.restore();
     } else if (p.kind === 'pod') {
       ctx.save();
-      ctx.translate(0, POD_Y - 14);
+      ctx.translate(0, POD_Y - 24);
       both(ctx, rootPiece(90));
       ctx.restore();
       if (u < 0.42) {
         const r = rattle(0.42);
         ctx.save();
-        ctx.translate(0, POD_Y - 16);
-        ctx.rotate(Math.sin(time * 0.9 + seed) * 0.06 + r * 0.12);
-        ctx.translate(0, 16);
-        both(ctx, podPiece());
+        ctx.translate(0, POD_Y - 24);
+        ctx.rotate(Math.sin(time * 0.7 + seed) * 0.05 + r * 0.05);
+        thread(ctx, -2, 18);
+        ctx.translate(0, 27);
+        ctx.scale((p.m.dir ?? 1) < 0 ? -1 : 1, 1);
+        hidingSpider(ctx, time, seed, u < 0 ? 0 : span(u, 0, 0.42));
         ctx.restore();
+      } else {
+        // (letting itself down on its thread; then the thread drifts loose and is gone)
+        const gone = span(u, 0.92, 1);
+        if (gone < 1) {
+          ctx.globalAlpha *= 1 - gone;
+          thread(ctx, POD_Y - 26, lerp(spiderDrop(u) - 24, POD_Y, ease(gone)), gone * 3);
+        }
       }
     } else if (p.kind === 'acorns') {
       const r = rattle(0.3);
@@ -464,8 +515,8 @@ export function drawHollowLurkBack(ctx, world, cam, time) {
   }
 }
 
-// Their bursts, over the monsters: glowcaps tumbling, a puff of spores, leaves and petals, a shake of dust off the
-// wings, acorns flying, motes of light; a twinkle as each one lands.
+// Their bursts, over the monsters: glowcaps tumbling, a puff of spores, leaves and petals, a twinkle of dust off
+// the dreamcatcher, acorns flying, motes of light; a twinkle as each one lands.
 export function drawHollowLurkFront(ctx, world, cam, time) {
   for (const p of propsOf(world)) {
     const u = stage(p.m);

@@ -9,8 +9,8 @@
 //                 legs, spore lights on its threads; sneezes baby mushrooms, Cap Bonk up close (render/mushjelly/, 2026-12-15)
 //   prunecrab     Pruning Crab (the mob `dudley`): Warden Nightquill's gardener, a rose-pink crab with a blackberry for a hat,
 //                 wellies and a claw of garden shears; Snip, Sweep, Topiary (render/prunecrab/, 2026-12-15)
-//   wicket        Watch Bat: Wicket, Warden Nightquill's look-out, a caramel bat in a navy sash and a lace collar;
-//                 Ping from afar, Nibble up close (render/wicket/, 2026-12-01)
+//   dreamspider   Dreamcatcher Spider (the mob `wicket`): hangs the great tree's dreamcatchers, awake far too long; fluffy,
+//                 moonlit blue, its back a dreamcatcher, its fur live; Toss, Flick, Bonk (render/dreamspider/, 2026-12-15)
 //   cobnut        Acorn Keykeeper: Cobnut, Mother Alder's keeper of the Root Gate's keys, a rusty squirrel hugging
 //                 an acorn, a ring of keys on his belt; Acorn Bonk and Tail Swat (render/cobnut/, 2026-12-01)
 //   lucette       Lullaby Firefly: Lucette, Mother Alder's sleepy night-light, a pink firefly humming with a
@@ -28,7 +28,7 @@ import { ALDER_ART, ALDER_SIZE } from '../alder/index.js';
 import { TRUFFLEPUP_ART, TRUFFLEPUP_SIZE } from '../trufflepup/index.js';
 import { MUSHJELLY_ART, MUSHJELLY_SIZE } from '../mushjelly/index.js';
 import { PRUNECRAB_ART, PRUNECRAB_SIZE } from '../prunecrab/index.js';
-import { WICKET } from '../wicket/index.js';
+import { DREAMSPIDER_ART, DREAMSPIDER_SIZE } from '../dreamspider/index.js';
 import { COBNUT } from '../cobnut/index.js';
 import { LUCETTE } from '../lucette/index.js';
 
@@ -36,7 +36,7 @@ export const ART = {
   trufflepup: TRUFFLEPUP_ART,
   mushjelly: MUSHJELLY_ART,
   prunecrab: PRUNECRAB_ART,
-  wicket: WICKET.art,
+  dreamspider: DREAMSPIDER_ART,
   cobnut: COBNUT.art,
   lucette: LUCETTE.art,
   sapling: DRYAD_ART,
@@ -50,7 +50,7 @@ export const INFO = {
   trufflepup: { name: 'Truffle Pup', w: TRUFFLEPUP_SIZE.w, h: TRUFFLEPUP_SIZE.h },
   mushjelly: { name: 'Mushroom Jelly', w: MUSHJELLY_SIZE.w, h: MUSHJELLY_SIZE.h },
   prunecrab: { name: 'Pruning Crab', w: PRUNECRAB_SIZE.w, h: PRUNECRAB_SIZE.h },
-  wicket: { name: 'Watch Bat', w: WICKET.w, h: WICKET.h },
+  dreamspider: { name: 'Dreamcatcher Spider', w: DREAMSPIDER_SIZE.w, h: DREAMSPIDER_SIZE.h },
   cobnut: { name: 'Acorn Keykeeper', w: COBNUT.w, h: COBNUT.h },
   lucette: { name: 'Lullaby Firefly', w: LUCETTE.w, h: LUCETTE.h },
   sapling: { name: 'Root Tendril', w: DRYAD_SIZE.w, h: DRYAD_SIZE.h },

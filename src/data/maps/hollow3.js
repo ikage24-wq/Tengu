@@ -43,7 +43,8 @@ export default {
   objects: [{ kind: 'cage', x: 1000, y: 560 }, { kind: 'cage', x: 420, y: 820 }, { kind: 'cage', x: 1500, y: 820 }, { kind: 'cage', x: 400, y: 1080 }],
   npcs: [],
   // (Warden Nightquill's minions since 2026-12-01, one pack a floor, each disguised: a Pruning Crab in a blackberry
-  // bush, its hat for the biggest berry, Wicket hanging from a root wrapped in his wings; render/hollowlurk.js)
+  // bush, its hat for the biggest berry, a Dreamcatcher Spider asleep
+  // on its thread under a root, one more dreamcatcher; render/hollowlurk.js)
   spawns: [
     ...lurkAt('a', 450, 300, BUSH, POD, BUSH),
     ...lurkAt('b', 1460, 560, POD, BUSH, POD),

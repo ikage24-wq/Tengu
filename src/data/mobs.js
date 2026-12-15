@@ -445,13 +445,14 @@ export const MOBS = {
     speed: 14, rest: [5, 8], w: 34, h: 36, art: 'prunecrab', moves: ['snip', 'sweep', 'topiary'], drops: [{ id: 'hollow_acorn', chance: 0.14 }, { id: 'oak_log', chance: 0.3 }],
     fight: { every: 1.6, reach: 56, windup: 0.6 },
   }),
-  // Wicket the Watch Bat (2026-12-01, Warden Nightquill's minion in the Bramble Tunnels, render/wicket/): his
-  // look-out, a small caramel bat on its own copy of the bird base, always on the wing. Moves: Ping from afar (its
-  // shot soft rings of sound) and Nibble up close, in turn.
+  // The Dreamcatcher Spider (2026-12-15, render/dreamspider/, replacing the Watch Bat in its slot): the one who hangs
+  // dreamcatchers in the great tree so the Warden's nights stay quiet, awake far too long. Sleepy: slow careful steps, long
+  // rests, always dropping off. Moves: Toss and Flick from afar (its shot a tiny dreamcatcher) and Bonk up close (it falls
+  // asleep on you). (The id stays for saves and quests; the numbers and drops too.)
   wicket: mob({
-    id: 'wicket', name: 'Watch Bat', level: 11, hp: 260, atk: 34, def: 6, acc: 34, eva: 8, exp: 135, gold: [3, 8],
-    speed: 26, rest: [8, 13], w: 26, h: 30, art: 'wicket', moves: ['call', 'peck'], drops: [{ id: 'hollow_acorn', chance: 0.12 }, { id: 'mushcap', chance: 0.3 }],
-    fight: { every: 2.1, reach: 26, windup: 0.45, range: 150, shot: 'ping' },
+    id: 'wicket', name: 'Dreamcatcher Spider', level: 11, hp: 260, atk: 34, def: 6, acc: 34, eva: 8, exp: 135, gold: [3, 8],
+    speed: 12, rest: [6, 10], w: 30, h: 32, art: 'dreamspider', moves: ['toss', 'flick', 'bonk'], drops: [{ id: 'hollow_acorn', chance: 0.12 }, { id: 'mushcap', chance: 0.3 }],
+    fight: { every: 2.1, reach: 26, windup: 0.6, range: 150, shot: 'dreamhoop', close: ['bonk'] },
   }),
   // Cobnut the Acorn Keykeeper (2026-12-01, Mother Alder's minion in the Root Gate, render/cobnut/): the keeper of
   // the Root Gate's keys, a plump squirrel on its own copy of the rodent base. Moves: Acorn Bonk (the acorn brought

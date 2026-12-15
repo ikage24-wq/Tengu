@@ -88,7 +88,7 @@ setHd(true, Z);
 gfx.noBudget = true;
 
 // The monsters remade in their own folders (src/render/<folder>/), by mob id.
-export const REMADE = ['bonbon', 'candlebride', 'snailbun', 'brownie', 'understudy', 'leafling', 'sapling', 'puffle', 'geminighosts', 'harvmouse', 'crystalslime', 'lambkin', 'macgoblin', 'scorpip', 'peppermint', 'mosstort', 'mossowlet', 'pebblet', 'bumble', 'pumpgob', 'queenbee', 'noodledragon', 'wicket', 'cobnut', 'strawhog', 'whalestorm', 'tanukipicker', 'lucette', 'sproutling', 'boarlet', 'lanternghost', 'porcelaindoll'];
+export const REMADE = ['bonbon', 'candlebride', 'snailbun', 'brownie', 'understudy', 'leafling', 'sapling', 'puffle', 'geminighosts', 'harvmouse', 'crystalslime', 'lambkin', 'macgoblin', 'scorpip', 'peppermint', 'mosstort', 'mossowlet', 'pebblet', 'bumble', 'pumpgob', 'queenbee', 'noodledragon', 'cobnut', 'strawhog', 'whalestorm', 'tanukipicker', 'lucette', 'sproutling', 'boarlet', 'lanternghost', 'porcelaindoll'];
 
 // ---------- The recorder: a screen that remembers where things are drawn ----------
 // (extras are told apart by the line of code drawing them; --fast: by their kind and paint instead, quicker
