@@ -97,7 +97,9 @@ function fern(ctx, a, x, y, len, rot) {
 }
 
 // `grip` her far fist in the rig's space.
-export function trug(ctx, a, mode, grip) {
+// (`o`, for her Basket Tip's great one, looks.js: `load` 0..1 how full it is, `lw` its outline's weight, `trowel` false
+// with none tucked in)
+export function trug(ctx, a, mode, grip, o = {}) {
   const p = grip;
   a.chTrugAt = p;
   const sw = a.parts?.trug ?? 0;
@@ -107,7 +109,7 @@ export function trug(ctx, a, mode, grip) {
   heldMark(ctx, a, 'trug', 'hang', [0, 0], [0, 12]);
   ctx.translate(0, 4.2);
   ctx.scale(K, K);
-  const W = LW / K;
+  const W = (o.lw ?? LW) / K;
   // the handle: a bent willow hoop, bound round and round in a split strip
   const arch = curve([[-7, 7], [-6.5, 1.6], [-4.4, -2.6], [0, -4.3], [4.4, -2.6], [6.5, 1.6], [7, 7]], 8);
   const n = arch.length - 1;
@@ -143,7 +145,8 @@ export function trug(ctx, a, mode, grip) {
     ctx.restore();
     // her finds (trugLoad: they bounce in the basket as it's jolted)
     ctx.save();
-    ctx.translate(0, clamp(a.parts?.trugLoad ?? 0, -1.2, 1.2));
+    ctx.translate(0, clamp(a.parts?.trugLoad ?? 0, -1.2, 1.2) + (1 - (o.load ?? 1)) * 6);
+    ctx.scale(o.load ?? 1, o.load ?? 1);
     fern(ctx, a, -6, 6, 6.4, -0.62);
     fern(ctx, a, 6.6, 6.2, 5.6, 0.66);
     domed(ctx, a, -1.2, 2.6, 4.2, ['#d49a68', '#9a6038', '#5c341c'], 1.7);
@@ -162,7 +165,7 @@ export function trug(ctx, a, mode, grip) {
   }
   // the trowel tucked in among her finds, its handle up, while her hand holds the basket (going down among
   // them as she pulls it out to fight, so nothing pops)
-  {
+  if (o.trowel !== false) {
     ctx.save();
     const tucked = Math.max(0.001, 1 - e2(((a.parts?.trowelOut ?? 0) - 0.35) / 0.35));
     ctx.translate(4.6, 4.4);

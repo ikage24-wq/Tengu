@@ -33,8 +33,9 @@
 //              clouds rising round it; landing, a wave of sleepy mist rolls out over the room
 //   nqLast     Last Light (all but the lantern): her lantern planted mid-room on her crook, walls of night
 //              smoke creeping in from both sides; landing, they close on the light, which flares and holds
-import { glow, pen, sparkle, ell, hash, clamp, TAU, mix, dust, cue } from '../marigold/fx.js';
-import { fxWin as W, fxStage as S, fxBand as band, streak, shock, burst, wisp, letters, rgbaH, fxEase as ease, fxEaseIn as easeIn, fxSpringy as springy, mote } from '../chanterelle/looks.js';
+import { glow, pen, ell, hash, clamp, TAU, mix, cue } from '../marigold/fx.js';
+import { W, S, band, streak, shock, burst, wisp, letters, rgbaH, ease, easeIn, springy, sparkle, dust } from '../softfx.js';
+import { mote } from '../chanterelle/looks.js';
 
 const GOLD = ['#fff6d4', '#ffe08a', '#ffbe55', '#e08a2a', '#8a4e14'];
 const NIGHT = ['#e8e4ff', '#a8a0e0', '#5a5498', '#2e2a5a', '#16142e'];

@@ -23,11 +23,20 @@
 //   chCrop     Bumper Crop (a row each): buds pushing up through the cracking floor; landing, a clump of
 //              mushrooms springs up and settles back
 
-import { glow, pen, sparkle, ell, hash, sstep, clamp, TAU, mix, smooth, dust, cue, hexRgb } from '../marigold/fx.js';
+// (2026-12-15, the player: "heavily polished art effects and animations fitting their own unique style": redrawn out of
+// her own garden. Her mark is her rust ribbon, tied in a bow round you; her scolding goes out in lace like her collar's;
+// her trug is the very one on her arm, tipped over a picnic cloth; the best mushroom wins a rosette and the worst a
+// BAD! sign; her mushrooms are the ones growing in her beds, render/kitchengarden/folk.js.)
+import { glow, pen, ell, hash, sstep, clamp, TAU, mix, smooth, cue } from '../marigold/fx.js';
+import { W, S, band, twang, ease, easeIn, springy, sinp, brush, arcPts, cloud, dust, sparkle, burst, shock, streak, letters } from '../softfx.js';
+import { at } from '../canopydoor/paint.js';
+import { drawCarved } from '../canopydoor/carve.js';
+import { chantPiece, toadPiece } from '../kitchengarden/folk.js';
+import { stakePiece } from '../kitchengarden/pieces.js';
 import { phase } from '../phase.js';
+import { trug } from './trug.js';
 
 const CAP = ['#fff2bc', '#ffd270', '#f4aa3e', '#c87a26', '#8a4e16'];
-const TOAD = ['#ffc4b4', '#f46a56', '#d23e34', '#8e2228'];
 const CREAM = ['#fffdf4', '#fff2d8', '#ead8b4', '#b89a72'];
 const LOAM = ['#d8b48a', '#b0825a', '#82593a', '#563820', '#3a2414'];
 const WILLOW = ['#f6dca4', '#dcb06a', '#b07e3c', '#734c22'];
@@ -35,157 +44,26 @@ const MOSS = ['#d4eaa0', '#9ccb6a', '#6a9e46', '#3e6a2a'];
 const RUST = ['#f4a27a', '#d8683a', '#a8462a', '#6e2a1a'];
 const STEEL = ['#ffffff', '#dfe6ee', '#a8b4c4', '#6a7486'];
 const GOLDG = '#ffe08a';
-const ease = (u) => 1 - (1 - clamp(u, 0, 1)) ** 3;
-const easeIn = (u) => clamp(u, 0, 1) ** 2;
-// a spring that overshoots and settles (0 → 1)
-const springy = (u) => {
-  const v = clamp(u, 0, 1);
-  return 1 - Math.cos(v * 9) * Math.exp(-v * 5.2);
-};
-const fadeIn = (al) => clamp(al, 0, 1);
+// her lettering (ui/closeup.js TYPE)
+const FACE = 'Fraunces, "Trebuchet MS", serif';
 
 // ---------- Painters ----------
-// A golden chanterelle standing on (x, y): its stem tapering down into the ground, its funnel cap flaring
-// up and out, a wavy rim, false gills running down into the stem. s: about its cap's half width.
-export function chanty(ctx, x, y, s, tilt = 0, al = 1) {
+// A golden chanterelle and a red toadstool out of her own beds, standing on (x, y). s: about the cap's half width; sq
+// squashes it (a puff, a pop); v which one of the bed's it is; `cross`: the toadstool's caught at it.
+export function chanty(ctx, x, y, s, tilt = 0, al = 1, sq = 0, v = 0) {
   if (al <= 0.01 || s <= 0.2) return;
   ctx.save();
-  ctx.globalAlpha *= al;
-  ctx.translate(x, y);
-  ctx.rotate(tilt);
-  const top = -s * 1.25;
-  const rim = top - s * 0.72;
-  // stem
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.22, 0);
-  ctx.quadraticCurveTo(-s * 0.26, top * 0.5, -s * 0.32, top);
-  ctx.lineTo(s * 0.32, top);
-  ctx.quadraticCurveTo(s * 0.26, top * 0.5, s * 0.22, 0);
-  ctx.closePath();
-  pen(ctx, CAP[4], Math.max(0.6, s * 0.12));
-  ctx.stroke();
-  const gs = ctx.createLinearGradient(-s * 0.3, 0, s * 0.3, 0);
-  gs.addColorStop(0, CAP[1]);
-  gs.addColorStop(1, CAP[3]);
-  ctx.fillStyle = gs;
-  ctx.fill();
-  // cap: the funnel, then its cup seen over the rim
-  const capP = () => {
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.32, top);
-    ctx.bezierCurveTo(-s * 0.62, top - s * 0.22, -s * 0.98, rim + s * 0.18, -s * 1.1, rim);
-    ctx.quadraticCurveTo(-s * 0.55, rim + s * 0.26, 0, rim + s * 0.1);
-    ctx.quadraticCurveTo(s * 0.55, rim + s * 0.26, s * 1.1, rim);
-    ctx.bezierCurveTo(s * 0.98, rim + s * 0.18, s * 0.62, top - s * 0.22, s * 0.32, top);
-    ctx.closePath();
-  };
-  capP();
-  pen(ctx, CAP[4], Math.max(0.6, s * 0.12));
-  ctx.stroke();
-  const gc = ctx.createLinearGradient(-s * 1.1, 0, s * 1.1, 0);
-  gc.addColorStop(0, CAP[2]);
-  gc.addColorStop(0.42, CAP[1]);
-  gc.addColorStop(1, CAP[3]);
-  ctx.fillStyle = gc;
-  ctx.fill();
-  ctx.save();
-  capP();
-  ctx.clip();
-  pen(ctx, 'rgba(160,90,24,0.5)', Math.max(0.4, s * 0.05));
-  for (const q of [-0.72, -0.36, 0, 0.36, 0.72]) {
-    ctx.beginPath();
-    ctx.moveTo(q * s * 1.02, rim + s * 0.16);
-    ctx.quadraticCurveTo(q * s * 0.6, top - s * 0.2, q * s * 0.26, top);
-    ctx.stroke();
-  }
-  ctx.restore();
-  ctx.beginPath();
-  ctx.moveTo(-s * 1.1, rim);
-  ctx.quadraticCurveTo(-s * 0.55, rim - s * 0.3, 0, rim - s * 0.18);
-  ctx.quadraticCurveTo(s * 0.55, rim - s * 0.3, s * 1.1, rim);
-  ctx.quadraticCurveTo(s * 0.55, rim + s * 0.26, 0, rim + s * 0.1);
-  ctx.quadraticCurveTo(-s * 0.55, rim + s * 0.26, -s * 1.1, rim);
-  ctx.closePath();
-  pen(ctx, CAP[3], Math.max(0.5, s * 0.09));
-  ctx.stroke();
-  ctx.fillStyle = CAP[0];
-  ctx.fill();
-  ell(ctx, -s * 0.36, rim - s * 0.04, s * 0.32, s * 0.07, -0.1);
-  ctx.fillStyle = 'rgba(255,255,240,0.85)';
-  ctx.fill();
+  ctx.globalAlpha *= clamp(al, 0, 1);
+  const k = s / 12;
+  at(ctx, chantPiece(v), x, y, tilt, k * (1 + sq * 0.2), k * (1 - sq * 0.2));
   ctx.restore();
 }
-// A red toadstool standing on (x, y): a cream stem with a frilled skirt, a domed red cap with cream spots.
-// s: the cap's half width; sq squashes it (a puff, a pop).
-export function toadstool(ctx, x, y, s, al = 1, sq = 0, tilt = 0) {
+export function toadstool(ctx, x, y, s, al = 1, sq = 0, tilt = 0, cross = false, v = 0) {
   if (al <= 0.01 || s <= 0.2) return;
   ctx.save();
-  ctx.globalAlpha *= al;
-  ctx.translate(x, y);
-  ctx.rotate(tilt);
-  ctx.scale(1 + sq * 0.2, 1 - sq * 0.2);
-  const top = -s * 1.1;
-  // stem, a little bulb at its foot
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.3, 0);
-  ctx.quadraticCurveTo(-s * 0.42, -s * 0.2, -s * 0.28, -s * 0.45);
-  ctx.quadraticCurveTo(-s * 0.24, top * 0.8, -s * 0.26, top);
-  ctx.lineTo(s * 0.26, top);
-  ctx.quadraticCurveTo(s * 0.24, top * 0.8, s * 0.28, -s * 0.45);
-  ctx.quadraticCurveTo(s * 0.42, -s * 0.2, s * 0.3, 0);
-  ctx.closePath();
-  pen(ctx, CREAM[3], Math.max(0.6, s * 0.11));
-  ctx.stroke();
-  const gs = ctx.createLinearGradient(-s * 0.3, 0, s * 0.3, 0);
-  gs.addColorStop(0, CREAM[0]);
-  gs.addColorStop(1, CREAM[2]);
-  ctx.fillStyle = gs;
-  ctx.fill();
-  // its skirt, frilled
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.27, top * 0.62);
-  for (let i = 0; i <= 6; i++) {
-    const k = i / 6;
-    ctx.quadraticCurveTo(mix(-s * 0.4, s * 0.4, k - 1 / 12), top * 0.5 + s * 0.12, mix(-s * 0.4, s * 0.4, k), top * 0.52 + (i % 2) * s * 0.06);
-  }
-  ctx.lineTo(s * 0.27, top * 0.62);
-  ctx.closePath();
-  pen(ctx, CREAM[3], Math.max(0.5, s * 0.08));
-  ctx.stroke();
-  ctx.fillStyle = CREAM[1];
-  ctx.fill();
-  // cap
-  const capP = () => {
-    ctx.beginPath();
-    ctx.moveTo(-s, top + s * 0.06);
-    ctx.bezierCurveTo(-s * 1.02, top - s * 0.9, s * 1.02, top - s * 0.9, s, top + s * 0.06);
-    ctx.quadraticCurveTo(0, top + s * 0.26, -s, top + s * 0.06);
-    ctx.closePath();
-  };
-  capP();
-  pen(ctx, TOAD[3], Math.max(0.6, s * 0.13));
-  ctx.stroke();
-  const gc = ctx.createRadialGradient(-s * 0.3, top - s * 0.5, s * 0.1, 0, top - s * 0.2, s * 1.2);
-  gc.addColorStop(0, TOAD[1]);
-  gc.addColorStop(0.6, TOAD[2]);
-  gc.addColorStop(1, TOAD[3]);
-  ctx.fillStyle = gc;
-  ctx.fill();
-  ctx.save();
-  capP();
-  ctx.clip();
-  for (const [dx, dy, r] of [[-0.5, -0.28, 0.16], [0.06, -0.56, 0.19], [0.55, -0.22, 0.14], [-0.14, -0.12, 0.1], [0.32, -0.62, 0.09], [-0.74, -0.04, 0.08]]) {
-    ell(ctx, dx * s, top + dy * s, r * s, r * s * 0.8);
-    ctx.fillStyle = CREAM[0];
-    ctx.fill();
-    ell(ctx, dx * s + r * s * 0.2, top + dy * s + r * s * 0.25, r * s * 0.7, r * s * 0.35);
-    ctx.fillStyle = 'rgba(234,216,180,0.7)';
-    ctx.fill();
-  }
-  ell(ctx, -s * 0.42, top - s * 0.48, s * 0.28, s * 0.1, -0.5);
-  ctx.fillStyle = 'rgba(255,240,230,0.55)';
-  ctx.fill();
-  ctx.restore();
+  ctx.globalAlpha *= clamp(al, 0, 1);
+  const k = s / 13;
+  at(ctx, toadPiece(v, cross ? 1 : 0), x, y, tilt, k * (1 + sq * 0.2), k * (1 - sq * 0.2));
   ctx.restore();
 }
 // A clod of loam (flung), a rounded lump lit on top, a crumb or two of moss on it.
@@ -216,23 +94,11 @@ function clod(ctx, x, y, r, ang, al = 1, seed = 0) {
   }
   ctx.restore();
 }
-// A soft puff of spores: layered rounds, lit on top (gold or toadstool rose).
-function puff(ctx, x, y, r, al, rose = false) {
-  if (al <= 0.01 || r <= 0.1) return;
-  const c0 = rose ? '#ffd6cc' : '#fff4c4';
-  const c1 = rose ? '#f49a8a' : '#f8cc6a';
-  const c2 = rose ? '#d4645a' : '#e0a040';
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  for (const [dx, dy, k, c] of [[-0.5, 0.2, 0.7, c2], [0.48, 0.18, 0.72, c2], [0, 0.06, 0.96, c2], [-0.48, 0.06, 0.6, c1], [0.46, 0.04, 0.62, c1], [0, -0.1, 0.86, c1], [-0.18, -0.26, 0.5, c0], [0.2, -0.22, 0.42, c0]]) {
-    ell(ctx, x + dx * r, y + dy * r, r * k, r * k * 0.84);
-    ctx.fillStyle = c;
-    ctx.fill();
-  }
-  ctx.restore();
-}
+// A soft puff of spores (gold or toadstool rose).
+const SPORE = [['#fff6cc', '#fbd67c', '#e6a848'], ['#ffdcd2', '#f7a899', '#dd7468']];
+const puff = (ctx, x, y, r, al, rose = false) => cloud(ctx, x, y, r * 1.05, al, SPORE[rose ? 1 : 0]);
 // A spore mote: a soft round with a bright heart (cute, never a speck).
-function mote(ctx, x, y, s, al, rose = false) {
+export function mote(ctx, x, y, s, al, rose = false) {
   if (al <= 0.01 || s <= 0.05) return;
   ctx.save();
   ctx.globalAlpha *= clamp(al, 0, 1);
@@ -315,13 +181,12 @@ function mound(ctx, x, y, w, h, al, seed, crack = 0, gold = false) {
   }
   // its crack opening at the top
   if (crack > 0.01) {
-    pen(ctx, LOAM[4], 0.9 + crack * 0.9);
-    ctx.beginPath();
-    ctx.moveTo(x - w * 0.16 * crack, y - h * 0.9);
-    ctx.lineTo(x - w * 0.04, y - h * (0.98 - 0.1 * crack));
-    ctx.lineTo(x + w * 0.05, y - h * 0.86);
-    ctx.lineTo(x + w * 0.14 * crack, y - h * (0.94 - 0.2 * crack));
-    ctx.stroke();
+    const cp = [];
+    for (let i = 0; i <= 14; i++) {
+      const q = i / 14 - 0.5;
+      cp.push([x + q * w * 0.4 * crack, y - h * (0.9 - q * q * 0.5) + Math.sin(q * 13) * 1.1]);
+    }
+    brush(ctx, cp, (q) => (1 + crack * 2.4) * Math.sin(Math.PI * q), LOAM[4]);
   }
   ctx.restore();
   ctx.restore();
@@ -424,84 +289,244 @@ function trowel(ctx, x, y, s, ang, al = 1, glint = 0) {
     sparkle(ctx, gx - s * 0.3, gy, s * 0.9 * glint, glint);
   }
 }
-// A great willow trug, tipped by `tilt`, centred on (x, y) (its middle): slats, a bound rim, its arched
-// handle, a load of finds heaped in it (how full: load 0..1).
+// Her own trug (chanterelle/trug.js), grown great, tipped by `tilt` about its middle at (x, y); s about half its width;
+// load 0..1 how much is left in it.
 function bigTrug(ctx, x, y, s, tilt, al, load = 1) {
   if (al <= 0.01) return;
   ctx.save();
   ctx.globalAlpha *= al;
   ctx.translate(x, y);
   ctx.rotate(tilt);
-  const W = s * 2.2;
-  const H = s * 0.9;
-  // handle arc behind
-  ctx.beginPath();
-  ctx.moveTo(-W * 0.36, -H * 0.3);
-  ctx.bezierCurveTo(-W * 0.3, -H * 2.3, W * 0.3, -H * 2.3, W * 0.36, -H * 0.3);
-  pen(ctx, WILLOW[3], s * 0.26);
-  ctx.stroke();
-  pen(ctx, WILLOW[1], s * 0.15);
-  ctx.stroke();
-  // its load, heaped over the rim
-  if (load > 0.01) {
-    for (let i = 0; i < 7; i++) {
-      const k = (i / 6 - 0.5) * 2;
-      const hx = k * W * 0.36;
-      const hy = -H * 0.4 - (1 - k * k) * H * 0.5 * load;
-      if (i % 3 === 1) toadstool(ctx, hx, hy + s * 0.3, s * 0.3, load);
-      else chanty(ctx, hx, hy + s * 0.4, s * 0.28, k * 0.4, load);
+  const k = s / 5;
+  ctx.scale(k, k);
+  ctx.translate(0, -9);
+  const o = { load, lw: 2 / k, trowel: false };
+  trug(ctx, BARE, 'line', [0, 0], o);
+  trug(ctx, BARE, 'fill', [0, 0], o);
+  ctx.restore();
+}
+const BARE = { parts: {}, flash: 0 };
+// Her rust ribbon laid on the floor round (x, y), r its reach: drawn from its back both ways to the front as `g` goes
+// 0..1, tied there in a bow (`tie` 0..1, springing; a little to one side, clear of your name under your feet), its loops
+// pricked up by `wag`.
+const BOW = 0.85;
+function ribbonRing(ctx, x, y, r, g, tie, al = 1, wag = 0) {
+  if (al <= 0.01 || g <= 0.01) return;
+  const A0 = -Math.PI / 2 + BOW;
+  ctx.save();
+  ctx.globalAlpha *= al;
+  for (const [w, c, dy] of [[5.4, RUST[3], 0.5], [4, RUST[1], 0], [1.5, RUST[0], -0.9]]) {
+    for (const sd of [-1, 1]) {
+      const pts = arcPts(x, y + dy, r, r * 0.24, A0, A0 + sd * Math.PI * g, 26);
+      // (it lies flat: broad where it comes toward you, fine where it turns at the sides)
+      brush(ctx, pts, (u) => {
+        const a = A0 + sd * Math.PI * g * u;
+        return w * (0.42 + 0.5 * Math.abs(Math.sin(a)) + (Math.sin(a) > 0 ? 0.12 : 0));
+      }, c);
     }
   }
-  // the basket: a shallow boat
-  const body = () => {
-    ctx.beginPath();
-    ctx.moveTo(-W * 0.5, -H * 0.4);
-    ctx.quadraticCurveTo(-W * 0.46, H * 0.62, 0, H * 0.7);
-    ctx.quadraticCurveTo(W * 0.46, H * 0.62, W * 0.5, -H * 0.4);
-    ctx.closePath();
-  };
-  body();
-  pen(ctx, WILLOW[3], s * 0.14);
-  ctx.stroke();
-  const g = ctx.createLinearGradient(0, -H * 0.4, 0, H * 0.7);
-  g.addColorStop(0, WILLOW[1]);
-  g.addColorStop(1, WILLOW[2]);
-  ctx.fillStyle = g;
-  ctx.fill();
-  ctx.save();
-  body();
-  ctx.clip();
-  pen(ctx, 'rgba(115,76,34,0.55)', s * 0.05);
-  for (let i = -5; i <= 5; i++) {
-    ctx.beginPath();
-    ctx.moveTo(i * W * 0.09, -H * 0.4);
-    ctx.quadraticCurveTo(i * W * 0.085, H * 0.2, i * W * 0.06, H * 0.75);
+  if (tie > 0.02) {
+    const by = y + Math.sin(Math.PI / 2 + BOW) * r * 0.24;
+    const bx = x + Math.cos(Math.PI / 2 + BOW) * r;
+    const s = 4.6 * tie;
+    const loop = (sd) => {
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.bezierCurveTo(bx + sd * s * 0.7, by - s * (1.5 + wag), bx + sd * s * 2.3, by - s * (1.2 + wag), bx + sd * s * 2.1, by - s * 0.1);
+      ctx.bezierCurveTo(bx + sd * s * 1.9, by + s * 0.75, bx + sd * s * 0.7, by + s * 0.5, bx, by);
+      ctx.closePath();
+    };
+    const tail = (sd) => {
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo(bx + sd * s * 0.9, by + s * 0.5, bx + sd * s * (1.5 + wag * 0.5), by + s * 1.7);
+      ctx.lineTo(bx + sd * s * 0.95, by + s * 1.42);
+      ctx.lineTo(bx + sd * s * 0.62, by + s * 1.95);
+      ctx.quadraticCurveTo(bx + sd * s * 0.3, by + s * 0.9, bx, by);
+      ctx.closePath();
+    };
+    for (const pass of [0, 1]) {
+      for (const f of [tail, loop]) {
+        for (const sd of [-1, 1]) {
+          f(sd);
+          if (pass) {
+            ctx.fillStyle = f === loop ? RUST[1] : RUST[2];
+            ctx.fill();
+          } else {
+            pen(ctx, RUST[3], 1.5);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+    for (const sd of [-1, 1]) {
+      brush(ctx, [[bx + sd * s * 0.5, by - s * 0.35], [bx + sd * s * 1.1, by - s * (0.72 + wag * 0.6)], [bx + sd * s * 1.7, by - s * (0.66 + wag * 0.8)]], (u) => s * 0.26 * Math.sin(Math.PI * u), RUST[0]);
+    }
+    ell(ctx, bx, by, s * 0.5, s * 0.46);
+    pen(ctx, RUST[3], 1.4);
     ctx.stroke();
-  }
-  pen(ctx, 'rgba(246,220,164,0.5)', s * 0.04);
-  for (const yy of [0, 0.35]) {
-    ctx.beginPath();
-    ctx.moveTo(-W * 0.5, yy * H);
-    ctx.quadraticCurveTo(0, yy * H + H * 0.16, W * 0.5, yy * H);
-    ctx.stroke();
+    ctx.fillStyle = RUST[1];
+    ctx.fill();
+    ell(ctx, bx - s * 0.12, by - s * 0.16, s * 0.2, s * 0.12);
+    ctx.fillStyle = RUST[0];
+    ctx.fill();
   }
   ctx.restore();
-  // its bound rim and a rust ribbon bow
-  ctx.beginPath();
-  ctx.moveTo(-W * 0.52, -H * 0.42);
-  ctx.quadraticCurveTo(0, -H * 0.24, W * 0.52, -H * 0.42);
-  pen(ctx, WILLOW[3], s * 0.26);
+}
+// The hole she digs: turned earth heaped round it (g 0..1 how far it's dug). `part` 'back' or 'front', so things stand
+// in it.
+function dug(ctx, x, y, r, g, al, part) {
+  if (al <= 0.01 || g <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha *= clamp(al, 0, 1);
+  if (part === 'back') {
+    ell(ctx, x, y, r * g, r * 0.24 * g);
+    ctx.fillStyle = LOAM[4];
+    ctx.fill();
+  }
+  const back = part === 'back';
+  const list = back ? [[-0.72, -0.1, 0.7], [-0.3, -0.2, 0.95], [0.16, -0.22, 0.8], [0.62, -0.13, 0.9]] : [[-1, 0.02, 0.95], [1, 0.03, 1.05], [-0.62, 0.17, 1.15], [0.64, 0.17, 1], [-0.14, 0.24, 0.9], [0.28, 0.23, 1.1]];
+  earth(ctx, list.map(([u, v, k], i) => [x + u * r * (0.55 + 0.5 * g), y + v * r * (0.6 + 0.4 * g) + 1.5, r * (0.36 + 0.06 * hash(i * 3.7)) * (0.5 + 0.5 * g), r * 0.36 * k * g]));
+  ctx.restore();
+}
+// Turned earth: little heaps [x, y, half width, height] overlapping in one shape, each flat on the floor, lit on its
+// crown, a crumb in its side.
+function earth(ctx, heaps) {
+  const lay = (gw, gh, c) => {
+    ctx.beginPath();
+    for (const [cx, cy, hw, h] of heaps) {
+      ctx.moveTo(cx - hw - gw, cy + gh * 0.5);
+      ctx.bezierCurveTo(cx - hw * 0.75 - gw, cy - h * 0.5, cx - hw * 0.5, cy - h - gh, cx, cy - h - gh);
+      ctx.bezierCurveTo(cx + hw * 0.5, cy - h - gh, cx + hw * 0.75 + gw, cy - h * 0.5, cx + hw + gw, cy + gh * 0.5);
+      ctx.quadraticCurveTo(cx, cy + 1.6 + gh, cx - hw - gw, cy + gh * 0.5);
+    }
+    ctx.fillStyle = c;
+    ctx.fill();
+  };
+  lay(0.9, 0.9, LOAM[4]);
+  lay(0, 0, LOAM[2]);
+  for (const [cx, cy, hw, h] of heaps) {
+    brush(ctx, [[cx - hw * 0.62, cy - h * 0.46], [cx - hw * 0.3, cy - h * 0.8], [cx + hw * 0.08, cy - h * 0.84], [cx + hw * 0.36, cy - h * 0.66]], (u) => h * 0.3 * Math.sin(Math.PI * u), LOAM[1]);
+    ell(ctx, cx + hw * 0.3, cy - h * 0.22, 0.9, 0.7);
+    ctx.fillStyle = LOAM[3];
+    ctx.fill();
+  }
+}
+// A checked picnic cloth spread on the floor round (x, y), unrolled g 0..1 from its middle, a lace hem round it.
+function picnic(ctx, x, y, r, g, al, air = 0) {
+  if (al <= 0.01 || g <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha *= clamp(al, 0, 1);
+  const R = r * g;
+  const n = 30;
+  const hem = (k, d) => {
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * TAU;
+      // (its edge lifts in a slow ripple as air gets under it)
+      const q = R * k + d;
+      const px = x + Math.cos(a) * q;
+      const py = y + Math.sin(a) * q * 0.24 - air * (1 + Math.sin(a * 3 + 0.9)) * 0.9;
+      if (!i) ctx.moveTo(px, py);
+      else {
+        const m = ((i - 0.5) / n) * TAU;
+        const b = R * k + d + (d ? 4.2 : 0);
+        ctx.quadraticCurveTo(x + Math.cos(m) * b, y + Math.sin(m) * b * 0.24 - air * (1 + Math.sin(m * 3 + 0.9)) * 0.9, px, py);
+      }
+    }
+    ctx.closePath();
+  };
+  hem(1, 2.2);
+  pen(ctx, RUST[2], 1.5);
   ctx.stroke();
-  pen(ctx, WILLOW[0], s * 0.13);
+  ctx.fillStyle = CREAM[0];
+  ctx.fill();
+  hem(1, 0);
+  ctx.fillStyle = '#fff4e6';
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.translate(x, y - air);
+  ctx.scale(1, 0.24);
+  ctx.rotate(0.32);
+  const st = r * 0.23;
+  ctx.fillStyle = 'rgba(216,88,58,0.5)';
+  for (let i = -5; i <= 5; i++) {
+    ctx.fillRect(i * st - st * 0.25, -r * 1.2, st * 0.5, r * 2.4);
+    ctx.fillRect(-r * 1.2, i * st - st * 0.25, r * 2.4, st * 0.5);
+  }
+  ctx.restore();
+  hem(1, 0);
+  pen(ctx, RUST[1], 0.8);
+  ctx.stroke();
+  ctx.restore();
+}
+// The winner's rosette: pleated rust round a gold button, two tails; s its size, g 0..1 pinned on.
+function rosette(ctx, x, y, s, g, al, sway = 0) {
+  if (al <= 0.01 || g <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha *= clamp(al, 0, 1);
+  ctx.translate(x, y);
+  ctx.rotate(sway);
+  ctx.scale(g, g);
+  for (const sd of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(sd * s * 0.06, 0);
+    ctx.lineTo(sd * s * 0.75, s * 0.4);
+    ctx.quadraticCurveTo(sd * s * 0.95, s * 1.4, sd * s * (0.8 + sway), s * 2.1);
+    ctx.lineTo(sd * s * 0.5, s * 1.8);
+    ctx.lineTo(sd * s * 0.12, s * 2.15);
+    ctx.closePath();
+    pen(ctx, RUST[3], s * 0.2);
+    ctx.stroke();
+    ctx.fillStyle = sd < 0 ? RUST[1] : RUST[2];
+    ctx.fill();
+  }
+  const N = 12;
+  const frill = (r) => {
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * TAU;
+      const p = [Math.cos(a) * r, Math.sin(a) * r];
+      if (!i) ctx.moveTo(...p);
+      else {
+        const m = ((i - 0.5) / N) * TAU;
+        ctx.quadraticCurveTo(Math.cos(m) * r * 1.3, Math.sin(m) * r * 1.3, ...p);
+      }
+    }
+    ctx.closePath();
+  };
+  frill(s);
+  pen(ctx, RUST[3], s * 0.22);
   ctx.stroke();
   ctx.fillStyle = RUST[1];
-  ell(ctx, W * 0.4 - s * 0.2, -H * 0.36, s * 0.2, s * 0.13, -0.5);
   ctx.fill();
-  ell(ctx, W * 0.4 + s * 0.2, -H * 0.36, s * 0.2, s * 0.13, 0.5);
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * TAU;
+    brush(ctx, [[Math.cos(a) * s * 0.5, Math.sin(a) * s * 0.5], [Math.cos(a) * s * 0.78, Math.sin(a) * s * 0.78], [Math.cos(a) * s, Math.sin(a) * s]], (u) => s * 0.13 * u, RUST[2]);
+  }
+  frill(s * 0.56);
+  ctx.fillStyle = CREAM[0];
   ctx.fill();
-  ell(ctx, W * 0.4, -H * 0.36, s * 0.09, s * 0.09);
-  ctx.fillStyle = RUST[2];
+  ell(ctx, 0, 0, s * 0.46, s * 0.46);
+  ctx.fillStyle = '#f0b440';
   ctx.fill();
+  ell(ctx, -s * 0.08, -s * 0.1, s * 0.3, s * 0.28);
+  ctx.fillStyle = '#ffe08a';
+  ctx.fill();
+  ctx.restore();
+}
+// Her BAD! sign, off the top bed, knocked into the floor: g 0..1 (springing), and the knock's wobble.
+function badSign(ctx, x, y, k, g, al, rot = 0) {
+  if (al <= 0.01 || g <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha *= clamp(al, 0, 1);
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(k * Math.min(1, 0.4 + g * 0.6), k * g);
+  ctx.translate(0, (1 - Math.min(1, g)) * 8);
+  at(ctx, stakePiece(52), 0, 0);
+  drawCarved(ctx, 'BAD!', 0, -23.6, 10.5, 'ring');
   ctx.restore();
 }
 // Her gloved hand with a raised, wagging finger (the Tsk bubble's picture).
@@ -535,12 +560,21 @@ function bubble(ctx, x, y, w, h, tx, ty, al) {
   if (al <= 0.01) return;
   ctx.save();
   ctx.globalAlpha *= al;
+  // (one outline, its tail growing out of its lower edge toward whoever's talking)
+  const r = Math.min(h / 2, w / 2);
+  const tr = clamp(tx < x ? x - w * 0.22 : x + w * 0.22, x - w / 2 + r, x + w / 2 - r);
+  const hw = Math.min(w * 0.08, 5);
   ctx.beginPath();
-  ctx.roundRect(x - w / 2, y - h / 2, w, h, h * 0.5);
-  ctx.moveTo(x - w * 0.12, y + h * 0.4);
-  ctx.quadraticCurveTo(x - w * 0.05, y + h * 0.8, tx, ty);
-  ctx.quadraticCurveTo(x + w * 0.04, y + h * 0.7, x + w * 0.12, y + h * 0.4);
-  pen(ctx, RUST[2], 1.6);
+  ctx.moveTo(x - w / 2 + r, y - h / 2);
+  ctx.lineTo(x + w / 2 - r, y - h / 2);
+  ctx.arc(x + w / 2 - r, y, r, -Math.PI / 2, Math.PI / 2);
+  ctx.lineTo(tr + hw, y + h / 2);
+  ctx.quadraticCurveTo(tr + hw * 0.2, mix(y + h / 2, ty, 0.6), tx, ty);
+  ctx.quadraticCurveTo(tr - hw * 1.6, mix(y + h / 2, ty, 0.45), tr - hw, y + h / 2);
+  ctx.lineTo(x - w / 2 + r, y + h / 2);
+  ctx.arc(x - w / 2 + r, y, r, Math.PI / 2, Math.PI * 1.5);
+  ctx.closePath();
+  pen(ctx, RUST[2], 1.8);
   ctx.stroke();
   ctx.fillStyle = CREAM[0];
   ctx.fill();
@@ -554,139 +588,30 @@ const headOf = (z, x, y) => [x, y - (z.from?.def?.h ?? 96) * 1.02];
 // next (never a cut): a build-up in several steps through its warning, then on landing an impact (a flash, a
 // burst, rings rolling out), its aftermath (debris arcing and bouncing, dust rolling and curling up) and a
 // slow settle and fade. Dozens of bits, each on its own seed and its own moment. ----------
-const W = (p, a, b) => clamp((p - a) / (b - a), 0, 1);
-const S = (p, a, b) => sstep((p - a) / (b - a));
-// up over a..b, held, down over c..d
-const band = (p, a, b, c, d) => S(p, a, b) * (1 - S(p, c, d));
-// a dying wobble t seconds after a knock (f its rate, k how fast it dies)
-const twang = (t, f, k) => (t <= 0 ? 0 : Math.sin(t * f) * Math.exp(-t * k));
-const rgbaH = (hex, a) => {
-  const [r, g, b] = hexRgb(hex);
-  return `rgba(${r},${g},${b},${a})`;
-};
-// the part of a polyline up to fraction g of its length
-function partial(pts, g) {
-  if (g >= 1) return pts;
-  let L = 0;
-  for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-  let left = L * g;
-  const out = [pts[0]];
-  for (let i = 1; i < pts.length && left > 0; i++) {
-    const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    const k = Math.min(1, left / (l || 1));
-    out.push([mix(pts[i - 1][0], pts[i][0], k), mix(pts[i - 1][1], pts[i][1], k)]);
-    left -= l;
-  }
-  return out;
-}
-// A tapered streak from its tail (x0, y0) to a round head at (x1, y1).
-function streak(ctx, x0, y0, x1, y1, w, col, al) {
-  if (al <= 0.01) return;
-  const dx = x1 - x0;
-  const dy = y1 - y0;
-  const l = Math.hypot(dx, dy) || 1;
-  const nx = (-dy / l) * w * 0.5;
-  const ny = (dx / l) * w * 0.5;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  const af = Math.atan2(dy, dx);
-  ctx.lineTo(x1 + nx, y1 + ny);
-  ctx.arc(x1, y1, w * 0.5, af + Math.PI / 2, af - Math.PI / 2, true);
-  ctx.closePath();
-  ctx.fillStyle = col;
-  ctx.fill();
-  ctx.restore();
-}
-// A floor shock ring rolling out round (x, y): a soft band of colour inside a bright rim.
-function shock(ctx, x, y, r, al, w, col, hi = '#fff2dc') {
-  if (al <= 0.01 || r <= 0.5) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, 0.24);
-  const g = ctx.createRadialGradient(0, 0, Math.max(0, r - w * 5), 0, 0, r);
-  g.addColorStop(0, rgbaH(col, 0));
-  g.addColorStop(0.75, rgbaH(col, 0.3));
-  g.addColorStop(1, rgbaH(col, 0.65));
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, TAU);
-  ctx.fillStyle = g;
-  ctx.fill();
-  ctx.restore();
-  ell(ctx, x, y, r, r * 0.24);
-  pen(ctx, rgbaH(col, 0.9), w * 1.6);
-  ctx.stroke();
-  pen(ctx, hi, w * 0.6);
-  ctx.stroke();
-  ctx.restore();
-}
-// A star of light: soft rays round a white heart.
-function burst(ctx, x, y, r, al, col = '#fff6dc', n = 8, rot = 0) {
-  if (al <= 0.01 || r <= 0.5) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  glow(ctx, x, y, r * 1.2, col, 0.6);
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  ctx.fillStyle = 'rgba(255,255,250,0.92)';
-  for (let i = 0; i < n; i++) {
-    const L = r * (i % 2 ? 0.62 : 1);
-    const w = r * (i % 2 ? 0.07 : 0.1);
-    ctx.rotate(TAU / n);
-    ctx.beginPath();
-    ctx.moveTo(0, -w);
-    ctx.quadraticCurveTo(L * 0.5, -w * 0.5, L, 0);
-    ctx.quadraticCurveTo(L * 0.5, w * 0.5, 0, w);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ell(ctx, 0, 0, r * 0.2, r * 0.2);
-  ctx.fillStyle = '#ffffff';
-  ctx.fill();
-  ctx.restore();
-}
-// Cracks in the loam spreading from (x, y): n jagged cracks across the floor (half: only the far side, back
-// over the floor's top), each with a branch; grown to g; warm light deep in them while hot.
+// The loam parting round (x, y): n soft furrows running out over the floor, wandering, each swelling and tapering, lit
+// along its near lip; grown to g; warm light down in them while hot.
 function cracks(ctx, x, y, len, n, g, seed, al, hot = 0, half = true) {
   if (al <= 0.01 || g <= 0.01) return;
   ctx.save();
   ctx.globalAlpha *= al;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
   for (let i = 0; i < n; i++) {
-    const an = half ? Math.PI + ((i + 0.5) / n) * Math.PI : (i / n) * TAU + hash(seed + i) * 0.4;
-    const L = len * (0.55 + hash(seed * 3 + i) * 0.6);
-    const pts = [[x, y]];
-    for (let k = 1; k <= 5; k++) {
-      const jag = (hash(seed + i * 7 + k) - 0.5) * 0.6;
-      const d = (L * k) / 5;
-      pts.push([x + Math.cos(an + jag) * d, y + Math.sin(an + jag) * d * 0.24]);
+    const an = half ? Math.PI * (1.02 + ((i + 0.5) / n) * 0.96) : (i / n) * TAU + hash(seed + i) * 0.4;
+    const L = len * (0.62 + hash(seed * 3 + i) * 0.5) * g;
+    const bend = (hash(seed + i * 7) - 0.5) * 0.7;
+    const pts = [];
+    for (let k = 0; k <= 12; k++) {
+      const u = k / 12;
+      const a = an + bend * u + Math.sin(u * 7 + i) * 0.07;
+      pts.push([x + Math.cos(a) * L * (0.12 + u * 0.88), y + Math.sin(a) * L * (0.12 + u * 0.88) * 0.24]);
     }
-    const main = partial(pts, g);
-    const br = [pts[2], [pts[2][0] + Math.cos(an + 0.7) * L * 0.36, pts[2][1] + Math.sin(an + 0.7) * L * 0.09], [pts[2][0] + Math.cos(an + 0.5) * L * 0.5, pts[2][1] + Math.sin(an + 0.5) * L * 0.12]];
-    const brG = W(g, 0.45, 1);
-    for (const [ps, w] of [[main, 1], [brG > 0 ? partial(br, brG) : null, 0.7]]) {
-      if (!ps || ps.length < 2) continue;
-      ctx.beginPath();
-      ctx.moveTo(...ps[0]);
-      for (const q of ps.slice(1)) ctx.lineTo(...q);
-      if (hot > 0.01) {
-        pen(ctx, `rgba(255,190,110,${0.55 * hot})`, 3.4 * w);
-        ctx.stroke();
-      }
-      pen(ctx, LOAM[4], 1.4 * w);
-      ctx.stroke();
-      if (hot > 0.01) {
-        pen(ctx, `rgba(255,236,190,${0.8 * hot})`, 0.5 * w);
-        ctx.stroke();
-      }
-    }
+    const wd = (k) => (u) => k * Math.sin(Math.PI * Math.min(1, 0.16 + u * 0.84)) ** 0.8;
+    brush(ctx, pts.map(([a, b]) => [a, b + 0.8]), wd(2.8), rgbaLoam(0.7));
+    brush(ctx, pts, wd(2.1), LOAM[4]);
+    if (hot > 0.01) brush(ctx, pts, wd(1.1), `rgba(255,206,130,${0.9 * hot})`);
   }
   ctx.restore();
 }
+const rgbaLoam = (a) => `rgba(216,180,138,${a})`;
 // A little leaf, fluttering (flip: its turn, -1..1, as it spins over).
 function leaf(ctx, x, y, s, ang, al, flip = 1) {
   if (al <= 0.01 || s <= 0.1) return;
@@ -711,28 +636,8 @@ function leaf(ctx, x, y, s, ang, al, flip = 1) {
   ctx.stroke();
   ctx.restore();
 }
-// A curl of dust lifting off the floor (v 0..1 through its life).
-function wisp(ctx, x, y, s, al, dir, v) {
-  if (al <= 0.01 || s <= 0.1) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.lineCap = 'round';
-  const pts = [];
-  for (let i = 0; i <= 10; i++) {
-    const k = i / 10;
-    const an = k * (2.4 + v * 1.6) * dir;
-    const rr = s * (1 - k * 0.55);
-    pts.push([x + Math.sin(an) * rr, y - k * s * 2.2 - Math.cos(an) * rr * 0.4]);
-  }
-  ctx.beginPath();
-  ctx.moveTo(...pts[0]);
-  for (const q of pts.slice(1)) ctx.lineTo(...q);
-  pen(ctx, 'rgba(242,224,196,0.75)', s * 0.42);
-  ctx.stroke();
-  pen(ctx, 'rgba(255,248,234,0.8)', s * 0.16);
-  ctx.stroke();
-  ctx.restore();
-}
+// (dust lifting off the floor: a small cloud rising and drawing in)
+const wisp = (ctx, x, y, s, al) => cloud(ctx, x, y - s, s * 1.1, al * 0.9, ['#fbeedb', '#ecd4b2', '#cfae86']);
 // Crumbs of loam flung from (x, y) both ways and pattering down (u 0..1 through their flight).
 function crumbs(ctx, x, y, n, u, spread, hgt, seed, al) {
   if (al <= 0.01) return;
@@ -771,80 +676,48 @@ function flake(ctx, x, y, s, ang, flip, fill, al, rim) {
   ctx.fill();
   ctx.restore();
 }
-// A scalloped ring (a ruffle of scolding) round (cx, cy): its scallops turning with ph; over a0..a1 only.
-function ruffle(ctx, cx, cy, rr, sy, w, al, ph, col, a0 = 0, a1 = TAU, wash = false) {
-  if (al <= 0.01 || rr <= 1) return;
+// A scolding going out in lace, like her collar's (cx, cy its middle): a line of it with round scallops hanging off its
+// outer side, all one size however wide it's gone; over a0..a1 only.
+function ruffle(ctx, cx, cy, rr, sy, w, al, ph, a0 = 0, a1 = TAU) {
+  if (al <= 0.01 || rr <= 2) return;
   ctx.save();
   ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.beginPath();
-  const N = Math.max(24, Math.round(((a1 - a0) / TAU) * 96));
-  for (let i = 0; i <= N; i++) {
-    const an = a0 + ((a1 - a0) * i) / N;
-    const sc = 1 + Math.abs(Math.sin(an * 18 + ph * 6)) * 0.035;
-    const px = cx + Math.cos(an) * rr * sc;
-    const py = cy + Math.sin(an) * rr * sy * sc;
-    if (i) ctx.lineTo(px, py);
-    else ctx.moveTo(px, py);
-  }
-  if (wash) {
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(244,162,122,0.08)';
-    ctx.fill();
-  }
-  pen(ctx, col, w);
-  ctx.stroke();
-  pen(ctx, 'rgba(255,222,196,0.8)', w * 0.38);
-  ctx.stroke();
-  ctx.restore();
-}
-// A word drawn letter by letter at their true places (the whole word's spacing), each letter moved by fn(j):
-// { dx, dy, rot, al, sc }.
-function letters(ctx, word, x, y, size, col, fill, fn) {
-  ctx.save();
-  ctx.font = `900 ${size}px "Trebuchet MS", sans-serif`;
-  const total = ctx.measureText(word).width;
-  const marks = [];
-  let acc = 0;
-  for (let j = 0; j < word.length; j++) {
-    const w = ctx.measureText(word[j]).width;
-    const cx = x - total / 2 + acc + w / 2;
-    acc += w;
-    if (word[j] === ' ') continue;
-    const m = fn(j, cx);
-    if ((m.al ?? 1) > 0.01) marks.push([word[j], cx, m]);
-  }
-  ctx.restore();
-  // (every letter's outline first, then every letter's fill: no outline over the letter before it)
-  for (const pass of ['stroke', 'fill']) {
-    for (const [ch, cx, m] of marks) {
-      ctx.save();
-      ctx.globalAlpha *= m.al ?? 1;
-      const sz = size * (m.sc ?? 1);
-      ctx.translate(cx + (m.dx ?? 0), y + (m.dy ?? 0));
-      ctx.rotate(m.rot ?? 0);
-      ctx.font = `900 ${sz}px "Trebuchet MS", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      if (pass === 'stroke') {
-        ctx.strokeStyle = fill;
-        ctx.lineWidth = sz * 0.38;
-        ctx.strokeText(ch, 0, 0);
-      } else {
-        ctx.fillStyle = col;
-        ctx.fillText(ch, 0, 0);
+  const step = 7 + rr * 0.035;
+  const n = Math.max(3, Math.round(((a1 - a0) * rr * (0.5 + sy / 2)) / step));
+  const P = (a, k) => [cx + Math.cos(a) * (rr + k), cy + Math.sin(a) * (rr * sy + k)];
+  const dep = step * 0.62;
+  const run = () => {
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = mix(a0, a1, i / n);
+      if (!i) ctx.moveTo(...P(a, 0));
+      else {
+        const da = (a1 - a0) / n;
+        ctx.bezierCurveTo(...P(a - da * 0.95, dep * 1.35), ...P(a - da * 0.05, dep * 1.35), ...P(a, 0));
       }
-      ctx.restore();
     }
-  }
+  };
+  run();
+  pen(ctx, RUST[1], w + 1.4);
+  ctx.stroke();
+  run();
+  pen(ctx, CREAM[0], w);
+  ctx.stroke();
+  // its band, threaded with rust
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rr, rr * sy, 0, a0, a1);
+  pen(ctx, CREAM[0], w * 1.7);
+  ctx.stroke();
+  pen(ctx, RUST[1], w * 0.7);
+  ctx.stroke();
+  ctx.restore();
 }
 
 // ---------- Trowel Jab (her tank buster) ----------
-// warn: her ring traced round the tank, a spark running ahead of the line, the loam darkening; rust dashes
-// popping in round it and turning, quicker and tighter as she sights; four little chanterelles popping up
-// round it one by one, then leaning in, trembling; the trowel gathering out of a swirl of gold motes overhead,
-// turning tip-down on a spring, drawing back up while a dotted line runs down to the mark; at the last, it
-// quivers and glints, the ring pulses, dust lifts off the floor.
+// warn: her rust ribbon run round the tank from behind, both ends meeting in front and tying themselves in a bow; the
+// loam darkening; four of her chanterelles popping up round it one by one, then leaning in to see; the trowel gathering
+// out of a swirl of gold motes overhead, turning tip-down on a spring, drawing back up while its shadow finds the mark;
+// at the last the ribbon's pulled tight, its bow's loops pricking up like ears, the trowel quivers and dust lifts.
 function jabWarn(ctx, z, x, y, p, time) {
   const r = z.w / 2;
   const sight = S(p, 0.4, 1);
@@ -856,52 +729,18 @@ function jabWarn(ctx, z, x, y, p, time) {
   ctx.fillStyle = 'rgba(86,56,32,0.9)';
   ctx.fill();
   ctx.restore();
-  // the ring traced round, a spark and its trail running ahead of the line
-  const tr = S(p, 0, 0.22);
-  const a0 = -Math.PI / 2;
+  // the ribbon run round, then tied
   const rr = r * (1 - 0.06 * sight);
-  if (tr > 0.001) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(x, y, rr, rr * 0.24, 0, a0, a0 + TAU * tr);
-    pen(ctx, RUST[3], 3.4);
-    ctx.stroke();
-    pen(ctx, RUST[1], 2);
-    ctx.stroke();
-    pen(ctx, `rgba(255,226,190,${0.7 + 0.3 * last * Math.sin(time * 22)})`, 0.8 + last * 0.8);
-    ctx.stroke();
-    ctx.restore();
-  }
-  if (tr > 0 && tr < 1) {
-    const an = a0 + TAU * tr;
-    for (let k = 4; k >= 1; k--) {
-      const ak = an - k * 0.15;
-      mote(ctx, x + Math.cos(ak) * rr, y + Math.sin(ak) * rr * 0.24 - k * 0.7, 1.2 - k * 0.18, 1 - k * 0.2);
-    }
-    sparkle(ctx, x + Math.cos(an) * rr, y + Math.sin(an) * rr * 0.24, 3.8, 1, '#ffe2b8');
-  }
-  // rust dashes popping in round it one by one, turning, quickening, tightening
-  const spin = time * 0.8 + p * p * (z.warn ?? 2.5) * 1.6;
-  const ro = r * (1.22 - 0.12 * sight);
-  for (let i = 0; i < 14; i++) {
-    const pop = springy(W(p, 0.14 + i * 0.012, 0.3 + i * 0.012));
-    if (pop <= 0.01) continue;
-    const an = (i / 14) * TAU + spin;
-    ctx.save();
-    ctx.globalAlpha *= clamp(pop, 0, 1) * 0.9;
-    ctx.beginPath();
-    ctx.ellipse(x, y, ro, ro * 0.24, 0, an, an + 0.18 * pop);
-    pen(ctx, RUST[2], 1.7);
-    ctx.stroke();
-    ctx.restore();
-  }
+  const run = ease(W(p, 0, 0.22));
+  ribbonRing(ctx, x, y, rr * (1 + 0.012 * last * Math.sin(time * 22)), run, springy(W(p, 0.2, 0.46)) * (1 + 0.14 * last), 1, 0.5 * last + 0.1 * Math.sin(time * 3));
+  if (run > 0.02 && run < 1) for (const sd of [-1, 1]) mote(ctx, x + Math.cos(BOW - Math.PI / 2 + sd * Math.PI * run) * rr, y + Math.sin(BOW - Math.PI / 2 + sd * Math.PI * run) * rr * 0.24, 1.6, 1);
   // four little chanterelles popping up round it in turn, then leaning in, trembling at the last
   for (let i = 0; i < 4; i++) {
     const an = (i / 4) * TAU + 0.4;
     const pop = springy(W(p, 0.26 + i * 0.05, 0.5 + i * 0.05));
     if (pop <= 0.01) continue;
     const lean = -Math.cos(an) * 0.45 * S(p, 0.55, 0.8) + Math.sin(time * 30 + i * 2) * 0.08 * last;
-    chanty(ctx, x + Math.cos(an) * r * 0.72, y + Math.sin(an) * r * 0.17, 1.2 + pop * 3, lean, clamp(pop, 0, 1));
+    chanty(ctx, x + Math.cos(an) * r * 0.72, y + Math.sin(an) * r * 0.17, 1.2 + pop * 3.6, lean, clamp(pop * 3, 0, 1), 0, i % 2 ? 2 : 0);
   }
   // the trowel: gathered out of a swirl of motes, turned tip-down on a spring, drawn back up, quivering
   const hover = 54 + Math.sin(time * 3) * 2 + 22 * S(p, 0.55, 0.85) + 6 * last;
@@ -925,19 +764,11 @@ function jabWarn(ctx, z, x, y, p, time) {
     ctx.fillStyle = '#3a2018';
     ctx.fill();
     ctx.restore();
-    // the dotted line running down to the mark
+    // (it sights: little gold rounds let fall from its tip, one after another, down to the mark)
     const dl = S(p, 0.5, 0.7);
-    if (dl > 0.01) {
-      ctx.save();
-      ctx.globalAlpha *= dl * 0.75;
-      ctx.setLineDash([3, 4]);
-      ctx.lineDashOffset = -time * 34;
-      pen(ctx, 'rgba(255,220,180,0.85)', 1.2);
-      ctx.beginPath();
-      ctx.moveTo(x, ty + 4);
-      ctx.lineTo(x, mix(ty + 4, y - 2, ease(dl)));
-      ctx.stroke();
-      ctx.restore();
+    for (let i = 0; i < 4 && dl > 0.01; i++) {
+      const v = (time * 1.1 + i / 4) % 1;
+      mote(ctx, x, mix(ty + 5, y - 2, v * v), 1.5 - v * 0.5, sinp(v) * dl);
     }
     glow(ctx, x, ty - 10, 22, '#ffe8c0', 0.25 * ap + 0.3 * last);
     trowel(ctx, x, ty, 7 * sc, turn + quiver, ap, S(p, 0.8, 0.94) * (0.6 + 0.4 * Math.sin(time * 16)));
@@ -953,10 +784,10 @@ function jabWarn(ctx, z, x, y, p, time) {
     }
   }
 }
-// hit: the trowel streaking down (speed lines, ghosts behind it); a flash and a star of light; shock rings
-// rolling out; cracks running out, glowing warm, cooling; clods arcing out and bouncing, crumbs pattering, the
-// little chanterelles knocked tumbling; dust rolling out and rising; the trowel twanging in the floor, then
-// pulled up and out with a pop of crumbs; wisps curling up, a last few twinkles.
+// hit: the trowel dropping in a rush of air that curls off its sides; a round pop and ripples where it goes in; a proper
+// hole dug, the turned earth heaped round it, furrows parting out and clods bouncing; the ribbon's bow undone, its ends
+// slipping away round to the back; her chanterelles knocked tumbling; the trowel twanging in the floor, then pulled up
+// and out; and since a hole shouldn't go to waste, she's planted something: a new chanterelle sits up out of it.
 function jabHit(ctx, z, x, y, u, e, fade, time) {
   const r = z.w / 2;
   const t = u * CH_HOLD.chJab;
@@ -964,11 +795,18 @@ function jabHit(ctx, z, x, y, u, e, fade, time) {
   const tipY = mix(y - 80, y + 8, down);
   if (u < 0.2) {
     const la = 1 - S(u, 0.07, 0.2);
-    for (let k = 0; k < 7; k++) {
-      const sx = x + (k - 3) * 3.4 + (hash(k * 2.2) - 0.5) * 2;
-      streak(ctx, sx, tipY - 40 - hash(k) * 40, sx, tipY - 8 - hash(k * 5) * 10, 1.4 + hash(k * 3) * 1.4, 'rgba(255,240,222,0.85)', la * 0.85);
+    for (const sd of [-1, 1]) {
+      for (const [o, l, w] of [[5, 52, 3.4], [10, 34, 2.2]]) {
+        const pts = [];
+        for (let i = 0; i <= 14; i++) {
+          const q = i / 14;
+          // (air peeling off the blade and curling outward at its tail)
+          pts.push([x + sd * (o + (1 - q) ** 3 * 12), tipY - 4 - l * (1 - q) - 8]);
+        }
+        brush(ctx, pts, (q) => w * Math.sin(Math.PI * (0.06 + q * 0.9)), `rgba(255,243,226,${0.85 * la})`);
+      }
     }
-    for (let k = 3; k >= 1; k--) trowel(ctx, x, tipY - k * 13 * (1 - down * 0.3), 7, 0, la * (0.32 - k * 0.08));
+    for (let k = 3; k >= 1; k--) trowel(ctx, x, tipY - k * 13 * (1 - down * 0.3), 7, 0, la * (0.26 - k * 0.07));
   }
   if (u < 0.07) trowel(ctx, x, tipY, 7, 0, 1);
   // the flash
@@ -983,17 +821,17 @@ function jabHit(ctx, z, x, y, u, e, fade, time) {
     if (v > 0 && v < 1) shock(ctx, x, y, 8 + ease(v) * r * (1.4 + (1 - k) * 0.8), (1 - v) * k, 2.4 * k, '#e8a070');
   }
   // cracks running out, glowing, cooling
-  cracks(ctx, x, y, r * 1.15, 7, ease(W(u, 0.06, 0.32)), 3, 1 - S(u, 0.55, 0.85), 1 - S(u, 0.18, 0.6));
-  // the hole it leaves, filling in
-  const hole = band(u, 0.07, 0.1, 0.7, 0.95);
-  if (hole > 0.01) {
-    ctx.save();
-    ctx.globalAlpha *= hole * 0.85;
-    ell(ctx, x, y + 0.5, 5.4, 1.6);
-    ctx.fillStyle = LOAM[4];
-    ctx.fill();
-    ctx.restore();
-  }
+  cracks(ctx, x, y, r * 1.2, 5, ease(W(u, 0.06, 0.32)), 3, 1 - S(u, 0.55, 0.85), 1 - S(u, 0.18, 0.6));
+  // the ribbon let go: the bow undone, both ends slipping away round to the back
+  const undo = W(u, 0.06, 0.4);
+  if (undo < 1) ribbonRing(ctx, x, y, r * (0.94 + 0.16 * ease(undo)), 1 - easeIn(undo), Math.max(0, 1 - undo * 5), 1 - S(undo, 0.8, 1), undo * 3);
+  // the hole she's dug, its earth heaped round it, sinking level at the end
+  const hole = ease(W(u, 0.05, 0.16));
+  const level = S(u, 0.86, 1);
+  dug(ctx, x, y, 15, hole, 1 - level, 'back');
+  // what she's planted in it
+  const pl = springy(W(u, 0.66, 0.9));
+  if (u > 0.66) chanty(ctx, x, y + 2 + level * 6, 8.5 * Math.max(0.1, pl), twang(t - 0.73, 15, 4) * 0.3, 1 - level, (1 - Math.min(1, pl)) * 1.4);
   // clods arcing out, a bounce where each lands
   for (let i = 0; i < 16; i++) {
     const side = i % 2 ? 1 : -1;
@@ -1014,7 +852,7 @@ function jabHit(ctx, z, x, y, u, e, fade, time) {
     if (v <= 0 || v >= 1) continue;
     const side = Math.cos(an) >= 0 ? 1 : -1;
     const sx = x + Math.cos(an) * r * 0.72;
-    chanty(ctx, sx + side * ease(v) * 28, y + Math.sin(an) * r * 0.17 - 34 * v + 40 * v * v, 4.2, side * v * 7, 1 - S(v, 0.7, 1));
+    chanty(ctx, sx + side * ease(v) * 28, y + Math.sin(an) * r * 0.17 - 34 * v + 40 * v * v, 4.8, side * v * 7, 1 - S(v, 0.8, 1), 0, i % 2 ? 2 : 0);
   }
   // dust rolling out and rising
   for (let i = 0; i < 12; i++) {
@@ -1031,6 +869,7 @@ function jabHit(ctx, z, x, y, u, e, fade, time) {
     trowel(ctx, x, y + 8 - out * 56, 7, wob + out * 0.7, 1 - S(u, 0.76, 0.93), band(u, 0.6, 0.66, 0.7, 0.8));
     if (u > 0.6) crumbs(ctx, x, y, 10, W(u, 0.6, 0.9), 16, 14, 31, 1 - S(u, 0.85, 1));
   }
+  dug(ctx, x, y, 15, hole, 1 - level, 'front');
   // wisps curling up, a last few twinkles
   for (let i = 0; i < 6; i++) {
     const v = W(u, 0.4 + i * 0.05, 1);
@@ -1044,10 +883,9 @@ function jabHit(ctx, z, x, y, u, e, fade, time) {
 }
 
 // ---------- Tsk, Tsk! (everyone) ----------
-// warn: a rust flush creeping over the floor; scalloped rings of scolding rolling out from her with each wag,
-// quickening; her bubble popping out of her mouth on a spring, typing dots bouncing in it, then her word
-// appearing letter by letter; her finger wagging; little emphasis ticks popping round it in turn; at the last
-// the bubble swelling and trembling, a glow round its rim.
+// warn: a rust flush creeping over the floor; her scoldings going out round her in lace, one with each wag, quickening;
+// her bubble popping out of her mouth on a spring, typing dots bouncing in it, then her word letter by letter, her finger
+// wagging; little round huffs puffing off it in turn; at the last the bubble swelling and trembling, a glow round it.
 function tskWarn(ctx, z, x, y, p, time) {
   const [hx, hy] = headOf(z, x, y);
   const beat = z.beat;
@@ -1071,19 +909,20 @@ function tskWarn(ctx, z, x, y, p, time) {
     const v = (((ph + k / 5) % 1) + 1) % 1;
     const al = Math.sin(Math.PI * Math.min(1, v * 1.6)) * (1 - v) * (0.2 + 0.6 * S(p, 0.05, 0.5));
     const rr = 16 + ease(v) * (beat == null ? 118 : 86);
-    for (const side of [-1, 1]) ruffle(ctx, hx, hy + 22, rr, 0.55, 2.2 * (1 - v) + 0.6, al, v, RUST[1], side < 0 ? Math.PI * 0.7 : -Math.PI * 0.3, side < 0 ? Math.PI * 1.3 : Math.PI * 0.3);
+    for (const side of [-1, 1]) ruffle(ctx, hx, hy + 22, rr, 0.55, 1.5 * (1 - v) + 0.5, al, v, side < 0 ? Math.PI * 0.7 : -Math.PI * 0.3, side < 0 ? Math.PI * 1.3 : Math.PI * 0.3);
   }
   // her bubble out of her mouth on a spring
   const inA = W(p, 0, 0.16);
   const pop = springy(inA);
-  const bx0 = hx + 30 + (beat ?? 0) * 46;
-  const by0 = hy - 30 - (beat ?? 0) * 7;
+  // (beside her head, clear of her cast bar)
+  const bx0 = hx + 56 + (beat ?? 0) * 46;
+  const by0 = hy - 13 - (beat ?? 0) * 5;
   const bx = mix(hx + 8, bx0, ease(inA)) + Math.sin(time * 44) * 0.8 * last;
   const by = mix(hy - 6, by0, ease(inA)) + Math.sin(time * 2.2) * 1.2;
   const bw = (beat == null ? 74 : beat === 2 ? 56 : 46) * pop * (1 + 0.12 * last);
   const bh = 26 * pop * (1 + 0.1 * last);
   if (bw > 1) {
-    const [tx, ty] = beat ? [bx - 34, by + 4] : [hx + 8, hy - 6];
+    const [tx, ty] = beat ? [bx - 34, by + 4] : [hx + 11, hy - 1];
     if (last > 0.01) glow(ctx, bx, by, bw * 0.7, '#ffb48a', 0.35 * last * (0.6 + 0.4 * Math.sin(time * 18)));
     bubble(ctx, bx, by, bw, bh, tx, ty, clamp(inA * 3, 0, 1));
     // typing dots, bouncing in turn
@@ -1106,7 +945,7 @@ function tskWarn(ctx, z, x, y, p, time) {
     letters(ctx, word, bx + 7, by + 0.5, size, RUST[3], CREAM[0], (j) => {
       const lp = clamp(shown - j, 0, 1);
       return { al: clamp(lp * 3, 0, 1) * clamp(inA * 3, 0, 1), sc: 0.4 + 0.6 * springy(lp), dy: Math.sin(time * 9 + j) * 0.4 * last, rot: Math.sin(time * 9) * 0.06 };
-    });
+    }, FACE);
     wagFinger(ctx, bx - bw * 0.34, by + 3, 4.4 * pop, Math.sin(time * 12 + 10 * p * p * dur * 0.5) * 0.5, clamp(inA * 4, 0, 1));
     // emphasis ticks popping round it in turn
     for (let k = 0; k < 3; k++) {
@@ -1114,30 +953,19 @@ function tskWarn(ctx, z, x, y, p, time) {
       const al = Math.sin(Math.PI * v) * S(p, 0.3, 0.5);
       if (al <= 0.01) continue;
       const an = -Math.PI / 2 + (k - 1) * 0.7;
-      const ox = bx + Math.cos(an) * (bw * 0.6 + 4);
-      const oy = by + Math.sin(an) * (bh * 0.9 + 3);
-      ctx.save();
-      ctx.globalAlpha *= al;
-      ctx.lineCap = 'round';
-      pen(ctx, RUST[2], 1.6);
-      for (const d of [-0.28, 0.28]) {
-        ctx.beginPath();
-        ctx.moveTo(ox + Math.cos(an + d) * 1.5, oy + Math.sin(an + d) * 1.5);
-        ctx.lineTo(ox + Math.cos(an + d) * (4 + v * 3), oy + Math.sin(an + d) * (4 + v * 3));
-        ctx.stroke();
-      }
-      ctx.restore();
+      const d = v * 7;
+      puff(ctx, bx + Math.cos(an) * (bw * 0.58 + d), by + Math.sin(an) * (bh * 0.8 + d), 2.4 + v * 2.6, al * 0.8, true);
     }
   }
 }
-// hit: a rust flush over the whole room; the bubble swelling and bursting into cream shards and stars; three
-// ruffled rings sweeping the room; a ripple running along the floor both ways; the word thrown out on a spring,
-// then its letters drifting apart and up and melting into motes; scolding ticks flung out, spinning.
+// hit: a rust flush over the whole room; the bubble swelling and popping into scraps of cream; three great rings of lace
+// sweeping out to the walls; a frill of it running along the floor both ways; the word thrown out on a spring, then its
+// letters drifting apart and up and melting into motes; rose huffs rolling off it.
 function tskHit(ctx, z, x, y, u, e, fade, time) {
   const [hx, hy] = headOf(z, x, y);
   const big = z.beat == null || z.beat === 2;
-  const bx = hx + 30 + (z.beat ?? 0) * 46;
-  const by = hy - 30 - (z.beat ?? 0) * 7;
+  const bx = hx + 56 + (z.beat ?? 0) * 46;
+  const by = hy - 13 - (z.beat ?? 0) * 5;
   // the flush
   const fl = band(u, 0, 0.04, 0.1, 0.45);
   if (fl > 0.01) {
@@ -1153,7 +981,7 @@ function tskHit(ctx, z, x, y, u, e, fade, time) {
   // the bubble swelling, then bursting
   const sw = W(u, 0, 0.07);
   const bw0 = big ? 64 : 46;
-  if (sw < 1) bubble(ctx, bx, by, bw0 * (1 + sw * 0.35), 26 * (1 + sw * 0.35), hx + 8, hy - 6, 1 - sw);
+  if (sw < 1) bubble(ctx, bx, by, bw0 * (1 + sw * 0.35), 26 * (1 + sw * 0.35), hx + 11, hy - 1, 1 - sw);
   for (let i = 0; i < 12; i++) {
     const v = W(u, 0.06, 0.55 + hash(i) * 0.25);
     if (v <= 0 || v >= 1) continue;
@@ -1171,64 +999,56 @@ function tskHit(ctx, z, x, y, u, e, fade, time) {
   for (const [d, w] of [[0, 3.4], [0.1, 2.2], [0.2, 1.4]]) {
     const v = W(u, d, d + 0.75);
     if (v <= 0 || v >= 1) continue;
-    ruffle(ctx, x, y - 30, 20 + ease(v) * (big ? 640 : 420), 0.32, w * (1 - v) + 0.6, (1 - v) * 0.9, v, RUST[1], 0, TAU, true);
+    ruffle(ctx, x, y - 30, 20 + ease(v) * (big ? 640 : 420), 0.32, w * 0.6 * (1 - v) + 0.6, (1 - v) * 1.2, v, 0, TAU);
   }
   // a ripple running along the floor both ways
-  ctx.save();
-  ctx.globalAlpha *= (1 - u) * 0.65;
-  pen(ctx, RUST[1], 1.4);
   for (const side of [-1, 1]) {
     const L = 30 + ease(u) * (big ? 620 : 420);
-    ctx.beginPath();
-    for (let i = 0; i <= 60; i++) {
-      const d = (i / 60) * L;
-      const amp = 3 * (1 - u) * Math.sin(Math.PI * (i / 60));
-      const px = x + side * d;
-      const py = y - 1 - amp * Math.sin(d * 0.09 - u * 22);
-      if (i) ctx.lineTo(px, py);
-      else ctx.moveTo(px, py);
+    const n = Math.round(L / 16);
+    for (let i = 0; i < n; i++) {
+      const k = (i + 0.5) / n;
+      const lift = Math.max(0, Math.sin(k * 9 - u * 20)) * 4 * (1 - u);
+      const al = (1 - u) * 0.9 * S(1 - k, 0, 0.12);
+      if (al <= 0.02) continue;
+      const px = x + side * k * L;
+      ctx.save();
+      ctx.globalAlpha *= al;
+      ctx.beginPath();
+      ctx.moveTo(px - 7, y + 0.5);
+      ctx.bezierCurveTo(px - 7, y - 5 - lift, px + 7, y - 5 - lift, px + 7, y + 0.5);
+      pen(ctx, RUST[1], 2.2);
+      ctx.stroke();
+      pen(ctx, CREAM[0], 1);
+      ctx.stroke();
+      ctx.restore();
     }
-    ctx.stroke();
   }
-  ctx.restore();
   // the word thrown out, then its letters drifting apart and up into motes
   const words = ['Tsk!', 'Tsk!', 'TSK!!'];
   const word = z.beat == null ? 'TSK, TSK!' : words[z.beat];
   const pop = springy(W(u, 0.03, 0.4));
   const sep = S(u, 0.45, 1);
   const wx = hx + 24 + (z.beat ?? 0) * 46;
-  const wy = hy - 34 - (z.beat ?? 0) * 7 - ease(u) * 12;
+  const wy = hy - 20 - (z.beat ?? 0) * 7 - ease(u) * 12;
   const size = (big ? 15 : 11) * (0.3 + 0.7 * pop);
   const n = word.length;
   letters(ctx, word, wx, wy, size, RUST[3], CREAM[0], (j) => {
     const k = j - (n - 1) / 2;
     return { dx: k * sep * 6, dy: -sep * (8 + hash(j * 2.3) * 16), rot: -0.08 + Math.sin(u * 20) * 0.04 * (1 - u) + (hash(j * 4.1) - 0.5) * sep * 0.8, al: 1 - S(u, 0.72, 0.96), sc: 1 - sep * 0.25 };
-  });
+  }, FACE);
   for (let j = 0; j < n; j++) {
     const v = band(u, 0.74, 0.82, 0.88, 1);
     if (v <= 0.01) continue;
     const k = j - (n - 1) / 2;
     mote(ctx, wx + k * size * 0.62 + k * 6, wy - (8 + hash(j * 2.3) * 16) - (u - 0.74) * 20, 1.4, v, true);
   }
-  // scolding ticks flung out, spinning
-  for (let i = 0; i < 14; i++) {
-    const v = W(u, 0.04 + hash(i) * 0.06, 0.7 + hash(i * 3) * 0.2);
+  // rose huffs rolling off it
+  for (let i = 0; i < 8; i++) {
+    const v = W(u, 0.04 + hash(i) * 0.06, 0.6 + hash(i * 3) * 0.2);
     if (v <= 0 || v >= 1) continue;
-    const an = -Math.PI + (i / 13) * Math.PI + (hash(i * 7) - 0.5) * 0.2;
-    const d = 18 + ease(v) * (60 + hash(i * 2) * 40);
-    const mx = wx + Math.cos(an) * d;
-    const my = wy + Math.sin(an) * d * 0.7 + v * v * 20;
-    ctx.save();
-    ctx.globalAlpha *= 1 - v;
-    ctx.translate(mx, my);
-    ctx.rotate(an + v * 5);
-    ctx.lineCap = 'round';
-    pen(ctx, RUST[2], 1.7);
-    ctx.beginPath();
-    ctx.moveTo(-2.6, 0);
-    ctx.lineTo(2.6, 0);
-    ctx.stroke();
-    ctx.restore();
+    const an = -Math.PI + ((i + 0.5) / 8) * Math.PI;
+    const d = 20 + ease(v) * (44 + hash(i * 2) * 30);
+    puff(ctx, wx + Math.cos(an) * d, wy + Math.sin(an) * d * 0.6 - v * 6, 4 + v * 5, (1 - v) * 0.8, true);
   }
 }
 
@@ -1293,7 +1113,7 @@ function sporeWarn(ctx, z, x, y, p, time) {
     const an = (i / 9) * TAU + 0.2;
     const pop = springy(W(p, 0.3 + i * 0.03, 0.5 + i * 0.03));
     if (pop <= 0.01) continue;
-    chanty(ctx, x + Math.cos(an) * r * 0.92, y + Math.sin(an) * r * 0.22, 1 + pop * 2.6, Math.cos(an) * 0.2 + Math.sin(time * 5 + i) * 0.06, clamp(pop, 0, 1));
+    chanty(ctx, x + Math.cos(an) * r * 0.92, y + Math.sin(an) * r * 0.22, 1 + pop * 3, Math.cos(an) * 0.2 + Math.sin(time * 5 + i) * 0.06, clamp(pop * 3, 0, 1), 0, i % 3 ? 0 : 2);
   }
   // the drizzle into the ring
   const dz = S(p, 0.45, 0.7);
@@ -1347,20 +1167,27 @@ function sporeHit(ctx, z, x, y, u, e, fade, time) {
     const d = ease(v) * (r + 14 + hash(i * 3) * 18);
     puff(ctx, x + Math.cos(an) * d * (i % 2 ? 1 : -1), cy + Math.abs(Math.sin(an)) * d * 0.5 + ease(v) * 6, 6 + ease(v) * 8, (1 - v) * 0.85);
   }
-  // a ring of motes, then their rising spiral round you
-  for (let i = 0; i < 18; i++) {
-    const v = W(u, 0.1 + (i % 6) * 0.015, 0.95);
-    if (v <= 0) continue;
-    const an = (i / 18) * TAU + ease(v) * 5;
-    const rad = (8 + ease(W(v, 0, 0.3)) * (r + 4)) * (1 - S(v, 0.4, 1) * 0.6);
-    mote(ctx, x + Math.cos(an) * rad, cy + 12 + Math.sin(an) * rad * 0.35 - ease(W(v, 0.25, 1)) * 34, 1.4 + hash(i) * 0.7, (1 - S(v, 0.7, 1)));
+  // three ribbons of gold dust winding up round you, a mote at the head of each
+  for (let i = 0; i < 3; i++) {
+    const v = W(u, 0.1 + i * 0.04, 0.92);
+    if (v <= 0 || v >= 1) continue;
+    const at2 = (q) => {
+      const a = (i / 3) * TAU + q * 7.5;
+      const rad = (r + 2) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, 0.25 + q * 0.7)));
+      return [x + Math.cos(a) * rad, y - 6 - q * 60 + Math.sin(a) * rad * 0.24];
+    };
+    const head = ease(v);
+    const pts = [];
+    for (let k = 0; k <= 22; k++) pts.push(at2(Math.max(0, head - 0.34 * (1 - k / 22))));
+    brush(ctx, pts, (q) => 3.4 * q * (1 - S(v, 0.6, 1)), `rgba(255,226,140,${0.75 * (1 - S(v, 0.7, 1))})`);
+    mote(ctx, ...at2(head), 2.2, 1 - S(v, 0.75, 1));
   }
   // the chanterelles springing up, wiggling, sinking
   for (let i = 0; i < 9; i++) {
     const an = (i / 9) * TAU + 0.2;
     const pop = springy(W(u, 0.08 + (i % 3) * 0.03, 0.5 + (i % 3) * 0.03));
     const sink = S(u, 0.72, 1);
-    chanty(ctx, x + Math.cos(an) * r * 0.92, y + Math.sin(an) * r * 0.22 + sink * 2, (2.6 + pop * 1.6) * (1 - sink * 0.6), Math.cos(an) * 0.2 + twang(u * CH_HOLD.chSpore - 0.1, 26, 6) * 0.3, 1 - sink);
+    chanty(ctx, x + Math.cos(an) * r * 0.92, y + Math.sin(an) * r * 0.22 + sink * 2, (3 + pop * 2) * (1 - sink * 0.6), Math.cos(an) * 0.2 + twang(u * CH_HOLD.chSpore - 0.1, 26, 6) * 0.3, 1 - sink, 0, i % 3 ? 0 : 2);
   }
   // a gold shimmer on the floor
   const sh = band(u, 0.1, 0.2, 0.5, 0.95);
@@ -1432,7 +1259,7 @@ function moundWarn(ctx, z, x, y, p, time) {
     const top = Math.sin((0.5 + k) * Math.PI) ** 0.8 * h;
     const pk = springy(W(p, 0.42 + i * 0.08, 0.7 + i * 0.08));
     if (pk <= 0.01) continue;
-    toadstool(ctx, x + k * w, y - top * 0.95 + 1, 2.4 + pk * 4.4, clamp(pk, 0, 1), 0, Math.sin(time * 6 + i * 2) * 0.12 + Math.sin(time * 30 + i) * 0.08 * last);
+    toadstool(ctx, x + k * w, y - top * 0.95 + 1, 2.4 + pk * 4.8, clamp(pk * 3, 0, 1), 0, Math.sin(time * 6 + i * 2) * 0.12 + Math.sin(time * 30 + i) * 0.08 * last, last > 0.5, i);
   }
   // crumbs trickling down its sides
   for (let i = 0; i < 6; i++) {
@@ -1500,7 +1327,7 @@ function moundHit(ctx, z, x, y, u, e, fade, time) {
     const sink = S(u, 0.74, 1);
     const tx = x + k * w * 0.55;
     const s = (9 - Math.abs(k) * 3) * pop;
-    toadstool(ctx, tx, y + 1 + sink * 3, s * (1 - sink * 0.4), 1 - sink, Math.max(0, 1 - pop) * 0.6, k * 0.15 + twang(u * CH_HOLD.chMound - st, 22, 5) * 0.2);
+    toadstool(ctx, tx, y + 1 + sink * 3, s * 1.15 * (1 - sink * 0.4), 1 - sink, Math.max(0, 1 - pop) * 0.6, k * 0.15 + twang(u * CH_HOLD.chMound - st, 22, 5) * 0.2, u < 0.45, i % 3);
     const pv = W(u, st + 0.12, st + 0.6);
     if (pv > 0 && pv < 1) puff(ctx, tx + k * 6 * pv, y - s * 2.2 - pv * 14, 3 + pv * 6, (1 - pv) * 0.7, true);
   }
@@ -1532,7 +1359,7 @@ function truffleWarn(ctx, z, x, y, p, time) {
   const top = y - 150;
   const bot = mix(top, y, grow);
   if (grow > 0.01) {
-    for (const [k, a] of [[1, 0.18], [0.8, 0.22], [0.6, 0.26]]) {
+    for (const [k, a] of [[1.1, 0.1], [0.95, 0.12], [0.8, 0.14], [0.62, 0.16], [0.42, 0.16]]) {
       ctx.save();
       ctx.globalAlpha *= (a + 0.12 * p + 0.15 * last) * (0.9 + 0.1 * Math.sin(time * 3));
       const g = ctx.createLinearGradient(x, top, x, bot);
@@ -1545,19 +1372,6 @@ function truffleWarn(ctx, z, x, y, p, time) {
       ctx.lineTo(x + w * 0.18 * k, top);
       ctx.lineTo(x + w * 0.38 * k, bot);
       ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-    // shimmer bands rising in it
-    for (let i = 0; i < 3; i++) {
-      const v = (time * 0.4 + i / 3) % 1;
-      const by = mix(bot, top, v);
-      if (by < top || by > bot) continue;
-      const hw = mix(w * 0.36, w * 0.18, v);
-      ctx.save();
-      ctx.globalAlpha *= Math.sin(Math.PI * v) * 0.35 * grow;
-      ell(ctx, x, by, hw, 2.4);
-      ctx.fillStyle = '#fff6d0';
       ctx.fill();
       ctx.restore();
     }
@@ -1602,16 +1416,23 @@ function truffleWarn(ctx, z, x, y, p, time) {
   if (ar > 0.01) {
     const bob = Math.abs(Math.sin(time * 4)) * 8;
     sparkle(ctx, x, y - h - 26 - bob, (4.4 + p) * ar, ar, GOLDG);
+    // (a round drop of gold pointing down at it)
     ctx.save();
     ctx.globalAlpha *= ar;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    pen(ctx, CAP[3], 1.8);
+    ctx.translate(x, y - h - 9 - bob * 0.6);
     ctx.beginPath();
-    ctx.moveTo(x - 4, y - h - 14 - bob * 0.6);
-    ctx.lineTo(x, y - h - 9 - bob * 0.6);
-    ctx.lineTo(x + 4, y - h - 14 - bob * 0.6);
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-1.4, -3, -4.4, -4.6, -4.4, -7.4);
+    ctx.arc(0, -7.4, 4.4, Math.PI, 0);
+    ctx.bezierCurveTo(4.4, -4.6, 1.4, -3, 0, 0);
+    ctx.closePath();
+    pen(ctx, CAP[3], 1.6);
     ctx.stroke();
+    ctx.fillStyle = CAP[1];
+    ctx.fill();
+    ell(ctx, -1.3, -8.4, 1.5, 1.2);
+    ctx.fillStyle = CAP[0];
+    ctx.fill();
     ctx.restore();
   }
 }
@@ -1695,11 +1516,10 @@ function judgeState(z, p) {
   const up = p < sw ? sstep(p / 0.22) * (1 - dn) : upAgain;
   return { side, up, pop: Math.max(0, 1 - Math.abs(p - sw) / 0.08), raw: p < sw ? W(p, 0, 0.3) * (1 - dn) : W(p, sw, sw + 0.14) };
 }
-// warn: the toadstool's side hazed in its rose spores, thickening, a rolling curl of fog along the line at her
-// feet; its spores billowing low along that side, motes rising; the golden side warm, fanning rays of light,
-// sparkles; the two giants bursting up out of the floor (a burst of loam at each) and stretching up on a
-// spring, wobbling; the toadstool's spots pulsing, its gills puffing, quicker; at the last the toadstool
-// swelling and trembling. (With a switch: both sink in dust and come up swapped.)
+// warn: the toadstool's side hazed in its rose spores, thickening; the two giants bursting up out of the floor on a
+// spring. She judges them: a BAD! sign off her top bed is knocked in beside the toadstool, which droops and sulks at it;
+// a rosette is pinned on the chanterelle, which stands up prouder. At the last the toadstool's had enough: it goes
+// cross, swells and trembles. (With a switch: both sink in dust and come up swapped, judged again.)
 function judgeWarn(ctx, z, x, y, p, time) {
   const bx = x + (z.bossX - z.x);
   const { side, up, pop, raw } = judgeState(z, p);
@@ -1724,7 +1544,7 @@ function judgeWarn(ctx, z, x, y, p, time) {
   // the rolling curl of fog along the line near her
   for (let i = 0; i < 5; i++) {
     const v = (time * 0.35 + i / 5) % 1;
-    puff(ctx, bx + side * (24 + Math.sin(time + i) * 4), y - 8 - v * 60, 6 + v * 6, Math.sin(Math.PI * v) * up * 0.35, true);
+    puff(ctx, bx + side * (22 + v * 34 + i * 5), y - 5 - Math.sin(v * 2.2) * 14, 5 + v * 7, Math.sin(Math.PI * v) * up * 0.5, true);
   }
   for (let i = 0; i < 9; i++) {
     const k = i / 8;
@@ -1738,23 +1558,6 @@ function judgeWarn(ctx, z, x, y, p, time) {
   }
   // the golden side: warm, rays fanning up, sparkles
   glow(ctx, gx, y - 30, 64, GOLDG, 0.3 * up);
-  ctx.save();
-  ctx.globalAlpha *= up * 0.22;
-  ctx.translate(gx, y - 20);
-  for (let i = 0; i < 5; i++) {
-    const an = -Math.PI / 2 + (i - 2) * 0.32 + Math.sin(time * 0.6 + i) * 0.05;
-    const g = ctx.createLinearGradient(0, 0, Math.cos(an) * 90, Math.sin(an) * 90);
-    g.addColorStop(0, 'rgba(255,236,160,0.9)');
-    g.addColorStop(1, 'rgba(255,236,160,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(Math.cos(an - 0.07) * 90, Math.sin(an - 0.07) * 90);
-    ctx.lineTo(Math.cos(an + 0.07) * 90, Math.sin(an + 0.07) * 90);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
   for (let i = 0; i < 5; i++) {
     const an = time * 1.2 + (i / 5) * TAU;
     sparkle(ctx, gx + Math.cos(an) * 28, y - 42 + Math.sin(an) * 12, 2.2, up * (0.5 + 0.5 * Math.sin(an)), GOLDG);
@@ -1763,9 +1566,22 @@ function judgeWarn(ctx, z, x, y, p, time) {
   const sprung = springy(raw);
   const stretch = up * (1 + (sprung - Math.min(1, raw * 1.2)) * 0.15);
   const bounce = Math.sin(time * 6) * 0.05;
-  chanty(ctx, gx, y + 1, 24 * ease(up) * (1 + bounce * 0.5), side * 0.08 + Math.sin(time * 2.2) * 0.04, up);
   const swell = 1 + last * (0.08 + Math.sin(time * 34) * 0.02);
-  toadstool(ctx, tx, y + 1, 25 * ease(up) * swell, up, Math.max(0, Math.sin(time * 7)) * 0.35 * p - (stretch - up) * 2, -side * 0.06 + Math.sin(time * 34) * 0.03 * last);
+  // judged: the rosette pinned, the sign knocked in, each with its own moment
+  const t0 = z.swapAt == null || p < z.swapAt ? 0.26 : z.swapAt + 0.12;
+  const t1 = z.swapAt != null && p < z.swapAt ? z.swapAt - 0.1 : 2;
+  const on = (d) => springy(W(p, t0 + d, t0 + d + 0.16)) * (1 - S(p, t1 - 0.04, t1));
+  const pin = on(0.02);
+  const knock = on(0.08);
+  const sulk = clamp(knock, 0, 1) * (1 - last);
+  badSign(ctx, tx + side * 60, y + 1, 1.3, clamp(up * 2, 0, 1) * knock, 1, side * 0.05 + twang((p - t0 - 0.12) * (z.warn ?? 3), 22, 4) * 0.12 + Math.sin(time * 34) * 0.02 * last);
+  chanty(ctx, gx, y + 1, 24 * ease(up) * (1 + bounce * 0.5 + 0.06 * clamp(pin, 0, 1)), side * 0.08 * (1 - pin) + Math.sin(time * 2.2) * 0.04, up);
+  if (pin > 0.02) {
+    rosette(ctx, gx + 1, y - 27 * ease(up), 6.4, pin * up, 1, Math.sin(time * 2.2 + 1) * 0.06);
+    const gl = band(p, t0 + 0.04, t0 + 0.08, t0 + 0.1, t0 + 0.2);
+    if (gl > 0.01) burst(ctx, gx, y - 27, 17, gl, GOLDG, 8, 0.3);
+  }
+  toadstool(ctx, tx, y + 1, 25 * ease(up) * swell, up, Math.max(0, Math.sin(time * 7)) * 0.2 * p + sulk * 0.45 - (stretch - up) * 2, -side * 0.06 - side * 0.08 * sulk + Math.sin(time * 34) * 0.03 * last, last > 0.3);
   // its spots pulsing
   if (up > 0.2) glow(ctx, tx, y - 25 * 1.4, 22, '#ffd0c4', 0.18 * up * (0.5 + 0.5 * Math.sin(phase(z, 'chant:spots', time, 4 + 6 * p))));
   // the bursts of loam where they come up (and go down through a switch)
@@ -1797,7 +1613,16 @@ function judgeHit(ctx, z, x, y, u, e, fade, time) {
   const inflate = W(u, 0, 0.08);
   const gone = S(u, 0.08, 0.5);
   const sink = S(u, 0.62, 0.95);
-  toadstool(ctx, tx, y + 1 + sink * 6, 25 * (1 + inflate * 0.22) * (1 - gone * 0.7), 1 - S(u, 0.4, 0.8), inflate * -0.5 + Math.sin(W(u, 0.08, 0.3) * Math.PI) * 0.7);
+  // (its sign blown over, spinning off)
+  const so = W(u, 0.08, 0.55);
+  if (so < 1) {
+    ctx.save();
+    ctx.translate(tx + side * (60 + ease(so) * 60), y - 18 - Math.sin(Math.PI * so) * 44);
+    ctx.rotate(side * so * 5);
+    badSign(ctx, 0, 18, 1.3, 1, 1 - S(so, 0.8, 1));
+    ctx.restore();
+  }
+  toadstool(ctx, tx, y + 1 + sink * 6, 25 * (1 + inflate * 0.22) * (1 - gone * 0.7), 1 - S(u, 0.4, 0.8), inflate * -0.5 + Math.sin(W(u, 0.08, 0.3) * Math.PI) * 0.7, 0, true);
   const fl = band(u, 0.07, 0.09, 0.12, 0.3);
   if (fl > 0.01) {
     glow(ctx, tx, y - 40, 70, '#ff9a8a', 0.6 * fl);
@@ -1822,11 +1647,14 @@ function judgeHit(ctx, z, x, y, u, e, fade, time) {
   }
   ctx.save();
   ctx.globalAlpha *= band(u, 0.1, 0.3, 0.55, 1) * 0.25;
-  const g = ctx.createLinearGradient(tx, 0, tx + side * 640, 0);
-  g.addColorStop(0, 'rgba(244,106,86,0.8)');
-  g.addColorStop(1, 'rgba(244,106,86,0.1)');
+  // (soft at its top and its far end)
+  ctx.translate(tx + side * 250, y);
+  ctx.scale(1, 0.2);
+  const g = ctx.createRadialGradient(0, 0, 40, 0, 0, 430);
+  g.addColorStop(0, 'rgba(244,106,86,0.9)');
+  g.addColorStop(1, 'rgba(244,106,86,0)');
   ctx.fillStyle = g;
-  ctx.fillRect(Math.min(tx, tx + side * 640), y - 60, 640, 62);
+  ctx.fillRect(-430, -430, 860, 440);
   ctx.restore();
   for (let i = 0; i < 18; i++) {
     const v = clamp(u * 1.1 - hash(i) * 0.2, 0, 1);
@@ -1852,6 +1680,7 @@ function judgeHit(ctx, z, x, y, u, e, fade, time) {
     }
   }
   chanty(ctx, gx, y + 1 + sink * 6, 24 * (1 - sink * 0.7) * (1 + twang(u * CH_HOLD.chJudge - 0.1, 14, 3) * 0.08), twang(u * CH_HOLD.chJudge - 0.1, 9, 2.5) * 0.1, 1 - S(u, 0.7, 0.98));
+  rosette(ctx, gx + 1, y - 27 * (1 - sink * 0.6) + sink * 6, 6.4, 1 - sink * 0.6, 1 - S(u, 0.7, 0.95), twang(u * CH_HOLD.chJudge - 0.1, 9, 2.5) * 0.4);
   glow(ctx, gx, y - 30, 72, GOLDG, 0.35 * fade);
   // both sinking back in dust
   if (sink > 0.01 && sink < 1) {
@@ -1860,26 +1689,16 @@ function judgeHit(ctx, z, x, y, u, e, fade, time) {
 }
 
 // ---------- Basket Tip (a stack) ----------
-// warn: the great trug sinking into view from above, swaying, its shadow growing on the floor; the ring
-// traced; badger paw prints walking in toward its middle ("come in together"); it tips further with creaks
-// (little strain marks at its handle), its load wobbling, finds slipping out early and bouncing in the ring;
-// at the last it jerks over a little more, a puff of dust off its rim.
+// warn: a checked picnic cloth unrolling on the floor, its edge lifting as it settles; badger paw prints walking in toward
+// its middle ("come in together"); her own trug, grown great, sinking into view overhead, swaying, its shadow growing;
+// it tips further and further, its load wobbling, finds slipping out early and bouncing on the cloth; at the last it
+// jerks over a little more, a puff of dust off its rim.
 function tipWarn(ctx, z, x, y, p, time) {
   const r = z.w / 2;
   const e = ease(p);
   const last = S(p, 0.84, 1);
-  const tr = S(p, 0.05, 0.3);
-  if (tr > 0.01) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(x, y, r, r * 0.24, 0, -Math.PI / 2, -Math.PI / 2 + TAU * tr);
-    pen(ctx, 'rgba(176,126,60,0.95)', 2.2);
-    ctx.stroke();
-    pen(ctx, 'rgba(255,240,200,0.8)', 0.7);
-    ctx.stroke();
-    ctx.restore();
-    floorRing(ctx, x, y, r * 0.97, `rgba(220,176,106,${0.14 + 0.16 * p})`, 'rgba(0,0,0,0)', tr, 0.1);
-  }
+  const open = springy(W(p, 0.02, 0.3));
+  picnic(ctx, x, y, r, open, clamp(open * 3, 0, 1), 1.6 * (1 - S(p, 0.15, 0.5)));
   // paw prints walking in from three sides, each print fading after it's made
   for (let s = 0; s < 3; s++) {
     const an = (s / 3) * TAU + 0.5;
@@ -1913,22 +1732,7 @@ function tipWarn(ctx, z, x, y, p, time) {
   ctx.fillStyle = '#4a2a20';
   ctx.fill();
   ctx.restore();
-  bigTrug(ctx, tx, ty, 20, tilt, inA, 1 + Math.sin(time * 7) * 0.04 * p);
-  // strain marks at its handle as it creaks
-  for (let k = 0; k < 2; k++) {
-    const v = (time * 1.6 + k * 0.5) % 1;
-    const al = Math.sin(Math.PI * v) * S(p, 0.3, 0.6);
-    if (al <= 0.01) continue;
-    ctx.save();
-    ctx.globalAlpha *= al;
-    ctx.lineCap = 'round';
-    pen(ctx, WILLOW[3], 1.2);
-    const sx = tx + (k ? 26 : -26);
-    ctx.beginPath();
-    ctx.arc(sx, ty - 40, 4 + v * 3, k ? -0.6 : Math.PI - 0.6, k ? 0.6 : Math.PI + 0.6);
-    ctx.stroke();
-    ctx.restore();
-  }
+  bigTrug(ctx, tx, ty, 25, tilt, clamp(inA * 2, 0, 1), 1 + Math.sin(time * 7) * 0.03 * p);
   // finds slipping out early and bouncing in the ring
   for (let i = 0; i < 5; i++) {
     const v = W(p, 0.38 + i * 0.1, 0.62 + i * 0.1);
@@ -1937,20 +1741,25 @@ function tipWarn(ctx, z, x, y, p, time) {
     const fall = W(v, 0, 0.55);
     const roll = W(v, 0.55, 1);
     const fy = mix(ty - 4, y - 2, easeIn(fall)) - Math.abs(Math.sin(roll * Math.PI * 2)) * (1 - roll) * 8;
-    (i % 2 ? toadstool : chanty)(ctx, sx + (i % 2 ? 1 : -1) * ease(roll) * 14, fy, 5, 1 - S(v, 0.85, 1), 0, v * 4);
+    const px = sx + (i % 2 ? 1 : -1) * ease(roll) * 14;
+    if (i % 2) toadstool(ctx, px, fy, 6, 1 - S(v, 0.85, 1), 0, v * 4);
+    else chanty(ctx, px, fy, 6, v * 4, 1 - S(v, 0.85, 1));
   }
   if (last > 0.01) dust(ctx, tx - 30, ty - 8, 5 + last * 4, last * 0.6);
 }
-// hit: the trug flipping right over; its whole load pouring down in a stream and bouncing out over the floor,
-// a little puff of dust at each landing; leaves fluttering down after it; a cloud of dust; the trug lifting
-// away swinging; the finds rolling to rest, each popping into a sparkle as it goes.
+// hit: the trug flipping right over; its whole load pouring down and bouncing on the cloth, a little puff at each landing,
+// leaves fluttering after it; the trug given a shake to be sure, and one last mushroom dropping out late, plop, onto the
+// heap; then it swings away, the finds rolling off, and the cloth folds itself up.
 function tipHit(ctx, z, x, y, u, e, fade, time) {
   const r = z.w / 2;
-  floorRing(ctx, x, y, r * (1 + e * 0.15), 'rgba(220,176,106,0.3)', 'rgba(176,126,60,1)', 1 - S(u, 0.55, 0.95), 2.2);
+  const fold = S(u, 0.78, 1);
+  picnic(ctx, x, y, r, 1 - fold * 0.96, 1 - S(fold, 0.85, 1), band(u, 0.1, 0.2, 0.25, 0.5) * 2.4);
   const flip = ease(W(u, 0, 0.18));
-  const lift = ease(W(u, 0.35, 1));
+  const lift = ease(W(u, 0.6, 1));
+  // (given a shake to be sure)
+  const shake = Math.sin(W(u, 0.4, 0.56) * Math.PI * 4) * (1 - S(u, 0.5, 0.58));
   const ty = y - 120 - lift * 40;
-  bigTrug(ctx, x + Math.sin(u * 9) * 6 * lift, ty, 20, -0.85 - flip * 1.35 + twang(u * CH_HOLD.chTip - 0.18, 10, 3) * 0.2, 1 - S(u, 0.55, 0.9), 1 - ease(W(u, 0.05, 0.4)));
+  bigTrug(ctx, x + Math.sin(u * 9) * 6 * lift + shake * 4, ty - Math.abs(shake) * 5, 25, -0.85 - flip * 1.6 + shake * 0.12 + twang(u * CH_HOLD.chTip - 0.18, 10, 3) * 0.2, 1 - S(u, 0.55, 0.9), 1 - ease(W(u, 0.05, 0.4)));
   const sv = W(u, 0.05, 0.45);
   if (sv > 0 && sv < 1) {
     ctx.save();
@@ -1961,6 +1770,15 @@ function tipHit(ctx, z, x, y, u, e, fade, time) {
     ctx.fillStyle = g;
     ctx.fillRect(x - 14, ty, 28, y - ty);
     ctx.restore();
+  }
+  // the last one, late
+  const lv = W(u, 0.52, 0.72);
+  if (lv > 0) {
+    const land = twang((u - 0.65) * CH_HOLD.chTip, 24, 6);
+    const gone = S(u, 0.84, 0.94);
+    toadstool(ctx, x + 2, mix(ty, y - 1, easeIn(W(lv, 0, 0.65))), 11, 1 - gone, lv < 0.65 ? -0.5 : 0.4 * Math.abs(land), land * 0.2, u > 0.65 && u < 0.78, 2);
+    const pv = W(u, 0.65, 0.85);
+    if (pv > 0 && pv < 1) for (const sd of [-1, 1]) dust(ctx, x + sd * (6 + ease(pv) * 18), y - 3, 3 + pv * 4, 1 - pv, '#f6e6c8', '#c8a476');
   }
   for (let i = 0; i < 22; i++) {
     const delay = 0.04 + (i / 22) * 0.3;
@@ -1973,7 +1791,7 @@ function tipHit(ctx, z, x, y, u, e, fade, time) {
     const px = sx + side * ease(roll) * (10 + hash(i * 5.9) * r * 0.9);
     const bounce = Math.abs(Math.sin(roll * Math.PI * 2.5)) * (1 - roll) ** 1.5 * 14;
     const py = mix(ty, y - 2, easeIn(fall)) - bounce;
-    const s = 4.6 + hash(i * 2.3) * 2.8;
+    const s = 5.4 + hash(i * 2.3) * 3;
     const done = S(u, 0.72 + hash(i) * 0.15, 0.82 + hash(i) * 0.15);
     const sq = fall >= 1 && roll < 0.15 ? (1 - roll / 0.15) * 0.5 : 0;
     if (i % 3 === 1) toadstool(ctx, px, py + 1, s, 1 - done, sq, roll * 6 * side);
@@ -1999,8 +1817,8 @@ function tipHit(ctx, z, x, y, u, e, fade, time) {
 }
 
 // ---------- Bumper Crop (a row each) ----------
-// warn: its row of floor cracking open from its middle outward, warm light glowing under the cracks and
-// pulsing; buds pushing up one by one, nodding; soil hopping; at the last the buds squirming, trembling.
+// warn: a furrow ploughed along its row from the middle out, the turned earth heaped up either side of it, warm light down
+// in it and pulsing; buds pushing up out of it one by one, nodding; soil hopping; at the last they squirm and tremble.
 function cropWarn(ctx, z, x, y, p, time) {
   const w = z.w;
   const last = S(p, 0.82, 1);
@@ -2011,37 +1829,37 @@ function cropWarn(ctx, z, x, y, p, time) {
   ctx.fill();
   ctx.restore();
   glow(ctx, x, y - 2, w * 0.42, '#ffcf70', (0.08 + 0.3 * S(p, 0.5, 1)) * (0.7 + 0.3 * Math.sin(phase(z, 'chant:crop', time, 8 + 10 * p))));
-  // the zigzag crack running out from its middle both ways
+  // the furrow: a heaped ridge behind, the trench, and (after the buds) a ridge in front
   const run = ease(W(p, 0, 0.45));
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  for (const side of [-1, 1]) {
-    const pts = [[x, y]];
-    for (let k = 1; k <= 8; k++) pts.push([x + side * (k / 8) * w * 0.46, y + (k % 2 ? -1.6 : 1.4) * (0.6 + hash(k + side * 3) * 0.6)]);
-    const ps = partial(pts, run);
-    if (ps.length < 2) continue;
-    ctx.beginPath();
-    ctx.moveTo(...ps[0]);
-    for (const q of ps.slice(1)) ctx.lineTo(...q);
-    pen(ctx, `rgba(255,190,110,${0.3 + 0.5 * S(p, 0.4, 1)})`, 3.2);
-    ctx.stroke();
-    pen(ctx, LOAM[4], 1.2);
-    ctx.stroke();
-    if (run < 1) sparkle(ctx, ps[ps.length - 1][0], ps[ps.length - 1][1] - 1, 2.4, 1, '#ffd890');
-  }
-  ctx.restore();
+  const ridge = (dy, k, seed) => {
+    if (run < 0.03) return;
+    // (little heaps thrown up along it, no two alike, each flat on the floor and lit on its crown)
+    const N = 13;
+    const heaps = [];
+    for (let i = 0; i < N; i++) {
+      const q = ((i + 0.5 + (hash(seed + i * 5.1) - 0.5) * 0.7) / N - 0.5) * 2;
+      const on = S(run, Math.abs(q) * 0.85, Math.abs(q) * 0.85 + 0.15);
+      if (on <= 0.02) continue;
+      const h = (3.4 + hash(seed + i * 2.3) * 4.6) * k * on * (1 - q * q * 0.35);
+      heaps.push([x + q * w * 0.46, y + dy + (hash(seed + i * 1.7) - 0.5) * 1.2, w * (0.036 + hash(seed + i * 3.9) * 0.022) * (0.6 + 0.4 * on), h]);
+    }
+    earth(ctx, heaps);
+  };
+  ridge(-2.2, 0.9, 3);
+  brush(ctx, [-1, -0.5, 0, 0.5, 1].map((q) => [x + q * run * w * 0.44, y - 0.4]), (q) => 4 * Math.sin(Math.PI * (0.1 + 0.8 * q)), LOAM[4]);
+  brush(ctx, [-1, -0.5, 0, 0.5, 1].map((q) => [x + q * run * w * 0.42, y - 0.4]), (q) => 2 * Math.sin(Math.PI * q) * S(p, 0.3, 1), `rgba(255,204,120,${0.4 + 0.4 * S(p, 0.5, 1)})`);
   for (let i = 0; i < 5; i++) {
     const k = (i / 4 - 0.5) * 2;
     const g = springy(W(p, 0.2 + Math.abs(k) * 0.1, 0.55 + Math.abs(k) * 0.1));
     if (g <= 0.01) continue;
     const bx = x + k * w * 0.36;
     const nod = Math.sin(time * 4 + i) * 0.1 * g + Math.sin(time * 26 + i * 2) * 0.1 * last;
-    if (i % 2) toadstool(ctx, bx, y + 1, 2 + g * 5, clamp(g, 0, 1), 0, nod);
-    else chanty(ctx, bx, y + 1, 2 + g * 4.6, nod, clamp(g, 0, 1));
+    if (i % 2) toadstool(ctx, bx, y + 1, 2 + g * 5.6, clamp(g * 3, 0, 1), 0, nod, last > 0.5, i % 3);
+    else chanty(ctx, bx, y + 1, 2 + g * 5, nod, clamp(g * 3, 0, 1), 0, i === 2 ? 2 : 0);
     const hop = Math.abs(Math.sin(time * 6 + i * 1.3)) * 3 * S(p, 0.3, 0.6);
     clod(ctx, bx + 4, y - 1 - hop, 0.9, i, clamp(g, 0, 1) * 0.8, i);
   }
+  ridge(1.6, 1, 11);
 }
 // hit: a wave of mushrooms springing up from one end of the row to the other, squashing and stretching; each
 // cap puffing spores at its peak; clods hopping; dust; sparkles; then the clump settling and sinking back.
@@ -2055,8 +1873,8 @@ function cropHit(ctx, z, x, y, u, e, fade, time) {
     const s = (16 - Math.abs(k) * 6) * pop * (1 - sink * 0.5);
     const bx = x + k * w * 0.38;
     const sq = (1 - Math.min(1, pop)) * 0.6;
-    if (i % 2) toadstool(ctx, bx, y + 1 + sink * 4, s, 1 - sink, sq, k * 0.2);
-    else chanty(ctx, bx, y + 1 + sink * 4, s * 0.95, k * 0.2 + twang(u * CH_HOLD.chCrop - st, 20, 5) * 0.15, 1 - sink);
+    if (i % 2) toadstool(ctx, bx, y + 1 + sink * 4, s, 1 - sink, sq, k * 0.2, u < 0.4, i % 3);
+    else chanty(ctx, bx, y + 1 + sink * 4, s * 0.95, k * 0.2 + twang(u * CH_HOLD.chCrop - st, 20, 5) * 0.15, 1 - sink, sq, i % 4 ? 0 : 2);
     const pv = W(u, st + 0.14, st + 0.6);
     if (pv > 0 && pv < 1) puff(ctx, bx + k * 4 * pv, y - s * 2.4 - pv * 16, 3 + pv * 6, (1 - pv) * 0.75, i % 2 === 1);
     const cv = W(u, st, st + 0.5);
@@ -2095,5 +1913,3 @@ export const CH_FX = {
 export const CH_HOLD = { chJab: 1.1, chTsk: 1.5, chSpore: 1.2, chTruffle: 1.4, chMound: 1.3, chJudge: 2.2, chTip: 1.4, chCrop: 1.2 };
 // (they draw their own floor markers: render/bossfx.js leaves out the plain one under them)
 export const CH_OWN_WARN = Object.keys(CH_FX);
-// (the effect toolkit, shared with Warden Nightquill's looks: render/nightquill/looks.js)
-export { W as fxWin, S as fxStage, band as fxBand, twang as fxTwang, streak, shock, burst, flake, wisp, letters, rgbaH, ease as fxEase, easeIn as fxEaseIn, springy as fxSpringy, mote, puff, partial };

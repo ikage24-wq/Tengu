@@ -6,7 +6,7 @@
 // game's own look), readable over any room. A boss gives its own look in place of these (`look` on the pattern).
 import { glow, pen, sparkle, hash, clamp, TAU, mix, cue } from './marigold/fx.js';
 import { VW, VH } from '../input.js';
-import { fxWin as W, fxStage as S, fxBand as band, shock, burst, rgbaH, fxEase as ease } from './chanterelle/looks.js';
+import { W, S, band, shock, burst, rgbaH, ease } from './softfx.js';
 
 const DANGER = ['#fff1ea', '#ffc2a8', '#ff8a66', '#e0604a', '#a8403a'];
 const SAFE = ['#eafff4', '#aef0cc', '#5ed8a0', '#2f9a70'];

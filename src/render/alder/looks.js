@@ -35,9 +35,9 @@
 //              way it goes; landing, it lets go: the leaves pour down in a gust, curls of wind, a bed of leaves
 //   alHush     Hush (everyone): the room hushed and dimmed, a ribbon of music (five staff lines, notes riding on
 //              it) winding in round her; landing, it rolls out to both walls, two more after it, notes falling
-import { glow, pen, sparkle, ell, hash, clamp, TAU, mix, dust, cue } from '../marigold/fx.js';
+import { glow, pen, ell, hash, clamp, TAU, mix, cue } from '../marigold/fx.js';
 import { VW } from '../../input.js';
-import { fxWin as W, fxStage as S, fxBand as band, shock, burst, rgbaH, fxEase as ease, fxEaseIn as easeIn, fxSpringy as springy } from '../chanterelle/looks.js';
+import { W, S, band, shock, burst, rgbaH, ease, easeIn, springy, sparkle, dust } from '../softfx.js';
 
 // her colours (light to deep), and soft inks (never near-black)
 const MOSS = ['#e6f6ee', '#a8dcc4', '#5aa88a', '#3f7a62', '#2a5444'];

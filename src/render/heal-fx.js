@@ -9,7 +9,7 @@
 //   healglow   HP coming back to the hero: a small one, the bloom and a few twinkles
 // Drawn from progress `p` (0-1) at (x, y), the healed one's feet. Returns false for kinds it doesn't draw.
 import { glow, sparkle, hash, TAU } from './marigold/fx.js';
-import { fxWin as W, fxStage as S, fxEase as ease, fxSpringy as springy, rgbaH } from './chanterelle/looks.js';
+import { W, S, ease, springy, rgbaH } from './softfx.js';
 import { drawRandom } from './drawrand.js';
 
 const MINT = ['#f2fff8', '#c8f6de', '#86e2b6', '#46b486'];
