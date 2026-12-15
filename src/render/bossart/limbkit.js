@@ -141,3 +141,30 @@ export const beside = (pts, w, k) => pts.map((p, i) => {
   const d = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
   return [p[0] + ((B[1] - A[1]) / d) * w[i] * k, p[1] - ((B[0] - A[0]) / d) * w[i] * k];
 });
+
+// ---------- Painted once ----------
+// A bit of a live-drawn body that never changes shape (a leaf on a hem, a bodice), painted once at each size it's seen and
+// then set down as a picture: `draw(g)` paints it in its own little frame, inside `box` [x0, y0, x1, y1]. Drawn live
+// while the body flashes from a hit (its colours change) and where there's no canvas to paint into (the tests).
+const STAMPS = new Map();
+export function stamp(ctx, a, key, box, draw) {
+  if ((a.flash ?? 0) * 6 > 0.01 || typeof document === 'undefined' || !ctx.drawImage) return draw(ctx);
+  const M = ctx.getTransform();
+  // (a size up in steps of a quarter, and a little over, so it stays crisp turned and between pixels)
+  const lv = Math.ceil(Math.log2(Math.max(0.5, Math.hypot(M.a, M.b) * 1.3)) * 4);
+  const id = `${key}@${lv}`;
+  let c = STAMPS.get(id);
+  if (!c) {
+    const k = 2 ** (lv / 4);
+    c = document.createElement('canvas');
+    c.width = Math.ceil((box[2] - box[0]) * k);
+    c.height = Math.ceil((box[3] - box[1]) * k);
+    const g = c.getContext('2d');
+    g.setTransform(c.width / (box[2] - box[0]), 0, 0, c.height / (box[3] - box[1]), 0, 0);
+    g.translate(-box[0], -box[1]);
+    draw(g);
+    if (STAMPS.size > 400) STAMPS.clear();
+    STAMPS.set(id, c);
+  }
+  ctx.drawImage(c, box[0], box[1], box[2] - box[0], box[3] - box[1]);
+}

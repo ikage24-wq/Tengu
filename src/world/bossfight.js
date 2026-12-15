@@ -63,7 +63,7 @@ export const LOOK_HOLD = { overdue: 0.9, books: 0.8, study: 0.9, bookmark: 0.7, 
   // (Warden Nightquill's: render/nightquill/looks.js NQ_HOLD)
   nqHook: 1.1, nqSweep: 1.2, nqGaze: 1.3, nqFeather: 1, nqPool: 0.8, nqDark: 0.6, nqSwoopLo: 1.2, nqSwoopHi: 1.2, nqBeam: 0.9, nqHoo: 1.4, nqYawn: 1.4, nqLast: 1.5,
   // (Mother Alder's: render/alder/looks.js AL_HOLD)
-  alPat: 1.1, alSeed: 1.1, alLeaf: 1, alNote: 1.3, alRing: 1.1, alRoot: 1, alBramble: 0.7, alEmbrace: 1.5, alLast: 0.9, alHush: 1.4, alStone: 1.6,
+  alPat: 1.4, alSeed: 1.4, alLeaf: 1.5, alNote: 1.4, alRing: 1.3, alRoot: 1.2, alBramble: 0.7, alEmbrace: 1.6, alLast: 1.5, alHush: 2, alStone: 1.8,
   // (the shared mechanics library's: render/mechfx.js MX_HOLD)
   mxCheck: 0.8, mxRain: 0.8, mxExa: 0.8, mxBait: 0.9, mxChase: 0.7, mxChaseMark: 0.1, mxCover: 1, mxLow: 0.7, mxHigh: 0.7, mxEcho: 0.1, mxSigns: 0.1, mxHalf: 0.8, mxOut: 0.8, mxIn: 0.8, mxKnock: 0.8, mxPull: 0.9, mxTower: 1.2, mxPair: 0.8, mxLine: 0.8, mxProx: 1.1, mxBomb: 1, mxPotato: 1, mxTether: 0.8, mxSunMoon: 0.8, mxNumber: 0.8, mxFreeze: 0.1, mxRun: 0.1, mxGaze: 0.9, mxSplit: 0.9, mxBleed: 1, mxFixate: 0.1, mxCaster: 0.1, mxOrb: 0.5, mxShield: 0.8, mxBreak: 1.2,
   // (Lady Marigold's new fight: render/hostess/looks.js HOSTESS_HOLD)

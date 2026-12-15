@@ -1,1773 +1,1180 @@
 // Mother Alder's cast looks (2026-11-30, world/alder.js): each telegraph drawn whole in her own look (no plain floor
-// marker under it: render/bossfx.js OWN_WARN) while its cast winds up (`warn`, p 0..1 through the warning), and in
-// place of the plain flash as it lands (`hit`, u 0..1 over its hold). A lullaby in three seasons, in her colours:
-// moss teal, ivory, bark brown, rose and fresh green, and the Heart Seed's warm honey light. Built like Warden
-// Nightquill's (many overlapping stages, each eased into the next, never a cut; bits on their own seeds and
-// moments; positions never rounded); every small thing kept plain and round (little barred or spiky bits read as
-// bugs: Nightquill's lesson), every big thing in detail.
-//   alPat      There, There (the tank): a wreath of little leaves traced round the tank, her hand in warm light
-//              (not her own bark hand: her rig pats with that) lowering over them, fingers stroking the air;
-//              landing, a pat: a puff of leaves and pollen, a warm ring, two little hearts
-//   alSeed     Seed Sowing (spots): a glowing seed tossed onto each spot, wriggling in, a ring of turned soil, a
-//              sprout and a fat bud rising; landing, a wild-rose bloom bursts open on curling vines, petals flung
-//   alLeaf     Falling Leaves (spread): a great alder leaf drifting down onto each of you, turning over, its
-//              shadow growing; landing, it flumps down, leaf bits and a soft ring
-//   alNote     Sing Along (stack): a big glowing note bobbing over the one she sings to, little notes circling
-//              the place to gather, chevrons beckoning in; landing, the note sings: rings of sound and notes out
-//   alRing     Growth Rings (out, in, out): a tree's rings of new wood growing out across the floor from her feet,
-//              bark and honey sapwood, grained, sprouting along their crests; the safe heartwood glowing in a ring
-//              of blossoms; landing, the new wood heaves up and rolls out: chips, shoots, leaves
-//   alRoot     Tuck In (one half of the room, then the other): a patchwork quilt of moss pulled in from the wall
-//              right up to her, its edge rolled, a chain of bark roots arching over it tucking it along; landing,
-//              it's tucked down flat: a fwump, moss and leaves
-//   alStone    Sing Her to Sleep (a note stone): a round mossy stone set in the floor or a shelf, a note carved on
-//              its face glowing, a soft column of light rising from it with little notes in it, a ring round it
-//              filling as it comes to chime; landing, if someone's on it, it chimes: rings like a bell, notes
-//              flying up and the line they sang back floating over it; if not, its light snaps shut and the note
-//              goes dark
-//   alBramble  Undergrowth (the floor): clumps of soft bramble all along the floor (no thorns), arching canes,
-//              round leaves, curled tips, rose buds; each beat they surge up; at the last they wither and sink
-//   alEmbrace  Stay With Me (her reach): two great soft arms of light rising round her reach, open hands of
-//              leaves at their ends, a warm oval on the floor; over the one she reaches for, a heart seed, and a
-//              vine curling from her to them; landing, the arms close softly (hearts) or, if they left, fall open
-//              in a burst of autumn leaves
-//   alLast     The Last Leaves (a wave): a canopy of autumn leaves turning high over each stretch, chevrons the
-//              way it goes; landing, it lets go: the leaves pour down in a gust, curls of wind, a bed of leaves
-//   alHush     Hush (everyone): the room hushed and dimmed, a ribbon of music (five staff lines, notes riding on
-//              it) winding in round her; landing, it rolls out to both walls, two more after it, notes falling
-import { glow, pen, ell, hash, clamp, TAU, mix, cue } from '../marigold/fx.js';
+// marker under it: render/bossfx.js OWN_WARN) while its cast winds up (`warn`, p 0..1 through the warning), and in place of
+// the plain flash as it lands (`hit`, u 0..1 over its hold).
+// Redrawn from nothing 2026-12-15 (the player: "heavily polished art effects and animations fitting their own unique
+// style"): she has minded the Hollow's little ones for a hundred years and can't stop now. Each cast is one small joke of a
+// very old tree's, made of her painted nursery things (nursery.js), grown or knitted: moss green, honey, cherry and rose,
+// then her autumns. Round, soft and eased, nothing spiked, no rays, no specks in rings. Her music is cherries on their
+// stalks. Each is as tall as its danger is (seen from the side: low, or floor to roof).
+//   alPat      There, There (the tank): the moss mitten the little ones knitted her, let down on a vine: pat, pat; a daisy
+//              comes up where you were patted
+//   alSeed     Seed Sowing (spots): an acorn digs itself in, an acorn-cup can waters it, and it comes up far too fast: a
+//              bloom much too big for its stalk, which flops over
+//   alLeaf     Falling Leaves (spread): rock-a-bye: a leaf rocking down with an acorn asleep in it; landing, flump, and the
+//              acorn goes off again on a dandelion umbrella
+//   alNote     Sing Along (stack): cherry notes on a stave of vines, a ladybird hopping from note to note to keep the place;
+//              landing, everybody's la
+//   alRing     Growth Rings: the tree as you'd see it on a cut log, standing up round her, growing a year at a time, the
+//              snail who was asleep on its bark carried out with it (out!); then all the wood outside the hollow in the
+//              middle of it, floor to roof (in!); then out again
+//   alRoot     Tuck In (half the room, then the other): her patchwork quilt, unrolled hand over hand by her own roots; it's
+//              too short and her toes stick out; landing, they're tucked in too
+//   alBramble  Undergrowth (the floor): brambles, their berries ripening beat by beat, green, red, black; ripe, they drop,
+//              and it's over
+//   alEmbrace  Stay With Me (her reach): her two mossy arms along the floor, mittens beckoning; a daisy chain from her hand to
+//              the one she reaches for, a crown of it over them
+//   alLast     The Last Leaves (a wave, floor to roof): strings of autumn leaves hung from the roof, each letting go in turn;
+//              the last leaf of all takes its time
+//   alHush     Hush (everyone): a dandelion clock as big as her head; she blows; it goes everywhere
+//   alStone    Sing Her to Sleep (a note stone): a bluebell hung over the stone, filling with light till it chimes; sung to,
+//              it rings and the line floats up; missed, it droops
+// (Everything moves on its own eased clock from p, u or plain time; nothing is rounded to a pixel.)
 import { VW } from '../../input.js';
-import { W, S, band, shock, burst, rgbaH, ease, easeIn, springy, sparkle, dust } from '../softfx.js';
+import { glow, hash, clamp, TAU, mix } from '../marigold/fx.js';
+import { W, S, band, twang, ease, easeIn, sinp, springy, rgbaH, brush, arcPts, cloud, letters, faded, floorRing, floorPool } from '../softfx.js';
+import { at } from '../canopydoor/paint.js';
+import { drawPiece } from '../bossart/kit.js';
+import * as N from './nursery.js';
 
-// her colours (light to deep), and soft inks (never near-black)
-const MOSS = ['#e6f6ee', '#a8dcc4', '#5aa88a', '#3f7a62', '#2a5444'];
-const LEAFC = ['#e8f8d8', '#b8e6a0', '#7fc48a', '#4f9a5e', '#2f6a3e'];
-const BARK = ['#e8d2b8', '#c49a72', '#8a6040', '#5e3e28', '#3e2818'];
-const ROSE = ['#fff0f4', '#ffc8d8', '#f08aa8', '#c8587a', '#8a3a56'];
-const HONEY = ['#fffbe8', '#ffe9a8', '#ffcf6a', '#e8a03e', '#a8641e'];
-const IVORY = ['#ffffff', '#fffaf0', '#f4ead8', '#dccbb0'];
-const AUTUMN = ['#ffcf6a', '#f0a04a', '#e07048', '#c84848', '#e8889a', '#d8b04a'];
-// (withered: soft gold and brown, not red)
-const WILT = ['#ffe8b0', '#f2c878', '#d6a058', '#a8743e'];
-const INKG = '#2f5a48';
-const INKB = '#5a3a26';
-const sinp = (v) => Math.sin(Math.PI * clamp(v, 0, 1));
+const { GREEN, MOSSY, HONEY, WOOD, ROSY, CREAM, FALLS } = N;
+const FACE = 'Parisienne, "Alegreya", cursive';
+const INKG = '#33551f';
 const loop = (v) => ((v % 1) + 1) % 1;
+const RINGM = [MOSSY[0], MOSSY[1], MOSSY[3]];
+const RINGR = [ROSY[0], ROSY[2], ROSY[3]];
+const RINGH = [HONEY[0], HONEY[2], HONEY[3]];
+const DUST = ['#fff8ea', '#ecdcbc', '#c2a67e'];
+const MIST = ['#f6fbe6', '#d6e8b6', '#a6c684'];
 
-// ---------- Painters ----------
-// A soft alder leaf: round-ended, gently toothed in big ones, a midrib and side veins; s its length, ang its turn,
-// flip its turn over (its underside paler); col a ramp (light..deep).
-function aleaf(ctx, x, y, s, ang, al = 1, flip = 1, col = LEAFC) {
-  if (al <= 0.01 || s <= 0.4) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.translate(x, y);
-  ctx.rotate(ang);
-  ctx.scale(Math.max(0.18, Math.abs(flip)), 1);
-  const back = flip < 0;
-  const big = s >= 12;
-  const L = s * 0.5;
-  const R = s * 0.34;
-  ctx.beginPath();
-  ctx.moveTo(0, -L);
-  if (big) {
-    // a soft wavy edge: a few rounded scallops each side
-    const n = 4;
-    for (let i = 1; i <= n; i++) {
-      const v = i / n;
-      const yy = -L + v * L * 1.86;
-      const wv = Math.sin(v * Math.PI) ** 0.8 * R;
-      ctx.quadraticCurveTo(wv * 1.12, yy - L * 0.22, wv, yy);
-    }
-    ctx.quadraticCurveTo(R * 0.2, L * 0.94, 0, L);
-    ctx.quadraticCurveTo(-R * 0.2, L * 0.94, -R * 0.5, L * 0.74);
-    for (let i = n - 1; i >= 1; i--) {
-      const v = i / n;
-      const yy = -L + v * L * 1.86;
-      const wv = Math.sin(v * Math.PI) ** 0.8 * R;
-      ctx.quadraticCurveTo(-wv * 1.12, yy + L * 0.22, -wv, yy);
-    }
-    ctx.closePath();
-  } else {
-    ctx.bezierCurveTo(R * 1.2, -L * 0.6, R * 1.05, L * 0.6, 0, L);
-    ctx.bezierCurveTo(-R * 1.05, L * 0.6, -R * 1.2, -L * 0.6, 0, -L);
-  }
-  if (s >= 10) {
-    const g = ctx.createLinearGradient(-R, -L, R, L);
-    g.addColorStop(0, back ? col[0] : col[1]);
-    g.addColorStop(1, back ? col[1] : col[2]);
-    ctx.fillStyle = g;
-  } else ctx.fillStyle = back ? col[1] : col[2];
-  ctx.fill();
-  pen(ctx, col[3], big ? 1.2 : 0.8);
-  ctx.stroke();
-  if (big) {
-    // the midrib and side veins, lit
-    ctx.beginPath();
-    ctx.moveTo(0, -L * 0.86);
-    ctx.quadraticCurveTo(R * 0.06, 0, 0, L * 1.2);
-    pen(ctx, rgbaH(col[3], 0.7), 1);
-    ctx.stroke();
-    ctx.beginPath();
-    for (let i = 1; i <= 4; i++) {
-      const yy = -L * 0.6 + i * L * 0.3;
-      ctx.moveTo(0, yy);
-      ctx.quadraticCurveTo(R * 0.4, yy - L * 0.14, R * 0.72, yy - L * 0.3);
-      ctx.moveTo(0, yy);
-      ctx.quadraticCurveTo(-R * 0.4, yy - L * 0.14, -R * 0.72, yy - L * 0.3);
-    }
-    pen(ctx, rgbaH(col[3], 0.4), 0.7);
-    ctx.stroke();
-    // a soft highlight down one side
-    ctx.beginPath();
-    ctx.ellipse(-R * 0.36, -L * 0.2, R * 0.22, L * 0.42, 0.15, 0, TAU);
-    ctx.fillStyle = rgbaH(col[0], 0.35);
-    ctx.fill();
-  }
-  // the little stalk
-  ctx.beginPath();
-  ctx.moveTo(0, L * 0.9);
-  ctx.lineTo(0, L * 1.24);
-  pen(ctx, col[3], 1);
-  ctx.stroke();
-  ctx.restore();
+// ---------- Shared bits ----------
+const put = (ctx, al, pc, x, y, r = 0, sx = 1, sy = sx) => faded(ctx, al, () => at(ctx, pc, x, y, r, sx, sy));
+// a leaf blown about: it turns over as it goes (its width), c its colour
+const leafAt = (ctx, x, y, s, rot, al, v = 0, c = 'g') => {
+  const w = Math.cos(v);
+  put(ctx, al, N.leafPiece(c), x, y, rot, s * (Math.abs(w) < 0.2 ? 0.2 * (w < 0 ? -1 : 1) : w), s);
+};
+// two leaves meeting at their tips, pointing the way to go (ang), slid along it as `v` goes round
+function pointer(ctx, x, y, ang, v, al, c = 'g', go = 30, s = 1) {
+  const d = (v - 0.5) * go;
+  faded(ctx, al * sinp(v), () => {
+    ctx.translate(x + Math.cos(ang) * d, y + Math.sin(ang) * d);
+    ctx.rotate(ang);
+    at(ctx, N.arrowPiece(c), 0, 0, 0, s);
+  });
 }
-// A glowing seed like her Heart Seed: an acorn-shaped body of warm light under a carved, scaled cap with a little
-// stalk; s its height.
-function seedPod(ctx, x, y, s, ang = 0, al = 1, lit = 1) {
-  if (al <= 0.01 || s <= 0.5) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  if (lit > 0.01) glow(ctx, x, y, s * 1.4, HONEY[1], 0.4 * lit);
-  ctx.translate(x, y);
-  ctx.rotate(ang);
-  const r = s * 0.36;
-  ctx.beginPath();
-  ctx.moveTo(-r, -s * 0.08);
-  ctx.bezierCurveTo(-r, s * 0.32, -r * 0.4, s * 0.52, 0, s * 0.56);
-  ctx.bezierCurveTo(r * 0.4, s * 0.52, r, s * 0.32, r, -s * 0.08);
-  ctx.closePath();
-  const g = ctx.createRadialGradient(-r * 0.3, s * 0.06, 0, 0, s * 0.18, s * 0.6);
-  g.addColorStop(0, HONEY[0]);
-  g.addColorStop(0.5, HONEY[2]);
-  g.addColorStop(1, HONEY[3]);
-  ctx.fillStyle = g;
-  ctx.fill();
-  pen(ctx, HONEY[4], Math.max(0.8, s * 0.05));
-  ctx.stroke();
-  // the cap, scaled
-  ctx.beginPath();
-  ctx.ellipse(0, -s * 0.1, r * 1.12, s * 0.17, 0, Math.PI, TAU);
-  ctx.quadraticCurveTo(r * 0.6, -s * 0.02, 0, -s * 0.02);
-  ctx.quadraticCurveTo(-r * 0.6, -s * 0.02, -r * 1.12, -s * 0.1);
-  ctx.fillStyle = BARK[2];
-  ctx.fill();
-  pen(ctx, BARK[4], Math.max(0.7, s * 0.04));
-  ctx.stroke();
-  if (s >= 10) {
-    ctx.beginPath();
-    for (let i = -2; i <= 2; i++) {
-      ctx.moveTo(i * r * 0.36 - r * 0.12, -s * 0.12);
-      ctx.quadraticCurveTo(i * r * 0.36, -s * 0.18, i * r * 0.36 + r * 0.12, -s * 0.12);
-    }
-    pen(ctx, rgbaH(BARK[0], 0.6), 0.7);
-    ctx.stroke();
-  }
-  ctx.beginPath();
-  ctx.moveTo(0, -s * 0.26);
-  ctx.quadraticCurveTo(s * 0.08, -s * 0.4, s * 0.02, -s * 0.48);
-  pen(ctx, BARK[3], Math.max(0.8, s * 0.06));
-  ctx.stroke();
-  // a shine
-  ctx.beginPath();
-  ctx.ellipse(-r * 0.4, s * 0.16, r * 0.16, s * 0.12, 0.3, 0, TAU);
-  ctx.fillStyle = 'rgba(255,255,240,0.7)';
-  ctx.fill();
-  ctx.restore();
+// a vine: its dark edge, its body, the light along it
+function vine(ctx, pts, w, [hi, mid, lo] = [GREEN[1], GREEN[2], GREEN[4]], al = 1) {
+  faded(ctx, al, () => {
+    brush(ctx, pts, (u) => w(u) + 2.6, lo);
+    brush(ctx, pts, w, mid);
+    brush(ctx, pts.map(([x, y]) => [x - 0.5, y - 0.7]), (u) => w(u) * 0.34, hi);
+  });
 }
-// A sprout: a stem up from the soil, two round leaves opening, a tendril curling; g how grown (0..1).
-function sproutling(ctx, x, y, s, g, al = 1, sway = 0) {
-  if (al <= 0.01 || g <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  const h = s * ease(g);
-  const tx = x + sway * h * 0.2;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.quadraticCurveTo(x + sway * h * 0.1, y - h * 0.5, tx, y - h);
-  pen(ctx, LEAFC[3], Math.max(1, s * 0.08) + 1);
-  ctx.stroke();
-  pen(ctx, LEAFC[2], Math.max(0.8, s * 0.07));
-  ctx.stroke();
-  const op = S(g, 0.4, 1);
-  if (op > 0.01) {
-    for (const side of [-1, 1]) {
-      ctx.save();
-      ctx.translate(tx, y - h);
-      ctx.rotate(side * (0.4 + 0.8 * op) + sway * 0.2);
-      ctx.beginPath();
-      ctx.ellipse(side * s * 0.16 * op, -s * 0.05, s * 0.18 * op, s * 0.11 * op, 0, 0, TAU);
-      ctx.fillStyle = side < 0 ? LEAFC[1] : LEAFC[2];
-      ctx.fill();
-      pen(ctx, LEAFC[3], 0.8);
-      ctx.stroke();
-      ctx.restore();
-    }
-    // the tendril
-    ctx.beginPath();
-    const tl = s * 0.3 * op;
-    ctx.moveTo(tx, y - h);
-    ctx.bezierCurveTo(tx + tl * 0.6, y - h - tl * 0.6, tx + tl, y - h - tl * 0.1, tx + tl * 0.7, y - h + tl * 0.1);
-    pen(ctx, LEAFC[2], 0.9);
-    ctx.stroke();
+// a curve through its points, `n` steps
+const line = (a, b, c, d, n = 18) => Array.from({ length: n + 1 }, (_, i) => {
+  const t = i / n;
+  const q = 1 - t;
+  return [0, 1].map((k) => q * q * q * a[k] + 3 * q * q * t * b[k] + 3 * q * t * t * c[k] + t * t * t * d[k]);
+});
+// a ripple going out over the floor: one thin soft ring of it
+const ripple = (ctx, x, y, r, v, col, w = 3) => {
+  if (v > 0 && v < 1) floorRing(ctx, x, y, r, 1, (1 - v) ** 1.3 * 0.8, col, w * (1 - v * 0.6));
+};
+// a puff of soft dust each side of where something came down
+const puffs = (ctx, x, y, r, v, pal = DUST, n = 3) => {
+  if (v <= 0 || v >= 1) return;
+  for (const sd of [-1, 1]) for (let i = 0; i < n; i++) cloud(ctx, x + sd * (r * (0.5 + i * 0.22) + ease(v) * (14 + i * 7)), y - 4 - ease(v) * (9 - i * 2), (10 - i * 2) * (0.6 + 0.5 * ease(v)), (1 - v) ** 1.4 * 0.85, pal);
+};
+// leaves thrown up from (x, y) and rocking down again
+const fling = (ctx, x, y, v0, n, r, h, seed, cs = ['g', 'm'], s = 0.62) => {
+  for (let i = 0; i < n; i++) {
+    const v = W(v0, hash(i * 2.3 + seed) * 0.12, 0.78 + hash(i + seed) * 0.22);
+    if (v <= 0 || v >= 1) continue;
+    const a = (i + 0.5) / n;
+    const dx = (a - 0.5) * 2 * r * ease(v);
+    const up = h * (0.6 + 0.6 * hash(i * 5 + seed)) * (1 - (2 * Math.min(1, v * 1.15) - 0.85) ** 2 * 1.2);
+    leafAt(ctx, x + dx + Math.sin(v * 7 + i) * 5, y - Math.max(-4, up), s * (0.8 + hash(i * 7) * 0.4), Math.sin(v * 6 + i * 2) * 0.9 + (a - 0.5), Math.min(1, v * 9) * (1 - S(v, 0.7, 1)), v * 7 + i, cs[i % cs.length]);
   }
-  ctx.restore();
-}
-// A wild-rose bloom: five round petals around a golden middle, opened `o` (0..1), s across.
-function rose(ctx, x, y, s, o, al = 1, rot = 0, col = ROSE) {
-  if (al <= 0.01 || s <= 0.5) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  const op = clamp(o, 0, 1);
-  if (op < 0.3) {
-    // a fat bud: a petal-pink drop in green sepals
-    const b = s * (0.22 + op * 0.4);
-    ctx.beginPath();
-    ctx.ellipse(0, -b * 0.3, b * 0.6, b, 0, 0, TAU);
-    ctx.fillStyle = col[2];
-    ctx.fill();
-    pen(ctx, col[3], 0.9);
-    ctx.stroke();
-    for (const sd of [-1, 1]) {
-      ctx.beginPath();
-      ctx.ellipse(sd * b * 0.36, b * 0.3, b * 0.32, b * 0.62, sd * 0.5, 0, TAU);
-      ctx.fillStyle = LEAFC[2];
-      ctx.fill();
-      pen(ctx, LEAFC[3], 0.8);
-      ctx.stroke();
-    }
-    ctx.restore();
-    return;
-  }
-  const k = S(op, 0.3, 1);
-  const r = s * 0.5 * (0.5 + 0.5 * k);
-  for (let i = 0; i < 5; i++) {
-    ctx.save();
-    ctx.rotate((i / 5) * TAU);
-    ctx.beginPath();
-    ctx.ellipse(0, -r * 0.55, r * 0.42, r * 0.5, 0, 0, TAU);
-    const g = ctx.createLinearGradient(0, -r, 0, 0);
-    g.addColorStop(0, col[1]);
-    g.addColorStop(1, col[2]);
-    ctx.fillStyle = g;
-    ctx.fill();
-    pen(ctx, col[3], 0.9);
-    ctx.stroke();
-    ctx.restore();
-  }
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.26, 0, TAU);
-  ctx.fillStyle = HONEY[2];
-  ctx.fill();
-  pen(ctx, HONEY[4], 0.8);
-  ctx.stroke();
-  for (let i = 0; i < 6; i++) {
-    const an = (i / 6) * TAU + 0.3;
-    ctx.beginPath();
-    ctx.arc(Math.cos(an) * r * 0.16, Math.sin(an) * r * 0.16, Math.max(0.6, r * 0.05), 0, TAU);
-    ctx.fillStyle = HONEY[0];
-    ctx.fill();
-  }
-  ctx.restore();
-}
-// A soft music note (one, or a pair joined), s tall.
-function anote(ctx, x, y, s, ang, al = 1, col = ROSE[2], two = false) {
-  if (al <= 0.01 || s <= 0.5) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.translate(x, y);
-  ctx.rotate(ang);
-  const r = s * 0.22;
-  const heads = two ? [-s * 0.28, s * 0.28] : [0];
-  ctx.fillStyle = col;
-  ctx.strokeStyle = col;
-  ctx.lineWidth = Math.max(1, s * 0.09);
-  ctx.lineCap = 'round';
-  for (const hx of heads) {
-    ctx.beginPath();
-    ctx.ellipse(hx, s * 0.32, r * 1.15, r * 0.85, -0.4, 0, TAU);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(hx + r * 1, s * 0.3);
-    ctx.lineTo(hx + r * 1, -s * 0.4);
-    ctx.stroke();
-  }
-  ctx.beginPath();
-  if (two) {
-    ctx.moveTo(heads[0] + r, -s * 0.4);
-    ctx.lineTo(heads[1] + r, -s * 0.46);
-    ctx.lineWidth = Math.max(1.6, s * 0.16);
-    ctx.stroke();
-  } else {
-    ctx.moveTo(r, -s * 0.4);
-    ctx.quadraticCurveTo(r + s * 0.32, -s * 0.24, r + s * 0.2, -s * 0.02);
-    ctx.stroke();
-  }
-  // a little shine on the head
-  ctx.beginPath();
-  ctx.ellipse(heads[0] - r * 0.3, s * 0.26, r * 0.3, r * 0.18, -0.4, 0, TAU);
-  ctx.fillStyle = 'rgba(255,255,255,0.65)';
-  ctx.fill();
-  ctx.restore();
-}
-// A soft round puff of pollen or dust, in her colours.
-function pollen(ctx, x, y, r, al, col = HONEY) {
-  if (al <= 0.01 || r <= 0.2) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r);
-  g.addColorStop(0, col[0]);
-  g.addColorStop(0.6, rgbaH(col[1], 0.8));
-  g.addColorStop(1, rgbaH(col[2], 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-}
-// A tiny soft heart.
-function heart(ctx, x, y, s, al = 1, col = ROSE[2]) {
-  if (al <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.translate(x, y);
-  ctx.beginPath();
-  ctx.moveTo(0, s * 0.35);
-  ctx.bezierCurveTo(-s * 0.7, -s * 0.15, -s * 0.35, -s * 0.65, 0, -s * 0.25);
-  ctx.bezierCurveTo(s * 0.35, -s * 0.65, s * 0.7, -s * 0.15, 0, s * 0.35);
-  ctx.fillStyle = col;
-  ctx.fill();
-  pen(ctx, ROSE[3], 0.8);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(-s * 0.22, -s * 0.2, s * 0.1, s * 0.07, -0.6, 0, TAU);
-  ctx.fillStyle = 'rgba(255,255,255,0.7)';
-  ctx.fill();
-  ctx.restore();
-}
-// The tree's rings: concentric ellipses of new wood on the floor round x, out to r, honey into amber, sapwood bright
-// at the rim; g how far grown.
-function treeRings(ctx, x, y, r, g, al = 1, rim = 1) {
-  if (al <= 0.01 || g <= 0.01 || r <= 1) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  const R = r * ease(g);
-  const f = ctx.createRadialGradient(x, y, 0, x, y, R);
-  f.addColorStop(0, rgbaH(HONEY[2], 0.3));
-  f.addColorStop(0.7, rgbaH(BARK[1], 0.26));
-  f.addColorStop(1, rgbaH(HONEY[1], 0.4));
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, 0.22);
-  ctx.translate(-x, -y);
-  ctx.fillStyle = f;
-  ctx.beginPath();
-  ctx.arc(x, y, R, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-  const n = 6;
-  for (let i = 1; i <= n; i++) {
-    const rr = R * (i / n) * (1 + Math.sin(i * 2.3) * 0.02);
-    ctx.beginPath();
-    ctx.ellipse(x, y, rr, rr * 0.22, 0, 0, TAU);
-    pen(ctx, rgbaH(i % 2 ? BARK[2] : HONEY[3], 0.45 + 0.3 * (i / n)), i === n ? 2.2 * rim : 1);
-    ctx.stroke();
-  }
-  ctx.beginPath();
-  ctx.ellipse(x, y, R, R * 0.22, 0, 0, TAU);
-  pen(ctx, rgbaH(HONEY[0], 0.8 * rim), 1);
-  ctx.stroke();
-  ctx.restore();
-}
-// A chevron, pointing ang.
-function chevron(ctx, x, y, s, ang, al, col) {
-  if (al <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.translate(x, y);
-  ctx.rotate(ang);
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.5, -s * 0.6);
-  ctx.lineTo(s * 0.3, 0);
-  ctx.lineTo(-s * 0.5, s * 0.6);
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  pen(ctx, col, Math.max(1.4, s * 0.28));
-  ctx.stroke();
-  ctx.restore();
-}
-// The floor's own ring: an ellipse traced round (x, y), w across, in her moss green, ticked with little leaves.
-function floorRing(ctx, x, y, r, tr, al, col = MOSS, leaves = true, seed = 0) {
-  if (al <= 0.01 || tr <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  ctx.beginPath();
-  ctx.ellipse(x, y, r, r * 0.24, 0, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(tr, 0, 1));
-  pen(ctx, col[3], 2.4);
-  ctx.stroke();
-  pen(ctx, rgbaH(col[0], 0.9), 0.9);
-  ctx.stroke();
-  if (leaves) {
-    const n = Math.max(6, Math.round(r / 7));
-    for (let i = 0; i < n * clamp(tr, 0, 1); i++) {
-      const an = -Math.PI / 2 + (i / n) * TAU;
-      aleaf(ctx, x + Math.cos(an) * r, y + Math.sin(an) * r * 0.24 - 2, 6, an + Math.PI / 2 + 0.4 * Math.sin(i + seed), 0.9, 1);
-    }
-  }
-  ctx.restore();
-}
+};
+// her words, in her own hand, each letter breathing in
+const say = (ctx, word, x, y, size, v0, v1, col = INKG) => {
+  if (v0 <= 0 || v1 >= 1) return;
+  letters(ctx, word, x, y, size, col, '#fffdf2', (j) => {
+    const q = springy(clamp(v0 * 1.8 - j * 0.07, 0, 1));
+    return { dy: (1 - q) * 7 - v1 * 10 + Math.sin(v0 * 5 + j * 0.7) * 1.1, rot: (1 - q) * 0.3, sc: 0.6 + 0.4 * q, al: Math.min(1, q * 1.4) * (1 - v1) };
+  }, FACE);
+};
+// Over one shoulder, where she had her back as the cast began (straight up over her head is her health bar's place), kept
+// there however she turns.
+const SIDE = new WeakMap();
+const sideOfHer = (z) => {
+  if (!SIDE.has(z)) SIDE.set(z, (z.from?.heading ?? z.from?.dir ?? 1) < 0 ? -1 : 1);
+  return SIDE.get(z);
+};
 
-// ---------- There, There (alPat) ----------
-// (a capsule from a to b, r round, added to the path wound the same way as ctx.ellipse, so they fill as one shape)
-function capsule(ctx, ax, ay, bx, by, r) {
-  const an = Math.atan2(by - ay, bx - ax);
-  ctx.moveTo(ax + Math.cos(an - Math.PI / 2) * r, ay + Math.sin(an - Math.PI / 2) * r);
-  ctx.arc(bx, by, r, an - Math.PI / 2, an + Math.PI / 2, false);
-  ctx.arc(ax, ay, r, an + Math.PI / 2, an + Math.PI * 1.5, false);
-  ctx.closePath();
-}
-// Her hand in warm light (the Heart Seed's glow in her hand's shape): palm down, seen from above, fingers to the
-// floor, slender and rounded, spread a little, curling under (`curl` 0..1) as it pats; faint leaf veins on its back;
-// a trail of light from its wrist up to where her arm would be; two leaves at the wrist; s its length. (Not her own
-// bark hand: her rig pats with that when the tank is close.)
-function lightHand(ctx, x, y, s, curl, al, tilt = 0, time = 0) {
-  if (al <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  glow(ctx, x, y + s * 0.12, s * 1.05, HONEY[1], 0.5);
-  ctx.translate(x, y);
-  ctx.rotate(tilt);
-  // the wrist's trail, up and away, fading
-  const tg = ctx.createLinearGradient(0, -s * 1.05, 0, -s * 0.12);
-  tg.addColorStop(0, rgbaH(IVORY[1], 0));
-  tg.addColorStop(1, rgbaH(HONEY[0], 0.7));
-  ctx.fillStyle = tg;
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.19, -s * 0.12);
-  ctx.bezierCurveTo(-s * 0.2, -s * 0.5, -s * 0.04, -s * 0.8, -s * 0.02, -s * 1.05);
-  ctx.lineTo(s * 0.06, -s * 1.05);
-  ctx.bezierCurveTo(s * 0.1, -s * 0.8, s * 0.2, -s * 0.5, s * 0.19, -s * 0.12);
-  ctx.closePath();
-  ctx.fill();
-  // the hand: palm, four fingers and the thumb as one shape of light, its edge glowing
-  const pr = s * 0.25;
-  const fingers = [[-0.2, 0.3, -0.16], [-0.07, 0.36, -0.05], [0.07, 0.35, 0.05], [0.19, 0.29, 0.15]];
-  const tips = [];
-  const k = 1 - curl * 0.38;
-  ctx.beginPath();
-  ctx.moveTo(pr * 1.12, 0);
-  ctx.ellipse(0, 0, pr * 1.12, pr, 0, 0, TAU);
-  for (const [fx, L, sp] of fingers) {
-    const ax = fx * s;
-    const ay = s * 0.08;
-    const bx = ax + Math.sin(sp) * L * s * k;
-    const by = ay + Math.cos(sp) * L * s * k;
-    capsule(ctx, ax, ay, bx, by, s * 0.064);
-    tips.push([bx, by]);
-  }
-  capsule(ctx, -pr * 0.95, -s * 0.02, -pr * 0.95 - s * 0.15, s * 0.15 - curl * s * 0.04, s * 0.07);
-  const hg = ctx.createLinearGradient(0, -pr, 0, s * 0.5);
-  hg.addColorStop(0, IVORY[0]);
-  hg.addColorStop(0.55, HONEY[0]);
-  hg.addColorStop(1, HONEY[1]);
-  ctx.fillStyle = hg;
-  ctx.shadowColor = rgbaH(HONEY[2], 0.9);
-  ctx.shadowBlur = 10;
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  // the gaps between its fingers, and leaf veins on its back
-  ctx.beginPath();
-  for (let i = 0; i < 3; i++) {
-    const gx = (fingers[i][0] + fingers[i + 1][0]) * 0.5 * s;
-    ctx.moveTo(gx, s * 0.13);
-    ctx.lineTo(gx + (i - 1) * s * 0.01, s * 0.2);
-  }
-  pen(ctx, rgbaH(HONEY[3], 0.55), 0.9);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(0, -pr * 0.75);
-  ctx.quadraticCurveTo(s * 0.02, 0, 0, pr * 0.62);
-  for (let i = 0; i < 3; i++) {
-    const vy = -pr * 0.45 + i * pr * 0.4;
-    ctx.moveTo(0, vy);
-    ctx.quadraticCurveTo(pr * 0.3, vy - pr * 0.12, pr * 0.62, vy - pr * 0.3);
-    ctx.moveTo(0, vy);
-    ctx.quadraticCurveTo(-pr * 0.3, vy - pr * 0.12, -pr * 0.62, vy - pr * 0.3);
-  }
-  pen(ctx, rgbaH(HONEY[3], 0.3), 0.8);
-  ctx.stroke();
-  // a soft shine across its back
-  ctx.beginPath();
-  ctx.ellipse(-pr * 0.35, -pr * 0.35, pr * 0.42, pr * 0.2, -0.4, 0, TAU);
-  ctx.fillStyle = 'rgba(255,255,255,0.45)';
-  ctx.fill();
-  // two leaves at the wrist, and its fingertips twinkling
-  aleaf(ctx, -s * 0.17, -s * 0.2, 11, -0.9 + Math.sin(time * 2) * 0.1, 1, 1);
-  aleaf(ctx, s * 0.17, -s * 0.22, 10, 0.9 + Math.sin(time * 2 + 1) * 0.1, 1, -1);
-  tips.forEach(([tx, ty], i) => sparkle(ctx, tx, ty + s * 0.07, 3.6, 0.45 + 0.4 * Math.sin(time * 5 + i * 1.7), IVORY[0]));
-  ctx.restore();
+// The side of a marker away from her, where its words and music go, so they're never over her face.
+const AWAY = new WeakMap();
+const awayOf = (z) => {
+  if (!AWAY.has(z)) AWAY.set(z, (z.x ?? 0) < (z.from?.x ?? 0) ? -1 : 1);
+  return AWAY.get(z);
+};
+
+// ---------- There, There ----------
+// her mitten on its vine, its cuff at (x, y); the vine goes up out of sight
+function mitten(ctx, x, y, s, rot, sq, al, time) {
+  faded(ctx, al, () => {
+    const top = line([x, y + 2], [x + 10 * Math.sin(time * 1.1), y - 50], [x - 26, y - 120], [x - 12, y - 250]);
+    vine(ctx, top, (u) => 8 - u * 2);
+    for (let i = 0; i < 4; i++) {
+      const p = top[3 + i * 4];
+      at(ctx, N.leafPiece('g'), p[0] + (i % 2 ? 8 : -8), p[1], (i % 2 ? 1.2 : -1.2) + Math.sin(time * 1.7 + i) * 0.12, 0.85);
+    }
+    at(ctx, N.mittenPiece(), x, y, rot, s * (1 + sq * 0.16), s * (1 - sq * 0.2));
+  });
 }
 function patWarn(ctx, z, x, y, p, time) {
   const r = z.w / 2;
-  const last = S(p, 0.82, 1);
-  // its soft shadow where the hand will come down
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, 0.24);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  g.addColorStop(0, rgbaH(BARK[3], 0.12 + 0.3 * p));
-  g.addColorStop(1, rgbaH(BARK[3], 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-  floorRing(ctx, x, y, r, S(p, 0.04, 0.34), 1, MOSS, true, z.seed ?? 3);
-  // her hand of light: fading in high over them, lowering slowly, fingers stroking the air as if to soothe; the
-  // last beat it lifts a touch (the wind-up)
-  const hy = mix(y - 128, y - 72, ease(S(p, 0, 0.82))) - last * 14;
-  const sway = Math.sin(time * 1.6) * 4 * (1 - last);
-  lightHand(ctx, x + sway, hy, 50, 0.25 + Math.sin(time * 2.2) * 0.15 - last * 0.2, S(p, 0, 0.25), Math.sin(time * 1.3) * 0.06, time);
-  // pollen drifting down from it
-  for (let i = 0; i < 5; i++) {
-    const v = loop(time * 0.35 + hash(i * 3.3));
-    pollen(ctx, x + (hash(i) - 0.5) * r * 1.6 + Math.sin(v * 5 + i) * 6, hy + 24 + v * 40, 2.2, sinp(v) * 0.8 * S(p, 0.1, 0.4));
+  const up = S(p, 0.8, 1);
+  floorPool(ctx, x, y, r, 0.25 + 0.45 * p, rgbaH(MOSSY[4], 0.55), rgbaH(MOSSY[3], 0.3));
+  floorRing(ctx, x, y, r, S(p, 0.03, 0.32), 1, RINGM);
+  for (let i = 0; i < 6; i++) {
+    const a = ((i + 0.5) / 6) * TAU;
+    const v = springy(W(p, 0.18 + i * 0.035, 0.36 + i * 0.035));
+    if (v > 0.02) put(ctx, 1, N.shootPiece(), x + Math.cos(a) * r, y + Math.sin(a) * r * 0.24, Math.sin(time * 2 + i) * 0.1, 0.62 * v);
   }
-  if (last > 0.01) for (const d of [0, 0.5]) {
-    const v = loop(time * 3 + d);
-    shock(ctx, x, y, r * (1 + v * 0.16), last * 0.5 * (1 - v), 1, MOSS[2], IVORY[1]);
-  }
+  // it comes down slowly, stroking the air over their head; then lifts, to pat
+  const cy = mix(y - 250, y - 124, ease(W(p, 0, 0.7))) - up * 15 + Math.sin(time * 1.9) * 2.4;
+  mitten(ctx, x + Math.sin(time * 1.5) * 5 * (1 - up), cy, 1, Math.sin(time * 1.5 + 0.6) * 0.1 * (1 - up), -0.15 * up, S(p, 0, 0.16), time);
 }
+const PATS = [0.03, 0.27];
 function patHit(ctx, z, x, y, u, e, fade, time) {
   const r = z.w / 2;
-  // the hand pats down, curling, and lifts away fading
-  const al = band(u, 0, 0.04, 0.3, 0.6);
-  const hy = mix(y - 74, y - 56, S(u, 0, 0.08)) - S(u, 0.3, 0.7) * 40;
-  lightHand(ctx, x, hy, 50, 0.55 + 0.2 * band(u, 0.04, 0.08, 0.12, 0.25), al, 0, time);
-  const fl = band(u, 0.04, 0.08, 0.1, 0.3);
-  if (fl > 0.01) burst(ctx, x, y - 22, 24, fl, HONEY[0], 6, 0.2);
-  for (const [d, k] of [[0.05, 1], [0.14, 0.6]]) {
-    const v = W(u, d, d + 0.5);
-    if (v > 0 && v < 1) shock(ctx, x, y, 10 + ease(v) * r * 1.5, (1 - v) * k, 2 * k, MOSS[2], IVORY[1]);
+  let dn = 0;
+  const away = awayOf(z);
+  for (const t of PATS) dn = Math.max(dn, band(u, t, t + 0.055, t + 0.075, t + 0.2));
+  const off = easeIn(W(u, 0.5, 0.86));
+  const cy = y - 136 + dn * 34 - off * 150;
+  PATS.forEach((t, i) => {
+    const v = W(u, t + 0.05, t + 0.44);
+    ripple(ctx, x, y, r * (0.4 + 0.7 * ease(v)), v, RINGM, 4);
+    puffs(ctx, x, y, r * 0.5, v, MIST, 2);
+    say(ctx, i ? 'there' : 'there,', x + away * (i ? 66 : 60), y - 98 + i * 24, 17, W(u, t + 0.04, t + 0.3), W(u, 0.72, 0.92));
+  });
+  mitten(ctx, x, cy, 1, Math.sin(u * 9) * 0.04, dn > 0.6 ? (dn - 0.6) * 2 : 0, 1 - S(u, 0.68, 0.86), time);
+  fling(ctx, x, y - 22, W(u, 0.06, 0.95), 7, r * 1.2, 34, 4);
+  // a daisy up on the spot that was patted
+  const d = springy(W(u, 0.38, 0.56));
+  if (d > 0.02) {
+    const bye = S(u, 0.86, 1);
+    const sway = twang((u - 0.42) * 1.1, 12, 3) * 0.3;
+    const tx = x + Math.sin(sway) * 18;
+    vine(ctx, line([x, y - 40], [x, y - 46], [tx, y - 50], [tx, y - 40 - 17 * Math.min(1.1, d)], 8), () => 1.8, undefined, 1 - bye);
+    put(ctx, 1 - bye, N.daisyPiece(0), tx, y - 40 - 17 * d, sway * 2, 0.95 * Math.min(1.15, d));
   }
-  // a puff of leaves and pollen
-  for (let i = 0; i < 9; i++) {
-    const v = W(u, 0.06 + hash(i * 2.1) * 0.06, 0.8 + hash(i) * 0.2);
-    if (v <= 0 || v >= 1) continue;
-    const an = -Math.PI * (0.08 + 0.84 * hash(i * 5.3 + 1));
-    const d = r * (0.5 + 0.7 * hash(i * 1.9));
-    aleaf(ctx, x + Math.cos(an) * ease(v) * d, y - 10 + Math.sin(an) * ease(v) * 26 + easeIn(W(v, 0.4, 1)) * 14, 8 + hash(i) * 5, v * 6 + i, (1 - v), Math.cos(v * 8 + i));
-  }
-  for (let i = 0; i < 6; i++) {
-    const v = W(u, 0.06, 0.9);
-    const an = (i / 6) * TAU;
-    pollen(ctx, x + Math.cos(an) * ease(v) * r * 0.8, y - 14 + Math.sin(an) * ease(v) * 14, 4 + ease(v) * 4, (1 - v) * 0.7);
-  }
-  // two little hearts floating up
-  for (const [sd, d] of [[-1, 0.12], [1, 0.2]]) {
-    const v = W(u, d, d + 0.7);
-    if (v > 0 && v < 1) heart(ctx, x + sd * (12 + v * 8) + Math.sin(v * 7) * 3, y - 40 - ease(v) * 34, 8, sinp(v));
-  }
-  const cu = band(u, 0.08, 0.16, 0.6, 0.85);
-  if (cu > 0.01) cue(ctx, 'pat pat', x, y - 92 - ease(W(u, 0.08, 0.5)) * 6, 9, cu, -0.06, INKB, IVORY[1]);
 }
 
-// ---------- Seed Sowing (alSeed) ----------
+// ---------- Seed Sowing ----------
 function seedWarn(ctx, z, x, y, p, time) {
   const r = z.w / 2;
   const seed = z.seed ?? 0;
-  // the seed tossed in from above in an arc, landing a third of the way in, wriggling into the soil
-  const fly = W(p, 0, 0.3);
-  if (fly < 1) {
-    const sx = x - 60 + 60 * ease(fly);
-    const sy = y - 90 + 84 * easeIn(fly) - sinp(fly) * 30;
-    seedPod(ctx, sx, sy, 10, fly * 8, S(p, 0, 0.06), 1);
-    for (const lag of [0.06, 0.12]) {
-      const f2 = clamp(fly - lag, 0, 1);
-      pollen(ctx, x - 60 + 60 * ease(f2), y - 90 + 84 * easeIn(f2) - sinp(f2) * 30, 3, 0.4 * (1 - lag * 4));
-    }
-  }
-  // the turned soil and its ring
-  const dug = S(p, 0.28, 0.4);
-  if (dug > 0.01) {
-    ctx.save();
-    ctx.globalAlpha *= dug;
-    ctx.beginPath();
-    ctx.ellipse(x, y, r * 0.86, r * 0.2, 0, 0, TAU);
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, rgbaH(BARK[3], 0.5));
-    g.addColorStop(1, rgbaH(BARK[2], 0.1));
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.restore();
-    for (let i = 0; i < 5; i++) {
-      const an = (i / 5) * TAU + seed;
-      ctx.beginPath();
-      ctx.ellipse(x + Math.cos(an) * r * 0.6, y + Math.sin(an) * r * 0.14, 3, 1.6, 0, 0, TAU);
-      ctx.fillStyle = rgbaH(BARK[1], 0.8 * dug);
-      ctx.fill();
-    }
-  }
-  floorRing(ctx, x, y, r, S(p, 0.3, 0.55), 1, MOSS, false);
-  // the seed, wriggling in: a glow under the soil
-  if (p > 0.28 && p < 0.5) seedPod(ctx, x + Math.sin(time * 18) * 1.2 * (1 - W(p, 0.28, 0.5)), y - 4 + W(p, 0.28, 0.5) * 6, 10, Math.sin(time * 18) * 0.3, 1 - W(p, 0.4, 0.5), 1);
-  glow(ctx, x, y, r * 0.6, HONEY[1], 0.4 * S(p, 0.3, 0.5));
-  // a sprout pushing up, its bud swelling; little tendrils curling up round the ring
-  const sp = S(p, 0.45, 0.85);
-  sproutling(ctx, x, y - 1, 22, sp, 1, Math.sin(time * 2 + seed) * 0.6);
-  if (sp > 0.6) rose(ctx, x + Math.sin(time * 2 + seed) * 2.6, y - 1 - 22 * ease(sp), 14, 0.1 + 0.18 * S(p, 0.8, 1) + Math.sin(time * 9) * 0.02 * S(p, 0.85, 1), 1, Math.sin(time * 2) * 0.1);
-  const tw = S(p, 0.55, 1);
-  if (tw > 0.01) for (const sd of [-1, 1]) {
+  const sd = hash(seed * 3.7 + 1) < 0.5 ? -1 : 1;
+  const fly = W(p, 0, 0.18);
+  const inn = W(p, 0.24, 0.42);
+  floorPool(ctx, x, y, r, S(p, 0.16, 0.4) * (0.4 + 0.4 * p), rgbaH(WOOD[4], 0.5), rgbaH(ROSY[3], 0.26));
+  floorRing(ctx, x, y, r, S(p, 0.14, 0.4), 1, RINGR);
+  // it wriggles its way down into the earth, which heaps up round it
+  if (inn < 1) {
+    const wig = fly >= 1 ? Math.sin(time * 22) * 0.34 * (1 - inn * 0.5) : 0;
+    const ax = mix(x - sd * 70, x, fly);
+    const ay = fly < 1 ? mix(y - 96, y - 10, easeIn(fly)) - sinp(fly) * 34 : y - 10 - Math.max(0, twang((p - 0.18) * 3, 16, 7)) * 14 + inn * 17;
     ctx.save();
     ctx.beginPath();
-    const bx = x + sd * r * 0.8;
-    ctx.moveTo(bx, y);
-    ctx.bezierCurveTo(bx + sd * 6, y - 16 * tw, bx - sd * 8, y - 22 * tw, bx - sd * 2, y - 28 * tw);
-    pen(ctx, LEAFC[3], 2.2);
-    ctx.stroke();
-    pen(ctx, LEAFC[2], 1.2);
-    ctx.stroke();
-    aleaf(ctx, bx - sd * 2, y - 28 * tw, 7 * tw, sd * 0.5, tw, 1);
+    ctx.rect(x - 110, y - 260, 220, 261);
+    ctx.clip();
+    put(ctx, S(p, 0, 0.04), N.acornPiece(), ax + wig * 3, ay, fly < 1 ? sd * (fly * TAU - TAU) : wig, 1.15);
     ctx.restore();
   }
-  const last = S(p, 0.86, 1);
-  if (last > 0.01) for (const d of [0, 0.5]) {
-    const v = loop(time * 3 + d);
-    shock(ctx, x, y, r * (1 + v * 0.15), last * 0.5 * (1 - v), 1, ROSE[2], ROSE[0]);
+  const heap = springy(W(p, 0.22, 0.4));
+  // the bud, up on its stalk before it's ready
+  const gr = S(p, 0.56, 0.94);
+  if (gr > 0.01) {
+    const h = 8 + 24 * gr;
+    const sway = Math.sin(time * 2.3 + seed) * 2.4 * gr;
+    const full = S(p, 0.8, 1);
+    vine(ctx, line([x, y - 4], [x, y - h * 0.5], [x + sway, y - h * 0.7], [x + sway, y - h], 8), () => 3.4);
+    for (const s of [-1, 1]) put(ctx, 1, N.leafPiece('g'), x + s * 8 * gr, y - h * 0.46, s * (1.1 + Math.sin(time * 2 + s) * 0.08), 0.72 * gr);
+    const tr = Math.sin(time * 26) * 0.05 * full;
+    put(ctx, 1, N.budPiece(), x + sway, y - h + 2, sway * 0.03 + tr, (0.4 + 0.5 * gr) * (1 + 0.26 * full + tr));
+  }
+  if (heap > 0.02) put(ctx, 1, N.moundPiece(), x, y, 0, 1.02 * (0.6 + 0.4 * heap), heap * (1 + 0.04 * Math.sin(time * 18) * (1 - inn)));
+  // the can, along to water it
+  const can = band(p, 0.36, 0.46, 0.74, 0.84);
+  if (can > 0.01) {
+    const tip = band(p, 0.46, 0.54, 0.68, 0.76);
+    const cx = x + sd * 34;
+    const cy = y - 60 - (1 - can) * 20 + Math.sin(time * 2.6) * 1.6;
+    const rot = -0.62 * tip;
+    const sx = N.SPOUT[0] * Math.cos(rot) - N.SPOUT[1] * Math.sin(rot);
+    const sy = N.SPOUT[0] * Math.sin(rot) + N.SPOUT[1] * Math.cos(rot);
+    for (let i = 0; i < 7; i++) {
+      const v = loop(time * 1.9 + i / 7);
+      const dx = cx + sd * (sx - 4 - v * 7 + (hash(i) - 0.5) * 6);
+      const dy = cy + sy + 4 + v * v * (y - cy - sy - 12);
+      faded(ctx, tip * Math.min(1, (1 - v) * 6) * 0.95, () => {
+        brush(ctx, [[dx, dy - 5], [dx, dy - 1], [dx, dy + 1.4]], (q) => 1 + q * 2.6, '#4f9db4');
+        brush(ctx, [[dx, dy - 4], [dx, dy - 1], [dx, dy + 1]], (q) => 0.4 + q * 1.5, '#c4f0f4');
+      });
+    }
+    faded(ctx, Math.min(1, can * 1.5), () => {
+      ctx.translate(cx, cy);
+      ctx.scale(sd * Math.min(1, can + 0.15), Math.min(1, can + 0.15));
+      at(ctx, N.canPiece(), 0, 0, rot);
+    });
   }
 }
 function seedHit(ctx, z, x, y, u, e, fade, time) {
   const r = z.w / 2;
   const seed = z.seed ?? 0;
-  // vines whipping up round it, curling over, then sinking back
-  const up = band(u, 0, 0.1, 0.55, 0.95);
-  for (let i = 0; i < 4; i++) {
-    const sd = i % 2 ? 1 : -1;
-    const h = (34 + hash(i + seed) * 16) * up;
-    const bx = x + sd * (6 + i * 5);
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(bx, y);
-    ctx.bezierCurveTo(bx + sd * 14, y - h * 0.4, bx - sd * 10, y - h * 0.8, bx + sd * 4, y - h);
-    pen(ctx, LEAFC[4], 3.2);
-    ctx.stroke();
-    pen(ctx, LEAFC[2], 1.8);
-    ctx.stroke();
-    ctx.restore();
-    if (h > 6) aleaf(ctx, bx + sd * 4, y - h, 9, sd * 0.8 + Math.sin(time * 4 + i) * 0.2, up, 1);
-  }
-  // the bloom: bursting open huge, then softening and drifting down
-  const op = springy(W(u, 0, 0.24));
-  const bl = 1 - S(u, 0.6, 1);
-  rose(ctx, x, y - 30 * up - 6, 30 * (0.4 + 0.6 * op), 0.3 + 0.7 * op, bl, Math.sin(time * 1.5 + seed) * 0.15);
-  const fl = band(u, 0, 0.04, 0.08, 0.3);
-  if (fl > 0.01) burst(ctx, x, y - 30, 26, fl, ROSE[0], 8, 0.2);
-  for (const [d, k] of [[0, 1], [0.1, 0.55]]) {
-    const v = W(u, d, d + 0.5);
-    if (v > 0 && v < 1) shock(ctx, x, y, 8 + ease(v) * r * 1.4, (1 - v) * k, 1.8 * k, ROSE[2], ROSE[0]);
-  }
-  // petals flung out and fluttering down
-  for (let i = 0; i < 10; i++) {
-    const v = W(u, 0.03 + hash(i * 2.7) * 0.06, 0.85 + hash(i) * 0.15);
+  const sd = hash(seed * 5.1 + 2) < 0.5 ? -1 : 1;
+  const bye = S(u, 0.82, 1);
+  const pop = springy(W(u, 0, 0.17));
+  const flop = ease(W(u, 0.24, 0.46));
+  const bob = flop >= 1 ? twang((u - 0.46) * 1.1, 13, 5) : 0;
+  ripple(ctx, x, y, r * (0.5 + 0.6 * ease(W(u, 0, 0.4))), W(u, 0.01, 0.42), RINGR, 4);
+  // up it goes, stands there a moment, and over: the stalk bows right down
+  const K = 0.92;
+  const h = 42 * Math.min(1.12, pop);
+  const hx = x + sd * (flop * 30 + Math.sin(time * 3) * 1.2 * (1 - flop));
+  const hy = mix(y - h, y - 19, easeIn(flop)) - Math.abs(bob) * 7;
+  faded(ctx, 1 - bye, () => {
+    vine(ctx, line([x, y - 3], [x - sd * flop * 4, y - h * 0.9], [x + sd * flop * 22, y - h * (1 - flop * 0.05) - flop * 6], [hx, hy], 14), () => 4.4);
+    for (const s of [-1, 1]) at(ctx, N.leafPiece('g'), x + s * 10, y - 15, s * (1.15 - flop * 0.2), 1);
+    at(ctx, N.moundPiece(), x, y, 0, 1.02);
+    at(ctx, N.bloomPiece(), hx, hy, sd * flop * 0.5 + Math.sin(time * 2) * 0.03 + bob * 0.2, K * Math.min(1.2, pop) * (1 - 0.1 * flop), K * Math.min(1.2, pop) * (1 - 0.3 * flop) * (1 + bob * 0.2));
+  });
+  puffs(ctx, hx, y, 18, W(u, 0.42, 0.76), DUST, 2);
+  // petals it couldn't hold on to
+  for (let i = 0; i < 8; i++) {
+    const v = W(u, 0.05 + hash(i * 3 + seed) * 0.1, 0.8 + hash(i) * 0.2);
     if (v <= 0 || v >= 1) continue;
-    const an = -Math.PI * (0.05 + 0.9 * hash(i * 5.3 + seed));
-    const d = r * (0.6 + 0.8 * hash(i * 1.9));
-    const px = x + Math.cos(an) * ease(v) * d + Math.sin(v * 7 + i) * 4;
-    const py = y - 30 + Math.sin(an) * ease(v) * 30 + easeIn(W(v, 0.35, 1)) * 30;
-    ctx.save();
-    ctx.globalAlpha *= 1 - v;
-    ctx.translate(px, py);
-    ctx.rotate(v * 7 + i);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 3.4, 2.2, 0, 0, TAU);
-    ctx.fillStyle = i % 3 ? ROSE[1] : ROSE[2];
-    ctx.fill();
-    ctx.restore();
-  }
-  for (let i = 0; i < 4; i++) {
-    const v = W(u, 0.05, 0.9);
-    pollen(ctx, x + (i - 1.5) * 10 * ease(v), y - 26 - ease(v) * 14 + i, 3 + ease(v) * 3, (1 - v) * 0.7);
+    const a = -Math.PI * ((i + 0.5) / 8);
+    const out = 26 + (r * 1.2 - 26) * ease(v);
+    const px = x + Math.cos(a) * out + Math.sin(v * 7 + i) * 4;
+    const py = Math.min(y - 3, y - 44 + Math.sin(a) * out * 0.8 + easeIn(v) * 66);
+    put(ctx, (1 - S(v, 0.7, 1)) * Math.min(1, v * 8), N.petalPiece(i % 2), px, py, v * 4 + i * 1.3, 1.15, 1.15 * (0.45 + 0.55 * Math.abs(Math.cos(v * 6 + i))));
   }
 }
 
-// ---------- Falling Leaves (alLeaf) ----------
+// ---------- Falling Leaves ----------
 function leafWarn(ctx, z, x, y, p, time) {
   const r = z.w / 2;
-  const seed = (z.target ? String(z.target).length : 0) + (z.seed ?? 0);
-  const last = S(p, 0.84, 1);
-  // its shadow on the floor, growing as it comes down
-  const sh = 0.35 + 0.65 * ease(p);
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, 0.24);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * sh);
-  g.addColorStop(0, rgbaH(LEAFC[4], 0.16 + 0.34 * p));
-  g.addColorStop(1, rgbaH(LEAFC[4], 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(0, 0, r * sh, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-  floorRing(ctx, x, y, r, S(p, 0.05, 0.32), 1, LEAFC, false);
-  // the great leaf drifting down, swaying side to side like a real one, turning over; its afterimages
-  const fy = mix(y - 170, y - 22, easeIn(p));
-  const swayAt = (tt) => Math.sin(tt * 1.9 + seed) * 22 * (1 - p * 0.6);
-  const spin = last * last * 4;
-  glow(ctx, x + swayAt(time), fy, 36, LEAFC[0], 0.32 * S(p, 0, 0.2));
-  for (const [lag, k] of [[0.26, 0.14], [0.13, 0.28]]) aleaf(ctx, x + swayAt(time - lag), fy - lag * 44 * (0.3 + p), 32, Math.sin((time - lag) * 1.9 + seed) * 0.7 + 0.2 + spin, S(p, 0, 0.15) * k, Math.cos((time - lag) * 1.4 + seed));
-  aleaf(ctx, x + swayAt(time), fy, 32, Math.sin(time * 1.9 + seed) * 0.7 + 0.2 + spin, S(p, 0, 0.15), Math.cos(time * 1.4 + seed));
-  // a couple of little leaves tumbling after it
-  for (let i = 0; i < 3; i++) {
-    const v = loop(time * 0.4 + hash(i + seed * 3));
-    aleaf(ctx, x + Math.sin(time * 1.6 + i * 2) * r * 0.7, fy - 34 + v * 44, 7, time * 2 + i, sinp(v) * 0.8 * S(p, 0.2, 0.5), Math.cos(time * 2.4 + i));
-  }
-  if (last > 0.01) for (const d of [0, 0.5]) {
-    const v = loop(time * 3 + d);
-    shock(ctx, x, y, r * (1 + v * 0.15), last * 0.5 * (1 - v), 1, LEAFC[3], LEAFC[0]);
-  }
+  const seed = z.seed ?? hash((z.x ?? 0) * 0.013) * 9;
+  floorPool(ctx, x, y, r, 0.15 + 0.6 * p, rgbaH(GREEN[4], 0.5), rgbaH(GREEN[3], 0.3));
+  floorRing(ctx, x, y, r, S(p, 0.04, 0.35), 1, [GREEN[0], GREEN[1], GREEN[3]]);
+  // rocking from side to side the way a leaf comes down, its ends dipping as it swings
+  const q = ease(W(p, 0, 1)) * 0.6 + p * 0.4;
+  const wide = 30 * (1 - p * 0.72);
+  const a = p * 15 + seed;
+  const cx = x + Math.sin(a) * wide;
+  const cy = mix(y - 236, y - 74, q) - Math.cos(a * 2) * wide * 0.16;
+  put(ctx, S(p, 0, 0.12), N.cradlePiece(), cx, cy, Math.cos(a) * 0.2 * (1 - p * 0.5), 0.92);
 }
 function leafHit(ctx, z, x, y, u, e, fade, time) {
   const r = z.w / 2;
-  // the leaf flumped flat on the floor, flattening and fading
-  const flat = 1 - S(u, 0.5, 1);
-  ctx.save();
-  ctx.translate(x, y - 3);
-  ctx.scale(1, 0.32 + 0.2 * (1 - S(u, 0, 0.1)));
-  aleaf(ctx, 0, 0, 34, Math.PI / 2, flat, 1);
-  ctx.restore();
-  const fl = band(u, 0, 0.04, 0.08, 0.28);
-  if (fl > 0.01) burst(ctx, x, y - 10, 20, fl, LEAFC[0], 6, 0.4);
-  for (const [d, k] of [[0, 1], [0.1, 0.5]]) {
-    const v = W(u, d, d + 0.5);
-    if (v > 0 && v < 1) shock(ctx, x, y, 8 + ease(v) * r * 1.4, (1 - v) * k, 1.6 * k, LEAFC[3], LEAFC[0]);
+  const fall = easeIn(W(u, 0, 0.09));
+  ripple(ctx, x, y, r * (0.45 + 0.65 * ease(W(u, 0.08, 0.5))), W(u, 0.08, 0.52), [GREEN[0], GREEN[1], GREEN[3]], 4);
+  puffs(ctx, x, y, r * 0.8, W(u, 0.08, 0.6), MIST, 3);
+  const open = S(u, 0.1, 0.22);
+  // flump: the leaf falls open flat
+  if (open < 1) put(ctx, 1 - open, N.cradlePiece(), x, mix(y - 74, y - 14, fall), 0, 0.92 * (1 + 0.12 * band(u, 0.08, 0.1, 0.12, 0.2)), 0.92 * (1 - 0.5 * S(u, 0.08, 0.16)));
+  if (open > 0) put(ctx, open * (1 - S(u, 0.78, 1)), N.flatLeafPiece(), x, y - 3, 0, 0.98, 1 + 0.5 * Math.max(0, twang((u - 0.12) * 1, 18, 7)));
+  fling(ctx, x, y - 4, W(u, 0.08, 0.95), 7, r, 34, 11, ['g', 'm', 'g']);
+  // and who was in it goes up, puts up an umbrella, and is off again
+  const b = W(u, 0.09, 1);
+  if (b > 0) {
+    const um = springy(W(u, 0.3, 0.44));
+    const ax = x + Math.sin(b * 5) * 12 + b * 10;
+    const ay = y - 14 - 58 * ease(W(b, 0, 0.42)) - 26 * W(b, 0.3, 1);
+    const al = 1 - S(u, 0.82, 1);
+    if (um > 0.02) put(ctx, al, N.fluffPiece(), ax, ay - 21, Math.sin(b * 8) * 0.14, 1.5 * Math.min(1.1, um));
+    put(ctx, al, N.acornPiece(), ax + Math.sin(b * 8) * -2, ay, (1 - W(b, 0, 0.34)) * -TAU + Math.sin(b * 8) * 0.14, 0.9);
   }
-  for (let i = 0; i < 7; i++) {
-    const v = W(u, 0.02 + hash(i * 2.2) * 0.06, 0.8 + hash(i) * 0.2);
-    if (v <= 0 || v >= 1) continue;
-    const an = -Math.PI * (0.06 + 0.88 * hash(i * 4.4 + 1));
-    const d = r * (0.5 + 0.6 * hash(i * 1.6));
-    aleaf(ctx, x + Math.cos(an) * ease(v) * d, y - 8 + Math.sin(an) * ease(v) * 24 + easeIn(W(v, 0.4, 1)) * 14, 6 + hash(i) * 3, v * 8 + i, 1 - v, Math.cos(v * 9 + i));
-  }
-  dust(ctx, x, y - 4, 10 + ease(W(u, 0, 0.6)) * 10, (1 - W(u, 0, 0.7)) * 0.5, MOSS[0], MOSS[1]);
 }
 
-// ---------- Sing Along (alNote) ----------
+// ---------- Sing Along ----------
+const NOTES = 5;
+// the stave: five vines on a wave, `half` across, its middle at (x, y); g how far it's grown, `w` how much it's waving
+const staveY = (v, time, w) => Math.sin(v * 4.2 + time * 2) * 4 * w - Math.sin(Math.PI * clamp((v + 1) / 2, 0, 1)) * 9;
+function stave(ctx, x, y, half, g, al, time, w = 1) {
+  if (g <= 0.02) return;
+  for (let i = 0; i < 5; i++) {
+    const pts = Array.from({ length: 19 }, (_, k) => {
+      const v = -1 + (k / 18) * 2 * g;
+      return [x + v * half, y + staveY(v, time, w) + (i - 2) * 6.6 * Math.sin(Math.PI * clamp(0.14 + (v + 1) * 0.36, 0, 1))];
+    });
+    faded(ctx, al, () => {
+      brush(ctx, pts, (q) => 3 * Math.sin(Math.PI * (0.08 + q * 0.84)) ** 0.5, GREEN[4]);
+      brush(ctx, pts, (q) => 1.5 * Math.sin(Math.PI * (0.08 + q * 0.84)) ** 0.5, GREEN[1]);
+    });
+  }
+  // its clef, a vine's own curl
+  const c = Array.from({ length: 30 }, (_, i) => {
+    const q = i / 29;
+    const a = 2.2 + q * 8.2;
+    const rr = 3 + q * 9;
+    return [x - half + 5 + Math.cos(a) * rr * 0.8, y + 4 + Math.sin(a) * rr + staveY(-0.9, time, w)];
+  });
+  vine(ctx, c, (q) => 1.6 + 1.6 * Math.sin(Math.PI * q), undefined, al * S(g, 0.05, 0.3));
+}
+const noteAt = (x, y, half, i, time, w) => {
+  const v = -0.56 + (i / (NOTES - 1)) * 1.44;
+  return [x + v * half, y + staveY(v, time, w) + [4, -4, 2, -7, -2][i]];
+};
+// (hung clear of her: if the one it's over stands right by her, it's let out to the side away from her face)
+const clearOf = (z, x, half) => {
+  if (z.from?.x == null || z.x == null) return x;
+  const s = awayOf(z);
+  return x + s * clamp(half + 40 - (z.x - z.from.x) * s, 0, 84);
+};
+const notePc = (i) => (i % 2 ? N.notePiece(i === 1 ? 1 : 2) : N.pairPiece(0));
 function noteWarn(ctx, z, x, y, p, time) {
   const r = z.w / 2;
-  const last = S(p, 0.84, 1);
-  // a warm pool where everyone gathers
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, 0.24);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  g.addColorStop(0, rgbaH(ROSE[1], 0.35 + 0.2 * p));
-  g.addColorStop(0.8, rgbaH(HONEY[1], 0.18));
-  g.addColorStop(1, rgbaH(HONEY[1], 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-  floorRing(ctx, x, y, r, S(p, 0.04, 0.3), 1, ROSE, false);
-  // little notes circling the ring, bobbing
-  const n = 7;
-  const tr = S(p, 0.15, 0.4);
-  for (let i = 0; i < n; i++) {
-    const an = time * 0.9 + (i / n) * TAU;
-    anote(ctx, x + Math.cos(an) * r, y + Math.sin(an) * r * 0.24 - 10 + Math.sin(time * 3 + i) * 2, 9, Math.sin(time * 2 + i) * 0.2, tr * (Math.sin(an) > 0 ? 1 : 0.6), i % 2 ? ROSE[2] : MOSS[2], i % 3 === 0);
+  floorPool(ctx, x, y, r, 0.35 + 0.4 * p, rgbaH(HONEY[1], 0.5), rgbaH(ROSY[2], 0.28));
+  floorRing(ctx, x, y, r, S(p, 0.03, 0.35), 1, RINGR, 4.4);
+  // come in, come in
+  for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) pointer(ctx, x + sd * (r + 30), y - 12, sd > 0 ? Math.PI : 0, loop(time * 0.9 + k / 3), S(p, 0.12, 0.3), 'g', 46, 0.8);
+  const sy = y - 92;
+  const half = r + 16;
+  x = clearOf(z, x, half);
+  stave(ctx, x, sy, half, S(p, 0.02, 0.28), 1, time, 1);
+  // the ladybird keeps the place: a note each hop, on the last as it's time
+  const q = W(p, 0.28, 0.97) * NOTES;
+  const on = Math.min(NOTES - 1, Math.floor(q));
+  for (let i = 0; i < NOTES; i++) {
+    const [nx, ny] = noteAt(x, sy, half, i, time, 1);
+    const v = springy(W(p, 0.1 + i * 0.035, 0.26 + i * 0.035));
+    if (v <= 0.02) continue;
+    const since = q - i;
+    const hopped = since > 0.96 ? twang(since - 0.96, 9, 2.6) : 0;
+    const sung = S(since, 0.96, 1.1);
+    glow(ctx, nx, ny, 19, HONEY[1], 0.5 * sung);
+    put(ctx, 0.75 + 0.25 * sung, notePc(i), nx, ny + hopped * 5, Math.sin(time * 2 + i) * 0.07, (0.92 + 0.14 * sung) * v, (0.92 + 0.14 * sung) * v * (1 - hopped * 0.18));
   }
-  // chevrons beckoning in from both sides
-  for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) {
-    const v = loop(time * 1.1 + k / 3);
-    chevron(ctx, x + sd * (r + 40 - v * 34), y - 10, 8, sd > 0 ? Math.PI : 0, sinp(v) * 0.9 * S(p, 0.2, 0.5), ROSE[2]);
-  }
-  // the big note over them, glowing, bobbing, swelling at the last
-  const ny = y - 64 + Math.sin(time * 2.4) * 4 - last * 6;
-  glow(ctx, x, ny, 30, HONEY[1], 0.4 * S(p, 0, 0.3));
-  anote(ctx, x, ny, 26 * (1 + 0.12 * last + Math.sin(time * 6) * 0.03 * last), Math.sin(time * 1.6) * 0.15, S(p, 0, 0.25), ROSE[2], true);
-  if (last > 0.01) for (const d of [0, 0.5]) {
-    const v = loop(time * 3 + d);
-    shock(ctx, x, y, r * (1 + v * 0.12), last * 0.5 * (1 - v), 1, ROSE[2], ROSE[0]);
+  if (p > 0.2) {
+    const f = clamp(q - on, 0, 1);
+    const from = on === 0 ? [x - half - 10, sy - 34] : noteAt(x, sy, half, on - 1, time, 1);
+    const to = noteAt(x, sy, half, on, time, 1);
+    const hop = ease(f) * 0.4 + f * 0.6;
+    const bx = mix(from[0], to[0], hop) + 1;
+    const by = mix(from[1], to[1], hop) - 17 - sinp(f) * 17;
+    put(ctx, S(p, 0.2, 0.28), N.ladybirdPiece(), bx, by, (f - 0.5) * 0.7 * sinp(f), 1.15 * (1 - 0.14 * (1 - sinp(f))), 1.15 * (1 + 0.14 * sinp(f)));
   }
 }
 function noteHit(ctx, z, x, y, u, e, fade, time) {
   const r = z.w / 2;
-  const fl = band(u, 0, 0.04, 0.08, 0.3);
-  if (fl > 0.01) burst(ctx, x, y - 40, 30, fl, HONEY[0], 8, 0.2);
-  // rings of sound blooming out, round the group and up
-  for (let k = 0; k < 3; k++) {
-    const v = W(u, k * 0.1, k * 0.1 + 0.6);
-    if (v <= 0 || v >= 1) continue;
-    ctx.save();
-    ctx.globalAlpha *= 1 - v;
-    ctx.beginPath();
-    ctx.ellipse(x, y - 30, 14 + ease(v) * r * 1.3, (14 + ease(v) * r * 1.3) * 0.6, 0, 0, TAU);
-    pen(ctx, k % 2 ? MOSS[2] : ROSE[2], 2.4 * (1 - v) + 0.6);
-    ctx.stroke();
-    ctx.restore();
+  const half = r + 16;
+  const sy = y - 92;
+  const bye = S(u, 0.46, 0.8);
+  for (const k of [0, 0.12]) ripple(ctx, x, y, r * (0.4 + 0.9 * ease(W(u, k, k + 0.5))), W(u, k, k + 0.5), k ? RINGH : RINGR, 4);
+  fling(ctx, x, y - 10, W(u, 0.02, 0.9), 8, r * 1.1, 40, 21);
+  x = clearOf(z, x, half);
+  stave(ctx, x, sy - bye * 12, half, 1, 1 - bye, time, 1 + 2.4 * band(u, 0, 0.06, 0.2, 0.5));
+  // the whole tune lets go at once
+  for (let i = 0; i < NOTES; i++) {
+    const [nx, ny] = noteAt(x, sy, half, i, time, 1);
+    const v = W(u, 0.03 + i * 0.045, 0.86 + i * 0.03);
+    const jump = ease(v);
+    put(ctx, 1 - S(v, 0.6, 1), notePc(i), nx + (i - 2) * 18 * jump, ny - 34 * sinp(Math.min(1, v * 1.2)) - 12 * v, (i - 2) * 0.3 * v + Math.sin(v * 9) * 0.2, 1.06 * (1 + 0.24 * band(v, 0, 0.08, 0.14, 0.4)));
   }
-  shock(ctx, x, y, 10 + ease(W(u, 0, 0.6)) * r * 1.4, 1 - W(u, 0, 0.6), 2, ROSE[2], ROSE[0]);
-  // notes bursting out every way
-  for (let i = 0; i < 12; i++) {
-    const v = W(u, 0.02 + hash(i * 3.1) * 0.08, 0.9);
-    if (v <= 0 || v >= 1) continue;
-    const an = -Math.PI * (0.02 + 0.96 * (i / 11));
-    const d = r * (0.8 + 0.8 * hash(i * 2.3));
-    anote(ctx, x + Math.cos(an) * ease(v) * d, y - 30 + Math.sin(an) * ease(v) * 50, 9 + hash(i) * 5, Math.sin(v * 6 + i) * 0.4, (1 - v), i % 2 ? ROSE[2] : MOSS[2], i % 4 === 0);
-  }
-  // the big note, ringing, then gone
-  const big = 1 - S(u, 0.2, 0.5);
-  anote(ctx, x, y - 64 - ease(W(u, 0, 0.4)) * 10, 26 * (1 + 0.2 * Math.sin(u * 40) * (1 - u)), 0, big, ROSE[2], true);
+  ['la', 'la', 'laa!'].forEach((w, i) => say(ctx, w, x + [-60, 62, 2][i], y - [66, 62, 54][i], 17 + i * 2, W(u, 0.06 + i * 0.1, 0.4 + i * 0.1), W(u, 0.66, 0.9), [ROSY[4], INKG, ROSY[4]][i]));
+  const last = noteAt(x, sy, half, NOTES - 1, time, 1);
+  const f = W(u, 0.05, 0.75);
+  put(ctx, 1 - S(u, 0.6, 0.78), N.ladybirdPiece(), last[0] + f * 60, last[1] - 17 - ease(f) * 44 + Math.sin(f * 9) * 5, -0.4 - Math.sin(f * 9) * 0.2, 1.15);
 }
 
-// ---------- Growth Rings (alRing) ----------
-// A ring of new wood on the floor round (x, y), r out: a band of bark with honey sapwood along it, grain ticks across
-// it, sprouts popping up along its crest (`sprouts` how grown; the far side's fainter).
-function woodRing(ctx, x, y, r, al, th = 5, seed = 0, sprouts = 0, time = 0) {
-  if (al <= 0.01 || r < 4) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  const ry = r * 0.22;
-  ctx.beginPath();
-  ctx.ellipse(x, y, r, ry, 0, 0, TAU);
-  pen(ctx, BARK[3], th + 2);
-  ctx.stroke();
-  pen(ctx, BARK[2], th);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(x, y - th * 0.15, r - th * 0.2, Math.max(1, ry - th * 0.1), 0, 0, TAU);
-  pen(ctx, rgbaH(HONEY[1], 0.85), Math.max(1, th * 0.32));
-  ctx.stroke();
-  // grain across the band
-  const n = Math.max(10, Math.round(r / 9));
-  ctx.beginPath();
-  for (let i = 0; i < n; i++) {
-    const an = (i / n) * TAU + seed;
-    const cx = x + Math.cos(an) * r;
-    if (cx < -20 || cx > VW + 20) continue;
-    const cy = y + Math.sin(an) * ry;
-    ctx.moveTo(cx - Math.cos(an) * th * 0.45, cy - Math.sin(an) * th * 0.2);
-    ctx.lineTo(cx + Math.cos(an) * th * 0.45, cy + Math.sin(an) * th * 0.2);
-  }
-  pen(ctx, rgbaH(BARK[4], 0.55), 0.8);
-  ctx.stroke();
-  if (sprouts > 0.01) {
-    const m = Math.max(6, Math.round(r / 26));
-    for (let i = 0; i < m; i++) {
-      const an = (i / m) * TAU + seed * 1.7 + 0.2;
-      const sx = x + Math.cos(an) * r;
-      if (sx < -20 || sx > VW + 20) continue;
-      const far = Math.sin(an) < 0;
-      sproutling(ctx, sx, y + Math.sin(an) * ry - th * 0.3, far ? 8 : 11, sprouts * (0.6 + 0.4 * hash(i + seed)), far ? 0.6 : 1, Math.sin(time * 2 + i));
-    }
-  }
-  ctx.restore();
-}
-function ringWarn(ctx, z, x, y, p, time) {
-  const last = S(p, 0.84, 1);
-  const seed = (z.ring ?? 0) * 1.3;
-  if (z.kind === 'donut') {
-    // the heartwood by her feet glowing warm (safe), ringed with little blossoms, the Heart Seed's light over it;
-    // outside, rings of new wood rippling out across the floor to both walls, sprouting as they go
-    const ir = z.inner;
-    glow(ctx, x, y - 6, ir * 0.95, HONEY[1], 0.32 + 0.2 * p);
-    ctx.save();
-    ctx.globalAlpha *= S(p, 0, 0.3);
-    ctx.translate(x, y);
-    ctx.scale(1, 0.22);
-    const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, ir);
-    hg.addColorStop(0, rgbaH(HONEY[1], 0.5));
-    hg.addColorStop(1, rgbaH(HONEY[1], 0));
-    ctx.fillStyle = hg;
+// ---------- Growth Rings ----------
+const YEARS = 7;
+// how far out it has grown: a year at a time, each one easing out and stopping
+const grown = (q) => {
+  const k = clamp(q, 0, 1) * YEARS;
+  const i = Math.min(YEARS - 1, Math.floor(k));
+  return (i + ease(clamp((k - i) * 1.6, 0, 1))) / YEARS;
+};
+// its bark, a half round of it standing on the floor, R out, moss and shoots on it (sp 0..1)
+function bark(ctx, x, y, R, al, sp, time, w = 11) {
+  if (R < 8) return;
+  faded(ctx, al, () => {
     ctx.beginPath();
-    ctx.arc(0, 0, ir, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-    const nf = 14;
-    const fl = S(p, 0.05, 0.4);
-    for (let i = 0; i < nf * fl; i++) {
-      const an = (i / nf) * TAU;
-      rose(ctx, x + Math.cos(an) * ir * 0.94, y + Math.sin(an) * ir * 0.22 - 2, 7, 0.4 + 0.6 * S(p, 0.2 + i * 0.02, 0.5 + i * 0.02), Math.sin(an) > 0 ? 1 : 0.6, an);
+    ctx.rect(x - R - 60, y - R - 60, R * 2 + 120, R + 63);
+    ctx.clip();
+    const n = 44;
+    const arc = (r) => Array.from({ length: n + 1 }, (_, i) => {
+      const a = Math.PI + (i / n) * Math.PI;
+      const q = r + Math.sin(i * 1.7) * 0.9;
+      return [x + Math.cos(a) * q, y + 2 + Math.sin(a) * q];
+    });
+    brush(ctx, arc(R), () => w + 4, WOOD[4]);
+    brush(ctx, arc(R), () => w, WOOD[3]);
+    brush(ctx, arc(R + 1), () => w * 0.6, WOOD[2]);
+    brush(ctx, arc(R - w * 0.4), () => 1.8, WOOD[0]);
+    for (const [k, o] of [[0.25, 0.4], [-0.1, 1.9]]) brush(ctx, arc(R + w * k), (u) => 1.2 + Math.sin(u * 34 + o * 5) * 0.9, WOOD[4]);
+    for (let i = 0; i < 9; i++) {
+      const a = Math.PI + ((i + 0.6) / 9.2) * Math.PI;
+      const v = springy(clamp(sp * 2.2 - hash(i * 3.1) * 1.1, 0, 1));
+      if (v <= 0.02) continue;
+      const px = x + Math.cos(a) * (R + w * 0.5);
+      const py = y + 2 + Math.sin(a) * (R + w * 0.5);
+      if (i % 3 === 1) at(ctx, N.daisyPiece(i % 2), px + Math.cos(a) * 2, py + Math.sin(a) * 2, time * 0.2 + i, 0.8 * v);
+      else at(ctx, N.shootPiece(), px, py, a + Math.PI / 2 + Math.sin(time * 1.8 + i) * 0.09, 0.82 * v);
     }
-    seedPod(ctx, x, y - 18 + Math.sin(time * 2) * 2, 12, 0, S(p, 0.05, 0.3) * 0.9, 1);
-    for (let i = 0; i < 5; i++) {
-      const v = loop(time * 0.45 + i / 5);
-      woodRing(ctx, x, y, ir + 26 + v * 420, sinp(v) * 0.75 * S(p, 0.08, 0.4), 3 + 2 * last, i * 2.1, S(v, 0.15, 0.5), time);
+  });
+}
+// the cut face of it out to R: the rings are there already, the bark gives them up as it goes
+function wood(ctx, x, y, R, al) {
+  if (R < 4) return;
+  faded(ctx, al, () => {
+    ctx.beginPath();
+    ctx.arc(x, y, R, Math.PI, TAU);
+    ctx.lineTo(x + R, y + 2);
+    ctx.lineTo(x - R, y + 2);
+    ctx.closePath();
+    ctx.clip();
+    ctx.translate(x, y);
+    drawPiece(ctx, N.slicePiece(), 'fill');
+  });
+}
+// the snail: standing at (x, y) with the bark under it at `rot`, its eyes out `o` (0 in, 1 wide)
+function snail(ctx, x, y, rot, dir, o, al, time, s = 1) {
+  faded(ctx, al, () => {
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.scale(dir * s, s);
+    for (const [bx, d] of [[10, -3.4], [13, 3]]) {
+      const tx = bx + d * 0.6 + Math.sin(time * 2 + d) * 0.6;
+      const ty = -10 - 8 * o;
+      brush(ctx, [[bx, -8], [(bx + tx) / 2 + d * 0.2, (-8 + ty) / 2], [tx, ty]], () => 3.2, '#5e3038');
+      brush(ctx, [[bx, -8], [(bx + tx) / 2 + d * 0.2, (-8 + ty) / 2], [tx, ty]], () => 1.6, '#f6e0ba');
+      if (o > 0.15) {
+        const er = 2 + o * 1.1;
+        for (const [r, c, e] of [[er + 0.9, '#5e3038', 0], [er, '#ffffff', 0], [er * 0.48, '#3a2028', 0.5]]) {
+          ctx.beginPath();
+          ctx.arc(tx + e, ty + e * 0.4, r, 0, TAU);
+          ctx.fillStyle = c;
+          ctx.fill();
+        }
+      }
     }
-    if (last > 0.01) for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) {
-      const v = loop(time * 1.4 + k / 3);
-      chevron(ctx, x + sd * (ir + 70 - v * 50), y - 12, 8, sd > 0 ? Math.PI : 0, sinp(v) * last, HONEY[3]);
+    at(ctx, N.snailPiece(), 0, 0);
+  });
+}
+// the wood outside the hollow: boards standing floor to roof from its bark edge out to the walls on both sides, up by `g`
+function boards(ctx, x, y, inner, g, al, lipAl, time, jolt = 0) {
+  for (const sd of [-1, 1]) {
+    const x0 = x + sd * (inner + N.LIP - 4 - jolt);
+    const n = Math.ceil(((sd > 0 ? VW + 30 - x0 : x0 + 30)) / N.BOARD.w);
+    for (let i = 0; i < n; i++) {
+      const v = ease(clamp(g * 1.7 - i * 0.12, 0, 1));
+      if (v <= 0.01) continue;
+      faded(ctx, al, () => {
+        ctx.beginPath();
+        const bx = x0 + sd * i * N.BOARD.w;
+        const top = y - N.BOARD.h * v;
+        // (each grows up to a soft round top)
+        const a = Math.min(bx, bx + sd * N.BOARD.w);
+        ctx.moveTo(a, y + 4);
+        ctx.lineTo(a, top + 20);
+        ctx.quadraticCurveTo(a + N.BOARD.w / 2, top - 16, a + N.BOARD.w, top + 20);
+        ctx.lineTo(a + N.BOARD.w, y + 4);
+        ctx.closePath();
+        ctx.clip();
+        ctx.translate(a, y);
+        drawPiece(ctx, N.boardPiece((i + (sd > 0 ? 1 : 0)) % 2), 'fill');
+      });
+    }
+    const v = ease(clamp(g * 1.7, 0, 1));
+    if (v > 0.01) faded(ctx, lipAl, () => {
+      ctx.beginPath();
+      ctx.rect(x - 4000, y - N.BOARD.h * v, 8000, N.BOARD.h * v + 12);
+      ctx.clip();
+      at(ctx, N.lipPiece(), x + sd * (inner - jolt), y, 0, sd, 1);
+    });
+  }
+}
+function ringWarn(ctx, z, x, y, p0, time) {
+  // (each of the three shows as the one before it is landing: `showAt` seconds into its own warning)
+  const p = z.showAt ? clamp((p0 * z.warn - z.showAt) / Math.max(0.2, z.warn - z.showAt), 0, 1) : p0;
+  if (p <= 0) return;
+  const last = S(p, 0.84, 1);
+  if (z.kind === 'donut') {
+    const inner = z.inner;
+    // the hollow in the middle of the tree: honey light on its floor, daisies coming up in it
+    floorPool(ctx, x, y, inner, S(p, 0, 0.3), rgbaH(HONEY[0], 0.7), rgbaH(HONEY[1], 0.5), 0.2);
+    boards(ctx, x, y, inner, S(p, 0, 0.72), 0.5 + 0.16 * last, 1, time, 2 * Math.sin(time * 24) * last * 0.4);
+    for (let i = 0; i < 9; i++) {
+      const a = (i + 0.5) / 9;
+      const v = springy(W(p, 0.2 + hash(i) * 0.25, 0.45 + hash(i) * 0.25));
+      if (v > 0.02) put(ctx, 1, N.daisyPiece(i % 2), x + (a - 0.5) * inner * 1.7, y + 6 + (i % 3) * 3, Math.sin(time * 2 + i) * 0.2, 0.75 * v);
+    }
+    for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) pointer(ctx, x + sd * (inner + 52), y - 22, sd > 0 ? Math.PI : 0, loop(time * 1.1 + k / 3), S(p, 0.1, 0.3), 'g', 60, 1.05);
+    const sy = y - 74 - 14 * p;
+    snail(ctx, x + inner - 4, sy, -Math.PI / 2, 1, 0.5 + 0.5 * Math.sin(time * 1.3) ** 2, S(p, 0.2, 0.4), time, 0.95);
+    return;
+  }
+  const r = z.w / 2;
+  const q = W(p, 0, 0.8);
+  const R = r * grown(q);
+  const step = loop(clamp(q, 0, 0.999) * YEARS);
+  wood(ctx, x, y, R, 0.62 + 0.14 * last);
+  bark(ctx, x, y, R, 1, S(p, 0.35, 0.9), time, 10 + last * 2 * Math.sin(time * 20) * 0.5);
+  // carried out on it, wide awake each time it goes
+  const dir = (z.ring ?? 0) === 0 ? 1 : -1;
+  const a = -Math.PI / 2 + dir * (-0.55 + p * 0.3);
+  const start = band(step, 0, 0.1, 0.3, 0.7) * (q > 0 && q < 1 ? 1 : 0);
+  snail(ctx, x + Math.cos(a) * (R + 5), y + 2 + Math.sin(a) * (R + 5), a + Math.PI / 2, dir, 0.3 + 0.7 * Math.max(start, last), S(p, 0.04, 0.14), time, 1.15);
+  for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) pointer(ctx, x + sd * (r + 36), y - 14, sd > 0 ? 0 : Math.PI, loop(time * 1.1 + k / 3), S(p, 0.1, 0.3), 'a0', 50, 0.95);
+}
+function ringHit(ctx, z, x, y, u, e, fade, time) {
+  if (z.kind === 'donut') {
+    const inner = z.inner;
+    const bye = S(u, 0.34, 0.8);
+    const j = band(u, 0, 0.04, 0.06, 0.2) * 7 + twang(u, 22, 6) * 3;
+    boards(ctx, x, y, inner, 1 - bye * 0.2, 0.16 * (1 - bye) + 0.12 * band(u, 0, 0.03, 0.08, 0.3), 1 - bye, time, j);
+    for (const sd of [-1, 1]) {
+      for (let i = 0; i < 4; i++) puffs(ctx, x + sd * (inner + 60 + i * 90), y, 10, W(u, i * 0.05, 0.5 + i * 0.07), DUST, 1);
+      fling(ctx, x + sd * (inner + 130), y - 120, W(u, 0.02, 1), 9, 130, 60, 30 + sd, ['a0', 'g', 'a1'], 0.7);
     }
     return;
   }
-  // a circle round her: new wood spreading out from her feet to its edge, ring on ring, its rim sprouting;
-  // chevrons out
   const r = z.w / 2;
-  const g = S(p, 0, 0.7);
-  treeRings(ctx, x, y, r, g, 0.9, 0.4);
-  woodRing(ctx, x, y, r * ease(g), S(p, 0, 0.1), 4 + 2 * last, seed, S(p, 0.5, 0.9), time);
-  for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) {
-    const v = loop(time * 1.2 + k / 3);
-    chevron(ctx, x + sd * (r - 20 + v * 50), y - 12, 8, sd > 0 ? 0 : Math.PI, sinp(v) * S(p, 0.3, 0.6), HONEY[3]);
-  }
-  if (last > 0.01) for (const d of [0, 0.5]) {
-    const v = loop(time * 3 + d);
-    shock(ctx, x, y, r * (1 + v * 0.1), last * 0.5 * (1 - v), 1, HONEY[3], HONEY[0]);
-  }
-}
-function ringHit(ctx, z, x, y, u, e, fade, time) {
-  const donut = z.kind === 'donut';
-  const r = donut ? 560 : z.w / 2;
-  const r0 = donut ? z.inner : 0;
-  // the new wood heaves up and rolls out over the danger, shoots springing up along it
-  for (let k = 0; k < 2; k++) {
-    const v = W(u, k * 0.1, k * 0.1 + 0.62);
+  const bye = S(u, 0.3, 0.75);
+  const kick = twang(u, 16, 5);
+  const R = r + 5 * kick + 7 * ease(W(u, 0, 0.3));
+  wood(ctx, x, y, Math.min(R, r), 0.1 * (1 - bye));
+  bark(ctx, x, y, R, 1 - bye, 1, time, 11);
+  // the ring it was growing goes on out without it, and another after
+  for (const [k, c, w] of [[0.02, [WOOD[0], WOOD[1], WOOD[3]], 7], [0.14, [HONEY[0], HONEY[2], HONEY[3]], 4]]) {
+    const v = W(u, k, k + 0.55);
     if (v <= 0 || v >= 1) continue;
-    ctx.save();
-    ctx.translate(0, -5 * sinp(v));
-    woodRing(ctx, x, y, mix(r0 + 14, r, ease(v)), (1 - v) * (k ? 0.6 : 1), 7 * (1 - v) + 2, k * 3 + (z.ring ?? 0), 1 - v * 0.6, time);
-    ctx.restore();
+    const pts = arcPts(x, y + 2, r + 6 + ease(v) * 46, r + 6 + ease(v) * 46, Math.PI, TAU, 40);
+    faded(ctx, (1 - v) ** 1.5 * 0.8, () => {
+      brush(ctx, pts, (q) => w * (1 - v * 0.6) * (0.4 + 0.6 * Math.sin(Math.PI * q)), c[2]);
+      brush(ctx, pts, (q) => w * 0.6 * (1 - v * 0.6) * (0.4 + 0.6 * Math.sin(Math.PI * q)), c[1]);
+    });
   }
-  const fl = band(u, 0, 0.04, 0.08, 0.3);
-  if (fl > 0.01 && !donut) burst(ctx, x, y - 14, 34, fl, HONEY[0], 8, 0.2);
-  if (donut) glow(ctx, x, y - 8, r0, HONEY[1], 0.4 * (1 - u));
-  // chips of bark and leaves flung up along it
-  const n = donut ? 16 : 12;
-  for (let i = 0; i < n; i++) {
-    const v = W(u, 0.02 + hash(i * 2.9) * 0.08, 0.85);
-    if (v <= 0 || v >= 1) continue;
-    const an = (i / n) * TAU;
-    const rr = mix(r0 + 10, r, 0.3 + 0.6 * hash(i * 3.3));
-    const bx = x + Math.cos(an) * rr;
-    if (bx < -30 || bx > VW + 30) continue;
-    const by = y + Math.sin(an) * rr * 0.22;
-    const hh = 30 * sinp(v) * (0.6 + hash(i) * 0.6);
-    if (i % 3) aleaf(ctx, bx + Math.sin(v * 6 + i) * 6, by - hh, 7, v * 8 + i, 1 - v, Math.cos(v * 9 + i));
-    else {
-      ctx.save();
-      ctx.globalAlpha *= 1 - v;
-      ctx.translate(bx, by - hh);
-      ctx.rotate(v * 9 + i);
-      ctx.fillStyle = BARK[2];
-      ctx.beginPath();
-      ctx.roundRect(-3, -2, 6, 4, 1.6);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-  if (!donut) for (const [d, k] of [[0, 1], [0.1, 0.5]]) {
-    const v = W(u, d, d + 0.5);
-    if (v > 0 && v < 1) shock(ctx, x, y, 10 + ease(v) * r * 1.1, (1 - v) * k, 2 * k, HONEY[3], HONEY[0]);
-  }
+  puffs(ctx, x, y, r, W(u, 0.02, 0.6), DUST, 3);
+  fling(ctx, x, y - 70, W(u, 0.02, 1), 12, r * 1.25, 70, 8, ['g', 'a0', 'm'], 0.72);
+  // off goes the snail, shut up in its shell, over and over, and comes down on its foot
+  const dir = (z.ring ?? 0) === 0 ? 1 : -1;
+  const a = -Math.PI / 2 - dir * 0.25;
+  const v = W(u, 0.02, 0.66);
+  const sx0 = x + Math.cos(a) * r;
+  const sy0 = y + Math.sin(a) * r;
+  const sx = mix(sx0, x - dir * (r + 46), v);
+  const sy = mix(sy0, y, easeIn(v)) - sinp(v) * 62;
+  const landed = v >= 1 ? springy(W(u, 0.66, 0.82)) : 0;
+  snail(ctx, sx, sy - (v < 1 ? 6 : 0), v < 1 ? -dir * v * TAU * 1.5 : 0, -dir, landed, 1 - S(u, 0.88, 1), time, 1.15);
 }
 
-// ---------- Tuck In (alRoot) ----------
-// A patchwork quilt of moss lying along the floor from x0 to x1 (x1 its leading edge, rolled up in a soft bolster), h
-// thick: squares of moss, sage and blossom stitched together, a scalloped hem with little roses along its top;
-// `flat` 0..1 lays it down flat (tucked in).
-const PATCH = ['#bfe6cf', '#a8dcc4', '#d4ecc0', '#ffd8e2', '#cfe8b8', '#9fd4b8'];
-function quilt(ctx, x0, x1, y, h, al, seed, flat = 0, ax = x1) {
-  if (al <= 0.01 || Math.abs(x1 - x0) < 3) return;
-  const dir = x1 > x0 ? 1 : -1;
-  const a = Math.min(x0, x1);
-  const b = Math.max(x0, x1);
-  const hh = h * (1 - 0.55 * flat);
-  const top = (xx) => y - hh + Math.sin((xx - ax) * 0.09 + seed) * 1.2 * (1 - flat);
-  const body = () => {
-    ctx.beginPath();
-    ctx.moveTo(a, y + 1);
-    for (let xx = a; xx < b; xx += 6) ctx.lineTo(xx, top(xx));
-    ctx.lineTo(b, top(b));
-    ctx.lineTo(b, y + 1);
-  };
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  body();
-  ctx.closePath();
-  ctx.save();
-  ctx.clip();
-  const pw = 15;
-  const i0 = Math.floor((a - ax) / pw);
-  for (let i = i0; ax + i * pw < b; i++) {
-    ctx.fillStyle = PATCH[Math.floor(hash(i * 1.37 + seed + 40) * PATCH.length)];
-    ctx.fillRect(ax + i * pw, y - hh - 4, pw + 0.5, hh + 6);
-  }
-  const sg = ctx.createLinearGradient(0, y - hh, 0, y + 1);
-  sg.addColorStop(0, 'rgba(255,255,250,0.25)');
-  sg.addColorStop(1, rgbaH(MOSS[3], 0.35));
-  ctx.fillStyle = sg;
-  ctx.fillRect(a, y - hh - 4, b - a, hh + 6);
-  // the stitching, down each seam and along the middle
-  ctx.setLineDash([2, 2]);
-  ctx.beginPath();
-  for (let i = i0 + 1; ax + i * pw < b; i++) {
-    ctx.moveTo(ax + i * pw, y - hh);
-    ctx.lineTo(ax + i * pw, y);
-  }
-  ctx.moveTo(a, y - hh * 0.5);
-  ctx.lineTo(b, y - hh * 0.5);
-  pen(ctx, rgbaH(IVORY[1], 0.75), 0.8);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.restore();
-  body();
-  pen(ctx, MOSS[3], 1.1);
-  ctx.stroke();
-  // the hem: scallops and little roses along its top
-  for (let j = Math.ceil((a + 8 - ax) / 16); ax + j * 16 < b - 6; j++) {
-    const xx = ax + j * 16;
-    ctx.beginPath();
-    ctx.arc(xx, top(xx) + 0.5, 3.2, Math.PI, TAU);
-    ctx.fillStyle = MOSS[1];
-    ctx.fill();
-    pen(ctx, MOSS[3], 0.8);
-    ctx.stroke();
-    if (hash(j * 2.3 + seed) > 0.55) rose(ctx, xx, top(xx) - 1.5, 6, 1, 1, hash(j + seed) * 3);
-  }
-  // its rolled edge: a soft bolster seen end-on, the roll's spiral on it
-  const ex = dir > 0 ? b : a;
-  const br = hh * 0.62 + 1;
-  ctx.beginPath();
-  ctx.ellipse(ex, y - br + 1, br * 0.8, br, 0, 0, TAU);
-  const bg = ctx.createRadialGradient(ex - dir * br * 0.2, y - br * 1.4, 0, ex, y - br, br * 1.2);
-  bg.addColorStop(0, MOSS[0]);
-  bg.addColorStop(1, MOSS[2]);
-  ctx.fillStyle = bg;
-  ctx.fill();
-  pen(ctx, MOSS[3], 1.1);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(ex, y - br + 1, br * 0.45, 0, Math.PI * 1.5);
-  pen(ctx, rgbaH(MOSS[3], 0.6), 0.9);
-  ctx.stroke();
-  ctx.restore();
-}
-// A bark root arching up out of the floor at (bx, by) and over to (tx, ty), its tip pressing down there, h high,
-// th thick at its base: bark in three tones, grooves, moss on its back, round leaves, a curled rootlet at its tip.
-function archRoot(ctx, bx, by, tx, ty, h, th, seed, al = 1) {
-  if (al <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  const c1x = mix(bx, tx, 0.2);
-  const c1y = by - h * 1.25;
-  const c2x = mix(bx, tx, 0.75);
-  const c2y = ty - h * 1.1;
-  const n = 16;
-  const pts = [];
-  for (let i = 0; i <= n; i++) {
-    const v = i / n;
-    const q = 1 - v;
-    pts.push([q * q * q * bx + 3 * q * q * v * c1x + 3 * q * v * v * c2x + v * v * v * tx, q * q * q * by + 3 * q * q * v * c1y + 3 * q * v * v * c2y + v * v * v * ty]);
-  }
-  ctx.lineCap = 'round';
-  for (const [w, c, up] of [[1.3, BARK[4], 0], [1, BARK[2], 0], [0.42, BARK[1], 0.18]]) {
-    for (let i = 1; i <= n; i++) {
+// ---------- Tuck In ----------
+// The quilt from its wall to `tip`, its patches carried along with the edge being pulled; `lift` 0..1 how it's billowing
+function quilt(ctx, outer, tip, y, side, al, time, lift, seed) {
+  // (side: the wall it comes from, -1 the left)
+  const n = Math.ceil(Math.abs(tip - outer) / N.QW);
+  faded(ctx, al, () => {
+    if (side < 0) {
       ctx.beginPath();
-      ctx.moveTo(pts[i - 1][0], pts[i - 1][1] - th * up);
-      ctx.lineTo(pts[i][0], pts[i][1] - th * up);
-      ctx.strokeStyle = c;
-      ctx.lineWidth = Math.max(0.8, th * w * (1 - (i / n) * 0.65));
-      ctx.stroke();
+      ctx.rect(outer - 60, y - 120, tip - outer + 60, 150);
+      ctx.clip();
+    } else {
+      ctx.beginPath();
+      ctx.rect(tip, y - 120, outer - tip + 60, 150);
+      ctx.clip();
     }
-  }
-  ctx.beginPath();
-  for (let i = 2; i < n - 2; i += 2) {
-    ctx.moveTo(pts[i][0], pts[i][1] + th * 0.12);
-    ctx.lineTo(pts[i + 1][0], pts[i + 1][1] + th * 0.12);
-  }
-  pen(ctx, rgbaH(BARK[4], 0.5), 0.8);
-  ctx.stroke();
-  for (let i = 3; i < n - 1; i += 4) {
-    const hs = hash(seed * 5 + i);
-    ctx.beginPath();
-    ctx.ellipse(pts[i][0], pts[i][1] - th * 0.45 * (1 - (i / n) * 0.5), th * 0.4, th * 0.2, 0, 0, TAU);
-    ctx.fillStyle = hs > 0.5 ? MOSS[1] : LEAFC[1];
-    ctx.fill();
-    if (hs > 0.4) aleaf(ctx, pts[i][0] + 3, pts[i][1] - th * 0.9, 9, -0.7 + hs, 1, 1);
-  }
-  const [ex, ey] = pts[n];
-  ctx.beginPath();
-  ctx.arc(ex + 2, ey - 2, 2.6, Math.PI * 0.5, Math.PI * 2.2);
-  pen(ctx, BARK[2], 1.3);
-  ctx.stroke();
-  ctx.restore();
+    for (let i = n; i >= 0; i--) {
+      const x0 = side < 0 ? tip - (i + 1) * N.QW : tip + i * N.QW;
+      if (x0 > VW + 50 || x0 < -N.QW - 50) continue;
+      const wave = Math.max(0, Math.sin(i * 0.95 - time * 7)) * lift;
+      const next = Math.max(0, Math.sin((i + side) * 0.95 - time * 7)) * lift;
+      ctx.save();
+      ctx.translate(x0, y - wave * 9 + 2);
+      ctx.transform(1, ((wave - next) * 9) / N.QW, 0, 1 + wave * 0.12, 0, 0);
+      at(ctx, N.quiltPiece((i + seed) % 3), 0, 0);
+      ctx.restore();
+    }
+  });
 }
-// A chain of roots arching over the quilt from the wall (outer) to its leading edge (tip), the last one pressing on
-// its roll; only those on screen drawn.
-function rootChain(ctx, outer, tip, y, side, seed, al, press = 0) {
-  const span = Math.abs(tip - outer);
-  const n = Math.max(1, Math.round(span / 230));
-  for (let i = 0; i < n; i++) {
-    const b0 = mix(outer, tip, i / n) - (i ? 0 : side * 6);
-    const b1 = mix(outer, tip, (i + 1) / n) - side * 3;
-    if (Math.max(b0, b1) < -60 || Math.min(b0, b1) > VW + 60) continue;
-    const lead = i === n - 1;
-    archRoot(ctx, b0, y + 2, b1, (lead ? y - 15 : y - 11) + press * 7, (lead ? 20 : 15) + 6 * hash(seed + i) - press * 6, lead ? 8 : 6.5, seed + i * 3, al);
+// her toes out of the bottom of it: a pair every so often; `o(i)` how far out each is
+function toes(ctx, outer, tip, y, side, al, time, o) {
+  const step = 168;
+  for (let i = 0; ; i++) {
+    const tx = outer - side * (70 + i * step);
+    if ((tip - tx) * side > -26) break;
+    if (tx < -30 || tx > VW + 30) continue;
+    const v = o(i, tx);
+    if (v <= 0.02) continue;
+    const w = Math.sin(time * 5 + i * 2) * 0.07;
+    faded(ctx, al, () => {
+      ctx.translate(tx, y + 11);
+      ctx.transform(1, 0, w, 1, 0, 0);
+      at(ctx, N.toesPiece(), 0, 0, 0, 1, Math.min(1.1, v));
+    });
   }
 }
 function rootWarn(ctx, z, x, y, p0, time) {
-  // (a band: x its left edge on screen, z.w across; z.side the wall the quilt comes from, -1 left, 1 right; the
-  // second half shows only from `showAt` seconds into its warning, as the first is landing)
+  // (a band: x its left edge on screen, z.w across; z.side the wall the quilt comes from, -1 left, 1 right; the second half
+  // shows only from `showAt` seconds into its warning, as the first is landing)
   const p = z.showAt ? clamp((p0 * z.warn - z.showAt) / Math.max(0.2, z.warn - z.showAt), 0, 1) : p0;
   if (p <= 0) return;
-  const w = z.w;
   const side = z.side ?? -1;
-  const seed = (z.step ?? 0) * 3 + (side > 0 ? 7 : 1);
-  const g = ease(S(p, 0, 0.88));
-  const outer = side < 0 ? x - 30 : x + w + 30;
-  const inner = side < 0 ? x + w : x;
-  const tip = mix(outer, inner, g);
-  const last = S(p, 0.84, 1);
-  // a faint moss wash on the stretch it'll cover
-  ctx.save();
-  ctx.globalAlpha *= 0.45 * S(p, 0, 0.35);
-  const gr = ctx.createLinearGradient(0, y - 34, 0, y + 6);
-  gr.addColorStop(0, rgbaH(MOSS[2], 0));
-  gr.addColorStop(1, rgbaH(MOSS[3], 0.7));
-  ctx.fillStyle = gr;
-  ctx.fillRect(Math.max(x, -20), y - 34, Math.min(x + w, VW + 20) - Math.max(x, -20), 40);
-  ctx.restore();
-  // its edge by her, where the open side begins: a stitched seam of light standing up off the floor, a leaf on it
-  const ed = S(p, 0, 0.2);
-  if (ed > 0.01 && inner > -20 && inner < VW + 20) {
-    ctx.save();
-    ctx.globalAlpha *= ed;
-    const eg = ctx.createLinearGradient(0, y - 46, 0, y);
-    eg.addColorStop(0, rgbaH(MOSS[0], 0));
-    eg.addColorStop(1, rgbaH(MOSS[0], 0.8));
-    ctx.fillStyle = eg;
-    ctx.fillRect(inner - 1.5, y - 46, 3, 46);
-    ctx.setLineDash([3, 3]);
-    ctx.lineDashOffset = -time * 12;
-    ctx.beginPath();
-    ctx.moveTo(inner, y - 40);
-    ctx.lineTo(inner, y);
-    pen(ctx, rgbaH(IVORY[1], 0.85), 1);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-    aleaf(ctx, inner, y - 44 + Math.sin(time * 3) * 2, 9, -side * 0.5, ed, 1);
+  const outer = side < 0 ? x : x + z.w;
+  const inner = side < 0 ? x + z.w : x;
+  const seed = (z.step ?? 0) + (side > 0 ? 1 : 0);
+  // pulled in hand over hand: five good tugs
+  const T = 5;
+  const q = W(p, 0.02, 0.94) * T;
+  const i = Math.min(T - 1, Math.floor(q));
+  const f = clamp(q - i, 0, 1);
+  // (the wall may be far out of sight: the quilt starts no further off than the edge of the screen, so it's always seen
+  // coming)
+  const from = side < 0 ? Math.max(outer, -70) : Math.min(outer, VW + 70);
+  const tip = mix(from, inner, (i + ease(clamp(f * 1.5, 0, 1))) / T);
+  const tug = band(f, 0, 0.16, 0.4, 0.72);
+  // where it's going: a strip of soft shade on the floor, a running stitch along it, up to a shoot at the open side
+  faded(ctx, S(p, 0, 0.12), () => {
+    const a = Math.min(tip, inner);
+    const w = Math.abs(inner - tip);
+    const g = ctx.createLinearGradient(0, y - 30, 0, y + 6);
+    g.addColorStop(0, rgbaH(ROSY[2], 0));
+    g.addColorStop(1, rgbaH(ROSY[2], 0.42));
+    ctx.fillStyle = g;
+    ctx.fillRect(a, y - 30, w, 36);
+    for (let k = 0; k * 24 < w; k++) {
+      const sx = inner + side * (k * 24 + 12);
+      if (sx < -20 || sx > VW + 20) continue;
+      brush(ctx, [[sx - 6, y + 4], [sx, y + 3.2], [sx + 6, y + 4]], (v) => 3.6 * Math.sin(Math.PI * (0.16 + v * 0.7)), ROSY[3]);
+      brush(ctx, [[sx - 6, y + 3.6], [sx, y + 2.8], [sx + 6, y + 3.6]], (v) => 2 * Math.sin(Math.PI * (0.16 + v * 0.7)), '#ffffff');
+    }
+  });
+  put(ctx, S(p, 0, 0.12), N.shootPiece(), inner - side * 4, y, Math.sin(time * 2.4) * 0.1, 1.9 * springy(W(p, 0, 0.16)));
+  for (let k = 0; k < 3; k++) pointer(ctx, inner - side * 40, y - 26, side < 0 ? 0 : Math.PI, loop(time * 1.1 + k / 3), S(p, 0.08, 0.2) * (1 - S(p, 0.9, 1)), 'g', 48, 0.95);
+  quilt(ctx, from, tip, y, side, 1, time, 0.35 + 0.65 * tug, seed);
+  toes(ctx, from, tip, y, side, 1, time, (n, tx) => springy(clamp(((tip - tx) * -side - 40) / 130, 0, 1)));
+  // her root, out along the floor from under her skirts, its paw on the roll
+  const R = mix(19, 12, (tip - from) / (inner - from || 1));
+  const rx = tip - side * R * 0.5;
+  const ry = y - R + 2;
+  put(ctx, 1, N.rollPiece(), rx, ry, (tip - from) / 19, R / 19.6);
+  const reach = Math.abs(inner - rx);
+  const arch = 14 + 22 * tug + Math.min(26, reach * 0.06);
+  const arm = line([inner - side * 18, y], [mix(inner, rx, 0.3), y - arch * 1.5], [mix(inner, rx, 0.75), y - arch * 1.7], [rx - side * 5, ry - R * 0.75]);
+  vine(ctx, arm, (u) => 11 - u * 4, [WOOD[1], WOOD[2], WOOD[4]]);
+  for (let k = 1; k < 4; k++) {
+    const a = arm[Math.round((k / 4) * 18)];
+    put(ctx, 1, N.leafPiece('g'), a[0], a[1] - 9, (k % 2 ? 0.5 : -0.5) + Math.sin(time * 2 + k) * 0.12, 0.8);
   }
-  // the quilt pulled in from the wall, its rolled edge leading; roots arching over it, the last tucking at its roll
-  const al = S(p, 0, 0.15);
-  const from = side < 0 ? Math.max(outer, -60) : Math.min(outer, VW + 60);
-  quilt(ctx, from, tip, y, 12 + 3 * S(p, 0.3, 0.9), al, seed, 0, tip);
-  rootChain(ctx, outer, tip, y, side, seed, al);
-  if (last > 0.01) glow(ctx, tip, y - 10, 22, MOSS[0], 0.5 * last * (0.6 + 0.4 * Math.sin(time * 14)));
-  // chevrons along it, the way it's coming (on screen)
-  for (let k = 0; k < 3; k++) {
-    const v = loop(time * 1.1 + k / 3);
-    const cx = mix(Math.max(Math.min(outer, inner), -20), Math.min(Math.max(outer, inner), VW + 20), side < 0 ? v : 1 - v);
-    chevron(ctx, cx, y - 40, 7, side < 0 ? 0 : Math.PI, sinp(v) * 0.8 * S(p, 0.2, 0.5), MOSS[3]);
-  }
+  put(ctx, 1, N.rootHandPiece(), rx - side * 7, ry - R * 0.72, side * (0.1 + 0.16 * tug), -side);
 }
 function rootHit(ctx, z, x, y, u, e, fade, time) {
-  const w = z.w;
   const side = z.side ?? -1;
-  const seed = (z.step ?? 0) * 3 + (side > 0 ? 7 : 1);
-  const outer = side < 0 ? x - 30 : x + w + 30;
-  const inner = side < 0 ? x + w : x;
-  const lo = Math.max(x, -20);
-  const hi = Math.min(x + w, VW + 20);
-  if (hi <= lo) return;
-  // the quilt tucked down flat over the stretch, a fwump; the roots pressing it down; then it all fades
-  const flat = S(u, 0, 0.14);
-  const al = 1 - S(u, 0.55, 1);
-  quilt(ctx, side < 0 ? Math.max(outer, -60) : Math.min(outer, VW + 60), inner, y, 15, al, seed, flat, inner);
-  rootChain(ctx, outer, inner, y, side, seed, al, flat);
-  const n = Math.min(14, Math.max(5, Math.round((hi - lo) / 60)));
-  for (let i = 0; i < n; i++) {
-    const v = W(u, 0.02 + hash(i * 2.4 + seed) * 0.08, 0.8);
-    if (v <= 0 || v >= 1) continue;
-    aleaf(ctx, lo + hash(i * 3.1 + seed) * (hi - lo) + Math.sin(v * 6 + i) * 6, y - 8 - sinp(v) * 34, 8, v * 7 + i, 1 - v, Math.cos(v * 8 + i));
-  }
-  for (let i = 0; i < 5; i++) {
-    const v = W(u, 0.02 + i * 0.02, 0.6);
-    if (v > 0 && v < 1) pollen(ctx, lo + (i + 0.5) * ((hi - lo) / 5), y - 6 - ease(v) * 10, 3 + ease(v) * 4, (1 - v) * 0.6, MOSS);
-  }
-  // the fwump: a soft arc of light along the floor, a few twinkles
-  const fw = band(u, 0, 0.05, 0.1, 0.4);
-  if (fw > 0.01) {
-    ctx.save();
-    ctx.globalAlpha *= fw;
-    ctx.beginPath();
-    ctx.ellipse((lo + hi) / 2, y - 2, (hi - lo) / 2 + 8, 7, 0, Math.PI, TAU);
-    pen(ctx, IVORY[1], 2);
-    ctx.stroke();
-    ctx.restore();
-    for (let i = 0; i < 3; i++) sparkle(ctx, lo + (hi - lo) * (0.2 + 0.3 * i), y - 18 - 4 * i, 5, fw, IVORY[0]);
-  }
+  const outer = side < 0 ? x : x + z.w;
+  const inner = side < 0 ? x + z.w : x;
+  const seed = (z.step ?? 0) + (side > 0 ? 1 : 0);
+  const from = side < 0 ? Math.max(outer, -70) : Math.min(outer, VW + 70);
+  const bye = S(u, 0.66, 1);
+  // a last good flap, and down flat; the toes are whisked in under it one pair after the next
+  const flap = band(u, 0, 0.05, 0.1, 0.26);
+  quilt(ctx, from, inner, y - flap * 7 + Math.max(0, -twang(u - 0.2, 16, 6)) * 3, side, 1 - bye, u * 1.4 + 2, flap, seed);
+  toes(ctx, from, inner, y, side, 1 - bye, time * 2, (n) => 1 - easeIn(W(u, 0.2 + n * 0.05, 0.34 + n * 0.05)));
+  const lo = Math.max(-20, Math.min(from, inner));
+  const hi = Math.min(VW + 20, Math.max(from, inner));
+  for (let i = 0; i < 6; i++) puffs(ctx, lo + ((i + 0.5) / 6) * (hi - lo), y + 2, 12, W(u, 0.16 + i * 0.02, 0.62 + i * 0.03), DUST, 1);
+  fling(ctx, (lo + hi) / 2, y - 18, W(u, 0.04, 0.95), 9, (hi - lo) * 0.46, 30, 14 + seed, ['g', 'm', 'a0'], 0.6);
+  say(ctx, 'tuck, tuck', inner + side * 96, y - 62, 17, W(u, 0.18, 0.5), W(u, 0.74, 0.96));
 }
 
-// ---------- Undergrowth (alBramble) ----------
-// The floor's brambles in clumps, each its own by where it stands in the room (ox: the room's left edge on screen,
-// so they stay put as the camera moves): soft arching canes (no thorns) crossing each other, round leaves in pairs,
-// curled tips, rose buds and blooms, a mossy mound at each base; h how tall, bloom how open, wilt how withered
-// (autumn leaves, canes drooping).
-const CLUMP = 58;
-function brambles(ctx, ox, y, h, al, time, bloom = 0, wilt = 0) {
-  if (al <= 0.01 || h <= 0.5) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  const dry = wilt > 0.4;
-  const leafCol = dry ? WILT : LEAFC;
-  const j0 = Math.floor((-ox - 40) / CLUMP);
-  const j1 = Math.ceil((-ox + VW + 40) / CLUMP);
-  for (let j = j0; j <= j1; j++) {
-    const cx = ox + j * CLUMP + (hash(j * 1.31) - 0.5) * 26;
-    const nc = 3 + Math.floor(hash(j * 2.7) * 3);
-    ctx.beginPath();
-    ctx.ellipse(cx, y + 1, 9 + nc * 2, 4, 0, Math.PI, TAU);
-    ctx.fillStyle = dry ? BARK[1] : MOSS[2];
-    ctx.fill();
-    for (let k = 0; k < nc; k++) {
-      const hs = hash(j * 7.1 + k * 3.3);
-      const side = (k + j) % 2 ? 1 : -1;
-      const len = h * (0.55 + 0.6 * hs);
-      const lean = side * (0.25 + 0.55 * hash(k * 1.9 + j)) + Math.sin(time * 1.5 + j + k) * 0.06;
-      const droop = wilt * 0.7;
-      const bx = cx + (k - nc / 2) * 3;
-      const tx = bx + Math.sin(lean) * len * (0.8 + droop * 0.3);
-      const ty = y - Math.cos(lean) * len * (1 - droop) + droop * len * 0.2;
-      const mx = bx + Math.sin(lean) * len * 0.25;
-      const my = y - len * (1.05 - droop * 0.4);
-      ctx.beginPath();
-      ctx.moveTo(bx, y);
-      ctx.quadraticCurveTo(mx, my, tx, ty);
-      pen(ctx, dry ? BARK[3] : LEAFC[4], 3);
-      ctx.stroke();
-      pen(ctx, dry ? BARK[1] : hs > 0.5 ? LEAFC[2] : MOSS[2], 1.6);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(tx + side * 2.4, ty, 2.4, side > 0 ? Math.PI : 0, side > 0 ? Math.PI * 2.5 : -Math.PI * 1.5, side < 0);
-      pen(ctx, dry ? BARK[2] : LEAFC[3], 1.1);
-      ctx.stroke();
-      for (const v of [0.45, 0.75]) {
-        const q = 1 - v;
-        const lx = q * q * bx + 2 * q * v * mx + v * v * tx;
-        const ly = q * q * y + 2 * q * v * my + v * v * ty;
-        const ang = side * (0.9 + hs * 0.4);
-        aleaf(ctx, lx + side * 3, ly, 7.5, ang, 1, 1, leafCol);
-        aleaf(ctx, lx - side * 2, ly - 1, 6.5, -ang * 0.7, 1, 1, leafCol);
-      }
-      if (hs > 0.62) rose(ctx, tx, ty - 3, 9, bloom * (0.5 + 0.5 * hs), 1 - wilt * 0.6, lean);
+// ---------- Undergrowth ----------
+const BK = 0.68;
+const PATCH = 82;
+// The whole floor of it, each patch its own by where it stands in the room (ox: the room's left edge on screen, so they stay
+// put as the camera moves). g how grown, `ripe` 0 green .. 2 black, `drop` seconds since the berries let go, `push` a beat
+function patches(ctx, ox, y, w, g, ripe, push, time, al, drop = -1) {
+  const i0 = Math.max(0, Math.floor((-ox - 60) / PATCH));
+  const i1 = Math.min(Math.ceil(w / PATCH), Math.ceil((VW - ox + 60) / PATCH));
+  const each = (fn) => {
+    for (let i = i0; i <= i1; i++) {
+      const v = springy(clamp(g * 1.5 - hash(i * 3.3) * 0.4, 0, 1));
+      if (v <= 0.02) continue;
+      const s = BK * (0.92 + hash(i * 7.7) * 0.16);
+      const beat = push * (0.8 + 0.4 * hash(i * 1.9));
+      fn(i, ox + i * PATCH + (hash(i * 5) - 0.5) * 14, s * (1 + beat * 0.05), s * Math.min(1.1, v) * (1 + beat * 0.26), Math.sin(time * 1.6 + i * 0.9) * 0.05 + beat * 0.06 * (i % 2 ? 1 : -1));
     }
-  }
-  ctx.restore();
+  };
+  each((i, x, sx, sy, lean) => faded(ctx, al, () => {
+    ctx.translate(x, y);
+    ctx.transform(sx * (i % 2 ? -1 : 1), 0, -lean, sy, 0, 0);
+    at(ctx, N.bramblePiece(Math.floor(hash(i * 2.2) * 2)), 0, 0);
+  }));
+  each((i, x, sx, sy, lean) => {
+    const set = N.BERRIES[Math.floor(hash(i * 2.2) * 2)];
+    const f = i % 2 ? -1 : 1;
+    set.forEach(([bx, by], k) => {
+      const h = hash(i * 11 + k * 3.7);
+      const r = clamp(ripe * 1.25 - h * 0.25, 0, 2);
+      const c = Math.min(2, Math.floor(r + 0.001));
+      const just = c > 0 ? twang((r - c) * 3, 9, 4) : 0;
+      const px = x + bx * sx * f - lean * by * sy;
+      let py = y + by * sy;
+      let s = 0.82 * (sy / (BK * 1.0)) ** 0.5 * (1 + just * 0.3) * S(g, 0.5, 0.9);
+      let a = al;
+      let rot = -lean * 2 + Math.sin(time * 2.4 + i + k) * 0.08;
+      if (drop >= 0) {
+        // ripe: plop, plop, plop
+        const t = drop - h * 0.22;
+        if (t > 0) {
+          const fl = y - 9;
+          const tf = Math.sqrt((fl - py) / 420);
+          py = t < tf ? py + 420 * t * t : fl - Math.abs(Math.sin((t - tf) * 11)) * 9 * Math.exp(-(t - tf) * 5);
+          rot += t * 3 * (k % 2 ? 1 : -1);
+          s = 0.82;
+        }
+        a = 1 - S(drop, 0.5, 0.75);
+      }
+      put(ctx, a, N.berryPiece(c), px, py, rot, s);
+    });
+  });
 }
 function brambleWarn(ctx, z, x, y, p, time) {
-  // (one patch for the whole Undergrowth: its first beat draws it, coming up through the warning; the rest of its
-  // beats draw nothing till they land)
+  // (one patch for the whole Undergrowth: its first beat draws it, coming up through the warning; the rest of its beats draw
+  // nothing till they land)
   if ((z.tick ?? 0) > 0) return;
-  const g = S(p, 0, 0.95);
-  ctx.save();
-  const gr = ctx.createLinearGradient(0, y - 50, 0, y + 8);
-  gr.addColorStop(0, rgbaH(LEAFC[2], 0));
-  gr.addColorStop(1, rgbaH(LEAFC[3], 0.35 * g));
+  const g = S(p, 0.02, 0.96);
+  const gr = ctx.createLinearGradient(0, y - 40, 0, y + 6);
+  gr.addColorStop(0, rgbaH(GREEN[3], 0));
+  gr.addColorStop(1, rgbaH(GREEN[3], 0.4 * g));
   ctx.fillStyle = gr;
-  ctx.fillRect(0, y - 50, VW, 58);
-  ctx.restore();
-  brambles(ctx, x, y, 6 + 30 * ease(g), S(p, 0, 0.2), time, 0.1 * g);
-  // up arrows: onto the shelves
-  const j0 = Math.floor(-x / 180);
-  for (let j = j0; j < j0 + 5; j++) {
-    const v = loop(time * 1.1 + j * 0.27);
-    chevron(ctx, x + j * 180 + 90, y - 44 - v * 40, 9, -Math.PI / 2, sinp(v) * 0.9 * S(p, 0.25, 0.5), LEAFC[3]);
-  }
+  ctx.fillRect(Math.max(-20, x), y - 40, Math.min(VW + 40, z.w), 46);
+  patches(ctx, x, y, z.w, g * 0.96, 0, 0.3 * S(p, 0.86, 1) * Math.sin(time * 16), time, 1);
+  // up, up
+  const j0 = Math.floor(-x / 200);
+  for (let j = j0; j < j0 + Math.ceil(VW / 200) + 1; j++) for (let k = 0; k < 2; k++) pointer(ctx, x + j * 200 + 100, y - 78, -Math.PI / 2, loop(time * 0.9 + k / 2 + j * 0.27), S(p, 0.15, 0.35), 'g', 48, 1.05);
 }
-function brambleHit(ctx, z, x, y, u, e, fade, time) {
+// Landed, the brambles stand BEHIND everybody (so whoever's caught in them can still be seen, and see to get out)...
+function brambleBehind(ctx, z, x, y, u, e, fade, time) {
   const k = z.tick ?? 0;
   const of = z.of ?? 6;
   const every = z.every ?? 0.75;
   const hold = z.hold ?? 0.7;
   if (k === 0) {
-    // the first beat holds the whole Undergrowth (world/alder.js): the patch stands all the while, surging up with
-    // each beat, roses popping open; at the end it withers, its leaves turning, and sinks away, petals drifting
+    // the first beat holds the whole Undergrowth (world/alder.js): up it surges each beat, its berries a little riper each
+    // time, red halfway, black by the last; then they drop, and down it goes
     const t = u * hold;
-    const ph = (t % every) / every;
-    const end = of * every;
-    const surge = t < end ? band(ph, 0, 0.14, 0.4, 0.95) : 0;
-    const wilt = S(t, end - 0.2, end + 0.35);
-    const gone = S(t, end, end + 0.4);
-    ctx.save();
-    const gr = ctx.createLinearGradient(0, y - 56, 0, y + 8);
-    gr.addColorStop(0, rgbaH(LEAFC[2], 0));
-    gr.addColorStop(1, rgbaH(LEAFC[3], 0.38 * (1 - gone)));
-    ctx.fillStyle = gr;
-    ctx.fillRect(0, y - 56, VW, 64);
-    ctx.restore();
-    brambles(ctx, x, y, (36 + 14 * surge) * (1 - 0.85 * gone), 1 - gone, time, 0.4 + 0.6 * Math.max(surge, S(t, 0, 0.3)), wilt);
-    if (wilt > 0.01) for (let i = 0; i < 10; i++) {
-      const v = W(wilt, hash(i * 3.7) * 0.3, 1);
-      if (v <= 0 || v >= 1) continue;
-      ctx.save();
-      ctx.globalAlpha *= sinp(v);
-      ctx.translate(hash(i * 7.1) * VW + Math.sin(v * 6 + i) * 8, y - 44 + ease(v) * 40);
-      ctx.rotate(v * 6 + i);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 3.4, 2.2, 0, 0, TAU);
-      ctx.fillStyle = i % 3 ? ROSE[1] : ROSE[2];
-      ctx.fill();
-      ctx.restore();
-    }
+    const end = (of - 1) * every;
+    const b = t / every;
+    const push = t < end + every ? band(loop(b), 0, 0.12, 0.3, 0.9) : 0;
+    const drop = t - end - 0.12;
+    const gone = S(t, hold - 0.34, hold);
+    patches(ctx, x, y, z.w, 0.96 - gone * 0.9, Math.min(2, (2 * (t + 0.1)) / end), push, time, 1 - gone, drop > 0 ? drop : -1);
   }
-  // each beat as it lands: leaves flung up along the floor
+}
+// ...with only their leaves thrown up in front
+function brambleHit(ctx, z, x, y, u) {
+  const k = z.tick ?? 0;
+  const hold = z.hold ?? 0.7;
+  // each beat: leaves thrown up all along it
   const uu = k === 0 ? (u * hold) / 0.7 : u;
-  for (let i = 0; i < 8; i++) {
-    const v = W(uu, hash(i * 3 + k) * 0.1, 0.9);
-    if (v <= 0 || v >= 1) continue;
-    aleaf(ctx, hash(i * 7.1 + k * 3) * VW + Math.sin(v * 6 + i) * 5, y - 30 - sinp(v) * 30, 7, v * 7 + i, 1 - v, Math.cos(v * 8 + i));
-  }
+  if (uu < 1) for (let i = 0; i < 4; i++) fling(ctx, ((i + 0.5) / 4) * VW + (hash(i + k * 5) - 0.5) * 80, y - 34, uu, 3, 40, 26, i * 3 + k * 7, ['g', 'm'], 0.6);
 }
 
-// ---------- Stay With Me (alEmbrace) ----------
+// ---------- Stay With Me ----------
 // The one she reaches for, on screen (where they stand, kept on the zone by world/alder.js), else null.
-const heldAt = (z, x, y) => (z.hx != null ? { x: x + (z.hx - z.x), y: y + (z.hy - z.y) } : null);
-// A great soft arm of light: a branch curving up and over from the floor at bx toward the middle, with leaves
-// along it; k how far it's raised (0..1), side -1/1.
-function lightArm(ctx, x, y, r, side, k, al, time) {
-  if (al <= 0.01 || k <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  const bx = x + side * r;
-  const top = y - 60 - 40 * k;
-  const pts = [[bx, y], [bx + side * 10, y - 40 * k], [x + side * r * 0.6, top], [x + side * r * 0.2 * (1 - k * 0.5), top + 14 * k]];
-  ctx.beginPath();
-  ctx.moveTo(pts[0][0], pts[0][1]);
-  ctx.bezierCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1], pts[3][0], pts[3][1]);
-  pen(ctx, rgbaH(HONEY[1], 0.22), 18);
-  ctx.stroke();
-  pen(ctx, rgbaH(MOSS[3], 0.6), 9);
-  ctx.stroke();
-  pen(ctx, rgbaH(IVORY[1], 0.7), 5);
-  ctx.stroke();
-  pen(ctx, rgbaH(HONEY[0], 0.9), 1.6);
-  ctx.stroke();
-  for (let i = 1; i < 6; i++) {
-    const v = i / 6;
-    const px = (1 - v) ** 3 * pts[0][0] + 3 * (1 - v) ** 2 * v * pts[1][0] + 3 * (1 - v) * v * v * pts[2][0] + v ** 3 * pts[3][0];
-    const py = (1 - v) ** 3 * pts[0][1] + 3 * (1 - v) ** 2 * v * pts[1][1] + 3 * (1 - v) * v * v * pts[2][1] + v ** 3 * pts[3][1];
-    aleaf(ctx, px + side * 4, py - 4, 9, side * (0.6 + Math.sin(time * 2 + i) * 0.2), 0.9, 1);
-  }
-  // its hand: five leaves fanned open like fingers, reaching in, a little light in the palm
-  const [hx, hy] = pts[3];
-  const reach = Math.atan2(pts[3][1] - pts[2][1], pts[3][0] - pts[2][0]);
-  glow(ctx, hx, hy, 16, HONEY[0], 0.5);
-  for (let i = 0; i < 5; i++) {
-    const an = reach + (i - 2) * (0.3 + 0.06 * Math.sin(time * 2.4 + side));
-    aleaf(ctx, hx + Math.cos(an) * 7, hy + Math.sin(an) * 7, 12, an + Math.PI / 2, 1, 1, i === 2 ? LEAFC : MOSS);
-  }
-  ctx.restore();
+const heldAt = (z, x, y) => (z.hx == null ? null : { x: x + (z.hx - z.x), y: y + (z.hy - z.y) });
+// One of her arms along the floor, its mitten up at its end at (hx, hy), open toward the middle
+function arm(ctx, x, y, hx, hy, sd, al, time, curl = 0, k = 1) {
+  faded(ctx, al, () => {
+    const x0 = x + sd * 16;
+    const pts = line([x0, y - 6], [mix(x0, hx, 0.34), y + 10], [hx + sd * 12, y + 22], [hx + sd * 3, hy + 2], 26);
+    // (it comes up out of the floor by her, so its root end is drawn out to a point)
+    vine(ctx, pts, (u) => (15 - u * 4) * Math.min(1, 0.06 + u * 5) ** 0.7, [WOOD[1], WOOD[2], WOOD[4]]);
+    for (const k of [0.2, -0.16]) brush(ctx, pts.map(([a, b], i) => [a, b + (11 - i * 0.2) * k]), (u) => 1.3 + Math.sin(u * 26) * 0.6, rgbaH(WOOD[4], 0.6));
+    for (let i = 0; i < 6; i++) {
+      const p = pts[3 + i * 4];
+      at(ctx, N.leafPiece(i % 2 ? 'm' : 'g'), p[0], p[1] - 10, sd * (0.5 - i * 0.12) + Math.sin(time * 1.8 + i) * 0.1, 0.95);
+      if (i % 3 === 1) at(ctx, N.daisyPiece(1), p[0] + 9, p[1] - 5, i, 0.75);
+    }
+    at(ctx, N.mittenPiece(), hx, hy, Math.PI - sd * (0.42 + curl), -sd * 0.86 * k, 0.86 * k);
+  });
 }
+// a daisy chain along its points: the stalks, then a daisy every so often
+function chain(ctx, pts, al, time, gap = 13) {
+  if (pts.length < 2) return;
+  vine(ctx, pts, () => 1.8, undefined, al);
+  let acc = gap * 0.5;
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    let k = 0;
+    while (acc + d - k >= gap) {
+      k += gap - acc;
+      acc = 0;
+      const f = d ? k / d : 0;
+      put(ctx, al, N.daisyPiece((Math.round(i * 1.7) + (k > d / 2 ? 1 : 0)) % 2), mix(pts[i - 1][0], pts[i][0], f), mix(pts[i - 1][1], pts[i][1], f), i + time * 0.2, 0.72);
+    }
+    acc += d - k;
+  }
+}
+// the crown of them: a ring lying level round (x, y); `front` its near half
+function crown(ctx, x, y, r, al, time, front) {
+  if (al <= 0.01) return;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU + time * 0.7;
+    if (Math.sin(a) > 0 !== front) continue;
+    put(ctx, al, N.daisyPiece(i % 2), x + Math.cos(a) * r, y + Math.sin(a) * r * 0.34, a, front ? 0.7 : 0.6);
+  }
+}
+const handOf = (z, x, y) => [x + sideOfHer(z) * 34, y - 66];
 function embraceWarn(ctx, z, x, y, p, time) {
   const r = z.arms ?? z.w / 2;
   const last = S(p, 0.84, 1);
-  // the warm oval of her reach on the floor
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, 0.24);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  g.addColorStop(0, rgbaH(HONEY[1], 0.4));
-  g.addColorStop(0.8, rgbaH(ROSE[1], 0.22));
-  g.addColorStop(1, rgbaH(ROSE[1], 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-  floorRing(ctx, x, y, r, S(p, 0.02, 0.3), 1, ROSE, true, 9);
-  // her arms of light rising round it
-  for (const sd of [-1, 1]) lightArm(ctx, x, y, r, sd, ease(S(p, 0.05, 0.6)) * (1 - last * 0.15), S(p, 0, 0.2), time);
-  // rose petals drifting down inside it
-  for (let i = 0; i < 6; i++) {
-    const v = loop(time * 0.3 + hash(i * 2.2));
-    ctx.save();
-    ctx.globalAlpha *= sinp(v) * 0.8 * S(p, 0.1, 0.4);
-    ctx.translate(x + (hash(i) - 0.5) * r * 1.6 + Math.sin(v * 5 + i) * 8, y - 110 + v * 100);
-    ctx.rotate(v * 5 + i);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 3.2, 2, 0, 0, TAU);
-    ctx.fillStyle = ROSE[1];
-    ctx.fill();
-    ctx.restore();
-  }
-  // the one she reaches for: a heart seed over them, a vine curling to them from her, pulsing
+  floorPool(ctx, x, y, r, S(p, 0, 0.25), rgbaH(HONEY[1], 0.5), rgbaH(ROSY[2], 0.34), 0.16);
+  floorRing(ctx, x, y, r, S(p, 0.02, 0.35), 0.9, RINGR, 4.4);
+  // her arms, let out along the floor either side, mittens up and beckoning
+  const g = ease(W(p, 0.02, 0.42));
+  for (const sd of [-1, 1]) arm(ctx, x, y, x + sd * mix(40, r - 6, g), y - mix(8, 34, g), sd, S(p, 0, 0.1), time, 0.2 * Math.max(0, Math.sin(time * 4.4 + (sd > 0 ? 0.7 : 0))) + 0.3 * last);
   const h = heldAt(z, x, y);
-  if (h) {
-    const hy = h.y - 74 + Math.sin(time * 3) * 3;
-    glow(ctx, h.x, hy, 26, ROSE[1], 0.5 + 0.2 * Math.sin(time * 6));
-    heart(ctx, h.x, hy, 18 * (1 + 0.1 * Math.sin(time * 6)), S(p, 0, 0.2), ROSE[2]);
-    seedPod(ctx, h.x, hy - 18, 9, Math.sin(time * 2) * 0.2, S(p, 0, 0.2), 0.8);
-    const vg = S(p, 0.05, 0.4);
-    ctx.save();
-    ctx.globalAlpha *= vg;
-    ctx.beginPath();
-    const mx = (x + h.x) / 2;
-    ctx.moveTo(x, y - 60);
-    ctx.bezierCurveTo(mx, y - 120 + Math.sin(time * 2) * 8, mx, h.y - 100, h.x, hy + 6);
-    pen(ctx, LEAFC[4], 3.4);
-    ctx.stroke();
-    ctx.setLineDash([6, 5]);
-    ctx.lineDashOffset = -time * 20;
-    pen(ctx, LEAFC[1], 1.6);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-    // "inside!" when they're out of her reach
-    const out = Math.abs(h.x - x) > r - 4;
-    if (out) for (let k = 0; k < 3; k++) {
-      const v = loop(time * 1.4 + k / 3);
-      chevron(ctx, h.x + (h.x < x ? 1 : -1) * (10 + v * 26), h.y - 20, 8, h.x < x ? 0 : Math.PI, sinp(v), ROSE[3]);
-    }
-  }
-  if (last > 0.01) for (const d of [0, 0.5]) {
-    const v = loop(time * 3 + d);
-    shock(ctx, x, y, r * (1 + v * 0.08), last * 0.45 * (1 - v), 1, ROSE[2], ROSE[0]);
-  }
+  if (!h) return;
+  // the chain, out of her hand and over to them
+  const o = handOf(z, x, y);
+  const out = Math.abs(h.x - x) > r - 4;
+  const end = [h.x, h.y - 54];
+  const sag = out ? 4 + Math.sin(time * 30) * 1.4 : 26 + Math.sin(time * 1.9) * 4;
+  const full = line(o, [mix(o[0], end[0], 0.3), mix(o[1], end[1], 0.3) + sag], [mix(o[0], end[0], 0.7), mix(o[1], end[1], 0.7) + sag], end, 24);
+  const cg = S(p, 0.06, 0.4);
+  chain(ctx, full.slice(0, Math.max(1, Math.round(cg * 25))), 1, time);
+  const cr = springy(W(p, 0.36, 0.5));
+  for (const f of [false, true]) crown(ctx, h.x, h.y - 54, 18 * Math.min(1.1, cr), Math.min(1, cr), time, f);
+  // come back inside
+  if (out) for (let k = 0; k < 3; k++) pointer(ctx, h.x + (h.x < x ? 34 : -34), h.y - 22, h.x < x ? 0 : Math.PI, loop(time * 1.4 + k / 3), 1, 'a2', 44, 1.05);
 }
 function embraceHit(ctx, z, x, y, u, e, fade, time) {
   const r = z.arms ?? z.w / 2;
   const h = heldAt(z, x, y);
-  if (z.broke) {
-    // the song broken: the arms snap apart and drop, a burst of leaves, a pale ring
-    for (const sd of [-1, 1]) lightArm(ctx, x + sd * ease(W(u, 0, 0.3)) * 20, y, r, sd, 1 - S(u, 0, 0.4), 1 - S(u, 0.2, 0.6), time);
-    shock(ctx, x, y, 10 + ease(W(u, 0, 0.6)) * r * 1.6, 1 - W(u, 0, 0.6), 2.4, MOSS[3], MOSS[0]);
-    for (let i = 0; i < 14; i++) {
-      const v = W(u, hash(i * 1.7) * 0.08, 0.9);
-      if (v <= 0 || v >= 1) continue;
-      const an = -Math.PI * (0.02 + 0.96 * (i / 13));
-      aleaf(ctx, x + Math.cos(an) * ease(v) * r * 1.3, y - 40 + Math.sin(an) * ease(v) * 60 + easeIn(W(v, 0.4, 1)) * 20, 9, v * 9 + i, 1 - v, Math.cos(v * 9 + i), AUTUMN.slice(1, 5));
+  if (z.broke || !h) {
+    // the chain comes apart; her arms go down on the floor and lie there, then are gone
+    const dn = easeIn(W(u, 0.08, 0.34));
+    for (const sd of [-1, 1]) arm(ctx, x, y, x + sd * (r - 6 + dn * 22), y - 34 + dn * 26, sd, 1 - S(u, 0.6, 0.9), time, -1.2 * dn);
+    if (h) {
+      const o = handOf(z, x, y);
+      for (let i = 0; i < 12; i++) {
+        const q = (i + 0.5) / 12;
+        const t = Math.max(0, u * 1.5 - hash(i) * 0.12);
+        const bx = mix(o[0], h.x, q) + (hash(i * 3) - 0.5) * 70 * t;
+        const y0 = mix(o[1], h.y - 54, q) + 20 * sinp(q);
+        const fl = y - 4;
+        const py = Math.min(fl, y0 - 40 * t + 260 * t * t);
+        put(ctx, 1 - S(u, 0.66, 0.95), N.daisyPiece(i % 2), bx, py, t * 7 * (i % 2 ? 1 : -1) * (py < fl ? 1 : 0.6), 0.74);
+      }
     }
+    fling(ctx, x, y - 40, W(u, 0.02, 0.95), 14, r * 1.2, 60, 5, ['a0', 'a1', 'a2', 'a3'], 0.78);
+    ripple(ctx, x, y, r * (0.4 + 0.8 * ease(W(u, 0, 0.6))), W(u, 0, 0.6), [FALLS[0][1], FALLS[1][2], FALLS[3][3]], 4);
     return;
   }
-  // held: the arms close softly round the one who stayed, a warm glow, hearts and leaves swirling in
-  const cx = h ? h.x : x;
-  const cy = h ? h.y : y;
-  for (const sd of [-1, 1]) lightArm(ctx, mix(x, cx, S(u, 0, 0.3)), y, r * (1 - 0.6 * S(u, 0, 0.3)), sd, 1, 1 - S(u, 0.55, 1), time);
-  glow(ctx, cx, cy - 30, 50 * (0.6 + 0.4 * S(u, 0, 0.2)), HONEY[1], 0.6 * (1 - S(u, 0.5, 1)));
-  for (let i = 0; i < 5; i++) {
-    const v = W(u, 0.05 + i * 0.06, 0.6 + i * 0.08);
-    if (v > 0 && v < 1) heart(ctx, cx + Math.sin(i * 2.4 + v * 4) * 18, cy - 40 - ease(v) * 46, 7 + i % 2 * 3, sinp(v), i % 2 ? ROSE[2] : ROSE[1]);
+  // stayed: the mittens close in round them, the crown comes down on their head and fits
+  const cl = ease(W(u, 0, 0.2));
+  const op = S(u, 0.62, 0.86);
+  const pat = Math.max(band(u, 0.28, 0.33, 0.36, 0.44), band(u, 0.46, 0.51, 0.54, 0.62));
+  for (const sd of [-1, 1]) {
+    const tx = mix(x + sd * (r - 6), h.x + sd * 47, cl) + sd * (op * 34 - pat * 7);
+    arm(ctx, x, y, tx, mix(y - 34, h.y - 4, cl) + op * 12, sd, 1 - S(u, 0.74, 0.95), time, 0.1 * cl, 1 - 0.22 * cl);
   }
-  for (let i = 0; i < 8; i++) {
-    const v = W(u, hash(i) * 0.1, 0.8);
-    if (v <= 0 || v >= 1) continue;
-    const an = (i / 8) * TAU + v * 3;
-    const d = (1 - ease(v)) * 60;
-    aleaf(ctx, cx + Math.cos(an) * d, cy - 30 + Math.sin(an) * d * 0.5, 7, an, sinp(v), 1);
+  const cy = h.y - 54 + 13 * easeIn(W(u, 0.06, 0.2)) - Math.abs(twang((u - 0.2) * 1.5, 11, 5)) * 4;
+  floorPool(ctx, h.x, h.y, 52, 0.4 * (1 - S(u, 0.5, 0.9)), rgbaH(HONEY[1], 0.6), rgbaH(ROSY[1], 0.3));
+  for (const f of [false, true]) crown(ctx, h.x, cy, mix(17, 13, S(u, 0.06, 0.2)), 1 - S(u, 0.84, 1), time, f);
+  for (let i = 0; i < 6; i++) {
+    const v = W(u, 0.16 + i * 0.06, 0.74 + i * 0.05);
+    if (v > 0 && v < 1) put(ctx, sinp(v), N.daisyPiece(i % 2), h.x + (hash(i * 4.1) - 0.5) * 84 + Math.sin(v * 6 + i) * 7, h.y - 40 - hash(i * 2.7) * 26 - ease(v) * 44, v * 3 + i, 0.8);
   }
-  const cu = band(u, 0.1, 0.2, 0.7, 0.95);
-  if (cu > 0.01) cue(ctx, 'stay...', cx, cy - 96, 9, cu, -0.04, INKG, IVORY[1]);
+  say(ctx, 'stay...', h.x + (h.x < x ? -64 : 64), h.y - 62, 18, W(u, 0.14, 0.44), W(u, 0.76, 0.96), ROSY[4]);
 }
 
-// ---------- The Last Leaves (alLast) ----------
-// A canopy of autumn leaves gathered high over (x .. x + w) at y, turning round in the wind its way (dir): a soft
-// amber glow with leaves tumbling round inside it; g how gathered.
-function canopy(ctx, x, w, y, g, al, time, seed, dir) {
-  if (al <= 0.01 || g <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  const cx = x + w / 2;
-  glow(ctx, cx, y, w * 0.55, AUTUMN[0], 0.28 * g);
-  for (let i = 0; i < 18; i++) {
-    const hs = hash(i * 1.3 + seed);
-    const an = time * (0.8 + hs * 0.6) * dir + hs * TAU;
-    const rx = w * 0.42 * (0.4 + 0.6 * hash(i * 2.1 + seed)) * g;
-    const ry = 16 * (0.5 + 0.5 * hash(i * 3.7));
-    const c = i % 3;
-    aleaf(ctx, cx + Math.cos(an) * rx, y + Math.sin(an) * ry, 9 + hs * 5, an * 1.5 + i, Math.sin(an) > 0 ? 1 : 0.75, Math.cos(an * 2 + i), AUTUMN.slice(c, c + 4));
-  }
-  ctx.restore();
-}
-function lastWarn(ctx, z, x, y, p, time) {
-  const w = z.w;
+// ---------- The Last Leaves ----------
+const STR = 46;
+const LAST_SHOW = 2.1;
+const strings = (z) => Math.max(2, Math.round(z.w / STR));
+function lastWarn(ctx, z, x, y, p0, time) {
+  // (each stretch lets its strings down only LAST_SHOW seconds before it's due, so the wave can be read: where they're
+  // still coming down is where it's going)
+  const warn = z.warn ?? LAST_SHOW;
+  const p = clamp((p0 * warn - Math.max(0, warn - LAST_SHOW)) / Math.min(warn, LAST_SHOW), 0, 1);
+  if (p <= 0) return;
+  const n = strings(z);
   const dir = z.dir ?? 1;
-  const seed = (z.step ?? 0) * 13;
-  const cy = y - 140 + Math.sin(time * 1.2 + seed) * 4;
-  canopy(ctx, x, w, cy, ease(S(p, 0, 0.6)), 1, time, seed, dir);
-  // a few already falling, slanting the wave's way
-  for (let i = 0; i < 4; i++) {
-    const v = loop(time * 0.5 + hash(i + seed));
-    const c = i % 3;
-    aleaf(ctx, x + hash(i * 5 + seed) * w + dir * v * 24, cy + 10 + v * 120, 8, v * 6 + i, sinp(v) * 0.8 * S(p, 0.2, 0.5), Math.cos(v * 7 + i), AUTUMN.slice(c, c + 4));
+  const seed = (z.step ?? 0) * 7;
+  const top = y - N.GAR.h;
+  const last = S(p, 0.82, 1);
+  // its stretch, floor to roof, in a low amber light
+  faded(ctx, S(p, 0, 0.3) * (0.16 + 0.12 * last), () => {
+    const g = ctx.createLinearGradient(x, 0, x + z.w, 0);
+    g.addColorStop(0, rgbaH(FALLS[0][1], 0));
+    g.addColorStop(0.14, FALLS[0][1]);
+    g.addColorStop(0.86, FALLS[0][1]);
+    g.addColorStop(1, rgbaH(FALLS[0][1], 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(x, top - 10, z.w, N.GAR.h + 16);
+  });
+  // let down on their strings one after another, swinging; leaning the way the wind will go
+  for (let i = 0; i < n; i++) {
+    const t0 = 0.02 + hash(i * 3 + seed) * 0.12;
+    const v = W(p, t0, t0 + 0.26);
+    if (v <= 0) continue;
+    const gx = x + ((i + 0.5) / n) * z.w;
+    const sw = Math.sin(time * 1.3 + i * 1.7 + seed) * 0.035 + twang((p - t0 - 0.2) * LAST_SHOW, 6, 1.6) * 0.05 - dir * last * 0.07 + last * Math.sin(time * 24 + i) * 0.008;
+    ctx.save();
+    ctx.translate(gx, top - (1 - ease(v)) * N.GAR.h);
+    ctx.transform(1, 0, -sw, 1, 0, 0);
+    at(ctx, N.garlandPiece((i + seed) % 3), 0, 0);
+    ctx.restore();
   }
-  // its stretch of floor washed amber; chevrons the way the wave goes
-  ctx.save();
-  ctx.globalAlpha *= 0.26 * S(p, 0.15, 0.5);
-  const gr = ctx.createLinearGradient(0, y - 40, 0, y + 6);
-  gr.addColorStop(0, rgbaH(AUTUMN[1], 0));
-  gr.addColorStop(1, rgbaH(AUTUMN[2], 0.7));
-  ctx.fillStyle = gr;
-  ctx.fillRect(x, y - 40, w, 46);
-  ctx.restore();
-  for (let k = 0; k < 2; k++) {
-    const v = loop(time * 1.2 + k / 2);
-    chevron(ctx, x + (dir > 0 ? v : 1 - v) * w, y - 18, 8, dir > 0 ? 0 : Math.PI, sinp(v) * 0.8 * S(p, 0.3, 0.6), AUTUMN[3]);
-  }
+  for (let k = 0; k < 2; k++) pointer(ctx, x + z.w / 2, y - 18, dir > 0 ? 0 : Math.PI, loop(time + k / 2), S(p, 0.15, 0.3), 'a2', z.w * 0.6, 1.05);
 }
 function lastHit(ctx, z, x, y, u, e, fade, time) {
-  const w = z.w;
+  const n = strings(z);
   const dir = z.dir ?? 1;
-  const seed = (z.step ?? 0) * 13;
-  const cy = y - 140;
-  // the canopy lets go
-  canopy(ctx, x, w, cy, 1 - S(u, 0, 0.3), 1 - S(u, 0, 0.35), time, seed, dir);
-  // its leaves pour down in a gust, slanting the way it goes, then settle
-  for (let i = 0; i < 20; i++) {
-    const v = W(u, hash(i * 1.9 + seed) * 0.22, 0.72 + hash(i) * 0.25);
-    if (v <= 0 || v >= 1) continue;
-    const c = i % 3;
-    aleaf(ctx, x + hash(i * 3.7 + seed) * w + dir * ease(v) * 40 + Math.sin(v * 8 + i) * 6, cy + easeIn(v) * (y - cy - 4), 9 + hash(i * 2) * 5, v * 8 * dir + i, v < 0.85 ? 1 : (1 - v) / 0.15, Math.cos(v * 10 + i), AUTUMN.slice(c, c + 4));
+  const seed = (z.step ?? 0) * 7;
+  const top = y - N.GAR.h;
+  const per = 12;
+  // every leaf lets go, the lowest first, and the wind takes them along as they come down
+  for (let i = 0; i < n; i++) {
+    const gx = x + ((i + 0.5) / n) * z.w;
+    // (the bare string, drawn up again out of the way)
+    const up = easeIn(W(u, 0.04, 0.4));
+    if (up < 1) {
+      const sw = dir * 14 * (1 - up);
+      brush(ctx, line([gx, top], [gx + sw * 0.3, top + (N.GAR.h - 20) * 0.35 * (1 - up)], [gx + sw, top + (N.GAR.h - 20) * 0.7 * (1 - up)], [gx + sw * 0.6, top + (N.GAR.h - 20) * (1 - up)], 12), () => 1.6, rgbaH(CREAM[3], 0.9));
+    }
+    for (let j = 0; j < per; j++) {
+      const h = hash(i * 13 + j * 3.1 + seed);
+      const y0 = top + 12 + (j / per) * (N.GAR.h - 24);
+      const v = W(u, (1 - j / per) * 0.1 + h * 0.05, 0.62 + h * 0.24 + (1 - j / per) * 0.1);
+      if (v >= 1) continue;
+      const fy = mix(y0, y - 4 - h * 5, easeIn(v) * 0.6 + v * 0.4);
+      leafAt(ctx, gx + dir * (ease(v) * (46 + h * 70)) + Math.sin(v * 9 + j) * 12, fy, 0.95 + h * 0.15, Math.sin(v * 7 + j * 2) * 1.1 + dir * v, 1 - S(v, 0.86, 1), v * 8 + j, `a${(i + j) % 4}`);
+    }
   }
-  // the gust: soft curls of wind
-  ctx.save();
-  ctx.globalAlpha *= (1 - S(u, 0.3, 0.8)) * 0.55;
+  // three long soft breaths of the wind through them
   for (let i = 0; i < 3; i++) {
-    const v = W(u, i * 0.06, 0.55 + i * 0.06);
-    if (v <= 0) continue;
-    const sy = cy + 30 + i * 30;
-    const x0 = dir > 0 ? x - 10 : x + w + 10;
-    const len = w * ease(v);
-    ctx.beginPath();
-    ctx.moveTo(x0, sy);
-    ctx.bezierCurveTo(x0 + dir * len * 0.4, sy - 8, x0 + dir * len * 0.7, sy + 12, x0 + dir * len, sy + 4);
-    pen(ctx, IVORY[1], 1.6);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(x0 + dir * len, sy - 1, 5, Math.PI * 0.5, dir > 0 ? Math.PI * 2.2 : -Math.PI * 1.2, dir < 0);
-    ctx.stroke();
+    const v = W(u, 0.02 + i * 0.07, 0.6 + i * 0.08);
+    if (v <= 0 || v >= 1) continue;
+    const wy = y - 60 - i * 104;
+    const hx = x + z.w / 2 + dir * (ease(v) * 1.1 - 0.5) * z.w;
+    const pts = Array.from({ length: 18 }, (_, k) => [hx - dir * (17 - k) * 13, wy + Math.sin(k * 0.2 + i * 2) * 5]);
+    faded(ctx, sinp(v) * 0.5, () => brush(ctx, pts, (q) => 5 * Math.sin(Math.PI * (0.04 + q * 0.92)), '#fff4d8'));
   }
-  ctx.restore();
-  // the floor: a bed of fallen leaves, then fading
-  const bed = band(u, 0.3, 0.5, 0.75, 1);
-  for (let i = 0; i < 9; i++) {
-    const c = i % 3;
-    aleaf(ctx, x + (i + 0.5) * (w / 9) + (hash(i + seed) - 0.5) * 8, y - 2 - hash(i * 3) * 2, 9, Math.PI / 2 + hash(i + seed) - 0.5, bed * 0.9, 1, AUTUMN.slice(c, c + 4));
-  }
-  for (let i = 0; i < 4; i++) {
-    const v = W(u, 0.3 + i * 0.05, 0.9);
-    if (v > 0 && v < 1) pollen(ctx, x + (i + 0.5) * (w / 4), y - 6 - ease(v) * 8, 3 + ease(v) * 3, (1 - v) * 0.5, AUTUMN);
+  puffs(ctx, x + z.w / 2, y, z.w * 0.3, W(u, 0.36, 0.86), [FALLS[0][0], FALLS[0][1], FALLS[1][1]], 3);
+  // and the last one of all, in no hurry
+  if ((z.step ?? 0) === (z.of ?? 5) - 1) {
+    const v = W(u, 0.1, 1);
+    const a = v * 11;
+    put(ctx, 1 - S(u, 0.93, 1), N.leafPiece('a2'), x + z.w / 2 + Math.sin(a) * 34, mix(y - 190, y - 12, v) - Math.abs(Math.cos(a)) * 8, Math.cos(a) * 0.9, 1.7);
   }
 }
 
-// ---------- Hush (alHush) ----------
-// A ribbon of music: five soft staff lines curving round (x, y) as an ellipse r across, notes riding on it.
-function staffRing(ctx, x, y, r, al, time, notes = 6, tilt = 0.34) {
-  if (al <= 0.01 || r < 6) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  for (let i = 0; i < 5; i++) {
-    const rr = r + (i - 2) * 3.2;
-    ctx.beginPath();
-    ctx.ellipse(x, y, rr, rr * tilt, 0, 0, TAU);
-    pen(ctx, rgbaH(i === 2 ? IVORY[0] : IVORY[1], 0.75), i === 2 ? 1.2 : 0.8);
-    ctx.stroke();
-  }
-  for (let i = 0; i < notes; i++) {
-    const an = (i / notes) * TAU + time * 0.4;
-    const nx = x + Math.cos(an) * r;
-    if (nx < -20 || nx > VW + 20) continue;
-    anote(ctx, nx, y + Math.sin(an) * r * tilt - 4, 10, 0, Math.sin(an) > 0 ? 1 : 0.6, i % 2 ? ROSE[1] : IVORY[0], i % 3 === 0);
-  }
-  ctx.restore();
+// ---------- Hush ----------
+const clockAt = (z, x, y) => [x + sideOfHer(z) * 92, y - 97];
+function clockStem(ctx, z, x, y, cx, cy, al, time) {
+  const s = sideOfHer(z);
+  vine(ctx, line([x + s * 70, y], [x + s * 62, y - 50], [cx + s * 6, cy + 46], [cx, cy]), (u) => 5.4 - u * 1.6, undefined, al);
+  for (const [k, r] of [[-1, -1.25], [1, 1.15], [1, 1.75]]) put(ctx, al, N.leafPiece('g'), x + s * 70 + k * 13, y - 9 + (r > 1.5 ? 5 : 0), r + Math.sin(time * 1.6 + r) * 0.05, 1.2);
 }
 function hushWarn(ctx, z, x, y, p, time) {
-  // the room hushed: a soft veil coming down from the top
-  ctx.save();
-  ctx.globalAlpha *= 0.22 * S(p, 0, 0.5);
-  const g = ctx.createLinearGradient(0, 0, 0, 360);
-  g.addColorStop(0, rgbaH(MOSS[4], 0.9));
-  g.addColorStop(1, rgbaH(MOSS[3], 0.2));
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, VW, 360);
-  ctx.restore();
-  // the ribbon of music winding in round her, brighter as her note comes
-  const wind = S(p, 0.05, 0.6);
-  staffRing(ctx, x, y - 66, 78 - 16 * wind + 4 * Math.sin(time * 2), wind * (0.7 + 0.3 * S(p, 0.6, 1)), time, 7);
-  // pale notes drifting down the room
-  for (let i = 0; i < 8; i++) {
-    const v = loop(time * 0.25 + hash(i * 2.3));
-    anote(ctx, hash(i * 7.7) * VW, 20 + v * 200, 8, Math.sin(v * 5 + i) * 0.4, sinp(v) * 0.6 * S(p, 0.2, 0.6), IVORY[1], i % 2 === 0);
+  const s = sideOfHer(z);
+  const g = springy(W(p, 0.02, 0.34));
+  const [cx0, cy0] = clockAt(z, x, y);
+  const last = S(p, 0.74, 1);
+  const cx = cx0 + Math.sin(time * 1.5) * 3 - s * last * 6;
+  const cy = mix(y - 12, cy0, Math.min(1.06, g));
+  if (g > 0.02) {
+    clockStem(ctx, z, x, y, cx, cy, 1, time);
+    // (it shivers: it knows what's coming)
+    glow(ctx, cx, cy, N.CLOCK * 1.9, '#ffffff', 0.28 * g);
+    put(ctx, 1, N.clockPiece(), cx + Math.sin(time * 34) * 0.8 * last, cy, Math.sin(time * 1.1) * 0.08, Math.min(1.08, g) * (1 - 0.05 * last));
   }
-  const last = S(p, 0.8, 1);
-  glow(ctx, x, y - 70, 40 + 20 * last, IVORY[1], 0.3 + 0.3 * last);
-  if (last > 0.01) cue(ctx, 'hush...', x, y - 150, 10, last, -0.04, INKG, IVORY[1]);
+  // she draws a breath: the air goes in to her, long and soft, from over the room
+  const [mx, my] = [x + s * 16, y - 102];
+  for (let i = 0; i < 5; i++) {
+    const v = loop(time * 0.42 + i / 5);
+    const a = [-0.2, 0.35, 0.8, -0.65, 0.1][i] + (i % 2 ? Math.PI : 0);
+    const pts = Array.from({ length: 14 }, (_, k) => {
+      const d = (1 - v) * 240 + 34 + k * 5.4;
+      const b = a + Math.sin(d * 0.02 + i) * 0.16;
+      return [mx + Math.cos(b) * d, my + Math.sin(b) * d * 0.55];
+    });
+    faded(ctx, sinp(v) * 0.45 * S(p, 0.3, 0.55) * (1 - S(p, 0.94, 1)), () => brush(ctx, pts, (q) => 4.6 * Math.sin(Math.PI * (0.06 + q * 0.88)), '#fffdf2'));
+  }
+  // a seed or two can't wait
+  for (let i = 0; i < 3; i++) {
+    const v = W(p, 0.42 + i * 0.16, 0.86 + i * 0.16);
+    if (v > 0 && v < 1) put(ctx, sinp(v), N.fluffPiece(), cx + s * (20 + v * 60) + Math.sin(v * 8) * 8, cy - 26 - v * 40, Math.sin(v * 9) * 0.3, 0.85);
+  }
+  say(ctx, 'hush...', x - s * 92, y - 62 + Math.sin(time * 2) * 2, 24, W(p, 0.5, 0.8), 0);
 }
-function hushHit(ctx, z, x, y, u, e, fade, time) {
-  // her note goes out: a soft light from her, the ribbon of music rolling out to both walls, two more after it,
-  // notes riding on them; notes falling like petals
-  const fl = band(u, 0, 0.05, 0.1, 0.45);
-  if (fl > 0.01) glow(ctx, x, y - 66, 110, IVORY[1], 0.3 * fl);
-  for (let k = 0; k < 3; k++) {
-    const v = W(u, k * 0.12, k * 0.12 + 0.75);
+// (its stalk stands behind everybody; its seeds and her breath go over them)
+function hushBehind(ctx, z, x, y, u, e, fade, time) {
+  const s = sideOfHer(z);
+  const [cx, cy] = clockAt(z, x, y);
+  // puff: the stalk bends away from her and comes back bare
+  const bend = twang(u, 7, 3) * 24;
+  const bx = cx + s * bend;
+  const gone = S(u, 0.7, 0.95);
+  clockStem(ctx, z, x, y, bx, cy + Math.abs(bend) * 0.2, 1 - gone, time);
+  const off = S(u, 0, 0.08);
+  put(ctx, (1 - off) * 0.9, N.clockPiece(), cx + s * off * 20, cy, 0, 1 + off * 0.5);
+  put(ctx, (1 - gone) * S(u, 0.01, 0.06), N.barePiece(), bx, cy + Math.abs(bend) * 0.2, 0, 1.1);
+}
+function hushHit(ctx, z, x, y, u) {
+  const [cx, cy] = clockAt(z, x, y);
+  // her breath, rolling out both ways over the room: three long strokes a side, gone as soon as you've seen them
+  for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const v = W(u, 0.01 + i * 0.05, 0.55 + i * 0.06);
     if (v <= 0 || v >= 1) continue;
-    staffRing(ctx, x, y - 66 + ease(v) * 30, 62 + ease(v) * 620, (1 - v) * (k ? 0.6 : 1), time, 10);
+    const hx = cx + sd * (30 + ease(v) * 560);
+    const pts = Array.from({ length: 20 }, (_, k) => [hx - sd * (19 - k) * 13, cy - 70 + i * 74 + Math.sin(k * 0.17 + i * 2 + v) * 8]);
+    faded(ctx, sinp(v) * 0.5, () => brush(ctx, pts, (q) => 6.4 * Math.sin(Math.PI * (0.04 + q * 0.92)), '#fffdf2'));
   }
-  for (let i = 0; i < 14; i++) {
-    const v = W(u, hash(i * 3.3) * 0.3, 0.7 + hash(i) * 0.3);
+  // and every seed of it away on its own umbrella, over everybody
+  const M = 40;
+  for (let i = 0; i < M; i++) {
+    const h = hash(i * 3.3);
+    const v = W(u, h * 0.05, 0.78 + hash(i * 1.7) * 0.22);
     if (v <= 0 || v >= 1) continue;
-    anote(ctx, hash(i * 5.9) * VW + Math.sin(v * 6 + i) * 10, 10 + easeIn(v) * 260, 9, Math.sin(v * 5 + i) * 0.5, sinp(v), i % 2 ? IVORY[1] : ROSE[1], i % 3 === 0);
+    const a = i * 2.39996;
+    const r0 = Math.sqrt((i + 0.5) / M) * N.CLOCK;
+    const sx = cx + Math.cos(a) * r0;
+    const sy = cy + Math.sin(a) * r0;
+    const tx = ((i * 0.618) % 1) * (VW + 80) - 40;
+    const ty = y - 24 - hash(i * 5.9) * 250;
+    const q = ease(v);
+    const px = mix(sx, tx, q) + Math.sin(v * 7 + i) * 9 * v;
+    const py = mix(sy, ty, q) - sinp(v) * 26 + easeIn(v) * 30;
+    put(ctx, Math.min(1, v * 14) * (1 - S(v, 0.74, 1)), N.fluffPiece(), px, py, Math.sin(v * 8 + i) * 0.32 + (tx > sx ? 0.5 : -0.5) * (1 - v), 0.86 + h * 0.5);
   }
 }
 
-// ---------- Sing Her to Sleep (alStone) ----------
-// A round mossy river stone set in the floor (or a shelf), a music note carved on its face; lit (0..1) its note
-// glows honey.
-function noteStone(ctx, x, y, lit, al = 1, dark = 0) {
-  if (al <= 0.01) return;
+// ---------- Sing Her to Sleep ----------
+const BELLH = 88;
+const SK = 0.84;
+// the bluebell on its stalk, up from behind the stone and over; (swing) the bell's, `lit` the light in it, `droop` 0..1;
+// `side` the side its stalk is on (away from her, so it's never over her face)
+function bluebell(ctx, x0, y, g, swing, lit, droop, al, time, side) {
+  if (g <= 0.02 || al <= 0.01) return;
   ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  // its moss-green body, its top catching the light
-  ctx.beginPath();
-  ctx.ellipse(x, y - 3, 17, 7.5, 0, 0, TAU);
-  const g = ctx.createLinearGradient(0, y - 11, 0, y + 4);
-  g.addColorStop(0, mix(0, 1, dark) > 0.5 ? '#9aa69c' : MOSS[1]);
-  g.addColorStop(1, MOSS[3]);
-  ctx.fillStyle = g;
-  ctx.fill();
-  pen(ctx, INKG, 1.1);
-  ctx.stroke();
-  // a soft cushion of moss round its foot, a tiny leaf
-  ctx.beginPath();
-  ctx.ellipse(x - 11, y + 1, 6, 2.6, -0.2, 0, TAU);
-  ctx.ellipse(x + 12, y + 1, 5, 2.2, 0.2, 0, TAU);
-  ctx.fillStyle = LEAFC[2];
-  ctx.fill();
-  aleaf(ctx, x + 15, y - 4, 6, 0.9, 1, 1);
-  // its face: the carved note, glowing as it's lit (dark as it dies)
-  if (lit > 0.01 && dark < 0.99) glow(ctx, x, y - 4, 16, HONEY[1], 0.6 * lit * (1 - dark));
-  anote(ctx, x - 1, y - 4, 9, -0.1, 0.9, dark > 0.5 ? '#6a7a70' : lit > 0.5 ? HONEY[3] : MOSS[4]);
-  ctx.beginPath();
-  ctx.ellipse(x - 6, y - 7, 5, 1.6, -0.2, 0, TAU);
-  ctx.fillStyle = 'rgba(255,255,245,0.35)';
-  ctx.fill();
+  ctx.translate(x0, 0);
+  ctx.scale(side, 1);
+  const x = 0;
+  const h = BELLH * g * (1 - droop * 0.34);
+  const tx = x + droop * 22;
+  const ty = y - h;
+  vine(ctx, line([x + 27, y - 4], [x + 36, y - h * 0.8], [x + 20 + droop * 20, y - h * 1.34], [tx, ty], 20), (u) => 4.4 - u * 1.8, undefined, al);
+  put(ctx, al, N.leafPiece('g'), x + 37, y - h * 0.42, 0.9 + Math.sin(time * 1.5) * 0.06, 1.15 * g);
+  put(ctx, al, N.leafPiece('g'), x + 22, y - h * 0.3, -0.8 + Math.sin(time * 1.7) * 0.06, 0.95 * g);
+  if (lit > 0.02) glow(ctx, tx, ty + 18, 30, HONEY[1], 0.5 * lit * al);
+  put(ctx, al, N.bellPiece(0), tx, ty, swing, 1.08 * g);
+  put(ctx, al * lit, N.bellPiece(1), tx, ty, swing, 1.08 * g);
   ctx.restore();
 }
+// the note cut in the stone, lit
+const cutNote = (ctx, x, y, lit, al) => {
+  put(ctx, al, N.cutNotePiece(0), x, y, 0, SK);
+  put(ctx, al * lit, N.cutNotePiece(1), x, y, 0, SK);
+};
 function stoneWarn(ctx, z, x, y, p, time) {
   const r = z.w / 2;
   const last = S(p, 0.8, 1);
-  // the ring round it, filling as it comes to chime (a quiet one, then honey)
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(x, y, r, r * 0.26, 0, 0, TAU);
-  pen(ctx, rgbaH(IVORY[1], 0.35), 1.4);
-  ctx.stroke();
-  ctx.restore();
-  floorRing(ctx, x, y, r, p, 1, HONEY, false);
-  // the column of light: rising as it lights, brighter as it comes, breathing
-  const up = ease(S(p, 0, 0.25));
-  const hgt = 74 * up;
-  const br = 0.35 + 0.35 * p + 0.15 * Math.sin(time * 5) * (0.4 + last);
-  ctx.save();
-  const cg = ctx.createLinearGradient(0, y - hgt, 0, y);
-  cg.addColorStop(0, rgbaH(IVORY[1], 0));
-  cg.addColorStop(0.5, rgbaH(HONEY[0], 0.28 * br));
-  cg.addColorStop(1, rgbaH(HONEY[1], 0.55 * br));
-  ctx.fillStyle = cg;
-  ctx.beginPath();
-  ctx.moveTo(x - r * 0.85, y);
-  ctx.quadraticCurveTo(x - r * 0.7, y - hgt * 0.6, x - r * 0.5, y - hgt);
-  ctx.lineTo(x + r * 0.5, y - hgt);
-  ctx.quadraticCurveTo(x + r * 0.7, y - hgt * 0.6, x + r * 0.85, y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-  noteStone(ctx, x, y, 0.3 + 0.7 * p, 1);
-  // little notes floating up in it
-  for (let i = 0; i < 4; i++) {
-    const v = loop(time * 0.55 + i / 4 + (z.x % 7) * 0.1);
-    anote(ctx, x + Math.sin(v * 6 + i * 2) * r * 0.45, y - 8 - v * hgt * 0.9, 7, Math.sin(v * 4 + i) * 0.3, sinp(v) * up, i % 2 ? ROSE[1] : IVORY[0], i === 2);
+  const g = springy(W(p, 0, 0.16));
+  faded(ctx, 0.5 * S(p, 0, 0.1), () => floorRing(ctx, x, y, r, 1, 1, [CREAM[0], CREAM[2], CREAM[3]], 3));
+  floorRing(ctx, x, y, r, p, 1, RINGH, 4.6);
+  put(ctx, Math.min(1, g), N.stonePiece(), x, y, 0, SK * (0.8 + 0.2 * Math.min(1.1, g)), SK * Math.min(1.1, g));
+  cutNote(ctx, x, y, p, Math.min(1, g));
+  // what light there is in the bell falls on the stone
+  faded(ctx, 0.3 * p, () => {
+    const c = ctx.createLinearGradient(0, y - BELLH + 24, 0, y);
+    c.addColorStop(0, rgbaH(HONEY[0], 0.9));
+    c.addColorStop(1, rgbaH(HONEY[1], 0.15));
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(x - 10, y - BELLH + 26);
+    ctx.quadraticCurveTo(x - 22, y - 34, x - 28, y - 6);
+    ctx.quadraticCurveTo(x, y + 4, x + 28, y - 6);
+    ctx.quadraticCurveTo(x + 22, y - 34, x + 10, y - BELLH + 26);
+    ctx.closePath();
+    ctx.fill();
+  });
+  bluebell(ctx, x, y, Math.min(1.08, g), Math.sin(time * 1.7 + z.x) * 0.07 + last * Math.sin(time * 9) * 0.16, p, 0, 1, time, awayOf(z));
+  for (let i = 0; i < 3; i++) {
+    const v = loop(time * 0.4 + i / 3 + (z.x % 7) * 0.1);
+    put(ctx, sinp(v) * S(p, 0.12, 0.3), i % 2 ? N.notePiece(1) : N.pairPiece(1), x + (i - 1) * 20 + Math.sin(v * 6 + i * 2) * 6, y - 22 - v * 52, Math.sin(v * 5 + i) * 0.25, 0.62);
   }
-  // nearly time: bell-like rings and a beckoning arrow down onto it
-  if (last > 0.01) for (const d of [0, 0.5]) {
-    const v = loop(time * 2.6 + d);
-    shock(ctx, x, y, r * (1 + v * 0.25), last * 0.55 * (1 - v), 1.2, HONEY[2], IVORY[1]);
-  }
-  chevron(ctx, x, y - hgt - 8 + Math.sin(time * 4) * 3, 8, Math.PI / 2, S(p, 0.15, 0.4) * 0.9, HONEY[3]);
+  pointer(ctx, x - 2, y - BELLH - 30, Math.PI / 2, loop(time * 0.9), S(p, 0.12, 0.3) * 1.2, 'a0', 22, 1.15);
 }
 function stoneHit(ctx, z, x, y, u, e, fade, time) {
   const r = z.w / 2;
+  const bye = S(u, 0.8, 1);
   if (z.sung) {
-    // it chimes: rings like a bell, the column flaring up then fading, notes flying, the line sung back floating up
-    for (let k = 0; k < 3; k++) {
-      const v = W(u, k * 0.08, k * 0.08 + 0.55);
-      if (v > 0 && v < 1) shock(ctx, x, y - 4, 8 + ease(v) * r * 2.4, (1 - v) * (k ? 0.6 : 1), 2 * (1 - v) + 0.6, k % 2 ? ROSE[2] : HONEY[2], IVORY[1]);
-    }
-    const fl = 1 - S(u, 0.05, 0.5);
-    if (fl > 0.01) {
-      ctx.save();
-      const cg = ctx.createLinearGradient(0, y - 110, 0, y);
-      cg.addColorStop(0, rgbaH(IVORY[0], 0));
-      cg.addColorStop(1, rgbaH(HONEY[0], 0.7 * fl));
-      ctx.fillStyle = cg;
-      ctx.fillRect(x - r * 0.6, y - 110, r * 1.2, 110);
-      ctx.restore();
-    }
-    noteStone(ctx, x, y, 1 - S(u, 0.4, 1) * 0.7, 1 - S(u, 0.75, 1));
-    for (let i = 0; i < 9; i++) {
-      const v = W(u, 0.02 + hash(i * 2.3) * 0.08, 0.85);
+    // ding: it swings right over, and the sound goes out of it either side in soft rounds
+    const sw = twang(u * 1.6, 9, 1.5) * 0.75;
+    put(ctx, 1 - bye, N.stonePiece(), x, y, 0, SK);
+    cutNote(ctx, x, y, 1 - S(u, 0.5, 0.9), 1 - bye);
+    for (let k = 0; k < 2; k++) ripple(ctx, x, y, r * (0.8 + 1.3 * ease(W(u, k * 0.1, k * 0.1 + 0.5))), W(u, k * 0.1, k * 0.1 + 0.5), k ? RINGR : RINGH, 4);
+    for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) {
+      const v = W(u, 0.02 + k * 0.09, 0.4 + k * 0.1);
       if (v <= 0 || v >= 1) continue;
-      const an = -Math.PI * (0.15 + 0.7 * (i / 8));
-      anote(ctx, x + Math.cos(an) * ease(v) * 46, y - 14 + Math.sin(an) * ease(v) * 60, 8 + hash(i) * 4, Math.sin(v * 6 + i) * 0.4, 1 - v, i % 2 ? ROSE[2] : HONEY[2], i % 3 === 0);
+      const R = 20 + ease(v) * 34;
+      const pts = Array.from({ length: 13 }, (_, i) => {
+        const a = (sd > 0 ? 0 : Math.PI) + (i / 12 - 0.5) * 1.3;
+        return [x + Math.cos(a) * R, y - BELLH + 18 + Math.sin(a) * R];
+      });
+      faded(ctx, (1 - v) * 0.95, () => {
+        brush(ctx, pts, (q) => 5.6 * Math.sin(Math.PI * (0.06 + q * 0.88)), HONEY[3]);
+        brush(ctx, pts, (q) => 3.2 * Math.sin(Math.PI * (0.08 + q * 0.84)), HONEY[0]);
+      });
     }
-    for (let i = 0; i < 2; i++) {
-      const v = W(u, 0.1 + i * 0.1, 0.75 + i * 0.1);
-      if (v > 0 && v < 1) heart(ctx, x + (i ? 12 : -12), y - 30 - ease(v) * 30, 7, sinp(v));
+    bluebell(ctx, x, y, 1, sw, 1 - S(u, 0.5, 0.9), 0, 1 - bye, time, awayOf(z));
+    for (let i = 0; i < 6; i++) {
+      const v = W(u, 0.02 + i * 0.03, 0.74 + i * 0.03);
+      if (v <= 0 || v >= 1) continue;
+      const a = -Math.PI * (0.1 + 0.8 * (i / 5));
+      put(ctx, Math.min(1, v * 8) * (1 - S(v, 0.6, 1)), i % 2 ? N.notePiece(i % 3) : N.pairPiece(i % 3), x + Math.cos(a) * ease(v) * 74, y - 44 + Math.sin(a) * ease(v) * 46 + easeIn(v) * 12, Math.sin(v * 7 + i) * 0.4, 0.82);
     }
     // the line they sang, floating up over it
-    const tx = band(u, 0.05, 0.15, 0.75, 1);
+    const tx = band(u, 0.05, 0.16, 0.78, 1);
     if (z.text && tx > 0.01) {
       ctx.save();
       ctx.globalAlpha *= tx;
-      ctx.font = 'italic 600 12px Lora, Georgia, serif';
+      ctx.font = 'italic 700 15px Alegreya, Georgia, serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const ty = y - 96 - ease(W(u, 0.05, 1)) * 14;
+      const ty = y - BELLH - 34 - ease(W(u, 0.05, 1)) * 12;
       ctx.lineJoin = 'round';
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = rgbaH(MOSS[4], 0.85);
+      ctx.lineWidth = 4.4;
+      ctx.strokeStyle = '#2c4020';
       ctx.strokeText(z.text, x, ty);
-      ctx.fillStyle = IVORY[1];
+      ctx.fillStyle = '#fffbe6';
       ctx.fillText(z.text, x, ty);
       ctx.restore();
     }
     return;
   }
-  // missed: the light snaps shut down into the stone, its note goes dark, a small sigh of grey-green
-  const shut = 1 - S(u, 0, 0.18);
-  if (shut > 0.01) {
-    const hgt = 74 * shut;
-    ctx.save();
-    const cg = ctx.createLinearGradient(0, y - hgt, 0, y);
-    cg.addColorStop(0, rgbaH(IVORY[1], 0));
-    cg.addColorStop(1, rgbaH(HONEY[1], 0.45 * shut));
-    ctx.fillStyle = cg;
-    ctx.beginPath();
-    ctx.moveTo(x - r * 0.85, y);
-    ctx.quadraticCurveTo(x - r * 0.7, y - hgt * 0.6, x - r * 0.4 * shut, y - hgt);
-    ctx.lineTo(x + r * 0.4 * shut, y - hgt);
-    ctx.quadraticCurveTo(x + r * 0.7, y - hgt * 0.6, x + r * 0.85, y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+  // missed: the light goes out of it and it hangs its head; one drop falls off the end
+  const dr = ease(W(u, 0.04, 0.4));
+  put(ctx, 1 - bye, N.stonePiece(), x, y, 0, SK);
+  cutNote(ctx, x, y, 1 - S(u, 0, 0.14), 1 - bye);
+  bluebell(ctx, x, y, 1, dr * 0.3 + twang(Math.max(0, u - 0.06) * 1.6, 6, 2.4) * 0.16, 1 - S(u, 0, 0.16), dr, 1 - bye, time, awayOf(z));
+  const v = W(u, 0.4, 0.66);
+  if (v > 0 && v < 1) {
+    const dx = x + awayOf(z) * 26;
+    const dy = mix(y - BELLH * 0.66 + 30, y - 4, easeIn(v));
+    brush(ctx, [[dx, dy - 8], [dx, dy - 3], [dx, dy]], (q) => 1 + q * 5, '#4a6c9c');
+    brush(ctx, [[dx, dy - 6], [dx, dy - 3], [dx, dy - 0.5]], (q) => 0.4 + q * 3.2, '#cfe8fa');
   }
-  noteStone(ctx, x, y, 0.2 * shut, 1 - S(u, 0.7, 1), S(u, 0.1, 0.3));
-  for (let i = 0; i < 4; i++) {
-    const v = W(u, 0.08 + i * 0.05, 0.8);
-    if (v > 0 && v < 1) pollen(ctx, x + (i - 1.5) * 7, y - 8 - ease(v) * 16, 3 + ease(v) * 3, (1 - v) * 0.5, ['#dfe6e0', '#a8b8ae', '#7a8a80']);
-  }
+  ripple(ctx, x + awayOf(z) * 26, y, 4 + 22 * ease(W(u, 0.66, 0.92)), W(u, 0.66, 0.92), ['#ffffff', '#cfe8fa', '#7898c0'], 2.4);
 }
 
 export const AL_FX = {
@@ -1777,13 +1184,12 @@ export const AL_FX = {
   alNote: { warn: noteWarn, hit: noteHit },
   alRing: { warn: ringWarn, hit: ringHit },
   alRoot: { warn: rootWarn, hit: rootHit },
-  alBramble: { warn: brambleWarn, hit: brambleHit },
+  alBramble: { warn: brambleWarn, hit: brambleHit, behind: brambleBehind },
   alEmbrace: { warn: embraceWarn, hit: embraceHit },
   alLast: { warn: lastWarn, hit: lastHit },
-  alHush: { warn: hushWarn, hit: hushHit },
+  alHush: { warn: hushWarn, hit: hushHit, behind: hushBehind },
   alStone: { warn: stoneWarn, hit: stoneHit },
 };
 // How long each landing plays (s): world/bossfight.js LOOK_HOLD has the same.
-export const AL_HOLD = { alPat: 1.1, alSeed: 1.1, alLeaf: 1, alNote: 1.3, alRing: 1.1, alRoot: 1, alBramble: 0.7, alEmbrace: 1.5, alLast: 0.9, alHush: 1.4, alStone: 1.6 };
+export const AL_HOLD = { alPat: 1.4, alSeed: 1.4, alLeaf: 1.5, alNote: 1.4, alRing: 1.3, alRoot: 1.2, alBramble: 0.7, alEmbrace: 1.6, alLast: 1.5, alHush: 2, alStone: 1.8 };
 export const AL_OWN_WARN = Object.keys(AL_FX);
-export { seedPod, aleaf, anote, heart, sparkle as alSparkle };

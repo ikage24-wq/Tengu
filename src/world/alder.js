@@ -90,11 +90,12 @@ const SING = { gap: 2.9, look: 'alNote', cast: 'Sing Along', dur: 3, pose: 'hum'
 // ---------- Summer ----------
 // Growth Rings: the rings of a tree, seen from the side as you'd see them on a cut trunk, standing upright round her:
 // the middle of it (out!), then all that's outside it, floor to roof (in!), then the middle again.
+// (Each shows only as the one before it is landing, `showAt`, so there's never more than one to read.)
 function rings(w, m, dur) {
   const gy = w.map.groundY;
   addZone(w, { kind: 'circle', round: true, x: m.x, y: gy, w: 280, warn: dur, damage: AL.ring, from: m, noSprout: true, look: 'alRing', ring: 0, dodgeIn: DUE });
-  addZone(w, { kind: 'donut', tall: true, x: m.x, y: gy, w: w.map.width * 3, inner: 124, warn: dur + 1.7, damage: AL.ring, from: m, look: 'alRing', ring: 1, dodgeIn: DUE });
-  addZone(w, { kind: 'circle', round: true, x: m.x, y: gy, w: 280, warn: dur + 3.3, damage: AL.ring, from: m, noSprout: true, look: 'alRing', ring: 2, dodgeIn: DUE });
+  addZone(w, { kind: 'donut', tall: true, x: m.x, y: gy, w: w.map.width * 3, inner: 124, warn: dur + 1.7, damage: AL.ring, from: m, look: 'alRing', ring: 1, showAt: dur - 0.1, dodgeIn: DUE });
+  addZone(w, { kind: 'circle', round: true, x: m.x, y: gy, w: 280, warn: dur + 3.3, damage: AL.ring, from: m, noSprout: true, look: 'alRing', ring: 2, showAt: dur + 1.6, dodgeIn: DUE });
 }
 const RINGS = { gap: 2.9, look: null, cast: 'Growth Rings', dur: 2.6, pose: 'rings', sub: 'Rings of new wood grow out from her: out, then in, then out again!', run: (w, m) => rings(w, m, 2.6) };
 

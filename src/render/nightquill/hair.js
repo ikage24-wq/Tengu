@@ -6,7 +6,7 @@
 // lights); creases thin to nothing. Painted in the head's own units (its middle at the origin).
 import { TAU, lerp, cr, poly, ell, ribbon, rgba, mixHex, lin, rad, piece } from '../bossart/kit.js';
 import { crownShine } from '../bossart/hair.js';
-import { lock, pointed, thin } from '../bossart/locks.js';
+import { lock, pointed, thin, halo } from '../bossart/locks.js';
 import { plume } from './plumes.js';
 import { T, LWD } from './headtones.js';
 
@@ -14,25 +14,6 @@ import { T, LWD } from './headtones.js';
 const paleFill = (y0, y1) => lin(0, y0, 0, y1, [[0, mixHex(T.HR.base, T.HR.hi, 0.12)], [0.4, T.HR.base], [0.74, mixHex(T.HR.base, T.HR.lt, 0.7)], [1, '#f8e6ca']]);
 const capFill = () => lin(0, -32, 0, 4, [[0, mixHex(T.HR.base, T.HR.hi, 0.24)], [0.46, T.HR.base], [0.8, mixHex(T.HR.base, T.HR.sh1, 0.3)], [1, mixHex(T.HR.base, T.HR.lt, 0.34)]]);
 const shineAt = (x) => -15.6 + 5.2 * (x / 20) ** 2;
-
-// The band of light where it crosses one lock: a soft lens across its width, hanging a little lower in its middle
-function halo(P, R, shape, line, W, shade, al = 1) {
-  const c = cr(line, false, 14);
-  const i0 = c.findIndex(([x, y]) => y > shineAt(x));
-  if (i0 < 1) return;
-  const q = c[i0];
-  const d = [c[i0 + 1][0] - c[i0 - 1][0], c[i0 + 1][1] - c[i0 - 1][1]];
-  const l = Math.hypot(...d) || 1;
-  const [tx, ty] = [d[0] / l, d[1] / l];
-  const w = W(i0 / c.length);
-  const at = (k, v) => [q[0] - ty * k * w + tx * v, q[1] + tx * k * w + ty * v];
-  for (const [g, h, col, a2, blur] of [[0.46, 2.9, R.lt, 0.6, 0.5], [0.36, 1.5, R.hi, 0.62, 0.22]]) {
-    const s = -shade * 0.05;
-    const up = cr([at(s - g, 0), at(s - g * 0.5, -h * 0.55), at(s, -h * 0.72), at(s + g * 0.5, -h * 0.5), at(s + g, 0.1)], false, 6);
-    const dn = cr([at(s + g, 0.1), at(s + g * 0.5, h * 0.62), at(s + g * 0.08, h * 1), at(s - g * 0.42, h * 0.56), at(s - g, 0)], false, 6);
-    P.detail(poly([...up, ...dn]), rgba(col, a2 * al), { clip: shape, blur });
-  }
-}
 
 // ---------- The bangs ----------
 // [line root..tip, width, shade side, main?, creases]; left to right, then two fine ones lying over them
@@ -50,7 +31,7 @@ export function fringeLockPiece(i) {
   return piece(`nq:fr:${i}`, [-28, -40, 28, 8], (P) => {
     const [line, w, sd, main, creases] = FRINGE_LOCKS[i];
     const shape = lock(P, T.HR, line, w, { shade: sd, fill: capFill(), creases, outline: main, lw: LWD * 0.72, edge: main ? 0.7 : 0.5, tipDark: 0 });
-    halo(P, T.HR, shape, line, w, sd, main ? 1 : 0.8);
+    halo(P, T.HR, shape, line, w, sd, shineAt, main ? 1 : 0.8);
   }, { out: T.HR.out, lw: LWD });
 }
 // The crown: every lock grows out of one soft whorl at the top; lit from above, its sides turning away

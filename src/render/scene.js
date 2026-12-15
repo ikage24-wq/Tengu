@@ -83,7 +83,7 @@ import { drawAquaBack, drawAquaFront, drawAquaObject, AQUA_HINT } from './aquari
 import { drawCarnivalBack, drawCarnivalFront, drawCarnivalObject, CARNIVAL_HINT } from './carnival.js';
 import { drawObsBack, drawObsFront, drawObsObject, OBS_HINT } from './observatory.js';
 import { castWarn, castHit, OWN_WARN } from './bossfx.js';
-import { dreamShot } from './dreamfx.js';
+import { dreamShot, dreamBehind } from './dreamfx.js';
 import { shotOrb, crashBurst } from './mobfx.js';
 import { drawVolcanoBack, drawVolcanoFront, drawVolcanoObject, VOLCANO_HINT } from './volcano.js';
 import { drawTheatreBack, drawTheatreFront, drawTheatreObject, drawTheatreSet, THEATRE_HINT } from './theatre.js';
@@ -1752,7 +1752,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   if (peek) drawPeek(ctx, world, cam, viewW, viewH, time, peek);
   lap('front');
   if (inRun) {
-    drawHollowFront(ctx, world, cam, time);
+    drawHollowFront(ctx, world, cam, time, zoom);
     drawManorFront(ctx, world, cam, time);
     // (the Mirror Twins: the stopped world, then the twins over it in full colour, then their mirrors'
     // flash, the bond and the frozen marks)
@@ -2176,7 +2176,10 @@ function drawDungeonBack(ctx, world, cam, time) {
     }
   }
   for (const z of run.zones) {
-    if (z.hit) continue;
+    if (z.hit) {
+      if (z.look) dreamBehind(ctx, z, z.x - cam.x, z.y - cam.y, z.after / (z.hold ?? 0.6), time);
+      continue;
+    }
     const p = Math.min(1, z.t / z.warn);
     // Lanes run from the boss toward the wall it's charging at.
     if (z.kind === 'lane' && z.dir < 0) drawZone(ctx, 'lane', z.x + z.w - cam.x, z.y - cam.y, -z.w, p, time);

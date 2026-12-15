@@ -955,6 +955,15 @@ export function dreamWarn(ctx, z, x, y, p, time) {
   ctx.restore();
   return true;
 }
+// What a landed attack has standing behind everybody (its `behind`; most have none: their landing is all in front).
+export function dreamBehind(ctx, z, x, y, u, time) {
+  const fx = ALL_FX()[z.look];
+  if (!fx?.behind) return;
+  u = clamp01(u);
+  ctx.save();
+  fx.behind(ctx, z, x, y, u, easeOut(u), u < 0.5 ? 1 : 1 - (u - 0.5) / 0.5, time);
+  ctx.restore();
+}
 export function dreamHit(ctx, z, x, y, u, time) {
   const fx = ALL_FX()[z.look];
   if (!fx) return false;

@@ -9,13 +9,15 @@ import { art, place, face } from './scenery.js';
 import { drawSprout, JOIN, SMALL } from './brambletunnels/folk.js';
 import { drawRootGateSap } from './rootgate/index.js';
 import { groupOf } from '../world/dungeon.js';
+import { VW } from '../input.js';
 
 const TAU = Math.PI * 2;
 
 // Mother Alder's lullaby (world/alder.js), a line a cast: in a soft ivory bubble edged in her moss green, the line
 // coming word by word over the cast as she sings it, each word settling in with a little bob, a few notes drifting
 // up off it; held a moment after, then fading. (Her own lettering: a gentle italic serif, like a song sheet.)
-function drawLullaby(ctx, say, now, mx, my, side, by) {
+const SUNG = new WeakMap();
+function drawLullaby(ctx, say, now, bx, my, side, wide) {
   const since = now - say.at;
   const after = since - say.dur;
   if (after > 1.4 || since < 0) return;
@@ -25,27 +27,35 @@ function drawLullaby(ctx, say, now, mx, my, side, by) {
   ctx.save();
   ctx.textBaseline = 'middle';
   ctx.globalAlpha = after > 0 ? 1 - Math.max(0, (after - 0.8) / 0.6) : Math.min(1, since / 0.25);
-  ctx.font = 'italic 600 13px Lora, Georgia, serif';
+  ctx.font = 'italic 700 14px Alegreya, Georgia, serif';
   const space = ctx.measureText(' ').width;
   const ww = words.map((w) => ctx.measureText(w).width);
   const full = ww.reduce((a, b) => a + b, 0) + space * (words.length - 1);
   const bw = full + 30;
   const bh = 26;
-  const x = mx + side * (bw / 2 - 30);
-  const y = by;
-  // the bubble, its tail curling down to her
+  // (beside her, at her mouth, on the side she has her back to: over her head is her health bar's place; on her other side
+  // if there's no room for it there)
+  // (chosen as the line starts and kept to its end)
+  if (!SUNG.has(say)) SUNG.set(say, (side > 0 ? bx + 64 + bw > wide : bx - 64 - bw < 0) ? -side : side);
+  side = SUNG.get(say);
+  // (and never off the edge of the screen)
+  const x = Math.max(bw / 2 + 5, Math.min(wide - bw / 2 - 5, bx + side * (44 + bw / 2)));
+  const y = my + 2;
+  const mx = bx + side * 27;
+  const e = x - side * (bw / 2);
+  // the bubble, its tail drawn out to her
   ctx.fillStyle = '#fffaf0';
   ctx.strokeStyle = '#3f7a62';
   ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.roundRect(x - bw / 2, y - bh / 2, bw, bh, 13);
-  const t1 = x - side * (bw / 2 - 22);
-  ctx.moveTo(t1 - 6, y + bh / 2 - 1);
-  ctx.quadraticCurveTo(t1 + side * 2, y + bh / 2 + 8, mx, my);
-  ctx.quadraticCurveTo(t1 + side * 8, y + bh / 2 + 4, t1 + 6, y + bh / 2 - 1);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillRect(t1 - 5, y + bh / 2 - 3, 10, 3);
+  const box = new Path2D();
+  box.roundRect(x - bw / 2, y - bh / 2, bw, bh, 13);
+  const tail = new Path2D();
+  tail.moveTo(e + side * 9, y - 8);
+  tail.quadraticCurveTo(e - side * 4, y - 4, mx, my);
+  tail.quadraticCurveTo(e - side * 3, y + 5, e + side * 9, y + 9);
+  tail.closePath();
+  for (const q of [box, tail]) ctx.stroke(q);
+  for (const q of [box, tail]) ctx.fill(q);
   // a little leaf at its corner
   ctx.fillStyle = '#7fc48a';
   ctx.beginPath();
@@ -154,7 +164,7 @@ export const cheerSpot = (world, cam, k) => {
   const [x, y] = cheerPlace(world.body, Math.min(3, k));
   return { x: x - cam.x, y: y - cam.y };
 };
-export function drawHollowFront(ctx, world, cam, time) {
+export function drawHollowFront(ctx, world, cam, time, zoom = 1) {
   const run = world.dungeon;
   const room = run.room;
   const map = world.map;
@@ -218,11 +228,11 @@ export function drawHollowFront(ctx, world, cam, time) {
       ctx.restore();
     }
   }
-  // Mother Alder's lullaby, a line a cast, over her head (world/alder.js).
+  // Mother Alder's lullaby, a line a cast, beside her (world/alder.js).
   const alder = world.mobs.find((m) => m.def.mech === 'alder' && m.hp > 0 && m.saying);
   if (alder) {
     const side = (alder.heading ?? alder.dir) < 0 ? -1 : 1;
-    drawLullaby(ctx, alder.saying, world.now, alder.x - cam.x + side * 6, alder.y - cam.y - 118, side, alder.y - cam.y - 158);
+    drawLullaby(ctx, alder.saying, world.now, alder.x - cam.x, alder.y - cam.y - 102, -side, VW / zoom);
   }
   // The Sprouts you've freed, cheering along behind you; once the Heart is calm, dancing round
   // you with little hearts.

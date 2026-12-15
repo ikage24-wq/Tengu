@@ -42,3 +42,23 @@ export function lock(P, R, line, W, { shade = 1, fill, creases = [], ring = null
   }
   return shape;
 }
+
+// The band of light where it crosses one lock: a soft lens across its width, hanging a little lower in its middle.
+// `shineAt(x)`: the band's height across the whole head, so every lock's share of it lines up
+export function halo(P, R, shape, line, W, shade, shineAt, al = 1) {
+  const c = cr(line, false, 14);
+  const i0 = c.findIndex(([x, y]) => y > shineAt(x));
+  if (i0 < 1) return;
+  const q = c[i0];
+  const d = [c[i0 + 1][0] - c[i0 - 1][0], c[i0 + 1][1] - c[i0 - 1][1]];
+  const l = Math.hypot(...d) || 1;
+  const [tx, ty] = [d[0] / l, d[1] / l];
+  const w = W(i0 / c.length);
+  const at = (k, v) => [q[0] - ty * k * w + tx * v, q[1] + tx * k * w + ty * v];
+  for (const [g, h, col, a2, blur] of [[0.46, 2.9, R.lt, 0.6, 0.5], [0.36, 1.5, R.hi, 0.62, 0.22]]) {
+    const s = -shade * 0.05;
+    const up = cr([at(s - g, 0), at(s - g * 0.5, -h * 0.55), at(s, -h * 0.72), at(s + g * 0.5, -h * 0.5), at(s + g, 0.1)], false, 6);
+    const dn = cr([at(s + g, 0.1), at(s + g * 0.5, h * 0.62), at(s + g * 0.08, h * 1), at(s - g * 0.42, h * 0.56), at(s - g, 0)], false, 6);
+    P.detail(poly([...up, ...dn]), rgba(col, a2 * al), { clip: shape, blur });
+  }
+}

@@ -171,6 +171,58 @@ export function shock(ctx, x, y, r, al, w, col, hi = '#fff2dc') {
   ctx.restore();
 }
 
+// Draw `fn` at a share of full strength.
+export function faded(ctx, al, fn) {
+  if (al <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha *= clamp(al, 0, 1);
+  fn();
+  ctx.restore();
+}
+// A ring laid on the floor round (x, y): one brush stroke drawn from its back both ways to the front as g goes 0..1, broad
+// where it comes toward you; a pale light along it.
+export function floorRing(ctx, x, y, r, g, al, [hi, mid, lo], w = 4) {
+  if (al <= 0.01 || g <= 0.01) return;
+  // (all the way round: one closed shape, so there's no join to see when it's faint)
+  if (g >= 1) {
+    faded(ctx, al, () => {
+      for (const [k, c, dy] of [[1.5, lo, 0.5], [1, mid, 0], [0.38, hi, -0.7]]) {
+        const h = w * k;
+        ctx.beginPath();
+        ctx.ellipse(x, y + dy + h * 0.035, r + h * 0.2, r * 0.24 + h * 0.48, 0, 0, TAU);
+        ctx.ellipse(x, y + dy - h * 0.035, Math.max(0.1, r - h * 0.2), Math.max(0.1, r * 0.24 - h * 0.48), 0, 0, TAU);
+        ctx.fillStyle = c;
+        ctx.fill('evenodd');
+      }
+    });
+    return;
+  }
+  faded(ctx, al, () => {
+    for (const [k, c, dy] of [[1.5, lo, 0.5], [1, mid, 0], [0.38, hi, -0.7]]) for (const sd of [-1, 1]) {
+      const pts = arcPts(x, y + dy, r, r * 0.24, -Math.PI / 2, -Math.PI / 2 + sd * Math.PI * g, 24);
+      brush(ctx, pts, (u) => {
+        const a = -Math.PI / 2 + sd * Math.PI * g * u;
+        return w * k * (0.4 + 0.42 * Math.abs(Math.sin(a)) + (Math.sin(a) > 0 ? 0.28 : 0));
+      }, c);
+    }
+  });
+}
+// A soft round of colour lying on the floor.
+export function floorPool(ctx, x, y, r, al, c0, c1, ky = 0.24) {
+  faded(ctx, al, () => {
+    ctx.translate(x, y);
+    ctx.scale(1, ky);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, c0);
+    g.addColorStop(0.75, c1);
+    g.addColorStop(1, c1.replace(/[\d.]+\)$/, '0)'));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, TAU);
+    ctx.fill();
+  });
+}
+
 // A streak from a fine tail at (x0, y0) to a round head at (x1, y1).
 export function streak(ctx, x0, y0, x1, y1, w, col, al) {
   if (al <= 0.01) return;

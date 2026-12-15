@@ -307,8 +307,9 @@ test("a Hollow boss's move: new to it she's often late to it, after seeing it a 
   Math.random = seeded(77);
   try {
     const tally = { lateNew: 0, lateKnown: 0, hitNew: 0, hitKnown: 0 };
-    // (Ten runs: with four the late count swung either way of the line by chance.)
-    for (const seed of [41, 42, 43, 45, 46, 47, 48, 49, 50, 51]) {
+    // (Thirty runs: with four, and then with ten, the late count swung either way of the line by chance; over sixty it is
+    // 69 late when new to it and 21 once she knows it, 2026-12-15.)
+    for (const seed of Array.from({ length: 30 }, (_, i) => 41 + i)) {
       const { world, bot } = guildRun(seed);
       assert.ok(bot, 'a fight');
       const boss = { def: MOBS.chanterelle, hp: 1, x: 0, y: bot.body.y, cast: { name: 'Spore Test' } };
@@ -347,7 +348,7 @@ test("a Hollow boss's move: new to it she's often late to it, after seeing it a 
       assert.equal(mind.know.boss.chanterelle.casts['Spore Test'].seen, 10);
     }
     const say = JSON.stringify(tally);
-    assert.ok(tally.lateNew >= 8, say);
+    assert.ok(tally.lateNew >= 24, say);
     assert.ok(tally.lateKnown <= tally.lateNew * 0.7, say);
     assert.ok(tally.hitKnown <= tally.hitNew, say);
   } finally {

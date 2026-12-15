@@ -4,9 +4,11 @@
 // little ones' beds in the wall and nobody in them, their festival lanterns dark but two. A lantern lights again, and a
 // line of the lullaby cut round her fills with light, for each line sung back to her (map.alGlow, eased by
 // world/hollow.js); all of them once she sleeps (map.alCalm), and the leaves curl back from the way out.
+// The light, and what drifts down through it, goes by the seasons of her song (map.alSong).
 //   layout.js where everything stands    wall.js the rings, the roots, the knothole, the floor
 //   pieces.js what stands and hangs      folk.js the dormice who stayed
 import { phase } from '../phase.js';
+import * as N from '../alder/nursery.js';
 import { TAU, rgba, clamp, smoothU } from '../bossart/kit.js';
 import { hash, at, glow } from '../canopydoor/paint.js';
 import { drawVein } from '../canopydoor/life.js';
@@ -236,6 +238,44 @@ function drawLedges(ctx, map, time, near) {
     }
   }
 }
+// ---------- The seasons of her song ----------
+// (map.alSong, eased by world/alder.js: 0 spring, 1 summer, 2 while she's holding on, 3 winter; spring again once she
+// sleeps) What the light does, and what comes down through it: petals; green leaves and the fireflies; the last of the
+// autumn; then slow soft flakes out of the knothole.
+const SEASON = [['#ffd0de', 0.05], ['#ffe48a', 0.12], ['#54407e', 0.24], ['#9cbcf0', 0.2]];
+function drawSeason(ctx, map, cam, width, height, time, calm) {
+  const s = clamp(map.alSong ?? 0, 0, 3) * (1 - calm);
+  const of = SEASON.map((_, i) => Math.max(0, 1 - Math.abs(s - i)));
+  SEASON.forEach(([c, a], i) => {
+    if (of[i] < 0.01) return;
+    ctx.fillStyle = rgba(c, a * of[i]);
+    ctx.fillRect(cam.x, cam.y, width, height);
+  });
+  for (let k = 0; k < 44; k++) {
+    const w = of[k % 4];
+    if (w < 0.02) continue;
+    const v = (time * (0.05 + 0.03 * hash(k * 1.9)) * (k % 4 === 3 ? 0.8 : 1) + hash(k * 4.7)) % 1;
+    const a = time * (1 + 0.5 * hash(k)) + k * 2.3;
+    const x = 60 + hash(k * 6.3) * 1380 + Math.sin(a) * 20;
+    if (x < cam.x - 20 || x > cam.x + width + 20) continue;
+    const y = 30 + v * (G - 34) - Math.abs(Math.cos(a)) * 5;
+    const al = w * clamp(Math.sin(Math.PI * v) * 3, 0, 1);
+    if (k % 4 === 3) {
+      glow(ctx, x, y, 4.6 + 2.6 * hash(k * 3), '#ffffff', 0.95 * al);
+      continue;
+    }
+    if (k % 8 === 1) {
+      // (fireflies, not leaves: they go up)
+      glow(ctx, x, G - (y - 30), 7, '#e8ff8a', al * (0.45 + 0.45 * Math.sin(a * 2)));
+      continue;
+    }
+    ctx.save();
+    ctx.globalAlpha *= al * 0.9;
+    const pc = k % 4 === 0 ? N.petalPiece(k % 8 ? 1 : 0) : N.leafPiece(k % 4 === 1 ? 'g' : `a${(k >> 2) % 4}`);
+    at(ctx, pc, x, y, Math.cos(a) * 0.9 + k, 0.8, 0.8 * (0.4 + 0.6 * Math.abs(Math.cos(a * 0.7))));
+    ctx.restore();
+  }
+}
 // ---------- The seats, and what the little ones left ----------
 function drawLeft(ctx, map, time, near) {
   (map.alSeats ?? []).forEach(([x, y], i) => {
@@ -325,6 +365,7 @@ export function drawHeartGround(ctx, map, cam, width, time) {
     const y = 60 + hash(k * 9.1) * 290 + 16 * Math.sin(time * 0.45 + k * 1.9);
     glow(ctx, x + 9 * Math.sin(time * 0.6 + k), y, 3.2 + 2.4 * hash(k * 1.3), '#ffdc8c', 0.75 * Math.max(0, Math.sin(time * (0.7 + 0.5 * hash(k)) + k * 2.4)));
   }
+  drawSeason(ctx, map, cam, width, 440, time, calm);
   // leaves off her cradle, coming down slow
   for (let k = 0; k < 4; k++) {
     const v = (time * 0.05 + k / 4) % 1;

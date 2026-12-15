@@ -22,7 +22,7 @@
 //   nqLast     Last Light (all but the lantern): velvet bed curtains drawn from both walls, right up to her lantern
 // (Everything moves on its own eased clock from p, u or plain time; nothing is rounded to a pixel.)
 import { glow, ell, hash, clamp, TAU, mix } from '../marigold/fx.js';
-import { W, S, band, twang, ease, easeIn, sinp, springy, rgbaH, brush, arcPts, cloud, dust, shock, letters } from '../softfx.js';
+import { W, S, band, twang, ease, easeIn, sinp, springy, rgbaH, brush, arcPts, cloud, dust, shock, letters, faded, floorRing, floorPool } from '../softfx.js';
 import { at } from '../canopydoor/paint.js';
 import { cr, poly, drawPiece } from '../bossart/kit.js';
 import { litLantern, crookPiece, HOOK } from './plumes.js';
@@ -33,14 +33,6 @@ const FACE = '"Cherry Swash", "Trebuchet MS", serif';
 const loop = (v) => ((v % 1) + 1) % 1;
 const FLUFF = [DOWN[0], DOWN[1], DOWN[2]];
 const MIST = [LILA[0], LILA[1], LILA[2]];
-// draw at a share of full strength
-const faded = (ctx, al, fn) => {
-  if (al <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha *= clamp(al, 0, 1);
-  fn();
-  ctx.restore();
-};
 const headOf = (z, x, y) => [x, y - (z.from?.def?.h ?? 112) * 0.95];
 
 // Beside her, over her shoulder, where her great glasses and her dreams hang (straight up over her head is her health
@@ -52,35 +44,6 @@ const besideHer = (z, hx, hy) => {
 };
 
 // ---------- Shared bits ----------
-// A ring laid on the floor round (x, y): one brush stroke drawn from its back both ways to the front as g goes 0..1, broad
-// where it comes toward you; a pale light along it.
-function floorRing(ctx, x, y, r, g, al, [hi, mid, lo], w = 4) {
-  if (al <= 0.01 || g <= 0.01) return;
-  faded(ctx, al, () => {
-    for (const [k, c, dy] of [[1.5, lo, 0.5], [1, mid, 0], [0.38, hi, -0.7]]) for (const sd of [-1, 1]) {
-      const pts = arcPts(x, y + dy, r, r * 0.24, -Math.PI / 2, -Math.PI / 2 + sd * Math.PI * g, 24);
-      brush(ctx, pts, (u) => {
-        const a = -Math.PI / 2 + sd * Math.PI * g * u;
-        return w * k * (0.4 + 0.42 * Math.abs(Math.sin(a)) + (Math.sin(a) > 0 ? 0.28 : 0));
-      }, c);
-    }
-  });
-}
-// a soft round of colour lying on the floor
-function floorPool(ctx, x, y, r, al, c0, c1, ky = 0.24) {
-  faded(ctx, al, () => {
-    ctx.translate(x, y);
-    ctx.scale(1, ky);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-    g.addColorStop(0, c0);
-    g.addColorStop(0.75, c1);
-    g.addColorStop(1, c1.replace(/[\d.]+\)$/, '0)'));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, TAU);
-    ctx.fill();
-  });
-}
 // the dome of warm light over a pool of it
 function dome(ctx, x, y, r, al) {
   faded(ctx, al, () => {

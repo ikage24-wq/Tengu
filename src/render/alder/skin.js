@@ -71,8 +71,6 @@ const toward = (c, d, k) => {
 };
 const apply = (M, [x, y]) => [M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5]];
 const lerp2 = (p, q, u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
-// (The light comes from above and in front; the shade side of a limb faces down and back.)
-const SHADE_DIR = [-0.42, 0.91];
 const GUIDE = '#cfc6e2';
 
 export function makeSkin({ J, SC, C, spec }) {
@@ -349,37 +347,6 @@ export function makeSkin({ J, SC, C, spec }) {
     wl.push(widths[widths.length - 1]);
     return [pts, wl];
   };
-  // The limb's shading, worked out bone by bone (each straight run of the limb): a shade band down
-  // the side away from the light and a light down the lit side, each its own straight strip with
-  // round ends, so a bent knee or elbow never folds a stripe into a zigzag; as a bone turns past
-  // the angle where its shade would change sides, it fades out and back in on the other side
-  // instead of jumping across.
-  const bandRuns = (pts) => {
-    const runs = [];
-    let cur = null;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const dx = pts[i + 1][0] - pts[i][0];
-      const dy = pts[i + 1][1] - pts[i][1];
-      const len = Math.hypot(dx, dy);
-      if (len < 1e-3) continue;
-      const ux = dx / len;
-      const uy = dy / len;
-      if (!cur || ux * cur.u[0] + uy * cur.u[1] < 0.985) {
-        cur = { u: [ux, uy], from: i, to: i + 1 };
-        runs.push(cur);
-      } else cur.to = i + 1;
-    }
-    return runs.map((r) => {
-      let nx = -r.u[1];
-      let ny = r.u[0];
-      const d = nx * SHADE_DIR[0] + ny * SHADE_DIR[1];
-      if (d < 0) {
-        nx = -nx;
-        ny = -ny;
-      }
-      return { ...r, n: [nx, ny], fade: smoothstep(Math.abs(d) / 0.3) };
-    });
-  };
   // (a part drawn over the body, the neck, shows only off it)
   const offBody = (ctx, body) => {
     ctx.beginPath();
@@ -387,67 +354,6 @@ export function makeSkin({ J, SC, C, spec }) {
     body.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.closePath();
     ctx.clip('evenodd');
-  };
-  // (the body's edge, in a part's own colour, inside that part: where it comes out of the body)
-  const seamOver = (ctx, a, shape, body, c) => {
-    ctx.save();
-    shape();
-    ctx.clip('nonzero');
-    poly(ctx, body);
-    ctx.strokeStyle = c;
-    ctx.lineWidth = OUT + 0.6;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-    ctx.restore();
-  };
-  // A limb's tube. `rootN`: how many of its first points are its root (a round shoulder and where
-  // it starts inside the body), drawn plain in the body's colour: no edge line, no shading, so the
-  // shoulder melts into the body; the edge line and the shading begin past it, the shading easing
-  // in over a short way so nothing starts at a hard edge.
-  const drawTube = (ctx, a, mode, pts, wl, far, rootN = 0) => {
-    tubePath(ctx, pts, wl);
-    if (mode === 'line') return edge(ctx);
-    const body = colour(a, far ? C.sh : C.base);
-    const n0 = Math.max(0, rootN - 1);
-    const op = pts.slice(n0);
-    const ow = wl.slice(n0);
-    // (A soft line just inside the edge, so a limb over the body still reads: the edge in a deeper
-    // tone, the inside laid over it.)
-    const inset = 0.55;
-    ctx.fillStyle = colour(a, far ? C.deep : C.sh);
-    tubePath(ctx, op, ow);
-    ctx.fill('nonzero');
-    tubePath(ctx, op, ow, -inset);
-    ctx.fillStyle = body;
-    ctx.fill('nonzero');
-    if (rootN) {
-      tubePath(ctx, pts.slice(0, rootN), wl.slice(0, rootN));
-      ctx.fill('nonzero');
-    }
-    ctx.save();
-    tubePath(ctx, op, ow, -inset);
-    ctx.clip('nonzero');
-    // (eased in from nothing over the first few steps past the root)
-    const ease = (i) => (rootN ? smoothstep(i / 4) : 1);
-    const alpha = ctx.globalAlpha;
-    for (const r of bandRuns(op)) {
-      const idx = [];
-      for (let i = r.from; i <= r.to; i++) idx.push(i);
-      // (each stripe tapers to nothing at both ends, so it fades out at a joint, never a dot)
-      const m = idx.length - 1;
-      const taper = (j) => smoothstep(Math.min(j, m - j) / Math.max(1, Math.min(2, m / 2)));
-      ctx.globalAlpha = alpha * r.fade;
-      tubePath(ctx, idx.map((i) => [op[i][0] + r.n[0] * ow[i] * 0.3, op[i][1] + r.n[1] * ow[i] * 0.3]), idx.map((i, j) => ow[i] * 0.42 * ease(i) * (0.35 + 0.65 * taper(j))));
-      ctx.fillStyle = colour(a, far ? C.deep : C.sh);
-      ctx.fill('nonzero');
-      if (!far) {
-        tubePath(ctx, idx.map((i) => [op[i][0] - r.n[0] * ow[i] * 0.31, op[i][1] - r.n[1] * ow[i] * 0.31]), idx.map((i, j) => ow[i] * 0.13 * ease(i) * taper(j)));
-        ctx.fillStyle = colour(a, C.lt);
-        ctx.fill('nonzero');
-      }
-    }
-    ctx.globalAlpha = alpha;
-    ctx.restore();
   };
   const origin = (a, part) => {
     const M = a.blMat(part);
@@ -466,19 +372,12 @@ export function makeSkin({ J, SC, C, spec }) {
     const top = at(a, `cla${k}`, [J[`sh${k}`][0] + inward * A.aw0 * 0.5, J[`sh${k}`][1] + A.aw0 * 0.15], 'stern');
     const [pts, wl] = limbLine([top, sh, lerp2(sh, el, 0.42), el, lerp2(el, wr, 0.3), wr], [A.aw0 * 0.9, A.aw0, A.aw0 * 0.94, A.ew, A.ew * 1.06, A.aw1].map((w) => w * SC), 4);
     // The round shoulder muscle, on the arm: its top level with the shoulder line; it and the
-    // arm's root are drawn plain, melting into the body (drawTube's `rootN`).
+    // arm's root melt into the body.
+    // (2026-12-15: only measured here; limbs.js draws her sleeves, legs and feet as shapes of their own)
     pts.unshift(sh);
     wl.unshift(A.ball * 2 * SC);
     // (this copy: the arm's exact shape kept for the dress, so clothes cover it completely)
     (a.blShapes ??= {})[`arm${k}`] = { pts, wl, sh, el, wr, ball: A.ball * SC };
-    // (the root: the shoulder disc, the run from inside the body up to the shoulder joint (the
-    // first 6 points), and on down the arm while still inside the shoulder's round)
-    const R = A.ball * SC * 0.92;
-    let rootN = 6;
-    while (rootN < pts.length - 2 && Math.hypot(pts[rootN][0] - sh[0], pts[rootN][1] - sh[1]) < R) rootN++;
-    // (the near arm's root lies over the body where the body has eased to its own plain colour, so
-    // it melts in: torso's `seat`)
-    drawTube(ctx, a, mode, pts, wl, k === 'F', rootN);
   }
   function hand(ctx, a, mode, S, k) {
     const A = spec.arm;
@@ -503,33 +402,14 @@ export function makeSkin({ J, SC, C, spec }) {
     // the hip socket, then on down the thigh past the bottom of the hips.)
     // (this copy: the leg's exact shape kept for the dress)
     (a.blShapes ??= {})[`leg${k}`] = { pts, wl, hip, knee, ank };
-    const below = Math.max(0, (lowY - J[`hip${k}`][1]) * SC) + Lg.tw * SC * 0.25;
-    let rootN = 5;
-    while (rootN < pts.length - 2 && Math.hypot(pts[rootN][0] - hip[0], pts[rootN][1] - hip[1]) < below) rootN++;
-    drawTube(ctx, a, mode, pts, wl, k === 'F', rootN);
   }
   function foot(ctx, a, mode, S, k) {
     const Lg = spec.leg;
     const M = a.blMat(`foot${k}`);
-    const far = k === 'F';
     const s = SC;
     const pts = curveThrough([[-Lg.heel * 0.9, -Lg.ftop], [Lg.anw * 0.35, -Lg.ftop * 1.05], [Lg.toe * 0.92, Lg.fbot * 0.42], [Lg.toe, Lg.fbot * 0.8], [Lg.toe * 0.9, Lg.fbot], [-Lg.heel, Lg.fbot], [-Lg.heel * 1.05, Lg.fbot * 0.4], [-Lg.heel * 0.9, -Lg.ftop]], 4).map(([x, y]) => [x * s, y * s]);
     // (this copy: the foot's frame and outline kept for the dress: shoes)
     (a.blShapes ??= {})[`foot${k}`] = { M, pts };
-    ctx.save();
-    ctx.transform(...M);
-    poly(ctx, pts);
-    if (mode === 'line') {
-      edge(ctx);
-      ctx.restore();
-      return;
-    }
-    ctx.fillStyle = colour(a, far ? C.sh : C.base);
-    ctx.fill();
-    ctx.clip();
-    ctx.fillStyle = colour(a, far ? C.deep : C.sh);
-    ctx.fillRect(-Lg.heel * 1.2 * s, Lg.fbot * 0.62 * s, (Lg.heel + Lg.toe) * 1.3 * s, Lg.fbot * s);
-    ctx.restore();
   }
   function neck(ctx, a, mode) {
     const N = spec.neck;
