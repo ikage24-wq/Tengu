@@ -24,12 +24,27 @@ try {
   if (!MAP) throw new Error('no ?map=');
   const stage = document.getElementById('stage');
   const extra = ['portal', 'night'].filter((k) => q.get(k) != null).map((k) => `&${k}=${encodeURIComponent(q.get(k))}`).join('');
-  stage.src = `field-stage.html?map=${encodeURIComponent(MAP)}&s=2${extra}`;
+  // (a dungeon's room can't be opened on its own: its gate first, then a run started and the room walked into)
+  const { MAPS } = await import('../src/data/maps.js');
+  const { DUNGEONS } = await import('../src/data/dungeons.js');
+  const dun = MAPS[MAP]?.dungeon ? Object.entries(DUNGEONS).find(([, d]) => d.rooms.includes(MAP))?.[0] : null;
+  const FIRST = dun ? 'crag' : MAP;
+  stage.src = `field-stage.html?map=${encodeURIComponent(FIRST)}&s=2${dun ? '' : extra}`;
   // (ready: the stage's world on this map and its walk helper there)
   let F = null;
-  for (let i = 0; i < 300 && !(F?.W?.map?.id === MAP && F?.reach); i++) {
+  for (let i = 0; i < 300 && !(F?.W?.map?.id === FIRST && F?.reach); i++) {
     await sleep(100);
     F = stage.contentWindow;
+  }
+  if (dun && F?.W?.map?.id === FIRST) {
+    const load = (p) => F.eval(`import('${p}')`);
+    const [WW, D, B] = await Promise.all([load('/src/world/world.js'), load('/src/world/dungeon.js'), load('/src/world/bots.js')]);
+    F.W.bots ??= B.createBots(F.W, Math.random);
+    WW.loadMap(F.W, DUNGEONS[dun].gate, 'west');
+    D.startRun(F.W, dun);
+    await sleep(400);
+    WW.loadMap(F.W, MAP, q.get('portal') ?? 'start');
+    await sleep(400);
   }
   if (!(F?.W?.map?.id === MAP && F.reach)) throw new Error(`the field stage didn't open ${MAP}`);
   const canvas = F.document.querySelector('canvas');

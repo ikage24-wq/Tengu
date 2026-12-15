@@ -20,14 +20,14 @@ export default {
   ...lay({
     width: 1600, ground: 1040, by: 'y',
     ledges: [
-      { x: 40, y: 300, w: 620, noRope: true, style: 'cdLimb' }, { x: 700, y: 250, w: 170, noRope: true, style: 'leaf', drift: { dx: 110, period: 8 } }, { x: 960, y: 300, w: 600, noRope: true, style: 'cdFungus' },
+      { x: 40, y: 300, w: 620, noRope: true, style: 'cdLimb' }, { x: 700, y: 250, w: 170, noRope: true, style: 'cdLeaf', drift: { dx: 110, period: 8 } }, { x: 960, y: 300, w: 600, noRope: true, style: 'cdFungus' },
       { x: 80, y: 540, w: 560, noRope: true, style: 'cdFungus' }, { x: 720, y: 540, w: 820, noRope: true, style: 'cdLimb' },
       { x: 40, y: 790, w: 700, noRope: true, style: 'cdLimb' }, { x: 900, y: 790, w: 420, noRope: true, style: 'cdFungus' }, { x: 1380, y: 790, w: 180, noRope: true, style: 'cdFungus' },
     ],
     ropes: [
       { x: 600, top: 300, bottom: 540 }, { x: 1200, top: 300, bottom: 540 },
       { x: 300, top: 540, bottom: 790 }, { x: 1000, top: 540, bottom: 790 },
-      { x: 560, top: 790, bottom: 1040 }, { x: 1250, top: 790, bottom: 1040 }, { x: 1440, top: 790, bottom: 1040 },
+      { x: 560, top: 790, bottom: 1040 }, { x: 1250, top: 790, bottom: 1040 }, { x: 1402, top: 790, bottom: 1040 },
     ],
     zones: [
       { name: 'The Sap Well', color: '#ffc870', mobs: [] },
@@ -37,12 +37,13 @@ export default {
     ],
   }),
   height: 1080,
-  look: { sky: ['#2a2038', '#4a3226', '#6a4228'], far: '#4a3226', mid: '#5a3a26', midTrim: '#8ad46a', painted: 'canopydoor', floor: 'painted', islands: 'cdLimb', ropes: 'vine', ceiling: null, clouds: false, props: [], light: 'canopydoor', drift: 'leaf', critters: ['firefly'] },
+  look: { sky: ['#2a2038', '#4a3226', '#6a4228'], far: '#4a3226', mid: '#5a3a26', midTrim: '#8ad46a', painted: 'canopydoor', floor: 'painted', islands: 'cdLimb', ropes: 'cdVine', ceiling: null, clouds: false, props: [], light: 'canopydoor', drift: false, critters: ['firefly'] },
   task: { kind: 'light', object: 'trumpet', label: 'Listen at the bark trumpets' },
   portals: [
-    { id: 'out', x: 60, y: 300, to: 'hollow_gate', toPortal: 'door', label: 'Leave' },
-    { id: 'start', x: 170, y: 300, hidden: true },
-    { id: 'east', x: 1500, y: 1040, to: 'hollow2', toPortal: 'west', sealed: true },
+    // (the knothole itself is the way out, and the root arch the way on, drawn with the room: render/canopydoor/)
+    { id: 'out', x: 170, y: 300, to: 'hollow_gate', toPortal: 'door', label: 'Leave', way: true, labelAt: 84 },
+    { id: 'start', x: 236, y: 300, hidden: true },
+    { id: 'east', x: 1500, y: 1040, to: 'hollow2', toPortal: 'west', sealed: true, way: true, bare: true, labelAt: 158 },
   ],
   // (`word`: what comes out of it, a letter at a time; together top to bottom, his sentence)
   objects: [

@@ -51,7 +51,7 @@ import { drawPaintedGumdropVale, drawPaintedLicoriceMine, drawPaintedCandyKitche
 import { drawPaintedDreamTrain, drawPaintedDreamOffice, drawPaintedDreamOvertime, drawPaintedDreamStore, drawPaintedDreamFlat } from './dreamsets.js';
 import { drawPaintedDawnPalace } from './dawnpalace.js';
 import { drawPaintedHollowTrunk, drawVine, drawPaintedRootRoom, drawRootRope } from './hollowrooms.js';
-import { drawCanopyBack, drawCanopyGround } from './canopydoor/index.js';
+import { drawCanopyBack, drawCanopyGround, drawCanopyVine } from './canopydoor/index.js';
 import { drawBrambleBack, drawBrambleGround } from './brambletunnels/index.js';
 import { drawRootGateBack, drawRootGateGround } from './rootgate/index.js';
 import { drawKitchenBack, drawKitchenGround } from './kitchengarden/index.js';
@@ -5284,6 +5284,11 @@ function drawRopes(ctx, map, cam, time = 0) {
     if (ropeLook === 'painted') continue;
     if (ropeLook === 'vine' && !r.ladder) {
       drawVine(ctx, r, cam, time);
+      continue;
+    }
+    // (the Canopy Door's own, render/canopydoor/)
+    if (ropeLook === 'cdVine') {
+      drawCanopyVine(ctx, r, cam, time, map);
       continue;
     }
     // (the Library's rolling ladders, render/library/)

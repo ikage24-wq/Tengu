@@ -2096,6 +2096,14 @@ function drawDungeonBack(ctx, world, cam, time) {
     const x = p.x - cam.x;
     if (x > -40 && x < VIEW_W + 40) drawSeal(ctx, x, p.y - cam.y, room.cleared, time, world.map.dungeon);
   }
+  // (the Canopy Door knows who walks by, what's been heard and whether the way out is open: render/canopydoor/)
+  if (world.map.id === 'hollow1') {
+    const b = world.body;
+    world.map.cdMovers = [{ x: b.x, y: b.y, vx: b.vx, rope: b.rope }, ...world.mobs.filter((m) => m.hp > 0 && !(m.spawn?.lurk && !m.revealed)).map((m) => ({ x: m.x, y: m.y }))];
+    world.map.cdHeard = Object.fromEntries(room.objects.map((o) => [o.x, o.done ? 1 : (o.progress ?? 0) * 0.9]));
+    if (room.cleared && !world.map.cdOpen) world.map.cdOpenAt = time;
+    world.map.cdOpen = room.cleared;
+  }
   // (the Bramble Tunnels' stump house lights a window for each Sprout home: render/brambletunnels/)
   if (world.map.id === 'hollow3') world.map.sproutsHome = room.objects.filter((o) => o.kind === 'cage' && o.done).length;
   for (const o of room.objects) {
