@@ -24,7 +24,7 @@ const cloudPiece = (v) => piece(`db:back:cloud${v}`, [-110, -96, 110, 8], (P) =>
   // the flat foot, gone violet
   P.detail(poly([[-120, -16], [120, -16], [120, 4], [-120, 4]]), lin(0, -16, 0, 4, [[0, 'rgba(200,150,200,0)'], [1, 'rgba(200,150,200,0.55)']]), { comp: 'source-atop' });
   // (thinning away underneath, so no cloud is cut off with a ruler)
-  P.detail(poly([[-120, -13], [120, -13], [120, 4], [-120, 4]]), lin(0, -13, 0, 2, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,1)']]), { comp: 'destination-out' });
+  P.detail(poly([[-120, -13], [120, -13], [120, 40], [-120, 40]]), lin(0, -13, 0, 2, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,1)']]), { comp: 'destination-out' });
 }, { lw: 0 });
 
 // the sun's road on the water

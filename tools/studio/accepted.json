@@ -30,5 +30,29 @@
         "warn": 0
       }
     }
+  },
+  "trainfield": {
+    "at": "2026-12-15",
+    "said": "Nice, next map",
+    "score": 25,
+    "checks": {
+      "bare-walls": {
+        "bad": 4,
+        "warn": 7,
+        "value": 0.385
+      },
+      "fight-band": {
+        "bad": 0,
+        "warn": 2
+      },
+      "tips": {
+        "bad": 16,
+        "warn": 0
+      },
+      "spots-room": {
+        "bad": 0,
+        "warn": 1
+      }
+    }
   }
 }

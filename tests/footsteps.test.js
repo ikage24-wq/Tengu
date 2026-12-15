@@ -10,7 +10,7 @@ import { gardenMap } from '../src/world/garden.js';
 // and floor points [x, kind]
 const WANT = {
   dawnbeach: { ledges: { shelf: 'stone', headland: 'grass', deck: 'wood', nest: 'wood', jetty: 'wood', lookout: 'wood' }, floor: [[500, 'sand'], [1600, 'sand'], [1900, 'stone']] },
-  trainfield: { floor: [[800, 'grass']] },
+  trainfield: { floor: [[100, 'grass'], [600, 'sand'], [1000, 'grass'], [1900, 'grass']], ledges: { bough: 'wood', roost: 'wood', top: 'wood', den: 'wood' } },
   dock: { floor: [[600, 'wood']] },
   sprout: { ledges: { '-': 'wood', planks: 'wood' }, floor: [[1000, 'stone']] },
   meadow1: { ledges: { bough: 'wood', leaf: 'grass', lookout: 'wood', jetty: 'wood' }, floor: [[600, 'grass']] },
@@ -76,7 +76,7 @@ test('footsteps: every remade map lists its kinds of ground, and every kind is o
     const map = mapOf(id);
     const all = Object.values(WANT[id].ledges ?? {}).concat((WANT[id].floor ?? []).map((f) => f[1]));
     for (const k of all) assert.ok(SOUNDS.has(k), `${id}: ${k}`);
-    if (['trainfield', 'dock', 'ruins'].includes(id)) continue; // one ground all over: the theme's own is right
+    if (['dock', 'ruins'].includes(id)) continue; // one ground all over: the theme's own is right
     assert.ok(map.underfoot, `${id} says what's underfoot`);
     assert.ok(!Array.isArray(map.underfoot), `${id}: underfoot is by place, not the painted floor's material list`);
   }

@@ -45,7 +45,7 @@ test('every surface can be reached from the way in, and left again', () => {
     const surfaces = surfacesOf(map);
     const nav = navOf(map);
     // (The walk paths' walks and jumps, and three moves they don't take: Down + Jump through a ledge onto the floor right
-    // under it, a wide spring - a net - throwing you back up onto a floor over it, and an updraft lifting you to its top.
+    // under it, a spring throwing you up onto a floor over it (the beach's crow's nest), and an updraft lifting you to its top.
     // The Mochi Garden's net under its rope bridge is only reached by dropping through the bridge and left by its bounce,
     // and its cloud bank is left up the updraft; the studio's reach check counts the same, tools/studio/core/layoutchecks.js.)
     const moves = nav.edges.map((list) => list.map((e) => e.to));
@@ -60,7 +60,7 @@ test('every surface can be reached from the way in, and left again', () => {
         if (best >= 0 && !moves[i].includes(best)) moves[i].push(best);
       }
     });
-    for (const sp of (map.springs ?? []).filter((q) => q.w)) {
+    for (const sp of map.springs ?? []) {
       const from = surfaces.findIndex((s) => on(s, sp.x) && Math.abs(s.yAt(sp.x) - (sp.y + (sp.sag ?? 0) / 2)) <= 4 + (sp.sag ?? 0) / 2);
       if (from < 0) continue;
       surfaces.forEach((s, j) => {

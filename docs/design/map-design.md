@@ -59,3 +59,13 @@ at the bottom, and change a principle when a map proves it wrong.
   measure the speed (tests/dawnbeach.test.js does).
 - Went wrong: about twenty animals ("need to chill on the added monsters/animals/critters").
 - To do better: the far sea is a wide even band; more rhythm in the middle distance next time.
+
+**Practice Field (2026-12-16).** The player: "Nice, next map".
+- Worked: one thing everybody wants (the jar) joins every prop; one colour with one meaning (gold is honey) leads the way;
+  three backdrops one after another (bamboo, blossom, sunflowers) so you always know where you are; a climb with a quick
+  way down that lands where you started.
+- Went wrong: the cubs roamed the whole map, into the gate you arrive by and round Kuro. **Give every group of monsters its
+  own stretch** (`x1`, `x2` on the spawn) and keep the arrival and the people calm.
+- Went wrong: the meadow was too short, and the safe-arrival rule dropped a monster without a word: **count the monsters in
+  the running map**, never in the data file.
+- Went wrong: from the top of the tree the far hills were a plain green wall: **look at the far view from the highest ledge**.

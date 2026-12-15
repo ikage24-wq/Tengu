@@ -1,3 +1,19 @@
+# Practice Field, second remake (2026-12-16)
+
+The player: "we need to do this to the first maps" (heavy polish, alive, fitting the place, words made of the place's own material), "you can freely change the layout to make it better", "need to chill on the added monsters/animals/critters". Painted by `src/render/practicefield/`; its old dressing sheet (`src/data/rooms/trainfield.js`) is gone.
+
+The story: Kuro hung the dojo's honey jar high in the great blossom tree, out of the cubs' reach, and the cubs use everything in the dojo to get at it. **Gold here always means honey**, and the drops lead the way east.
+
+West to east: the bamboo gate from the beach; Kuro's raked yard (dojo gate, the target nobody has hit, the crash mat, the pot-helmet dummy, all kept from the first remake's pick); the blossom tree on its rise with the swing; the cubs' tower under the jar; their meadow and their den in a hollow log; the crate the next jar came in, already emptied; the bamboo gate to Sunny Dock. Up the tree: two boughs (or the rope) to Kuro's roost, one more to the top, where the one target Kuro did hit stands. Down: Kuro's line from the roost to the mat.
+
+- Words (BEACH, DOJO, NO HITS, DOCK) are bamboo sticks tied with red cord: `paint.js stickWord`.
+- Six cubs (they were eight), kept to their own side (`x1`, `x2` on their spawns): Kuro's yard and both gates stay calm. The other animals are two butterflies.
+- 2560 wide, so six cubs fit with the safe distance from the dock gate; shorter, the map rules quietly drop some (data/climb.js clearArrivals).
+- The big pictures are painted one a frame as the map opens (`index.js paintAhead`).
+- Tests: `tests/practicefield.test.js`.
+
+---
+
 # Practice Field remake (2026-12-01)
 
 The second of the "first 30 minutes" remakes from scratch (after Dawnlight Beach), built to the Manor's quality in
