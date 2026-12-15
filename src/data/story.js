@@ -575,7 +575,7 @@ export const SCENES = {
     // You wake on Dawnlight Beach, shedding Mochi fluff, and Kuro comes running.
     { together: [{ fx: 'clouds', at: 'player', n: 10 }, { sound: 'nimbusPuff', at: 'player' }], onMap: 'dawnbeach' },
     { emote: 'player', kind: '?', onMap: 'dawnbeach' },
-    { place: 'kuro', x: 640, onMap: 'dawnbeach' },
+    { place: 'kuro', x: 840, onMap: 'dawnbeach' },
     { emote: 'kuro', kind: '!', onMap: 'dawnbeach' },
     { walk: 'kuro', to: 'player', gap: 36, speed: 120, onMap: 'dawnbeach' },
     { together: [{ face: 'player', to: 'kuro' }, { face: 'kuro', to: 'player' }], onMap: 'dawnbeach' },

@@ -9,7 +9,7 @@ import { gardenMap } from '../src/world/garden.js';
 // every ledge kind (by art; '-' a ledge with no art, by its style or the map's own `ledge`) and what you hear on it,
 // and floor points [x, kind]
 const WANT = {
-  dawnbeach: { ledges: { '-': 'stone', planks: 'wood' }, floor: [[400, 'sand'], [1300, 'grass']] },
+  dawnbeach: { ledges: { shelf: 'stone', headland: 'grass', deck: 'wood', nest: 'wood', jetty: 'wood', lookout: 'wood' }, floor: [[500, 'sand'], [1600, 'sand'], [1900, 'stone']] },
   trainfield: { floor: [[800, 'grass']] },
   dock: { floor: [[600, 'wood']] },
   sprout: { ledges: { '-': 'wood', planks: 'wood' }, floor: [[1000, 'stone']] },

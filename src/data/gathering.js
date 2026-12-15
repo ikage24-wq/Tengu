@@ -126,8 +126,8 @@ export const NODES = {
   // The tutorial isle: kelp washed up on the dune and a tree up on the clifftop (no fishing or mining on the
   // tutorial beach, the player's call 2026-12-01); cotton and clover at the practice field's edges, an oak by its far gate.
   dawnbeach: [
-    { ...SPOT.herb(1, 'sea_kelp'), x: 620, y: 640 },
-    { ...SPOT.wood(1), x: 1330, y: 380 },
+    { ...SPOT.herb(1, 'sea_kelp'), x: 968, y: 764 },
+    { ...SPOT.wood(1), x: 2066, y: 488 },
   ],
   trainfield: [
     { ...SPOT.herb(1, 'clover'), x: 170, y: 480 },

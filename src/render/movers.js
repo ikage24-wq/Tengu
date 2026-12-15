@@ -696,6 +696,8 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     if (s.kind === 'lid') continue;
     // (and the Mochi Garden's net its own bounce: render/skygarden/)
     if (s.kind === 'net') continue;
+    // (and Dawnlight Beach's heap of fluff its own: render/dawnbeach/)
+    if (s.kind === 'painted') continue;
     if (s.kind === 'hay') hay(ctx, snap(x), snap(s.y - cam.y), since, time, s.x);
     else if (s.kind === 'gust') vent(ctx, snap(x), snap(s.y - cam.y), time, since);
     else if (s.kind === 'spring') springboard(ctx, snap(x), snap(s.y - cam.y), since);

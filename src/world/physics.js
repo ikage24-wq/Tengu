@@ -289,6 +289,9 @@ export function blockWalls(map, body, nx) {
   if (!dir) return nx;
   const piece = groundPieceAt(map, nx + dir * WALL_PAD);
   if (piece.yAt(nx + dir * WALL_PAD) >= body.y - STICK) return nx;
+  // (A slope of the very ground she walks on is no wall, however steep: read a few px ahead, it held her back to a crawl
+  // on the beach's dune, the player, 2026-12-16: "hard to run on this part".)
+  if (body.onGround && piece === groundPieceAt(map, body.x) && piece.yAt(nx) >= body.y - STICK) return nx;
   const wall = dir > 0 ? piece.x1 : piece.x2;
   body.vx = 0;
   return dir > 0 ? Math.min(nx, Math.max(body.x, wall - WALL_PAD)) : Math.max(nx, Math.min(body.x, wall + WALL_PAD));

@@ -29,11 +29,12 @@ import * as SERPENTSPRINGS from '../../../src/render/serpentsprings/layout.js';
 import * as FROZENPEAK from '../../../src/render/frozenpeak/layout.js';
 import * as BOTTLEGARDEN from '../../../src/render/bottlegarden/layout.js';
 import * as STARFALL from '../../../src/render/starfall/layout.js';
+import * as DAWNBEACH from '../../../src/render/dawnbeach/layout.js';
 import * as SKYGARDEN from '../../../src/render/skygarden/layout.js';
 import { gardenMap } from '../../../src/world/garden.js';
 
 // A painted town's own layout (data only): its buildings' widths, signs, doors and small props (render/<town>/layout.js).
-export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER, harbor: HARBOR, woods: WOODS, glade: GLADE, windycanyon: CANYON, embercrag: CRAG, moonlitridge: RIDGE, moonleafgrove: GROVE, twilightruins: RUINS, shrinepath: SHRINEPATH, teaterraces: TEATERRACES, crystalcave: CRYSTALCAVE, serpentsprings: SERPENTSPRINGS, frozenpeak: FROZENPEAK, bottlegarden: BOTTLEGARDEN, skygarden: SKYGARDEN, starfall: STARFALL };
+export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER, harbor: HARBOR, woods: WOODS, glade: GLADE, windycanyon: CANYON, embercrag: CRAG, moonlitridge: RIDGE, moonleafgrove: GROVE, twilightruins: RUINS, shrinepath: SHRINEPATH, teaterraces: TEATERRACES, crystalcave: CRYSTALCAVE, serpentsprings: SERPENTSPRINGS, frozenpeak: FROZENPEAK, bottlegarden: BOTTLEGARDEN, skygarden: SKYGARDEN, starfall: STARFALL, dawnbeach: DAWNBEACH };
 // The painted map of a painting (the Mochi Garden is built per player, world/garden.js, not in MAPS).
 export const paintedMap = (paint) => Object.values(MAPS).find((m) => m.look?.painted === paint) ?? (paint === 'skygarden' ? gardenMap() : undefined);
 // How far apart two painted things stand at least (px), so no two press into each other (the stove into the fountain).

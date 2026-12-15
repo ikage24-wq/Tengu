@@ -24,7 +24,7 @@ export const QUESTS = {
   tut_lookout: {
     id: 'tut_lookout', name: 'A Better View', giver: 'kuro', minLevel: 1, prereq: 'tut_hello',
     text: "See the cliff behind my camp? Climb up to the lookout on top and look out to sea, and you'll spot the dock where the boat to the mainland ties up. Tell me what you see. I'll be at the Practice Field, just past the clifftop.",
-    objectives: [{ type: 'visit', map: 'dawnbeach', above: 400, place: 'the lookout on the clifftop' }],
+    objectives: [{ type: 'visit', map: 'dawnbeach', above: 500, place: 'the lookout on the clifftop' }],
     rewards: { exp: 40, gold: 15, items: [{ id: 'red_potion', qty: 3 }] },
   },
   tut_practice: {

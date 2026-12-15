@@ -129,3 +129,22 @@ test('on every field map, party members can travel between any two surfaces open
     }
   }
 });
+
+// (2026-12-16, the beach's old dune: a slope read a few px ahead passed for a wall, and held her to a tenth of her speed.)
+test('a steep slope is walked at full speed, at any speed; a cliff still stops you', async () => {
+  const { createBody: body0, stepBody: go, WALK_SPEED: V } = await import('../src/world/physics.js');
+  const hill = { width: 1000, height: 400, groundY: 300, platforms: [], ropes: [], terrain: [[0, 300], [400, 300], [422, 254], [520, 254], [542, 300], [800, 300], [800, 200], [1000, 200]] };
+  for (const speed of [100, 160]) for (const dt of [1 / 60, 1 / 30]) for (const [from, to] of [[300, 640], [640, 300]]) {
+    const b = body0(from, 300);
+    const dir = Math.sign(to - from);
+    let t = 0;
+    while ((to - b.x) * dir > 0 && t < 30) {
+      go(b, hill, { left: dir < 0, right: dir > 0 }, dt, { speed });
+      t += dt;
+    }
+    assert.ok(t < 340 / ((V * speed) / 100) + 0.35, `${from} to ${to} at ${speed}%, ${Math.round(1 / dt)} frames: ${t.toFixed(2)} s`);
+  }
+  const b = body0(700, 300);
+  for (let i = 0; i < 180; i++) go(b, hill, { right: true }, 1 / 60);
+  assert.ok(b.x < 800 && b.y === 300, 'the cliff stops you');
+});

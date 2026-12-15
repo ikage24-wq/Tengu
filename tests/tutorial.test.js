@@ -25,11 +25,11 @@ test('a new character can play the tutorial island from the beach to Sprout Vill
   const w = createWorld(c);
   assert.equal(w.map.id, 'dawnbeach');
   assert.equal(currentLesson(c).step, 0);
-  // Walk, then hop up onto the dune by the boat (part of the ground since the cove remake, 2026-12-01).
+  // Walk, then hop up onto the dune past the boat (part of the ground; moved there by the 2026-12-15 remake).
   run(w, keys('ArrowRight'), 1);
   run(w, idle, 0.2);
   assert.ok(step(w) >= 1, 'walking done');
-  w.body.x = 545;
+  w.body.x = 880;
   run(w, (i) => (i < 20 ? keys('ArrowRight', 'Space') : keys('ArrowRight')), 0.35);
   run(w, idle, 1);
   assert.ok(step(w) >= 2, `onto the dune (at ${Math.round(w.body.x)}, ${Math.round(w.body.y)})`);

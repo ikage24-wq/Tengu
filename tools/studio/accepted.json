@@ -10,5 +10,25 @@
         "value": 0.356
       }
     }
+  },
+  "dawnbeach": {
+    "at": "2026-12-15",
+    "said": "otherwise this is good, and seems a bit cohesive ... this seems really nice so far",
+    "score": 30,
+    "checks": {
+      "bare-walls": {
+        "bad": 4,
+        "warn": 7,
+        "value": 0.262
+      },
+      "fight-band": {
+        "bad": 0,
+        "warn": 2
+      },
+      "tips": {
+        "bad": 9,
+        "warn": 0
+      }
+    }
   }
 }

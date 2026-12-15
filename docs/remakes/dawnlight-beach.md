@@ -1,3 +1,17 @@
+# Dawnlight Beach, second remake (2026-12-15)
+
+The player: "we need to do this to the first maps. same prompt as the one I sent. for the dungeon remake" (heavy polish, alive, fitting the place, words made of the place's own material) and "you can freely change the layout to make it better". Painted by `src/render/dawnbeach/`; its old dressing sheet (`src/data/rooms/dawnbeach.js`) is gone.
+
+West to east: the broken jetty; your boat, burst open with pink fluff (its deck heap throws you up to the crow's nest); the dune; the crabs' castle, roofed with your fluff; the tide pool; Kuro's camp; the headland with a glowing grotto through its foot. Two ways up: the rope and two shelves, or the net out of the grotto's skylight. On top the lookout, the limp windsock, the signpost and the whale-rib arch.
+
+- Words (OURS, NO WIND, LOOK, FIELD) are laid in shells: `paint.js shellWord`.
+- No wind: sail, windsock and flags hang straight down. The life is sea, light, fire, steam and things that stir as you pass.
+- Few animals, on purpose ("need to chill on the added monsters/animals/critters"): two crabs carrying fluff, their king, one gull, the old turtle, three fish.
+- The big pictures are painted one a frame as the map opens (`index.js paintAhead`), so walking to the headland never stalls.
+- Tests: `tests/dawnbeach.test.js`.
+
+---
+
 # Dawnlight Beach remake (2026-12-01)
 
 The very first map a new player sees: the first of the "first 30 minutes" remakes from scratch (the player's call,

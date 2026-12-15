@@ -33,6 +33,8 @@ const L = {
   '.': [0.08, [[0.02, -0.11, 0.06, -0.03]]],
   ' ': [0.36, []],
 };
+// (the cuts of each letter, for words laid in something else: the beach's shells, render/dawnbeach/)
+export const LETTERS = L;
 const GAP = 0.16;
 const gapOf = (c) => (c === '.' ? 0.18 : GAP);
 const letters = (word) => word.replace(/…/g, '...').toUpperCase().split('');

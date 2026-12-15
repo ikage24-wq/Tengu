@@ -25,6 +25,9 @@ export const WATERS = {
   spring: { top: '#b0eeff', mid: '#6ccbe8', deep: '#3f86c4', foam: '#ffffff', glint: '#e8faff' },
   hot: { top: '#d4f6ee', mid: '#94dcd2', deep: '#5aaabc', foam: '#ffffff', glint: '#ffffff' },
   cave: { top: '#8fe4ff', mid: '#4f9ed8', deep: '#33438e', foam: '#d8f6ff', glint: '#bff4ff' },
+  // (Dawnlight Beach's: the tide pool, clear over sand, and the grotto's, lit from inside)
+  tide: { top: '#bff4ea', mid: '#84dcd4', deep: '#58b4c0', foam: '#ffffff', glint: '#f4fffc' },
+  grotto: { top: '#b4fff0', mid: '#4cd4d0', deep: '#2874ac', foam: '#eafffa', glint: '#d8fff6' },
   star: { top: '#8a7ad8', mid: '#4a3f9c', deep: '#1d1b52', foam: '#e6dcff', glint: '#fff6c8' },
   cloud: { top: '#d6ecff', mid: '#a6ccff', deep: '#7c9ee8', foam: '#ffffff', glint: '#ffffff' },
   // Lily Lake (the Mochi race's, its redraw 2026-11-13): a clear summer lake, turquoise over sand;
@@ -48,7 +51,7 @@ const hash = (n) => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);
 };
-const calm = (w) => (w.kind === 'cloud' ? 0.6 : w.kind === 'hot' || w.kind === 'cave' ? 0.7 : 1);
+const calm = (w) => (w.kind === 'cloud' ? 0.6 : w.kind === 'hot' || w.kind === 'cave' || w.kind === 'grotto' ? 0.7 : w.kind === 'tide' ? 0.3 : 1);
 export const swell = (x, time, k = 1) => (Math.sin(x * 0.045 + time * 1.6) * 1.4 + Math.sin(x * 0.11 - time * 2.3) * 0.6) * k;
 
 // The water's outline: its rolling surface, then back along the bed (a little below it, so the
