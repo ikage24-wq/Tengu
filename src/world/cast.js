@@ -43,7 +43,7 @@
 // back. A scene that ends on a set comes back on its own.
 
 import { getMap } from '../data/maps.js';
-import { createBody } from './physics.js';
+import { createBody, groundAt } from './physics.js';
 import { rollMochi } from '../data/mochi-genes.js';
 import { easedPace } from './pace.js';
 import { SCENES } from '../data/story.js';
@@ -124,9 +124,11 @@ function addCast(world, step) {
     const side = !m ? 1 : step.inward != null ? Math.sign(world.map.width / 2 - m.x) || 1 : (m.heading ?? m.dir) < 0 ? -1 : 1;
     if (m) step = { ...step, x: m.x + side * (step.inward ?? step.dx ?? 0), y: m.y, ...(step.inward != null ? { facing: -side } : {}) };
   }
+  // (given no height on a map with slopes, they stand on its ground, and keep to it as they walk)
+  const onFloor = step.y == null && Boolean(world.map.terrain);
   const a = {
     // (`x: 'escort'`: where the little Mochi you've brought home is standing: world/escort.js.)
-    id: step.cast, kind, x: step.x === 'escort' ? world.escort?.x ?? 320 : step.x ?? 320, y: step.y === 'escort' ? world.escort?.y ?? world.map.groundY : step.y ?? world.map.groundY ?? 344, facing: step.facing ?? 1,
+    id: step.cast, kind, x: step.x === 'escort' ? world.escort?.x ?? 320 : step.x ?? 320, y: step.y === 'escort' ? world.escort?.y ?? world.map.groundY : step.y ?? (onFloor ? groundAt(world.map, step.x ?? 320) : world.map.groundY ?? 344), onFloor, facing: step.facing ?? 1,
     alpha: step.hidden ? 0 : 1, lift: 0, sink: step.sink ?? 0, tilt: 0, h: step.h ?? HEIGHT[kind] ?? 30,
     name: step.name ?? null, color: step.color ?? null, behind: Boolean(step.behind), clipY: step.clipY ?? null, pose: step.pose ?? 'idle',
     mob: step.mob ?? null, seat: step.seat ?? null, sleepwalk: Boolean(step.sleepwalk), human: Boolean(step.human), crown: step.crown ?? false, sprout: step.sprout ?? false, sproutT: step.sprout ? 1 : 0, awake: Boolean(step.awake),
@@ -400,6 +402,7 @@ export function castStep(world, step) {
       }
       if (dir) a.facing = dir;
       a.x = nx;
+      if (a.onFloor) a.y = groundAt(world.map, nx);
       return nx === target;
     };
   }

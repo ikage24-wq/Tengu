@@ -1730,7 +1730,7 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   if (world.map.night > 0) {
     // (where a lamplighter does the rounds, only the lamps they've lit: world/townlife/brain.js)
     const lit = world.town?.lit;
-    for (const l of world.map.lamps ?? []) if (!lit || world.town.lampsLit || [...lit].some((x) => Math.abs(x - l.x) < 30)) lights.push({ x: l.x - cam.x, y: l.y - cam.y, r: 80, c: l.c });
+    for (const l of world.map.lamps ?? []) if (!lit || l.always || world.town.lampsLit || [...lit].some((x) => Math.abs(x - l.x) < 30)) lights.push({ x: l.x - cam.x, y: l.y - cam.y, r: 80, c: l.c });
     // (Each monster on screen lifts a little of the dusk round itself, so a dark one still reads on
     // a dark map: 2026-11-19, the Kettle Tanuki, Moss Owlet and Root Imp vanished at night.)
     for (const m of world.mobs) {

@@ -8,6 +8,8 @@ import { SCENES } from '../src/data/story.js';
 import { createCharacter } from '../src/core/character.js';
 import { createWorld, updateWorld, loadMap } from './support/world.js';
 import { playScene, advanceScene } from '../src/world/story.js';
+import { MAPS } from '../src/data/maps.js';
+import { groundAt } from '../src/world/physics.js';
 
 const DT = 1 / 60;
 const idle = { held: new Set(), pressed: new Set() };
@@ -707,8 +709,9 @@ test('a beaten boss stands up for its farewell, then leaves the room for good', 
 // for the whole scene, the world being paused)
 test('a scene starts with the hero standing on the floor, never inside it', () => {
   const w = inSprout();
+  const floor = groundAt(MAPS.sprout, 3440);
   w.body.x = 3440;
-  w.body.y = 480;
+  w.body.y = floor + 24;
   playScene(w, 'malv_mob_done');
-  assert.equal(w.body.y, 456, 'stood back on top of the square');
+  assert.equal(w.body.y, floor, 'stood back on top of the square');
 });

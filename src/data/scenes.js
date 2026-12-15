@@ -127,7 +127,7 @@ export const SIDE_SCENES = {
     { who: 'malvina', text: 'The petals! The fuzz! A pinch of this... a flurry of that... and behold: WILTING POWDER. Every flower in Sprout Village shall droop in SHAME!', mood: 'scheme' },
     { together: [{ perform: 'malvina', move: 'vswirl', as: 'ohoho' }, { fx: 'sparkle', at: 'malvina', n: 14 }] },
     { who: null, text: 'She flings the powder over the flowerbeds with a mighty swirl of her cape. The flowers do not droop. The flowers grow to the size of umbrellas.' },
-    { together: [{ fx: 'petals', at: 'malvina', n: 24 }, { fx: 'petals', at: { x: 3491, y: 416 }, n: 18 }, { emote: 'player', kind: '!', dur: 1.2 }] },
+    { together: [{ fx: 'petals', at: 'malvina', n: 24 }, { fx: 'petals', at: { x: 3491, y: 618 }, n: 18 }, { emote: 'player', kind: '!', dur: 1.2 }] },
     { who: 'player', text: '...Malvina, is that fertiliser?' },
     { together: [{ perform: 'malvina', move: 'vstomp', as: 'tantrum' }, { shake: 1.2, dur: 0.3 }] },
     { who: 'malvina', text: "It is NOT fertiliser! It is a powder of WILTING! They're simply wilting... upwards. It's a very advanced kind.", mood: 'tantrum' },
@@ -1025,7 +1025,7 @@ export const SIDE_SCENES = {
   ],
   clover_parade_done: [
     { who: 'clover', text: 'Feathers for the plume, Kestrel for the banner. It is PARADE TIME!', mood: 'happy' },
-    { together: [{ walk: 'player', to: 4050, speed: 110 }, { walk: 'kestrel', to: 4175, speed: 80 }, { walk: 'posy', to: 3995, speed: 150 }, { cam: { x: 4110, y: 380 }, dur: 1.2 }] },
+    { together: [{ walk: 'player', to: 4050, speed: 110 }, { walk: 'kestrel', to: 4175, speed: 80 }, { walk: 'posy', to: 3995, speed: 150 }, { cam: { x: 4110, y: 582 }, dur: 1.2 }] },
     { together: [{ face: 'kestrel', to: 'clover' }, { face: 'posy', to: 'clover' }, { face: 'player', to: 'clover' }] },
     { who: null, text: 'The parade is one bun long. Muffin hops down the lane in a feather plume, Kestrel marches behind with a banner reading MUFFIN: GOLDEN ON THE INSIDE, and Posy throws confetti at anything that moves.' },
     { together: [{ fx: 'confetti', at: 'clover', n: 34 }, { fx: 'feathers', at: 'clover', n: 12 }, { jump: 'posy', height: 14 }, { emote: 'kestrel', kind: 'sweat', dur: 1.4 }, { fx: 'notes', at: 'clover', n: 10 }] },

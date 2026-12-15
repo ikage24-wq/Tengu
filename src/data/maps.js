@@ -167,12 +167,12 @@ Object.assign(MAPS, {
   coin_inn,
 });
 // The road down to Coinbridge leaves Sprout Village's Gate Lane, past the farmhouse.
-MAPS.sprout.portals.push({ id: 'coin', x: 900, y: 480, to: 'coinbridge', toPortal: 'west', label: 'Coinbridge', labelAt: 104, way: true, signed: true, wipe: ['#ffd9a8', '#fff6e4'] });
+MAPS.sprout.portals.push({ id: 'coin', x: 900, y: 840, to: 'coinbridge', toPortal: 'west', label: 'Coinbridge', labelAt: 130, way: true, signed: true, wipe: ['#ffd9a8', '#fff6e4'] });
 // The path up the hill at the village's west end, to the Mochi palace and the Queen's Bedchamber.
-MAPS.sprout.portals.push({ id: 'palace', x: 120, y: 480, to: 'royal_bed', toPortal: 'door', label: "Queen's Palace", style: 'mochi', labelAt: 140, way: true, signed: true, wipe: ['#c8b8ff', '#f6c8e6'] });
+MAPS.sprout.portals.push({ id: 'palace', x: 120, y: 880, to: 'royal_bed', toPortal: 'door', label: "Queen's Palace", style: 'mochi', labelAt: 162, way: true, signed: true, wipe: ['#c8b8ff', '#f6c8e6'] });
 // The lane to the Mochi Market and your own Mochi Garden beyond it (world/market.js), at the east
 // end of Windmill Square.
-MAPS.sprout.portals.push({ id: 'garden', x: 3780, y: 480, to: 'mochi_market', toPortal: 'sprout', label: 'Mochi Market', style: 'mochi', labelAt: 140, way: true, signed: true, wipe: ['#ffc8d8', '#fff4ec'] });
+MAPS.sprout.portals.push({ id: 'garden', x: 3780, y: 682, to: 'mochi_market', toPortal: 'sprout', label: 'Mochi Market', style: 'mochi', labelAt: 162, way: true, signed: true, wipe: ['#ffc8d8', '#fff4ec'] });
 
 // The prologue's two rooms (render/prologue.js), off every road: a story scene cuts to them
 // (world/cast.js sets). Hayate's flat in the human world at 2 a.m., and the Queen's Bedchamber on
@@ -409,7 +409,7 @@ MAPS.dawnpalace = dawnpalace;
 MAPS.dawnpalace.trialBoss = 'alarm';
 // (Always dawn there, and never rain: its own light, whatever the clock.)
 MAPS.dawnpalace.ownLight = true;
-MAPS.sprout.portals.push({ id: 'dawnpalace', x: 380, y: 480, to: 'dawnpalace', toPortal: 'west', label: 'Palace Lawn', labelAt: 184, way: true, signed: true, wipe: ['#ffb0c8', '#ffe0a8'] });
+MAPS.sprout.portals.push({ id: 'dawnpalace', x: 380, y: 880, to: 'dawnpalace', toPortal: 'west', label: 'Palace Lawn', labelAt: 196, way: true, signed: true, wipe: ['#ffb0c8', '#ffe0a8'] });
 
 // Lilith's grotto behind the waterfall keeps its own rose-lit dusk, day or night.
 MAPS.grotto.ownLight = true;

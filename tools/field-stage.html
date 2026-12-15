@@ -336,8 +336,14 @@ window.cropSeams = (rows, log, map) => {
   // share a few pixels at each seam, so their boxes overlap there rather than only touch.)
   const kind = (pc) => pc.key.split(':').slice(0, 2).join(':');
   const same = (a0, a1, b0, b1) => Math.abs(a0 - b0) <= 4 && Math.abs(a1 - b1) <= 4;
+  // (numbered strips, one beside the next, may each be painted to their own height where the ground climbs: the strip
+  // numbered one more or one less carries on from this edge all the same. 2026-12-16, Sprout Village's hill.)
+  const num = (pc) => (/:\d+$/.test(pc.key) ? Number(pc.key.split(':').pop()) : NaN);
   const met = (b, side) => {
     const sib = all.filter((o) => o !== b && kind(o.pc) === kind(b.pc));
+    const step = side === 'left' ? -1 : side === 'right' ? 1 : 0;
+    const beside = step && all.find((o) => kind(o.pc) === kind(b.pc) && num(o.pc) === num(b.pc) + step);
+    if (beside && Math.abs((step < 0 ? beside.x1 - b.x0 : b.x1 - beside.x0)) <= 4) return true;
     if (side === 'left') return b.x0 <= 2 || sib.some((o) => o.x0 < b.x0 - 3 && o.x1 >= b.x0 - 3 && same(b.y0, b.y1, o.y0, o.y1));
     if (side === 'right') return b.x1 >= W - 2 || sib.some((o) => o.x1 > b.x1 + 3 && o.x0 <= b.x1 + 3 && same(b.y0, b.y1, o.y0, o.y1));
     if (side === 'top') return b.y0 <= 2 || sib.some((o) => o.y0 < b.y0 - 3 && o.y1 >= b.y0 - 3 && same(b.x0, b.x1, o.x0, o.x1));

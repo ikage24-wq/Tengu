@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { createWorld, loadMap, updateWorld, interact } from './support/world.js';
 import { createCharacter } from '../src/core/character.js';
 import { playScene } from '../src/world/story.js';
+import { groundAt } from '../src/world/physics.js';
 
 const input = { held: new Set(), pressed: new Set(), locked: false };
 function dayIn(from = 5, hours = 24, setup = null) {
@@ -74,7 +75,7 @@ test('a keeper dozing at their post at night: ring the bell and the shop opens',
   const lulu = w.map.npcs.find((n) => n.id === 'lulu');
   assert.equal(w.town.people.lulu.act.kind, 'sleep', 'Lulu dozes at her stall at one in the morning');
   w.body.x = lulu.post;
-  w.body.y = 480;
+  w.body.y = lulu.y ?? groundAt(w.map, lulu.post);
   w.events.length = 0;
   interact(w);
   assert.ok(w.events.some((e) => e.type === 'talk' && e.npc === 'lulu'), 'her shop opens');

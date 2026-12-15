@@ -82,3 +82,14 @@ at the bottom, and change a principle when a map proves it wrong.
 - Went wrong at first: at night the far hill was see-through; **darken a far piece, never fade it**.
 - Went wrong: the scene the whole map was built round had never played; an older goodbye overruled it. **Play every scene
   the map leans on, through the real hand-in, before building on it.**
+
+**Sprout Village (2026-12-16).** The player: "Nice", and then: every other map the same way.
+- Worked: one machine (the rope) joins every building, so a street of separate shops became one place; one colour
+  (yellow) says what turns with it.
+- Worked: cutting the ground open turned the emptiest third of every screen into small rooms with their own jokes.
+- Worked: a hill in gentle steps gives every house its own floor; the far view shows where you came from and where you go.
+- Went wrong at first: houses, lamps and people stood on slope edges after the ground changed. **Level shelves first, then
+  houses on the shelves, then slopes only between them**; let the tests list who stands on a slope.
+- Went wrong at first: scenes stood people at fixed heights. They now stand on the ground (`world/cast.js`).
+- Went wrong at first: flags flew with no wind. **Ask of every moving thing what moves it.**
+- Went wrong at first: the quietest end of the map had no life. The life check finds it; give it a part of the same idea.

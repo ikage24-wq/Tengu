@@ -278,7 +278,7 @@ function roses(ctx, x, y, k, time) {
 // an embossed bridge, as it turns).
 function coin(ctx, x, y, k, time) {
   const cx = x;
-  const cy = y - 80;
+  const cy = y - 104;
   const spin = k > 0.3 ? Math.cos(time * 5) : Math.cos(Math.sin(time * 0.8) * 0.35);
   const sx = Math.max(0.12, Math.abs(spin));
   ctx.save();

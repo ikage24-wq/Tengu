@@ -1,3 +1,33 @@
+# Sprout Village, remade from scratch (2026-12-16)
+
+The first maps get the dungeon rooms' brief: heavily polished, alive, words made of the place's own material, layout
+free to change. The sentence the map is built from: **the wind stopped, so the whole village takes turns heaving one
+long rope by hand, and everything in town is hitched to it.**
+
+- **The rope** (`sproutvillage/machine.js`, `turnOf`): Bram, Dot and Lump heave it by the windmill. One heave moves the
+  sails, the flour sacks on the line over Market Lane, the bakery's kneading bowl, the capsule machine, the fountain's
+  pump, the bunting, and Kestrel's loop of moving targets. **Yellow means it turns with the rope**, and nothing else is
+  that yellow.
+- **When the wind is back** (the finale, `map.sproutWind`): it all runs by itself, the last of the bunting lifts, the
+  pennants fly, the smoke leans, and a plaque over the mill's door thanks the player by name.
+- **The ground is a hill** now, not a flat street: up from the boat to Market Lane and Windmill Square, down to the
+  range and the meadow. Vegetables grow on its banks; no bank is steeper than a run (tests measure it).
+- **Cut open:** seven cellars under the houses (festival lanterns, a turnip too big to pull, the bakery, capsules, the
+  mill's gears, the fountain's cistern, Malvina's lab with its spyglass), roots, lost things, the bones of a whale-fish.
+- **A second way through:** the bakery's hoist to the roofs, the mill's ladder, and a ride back down the flour line.
+- **Words:** planted hedges on boards of earth that flower as you come near (`words.js`). Doors keep the game's own labels.
+- **Far view** (`back.js`, `layout.js BACK`): Sunny Dock where you came from, the Queen's palace where the story goes,
+  the meadows ahead, and the rest of the village over the hill.
+- **No animals added.**
+
+Checks: `tests/sproutvillage.test.js` (ground, decks, slopes, the roof route, the cellars), the far view and "every
+thing has life" lists have no old gaps left. Found on the way: scenes used to stand people at fixed heights; they now
+stand on the ground wherever it is (`world/cast.js`).
+
+---
+
+The notes below are the first remake's (2026-12-02); its layout and art are gone.
+
 # Sprout Village remake (2026-12-02)
 
 The fourth of the "first 30 minutes" remakes from scratch, and the biggest: the first town. Built to the Manor's

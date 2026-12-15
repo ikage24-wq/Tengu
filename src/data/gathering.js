@@ -149,7 +149,7 @@ export const NODES = {
   // Towns: a cozy spot or two, never in the way. Sprout's Garden Corner has a flower bed by the
   // duck pond; Ember Crag a copper seam in the Training Yard where the canyon road comes up; Moonleaf Grove chanterelles at the west
   // root's foot on Lantern Lane and duskcaps in the Rune Garden's rune ring at night.
-  sprout: [{ ...SPOT.herb(1, 'clover'), x: 1820, y: 480 }],
+  sprout: [{ ...SPOT.herb(1, 'clover'), x: 1832, y: 740 }],
   // Pastel Harbor: sea kelp washed up on the shore between the pier and the lighthouse.
   harbor: [{ ...SPOT.herb(1, 'sea_kelp'), x: 3130, y: 480 }],
   crag: [{ ...SPOT.ore(1), x: 220, y: 940 }],

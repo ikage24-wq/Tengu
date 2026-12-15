@@ -1,30 +1,38 @@
-// Sprout Village (redrawn 2026-12-02 to the Manor's quality, from the player's OK'd concept,
-// studio/concept/sprout-village-concept.png; data/maps.js sprout, `painted: 'sprout'`). Your first town, along a
-// lane west to east: Gate Lane (the Mochi gate up to the palace, the welcome arch, Mira's kiosk, the Coinbridge road,
-// the farmhouse, Poppy's bakery), Market Lane (the capsule machine, Lulu's and Pip's stalls), the little river under
-// its footbridge with the mill's water wheel turning (the windmill can't, no wind), Windmill Square a step up (the
-// windmill, the stove, the fountain, Posy's party board, the workshop, Malvina's tower), the Mochi Market gate, and
-// the Archers' Range (Kestrel's lodge, the watchtower, the targets) out to the meadow gate.
-//   drawSproutBack    the far view (scenery.js, in place of the flat silhouettes): the hills, the Queen's palace on
-//                     the west hill, the far village among blossom trees
-//   drawSproutGround  everything behind the walkers (scenery.js BEHIND_GROUND; the map's floor is `painted`): the
-//                     trees, the buildings, the lanes, the river and its water, the wheel, the bridge, the windmill's
-//                     sails, the lamps and the cushions
-//   drawSproutStreet  what stands in front of the buildings (town.js drawStreet): the stove's fire and pot, the
-//                     fountain and its water, the craft bench, the capsule machine, the chimneys' smoke
-//   drawSproutLife    over it all (scenery.js drawCritters): lamplight at dusk, drifting petals
+// Sprout Village (2026-12-02, laid out afresh on its hill 2026-12-16 in the manner of the beach, the field and the dock;
+// the player: "we need to do this to the first maps"; "you can freely change the layout to make it better"). What
+// happened here: the wind stopped on festival night, so the windmill can't turn; everybody takes turns heaving it round
+// by hand on one long rope, and everything in the village is hitched to that rope. Yellow wheels turn with it. On every
+// heave the whole hill moves a notch: the sails, the sacks on the flour line, the fountain, the dough in the cellar.
+// Once the wind is back (`map.sproutWind`) it all runs by itself, and the rest of the bunting goes up.
+//   layout.js where everything stands     ground.js shared paints, the stream, its bridge
+//   hill.js   the hill, cut open          cellars.js what's under the houses
+//   machine.js the rope and all it turns  words.js  its words, grown from seed
+//   buildings.js the houses and props     doors.js  the doorways, with a peek of where each goes
+//   back.js   the far view
+//   drawSproutBack    (scenery.js) the far view
+//   drawSproutGround  (scenery.js BEHIND_GROUND; the map's floor is `painted`) everything behind the walkers
+//   drawSproutStreet  (town.js drawStreet) what stands in front of the buildings: stove, fountain, bench, machine, rope
+//   drawSproutLife    (scenery.js drawCritters) lamplight at dusk, drifting petals
+//   drawSproutFront   (scenery.js) the near petals
 // Everything still is painted once (bossart/kit.js pieces); only light, water, smoke and the turning parts are drawn
 // each frame.
-import { TAU, rgba, cr, poly, ell, lin, rad, piece, drawPiece, drawPieceRows } from '../bossart/kit.js';
-import { LANE, SQ, RIVER, WATER_Y, SQUARE, groundY, lanePiece, vergePiece, riverBedPiece, bridgePiece, squarePiece, rampPiece, endStonePiece, laneBitsPiece, OUT, WOOD, PETAL, SKYW } from './ground.js';
-import { GLOBE, ANVIL_AT, gachaBodyPiece, gachaGlassPiece, crankPiece, benchPiece, MILL, FOUNTAIN, TOWER, WARM, PINK, CROWN_AT, BALLOONS, blossomCrownPiece, balloonPiece, blossomTreePiece, mochiGatePiece, welcomeArchPiece, kioskPiece, roadGatePiece, farmhousePiece, bakeryPiece, stallPiece, windmillPiece, ladderPiece, stovePiece, potLidPiece, fountainPiece, workshedPiece, villainTowerPiece, boardPiece, lodgePiece, watchtowerPiece, targetPiece, rangeBitsPiece, trellisPiece, lampPiece, cushionPiece } from './buildings.js';
-import { HEAVE } from './layout.js';
-const ease = (u) => u * u * (3 - 2 * u);
+import { TAU, rgba, poly, ell, lin, piece, drawPiece, drawPieceRows } from '../bossart/kit.js';
+import { OUT, WOOD, PETAL, SKYW, SQ, LANE, RIVER, WATER_Y, RIVER_BED, groundY, riverBedPiece, bridgePiece } from './ground.js';
+import { GLOBE, ANVIL_AT, gachaBodyPiece, gachaGlassPiece, crankPiece, benchPiece, MILL, FOUNTAIN, TOWER, WARM, PINK, CROWN_AT, BALLOONS, blossomCrownPiece, balloonPiece, blossomTreePiece, mochiGatePiece, welcomeArchPiece, kioskPiece, roadGatePiece, farmhousePiece, bakeryPiece, stallPiece, windmillPiece, ladderPiece, stovePiece, potLidPiece, fountainPiece, workshedPiece, villainTowerPiece, boardPiece, lodgePiece, watchtowerPiece, targetPiece, rangeBitsPiece, trellisPiece, lampPiece, cushionPiece, deckPiece, planksPiece, porchPiece, MINT } from './buildings.js';
+import { PLACES, LAMPS, CUSHIONS, TARGETS, TREES, LANE_BITS, PULLEY, CELLARS, DECK, PLANKS, PORCH, HOIST, WIDTH } from './layout.js';
 import { drawDoorPeeks, drawDoorLife } from './doors.js';
+import { STRIP, STRIPS, DEEP, stripPiece, matPiece, chalkPiece } from './hill.js';
+import { drawCellar, drawSpyglass, cellarPiece } from './cellars.js';
+import { turnOf, drawFlourLine, drawEastRope, drawHoist, drawRunners, drawGear, cord } from './machine.js';
+import { tipsOf, bloom } from './words.js';
+import { drawBack } from './back.js';
 import { drawGlobe } from '../gacha.js';
 import { puff } from '../fxkit.js';
+import { phase } from '../phase.js';
+export { PLACES, LAMPS };
 
 const ID = 'sprout';
+const ease = (u) => u * u * (3 - 2 * u);
 const both = (ctx, pc) => {
   drawPiece(ctx, pc, 'line');
   drawPiece(ctx, pc, 'fill');
@@ -45,139 +53,54 @@ function glow(ctx, x, y, r, c, a) {
 }
 const breathe = (time, k) => 0.9 + 0.1 * Math.sin(time * 1.7 + k * 2.3) * Math.sin(time * 0.6 + k);
 
-// ---------- Where everything stands (layout.js, shared with the studio's overlap check) ----------
-import { PLACES, LAMPS, CUSHIONS, TARGETS, TREES, LANE_BITS, PULLEY } from './layout.js';
-import { phase } from '../phase.js';
-export { PLACES, LAMPS };
-// The lanes in stretches (no piece grows huge), the square in two.
-const LANES = [[-10, 600], [600, 1200], [1200, 1800], [1800, 2480], [2680, 2750], [3650, 4300], [4300, 4910]];
-const SQUARES = [[2750, 3200], [3200, 3650]];
-const VERGES = [[-10, 1200], [1200, 2400], [2400, 3600], [3600, 4910]];
-
-// ---------- The far view ----------
-// The village's far side: lilac hills far off with the Queen's palace on the west hill (pink domes, white walls, a
-// flag), nearer green hills dotted with little roofs and blossom puffs, a soft haze at their feet.
-function farHill(x) {
-  return 322 + Math.sin(x * 0.004) * 22 + Math.sin(x * 0.011) * 7 - 60 * Math.exp(-(((x - 300) / 220) ** 2));
-}
-function nearHill(x) {
-  return 382 + Math.sin(x * 0.006 + 1) * 18 + Math.sin(x * 0.017) * 6;
-}
-function palacePiece() {
-  return piece('sv:palace2', [-240, -124, 240, 150], (P) => {
-    const W = ['#ffffff', '#fff6fb', '#f6e4f0', '#e2c8dc'];
-    // its own hill, travelling with it (so it never hangs over a dip in the hills behind): lilac, a green crest
-    const hill = poly(cr([[-236, 150], [-200, 70], [-120, 22], [-40, 2], [40, 2], [120, 22], [200, 70], [236, 150]], false, 6));
-    P.detail(hill, lin(0, 0, 0, 150, [[0, '#cbe8c8'], [0.18, '#c8dcd8'], [0.4, '#d2c2f0'], [1, '#c2b0e6']]));
-    P.add(poly([[-56, 0], [-56, -36], [56, -36], [56, 0]]), lin(-56, 0, 56, 0, [[0, W[0]], [1, W[2]]]), true, { lw: 1.4 });
-    for (let k = -5; k <= 5; k++) P.add(poly([[k * 10 - 3, -36], [k * 10 + 3, -36], [k * 10 + 3, -41], [k * 10 - 3, -41]]), W[1], true, { lw: 1 });
-    for (const [dx, r, h] of [[-44, 11, 64], [44, 11, 64], [-20, 9, 52], [20, 9, 52], [0, 18, 86]]) {
-      P.add(poly([[dx - r * 0.7, -30], [dx - r * 0.7, -h + 6], [dx + r * 0.7, -h + 6], [dx + r * 0.7, -30]]), lin(dx - r, 0, dx + r, 0, [[0, W[0]], [1, W[2]]]), true, { lw: 1.2 });
-      const dome = poly(cr([[dx - r, -h + 8], [dx - r * 0.9, -h - r * 0.6], [dx, -h - r * 1.3], [dx + r * 0.9, -h - r * 0.6], [dx + r, -h + 8]], true, 4));
-      P.add(dome, rad(dx - r * 0.3, -h - r * 0.5, r * 1.6, [[0, '#ffe0ee'], [0.6, '#ffaacb'], [1, '#e880aa']]), true, { lw: 1.2 });
-      P.add(ell(dx, -h - r * 1.3 - 2, 2, 2), '#ffd86a', true, { lw: 0.8 });
-      P.add(poly(cr([[dx - 2.4, -h + 18], [dx - 2.4, -h + 12], [dx, -h + 9], [dx + 2.4, -h + 12], [dx + 2.4, -h + 18]], true, 3)), '#c8e4ff', true, { lw: 0.8 });
-    }
-    P.stroke([[0, -106], [0, -120]], '#a87a8a', 1.2);
-    P.add(poly(cr([[0, -120], [12, -117], [0, -113]], true, 3)), '#ff9ec0', true, { lw: 0.8 });
-    P.add(poly(cr([[-7, 0], [-7, -14], [0, -20], [7, -14], [7, 0]], true, 4)), '#f6b8d0', true, { lw: 1 });
-  }, { out: '#9a7aa0', lw: 1.4 });
-}
-// (its own parallax, quicker than the hills', so it stays over the palace end of town: 0.12 kept it in view all the way
-// to the square)
-const PALACE = { x: 300, f: 0.32 };
 export function drawSproutBack(ctx, t, cam, width, height, time, layerY, air, map) {
-  if (map?.id !== ID) return;
-  // (like the other backdrops: planted just above the ground with the camera at the map's foot, barely moving up and
-  // down as it climbs)
-  const camBottom = Math.max(0, map.height - height);
-  const dy = -camBottom - (cam.y - camBottom) * 0.1;
-  const hills = (f, fn, c0, c1, y0) => {
-    ctx.beginPath();
-    ctx.moveTo(-10, height + 10);
-    for (let sx = -10; sx <= width + 16; sx += 16) ctx.lineTo(sx, fn(sx + cam.x * f) + dy);
-    ctx.lineTo(width + 16, height + 10);
-    ctx.closePath();
-    const g = ctx.createLinearGradient(0, y0 + dy, 0, y0 + 160 + dy);
-    g.addColorStop(0, c0);
-    g.addColorStop(1, c1);
-    ctx.fillStyle = g;
-    ctx.fill();
-  };
-  // the far lilac hills and the palace on the west one
-  hills(0.12, farHill, '#d2c2f0', '#c2b0e6', 270);
-  // a soft green crest on the palace's hill, so it stands on grass
+  if (map?.id === ID) drawBack(ctx, cam, width, height, time, layerY, map);
+}
+
+// The big pictures, painted one a frame as soon as the map opens, out of sight, so none holds the game up later.
+const ahead = () => [...Array.from({ length: STRIPS }, (_, i) => () => stripPiece(i)), ...CELLARS.map((c) => () => cellarPiece(c.id)), deckPiece, planksPiece, porchPiece, windmillPiece, riverBedPiece, bridgePiece, watchtowerPiece, fountainPiece,
+  () => farmhousePiece(PLACES.farm), () => bakeryPiece(PLACES.bakery), () => workshedPiece(PLACES.shed), () => villainTowerPiece(PLACES.malvina), () => lodgePiece(PLACES.lodge), () => trellisPiece(PLACES.east), () => boardPiece(PLACES.board)];
+function paintAhead(ctx, map) {
+  if (map.svAhead === true) return;
+  map.svAhead ??= ahead();
+  const next = map.svAhead.shift();
+  if (!next) {
+    map.svAhead = true;
+    return;
+  }
   ctx.save();
-  ctx.beginPath();
-  for (let sx = -10; sx <= width + 16; sx += 16) ctx.lineTo(sx, farHill(sx + cam.x * 0.12) + dy);
-  ctx.lineTo(width + 16, height + 10);
-  ctx.lineTo(-10, height + 10);
-  ctx.closePath();
-  ctx.clip();
-  const cpx = PALACE.x - cam.x * PALACE.f;
-  const cpy = farHill(cpx + cam.x * 0.12) + dy;
-  const cg = ctx.createRadialGradient(cpx, cpy, 0, cpx, cpy, 260);
-  cg.addColorStop(0, 'rgba(196,232,200,0.9)');
-  cg.addColorStop(1, 'rgba(196,232,200,0)');
-  ctx.fillStyle = cg;
-  ctx.fillRect(-10, 0, width + 30, height);
+  ctx.translate(-1e5, -1e5);
+  both(ctx, next());
   ctx.restore();
-  const px = PALACE.x - cam.x * PALACE.f;
-  if (px > -120 && px < width + 120) {
-    ctx.save();
-    ctx.translate(px, farHill(px + cam.x * 0.12) + 8 + dy);
-    ctx.scale(0.62, 0.62);
-    ctx.globalAlpha = 0.9;
-    both(ctx, palacePiece());
-    ctx.restore();
-  }
-  const hg = ctx.createLinearGradient(0, 330 + dy, 0, 400 + dy);
-  hg.addColorStop(0, rgba('#fff0f6', 0));
-  hg.addColorStop(1, rgba('#fff0f6', 0.5));
-  ctx.fillStyle = hg;
-  ctx.fillRect(0, 330 + dy, width, 70);
-  // the near green hills with the far village on them: little houses and blossom puffs
-  const f = 0.22;
-  hills(f, nearHill, '#ccecd2', '#b6e0c0', 360);
-  const x0 = Math.floor((cam.x * f - 40) / 70) * 70;
-  for (let wx = x0; wx < cam.x * f + width + 80; wx += 70) {
-    const h = Math.abs(Math.sin(wx * 12.9898) * 43758.5453) % 1;
-    const sx = wx - cam.x * f + (h - 0.5) * 30;
-    const sy = nearHill(wx) + dy + 6;
-    if (h < 0.5) {
-      const roofC = ['#ffb0cc', '#a8c4ff', '#ffc49a', '#c4b0ff'][Math.floor(h * 8) % 4];
-      ctx.fillStyle = '#fff6ec';
-      ctx.fillRect(sx - 9, sy - 12, 18, 12);
-      ctx.fillStyle = roofC;
-      ctx.beginPath();
-      ctx.moveTo(sx - 12, sy - 11);
-      ctx.lineTo(sx, sy - 22);
-      ctx.lineTo(sx + 12, sy - 11);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = 'rgba(150,190,230,0.8)';
-      ctx.fillRect(sx - 3, sy - 8, 5, 4);
-    } else if (h < 0.85) {
-      for (let k = 0; k < 3; k++) {
-        ctx.fillStyle = k === 1 ? '#ffd0e2' : '#ffc0d8';
-        ctx.beginPath();
-        ctx.ellipse(sx + (k - 1) * 8, sy - 8 - (k % 2) * 5, 9, 7, 0, 0, TAU);
-        ctx.fill();
-      }
-    }
-  }
-  const hg2 = ctx.createLinearGradient(0, 390 + dy, 0, 470 + dy);
-  hg2.addColorStop(0, rgba('#fff6ea', 0));
-  hg2.addColorStop(1, rgba('#fff6ea', 0.55));
-  ctx.fillStyle = hg2;
-  ctx.fillRect(0, 390 + dy, width, 90);
+}
+// The words that flower as you come: [word, middle, its foot over the ground, size, seed] (keep with buildings.js).
+const WORDS = [
+  ['PALACE', PLACES.palace, 121, 12, PLACES.palace], ['SPROUT VILLAGE', PLACES.arch, 158, 10.6, 5], ['INFO', PLACES.kiosk, 111, 12, 3],
+  ['COINBRIDGE', PLACES.road, 74, 8, 4], ['LULU', PLACES.lulu, 124, 12, PLACES.lulu], ['PIP', PLACES.pip, 124, 12, PLACES.pip],
+  ['PARTY', PLACES.board, 119, 11, 9], ['WORKSHOP', PLACES.shed, 111, 9.6, 8], ['MARKET', PLACES.market, 121, 12, PLACES.market],
+  ['KESTREL', PLACES.lodge, 141, 11, 10], ['PETAL MEADOW', PLACES.east, 139, 8, 11],
+].map(([w, x, h, size, seed]) => ({ x, size, tips: tipsOf(w, x, groundY(x) - h, size, seed).filter((_, i) => i % 2 === 0) }));
+function drawWordBlooms(ctx, map, cam, width, time) {
+  const you = map.svYou;
+  const st = (map.svWords ??= { t: time, k: WORDS.map(() => 0) });
+  const dt = Math.max(0, Math.min(0.1, time - st.t));
+  st.t = time;
+  WORDS.forEach((w, i) => {
+    const want = you && Math.abs(you.x - w.x) < 120 ? 1 : 0;
+    st.k[i] += Math.max(-dt * 0.5, Math.min(dt * 1.1, want - st.k[i]));
+    if (st.k[i] < 0.01 || !vis(cam, width, w.x - 90, w.x + 90)) return;
+    w.tips.forEach(([x, y, n], j) => bloom(ctx, x, y, ease(Math.max(0, Math.min(1, st.k[i] * 1.7 - (j / w.tips.length) * 0.7))), n, time, w.size));
+  });
 }
 
 // ---------- The ground: everything behind the walkers ----------
 const vis = (cam, width, x0, x1) => x1 - cam.x > -60 && x0 - cam.x < width + 60;
 export function drawSproutGround(ctx, map, cam, width, time) {
   if (map.id !== ID) return;
+  turnOf(map, time);
+  paintAhead(ctx, map);
   ctx.save();
+  ctx.lineCap = ctx.lineJoin = 'round';
   ctx.translate(-cam.x, -cam.y);
   TREES.forEach(([x, s, seed], i) => {
     if (!vis(cam, width, x - 110 * s, x + 110 * s)) return;
@@ -196,7 +119,7 @@ export function drawSproutGround(ctx, map, cam, width, time) {
   drawDoorPeeks(ctx, map, cam, width, time);
   const draw = (x0, x1, pc) => vis(cam, width, x0, x1) && both(ctx, pc);
   // (the Mochi gates breathe, slow and squishy, like the sleeping Mochi they're made of)
-  breatheAt(ctx, cam, width, P.palace, time, 0, mochiGatePiece('palace', P.palace, "Queen's Palace"));
+  breatheAt(ctx, cam, width, P.palace, time, 0, mochiGatePiece('palace', P.palace, 'PALACE'));
   // (the arch planted at its floor's line: its pillars' rounded feet once hung below the lawn's edge, outlined: the tips
   // check's 'sunk', 2026-12-07)
   if (vis(cam, width, P.arch - 92, P.arch + 92)) {
@@ -205,52 +128,57 @@ export function drawSproutGround(ctx, map, cam, width, time) {
     drawPieceRows(ctx, arch, 'fill', 0, -1e5, groundY(P.arch) + 1);
   }
   draw(P.kiosk - 60, P.kiosk + 60, kioskPiece(P.kiosk));
-  draw(P.road - 104, P.road + 70, roadGatePiece(P.road));
-  draw(P.farm - 120, P.farm + 120, farmhousePiece(P.farm));
-  draw(P.bakery - 100, P.bakery + 112, bakeryPiece(P.bakery));
-  draw(P.lulu - 70, P.lulu + 70, stallPiece('lulu', P.lulu, 'salon', "Lulu's Salon", PINK[2], ['#fff0fa', '#f6d6ec']));
-  draw(P.pip - 70, P.pip + 70, stallPiece('pip', P.pip, 'goods', "Pip's Goods", '#ffb38a', ['#fff6ea', '#f6e0c6']));
+  draw(P.road - 70, P.road + 70, roadGatePiece(P.road));
+  draw(P.farm - 136, P.farm + 136, farmhousePiece(P.farm));
+  draw(P.bakery - 112, P.bakery + 112, bakeryPiece(P.bakery));
+  draw(P.lulu - 70, P.lulu + 70, stallPiece('lulu', P.lulu, 'salon', 'LULU', PINK[2], ['#fff0fa', '#f4c4e8']));
+  draw(P.pip - 70, P.pip + 70, stallPiece('pip', P.pip, 'goods', 'PIP', '#ffa05c', ['#fff6ea', '#f4d0a4']));
+  if (vis(cam, width, P.pip, P.pip + 60)) drawCompass(ctx, turnOf(map, time));
   if (vis(cam, width, MILL.x - 160, MILL.x + 160)) {
     both(ctx, windmillPiece());
-    drawSails(ctx, time, Boolean(map.sproutWind), map);
-    both(ctx, ladderPiece('mill', 2758, 308, SQ));
+    drawSails(ctx, time, map);
+    both(ctx, ladderPiece('mill', 2758, MILL.balcony, SQ));
   }
   draw(P.board - 50, P.board + 56, boardPiece(P.board));
   if (vis(cam, width, P.board - 50, P.board + 70)) drawBalloons(ctx, P.board, groundY(P.board), time);
-  draw(P.shed - 76, P.shed + 76, workshedPiece(P.shed));
+  draw(P.shed - 88, P.shed + 88, workshedPiece(P.shed));
   draw(P.malvina - 70, P.malvina + 76, villainTowerPiece(P.malvina));
-  breatheAt(ctx, cam, width, P.market, time, 2.3, mochiGatePiece('market', P.market, 'Mochi Market'));
-  draw(P.lodge - 96, P.lodge + 96, lodgePiece(P.lodge));
-  if (vis(cam, width, TOWER.x - 60, TOWER.x + 60)) {
+  breatheAt(ctx, cam, width, P.market, time, 2.3, mochiGatePiece('market', P.market, 'MARKET'));
+  draw(P.lodge - 112, P.lodge + 112, lodgePiece(P.lodge));
+  if (vis(cam, width, TOWER.x - 76, TOWER.x + 76)) {
     both(ctx, watchtowerPiece());
-    both(ctx, ladderPiece('tower', 4194, TOWER.deck, LANE));
+    both(ctx, ladderPiece('tower', 4194, TOWER.deck, groundY(4194)));
   }
+  drawRunners(ctx, map, time, (x, r) => vis(cam, width, x - r, x + r));
   draw(P.rack - 100, P.hay + 50, rangeBitsPiece(P.rack, P.hay));
-  for (const x of TARGETS) if (vis(cam, width, x - 22, x + 22)) at(ctx, targetPiece(), x, LANE + 1);
-  draw(P.east - 66, P.east + 66, trellisPiece(P.east));
-  // the ground itself
-  for (const [x0, x1] of LANES) if (vis(cam, width, x0, x1)) both(ctx, lanePiece(x0, x1, x0 + 3));
-  for (const [x0, x1] of SQUARES) if (vis(cam, width, x0, x1)) both(ctx, squarePiece(x0, x1, x0 + 5));
-  // the lane's own marks: mats, ruts, puddles, chalk, worn stones, flowers between the cobbles
-  for (const [x0, x1] of [...LANES, ...SQUARES]) if (vis(cam, width, x0, x1)) both(ctx, laneBitsPiece(x0, x1, x0 + 9, LANE_BITS));
-  // the ramps laid on the lane, and the end stones closing the square's wall (each ramp cut at the lane's line, so its
-  // foot goes into the cobbles and no bottom outline lies along them: the tips check's 'sunk', 2026-12-07, after the
-  // player's "not merged ... look for other not merged")
-  for (const [a, b, dir] of [[SQUARE[0], SQUARE[1], 1], [SQUARE[2], SQUARE[3], -1]]) if (vis(cam, width, a, b)) {
-    const pc = rampPiece(a, b, dir);
-    drawPieceRows(ctx, pc, 'line', 0, -1e5, LANE + 0.5);
-    drawPieceRows(ctx, pc, 'fill', 0, -1e5, LANE + 0.5);
-  }
-  for (const x of [SQUARE[1] + 10, SQUARE[2] - 10]) if (vis(cam, width, x - 14, x + 14)) both(ctx, endStonePiece(x));
+  PENNANTS.forEach((p, i) => vis(cam, width, p[0] - 34, p[0] + 34) && drawPennant(ctx, p, i, turnOf(map, time), time));
+  drawTargets(ctx, map, cam, width, time);
+  draw(P.east - 72, P.east + 72, trellisPiece(P.east));
+  // over the roofs
+  draw(PORCH.x - 12, PORCH.x + PORCH.w, porchPiece());
+  draw(PLANKS.x, PLANKS.x + PLANKS.w, planksPiece());
+  draw(DECK.x, DECK.x + DECK.w, deckPiece());
+  if (vis(cam, width, HOIST.x - 10, HOIST.x + 10)) drawHoist(ctx, map, time);
+  // the hill itself, and what's under the houses
+  ctx.fillStyle = DEEP;
+  ctx.beginPath();
+  ctx.moveTo(cam.x - 20, cam.y + 1200);
+  for (let x = Math.max(0, Math.floor(cam.x / 40) * 40 - 40); x <= Math.min(WIDTH, cam.x + width + 60); x += 40) ctx.lineTo(x, groundY(x) + 150);
+  ctx.lineTo(cam.x + width + 60, cam.y + 1200);
+  ctx.closePath();
+  ctx.fill();
+  for (let i = Math.max(0, Math.floor((cam.x - 10) / STRIP)); i < STRIPS && i * STRIP - 20 < cam.x + width; i++) both(ctx, stripPiece(i));
+  for (const c of CELLARS) if (vis(cam, width, c.x - c.w / 2 - 12, c.x + c.w / 2 + 12)) drawCellar(ctx, map, c.id, time);
+  for (const b of LANE_BITS) if (vis(cam, width, b.x - 50, b.x + 90)) at(ctx, b.kind === 'mat' ? matPiece(b.dark) : chalkPiece(), b.x, groundY(b.x) + 1);
   if (vis(cam, width, RIVER[0] - 40, RIVER[1] + 60)) {
     both(ctx, riverBedPiece());
     drawRiver(ctx, time);
     drawWheel(ctx, time);
     both(ctx, bridgePiece());
   }
-  for (const [x0, x1] of VERGES) if (vis(cam, width, x0, x1)) both(ctx, vergePiece(x0, x1, x0 + 11));
   for (const x of LAMPS) if (vis(cam, width, x - 14, x + 14)) at(ctx, lampPiece(), x, groundY(x) + 1);
-  drawLittleLife(ctx, cam, width, time);
+  drawLittleLife(ctx, map, cam, width, time);
+  if (vis(cam, width, 3500, 3600)) drawSpyglass(ctx, map, time);
   drawDoorLife(ctx, map, cam, width, time);
   for (const [x, c] of CUSHIONS) if (vis(cam, width, x - 16, x + 16)) at(ctx, cushionPiece(c), x, groundY(x) + 1);
   ctx.restore();
@@ -295,30 +223,30 @@ function drawBalloons(ctx, x, y, time) {
 // (No hand-drawn animals: every animal is a puppet on the creature rig, and the town's own birds and butterflies,
 // scenery.js critters, already fly here.) Malvina's window breathing a purple glow and the star on her hat twinkling; a glint running over Lulu's mirror and Pip's bottles; warm bread steam
 // curling out of the bakery's door.
-function drawLittleLife(ctx, cam, width, time) {
+function drawLittleLife(ctx, map, cam, width, time) {
+  const { beat } = turnOf(map, time);
   const mx = PLACES.malvina;
+  const my = groundY(mx);
   if (vis(cam, width, mx - 60, mx + 60)) {
     const g = 0.5 + 0.5 * Math.sin(time * 1.3);
-    glow(ctx, mx, LANE - 98, 22, '#c88aff', 0.18 + 0.2 * g);
+    glow(ctx, mx, my - 98, 22, '#c88aff', 0.18 + 0.2 * g);
     const tw = Math.max(0, Math.sin(time * 2.2)) ** 3;
-    glow(ctx, mx + 18, LANE - 202, 16, '#fff0a0', 0.5 * tw);
-    sparkle(ctx, mx + 18, LANE - 202, 3 + 4 * tw, tw);
+    glow(ctx, mx + 18, my - 202, 16, '#fff0a0', 0.5 * tw);
+    sparkle(ctx, mx + 18, my - 202, 3 + 4 * tw, tw);
   }
-  // Lulu's hair dryer on its hook puffing little curls of warm air now and then
+  // Lulu's hair dryer on its hook, hitched to the rope: a puff of warm air on every heave
   const lx = PLACES.lulu + 38;
   if (vis(cam, width, lx - 30, lx + 30)) {
-    const u = (time % 4.6) / 1.4;
-    if (u < 1) for (let k = 0; k < 3; k++) {
-      const v = Math.min(1, Math.max(0, u * 1.4 - k * 0.2));
-      if (v <= 0 || v >= 1) continue;
-      ctx.strokeStyle = `rgba(255,190,150,${0.7 * (1 - v)})`;
+    for (let k = 0; k < 3; k++) {
+      const v = (time * 0.9 + k / 3) % 1;
+      ctx.strokeStyle = `rgba(255,130,90,${0.9 * beat * (1 - v)})`;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.arc(lx + 4 + v * 16, LANE - 54 + Math.sin(v * 6 + k) * 2, 2 + v * 3, Math.PI * 0.2, Math.PI * 1.6);
       ctx.stroke();
     }
   }
-  for (const [x, y, k] of [[PLACES.lulu - 20, LANE - 72, 0], [PLACES.pip - 24, LANE - 58, 1], [PLACES.pip + 8, LANE - 58, 2]]) {
+  for (const [x, y, k] of [[PLACES.lulu - 20, groundY(PLACES.lulu) - 72, 0], [PLACES.pip - 24, groundY(PLACES.pip) - 58, 1], [PLACES.pip + 8, groundY(PLACES.pip) - 58, 2]]) {
     if (!vis(cam, width, x - 20, x + 20)) continue;
     const u = ((time + k * 1.3) % 3.4) / 0.6;
     if (u < 1) sparkle(ctx, x + (k === 0 ? (u - 0.5) * 10 : 0), y - u * 4, 3.2 * Math.sin(u * Math.PI), Math.sin(u * Math.PI));
@@ -329,7 +257,7 @@ function drawLittleLife(ctx, cam, width, time) {
       const u = (time * 0.22 + k / 3) % 1;
       ctx.save();
       ctx.globalAlpha = Math.sin(u * Math.PI) * 0.45;
-      puff(ctx, bx + 10 + Math.sin(u * 5 + k) * 6 + u * 10, LANE - 40 - u * 50, 3 + u * 6, '#fff6ea', '#f6e6ee', u > 0.6 ? (u - 0.6) / 0.4 : 0, k * 0.4);
+      puff(ctx, bx + 10 + Math.sin(u * 5 + k) * 6 + u * 10, groundY(bx) - 40 - u * 50, 3 + u * 6, '#fff6ea', '#f6e6ee', u > 0.6 ? (u - 0.6) / 0.4 : 0, k * 0.4);
       ctx.restore();
     }
   }
@@ -353,7 +281,7 @@ function drawFlutter(ctx, cam, width, time, night) {
     for (let k = 0; k < 2; k++) {
       const u = (time * 0.12 + i * 0.31 + k * 0.5) % 1;
       const x = tx + (k ? 30 : -40) * s + u * 70 + Math.sin(u * 9 + i) * 8;
-      const y = LANE - 150 * s + u * 150 * s;
+      const y = groundY(tx) - 150 * s + u * 150 * s;
       if (!vis(cam, width, x - 6, x + 6)) continue;
       ctx.save();
       ctx.translate(x, y);
@@ -380,51 +308,22 @@ function sailPiece() {
     P.stroke([[7.5, -24], [7.5, -126]], WOOD[2], 0.8);
   }, { out: OUT, lw: 1.4 });
 }
-function drawSails(ctx, time, wind, map) {
-  // (no wind: the windmill team heaves on the rope, render/townlife.js heave, and with each pull the sails turn a
-  // notch, eased in, then settle while the team draws breath)
-  // (with the townspeople's brain running, the sails turn with whoever is on the rope, map.svHeave; without it, to
-  // the team's own beat)
-  const hv = map.svHeave;
-  const c = ((time % HEAVE.period) + HEAVE.period) % HEAVE.period;
-  const pulled = hv ? hv.angle / 0.24 : Math.floor(time / HEAVE.period) + ease(Math.min(1, c / HEAVE.pull));
-  const a = wind ? time * 0.7 + Math.sin(time * 0.4) * 0.3 : pulled * 0.24;
+function drawSails(ctx, time, map) {
+  // (they turn with the rope: machine.js turnOf, a notch for each heave, or by themselves once the wind is back)
+  const { a: pulled, wind } = turnOf(map, time);
+  const a = pulled * 0.24;
   if (!wind) {
     // (in the team's hands the rope is drawn with them, render/townlife.js; nobody on it, it hangs from the pulley
     // down to its peg at the windmill's foot)
-    if (!hv?.count) {
+    if (!map.svHeave?.count) {
       const [px, py] = PULLEY.peg;
-      ctx.strokeStyle = '#a8784a';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(PULLEY.x, PULLEY.y);
-      ctx.quadraticCurveTo(PULLEY.x + 3, (PULLEY.y + py) / 2, px, py - 6);
-      ctx.stroke();
+      cord(ctx, [[PULLEY.x, PULLEY.y], [PULLEY.x + 2, (PULLEY.y + py) / 2], [px, py - 6]], 2.2);
       ctx.fillStyle = WOOD[3];
       ctx.fillRect(px - 2, py - 9, 4, 9);
     }
     // the rope from the team's pulley on the tower's side up to the hub, and the pulley wheel turning
-    ctx.strokeStyle = '#a8784a';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(MILL.x + 46, SQ - 52);
-    ctx.lineTo(MILL.x + 6, MILL.hubY + 6);
-    ctx.stroke();
-    ctx.save();
-    ctx.translate(MILL.x + 48, SQ - 52);
-    ctx.rotate(pulled * 2.4);
-    ctx.fillStyle = WOOD[2];
-    ctx.strokeStyle = OUT;
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 5, 0, TAU);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-4, 0);
-    ctx.lineTo(4, 0);
-    ctx.stroke();
-    ctx.restore();
+    cord(ctx, [[PULLEY.x - 2, PULLEY.y], [MILL.x + 6, MILL.hubY + 6]], 2.2);
+    drawGear(ctx, PULLEY.x, PULLEY.y, 8, pulled * 2.4);
   }
   for (let k = 0; k < 4; k++) {
     ctx.save();
@@ -433,29 +332,23 @@ function drawSails(ctx, time, wind, map) {
     both(ctx, sailPiece());
     ctx.restore();
   }
-  ctx.fillStyle = WOOD[3];
-  ctx.beginPath();
-  ctx.arc(MILL.x, MILL.hubY, 7, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = '#ffd36b';
-  ctx.beginPath();
-  ctx.arc(MILL.x, MILL.hubY, 3, 0, TAU);
-  ctx.fill();
-  // the plaque at its foot, with the name of the one who brought the wind back
+  drawGear(ctx, MILL.x, MILL.hubY, 11, a);
+  // the plaque over its door, with the name of the one who brought the wind back (two short lines, clear of the ladder)
   if (wind && map.sproutHero) {
-    ctx.font = '800 6px Nunito, "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
-    const label = `${map.sproutHero}, the One Who Showed Up`;
-    const pw = ctx.measureText(label).width + 12;
+    const lines = [map.sproutHero, 'the One Who Showed Up'];
+    const x = MILL.x + 6;
+    ctx.font = '800 6.4px Nunito, "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
+    const pw = Math.min(84, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 10);
     ctx.fillStyle = '#e8c88a';
     ctx.strokeStyle = '#8a6a3a';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.roundRect(MILL.x - pw / 2, SQ - 74, pw, 12, 3);
+    ctx.roundRect(x - pw / 2, SQ - 82, pw, 19, 3);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#4a3220';
     ctx.textAlign = 'center';
-    ctx.fillText(label, MILL.x, SQ - 65.5);
+    lines.forEach((l, i) => ctx.fillText(l, x, SQ - 74 + i * 7.8, pw - 6));
   }
 }
 // The river: clear water between the banks, a lit surface line, slow ripples flowing east.
@@ -463,10 +356,9 @@ function drawRiver(ctx, time) {
   const [x0, x1] = RIVER;
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(x0 + 8, WATER_Y);
-  ctx.lineTo(x1 - 8, WATER_Y);
-  ctx.lineTo(x1 - 40, WATER_Y + 32);
-  ctx.lineTo(x0 + 40, WATER_Y + 32);
+  ctx.moveTo(x0 + 2, WATER_Y);
+  for (const [x, y] of RIVER_BED) if (y > WATER_Y) ctx.lineTo(x, y);
+  ctx.lineTo(x1 - 2, WATER_Y);
   ctx.closePath();
   const g = ctx.createLinearGradient(0, WATER_Y, 0, WATER_Y + 32);
   g.addColorStop(0, rgba(SKYW[1], 0.92));
@@ -563,7 +455,7 @@ function wheelPiece() {
     P.detail(ell(0, 0, 3, 3), '#ffd36b');
   }, { out: OUT, lw: 1.4 });
 }
-const WHEEL = { x: 2626, y: 470 };
+const WHEEL = { x: 2626, y: LANE - 22 };
 function drawWheel(ctx, time) {
   ctx.save();
   ctx.translate(WHEEL.x, WHEEL.y);
@@ -592,11 +484,86 @@ function drawWheel(ctx, time) {
   }
 }
 
+// The pennants on the watchtower and over the range: with no wind they hang straight down, giving a little kick when
+// the rope heaves the hill; once it's back they fly.
+const PENNANTS = [[TOWER.x, TOWER.deck - 116, 20, PINK], [(PLACES.rack + PLACES.hay) / 2 + 10, groundY(PLACES.rack) - 110, 28, MINT]];
+function drawPennant(ctx, [x, y, l, C], i, { beat, wind }, time) {
+  const h = l * 0.62;
+  const s = Math.sin(time * 1.1 + i * 2) * 0.8 + beat * 2.2 * Math.sin(time * 5 + i);
+  const w = Math.sin(time * 6.4 + i);
+  const v = Math.sin(time * 6.4 - 1.3 + i);
+  // its fold along the top, its tip, its fold along the bottom
+  const [a, tip, b] = wind
+    ? [[x + l * 0.5, y - 1 + 3 * v], [x + l, y + h * 0.5 + 3.4 * w], [x + l * 0.5, y + h * 0.86 + 3 * v]]
+    : [[x + l * 0.46 + s, y + h * 0.2], [x + l * 0.26 + s * 1.6, y + h * 0.7 + l * 0.72], [x + l * 0.02 + s * 0.6, y + h * 1.25]];
+  const g = ctx.createLinearGradient(x, y, x + l * 0.5, y + h);
+  g.addColorStop(0, C[1]);
+  g.addColorStop(0.5, C[2]);
+  g.addColorStop(1, C[3]);
+  ctx.fillStyle = g;
+  ctx.strokeStyle = C[4];
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(...a, ...tip);
+  ctx.quadraticCurveTo(...b, x, y + h);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+// Pip's compass, its needle going round with the rope (which is why it isn't for sale).
+function drawCompass(ctx, { a }) {
+  const [x, y] = [PLACES.pip + 38, groundY(PLACES.pip) - 59];
+  const [dx, dy] = [Math.cos(a * 1.1) * 3.1, Math.sin(a * 1.1) * 3.1];
+  for (const [s, c] of [[1, '#e0404c'], [-1, '#5c6cb0']]) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + dx * s, y + dy * s);
+    ctx.stroke();
+  }
+}
+// Kestrel's targets, hitched to the rope like everything else: round they go a notch, just as you've got your eye in.
+function drawTargets(ctx, map, cam, width, time) {
+  const { a } = turnOf(map, time);
+  for (const [i, x] of TARGETS.entries()) if (vis(cam, width, x - 22, x + 22)) {
+    at(ctx, targetPiece(), x, groundY(x) + 1);
+    ctx.save();
+    ctx.translate(x, groundY(x) - 33);
+    ctx.rotate(a * 0.5 + i);
+    // somebody's three best arrows, going round with it
+    for (const [r, q] of [[3, 0.4], [8, 2.2], [11, 4.4]].slice(0, 3 - i)) {
+      ctx.save();
+      ctx.rotate(q);
+      ctx.translate(r, 0);
+      ctx.strokeStyle = WOOD[4];
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(7, -5);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = OUT;
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(6, -4);
+      ctx.lineTo(10, -9);
+      ctx.lineTo(11, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+
 // ---------- The capsule machine and the bench, live ----------
 function drawGacha(ctx, map, x, gy, time) {
   const turn = performance.now() / 1000 - (map.gachaTurn ?? -99);
   const pulling = turn >= 0 && turn < 0.75;
-  const shake = pulling || ((time % 6.5) < 0.3);
+  const shake = pulling || turnOf(map, time).beat > 0.6;
   ctx.save();
   ctx.translate(x, gy + 1);
   glow(ctx, 0, GLOBE.y, GLOBE.r * 1.6, '#fff6c4', 0.2 + 0.1 * Math.sin(time * 1.8));
@@ -655,8 +622,12 @@ export function drawSproutStreet(ctx, map, cam, width, time, hero = {}) {
   map.sproutWind = Boolean(hero.wind);
   map.sproutHero = hero.name ?? null;
   map.svYouX = hero.x ?? null;
+  map.svYou = hero.x == null ? null : hero;
+  const near = (x, r) => vis(cam, width, x - r, x + r);
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  drawEastRope(ctx, map, time, near);
   // the stove: its fire breathing in the arch, the pot's lid rattling on the boil, steam puffs
   const sx = map.stove;
   if (sx != null && vis(cam, width, sx - 50, sx + 50)) {
@@ -696,7 +667,7 @@ export function drawSproutStreet(ctx, map, cam, width, time, hero = {}) {
   // the fountain and its water
   if (vis(cam, width, FOUNTAIN.x - 70, FOUNTAIN.x + 70)) {
     both(ctx, fountainPiece());
-    drawFountainWater(ctx, time);
+    drawFountainWater(ctx, time, turnOf(map, time).beat);
   }
   // the craft bench in the workshop: sparks off its anvil now and then, a shower with each blow while someone works
   if (map.bench != null && vis(cam, width, map.bench - 60, map.bench + 60)) drawBench(ctx, map.bench, groundY(map.bench), time, map.benchWork ?? null);
@@ -704,15 +675,18 @@ export function drawSproutStreet(ctx, map, cam, width, time, hero = {}) {
   // turning, a ring of little lights chasing round the globe
   if (map.gacha != null && vis(cam, width, map.gacha - 60, map.gacha + 60)) drawGacha(ctx, map, map.gacha, groundY(map.gacha), time);
   // chimney smoke: the farmhouse's and the bakery's
-  if (vis(cam, width, PLACES.farm, PLACES.farm + 120)) smoke(ctx, PLACES.farm + 53, LANE - 184, time, 1, '#ffffff');
-  if (vis(cam, width, PLACES.bakery - 40, PLACES.bakery + 80)) smoke(ctx, PLACES.bakery + 58, LANE - 172, time, 2, '#fff2e6');
+  if (vis(cam, width, PLACES.farm, PLACES.farm + 120)) smoke(ctx, PLACES.farm + 53, groundY(PLACES.farm) - 184, time, 1, '#ffffff', map.sproutWind);
+  if (vis(cam, width, PLACES.bakery - 80, PLACES.bakery + 40)) smoke(ctx, PLACES.bakery - 37, groundY(PLACES.bakery) - 204, time, 2, '#fff2e6', map.sproutWind);
+  drawFlourLine(ctx, map, time, near);
+  drawWordBlooms(ctx, map, cam, width, time);
   ctx.restore();
   return true;
 }
-function smoke(ctx, x, y, time, seed, c) {
+// (straight up, with no wind; leaning away once it's back)
+function smoke(ctx, x, y, time, seed, c, wind) {
   for (let k = 0; k < 5; k++) {
     const u = (time * 0.18 + k / 5 + seed * 0.13) % 1;
-    const px = x + Math.sin(u * 4 + k + time * 0.5) * (3 + u * 8) + u * 14;
+    const px = x + Math.sin(u * 4 + k + time * 0.5) * (1.5 + u * 4) + (wind ? u * 40 : 0);
     const py = y - u * 70;
     ctx.save();
     ctx.globalAlpha = Math.min(1, u * 4) * (1 - u) * 0.85;
@@ -722,14 +696,14 @@ function smoke(ctx, x, y, time, seed, c) {
 }
 // The fountain's water: thin falls from the sprout's leaves into the shell and from the shell into the basin,
 // flowing (dashes running down), rings widening in the basin.
-function drawFountainWater(ctx, time) {
+function drawFountainWater(ctx, time, beat) {
   const x = FOUNTAIN.x;
   const y = groundY(x);
   ctx.save();
   ctx.lineCap = 'round';
   const fall = (sx0, sy0, ex, ey, w) => {
     const cx = sx0 + (ex - sx0) * 0.75;
-    const cy = sy0 - 6;
+    const cy = sy0 - 4 - 16 * beat;
     ctx.strokeStyle = 'rgba(200,232,255,0.6)';
     ctx.lineWidth = w;
     ctx.beginPath();
@@ -746,6 +720,15 @@ function drawFountainWater(ctx, time) {
     ctx.stroke();
     ctx.setLineDash([]);
   };
+  // (the rope works the pump: on a heave it leaps)
+  ctx.fillStyle = 'rgba(160,232,255,0.9)';
+  for (let k = 0; k < 9; k++) {
+    const u = (time * 1.1 + k / 9) % 1;
+    const s = (k % 3) - 1;
+    ctx.beginPath();
+    ctx.arc(x + s * (3 + u * 13), y - 104 - (10 + 34 * beat) * 4 * u * (1 - u), 1.9 * (1 - u * 0.4), 0, TAU);
+    ctx.fill();
+  }
   for (const s of [-1, 1]) {
     fall(x + s * 9, y - 102, x + s * 24, y - 68, 2.2);
     fall(x + s * 33, y - 66, x + s * 52, y - 30, 2.8);
@@ -778,7 +761,7 @@ export function drawSproutLife(ctx, map, cam, width, height, time) {
       glow(ctx, x, y, 60, WARM, 0.3 * b);
       glow(ctx, x, y, 14, '#fff6dc', 0.7 * b);
     });
-    for (const [x, y] of [[PLACES.farm - 59, LANE - 90], [PLACES.farm + 61, LANE - 90], [PLACES.bakery - 48, LANE - 53], [PLACES.bakery + 48, LANE - 53], [MILL.x, SQ - 128], [PLACES.lodge - 40, LANE - 54], [PLACES.malvina, LANE - 100]]) {
+    for (const [x, y] of [[PLACES.farm - 59, 90], [PLACES.farm + 61, 90], [PLACES.bakery - 48, 53], [PLACES.bakery + 48, 53], [MILL.x, 128], [PLACES.lodge - 40, 54], [PLACES.lodge + 40, 54], [PLACES.malvina, 100]].map(([x, h]) => [x, groundY(x) - h])) {
       if (vis(cam, width, x - 40, x + 40)) glow(ctx, x, y, 34, WARM, 0.4 * night * breathe(time, x));
     }
   }

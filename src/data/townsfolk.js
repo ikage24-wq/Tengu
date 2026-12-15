@@ -40,9 +40,9 @@ export const TOWNSFOLK = {
     { id: 'sp-dog', kind: 'dog', seed: 3, act: { type: 'chase', a: 2530, b: 3070, speed: 62, lag: 1.5 } },
     { id: 'sp-elder', name: 'Old Fennel', kind: 'person', seed: 52, look: { hairColor: '#e9ebfa', outfitColor: '#e0cfff' },
       act: { type: 'life', id: 'fennel', x: 1215 }, lines: ['The well water is sweetest at dawn.', 'In my day, we shot with sticks!'], greet: ['Ah, a new face!', 'Mind the chickens, dear.'] },
-    { id: 'sp-chick1', kind: 'chick', seed: 5, act: { type: 'peck', a: 1010, b: 1070 } },
-    { id: 'sp-chick2', kind: 'chick', seed: 9, act: { type: 'peck', a: 1040, b: 1100 } },
-    { id: 'sp-cat', kind: 'cat', seed: 2, act: { type: 'nap', x: 2840, y: 308 } },
+    { id: 'sp-chick1', kind: 'chick', seed: 5, act: { type: 'peck', a: 1076, b: 1112 } },
+    { id: 'sp-chick2', kind: 'chick', seed: 9, act: { type: 'peck', a: 1094, b: 1134 } },
+    { id: 'sp-cat', kind: 'cat', seed: 2, act: { type: 'nap', x: 2848, y: 510 } },
     // The windmill team: with no wind, three villagers turn its sails by hand, heaving on a rope that runs over a
     // pulley on the tower up to the hub (render/sproutvillage/: the sails jerk round a notch with each heave). Once the
     // wind is back they go home (`unless`: the map's sproutWind).
@@ -52,7 +52,7 @@ export const TOWNSFOLK = {
     // (with a brain: world/townlife/brain.js, data/townlife/sprout.js) the lamplighter, the post, the farmer
     { id: 'sp-wick', name: 'Wick', kind: 'person', seed: 83, look: { outfitColor: '#e0cfff', hairColor: '#3b3650' }, act: { type: 'life', id: 'wick', x: 2840 } },
     { id: 'sp-pell', name: 'Pell', kind: 'person', seed: 89, look: { outfitColor: '#bfe0ff' }, act: { type: 'life', id: 'pell', x: 900 } },
-    { id: 'sp-hob', name: 'Hob', kind: 'person', seed: 97, look: { outfitColor: '#d9f7c7', hairColor: '#7a5238' }, act: { type: 'life', id: 'hob', x: 1060 } },
+    { id: 'sp-hob', name: 'Hob', kind: 'person', seed: 97, look: { outfitColor: '#d9f7c7', hairColor: '#7a5238' }, act: { type: 'life', id: 'hob', x: 1082 } },
   ],
   harbor: [
     { id: 'hb-sailor', name: 'Bosun Gill', kind: 'person', seed: 61, look: { outfitColor: '#bfe0ff' },

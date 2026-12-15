@@ -6,15 +6,19 @@
 // Each painted once in world units with the bosses' fine painting kit; the light comes from the morning sun up to
 // the left. Only light, water, smoke and the turning sails and wheel are drawn live (index.js).
 import { TAU, lerp, cr, poly, ell, rgba, mixHex, lin, rad, ribbon, piece } from '../bossart/kit.js';
-import { OUT, STONE, GRASS, WOOD, PETAL, SOIL, LANE, SQ, groundY, rng, rect, flower, tuft } from './ground.js';
+import { hash } from '../canopydoor/paint.js';
+import { soft } from '../sunnydock/paint.js';
+import { OUT, STONE, GRASS, WOOD, PETAL, SQ, groundY, rng, rect, flower, tuft } from './ground.js';
+import { DECK, PLANKS, PORCH, PLACES } from './layout.js';
+import { plantedWord, vineWord, THORN } from './words.js';
 
-export const CREAM = { hi: '#fffdf6', lt: '#fff4e2', base: '#f8e6cc', sh: '#e6c8a6', deep: '#c49e80' };
-export const THATCH = ['#fff0b8', '#f6d47a', '#e2b050', '#c08a36', '#8e6226'];
-export const PINK = ['#fff0f6', '#ffd0e2', '#ffa8c8', '#f080aa', '#c45a86'];
-export const MINT = ['#e8fff0', '#bff0d2', '#8ed8b0', '#5eb48c', '#3e8a6c'];
-export const SKY = ['#eef8ff', '#c6e6ff', '#98caf4', '#6aa6dc', '#4a7eb8'];
-export const PLUM = ['#e6d4ff', '#b89ae8', '#8a68c8', '#62469e', '#40306e'];
-export const RED = ['#ffe0e0', '#ffa8a8', '#f07070', '#cc4a5a', '#962e44'];
+export const CREAM = { hi: '#fffef4', lt: '#fff4da', base: '#fae0b8', sh: '#e4b48c', deep: '#b87c68' };
+export const THATCH = ['#fff2a8', '#fccc54', '#e89c34', '#b8682c', '#743c30'];
+export const PINK = ['#fff0f6', '#ffc4dc', '#ff8cb8', '#e45494', '#98306c'];
+export const MINT = ['#e4ffe8', '#a4f0c4', '#5cd0a0', '#2c9c84', '#1c5c60'];
+export const SKY = ['#ecf8ff', '#acdcff', '#68b0f4', '#3c7cd0', '#284c8c'];
+export const PLUM = ['#e4ccff', '#b084f0', '#7c50cc', '#50309c', '#301c60'];
+export const RED = ['#ffdcd8', '#ff9c94', '#f45058', '#c02c4c', '#7c1c40'];
 export const GLASS = (x, y, h) => lin(0, y, 0, y + h, [[0, '#f4fbff'], [0.45, '#bfe4fa'], [1, '#8cc0e6']]);
 export const WARM = '#ffd99a';
 
@@ -96,19 +100,6 @@ function roof(P, x0, x1, ye, yr, pal, { kind = 'tile', round = 0.25 } = {}) {
   P.band(p, [[x0 - 2, ye], [mx - 6, yr + 4]], 5, rgba(pal[0], 0.45));
   P.band(p, [[mx + 8, yr + 6], [x1 + 4, ye + 1]], 6, rgba(pal[4], 0.2));
   return p;
-}
-// A small hanging sign with a name, on a bracket or two chains.
-export function signBoard(P, x, y, w, text, pal = WOOD, { font = '800 8px Nunito, "Trebuchet MS", sans-serif', ink = '#5a3a3e' } = {}) {
-  const b = poly(cr([[x - w / 2, y], [x + w / 2, y], [x + w / 2 + 2, y + 6], [x + w / 2, y + 13], [x - w / 2, y + 13], [x - w / 2 - 2, y + 6]], true, 3));
-  P.add(b, lin(0, y, 0, y + 13, [[0, pal[0]], [1, pal[1]]]), true, { lw: 1.4 });
-  P.band(b, [[x - w / 2 + 2, y + 1.6], [x + w / 2 - 2, y + 1.6]], 1.2, rgba('#ffffff', 0.8));
-  P.items.push({ line: false, draw: (ctx) => {
-    ctx.font = font;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = ink;
-    ctx.fillText(text, x, y + 7);
-  } });
 }
 // A blossom crown: overlapping soft pink puffs, lit up left, a few petals and white flowers in them.
 function blossoms(P, cx, cy, rx, ry, seed, pal = PETAL, clip = null) {
@@ -243,7 +234,7 @@ export const BALLOONS = [[50, -128, PINK[2]], [42, -118, SKY[2]], [54, -112, '#f
 // a fat mochi arch between them, a rope of little flags. The portal turns in its opening.
 export function mochiGatePiece(id, x, label) {
   const y = groundY(x);
-  return piece(`sv:mochigate:${id}`, [x - 70, y - 150, x + 70, y + 4], (P) => {
+  return piece(`sv:mochigate:${id}`, [x - 70, y - 156, x + 70, y + 4], (P) => {
     const cols = [[PINK, -1], ['#fffaf6', 0], [MINT, 1]];
     const mochi = (cx, cy, rx, ry, c) => {
       const pal = Array.isArray(c) ? c : ['#ffffff', '#fffaf6', '#f4ece6', '#dcd0ca', '#a8949a'];
@@ -286,14 +277,17 @@ export function mochiGatePiece(id, x, label) {
       const [fx, fy] = flags[i];
       P.add(poly([[fx - 4, fy], [fx + 4, fy], [fx, fy + 8]]), [PINK[2], '#fff2a8', MINT[2], SKY[2], PLUM[1]][(i >> 1) % 5], true, { lw: 0.9 });
     }
-    if (label) signBoard(P, x, ay - 46, 74, label, [PINK[0], PINK[1]], { ink: '#7a3a5a' });
+    if (label) {
+      for (const s of [-1, 1]) P.stroke([[x + s * 16, ay - 12], [x + s * 16, ay - 32]], WOOD[3], 3);
+      plantedWord(P, label, x, ay - 36, 12, { seed: x });
+    }
   }, { out: OUT, lw: 1.8 });
 }
 // The welcome arch over the Palace Lawn path: two dressed-stone pillars with flower wreaths and lamps on top, a curved
 // beam of honey wood carrying the village's name, climbing roses and sweet peas.
 export function welcomeArchPiece(x) {
   const y = groundY(x);
-  return piece('sv:welcomearch', [x - 92, y - 170, x + 92, y + 4], (P) => {
+  return piece('sv:welcomearch', [x - 92, y - 186, x + 92, y + 12], (P) => {
     for (const s of [-1, 1]) {
       const px = x + s * 66;
       const pil = poly(cr([[px - 13, y], [px - 12, y - 108], [px - 15, y - 112], [px + 15, y - 112], [px + 12, y - 108], [px + 13, y]], true, 3));
@@ -324,19 +318,12 @@ export function welcomeArchPiece(x) {
     const beam = poly(cr([[x - 82, by + 2], [x - 80, by - 10], [x - 40, by - 24], [x + 40, by - 24], [x + 80, by - 10], [x + 82, by + 2], [x + 40, by - 10], [x - 40, by - 10]], true, 5));
     P.add(beam, lin(0, by - 24, 0, by + 2, [[0, WOOD[0]], [0.5, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.8 });
     P.band(beam, [[x - 70, by - 12], [x - 30, by - 22], [x + 30, by - 22]], 1.8, rgba('#ffffff', 0.6));
-    const plate = poly(cr([[x - 44, by - 30], [x + 44, by - 30], [x + 48, by - 20], [x + 44, by - 10], [x - 44, by - 10], [x - 48, by - 20]], true, 3));
-    P.add(plate, lin(0, by - 30, 0, by - 10, [[0, '#fffaf0'], [1, '#f6e2c2']]), true, { lw: 1.6 });
-    P.items.push({ line: false, draw: (ctx) => {
-      ctx.font = '900 11px "Baloo 2", Nunito, "Trebuchet MS", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#7a4a5a';
-      ctx.fillText('Sprout Village', x, by - 19.5);
-    } });
-    // the way's own little board hanging under the beam: up the path to the Palace Lawn
-    P.stroke([[x - 14, by - 6], [x - 14, by + 2]], WOOD[3], 1);
-    P.stroke([[x + 14, by - 6], [x + 14, by + 2]], WOOD[3], 1);
-    signBoard(P, x, by + 2, 64, 'Palace Lawn', ['#fffaf0', '#ffe6c8'], { ink: '#8a5a3a', font: '800 7px Nunito, "Trebuchet MS", sans-serif' });
+    // the village's name, growing along the top of it
+    for (const s of [-1, 1]) P.add(rect(x + s * 34 - 2.5, by - 46, 5, 26), WOOD[2], true, { lw: 1.3 });
+    plantedWord(P, 'SPROUT VILLAGE', x, by - 47, 10.6, { seed: 5 });
+    // and the way's own little box hanging under the beam: up the path to the Palace Lawn
+    for (const s of [-1, 1]) P.stroke([[x + s * 24, by - 12], [x + s * 24, by + 4]], WOOD[3], 1.6);
+    plantedWord(P, 'PALACE LAWN', x, by + 13, 6.8, { seed: 2, board: ['#fff4fa', '#ffd8e8'] });
     // a garland of blossoms along the beam's top
     for (let i = 0; i <= 18; i++) {
       const u = i / 18;
@@ -374,12 +361,10 @@ export function kioskPiece(x) {
     flower(P, x, y - 15, 4, PINK[2]);
     // the roof
     roof(P, x - 46, x + 46, y - 74, y - 108, MINT);
-    signBoard(P, x, y - 124, 34, 'Info', [MINT[0], MINT[1]], { ink: '#2e6a54' });
-    P.stroke([[x - 8, y - 111], [x - 8, y - 124]], WOOD[3], 1);
-    P.stroke([[x + 8, y - 111], [x + 8, y - 124]], WOOD[3], 1);
+    plantedWord(P, 'INFO', x, y - 112, 12, { seed: 3 });
   }, { out: OUT, lw: 1.8 });
 }
-// The road to Coinbridge: a leaning signpost with arrows, a little picket gate either side of the road, a coin sign.
+// The road to Coinbridge: a little picket gate either side of the road, its name over it, a coin on top.
 export function roadGatePiece(x) {
   const y = groundY(x);
   return piece('sv:roadgate', [x - 70, y - 130, x + 70, y + 4], (P) => {
@@ -397,33 +382,16 @@ export function roadGatePiece(x) {
     }
     // the coin sign swinging over the road from a crossbar
     P.add(rect(x - 30, y - 70, 60, 6), lin(0, y - 70, 0, y - 64, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.4 });
-    // (the coin hangs from a ring under the crossbar and spins live: doors.js; the road's name on a board below it)
-    P.add(ell(x, y - 70, 2, 2), 'rgba(0,0,0,0)', true, { lw: 1.2, lc: '#b07a20' });
-    signBoard(P, x, y - 62, 56, 'Coinbridge', ['#fff6d8', '#f6dca0'], { ink: '#7a5a2a' });
-    // the signpost beside, pointing the ways home
-    const sx = x - 62;
-    P.add(rect(sx - 2.5, y - 100, 5, 100), lin(sx - 3, 0, sx + 3, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.3 });
-    const arrow = (ay, dir, txt, c) => {
-      const a = poly([[sx, ay], [sx + dir * 34, ay], [sx + dir * 40, ay + 5], [sx + dir * 34, ay + 10], [sx, ay + 10]]);
-      P.add(a, c, true, { lw: 1.2 });
-      P.items.push({ line: false, draw: (ctx) => {
-        ctx.font = '800 6px Nunito, "Trebuchet MS", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#5a3a3e';
-        ctx.fillText(txt, sx + dir * 18, ay + 5.4);
-      } });
-    };
-    arrow(y - 96, 1, 'Coins!', '#fff2c8');
-    arrow(y - 82, -1, 'Palace', PINK[1]);
-    arrow(y - 68, 1, 'Bread', '#ffe6d0');
+    // the road's name growing along it, and the pin its coin turns on (live: doors.js)
+    plantedWord(P, 'COINBRIDGE', x, y - 75, 8, { seed: 4, board: ['#fffbe0', '#ffe4a0'] });
+    P.stroke([[x, y - 87], [x, y - 96]], '#9c5024', 2.4);
   }, { out: OUT, lw: 1.8 });
 }
 // The farmhouse: two storeys of cream plaster under a deep golden thatch, timber beams, a chimney, windows with
 // shutters and flower boxes, a pink door with a heart, a bench and a watering can by the door.
 export function farmhousePiece(x) {
   const y = groundY(x);
-  return piece('sv:farmhouse', [x - 120, y - 200, x + 120, y + 4], (P) => {
+  return piece('sv:farmhouse', [x - 136, y - 200, x + 136, y + 4], (P) => {
     // the chimney behind the thatch
     P.add(rect(x + 44, y - 176, 18, 50), lin(x + 44, 0, x + 62, 0, [[0, '#f0b8a6'], [1, '#c48474']]), true, { lw: 1.6 });
     P.add(rect(x + 41, y - 182, 24, 8), '#e6a490', true, { lw: 1.4 });
@@ -454,13 +422,13 @@ export function farmhousePiece(x) {
   }, { out: OUT, lw: 1.9 });
 }
 // Poppy's bakery: a cream shop under a roof shaped like a fresh loaf (scored, glossy), a round strawberry door, a
-// striped awning over a window full of bread, a cake-shaped sign, a chalkboard of the day's bakes.
+// striped awning over a window full of bread. (Over it the flour deck: deckPiece.)
 export function bakeryPiece(x) {
   const y = groundY(x);
-  return piece('sv:bakery', [x - 100, y - 180, x + 100, y + 4], (P) => {
+  return piece('sv:bakery', [x - 112, y - 206, x + 112, y + 4], (P) => {
     // a little chimney poking out of the loaf, for the ovens
-    P.add(rect(x + 50, y - 166, 16, 40), lin(x + 50, 0, x + 66, 0, [[0, '#f0b8a6'], [1, '#c48474']]), true, { lw: 1.6 });
-    P.add(rect(x + 47, y - 172, 22, 7), '#e6a490', true, { lw: 1.4 });
+    P.add(rect(x - 46, y - 196, 18, 70), lin(x - 46, 0, x - 28, 0, [[0, '#ffb49c'], [1, '#b85c58']]), true, { lw: 1.6 });
+    P.add(rect(x - 49, y - 202, 24, 8), '#e88474', true, { lw: 1.4 });
     wall(P, x - 76, y - 100, 152, 100, CREAM);
     // the loaf roof
     const loaf = poly(cr([[x - 90, y - 96], [x - 92, y - 118], [x - 70, y - 150], [x, y - 164], [x + 70, y - 150], [x + 92, y - 118], [x + 90, y - 96]], true, 6));
@@ -496,17 +464,6 @@ export function bakeryPiece(x) {
       for (let k = 0; k < 7; k++) P.add(ell(wx - 24 + k * 8 + 4, y - 70, 4, 2.6, 0), k % 2 ? '#ffffff' : PINK[2], true, { lw: 1 });
       flowerBox(P, wx - 20, y - 32, 40, ['#ffffff', PINK[2], '#fff2a8']);
     }
-    // the cake sign on top
-    const cy = y - 168;
-    P.add(rect(x - 16, cy, 32, 12), '#fff0f4', true, { lw: 1.4 });
-    P.add(poly(cr([[x - 17, cy + 2], [x - 12, cy - 3], [x - 6, cy + 1], [x, cy - 3], [x + 6, cy + 1], [x + 12, cy - 3], [x + 17, cy + 2]], false, 3)), PINK[2], true, { lw: 1 });
-    P.add(ell(x, cy - 5, 3.2, 3.2), RED[2], true, { lw: 0.9 });
-    // the chalkboard of the day's bakes
-    const cb = poly([[x + 78, y], [x + 84, y - 30], [x + 104, y - 30], [x + 110, y]]);
-    P.add(cb, '#4a5a5e', true, { lw: 1.4 });
-    P.stroke([[x + 86, y - 22], [x + 100, y - 22]], '#ffffff', 1);
-    P.stroke([[x + 86, y - 15], [x + 98, y - 15]], PINK[1], 1);
-    P.stroke([[x + 86, y - 8], [x + 102, y - 8]], '#fff2a8', 1);
   }, { out: OUT, lw: 1.9 });
 }
 
@@ -550,21 +507,10 @@ export function stallPiece(id, x, kind, name, stripe, back) {
       P.add(rect(x + 33, y - 52, 10, 6), WOOD[2], true, { lw: 1 });
       P.add(ell(x + 38, y - 59, 6, 6), lin(0, y - 65, 0, y - 53, [[0, '#fff0b0'], [1, '#d8a030']]), true, { lw: 1.1 });
       P.add(ell(x + 38, y - 59, 4, 4), '#fffaf0', true, { lw: 0.8 });
-      P.stroke([[x + 38, y - 62], [x + 39, y - 57]], RED[3], 1.2);
+      // (its needle's live: index.js)
       P.stroke([[x + 43, y - 56], [x + 46, y - 52]], OUT, 0.6);
       P.add(poly([[x + 44, y - 52], [x + 52, y - 50], [x + 51, y - 45], [x + 43, y - 47]]), '#fffaf0', true, { lw: 0.8 });
-      P.items.push({ line: false, draw: (ctx) => {
-        ctx.save();
-        ctx.translate(x + 47.5, y - 48.2);
-        ctx.rotate(0.2);
-        ctx.font = '900 2.6px Nunito, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = RED[4];
-        ctx.fillText('NOT', 0, -0.8);
-        ctx.fillText('4 SALE', 0, 1.6);
-        ctx.restore();
-      } });
+      for (const s of [-1, 1]) P.stroke([[x + 47.6 - s * 2.4, y - 50], [x + 47.4 + s * 2.4, y - 46.8]], RED[2], 1.4);
     }
     // the counter
     const ct = rect(x - 54, y - 46, 108, 8);
@@ -580,16 +526,14 @@ export function stallPiece(id, x, kind, name, stripe, back) {
     for (let k = 0; k < 8; k += 2) P.detail(poly([[x - 46 + k * 11.5, top], [x - 46 + (k + 1) * 11.5, top], [x - 58 + (k + 1) * 14.5, top + 18], [x - 58 + k * 14.5, top + 18]]), stripe, { clip: aw });
     for (let k = 0; k < 8; k++) P.add(ell(x - 50.75 + k * 14.5, top + 18, 7.25, 4.2), k % 2 ? '#ffffff' : stripe, true, { lw: 1.2 });
     P.band(aw, [[x - 44, top + 2], [x + 44, top + 2]], 2, rgba('#ffffff', 0.6));
-    signBoard(P, x, top - 16, name.length * 6 + 14, name, ['#fffaf2', '#f6e6d0']);
-    P.stroke([[x - 14, top - 3], [x - 14, top]], WOOD[3], 1);
-    P.stroke([[x + 14, top - 3], [x + 14, top]], WOOD[3], 1);
+    plantedWord(P, name, x, top - 5, 12, { seed: x, board: kind === 'salon' ? ['#fff4fc', '#f8d0ec'] : ['#fffdf2', '#ffeecb'] });
   }, { out: OUT, lw: 1.8 });
 }
 
 // ---------- Windmill Square ----------
 // The windmill: a tapering tower of cream plaster over a stone foot, ivy climbing it, round windows, an arched door,
-// the balcony round it on its brackets (data/maps.js sprout's ledge at y 308), a rosy cap. The sails turn live.
-export const MILL = { x: 2810, hubY: 214, balcony: 308 };
+// the balcony round it on its brackets (data/maps/sprout.js), a rosy cap. The sails turn live.
+export const MILL = { x: PLACES.mill, hubY: SQ - 242, balcony: SQ - 148 };
 export function windmillPiece() {
   const { x } = MILL;
   const y = SQ;
@@ -717,7 +661,7 @@ export function fountainPiece() {
 // stands in it, drawn live).
 export function workshedPiece(x) {
   const y = groundY(x);
-  return piece('sv:workshed', [x - 76, y - 140, x + 76, y + 4], (P) => {
+  return piece('sv:workshed', [x - 88, y - 140, x + 88, y + 4], (P) => {
     const back = rect(x - 58, y - 96, 116, 96);
     P.add(back, lin(0, y - 96, 0, y, [[0, '#f6e6cc'], [1, '#dcc09c']]), true, { lw: 1.6 });
     for (let k = 1; k < 10; k++) P.stroke([[x - 58 + k * 11.6, y - 95], [x - 58 + k * 11.6, y - 1]], rgba(WOOD[3], 0.25), 1, { clip: back });
@@ -737,7 +681,7 @@ export function workshedPiece(x) {
     // the posts and the roof
     for (const s of [-1, 1]) P.add(rect(x + s * 62 - 3, y - 104, 6, 104), lin(0, 0, 6, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.4 });
     roof(P, x - 70, x + 70, y - 100, y - 132, SKY);
-    signBoard(P, x, y - 118, 62, 'Workshop', [SKY[0], SKY[1]], { ink: '#2e4e7a' });
+    plantedWord(P, 'WORKSHOP', x, y - 112, 9.6, { seed: 8, board: ['#f4fbff', '#c8e8ff'] });
     // crates
     for (const [cx, cy] of [[x + 44, y], [x + 54, y - 14]]) {
       const c = rect(cx - 10, cy - 14, 20, 14);
@@ -750,7 +694,7 @@ export function workshedPiece(x) {
 // curtains, a heavy door, a "KEEP OUT!" sign (with a smaller "please" under it), and spiky potted plants.
 export function villainTowerPiece(x) {
   const y = groundY(x);
-  return piece('sv:villaintower', [x - 70, y - 220, x + 76, y + 4], (P) => {
+  return piece('sv:villaintower', [x - 70, y - 220, x + 76, y + 12], (P) => {
     const t = poly(cr([[x - 26, y], [x - 24, y - 60], [x - 20, y - 130], [x + 18, y - 128], [x + 24, y - 60], [x + 28, y]], true, 4));
     P.add(t, lin(x - 26, 0, x + 28, 0, [[0, PLUM[0]], [0.4, PLUM[1]], [1, PLUM[2]]]), true, { lw: 2 });
     for (let k = 1; k < 9; k++) P.stroke([[x - 24, y - k * 15], [x + 24, y - k * 15 + 1.5]], rgba(PLUM[4], 0.25), 1, { clip: t });
@@ -775,20 +719,8 @@ export function villainTowerPiece(x) {
     P.stroke([[x + 30, y], [x + 30, y - 56]], WOOD[3], 3);
     const sg = poly([[x + 14, y - 72], [x + 66, y - 74], [x + 64, y - 54], [x + 16, y - 52]]);
     P.add(sg, '#f6ecd8', true, { lw: 1.4 });
-    P.items.push({ line: false, draw: (ctx) => {
-      ctx.save();
-      ctx.translate(x + 40, y - 64);
-      ctx.rotate(-0.04);
-      ctx.font = '900 9px "Baloo 2", Nunito, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#7a2a4a';
-      ctx.fillText('KEEP OUT!', 0, -2);
-      ctx.font = '700 5px Nunito, sans-serif';
-      ctx.fillStyle = '#9a6a8a';
-      ctx.fillText('(please)', 8, 6);
-      ctx.restore();
-    } });
+    vineWord(P, 'KEEP OUT!', x + 40, y - 62, 6, { c: THORN, thorns: true, seed: 6 });
+    vineWord(P, 'PLEASE', x + 45, y - 55.4, 4, { c: THORN, thorns: true, seed: 7 });
     // spiky potted plants by the door
     // (one pot between the door and the sign post, on the square's flat floor: the first two stood past the square's
     // edge and hung in the air over the ramp)
@@ -827,7 +759,7 @@ export function boardPiece(x) {
     // (its name up on the header, over the bunting, where no one standing in front of it covers it)
     P.stroke([[x - 12, y - 119], [x - 12, y - 104]], WOOD[3], 1);
     P.stroke([[x + 12, y - 119], [x + 12, y - 104]], WOOD[3], 1);
-    signBoard(P, x, y - 132, 52, 'Party Board', [PINK[0], PINK[1]], { ink: '#8a3a5a' });
+    plantedWord(P, 'PARTY', x, y - 120, 11, { seed: 9, board: ['#fff6fb', '#ffd4e6'] });
   }, { out: OUT, lw: 1.8 });
 }
 
@@ -836,7 +768,7 @@ export function boardPiece(x) {
 // hanging by it.
 export function lodgePiece(x) {
   const y = groundY(x);
-  return piece('sv:lodge', [x - 96, y - 160, x + 96, y + 4], (P) => {
+  return piece('sv:lodge', [x - 112, y - 166, x + 112, y + 4], (P) => {
     const w = rect(x - 70, y - 86, 140, 86);
     P.add(w, WOOD[1], true, { lw: 1.8 });
     for (let k = 0; k < 8; k++) {
@@ -859,16 +791,16 @@ export function lodgePiece(x) {
     // a bow and a quiver by the door
     P.stroke(cr([[x + 22, y - 44], [x + 28, y - 26], [x + 22, y - 8]], false, 4), WOOD[3], 2.4);
     P.stroke([[x + 22, y - 44], [x + 22, y - 8]], '#fff6e0', 0.8);
-    signBoard(P, x, y - 152, 80, "Kestrel's Range", [MINT[0], MINT[1]], { ink: '#2e6a54' });
+    plantedWord(P, 'KESTREL', x, y - 142, 11, { seed: 10, board: ['#f8fff0', '#d4f4c8'] });
   }, { out: OUT, lw: 1.9 });
 }
-// The watchtower: four timber legs with cross braces, the deck (data/maps.js sprout's ledge at 3938..4022, y 320), a
+// The watchtower: four timber legs with cross braces, the deck (data/maps/sprout.js), a
 // little peaked roof with a pennant, a lantern.
-export const TOWER = { x: 4220, deck: 320 };
+export const TOWER = { x: PLACES.tower, deck: groundY(PLACES.tower) - 160 };
 export function watchtowerPiece() {
   const { x, deck } = TOWER;
   const y = groundY(x);
-  return piece('sv:watchtower', [x - 60, deck - 110, x + 60, y + 4], (P) => {
+  return piece('sv:watchtower', [x - 76, deck - 116, x + 76, y + 4], (P) => {
     for (const s of [-1, 1]) {
       P.add(poly([[x + s * 46 - 3, y], [x + s * 36 - 3, deck], [x + s * 36 + 3, deck], [x + s * 46 + 3, y]]), lin(0, 0, 1, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.6 });
     }
@@ -887,7 +819,6 @@ export function watchtowerPiece() {
     for (const s of [-1, 1]) P.add(rect(x + s * 40 - 2, deck - 66, 4, 46), WOOD[2], true, { lw: 1.2 });
     roof(P, x - 48, x + 48, deck - 64, deck - 96, MINT, { round: 0.05 });
     P.stroke([[x, deck - 96], [x, deck - 116]], WOOD[4], 1.6);
-    P.add(poly(cr([[x, deck - 116], [x + 18, deck - 111], [x, deck - 106]], true, 3)), PINK[2], true, { lw: 1 });
   }, { out: OUT, lw: 1.8 });
 }
 // An archery target on its easel.
@@ -903,10 +834,10 @@ export function targetPiece() {
 }
 // The bow rack at the shooting line, a hay bale, the range's pennant poles.
 export function rangeBitsPiece(x0, x1) {
-  return piece('sv:rangebits', [x0 - 30, LANE - 130, x1 + 50, LANE + 4], (P) => {
+  return piece('sv:rangebits', [x0 - 30, groundY(x0) - 130, x1 + 50, groundY(x0) + 4], (P) => {
     // the bow rack
     const bx = x0;
-    const y = LANE;
+    const y = groundY(x0);
     P.add(rect(bx - 24, y - 40, 48, 5), WOOD[1], true, { lw: 1.2 });
     P.add(rect(bx - 24, y - 16, 48, 4), WOOD[1], true, { lw: 1.2 });
     for (const s of [-1, 1]) P.add(rect(bx + s * 22 - 2, y - 44, 4, 44), WOOD[2], true, { lw: 1.2 });
@@ -921,17 +852,15 @@ export function rangeBitsPiece(x0, x1) {
     P.add(hay, lin(0, y - 28, 0, y, [[0, THATCH[0]], [1, THATCH[2]]]), true, { lw: 1.6 });
     for (let k = 0; k < 10; k++) P.stroke([[hx - 22 + k * 4.6, y - 26], [hx - 21 + k * 4.6, y - 2]], rgba(THATCH[4], 0.35), 0.9, { clip: hay });
     P.stroke([[hx - 26, y - 10], [hx + 26, y - 10]], WOOD[3], 1.4);
-    // pennant poles along the range
-    for (const px of [x0 - 70, (x0 + x1) / 2 + 10]) {
-      P.stroke([[px, y], [px, y - 110]], WOOD[3], 2.4);
-      P.add(poly(cr([[px, y - 110], [px + 26, y - 102], [px, y - 94]], true, 3)), MINT[2], true, { lw: 1.2 });
-    }
+    // the range's pennant pole (its pennant, and the watchtower's, hang live: index.js drawPennant)
+    P.stroke([[(x0 + x1) / 2 + 10, y], [(x0 + x1) / 2 + 10, y - 110]], WOOD[4], 3.6);
+    P.stroke([[(x0 + x1) / 2 + 10, y], [(x0 + x1) / 2 + 10, y - 110]], WOOD[2], 1.8);
   }, { out: OUT, lw: 1.8 });
 }
 // The meadow gate at the east end: a rose trellis arch over the road out to Petal Meadow.
 export function trellisPiece(x) {
   const y = groundY(x);
-  return piece('sv:trellis', [x - 66, y - 150, x + 66, y + 4], (P) => {
+  return piece('sv:trellis', [x - 72, y - 162, x + 72, y + 4], (P) => {
     for (const s of [-1, 1]) {
       const px = x + s * 44;
       P.add(rect(px - 5, y - 100, 10, 100), lin(0, 0, 10, 0, [[0, '#ffffff'], [1, '#e6dccf']]), true, { lw: 1.4 });
@@ -949,7 +878,7 @@ export function trellisPiece(x) {
       P.add(ell(fx + 2, fy + 2, 3.4, 2.6), GRASS[2], true, { lw: 0.8, lc: GRASS[4] });
       P.add(ell(fx, fy, 3, 2.8), [PINK[2], PINK[1], '#ffffff', PINK[3]][i % 4], true, { lw: 0.8 });
     }
-    signBoard(P, x, y - 150, 76, 'Petal Meadow', [PINK[0], PINK[1]], { ink: '#8a3a5a' });
+    plantedWord(P, 'PETAL MEADOW', x, y - 139, 8, { seed: 11, board: ['#fff6fb', '#ffd4e6'] });
   }, { out: OUT, lw: 1.8 });
 }
 // A street lamp: a slim curled post, a lantern with a soft cap.
@@ -974,12 +903,6 @@ export function cushionPiece(c) {
     for (const s of [-1, 1]) P.add(ell(s * 13, -2, 2, 2), '#ffd86a', true, { lw: 0.7 });
   }, { out: OUT, lw: 1.3 });
 }
-// A cushion's little shadow helper for the ground.
-export function shadowOf(P, x, y, w) {
-  P.detail(ell(x, y, w, 4), rgba('#7a5a6a', 0.18));
-}
-export const ALL_SOIL = SOIL;
-
 // ---------- The capsule machine and the craft bench ----------
 // Sprout's capsule machine (2026-12-02, painted to match the town; its capsules still tumble live, render/gacha.js
 // drawGlobe): a flowerpot-shaped pedestal in mint and pink with a scalloped rim, a brass collar holding the round
@@ -1053,3 +976,65 @@ export function benchPiece() {
     P.add(poly(cr([[ax - 10, ay + 6], [ax - 12, ay], [ax - 7, ay - 4], [ax + 9, ay - 4], [ax + 12, ay - 1], [ax + 8, ay + 6]], true, 2)), lin(0, ay - 4, 0, ay + 6, [[0, '#c8d0de'], [1, '#7a8498']]), true, { lw: 1.4 });
   }, { out: OUT, lw: 1.6 });
 }
+
+// ---------- Over the roofs ----------
+// The flour deck on the bakery's loaf, where the sacks land; the planks across; the hen porch on the farmhouse's ridge.
+const board = (P, x0, x1, y, seed) => {
+  const deck = rect(x0, y - 1, x1 - x0, 8);
+  P.add(deck, WOOD[2], true, { lw: 1.7 });
+  for (let k = 0, x = x0; x < x1; k++) {
+    const w = 11 + 5 * hash(seed + k);
+    const c = mixHex(WOOD[1], hash(seed + k * 3) > 0.5 ? WOOD[0] : WOOD[2], 0.5 * hash(seed + k * 7));
+    P.detail(rect(x + 0.6, y - 1, w - 1.2, 8), lin(0, y - 1, 0, y + 7, [[0, mixHex(c, WOOD[0], 0.5)], [1, mixHex(c, WOOD[3], 0.45)]]), { clip: deck });
+    x += w;
+  }
+  P.band(deck, [[x0, y], [x1, y]], 1.4, rgba('#ffffff', 0.7));
+};
+const prop = (P, x0, y0, x1, y1, w = 5) => P.add(poly(ribbon([[x0, y0], [(x0 + x1) / 2, (y0 + y1) / 2], [x1, y1]], () => w, { n: 3, caps: false })), lin(Math.min(x0, x1) - 3, 0, Math.max(x0, x1) + 3, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.5 });
+export const deckPiece = () => {
+  const { x, w, y } = DECK;
+  return piece('sv:deck', [x - 6, y - 34, x + w + 6, y + 60], (P) => {
+    prop(P, x + w - 10, y + 6, x + w - 44, y + 40);
+    prop(P, x + 14, y + 6, x + 14, y + 34);
+    board(P, x, x + w, y, 3);
+    // yesterday's loaves, put out to cool where nobody could possibly reach them
+    P.add(poly(soft([[x + 22, y - 14], [x + 72, y - 14], [x + 70, y], [x + 24, y]], 2)), lin(0, y - 14, 0, y, [[0, WOOD[0]], [1, WOOD[2]]]), true, { lw: 1.4 });
+    for (const [k, dx] of [32, 47, 62].entries()) {
+      P.add(poly(cr([[x + dx - 8, y - 14], [x + dx - 8, y - 20], [x + dx - 3, y - 24 - k % 2], [x + dx + 4, y - 24], [x + dx + 8, y - 20], [x + dx + 8, y - 14]], true, 4)), lin(0, y - 25, 0, y - 14, [[0, '#ffe49c'], [0.5, '#f4a44c'], [1, '#b8602c']]), true, { lw: 1.4 });
+      for (const q of [-3, 1, 5]) P.stroke([[x + dx + q, y - 22.6], [x + dx + q - 2, y - 19]], '#fff4c8', 1.2);
+    }
+  }, { out: OUT, lw: 1.7 });
+};
+export const planksPiece = () => {
+  const { x, w, y } = PLANKS;
+  return piece('sv:planks', [x - 6, y - 26, x + w + 6, y + 14], (P) => {
+    board(P, x - 3, x + w + 3, y, 11);
+    P.add(rect(x - 3, y + 6, w + 6, 3.4), WOOD[3], true, { lw: 1.3 });
+    // a rope rail, knotted to thin posts
+    const n = 5;
+    for (let k = 0; k <= n; k++) P.add(rect(x + 2 + (k / n) * (w - 4) - 1.6, y - 22, 3.2, 22), WOOD[1], true, { lw: 1.2 });
+    for (let k = 0; k < n; k++) {
+      const [a, b] = [x + 2 + (k / n) * (w - 4), x + 2 + ((k + 1) / n) * (w - 4)];
+      const l = cr([[a, y - 20], [(a + b) / 2, y - 15], [b, y - 20]], false, 5);
+      P.stroke(l, '#6c3c44', 3.4);
+      P.stroke(l, '#f0cc90', 2);
+    }
+  }, { out: OUT, lw: 1.6 });
+};
+export const porchPiece = () => {
+  const { x, w, y } = PORCH;
+  return piece('sv:porch', [x - 12, y - 46, x + w + 6, y + 60], (P) => {
+    prop(P, x + 10, y + 6, x + 22, y + 48);
+    prop(P, x + w - 8, y + 6, x + w - 18, y + 34);
+    board(P, x, x + w, y, 7);
+    // the hens' own house: a heart over the door, straw coming out of it
+    const b = poly(soft([[x + 10, y - 22], [x + 46, y - 22], [x + 46, y], [x + 10, y]], 2));
+    P.add(b, lin(x + 10, 0, x + 46, 0, [[0, RED[1]], [0.5, RED[2]], [1, RED[3]]]), true, { lw: 1.6 });
+    for (const q of [19, 28, 37]) P.stroke([[x + q, y - 21], [x + q, y - 1]], rgba(RED[4], 0.45), 1, { clip: b });
+    P.add(poly(cr([[x + 21, y], [x + 21, y - 10], [x + 28, y - 16], [x + 35, y - 10], [x + 35, y]], true, 4)), '#4c2438', true, { lw: 1.3 });
+    P.add(poly(soft([[x + 4, y - 20], [x + 28, y - 38], [x + 52, y - 20], [x + 48, y - 17], [x + 28, y - 32], [x + 8, y - 17]], 2)), lin(0, y - 38, 0, y - 17, [[0, '#fffaf0'], [1, '#e8ccb4']]), true, { lw: 1.6 });
+    heartShape(P, x + 28, y - 22.5, 3.6, '#fff4d8');
+    for (let k = 0; k < 9; k++) P.stroke([[x + 17 + k * 2.6, y - 0.6], [x + 14 + k * 3.4, y - 4 - 3 * hash(k)]], THATCH[k % 2 ? 1 : 2], 1.5);
+    for (const [dx, dy] of [[24, -3.4], [31, -3]]) P.add(ell(x + dx, y + dy, 3.4, 4), '#fff6e8', true, { lw: 1.1 });
+  }, { out: OUT, lw: 1.7 });
+};

@@ -10,7 +10,7 @@ import { PAINTED_LAYOUTS, paintedMap } from '../tools/studio/core/crowding.js';
 import { MAPS } from '../src/data/maps.js';
 
 // Sprout Village's things painted before this rule, still waiting for their life (a follow-up).
-const STILL_GAPS = { sprout: ["Mira's kiosk", "Kestrel's lodge", 'the watchtower', 'the bow rack', 'the hay bale', 'a target'] };
+const STILL_GAPS = {};
 
 test('every thing on a painted map has life', () => {
   for (const [paint, lay] of Object.entries(PAINTED_LAYOUTS)) {
@@ -25,7 +25,7 @@ test('every thing on a painted map has life', () => {
 });
 
 test('the list of old still things only shrinks', () => {
-  assert.ok(Object.values(STILL_GAPS).flat().length <= 6);
+  assert.ok(Object.values(STILL_GAPS).flat().length <= 0);
 });
 
 test('Petal Meadow has no still gaps at all', () => {
@@ -36,7 +36,7 @@ test('Petal Meadow has no still gaps at all', () => {
 // The far view counts (2026-12-02, the player: "background looks so plain and bad, with no life, please add that into
 // rules and checks"): a painted map's far view (layout.js BACK) has at least four layers at their own depths, and life
 // in at least three of them. Maps painted before this rule wait on the list below (may only shrink).
-const BACK_GAPS = ['sprout'];
+const BACK_GAPS = [];
 test('every painted far view has depth and life', () => {
   for (const [paint, lay] of Object.entries(PAINTED_LAYOUTS)) {
     const map = paintedMap(paint);
@@ -45,5 +45,5 @@ test('every painted far view has depth and life', () => {
     assert.equal(new Set(lay.BACK.map((b) => b.f)).size, lay.BACK.length, `${map.id}: each layer at its own depth`);
     assert.ok(lay.BACK.filter((b) => b.life).length >= 3, `${map.id}: life in three far layers at least`);
   }
-  assert.ok(BACK_GAPS.length <= 1);
+  assert.ok(BACK_GAPS.length <= 0);
 });
