@@ -44,7 +44,8 @@ function program() {
   const calm = (m) => Object.assign(m, { state: 'idle', aggroUntil: m.aggroUntil > 0 ? m.aggroUntil : -99, windup: 0, move: null });
   const span = Math.min(2.2, 260 / Z / speed);
   if (ONLY.includes('rest')) {
-    const secs = Math.min(14, Math.max(5, (def.rest?.[1] ?? 6) + 1));
+    // (&rest=24: longer, for a monster with several idle acts to show)
+    const secs = Number(q.get('rest')) || Math.min(14, Math.max(5, (def.rest?.[1] ?? 6) + 1));
     P.push(['rest', 'Rest', secs, (m) => calm(m)]);
   }
   if (ONLY.includes('walk')) {

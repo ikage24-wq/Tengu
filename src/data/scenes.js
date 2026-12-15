@@ -427,7 +427,7 @@ export const SIDE_SCENES = {
     { spawn: 'rowan', at: 'player', by: 90 },
     { together: [{ walk: 'player', to: 'rowan', gap: 70, speed: 90 }, { face: 'rowan', to: 'player' }] },
     { who: 'rowan', text: "You're back! Was it high? Don't tell me. Was it very high?", mood: 'surprised' },
-    { who: 'player', text: "It's high. But the albatrosses weren't attacking for fun. Every ledge up there has a nest on it, full of fluffy little chicks. They were guarding them." },
+    { who: 'player', text: "It's high. But the ducks weren't attacking for fun. They paint up on Starfall all day, and every ledge of the Roost has a nest of theirs on it, full of fluffy little ducklings. They were guarding them." },
     { together: [{ emote: 'rowan', kind: '!', dur: 1.4 }, { wait: 0.4 }] },
     { who: 'rowan', text: "Guarding. They were standing in front of the little ones.", mood: 'surprised' },
     { who: 'rowan', text: "That's all a knight is, really. Somebody who stands in front of the little ones. I've always been good at that part. It's the up part I'm bad at.", mood: 'happy' },
@@ -440,7 +440,7 @@ export const SIDE_SCENES = {
     { who: 'player', text: "Brann says pick the thing you love more than the thing you're scared of, and walk toward it. Tora says look at what's in front of you, and don't scream." },
     { who: 'rowan', text: "Brann said that? Brann? He once told me feelings were a kind of rust.", mood: 'surprised' },
     { together: [{ fx: 'sparkle', at: 'rowan', n: 14 }, { shake: 1, dur: 0.3 }, { emote: 'player', kind: 'sweat', dur: 1.2 }] },
-    { who: null, text: "He sets the albatross feathers into his old helmet, around the daisies, and puts it on. It is the biggest, fluffiest plume anyone has ever worn. The daisies peek out underneath." },
+    { who: null, text: "He sets the painted feathers into his old helmet, around the daisies, and puts it on. It is the biggest, fluffiest plume anyone has ever worn. It glows a little. The daisies peek out underneath." },
     { who: 'rowan', text: "How do I look? Brave? Say brave.", mood: 'happy' },
     { who: 'player', text: "Brave." },
     { together: [{ emote: 'rowan', kind: 'heart', dur: 1.6 }, { jump: 'rowan', height: 12 }] },
@@ -452,7 +452,7 @@ export const SIDE_SCENES = {
     { who: 'rowan', text: "I did it. I did it! I stood the whole night on top of the sky, and I only cried twice, and once was because the stars were so pretty.", mood: 'happy' },
     { together: [{ jump: 'rowan', height: 16 }, { fx: 'sparkle', at: 'rowan', n: 20 }, { shake: 2, dur: 0.4 }] },
     { who: 'player', text: "And the nests?" },
-    { who: 'rowan', text: "Safe. Every one. The albatrosses came back at dawn and found a big knight sitting very still beside their chicks, with a daisy left at every nest. One of them sat on my helmet.", mood: 'happy' },
+    { who: 'rowan', text: "Safe. Every one. The ducks came back at dawn and found a big knight sitting very still beside their ducklings, with a daisy left at every nest. One of them sat on my helmet.", mood: 'happy' },
     { together: [{ wait: 0.5 }, { face: 'rowan', to: 1 }, { cam: 'rowan', up: 160, dur: 1.4 }] },
     { who: 'rowan', text: "It's not so scary, up there. Not when you're standing in front of something you love.", mood: 'happy' },
     { together: [{ cam: ['rowan', 'player'], dur: 1 }, { face: 'rowan', to: 'player' }, { emote: 'rowan', kind: 'heart', dur: 1.8 }] },
@@ -844,7 +844,7 @@ export const SIDE_SCENES = {
   ],
   encore_bouquet_done: [
     { together: [{ walk: 'player', to: 790, speed: 90 }, { face: 'encore', to: 'player' }] },
-    { who: 'encore', text: "Feathers! White! Not one pink. The albatrosses remain unhumbled. Never mind, darling.", mood: 'surprised' },
+    { who: 'encore', text: "Feathers! Gold at the tips! Not one pink. The ducks remain unhumbled. Never mind, darling.", mood: 'surprised' },
     { together: [{ fx: 'petals', at: 'encore', n: 14 }, { emote: 'encore', kind: 'heart', dur: 1.6 }] },
     { who: null, text: 'She ties them into a bouquet with a velvet ribbon, sniffs it out of habit, and sneezes. It is a very theatrical sneeze.' },
     { who: 'encore', text: "Throw it at me on opening night. Aim for the knees. They need the encouragement.", mood: 'happy' },
@@ -958,8 +958,8 @@ export const SIDE_SCENES = {
   ],
   // ----- Captain Rook's last job -----
   rook_harpies_done: [
-    { who: 'rook', text: "Thirty albatrosses grounded! The gulls are back on their nests, and they've forgiven nobody.", mood: 'happy' },
-    { who: 'rook', text: 'Did I ever tell you about the time an albatross landed on my mainmast in a storm and refused to leave? I made it first mate. Best sailor I ever had.', mood: 'happy' },
+    { who: 'rook', text: "Thirty ducks grounded! The gulls are back on their nests. The nests still glow. They've forgiven nobody.", mood: 'happy' },
+    { who: 'rook', text: 'Did I ever tell you about the time a duck landed on my mainmast in a storm and refused to leave? I made it first mate. Best sailor I ever had.', mood: 'happy' },
     { who: 'player', text: 'Four times. It was a different bird each time.' },
     { who: 'rook', text: 'It was a very busy storm.', mood: 'happy' },
     { cam: ['rook', 'vex'], dur: 0.9 },
@@ -972,8 +972,8 @@ export const SIDE_SCENES = {
     { who: 'rook', text: '...This calls for a song. And this time I will sing it. One verse.', mood: 'happy' },
     { together: [{ emote: 'rook', kind: 'note', dur: 2 }, { fx: 'notes', at: 'rook', n: 14 }, { fx: 'feathers', at: 'rook', n: 8 }] },
     { who: null, text: 'Captain Rook sings one verse of a sea shanty. It is about a crab. It is unexpectedly sad. The whole harbor claps, mostly out of relief when it ends.' },
-    { who: 'rook', text: "The albatrosses came down from the Sky Garden. Above that is Starfall Heights, where the stars fall slow.", mood: 'happy' },
-    { who: 'rook', text: "Go on up. And if you see a falling star, my crew swears you can catch one.", mood: 'happy' },
+    { who: 'rook', text: "You've seen it now. Starfall Heights, up above the Sky Garden, where the stars fall slow.", mood: 'happy' },
+    { who: 'rook', text: "Next time you're up there, if you see a falling star, my crew swears you can catch one.", mood: 'happy' },
   ],
   // ----- Granny Kelp and Old Lumen -----
   kelp_done: [

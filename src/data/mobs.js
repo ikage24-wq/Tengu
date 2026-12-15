@@ -249,13 +249,15 @@ export const MOBS = {
     id: 'cloudsheep', name: 'Snowpuff Hare', level: 38, hp: 3250, atk: 136, def: 40, acc: 76, eva: 11, exp: 1720, gold: [15, 38],
     speed: 30, rest: [9, 14], w: 34, h: 40, art: 'cloudsheep', moves: ['bonk', 'thump', 'nibble'], drops: [{ id: 'wool', chance: 0.5 }, { id: 'cloud_cotton', chance: 0.08 }, { id: 'angel_wings', chance: 0.01 }],
   }),
-  // The Windsock Albatross (2026-11-27, the Sky Harpy remade from scratch, render/albatross/): a chibi
-  // albatross in a knitted windsock cap, gliding the winds round the Windsock Roost and Starfall Heights' rims.
-  // (Speed 54, an easy glide with a lazy stroke now and then; `rest` for a piece of its idle act. Moves:
-  // Stoop, Wing Buffet, Bill Clack.)
+  // The Moon-Paint Duck (2026-12-15, render/moonduck/, replacing the Windsock Albatross in its slot): one of the painters
+  // up on Starfall Heights, who paint the moon's phases on: a paint pot for a hat, the tip of her tail for a brush, her
+  // feet dipped in moon paint, so she leaves glowing footprints. Her moves read from the moment she's bumped (a field
+  // monster's touch is its blow): Wet-Paint Slide, Paint Shake, Pot Bonk. `rest` long enough for her idle acts. A slow
+  // waddle, half the base's speed, and she never flies. (The id stays for saves and quests; the drops too, the feather
+  // now hers.)
   windbird: mob({
-    id: 'windbird', name: 'Windsock Albatross', level: 43, hp: 4250, atk: 160, def: 45, acc: 84, eva: 15, exp: 2240, gold: [18, 43],
-    speed: 54, rest: [9, 14], w: 34, h: 34, art: 'windbird', fly: true, moves: ['dive', 'buffet', 'clack'], drops: [{ id: 'feather', chance: 0.45 }, { id: 'skywood_log', chance: 0.08 }],
+    id: 'windbird', name: 'Moon-Paint Duck', level: 43, hp: 4250, atk: 160, def: 45, acc: 84, eva: 15, exp: 2240, gold: [18, 43],
+    speed: 8, rest: [8, 13], w: 32, h: 36, art: 'moonduck', moves: ['bellySlide', 'paintShake', 'potBonk'], drops: [{ id: 'feather', chance: 0.45 }, { id: 'skywood_log', chance: 0.08 }],
   }),
   // The Comet Goldfish (2026-11-27, the Star Seraph remade from scratch, render/goldfish/): a plump fancy
   // goldfish that swims the night sky over the Starlit Terrace and Starfall Heights, its long double tail
@@ -280,7 +282,7 @@ export const MOBS = {
   // @glasssnail
   // The Glass Snail (2026-12-11, render/glasssnail/): a chibi snail standing tall like a little slug, who keeps the
   // bottle's glass top polished, its shell the bottle's own clear glass. In the Sky Garden since 2026-12-12, in the
-  // Windsock Albatross's place, with its numbers; it drops sea glass and skywood. Its Slick Slide leaves you sliding on
+  // old Windsock Albatross's place, with its numbers; it drops sea glass and skywood. Its Slick Slide leaves you sliding on
   // the glass, slowed for a moment (`slick`, world/mobs.js slickHit).
   glasssnail: mob({
     id: 'glasssnail', name: 'Glass Snail', level: 43, hp: 4250, atk: 160, def: 45, acc: 84, eva: 15, exp: 2240, gold: [18, 43],

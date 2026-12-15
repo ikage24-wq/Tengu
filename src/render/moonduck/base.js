@@ -1,36 +1,7 @@
-// The Windsock Albatross's bird (2026-11-27, the Sky Garden's windbird remade as a new creature): a copy of
-// Jaxby's copy of the bird base (render/shaman/birdbase.js), kept here so neither it nor the base is touched.
-// What this copy adds (for a bird that lives on the wing):
-//   ALBATROSS   its own preset, `kind: 'albatross'`: a long boat of a body, a big round head, a long stout
-//               bill with a soft rounded hook (`hookbill`), long narrow wings, a short tail, webbed feet
-//   glide       a channel: the wings held up in a soft V on the wind instead of beating (the beat slows to a
-//               lazy few strokes), the hand easing back from the wrist
-//   tuck        a channel: the beat let go of in flight, so the wings fold as `wingN`/`wingF` say (a stoop)
-//   wgrab/wbeat channels: the beat taken over and placed by a move (0 up over the back, 0.45 down under the
-//               belly), so a big downstroke lands on its frame
-//   (these four ride their springs even in a move, never the move's quick follow, so a wind-up eases in)
-// Jaxby's notes follow.
-// The Myconid Shaman's bird (2026-11-26, Jaxby the blue jay, the player's pick "D" of round 3): a copy
-// of the blank bird base (blankbird.js, its songbird), kept here so the base itself stays clean (the
-// player: "never edit the bases just copy the base and edit that"). What this copy adds: a dress,
-// `look`, for a monster on it (dressedBird(look)):
-//   look.C / look.P / look.ink  its own colours, its own shape over the songbird's, its own soft
-//               outline (the shared dark outline is never used)
-//   look.noGuide  no construction guide on the face
-//   look.over / look.under  { part: (ctx, a, mode, K) } drawn over / under a part, in both passes
-//               (mode 'line': its outline, 'fill': itself); parts wingF, tail, legF, body, legN,
-//               neck, head, wingN
-//   look.moves  its own moves over the base's (same form)
-//   look.pick   (m, a) which of its moves an attack plays (a dungeon's own move, m.move, is an
-//               object: only a move's name forces one)
-//   look.pose / look.after  (m, a, out, K, mv, mt) its own act on the base's channels, before /
-//               after the base's poses (perched, asleep, beaten)
-//   look.fx     (ctx, m, a, K) live extras over everything
-// K, the kit: the skeleton is a.bk (pivot, th, at, legs, hp, ha, beakTip, beak, wings, tail, fluff,
-// sit, sleep); C, P, sc, H, colour, glow.
-//
-// The base's own notes follow.
-// (base) // The bird base (2026-11-23, the player: "next base animals"): a blank chibi bird made for a bird
+// Moon-Paint Duck's base: a copy of the duck base (render/mobs/blankbird.js), made 2026-12-15 by tools/studio/new-monster.mjs.
+// Only this copy is worked on (its colours, face, dress hooks, palette options, moves): the base itself is never
+// edited, so the bases stay clean for future monsters (the player's rule). The base's own notes follow.
+// The bird base (2026-11-23, the player: "next base animals"): a blank chibi bird made for a bird
 // from the start, nothing carried over from another base; only the engine is shared (rig.js's
 // springs, and blankquad.js's leg joints, drawn so a leg never shows on the body it comes out of).
 // Drawn live like the other blank bases: one smooth shape over its bones, outlined only on its outer
@@ -63,14 +34,14 @@ import { makeRig, clamp, TAU } from '../mobs/rig.js';
 import { hold } from '../mobs/kidrig.js';
 import { E } from '../mobs/kit.js';
 import { sprite } from '../pixel.js';
+import { drawHeadArt, SIZE, FK } from './head.js';
 import { legDefs as legDefsOf, placeLeg, legDrawer } from '../mobs/blankquad.js';
 
 const D2R = Math.PI / 180;
-// (the dress, set once when it's dressed)
-let DRESS = {};
-// (its own soft ink, never the shared dark outline)
-let OUTLINE = '#7f6982';
-const C = { lt: '#f2eefa', base: '#e2dcee', sh: '#c8c0dc', deep: '#aea4c6', guide: '#cfc6e2', beak: '#cbbad9', beakSh: '#ae9ec3', leg: '#b9aed0' };
+// Her colours: milk-white feathers, shaded rose and lilac; apricot legs; and the moon paint, which glows.
+const C = { lt: '#fffefa', base: '#fbf2e4', sh: '#ecd6cf', deep: '#cdaeb8', guide: '#cdaeb8', beak: '#f9a24c', beakSh: '#e27f3e', leg: '#f2a052' };
+const MP = { hi: '#fffde2', lt: '#fff3b0', base: '#ffe07c', sh: '#f4b850', edge: '#d99a45' };
+const INK = '#7a5f7c';
 const smoothstep = (u) => {
   const v = Math.min(1, Math.max(0, u));
   return v * v * (3 - 2 * v);
@@ -105,93 +76,29 @@ function ring(pts, n) {
 // wing: its root on the shoulder; folded and raised poses of its arm (shoulder to wrist) and hand
 // (wrist to tip): [arm angle, arm length, hand angle (from the arm), hand length] in degrees and units;
 // width at the shoulder, the wrist; how many feathers on its trailing edge.
-const SONGBIRD = {
-  name: 'Songbird',
-  scale: 1,
-  gait: 'hop',
-  body: [[8.6, -3.4], [6.6, -7.2], [2, -9], [-3.6, -8.4], [-8.4, -6], [-11.4, -2.6], [-11, 0.8], [-8.4, 4.2], [-3.8, 6.6], [1.8, 7.2], [6.6, 5.4], [9.4, 1.4]],
-  breast: [6, 2.6, 4.6],
-  neck: { base: [6.4, -5.4], len: 3.2, ang: -62 },
-  head: { r: 8, rx: 8.4 },
-  beak: { kind: 'cone', at: [7.6, 0.6], len: 4.4, h: 3.4 },
-  wing: { root: [3, -4.4], far: [-1.4, -1.2], fold: [-220, 5.4, 18, 8.4], up: [-104, 5.6, 4, 9.6], w: [6, 6.8, 2.6], feathers: 4 },
-  leg: { top: [0.4, 3], bones: [[2.2, 3.2], [-1.8, 3.6], [0.7, 3.8]], w: [5, 3, 1.5, 1.4] },
-  far: [-1.6, -0.5],
-  foot: { kind: 'toes', toe: 2.6, up: 0.7 },
-  tail: { root: [-10.4, -1.6], ang: 194, len: 8.4, w: 3.4, n: 3, spread: 9 },
-  flap: 5.2,
-  flyH: 16,
-  flyPitch: -6,
-  moves: ['peck', 'wingSlap', 'call'],
-  call: 'chirp',
-};
 const DUCK = {
   name: 'Duck',
-  scale: 1.08,
+  // (her own: plumper and rounder, a big head close on a short neck, the rump turned up to carry her brush of a tail)
+  scale: SIZE,
   gait: 'waddle',
-  body: [[9.6, -3], [7.6, -6.4], [2, -7.6], [-4.6, -7.4], [-10.2, -6.2], [-13.6, -4.6], [-13.4, -1.4], [-10.6, 2.8], [-4.4, 5.2], [2.6, 5.6], [8.2, 4.4], [10.8, 0.8]],
-  breast: [7.2, 1.8, 5],
-  neck: { base: [7.6, -5], len: 4.6, ang: -76 },
-  head: { r: 7.6, rx: 8 },
-  beak: { kind: 'bill', at: [7.2, 1.4], len: 6.8, h: 3.4 },
+  body: [[10.4, -3], [8.2, -7], [2.6, -8.4], [-3.8, -8.2], [-9, -7.4], [-12.8, -5], [-13.2, -1.2], [-10.6, 3.8], [-5, 6.8], [2.6, 7.2], [8.8, 5.4], [11.8, 1.2]],
+  breast: [7.6, 1.6, 5.4],
+  neck: { base: [5.8, -6], len: 5.2, ang: -74 },
+  head: { r: 9.2, rx: 9.4 },
+  beak: { kind: 'bill', at: [8.4, 3.4], len: 9.4, h: 3.4 },
   wing: { root: [2.6, -3.8], far: [-1.4, -1.2], fold: [-210, 6.2, 14, 9.4], up: [-100, 6, 2, 10.4], w: [6.4, 7, 2.8], feathers: 4 },
-  leg: { top: [-1.4, 2.4], bones: [[1.8, 2.6], [-1.4, 2.6], [0.5, 2.4]], w: [5.6, 3.4, 2, 1.8] },
-  far: [-1.8, -0.5],
-  foot: { kind: 'web', toe: 4, up: 0.7 },
-  tail: { root: [-12.8, -3.6], ang: 196, len: 5.2, w: 3.6, n: 3, spread: 6 },
+  leg: { top: [-0.6, 4], bones: [[1.8, 2.6], [-1.4, 2.7], [0.5, 2.5]], w: [5.6, 3.6, 2.5, 2.3] },
+  far: [-3.6, -0.5],
+  foot: { kind: 'web', toe: 5.2, up: 0.9 },
+  tail: { root: [-9.4, -4], ang: 214, len: 12.4, w: 4.6, n: 3, spread: 9 },
   flap: 4.2,
   flyH: 14,
   flyPitch: -4,
-  moves: ['peck', 'wingSlap', 'call'],
+  moves: ['bellySlide', 'paintShake', 'potBonk'],
   call: 'quack',
 };
-// (an owl stands upright: a round barrel, the big head right on top, the wings hanging down its
-// sides, the tail drooping short behind)
-const OWL = {
-  name: 'Owl',
-  scale: 1.1,
-  gait: 'walk',
-  body: [[6.4, -6.4], [4.2, -10.2], [0, -11.4], [-4.2, -10.4], [-7.2, -7], [-8.2, -2], [-7.6, 3.4], [-5.2, 7.4], [0, 9], [5, 7.6], [7.6, 3], [7.8, -2]],
-  breast: [3.6, 1.4, 6],
-  neck: { base: [1.4, -8.6], len: 2.6, ang: -84 },
-  head: { r: 9.6, rx: 10, disc: true },
-  beak: { kind: 'hook', at: [7.6, 1.6], len: 2.6, h: 2.6 },
-  wing: { root: [-0.6, -5.6], far: [-1.2, -1], fold: [-264, 7.4, 6, 8.4], up: [-102, 6.8, 4, 11.4], w: [7, 7.8, 3.2], feathers: 5 },
-  leg: { top: [0.8, 5.4], bones: [[1.6, 2.6], [-1.2, 2.6], [0.6, 2.2]], w: [6.6, 5.2, 3.8, 3.4] },
-  far: [-2.2, -0.6],
-  foot: { kind: 'talons', toe: 3.2, up: 0.9 },
-  tail: { root: [-5.4, 7.2], ang: 128, len: 5, w: 3.6, n: 3, spread: 7 },
-  flap: 2.9,
-  flyH: 18,
-  flyPitch: 34,
-  moves: ['swoop', 'wingSlap', 'call'],
-  call: 'hoot',
-};
-// (the Windsock Albatross: a long boat of a body, a big round head on a short neck, a long stout bill with a
-// soft hook, long narrow wings that fold in three along its sides, a short tail, big webbed feet; it beats
-// slowly and would rather glide)
-const ALBATROSS = {
-  name: 'Albatross',
-  scale: 1.16,
-  gait: 'waddle',
-  body: [[9.4, -3.4], [7.2, -7], [1.6, -8.6], [-4.8, -8.2], [-10, -6.4], [-13.4, -3.4], [-13, 0.2], [-9.8, 3.8], [-4, 6.2], [2.4, 6.6], [7.8, 5], [10.6, 1]],
-  breast: [6.4, 2.2, 4.8],
-  neck: { base: [7, -5.6], len: 3.4, ang: -66 },
-  head: { r: 8.4, rx: 9 },
-  beak: { kind: 'hookbill', at: [8, 1], len: 7, h: 3.4 },
-  wing: { root: [2.2, -4.8], far: [-1.4, -1.4], fold: [-214, 7, 12, 12], up: [-100, 9.4, 4, 16.4], w: [6.4, 6, 2.6], feathers: 5 },
-  leg: { top: [-0.6, 2.6], bones: [[1.8, 2.8], [-1.4, 2.8], [0.5, 2.6]], w: [5.6, 3.4, 2, 1.8] },
-  far: [-1.8, -0.5],
-  foot: { kind: 'web', toe: 4, up: 0.7 },
-  tail: { root: [-12.6, -2.6], ang: 190, len: 5.4, w: 3.4, n: 3, spread: 7 },
-  flap: 1.7,
-  flyH: 16,
-  flyPitch: -4,
-  moves: ['dive', 'buffet', 'clack'],
-  call: 'moan',
-};
-export const BIRD_PRESETS = { songbird: SONGBIRD, duck: DUCK, owl: OWL, albatross: ALBATROSS };
-export const BIRD_KINDS = ['songbird', 'duck', 'owl', 'albatross'];
+export const BIRD_PRESETS = { duck: DUCK };
+export const BIRD_KINDS = ['duck'];
 
 // ---------- The bird moves (units: x, hop in body heights; lift in px; angles in degrees) ----------
 // pitch: + nose down; reach: the neck reaching forward (0..1); beak: open (0..1); wingN/wingF: the
@@ -305,6 +212,71 @@ export const BIRD_MOVES = {
     feathers: [0.1],
     dust: [[0.38, 'body']],
   },
+  // ---------- Her own (2026-12-15). In the field a monster's touch is the blow, so each reads from t = 0. `pot`: her pot's
+  // lift on her head (design units; -18 is down over her eyes), `slide`: on her belly, feet trailing, `wiggle`: a wet
+  // duck's shake all through her.
+  // Wet-Paint Slide: her feet go from under her, she flops on her belly and skids at you down her own wet paint, bill
+  // open with glee; the pot drops over her eyes; she flicks it back up and patters home.
+  bellySlide: {
+    anticT: 0.22,
+    keys: [
+      [0, { crouch: 0.35, pitch: 4, head: 4, tailUp: 6 }],
+      [0.1, { x: 0.05, hop: 0.06, pitch: -22, head: -12, wingN: 0.9, wingF: 0.9, pot: 3 }, 'out'],
+      [0.22, { x: 0.14, hop: 0.1, pitch: -4, head: -6, sit: 0.4, slide: 0.7, wingN: 1, wingF: 1, pot: 5 }],
+      [0.32, { x: 0.26, sit: 1, slide: 1, pitch: 5, head: -4, wingN: 0.5, wingF: 0.5, beak: 0.7, pot: -2 }, 'in'],
+      [0.7, { x: 0.76, sit: 1, slide: 1, pitch: 0, head: -10, wingN: 0.75, wingF: 0.75, beak: 0.8, tailUp: 14 }, 'out'],
+      [0.82, { x: 0.8, sit: 1, slide: 0.9, pitch: 6, head: 12, wingN: 0.2, wingF: 0.2, beak: 0.15, pot: -18 }, 'in'],
+      [1.14, { x: 0.8, sit: 1, slide: 0.8, pitch: 3, head: 4, wingN: 0.1, wingF: 0.1, pot: -18 }, 'io'],
+      [1.28, { x: 0.79, sit: 0.9, slide: 0.4, pitch: -2, head: -20, pot: 2 }, 'out'],
+      [1.48, { x: 0.76, crouch: 0.4, head: -4, wingN: 0.3, wingF: 0.3, tailUp: 12 }, 'io'],
+      [1.6, { x: 0.52, hop: 0.1, pitch: -4, wingN: 0.35, wingF: 0.35 }, 'io'],
+      [1.72, { x: 0.38, crouch: 0.25, pitch: 3 }, 'io'],
+      [1.84, { x: 0.14, hop: 0.08, pitch: -3, wingN: 0.2, wingF: 0.2 }, 'io'],
+      [1.95, { crouch: 0.2, tailUp: 14 }, 'io'],
+      [2.2, {}, 'io'],
+    ],
+    streak: [0.28, 0.72],
+    splash: 0.3,
+    faces: (t) => (t < 0.3 ? 'amazed' : t < 0.8 ? 'happy' : t < 1.2 ? 'calm' : t < 1.46 ? 'amazed' : t < 2.1 ? 'happy' : 'calm'),
+  },
+  // Paint Shake: shaking herself like a wet dog, drops of moon paint flying everywhere; then she's puffed up round as a
+  // ball, and rather surprised about it.
+  paintShake: {
+    anticT: 0.2,
+    keys: [
+      [0, { crouch: 0.4, pitch: 5, head: 8, wiggle: 0.3 }],
+      [0.08, { crouch: 0.45, pitch: 4, head: 4, wiggle: 1, wingN: 0.25, wingF: 0.25, fluff: 0.4, spread: 0.5 }, 'out'],
+      [0.68, { crouch: 0.3, pitch: 2, wiggle: 1, wingN: 0.4, wingF: 0.4, fluff: 0.8, spread: 0.7 }],
+      [0.8, { hop: 0.05, pitch: -4, head: -8, fluff: 2.2, wingN: 0.35, wingF: 0.35, tailUp: 18, spread: 1, beak: 0.35, pot: 4 }, 'out'],
+      [0.92, { pitch: -2, head: -5, fluff: 2, wingN: 0.2, wingF: 0.2, tailUp: 12, spread: 0.8, beak: 0.15 }, 'io'],
+      [1.3, { pitch: -2, head: -3, fluff: 1.9, wingN: 0.15, wingF: 0.15, tailUp: 8, spread: 0.6 }, 'io'],
+      [1.6, { fluff: 0.2, head: 3 }, 'io'],
+      [1.8, {}, 'io'],
+    ],
+    drops: 0.08,
+    faces: (t) => (t < 0.74 ? 'squeeze' : t < 1.36 ? 'amazed' : t < 2 ? 'happy' : 'calm'),
+  },
+  // Pot Bonk: up on her wings and down head first, BONK; the pot jumps off her head, turns over once and lands back on,
+  // right over her eyes.
+  potBonk: {
+    anticT: 0.22,
+    keys: [
+      [0, { crouch: 0.55, pitch: 2, head: -8, wingN: 0.2, wingF: 0.2 }],
+      [0.15, { x: 0.12, hop: 0.36, pitch: -14, head: -24, wingN: 1, wingF: 1, flap: 0.5, spread: 0.7 }, 'out'],
+      [0.27, { x: 0.3, hop: 0.08, pitch: 22, reach: 0.5, head: 74, wingN: 0.6, wingF: 0.6, spread: 0.8, tailUp: 20 }, 'in'],
+      [0.38, { x: 0.3, hop: 0.02, crouch: 0.2, pitch: 22, reach: 0.4, head: 70, wingN: 0.4, wingF: 0.4, tailUp: 14 }],
+      [0.54, { x: 0.24, pitch: -6, head: -20, wingN: 0.2, wingF: 0.2, beak: 0.3 }, 'io'],
+      [0.82, { x: 0.22, pitch: -5, head: -16, wingN: 0.15, wingF: 0.15, beak: 0.2 }, 'io'],
+      [0.92, { x: 0.22, crouch: 0.55, pitch: 2, head: 6, pot: -18 }, 'in'],
+      [1.2, { x: 0.2, crouch: 0.15, pitch: 0, head: 2, pot: -18 }, 'io'],
+      [1.34, { x: 0.16, pitch: -4, head: -18, pot: 2 }, 'out'],
+      [1.55, { x: 0.05, crouch: 0.15, head: 4, tailUp: 14 }, 'io'],
+      [1.8, {}, 'io'],
+    ],
+    bonk: 0.36,
+    potFly: [0.39, 0.92],
+    faces: (t) => (t < 0.26 ? 'set' : t < 0.48 ? 'ouch' : t < 0.94 ? 'amazed' : t < 1.28 ? 'calm' : t < 2 ? 'happy' : 'calm'),
+  },
   // Pleased: a happy flutter, up on its toes, the wings beating, the tail fanned and flicking.
   flutter: {
     anticT: 0.1,
@@ -318,8 +290,8 @@ export const BIRD_MOVES = {
     sing: [0.2],
   },
 };
-export const BIRD_SHOW = ['peck', 'wingSlap', 'swoop', 'call', 'jump', 'dash', 'dodge', 'hurt', 'knockdown', 'flutter'];
-const POOL = ['peck', 'wingSlap', 'call'];
+export const BIRD_SHOW = ['bellySlide', 'paintShake', 'potBonk', 'peck', 'wingSlap', 'swoop', 'call', 'jump', 'dash', 'dodge', 'hurt', 'knockdown', 'flutter'];
+const POOL = ['bellySlide', 'paintShake', 'potBonk'];
 const lengthOf = (mv) => mv.keys[mv.keys.length - 1][0];
 const EASE = { out: (u) => 1 - (1 - u) ** 3, in: (u) => u * u * u, io: smoothstep };
 function poseAt(mv, t, antic, base) {
@@ -345,7 +317,52 @@ const since = (moments, t, len) => {
   return best;
 };
 
-const CH = ['x', 'lift', 'hop', 'pitch', 'crouch', 'sit', 'sleep', 'fluff', 'reach', 'head', 'beak', 'wingN', 'wingF', 'flap', 'tailUp', 'spread', 'talon', 'hover', 'glide', 'tuck', 'wgrab', 'wbeat'];
+const CH = ['x', 'lift', 'hop', 'pitch', 'crouch', 'sit', 'sleep', 'fluff', 'reach', 'head', 'beak', 'wingN', 'wingF', 'flap', 'tailUp', 'spread', 'talon', 'hover', 'slide', 'pot', 'wiggle', 'wag'];
+// ---------- Her idle acts: little things she does standing about, one after another while she rests (the game tells her
+// how long in m.restUntil, so only one she has time to finish starts) ----------
+//   prints   looks down at her own feet, stamps one, then the other: they leave glowing prints! She's amazed every time
+//   moonArt  paints a little crescent moon in the air with her tail, admires it over her shoulder, and it floats away
+//   potSlip  the pot slides down over her eyes; she feels about in the dark, then shoves it up with a wing
+//   drip     a drop falls from the rim onto her bill; she squints at it, tastes it... not bad
+const IDLE_LEN = { prints: 4, moonArt: 4.8, potSlip: 3.9, drip: 3.9 };
+const IDLE_ORDER = ['prints', 'moonArt', 'potSlip', 'drip'];
+// (rises over a..b, holds to c, gone by d)
+const win = (u, a, b, c, d) => (u <= a || u >= d ? 0 : u < b ? smoothstep((u - a) / (b - a)) : u <= c ? 1 : 1 - smoothstep((u - c) / (d - c)));
+const STAMPS = [1.05, 1.6];
+// Her pose on top of her rest; returns her face.
+function idleAct(name, u, o) {
+  const add = (k, p) => {
+    if (k > 0) for (const c of Object.keys(p)) o[c] += p[c] * k;
+  };
+  if (name === 'prints') {
+    add(win(u, 0.1, 0.6, 2.4, 2.8), { pitch: 9, head: 20, reach: 0.25, tailUp: 8 });
+    for (const b of STAMPS) {
+      add(win(u, b - 0.22, b - 0.08, b - 0.06, b), { hop: 0.07, pitch: -5 });
+      add(win(u, b, b + 0.05, b + 0.08, b + 0.25), { crouch: 0.35 });
+    }
+    add(win(u, 2.6, 2.85, 3.5, 3.9), { pitch: -7, head: -10, wingN: 0.45 + Math.sin(u * 22) * 0.12, wingF: 0.45 + Math.sin(u * 22) * 0.12, wag: 1, fluff: 0.7 });
+    return u < 1.1 ? 'down' : u < 2.65 ? 'amazed' : u < 3.7 ? 'happy' : 'calm';
+  }
+  if (name === 'moonArt') {
+    add(win(u, 0.1, 0.5, 2.2, 2.6), { pitch: 11, head: -8, crouch: 0.15, tailUp: 14 + Math.sin(u * 5.2) * 20, spread: 0.2 });
+    add(win(u, 2.5, 2.9, 4.1, 4.6), { pitch: -5, head: -22 + Math.sin(Math.min(1, Math.max(0, u - 3)) * TAU) * 5, fluff: 0.6, tailUp: 6 });
+    return u < 2.5 ? 'set' : u < 3.2 ? 'up' : u < 4.4 ? 'happy' : 'calm';
+  }
+  if (name === 'potSlip') {
+    const k = u < 2.55 ? smoothstep((u - 0.3) / 0.8) : 1 - smoothstep((u - 2.55) / 0.16);
+    o.pot += -18 * k;
+    add(win(u, 1.1, 1.3, 2.2, 2.45), { head: Math.sin((u - 1.1) * 5.4) * 11, x: Math.sin((u - 1.1) * 5.4) * 0.015, crouch: 0.2, wingN: 0.14, wingF: 0.2 });
+    add(win(u, 2.3, 2.55, 2.72, 3), { wingN: 0.9, head: -16, pitch: -5 });
+    add(win(u, 2.7, 2.9, 3.3, 3.8), { head: -6, fluff: 0.6, wag: 0.7 });
+    return u < 0.5 ? 'up' : u < 2.5 ? 'calm' : u < 2.8 ? 'amazed' : u < 3.6 ? 'happy' : 'calm';
+  }
+  // drip
+  add(win(u, 1.12, 1.2, 1.24, 1.5), { head: 6, pot: 2 });
+  add(win(u, 1.3, 1.6, 2.1, 2.4), { head: 7, pitch: 2 });
+  for (const b of [2.3, 2.62]) add(win(u, b, b + 0.1, b + 0.14, b + 0.28), { beak: 0.5, head: -5 });
+  add(win(u, 2.9, 3.1, 3.4, 3.8), { fluff: 0.7, head: -8, wag: 0.8 });
+  return u < 0.5 ? 'calm' : u < 1.12 ? 'up' : u < 1.28 ? 'ouch' : u < 2.3 ? 'cross' : u < 2.95 ? 'amazed' : u < 3.6 ? 'happy' : 'calm';
+}
 const EMPTY = () => sprite('rig|blankempty', () => ({ w: 1, h: 1, shapes: [], res: 1, bare: true }));
 // (a smooth hump over [s, e] of a cycle)
 const bump = (u, s0, e0) => {
@@ -373,8 +390,8 @@ function footAt(u, start, duty, cyc, liftH) {
 }
 
 // ---------- One rig for a preset ----------
-function birdRig(kind, P0) {
-  const P = P0 ?? BIRD_PRESETS[kind];
+function birdRig(kind) {
+  const P = BIRD_PRESETS[kind];
   const s = P.scale;
   const sc = (v) => v * s;
   // (the two legs, near and far, both "hind" in the joints' sense: the knee forward inside the body,
@@ -388,7 +405,8 @@ function birdRig(kind, P0) {
   const bodyLen = sc(Math.max(...xs) - Math.min(...xs));
   const H = hb + sc(-Math.min(...P.body.map((p) => p[1])) + P.neck.len + P.head.r * 1.7);
   const stride = LL * (P.gait === 'hop' ? 1.5 : 1.15);
-  const walkSpeed = stride * (P.gait === 'hop' ? 1.6 : 1.3);
+  // (half the base's pace: every new monster starts slow)
+  const walkSpeed = stride * 0.65;
   const cycle = (r) => stride * (1 + 0.6 * r);
   const BELLY = Math.max(...P.body.map((p) => p[1]));
 
@@ -400,6 +418,9 @@ function birdRig(kind, P0) {
     const u = st.bdU ?? 0;
     const dt = Math.min(0.05, Math.max(0, a.dt ?? 0));
     const sit = clamp(S.sit, 0, 1);
+    // (shaking: the whole of her one way, her head and pot the other)
+    const wig = clamp(S.wiggle, 0, 1);
+    const wz = Math.sin(t * 42);
     // (following a beat behind and settling, never snapping)
     const F = (st.bdF ??= {});
     const follow = (key, goal, k, c) => {
@@ -435,13 +456,9 @@ function birdRig(kind, P0) {
       rock = Math.sin(TAU * 2 * u) * (P.gait === 'waddle' ? 7 : 3);
       tailKick = Math.sin(TAU * 2 * u - 0.6) * (P.gait === 'waddle' ? 10 : 3);
     }
-    // In the air: the wings beat (each bird its own beat), the body lifting on each downstroke; gliding,
-    // the beat slows to a lazy stroke now and then (this copy's `glide`), and a move may let go of it
-    // (`tuck`) or place it itself (`wgrab`, `wbeat`).
-    const glide = clamp(S.glide ?? 0, 0, 1);
-    const grab = smoothstep(clamp(S.wgrab ?? 0, 0, 1));
-    const beat = (st.bdBeat = (st.bdBeat ?? 0) + dt * P.flap * (0.9 + 0.3 * fly) * (1 - 0.7 * glide) * (1 - grab));
-    const flapAmt = clamp(Math.max(fly, S.flap), 0, 1) * (1 - smoothstep(clamp(S.tuck ?? 0, 0, 1)));
+    // In the air: the wings beat (each bird its own beat), the body lifting on each downstroke.
+    const beat = (st.bdBeat = (st.bdBeat ?? 0) + dt * P.flap * (0.9 + 0.3 * fly));
+    const flapAmt = clamp(Math.max(fly, S.flap), 0, 1);
     const flyBob = fly * (sc(P.flyH) + Math.sin(TAU * beat - 1.2) * sc(1.2));
     const bobS = follow('bob', bob * gw, 260, 24);
     // (a songbird or a duck flies level; the upright owl leans well forward into its flight, and
@@ -449,8 +466,8 @@ function birdRig(kind, P0) {
     const rockS = follow('rock', rock * gw + clamp(st.bdFly ?? 0, 0, 1) * P.flyPitch, 220, 22);
     let pH = hb + S.lift - clamp(S.crouch, 0, 1.2) * hb * 0.32;
     pH = lerp(pH, sc(BELLY) * 0.96 + sc(0.4), sit);
-    const pivot = [S.x, -pH - S.hop - bobS - flyBob];
-    const th = (S.pitch + rockS) * D2R;
+    const pivot = [S.x + wz * wig * sc(1.1), -pH - S.hop - bobS - flyBob];
+    const th = (S.pitch + rockS + Math.sin(t * 42 + 1) * 5 * wig) * D2R;
     const at = (p) => add(pivot, rot([sc(p[0]), sc(p[1])], th));
     // The head: on its short neck, reaching forward to peck, held steadier than the body; tucked
     // back into the feathers asleep.
@@ -459,7 +476,7 @@ function birdRig(kind, P0) {
     const na = th * 0.5 + (P.neck.ang + 70 * clamp(S.reach, -1, 1.2) - sleep * 60) * D2R;
     const len = sc(P.neck.len) * (1 + Math.max(0, S.reach) * 0.7 - sleep * 0.5);
     const hp = add(nb, [Math.cos(na) * len, Math.sin(na) * len]);
-    const ha = follow('head', th * 0.4 + (S.head + sleep * 70) * D2R + (a.bdTilt ?? 0) * D2R, 220, 23);
+    const ha = follow('head', th * 0.4 + (S.head + sleep * 70) * D2R + (a.bdTilt ?? 0) * D2R, 220, 23) - Math.sin(t * 42 + 0.6) * 0.2 * wig;
     const beakTip = add(hp, rot([sc(P.beak.at[0] + P.beak.len), sc(P.beak.at[1])], ha));
     // The legs: stepping on the ground; tucked back under the tail in flight; talons forward to
     // strike; hidden under the body perched.
@@ -478,6 +495,8 @@ function birdRig(kind, P0) {
       to(add(T, [-LL * 0.5, LL * 0.42]), -1.2, Math.max(fly, clamp(S.hop / (hb * 0.6), 0, 1) * 0.6));
       to(add(T, [LL * 0.55, LL * 0.62]), 0.9, clamp(S.talon, 0, 1));
       to([T[0] + sc(0.6), ground], L.a3, sit);
+      // (skidding on her belly: feet trailing out behind)
+      to([T[0] - LL * (k === 'legN' ? 0.95 : 1.15), ground - sc(1.2)], -1.1, clamp(S.slide, 0, 1));
       const bones = placeLeg(L, T, foot, a3);
       Lg[k] = { hind: true, ...bones, rot: (a3 - L.a3) * 0.6, w: L.w, grip: clamp(S.talon, 0, 1) };
     }
@@ -493,13 +512,9 @@ function birdRig(kind, P0) {
       const r = wrap(q);
       return Math.PI * (r < DOWN ? smoothstep(r / DOWN) : 1 - smoothstep((r - DOWN) / (1 - DOWN)));
     };
-    // (gliding: held up in a soft V, the hand easing back from the wrist; a move's own beat over both)
-    const GLIDE_PHI = Math.PI * 0.27;
-    const phiB = lerp(phiAt(beat), GLIDE_PHI, smoothstep(glide));
-    const phi = lerp(phiB, phiAt(S.wbeat ?? 0), grab);
-    const dphiB = ((phiAt(beat + 0.01) - phiAt(beat - 0.01)) / 0.02) * (1 - smoothstep(glide)) * (1 - grab);
-    const dphi = dphiB;
-    const phiH = clamp(phi - clamp(dphi * 0.06, -0.7, 0.55) + 0.32 * smoothstep(glide) * (1 - grab), -0.25, Math.PI + 0.35);
+    const phi = phiAt(beat);
+    const dphi = (phiAt(beat + 0.01) - phiAt(beat - 0.01)) / 0.02;
+    const phiH = clamp(phi - clamp(dphi * 0.06, -0.7, 0.55), -0.25, Math.PI + 0.35);
     const back = [-Math.cos(th), -Math.sin(th)];
     for (const [side, open0] of [['near', S.wingN], ['far', S.wingF]]) {
       const open = clamp(open0, -0.6, 1.2);
@@ -528,7 +543,8 @@ function birdRig(kind, P0) {
       const kc = Math.max(k, f);
       const across = (an) => {
         const rel = (((((an - th) / D2R + 90) % 360) - 360) % 360);
-        const ca = th + lerp(rel, -180, kc) * D2R;
+        // (hers: its feathered edge hangs down and back, folded)
+        const ca = th + lerp(rel + 180, 180, kc) * D2R;
         return [Math.cos(ca), Math.sin(ca)];
       };
       wings[side] = { root, wrist, tip, a1, a2, c1: across(s1), c2: across(s2), open: Math.max(k, f), phi: f > 0 ? phi : -1 };
@@ -537,10 +553,12 @@ function birdRig(kind, P0) {
     const tailGoal = th + (P.tail.ang + S.tailUp + tailKick * gw - fly * 8) * D2R;
     const ta = follow('tail', tailGoal, 160, 14);
     const tail = { root: at(P.tail.root), ang: ta, spread: clamp(Math.max(S.spread, fly * 0.8), 0, 1) };
-    return { pivot, th, at, legs: Lg, nb, hp, ha, beakTip, beak: clamp(S.beak, 0, 1), wings, tail, fluff: clamp(S.fluff, 0, 1), sit, sleep };
+    tail.ang += Math.sin(t * 42 - 0.8) * 0.45 * wig + Math.sin(t * 17) * 0.3 * clamp(S.wag, 0, 1);
+    return { pivot, th, at, legs: Lg, nb, hp, ha, beakTip, beak: clamp(S.beak, 0, 1), wings, tail, fluff: clamp(S.fluff, 0, 2.2), sit, sleep };
   }
 
   // ---------- Drawing ----------
+  const SPLATS = [[7.6, 0.4, 1.5, 1.3, 0.3], [5.4, 3.2, 0.8, 0.8, 0], [9.4, 3, 0.6, 0.7, 0], [4.6, -0.6, 0.5, 0.5, 0]];
   const colour = (a, c) => {
     const k = Math.min(0.85, (a.flash ?? 0) * 6);
     if (k <= 0) return c;
@@ -554,7 +572,7 @@ function birdRig(kind, P0) {
     return `rgba(${f(r)},${f(g)},${f(b)},${al})`;
   };
   const edge = (ctx) => {
-    ctx.strokeStyle = OUTLINE;
+    ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -563,7 +581,8 @@ function birdRig(kind, P0) {
   const QD = legDrawer({ C, edge });
   const { tubePath, tubeInto, poly } = QD;
   const outline = ring(P.body, 4);
-  const bodyPtsOf = (sk) => (sk.pts ??= outline.map(sk.at));
+  // (fluffed up, she's rounder all over: a soft puff, her outline kept smooth)
+  const bodyPtsOf = (sk) => (sk.pts ??= outline.map(([x, y]) => sk.at([x * (1 + 0.05 * sk.fluff), y * (1 + 0.1 * sk.fluff)])));
   const glow = (ctx, c, r, k, col) => {
     const [cr, cg, cb] = hexRgb(col);
     const gr = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], r);
@@ -604,24 +623,28 @@ function birdRig(kind, P0) {
       if (F0.kind !== 'talons') tubeInto(c2, [lerp2(Lg.J2, Lg.P, 0.1), Lg.P], [Math.max(0.6, Lg.w[2] - 1), Math.max(0.6, Lg.w[3] - 1)]);
       toes(c2, -0.5);
     };
-    QD.drawLeg(ctx, mode, Lg, { far, colour: (c) => colour(a, c), tint: (c, al) => tint(a, c, al), bodyPts: far ? null : bodyPtsOf(sk), foot: { path: toes, dark, darkColour: [C.leg, C.deep] }, unit: s * 0.7 });
+    // (her web dipped in moon paint, glowing on the floor)
+    if (mode !== 'line') glow(ctx, add(Lg.P, [toe * 0.4, 0]), toe * 1.5, 0.5, MP.base);
+    QD.drawLeg(ctx, mode, Lg, { far, colour: (c) => colour(a, c), tint: (c, al) => tint(a, c, al), bodyPts: far ? null : bodyPtsOf(sk), foot: { path: toes, dark, darkColour: [C.leg, C.beakSh] }, unit: s * 0.7 });
+    if (mode === 'line') return;
+    ctx.beginPath();
+    toes(ctx, -0.1);
+    tubeInto(ctx, [lerp2(Lg.J2, Lg.P, 0.62), Lg.P], [Lg.w[2], Lg.w[3]]);
+    ctx.fillStyle = colour(a, far ? MP.sh : MP.base);
+    ctx.fill('nonzero');
+    if (!far) {
+      ctx.beginPath();
+      ctx.ellipse(Lg.P[0] + toe * 0.45, Lg.P[1] - sc(0.1), toe * 0.4, sc(0.5), Lg.rot + 0.2, 0, TAU);
+      ctx.fillStyle = colour(a, MP.hi);
+      ctx.fill();
+    }
   }
   // The body: the egg; the back lit, the breast pale and full, the belly soft in shade, feathers
   // fluffed as a soft scalloped edge round its outline.
   function drawBody(ctx, a, mode) {
     const sk = a.bk;
     const pts = bodyPtsOf(sk);
-    const fl = sk.fluff;
     poly(ctx, pts);
-    if (fl > 0.02) {
-      // (fluffed: soft little rounds of feathers just outside the edge, along the belly and back)
-      for (let i = 0; i < pts.length; i += 3) {
-        const [x, y] = pts[i];
-        const r = sc(1.1) * fl;
-        ctx.moveTo(x + r, y);
-        ctx.arc(x, y, r, 0, TAU);
-      }
-    }
     if (mode === 'line') return edge(ctx);
     ctx.fillStyle = colour(a, C.base);
     ctx.fill('nonzero');
@@ -631,7 +654,19 @@ function birdRig(kind, P0) {
     const top = sk.at([-1, -9]);
     glow(ctx, top, sc(9), 0.7, C.lt);
     glow(ctx, sk.at(P.breast), sc(P.breast[2]) * 1.3, 0.95, C.lt);
-    glow(ctx, sk.at([-4, BELLY + 1]), sc(7), 0.55, C.sh);
+    glow(ctx, sk.at([-4, BELLY + 1]), sc(8), 0.8, C.sh);
+    glow(ctx, sk.at([-13, -1]), sc(6), 0.5, C.sh);
+    // (splashes of moon paint on her breast)
+    for (const [x, y, rx, ry, an] of SPLATS) {
+      const q = sk.at([x, y]);
+      ctx.beginPath();
+      ctx.ellipse(q[0], q[1], sc(rx), sc(ry), sk.th + an, 0, TAU);
+      ctx.fillStyle = colour(a, MP.base);
+      ctx.fill();
+      ctx.lineWidth = sc(0.35);
+      ctx.strokeStyle = tint(a, MP.edge, 0.7);
+      ctx.stroke();
+    }
     ctx.restore();
   }
   // The head: round, on its short neck; the beak; the owl's facial disc; the soft eye line.
@@ -644,147 +679,13 @@ function birdRig(kind, P0) {
     ctx.fillStyle = colour(a, C.base);
     ctx.fill('nonzero');
   }
-  function beakPath(c2, open, lower) {
-    const B = P.beak;
-    const [bx, by] = B.at.map(sc);
-    const L = sc(B.len);
-    const h = sc(B.h);
-    c2.beginPath();
-    if (B.kind === 'bill') {
-      // a duck's: long, flat, rounded at the end, the lower half dropping open
-      if (!lower) {
-        c2.moveTo(bx - sc(0.6), by - h * 0.55);
-        c2.quadraticCurveTo(bx + L * 0.5, by - h * 0.62, bx + L * 0.95, by - h * 0.22);
-        c2.quadraticCurveTo(bx + L * 1.08, by + h * 0.06, bx + L * 0.9, by + h * 0.08);
-        c2.lineTo(bx - sc(0.4), by + h * 0.06);
-      } else {
-        c2.moveTo(bx - sc(0.4), by + h * 0.02);
-        c2.lineTo(bx + L * 0.88, by + h * 0.04);
-        c2.quadraticCurveTo(bx + L * 0.96, by + h * 0.4, bx + L * 0.78, by + h * 0.44);
-        c2.quadraticCurveTo(bx + L * 0.3, by + h * 0.46, bx - sc(0.2), by + h * 0.36);
-      }
-    } else if (B.kind === 'hookbill') {
-      // an albatross's: long and stout, the upper ending in a soft rounded hook (never a point), the
-      // lower dropping open about its root
-      if (!lower) {
-        c2.moveTo(bx - sc(0.6), by - h * 0.56);
-        c2.quadraticCurveTo(bx + L * 0.55, by - h * 0.66, bx + L * 0.88, by - h * 0.4);
-        c2.quadraticCurveTo(bx + L * 1.04, by - h * 0.26, bx + L * 1.02, by + h * 0.04);
-        c2.quadraticCurveTo(bx + L * 1.0, by + h * 0.3, bx + L * 0.9, by + h * 0.24);
-        c2.quadraticCurveTo(bx + L * 0.86, by + h * 0.1, bx + L * 0.8, by + h * 0.06);
-        c2.lineTo(bx - sc(0.4), by + h * 0.08);
-      } else {
-        c2.moveTo(bx - sc(0.4), by + h * 0.04);
-        c2.lineTo(bx + L * 0.82, by + h * 0.08);
-        c2.quadraticCurveTo(bx + L * 0.84, by + h * 0.38, bx + L * 0.66, by + h * 0.42);
-        c2.quadraticCurveTo(bx + L * 0.3, by + h * 0.46, bx - sc(0.2), by + h * 0.36);
-      }
-    } else if (B.kind === 'hook') {
-      // an owl's: small, hooked down at the tip
-      if (!lower) {
-        c2.moveTo(bx - sc(0.2), by - h * 0.5);
-        c2.quadraticCurveTo(bx + L * 0.9, by - h * 0.5, bx + L, by + h * 0.25);
-        c2.quadraticCurveTo(bx + L * 0.8, by + h * 0.2, bx + L * 0.55, by + h * 0.05);
-        c2.lineTo(bx - sc(0.2), by + h * 0.1);
-      } else {
-        c2.moveTo(bx, by + h * 0.05);
-        c2.lineTo(bx + L * 0.55, by + h * 0.08);
-        c2.quadraticCurveTo(bx + L * 0.5, by + h * 0.4, bx, by + h * 0.4);
-      }
-    } else {
-      // a songbird's: a little cone
-      if (!lower) {
-        c2.moveTo(bx - sc(0.2), by - h * 0.5);
-        c2.quadraticCurveTo(bx + L * 0.5, by - h * 0.42, bx + L, by + h * 0.02);
-        c2.lineTo(bx - sc(0.2), by + h * 0.08);
-      } else {
-        c2.moveTo(bx - sc(0.2), by + h * 0.04);
-        c2.lineTo(bx + L * 0.9, by + h * 0.06);
-        c2.quadraticCurveTo(bx + L * 0.45, by + h * 0.42, bx - sc(0.2), by + h * 0.46);
-      }
-    }
-    c2.closePath();
-  }
-  // The beak: the lower half dropping open about its root, the upper over it; on the face (an
-  // owl's), a soft deeper edge instead of the outline.
-  function drawBeak(ctx, a, mode, sk, bx, by) {
-    for (const lower of [true, false]) {
-      ctx.save();
-      if (lower) {
-        ctx.translate(bx, by);
-        ctx.rotate(sk.beak * 0.42);
-        ctx.translate(-bx, -by);
-      }
-      beakPath(ctx, sk.beak, lower);
-      if (mode === 'line') edge(ctx);
-      else {
-        if (mode === 'face') {
-          ctx.strokeStyle = colour(a, C.beakSh);
-          ctx.lineWidth = 1.2;
-          ctx.lineJoin = 'round';
-          ctx.stroke();
-        }
-        ctx.fillStyle = colour(a, lower ? C.beakSh : C.beak);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-  }
+  // (her painted head, bill, pot and strap, head.js, in the head's frame)
   function drawHead(ctx, a, mode) {
     const sk = a.bk;
-    const Hd = P.head;
     ctx.save();
     ctx.translate(...sk.hp);
     ctx.rotate(sk.ha);
-    const [bx, by] = P.beak.at.map(sc);
-    const onFace = P.beak.kind === 'hook';
-    // (an owl's beak sits in its facial disc, drawn over the face below; the others stand out from
-    // the head, their roots under it)
-    if (!onFace) drawBeak(ctx, a, mode, sk, bx, by);
-    // the head
-    ctx.beginPath();
-    ctx.ellipse(0, 0, sc(Hd.rx), sc(Hd.r), 0, 0, TAU);
-    if (mode === 'line') {
-      edge(ctx);
-      ctx.restore();
-      return;
-    }
-    ctx.fillStyle = colour(a, C.base);
-    ctx.fill();
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(0, 0, sc(Hd.rx), sc(Hd.r), 0, 0, TAU);
-    ctx.clip();
-    glow(ctx, [-sc(Hd.rx) * 0.15, -sc(Hd.r) * 0.45], sc(Hd.rx) * 0.85, 0.95, C.lt);
-    glow(ctx, [-sc(Hd.rx) * 0.6, sc(Hd.r) * 0.35], sc(Hd.r) * 0.6, 0.45, C.sh);
-    if (Hd.disc) {
-      // an owl's facial disc: a pale round 'D' on the front of the face, its rim a soft deeper line
-      // round its back
-      const c = [sc(Hd.rx) * 0.4, sc(Hd.r) * 0.12];
-      const [drx, dry] = [sc(Hd.r) * 0.66, sc(Hd.r) * 0.8];
-      ctx.beginPath();
-      ctx.ellipse(c[0], c[1], drx, dry, 0, 0, TAU);
-      ctx.fillStyle = tint(a, C.lt, 0.92);
-      ctx.fill();
-      ctx.strokeStyle = colour(a, C.sh);
-      ctx.lineWidth = Math.max(0.6, sc(0.9));
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.ellipse(c[0], c[1], drx, dry, 0, Math.PI * 0.55, Math.PI * 1.45);
-      ctx.stroke();
-      glow(ctx, [c[0] + drx * 0.3, c[1] + dry * 0.1], drx * 0.7, 0.6, '#ffffff');
-    }
-    ctx.restore();
-    if (onFace) drawBeak(ctx, a, 'face', sk, bx, by);
-    if (DRESS.noGuide) return ctx.restore();
-    // the soft line where the eye goes
-    ctx.strokeStyle = colour(a, C.guide);
-    ctx.lineWidth = Math.max(0.35, sc(0.45));
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(sc(Hd.rx) * 0.05, -sc(Hd.r) * 0.12);
-    ctx.quadraticCurveTo(sc(Hd.rx) * 0.42, -sc(Hd.r) * 0.26, sc(Hd.rx) * 0.72, -sc(Hd.r) * 0.06);
-    ctx.stroke();
+    drawHeadArt(ctx, mode, Math.min(0.85, Math.max(0, (a.flash ?? 0) * 6)), { face: a.mdFace ?? 'calm', open: sk.beak, pot: a.mdPot ?? [0, 0] });
     ctx.restore();
   }
   // A wing: a soft leaf of feathers along its arm and hand, the leading edge smooth, the trailing
@@ -796,28 +697,24 @@ function birdRig(kind, P0) {
     const n2 = wg.c2;
     // (the leading edge on one side, the feathered trailing edge on the other)
     const lead = [add(wg.root, n1.map((v) => -v * w0 * 0.35)), add(wg.wrist, n1.map((v) => -v * w1 * 0.3)), add(lerp2(wg.wrist, wg.tip, 0.6), n2.map((v) => -v * w2 * 0.45)), wg.tip];
+    // (the trailing edge in three soft round feather tips, from the wing's tip back to the shoulder)
     const trail = [];
-    const n = W0.feathers;
-    for (let i = 0; i <= n; i++) {
-      const u = i / n;
-      // feather tips from the tip back along the hand and the arm to the shoulder
+    const n = 3;
+    const on = (u, k) => {
       const along = u < 0.5 ? lerp2(wg.tip, wg.wrist, u / 0.5) : lerp2(wg.wrist, wg.root, (u - 0.5) / 0.5);
-      const nn = u < 0.5 ? n2 : n1;
       const ww = u < 0.5 ? lerp(w2, w1, u / 0.5) : lerp(w1, w0, (u - 0.5) / 0.5);
-      trail.push(add(along, nn.map((v) => v * ww * 0.75)));
-      if (i < n) {
-        const u2 = (i + 0.5) / n;
-        const along2 = u2 < 0.5 ? lerp2(wg.tip, wg.wrist, u2 / 0.5) : lerp2(wg.wrist, wg.root, (u2 - 0.5) / 0.5);
-        const nn2 = u2 < 0.5 ? n2 : n1;
-        const ww2 = u2 < 0.5 ? lerp(w2, w1, u2 / 0.5) : lerp(w1, w0, (u2 - 0.5) / 0.5);
-        trail.push(add(along2, nn2.map((v) => v * ww2 * 0.5)));
-      }
+      const nn = u < 0.5 ? n2 : n1;
+      trail.push(add(along, nn.map((v) => v * ww * k)));
+    };
+    for (let i = 0; i < n; i++) {
+      on((i + 0.22) / n, i === 2 ? 0.66 : 0.72);
+      on((i + 0.6) / n, i === 2 ? 0.56 : 0.76);
+      if (i < n - 1) on((i + 1) / n, 0.56);
     }
-    return ring([...lead, ...trail.slice(1)], 3);
+    on(1, 0.16);
+    return ring([...lead, ...trail], 4);
   }
   function drawWing(ctx, a, mode, side) {
-    // (this copy: the wings in their own colours, DRESS.CW, when the bird's wings aren't its body's)
-    const WC = DRESS.CW ?? C;
     const sk = a.bk;
     const wg = sk.wings[side];
     const far = side === 'far';
@@ -836,8 +733,8 @@ function birdRig(kind, P0) {
       ctx.arc(wg.root[0], wg.root[1], sc(3.4), 0, TAU);
       ctx.clip('evenodd');
       poly(ctx, pts);
-      ctx.strokeStyle = colour(a, WC.deep);
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = colour(a, C.deep);
+      ctx.lineWidth = 1.1;
       ctx.lineJoin = 'round';
       ctx.stroke();
       ctx.restore();
@@ -850,75 +747,298 @@ function birdRig(kind, P0) {
       ctx.rect(-1e4, -1e4, 2e4, 2e4);
       ctx.clip('evenodd');
       poly(ctx, pts);
-      ctx.strokeStyle = colour(a, WC.deep);
+      ctx.strokeStyle = colour(a, C.deep);
       ctx.lineWidth = 1.9;
       ctx.lineJoin = 'round';
       ctx.stroke();
       ctx.restore();
     }
     poly(ctx, pts);
-    ctx.fillStyle = colour(a, far ? WC.sh : WC.base);
+    ctx.fillStyle = colour(a, far ? C.sh : C.base);
     ctx.fill();
     ctx.save();
     poly(ctx, pts);
     ctx.clip();
-    glow(ctx, lerp2(wg.root, wg.wrist, 0.6), sc(P.wing.w[1]) * 0.9, far ? 0.25 : 0.7, WC.lt);
-    // the flight feathers' lines, fanning from the wrist to the trailing edge
-    ctx.strokeStyle = colour(a, far ? WC.deep : WC.sh);
-    ctx.lineWidth = Math.max(0.4, sc(0.5));
+    glow(ctx, lerp2(wg.root, wg.wrist, 0.6), sc(P.wing.w[1]) * 0.9, far ? 0.25 : 0.7, C.lt);
+    glow(ctx, wg.tip, sc(5.4), far ? 0.5 : 0.95, MP.base);
+    // (two soft feather lines, from between the tips up into the wing, fading)
+    ctx.strokeStyle = tint(a, C.deep, far ? 0.5 : 0.6);
+    ctx.lineWidth = Math.max(0.35, sc(0.5));
     ctx.lineCap = 'round';
-    const n2 = wg.c2;
-    for (let i = 1; i <= 3; i++) {
-      const p0 = lerp2(wg.wrist, wg.tip, 0.15 + i * 0.12);
-      const p1 = add(lerp2(wg.wrist, wg.tip, 0.25 + i * 0.18), n2.map((v) => v * sc(P.wing.w[2]) * 0.55));
+    for (const u of [1 / 3, 2 / 3]) {
+      const along = u < 0.5 ? lerp2(wg.tip, wg.wrist, u / 0.5) : lerp2(wg.wrist, wg.root, (u - 0.5) / 0.5);
+      const nn = u < 0.5 ? wg.c2 : wg.c1;
+      const ww = sc(u < 0.5 ? lerp(P.wing.w[2], P.wing.w[1], u / 0.5) : lerp(P.wing.w[1], P.wing.w[0], (u - 0.5) / 0.5));
+      const p1 = add(along, nn.map((v) => v * ww * 0.56));
+      const p0 = add(lerp2(along, wg.root, 0.22), nn.map((v) => v * ww * 0.12));
       ctx.beginPath();
-      ctx.moveTo(...p0);
-      ctx.lineTo(...p1);
+      ctx.moveTo(...p1);
+      ctx.quadraticCurveTo(...add(lerp2(p0, p1, 0.5), nn.map((v) => v * ww * 0.12)), ...p0);
       ctx.stroke();
     }
     ctx.restore();
   }
   // The tail: a fan of rounded feathers from the rump, opening as it spreads.
-  function drawTail(ctx, a, mode) {
-    const WC = DRESS.CT ?? DRESS.CW ?? C;
-    const sk = a.bk;
-    const T0 = P.tail;
+  // (hers is a paintbrush: a full tuft of feathers gathered to a soft upturned point, dipped deep in moon paint)
+  function tailPts(sk) {
     const { root, ang, spread } = sk.tail;
-    const n = T0.n;
-    const fan = (T0.spread + spread * T0.spread * 1.6) * D2R;
-    ctx.beginPath();
-    const feathers = [];
-    for (let i = 0; i < n; i++) {
-      const f = n === 1 ? 0 : i / (n - 1) - 0.5;
-      const an = ang + f * fan;
-      const L = sc(T0.len) * (1 - Math.abs(f) * 0.18);
-      const tip = add(root, [Math.cos(an) * L, Math.sin(an) * L]);
-      feathers.push([root, tip, an]);
-      tubeInto(ctx, [root, lerp2(root, tip, 0.6), tip], [sc(T0.w) * 0.8, sc(T0.w), sc(T0.w) * 0.85]);
-    }
+    const L = sc(P.tail.len) * (1 + spread * 0.08);
+    const W1 = sc(P.tail.w) * (1 + spread * 0.5);
+    const at = (u, v) => add(root, rot([u * L, v * W1 + u * u * L * 0.22], ang));
+    return { at, L, W1 };
+  }
+  function drawTail(ctx, a, mode) {
+    const sk = a.bk;
+    const { at, L, W1 } = tailPts(sk);
+    const shape = ring([at(-0.1, -0.8), at(0.24, -1), at(0.58, -0.95), at(0.84, -0.58), at(1.1, 0.14), at(0.86, 0.7), at(0.58, 0.95), at(0.24, 1), at(-0.1, 0.9)], 4);
+    if (mode !== 'line') glow(ctx, at(0.85, 0), L * 0.95, 0.6, MP.base);
+    poly(ctx, shape);
     if (mode === 'line') return edge(ctx);
-    ctx.fillStyle = colour(a, WC.sh);
-    ctx.fill('nonzero');
-    // (each feather's own soft light down its middle)
-    for (const [r0, tip] of feathers) {
-      tubePath(ctx, [lerp2(r0, tip, 0.25), tip], [sc(T0.w) * 0.35, sc(T0.w) * 0.45]);
-      ctx.fillStyle = colour(a, WC.base);
-      ctx.fill('nonzero');
-    }
+    ctx.fillStyle = colour(a, C.base);
+    ctx.fill();
+    ctx.save();
+    poly(ctx, shape);
+    ctx.clip();
+    glow(ctx, at(0.1, -0.5), W1 * 1.4, 0.8, C.sh);
+    // the paint, its edge running down the feathers in soft tongues
+    const dip = ring([at(0.6, -1.4), at(0.56, -0.7), at(0.7, -0.36), at(0.54, 0.02), at(0.72, 0.4), at(0.58, 0.8), at(0.66, 1.4), at(1.4, 1.4), at(1.4, -1.3)], 4);
+    poly(ctx, dip);
+    ctx.fillStyle = colour(a, MP.base);
+    ctx.fill();
+    ctx.strokeStyle = tint(a, MP.edge, 0.75);
+    ctx.lineWidth = sc(0.45);
+    ctx.stroke();
+    glow(ctx, at(0.95, -0.1), W1 * 0.9, 0.95, MP.hi);
+    ctx.restore();
   }
 
   // ---------- Effects: sparkles, a gust, notes for a call, loose feathers, dust, speed lines ----------
+  // (soft five-pointed stars, their points rounded; never spiky)
   const star = (ctx, x, y, r, an, fill) => {
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const rr = i % 2 ? r * 0.32 : r;
-      const q = an + (i * Math.PI) / 4;
-      ctx.lineTo(x + Math.cos(q) * rr, y + Math.sin(q) * rr);
+    const pts = [];
+    for (let i = 0; i < 10; i++) {
+      const q = an - Math.PI / 2 + (i * Math.PI) / 5;
+      pts.push([x + Math.cos(q) * r * (i % 2 ? 0.56 : 1), y + Math.sin(q) * r * (i % 2 ? 0.56 : 1)]);
     }
+    ctx.beginPath();
+    ctx.moveTo(...lerp2(pts[9], pts[0], 0.5));
+    for (let i = 0; i < 10; i++) ctx.quadraticCurveTo(...pts[i], ...lerp2(pts[i], pts[(i + 1) % 10], 0.5));
     ctx.closePath();
     ctx.fillStyle = fill;
     ctx.fill();
   };
+  // ---------- Moon paint: cartoon drops, splats on the floor, her glowing footprints ----------
+  const drop = (ctx, x, y, r, an, al = 1) => {
+    if (r < 0.15 || al <= 0) return;
+    ctx.save();
+    ctx.globalAlpha *= al;
+    ctx.translate(x, y);
+    ctx.rotate(an);
+    for (const [k, c] of [[1.22, MP.edge], [1, MP.base]]) {
+      ctx.beginPath();
+      ctx.moveTo(-r * 1.55 * k, 0);
+      ctx.quadraticCurveTo(-r * 0.6, -r * 0.95 * k, r * 0.15, -r * 0.95 * k);
+      ctx.arc(r * 0.15, 0, r * 0.95 * k, -Math.PI / 2, Math.PI / 2);
+      ctx.quadraticCurveTo(-r * 0.6, r * 0.95 * k, -r * 1.55 * k, 0);
+      ctx.fillStyle = c;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.ellipse(r * 0.3, -r * 0.3, r * 0.34, r * 0.24, 0, 0, TAU);
+    ctx.fillStyle = MP.hi;
+    ctx.fill();
+    ctx.restore();
+  };
+  const splat = (ctx, x, r, al) => {
+    if (al <= 0 || r < 0.1) return;
+    ctx.save();
+    ctx.globalAlpha *= al;
+    glow(ctx, [x, -0.4], r * 2.2, 0.4, MP.base);
+    for (const [k, c] of [[1.15, MP.edge], [1, MP.base]]) {
+      ctx.beginPath();
+      for (const [dx, w] of [[0, 1], [-1.75, 0.34], [1.6, 0.28]]) {
+        ctx.moveTo(x + (dx + w) * r * k, -0.3);
+        ctx.ellipse(x + dx * r, -0.3, w * r * k, w * r * 0.62 * k, 0, 0, TAU);
+      }
+      ctx.fillStyle = c;
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+  // (a webbed foot's print lying on the floor, toes toward `d`)
+  const print = (ctx, x, d, al) => {
+    if (al <= 0) return;
+    ctx.save();
+    ctx.globalAlpha *= al;
+    glow(ctx, [x, 0], sc(5), 0.5, MP.base);
+    ctx.translate(x, -0.1);
+    ctx.scale(d, 1);
+    ctx.beginPath();
+    for (const [px, py, rx, ry] of [[-1, 0, 1.5, 1], [1.2, -1.15, 1.25, 0.62], [1.9, 0.05, 1.4, 0.62], [1.1, 1.2, 1.25, 0.62]]) {
+      ctx.moveTo(sc(px + rx), sc(py));
+      ctx.ellipse(sc(px), sc(py), sc(rx), sc(ry), 0, 0, TAU);
+    }
+    ctx.fillStyle = MP.base;
+    ctx.fill();
+    ctx.restore();
+  };
+  const PRINT_LIFE = 4.5;
+  // Under her, on the floor: her footprints where she's walked, the wet streak of her slide, her stamps.
+  function floorFx(ctx, m, a) {
+    const st = a.mo.rig;
+    const now = a.now ?? a.t;
+    const d = m.dir || 1;
+    for (const p of st.mdPrints ?? []) {
+      const u = (now - p.t) / PRINT_LIFE;
+      if (u < 0 || u >= 1 || Math.abs((m.y ?? 0) - p.y) > 2) continue;
+      print(ctx, (p.x - (m.x ?? 0)) * d, p.d * d, 0.95 * (1 - u * u));
+    }
+    const I = a.mdIdle;
+    if (I?.name === 'prints') STAMPS.forEach((b, i) => I.u > b && print(ctx, sc(i ? -6.5 : 9), 1, I.k * Math.min(1, (I.u - b) / 0.06) * (1 - smoothstep((I.u - 3.2) / 0.7))));
+    const mv = a.bdMove?.mv;
+    const t = a.bdMove?.t ?? 0;
+    if (mv?.streak && t > mv.streak[0]) {
+      const x0 = H * 0.14;
+      const x1 = Math.max(x0 + 1, t < mv.streak[1] + 0.1 ? a.bk.pivot[0] + sc(5) : (st.mdStreak ?? H * 0.8));
+      if (t < mv.streak[1] + 0.1) st.mdStreak = x1;
+      const al = 1 - smoothstep((t - 1.25) / 0.8);
+      ctx.save();
+      ctx.globalAlpha *= al;
+      ctx.fillStyle = tint(a, MP.base, 0.22);
+      ctx.beginPath();
+      ctx.ellipse((x0 + x1) / 2, -0.4, (x1 - x0) / 2 + sc(5), sc(3.6), 0, 0, TAU);
+      ctx.fill();
+      for (const [k, c] of [[1, MP.edge], [0.8, MP.base], [0.3, MP.hi]]) {
+        ctx.beginPath();
+        ctx.moveTo(x0 - sc(1) * k, -0.4);
+        ctx.quadraticCurveTo((x0 * 2 + x1) / 3, -0.4 - sc(3) * k, x1, -0.4 - sc(2.2) * k);
+        ctx.quadraticCurveTo(x1 + sc(2.4) * k, -0.4, x1, -0.4 + sc(1.8) * k);
+        ctx.quadraticCurveTo((x0 * 2 + x1) / 3, -0.4 + sc(2.2) * k, x0 - sc(1) * k, -0.4);
+        ctx.fillStyle = c;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  // Round her: the splash as she flops, drops flung off as she shakes, the bonk, her crescent painted in the air.
+  function ownFx(ctx, a, mv, t) {
+    const sk = a.bk;
+    const fling = (x, y, vx, vy, t0, r, i) => {
+      const q = t - t0;
+      if (q <= 0) return;
+      const G = H * 7;
+      const land = (vy + Math.sqrt(vy * vy + 2 * G * Math.max(0, -y))) / G;
+      if (q < land) drop(ctx, x + vx * q, y - vy * q + (G * q * q) / 2, r, Math.atan2(-vy + G * q, vx), Math.min(1, q / 0.04));
+      else splat(ctx, x + vx * land, r * 1.5, 1 - smoothstep((q - land) / (0.6 + (i % 3) * 0.12)));
+    };
+    if (mv.splash != null) for (let i = 0; i < 7; i++) fling(H * 0.3, -sc(2), H * (-0.7 + i * 0.34), H * (1.1 + ((i * 5) % 4) * 0.28), mv.splash, sc(1.15 + (i % 3) * 0.4), i);
+    if (mv.drops != null) {
+      for (let i = 0; i < 16; i++) {
+        const an = -2.75 + ((i * 7) % 16) * (2.4 / 15);
+        const v = H * (1.5 + ((i * 5) % 7) * 0.16);
+        fling(sc(2) + Math.cos(an) * sc(19), sk.pivot[1] - sc(9) + Math.sin(an) * sc(19), Math.cos(an) * v * 0.9 + H * 0.2, -Math.sin(an) * v, mv.drops + i * 0.036, sc(1.2 + (i % 3) * 0.45), i);
+      }
+    }
+    if (mv.bonk != null) {
+      const u = (t - mv.bonk) / 0.5;
+      // (where the top of her pot is as it lands)
+      const st = a.mo.rig;
+      if (t < mv.bonk + 0.03 || !st.mdBonk) st.mdBonk = add(sk.hp, rot([-2 * FK, -33 * FK], sk.ha));
+      const at = st.mdBonk;
+      if (u >= 0 && u < 1) {
+        const e = 1 - (1 - u) ** 3;
+        ctx.save();
+        ctx.globalAlpha *= 1 - u * u;
+        for (const [k, c, w] of [[1, MP.base, 2.2], [0.62, '#ffffff', 1.4]]) {
+          ctx.beginPath();
+          ctx.ellipse(at[0], at[1], sc(2 + 11 * e) * k, sc(2 + 10 * e) * k, 0, 0, TAU);
+          ctx.strokeStyle = c;
+          ctx.lineWidth = sc(w) * (1 - u) + 0.2;
+          ctx.stroke();
+        }
+        for (let i = 0; i < 5; i++) {
+          const q = -0.5 + (i * TAU) / 5;
+          const R = sc(4 + 10 * e);
+          star(ctx, at[0] + Math.cos(q) * R, at[1] + Math.sin(q) * R * 0.9, sc(2.5) * (1 - u * 0.5), u * 1.6 + i, MP.edge);
+          star(ctx, at[0] + Math.cos(q) * R, at[1] + Math.sin(q) * R * 0.9, sc(2) * (1 - u * 0.5), u * 1.6 + i, i % 2 ? '#bfe6ff' : MP.lt);
+        }
+        ctx.restore();
+      }
+      for (let i = 0; i < 6; i++) fling(at[0] - sc(4), at[1] - sc(3), H * (-0.7 + i * 0.32), H * (1.5 + ((i * 3) % 4) * 0.22), mv.bonk + 0.01, sc(1.15 + (i % 3) * 0.35), i);
+    }
+  }
+  function idleFx(ctx, a) {
+    const sk = a.bk;
+    const { name, u, k } = a.mdIdle;
+    if (name === 'moonArt' && u > 0.5) {
+      // the crescent, laid down by the brush from one tip round to the other, then off up into the sky
+      const w = smoothstep((u - 0.55) / 1.8);
+      const go = smoothstep((u - 3.5) / 1.2);
+      const R = sc(6.2);
+      const c = [sk.pivot[0] - sc(25), sk.pivot[1] - sc(19) - go * sc(16)];
+      const N = 22;
+      const n = Math.max(1, Math.round(N * w));
+      const out = [];
+      const inn = [];
+      for (let i = 0; i <= n; i++) {
+        const q = 0.95 + (i / N) * 4.3;
+        const kk = 1 - 0.58 * Math.sin((i / N) * Math.PI);
+        out.push([c[0] + Math.cos(q) * R, c[1] + Math.sin(q) * R]);
+        inn.push([c[0] + Math.cos(q) * R * kk + (1 - kk) * R * 0.34, c[1] + Math.sin(q) * R * kk]);
+      }
+      ctx.save();
+      ctx.globalAlpha *= k * (1 - go);
+      glow(ctx, c, R * 2.4, 0.55 * w, MP.base);
+      poly(ctx, [...out, ...inn.reverse()]);
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = sc(1.3);
+      ctx.strokeStyle = MP.edge;
+      ctx.stroke();
+      ctx.fillStyle = MP.lt;
+      ctx.fill();
+      for (let i = 0; i < 3; i++) {
+        const tw = win(u, 2.5 + i * 0.25, 2.7 + i * 0.25, 3.3 + i * 0.1, 3.8 + i * 0.15);
+        const q = [[7.5, -5], [-8, 3], [3, -9.5]][i];
+        star(ctx, c[0] + sc(q[0]), c[1] + sc(q[1]), sc(1.7) * tw, u * 0.8 + i, MP.lt);
+      }
+      ctx.restore();
+    }
+    if (name === 'prints') {
+      for (const [i, b] of STAMPS.entries()) {
+        const q = (u - b) / 0.45;
+        if (q <= 0 || q >= 1) continue;
+        ctx.save();
+        ctx.globalAlpha *= (1 - q) * k;
+        ctx.beginPath();
+        ctx.ellipse(sc(i ? -5.5 : 9.5), -0.4, sc(2 + 6 * q), sc(0.6 + 1.7 * q), 0, 0, TAU);
+        ctx.strokeStyle = MP.lt;
+        ctx.lineWidth = sc(0.9);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    if (name === 'drip') {
+      // (in her head's frame: swelling at the rim, falling on her bill, sitting there till she tastes it)
+      const hd = (x, y) => add(sk.hp, rot([x * FK, y * FK], sk.ha));
+      if (u > 0.3 && u < 1.16) {
+        const f = clamp((u - 0.95) / 0.21, 0, 1) ** 2;
+        const p = lerp2(hd(17, -9), hd(21, 1.6), f);
+        drop(ctx, p[0], p[1], sc(1.25) * smoothstep((u - 0.3) / 0.5), Math.PI / 2, k);
+      } else if (u >= 1.16 && u < 2.72) {
+        const p = hd(21, 1.9);
+        const z = u < 2.3 ? 1 : 1 - smoothstep((u - 2.3) / 0.4);
+        ctx.save();
+        ctx.globalAlpha *= k;
+        for (const [q, c] of [[1.2, MP.edge], [1, MP.base], [0.45, MP.hi]]) {
+          ctx.beginPath();
+          ctx.ellipse(p[0] - (q < 1 ? sc(0.5) : 0), p[1] - (q < 1 ? sc(0.2) : 0), sc(2.1) * q * z, sc(1.05) * q * z, sk.ha, 0, TAU);
+          ctx.fillStyle = c;
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+  }
   const puffAt = (ctx, x, y, r, alpha) => {
     ctx.globalAlpha = alpha;
     ctx.fillStyle = '#f3eefa';
@@ -969,7 +1089,9 @@ function birdRig(kind, P0) {
     const sk = a.bk;
     const mv = a.bdMove?.mv;
     const t = a.bdMove?.t ?? 0;
+    if (!mv && a.mdIdle) idleFx(ctx, a);
     if (!mv) return;
+    ownFx(ctx, a, mv, t);
     ctx.save();
     for (const s0 of mv.spark ?? []) {
       const sp = since([s0], t, 0.22);
@@ -1066,7 +1188,7 @@ function birdRig(kind, P0) {
       if (!st.bdAtk) {
         const pool = m.def.moves ?? POOL;
         st.bdN = (st.bdN ?? m.uid) + 1;
-        st.bdPick = typeof m.move === 'string' ? m.move : DRESS.pick?.(m, a) ?? pool[st.bdN % pool.length];
+        st.bdPick = m.move ?? pool[st.bdN % pool.length];
       }
       st.bdAtk = true;
       const mv = BIRD_MOVES[st.bdPick];
@@ -1077,20 +1199,7 @@ function birdRig(kind, P0) {
     if (m.hp > 0 && gl >= 0 && gl < lengthOf(BIRD_MOVES.flutter)) return [BIRD_MOVES.flutter, gl, 1];
     return [null, 0, 0];
   }
-  const KIT = { C, P, sc, H, colour, glow };
-  const live = (NAME0, DRAW0) => ({ name: NAME0, draw: (ctx, a, mode) => {
-      if (DRESS.under?.[NAME0]) {
-        ctx.save();
-        DRESS.under[NAME0](ctx, a, mode, KIT);
-        ctx.restore();
-      }
-      DRAW0(ctx, a, mode);
-      if (DRESS.over?.[NAME0]) {
-        ctx.save();
-        DRESS.over[NAME0](ctx, a, mode, KIT);
-        ctx.restore();
-      }
-    } });
+  const live = (name, draw) => ({ name, draw });
   const seq = [
     live('wingF', (ctx, a, mode) => drawWing(ctx, a, mode, 'far')),
     live('tail', drawTail),
@@ -1107,10 +1216,10 @@ function birdRig(kind, P0) {
     h: Math.ceil(H * 1.6 + sc(P.flyH)),
     soft: true,
     stride,
-    recover: 1.4,
+    recover: 2.2,
     springs: Object.fromEntries(CH.map((c) => [c, c === 'beak' ? [420, 30] : c === 'head' || c === 'reach' ? [200, 24] : c === 'wingN' || c === 'wingF' ? [190, 22] : [170, 21]])),
     walkStiff: { x: [400, 36], lift: [900, 60], pitch: [400, 38], head: [260, 28] },
-    fast: CH.filter((c) => !['head', 'tailUp', 'spread', 'fluff', 'glide', 'tuck', 'wgrab', 'wbeat'].includes(c)),
+    fast: CH.filter((c) => !['tailUp', 'spread', 'fluff'].includes(c)),
     fastNow: (m, a) => Boolean(a.mo.rig?.bdActive),
     kick: { pitch: -40, head: 40, fluff: 4 },
     turnKick: { pitch: 14 },
@@ -1124,9 +1233,11 @@ function birdRig(kind, P0) {
       st.bdV = (st.bdV ?? 0) + (raw - (st.bdV ?? 0)) * Math.min(1, dt * 5);
       const v = st.bdV;
       // (moving fast it takes off and flies; slowing, it lands)
-      const flyGoal = a.moving ? clamp((v - walkSpeed * 1.4) / (walkSpeed * 0.6), 0, 1) : 0;
+      // (hers never: a pot that heavy, she waddles everywhere)
+      const flyGoal = 0;
       st.bdFly = (st.bdFly ?? 0) + (flyGoal - (st.bdFly ?? 0)) * Math.min(1, dt * 3);
       st.bdU = ((st.bdU ?? 0) + (v / cycle(0)) * dt * (1 - st.bdFly)) % 1;
+      a.gait = { run: 0, v, walkSpeed: m.def?.speed ?? walkSpeed, k: 1, cadence: v / cycle(0) };
       // Standing about: breathing, quick glances (birds look in little jerks, then hold), a tail
       // flick now and then, a fluff and settle; an owl tilts its head this way and that.
       const breath = Math.sin(t * 3);
@@ -1143,23 +1254,63 @@ function birdRig(kind, P0) {
       const fluffUp = hold(t % 12, 5, 5.4, 5.9, 6.6);
       const idle = {
         x: 0, lift: breath * 0.12, hop: 0, pitch: -2, crouch: 0, sit: 0, sleep: 0, fluff: fluffUp * 0.7, reach: 0, head: look * 10, beak: 0,
-        wingN: fluffUp * 0.15, wingF: fluffUp * 0.15, flap: 0, tailUp: flick * 18, spread: fluffUp * 0.4, talon: 0, hover: 0,
-        glide: 0, tuck: 0, wgrab: 0, wbeat: 0,
+        wingN: fluffUp * 0.15, wingF: fluffUp * 0.15, flap: 0, tailUp: flick * 18, spread: fluffUp * 0.4, talon: 0, hover: 0, slide: 0, pot: 0, wiggle: 0, wag: 0,
       };
       const walk = { ...idle, fluff: 0, head: look * 4, wingN: P.gait === 'walk' ? 0.12 : 0, wingF: P.gait === 'walk' ? 0.12 : 0, tailUp: 0, spread: 0 };
       const [mv, mt, anticW] = moveNow(m, a, st);
+      // (a print of moon paint where each foot comes down)
+      const step = Math.floor((st.bdU ?? 0) * 2);
+      if (a.walkW > 0.5 && a.moving && step !== st.mdStep) {
+        // (her steps are tiny: only the ones far enough from the last leave a print, so each reads as a foot)
+        const x = (m.x ?? 0) + (m.dir || 1) * sc(1);
+        const last = st.mdPrints?.at(-1);
+        if (!last || Math.abs(last.x - x) > sc(8.5) || Math.abs(last.y - (m.y ?? 0)) > 2) {
+          st.mdPrints = (st.mdPrints ?? []).slice(-7);
+          st.mdPrints.push({ x, y: m.y ?? 0, t: a.now ?? t, d: m.dir || 1 });
+        }
+      }
+      st.mdStep = step;
       const base = {};
       for (const c of CH) base[c] = idle[c] * (1 - a.walkW) + walk[c] * a.walkW;
       base.x /= H;
       base.hop /= H;
+      // (a move starts from plain standing: no glance or fluff of her rest under it)
+      if (mv) Object.assign(base, { head: 0, fluff: 0, wingN: 0, wingF: 0, tailUp: 0, spread: 0 });
       const out = mv ? poseAt(mv, mt, anticW, base) : { ...base };
-      DRESS.pose?.(m, a, out, KIT, mv, mt);
+      // her idle acts: only when she's calm and resting, only one she has time to finish
+      const now = a.now ?? t;
+      const calmGoal = !mv && m.hp > 0 && !m.pose && !m.habit && !m.cine && !m.talking && !((m.aggroUntil ?? 0) > now) && (a.hurtAgo ?? 9) > 0.6 && a.walkW < 0.05 ? 1 : 0;
+      st.mdCalm = lerp(st.mdCalm ?? 0, calmGoal, Math.min(1, dt * (calmGoal ? 3 : 10)));
+      let PC = st.mdPiece ?? null;
+      if (PC && st.mdCalm < 0.03 && !calmGoal) PC = null;
+      if (PC?.name && now - PC.t0 > IDLE_LEN[PC.name]) PC = { name: null, until: now + 1 };
+      if (PC && !PC.name && now >= PC.until) {
+        const left = typeof m.restUntil === 'number' ? m.restUntil - now : Infinity;
+        st.mdOrd ??= (m.uid ?? 0) % IDLE_ORDER.length;
+        const nm = IDLE_ORDER[st.mdOrd % IDLE_ORDER.length];
+        PC = calmGoal && IDLE_LEN[nm] + 0.3 <= left ? { name: nm, t0: now } : { name: null, until: now + 0.6 };
+        if (PC.name) st.mdOrd++;
+      }
+      if (!PC && calmGoal) PC = { name: null, until: now + 0.9 };
+      st.mdPiece = PC;
+      a.mdIdle = null;
+      let idleFace = null;
+      if (PC?.name && st.mdCalm > 0.01) {
+        const u = now - PC.t0;
+        const was = { ...out };
+        Object.assign(out, { head: 0, fluff: 0, wingN: 0, wingF: 0, tailUp: 0, spread: 0 });
+        idleFace = idleAct(PC.name, u, out);
+        const k = st.mdCalm * smoothstep(u / 0.3) * (1 - smoothstep((u - IDLE_LEN[PC.name] + 0.3) / 0.3));
+        for (const c of CH) out[c] = lerp(was[c], out[c], c === 'hop' || c === 'pot' ? st.mdCalm : k);
+        a.mdIdle = { name: PC.name, u, k: st.mdCalm };
+      }
       if (m.pose === 'perch') Object.assign(out, { sit: 1, fluff: 0.5 + breath * 0.05, pitch: 0, head: look * 6, wingN: 0, wingF: 0 });
       else if (m.pose === 'sleep') Object.assign(out, { sit: 1, sleep: 1, fluff: 0.8 + breath * 0.08, pitch: 4, head: 0, wingN: 0, wingF: 0, tailUp: -4 });
       else if (m.pose === 'hover') Object.assign(out, { hover: 1, pitch: -6, spread: 0.9 });
       if (m.hp <= 0) Object.assign(out, { sit: 1, pitch: 12, head: 20, wingN: 0.4, wingF: 0.4, fluff: 0.4, beak: 0.2 });
-      DRESS.after?.(m, a, out, KIT, mv, mt);
       st.bdActive = Boolean(mv);
+      const bl = (t * 0.9) % 3.7;
+      a.mdFace = m.hp <= 0 ? 'ouch' : mv === BIRD_MOVES.hurt ? 'ouch' : mv === BIRD_MOVES.flutter ? 'happy' : mv ? mv.faces?.(mt) ?? 'set' : idleFace && idleFace !== 'calm' ? (bl < 0.13 && idleFace !== 'happy' ? 'blink' : idleFace) : bl < 0.13 ? 'blink' : 'calm';
       a.bdMove = mv ? { mv, t: mt } : null;
       const res = {};
       for (const c of CH) res[c] = out[c] ?? 0;
@@ -1169,26 +1320,24 @@ function birdRig(kind, P0) {
     },
     under: (ctx, m, a, S) => {
       a.bk = skeleton(S, a);
+      // (her pot: its lift, its rattle as she shakes, its turn in the air after a bonk)
+      const PF = a.bdMove?.mv?.potFly;
+      const pu = PF ? clamp((a.bdMove.t - PF[0]) / (PF[1] - PF[0]), 0, 1) : 0;
+      const fly = pu > 0 && pu < 1;
+      a.mdPot = [S.pot + (fly ? 4 * pu * (1 - pu) * 34 : 0), Math.sin(a.t * 42 + 2) * 0.13 * clamp(S.wiggle, 0, 1) + (fly ? -TAU * pu : 0), fly];
+      floorFx(ctx, m, a);
     },
     parts,
-    fx: (ctx, m, a) => {
-      drawFx(ctx, m, a);
-      DRESS.fx?.(ctx, m, a, KIT);
-    },
+    fx: (ctx, m, a) => drawFx(ctx, m, a),
   });
   const still = () => ({ w: Math.ceil(bodyLen * 3 + sc(40)), h: Math.ceil(H * 1.6 + sc(P.flyH)), res: 3, shapes: [E(bodyLen * 1.5, H * 1.6 + sc(P.flyH) - hb, bodyLen * 0.5, sc(7), C.base), E(bodyLen * 1.5 + sc(7), H * 1.6 + sc(P.flyH) - hb - sc(12), sc(P.head.rx), sc(P.head.r), C.base)] });
   return { rig, still, stride, speed: walkSpeed, H, w: Math.round(bodyLen * 1.5), h: Math.round(H * 1.1), moves: P.moves };
 }
 
-// One dressed bird: its art entry (for ARTS), its size and its walking pace.
-export function dressedBird(look) {
-  DRESS = look;
-  Object.assign(C, look.C ?? {});
-  if (look.ink) OUTLINE = look.ink;
-  Object.assign(BIRD_MOVES, look.moves ?? {});
-  const P0 = BIRD_PRESETS[look.kind ?? 'songbird'];
-  const P = { ...P0 };
-  for (const [k, v] of Object.entries(look.P ?? {})) P[k] = v && typeof v === 'object' && !Array.isArray(v) ? { ...(P0[k] ?? {}), ...v } : v;
-  const r = birdRig(look.kind ?? 'songbird', P);
-  return { art: { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig }, w: r.w, h: r.h, speed: r.speed, bodyH: r.H, moves: r.moves };
+export const BIRD_ARTS = {};
+export const BIRD_DEFS = {};
+for (const kind of BIRD_KINDS) {
+  const r = birdRig(kind);
+  BIRD_ARTS[`blank_${kind}`] = { pad: 10, walk: 8, idle: 8, attack: 5, stride: r.stride, atkMs: [110, 180, 340, 240], draw: r.still, rig: r.rig };
+  BIRD_DEFS[kind] = { id: `blank_${kind}`, name: `Blank ${kind}`, art: `blank_${kind}`, w: r.w, h: r.h, speed: r.speed, hp: 100, fight: { windup: 0.5 }, bodyH: r.H, beast: true, moves: r.moves };
 }

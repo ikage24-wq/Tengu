@@ -662,7 +662,8 @@ function wool() {
   return out;
 }
 
-function feather(c = '#8fd0ff', vaneC = '#5aa8f0', downC = '#d8f0ff') {
+// (the Moon-Paint Duck's Painted Feather: cream, its tip dipped in moon paint; the others pass their own colours)
+function feather(c = '#fff0d2', vaneC = '#ffd052', downC = '#fffaf0') {
   const b = [2.2, 14.6];
   const t = [14.2, 1.4];
   const L = leaf([3.6, 12.8], t, 6.4, c, { bend: -0.8, rib: '#f4fbff', veins: 0 });

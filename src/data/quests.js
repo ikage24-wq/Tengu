@@ -387,8 +387,8 @@ export const QUESTS = {
     rewards: { exp: 15000, gold: 430, items: [] },
   },
   rook_harpies: {
-    id: 'rook_harpies', name: 'Albatross Ahoy', giver: 'rook', minLevel: 40, prereq: 'restless_ruins',
-    text: "The Windsock Albatrosses have been gliding down from the Sky Garden and borrowing our gulls' nests. Borrowing! Ground 30 of them.",
+    id: 'rook_harpies', name: 'Ducks Ahoy', giver: 'rook', minLevel: 40, prereq: 'restless_ruins',
+    text: "The Moon-Paint Ducks have been riding the clouds down from Starfall Heights and borrowing our gulls' nests. Borrowing! And they leave them GLOWING. Go up there and ground 30 of them.",
     objectives: [{ type: 'kill', mob: 'windbird', count: 30 }],
     rewards: { exp: 160000, gold: 2900, items: [] },
   },
@@ -601,13 +601,13 @@ export const QUESTS = {
   },
   encore_nerves: {
     id: 'encore_nerves', name: 'Stage Fright', giver: 'encore', minLevel: 42, prereq: 'encore_gown',
-    text: "Forty years, and my knees still knock, darling. The trick is to find the highest place in the house and say your first line to the back row. Climb the poster column out here and say it for me: 'Good evening!' Then the Windsock Albatrosses, who heckle every show I've ever done. Twenty of them. Exit, pursued by you.",
+    text: "Forty years, and my knees still knock, darling. The trick is to find the highest place in the house and say your first line to the back row. Climb the poster column out here and say it for me: 'Good evening!' Then the Moon-Paint Ducks up on Starfall Heights, who quack through every show I've ever done. Twenty of them. Exit, pursued by you.",
     objectives: [{ type: 'visit', map: 'theatre_row', above: 260, place: 'the top of the poster column' }, { type: 'kill', mob: 'windbird', count: 20 }],
     rewards: { exp: 190000, gold: 3700, items: [] },
   },
   encore_bouquet: {
     id: 'encore_bouquet', name: 'Flowers for the Leading Lady', giver: 'encore', minLevel: 43, prereq: 'encore_nerves',
-    text: "A leading lady must be thrown flowers, darling. It's in the contract. Nothing flowers on a cloud, so we'll be clever: a bouquet of feathers. Bring me 10 Albatross Feathers from the Sky Garden. Pink, if they come in pink. They never do. I ask anyway. It keeps the albatrosses humble.",
+    text: "A leading lady must be thrown flowers, darling. It's in the contract. Nothing flowers on a cloud, so we'll be clever: a bouquet of feathers. Bring me 10 Painted Feathers from the Moon-Paint Ducks on Starfall Heights. Pink, if they come in pink. They never do. I ask anyway. It keeps the ducks humble.",
     objectives: [{ type: 'collect', item: 'feather', count: 10 }],
     rewards: { exp: 130000, gold: 2400, items: [{ id: 'elixir', qty: 4 }] },
   },
@@ -657,8 +657,8 @@ export const QUESTS = {
 
   // Rowan's story (Ember Crag, by the arena): every Crag knight stands one night's watch on the
   // Sky Garden's Starlit Terrace, and the biggest knight on the island never has, because he is
-  // terrified of heights. You scout it for him and find the albatrosses only attack to guard their
-  // chicks, the way he guards everyone; with a little help from Brann and Tora he climbs, and stands
+  // terrified of heights. You scout it for him and find the Moon-Paint Ducks, who paint on Starfall
+  // Heights all day and nest down on the Roost's ledges, only attack to guard their ducklings, the way he guards everyone; with a little help from Brann and Tora he climbs, and stands
   // his watch over the nests instead.
   rowan_rope: {
     id: 'rowan_rope', name: 'A Very Long Rope', giver: 'rowan', minLevel: 37, prereq: 'yuzu_loved',
@@ -668,13 +668,13 @@ export const QUESTS = {
   },
   rowan_scout: {
     id: 'rowan_scout', name: 'Scout the Roost', giver: 'rowan', minLevel: 38, prereq: 'rowan_rope',
-    text: "The way to the Starlit Terrace goes right through the Windsock Roost in the Sky Garden. Could you go up first? Climb to the high ledges where they nest and drive off 15 Windsock Albatrosses, so it's safe. And tell me how high it is. Honestly. No. Don't tell me. Tell me a bit. Oh! And if they drop feathers, keep them. Eight would be nice. I'll explain later. It's a brave thing.",
+    text: "The way to the Starlit Terrace goes right through the Windsock Roost in the Sky Garden. Could you go up first? Climb to the high ledges and have a look. Then drive off 15 of those Moon-Paint Ducks, just above on Starfall Heights, so it's safe. They rush at anyone who goes near. And tell me how high it is. Honestly. No. Don't tell me. Tell me a bit. Oh! And if they drop feathers, keep them. Eight would be nice. I'll explain later. It's a brave thing.",
     objectives: [{ type: 'visit', map: 'sky', above: 500, place: 'the high ledges of the Windsock Roost' }, { type: 'kill', mob: 'windbird', count: 15 }],
     rewards: { exp: 130000, gold: 3000, items: [] },
   },
   rowan_courage: {
     id: 'rowan_courage', name: 'A Plume for Courage', giver: 'rowan', minLevel: 40, prereq: 'rowan_scout',
-    text: "I can't do it alone. Would you ask Brann and Tora how they got brave? Then bring me 8 Albatross Feathers. A knight wears a plume when he's being brave, and I'd like to look brave. Even if I'm only pretending. Mum said pretending counts if you keep doing it.",
+    text: "I can't do it alone. Would you ask Brann and Tora how they got brave? Then bring me 8 Painted Feathers from the Moon-Paint Ducks. A knight wears a plume when he's being brave, and I'd like to look brave. Even if I'm only pretending. Mum said pretending counts if you keep doing it.",
     objectives: [
       { type: 'talk', npc: 'brann', say: "Brave? I've never been brave a day in my life, lad. You just pick the thing you love more than the thing you're scared of, and walk toward it. Tell him that. Then tell him I said nothing soppy." },
       { type: 'talk', npc: 'tora', say: "Tell Rowan to look at what's in front of him, not what's under him. That's how I climb the forge chimney. Also: don't look down. Also: if he looks down, don't scream. I screamed. Once." },
@@ -697,7 +697,7 @@ export const QUESTS = {
   // (It points toward the story's ending, chapter 10, without giving it away.)
   celeste_pillow: {
     id: 'celeste_pillow', name: 'A Pillow for Clear Dreams', giver: 'celeste', minLevel: 41, prereq: 'yuzu_loved',
-    text: "Mm... I dreamed the albatrosses were carrying bits of sky away. Then they did. That's the third dream this week that came true. A pillow of Albatross Feathers makes dreams clearer. Everybody knows that. I just made it up, but everybody knows it now. 10, please. And a snack, if you see one.",
+    text: "Mm... I dreamed there were ducks painting the moon. Then there were. That's the third dream this week that came true. A pillow of Painted Feathers makes dreams clearer. Everybody knows that. I just made it up, but everybody knows it now. 10, please. And a snack, if you see one.",
     objectives: [{ type: 'collect', item: 'feather', count: 10 }],
     rewards: { exp: 130000, gold: 2400, items: [{ id: 'white_potion', qty: 10 }] },
   },
@@ -767,7 +767,7 @@ export const QUESTS = {
   },
   twinkle_feather: {
     id: 'twinkle_feather', name: 'Light as a Feather', giver: 'twinkle', minLevel: 46, prereq: 'twinkle_kite',
-    text: "I was too heavy for the seahorse. Rude, but true. Albatross feathers are the lightest thing in the sky. Bring me 12 and I'll stick them on. All of them. Everywhere.",
+    text: "I was too heavy for the seahorse. Rude, but true. The Moon-Paint Ducks' feathers are the lightest thing in the sky, and they glow! Like me! Bring me 12 and I'll stick them on. All of them. Everywhere.",
     objectives: [{ type: 'collect', item: 'feather', count: 12 }],
     rewards: { exp: 88000, gold: 2000, items: [{ id: 'elixir', qty: 3 }] },
   },
@@ -851,7 +851,7 @@ export const QUESTS = {
   },
   fawnelle_evening: {
     id: 'fawnelle_evening', name: 'Good Evening, Moonleaf Grove', giver: 'fawnelle', minLevel: 42, prereq: 'fawnelle_letters',
-    text: "They knew I was watching, and they were kind about it. Nobody in Mistmere would believe that. Then I'll do something very human: say good evening, properly. And humans bring gifts when they visit. Albatross feathers make the loveliest quills, one for each of them. Bring me 14 from the Windsock Albatrosses, and stand next to me while I say it. Close. Closer than that.",
+    text: "They knew I was watching, and they were kind about it. Nobody in Mistmere would believe that. Then I'll do something very human: say good evening, properly. And humans bring gifts when they visit. Painted Feathers make the loveliest quills, one for each of them. Bring me 14 from the Moon-Paint Ducks, and stand next to me while I say it. Close. Closer than that.",
     objectives: [{ type: 'collect', item: 'feather', count: 14 }],
     rewards: { exp: 114000, gold: 2650, items: [{ id: 'mochi_egg', qty: 1 }] },
   },

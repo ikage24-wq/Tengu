@@ -6,7 +6,7 @@ import { SPOT } from '../gathering.js';
 // out and cocked up in the neck; the cork's string hangs down to the cloud floor and is the climb: up the string, in
 // under the cork through the neck, down the soil bank into the garden: soil, a round hill with round trees, a pond,
 // moss ledges, its own little rain cloud raining on it, and a note on the bank: WATER ME - the garden. The Snowpuff
-// Hares live in there. The albatrosses walk the top of the glass like a beach; the skyward wind beside the bottle's
+// Hares live in there. The Glass Snails polish the top of the glass, wide as a beach; the skyward wind beside the bottle's
 // base lifts you up to them. A cloud caught on the bottle's shoulder carries the beach on over the neck, cloud steps
 // lead up to the Starlit Terrace cloud with Rowan's watch box, and the Comet Goldfish swim up there. On the cloud
 // floor: the way to the Crystal Cave (west), Theatre Row's stage door, the fishing gap in the east cloud, and the cloud
@@ -58,7 +58,7 @@ export default {
     { x: 1280, top: 945, bottom: 1160, vine: true },
     { x: 1550, top: 1023, bottom: 1160, vine: true },
   ],
-  // The skyward wind beside the bottle's base, up to the albatrosses' beach on the glass (Up to ride it).
+  // The skyward wind beside the bottle's base, up to the beach on top of the glass (Up to ride it).
   updrafts: [{ x: 340, w: 50, top: 555, bottom: 1580, kind: 'skyward' }, { x: 2280, w: 50, top: 480, bottom: 1580, kind: 'skyward' }],
   // The painted scenery (render/bottlegarden/), each a thing the studio's Layout tool picks and drags: the bottle (its
   // base x0, where its shoulder starts, its mouth x1; its top and bottom; its neck's top and bottom) and its cork; its
@@ -80,7 +80,8 @@ export default {
   // Its monsters spawn by the field rule from its own floors (data/climb.js lay()): the Marimos on the cloud floor and
   // all through the garden in the bottle (home: the pond), the Glass Snails polishing the glass and the first cloud
   // step, the Comet Goldfish up on the Starlit Terrace. (The Marimo and the Glass Snail, the bottle's own folk, took
-  // the Snowpuff Hare's and the Windsock Albatross's places 2026-12-12; the albatross still lives on Starfall.)
+  // the Snowpuff Hare's and the Windsock Albatross's places 2026-12-12; the albatross is gone from the game since
+  // 2026-12-15. In Rowan's story the Moon-Paint Ducks of Starfall nest on the Roost's ledges, away from the wet paint.)
   spawnRule: {
     monsters: 24,
     ground: 5,

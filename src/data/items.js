@@ -484,7 +484,7 @@ const ETC = [
   ['shade_cloth', 'Mist Veil', 20, '#5d5285'],
   ['tiny_towel', 'Tiny Towel', 20, '#ffc3a6'],
   ['wool', 'Cloud Mane', 22, '#ffffff'],
-  ['feather', 'Albatross Feather', 24, '#9fd8ff'],
+  ['feather', 'Painted Feather', 24, '#ffe07c'],
   ['stardust', 'Stardust', 28, '#ffe36b'],
   ['king_crystal', 'King Crystal', 1250, '#c9a6ff'],
   // Each monster its own drop, named for what it is.

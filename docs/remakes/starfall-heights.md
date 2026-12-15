@@ -9,8 +9,8 @@ its footsteps and this page (written after the build, from the code, the commit 
 ## What the game needs from it (keep all of it working)
 
 - **Level band:** 43-50. Monsters by height (`spawnRule`, the field rule, 28 of them): Airbloom Lambs
-  (`shepherdess`), Stormsong Frogs (`harpist`) and Windsock Albatrosses (`windbird`) on the workshop floor; lambs, Sky
-  Seahorses (`kiterider`) and albatrosses up the scaffold; Bell-Cap Monks (`monk`), seahorses and frogs on the moon's
+  (`shepherdess`), Stormsong Frogs (`harpist`) and Moon-Paint Ducks (`windbird`) on the workshop floor; lambs, Sky
+  Seahorses (`kiterider`) and ducks up the scaffold; Bell-Cap Monks (`monk`), seahorses and frogs on the moon's
   face; Comet Goldfish (`starspirit`) and monks by the crown. None on the crown, the loading deck or by the hatch.
 - **Doors (three):** `west` to the Sky Garden (its `starfall` door on the Starlit Terrace), `whale` to Cloudcatch Pier
   in the east, `terrace` up to the Moon Terrace from the loading deck, barred by moonlight until `story_6_3`

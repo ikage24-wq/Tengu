@@ -68,7 +68,7 @@ export default {
     { kind: 'whale', y: 150 },
   ],
   // Its monsters spawn by the field rule from its own floors (data/climb.js lay()): Airbloom Lambs, Stormsong Frogs and
-  // Windsock Albatrosses on the workshop floor, lambs, Sky Seahorses and albatrosses up the scaffold, Bell-Cap Monks,
+  // Moon-Paint Ducks on the workshop floor, lambs, Sky Seahorses and ducks up the scaffold, Bell-Cap Monks,
   // seahorses and frogs on the moon's face, monks and Comet Goldfish up by the crown. None on the crown or the loading
   // deck, nor by the hatch, where Twinkle is.
   spawnRule: {
