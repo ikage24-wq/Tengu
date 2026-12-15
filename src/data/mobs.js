@@ -426,13 +426,15 @@ export const MOBS = {
     speed: 34, rest: [2.2, 4.2], w: 28, h: 30, art: 'trufflepup', moves: ['digFling', 'earTrip', 'truffleToss'], drops: [{ id: 'mushcap', chance: 0.35 }, { id: 'hollow_acorn', chance: 0.12 }],
     fight: { every: 1.5, reach: 48, windup: 0.6 },
   }),
-  // Rufus the Toadstool (2026-12-01, Lady Chanterelle's minion in the Canopy Door, render/rufus/): a grumpy little
-  // toadstool on its own copy of the veggie base (its mushroom), a slow waddle. Moves: Spore Puff from afar (its shot
-  // a little cloud of golden spores) and Cap Bonk up close, in turn.
+  // The Mushroom Jelly (2026-12-15, render/mushjelly/, replacing the Toadstool in its slot): a jellyfish that grew in the
+  // wood, a glowing mushroom cap on lace legs. A dreamy drifter: slow, long rests full of sleepy habits. From afar it
+  // sneezes, tosses or pops a baby mushroom at you (`shot`), up close it bonks you with its cap (`close`). It floats by
+  // its own drawing, just off its floor, so it keeps to its ledge as a walker does (no `fly`). (The id stays for saves
+  // and quests; the numbers and drops too.)
   rufus: mob({
-    id: 'rufus', name: 'Toadstool', level: 10, hp: 260, atk: 32, def: 6, acc: 30, eva: 2, exp: 125, gold: [3, 7],
-    speed: 14, rest: [9, 14], w: 26, h: 36, art: 'rufus', moves: ['spore', 'bonk'], drops: [{ id: 'mushcap', chance: 0.45 }, { id: 'hollow_acorn', chance: 0.1 }],
-    fight: { every: 2.2, reach: 26, windup: 0.5, range: 160, shot: 'spore' },
+    id: 'rufus', name: 'Mushroom Jelly', level: 10, hp: 260, atk: 32, def: 6, acc: 30, eva: 2, exp: 125, gold: [3, 7],
+    speed: 14, rest: [6, 10], w: 30, h: 37, art: 'mushjelly', moves: ['sneeze', 'lightToss', 'capPop', 'capBonk'], drops: [{ id: 'mushcap', chance: 0.45 }, { id: 'hollow_acorn', chance: 0.1 }],
+    fight: { every: 2.2, reach: 26, windup: 0.6, range: 160, shot: 'babyshroom', close: ['capBonk'] },
   }),
   // Dudley the Bell Cub (2026-12-01, Warden Nightquill's minion in the Bramble Tunnels, render/dudley/): his
   // little night watchman, a tiger cub with a bell on his tail, on its own copy of the cat base. Moves: Nip (a quick bite) and Bell Bonk

@@ -3,8 +3,9 @@
 //   basket   a Truffle Pup in a forager's trug of glowcaps on a limb (the Canopy Door), its curls and gold mushrooms
 //            among the caps, one long ear hanging out over the rim; found, the trug rattles and it pops up out of it, a few
 //            glowcaps tumbling
-//   shrooms  Rufus stood stock still, eyes shut, among a little cluster of ordinary mushrooms; found, he shivers,
-//            opens his sulky eyes and stomps out, a puff of spores off his cap; the little ones stay
+//   shrooms  a Mushroom Jelly sat down among a little cluster of ordinary mushrooms, its lace legs bunched up for a
+//            stem, being a mushroom: but it peeks now and then, and its lights still hang under the brim; found, it
+//            shivers, its eyes pop open and it floats up in a puff of spores; the little ones stay
 //   bramble  Dudley curled up in a soft bramble bush (the Bramble Tunnels), only his tail and its gold bell poking
 //            out, swaying, ringing softly; found, the bush shakes and he bursts out over the top in a burst of leaves
 //   pod      Wicket hanging upside down from a root, wrapped in his wings like a dry pod, his ears and sleepy face
@@ -17,8 +18,9 @@
 // behind the monsters, their bursts over them. What each hid in stays behind (an empty trug, the little
 // mushrooms, a still bush, a bare root, a smaller heap, an open pod).
 import { TAU, lerp, clamp, cr, poly, ell, rgba, lin, rad, ribbon, piece, drawPiece } from './bossart/kit.js';
-import { drawMonster } from './monsters.js';
 import { curls, earPiece, shroomPiece as shroomPiece2 } from './trufflepup/head.js';
+import { drawCap } from './mushjelly/head.js';
+import { spore } from './mushjelly/shot.js';
 
 export const HOLLOW_LURKS = ['basket', 'shrooms', 'bramble', 'pod', 'acorns', 'lantern'];
 const BARK = ['#a8744a', '#8a5a34', '#6a4226', '#4a2a16', '#2e1a0e'];
@@ -101,10 +103,41 @@ function pupEar(ctx, time, seed, shake) {
   both(ctx, earPiece(false));
   ctx.restore();
 }
-// the little mushrooms Rufus stands among: plain fawn caps, nothing like his red one
+// the Mushroom Jelly being a mushroom: its legs bunched into a stem, its cap sat down on it, its lights under the brim
+function jellyStem() {
+  return piece('hl:jellystem', [-9, -16, 9, 2], (P) => {
+    const stem = poly(cr([[-4, -15], [4, -15], [4.2, -8], [6.4, -2.6], [5, 0.4], [2.4, -0.6], [0, 0.8], [-2.4, -0.6], [-5, 0.4], [-6.4, -2.6], [-4.2, -8]], true, 6));
+    P.add(stem, lin(0, -15, 0, 0, [[0, '#f5bccd'], [0.4, '#ffe6dc'], [1, '#fffaf2']]), true, { lw: 1 });
+    for (const [a, b] of [[-1.6, -2.6], [1.6, 2.6]]) P.stroke(cr([[a, -13], [a * 0.8, -7], [b, -1]], false, 4), rgba('#d795c6', 0.75), 0.7, { clip: stem });
+  }, { out: '#694a80', lw: 1 });
+}
+function hidingJelly(ctx, time, seed, r, found) {
+  ctx.save();
+  ctx.rotate(r * 0.06 + Math.sin(time * 0.8 + seed) * 0.012);
+  glow(ctx, 0, -20, 30, '255,217,200', 0.24 + 0.05 * Math.sin(time * 1.3 + seed));
+  both(ctx, jellyStem());
+  ctx.translate(0, -13.4 + Math.sin(time * 1.5 + seed) * 0.25);
+  for (const [x, l] of [[-11.5, 6], [10, 7.4], [-7.4, 8]]) {
+    const sw = Math.sin(time * 1.1 + seed + x) * 0.9;
+    ctx.strokeStyle = '#d9a0e4';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.quadraticCurveTo(x, l * 0.6, x + sw, l);
+    ctx.stroke();
+    spore(ctx, x + sw, l, 1.1, 0.75 + 0.25 * Math.sin(time * 1.7 + x));
+  }
+  // (a peek now and then: is anyone looking?)
+  const peek = (time * 0.31 + seed) % 1;
+  const face = found ? 'up' : peek > 0.8 && peek < 0.95 ? 'drowsy' : 'blink';
+  drawCap(ctx, 'line', 0, face);
+  drawCap(ctx, 'fill', 0, face);
+  ctx.restore();
+}
+// the little mushrooms it sits among: plain fawn caps, nothing like its violet one
 function shroomPiece(v) {
   return piece(`hl:shroom${v}`, [-26, -22, 26, 1], (P) => {
-    const set = v ? [[-19, 9, 6], [-12, 13, 7.5], [16, 8, 5.5]] : [[13, 11, 6.5], [20, 7, 5]];
+    const set = v ? [[-19, 9, 6], [-12, 13, 7.5], [16, 8, 5.5]] : [[18, 8, 5.4], [24, 5.6, 4.2]];
     for (const [dx, h, r] of set) {
       P.add(poly(ribbon(cr([[dx, 0], [dx + 0.8, -h / 2], [dx, -h]], false, 3), (u) => 2.4 - u * 0.6, {})), lin(dx - 2, 0, dx + 2, 0, [[0, '#fff8ec'], [1, '#e8d8c0']]), true, { lw: 0.7 });
       const cap = poly(cr([[dx - r, -h + 0.5], [dx - r * 0.6, -h - r * 0.7], [dx + r * 0.6, -h - r * 0.7], [dx + r, -h + 0.5], [dx, -h + 2]], true, 4));
@@ -336,7 +369,8 @@ export function hollowLurkLook(m) {
     const v = span(u, 0.55, 0.95);
     return { a: 1, s: lerp(0.85, 1, v), dy: lerp(rim - 10, 0, ease(v)) - Math.sin(v * Math.PI) * 12 };
   }
-  if (k === 'shrooms') return u < 0.4 ? { hide: true } : { a: 1, s: 1, dy: -Math.sin(span(u, 0.4, 0.8) * Math.PI) * 8 };
+  // (its cap up off the ground from where it sat, its legs let down under it)
+  if (k === 'shrooms') return u < 0.4 ? { hide: true } : { a: 1, s: 1, dy: lerp(12, 0, ease(span(u, 0.4, 0.7))) - Math.sin(span(u, 0.4, 0.95) * Math.PI) * 9, clipY: 0 };
   if (k === 'bramble') return u < 0.4 ? { hide: true } : { a: 1, s: lerp(0.6, 1, easeBack(span(u, 0.4, 0.8))), dy: -lerp(12, 0, ease(span(u, 0.4, 0.9))) - Math.sin(span(u, 0.4, 0.9) * Math.PI) * 24 };
   if (k === 'pod') return u < 0.42 ? { hide: true } : { a: ease(span(u, 0.42, 0.55)), s: lerp(0.7, 1, ease(span(u, 0.42, 0.8))), dy: lerp(POD_Y + 18, 0, ease(span(u, 0.42, 0.95))) };
   if (k === 'lantern') return u < 0.5 ? { hide: true } : { a: ease(span(u, 0.5, 0.65)), s: lerp(0.5, 1, ease(span(u, 0.5, 0.9))), dy: lerp(LANTERN_Y + 16, 0, ease(span(u, 0.5, 1))) };
@@ -367,14 +401,10 @@ export function drawHollowLurkBack(ctx, world, cam, time) {
     } else if (p.kind === 'shrooms') {
       both(ctx, shroomPiece(1));
       if (u < 0.4) {
-        // Rufus himself, stock still and eyes shut: a held moment of his own figure (his act's quiet beat),
-        // shivering once he's found
-        const r = rattle(0.4);
+        // (shivering once it's found, its eyes popping open; facing the way it will come out)
         ctx.save();
-        ctx.rotate(r * 0.06 + Math.sin(time * 0.8 + seed) * 0.012);
-        p.still ??= { def: p.m.def, x: 0, y: 0, hp: p.m.def.hp, dir: p.m.dir ?? 1, heading: p.m.dir ?? 1, state: 'idle', flash: 0, stagger: 0, phase: 1, age: 9, dying: 0, uid: p.m.uid + 60000, aggroUntil: 0, attackAt: -99, gloatAt: -99, windup: 0, odo: 0, rfMood: 'blink', rfAct: 6.5 };
-        p.still.rfMood = u >= 0 && u > 0.25 ? 'wide' : 'blink';
-        drawMonster(ctx, p.still, 0, 0, 3, 3);
+        ctx.scale((p.m.dir ?? 1) < 0 ? -1 : 1, 1);
+        hidingJelly(ctx, time, seed, rattle(0.4), u > 0.2);
         ctx.restore();
       }
       both(ctx, shroomPiece(0));
@@ -485,13 +515,11 @@ export function drawHollowLurkFront(ctx, world, cam, time) {
       }
     } else if (p.kind === 'shrooms' && u > 0.3) {
       const f = span(u, 0.3, 0.95);
-      for (let i = 0; i < 9; i++) {
-        const a = -Math.PI / 2 + (i - 4) * 0.36;
-        const r = 6 + f * 22;
-        ctx.fillStyle = `rgba(255,220,120,${0.9 * (1 - f)})`;
-        ctx.beginPath();
-        ctx.arc(Math.cos(a) * r, -30 + Math.sin(a) * r * 0.7 - f * 6, 1.1 + (i % 2) * 0.5, 0, TAU);
-        ctx.fill();
+      // (shaken off its brim, both sides, drifting out and down)
+      for (let i = 0; i < 12; i++) {
+        const sd = i % 2 ? 1 : -1;
+        const out = 15 + hash(i + 50) * 5 + ease(f) * (5 + hash(i + 60) * 18);
+        spore(ctx, sd * out, -14 - hash(i + 70) * 12 - Math.sin(f * Math.PI) * (4 + hash(i + 80) * 12) + f * f * 12, 0.8 + hash(i + 90) * 0.6, Math.min(1, f * 8) * (1 - f));
       }
     } else if (p.kind === 'bramble' && u > 0.32) {
       const f = span(u, 0.32, 1);

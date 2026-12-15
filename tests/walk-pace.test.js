@@ -220,13 +220,13 @@ test('a new monster walks smoothly: a light bounce, never a hop', () => {
 // Walking monsters the gait check can't read, each with why that's fine. Anything flying never steps.
 const NO_STEPS = {
   glasssnail: 'crawls on its one foot under the shell: no legs',
-  snailbun: 'a snail: crawls, no legs', shade: 'a shadow that glides', ghostmaid: 'a ghost: floats', jellymaid: 'a jelly: floats',
+  snailbun: 'a snail: crawls, no legs', shade: 'a shadow that glides', ghostmaid: 'a ghost: floats', jellymaid: 'a jelly: floats', rufus: 'the Mushroom Jelly: floats, no feet',
   anglerlamp: 'swims', moraymurri: 'an eel: swims', morayena: 'an eel: swims', keepsake: 'floats', whaledream: 'swims',
   pearldiver: 'swims', seahorseknight: 'a seahorse: bobs upright, no legs',
 };
 // Walked and seen by the player on their own before this check, on rigs of their own (never retuned in a batch).
 const SEEN_BEFORE = new Set(`puffle strawhog brownie harvmouse sproutling pumpgob lambkin pebblet scorpip boarlet
-  cloudsheep nekomata kitsunemiko lupina rufus dudley wicket cobnut lucette stardancer starcarto mothlibrarian chocoknight
+  cloudsheep nekomata kitsunemiko lupina dudley wicket cobnut lucette stardancer starcarto mothlibrarian chocoknight
   jellyninja chorusgirl stagehand paperdragon sleepysheep prompter persona directrice playwright kiterider shepherdess monk
   sylvana tamamo lilith selene petalsprite`.split(/\s+/));
 test('every walking monster is measured, or named with why it is not', () => {

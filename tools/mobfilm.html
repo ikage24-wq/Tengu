@@ -20,6 +20,7 @@
 // the monster is on screen in it (a box in film pixels, for its frame sheets).
 import { MOBS } from '../src/data/mobs.js';
 import { drawMonster } from '../src/render/monsters.js';
+import { dreamShot } from '../src/render/dreamfx.js';
 // (turning round mid-walk, moved by the game's own turning, as in the field: a film that moved it by hand skipped it,
 // and hid a monster walking backwards through its turn, 2026-12-12)
 import { turnAndEase } from '../src/world/mobs.js';
@@ -172,6 +173,16 @@ async function film() {
       x.translate(FW / 2, FH * 0.8);
       x.scale(Z, Z);
       drawMonster(x, m, m.x, 0, now, now);
+      // (a ranged monster's shot, let go as the wind-up ends, flying as the dungeon flies it: world/dungeon.js swing)
+      if (kind === 'moves' && cap.endsWith('(wound up)') && def.fight?.range && !def.fight.close?.includes(m.move)) {
+        const far = def.fight.range * 0.7;
+        const p = (t - 0.6) / (far / 360);
+        if (p >= 0 && p <= 1) {
+          const sx = m.x + m.dir * def.w * 0.3;
+          const sy = -def.h * 0.6;
+          dreamShot(x, def.fight.shot, sx + m.dir * (far - def.w * 0.3) * p, sy + (-18 - sy) * p - Math.sin(p * Math.PI) * 18, p, m.dir);
+        }
+      }
       x.setTransform(1, 0, 0, 1, 0, 0);
       x.font = 'italic 30px Georgia';
       x.fillStyle = '#6b4a5c';
