@@ -11,6 +11,8 @@
 //   turn   turning round standing, then walking (render/mobs/turnkit.js)
 //   moves  each of its own attacks (def.moves) as the field plays them (a contact strike, m.attackAt at once), then
 //          the same with a wind-up of 0.6 s as a dungeon or fight plays them
+//   casts  a boss's own fight moves, its body only (the floor marks are the fight's): &casts=<pose>:<seconds>:<Name>,...
+//          (the poses its world file gives m.castPose, 2026-12-15)
 //   hit    two hits, a beat apart
 //   die    beaten
 // Each frame is shown for 4 60ths of real time while recorded (so none is dropped), then sped back to normal speed
@@ -29,7 +31,8 @@ const def = MOBS[id];
 const out = (s) => (document.getElementById('out').textContent = s);
 const FW = 1280, FH = 720, SLOW = 4;
 const Z = Number(q.get('z') ?? 4.2);
-const ONLY = (q.get('only') ?? 'rest,walk,turn,moves,hit,die').split(',');
+const ONLY = (q.get('only') ?? 'rest,walk,turn,moves,casts,hit,die').split(',');
+const CASTS = (q.get('casts') ?? '').split(',').filter(Boolean).map((s) => s.split(':'));
 gfx.noBudget = true;
 preloadFxSprites();
 window.DONE = false;
@@ -87,6 +90,18 @@ function program() {
         m.aggroUntil = now + 2;
         m.windup = t < 0.6 ? 0.6 - t : 0;
         if (t >= 0.6 && t - dt < 0.6) m.attackAt = now;
+      }]);
+    }
+  }
+  if (ONLY.includes('casts')) {
+    for (const [pose, secs, name] of CASTS) {
+      const dur = Number(secs) || 2.6;
+      P.push(['casts', name ?? pose, dur + 1.2, (m, t, dt, now) => {
+        calm(m);
+        m.dir = 1;
+        m.aggroUntil = now + 2;
+        if (t < dt) Object.assign(m, { cast: { name: name ?? pose, t0: now, dur }, castPose: pose });
+        if (t >= dur) m.cast = m.castPose = null;
       }]);
     }
   }

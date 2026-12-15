@@ -33,7 +33,9 @@ function restore(world, snap) {
 
 // A fight set up in `roomId` at a pace (`gapK`, `durK`: the waits and the cast bars), from `seed`, with a hero at
 // the dungeon's level: { world, boss(), step(), over(), result(frames), end() } (end puts the world back).
-function beginFight(G, roomId, { seed = 1, gapK = 1, durK = 1, job = null, level = null } = {}) {
+// `hpK` a tougher boss (its health that many times over, here only) and `safe` a hero who can't be hurt: for a film
+// that shows every phase (the player, 2026-12-15: "make her more tanky to see" the phases).
+function beginFight(G, roomId, { seed = 1, gapK = 1, durK = 1, job = null, level = null, hpK = 1, safe = false } = {}) {
   const world = G.world;
   const snap = snapshot(world);
   const d = Object.values(DUNGEONS).find((q) => q.rooms?.includes(roomId));
@@ -73,12 +75,19 @@ function beginFight(G, roomId, { seed = 1, gapK = 1, durK = 1, job = null, level
   }
   world.now = 1000;
   G.showBosses(true);
-  world.god = false;
+  world.god = safe;
   boss = world.mobs.find((m) => m.def.boss) ?? null;
   if (!boss) {
     end();
     return { error: 'no boss in this room' };
   }
+  const tough = (b) => {
+    if (hpK === 1 || b.hpK) return;
+    b.hpK = hpK;
+    b.def = { ...b.def, hp: Math.round(b.def.hp * hpK) };
+    b.hp = Math.round(b.hp * hpK);
+  };
+  tough(boss);
   const w0 = world.dungeon?.wipes ?? 0;
   const d0 = world.dungeon?.downs ?? 0;
   const max = boss.def.hp ?? boss.hp;
@@ -89,6 +98,7 @@ function beginFight(G, roomId, { seed = 1, gapK = 1, durK = 1, job = null, level
       G.step(1 / 60, { play: true, input: pilotInput(world) });
       // (the boss may be a new monster after a wipe: the room set again)
       if (!world.mobs.includes(boss)) boss = world.mobs.find((m) => m.def.boss) ?? boss;
+      tough(boss);
     },
     over: () => boss.hp <= 0 || world.map.id !== roomId,
     result: (f) => {

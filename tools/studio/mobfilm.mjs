@@ -1,7 +1,8 @@
 // The Monster film: one command for a monster's film and its frame sheets, the same program every time (made
 // 2026-12-09: the player, "I need a lot of helpers ... boss/monster creation ... takes forever"; films were made by
 // hand in the browser pane before, a little script typed each time).
-//   node tools/studio/mobfilm.mjs <mob> [--only=rest,walk,turn,moves,hit,die] [--z=4.2]
+//   node tools/studio/mobfilm.mjs <mob> [--only=rest,walk,turn,moves,casts,hit,die] [--z=4.2] [--casts=jab:2.6:Trowel Jab,...]
+// (--casts: a boss's own fight moves, by the pose names its world file gives m.castPose)
 // It plays the monster through tools/mobfilm.html in a hidden window (rest, walk, turning round standing and
 // walking, each of its attacks as the field plays them and wound up, two hits, beaten), frame-exact, and saves to
 // <outbox>/studio/mobfilm/<mob>/:
@@ -49,7 +50,7 @@ try {
 // 1. the film, recorded in the hidden window
 const raw = path.join(OUT, `${mob}-film.webm`);
 rmSync(raw, { force: true });
-const query = [`mob=${encodeURIComponent(mob)}`, opt('only') && `only=${opt('only')}`, opt('z') && `z=${opt('z')}`].filter(Boolean).join('&');
+const query = [`mob=${encodeURIComponent(mob)}`, opt('only') && `only=${opt('only')}`, opt('z') && `z=${opt('z')}`, opt('casts') && `casts=${encodeURIComponent(opt('casts'))}`].filter(Boolean).join('&');
 console.log(`Monster film: ${mob}: recording...`);
 const { out } = await run(electron, ['tools/studio/pagerun.cjs', `tools/mobfilm.html?${query}`, '--secs=900']);
 let res = null;
@@ -79,7 +80,7 @@ rmSync(raw, { force: true });
 await finishFilm(film).catch(() => null);
 
 // 3. each part's frame sheet, cropped round the monster
-const rate = { turn: 30, moves: 20, hit: 20, die: 20, walk: 10, rest: 6 };
+const rate = { turn: 30, moves: 20, casts: 10, hit: 20, die: 20, walk: 10, rest: 6 };
 const made = [];
 for (const [i, p] of res.parts.entries()) {
   const fps = rate[p.kind] ?? 10;

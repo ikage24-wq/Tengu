@@ -21,7 +21,8 @@
 //                                                             small platform changes tried: the better ones listed
 //   npx electron tools/studio/runner.cjs guard [baseline]      every map's picture against its baseline (or a new one)
 //   npx electron tools/studio/runner.cjs fightfilm hollow4 [gapK] [durK]  a boss room's fight at a pace, filmed at
-//                                                             three times speed (studio/fights/)
+//                                                             three times speed (studio/fights/); --last 130: at normal
+//                                                             speed, the boss tough enough to last that many seconds
 //   npx electron tools/studio/runner.cjs sweep all [draws]     every map's drawing time, view by view (or a list of
 //                                                             map ids, comma-separated): the slowest maps first
 //   npx electron tools/studio/runner.cjs nightly [runs] [secs]  the audit, the stuck finder and the picture guard, each
@@ -298,8 +299,20 @@ const JOBS = {
   })()`,
   fightfilm: `(async () => {
     const S = window.studio;
-    const { filmFight } = await import('/tools/studio/core/fightsim.js');
-    const res = await filmFight(S, S.map.id, { gapK: ${Number(a2) || 1}, durK: ${Number(a3) || 1}, seed: 1, speed: 3 });
+    const { filmFight, simFight } = await import('/tools/studio/core/fightsim.js');
+    const o = { gapK: ${Number(a2) || 1}, durK: ${Number(a3) || 1}, seed: 1 };
+    // (--last 130: at normal speed, the boss made tough enough to last about that long, so every phase is seen)
+    const last = ${Number(flag('last')) || 0};
+    let plain = null;
+    if (last) {
+      plain = await simFight(S.game, S.map.id, { ...o });
+      Object.assign(o, { hpK: 3, safe: true });
+      const r = await simFight(S.game, S.map.id, o);
+      if (r.error) return r;
+      o.hpK = Math.round((3 * last / r.secs) * 10) / 10;
+    }
+    const res = await filmFight(S, S.map.id, { ...o, speed: last ? 1 : 3, bitrate: last ? 12_000_000 : 4_000_000 });
+    if (last) Object.assign(res, { hpK: o.hpK, plain });
     return res;
   })()`,
   mapshots: `(async () => {
