@@ -6,10 +6,12 @@ import assert from 'node:assert/strict';
 import hollow1 from '../src/data/maps/hollow1.js';
 import hollow2 from '../src/data/maps/hollow2.js';
 import hollow3 from '../src/data/maps/hollow3.js';
+import hollow4 from '../src/data/maps/hollow4.js';
 import hollow5 from '../src/data/maps/hollow5.js';
 import * as BT from '../src/render/brambletunnels/layout.js';
 import * as CD from '../src/render/canopydoor/layout.js';
 import * as KG from '../src/render/kitchengarden/layout.js';
+import * as WL from '../src/render/watchloft/layout.js';
 import * as RG from '../src/render/rootgate/layout.js';
 
 test('the Canopy Door: everything stands on a floor, the doors and veins match the room, and everything lives', () => {
@@ -48,6 +50,24 @@ test('the Kitchen Garden: the doors and ledges are where they are drawn, nothing
     assert.ok(good > 0 && good < n);
   });
   for (const t of [KG.WEST, KG.EAST, KG.SHED, KG.HOG, KG.TEA, KG.NICHE, KG.BARROW, KG.SHELF, KG.RACK, KG.BEDS, KG.POLE]) assert.ok(t.life, `the thing at ${t.x ?? t.x0} says how it lives`);
+});
+
+test("Nightquill's Watch Loft: the doors, ledges and lanterns are where they are drawn, nothing stands across a door, and everything lives", () => {
+  const portal = (id) => hollow4.portals.find((p) => p.id === id);
+  assert.deepEqual([portal('west').x, portal('west').y], [WL.WEST.x, WL.WEST.y]);
+  assert.deepEqual([portal('east').x, portal('east').y], [WL.EAST.x, WL.EAST.y]);
+  for (const [style, L] of [['nqDesk', WL.DESK], ['nqPerch', WL.PERCH]]) {
+    const p = hollow4.platforms.find((q) => q.style === style);
+    assert.deepEqual([p.x, p.y, p.w], [L.x, L.y, L.w], `${style} stands where it's drawn`);
+    for (const d of [WL.WEST, WL.EAST]) assert.ok(d.x + d.hw < p.x || d.x - d.hw > p.x + p.w, `${style} hangs across the door at ${d.x}`);
+  }
+  assert.ok(WL.EAST.x + WL.EAST.hw + 30 <= hollow4.width, 'the root arch is inside the room');
+  // Curfew's light falls from the lanterns, and the bell-ringer's rope hangs clear of the door and the desk
+  assert.deepEqual(hollow4.nqPosts, WL.LAMPS);
+  assert.ok(WL.BELL.rope - 10 > WL.WEST.x + WL.WEST.hw + 20 && WL.BELL.rope + 10 < WL.DESK.x);
+  // her two limbs grow up round the window, one the mirror of the other
+  WL.FRAME[0].forEach(([x, y], i) => assert.deepEqual(WL.FRAME[1][i], [2 * WL.KNOT.x - x, y]));
+  for (const t of [WL.WEST, WL.EAST, WL.KNOT, WL.BELL, WL.DESK, WL.PERCH, WL.SHELF, WL.COUNT, WL.CHART, WL.SIGN, WL.SILL, WL.CLOCK, WL.ROLLS, WL.LOGS, WL.BAT, WL.ROOST, WL.CAP]) assert.ok(t.life, `the thing at ${t.x} says how it lives`);
 });
 
 test('the Bramble Tunnels: everything stands on a floor, nothing worked with Up has a rope through it, and everything lives', () => {

@@ -263,6 +263,8 @@ export const CHECKS = [
       // (nor is a painted map's: its own painter draws its walls, its middle and its front; the Room tool isn't how it
       // was made. 2026-12-07: the Crystal Cave, an indoor painted map, was told to "start dressing this room".)
       if (!sheet && PAINTED_LAYOUTS[map.look?.painted]) return [];
+      // (nor a room its own painter draws, whose sheet holds only its lights: the Watch Loft, repainted 2026-12-15)
+      if (sheet?.lights.length && map.look?.painted && !Object.values(sheet.layers).some((l) => l.length)) return [];
       if (!sheet) return [{ sev: 'warn', msg: "This room isn't dressed in the studio yet (Room tool: Start dressing this room)." }];
       const out = [];
       if (!sheet.layers.back.length) out.push({ sev: 'warn', msg: 'Nothing on the walls (the back layer is empty).' });

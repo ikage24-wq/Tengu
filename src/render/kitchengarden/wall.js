@@ -92,13 +92,15 @@ export function drawEarth(ctx, cam, width, height) {
 
 // ---------- The great roots ----------
 // moss lying along a limb's upper edge and hanging a little down its face: round at both ends, its hem in soft lobes
-export function mossCap(P, line, w, u0, u1, seed, deep) {
+// (`soft` over 2: closer steps and an even swell, for a moss with round ends up close)
+export function mossCap(P, line, w, u0, u1, seed, deep, soft = 2) {
   const c = cr(line, false, 16);
   const N = c.length - 1;
   const nm = litNormals(c);
   const [a, b] = [Math.round(u0 * N), Math.round(u1 * N)];
   const len = c.slice(a, b).reduce((s, p, i) => s + Math.hypot(c[a + i + 1][0] - p[0], c[a + i + 1][1] - p[1]), 0);
-  const n = Math.max(8, Math.round(len / 3));
+  const step = soft > 2 ? 1 : 3;
+  const n = Math.max(8, Math.round(len / step));
   const lobes = Math.max(2, Math.round(len / 17));
   const [top, hem] = [[], []];
   for (let k = 0; k <= n; k++) {
@@ -111,18 +113,18 @@ export function mossCap(P, line, w, u0, u1, seed, deep) {
     // (how far in from the nearer end, as a quarter circle: blunt as a thumb)
     const z = Math.max(0, 1 - (Math.min(u, 1 - u) * len) / (deep * 0.7));
     const e = Math.sqrt(1 - z * z);
-    const up = h - 1.4 + (2.8 + 1.2 * Math.sin(k * 1.1 + seed) + 1.4 * hash(seed + k)) * e;
+    const up = h - 1.4 + (2.8 + 1.2 * Math.sin((k * step * 1.1) / 3 + seed) + (step > 1 ? 1.4 * hash(seed + k) : 0.7 + 0.5 * Math.sin(k * 0.83 + seed * 2))) * e;
     const q = u * lobes;
     const dn = h - 1.4 - e * deep * (0.42 + (0.35 + 0.5 * hash(seed * 3 + Math.floor(q))) * Math.sin((q % 1) * Math.PI));
     top.push([x + nx * up, y + ny * up]);
     hem.unshift([x + nx * dn, y + ny * dn]);
   }
-  const m = poly(cr([...top, ...hem], true, 2));
+  const m = poly(cr([...top, ...hem], true, soft));
   P.detail(poly(hem.map(([x, y]) => [x + 1, y + 3]).concat(top)), 'rgba(20,8,14,0.3)', { blur: 2 });
   P.add(m, MOSS[2], true, { lw: 1.4, lc: MOSS[4] });
   P.stroke(top.map(([x, y], k) => [(x * 2 + hem[n - k][0]) / 3, (y * 2 + hem[n - k][1]) / 3]), MOSS[1], deep * 0.55, { clip: m });
   P.stroke(top.map(([x, y]) => [x, y + 1.6]), MOSS[0], 2.2, { clip: m });
-  for (let k = 2; k < n - 1; k += 2) {
+  for (let k = 6 / step; k < n - 3 / step; k += 6 / step) {
     const [x, y] = top[k];
     const [p, q] = hem[n - k];
     const v = hash(seed + k * 1.3);

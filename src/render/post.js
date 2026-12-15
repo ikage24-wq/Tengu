@@ -41,8 +41,8 @@ const LOOKS = {
   alderheart: { light: '#ffe2b8', shade: '#2a1814', rays: 0, sun: 0.42, pool: 0.2, warm: '#ffd8a0' },
   // (Lady Chanterelle's Kitchen Garden, render/kitchengarden/: lantern light and the crack of day, a warm root cellar.)
   kitchengarden: { light: '#ffdcae', shade: '#2a1a1e', rays: 0, sun: 0.2, pool: 0.24, warm: '#ffd290' },
-  // (Warden Nightquill's Watch Loft, render/watchloft/: cool moonlight through the knothole, warm candle and lantern light.)
-  watchloft: { light: '#dcd8ff', shade: '#1a1430', rays: 0, sun: 0.35, pool: 0.22, warm: '#ffd8a0' },
+  // (Warden Nightquill's Watch Loft, render/watchloft/: cool moonlight through the knothole only, warm candle and lantern light.)
+  watchloft: { light: '#dcd8ff', shade: '#1a1430', rays: 0, sun: 0.35, pool: 0.22, warm: '#ffd8a0', top: false },
   brambletunnels: { light: '#ffe0b8', shade: '#22182e', rays: 0, sun: 0.4, pool: 0.22, warm: '#ffd8a8' },
   canopydoor: { light: '#ffe2b0', shade: '#2e1a10', rays: 0, sun: 0.4, pool: 0.2, warm: '#ffd290' },
   // (Manor Hill at night, render/manorgate/: moonlight from up right, warm lamplight, hardly any rays.)

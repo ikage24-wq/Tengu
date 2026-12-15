@@ -20,8 +20,9 @@ export default {
   look: { sky: ['#120c1a', '#261a24', '#3a2826'], far: '#261a24', mid: '#3a2826', midTrim: '#b8b0f0', painted: 'watchloft', floor: 'painted', islands: 'nqDesk', ropes: 'root', ceiling: null, clouds: false, props: [], critters: [], light: 'watchloft', drift: false },
   nqPosts: [380, 700, 1020],
   portals: [
-    { id: 'west', x: 40, y: 540, to: 'hollow3', toPortal: 'east' },
-    { id: 'east', x: 1360, y: 540, to: 'hollow5', toPortal: 'west', sealed: true },
+    // (both drawn by the room: her plank door, and the owl asleep across the way on: render/watchloft/)
+    { id: 'west', x: 80, y: 540, to: 'hollow3', toPortal: 'east', way: true, labelAt: 146 },
+    { id: 'east', x: 1332, y: 540, to: 'hollow5', toPortal: 'west', sealed: true, way: true, bare: true, labelAt: 142 },
   ],
   objects: [],
   npcs: [],

@@ -2116,6 +2116,12 @@ function drawDungeonBack(ctx, world, cam, time) {
     if (room.cleared && !world.map.kgOpen) world.map.kgOpenAt = time;
     world.map.kgOpen = room.cleared;
   }
+  // (the Watch Loft's cadets know who walks by, and the owl on its door wakes once she's beaten: render/watchloft/)
+  if (world.map.id === 'hollow4') {
+    world.map.nqMovers = moversOf(world);
+    if (room.cleared && !world.map.nqOpen) world.map.nqOpenAt = time;
+    world.map.nqOpen = room.cleared;
+  }
   // (the Bramble Tunnels' stump house lights a window for each Sprout home: render/brambletunnels/)
   if (world.map.id === 'hollow3') {
     world.map.btMovers = moversOf(world);
