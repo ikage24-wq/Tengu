@@ -156,6 +156,8 @@ async function film() {
     if (kind !== 'walk' || cap === 'Walk') m.x = kind === 'walk' ? -speedSpan() / 2 : 0;
     if (kind !== 'die') Object.assign(m, { hp: def.hp, dying: 0 });
     m.odo = m.odo ?? 0;
+    // (the way it walked is let go, or it would face that way through its attacks)
+    Object.assign(m, { heading: undefined, turnT: 0 });
     const box = [Infinity, Infinity, -Infinity, -Infinity];
     const t0 = frame / 60;
     for (let t = 0; t < secs; t += dt) {

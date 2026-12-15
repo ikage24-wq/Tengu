@@ -18,7 +18,7 @@ import { SHAMAN_FX, SHAMAN_HOLD, shamanShot } from './shaman/fx.js';
 import { sugarShot } from './teahatter/index.js';
 import { babyShroomShot } from './mushjelly/shot.js';
 import { dreamHoopShot } from './dreamspider/shot.js';
-import { glowSeedShot } from './lucette/shot.js';
+import { storyLetterShot } from './bookworm/shot.js';
 import { bubbleRingShot } from './beluga/index.js';
 import { paperBoatShot } from './axolotl/index.js';
 import { starGlintShot } from './constellation/shot.js';
@@ -883,10 +883,10 @@ export function dreamShot(ctx, shot, x, y, p, d) {
   if (sugarShot(ctx, shot, x, y, p, d)) return true;
   // (the Mushroom Jelly's baby mushroom: render/mushjelly/)
   if (babyShroomShot(ctx, shot, x, y, p, d)) return true;
+  // (the Bedtime Bookworm's letter out of the story: render/bookworm/)
+  if (storyLetterShot(ctx, shot, x, y, p, d)) return true;
   // (the Dreamcatcher Spider's tiny dreamcatcher: render/dreamspider/)
   if (dreamHoopShot(ctx, shot, x, y, p, d)) return true;
-  // (Lucette the Lullaby Firefly's glow seed: render/lucette/)
-  if (glowSeedShot(ctx, shot, x, y, p, d)) return true;
   // (the Beluga Lifeguard's rescue ring: render/beluga/)
   if (bubbleRingShot(ctx, shot, x, y, p, d)) return true;
   // (the Axolotl Librarian's paper boat: render/axolotl/)

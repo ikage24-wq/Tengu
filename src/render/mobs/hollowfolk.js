@@ -13,8 +13,8 @@
 //                 moonlit blue, its back a dreamcatcher, its fur live; Toss, Flick, Bonk (render/dreamspider/, 2026-12-15)
 //   magpie        Magpie Keykeeper (the mob `cobnut`): Mother Alder's keeper of the Root Gate's keys, midnight blue, a lost
 //                 ring for a crown, the keys on a ribbon; Peck, Key Clonk, Snatch (render/magpie/, 2026-12-15)
-//   lucette       Lullaby Firefly: Lucette, Mother Alder's sleepy night-light, a pink firefly humming with a
-//                 glowing lantern; Glow Seed from afar, Bump up close (render/lucette/, 2026-12-01)
+//   bookworm      Bedtime Bookworm (the mob `lucette`): reads Mother Alder her bedtime stories, a chubby green caterpillar in a
+//                 nightcap, round glasses and a quilt; Letters, Sneeze, Snap (render/bookworm/, 2026-12-15)
 //   sapling       Root Tendril: the Rootling Dryad, a dreamy dryad on the serpent base whose lower body
 //                 is a living root along the floor (render/dryad/, 2026-11-24); she's also the
 //   leafling      field monster Rootling Dryad: the same rig, with her vine lash, petal gust and root snare
@@ -30,7 +30,7 @@ import { MUSHJELLY_ART, MUSHJELLY_SIZE } from '../mushjelly/index.js';
 import { PRUNECRAB_ART, PRUNECRAB_SIZE } from '../prunecrab/index.js';
 import { DREAMSPIDER_ART, DREAMSPIDER_SIZE } from '../dreamspider/index.js';
 import { MAGPIE_ART, MAGPIE_SIZE } from '../magpie/index.js';
-import { LUCETTE } from '../lucette/index.js';
+import { BOOKWORM_ART, BOOKWORM_SIZE } from '../bookworm/index.js';
 
 export const ART = {
   trufflepup: TRUFFLEPUP_ART,
@@ -38,7 +38,7 @@ export const ART = {
   prunecrab: PRUNECRAB_ART,
   dreamspider: DREAMSPIDER_ART,
   magpie: MAGPIE_ART,
-  lucette: LUCETTE.art,
+  bookworm: BOOKWORM_ART,
   sapling: DRYAD_ART,
   leafling: DRYAD_ART,
   chanterelle: CHANTERELLE_ART,
@@ -52,7 +52,7 @@ export const INFO = {
   prunecrab: { name: 'Pruning Crab', w: PRUNECRAB_SIZE.w, h: PRUNECRAB_SIZE.h },
   dreamspider: { name: 'Dreamcatcher Spider', w: DREAMSPIDER_SIZE.w, h: DREAMSPIDER_SIZE.h },
   magpie: { name: 'Magpie Keykeeper', w: MAGPIE_SIZE.w, h: MAGPIE_SIZE.h },
-  lucette: { name: 'Lullaby Firefly', w: LUCETTE.w, h: LUCETTE.h },
+  bookworm: { name: 'Bedtime Bookworm', w: BOOKWORM_SIZE.w, h: BOOKWORM_SIZE.h },
   sapling: { name: 'Root Tendril', w: DRYAD_SIZE.w, h: DRYAD_SIZE.h },
   leafling: { name: 'Rootling Dryad', w: DRYAD_SIZE.w, h: DRYAD_SIZE.h },
   chanterelle: { name: 'Lady Chanterelle', w: CHANTERELLE_SIZE.w, h: CHANTERELLE_SIZE.h },

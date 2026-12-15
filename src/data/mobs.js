@@ -463,13 +463,14 @@ export const MOBS = {
     speed: 24, rest: [5, 9], w: 28, h: 32, art: 'magpie', moves: ['peck', 'clonk', 'snatch'], drops: [{ id: 'hollow_acorn', chance: 0.3 }, { id: 'oak_log', chance: 0.25 }, { id: 'bramble_claw', chance: 0.2 }, { id: 'silkmoss', chance: 0.05 }],
     fight: { every: 1.6, reach: 44, windup: 0.6 },
   }),
-  // Lucette the Lullaby Firefly (2026-12-01, Mother Alder's minion in the Root Gate, render/lucette/): her sleepy
-  // night-light, a firefly on its own copy of the bug base (its bee), always on the wing. Moves: Glow Seed from afar
-  // (its shot a seed of warm light) and Bump up close, in turn.
+  // The Bedtime Bookworm (2026-12-15, render/bookworm/, replacing the Lullaby Firefly in its slot): Mother Alder can't
+  // sleep, so every night it reads to her. Lost in its story: an unhurried inchworm's crawl, its nose in its book, long
+  // rests to read. Moves: Letters and Sneeze from afar (its shot a golden letter off the page) and Snap up close (the book
+  // clapped shut on you). (The id stays for saves and quests; the numbers and drops too.)
   lucette: mob({
-    id: 'lucette', name: 'Lullaby Firefly', level: 12, hp: 280, atk: 36, def: 7, acc: 34, eva: 8, exp: 145, gold: [4, 8],
-    speed: 24, rest: [8, 13], w: 26, h: 30, art: 'lucette', moves: ['pollen', 'sting'], drops: [{ id: 'mushcap', chance: 0.3 }, { id: 'hollow_acorn', chance: 0.12 }],
-    fight: { every: 2.1, reach: 26, windup: 0.45, range: 150, shot: 'glowseed' },
+    id: 'lucette', name: 'Bedtime Bookworm', level: 12, hp: 280, atk: 36, def: 7, acc: 34, eva: 8, exp: 145, gold: [4, 8],
+    speed: 11, rest: [6, 10], w: 30, h: 34, art: 'bookworm', moves: ['letters', 'sneeze', 'snap'], drops: [{ id: 'mushcap', chance: 0.3 }, { id: 'hollow_acorn', chance: 0.12 }],
+    fight: { every: 2.1, reach: 26, windup: 0.6, range: 150, shot: 'storyletter', close: ['snap'] },
   }),
   sapling: mob({
     id: 'sapling', name: 'Root Tendril', level: 12, hp: 700, atk: 0, def: 10, acc: 0, eva: 0, exp: 160, gold: [1, 3],

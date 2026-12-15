@@ -44,10 +44,10 @@ export default {
   ],
   objects: [],
   npcs: [],
-  // (Mother Alder's minions since 2026-12-01: Lucette the lullaby firefly, and since 2026-12-15 the
+  // (Mother Alder's minions since 2026-12-01: since 2026-12-15 the Bedtime Bookworm, the mob `lucette`, and the
   // Magpie Keykeeper, the mob `cobnut`, who wears the keys on a ribbon: each drops one, three for the gate)
-  // (each disguised too: a magpie in its heap of acorns and treasure, its tail sticking out; Lucette as one of the room's
-  // lantern pods, her glowing feelers peeking out; render/hollowlurk.js)
+  // (each disguised too: a magpie in its heap of acorns and treasure, its tail sticking out; a bookworm reading inside
+  // one of the room's lanterns; render/hollowlurk.js)
   spawns: [
     ...lurkAt('a', 1000, 1040, LANTERN, HEAP, LANTERN),
     ...lurkAt('b', 1050, 700, LANTERN, LANTERN),

@@ -24,7 +24,6 @@ export const MOB_SIZE = {
   gloombat: 1, // Gargoyle Kid: about 40 px on all fours, a young gargoyle about her height, as filmed and approved
   marimo: 0.86, // Marimo: about 24 px, a moss ball
   glasssnail: 0.67, // Glass Snail: about 32 px, a snail, shell and eye stalks in
-  lucette: 0.69, // Lullaby Firefly: about 22 px, a firefly
   topiarydryad: 1.21, // Topiary Hedgehog: about 34 px, a garden topiary: bigger than a real hedgehog
   ghostmaid: 1.14, // Ghost Maid: about 48 px, a grown maid
   candlebride: 0.93, // Candle Bride: about 54 px, a grown bride

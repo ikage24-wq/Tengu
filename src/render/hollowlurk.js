@@ -13,11 +13,11 @@
 //            the tree, a bubble at its nose; found, its eyes pop open, its fur stands on end and it lets itself down
 //   acorns   a Magpie Keykeeper in its heap of acorns and treasure in a root nook (the Root Gate), its long tail sticking
 //            out of the back, its crown on top like one more find; found, the heap jostles and it springs out, acorns flying
-//   lantern  Lucette as one of the room's glowing lantern pods on its root, her two glowing feelers peeking out
-//            of its top; found, it glows brighter, splits open and she flies out
+//   lantern  a Bedtime Bookworm reading in a big lantern hung on a root, lit by its own book, its nightcap hanging out of
+//            the window; found, the page blazes up, it gasps and hops out, and the lantern is left dark
 // The props stand where their monster stood (the room's own record of them, so they stay after it's gone); drawn
 // behind the monsters, their bursts over them. What each hid in stays behind (an empty trug, the little
-// mushrooms, a still bush, a bare root, a smaller heap, an open pod).
+// mushrooms, a still bush, a bare root, a smaller heap, a dark lantern).
 import { TAU, lerp, clamp, cr, poly, ell, rgba, lin, rad, ribbon, piece, drawPiece } from './bossart/kit.js';
 import { curls, earPiece, shroomPiece as shroomPiece2 } from './trufflepup/head.js';
 import { drawCap } from './mushjelly/head.js';
@@ -25,6 +25,7 @@ import { spore } from './mushjelly/shot.js';
 import { T as SPIDER, FK, HOOP, COAT, drawHead as spiderHead, drawBack as spiderBack, drawFeather as spiderFeather } from './dreamspider/head.js';
 import { stirred } from './dreamspider/fluff.js';
 import { T as MAGPIE, drawCrown } from './magpie/head.js';
+import { T as WORM, FK as WFK, LWD as WLWD, drawFace as wormFace, drawBrim as wormBrim, drawPom as wormPom, drawGlasses as wormGlasses, drawBook as wormBook, drawSeg as wormSeg, drawLetter } from './bookworm/head.js';
 import { drawEyes as crabEyes, drawHat as crabHat } from './prunecrab/head.js';
 
 export const HOLLOW_LURKS = ['basket', 'shrooms', 'bramble', 'pod', 'acorns', 'lantern'];
@@ -224,7 +225,7 @@ function hidingHat(ctx, time, seed, r) {
   for (const mode of ['line', 'fill']) crabHat(ctx, mode, 0);
   ctx.restore();
 }
-// the root the Dreamcatcher Spider (or Lucette's pod) hangs from, out of the dark above
+// the root the Dreamcatcher Spider (or the Bedtime Bookworm's lantern) hangs from, out of the dark above
 function rootPiece(len) {
   return piece(`hl:root${len}`, [-10, -len - 4, 10, 4], (P) => {
     const line = cr([[0, 0], [-4, -len * 0.35], [3, -len * 0.7], [-2, -len]], false, 8);
@@ -381,23 +382,93 @@ const twinkleAt = (ctx, x, y, r) => {
   ctx.fillStyle = '#fffdf0';
   ctx.fill();
 };
-// Lucette's lantern pod: the Root Gate's own pod, hung on a root (render/rootgate/ lanternPiece), shut or split open
-function lanternPodPiece(open) {
-  return piece(`hl:lantern${open ? 1 : 0}`, [-16, -18, 16, 16], (P) => {
-    if (!open) {
-      const pod = ell(0, 0, 10, 14);
-      P.add(pod, rad(-3, -4, 16, [[0, '#fff4c8'], [0.6, '#ffd98a'], [1, '#e8a84a']]), true, { lw: 1.4, lc: '#8a5a2a' });
-      for (const k of [-1, 0, 1]) P.stroke(cr([[k * 5, -13], [k * 9, 0], [k * 5, 13]], false, 4), rgba('#8a5a2a', 0.8), 1.2, { clip: pod });
-    } else {
-      // split open: two halves swung apart from the top, hollow and dim inside
-      for (const sd of [-1, 1]) {
-        const half = poly(cr([[0, -13], [sd * 8, -8], [sd * 13, 4], [sd * 9, 12], [sd * 4, 8], [sd * 2, -4]], true, 4));
-        P.add(half, lin(sd * 2, 0, sd * 13, 0, [[0, '#f0c070'], [1, '#ffe2a0']]), true, { lw: 1.2, lc: '#8a5a2a' });
-        P.stroke(cr([[sd * 1.5, -11], [sd * 8, -2], [sd * 7, 10]], false, 4), rgba('#8a5a2a', 0.7), 1, { clip: half });
-      }
-    }
-    P.add(ell(0, -14, 5, 2.4), BARK[2], true, { lw: 0.8 });
+// The Bedtime Bookworm's lantern: the Root Gate's glowing pod grown big and round, a window in the front of it.
+const PANE = [0, 2.4, 11.8, 12.6]; // (its window: middle and radii)
+function lanternBackPiece(lit) {
+  return piece(`hl:lanternback${lit ? 1 : 0}`, [-20, -20, 20, 20], (P) => {
+    const [x, y, rx, ry] = PANE;
+    P.add(ell(x, y, rx + 1.5, ry + 1.5), rad(x + 5, y + 4, 19, lit ? [[0, '#fff0c0'], [0.5, '#e9a860'], [1, '#8a5034']] : [[0, '#7a5238'], [1, '#45291e']]), false);
+  }, { out: '#6a3a14', lw: 1 });
+}
+function lanternFrontPiece(lit) {
+  return piece(`hl:lanternfront${lit ? 1 : 0}`, [-21, -27, 21, 26], (P) => {
+    const [x, y, rx, ry] = PANE;
+    const at = (q, r) => [x + Math.cos(q) * (rx + r), y + Math.sin(q) * (ry + r)];
+    const ring = (r) => cr([...Array(16)].map((_, i) => at((i / 16) * TAU, r)), true, 4);
+    // (its paper shell, all round the window: the window itself cut out of it)
+    const shell = new Path2D();
+    shell.addPath(ell(0, 0, 16.6, 21));
+    const hole = ring(0).reverse();
+    hole.forEach((p, i) => (i ? shell.lineTo(...p) : shell.moveTo(...p)));
+    shell.closePath();
+    const tone = lit ? [[0, '#fff4c8'], [0.6, '#ffd98a'], [1, '#e8a84a']] : [[0, '#e8cf9c'], [0.6, '#cda468'], [1, '#a5763e']];
+    P.add(shell, rad(-4, -4, 24, tone), true, { rule: 'evenodd', lw: 1.4 });
+    for (const k of [-1, 0, 1]) P.stroke(cr([[k * 4.5, -21], [k * 14.6, 0], [k * 4.5, 21]], false, 6), rgba('#8a5a2a', 0.75), 1.2, { clip: shell });
+    P.stroke([...ring(0.9), ring(0.9)[0]], '#6a3a14', 2.3);
+    P.stroke([...ring(0.9), ring(0.9)[0]], lit ? '#c98544' : '#9a6a3c', 1.2);
+    P.stroke(cr([[-12.8, -9.6], [-10, -14], [-6, -17]], false, 5), rgba('#fffdf0', lit ? 0.85 : 0.4), 1.4);
+    P.add(ell(0, -20.6, 6, 2.6), BARK[2], true, { lw: 0.9 });
+    P.add(ell(0, 21, 3.4, 1.7), BARK[2], true, { lw: 0.8 });
   }, { out: '#6a3a14', lw: 1.4 });
+}
+// its nightcap, folded over, hanging out over the window's edge (in its head's own units)
+function nightcapPiece() {
+  return piece('hl:nightcap', [-36, -38, 16, 12], (P) => {
+    const { CAP, GOLD } = WORM;
+    const cap = poly(ribbon(cr([[-1.6, -12], [-5, -22], [-16, -24], [-24.5, -15], [-27, -3]], false, 8), (u) => 9.6 - u * 7.4, { n: 24 }));
+    P.add(cap, lin(2, -28, -24, 0, [[0, CAP.lt], [0.55, CAP.base], [1, CAP.sh]]), true, { lw: 2.2, lc: CAP.deep });
+    for (const [x, y, r] of [[-1, -19, 2.2], [-9.5, -23, 1.7], [-19, -18.5, 1.8]]) P.detail(poly(cr([...Array(10)].map((_, i) => [x + Math.cos((i * Math.PI) / 5 - 1.57) * r * (i % 2 ? 0.5 : 1), y + Math.sin((i * Math.PI) / 5 - 1.57) * r * (i % 2 ? 0.5 : 1)]), true, 2)), GOLD.lt, { clip: cap });
+  }, { out: WORM.out, lw: WLWD });
+}
+const feelerOf = (ctx, x, y, q, len) => {
+  const tx = x + Math.cos(q) * len;
+  const ty = y + Math.sin(q) * len;
+  for (const [col, w] of [[WORM.out, 2.6], [WORM.G.sh, 1.2]]) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + Math.cos(q - 0.5) * len * 0.6, y + Math.sin(q - 0.5) * len * 0.6, tx, ty);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(tx, ty, 1.7, 0, TAU);
+  ctx.fillStyle = WORM.SOCK.base;
+  ctx.fill();
+  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = WORM.out;
+  ctx.stroke();
+};
+// the bookworm at its window: its eyes along the lines, a page turned now and then; `found` 0..1, it looks up and gasps
+function readingWorm(ctx, time, seed, found) {
+  const t = time + seed;
+  const line = (t % 2.4) / 2.4;
+  const face = found > 0.1 ? 'wow' : t % 4.1 < 0.12 ? 'blink' : ['read0', 'read1', 'read2'][Math.min(2, Math.floor(line * 3))];
+  const page = found > 0 ? -1 : clamp((t % 5.6) / 0.5, 0, 1.01);
+  const up = ease(clamp(found * 4, 0, 1));
+  const breath = Math.sin(t * 1.7) * 0.35;
+  ctx.save();
+  ctx.translate(-1.6, 0.6 - breath - up * 2.4);
+  ctx.rotate(0.1 - up * 0.2 + Math.sin(t * 0.9) * 0.02);
+  ctx.save();
+  ctx.scale(WFK, WFK);
+  both(ctx, nightcapPiece());
+  ctx.restore();
+  feelerOf(ctx, 3, -6.6, -1.05 - up * 0.3 + Math.sin(t * 1.4) * 0.06, 5.2);
+  feelerOf(ctx, 5.4, -5.6, -0.7 - up * 0.3 + Math.sin(t * 1.4 + 1) * 0.06, 5);
+  for (const mode of ['line', 'fill']) {
+    wormFace(ctx, mode, 0, face);
+    wormBrim(ctx, mode, 0);
+  }
+  for (const mode of ['line', 'fill']) wormPom(ctx, mode, 0, -27 * WFK, -0.5 * WFK, Math.sin(t * 1.1) * 0.2);
+  wormGlasses(ctx, 'fill', 0, 0);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(4.6, 16.4 - breath * 0.5 - up * 1.6);
+  ctx.rotate(0.06 - up * 0.1);
+  for (const mode of ['line', 'fill']) wormBook(ctx, mode, 0, page < 1 ? page : -1);
+  ctx.restore();
 }
 
 // ---------- The room's record of its props ----------
@@ -415,7 +486,7 @@ function stage(m) {
 }
 // where a hanging thing hangs: the pod's middle above the floor
 const POD_Y = -54;
-const LANTERN_Y = -56;
+const LANTERN_Y = -54;
 // (the spider on its thread: how high its feet are as it lets itself down)
 const spiderDrop = (u) => {
   const v = span(u, 0.42, 0.92);
@@ -442,7 +513,7 @@ export function hollowLurkLook(m) {
   if (k === 'shrooms') return u < 0.4 ? { hide: true } : { a: 1, s: 1, dy: lerp(12, 0, ease(span(u, 0.4, 0.7))) - Math.sin(span(u, 0.4, 0.95) * Math.PI) * 9, clipY: 0 };
   if (k === 'bramble') return u < 0.4 ? { hide: true } : { a: 1, s: lerp(0.6, 1, easeBack(span(u, 0.4, 0.8))), dy: -lerp(12, 0, ease(span(u, 0.4, 0.9))) - Math.sin(span(u, 0.4, 0.9) * Math.PI) * 16 };
   if (k === 'pod') return u < 0.42 ? { hide: true } : { a: 1, s: lerp(0.88, 1, ease(span(u, 0.42, 0.6))), dy: spiderDrop(u) };
-  if (k === 'lantern') return u < 0.5 ? { hide: true } : { a: ease(span(u, 0.5, 0.65)), s: lerp(0.5, 1, ease(span(u, 0.5, 0.9))), dy: lerp(LANTERN_Y + 16, 0, ease(span(u, 0.5, 1))) };
+  if (k === 'lantern') return u < 0.5 ? { hide: true } : { a: 1, s: lerp(0.86, 1, ease(span(u, 0.5, 0.75))), dy: lerp(LANTERN_Y + 17, 0, span(u, 0.5, 0.92) ** 2) - Math.sin(span(u, 0.5, 0.92) * Math.PI) * 9 };
   return null;
 }
 
@@ -519,34 +590,30 @@ export function drawHollowLurkBack(ctx, world, cam, time) {
       ctx.restore();
     } else if (p.kind === 'lantern') {
       const open = u >= 0.5;
-      const bright = u < 0 ? 0 : ease(span(u, 0, 0.5)) * (open ? 1 - span(u, 0.5, 1) : 1);
-      glow(ctx, 0, LANTERN_Y, 40, '255,214,140', (open ? 0.12 : 0.42 + 0.06 * Math.sin(time * 1.5 + seed)) + bright * 0.4);
+      const bright = u < 0 ? 0 : ease(span(u, 0, 0.4)) * (1 - span(u, 0.5, 0.8));
+      glow(ctx, 0, LANTERN_Y, 46, '255,214,140', (open ? 0 : 0.4 + 0.05 * Math.sin(time * 1.5 + seed)) + bright * 0.45);
       ctx.save();
-      ctx.translate(0, LANTERN_Y - 14);
+      ctx.translate(0, LANTERN_Y - 21);
       both(ctx, rootPiece(90));
       ctx.restore();
       ctx.save();
-      ctx.translate(0, LANTERN_Y - 16);
-      ctx.rotate(Math.sin(time * 0.8 + seed) * 0.05 + rattle(0.5) * 0.06);
-      ctx.translate(0, 16);
-      // her two feelers peeking out over the top of the pod, their tips glowing
+      ctx.translate(0, LANTERN_Y - 22);
+      // (swinging a little, and swinging well once it has been jumped out of)
+      ctx.rotate(Math.sin(time * 0.8 + seed) * 0.035 + rattle(0.5) * 0.06 + (open ? Math.sin((u - 0.5) * 22) * 0.16 * (1 - span(u, 0.5, 1)) : 0));
+      ctx.translate(0, 22);
+      ctx.scale((p.m.dir ?? 1) < 0 ? -1 : 1, 1);
+      both(ctx, lanternBackPiece(!open));
       if (!open) {
-        for (const sd of [-1, 1]) {
-          const tx = sd * 4 + Math.sin(time * 1.3 + seed + sd) * 0.8;
-          ctx.strokeStyle = '#5e3a62';
-          ctx.lineWidth = 1.1;
-          ctx.beginPath();
-          ctx.moveTo(sd * 1.5, -13);
-          ctx.quadraticCurveTo(sd * 2, -18, tx, -21);
-          ctx.stroke();
-          glow(ctx, tx, -21, 5, '255,244,200', 0.7);
-          ctx.fillStyle = '#fff4c8';
-          ctx.beginPath();
-          ctx.arc(tx, -21, 1.4, 0, TAU);
-          ctx.fill();
-        }
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(PANE[0], PANE[1], PANE[2] + 1, PANE[3] + 1, 0, 0, TAU);
+        ctx.clip();
+        glow(ctx, 5, 4, 13, '255,246,206', 0.7 + bright * 0.3);
+        for (const mode of ['line', 'fill']) wormSeg(ctx, mode, 0, 4, -2.6, 13, 0, 7.4);
+        ctx.restore();
       }
-      both(ctx, lanternPodPiece(open));
+      both(ctx, lanternFrontPiece(!open));
+      if (!open) readingWorm(ctx, time, seed, u < 0 ? 0 : span(u, 0, 0.5));
       ctx.restore();
     }
     ctx.restore();
@@ -554,7 +621,7 @@ export function drawHollowLurkBack(ctx, world, cam, time) {
 }
 
 // Their bursts, over the monsters: glowcaps tumbling, a puff of spores, leaves and petals, a twinkle of dust off
-// the dreamcatcher, acorns flying, motes of light; a twinkle as each one lands.
+// the dreamcatcher, acorns flying, letters; a twinkle as each one lands.
 export function drawHollowLurkFront(ctx, world, cam, time) {
   for (const p of propsOf(world)) {
     const u = stage(p.m);
@@ -632,15 +699,13 @@ export function drawHollowLurkFront(ctx, world, cam, time) {
         ctx.fill();
         ctx.restore();
       }
-    } else if (p.kind === 'lantern' && u > 0.35 && u < 0.95) {
-      const f = span(u, 0.35, 0.95);
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * TAU + seed;
-        const r = 5 + f * 22;
-        ctx.fillStyle = `rgba(255,244,200,${0.85 * (1 - f)})`;
-        ctx.beginPath();
-        ctx.arc(Math.cos(a) * r, LANTERN_Y + Math.sin(a) * r * 0.8, 1.2, 0, TAU);
-        ctx.fill();
+    } else if (p.kind === 'lantern' && u > 0.4 && u < 0.98) {
+      // the letters it was in the middle of, jumping out after it
+      const f = span(u, 0.4, 0.98);
+      for (let i = 0; i < 6; i++) {
+        const a = -Math.PI * (0.06 + i * 0.17 + hash(i + 140) * 0.06);
+        const r = 9 + ease(f) * (14 + hash(i + 120) * 20);
+        drawLetter(ctx, i * 3 + 1, Math.cos(a) * r, LANTERN_Y + Math.sin(a) * r * 0.8 + f * f * 22, 0.6 + hash(i + 130) * 0.35, (i - 2.5) * 0.3 * f, Math.min(1, f * 6) * (1 - span(f, 0.6, 1)));
       }
     }
     // the twinkle as it lands
