@@ -14,13 +14,14 @@
 //   hand on her hip, or wagging a finger at you.
 import { dressRig } from './rig.js';
 import { heldMark } from '../bossart/held.js';
-import { makeParts, aboutPivot, bendDraw, bendMap } from '../bossart/parts.js';
+import { makeParts, aboutPivot } from '../bossart/parts.js';
 import { mixHex } from '../bossart/kit.js';
+import { TAU, clamp, mix, L, INK, BIGK, LW, rgbaOf, flashed, paint, glow, curve, trace, soft, fine, crease } from './tones.js';
+import { legs, shorts, seat, arm, sleeve, tail as brush } from './limbs.js';
+import { trug, pouch, chanterelle } from './trug.js';
+import { phase } from '../phase.js';
 import { drawHeadBack, drawHeadFront, G as HG, FACES, faceBones } from './head.js';
 
-const TAU = Math.PI * 2;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const mix = (a, b, u) => a + (b - a) * u;
 const e2 = (u) => {
   const v = clamp(u, 0, 1);
   return v * v * (3 - 2 * v);
@@ -30,33 +31,6 @@ const ell = (ctx, x, y, rx, ry, r = 0) => {
   ctx.beginPath();
   ctx.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), r, 0, TAU);
 };
-function smooth(ctx, pts) {
-  ctx.beginPath();
-  const n = pts.length;
-  const mid = (i) => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2];
-  ctx.moveTo(...mid(0));
-  for (let i = 1; i <= n; i++) ctx.quadraticCurveTo(...pts[i % n], ...mid(i));
-  ctx.closePath();
-}
-const rgbaOf = (hex, al) => {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${al})`;
-};
-const flashed = (a, c) => {
-  const f = clamp((a.flash ?? 0) * 6, 0, 0.85);
-  if (f <= 0.01 || c[0] !== '#') return c;
-  const n = parseInt(c.slice(1), 16);
-  const m = (v) => Math.round(v + (255 - v) * f);
-  return `rgb(${m((n >> 16) & 255)},${m((n >> 8) & 255)},${m(n & 255)})`;
-};
-function glow(ctx, x, y, r, col, al) {
-  if (al <= 0.01 || r <= 0) return;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgbaOf(col, al));
-  g.addColorStop(1, rgbaOf(col, 0));
-  ctx.fillStyle = g;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
-}
 const line = (ctx, pts, col, w) => {
   ctx.beginPath();
   ctx.moveTo(...pts[0]);
@@ -74,43 +48,7 @@ function spring(st, key, goal, k, c, dt) {
   return st[key];
 }
 
-const L = {
-  ink: '#86584a',
-  skin: ['#fffaf4', '#fdede0', '#f2d0c0', '#dcac9a'],
-  dress: ['#ffe4a6', '#f8bc62', '#e6923e', '#bc6a2c'],
-  apron: ['#fffef8', '#fcf4e4', '#eedfc4', '#d2bc9c'],
-  rust: ['#f08a6a', '#cc5a40', '#9a3a26'],
-  glove: ['#6a6476', '#453f50', '#302b38', '#1e1a24'],
-  fluff: ['#ffffff', '#f6efe2', '#ddd0bc'],
-  stock: ['#5a5466', '#3a3544', '#26222e'],
-  boot: ['#c48a58', '#9a6438', '#6a4024', '#3e2414'],
-  willow: ['#f0cc8a', '#d4a462', '#a8743e', '#6e4622'],
-  steel: ['#ffffff', '#e2e6f0', '#a8b0c4', '#6e768c'],
-  cap: ['#fff0b8', '#ffd270', '#f4aa3e', '#c87a26'],
-  // (2026-11-29: her forager's dungarees, moss green, so her gold hair stands out)
-  moss: ['#c8d8a0', '#94ae66', '#6a8446', '#485e2e', '#2e3e1c'],
-  brass: ['#fff2b8', '#f0c860', '#c8962c', '#7a5214'],
-};
-const INK = L.ink;
-// (drawn BIGK times her base's size; her lines thinned to match, so they're as fine on screen as the
-// other bosses')
-// (2026-11-29: a little smaller than the others, short and stocky; her legs 7 shorter in body.js, the rig
-// drawn DROP lower so her feet stay on the ground)
-const BIGK = 1.66;
-const LW = 2 / BIGK;
 const DROP_BODY = 7 / Math.max(200 / 160, 206 / 148);
-const paint = (ctx, a, mode, col, ink = INK, w = LW) => {
-  if (mode === 'line') {
-    ctx.lineWidth = w;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = ink;
-    ctx.stroke();
-  } else {
-    ctx.fillStyle = typeof col === 'string' ? flashed(a, col) : col;
-    ctx.fill();
-  }
-};
 function enter(ctx, a, D, bone) {
   D.frame(ctx, a, bone);
   const p = D.J[D.PIV[bone]];
@@ -128,7 +66,8 @@ const bodyPath = (ctx, a) => {
 
 // ---------- Head ----------
 const HCX = 80.7;
-const HCY = 47.8;
+// (2026-12-15: her head sits lower, so her neck is short and soft, never a long bare post)
+const HCY = 49.4;
 const HS = 1.24;
 function head(ctx, a, mode, D, part) {
   ctx.save();
@@ -300,468 +239,19 @@ function bodice(ctx, a, mode, S, D) {
     ctx.fill();
   }
   ctx.restore();
-  // below the waist: the dungarees' seat, moss green, a stitched waist seam
-  ctx.save();
-  enter(ctx, a, D, 'torso');
-  const sg = ctx.createLinearGradient(66, 0, 96, 0);
-  sg.addColorStop(0, flashed(a, L.moss[3]));
-  sg.addColorStop(0.55, flashed(a, L.moss[1]));
-  sg.addColorStop(1, flashed(a, L.moss[2]));
-  ctx.fillStyle = sg;
-  ctx.fillRect(40, 87.6, 82, 60);
-  line(ctx, [[66, 88.2], [80.7, 89], [96, 88.2]], rgbaOf(L.moss[4], 0.5), 0.5);
-  ctx.setLineDash([0.6, 0.45]);
-  line(ctx, [[66, 89.4], [80.7, 90.2], [96, 89.4]], rgbaOf(L.moss[0], 0.6), 0.17);
-  ctx.setLineDash([]);
-  ctx.restore();
+  // below the waist: the dungarees' seat (limbs.js, the same cloth as their legs)
+  seat(ctx, a, KIT);
   ctx.restore();
 }
-// Her shorts' legs: moss green to mid-thigh, a little flared, a turned-up cuff stitched round, a soft fold
-// down the inside; along each leg's own points (drawn over her stocking).
-function legIndex(pts, q) {
-  let k = 0;
-  for (let i = 1; i < pts.length; i++) if (Math.hypot(pts[i][0] - q[0], pts[i][1] - q[1]) < Math.hypot(pts[k][0] - q[0], pts[k][1] - q[1])) k = i;
-  return k;
-}
-function shorts(ctx, a, mode, D, side) {
-  const lg = a.blShapes?.[`leg${side}`];
-  if (!lg) return;
-  const { pts, wl, hip, knee } = lg;
-  const ki = legIndex(pts, knee);
-  const hi = legIndex(pts, hip);
-  // (to a little past halfway down the thigh)
-  const end = Math.max(hi + 2, Math.round(mix(hi, ki, 0.42)));
-  const P = pts.slice(0, end + 1);
-  const n = P.length;
-  const W = P.map((p, i) => wl[i] * (1.14 + 0.14 * (i / (n - 1))));
-  const near = side === 'N';
-  D.skin.tubePath(ctx, P, W);
-  paint(ctx, a, mode, near ? L.moss[2] : L.moss[3]);
-  const e0 = P[n - 2];
-  const e1 = P[n - 1];
-  const dl = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]) || 1;
-  const dx = (e1[0] - e0[0]) / dl;
-  const dy = (e1[1] - e0[1]) / dl;
-  const cw = W[n - 1] * 1.02;
-  // the turned-up cuff: a flat band across the leg, its ends rounded
-  const cuff = () => {
-    const hw = cw * 0.5;
-    const pa = (u, v) => [e1[0] - dy * u * hw + dx * v, e1[1] + dx * u * hw + dy * v];
-    ctx.beginPath();
-    ctx.moveTo(...pa(-1, -1));
-    ctx.lineTo(...pa(1, -1));
-    ctx.quadraticCurveTo(...pa(1.14, 0), ...pa(1, 1));
-    ctx.lineTo(...pa(-1, 1));
-    ctx.quadraticCurveTo(...pa(-1.14, 0), ...pa(-1, -1));
-    ctx.closePath();
-  };
-  if (mode !== 'fill') {
-    cuff();
-    paint(ctx, a, mode, L.moss[1]);
-    return;
-  }
-  ctx.save();
-  D.skin.tubePath(ctx, P, W);
-  ctx.clip();
-  const g = ctx.createLinearGradient(e1[0] - dy * cw * 0.6, e1[1] + dx * cw * 0.6, e1[0] + dy * cw * 0.6, e1[1] - dx * cw * 0.6);
-  const C = near ? [L.moss[3], L.moss[2], L.moss[1]] : [L.moss[4], L.moss[3], L.moss[2]];
-  g.addColorStop(0, flashed(a, C[0]));
-  g.addColorStop(0.55, flashed(a, C[1]));
-  g.addColorStop(0.85, flashed(a, C[2]));
-  g.addColorStop(1, flashed(a, C[1]));
-  ctx.fillStyle = g;
-  ctx.fillRect(-500, -500, 1000, 1000);
-  line(ctx, [[P[1][0], P[1][1]], [mix(P[1][0], e1[0], 0.6), mix(P[1][1], e1[1], 0.6)]], rgbaOf(L.moss[4], 0.3), 0.4);
-  // (2026-11-29, "very detailed") a darned patch on the far leg (the trug hides the near), a lighter square
-  // stitched on round its edge
-  if (!near) {
-    const pc = [mix(P[1][0], e1[0], 0.55) + dy * cw * 0.12, mix(P[1][1], e1[1], 0.55)];
-    const hs = cw * 0.2;
-    ctx.save();
-    ctx.translate(...pc);
-    ctx.rotate(Math.atan2(dy, dx) - Math.PI / 2 + 0.12);
-    ctx.beginPath();
-    ctx.roundRect(-hs, -hs, hs * 2, hs * 2, 0.3);
-    ctx.fillStyle = flashed(a, L.moss[0]);
-    ctx.fill();
-    ctx.setLineDash([0.4, 0.35]);
-    ctx.strokeStyle = rgbaOf(L.moss[3], 0.9);
-    ctx.lineWidth = 0.16;
-    ctx.beginPath();
-    ctx.roundRect(-hs + 0.3, -hs + 0.3, hs * 2 - 0.6, hs * 2 - 0.6, 0.2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    line(ctx, [[-hs * 0.4, -hs * 0.2], [hs * 0.4, hs * 0.3]], rgbaOf(L.moss[3], 0.6), 0.14);
-    ctx.restore();
-  }
-  ctx.restore();
-  // (2026-11-29, "rich, never plain") a cream lace frill peeking under the cuff: small round scallops, a fine
-  // thread pattern
-  {
-    const hw = cw * 0.5;
-    const pa = (u, v) => [e1[0] - dy * u * hw + dx * v, e1[1] + dx * u * hw + dy * v];
-    ctx.beginPath();
-    ctx.moveTo(...pa(-1, 0.6));
-    const nS = 5;
-    // (2026-11-29, more bones: each scallop its own joint of a chain, frillN/F, so a flutter runs along it)
-    const fch = a.parts?.[`frill${side}Chain`] ?? [0, 0, 0, 0, 0];
-    let acc = 0;
-    for (let k = 0; k < nS; k++) {
-      const u0 = -1 + (k / nS) * 2;
-      const u1 = -1 + ((k + 1) / nS) * 2;
-      acc += fch[k] ?? 0;
-      ctx.quadraticCurveTo(...pa((u0 + u1) / 2 + acc * 0.25, 2.4 + acc * 1.6), ...pa(u1, 0.6));
-    }
-    ctx.closePath();
-    ctx.fillStyle = flashed(a, near ? L.apron[0] : L.apron[2]);
-    ctx.fill();
-    for (let k = 0; k < nS; k++) {
-      const q = pa(-1 + ((k + 0.5) / nS) * 2, 1.5);
-      ell(ctx, q[0], q[1], 0.25, 0.25);
-      ctx.fillStyle = rgbaOf(L.apron[3], 0.6);
-      ctx.fill();
-    }
-  }
-  cuff();
-  ctx.fillStyle = flashed(a, near ? L.moss[1] : L.moss[2]);
-  ctx.fill();
-  ctx.save();
-  cuff();
-  ctx.clip();
-  ctx.setLineDash([0.55, 0.4]);
-  line(ctx, [[e1[0] - dx * 0.2 - dy * cw * 0.5, e1[1] - dy * 0.2 + dx * cw * 0.5], [e1[0] - dx * 0.2 + dy * cw * 0.5, e1[1] - dy * 0.2 - dx * cw * 0.5]], rgbaOf(L.moss[0], 0.8), 0.16);
-  ctx.setLineDash([]);
-  line(ctx, [[e1[0] - dx * 0.75 - dy * cw * 0.5, e1[1] - dy * 0.75 + dx * cw * 0.5], [e1[0] - dx * 0.75 + dy * cw * 0.5, e1[1] - dy * 0.75 - dx * cw * 0.5]], rgbaOf('#ffffff', 0.35), 0.25);
-  ctx.restore();
-}
-// Her tall boots' shafts: brown leather from the ankle to just below the knee, a folded cuff at the top, laces
-// crossing up the front, a sheen down the lit side (along the leg's points, over the stocking).
-function bootShaft(ctx, a, mode, D, side) {
-  const lg = a.blShapes?.[`leg${side}`];
-  if (!lg) return;
-  const { pts, wl, knee } = lg;
-  const ki = Math.min(pts.length - 2, legIndex(pts, knee) + 1);
-  const P = pts.slice(ki);
-  const W = wl.slice(ki).map((w) => w + 1.1);
-  const near = side === 'N';
-  D.skin.tubePath(ctx, P, W);
-  paint(ctx, a, mode, near ? L.boot[1] : L.boot[2]);
-  const t0 = P[0];
-  const t1 = P[1];
-  const dl = Math.hypot(t1[0] - t0[0], t1[1] - t0[1]) || 1;
-  const dx = (t1[0] - t0[0]) / dl;
-  const dy = (t1[1] - t0[1]) / dl;
-  const cw = W[0] * 1.08;
-  // (2026-11-29, more bones: the cuff flexes on its own as she steps and stamps, cuffN/F)
-  const cf = clamp(a.parts?.[`cuff${side}`] ?? 0, -0.35, 0.35);
-  const cuffB = () => {
-    const hw = cw * 0.5;
-    const pa0 = (u, v) => [t0[0] - dy * u * hw + dx * v, t0[1] + dx * u * hw + dy * v];
-    const pa = (u, v) => {
-      const [px, py] = pa0(u, v);
-      const c0 = Math.cos(cf * (v + 1.6) * 0.4);
-      const s0 = Math.sin(cf * (v + 1.6) * 0.4);
-      return [t0[0] + (px - t0[0]) * c0 - (py - t0[1]) * s0, t0[1] + (px - t0[0]) * s0 + (py - t0[1]) * c0];
-    };
-    ctx.beginPath();
-    ctx.moveTo(...pa(-1, -1.1));
-    ctx.quadraticCurveTo(...pa(0, -1.6), ...pa(1, -1.1));
-    ctx.quadraticCurveTo(...pa(1.1, 0.4), ...pa(0.96, 1.6));
-    ctx.quadraticCurveTo(...pa(0, 2), ...pa(-0.96, 1.6));
-    ctx.quadraticCurveTo(...pa(-1.1, 0.4), ...pa(-1, -1.1));
-    ctx.closePath();
-  };
-  if (mode !== 'fill') {
-    cuffB();
-    paint(ctx, a, mode, L.boot[0]);
-    return;
-  }
-  ctx.save();
-  D.skin.tubePath(ctx, P, W);
-  ctx.clip();
-  const e = P[P.length - 1];
-  const g = ctx.createLinearGradient(t0[0] - dy * cw * 0.6, t0[1] + dx * cw * 0.6, t0[0] + dy * cw * 0.6, t0[1] - dx * cw * 0.6);
-  const C = near ? [L.boot[3], L.boot[2], L.boot[1], L.boot[0]] : [L.boot[3], L.boot[3], L.boot[2], L.boot[1]];
-  g.addColorStop(0, flashed(a, C[0]));
-  g.addColorStop(0.4, flashed(a, C[1]));
-  g.addColorStop(0.78, flashed(a, C[2]));
-  g.addColorStop(0.9, flashed(a, C[3]));
-  g.addColorStop(1, flashed(a, C[2]));
-  ctx.fillStyle = g;
-  ctx.fillRect(-500, -500, 1000, 1000);
-  // the laces: brass eyelets up either side of the front, a fine cream lace criss-crossing between them
-  const nL = 4;
-  const eyes = [];
-  for (let i = 0; i < nL; i++) {
-    const u = (i + 0.7) / (nL + 0.9);
-    const c0 = [mix(t0[0], e[0], u), mix(t0[1], e[1], u)];
-    const hw = mix(W[0], W[W.length - 1], u) * 0.14;
-    eyes.push([[c0[0] - dy * hw, c0[1] + dx * hw], [c0[0] + dy * hw, c0[1] - dx * hw]]);
-  }
-  for (let i = 0; i < nL - 1; i++) {
-    line(ctx, [eyes[i][0], eyes[i + 1][1]], 'rgba(255,240,215,0.8)', 0.16);
-    line(ctx, [eyes[i][1], eyes[i + 1][0]], 'rgba(255,240,215,0.6)', 0.16);
-  }
-  for (const pr of eyes) for (const q of pr) {
-    ell(ctx, q[0], q[1], 0.22, 0.22);
-    ctx.fillStyle = flashed(a, L.brass[1]);
-    ctx.fill();
-  }
-  ctx.restore();
-  cuffB();
-  const cg = ctx.createLinearGradient(t0[0], t0[1] - 1.6, t0[0], t0[1] + 2);
-  cg.addColorStop(0, flashed(a, L.boot[0]));
-  cg.addColorStop(1, flashed(a, L.boot[2]));
-  ctx.fillStyle = cg;
-  ctx.fill();
-  ctx.save();
-  cuffB();
-  ctx.clip();
-  ctx.setLineDash([0.5, 0.4]);
-  line(ctx, [[t0[0] - dy * cw * 0.45 + dx * 1.1, t0[1] + dx * cw * 0.45 + dy * 1.1], [t0[0] + dy * cw * 0.45 + dx * 1.1, t0[1] - dx * cw * 0.45 + dy * 1.1]], 'rgba(255,236,205,0.7)', 0.15);
-  ctx.setLineDash([]);
-  ctx.restore();
-  // (2026-11-29, "very detailed") the laces tied in a little bow at the front of the cuff
-  const bw = [t0[0] + dy * cw * 0.12 + dx * 2.2, t0[1] - dx * cw * 0.12 + dy * 2.2];
-  for (const sd of [-1, 1]) {
-    ell(ctx, bw[0] + sd * 0.7, bw[1] - 0.2, 0.62, 0.42, sd * 0.4);
-    ctx.strokeStyle = 'rgba(255,240,215,0.9)';
-    ctx.lineWidth = 0.2;
-    ctx.stroke();
-    line(ctx, [[bw[0], bw[1]], [bw[0] + sd * 0.4, bw[1] + 1.1]], 'rgba(255,240,215,0.85)', 0.18);
-  }
-}
-
-// ---------- Sleeves: short puffs, their hems turned up in a cream band; the charcoal gloves' cuffs ----------
-function sleeve(ctx, a, mode, D, side) {
-  const sh = a.blShapes?.[`arm${side}`];
-  if (!sh) return;
-  const n = sh.pts.length;
-  // Her forearms: from the elbow her skin darkens in one soft gradient into charcoal toward the hand, like a
-  // badger's dark legs (2026-11-29, the player: "just make it a gradient to fit", after a white fluff cuff
-  // over a glove's hard edge never sat right at a bent elbow). Painted over the arm's own skin, inside its
-  // outline, so there is no edge, no cuff and no outline of its own.
-  if (mode === 'fill') {
-    let ke = 0;
-    let bd = Infinity;
-    sh.pts.forEach((p, i) => {
-      const d = Math.hypot(p[0] - sh.el[0], p[1] - sh.el[1]);
-      if (d < bd) {
-        bd = d;
-        ke = i;
-      }
-    });
-    const pts = sh.pts.slice(ke, n);
-    if (pts.length > 1) {
-      const e0 = pts[0];
-      const e1 = pts[pts.length - 1];
-      const g = ctx.createLinearGradient(e0[0], e0[1], e1[0], e1[1]);
-      const C = side === 'F' ? L.glove[2] : L.glove[1];
-      g.addColorStop(0, rgbaOf(C, 0));
-      g.addColorStop(0.18, rgbaOf(C, 0.12));
-      g.addColorStop(0.5, rgbaOf(C, 0.85));
-      g.addColorStop(0.7, rgbaOf(C, 1));
-      g.addColorStop(1, rgbaOf(C, 1));
-      ctx.save();
-      // (cut square at the elbow, across the forearm, so none of it reaches up the upper arm)
-      const q = pts[Math.min(pts.length - 1, 3)];
-      const ang = Math.atan2(q[1] - e0[1], q[0] - e0[0]);
-      ctx.beginPath();
-      ctx.translate(...e0);
-      ctx.rotate(ang);
-      ctx.rect(0, -60, 120, 120);
-      ctx.rotate(-ang);
-      ctx.translate(-e0[0], -e0[1]);
-      ctx.clip();
-      ctx.beginPath();
-      D.skin.tubePath(ctx, sh.pts.slice(Math.max(0, ke - 1), n), sh.wl.slice(Math.max(0, ke - 1), n).map((w) => w + 0.1));
-      ctx.fillStyle = a.flash > 0 ? flashed(a, C) : g;
-      ctx.fill();
-      // (a soft sheen down the dark part)
-      const lit = ctx.createLinearGradient(e0[0], e0[1], e1[0], e1[1]);
-      lit.addColorStop(0, rgbaOf(L.glove[0], 0));
-      lit.addColorStop(0.55, rgbaOf(L.glove[0], side === 'N' ? 0.5 : 0.3));
-      lit.addColorStop(1, rgbaOf(L.glove[0], side === 'N' ? 0.5 : 0.3));
-      line(ctx, pts.slice(0, pts.length - 1).map(([x, y]) => [x + 0.5, y]), lit, 0.6);
-      ctx.restore();
-    }
-  }
-  // the puff over the shoulder: built rigid in the upper arm's frame (down the arm and across it), a round
-  // dome over the shoulder, full sides, gathered into a cream band at its hem
-  const c = sh.sh;
-  const ud = [sh.el[0] - c[0], sh.el[1] - c[1]];
-  const ul = Math.hypot(...ud) || 1;
-  const u = [ud[0] / ul, ud[1] / ul];
-  const v = [-u[1], u[0]];
-  const P = (du, dv) => [c[0] + u[0] * du + v[0] * dv, c[1] + u[1] * du + v[1] * dv];
-  // (2026-11-29, more bones: each puff its own soft bone, puffN/F: it swells (+) and squashes (-) as her arm
-  // swings and she's jolted, keeping its volume)
-  const pf = clamp(a.parts?.[`puff${side}`] ?? 0, -0.6, 0.6);
-  const r = sh.ball + 0.9;
-  // (a blouse sleeve rolled up to above the elbow)
-  const lp = ul * 0.62 * (1 - pf * 0.06);
-  const wp = (r + 0.5) * (1 + pf * 0.08);
-  const puff = () => {
-    ctx.beginPath();
-    ctx.moveTo(...P(0, r));
-    ctx.bezierCurveTo(...P(lp * 0.35, wp * 1.16), ...P(lp * 0.8, wp * 1.1), ...P(lp, wp * 0.86));
-    ctx.quadraticCurveTo(...P(lp + 1.1, 0), ...P(lp, -wp * 0.86));
-    ctx.bezierCurveTo(...P(lp * 0.8, -wp * 1.1), ...P(lp * 0.35, -wp * 1.16), ...P(0, -r));
-    const a0 = Math.atan2(-v[1], -v[0]);
-    ctx.arc(c[0], c[1], r, a0, a0 + Math.PI, true);
-    ctx.closePath();
-  };
-  puff();
-  paint(ctx, a, mode, side === 'F' ? L.apron[2] : L.apron[1]);
-  if (mode === 'fill') {
-    ctx.save();
-    puff();
-    ctx.clip();
-    glow(ctx, ...P(-r * 0.2, -r * 0.2), r * 1.3, '#ffffff', side === 'N' ? 0.9 : 0.5);
-    glow(ctx, ...P(lp, 0), wp * 0.9, L.apron[3], 0.6);
-    // its gathers: soft creases running into the band
-    for (const k of [-0.35, 0.35]) line(ctx, [P(lp * 0.45, k * wp * 1.02), P(lp * 0.8, k * wp * 0.95), P(lp, k * wp * 0.8)], rgbaOf(L.apron[3], 0.5), 0.3);
-    ctx.restore();
-  }
-  // the rolled cuff at its hem
-  const band = () => {
-    ctx.beginPath();
-    ctx.moveTo(...P(lp - 0.5, wp * 0.86));
-    ctx.quadraticCurveTo(...P(lp + 0.4, 0), ...P(lp - 0.5, -wp * 0.86));
-    ctx.lineTo(...P(lp + 0.15, -wp * 0.82));
-    ctx.quadraticCurveTo(...P(lp + 1.05, 0), ...P(lp + 0.15, wp * 0.82));
-    ctx.closePath();
-  };
-  band();
-  paint(ctx, a, mode, side === 'F' ? L.apron[3] : L.apron[2]);
-}
-
-// Her far forearm and hand, drawn again in front of her body (2026-11-29: the trug hangs from her far fist, that
-// arm brought round before her waist; the base draws the far arm behind her body, so from the elbow on it is
-// drawn again here, over her front): the forearm's skin darkening to charcoal toward the hand, the trug, then the
-// hand over its handle.
+// Her far arm, all of it in front of her (2026-12-15; until then only the forearm was, from a cut at the elbow, and it
+// read as a stump stuck to her side): its sleeve at her shoulder like the near one, the arm coming down out of it and
+// round before her waist, then the trug hung from her fist and her hand closed over its handle.
 function farArmFront(ctx, a, mode, D) {
-  const sh = a.blShapes?.armF;
-  if (!sh) return;
-  const n = sh.pts.length;
-  let ke = 0;
-  let bd = Infinity;
-  sh.pts.forEach((q, i) => {
-    const d = Math.hypot(q[0] - sh.el[0], q[1] - sh.el[1]);
-    if (d < bd) {
-      bd = d;
-      ke = i;
-    }
-  });
-  // Where the arm drawn in front of her starts (2026-11-29, the player: "arms enters her body", then "her right
-  // hands ... it still streches"). Her far arm hangs behind her body; from where it comes round her far side it
-  // is in front of her, so it is drawn here from that point on, at its true length: while her elbow sits at her
-  // side that is the elbow; when her elbow comes forward of her body, the part of her upper arm from where it
-  // rounds her far edge is drawn too, then the elbow and forearm (never a forearm stretched out from her edge,
-  // never one coming out of her chest). The start is a place along the arm (s, in its points), eased so a hop
-  // of her outline's edge as a deep bend folds it never shows.
-  // (a.mo.farArmIn: how far inside her outline the drawn arm starts; a.mo.farArmStretch: its drawn length
-  // against the arm's own along the same span; both for tests/rig-use.test.js)
-  const body = a.blTorsoPts;
-  const edgeAt = (y) => {
-    const xs = [];
-    for (let i = 0; i < body.length; i++) {
-      const [x0, y0] = body[i];
-      const [x1, y1] = body[(i + 1) % body.length];
-      if (y0 !== y1 && (y0 - y) * (y1 - y) <= 0) xs.push(x0 + ((y - y0) / (y1 - y0)) * (x1 - x0));
-    }
-    if (xs.length < 2) return null;
-    const lo = Math.min(...xs);
-    const hi = Math.max(...xs);
-    return sh.sh[0] < (lo + hi) / 2 ? { edge: lo, far: -1 } : { edge: hi, far: 1 };
-  };
-  // (how far a point is in from her far edge: + inside her outline, - out past it)
-  const inOf = (q) => {
-    const E = body ? edgeAt(q[1]) : null;
-    return E ? (q[0] - E.edge) * -E.far : -1;
-  };
-  let sWant = ke;
-  const elbowIn = inOf(sh.pts[ke]);
-  if (a.mo) a.mo.farElbowIn = elbowIn;
-  if (elbowIn > 0) {
-    // (only along the lower part of her upper arm, below its sleeve: her shoulder itself sits inside her
-    // outline, so no crossing above that is the arm coming round her side)
-    const lim = Math.max(1, Math.round(ke * 0.62));
-    for (let i = ke; i > lim; i--) {
-      const dIn = inOf(sh.pts[i]);
-      const dPrev = inOf(sh.pts[i - 1]);
-      if (dPrev <= 0 && dIn > 0) {
-        sWant = i - 1 + -dPrev / (dIn - dPrev);
-        break;
-      }
-    }
-  }
-  const rst = a.mo?.rig;
-  let sNow = sWant;
-  if (rst) {
-    const dtp = clamp(a.dt ?? 1 / 60, 0, 0.05);
-    sNow = Number.isFinite(rst.chFarS) ? rst.chFarS + (sWant - rst.chFarS) * (1 - Math.exp(-dtp * 75)) : sWant;
-    rst.chFarS = sNow;
-  }
-  sNow = clamp(sNow, 0, ke);
-  const k0 = Math.floor(sNow);
-  const fr = sNow - k0;
-  const P = [];
-  const W = [];
-  if (fr > 1e-4 && k0 + 1 < n) {
-    const q0 = sh.pts[k0];
-    const q1 = sh.pts[k0 + 1];
-    P.push([mix(q0[0], q1[0], fr), mix(q0[1], q1[1], fr)]);
-    W.push(mix(sh.wl[k0], sh.wl[k0 + 1], fr));
-    for (let i = k0 + 1; i < n; i++) {
-      P.push(sh.pts[i]);
-      W.push(sh.wl[i]);
-    }
-  } else {
-    for (let i = k0; i < n; i++) {
-      P.push(sh.pts[i]);
-      W.push(sh.wl[i]);
-    }
-  }
-  if (a.mo && P.length > 1) {
-    a.mo.farArmIn = Math.max(0, inOf(P[0]));
-    const len = (Q) => Q.slice(1).reduce((acc, q, i) => acc + Math.hypot(q[0] - Q[i][0], q[1] - Q[i][1]), 0);
-    const own = len(sh.pts.slice(Math.max(0, k0), n)) - (fr > 1e-4 ? Math.hypot(sh.pts[k0 + 1][0] - sh.pts[k0][0], sh.pts[k0 + 1][1] - sh.pts[k0][1]) * fr : 0);
-    a.mo.farArmStretch = len(P) / Math.max(1e-6, own);
-  }
-  const elbow = sh.pts[ke];
-  if (P.length > 1) {
-    // (the same soft skin-to-charcoal gradient as her near forearm, over a skin base; outlined, since it now
-    // crosses her front)
-    D.skin.tubePath(ctx, P, W);
-    paint(ctx, a, mode, L.skin[1]);
-    if (mode === 'fill') {
-      const e0 = elbow;
-      const e1 = P[P.length - 1];
-      const C = L.glove[1];
-      const g = ctx.createLinearGradient(e0[0], e0[1], e1[0], e1[1]);
-      g.addColorStop(0, rgbaOf(C, 0));
-      g.addColorStop(0.18, rgbaOf(C, 0.12));
-      g.addColorStop(0.5, rgbaOf(C, 0.85));
-      g.addColorStop(0.7, rgbaOf(C, 1));
-      g.addColorStop(1, rgbaOf(C, 1));
-      ctx.save();
-      D.skin.tubePath(ctx, P, W.map((w) => w + 0.05));
-      ctx.fillStyle = a.flash > 0 ? flashed(a, C) : g;
-      ctx.fill();
-      // (a shade along its underside, a soft sheen down its top)
-      D.skin.tubePath(ctx, P, W);
-      ctx.clip();
-      line(ctx, P.map(([x, y]) => [x, y + W[0] * 0.55]), rgbaOf(L.glove[3], 0.45), W[0] * 0.5);
-      const lit = ctx.createLinearGradient(e0[0], e0[1], e1[0], e1[1]);
-      lit.addColorStop(0, rgbaOf(L.glove[0], 0));
-      lit.addColorStop(0.55, rgbaOf(L.glove[0], 0.5));
-      lit.addColorStop(1, rgbaOf(L.glove[0], 0.5));
-      line(ctx, P.slice(0, P.length - 1).map(([x, y]) => [x, y - W[0] * 0.35]), lit, 0.6);
-      ctx.restore();
-    }
-  }
-  trug(ctx, a, mode, D);
+  if (!a.blShapes?.armF) return;
+  arm(ctx, a, mode, D, 'F');
+  sleeve(ctx, a, mode, D, 'F');
+  const grip = trugGrip(a);
+  if (grip) trug(ctx, a, mode, grip);
   glove(ctx, a, mode, 'F');
 }
 // A chanterelle in her near hand (picked from the trug to sniff: mush): its stem in her fingers, its golden
@@ -782,57 +272,12 @@ function heldMush(ctx, a, mode) {
   ctx.save();
   ctx.translate(bx, by);
   ctx.rotate(-0.42 + (a.parts?.trug ?? 0) * 0.3);
-  ctx.globalAlpha *= clamp((k - 0.3) * 3, 0, 1);
+  const grown = e2((k - 0.3) / 0.45);
+  ctx.scale(grown, grown);
   const top = -rr * 1.7;
   heldMark(ctx, a, 'mushroom', 'up', [0, 0], [0, top - rr], clamp((k - 0.3) * 3, 0, 1));
-  // its stem: pale gold, tapering down into her fingers
-  ctx.beginPath();
-  ctx.moveTo(-rr * 0.2, rr * 0.3);
-  ctx.quadraticCurveTo(-rr * 0.3, top * 0.5, -rr * 0.34, top);
-  ctx.lineTo(rr * 0.34, top);
-  ctx.quadraticCurveTo(rr * 0.3, top * 0.5, rr * 0.2, rr * 0.3);
-  ctx.closePath();
-  paint(ctx, a, mode, L.cap[2], L.cap[3]);
-  // its cap: a golden funnel flaring up and out, its rim a little wavy
-  const rim = top - rr * 0.95;
-  const capP = () => {
-    ctx.beginPath();
-    ctx.moveTo(-rr * 0.34, top);
-    ctx.bezierCurveTo(-rr * 0.7, top - rr * 0.3, -rr * 1.15, rim + rr * 0.2, -rr * 1.3, rim);
-    ctx.quadraticCurveTo(-rr * 0.65, rim + rr * 0.32, 0, rim + rr * 0.12);
-    ctx.quadraticCurveTo(rr * 0.65, rim + rr * 0.32, rr * 1.3, rim);
-    ctx.bezierCurveTo(rr * 1.15, rim + rr * 0.2, rr * 0.7, top - rr * 0.3, rr * 0.34, top);
-    ctx.closePath();
-  };
-  capP();
-  paint(ctx, a, mode, L.cap[1], L.cap[3]);
-  // the inside of the funnel, seen over its rim
-  const cupP = () => {
-    ctx.beginPath();
-    ctx.moveTo(-rr * 1.3, rim);
-    ctx.quadraticCurveTo(-rr * 0.65, rim - rr * 0.36, 0, rim - rr * 0.22);
-    ctx.quadraticCurveTo(rr * 0.65, rim - rr * 0.36, rr * 1.3, rim);
-    ctx.quadraticCurveTo(rr * 0.65, rim + rr * 0.32, 0, rim + rr * 0.12);
-    ctx.quadraticCurveTo(-rr * 0.65, rim + rr * 0.32, -rr * 1.3, rim);
-    ctx.closePath();
-  };
-  cupP();
-  paint(ctx, a, mode, L.cap[0], L.cap[3]);
-  if (mode === 'fill') {
-    ctx.save();
-    capP();
-    ctx.clip();
-    const g = ctx.createLinearGradient(-rr * 1.3, 0, rr * 1.3, 0);
-    g.addColorStop(0, flashed(a, L.cap[2]));
-    g.addColorStop(0.45, flashed(a, L.cap[1]));
-    g.addColorStop(1, flashed(a, L.cap[3]));
-    ctx.fillStyle = g;
-    ctx.fillRect(-rr * 2, rim - rr, rr * 4, rr * 3);
-    // its false gills: soft ridges running down the funnel into the stem
-    for (const q of [-0.7, -0.25, 0.25, 0.7]) line(ctx, [[q * rr * 1.1, rim + rr * 0.2], [q * rr * 0.32, top]], rgbaOf(L.cap[3], 0.5), rr * 0.06);
-    ctx.restore();
-    glow(ctx, -rr * 0.4, rim - rr * 0.05, rr * 0.6, '#fff6d8', 0.45);
-  }
+  // (the same find as those in her trug, trug.js, its stem down in her fingers)
+  chanterelle(ctx, a, mode, 0, top - rr * 0.95, rr * 1.25, 0, { h: 2.2, wob: 1.2 });
   ctx.restore();
 }
 
@@ -1057,7 +502,7 @@ function glove(ctx, a, mode, side) {
       if (!clawOn(n)) continue;
       ctx.beginPath();
       clawPath(ctx, info, clawW(n));
-      paint(ctx, a, mode, CLAW[1], '#6a5a4a', LW * 0.8);
+      paint(ctx, a, mode, CLAW[1]);
     }
     ctx.restore();
     return;
@@ -1124,14 +569,20 @@ function trowel(ctx, a, mode) {
   const { hs, cx, cy, r } = H;
   ctx.save();
   // (in her hand only while she fights: trowelOut; tucked in the trug otherwise)
-  ctx.globalAlpha *= e2(clamp(((a.parts?.trowelOut ?? 0) - 0.35) / 0.35, 0, 1));
+  // (it slides out through her fist to its full size, never a see-through ghost of itself)
+  const out = e2(clamp(((a.parts?.trowelOut ?? 0) - 0.35) / 0.35, 0, 1));
+  if (out < 0.03) {
+    ctx.restore();
+    return;
+  }
   ctx.transform(...hs.M);
   // (held through the fist, the blade out past the knuckles, pointing away from her at whoever she's
   // scolding, the handle's butt back toward her; 2026-11-29, the player: "i think her knife is reversed")
   ctx.translate(cx - r * 0.05, cy + r * 0.3);
   ctx.rotate(Math.PI / 2 + (a.parts?.trowel ?? 0));
   const s = r * 0.42;
-  heldMark(ctx, a, 'trowel', 'point', [0, 0], [0, s * 8.6], e2(clamp(((a.parts?.trowelOut ?? 0) - 0.35) / 0.35, 0, 1)));
+  heldMark(ctx, a, 'trowel', 'point', [0, 0], [0, s * 8.6], out);
+  ctx.scale(out, out);
   // the wooden handle, through her fist
   ctx.beginPath();
   ctx.roundRect(-s * 0.75, -s * 4.4, s * 1.5, s * 5.2, s * 0.7);
@@ -1320,203 +771,26 @@ function swingFx(ctx, m, a) {
     }
   }
 }
-function trug(ctx, a, mode, D) {
-  // (2026-11-29, the player: "it should be rigged fingers holding the basket"): out of a fight its handle runs
-  // through her fist, her rigged fingers curled round it (the handle drawn before the glove, so the fingers
-  // close over it), the basket hanging straight down on its own spring. (Then, the player: "wrong hand, this
-  // hand is used for picking up from the basket": it hangs from her FAR fist, that arm brought round in front
-  // of her waist (farArmFront), always, fight or not; her near hand picks from it and takes up the trowel.)
+// Where her far fist holds the trug by its handle (2026-11-29, the player: "it should be rigged fingers holding the
+// basket", then "wrong hand, this hand is used for picking up from the basket": it hangs from her FAR fist, that arm
+// brought round in front of her waist, always, fight or not; her near hand picks from it and takes up the trowel).
+function trugGrip(a) {
   const H = handInfo(a, 'F');
-  if (!H) return;
+  if (!H) return null;
   const M = H.hs.M;
   const gx = H.cx;
   const gy = H.cy + H.r * 0.3;
-  const p = [M[0] * gx + M[2] * gy + M[4], M[1] * gx + M[3] * gy + M[5] - 1.5];
-  a.chTrugAt = p;
-  const sw = a.parts?.trug ?? 0;
-  ctx.save();
-  ctx.translate(p[0], p[1] + 0.4);
-  ctx.rotate(sw);
-  heldMark(ctx, a, 'trug', 'hang', [0, 0], [0, 12]);
-  ctx.translate(0, 4.2);
-  const k = 0.62;
-  // the handle: a bent willow arch, wound with a strip
-  const handle = () => {
-    ctx.beginPath();
-    ctx.moveTo(-6.8 * k, 7 * k);
-    ctx.bezierCurveTo(-6.2 * k, -9 * k, 6.2 * k, -9 * k, 6.8 * k, 7 * k);
-    ctx.lineTo(5.6 * k, 7 * k);
-    ctx.bezierCurveTo(5 * k, -7.2 * k, -5 * k, -7.2 * k, -5.6 * k, 7 * k);
-    ctx.closePath();
-  };
-  handle();
-  paint(ctx, a, mode, L.willow[2], L.willow[3]);
-  if (mode === 'fill') {
-    for (let i = 0; i < 6; i++) {
-      const u = (i + 0.5) / 6;
-      const x = mix(-6, 6, u) * k;
-      const y = (7 - Math.sin(u * Math.PI) * 12.6) * k;
-      line(ctx, [[x - 0.5, y - 0.4], [x + 0.5, y + 0.6]], rgbaOf(L.willow[0], 0.8), 0.35);
-    }
-  }
-  // her finds heaped in it (2026-11-29: a mix, each its own kind, drawn before the basket's front so the rim
-  // sits over their stems): golden chanterelles, a red cap with a few cream flecks, a fat brown porcini, a
-  // little lilac button. (2026-11-29, more bones: they bounce in the basket as it's jolted: trugLoad)
-  if (mode === 'fill') {
-    ctx.save();
-    ctx.translate(0, clamp(a.parts?.trugLoad ?? 0, -1.2, 1.2) * k);
-    const cap = (x, y, r, cols, dome) => {
-      ctx.beginPath();
-      if (dome) {
-        ctx.moveTo(x - r, y);
-        ctx.bezierCurveTo(x - r, y - r * 1.15, x + r, y - r * 1.15, x + r, y);
-        ctx.quadraticCurveTo(x, y + r * 0.28, x - r, y);
-      } else {
-        ctx.moveTo(x - r, y);
-        ctx.bezierCurveTo(x - r * 1.1, y - r * 1.2, x + r * 1.1, y - r * 1.2, x + r, y);
-        ctx.quadraticCurveTo(x, y + r * 0.5, x - r, y);
-      }
-      const g = ctx.createRadialGradient(x + r * 0.3, y - r * 0.6, 0, x, y - r * 0.3, r * 1.4);
-      g.addColorStop(0, flashed(a, cols[0]));
-      g.addColorStop(0.5, flashed(a, cols[1]));
-      g.addColorStop(1, flashed(a, cols[2]));
-      ctx.fillStyle = g;
-      ctx.fill();
-      ctx.strokeStyle = rgbaOf(cols[2], 0.9);
-      ctx.lineWidth = 0.25;
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
-      ctx.beginPath();
-      ctx.ellipse(x + r * 0.25, y - r * 0.62, r * 0.3, r * 0.13, -0.3, 0, TAU);
-      ctx.fill();
-    };
-    const stem = (x, y, w, h) => {
-      ctx.beginPath();
-      ctx.moveTo(x - w, y);
-      ctx.quadraticCurveTo(x - w * 1.2, y + h * 0.6, x - w * 0.9, y + h);
-      ctx.lineTo(x + w * 0.9, y + h);
-      ctx.quadraticCurveTo(x + w * 1.2, y + h * 0.6, x + w, y);
-      ctx.closePath();
-      ctx.fillStyle = flashed(a, '#f6ecd8');
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(160,130,100,0.7)';
-      ctx.lineWidth = 0.2;
-      ctx.stroke();
-    };
-    // (back row first)
-    stem(-1.6 * k, 4.4 * k, 1.1, 2.6);
-    cap(-1.6 * k, 4.4 * k, 3.2, ['#e8b080', '#9a5a30', '#5a3018'], true);
-    stem(3.4 * k, 4.6 * k, 0.6, 2);
-    cap(3.4 * k, 4.6 * k, 2.4, ['#ff9a8a', '#e04a3a', '#9a2a22'], true);
-    for (const [fx, fy, fr] of [[-0.7, -1.1, 0.34], [0.6, -1.5, 0.28], [1.1, -0.6, 0.22]]) {
-      ctx.beginPath();
-      ctx.ellipse(3.4 * k + fx, 4.6 * k + fy, fr, fr * 0.8, 0, 0, TAU);
-      ctx.fillStyle = 'rgba(255,248,236,0.95)';
-      ctx.fill();
-    }
-    for (const [mx, my, r] of [[-4.6, 6, 2.2], [0.8, 6.4, 2.4]]) cap(mx * k, my * k, r, [L.cap[0], L.cap[1], L.cap[3]], false);
-    stem(5.4 * k, 6 * k, 0.45, 1.4);
-    cap(5.4 * k, 6 * k, 1.5, ['#f4e8ff', '#c4a8e0', '#8a6aaa'], true);
-    ctx.restore();
-  }
-  // the trowel tucked in among her finds, its handle up, while her hand holds the basket (fading as she pulls
-  // it out to fight: drawn always, so nothing pops)
-  {
-    const tuck = 1 - e2(clamp(((a.parts?.trowelOut ?? 0) - 0.35) / 0.35, 0, 1));
-    ctx.save();
-    ctx.globalAlpha *= tuck;
-    ctx.translate(4.6 * k, 4.4 * k);
-    ctx.rotate(0.35);
-    ctx.beginPath();
-    ctx.roundRect(-0.55, -5.4, 1.1, 4.4, 0.5);
-    paint(ctx, a, mode, L.willow[2]);
-    ctx.beginPath();
-    ctx.roundRect(-0.7, -1.2, 1.4, 0.9, 0.3);
-    paint(ctx, a, mode, L.brass[2]);
-    if (mode === 'fill') line(ctx, [[-0.15, -5], [-0.15, -1.4]], rgbaOf(L.willow[0], 0.7), 0.3);
-    ctx.restore();
-  }
-  // the basket: a shallow boat of willow slats, its rim bound
-  const basket = () => {
-    ctx.beginPath();
-    ctx.moveTo(-8.4 * k, 6.4 * k);
-    ctx.quadraticCurveTo(0, 7.6 * k, 8.4 * k, 6.4 * k);
-    ctx.bezierCurveTo(8 * k, 11.4 * k, 4 * k, 13.4 * k, 0, 13.4 * k);
-    ctx.bezierCurveTo(-4 * k, 13.4 * k, -8 * k, 11.4 * k, -8.4 * k, 6.4 * k);
-    ctx.closePath();
-  };
-  basket();
-  paint(ctx, a, mode, L.willow[1], L.willow[3]);
-  if (mode === 'fill') {
-    ctx.save();
-    basket();
-    ctx.clip();
-    const bg = ctx.createLinearGradient(0, 6 * k, 0, 13.4 * k);
-    bg.addColorStop(0, flashed(a, L.willow[0]));
-    bg.addColorStop(1, flashed(a, L.willow[2]));
-    ctx.fillStyle = bg;
-    ctx.fillRect(-9 * k, 6 * k, 18 * k, 8 * k);
-    // the slats: curving down round the boat, each with a lit edge
-    for (let i = -3; i <= 3; i++) {
-      const x = i * 2.4 * k;
-      line(ctx, [[x, 7 * k], [x * 1.04, 10.4 * k], [x * 0.7, 13.6 * k]], rgbaOf(L.willow[3], 0.6), 0.32);
-      line(ctx, [[x + 0.5, 7 * k], [x * 1.04 + 0.5, 10.4 * k], [x * 0.7 + 0.4, 13.4 * k]], rgbaOf(L.willow[0], 0.7), 0.22);
-    }
-    line(ctx, [[-8.4 * k, 9.6 * k], [0, 10.8 * k], [8.4 * k, 9.6 * k]], rgbaOf(L.willow[3], 0.5), 0.3);
-    glow(ctx, 2.6 * k, 8.6 * k, 4 * k, '#fff6d8', 0.5);
-    ctx.restore();
-    // the bound rim
-    ctx.beginPath();
-    ctx.moveTo(-8.4 * k, 6.4 * k);
-    ctx.quadraticCurveTo(0, 7.6 * k, 8.4 * k, 6.4 * k);
-    ctx.strokeStyle = flashed(a, L.willow[2]);
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-8.2 * k, 6.1 * k);
-    ctx.quadraticCurveTo(0, 7.2 * k, 8.2 * k, 6.1 * k);
-    ctx.strokeStyle = rgbaOf(L.willow[0], 0.9);
-    ctx.lineWidth = 0.3;
-    ctx.stroke();
-    // (2026-11-29, "very detailed") a little checked cloth tucked in and hanging over the rim's far end
-    // (on the parts rig, cloth: it sways about where it's tucked in at the rim)
-    ctx.save();
-    // (2026-11-29, more bones: the cloth in three joints down from where it's tucked in at the rim, so it
-    // drapes and flutters along itself)
-    const clothChain = a.parts?.clothChain ?? [a.parts?.cloth ?? 0];
-    const clothDraw = () => {
-    const cloth = () => {
-      ctx.beginPath();
-      ctx.moveTo(-8.4 * k, 6 * k);
-      ctx.quadraticCurveTo(-6 * k, 5.6 * k, -3.6 * k, 6.6 * k);
-      ctx.quadraticCurveTo(-4.4 * k, 9.4 * k, -6.4 * k, 11.2 * k);
-      ctx.quadraticCurveTo(-7.6 * k, 9.4 * k, -8.4 * k, 6 * k);
-      ctx.closePath();
-    };
-    cloth();
-    ctx.fillStyle = flashed(a, '#fff6ee');
-    ctx.fill();
-    ctx.save();
-    cloth();
-    ctx.clip();
-    for (let i = -6; i <= 6; i++) {
-      line(ctx, [[-9 * k + i * 0.9, 5 * k], [-9 * k + i * 0.9 + 3, 12 * k]], rgbaOf(L.rust[1], 0.45), 0.35);
-      line(ctx, [[-10 * k, 6 * k + i * 0.9], [-3 * k, 6 * k + i * 0.9 - 1.2]], rgbaOf(L.rust[1], 0.35), 0.35);
-    }
-    ctx.restore();
-    cloth();
-    ctx.strokeStyle = rgbaOf(L.rust[2], 0.6);
-    ctx.lineWidth = 0.25;
-    ctx.stroke();
-    };
-    bendDraw(ctx, [-6 * k, 6 * k], [0, 1], [0, 1.6 * k, 3.2 * k], clothChain, clothDraw, { soft: 1.2, ov: 0.3, steps: 2 });
-    ctx.restore();
-  }
-  ctx.restore();
+  return [M[0] * gx + M[2] * gy + M[4], M[1] * gx + M[3] * gy + M[5] - 1.5];
 }
 
 // Spores (2026-11-29, her ambient effect): a few soft golden motes drifting up out of her trug and fading,
 // each on its own slow sway; brighter when she's angry in a fight.
+// (2026-12-15: a soft speck of light with no edge, never a hard dot; those before her drift out to her sides and are
+// gone below her chin, so none ever crosses her face)
+function mote(ctx, x, y, r, al) {
+  glow(ctx, x, y, r * 3, '#ffd87a', al * 0.4);
+  glow(ctx, x, y, r * 1.35, '#fff6d2', al);
+}
 function spores(ctx, a, mode) {
   if (mode !== 'fill') return;
   const p = a.chTrugAt;
@@ -1527,102 +801,12 @@ function spores(ctx, a, mode) {
     const ph = (t * 0.16 + i / N + (i * 0.37) % 0.2) % 1;
     const al = Math.sin(ph * Math.PI) * 0.85 * clamp(a.parts?.spores ?? 1, 0, 2);
     if (al < 0.03) continue;
-    const x = p[0] + ((i * 0.618) % 1 - 0.5) * 12 + Math.sin(t * 1.1 + i * 1.7) * 2.2 * ph;
-    const y = p[1] + 6 - ph * 26;
+    const sd = i % 2 ? 1 : -1;
+    const x = p[0] + sd * (3 + ((i * 0.618) % 1) * 4 + ph * 9) + Math.sin(t * 1.1 + i * 1.7) * 1.6 * ph;
+    const y = p[1] + 5 - ph * 17;
     const r = 0.35 + ((i * 0.41) % 1) * 0.3;
-    glow(ctx, x, y, r * 4, '#ffe6a0', al * 0.35);
-    ell(ctx, x, y, r, r);
-    ctx.fillStyle = `rgba(255,248,215,${al.toFixed(2)})`;
-    ctx.fill();
+    mote(ctx, x, y, r, al);
   }
-}
-
-// Her forager's pouch (2026-11-29, "very detailed"): a small leather pouch on her far hip (the trug hides her near one) on a loop from her
-// waist, its rounded flap stitched round and closed with a brass stud, a seed packet peeking out.
-function hipPouch(ctx, a, mode, D) {
-  const top = ptOf(a, D, 'torso', [73.4, 89.4]);
-  // (on the parts rig, pouch: it swings on its loop from her waist)
-  const c0 = ptOf(a, D, 'torso', [72.8, 95.6]);
-  const psw = a.parts?.pouch ?? 0;
-  const c = [top[0] + (c0[0] - top[0]) * Math.cos(psw) - (c0[1] - top[1]) * Math.sin(psw), top[1] + (c0[0] - top[0]) * Math.sin(psw) + (c0[1] - top[1]) * Math.cos(psw)];
-  ctx.save();
-  ctx.translate(...c);
-  ctx.rotate(psw * 0.6);
-  ctx.translate(-c[0], -c[1]);
-  const w = 2.6;
-  const h = 3;
-  line(ctx, [top, [c[0], c[1] - h * 0.7]], mode === 'line' ? INK : flashed(a, L.boot[2]), mode === 'line' ? LW * 1.6 : 0.7);
-  const body = () => {
-    ctx.beginPath();
-    ctx.roundRect(c[0] - w, c[1] - h * 0.6, w * 2, h * 1.5, 0.9);
-  };
-  const flap = () => {
-    ctx.beginPath();
-    ctx.moveTo(c[0] - w - 0.1, c[1] - h * 0.65);
-    ctx.lineTo(c[0] + w + 0.1, c[1] - h * 0.65);
-    ctx.quadraticCurveTo(c[0] + w, c[1] + h * 0.35, c[0], c[1] + h * 0.42);
-    ctx.quadraticCurveTo(c[0] - w, c[1] + h * 0.35, c[0] - w - 0.1, c[1] - h * 0.65);
-    ctx.closePath();
-  };
-  body();
-  paint(ctx, a, mode, L.boot[1]);
-  if (mode === 'fill') {
-    // the seed packet peeking out behind the flap
-    ctx.beginPath();
-    ctx.rect(c[0] - w * 0.6, c[1] - h * 1.05, w * 0.9, h * 0.5);
-    ctx.fillStyle = flashed(a, '#f6ecd8');
-    ctx.fill();
-    line(ctx, [[c[0] - w * 0.45, c[1] - h * 0.9], [c[0] + w * 0.15, c[1] - h * 0.9]], rgbaOf(L.cap[3], 0.7), 0.2);
-  }
-  // (2026-11-29, more bones: the flap lifts a little on its hinge as she's jolted: pouchFlap)
-  const fl = clamp(a.parts?.pouchFlap ?? 0, -0.4, 0.6);
-  const hingeY = c[1] - h * 0.65;
-  const flapAt = () => {
-    ctx.translate(c[0], hingeY);
-    ctx.scale(1, 1 - fl * 0.4);
-    ctx.rotate(fl * 0.12);
-    ctx.translate(-c[0], -hingeY);
-  };
-  ctx.save();
-  flapAt();
-  flap();
-  paint(ctx, a, mode, L.boot[0]);
-  ctx.restore();
-  if (mode !== 'fill') {
-    ctx.restore();
-    return;
-  }
-  ctx.save();
-  body();
-  ctx.clip();
-  const g = ctx.createLinearGradient(c[0] - w, 0, c[0] + w, 0);
-  g.addColorStop(0, rgbaOf(L.boot[3], 0.5));
-  g.addColorStop(0.7, 'rgba(255,255,255,0)');
-  g.addColorStop(1, rgbaOf(L.boot[3], 0.3));
-  ctx.fillStyle = g;
-  ctx.fillRect(c[0] - w - 1, c[1] - h, w * 2 + 2, h * 2.2);
-  ctx.restore();
-  ctx.save();
-  flapAt();
-  ctx.setLineDash([0.35, 0.3]);
-  ctx.save();
-  ctx.translate(c[0], c[1] - h * 0.12);
-  ctx.scale(0.8, 0.8);
-  ctx.translate(-c[0], -(c[1] - h * 0.12));
-  flap();
-  ctx.strokeStyle = 'rgba(255,236,205,0.7)';
-  ctx.lineWidth = 0.14;
-  ctx.stroke();
-  ctx.restore();
-  ctx.setLineDash([]);
-  ell(ctx, c[0], c[1] + h * 0.2, 0.45, 0.45);
-  ctx.fillStyle = flashed(a, L.brass[1]);
-  ctx.fill();
-  ell(ctx, c[0] - 0.12, c[1] + h * 0.2 - 0.14, 0.18, 0.18);
-  ctx.fillStyle = flashed(a, L.brass[0]);
-  ctx.fill();
-  ctx.restore();
-  ctx.restore();
 }
 
 // More spores rising behind her (2026-11-29, "rich, never plain"): a soft column of golden motes drifting up
@@ -1638,152 +822,7 @@ function sporesBehind(ctx, a, mode, D) {
     const x = c[0] + (((i * 0.618) % 1) - 0.5) * 34 + Math.sin(t * 0.9 + i * 2.3) * 2.4;
     const y = c[1] + 4 - ph * 44;
     const r = 0.3 + ((i * 0.41) % 1) * 0.3;
-    glow(ctx, x, y, r * 4, '#ffe6a0', al * 0.3);
-    ell(ctx, x, y, r, r);
-    ctx.fillStyle = `rgba(255,248,215,${Math.max(0, al).toFixed(2)})`;
-    ctx.fill();
-  }
-}
-
-// ---------- Stockings and boots ----------
-function stocking(ctx, a, mode, D, side) {
-  const lg = a.blShapes?.[`leg${side}`];
-  if (!lg) return;
-  ctx.beginPath();
-  D.skin.tubePath(ctx, lg.pts, lg.wl.map((w) => w + 0.3));
-  paint(ctx, a, mode, side === 'F' ? L.stock[2] : L.stock[1]);
-  if (mode === 'fill') line(ctx, lg.pts.slice(Math.round(lg.pts.length * 0.45), lg.pts.length - 1).map(([x, y]) => [x + 0.5, y]), rgbaOf(L.stock[0], side === 'N' ? 0.7 : 0.4), 0.6);
-}
-function boot(ctx, a, mode, D, side) {
-  const fs0 = a.blShapes?.[`foot${side}`];
-  if (!fs0) return;
-  ctx.save();
-  ctx.transform(...fs0.M);
-  const c = fs0.pts.reduce((acc, p) => [acc[0] + p[0] / fs0.pts.length, acc[1] + p[1] / fs0.pts.length], [0, 0]);
-  const pts = fs0.pts.map(([x, y]) => [c[0] + (x - c[0]) * 1.14, c[1] + (y - c[1]) * 1.12]);
-  const top = Math.min(...pts.map((p) => p[1]));
-  const bot = Math.max(...pts.map((p) => p[1]));
-  const xs = pts.map((p) => p[0]);
-  const x0 = Math.min(...xs);
-  const x1 = Math.max(...xs);
-  // the boot: the foot's own shape, its shaft rising round the ankle
-  const shaft = () => {
-    ctx.beginPath();
-    ctx.moveTo(x0 + 0.6, top + 1);
-    ctx.lineTo(x0 + 0.8, top - 3.2);
-    ctx.quadraticCurveTo(mix(x0, x1, 0.32), top - 3.8, mix(x0, x1, 0.6), top - 3.2);
-    ctx.lineTo(mix(x0, x1, 0.62), top + 1.6);
-    ctx.closePath();
-  };
-  shaft();
-  paint(ctx, a, mode, side === 'F' ? L.boot[2] : L.boot[1]);
-  smooth(ctx, pts);
-  paint(ctx, a, mode, side === 'F' ? L.boot[2] : L.boot[1]);
-  if (mode === 'fill') {
-    ctx.save();
-    smooth(ctx, pts);
-    shaft();
-    ctx.clip();
-    const g = ctx.createLinearGradient(0, top - 4, 0, bot);
-    g.addColorStop(0, rgbaOf(L.boot[0], 0.5));
-    g.addColorStop(0.6, 'rgba(255,255,255,0)');
-    g.addColorStop(1, rgbaOf(L.boot[3], 0.5));
-    ctx.fillStyle = g;
-    ctx.fillRect(x0 - 2, top - 5, x1 - x0 + 4, bot - top + 7);
-    // the sole and the toe's shine (the laces are on the tall shaft, bootShaft)
-    ctx.fillStyle = flashed(a, L.boot[3]);
-    ctx.fillRect(x0 - 2, bot - 0.9, x1 - x0 + 4, 1.4);
-    glow(ctx, mix(x0, x1, 0.8), c[1] - 0.6, 1.8, '#ffffff', 0.55);
-    ctx.restore();
-  }
-  ctx.restore();
-}
-
-// ---------- Her badger tail: full and bushy, grizzled charcoal to an ivory tip, behind her ----------
-function tail(ctx, a, mode, D) {
-  // (2026-11-29, the player: "detailed ... tail"): a badger's short brush, rooted at the small of her back
-  // (2026-11-29: bigger and out from behind her, now she wears no skirt) hanging down and back: grizzled silver-grey over charcoal, its edge in soft rounded tufts,
-  // fur clumps lit along their tops, an ivory tip, swinging on its spring. (Every line stays inside it.)
-  const root = ptOf(a, D, 'torso', [71.2, 100]);
-  const chain = a.parts?.tailChain ?? [a.parts?.tail ?? 0];
-  ctx.save();
-  ctx.translate(...root);
-  ctx.rotate(0.5);
-  ctx.scale(1.04, 1.04);
-  // (five joints down its length, 2026-11-29: it curls and waves along itself, not as one stiff piece)
-  tailShape(ctx, a, mode, bendMap([0, 0], [0, 1], [0, 3, 6.2, 9.4, 12.4], chain, 2.6));
-  ctx.restore();
-}
-function tailShape(ctx, a, mode, mp) {
-  // its outline: down a soft centre line, widest near the tip, each side in five rounded tufts; every point
-  // carried along its chain (mp), so it bends smoothly along itself
-  const W = (u) => 1.6 + 2.4 * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.1));
-  const side = (sd) => {
-    const out = [];
-    for (let k = 0; k <= 30; k++) {
-      const u = k / 30;
-      const tuft = 0.32 * Math.abs(Math.sin(u * Math.PI * 5 + (sd > 0 ? 0.8 : 0)));
-      out.push([sd * (W(u) + tuft) + Math.sin(u * 2) * 0.3, u * 14]);
-    }
-    return out;
-  };
-  const tipCap = [];
-  for (let k = 1; k < 8; k++) {
-    const an = (k / 8) * Math.PI;
-    tipCap.push([Math.cos(an) * W(1) * 0.9, 14 + Math.sin(an) * 2.2]);
-  }
-  const pts = [...side(1), ...tipCap, ...side(-1).reverse()].map(mp);
-  const path = () => smooth(ctx, pts);
-  path();
-  paint(ctx, a, mode, L.glove[1]);
-  if (mode === 'fill') {
-    ctx.save();
-    path();
-    ctx.clip();
-    // grizzled: charcoal at the root, silver-grey through the middle, the ivory tip: laid down its bent centre
-    // line in soft overlapping rounds, each the colour of where it sits along it
-    const stops = [[0, L.glove[3]], [0.3, L.glove[2]], [0.6, '#6e6880'], [0.82, '#a49eb2'], [0.93, '#eee8ee'], [1, '#fffaf0']];
-    const colAt = (u) => {
-      let k = 0;
-      while (k < stops.length - 2 && u > stops[k + 1][0]) k++;
-      const [u0, c0] = stops[k];
-      const [u1, c1] = stops[k + 1];
-      return mixHex(c0, c1, clamp((u - u0) / Math.max(1e-6, u1 - u0), 0, 1));
-    };
-    // (thin slices across it, each filled with the colour of its place, overlapping a whisker; many and close in
-    // colour, so no slice edge shows)
-    ctx.save();
-    const N = 30;
-    for (let k = -1; k <= N + 2; k++) {
-      const y0 = (k / N) * 16.4 - 0.5;
-      const y1 = ((k + 1) / N) * 16.4 + 0.15;
-      const R = 7;
-      ctx.beginPath();
-      ctx.moveTo(...mp([-R, y0]));
-      ctx.lineTo(...mp([R, y0]));
-      ctx.lineTo(...mp([R, y1]));
-      ctx.lineTo(...mp([-R, y1]));
-      ctx.closePath();
-      ctx.fillStyle = flashed(a, colAt(clamp((k + 0.5) / N, 0, 1)));
-      ctx.fill();
-    }
-    ctx.restore();
-    // its round: a shade down the far side, a light down the near, following the bend
-    const edge = (off) => [0.05, 0.3, 0.55, 0.8, 0.95].map((u) => mp([off * W(u), u * 14]));
-    ctx.save();
-    ctx.filter = `blur(${(0.9 * Math.hypot(ctx.getTransform().a, ctx.getTransform().b)).toFixed(1)}px)`;
-    line(ctx, edge(-0.75), 'rgba(20,16,30,0.4)', 2);
-    line(ctx, edge(0.6), 'rgba(255,255,255,0.16)', 1.6);
-    ctx.restore();
-    // grizzled fur: a soft silver sheen down its lit side and a few soft tuft shadows at its edge (no strokes
-    // across it: they read as stripes)
-    ctx.save();
-    ctx.filter = `blur(${(0.6 * Math.hypot(ctx.getTransform().a, ctx.getTransform().b)).toFixed(1)}px)`;
-    line(ctx, [[1.2, 2], [1.8, 7], [1.4, 12.4]].map(mp), 'rgba(220,214,232,0.35)', 1.4);
-    line(ctx, [[-2.2, 4], [-2.6, 9], [-2, 12.6]].map(mp), 'rgba(20,16,30,0.3)', 1.2);
-    ctx.restore();
-    glow(ctx, ...mp([0.6, 14.6]), 2.6, '#ffffff', 0.6);
-    ctx.restore();
+    mote(ctx, x, y, r, al);
   }
 }
 
@@ -1840,7 +879,8 @@ function neckShade(ctx, a, mode) {
   ctx.restore();
 }
 function collar(ctx, a, mode, D) {
-  if (!a.blTorsoPts) return;
+  // (no outline of its own: it lies on her shoulders, inside hers)
+  if (!a.blTorsoPts || mode === 'line') return;
   // the lace collar: two rounded wings lying on her shoulders from the neckline, clipped to her body, edged
   // in one soft wavy line; at her throat a rust bow
   const draw = () => {
@@ -1901,43 +941,88 @@ function throat(ctx, a, mode) {
   ctx.save();
   ctx.translate(...p);
   ctx.rotate(an + Math.PI / 2);
-  // (its part, bow: swings about its knot)
-  aboutPivot(ctx, 0, 1.3, a.parts?.bow ?? 0);
-  // (x across the throat, y down it) a rust bow: two loops, two short tails, a round knot with a glint
+  // (x across the throat, y down it) the lace collar standing round her neck: two soft frills, one over the other,
+  // so her neck rises out of lace and never out of a cut edge
+  const hw = nk.wl[i] / 2;
+  for (const [y0, sag, d, n, col, edge] of [[0.35, 1.1, 1.5, 9, '#efe1c8', 0.5], [-0.35, 0.95, 1.35, 8, '#fffdf6', 0.65]]) {
+    const x1 = hw + (n === 9 ? 1.2 : 0.75);
+    const at = (u) => [mix(-x1, x1, u), y0 + sag * (1 - (u * 2 - 1) ** 2)];
+    const frill = [];
+    for (let k = 0; k < n; k++) for (let j = 0; j < 6; j++) {
+      const u = (k + j / 6) / n;
+      const [px, py] = at(u);
+      frill.push([px * 1.06, py + d * (0.78 + 0.22 * Math.sin((j / 6) * Math.PI))]);
+    }
+    frill.push([x1 * 1.06, y0 + d * 0.78]);
+    const top = Array.from({ length: 13 }, (_, k) => at(1 - k / 12));
+    trace(ctx, frill, top);
+    ctx.fillStyle = flashed(a, col);
+    ctx.fill();
+    fine(ctx, frill, rgbaOf('#a98a66', edge), 0.15);
+    for (let k = 1; k < n; k++) {
+      const [px, py] = at(k / n);
+      crease(ctx, [[px, py + 0.1], [px * 1.03, py + d * 0.45], [px * 1.06, py + d * 0.78]], rgbaOf('#c2a680', 0.7), 0.16);
+    }
+    if (n === 8) fine(ctx, top, rgbaOf('#c2a680', 0.8), 0.18);
+  }
+  // her rust bow over it: two full loops pinched into the knot, two notched tails
   // (2026-11-29, more bones: each loop and each tail turns on its own about the knot: bowLoopL/R, bowTailL/R)
+  aboutPivot(ctx, 0, 1.3, a.parts?.bow ?? 0);
+  const R = [L.rust[0], L.rust[1], L.rust[2], '#6e2418'];
   for (const sd of [-1, 1]) {
-    const LR = sd < 0 ? 'L' : 'R';
     ctx.save();
-    aboutPivot(ctx, 0, 1.4, a.parts?.[`bowTail${LR}`] ?? 0);
-    ctx.beginPath();
-    ctx.moveTo(0, 1.4);
-    ctx.lineTo(sd * 1.4, 4.4);
-    ctx.lineTo(sd * 0.6, 4.2);
-    ctx.closePath();
-    ctx.fillStyle = flashed(a, L.rust[2]);
+    aboutPivot(ctx, 0, 1.4, a.parts?.[`bowTail${sd < 0 ? 'L' : 'R'}`] ?? 0);
+    const tail = () => trace(ctx, curve([[sd * 0.1, 1.5], [sd * 0.75, 3], [sd * 1, 5.1]], 5), [[sd * 1.5, 4.5]], curve([[sd * 2.3, 4.8], [sd * 1.6, 3], [sd * 0.6, 1.5]], 5));
+    tail();
+    ctx.fillStyle = flashed(a, R[2]);
     ctx.fill();
+    ctx.save();
+    tail();
+    ctx.clip();
+    soft(ctx, [[sd * 1.5, 2.6], [sd * 1.95, 4.6]], R[1], 0.8, 0.85);
     ctx.restore();
-    ctx.save();
-    aboutPivot(ctx, 0, 1.3, a.parts?.[`bowLoop${LR}`] ?? 0);
-    ctx.beginPath();
-    ctx.moveTo(0, 1.2);
-    ctx.quadraticCurveTo(sd * 1.6, -0.6, sd * 3, -0.1);
-    ctx.quadraticCurveTo(sd * 3.4, 1.4, sd * 2.8, 2.6);
-    ctx.quadraticCurveTo(sd * 1.6, 2.8, 0, 1.4);
-    const bg = ctx.createLinearGradient(0, 0, sd * 3, 0);
-    bg.addColorStop(0, flashed(a, L.rust[2]));
-    bg.addColorStop(1, flashed(a, sd > 0 ? L.rust[0] : L.rust[1]));
-    ctx.fillStyle = bg;
-    ctx.fill();
-    line(ctx, [[sd * 0.8, 0.8], [sd * 2.3, 0.4]], 'rgba(255,220,200,0.7)', 0.22);
+    tail();
+    ctx.strokeStyle = rgbaOf(R[3], 0.8);
+    ctx.lineWidth = 0.18;
+    ctx.stroke();
     ctx.restore();
   }
-  ell(ctx, 0, 1.3, 0.9, 0.85);
-  ctx.fillStyle = flashed(a, L.rust[1]);
+  for (const sd of [-1, 1]) {
+    ctx.save();
+    aboutPivot(ctx, 0, 1.3, a.parts?.[`bowLoop${sd < 0 ? 'L' : 'R'}`] ?? 0);
+    const loop = () => trace(ctx, curve([[0, 1], [sd * 1.5, -0.35], [sd * 3, -0.75], [sd * 3.75, 0.1], [sd * 3.8, 1.7], [sd * 3.2, 3.05], [sd * 1.6, 2.5], [0, 1.6]], 6));
+    loop();
+    ctx.fillStyle = flashed(a, sd > 0 ? R[1] : mixHex(R[1], R[2], 0.25));
+    ctx.fill();
+    ctx.save();
+    loop();
+    ctx.clip();
+    soft(ctx, [[sd * 0.2, 1.3], [sd * 1.5, 1.3]], R[2], 2.4, 0.75);
+    soft(ctx, curve([[sd * 1.4, 2.6], [sd * 3, 3], [sd * 3.8, 1.8]], 4), R[2], 1, 0.6);
+    soft(ctx, curve([[sd * 1.7, 0.1], [sd * 2.8, -0.2], [sd * 3.4, 0.4]], 4), '#ffb59a', 0.7, 0.8);
+    crease(ctx, [[sd * 0.5, 1.1], [sd * 1.5, 0.7], [sd * 2.6, 0.75]], rgbaOf(R[3], 0.6), 0.24);
+    crease(ctx, [[sd * 0.5, 1.5], [sd * 1.5, 1.65], [sd * 2.4, 2]], rgbaOf(R[3], 0.55), 0.22);
+    ctx.restore();
+    loop();
+    ctx.strokeStyle = rgbaOf(R[3], 0.8);
+    ctx.lineWidth = 0.18;
+    ctx.stroke();
+    ctx.restore();
+  }
+  const knot = () => trace(ctx, curve([[-0.75, 0.75], [0, 0.45], [0.75, 0.75], [0.9, 1.4], [0.65, 2.05], [0, 2.25], [-0.65, 2.05], [-0.9, 1.4], [-0.75, 0.75]], 5));
+  knot();
+  ctx.fillStyle = flashed(a, R[1]);
   ctx.fill();
-  ell(ctx, -0.25, 1, 0.3, 0.2);
-  ctx.fillStyle = 'rgba(255,230,210,0.9)';
-  ctx.fill();
+  ctx.save();
+  knot();
+  ctx.clip();
+  soft(ctx, [[-0.8, 0.9], [-0.6, 2.1], [0.4, 2.2]], R[2], 0.9, 0.7);
+  soft(ctx, [[0, 0.85], [0.35, 1]], '#ffc4ac', 0.5, 0.85);
+  ctx.restore();
+  knot();
+  ctx.strokeStyle = rgbaOf(R[3], 0.85);
+  ctx.lineWidth = 0.18;
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -2019,6 +1104,10 @@ function pose(m, a, out) {
   //     the point (her finger wagging, the trug shaken out).
   //   - Her far (right) arm holds the trug steady before her own side, its elbow at her side; her near arm keeps
   //     a clear bend at full reach (never stretched); her trowel's blade always out ahead.
+  // (2026-12-15, the player: "polish the dungeon bosses, art, animations": her legs act now too. Her weight goes from
+  // one hip to the other, she taps a boot as she scolds, steps as she sniffs along, bends before a hop and after a
+  // stomp, pushes off her back foot as she jabs; her walk's arms go with her steps; and two more moments of her
+  // own out of a fight, one more in its last part.)
   // ----------
   const st = (a.mo.rig ??= {});
   const dt = clamp(a.dt ?? 0, 0, 0.05);
@@ -2052,31 +1141,53 @@ function pose(m, a, out) {
   };
   const FAR = TUNE.FAR;
 
-  // ---------- Out of a fight: prim and upright, her trug before her side, her near hand resting on its rim.
-  // A slow breath, a glance about now and then; and her signature: she picks a chanterelle from her trug and
-  // lifts it to her nose, eyes closed, pleased, then puts it back. Rarely, a tsk with a wagging finger. ----------
-  go({ shF: FAR.sh + breath * 1, elF: FAR.el, shN: 6 + breath * 1.2, elN: -22, head: -4 + breath * 0.7, chest: -breath * 0.5, tilt: -1, neckR: Math.sin(t * 0.37) * 4 }, calm);
-  const cu = ((t % 12) + 12) % 12;
+  // ---------- Out of a fight: prim and upright, her trug before her side, her near hand resting on its rim, her
+  // weight easing from one hip to the other. One moment of her own at a time, quiet between:
+  //   she picks a chanterelle from her trug and lifts it to her nose, eyes closed, pleased, then puts it back;
+  //   a tsk with a wagging finger, a boot tapping along;
+  //   she lifts a boot behind her and looks at its sole (no mushroom had better be on it), shakes it and sets it down;
+  //   she hums to her finds, swaying, patting the rim ----------
+  const lean2 = Math.tanh(2.4 * Math.sin(t * 0.43)) * calm;
+  go({ shF: FAR.sh + breath * 1, elF: FAR.el, shN: 6 + breath * 1.2, elN: -22, head: -4 + breath * 0.7 + lean2 * 1.6, chest: -breath * 0.5 - lean2 * 1.2, tilt: -1, neckR: Math.sin(t * 0.37) * 4, x: lean2 * 0.007, pelvis: lean2 * 4.2, waist: -lean2 * 4.6, toeF: Math.max(0, lean2) * 9, toeN: Math.max(0, -lean2) * 9 }, calm);
+  const cu = ((t % 21) + 21) % 21;
   const reach = (hold(cu, 0.8, 1.2, 1.4, 1.7) + hold(cu, 4.45, 4.75, 4.95, 5.3)) * calm;
   const sniffEl = hold(cu, 1.5, 2.0, 4.0, 4.6) * calm;
   const sniffSh = hold(cu, 1.75, 2.3, 3.75, 4.3) * calm;
   const sniff = Math.min(sniffEl, sniffSh);
-  go({ shN: TUNE.DIP.sh, elN: TUNE.DIP.el, head: -6, chest: -1 }, reach);
+  const rum = reach * (cu < 3 ? 1 : 0.4);
+  go({ shN: TUNE.DIP.sh + Math.sin(t * 15) * 3 * rum, elN: TUNE.DIP.el + Math.sin(t * 15 + 1) * 5 * rum, head: 3, tilt: 2.5, chest: 2 }, reach);
   go({ elN: TUNE.SNIFF.el }, sniffEl);
-  go({ shN: TUNE.SNIFF.sh, head: -9, tilt: -2, chest: -1 }, sniffSh);
+  // (two little sniffs, her head dipping to the cap, then a long pleased breath)
+  const nose = Math.max(0, Math.sin((cu - 2.35) * 9)) * hold(cu, 2.35, 2.45, 2.95, 3.05);
+  go({ shN: TUNE.SNIFF.sh, head: -9 + nose * 5, tilt: -2, chest: -1 - hold(cu, 3, 3.5, 3.7, 4.1) * 3, shrugN: hold(cu, 3, 3.5, 3.7, 4.1) * 5, shrugF: hold(cu, 3, 3.5, 3.7, 4.1) * 5 }, sniffSh);
   a.chPick = calm > 0.5 && cu > 1.35 && cu < 5.0 ? 1 : 0;
   if (sniff > 0.35) face = 'pleased';
   if (reach + sniffEl > 0.3) hands = { N: 'grip' };
   const tskC = hold(cu, 7.2, 7.6, 9.2, 9.7) * calm;
-  go({ shN: -46, elN: -114 + Math.sin(t * 13) * 5, head: 5, tilt: 2.4, shrugN: 4 }, tskC);
+  const tap = (k, sp = 8.4) => Math.max(0, Math.sin(t * sp)) * k;
+  go({ shN: -46, elN: -114 + Math.sin(t * 13) * 5, head: 5, tilt: 2.4, shrugN: 4, pelvis: 5, waist: -5, toeF: 0, toeN: -tap(17), fxN: 0.05 }, tskC);
   if (tskC > 0.4) {
     face = 'tsk';
     hands = { N: 'point', F: 'pinky' };
   }
+  const sole = hold(cu, 11.8, 12.4, 14.1, 14.5) * calm;
+  const shk = hold(cu, 13.2, 13.35, 13.9, 14.05) * calm;
+  go({ fyN: 0.3 + Math.sin(t * 21) * 0.03 * shk, fxN: -0.2, toeN: 46 + Math.sin(t * 21) * 12 * shk, shN: -34 + Math.sin(t * 3) * 3, elN: -66, head: -12, neckR: -7, tilt: -5, waist: -3, pelvis: 4, x: -0.012, toeF: 0, shrugN: 5 }, sole);
+  if (sole > 0.35) {
+    face = cu > 13.9 ? 'hmph' : cu > 13.1 ? 'disgust' : 'tsk';
+    hands = { N: 'fan', F: 'pinky' };
+  }
+  const hum = hold(cu, 16, 16.8, 19.6, 20.4) * calm;
+  const hs = Math.sin((cu - 16) * 2.8);
+  go({ tilt: hs * 3.4, pelvis: -hs * 5, waist: hs * 3.6, x: -hs * 0.008, head: hs * 5.5, neckR: hs * 3, lift: (1 - Math.abs(hs)) * 0.006, toeF: Math.max(0, -hs) * 14, toeN: Math.max(0, hs) * 14, shN: 6 + Math.max(0, -hs) * 5, elN: -24 - Math.max(0, hs) * 10 }, hum);
+  if (hum > 0.4) face = 'pleased';
 
-  // ---------- Walking: a brisk, tidy bustle; her near arm swinging, her trug steady at her side ----------
-  const ws = Math.sin(t * 8);
-  go({ shF: FAR.sh - 2, elF: FAR.el, shN: -8 + ws * 9, elN: -34, head: -2, tilt: 1.5 }, walk * (dead ? 0 : 1));
+  // ---------- Walking: a brisk, tidy bustle: her near arm swinging with the far leg, her trug steady at her side,
+  // a small quick bob and her hips going with each step (all of it on her steps' own phase, a[...U]) ----------
+  const step2 = (a.tkchanterelleU ?? 0) * TAU;
+  const ws = Math.cos(step2 - 0.15);
+  const wr = Math.sin(step2 - 0.4);
+  go({ shF: FAR.sh - 2, elF: FAR.el, shN: -10 + ws * 21, elN: -38 - Math.max(0, -ws) * 20, head: -2 - wr * 2, neckR: -wr * 1.5, tilt: 3 + wr * 1.5, pelvis: wr * 4.5, waist: -wr * 4, chest: -wr * 1.5, shrugN: 3 }, walk * (dead ? 0 : 1));
 
   // ---------- Her fight stance: the trowel held up before her like a fan she means to rap you with, chin up,
   // a small springy bob on a slow beat. Every so often one moment of her own, then quiet: a "Hmph!" (chin up
@@ -2084,15 +1195,20 @@ function pose(m, a, out) {
   // the fight: cross, then a sniffy tsk, then flustered and shouting. ----------
   const ph = m.mech?.phase ?? 1;
   if (fw > 0.001) {
-    const bob = Math.sin(t * (TAU / 1.8));
-    go({ shN: -64 + bob * 3, elN: -98, shF: FAR.sh, elF: FAR.el, tilt: 2 + bob * 0.6, head: -3 + bob * 1.4, chest: 1, lift: Math.max(0, bob) * 0.005, neckR: Math.sin(t * 0.45) * 3 }, Math.min(1, fw));
+    // (her knees take each beat and she rocks from foot to foot across two of them; quicker and deeper as her temper
+    // goes)
+    const bt = phase(st, 'bob', t, (TAU / 1.8) * [1, 1.12, 1.34][clamp(ph, 1, 3) - 1]);
+    const bob = Math.sin(bt);
+    const rock = Math.sin(bt / 2);
+    const temper = [1, 1.25, 1.6][clamp(ph, 1, 3) - 1];
+    go({ shN: -64 + bob * 3, elN: -98, shF: FAR.sh, elF: FAR.el, tilt: 2 + bob * 0.3 + rock * 0.45, head: -3 + bob * 1.4 - rock * 1.6, chest: 1, drop: (0.026 - bob * 0.011) * temper, lift: 0, pelvis: rock * 3 * temper, waist: -rock * 2.6 * temper, neckR: Math.sin(t * 0.45) * 3, fxN: 0.07, fxF: -0.07, toeF: Math.max(0, rock) * 8, toeN: ph === 2 ? -tap(12) * Math.max(0, -rock) : 0 }, Math.min(1, fw));
     hands = { N: 'grip', F: 'grip' };
     trowelGoal = -0.55 + bob * 0.08;
     face = ph >= 3 ? (Math.sin(t * 0.7) > 0.2 ? 'shout' : 'fluster') : ph === 2 ? 'tsk' : 'cross';
   }
   const fu = (((t + (m.uid % 3) * 2.3) % 9) + 9) % 9;
   const hmph = clamp(W('hmph', fw > 0.6 && fu > 1.0 && fu < 2.7 ? 1 : 0, 40, 0.6), -0.2, 1.2) * Math.min(1, fw);
-  go({ head: 11, neckR: -8, tilt: -2.5, chest: -2, shrugN: 8, shrugF: 8, shN: -40, elN: -126 }, hmph);
+  go({ head: 11, neckR: -8, tilt: -1.8, chest: -2, shrugN: 10, shrugF: 3, shN: -40, elN: -126 }, hmph);
   addCue('twistN', -0.22, hmph);
   addCue('wristN', 0.15, hmph);
   if (hmph > 0.45) {
@@ -2101,7 +1217,7 @@ function pose(m, a, out) {
   }
   const pointW = clamp(W('point', fw > 0.6 && fu > 5.0 && fu < 6.6 ? 1 : 0, 44, 0.62), -0.2, 1.2) * Math.min(1, fw);
   const stp = fu > 5.1 && fu < 5.7 ? Math.sin(((fu - 5.1) / 0.6) * Math.PI) : 0;
-  go({ shN: -84, elN: -52, tilt: 4, head: 4, x: 0.005, fyN: stp * 0.22, drop: stp * 0.025 }, pointW);
+  go({ shN: -84, elN: -52, tilt: 3.4, head: 5, x: 0.005, fyN: stp * 0.22, drop: 0.02 + (fu > 5.68 && fu < 6 ? Math.sin(((fu - 5.68) / 0.32) * Math.PI) * 0.035 : 0), pelvis: -3, waist: 3 }, pointW);
   addCue('wristN', 0.22, pointW);
   addCue('cuffN', stp * 0.35, pointW);
   addCue('frillN', stp * 0.3, pointW);
@@ -2112,12 +1228,25 @@ function pose(m, a, out) {
     earsBack = Math.max(earsBack, pointW * 0.7);
   }
   tailUp = Math.max(tailUp, fw * 0.25 + pointW * 0.4);
+  // (the last part of the fight: a little tantrum, both boots drumming, her fist shaken)
+  const tant = clamp(W('tant', ph >= 3 && fw > 0.6 && fu > 7.2 && fu < 8.5 ? 1 : 0, 50, 0.7), -0.2, 1.1) * Math.min(1, fw);
+  if (tant > 0.01) {
+    const d = Math.sin(t * 17);
+    go({ fyN: Math.max(0, d) * 0.15, fyF: Math.max(0, -d) * 0.15, shN: -92 + d * 5, elN: -104 - d * 8, drop: 0.035, tilt: d * 1.6, head: -d * 2.4, pelvis: d * 3, shrugN: 8, shrugF: 8, toeF: 0, toeN: 0 }, tant);
+    if (tant > 0.45) {
+      face = 'shout';
+      hands = { N: 'grip', F: 'clutch' };
+      earsBack = Math.max(earsBack, tant);
+    }
+    tailUp = Math.max(tailUp, tant * 0.9);
+  }
 
   // ---------- Her basic attack (a.ph: the wind-up, then the blow): the trowel drawn back as she sinks a
   // little and turns away, then a quick jab with a step, her wrist snapping through, settling back ----------
   const ap = a.ph ?? { antic: 0, strike: 0 };
   if (!dead && ap.antic > 0.01) {
-    go({ shN: 34, elN: -104, tilt: -7, head: -6, x: -0.012, drop: 0.04, turnC: -0.18 }, ap.antic);
+    // (her hips go back first, the far knee taking her weight, the near boot's toe coming up)
+    go({ shN: 34, elN: -104, tilt: -7, head: -6, x: -0.022, drop: 0.07, turnC: -0.18, turnP: -0.16, pelvis: -5, waist: -3, fxF: -0.14, toeN: -16 * ap.antic, toeF: 0 }, ap.antic);
     addCue('twistN', -0.3, ap.antic);
     addCue('wristN', -0.18, ap.antic);
     face = 'cross';
@@ -2126,7 +1255,7 @@ function pose(m, a, out) {
     earsBack = Math.max(earsBack, ap.antic);
   }
   if (!dead && ap.strike > 0.01) {
-    go({ shN: -80, elN: -46, tilt: 9, head: 3, x: 0.025, fxN: 0.1, hwN: -14, turnC: 0.12 }, ap.strike);
+    go({ shN: -80, elN: -46, tilt: 9, head: 3, x: 0.045, drop: 0.06, fxN: 0.22, fxF: -0.16, toeF: 30, toeN: 0, pelvis: 5, waist: 3, hwN: -14, turnC: 0.12, turnP: 0.14 }, ap.strike);
     face = 'shout';
     trowelGoal = -1.2;
     hands = { N: 'grip', F: 'clutch' };
@@ -2172,27 +1301,28 @@ function pose(m, a, out) {
     if (name === 'jab') {
       // Trowel Jab (her heavy blow on the tank): she plants her feet, draws the trowel right back and sights
       // along it; on the last beat she lunges
-      P = { shN: 30 - late * 112, elN: -112 + late * 64, tilt: -8 + late * 17, head: -6 + late * 8, x: -0.014 + late * 0.04, drop: 0.05 - late * 0.02, fxF: -0.12, fxN: 0.1 * late, turnC: -0.2 + late * 0.32, hwN: -10 * late };
-      trowelGoal = mix(trowelGoal, late > 0.3 ? -1.2 : -0.45, w);
+      P = { shN: 30 - late * 112, elN: -112 + late * 64, tilt: -8 + late * 17, head: -6 + late * 8, x: -0.024 + late * 0.07, drop: 0.08 - late * 0.01, fxF: -0.15, fxN: 0.24 * late, toeF: 32 * late, toeN: -14 * early * (1 - late), pelvis: -5 + late * 10, waist: -3 + late * 6, turnC: -0.2 + late * 0.32, turnP: -0.15 + late * 0.28, hwN: -10 * late };
+      // (two small waggles of it as she takes aim)
+      trowelGoal = mix(trowelGoal, late > 0.3 ? -1.2 : -0.45 + Math.sin(u * 44) * 0.16 * sm(pulse(0.42, 0.2)), w);
       addCue('twistN', 0.15 - late * 0.45, w);
       addCue('wristN', 0.15 - late * 0.3, w);
     } else if (name === 'tsk') {
       // Tsk, Tsk!: hip cocked, chin up, her finger wagging, a slow shake of her head
-      P = { shN: -60, elN: -126 + Math.sin(t * 13) * 7, head: 6, neckR: Math.sin(t * 3) * 4, tilt: 3, chest: 2, shrugN: 6, shrugF: 8, pelvis: 6, waist: -4, turnP: 0.2 };
+      P = { shN: -60, elN: -126 + Math.sin(t * 13) * 7, head: 6, neckR: Math.sin(t * 3) * 4, tilt: 3, chest: 2, shrugN: 6, shrugF: 8, pelvis: 7, waist: -6, turnP: 0.2, x: 0.006, fxN: 0.08, toeN: -tap(20, 13), toeF: 0 };
       addCue('wristN', Math.sin(t * 13) * 0.24, w);
       addCue('twistN', 0.2, w);
     } else if (name === 'tsk3') {
       // Tsk, Tsk, TSK!: a lean-in and a jab of the finger on each beat, the last with a stamp of her far boot
       const b = sm(pulse(0.6, 0.09)) + sm(pulse(0.8, 0.09));
       const l = sm(pulse(0.98, 0.1));
-      P = { shN: -62 - b * 18 - l * 24, elN: -128 + (b + l) * 48, head: 7 - (b + l) * 5, tilt: 3 + b * 5 + l * 8, chest: 2, fyF: 0.26 * l, drop: 0.04 * l, neckR: Math.sin(t * 3) * 3 };
+      P = { shN: -62 - b * 18 - l * 24, elN: -128 + (b + l) * 48, head: 7 - (b + l) * 5, tilt: 3 + b * 5 + l * 8, chest: 2, fyF: 0.3 * sm(pulse(0.9, 0.08)), fxN: 0.08, drop: 0.03 * b + 0.09 * l, x: b * 0.012 + l * 0.022, pelvis: 4 - (b + l) * 5, waist: -3 + (b + l) * 4, neckR: Math.sin(t * 3) * 3 };
       addCue('wristN', (b + l) * 0.28, w);
       addCue('cuffF', l * 0.4, w);
       addCue('frillF', l * 0.4, w);
     } else if (name === 'shake') {
       // Spore Shake: the trug lifted at her side and shaken out, two little hops, her near fist on her hip
       const sh = early * (1 - late * 0.6);
-      P = { shF: -8 + Math.sin(t * 19) * 4 * sh, elF: -138 + Math.sin(t * 19 + 1.2) * 5 * sh, shN: 22, elN: -66, tilt: -2, head: -4 + Math.sin(t * 9.5) * 1.5 * sh, chest: -2, pelvis: Math.sin(t * 9.5) * 4 * sh, waist: -Math.sin(t * 9.5) * 5 * sh, turnP: -0.12, hop: (sm(pulse(0.35, 0.1)) + sm(pulse(0.6, 0.1))) * 0.035 };
+      P = { shF: -8 + Math.sin(t * 19) * 4 * sh, elF: -138 + Math.sin(t * 19 + 1.2) * 5 * sh, shN: 22, elN: -66, tilt: -2, head: -4 + Math.sin(t * 9.5) * 1.5 * sh, chest: -2, pelvis: Math.sin(t * 9.5) * 4 * sh, waist: -Math.sin(t * 9.5) * 5 * sh, turnP: -0.12, hop: (sm(pulse(0.35, 0.09)) + sm(pulse(0.6, 0.09))) * 0.055, drop: (sm(pulse(0.23, 0.07)) + sm(pulse(0.475, 0.06)) + sm(pulse(0.72, 0.08))) * 0.09, toeN: (sm(pulse(0.35, 0.09)) + sm(pulse(0.6, 0.09))) * 24, toeF: (sm(pulse(0.35, 0.09)) + sm(pulse(0.6, 0.09))) * 18 };
       a.chShake = Math.max(a.chShake, w * sh);
       addCue('twistF', 0.3 * sh, w);
       addCue('wristF', Math.sin(t * 19) * 0.16 * sh, w);
@@ -2203,30 +1333,35 @@ function pose(m, a, out) {
       // Truffle Hunt: bent over, nose down, sniffing along; then up she pops with a little skip: aha!
       addCue('wristN', 0.28 * late, w);
       addCue('twistN', -0.15 * late, w);
-      P = { drop: 0.16 * (1 - late), tilt: 20 * (1 - late) - late * 3, head: -14 * (1 - late) + Math.sin(t * 8) * 1.5 * (1 - late) + late * 6, chest: 6 * (1 - late), neckR: Math.sin(t * 1.6) * 5 * (1 - late), shN: -18 * (1 - late) - late * 82, elN: -44 * (1 - late) - late * 50, shF: FAR.sh + 4, elF: FAR.el + 4, hop: sm(pulse(0.85, 0.09)) * 0.045 };
+      P = { drop: 0.16 * (1 - late), tilt: 20 * (1 - late) - late * 3, head: -14 * (1 - late) + Math.sin(t * 8) * 1.5 * (1 - late) + late * 6, chest: 6 * (1 - late), neckR: Math.sin(t * 1.6) * 5 * (1 - late), shN: -18 * (1 - late) - late * 82, elN: -44 * (1 - late) - late * 50, shF: FAR.sh + 4, elF: FAR.el + 4, x: (0.012 + Math.sin(t * 1.6) * 0.008) * (1 - late), pelvis: Math.sin(t * 7) * 4 * (1 - late), fyN: Math.max(0, Math.sin(t * 7)) * 0.09 * (1 - late), fyF: Math.max(0, -Math.sin(t * 7)) * 0.09 * (1 - late), hop: sm(pulse(0.86, 0.09)) * 0.07, toeN: sm(pulse(0.86, 0.09)) * 26, toeF: sm(pulse(0.86, 0.09)) * 18 };
+      P.drop += (sm(pulse(0.755, 0.05)) + sm(pulse(0.97, 0.05))) * 0.05;
     } else if (name === 'judge') {
       // Good Mushroom, Bad Mushroom: she presents the two with her open hand; then recoils from the toadstool,
       // leaning away, nose up, her finger thrust at it
       addCue('wristN', 0.2 - late * 0.45, w);
       addCue('twistN', -0.32 * late, w);
-      P = { shN: -40 - late * 46, elN: -56 + late * 6, turnC: 0.15 - late * 0.2, reachF: -2.8 * late, tilt: -late * 6, head: 2 + late * 8, neckR: -late * 10, chest: -late * 2, x: -late * 0.008 };
+      // (weighing them up first, her head going from one to the other)
+      const wg = Math.sin(u * 19) * early * (1 - late);
+      P = { shN: -40 - late * 46 + wg * 5, elN: -56 + late * 6 - wg * 5, turnC: 0.15 - late * 0.2, reachF: -2.8 * late, tilt: -late * 8 + wg * 1.5, head: 2 + late * 8 + wg * 6, neckR: -late * 10 + wg * 5, chest: -late * 2, x: -late * 0.026 + wg * 0.004, pelvis: wg * 4 + late * 5, waist: -wg * 3 - late * 3, fxF: -0.2 * late, fyF: sm(pulse(0.78, 0.07)) * 0.16, toeN: -12 * late, drop: 0.03 * late };
     } else if (name === 'tip') {
       // Basket Tip: up on her toes, the trug lifted at her side, her near hand raised to send it over; then
       // her wrist turns it out
       addCue('twistF', -0.36 * late, w);
       addCue('wristF', -0.18 * late, w);
-      P = { shF: -12 + late * 6, elF: -142 + late * 6, hwF: -20 * late, shN: -118 + late * 24, elN: -52, head: -8 + late * 9, tilt: -5 + late * 9, chest: -2 + late * 3, toeN: 14 * (1 - late), toeF: 14 * (1 - late) };
+      P = { shF: -12 + late * 6, elF: -142 + late * 6, hwF: -20 * late, shN: -118 + late * 24, elN: -52, head: -8 + late * 9, tilt: -5 + late * 9, chest: -2 + late * 3, toeN: 24 * early * (1 - late), toeF: 24 * early * (1 - late), lift: 0.016 * early * (1 - late), x: Math.sin(t * 8) * 0.004 * (1 - late) + late * 0.01, pelvis: Math.sin(t * 8) * 2.4 * (1 - late) + late * 3, drop: sm(pulse(0.88, 0.1)) * 0.07 };
     } else if (name === 'stamp') {
       // Bumper Crop: her knee drawn up, fist raised, a lean back; then the stomp, a dip through her
       addCue('cuffN', 0.32 * (1 - late) - 0.3 * late, w);
       addCue('frillN', 0.35 * late, w);
       addCue('frillF', 0.3 * late, w);
-      P = { fyN: 0.32 * (1 - late), tilt: -4 * (1 - late) + late * 9, head: -3 * (1 - late) + late * 8, shN: -136 + late * 96, elN: -60 - late * 50, drop: late * 0.09, chest: -2 + late * 5 };
+      // (a moment's teeter on the one leg; then down, and up and down once more as it runs through her)
+      const tee = Math.sin(t * 9) * early * (1 - late);
+      P = { fyN: 0.38 * early * (1 - late), fxN: 0.06 * (1 - late), toeN: 14 * (1 - late), tilt: (-5 + tee * 1.8) * (1 - late) + late * 9, head: (-3 - tee * 2.5) * (1 - late) + late * 8, shN: -136 + late * 96, elN: -60 - late * 50, x: (-0.012 + tee * 0.004) * (1 - late), pelvis: -5 * (1 - late) + late * 2, waist: tee * 2, drop: late * 0.05 + sm(pulse(0.84, 0.07)) * 0.1 + sm(pulse(0.97, 0.06)) * 0.05, chest: -2 + late * 5, shrugN: sm(pulse(0.86, 0.08)) * 8, shrugF: sm(pulse(0.86, 0.08)) * 8 };
     } else if (name === 'dust') {
       // between phases: a brisk brush of her gloves down her bib, then a "hmph" chin-up
       addCue('wristN', Math.sin(t * 9) * 0.22 * (1 - late), w);
       addCue('twistN', Math.sin(t * 9 + 1) * 0.18 * (1 - late), w);
-      P = { shN: -22 + Math.sin(t * 9) * 8 * (1 - late), elN: -100 + Math.sin(t * 9 + 1) * 10 * (1 - late), head: -5 + late * 14, neckR: -late * 6, tilt: -2 - late * 3, shrugN: late * 7, shrugF: late * 7 };
+      P = { shN: -22 + Math.sin(t * 9) * 8 * (1 - late), elN: -100 + Math.sin(t * 9 + 1) * 10 * (1 - late), head: -5 + late * 14, neckR: -late * 6, tilt: -2 - late * 3, shrugN: late * 7, shrugF: late * 7, pelvis: Math.sin(t * 9) * 3 * (1 - late) + late * 5, waist: -Math.sin(t * 9) * 2.4 * (1 - late) - late * 4, toeN: late * -14 };
     }
     go(P, clamp(w, -0.25, 1.25));
     if (w > 0.4) {
@@ -2309,7 +1444,7 @@ function pose(m, a, out) {
     bowTailL: lean * 0.08 + step * 0.16 + jig * 0.1,
     bowTailR: lean * 0.08 + step * 0.16 - jig * 0.1,
     pouchFlap: Math.max(0, jig) * 0.8 + Math.abs(step) * 0.2,
-    trugLoad: jig * 0.6 + Math.abs(step) * 0.3,
+    trugLoad: jig * 0.6 + Math.abs(step) * 0.3 + (a.chShake ?? 0) * Math.sin(t * 19 + 0.8) * 0.9 - (out.hop ?? 0) * 9,
     // (her clothes and forearms: the puffs swell with a jolt and her breath; the frill flutters in a wave along
     // itself as she steps; the boot cuffs flex with her feet; the straps slide with her shoulders; the bib
     // breathes; her forearms twist as her elbows bend and as she strikes)
@@ -2330,7 +1465,7 @@ function pose(m, a, out) {
     tail: lean * 0.06 + Math.sin(t * 1.9) * (0.08 + tailUp * 0.06) - tailUp * 0.28 + step * 0.14,
     // (along her tail a slow wave travels from root to tip, and it curls up when she's riled)
     ...Object.fromEntries([1, 2, 3, 4].map((i) => [`tail#${i}`, Math.sin(t * 1.9 - i * 0.75) * 0.05 - tailUp * 0.07 + step * 0.03])),
-    trug: -(out.elN ?? 0) * 0.002 + lean * 0.03 + (a.chShake ?? 0) * Math.sin(t * 19) * 0.14,
+    trug: -(out.elN ?? 0) * 0.002 + lean * 0.03 + (a.chShake ?? 0) * Math.sin(t * 19) * 0.14 + hum * hs * 0.12 + walk * wr * 0.06,
     trowel: trowelGoal,
     spores: 1 + sniff * 0.8 + fw * 0.4 + (a.chShake ?? 0) * 2.5,
     pouch: -lean * 0.08 - step * 0.35 + jig * 0.25,
@@ -2343,6 +1478,7 @@ function pose(m, a, out) {
   q.sway = spring(st, 'chSw', -lean * 0.04, 34, 6, dt);
 }
 
+const KIT = {};
 const DRESS = {
   id: 'chanterelle',
   skin: { lt: L.skin[0], base: L.skin[1], sh: L.skin[2], deep: L.skin[3], ink: INK, guides: false, out: LW },
@@ -2352,30 +1488,23 @@ const DRESS = {
     // (behind her whole body: her tail and the hair behind her head)
     armF: (ctx, a, mode, S, D) => {
       sporesBehind(ctx, a, mode, D);
-      tail(ctx, a, mode, D);
+      brush(ctx, a, mode, ptOf(a, D, 'torso', [71.2, 100]));
       head(ctx, a, mode, D, 'back');
     },
   },
   over: {
-    legF: (ctx, a, mode, S, D) => {
-      stocking(ctx, a, mode, D, 'F');
-      bootShaft(ctx, a, mode, D, 'F');
-      shorts(ctx, a, mode, D, 'F');
-    },
-    legN: (ctx, a, mode, S, D) => {
-      stocking(ctx, a, mode, D, 'N');
-      bootShaft(ctx, a, mode, D, 'N');
-      shorts(ctx, a, mode, D, 'N');
-    },
-    footFskin: (ctx, a, mode, S, D) => boot(ctx, a, mode, D, 'F'),
-    footNskin: (ctx, a, mode, S, D) => boot(ctx, a, mode, D, 'N'),
+    footFskin: (ctx, a, mode) => legs(ctx, a, mode, KIT, 'F'),
+    footNskin: (ctx, a, mode) => legs(ctx, a, mode, KIT, 'N'),
     torsoSkin: (ctx, a, mode, S, D) => {
       bodice(ctx, a, mode, S, D);
+      shorts(ctx, a, mode, KIT);
       collar(ctx, a, mode, D);
-      hipPouch(ctx, a, mode, D);
+      pouch(ctx, a, mode, ptOf(a, D, 'torso', [73.4, 89.4]), ptOf(a, D, 'torso', [72.8, 96.4]));
     },
-    armF: (ctx, a, mode, S, D) => sleeve(ctx, a, mode, D, 'F'),
-    armN: (ctx, a, mode, S, D) => sleeve(ctx, a, mode, D, 'N'),
+    armN: (ctx, a, mode, S, D) => {
+      arm(ctx, a, mode, D, 'N');
+      sleeve(ctx, a, mode, D, 'N');
+    },
     // (her far hand is drawn in front of her body, holding the trug: farArmFront)
     handFskin: () => {},
     handNskin: (ctx, a, mode, S, D) => {
@@ -2394,6 +1523,9 @@ const DRESS = {
   pose,
 };
 const R = dressRig('maiden', DRESS);
+// (the rig's kit for limbs.js: its skin, and the hips' frame to lay the dungarees' one light in)
+KIT.skin = R.D.skin;
+KIT.hips = (ctx, a) => enter(ctx, a, R.D, 'torso');
 // (the shortened legs' drop, in the rig's drawn units)
 const DROP = DROP_BODY * R.D.SC;
 const rig = R.rig;
