@@ -698,7 +698,7 @@ export const SIDE_SCENES = {
   ],
   lumen_fallen_done: [
     { together: [{ walk: 'player', to: 790, speed: 90 }, { face: 'lumen', to: 'player' }] },
-    { who: 'player', text: 'No star up there. Just a crater on Howling Rock, and Meteor Maidens climbing out of it, warm as bread, all of them trying to punch their way back up to the sky.' },
+    { who: 'player', text: 'No star up there. Just a crater on Howling Rock, and Comet Foals climbing out of it, warm as bread, all of them trying to gallop back up into the sky.' },
     { together: [{ emote: 'lumen', kind: '?', dur: 1.4 }, { wait: 0.5 }] },
     { who: 'lumen', text: 'Uphill. Toward the sky.', mood: 'surprised' },
     { together: [{ wait: 0.6 }, { emote: 'lumen', kind: 'idea', dur: 1.6 }] },
@@ -1274,7 +1274,7 @@ export const SIDE_SCENES = {
     { who: 'vex', text: "Get behind them. Always behind. A moth at your back is a moth you never saw.", mood: 'happy' },
   ],
   trial_kestrel: [
-    { who: 'kestrel', text: "Fifteen Meteor Maidens up on Moonlit Ridge. Rock fists, comet hair, and they hit like a falling star. Keep your distance and your aim true." },
+    { who: 'kestrel', text: "Fifteen Comet Foals up on Moonlit Ridge. Wobbly legs, comet tails, and they kick like a falling star. Keep your distance and your aim true." },
     { who: 'kestrel', text: "And if one comes at you, hop back. Always hop back. A sunbird doesn't stand there getting pecked.", mood: 'happy' },
   ],
   trial_kestrel_done: [

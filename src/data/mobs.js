@@ -858,15 +858,14 @@ export const MOBS = {
     speed: 32, rest: [8, 13], w: 30, h: 44, art: 'mothlibrarian', moves: ['quill', 'ink', 'pages'], drops: [{ id: 'moth_scale', chance: 0.4 }, { id: 'astral_shard', chance: 0.08 }],
     fight: { every: 1.9, reach: 38, windup: 0.4 },
   }),
-  // The Meteor Maiden (2026-11-22, replacing the Meteor Golem; rebuilt 2026-11-26 to today's standard on
-  // her own copy of the kid base, render/meteormaiden/): a fallen-star tomboy with rock gauntlets and a
-  // comet for a ponytail. She strolls (an unhurried 22: her legs are short and quick steps looked
-  // frantic), and fights with a Meteor Smash, a Shooting Star uppercut and a Comet Combo; `rest` long
-  // enough for a piece of her idle act. (The id stays for saves and quests.)
+  // The Comet Foal (2026-12-15, render/cometfoal/, replacing the Meteor Maiden in her slot): a piece of the fallen star
+  // that woke up as a newborn foal, all wobbly legs, a comet's tail for a mane and a plaster on her knee, trying to gallop
+  // home into the sky. Her moves read from the moment she's bumped (a field monster's touch is its blow): Clumsy Gallop,
+  // Star Sneeze, Shooting-star Kick. `rest` long enough for her idle acts. A slow newborn's walk, half the base's speed.
+  // (The id stays for saves and quests; the drops too, they're pieces of the star.)
   meteorgolem: mob({
-    id: 'meteorgolem', name: 'Meteor Maiden', level: 33, hp: 3800, atk: 150, def: 46, acc: 94, eva: 4, exp: 1600, gold: [18, 35],
-    speed: 22, rest: [8, 13], w: 28, h: 44, art: 'meteormaiden', moves: ['smash', 'uppercut', 'combo'], drops: [{ id: 'meteorite', chance: 0.45 }, { id: 'astral_shard', chance: 0.12 }],
-    // (Her smash winds up long and slow: the gauntlet raised high, sparks gathering.)
+    id: 'meteorgolem', name: 'Comet Foal', level: 33, hp: 3800, atk: 150, def: 46, acc: 94, eva: 4, exp: 1600, gold: [18, 35],
+    speed: 14, rest: [8, 13], w: 30, h: 44, art: 'cometfoal', moves: ['tumble', 'sneeze', 'starKick'], drops: [{ id: 'meteorite', chance: 0.45 }, { id: 'astral_shard', chance: 0.12 }],
     fight: { every: 2.4, reach: 46, windup: 0.65 },
   }),
   geminighosts: mob({

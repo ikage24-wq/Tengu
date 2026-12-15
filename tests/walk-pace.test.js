@@ -157,7 +157,7 @@ const BEFORE = new Set(`macgoblin leafling mosstort puddlekid boneknight
   lamia lamiatrainee saunalamia lamiamanager tansy chanterelle nightquill alder porcelaindoll
   candlebride topiarydryad lanternghost teahatter pumpkinbutler waltzrondo waltzminuet velvet marigold octoscholar abyssia
   coralie musicballerina tindrummer jackbox marionette teddystrong balloonseller leonie marionetta gearheart cometcourier
-  nebulawitch meteorgolem geminighosts folio eclipsesol eclipseluna astraea gummybear cottoncandy lollipopwitch peppermint
+  nebulawitch geminighosts folio eclipsesol eclipseluna astraea gummybear cottoncandy lollipopwitch peppermint
   toffee gretel bonbon understudy primadonna mugboss noodledragon monday gunner barnacleknight harpist gale matriarch
   whalestorm crystalking nightking alarm grandkettle ophidia`.split(/\s+/));
 const OWN_PACE = { ermine: 'surfs on its scarf board: no steps, no stride' };

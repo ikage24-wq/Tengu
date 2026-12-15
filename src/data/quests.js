@@ -184,13 +184,13 @@ export const QUESTS = {
   },
   // Kestrel's trial for a Sunfeather before her level 30 path (the Phoenix or the Songbird). (Out on
   // the field like the other trials since the 2026-11-21 playthrough: its Comet Couriers only lived
-  // inside the Star Observatory, four group runs for one trial. Fifteen Meteor Maidens are about the
+  // inside the Star Observatory, four group runs for one trial. Fifteen Comet Foals are about the
   // same work as twenty couriers, and Lumen wants them gone too.)
   archer_trial: {
     // (Put away while the Archer's paths are retired, 2026-12-05: Kestrel no longer offers it.)
     retired: true,
     id: 'archer_trial', name: "The Archer's Trial", giver: 'kestrel', minLevel: 30, family: 'archer',
-    text: "Anyone can hit a scarecrow. Up on Moonlit Ridge the Meteor Maidens come down with the falling stars, and they hit like them too. Bring down 15 of them, from a good long way off, and I'll show you the two ways a sunbird can grow up.",
+    text: "Anyone can hit a scarecrow. Up on Moonlit Ridge the Comet Foals came down with the falling star, and they kick like one too. Bring down 15 of them, from a good long way off, and I'll show you the two ways a sunbird can grow up.",
     objectives: [{ type: 'kill', mob: 'meteorgolem', count: 15 }],
     rewards: { exp: 76000, gold: 1900, items: [{ id: 'elixir', qty: 5 }] },
   },
@@ -472,7 +472,7 @@ export const QUESTS = {
 
   // Observatory Steps.
   // Professor Lumen's story: the night the sky stood still, one star fell anyway, onto Moonlit
-  // Ridge. Where it landed, girls climbed out of the crater: the Meteor Maidens aren't guarding the star,
+  // Ridge. Where it landed, foals climbed out of the crater: the Comet Foals aren't guarding the star,
   // they ARE it, in pieces, trying to stand up and go home. He builds a telescope that works
   // backwards, and from the top of Howling Rock you send the star home (and he points you on to a
   // fox in the Grove who keeps borrowing his maps).
@@ -484,13 +484,13 @@ export const QUESTS = {
   },
   lumen_fallen: {
     id: 'lumen_fallen', name: 'Where It Landed', giver: 'lumen', minLevel: 30, prereq: 'lumen_lens',
-    text: "A star fell while the sky stood still. That shouldn't be possible. I adore it. It came down on Howling Rock, high on the ridge, and since then there have been girls up there with comets for ponytails, punching the rocks. Climb up and have a look, and settle 15 of those Meteor Maidens. Gently, if you can. I have a theory, and it's a sad one.",
+    text: "A star fell while the sky stood still. That shouldn't be possible. I adore it. It came down on Howling Rock, high on the ridge, and since then there have been foals up there with comets for tails, jumping at the sky and falling on their noses. Climb up and have a look, and settle 15 of those Comet Foals. Gently, if you can. I have a theory, and it's a sad one.",
     objectives: [{ type: 'visit', map: 'ridge', above: 520, place: 'the top of Howling Rock' }, { type: 'kill', mob: 'meteorgolem', count: 15 }],
     rewards: { exp: 100000, gold: 2600, items: [] },
   },
   lumen_chips: {
     id: 'lumen_chips', name: 'Pieces of a Star', giver: 'lumen', minLevel: 32, prereq: 'lumen_fallen',
-    text: "A telescope brings the sky down to you. Turned around, it should send something back up. In theory. I've never tried. I'm building one anyway. Bring me 10 Meteorite Chips and 2 Astral Shards from the golems: the warm ones, the ones that still hum. That's the star in them.",
+    text: "A telescope brings the sky down to you. Turned around, it should send something back up. In theory. I've never tried. I'm building one anyway. Bring me 10 Meteorite Chips and 2 Astral Shards from the foals: the warm ones, the ones that still hum. That's the star in them.",
     objectives: [{ type: 'collect', item: 'meteorite', count: 10 }, { type: 'collect', item: 'astral_shard', count: 2 }],
     rewards: { exp: 62000, gold: 1600, items: [{ id: 'elixir', qty: 3 }] },
   },

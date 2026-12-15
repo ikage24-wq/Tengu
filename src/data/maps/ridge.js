@@ -48,7 +48,7 @@ export default {
     { kind: 'pine', x: 3330, s: 1 },
   ],
   // Its monsters spawn by the field rule from its own floors (data/climb.js lay()), at least the old ridge's per
-  // screen on the wider map: Lupinas on the meadow and round the den hill, Meteor Maidens up on Howling Rock.
+  // screen on the wider map: Lupinas on the meadow and round the den hill, Comet Foals up on Howling Rock.
   spawnRule: {
     monsters: 34,
     ground: 9,

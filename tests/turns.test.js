@@ -28,7 +28,7 @@ const RENDER = fileURLToPath(new URL('../src/render/', import.meta.url));
 // (the monsters on base copies made before this check, 2026-12-09: they still flip at once)
 // (and the Moon Moth Bellringer, 2026-12-14, on the player's word: "they dont need front view fine the cheapest fastest
 // way to do it": the field-monster replacements may flip at once)
-const BEFORE = new Set(['lamiamanager', 'lamiastaff', 'lamiatrainee', 'ophidia', 'saunalamia', 'bellmoth', 'matchagoat', 'whiskspider', 'prismscorp', 'teamerkid', 'nightoctopus']);
+const BEFORE = new Set(['lamiamanager', 'lamiastaff', 'lamiatrainee', 'ophidia', 'saunalamia', 'bellmoth', 'matchagoat', 'whiskspider', 'prismscorp', 'teamerkid', 'nightoctopus', 'cometfoal']);
 // (made the same day, before the front-view turn: still to be given theirs; listed, never quietly skipped)
 const PENDING = new Set(['yeticub']);
 const MIN_TURN = 0.3;

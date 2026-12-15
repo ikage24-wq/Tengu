@@ -3,12 +3,12 @@
 // a blank base (2026-11-26):
 //   cometcourier   Star Glider (a sugar glider, render/glider/)      nebulawitch   Nebula Knitter (an alpaca, render/alpaca/)
 //   starcarto      Constellation Starfish (render/constellation/)     mothlibrarian Raven Scribe (render/raven/)
-//   meteormaiden   Meteor Maiden (render/meteormaiden/)               geminighosts  the Mirror Twins (render/gemini/)
+//   cometfoal      Comet Foal (meteorgolem; a foal, render/cometfoal/) geminighosts  the Mirror Twins (render/gemini/)
 // (The old ids stay so old saves and quest counts keep working.) Also two little star helpers the sky
 // bosses draw with.
 
 import { T, TAU, D2R, star } from './critter.js';
-import { METEOR_MAIDEN_ART, METEOR_MAIDEN_SIZE } from '../meteormaiden/index.js';
+import { COMETFOAL_ART, COMETFOAL_SIZE } from '../cometfoal/index.js';
 import { TWIN_ART, TWIN_SIZE } from '../gemini/index.js';
 import { STAR_GLIDER_ART, STAR_GLIDER_SIZE } from '../glider/index.js';
 import { CONSTELLATION_STARFISH_ART, CONSTELLATION_STARFISH_SIZE } from '../constellation/index.js';
@@ -45,10 +45,8 @@ export const ART = {
   starcarto: CONSTELLATION_STARFISH_ART,
   // (the Raven Scribe, 2026-11-26: the Archive's copyist, a raven with a quill, render/raven/)
   mothlibrarian: RAVEN_SCRIBE_ART,
-  // (The Meteor Golem was wiped 2026-11-22; the Meteor Maiden took its place, meteorrig.js.)
-  // (rebuilt 2026-11-26 to today's standard on her own copy of the kid base, her own hair and face:
-  // render/meteormaiden/)
-  meteormaiden: METEOR_MAIDEN_ART,
+  // (a piece of the fallen star woken up as a newborn foal, 2026-12-15, in the Meteor Maiden's place)
+  cometfoal: COMETFOAL_ART,
   // (the Mirror Twins, 2026-11-24: a ghost girl and her night twin back to back, render/gemini/)
   geminighosts: TWIN_ART,
 };
@@ -57,6 +55,6 @@ export const INFO = {
   nebulawitch: { name: 'Nebula Knitter', w: NEBULA_KNITTER_SIZE.w, h: NEBULA_KNITTER_SIZE.h },
   starcarto: { name: 'Constellation Starfish', w: CONSTELLATION_STARFISH_SIZE.w, h: CONSTELLATION_STARFISH_SIZE.h },
   mothlibrarian: { name: 'Raven Scribe', w: RAVEN_SCRIBE_SIZE.w, h: RAVEN_SCRIBE_SIZE.h },
-  meteormaiden: { name: 'Meteor Maiden', w: METEOR_MAIDEN_SIZE.w, h: METEOR_MAIDEN_SIZE.h },
+  cometfoal: { name: 'Comet Foal', w: COMETFOAL_SIZE.w, h: COMETFOAL_SIZE.h },
   geminighosts: { name: 'Gemini Ghosts', ...TWIN_SIZE },
 };
