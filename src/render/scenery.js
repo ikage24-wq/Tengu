@@ -52,7 +52,7 @@ import { drawPaintedDreamTrain, drawPaintedDreamOffice, drawPaintedDreamOvertime
 import { drawPaintedDawnPalace } from './dawnpalace.js';
 import { drawPaintedHollowTrunk, drawVine, drawPaintedRootRoom, drawRootRope } from './hollowrooms.js';
 import { drawCanopyBack, drawCanopyGround, drawCanopyVine } from './canopydoor/index.js';
-import { drawBrambleBack, drawBrambleGround } from './brambletunnels/index.js';
+import { drawBrambleBack, drawBrambleGround, drawBrambleRope } from './brambletunnels/index.js';
 import { drawRootGateBack, drawRootGateGround } from './rootgate/index.js';
 import { drawKitchenBack, drawKitchenGround } from './kitchengarden/index.js';
 import { drawLoftBack, drawLoftGround } from './watchloft/index.js';
@@ -5289,6 +5289,11 @@ function drawRopes(ctx, map, cam, time = 0) {
     // (the Canopy Door's own, render/canopydoor/)
     if (ropeLook === 'cdVine') {
       drawCanopyVine(ctx, r, cam, time, map);
+      continue;
+    }
+    // (the Bramble Tunnels' knotted roots, render/brambletunnels/)
+    if (ropeLook === 'btRoot') {
+      drawBrambleRope(ctx, r, cam, time, map);
       continue;
     }
     // (the Library's rolling ladders, render/library/)

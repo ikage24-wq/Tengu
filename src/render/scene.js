@@ -73,7 +73,7 @@ import { drawSpirit, drawSoured } from './spirit.js';
 import { nextStep } from '../world/routes.js';
 import { drawZonesBack, drawZonesFront, drawCallout, drawTrialSet } from './trial.js';
 import { drawBossPlaque, drawBossReacts } from './fightui.js';
-import { drawHollowBack, drawHollowFront, drawDarkness } from './hollow.js';
+import { drawHollowBack, drawHollowFront, drawDarkness, cheerSpot } from './hollow.js';
 import { drawManorBack, drawManorFront, drawManorObject, MANOR_HINT } from './manor.js';
 import { drawCanopyObject } from './canopydoor/index.js';
 import { drawBrambleObject } from './brambletunnels/index.js';
@@ -2105,7 +2105,14 @@ function drawDungeonBack(ctx, world, cam, time) {
     world.map.cdOpen = room.cleared;
   }
   // (the Bramble Tunnels' stump house lights a window for each Sprout home: render/brambletunnels/)
-  if (world.map.id === 'hollow3') world.map.sproutsHome = room.objects.filter((o) => o.kind === 'cage' && o.done).length;
+  if (world.map.id === 'hollow3') {
+    const b = world.body;
+    world.map.btMovers = [{ x: b.x, y: b.y, vx: b.vx, rope: b.rope }, ...world.mobs.filter((m) => m.hp > 0 && !(m.spawn?.lurk && !m.revealed)).map((m) => ({ x: m.x, y: m.y }))];
+    // (how long ago each was freed, the first first)
+    world.map.btHome = room.objects.filter((o) => o.kind === 'cage' && o.done).map((o) => world.now - (o.doneAt ?? world.now - 99)).sort((p, q) => q - p);
+    if (room.cleared && !world.map.btOpen) world.map.btOpenAt = time;
+    world.map.btOpen = room.cleared;
+  }
   for (const o of room.objects) {
     const x = o.x - cam.x;
     if (x < -40 || x > VIEW_W + 40) continue;
@@ -2115,7 +2122,7 @@ function drawDungeonBack(ctx, world, cam, time) {
     else if (drawCanopyObject(ctx, o, x, gy, time)) {
       // (drawn)
     }
-    else if (o.kind === 'cage' && world.map.id === 'hollow3') drawBrambleObject(ctx, o, x, gy, time, world.now);
+    else if (o.kind === 'cage' && world.map.id === 'hollow3') drawBrambleObject(ctx, o, x, gy, time, world.now, cheerSpot(world, cam, (run.cheer ?? 1) - 1));
     else if (o.kind === 'cage') drawCage(ctx, x, gy, o.done, o.done ? 1 : o.progress, time + o.id);
     else if (!drawManorObject(ctx, o, x, gy, time, world.now) && !drawAquaObject(ctx, o, x, gy, time, world.now) && !drawCarnivalObject(ctx, o, x, gy, time, world.now) && !drawObsObject(ctx, o, x, gy, time, world.now) && !drawVolcanoObject(ctx, o, x, gy, time, world.now) && !drawTheatreObject(ctx, o, x, gy, time, world.now)) drawWhaleObject(ctx, o, x, gy, time, world.now);
     // A hint over what you can use.

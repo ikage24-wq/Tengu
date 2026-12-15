@@ -679,6 +679,8 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     if (u.kind === 'spray') continue;
     // (and the Sky Garden's skyward gusts their own streaks: render/bottlegarden/)
     if (u.kind === 'skyward') continue;
+    // (and the Bramble Tunnels' spore pools their own spores: render/brambletunnels/)
+    if (u.kind === 'spores' && map.id === 'hollow3') continue;
     if (u.kind === 'whirl') drawWhirl(ctx, u, cam, time);
     else updraft(ctx, u, cam, time);
   }

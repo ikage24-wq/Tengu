@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import hollow1 from '../src/data/maps/hollow1.js';
+import hollow3 from '../src/data/maps/hollow3.js';
+import * as BT from '../src/render/brambletunnels/layout.js';
 import * as CD from '../src/render/canopydoor/layout.js';
 
 test('the Canopy Door: everything stands on a floor, the doors and veins match the room, and everything lives', () => {
@@ -24,4 +26,28 @@ test('the Canopy Door: everything stands on a floor, the doors and veins match t
   }
   for (const thing of [CD.DOOR, CD.OUT, CD.NEST, CD.WELL, ...CD.HOLES, ...CD.RINGS]) assert.ok(thing.life, `${thing.word ?? thing.id ?? 'a thing'} says how it lives`);
   assert.equal(CD.RINGS.map((r) => r.word.slice(1)).join(' '), 'the rain was nice today');
+});
+
+test('the Bramble Tunnels: everything stands on a floor, nothing worked with Up has a rope through it, and everything lives', () => {
+  const floors = [...hollow3.platforms.map((p) => p.y), BT.GROUND];
+  const on = (x, y) => y === BT.GROUND || hollow3.platforms.some((p) => p.y === y && x >= p.x + 8 && x <= p.x + p.w - 8);
+  const things = { LEAVES: BT.LEAVES, TUFTS: BT.TUFTS, HOUSE: [[BT.HOUSE.x, BT.HOUSE.y]], SIGN: [[BT.SIGN.x, BT.SIGN.y]], BURROWS: BT.BURROWS.map((b) => [b.x, b.y]) };
+  for (const [name, list] of Object.entries(things)) for (const [x, y] of list) assert.ok(on(x, y), `${name} at ${x},${y} stands on nothing`);
+  const portal = (id) => hollow3.portals.find((p) => p.id === id);
+  assert.deepEqual([portal('west').x, portal('west').y], [BT.WEST.x, BT.WEST.y]);
+  assert.deepEqual([portal('east').x, portal('east').y], [BT.EAST.x, BT.EAST.y]);
+  // a pool under every rising column of spores
+  assert.deepEqual(hollow3.updrafts.map((u) => u.x), BT.POOLS.map((p) => p.x));
+  for (const r of hollow3.ropes) {
+    const spans = (y) => y >= r.top - 4 && y <= r.bottom + 4;
+    for (const o of hollow3.objects) if (spans(o.y)) assert.ok(Math.abs(r.x - o.x) >= 50, `the rope at ${r.x} runs through the Sprout at ${o.x}`);
+    for (const d of [BT.WEST, BT.EAST]) if (spans(d.y)) assert.ok(Math.abs(r.x - d.x) > 62, `the rope at ${r.x} crosses a door`);
+    for (const [x, , cap] of BT.GIANTS) if (r.bottom === BT.GROUND) assert.ok(Math.abs(r.x - x) > cap + 8, `the rope at ${r.x} hangs through the glowcap at ${x}`);
+    // and no bramble grows across it
+    if (r.top === 560) for (const s of BT.STEMS) for (const [x] of s) assert.ok(Math.abs(x - r.x) > 22, `bramble at ${x} crosses the rope at ${r.x}`);
+  }
+  assert.ok(floors.length === 5);
+  // a window for every Sprout
+  assert.equal(BT.WINDOWS.length, hollow3.objects.filter((o) => o.kind === 'cage').length);
+  for (const t of [BT.WEST, BT.EAST, BT.HOUSE, BT.GRANNY, BT.HAMMOCK, ...BT.BURROWS, ...BT.POOLS, ...BT.FAR, ...BT.PASSAGES]) assert.ok(t.life, `${t.id ?? t.who ?? t.x} says how it lives`);
 });

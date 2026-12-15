@@ -2640,7 +2640,7 @@ export function drawIsland(ctx, theme, p, cam, time, pi, look = null, map = null
     // (the Canopy Door's limbs and shelf fungus, render/canopydoor/)
     else if (style === 'cdLimb' || style === 'cdFungus' || style === 'cdLeaf') drawCanopyLedge(ctx, x, y, w, style, time, cam, map);
     // (the Bramble Tunnels' root logs and earth shelves, render/brambletunnels/)
-    else if (style === 'btRoot' || style === 'btEarth') drawBrambleLedge(ctx, x, y, w, style);
+    else if (style === 'btRoot' || style === 'btEarth') drawBrambleLedge(ctx, x, y, w, style, cam);
     // (the Root Gate's root shelves and sap lily pads, render/rootgate/)
     else if (style === 'rgShelf' || style === 'rgPad') drawRootGateLedge(ctx, x, y, w, style, time);
     // (Lady Chanterelle's potting shelf and drying rack, render/kitchengarden/)

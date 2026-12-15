@@ -6,7 +6,7 @@
 import { R, E, T, F, mix } from './pixel.js';
 import { ramp } from './propkit.js';
 import { art, place, face } from './scenery.js';
-import { sproutArt } from './dungeon.js';
+import { drawSprout, JOIN, SMALL } from './brambletunnels/folk.js';
 import { groupOf } from '../world/dungeon.js';
 
 const TAU = Math.PI * 2;
@@ -146,6 +146,13 @@ export function drawHollowBack(ctx, world, cam, time) {
 
 // ---------- In front of the group ----------
 
+// The freed Sprouts' places in line behind you, and where each has got to on its way there.
+const LINE = { map: null, t: 0, at: [] };
+const cheerPlace = (b, k) => [b.x - b.facing * (26 + k * 17), b.y];
+export const cheerSpot = (world, cam, k) => {
+  const [x, y] = cheerPlace(world.body, Math.min(3, k));
+  return { x: x - cam.x, y: y - cam.y };
+};
 export function drawHollowFront(ctx, world, cam, time) {
   const run = world.dungeon;
   const room = run.room;
@@ -216,15 +223,20 @@ export function drawHollowFront(ctx, world, cam, time) {
   }
   // The Sprouts you've freed, cheering along behind you; once the Heart is calm, dancing round
   // you with little hearts.
-  const n = Math.min(4, run.cheer ?? 0);
+  // (one just freed in the Bramble Tunnels is still on its way into line: render/brambletunnels/folk.js)
+  const coming = room.objects.filter((o) => o.kind === 'cage' && o.done && world.now - (o.doneAt ?? -9) < JOIN).length;
+  const n = Math.min(4, (run.cheer ?? 0) - coming);
   const b = world.body;
+  const dt = Math.min(0.1, Math.max(0, time - LINE.t));
+  LINE.t = time;
+  if (LINE.map !== world.map) Object.assign(LINE, { map: world.map, at: [] });
   const party = room.cleared && run.done ? b : null;
   for (let k = 0; k < n; k++) {
     if (party) {
       const a = time * 1.6 + (k / n) * TAU;
       const sx = party.x + Math.cos(a) * 40 - cam.x;
       const hop = Math.abs(Math.sin(time * 7 + k)) * 10;
-      place(ctx, sproutArt(true, Math.floor(time * 6 + k) % 2), sx, gy - hop);
+      drawSprout(ctx, sx, gy - hop, time, { face: 1, wave: 1, ph: k * 1.9, k: SMALL });
       const u = (time * 0.8 + k / n) % 1;
       ctx.save();
       ctx.globalAlpha = 1 - u;
@@ -239,9 +251,16 @@ export function drawHollowFront(ctx, world, cam, time) {
       ctx.restore();
       continue;
     }
-    const sx = b.x - b.facing * (24 + k * 14) - cam.x;
-    const hop = Math.abs(Math.sin(time * 6 + k * 1.3)) * 4;
-    place(ctx, sproutArt(true, Math.floor(time * 4 + k) % 2), sx, b.y - cam.y - hop);
+    // (each hurries after its place, the last in line the latest; hopping along as it goes, swaying on the spot when it's there)
+    const [tx, ty] = cheerPlace(b, k);
+    const p = (LINE.at[k] ??= { x: tx, y: ty, v: 0 });
+    if (Math.hypot(tx - p.x, ty - p.y) > 260) Object.assign(p, { x: tx, y: ty });
+    const was = p.x;
+    p.x += (tx - p.x) * (1 - Math.exp(-dt * (9 - k)));
+    p.y += (ty - p.y) * (1 - Math.exp(-dt * 14));
+    if (dt > 0) p.v += (Math.min(1, Math.abs(p.x - was) / dt / 60) - p.v) * (1 - Math.exp(-dt * 10));
+    const hop = Math.abs(Math.sin(time * 8 + k * 1.3));
+    drawSprout(ctx, p.x - cam.x, p.y - cam.y - hop * (1 + 5 * p.v), time, { face: p.v > 0.3 ? 1 : 0, wave: p.v < 0.2 && (time * 0.5 + k * 0.25) % 1 < 0.3 ? 1 : 0, r: 0.07 * Math.sin(time * 3 + k) * (1 - p.v), ph: k * 1.9, k: SMALL });
   }
 }
 

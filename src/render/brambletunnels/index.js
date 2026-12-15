@@ -1,430 +1,393 @@
-// The Bramble Tunnels (Rootwood Hollow's third room, rebuilt 2026-11-29 from the player's OK'd concept;
-// data/maps.js hollow3, `painted: 'brambletunnels'`): down under the oldest tree's roots, four levels.
-//   drawBrambleBack     the earth in cross-section (scenery.js, in place of a sky): soil and strata,
-//                       warmer up top and cooler down deep, the four tunnels dug through it, his great
-//                       sleeping roots running across it all
-//   drawBrambleGround   behind the walkers (BEHIND_GROUND; the floor is painted): the Sprouts' stump
-//                       house (a window lit for each Sprout home), the mole burrows and the mole's
-//                       things, glow-worm lanterns, the bramble clumps, the spore pools, Yomogi's
-//                       trail of mugwort leaves, the bottom floor
-//   drawBrambleLedge    the floors: root logs ('btRoot') and earth shelves ('btEarth') (terrain.js)
-//   drawBrambleObject   a Sprout in its bramble cocoon (the room's cages): the bramble loosening as
-//                       it's untangled; freed, the Sprout hops off home (render/scene.js)
-import { TAU, cr, poly, ell, rgba, lin, rad, ribbon, piece, drawPiece, star4 } from '../bossart/kit.js';
+// The Bramble Tunnels (Rootwood Hollow's third room; data/maps/hollow3.js, `painted: 'brambletunnels'`): down in the
+// earth under the oldest tree's roots. Built 2026-11-29 from the player's OK'd concept; repainted from scratch 2026-12-15
+// (the player: "We need to polish the dungeon rooms now, heavily polish it, with no mistakes, needs to feel alive and
+// lively fitting the dungeon it self"): the earth is cut through like a cake, and everyone in it is at home.
+//   layout.js   where everything stands, and how each thing lives
+//   earth.js    the burrows' back wall and the soil under each floor: its layers, stones, lost things and passages
+//   pieces.js   the great roots, the floors, the stump house, the moles' rooms, the bramble, the deep's caps and pools, the doors
+//   folk.js     the Sprouts and their cocoons, the moles, the dormice
+//   life.js     the passages' ants and worms, lanterns, blossoms, spores, the knotted roots you climb
+// and here, what's drawn when:
+//   drawBrambleBack     the earth (scenery.js, in place of a sky)
+//   drawBrambleGround   behind the walkers (scenery.js BEHIND_GROUND; the floor is painted)
+//   drawBrambleLedge    the floors (terrain.js): 'btRoot', 'btEarth'
+//   drawBrambleRope     the knotted roots (scenery.js drawRopes, `look.ropes: 'btRoot'`)
+//   drawBrambleObject   a Sprout in its cocoon, and it leaping into line behind you (scene.js; world/dungeon.js)
+// The scene tells it who's walking (map.btMovers, the hero first), how long ago each Sprout was freed (map.btHome,
+// seconds, the first freed first) and whether the way on is open (map.btOpen, map.btOpenAt): scene.js drawDungeonBack.
+import { cr, poly, clamp, lerp, smoothU } from '../bossart/kit.js';
+import { stirrer } from '../paintedprops.js';
+import { drawCarved, carvedWidth } from '../canopydoor/carve.js';
+import { hash, at, glow } from '../canopydoor/paint.js';
+import hollow3 from '../../data/maps/hollow3.js';
+import { ID, GROUND, SIZE, WEST, EAST, HOUSE, GRANNY, WINDOWS, BURROWS, LANTERNS, FAR, ROOTS, STEMS, HAMMOCK, POOLS, GIANTS, LEAVES, TUFTS, SIGN, PASSAGES, ceilY } from './layout.js';
+import { drawEarth } from './earth.js';
+import { rootPiece, rootFloorPiece, earthFloorPiece, deepFloorPiece, housePiece, barsPiece, postPiece, washPiece, signPiece, roomPiece, stemPiece, stemSpots, petalPiece, giantPiece, poolPiece, doorPath, peekPiece, stoneArchPiece, wreathPiece, barPiece, BAR_N, farPts, farPiece, bend, bendPath, farLipPiece, farMolePiece, tuftPiece, mugwortPiece, lanternPiece } from './pieces.js';
+import { JOIN, stroke, drawSprout, drawCocoon, drawBedroom, drawPantry, drawShed, drawHammock, drawGranny } from './folk.js';
+import { drawPassage, drawRootlet, drawBlossom, drawLantern, drawSpores, drawPoolLife, drawKnottedRoot } from './life.js';
 
-const ID = 'hollow3';
-const GROUND = 1080;
-const OUT = '#3a2214';
-const BARK = ['#a8744a', '#8a5a34', '#6a4226', '#4a2a16', '#2e1a0e'];
-const MOSS = ['#9ad884', '#6ab85a', '#4a8a44', '#2e5a2e'];
-// the tunnels: [x0, x1, top, floor, warm]
-const TUNNELS = [[20, 1780, 60, 300, 1], [40, 1760, 360, 560, 1], [20, 1780, 610, 820, 0], [0, 1800, 880, 1080, 0]];
-const ROOTS = [[0, 40, 900, 120, 26], [900, 110, 1800, 30, 30], [300, 330, 1500, 340, 18], [0, 600, 700, 590, 20], [1100, 590, 1800, 610, 22], [200, 860, 1600, 870, 16]];
-const HOUSE = { x: 1350, y: 300 };
-const BURROWS = [[300, 560], [900, 560], [1460, 560]];
-const LANTERNS = [[1460, 500], [420, 480], [1060, 470], [1640, 760], [260, 1010]];
-const BRAMBLES = [[0, 700, 0], [600, 700, 1], [1640, 720, 2], [200, 820, 1], [1100, 1060, 0]];
-const POOLS = [[860, 120], [1380, 100]];
-const LEAVES = [[200, 300], [600, 300], [700, 560], [1150, 560], [1700, 820], [1240, 820], [300, 1080]];
+const S = stirrer({ band: 70, fade: 1.3 });
+const FLOORS = [300, 560, 820, GROUND];
+const HS = 0.88; // the stump house's size
+let VH = 360;
+let walked = 0; // how briskly the hero is walking, eased
+const youOf = (map) => map.btMovers?.[0] ?? null;
 
-const both = (ctx, pc) => {
-  drawPiece(ctx, pc, 'line');
-  drawPiece(ctx, pc, 'fill');
-};
-const at = (ctx, x, y, pc) => {
-  ctx.save();
-  ctx.translate(x, y);
-  both(ctx, pc);
-  ctx.restore();
-};
-function glow(ctx, x, y, r, c, a) {
-  if (a <= 0.005 || r <= 0.5) return;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgba(c, a));
-  g.addColorStop(1, rgba(c, 0));
-  ctx.fillStyle = g;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
-}
-const hash = (n) => {
-  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return s - Math.floor(s);
-};
-function mossTop(x0, x1, y, lift = 4, seed = 0) {
-  const pts = [[x0, y + 2]];
-  for (let x = x0; x <= x1; x += 4) pts.push([x, y - 1 - lift * Math.abs(Math.sin(((x - x0) / 11 + hash(seed + Math.floor((x - x0) / 22)) * 0.6) * Math.PI)) * 0.8]);
-  pts.push([x1, y + 2], [x1, y + 5], [x0, y + 5]);
-  return poly(pts);
-}
-
-// ---------- Pieces ----------
-const TILE = { w: 360, h: 300 };
-function soilPiece(v) {
-  return piece(`bt:soil${v}`, [0, 0, TILE.w, TILE.h], (P) => {
-    for (let i = 0; i < 5; i++) {
-      const y = 20 + i * 60 + hash(v * 9 + i) * 20;
-      const pts = [];
-      for (let x = -10; x <= TILE.w + 10; x += 30) pts.push([x, y + Math.sin(x / 90 + i + v) * 7]);
-      P.stroke(cr(pts, false, 4), rgba(hash(v + i) < 0.5 ? '#1e100a' : '#a8784e', 0.16), 2 + hash(i * 3 + v) * 2.4);
-    }
-    for (let i = 0; i < 14; i++) {
-      const x = hash(v * 31 + i) * TILE.w;
-      const y = hash(v * 17 + i * 7) * TILE.h;
-      P.detail(ell(x, y, 2.5 + hash(i + v) * 4, 1.8 + hash(i * 5) * 3, hash(i) * 3), rgba(hash(i * 11) < 0.5 ? '#c8a080' : '#8a6a5a', 0.35));
-    }
-  }, { out: OUT, lw: 0 });
-}
-function housePiece() {
-  return piece('bt:house', [-100, -222, 100, 4], (P) => {
-    const stump = poly(cr([[-90, 0], [-84, -80], [-80, -150], [-40, -160], [40, -160], [80, -150], [84, -80], [90, 0]], true, 4));
-    P.add(stump, lin(-90, 0, 90, 0, [[0, BARK[2]], [0.45, BARK[1]], [1, BARK[3]]]), true, { lw: 2.4 });
-    for (let x = -70; x < 80; x += 22) P.stroke(cr([[x, -150], [x + 3, -80], [x - 2, 0]], false, 4), rgba('#2e1a0e', 0.3), 1.4, { clip: stump });
-    // the cut top with its rings, a mossy cap, a sprout
-    P.add(ell(0, -156, 82, 12), rad(0, -156, 82, [[0, '#f0c890'], [1, '#b07a46']]), true, { lw: 1.6 });
-    for (let r = 1; r < 5; r++) P.stroke(cr([[-r * 17, -156], [0, -156 - r * 2.6], [r * 17, -156], [0, -156 + r * 2.6]], true, 6), rgba('#8a5428', 0.4), 1);
-    P.add(poly(cr([[-96, -156], [-70, -178], [0, -186], [70, -178], [96, -156], [60, -150], [0, -158], [-60, -150]], true, 6)), lin(0, -186, 0, -150, [[0, MOSS[0]], [1, MOSS[2]]]), true, { lw: 1.4, lc: MOSS[3] });
-    P.add(poly(ribbon(cr([[0, -180], [-4, -196], [4, -210]], false, 4), () => 2, {})), MOSS[2], true, { lw: 0.8 });
-    P.add(ell(-11, -208, 12, 5.5, -0.6), MOSS[0], true, { lw: 1, lc: MOSS[3] });
-    P.add(ell(15, -212, 12, 5.5, 0.6), MOSS[0], true, { lw: 1, lc: MOSS[3] });
-    // its round door
-    P.add(poly(cr([[-18, 0], [-18, -26], [0, -46], [18, -26], [18, 0]], true, 4)), lin(0, -46, 0, 0, [[0, '#7a4a2a'], [1, '#4a2a16']]), true, { lw: 1.6 });
-    P.add(ell(10, -20, 2.5, 2.5), '#f2cc6a', true, { lw: 0.6 });
-    // the four window frames (their light is drawn over, by how many Sprouts are home)
-    for (const [x, y] of WINDOWS) P.add(ell(x, y, 15, 15), 'rgba(0,0,0,0)', true, { lw: 3, lc: '#d8a46a' });
-  }, { out: BARK[4], lw: 2.4 });
-}
-const WINDOWS = [[-50, -100], [50, -100], [-50, -50], [50, -50]];
-function sproutInWindowPiece() {
-  return piece('bt:sproutwin', [-14, -14, 14, 14], (P) => {
-    P.add(ell(0, 7, 9, 8), '#9ade7a', true, { lw: 1 });
-    P.add(ell(-4, -2, 5, 2.4, -0.6), MOSS[1], true, { lw: 0.6 });
-    P.add(ell(4, -2, 5, 2.4, 0.6), MOSS[1], true, { lw: 0.6 });
-  }, { out: '#3a7a3a', lw: 1 });
-}
-function burrowPiece() {
-  return piece('bt:burrow', [-96, -146, 96, 2], (P) => {
-    const room = poly(cr([[-92, 0], [-90, -50], [-60, -120], [0, -142], [60, -120], [90, -50], [92, 0]], true, 6));
-    P.add(room, rad(0, -40, 110, [[0, '#9a6c48'], [1, '#5a3a24']]), true, { lw: 2 });
-    for (let k = 0; k < 4; k++) P.stroke(cr([[-80 + k * 10, -10], [-60, -96 + k * 8], [0, -120 + k * 8], [60, -96 + k * 8], [80 - k * 10, -10]], false, 6), rgba('#3a2416', 0.22), 1.2, { clip: room });
-  }, { out: '#3a2416', lw: 2 });
-}
-function moleThingsPiece(i) {
-  return piece(`bt:mole${i}`, [-30, -34, 30, 2], (P) => {
-    if (i === 0) {
-      // a stone with a tiny teacup on it, and a folded hanky
-      P.add(ell(0, -6, 18, 8), '#8a7a6a', true, { lw: 1.2 });
-      P.add(poly(cr([[-6, -14], [6, -14], [5, -22], [-5, -22]], true, 2)), '#ffffff', true, { lw: 0.9 });
-      P.add(ell(0, -22, 5, 1.6), '#c8b090', true, { lw: 0.6 });
-      P.add(poly([[14, -2], [26, -2], [24, -8], [16, -8]]), '#ffd6e0', true, { lw: 0.8 });
-    } else if (i === 1) {
-      // a little stack of acorns
-      for (const [x, y] of [[-8, -6], [8, -6], [0, -18]]) {
-        P.add(ell(x, y, 6, 7), lin(0, y - 7, 0, y + 7, [[0, '#c8904e'], [1, '#8a5a2a']]), true, { lw: 0.9 });
-        P.add(ell(x, y - 6, 6.6, 3), '#6a4220', true, { lw: 0.8 });
-      }
-    } else {
-      // a tiny spade and a ball of string
-      P.add(poly(ribbon(cr([[-16, 0], [-10, -26]], false, 2), () => 1.4, {})), BARK[1], true, { lw: 0.6 });
-      P.add(ell(-10, -28, 4, 6), '#a8a8b8', true, { lw: 0.8 });
-      P.add(ell(12, -6, 7, 7), '#e8a8b8', true, { lw: 0.9 });
-    }
-  }, { out: '#3a2416', lw: 1 });
-}
-function lanternPiece() {
-  // a glow-worm in a little glass bulb hung on a root thread (soft and round, no face)
-  return piece('bt:lantern', [-10, -40, 10, 12], (P) => {
-    P.stroke([[0, -40], [0, -10]], '#4a3020', 1.6);
-    P.add(ell(0, 0, 7, 10), rad(-2, -3, 10, [[0, '#f8fff0'], [0.6, '#c8ffb0'], [1, '#7ad86a']]), true, { lw: 1 });
-    P.detail(ell(-2.5, -4, 2, 3), rgba('#ffffff', 0.8));
-  }, { out: '#3a6a2a', lw: 1 });
-}
-function bramblePiece(v) {
-  // soft bramble: round looping stems, berries, pink blossom; never a thorn
-  return piece(`bt:bramble${v}`, [-20, -110, 220, 10], (P) => {
-    for (let k = 0; k < 12; k++) {
-      const cx = hash(v * 13 + k) * 200;
-      const cy = -hash(v * 7 + k * 3) * 80;
-      const r = 14 + hash(k * 5 + v) * 18;
-      const a0 = hash(k + v * 3) * 6;
-      const pts = [];
-      for (let u = 0; u <= 1; u += 0.08) pts.push([cx + Math.cos(a0 + u * 4.2) * r, cy + Math.sin(a0 + u * 4.2) * r]);
-      P.add(poly(ribbon(pts, (u) => 3.2 - u * 1.4, { n: 14 })), lin(0, cy - r, 0, cy + r, [[0, '#7aa44a'], [1, '#4a6a2a']]), true, { lw: 0.9 });
-    }
-    for (let k = 0; k < 9; k++) {
-      const x = hash(v * 29 + k) * 200;
-      const y = -hash(v * 11 + k * 7) * 80;
-      P.add(ell(x, y, 4, 4), k % 3 ? '#8a3a6a' : '#c84a7a', true, { lw: 0.7 });
-      P.detail(ell(x - 1.2, y - 1.2, 1.2, 1.2), rgba('#ffffff', 0.6));
-    }
-    for (let k = 0; k < 6; k++) {
-      const x = hash(v * 41 + k) * 200;
-      const y = -hash(v * 19 + k * 5) * 80;
-      for (let p = 0; p < 5; p++) P.add(ell(x + Math.cos((p * TAU) / 5) * 4, y + Math.sin((p * TAU) / 5) * 4, 3.4, 2.1, p), '#ffc8dc', true, { lw: 0.5 });
-      P.add(ell(x, y, 1.8, 1.8), '#ffd86a', false);
-    }
-  }, { out: '#2e4a1e', lw: 1 });
-}
-function poolPiece(w) {
-  return piece(`bt:pool${w}`, [-w / 2 - 14, -14, w / 2 + 14, 14], (P) => {
-    const pool = ell(0, 0, w / 2, 10);
-    P.add(pool, lin(0, -10, 0, 10, [[0, '#c8fff0'], [0.5, '#7ae0d0'], [1, '#3a8a8a']]), true, { lw: 1.6, lc: '#2a5a5a' });
-    P.detail(ell(-w * 0.15, -3, w * 0.18, 2.4), rgba('#ffffff', 0.6), { clip: pool, blur: 0.6 });
-    for (let k = 0; k < 6; k++) {
-      const a = Math.PI + (k / 5) * Math.PI;
-      P.add(ell(Math.cos(a) * (w / 2), Math.sin(a) * 10 - 1, 7, 4), k % 2 ? '#6a6a7a' : '#5a5a6a', true, { lw: 0.8 });
-    }
-  }, { out: '#2a3a3a', lw: 1.4 });
-}
-function leafPiece() {
-  // a mugwort leaf (Yomogi's), lobed, soft
-  return piece('bt:leaf', [-12, -24, 12, 2], (P) => {
-    const l = poly(cr([[0, 0], [-6, -6], [-9, -12], [-4, -14], [-6, -19], [0, -23], [6, -19], [4, -14], [9, -12], [6, -6]], true, 3));
-    P.add(l, lin(0, -23, 0, 0, [[0, '#8ad88a'], [1, '#3a8a4a']]), true, { lw: 1 });
-    P.stroke([[0, 0], [0, -20]], rgba('#2e6a3a', 0.8), 1);
-  }, { out: '#2e5a2e', lw: 1 });
-}
-// A ledge's body, `w` long and `d` deep, its top flat, its ends rounded: the curve through a few points spaced a
-// whole ledge apart overshot at the ends (a thin lip sticking out past them, lumps under it), so the ends are their own
-// closely spaced curves.
-function ledgeBody(w, d) {
-  const capR = cr([[w - 8, -1], [w - 2, 3], [w, 10], [w, d - 8], [w - 3, d - 3], [w - 10, d]], false, 4);
-  const capL = cr([[10, d], [3, d - 3], [0, d - 8], [0, 10], [2, 3], [8, -1]], false, 4);
-  return poly([[8, -1], [w / 2, -1.5], ...capR, [w / 2, d + 1.5], ...capL]);
-}
-function rootLedgePiece(w) {
-  return piece(`bt:root${w}`, [-6, -14, w + 6, 34], (P) => {
-    const body = ledgeBody(w, 28);
-    P.add(body, lin(0, 0, 0, 30, [[0, BARK[1]], [0.55, BARK[2]], [1, BARK[3]]]), true, { lw: 2 });
-    for (let x = 16; x < w - 10; x += 52) P.stroke([[x, 8], [x + 26, 20]], rgba('#d8a46a', 0.26), 1.5, { clip: body });
-    P.add(mossTop(3, w - 3, 3, 3.5, w), lin(0, -5, 0, 7, [[0, MOSS[0]], [1, MOSS[2]]]), true, { lw: 1, lc: MOSS[3] });
-    for (let x = 30; x < w - 20; x += 90 + Math.round(hash(x) * 30)) P.add(ell(x, 30, 3, 6), MOSS[2], true, { lw: 0.6 });
-  }, { out: BARK[4], lw: 2 });
-}
-function earthLedgePiece(w) {
-  return piece(`bt:earth${w}`, [-6, -10, w + 6, 30], (P) => {
-    const body = poly(cr([[0, 0], [w, 0], [w - 8, 20], [w - 30, 26], [30, 26], [8, 20]], true, 4));
-    P.add(body, lin(0, 0, 0, 26, [[0, '#b8885a'], [0.5, '#8a6040'], [1, '#5a3a24']]), true, { lw: 2 });
-    for (let x = 20; x < w - 16; x += 34 + Math.round(hash(x + w) * 20)) P.add(ell(x, 12 + hash(x) * 8, 3 + hash(x * 3) * 3, 2 + hash(x * 7) * 2), rgba('#d8b890', 0.45), false);
-    P.detail(poly([[4, 0], [w - 4, 0], [w - 5, 3], [5, 3]]), rgba('#e8c8a0', 0.5));
-  }, { out: '#3a2416', lw: 2 });
-}
-function floorPiece(w) {
-  return piece(`bt:floor${w}`, [0, -6, w, 40], (P) => {
-    P.add(poly([[0, 0], [w, 0], [w, 40], [0, 40]]), lin(0, 0, 0, 40, [[0, '#6a5a6a'], [0.4, '#4a3a4a'], [1, '#22182e']]), false);
-    for (let x = 12; x < w; x += 40 + Math.round(hash(x) * 24)) P.detail(ell(x, 12 + hash(x * 3) * 14, 4 + hash(x) * 4, 2.4), rgba('#8a7a8a', 0.4));
-    P.add(mossTop(0, w, 1, 3, 5), lin(0, -4, 0, 5, [[0, '#8ab88a'], [1, '#5a7a5a']]), false);
-  }, { out: OUT, lw: 0 });
-}
-// a Sprout and the bramble cocoon round it
-function sproutPiece() {
-  return piece('bt:sprout', [-16, -40, 16, 2], (P) => {
-    P.add(ell(0, -13, 13, 13.5), rad(-4, -18, 18, [[0, '#c8f8a8'], [1, '#7ac85a']]), true, { lw: 1.4 });
-    P.detail(ell(-4, -20, 4, 2.4), rgba('#ffffff', 0.55));
-    // little dot eyes and a smile, a leaf pair on top
-    P.add(ell(-4.5, -14, 1.8, 2.2), '#2a3a2a', false);
-    P.add(ell(4.5, -14, 1.8, 2.2), '#2a3a2a', false);
-    P.stroke(cr([[-2.5, -9], [0, -7.5], [2.5, -9]], false, 4), '#2a3a2a', 1);
-    P.add(ell(-6, -27, 7, 3.4, -0.6), MOSS[1], true, { lw: 0.8, lc: MOSS[3] });
-    P.add(ell(6, -27, 7, 3.4, 0.6), MOSS[1], true, { lw: 0.8, lc: MOSS[3] });
-  }, { out: '#3a7a3a', lw: 1.4 });
-}
-function cocoonPiece(k) {
-  // k: how wound it still is, 4 loops down to 0 (each a soft bramble loop round the Sprout)
-  return piece(`bt:cocoon${k}`, [-34, -72, 34, 4], (P) => {
-    for (let i = 0; i < k; i++) {
-      const a0 = 0.5 + i * 0.7;
-      const pts = [];
-      for (let u = 0; u <= 1; u += 0.06) pts.push([Math.cos(a0 + u * 4.4) * (24 - i * 2), -30 + Math.sin(a0 + u * 4.4) * (30 - i * 3)]);
-      P.add(poly(ribbon(pts, () => 2.4, { n: 18 })), lin(0, -60, 0, 0, [[0, '#7aa44a'], [1, '#4a6a2a']]), true, { lw: 0.8 });
-    }
-    if (k > 1) {
-      P.add(ell(18, -48, 4, 4), '#c84a7a', true, { lw: 0.6 });
-      P.add(ell(-20, -12, 3.5, 3.5), '#8a3a6a', true, { lw: 0.6 });
-    }
-    if (k > 2) for (let p = 0; p < 5; p++) P.add(ell(-14 + Math.cos((p * TAU) / 5) * 3.6, -54 + Math.sin((p * TAU) / 5) * 3.6, 3, 1.9, p), '#ffc8dc', true, { lw: 0.5 });
-  }, { out: '#2e4a1e', lw: 1 });
-}
-
-// ---------- The earth in cross-section ----------
+// ---------- The earth ----------
 export function drawBrambleBack(ctx, t, cam, width, height, time, layerY, air, map) {
   if (map?.id !== ID) return;
+  VH = height;
+  S.tick(time, map.btMovers);
+  walked += (Math.min(1, Math.abs(youOf(map)?.vx ?? 0) / 90) - walked) * 0.12;
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
-  const g = ctx.createLinearGradient(0, 0, 0, map.height);
-  g.addColorStop(0, '#5a3a28');
-  g.addColorStop(0.35, '#4a2e22');
-  g.addColorStop(0.7, '#3a2430');
-  g.addColorStop(1, '#22182e');
-  ctx.fillStyle = g;
-  ctx.fillRect(cam.x, cam.y, width, height);
-  const x0 = Math.floor(cam.x / TILE.w) * TILE.w;
-  const y0 = Math.floor(cam.y / TILE.h) * TILE.h;
-  for (let y = y0; y < cam.y + height; y += TILE.h) for (let x = x0; x < cam.x + width; x += TILE.w) at(ctx, x, y, soilPiece(((x / TILE.w) * 3 + (y / TILE.h) * 5) % 4));
-  // the tunnels dug through it, each a softer, lighter hollow (the floors run in them)
-  for (const [a, b, top, floor, warm] of TUNNELS) {
-    if (floor < cam.y - 10 || top > cam.y + height + 10) continue;
-    const tg = ctx.createLinearGradient(0, top, 0, floor);
-    tg.addColorStop(0, warm ? 'rgba(122,82,54,0)' : 'rgba(74,54,84,0)');
-    tg.addColorStop(0.3, warm ? '#7a5236' : '#4a3654');
-    tg.addColorStop(1, warm ? '#8a6040' : '#3a2a46');
-    ctx.fillStyle = tg;
-    ctx.beginPath();
-    ctx.moveTo(a, floor);
-    ctx.bezierCurveTo(a - 30, top + 40, a + 60, top, a + 160, top);
-    ctx.lineTo(b - 160, top);
-    ctx.bezierCurveTo(b - 60, top, b + 30, top + 40, b, floor);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(30,16,10,0.45)';
-    ctx.lineWidth = 3;
-    ctx.stroke();
+  drawEarth(ctx, cam, width, height);
+  // each level's own light: lamplight, hearths, green shade, the pools
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [x, y, rx, ry, c, a] of [[420, 210, 420, 120, '#c87a38', 0.2], [1350, 210, 420, 130, '#d88a40', 0.22], [900, 480, 900, 110, '#c8702c', 0.16], [700, 740, 420, 100, '#8a58a0', 0.2], [1500, 740, 400, 100, '#8a58a0', 0.2], [860, 1040, 420, 150, '#2c9ca4', 0.34], [1380, 1040, 400, 150, '#2c9ca4', 0.34], [160, 1000, 260, 130, '#2c8c98', 0.26]]) {
+    if (x + rx > cam.x && x - rx < cam.x + width && y + ry > cam.y && y - ry < cam.y + height) glow(ctx, x, y, rx, c, a * (1 + 0.12 * Math.sin(time * 0.8 + x)), ry);
   }
-  // his great sleeping roots, running across it all
+  ctx.restore();
+  ctx.restore();
+}
+
+// ---------- The stump house ----------
+// (the rest of the family's in: at every Sprout freed another of them puts a light on and waves)
+function drawHouse(ctx, map, time) {
+  const { x, y } = HOUSE;
+  const home = (map.btHome ?? []).map((t) => smoothU(clamp((t - JOIN) / 0.8, 0, 1)));
+  // its washing
+  const line = (u) => [1500 + u * 112, 300 - 88 + 15 * Math.sin(Math.PI * u) + 1.4 * Math.sin(time * 1.3 + u * 3)];
+  for (const px of [1500, 1612]) at(ctx, postPiece(), px, y);
   ctx.lineCap = 'round';
-  for (const [a, ay, b, by, w] of ROOTS) {
-    if (Math.max(ay, by) + 60 < cam.y || Math.min(ay, by) - 60 > cam.y + height) continue;
-    ctx.beginPath();
-    ctx.moveTo(a, ay);
-    ctx.bezierCurveTo(a + (b - a) * 0.3, ay + 40, a + (b - a) * 0.7, by - 40, b, by);
-    ctx.strokeStyle = '#3a2214';
-    ctx.lineWidth = w;
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(160,110,70,0.45)';
-    ctx.lineWidth = w * 0.25;
-    ctx.stroke();
+  const L = [];
+  for (let k = 0; k <= 14; k++) L.push(line(k / 14));
+  stroke(ctx, L, '#4a2c20', 2.4);
+  stroke(ctx, L, '#e8c898', 1.2);
+  for (let k = 0; k < 4; k++) {
+    const [wx, wy] = line(0.16 + k * 0.225);
+    const e = S.at(`w${k}`, wx, y, 44);
+    at(ctx, washPiece(k), wx, wy, 0.07 * Math.sin(time * 1.5 - k * 0.8) + e * 0.22 * Math.sin(time * 6 - k));
   }
+  drawGranny(ctx, GRANNY.x, GRANNY.y, time, S.at('gran', GRANNY.x, y, 90), map.btOpen);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(HS, HS);
+  // smoke, in soft round puffs
+  for (let k = 0; k < 6; k++) {
+    const u = (time * 0.13 + k / 6) % 1;
+    ctx.fillStyle = `rgba(255,240,226,${0.5 * Math.sin(Math.PI * u ** 0.6)})`;
+    ctx.beginPath();
+    ctx.arc(47 + 9 * Math.sin(u * 5 + time * 0.3) + u * 10, -244 - u * 26, 3 + u * 9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  at(ctx, housePiece(), 0, 0);
+  const size = 60 / carvedWidth('SPROUTS', 1);
+  drawCarved(ctx, 'SPROUTS', 0, -68 + size / 2, size);
+  WINDOWS.forEach(([wx, wy], i) => {
+    const a = home[i] ?? 0;
+    if (a > 0) {
+      glow(ctx, wx, wy, 46, '#ffd47a', a * (0.6 + 0.06 * Math.sin(time * 2.1 + i)));
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(wx, wy, 13.2, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#ffe6a0';
+      ctx.fillRect(wx - 14, wy - 14, 28, 28);
+      glow(ctx, wx, wy - 4, 18, '#fffbe0', 0.9);
+      const j = Math.abs(Math.sin(time * (map.btOpen ? 4.4 : 2) + i * 1.3));
+      drawSprout(ctx, wx, wy + 18 + (1 - a) * 20 - j * (map.btOpen ? 4 : 1.4), time, { face: map.btOpen ? 1 : 0, wave: 1, ph: i * 2.1, k: 0.72 });
+      ctx.restore();
+    }
+    at(ctx, barsPiece(), wx, wy);
+  });
+  ctx.restore();
+}
+
+// ---------- The two doors ----------
+const BUDS = [[-45, -62, -0.6], [-24, -106, -0.3], [24, -106, 0.3], [44, -62, 0.6]];
+function drawWest(ctx, time) {
+  ctx.save();
+  ctx.translate(WEST.x, WEST.y);
+  ctx.save();
+  ctx.clip(doorPath());
+  at(ctx, peekPiece(false), 0, 0);
+  glow(ctx, -8, -62, 40, '#fff0b8', 0.55 + 0.1 * Math.sin(time * 5.1) + 0.06 * Math.sin(time * 8.3));
+  for (let k = 0; k < 5; k++) {
+    const u = (time * 0.12 + k / 5) % 1;
+    glow(ctx, -22 + hash(k) * 44 + 3 * Math.sin(time + k * 2), -4 - u * 76, 2.8, '#fff4c8', Math.sin(u * Math.PI) * 0.9);
+  }
+  ctx.restore();
+  at(ctx, stoneArchPiece(), 0, 0);
+  ctx.restore();
+}
+function drawEast(ctx, map, time) {
+  const open = map.btOpen ? smoothU(clamp((time - (map.btOpenAt ?? -9)) / 1.6, 0, 1)) : 0;
+  ctx.save();
+  ctx.translate(EAST.x, EAST.y);
+  ctx.save();
+  ctx.clip(doorPath());
+  at(ctx, peekPiece(true), 0, 0);
+  for (const [k, x, y] of [[0, -16, -70], [1, -8, -54], [2, -20, -40], [3, 18, -40], [4, 0, -80]]) glow(ctx, x, y, 4, '#ffffff', 0.5 + 0.5 * Math.sin(time * 1.7 + k * 2));
+  if (open < 1) {
+    ctx.fillStyle = `rgba(26,14,44,${0.4 * (1 - open)})`;
+    ctx.fillRect(-50, -110, 100, 130);
+    // the bramble across it, each stem drawn back its own way
+    for (let v = 0; v < BAR_N; v++) {
+      const s = v % 2 ? 1 : -1;
+      const b = 0.7 * Math.sin(time * 1.1 + v * 1.4);
+      const u = clamp(open * 1.5 - v * 0.1, 0, 1);
+      at(ctx, barPiece(v), s * u * 78 + b * 0.4, (v > 2 ? -1 : 0.3) * u * 60 + b, s * u * 0.5);
+    }
+  }
+  ctx.restore();
+  at(ctx, wreathPiece(), 0, 0);
+  // a bud for each Sprout, opening as it's freed
+  BUDS.forEach(([x, y, r], i) => {
+    const t = map.btHome?.[i];
+    const o = t == null ? 0 : smoothU(clamp(t / 1.1, 0, 1));
+    if (o > 0) glow(ctx, x, y, 26, '#ffc0dc', o * (0.6 + 0.12 * Math.sin(time * 2 + i)));
+    drawBlossom(ctx, x, y, r + 0.06 * Math.sin(time * 1.2 + i * 2), o, 1.15 + 0.2 * Math.sin(o * Math.PI));
+  });
+  if (open > 0) glow(ctx, 0, -44, 84, '#d8ccff', 0.42 * open);
+  ctx.restore();
+}
+
+// ---------- The tunnels further in ----------
+function drawFar(ctx, F, time) {
+  const s = F.x * 0.37;
+  ctx.save();
+  ctx.translate(F.x, F.y);
+  at(ctx, farPiece(F), 0, 0);
+  ctx.save();
+  ctx.clip(poly(farPts(F.rx, F.ry, F.x)));
+  const c = F.cool ? '#a8f4ff' : '#ffdc98';
+  const [near1, end] = [bend(F, 1), bend(F, 4)];
+  glow(ctx, end.x, 0, F.rx * 0.6, c, 0.5 + 0.08 * Math.sin(time * 4.3 + s) + 0.05 * Math.sin(time * 7.1 + s), F.ry * 0.7);
+  // a little lamp on the first beam
+  const [lx, ly] = [near1.x - near1.d * near1.w * 0.45, near1.top * 0.6];
+  const sw = 0.12 * Math.sin(time * 1.3 + s);
+  glow(ctx, lx - sw * 8, ly + 10, 20, c, 0.8 + 0.1 * Math.sin(time * 5 + s));
+  ctx.strokeStyle = F.cool ? '#2a2450' : '#42221e';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(lx, ly);
+  ctx.lineTo(lx - sw * 8, ly + 8);
+  ctx.stroke();
+  ctx.fillStyle = '#fffbe0';
+  ctx.beginPath();
+  ctx.ellipse(lx - sw * 8, ly + 10.4, 2.3, 2.9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // (by it goes, one way and then the other, with a good while between)
+  const q = time / 17 + hash(s);
+  const u = (q % 1) / 0.42;
+  if (u < 1) {
+    const b = bend(F, 2);
+    const d = Math.floor(q) % 2 ? -1 : 1;
+    const x = b.x + d * (u * 2 - 1) * (b.w + 20);
+    const y = b.floor + 0.5 - Math.abs(Math.sin(time * 5)) * 1.1;
+    ctx.save();
+    ctx.clip(bendPath(F, 2));
+    glow(ctx, x + d * 9, y - 6, 18, '#fff0b0', 0.85);
+    at(ctx, farMolePiece(F.cool), x, y, 0.05 * Math.sin(time * 5), d * 0.62, 0.62);
+    ctx.restore();
+  }
+  for (let k = 0; k < 4; k++) {
+    const v = (time * 0.1 + k / 4 + hash(k + s)) % 1;
+    glow(ctx, (hash(k * 3 + s) - 0.5) * F.rx * 1.4, F.ry * 0.5 - v * F.ry * 1.2, 2.6, c, Math.sin(v * Math.PI) * 0.8);
+  }
+  ctx.restore();
+  at(ctx, farLipPiece(F), 0, 0);
   ctx.restore();
 }
 
 // ---------- Behind the walkers ----------
+let under = null;
+const UNDER2 = () => {
+  if (!under) {
+    under = new Path2D();
+    under.moveTo(-20, GROUND);
+    for (let x = -20; x <= 1820; x += 10) under.lineTo(x, ceilY(2, x) - 1);
+    under.lineTo(1820, GROUND);
+    under.closePath();
+  }
+  return under;
+};
+// where a lantern hangs from: the soil's underside, or the great root under it there
+const HANGS = LANTERNS.map(([x, l]) => {
+  let y = ceilY(l, x);
+  for (const r of ROOTS) for (const [a, b] of cr(r.pts, false, 14)) if (Math.abs(a - x) < 8 && Math.abs(b - y) < 90) y = Math.max(y, b + Math.min(...r.w) * 0.4);
+  return y;
+});
+const ROOT_LINES = ROOTS.map((r) => cr(r.pts, false, 14));
+const CORDS = [...hollow3.ropes.map((r) => r.x), ...LANTERNS.map((l) => l[0]), ...hollow3.spawns.map((p) => p.x)];
+// rootlets off each one's underside, every fifty or so along the thick of it
+const DEW = ROOTS.map((r, i) => {
+  const c = ROOT_LINES[i];
+  const o = [];
+  for (let k = 0, x = 60 + hash(i) * 40; x < SIZE.w - 40; x += 34 + hash(k + i * 7) * 46, k++) {
+    const j = c.findIndex((p) => p[0] >= x);
+    const u = j / c.length;
+    if (j < 1 || u < 0.2 || u > 0.8 || c[j][1] < 30) continue;
+    // (none against a rope, a lantern's cord or a spider's root)
+    if (CORDS.some((v) => Math.abs(v - x) < 22)) continue;
+    o.push([x, c[j][1] + lerp(r.w[0], r.w[1], u) / 2 - 1, k + i * 50]);
+  }
+  return o;
+});
 export function drawBrambleGround(ctx, map, cam, width, time) {
   if (map.id !== ID) return;
+  const you = youOf(map);
+  const seen = (x0, x1, y0, y1) => x1 > cam.x && x0 < cam.x + width && y1 > cam.y && y0 < cam.y + VH;
+  const near = (x, y, rx = 40, up = 60) => seen(x - rx, x + rx, y - up, y + 20);
+  const tx = you?.x ?? 0;
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
-  const near = (x, y, r = 220) => x + r > cam.x && x - r < cam.x + width && y + r > cam.y && y - r < cam.y + 400;
-  // the old mole burrows and the mole's things
-  BURROWS.forEach(([x, y], i) => {
-    if (!near(x, y)) return;
-    at(ctx, x, y, burrowPiece());
-    glow(ctx, x, y - 70, 70, '#ffc882', 0.18);
-    at(ctx, x + (i - 1) * 40, y, moleThingsPiece(i));
-  });
-  // the Sprouts' stump house, a window lit for each Sprout home
-  if (near(HOUSE.x, HOUSE.y - 100)) {
-    at(ctx, HOUSE.x, HOUSE.y, housePiece());
-    const home = map.sproutsHome ?? 0;
-    WINDOWS.forEach(([x, y], i) => {
-      const wx = HOUSE.x + x;
-      const wy = HOUSE.y + y;
-      if (i < home) {
-        glow(ctx, wx, wy, 32, '#ffdc8c', 0.55 + 0.05 * Math.sin(time * 2 + i));
-        ctx.fillStyle = '#ffe6a0';
-      } else ctx.fillStyle = '#3a2414';
-      ctx.beginPath();
-      ctx.arc(wx, wy, 13, 0, TAU);
-      ctx.fill();
-      if (i < home) at(ctx, wx, wy + 2, sproutInWindowPiece());
-    });
+  for (const F of FAR) if (near(F.x, F.y, F.rx + 20, F.ry + 20) || near(F.x, F.y + F.ry, F.rx + 20)) drawFar(ctx, F, time);
+  for (const p of PASSAGES) if (seen(p.x0, p.x1, p.y - 24, p.y + 20)) drawPassage(ctx, p, time);
+  for (const B of BURROWS) {
+    if (!near(B.x, B.y, 120, 170)) continue;
+    at(ctx, roomPiece(B.id), B.x, B.y);
+    const e = S.at(B.id, B.x, B.y, 110);
+    if (B.id === 'bed') drawBedroom(ctx, B.x, B.y, time, e);
+    else if (B.id === 'pantry') drawPantry(ctx, B.x, B.y, time, e);
+    else drawShed(ctx, B.x, B.y, time, e, tx);
   }
-  // the bramble clumps
-  for (const [x, y, v] of BRAMBLES) if (near(x + 100, y - 40)) at(ctx, x, y, bramblePiece(v));
-  // glow-worm lanterns, swaying a little
-  LANTERNS.forEach(([x, y], i) => {
-    if (!near(x, y, 60)) return;
-    glow(ctx, x, y, 26, '#c8ffaa', 0.45 + 0.08 * Math.sin(time * 1.8 + i));
+  // his great roots, and his dreams going along them as slow light
+  ROOTS.forEach((r, i) => {
+    const ys = r.pts.map((p) => p[1]);
+    if (!seen(r.pts[0][0], r.pts[r.pts.length - 1][0], Math.min(...ys) - 50, Math.max(...ys) + 60)) return;
+    at(ctx, rootPiece(i), 0, 0);
+    const c = ROOT_LINES[i];
+    for (const [x, y, n] of DEW[i]) if (near(x, y, 20, 10) || near(x, y + 60, 20)) drawRootlet(ctx, x, y, n, time, S.at(`d${n}`, x, FLOORS.find((f) => f > y), 36), i > 3 && i !== 5);
+    const u = (time * 0.11 + i * 0.37) % 1.4;
+    for (let k = 0; k < 9; k++) {
+      const v = u - k * 0.022;
+      if (v <= 0 || v >= 1) continue;
+      const f = v * (c.length - 1);
+      const [a, b] = [c[Math.floor(f)], c[Math.min(c.length - 1, Math.floor(f) + 1)]];
+      const q = f - Math.floor(f);
+      glow(ctx, lerp(a[0], b[0], q), lerp(a[1], b[1], q), 18 - k, i > 2 ? '#a8f0e0' : '#ffd890', 0.36 * (1 - k / 9) * Math.sin(v * Math.PI));
+    }
+  });
+  if (seen(HOUSE.x - 140, 1630, 40, 320)) drawHouse(ctx, map, time);
+  if (near(WEST.x, WEST.y, 80, 140)) drawWest(ctx, time);
+  // the bramble, its blossoms opening and closing as it breathes, and wide as someone passes
+  if (seen(0, 1830, 610, 840)) {
+    // (its tops go up into the soil, so they're cut to its underside)
     ctx.save();
-    ctx.translate(x, y - 30);
-    ctx.rotate(Math.sin(time * 0.9 + i * 1.7) * 0.06);
-    ctx.translate(0, 30);
-    both(ctx, lanternPiece());
+    ctx.clip(UNDER2());
+    STEMS.forEach((pts, i) => {
+      const xs = pts.map((p) => p[0]);
+      if (!seen(Math.min(...xs) - 30, Math.max(...xs) + 30, 610, 840)) return;
+      at(ctx, stemPiece(i), 0, 0);
+      for (const [x, y, a, n] of stemSpots(i)) {
+        const e = S.at(`s${n}`, x, 820, 70);
+        const o = clamp(0.5 + 0.34 * Math.sin(time * 0.6 + n) + e * 0.6, 0, 1);
+        if (e > 0.05) glow(ctx, x, y, 20, '#ffc6e0', e * 0.5);
+        drawBlossom(ctx, x, y - 2, a * 0.2 + 0.1 * Math.sin(time * 0.9 + n) + e * 0.2 * Math.sin(time * 7 + n), o, 0.86 + 0.3 * hash(n));
+      }
+    });
     ctx.restore();
+    if (near(HAMMOCK.x, HAMMOCK.y, 80, 70) || near(HAMMOCK.x, HAMMOCK.y + 50, 80)) drawHammock(ctx, HAMMOCK, time, S.at('ham', HAMMOCK.x, 820, 110));
+    // a petal let go now and then
+    for (let k = 0; k < 9; k++) {
+      const q = time * (0.1 + 0.03 * hash(k)) + hash(k + 3);
+      const u = q % 1;
+      const sp = STEMS[k % STEMS.length][2];
+      const [x, y] = [sp[0] + (hash(k + Math.floor(q) * 5) - 0.5) * 90 + 14 * Math.sin(u * 8 + k), sp[1] + u * (814 - sp[1])];
+      if (!near(x, y, 10, 10)) continue;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, u * 8, (1 - u) * 6);
+      at(ctx, petalPiece(), x, y, Math.sin(u * 9 + k) * 1.2 + k, 0.62);
+      ctx.restore();
+    }
+  }
+  // the deep
+  if (cam.y + VH > 900) {
+    for (const [x, h, r, v] of GIANTS) {
+      if (!near(x, GROUND, r + 40, h + r + 30)) continue;
+      const e = S.at(`g${x}`, x, GROUND, r + 24);
+      const b = 0.5 + 0.5 * Math.sin(time * 1.1 + x);
+      glow(ctx, x, GROUND - h, r * 2.5, v ? '#b49cff' : '#6cf0e0', 0.28 + 0.12 * b + 0.26 * e);
+      // (it breathes; brushed, its cap nods)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x - r - 60, GROUND - h - r - 40, r * 2 + 120, h + r + 43);
+      ctx.clip();
+      at(ctx, giantPiece(h, r, v), x, GROUND + 1, 0.008 * Math.sin(time * 0.8 + x) + e * 0.025 * Math.sin(time * 6), 1 - 0.008 * Math.sin(time * 1.1 + x), 1 + 0.01 * Math.sin(time * 1.1 + x));
+      ctx.restore();
+      for (let k = 0; k < 7; k++) {
+        const u = (time * (0.12 + 0.06 * hash(k)) + hash(k + x)) % 1;
+        glow(ctx, x + (hash(k * 3 + x) - 0.5) * r * 1.8 + 5 * Math.sin(time + k), GROUND - h + r * 0.2 + u * h * 0.7, 3, v ? '#e4d8ff' : '#d0fff4', Math.sin(u * Math.PI) * (0.55 + 0.45 * e));
+      }
+    }
+  }
+  for (const u of map.updrafts ?? []) drawSpores(ctx, u, cam, VH, time, you && Math.abs(you.x - u.x) < u.w / 2 && you.y > u.top - 10 ? 1 : 0);
+  LANTERNS.forEach(([x, l, drop], i) => {
+    const top = HANGS[i];
+    if (near(x, top + drop, 80, drop + 80)) drawLantern(ctx, x, top, drop, time, S.at(`l${i}`, x, FLOORS[l], 50), lanternPiece());
   });
-  // Yomogi's trail of mugwort leaves
-  for (const [x, y] of LEAVES) {
-    if (!near(x, y, 40)) continue;
-    glow(ctx, x, y - 12, 16, '#aaffaa', 0.3 + 0.08 * Math.sin(time * 1.4 + x));
-    at(ctx, x, y, leafPiece());
+  if (near(SIGN.x, SIGN.y, 60, 80)) {
+    at(ctx, signPiece(), SIGN.x, SIGN.y);
+    const size = 46 / carvedWidth('BURROWS', 1);
+    drawCarved(ctx, 'BURROWS', SIGN.x + 1, SIGN.y - 42 + size / 2, size);
   }
-  // the bottom floor, and the spore pools on it
-  if (GROUND + 40 > cam.y && GROUND - 8 < cam.y + 400) {
-    const fx = Math.max(0, Math.floor(cam.x / 400) * 400);
-    for (let x = fx; x < Math.min(map.width, cam.x + width + 10); x += 400) at(ctx, x, GROUND, floorPiece(400));
+  if (near(EAST.x, EAST.y, 90, 150)) drawEast(ctx, map, time);
+  // the trail of mugwort leaves: a light running along it, each leaf the next one's lead
+  LEAVES.forEach(([x, y], i) => {
+    if (!near(x, y, 40, 50)) return;
+    const e = S.at(`m${i}`, x, y, 40);
+    const p = Math.max(0, Math.sin(time * 1.5 - i * 0.6)) ** 4;
+    glow(ctx, x, y - 15, 34, '#b4ffb4', 0.34 + 0.4 * p + 0.2 * e);
+    at(ctx, mugwortPiece(), x, y + 1, 0.05 * Math.sin(time * 1.2 + x) + e * 0.16 * Math.sin(time * 8), 1 + 0.06 * p);
+    for (let k = 0; k < 3; k++) {
+      const u = (time * 0.3 + k / 3 + i * 0.2) % 1;
+      glow(ctx, x - 8 + k * 8 + 3 * Math.sin(time + k), y - 18 - u * 26, 2.8, '#e2ffc8', Math.sin(u * Math.PI) * 0.8);
+    }
+  });
+  for (const [x, y, k] of TUFTS) if (near(x, y, 30, 40)) {
+    const e = S.at(`t${x}${y}`, x, y, 34);
+    at(ctx, tuftPiece(k), x, y + 1, 0.03 * Math.sin(time * 1.1 + x) + e * 0.14 * Math.sin(time * 9), 1, 1 + 0.015 * Math.sin(time * 1.6 + x));
   }
-  for (const [x, w] of POOLS) {
-    if (!near(x, GROUND, 200)) continue;
-    glow(ctx, x, GROUND, w, '#8ce6d2', 0.36 + 0.06 * Math.sin(time * 1.2 + x));
-    at(ctx, x, GROUND + 2, poolPiece(w));
+  if (cam.y + VH > GROUND - 20) {
+    at(ctx, deepFloorPiece(map.width), 0, GROUND);
+    for (const P of POOLS) if (near(P.x, GROUND, 110, 160)) {
+      glow(ctx, P.x, GROUND, 120, '#7ff0e0', 0.4 + 0.07 * Math.sin(time * 1.2 + P.x), 70);
+      at(ctx, poolPiece(P.w), P.x, GROUND + 4);
+      drawPoolLife(ctx, P, GROUND + 4, time, map.btMovers);
+    }
+  }
+  // crumbs shaken out of the roof of the level below by someone walking over it
+  const l = you ? FLOORS.findIndex((f) => Math.abs(f - you.y) < 5) + 1 : 0;
+  if (walked > 0.06 && l > 0 && l < 4) for (let k = 0; k < 7; k++) {
+    const u = (time * 0.9 + k / 7) % 1;
+    const x = you.x + (hash(k + Math.floor(time * 0.9 + k / 7) * 3) - 0.5) * 70;
+    ctx.fillStyle = `rgba(206,158,112,${walked * (1 - u) * 0.9})`;
+    ctx.beginPath();
+    ctx.ellipse(x, ceilY(l, x) + 3 + u * u * 66, 1.8, 1.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // motes adrift: dust in the lamplight above, spore light below
+  const [C, R] = [88, 74];
+  for (let gy = Math.floor(cam.y / R) - 1; gy * R < cam.y + VH; gy++) for (let gx = Math.floor(cam.x / C) - 1; gx * C < cam.x + width; gx++) {
+    const n = gx * 7.3 + gy * 13.7;
+    const x = (gx + hash(n)) * C + 24 * Math.sin(time * (0.18 + 0.14 * hash(n + 1)) + n);
+    const y = (gy + hash(n + 2)) * R + 18 * Math.sin(time * (0.22 + 0.1 * hash(n + 3)) + n * 2);
+    glow(ctx, x, y, 2.3 + 1.6 * hash(n + 4), y < 590 ? '#ffe2a8' : y < 850 ? '#f4d0ff' : '#b8fff0', 0.14 + 0.6 * Math.sin(time * 0.8 + n * 3) ** 2);
   }
   ctx.restore();
 }
 
 // ---------- The floors ----------
-export function drawBrambleLedge(ctx, x, y, w, style) {
-  ctx.save();
-  ctx.translate(x, y);
-  both(ctx, style === 'btEarth' ? earthLedgePiece(Math.round(w)) : rootLedgePiece(Math.round(w)));
-  ctx.restore();
+export function drawBrambleLedge(ctx, x, y, w, style, cam = null) {
+  const wx = x + (cam?.x ?? 0);
+  const deep = y + (cam?.y ?? 0) > 700;
+  at(ctx, style === 'btEarth' ? earthFloorPiece(Math.round(w)) : rootFloorPiece(Math.round(w), deep, wx < 1, wx + w > 1799), x, y);
 }
+export const drawBrambleRope = (ctx, r, cam, time, map) => drawKnottedRoot(ctx, r, cam, time, youOf(map));
 
-// ---------- A Sprout in its bramble cocoon ----------
-// (x, y on screen at its foot.) The bramble loosens loop by loop as it's untangled; freed, the Sprout
-// gives a hop and a cheer and bounds off home (to the stump house up top), and the loose loops lie on
-// the floor where it was.
-export function drawBrambleObject(ctx, o, x, y, time, now) {
-  const p = o.done ? 1 : o.progress ?? 0;
-  const k = o.done ? 0 : Math.max(1, 4 - Math.floor(p * 4));
-  // the loose bramble left behind
-  if (o.done) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(1, 0.4);
-    both(ctx, cocoonPiece(2));
-    ctx.restore();
-  }
-  // the Sprout: wriggling while it's caught, hopping off once free
-  const since = o.done ? now - (o.doneAt ?? now - 9) : -1;
-  if (!o.done || since < 2.2) {
-    let sx = x;
-    let sy = y - 14;
-    let a = 1;
-    if (o.done) {
-      const hop = Math.abs(Math.sin(since * 7)) * 18 * Math.max(0, 1 - since / 2.2);
-      sx += since * 60;
-      sy -= hop + Math.min(1, since * 2) * 6;
-      a = Math.min(1, (2.2 - since) / 0.5);
-      if (since < 0.6) star4Burst(ctx, x, y - 50, since);
-    } else sx += Math.sin(time * 6 + o.x) * (p > 0 ? 1.6 : 0.6);
-    ctx.save();
-    ctx.globalAlpha *= a;
-    ctx.translate(sx, sy);
-    both(ctx, sproutPiece());
-    ctx.restore();
-  }
-  if (!o.done) {
-    ctx.save();
-    ctx.translate(x, y);
-    // (the loops loosening: a little give as each comes away)
-    const give = 1 + (p * 4 - Math.floor(p * 4)) * 0.06;
-    ctx.scale(give, give);
-    both(ctx, cocoonPiece(k));
-    ctx.restore();
-  }
-  return true;
-}
-function star4Burst(ctx, x, y, t) {
-  const u = t / 0.6;
-  ctx.fillStyle = `rgba(255,250,210,${1 - u})`;
-  for (let i = 0; i < 5; i++) {
-    const a = -Math.PI / 2 + (i - 2) * 0.6;
-    const r = 10 + u * 26;
-    const cx = x + Math.cos(a) * r;
-    const cy = y + Math.sin(a) * r;
-    const s = 3 * (1 - u) + 1;
-    ctx.beginPath();
-    for (let j = 0; j < 8; j++) {
-      const b = (j * TAU) / 8;
-      const rr = j % 2 ? s * 0.3 : s;
-      ctx.lineTo(cx + Math.cos(b) * rr, cy + Math.sin(b) * rr);
-    }
-    ctx.fill();
-  }
-}
+// ---------- A Sprout in its cocoon (x, y on screen, at its foot; `to` its place in line behind you) ----------
+export const drawBrambleObject = (ctx, o, x, y, time, now, to) => drawCocoon(ctx, o, x, y, time, now, to);
