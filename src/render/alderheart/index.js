@@ -6,6 +6,7 @@
 // world/hollow.js); all of them once she sleeps (map.alCalm), and the leaves curl back from the way out.
 //   layout.js where everything stands    wall.js the rings, the roots, the knothole, the floor
 //   pieces.js what stands and hangs      folk.js the dormice who stayed
+import { phase } from '../phase.js';
 import { TAU, rgba, clamp, smoothU } from '../bossart/kit.js';
 import { hash, at, glow } from '../canopydoor/paint.js';
 import { drawVein } from '../canopydoor/life.js';
@@ -153,7 +154,7 @@ function drawBeds(ctx, map, time, near, calm) {
       const Y = sit - 4;
       if (what === 'top') {
         // it spins, leans, and never quite falls
-        const turn = time * (3 + 9 * e);
+        const turn = phase(null, `al:top${i}`, time, 3 + 9 * e);
         at(ctx, toyPiece('top'), X + 1.6 * Math.sin(turn * 0.3), Y, (0.16 - 0.1 * e) * Math.sin(turn * 0.7), 0.9 + 0.1 * Math.cos(turn), 1);
       } else if (what === 'boat') at(ctx, toyPiece('boat'), X - 2, Y, 0.09 * Math.sin(time * 1.2) + 0.12 * e * Math.sin(time * 5));
       else if (what === 'light') {
@@ -176,7 +177,7 @@ function drawBower(ctx, time, calm) {
   CROWN.forEach(([x, y, , a], i) => at(ctx, crownPiece(i), BOWER.x + x, G + y, a + 0.07 * Math.sin(time * 1.25 - x / 48) + 0.035 * Math.sin(time * 2.9 + i * 1.7)));
   // the mobile, turning on its thread high over her head
   const [x, y] = [ME, G - BOWER.h + 10];
-  const turn = time * (0.5 - 0.25 * calm);
+  const turn = phase(null, 'al:mobile', time, 0.5 - 0.25 * calm);
   stroke(ctx, [[x, y - 12], [x, y]], '#341e18', 2.6);
   stroke(ctx, [[x, y - 12], [x, y]], '#e8c898', 1.2);
   const sw = 0.04 * Math.sin(time * 0.9);
@@ -231,7 +232,7 @@ function drawLedges(ctx, map, time, near) {
     at(ctx, pc, p.x, p.y);
     if (p.style === 'alHang' && p.y > 180) {
       const e = S.at(`q${p.x}`, p.x + p.w * 0.42, p.y, 60);
-      at(ctx, coverPiece(p.w, p.x < ME ? 1 : 2), p.x, p.y, 0, 1, 1 + (0.045 + 0.06 * e) * Math.sin(time * (1.4 + 3 * e) + p.x));
+      at(ctx, coverPiece(p.w, p.x < ME ? 1 : 2), p.x, p.y, 0, 1, 1 + (0.045 + 0.06 * e) * Math.sin(phase(null, `al:cover${p.x}`, time, 1.4 + 3 * e) + p.x));
     }
   }
 }

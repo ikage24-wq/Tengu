@@ -1,6 +1,7 @@
 // What lives in the Canopy Door (render/canopydoor/): the owl family and the owlet in its nest, the little things on
 // the cut branches (a snail, a rain drip, a moth, buds, a light), the dreams that float up out of the sap well, the sap
 // in its veins, and what shows through the gaps in the trunk's wall.
+import { phase } from '../phase.js';
 import { TAU, cr, poly, ell, rgba, lin, rad, ribbon, piece, clamp, lerp } from '../bossart/kit.js';
 import { BARK, MOSS, SAP, TEAL, hash, at, glow } from './paint.js';
 import { holePts } from './wall.js';
@@ -533,7 +534,7 @@ export function drawVein(ctx, key, pts, cam, width, height, time, lit, thin = 1)
   ctx.globalCompositeOperation = 'lighter';
   const gap = 190 - 70 * lit;
   const len = D[D.length - 1];
-  for (let s = (time * (46 + 60 * lit)) % gap; s < len; s += gap) {
+  for (let s = (phase(null, `cd:sap${D.length}:${Math.round(len)}`, time, (46 + 60 * lit) / gap) % 1) * gap; s < len; s += gap) {
     let i = 0;
     // (a soft head of light, its tail thinning out behind it)
     for (let k = 9; k >= 0; k--) {

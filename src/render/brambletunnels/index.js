@@ -15,6 +15,7 @@
 //   drawBrambleObject   a Sprout in its cocoon, and it leaping into line behind you (scene.js; world/dungeon.js)
 // The scene tells it who's walking (map.btMovers, the hero first), how long ago each Sprout was freed (map.btHome,
 // seconds, the first freed first) and whether the way on is open (map.btOpen, map.btOpenAt): scene.js drawDungeonBack.
+import { phase } from '../phase.js';
 import { cr, poly, clamp, lerp, smoothU } from '../bossart/kit.js';
 import { stirrer } from '../paintedprops.js';
 import { drawCarved, carvedWidth } from '../canopydoor/carve.js';
@@ -97,7 +98,7 @@ function drawHouse(ctx, map, time) {
       ctx.fillStyle = '#ffe6a0';
       ctx.fillRect(wx - 14, wy - 14, 28, 28);
       glow(ctx, wx, wy - 4, 18, '#fffbe0', 0.9);
-      const j = Math.abs(Math.sin(time * (map.btOpen ? 4.4 : 2) + i * 1.3));
+      const j = Math.abs(Math.sin(phase(null, `bt:hop${i}`, time, map.btOpen ? 4.4 : 2) + i * 1.3));
       drawSprout(ctx, wx, wy + 18 + (1 - a) * 20 - j * (map.btOpen ? 4 : 1.4), time, { face: map.btOpen ? 1 : 0, wave: 1, ph: i * 2.1, k: 0.72 });
       ctx.restore();
     }

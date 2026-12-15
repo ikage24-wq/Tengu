@@ -37,7 +37,7 @@ export function drawPassage(ctx, p, time) {
     // in file one way along it, gone into the earth at the end (they fade as they go in and come out)
     const n = Math.round(len / 46);
     for (let k = 0; k < n; k++) {
-      const u = (time * (15 / len) + k / n + (hash(k + p.x0) * 0.35) / n) % 1;
+      const u = ((time * 15) / len + k / n + (hash(k + p.x0) * 0.35) / n) % 1;
       const x = X(u);
       ctx.save();
       ctx.globalAlpha *= Math.min(1, (u * len) / 16, ((1 - u) * len) / 16);

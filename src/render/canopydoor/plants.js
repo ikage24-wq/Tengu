@@ -1,5 +1,6 @@
 // The Canopy Door's plants (render/canopydoor/): glowcaps, sleepbells, curled ferns, hanging moss, ivy, the climbing
 // vines and the nest, each leaning and waking by itself as someone passes (`e` how stirred it is, 0..1).
+import { phase } from '../phase.js';
 import { TAU, cr, poly, ell, rgba, lin, ribbon, piece, lerp } from '../bossart/kit.js';
 import { MOSS, TEAL, hash, at, glow } from './paint.js';
 
@@ -37,7 +38,7 @@ export function drawCaps(ctx, x, y, v, time, e) {
   at(ctx, tuftPiece(), x + 2, y);
   // sparks off the caps
   for (let k = 0; k < 5; k++) {
-    const u = (time * (0.16 + e * 0.1) + hash(k + x)) % 1;
+    const u = (phase(null, `cd:caps${x}`, time, 0.16 + e * 0.1) + hash(k + x)) % 1;
     const a = Math.sin(u * Math.PI) * (0.5 + 0.5 * e);
     glow(ctx, x - 14 + hash(k * 3 + x) * 30 + Math.sin(time + k * 2) * 4, y - 24 - u * 40, 3.4, '#c8fff2', a);
   }

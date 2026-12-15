@@ -1,6 +1,7 @@
 // Who keeps the watch with her (render/watchloft/): four owlets in acorn-cup helmets, her cadets, each at a post and
 // hardly any of them awake; a bat off duty in a sleep mask; a mouse who gets into her bed while she's up. Every number
 // comes off the clock; `e` is how stirred one is by somebody passing, 0..1.
+import { phase } from '../phase.js';
 import { TAU, cr, poly, ell, rgba, lin, rad, piece, clamp, smoothU } from '../bossart/kit.js';
 import { hash, at, glow } from '../canopydoor/paint.js';
 import { stroke } from '../brambletunnels/folk.js';
@@ -253,7 +254,7 @@ const jarStar = (v) => piece(`wl:jarstar${v}`, [-6, -6, 6, 6], (P) => star(P, 0,
 export function drawJarStars(ctx, x, y, time, e) {
   glow(ctx, x, y - 13, 26, '#d8d4ff', 0.5);
   for (let i = 0; i < 4; i++) {
-    const u = time * (1.1 + 0.2 * i + 1.2 * e) + i * 1.9;
+    const u = phase(null, `wl:jar${i}`, time, 1.1 + 0.2 * i + 1.2 * e) + i * 1.9;
     const h = Math.abs(Math.sin(u));
     at(ctx, jarStar(i % 3), x - 6.4 + i * 4.3, y - 4 - h * (9 + 4 * hash(i)), 0.5 * Math.sin(u * 0.5), 1 + 0.08 * (h - 0.5), 1 - 0.16 * (1 - h) ** 4);
   }
