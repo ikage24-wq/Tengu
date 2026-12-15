@@ -4,10 +4,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import hollow1 from '../src/data/maps/hollow1.js';
+import hollow2 from '../src/data/maps/hollow2.js';
 import hollow3 from '../src/data/maps/hollow3.js';
 import hollow5 from '../src/data/maps/hollow5.js';
 import * as BT from '../src/render/brambletunnels/layout.js';
 import * as CD from '../src/render/canopydoor/layout.js';
+import * as KG from '../src/render/kitchengarden/layout.js';
 import * as RG from '../src/render/rootgate/layout.js';
 
 test('the Canopy Door: everything stands on a floor, the doors and veins match the room, and everything lives', () => {
@@ -28,6 +30,24 @@ test('the Canopy Door: everything stands on a floor, the doors and veins match t
   }
   for (const thing of [CD.DOOR, CD.OUT, CD.NEST, CD.WELL, ...CD.HOLES, ...CD.RINGS]) assert.ok(thing.life, `${thing.word ?? thing.id ?? 'a thing'} says how it lives`);
   assert.equal(CD.RINGS.map((r) => r.word.slice(1)).join(' '), 'the rain was nice today');
+});
+
+test('the Kitchen Garden: the doors and ledges are where they are drawn, nothing stands across them, and everything lives', () => {
+  const portal = (id) => hollow2.portals.find((p) => p.id === id);
+  assert.deepEqual([portal('west').x, portal('west').y], [KG.WEST.x, KG.WEST.y]);
+  assert.deepEqual([portal('east').x, portal('east').y], [KG.EAST.x, KG.EAST.y]);
+  for (const [style, L] of [['kgShelf', KG.SHELF], ['kgRack', KG.RACK]]) {
+    const p = hollow2.platforms.find((q) => q.style === style);
+    assert.deepEqual([p.x, p.y, p.w], [L.x, L.y, L.w], `${style} stands where it's drawn`);
+    for (const d of [KG.WEST, KG.EAST]) assert.ok(d.x + d.hw < p.x || d.x - d.hw > p.x + p.w, `${style} hangs across the door at ${d.x}`);
+  }
+  assert.ok(KG.EAST.x + KG.EAST.hw + 26 <= hollow2.width, 'the root arch is inside the room');
+  // each tier of her beds steps in from the one under it, with good and bad in all of them
+  KG.BEDS.tiers.forEach(([inset, h, n, , , good], i, all) => {
+    if (i) assert.ok(inset > all[i - 1][0] && h > all[i - 1][1]);
+    assert.ok(good > 0 && good < n);
+  });
+  for (const t of [KG.WEST, KG.EAST, KG.SHED, KG.HOG, KG.TEA, KG.NICHE, KG.BARROW, KG.SHELF, KG.RACK, KG.BEDS, KG.POLE]) assert.ok(t.life, `the thing at ${t.x ?? t.x0} says how it lives`);
 });
 
 test('the Bramble Tunnels: everything stands on a floor, nothing worked with Up has a rope through it, and everything lives', () => {

@@ -15,14 +15,16 @@ export default {
       // (78 up: in a jump's sure reach, 86)
       // (her potting shelf beside the door, under the window: never across the doorway)
       { x: 160, y: 462, w: 140, noRope: true, style: 'kgShelf' },
-      { x: 1120, y: 462, w: 220, noRope: true, style: 'kgRack' },
+      // (clear of the root door)
+      { x: 1104, y: 462, w: 152, noRope: true, style: 'kgRack' },
     ],
     zones: [{ name: "Chanterelle's Kitchen Garden", color: '#ffd270', mobs: [] }],
   }),
   look: { sky: ['#22141a', '#3e2620', '#6a4430'], far: '#3e2620', mid: '#5a3a28', midTrim: '#ffd270', painted: 'kitchengarden', floor: 'painted', islands: 'kgShelf', ropes: 'root', ceiling: null, clouds: false, props: [], critters: [], light: 'kitchengarden', drift: false },
   portals: [
-    { id: 'west', x: 40, y: 540, to: 'hollow1', toPortal: 'east' },
-    { id: 'east', x: 1360, y: 540, to: 'hollow3', toPortal: 'west', sealed: true },
+    // (her shed's green door, and the root arch on, both drawn with the room: render/kitchengarden/)
+    { id: 'west', x: 100, y: 540, to: 'hollow1', toPortal: 'east', way: true, labelAt: 134 },
+    { id: 'east', x: 1330, y: 540, to: 'hollow3', toPortal: 'west', sealed: true, way: true, bare: true, labelAt: 148 },
   ],
   objects: [],
   npcs: [],

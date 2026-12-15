@@ -2644,7 +2644,7 @@ export function drawIsland(ctx, theme, p, cam, time, pi, look = null, map = null
     // (the Root Gate's plaited root ledges, render/rootgate/)
     else if (style === 'rgShelf') drawRootGateLedge(ctx, x, y, w, style, time, cam);
     // (Lady Chanterelle's potting shelf and drying rack, render/kitchengarden/)
-    else if (style === 'kgShelf' || style === 'kgRack') drawKitchenLedge(ctx, x, y, w, style);
+    else if (style === 'kgShelf' || style === 'kgRack') drawKitchenLedge(ctx, x, y, w, style, time);
     // (Warden Nightquill's watch desk and the branch under her roost, render/watchloft/)
     else if (style === 'nqDesk' || style === 'nqPerch') drawLoftLedge(ctx, x, y, w, style);
     // (Mother Alder's root balconies, render/alderheart/)

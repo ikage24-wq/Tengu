@@ -2110,6 +2110,12 @@ function drawDungeonBack(ctx, world, cam, time) {
     if (room.cleared && !world.map.cdOpen) world.map.cdOpenAt = time;
     world.map.cdOpen = room.cleared;
   }
+  // (the Kitchen Garden stirs as you pass, and its root door opens once she's beaten: render/kitchengarden/)
+  if (world.map.id === 'hollow2') {
+    world.map.kgMovers = moversOf(world);
+    if (room.cleared && !world.map.kgOpen) world.map.kgOpenAt = time;
+    world.map.kgOpen = room.cleared;
+  }
   // (the Bramble Tunnels' stump house lights a window for each Sprout home: render/brambletunnels/)
   if (world.map.id === 'hollow3') {
     world.map.btMovers = moversOf(world);
