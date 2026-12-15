@@ -152,8 +152,15 @@ quality or lazy art, rigging or animation. It's a grind by design (long chase, f
   Indoor platforms are architecture (balconies, shelves, catwalks).
 - **Every map and dungeon has its own gate or door and seal,** never the woodland one.
 
-**The map remake recipe** (every remade map; the Windy Canyon is the current model, and the model moves when
-a better remake lands):
+- **Easy to run:** holding left or right crosses any ground at full speed; slopes up to ~0.65, rounded at top and
+  foot; steeper is a ledge or a cliff and looks like one. Walk each map once without jumping before showing it.
+- **Few animals:** four or five small ones a map at most, each with a reason in the place's story; life comes from
+  light, water, fire, cloth, leaves first (the player, 2026-12-15: "need to chill on the added ... critters").
+
+**The map design notebook,** `docs/design/map-design.md`: read it before designing a map, add to its log after each.
+
+**The map remake recipe** (every remade map; the Windy Canyon and Dawnlight Beach are the current models, and the
+model moves when a better remake lands):
 1. *Design first, from scratch:* the old layout is no template; keep only level band, neighbours, monsters,
    people and quest story. One landmark with the place's joke, one clear heart. Send concepts as one sheet of
    three drafts (each with two play-zoom close-ups and the hero at true size); roomy, districts by purpose.

@@ -1,0 +1,61 @@
+# Map design notebook
+
+Started 2026-12-16. The player: "its nice if you could learn map design while u go so u can design maps perfectly ...
+always open for improvement and upgrades." Read before designing a map; after every map, add what it taught to the log
+at the bottom, and change a principle when a map proves it wrong.
+
+## Before drawing anything: one page
+
+1. **The sentence.** What is this place, and what happened here just before you came? ("Your boat broke open and the
+   crabs are stealing the fluff.") Everything on the map belongs to that sentence or goes.
+2. **The job.** What the player must do here: learn, hunt, shop, pass through. A hunting map is judged on its loop, a
+   linking map on its walk, a first map on its lessons.
+3. **The beats.** Cut the walk into screens (640 px each) and give each one a single subject. Busy, calm, busy, calm;
+   never two big subjects side by side. The best view comes after the hardest climb.
+4. **The line.** Draw only the floor and the ledges, and walk it in your head: where does she slow down, where does
+   she have to stop, what is the second way round?
+
+## Guiding without arrows
+
+- The next goal shows before you can reach it: over a cliff, through an arch, in the far view.
+- Light and lines point the way: a lit cave mouth, a leaning palm, a rope hanging in clear air.
+- A new landmark only now and then: one a zone. If everything is a landmark nothing is.
+- Teach by the shape of the ground, in a safe place first; a lesson needs a floor that cannot be failed.
+- Every dead end pays: a view, a joke, a spot to gather, somebody to meet.
+
+## Ground and movement
+
+- Running is never interrupted by scenery. Slopes up to about 0.65 (35 degrees); rounded at top and foot. Steeper is
+  a ledge or a cliff, and looks like one.
+- Hops of 80 to 90 px; a jump she needs is never the highest jump she has.
+- Two ways up anything tall, different in feel (outside and fast, inside and pretty).
+- Hunting floors: long, few gaps, monsters dense enough that the next is in sight, the climb back part of the loop.
+  Empty platforms and ladders are dead time. Weak monsters low, strong ones high.
+
+## The picture
+
+- Three depths, told apart by contrast: far things pale and soft with no ink; the play band with ink and full colour;
+  nothing dark or sharp behind the hero's head.
+- Who wins the eye, in order: hero, monsters, things you use, props, background. Check it: shrink the screen, turn it
+  grey and blur it. If the hero or the way on vanishes, fix the values before adding anything.
+- One accent colour that belongs to the story, used in few places and always meaning the same thing (pink = fluff).
+- Warm against cool between zones (sunny sand, teal cave), so crossing a line feels like arriving.
+- Big shape, middle shape, small shape in each screen; leave calm sky or sea for the eye to rest.
+- What is under the ground is part of the picture: layers, buried things, never a flat fill.
+
+## Life
+
+- Life is light, water, fire, steam, cloth, leaves and things that stir as you pass, first. Animals last: four or five
+  small ones a map, each with a reason in the sentence.
+- Cause and effect across the map: what leaves one place turns up in another (fluff leaves the boat, roofs the castle).
+
+## Log
+
+**Dawnlight Beach (2026-12-15/16).** The player: "seems a bit cohesive ... really nice so far."
+- Worked: one story joining every prop; one accent colour; a warm beach against a cool cave; a window through the rock
+  that shows where you are; words made of shells.
+- Went wrong: the dune was as steep as a wall and stopped the run ("hard to run on this part"). I had always jumped it,
+  so my own walk never felt it: **walk every map once holding only left, once only right, before any jumping walk**, and
+  measure the speed (tests/dawnbeach.test.js does).
+- Went wrong: about twenty animals ("need to chill on the added monsters/animals/critters").
+- To do better: the far sea is a wide even band; more rhythm in the middle distance next time.
