@@ -44,9 +44,9 @@ export default {
   ],
   objects: [],
   npcs: [],
-  // (Mother Alder's minions since 2026-12-01: Lucette the lullaby firefly, and Cobnut the squirrel, who keeps
-  // the acorn keys on his belt: each Cobnut drops one, three for the gate)
-  // (each disguised too: Cobnut in a heap of acorns, his tail curling up behind it; Lucette as one of the room's
+  // (Mother Alder's minions since 2026-12-01: Lucette the lullaby firefly, and since 2026-12-15 the
+  // Magpie Keykeeper, the mob `cobnut`, who wears the keys on a ribbon: each drops one, three for the gate)
+  // (each disguised too: a magpie in its heap of acorns and treasure, its tail sticking out; Lucette as one of the room's
   // lantern pods, her glowing feelers peeking out; render/hollowlurk.js)
   spawns: [
     ...lurkAt('a', 1000, 1040, LANTERN, HEAP, LANTERN),

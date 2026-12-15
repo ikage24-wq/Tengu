@@ -454,13 +454,14 @@ export const MOBS = {
     speed: 12, rest: [6, 10], w: 30, h: 32, art: 'dreamspider', moves: ['toss', 'flick', 'bonk'], drops: [{ id: 'hollow_acorn', chance: 0.12 }, { id: 'mushcap', chance: 0.3 }],
     fight: { every: 2.1, reach: 26, windup: 0.6, range: 150, shot: 'dreamhoop', close: ['bonk'] },
   }),
-  // Cobnut the Acorn Keykeeper (2026-12-01, Mother Alder's minion in the Root Gate, render/cobnut/): the keeper of
-  // the Root Gate's keys, a plump squirrel on its own copy of the rodent base. Moves: Acorn Bonk (the acorn brought
-  // down on you) and Tail Swat, in turn.
+  // The Magpie Keykeeper (2026-12-15, render/magpie/, replacing the Acorn Keykeeper in its slot): Mother Alder's keeper of
+  // the Root Gate's keys, chosen because nothing shiny has ever got away from it. Proud and brisk: it struts everywhere.
+  // Moves: Peck, Key Clonk (the ring of keys swung up and brought down on you) and Snatch (feet first, and off with
+  // something of yours that shines: only for show). (The id stays for saves and quests; the numbers and drops too.)
   cobnut: mob({
-    id: 'cobnut', name: 'Acorn Keykeeper', level: 12, hp: 340, atk: 40, def: 10, acc: 34, eva: 6, exp: 150, gold: [4, 8],
-    speed: 24, rest: [8, 13], w: 28, h: 30, art: 'cobnut', moves: ['bite', 'tailWhip'], drops: [{ id: 'hollow_acorn', chance: 0.3 }, { id: 'oak_log', chance: 0.25 }, { id: 'bramble_claw', chance: 0.2 }, { id: 'silkmoss', chance: 0.05 }],
-    fight: { every: 1.6, reach: 28, windup: 0.4 },
+    id: 'cobnut', name: 'Magpie Keykeeper', level: 12, hp: 340, atk: 40, def: 10, acc: 34, eva: 6, exp: 150, gold: [4, 8],
+    speed: 24, rest: [5, 9], w: 28, h: 32, art: 'magpie', moves: ['peck', 'clonk', 'snatch'], drops: [{ id: 'hollow_acorn', chance: 0.3 }, { id: 'oak_log', chance: 0.25 }, { id: 'bramble_claw', chance: 0.2 }, { id: 'silkmoss', chance: 0.05 }],
+    fight: { every: 1.6, reach: 44, windup: 0.6 },
   }),
   // Lucette the Lullaby Firefly (2026-12-01, Mother Alder's minion in the Root Gate, render/lucette/): her sleepy
   // night-light, a firefly on its own copy of the bug base (its bee), always on the wing. Moves: Glow Seed from afar

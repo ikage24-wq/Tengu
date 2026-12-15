@@ -11,8 +11,8 @@
 //                 wellies and a claw of garden shears; Snip, Sweep, Topiary (render/prunecrab/, 2026-12-15)
 //   dreamspider   Dreamcatcher Spider (the mob `wicket`): hangs the great tree's dreamcatchers, awake far too long; fluffy,
 //                 moonlit blue, its back a dreamcatcher, its fur live; Toss, Flick, Bonk (render/dreamspider/, 2026-12-15)
-//   cobnut        Acorn Keykeeper: Cobnut, Mother Alder's keeper of the Root Gate's keys, a rusty squirrel hugging
-//                 an acorn, a ring of keys on his belt; Acorn Bonk and Tail Swat (render/cobnut/, 2026-12-01)
+//   magpie        Magpie Keykeeper (the mob `cobnut`): Mother Alder's keeper of the Root Gate's keys, midnight blue, a lost
+//                 ring for a crown, the keys on a ribbon; Peck, Key Clonk, Snatch (render/magpie/, 2026-12-15)
 //   lucette       Lullaby Firefly: Lucette, Mother Alder's sleepy night-light, a pink firefly humming with a
 //                 glowing lantern; Glow Seed from afar, Bump up close (render/lucette/, 2026-12-01)
 //   sapling       Root Tendril: the Rootling Dryad, a dreamy dryad on the serpent base whose lower body
@@ -29,7 +29,7 @@ import { TRUFFLEPUP_ART, TRUFFLEPUP_SIZE } from '../trufflepup/index.js';
 import { MUSHJELLY_ART, MUSHJELLY_SIZE } from '../mushjelly/index.js';
 import { PRUNECRAB_ART, PRUNECRAB_SIZE } from '../prunecrab/index.js';
 import { DREAMSPIDER_ART, DREAMSPIDER_SIZE } from '../dreamspider/index.js';
-import { COBNUT } from '../cobnut/index.js';
+import { MAGPIE_ART, MAGPIE_SIZE } from '../magpie/index.js';
 import { LUCETTE } from '../lucette/index.js';
 
 export const ART = {
@@ -37,7 +37,7 @@ export const ART = {
   mushjelly: MUSHJELLY_ART,
   prunecrab: PRUNECRAB_ART,
   dreamspider: DREAMSPIDER_ART,
-  cobnut: COBNUT.art,
+  magpie: MAGPIE_ART,
   lucette: LUCETTE.art,
   sapling: DRYAD_ART,
   leafling: DRYAD_ART,
@@ -51,7 +51,7 @@ export const INFO = {
   mushjelly: { name: 'Mushroom Jelly', w: MUSHJELLY_SIZE.w, h: MUSHJELLY_SIZE.h },
   prunecrab: { name: 'Pruning Crab', w: PRUNECRAB_SIZE.w, h: PRUNECRAB_SIZE.h },
   dreamspider: { name: 'Dreamcatcher Spider', w: DREAMSPIDER_SIZE.w, h: DREAMSPIDER_SIZE.h },
-  cobnut: { name: 'Acorn Keykeeper', w: COBNUT.w, h: COBNUT.h },
+  magpie: { name: 'Magpie Keykeeper', w: MAGPIE_SIZE.w, h: MAGPIE_SIZE.h },
   lucette: { name: 'Lullaby Firefly', w: LUCETTE.w, h: LUCETTE.h },
   sapling: { name: 'Root Tendril', w: DRYAD_SIZE.w, h: DRYAD_SIZE.h },
   leafling: { name: 'Rootling Dryad', w: DRYAD_SIZE.w, h: DRYAD_SIZE.h },

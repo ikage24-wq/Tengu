@@ -11,8 +11,8 @@
 //            climbs out over the top in a burst of leaves
 //   pod      a Dreamcatcher Spider asleep on its thread under a root, head down, its back one more dreamcatcher hung in
 //            the tree, a bubble at its nose; found, its eyes pop open, its fur stands on end and it lets itself down
-//   acorns   Cobnut in a heap of acorns in a root nook (the Root Gate), his bushy tail curling up behind it;
-//            found, the acorns jostle and he springs up out of the heap, acorns flying
+//   acorns   a Magpie Keykeeper in its heap of acorns and treasure in a root nook (the Root Gate), its long tail sticking
+//            out of the back, its crown on top like one more find; found, the heap jostles and it springs out, acorns flying
 //   lantern  Lucette as one of the room's glowing lantern pods on its root, her two glowing feelers peeking out
 //            of its top; found, it glows brighter, splits open and she flies out
 // The props stand where their monster stood (the room's own record of them, so they stay after it's gone); drawn
@@ -24,6 +24,7 @@ import { drawCap } from './mushjelly/head.js';
 import { spore } from './mushjelly/shot.js';
 import { T as SPIDER, FK, HOOP, COAT, drawHead as spiderHead, drawBack as spiderBack, drawFeather as spiderFeather } from './dreamspider/head.js';
 import { stirred } from './dreamspider/fluff.js';
+import { T as MAGPIE, drawCrown } from './magpie/head.js';
 import { drawEyes as crabEyes, drawHat as crabHat } from './prunecrab/head.js';
 
 export const HOLLOW_LURKS = ['basket', 'shrooms', 'bramble', 'pod', 'acorns', 'lantern'];
@@ -294,7 +295,7 @@ function hidingSpider(ctx, time, seed, found) {
   ctx.fillStyle = '#ffffff';
   ctx.fill();
 }
-// Cobnut's heap: acorns piled in a root nook, a couple of oak leaves
+// The magpie's heap: acorns and whatever else shone, piled in a root nook, a couple of oak leaves
 function acornAt(P, x, y, r, tilt) {
   const c = Math.cos(tilt);
   const s = Math.sin(tilt);
@@ -315,35 +316,71 @@ function heapPiece(full) {
       ? [[-11, -3.2, 4, -0.3], [-3, -3.4, 4.2, 0.2], [5, -3.2, 4, -0.1], [12, -3, 3.6, 0.4], [-7, -9.4, 4, 0.3], [1, -9.8, 4.2, -0.2], [9, -9, 3.8, 0.1], [-2, -15.4, 4, 0.1]]
       : [[-9, -3.2, 4, -0.3], [2, -3.4, 4.2, 0.2], [11, -3, 3.6, 0.4], [-4, -9.4, 4, 0.3]];
     for (const [x, y, r, t] of set) acornAt(P, x, y, r, t);
+    // its treasures in among them: coins, a silver button, a bead
+    const coin = (x, y, r, M) => {
+      const c = ell(x, y, r, r);
+      P.add(c, lin(x - r, y - r, x + r, y + r, [[0, M.lt], [0.5, M.base], [1, M.sh]]), true, { lw: 0.6 });
+      P.detail(ell(x, y, r * 0.6, r * 0.6), 'rgba(0,0,0,0)', { clip: c, stroke: M.line, slw: 0.5 });
+      P.detail(ell(x - r * 0.35, y - r * 0.4, r * 0.26, r * 0.18, -0.6), M.hi, { clip: c });
+    };
+    for (const [x, y, r, M] of full ? [[-7.4, -5.6, 2.7, 'GOLD'], [8.6, -5.4, 2.4, 'SILVER'], [4.6, -13.4, 2.6, 'GOLD'], [15.6, -2, 2, 'GOLD']] : [[-3.4, -5.4, 2.5, 'GOLD'], [7, -2.6, 2.2, 'SILVER']]) coin(x, y, r, MAGPIE[M]);
+    P.add(ell(-13.8, -7, 1.9, 1.9), lin(-15, -9, -12, -5, [[0, MAGPIE.GEM.lt], [1, MAGPIE.GEM.sh]]), true, { lw: 0.6 });
+    P.detail(ell(-14.4, -7.7, 0.5, 0.5), '#ffffff');
     // a couple of oak leaves tucked in
     for (const [x, y, a] of [[-16, -2, -0.6], [16, -6, 0.8]]) {
       P.add(poly(cr([[x, y], [x + Math.cos(a) * 3, y - 3], [x + Math.cos(a) * 7, y - 2 + Math.sin(a) * 4], [x + Math.cos(a) * 4, y + 2]], true, 4)), '#d89a4a', true, { lw: 0.5 });
     }
   }, { out: '#5a3418', lw: 0.9 });
 }
-// his bushy tail curling up from behind the heap, swishing now and then
-function cobnutTail(ctx, time, seed, shake) {
-  const sw = Math.sin(time * 1.1 + seed) * 0.12 + Math.max(0, Math.sin(time * 0.7 + seed) - 0.85) * 2 + shake * 0.15;
+// its long tail sticking up out of the back of the heap, its ring on it, flicking now and then
+function magpieTail(ctx, time, seed, shake) {
+  const flick = Math.max(0, Math.sin(time * 0.9 + seed * 3) - 0.88) * 3;
   ctx.save();
-  ctx.translate(9, -6);
-  ctx.rotate(0.2 + sw);
-  const tail = new Path2D();
-  tail.moveTo(-3, 2);
-  tail.bezierCurveTo(-6, -10, 2, -26, 9, -24);
-  tail.bezierCurveTo(15, -22, 12, -14, 7, -15);
-  tail.bezierCurveTo(5, -12, 6, -4, 4, 2);
-  tail.closePath();
-  const g = ctx.createLinearGradient(-4, 0, 12, -24);
-  g.addColorStop(0, '#b85e2c');
-  g.addColorStop(0.55, '#d8783e');
-  g.addColorStop(1, '#f6c896');
-  ctx.fillStyle = g;
-  ctx.strokeStyle = '#6a3622';
-  ctx.lineWidth = 0.9;
-  ctx.fill(tail);
-  ctx.stroke(tail);
+  ctx.translate(-9, -13.5);
+  ctx.rotate(Math.sin(time * 1.2 + seed) * 0.04 - flick * 0.25 + shake * 0.12);
+  const leaf = (k) => {
+    const L = 24 - (2 - k) * 3.4;
+    const q = -0.5 - (2 - k) * 0.17;
+    const at = (u, b) => [Math.sin(q) * L * u + b, -Math.cos(q) * L * u];
+    return poly(ribbon([at(0, 0), at(0.4, 0.3), at(0.75, -0.2), at(1, -1.2)], (u) => (2.4 + 1.9 * Math.min(1, u * 1.4)) * Math.sqrt(Math.max(0.02, 1 - (Math.max(0, u - 0.82) / 0.18) ** 2)), { n: 8, caps: false }));
+  };
+  drawPiece(ctx, magpieTailPiece(leaf), 'line');
+  drawPiece(ctx, magpieTailPiece(leaf), 'fill');
   ctx.restore();
 }
+function magpieTailPiece(leaf) {
+  return piece('hl:magtail', [-24, -28, 8, 4], (P) => {
+    for (let k = 0; k < 3; k++) {
+      const f = leaf(k);
+      P.add(f, lin(0, 0, -12, -22, [[0, MAGPIE.F.sh], [0.45, k === 2 ? '#3f8fa8' : '#3a6a90'], [0.8, k === 2 ? MAGPIE.SHEEN.teal : '#4a7fae'], [1, MAGPIE.SHEEN.violet]]), true, { lw: 1.6 });
+      P.detail(f, 'rgba(0,0,0,0)', { stroke: rgba(MAGPIE.F.deep, 0.7), slw: 0.6 });
+    }
+    P.stroke(cr([[-1.2, -9.4], [-4.6, -10.4], [-8.4, -8]], false, 5), MAGPIE.out, 3);
+    P.stroke(cr([[-1.2, -9.4], [-4.6, -10.4], [-8.4, -8]], false, 5), MAGPIE.GOLD.base, 1.8);
+    P.stroke(cr([[-1.4, -9.8], [-4.6, -10.8], [-8, -8.6]], false, 5), MAGPIE.GOLD.hi, 0.6);
+  }, { out: MAGPIE.out, lw: 1.6 });
+}
+// its crown on top of the heap, one more treasure (it's on its head), bobbing up a touch when it peeks; a glint on it
+function heapCrown(ctx, time, seed, shake) {
+  const peek = Math.max(0, Math.sin(time * 0.55 + seed * 2) - 0.6) * 2.5;
+  ctx.save();
+  ctx.translate(3, -23 - peek * 1.6);
+  ctx.rotate(-0.1 + shake * 0.1);
+  ctx.scale(0.6, 0.6);
+  drawCrown(ctx, 'line');
+  drawCrown(ctx, 'fill');
+  ctx.restore();
+  const g = (time * 0.4 + seed) % 1;
+  if (g < 0.22) twinkleAt(ctx, 7.4, -29 - peek * 1.6, 3 * Math.sin((g / 0.22) * Math.PI));
+}
+const twinkleAt = (ctx, x, y, r) => {
+  if (r < 0.1) return;
+  ctx.beginPath();
+  cr([...Array(8)].map((_, i) => [x + Math.cos((i * Math.PI) / 4) * r * (i % 2 ? 0.4 : 1), y + Math.sin((i * Math.PI) / 4) * r * (i % 2 ? 0.4 : 1)]), true, 4).forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p)));
+  ctx.closePath();
+  ctx.fillStyle = '#fffdf0';
+  ctx.fill();
+};
 // Lucette's lantern pod: the Root Gate's own pod, hung on a root (render/rootgate/ lanternPiece), shut or split open
 function lanternPodPiece(open) {
   return piece(`hl:lantern${open ? 1 : 0}`, [-16, -18, 16, 16], (P) => {
@@ -474,7 +511,8 @@ export function drawHollowLurkBack(ctx, world, cam, time) {
       }
     } else if (p.kind === 'acorns') {
       const r = rattle(0.3);
-      if (u < 0.3) cobnutTail(ctx, time, seed, r);
+      if (u < 0.3) magpieTail(ctx, time, seed, r);
+      if (u < 0.3) heapCrown(ctx, time, seed, r);
       ctx.save();
       ctx.translate(r * 0.8, 0);
       both(ctx, heapPiece(u < 0.3));

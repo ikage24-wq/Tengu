@@ -160,9 +160,9 @@ async function film() {
     const t0 = frame / 60;
     for (let t = 0; t < secs; t += dt) {
       const now = frame / 60;
-      const x0 = m.x;
       drive(m, t, dt, now);
-      m.odo += Math.abs(m.x - x0);
+      // (the distance walked, m.odo, is counted by drawMonster itself; counted here too, until 2026-12-15, every walk
+      // film showed its legs at twice their real pace)
       nextFrame();
       x.setTransform(1, 0, 0, 1, 0, 0);
       const bg = x.createLinearGradient(0, 0, 0, FH);

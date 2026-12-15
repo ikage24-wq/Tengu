@@ -25,7 +25,6 @@ export const MOB_SIZE = {
   marimo: 0.86, // Marimo: about 24 px, a moss ball
   glasssnail: 0.67, // Glass Snail: about 32 px, a snail, shell and eye stalks in
   lucette: 0.69, // Lullaby Firefly: about 22 px, a firefly
-  cobnut: 0.78, // Acorn Keykeeper: about 32 px, a squirrel
   topiarydryad: 1.21, // Topiary Hedgehog: about 34 px, a garden topiary: bigger than a real hedgehog
   ghostmaid: 1.14, // Ghost Maid: about 48 px, a grown maid
   candlebride: 0.93, // Candle Bride: about 54 px, a grown bride
