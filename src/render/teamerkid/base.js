@@ -403,27 +403,30 @@ export const MERMAID_MOVES = {
 //   puddle (it slows: `slick`); the glass rocks back upright, empty, and she blinks at it.
 // (Her free arm is short and sits behind her body: every trick is done with the tray arm, which reaches out where it
 // shows; the free arm only balances.)
+// (the Ice Volley's clock at t seconds after the touch: the pop at 0.02, the bat at 0.4, then at true speed)
+const ICE = { clock: (t) => (t < 0.4 ? -0.58 + ((t - 0.02) / 0.38) * 0.48 : t - 0.5) };
 const TM_MOVES = {
+  // (2026-12-15: in the field a monster's touch is the blow and only what comes after it is seen, so the whole trick,
+  // pop, watch, swing and bat, plays from the touch on. ICE.clock is the trick's own clock, its bat at -0.1, which the
+  // tray, the cube and the glass below all read.)
   iceToss: {
-    anticT: 0.84,
-    pre: [
-      [-0.66, { tilt: 2, head: 5, look: 0.15, hN: [0.8, -0.05], fins: 0.3 }, 'io'],
-      [-0.58, { tilt: 0, head: -8, look: 0.3, hN: [0.9, -0.36], fins: 0.5 }, 'out'],
-      [-0.42, { tilt: -5, neck: -6, head: -16, look: 0.45, hN: [0.8, -0.24], shF: 30, elF: 30, bend: 10, fins: 0.6 }, 'io'],
-      [-0.22, { pitch: -4, tilt: -6, chest: -4, turnC: -0.4, neck: -3, head: -10, look: 0.5, hN: [-0.2, -0.12], bN: 'out', shF: 40, elF: 24, bend: 28, whip: 8, fins: 0.9 }, 'io'],
-      [-0.1, { x: 0.03, pitch: 8, tilt: 8, chest: 5, turnC: 0.5, neck: 0, head: -2, look: 0.5, hN: [0.98, -0.3], shF: 20, elF: 30, bend: -24, whip: -18, fan: 1 }, 'out'],
-    ],
+    anticT: 0.14,
     keys: [
-      [0, { x: 0.04, pitch: 8, tilt: 8, chest: 4, turnC: 0.45, head: -3, look: 0.5, hN: [0.96, -0.4], shF: 24, elF: 30, bend: -26, whip: -8, fins: 0.7, fan: 1 }],
-      [0.2, { x: 0.03, pitch: 4, tilt: 3, turnC: 0.15, hN: [0.86, -0.22], bend: -8, whip: 6 }, 'io'],
-      [0.34, { rise: 0.03, tilt: -4, chest: -3, head: -6, look: 0.2, pelvis: 4, waist: -4, bend: 18, fins: 1, fan: 1 }, 'out'],
-      [0.48, { rise: 0.01, tilt: -2, pelvis: -3, waist: 3, bend: -6 }, 'io'],
-      [0.62, { pelvis: 2, waist: -2, bend: 4 }, 'io'],
-      [0.92, {}, 'io'],
+      [0, { tilt: 2, head: 4, look: 0.15, hN: [0.8, -0.08], fins: 0.3 }],
+      [0.05, { tilt: 0, head: -8, look: 0.3, hN: [0.9, -0.36], fins: 0.5 }, 'out'],
+      [0.18, { tilt: -5, neck: -6, head: -16, look: 0.45, hN: [0.8, -0.24], shF: 30, elF: 30, bend: 10, fins: 0.6 }, 'io'],
+      [0.31, { pitch: -4, tilt: -6, chest: -4, turnC: -0.4, neck: -3, head: -10, look: 0.5, hN: [-0.2, -0.12], bN: 'out', shF: 40, elF: 24, bend: 28, whip: 8, fins: 0.9 }, 'io'],
+      [0.4, { x: 0.03, pitch: 8, tilt: 8, chest: 5, turnC: 0.5, neck: 0, head: -2, look: 0.5, hN: [0.98, -0.3], shF: 20, elF: 30, bend: -24, whip: -18, fan: 1 }, 'out'],
+      [0.5, { x: 0.04, pitch: 8, tilt: 8, chest: 4, turnC: 0.45, head: -3, look: 0.5, hN: [0.96, -0.4], shF: 24, elF: 30, bend: -26, whip: -8, fins: 0.7, fan: 1 }],
+      [0.7, { x: 0.03, pitch: 4, tilt: 3, turnC: 0.15, hN: [0.86, -0.22], bend: -8, whip: 6 }, 'io'],
+      [0.84, { rise: 0.03, tilt: -4, chest: -3, head: -6, look: 0.2, pelvis: 4, waist: -4, bend: 18, fins: 1, fan: 1 }, 'out'],
+      [0.98, { rise: 0.01, tilt: -2, pelvis: -3, waist: 3, bend: -6 }, 'io'],
+      [1.12, { pelvis: 2, waist: -2, bend: 4 }, 'io'],
+      [1.42, {}, 'io'],
     ],
-    spark: [0.08],
+    spark: [0.58],
     sparkAt: 'cube',
-    faces: (t) => (t < -0.58 ? 'peek' : t < -0.22 ? 'peek' : t < -0.1 ? 'proud' : t < 0.26 ? 'shout' : 'serve'),
+    faces: (t) => (t < 0.31 ? 'peek' : t < 0.4 ? 'proud' : t < 0.76 ? 'shout' : 'serve'),
   },
   trayBoom: {
     anticT: 0.7,
@@ -1233,7 +1236,11 @@ function mermaidRig(kind) {
   function drawHairF() {}
   // ---------- The tray and what she does with it ----------
   // (the move she's in and how far through, by name)
-  const tmMove = (a) => (a.mmMove ? { nm: MV_NAME.get(a.mmMove.mv), t: a.mmMove.t } : { nm: null, t: 0 });
+  const tmMove = (a) => {
+    if (!a.mmMove) return { nm: null, t: 0 };
+    const nm = MV_NAME.get(a.mmMove.mv);
+    return { nm, t: nm === 'iceToss' ? ICE.clock(a.mmMove.t) : a.mmMove.t };
+  };
   // (where her moves land: ahead of her at her chest's height, and on the ground there)
   // (in the field she hovers over the ground, so they're aimed down at a hero standing there: the floor under her, sk.floor,
   // the game's own, else the base's ground line)
@@ -1815,8 +1822,8 @@ function mermaidRig(kind) {
     }
     ctx.restore();
   };
-  function tmFx(ctx, a, sk, st, t) {
-    const { nm } = tmMove(a);
+  function tmFx(ctx, a, sk, st) {
+    const { nm, t } = tmMove(a);
     const now = a.now ?? 0;
     // ICE CUBE TOSS. The pop out of the glass up into her hand; the lob; the landing.
     if (nm === 'iceToss') {
@@ -2011,7 +2018,7 @@ function mermaidRig(kind) {
       ctx.restore();
       return;
     }
-    tmFx(ctx, a, sk, st, t);
+    tmFx(ctx, a, sk, st);
     // The water orb: gathered between the hands as she winds up, a swirl of bubbles drawn in; then
     // pushed out, flying on with a trail of little bubbles, and bursting.
     if (mv.orb) {
