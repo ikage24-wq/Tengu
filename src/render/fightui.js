@@ -323,6 +323,10 @@ export function drawBossReacts(ctx, world, cam) {
   }
 }
 export function drawBossPlaque(ctx, world, cam, time) {
+  // (another room, or a clock started over: nobody from the fight before stays on it)
+  if (plaque.room !== world.map?.id || world.now < (plaque.now ?? 0)) plaque.list = [];
+  plaque.room = world.map?.id;
+  plaque.now = world.now;
   const list = bossesFor(world, cam, Boolean(world.scene));
   if (list.length) {
     if (!plaque.wasShown) {
@@ -431,7 +435,7 @@ const fitName = (s, w, size, st) => {
 // The round badge at the bar's end: its level, a little crown on top (a star for a guild
 // bounty's elite); it gives a bounce as a new phase begins.
 function badge(ctx, x, y, m, pal, time, phase) {
-  const k = phase < 0.7 ? 1 + 0.28 * (1 - spring(phase)) * Math.min(1, phase / 0.05) : 1;
+  const k = phase >= 0 && phase < 0.7 ? 1 + 0.28 * (1 - spring(phase)) * Math.min(1, phase / 0.05) : 1;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k, k);

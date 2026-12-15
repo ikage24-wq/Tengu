@@ -17,7 +17,7 @@ const TAU = Math.PI * 2;
 // coming word by word over the cast as she sings it, each word settling in with a little bob, a few notes drifting
 // up off it; held a moment after, then fading. (Her own lettering: a gentle italic serif, like a song sheet.)
 const SUNG = new WeakMap();
-function drawLullaby(ctx, say, now, bx, my, side, wide) {
+function drawLullaby(ctx, say, now, bx, my, side, wide, left) {
   const since = now - say.at;
   const after = since - say.dur;
   if (after > 1.4 || since < 0) return;
@@ -36,10 +36,10 @@ function drawLullaby(ctx, say, now, bx, my, side, wide) {
   // (beside her, at her mouth, on the side she has her back to: over her head is her health bar's place; on her other side
   // if there's no room for it there)
   // (chosen as the line starts and kept to its end)
-  if (!SUNG.has(say)) SUNG.set(say, (side > 0 ? bx + 64 + bw > wide : bx - 64 - bw < 0) ? -side : side);
+  if (!SUNG.has(say)) SUNG.set(say, (side > 0 ? bx + 64 + bw > wide : bx - 64 - bw < left) ? -side : side);
   side = SUNG.get(say);
-  // (and never off the edge of the screen)
-  const x = Math.max(bw / 2 + 5, Math.min(wide - bw / 2 - 5, bx + side * (44 + bw / 2)));
+  // (and never off the edge of the screen, or under the group's list down its left: `left`)
+  const x = Math.max(left + bw / 2 + 5, Math.min(wide - bw / 2 - 5, bx + side * (44 + bw / 2)));
   const y = my + 2;
   const mx = bx + side * 27;
   const e = x - side * (bw / 2);
@@ -232,7 +232,7 @@ export function drawHollowFront(ctx, world, cam, time, zoom = 1) {
   const alder = world.mobs.find((m) => m.def.mech === 'alder' && m.hp > 0 && m.saying);
   if (alder) {
     const side = (alder.heading ?? alder.dir) < 0 ? -1 : 1;
-    drawLullaby(ctx, alder.saying, world.now, alder.x - cam.x, alder.y - cam.y - 102, -side, VW / zoom);
+    drawLullaby(ctx, alder.saying, world.now, alder.x - cam.x, alder.y - cam.y - 102, -side, VW / zoom, 130 / zoom);
   }
   // The Sprouts you've freed, cheering along behind you; once the Heart is calm, dancing round
   // you with little hearts.
