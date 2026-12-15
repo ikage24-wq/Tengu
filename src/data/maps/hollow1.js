@@ -53,7 +53,7 @@ export default {
   ],
   npcs: [],
   // (Lady Chanterelle's minions since 2026-12-01, one pack a floor, each waiting disguised as part of the room:
-  // Tansy in a trug of glowcaps, Rufus stock still among the little mushrooms; render/hollowlurk.js)
+  // a Truffle Pup in a trug of glowcaps, Rufus stock still among the little mushrooms; render/hollowlurk.js)
   spawns: [
     ...lurkAt('a', 470, 300, TRUG, SHROOMS),
     ...lurkAt('b', 400, 540, TRUG, SHROOMS, TRUG),

@@ -154,7 +154,7 @@ test('a walk moves in step: the body’s walk motion repeats with every stride',
 
 // Every walker made before this rule, each walked and seen by the player on its own.
 const BEFORE = new Set(`macgoblin leafling mosstort puddlekid boneknight
-  lamia lamiatrainee saunalamia lamiamanager tansy chanterelle nightquill alder porcelaindoll
+  lamia lamiatrainee saunalamia lamiamanager chanterelle nightquill alder porcelaindoll
   candlebride topiarydryad lanternghost teahatter pumpkinbutler waltzrondo waltzminuet velvet marigold octoscholar abyssia
   coralie musicballerina tindrummer jackbox marionette teddystrong balloonseller leonie marionetta gearheart cometcourier
   nebulawitch geminighosts folio eclipsesol eclipseluna astraea gummybear cottoncandy lollipopwitch peppermint

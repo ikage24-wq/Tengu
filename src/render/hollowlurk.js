@@ -1,7 +1,8 @@
 // Rootwood Hollow's minions waiting disguised as part of their rooms, and giving themselves away as the group comes
 // near (2026-12-01, the player's OK, the Moonlit Manor's way: render/manorlurk.js, world/dungeon.js engage):
-//   basket   Tansy in a forager's trug of glowcaps on a limb (the Canopy Door), her white ear tips peeking out and
-//            twitching; found, the trug rattles and she pops up out of it with her trowel, a few glowcaps tumbling
+//   basket   a Truffle Pup in a forager's trug of glowcaps on a limb (the Canopy Door), its curls and gold mushrooms
+//            among the caps, one long ear hanging out over the rim; found, the trug rattles and it pops up out of it, a few
+//            glowcaps tumbling
 //   shrooms  Rufus stood stock still, eyes shut, among a little cluster of ordinary mushrooms; found, he shivers,
 //            opens his sulky eyes and stomps out, a puff of spores off his cap; the little ones stay
 //   bramble  Dudley curled up in a soft bramble bush (the Bramble Tunnels), only his tail and its gold bell poking
@@ -17,6 +18,7 @@
 // mushrooms, a still bush, a bare root, a smaller heap, an open pod).
 import { TAU, lerp, clamp, cr, poly, ell, rgba, lin, rad, ribbon, piece, drawPiece } from './bossart/kit.js';
 import { drawMonster } from './monsters.js';
+import { curls, earPiece, shroomPiece as shroomPiece2 } from './trufflepup/head.js';
 
 export const HOLLOW_LURKS = ['basket', 'shrooms', 'bramble', 'pod', 'acorns', 'lantern'];
 const BARK = ['#a8744a', '#8a5a34', '#6a4226', '#4a2a16', '#2e1a0e'];
@@ -48,7 +50,7 @@ function capAt(P, dx, base, h, r, tilt = 0) {
   const [hx, hy] = at(-r * 0.3, -h - r * 0.4);
   P.detail(ell(hx, hy, r * 0.3, r * 0.15), rgba('#ffffff', 0.7), { clip: cap });
 }
-// Tansy's trug: a shallow woven basket with a bent-wood handle, full of glowcaps (or nearly empty once she's out)
+// The Truffle Pup's trug: a shallow woven basket with a bent-wood handle, full of glowcaps (or nearly empty once it's out)
 function basketPiece(full) {
   return piece(`hl:basket${full ? 1 : 0}`, [-17, -30, 17, 1], (P) => {
     // the handle, behind
@@ -67,26 +69,37 @@ function basketPiece(full) {
     P.add(poly(cr([[-15, -13.5], [15, -13.5], [14.5, -10.5], [-14.5, -10.5]], true, 3)), lin(0, -14, 0, -10, [[0, '#ecc488'], [1, '#b8844a']]), true, { lw: 0.9 });
   }, { out: '#5e3a1e', lw: 1.1 });
 }
-// her ear tips over the rim (white ermine ears, pink inside), twitching now and then
-function tansyEars(ctx, time, seed, shake) {
-  const tw = Math.max(0, Math.sin(time * 0.9 + seed) - 0.92) * 9;
-  for (const [x, sd] of [[-4, -1], [3.5, 1]]) {
+// the Truffle Pup in it: the curly top of its head and its gold mushrooms among the glowcaps, as if they grew there...
+function pupCurls(ctx, time, seed, shake) {
+  ctx.save();
+  ctx.translate(0, -12.5 + shake + Math.sin(time * 3.4 + seed) * 0.3);
+  ctx.beginPath();
+  curls(0, 0, 8.6, 6.4, 9, 0.16, 0.2).forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q)));
+  ctx.closePath();
+  ctx.fillStyle = '#fff9ee';
+  ctx.strokeStyle = '#6f4b50';
+  ctx.lineWidth = 1;
+  ctx.fill();
+  ctx.stroke();
+  for (const [x, q, k] of [[3.2, 0.3, 0.3], [-1.4, -0.14, 0.46]]) {
     ctx.save();
-    ctx.translate(x, -14 + shake);
-    ctx.rotate(sd * (0.18 + tw * 0.25) + Math.sin(time * 1.7 + seed + sd) * 0.04);
-    ctx.beginPath();
-    ctx.ellipse(0, -3.4, 2.8, 3.8, 0, 0, TAU);
-    ctx.fillStyle = '#fbf8f4';
-    ctx.strokeStyle = '#7c6a8c';
-    ctx.lineWidth = 0.7;
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(0, -3.2, 1.4, 2.3, 0, 0, TAU);
-    ctx.fillStyle = '#f6bfd0';
-    ctx.fill();
+    ctx.translate(x, -5.6);
+    ctx.rotate(q + Math.sin(time * 1.7 + seed) * 0.05);
+    ctx.scale(k, k);
+    both(ctx, shroomPiece2());
     ctx.restore();
   }
+  ctx.restore();
+}
+// ...and one long cocoa ear forgotten outside, hanging over the rim, giving a flick now and then
+function pupEar(ctx, time, seed, shake) {
+  const tw = Math.max(0, Math.sin(time * 1.5 + seed) - 0.9) * 7;
+  ctx.save();
+  ctx.translate(-8.4, -11.6 + shake);
+  ctx.rotate(0.12 + tw * 0.5 + Math.sin(time * 2.1 + seed) * 0.05);
+  ctx.scale(0.44, 0.44);
+  both(ctx, earPiece(false));
+  ctx.restore();
 }
 // the little mushrooms Rufus stands among: plain fawn caps, nothing like his red one
 function shroomPiece(v) {
@@ -347,9 +360,10 @@ export function drawHollowLurkBack(ctx, world, cam, time) {
       ctx.rotate(r * 0.08);
       if (u < 0.3) {
         glow(ctx, 0, -16, 22, '138,232,220', 0.32 + 0.06 * Math.sin(time * 1.6 + seed));
-        tansyEars(ctx, time, seed, -Math.abs(r) * 2);
+        pupCurls(ctx, time, seed, -Math.abs(r) * 2);
       }
       both(ctx, basketPiece(u < 0.3));
+      if (u < 0.3) pupEar(ctx, time, seed, -Math.abs(r) * 1.2);
     } else if (p.kind === 'shrooms') {
       both(ctx, shroomPiece(1));
       if (u < 0.4) {

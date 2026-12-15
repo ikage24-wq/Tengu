@@ -415,13 +415,16 @@ export const MOBS = {
   // Rootwood Hollow (the Lv 10 dungeon). In a dungeon monsters don't hurt on touch: they swing at
   // whoever they're angriest at (`fight`: every seconds, reach px, wind-up seconds; ranged ones
   // spit from `range` away). Bosses add their own moves (`mech`, see world/dungeon.js).
-  // Tansy the Ermine Apprentice (2026-12-01, Lady Chanterelle's minion in the Canopy Door, render/tansy/): her
-  // white ermine forager-in-training, on its own copy of the creature base. Quick on its feet (30). Moves: Trowel
-  // Poke and Tail Flick in turn.
+  // The Truffle Pup (2026-12-15, render/trufflepup/, replacing the Ermine Apprentice in its slot; the first of the
+  // Hollow's six new field monsters): Lady Chanterelle's truffle hound in training, a curly puppy who never stands
+  // still: trots about, gallops when it chases, short rests full of puppy habits. Its moves: Dig Fling, Ear Trip,
+  // Truffle Toss, each a wind-up long enough to see (0.6), the blow landing as it ends; its `reach` (48)
+  // keeps it far enough back that you see its face past your own hero; everything it throws, itself too, gets there.
+  // (The id stays for saves and quests; the numbers and drops too.)
   tansy: mob({
-    id: 'tansy', name: 'Ermine Apprentice', level: 10, hp: 300, atk: 36, def: 8, acc: 30, eva: 4, exp: 130, gold: [3, 7],
-    speed: 30, rest: [8, 13], w: 26, h: 38, art: 'tansy', moves: ['daggerStab', 'tailWhip'], drops: [{ id: 'mushcap', chance: 0.35 }, { id: 'hollow_acorn', chance: 0.12 }],
-    fight: { every: 1.5, reach: 26, windup: 0.35 },
+    id: 'tansy', name: 'Truffle Pup', level: 10, hp: 300, atk: 36, def: 8, acc: 30, eva: 4, exp: 130, gold: [3, 7],
+    speed: 34, rest: [2.2, 4.2], w: 28, h: 30, art: 'trufflepup', moves: ['digFling', 'earTrip', 'truffleToss'], drops: [{ id: 'mushcap', chance: 0.35 }, { id: 'hollow_acorn', chance: 0.12 }],
+    fight: { every: 1.5, reach: 48, windup: 0.6 },
   }),
   // Rufus the Toadstool (2026-12-01, Lady Chanterelle's minion in the Canopy Door, render/rufus/): a grumpy little
   // toadstool on its own copy of the veggie base (its mushroom), a slow waddle. Moves: Spore Puff from afar (its shot

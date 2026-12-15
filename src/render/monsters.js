@@ -637,7 +637,8 @@ function drawMonsterNow(ctx, m, x, y, time, now = time) {
   if (sx <= 0 || sy <= 0) return;
   if (!flying && !m.ceiling) {
     // Ground shadow, along the slope it stands on (shrinking as a falling body flies up).
-    footShadow(ctx, x, y, Math.max(8, s.w * 0.42) * (1 - Math.min(0.5, lift / 60)), m.yAt ? (m.yAt(m.x + 6) - m.yAt(m.x - 6)) / 12 : 0, alpha);
+    // (`mo.shadowDx`: a rig that lunges clear of its spot in a move says how far, so its shadow goes with it)
+    footShadow(ctx, x + (mo.shadowDx ?? 0), y, Math.max(8, s.w * 0.42) * (1 - Math.min(0.5, lift / 60)), m.yAt ? (m.yAt(m.x + 6) - m.yAt(m.x - 6)) / 12 : 0, alpha);
   }
 
   // Knocked up into the air: drawn above its shadow, tumbling a little.
