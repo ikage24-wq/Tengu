@@ -199,8 +199,8 @@ function burstsOf(L) {
   const t0 = L.TRAILS[0]?.x ?? m - 100;
   const t1 = L.TRAILS[1]?.x ?? m + 100;
   return (L.BURSTS = [
-    { x: m + 4, y: s.y - 188, k: 0, r: 104, n: 22, per: 5.2 }, { x: t0 - 96, y: s.y - 148, k: 1, r: 72, n: 17, per: 4.4, from: t0 }, { x: t1 + 34, y: s.y - 238, k: 2, r: 66, n: 16, per: 4.8, from: t1 },
-    { x: s.x0 - 150, y: s.y - 20, k: 3, r: 56, n: 14, per: 4.1 }, { x: s.x1 + 300, y: s.y - 40, k: 4, r: 60, n: 15, per: 4.6 }, { x: m - 240, y: s.y - 262, k: 4, r: 46, n: 13, per: 3.9 }, { x: m + 330, y: s.y + 130, k: 1, r: 50, n: 13, per: 4.3 }, { x: m - 400, y: s.y + 130, k: 2, r: 46, n: 13, per: 4.7 },
+    { x: m + 4, y: s.y - 188, k: 0, r: 104, n: 16, per: 5.2 }, { x: t0 - 96, y: s.y - 148, k: 1, r: 72, n: 12, per: 4.4, from: t0 }, { x: t1 + 34, y: s.y - 238, k: 2, r: 66, n: 12, per: 4.8, from: t1 },
+    { x: s.x0 - 150, y: s.y - 20, k: 3, r: 56, n: 10, per: 4.1 }, { x: s.x1 + 300, y: s.y - 40, k: 4, r: 60, n: 11, per: 4.6 }, { x: m - 240, y: s.y - 262, k: 4, r: 46, n: 9, per: 3.9 }, { x: m + 330, y: s.y + 130, k: 1, r: 50, n: 9, per: 4.3 }, { x: m - 400, y: s.y + 130, k: 2, r: 46, n: 9, per: 4.7 },
   ]);
 }
 function fireworks(S) {
@@ -247,7 +247,7 @@ function fireworks(S) {
     if (ahead) return;
     // the sparks in it still winking, one after another
     const c = T.BURSTS[b.k][0];
-    for (let q = 0; q < 9; q++) {
+    for (let q = 0; q < 4; q++) {
       const w = pmod(time * 0.42 + q * 0.37 + i * 0.21, 1);
       const s = Math.sin(Math.PI * w) ** 2 * a;
       const n = Math.floor(time * 0.42 + q * 0.37 + i * 0.21) * 7 + q * 5;
@@ -826,13 +826,15 @@ const UPWARD = { hose: 0.2, kite: 0.2, trail: 0.3 };
 function climb(S, kind, r, i) {
   const { ctx, map, cam, time, ahead, night } = S;
   if (!S.see(r.x - 24, r.x + 24, r.top - 10, r.bottom + 4)) return;
-  both2(ctx, T.climbPiece(kind, r.bottom - r.top, i), r.x, r.top);
+  const art = T.climbPiece(kind, r.bottom - r.top, i);
+  if (kind === 'lights') art.plant = false; // (it hangs: its end stays over the snow)
+  both2(ctx, art, r.x, r.top);
   if (ahead) return;
-  if (kind === 'lights') for (let y = 10; y < r.bottom - r.top - 8; y += 20) {
-    const x = Math.sin(y / 20 + i) * 4 + ((y / 20) % 2 < 1 ? 10 : -10);
+  if (kind === 'lights') for (const [y, s] of T.bulbsOf(r.bottom - r.top)) {
+    const x = Math.sin(y / 20 + i) * 4 + s * 10;
     const k = 0.5 + 0.5 * Math.sin(time * 1.6 - y * 0.06);
     glint(ctx, r.x + x, r.top + y + 2, 15, 0.35 + 0.45 * k + night * 0.15, '255,226,150');
-    if (y % 60 === 10) light(map, cam, r.x, r.top + y, 34, '#ffd890', 0.6);
+    if (s > 0) light(map, cam, r.x, r.top + y, 34, '#ffd890', 0.6);
   } else {
     // light running up it
     const u = pmod(time * UPWARD[kind] + i * 0.4, 1);
@@ -1037,7 +1039,7 @@ function rockets(S, o) {
     const k = (u - 0.76) / 0.22;
     ctx.save();
     ctx.globalAlpha *= 1 - k * k;
-    at(ctx, T.burstPiece(0, 66, 22), cx - 1, y - 104 + 8 * k * k, 0, 0.2 + 0.42 * (1 - (1 - k) ** 3));
+    at(ctx, T.burstPiece(0, 66, 16), cx - 1, y - 104 + 8 * k * k, 0, 0.2 + 0.42 * (1 - (1 - k) ** 3));
     ctx.restore();
   }
   plant(ctx, T.cratePiece(), cx, y);

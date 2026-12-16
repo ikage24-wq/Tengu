@@ -165,8 +165,8 @@ export default {
     ],
   }],
   portals: [
-    { id: 'west', x: 60, y: 2000, to: 'springs', toPortal: 'east', label: 'Serpent Springs', way: true, signed: true, wipe: ['#7cc6d6', '#fff0e2'], art: { kind: 'springs', light: '#fff0e2' } },
-    { id: 'east', x: 1900, y: 340, to: 'sky', toPortal: 'peak', label: 'Sky Garden', way: true, signed: true, wipe: ['#bfe6ff', '#ffffff'], art: { kind: 'sky', light: '#f4fbff' } },
+    { id: 'west', x: 60, y: 2000, to: 'springs', toPortal: 'east', label: 'Serpent Springs', way: true, signed: true, labelAt: 138, wipe: ['#7cc6d6', '#fff0e2'], art: { kind: 'springs', light: '#fff0e2' } },
+    { id: 'east', x: 1900, y: 340, to: 'sky', toPortal: 'peak', label: 'Sky Garden', way: true, signed: true, labelAt: 130, wipe: ['#bfe6ff', '#ffffff'], art: { kind: 'sky', light: '#f4fbff' } },
   ],
   npcs: [],
   // The paper lanterns hung from the summer room's ceiling; outside, ice lollies stood in the snow with a light in them.

@@ -167,7 +167,7 @@ const DEEP = {
     P.detail(box(x - 7 * s, y + 41 * s, x + 7 * s, y + 51 * s, 3), rgba('#c98a6a', 0.45), { clip: c, blur: 0.4 });
   },
   lanterns(P, c, x, y, s) {
-    for (const [dx, dy, k] of [[0, 0, 1], [38, -30, 0.75], [-34, -24, 0.65], [16, -62, 0.55]]) {
+    for (const [dx, dy, k] of [[0, 0, 1], [52, -34, 0.8], [-44, -46, 0.66]]) {
       const q = 11 * s * k;
       P.glow(c, x + dx, y + dy, q * 3, HONEY, 0.4);
       P.detail(soft([[x + dx - q * 0.8, y + dy - q], [x + dx + q * 0.8, y + dy - q], [x + dx + q, y + dy + q * 0.8], [x + dx + q * 0.6, y + dy + q * 1.1], [x + dx - q * 0.6, y + dy + q * 1.1], [x + dx - q, y + dy + q * 0.8]]), rgba('#ffdca0', 0.75), { clip: c, blur: 0.4 });
@@ -248,11 +248,6 @@ const seaFloor = (L, x0, x1) => piece(`fp:ground:${L.id}:${x0}`, [x0, L.GY - 22,
   if (dry.length > 1) {
     P.band(all, dry.map(([x, y]) => [x, y + 3]), () => 9, '#fff3d4', { n: 1 });
     for (let i = 0; i < 7; i++) P.detail(ell(x0 + r() * (Math.min(x1, shore) - x0), GY + 3, 16 + r() * 22, 3.4), rgba('#ffffff', 0.85), { clip: all });
-    // footprints going one way only: out to the sea
-    for (let i = 0; i < 9; i++) {
-      const x = 96 + i * 34;
-      if (x > x0 - 10 && x < Math.min(x1 + 10, shore - 14)) P.detail(ell(x, GY + 10 + (i % 2) * 5, 5, 2), rgba('#c9995f', 0.42), { clip: all });
-    }
   }
   const ice = top.filter(([x]) => x >= shore - 2);
   if (ice.length > 1) {
@@ -439,7 +434,8 @@ export const cubeBack = (L, c) => {
       }
       return;
     }
-    for (const [dx, s] of [[-26, 13], [22, 15]]) slice(P, p, x + dx, y, s);
+    // (one round: two side by side look back at you)
+    slice(P, p, x + 6, y, 17);
   });
 };
 // a round of lemon

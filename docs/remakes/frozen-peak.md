@@ -72,4 +72,17 @@ game, every area has letters of its own, and no made-up simple people.
 - A browser pane that isn't open in a window runs at 12 frames a second: look at the frame rate before filming.
 - A heavy job and the call that waits for its turn never go out together.
 
+## Looked over (2026-12-16)
+
+All 41 walk spots, 28 close-ups, the far view alone by day and by night, 8 night places, and the day running off the hatch.
+
+- **Fireworks without dots.** Every ray ended in a round drop, 60 to a burst. Each ray is now a streak that is thickest two thirds
+  out and runs to nothing, and there are fewer of them.
+- Crowded small round things are gone: the dents in the sand, the freckles on the rocket trails and on two rockets, the row of
+  blobs under the splash (now one band of foam). Sky lanterns go up in threes, not fours.
+- Two lemon rounds side by side in a bar of ice looked back at you. Each bar has one big round, and the jug has one.
+- The strings of lights: the bulbs on the left did not touch their cord (their sockets were drawn inside out), there were
+  twice as many, and the foot was bent flat along the snow. They hang free now (`plant = false`) and end in a plug.
+- The name tags at both doors sit over the signs, not on their letters.
+
 Tests: `tests/frozenpeak.test.js`.

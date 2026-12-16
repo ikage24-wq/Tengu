@@ -474,7 +474,7 @@ export const rocketPiece = (k) => piece(`fp:rocket:${k}`, [-9, -52, 9, 6], (P) =
   const b = box(-5.6, -37, 5.6, -9, 2);
   P.add(b, lin(-6, 0, 6, 0, [[0, hi(c, 0.35)], [0.3, hi(c, 0.7)], [0.6, c], [1, low(c, 0.46)]]), true, { lc: edge(c), lw: 1.3 });
   if (k % 2) for (const y of [-32, -23, -14]) P.band(b, [[-7, y + 2], [0, y], [7, y - 2.6]], () => 1.7, rgba('#ffffff', 0.85));
-  else for (const [x, y] of [[-2.6, -31], [2.4, -27], [-2, -22], [2.8, -17.6], [-2.6, -13]]) P.detail(ell(x, y, 1.4, 1.4), rgba('#ffffff', 0.9), { clip: b });
+  else for (const y of [-29, -17]) P.band(b, [[-7, y], [0, y + 1.4], [7, y]], () => 3.2, rgba('#ffffff', 0.85));
   P.detail(box(2.6, -38, 6.4, -8, 1), rgba(low(c, 0.7), 0.35), { clip: b, blur: 0.8 });
   const cone = curve([[-8, -35.6], [-4.4, -42], [0, -50], [4.4, -42], [8, -35.6], [0, -33.8]]);
   solid(P, cone, hi(c, 0.15), [-8, -50, 8, -34], { lw: 1.3, lc: edge(c) });

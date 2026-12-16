@@ -35,7 +35,7 @@ export const crownPiece = () => piece('fp:held:crown', [-92, -104, 92, 12], (P) 
     P.detail(ell(x * 1.1 - 1, y - 14 - (i % 2) * 4, 0.9, 1.1), '#ffffff');
   });
   // foam where it stands
-  for (const [x, r] of [[-56, 6], [-40, 8], [-22, 7], [-4, 9], [14, 7], [32, 8], [50, 6]]) P.detail(ell(x, 6, r, r * 0.5), '#ffffff');
+  P.add(curve([[-66, 6], [-52, 2.6], [-34, 4.4], [-14, 1.8], [8, 4.2], [30, 2], [50, 4], [66, 6.4], [46, 9.4], [20, 8.4], [-6, 10.4], [-34, 8.6], [-54, 9.6]]), '#ffffff', false);
 }, { out: '#62a6bd', lw: 1.4 });
 
 // ---------- the lemonade ----------
@@ -75,8 +75,7 @@ export const jugPiece = () => piece('fp:jug', [-48, -68, 44, 5], (P) => {
   P.add(g, rgba('#f2fbff', 0.62), true, o);
   // the lemonade lying level in it, run up to the lip
   P.detail(curve([[-44, -44], [-30, -47], [0, -44], [40, -42], [44, 6], [-30, 4], [-34, -26]]), lin(0, -46, 0, -8, [[0, '#fff0a0'], [0.5, '#ffd95e'], [1, '#ffbe54']]), { clip: g });
-  slice(P, g, 4, -27, 9);
-  slice(P, g, -15, -36, 7);
+  slice(P, g, 0, -29, 10);
   sheen(P, g, [q(-12, -20), q(-14, 4), q(-11, 24)], 6, rgba('#ffffff', 0.75));
 }, { out: '#8c7a9e', lw: 1.6 });
 // the pour between them, in the map's own frame
@@ -143,6 +142,12 @@ export const slabGlaze = () => piece('fp:slab:glaze', [-SLAB.w - 4, -SLAB.h - 5,
 });
 
 // ---------- what you climb ----------
+// where the bulbs hang on a string of lights `h` long: [how far down, which side], one side and then the other
+export const bulbsOf = (h) => {
+  const out = [];
+  for (let y = 14; y < h - 22; y += 36) out.push([y, out.length % 2 ? -1 : 1]);
+  return out;
+};
 // A climb's art between its top and its foot, on x = 0 from 0 down to `h`.
 export const climbPiece = (kind, h, k = 0) => piece(`fp:climb:${kind}:${h}:${k}`, [-18, -10, 18, h + 4], (P) => {
   if (kind === 'hose') {
@@ -177,16 +182,16 @@ export const climbPiece = (kind, h, k = 0) => piece(`fp:climb:${kind}:${h}:${k}`
     for (let y = -6; y <= h - 4; y += 8) pts.push([Math.sin(y / 20 + k) * 4, y]);
     P.stroke(pts, '#54407e', 3.6);
     P.stroke(pts, '#8a74bc', 1.8);
-    for (let y = 10; y < h - 8; y += 20) {
+    for (const [y, s] of bulbsOf(h)) {
       const x = Math.sin(y / 20 + k) * 4;
-      const s = (y / 20) % 2 < 1 ? 1 : -1;
-      P.add(box(x + s * 2 - 2, y - 2, x + s * 6 + 2, y + 2.6, 1.6), '#6f5aa4', true, { lc: '#54407e', lw: 1 });
+      P.add(box(x + s * 4 - 4, y - 2, x + s * 4 + 4, y + 2.6, 1.6), '#6f5aa4', true, { lc: '#54407e', lw: 1 });
       P.add(ell(x + s * 10, y + 2, 4.6, 5.2), '#ffe6a4', true, { lc: '#b5793e', lw: 1.1 });
       P.detail(ell(x + s * 8.8, y, 1.4, 1.7), '#ffffff');
     }
+    const end = pts.at(-1);
+    P.add(box(end[0] - 3.4, end[1] - 3, end[0] + 3.4, end[1] + 4, 2), '#6f5aa4', true, { lc: '#54407e', lw: 1 });
   } else {
     // a rocket's trail: one soft rope of smoke, widening on the way down, its gold still running up the middle of it
-    const r = rng(60 + k);
     const mid = [];
     for (let y = -6; y <= h - 8; y += 12) mid.push([Math.sin(y / 38 + k) * 3, y]);
     mid.push([0, h + 2]);
@@ -199,8 +204,6 @@ export const climbPiece = (kind, h, k = 0) => piece(`fp:climb:${kind}:${h}:${k}`
     // where it left the ground: the smoke rolled out on the snow
     const foot = join(...[[-11, 4.6], [-4.6, 6.6], [4, 7], [11, 4.8]].map(([x, s]) => ell(x, h - s * 0.5 + 1, s, s * 0.8)));
     P.add(foot, lin(0, h - 8, 0, h + 3, [[0, '#f3ecff'], [1, '#d4caf6']]), true, { lc: '#7a6cc0', lw: 1.3 });
-    // sparks still in it, beside the gold
-    for (let y = 14, i = 0; y < h - 10; y += 19, i++) P.detail(ell(Math.sin(y / 38 + k) * 3 + (i % 2 ? 4.6 : -4.4), y + r() * 6, 1.3, 1.7), ['#ffcf6e', '#ff9db4', '#8fdcf4'][i % 3]);
   }
 }, { out: '#6f62b8', lw: 1.4 });
 
@@ -302,6 +305,7 @@ export const BURSTS = [['#ffe9a8', '#ffb35e', '#ff8a6a'], ['#ffe0ec', '#ff9fc4',
 export const burstPiece = (k, R, n) => piece(`fp:burst:far:${k}:${R}:${n}`, [-R * 1.2, -R * 1.16, R * 1.2, R * 1.36], (P) => {
   const [hi, mid, low] = BURSTS[k];
   P.detail(ell(0, 0, R * 1.1, R * 1.1), rad(0, 0, R * 1.1, [[0, rgba(mid, 0.42)], [0.5, rgba(low, 0.16)], [1, rgba(low, 0)]]));
+  // a streak is thickest two thirds of the way out, then runs out to nothing: no round drops on the ends
   const ring = (m, r0, r1, w, a0, c) => {
     for (let i = 0; i < m; i++) {
       const a = a0 + (i / m) * Math.PI * 2;
@@ -313,16 +317,12 @@ export const burstPiece = (k, R, n) => piece(`fp:burst:far:${k}:${R}:${n}`, [-R 
         const l = r0 + (r1 - r0) * u;
         pts.push([dx * l, dy * l + R * 0.2 * u * u]);
       }
-      P.band(null, pts, (u) => w * (0.25 + 0.75 * u), lin(dx * r0, dy * r0, dx * r1, dy * r1, [[0, rgba(hi, 0.15)], [0.5, rgba(c, 0.8)], [1, hi]]), { n: 3 });
-      const [x, y] = pts.at(-1);
-      P.detail(ell(x, y, w * 1.9, w * 1.9), rgba(c, 0.5));
-      P.detail(ell(x, y, w * 1.12, w * 1.12), hi);
+      P.band(null, pts, (u) => w * (u < 0.68 ? 0.2 + 0.8 * (u / 0.68) ** 1.4 : Math.max(0.06, 1 - ((u - 0.68) / 0.32) ** 2)), lin(dx * r0, dy * r0, dx * r1, dy * r1, [[0, rgba(hi, 0.1)], [0.45, rgba(c, 0.85)], [0.75, hi], [1, rgba(c, 0.9)]]), { n: 4 });
     }
   };
-  ring(n, R * 0.26, R, 2.6, 0.1, mid);
-  ring(Math.round(n * 0.7), R * 0.2, R * 0.66, 2.1, 0.32, low);
-  ring(Math.round(n * 0.45), R * 0.08, R * 0.34, 1.7, 0.2, hi);
-  P.detail(ell(0, 0, R * 0.1, R * 0.1), '#ffffff', { blur: 1 });
+  ring(n, R * 0.2, R, 5, 0.1, mid);
+  ring(n, R * 0.12, R * 0.6, 3.6, 0.1 + Math.PI / n, low);
+  P.detail(ell(0, 0, R * 0.2, R * 0.2), rad(0, 0, R * 0.2, [[0, '#ffffff'], [0.35, rgba('#ffffff', 0.8)], [1, rgba(hi, 0)]]));
 });
 
 export const thingPieces = (L) => [
