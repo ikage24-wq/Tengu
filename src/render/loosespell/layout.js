@@ -97,10 +97,10 @@ export function sourcesOf(map) {
 
 // The far view (back.js), nearest last: `f` how much each layer moves with you.
 export const BACK = [
-  { name: 'a sky of deep blue, light coming down through it', f: 0, life: 'the shafts of light open and close; motes climb them' },
+  { name: 'a blue dusk, light coming down through it', f: 0, life: 'the shafts of light open and close; motes climb them' },
   { name: 'the far wood, pale trunk behind pale trunk', f: 0.06, life: 'mist goes by between them' },
-  { name: 'the mages who live high up: lit windows in great silver trunks, stairs round them', f: 0.15, life: 'windows light and go out; a student on a broom crosses, not well' },
-  { name: 'ferns and leaves just behind the lane', f: 0.32, life: 'they stir; loose sparks come up out of them' },
+  { name: 'great silver trees, a mage\'s home built round one of them', f: 0.15, life: 'windows light and go out; the lanterns on the rope way flicker' },
+  { name: 'the soft bank and its ferns just behind the lane', f: 0.32, life: 'loose sparks come up out of it' },
 ];
 // The door rules: every door stands on a floor with room either side.
 export const DOOR_ROOM = 76;

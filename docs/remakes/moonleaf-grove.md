@@ -33,3 +33,16 @@ flutter when stood on; the hung things swing as you pass; wind rocks the crown; 
 
 Every ledge walked with real keys, both roads both ways, all climbs, the broom, the cushion; ch6_sky and ch6_stars played;
 day, night; every close-up looked at. Not played: the two sweethearts' scenes, Fawnelle's quests start to end (her tests pass).
+
+## The art pass (2026-12-16, after Pastel Harbor was approved as the model)
+
+Same places, same ideas, everything drawn again.
+- **The far view:** pale birches in a lilac and mint mist, two small homes up in them and one rope way with three lanterns.
+  Each home has one window and a door: two windows side by side under that hat made a face. No people in it.
+- **Soft edges, not ink:** each thing's outline is its own deeper colour. The hero keeps the strongest line.
+- **The Moon Tree's crown is great heaps of leaf** (`crown` in farkit.js), shade falling on the one below, a few single leaves.
+- **The ground is calm:** soft earth, the stream, few roots. No stones, cellars or litter in it: they read as holes.
+- **Fewer, better:** floating candles 230 apart, fewer sparks in a firework, one moon on the teapot instead of four dots.
+- **The carved moons** start above Fawnelle's overlay (y - 170, 17 apart), so all eight can be seen.
+- **At night** the far windows and lanterns stay lit over the dark.
+- The flying books lean into a turn over a stretch of path; they used to jerk across in one frame.
