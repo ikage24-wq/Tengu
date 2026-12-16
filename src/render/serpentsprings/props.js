@@ -9,7 +9,7 @@
 import { TAU, poly, ell, lin, rgba, mixHex, piece, ribbon } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
 import { letterWords } from '../lettering.js';
-import { soft } from '../glade/pieces.js';
+import { soft } from '../soft.js';
 import { curve } from '../curve.js';
 import { EARTH, CRUST, WOOD, DARK, TILE_C, PAPER, JADE, WATER, NOREN, RED, ROSE, LEAF, BRASS, F, box, sideLit, topLit, heart, rose } from './pieces.js';
 

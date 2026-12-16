@@ -9,7 +9,7 @@
 import { TAU, lerp, poly, ell, lin, rad, rgba, mixHex, ribbon, piece } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
 import { letterSign, letterWords, lettersReady } from '../lettering.js';
-import { soft } from '../glade/pieces.js';
+import { soft } from '../soft.js';
 import { curve } from '../curve.js';
 
 // the ridge's own colours, light to deep: moonlit violet soil, rime, lavender stone, frosted pine, warm crater light

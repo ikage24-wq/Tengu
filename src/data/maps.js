@@ -406,8 +406,8 @@ MAPS.sprout.portals.push({ id: 'dawnpalace', x: 380, y: 880, to: 'dawnpalace', t
 
 // Lilith's grotto behind the waterfall keeps its own rose-lit dusk, day or night.
 MAPS.grotto.ownLight = true;
-// (backstage in the Glade: the door in the stage tree's roots, behind the leaf curtains)
-MAPS.glade.portals.push({ id: 'bower', x: 2280, y: 920, to: 'bower', toPortal: 'west', label: "Sylvana's Bower", labelAt: 66, way: true, signed: true, wipe: ['#d8f0d8', '#fff8f0'], art: { kind: 'backstage', light: '#fff0d8' } });
+// (in the Glade: the gap between the petals of the great shut bud, under the thorns)
+MAPS.glade.portals.push({ id: 'bower', x: 2612, y: 1000, to: 'bower', toPortal: 'west', label: "Sylvana's Bower", way: true, signed: true, wipe: ['#ffb8b8', '#fff2dc'], art: { kind: 'bud', light: '#fff0d8' } });
 // The way to the Clockwork Carnival (its rooms are with the dungeons above).
 // (Serpent Springs' own door to the Sugar Trail is with its map above.)
 MAPS.shrine.portals.push({ id: 'carnival', x: 3350, y: 700, to: 'carnival_gate', toPortal: 'west', label: 'Clockwork Carnival', way: true, signed: true, wipe: ['#e8786a', '#ffe8c8'], art: { kind: 'road', light: '#ffd8a0' } });
@@ -418,7 +418,7 @@ MAPS.shrine.portals.push({ id: 'sanctum', x: 3010, y: 700, to: 'sanctum', toPort
 
 // The queens roam their regions as field bosses (from the start: the story is optional), back
 // every ten minutes or so after they fall.
-MAPS.glade.spawns.push({ mob: 'sylvana', x: 2100, y: 920, respawn: 600 });
+MAPS.glade.spawns.push({ mob: 'sylvana', x: 2340, y: 1000, respawn: 600 });
 MAPS.shrine.spawns.push({ mob: 'tamamo', x: 1500, y: 1160, respawn: 600 });
 // (Lilith on her own rose ledge up the cliff, off the main ways through.)
 MAPS.springs.spawns.push({ mob: 'lilith', x: 2250, y: 1080, respawn: 600 });

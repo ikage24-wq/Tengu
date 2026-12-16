@@ -13,7 +13,7 @@
 import { TAU, poly, ell, lin, rgba, mixHex, piece, ribbon } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
 import { letterWords, lettersReady } from '../lettering.js';
-import { soft } from '../glade/pieces.js';
+import { soft } from '../soft.js';
 import { curve } from '../curve.js';
 import { DECK, PLANK, BATH, PIPE, groundY, ledgeDeep, pipeAt, pipeNeck } from './layout.js';
 

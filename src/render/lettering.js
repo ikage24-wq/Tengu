@@ -41,19 +41,6 @@ export const STYLES = {
   road: { font: [700, 'normal', 'Alegreya', 7.5], fill: '#2f4f8a', line: '#ffffff', spacing: 0.4, board: 'plank', b: ['#eef8ff', '#c6e6ff', '#6aa6dc'] },
   // Mossy Woods' poetry sign: a mournful italic, pale blue tears-ink carved on a mossy board
   poetry: { font: [700, 'italic', 'Cormorant Garamond', 9.5], fill: '#eef4ff', line: '#4a5a8a', spacing: 0.8, board: 'plank', b: ['#cfe0c0', '#94b496', '#5e7666'] },
-  // The Whispering Glade's theatre (2026-12-06): the billboard's tonight in a theatre-bill serif, the reading's title
-  // in a swooning script, its notes in a soft italic; the box office's SOLD OUT card, chunky and rosy; the backstage
-  // plaque in gilt italic capitals; the ticket price in a little round hand
-  billhead: { font: [800, 'normal', 'Bodoni Moda', 12], fill: '#fff6ea', line: '#8a5a7a', spacing: 3.2, board: 'none' },
-  billboard: { font: [400, 'normal', 'Parisienne', 20], fill: '#5a3a6a', line: '#fffaf6', spacing: 0.4, board: 'none' },
-  billsmall: { font: [600, 'italic', 'Cormorant Garamond', 12], fill: '#7a5a8a', line: null, spacing: 0.6, board: 'none' },
-  soldout: { font: [700, 'normal', 'Cherry Swash', 7.5], fill: '#d8506a', line: '#fff6f2', spacing: 1, board: 'paper', b: ['#fffaf2', '#fff0e2', '#c8a8a8'] },
-  soldsmall: { font: [700, 'normal', 'Mali', 6.5], fill: '#a8506a', line: null, spacing: 0.2, board: 'none' },
-  backstage: { font: [800, 'italic', 'Fraunces', 6.5], fill: '#ffe9b0', line: '#6a4a3a', spacing: 1.2, board: 'plank', b: ['#e8c8a8', '#a88468', '#725a56'] },
-  // the old playbills pasted on the seat rows' stone: the poem's name in a small swooning script, the rest in italic
-  playbill: { font: [400, 'normal', 'Parisienne', 6.5], fill: '#6a4a7a', line: null, spacing: 0.1, board: 'none' },
-  playtiny: { font: [600, 'italic', 'Cormorant Garamond', 5], fill: '#8a7a9a', line: null, spacing: 0.3, board: 'none' },
-  ticket: { font: [700, 'normal', 'Mali', 5.5], fill: '#6a3a5a', line: null, spacing: 0, board: 'paper', b: ['#ffffff', '#fff4f8', '#c8a8b8'] },
   // Windy Canyon (2026-12-06), the windiest spot on the island with no wind: the Kids' bellows lettered by hand in a
   // round marker, chunky and proud; the souvenir stall's tourist italic, its small print; the forecast board's TV-weather
   // serif and its chalk; the hung NONE card; the road sign in a friendly sandstone serif

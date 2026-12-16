@@ -8,7 +8,7 @@
 import { TAU, lerp, poly, ell, lin, rad, rgba, mixHex, ribbon, piece } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
 import { letterSign, letterWords, wordsWidth } from '../lettering.js';
-import { soft } from '../glade/pieces.js';
+import { soft } from '../soft.js';
 import { islandBottom } from './layout.js';
 import { rainbowAt } from '../../world/garden-shape.js';
 

@@ -13,7 +13,7 @@
 import { TAU, poly, ell, lin, rad, rgba, mixHex, piece } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
 import { letterWords } from '../lettering.js';
-import { soft } from '../glade/pieces.js';
+import { soft } from '../soft.js';
 import { curve } from '../curve.js';
 import { DECK, HATCH, moonUnder } from './layout.js';
 // (a stroke along a drawn path, a curve(); the Painter's own stroke() takes points)

@@ -14,7 +14,7 @@
 import { TAU, lerp, poly, ell, lin, rad, rgba, mixHex, piece, cr } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
 import { letterWords, lettersReady } from '../lettering.js';
-import { soft } from '../glade/pieces.js';
+import { soft } from '../soft.js';
 import { curve } from '../curve.js';
 import { HUT, STALL, RISER, RIM_OUT, groundY } from './layout.js';
 

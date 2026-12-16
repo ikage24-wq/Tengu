@@ -30,6 +30,8 @@ export const WATERS = {
   grotto: { top: '#b4fff0', mid: '#4cd4d0', deep: '#2874ac', foam: '#eafffa', glint: '#d8fff6' },
   star: { top: '#8a7ad8', mid: '#4a3f9c', deep: '#1d1b52', foam: '#e6dcff', glint: '#fff6c8' },
   cloud: { top: '#d6ecff', mid: '#a6ccff', deep: '#7c9ee8', foam: '#ffffff', glint: '#ffffff' },
+  // the Whispering Glade's listening pool: the sky and the bluebells in it
+  hush: { top: '#dcd8ff', mid: '#a4a4f6', deep: '#5c58c4', foam: '#ffffff', glint: '#f4f0ff' },
   // Lily Lake (the Mochi race's, its redraw 2026-11-13): a clear summer lake, turquoise over sand;
   // its lilies, lotus and waterweed are the course's own (render/courseart.js, WATER_BED/WATER_LIFE).
   lotus: { top: '#a8f0e6', mid: '#4fc4cc', deep: '#2d8cb4', foam: '#ffffff', glint: '#f0fffc' },
@@ -46,7 +48,7 @@ export const WATERS = {
 // `at(x)` the surface's height there on screen.
 export const WATER_BED = [];
 export const WATER_LIFE = [];
-const pal = (w) => WATERS[w.kind] ?? WATERS.sea;
+const pal = (w) => WATERS[w.colour ?? w.kind] ?? WATERS.sea; // (`colour`: a pond as any of these)
 const hash = (n) => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);

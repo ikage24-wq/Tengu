@@ -15,7 +15,7 @@
 import { TAU, poly, ell, lin, rgba, mixHex, piece, drawPiece } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
 import { curve } from '../curve.js';
-import { soft } from '../glade/pieces.js';
+import { soft } from '../soft.js';
 import { BACK } from './layout.js';
 import { EARTH, CRUST, LEAF, LAV, CANDY, SNOW, WATER, RED, BAMBOO } from './pieces.js';
 

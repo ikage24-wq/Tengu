@@ -208,3 +208,17 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
   down into view as you climb.**
 - Went wrong at first: something that grows with time went giant when the clock went back. **Anything that counts from a
   remembered moment starts again if the clock is earlier than that moment.**
+
+**Whispering Glade (2026-12-16).** A glade that can't keep a secret.
+- Worked: one chain of cause and effect across the whole map (a sob at one end, nonsense at the other). **Things that answer
+  each other make a place alive; things that each move alone only make it busy.**
+- Worked: the joke can be read in either direction, so both roads tell it.
+- Worked: the boss's home is the biggest thing here and shows her mood. **A landmark that changes with the story is worth ten
+  props.**
+- Went wrong at first: the ground is painted in slices and the dots and colours jumped where they met. **Scatter by the place
+  in the map, not by the slice.**
+- Went wrong at first: big shapes inside one outline ran into each other (the bud looked like an armchair). **A big shape
+  needs its inner edges drawn, not only its outside.**
+- Went wrong at first: signs stood at head height and you stood in front of them. **Hang words about two heroes up.**
+- Went wrong at first: the remake took away the quiet place to fish. **List what each small job needs underfoot before the
+  layout is drawn.**

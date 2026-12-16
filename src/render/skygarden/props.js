@@ -8,7 +8,7 @@
 // piece of its own, drawn live by render/garden.js where the Mochi's rides (world/garden-life.js) put it.
 import { TAU, poly, ell, lin, rgba, mixHex, ribbon, piece, drawPiece, drawPieceRows, pieceArt } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
-import { soft } from '../glade/pieces.js';
+import { soft } from '../soft.js';
 import { SNOW_CAPS, capCanvas } from '../scenery.js';
 import { curve, CLAY, CLOUD, WOOD, ROPE, LEAF, WATER, SAKURA, INK } from './pieces.js';
 

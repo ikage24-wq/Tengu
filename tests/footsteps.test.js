@@ -22,7 +22,7 @@ const WANT = {
   lagoon: { ledges: { conch: 'stone', netloft: 'wood', angler: 'cloud', whale: 'cloud', rib: 'wood', fluke: 'cloud', tray: 'wood', octopus: 'cloud', hammock: 'cloud', nautilus: 'cloud', balcony: 'stone', gallery: 'stone' }, floor: [[100, 'wood'], [400, 'sand'], [1000, 'wood'], [3300, 'stone'], [4060, 'wood']] },
   // (its snail creeps: tests/slowmoss.test.js)
   woods: { ledges: { leaner: 'grass', bracket: 'wood', bough: 'grass', deck: 'grass', back: 'grass', limb: 'grass', sheet: 'cloud', stump: 'grass', twig: 'wood', jetty: 'wood' }, floor: [[300, 'grass']] },
-  glade: { ledges: { balcony: 'wood', rail: 'wood', box: 'wood', billboard: 'wood' }, floor: [[1200, 'grass']] },
+  glade: { ledges: { loot: 'wood', bough: 'wood' }, floor: [[1200, 'grass']] },
   // (its kite flies: tests/stonewind.test.js)
   canyon: { ledges: { wave: 'stone', cloud: 'cloud', devil: 'stone', door: 'wood', boat: 'wood', band: 'stone', bath: 'stone', bed: 'cloud', swirl: 'stone', shelf: 'stone' }, floor: [[100, 'sand']] },
   crag: { ledges: { shield: 'wood', horn: 'stone', dome: 'stone', fist: 'stone', file: 'stone', rung: 'stone', ingot: 'stone', chain: 'stone', rock: 'stone', guard: 'stone', pommel: 'stone', handle: 'wood', face: 'stone', crucible: 'stone', back: 'stone', wing: 'wood', joint: 'stone', tail: 'stone' }, floor: [[300, 'sand'], [1900, 'stone'], [3000, 'sand']] },

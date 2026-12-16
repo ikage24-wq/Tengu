@@ -20,7 +20,7 @@
 //   shapes     soft(pts, r): a shape with rounded corners (never a point); curve(pts, closed): a smooth curve
 //              through the midpoints, never overshooting; rng(seed): a repeatable random.
 import { TAU, drawPiece, drawPieceRows } from './bossart/kit.js';
-export { soft } from './glade/pieces.js';
+export { soft } from './soft.js';
 export { curve } from './curve.js';
 export { rng } from './sproutvillage/ground.js';
 
