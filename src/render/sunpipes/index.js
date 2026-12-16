@@ -456,7 +456,7 @@ function theBats(ctx, map, time, dark) {
   at(ctx, T.perch(w), x - w / 2, py);
   at(ctx, T.hush(), x, py + 8, 0.05 * Math.sin(time * 0.9));
   const awake = darkAt(y) > 0.5;
-  for (let k = 0; k < 6; k++) { const bx = x - 94 + [0, 25, 47, 142, 168, 191][k]; if (awake && !live(map, time).v.gone) continue; at(ctx, T.bat([0, 1, 2, 3, 1, 0][k]), bx, py - 2, 0.04 * Math.sin(time * 0.8 + k * 1.7) + 0.1 * brush(map, `bat${k}`, bx, time, 20) + [0.05, -0.03, -0.1, 0.04, 0.1, -0.04][k] + 0.06 * pass(bx, py) * Math.sin(time * 5 + k), [0.96, 1.06, 0.82, 1, 1.04, 0.86][k]); if (k === 1 || k === 4) { const u = mod(time * 0.35 + k * 0.2, 1); line(ctx, [[bx + 12 + 8 * u, py + 22 - 24 * u], [bx + 17 + 9 * u, py + 22 - 24 * u], [bx + 12 + 8 * u, py + 28 - 24 * u], [bx + 17 + 9 * u, py + 28 - 24 * u]], rgba('#ffffff', 0.95 * Math.sin(u * Math.PI)), 1.5); } }
+  for (let k = 0; k < 4; k++) { const bx = x - 94 + [8, 38, 152, 182][k]; if (awake && !live(map, time).v.gone) continue; at(ctx, T.bat(k), bx, py - 2, 0.04 * Math.sin(time * 0.8 + k * 1.7) + 0.1 * brush(map, `bat${k}`, bx, time, 20) + [0.05, -0.04, -0.07, 0.05][k] + 0.06 * pass(bx, py) * Math.sin(time * 5 + k), [0.96, 1.08, 0.86, 1.02][k]); if (k === 1 || k === 3) { const u = mod(time * 0.35 + k * 0.2, 1); line(ctx, [[bx + 12 + 8 * u, py + 22 - 24 * u], [bx + 17 + 9 * u, py + 22 - 24 * u], [bx + 12 + 8 * u, py + 28 - 24 * u], [bx + 17 + 9 * u, py + 28 - 24 * u]], rgba('#ffffff', 0.95 * Math.sin(u * Math.PI)), 1.5); } }
 }
 // a bat going by, side on: the far wing, its furry body and one big ear, the near wing with the fingers in it. `f` its beat
 function aBat(ctx, x, y, r, f, d, c) {
@@ -748,12 +748,12 @@ export function drawSunLife(ctx, map, cam, width, height, time) {
   const trod = v.steps ?? [];
   for (const s of trod) { const a = darkAt(s.y); if (a < 0.05) continue; const u = (time - s.t) / 3.2; const C = NEON[KINDS[Math.floor(s.x / 60) % 6]]; const k = a * (1 - u); glow(ctx, s.x, s.y, 40, C[1], 0.8 * k, 14); ringAt(ctx, s.x, s.y, Math.min(1, u * 3), 24, k); if (hash(s.t) > 0.4) star(ctx, s.x + 14 * (hash(s.t * 3) - 0.5), s.y - 6 - 22 * u, 5 * (1 - u), k); }
   // the bats have been waiting for this
-  if (some && !gone) for (let k = 0; k < 9; k++) {
-    const at0 = k < 6 ? L.BATS : L.TANK; if (!at0) continue;
+  if (some && !gone) for (let k = 0; k < 4; k++) {
+    const at0 = L.BATS; if (!at0) continue;
     const a = darkAt(at0.y); if (a < 0.05) continue;
     // (one way across and away into the dark, never turning on the spot)
-    const go = k % 2 ? 1 : -1; const u = mod(time * (0.15 + 0.014 * k) + k * 0.37, 1); const w = k < 6 ? 460 : 560;
-    const x = at0.x + go * w * (2 * u - 1); const y = at0.y - (k < 6 ? 120 : 190) + 34 * Math.sin(u * 9 + k) + 12 * Math.sin(u * 23 + k * 2);
+    const go = k % 2 ? 1 : -1; const u = mod(time * (0.15 + 0.014 * k) + k * 0.37, 1); const w = 520;
+    const x = at0.x + go * w * (2 * u - 1); const y = at0.y - 120 + 34 * Math.sin(u * 9 + k) + 12 * Math.sin(u * 23 + k * 2);
     if (see(x - 20, x + 20)) { ctx.save(); ctx.globalAlpha *= a * Math.min(1, u * 8, (1 - u) * 8); aBat(ctx, x, y, 0.9 + 0.15 * (k % 3), time * 13 + k * 2, go, k); ctx.restore(); }
   }
   // the glass and brass catch it as it goes by

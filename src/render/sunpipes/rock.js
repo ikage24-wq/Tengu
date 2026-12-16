@@ -46,6 +46,7 @@ function geode(P, g, clip, neon) {
     const a = ((i + ring * 0.5) / 9) * TAU + g.s; const q = 1 - 0.3 * ring; const [x, y] = [g.x + Math.cos(a) * g.rx * 1.1 * q, g.y + Math.sin(a) * g.ry * 1.12 * q];
     crystal(P, x, y, g.ry * (0.62 + 0.2 * hash(g.s + i)), g.ry * (0.62 + 0.5 * hash(g.s + i * 2.1) + 0.3 * Math.sin(a)) * (1 - 0.25 * ring), Math.atan2(g.x - x, -(g.y - y)) + 0.5 * (hash(g.s + i * 3.7 + ring) - 0.5), C, { seed: g.s + i + ring * 9, neon: neon ? g.k : null, clip: c, line: false });
   }
+  if (neon) P.detail(hole, rad(g.x, g.y, g.rx * 0.9, [[0, rgba(NEON[g.k][0], 0.95)], [0.4, rgba(NEON[g.k][1], 0.75)], [1, rgba(NEON[g.k][1], 0.06)]]), { clip });
   if (!neon) P.detail(ell(g.x - g.rx * 0.1, g.y + g.ry * 0.1, g.rx * 0.5, g.ry * 0.5), rad(g.x - g.rx * 0.1, g.y + g.ry * 0.1, g.rx * 0.5, [[0, rgba('#ffffff', 0.7)], [1, rgba(C[0], 0)]]), { clip: c });
 }
 // a stripe of agate, thick here and thin there: `l` the line it hangs from, `k` how thick, `wx` where its x 0 is in the world
@@ -279,8 +280,10 @@ export const ladder = (h) => piece(`cave:ladder:${h}`, [-17, -16, 17, h + 2], (P
 }, O);
 // a chain with a plug on the end of it
 export const chain = (h) => piece(`cave:chain:${h}`, [-12, -6, 12, h + 2], (P) => {
-  for (let y = 0, k = 0; y < h - 34; y += 9, k++) { if (k % 2) P.add(soft(-1.7, y - 2, 3.4, 13, 1.7), BRASS[2], true, { lw: 1.4 }); else { P.add(ell(0, y + 5, 4.6, 6.4), lin(-4, 0, 4, 0, [[0, BRASS[1]], [0.5, BRASS[2]], [1, BRASS[3]]]), true, { lw: 1.5 }); P.detail(ell(0, y + 5, 1.9, 3.5), BRASS[4]); } }
-  P.add(ell(0, h - 30, 6, 6), BRASS[2], true, { lw: 1.6 }); P.detail(ell(0, h - 30, 2.6, 2.6), BRASS[4]);
+  // (a ball chain, the kind bath plugs come on: solid beads on a wire, no holes in it)
+  P.stroke([[0, -2], [0, h - 30]], BRASS[3], 2);
+  for (let y = 2; y < h - 36; y += 8) P.add(ell(0, y, 3.5, 3.5), rad(-1.1, y - 1.2, 4.6, [[0, '#fff4cc'], [0.45, BRASS[1]], [1, BRASS[3]]]), true, { lw: 1.3 });
+  P.add(ell(0, h - 30, 6, 6), rad(-2, h - 32, 8, [[0, '#fff4cc'], [0.45, BRASS[1]], [1, BRASS[3]]]), true, { lw: 1.5 });
 }, O);
 export const plug = () => piece('cave:plug', [-19, -4, 19, 24], (P) => {
   brass(P, soft(-5, -3, 10, 8, 2), [-5, 0, 5, 0], { across: true });

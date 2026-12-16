@@ -157,7 +157,7 @@ export const tankFront = () => piece('cave:tankfront', [-146, -282, 146, 6], (P)
   brass(P, soft(-33, -276, 66, 18, 5), [-33, 0, 33, 0], { across: true, lw: 1.9 });
   // what it stands in
   const d = brass(P, poly([[-96, -38], [96, -38], [118, -8], [122, 0], [-122, 0], [-118, -8]]), [-120, 0, 120, 0], { across: true, lw: 2.1 });
-  for (let k = 0; k < 9; k++) P.detail(ell(-92 + k * 23, -24, 2.4, 2.4), BRASS[4], { clip: d });
+  P.stroke([[-110, -29], [110, -29]], rgba(BRASS[4], 0.45), 1.6, { clip: d }); P.stroke([[-110, -27], [110, -27]], rgba(BRASS[0], 0.8), 1.4, { clip: d });
   P.stroke([[-116, -8], [116, -8]], rgba(BRASS[4], 0.6), 2, { clip: d });
   P.add(ell(0, -18, 17, 14), '#34567c', true, { lw: 2 }); P.add(ell(0, -18, 12, 9.6), BRASS[3], true, { lw: 1.6 }); P.detail(ell(0, -18, 6, 4.6), HOLE);
 }, O);
@@ -222,7 +222,7 @@ export const line = () => piece('cave:line', [-160, -140, 160, 6], (P) => {
   // the frame over the belt
   for (const x of [-24, 92]) brass(P, rect(x - 3, -120, 6, 92), [x - 3, 0, x + 3, 0], { across: true, lw: 2 });
   brass(P, soft(-34, -126, 136, 13, 4), [0, -126, 0, -113], { lw: 1.9 });
-  for (let k = 0; k < 6; k++) P.detail(ell(-24 + k * 23, -119.5, 1.9, 1.9), BRASS[4]);
+  P.stroke([[-28, -116], [96, -116]], rgba(BRASS[4], 0.5), 1.4); P.stroke([[-28, -122.6], [96, -122.6]], rgba('#fffbe4', 0.7), 1.3);
   brass(P, poly([[-12, -114], [12, -114], [5, -98], [-5, -98]]), [-12, 0, 12, 0], { across: true, lw: 2 });
   brass(P, rect(LINE.lid[0] - 3, -114, 6, 12), [LINE.lid[0] - 3, 0, LINE.lid[0] + 3, 0], { across: true, lw: 1.8 });
   // the belt on its legs
@@ -230,7 +230,7 @@ export const line = () => piece('cave:line', [-160, -140, 160, 6], (P) => {
   P.add(soft(-146, -30, 292, 17, 8.5), IRON[3], true, { lw: 2.0 });
   P.add(rect(-138, -25, 276, 7), lin(0, -25, 0, -18, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.6 });
 }, O);
-export const roller = () => piece('cave:roller', [-7, -7, 7, 7], (P) => { P.add(ell(0, 0, 5.4, 5.4), BRASS[2], true, { lw: 1.5 }); P.stroke([[-3.4, 0], [3.4, 0]], BRASS[4], 1.2); P.stroke([[0, -3.4], [0, 3.4]], BRASS[4], 1.2); }, O);
+export const roller = () => piece('cave:roller', [-7, -7, 7, 7], (P) => { P.add(ell(0, 0, 5.4, 5.4), BRASS[2], true, { lw: 1.5 }); P.detail(ell(0, 0, 3.4, 3.4), BRASS[1]); P.stroke([[-3.2, 0], [3.2, 0]], rgba(BRASS[0], 0.95), 1.5); }, O);
 // one day's bottle: its back, its front (with which day it is), its lid
 export const BOT = { w: 13, h: 36 };
 const botShape = () => poly(cr([[-7, -36], [-8, -31], [-13, -25], [-13, -4], [-10, 0], [10, 0], [13, -4], [13, -25], [8, -31], [7, -36]], false, 5));
@@ -303,7 +303,8 @@ export const sunleaf = () => piece('cave:sunleaf', [-4, -12, 26, 8], (P) => { P.
 export const sunhead = () => piece('cave:sunhead', [-21, -21, 21, 21], (P) => {
   for (let r = 0; r < 2; r++) for (let k = 0; k < 13; k++) { const a = ((k + r * 0.5) / 13) * TAU; const [c, s] = [Math.cos(a), Math.sin(a)]; const l = r ? 15 : 18.5; P.add(poly(cr([[c * 7 - s * 3, s * 7 + c * 3], [c * l * 0.7 - s * 3.2, s * l * 0.7 + c * 3.2], [c * l, s * l], [c * l * 0.7 + s * 3.2, s * l * 0.7 - c * 3.2], [c * 7 + s * 3, s * 7 - c * 3]], true, 3)), r ? GOLD[1] : GOLD[2], true, { lw: 1.1, lc: GOLD[4] }); }
   P.add(ell(0, 0, 9, 9), rad(-2, -2, 11, [[0, '#a8683c'], [0.6, '#744434'], [1, '#48283a']]), true, { lw: 1.5 });
-  for (let k = 0; k < 18; k++) { const a = k * 2.4; const r = 1.7 * Math.sqrt(k); P.detail(ell(Math.cos(a) * r, Math.sin(a) * r, 0.9, 0.9), k % 2 ? '#e0a860' : '#5a3038'); }
+  // (a soft dome, the seeds only a lighter ring round it)
+  P.stroke(Array.from({ length: 25 }, (_, i) => [Math.cos(i * TAU / 24) * 6.2, Math.sin(i * TAU / 24) * 6.2]), rgba('#e0a860', 0.6), 2.2); P.detail(ell(-2, -2.4, 3.4, 2.8), rgba('#d89c64', 0.55));
 }, O);
 // crates of bottles waiting to be filled
 export const empties = () => piece('cave:empties', [-70, -92, 70, 6], (P) => {
@@ -311,7 +312,8 @@ export const empties = () => piece('cave:empties', [-70, -92, 70, 6], (P) => {
     for (let k = 0; k < 3; k++) { const bx = x - 15 + k * 15; P.add(poly(cr([[bx - 2.7, y - 45], [bx - 2.5, y - 38], [bx - 3.2, y - 35], [bx - 6, y - 30], [bx - 6, y - 10], [bx + 6, y - 10], [bx + 6, y - 30], [bx + 3.2, y - 35], [bx + 2.5, y - 38], [bx + 2.7, y - 45]], false, 4)), lin(bx - 6, 0, bx + 6, 0, [[0, rgba('#e8ffff', 0.85)], [0.4, rgba('#9cccdc', 0.6)], [1, rgba('#5c90ac', 0.85)]]), true, { lw: 1.6 }); P.stroke([[bx - 3.4, y - 29], [bx - 3.4, y - 16]], rgba('#ffffff', 0.9), 1.4); P.add(soft(bx - 4, y - 47, 8, 4, 1.8), '#dcf4f8', true, { lw: 1.3 }); }
     const b = P.add(rect(x - 25, y - 24, 50, 24), lin(0, y - 24, 0, y, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 2.1 });
     P.stroke([[x - 25, y - 12], [x + 25, y - 12]], rgba(WOOD[5], 0.8), 1.6, { clip: b }); P.stroke([[x - 24, y - 22.4], [x + 24, y - 22.4]], rgba(WOOD[0], 0.8), 1.4, { clip: b });
-    P.detail(ell(x, y - 12, 6, 6), WOOD[4], { clip: b }); for (let k = 0; k < 8; k++) P.stroke([[x + Math.cos(k * 0.785) * 2.6, y - 12 + Math.sin(k * 0.785) * 2.6], [x + Math.cos(k * 0.785) * 5, y - 12 + Math.sin(k * 0.785) * 5]], GOLD[1], 1.1, { clip: b });
+    // (a paper label, and what used to be in them)
+    P.detail(soft(x - 12, y - 18, 24, 13, 2), '#f6e8cc', { clip: b }); P.detail(poly([...Array.from({ length: 9 }, (_, k) => [x - Math.cos(k * Math.PI / 8) * 4.4, y - 8 - Math.sin(k * Math.PI / 8) * 4.4])]), GOLD[2], { clip: b }); P.stroke([[x - 8.6, y - 7.8], [x + 8.6, y - 7.8]], rgba(WOOD[3], 0.8), 1.2, { clip: b });
   };
   crate(-28, 0); crate(28, 0); crate(-4, -44);
 }, O);
@@ -452,7 +454,7 @@ export const bulb = (c) => piece(`cave:bulb:${c}`, [-15, -14, 15, 30], (P) => {
   brass(P, poly([[-3.6, -10], [3.6, -10], [7.4, 2], [-7.4, 2]]), [-7, 0, 7, 0], { across: true, lw: 1.7 });
 }, O);
 export const post = () => piece('cave:lamppost', [-14, -84, 14, 4], (P) => { brass(P, rect(-2.6, -72, 5.2, 72), [-3, 0, 3, 0], { across: true, lw: 1.8 }); P.add(soft(-10, -5, 20, 6, 2.6), BRASS[3], true, { lw: 1.8 }); P.add(ell(0, -74, 6, 3.4), BRASS[2], true, { lw: 1.6 }); }, O);
-export const collar = () => piece('cave:collar', [-12, -8, 12, 8], (P) => { brass(P, soft(-10, -5, 20, 10, 2.6), [-10, 0, 10, 0], { across: true, lw: 1.8 }); for (const x of [-7, 7]) P.detail(ell(x, 0, 1.2, 1.2), BRASS[4]); }, O);
+export const collar = () => piece('cave:collar', [-12, -8, 12, 8], (P) => { brass(P, soft(-10, -5, 20, 10, 2.6), [-10, 0, 10, 0], { across: true, lw: 1.8 }); P.stroke([[-4, -3.6], [-4, 3.6]], rgba(BRASS[4], 0.5), 1); P.stroke([[4, -3.6], [4, 3.6]], rgba(BRASS[4], 0.5), 1); }, O);
 export const elbow = () => piece('cave:elbow', [-14, -14, 14, 14], (P) => { P.add(ell(0, 0, 11, 11), rad(-3, -4, 14, [[0, BRASS[0]], [0.4, BRASS[1]], [0.75, BRASS[2]], [1, BRASS[4]]]), true, { lw: 1.9 }); P.add(ell(0, 0, 5, 5), BRASS[2], true, { lw: 1.4 }); P.stroke([[-2.4, -2.4], [2.4, 2.4]], BRASS[4], 1.4); P.stroke([[2.4, -2.4], [-2.4, 2.4]], BRASS[4], 1.4); }, O);
 // a bat asleep, feet up: its wings shut round it like a coat, the long fingers showing in them, its ears hanging. No two the
 // same shape: `k` which

@@ -15,7 +15,7 @@ Drawn in `src/render/sunpipes/` (layout, paint, rock, things, back, index), from
 
 ## From top to bottom
 - **Skylight Ledge**: the crack with the Sky Garden's grass over its edge, the funnel, his bath (with a duck), his deck chair
-  in the one warm spot, three bottled skies (DAWN, NOON, DUSK) and six bats asleep on a rail that says SHH.
+  in the one warm spot, three bottled skies (DAWN, NOON, DUSK) and four bats asleep on a rail that says SHH.
 - About every seventeen seconds a cloud goes off the sun: a sheet of light falls through the crack and goes slantwise through
   the whole cave. Every clump of crystal it reaches flares and throws a little rainbow, the lamps swell and swing, the organ
   runs up its pipes, anything polished catches it. Then it rests.
