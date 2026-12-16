@@ -316,15 +316,17 @@ export function drawWaterFront(ctx, map, cam, width, time, waders = []) {
     // (a pond its own map paints, skin and all: only its lilies and fireflies from here)
     if (w.kind === 'pond' && w.painted) { ctx.save(); surfaceLife(ctx, map, w, C, cam, time, x0, x1, k); ctx.restore(); continue; }
     ctx.save();
-    // The skin over legs: a shallow band, see-through.
-    ctx.globalAlpha = 0.5;
-    ctx.fillStyle = C.top;
-    surfacePath(ctx, map, w, cam, time, x0, x1, 14);
-    ctx.fill();
-    ctx.globalAlpha = 0.35;
-    ctx.fillStyle = C.mid;
-    surfacePath(ctx, map, w, cam, time, x0, x1, 40);
-    ctx.fill();
+    // The skin over legs: shallow and see-through, each tint fading out as it goes down (never stopping on a line).
+    for (const [col, alpha, hold, down] of [[C.top, 0.5, 8, 22], [C.mid, 0.35, 24, 48]]) {
+      const g = ctx.createLinearGradient(0, w.y - cam.y, 0, w.y - cam.y + down);
+      g.addColorStop(0, col);
+      g.addColorStop(hold / down, col);
+      g.addColorStop(1, `${col}00`);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = g;
+      surfacePath(ctx, map, w, cam, time, x0, x1, down);
+      ctx.fill();
+    }
     // The foam line and drifting glints.
     ctx.globalAlpha = 0.95;
     ctx.strokeStyle = C.foam;

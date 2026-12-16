@@ -429,13 +429,13 @@ export const QUESTS = {
     rewards: { exp: 240000, gold: 6100, items: [] },
   },
   // Master Sencha's Ancient Tea Ceremony (the Tanuki Tea Terraces, levels 24-28): he sells a
-  // "forty-seven step" ceremony he invented last Tuesday, and the leaves, the kettles and the
-  // lanterns are all tanuki work. Midway the twist: the tanuki aren't wild at all, they're his
+  // "forty-seven step" ceremony he invented last Tuesday, and the leaves are all picked by the
+  // Matcha Goat Kids. Midway the twist: the goat kids aren't wild at all, they're his
   // pickers, on strike, and you've been knocking out the staff. It ends with one honest pot of tea
   // shared with them, brewed by the Grand Kettle, the old tanuki master he learned it all from.
   tea_leaves: {
     id: 'tea_leaves', name: 'The Forty-Seven Steps', giver: 'sencha', minLevel: 24,
-    text: "Step one of the Ancient Ceremony: the leaves must be picked by the tanuki of these terraces. Step two: the leaves must be taken FROM the tanuki. By you. Bring me 10 Fresh Tea Leaves. Steps three to forty-seven are mostly waiting. You'll love them.",
+    text: "Step one of the Ancient Ceremony: the leaves must be picked by the goat kids of these terraces. Step two: the leaves must be taken FROM the goat kids. By you. Before they eat step one. Bring me 10 Fresh Tea Leaves. Steps three to forty-seven are mostly waiting. You'll love them.",
     objectives: [{ type: 'collect', item: 'tea_leaf', count: 10 }],
     rewards: { exp: 42000, gold: 1200, items: [{ id: 'white_potion', qty: 10 }] },
   },
@@ -532,8 +532,8 @@ export const QUESTS = {
 
   // Tock's story (Carnival Gates): a runaway tin soldier who has never once stopped. His key slips,
   // the Nekomata keep pinching the fair's bells, and he has never slept: you mend his key with a
-  // kettle lid, help him drum a march, stand watch on the carousel with him, and make him a paper
-  // lantern so he can rest in the dark without being scared of it.
+  // whisk's bamboo tines, help him drum a march, stand watch on the carousel with him, and bring him a
+  // boba cup whose empty glass makes a lantern, so he can rest in the dark without being scared of it.
   tock_key: {
     id: 'tock_key', name: 'A Spare Key', giver: 'tock', minLevel: 26, prereq: 'story_fair',
     text: "Sir! My key, sir. It slips. Every turn, a little less tock in the tick. Spring, sir, that's what it wants, and the Whisk Spiders on the Tea Terraces shed the springiest bamboo on the island. As tines. Bring me 8 Bamboo Tines and I'll wind a spare. For emergencies, sir. Like now.",

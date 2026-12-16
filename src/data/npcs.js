@@ -88,7 +88,7 @@ export const NPCS = {
   },
   // Master Sencha, the Tea Terraces' self-appointed Grand Tea Master (2026-11-10): a showman in a
   // green kimono and a grey topknot who sells an "Ancient Tea Ceremony" he made up last Tuesday,
-  // run on tanuki labour. His four quests are one story (data/quests.js, tea_*).
+  // run on goat kid labour. His four quests are one story (data/quests.js, tea_*).
   sencha: {
     id: 'sencha', name: 'Master Sencha', title: 'Grand Tea Master', role: 'shop',
     look: { hairStyle: 'samurai', hairColor: '#d8d4e0', skinTone: '#f0c8a8', eyeColor: '#5a7a4a', outfitColor: '#5a8a5a', outfit: 'kimono', eyeStyle: 'round', face: 'smile' },
