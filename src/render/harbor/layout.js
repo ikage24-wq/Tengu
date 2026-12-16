@@ -106,7 +106,7 @@ export function thingsOf(map) {
     ...s(L.BOARD, { name: "Posy's party board", x0: -42, x1: 42, signs: [[-48, -89, 48, -69]], life: 'a new note is always being pinned up on it' }),
     ...s(L.STOVE, { name: 'the galley stove', x0: -34, x1: 34, life: 'fire, the lid rattling, steam' }),
     ...s(L.BENCH, { name: 'the workshop in half a hull', x0: -74, x1: 74, signs: [[-60, -133, 39, -109]], life: 'sparks off the anvil' }),
-    ...s(L.MOTHHALL, { name: 'the Moth Hall (Vex)', x0: -62, x1: 62, doors: [[-18, -56, 18, 0]], signs: [[-60, -100, 60, -75]], life: 'dancers turn in its round window; its wings open when you come near' }),
+    ...s(L.MOTHHALL, { name: 'the Moth Hall (Vex)', x0: -62, x1: 62, doors: [[-18, -56, 18, 0]], signs: [[-60, -100, 60, -75]], life: 'its wings open when you come near; moths come and go at its lanterns' }),
     ...s(L.GACHA, { name: 'the lucky dip', x0: -34, x1: 34, signs: [[-48, -125, 48, -103]], life: 'its capsules tumble where the diver’s face was' }),
     ...s(L.FISHNOOK, { name: 'the fishing nook', x0: -36, x1: 36, low: true, life: 'rings spread from the float' }),
     ...s(L.MARLOWE, { name: "Marlowe's boat, the Someday", x0: -62, x1: 62, doors: [[-14, -48, 14, 0]], life: 'its patched sail breathes; a lit porthole at dusk' }),

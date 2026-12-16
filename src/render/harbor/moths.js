@@ -94,11 +94,3 @@ export const arm = () => piece('hb:moth:arm', [-14, -14, 14, 8], (P) => {
   P.add(poly(ribbon([[-9, 5], [-7, -5], [0, -9], [5, -5], [2, -1.6], [-0.4, -4]], (u) => 3.2 - 1.6 * u, { n: 8 })), lin(0, -10, 0, 5, [[0, BRASS[0]], [0.5, BRASS[1]], [1, BRASS[2]]]), true, { lw: 1.4 });
   P.add(ell(-9, 5, 3, 3), BRASS[1], true, { lw: 1.3 });
 }, { out: OWN });
-
-// the turn itself, in threes: ONE goes a long way round, two and three rise and drift; `t` in beats
-export function bar(t) {
-  const b = Math.floor(t / 3);
-  const u = t / 3 - b;
-  const go = smoothU(clamp(u / 0.72, 0, 1));
-  return { a: ((b + go) * TAU) / 3, lean: Math.sin(Math.PI * clamp(u / 0.72, 0, 1)) * (u < 0.72 ? 1 : 0) - 0.3 * Math.sin(Math.PI * clamp((u - 0.72) / 0.28, 0, 1)), rise: Math.sin(Math.PI * clamp((u - 0.2) / 0.8, 0, 1)) ** 2 };
-}

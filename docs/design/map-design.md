@@ -297,6 +297,8 @@ from the same game not a cheap asset flip"; "unique font matching its own area".
 - Went wrong at first: the fountain, twice (thin jets looked like legs, a sheet with an edge like a glass bell). **Water is
   thick where it leaves and breaks up where it lands, with no line round it.**
 - Went wrong at first: posts half one colour and half another looked striped and cheap. **One colour a post.**
+- **Look at the background alone** (the player, 2026-12-16: "did you also check background?"): one big picture with nothing
+  in front of it. Streak clouds, flat hulls, trees as rows of circles and smoke as rows of bubbles all hide behind a street.
 - Went wrong at first: small and moving props drawn as clip-art (a serpent with a round eye, blob wings, a stick dancer, a
   simple portrait). The player on that portrait: "This is the thing i hate the most, ugly simple portraits that match
   nothing in the game, and look like no game character". **Never make up a little person. Anybody in a picture, a window, a

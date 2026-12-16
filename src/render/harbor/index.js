@@ -14,10 +14,9 @@ import { drawGlobe } from '../gacha.js';
 import { puff } from '../fxkit.js';
 import { phase } from '../phase.js';
 import { passed, settle } from '../livekit.js';
-import { WING, sailfore, sailhind, mothhalf, mothbody, cocoon, arm, bar } from './moths.js';
+import { WING, sailfore, sailhind, mothhalf, mothbody, cocoon, arm } from './moths.js';
 import { loot, berthview, pennant, flag, flagfly, boathook, periscope, spylens, SITTER, doubloon, squintkit } from './loot.js';
 import { drawHero } from '../hero.js';
-import { createAnim } from '../animator.js';
 import { NPCS } from '../../data/npcs.js';
 import { NAPE, serpentneck, serpenthead } from './serpent.js';
 import { layoutOf, TIDE } from './layout.js';
@@ -107,13 +106,13 @@ const dot = (ctx, x, y, rx, ry, c, a = 0) => {
   ctx.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), a, 0, TAU);
   ctx.fill();
 };
-function steam(ctx, x, y, time, { n = 4, rise = 34, speed = 0.5, r0 = 2, r1 = 6, c = '#ffffff', c2 = '#ece4f6', a = 0.85, sway = 2, seed = 0, lean = 0 } = {}) {
-  for (let k = 0; k < n; k++) {
-    const u = (((time * speed + k / n + seed) % 1) + 1) % 1;
-    ctx.save();
-    ctx.globalAlpha *= Math.min(1, u * 6) * (1 - u) ** 1.2 * a;
-    puff(ctx, x + Math.sin(u * 4 + k * 2) * sway * u + lean * u ** 1.4, y - u * rise * (1 - 0.3 * Math.min(1, lean / 40)), r0 + u * (r1 - r0), c, c2, u > 0.55 ? (u - 0.55) / 0.45 : 0, k * 0.37);
-    ctx.restore();
+// (one soft thread that widens and leans as it climbs, never a row of round bubbles)
+function steam(ctx, x, y, time, { n = 4, rise = 34, speed = 0.5, r0 = 2, r1 = 6, c = '#ffffff', a = 0.85, sway = 2, seed = 0, lean = 0 } = {}) {
+  const m = n * 4;
+  for (let k = 0; k < m; k++) {
+    const u = (((time * speed + k / m + seed) % 1) + 1) % 1;
+    const w = Math.sin(u * 5 - time * speed * 3 + seed * 9) * sway * u * 1.6 + (hash(k * 2.7 + seed) - 0.5) * r1 * 0.9 * u;
+    glow(ctx, x + w + lean * u ** 1.4, y - u * rise * (1 - 0.3 * Math.min(1, lean / 40)), (r0 + u * (r1 - r0)) * 1.75, c, 0.62 * Math.min(1, u * 7) * (1 - u) ** 1.1 * a);
   }
 }
 
@@ -299,15 +298,9 @@ function clockmast(ctx, map, time) {
   at(ctx, padlock(), cx, cy + 15 - hop, Math.sin(t * 17) * 0.24 * Math.max(0, 1 - t / 0.9));
 }
 
-// ---------- the people in windows and pictures ----------
-// All of them the game's own, drawn by the game: a made-up little figure never looks like it belongs (2026-12-16).
-const CLERK = { hairStyle: 'wolf', hairColor: '#7a5238', skinTone: '#fbd9bf', eyeColor: '#4fcfb8', outfitColor: '#8fb8e8', eyeStyle: 'round', face: 'shy' };
-const dressed = (key, ...more) => Object.fromEntries(['top', 'bottom', 'shoes', 'gloves', ...more].map((slot) => [slot, { id: `look_costume_${key}_${slot}`, variant: null }]));
-const DANCERS = [
-  { look: { hairStyle: 'swoop', hairColor: '#3b3650', skinTone: '#c98e66', eyeColor: '#e8a23c', outfit: 'school', outfitColor: '#5d5285', eyeStyle: 'round', face: 'smile' }, gear: dressed('tuxedo') },
-  { look: { hairStyle: 'hime', hairColor: '#b9a7ff', skinTone: '#fff0e6', eyeColor: '#4fcfb8', outfitColor: '#c9b8ff', eyeStyle: 'round', face: 'smile' }, gear: dressed('snow', 'hat') },
-];
-const ANIMS = { clerk: createAnim(), dance: [createAnim(), createAnim()] };
+// ---------- the one person in a picture ----------
+// One of the game's own, drawn by the game: a made-up little figure never looks like it belongs. (Nobody in the windows:
+// the player, 2026-12-16, "You can just skip the people in moth and harbor, portrait is nice tho".)
 // Somebody's portrait: whoever sits for it, from the shoulders up, in a window w by h about (0, 0)
 function sitter(ctx, npc, { w, h }) {
   ctx.save();
@@ -321,23 +314,6 @@ function sitter(ctx, npc, { w, h }) {
 function harborOffice(ctx, map, time) {
   const { x, y } = L.OFFICE;
   stand(ctx, office(), x, y);
-  // her clerk pacing the great cabin with the kettle on his mind, past one window after another
-  const w = 2 * ((time * 0.034) % 1);
-  const away = w < 1;
-  const px = lerp(-96, 96, away ? w : 2 - w);
-  ctx.save();
-  ctx.beginPath();
-  for (let k = 0; k < 6; k++) {
-    const gx = x - 62 + k * 24.8;
-    ctx.moveTo(gx + 8.6, y - 78);
-    ctx.arc(gx, y - 78, 8.6, 0, Math.PI, true);
-    ctx.lineTo(gx - 8.6, y - 60);
-    ctx.lineTo(gx + 8.6, y - 60);
-    ctx.closePath();
-  }
-  ctx.clip();
-  drawHero(ctx, CLERK, null, x + px, y - 47, { pose: 'walk', time, seed: 4, facing: away ? 1 : -1 }, ANIMS.clerk);
-  ctx.restore();
   // her tea, out on the ledge: every so often it jumps clean out of the cup and drops back in
   const t = time % 8;
   const jump = t < 0.9 ? Math.sin((t / 0.9) * Math.PI) : 0;
@@ -429,28 +405,16 @@ function mothHall(ctx, map, time) {
     at(ctx, sailfore(s), x + s * (WING.out - 8), Y.y + 12, s * (0.42 - 0.34 * f) + air * 0.7, 0.7 + 0.3 * f + 0.12 * air, 1);
   }
   stand(ctx, mothhall(), x, y);
-  // two of Vex's dancers in the round window, over and over until it's right
+  // the round window, lit from inside, dust drifting up through the light
   const [wx, wy, wr] = MOTH.window;
   ctx.save();
   ctx.beginPath();
   ctx.arc(x + wx, y + wy, wr, 0, TAU);
   ctx.clip();
-  const b = bar(phase(map, 'harbor:dance', time, 2.1));
   glow(ctx, x + wx, y + wy - 20, 26, '#fff0d0', 0.75);
   for (let k = 0; k < 7; k++) {
     const u = (time * 0.07 + hash(k * 3.3)) % 1;
     dot(ctx, x + wx + (hash(k * 5.1) - 0.5) * 46 + 4 * Math.sin(time * 0.5 + k), y + wy + 24 - 52 * u, 0.8, 0.8, `rgba(255,244,214,${0.8 * Math.sin(Math.PI * u)})`);
-  }
-  // round each other, the far one a little back, up on their toes between the beats
-  const pair = DANCERS.map((d, n) => ({ ...d, n, a: b.a + n * Math.PI })).sort((p, q) => Math.sin(p.a) - Math.sin(q.a));
-  for (const p of pair) {
-    const z = Math.sin(p.a);
-    ctx.save();
-    ctx.translate(x + wx + Math.cos(p.a) * 10.5, y + wy + wr - 2.5 + z * 2 - b.rise * 2);
-    ctx.rotate(b.lean * 0.07);
-    ctx.scale(0.94 + z * 0.05, 0.94 + z * 0.05);
-    drawHero(ctx, p.look, p.gear, 0, 0, { pose: 'walk', time, seed: 7 + p.n, facing: Math.cos(p.a) > 0 ? -1 : 1 }, ANIMS.dance[p.n]);
-    ctx.restore();
   }
   ctx.restore();
   line(ctx, [[x + wx - 19, y + wy - 8], [x + wx - 15, y + wy - 15], [x + wx - 8, y + wy - 20]], 'rgba(255,255,255,0.6)', 2.4);
@@ -550,7 +514,7 @@ function seaBiscuit(ctx, map, x, y, time) {
   const [fx, fy] = BISCUIT.funnel;
   // her engine can't sit still: a puff for every turn
   const u = (time * 0.7) % 1;
-  steam(ctx, x + fx, y + fy + bob, time, { n: 5, rise: 62, speed: 0.22, r0: 4, r1: 12, c: '#fff6ee', c2: '#e6d8ea', sway: 3, lean: 52 * windy(map, time) });
+  steam(ctx, x + fx, y + fy + bob, time, { n: 5, rise: 62, speed: 0.22, r0: 4, r1: 12, c: '#fff6ee', sway: 3, lean: 52 * windy(map, time) });
   ctx.save();
   ctx.translate(x, y + bob);
   ctx.rotate(r);
@@ -1051,7 +1015,7 @@ function galley(ctx, map, time) {
   const boil = Math.max(Math.max(0, Math.sin(time * 0.9)) ** 6, map.stoveHeat * (0.75 + 0.25 * Math.sin(time * 5.3)));
   at(ctx, potlid(), x, y + STOVE.pot - boil * Math.abs(Math.sin(time * 19)) * 2.6, boil * Math.sin(time * 31) * 0.07);
   steam(ctx, x - 6, y + STOVE.pot - 7, time, { n: 4, rise: 22 + 14 * boil, speed: 0.6, r0: 2, r1: 5 + 2 * boil });
-  steam(ctx, x + STOVE.flue[0], y + STOVE.flue[1], time, { n: 4, rise: 40, speed: 0.32, r0: 2.6, r1: 7, c: '#f6f0fa', c2: '#d4c8e0', a: 0.7, seed: 0.4, sway: 1, lean: 34 * windy(map, time) });
+  steam(ctx, x + STOVE.flue[0], y + STOVE.flue[1], time, { n: 4, rise: 40, speed: 0.32, r0: 2.6, r1: 7, c: '#f6f0fa', a: 0.7, seed: 0.4, sway: 1, lean: 34 * windy(map, time) });
 }
 function sparks(ctx, map, time) {
   const { x, y } = L.BENCH;
