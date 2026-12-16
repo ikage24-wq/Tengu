@@ -605,7 +605,8 @@ const SETTLING = {
 function drawSettling(ctx, world, cam) {
   const map = world.map;
   // (the snow maps are painted with their own blizzard and no drift of the theme's: the snow still settles there)
-  const kind = map.indoor || indoors(map) ? null : map.look?.drift || (map.theme === 'snow' ? 'snow' : THEMES[map.theme]?.drift);
+  // (`look.settle: false`: nothing falls here, the map has its own air)
+  const kind = map.indoor || indoors(map) || map.look?.settle === false ? null : map.look?.drift || (map.theme === 'snow' ? 'snow' : THEMES[map.theme]?.drift);
   const S = SETTLING[kind];
   const now = world.now ?? 0;
   const st = (feel.settle ??= { map: null, list: [], next: 0, at: now, n: 0 });
@@ -1741,6 +1742,8 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
       lights.push({ x: mx, y: m.y - (m.air ?? 0) - h * 0.5 - cam.y, r: Math.max(24, Math.min(80, h * 0.8)), hole: 0.55, glow: false });
     }
     lights.push(...fireflyLights(world.map, cam, VIEW_W, VIEW_H, time));
+    // (a painted sky's own moon, in the view's coordinates: the shade is drawn over it, and dulled it to grey)
+    if (world.map.skyLights) lights.push(...world.map.skyLights);
     drawNight(ctx, VIEW_W, VIEW_H, world.map.night, lights);
   }
   // The nearest drifting petals, in front of everyone (and of the light, being between it and the

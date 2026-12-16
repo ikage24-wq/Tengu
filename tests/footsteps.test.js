@@ -14,7 +14,7 @@ const WANT = {
   dock: { floor: [[100, 'grass'], [600, 'wood'], [2300, 'wood']], ledges: { cabin: 'wood', spar: 'wood', nest: 'wood', bridge: 'wood', step: 'wood', gallery: 'stone' } },
   sprout: { ledges: { '-': 'wood', planks: 'wood' }, floor: [[1000, 'stone']] },
   meadow1: { ledges: { bough: 'wood', leaf: 'grass', lookout: 'wood', jetty: 'wood' }, floor: [[600, 'grass']] },
-  meadow2: { ledges: { field: 'grass', terrace: 'grass', loft: 'wood', shelf: 'grass', lip: 'stone' } },
+  meadow2: { ledges: { roof: 'grass', hay: 'grass', loft: 'wood', stage: 'wood', sail: 'wood', basket: 'wood', crates: 'wood', carrot: 'wood', jetty: 'wood' }, floor: [[300, 'grass'], [1500, 'grass'], [2360, 'wood'], [2700, 'grass']] },
   harbor: { ledges: { deck: 'wood', nest: 'wood', gallery: 'wood' }, floor: [[600, 'stone'], [2100, 'wood'], [3000, 'stone']] },
   woods: { ledges: { branch: 'wood', canopy: 'wood', willowtop: 'grass', limb: 'wood', bridge: 'wood', twig: 'wood', dock: 'wood' }, floor: [[300, 'grass']] },
   glade: { ledges: { balcony: 'wood', rail: 'wood', box: 'wood', billboard: 'wood' }, floor: [[1200, 'grass']] },

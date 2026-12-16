@@ -9,6 +9,7 @@ import { surfacesOf, forgetSurfaces, ropeTop, driftOffset, CLIMB_SPEED, WALK_SPE
 const REACH_UP = 86; // how high a jump reliably lands (the full jump is ~100px)
 const JUMP_TOP = 104; // how high a jump goes, at most
 const REACH_SIDE = 44; // how wide a gap a running jump clears
+const JUMP_SIDE = 68; // how far to the side a jump from standing carries them by the time it lands (onto a cloud on its way)
 const DROP_ACROSS = 16; // how far down a running jump across a gap may land (a step down; further falls walk off)
 const INSET = 10; // keep landings this far inside a ledge's ends
 const LIFT_SIDE = 36; // how far beside an updraft's column a ledge can be and still be drifted onto from its top
@@ -291,20 +292,27 @@ export function findPath(nav, from, x, to, tx) {
 // A move onto or off a drifting cloud, as things stand now: off a cloud, the takeoff is the spot on
 // it that has glided along with it; onto one, it lands where the cloud will be by the time you
 // come down. `ready` once the cloud has come round to where along its glide the move works.
-function cloudStep(nav, raw) {
+// (In the air the lead is the time left until `body` comes down to the cloud's height, not the whole jump's: aiming
+// half a second ahead right up to the landing set them down short of a cloud gliding toward them, 2026-12-16.)
+function cloudStep(nav, raw, body = null) {
   const s = nav.surfaces[raw.cloud];
   const p = s.drift;
   if (raw.to === raw.cloud) {
     // Where the cloud will be by the time you come down, and the spot you'd come down on: a jump
     // can steer onto the nearest part of it (within reach), a drop or a step off an edge lands
     // right below. Ready when that spot is on the cloud.
-    const soon = driftOffset(p, (nav.map.clock ?? 0) + (raw.kind === 'jump' ? 0.45 : 0.25));
+    let lead = raw.kind === 'jump' ? 0.45 : 0.25;
+    if (body && !body.onGround && !body.rope) {
+      const d = body.vy * body.vy + 2 * GRAVITY * (p.y - body.y);
+      lead = d > 0 ? Math.min(0.9, Math.max(0, (Math.sqrt(d) - body.vy) / GRAVITY)) : 0;
+    }
+    const soon = driftOffset(p, (nav.map.clock ?? 0) + lead);
     const x1 = p.x + soon;
     const x2 = x1 + p.w;
     const land = raw.kind === 'jump' ? Math.max(x1 + INSET, Math.min(x2 - INSET, raw.land ?? raw.x)) : raw.x;
     const reach = raw.kind === 'jump' ? (raw.land == null ? 0 : REACH_SIDE + 12) : 0;
     const from = raw.kind === 'jump' && raw.land != null ? raw.land : raw.x;
-    return { ...raw, land, ready: land >= x1 + 6 && land <= x2 - 6 && Math.abs(land - from) <= reach + 0.5 };
+    return { ...raw, land, ready: land >= x1 + 6 && land <= x2 - 6 && Math.abs(land - from) <= reach + 0.5 && (raw.kind !== 'jump' || raw.land == null || Math.abs(land - raw.x) <= Math.max(JUMP_SIDE, Math.abs(raw.land - raw.x))) };
   }
   return { ...raw, x: s.x1 + raw.takeRel, ready: raw.anytime || Math.abs(s.x1 - p.x - raw.cloudAt) <= 10 };
 }
@@ -318,7 +326,7 @@ export function followPath(nav, body, path, tx, near = 4) {
     return false;
   };
   const raw = path[0];
-  const step = raw?.cloud != null ? cloudStep(nav, raw) : raw;
+  const step = raw?.cloud != null ? cloudStep(nav, raw, body) : raw;
   if (body.rope) {
     if (step?.kind === 'ropeDown') intent.down = true;
     else intent.up = true;

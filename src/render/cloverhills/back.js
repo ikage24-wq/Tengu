@@ -1,312 +1,310 @@
-// Clover Hills' far view (index.js drawCloverBack; layout.js BACK lists it for the checks): never a flat sky over a band
-// of hills (the recipe's 4a). Four painted layers at their own depths, each with life:
-//   far      soft blue hills; Petal Meadow's giant flower nodding to the west; the harbour lighthouse to the east, its
-//            beam turning at dusk
-//   fields   patchwork fields sewn with hedgerows, a windmill turning, farmhouses with chimney smoke, lit at dusk
-//   orchards nearer green hills with round orchard trees breathing, apples dropping, washing flapping on a line
-//   band     the tall grass and sunflowers just behind the field, swaying, the sunflowers nodding asleep (the farm
-//            overslept)
-import { TAU, cr, poly, ell, lin, rgba, piece, drawPiece } from '../bossart/kit.js';
-import { OUT, GRASS, PETAL, rng, rect } from '../sproutvillage/ground.js';
-import { RED, CREAM, THATCH } from '../sproutvillage/buildings.js';
+// What stands behind Clover Hills: a country sewn together like a quilt, every field its own patch and the hedges the
+// stitches, under heaped white clouds that haven't moved since the wind stopped.
+import { TAU, piece, cr, poly, ell, lin, rad, rgba, mixHex, lerp } from '../bossart/kit.js';
+import { hash, both, at, glow } from './paint.js';
+import { BACK } from './layout.js';
 
-const LAYERS = { far: 0.05, fields: 0.12, orchards: 0.22, band: 0.4 };
-const BOTTOM = 820;
-const both = (ctx, pc) => {
-  drawPiece(ctx, pc, 'line');
-  drawPiece(ctx, pc, 'fill');
-};
-function glow(ctx, x, y, r, c, a) {
-  if (a <= 0.005) return;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgba(c, a));
-  g.addColorStop(1, rgba(c, 0));
-  ctx.fillStyle = g;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
-}
-// heights of each layer's land (in the far view's own frame: the field's top sits at about 700)
-const farY = (x) => 520 - Math.max(0, Math.sin(x * 0.006 + 0.5)) * 50 - Math.sin(x * 0.017) * 10;
-const fieldY = (x) => 590 + Math.sin(x * 0.005 + 0.4) * 18 + Math.sin(x * 0.015) * 6;
-const orchY = (x) => 640 + Math.sin(x * 0.008 + 2) * 16 + Math.sin(x * 0.023) * 5;
-const hillPath = (fn, x0, x1, step = 8) => {
-  const pts = [[x0, BOTTOM]];
-  for (let x = x0; x <= x1; x += step) pts.push([x, fn(x)]);
-  pts.push([x1, BOTTOM]);
-  return poly(pts);
-};
-let SPAN = { far: 1300, fields: 1500, orchards: 1700 };
+const NONE = { lw: 0.01 };
+// ---------- the clouds ----------
+// one great heap: round shoulders piled up, its foot flat, blue in its folds
+const cloud = (n, w, h) => piece(`ch:cloud:${n}:far`, [-w * 0.62, -h * 1.2, w * 0.62, 14], (P) => {
+  const puffs = [];
+  for (let k = 0; k < 17; k++) {
+    const u = (k + 0.5) / 17;
+    const x = (u - 0.5) * w;
+    const top = h * (0.34 + 0.66 * Math.sin(Math.PI * u) ** 0.8 * (0.66 + 0.5 * hash(n * 7 + k)));
+    for (let y = 8; y < top; y += h * 0.17) puffs.push([x + (hash(k + y + n) - 0.5) * 14, -y, h * (0.13 + 0.09 * hash(k * 3 + y)), y / h]);
+  }
+  puffs.sort((a, b) => b[3] - a[3]);
+  for (const [x, y, r, u] of puffs) P.detail(ell(x, y, r * 1.25, r), rad(x - r * 0.4, y - r * 0.5, r * 1.7, [[0, '#ffffff'], [0.5, mixHex('#fffaf0', '#cfe4f8', 0.5 - 0.5 * u)], [1, mixHex('#b4d4f4', '#e4f0fc', u)]]));
+  P.detail(poly([[-w * 0.62, -h * 0.36], [w * 0.62, -h * 0.36], [w * 0.62, 14], [-w * 0.62, 14]]), lin(0, -h * 0.36, 0, 10, [[0, rgba('#9cc8f0', 0)], [1, rgba('#9cc8f0', 0.55)]]), { comp: 'source-atop' });
+}, { ...NONE, fade: [-16, 10, 1] });
 
-function farPiece() {
-  const span = SPAN.far;
-  return piece(`ch:back:far:${span}`, [0, 380, span, BOTTOM], (P) => {
-    // two rows of rolling ridges, the far one bluer, each sewn with hedgerow lines and dotted with copses
-    const back = hillPath((x) => farY(x) - 26 + Math.sin(x * 0.011 + 2) * 12, 0, span, 6);
-    P.detail(back, lin(0, 420, 0, 600, [[0, '#c4dcf0'], [1, '#b4d4e4']]));
-    for (let x = 30; x < span; x += 60 + ((x * 13) % 40)) P.detail(ell(x, farY(x) - 26 + Math.sin(x * 0.011 + 2) * 12 + 6, 14, 7), 'rgba(150,190,210,0.6)');
-    const land = hillPath(farY, 0, span, 6);
-    P.detail(land, lin(0, 440, 0, 620, [[0, '#cde8d0'], [0.5, '#b8dcc0'], [1, '#c4e4c8']]));
-    for (let k = 1; k < 5; k++) {
-      const pts = [];
-      for (let x = 0; x <= span; x += 24) pts.push([x, farY(x) + k * 22 + Math.sin(x * 0.02 + k) * 5]);
-      P.band(land, pts, 2.2, rgba('#8cbc94', 0.45));
-    }
-    for (let x = 50; x < span; x += 90 + ((x * 7) % 50)) for (let i = 0; i < 3; i++) P.detail(ell(x + i * 9, farY(x) + 14 + (i % 2) * 4, 9, 7), i % 2 ? '#9ccaa0' : '#8cc094');
-    // a distant village: a church spire and a few roofs on the ridge
-    const vx = span * 0.48;
-    const vy = farY(vx);
-    for (const [dx, c] of [[-30, '#e8b0a8'], [-12, '#f0d0a0'], [10, '#e8b0a8'], [26, '#f0d0a0']]) {
-      P.detail(rect(vx + dx - 6, vy - 8, 12, 9), '#f4ece4');
-      P.detail(poly([[vx + dx - 8, vy - 7], [vx + dx, vy - 14], [vx + dx + 8, vy - 7]]), c);
-    }
-    P.detail(rect(vx - 2, vy - 34, 5, 26), '#f4ece4');
-    P.detail(poly([[vx - 4, vy - 33], [vx + 0.5, vy - 48], [vx + 5, vy - 33]]), '#a8b8d8');
-    // Petal Meadow's giant flower far to the west, nodding asleep on its stake
-    const fx = 120;
-    const fy = farY(fx);
-    P.stroke(cr([[fx, fy], [fx - 3, fy - 40], [fx + 6, fy - 72]], false, 4), '#8fcf8a', 3);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * TAU;
-      P.detail(ell(fx + 14 + Math.cos(a) * 8, fy - 70 + Math.sin(a) * 6, 7, 4.4, a), PETAL[2]);
-    }
-    P.detail(ell(fx + 14, fy - 70, 4.4, 4.4), '#ffe27a');
-    P.stroke([[fx - 8, fy], [fx - 4, fy - 46]], '#c8a070', 1.4);
-    // the harbour lighthouse on the eastern hills
-    const lx = span - 160;
-    const ly = farY(lx);
-    P.detail(rect(lx - 6, ly - 70, 12, 70), '#fff6ee');
-    for (let k = 0; k < 3; k++) P.detail(rect(lx - 6, ly - 62 + k * 20, 12, 6), RED[2]);
-    P.detail(rect(lx - 8, ly - 80, 16, 10), '#ffd86a');
-    P.detail(poly([[lx - 9, ly - 80], [lx, ly - 90], [lx + 9, ly - 80]]), RED[3]);
-  }, { out: OUT, lw: 0 });
-}
-const FARMS = (span) => [span * 0.2, span * 0.55, span * 0.82];
-const MILL = (span) => span * 0.38;
-function fieldsPiece() {
-  const span = SPAN.fields;
-  return piece(`ch:back:fields:${span}`, [0, 470, span, BOTTOM], (P) => {
-    const r = rng(23);
-    const land = hillPath(fieldY, 0, span, 6);
-    P.detail(land, lin(0, 560, 0, 700, [[0, '#c4e8a8'], [1, '#a8d890']]));
-    // the patchwork: strips of crops in their colours, sewn with hedgerows
-    const cols = ['#dcf0a8', '#f4e4a4', '#b8e2a0', '#ecd4ac', '#cce8b4', '#f8dcc8'];
-    for (let i = 0, x = 0; x < span; i++) {
-      const w = 90 + r() * 70;
-      const y0 = fieldY(x);
-      const y1 = fieldY(x + w);
-      const patch = poly([[x, y0 + 2], [x + w, y1 + 2], [x + w + 14, y1 + 60], [x - 10, y0 + 60]]);
-      P.detail(patch, cols[i % cols.length], { clip: land });
-      for (let k = 1; k < 4; k++) P.stroke([[x + 4, y0 + 4 + k * 13], [x + w, y1 + 4 + k * 13]], rgba('#7aa060', 0.18), 1.6, { clip: land });
-      for (let k = 0; k < 6; k++) P.detail(ell(x + (k / 6) * w, lerpY(y0, y1, k / 6) + 1, 6, 4), '#86c07a', { clip: land });
-      x += w;
-    }
-    // farmhouses: cream walls, thatched and red roofs (their smoke and lit windows are drawn live)
-    for (const [k, fx] of FARMS(span).entries()) {
-      const fy = fieldY(fx);
-      P.detail(rect(fx - 14, fy - 16, 28, 16), CREAM.base);
-      P.detail(poly([[fx - 18, fy - 14], [fx, fy - 30], [fx + 18, fy - 14]]), k % 2 ? RED[2] : THATCH[2]);
-      P.detail(rect(fx + 6, fy - 30, 4, 10), CREAM.sh);
-      P.detail(rect(fx - 4, fy - 10, 6, 6), '#a8c8e0');
-    }
-    // the windmill's tower (its sails turn, drawn live)
-    const mx = MILL(span);
-    const my = fieldY(mx);
-    P.detail(poly([[mx - 10, my], [mx - 6, my - 50], [mx + 6, my - 50], [mx + 10, my]]), CREAM.base);
-    P.detail(poly([[mx - 8, my - 48], [mx, my - 60], [mx + 8, my - 48]]), RED[2]);
-  }, { out: OUT, lw: 0 });
-}
-const lerpY = (a, b, u) => a + (b - a) * u;
-const TREES = (span) => Array.from({ length: Math.floor(span / 70) }, (_, i) => 30 + i * 70 + ((i * 37) % 23));
-function orchardsPiece() {
-  const span = SPAN.orchards;
-  return piece(`ch:back:orch:${span}`, [0, 560, span, BOTTOM], (P) => {
-    const land = hillPath(orchY, 0, span, 6);
-    P.detail(land, lin(0, 620, 0, 760, [[0, '#a8dc90'], [1, '#8cc87c']]));
-    // a lane winding along the hills, the washing line's posts (the washing is drawn live)
-    const lane = [];
-    for (let x = 0; x <= span; x += 20) lane.push([x, orchY(x) + 22 + Math.sin(x * 0.01) * 4]);
-    P.band(land, lane, 6, rgba('#f0dcb8', 0.9));
-    const wx = span * 0.62;
-    for (const dx of [0, 70]) P.stroke([[wx + dx, orchY(wx + dx) + 4], [wx + dx, orchY(wx + dx) - 30]], '#a8805a', 2.4);
-  }, { out: OUT, lw: 0 });
-}
-// one orchard tree (a piece: index draws each breathing)
-function orchardTreePiece(k) {
-  return piece(`ch:back:otree:${k}`, [-20, -40, 20, 4], (P) => {
-    P.detail(rect(-2, -12, 4, 14), '#a8805a');
-    P.detail(ell(0, -22, 16, 14), k % 3 ? '#86c87a' : '#9ad48a');
-    P.detail(ell(-4, -27, 8, 6), rgba('#ffffff', 0.18));
-    for (const [x, y] of [[-6, -18], [5, -24], [8, -15], [-1, -30]]) P.detail(ell(x, y, 2.2, 2.2), k % 2 ? '#ff7a7a' : '#ffd06a');
-  }, { out: OUT, lw: 0 });
-}
-function sunflowerPiece() {
-  return piece('ch:back:sunflower', [-14, -80, 14, 4], (P) => {
-    P.stroke(cr([[0, 0], [-1, -34], [1, -66]], false, 4), GRASS[3], 2.4);
-    for (const [y, s] of [[-24, -1], [-42, 1]]) P.add(ell(s * 7, y, 7, 3, s * -0.5), GRASS[2], true, { lw: 0.8, lc: GRASS[4] });
-  }, { out: OUT, lw: 1.2 });
-}
-function sunHeadPiece() {
-  return piece('ch:back:sunhead', [-14, -14, 14, 14], (P) => {
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * TAU;
-      P.add(ell(Math.cos(a) * 9, Math.sin(a) * 9, 5, 2.4, a), '#ffd84a', true, { lw: 0.7, lc: '#c89a2e' });
-    }
-    P.add(ell(0, 0, 6, 6), '#8a5a3a', true, { lw: 0.8 });
-    // asleep: two closed eyes and a little smile on its face
-    for (const x of [-2.4, 2.4]) P.stroke(cr([[x - 1.4, -1], [x, 0], [x + 1.4, -1]], false, 3), '#3a2a2a', 0.7);
-  }, { out: OUT, lw: 1 });
-}
-
-export function drawFarBack(ctx, cam, width, height, time, map, L) {
-  SPAN = { far: Math.ceil(L.WIDTH * LAYERS.far + 1200), fields: Math.ceil(L.WIDTH * LAYERS.fields + 1200), orchards: Math.ceil(L.WIDTH * LAYERS.orchards + 1200) };
-  const night = map.night ?? 0;
-  const camBottom = Math.max(0, (map.height ?? 1076) - height);
-  // the far view is pinned to the fields' height: where the field's top shows on screen, the far land sits behind it
-  const dyOf = (f) => (L.FY - 700) - cam.y + (cam.y - camBottom) * (1 - f) * 0.4;
-  const layer = (f, pc) => {
-    ctx.save();
-    ctx.translate(-cam.x * f, dyOf(f));
-    both(ctx, pc);
-    ctx.restore();
+// ---------- the quilt ----------
+const FAR = ['#a8d8b0', '#c4e0a0', '#eee0a0', '#b4d0d8', '#d8c8dc', '#c0e4b8'];
+const NEAR = ['#74c060', '#f4d060', '#a4d464', '#e8b450', '#58ac6c', '#e89cb4', '#c8e070', '#b8a0dc'];
+// one strip of hills, `w` long: crest(x) its skyline above 0; down to `deep`
+function quilt(P, w, deep, { crest, cell, rows, C, haze, seam, seed, tone }) {
+  const line = [];
+  for (let x = -20; x <= w + 20; x += 12) line.push([x, crest(x)]);
+  const s = poly([...line, [w + 20, deep], [-20, deep]]);
+  P.detail(s, C[0]);
+  const yOf = (x, r) => {
+    const u = r / rows;
+    return lerp(crest(x), deep, u ** 1.35) + Math.sin(x * 0.011 + r * 1.7 + seed) * 7 * u;
   };
-  layer(LAYERS.far, farPiece());
-  // the lighthouse's beam turning slowly at dusk
-  if (night > 0.05) {
-    const lx = SPAN.far - 160 - cam.x * LAYERS.far;
-    const ly = farY(SPAN.far - 160) + dyOf(LAYERS.far) - 75;
-    ctx.save();
-    ctx.globalAlpha = 0.3 * night;
-    ctx.translate(lx, ly);
-    ctx.rotate(Math.sin(time * 0.5) * 0.9);
-    ctx.fillStyle = '#fff6c0';
+  const xOf = (k, r) => k * cell * (1 + 0.1 * r) + (hash(r * 11 + seed) - 0.5) * cell + Math.sin(k * 2.1 + r) * cell * 0.12 - cell * r * 0.12;
+  const cols = Math.ceil(w / cell) + 4;
+  const side = (a, b, r) => {
+    const out = [];
+    for (let i = 0; i <= 6; i++) out.push([lerp(a, b, i / 6), yOf(lerp(a, b, i / 6), r)]);
+    return out;
+  };
+  for (let r = 0; r < rows; r++) for (let k = -2; k < cols; k++) {
+    const [a, b] = [xOf(k, r), xOf(k + 1, r)];
+    if (b < -20 || a > w + 20) continue;
+    const lean = (hash(r + k * 3) - 0.5) * cell * 0.2;
+    const pts = [...side(a, b, r), ...side(a + lean, b + lean, r + 1).reverse()];
+    const c = C[Math.floor(hash(k * 5.3 + r * 2.7 + seed) * C.length)];
+    const cellP = poly(pts);
+    const [y0, y1] = [yOf((a + b) / 2, r), yOf((a + b) / 2, r + 1)];
+    P.detail(cellP, lin(0, y0, 0, y1, [[0, mixHex(c, '#ffffff', 0.2 * tone)], [1, mixHex(c, '#2c8c74', 0.12 * tone)]]), { clip: s });
+    // each patch worked its own way: furrows, dots of stooks, or a checked weave
+    const kind = Math.floor(hash(k * 9.1 + r * 4.3 + seed) * 4);
+    const dark = rgba(mixHex(c, '#3c6c58', 0.6), 0.4 * tone);
+    const pale = rgba('#fffff0', 0.4 * tone);
+    if (kind < 2) for (let i = 1; i < 8; i++) {
+      const u = i / 8;
+      P.stroke(kind ? side(a, b, r + u * 0.96) : [[lerp(a, b, u), yOf(lerp(a, b, u), r)], [lerp(a, b, u) + lean, yOf(lerp(a, b, u) + lean, r + 1)]], i % 2 ? dark : pale, kind ? 1.4 : 1.9, { clip: cellP });
+    } else for (let i = 0; i < 5; i++) for (let j = 1; j < 4; j++) {
+      const x = lerp(a, b, (i + 0.5 + (j % 2) * 0.4) / 5.4) + (lean * j) / 4;
+      const y = yOf(x, r + j / 4);
+      if (kind === 2) {
+        P.detail(poly([[x - 4, y + 3], [x, y - 6], [x + 4, y + 3]]), mixHex(c, '#d88c38', 0.55 * tone), { clip: cellP });
+        P.detail(ell(x + 3, y + 3.6, 6, 1.6), dark, { clip: cellP });
+      } else P.detail(ell(x, y, 3.4, 2.6), dark, { clip: cellP });
+    }
+  }
+  // the seams: hedges in short fat stitches
+  const stitch = (l, n) => {
+    const c = cr(l, false, 4);
+    let d = 0;
+    let on = [c[0]];
+    const out = [];
+    for (let i = 1; i < c.length; i++) {
+      d += Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]);
+      on.push(c[i]);
+      if (d > n) {
+        if (on.length > 1) out.push(on);
+        on = [c[i]];
+        d = 0;
+      }
+    }
+    out.forEach((q, i) => {
+      if (i % 4 === 3) return;
+      const [a, b] = [q[0], q.at(-1)];
+      const e = [lerp(a[0], b[0], 0.84), lerp(a[1], b[1], 0.84)];
+      P.stroke([a, e], seam[1], seam[2], { clip: s });
+      P.stroke([[a[0], a[1] - seam[2] * 0.28], [e[0], e[1] - seam[2] * 0.28]], seam[0], seam[2] * 0.45, { clip: s });
+    });
+  };
+  for (let r = 1; r < rows; r++) {
+    const l = [];
+    for (let x = -20; x <= w + 20; x += 20) l.push([x, yOf(x, r)]);
+    stitch(l, 15);
+  }
+  for (let r = 0; r < rows; r++) for (let k = -2; k < cols; k++) {
+    const x = xOf(k, r);
+    if (x < -20 || x > w + 20) continue;
+    const lean = (hash(r + k * 3) - 0.5) * cell * 0.2;
+    stitch([[x, yOf(x, r)], [x + lean * 0.5, yOf(x + lean * 0.5, r + 0.5)], [x + lean, yOf(x + lean, r + 1)]], 13);
+  }
+  P.detail(s, lin(0, -110, 0, deep, haze));
+  return yOf;
+}
+// round trees standing along a crest
+const tree = (P, x, y, r, c) => {
+  P.detail(poly([[x - 1.6, y + 3], [x + 1.6, y + 3], [x + 1.2, y - r], [x - 1.2, y - r]]), c[2]);
+  for (const [dx, dy, k] of [[-0.5, -1, 0.75], [0.55, -1.05, 0.72], [0, -1.5, 0.95]]) P.detail(ell(x + dx * r, y + dy * r, r * k, r * k * 0.92), rad(x + dx * r - r * 0.3, y + dy * r - r * 0.4, r * 1.3, [[0, c[0]], [1, c[1]]]));
+};
+const farCrest = (x) => -62 - 30 * Math.sin(x * 0.0062 + 1) - 14 * Math.sin(x * 0.017);
+const nearCrest = (x) => -52 - 34 * Math.sin(x * 0.0071 + 3.6) - 10 * Math.sin(x * 0.019 + 1);
+const farRow = (w) => piece(`ch:row:far:${w}`, [0, -140, w, 260], (P) => {
+  for (let k = 0; k < w / 64; k++) if (hash(k * 3) > 0.45) tree(P, k * 64 + 40 * hash(k), farCrest(k * 64 + 40 * hash(k)) + 2, 7 + 5 * hash(k + 2), ['#bce0bc', '#8cc4b0', '#80b4b0']);
+  quilt(P, w, 260, { crest: farCrest, cell: 92, rows: 5, C: FAR, seed: 3, tone: 0.75, seam: ['#a4d4ac', '#80bca4', 3.4], haze: [[0, rgba('#bfe4f8', 0.5)], [0.5, rgba('#d8f0e4', 0.22)], [1, rgba('#f0f8d8', 0.5)]] });
+}, NONE);
+const nearRow = (w) => piece(`ch:row:mid:${w}`, [0, -150, w, 400], (P) => {
+  for (let k = 0; k < w / 88; k++) if (hash(k * 5 + 1) > 0.4) tree(P, k * 88 + 60 * hash(k), nearCrest(k * 88 + 60 * hash(k)) + 3, 11 + 8 * hash(k + 4), ['#a8dc74', '#5cb06c', '#4c8c6c']);
+  quilt(P, w, 400, { crest: nearCrest, cell: 128, rows: 5, C: NEAR, seed: 8, tone: 1, seam: ['#8ccc60', '#3c9464', 6], haze: [[0, rgba('#d8f0ec', 0.36)], [0.5, rgba('#f0f8d4', 0.12)], [1, rgba('#fff4c0', 0.3)]] });
+}, NONE);
+// the farmhouse on the near hills, its chimney on the left of its roof
+const CHIMNEY = [-13, -45];
+const house = () => piece('ch:house:mid', [-34, -52, 34, 6], (P) => {
+  P.detail(poly([[-17, -30], [-17, -46], [-9, -46], [-9, -30]]), '#e09888');
+  P.detail(poly([[-24, 4], [-24, -20], [24, -20], [24, 4]]), lin(-24, 0, 24, 0, [[0, '#fffbec'], [1, '#e8d8d4']]));
+  P.detail(poly([[-30, -18], [-18, -38], [18, -38], [30, -18]]), lin(0, -38, 0, -18, [[0, '#f8a078'], [1, '#dc7468']]));
+  for (const x of [-15, 9]) P.detail(poly([[x, -13], [x + 7, -13], [x + 7, -5], [x, -5]]), '#6c94b4');
+  P.detail(poly([[-4, 4], [-4, -12], [4, -12], [4, 4]]), '#5c9cac');
+}, NONE);
+const wagon = () => piece('ch:wagon:mid', [-34, -30, 36, 6], (P) => {
+  P.detail(poly(cr([[-22, -8], [-21, -20], [-8, -27], [8, -26], [17, -18], [17, -8]], true, 6)), lin(0, -27, 0, -8, [[0, '#ffeca0'], [1, '#ecb84c']]));
+  P.detail(poly([[-23, -9], [18, -9], [16, -3], [-21, -3]]), '#c88058');
+  P.detail(poly([[17, -7], [34, -5], [34, -3], [17, -5]]), '#a86850');
+  P.detail(poly(cr([[25, 4], [24, -8], [28, -12], [32, -18], [36, -13], [33, -9], [34, 4]], true, 5)), '#b88474');
+}, NONE);
+const wagonWheel = () => piece('ch:wagonwheel:mid', [-6, -6, 6, 6], (P) => {
+  P.detail(ell(0, 0, 5, 5), '#8c5444');
+  P.detail(ell(0, 0, 3.4, 3.4), '#e8b078');
+  for (let k = 0; k < 4; k++) P.stroke([[Math.cos(k * 0.785) * 4, Math.sin(k * 0.785) * 4], [-Math.cos(k * 0.785) * 4, -Math.sin(k * 0.785) * 4]], '#8c5444', 1);
+}, NONE);
+
+// ---------- the wheat behind the path ----------
+const WHEAT = ['#ffeca0', '#f4c854', '#d89c3c', '#a8703c', '#8c5c34'];
+const standing = (x) => Math.sin(x * 0.0058 + 0.6) > -0.1;
+const wheatRow = (w) => piece(`ch:row:near:${w}`, [0, -86, w, 420], (P) => {
+  const top = (x) => -8 - 9 * Math.sin(x * 0.008) - 4 * Math.sin(x * 0.02);
+  const line = [];
+  for (let x = -10; x <= w + 10; x += 16) line.push([x, top(x)]);
+  const s = poly([...line, [w + 10, 420], [-10, 420]]);
+  P.detail(s, lin(0, -20, 0, 420, [[0, '#f8dc88'], [0.12, '#e8bc5c'], [0.4, '#b4c45c'], [1, '#6cb060']]));
+  // stubble in rows where it's cut
+  for (let r = 0; r < 9; r++) {
+    const y = 4 + r * r * 4.4;
+    const l = line.map(([x, yy]) => [x, yy + y + 5 + 4 * Math.sin(x * 0.011 + r)]);
+    P.stroke(l, rgba('#c88c40', 0.3), 2.4, { clip: s });
+    for (let k = 0; k < w / 11; k++) {
+      const x = k * 11 + 8 * hash(k + r * 7);
+      const yy = top(x) + y + 5 + 4 * Math.sin(x * 0.011 + r);
+      P.stroke([[x, yy], [x + 2 * (hash(k) - 0.5), yy - 5 - r * 0.6]], rgba(WHEAT[k % 2 ? 0 : 2], 0.75), 1.3);
+    }
+  }
+  // stooks: six sheaves leaning on one another
+  for (let k = 0; k < w / 74; k++) {
+    const x = k * 74 + 44 * hash(k * 2.2);
+    if (standing(x) || standing(x + 22) || standing(x - 22)) continue;
+    const y = top(x) + 14 + 16 * hash(k + 6);
+    P.detail(ell(x + 10, y + 1, 26, 4), rgba('#a8783c', 0.4));
+    for (let j = -2; j <= 2; j++) {
+      const c = mixHex(WHEAT[1], j > 0 ? WHEAT[2] : WHEAT[0], 0.4);
+      P.detail(poly(cr([[x + j * 8 - 5, y], [x + j * 4 - 3, y - 22], [x + j * 5.4 - 5, y - 35], [x + j * 5.4 + 5, y - 35], [x + j * 4 + 3, y - 22], [x + j * 8 + 5, y]], true, 5)), lin(0, y - 35, 0, y, [[0, WHEAT[0]], [1, c]]));
+      for (let q = -1; q <= 1; q++) P.stroke(cr([[x + j * 8 + q * 3, y], [x + j * 4 + q * 1.4, y - 22], [x + j * 5.4 + q * 3.4, y - 35]], false, 5), rgba(WHEAT[3], 0.4), 1);
+    }
+    P.stroke([[x - 13, y - 22], [x + 13, y - 22]], '#d8686c', 2.4);
+  }
+  // and the half of it still standing, thick as fur
+  for (let r = 0; r < 4; r++) for (let k = 0; k * 4.6 < w + 20; k++) {
+    const x = k * 4.6 + 3 * hash(k + r);
+    if (!standing(x)) continue;
+    const edge = Math.min(1, (Math.sin(x * 0.0058 + 0.6) + 0.1) * 6);
+    const y = top(x) + 4 + r * 15;
+    const h = (40 + 15 * hash(k * 1.7 + r)) * (0.6 + 0.4 * edge);
+    const lean = (hash(k + 50 + r) - 0.5) * 10;
+    P.stroke([[x, y + 14], [x + lean, y - h]], mixHex(WHEAT[r ? 2 : 1], '#b8c45c', 0.25 + 0.3 * hash(k)), 1.8);
+    P.detail(ell(x + lean * 1.1, y - h - 4, 2.5, 7, lean * 0.04), mixHex(WHEAT[0], WHEAT[2], 0.15 * r + 0.4 * hash(k * 3)));
+  }
+  // poppies and cornflowers nobody sowed
+  for (let k = 0; k < w / 24; k++) {
+    const x = k * 24 + 20 * hash(k * 3.7);
+    const y = top(x) + 34 + 40 * hash(k + 1);
+    for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2]]) P.detail(ell(x + dx, y + dy, 3, 2.6), k % 3 ? '#f87060' : '#7c9cf0');
+    P.detail(ell(x, y - 0.6, 1.2, 1.2), '#5c3450');
+  }
+}, NONE);
+
+// the front of it, so heavy in the ear it nods by itself with no wind to push it
+const nodding = (n) => piece(`ch:nod:near:${n}`, [-34, -84, 34, 10], (P) => {
+  for (let k = 0; k < 11; k++) {
+    const x = -24 + k * 4.8 + 3 * hash(k + n);
+    const h = 34 + 24 * hash(k * 1.7 + n * 3);
+    const lean = (hash(k + n * 5) - 0.5) * 14;
+    P.stroke([[x * 0.8, 8], [x + lean * 0.4, -h * 0.5], [x + lean, -h]], mixHex(WHEAT[1], '#b8c45c', 0.2 + 0.3 * hash(k)), 1.8);
+    P.detail(ell(x + lean * 1.1, -h - 5, 2.7, 7.4, lean * 0.05), mixHex(WHEAT[0], WHEAT[2], 0.1 + 0.4 * hash(k * 3 + n)));
+  }
+}, { ...NONE, fade: [-14, 8, 1] });
+
+export function drawCloverBack(ctx, t, cam, width, height, time, layerY, air, map) {
+  if (map?.look?.painted !== 'cloverhills') return;
+  const night = map.night ?? 0;
+  const day = 1 - night;
+  const wind = map.chWind ? 1 : 0;
+  // (the field's own height on the screen when you stand in it; climbing, the far view sinks, the nearer the faster)
+  const field = map.platforms.find((p) => p.art === 'roof')?.y ?? map.groundY;
+  const rise = field - height * 0.62 - cam.y;
+  const base = height * 0.43;
+  const y = (f) => base + rise * f;
+  // the sky, deep overhead and pale down by the hills
+  const g = ctx.createLinearGradient(0, 0, 0, y(BACK[1].f) + 30);
+  g.addColorStop(0, '#2c8ce0');
+  g.addColorStop(0.5, '#68bcf0');
+  g.addColorStop(0.85, '#b8e4f4');
+  g.addColorStop(1, '#f0f4d8');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, width, height);
+  const sx = width * 0.8 - cam.x * 0.012;
+  const sy = 46 + rise * 0.03;
+  glow(ctx, sx, sy, 190 + 6 * Math.sin(time * 0.7), '#fff4c0', 0.8 * day);
+  glow(ctx, sx, sy, 60 + 3 * Math.sin(time * 1.3), '#ffffff', 0.9 * day);
+  if (day > 0.05) {
+    ctx.globalAlpha = day;
+    ctx.fillStyle = '#fffdf0';
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-180, -22);
-    ctx.lineTo(-180, 22);
+    ctx.arc(sx, sy, 17, 0, TAU);
     ctx.fill();
-    ctx.restore();
-    glow(ctx, lx, ly, 18, '#fff2a0', 0.8 * night);
+    ctx.globalAlpha = 1;
   }
-  layer(LAYERS.fields, fieldsPiece());
-  {
-    const ox = -cam.x * LAYERS.fields;
-    const dy = dyOf(LAYERS.fields);
-    // the windmill's sails turning
-    const mx = MILL(SPAN.fields) + ox;
-    const my = fieldY(MILL(SPAN.fields)) + dy - 50;
-    if (mx > -60 && mx < width + 60) {
-      ctx.save();
-      ctx.translate(mx, my);
-      ctx.rotate(time * 0.6);
-      for (let k = 0; k < 4; k++) {
-        ctx.rotate(TAU / 4);
-        ctx.fillStyle = '#fff8ee';
-        ctx.fillRect(-2, 2, 5, 28);
-        ctx.fillStyle = 'rgba(160,120,100,0.6)';
-        ctx.fillRect(-0.6, 2, 1.2, 28);
-      }
-      ctx.fillStyle = '#a8805a';
-      ctx.beginPath();
-      ctx.arc(0, 0, 3, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
-    // chimney smoke drifting from the farmhouses, their windows lit at dusk
-    for (const [k, fx0] of FARMS(SPAN.fields).entries()) {
-      const fx = fx0 + ox;
-      if (fx < -30 || fx > width + 30) continue;
-      const fy = fieldY(fx0) + dy;
-      for (let j = 0; j < 4; j++) {
-        const u = ((time * 0.16 + j / 4 + k * 0.21) % 1);
-        ctx.fillStyle = `rgba(255,255,255,${0.55 * (1 - u)})`;
-        ctx.beginPath();
-        ctx.arc(fx + 8 + u * 14 + Math.sin(u * 5 + k) * 2, fy - 32 - u * 40, 2 + u * 4, 0, TAU);
-        ctx.fill();
-      }
-      if (night > 0.05) glow(ctx, fx - 1, fy - 7, 9, '#ffe6a6', 0.7 * night);
-    }
+  // the heaped clouds, each standing where it was the day the wind stopped
+  ctx.save();
+  ctx.globalAlpha = 0.25 + 0.75 * day;
+  for (const [n, x, up, w, h] of [[1, 60, 30, 190, 70], [2, 400, 6, 270, 118], [3, 820, 34, 200, 66]]) {
+    const span = width + 420;
+    const px = ((((x - cam.x * BACK[0].f + time * 9 * wind) % span) + span) % span) - 200;
+    at(ctx, cloud(n, w, h), px, y(0.06) - up - 44);
   }
-  layer(LAYERS.orchards, orchardsPiece());
-  {
-    const ox = -cam.x * LAYERS.orchards;
-    const dy = dyOf(LAYERS.orchards);
-    for (const [i, tx0] of TREES(SPAN.orchards).entries()) {
-      const tx = tx0 + ox;
-      if (tx < -30 || tx > width + 30) continue;
-      const ty = orchY(tx0) + dy + 6;
-      ctx.save();
-      ctx.translate(tx, ty);
-      const u = time * 0.6 + i;
-      ctx.transform(1 + 0.015 * Math.sin(u), 0, 0.02 * Math.sin(u * 0.7), 1 + 0.015 * Math.sin(u + 0.5), 0, 0);
-      both(ctx, orchardTreePiece(i % 4));
-      ctx.restore();
-      // now and then an apple drops into the grass
-      const a = ((time * 0.11 + i * 0.37) % 1);
-      if (a < 0.08) {
-        ctx.fillStyle = i % 2 ? '#ff7a7a' : '#ffd06a';
-        ctx.beginPath();
-        ctx.arc(tx + 6, ty - 18 + (a / 0.08) ** 2 * 16, 1.8, 0, TAU);
-        ctx.fill();
-      }
+  ctx.restore();
+  const strip = (row, f) => {
+    const w = Math.ceil((map.width * f + width + 40) / 10) * 10;
+    ctx.save();
+    ctx.translate(-cam.x * f - 10, y(f));
+    both(ctx, row(w));
+    return () => ctx.restore();
+  };
+  strip(farRow, BACK[1].f)();
+  // cloud shade lying on the far hills, not going anywhere
+  for (const [x, w] of [[140, 130], [470, 170], [880, 140]]) glow(ctx, x - cam.x * BACK[1].f + time * 9 * wind % 700, y(BACK[1].f) + 22, w, '#2c7c9c', 0.2 * day, 26);
+  const done = strip(nearRow, BACK[2].f);
+  // the farmhouse, and the smoke of its kitchen, straight up like a string; the hay wagon on the lane
+  for (const hx of [250, 930]) {
+    const hy = nearCrest(hx) + 12;
+    for (let k = 0; k < 13; k++) {
+      const u = ((time * 0.075 + k / 13) % 1);
+      const px = hx + CHIMNEY[0] + (wind ? u * u * 90 : Math.sin(u * 5 + time * 0.3) * 1.6 * u);
+      glow(ctx, px, hy + CHIMNEY[1] - u * 118, 5 + 8 * u, '#ffffff', 0.75 * (1 - u) * Math.min(1, u * 9));
     }
-    // the washing flapping on its line
-    const wx = SPAN.orchards * 0.62 + ox;
-    if (wx > -100 && wx < width + 30) {
-      const wy = orchY(SPAN.orchards * 0.62) + dy - 26;
-      ctx.strokeStyle = 'rgba(120,100,90,0.7)';
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(wx, wy);
-      ctx.quadraticCurveTo(wx + 35, wy + 6, wx + 70, wy);
-      ctx.stroke();
-      ['#ffb0cc', '#bfe4ff', '#fff2a0', '#ffffff'].forEach((c, k) => {
-        const cx = wx + 10 + k * 15;
-        const sway = Math.sin(time * 2.4 + k) * 2;
-        ctx.fillStyle = c;
-        ctx.beginPath();
-        ctx.moveTo(cx - 5, wy + 3);
-        ctx.lineTo(cx + 5, wy + 3);
-        ctx.lineTo(cx + 5 + sway, wy + 15);
-        ctx.lineTo(cx - 5 + sway, wy + 15);
-        ctx.fill();
-      });
-    }
+    at(ctx, house(), hx, hy);
+    if (night > 0.05) for (const x of [-11.5, 12.5]) glow(ctx, hx + x, hy - 9, 12, '#ffd870', night);
   }
-  // the band just behind the field: tall grass and sunflowers, swaying, nodding asleep
-  {
-    const f = LAYERS.band;
-    const ox = -cam.x * f;
-    const dy = dyOf(f) + 30;
-    const step = 46;
-    const first = Math.floor(-ox / step) - 1;
-    for (let i = first; i < first + width / step + 3; i++) {
-      const x = i * step + ox;
-      const h = ((i * 7919) % 13) / 13;
-      const y = 690 + dy + Math.sin(i * 0.7) * 3;
-      // tall grass
-      ctx.strokeStyle = h < 0.5 ? '#8cc87c' : '#7cbc72';
-      ctx.lineWidth = 2.2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      for (let k = 0; k < 9; k++) {
-        const bx = x + k * 5.4;
-        const bh = 12 + ((k * 37 + i * 11) % 9) + h * 6;
-        const lean = Math.sin(time * 1.2 + i + k * 0.4) * 2.4;
-        ctx.moveTo(bx, y + 14);
-        ctx.quadraticCurveTo(bx + lean * 0.4, y + 14 - bh * 0.6, bx + lean, y + 14 - bh);
-      }
-      ctx.stroke();
-      if (h > 0.45) {
-        const sw = Math.sin(time * 0.9 + i) * 0.05;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(sw);
-        both(ctx, sunflowerPiece());
-        // the head nods slowly, asleep, and catches itself
-        ctx.translate(1, -68);
-        ctx.rotate(0.4 + Math.sin(time * 0.5 + i) * 0.15 + Math.max(0, Math.sin(time * 0.25 + i)) ** 8 * 0.3);
-        both(ctx, sunHeadPiece());
-        ctx.restore();
-      }
-    }
+  const lane = map.width * BACK[2].f + width;
+  const wx = (time * 5) % (lane + 120) - 60;
+  const wy = nearCrest(wx) + 62;
+  const tilt = Math.atan2(nearCrest(wx + 12) - nearCrest(wx - 12), 24);
+  ctx.save();
+  ctx.translate(wx, wy + Math.abs(Math.sin(time * 2.2)) * 0.6);
+  ctx.rotate(tilt);
+  at(ctx, wagon(), 0, 0);
+  for (const x of [-14, 10]) at(ctx, wagonWheel(), x, 1, (time * 5) / 5);
+  ctx.restore();
+  done();
+  const back = strip(wheatRow, BACK[3].f);
+  // light running over the standing ears
+  if (day > 0.05) for (let k = 0; k < 26; k++) {
+    const x = k * 78 + 40 * hash(k);
+    if (!standing(x)) continue;
+    const a = Math.max(0, Math.sin(time * 0.9 - x * 0.012)) ** 6;
+    glow(ctx, x, -42, 44, '#fffbd0', 0.42 * a * day, 17);
   }
+  const off = cam.x * BACK[3].f;
+  for (let k = Math.floor((off - 40) / 36); k * 36 < off + width + 40; k++) {
+    const x = k * 36 + 16 * hash(k * 3.1);
+    if (standing(x - 16) && standing(x + 16)) at(ctx, nodding(((k % 5) + 5) % 5), x, 6 - 9 * Math.sin(x * 0.008) - 4 * Math.sin(x * 0.02), Math.sin(time * 1.05 - x * 0.013) * (0.05 + 0.1 * wind) + 0.06 * wind);
+  }
+  back();
+  if (night > 0.02) {
+    ctx.fillStyle = `rgba(22,26,92,${0.62 * night})`;
+    ctx.fillRect(0, 0, width, height);
+    // the moon, and stars a farmer would know
+    for (let k = 0; k < 46; k++) {
+      const px = (((hash(k) * 1300 - cam.x * 0.01) % width) + width) % width;
+      const py = hash(k + 70) * Math.max(40, y(BACK[1].f) - 70);
+      const a = night * (0.45 + 0.4 * Math.sin(time * (0.8 + hash(k)) + k * 2));
+      glow(ctx, px, py, 2 + 2.6 * hash(k + 5) ** 3, '#ffffff', a);
+    }
+    glow(ctx, sx, sy, 90, '#dce4ff', 0.6 * night);
+    ctx.globalAlpha = night;
+    ctx.fillStyle = '#fffcee';
+    ctx.beginPath();
+    ctx.arc(sx, sy, 15, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  map.skyLights = night > 0.02 ? [{ x: sx, y: sy, r: 60, hole: 1.15, glow: false }] : null;
 }

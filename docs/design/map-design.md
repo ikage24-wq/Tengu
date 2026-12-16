@@ -117,3 +117,18 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
 - Went wrong at first: jumps of 76 px passed by hand but party friends and pets can't make them. **44 px across at most.**
 - Went wrong: an old drawing lived on in a story moment (a plain bush over the new one). **Play each story moment on the
   new map; the old art hides there.**
+
+**Clover Hills (2026-12-16).** A farm where one accident explains the whole shape of the map.
+- Worked: one event (the barn burst) made the hill, the climb and the jokes. Ask what happened here before drawing.
+- Worked: the same thing seen from both sides. A small leaf above is a giant below, and the ladder shows you both.
+- Worked: cause and effect across the map: a stamp in the barn shakes the cellar.
+- Went wrong at first: clumps of clover read as broccoli, crated turnips as eggs. **Look at each small thing alone and say
+  what it is; give it the one mark that names it** (a stem per leaf, a purple shoulder).
+- Went wrong at first: poles showed their rounded ends on the grass. **Anything standing in the ground is cut at the
+  ground** (`stand` in paint.js).
+- Went wrong at first: a live fringe of hay looked like a comb. **Loose things vary in length, angle and spacing, and
+  their roots are hidden behind what they hang from.**
+- Went wrong at first: details stopped at the join between two pieces of wall. **Count details along the whole wall, not
+  per piece.**
+- Went wrong: riding the rope repainted everything each frame. **Ride every ride while watching the frame times.**
+- Went wrong at first: a 22 second wait for the trolley. **No ride makes you wait longer than about 15 seconds.**

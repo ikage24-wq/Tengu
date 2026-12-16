@@ -1,878 +1,743 @@
-// Clover Hills (remade from scratch 2026-12-02 from the player's pick "A, Barn Hill", studio/concept/clover-hills-
-// concepts.png, docs/remakes/clover-hills.md; data/maps.js meadow2, `painted: 'cloverhills'`).
-// The farm that overslept: the rooster slept in on the barn's weathervane, nightcap still on, so the whole farm naps at
-// noon. The cow snores in her pen, the hens sleep in a heap, the scarecrow dozes on his pole, the sunflowers behind the
-// field nod asleep. The Farm Fields run along the top of the earth; the hill climbs in three terraces to the big red
-// barn (Old MacGoblin's, KEEP OUT on its doors); under the fields the Root Cellar is cut away: lanterns on chains,
-// roots dangling from its ceiling, cellar props holding it up, root shelves, a spring at its west end.
-//   drawCloverBack    the far view (back.js; scenery.js)
-//   drawCloverGround  behind the walkers (scenery.js BEHIND_GROUND; the floor is `painted`)
-//   drawCloverStreet  (town.js drawStreet, every frame) notes where you and the monsters are
-//   drawCloverLife    over it all (scenery.js drawCritters): sleepers' Zs, lamplight, dust, hay wisps, drips
-// Everything still is painted once (bossart/kit.js pieces); only light, water and the moving parts are drawn each frame.
-// Every position is read from the map (layout.js), so whatever the studio moves, this draws there.
-import { TAU, lerp, cr, poly, ell, lin, rgba, mixHex, piece, drawPiece, drawPieceRows } from '../bossart/kit.js';
-import { OUT, GRASS, SOIL, STONE, PETAL, rng, rect, flower } from '../sproutvillage/ground.js';
-import { blossomCrownPiece } from '../sproutvillage/buildings.js';
-import { drawFarmAnimal } from '../farmrigs.js';
+// Clover Hills (remade from scratch 2026-12-16, docs/remakes/clover-hills.md): the barn that burst with hay and ended up on
+// top of it, the windmill that became a washing line, the wheel that does its work, and the giants under the field.
+//   ground.js  the cut-open earth, the cellar, the pond and its carp
+//   hill.js    the hay hill, the barn, what got lost in the hay
+//   mill.js    the windmill, the water wheel, the trolley
+//   farm.js    the ways out, the straw letters, the scarecrow, the washing, the cellar's stores
+//   back.js    the quilted hills and the wheat behind
+// Every position is read from the map (layout.js); nothing here places anything itself.
+import { TAU, clamp, lerp, smoothU, paintAhead } from '../bossart/kit.js';
+import { MAPS } from '../../data/maps.js';
+import { driftOffset } from '../../world/physics.js';
+import { hash, both, at, stand, glow } from './paint.js';
 import { layoutOf } from './layout.js';
-import { LEAF, BARK, HAY, barnPiece, barnDoorsPiece, barnTall, barnVane, scarecrowPiece, scarecrowHeadPiece, fencePiece, haystackPiece, beehivesPiece, oakTrunkPiece, berriesPiece, cloverPatchPiece, moonbellPiece, flaxPiece, woodpilePiece, trapdoorPiece, ladderPiece, lampPostPiece, lanternPiece, gatePiece, gateLeafPiece, peekPiece, openingPath } from './farm.js';
-import { drawFarBack } from './back.js';
+import * as G from './ground.js';
+import * as H from './hill.js';
+import * as M from './mill.js';
+import * as F from './farm.js';
 
-let L = null;
-let LKEY = null;
-let STRETCHES = [];
-let TUFTS = [];
-let ROOTS = [];
-let PROPS = [];
-let FLECKS = [];
-let DRIPS = [];
-const sig = (v) => {
-  const t = JSON.stringify(v);
-  let h = 0;
-  for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
-  return (h >>> 0).toString(36);
+export { drawCloverBack } from './back.js';
+const isFarm = (map) => map?.look?.painted === 'cloverhills';
+
+// ---------- what moves, kept from frame to frame ----------
+const LIVE = new WeakMap();
+function liveOf(map) {
+  let s = LIVE.get(map);
+  if (!s) {
+    s = { t: null, you: null, give: new Map(), near: new Map(), chaff: [], step: 0, wake: 0 };
+    LIVE.set(map, s);
+  }
+  return s;
+}
+// a spring that follows `to`, with a soft bounce; `kick` pushes it once
+function follow(s, key, to, dt, k = 120, d = 9, kick = 0) {
+  let q = s.give.get(key);
+  if (!q) s.give.set(key, (q = { v: 0, u: 0 }));
+  q.u += (to - q.v) * k * dt - q.u * d * dt + kick;
+  q.v += q.u * dt;
+}
+const giveOf = (s, key) => s.give.get(key)?.v ?? 0;
+const nearOf = (s, key) => s.near.get(key) ?? 0;
+const ease = (s, key, to, dt, rate) => s.near.set(key, nearOf(s, key) + (to - nearOf(s, key)) * Math.min(1, dt * rate));
+
+// the washing: what hangs where, read along its line [x, kind, colour]; a sock is always alone, its peg's partner bare
+const LINE = [[0.17, 'shirt', 1], [0.36, 'sock', 2], [0.45, null], [0.62, 'apron', 3], [0.8, 'sock', 4], [0.89, null]];
+const ONSAIL = [[0.06, 'towel', 2], [0.14, 'sock', 1], [0.185, null], [0.66, 'quilt', 1], [0.8, 'sock', 3], [0.845, null], [0.93, 'drawers', 0]];
+const washes = (L) => {
+  const out = [];
+  if (L.WASHING) {
+    const { x, to } = L.WASHING;
+    const sag = (u) => 9 * Math.sin(Math.PI * u);
+    for (const [u, k, c] of LINE) out.push([lerp(x, to, u), L.groundY(x) - 70 + sag(u), k, c, L.groundY(x)]);
+  }
+  if (L.SAIL) for (const [u, k, c] of ONSAIL) out.push([lerp(L.SAIL[0], L.SAIL[1], u), L.SAIL[2] + M.SAILDEEP + 2, k, c, L.SAIL[2]]);
+  return out;
 };
-function use(map) {
-  const lay = layoutOf(map);
-  if (lay.key === LKEY) return;
-  LKEY = lay.key;
-  L = lay;
-  STRETCHES = [];
-  for (let x = -10; x < L.WIDTH + 10; x += 650) STRETCHES.push([x, Math.min(L.WIDTH + 10, x + 650)]);
-  // grass tufts along every walked top (the fields and the terraces): they part for whoever passes
-  TUFTS = [];
-  const r = rng(91);
-  for (const [x0, x1, y] of [...L.FIELDS, ...L.TERRACES]) for (let x = x0 + 8; x < x1 - 8; x += 26 + r() * 30) TUFTS.push({ x, y, h: 8 + r() * 7, c: r() < 0.5 ? 2 : 3, f: r() < 0.25 ? (r() < 0.5 ? '#ffffff' : '#fff2a0') : null });
-  // roots dangling from the cellar ceiling, each swaying on its own
-  ROOTS = [];
-  const C = L.CELLAR;
-  for (let x = C.x0 + 30; x < C.x1 - 30; x += 20 + r() * 26) if (!L.HOLES.some(([a, b]) => x > a - 14 && x < b + 14)) ROOTS.push({ x, len: 14 + r() * 34, ph: r() * TAU, thick: 1.4 + r() * 1.6 });
-  // flecks of mica in the soil and the cellar walls, twinkling (the earth between the fields and the cellar is never
-  // still), and drips gathering on the ceiling
-  FLECKS = [];
-  for (let x = 10; x < L.WIDTH; x += 14 + r() * 22) {
-    FLECKS.push({ x, y: L.FY + 22 + r() * (C.top - L.FY - 30), ph: r() * 7 });
-    if (x > C.x0 + 20 && x < C.x1 - 20) for (let k = 0; k < 2; k++) FLECKS.push({ x: x + r() * 12, y: C.top + 40 + r() * (L.GY - C.top - 80), ph: r() * 7 });
-  }
-  DRIPS = [];
-  for (let x = C.x0 + 120; x < C.x1 - 80; x += 150 + r() * 120) if (!L.HOLES.some(([a, b]) => x > a - 30 && x < b + 30)) DRIPS.push({ x, ph: r() * 6, per: 2.6 + r() * 2 });
-  // the cellar's props holding up its ceiling (clear of the ladders, the shelves and the rocks)
-  PROPS = [];
-  for (let x = C.x0 + 260; x < C.x1 - 160; x += 520) {
-    const clear = (px) => !L.HOLES.some(([a, b]) => Math.abs(px - (a + b) / 2) < 80) && !L.SHELVES.some(([a, b]) => px > a - 20 && px < b + 20) && !L.ROCKS.some(([rx]) => Math.abs(rx - px) < 60);
-    const px = [x, x + 60, x - 60, x + 120].find(clear);
-    if (px != null) PROPS.push(px);
-  }
-}
-const isClover = (map) => map?.look?.painted === 'cloverhills';
-const ease = (u) => u * u * (3 - 2 * u);
-const both = (ctx, pc) => {
-  drawPiece(ctx, pc, 'line');
-  drawPiece(ctx, pc, 'fill');
-};
-const at = (ctx, pc, x, y, r = 0, s = 1) => {
-  ctx.save();
-  ctx.translate(x, y);
-  if (r) ctx.rotate(r);
-  if (s !== 1) ctx.scale(s, s);
-  both(ctx, pc);
-  ctx.restore();
-};
-const vis = (cam, width, x0, x1) => x1 - cam.x > -60 && x0 - cam.x < width + 60;
-function glow(ctx, x, y, r, c, a) {
-  if (a <= 0.005) return;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgba(c, a));
-  g.addColorStop(1, rgba(c, 0));
-  ctx.fillStyle = g;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
-}
-// the cellar ceiling's line (a soft wobble), and the floor under a point
-const ceilY = (x) => L.CELLAR.top + Math.sin(x * 0.011) * 7 + Math.sin(x * 0.037 + 1) * 3;
-// the ground line (the map's terrain) under x
-function groundAt(x) {
-  const t = L.TERRAIN;
-  for (let i = 1; i < t.length; i++) if (x <= t[i][0]) return t[i - 1][0] === t[i][0] ? t[i][1] : t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (x - t[i - 1][0])) / (t[i][0] - t[i - 1][0] || 1);
-  return t[t.length - 1][1];
-}
-const MAPH = (map) => (map.height ?? L.GY + 80) + 140;
-const CELLAR_WALL = ['#9a7a64', '#7e6050', '#664c42', '#523c36', '#3e2e2c'];
-
-// ---------- the earth, the fields on top of it, the cellar cut away under them ----------
-function earthPiece(x0, x1, bottom) {
-  const C = L.CELLAR;
-  const key = `ch:earth:${x0}:${x1}:${sig([L.FIELDS, L.HOLES, C, L.SPRING, L.FLOOR_BITS.filter(([bx]) => bx > x0 - 40 && bx < x1 + 40), PROPS])}`;
-  return piece(key, [x0 - 6, L.FY - 34, x1 + 6, bottom + 2], (P) => {
-    const r = rng(x0 + 13);
-    const FY = L.FY;
-    const GY = L.GY;
-    // the earth from the fields down to the bottom
-    const land = poly([[x0 - 5, FY], [x1 + 5, FY], [x1 + 5, bottom], [x0 - 5, bottom]]);
-    P.add(land, lin(0, FY, 0, bottom, [[0, SOIL[1]], [0.25, SOIL[2]], [1, SOIL[3]]]), false);
-    // soft strata in the soil, a few small pebbles
-    for (let i = 0; i < 4; i++) {
-      const pts = [];
-      for (let x = x0 - 40; x <= x1 + 40; x += 40) pts.push([x, FY + 26 + i * 18 + Math.sin(x / 90 + i * 1.7) * 4]);
-      P.band(land, pts, 5 - i, rgba(i % 2 ? SOIL[3] : SOIL[0], 0.18));
-    }
-    for (let i = 0; i < (x1 - x0) / 140; i++) {
-      const x = x0 + r() * (x1 - x0);
-      const y = FY + 30 + r() * (C.top - FY - 46);
-      P.detail(ell(x, y, 2.6, 1.8, r() - 0.5), rgba(SOIL[3], 0.35));
-      P.detail(ell(x - 0.6, y - 0.7, 1.2, 0.6), rgba('#ffffff', 0.3));
-    }
-    // the cellar hollow: its back wall of packed earth, darker toward its floor, its ceiling soft and rooty
-    const a = Math.max(x0 - 30, C.x0);
-    const b = Math.min(x1 + 30, C.x1);
-    if (b > a) {
-      const top = [];
-      for (let x = a; x <= b; x += 10) top.push([x, ceilY(x) + (x - C.x0 < 60 ? (60 - (x - C.x0)) * 1.6 : 0) + (C.x1 - x < 60 ? (60 - (C.x1 - x)) * 1.6 : 0)]);
-      const hollow = poly([...top, [b, GY + 2], [a, GY + 2]]);
-      P.add(hollow, lin(0, C.top, 0, GY, [[0, CELLAR_WALL[3]], [0.4, CELLAR_WALL[2]], [1, CELLAR_WALL[1]]]), true, { lw: 1.6, lc: CELLAR_WALL[4] });
-      // the wall's texture: soft bands of earth, embedded stones, fine roots
-      for (let i = 0; i < 3; i++) P.band(hollow, top.map(([x, y]) => [x, y + 30 + i * 46 + Math.sin(x / 60 + i) * 6]), 6, rgba(CELLAR_WALL[0], 0.16));
-      for (let i = 0; i < (b - a) / 120; i++) {
-        const x = a + r() * (b - a);
-        const y = ceilY(x) + 30 + r() * (GY - ceilY(x) - 70);
-        P.detail(ell(x, y, 5 + r() * 4, 3 + r() * 2, r() - 0.5), rgba(CELLAR_WALL[0], 0.3), { clip: hollow });
-        P.detail(ell(x - 1, y - 1.6, 2.6, 0.9), rgba('#ffffff', 0.1), { clip: hollow });
-      }
-      for (let i = 0; i < (b - a) / 30; i++) {
-        const x = a + r() * (b - a);
-        const y = ceilY(x) + 4;
-        P.stroke(cr([[x, y], [x + (r() - 0.5) * 16, y + 16 + r() * 20], [x + (r() - 0.5) * 24, y + 30 + r() * 40]], false, 4), rgba(BARK[2], 0.55), 1 + r(), { clip: hollow });
-      }
-      // a few jars and turnips stored in niches dug in the wall
-      for (let x = a + 140; x < b - 100; x += 380 + r() * 200) {
-        if (L.HOLES.some(([h0, h1]) => x > h0 - 60 && x < h1 + 60) || L.SHELVES.some(([s0, s1]) => x > s0 - 40 && x < s1 + 40)) continue;
-        const ny = GY - 120 - r() * 30;
-        const niche = poly(cr([[x - 26, ny + 22], [x - 24, ny - 8], [x, ny - 18], [x + 24, ny - 8], [x + 26, ny + 22]], true, 4));
-        P.add(niche, CELLAR_WALL[4], true, { lw: 1.4 });
-        for (const [dx, c] of [[-12, '#ffe0a0'], [0, '#ffc8d8'], [12, '#d8f0c8']]) {
-          P.add(poly(cr([[x + dx - 5, ny + 22], [x + dx - 5, ny + 8], [x + dx + 5, ny + 8], [x + dx + 5, ny + 22]], true, 3)), lin(x + dx - 5, 0, x + dx + 5, 0, [[0, mixHex(c, '#ffffff', 0.4)], [1, c]]), true, { lw: 0.9 });
-          P.add(rect(x + dx - 5.5, ny + 6, 11, 3), '#c8a070', true, { lw: 0.7 });
-        }
-      }
-      // the cellar's props: a post from the floor to a beam under the ceiling
-      for (const px of PROPS) {
-        if (px < a - 40 || px > b + 40) continue;
-        const cy = ceilY(px) + 6;
-        P.add(rect(px - 6, cy, 12, GY - cy), lin(px - 6, 0, px + 6, 0, [[0, BARK[1]], [1, BARK[3]]]), true, { lw: 1.4 });
-        P.add(rect(px - 46, cy - 4, 92, 10), lin(0, cy - 4, 0, cy + 6, [[0, BARK[1]], [1, BARK[3]]]), true, { lw: 1.4 });
-        for (const s of [-1, 1]) P.add(poly([[px + s * 6, cy + 30], [px + s * 6, cy + 24], [px + s * 30, cy + 6], [px + s * 36, cy + 6]]), BARK[2], true, { lw: 1 });
-      }
-      // the cellar floor: packed earth, straw, stones
-      // (its top follows the map's ground line: the spring's basin is sunk into it)
-      const fa = a;
-      const top2 = [[a, groundAt(a)], ...L.TERRAIN.filter(([x]) => x > a && x < b), [b, groundAt(b)]];
-      const floor = poly([...top2, [b, bottom], [a, bottom]]);
-      P.add(floor, lin(0, GY, 0, bottom, [[0, '#b89272'], [0.3, '#a07c60'], [1, SOIL[4]]]), true, { lw: 1.4, lc: '#6a4a3e' });
-      P.band(floor, top2.map(([x, y]) => [x, y + 2]), 3, rgba('#e0c098', 0.6));
-      for (let x = fa + 6; x < b; x += 14 + r() * 14) P.stroke([[x, GY + 1], [x + 6 + r() * 6, GY + 2 + r() * 2]], rgba(HAY[2], 0.55), 1);
-      for (const [bx, kind, foot] of L.FLOOR_BITS) {
-        if (foot !== GY || bx < a || bx > b) continue;
-        if (kind === 'puddle') P.detail(ell(bx, GY + 6, 22, 3.4), rgba('#a8d8e8', 0.65));
-        else for (let k = 0; k < 3; k++) P.detail(ell(bx - 8 + k * 8, GY + 6 + (k % 2) * 2, 3.6, 2), rgba(STONE.sh, 0.7));
-      }
-    }
-    // the shafts down from the trapdoors (dark earth with the ladder's light at its foot)
-    for (const [h0, h1, sides] of L.HOLES) {
-      if (h1 < x0 - 30 || h0 > x1 + 30) continue;
-      // (reaching a little under the field's lip on each side whose trapdoor frame holds a ladder)
-      const w0 = sides.includes(-1);
-      const e1 = sides.includes(1);
-      const a0 = w0 ? h0 - 18 : h0;
-      const a1 = e1 ? h1 + 18 : h1;
-      P.add(poly([[a0, FY + (w0 ? 10 : 0)], [h0, FY], [h1, FY], [a1, FY + (e1 ? 10 : 0)], [a1, ceilY(a1) + 10], [a0, ceilY(a0) + 10]]), lin(0, FY, 0, ceilY(h0), [[0, '#4a362e'], [1, CELLAR_WALL[3]]]), true, { lw: 1.6 });
-    }
-    // the fields' top: a band of topsoil, the scalloped grass lip, clover and flowers, the floor's marks
-    for (const [f0, f1] of L.FIELDS) {
-      const s0 = Math.max(f0, x0 - 30);
-      const s1 = Math.min(f1, x1 + 30);
-      if (s1 <= s0) continue;
-      const crust = poly([[s0, FY - 2], [s1, FY - 2], [s1, FY + 16], [s0, FY + 16]]);
-      P.add(crust, lin(0, FY, 0, FY + 16, [[0, GRASS[2]], [1, SOIL[1]]]), false);
-      const lip = [[s0, FY + 8]];
-      for (let x = s0; x <= s1; x += 9) lip.push([x, FY - 4 - ((x / 9) % 2) * 1.6], [x + 4.5, FY + 4]);
-      lip.push([s1, FY + 8]);
-      P.add(poly(lip), lin(0, FY - 6, 0, FY + 6, [[0, GRASS[1]], [1, GRASS[2]]]), true, { lw: 1.1, lc: GRASS[3] });
-      for (let x = s0 + 12; x < s1 - 8; x += 22 + r() * 30) {
-        if (r() < 0.25) flower(P, x, FY - 3, 2.2, r() < 0.5 ? '#ffffff' : PETAL[1]);
-      }
-      for (const [bx, kind, foot] of L.FLOOR_BITS) {
-        if (foot !== FY || bx < s0 || bx > s1) continue;
-        if (kind === 'path') for (let k = 0; k < 5; k++) P.detail(ell(bx - 24 + k * 12, FY + 5, 5, 1.6), rgba('#e8cca4', 0.9));
-        else if (kind === 'stone') for (let k = 0; k < 2; k++) P.detail(ell(bx - 5 + k * 10, FY + 6 + k * 2, 3.6, 2), rgba(STONE.sh, 0.6));
-        else if (kind === 'clover') for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) { const a2 = -Math.PI / 2 + (j - 1) * 1.3; P.add(ell(bx - 12 + k * 12 + Math.cos(a2) * 2.4, FY - 4 + Math.sin(a2) * 2.4, 2.4, 2, a2), GRASS[1], true, { lw: 0.5, lc: GRASS[3] }); }
-      }
-    }
-  }, { out: '#6a4a3e', lw: 1.4 });
-}
-// The cellar spring: its stone lip and the pool's bank (the water itself is drawn live).
-function springPiece() {
-  const S = L.SPRING;
-  const lip = L.LIP;
-  return piece(`ch:spring:${sig([S, lip])}`, [S.x1 - 10, S.water - 40, S.x2 + 60, S.bed + 10], (P) => {
-    if (lip) {
-      for (let x = lip.x; x < lip.x + lip.w; x += 18) P.add(poly(cr([[x, lip.y + 10], [x + 1, lip.y + 1], [x + 9, lip.y - 1], [x + 17, lip.y + 1], [x + 18, lip.y + 10]], true, 3)), lin(0, lip.y, 0, lip.y + 10, [[0, STONE.lt], [1, STONE.sh]]), true, { lw: 1.2 });
-    }
-    for (let i = 0; i < 5; i++) P.add(ell(S.x2 + 10 + i * 9, L.GY - 2, 5, 3), GRASS[i % 2 ? 3 : 2], true, { lw: 0.8, lc: GRASS[4] });
-  }, { out: '#6a4a3e', lw: 1.3 });
-}
-function drawSpring(ctx, time) {
-  const S = L.SPRING;
-  // the water fills the basin down to the ground line under it, deeper blue toward the bed
-  const g = ctx.createLinearGradient(0, S.water, 0, S.bed);
-  g.addColorStop(0, rgba('#a8e0f0', 0.85));
-  g.addColorStop(1, rgba('#5aa8c8', 0.85));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(S.x1, S.water + 2);
-  for (let x = S.x1; x <= S.x2; x += 6) ctx.lineTo(x, S.water + Math.sin(x * 0.1 + time * 1.6) * 0.8);
-  for (let x = S.x2; x >= S.x1; x -= 6) ctx.lineTo(x, Math.max(S.water, groundAt(x)));
-  ctx.fill();
-  for (let i = 0; i < 4; i++) {
-    const x = S.x1 + 20 + ((i * 47 + time * 8) % (S.x2 - S.x1 - 30));
-    ctx.fillStyle = `rgba(255,255,255,${0.5 + 0.3 * Math.sin(time * 2 + i)})`;
-    ctx.fillRect(x, S.water - 0.5, 8, 1.2);
-  }
-  // a drip from the ceiling over it now and then, and its rings
-  const dx = S.x1 + (S.x2 - S.x1) * 0.55;
-  const u = (time % 3.2) / 3.2;
-  const top = ceilY(dx) + 8;
-  if (u < 0.55) {
-    const y = top + ease(u / 0.55) * (S.water - top);
-    ctx.fillStyle = rgba('#cfeeff', 0.9);
-    ctx.beginPath();
-    ctx.ellipse(dx, y, 1.6, 2.6, 0, 0, TAU);
-    ctx.fill();
-  } else {
-    const k = (u - 0.55) / 0.45;
-    ctx.strokeStyle = `rgba(255,255,255,${0.6 * (1 - k)})`;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.ellipse(dx, S.water, 4 + k * 22, 1 + k * 2.4, 0, 0, TAU);
-    ctx.stroke();
-  }
-}
-
-// ---------- the hill: its terraces, each bank standing on the floor below it ----------
-function hillPiece() {
-  const T = L.TERRACES.slice().sort((a, b) => b[2] - a[2]);
-  if (!T.length) return null;
-  const x0 = Math.min(...T.map((t) => t[0])) - 80;
-  const x1 = Math.max(...T.map((t) => t[1])) + 80;
-  return piece(`ch:hill:${sig([T, L.FY])}`, [x0, Math.min(...T.map((t) => t[2])) - 30, x1, L.FY + 10], (P) => {
-    const r = rng(T.length * 17);
-    T.forEach(([a, b, y], i) => {
-      const below = i === 0 ? L.FY : T[i - 1][2];
-      const sl = Math.min(56, (below - y) * 0.7);
-      // the bank: one soft green slope, lit along its top, shaded where it tucks under the lip and darker at its foot
-      const bank = poly(cr([[a - sl, below + 2], [a - sl * 0.55, lerp(y, below, 0.5)], [a, y], [b, y], [b + sl * 0.55, lerp(y, below, 0.5)], [b + sl, below + 2]], true, 4));
-      P.add(bank, lin(0, y, 0, below, [[0, GRASS[1]], [0.45, mixHex(GRASS[1], GRASS[2], 0.6)], [1, GRASS[2]]]), true, { lw: 1.4, lc: GRASS[3] });
-      P.band(bank, [[a - sl, y + 7], [b + sl, y + 7]], 6, rgba(GRASS[3], 0.28));
-      P.band(bank, [[a - sl, below - 2], [b + sl, below - 2]], 7, rgba(GRASS[3], 0.3));
-      // fine blades of grass brushed down the slope (strokes, no outlines)
-      for (let x = a - sl * 0.4; x < b + sl * 0.4; x += 7 + r() * 9) {
-        const yy = lerp(y + 10, below - 6, r());
-        P.stroke([[x, yy], [x + 1.4, yy - 4 - r() * 3]], rgba(r() < 0.5 ? GRASS[0] : GRASS[3], 0.5), 1, { clip: bank });
-      }
-      // a tilled bed along its face: soft furrows, its crops in little clusters with room between
-      const bedY = lerp(y, below, 0.58);
-      // (its ends follow the bank's slopes, just inside them: closed round as one curve they overshot into thin points
-      // sticking out past the bank)
-      const mid = lerp(y, below, 0.5);
-      const edge = (yy, sd) => {
-        const [ax, ay, bx, by] = yy < mid ? [sd < 0 ? a : b, y, sd < 0 ? a - sl * 0.55 : b + sl * 0.55, mid] : [sd < 0 ? a - sl * 0.55 : b + sl * 0.55, mid, sd < 0 ? a - sl : b + sl, below + 2];
-        return lerp(ax, bx, (yy - ay) / (by - ay)) - sd * 6;
-      };
-      const bed = poly([[edge(bedY - 7, -1), bedY - 7], [edge(bedY - 7, 1), bedY - 7], [edge(bedY + 7, 1), bedY + 7], [edge(bedY + 7, -1), bedY + 7]]);
-      P.add(bed, lin(0, bedY - 7, 0, bedY + 7, [[0, SOIL[1]], [1, mixHex(SOIL[1], SOIL[2], 0.6)]]), true, { lw: 1, lc: SOIL[3] });
-      P.band(bed, [[a, bedY - 2], [b, bedY - 2]], 1.4, rgba(SOIL[0], 0.6));
-      P.band(bed, [[a, bedY + 3], [b, bedY + 3]], 1.4, rgba(SOIL[3], 0.25));
-      for (let x = a + 30; x < b - 30; x += 70 + r() * 50) {
-        const pumpkins = r() < 0.4;
-        const n = 2 + Math.floor(r() * 3);
-        for (let k = 0; k < n; k++) {
-          const cx = x + k * 15 + (r() - 0.5) * 3;
-          if (cx > b - 20) break;
-          if (pumpkins) pumpkin(P, cx, bedY + 2, 0.9 + r() * 0.25);
-          else cabbage(P, cx, bedY + 2, 0.9 + r() * 0.2);
-        }
-      }
-      // its grass lip, a few flowers on it
-      const lip = [[a - 4, y + 8]];
-      for (let x = a - 4; x <= b + 4; x += 9) lip.push([x, y - 4 - ((x / 9) % 2) * 1.6], [x + 4.5, y + 4]);
-      lip.push([b + 4, y + 8]);
-      P.add(poly(lip), lin(0, y - 6, 0, y + 6, [[0, GRASS[1]], [1, GRASS[2]]]), true, { lw: 1.1, lc: GRASS[3] });
-      for (let x = a + 30; x < b - 10; x += 70 + r() * 60) flower(P, x, y - 3, 2.2, r() < 0.5 ? '#ffffff' : '#fff2a0');
-    });
-  }, { out: GRASS[4], lw: 1.4 });
-}
-// A cabbage: layered leaves round a pale heart, the outer leaves curling open, a vein down each.
-function cabbage(P, x, y, s = 1) {
-  for (const [dx, dy, rx, ry, a, c] of [[-4.6, -2, 5, 3.6, -0.5, GRASS[3]], [4.6, -2, 5, 3.6, 0.5, GRASS[3]], [0, -3.4, 5.4, 4.2, 0, GRASS[2]]]) {
-    P.add(ell(x + dx * s, y + dy * s, rx * s, ry * s, a), lin(0, y - 6 * s, 0, y, [[0, mixHex(c, '#ffffff', 0.25)], [1, c]]), true, { lw: 0.7, lc: GRASS[4] });
-  }
-  P.add(ell(x, y - 4.6 * s, 3.2 * s, 2.8 * s), lin(0, y - 7 * s, 0, y - 2 * s, [[0, '#f4ffe0'], [1, GRASS[1]]]), true, { lw: 0.6, lc: GRASS[3] });
-  for (const d of [-1, 1]) P.stroke([[x + d * 1.4 * s, y - 2.6 * s], [x + d * 6 * s, y - 2 * s]], rgba(GRASS[0], 0.7), 0.6);
-}
-// A little pumpkin: three ribbed lobes, a curly stem, a leaf.
-function pumpkin(P, x, y, s = 1) {
-  const PUMP = ['#ffd8a0', '#ffb860', '#f0903a', '#c86a2a'];
-  for (const [dx, rx, c] of [[-3.2, 3.6, PUMP[2]], [3.2, 3.6, PUMP[2]], [0, 4, PUMP[1]]]) P.add(ell(x + dx * s, y - 3.6 * s, rx * s, 3.8 * s), lin(0, y - 7.4 * s, 0, y, [[0, PUMP[0]], [0.4, c], [1, PUMP[3]]]), true, { lw: 0.7, lc: PUMP[3] });
-  P.detail(ell(x - 1.2 * s, y - 5.4 * s, 1.4 * s, 0.8 * s), rgba('#ffffff', 0.55));
-  P.stroke(cr([[x, y - 7 * s], [x + 0.6 * s, y - 9.4 * s], [x + 2.4 * s, y - 10 * s]], false, 3), GRASS[4], 1.2);
-  P.add(ell(x + 3.6 * s, y - 8.6 * s, 2.4 * s, 1.2 * s, -0.4), GRASS[2], true, { lw: 0.5, lc: GRASS[4] });
-}
-
-// ---------- the oak's crown (green, breathing) ----------
-const OAK_PAL = LEAF;
-const crownAtOf = (o) => 120 * o.s;
-
-// ---------- the sleepers' animals: live puppets (render/farmrigs.js), asleep ----------
-const SLEEP_ANIMALS = new Map();
-function sleeper(key, kind, seed) {
-  if (!SLEEP_ANIMALS.has(key)) SLEEP_ANIMALS.set(key, { kind, x: 0, dir: 1, state: 'sleep', walked: 0, seed });
-  return SLEEP_ANIMALS.get(key);
-}
-function drawAnimal(ctx, an, x, y, time, s = 1, dir = 1) {
-  an.dir = dir;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s, s);
-  drawFarmAnimal(ctx, an, 0, 0, time);
-  ctx.restore();
-}
-// Where the rooster sleeps: on the vane's arrow, over the barn's ridge.
-const roosterAt = () => {
-  const [, vy] = barnVane(L.BARN.w);
-  return [L.BARN.x - 4, L.BARN.foot + vy + 2];
+// someone stamping about in the barn: when the last stamp fell, and how hard it still shakes (0..1)
+const stamps = (time) => {
+  const T = 9;
+  const t = time % T;
+  let a = 0;
+  for (const [at0, k] of [[0.2, 0.7], [0.85, 0.8], [1.5, 0.9], [2.4, 1.2]]) if (t > at0) a = Math.max(a, k * Math.exp(-(t - at0) * 7));
+  return { a, snort: (t - 2.5) / 1.6 };
 };
 
-// How near you are to each doorway (0 far .. 1 at it), eased: the gates wake slowly and doze again.
-function nearness(map, cam, width, time) {
-  const st = (map.chDoors ??= { t: time, k: {} });
-  const dt = Math.max(0, Math.min(0.1, time - st.t));
-  st.t = time;
-  const you = map.chYou ?? { x: cam.x + width / 2, y: L.FY };
-  for (const d of L.DOORS) {
-    const want = Math.abs(you.x - d.x) < 110 && Math.abs(you.y - d.y) < 90 ? 1 : 0;
-    const k = st.k[d.id] ?? 0;
-    st.k[d.id] = k + (want - k) * (1 - Math.exp(-dt * 3));
+function tick(map, L, s, time) {
+  const dt = s.t == null ? 0 : clamp(time - s.t, 0, 0.05);
+  s.t = time;
+  const you = map.chYou;
+  const was = s.you;
+  s.you = you;
+  s.wake = lerp(s.wake, map.chWind ? 1 : 0, Math.min(1, dt * 0.8));
+  const moved = you && was && dt > 0 ? (you.x - was.x) / dt : 0;
+  const run = Math.abs(moved) > 600 ? 0 : moved;
+  for (const d of L.DOORS) ease(s, `door:${d.id}`, you && Math.abs(you.x - d.x) < 110 && Math.abs(you.y - d.y) < 90 ? 1 : 0, dt, 4);
+  washes(L).forEach(([x, , , , fy], i) => {
+    const by = you && Math.abs(you.x - x) < 16 && you.y <= fy + 3 && you.y > fy - 60 && Math.abs(run) > 30;
+    follow(s, `wash${i}`, 0, dt, 34, 2.6, by ? run * dt * 0.06 : 0);
+  });
+  L.CROPS.forEach((q, i) => {
+    const by = you && Math.abs(you.x - q.x) < 20 && (Math.abs(you.y - L.FY) < 4 || (L.CELLAR && you.y > L.CELLAR.top)) && Math.abs(run) > 20;
+    follow(s, `crop${i}`, 0, dt, 60, 2.4, by ? Math.sign(run) * dt * 9 : 0);
+  });
+  if (L.SCARECROW != null) ease(s, 'crow', you && Math.abs(you.x - L.SCARECROW) < 260 ? clamp((you.x - L.SCARECROW) / 90, -1, 1) : 0, dt, 2);
+  if (L.BOOTS) ease(s, 'boots', you && Math.hypot(you.x - L.BOOTS.x, you.y - L.BOOTS.y) < 130 ? 1 : 0, dt, 3);
+  if (L.POND) ease(s, 'carp', you && you.x > L.POND.x1 && you.x < L.POND.x2 && Math.abs(you.y - L.FY) < 14 ? 1 : 0, dt, 1.1);
+  L.BERRIES.forEach((q, i) => follow(s, `berry${i}`, 0, dt, 90, 4, you && Math.abs(you.x - q.x) < 40 && Math.abs(run) > 20 ? dt * 10 : 0));
+  const tr = L.TROLLEY;
+  if (tr) {
+    const tx = tr.x + driftOffset(tr, map.clock ?? 0);
+    follow(s, 'trolley', you && !you.rope && Math.abs(you.y - tr.y) < 3 && you.x > tx - 4 && you.x < tx + tr.w + 4 ? 1 : 0, dt, 90, 5);
   }
-  return st.k;
+  if (you && was && dt > 0 && !you.rope) {
+    // chaff off the hay under running feet, and a burst of it when you land
+    const on = L.HAY.some(([a, b, y]) => Math.abs(you.y - y) < 2 && you.x > a - 2 && you.x < b + 2);
+    const wasOn = L.HAY.some(([a, b, y]) => Math.abs(was.y - y) < 2 && was.x > a - 2 && was.x < b + 2);
+    const puff = (n, up) => {
+      for (let k = 0; k < n; k++) {
+        const r = time * 60 + k * 7;
+        s.chaff.push({ x: you.x + (hash(r) - 0.5) * 22, y: you.y - 1, t: time, vx: -run * 0.12 + (hash(r + 1) - 0.5) * 70, vy: -up * (0.5 + hash(r + 2)), c: k % 3, r: hash(r + 3) * 6, f: you.y });
+      }
+    };
+    if (on && !wasOn && you.y >= was.y) puff(9, 80);
+    if (on && Math.abs(run) > 40) {
+      s.step += Math.abs(you.x - was.x);
+      if (s.step > 17) {
+        s.step = 0;
+        puff(1, 60);
+      }
+    }
+  }
+  s.chaff = s.chaff.filter((k) => time - k.t < 1.6 && time >= k.t);
 }
 
-// ---------- Behind the walkers ----------
-export function drawCloverGround(ctx, map, cam, width, time) {
-  if (!isClover(map)) return;
-  use(map);
-  const near = nearness(map, cam, width, time);
-  const bottom = MAPH(map);
+// ---------- the earth, and what's inside it ----------
+const CHUNK = 350;
+const KEYS = new WeakMap();
+let keys = 0;
+const keyOf = (L) => {
+  if (!KEYS.has(L)) KEYS.set(L, ++keys);
+  return KEYS.get(L);
+};
+export function drawCloverGround(ctx, map, cam, width, time = 0) {
+  if (!isFarm(map)) return;
+  const L = layoutOf(map);
+  const s = liveOf(map);
+  const key = keyOf(L);
+  const seen = (x, r) => x + r > cam.x && x - r < cam.x + width;
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
-  // the earth, the fields and the cellar
-  for (const [x0, x1] of STRETCHES) if (vis(cam, width, x0, x1)) both(ctx, earthPiece(x0, x1, bottom));
-  if (L.SPRING && vis(cam, width, L.SPRING.x1, L.SPRING.x2 + 60)) {
-    drawSpring(ctx, time);
-    both(ctx, springPiece());
-  }
-  // the roots dangling from the cellar ceiling, swaying
-  ctx.lineCap = 'round';
-  for (const rt of ROOTS) {
-    if (!vis(cam, width, rt.x - 10, rt.x + 10)) continue;
-    const y0 = ceilY(rt.x) + 4;
-    const sw = Math.sin(time * 0.9 + rt.ph) * 6;
-    ctx.strokeStyle = rgba(BARK[1], 0.75);
-    ctx.lineWidth = rt.thick;
-    ctx.beginPath();
-    ctx.moveTo(rt.x, y0);
-    ctx.quadraticCurveTo(rt.x + sw * 0.3, y0 + rt.len * 0.5, rt.x + sw, y0 + rt.len);
-    ctx.stroke();
-  }
-  // the mica flecks twinkling, the drips gathering and falling
-  for (const f of FLECKS) {
-    if (!vis(cam, width, f.x - 4, f.x + 4)) continue;
-    const u = ((time * 0.45 + f.ph) % 2.2) / 0.6;
-    if (u > 1) continue;
-    const a = Math.sin(u * Math.PI);
-    ctx.fillStyle = `rgba(255,250,230,${0.95 * a})`;
-    ctx.fillRect(f.x - 0.6, f.y - 2.4 * a, 1.2, 4.8 * a);
-    ctx.fillRect(f.x - 2.4 * a, f.y - 0.6, 4.8 * a, 1.2);
-  }
-  for (const d of DRIPS) {
-    if (!vis(cam, width, d.x - 6, d.x + 6)) continue;
-    const top = ceilY(d.x) + 6;
-    const u = ((time + d.ph) % d.per) / d.per;
-    ctx.fillStyle = rgba('#cfeeff', 0.85);
-    if (u < 0.6) {
-      ctx.beginPath();
-      ctx.ellipse(d.x, top + u * 3, 1.2 + u * 1.2, 1.6 + u * 1.6, 0, 0, TAU);
-      ctx.fill();
-    } else {
-      const k = (u - 0.6) / 0.4;
-      const y = top + 4 + k * k * (L.GY - top - 4);
-      if (k < 0.95) {
-        ctx.beginPath();
-        ctx.ellipse(d.x, y, 1.4, 2.6, 0, 0, TAU);
-        ctx.fill();
-      } else {
-        ctx.strokeStyle = 'rgba(207,238,255,0.7)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.ellipse(d.x, L.GY - 1, 6, 1.4, 0, 0, TAU);
-        ctx.stroke();
-      }
+  const C = L.CELLAR;
+  if (C) {
+    const n = Math.ceil((C.x1 - C.x0) / CHUNK);
+    for (let k = 0; k < n; k++) {
+      const x = C.x0 + k * CHUNK;
+      if (x < cam.x + width + 4 && x + CHUNK > cam.x - 4) at(ctx, G.wall(k, x, Math.min(C.x1, x + CHUNK), L, key), 0, 0);
     }
-  }
-  // the cellar shelves: planks on brackets, turnips and jars stored on them
-  for (const [s0, s1, sy] of L.SHELVES) if (vis(cam, width, s0, s1)) both(ctx, shelfPiece(s0, s1, sy));
-  // the lanterns on their chains, swaying a hair
-  for (const [i, ln] of L.LANTERNS.entries()) {
-    if (!vis(cam, width, ln.x - 30, ln.x + 30)) continue;
-    const top = ceilY(ln.x) + 4;
-    const sw = Math.sin(time * 1.1 + i * 1.7) * 0.05;
-    ctx.save();
-    ctx.translate(ln.x, top);
-    ctx.rotate(sw);
-    ctx.strokeStyle = '#625878';
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([3, 2]);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, ln.y - top);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.translate(0, ln.y - top);
-    both(ctx, lanternPiece());
-    ctx.restore();
-  }
-  // the trapdoors and their ladders down
-  for (const [h0, h1, sides] of L.HOLES) if (vis(cam, width, h0 - 40, h1 + 40)) for (const side of sides) {
-    // (a frame and an open lid on each ladder's side: mirrored for an east one; two make a double hatch)
-    ctx.save();
-    ctx.translate(side < 0 ? h0 : h1, L.FY);
-    if (side > 0) ctx.scale(-1, 1);
-    // (cut at the floor's line: the frame is a plank rim flush with the floor round the hole, never a box stuck onto the
-    // earth beside it: the tips check, 2026-12-07, after the player's "not merged ... look for other not merged")
-    const trap = trapdoorPiece(sides.length > 1 ? 0 : h1 - h0);
-    drawPieceRows(ctx, trap, 'line', 0, -1e5, 1);
-    drawPieceRows(ctx, trap, 'fill', 0, -1e5, 1);
-    ctx.restore();
-  }
-  // the hill and its terraces
-  const hill = hillPiece();
-  if (hill) both(ctx, hill);
-  // the barn on the hilltop: the barn, its doors (they rattle now and then: MacGoblin pacing inside), the rooster asleep
-  // on the vane in his nightcap
-  if (L.BARN && vis(cam, width, L.BARN.x - L.BARN.w, L.BARN.x + L.BARN.w)) {
-    const B = L.BARN;
-    const loft = L.LOFT ? [L.LOFT[0] - B.x, L.LOFT[1] - B.x, L.LOFT[2] - B.foot] : null;
-    at(ctx, barnPiece(B.w, loft), B.x, B.foot);
-    const rattle = (time % 9.5) < 0.6 ? Math.sin(time * 60) * 1.2 * (1 - (time % 9.5) / 0.6) : 0;
-    at(ctx, barnDoorsPiece(B.w), B.x + rattle, B.foot);
-    const [rx, ry] = roosterAt();
-    drawAnimal(ctx, sleeper('rooster', 'rooster', 3), rx, ry, time, 1.3, 1);
-  }
-  // the ladders: down the trapdoors, and the one leaning on the barn's front up to the hayloft
-  for (const [x, top, bottom2] of L.LADDERS) if (vis(cam, width, x - 20, x + 20)) at(ctx, ladderPiece(top, bottom2), x, top);
-  // the old oak (its crown breathing), its woodpile
-  for (const o of L.OAKS) {
-    if (!vis(cam, width, o.x - 160, o.x + 160)) continue;
-    const ca = crownAtOf(o);
-    // (the trunk first, its forked top tucked up under the crown: drawn over it, the forks stood out like stuck-on prongs)
-    at(ctx, oakTrunkPiece(o.s, ca), o.x, o.foot);
-    ctx.save();
-    ctx.translate(o.x, o.foot - ca);
-    const u = time * 0.5 + o.x * 0.01;
-    ctx.transform(1 + 0.01 * Math.sin(u), 0, 0.012 * Math.sin(u * 0.7 + 1), 1 + 0.012 * Math.sin(u + 0.6), 0, 0);
-    both(ctx, blossomCrownPiece(`chOak${o.x}`, o.s * 1.1, o.seed, OAK_PAL));
-    ctx.restore();
-  }
-  for (const [x, y] of L.WOODPILES) if (vis(cam, width, x - 40, x + 40)) at(ctx, woodpilePiece(), x, y + 1);
-  // the fences, the haystack, the beehives, the scarecrow (his head nodding off)
-  for (const f of L.FENCES) if (vis(cam, width, f.x0, f.x1)) at(ctx, fencePiece(f.x0, f.x1), f.x0, f.foot);
-  for (const h of L.HAYSTACKS) if (vis(cam, width, h.x - 60, h.x + 60)) at(ctx, haystackPiece(), h.x, h.foot + 1);
-  for (const h of L.HIVES) if (vis(cam, width, h.x - 60, h.x + 60)) at(ctx, beehivesPiece(), h.x, h.foot + 1);
-  for (const [i, sc] of L.SCARECROWS.entries()) {
-    if (!vis(cam, width, sc.x - 60, sc.x + 60)) continue;
-    at(ctx, scarecrowPiece(), sc.x, sc.foot + 1, 0, 0.82);
-    // his head lolls forward, catches itself, lolls again
-    const nod = Math.sin(time * 0.7 + i) * 0.08 + Math.max(0, Math.sin(time * 0.35 + i)) ** 6 * 0.22;
-    at(ctx, scarecrowHeadPiece(), sc.x, sc.foot - 92 * 0.82, nod, 0.82);
-  }
-  // the farm lamp
-  for (const lp of L.LAMPS) if (vis(cam, width, lp.x - 20, lp.x + 30)) {
-    at(ctx, lampPostPiece(), lp.x, lp.foot + 1);
-    at(ctx, lanternPiece(), lp.x + 12, lp.foot - 76, Math.sin(time * 1.3 + lp.x) * 0.06);
-  }
-  // each gathering spot's place: the strawberries, the clover, the moonbell, the flax
-  for (const [x, y] of L.BERRIES) if (vis(cam, width, x - 30, x + 30)) at(ctx, berriesPiece(), x, y + 1);
-  for (const [x, y] of L.CLOVERS) if (vis(cam, width, x - 30, x + 30)) at(ctx, cloverPatchPiece(), x, y + 1);
-  for (const [x, y] of L.MOONHERBS) if (vis(cam, width, x - 20, x + 20)) at(ctx, moonbellPiece(), x, y + 1, Math.sin(time * 0.9 + x) * 0.05);
-  for (const [x, y] of L.FLAX) if (vis(cam, width, x - 30, x + 30)) at(ctx, flaxPiece(), x, y + 1, Math.sin(time * 1.1 + x) * 0.04);
-  // the sleeping animals in the pen: the cow, the hens in a heap
-  for (const [i, c] of L.COWS.entries()) if (vis(cam, width, c.x - 60, c.x + 60)) drawAnimal(ctx, sleeper(`cow${i}`, 'cow', 11 + i), c.x, c.foot + 1, time, 1.5, c.face);
-  for (const [i, hn] of L.HENS.entries()) {
-    if (!vis(cam, width, hn.x - 50, hn.x + 50)) continue;
-    for (const [k, dx, dy, dir] of [[0, -14, 0, 1], [1, 14, 0, -1], [2, 0, -9, 1]]) drawAnimal(ctx, sleeper(`hen${i}:${k}`, 'hen', 5 + k), hn.x + dx, hn.foot + 1 + dy, time + k * 0.7, 1.2, dir);
-  }
-  // the doorways: the views first, the gates frame them; the farm gate's leaf swings open as you come
-  for (const d of L.DOORS) {
-    if (!vis(cam, width, d.x - 90, d.x + 90)) continue;
-    const shift = Math.max(-14, Math.min(14, (d.x - (cam.x + width / 2)) * 0.05));
-    ctx.save();
-    ctx.clip(openingPath(d));
-    ctx.translate(d.x + shift, d.y);
-    both(ctx, peekPiece(d.peek));
-    ctx.restore();
-    at(ctx, gatePiece(d), d.x, d.y);
-    if (d.kind === 'farmgate') {
-      const k = ease(near[d.id] ?? 0);
-      ctx.save();
-      ctx.translate(d.x + 26, d.y);
-      ctx.scale(Math.cos(0.3 + k * 1.1), 1);
-      both(ctx, gateLeafPiece());
-      ctx.restore();
+    const a = stamps(time).a;
+    for (let q = Math.floor((cam.x - 60) / 28); q * 28 < cam.x + width + 40; q++) {
+      const x = (q + hash(q * 1.37 + 28)) * 28;
+      if (x < C.x0 + 22 || x > C.x1 - 22 || L.HATCHES.some((h) => Math.abs(h - x) < 40)) continue;
+      at(ctx, G.rootlet(((q % 5) + 5) % 5), x, C.top - 8, Math.sin(time * 0.9 + q * 0.8) * 0.09 + Math.sin(time * 40 + q) * 0.07 * a);
     }
+    for (const x of L.NICHES) if (seen(x, 50)) at(ctx, G.niche(), x, C.floor - 44);
+    // the light the turnip lanterns throw on the wall
+    for (const [x, y] of L.LANTERNS) if (seen(x, 190)) {
+      const f = 0.5 + 0.05 * Math.sin(time * 7 + x) + 0.04 * Math.sin(time * 11.3 + x * 2);
+      glow(ctx, x - 9 * Math.sin(time * 1.9 + x), y + 34, 180, '#ffb048', f);
+      glow(ctx, x, y + 26, 84, '#ffe088', f * 0.8);
+    }
+    // (daylight down the hatches)
+    for (const x of L.HATCHES) if (seen(x, 80)) glow(ctx, x, C.top + 60, 70, '#e8f4d0', 0.5 * (1 - (map.night ?? 0)), 150);
+    for (const x of L.PROPS) if (seen(x, 40)) at(ctx, G.prop(C.floor - C.top), x, C.floor);
+    // the crops from under: each sways a little from its crown, and shivers when someone brushes its top
+    L.CROPS.forEach((q, i) => {
+      if (!seen(q.x, 80)) return;
+      const g = giveOf(s, `crop${i}`);
+      at(ctx, G.crop(q.veg, q.r), q.x, C.top - 12, Math.sin(time * 0.7 + i * 1.9) * 0.026 + g * 0.5, 1 + Math.sin(time * 1.1 + i) * 0.006);
+    });
   }
-  drawTufts(ctx, map, cam, width, time);
+  if (L.SPRING && seen(L.SPRING.x, 60)) at(ctx, M.springRock(L.SPRING.h), L.SPRING.x, L.groundY(L.SPRING.x));
+  if (L.POND && seen((L.POND.x1 + L.POND.x2) / 2, 180)) pond(ctx, L, s, time, key);
+  for (let n = Math.max(0, Math.floor((cam.x - 4) / CHUNK)); n * CHUNK < Math.min(map.width, cam.x + width + 4); n++) {
+    at(ctx, G.earth(n, n * CHUNK, Math.min(map.width, (n + 1) * CHUNK), L, map.height + 70, key), 0, 0);
+  }
   ctx.restore();
 }
-function shelfPiece(s0, s1, sy) {
-  return piece(`ch:shelf:${s0}:${s1}:${sy}`, [s0 - 10, sy - 30, s1 + 10, L.GY + 2], (P) => {
-    const r = rng(s0);
-    P.add(rect(s0, sy, s1 - s0, 8), lin(0, sy, 0, sy + 8, [[0, BARK[0]], [1, BARK[2]]]), true, { lw: 1.4 });
-    for (const x of [s0 + 14, s1 - 14]) P.add(rect(x - 5, sy + 8, 10, L.GY - sy - 8), lin(x - 5, 0, x + 5, 0, [[0, BARK[1]], [1, BARK[3]]]), true, { lw: 1.2 });
-    for (let x = s0 + 30; x < s1 - 24; x += 22 + r() * 16) {
-      if (r() < 0.55) {
-        P.add(ell(x, sy - 6, 7, 6), lin(0, sy - 12, 0, sy, [[0, '#fff2f6'], [0.6, '#f0c0e0'], [1, '#c888c0']]), true, { lw: 1 });
-        for (const a of [-0.4, 0, 0.4]) P.add(ell(x + Math.sin(a) * 5, sy - 15, 1.8, 4, a), GRASS[2], true, { lw: 0.6, lc: GRASS[4] });
-      } else {
-        P.add(poly(cr([[x - 5, sy], [x - 5, sy - 12], [x + 5, sy - 12], [x + 5, sy]], true, 3)), lin(x - 5, 0, x + 5, 0, [[0, '#fff0c0'], [1, '#f0b860']]), true, { lw: 0.9 });
-        P.add(rect(x - 5.5, sy - 15, 11, 3), '#e8a0b8', true, { lw: 0.7 });
-      }
-    }
-  }, { out: '#6a4a3e', lw: 1.3 });
-}
-// Grass tufts that part for whoever passes (you, or a monster on the same floor), and spring back.
-function drawTufts(ctx, map, cam, width, time) {
-  const movers = [...(map.chYou ? [map.chYou] : []), ...(map.chMobs ?? [])];
-  for (const t of TUFTS) {
-    if (!vis(cam, width, t.x - 10, t.x + 10)) continue;
-    let lean = Math.sin(time * 1.4 + t.x * 0.05) * 0.08;
-    for (const m of movers) {
-      if (Math.abs(m.y - t.y) > 6) continue;
-      const d = t.x - m.x;
-      if (Math.abs(d) < 26) lean += Math.sign(d || 1) * (1 - Math.abs(d) / 26) * 0.7;
-    }
+function pond(ctx, L, s, time, key) {
+  const Q = L.POND;
+  const mid = (Q.x1 + Q.x2) / 2;
+  const half = (Q.x2 - Q.x1) / 2;
+  at(ctx, G.water(L, key), 0, 0);
+  [[-0.62, 52], [-0.2, 40], [0.42, 46], [0.66, 58]].forEach(([u, h], k) => at(ctx, G.weed(h, k), mid + half * u, Q.water + 118 - Math.abs(u) * 26, Math.sin(time * 0.9 + k * 1.4) * 0.09));
+  // the carp: up and down its pond, coming round nose first, up to the boards when there's someone on them
+  const w = 0.3;
+  const near = nearOf(s, 'carp');
+  const x = mid + (half - 90) * Math.cos(time * w);
+  const y = Q.water + lerp(70, 50, near) + Math.sin(time * 0.8) * 3;
+  const turn = clamp(-Math.sin(time * w) * 1.9, -1, 1);
+  const beat = Math.sin(time * 2.6);
+  if (Math.abs(turn) < 0.34) at(ctx, G.carpFront(), x, y, beat * 0.03, 1 + Math.abs(turn) * 0.5, 1);
+  else {
+    const k = smoothU(clamp((Math.abs(turn) - 0.2) / 0.8, 0, 1)) * 0.5 + 0.5;
     ctx.save();
-    ctx.translate(t.x, t.y);
-    ctx.rotate(lean);
-    ctx.strokeStyle = rgba(GRASS[t.c + 1], 0.55);
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-3, 0);
-    ctx.quadraticCurveTo(-4, -t.h * 0.6, -6, -t.h);
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0.5, -t.h * 1.15);
-    ctx.moveTo(3, 0);
-    ctx.quadraticCurveTo(4, -t.h * 0.6, 6, -t.h * 0.9);
-    ctx.stroke();
-    ctx.strokeStyle = GRASS[t.c];
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    if (t.f) {
-      ctx.fillStyle = t.f;
-      ctx.beginPath();
-      ctx.arc(0.5, -t.h * 1.15 - 1.5, 2, 0, TAU);
-      ctx.fill();
-    }
+    ctx.translate(x, y);
+    ctx.scale(Math.sign(turn) * k, 1);
+    ctx.rotate(-0.05 * near + beat * 0.012);
+    at(ctx, G.carpTail(), -40, 1, 0, 0.82 + 0.2 * beat, 1);
+    at(ctx, G.carp(), 0, 0);
     ctx.restore();
+  }
+  for (let k = 0; k < 5; k++) {
+    const u = (time * 0.22 + k / 5) % 1;
+    const by = lerp(y - 8, Q.water + 3, u);
+    ctx.globalAlpha = Math.min(1, (1 - u) * 5, u * 6) * 0.9;
+    ctx.strokeStyle = '#e8fff8';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(x + turn * 44 + Math.sin(u * 9 + k) * 3, by, 1.4 + 1.8 * hash(k) + u, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // its skin
+  for (const [w0, c, o] of [[4, 'rgba(232,255,244,0.5)', 1.5], [1.8, '#f4fffa', 0]]) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = w0;
+    ctx.beginPath();
+    for (let q = Q.x1 - 2; q <= Q.x2 + 2; q += 8) ctx[q < Q.x1 ? 'moveTo' : 'lineTo'](q, Q.water + o + Math.sin(q * 0.07 + time * 1.6) * 1.1 + Math.sin(q * 0.023 - time) * 0.8);
+    ctx.stroke();
   }
 }
 
-// ---------- every frame, in the street pass: where you and the monsters are ----------
+// ---------- everything standing in it, behind you ----------
 export function drawCloverStreet(ctx, map, cam, width, time, hero = {}) {
-  if (!isClover(map)) return false;
-  use(map);
-  map.chYou = hero.x != null ? { x: hero.x, y: hero.y ?? L.FY } : null;
-  map.chMobs = (hero.mobs ?? []).filter((m) => m.hp > 0 && !m.def?.fly).map((m) => ({ x: m.x, y: m.y }));
+  if (!isFarm(map)) return false;
+  paintAhead(ctx, map, cam, (g, c, w, h) => {
+    drawCloverGround(g, map, c, w, time);
+    drawCloverStreet(g, map, c, w, time, hero);
+    drawCloverLife(g, map, c, w, h, time);
+  });
+  const L = layoutOf(map);
+  const s = liveOf(map);
+  map.chWind = Boolean(hero.wind);
+  map.chYou = hero.x != null ? { x: hero.x, y: hero.y ?? L.FY, rope: Boolean(hero.rope) } : null;
+  tick(map, L, s, time);
+  const night = map.night ?? 0;
+  const gy = L.groundY;
+  const seen = (x, r) => x + r > cam.x && x - r < cam.x + width;
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+
+  for (let q = Math.floor(cam.x / 26) - 1; q * 26 < cam.x + width + 20; q++) {
+    const x = q * 26 + 14 * hash(q * 3.7);
+    if (x < 8 || x > map.width - 8 || (L.POND && x > L.POND.x1 - 12 && x < L.POND.x2 + 12) || L.HATCHES.some((h) => Math.abs(h - x) < 38)) continue;
+    at(ctx, G.turfRoot(((q % 6) + 6) % 6), x, gy(x) + 17, Math.sin(time * 0.8 + q * 0.7) * 0.13);
+  }
+  for (const d of L.DOORS) if (seen(d.x, 190)) door(ctx, map, d, s, time, night);
+  if (L.MILL && seen(L.MILL.x - 150, 480)) mill(ctx, L, s, time, night);
+  if (L.HILL && seen(L.HILL.mid, 620)) hill(ctx, L, s, time, night);
+  if (L.WHEEL && seen(L.WHEEL.x + 60, 320)) wheel(ctx, L, time);
+  if (L.TROLLEY) trolley(ctx, map, L, s, time);
+
+  if (L.POND && seen((L.POND.x1 + L.POND.x2) / 2, 180)) at(ctx, G.bridge(L.POND.x2 - L.POND.x1, L.POND.water - L.FY), L.POND.x1, L.FY);
+  if (L.JETTY && seen(L.JETTY[0] + 40, 70)) at(ctx, G.jetty(L.JETTY[1] - L.JETTY[0]), L.JETTY[0], L.JETTY[2]);
+
+  if (L.SCARECROW != null && seen(L.SCARECROW, 70)) scarecrow(ctx, L, s, time);
+  if (L.WASHING && seen((L.WASHING.x + L.WASHING.to) / 2, 120)) {
+    const { x, to } = L.WASHING;
+    const y = gy(x);
+    for (const q of [x, to]) stand(ctx, F.washPost(70), q, y);
+    cord(ctx, [[x, y - 70], [(x + to) / 2, y - 52], [to, y - 70]]);
+  }
+  hang(ctx, L, s, time, seen, (q) => !L.SAIL || q[4] !== L.SAIL[2]);
+  for (const [i, q] of L.BERRIES.entries()) if (seen(q.x, 60)) {
+    at(ctx, G.berryBed(), q.x, gy(q.x));
+    const g = giveOf(s, `berry${i}`);
+    for (let k = 0; k < 6; k++) at(ctx, G.berry(), q.x - 35 + k * 14 + (k % 2 ? 5 : -5), gy(q.x) - 10 + (k % 3), Math.sin(time * 1.2 + k) * 0.04 + g * (k % 2 ? 0.9 : -0.9), 0.92);
+  }
+  for (const q of L.LOGS) if (seen(q.x, 50)) [[-22, 0], [0, 0], [22, 0], [-11, 1], [11, 1], [0, 2]].forEach(([dx, r], k) => at(ctx, F.log(k), q.x + dx, gy(q.x) - 9 - r * 17.4, k * 1.3 + (k === 5 ? Math.sin(time * 0.6) * 0.04 : 0)));
+  // the crops' little tops
+  L.CROPS.forEach((q, i) => {
+    if (!seen(q.x, 30) || (L.HILL && q.x > L.HILL.left.at(-1)[0] - 12 && q.x < L.HILL.right.at(-1)[0] + 12)) return;
+    at(ctx, G.top(q.veg, 21), q.x, gy(q.x), Math.sin(time * 1.1 + i) * 0.02 + giveOf(s, `crop${i}`) * 0.9);
+  });
+  // the springy bale: it goes flat under you, then throws
+  for (const q of L.BALES) if (seen(q.x, 60)) {
+    const u = q.firedAt == null ? 9 : (map.clock ?? 0) - q.firedAt;
+    const k = u < 1.4 ? -0.34 * Math.exp(-u * 4.2) * Math.cos(u * 17) : Math.sin(time * 1.4) * 0.008;
+    at(ctx, H.bale(), q.x, q.y, 0, 1 - k * 0.6, 1 + k);
+    at(ctx, H.tuck(40, 11), q.x - 14, q.y + 2, 0, 0.8);
+  }
+  // the hatches and every ladder that isn't part of the mill
+  for (const x of L.HATCHES) if (seen(x, 80)) at(ctx, G.shaft(L.CELLAR.top - L.FY), x, L.FY);
+  cellar(ctx, L, s, time, seen);
+  for (const [x, t, b] of L.LADDERS) if (seen(x, 30) && !(L.MILL && Math.abs(x - L.MILL.x) < 3)) at(ctx, G.ladder(b - t), x, t);
+  for (const x of L.HATCHES) if (seen(x, 80)) at(ctx, G.hatchDoors(), x, L.FY);
+  for (const x of L.POSTS) if (seen(x, 80)) {
+    const y = gy(x);
+    const a = 0.3 + 0.7 * night;
+    const r = Math.sin(time * 1.2 + x) * (0.05 + 0.16 * s.wake);
+    stand(ctx, F.lampFork(), x, y);
+    glow(ctx, x + F.FORK.hook[0], y + F.FORK.hook[1] + 24, 26 + 60 * night, '#ffc050', a);
+    at(ctx, F.turnipLamp(), x + F.FORK.hook[0], y + F.FORK.hook[1], r, 0.86);
+    glow(ctx, x + F.FORK.hook[0], y + F.FORK.hook[1] + 20, 13, '#fff0a0', 0.4 + 0.5 * night + 0.06 * Math.sin(time * 9 + x));
+  }
+  // clover and grass along the field; it parts as you run through
+  for (let n = Math.floor(cam.x / 58) - 1; n * 58 < cam.x + width + 40; n++) {
+    const x = n * 58 + 40 * hash(n * 2.9);
+    if (x < 20 || x > map.width - 20 || taken(map, L, x)) continue;
+    const you = map.chYou;
+    const by = you && Math.abs(you.y - gy(x)) < 8 ? clamp(1 - Math.abs(you.x - x) / 20, 0, 1) * (x >= you.x ? 1 : -1) : 0;
+    at(ctx, G.tuft(((n % 7) + 7) % 7), x, gy(x), by * 0.36 + Math.sin(time * 0.8 + x) * (0.015 + 0.07 * s.wake), 0.82 + 0.3 * hash(n));
+  }
+  ctx.restore();
   return false;
 }
-
-// ---------- the far view ----------
-export function drawCloverBack(ctx, t, cam, width, height, time, layerY, air, map) {
-  if (!isClover(map)) return;
-  use(map);
-  drawFarBack(ctx, cam, width, height, time, map, L);
+// is something already standing at x (or too close to it)?
+function taken(map, L, x) {
+  if (map.portals.some((p) => Math.abs(p.x - x) < 70)) return true;
+  if (L.HILL && x > L.HILL.left.at(-1)[0] - 4 && x < L.HILL.right.at(-1)[0] + 4) return true;
+  if (L.POND && x > L.POND.x1 - 30 && x < L.POND.x2 + 30) return true;
+  if (L.HATCHES.some((q) => Math.abs(q - x) < 72)) return true;
+  if (L.MILL && Math.abs(L.MILL.x - x) < 30) return true;
+  const spots = [...L.BERRIES.map((q) => q.x), ...L.POSTS, ...L.CROPS.map((q) => q.x), ...(map.nodes ?? []).filter((q) => q.y === L.groundY(q.x)).map((q) => q.x), ...L.BALES.map((q) => q.x), ...L.LOGS.flatMap((q) => [q.x - 24, q.x, q.x + 24]), L.SCARECROW ?? -99, L.SPRING?.x ?? -99];
+  return spots.some((q) => Math.abs(q - x) < 30);
 }
-
-// ---------- over it all ----------
-export function drawCloverLife(ctx, map, cam, width, height, time) {
-  if (!isClover(map)) return;
-  use(map);
-  const night = map.night ?? 0;
-  const near = nearness(map, cam, width, time);
-  ctx.save();
-  ctx.translate(-cam.x, -cam.y);
-  // the sleepers' Zs rising, each at its own slow pace
-  const zzz = (x, y, ph, s = 1) => {
-    for (let k = 0; k < 3; k++) {
-      const u = ((time * 0.32 + ph + k / 3) % 1);
-      ctx.save();
-      ctx.globalAlpha = Math.sin(u * Math.PI) * 0.85;
-      ctx.fillStyle = '#7a6ab8';
-      ctx.font = `italic 700 ${(10 + u * 6) * s}px "Cormorant Garamond", Georgia, serif`;
-      ctx.fillText('z', x + u * 14 * s + Math.sin(u * 6 + ph) * 3, y - u * 30 * s);
-      ctx.restore();
-    }
-  };
-  if (L.BARN) {
-    const [rx, ry] = roosterAt();
-    if (vis(cam, width, rx - 40, rx + 40)) zzz(rx + 12, ry - 28, 0.1, 1.1);
-    // MacGoblin's pacing: a puff of dust from under the doors when they rattle
-    const k = time % 9.5;
-    if (k < 1.2 && vis(cam, width, L.BARN.x - 60, L.BARN.x + 60)) for (let i = 0; i < 5; i++) glow(ctx, L.BARN.x - 30 + i * 15, L.BARN.foot - 4 - k * 6, 10 + k * 8, '#e8d0b0', 0.35 * (1 - k / 1.2));
-    // hay wisps drifting down from the loft door
-    for (let i = 0; i < 3; i++) {
-      const u = ((time * 0.12 + i / 3) % 1);
-      const lx = L.BARN.x - L.BARN.w * 0.05 + Math.sin(u * 9 + i) * 14 + u * 24;
-      const ly = L.BARN.foot - barnTall(L.BARN.w) - L.BARN.w * 0.2 + u * 90;
-      ctx.strokeStyle = rgba(HAY[2], Math.sin(u * Math.PI) * 0.9);
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(lx, ly);
-      ctx.lineTo(lx + 6 * Math.cos(u * 8), ly + 2 + 3 * Math.sin(u * 8));
-      ctx.stroke();
-    }
-  }
-  for (const [i, c] of L.COWS.entries()) if (vis(cam, width, c.x - 40, c.x + 60)) zzz(c.x + 30 * c.face, c.foot - 36, 0.4 + i * 0.3, 1);
-  for (const [i, hn] of L.HENS.entries()) if (vis(cam, width, hn.x - 40, hn.x + 40)) {
-    zzz(hn.x + 4, hn.foot - 30, 0.7 + i * 0.2, 0.7);
-    // a feather drifting down off the heap now and then
-    const u = ((time * 0.09 + i * 0.3) % 1);
-    if (u < 0.5) {
-      const fx = hn.x - 6 + Math.sin(u * 12) * 8;
-      const fy = hn.foot - 40 + u * 76;
-      ctx.save();
-      ctx.translate(fx, fy);
-      ctx.rotate(Math.sin(u * 12) * 0.8);
-      ctx.fillStyle = '#fff6e8';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 4, 1.6, 0, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-  for (const [i, sc] of L.SCARECROWS.entries()) if (vis(cam, width, sc.x - 40, sc.x + 40)) zzz(sc.x + 14, sc.foot - 100, 0.2 + i * 0.4, 0.9);
-  // wisps of hay lifting off the haystack and settling
-  for (const h of L.HAYSTACKS) if (vis(cam, width, h.x - 60, h.x + 60)) for (let i = 0; i < 4; i++) {
-    const u = ((time * 0.2 + i / 4) % 1);
-    const wx = h.x - 30 + i * 18 + Math.sin(u * 6 + i) * 6;
-    const wy = h.foot - 60 + Math.sin(u * Math.PI) * -14 + i * 8;
-    ctx.strokeStyle = rgba(HAY[1], Math.sin(u * Math.PI) * 0.8);
-    ctx.lineWidth = 1.2;
+// a thin cord through three points
+function cord(ctx, [a, m, b], w = 1.8, c = '#fff4d8', ink = '#6c4430') {
+  for (const [k, col] of [[w + 1.6, ink], [w, c]]) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = k;
     ctx.beginPath();
-    ctx.moveTo(wx, wy);
-    ctx.lineTo(wx + 5, wy + 1.4 * Math.sin(u * 7));
+    ctx.moveTo(a[0], a[1]);
+    ctx.quadraticCurveTo(m[0], m[1], b[0], b[1]);
     ctx.stroke();
   }
-  // the cellar: each lantern's warm light breathing, dust motes turning in it
-  for (const [i, ln] of L.LANTERNS.entries()) {
-    if (!vis(cam, width, ln.x - 120, ln.x + 120)) continue;
-    const b = 0.75 + 0.25 * Math.sin(time * 3.1 + i * 2) * Math.sin(time * 1.7 + i);
-    glow(ctx, ln.x, ln.y + 12, 150, '#ffd99a', 0.3 * b);
-    glow(ctx, ln.x, ln.y + 12, 18, '#fff6dc', 0.7 * b);
-    for (let k = 0; k < 7; k++) {
-      const a = time * 0.2 + k * 0.9 + i;
-      const mx = ln.x + Math.cos(a) * (30 + k * 8);
-      const my = ln.y + 40 + Math.sin(a * 1.3) * (16 + k * 4);
-      ctx.fillStyle = `rgba(255,240,200,${0.35 + 0.3 * Math.sin(time * 2 + k)})`;
-      ctx.beginPath();
-      ctx.arc(mx, my, 1.2, 0, TAU);
-      ctx.fill();
-    }
-  }
-  // daylight falling down through each open trapdoor into the cellar, dust turning in the beam
-  for (const [h0, h1] of L.HOLES) {
-    if (!vis(cam, width, h0 - 80, h1 + 80)) continue;
-    const day = 1 - night;
-    const mid = (h0 + h1) / 2;
-    const breathe = 0.85 + 0.15 * Math.sin(time * 0.8 + h0);
-    const g = ctx.createLinearGradient(0, L.FY, 0, L.GY);
-    g.addColorStop(0, rgba('#fff6d8', 0.28 * day * breathe));
-    g.addColorStop(1, rgba('#fff6d8', 0));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(h0 + 4, L.FY);
-    ctx.lineTo(h1 - 4, L.FY);
-    ctx.lineTo(h1 + 50, L.GY);
-    ctx.lineTo(h0 - 30, L.GY);
-    ctx.fill();
-    for (let k = 0; k < 14; k++) {
-      const u = ((time * 0.05 + k / 14) % 1);
-      const my = L.FY + 20 + u * (L.GY - L.FY - 40);
-      const mx = mid + Math.sin(time * 0.6 + k * 1.7) * (10 + u * 30) + u * 10;
-      ctx.fillStyle = `rgba(255,246,216,${(0.4 + 0.4 * Math.sin(time * 2.4 + k)) * day})`;
-      ctx.beginPath();
-      ctx.arc(mx, my, 1.3, 0, TAU);
-      ctx.fill();
-    }
-  }
-  // clover fluff and hay bits drifting over the fields on the breeze (by day)
-  if (night < 0.8) for (let k = 0; k < 26; k++) {
-    const span = width + 120;
-    const u = ((time * (0.018 + (k % 5) * 0.004) + k * 0.137) % 1);
-    const fx = cam.x - 60 + ((k * 211.7 + u * span) % span);
-    const fy = L.FY - 30 - ((k * 53) % 190) + Math.sin(time * 1.1 + k) * 10;
-    if (fy > cam.y + 460 || fy < cam.y - 20) continue;
-    ctx.save();
-    ctx.globalAlpha = 0.75 * (1 - night);
-    ctx.translate(fx, fy);
-    ctx.rotate(time * 0.7 + k);
-    if (k % 3 === 0) {
-      ctx.strokeStyle = HAY[2];
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(-3, 0);
-      ctx.lineTo(3, 0.8);
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(0, 0, 1.6, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-      ctx.lineWidth = 0.6;
-      for (let a = 0; a < 6; a++) {
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(a) * 3.4, Math.sin(a) * 3.4);
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
-  // the farm lamp and the gates' light at dusk; the moonbell glows at night; a glint on the strawberries by day
-  for (const lp of L.LAMPS) if (night > 0.02 && vis(cam, width, lp.x - 60, lp.x + 60)) glow(ctx, lp.x + 12, lp.foot - 64, 60, '#ffd99a', 0.35 * night);
-  for (const d of L.DOORS) {
-    if (!vis(cam, width, d.x - 80, d.x + 80)) continue;
-    const k = ease(near[d.id] ?? 0);
-    glow(ctx, d.x, d.y - 10, 44, d.light, 0.06 + 0.14 * k + 0.1 * night);
-  }
-  for (const [x, y] of L.MOONHERBS) if (vis(cam, width, x - 30, x + 30)) glow(ctx, x + 10, y - 20, 16, '#e8e0ff', 0.15 + 0.6 * night * (0.8 + 0.2 * Math.sin(time * 2)));
-  for (const [x, y] of L.BERRIES) if (vis(cam, width, x - 30, x + 30)) {
-    const u = ((time * 0.4 + x * 0.01) % 2.4) / 0.5;
-    if (u < 1) glow(ctx, x - 6, y - 8, 5, '#ffffff', 0.9 * Math.sin(u * Math.PI));
-  }
-  ctx.restore();
 }
-// ---------- in front of everyone ----------
-// The cellar seen through the near earth: the cutaway's nearest lip of soil along the cellar's top, dark (out of the
-// lanterns' light), its roots hanging a little way down in front (short: they end well over any head, on the floor or
-// the root shelves), sliding past a touch faster than the cellar as you walk; dust turning slowly in the lantern light.
-// (The spring over whoever wades in it is the shared water's front, render/water.js.)
-const pmod = (a, b) => ((a % b) + b) % b;
-const NEAR = 1.3;
-export function drawCloverFront(ctx, map, cam, width, height, time) {
-  if (!isClover(map)) return;
-  use(map);
-  const C = L.CELLAR;
-  if (!C) return;
-  const sy = (y) => y - cam.y;
-  const top = C.top;
-  if (sy(top) > height + 40 || sy(C.floor) < -40) return;
-  // dust in the lantern light (in the cellar's own space, slowly turning)
-  ctx.save();
-  ctx.translate(-cam.x, -cam.y);
-  for (const lt of L.LANTERNS ?? []) {
-    if (!vis(cam, width, lt.x - 90, lt.x + 90)) continue;
-    for (let k = 0; k < 5; k++) {
-      const h = pmod(Math.sin(lt.x * 0.37 + k * 12.9) * 43758.5453, 1);
-      const a = time * (0.12 + h * 0.08) + k * 1.3;
-      const x = lt.x + Math.cos(a) * (26 + h * 44);
-      const y = lt.y + 34 + Math.sin(a * 1.3 + h * 5) * (20 + h * 26);
-      const tw = 0.5 + 0.5 * Math.sin(time * (1.2 + h) + k * 2);
-      ctx.fillStyle = rgba('#ffe8b8', 0.35 + 0.35 * tw);
-      ctx.beginPath();
-      ctx.arc(x, y, 0.9 + h * 0.7, 0, TAU);
-      ctx.fill();
+function hang(ctx, L, s, time, seen, which) {
+  washes(L).forEach((q, i) => {
+    const [x, y, kind, c] = q;
+    if (!which(q) || !seen(x, 60)) return;
+    const a = -giveOf(s, `wash${i}`) + Math.sin(time * 0.9 + i * 1.7) * 0.04 + s.wake * (0.24 + 0.2 * Math.sin(time * 2.6 + i * 0.8));
+    if (!kind) at(ctx, F.onePeg(), x, y, a * 2.4 + Math.sin(time * 1.3 + i) * 0.14);
+    else {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.transform(1, 0, a, 1, 0, 0);
+      at(ctx, F.garment(kind, c, i), 0, 0);
+      ctx.restore();
+      // it isn't dry yet
+      const u = (time * 0.5 + hash(i)) % 3;
+      if (u < 1 && kind !== 'sock') drip(ctx, x + 6, y + 40, u, 46);
     }
-  }
-  ctx.restore();
-  // the near lip of earth and its roots (sliding at NEAR across; standing at the cellar's own height)
-  const nx = cam.x * NEAR;
-  const x0 = -20;
-  const x1 = width + 20;
-  const lipY = (u) => sy(top) - 4 + Math.sin(u * 0.019) * 5 + Math.sin(u * 0.047 + 2) * 2.5;
-  ctx.save();
+  });
+}
+function drip(ctx, x, y, u, fall) {
+  ctx.globalAlpha = u > 0.85 ? (1 - u) / 0.15 : 1;
+  ctx.fillStyle = '#b4ecff';
   ctx.beginPath();
-  ctx.moveTo(x0, sy(top) - 60);
-  for (let x = x0; x <= x1; x += 8) ctx.lineTo(x, lipY(x + nx));
-  ctx.lineTo(x1, sy(top) - 60);
-  ctx.closePath();
-  const g = ctx.createLinearGradient(0, sy(top) - 60, 0, sy(top) + 6);
-  g.addColorStop(0, rgba(CELLAR_WALL[4], 0));
-  g.addColorStop(0.55, rgba(CELLAR_WALL[4], 0.85));
-  g.addColorStop(1, rgba(CELLAR_WALL[3], 0.95));
-  ctx.fillStyle = g;
+  ctx.ellipse(x, y + fall * u * u, 1.3, 2.3, 0, 0, TAU);
   ctx.fill();
-  // its soft lower edge, in its own darker colour
-  ctx.strokeStyle = rgba(mixHex(CELLAR_WALL[4], '#1e1418', 0.4), 0.7);
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  for (let x = x0; x <= x1; x += 8) ctx.lineTo(x, lipY(x + nx));
-  ctx.stroke();
-  // the roots: each a soft tapering curl ending in a fat round tip (never a point), a rootlet off the longer ones, a
-  // drop of water glinting on a few
-  const SP = 64;
-  for (let i = Math.floor((nx + x0) / SP); i * SP < nx + x1; i++) {
-    const h = pmod(Math.sin(i * 33.7) * 43758.5453, 1);
-    if (h < 0.4) continue;
-    const h2 = pmod(h * 6.11 + 0.19, 1);
-    const x = i * SP + h2 * SP * 0.8 - nx;
-    const y = lipY(x + nx) - 2;
-    const len = 9 + h * 20;
-    const bend = (h2 - 0.5) * 12 + Math.sin(time * (0.4 + h * 0.3) + h2 * 6) * 1.2;
-    const w = 4 + h2 * 2;
-    const tip = 2.2 + h2 * 0.8;
-    const ex = x + bend;
-    const ey = y + len;
-    ctx.fillStyle = mixHex(CELLAR_WALL[3], BARK[3], 0.35);
-    ctx.strokeStyle = rgba(CELLAR_WALL[4], 0.8);
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(x - w, y);
-    ctx.bezierCurveTo(x - w * 0.7, y + len * 0.45, ex - tip * 1.2 - bend * 0.2, ey - len * 0.35, ex - tip, ey);
-    ctx.arc(ex, ey, tip, Math.PI, 0, true);
-    ctx.bezierCurveTo(ex + tip * 1.2 - bend * 0.2, ey - len * 0.35, x + w * 0.7, y + len * 0.45, x + w, y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    if (len > 20) {
-      const rx = x + bend * 0.35;
-      const ry = y + len * 0.42;
-      const dir = h2 > 0.5 ? 1 : -1;
-      ctx.strokeStyle = mixHex(CELLAR_WALL[3], BARK[3], 0.35);
-      ctx.lineWidth = 2.2;
-      ctx.lineCap = 'round';
+  ctx.globalAlpha = 1;
+}
+
+// ---------- the hill ----------
+function hill(ctx, L, s, time, night) {
+  const key = keyOf(L);
+  const B = L.BARN;
+  const you = s.you;
+  const top = L.HAY.at(-1);
+  if (B) barn(ctx, L, B, s, time, night);
+  at(ctx, H.hill(L, key), 0, 0);
+  for (const q of L.OLDWHEELS) at(ctx, H.oldWheel(q.r), q.x, q.y, 0.4 + Math.sin(time * 0.5) * 0.012);
+  if (L.BOOTS) {
+    // whoever it is kicks now and then, more when they hear you
+    const k = nearOf(s, 'boots');
+    const kick = Math.max(0, Math.sin(time * (1.1) + 1)) ** 8;
+    for (const d of [-1, 1]) at(ctx, H.boot(), L.BOOTS.x + d * 13, L.BOOTS.y, d * 0.24 + Math.sin(time * 9 + d * 1.4) * (0.05 + 0.2 * k) * (0.25 + kick + k) * 0.7, d, 1);
+    at(ctx, H.tuck(54, 4), L.BOOTS.x, L.BOOTS.y + 4);
+  }
+  // the shelves, the high ones first, so each lies in front of the one above
+  [...L.HAY].reverse().forEach(([a, b, y], i) => {
+    const n = Math.round((b - a - 40) / 34);
+    for (let k = 0; k <= n; k++) at(ctx, H.fringe((k + i) % 5), a + 20 + ((b - a - 40) * k) / n, y + 32 + 9 * Math.sin((k / n) * Math.PI) + 7 * hash(k * 3.3 + i), Math.sin(time * 0.9 + k * 0.75 + i) * (0.08 + 0.09 * s.wake), k % 2 ? 1 : -1, 1);
+    at(ctx, H.shelf(b - a, i + 2), a, y);
+  });
+  // the hay catches the light here and there
+  for (let k = 0; k < 22; k++) {
+    const T = 2.2 + 1.6 * hash(k);
+    const n2 = Math.floor(time / T + hash(k + 4));
+    const u = (time / T + hash(k + 4)) % 1;
+    const [a, b, y] = L.HAY[k % L.HAY.length];
+    glow(ctx, lerp(a + 20, b - 20, hash(n2 * 2.3 + k)), y + 6 + 70 * hash(n2 + k * 5), 7, '#fffad0', 0.9 * Math.sin(Math.PI * u) ** 2 * (1 - 0.7 * night));
+  }
+  for (const q of L.FORKS) {
+    at(ctx, H.fork(), q.x, q.foot, -0.1 + Math.sin(time * 0.7) * 0.006);
+    at(ctx, H.tuck(26, 8), q.x, q.foot + 1);
+  }
+  if (B) for (const [dx, w, n] of [[-0.5, 46, 5], [0.46, 54, 6], [0.1, 34, 7]]) at(ctx, H.tuck(w, n), B.x + dx * B.w, B.foot + 2);
+  for (const q of L.SKEPS) {
+    at(ctx, F.bench(82), q.x, q.foot - 13);
+    at(ctx, F.skep(0), q.x - 19, q.foot - 14, 0, 0.98 + 0.008 * Math.sin(time * 2));
+    at(ctx, F.skep(1), q.x + 20, q.foot - 14, 0, 0.86 + 0.008 * Math.sin(time * 2 + 2));
+  }
+  if (night > 0.05 && B) glow(ctx, B.x - 0.14 * B.w, B.foot - B.w * 0.64, 90, '#ffc860', 0.5 * night);
+  for (const d of [L.HILL.left.at(-1), L.HILL.right.at(-1)]) at(ctx, H.tuck(64, 9), d[0], L.FY + 2);
+  // straw that lets go of the hill and drops straight down
+  for (let k = 0; k < 11; k++) {
+    const T = 5 + 2 * hash(k);
+    const n = Math.floor(time / T + hash(k));
+    const u = (time / T + hash(k)) % 1;
+    const x = lerp(top[0] - 20, top[1] + 20, hash(n * 3.1 + k));
+    const y = top[2] + 12 + u * 190;
+    ctx.globalAlpha = Math.min(1, u * 8, (1 - u) * 6);
+    at(ctx, H.strawBit(k % 3), x + Math.sin(u * 14 + k) * 4 + s.wake * u * 60, y, Math.sin(u * 11 + k) * 0.9, 0.8);
+  }
+  ctx.globalAlpha = 1;
+  return you;
+}
+function barn(ctx, L, B, s, time, night) {
+  const { a, snort } = stamps(time);
+  const w = B.w;
+  const cx = B.x + H.FRONT.c * w;
+  const dw = H.DOOR.half * w;
+  const dh = H.DOOR.h * w;
+  at(ctx, H.vane(), B.x, B.foot - w * 0.925, Math.sin(time * 0.6) * 0.01, s.wake > 0.02 ? Math.cos(Math.sin(time * 0.8) * 0.7 * s.wake) : 1, 1);
+  at(ctx, H.barn(w), B.x, B.foot, 0, 1, 1 + a * 0.006);
+  if (L.LOFT) at(ctx, H.loft(L.LOFT[1] - L.LOFT[0]), L.LOFT[0], L.LOFT[2]);
+  // its doors, jumping on their hinges at each stamp inside
+  for (const k of [-1, 1]) at(ctx, H.barnDoor(w, k), cx + k * dw, B.foot - dh, k * a * 0.012, 1 - a * 0.1 - 0.01 * Math.sin(time * 1.4), 1);
+  if (night > 0.05) glow(ctx, cx, B.foot - dh * 0.5, 10, '#ffd070', night * 0.8, dh * 0.5);
+  if (snort > 0 && snort < 1) for (const k of [-1, 1]) for (let j = 0; j < 3; j++) {
+    const u = clamp(snort - j * 0.08, 0, 1);
+    glow(ctx, cx + k * (5 + 42 * (1 - (1 - u) ** 2)), B.foot - dh * 0.5 + j * 5 - u * 8, 6 + 15 * u, '#ffffff', 0.75 * (1 - u));
+  }
+  for (let k = 0; k < 5; k++) if (a > 0.04) {
+    ctx.globalAlpha = Math.min(1, a * 3);
+    at(ctx, H.strawBit(k % 3), cx - dw + (2 * dw * (k + 0.5)) / 5, B.foot - dh + 22 * (1 - a), k + a * 3, 0.9);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ---------- the mill ----------
+function mill(ctx, L, s, time, night) {
+  const Q = L.MILL;
+  const deck = L.STAGE ? Q.foot - L.STAGE[2] : 80;
+  stand(ctx, M.tower(Q.foot - Q.hub, deck), Q.x, Q.foot);
+  if (night > 0.05) for (const y of [46, 100]) glow(ctx, Q.x, L.STAGE[2] - y, 24, '#ffd070', 0.9 * night);
+  if (L.STAGE) {
+    const [a, b, y] = L.STAGE;
+    at(ctx, M.stageBack(b - a), a, y);
+    // the sail that hangs down, lashed to the stage so nothing turns it
+    const tip = y - 12;
+    at(ctx, M.upright(tip - Q.hub, 1), Q.x, tip, Math.PI);
+    at(ctx, M.stage(b - a), a, y);
+    const sway = Math.sin(time * 0.7) * 1.2 + s.wake * Math.sin(time * 5) * 1.6;
+    cord(ctx, [[Q.x - 4, tip - 4], [Q.x - 34 + sway, y - 26], [Q.x - 62, y + 2]], 2.4, '#f0cc90');
+    cord(ctx, [[Q.x + 4, tip - 4], [Q.x + 30 + sway, y - 22], [Q.x + 56, y + 2]], 2.4, '#f0cc90');
+  }
+  for (const [x, t, b] of L.LADDERS) if (L.STAGE && b === L.STAGE[2]) at(ctx, G.ladder(b - t), x, t);
+  if (L.BASKET) at(ctx, M.upright(Q.hub - L.BASKET[2], 0), Q.x, L.BASKET[2]);
+  if (L.SAIL) {
+    at(ctx, M.level(L.SAIL[1] - L.SAIL[0]), L.SAIL[0], L.SAIL[2]);
+    hang(ctx, L, s, time, () => true, (q) => q[4] === L.SAIL[2]);
+  }
+  at(ctx, M.hub(), Q.x, Q.hub + 4);
+  if (L.BASKET) at(ctx, M.basket(L.BASKET[1] - L.BASKET[0]), L.BASKET[0], L.BASKET[2]);
+}
+
+// ---------- the wheel and what it hauls ----------
+const CABLE = 90; // how far over the trolley's floor its cable runs
+function wheel(ctx, L, time) {
+  const { x, y, r } = L.WHEEL;
+  const spin = time * 0.85;
+  const [lx, ly] = [x + 10, y - r - 15];
+  if (L.SPRING) {
+    const l = L.SPRING.x - lx - 4;
+    const rise = ly - (L.groundY(L.SPRING.x) - L.SPRING.h) - 10;
+    at(ctx, M.gutter(l, Math.max(4, rise), [[l * 0.36, L.FY - ly], [l * 0.8, L.FY - ly]]), lx, ly);
+  }
+  // the water: off the log's end, down the wheel's far side, out of its buckets into the pond
+  const fall = (x0, y0, x1, y1, w, n) => {
+    ctx.lineCap = 'round';
+    for (const [k, c] of [[w + 2.6, '#2484ac'], [w, '#74d8e8'], [w * 0.4, '#f0fffc']]) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = k;
       ctx.beginPath();
-      ctx.moveTo(rx, ry);
-      ctx.quadraticCurveTo(rx + dir * 6, ry + 1, rx + dir * 7, ry + 7);
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(x1, y0, x1, y1);
       ctx.stroke();
-      ctx.lineCap = 'butt';
     }
-    if (h > 0.85) {
-      const u = pmod(time * 0.25 + h2 * 3, 1);
-      ctx.fillStyle = rgba('#cfeeff', 0.75 * Math.sin(u * Math.PI));
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    for (let k = 0; k < n; k++) {
+      const u = (time * 1.6 + k / n) % 1;
+      const px = lerp(x0, x1, 1 - (1 - u) ** 2) + (k % 2 ? 1 : -1) * w * 0.26;
+      const py = y0 + (y1 - y0) * u * u;
       ctx.beginPath();
-      ctx.ellipse(ex, ey + tip + 1.6 + u * 1.5, 1.3, 1.8, 0, 0, TAU);
+      ctx.moveTo(px, py);
+      ctx.lineTo(px, py + 6);
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  };
+  at(ctx, M.wheel(r), x, y, spin);
+  fall(lx - 4, ly + 2, lx + 14, y - r * 0.8, 7, 4);
+  for (let k = 0; k < 9; k++) {
+    const u = (time * 1.5 + hash(k)) % 1;
+    const px = x + r * (0.94 - 0.5 * hash(k + 3)) + (hash(k + 8) - 0.5) * 8;
+    const py = y + r * 0.2 + u * u * (L.POND ? L.FY - y - r * 0.2 : 60);
+    ctx.globalAlpha = 1 - u * 0.5;
+    ctx.fillStyle = k % 3 ? '#8ce4f0' : '#f4fffc';
+    ctx.beginPath();
+    ctx.ellipse(px, py, 1.6 + hash(k), 3.4, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  at(ctx, M.frame(L.FY - y, r), x, y);
+  for (let k = 0; k < 6; k++) {
+    const u = (time * 1.8 + k / 6) % 1;
+    glow(ctx, lx + 14 + (hash(k) - 0.5) * 26 * u, y - r * 0.82 - 10 * u, 7, '#f0fffc', 0.8 * (1 - u));
+  }
+}
+function trolley(ctx, map, L, s, time) {
+  const p = L.TROLLEY;
+  const o = driftOffset(p, map.clock ?? 0);
+  const y = p.y - CABLE;
+  // its cable: from a mast on the hill's shelf to a post at the tip of the level sail
+  const from = L.HAY.filter((q) => q[1] < p.x + 10 && q[2] > p.y).sort((a, b) => b[1] - a[1])[0];
+  const x0 = from ? from[1] - 10 : p.x - 20;
+  const x1 = L.SAIL ? L.SAIL[0] + 7 : p.x + p.drift.dx + p.w + 16;
+  if (from) {
+    at(ctx, M.mast(from[2] - y + 4), x0, from[2]);
+    at(ctx, H.tuck(30, 3), x0, from[2] + 1);
+  }
+  if (L.SAIL) at(ctx, M.mast(L.SAIL[2] - y + 2), x1, L.SAIL[2] - 2);
+  const R = 6;
+  // the drive rope up from the wheel's hub
+  if (L.WHEEL) {
+    const W = L.WHEEL;
+    const a = Math.atan2(y - W.y, x1 - W.x);
+    const [nx, ny] = [-Math.sin(a) * R, Math.cos(a) * R];
+    for (const k of [-1, 1]) run(ctx, [W.x + nx * k * 1.4, W.y + ny * k * 1.4], [x1 + nx * k, y + ny * k], time * 22 * k);
+    at(ctx, M.pulley(9), W.x, W.y, time * 0.85);
+  }
+  run(ctx, [x0, y - R], [x1, y - R], o);
+  run(ctx, [x0, y + R], [x1, y + R], -o);
+  for (const x of [x0, x1]) at(ctx, M.pulley(R + 2), x, y, o / (R + 2));
+  const give = giveOf(s, 'trolley');
+  const vx = (2 * Math.PI / p.drift.period) * Math.sin((2 * Math.PI * (map.clock ?? 0)) / p.drift.period);
+  // (it trails its wheels a little when it gathers way, and dips as you step on)
+  ctx.save();
+  ctx.translate(p.x + o, p.y);
+  ctx.transform(1, 0, Math.cos((2 * Math.PI * (map.clock ?? 0)) / p.drift.period) * 0.02 + vx * 0.01, 1, 0, 0);
+  at(ctx, M.trolley(p.w, CABLE - R), 0, give * 1.2);
+  ctx.restore();
+  for (let k = 0; k < 2; k++) {
+    const u = (time * 0.28 + k * 0.5) % 1;
+    ctx.globalAlpha = Math.min(1, (1 - u) * 4);
+    at(ctx, H.strawBit(k), p.x + o + p.w * (0.3 + 0.4 * hash(Math.floor(time * 0.28 + k * 0.5) + k)), p.y + 14 + u * 110, Math.sin(u * 12) * 0.8, 0.8);
+  }
+  ctx.globalAlpha = 1;
+}
+// a rope running from a to b, its twists gone `along` px so far
+function run(ctx, a, b, along) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const draw = (c, w) => {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.stroke();
+  };
+  draw('#5c3a30', 3.6);
+  draw('#f0cc90', 2);
+  ctx.setLineDash([3, 9]);
+  ctx.lineDashOffset = -(along % 12);
+  draw('#a87848', 2);
+  ctx.setLineDash([]);
+  return l;
+}
+
+// ---------- in the cellar ----------
+function cellar(ctx, L, s, time, seen) {
+  if (!L.CELLAR) return;
+  const fl = L.CELLAR.floor;
+  L.CRATES.forEach(([a, b, y], i) => seen((a + b) / 2, b - a) && at(ctx, F.crates(b - a, fl - y, i), a, y));
+  if (L.CARROT && seen((L.CARROT[0] + L.CARROT[1]) / 2, 260)) {
+    const [a, b, y] = L.CARROT;
+    // two slings hold it up: somebody tried to lift it once, and gave up
+    for (const u of [0.2, 0.62]) {
+      const x = lerp(a, b, u);
+      for (const d of [-9, 9]) cord(ctx, [[x, L.CELLAR.top - 4], [x + d * 0.4, (L.CELLAR.top + y) / 2], [x + d, y + 6]], 2.6, '#f0cc90');
+    }
+    at(ctx, F.longCarrot(b - a), a, y);
+    for (const u of [0.2, 0.62]) {
+      const x = lerp(a, b, u);
+      const d = lerp(58, 34, u);
+      cord(ctx, [[x - 9, y + 1], [x - 2, y + d * 0.5], [x - 5, y + d]], 2.6, '#f0cc90');
+      cord(ctx, [[x + 9, y + 1], [x + 14, y + d * 0.5], [x + 9, y + d - 1]], 2.6, '#f0cc90');
+    }
+  }
+  if (L.SOCKS && seen(L.SOCKS.x, 70)) {
+    const { x, foot } = L.SOCKS;
+    stand(ctx, F.sockHeap(), x, foot);
+    // one slides off now and then, and lies there
+    const T = 8;
+    const n = Math.floor(time / T);
+    const u = (time % T) / T;
+    const d = n % 2 ? 1 : -1;
+    const v = smoothU(clamp(u / 0.2, 0, 1));
+    ctx.globalAlpha = Math.min(1, u * 30, (1 - u) * 6);
+    at(ctx, F.sockOnly(n % 6), x + d * lerp(8, 52, v), foot - lerp(52, 20, v * v), d * v * 1.5 + (1 - v) * 0.4, 0.95);
+    ctx.globalAlpha = 1;
+  }
+  // each stamp up in the barn shakes crumbs off the roof, and sets the lanterns going
+  const T = time % 9;
+  for (let q = Math.floor(L.CELLAR.x0 / 22) + 1; q * 22 < L.CELLAR.x1 - 12; q++) {
+    const u = T - 0.2 - 2.4 * hash(q * 5.1 + Math.floor(time / 9));
+    const x = q * 22 + 14 * hash(q * 2.3);
+    if (u < 0 || u > 1.3 || !seen(x, 8)) continue;
+    const y = L.CELLAR.top + 4 + 190 * u * u;
+    if (y > fl - 2) continue;
+    ctx.globalAlpha = Math.min(1, (1.3 - u) * 4);
+    ctx.fillStyle = q % 3 ? '#e8ac80' : '#5c2c40';
+    for (let k = 0; k < 3; k++) {
+      ctx.beginPath();
+      ctx.arc(x + (hash(q + k) - 0.5) * 9, y - k * 8 * (0.5 + hash(q * 3 + k)), 1.1 + 1.1 * hash(q + k * 4), 0, TAU);
       ctx.fill();
     }
   }
+  ctx.globalAlpha = 1;
+  const swing = Math.exp(-Math.max(0, T - 2.4) * 0.45) * Math.min(1, T / 1.5) * 0.11;
+  for (const [x, y] of L.LANTERNS) if (seen(x, 60)) {
+    const r = Math.sin(time * 1.9 + x) * (0.035 + swing);
+    cord(ctx, [[x, L.CELLAR.top - 8], [x, (L.CELLAR.top + y) / 2], [x, y]], 1.8, '#f0cc90');
+    at(ctx, F.turnipLamp(), x, y, r, 1.08);
+    glow(ctx, x - r * 24, y + 24, 22, '#fff0a0', 0.75 + 0.1 * Math.sin(time * 9 + x));
+  }
+}
+
+function scarecrow(ctx, L, s, time) {
+  const x = L.SCARECROW;
+  const y = L.groundY(x);
+  const k = nearOf(s, 'crow');
+  const sw = Math.sin(time * 0.8) * 0.02 + s.wake * Math.sin(time * 3) * 0.12;
+  at(ctx, F.sockOnly(1), x - 38, y - 69, 1.35 + sw, 1.05);
+  at(ctx, F.sockOnly(2), x + 38, y - 70, -1.35 - sw, -1.05, 1.05);
+  stand(ctx, F.crowBody(), x, y, s.wake * Math.sin(time * 2) * 0.02);
+  at(ctx, F.crowHead(), x + k * 2, y - 71, k * 0.16 + Math.sin(time * 0.6) * 0.02, 1, 1);
+}
+
+// ---------- the ways out ----------
+function door(ctx, map, d, s, time, night) {
+  const near = nearOf(s, `door:${d.id}`);
+  const y = d.y;
+  const size = 12;
+  const words = (MAPS[map.portals.find((q) => q.id === d.id)?.to]?.name ?? '').toUpperCase().split(' ').filter(Boolean);
+  glow(ctx, d.x, y - 48, 56, d.light, 0.85 + 0.15 * near, 72);
+  glow(ctx, d.x, y - 38, 30, '#ffffff', 0.5 + 0.4 * near, 50);
+  const half = F.boardHalf(words, size) + 6;
+  const bx = clamp(d.x, half, map.width - half);
+  const swing = Math.sin(time * 1.1 + d.x) * 0.012;
+  if (d.kind === 'sheaves') {
+    // two poles with a beam tied across for the board, a sheaf leant on each
+    for (const k of [-1, 1]) stand(ctx, M.mast(200), d.x + k * 42, y);
+    at(ctx, M.mast(116), d.x - 58, y - 194, Math.PI / 2);
+    at(ctx, F.board(words, size), bx, y - 182, swing);
+    for (const k of [-1, 1]) stand(ctx, F.sheaf(k < 0 ? 112 : 104), d.x + k * 42, y, k * (-0.05 + 0.07 * near) + Math.sin(time * 0.9 + k) * (0.012 + 0.04 * s.wake));
+  } else {
+    for (const k of [-1, 1]) at(ctx, F.cartWheel(), d.x + k * 46, y - 28, k * (time * 0.05 + near * 0.5));
+    stand(ctx, F.cart(), d.x, y);
+    at(ctx, F.board(words, size), bx, y - 152, swing);
+  }
+  if (night > 0.05) glow(ctx, bx, y - 130, 70, '#ffe0a0', 0.35 * night, 30);
+}
+
+// ---------- in the air, in front of you ----------
+export function drawCloverLife(ctx, map, cam, width, height, time) {
+  if (!isFarm(map)) return;
+  const L = layoutOf(map);
+  const s = liveOf(map);
+  const night = map.night ?? 0;
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+  if (L.ZIP) zip(ctx, L);
+  // three bees out of the skeps and home again, each on its own loop
+  for (const q of L.SKEPS) for (let k = 0; k < 2; k++) {
+    const pos = (u) => {
+      const a = u * TAU;
+      const r = Math.sin(a / 2);
+      return [q.x - 18 + k * 38 + Math.sin(a) * (54 + 24 * k) * r, q.foot - 16 - r * (30 + 16 * k) + Math.sin(time * 5 + k) * 2 * r, r];
+    };
+    const u = (time * 0.1 + k / 2) % 1;
+    const [x, y, r] = pos(u);
+    if (r > 0.12) bee(ctx, x, y, pos(u + 0.01)[0] >= x ? 1 : -1, time + k, Math.min(1, (r - 0.12) * 8));
+  }
+  // chaff off your feet
+  for (const k of s.chaff) {
+    const u = time - k.t;
+    const y = Math.min(k.f, k.y + k.vy * u + 130 * u * u);
+    ctx.globalAlpha = clamp((1.6 - u) * 2.4, 0, 1);
+    at(ctx, H.strawBit(k.c), k.x + k.vx * Math.min(u, 0.9), y, k.r + Math.min(u, 1) * 5, 0.75);
+  }
+  ctx.globalAlpha = 1;
+  // the light: hay dust hanging over the field, lantern dust in the cellar
+  for (let n = Math.floor((cam.x - 30) / 46); n * 46 < cam.x + width + 30; n++) {
+    const x = n * 46 + 46 * hash(n * 1.3) + Math.sin(time * 0.4 + n) * 6;
+    const span = map.height;
+    const y = span - ((time * (3 + 3 * hash(n)) + hash(n + 9) * span) % span);
+    if (y < cam.y - 5 || y > cam.y + height + 5) continue;
+    const under = L.CELLAR && y > L.CELLAR.top && y < L.CELLAR.floor && x > L.CELLAR.x0 && x < L.CELLAR.x1;
+    if (!under && y > L.groundY(clamp(x, 0, map.width)) - 4) continue;
+    const a = 0.5 + 0.4 * Math.sin(time * 1.2 + n * 2);
+    glow(ctx, x, y, 3.4 + 2 * hash(n + 2), under ? '#ffd890' : '#fffbd8', a * (under ? 0.8 : 1 - 0.6 * night));
+  }
   ctx.restore();
 }
-export { L as CLOVER_LAYOUT };
+// the rope over the washing, and the peg you ride it on
+function zip(ctx, L) {
+  const z = L.ZIP;
+  const ride = z.rideD != null;
+  const u = ride ? clamp(z.rideD / Math.hypot(z.x2 - z.x1, z.y2 - z.y1), 0, 1) : 0.012;
+  const [hx, hy] = [lerp(z.x1, z.x2, u), lerp(z.y1, z.y2, u)];
+  stand(ctx, M.mast(z.hang + 4), z.x1 + 8, z.y1 + z.hang);
+  stand(ctx, M.mast(z.hang + 4), z.x2 - 8, z.y2 + z.hang);
+  cord(ctx, [[z.x1 + 8, z.y1 - 1], ride ? [hx, hy + 8] : [(z.x1 + z.x2) / 2, (z.y1 + z.y2) / 2 + 12], [z.x2 - 8, z.y2 + 1]], 2.2);
+  ctx.save();
+  ctx.translate(hx, hy + (ride ? 2 : 1));
+  ctx.rotate(ride ? 0.1 : 0);
+  ctx.scale(2, 2.1);
+  both(ctx, F.onePeg());
+  ctx.restore();
+}
+function bee(ctx, x, y, dir, t, a) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir, 1);
+  ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  for (const r of [-0.5, 0.35]) {
+    ctx.beginPath();
+    ctx.ellipse(-1, -4, 2, 4 * (0.65 + 0.35 * Math.abs(Math.sin(t * 34))), r, 0, TAU);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#ffd040';
+  ctx.strokeStyle = '#6c3418';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 4.6, 3.4, 0.1, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#6c3418';
+  ctx.fillRect(-1.8, -3, 1.3, 6);
+  ctx.fillRect(0.8, -3, 1.2, 6);
+  ctx.beginPath();
+  ctx.arc(3.2, -0.6, 0.7, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+// Nothing of the farm's is ever drawn over you: only the air and the ropes are in front.
+export function drawCloverFront() {}

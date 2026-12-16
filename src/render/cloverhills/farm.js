@@ -1,391 +1,213 @@
-// Clover Hills' farm pieces (render/cloverhills/index.js places them where layout.js says): the big red barn, the
-// scarecrow, the fences, the haystack, the beehives, the old oak, each gathering spot's own place, the trapdoors and
-// their ladders, the farm lamp and the cellar lanterns, the two gates and the views through them. Each is painted once
-// (bossart/kit.js pieces) round its own foot (0, 0) unless it says otherwise; index.js moves the living bits.
-import { TAU, lerp, cr, poly, ell, lin, rad, rgba, mixHex, ribbon, piece } from '../bossart/kit.js';
-import { OUT, WOOD, GRASS, SOIL, STONE, PETAL, rng, rect, flower } from '../sproutvillage/ground.js';
-import { RED, THATCH, CREAM, SKY, PINK } from '../sproutvillage/buildings.js';
-import { letterSign, lettersReady } from '../lettering.js';
+// The farm's smaller things: its two ways out, the straw-lettered boards over them, the scarecrow in the stolen socks, the
+// washing, the beehives, the pitchfork lanterns, and what the cellar keeps.
+import { TAU, piece, cr, poly, ell, lin, rad, rgba, mixHex, ribbon } from '../bossart/kit.js';
+import { hash, rect, plank, rope, strawEnds, hayFill, ear, strawWord, wordWide, wear, peg, WEAR, HAY, WOOD, OLDWOOD, IRON, CLOTH, VEG, CLOVER, SLATE } from './paint.js';
+import { oldWheel } from './hill.js';
 
-export const LEAF = ['#effcdf', '#c4eca4', '#98d888', '#6cbc72', '#4a9058'];
-export const BARK = ['#ecd4bc', '#c9a487', '#a8806a', '#86604f', '#5e4038'];
-export const HAY = ['#fff4c0', '#f8dc80', '#e8be58', '#c8963c', '#966a2a'];
-// (the farm's ink: a soft warm plum, lighter than the towns' OUT, so the many small farm things never read as
-// black-outlined; 2026-12-02, the player: "too much black outlines and blops")
-const INK = '#8a6a74';
-const IRON = ['#e8e4f0', '#b8b0c8', '#8a80a0', '#625878', '#403a52'];
-const BLUE = ['#eef4ff', '#c6d8ff', '#98b4f4', '#6a8adc', '#4a62b0'];
+const NONE = 'rgba(0,0,0,0)';
 
-// ---------- the big barn ----------
-// Round its foot's middle; `w` its width. The rooster's weathervane stands on the ridge (index.js draws the rooster,
-// a live puppet, on the vane's arrow at barnVane()). Its doors are a piece of their own (they rattle when MacGoblin
-// stirs); the loft door above stands open on its hay, the loft landing (the map's `loft` platform) under it.
-export const barnTall = (w) => w * 0.62;
-export const barnVane = (w) => [0, -barnTall(w) - w * 0.42 - 44];
-export function barnPiece(w, loft) {
-  const H = barnTall(w);
-  const R = w * 0.42;
-  return piece(`ch:barn:${w}:${loft ? loft.join(',') : ''}`, [-w / 2 - 30, -H - R - 60, w / 2 + 30, 8], (P) => {
-    P.detail(ell(0, 2, w * 0.62, 6), rgba('#5a4050', 0.2));
-    // the walls: red boards, a white trim, the lit left
-    const wall = rect(-w / 2, -H, w, H);
-    P.add(wall, lin(-w / 2, 0, w / 2, 0, [[0, RED[2]], [0.55, RED[3]], [1, mixHex(RED[3], RED[4], 0.5)]]), true, { lw: 2.2 });
-    for (let x = -w / 2 + 14; x < w / 2; x += 14) P.stroke([[x, -H + 4], [x, -2]], rgba(RED[4], 0.35), 1.2, { clip: wall });
-    P.band(wall, [[-w / 2 + 3, -H], [-w / 2 + 3, 0]], 5, rgba(RED[1], 0.6));
-    // the roof: a gambrel, deep red shingles, white bargeboards
-    const roof = poly([[-w / 2 - 16, -H + 6], [-w / 2 + 8, -H - R * 0.62], [0, -H - R], [w / 2 - 8, -H - R * 0.62], [w / 2 + 16, -H + 6]]);
-    P.add(roof, lin(0, -H - R, 0, -H, [[0, RED[3]], [1, RED[4]]]), true, { lw: 2.2 });
-    for (let k = 1; k < 6; k++) {
-      const y = -H - R + (R * k) / 6;
-      P.stroke([[-w / 2 - 16 + (k / 6) * 0, y], [w / 2 + 16, y]], rgba(RED[4], 0.5), 1.1, { clip: roof });
-    }
-    P.stroke([[-w / 2 - 14, -H + 4], [-w / 2 + 8, -H - R * 0.62], [0, -H - R], [w / 2 - 8, -H - R * 0.62], [w / 2 + 14, -H + 4]], CREAM.hi, 4);
-    // the trim: white corner boards and a band along the eaves
-    for (const x of [-w / 2 + 3, w / 2 - 3]) P.add(rect(x - 3, -H, 6, H), CREAM.base, true, { lw: 1 });
-    P.add(rect(-w / 2, -H - 2, w, 6), CREAM.base, true, { lw: 1 });
-    // the loft door, open on its hay, a beam and pulley over it
-    const ld = { x: -w * 0.13, y: -H - R * 0.55, w: w * 0.26, h: R * 0.5 };
-    P.add(rect(ld.x - 4, ld.y - 4, ld.w + 8, ld.h + 4), CREAM.base, true, { lw: 1.4 });
-    P.add(rect(ld.x, ld.y, ld.w, ld.h), lin(0, ld.y, 0, ld.y + ld.h, [[0, '#5a3a3a'], [1, '#7a4a44']]), true, { lw: 1 });
-    const r = rng(w);
-    for (let i = 0; i < 16; i++) P.detail(ell(ld.x + 4 + r() * (ld.w - 8), ld.y + ld.h - 4 - r() * ld.h * 0.6, 5, 3, r() - 0.5), HAY[1 + (i % 3)]);
-    for (let i = 0; i < 8; i++) P.stroke([[ld.x + 4 + r() * (ld.w - 8), ld.y + ld.h - 2], [ld.x + 2 + r() * (ld.w - 4), ld.y + ld.h * 0.4]], HAY[3], 0.8);
-    // the open loft shutter swung back against the wall
-    P.add(poly([[ld.x + ld.w + 4, ld.y], [ld.x + ld.w + 4 + ld.w * 0.45, ld.y + 4], [ld.x + ld.w + 4 + ld.w * 0.45, ld.y + ld.h + 2], [ld.x + ld.w + 4, ld.y + ld.h]]), RED[2], true, { lw: 1.2 });
-    P.stroke([[ld.x + ld.w + 6, ld.y + 2], [ld.x + ld.w + 2 + ld.w * 0.45, ld.y + ld.h]], CREAM.base, 2.4);
-    P.add(rect(-6, ld.y - 18, 12, 14), WOOD[3], true, { lw: 1.2 });
-    P.add(rect(-3, ld.y - 30, 6, 14), WOOD[2], true, { lw: 1 });
-    // the loft landing: a plank ledge on two brackets under the loft door (the map's `loft` platform, local x)
-    if (loft) {
-      const [l0, l1, ly] = loft;
-      P.add(rect(l0, ly, l1 - l0, 7), lin(0, ly, 0, ly + 7, [[0, WOOD[0]], [1, WOOD[2]]]), true, { lw: 1.4 });
-      for (let x = l0 + 12; x < l1; x += 12) P.stroke([[x, ly + 1], [x, ly + 6]], rgba(WOOD[4], 0.4), 0.9);
-      for (const x of [l0 + 10, l1 - 10]) P.add(poly([[x - 3, ly + 7], [x + 3, ly + 7], [x + 3, ly + 24], [x - 3, ly + 10]]), WOOD[3], true, { lw: 1.1 });
-      for (let x = l0 + 6; x < l1 - 4; x += 9) P.detail(ell(x, ly - 1, 5, 2.2, 0.3), HAY[2]);
-    }
-    // the big doors' frame (the doors are their own piece), the hay spilled at its foot
-    P.add(rect(-w * 0.3 - 6, -H * 0.66 - 6, w * 0.6 + 12, H * 0.66 + 6), CREAM.base, true, { lw: 1.6 });
-    for (let i = 0; i < 22; i++) P.detail(ell((r() - 0.5) * w * 0.8, -1 - r() * 2, 5, 2, r() - 0.5), HAY[1 + (i % 3)]);
-    // a little round window either side, lit warm inside
-    for (const x of [-w * 0.4, w * 0.4]) {
-      P.add(ell(x, -H * 0.62, 9, 9), CREAM.base, true, { lw: 1.4 });
-      P.add(ell(x, -H * 0.62, 6.4, 6.4), rad(x - 2, -H * 0.62 - 2, 8, [[0, '#fff4d0'], [1, '#f0c070']]), true, { lw: 0.9 });
-      P.stroke([[x - 6, -H * 0.62], [x + 6, -H * 0.62]], CREAM.base, 1.4);
-      P.stroke([[x, -H * 0.62 - 6], [x, -H * 0.62 + 6]], CREAM.base, 1.4);
-    }
-    // the weathervane on the ridge: a post, the compass arms, the arrow the rooster sleeps on
-    const [, vy] = barnVane(w);
-    P.add(rect(-2.2, vy + 4, 4.4, -H - R - vy - 2), IRON[3], true, { lw: 1 });
-    P.stroke([[-14, vy + 24], [14, vy + 24]], IRON[3], 2);
-    P.stroke([[0, vy + 14], [0, vy + 34]], IRON[3], 2);
-    for (const [x, y, t] of [[-20, vy + 27, 'W'], [20, vy + 27, 'E']]) P.add(ell(x, y - 3, 3.2, 3.2), IRON[2], true, { lw: 0.8 });
-    P.add(poly([[-26, vy + 6], [20, vy + 6], [20, vy + 2], [30, vy + 7], [20, vy + 12], [20, vy + 8], [-26, vy + 8], [-32, vy + 3], [-28, vy + 7], [-32, vy + 11]]), IRON[2], true, { lw: 1 });
-  }, { out: INK, lw: 1.6 });
-}
-export function barnDoorsPiece(w) {
-  const H = barnTall(w);
-  const dw = w * 0.3;
-  const dh = H * 0.66;
-  return piece(`ch:barndoors:${w}:${lettersReady() ? 'f' : 'n'}`, [-dw - 4, -dh - 4, dw + 4, 2], (P) => {
-    for (const s of [-1, 1]) {
-      const x0 = s < 0 ? -dw : 0;
-      const door = rect(x0, -dh, dw, dh);
-      P.add(door, lin(x0, 0, x0 + dw, 0, [[0, RED[2]], [1, RED[3]]]), true, { lw: 1.6 });
-      for (let x = x0 + 9; x < x0 + dw; x += 9) P.stroke([[x, -dh + 2], [x, -2]], rgba(RED[4], 0.3), 1, { clip: door });
-      // the white X brace and frame of a barn door
-      P.add(rect(x0 + 2, -dh + 2, dw - 4, dh - 4), 'rgba(0,0,0,0)', true, { lw: 3.4, lc: CREAM.base });
-      P.stroke([[x0 + 4, -dh + 4], [x0 + dw - 4, -4]], CREAM.base, 3.4);
-      P.stroke([[x0 + dw - 4, -dh + 4], [x0 + 4, -4]], CREAM.base, 3.4);
-    }
-    // the bar across them, and a sign MacGoblin hung there himself
-    P.add(rect(-dw * 0.7, -dh * 0.5 - 3, dw * 1.4, 6), WOOD[3], true, { lw: 1.2 });
-    letterSign(P, 0, -dh - 14, 'KEEP OUT', 'warn', 62);
-  }, { out: INK, lw: 1.4 });
-}
-
-// ---------- the scarecrow: its post and body, its head (index.js nods it) ----------
-export function scarecrowPiece() {
-  return piece('ch:scarecrow', [-48, -128, 48, 6], (P) => {
-    P.detail(ell(0, 1, 22, 3.4), rgba('#5a4050', 0.18));
-    P.add(rect(-3, -112, 6, 112), lin(-3, 0, 3, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.4 });
-    P.add(rect(-40, -86, 80, 6), lin(0, -86, 0, -80, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.4 });
-    // a patched blue shirt on the cross, straw poking out of the cuffs and hem
-    const shirt = poly(cr([[-34, -86], [-12, -92], [12, -92], [34, -86], [34, -74], [16, -76], [18, -44], [-18, -44], [-16, -76], [-34, -74]], true, 3));
-    P.add(shirt, lin(-30, 0, 30, 0, [[0, BLUE[1]], [0.5, BLUE[2]], [1, BLUE[3]]]), true, { lw: 1.6 });
-    P.add(rect(-10, -66, 10, 9), PINK[2], true, { lw: 1 });
-    for (const [x, y] of [[-7, -64], [-3, -60]]) P.stroke([[x, y], [x + 3, y + 1]], PINK[4], 0.8);
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) P.stroke([[s * 34, -84 + i * 3], [s * (40 + i * 2), -82 + i * 4]], HAY[2], 1.2);
-    for (let i = 0; i < 7; i++) P.stroke([[-14 + i * 4.6, -45], [-15 + i * 4.8, -36 + (i % 2) * 3]], HAY[2], 1.2);
-    // a rope belt and a crow-less shoulder (the crows all sleep in too)
-    P.stroke([[-17, -54], [17, -54]], HAY[3], 2);
-  }, { out: INK, lw: 1.4 });
-}
-// Round the neck (0, 0): the sack head with stitched eyes shut, a little smile, the straw hat.
-export function scarecrowHeadPiece() {
-  return piece('ch:scarecrowhead', [-30, -48, 30, 6], (P) => {
-    P.add(ell(0, -16, 15, 15), lin(-12, -30, 12, 0, [[0, '#fbecc8'], [1, '#e8cc98']]), true, { lw: 1.6 });
-    P.detail(ell(5, -10, 10, 8), rgba('#c8a070', 0.25));
-    // asleep: two stitched curves for eyes, a stitched smile, rosy patches
-    for (const x of [-6, 6]) P.stroke(cr([[x - 3.6, -18], [x, -16], [x + 3.6, -18]], false, 3), '#6a4a3a', 1.2);
-    P.stroke(cr([[-5, -9], [0, -6.6], [5, -9]], false, 3), '#6a4a3a', 1.1);
-    for (const x of [-9, 9]) P.detail(ell(x, -12, 3, 1.8), rgba(PINK[2], 0.7));
-    // the straw hat, a little crooked
-    P.add(ell(0, -28, 24, 5, -0.12), lin(0, -34, 0, -22, [[0, HAY[1]], [1, HAY[3]]]), true, { lw: 1.4 });
-    P.add(poly(cr([[-12, -29], [-10, -42], [0, -46], [10, -42], [12, -31]], true, 3)), lin(0, -46, 0, -28, [[0, HAY[0]], [1, HAY[2]]]), true, { lw: 1.4 });
-    P.stroke([[-11, -32], [11, -34]], RED[3], 2.4);
-    for (let i = 0; i < 6; i++) P.stroke([[-12 + i * 5, 0], [-13 + i * 5.4, 5]], HAY[2], 1.1);
-  }, { out: INK, lw: 1.4 });
-}
-
-// ---------- fences, the haystack, the beehives ----------
-export function fencePiece(x0, x1) {
-  const len = x1 - x0;
-  return piece(`ch:fence:${len}`, [-4, -40, len + 4, 4], (P) => {
-    for (const y of [-29, -14]) P.add(rect(0, y, len, 5), lin(0, y, 0, y + 5, [[0, CREAM.hi], [1, CREAM.sh]]), true, { lw: 1.2 });
-    for (let x = 0; x <= len; x += 38) P.add(poly([[x - 4, 0], [x - 4, -32], [x, -37], [x + 4, -32], [x + 4, 0]]), lin(x - 4, 0, x + 4, 0, [[0, CREAM.hi], [1, CREAM.sh]]), true, { lw: 1.2 });
-    const r = rng(len);
-    for (let x = 6; x < len; x += 13 + r() * 10) P.add(ell(x, -2, 6, 3.4), GRASS[(x | 0) % 2 ? 2 : 1], true, { lw: 0.8, lc: GRASS[4] });
-  }, { out: INK, lw: 1.3 });
-}
-export function haystackPiece() {
-  return piece('ch:haystack', [-48, -78, 52, 6], (P) => {
-    P.detail(ell(0, 1, 42, 4), rgba('#5a4050', 0.18));
-    const stack = poly(cr([[-42, 0], [-40, -30], [-26, -58], [0, -70], [26, -58], [40, -30], [42, 0]], true, 4));
-    P.add(stack, lin(-30, -70, 30, 0, [[0, HAY[0]], [0.4, HAY[1]], [1, HAY[3]]]), true, { lw: 1.8 });
-    const r = rng(41);
-    for (let i = 0; i < 40; i++) {
-      const x = (r() - 0.5) * 70;
-      const y = -6 - r() * 56;
-      P.stroke([[x, y], [x + (r() - 0.5) * 6, y + 8 + r() * 6]], rgba(HAY[r() < 0.5 ? 3 : 4], 0.6), 1, { clip: stack });
-    }
-    P.band(stack, cr([[-30, -40], [-10, -62], [10, -64]], false, 4), 8, rgba('#ffffff', 0.35));
-    // the pitchfork stuck in it, leaning
-    P.stroke([[24, -40], [50, -86]], WOOD[3], 3);
-    for (const d of [-4, 0, 4]) P.stroke([[24 + d * 0.5, -40 + d * 0.9], [16 + d, -26 + d * 0.4]], IRON[2], 1.4);
-  }, { out: INK, lw: 1.4 });
-}
-export function beehivesPiece() {
-  return piece('ch:beehives', [-50, -62, 50, 6], (P) => {
-    P.detail(ell(0, 1, 44, 3.4), rgba('#5a4050', 0.18));
-    P.add(rect(-42, -14, 84, 6), WOOD[2], true, { lw: 1.2 });
-    for (const x of [-36, 36]) P.add(rect(x - 3, -10, 6, 10), WOOD[3], true, { lw: 1 });
-    // two straw skeps on the bench, their coils, a little doorway each
-    for (const [x, s] of [[-20, 1], [20, 0.9]]) {
-      const skep = poly(cr([[x - 18 * s, -14], [x - 18 * s, -30 * s - 14], [x - 8 * s, -44 * s - 14], [x + 8 * s, -44 * s - 14], [x + 18 * s, -30 * s - 14], [x + 18 * s, -14]], true, 4));
-      P.add(skep, lin(x - 16, 0, x + 16, 0, [[0, HAY[1]], [0.5, HAY[2]], [1, HAY[3]]]), true, { lw: 1.5 });
-      for (let k = 1; k < 6; k++) P.stroke([[x - 20 * s, -14 - k * 8 * s], [x + 20 * s, -14 - k * 8 * s]], rgba(HAY[4], 0.5), 1.4, { clip: skep });
-      P.add(ell(x, -19, 4.6 * s, 3.4 * s), '#6a4a2a', true, { lw: 0.8 });
-    }
-    // a honey jar left on the bench
-    P.add(poly(cr([[30, -14], [29, -24], [38, -24], [37, -14]], true, 3)), lin(30, 0, 38, 0, [[0, '#ffe8a0'], [1, '#f0b040']]), true, { lw: 1 });
-    P.add(rect(29, -27, 9, 3), PINK[2], true, { lw: 0.8 });
-  }, { out: INK, lw: 1.4 });
-}
-
-// ---------- the old oak: its trunk (the crown is a piece of its own; index.js lets it breathe) ----------
-export function oakTrunkPiece(s, crownAt) {
-  return piece(`ch:oak:${s}:${crownAt}`, [-70 * s, -crownAt - 30, 70 * s, 8], (P) => {
-    P.detail(ell(0, 2, 60 * s, 5), rgba('#5a4050', 0.2));
-    const trunk = poly(cr([[-36 * s, 2], [-18 * s, -10], [-15 * s, -crownAt * 0.5], [-26 * s, -crownAt + 6], [-14 * s, -crownAt - 10], [-2 * s, -crownAt + 10], [6 * s, -crownAt - 14], [24 * s, -crownAt + 2], [14 * s, -crownAt * 0.5], [18 * s, -10], [38 * s, 2]], true, 5));
-    P.add(trunk, lin(-20 * s, 0, 20 * s, 0, [[0, BARK[1]], [0.45, BARK[2]], [1, BARK[3]]]), true, { lw: 2 });
-    P.band(trunk, cr([[-12 * s, -4], [-11 * s, -crownAt * 0.5], [-16 * s, -crownAt + 10]], false, 4), 3, rgba(BARK[0], 0.7));
-    for (const dx of [-4, 5]) P.stroke(cr([[dx * s, -8], [(dx + 1) * s, -crownAt * 0.45], [dx * s, -crownAt * 0.8]], false, 4), rgba(BARK[4], 0.3), 1.1, { clip: trunk });
-    // a knothole with a little sleeping dormouse-sized dark inside, a swing rope's old knot
-    P.add(ell(4 * s, -crownAt * 0.42, 5 * s, 7 * s), '#5a3a34', true, { lw: 1.2 });
-    P.detail(ell(3 * s, -crownAt * 0.42 - 2, 2.4 * s, 3 * s), rgba('#ffffff', 0.12));
-    for (const dx of [-30, 30]) P.add(ell(dx * s, 0, 10 * s, 4), GRASS[2], true, { lw: 0.9, lc: GRASS[4] });
-  }, { out: INK, lw: 1.4 });
-}
-
-// ---------- each gathering spot's own place ----------
-// Ore: a rock bulging from the cellar's wall at the floor, with a glint of copper.
-export function rockPiece() {
-  return piece('ch:rock', [-40, -50, 40, 4], (P) => {
-    const rock = poly(cr([[-36, 2], [-34, -20], [-20, -42], [4, -46], [26, -34], [36, -10], [34, 2]], true, 4));
-    P.add(rock, lin(-30, -46, 30, 0, [[0, STONE.lt], [0.5, STONE.base], [1, STONE.deep]]), true, { lw: 1.8 });
-    P.band(rock, cr([[-24, -30], [-6, -42], [14, -40]], false, 4), 6, rgba('#ffffff', 0.4));
-    for (const [x, y] of [[-12, -18], [10, -26], [4, -10]]) {
-      P.add(poly([[x - 4, y], [x, y - 5], [x + 5, y - 1], [x + 1, y + 4]]), lin(x - 4, y - 5, x + 5, y + 4, [[0, '#ffd8a8'], [1, '#d88a4a']]), true, { lw: 0.8 });
-    }
-    P.stroke(cr([[-20, -6], [-8, -14], [2, -4]], false, 3), rgba(STONE.deep, 0.6), 1);
-  }, { out: INK, lw: 1.3 });
-}
-// Fruit: the strawberry patch, leaves and red berries on the field.
-export function berriesPiece() {
-  return piece('ch:berries', [-32, -18, 32, 4], (P) => {
-    const r = rng(7);
-    for (let i = 0; i < 9; i++) {
-      const x = -26 + i * 6.4;
-      P.add(ell(x, -5 - (i % 2) * 3, 6, 4, r() - 0.5), GRASS[i % 2 ? 2 : 3], true, { lw: 0.8, lc: GRASS[4] });
-    }
-    for (const [x, y] of [[-18, -3], [-6, -6], [8, -3], [19, -5]]) {
-      P.add(poly(cr([[x - 3.2, y - 2], [x + 3.2, y - 2], [x, y + 4]], true, 3)), lin(x, y - 2, x, y + 4, [[0, '#ff7a8a'], [1, '#d83a50']]), true, { lw: 0.8 });
-      P.detail(ell(x, y - 2.6, 2.6, 1.2), GRASS[2]);
-      P.detail(ell(x - 1, y, 0.5, 0.5), '#fff2a0');
-    }
-  }, { out: OUT, lw: 1.2 });
-}
-// Herbs: a clover patch (with one four-leaf clover, for luck).
-export function cloverPatchPiece() {
-  return piece('ch:cloverpatch', [-30, -18, 30, 4], (P) => {
-    for (let i = 0; i < 8; i++) {
-      const x = -22 + i * 6.4;
-      const y = -4 - (i % 3) * 3;
-      P.stroke([[x, 0], [x, y]], GRASS[3], 1);
-      for (let k = 0; k < (i === 4 ? 4 : 3); k++) {
-        const a = -Math.PI / 2 + (k - (i === 4 ? 1.5 : 1)) * 1.3;
-        P.add(ell(x + Math.cos(a) * 2.6, y + Math.sin(a) * 2.6, 2.6, 2.2, a), i === 4 ? '#5fd06a' : GRASS[2], true, { lw: 0.7, lc: GRASS[4] });
-      }
-    }
-    for (const x of [-12, 10]) flower(P, x, -12, 2.4, '#ffffff');
-  }, { out: OUT, lw: 1.2 });
-}
-// The night herb: a moonbell, a pale bell on a bent stem (index.js lights it at night).
-export function moonbellPiece() {
-  return piece('ch:moonbell', [-18, -34, 18, 4], (P) => {
-    P.stroke(cr([[0, 0], [-2, -14], [4, -26], [10, -24]], false, 4), GRASS[3], 1.6);
-    for (const [x, y] of [[-6, -8], [6, -12]]) P.add(ell(x, y, 5, 2, 0.5), GRASS[2], true, { lw: 0.8, lc: GRASS[4] });
-    P.add(poly(cr([[6, -24], [7, -16], [10, -14], [14, -16], [14, -22], [10, -25]], true, 3)), lin(6, -24, 14, -14, [[0, '#f4f0ff'], [1, '#c8c0f0']]), true, { lw: 1 });
-  }, { out: OUT, lw: 1.2 });
-}
-// Fibre: a flax patch, slim stems with little blue flowers.
-export function flaxPiece() {
-  return piece('ch:flax', [-26, -40, 26, 4], (P) => {
-    const r = rng(19);
-    for (let i = 0; i < 11; i++) {
-      const x = -20 + i * 4 + r() * 2;
-      const h = 22 + r() * 14;
-      P.stroke(cr([[x, 0], [x + 1, -h * 0.5], [x + (r() - 0.5) * 4, -h]], false, 3), GRASS[3], 1);
-      if (i % 2 === 0) flower(P, x + (r() - 0.5) * 4, -h - 1, 2.2, BLUE[2]);
-    }
-  }, { out: OUT, lw: 1 });
-}
-// Wood: the woodpile, split logs stacked under the oak, an axe in the chopping block.
-export function woodpilePiece() {
-  return piece('ch:woodpile', [-38, -40, 40, 4], (P) => {
-    P.detail(ell(0, 1, 34, 3), rgba('#5a4050', 0.18));
-    for (const [row, n] of [[0, 4], [1, 3], [2, 2]]) for (let i = 0; i < n; i++) {
-      const x = -24 + i * 13 + row * 6.5;
-      const y = -6 - row * 11;
-      P.add(ell(x, y, 6.4, 5.8), lin(x - 6, y, x + 6, y, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.1 });
-      P.add(ell(x, y, 4, 3.6), '#f4dcb4', true, { lw: 0.6, lc: WOOD[3] });
-      P.stroke(cr([[x - 2, y], [x, y - 1.4], [x + 2, y]], false, 3), rgba(WOOD[3], 0.6), 0.6);
-    }
-    P.add(rect(22, -14, 16, 14), lin(22, 0, 38, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.1 });
-    P.add(ell(30, -14, 8, 2.4), '#f4dcb4', true, { lw: 0.8, lc: WOOD[3] });
-    P.stroke([[30, -15], [40, -34]], WOOD[3], 2.2);
-    P.add(poly([[26, -16], [33, -20], [34, -14]]), IRON[1], true, { lw: 0.8 });
-  }, { out: INK, lw: 1.3 });
-}
-
-// ---------- climbing down: the trapdoor (round the hole's west edge) and its ladder ----------
-export function trapdoorPiece(w) {
-  return piece(`ch:trap:${w}`, [-38, -48, w + 26, 18], (P) => {
-    // the frame round the hole, and the open lid standing up against its post
-    P.add(rect(-20, -2, 22, 12), WOOD[3], true, { lw: 1.2 });
-    P.stroke([[-18, 4], [0, 4]], rgba(WOOD[4], 0.4), 1);
-    P.add(rect(w - 2, -2, 10, 12), WOOD[3], true, { lw: 1.2 });
-    const lid = poly([[-18, -2], [-32, -44], [-24, -46], [-10, -4]]);
-    P.add(lid, lin(-20, 0, 2, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.4 });
-    P.stroke([[-20, -10], [-27, -34]], rgba(WOOD[4], 0.4), 1);
-    P.add(ell(-26, -30, 2.4, 2.4), IRON[2], true, { lw: 0.8 });
-    P.stroke([[-14, -4], [-24, -40]], IRON[3], 0.8);
-  }, { out: INK, lw: 1.3 });
-}
-export function ladderPiece(top, bottom) {
-  const h = bottom - top;
-  return piece(`ch:ladder:${h}`, [-14, -4, 14, h + 4], (P) => {
-    for (const x of [-9, 9]) P.add(rect(x - 2.4, -2, 4.8, h + 2), lin(x - 2, 0, x + 2, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.2 });
-    for (let y = 14; y < h; y += 20) P.add(rect(-9, y - 2, 18, 4), WOOD[2], true, { lw: 1 });
-  }, { out: INK, lw: 1.2 });
-}
-
-// ---------- light ----------
-export function lampPostPiece() {
-  return piece('ch:lamppost', [-14, -86, 22, 4], (P) => {
-    P.add(rect(-3, -76, 6, 76), lin(-3, 0, 3, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.3 });
-    P.add(rect(-3, -78, 18, 4), WOOD[3], true, { lw: 1 });
-    P.add(poly(cr([[-6, 0], [-8, -6], [8, -6], [6, 0]], true, 3)), WOOD[2], true, { lw: 1 });
-  }, { out: INK, lw: 1.3 });
-}
-// A lantern round its hook (0, 0): hung from the farm post or from the cellar ceiling's chain.
-export function lanternPiece() {
-  return piece('ch:lantern', [-9, -2, 9, 26], (P) => {
-    P.add(poly([[-5, 4], [5, 4], [3, 0], [-3, 0]]), IRON[3], true, { lw: 0.9 });
-    P.add(rect(-6, 4, 12, 16), rad(0, 12, 10, [[0, '#fff6d0'], [1, '#ffc860']]), true, { lw: 1.1 });
-    for (const x of [-6, 6]) P.stroke([[x, 4], [x, 20]], IRON[3], 1.4);
-    P.add(rect(-7, 20, 14, 3.4), IRON[3], true, { lw: 0.9 });
-    P.stroke([[0, 0], [0, -2]], IRON[3], 1.2);
-  }, { out: OUT, lw: 1.3 });
-}
-
-// ---------- the gates, and the views through them ----------
-// The farm gate (to Petal Meadow): two posts, a crossbar with a hay-bale arch, a five-bar gate swung half open (index.js
-// swings it as you come), a lantern on a hook.
-export function gatePiece(d) {
-  return piece(`ch:gate:${d.kind}:${lettersReady() ? 'f' : 'n'}`, [-60, -120, 60, 6], (P) => {
-    if (d.kind === 'farmgate') {
-      for (const x of [-30, 30]) P.add(rect(x - 5, -86, 10, 86), lin(x - 5, 0, x + 5, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.4 });
-      P.add(poly(cr([[-40, -78], [-30, -98], [0, -108], [30, -98], [40, -78], [30, -84], [0, -94], [-30, -84]], true, 4)), lin(0, -108, 0, -78, [[0, HAY[1]], [1, HAY[3]]]), true, { lw: 1.6 });
-      for (let i = 0; i < 9; i++) P.stroke([[-30 + i * 7.6, -96 + Math.abs(i - 4) * 2], [-28 + i * 7.4, -86 + Math.abs(i - 4) * 1.4]], HAY[4], 0.8);
-      for (const [x, c] of [[-18, PETAL[2]], [0, '#ffffff'], [18, '#fff2a0']]) flower(P, x, -100, 3.4, c);
-      P.add(rect(28, -80, 14, 3), IRON[3], true, { lw: 0.8 });
-    } else {
-      // the signpost arch (to the harbour): two posts, a rope of bunting, a gull weathervane, the sign
-      for (const x of [-32, 32]) P.add(rect(x - 5, -96, 10, 96), lin(x - 5, 0, x + 5, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.4 });
-      P.add(poly(cr([[-42, -92], [0, -116], [42, -92], [42, -86], [0, -108], [-42, -86]], true, 4)), lin(0, -116, 0, -86, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.4 });
-      letterSign(P, 0, -82, 'Harbour →', 'road', 70);
-      P.add(rect(-1.4, -132, 2.8, 18), IRON[3], true, { lw: 0.8 });
-    }
-  }, { out: INK, lw: 1.4 });
-}
-// The five-bar gate's swinging half (round its hinge, the west post).
-export function gateLeafPiece() {
-  return piece('ch:gateleaf', [-2, -56, 58, 4], (P) => {
-    for (const y of [-50, -38, -26, -14]) P.add(rect(0, y, 54, 4), lin(0, y, 0, y + 4, [[0, CREAM.hi], [1, CREAM.sh]]), true, { lw: 1 });
-    for (const x of [2, 52]) P.add(rect(x - 2.4, -52, 4.8, 42), CREAM.base, true, { lw: 1 });
-    P.stroke([[4, -12], [50, -50]], CREAM.sh, 3.4);
-  }, { out: INK, lw: 1.2 });
-}
-// The view through each doorway, round the doorway's foot (0, 0).
-export const PEEKS = {
-  meadow: (P) => {
-    P.detail(rect(-90, -160, 180, 162), lin(0, -150, 0, 0, [[0, '#ffd0e0'], [0.6, '#ffe9d8'], [1, '#fff8e8']]));
-    P.detail(poly([[-90, -30], ...Array.from({ length: 19 }, (_, i) => [-90 + i * 10, -34 + Math.sin(i * 0.7) * 5]), [90, 2], [-90, 2]]), '#cdebc4');
-    // Petal Meadow's giant flower nodding asleep in the distance, blossom crowns
-    P.stroke(cr([[10, -30], [6, -60], [18, -84]], false, 4), '#7cc278', 3);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * TAU;
-      P.detail(ell(22 + Math.cos(a) * 9, -90 + Math.sin(a) * 7, 8, 5, a), PETAL[2]);
-    }
-    P.detail(ell(22, -90, 5, 5), '#ffe27a');
-    for (const x of [-56, -30]) P.detail(ell(x, -40, 16, 11), PETAL[1]);
-  },
-  harbor: (P) => {
-    P.detail(rect(-90, -160, 180, 162), lin(0, -150, 0, 0, [[0, '#bfe4ff'], [0.6, '#e2f4ff'], [1, '#fff1df']]));
-    P.detail(rect(-90, -36, 180, 38), lin(0, -36, 0, 0, [[0, '#7cc8e8'], [1, '#4ea6c8']]));
-    for (let i = 0; i < 6; i++) P.stroke([[-80 + i * 30, -24 + (i % 2) * 6], [-68 + i * 30, -24 + (i % 2) * 6]], 'rgba(255,255,255,0.7)', 1.2);
-    // the lighthouse on its rock, a sail
-    P.detail(poly([[-40, -36], [-26, -46], [-10, -36]]), STONE.base);
-    P.detail(rect(-31, -96, 10, 52), '#fff6ee');
-    for (let k = 0; k < 3; k++) P.detail(rect(-31, -88 + k * 16, 10, 5), RED[2]);
-    P.detail(rect(-33, -104, 14, 8), '#ffd86a');
-    P.detail(poly([[30, -40], [30, -76], [52, -42]]), '#ffffff');
-    P.detail(poly([[22, -38], [56, -38], [50, -32], [26, -32]]), WOOD[2]);
-  },
+// ---------- the ways out ----------
+// one tall sheaf, its foot at (0, 0), tied round the waist, its heads of grain heavy at the top
+export const sheaf = (h) => piece(`ch:sheaf:${h}`, [-46, -h - 30, 46, 8], (P) => {
+  for (let k = 0; k < 26; k++) {
+    const u = (k / 25) * 2 - 1;
+    const x = u * 25;
+    const y = -h + 30 * u * u + 8 * hash(k);
+    const tip = [x * 1.28, y - 4];
+    P.stroke(cr([[u * 9, -h * 0.5], [u * 17, -h * 0.76], tip], false, 5), k % 2 ? HAY[2] : HAY[1], 2);
+    ear(P, tip[0], tip[1] + 4, -Math.PI / 2 + u * 0.75, 18 + 5 * hash(k + 3), { lw: 0.9 });
+  }
+  const s = poly(cr([[-25, 6], [-21, -h * 0.2], [-10.5, -h * 0.5], [-19, -h * 0.74], [-24, -h * 0.84], [0, -h * 0.9], [24, -h * 0.84], [19, -h * 0.74], [10.5, -h * 0.5], [21, -h * 0.2], [25, 6]], true, 6));
+  strawEnds(P, [[-24, 2], [0, 4], [24, 2]], 22, 5, { a: Math.PI / 2, spread: 1.4, len: 7 });
+  P.add(s, lin(-25, 0, 25, 0, [[0, HAY[1]], [0.4, mixHex(HAY[1], HAY[0], 0.3)], [1, HAY[2]]]), true, { lw: 2, lc: HAY[4] });
+  hayFill(P, s, [-26, -h * 0.92, 26, 6], 420, 8, { dir: (x, y) => Math.PI / 2 + x * (y > -h * 0.5 ? -0.018 : 0.016), light: (x) => 0.66 - x * 0.016, len: 26, w: 1.7 });
+  for (let k = 0; k < 3; k++) rope(P, [[-12, -h * 0.5 + k * 4 - 4], [0, -h * 0.5 + k * 4 - 1.6], [12, -h * 0.5 + k * 4 - 4]], 4, ['#ff9080', '#e04858', '#a82848', '#601830'], 1.2);
+  P.add(poly(cr([[3, -h * 0.5 + 4], [15, -h * 0.5 + 10], [14, -h * 0.5 + 21], [6, -h * 0.5 + 16]], true, 5)), '#e04858', true, { lw: 1.3, lc: '#601830' });
+}, { out: HAY[4], lw: 1.8 });
+// the hay cart stood on its end: its bed a wall of slats with a way through, its shafts in the air
+export const cart = () => piece('ch:cart', [-62, -166, 62, 8], (P) => {
+  for (const s of [-1, 1]) P.add(poly(ribbon(cr([[s * 34, -104], [s * 37, -132], [s * 28, -160]], false, 8), (u) => 8 - 3 * u)), lin(0, -160, 0, -100, [[0, WOOD[0]], [1, WOOD[2]]]), true, { lw: 1.8, lc: WOOD[4] });
+  rope(P, [[-33, -146], [0, -136], [33, -146]], 4);
+  for (const s of [-1, 1]) {
+    plank(P, s > 0 ? 24 : -29, -108, 5, 112, 9 + s, { nails: false, tone: 0.3 });
+    plank(P, s > 0 ? 28 : -42, -112, 14, 118, 4 + s, { C: SLATE });
+  }
+  strawEnds(P, [[-38, -112], [0, -113], [38, -112]], 34, 6, { a: -Math.PI / 2, spread: 2, len: 10 });
+  strawEnds(P, [[-26, -87], [0, -86], [26, -87]], 18, 8, { a: Math.PI / 2, spread: 0.9, len: 13 });
+  for (const [y, k] of [[-112, 1], [-98, 2]]) plank(P, -46, y, 92, 12, k + 40, { C: SLATE });
+}, { out: WOOD[4], lw: 1.7 });
+export const cartWheel = () => oldWheel(30);
+// the board over a way out: the name of the place in tied straw
+export const boardHalf = (words, size) => Math.max(...words.map((w) => wordWide(w, size))) / 2 + size * 1.1;
+export const boardTall = (words, size) => words.length * size * 1.72 + size * 0.5;
+export const board = (words, size) => {
+  const half = boardHalf(words, size);
+  const row = size * 1.72;
+  const h = boardTall(words, size);
+  return piece(`ch:board:${words.join('_')}:${size}`, [-half - 8, -16, half + 8, h + 4], (P) => {
+    for (const s of [-1, 1]) rope(P, [[s * half * 0.6, -14], [s * half * 0.62, 4]], 3);
+    const C = ['#5c9c74', '#347058', '#205048', '#143838', '#0c2028'];
+    words.forEach((w, i) => plank(P, -half + (i % 2) * 2, (i * h) / words.length, half * 2 - (i % 2) * 3, h / words.length - 1, i + 80, { C, lw: 2 }));
+    words.forEach((w, i) => strawWord(P, w, 0, size * 1.4 + i * row, size));
+  }, { out: '#0c2028', lw: 2 });
 };
-export function peekPiece(kind) {
-  return piece(`ch:peek:${kind}`, [-90, -160, 90, 4], (P) => PEEKS[kind](P), { out: OUT, lw: 0 });
-}
-export const openingPath = (d) => {
-  const [x0, y0, x1] = d.open;
-  const p = new Path2D();
-  p.moveTo(d.x + x0, d.y);
-  p.lineTo(d.x + x0, d.y + y0 + (d.arch ?? 0));
-  if (d.arch) p.quadraticCurveTo(d.x + (x0 + x1) / 2, d.y + y0 - d.arch, d.x + x1, d.y + y0 + d.arch);
-  else p.lineTo(d.x + x1, d.y + y0);
-  p.lineTo(d.x + x1, d.y);
-  p.closePath();
-  return p;
+
+// ---------- the scarecrow ----------
+export const crowBody = () => piece('ch:crow', [-50, -84, 50, 8], (P) => {
+  plank(P, -3.5, -78, 7, 84, 3, { nails: false });
+  P.add(poly(ribbon([[-40, -64], [40, -66]], () => 5.4, { n: 2 })), WOOD[1], true, { lw: 1.5, lc: WOOD[4] });
+  for (const s of [-1, 1]) strawEnds(P, [[s * 30, -66], [s * 31, -58]], 9, 4 + s, { a: s > 0 ? 0.3 : Math.PI - 0.3, spread: 1.1, len: 9 });
+  strawEnds(P, [[-14, -28], [0, -26], [14, -28]], 20, 9, { a: Math.PI / 2, spread: 0.8, len: 13 });
+  const c = P.add(poly(cr([[-11, -74], [0, -71], [11, -74], [33, -71], [35, -57], [16, -54], [17, -28], [0, -25], [-17, -28], [-16, -54], [-35, -56], [-33, -70]], true, 4)), lin(-30, 0, 34, 0, [[0, '#b89ce4'], [0.5, '#8c68c4'], [1, '#5c4494']]), true, { lw: 2, lc: '#2c2050' });
+  for (const [x, y, w, h, C] of [[-12, -47, 11, 11, CLOTH[3]], [7, -40, 9, 8, CLOTH[4]]]) {
+    P.add(poly([[x, y], [x + w, y - 1], [x + w + 1, y + h], [x + 0.6, y + h + 0.6]]), C[1], true, { lw: 1.2, lc: C[4] });
+    for (let k = 0; k < 3; k++) P.stroke([[x + 1 + k * (w / 3), y - 2], [x + 1.6 + k * (w / 3), y + 2]], C[4], 1);
+  }
+  P.stroke([[0, -71], [0, -26]], rgba('#2c2050', 0.5), 1.3, { clip: c });
+  rope(P, [[-17, -37], [0, -33], [17, -37]], 3.4);
+  P.add(poly(cr([[-13, -76], [0, -68], [13, -76], [7, -64], [0, -62], [-7, -64]], true, 5)), '#f46c60', true, { lw: 1.5, lc: '#601830' });
+}, { out: '#2c2050', lw: 1.9 });
+// its head, the neck at (0, 0): a sack with stitches and odd buttons, a hat that has been rained on for years
+export const crowHead = () => piece('ch:crowhead', [-28, -50, 28, 5], (P) => {
+  strawEnds(P, [[-12, -5], [-14, -20]], 8, 3, { a: Math.PI * 0.9, spread: 0.8, len: 9 });
+  strawEnds(P, [[12, -5], [14, -20]], 8, 5, { a: 0.3, spread: 0.8, len: 9 });
+  const h = P.add(poly(cr([[-9, 0], [-15, -12], [-12, -26], [0, -31], [12, -26], [15, -12], [9, 0], [0, 3]], true, 6)), rad(-4, -18, 26, [[0, '#fff4d4'], [0.6, '#f0cc98'], [1, '#cc9868']]), true, { lw: 1.9, lc: '#5c3424' });
+  for (const s of [-1, 1]) P.detail(ell(s * 8.6, -8.4, 3.4, 2.2), rgba('#fc8c7c', 0.7), { clip: h });
+  for (const [x, C] of [[-5.6, CLOTH[2]], [5.8, CLOTH[1]]]) {
+    P.add(ell(x, -14, 3.2, 3.2), C[1], true, { lw: 1.2, lc: C[4] });
+    for (const q of [-1, 1]) P.detail(ell(x + q, -14, 0.6, 0.6), C[4]);
+  }
+  P.stroke(cr([[-7, -6], [0, -3], [7.4, -7]], false, 6), '#5c3424', 1.5);
+  for (let k = 0; k < 4; k++) P.stroke([[-5 + k * 3.4, -7.4 + (k === 1 || k === 2 ? 1.4 : 0)], [-5 + k * 3.4 + 0.4, -2.4 + (k === 1 || k === 2 ? 1 : -1)]], '#5c3424', 1.2);
+  const t = P.add(poly(cr([[-13, -24], [-11, -38], [-4, -46], [5, -44], [8, -37], [13, -25], [0, -22]], true, 5)), lin(-12, 0, 12, 0, [[0, HAY[0]], [0.5, HAY[1]], [1, HAY[2]]]), true, { lw: 1.8, lc: HAY[4] });
+  for (let k = 0; k < 7; k++) P.stroke([[-11 + k * 3.8, -24], [-4 + k * 1.6, -44]], rgba(HAY[3], 0.5), 1, { clip: t });
+  P.stroke(cr([[-13, -29], [0, -27], [13, -30]], false, 5), '#e04858', 4, { clip: t });
+  const b = P.add(poly(cr([[-26, -22], [-12, -27], [0, -24], [14, -28], [27, -25], [14, -19], [0, -18], [-14, -18]], true, 6)), lin(0, -28, 0, -18, [[0, HAY[1]], [1, HAY[3]]]), true, { lw: 1.8, lc: HAY[4] });
+  for (let k = 0; k < 18; k++) P.stroke([[-24 + k * 2.9, -28], [-22 + k * 2.6, -17]], rgba(HAY[k % 2 ? 0 : 3], 0.5), 1, { clip: b });
+}, { out: '#5c3424', lw: 1.8 });
+export const garment = (kind, c, n = 0) => {
+  const [w, h] = WEAR[kind];
+  return piece(`ch:wear:${kind}:${c}:${n}`, [-w - 5, -8, w + 5, h + 6], (P) => {
+    wear(P, kind, c, n);
+    for (const x of kind === 'sock' ? [0] : [-w * 0.42, w * 0.42]) peg(P, x, 0);
+  }, { lw: 1.7 });
 };
-export { ribbon, lerp, rad, THATCH };
+export const sockOnly = (c) => piece(`ch:sock:${c}`, [-9, -4, 15, 28], (P) => wear(P, 'sock', c), { lw: 1.6 });
+export const onePeg = () => piece('ch:peg', [-4, -7, 4, 6], (P) => peg(P, 0, 0), { lw: 1 });
+// a washing post, its crosspiece up at `h`
+export const washPost = (h) => piece(`ch:washpost:${h}`, [-17, -h - 10, 17, 6], (P) => {
+  plank(P, -4, -h - 6, 8, h + 11, 12, { nails: false });
+  plank(P, -15, -h - 1, 30, 6, 13);
+}, { out: WOOD[4], lw: 1.6 });
+
+// ---------- lanterns ----------
+export const FORK = { hook: [19, -62] };
+export const lampFork = () => piece('ch:lampfork', [-14, -86, 26, 8], (P) => {
+  P.add(poly(ribbon(cr([[0, -56], [10, -68], [19, -64]], false, 6), () => 3.4)), IRON[1], true, { lw: 1.4, lc: IRON[4] });
+  P.add(poly(ribbon([[-0.6, 6], [0, -60]], () => 5.4, { n: 4 })), lin(-3, 0, 3, 0, [[0, WOOD[0]], [1, WOOD[2]]]), true, { lw: 1.6, lc: WOOD[4] });
+  for (const x of [-9, 0, 9]) P.add(poly(ribbon(cr([[0, -57], [x, -63], [x * 1.04, -82]], false, 6), (u) => 3.4 - 1.6 * u)), lin(0, -82, 0, -57, [[0, IRON[0]], [1, IRON[2]]]), true, { lw: 1.4, lc: IRON[4] });
+  P.add(poly(cr([[-9, 5], [-6, -2], [0, -4], [6, -2], [9, 5]], true, 4)), HAY[1], true, { lw: 1.3, lc: HAY[4] });
+}, { out: WOOD[4], lw: 1.5 });
+// a turnip hollowed out, a star cut in it, hung by a string at (0, 0)
+export const turnipLamp = () => piece('ch:turniplamp', [-17, -3, 17, 42], (P) => {
+  P.stroke(cr([[0, 0], [-7, 7], [-9, 13]], false, 5), WOOD[4], 1.8);
+  P.stroke(cr([[0, 0], [7, 7], [9, 13]], false, 5), WOOD[4], 1.8);
+  for (const [a, l] of [[-0.5, 9], [0.5, 9], [0, 11]]) P.add(poly(ribbon([[0, 13], [Math.sin(a) * l, 13 - Math.cos(a) * l]], (u) => 4 * (1 - u) + 0.8, { n: 3 })), CLOVER[2], true, { lw: 1.1, lc: CLOVER[4] });
+  const t = P.add(poly(cr([[0, 11], [9, 12], [14.6, 21], [10, 31], [2, 35], [0, 40], [-2, 35], [-10, 31], [-14.6, 21], [-9, 12]], true, 7)), lin(0, 11, 0, 36, [[0, VEG.turnip[2]], [0.45, '#ffe0c0'], [1, '#ffd08c']]), true, { lw: 1.8, lc: VEG.turnip[4] });
+  const st = [];
+  for (let k = 0; k < 10; k++) st.push([Math.sin((k / 10) * TAU) * (k % 2 ? 3 : 7), 22.5 - Math.cos((k / 10) * TAU) * (k % 2 ? 3 : 7)]);
+  P.detail(poly(st), '#fff6a0', { stroke: '#d87838', slw: 1.3 });
+  P.band(t, cr([[-10, 17], [-11.6, 22], [-9, 28]], false, 5), 2, rgba('#ffffff', 0.7));
+}, { out: VEG.turnip[4], lw: 1.6 });
+
+// ---------- here and there ----------
+export const skep = (s) => piece(`ch:skep:${s}`, [-22, -38, 22, 5], (P) => {
+  const b = P.add(poly(cr([[-18, 2], [-18, -14], [-12, -28], [0, -35], [12, -28], [18, -14], [18, 2]], true, 6)), lin(-18, 0, 18, 0, [[0, HAY[0]], [0.4, HAY[1]], [1, HAY[2]]]), true, { lw: 1.9, lc: HAY[4] });
+  for (let k = 0; k < 6; k++) {
+    const y = -1 - k * 6.2;
+    P.stroke(cr([[-20, y - 3], [0, y + 1], [20, y - 3]], false, 6), rgba(HAY[4], 0.55), 1.6, { clip: b });
+    for (let j = 0; j < 9; j++) P.stroke([[-18 + j * 4.4, y - 1], [-16 + j * 4.4, y - 6]], rgba(HAY[3], 0.55), 1, { clip: b });
+  }
+  P.add(poly(cr([[-5, 3], [-5, -4], [0, -8], [5, -4], [5, 3]], true, 4)), '#4c2430', true, { lw: 1.5, lc: HAY[4] });
+}, { out: HAY[4], lw: 1.8 });
+export const bench = (w) => piece(`ch:bench:${w}`, [-w / 2 - 4, -4, w / 2 + 4, 14], (P) => {
+  for (const s of [-1, 1]) plank(P, s * w * 0.34 - 4, 4, 8, 10, s + 5, { nails: false, tone: 0.2 });
+  plank(P, -w / 2, -1, w, 7, 21);
+}, { out: WOOD[4], lw: 1.5 });
+export const log = (n) => piece(`ch:log:${n}`, [-12, -12, 12, 12], (P) => {
+  P.add(poly(cr([[-9.6, 0], [-7, -7.4], [1, -9.6], [8, -6], [9.8, 1], [6, 8], [-2, 9.4], [-8, 6]], true, 5)), WOOD[3], true, { lw: 1.8, lc: WOOD[4] });
+  P.detail(ell(0, 0, 7.4, 7.2), lin(0, -7, 0, 7, [[0, WOOD[0]], [1, WOOD[1]]]));
+  for (const r of [5, 2.8]) P.detail(ell(0.3, 0.2, r, r * 0.95), NONE, { stroke: rgba(WOOD[2], 0.8), slw: 1.1 });
+  P.stroke([[0, 0], [5, 3 + (n % 2) * 2]], rgba(WOOD[3], 0.7), 1);
+}, { out: WOOD[4], lw: 1.6 });
+
+// ---------- the cellar's stores ----------
+// harvest crates two deep, `w` long from 0, `h` high under the top: you walk along their lids
+export const crates = (w, h, n) => piece(`ch:crates:${w}:${h}:${n}`, [-6, -4, w + 6, h + 4], (P) => {
+  const cols = 3;
+  const cw = w / cols;
+  const ch = (h - 3) / 2;
+  const kinds = [['carrot', 'turnip', 'onion'], ['beet', 'radish', 'turnip'], ['onion', 'carrot', 'radish']];
+  for (let r = 1; r >= 0; r--) for (let k = 0; k < cols; k++) {
+    const x = k * cw + (hash(n + k + r * 3) - 0.5) * 3;
+    const y = 4 + r * ch;
+    const inn = P.add(rect(x + 2, y, cw - 4, ch), '#4c2038', true, { lw: 1.8, lc: WOOD[4] });
+    const veg = kinds[(r + n) % 3][k];
+    for (let j = 0; j < 8; j++) {
+      const [vx, vy, vr] = [x + 9 + (j % 4) * ((cw - 16) / 3.4), y + 15 + Math.floor(j / 4) * 14 + 3 * hash(j + n), 9.6];
+      const C = VEG[veg];
+      P.add(ell(vx, vy, vr, vr * (veg === 'carrot' ? 0.6 : 0.95), veg === 'carrot' ? 0.5 * (j % 2 ? 1 : -1) : 0), rad(vx - 3, vy - 3, vr * 1.5, [[0, C[0]], [0.5, C[1]], [1, C[2]]]), true, { lw: 1.4, lc: C[4], clip: inn, lineClip: inn });
+      if (veg === 'carrot') continue;
+      // a blush on its shoulders and the stubs of its leaves, or it's an egg
+      if (veg === 'turnip') P.detail(ell(vx, vy - 5.4, 8.6, 5.4), lin(0, vy - 10, 0, vy, [[0, '#a83c9c'], [1, 'rgba(216,108,200,0)']]), { clip: inn });
+      for (const a of [-0.5, 0, 0.5]) P.stroke([[vx, vy - 7.6], [vx + a * 7, vy - 12.5]], veg === 'onion' ? C[3] : CLOVER[a ? 2 : 1], 2.4, { clip: inn });
+    }
+    for (const [u, t] of [[0.36, 0.28], [0.72, 0.28]]) plank(P, x + 1, y + ch * u, cw - 2, ch * t, k + r * 5 + u * 10, { C: r ? OLDWOOD : WOOD, lw: 1.4 });
+    for (const s of [0, 1]) plank(P, x + (s ? cw - 9 : 1), y, 8, ch, k * 3 + s + r, { C: r ? OLDWOOD : WOOD, lw: 1.4, tone: 0.06 });
+  }
+  for (let k = 0; k < cols * 2; k++) plank(P, (k * w) / (cols * 2) + 0.5, -1, w / (cols * 2) - 1, 6.6, k + 90 + n, { lw: 1.4 });
+}, { out: WOOD[4], lw: 1.6 });
+// the carrot that grew sideways, `l` long from its shoulder at 0, its top edge dead level at y 0
+export const longCarrot = (l) => piece(`ch:longcarrot:${l}`, [-30, -34, l + 26, 72], (P) => {
+  const C = VEG.carrot;
+  const r = 29;
+  // its green stubs, bent over where they met the roof
+  for (const [a, h, w] of [[-2.2, 26, 8], [-1.75, 30, 9], [-2.7, 22, 7]]) P.add(poly(ribbon(cr([[2, 18], [2 + Math.cos(a) * h * 0.5, 18 + Math.sin(a) * h * 0.6], [2 + Math.cos(a) * h, 18 + Math.sin(a) * h]], false, 6), (u) => w * (1 - 0.4 * u))), lin(0, -14, 0, 18, [[0, CLOVER[0]], [1, CLOVER[2]]]), true, { lw: 1.6, lc: CLOVER[4] });
+  const deep = (u) => Math.max(8, 2 * r * Math.max(0, 1 - u * 0.94) ** 0.62) + 1.6 * Math.sin(u * 25);
+  for (let k = 0; k < 9; k++) {
+    const x = 40 + (k * (l - 60)) / 9;
+    const y = deep(x / l);
+    P.add(poly(ribbon(cr([[x, y - 5], [x + 3, y + 6], [x - 2 + 8 * hash(k), y + 11 + 9 * hash(k + 2)]], false, 5), (u) => 3 * (1 - u) + 0.5)), C[1], true, { lw: 1.2, lc: C[4] });
+  }
+  const under = [];
+  for (let k = 12; k >= 1; k--) under.push([(l * k) / 12 + 2, deep(k / 12)]);
+  const s = P.add(poly([...cr([[4, 56], [-8, 40], [-13, 22], [-6, 4], [12, 0]], false, 6), [l - 2, 0], ...cr([[l + 14, 2], [l + 22, 5], ...under, [4, 56]], false, 5)]), lin(0, 0, 0, 58, [[0, mixHex(C[1], C[0], 0.5)], [0.22, C[1]], [0.7, C[2]], [1, C[3]]]), true, { lw: 2.4, lc: C[4] });
+  P.detail(poly(ribbon(cr([[0, 60], [l * 0.3, 48], [l * 0.7, 32], [l, 10]], false, 8), () => 16, { n: 1 })), rgba(C[4], 0.3), { clip: s, blur: 4 });
+  for (let k = 0; k < 18; k++) {
+    const x = 14 + (k * (l - 30)) / 18;
+    const t = deep(x / l);
+    const y = k % 2 ? t * 0.22 : t * 0.74;
+    P.stroke(cr([[x, y - t * 0.14], [x + 3, y], [x + 1, y + t * (0.1 + 0.16 * hash(k))]], false, 4), rgba(C[3], 0.6), 1.6, { clip: s });
+  }
+  P.stroke([[8, 3], [l, 3]], rgba(C[0], 0.9), 2, { clip: s });
+  P.band(s, [[20, 11], [l * 0.56, 8.4]], (u) => 5 * Math.sin(Math.PI * u) + 0.4, rgba('#ffffff', 0.55), { blur: 0.7 });
+}, { out: VEG.carrot[4], lw: 2.2 });
+// the hoard: every left sock anybody ever missed
+export const sockHeap = () => piece('ch:sockheap', [-58, -58, 58, 6], (P) => {
+  const put = (x, y, a, c, s = 1) => {
+    const C = CLOTH[c];
+    const [co, si] = [Math.cos(a) * s, Math.sin(a) * s];
+    const q = ([u, v]) => [x + u * co - v * si, y + u * si + v * co];
+    const sh = P.add(poly(cr([[-4.5, -12], [4.5, -12], [4.8, 0], [10, 4], [10.5, 9], [5, 11.5], [-1, 10], [-4.6, 4]].map(q), true, 5)), lin(...q([-6, 0]), ...q([8, 2]), [[0, mixHex(C[1], C[0], 0.4)], [1, C[2]]]), true, { lw: 1.5, lc: C[4] });
+    for (const v of [-8, -3]) P.stroke([q([-6, v]), q([7, v])], C[3], 2.6 * s, { clip: sh });
+    P.detail(ell(...q([9.4, 7]), 4 * s, 5 * s, a), rgba(C[0], 0.9), { clip: sh });
+  };
+  P.detail(poly(cr([[-44, 3], [-30, -18], [-8, -38], [8, -40], [28, -22], [44, 3]], true, 6)), '#4c2444');
+  for (let r = 0; r < 5; r++) {
+    const m = Math.round(8 - r * 1.6);
+    for (let k = 0; k < m; k++) {
+      const u = m < 2 ? 0 : (k / (m - 1)) * 2 - 1;
+      put(u * (36 - r * 7.4) + 5 * (hash(k + r * 9) - 0.5), -7 - r * 8.6 + 3 * u * u, (hash(k * 3 + r) - 0.5) * 3.6, Math.floor(hash(k * 5 + r * 2) * 6), 1.04);
+    }
+  }
+}, { out: '#54507c', lw: 1.5 });

@@ -1,3 +1,28 @@
+# Clover Hills, remade from scratch (2026-12-16)
+
+The 2026-12-02 remake below was good craft on flat green stripes. This one starts from the farm's own story.
+
+- **The idea:** the barn was stuffed so full of hay that it burst, and now sits on top of everything that came out of it.
+  The hill you climb is all hay. The wind is gone, so the windmill is tied down and used as a washing line, and a water
+  wheel does its work: it hauls a trolley over the valley, and you can ride it. Under the field, the little leaf tops are
+  the tops of enormous vegetables that hang in the Root Cellar.
+- **The loop:** west door, down the hatch, crates, the carrot that grew sideways, up the far ladder; the springy bale or
+  the shelves up the hay; barn and loft; the washing rope home, or the trolley over to the mill, its sail and the basket
+  at the top; the pond, its giant carp and the jetty; the east door.
+- **The socks:** the Pumpkin Goblins steal only left socks (the story). Every sock on a line has a bare peg beside it, the
+  scarecrow wears two, and the hoard is in the cellar.
+- **Letters:** tied straw on dark green boards.
+- **It moves because of something:** stamps inside the barn jump its doors, shake crumbs off the cellar roof and set the
+  turnip lamps swinging; water turns the wheel, the wheel drives the ropes; washing swings when you run past; two boots
+  in the hay kick when you come close. When the story's wind is back, the washing and the wheat blow.
+- **Files:** `src/render/cloverhills/` (index, ground, hill, mill, farm, back, paint, layout), `src/data/maps/meadow2.js`,
+  `tests/cloverhills.test.js`.
+- **Fixed on the way, for every map:** a map's layout check no longer counts a rope's live ride (a ride repainted the whole
+  hill each frame); friends judge their jump onto a gliding ledge by the time left in the air (`world/nav.js`); a sky's
+  own moon shines through the night shade (`map.skyLights`); `look.settle: false` stops the theme's falling petals.
+
+---
+
 # Clover Hills remake (2026-12-02)
 
 The next map in game order after Petal Meadow, following "The map remake recipe" in CLAUDE.md: design and drafts
