@@ -308,7 +308,7 @@ function bankLife(ctx, map, w, C, cam, time) {
 export function drawWaterFront(ctx, map, cam, width, time, waders = []) {
   for (const w of map.water ?? []) {
     const [x0, x1] = span(w, cam, width);
-    if (x1 <= x0 || w.kind === 'ice' || w.kind === 'iced' || w.kind === 'sunlake' || w.kind === 'onsen' || w.kind === 'skylake' || w.kind === 'cloudpool') continue;
+    if (x1 <= x0 || w.kind === 'ice' || w.kind === 'iced' || w.kind === 'sunlake' || w.kind === 'onsen' || w.kind === 'skylake' || w.kind === 'cloudpool' || (w.kind === 'cloud' && w.painted)) continue;
     const C = pal(w);
     const k = calm(w);
     ctx.save();

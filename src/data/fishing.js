@@ -181,7 +181,7 @@ export const SPOTS = {
   // dock), and the star pool at Starfall.
   peak: [{ x: 2740, y: 2024, face: 1, bx: 2830, by: 2024, ice: true, tier: 4, pool: { fish_icefish: 6, fish_auroratrout: 4, fish_trout: 1, fish_seraph: 0.4, fish_smelt: 5, fish_glacierpike: 1.5, fish_cod: 3, fish_aurorajelly: 1.2 } }],
   sky: [{ x: 2610, y: 1580, face: -1, bx: 2530, by: 1597, tier: 4, pool: { fish_cloudcarp: 6, fish_comet: 2, fish_nebularay: 0.6, fish_whale: 0.6, fish_breeze: 5, fish_cloudkoi: 1.5, fish_sunangel: 1.5 } }],
-  starfall: [{ x: 2990, y: 2018, face: -1, bx: 2900, by: 2011, sky: true, tier: 4, pool: { fish_comet: 5, fish_seraph: 3, fish_starfish: 2, fish_nebularay: 0.8, fish_whale: 0.5, fish_twinkle: 3, fish_moonfish: 1.5, fish_polaris: 0.12 } }],
+  starfall: [{ x: 2646, y: 1960, face: -1, bx: 2572, by: 1977, sky: true, tier: 4, pool: { fish_comet: 5, fish_seraph: 3, fish_starfish: 2, fish_nebularay: 0.8, fish_whale: 0.5, fish_twinkle: 3, fish_moonfish: 1.5, fish_polaris: 0.12 } }],
   // Lantern Lagoon: the cove's rock pools (anyone can fish them), the boardwalk's edges over the
   // lagoon, and the deep water off Lighthouse Point.
   lagoon: [
