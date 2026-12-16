@@ -41,6 +41,8 @@ const LOOKS = {
   // (Ember Crag.)
   canyon: { light: '#ffe8c8', shade: '#7a4a6a', rays: 0.22, sun: 0.22, pool: 0.07 },
   ridge: { light: '#d4dcff', shade: '#262a6a', rays: 0.2, sun: 0.6, pool: 0.2, warm: '#ffe2b0' },
+  // (Moonlit Ridge, render/moonlitridge/: always night, lit by its own lamps, so no daylight wash and no sunbeams.)
+  nightmarket: { light: '#d4dcff', shade: '#1c2058', rays: 0, sun: 0.77, pool: 0.1, warm: '#ffe2b0', top: false },
   springs: { light: '#fff2dc', shade: '#3c6c78', rays: 0.7, sun: 0.75, pool: 0.08 },
   snow: { light: '#ffffff', shade: '#7a8ad0', rays: 0.4, sun: 0.9, pool: 0.05 },
   starfall: { light: '#e2d8ff', shade: '#2a2266', rays: 0.15, sun: 0.6, pool: 0.18, warm: '#fff0c8' },

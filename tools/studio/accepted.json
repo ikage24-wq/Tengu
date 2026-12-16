@@ -233,6 +233,26 @@
       }
     }
   },
+  "ridge": {
+    "at": "2026-12-16",
+    "said": "heavily polish them make them feel alive, unique fun, fitting their own theme, and then heavily recheck them (standing order 2026-12-16; every finding looked at; the finished map not yet seen by the player)",
+    "score": 15,
+    "checks": {
+      "bare-walls": {
+        "bad": 6,
+        "warn": 13,
+        "value": 0.255
+      },
+      "tips": {
+        "bad": 28,
+        "warn": 0
+      },
+      "platforms-fit": {
+        "bad": 0,
+        "warn": 5
+      }
+    }
+  },
   "ruins": {
     "at": "2026-12-16",
     "said": "heavily polish them make them feel alive, unique fun, fitting their own theme, and then heavily recheck them (standing order 2026-12-16; every finding looked at)",
