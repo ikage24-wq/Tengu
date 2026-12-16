@@ -9,10 +9,10 @@ import { starWord } from './letters.js';
 // ---------- the ball ----------
 // [how far round, how far up (radians), how big, which]
 const SEAS = [[-0.75, 0.5, 170, 0], [0.5, 0.72, 130, 1], [-0.2, -0.45, 150, 2], [1.9, 0.2, 190, 1], [2.9, -0.4, 160, 0], [-2.2, 0.35, 150, 2], [-1.6, -0.3, 120, 1]];
+// (few, and well apart: three or four in sight at a time. A crowd of holes is horrid to look at)
 const PITS = [
-  [-1.02, 0.1, 62, 0], [-0.44, 0.28, 34, 1], [-0.62, -0.28, 46, 2], [-0.12, 0.62, 40, 0], [0.22, 0.22, 26, 2], [-0.3, -0.82, 44, 1],
-  [-0.86, 0.86, 36, 2], [0.44, -0.56, 54, 0], [0.78, 0.3, 48, 1], [0.1, -0.2, 22, 1], [-0.26, 0.08, 20, 0], [0.98, -0.16, 38, 2],
-  [1.5, 0.4, 58, 0], [1.9, -0.3, 44, 1], [2.3, 0.6, 50, 2], [2.8, 0.1, 62, 0], [3.2, -0.5, 40, 1], [-2.7, 0.5, 46, 2], [-2.3, -0.1, 56, 0], [-1.8, 0.3, 36, 1], [-1.5, -0.6, 48, 2],
+  [-0.95, 0.2, 58, 0], [-0.28, -0.7, 42, 1], [0.16, 0.4, 34, 2], [0.86, -0.3, 48, 1],
+  [1.55, 0.45, 54, 0], [2.3, -0.2, 44, 2], [3.1, 0.35, 56, 0], [-2.35, -0.35, 48, 1], [-1.75, 0.6, 38, 2],
 ];
 export const seaPiece = (i) => pc(`sea${i}`, [-150, -124, 150, 124], (P) => {
   const n = 9;
@@ -37,9 +37,6 @@ export const pitPiece = (i) => pc(`pit${i}`, [-62, -60, 62, 60], (P) => {
   const bowl = ring(36, 0.1, 2);
   P.detail(bowl, lin(-28, -28, 28, 28, [[0, '#b792ac'], [0.42, '#d6b2b0'], [0.8, '#f3dcbc'], [1, '#fff4d8']]));
   P.detail(poly(cr([[-34, 4], [-26, -22], [0, -35], [25, -24], [12, -20], [-8, -18], [-22, -4], [-27, 12]], true, 6)), 'rgba(146,112,154,0.34)', { clip: bowl, blur: 1.4 });
-  // (never one thing in the middle of it: that's an eye)
-  const small = [[[-12, 17, 7], [25, -31, 5]], [[38, 18, 10]], [[40, -22, 8], [33, 35, 6], [-38, -27, 5]]][i];
-  for (const [x, y, r] of small) pitted(P, undefined, [[x, y, r, 0.9]], [MOON[0], 0, '#d6b2b0', '#a9839f']);
 }, { lw: 0 });
 
 const spin = (list, R, roll, draw) => {
@@ -310,7 +307,8 @@ export const oldPiece = (L, f, i) => {
     const topAt = (u) => (f.pts ? lineY(f.pts, f.x0 + u * w) - f.y : 0);
     P.add(path, rad(m * 0.7, -4, Math.max(m, bottom) * 1.5, [[0, t[0]], [0.34, t[1]], [0.72, t[2]], [1, t[3]]]), true, { lw: 1.9 });
     const pits = [];
-    const n = f.art === 'sliver' ? 2 : Math.round(w / (f.art === 'half' ? 46 : 62));
+    // (few and far apart)
+    const n = f.art === 'sliver' ? 1 : Math.max(2, Math.round(w / 170));
     for (let k = 0; k < n; k++) {
       const u = (k + 0.5 + 0.5 * (rnd(i * 7 + k) - 0.5)) / n;
       const r = f.art === 'sliver' ? 3.4 + 2.6 * rnd(k * 3 + i) : 4 + 21 * rnd(i * 11 + k * 3.3) ** 2.2;

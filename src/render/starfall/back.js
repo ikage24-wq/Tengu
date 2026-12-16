@@ -64,7 +64,7 @@ const olderPiece = (i) => {
     for (let k = 20; k >= 0; k--) pts.push([Math.sin((k / 20) * Math.PI) * r * lit, -Math.cos((k / 20) * Math.PI) * r]);
     const m = poly(pts);
     P.detail(m, lin(-r, -r, r * 0.6, r, [[0, c[0]], [0.5, c[1]], [1, c[2]]]));
-    pitted(P, m, [[-r * 0.46, -r * 0.2, r * 0.2, 0.9], [-r * 0.3, r * 0.42, r * 0.13, 0.9], [r * 0.16, -r * 0.5, r * 0.15, 0.9], [r * 0.4, r * 0.2, r * 0.19, 0.9]], c, 0.8);
+    pitted(P, m, [[-r * 0.46, -r * 0.2, r * 0.2, 0.9], [r * 0.34, r * 0.36, r * 0.15, 0.9]], c, 0.8);
   }, { lw: 0 });
 };
 

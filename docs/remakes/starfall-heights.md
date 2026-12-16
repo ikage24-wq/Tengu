@@ -72,3 +72,6 @@ judge. Nothing was accepted on the player's behalf.
 
 `data/fishing.js` (the spot), `data/maps.js` (Selene's place), `render/water.js` (above), `render/lettering.js` (this map's
 old fonts removed; it has its own letters), `tests/footsteps.test.js` (its list of floors).
+- Holes: few and far apart (the player, about another map: crowded holes trigger a phobia). The moon had 21 craters with
+  smaller ones touching them and 190 hard little grains of dust that read as pits; now nine craters, well apart, and soft
+  drifts of light. The same goes for dots: many small hard dots on a pale wall look like holes.

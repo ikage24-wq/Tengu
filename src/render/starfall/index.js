@@ -338,23 +338,34 @@ function face(S) {
     ctx.arc(x, y, r, 0, TAU);
     ctx.fill();
   }
-  for (let i = 0; i < 190; i++) {
-    const fall = 0.016 + 0.014 * rnd(i * 6.1);
+  // (slow wide washes of its own light going over the bright side, like sun through water; and over the
+  // dark, the sheen on paint that isn't dry yet)
+  for (let i = 0; i < 44; i++) {
+    const wet = i % 2;
+    const k = pmod(time * (0.034 + 0.008 * rnd(i * 7.7)) + i / 44, 1);
+    const v = -0.84 + 1.68 * rnd(i * 3.9 + 1);
+    const half = Math.sqrt(1 - v * v) * 0.86;
+    const edge = M.edgeAt(T.lit, v, T.on ? 0.25 : 1);
+    const [w0, w1] = wet ? [edge + 0.16, half] : [-half, edge - 0.16];
+    if (w1 - w0 < 0.2) continue;
+    const [x, y] = [Q.x + (w0 + (w1 - w0) * k) * Q.r, Q.y + v * Q.r + 14 * Math.sin(time * 0.5 + i * 2)];
+    if (!S.see(x - 90, x + 90, y - 90, y + 90)) continue;
+    const a = Math.min(1, 5 * Math.min(k, 1 - k));
+    glow(ctx, x, y, 58 + 26 * rnd(i * 5.1), a * (wet ? 0.3 : 0.62), wet ? '150,146,236' : i % 3 ? '255,255,240' : '246,200,178');
+  }
+  // (soft drifts of it, few and big: small hard grains all over a pale wall look like a wall full of holes)
+  for (let i = 0; i < 100; i++) {
+    const fall = 0.026 + 0.018 * rnd(i * 6.1);
     const k = pmod(time * fall + rnd(i * 3.3), 1);
     const v = -0.9 + 1.8 * k;
-    const u = -0.95 + 1.1 * rnd(i * 5.9) + 0.02 * Math.sin(time * 0.8 + i);
-    if (Math.abs(u) > Math.sqrt(1 - v * v) * 0.96 || u > M.edgeAt(T.lit, v, T.on ? 0.25 : 1) - 0.05) continue;
+    const u = -0.95 + 1.1 * rnd(i * 5.9) + 0.03 * Math.sin(time * 0.8 + i);
+    if (Math.abs(u) > Math.sqrt(1 - v * v) * 0.94 || u > M.edgeAt(T.lit, v, T.on ? 0.25 : 1) - 0.07) continue;
     const [x, y] = [Q.x + u * Q.r, Q.y + v * Q.r];
-    if (!S.see(x - 8, x + 8, y - 8, y + 8)) continue;
-    const a = 0.45 + 0.55 * Math.sin(time * 2 + i * 1.7) ** 2;
-    ctx.fillStyle = `rgba(214,156,132,${0.7 * a})`;
-    ctx.beginPath();
-    ctx.arc(x + 0.8, y + 1, 2, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = `rgba(255,255,250,${a})`;
-    ctx.beginPath();
-    ctx.arc(x, y, 1.7, 0, TAU);
-    ctx.fill();
+    if (!S.see(x - 20, x + 20, y - 20, y + 20)) continue;
+    const a = Math.min(1, 6 * Math.min(k, 1 - k)) * (0.6 + 0.4 * Math.sin(time * 1.6 + i * 1.7));
+    const r = 9 + 9 * rnd(i * 2.2);
+    glow(ctx, x + 3, y + 4, r * 1.25, 0.5 * a, '236,186,158');
+    glow(ctx, x, y, r, 0.95 * a, '255,255,246');
   }
 }
 // the stand's band, right round the moon: only as much of it as is on screen
