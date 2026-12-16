@@ -247,7 +247,7 @@ export const cubes = (w, h, n = null) => piece(`tea:cubes:${w}:${h}:${n}`, [-12,
     const [hw, hh] = [cw / 2 - 0.6, c / 2 - (r ? 0.2 : 0)];
     const s = P.add(poly(cr([q(-hw, -hh + 4), q(-hw + 4, -hh), q(hw - 4, -hh), q(hw, -hh + 4), q(hw, hh - 3), q(hw - 3, hh), q(-hw + 3, hh), q(-hw, hh - 3)], true, 4)), lin(cx - hw, cy - hh, cx + hw, cy + hh, [[0, '#ffffff'], [0.45, t > 0.75 ? '#f6e0cc' : '#f5f3f2'], [1, t > 0.75 ? '#d8b8a4' : '#c6d0e0']]), true, { lw: 2.2 });
     P.detail(poly([q(-hw, -hh), q(hw, -hh), q(hw - 6, -hh + 7), q(-hw + 6, -hh + 7)]), rgba('#ffffff', 0.9), { clip: s });
-    for (let m = 0; m < 11; m++) { const p = q((hash(m * 1.7 + k + r * 5) - 0.5) * hw * 1.8, (hash(m * 2.9 + k * 3 + r) - 0.5) * hh * 1.8); P.detail(ell(p[0], p[1], 1.2, 1), rgba(m % 3 ? '#a8b4cc' : '#ffffff', m % 3 ? 0.4 : 1), { clip: s }); }
+    for (let m = 0; m < 4; m++) { const p = q((hash(m * 1.7 + k + r * 5) - 0.5) * hw * 1.8, (hash(m * 2.9 + k * 3 + r) - 0.5) * hh * 1.8); P.detail(ell(p[0], p[1], 1.2, 1), rgba(m % 3 ? '#a8b4cc' : '#ffffff', m % 3 ? 0.4 : 1), { clip: s }); }
     if (n == null && k === Math.floor(many / 2) && r === 1) flower(P, cx, cy, 11, { clip: s });
   }
   if (n != null) { const r = P.add(ell(w / 2, h * 0.5, 15, 15), CHINA[1], true, { lw: 1.9 }); P.stroke(Array.from({ length: 25 }, (_, i) => [w / 2 + Math.cos((i / 24) * TAU) * 12, h * 0.5 + Math.sin((i / 24) * TAU) * 12]), COBALT[1], 1.2, { clip: r }); num(P, n, w / 2, h * 0.5 + 8, 16, { clip: r }); }
@@ -305,9 +305,9 @@ export const string = (h) => piece(`tea:string:${h}`, [-22, -14, 26, h + 2], (P)
   P.stroke([[0, -8], [0, h]], '#b09a88', 5.8);
   P.stroke([[0, -8], [0, h]], '#f8efdc', 4);
   for (let y = -6; y < h; y += 6) P.stroke([[-1.8, y + 2.4], [1.8, y]], rgba('#b89c80', 0.95), 1.2);
-  for (let y = 60; y < h - 50; y += 74) { P.add(ell(0, y, 4.6, 3.8), '#fffaf0', true, { lw: 1.8 }); P.detail(ell(-1, y - 1, 1.8, 1.2), '#ffffff'); }
+  for (let y = 60; y < h - 50; y += 74) { P.add(poly(cr([[-4.2, y + 1], [-3, y - 3], [2.6, y - 3.6], [4.4, y - 0.4], [2.8, y + 3.4], [-2.4, y + 3.6]], true, 4)), '#f3e6cc', true, { lw: 1.6 }); P.stroke([[-3, y + 1.6], [3, y - 1.8]], rgba('#b09a88', 0.8), 1.1); }
   P.add(soft(-9, -9, 18, 10, 4), lin(0, -9, 0, 1, [[0, BAMBOO[0]], [1, BAMBOO[3]]]), true, { lw: 2 });
-});
+}, { ...O });
 export const tag = () => piece('tea:tag', [-15, -6, 15, 34], (P) => {
   P.stroke([[0, -4], [0, 6]], '#c8ac90', 1.8);
   const s = china(P, poly([[-8, 2], [8, 2], [12, 8], [12, 30], [-12, 30], [-12, 8]]), [-12, 2, 12, 30], { round: false, shine: 0, lw: 2 });
@@ -339,7 +339,6 @@ export const spoon = (w) => piece(`tea:spoon:${w}`, [-12, -8, w + 12, 42], (P) =
 export const lemon = (w) => piece(`tea:lemon:${w}`, [-w / 2 - 6, -18, w / 2 + 6, 24], (P) => {
   const r = w / 2 + 1;
   const s = P.add(poly([...Array.from({ length: 25 }, (_, i) => { const a = Math.PI + (i / 24) * Math.PI; return [Math.cos(a) * r, Math.sin(a) * 13]; }), ...Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * Math.PI; return [Math.cos(a) * r, 8 + Math.sin(a) * 12]; })]), lin(0, 0, 0, 20, [[0, LEMON[2]], [0.6, LEMON[3]], [1, LEMON[4]]]), true, { lw: 2.4 });
-  for (let k = 0; k < 22; k++) P.detail(ell(-r + 2 * r * hash(k * 1.9), 10 + 8 * hash(k * 2.7), 1.6, 1.2), rgba(LEMON[4], 0.45), { clip: s });
   P.detail(ell(0, 0, r - 1, 12.6), LEMON[1], { clip: s });
   P.detail(ell(0, 0, r - 5, 10.8), '#fffff4', { clip: s });
   for (let k = 0; k < 9; k++) { const a0 = (k / 9) * TAU + 0.06; const a1 = ((k + 1) / 9) * TAU - 0.06; const q = (a, l) => [Math.cos(a) * (r - 8) * l, Math.sin(a) * 9.4 * l]; const g = poly(cr([q((a0 + a1) / 2, 0.12), q(a0, 0.86), q((a0 + a1) / 2, 1), q(a1, 0.86)], true, 5)); P.detail(g, k % 2 ? LEMON[2] : mixHex(LEMON[2], LEMON[1], 0.5)); for (let m = 0; m < 4; m++) P.stroke([q(lerp(a0, a1, 0.25 + 0.17 * m), 0.4), q(lerp(a0, a1, 0.25 + 0.17 * m), 0.8)], rgba('#ffffff', 0.75), 1.1, { clip: g }); }
@@ -356,8 +355,9 @@ export const biscuit = (w) => piece(`tea:biscuit:${w}`, [-6, -6, w + 6, 26], (P)
   const e = []; for (let x = 0; x <= w; x += 7) e.push([x, x / 7 % 2 ? -0.4 : 0.8]);
   const s = P.add(poly([...e, [w + 2, 4], [w + 1, 16], ...e.slice().reverse().map(([x], i) => [x, i % 2 ? 19.6 : 18]), [-1, 16], [-2, 4]]), lin(0, 0, 0, 20, [[0, '#ffe8b4'], [0.4, '#f0c07c'], [1, '#c08450']]), true, { lw: 2.4,  });
   P.stroke([[2, 2.4], [w - 2, 2.4]], '#fff6d8', 2, { clip: s });
-  for (let k = 0; k < 5; k++) for (const y of [8, 14]) P.detail(ell(10 + (k * (w - 20)) / 4 + (y > 10 ? 6 : 0), y, 1.6, 1.3), '#9a6440', { clip: s });
-  for (let k = 0; k < 16; k++) P.detail(ell(w * hash(k * 2.3), 4 + 13 * hash(k * 3.7), 1.2, 0.9), '#ffffff', { clip: s, alpha: 0.9 });
+  // a line pressed along it, and a pinch of sugar
+  P.stroke(cr([[7, 11], [w * 0.3, 9.4], [w * 0.5, 11.4], [w * 0.7, 9.4], [w - 7, 11]], false, 6), rgba('#b07644', 0.75), 1.8, { clip: s });
+  for (const [u, y, a] of [[0.14, 6, 0.4], [0.42, 15, -0.3], [0.63, 5.6, 0.2], [0.86, 14, 0.7]]) P.stroke([[w * u, y], [w * u + 2.6 * Math.cos(a), y + 2.6 * Math.sin(a)]], '#ffffff', 1.5, { clip: s });
 }, { ...O });
 // the cup that goes across: the far side of it, and the near side that's in front of whoever's in it
 export const CUP = { rim: -24, foot: 30 };

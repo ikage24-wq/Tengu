@@ -1,7 +1,7 @@
 // The smaller things on the Tea Terraces: Sencha's iced-tea stall and his list, the tins, the three tea pets, five kettles,
 // the clipped bushes, the lemon tree, the pickers' strike, the table for two, the trays, the tipper, the three-minute glass,
 // and the bubbles in the bubble tea.
-import { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, lerp, hash, rect, soft, INK, edge, CHINA, COBALT, LEAF, TEA, STONE, IRON, BAMBOO, WOOD, CLAY, GOLD, KNIT, LEMON, O, leaf, aLeaf, china, flower, tile, word, hoop, hedge, pole, pebble } from './paint.js';
+import { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, hash, rect, soft, INK, edge, CHINA, COBALT, LEAF, TEA, STONE, IRON, BAMBOO, WOOD, CLAY, GOLD, KNIT, LEMON, O, leaf, aLeaf, china, flower, tile, word, hoop, hedge, pole, pebble } from './paint.js';
 import { num } from './hill.js';
 
 const stroke = (P, pts, c, w, o) => P.stroke(cr(pts, false, 6), c, w, o);
@@ -181,7 +181,12 @@ export const kettle = (k) => piece(`tea:kettle${k}`, [-60, -104, 60, 4], (P) => 
   P.stroke([[s * (w + 4), -16], [s * (w + 14), -h + 8]].map(up), rgba(C[0], 0.8), 1.8, { clip: sp });
   const body = P.add(poly(cr(b.map(up), true, 6)), rad(-w * 0.4, -HEARTH - h * 0.75, w * 1.9, [[0, C[0]], [0.3, C[1]], [0.65, C[2]], [1, C[4]]]), true, { lw: 2.4 });
   const on = { clip: body };
-  if (dots === 1) for (let r = 0; r < 4; r++) for (let x = -6; x <= 6; x++) P.detail(ell(x * 5 + (r % 2) * 2.5, -HEARTH - 6 - r * 5.4, 1.5, 1.3), rgba(C[0], 0.7), on);
+  // a plum blossom cast on one, a half moon over a wave on the other
+  if (dots === 1) {
+    const y = -HEARTH - h * 0.4;
+    if (k) { P.detail(poly(cr([[-5, y - 9], [3, y - 7], [6, y], [2, y + 6], [-6, y + 7], [0, y + 1], [-1, y - 5]], true, 5)), rgba(C[0], 0.75), on); P.stroke(cr([[-w, y + 11], [-12, y + 8], [-3, y + 12], [8, y + 8], [w, y + 11]], false, 6), rgba(C[0], 0.7), 1.6, on); }
+    else { flower(P, 0, y, 9, { c: [C[0], mixHex(C[0], '#ffffff', 0.4), mixHex(C[0], C[1], 0.15), mixHex(C[0], C[1], 0.35), C[2]], mid: GOLD[1], clip: body }); for (const d of [-1, 1]) P.detail(leaf(d * 10, y + 4, 8, d > 0 ? -0.5 : Math.PI + 0.5), rgba(C[0], 0.55), on); }
+  }
   if (dots === 0) {
     P.stroke(hoop(-w, w, -HEARTH - h * 0.66, 5), C[0], 1.4, on);
     for (let x = -3; x <= 3; x++) stroke(P, [[x * 9 - 4, -HEARTH - 12], [x * 9, -HEARTH - 17], [x * 9 + 4, -HEARTH - 12]], rgba(C[0], 0.8), 1.4, on);
