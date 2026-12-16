@@ -1,7 +1,7 @@
 // The far view from the Fox Shrine Path, painted like an old scroll: a paper sky with a red sun and bands of gold cloud,
 // mountains washed in one colour and standing in mist, the next hill with its own path and its own gates (and somebody's
 // lantern going up it), and the near woods in crimson and gold. No outlines out here, only one shape against the next. Nearest last; `f` in layout.js BACK says how much each moves with you.
-import { drawPiece } from '../bossart/kit.js';
+import { drawPiece, pieceArt } from '../bossart/kit.js';
 import { dot, vis } from '../livekit.js';
 import { phase } from '../phase.js';
 import { BACK } from './layout.js';
@@ -11,16 +11,32 @@ const F = BACK.map((b) => b.f);
 // Every layer has a night of its own (`n` 1): the same painting with the dark laid over just what's painted, so a peak or a
 // branch across the moon is dark too.
 const NIGHTFALL = '#0e1e3e';
-const dusk = (P, n, a, [x0, y0, x1, y1]) => { if (n) P.detail(rect(x0, y0, x1 - x0, y1 - y0), rgba(NIGHTFALL, a), { comp: 'source-atop' }); };
+// (The night one is the day one's finished picture with the dark laid on, never painted over again from nothing: walking in
+// at dusk, when both are showing, took 1.3 s, 2026-12-16.)
+const sheet = (key, n, box, a, paint) => (n ? piece(`${key}:1`, box, (P) => {
+  const [x0, y0, x1, y1] = box;
+  const all = rect(x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8);
+  P.detail(all, NIGHTFALL, { draw: (ctx) => { const L = pieceArt(sheet(key, 0, box, a, paint), ctx.getTransform().a); ctx.drawImage(L.fill, L.x, L.y, L.w, L.h); } });
+  P.detail(rect(x0, y0, x1 - x0, y1 - y0), rgba(NIGHTFALL, a), { comp: 'source-atop' });
+}) : piece(`${key}:0`, box, paint));
+// a soft dab of colour, (rx, ry) to where it's gone. A fade, not a blurred shape: there are hundreds in these sheets, and
+// blurring each one was most of the wait the first time you walked in.
+const dab = (P, x, y, rx, ry, col, a, o = {}) => P.detail(ell(x, y, rx, ry), col, { ...o, draw: (ctx) => {
+  ctx.translate(x, y);
+  ctx.scale(rx, ry);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  for (const [u, v] of [[0, 1], [0.4, 0.94], [0.62, 0.66], [0.82, 0.24], [1, 0]]) g.addColorStop(u, rgba(col, a * v));
+  ctx.fillStyle = g;
+  ctx.fillRect(-1, -1, 2, 2);
+} });
 const sky = (w) => piece(`shrine:b:sky:${w}`, [0, 0, w, 360], (P) => {
   P.detail(rect(0, 0, w, 360), lin(0, 0, 0, 360, [[0, '#6fa6a6'], [0.26, '#a4c4b0'], [0.5, '#e6dcb4'], [0.72, '#f8d2a2'], [1, '#f2b08c']]));
   // the weave of the paper
   for (let k = 0; k < 60; k++) { const [x, y] = [w * hash(k * 1.7), 360 * hash(k * 2.9)]; const l = 40 + 90 * hash(k * 5); P.stroke([[x, y], [x + l, y + 1.4 * (hash(k) - 0.5)]], rgba(k % 2 ? '#ffffff' : '#8c8c64', 0.06), 1); }
 });
 // the valley floor the mountains stand on, mist lying over it
-const valley = (n = 0) => piece(`shrine:b:valley:${n}`, [0, 0, 64, 400], (P) => {
-  P.detail(rect(0, 0, 64, 400), lin(0, 0, 0, 400, [[0, rgba('#cfd8bc', 0)], [0.1, '#c6d3b8'], [0.3, '#a2bfa8'], [1, '#6c9890']]));
-  dusk(P, n, 0.66, [0, 0, 64, 400]);
+const valley = (n = 0, w = 644) => sheet(`shrine:b:valley:${w}`, n, [0, 0, w, 400], 0.66, (P) => {
+  P.detail(rect(0, 0, w, 400), lin(0, 0, 0, 400, [[0, rgba('#cfd8bc', 0)], [0.1, '#c6d3b8'], [0.3, '#a2bfa8'], [1, '#6c9890']]));
 });
 const disc = () => piece('shrine:b:sun', [-60, -60, 60, 60], (P) => {
   P.detail(ell(0, 0, 56, 56), rad(0, 0, 56, [[0, rgba('#ffe0a8', 0.7)], [0.62, rgba('#ffd09a', 0.5)], [1, rgba('#ffd09a', 0)]]));
@@ -38,19 +54,18 @@ const FINGERS = [
   [[-60, -22], [-40, -14], [-150, -9], [-98, 3], [-182, 13], [-60, 22], [50, 20], [112, 13], [78, 5], [160, -8], [92, -15], [116, -26], [30, -31]],
   [[-104, -18], [-72, -10], [-160, 0], [-96, 11], [-112, 25], [0, 31], [84, 28], [52, 18], [172, 7], [116, -4], [148, -14], [30, -22], [-40, -24]],
 ];
-const cloud = (k, n = 0) => piece(`shrine:b:cloud${k}:${n}`, [-190, -40, 190, 44], (P) => {
+const cloud = (k, n = 0) => sheet(`shrine:b:cloud${k}`, n, [-190, -40, 190, 44], 0.72, (P) => {
   const path = poly(cr(FINGERS[k], true, 8));
   P.detail(path, lin(0, -34, 0, 34, [[0, '#fff3c8'], [0.5, '#f8dc98'], [1, rgba('#ecc078', 0.8)]]));
   // its belly, and the light along the top of each finger
   P.detail(poly(cr(FINGERS[k].map(([x, y]) => [x * 0.9 + 12, y * 0.6 + 15]), true, 8)), rgba('#e0a862', 0.3), { clip: path, blur: 4 });
   P.detail(poly(cr(FINGERS[k].map(([x, y]) => [x * 0.86 - 6, y * 0.5 - 9]), true, 8)), rgba('#fffdea', 0.5), { clip: path, blur: 4 });
-  dusk(P, n, 0.72, [-190, -40, 190, 44]);
 });
 // ---- mountains: each one solid, its sunny side and its shady side, its foot gone in the mist ----
 const MW = 560;
 const PEAKS = [[[70, 96, 100], [206, 136, 104], [360, 106, 110], [500, 124, 96]], [[40, 70, 60], [128, 118, 74], [236, 66, 62], [330, 96, 58], [416, 132, 70], [512, 74, 58]]];
 // one peak: (0, 0) the middle of its foot
-const peak = (q, i, n = 0) => piece(`shrine:b:peak${q}:${i}:${n}`, [-PEAKS[q][i][2] * 2 - 4, -PEAKS[q][i][1] - 8, PEAKS[q][i][2] * 2 + 4, 64], (P) => {
+const peak = (q, i, n = 0) => sheet(`shrine:b:peak${q}:${i}`, n, [-PEAKS[q][i][2] * 2 - 4, -PEAKS[q][i][1] - 8, PEAKS[q][i][2] * 2 + 4, 64], 0.7, (P) => {
   const [, h, w] = PEAKS[q][i];
   const C = q ? '#8fb0a4' : '#bccfb6';
   const [lit, dim] = q ? ['#c2cfae', '#6d9492'] : ['#dcdfbe', '#a0bcac'];
@@ -65,7 +80,6 @@ const peak = (q, i, n = 0) => piece(`shrine:b:peak${q}:${i}:${n}`, [-PEAKS[q][i]
   P.detail(poly(cr([[t, -h - 4], [t + w * 0.16, -h * 0.72], [t + w * 0.06, -h * 0.5], [t + w * 0.34, -h * 0.24], [t + w * 0.24, 10], [w * 1.6, 30], [w * 1.1, -h * 0.2], [w * 0.5, -h]], true, 5)), lin(0, -h, 0, 30, [[0, rgba(dim, 0.85)], [0.6, rgba(dim, 0.42)], [1, rgba(dim, 0)]]), { clip: m, blur: 1.2 });
   P.detail(poly(cr([[t - 2, -h - 4], [t - w * 0.12, -h * 0.66], [t - w * 0.3, -h * 0.5], [t - w * 0.36, -h * 0.2], [-w * 0.8, 0], [-w * 0.9, -h * 0.5]], true, 5)), lin(0, -h, 0, 10, [[0, rgba(lit, 0.9)], [1, rgba(lit, 0)]]), { clip: m, blur: 1.2 });
   for (const [u, l] of [[0.42, 0.36], [-0.5, 0.3]]) P.detail(poly(ribbon([[t + u * w * 0.8, high(u) + 8], [t + u * w * 0.96, high(u) + h * l * 0.6], [t + u * w * 1.2, high(u) + h * l * 1.2]], (v) => 7 * (1 - v * 0.8), { n: 6 })), rgba(u > 0 ? lit : dim, 0.4), { clip: m, blur: 1.4 });
-  dusk(P, n, 0.7, [-w * 2 - 4, -h - 8, w * 2 + 4, 64]);
 });
 // a clump of leaves: flat underneath, lumpy on top, its foot at (x, y), no two alike
 const clump = (x, y, w, h, seed) => {
@@ -87,15 +101,15 @@ const clump = (x, y, w, h, seed) => {
 const bush = (P, x, y, w, h, seed, [lit, body, dim], o = {}) => {
   const s = P.detail(clump(x, y, w, h, seed), lin(0, y - h, 0, y, [[0, mixHex(body, lit, 0.35)], [0.45, body], [1, dim]]), o);
   const in2 = { clip: [].concat(o.clip ?? [], s) };
-  P.detail(clump(x - w * 0.1, y - h * 0.46, w * 0.62, h * 0.5, seed + 5), rgba(lit, 0.6), { ...in2, blur: 2 });
-  P.detail(clump(x + w * 0.22, y - h * 0.1, w * 0.46, h * 0.42, seed + 9), rgba(dim, 0.4), { ...in2, blur: 2 });
+  dab(P, x - w * 0.1, y - h * 0.68, w * 0.31 + 3, h * 0.24 + 3, lit, 0.6, in2);
+  dab(P, x + w * 0.22, y - h * 0.26, w * 0.23 + 3, h * 0.2 + 3, dim, 0.4, in2);
   return s;
 };
 // ---- the next hill: somebody else's path up it, and somebody else's gates ----
 const HW = 620;
 const PATH = [[[70, 40], [170, 14], [260, 26], [350, -14], [300, -42], [390, -70], [470, -84]], [[40, 34], [150, 20], [230, -10], [200, -36], [300, -62], [360, -60]]];
 const CREST = [[[-90, 74], [-20, 34], [90, 4], [200, -36], [330, -74], [470, -96], [560, -50], [HW + 10, 10], [HW + 100, 70]], [[-90, 74], [-20, 30], [110, -12], [230, -56], [360, -78], [470, -42], [560, -2], [HW + 20, 34], [HW + 100, 70]]];
-const hillside = (q, n = 0) => piece(`shrine:b:next${q}:${n}`, [-96, -170, HW + 106, 330], (P) => {
+const hillside = (q, n = 0) => sheet(`shrine:b:next${q}`, n, [-96, -170, HW + 106, 330], 0.58, (P) => {
   const top = cr(CREST[q], false, 10);
   const b = P.detail(poly([...top, [HW + 100, 330], [-90, 330]]), lin(0, -90, 0, 260, [[0, '#8cb094'], [0.4, '#6c9488'], [1, '#4c7478']]));
   P.stroke(top.map(([x, y]) => [x, y + 2.4]), rgba('#d8e4b0', 0.7), 3, { clip: b });
@@ -107,7 +121,7 @@ const hillside = (q, n = 0) => piece(`shrine:b:next${q}:${n}`, [-96, -170, HW + 
     if (hash(k * 1.3 + j * 3.1 + q) < 0.3 || x > HW + 40) continue;
     const y = at(x) + 22 + j * 36 + 10 * hash(k + j * 7);
     const w = 24 + j * 5 + 18 * hash(k * 3 + j);
-    P.detail(ell(x + w * 0.08, y + 1.5, w * 0.52, 3), rgba('#3c6064', 0.28), { clip: b, blur: 2 });
+    dab(P, x + w * 0.08, y + 1.5, w * 0.52 + 3, 6, '#3c6064', 0.26, { clip: b });
     bush(P, x, y - 2, w, w * 0.5, k * 3 + j + q, C[Math.floor(hash(k * 5.1 + j * 2.3 + q) ** 1.3 * 4)].map((c) => mixHex(c, '#a8c0a8', Math.max(0, 0.34 - j * 0.07))), { clip: b });
   }
   P.stroke(cr(PATH[q], false, 8), rgba('#f4e8c4', 0.85), 3.6, { clip: b });
@@ -116,7 +130,6 @@ const hillside = (q, n = 0) => piece(`shrine:b:next${q}:${n}`, [-96, -170, HW + 
   for (let k = 3; k < l.length - 2; k += 5) { const [x, y] = l[k]; const s = 1.1 - 0.4 * (k / l.length); P.stroke([[x - 5 * s, y + 1], [x - 4.4 * s, y - 10 * s]], '#c4503c', 1.8 * s); P.stroke([[x + 5 * s, y + 1], [x + 4.4 * s, y - 10 * s]], '#c4503c', 1.8 * s); P.stroke([[x - 7.6 * s, y - 11.4 * s], [x, y - 10.4 * s], [x + 7.6 * s, y - 11.4 * s]], '#b04c44', 2.2 * s); P.stroke([[x - 5.6 * s, y - 7 * s], [x + 5.6 * s, y - 7 * s]], '#d4604a', 1.4 * s); }
   // a pagoda at the top of one
   if (q === 0) for (let k = 0; k < 4; k++) { const [x, y] = [482, -90 - k * 13]; const w = 17 - k * 2.6; P.detail(rect(x - w * 0.62, y - 10, w * 1.24, 12), '#c8785c'); P.detail(poly(cr([[x - w - 5, y - 6], [x - w * 0.5, y - 12], [x + w * 0.5, y - 12], [x + w + 5, y - 6], [x, y - 8]], true, 4)), '#3f6468'); if (k === 3) P.stroke([[x, y - 12], [x, y - 26]], '#3f6468', 1.8); }
-  dusk(P, n, 0.58, [-96, -170, HW + 106, 330]);
 });
 // one flat bank of a maple: nothing but leaves at its edges, hanging lower in the middle than at the ends
 const bank = (P, x, y, w, seed, [lit, body, dim]) => {
@@ -126,21 +139,21 @@ const bank = (P, x, y, w, seed, [lit, body, dim]) => {
   for (let k = 0; k <= n; k++) { const u = (k / n) * 2 - 1; const e = Math.sqrt(1 - Math.min(1, u * u) * 0.94); P.detail(momiji(x + (u * w) / 2, y + h * 0.36 * e + 2.4 * hash(seed + k), 5.4 + 2 * hash(seed + k * 3), Math.PI + 0.9 * u + 0.8 * (hash(seed + k * 5) - 0.5)), mixHex(dim, body, 0.5 * hash(k + seed))); }
   const s = P.detail(poly(cr([[x - w * 0.5, y], [x - w * 0.36, y - h * 0.62], [x - w * 0.12, y - h * (0.84 + 0.2 * hash(seed))], [x + w * 0.16, y - h * (0.8 + 0.24 * hash(seed + 1))], [x + w * 0.38, y - h * 0.56], [x + w * 0.5, y + 1], [x + w * 0.3, y + h * 0.3], [x, y + h * 0.4], [x - w * 0.32, y + h * 0.28]], true, 5)), g);
   for (let k = 0; k <= n; k++) { const u = (k / n) * 2 - 1; const e = Math.sqrt(1 - Math.min(1, u * u)); P.detail(momiji(x + (u * w) / 2.04, y - h * 0.8 * e + 1.5, 4.8 + 2 * hash(seed + k * 7), 1.1 * u + 0.9 * (hash(seed + k * 9) - 0.5)), mixHex(body, lit, 0.4 + 0.5 * hash(k * 3 + seed) * (1 - 0.6 * Math.max(0, u)))); }
-  P.detail(ell(x - w * 0.1, y - h * 0.42, w * 0.3, h * 0.26, -0.06), rgba(lit, 0.5), { clip: s, blur: 3 });
+  dab(P, x - w * 0.1, y - h * 0.42, w * 0.3 + 4, h * 0.26 + 4, lit, 0.48, { clip: s });
   for (let k = 0; k < n * 0.7; k++) { const u = hash(seed + k * 1.3) - 0.5; const v = hash(seed + k * 2.9); P.detail(momiji(x + u * w * 0.86, y - h * 0.6 + v * h * 0.8, 4.4 + 1.6 * hash(k), TAU * hash(k * 7 + seed)), v < 0.5 ? rgba(lit, 0.6) : rgba(dim, 0.5), { clip: s }); }
 };
 // a hedge right across (it runs on into the next stretch), gone into `base` at its foot
 const hedge = (P, y, h, n, seed, [lit, body, dim], base) => {
   const at = (off, k) => { const p = []; for (let i = 0; i < n; i++) for (let q = 0; q < 7; q++) { const v = q / 7; const g = (j) => (j % n ? 0.62 + 0.5 * hash(seed + j * 2.7) : 0.87); const x = ((i + v + 0.36 * Math.sin(v * Math.PI) * (hash(seed + i) - 0.5)) / n) * WW; p.push([x + off, y - h * k * (lerp(g(i), g(i + 1), v) * 0.74 + 0.36 * Math.sin(Math.PI * v) ** 0.75)]); } p.push([WW + off, y - h * k * 0.87 * 0.74]); return p; };
   const s = P.detail(poly([[-1, y + h * 2], [-1, y - h * 0.64], ...cr(at(0, 1), false, 2), [WW + 1, y - h * 0.64], [WW + 1, y + h * 2]]), lin(0, y - h, 0, y + h * 2, [[0, mixHex(body, lit, 0.4)], [0.34, body], [0.6, mixHex(dim, base, 0.4)], [1, rgba(base, 0)]]));
-  for (let i = 0; i < n * 2; i++) { const x = (WW * (i + 0.5)) / (n * 2); const c = hash(seed + i * 3.1); P.detail(ell(x, y - h * (0.5 + 0.3 * c), (WW / n) * 0.3, h * 0.16, -0.2), rgba(lit, 0.34 * c), { clip: s, blur: 3 }); P.detail(ell(x + 8, y - h * 0.1 * c, (WW / n) * 0.34, h * 0.2), rgba(dim, 0.4), { clip: s, blur: 3 }); }
+  for (let i = 0; i < n * 2; i++) { const x = (WW * (i + 0.5)) / (n * 2); const c = hash(seed + i * 3.1); for (const q of [x - WW, x, x + WW]) { if (q < -90 || q > WW + 90) continue; dab(P, q, y - h * (0.5 + 0.3 * c), (WW / n) * 0.3 + 4, h * 0.16 + 4, lit, 0.32 * c, { clip: s }); dab(P, q + 8, y - h * 0.1 * c, (WW / n) * 0.34 + 4, h * 0.2 + 4, dim, 0.38, { clip: s }); } }
   for (let i = 0; i < n * 5; i++) { const [x, v] = [WW * hash(seed + i * 1.7), hash(seed + i * 2.9)]; P.detail(poly(cr([[x - 4, y - h * v * 0.9 + 3], [x, y - h * v * 0.9 - 3.4], [x + 4, y - h * v * 0.9 + 3], [x, y - h * v * 0.9 + 0.6]], true, 3)), rgba(v > 0.5 ? lit : dim, 0.32), { clip: s }); }
 };
 // ---- the near woods ----
 const WW = 540;
 // [lit, body, dim, trunk]
 const WOODS = [['#ffc07c', '#e0744e', '#9c4a52', '#6c4a54'], ['#ffe49a', '#e6ac58', '#a8744e', '#785650'], ['#a8c89c', '#5f9080', '#3f6a6c', '#5c4a54']];
-const woods = (q, n = 0) => piece(`shrine:b:woods${q}:${n}`, [-80, -200, WW + 80, 640], (P) => {
+const woods = (q, n = 0) => sheet(`shrine:b:woods${q}`, n, [-80, -200, WW + 80, 640], 0.42, (P) => {
   P.detail(rect(-1, 14, WW + 2, 640), lin(0, 10, 0, 420, [[0, '#587c74'], [0.4, '#416468'], [1, '#334e5c']]));
   for (let i = 0; i < 6; i++) {
     const x = 44 + i * 90 + 30 * (hash(i * 2.3 + q) - 0.5);
@@ -169,7 +182,6 @@ const woods = (q, n = 0) => piece(`shrine:b:woods${q}:${n}`, [-80, -200, WW + 80
   hedge(P, 92, 34, 8, 13 + q, ['#93b49c', '#587f7c', '#446a6c'], '#44686a');
   hedge(P, 178, 38, 7, 23 + q, ['#7ca09a', '#4e7476', '#3e6066'], '#3c5e64');
   hedge(P, 270, 40, 6, 33 + q, ['#6c9092', '#456a70', '#385660'], '#36525e');
-  dusk(P, n, 0.42, [-80, -200, WW + 80, 640]);
 });
 export const farPieces = () => [disc(), moon(), ...[0, 1].flatMap((n) => [valley(n), ...[0, 1, 2].map((k) => cloud(k, n)), ...PEAKS.flatMap((l, q) => l.map((_, i) => peak(q, i, n))), hillside(0, n), hillside(1, n), woods(0, n), woods(1, n), woods(2, n)])];
 
@@ -200,7 +212,7 @@ export function drawFar(ctx, cam, width, height, time, map, L, feast = 0) {
     for (let i = Math.floor(go / MW) - 1; i * MW - go < width + MW; i++) PEAKS[k].forEach(([x, , w], j) => { const px = x + i * MW - go; if (px > -w * 2 && px < width + w * 2) both((m) => peak(k, j, m), px, (k ? 212 : 188) + rise * f); });
     mist((k ? 218 : 196) + rise * f, 4, 150, haze, 0.5 * (1 - 0.5 * night), k ? 5 : -3, k);
   }
-  both((m) => valley(m), -2, 196 + rise * F[1], (width + 4) / 64, 1);
+  both((m) => valley(m, Math.ceil(width) + 4), -2, 196 + rise * F[1]);
   // gold clouds, in front of the peaks and behind them: that's how you know how big they are
   for (let k = 0; k < 6; k++) {
     const x = mod(k * 211 + phase(map, `ng:cloud${k}`, time, (k % 2 ? -1 : 1) * (2.4 + 2.2 * hash(k)) + blow * 12) - cam.x * (0.02 + 0.016 * (k % 3)), width + 460) - 230;
