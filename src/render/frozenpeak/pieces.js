@@ -14,7 +14,7 @@ import { TAU, poly, ell, lin, rad, rgba, mixHex, piece, cr, ribbon } from '../bo
 import { rng } from '../sproutvillage/ground.js';
 import { letterWords, lettersReady } from '../lettering.js';
 import { soft } from '../glade/pieces.js';
-import { curve } from '../windycanyon/pieces.js';
+import { curve } from '../curve.js';
 import { LEDGE, ROOM, POND, CAP, groundY, ledgeDeep, faceX } from './layout.js';
 
 // the Peak's own colours, light to deep

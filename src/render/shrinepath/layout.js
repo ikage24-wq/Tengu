@@ -1,5 +1,5 @@
 // Where everything on the painted Fox Shrine Path stands, read from its map (data/maps.js shrine, and any layout edited
-// in Tengu Studio laid over it), like Windy Canyon's (render/windycanyon/layout.js). Nothing here is a position of its
+// in Tengu Studio laid over it), like Windy Canyon's (render/stonewind/layout.js). Nothing here is a position of its
 // own: the hill (its foot, the rise onto the bank's plateau, the steep stair up its flank, the summit) is the map's
 // terrain; the Great Maple's four boughs are its platforms (by `art`); the vines are its ropes; the foxfire is its
 // updraft; the great gate, the exchange booth, the Great Maple and the reserves are its `scenery`; the Fox Shrine stands

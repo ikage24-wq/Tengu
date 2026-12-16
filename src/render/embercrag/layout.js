@@ -1,5 +1,5 @@
 // Where everything in painted Ember Crag stands, read from its map (data/maps.js crag, and any layout edited in Tengu
-// Studio laid over it), like Windy Canyon's (render/windycanyon/layout.js). Nothing here is a position of its own: the
+// Studio laid over it), like Windy Canyon's (render/stonewind/layout.js). Nothing here is a position of its own: the
 // street and the Arena Plateau are the map's terrain; the dummies, the weapon rack, the Warrior Hall, Rowan's house, the
 // arena, the sword, the hearth, Posy's board, the homes, Tora's Forge and the Great Forge are its `scenery`; the Hall's
 // roof, the sword's rock and crossguard, the forge's terrace and chimney top are its platforms (by `art`); the ladders

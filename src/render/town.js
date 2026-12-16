@@ -13,7 +13,7 @@ import { drawGladeStreet } from './glade/index.js';
 import { drawDawnStreet } from './dawnbeach/index.js';
 import { drawFieldStreet } from './practicefield/index.js';
 import { drawDockStreet } from './sunnydock/index.js';
-import { drawWindyStreet } from './windycanyon/index.js';
+import { drawStoneStreet } from './stonewind/index.js';
 import { drawCragStreet } from './embercrag/index.js';
 import { drawRidgeStreet } from './moonlitridge/index.js';
 import { drawGroveStreet } from './moonleafgrove/index.js';
@@ -511,7 +511,7 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   drawDawnStreet(ctx, map, cam, width, time, hero);
   drawFieldStreet(ctx, map, cam, width, time, hero);
   drawDockStreet(ctx, map, cam, width, time, hero);
-  drawWindyStreet(ctx, map, cam, width, time, hero);
+  drawStoneStreet(ctx, map, cam, width, time, hero);
   drawRidgeStreet(ctx, map, cam, width, time, hero);
   drawRuinsStreet(ctx, map, cam, width, time, hero);
   drawShrineStreet(ctx, map, cam, width, time, hero);

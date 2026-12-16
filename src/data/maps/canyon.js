@@ -1,86 +1,101 @@
 import { SPOT } from '../gathering.js';
 
-// Windy Canyon (remade from scratch 2026-12-06, docs/remakes/windy-canyon.md, the player's pick "A, The Windiest
-// Spot on the Island"): painted (render/windycanyon/, `painted: 'windycanyon'`), 3000 wide. Once the island's most
-// famous wind sight; since festival night there is no wind, and the Rockhound Kids keep the show going by hand. West
-// to east the climb rises: the Petal Meadow chimes on the riverbed floor; the west butte (a ladder up its face, a
-// shelf off its side) and the forecast board (WIND TODAY: NONE); the spire, its shelf and a rope bridge across; the
-// Great Arch, its banner hanging limp, the souvenir stall in its shade (genuine canyon wind, bottled before it
-// stopped); beside the arch the Kids' giant homemade bellows, headbutted in turns, whose puff is your lift up to the
-// long bridge; the east walls, the Rootwood Hollow cave in their foot, and on top the windmill (a Kid walks its wheel)
-// and the road to Ember Crag. After the finale the wind is back: banner, windsock and sails fly on their own.
+// Windy Canyon (remade from scratch 2026-12-16, docs/remakes/windy-canyon.md), painted (render/stonewind/, `painted:
+// 'stonewind'`). The windiest spot on the island, closed for wind. It blew here so long that the rock turned into wind:
+// waves of striped stone that curl at the top, dust devils, one whole tornado with everybody's furniture still in it.
+// Since festival night there's none of the real thing, so the clouds have parked, the cacti keep the hats they caught, and
+// the Rockhound Kids make wind by hand. West to east: the chime gate and the ticket booth; the hat cacti; the first wave,
+// up whose back you run; the cloud park; two dust devils; the Tornado, climbed by boat, bath and bed; the Kids' seesaw and
+// its horn; the kite a Kid keeps up by running; the Great Swirl, the Hollow's cave in its foot, the windmill and the road
+// to Ember Crag on its back. After the finale the wind is back.
 export default {
   id: 'canyon', name: 'Windy Canyon', theme: 'crag', town: 'crag', world: { x: 138, y: 104 }, perSpawn: 3,
-  width: 3000, height: 1040, groundY: 1000,
-  // (what's underfoot (audio/listen.js groundOf): the canyon floor is sand, the buttes, spire, arch and shelves rock, the bridges wood)
-  underfoot: { butte: 'stone', spire: 'stone', arch: 'stone', shelf: 'stone', bridge: 'wood' },
-  look: { painted: 'windycanyon', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, light: 'canyon', faceAt: 0.32, sky: ['#9cc8f4', '#ffd6b0', '#ffe8cc'], far: '#eab49c', mid: '#e29e84', midTrim: '#c97c54', material: 'canyon', propKeep: 0.8 },
+  width: 3560, height: 1050, groundY: 1000,
+  // (what's underfoot (audio/listen.js groundOf): sand on the floor, rock, and what the Tornado carried off)
+  underfoot: { wave: 'stone', devil: 'stone', swirl: 'stone', band: 'stone', shelf: 'stone', cloud: 'cloud', boat: 'wood', bath: 'stone', bed: 'cloud', door: 'wood', kite: 'cloud' },
+  look: { painted: 'stonewind', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, settle: false, clouds: false, noFace: true, rainbow: 0, critters: [], noAmbient: true, light: 'canyon', sky: ['#5fc4d6', '#b4e8dc', '#fff0cc'], far: '#c8b0dc', mid: '#f0b0a0', midTrim: '#d07a7c', material: 'canyon', propKeep: 0.8 },
   zones: [
     { name: 'Dry Riverbed', from: Infinity, color: '#c97a3a' },
-    { name: 'Cliff Shelves', from: 900, color: '#b05a4a' },
-    { name: 'Windy Top', from: 600, color: '#6a7ad0' },
+    { name: 'Cloud Park', from: 880, color: '#6ab0c8' },
+    { name: 'Windy Top', from: 470, color: '#6a7ad0' },
   ],
-  // (the riverbed floor runs the whole way; the rock stands behind it, its tops and shelves the ledges)
-  terrain: [[0, 1000], [3000, 1000]],
-  // The rock (each painted from its top down to the floor), its shelves, and the rope bridges between the tops.
+  // two long low swells in the riverbed
+  terrain: [[0, 1000], [430, 1000], [560, 972], [760, 972], [880, 1000], [2112, 1000], [2262, 964], [2420, 964], [2560, 1000], [3560, 1000]],
   platforms: [
-    { x: 270, y: 760, w: 340, bare: true, art: 'butte' },
-    { x: 610, y: 760, w: 210, bare: true, art: 'bridge' },
-    { x: 820, y: 760, w: 100, bare: true, art: 'shelf', root: 'right' },
-    { x: 900, y: 540, w: 180, bare: true, art: 'spire' },
-    { x: 1080, y: 540, w: 180, bare: true, art: 'bridge' },
-    { x: 1260, y: 540, w: 700, bare: true, art: 'arch' },
-    { x: 1960, y: 540, w: 410, bare: true, art: 'bridge' },
-    { x: 2250, y: 780, w: 170, bare: true, art: 'shelf', root: 'right' },
-    { x: 2370, y: 540, w: 230, bare: true, art: 'butte' },
-    { x: 2560, y: 400, w: 440, bare: true, art: 'butte' },
+    // the first wave's back, up to its crest
+    { x: 470, y: 770, w: 468, pts: [[470, 944], [560, 896], [660, 842], [760, 794], [830, 772], [900, 770], [938, 770]], bare: true, art: 'wave' },
+    // the parked clouds, one by one up to the dust devils
+    { x: 972, y: 916, w: 88, bare: true, art: 'cloud', noSpawn: true },
+    { x: 970, y: 736, w: 86, bare: true, art: 'cloud', noSpawn: true }, { x: 1082, y: 690, w: 84, bare: true, art: 'cloud', noSpawn: true },
+    { x: 1200, y: 636, w: 104, bare: true, art: 'devil' }, { x: 1346, y: 572, w: 96, bare: true, art: 'devil' },
+    // the Tornado: somebody's door, the rowing boat, the bath, the bed, and three turns of the stone itself
+    { x: 1484, y: 546, w: 78, bare: true, art: 'door', noSpawn: true },
+    { x: 1580, y: 916, w: 88, bare: true, art: 'boat', noSpawn: true }, { x: 1648, y: 834, w: 144, bare: true, art: 'band' },
+    { x: 1806, y: 758, w: 82, bare: true, art: 'bath', noSpawn: true }, { x: 1606, y: 682, w: 228, bare: true, art: 'band' },
+    { x: 1850, y: 604, w: 92, bare: true, art: 'bed', noSpawn: true }, { x: 1562, y: 516, w: 322, bare: true, art: 'band' },
+    { x: 1480, y: 386, w: 480, bare: true, art: 'band' },
+    // the kite, kept up by a Kid who runs
+    { x: 1998, y: 402, w: 92, bare: true, art: 'kite', drift: { dx: 516, period: 15 }, noSpawn: true },
+    // the Great Swirl: its crown and its long back; two ledges up its face
+    { x: 2640, y: 400, w: 920, pts: [[2640, 414], [2690, 402], [2760, 400], [3560, 400]], bare: true, art: 'swirl' },
+    { x: 2912, y: 700, w: 250, bare: true, art: 'shelf' }, { x: 3196, y: 618, w: 250, bare: true, art: 'shelf' },
   ],
-  // Ladders lashed up the rock faces, each from a floor to a floor.
+  // Ladders of knotted windsocks: up the first wave's lip, up the Great Swirl in two goes.
   ropes: [
-    { x: 304, top: 760, bottom: 1000, ladder: true },
-    { x: 912, top: 540, bottom: 760, ladder: true },
-    { x: 2276, top: 780, bottom: 1000, ladder: true },
-    { x: 2408, top: 540, bottom: 780, ladder: true },
-    { x: 2582, top: 400, bottom: 540, ladder: true },
+    { x: 862, top: 771, bottom: 996, ladder: true },
+    { x: 3010, top: 700, bottom: 1000, ladder: true },
+    { x: 3396, top: 400, bottom: 618, ladder: true },
   ],
-  // The Kids' bellows: its puff lifts you (Up to ride it) from the riverbed up to the long bridge.
-  updrafts: [{ x: 2120, w: 44, top: 500, bottom: 1000, kind: 'bellows' }],
-  // The canyon's painted scenery (render/windycanyon/), each a thing the studio's Layout tool picks and drags.
+  // The lowest cloud and the bed are the bouncy ones.
+  springs: [
+    { x: 1016, y: 916, w: 84, sag: 8, up: 218, kind: 'painted', art: 'cloud' },
+    { x: 1896, y: 604, w: 86, sag: 6, up: 250, kind: 'painted', art: 'bed' },
+  ],
+  // The Kids' wind machine: its horn's puff lifts you (Up to ride it) over the bed, nearly to the kite.
+  updrafts: [{ x: 1990, w: 46, top: 480, bottom: 1000, kind: 'bellows' }],
+  // The canyon's painted scenery (render/stonewind/), each a thing the studio's Layout tool picks and drags.
   scenery: [
-    { kind: 'forecast', x: 730 },
-    { kind: 'stall', x: 1660 },
-    { kind: 'windsock', x: 1030, y: 540 },
-    { kind: 'windmill', x: 2720, y: 400 },
+    { kind: 'booth', x: 206 },
+    { kind: 'hatcactus', x: 284, k: 0 }, { kind: 'hatcactus', x: 416, k: 1 }, { kind: 'hatcactus', x: 1308, k: 2 }, { kind: 'hatcactus', x: 2704, k: 3 }, { kind: 'hatcactus', x: 2776, k: 4 },
+    { kind: 'wave', x: 396, foot: 800, cx: 950 },
+    { kind: 'banner', x0: 1004, x1: 1232, y: 802 },
+    { kind: 'meter', x: 1164 },
+    { kind: 'forecast', x: 640 },
+    { kind: 'tornado', x: 1720, top: 386 },
+    { kind: 'stall', x: 1494 },
+    { kind: 'machine', x: 1990 },
+    { kind: 'windsock', x: 1560, y: 386 },
+    { kind: 'swirl', x: 2690, face: 2852, r: 118 },
+    { kind: 'windmill', x: 3010, y: 400 },
+    { kind: 'tumbleweed', x: 1890, y: 386, run: 250 },
+    { kind: 'notice', x: 3130, y: 850 },
+    { kind: 'eddy', x: 3480, y: 840, r: 30 }, { kind: 'eddy', x: 2976, y: 544, r: 30 }, { kind: 'eddy', x: 3100, y: 474, r: 20 },
   ],
-  // Its monsters spawn by the field rule from its own floors (data/climb.js lay(), worked out below with the other
-  // maps), today's per screen kept on the wider map.
-  // (the riverbed holds 7 points, about the old canyon's spacing on its floor: left to itself the rule would put 13 down
-  // there, Rockhound Kids every 70 px)
+  // Its monsters spawn by the field rule from its own floors (data/climb.js lay()); the riverbed holds 7 points, so they
+  // don't herd along the bottom.
   spawnRule: {
     monsters: 24,
     ground: 7,
     zones: [
       { name: 'Dry Riverbed', mobs: ['pebblet'] },
-      { name: 'Cliff Shelves', from: 900, mobs: ['pebblet', 'scorpip'] },
+      { name: 'Cloud Park', from: 900, mobs: ['pebblet', 'scorpip'] },
       { name: 'Windy Top', from: 600, mobs: ['scorpip'] },
     ],
   },
   spawns: [],
-  // Its gathering spots, each on its painted place (render/windycanyon/layout.js sourcesOf): copper on the riverbed
-  // between the spire and the arch, the prickly pear before the west butte, a gem seam under the east walls, gems on
-  // the spire's top, and at night a glittering seam on top of the arch.
+  // Its gathering spots, each on its painted place (render/stonewind/layout.js sourcesOf).
   nodes: [
-    { ...SPOT.ore(1), x: 1130, y: 1000 }, { ...SPOT.fruit(1, 'prickle_pear'), x: 470, y: 1000 }, { ...SPOT.ore(1, { gem: 0.12 }), x: 2470, y: 1000 },
-    { ...SPOT.ore(1, { gem: 0.14 }), x: 976, y: 540 }, { ...SPOT.ore(1, { gem: 0.3, night: true }), x: 1500, y: 540 },
+    { ...SPOT.fruit(1, 'prickle_pear'), x: 350, y: 1000 }, { ...SPOT.ore(1), x: 2330, y: 964 }, { ...SPOT.ore(1, { gem: 0.12 }), x: 3120, y: 1000 },
+    { ...SPOT.ore(1, { gem: 0.14 }), x: 1800, y: 386 }, { ...SPOT.ore(1, { gem: 0.3, night: true }), x: 3240, y: 400 },
   ],
   portals: [
     { id: 'south', x: 70, y: 1000, to: 'meadow1', toPortal: 'north', way: true, signed: true, wipe: ['#bfe0ff', '#e8fff2'], art: { kind: 'chimes', light: '#d6f2c4' } },
-    { id: 'north', x: 2955, y: 400, to: 'crag', toPortal: 'south', way: true, signed: true, wipe: ['#ffa37e', '#ffecd2'], art: { kind: 'road', light: '#ffc89a' } },
+    { id: 'north', x: 3510, y: 400, to: 'crag', toPortal: 'south', way: true, signed: true, wipe: ['#ffa37e', '#ffecd2'], art: { kind: 'road', light: '#ffc89a' } },
   ],
   npcs: [],
   deco: [],
-  // Night light only where something gives it: the souvenir stall's lantern, the Hollow's cave mouth.
-  lamps: [{ x: 1760, y: 924, art: 'stall' }, { x: 2760, y: 950, c: '#9fe8d8', art: 'cave' }],
-  spirit: { x: 1610, y: 440 },
-  habitats: { pebblet: { naps: true, home: { x: 1460, y: 1000 } }, scorpip: { naps: true } },
+  // Night light only where something gives it: the stall's lantern, the booth's bulb, the Hollow's cave mouth.
+  lamps: [{ x: 1446, y: 926, art: 'stall' }, { x: 206, y: 918, art: 'booth' }, { x: 3290, y: 950, c: '#9fe8d8', art: 'cave' }],
+  spirit: { x: 1720, y: 300 },
+  habitats: { pebblet: { naps: true, home: { x: 1720, y: 1000 } }, scorpip: { naps: true } },
 };

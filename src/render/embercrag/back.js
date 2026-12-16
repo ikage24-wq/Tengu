@@ -10,7 +10,7 @@
 //         along its foot, dust motes and embers drifting up
 import { TAU, poly, lin, rgba, mixHex, piece, drawPiece } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
-import { curve } from '../windycanyon/pieces.js';
+import { curve } from '../curve.js';
 
 const LAYERS = { far: 0.05, mid: 0.14, near: 0.3 };
 const both = (ctx, pc) => {

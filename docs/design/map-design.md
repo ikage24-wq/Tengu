@@ -170,3 +170,18 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
 - Went wrong at first: the water also mirrored the "Fish" button. **A mirror shows the place, never the player's buttons.**
 - Went wrong at first: a ride that waits at each end felt broken when you arrived a moment late. **No ride waits over 15
   seconds, and it can be boarded from where you naturally stand.**
+
+**Windy Canyon (2026-12-16).** Rock in the shape of the wind that stopped.
+- Worked: the land itself is the theme. One way of painting stone (every line runs along the shape) made waves, funnels and
+  a swirl, and nothing needed a sign to say what it was.
+- Worked: the steps up the Tornado are things it picked up, so every ledge is also a joke.
+- Went wrong at first: things held by the rock had painted-on grips. **Draw what's held first and the rock over it, so the
+  rock closes round it.**
+- Went wrong at first: one big wall was the stillest part of the map. **A big plain wall needs its own slow movement too**
+  (streaks run along its lines, its holes breathe).
+- Went wrong at first: eyes in a hole blinked through a sign hung over it. **What moves is drawn after what stands: check
+  that nothing was hung in front of it.**
+- Went wrong at first: the last ledge under the crest stopped before the painted rock did. **The floor goes as far as the
+  paint does.**
+- Went wrong at first: companions couldn't find a way up to a ledge 92 high. **Player's jump 100, companions' 88: keep steps
+  at 86 or less.**

@@ -12,7 +12,7 @@ import { TAU, lerp, poly, ell, lin, rad, rgba, mixHex, ribbon, piece } from '../
 import { rng } from '../sproutvillage/ground.js';
 import { letterSign, letterWords } from '../lettering.js';
 import { soft } from '../glade/pieces.js';
-import { curve } from '../windycanyon/pieces.js';
+import { curve } from '../curve.js';
 import { SIZE } from './layout.js';
 
 // the Grove's own colours, light to deep

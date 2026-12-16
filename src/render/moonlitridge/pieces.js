@@ -10,7 +10,7 @@ import { TAU, lerp, poly, ell, lin, rad, rgba, mixHex, ribbon, piece } from '../
 import { rng } from '../sproutvillage/ground.js';
 import { letterSign, letterWords, lettersReady } from '../lettering.js';
 import { soft } from '../glade/pieces.js';
-import { curve } from '../windycanyon/pieces.js';
+import { curve } from '../curve.js';
 
 // the ridge's own colours, light to deep: moonlit violet soil, rime, lavender stone, frosted pine, warm crater light
 export const SOIL = ['#d4d2f2', '#a8a4dc', '#8480c4', '#66609e', '#4c4682'];

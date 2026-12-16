@@ -15,7 +15,7 @@ import { TAU, poly, ell, lin, rad, rgba, mixHex, piece, cr } from '../bossart/ki
 import { rng } from '../sproutvillage/ground.js';
 import { letterWords, lettersReady } from '../lettering.js';
 import { soft } from '../glade/pieces.js';
-import { curve } from '../windycanyon/pieces.js';
+import { curve } from '../curve.js';
 import { BRIDGE, MIRROR, PRISM, SLOT, groundY, ledgeDeep } from './layout.js';
 
 // the cave's own colours, light to deep: its violet slate rock, clear crystal (cyan), amethyst, Prismaris's gilt, the

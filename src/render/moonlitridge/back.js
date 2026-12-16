@@ -8,7 +8,7 @@
 //   near  the frosty slope right behind the floors, rocks and rime grass along its foot, rime motes drifting down
 import { TAU, lerp, poly, ell, lin, rgba, mixHex, piece, drawPiece } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
-import { curve } from '../windycanyon/pieces.js';
+import { curve } from '../curve.js';
 
 const LAYERS = { far: 0.05, mid: 0.13, near: 0.27 };
 const both = (ctx, pc) => {

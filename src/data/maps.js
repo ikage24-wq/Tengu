@@ -210,7 +210,7 @@ export function getMap(id) {
 
 const pack = (id, x, ...mobs) => mobs.map((mob, i) => ({ mob, x: x + (i - (mobs.length - 1) / 2) * 34, y: G, pack: id }));
 
-MAPS.canyon.portals.push({ id: 'hollow', x: 2760, y: 1000, to: 'hollow_gate', toPortal: 'south', label: 'Rootwood Hollow', way: true, signed: true, wipe: ['#9a6a9a', '#ffd0a4'], art: { kind: 'cave', light: '#9fe8d8' } });
+MAPS.canyon.portals.push({ id: 'hollow', x: 3290, y: 1000, to: 'hollow_gate', toPortal: 'south', label: 'Rootwood Hollow', way: true, signed: true, wipe: ['#9a6a9a', '#ffd0a4'], art: { kind: 'cave', light: '#9fe8d8' } });
 
 Object.assign(MAPS, {
   hollow_gate,

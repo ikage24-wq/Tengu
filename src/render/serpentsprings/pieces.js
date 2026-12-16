@@ -14,7 +14,7 @@ import { TAU, poly, ell, lin, rgba, mixHex, piece, ribbon } from '../bossart/kit
 import { rng } from '../sproutvillage/ground.js';
 import { letterWords, lettersReady } from '../lettering.js';
 import { soft } from '../glade/pieces.js';
-import { curve } from '../windycanyon/pieces.js';
+import { curve } from '../curve.js';
 import { DECK, PLANK, BATH, PIPE, groundY, ledgeDeep, pipeAt, pipeNeck } from './layout.js';
 
 // the springs' own colours, light to deep

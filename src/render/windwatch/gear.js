@@ -8,7 +8,7 @@
 // Painted on the bosses' kit as pieces (cached by key, never by time); the rig places them.
 import { cr, poly, ribbon, rgba, lin, ell, piece, drawPiece, TAU } from '../bossart/kit.js';
 
-// The canyon windsock's colours (render/windycanyon/pieces.js: white, RED[2] coral, its grey ring), a step softer.
+// The canyon windsock's old colours (white, RED[2] coral, its grey ring), a step softer.
 export const G = {
   white: { hi: '#ffffff', base: '#fbf5f0', sh: '#eadad2', sh2: '#d8c2b8' },
   coral: { hi: '#ffb29a', base: '#ef8466', sh: '#d86a50', sh2: '#b85640' },

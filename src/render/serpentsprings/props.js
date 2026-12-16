@@ -10,7 +10,7 @@ import { TAU, poly, ell, lin, rgba, mixHex, piece, ribbon } from '../bossart/kit
 import { rng } from '../sproutvillage/ground.js';
 import { letterWords } from '../lettering.js';
 import { soft } from '../glade/pieces.js';
-import { curve } from '../windycanyon/pieces.js';
+import { curve } from '../curve.js';
 import { EARTH, CRUST, WOOD, DARK, TILE_C, PAPER, JADE, WATER, NOREN, RED, ROSE, LEAF, BRASS, F, box, sideLit, topLit, heart, rose } from './pieces.js';
 
 // The onsen mark: a round bowl's oval and three wisps of steam over it, in one colour.

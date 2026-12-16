@@ -22,7 +22,8 @@ const WANT = {
   lagoon: { ledges: { conch: 'stone', netloft: 'wood', angler: 'cloud', whale: 'cloud', rib: 'wood', fluke: 'cloud', tray: 'wood', octopus: 'cloud', hammock: 'cloud', nautilus: 'cloud', balcony: 'stone', gallery: 'stone' }, floor: [[100, 'wood'], [400, 'sand'], [1000, 'wood'], [3300, 'stone'], [4060, 'wood']] },
   woods: { ledges: { branch: 'wood', canopy: 'wood', willowtop: 'grass', limb: 'wood', bridge: 'wood', twig: 'wood', dock: 'wood' }, floor: [[300, 'grass']] },
   glade: { ledges: { balcony: 'wood', rail: 'wood', box: 'wood', billboard: 'wood' }, floor: [[1200, 'grass']] },
-  canyon: { ledges: { butte: 'stone', bridge: 'wood', shelf: 'stone', spire: 'stone', arch: 'stone' }, floor: [[100, 'sand']] },
+  // (its kite flies: tests/stonewind.test.js)
+  canyon: { ledges: { wave: 'stone', cloud: 'cloud', devil: 'stone', door: 'wood', boat: 'wood', band: 'stone', bath: 'stone', bed: 'cloud', swirl: 'stone', shelf: 'stone' }, floor: [[100, 'sand']] },
   crag: { ledges: { roof: 'stone', rock: 'stone', guard: 'stone', terrace: 'stone', chimney: 'stone' }, floor: [[1500, 'sand']] },
   grove: { ledges: { bough: 'wood', crown: 'wood', balcony: 'wood', deck: 'wood' }, floor: [[1000, 'grass']] },
   ruins: { ledges: { gatehouse: 'stone', rampart: 'stone', yard: 'stone', tower: 'stone' } },

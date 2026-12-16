@@ -1,5 +1,5 @@
 // Where everything in painted Moonlit Ridge stands, read from its map (data/maps.js ridge, and any layout edited in
-// Tengu Studio laid over it), like Windy Canyon's (render/windycanyon/layout.js). Nothing here is a position of its
+// Tengu Studio laid over it), like Windy Canyon's (render/stonewind/layout.js). Nothing here is a position of its
 // own: the den hill, the tor and Howling Rock are the map's platforms (by `art`), the moon gate's lintel too; the ropes
 // are its ropes; the moonbeam through the gate is its updraft; the den, the crater, the pines, the marshmallow sign and
 // the bucket of toasting sticks are its `scenery`; the crater's warmth, the den's glow and the path lantern are its

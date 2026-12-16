@@ -12,7 +12,7 @@
 // it's all darker.
 import { TAU, poly, ell, lin, rgba, mixHex, piece, drawPiece } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
-import { curve } from '../windycanyon/pieces.js';
+import { curve } from '../curve.js';
 import { CRYS, AMETH, SUN } from './pieces.js';
 
 const LAYERS = { far: 0.06, back: 0.14, near: 0.28 };

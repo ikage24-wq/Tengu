@@ -9,7 +9,7 @@
 // As you climb, the cloud country sinks below you (each layer by its depth: the near puffs fastest, the far range least).
 import { TAU, poly, ell, lin, rgba, mixHex, piece, drawPiece } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
-import { curve } from '../windycanyon/pieces.js';
+import { curve } from '../curve.js';
 import { BACK } from './layout.js';
 import { FROST, aroundEll, aroundPts } from './pieces.js';
 

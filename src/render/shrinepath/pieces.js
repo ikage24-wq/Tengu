@@ -13,7 +13,7 @@ import { TAU, lerp, poly, ell, lin, rad, rgba, mixHex, piece } from '../bossart/
 import { rng } from '../sproutvillage/ground.js';
 import { letterSign, letterWords, lettersReady } from '../lettering.js';
 import { soft } from '../glade/pieces.js';
-import { curve } from '../windycanyon/pieces.js';
+import { curve } from '../curve.js';
 import { SHRINE, GATE, GREAT, TREE } from './layout.js';
 
 // the hill's own colours, light to deep: warm autumn earth, honey granite, moss, the gates' vermilion, black lacquer,

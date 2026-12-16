@@ -10,7 +10,7 @@
 //         drifting up
 import { TAU, poly, lin, rgba, mixHex, piece, drawPiece, ribbon } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
-import { curve } from '../windycanyon/pieces.js';
+import { curve } from '../curve.js';
 import { LEAF, MOSS, CAP, STONE, clump } from './pieces.js';
 
 const LAYERS = { far: 0.05, mid: 0.14, near: 0.3 };

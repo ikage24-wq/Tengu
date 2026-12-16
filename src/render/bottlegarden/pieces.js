@@ -15,7 +15,7 @@ import { TAU, poly, ell, lin, rad, rgba, mixHex, piece } from '../bossart/kit.js
 import { rng } from '../sproutvillage/ground.js';
 import { letterWords, lettersReady } from '../lettering.js';
 import { soft } from '../glade/pieces.js';
-import { curve } from '../windycanyon/pieces.js';
+import { curve } from '../curve.js';
 import { GLASS, POND, PUFF, groundY, shoulderAt, NECK_AT } from './layout.js';
 
 // the garden's own colours, light to deep

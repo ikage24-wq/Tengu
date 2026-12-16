@@ -21,7 +21,7 @@
 //              through the midpoints, never overshooting; rng(seed): a repeatable random.
 import { TAU, drawPiece, drawPieceRows } from './bossart/kit.js';
 export { soft } from './glade/pieces.js';
-export { curve } from './windycanyon/pieces.js';
+export { curve } from './curve.js';
 export { rng } from './sproutvillage/ground.js';
 
 // ---------- drawing ----------

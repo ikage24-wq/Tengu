@@ -669,7 +669,7 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     if (u.kind === 'fog') continue;
     // (and Petal Meadow's hive its own warm air: render/petalmeadow/)
     if (u.kind === 'hivewarm') continue;
-    // (and Windy Canyon's bellows its own puff: render/windycanyon/)
+    // (and Windy Canyon's horn its own puff: render/stonewind/)
     if (u.kind === 'bellows') continue;
     // (and the Tea Terraces' hot pool its steam: render/teaterraces/)
     if (u.kind === 'steam') continue;

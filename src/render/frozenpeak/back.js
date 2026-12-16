@@ -11,7 +11,7 @@
 // As you climb, the far country sinks a little below you (each layer by its depth).
 import { TAU, poly, ell, lin, rgba, mixHex, piece, drawPiece } from '../bossart/kit.js';
 import { rng } from '../sproutvillage/ground.js';
-import { curve } from '../windycanyon/pieces.js';
+import { curve } from '../curve.js';
 import { soft } from '../glade/pieces.js';
 import { BACK } from './layout.js';
 import { SNOW, ROCK, PINE, GEM } from './pieces.js';

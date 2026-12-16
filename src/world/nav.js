@@ -11,6 +11,12 @@ const JUMP_TOP = 104; // how high a jump goes, at most
 const REACH_SIDE = 44; // how wide a gap a running jump clears
 const JUMP_SIDE = 68; // how far to the side a jump from standing carries them by the time it lands (onto a cloud on its way)
 const DROP_ACROSS = 16; // how far down a running jump across a gap may land (a step down; further falls walk off)
+// Can a rider let go of the air here and still be over that ledge before she's fallen past it? (Walking speed across,
+// gravity down, the air's own rise to start with: physics.js.)
+const drifts = (body, s) => {
+  const t = Math.max(0, s.x1 + 4 - body.x, body.x - (s.x2 - 4)) / 125;
+  return 750 * t * t - 120 * t < s.yAt(Math.max(s.x1, Math.min(s.x2, body.x))) - body.y - 4;
+};
 const INSET = 10; // keep landings this far inside a ledge's ends
 const LIFT_SIDE = 36; // how far beside an updraft's column a ledge can be and still be drifted onto from its top
 
@@ -346,7 +352,7 @@ export function followPath(nav, body, path, tx, near = 4) {
     // the last floor would otherwise turn back for it in mid-air and land on the ledge again, forever.)
     const lastI = path.length ? path[path.length - 1].to : -1;
     const last = lastI >= 0 ? nav.surfaces[lastI] : null;
-    if (last && (body.lifted || (contains(last, body.x) && (body.vy > 0 || firstBelow(nav, body.x, body.y) === lastI))) && body.y < last.yAt(Math.max(last.x1, Math.min(last.x2, body.x))) - 4) {
+    if (last && ((body.lifted && drifts(body, last)) || (contains(last, body.x) && (body.vy > 0 || firstBelow(nav, body.x, body.y) === lastI))) && body.y < last.yAt(Math.max(last.x1, Math.min(last.x2, body.x))) - 4) {
       toward(Math.max(last.x1 + 10, Math.min(last.x2 - 10, tx)), 3);
       return { intent, lost: false };
     }
@@ -356,7 +362,7 @@ export function followPath(nav, body, path, tx, near = 4) {
     // it only bobs them about in it).
     if (s && (step.kind === 'lift' || body.lifted)) {
       const land = Math.max(s.x1 + INSET, Math.min(s.x2 - INSET, step.land ?? step.x));
-      toward(body.y < s.yAt(land) - 6 ? land : body.lifted?.x ?? step.x, 3);
+      toward(body.y < s.yAt(land) - 6 && (drifts(body, s) || body.y < body.lifted?.top + 24) ? land : body.lifted?.x ?? step.x, 3);
       return { intent, lost: false };
     }
     const onto = s ? Math.max(s.x1 + 10, Math.min(s.x2 - 10, body.x)) : 0;

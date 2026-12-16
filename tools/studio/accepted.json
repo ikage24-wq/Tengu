@@ -1,4 +1,24 @@
 {
+  "canyon": {
+    "at": "2026-12-16",
+    "said": "heavily polish them make them feel alive, unique fun, fitting their own theme, and then heavily recheck them (standing order 2026-12-16; every finding looked at)",
+    "score": 30,
+    "checks": {
+      "bare-walls": {
+        "bad": 7,
+        "warn": 7,
+        "value": 0.227
+      },
+      "fight-band": {
+        "bad": 0,
+        "warn": 2
+      },
+      "tips": {
+        "bad": 7,
+        "warn": 0
+      }
+    }
+  },
   "cave": {
     "at": "2026-12-07",
     "said": "Yes, test and commit",
