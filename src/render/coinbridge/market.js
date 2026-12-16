@@ -300,7 +300,7 @@ export const chimney = (trade) => piece(`cb:chimney:${trade}`, [-22, -54, 22, SN
     c.arc(0, -27, 17, -0.95, -0.95 - TAU + 0.75, true);
     c.closePath();
     P.add(c, rad(-5, -33, 26, [[0, '#fff2a8'], [0.6, '#ffce54'], [1, '#e89a3c']]), true, { lw: 2 });
-    for (const [x, y, r] of [[-8, -33, 2.6], [-3, -20, 3], [8, -21, 2], [-10, -24, 1.6]]) P.detail(ell(x, y, r, r), '#d08838');
+    for (const [x, y, r] of [[-8, -32, 3], [5, -19, 2.6]]) P.detail(ell(x, y, r, r), '#d08838');
   } else {
     wall(P, rect(-9, -26, 18, 26 + SNUG), [-9, -26, 9, SNUG], { seed: 5, h: 10, w: 12 });
     course(P, -12, -30, 24, 6);
@@ -381,10 +381,13 @@ export const till = (h) => piece(`cb:till:${h}`, [-84, -h - 12, 84, SNUG], (P) =
     const key = P.add(ell(x, y, 6.2, 6), lin(x - 5, y - 6, x + 5, y + 6, [[0, M[0]], [0.5, M[1]], [1, M[2]]]), true, { lw: 1.2 });
     P.detail(ell(x, y + 0.4, 4.7, 4.4), mixHex(M[1], M[2], 0.35), { clip: key });
     P.detail(ell(x, y - 0.5, 4.5, 4.1), mixHex(M[1], M[0], 0.5), { clip: key });
-    // (each stamped with what it's for: a coin or two or three, a cross, a tick)
+    // (each stamped with what it's for: take away, add, equals, a cross, a tick; no pips, eighteen keys of dots are a crowd)
     const kind = (k * 2 + r * 5) % 5;
     const ink = mixHex(M[3], M[4], 0.5);
-    if (kind < 3) for (let j = 0; j <= kind; j++) P.detail(ell(x + (j - kind / 2) * 2.7, y - 0.5 + (kind === 2 && j === 1 ? -1.6 : 0.6), 1.1, 1.1), ink);
+    if (kind < 3) {
+      for (const d of kind === 2 ? [-1.3, 1.3] : [0]) P.stroke([[x - 2.1, y - 0.5 + d], [x + 2.1, y - 0.5 + d]], ink, 1.2);
+      if (kind === 1) P.stroke([[x, y - 2.6], [x, y + 1.6]], ink, 1.2);
+    }
     else if (kind === 3) for (const s2 of [-1, 1]) P.stroke([[x - 1.7, y - 0.5 - 1.7 * s2], [x + 1.7, y - 0.5 + 1.7 * s2]], ink, 1.2);
     else P.stroke([[x - 2, y - 0.6], [x - 0.6, y + 1], [x + 2.1, y - 2.2]], ink, 1.3);
   }

@@ -94,7 +94,7 @@ export default {
   portals: [
     { id: 'west', x: 60, y: 1060, to: 'tea', toPortal: 'east', label: 'Tanuki Tea Terraces', way: true, signed: true, wipe: ['#94c8a0', '#fff2cc'], art: { kind: 'geode', peek: 'tea' } },
     { id: 'east', x: 2240, y: 330, to: 'sky', toPortal: 'west', label: 'Sky Garden', way: true, signed: true, wipe: ['#8fc8ff', '#fff6ee'], art: { kind: 'geode', peek: 'sky' } },
-    { id: 'boss', x: 2440, y: 1700, to: 'bossroom', toPortal: 'west', label: 'Crystal Throne', way: true, signed: true, wipe: ['#3a2f7a', '#c9b6ff'], art: { kind: 'oldthrone' } },
+    { id: 'boss', x: 2440, y: 1700, to: 'bossroom', toPortal: 'west', label: 'Crystal Throne', way: true, signed: true, labelAt: 85, wipe: ['#3a2f7a', '#c9b6ff'], art: { kind: 'oldthrone' } },
   ],
   npcs: [],
   deco: [],

@@ -81,11 +81,9 @@ export const crowHead = () => piece('ch:crowhead', [-30, -58, 30, 8], (P) => {
     P.add(poly(cr([q(0.3, -0.2), q(0.62, -0.5), q(0.9, -0.3), q(1.02, 0), q(0.9, 0.3), q(0.62, 0.5), q(0.3, 0.2)], true, 5)), rad(cx, cy, R, [[0.4, c1], [1, c0]]), true, { lw: 1.3 });
   }
   const d = P.add(ell(cx, cy, 10.4, 10), rad(cx - 2, cy - 3, 12, [[0, '#d89c64'], [0.7, '#b47850'], [1, '#98604c']]), true, { lw: 1.4 });
-  for (let k = 0; k < 22; k++) {
-    const a = k * 2.4;
-    const r = 8.8 * Math.sqrt((k + 0.5) / 22);
-    P.detail(ell(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.2, 1.2), k % 3 ? rgba('#ffe0a0', 0.75) : rgba('#7c4c44', 0.5), { clip: d });
-  }
+  // (one soft cushion, its rim lit: never a field of seeds)
+  P.detail(ell(cx + 1, cy + 1.6, 5.6, 5.2), rgba('#7c4c44', 0.4), { clip: d, blur: 2.4 });
+  P.stroke(cr([[cx - 7.4, cy + 1], [cx - 6.6, cy - 4], [cx - 2, cy - 7.2]], false, 6), rgba('#ffe0a0', 0.6), 2, { clip: d });
   // its straw hat, pushed back, the brim over its top petals
   const t = P.add(poly(cr([[-13, -30], [-11.6, -44], [-5, -53], [6, -53], [12, -44], [14.6, -31], [1, -27]], true, 6)), lin(-13, -50, 14, -28, [[0, HAY[0]], [0.5, HAY[1]], [1, HAY[2]]]), true);
   P.detail(poly(ribbon(cr([[-14, -35.4], [0, -32], [15, -36.4]], false, 6), () => 6, { n: 1 })), '#f07478', { clip: t });

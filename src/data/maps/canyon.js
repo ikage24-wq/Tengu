@@ -89,7 +89,7 @@ export default {
   ],
   portals: [
     { id: 'south', x: 70, y: 1000, to: 'meadow1', toPortal: 'north', way: true, signed: true, wipe: ['#bfe0ff', '#e8fff2'], art: { kind: 'chimes', light: '#d6f2c4' } },
-    { id: 'north', x: 3510, y: 400, to: 'crag', toPortal: 'south', way: true, signed: true, wipe: ['#ffa37e', '#ffecd2'], art: { kind: 'road', light: '#ffc89a' } },
+    { id: 'north', x: 3510, y: 400, to: 'crag', toPortal: 'south', way: true, signed: true, labelAt: 116, wipe: ['#ffa37e', '#ffecd2'], art: { kind: 'road', light: '#ffc89a' } },
   ],
   npcs: [],
   deco: [],

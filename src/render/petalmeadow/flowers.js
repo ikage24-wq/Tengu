@@ -136,16 +136,13 @@ export const bell = (len, stemAt) => piece(`pm:bell:${len}:${stemAt}`, [-stemAt 
   P.detail(ell(L * 0.46, 20, L * 0.36, 11, 0.1), rgba('#ffffff', 0.5), { clip: b, blur: 6 });
   P.detail(ell(L * 0.5, 70, L * 0.5, 14, 0.3), rgba(FOX[4], 0.34), { clip: b, blur: 6 });
   P.detail(poly(ribbon(cr([[-4, 3.4], [L * 0.34, 2], [L * 0.72, 3], [L + 1, -2]], false, 7), () => 3.4, { n: 1 })), rgba('#ffffff', 0.85), { clip: b });
-  // the mouth: five soft lobes rolled back, the lowest the longest, and the freckles down its throat
+  // the mouth: five soft lobes rolled back, the lowest the longest, and soft streaks leading down its throat (never spots: they read as little holes)
   const m = poly(cr([[L + 2, -6], [L + 11, -7], [L + 19, 2], [L + 20, 12], [L + 25, 22], [L + 22, 36], [L + 25, 50], [L + 18, 62], [L + 16, 78], [L + 4, 88], [L - 8, 86], [L - 14, 76], [L - 9, 56], [L - 4, 24], [L - 2, 4]], true, 7));
   P.add(m, lin(L - 10, 0, L + 24, 30, [[0, mixHex(FOX[1], FOX[2], 0.4)], [0.45, mixHex(FOX[0], FOX[1], 0.7)], [0.8, FOX[0]], [1, '#ffffff']]), true);
   P.detail(ell(L + 2, 84, 20, 12, 0.3), rgba(FOX[2], 0.4), { clip: m, blur: 4 });
   const throat = poly(cr([[L + 5, 2], [L + 13, 8], [L + 16, 26], [L + 13, 50], [L + 4, 70], [L - 6, 74], [L - 6, 56], [L - 1, 26], [L + 1, 8]], true, 7));
   P.detail(throat, lin(0, 0, 0, 76, [[0, FOX[4]], [0.4, FOX[3]], [0.8, FOX[1]], [1, FOX[0]]]), { clip: m, blur: 1.4 });
-  for (const [x, y, r] of [[8, 37, 1.9], [4, 45, 2.4], [10, 50, 2], [2, 57, 2.8], [8, 62, 2.2], [-1, 68, 2.2]]) {
-    P.detail(ell(L + x, y, r + 1.2, (r + 1.2) * 1.25), '#fff4fb', { clip: m });
-    P.detail(ell(L + x, y, r * 0.8, r * 1.05), '#b850a0', { clip: m });
-  }
+  for (const [x, y, x1, y1, w] of [[9, 24, 9, 56, 2], [4.6, 30, 2.6, 66, 2.6], [0.6, 38, -3.4, 70, 2]]) P.detail(poly(ribbon(cr([[L + x, y], [L + (x + x1) / 2 + 1, (y + y1) / 2], [L + x1, y1]], false, 6), (u) => w * Math.sin(Math.PI * (0.06 + 0.9 * u)), { n: 2 })), rgba('#b850a0', 0.5), { clip: m, blur: 0.5 });
   // the green star it hangs from
   for (const [x, y, a] of [[-12, 5, -0.42], [-9, 15, 0.08], [-12, 24, 0.58]]) petal(P, x, y, a, 30, 12, LEAF, { veins: 1, lw: 1.6 });
   P.add(ell(-13, 14, 8, 11.6), lin(-20, 0, -2, 0, [[0, STEM[0]], [1, STEM[2]]]), true, { lw: 1.6 });
@@ -209,16 +206,15 @@ export const ring = (n, r0, r, tone, off) => piece(`pm:ring:${n}:${r}:${off}`, [
     petal(P, Math.cos(a) * r0, Math.sin(a) * r0 * 0.94, a, l - r0, r * 0.42, S, { tone, veins: 3, curl: 0.1 * (hash(k + n) - 0.5) + 0.05 * Math.cos(a), lw: 1.9, notch: 0.05 });
   }
 }, SOFT);
-// her heart, golden and dusty, the seeds set in turning rows: hidden while she sleeps
+// her heart, a golden cushion of down, longer at the rim: hidden while she sleeps (soft tufts, never rows of seeds)
 export const heart = () => piece('pm:heart', [-56, -54, 56, 56], (P) => {
   P.add(ell(0, 0, 47, 44), rad(-10, -14, 62, [[0, '#fff6c4'], [0.5, '#ffdc7c'], [0.85, '#fab85c'], [1, '#e8945c']]), true);
-  for (let k = 6; k < 170; k++) {
-    const a = k * 2.39996;
-    const r = 44 * Math.sqrt(k / 172);
-    const [x, y] = [Math.cos(a) * r, Math.sin(a) * r * 0.94];
-    const z = 1.5 + 1.2 * (r / 44);
-    P.detail(ell(x + 0.5, y + 1, z * 1.1, z), rgba('#d8824c', 0.45));
-    P.detail(ell(x, y, z, z * 0.88), mixHex('#fff2b0', '#fbb458', hash(k) * 0.4 + (r / 44) * 0.3 + (y > 0 ? 0.2 : 0)));
+  // (each ring of down laid over the one outside it, so it reads as one soft heap)
+  for (const [n, r0, r1, w, c, alpha] of [[34, 25, 44, 6.4, '#f09c50', 0.5], [28, 15, 34, 6.6, '#ffc868', 0.6], [20, 5, 23, 6.4, '#ffe08c', 0.7]]) for (let k = 0; k < n; k++) {
+    const a = ((k + 0.5 * hash(k * 3 + n)) / n) * TAU;
+    const l = r1 * (0.92 + 0.08 * hash(k + n));
+    const b = a + 0.1 * (hash(k * 5 + n) - 0.5);
+    P.detail(poly(ribbon(cr([[Math.cos(a) * r0, Math.sin(a) * r0 * 0.94], [Math.cos(b) * (r0 + l) * 0.5, Math.sin(b) * (r0 + l) * 0.47], [Math.cos(a) * l, Math.sin(a) * l * 0.94]], false, 5), (u) => w * Math.sin(Math.PI * (0.12 + 0.8 * u)), { n: 2 })), rgba(c, alpha), { blur: 0.5 });
   }
   P.detail(ell(-10, -14, 24, 18), rgba('#fffbe0', 0.5), { blur: 8 });
 }, SOFT);
@@ -263,20 +259,20 @@ export const hive = (h) => piece(`pm:hive:${h}`, [-58, -14, 58, h + 10], (P) => 
   for (let k = 0; k <= 48; k++) body.push([B(k / 48) + (k < 44 ? 1.6 * Math.abs(Math.sin((k / 48) * n * Math.PI)) : 0), (k / 48) * h]);
   const b = poly([...body, ...body.slice().reverse().map(([x, y]) => [-x, y])]);
   P.add(b, lin(-46, 0, 50, 0, [[0, C[1]], [0.3, C[0]], [0.66, mixHex(C[1], C[2], 0.8)], [1, mixHex(C[2], C[3], 0.6)]]), true, { lw: 2.1 });
-  // rolls of pressed wax, each with rows of little cells
+  // rolls of pressed wax, smooth ones (never rows of little cells: a crowd of holes is hard to look at)
   for (let k = 1; k < n; k++) {
     const y = (k / n) * h;
     const roll = (d) => cr([[-B(k / n) - 3, y - 2 + d], [0, y + 5 + d], [B(k / n) + 3, y - 2 + d]], false, 8);
     P.detail(poly(ribbon(roll(-1), () => 5, { n: 1 })), rgba(C[4], 0.36), { clip: b, blur: 1.4 });
     P.detail(poly(ribbon(roll(4), () => 3.6, { n: 1 })), rgba('#fffbe0', 0.7), { clip: b, blur: 0.8 });
   }
-  for (let r = 0; r < n; r++) for (let k = -4; k <= 4; k++) {
-    const x = k * 10 + (r % 2) * 5;
-    const y = ((r + 0.5) / n) * h + 4 - (x * x) / 560;
-    if (Math.abs(x) > B((r + 0.5) / n) - 7 || hash(r * 9 + k + 60) < 0.34) continue;
-    const hex = (dx, dy) => poly([0, 1, 2, 3, 4, 5].map((q) => [x + dx + Math.cos((q / 6) * TAU + 0.52) * 3.4, y + dy + Math.sin((q / 6) * TAU + 0.52) * 3.4]));
-    P.detail(hex(0, 0), rgba(C[4], 0.34), { clip: b });
-    P.detail(hex(0.3, 1), hash(r * 5 + k) > 0.5 ? C[2] : C[1], { clip: b });
+  // (a thumb's width of grain in each, where it was pressed on)
+  for (let r = 0; r < n; r++) for (const s of [-1, 1]) {
+    const w = B((r + 0.5) / n);
+    const x = s * w * (0.34 + 0.2 * hash(r * 3 + s + 2));
+    const y = ((r + 0.5) / n) * h + 3 - (x * x) / 560;
+    const l = w * (0.16 + 0.1 * hash(r * 7 + s));
+    P.detail(poly(ribbon(cr([[x - l, y - 0.6 * s], [x, y + 1.4], [x + l, y + 0.6 * s]], false, 6), (u) => 2.4 * Math.sin(Math.PI * (0.06 + 0.88 * u)), { n: 2 })), rgba(C[3], 0.4), { clip: b, blur: 0.4 });
   }
   // the door, a warm light deep inside
   P.add(ell(2, h * 0.56, 12, 11), rad(2, h * 0.6, 13, [[0, '#ffe090'], [0.5, '#e08c40'], [1, '#a85c48']]), true, { lw: 1.7 });

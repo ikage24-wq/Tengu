@@ -21,13 +21,10 @@ export const kettle = (h) => piece(`cb:kettle:${h}`, [-146, -h - 8, 128, SNUG], 
   // the belly
   const b = P.add(smooth([[-50, -h + 2], [50, -h + 2], [80, -h + 28], [99, -92], [101, -56], [88, -20], [74, -6], [-74, -6], [-88, -20], [-101, -56], [-99, -92], [-80, -h + 28]], 7), rad(-38, -118, 190, [[0, G[0]], [0.22, mixHex(G[1], G[0], 0.3)], [0.5, G[1]], [0.78, G[2]], [1, G[3]]]), true, { lw: 2.7 });
   P.detail(smooth([[-84, -110], [-70, -132], [-50, -146], [-44, -140], [-62, -124], [-74, -100], [-80, -84], [-88, -90]], 5), rgba('#ffffff', 0.6), { clip: b, blur: 1 });
-  // beaten all over with a little hammer: soft dents, each with a glint on its lower lip
-  for (let k = 0; k < 46; k++) {
-    const a = hash(k * 1.3) * TAU;
-    const q = Math.sqrt(hash(k * 2.7));
-    const [x, y] = [Math.cos(a) * q * 92, -80 + Math.sin(a) * q * 66];
-    P.detail(ell(x, y, 5.4, 3.8), rgba(G[2], 0.2), { clip: b, blur: 0.8 });
-    P.detail(ell(x + 0.8, y + 1.6, 4, 2), rgba('#fff8c8', 0.3), { clip: b, blur: 0.6 });
+  // beaten with a big soft mallet: a few broad shallow dents far apart (not a crowd of little ones), a glint on each lower lip
+  for (const [x, y, r] of [[-26, -132, 9], [32, -124, 11], [70, -98, 9], [-64, -64, 10], [64, -40, 9], [-58, -28, 8]]) {
+    P.detail(ell(x, y, r, r * 0.62), rgba(G[2], 0.2), { clip: b, blur: 1.6 });
+    P.detail(ell(x + 1, y + r * 0.36, r * 0.75, r * 0.28), rgba('#fff8c8', 0.34), { clip: b, blur: 1 });
   }
   P.detail(rect(-110, -30, 220, 40), lin(0, -30, 0, 0, [[0, rgba('#7a3438', 0)], [1, rgba('#7a3438', 0.5)]]), { clip: b });
   // the hearth it sits on

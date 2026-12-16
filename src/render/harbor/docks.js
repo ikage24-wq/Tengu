@@ -50,7 +50,7 @@ export const steamer = () => piece('hb:steamer', [-104, -116, 112, 22], (P) => {
   const h = poly([[-92, -34], ...cr([[-92, -34], [-40, -28], [20, -28], [70, -34], [102, -46]], false, 6), ...cr([[102, -46], [92, -20], [72, 2], [58, 14]], false, 6), [-66, 14], ...cr([[-66, 14], [-86, -2], [-94, -20], [-92, -34]], false, 5)]);
   P.add(h, lin(0, -46, 0, 14, [[0, CRUST[0]], [0.4, CRUST[1]], [1, CRUST[2]]]), true, { lw: 2.6 });
   seams(P, h, [[[-94, -16], [0, -11], [96, -24]], [[-90, -2], [0, 2], [84, -8]]], CRUST, { joints: false });
-  for (let k = 0; k < 26; k++) P.detail(ell(-78 + 160 * hash(k), -22 + 26 * hash(k + 5), 1.8, 1.4), rgba(CRUST[3], 0.5), { clip: h });
+  for (let k = 0; k < 6; k++) P.detail(ell(-70 + k * 28 + 8 * hash(k), -20 + 24 * hash(k + 5), 2.6, 1.2, 0.2), rgba(CRUST[3], 0.34), { clip: h });
   P.detail(poly(ribbon(cr([[-84, -26], [-30, -20], [50, -22], [88, -34]], false, 6), () => 3, { n: 1 })), rgba('#ffffff', 0.6), { clip: h });
   const edge = cr([[-94, -34], [-40, -28.6], [20, -28.6], [70, -34.6], [104, -47]], false, 12);
   for (let i = 0; i < edge.length; i += 2) P.add(ell(edge[i][0], edge[i][1], 4.6, 4.6), i % 4 ? '#ffffff' : CRUST[0], true, { lw: 1.5 });

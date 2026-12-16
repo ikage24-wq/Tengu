@@ -169,9 +169,9 @@ export const washPiece = (v) => piece(`sd:wash${v}`, [-24, -6, 24, 52], (P) => {
     P.detail(poly([[4, 12], [14, 13], [13, 23], [4, 22]]), '#ffd8e4', { clip: b, stroke: LILAC[3], slw: 1 });
     pegs(P, [-17, 0, 17]);
   } else {
-    // a sea-green dress with dots
+    // a sea-green dress, two cream bands round its hem
     const b = cloth([[-7, 0], [-3, 4], [3, 4], [7, 0], [8, 12], [15, 34], [0, 37], [-15, 34], [-8, 12]], MINT);
-    for (let k = 0; k < 14; k++) P.detail(ell(-12 + hash(k * 3) * 24, 8 + hash(k * 7) * 26, 1.5, 1.5), CREAM[0], { clip: b });
+    for (const y of [26, 31]) P.stroke(cr([[-18, y - 0.6], [0, y + 1.2], [18, y - 0.6]], false, 4), CREAM[0], y > 28 ? 2.6 : 1.4, { clip: b });
     P.stroke(cr([[-9, 12], [0, 14], [9, 12]], false, 4), MINT[3], 2, { clip: b });
     pegs(P, [-6, 6]);
   }

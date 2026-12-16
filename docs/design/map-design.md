@@ -306,3 +306,10 @@ from the same game not a cheap asset flip"; "unique font matching its own area".
   there is nobody: an empty hammock, a spyglass, a boat hook tells the same joke.** No loose eyes or hands either.
 - Worked: putting every small prop big on one sheet, side by side. **Whatever looks like an icon there is redrawn with a
   real shape, one light from the upper left, its own shading.**
+
+**All the finished maps, looked over again (2026-12-17).**
+- Went wrong: some door signs sat across their own gate or behind a roof. **Stand at every door and read its sign in the
+  game;** `labelAt` on a door (or `homesSigned` for the player's home) says how high it hangs.
+- Went wrong: honeycomb, sunflower seeds, polka dots, rivets in rings, hammered dents. Each is right for the thing, and each
+  is a crowd of little holes, which is hard to look at. **Draw the stuff smooth: honey for comb, one soft heart for a
+  sunflower, stripes for dots, ribs for holes in a wheel. A hole that tells the story stays, one, well apart.**

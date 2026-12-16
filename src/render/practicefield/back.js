@@ -144,7 +144,7 @@ const underPiece = (v) => piece(`pf:near:under${v}`, [-70, -30, 70, 24], (P) => 
 }, { lw: 0 });
 
 // ---------- Sunflowers behind the meadow ----------
-// one sunflower, its face turned a little: two rings of petals, a seeded heart, broad leaves
+// one sunflower, its face turned a little: two rings of petals, one soft heart (never a field of seeds), broad leaves
 const flowerHead = (P, x, y, r, turn, seed, pale) => {
   const c = (q) => mixHex(q, '#fff4cc', pale);
   for (const [n, k, l, a0] of [[15, 1, '#f8c04c', 0.2], [13, 0.86, '#ffdc70', 0]]) for (let i = 0; i < n; i++) {
@@ -154,12 +154,8 @@ const flowerHead = (P, x, y, r, turn, seed, pale) => {
     P.detail(poly(cr([[r * 0.3, 0], [R * 0.66, -r * 0.16], [R, 0], [R * 0.66, r * 0.16]].map(f), true, 4)), rad(x, y, r, [[0.3, c('#f0a43c')], [0.7, c(l)], [1, c('#ffeca0')]]));
   }
   const [hx, hy] = [x + turn * r * 0.1, y];
-  P.detail(ell(hx, hy, r * 0.42 * (1 - 0.16 * Math.abs(turn)), r * 0.42), rad(hx, hy, r * 0.44, [[0, c('#a87450')], [0.6, c('#c08854')], [1, c('#e0ac64')]], hx - r * 0.1, hy - r * 0.12));
-  if (r > 9) for (let i = 0; i < 16; i++) {
-    const a = i * 2.4;
-    const d = r * 0.34 * Math.sqrt((i + 0.5) / 16);
-    P.detail(ell(hx + Math.cos(a) * d, hy + Math.sin(a) * d, 0.8, 0.8), rgba('#fff0c0', 0.5));
-  }
+  P.detail(ell(hx, hy, r * 0.42 * (1 - 0.16 * Math.abs(turn)), r * 0.42), rad(hx, hy, r * 0.44, r > 9 ? [[0, c('#a87450')], [0.6, c('#c08854')], [1, c('#e0ac64')]] : [[0, c('#e0a05c')], [1, c('#f0b860')]], hx - r * 0.1, hy - r * 0.12));
+  if (r > 9) P.stroke(cr([[hx - r * 0.3, hy + r * 0.04], [hx - r * 0.25, hy - r * 0.17], [hx - r * 0.06, hy - r * 0.3]], false, 6), rgba('#fff0c0', 0.55), r * 0.07);
 };
 const sunPiece = (v) => piece(`pf:near:sunflower${v}`, [-34, -112, 34, 8], (P) => {
   const h = 62 + 24 * hash(v * 3 + 1);
@@ -185,8 +181,8 @@ const fieldPiece = (v) => piece(`pf:near:gold${v}`, [-134, -60, 134, 26], (P) =>
     const y = -up(x) * (1 - r * 0.26) - 5 + r * 3 + 4 * hash(k * 5 + r + v);
     const q = 3 + r * 1.2;
     if (r < 2) {
-      P.detail(ell(x, y, q, q * 0.9), '#ffe49c');
-      P.detail(ell(x + 0.4, y, q * 0.42, q * 0.4), '#d8ac80');
+      // (far off a head is only a dab of gold: no dark middles, or the bank fills with little holes)
+      P.detail(ell(x, y, q * 1.25, q * 0.72, 0.5 * (hash(k * 7 + r) - 0.5)), k % 2 ? '#ffe49c' : '#ffd888');
     } else flowerHead(P, x, y, q + 0.6, hash(k) - 0.5, k + r, 0.42);
   }
 }, { lw: 0 });

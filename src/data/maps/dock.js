@@ -44,7 +44,7 @@ export default {
     { kind: 'ferry', x: 2270 },
   ],
   portals: [
-    { id: 'west', x: 60, y: 776, to: 'trainfield', toPortal: 'east', label: 'Practice Field', way: true, signed: true, labelAt: 118, wipe: ['#e8fff2', '#ffd0e0'], art: { kind: 'oars', light: '#e0ffd0' } },
+    { id: 'west', x: 60, y: 776, to: 'trainfield', toPortal: 'east', label: 'Practice Field', way: true, signed: true, labelAt: 140, wipe: ['#e8fff2', '#ffd0e0'], art: { kind: 'oars', light: '#e0ffd0' } },
     // (One way, as meant: the tutorial island is left once and for all.)
     { id: 'boat', x: 2136, y: 800, to: 'sprout', toPortal: 'start', label: 'Boat to Sprout Village', oneWay: true, way: true, labelAt: 154, wipe: ['#fff2d0', '#bfe8ff'], art: { kind: 'gangway', light: '#fff0c0' } },
   ],

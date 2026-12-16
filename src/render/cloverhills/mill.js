@@ -76,7 +76,8 @@ export const upright = (h, s) => piece(`ch:upright:${h}:${s}`, [-16, -6, 16, h +
 }, { out: OWN, lw: 1.6 });
 export const hub = () => piece('ch:hub', [-19, -19, 19, 19], (P) => {
   P.add(ell(0, 0, 16, 16), lin(0, -16, 0, 16, [[0, IRON[0]], [0.5, IRON[1]], [1, IRON[3]]]), true, { lw: 1.9 });
-  for (let k = 0; k < 8; k++) P.detail(ell(Math.cos((k / 8) * TAU) * 11.6, Math.sin((k / 8) * TAU) * 11.6, 1.7, 1.7), IRON[3]);
+  // (four short ribs holding it, not a ring of bolt holes)
+  for (let k = 0; k < 4; k++) { const a = ((k + 0.5) / 4) * TAU; P.stroke([[Math.cos(a) * 8.6, Math.sin(a) * 8.6], [Math.cos(a) * 13.2, Math.sin(a) * 13.2]], IRON[3], 2.2); }
   P.add(ell(0, 0, 7, 7), lin(0, -7, 0, 7, [[0, '#ffe890'], [1, '#d88c30']]), true, { lw: 1.6 });
   P.detail(ell(-2, -2.4, 2.2, 1.6, -0.6), rgba('#ffffff', 0.8));
 }, { out: OWN, lw: 1.9 });
@@ -193,7 +194,7 @@ export const trolley = (w, up) => piece(`ch:trolley:${w}:${up}`, [-8, -up - 12, 
 }, { out: OWN, lw: 1.5 });
 export const pulley = (r) => piece(`ch:pulley:${r}`, [-r - 3, -r - 3, r + 3, r + 3], (P) => {
   P.add(ell(0, 0, r, r), lin(0, -r, 0, r, [[0, IRON[0]], [1, IRON[2]]]), true, { lw: 1.6 });
-  for (let k = 0; k < 3; k++) P.detail(ell(Math.cos((k / 3) * TAU) * r * 0.52, Math.sin((k / 3) * TAU) * r * 0.52, r * 0.2, r * 0.2), IRON[3]);
+  for (let k = 0; k < 3; k++) P.stroke([[Math.cos((k / 3) * TAU) * r * 0.3, Math.sin((k / 3) * TAU) * r * 0.3], [Math.cos((k / 3) * TAU) * r * 0.74, Math.sin((k / 3) * TAU) * r * 0.74]], IRON[3], r * 0.16); // (spokes, not holes)
   P.detail(ell(0, 0, r * 0.16, r * 0.16), '#ffd860');
 }, { out: OWN, lw: 1.6 });
 // a post for a cable or a rope: foot at (0, 0), `h` high

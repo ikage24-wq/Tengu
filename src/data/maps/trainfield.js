@@ -35,8 +35,8 @@ export default {
     { kind: 'crate', x: 2274 },
   ],
   portals: [
-    { id: 'west', x: 60, y: 800, to: 'dawnbeach', toPortal: 'east', label: 'Dawnlight Beach', way: true, signed: true, labelAt: 112, wipe: ['#ffe0b8', '#bff0ee'], art: { kind: 'bamboo', light: '#ffe8c0' } },
-    { id: 'east', x: 2496, y: 800, to: 'dock', toPortal: 'west', label: 'Sunny Dock', way: true, signed: true, labelAt: 112, wipe: ['#bfe8ff', '#fff2d0'], art: { kind: 'bamboo', light: '#c8f0ff' } },
+    { id: 'west', x: 60, y: 800, to: 'dawnbeach', toPortal: 'east', label: 'Dawnlight Beach', way: true, signed: true, labelAt: 128, wipe: ['#ffe0b8', '#bff0ee'], art: { kind: 'bamboo', light: '#ffe8c0' } },
+    { id: 'east', x: 2496, y: 800, to: 'dock', toPortal: 'west', label: 'Sunny Dock', way: true, signed: true, labelAt: 128, wipe: ['#bfe8ff', '#fff2d0'], art: { kind: 'bamboo', light: '#c8f0ff' } },
   ],
   npcs: [{ id: 'kuro', x: 690 }],
   deco: [],

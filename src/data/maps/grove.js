@@ -18,7 +18,7 @@ export default {
   width: 4000, height: 1040, groundY: 960,
   // (what's underfoot (audio/listen.js groundOf): moss and flagstones; books, boughs, boards and brooms are wood)
   underfoot: { book: 'wood', shelf: 'wood', porch: 'wood', broom: 'wood', bough: 'wood', perch: 'wood', crest: 'wood', saucer: 'stone', brim: 'cloud', dream: 'cloud', chime: 'wood' },
-  look: { painted: 'loosespell', floor: 'painted', ropes: 'painted', homesSigned: true, props: [], edges: null, drift: false, settle: false, clouds: false, noFace: true, rainbow: 0, critters: [], noAmbient: true, light: 'moonrise', faceAt: 0.32, sky: ['#a3aae8', '#cfe6f2', '#f2f7e2'], far: '#c2d6f0', mid: '#b9c2ee', midTrim: '#8f99d2', material: 'moonpath', propKeep: 0.8 },
+  look: { painted: 'loosespell', floor: 'painted', ropes: 'painted', homesSigned: 102, props: [], edges: null, drift: false, settle: false, clouds: false, noFace: true, rainbow: 0, critters: [], noAmbient: true, light: 'moonrise', faceAt: 0.32, sky: ['#a3aae8', '#cfe6f2', '#f2f7e2'], far: '#c2d6f0', mid: '#b9c2ee', midTrim: '#8f99d2', material: 'moonpath', propKeep: 0.8 },
   terrain: [[0, 860], [400, 860], [560, 960], [2520, 960], [2680, 860], [4000, 860]],
   platforms: [
     // the library's books, on their way home to the shelf

@@ -535,8 +535,8 @@ for (const h of Object.values(SWEETHEARTS)) {
   town.npcs.push({ id: h.id, x: h.x });
   (town.townPieces ??= []).push([`swhouse_${h.id}`, h.house]);
   // (a painted town whose homes carry their own painted name signs, look.homesSigned, shows the door's name tag only when
-  // you stand at it, like its other signed doors)
-  town.portals.push({ id: `swh_${h.id}`, x: h.house, y: Math.round(groundOf(town, h.house)), to: `swh_${h.id}`, toPortal: 'door', label: `${h.name}'s House`, door: true, ...(town.look?.homesSigned ? { signed: true } : {}) });
+  // you stand at it, like its other signed doors; a number is how high the tag hangs, clear of the painted sign)
+  town.portals.push({ id: `swh_${h.id}`, x: h.house, y: Math.round(groundOf(town, h.house)), to: `swh_${h.id}`, toPortal: 'door', label: `${h.name}'s House`, door: true, ...(town.look?.homesSigned ? { signed: true, ...(town.look.homesSigned > 1 ? { labelAt: town.look.homesSigned } : {}) } : {}) });
   MAPS[`swh_${h.id}`] = {
     id: `swh_${h.id}`, name: `${h.name}'s House`, theme: town.theme, isTown: true, private: true, indoor: true, town: town.town, music: town.music,
     // (Just tall enough that the camera shows the whole wall up to the ceiling line, with you on

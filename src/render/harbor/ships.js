@@ -143,7 +143,8 @@ export const walk = (w, n, deep) => piece(`hb:walk:${w}:${n}:${deep}`, [-8, -10,
     for (let k = 0; k < 4; k++) P.stroke(cr([[x - 4 + k * 2.6, 14], [x - 4.4 + k * 2.8, deep * 0.5], [x - 4 + k * 2.6, deep]], false, 3), rgba(TAR[4], 0.4), 0.9, { clip: p });
     for (let k = 0; k < 3; k++) P.add(poly(ribbon([[x - 7.6, 30 + k * 4], [x + 7.6, 32 + k * 4]], () => 3.4, { n: 2 })), ROPE[1], true, { lw: 1 });
     P.detail(rect(x - 8, 66, 16, 7), rgba('#58b898', 0.8), { clip: p, blur: 0.6 });
-    for (let k = 0; k < 5; k++) P.add(ell(x - 5 + k * 2.5, 72 + 4 * hash(x + k), 1.7, 1.5), k % 2 ? '#f0e4d8' : '#c8b8c4', true, { lw: 0.8 });
+    // (weed hung from it: never a crust of little round things)
+    for (const q of [-4, 0.5, 4.6]) P.detail(poly(ribbon([[x + q, 70], [x + q + 1.4, 75], [x + q - 0.6, 78 + 5 * hash(x + q)]], (u) => 3.6 * (1 - 0.7 * u), { n: 5 })), q ? '#6cc4a0' : '#98dcb4', { clip: p });
   }
   for (let x = 24; x < w - 60; x += 72) P.stroke([[x + 6, 46], [x + 66, 14]], TAR[3], 5);
   for (let x = 24; x < w - 60; x += 72) P.stroke([[x + 6, 45], [x + 66, 13]], TAR[1], 2.4);
@@ -155,7 +156,7 @@ export const walk = (w, n, deep) => piece(`hb:walk:${w}:${n}:${deep}`, [-8, -10,
     const C = c > 0.93 ? PAINTS.sky : c < 0.05 ? PAINTS.pink : RAW;
     P.add(soft(x, -1.6 + 0.7 * hash(k), l - 0.6, 11, 2), lin(0, -2, 0, 9, [[0, mixHex(C[1], C[0], 0.65)], [0.4, C[1]], [1, C[2]]]), true, { lw: 1.3 });
     P.stroke([[x + 2, 0.6], [x + l - 3, 0.6]], rgba('#ffffff', 0.6), 1);
-    for (const q of [3, l - 4]) P.detail(ell(x + q, 4.6, 0.9, 0.9), C[4]);
+    if (k % 3 === 0) P.detail(ell(x + l * 0.5, 4.6, 1, 0.9), rgba(C[4], 0.7)); // (a nail here and there, not a dotted line)
     x += l;
   }
 }, { out: OWN });
@@ -177,7 +178,11 @@ export const dock = (w, n, deep, key = '') => piece(`hb:dock:${w}:${n}:${deep}:$
       const s = soft(x0 + 0.8, y + 0.8, x1 - x0 - 1.6, h - 1.6, 4);
       P.add(s, lin(0, y, 0, y + h, [[0, mixHex(c, STONE[0], 0.4)], [0.5, c], [1, mixHex(c, STONE[3], 0.55)]]), true, { lw: 1.5, clip: wall, lineClip: wall });
       P.stroke([[x0 + 5, y + 3.4], [x1 - 7, y + 3.4]], rgba('#ffffff', 0.5), 1.3, { clip: wall });
-      for (let k = 0; k < 4; k++) P.detail(ell(lerp(x0 + 6, x1 - 6, hash(q + k * 3 + r)), y + 6 + (h - 10) * hash(q * 2 + k + r), 1.4, 1), rgba(STONE[4], 0.28), { clip: wall });
+      // (worn smooth, a soft scrape along one in three: no pits)
+      if (hash(q * 3.1 + r * 5) > 0.66) {
+        const sx = lerp(x0 + 12, x1 - 26, hash(q + r));
+        P.stroke([[sx, y + h * 0.62], [sx + 13, y + h * 0.6]], rgba(STONE[4], 0.18), 1.5, { clip: wall });
+      }
     }
     y += h;
   }

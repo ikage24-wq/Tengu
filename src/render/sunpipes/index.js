@@ -374,7 +374,7 @@ function theDoor(ctx, map, d, time) {
   if (d.kind === 'oldthrone') {
     stand(ctx, T.oldthrone(), d.x, d.y);
     at(ctx, T.plate(d.label), d.x, d.y - 92);
-    at(ctx, T.note(), d.x + 2, d.y - 62, 0.05 * Math.sin(time * 1.1) + 0.2 * brush(map, 'note', d.x, time, 40));
+    at(ctx, T.note(), d.x + 2, d.y - 56, 0.05 * Math.sin(time * 1.1) + 0.2 * brush(map, 'note', d.x, time, 40));
     return;
   }
   if (d.kind === 'darkdoor' || d.kind === 'darkthrone') {

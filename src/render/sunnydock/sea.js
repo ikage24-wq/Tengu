@@ -196,15 +196,15 @@ export const pilePiece = (L, k) => {
     P.detail(b, lin(-w / 2, 0, w / 2, 0, [[0, GREY[1]], [0.4, GREY[2]], [1, GREY[3]]]), { stroke: 'rgba(120,108,128,0.7)', slw: 1.1 });
     for (const q of [-0.24, 0.14]) P.stroke(cr([[q * w, 8], [q * w + lean * 0.5 + 1, h * 0.5], [q * w + lean, h]], false, 5), rgba(GREY[4], 0.36), 1.2, { clip: b });
     wound(P, lean * 0.14, 14, w + 1.5, 3, 0, 2.6);
-    // green from the waterline down, and what's grown on it
+    // green from the waterline down, and a limpet or two sat on it (closed shells, well apart: never a crowd of little holes)
     P.detail(b, lin(0, 20, 0, h, [[0, 'rgba(112,208,176,0)'], [0.12, 'rgba(112,208,176,0.6)'], [0.6, 'rgba(92,184,188,0.56)'], [1, 'rgba(100,188,200,0.6)']]));
-    for (let i = 0; i < 9; i++) {
-      const y = 28 + i * 9.4 + hash(i + k) * 5;
-      const s = hash(i * 3 + k) > 0.5 ? 1 : -1;
-      if (hash(i * 7 + k * 3) < 0.62) continue;
-      const bx = lean * (y / h) + s * w * 0.42;
-      P.detail(ell(bx, y, 3, 2.5), CREAM[1], { stroke: 'rgba(148,148,164,0.6)', slw: 0.7 });
-      P.detail(ell(bx, y - 0.4, 1.2, 0.9), 'rgba(128,128,156,0.7)');
+    for (let i = 0; i < 2; i++) {
+      if (hash(i * 7 + k * 3) < 0.3) continue;
+      const y = h * (0.42 + i * 0.3 + 0.1 * hash(i + k));
+      const s = (i + k) % 2 ? 1 : -1;
+      const at = (d, q) => [lean * (y / h) + s * (w * 0.4 + d), y + q];
+      P.detail(poly(cr([at(-1.6, -4.4), at(3.6, -0.6), at(-1.4, 4.2), at(-2.4, 0)], true, 5)), lin(0, y - 4, 0, y + 4, [[0, CREAM[0]], [1, '#e8c0c0']]), { stroke: 'rgba(148,128,150,0.6)', slw: 0.8 });
+      for (const q of [-2, 1.8]) P.stroke([at(2.6, -0.5), at(-1.4, q)], 'rgba(190,140,150,0.6)', 0.8);
     }
     for (let i = 0; i < 3; i++) P.detail(poly(ribbon([[lean * 0.2 + (i - 1) * 4, 21], [(i - 1) * 6 + 2, 28], [(i - 1) * 5, 34 + 5 * hash(k + i)]], (u) => 3.6 * (1 - u * 0.7), { n: 5 })), i % 2 ? '#8cdcac' : '#5cbc9c');
     // the sand drawn up round its foot
@@ -223,7 +223,7 @@ export const deckPiece = (L, x0) => piece(`sd:land:deck${x0}`, [Math.max(x0, L.P
     const x = L.PIER + 26 + k * 46;
     if (x < x0 - 10 || x > x0 + STRIP + 10) continue;
     P.add(poly(cr([[x - 5, L.GY + 8], [x + 5, L.GY + 8], [x + 5, L.GY + 16.5], [x - 5, L.GY + 16.5]], true, 2)), rad(x, L.GY + 12, 7, [[0, WOOD[0]], [0.5, WOOD[1]], [1, WOOD[2]]]), true, { lw: 1.4 });
-    P.detail(ell(x, L.GY + 12.2, 2.2, 2), 'rgba(0,0,0,0)', { stroke: rgba(WOOD[3], 0.7), slw: 0.9 });
+    P.stroke([[x - 2.6, L.GY + 12.6], [x + 2.4, L.GY + 12]], rgba(WOOD[3], 0.6), 1);
   }
   // the boards, laid across it, seen on their ends: no two the same width, a few newer than the rest
   let x = L.PIER - 4;
@@ -235,7 +235,7 @@ export const deckPiece = (L, x0) => piece(`sd:land:deck${x0}`, [Math.max(x0, L.P
       const b = poly(cr([[x + 0.4, L.GY + 0.2], [x + w - 0.6, L.GY + 0.2], [x + w - 0.2, L.GY + 9.6 + dy], [x + 0.2, L.GY + 9.4 + dy]], true, 2));
       P.add(b, lin(0, L.GY, 0, L.GY + 10, [[0, c[0]], [0.34, c[1]], [1, c[2]]]), true, { lw: 1.4 });
       P.stroke([[x + 2, L.GY + 1.6], [x + w - 2, L.GY + 1.6]], 'rgba(255,255,244,0.75)', 1.5);
-      for (const q of [0.28, 0.72]) P.detail(ell(x + w * q, L.GY + 5.4, 0.9, 0.9), rgba(c[4], 0.75));
+      if (k % 3 === 0) P.detail(ell(x + w * 0.5, L.GY + 5.4, 1, 0.9), rgba(c[4], 0.6)); // (a nail here and there, not a dotted line)
     }
     x += w;
   }

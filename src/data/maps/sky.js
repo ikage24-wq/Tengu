@@ -117,10 +117,10 @@ export default {
     { ...SPOT.fiber(4), x: 2290, y: 1580 }, { ...SPOT.herb(4, 'star_anise'), x: 2060, y: 335 }, { ...SPOT.night(4), x: 400, y: 880 },
   ],
   portals: [
-    { id: 'west', x: 60, y: 1580, to: 'cave', toPortal: 'east', label: 'Crystal Cave', way: true, signed: true, wipe: ['#8a7ad0', '#fff0dc'], art: { kind: 'cave', light: '#e8dcff' } },
-    { id: 'theatre', x: 2420, y: 1580, to: 'theatre_row', toPortal: 'west', label: 'Theatre Row', way: true, signed: true, wipe: ['#c84a6a', '#ffe8a0'], art: { kind: 'theatre', light: '#ffe8a0' } },
-    { id: 'peak', x: 2810, y: 1530, to: 'peak', toPortal: 'east', label: 'Frozen Peak', way: true, signed: true, wipe: ['#bfe6ff', '#ffffff'], art: { kind: 'peak', light: '#f4fbff' } },
-    { id: 'starfall', x: 2640, y: 335, to: 'starfall', toPortal: 'west', label: 'Starfall Heights', way: true, signed: true, wipe: ['#4a3f8c', '#fff0d8'], art: { kind: 'starfall', light: '#fff0d8' } },
+    { id: 'west', x: 60, y: 1580, to: 'cave', toPortal: 'east', label: 'Crystal Cave', way: true, signed: true, labelAt: 144, wipe: ['#8a7ad0', '#fff0dc'], art: { kind: 'cave', light: '#e8dcff' } },
+    { id: 'theatre', x: 2420, y: 1580, to: 'theatre_row', toPortal: 'west', label: 'Theatre Row', way: true, signed: true, labelAt: 144, wipe: ['#c84a6a', '#ffe8a0'], art: { kind: 'theatre', light: '#ffe8a0' } },
+    { id: 'peak', x: 2810, y: 1530, to: 'peak', toPortal: 'east', label: 'Frozen Peak', way: true, signed: true, labelAt: 144, wipe: ['#bfe6ff', '#ffffff'], art: { kind: 'peak', light: '#f4fbff' } },
+    { id: 'starfall', x: 2640, y: 335, to: 'starfall', toPortal: 'west', label: 'Starfall Heights', way: true, signed: true, labelAt: 144, wipe: ['#4a3f8c', '#fff0d8'], art: { kind: 'starfall', light: '#fff0d8' } },
   ],
   npcs: [],
   // The lamps: the stage door's bulbs, the cave mouth's glow, the windsock's lantern, the watch box's lamp, and jars of

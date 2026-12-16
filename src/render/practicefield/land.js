@@ -1,5 +1,5 @@
 // The Practice Field's land, each stretch painted once: turf over warm layered earth, Kuro's raked yard let into it, the
-// great tree's roots going down, and the honeycomb the cubs have filled under their own meadow.
+// great tree's roots going down, and the honey the cubs have hidden under their own meadow.
 import { cr, poly, ell, rgba, lin, rad, ribbon, piece, OWN } from '../bossart/kit.js';
 import { GRASS, SOIL, YARD, BARK, HONEY, hash, honeyRun, paw } from './paint.js';
 import { fringe } from '../farkit.js';
@@ -49,7 +49,8 @@ export const groundPiece = (L, x0) => piece(`pf:land${x0}`, [x0, L.GY - 44, Math
       P.detail(path(0.42, w * 0.27), 'rgba(96,52,72,0.28)', { clip: [b, r], blur: 0.8 });
     }
   }
-  // the cubs' larder: hollows in the earth under their meadow, wild comb hung from the roof of each in soft tongues
+  // the cubs' larder: hollows in the earth under their meadow, wax hung from the roof of each in soft
+  // folded tongues, run over with honey (smooth: no cells, a crowd of little holes is hard to look at)
   for (const [cx, cy, w, T] of [[1726, 846, 58, [[-34, 34, 13], [-8, 48, 17], [22, 38, 15], [43, 22, 9]]], [1944, 852, 40, [[-18, 30, 12], [8, 42, 15], [28, 22, 9]]]]) if (near(cx, 100)) {
     P.detail(ell(cx, cy + 24, w * 1.06, 34), 'rgba(255,184,84,0.5)', { clip: b, blur: 14 });
     const cave = poly(cr([[cx - w, cy + 16], [cx - w * 0.82, cy - 2], [cx - w * 0.3, cy - 7], [cx + w * 0.3, cy - 5], [cx + w * 0.86, cy], [cx + w, cy + 20], [cx + w * 0.8, cy + 44], [cx + w * 0.2, cy + 55], [cx - w * 0.4, cy + 54], [cx - w * 0.86, cy + 42]], true, 8));
@@ -60,13 +61,17 @@ export const groundPiece = (L, x0) => piece(`pf:land${x0}`, [x0, L.GY - 44, Math
       const t = poly(cr([[x - r, y], [x - r * 1.02, y + l * 0.5], [x - r * 0.6, y + l * 0.9], [x, y + l], [x + r * 0.6, y + l * 0.9], [x + r * 1.02, y + l * 0.5], [x + r, y]], true, 7));
       P.detail(ell(x + 3, y + l * 0.6, r, l * 0.5), 'rgba(90,36,32,0.3)', { clip: cave, blur: 2 });
       P.detail(t, lin(x - r, y, x + r, y + l, [[0, '#fff0b0'], [0.45, HONEY[1]], [1, '#f0a03c']]), { clip: cave });
-      const R = 3.5;
-      for (let q = 0; q < l / (R * 1.5); q++) for (let i = -5; i <= 5; i++) {
-        const [hx, hy] = [x + i * R * 1.76 + (q % 2 ? R * 0.88 : 0), y + 5 + q * R * 1.52];
-        const h = poly([0, 1, 2, 3, 4, 5].map((a) => [hx + Math.sin(a * 1.047) * R * 0.84, hy - Math.cos(a * 1.047) * R * 0.84]));
-        const full = hash(cx + q * 5 + i * 3) > 0.4;
-        P.detail(h, full ? 'rgba(255,250,210,0.6)' : 'rgba(206,116,36,0.42)', { clip: [cave, t] });
+      // (the folds it was laid down in, each with its lit lip)
+      for (let q = 1; q * 11 < l - 4; q++) {
+        const f = (d) => cr([[x - r - 2, y + q * 11 - 2 + d], [x - r * 0.2, y + q * 11 + 3.4 + d], [x + r + 2, y + q * 11 - 1 + d]], false, 7);
+        P.detail(poly(ribbon(f(0), () => 3, { n: 1 })), 'rgba(206,116,36,0.36)', { clip: [cave, t], blur: 0.9 });
+        P.detail(poly(ribbon(f(2.8), () => 2.2, { n: 1 })), 'rgba(255,252,220,0.75)', { clip: [cave, t], blur: 0.5 });
       }
+      // (honey run down the front of it)
+      const z = x - r * 0.3;
+      const run = poly(cr([[z - r * 0.42, y - 2], [z + r * 0.46, y - 2], [z + r * 0.4, y + l * 0.3], [z + r * 0.2, y + l * 0.42], [z + r * 0.16, y + l * 0.62], [z - r * 0.06, y + l * 0.7], [z - r * 0.24, y + l * 0.58], [z - r * 0.3, y + l * 0.34]], true, 6));
+      P.detail(run, lin(0, y, 0, y + l * 0.7, [[0, '#ffb838'], [1, '#ffd45c']]), { clip: [cave, t] });
+      P.stroke(cr([[z - r * 0.2, y + 3], [z - r * 0.16, y + l * 0.3], [z - r * 0.08, y + l * 0.52]], false, 5), 'rgba(255,255,240,0.8)', 1.2, { clip: [cave, t] });
       P.detail(t, lin(x - r, 0, x + r, 0, [[0, 'rgba(255,255,230,0.3)'], [0.4, 'rgba(255,255,230,0)'], [1, 'rgba(196,96,40,0.34)']]), { clip: cave });
       // (and a drop let down off it)
       P.detail(poly(ribbon([[x + r * 0.1, y + l - 2], [x + r * 0.1, y + l + 7]], (u) => 2 + 2.4 * u * u, { n: 4 })), lin(0, y + l, 0, y + l + 8, [[0, HONEY[1]], [1, HONEY[2]]]), { clip: cave });

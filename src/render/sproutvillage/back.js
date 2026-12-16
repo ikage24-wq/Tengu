@@ -330,7 +330,7 @@ const hillPiece = (i, n = 0) => {
     const lane = run(p, q, (u) => 27 + 9 * Math.sin(u / 58) + 4 * Math.sin(u / 23), 8);
     P.detail(poly(ribbon(lane.map(([x, y]) => [x, y + 1.4]), () => 8, { n: 2, caps: false })), 'rgba(96,172,148,0.3)', { clip: land, blur: 1.4 });
     P.detail(poly(ribbon(lane, (w) => 4.2 + Math.sin((p + w * (q - p)) * 0.05) + 0.7 * Math.sin((p + w * (q - p)) * 0.11), { n: 2, caps: false })), '#fbf2d4', { clip: land });
-    // its gardens: beds of earth with round heads of green in rows, or flowers
+    // its gardens: beds of earth, each row one plump hedge of green or flowers (never rows of little balls)
     for (let k = Math.floor(p / 128) - 1; k * 128 < q + 80; k++) {
       const h = hash(k * 6.1);
       const u0 = k * 128 + h * 40;
@@ -338,10 +338,12 @@ const hillPiece = (i, n = 0) => {
       for (let row = 0; row < 3; row++) {
         const l = run(u0 + row * 5, u0 + row * 5 + 62, 48 + h * 16 + row * 10, 8);
         P.detail(poly(ribbon(l, (w) => 6.4 * Math.min(1, Math.sin(Math.PI * w) * 5 + 0.2), { n: 3 })), 'rgba(200,168,132,0.6)', { clip: land, blur: 0.6 });
-        for (const [x, y] of l.slice(0, -1)) {
-          P.detail(ell(x + 3, y - 1.2, 3.4, 2.9), c[0], { clip: land });
-          P.detail(ell(x + 2.2, y - 2.2, 1.9, 1.3), c[1], { clip: land });
-        }
+        // (its top soft and leafy, each tuft leaning on the next; its foot straight along the bed)
+        const fine = run(u0 + row * 5, u0 + row * 5 + 60, 48 + h * 16 + row * 10, 1.5);
+        const tall = (i) => Math.min(1, Math.min(i, fine.length - 1 - i) / 3) * (3.2 + 1.9 * Math.abs(Math.sin(i * 0.43 + row * 2 + k)) + 0.8 * hash(i * 1.7 + row));
+        const top = fine.map(([x, y], i) => [x, y + 1 - 1.15 * tall(i)]);
+        P.detail(poly([...top, ...fine.map(([x, y]) => [x, y + 1.6]).reverse()]), c[0], { clip: land });
+        P.detail(poly([...top.map(([x, y]) => [x - 0.4, y + 0.4]), ...fine.map(([x, y], i) => [x, y + 0.6 - 0.62 * tall(i)]).reverse()]), c[1], { clip: land, blur: 0.5 });
       }
     }
     // hedges between them

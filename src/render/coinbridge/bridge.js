@@ -207,7 +207,6 @@ export const landing = (w, n) => piece(`cb:landing:${w}:${n}`, [-3, -4, w + 3, 9
   }
 }, SOFT);
 
-// The parapet along the back of the street, `w` wide, its line dropping `dy` over that: coins cut right through the stone
 // the post a parapet ends on, a worn gold ball on its cap
 const SNUG = 30;
 export const railpost = () => piece('cb:railpost', [-12, -62, 12, SNUG], (P) => {
@@ -215,11 +214,13 @@ export const railpost = () => piece('cb:railpost', [-12, -62, 12, SNUG], (P) => 
   P.add(soft(-10, -45, 20, 7, 2), STONE[1], true, { lw: 1.8 });
   P.add(ell(0, -51, 5.6, 5.6), lin(-5, -56, 5, -46, [[0, GOLD[0]], [0.5, GOLD[1]], [1, GOLD[3]]]), true, { lw: 1.7 });
 }, SOFT);
+// The parapet along the back of the street, `w` wide, its line dropping `dy` over that: a coin cut right through the stone in
+// the middle of each length of it (one, well apart: a row of round holes close together is hard to look at)
 export const parapet = (w, dy) => piece(`cb:parapet:${w}:${dy}`, [-3, Math.min(-32, dy - 32), w + 3, Math.max(0, dy) + 30], (P) => {
   const y = (x) => (dy * x) / w;
   const b = poly([[0, -24], [w, dy - 24], [w, dy + 28], [0, 28]]);
   const holes = [];
-  const n = Math.max(1, Math.round((w - 20) / 25));
+  const n = Math.max(1, Math.round((w - 20) / 90));
   for (let k = 0; k < n; k++) {
     const x = 10 + ((w - 20) * (k + 0.5)) / n;
     holes.push([x, y(x) - 13]);

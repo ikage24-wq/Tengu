@@ -331,7 +331,7 @@ export function wear(P, kind, c, n = 0) {
       const q = CLOTH[[1, 3, 2, 4, 5, 0][(i * 2 + j * 3 + n) % 6]];
       const [x, y] = [-w + (i * 2 * w) / 5, (j * h) / 4];
       P.detail(rect(x + 0.9, y + 0.9, (2 * w) / 5 - 1.8, h / 4 - 1.6), mixHex(q[1], q[0], 0.25), { clip: s });
-      P.detail(ell(x + w / 5, y + h / 8, 2, 2), rgba(q[3], 0.5), { clip: s });
+      P.detail(ell(x + w / 5, y + h / 11, w / 7, h / 22), rgba(q[0], 0.7), { clip: s, blur: 1.4 }); // (puffed up, never a dot in each)
     }
     folds(s);
   } else if (kind === 'sock') {
