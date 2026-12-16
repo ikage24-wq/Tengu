@@ -7,8 +7,9 @@ Everything older in this file is history; the map and its art were thrown away a
 they are all asleep. Everything here is one of three things: a flower sleeping, petals that fell straight down and
 piled up, or light through the mist. Bring the wind back at the story's end and the whole meadow wakes and sways.
 
-**The landmark: the Sleeper.** One great pink flower with a forked twig under her heavy chin. She snores pollen, opens
-an eye as you come close, and if you ride the thread under her nose she holds her breath and sneezes.
+**The landmark: the Sleeper.** One great pink flower with a forked twig under her heavy chin. She has no
+face: she sleeps with her inner petals folded over her golden heart like a blanket. She snores pollen, lifts two petals to
+peek as you come close, and if you ride the thread past her she squeezes them shut and sneezes them all open.
 
 **The way round** (gentle ground all along): three poppy cups -> her leaves -> the warm air off the beehive lifts you
 through a gap in the leaf -> the high leaf -> foxglove bells -> the twig deck and the Windy Canyon gate -> the thread
@@ -18,11 +19,24 @@ back down to the first poppies. Two bounce blossoms and two tendrils are the sho
 let seeds go, the petals on the floor kick up, the clover bush rustles. The shy Mochi (chapter 1) hides behind the real
 bush and peeks over it.
 
-**The words** are petals laid on leaves. **Animals:** none of its own besides three bees at the hive.
+**The words** are petals pressed onto a pale leaf, every stroke of a letter one long petal. **Animals:** none of its own besides three bees at the hive.
 
 **Where things are:** `src/data/maps/meadow1.js` holds every position (`scenery`, platforms by `art`: cup, leaf, bell,
 lookout, pad). `src/render/petalmeadow/layout.js` reads it; `flowers.js`, `ground.js`, `back.js` draw; `index.js` moves.
 `tests/petalmeadow.test.js` holds it together. Built in the studio's Build tab under Scenery.
+
+
+## The art pass (2026-12-16, after Pastel Harbor was approved as the model)
+
+Same places, same ideas, everything drawn again.
+- **The far view is a close-up photo.** You are bee-sized, so what is near is clear and what is behind it melts: pools of
+  colour, then soft flowers, then nearer ones, then grass (`farkit.js hazy`: a whole layer softened with one blur). The
+  flowers stand in loose groups with light between them. The old one was a row of stickers on a hard sunburst.
+- **No dark lines.** Every outline is the thing's own deeper colour; folds and pleats are broad and soft, not ink strokes.
+- **The floor** is big petals lying like tiles, colours in broad patches, fading into a soft bank. It was thousands of small
+  outlined ones going nearly black.
+- **No faces.** The Sleeper's is gone (see the landmark above), and the smiling bounce flowers are fat double daisies.
+- Each folded petal turns over on its own root, so peeking, sneezing and waking are one movement, not swapped pictures.
 
 
 # Older: the 2026-12-02 remake

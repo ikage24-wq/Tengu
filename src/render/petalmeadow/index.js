@@ -213,6 +213,13 @@ export function drawPetalStreet(ctx, map, cam, width, time, hero = {}) {
     at(ctx, F.bush(), L.BUSH, gy(L.BUSH), Math.sin(time * 22) * 0.03 * Math.abs(r), 1 + 0.03 * r + 0.008 * breath(L.BUSH), 1 - 0.05 * r);
     at(ctx, G.heap(64, L.BUSH), L.BUSH, gy(L.BUSH));
   }
+  // the double daisies you bounce on: each dips under you, flings you up and wobbles itself still
+  for (const q of L.PUFFS) if (seen(q.x, 60)) {
+    const ago = q.firedAt == null ? 9 : (map.clock ?? 0) - q.firedAt;
+    const k = ago >= 0 && ago < 1.4 ? Math.exp(-ago * 4) * Math.cos(ago * 17) : 0;
+    at(ctx, F.puffLeaves(), q.x, q.y, 0, 1 + 0.06 * k, 1 - 0.1 * k);
+    at(ctx, F.puff(), q.x, q.y - 4, Math.sin(time * 1.2 + q.x) * 0.03 + s.wake * 0.06 * Math.sin(time * 1.6), 1 + 0.16 * k + 0.012 * breath(q.x), 1 - 0.32 * k - 0.012 * breath(q.x));
+  }
   for (const x of L.LAMPS) if (seen(x, 60)) lamp(ctx, x, gy(x), time, night, s.wake);
 
   // the lily pad and its flower, riding the water
@@ -267,7 +274,9 @@ function sleeper(ctx, L, s, time, night, seen, sway) {
     glow(ctx, q.x + 2, q.top + h * 0.56, 17, '#ffe080', 0.5 + 0.2 * Math.sin(time * 2.4));
   }
   at(ctx, G.heap(86, fx), fx, L.groundY(fx));
-  // her head: it sinks a little with each breath, and lifts when she wakes
+  // her head: it sinks a little with each breath, and lifts when she wakes. She has no face: she sleeps with her inner
+  // petals folded in over her golden heart like a blanket. They rise and fall as she breathes, lift at one side to see
+  // who's there, squeeze shut before a sneeze, and lie wide open once the wind is back.
   const out = time - s.sneeze;
   const sneezing = out < SNEEZE.done;
   const T = TAU / 0.75;
@@ -275,14 +284,15 @@ function sleeper(ctx, L, s, time, night, seen, sway) {
   let dy = -inn * 2.2 - s.wake * 10;
   let rot = H.tilt + sway(H.x, 0.7) - s.wake * H.tilt * 1.1;
   let puff = 1 + inn * 0.012;
-  let eye = s.wake > 0.5 ? 'open' : nearOf(s, 'peek') > 0.5 ? 'peek' : 'shut';
-  let say = s.wake > 0.5 ? 'smile' : eye === 'peek' ? 'small' : inn < -0.1 ? 'round' : 'shut';
+  let open = 0.15 + 0.045 * inn;
+  let peek = nearOf(s, 'peek') * (1 - s.wake);
   if (sneezing && out < SNEEZE.hold) {
     const u = smoothU(clamp(out / SNEEZE.hold, 0, 1));
     dy -= 10 * u;
     rot -= 0.12 * u;
     puff += 0.05 * u;
-    [eye, say] = ['tight', 'small'];
+    open = lerp(open, 0.02, u);
+    peek *= 1 - u;
   } else if (sneezing) {
     const u = (out - SNEEZE.hold) / (SNEEZE.done - SNEEZE.hold);
     // (from where she held it, forward, and settling)
@@ -290,16 +300,48 @@ function sleeper(ctx, L, s, time, night, seen, sway) {
     dy += 10 * k;
     rot += 0.12 * k;
     puff -= 0.05 * k;
-    [eye, say] = u < 0.5 ? ['tight', 'wide'] : ['peek', 'small'];
-  } else if (eye === 'open' && time % 4.6 < 0.14) eye = 'shut';
+    // (the petals fly open with it, then fold themselves in again one after another)
+    open = lerp(0.02, open, smoothU(clamp(u * 5, 0, 1))) + 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.04)) ** 0.8 * (1 - u * 0.4);
+    peek *= u;
+  }
   at(ctx, F.ring(15, 34, 124, 0.3, 0.5), H.x, H.y + dy, rot - 0.02 * inn, puff);
   at(ctx, F.ring(13, 34, 102, 0.04, 0.12), H.x, H.y + dy + 1, rot + 0.02 * inn, puff);
   ctx.save();
   ctx.translate(H.x, H.y + dy + 2);
   ctx.rotate(rot);
-  at(ctx, F.face(), 0, 0);
-  at(ctx, F.eyes(eye), 0, -3);
-  at(ctx, F.mouth(say), 1, 13, 0, say === 'round' ? 1 + 0.16 * Math.max(0, -inn) : 1);
+  // (each folded petal turns over on its root: lying in over her heart, edge on, then flat out round it)
+  const lids = [];
+  for (let k = 0; k < F.LID.n; k++) {
+    const a = (k / F.LID.n) * TAU + 0.5;
+    // the two at her lower right are the ones she peeks past
+    const side = Math.max(0, Math.cos(a - 0.9)) ** 3;
+    const u = clamp(lerp(open + peek * side * 0.3 + 0.012 * Math.sin(time * 0.75 + k * 0.8), 1.02 - 0.02 * Math.sin(time * 1.3 + k), smoothU(clamp(s.wake * 1.6 - (k / F.LID.n) * 0.6, 0, 1))), 0, 1);
+    lids.push([k, a, Math.cos(u * Math.PI)]);
+  }
+  const fold = ([k, a, f]) => {
+    if (Math.abs(f) < 0.03) return;
+    ctx.save();
+    ctx.rotate(a);
+    ctx.translate(F.LID.r, 0);
+    ctx.rotate(0.2);
+    at(ctx, F.lid(k % 3), 0, 0, 0, -f, 1 + 0.14 * (1 - Math.abs(f)));
+    ctx.restore();
+  };
+  for (const q of lids) if (q[2] <= 0) fold(q);
+  at(ctx, F.heart(), 0, 0);
+  const over = lids.filter((q) => q[2] > 0);
+  over.forEach(fold);
+  // (each lies over the one before it, the first over the last too: so the first again, but for where the next ones are)
+  if (over.length === lids.length) {
+    ctx.save();
+    // (one path at a time: where two of them cross, both must stay out)
+    for (const q of lids.slice(1, 4)) clipOut(ctx, q);
+    fold(lids[0]);
+    ctx.restore();
+  }
+  // the light of her heart coming up between them
+  const gold = clamp(0.22 + 0.1 * inn + peek * 0.5 + (sneezing && out > SNEEZE.hold ? 0.5 : 0) + s.wake * 0.3 + night * 0.3, 0, 1);
+  glow(ctx, 4, 4, 30 + 26 * gold, '#ffe890', gold);
   ctx.restore();
   // her snore: a puff of pollen out on each breath, that sinks straight down, there being no wind to take it
   if (!sneezing && s.wake < 0.5) for (let n = 0; n < 2; n++) {
@@ -322,6 +364,16 @@ function sleeper(ctx, L, s, time, night, seen, sway) {
       glow(ctx, H.x + 2 + Math.cos(a) * r, H.y + 16 + Math.sin(a) * r * 0.8 + 46 * u * u, 7 + 5 * hash(k + 7), k % 3 ? '#ffe070' : '#ffb8c8', 0.9 * (1 - u));
     }
   }
+}
+
+// leaves one folded petal's own shape out of whatever is drawn next
+function clipOut(ctx, [k, a, f]) {
+  const [c, n] = [Math.cos(a + 0.2), Math.sin(a + 0.2)];
+  const sy = 1 + 0.14 * (1 - Math.abs(f));
+  const p = new Path2D();
+  p.rect(-200, -200, 400, 400);
+  p.addPath(F.lidShape(k % 3), { a: -f * c, b: -f * n, c: -n * sy, d: c * sy, e: Math.cos(a) * F.LID.r, f: Math.sin(a) * F.LID.r });
+  ctx.clip(p, 'evenodd');
 }
 
 // Her leaves, the lower ones first, each growing out from her stem.
@@ -476,7 +528,7 @@ export function drawPetalLife(ctx, map, cam, width, height, time) {
       const id = Math.floor((cam.x * 0.9) / 250) + k;
       const x = base + k * 250 + Math.sin(time * 0.12 + id) * 14;
       const ww = 34 + 40 * hash(id + 3);
-      const a = (0.055 + 0.03 * Math.sin(time * 0.35 + id * 2)) * (1 - night);
+      const a = (0.04 + 0.02 * Math.sin(time * 0.35 + id * 2)) * (1 - night);
       const g = ctx.createLinearGradient(0, cam.y, 0, cam.y + height * 0.86);
       g.addColorStop(0, `rgba(255,232,160,${a})`);
       g.addColorStop(1, 'rgba(255,220,150,0)');
@@ -502,7 +554,7 @@ function thread(ctx, z) {
   const ride = z.rideD != null;
   const u = ride ? clamp(z.rideD / Math.hypot(z.x2 - z.x1, z.y2 - z.y1), 0, 1) : 0.012;
   const [hx, hy] = [lerp(z.x1, z.x2, u), lerp(z.y1, z.y2, u)];
-  for (const [w, c] of [[3, '#7a5a48'], [1.6, '#fff4d0']]) {
+  for (const [w, c] of [[2.8, '#b08c84'], [1.6, '#fff8e0']]) {
     ctx.strokeStyle = c;
     ctx.lineWidth = w;
     ctx.beginPath();
@@ -511,7 +563,7 @@ function thread(ctx, z) {
     ctx.lineTo(z.x2, z.y2);
     ctx.stroke();
   }
-  for (const [w, c] of [[4.4, '#5a3434'], [2.4, '#b8dc70']]) {
+  for (const [w, c] of [[4.2, '#68a078'], [2.6, '#cdec8c']]) {
     ctx.strokeStyle = c;
     ctx.lineWidth = w;
     ctx.beginPath();
@@ -526,25 +578,8 @@ function bee(ctx, x, y, dir, t, a) {
   ctx.translate(x, y);
   ctx.scale(dir, 1);
   ctx.globalAlpha = a;
-  ctx.fillStyle = 'rgba(255,255,255,0.8)';
-  for (const r of [-0.5, 0.35]) {
-    ctx.beginPath();
-    ctx.ellipse(-1, -4, 2, 4 * (0.65 + 0.35 * Math.abs(Math.sin(t * 34))), r, 0, TAU);
-    ctx.fill();
-  }
-  ctx.fillStyle = '#ffd648';
-  ctx.strokeStyle = '#743418';
-  ctx.lineWidth = 1.1;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 4.6, 3.4, 0.1, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#743418';
-  ctx.fillRect(-1.8, -3, 1.3, 6);
-  ctx.fillRect(0.8, -3, 1.2, 6);
-  ctx.beginPath();
-  ctx.arc(3.2, -0.6, 0.7, 0, TAU);
-  ctx.fill();
+  for (const [r, w] of [[-0.75, 0], [0.1, 1]]) at(ctx, F.beeWing(), -0.6 + w * 1.4, -3, r, 0.9, 0.55 + 0.45 * Math.abs(Math.sin(t * 34 + w)));
+  at(ctx, F.bee(), 0, 0, 0.06 * Math.sin(t * 3));
   ctx.restore();
 }
 

@@ -51,8 +51,8 @@ export default {
   spirit: { x: 1150, y: 600 },
   // (snowdrop lamps on the ground; the hive's own glow and the deck's light have no lamp drawn)
   lamps: [{ x: 150, y: 890, art: 'snowdrop' }, { x: 860, y: 846, art: 'snowdrop' }, { x: 1772, y: 910, art: 'snowdrop' }, { x: 2212, y: 852, art: 'snowdrop' }, { x: 1560, y: 860, c: '#ffd970' }, { x: 2035, y: 350 }],
-  // Two bounce blossoms: one under the tall poppy, one on the Sleeper's low leaf that throws you up to its third.
-  springs: [{ x: 780, y: 896, up: 180, kind: 'blossom' }, { x: 1136, y: 862, up: 190, kind: 'blossom' }],
+  // Two fat double daisies, all petals and spring: one under the tall poppy, one on the Sleeper's low leaf that throws you up to its third.
+  springs: [{ x: 780, y: 896, up: 180, kind: 'painted', art: 'puff' }, { x: 1136, y: 862, up: 190, kind: 'painted', art: 'puff' }],
   // The hive's warm breath: up through the hole the bees nibbled in the great leaf, to the high one.
   updrafts: [{ x: 1560, w: 54, top: 546, bottom: 800, kind: 'hivewarm' }],
   // And the way back: a thread the villagers strung from the foxglove to the tall poppy, right past the sleeping face.

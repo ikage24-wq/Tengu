@@ -2,8 +2,8 @@
 // way of painting cloud, wood, houses and the edge of turf, in each map's own colours. How a thing is painted is here;
 // what it is, where it stands and its colours stay with the map, so no two places look alike.
 // Each paints on a piece's Painter (bossart/kit.js `piece`).
-// Used by: render/dawnbeach/, render/practicefield/, render/sunnydock/, render/sproutvillage/ (and every painted map redone after them).
-import { poly, ell, rgba, mixHex, lin, rad, ribbon, cr } from './bossart/kit.js';
+// Used by: render/dawnbeach/, render/practicefield/, render/sunnydock/, render/sproutvillage/, render/petalmeadow/ (and every painted map redone after them).
+import { Painter, poly, ell, rgba, mixHex, lin, rad, ribbon, cr } from './bossart/kit.js';
 import { hash } from './canopydoor/paint.js';
 
 // A heap of cloud standing on y 0. spec: [how wide, how tall, [where a tower stands -1..1, how tall of it, how broad]...].
@@ -130,4 +130,26 @@ export function fringe(x1, x0, y, deep, seed, short = () => false) {
     lx -= w;
   }
   return out;
+}
+
+// Painted out of focus, as something seen from very close by: everything `paint(Q)` draws inside `box` [x0, y0, x1, y1],
+// softened all together by `r` (one blur for the lot, so its own edges melt into each other too).
+export function hazy(P, [x0, y0, x1, y1], r, paint) {
+  P.detail(null, null, {
+    draw: (ctx) => {
+      const k = Math.hypot(ctx.getTransform().a, ctx.getTransform().b) || 1;
+      const c = document.createElement('canvas');
+      c.width = Math.ceil((x1 - x0) * k);
+      c.height = Math.ceil((y1 - y0) * k);
+      const g = c.getContext('2d');
+      g.scale(k, k);
+      g.translate(-x0, -y0);
+      const Q = new Painter();
+      paint(Q);
+      Q.paint(g, k, 'fill');
+      ctx.filter = `blur(${(r * k).toFixed(2)}px)`;
+      ctx.drawImage(c, x0, y0, x1 - x0, y1 - y0);
+      ctx.filter = 'none';
+    },
+  });
 }

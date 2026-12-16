@@ -9,7 +9,7 @@ import { cr } from '../bossart/kit.js';
 
 const cache = new WeakMap();
 // (only where the ropes and springs are: a ride writes its own place on them every frame)
-const keyOf = (m) => JSON.stringify([m.width, m.groundY, m.terrain, m.water, m.platforms, m.ropes, m.lamps, m.portals, m.scenery, m.nodes, (m.ziplines ?? []).map((z) => [z.x1, z.y1, z.x2, z.y2, z.hang]), m.updrafts]);
+const keyOf = (m) => JSON.stringify([m.width, m.groundY, m.terrain, m.water, m.platforms, m.ropes, m.lamps, m.portals, m.scenery, m.nodes, (m.ziplines ?? []).map((z) => [z.x1, z.y1, z.x2, z.y2, z.hang]), m.updrafts, (m.springs ?? []).map((q) => [q.x, q.y, q.art])]);
 
 export const groundOf = (map) => {
   const t = map.terrain ?? [[0, map.groundY], [map.width, map.groundY]];
@@ -61,6 +61,7 @@ function build(map) {
     FOX: of('foxglove')[0]?.x ?? null,
     BUSH: of('bush')[0]?.x ?? null,
     TULIPS: of('tulip'), BLUEBELLS: of('bluebell'), CLOCKS: of('clock'),
+    PUFFS: (map.springs ?? []).filter((q) => q.art === 'puff'),
     WARM: (map.updrafts ?? []).find((u) => u.kind === 'hivewarm') ?? null,
     THREAD: map.ziplines?.[0] ?? null,
     DOORS: map.portals.filter((p) => p.art).map((p) => ({ id: p.id, x: p.x, y: p.y, ...p.art })),
