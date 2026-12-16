@@ -31,7 +31,7 @@ test('a townsperson waves once as she comes near, not again till she has been aw
 });
 
 test('the props stand where they did, asked once or again', () => {
-  const map = MAPS.dock;
+  const map = MAPS.hollow_gate; // (one that still has the old scattered props: the painted maps have none)
   const t = { ...THEMES[map.theme], ...(map.look ?? {}) };
   const a = propSpots(map, t).map((p) => `${p.kind}@${Math.round(p.wx)}`);
   const b = propSpots(map, { ...t }).map((p) => `${p.kind}@${Math.round(p.wx)}`);

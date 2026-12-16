@@ -16,18 +16,20 @@ const q = new URLSearchParams(location.search);
 const Z = Number(q.get('zoom') ?? 3);
 const T0 = Number(q.get('t') ?? 1.2);
 const ROWS = [
-  ['herb', [{ clover: 1 }, { mint_leaf: 1 }, { sage: 1 }, { star_anise: 1 }]],
-  ['flower', [{ daisy: 1 }, { bluebell: 1 }, { lotus_bloom: 1 }, { starbloom: 1 }]],
-  ['fruit', [{ cherry: 1 }, { apple: 1 }, { peach: 1 }, { starfruit: 1 }]],
+  ['herb', [{ clover: 1 }, { temple_mint: 1 }, { moon_thyme: 1 }, { star_anise: 1 }]],
+  ['herb', [{ sea_kelp: 1 }, { chanterelle: 1 }, { crystal_truffle: 1 }, { steam_ginger: 1 }]],
+  ['herb', [{ moonpetal: 1 }, { duskcap: 1 }, { foxfire_lily: 1 }, { starbloom: 1 }]],
+  ['fruit', [{ cherry: 1 }, { whisperberry: 1 }, { shrine_plum: 1 }, { snow_peach: 1 }]],
+  ['fruit', [{ wild_strawberry: 1 }, { prickle_pear: 1 }, { cherry: 1 }, { cloudberry: 1 }]],
   ['honey', [{ honeycomb: 1 }, { honeycomb: 1 }, { honeycomb: 1 }, { honeycomb: 1 }]],
   ['ore', [{ copper_ore: 1 }, { iron_ore: 1 }, { silver_ore: 1 }, { mithril_ore: 1 }]],
   ['wood', [{ oak_log: 1 }, { maple_log: 1 }, { cedar_log: 1 }, { skywood_log: 1 }]],
   ['fiber', [{ cotton: 1 }, { silkmoss: 1 }, { lotus_fiber: 1 }, { cloud_cotton: 1 }]],
 ];
 const RARE = { ore: [['rose_quartz', 0.1], ['amethyst', 0.1], ['sapphire', 0.1], ['starstone', 0.1]] };
-const COLW = 64;
+const COLW = 80;
 const STATES = [['ready', 0], ['used', 1], ['growing', 0.66], ['nearly', 0.33]];
-const ROWH = 74;
+const ROWH = 92;
 const W = 90 + 4 * STATES.length * COLW;
 const H = ROWS.length * ROWH + 20;
 const c = document.getElementById('c');

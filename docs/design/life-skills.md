@@ -70,9 +70,10 @@ Built (part 4): the moves are in `render/life-moves.js` (`gather`, `pluck` for f
 the move (`LIFE_BY_KIND` in `render/life.js`), whatever `KINDS[kind].move` says, and the move fits
 whatever length the world gives it. Cooking plays when a dish is cooked; the craft bench plays its
 move with `playLifePose(world, 'craft', { at: benchX, find: itemId })` (`world/lifepose.js`). The
-spots (`render/gathering.js`) are drawn per kind and tier (copper, iron, silver, mithril; oak,
-maple, cedar, skywood; cotton, silkmoss, lotus, cloud cotton), from a spot's `tier`, what it gives,
-or its region; dev sheet `tools/spots-sheet.html`.
+spots are painted with the maps' kit (2026-12-16): every plant, fruit, tree and fibre is its own in
+`render/wildspots.js`, built of parts that sway and grow back one by one (no faces, no dark rims); the
+rock in `render/orespot.js`; `render/gathering.js` says which stands where and in what state. Dev sheet
+of all of them in every state: `tools/spots-sheet.html`.
 
 ## Other players at their life skills (built, `world/botlife.js`)
 - Every generated player has life levels: most casual (a skill or two picked up along the way),
