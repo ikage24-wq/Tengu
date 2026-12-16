@@ -160,7 +160,8 @@ function rod(bend) {
   s.push(E(2.8, 0.6, 2.1, 2.1, STEEL), F(E(2.8, 0.6, 1, 1, STEEL_DK)), F(R(4.4, 0.2, 1.4, 0.8, WRAP)));
   const a = bend * 0.9;
   const tip = [Math.sin(a) * ROD_LEN * 0.55, -ROD_LEN * (1 - 0.18 * bend)];
-  return { shapes: s, blade: [tip[1], 0], tip };
+  // (`mid`: its middle line, which the painted rod is laid along: fishingkit/tackle.js)
+  return { shapes: s, blade: [tip[1], 0], tip, mid: pts(0) };
 }
 
 // How big each is drawn against the hero (weapons are drawn big on purpose; tools a little less, so
@@ -181,6 +182,7 @@ export function toolShapes(kind) {
   const packed = pack(finish(def.shapes, MATS), { blade: def.blade, reach: [tip] });
   packed.anchors = { tip: [tip[0] + packed.grip[0], tip[1] + packed.grip[1]] };
   packed.size = SIZE[kind] ?? 0.85;
+  packed.mid = def.mid ?? null;
   built.set(kind, packed);
   return packed;
 }
