@@ -15,7 +15,10 @@ Drawn in `src/render/sunpipes/` (layout, paint, rock, things, back, index), from
 
 ## From top to bottom
 - **Skylight Ledge**: the crack with the Sky Garden's grass over its edge, the funnel, his bath (with a duck), his deck chair
-  in the one warm spot, three bottled skies (DAWN, NOON, DUSK) and six bats on a rail that says SHH.
+  in the one warm spot, three bottled skies (DAWN, NOON, DUSK) and six bats asleep on a rail that says SHH.
+- About every seventeen seconds a cloud goes off the sun: a sheet of light falls through the crack and goes slantwise through
+  the whole cave. Every clump of crystal it reaches flares and throws a little rainbow, the lamps swell and swing, the organ
+  runs up its pipes, anything polished catches it. Then it rests.
 - **The Light Works**: his candles (IOU: they're Elowen's), the organ you can play by walking past, a tank with the spare sun
   in it and its dial, a mirror ball, and The Thing: a huge shadow on the wall, thrown by a small wooden duck. The belt
   where the days of the week are bottled, SUN the only one that's full of sun. His cabinet of night lights. His bed.
@@ -38,3 +41,13 @@ bridges you walk on, and the warm draught by the springs' door carries you all t
 - Two great crystals ended flat in mid-air once the shelf in front of them had moved. They hang from the roof now.
 
 Tests: `tests/sunpipes.test.js`.
+
+## Art pass (2026-12-16, later the same day)
+
+Outlines thin and in each thing's own deeper colour; words are bent glass tube with sunlight in them, the cave's own hand;
+each ledge keeps one family of crystal, in a few good clumps; soft agate bands; the far view one hazy hollow with crystal
+standing in it and two slung pipes; the sleeper in the dark has a proper face, whiskers and fur; each bat its own shape, and
+awake they fly across and away; his night lights are little glass lamps; what shows through the doors is painted.
+Taken out: the crystal teeth round the doors, the splits in the ledges, most of the bits in the soil, the coloured dashes
+along the floors. Nothing moved: the same ledges, doors, plugs and ladders.
+Not done again after it: the walk with real keys, the scenes, the full test suite.

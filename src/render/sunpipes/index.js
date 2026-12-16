@@ -53,11 +53,55 @@ export function watchPlug(map, time, hero) {
   return q;
 }
 
+// ---------- the cloud goes off the sun ----------
+// Every so often the sun comes out from behind a cloud up there, and a sheet of light falls through the crack and goes
+// slantwise through the whole cave, top left to bottom right. Every crystal lights up as it gets there and goes out slowly
+// behind it, the lamps swell and swing, the lake glitters. Then it's quiet again.
+export const SHEET = { every: 17, speed: 560, slant: 0.55, tail: 400 };
+const edgeAt = (time) => mod(time, SHEET.every) * SHEET.speed - 260; // how far down its way the front of it is
+// how much of it is on a spot of the cave: up in a moment, down slowly
+export function sheetOn(x, y, time) {
+  const d = edgeAt(time) - (x * SHEET.slant + y);
+  return d < -50 || d > SHEET.tail * 5 ? 0 : d < 0 ? ease((d + 50) / 50) : Math.exp(-d / SHEET.tail);
+}
+const pass = (x, y) => sheetOn(x, y, NOW) * litAt(y);
+// something's other picture (the one that shines) laid over it where the light is: in strips behind the front of it, so it
+// goes along the thing and doesn't come up all at once
+function washed(ctx, pc, x, y, w, tall, a = 0.8) {
+  const front = (edgeAt(NOW) - y) / SHEET.slant; // where it crosses this height
+  if (front < x - 90 || front - (SHEET.tail * 3) / SHEET.slant > x + w) return;
+  const lit = litAt(y); if (lit < 0.05) return;
+  const strip = 74;
+  for (let k = 0; k < 14; k++) {
+    const x1 = Math.min(front - k * strip, x + w); const x0 = Math.max(front - (k + 1) * strip, x - 30);
+    if (x1 <= x0) continue;
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y - 60, x1 - x0, tall + 60); ctx.clip(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= a * lit * Math.exp((-(k + 0.2) * strip * SHEET.slant) / SHEET.tail); at(ctx, pc, x, y); ctx.restore();
+  }
+}
+// a clump of crystal with the sun on it: it flares, and throws its colours down past its tip
+function flare(ctx, x, y, h, fam, big = 1) {
+  const w = pass(x, y); if (w < 0.03) return;
+  glow(ctx, x, y - h * 0.5, 30 + h * 0.7, LIGHT[fam[0]][1], 0.8 * w); glow(ctx, x, y - h * 0.3, 12 + h * 0.2, '#ffffff', 0.85 * w);
+  ctx.save(); ctx.globalAlpha *= 0.75 * Math.min(1, w * 1.3); at(ctx, R.spectrum(), x, y - 5, 0, big); ctx.restore();
+  star(ctx, x, y - 3, 13 * big * Math.sin(Math.PI * Math.min(1, (1 - w) * 2 + 0.12)), w);
+}
+// the sheet itself, across the air: barely there, or you'd stop seeing where you walk
+function theSheet(ctx, cam, width, height) {
+  const lit = litAt(cam.y + height / 2); if (lit < 0.05) return;
+  const at0 = edgeAt(NOW) - cam.y; // x * slant + y, on the screen
+  if (at0 - cam.x * SHEET.slant < -60 || at0 - cam.x * SHEET.slant > width * SHEET.slant + height + 420) return;
+  const n = Math.hypot(SHEET.slant, 1); const [ux, uy] = [SHEET.slant / n, 1 / n]; const d = (at0 - cam.x * SHEET.slant) / n;
+  const g = ctx.createLinearGradient(ux * (d - 260), uy * (d - 260), ux * (d + 26), uy * (d + 26));
+  g.addColorStop(0, 'rgba(255,246,208,0)'); g.addColorStop(0.7, rgba('#fff2c4', 0.15 * lit)); g.addColorStop(0.9, rgba('#fffbe6', 0.38 * lit)); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, width, height);
+}
+
 // ---------- the far view ----------
 export function drawSunBack(ctx, t, cam, width, height, time, layerY, air, map) {
   if (!isHere(map)) return;
   use(map, time);
-  drawFar(ctx, cam, width, height, time, litAt(cam.y + height / 2));
+  drawFar(ctx, cam, width, height, time, litAt(cam.y + height / 2), (x, y) => sheetOn(cam.x + x, cam.y + y, time));
+  theSheet(ctx, cam, width, height);
 }
 
 // ---------- what you stand on ----------
@@ -73,8 +117,9 @@ export function drawSunGround(ctx, map, cam, width, time) {
   const see = (x0, x1) => vis(cam, width, x0, x1);
   if (L.CRACK && see(L.CRACK.x, L.CRACK.x + L.CRACK.w) && seeY(cam, 0, 190)) theCrack(ctx, map, time);
   eachBeam(cam, see, (b, k, n) => { at(ctx, R.beam(b.w, b.c, k % 3), 0, 0); }, (b) => at(ctx, R.beamTip(b.w, b.c), 0, 0), ctx);
+  for (const b of L.BEAMS) if (see(b.x0 - b.w, b.x1 + b.w) && seeY(cam, b.y0 - b.w, b.y1 + b.w)) theGlint(ctx, b);
   for (let j = Math.floor((cam.y - 40) / R.SPAN); j * R.SPAN < cam.y + 400 && j * R.SPAN < L.H; j++) { if (j < 0) continue; if (see(-10, 70)) at(ctx, R.wall(j, -1), 0, j * R.SPAN); if (see(L.WIDTH - 70, L.WIDTH + 10)) at(ctx, R.wall(j, 1), L.WIDTH, j * R.SPAN); }
-  if (cam.y < ROOF + 140) for (let i = 0; i * R.SPAN < L.WIDTH; i++) if (see(i * R.SPAN - 30, (i + 1) * R.SPAN + 30)) at(ctx, R.roof(i, L.CRACK, ROOF), i * R.SPAN, 0);
+  if (cam.y < ROOF + 140) for (let i = 0; i * R.SPAN < L.WIDTH; i++) if (see(i * R.SPAN - 30, (i + 1) * R.SPAN + 30)) { at(ctx, R.roof(i, L.CRACK, ROOF), i * R.SPAN, 0); const w = pass(i * R.SPAN + R.SPAN / 2, ROOF); if (w > 0.03) { ctx.save(); ctx.globalAlpha *= 0.7 * w; at(ctx, R.roofGlow(i, L.CRACK, ROOF), i * R.SPAN, 0); ctx.restore(); for (const q of R.roofParts(i, L.CRACK, ROOF)) if (q.h > 40) flare(ctx, i * R.SPAN + q.x, q.y + q.h, q.h, q.fam, 1.3); } }
   if (L.CRACK && cam.y < 240) for (const k of [1, 2]) { const x = L.CRACK.x + (k === 1 ? 0 : L.CRACK.w); if (!see(x - 100, x + 100)) continue; for (const b of R.blooms(k, L.CRACK, ROOF)) at(ctx, R.bloom(b.k % 3), b.x, b.y, 0.12 * Math.sin(time * 1.1 + b.x)); at(ctx, R.turf(k, L.CRACK, ROOF), x, 0); }
   for (const r of L.RUNS) if (see(r.x0 - 20, r.x1 + 20) && seeY(cam, r.y0, r.y1)) thePipe(ctx, r, time);
   // (the corners last, so where one pipe runs into another the joint is whole)
@@ -82,11 +127,11 @@ export function drawSunGround(ctx, map, cam, width, time) {
   for (const l of L.LAMPS) if (!l.art && see(l.x - 30, l.x + 30)) theLamp(ctx, map, l, time);
   if (L.CHANDELIER && see(L.CHANDELIER.x - 30, L.CHANDELIER.x1 + 30)) theChandelier(ctx, map, time);
   for (const p of L.PIPES) if (see(p.x - 50, p.x1 + 50) && seeY(cam, p.y, p.y + 40)) theWalkway(ctx, p, cam, width, time);
-  for (const p of L.SHELVES) if (see(p.x - 40, p.x1 + 40) && seeY(cam, p.y - 20, p.y + R.DEEP)) at(ctx, R.shelf(p.w, p.wall, seedOf(p)), p.x, p.y);
+  for (const p of L.SHELVES) if (see(p.x - 40, p.x1 + 40) && seeY(cam, p.y - 20, p.y + R.DEEP)) { at(ctx, R.shelf(p.w, p.wall, seedOf(p)), p.x, p.y); washed(ctx, R.shelfGlow(p.w, p.wall, seedOf(p)), p.x, p.y, p.w, R.DEEP + 30); for (const h of R.partsOf(p.w, p.wall, seedOf(p)).hang) if (h.n > 4 && see(p.x + h.x - 60, p.x + h.x + 100)) flare(ctx, p.x + h.x, p.y + R.depthAt(h.x, p.w, p.wall, seedOf(p)) + h.h - 8, h.h, R.famOf(seedOf(p))); }
   for (const p of L.SLABS) if (see(p.x - 80, p.x1 + 20)) { const [dx, dy] = restOf(p); at(ctx, R.slab(p.w, dx, dy), p.x, p.y); }
   for (const r of L.LADDERS) if (see(r.x - 20, r.x + 20) && seeY(cam, r.top, r.bottom)) at(ctx, R.ladder(r.bottom - r.top), r.x, r.top + 1);
   for (const r of L.PLUGS) if (see(r.x - 60, r.x + 60) && seeY(cam, r.top, r.bottom + 30)) theChain(ctx, map, r, time);
-  for (const [a, b] of L.SLICES) if (see(a, b)) at(ctx, R.ground(...sliceOf(a, b)), a, L.GY);
+  for (const [a, b] of L.SLICES) if (see(a, b)) { at(ctx, R.ground(...sliceOf(a, b)), a, L.GY); washed(ctx, R.groundGlow(...sliceOf(a, b)), a, L.GY, b - a, L.H - L.GY + 50, 0.55); }
   if (cam.y + 360 > L.GY - 60) soakedIn(ctx, cam, width, time);
   if (L.DOCK && see(L.DOCK.x - 30, L.DOCK.x1 + 20)) at(ctx, R.dock(L.DOCK.w), L.DOCK.x, L.DOCK.y);
   ctx.restore();
@@ -98,7 +143,7 @@ function soakedIn(ctx, cam, width, time) {
   const stones = [];
   for (const [a, b] of L.SLICES) if (b > cam.x - 40 && a < cam.x + width + 40) { const s = sliceOf(a, b); for (const q of R.buried(s[0], s[2], s[4], s[1])) if (q.t === 'geode') stones.push({ x: a + q.x, y: L.GY + q.y, r: q.r }); }
   const inStone = (x, y) => stones.some((q) => Math.hypot((x - q.x) / (q.r * 1.7), (y - q.y) / (q.r * 1.1)) < 1);
-  const hot = stones.map(() => 0);
+  const hot = stones.map((q) => pass(q.x, q.y));
   for (const [d, c, gap, v, w] of SOAKS) for (let k = Math.floor((cam.x - time * v - 160) / gap); k * gap + time * v < cam.x + width + 160; k++) {
     const x0 = k * gap + time * v + 120 * hash(mod(k, 97) + d);
     const y = (x) => L.groundY(x) + d + R.bob(x, Math.floor(d / 26));
@@ -144,6 +189,21 @@ function eachBeam(cam, see, body, tip, ctx) {
     ctx.restore();
   }
 }
+// the light going down the inside of a great crystal, and what comes out of its low side: a little of every colour
+function theGlint(ctx, b) {
+  const [[rx, ry], [tx, ty]] = [b.pts[0], b.pts.at(-1)]; const [x0, y0, x1, y1] = ry < ty ? [rx, ry, tx, ty] : [tx, ty, rx, ry];
+  const len = Math.hypot(x1 - x0, y1 - y0); const [dx, dy] = [(x1 - x0) / len, (y1 - y0) / len];
+  const per = dx * SHEET.slant + dy; if (per < 0.1) return;
+  const u = (edgeAt(NOW) - (x0 * SHEET.slant + y0)) / per; // how far along it has got
+  if (u < -60 || u > len + 700) return;
+  const a = litAt(clamp(y0 + dy * u, y0, y1)); if (a < 0.05) return;
+  ctx.save(); ctx.translate(x0, y0); ctx.rotate(Math.atan2(dy, dx));
+  const h = b.w / 2 - 1;
+  const g = ctx.createLinearGradient(u - 420, 0, u + 30, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.75, rgba('#fffbe4', 0.34 * a)); g.addColorStop(0.93, rgba('#ffffff', 0.8 * a)); g.addColorStop(1, 'rgba(255,255,255,0)');
+  const [p, q] = [Math.max(b.w * 0.9, u - 420), Math.min(len - b.w * 0.9, u + 30)];
+  if (q > p) { ctx.fillStyle = g; ctx.fillRect(p, -h, q - p, 2 * h); }
+  ctx.restore();
+}
 // what you see up through the crack: the sky over the garden
 function theCrack(ctx, map, time) {
   const { x, w } = L.CRACK;
@@ -161,10 +221,11 @@ function flow(ctx, l, y0, y1, c, w, time, speed = 62) {
   ctx.setLineDash([]);
 }
 function thePipe(ctx, r, time) {
+  const C = LIGHT[r.c === 'white' ? 'gold' : r.c] ?? GOLD;
   ctx.save();
   ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
   pathOf(ctx, r.pts);
-  for (const [c, w] of [[INK, 17], ['#c4ecf4', 13.4], ['#1e425c', 10]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
+  for (const [c, w] of [[mixHex(C[3], '#4c84a8', 0.5), 14.6], ['#d4f2f4', 12.8], [mixHex(C[4], '#38648c', 0.6), 9.8]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
   flow(ctx, r.pts, r.y0, r.y1, r.c === 'white' ? 'gold' : r.c, 8, time);
   ctx.restore();
   // the shine on the glass, then brass at every corner and now and then along the way
@@ -186,12 +247,12 @@ function hookOf(l) {
 }
 const HOOKS = new Map();
 const hook = (l) => { const k = `${L.key.length}:${l.x}:${l.y}`; if (!HOOKS.has(k)) HOOKS.set(k, hookOf(l)); return HOOKS.get(k); };
-const swing = (map, l, time) => 0.03 * Math.sin(time * 1.1 + l.x) + 0.22 * brush(map, `l${l.x}`, l.x, time, 36) * (near(map, l.x, l.y + 60, 60, 110) ? 1 : 0.3);
+const swing = (map, l, time) => 0.03 * Math.sin(time * 1.1 + l.x) + 0.22 * brush(map, `l${l.x}`, l.x, time, 36) * (near(map, l.x, l.y + 60, 60, 110) ? 1 : 0.3) + 0.12 * pass(l.x, l.y) * Math.sin(time * 4.2);
 function lampTip(map, l, time) { if (l.art === 'post') return [l.x, l.y + 8]; if (l.art === 'street') return [l.x, l.y]; const y0 = hook(l); const a = swing(map, l, time); const h = l.y - y0; return [l.x - Math.sin(a) * (h + 14), y0 + Math.cos(a) * (h + 14)]; }
 function theLamp(ctx, map, l, time) {
   const y0 = hook(l); const a = swing(map, l, time); const h = l.y - y0;
   ctx.save(); ctx.translate(l.x, y0); ctx.rotate(a);
-  line(ctx, [[0, -2], [0, h - 8]], INK, 3.4); line(ctx, [[0, -2], [0, h - 8]], BRASS[2], 1.4);
+  line(ctx, [[0, -2], [0, h - 8]], BRASS[3], 2.9); line(ctx, [[0, -2], [0, h - 8]], BRASS[2], 1.4);
   at(ctx, T.bulb(l.c), 0, h);
   ctx.restore();
 }
@@ -215,8 +276,8 @@ function theChandelier(ctx, map, time) {
   const c = L.CHANDELIER; const y = chandY(map);
   const roof = L.roofs(c.mid, c.y); const top = roof ? roof.y + 12 : ROOF;
   const ring = y - 92;
-  for (let k = y - 100, i = 0; k > top; k -= 9, i++) { if (i % 2) line(ctx, [[c.mid, k - 5], [c.mid, k + 4]], INK, 4), line(ctx, [[c.mid, k - 4], [c.mid, k + 3]], BRASS[1], 1.7); else { dot(ctx, c.mid, k, 4.4, 5.8, INK); dot(ctx, c.mid, k, 2.9, 4.4, BRASS[2]); dot(ctx, c.mid, k, 1.2, 2.6, INK); } }
-  for (const [x, back] of [[c.x + 34, 1], [c.x1 - 34, 1], [c.x + 5, 0], [c.x1 - 5, 0]]) { const l = [[c.mid, ring + 6], [lerp(c.mid, x, 0.5), lerp(ring, y, 0.56)], [x, y + 1]]; line(ctx, l, INK, back ? 3 : 3.8); line(ctx, l, back ? BRASS[3] : BRASS[1], back ? 1.1 : 1.7); }
+  for (let k = y - 100, i = 0; k > top; k -= 9, i++) { if (i % 2) line(ctx, [[c.mid, k - 5], [c.mid, k + 4]], BRASS[3], 3.4), line(ctx, [[c.mid, k - 4], [c.mid, k + 3]], BRASS[1], 1.7); else { dot(ctx, c.mid, k, 4, 5.4, BRASS[3]); dot(ctx, c.mid, k, 2.9, 4.4, BRASS[2]); dot(ctx, c.mid, k, 1.2, 2.6, BRASS[4]); } }
+  for (const [x, back] of [[c.x + 34, 1], [c.x1 - 34, 1], [c.x + 5, 0], [c.x1 - 5, 0]]) { const l = [[c.mid, ring + 6], [lerp(c.mid, x, 0.5), lerp(ring, y, 0.56)], [x, y + 1]]; line(ctx, l, BRASS[back ? 4 : 3], back ? 2.4 : 3.1); line(ctx, l, back ? BRASS[3] : BRASS[1], back ? 1.1 : 1.6); }
   at(ctx, T.chandring(), c.mid, ring);
   at(ctx, T.chandelier(c.w), c.x, y);
 }
@@ -306,7 +367,7 @@ function sprigs(ctx, see, cam, dark) {
     for (let x = 40; x < L.WIDTH - 40; x += 88) { const q = x + 40 * hash(x); const y = L.groundY(q); if (Math.abs(y - L.groundY(q + 14)) < 2 && Math.abs(y - L.groundY(q - 14)) < 2 && !(L.LAKE && q > L.LAKE.x1 - 70 && q < L.LAKE.x2 + 24) && hash(x * 2.1) > 0.3 && free(q, y)) list.push({ x: q, y, k: Math.floor(hash(x * 3.3) * T.SPRIGS) }); }
     Object.assign(SPRIGS, { key: L.key, list });
   }
-  for (const s of SPRIGS.list) if (see(s.x - 30, s.x + 30) && seeY(cam, s.y - 50, s.y)) { if (dark) at(ctx, T.sprig(s.k, true), s.x, s.y); else { stand(ctx, T.sprig(s.k, false), s.x, s.y); const q = M.live?.you; const n = q && Math.abs(q.y - s.y) < 40 ? Math.max(0, 1 - Math.abs(q.x - s.x) / 70) : 0; const u = toward(M, `sp${Math.round(s.x)}:${s.y}`, n, NOW, 2.6); if (u > 0.02) { ctx.save(); ctx.globalAlpha *= 0.85 * u; at(ctx, T.sprig(s.k, true), s.x, s.y); ctx.restore(); glow(ctx, s.x, s.y - 16, 46, '#ffffff', 0.5 * u); } } }
+  for (const s of SPRIGS.list) if (see(s.x - 30, s.x + 30) && seeY(cam, s.y - 50, s.y)) { if (dark) at(ctx, T.sprig(s.k, true), s.x, s.y); else { stand(ctx, T.sprig(s.k, false), s.x, s.y); const q = M.live?.you; const n = q && Math.abs(q.y - s.y) < 40 ? Math.max(0, 1 - Math.abs(q.x - s.x) / 70) : 0; const u = Math.max(pass(s.x, s.y - 12), toward(M, `sp${Math.round(s.x)}:${s.y}`, n, NOW, 2.6)); if (u > 0.02) { ctx.save(); ctx.globalAlpha *= 0.85 * u; at(ctx, T.sprig(s.k, true), s.x, s.y); ctx.restore(); glow(ctx, s.x, s.y - 16, 46, '#ffffff', 0.5 * u); } } }
 }
 function theDoor(ctx, map, d, time) {
   if (d.kind === 'oldthrone') {
@@ -347,11 +408,11 @@ function theLounger(ctx, map, time) {
   const edge = (a) => [px + Math.sin(a) * r, py + 4 + Math.cos(a) * 5];
   ctx.save(); ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(px - r - 1, py + 4); ctx.quadraticCurveTo(px - r * 0.7, py - 24, px, py - 26); ctx.quadraticCurveTo(px + r * 0.7, py - 24, px + r + 1, py + 4); ctx.quadraticCurveTo(px, py + 13, px - r - 1, py + 4); ctx.closePath();
-  ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); ctx.fillStyle = '#fff6e4'; ctx.fill(); ctx.clip();
+  ctx.strokeStyle = '#b87890'; ctx.lineWidth = 2.8; ctx.stroke(); ctx.fillStyle = '#fff6e4'; ctx.fill(); ctx.clip();
   for (let k = 0; k < N; k++) { const a0 = time * 0.35 + (k / N) * TAU; const a1 = a0 + TAU / N; if (Math.cos((a0 + a1) / 2) < -0.35 || k % 2) continue; const [p, q] = [edge(a0), edge(a1)]; ctx.fillStyle = '#ff8ca8'; ctx.beginPath(); ctx.moveTo(px, py - 27); ctx.quadraticCurveTo((px + p[0]) / 2 + (p[0] - px) * 0.28, py - 18, p[0], p[1] + 8); ctx.lineTo(q[0], q[1] + 8); ctx.quadraticCurveTo((px + q[0]) / 2 + (q[0] - px) * 0.28, py - 18, px, py - 27); ctx.fill(); }
   ctx.fillStyle = 'rgba(60,40,110,0.2)'; ctx.beginPath(); ctx.ellipse(px, py + 9, r, 8, 0, 0, TAU); ctx.fill();
   ctx.restore();
-  dot(ctx, px, py - 28, 3.4, 3.4, INK); dot(ctx, px, py - 28, 2.2, 2.2, BRASS[1]);
+  dot(ctx, px, py - 28, 3, 3, BRASS[3]); dot(ctx, px, py - 28, 2.2, 2.2, BRASS[1]);
 }
 function theTub(ctx, map, time) {
   const { x, y } = L.TUB; const a = litAt(y); const t = y + T.TUB.rim; const C = GOLD;
@@ -391,22 +452,29 @@ function theSky(ctx, k, time) {
 function theBats(ctx, map, time, dark) {
   const { x, y } = L.BATS; const w = 230; const py = y - 168;
   if (dark) return;
-  for (const s of [14, w - 14]) { const ry = R.roofY(x - w / 2 + s, L.CRACK, ROOF) - 5; line(ctx, [[x - w / 2 + s, ry], [x - w / 2 + s, py - 50]], INK, 3.4); line(ctx, [[x - w / 2 + s, ry], [x - w / 2 + s, py - 50]], BRASS[2], 1.5); }
+  for (const s of [14, w - 14]) { const ry = R.roofY(x - w / 2 + s, L.CRACK, ROOF) - 5; line(ctx, [[x - w / 2 + s, ry], [x - w / 2 + s, py - 50]], BRASS[3], 2.9); line(ctx, [[x - w / 2 + s, ry], [x - w / 2 + s, py - 50]], BRASS[2], 1.5); }
   at(ctx, T.perch(w), x - w / 2, py);
   at(ctx, T.hush(), x, py + 8, 0.05 * Math.sin(time * 0.9));
   const awake = darkAt(y) > 0.5;
-  for (let k = 0; k < 6; k++) { const bx = x - 92 + k * 24 + (k > 2 ? 64 : 0); if (awake && !live(map, time).v.gone) continue; at(ctx, T.bat(false), bx, py + 2, 0.05 * Math.sin(time * 0.8 + k * 1.7) + 0.1 * brush(map, `bat${k}`, bx, time, 20)); if (k === 1 || k === 4) { const u = mod(time * 0.35 + k * 0.2, 1); line(ctx, [[bx + 12 + 8 * u, py + 22 - 24 * u], [bx + 17 + 9 * u, py + 22 - 24 * u], [bx + 12 + 8 * u, py + 28 - 24 * u], [bx + 17 + 9 * u, py + 28 - 24 * u]], rgba('#ffffff', 0.95 * Math.sin(u * Math.PI)), 1.5); } }
+  for (let k = 0; k < 6; k++) { const bx = x - 94 + [0, 25, 47, 142, 168, 191][k]; if (awake && !live(map, time).v.gone) continue; at(ctx, T.bat([0, 1, 2, 3, 1, 0][k]), bx, py - 2, 0.04 * Math.sin(time * 0.8 + k * 1.7) + 0.1 * brush(map, `bat${k}`, bx, time, 20) + [0.05, -0.03, -0.1, 0.04, 0.1, -0.04][k] + 0.06 * pass(bx, py) * Math.sin(time * 5 + k), [0.96, 1.06, 0.82, 1, 1.04, 0.86][k]); if (k === 1 || k === 4) { const u = mod(time * 0.35 + k * 0.2, 1); line(ctx, [[bx + 12 + 8 * u, py + 22 - 24 * u], [bx + 17 + 9 * u, py + 22 - 24 * u], [bx + 12 + 8 * u, py + 28 - 24 * u], [bx + 17 + 9 * u, py + 28 - 24 * u]], rgba('#ffffff', 0.95 * Math.sin(u * Math.PI)), 1.5); } }
 }
-// a bat going by, wings out
-function aBat(ctx, x, y, r, f, d) {
-  const C = '#a88cd8';
-  const w = 13 + 4 * Math.cos(f); const h = 8 * Math.sin(f);
-  ctx.save(); ctx.translate(x, y); ctx.scale(d * r, r);
-  for (const s of [-1, 1]) { ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(0, -3.6); ctx.quadraticCurveTo(s * w * 0.6, -8 - h, s * (w + 5), -h - 1); ctx.quadraticCurveTo(s * w * 0.9, 2 - h * 0.4, s * w * 0.62, 5 - h * 0.3); ctx.quadraticCurveTo(s * w * 0.4, 2, 0, 5.6); ctx.fill(); ctx.fillStyle = C; ctx.beginPath(); ctx.moveTo(0, -2); ctx.quadraticCurveTo(s * w * 0.6, -6 - h, s * (w + 2.6), -h); ctx.quadraticCurveTo(s * w * 0.85, 1 - h * 0.4, s * w * 0.6, 3.4 - h * 0.3); ctx.quadraticCurveTo(s * w * 0.4, 0.6, 0, 4); ctx.fill(); }
-  for (const s of [-1, 1]) { ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(s * 1, -5); ctx.lineTo(s * 5.6, -13); ctx.lineTo(s * 7, -4); ctx.fill(); ctx.fillStyle = '#d8bcf4'; ctx.beginPath(); ctx.moveTo(s * 2.4, -6); ctx.lineTo(s * 5.2, -10.6); ctx.lineTo(s * 5.8, -5); ctx.fill(); }
-  dot(ctx, 0, 0, 7.2, 7, INK); dot(ctx, 0, 0, 5.8, 5.6, '#d0b4f4');
-  for (const s of [-1, 1]) { dot(ctx, 1.4 + s * 2.4, -0.8, 1.5, 1.9, INK); dot(ctx, 1 + s * 2.4, -1.5, 0.6, 0.6, '#ffffff'); }
-  line(ctx, [[-0.4, 2.4], [1.4, 3.3], [3.2, 2.4]], INK, 1);
+// a bat going by, side on: the far wing, its furry body and one big ear, the near wing with the fingers in it. `f` its beat
+function aBat(ctx, x, y, r, f, d, c) {
+  const C = [['#dcc8f4', '#a88cd4', '#7c64ac'], ['#c8d4fc', '#8ca0dc', '#6474b4'], ['#f0c8e0', '#c08cb8', '#906494']][c % 3];
+  const up = Math.sin(f); const fold = 0.5 + 0.5 * Math.cos(f); // (they fold a little coming up and open going down)
+  const wing = (o, q) => {
+    const tx = -7 - 5 * fold + o; const ty = -15 * up - 2; const wx = 4 + o; const wy = -8.5 * up - 4;
+    const p = new Path2D(); p.moveTo(3 + o, -2); p.quadraticCurveTo(wx + 2, wy * 0.7 - 1, wx, wy); p.quadraticCurveTo(-1 + o, (wy + ty) / 2 - 3, tx, ty);
+    p.quadraticCurveTo(tx + 2.4, ty * 0.6 + 2, tx - 1, ty * 0.45 + 3); p.quadraticCurveTo(-7 + o, 2.4 + ty * 0.15, -8 + o, 4); p.quadraticCurveTo(-3 + o, 2, 3 + o, -2); p.closePath();
+    ctx.fillStyle = q; ctx.fill(p); return [wx, wy, tx, ty];
+  };
+  ctx.save(); ctx.translate(x, y - 2.4 * up); ctx.scale(d * r, r); ctx.rotate(-0.12);
+  wing(3, C[2]);
+  ctx.fillStyle = C[1]; ctx.beginPath(); ctx.moveTo(6, -4); ctx.quadraticCurveTo(-4, -5.4, -11, 1.4); ctx.quadraticCurveTo(-5, 5, 5, 3.6); ctx.fill();
+  for (const [a, b, e] of [[6.4, -5, C[2]], [9, -4.6, C[1]]]) { ctx.fillStyle = e; ctx.beginPath(); ctx.moveTo(a - 2.2, b + 1.4); ctx.quadraticCurveTo(a - 5, b - 5, a - 2.8, b - 8.6); ctx.quadraticCurveTo(a + 1.2, b - 5, a + 1.8, b + 1.4); ctx.fill(); }
+  dot(ctx, 8.4, -1.8, 5, 4.5, C[1]); dot(ctx, 11.8, -0.4, 2.6, 2, C[0]); dot(ctx, 14, -0.9, 0.8, 0.7, C[2]); dot(ctx, 10, -2.7, 0.95, 1.2, '#2c2c58'); dot(ctx, 10.3, -3.1, 0.4, 0.4, '#ffffff'); dot(ctx, 4, 0.4, 4, 3.4, C[0]);
+  const [wx, wy, tx, ty] = wing(0, C[1]);
+  line(ctx, [[3, -2], [wx, wy], [tx, ty]], C[0], 1.3); line(ctx, [[wx, wy], [tx + 1, ty * 0.45 + 2.6]], rgba(C[0], 0.7), 0.8); line(ctx, [[wx, wy], [-7, 3.4]], rgba(C[0], 0.7), 0.8);
   ctx.restore();
 }
 // ---------- the upper works ----------
@@ -417,7 +485,7 @@ function theOrgan(ctx, map, time) {
   at(ctx, T.organBack(), x, y);
   T.ORG.forEach(([dx, h, c], i) => {
     const C = LIGHT[c]; const by = y - 24; const hn = you && Math.abs(you.y - y) < 60 ? Math.max(0, 1 - Math.abs(you.x - x - dx) / 26) : 0;
-    const u = clamp(tune(i, time) * 0.86 + 0.5 * hn, 0.06, 0.96) * a; const top = by - (h - 32) * u;
+    const u = clamp(tune(i, time) * 0.86 + 0.5 * hn + 0.5 * pass(x + dx, y - 60), 0.06, 0.96) * a; const top = by - (h - 32) * u;
     if (a < 0.02) return;
     ctx.fillStyle = rgba(C[2], 0.95 * a); ctx.beginPath(); ctx.roundRect(x + dx - 6.6, top, 13.2, by - top, 5); ctx.fill();
     ctx.fillStyle = rgba(C[1], 0.95 * a); ctx.beginPath(); ctx.roundRect(x + dx - 4.4, top + 2, 4.6, Math.max(2, by - top - 4), 2.3); ctx.fill();
@@ -432,7 +500,7 @@ const ballY = () => L.BALL.y - 134;
 function theBall(ctx, map, time) {
   const { x } = L.BALL; const y = ballY(); const r = T.BALLR; const top = hook({ x, y });
   const a = litAt(y);
-  line(ctx, [[x, top], [x, y - r - 12]], INK, 3.6); line(ctx, [[x, top], [x, y - r - 12]], BRASS[2], 1.6);
+  line(ctx, [[x, top], [x, y - r - 12]], BRASS[3], 3.1); line(ctx, [[x, top], [x, y - r - 12]], BRASS[2], 1.6);
   ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.clip(); ctx.fillStyle = '#3c5c84'; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
   for (let j = 0; j < 8; j++) {
     const [v0, v1] = [(j / 8) * Math.PI, ((j + 1) / 8) * Math.PI]; const [y0, y1] = [y - r * Math.cos(v0), y - r * Math.cos(v1)]; const n = Math.max(6, Math.round(16 * Math.sin((v0 + v1) / 2)));
@@ -505,8 +573,8 @@ function theGauge(ctx, time) {
   stand(ctx, T.gauge(), x, y);
   const v = toward(M, 'gauge', litAt(y), time, 0.9);
   const a = lerp(-2.56, -0.6, v) + 0.04 * Math.sin(time * 9) + (v < 0.1 ? 0.1 * Math.sin(time * 31) : 0);
-  line(ctx, [[x - Math.cos(a) * 4, y + G.y - Math.sin(a) * 4], [x + Math.cos(a) * 18, y + G.y + Math.sin(a) * 18]], INK, 3); line(ctx, [[x, y + G.y], [x + Math.cos(a) * 16, y + G.y + Math.sin(a) * 16]], '#e8506c', 1.4);
-  dot(ctx, x, y + G.y, 3.4, 3.4, INK); dot(ctx, x, y + G.y, 2, 2, BRASS[1]);
+  line(ctx, [[x - Math.cos(a) * 4, y + G.y - Math.sin(a) * 4], [x + Math.cos(a) * 18, y + G.y + Math.sin(a) * 18]], '#a83c5c', 2.4); line(ctx, [[x, y + G.y], [x + Math.cos(a) * 16, y + G.y + Math.sin(a) * 16]], '#e8506c', 1.4);
+  dot(ctx, x, y + G.y, 3, 3, BRASS[3]); dot(ctx, x, y + G.y, 2, 2, BRASS[1]);
   line(ctx, [[x - 14, y + G.y - 13], [x - 5, y + G.y - 18]], 'rgba(255,255,255,0.9)', 2);
 }
 // ---------- the lower works ----------
@@ -530,7 +598,7 @@ function theWorks(ctx, time) {
   stand(ctx, T.line(), x, y);
   for (let k = -3; k <= 3; k++) at(ctx, T.roller(), x + k * 46, y - 21.5, ((n + go) * W.each) / 6);
   const belt = y + W.belt;
-  for (let k = -3; k <= 3; k++) line(ctx, [[x + k * 46 + mod((n + go) * W.each, 46) - 23, belt], [x + k * 46 + mod((n + go) * W.each, 46) - 19, belt]], rgba('#8ca4b4', 0.8), 1.6);
+  for (let k = -3; k <= 3; k++) if (Math.abs(k * 46 + mod((n + go) * W.each, 46) - 21) < W.w - 10) line(ctx, [[x + k * 46 + mod((n + go) * W.each, 46) - 23, belt], [x + k * 46 + mod((n + go) * W.each, 46) - 19, belt]], rgba('#8ca4b4', 0.8), 1.6);
   const bx = (i) => x + (i + go) * W.each; // i: how many places past the spout it is
   for (let i = -3; i <= 3; i++) {
     const px = bx(i); if (px < x - W.w + 10 || px > x + W.w - 10) continue;
@@ -557,7 +625,7 @@ function theSunflowers(ctx, map, time) {
     const d = toward(map, `sun${i}`, want, time, 1.5); const sag = toward(map, `sag${i}`, a < 0.5 ? 1 : 0, time, 0.8);
     const tx = sx + 7 * d + 2 * Math.sin(time * 0.9 + i); const ty = y - 16 - h * (1 - 0.14 * sag);
     const l = cr([[sx, y - 15], [sx - 4 * d, lerp(y - 16, ty, 0.5)], [tx, ty]], false, 6);
-    line(ctx, l, INK, 6); line(ctx, l, '#3c9a5c', 3.4); line(ctx, l.map(([a2, b]) => [a2 - 0.9, b]), '#8cd87c', 1);
+    line(ctx, l, '#2f7c58', 4.8); line(ctx, l, '#48a866', 3.4); line(ctx, l.map(([a2, b]) => [a2 - 0.9, b]), '#8cd87c', 1);
     for (const s of [-1, 1]) { const q = l[Math.floor(l.length * (s < 0 ? 0.35 : 0.55))]; ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(s, 1); ctx.rotate(0.1 * Math.sin(time * 1.1 + i + s) + 0.3 * sag); at(ctx, T.sunleaf(), 0, 0); ctx.restore(); }
     ctx.save(); ctx.translate(tx + 4 * d, ty - 2 + 5 * sag); ctx.rotate(0.34 * d + 0.05 * Math.sin(time * 1.3 + i)); ctx.scale((1 - 0.3 * Math.abs(d)) * (0.86 + 0.1 * (i % 2)), 0.86 + 0.1 * (i % 2)); at(ctx, T.sunhead(), 0, 0); ctx.restore();
   });
@@ -588,7 +656,7 @@ function skin(ctx, map, cam, width, time, a) {
   if (x1 <= x0) return;
   const l = []; for (let x = x0; x <= x1; x += 9) l.push([x, K.y + 1.1 * Math.sin(x * 0.05 + time * 1.5) + 0.8 * Math.sin(x * 0.11 - time * 2.1)]);
   line(ctx, l, rgba('#f0ffff', 0.95 * a), 2.2);
-  for (let k = Math.floor(x0 / 70); k * 70 < x1; k++) { const x = k * 70 + 20 * hash(k); const u = mod(time * 0.5 + hash(k * 3), 1); if (x > x0 && x < x1) star(ctx, x, K.y + 1, 4.4 * Math.sin(u * Math.PI), 0.95 * a); }
+  for (let k = Math.floor(x0 / 70); k * 70 < x1; k++) { const x = k * 70 + 20 * hash(k); const u = mod(time * 0.5 + hash(k * 3), 1); if (x > x0 && x < x1) star(ctx, x, K.y + 1, (4.4 + 6 * pass(x, K.y)) * Math.sin(u * Math.PI), 0.95 * a); }
 }
 
 // ---------- light, dark, and what's loose in the air ----------
@@ -671,7 +739,7 @@ export function drawSunLife(ctx, map, cam, width, height, time) {
   for (const b of L.BOARDS) if (seen(b, 60)) glow(ctx, b.x + 20, b.y - 108, 48, '#ffeaa4', 0.6 * litAt(b.y));
   if (L.CHANDELIER && see(L.CHANDELIER.x - 90, L.CHANDELIER.x1 + 90)) { const c = L.CHANDELIER; const y = chandY(map); const a = litAt(y); for (let k = 0; k < 6; k++) { const q = (k / 6) * TAU + 0.3; if (Math.sin(q) > 0.3) continue; const [x, f] = [c.mid + Math.cos(q) * (c.w / 2 - 6), y - 2 + Math.sin(q) * 3]; line(ctx, [[x, f], [x, f - 10]], '#fff6e4', 4); flame(ctx, x, f - 11, 1, time + k * 2, a, 0); } glow(ctx, c.mid, y + 10, 130, '#ffe8b0', 0.4 * a, 90); }
   // the lamps
-  for (const l of L.LAMPS) { if (!see(l.x - 150, l.x + 150) || !seeY(cam, l.y - 100, l.y + 150)) continue; const a = litAt(l.y); if (a < 0.02) continue; const [x, y] = l.art ? [l.x, l.art === 'post' ? L.groundY(l.x) - 88 : l.y] : lampTip(map, l, time); const b = 0.95 + 0.05 * Math.sin(time * 6 + l.x); glow(ctx, x, y, 132 * b, l.c, 0.42 * a); glow(ctx, x, y, 34, '#ffffff', 0.85 * a * b); for (let k = 0; k < 2; k++) { const u = mod(time * 0.4 + k * 0.5 + l.x, 1); star(ctx, x + 13 * Math.cos(k * 3 + l.x), y + 12 * Math.sin(k * 3 + l.x), 4 * Math.sin(u * Math.PI), 0.9 * a); } }
+  for (const l of L.LAMPS) { if (!see(l.x - 150, l.x + 150) || !seeY(cam, l.y - 100, l.y + 150)) continue; const a = litAt(l.y); if (a < 0.02) continue; const [x, y] = l.art ? [l.x, l.art === 'post' ? L.groundY(l.x) - 88 : l.y] : lampTip(map, l, time); const w = pass(l.x, l.y); const b = 0.97 + 0.03 * Math.sin(time * 2.2 + l.x) + 0.3 * w; glow(ctx, x, y, 132 * b, l.c, (0.42 + 0.22 * w) * a); glow(ctx, x, y, 34, '#ffffff', 0.85 * a * b); for (let k = 0; k < 2; k++) { const u = mod(time * 0.4 + k * 0.5 + l.x, 1); star(ctx, x + 13 * Math.cos(k * 3 + l.x), y + 12 * Math.sin(k * 3 + l.x), 4 * Math.sin(u * Math.PI), 0.9 * a); } }
   if (seen(L.STREET, 80)) for (let k = 0; k < 5; k++) { const a = litAt(L.STREET.y); const q = time * (1.1 + 0.3 * k) + k * 2; const [x, y] = [L.STREET.x + 19 * Math.cos(q) + 4 * Math.sin(q * 2.3), L.STREET.y - 80 + 12 * Math.sin(q * 1.3)]; const f = Math.abs(Math.sin(time * 14 + k)); dot(ctx, x - 2, y, 2.6 * f + 0.6, 1.7, rgba('#fff8dc', 0.95 * a), 0.6); dot(ctx, x + 2, y, 2.6 * f + 0.6, 1.7, rgba('#fff8dc', 0.95 * a), -0.6); }
   // his own star, after it's all over
   if (v.star) { const d = Object.values(L.DOORS).find((q) => q.kind === 'darkthrone'); if (d && seen(d, 90)) { const [x, y] = [d.x + 52, d.y - 58 + 3 * Math.sin(time * 1.4)]; glow(ctx, x, y, 80, '#ffe684', 0.7); star(ctx, x, y, 13 + Math.sin(time * 2), 1, '255,226,110'); star(ctx, x, y, 6, 1); for (let k = 0; k < 4; k++) { const u = mod(time * 0.5 + k / 4, 1); star(ctx, x + 20 * Math.cos(k * 2 + time), y + 18 * Math.sin(k * 2 + time), 4 * Math.sin(u * Math.PI), 0.9); } } }
@@ -683,13 +751,18 @@ export function drawSunLife(ctx, map, cam, width, height, time) {
   if (some && !gone) for (let k = 0; k < 9; k++) {
     const at0 = k < 6 ? L.BATS : L.TANK; if (!at0) continue;
     const a = darkAt(at0.y); if (a < 0.05) continue;
-    const w = k < 6 ? 250 : 420; const q = time * (0.62 + 0.09 * k) + k * 1.9;
-    const x = at0.x + (k < 6 ? 60 : 0) + w * Math.sin(q); const y = at0.y - (k < 6 ? 120 : 190) + 56 * Math.sin(q * 1.9 + k) ;
-    if (see(x - 20, x + 20)) { ctx.save(); ctx.globalAlpha *= a; aBat(ctx, x, y, 0.9 + 0.15 * (k % 3), time * 15 + k * 2, Math.cos(q) > 0 ? 1 : -1); ctx.restore(); }
+    // (one way across and away into the dark, never turning on the spot)
+    const go = k % 2 ? 1 : -1; const u = mod(time * (0.15 + 0.014 * k) + k * 0.37, 1); const w = k < 6 ? 460 : 560;
+    const x = at0.x + go * w * (2 * u - 1); const y = at0.y - (k < 6 ? 120 : 190) + 34 * Math.sin(u * 9 + k) + 12 * Math.sin(u * 23 + k * 2);
+    if (see(x - 20, x + 20)) { ctx.save(); ctx.globalAlpha *= a * Math.min(1, u * 8, (1 - u) * 8); aBat(ctx, x, y, 0.9 + 0.15 * (k % 3), time * 13 + k * 2, go, k); ctx.restore(); }
   }
+  // the glass and brass catch it as it goes by
+  for (const [o, dx, dy, r] of catches()) { const w = sheetOn(o.x + dx, o.y + dy, time); if (w > 0.12 && w < 0.995 && see(o.x + dx - 30, o.x + dx + 30) && seeY(cam, o.y + dy - 20, o.y + dy + 20)) { const u = 1 - (w - 0.12) / 0.88; star(ctx, o.x + dx, o.y + dy, r * Math.sin(Math.min(1, u * 1.6) * Math.PI), litAt(o.y + dy)); } }
   thePull(ctx, map, time);
   ctx.restore();
 }
+// where each thing that's polished catches the light
+const catches = () => [[L.FUNNEL, -40, -128, 22], [L.TUB, -38, -38, 15], [L.ORGAN, 0, -206, 18], [L.ORGAN, -70, -100, 14], [L.BALL, -10, -146, 24], [L.TANK, -66, -190, 26], [L.TANK, 60, -60, 16], [L.GAUGE, -12, -66, 14], [L.CHANDELIER && { x: L.CHANDELIER.x, y: chandY(M) }, 14, 4, 16], [L.BED, -88, -150, 14], [L.BORROWED, 0, -96, 22], ...L.SKIES.map((k) => [k, -22, -84, 16]), ...L.BOARDS.map((b) => [b, -36, -100, 13]), ...Object.values(L.DOORS).map((d) => [d, d.kind === 'geode' ? -38 : 0, d.kind === 'geode' ? -72 : -120, 16])].filter(([o]) => o);
 // daylight, in through the crack: on the funnel, on the bath, on a patch of floor
 function theShafts(ctx, time, see, cam) {
   const C = L.CRACK; if (!C || !see(C.x - 400, C.x + C.w + 400) || cam.y > 420) return;
