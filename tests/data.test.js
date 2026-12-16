@@ -17,8 +17,8 @@ import { acceptQuest, questState, recordKill, completeQuest, trackedQuests, togg
 import { countItem } from '../src/core/inventory.js';
 import { addItem } from '../src/core/inventory.js';
 import { surfacesOf, groundAt, ropeTop } from '../src/world/physics.js';
-import { navOf } from '../src/world/nav.js';
 import { crowdingOf, PAINTED_LAYOUTS } from '../tools/studio/core/crowding.js';
+import { reachOf } from '../tools/studio/core/reach.js';
 
 test('every portal leads to a real map and a real portal there', () => {
   for (const map of Object.values(MAPS)) {
@@ -44,42 +44,8 @@ test('every surface can be reached from the way in, and left again', () => {
     // (A Mochi race course is run by the racers, up its climbing walls; you only watch from the end.)
     if (map.race) continue;
     const surfaces = surfacesOf(map);
-    const nav = navOf(map);
-    // (The walk paths' walks and jumps, and three moves they don't take: Down + Jump through a ledge onto the floor right
-    // under it, a spring throwing you up onto a floor over it (the beach's crow's nest), and an updraft lifting you to its top.
-    // The Mochi Garden's net under its rope bridge is only reached by dropping through the bridge and left by its bounce,
-    // and its cloud bank is left up the updraft; the studio's reach check counts the same, tools/studio/core/layoutchecks.js.)
-    const moves = nav.edges.map((list) => list.map((e) => e.to));
-    const on = (s, x) => x >= s.x1 && x <= s.x2;
-    surfaces.forEach((a, i) => {
-      if (a.ground) return;
-      for (let x = a.x1 + 6; x <= a.x2 - 6; x += 8) {
-        let best = -1;
-        surfaces.forEach((s, j) => {
-          if (j !== i && on(s, x) && s.yAt(x) > a.yAt(x) + 1 && (best < 0 || s.yAt(x) < surfaces[best].yAt(x))) best = j;
-        });
-        if (best >= 0 && !moves[i].includes(best)) moves[i].push(best);
-      }
-    });
-    for (const sp of map.springs ?? []) {
-      const from = surfaces.findIndex((s) => on(s, sp.x) && Math.abs(s.yAt(sp.x) - (sp.y + (sp.sag ?? 0) / 2)) <= 4 + (sp.sag ?? 0) / 2);
-      if (from < 0) continue;
-      surfaces.forEach((s, j) => {
-        const x = Math.max(s.x1, Math.min(s.x2, sp.x));
-        if (j !== from && Math.abs(x - sp.x) <= 60 && s.yAt(x) < sp.y && sp.y - s.yAt(x) <= (sp.up ?? 120) + 10) moves[from].push(j);
-      });
-    }
-    for (const u of map.updrafts ?? []) {
-      const half = (u.w ?? 60) / 2;
-      surfaces.forEach((a, i) => {
-        const x = Math.max(a.x1, Math.min(a.x2, u.x));
-        if (Math.abs(x - u.x) > half || a.yAt(x) < u.top - 10 || a.yAt(x) > u.bottom + 40) return;
-        surfaces.forEach((b, j) => {
-          const bx = Math.max(b.x1, Math.min(b.x2, u.x));
-          if (j !== i && Math.abs(bx - u.x) <= half + 80 && b.yAt(bx) < a.yAt(x) && b.yAt(bx) >= u.top - 20) moves[i].push(j);
-        });
-      });
-    }
+    // (every move you have, the studio's own count of them: tools/studio/core/reach.js)
+    const { moves } = reachOf(map);
     const start = map.portals.find((p) => !p.hidden) ?? map.portals[0];
     const s0 = surfaces.findIndex((s) => start.x >= s.x1 && start.x <= s.x2 && Math.abs(s.yAt(start.x) - start.y) < 2);
     assert.ok(s0 >= 0, `${map.id}: the entrance stands on a surface`);

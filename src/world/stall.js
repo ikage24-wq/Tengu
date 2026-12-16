@@ -1,4 +1,4 @@
-// Your own stall on Coinbridge's market canal (a Merchant Friend's licence: world/rep.js).
+// Your own stall in Coinbridge's Market Row (a Merchant Friend's licence: world/rep.js).
 //
 // Put up to your standing's `stall` things on its counter at your price. Unlike the Auction House
 // they never come down: they stay until a passer-by buys them, and the stall keeps selling while
@@ -84,7 +84,7 @@ export function settleStall(char, now, world = null) {
 }
 export function tickStall(world) {
   settleStall(world.char, clockOf(world), world);
-  // What your stall shows on the market canal (render/coinbridge.js).
+  // What your stall shows in Market Row (render/coinbridge/).
   if (world.map.id === 'coinbridge') world.map.myStall = { licensed: stallSize(world.char) > 0, name: world.char.name, ids: (world.char.stall?.items ?? []).map((i) => i.id) };
   if (world.char.stallNews) {
     world.log(`While you were away, your stall sold ${world.char.stallNews.toLocaleString()} gold of goods. It's in the till.`, '#ffe36b');

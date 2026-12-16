@@ -154,14 +154,12 @@ Object.assign(MAPS, {
   ...voyages,
 });
 
-// ---------- Coinbridge, the canal trading town (render/coinbridge.js) ----------
-// Down the road from Sprout Village's Gate Lane, a merchant port climbing a hillside in four
-// terraces joined by grand stairs, a canal with an arched bridge on the docks and the market.
-// Bottom to top: the Canal Docks (the town gate, the crane, crates, a moored gondola), the Market
-// Canals (the domed Auction House and Madame Ledger, the stalls where players set up shop), the
-// Lantern Terraces (the Gilded Kettle inn, the stove and the bench), and Guild Heights (the
-// Adventurers' Guild with Guildmaster Halvard, Penny's Trade Hall office, the bell tower). No
-// monsters anywhere.
+// ---------- Coinbridge, the trading town on the unfinished bridge (render/coinbridge/) ----------
+// Down the road from Sprout Village's Gate Lane: a town along one enormous stone bridge that was never
+// finished, because nobody could agree what the other half should cost. West to east: the Toll Gate, the
+// Auction House (Madame Ledger), Market Row, Penny's till, the Great Scales (two pans you can ride), the
+// Gilded Kettle inn, the workshop, the Adventurers' Guild (Guildmaster Halvard) and the ragged end; the
+// capsule machine and the Night Market on the landing under the arches. No monsters anywhere.
 Object.assign(MAPS, {
   coinbridge,
   coin_inn,

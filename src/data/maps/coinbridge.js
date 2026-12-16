@@ -1,56 +1,110 @@
+// Coinbridge (remade from scratch 2026-12-16, docs/remakes/coinbridge.md). A town built along one enormous bridge that was
+// never finished, because nobody could agree what the other half should cost. West to east: the bank and its wishing well,
+// the Toll Gate (the toll has been argued down to nothing), the Auction House under its great gavel, Market Row's three
+// leaning shops (stand on an awning: it throws you up to the roofs), Penny's Trade Hall (a till as big as a house: every
+// shop's takings fly to it along wires in little brass cups), the Great Scales over the two middle arches, the Gilded Kettle
+// (stand on its lid), the stove and the workshop, the Adventurers' Guild in what should have been the middle tower, and
+// then the end, where the road just stops in the air.
+//   The scales are the way up and down: a great gold coin rolls from end to end of their beam, so one pan sinks as the
+// other rises. The west pan runs between the landing under the bridge and the street, the east pan between the street and
+// the rooftops (`lift`, world/physics.js). The landing has the capsule machine, and after dark the Night Market.
+// Painted by render/coinbridge/, which reads every position from here.
 export default {
-  id: 'coinbridge', plaza: 2450, fountain: false, name: 'Coinbridge', theme: 'harbor', isTown: true, town: 'coinbridge', world: { x: 40, y: 194 }, amb: 'port',
-  stove: 2860,
-  bench: 2950,
-  width: 3960, height: 1200, groundY: 1120,
-  // (No props scattered on its streets: every lamp and crate stands where it would, by hand.)
-  look: { sky: ['#ffcfa0', '#ffe4c4', '#fff6e8'], far: '#f0c8a8', mid: '#f8dcc0', midTrim: '#e8b898', islands: 'planks', material: 'quay', propKeep: 1 },
-  // The docks, the grand stairs, the market, the stairs, the terraces, the stairs, the heights;
-  // the two canals sunk into the street.
-  // (The street runs level over the canals, on their bridges: everyone crosses there, no one
-  // wades. The water shows below the deck: render/coinbridge.js.)
-  // The capsule machine stands at the Night Market on the docks, by the Masked Moth.
-  gacha: 424,
-  terrain: [[0, 1120], [820, 1120], [1210, 860], [2050, 860], [2440, 600], [3100, 600], [3490, 340], [3960, 340]],
-  walkSpan: [1250, 2040],
-  cottages: [],
-  townPieces: [
-    // The docks: the gate, crates waiting on the quay, the crane at the canal's edge with its load
-    // swinging out over the water, a gondola moored under the bridge.
-    ['cb_gate', 170], ['cb_crates', 300, 1], ['cb_lamp', 360], ['cb_crane', 508], ['cb_canal', 580, { w: 118, depth: 30 }], ['cb_bridge', 580, { w: 140 }], ['cb_gondola', 580, { w: 118, dir: -1, lanterns: true }], ['cb_crates', 720, 2], ['cb_lamp', 790],
-    // The Night Market, out after dusk where the cargo stood by day: two traders' stalls, lanterns
-    // strung across the quay, fireflies (render/coinbridge.js; the Masked Moth, world/nightmarket.js).
-    ['cb_nightstall', 300, 1], ['cb_nightstall', 722, 2], ['cb_lanterns', 232, { to: 356, h: 64 }], ['cb_lanterns', 654, { to: 786, h: 64 }], ['cb_fireflies', 60, { w: 740 }],
-    // The market: a lamp between the Auction House and the canal, and one past the stalls.
-    ['cb_palazzo', 1262, 3], ['cb_auction', 1472], ['cb_lamp', 1633], ['cb_canal', 1710, { w: 118, depth: 30 }], ['cb_bridge', 1710, { w: 140 }], ['cb_gondola', 1710, { w: 118 }], ['cb_lamp', 2030],
-    ['cb_stall', 1830, 1], ['cb_stall', 1900, 2], ['cb_stall', 1970, 'yours'],
-    // The terrace: a lamp between the inn and the stove, lighting the way to the bench.
-    ['cb_palazzo', 2494, 5], ['cb_inn', 2662], ['cb_lamp', 2800], ['cb_palazzo', 3040, 8],
-    // The heights: a lamp where the stair comes up, the guild, the office beside it, the tower.
-    ['cb_lamp', 3506], ['cb_guild', 3650], ['cb_office', 3840], ['cb_tower', 3926],
-    // The grand stairs between the terraces.
-    ['cb_stairs', 820, { to: 1210 }], ['cb_stairs', 2050, { to: 2440 }], ['cb_stairs', 3100, { to: 3490 }],
-    // Each terrace's retaining wall.
-    ['cb_wall', 1210, { w: 436 }], ['cb_wall', 1638, { w: 144, drop: 78 }], ['cb_wall', 1774, { w: 276 }], ['cb_wall', 2440, { w: 660 }], ['cb_wall', 3490, { w: 470 }],
+  id: 'coinbridge', plaza: 2230, fountain: false, name: 'Coinbridge', theme: 'harbor', isTown: true, town: 'coinbridge', world: { x: 40, y: 194 }, amb: 'port',
+  stove: 2880,
+  bench: 3010,
+  workshed: true,
+  // on the landing under the arches, by the Masked Moth
+  gacha: 2345,
+  width: 4100, height: 1290, groundY: 1040,
+  underfoot: { floor: [[1900, 2560, 'wood'], [3860, 4100, 'grass'], 'stone'], gatetop: 'stone', awning: 'grass', shoproof: 'wood', tilltop: 'stone', gallery: 'wood', towertop: 'stone', pan: 'crystal', teasign: 'wood', kettlelid: 'crystal', bunshelf: 'wood', benchroof: 'wood', plankway: 'wood', guildtop: 'stone', scaffold: 'wood', deck: 'stone' },
+  look: { painted: 'coinbridge', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, settle: false, noAmbient: true, rainbow: 0, critters: [], clouds: false, noFace: true, sky: ['#5fb0b4', '#f6dfa4', '#fff0c8'], far: '#b8c8a8', mid: '#e8cc98', midTrim: '#c8946a', light: 'morning', propKeep: 1 },
+  // the bank, the road up onto the bridge, the first arches, up onto the middle of its back; the landing under the two
+  // great arches; down again; and off the end, the mattress barge moored underneath
+  terrain: [[0, 1040], [420, 1040], [600, 960], [1180, 960], [1300, 900], [1900, 900], [1900, 1180], [2560, 1180], [2560, 900], [3070, 900], [3190, 960], [3860, 960], [3860, 1200], [4100, 1200]],
+  walkSpan: [760, 1880],
+  platforms: [
+    // the street itself, over the two great arches
+    { x: 1900, y: 900, w: 660, bare: true, art: 'deck', walkOn: true, noSpawn: true },
+    // the Toll Gate's top
+    { x: 622, y: 760, w: 148, bare: true, art: 'gatetop' },
+    // Market Row: three awnings, three roofs
+    { x: 1306, y: 826, w: 108, bare: true, art: 'awning', noSpawn: true }, { x: 1436, y: 826, w: 108, bare: true, art: 'awning', noSpawn: true }, { x: 1566, y: 826, w: 108, bare: true, art: 'awning', noSpawn: true },
+    { x: 1304, y: 722, w: 112, bare: true, art: 'shoproof' }, { x: 1432, y: 688, w: 116, bare: true, art: 'shoproof' }, { x: 1566, y: 728, w: 108, bare: true, art: 'shoproof' },
+    // the flat of the great till
+    { x: 1716, y: 752, w: 144, bare: true, art: 'tilltop' },
+    // the scales' long gallery, the floor under their beam
+    { x: 1898, y: 690, w: 244, bare: true, art: 'gallery' }, { x: 2142, y: 620, w: 176, bare: true, art: 'towertop' },
+    // the two pans
+    { x: 1998, y: 886, w: 104, bare: true, art: 'pan', side: 'west', lift: { dy: 280, period: 15 }, noSpawn: true },
+    { x: 2358, y: 606, w: 104, bare: true, art: 'pan', side: 'east', lift: { dy: 280, period: 15, down: true }, noSpawn: true },
+    // the Gilded Kettle: its sign's beam, its lid
+    { x: 2496, y: 650, w: 92, bare: true, art: 'teasign' }, { x: 2632, y: 730, w: 112, bare: true, art: 'kettlelid', noSpawn: true },
+    // a shelf on the workshop's wall, over the stove's chimney: where the buns are kept warm
+    { x: 2846, y: 748, w: 104, bare: true, art: 'bunshelf' },
+    // the workshop's roof, the plank way across to the guild, its battlement
+    { x: 2950, y: 674, w: 120, bare: true, art: 'benchroof' },
+    { x: 3070, y: 674, w: 222, pts: [[3070, 674], [3106, 686], [3144, 693], [3181, 696], [3218, 697], [3256, 697], [3292, 694]], bare: true, art: 'plankway', noSpawn: true },
+    { x: 3292, y: 694, w: 216, bare: true, art: 'guildtop' },
+    // the scaffolding round the tower they never built
+    { x: 3632, y: 876, w: 128, bare: true, art: 'scaffold' }, { x: 3656, y: 794, w: 104, bare: true, art: 'scaffold' }, { x: 3616, y: 712, w: 144, bare: true, art: 'scaffold' },
   ],
-  platforms: [],
-  ropes: [],
+  ropes: [
+    { x: 784, top: 760, bottom: 960, ladder: true },
+    { x: 1930, top: 900, bottom: 1180, ladder: true, art: 'ladder:iron' }, { x: 2532, top: 900, bottom: 1180, ladder: true, art: 'ladder:iron' },
+    { x: 2126, top: 620, bottom: 690, ladder: true },
+    { x: 1868, top: 752, bottom: 900, ladder: true },
+    // (up the guild's own corner: the roofs can be run from this end too)
+    { x: 3280, top: 694, bottom: 960, ladder: true },
+    { x: 3744, top: 712, bottom: 960, ladder: true },
+  ],
+  springs: [
+    { x: 1360, y: 826, w: 108, sag: 4, up: 176, kind: 'painted', art: 'awning' }, { x: 1490, y: 826, w: 108, sag: 4, up: 190, kind: 'painted', art: 'awning' }, { x: 1620, y: 826, w: 108, sag: 4, up: 176, kind: 'painted', art: 'awning' },
+    // the kettle's lid, when you stand on it
+    { x: 2688, y: 730, w: 108, sag: 2, up: 240, kind: 'painted', art: 'kettlelid' },
+    // off the end of the bridge: somebody moored a barge of mattresses there, after the third complaint
+    { x: 3980, y: 1200, w: 236, sag: 6, up: 345, kind: 'painted', art: 'mattress' },
+  ],
+  // the long wire: hang on where the brass cups go, from the scales back to the gate
+  ziplines: [{ x1: 2160, y1: 572, x2: 704, y2: 712, hang: 48 }],
+  // The town's painted scenery (render/coinbridge/), each a thing the studio's Layout tool picks and drags.
+  scenery: [
+    { kind: 'well', x: 316 },
+    { kind: 'gate', x: 696 },
+    { kind: 'auction', x: 966 },
+    // Market Row: each with its own trade; the third can be yours (world/stall.js)
+    { kind: 'shop', x: 1360, w: 112, trade: 'cheese', c: 'rose' },
+    { kind: 'shop', x: 1490, w: 116, trade: 'hats', c: 'teal' },
+    { kind: 'shop', x: 1620, w: 108, trade: 'yours', c: 'butter' },
+    { kind: 'till', x: 1788 },
+    { kind: 'scales', x: 2230 },
+    // the Night Market, under the arches after dark; crates and sacks by day
+    { kind: 'nightstall', x: 2166, trade: 'bottles' }, { kind: 'nightstall', x: 2446, trade: 'masks' },
+    { kind: 'kettle', x: 2688 },
+    { kind: 'guild', x: 3400 },
+    { kind: 'unbuilt', x: 3696 },
+    { kind: 'end', x: 3860 },
+  ],
+  // where the guild's people keep to (world/adventurers/bodies.js): [middle, width]
+  guild: { kitchen: [3232, 60], hall: [3400, 180], yard: [3590, 110], terrace: [3200, 3800] },
+  // Lamps on columns of old worn-out coins.
+  lamps: [[196, 1040], [826, 960], [1128, 960], [2490, 900], [3540, 960]].map(([x, y]) => ({ x, y: y - 78, art: 'coinlamp' })),
   portals: [
-    { id: 'start', x: 240, y: 1120, hidden: true },
+    { id: 'start', x: 250, y: 1040, hidden: true },
     // The road back up to Sprout Village.
-    { id: 'west', x: 40, y: 1120, to: 'sprout', toPortal: 'coin', label: 'Sprout Village' },
-    { id: 'inn', x: 2662, y: 600, to: 'coin_inn', toPortal: 'door', label: 'The Gilded Kettle', door: true },
+    { id: 'west', x: 80, y: 1040, to: 'sprout', toPortal: 'coin', label: 'Sprout Village', labelAt: 62, way: true, signed: true, wipe: ['#ffd9a8', '#fff6e4'], art: { kind: 'roadgate', words: ['SPROUT', 'VILLAGE'], light: '#e8f8b0' } },
+    { id: 'inn', x: 2688, y: 900, to: 'coin_inn', toPortal: 'door', label: 'The Gilded Kettle', labelAt: 62, door: true, signed: true },
   ],
-  npcs: [{ id: 'moth', x: 486 }, { id: 'ledger', x: 1552 }, { id: 'halvard', x: 3570 }, { id: 'penny', x: 3808 }],
+  npcs: [{ id: 'ledger', x: 1052 }, { id: 'penny', x: 1706 }, { id: 'moth', x: 2252 }, { id: 'halvard', x: 3312 }],
   zonesBy: 'x',
   zones: [
-    { name: 'Canal Docks', from: 0, color: '#5fc4c4' },
-    { name: 'Market Canals', from: 1100, color: '#e0a040', look: { sky: ['#ffc8a0', '#ffe0c0', '#fff4e6'] } },
-    { name: 'Lantern Terraces', from: 2300, color: '#ff8fb0', look: { sky: ['#ffb8b0', '#ffd8c8', '#fff0e6'] } },
-    { name: 'Guild Heights', from: 3350, color: '#8fa8ff', look: { sky: ['#b8c8ff', '#d8e0ff', '#f4f4ff'] } },
+    { name: 'The Toll Gate', from: 0, color: '#5fae9c' },
+    { name: 'Auction Arch', from: 800, color: '#c8506a' },
+    { name: 'Market Row', from: 1240, color: '#e89a40' },
+    { name: 'The Great Scales', from: 1900, color: '#d8a020' },
+    { name: 'Kettle Corner', from: 2560, color: '#e0705a' },
+    { name: "Guild's End", from: 3130, color: '#6a7cc8' },
   ],
-  // The night lights sit on the lanterns: the street lamps, the gate's, the bridges'.
-  lamps: [{ x: 120, y: 1072 }, { x: 220, y: 1072 }, { x: 360, y: 1074 }, { x: 515, y: 1087 }, { x: 645, y: 1087 }, { x: 790, y: 1074 }, { x: 1633, y: 814 }, { x: 1645, y: 827 }, { x: 1775, y: 827 }, { x: 2030, y: 814 }, { x: 2662, y: 540, c: '#ffc870' }, { x: 2800, y: 554 }, { x: 3506, y: 294 }],
   deco: [],
   spawns: [],
 };

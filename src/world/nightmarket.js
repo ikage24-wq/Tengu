@@ -1,7 +1,7 @@
-// The Coinbridge Night Market (render/coinbridge.js draws it; the Masked Moth's page, ui/nightmarket.js).
+// The Coinbridge Night Market (render/coinbridge/ draws it; the Masked Moth's page, ui/nightmarket.js).
 //
-// After dusk the cargo on the Canal Docks is cleared away and the night traders set up: lantern
-// stalls on the quay, paper lanterns strung overhead, a lantern boat drifting on the canal, and the
+// After dusk the cargo on the landing under the arches is cleared away and the night traders set up: lantern
+// stalls on the quay, paper lanterns strung overhead, a lantern boat drifting on the river, and the
 // Masked Moth, who is only ever there at night (`night: true` townsfolk keep to the dark). Each
 // night she has:
 //   an oddity   one pricey thing you can't buy anywhere else (a capsule ticket, an Epic piece of

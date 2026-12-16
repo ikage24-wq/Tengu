@@ -6,6 +6,7 @@
 import { drawPetalStreet } from './petalmeadow/index.js';
 import { drawCloverStreet } from './cloverhills/index.js';
 import { drawHarborStreet } from './harbor/index.js';
+import { drawCoinStreet } from './coinbridge/index.js';
 import { drawWoodsStreet } from './woods/index.js';
 import { drawGladeStreet } from './glade/index.js';
 import { drawDawnStreet } from './dawnbeach/index.js';
@@ -528,6 +529,8 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   if (drawSproutStreet(ctx, map, cam, width, time, hero)) return;
   // Pastel Harbor paints its own buildings, stove, bench and machine (render/harbor/).
   if (drawHarborStreet(ctx, map, cam, width, time, hero)) return;
+  // Coinbridge too (render/coinbridge/).
+  if (drawCoinStreet(ctx, map, cam, width, time, hero)) return;
   // Ember Crag paints its own buildings, stove, bench and machine (render/embercrag/).
   if (drawCragStreet(ctx, map, cam, width, time, hero)) return;
   // Moonleaf Grove paints its own buildings, stove, bench and machine (render/moonleafgrove/).
@@ -645,7 +648,7 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
     if (drawLagoonPiece(ctx, map, kind, wx, extra, cam, width, time)) continue;
     // The prologue's rooms: Hayate's flat and the Queen's Bedchamber (render/prologue.js).
     if (drawProloguePiece(ctx, map, kind, wx, extra, cam, width, time)) continue;
-    // Coinbridge's canals, bridges and buildings (render/coinbridge.js).
+    // Inside Coinbridge's inn (render/coinbridge.js).
     if (drawCoinPiece(ctx, map, kind, wx, extra, cam, width, time)) continue;
     // Your island's own pieces (render/island.js).
     if (drawIslandPiece(ctx, map, kind, wx, extra, cam, width, time)) continue;

@@ -30,12 +30,12 @@ import { GUILD } from './mind.js';
 import { GAME_HOUR_MS } from '../daytime.js';
 
 const TOWNS = new Set(['sprout', 'harbor', 'crag', 'grove', 'lagoon', 'coinbridge']);
-// (where in Coinbridge each part of the guild is, along its terrace (flat from 3500 to the east
-// edge): the tea corner at the top of the stairs, the hall by the door beside Halvard (3570), the
-// training yard at the east end past Penny (3808))
-const GUILD_X = { [GUILD.kitchen]: 3540, [GUILD.hall]: 3680, [GUILD.yard]: 3870 };
-const GUILD_W = { [GUILD.kitchen]: 50, [GUILD.hall]: 170, [GUILD.yard]: 140 };
-const TERRACE = [3505, 3945];
+// (where in Coinbridge each part of the guild is, from its map (data/maps/coinbridge.js `guild`): the tea corner, the
+// hall by the door, the training yard)
+const AT = MAPS.coinbridge.guild;
+const GUILD_X = Object.fromEntries(['kitchen', 'hall', 'yard'].map((k) => [GUILD[k], AT[k][0]]));
+const GUILD_W = Object.fromEntries(['kitchen', 'hall', 'yard'].map((k) => [GUILD[k], AT[k][1]]));
+const TERRACE = AT.terrace;
 // (each has their own place in a spot, so a crowd spreads out instead of standing in one pile)
 const spread = (id, w) => (([...id].reduce((a, c) => a * 33 + c.charCodeAt(0), 5) >>> 0) % 1000 / 1000 - 0.5) * w;
 const RANK_TITLE = { veteran: 'Guild Veteran', peer: 'Adventurer', rookie: 'Guild Rookie' };

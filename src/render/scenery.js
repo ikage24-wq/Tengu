@@ -27,6 +27,7 @@ import { drawSproutBack, drawSproutGround, drawSproutLife, drawSproutFront } fro
 import { drawPetalBack, drawPetalGround, drawPetalLife, drawPetalFront } from './petalmeadow/index.js';
 import { drawCloverBack, drawCloverGround, drawCloverLife, drawCloverFront } from './cloverhills/index.js';
 import { drawHarborBack, drawHarborGround, drawHarborLife, drawHarborFront } from './harbor/index.js';
+import { drawCoinBack, drawCoinGround, drawCoinLife, drawCoinFront } from './coinbridge/index.js';
 import { drawWoodsBack, drawWoodsGround, drawWoodsLife, drawWoodsFront } from './woods/index.js';
 import { drawGladeBack, drawGladeGround, drawGladeLife, drawGladeFront } from './glade/index.js';
 import { drawWindyBack, drawWindyGround, drawWindyLife, drawWindyFront } from './windycanyon/index.js';
@@ -5784,6 +5785,7 @@ function drawCritters(ctx, t, map, cam, width, height, time) {
   if (t.painted === 'cloverhills') drawCloverLife(ctx, map, cam, width, height, time);
   // (Pastel Harbor's own, painted: render/harbor/.)
   if (t.painted === 'harbor') drawHarborLife(ctx, map, cam, width, height, time);
+  if (t.painted === 'coinbridge') drawCoinLife(ctx, map, cam, width, height, time);
   // (Mossy Woods' own, painted: render/woods/.)
   if (t.painted === 'woods') drawWoodsLife(ctx, map, cam, width, height, time);
   // (Whispering Glade's own, painted: render/glade/.)
@@ -6099,6 +6101,7 @@ function drawSceneFrontRaw(ctx, map, cam, width, height, time) {
   if (t.painted === 'petalmeadow') drawPetalFront(ctx, map, cam, width, height, time);
   if (t.painted === 'cloverhills') drawCloverFront(ctx, map, cam, width, height, time);
   if (t.painted === 'harbor') drawHarborFront(ctx, map, cam, width, height, time);
+  if (t.painted === 'coinbridge') drawCoinFront(ctx, map, cam, width, height, time);
   if (t.painted === 'embercrag') drawCragFront(ctx, map, cam, width, height, time);
   if (t.painted === 'shrinepath') drawShrineFront(ctx, map, cam, width, height, time);
   if (t.painted === 'moonlitridge') drawRidgeFront(ctx, map, cam, width, height, time);
@@ -6185,6 +6188,7 @@ BEHIND_GROUND.push(drawSproutGround);
 BEHIND_GROUND.push(drawPetalGround);
 BEHIND_GROUND.push(drawCloverGround);
 BEHIND_GROUND.push(drawHarborGround);
+BEHIND_GROUND.push(drawCoinGround);
 BEHIND_GROUND.push(drawWoodsGround);
 BEHIND_GROUND.push(drawGladeGround);
 BEHIND_GROUND.push(drawWindyGround);
@@ -6301,6 +6305,7 @@ function drawSceneBackRaw(ctx, map, cam, width, height, time, nearPortalId, stre
     else if (t.painted === 'petalmeadow') drawPetalBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'cloverhills') drawCloverBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'harbor') drawHarborBack(g, t, cam, width, height, time, layerY, air, map);
+    else if (t.painted === 'coinbridge') drawCoinBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'woods') drawWoodsBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'glade') drawGladeBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'windycanyon') drawWindyBack(g, t, cam, width, height, time, layerY, air, map);
@@ -6366,7 +6371,7 @@ function drawSceneBackRaw(ctx, map, cam, width, height, time, nearPortalId, stre
       veil = null;
     }
     // (A painted backdrop lays its own haze at each plane's foot.)
-    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'petalmeadow' && t.painted !== 'cloverhills' && t.painted !== 'harbor' && t.painted !== 'woods' && t.painted !== 'glade' && t.painted !== 'windycanyon' && t.painted !== 'embercrag' && t.painted !== 'moonlitridge' && t.painted !== 'moonleafgrove' && t.painted !== 'twilightruins' && t.painted !== 'shrinepath' && t.painted !== 'teaterraces' && t.painted !== 'crystalcave' && t.painted !== 'serpentsprings' && t.painted !== 'frozenpeak' && t.painted !== 'bottlegarden' && t.painted !== 'skygarden' && t.painted !== 'starfall' && t.painted !== 'dawnbeach' && t.painted !== 'practicefield' && t.painted !== 'sunnydock' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
+    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'petalmeadow' && t.painted !== 'cloverhills' && t.painted !== 'harbor' && t.painted !== 'coinbridge' && t.painted !== 'woods' && t.painted !== 'glade' && t.painted !== 'windycanyon' && t.painted !== 'embercrag' && t.painted !== 'moonlitridge' && t.painted !== 'moonleafgrove' && t.painted !== 'twilightruins' && t.painted !== 'shrinepath' && t.painted !== 'teaterraces' && t.painted !== 'crystalcave' && t.painted !== 'serpentsprings' && t.painted !== 'frozenpeak' && t.painted !== 'bottlegarden' && t.painted !== 'skygarden' && t.painted !== 'starfall' && t.painted !== 'dawnbeach' && t.painted !== 'practicefield' && t.painted !== 'sunnydock' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
   };
   backdrop(ctx);
   drawDrift(ctx, t, cam, width, height, time, 'back');

@@ -142,7 +142,8 @@ export function navOf(map) {
     }
   };
   // The fixed surfaces, as they stand.
-  const fixed = surfaces.map((_, i) => i).filter((i) => !surfaces[i].drift);
+  // (a ledge on a chain is a shortcut nobody plans on: it's never where you left it)
+  const fixed = surfaces.map((_, i) => i).filter((i) => !surfaces[i].drift && !surfaces[i].lift);
   // (never through a shut room's doors: its floor is cut from the rest, world/physics.js shutRoomOf)
   // (nor through glass, `map.walls`: a move from one surface to another that crosses a wall's x below its top)
   const glassy = (i, e) => (map.walls ?? []).some((w) => {

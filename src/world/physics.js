@@ -71,6 +71,9 @@ export function surfacesOf(map) {
     list = [...groundPieces(map), ...map.platforms.filter((p) => p.walk !== false).flatMap((p) => p.drift
       // A drifting ledge (a cloud) glides back and forth on the map's clock.
       ? [{ get x1() { return p.x + driftOffset(p, map.clock ?? 0); }, get x2() { return p.x + p.w + driftOffset(p, map.clock ?? 0); }, y: p.y, ground: false, drift: p, yAt: () => p.y }]
+      // A ledge on a chain (the pans of Coinbridge's great scales) goes up and down on the same clock.
+      : p.lift
+      ? [{ x1: p.x, x2: p.x + p.w, get y() { return p.y + liftOffset(p, map.clock ?? 0); }, ground: false, lift: p, yAt: () => p.y + liftOffset(p, map.clock ?? 0) }]
       : p.pts
         ? [{ x1: p.x, x2: p.x + p.w, y: Math.min(...p.pts.map((q) => q[1])), ground: false, pts: p.pts, ...(p.solid ? { solid: true } : {}), yAt: (x) => lineY(p.pts, x) }]
         : shutCuts(map, p).map(([x1, x2]) => ({ x1, x2, y: p.y, ground: false, ...(p.walkOn ? { walkOn: true } : {}), ...(p.solid ? { solid: true } : {}), yAt: () => p.y })))];
@@ -126,6 +129,21 @@ export function keepOut(map, body, nx) {
 // map's clock, world seconds): out and back each period, easing at both ends.
 export function driftOffset(p, clock) {
   return p.drift.dx * (0.5 - 0.5 * Math.cos((2 * Math.PI * clock) / p.drift.period));
+}
+
+// How far below its top a ledge on a chain hangs at `clock` (`lift: { dy, period, down }`: `dy` px of travel, there and
+// back each `period` seconds, resting a while at both ends; `down`: it starts at the bottom, so two on one chain go
+// opposite ways).
+const REST = 0.17; // how much of each period it rests at each end
+export function liftOffset(p, clock) {
+  const u = (((clock / p.lift.period) % 1) + 1) % 1;
+  const move = 0.5 - REST;
+  const ease = (v) => {
+    const q = Math.max(0, Math.min(1, v));
+    return q * q * (3 - 2 * q);
+  };
+  const k = u < 0.5 ? ease((u - REST) / move) : 1 - ease((u - 0.5 - REST) / move);
+  return p.lift.dy * (p.lift.down ? 1 - k : k);
 }
 
 // The moving parts riders feel (the player and the other players, not summons or monsters):
@@ -330,6 +348,7 @@ export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider
   body.dropTimer = Math.max(0, body.dropTimer - dt);
   if (body.onGround && body.passAbove != null) body.passAbove = null;
   body.knockTimer = Math.max(0, body.knockTimer - dt);
+  if (body.onGround && body.surface?.lift && !body.rope && !body.zip) body.y = body.surface.yAt(body.x);
   if (rider && !body.rope && !body.zip) ride(body, map, intent, dt);
 
   // ----- On a zip line -----
@@ -461,8 +480,9 @@ export function stepBody(body, map, intent, dt, { speed = 100, jump = 100, rider
         body.surface = piece;
       }
     }
-    // Walking along a ledge whose top follows a line keeps your feet on it too, up and down its slopes.
-    if (!body.onGround && was && !was.ground && was.pts && !(body.dropTimer > 0) && body.x >= was.x1 && body.x <= was.x2) {
+    // Walking along a ledge whose top follows a line keeps your feet on it too, up and down its slopes; and a ledge on a
+    // chain keeps you while it sinks past the floors beside it.
+    if (!body.onGround && was && !was.ground && (was.pts || was.lift) && !(body.dropTimer > 0) && body.x >= was.x1 && body.x <= was.x2) {
       const sy = was.yAt(body.x);
       if (Math.abs(sy - prevY) <= STICK) {
         body.y = sy;

@@ -146,3 +146,15 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
 - Went wrong at first: the gap in a doorway showed a nameless shape. **What shows through a gap must be known from a
   sliver** (gold is; a vase is not).
 - Went wrong: a check said "28 pictures to look at" and had saved none. **Open the pictures a check says it made.**
+
+**Coinbridge (2026-12-16).** A town on half a bridge: nobody could agree what the other half should cost.
+- Worked: the town's trade is its machinery. The scales are the lift, the till is a roof, the kettle's lid is the spring.
+- Worked: the middle of the map is one huge moving thing (the beam), seen from every side, and you ride it.
+- Worked: the same joke at three sizes: a crossed-out toll slate, strings of crossed-out price tags, the missing half.
+- Went wrong at first: a pan going down set you off on the street it passed. **Ride every lift all the way, both ways.**
+- Went wrong at first: the bounce to the guild's roofs missed by a hair, and a miss meant the whole ride again. **A high
+  road needs a way on at both ends, and each bounce is tested the way a player does it, not only once.**
+- Went wrong at first: carvings were cut in half where two arches met. **Cover a joint with its own piece** (a pier).
+- Went wrong at first: the water under the arches was a flat colour, a third of every screen. **Near water needs ripples,
+  and dark stone over water needs the light coming off it.**
+- Went wrong at first: the moon shone through a far tower. **Look at what passes in front of the moon.**

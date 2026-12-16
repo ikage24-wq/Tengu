@@ -19,10 +19,12 @@ const KNOWN = new Map([
   ['island.js', 'real-time crops'],
   // (timing its own painting, not drawing)
   ['pixel.js', 'paint timing'],
+  ['bossart/kit.js', 'paint timing (paintAhead: 5 ms a frame)'],
   // (a moment stamped elsewhere on the real clock: needs the stamp moved to game time where it is set)
   ['town.js', 'gacha turn stamped in ui/gacha.js'],
   ['sproutvillage/index.js', 'gacha turn stamped in ui/gacha.js'],
   ['harbor/index.js', 'gacha turn stamped in ui/gacha.js'],
+  ['coinbridge/index.js', 'gacha turn stamped in ui/gacha.js'],
   ['gacha.js', 'default only: every caller passes its time'],
   ['furniture.js', 'set-down hop stamped where a piece is placed'],
   ['prologue.js', 'star cue stamped by the prologue'],
