@@ -17,3 +17,19 @@
   by the studio and the tests.
 - **Files:** `src/render/coinbridge/` (index, bridge, market, scales, east, back, paint, layout), `src/data/maps/coinbridge.js`,
   `tests/coinbridge.test.js`. `src/render/coinbridge.js` now only holds the inn's room.
+
+## The art pass (2026-12-16, after Pastel Harbor was approved as the model)
+
+Same places, same ideas, everything drawn again.
+- **A far view worth stopping for:** a lilac golden-hour gorge, towns climbing the cliffs on the far bank, small bridges
+  between them with falls behind, barges with striped coin sails. The other half of the bridge is pale stone with pointed
+  arches: another people built it.
+- **Its own light** (`look.light: 'goldhour'`): the sun is painted in the sky, so no white veil lies over the screen.
+- **Its letters** are plump and struck into their coins with a light lip.
+- **Soft edges, not ink:** each thing's thin outline is its own deeper colour (`SOFT` in paint.js). Brick grids, the grid
+  under the arches and the dotted edging are gone; the bank is fat worn stones with moss.
+- **Shared by its houses** (paint.js): `pane` (lace, a warm lamp, something on the sill), `blooms` (window boxes),
+  `storey` (a crooked plastered storey with grown timbers), `brackets` (what a ledge rests on).
+- **No made-up face:** the auction's goose portrait is a painting of the bridge, finished; the straw man with its drawn-on
+  eyes is a plaited straw target with a coin for its bull's-eye.
+- **Not touched:** the inn's room (`render/coinbridge.js`, its own small map) is still in the old pixel look.

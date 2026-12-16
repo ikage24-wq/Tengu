@@ -107,9 +107,10 @@ export function lineFor(g, id, t, { youName = 'you', asked = null, why = null, a
   if (s.needs.energy < 0.15) return remember(s, say('tired'));
   if (s.needs.food < 0.15) return remember(s, say('hungry'));
 
-  // (everything else, weighed by how much it's on their mind, never the same twice running)
+  // (everything else, weighed by how much it's on their mind, never the same words twice running: two wins over the same
+  // boss are two memories, but one thing to say)
   const pool = [];
-  const add = (w, r) => r && w > 0 && !(s.said ?? []).includes(r.key + r.text) && pool.push({ w, r });
+  const add = (w, r) => r && w > 0 && !(s.said ?? []).some((x) => x.endsWith(r.text)) && pool.push({ w, r });
   const actKey = { hunt: 'hunt', bounty: 'hunt', explore: 'hunt', train: 'train', hobby: 'hobby', eat: 'eat', home: 'home', shop: 'shop', mentor: 'mentor', rest: 'rest', party: 'hi' }[s.act.kind];
   if (actKey) add(1.3, say(actKey));
   if (!aloud) add(1, say(op.aff > 0.45 ? 'close' : op.aff < -0.2 ? 'cold' : 'hi'));

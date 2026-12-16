@@ -18,7 +18,7 @@ export default {
   gacha: 2345,
   width: 4100, height: 1290, groundY: 1040,
   underfoot: { floor: [[1900, 2560, 'wood'], [3860, 4100, 'grass'], 'stone'], gatetop: 'stone', awning: 'grass', shoproof: 'wood', tilltop: 'stone', gallery: 'wood', towertop: 'stone', pan: 'crystal', teasign: 'wood', kettlelid: 'crystal', bunshelf: 'wood', benchroof: 'wood', plankway: 'wood', guildtop: 'stone', scaffold: 'wood', deck: 'stone' },
-  look: { painted: 'coinbridge', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, settle: false, noAmbient: true, rainbow: 0, critters: [], clouds: false, noFace: true, sky: ['#5fb0b4', '#f6dfa4', '#fff0c8'], far: '#b8c8a8', mid: '#e8cc98', midTrim: '#c8946a', light: 'morning', propKeep: 1 },
+  look: { painted: 'coinbridge', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, settle: false, noAmbient: true, rainbow: 0, critters: [], clouds: false, noFace: true, sky: ['#86b4ee', '#ffd8c8', '#ffe8b4'], far: '#b8b4e0', mid: '#e8c8c0', midTrim: '#c8946a', light: 'goldhour', propKeep: 1 },
   // the bank, the road up onto the bridge, the first arches, up onto the middle of its back; the landing under the two
   // great arches; down again; and off the end, the mattress barge moored underneath
   terrain: [[0, 1040], [420, 1040], [600, 960], [1180, 960], [1300, 900], [1900, 900], [1900, 1180], [2560, 1180], [2560, 900], [3070, 900], [3190, 960], [3860, 960], [3860, 1200], [4100, 1200]],

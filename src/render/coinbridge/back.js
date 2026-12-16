@@ -1,196 +1,311 @@
-// Behind Coinbridge: the gorge at that hour of the afternoon when everything in it is worth more. Pale hills with falls
-// coming off them, the far bank's cliffs joined up by small bridges that did get finished, the river with its barges, and at
-// the east end, across the gap, the half of this bridge that somebody else built to meet it.
+// Behind Coinbridge: the gorge at that hour of the afternoon when everything in it is worth more. Lilac mountains with falls
+// coming off them, a town climbing the far bank, its cliffs joined up by small bridges that did get finished, the river with
+// its trading barges, and at the east end, across the gap, the half of this bridge that somebody else built to meet it.
+// Everything back here is cool and airy, so the warm stone in front of it stands clear.
 // Layers and how much each moves with you: layout.js BACK. `rise` is how far the camera has climbed from the street.
 import { TAU, piece, poly, ell, cr, lin, rad, rgba, mixHex, lerp, clamp, ribbon } from '../bossart/kit.js';
-import { STONE, COPPER, PATINA, GOLD, WOOD, PLASTER, hash, rect, soft, smooth, both, glow } from './paint.js';
+import { cloudTower, wood, house, crown } from '../farkit.js';
+import { GOLD, hash, rect, smooth, both, glow } from './paint.js';
 import { BACK } from './layout.js';
 import { phase } from '../phase.js';
 
 const F = BACK.map((b) => b.f);
 const VIEW = 640;
-const HAZE = '#f4e2b4';
-const haze = (c, k) => mixHex(c, HAZE, k);
+const NONE = { lw: 0.01 };
 const span = (L, f) => Math.ceil(L.WIDTH * f + VIEW + 40);
+// the air between here and there, laid over what's already painted in a piece: `k` how much at its top and at its foot
+const air = (P, [x0, y0, x1, y1], k0, k1, c0 = '#dccdf0', c1 = '#ffe6cc') => P.detail(rect(x0, y0, x1 - x0, y1 - y0), lin(0, y0, 0, y1, [[0, rgba(c0, k0)], [1, rgba(c1, k1)]]), { comp: 'source-atop' });
 
 // ---------- the sky ----------
 const sky = (w, h) => piece(`cb:sky:${w}:${h}:far`, [0, 0, w, h], (P) => {
-  P.detail(rect(0, 0, w, h), lin(0, 0, 0, h * 0.62, [[0, '#4aa2b0'], [0.34, '#8cc8be'], [0.62, '#d8e4b8'], [0.82, '#ffe6a4'], [1, '#ffd48c']]));
-}, { lw: 0 });
-const SUN = { u: 0.3, up: 46, r: 19 };
-const sun = () => piece('cb:sun:far', [-130, -130, 130, 130], (P) => {
-  P.detail(ell(0, 0, 128, 128), rad(0, 0, 128, [[0, rgba('#fff4b8', 0.85)], [0.3, rgba('#ffe08c', 0.36)], [1, rgba('#ffd880', 0)]]));
-  P.detail(ell(0, 0, SUN.r, SUN.r), rad(-5, -5, SUN.r * 1.4, [[0, '#ffffff'], [0.6, '#fff6c4'], [1, '#ffe08c']]));
-}, { lw: 0 });
-// a cloud: heaped up, flat underneath, its sunward edge gilded
-const cloud = (n) => piece(`cb:cloud:${n}:far`, [-90, -46, 90, 14], (P) => {
-  const w = 46 + 34 * hash(n * 2.1);
-  const p = [];
-  const m = 5 + (n % 3);
-  for (let k = 0; k <= m; k++) {
-    const u = k / m;
-    p.push([lerp(-w, w, u), -8 - 26 * Math.sin(Math.PI * clamp(u * 0.94 + 0.03, 0, 1)) * (0.55 + 0.6 * hash(n * 3 + k)) - (k % 2 ? 6 : 0)]);
-  }
-  const s = smooth([[-w - 8, 2], ...p, [w + 8, 2], [w * 0.4, 7], [-w * 0.5, 6]], 6);
-  P.detail(s, lin(0, -36, 0, 8, [[0, '#fffdf0'], [0.5, '#fff0cc'], [1, '#f4c8a8']]));
-  for (let k = 0; k < m; k++) P.detail(ell(p[k][0] + 8, p[k][1] + 11, 13, 7), rgba('#ffffff', 0.5), { clip: s, blur: 1.5 });
-  P.detail(rect(-w - 10, -2, w * 2 + 20, 12), rgba('#e8a898', 0.28), { clip: s });
-}, { lw: 0 });
+  P.detail(rect(0, 0, w, h), lin(0, 0, 0, h * 0.5, [[0, '#86b4ee'], [0.3, '#b4c6f4'], [0.56, '#e6d0ee'], [0.78, '#ffd8c8'], [1, '#ffe8b4']]));
+}, NONE);
+const SUN = { u: 0.3, up: 40, r: 20 };
+const sun = () => piece('cb:sun:far', [-190, -190, 190, 190], (P) => {
+  P.detail(ell(0, 0, 188, 188), rad(0, 0, 188, [[0, rgba('#fff2b4', 0.95)], [0.22, rgba('#ffe29c', 0.5)], [0.55, rgba('#ffd0a4', 0.2)], [1, rgba('#ffc8b0', 0)]]));
+  P.detail(ell(0, 0, SUN.r, SUN.r), rad(-4, -4, SUN.r * 1.4, [[0, '#ffffff'], [0.7, '#fffbe0'], [1, '#fff0b0']]));
+}, NONE);
+const TOWERS = [
+  [150, 112, [-0.5, 0.5, 0.3], [0.04, 1, 0.34], [0.58, 0.6, 0.28]],
+  [120, 66, [-0.46, 0.8, 0.3], [0.24, 1, 0.34]],
+  [86, 42, [-0.3, 1, 0.4], [0.5, 0.6, 0.34]],
+];
+const cloud = (n) => piece(`cb:cloud:${n}:far`, [-TOWERS[n][0] * 1.3, -TOWERS[n][1] * 1.24, TOWERS[n][0] * 1.3, 16], (P) => {
+  cloudTower(P, TOWERS[n], n + 21, { tones: ['#fffef4', '#fff2e6', '#f4d4e2', '#dcc4ec'], shade: '176,148,214', light: '255,250,226', thin: 0.36, dark: 0.16, lit: 0.55 });
+}, NONE);
 
-// ---------- the hills ----------
-const ridge = (u, k) => 44 + 26 * Math.sin(u * 7 + k * 2) + 14 * Math.sin(u * 17 + k * 5) + 6 * Math.sin(u * 41 + k);
-const FALLS = [0.16, 0.47, 0.8];
-const hills = (w) => piece(`cb:hills:${w}:far`, [-4, -130, w + 4, 40], (P) => {
+// ---------- the mountains ----------
+const ridge = (u, k) => 46 + 30 * Math.sin(u * 7 + k * 2) + 15 * Math.sin(u * 17 + k * 5) + 5 * Math.sin(u * 41 + k);
+const FALLS = [0.16, 0.47, 0.8]; // seen through the arches of the far bank's small bridges
+const FALLTOP = -34;
+const crest = (u, k) => 24 * k - 40 - ridge(u, k) * (1 - k * 0.24);
+const hills = (w) => piece(`cb:hills:${w}:far`, [-4, -150, w + 4, 40], (P) => {
+  const T = [['#a9aee6', '#dcc8ee'], ['#9ba6dc', '#e2c4de'], ['#9cbcc8', '#e6d2cc']];
   for (let k = 0; k < 3; k++) {
     const top = [];
-    for (let x = 0; x <= w; x += 7) top.push([x, 22 * k - 30 - ridge(x / w, k) * (1 - k * 0.2)]);
-    const c = [['#a8ccc0', '#cfdcb8'], ['#98bca8', '#d0d4a4'], ['#b0bc88', '#e4cf94']][k];
-    const s = poly([[0, 40], ...top, [w, 40]]);
-    P.detail(s, lin(0, -100 + 22 * k, 0, 20, [[0, haze(c[0], 0.22 - k * 0.07)], [1, haze(c[1], 0.4 - k * 0.1)]]));
-    // light down one side of each fold
-    for (let j = 0; j < 26; j++) {
-      const u = hash(j * 1.7 + k * 9);
-      const y = 22 * k - 30 - ridge(u, k) * (1 - k * 0.2);
-      P.detail(poly([[u * w, y], [u * w + 18, y + 40], [u * w - 4, y + 46], [u * w - 8, y + 18]]), rgba(j % 2 ? '#fff0c0' : '#5c9490', 0.16), { clip: s });
+    for (let x = -4; x <= w + 4; x += 6) top.push([x, crest(x / w, k)]);
+    const s = poly([[-4, 40], ...top, [w + 4, 40]]);
+    P.detail(s, lin(0, -110 + 24 * k, 0, 24, [[0, T[k][0]], [1, T[k][1]]]));
+    // its shoulders: every so often a spur comes down toward you, broad, one face to the sun and the other in its own shade
+    for (let x = 30 * k, j = 0; x < w + 60; j++) {
+      const wd = 70 + 70 * hash(j * 1.7 + k * 9);
+      const y = crest(x / w, k);
+      const l = 54 + 30 * hash(j * 3 + k);
+      const tip = [x + (hash(j * 5 + k) - 0.5) * 34, y + l];
+      const face = (dx, c, a) => P.detail(poly(cr([[x, y - 2], [x + dx * 0.3, y + l * 0.16], [x + dx * 0.55, y + l * 0.5], [x + dx, y + l * 0.94], tip, [x + dx * 0.06, y + l * 0.5]], true, 5)), lin(0, y, 0, y + l, [[0, rgba(c, a)], [1, rgba(c, a * 0.1)]]), { clip: s, blur: 1.6 });
+      face(-wd * 0.62, '#fff2e0', 0.5);
+      face(wd * 0.56, '#7a7ecc', 0.3);
+      x += wd;
+    }
+    // woods in its dips
+    if (k === 2) for (let x0 = -10; x0 < w; x0 += 150) {
+      const x1 = x0 + 70 + 60 * hash(x0);
+      const l = [];
+      for (let x = x0; x <= x1; x += 10) l.push([x, crest(x / w, k) + 3]);
+      wood(P, l, 7, '#b4d4c0', '#94b8c4', x0, { light: '#fff6d0', shade: '#7c80c0', foot: 8 });
     }
   }
   for (const u of FALLS) {
     const x = u * w;
-    P.detail(poly([[x - 9, -60], [x + 9, -62], [x + 12, 14], [x - 12, 14]]), haze('#7c9c88', 0.2));
-    P.detail(poly([[x - 4, -60], [x + 4, -61], [x + 6, 14], [x - 6, 14]]), '#f4fffa');
+    const y = FALLTOP;
+    // the cleft it has cut, then the water, widening as it comes
+    P.detail(poly(ribbon([[x, y], [x + 2, 16]], (q) => 11 + 13 * q, { n: 2 })), lin(0, y, 0, 10, [[0, rgba('#7c84cc', 0)], [0.5, rgba('#7c84cc', 0.45)]]), { blur: 3 });
+    P.detail(poly(ribbon([[x, y + 4], [x + 1, -14], [x + 2, 18]], (q) => 1.6 + 6.4 * q * q, { n: 2 })), lin(0, y, 0, 18, [[0, rgba('#ffffff', 0)], [0.35, rgba('#f6f8ff', 0.7)], [1, rgba('#f4f6ff', 0.9)]]), { blur: 1 });
   }
-}, { lw: 0 });
+  P.detail(rect(-4, -30, w + 8, 70), lin(0, -30, 0, 30, [[0, rgba('#ffe4cc', 0)], [1, rgba('#ffe4cc', 0.75)]]));
+}, NONE);
 
 // ---------- the far bank ----------
-// One stretch of it, `STEP` wide: a block of cliff with a street of roofs on top, then a small bridge to the next. (0, 0)
-// the water's edge
-const STEP = 310;
-const CLIFF = 168;
-const bank = (n) => piece(`cb:farbank:${n}:mid`, [-26, -150, STEP + 8, 12], (P) => {
-  const k = 0.34;
-  const D = (c, q = k) => haze(c, q);
-  const h = 62 + 16 * hash(n * 2.3);
-  const S = STONE.map((c) => D(c));
-  // the small bridge, finished long ago: three arches, or two
+// One stretch of it, `STEP` wide: a cliff with a town climbing it, then a small bridge to the next. (0, 0) the water's edge
+const STEP = 340;
+const CLIFF = 196;
+const bankH = (n) => 60 + 14 * hash(n * 2.3);
+const ROOFC = ['#f09a86', '#e8848c', '#f4b47c', '#8cc4c4', '#a89cdc'];
+// where its houses stand, the back rows first: [x, how far above the edge, how wide, its roof, gable or side]
+const HOUSES = (n) => {
+  const out = [];
+  for (const [row, count, up] of [[0, 4, 40], [1, 6, 22], [2, 8, 4]]) for (let j = 0; j < count; j++) {
+    const u = (j + 0.5 + (hash(j * 3 + n * 7 + row) - 0.5) * 0.5) / count;
+    const in1 = lerp(0.5 - 0.17 * (row + 1), 0.5 + 0.17 * (row + 1), u);
+    const hump = Math.sin(Math.PI * clamp(in1, 0, 1));
+    out.push([6 + in1 * (CLIFF - 12), up * hump, 14 + 7 * hash(j * 2 + n + row * 3), ROOFC[Math.floor(hash(j * 5.3 + n * 2.1 + row) * 5)], hash(j * 7 + n + row) > 0.5]);
+  }
+  return out;
+};
+const bank = (n) => piece(`cb:farbank:${n}:mid`, [-34, -190, STEP + 12, -1], (P) => {
+  const h = bankH(n);
+  const y0 = -h + 6;
+  const S = ['#fff0dc', '#f0ccc4', '#cfa4c0', '#a48ac0'];
+  // the small bridge, finished long ago: two arches or three, each with its own thickness to it
   const a = 2 + (n % 2);
-  const y0 = -h + 5;
-  const deck = poly([[CLIFF - 8, y0], [STEP + 8, y0], [STEP + 8, 8], [CLIFF - 8, 8]]);
-  P.detail(deck, lin(0, y0, 0, 4, [[0, S[1]], [1, D(STONE[2])]]));
   const W = (STEP - CLIFF) / a;
+  const deck = rect(CLIFF - 14, y0 - 6, STEP - CLIFF + 26, 8 - y0 + 6);
+  P.detail(deck, lin(0, y0 - 6, 0, 6, [[0, S[0]], [0.2, S[1]], [1, S[2]]]));
   for (let j = 0; j < a; j++) {
     const c = CLIFF + W * (j + 0.5);
-    const r = W * 0.39;
-    const o = new Path2D();
-    o.moveTo(c - r, 14);
-    o.lineTo(c - r, y0 + 11 + r);
-    o.arc(c, y0 + 11 + r, r, Math.PI, 0);
-    o.lineTo(c + r, 14);
-    o.closePath();
-    P.detail(o, '#000000', { comp: 'destination-out' });
-    P.items.push({ path: o, line: false, strokeOnly: rgba(STONE[3], 0.45), slw: 1.5 });
+    const r = W * 0.37;
+    const arch = (dx, dy, q) => {
+      const o = new Path2D();
+      o.moveTo(c - q + dx, 14);
+      o.lineTo(c - q + dx, y0 + 12 + r);
+      o.ellipse(c + dx, y0 + 12 + r + dy, q, q, 0, Math.PI, 0);
+      o.lineTo(c + q + dx, 14);
+      o.closePath();
+      return o;
+    };
+    P.detail(arch(0, 0, r + 4), rgba(S[0], 0.7));
+    P.detail(arch(0, 0, r), lin(0, y0, 0, 8, [[0, S[3]], [1, S[2]]]));
+    P.detail(arch(-4, 2.5, r - 4), '#000000', { comp: 'destination-out' });
   }
-  P.stroke([[CLIFF - 6, y0], [STEP + 6, y0]], S[0], 2.4);
-  for (let x = CLIFF + 6; x < STEP; x += 9) P.stroke([[x, y0 - 5], [x, y0]], S[2], 1.4);
-  P.stroke([[CLIFF - 2, y0 - 5], [STEP + 2, y0 - 5]], S[1], 1.6);
-  // the cliff
-  const top = [];
-  for (let x = -5; x <= CLIFF; x += 14) top.push([x, -h + 3 * Math.sin(x * 0.2 + n)]);
-  const c = poly([[-24, 10], [-19, -h * 0.3], [-11, -h * 0.42], [-13, -h * 0.74], ...top, [CLIFF, -h], [CLIFF + 4, -h * 0.5], [CLIFF - 2, 10]]);
-  P.detail(c, lin(0, -h, 0, 6, [[0, D('#f0cf94')], [0.6, D('#cfa07c')], [1, D('#8c9c8c', 0.2)]]));
-  for (let j = 0; j < 12; j++) {
-    const x = CLIFF * hash(j * 1.9 + n);
-    const y = -h * (0.1 + 0.8 * hash(j * 2.7 + n));
-    P.detail(poly([[x, y], [x + 14, y - 3], [x + 16, y + 20], [x + 3, y + 24]]), rgba(j % 2 ? STONE[0] : STONE[3], 0.2), { clip: c });
+  P.detail(rect(CLIFF - 14, y0 - 7.5, STEP - CLIFF + 26, 3), '#fff6e4');
+  P.detail(rect(CLIFF - 14, y0 + 2.4, STEP - CLIFF + 26, 1.6), rgba(S[3], 0.4));
+  // the hill the town climbs, a wood along its back
+  const hill = [];
+  for (let k = 0; k <= 16; k++) hill.push([-6 + (k / 16) * (CLIFF + 6), -h - 46 * Math.sin((Math.PI * k) / 16) ** 0.8]);
+  wood(P, hill, 9, '#b8dcb0', '#84b8ac', n * 5 + 1, { light: '#fff8d0', shade: '#7c80bc', foot: 60 });
+  // the cliff: tall rounded buttresses of rock leaning on each other, lit down their west sides
+  const foot = cr([[-30, 12], [-24, -h * 0.2], [-13, -h * 0.5], [-12, -h * 0.86], [-4, -h - 3], [CLIFF * 0.3, -h - 1], [CLIFF * 0.66, -h - 4], [CLIFF + 1, -h], [CLIFF + 7, -h * 0.6], [CLIFF + 5, -h * 0.3], [CLIFF + 11, 12]], false, 6);
+  const c = poly(foot);
+  P.detail(c, lin(0, -h, 0, 8, [[0, '#f8d4c0'], [0.5, '#dcaec4'], [1, '#a898cc']]));
+  // (big weathered blocks, stood on end and leaning, each with a lit face, a shaded side and a worn top)
+  for (let r = 0; r < 3; r++) for (let x = -34 + (r % 2) * 16, j = 0; x < CLIFF + 10; j++) {
+    const bw = 24 + 22 * hash(j * 3 + n * 5 + r);
+    const t = -h * [1.02, 0.7, 0.36][r] - 7 * hash(j * 5 + n + r) + 4;
+    const e = t + h * (0.4 + 0.14 * hash(j * 7 + r));
+    const q = 5 * (hash(j + r * 3 + n) - 0.5);
+    const b = poly(cr([[x + 3, t + 4], [x + bw * 0.5, t - 1 + q], [x + bw - 3, t + 3], [x + bw - 1 + q, lerp(t, e, 0.5)], [x + bw - 4, e], [x + bw * 0.4, e + 3 - q], [x + 2, e - 1], [x + q, lerp(t, e, 0.5)]], true, 4));
+    const k = hash(j * 2.3 + r + n);
+    P.detail(b, lin(x, t, x + bw, e, [[0, rgba(mixHex('#ffeed4', '#f8d0c0', k), 0.8)], [0.6, rgba('#ecbcc4', 0.55)], [1, rgba('#a88cc4', 0.6)]]), { clip: c, blur: 0.6 });
+    P.stroke(cr([[x + bw - 2, t + 8], [x + bw + q, lerp(t, e, 0.5)], [x + bw - 4, e + 1], [x + bw * 0.4, e + 4]], false, 4), rgba('#9078b8', 0.42), 2.4, { clip: c, blur: 0.8 });
+    x += bw;
   }
-  for (let j = 0; j < 5; j++) P.detail(ell(8 + j * 37 + 8 * hash(j + n), -h + 2, 15, 6), D(['#9cc488', '#84b48c'][j % 2], 0.26));
-  // roofs along it, and whatever this town is proud of
-  for (let j = 0; j < 8; j++) {
-    const x = 10 + j * 20 + 5 * hash(j * 3 + n);
-    const bw = 13 + 6 * hash(j + n * 2);
-    const bh = 12 + 18 * hash(j * 2.2 + n);
-    P.detail(rect(x - bw / 2, -h - bh, bw, bh + 4), D([PLASTER.rose[1], PLASTER.cream[1], PLASTER.butter[1], PLASTER.teal[1]][(j + n) % 4], 0.3));
-    P.detail(rect(x + bw * 0.14, -h - bh, bw * 0.36, bh + 4), rgba(STONE[3], 0.14));
-    P.detail(poly([[x - bw / 2 - 2, -h - bh + 1], [x - bw * 0.1, -h - bh - 8], [x + bw / 2 + 2, -h - bh + 1]]), D(j % 3 ? COPPER[1] : PATINA[2], 0.3));
-    P.detail(rect(x - 2, -h - bh + 5, 3, 4), D('#7c5468', 0.2));
+  // a ledge or two with grass on it, and green hanging over the top
+  for (let j = 0; j < 3; j++) {
+    const [x, y, r] = [20 + j * 62 + 24 * hash(j * 7 + n), -h * (0.28 + 0.34 * hash(j * 3 + n * 5)), 13 + 8 * hash(j + n)];
+    crown(P, x, y, r, 3, 7, 4.4, ['#d8ecb4', '#a4ccac', '#7ca8b4'], j + n, { gloss: 0.3 });
   }
-  if (n % 3 === 1) {
-    P.detail(rect(74, -h - 56, 13, 58), D(STONE[1], 0.3));
-    P.detail(smooth([[71, -h - 56], [74, -h - 67], [80.5, -h - 72], [87, -h - 67], [90, -h - 56]], 4), D(PATINA[2], 0.24));
-    P.detail(ell(80.5, -h - 46, 4, 4), D(GOLD[1], 0.2));
+  for (let j = 0; j < 15; j++) crown(P, 2 + j * 13.4 + 6 * hash(j + n), -h + 3 * hash(j * 3 + n), 7, 3 + 5 * hash(j * 5 + n), 5, 4.6, ['#dcf0b4', '#a8d4a8', '#7cb0b0'], j * 3 + n, { gloss: 0.3 });
+  // the town, row over row
+  for (const [x, up, w, roof, side] of HOUSES(n)) house(P, x, -h - up, w, roof, side);
+  // ...and what it's proud of: a bell tower, a dome, two poplars and a chapel
+  const [tx, ty] = [CLIFF * [0.5, 0.36, 0.62, 0.44, 0.56][n % 5], -h - 38];
+  const wall = lin(tx - 9, 0, tx + 9, 0, [[0, '#e0c0d4'], [0.5, '#fff0e0'], [1, '#fffaf0']]);
+  if (n % 3 === 0) {
+    P.detail(rect(tx - 7, ty - 52, 14, 62), wall);
+    P.detail(rect(tx - 9, ty - 54, 18, 4), '#fff6e4');
+    P.detail(rect(tx - 6, ty - 68, 12, 15), wall);
+    P.detail(smooth([[tx - 2.6, ty - 54], [tx - 2.6, ty - 61], [tx, ty - 64], [tx + 2.6, ty - 61], [tx + 2.6, ty - 54]], 3), '#b088b4');
+    P.detail(poly(cr([[tx - 9, ty - 67], [tx - 4, ty - 76], [tx, ty - 90], [tx + 4, ty - 76], [tx + 9, ty - 67]], false, 5)), lin(tx - 9, 0, tx + 9, 0, [[0, '#5ca4b0'], [1, '#a8e0d0']]));
+    P.detail(ell(tx, ty - 36, 4.6, 4.6), '#ffe08c');
+    P.detail(ell(tx, ty - 36, 2.8, 2.8), '#fff8dc');
+  } else if (n % 3 === 1) {
+    P.detail(rect(tx - 16, ty - 18, 32, 26), wall);
+    for (const q of [-9, 0, 9]) P.detail(smooth([[tx + q - 2, ty + 4], [tx + q - 2, ty - 8], [tx + q, ty - 11], [tx + q + 2, ty - 8], [tx + q + 2, ty + 4]], 3), '#e0a4ac');
+    P.detail(rect(tx - 18, ty - 20, 36, 4), '#fff6e4');
+    P.detail(poly(cr([[tx - 15, ty - 19], [tx - 14, ty - 32], [tx, ty - 43], [tx + 14, ty - 32], [tx + 15, ty - 19]], false, 6)), lin(tx - 15, 0, tx + 15, 0, [[0, '#d8905c'], [0.5, '#ffcc70'], [1, '#fff0b0']]));
+    P.detail(rect(tx - 1, ty - 52, 2, 10), '#e8a860');
+    P.detail(ell(tx, ty - 53, 2.6, 2.6), '#fff0b0');
+  } else {
+    for (const [q, z] of [[-15, 34], [15, 28]]) P.detail(smooth([[tx + q - 5, ty + 4], [tx + q - 5.5, ty - z * 0.4], [tx + q, ty - z], [tx + q + 5.5, ty - z * 0.4], [tx + q + 5, ty + 4]], 5), lin(tx + q - 5, 0, tx + q + 5, 0, [[0, '#6ca4a8'], [1, '#b8dcac']]));
+    house(P, tx, ty + 4, 22, '#a89cdc', false);
+    P.detail(rect(tx - 3, ty - 34, 6, 12), wall);
+    P.detail(poly([[tx - 5, ty - 33], [tx, ty - 47], [tx + 5, ty - 33]]), '#9890d4');
   }
-  P.detail(rect(-26, -16, STEP + 38, 26), lin(0, -16, 0, 8, [[0, rgba('#fff2cc', 0)], [1, rgba('#fff2cc', 0.55)]]), { clip: c });
-}, { lw: 0 });
+  air(P, [-34, -190, STEP + 12, 12], 0.22, 0.2);
+  // the water's light along its foot
+  P.detail(rect(-34, -16, STEP + 50, 28), lin(0, -16, 0, 6, [[0, rgba('#fff0d8', 0)], [1, rgba('#fff0d8', 0.7)]]), { comp: 'source-atop' });
+}, { lw: 0.01, fade: null });
+// a covered cart going over, for who knows how long: (0, 0) the road
+const wagon = () => piece('cb:wagon:mid', [-13, -16, 13, 3], (P) => {
+  P.detail(poly([[-10, -6], [10, -6], [8.6, -1.6], [-8.6, -1.6]]), '#d08c94');
+  P.detail(smooth([[-10, -6], [-9.6, -12], [-4, -14.6], [4, -14.6], [9.6, -12], [10, -6]], 5), lin(-10, 0, 10, 0, [[0, '#ecd4dc'], [0.6, '#fff8ec'], [1, '#ffffff']]));
+  for (const q of [-3.4, 3.4]) P.stroke(cr([[q, -6], [q * 1.1, -14]], false, 2), rgba('#c8a0b8', 0.5), 1);
+  for (const q of [-5.4, 5.4]) {
+    P.detail(ell(q, -1, 3, 3), '#b07c98');
+    P.detail(ell(q, -1, 1.4, 1.4), '#f4d0c0');
+  }
+}, NONE);
 
 // ---------- the river ----------
 const river = (w, h) => piece(`cb:river:${w}:${h}:far`, [0, -1, w, h], (P) => {
-  P.detail(rect(0, -1, w, h + 2), lin(0, 0, 0, h, [[0, '#ffeebc'], [0.05, '#e4e4b4'], [0.16, '#a4d0b8'], [0.36, '#62b0ac'], [0.7, '#36848e'], [1, '#2a6a7c']]));
-  for (let k = 0; k < 60; k++) {
-    const u = hash(k * 2.3) ** 1.5;
-    const y = 3 + u * (h - 8);
-    const l = (16 + 80 * hash(k)) * (0.4 + u * 1.7);
-    P.detail(poly(ribbon([[w * hash(k * 3.1) - l / 2, y], [w * hash(k * 3.1) + l / 2, y + 0.4]], (q) => (0.7 + 3 * u) * Math.sin(Math.PI * Math.min(1, q + 0.02)), { n: 6 })), rgba(k % 3 ? '#fff8d8' : '#1e6478', k % 3 ? 0.22 : 0.12));
+  P.detail(rect(0, -1, w, h + 2), lin(0, 0, 0, h, [[0, '#fff0d4'], [0.04, '#f4dcdc'], [0.13, '#c0cdea'], [0.3, '#86c0de'], [0.6, '#52a0c8'], [1, '#3c84b4']]));
+  // long lazy bands of light and deep lying over one another
+  for (let k = 0; k < 46; k++) {
+    const u = hash(k * 2.3) ** 1.4;
+    const y = 6 + u * (h - 12);
+    const l = (40 + 130 * hash(k)) * (0.5 + u * 1.5);
+    const x = w * hash(k * 3.1);
+    P.detail(poly(ribbon(cr([[x - l / 2, y + 1], [x - l * 0.1, y - 1], [x + l / 2, y + 1]], false, 5), (q) => (1 + 5 * u) * Math.sin(Math.PI * clamp(q, 0, 1)) ** 0.8, { n: 2 })), rgba(k % 3 ? '#e4fbff' : '#3c78b8', k % 3 ? 0.24 : 0.14), { blur: 0.6 + u });
   }
-}, { lw: 0 });
-// a river barge: a long low hull, one square sail with a trader's mark, things under a cloth
-const barge = (n) => piece(`cb:barge:${n}:far`, [-52, -64, 52, 8], (P) => {
-  const c = [PLASTER.cream[1], '#f0a488', '#f8dc98', '#a8d8c8'][n % 4];
-  P.detail(rect(-3, -56, 2.6, 50), haze(WOOD[2], 0.16));
-  P.detail(smooth([[-22, -54], [0, -52], [20, -54], [23, -36], [18, -18], [0, -15], [-19, -18], [-24, -36]], 4), lin(-22, 0, 22, 0, [[0, haze('#ffffff', 0.1)], [0.5, haze(c, 0.16)], [1, haze(mixHex(c, '#a06c70', 0.4), 0.16)]]));
-  P.detail(ell(0, -35, 8, 8), haze(['#d0685c', '#fff4d8', '#b8604c', '#fff4d8'][n % 4], 0.14));
-  P.detail(ell(0, -35, 4.6, 4.6), haze(c, 0.1));
-  P.stroke([[-25, -54], [23, -54]], haze(WOOD[2], 0.16), 2);
-  P.detail(smooth([[6, -8], [10, -16], [22, -18], [34, -14], [36, -8]], 4), haze('#b0785c', 0.2));
-  P.detail(smooth([[-44, -12], [-30, -8], [30, -8], [46, -13], [40, 2], [30, 4], [-32, 4], [-40, 1]], 4), lin(0, -12, 0, 4, [[0, haze(WOOD[1], 0.14)], [1, haze(WOOD[3], 0.14)]]));
-  P.stroke(cr([[-43, -10], [-30, -6.4], [30, -6.4], [45, -11]], false, 4), haze(GOLD[1], 0.12), 1.7);
-}, { lw: 0 });
+}, NONE);
+// A river barge: a fat round-bellied hull, one sail full of wind with the town's coin sewn on it, its cargo under an awning
+const SAILC = [['#fffaf0', '#ffd0b4', '#f0948c'], ['#fff0d0', '#ffd884', '#f0a45c'], ['#f0fff6', '#a8e4d8', '#68b8bc'], ['#fff4f4', '#f4b4c8', '#c47ca8']];
+const barge = (n) => piece(`cb:barge:${n}:far`, [-58, -78, 60, 10], (P) => {
+  const C = SAILC[n % 4];
+  // mast, and a long pennant at the top of it
+  P.detail(poly(ribbon([[-5, -8], [-4, -74]], (u) => 1.7 - 0.6 * u, { n: 2 })), '#b88878');
+  P.detail(poly(cr([[-4, -75], [-16, -73], [-28, -76], [-16, -69.6], [-4, -71]], true, 5)), '#f08c94');
+  // the sail: broad stripes following its belly
+  const sail = poly(cr([[-21, -66], [0, -64], [20, -67], [27, -52], [28, -36], [21, -20], [2, -16], [-18, -20], [-13, -36], [-14, -52]], true, 6));
+  P.detail(sail, lin(-20, 0, 28, 0, [[0, C[1]], [0.45, C[0]], [1, mixHex(C[1], C[2], 0.5)]]));
+  for (const x of [-11, 4, 19]) P.detail(poly(ribbon(cr([[x, -68], [x + 7, -44], [x, -14]], false, 6), () => 3.2, { n: 2 })), rgba(C[2], 0.55), { clip: sail });
+  P.detail(ell(6, -43, 10, 10.6), lin(-4, 0, 16, 0, [[0, GOLD[0]], [0.6, GOLD[1]], [1, GOLD[2]]]), { clip: sail });
+  P.stroke(cr([[0, -39], [2, -44], [6, -47], [10, -44], [12, -39]], false, 4), rgba('#c87c44', 0.8), 2.2, { clip: sail });
+  P.detail(poly(cr([[-20, -22], [2, -17], [24, -22], [22, -14], [-18, -14]], true, 4)), rgba('#a870a0', 0.22), { clip: sail });
+  P.stroke(cr([[-23, -66], [0, -64.4], [22, -67.4]], false, 5), '#b88878', 2.4);
+  // the cargo: sacks and a coop before the mast, a striped awning aft
+  for (const [x, r, c] of [[14, 6, '#f4d4a8'], [24, 6.6, '#e8bc98'], [19, 5.4, '#fbe4c0']]) P.detail(smooth([[x - r, -7], [x - r * 0.8, -12 - r * 0.4], [x - 2, -12 - r], [x + 2, -12 - r], [x + r * 0.8, -12 - r * 0.4], [x + r, -7]], 4), lin(x - r, 0, x + r, 0, [[0, mixHex(c, '#ffffff', 0.4)], [1, mixHex(c, '#b07c98', 0.34)]]));
+  for (const x of [-37, -18]) P.stroke([[x, -8], [x, -22]], '#b88878', 1.6);
+  const aw = poly(cr([[-42, -20], [-38, -26], [-18, -26], [-13, -20], [-17, -17.4], [-21, -20], [-26, -17.4], [-31, -20], [-36, -17.4]], true, 4));
+  P.detail(aw, '#fff6e6');
+  for (const x of [-36, -26, -16]) P.detail(poly([[x - 2, -28], [x + 3, -28], [x + 3, -14], [x - 4, -14]]), rgba('#ec7c8c', 0.85), { clip: aw });
+  // the hull
+  const hull = poly(cr([[-54, -17], [-46, -10], [-30, -7], [30, -7], [46, -11], [55, -20], [53, -8], [44, 2], [28, 6], [-28, 6], [-44, 2], [-52, -7]], true, 5));
+  P.detail(hull, lin(0, -14, 0, 6, [[0, '#e8a47c'], [0.5, '#c87c70'], [1, '#946084']]));
+  P.detail(poly(ribbon(cr([[-53, -14], [-44, -7.6], [-28, -4.6], [30, -4.6], [45, -8], [54, -16]], false, 6), () => 1.9, { n: 2 })), '#ffdc84', { clip: hull });
+  P.detail(poly(ribbon(cr([[-48, -4], [-28, 1], [30, 1], [48, -4]], false, 6), () => 1.1, { n: 2 })), rgba('#7c4c78', 0.4), { clip: hull });
+  P.detail(poly(ribbon(cr([[-40, -2.6], [-20, -0.6], [10, -0.6]], false, 6), (u) => 1.6 * Math.sin(Math.PI * u), { n: 2 })), rgba('#ffe8cc', 0.6), { clip: hull });
+  air(P, [-58, -78, 60, 10], 0.12, 0.1);
+}, NONE);
 
 // ---------- the other half ----------
-// (0, 0) the water under its ragged west end; the rest of it goes off to the east
+// (0, 0) the water under its unfinished west end; the rest of it goes off to the east
 const OTHER = { w: 680, h: 150 };
-const other = () => piece('cb:other:mid', [-30, -OTHER.h - 96, OTHER.w, 16], (P) => {
-  const D = (c, q = 0.3) => haze(c, q);
+// its houses, the tall ones behind: [x, how tall, how wide, its roof]
+const SLATE = ['#8c94d4', '#a08cd0', '#7ca0d0', '#b094cc'];
+const THEIRS = [0, 1].flatMap((row) => Array.from({ length: row ? 15 : 12 }, (_, j) => [row ? 78 + j * 41 + 12 * hash(j * 3) : 92 + j * 52 + 18 * hash(j * 7 + 1), row ? 18 + 13 * hash(j * 2.9) : 46 + 22 * hash(j * 4.1), row ? 25 + 8 * hash(j) : 22 + 7 * hash(j + 3), SLATE[Math.floor(hash(j * 5 + row) * 4)]]));
+const other = () => piece('cb:other:mid', [-34, -OTHER.h - 122, OTHER.w, -1], (P) => {
   const H = OTHER.h;
-  const s = new Path2D();
-  // their half is the same idea in a paler stone: pointed arches, where this side has round ones
+  const S = ['#fbf4ff', '#dcd6f2', '#b4b0de', '#8c8cc8'];
+  // thin houses shoulder to shoulder, steep roofs, a lamp in every window; they like theirs narrow and tall
+  const tall = ([x, h, w, roof]) => {
+    const y = -H + 2;
+    const wall = rect(x - w / 2, y - h, w, h);
+    P.detail(wall, lin(x - w / 2, 0, x + w / 2, 0, [[0, '#cfc8ea'], [0.4, '#f4eefc'], [1, '#fffaf4']]));
+    const roofs = h > 60 ? poly(cr([[x - w / 2 - 2.6, y - h + 1.6], [x - w * 0.26, y - h - w * 0.5], [x, y - h - w * 1.3], [x + w * 0.26, y - h - w * 0.5], [x + w / 2 + 2.6, y - h + 1.6]], false, 4)) : hash(x) > 0.5 ? poly([[x - w / 2 - 3, y - h + 1.6], [x, y - h - w * 0.8], [x + w / 2 + 3, y - h + 1.6]]) : poly(cr([[x - w / 2 - 3, y - h + 1.6], [x - w / 2 + 2, y - h - 11], [x - w * 0.3, y - h - 15], [x + w * 0.3, y - h - 15], [x + w / 2 - 2, y - h - 11], [x + w / 2 + 3, y - h + 1.6]], false, 2));
+    P.detail(roofs, lin(x - w / 2, 0, x + w / 2, 0, [[0, mixHex(roof, '#6468b0', 0.3)], [0.5, roof], [1, mixHex(roof, '#ffffff', 0.4)]]));
+    for (let q = y - h + 11, i = 0; q < y - 5; q += 15, i++) for (const e of [-0.22, 0.22]) if ((i + (e > 0 ? 1 : 0)) % 2 || h < 30) P.detail(smooth([[x + e * w - 2, q + 4], [x + e * w - 2, q - 2], [x + e * w, q - 4.4], [x + e * w + 2, q - 2], [x + e * w + 2, q + 4]], 3), '#ffd8a0');
+  };
+  THEIRS.slice(0, 12).forEach(tall);
+  // a great church of theirs, two spires and a round window
+  const X = 330;
+  const base = -H + 2;
+  P.detail(rect(X - 20, base - 62, 40, 62), lin(X - 20, 0, X + 20, 0, [[0, '#d8d0f0'], [1, '#fffaf6']]));
+  P.detail(poly([[X - 22, base - 61], [X, base - 86], [X + 22, base - 61]]), '#9c90d4');
+  P.detail(ell(X, base - 50, 8, 8), '#c8b4e4');
+  P.detail(ell(X, base - 50, 6, 6), '#ffe0a4');
+  P.detail(ell(X, base - 50, 2.2, 2.2), '#f4b4b4');
+  for (const q of [-1, 1]) {
+    P.detail(rect(X + q * 26 - 7.5, base - 78, 15, 78), lin(X + q * 26 - 7, 0, X + q * 26 + 7, 0, [[0, '#cfc8ea'], [1, '#fffaf6']]));
+    P.detail(poly(cr([[X + q * 26 - 10, base - 77], [X + q * 26 - 4, base - 92], [X + q * 26, base - 116], [X + q * 26 + 4, base - 92], [X + q * 26 + 10, base - 77]], false, 4)), lin(X + q * 26 - 9, 0, X + q * 26 + 9, 0, [[0, '#7c80c8'], [1, '#b8b4ec']]));
+    P.detail(smooth([[X + q * 26 - 2.6, base - 56], [X + q * 26 - 2.6, base - 66], [X + q * 26, base - 70], [X + q * 26 + 2.6, base - 66], [X + q * 26 + 2.6, base - 56]], 3), '#ffd8a0');
+  }
+  THEIRS.slice(12).forEach(tall);
+  // the bridge itself: the same idea in a paler stone, with pointed arches where this side has round ones
   const teeth = [];
-  for (let y = -H, k = 0; y < 14; y += 14, k++) teeth.push([k % 2 ? -8 : 2, y], [k % 2 ? -8 : 2, y + 14]);
-  s.addPath(poly([[-14, -H], [OTHER.w, -H], [OTHER.w, 14], ...teeth.reverse()]));
-  P.detail(s, lin(0, -H, 0, 8, [[0, D('#e4dcd0')], [0.6, D('#b8b0b4')], [1, D('#7c9c9c', 0.14)]]));
-  for (let y = -H + 13; y < 6; y += 12) P.stroke([[-10, y], [OTHER.w, y]], rgba('#6c6478', 0.16), 1.1, { clip: s });
+  for (let y = -H + 8, k = 0; y < 14; y += 17, k++) teeth.push([k % 2 ? -14 - 5 * hash(k) : -2 + 5 * hash(k), y], [k % 2 ? -14 - 5 * hash(k) : -2 + 5 * hash(k), y + 17]);
+  const body = poly([[-20, -H], [OTHER.w, -H], [OTHER.w, 16], ...teeth.slice().reverse()]);
+  P.detail(body, lin(0, -H, 0, 10, [[0, S[0]], [0.16, S[1]], [0.7, S[2]], [1, '#9cb4dc']]));
+  for (let j = 0; j < 20; j++) {
+    const [x, y] = [OTHER.w * hash(j * 3.1), -H + 18 + (H - 40) * hash(j * 1.7)];
+    P.detail(poly(cr([[x, y], [x + 20, y - 1], [x + 21, y + 9], [x, y + 10]], true, 3)), rgba(j % 2 ? '#ffffff' : S[3], 0.2), { clip: body, blur: 0.8 });
+  }
   for (let j = 0; j < 5; j++) {
     const c = 78 + j * 118;
-    const r = 43;
-    const o = new Path2D();
-    o.moveTo(c - r, 20);
-    o.lineTo(c - r, -H + 74);
-    o.quadraticCurveTo(c - r * 0.8, -H + 34, c, -H + 22);
-    o.quadraticCurveTo(c + r * 0.8, -H + 34, c + r, -H + 74);
-    o.lineTo(c + r, 20);
-    o.closePath();
-    P.detail(o, '#000000', { comp: 'destination-out' });
-    P.items.push({ path: o, line: false, strokeOnly: rgba('#6c6478', 0.4), slw: 2 });
+    const point = (dx, dy, r) => {
+      const o = new Path2D();
+      o.moveTo(c - r + dx, 20);
+      o.lineTo(c - r + dx, -H + 76);
+      o.bezierCurveTo(c - r + dx, -H + 48, c - r * 0.5 + dx, -H + 32 + dy, c + dx, -H + 22 + dy);
+      o.bezierCurveTo(c + r * 0.5 + dx, -H + 32 + dy, c + r + dx, -H + 48, c + r + dx, -H + 76);
+      o.lineTo(c + r + dx, 20);
+      o.closePath();
+      return o;
+    };
+    P.detail(point(0, -5, 48), rgba(S[0], 0.8));
+    P.detail(point(0, 0, 43), lin(0, -H + 20, 0, 10, [[0, S[3]], [1, '#a4b0dc']]));
+    P.detail(point(-6, 4, 37), '#000000', { comp: 'destination-out' });
+    // a slim pillar up each pier, a little flower of stone on top
+    const px = c - 59;
+    P.detail(rect(px - 4, -H + 18, 8, H + 4), lin(px - 4, 0, px + 4, 0, [[0, S[0]], [1, S[2]]]));
+    for (let q = 0; q < 4; q++) P.detail(ell(px + [0, 4, 0, -4][q], -H + 14 + [-4, 0, 4, 0][q], 3.2, 3.2), S[0]);
   }
-  P.stroke([[-16, -H + 0.6], [OTHER.w, -H + 0.6]], D('#ffffff', 0.2), 3);
-  P.stroke([[-12, -H + 7], [OTHER.w, -H + 7]], rgba('#6c6478', 0.3), 1.6);
-  // slate roofs, thin houses, a tower with its own idea of a top
-  for (let j = 0; j < 18; j++) {
-    const x = 66 + j * 33;
-    const bh = 26 + 26 * hash(j * 2.9);
-    P.detail(rect(x - 12, -H - bh, 24, bh + 1), D(['#e4e0ec', '#d4e0e8', '#f0e0d8'][j % 3], 0.3));
-    P.detail(poly([[x - 14, -H - bh + 1], [x, -H - bh - 22], [x + 14, -H - bh + 1]]), D(['#7c84b0', '#8c7ca8'][j % 2], 0.3));
-    P.detail(soft(x - 3, -H - bh * 0.6, 6, 8, 2), D('#8c6c80', 0.2));
-  }
+  P.detail(poly(cr([[-24, -H - 6], [OTHER.w, -H - 6], [OTHER.w, -H + 3], [-24, -H + 3]], true, 1)), '#ffffff');
+  P.detail(rect(-20, -H + 3, OTHER.w + 20, 2.4), rgba(S[3], 0.5));
   // their own notice, facing this way. Nobody here has ever been able to read it
-  P.stroke([[8, -H], [8, -H - 20]], D('#8c7480'), 2);
-  P.stroke([[26, -H], [26, -H - 20]], D('#8c7480'), 2);
-  P.detail(soft(3, -H - 33, 29, 16, 1), D('#fff8ec', 0.1));
-  for (const y of [-27, -22]) P.stroke([[7, -H + y], [27, -H + y + 1]], D('#a07080', 0.1), 1.7);
+  for (const x of [9, 31]) P.detail(rect(x - 1.6, -H - 24, 3.2, 20), '#a89cc8');
+  P.detail(poly(cr([[2, -H - 41], [38, -H - 43], [39, -H - 22], [1, -H - 20]], true, 2)), lin(0, -H - 42, 0, -H - 20, [[0, '#ffffff'], [1, '#ece0f0']]));
+  for (const [y, l] of [[-36, 25], [-30.5, 27], [-25, 16]]) P.stroke(cr([[7, -H + y], [7 + l * 0.3, -H + y - 1.4], [7 + l * 0.6, -H + y + 0.6], [7 + l, -H + y - 1]], false, 4), '#c08cb0', 1.9);
   // the lamp on the edge
-  P.stroke([[-8, -H], [-8, -H - 26]], D('#6c6478', 0.2), 2);
-  P.detail(ell(-8, -H - 29, 3.6, 4.4), D('#fff0b0', 0.1));
-}, { lw: 0 });
+  P.detail(poly(ribbon([[-12, -H - 4], [-12, -H - 28]], () => 1.5, { n: 1 })), '#9088c0');
+  P.detail(ell(-12, -H - 32, 4.6, 5.4), '#fff2b4');
+  P.detail(poly(cr([[-18, -H - 35], [-12, -H - 41], [-6, -H - 35]], false, 4)), '#9088c0');
+  air(P, [-34, -H - 122, OTHER.w, 16], 0.16, 0.3, '#e0d4f4', '#ffeadc');
+}, NONE);
 
 const STARS = Array.from({ length: 80 }, (_, k) => [hash(k * 1.3), hash(k * 2.7) ** 1.3, 0.6 + 0.9 * hash(k * 5.9), hash(k * 7.1) * 9]);
+// [which, its heap, where along the sky, how far above the water, how big], the far low ones first
+const CLOUDS = [[0, 1, 0.02, 96, 0.7], [1, 2, 0.24, 120, 0.7], [2, 1, 0.5, 104, 0.8], [3, 2, 0.74, 132, 0.8], [4, 0, 0.14, 150, 0.95], [5, 2, 0.42, 188, 0.8], [6, 0, 0.68, 176, 1.1], [7, 1, 0.9, 200, 0.7]];
 const GLINT = Array.from({ length: 40 }, (_, k) => [hash(k * 3.3), hash(k * 1.9 + 2), hash(k * 4.7)]);
 
 export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
@@ -210,7 +325,7 @@ export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
   const HZ = yOf(height * 0.48, F[2]); // the far water's edge
   put(sky(W, H), 0, 0);
   const sx = width * SUN.u - cam.x * F[0];
-  const sy = yOf(height * 0.48, F[1]) - 84 - SUN.up;
+  const sy = yOf(height * 0.48, F[1]) - 92 - SUN.up;
   if (night < 0.98) {
     ctx.save();
     ctx.globalAlpha *= 1 - night;
@@ -242,13 +357,12 @@ export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
   } else map.skyLights = null;
   // clouds: hardly moving, till the wind is back
   const drift = phase(map, 'coinbridge:clouds', time, 1.1 + 7 * wind);
-  for (let k = 0; k < 8; k++) {
-    const s = 0.55 + 0.5 * hash(k * 3.1);
-    const l = width + 260;
-    const x = (((k * 167 + drift * s - cam.x * F[0] * (1 + s)) % l) + l) % l - 130;
+  for (const [k, n, u, y, s] of CLOUDS) {
+    const l = width + 460;
+    const x = (((u * l + drift * s - cam.x * F[0] * (0.6 + s)) % l) + l) % l - 230;
     ctx.save();
     ctx.globalAlpha *= 1 - 0.72 * night;
-    put(cloud(k), x, 34 + 78 * hash(k * 1.9) + rise * F[0], s);
+    put(cloud(n), x, HZ - y + rise * (F[0] - F[2]) * 0.5, k % 2 ? -s : s, s);
     ctx.restore();
   }
   // the hills and their falls
@@ -259,18 +373,19 @@ export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
   for (const u of FALLS) {
     const x = hx + u * hw;
     if (x < -20 || x > width + 20) continue;
-    ctx.fillStyle = 'rgba(140,200,196,0.75)';
-    for (let k = 0; k < 7; k++) {
-      const v = (time * 0.5 + k / 7) % 1;
-      ctx.fillRect(x - 4 + ((k * 2.3) % 8), hy - 58 + v * 64, 1, 8);
-    }
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    for (let k = 0; k < 4; k++) {
-      const v = (time * 0.4 + k / 4) % 1;
+    const y0 = FALLTOP;
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 6; k++) {
+      const v = (time * 0.42 + k / 6 + hash(k)) % 1;
+      const [a, b] = [lerp(y0, 14, v), lerp(y0, 14, Math.min(1, v + 0.16))];
+      ctx.strokeStyle = `rgba(168,188,240,${0.7 * Math.sin(v * Math.PI)})`;
+      ctx.lineWidth = 1 + v;
       ctx.beginPath();
-      ctx.arc(x + (k - 1.5) * 5, hy + 12 - v * 8, 2 + 4 * v, 0, TAU);
-      ctx.fill();
+      ctx.moveTo(x + (hash(k * 3) - 0.5) * (3 + 6 * v), hy + a);
+      ctx.lineTo(x + 1 + (hash(k * 3) - 0.5) * (4 + 6 * v), hy + b);
+      ctx.stroke();
     }
+    for (let k = 0; k < 3; k++) glow(ctx, x + (k - 1) * 9 + 3 * Math.sin(time * 0.6 + k), hy + 13, 15, '#ffffff', 0.5 + 0.14 * Math.sin(time * 0.8 + k * 2), 8);
   }
   if (night > 0.01) {
     const g = ctx.createLinearGradient(0, hy - 150, 0, hy - 40);
@@ -288,37 +403,19 @@ export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
     if (x < -STEP - 10 || x > width + 10) continue;
     // itself upside down in the water
     ctx.save();
-    ctx.globalAlpha *= 0.3;
-    put(bank(k % 5), x, HZ + 1, 1, -0.55);
+    ctx.globalAlpha *= 0.34;
+    put(bank(k % 5), x, HZ + 1, 1, -0.6);
     ctx.restore();
     put(bank(k % 5), x, HZ);
-    // a cart crossing, a wheel turning in the last arch
-    const h = 62 + 16 * hash((k % 5) * 2.3);
-    const u = (time * 0.05 + hash(k * 3.7)) % 1;
-    const cx = x + lerp(CLIFF - 4, STEP + 4, k % 2 ? u : 1 - u);
-    ctx.fillStyle = haze('#a8584c', 0.2);
-    ctx.fillRect(cx - 5, HZ - h - 3, 10, 5);
-    ctx.fillStyle = haze('#fff0d0', 0.1);
+    // a covered cart crossing to the next
+    const u = (time * 0.03 + hash(k * 3.7)) % 1;
+    const way = k % 2 ? 1 : -1;
+    ctx.save();
     ctx.beginPath();
-    ctx.ellipse(cx, HZ - h - 3, 5, 4.4, 0, Math.PI, 0);
-    ctx.fill();
-    ctx.fillStyle = haze('#5c3c4c', 0.2);
-    for (const q of [-3, 3]) {
-      ctx.beginPath();
-      ctx.arc(cx + q, HZ - h + 3, 1.7, 0, TAU);
-      ctx.fill();
-    }
-    const [wx, wy] = [x + CLIFF + 1, HZ - 10];
-    const a = time * 0.7 + k;
-    ctx.strokeStyle = haze('#7c5448', 0.2);
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(wx, wy, 13, 0, TAU);
-    for (let j = 0; j < 8; j++) {
-      ctx.moveTo(wx, wy);
-      ctx.lineTo(wx + Math.cos(a + (j / 8) * TAU) * 15, wy + Math.sin(a + (j / 8) * TAU) * 15);
-    }
-    ctx.stroke();
+    ctx.rect(x + CLIFF, HZ - 130, STEP - CLIFF - 20, 130);
+    ctx.clip();
+    put(wagon(), x + lerp(CLIFF - 14, STEP - 6, way > 0 ? u : 1 - u), HZ - bankH(k % 5) - 1.4 + 0.4 * Math.sin(time * 5 + k), way, 1);
+    ctx.restore();
   }
   // the sun's road across the water
   const gx = lerp(sx, width * 0.74, night);
@@ -363,8 +460,8 @@ export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
   if (map.skyLights?.[0]?.x > at + 60 && map.skyLights[0].y > oy - 96) map.skyLights = null;
   if (at < width + 40) {
     ctx.save();
-    ctx.globalAlpha *= 0.3;
-    put(other(), at, oy + 2, 1, -0.5);
+    ctx.globalAlpha *= 0.32;
+    put(other(), at, oy + 2, 1, -0.6);
     ctx.restore();
     put(other(), at, oy);
   }
@@ -438,17 +535,16 @@ export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
       const x = bx + k * STEP - 60;
       if (x < -STEP - 10 || x > width + 10) continue;
       const q = k % 5;
-      const h = 62 + 16 * hash(q * 2.3);
-      for (let j = 0; j < 8; j++) if (hash(j * 5 + k) > 0.3) {
-        const wx = x + 10 + j * 20 + 5 * hash(j * 3 + q);
-        const bh = 12 + 18 * hash(j * 2.2 + q);
-        glow(ctx, wx, HZ - h - bh + 7, 8, '#ffb850', 0.85 * night);
-        glow(ctx, wx, HZ + (h + bh) * 0.5, 7, '#e09040', 0.3 * night, 12);
+      const h = bankH(q);
+      for (const [j, [wx, up, w]] of HOUSES(q).entries()) if (hash(j * 5 + k) > 0.25) {
+        glow(ctx, x + wx + w * 0.22, HZ - h - up - w * 0.3, 8, '#ffb850', 0.85 * night);
+        if (j % 2) glow(ctx, x + wx + w * 0.22, HZ + (h + up) * 0.6, 7, '#e09040', 0.3 * night, 12);
       }
-      for (let j = 0; j < 4; j++) glow(ctx, x + CLIFF + 12 + j * 38, HZ - h - 3, 8, '#ffe090', 0.8 * night);
+      for (let j = 0; j < 4; j++) glow(ctx, x + CLIFF + 12 + j * 38, HZ - h - 5, 8, '#ffe090', 0.8 * night);
     }
     if (at < width + 40) {
-      for (let j = 0; j < 18; j++) glow(ctx, at + 66 + j * 33, oy - OTHER.h - 15, 9, '#a8c0ff', 0.6 * night);
+      for (const [x, h] of THEIRS) glow(ctx, at + x, oy - OTHER.h - h * 0.6, 11, '#b8c0ff', 0.6 * night);
+      glow(ctx, at + 330, oy - OTHER.h - 48, 20, '#ffd890', 0.7 * night);
     }
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -456,6 +552,6 @@ export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
   if (at < width + 40) {
     const q = time % 5;
     const on = Math.max(0, Math.sin(clamp(q, 0, 0.6) / 0.6 * Math.PI)) + Math.max(0, Math.sin(clamp(q - 0.8, 0, 0.6) / 0.6 * Math.PI));
-    glow(ctx, at - 8, oy - OTHER.h - 29, 15 + 10 * on, '#fff0a0', 0.2 + 0.8 * on);
+    glow(ctx, at - 12, oy - OTHER.h - 32, 15 + 10 * on, '#fff0a0', 0.2 + 0.8 * on);
   }
 }

@@ -24,6 +24,8 @@ const LOOKS = {
   noon: { light: '#fffbe0', shade: '#5c9a8a', rays: 0.35, sun: 0.85, pool: 0.05 },
   // (Clover Hills: high summer with a painted sun of its own, so nothing is laid over the sky; the corners warm, never green.)
   harvest: { light: '#fff2bc', shade: '#a4647c', rays: 0.2, sun: 0.8, pool: 0.06, warm: '#ffe0a0', top: false },
+  // (Coinbridge: late gold from the west over a painted sky of its own.)
+  goldhour: { light: '#ffecc0', shade: '#7c5c9c', rays: 0.24, sun: 0.3, pool: 0.07, warm: '#ffdca0', top: false },
   dusk: { light: '#ffc08a', shade: '#4a2f6a', rays: 0.6, sun: 0.2, pool: 0.15 },
   // (the Fox Shrine Path: an old painted scroll, even light, a low red sun)
   scroll: { light: '#fff0d4', shade: '#5c6c84', rays: 0.12, sun: 0.7, pool: 0.08, warm: '#ffe4b8', top: false },

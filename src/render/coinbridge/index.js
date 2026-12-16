@@ -8,7 +8,7 @@
 //   drawCoinFront   over the night's shade: lamplight
 // The still parts are painted once (bossart/kit.js pieces: bridge, market, scales, east). Every position is read from the
 // map (layout.js), so whatever the studio moves, this draws there.
-import { TAU, lerp, clamp, smoothU, rgba, paintAhead } from '../bossart/kit.js';
+import { TAU, lerp, clamp, smoothU, rgba, mixHex, lin, ell, poly, cr, piece, paintAhead } from '../bossart/kit.js';
 import { drawGlobe } from '../gacha.js';
 import { drawItemIcon } from '../icons.js';
 import { phase } from '../phase.js';
@@ -16,7 +16,7 @@ import { liftOffset } from '../../world/physics.js';
 import { vis, live, remember, blank, toward, far, near, windy, brush, thrown, line, dot, steam, star, ringAt, cloth } from '../livekit.js';
 import { layoutOf } from './layout.js';
 import { drawFar } from './back.js';
-import { INK, STONE, GOLD, BRONZE, WOOD, IRON, PLASTER, hash, both, at, stand, glow } from './paint.js';
+import { INK, SOFT, STONE, GOLD, BRONZE, WOOD, IRON, PLASTER, hash, both, at, stand, glow } from './paint.js';
 import { archOf, span, pilaster, pierfoot, deckway, great, landing, parapet, railpost, bankside, ragged, LAMP, coinlamp, ladder, mattress } from './bridge.js';
 import { laneview, roadgate, well, bucket, GATE, gate, tollbar, AUCTION, auction, gavel, shop, FLUE, chimney, shopsign, awning, cat, TILL, till, drawer, takings, bell, crank, tillflag, cashcup } from './market.js';
 import { BEAM, RING, tower, post, scalebeam, chainwheel, bigcoin, panback, pan, CHAIN, chainbit, gallery, cargo, nightstall, nightlamp, GACHA, packback, packfront, packcrank } from './scales.js';
@@ -94,7 +94,7 @@ function wires() {
 // something: a lamp to the Toll Gate, the Toll Gate to the Auction House, under the plank way, the guild to the scaffolding.
 function tagLines() {
   const out = [];
-  const tie = (a, b, sag) => out.push({ a, b, sag, n: Math.max(3, Math.round((b[0] - a[0]) / 19)) });
+  const tie = (a, b, sag) => out.push({ a, b, sag, n: Math.max(3, Math.round((b[0] - a[0]) / 25)) });
   const before = (x) => L.LAMPS.filter((l) => l.x < x).at(-1);
   if (L.GATE && L.GATETOP) {
     const l = before(L.GATE.x);
@@ -106,6 +106,16 @@ function tagLines() {
   if (high && L.GUILDTOP) tie([L.GUILDTOP.x + L.GUILDTOP.w - 4, L.GUILDTOP.y + 22], [high.x + 18, high.y + 6], 22);
   return out;
 }
+// one of them: stout card with its corners cut, a string hole, a price; and most of them crossed out, in red, with feeling
+const pricetag = (c, no) => piece(`cb:pricetag:${c}:${no}`, [-8, -1, 8, 21], (P) => {
+  const C = TAG[c];
+  const s = P.add(poly(cr([[-2.6, 0.6], [2.6, 0.6], [6.4, 5], [6.6, 18.6], [-6.4, 18.8], [-6.6, 5]], true, 2)), lin(-6, 0, 6, 19, [[0, mixHex(C[1], C[0], 0.7)], [1, mixHex(C[1], C[2], 0.3)]]), true, { lw: 1.2 });
+  P.detail(ell(0, 4, 1.5, 1.5), C[3]);
+  P.detail(ell(-2.8, 10.6, 2, 2), '#d8903c', { clip: s });
+  P.stroke([[0.6, 10.4], [4, 10.4]], C[4], 1.4, { clip: s });
+  P.stroke([[-4, 14.8], [3, 14.6]], rgba(C[4], 0.7), 1.3, { clip: s });
+  if (no) P.stroke(cr([[-5.4, 15.6], [-1, 12.4], [5.6, 7.6]], false, 4), '#e8486c', 2, { clip: s });
+}, SOFT);
 const TAG = [PLASTER.cream, PLASTER.rose, PLASTER.teal, PLASTER.butter];
 function pricetags(ctx, map, cam, width, time) {
   const b = windy(map, time);
@@ -125,50 +135,10 @@ function pricetags(ctx, map, cam, width, time) {
     for (let i = 0; i < t.n; i++) {
       const [x, y] = P((i + 0.5) / t.n);
       const h = hash(i * 3.3 + ax);
-      const c = TAG[Math.floor(h * TAG.length)];
       const turn = Math.cos(Math.sin(time * (0.7 + h * 0.5) + i * 1.9) * (0.75 + 0.5 * b)); // each swings round on its thread
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(Math.sin(time * (1.2 + h * 0.6) + i) * (0.12 + 0.1 * b) - 0.55 * b);
-      ctx.strokeStyle = '#7a5450';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, 5);
-      ctx.stroke();
-      ctx.scale(Math.max(0.25, turn), 1);
-      ctx.beginPath();
-      ctx.moveTo(-2.4, 4);
-      ctx.lineTo(2.4, 4);
-      ctx.lineTo(5, 7.4);
-      ctx.lineTo(5, 17);
-      ctx.lineTo(-5, 17);
-      ctx.lineTo(-5, 7.4);
-      ctx.closePath();
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = INK;
-      ctx.stroke();
-      ctx.fillStyle = c[1];
-      ctx.fill();
-      // the price, and most of them crossed out
-      ctx.lineWidth = 1.3;
-      ctx.strokeStyle = 'rgba(70,44,84,0.75)';
-      ctx.beginPath();
-      ctx.moveTo(-2.8, 10.4);
-      ctx.lineTo(2.8, 10.4);
-      ctx.moveTo(-2.8, 13.4);
-      ctx.lineTo(1.2, 13.4);
-      ctx.stroke();
-      if (h < 0.72) {
-        ctx.strokeStyle = '#d8405c';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(-3.8, 15);
-        ctx.lineTo(3.8, 8.8);
-        ctx.stroke();
-      }
-      ctx.restore();
+      const s = 0.95 + 0.35 * hash(i * 7.1 + ax);
+      line(ctx, [[x, y], [x, y + 5]], '#b88878', 1);
+      at(ctx, pricetag(Math.floor(h * TAG.length), hash(i * 5.7 + ax) < 0.7), x, y + 3, Math.sin(time * (1.2 + h * 0.6) + i) * (0.12 + 0.1 * b) - 0.55 * b, s * Math.max(0.25, turn), s);
     }
   }
 }
@@ -680,6 +650,11 @@ function theGuild(ctx, map, time) {
   if (L.YARD) at(ctx, dummy(), L.YARD.x, L.YARD.y, brush(map, 'dummy', L.YARD.x, time, 26) * 0.2, 1, 1);
 }
 
+const offer = () => piece('cb:offer', [-9, -2, 9, 18], (P) => {
+  const s = P.add(poly(cr([[-7, 0], [7, -0.6], [7.4, 15], [0, 16], [-6.6, 14.8]], true, 2)), lin(-7, 0, 7, 16, [[0, '#fffbe4'], [1, '#ffe4b0']]), true, { lw: 1.2 });
+  for (const [a, b] of [[4.6, 4.4], [8, 1.6]]) P.stroke([[-4.4, a], [b, a - 0.3]], '#c8686c', 1.5, { clip: s });
+  P.detail(ell(3, 11.4, 2, 2), '#ecac48', { clip: s });
+}, SOFT);
 function theNotice(ctx, map, time) {
   const { x, y } = L.NOTICE;
   stand(ctx, notice(), x, y);
@@ -689,13 +664,7 @@ function theNotice(ctx, map, time) {
   ctx.save();
   ctx.translate(x + 26, y - 32);
   ctx.rotate(-a);
-  ctx.fillStyle = '#6a4444';
-  ctx.fillRect(-8, -1, 16, 17);
-  ctx.fillStyle = '#fff4c8';
-  ctx.fillRect(-6.8, 0.2, 13.6, 14.6);
-  ctx.fillStyle = '#b0584c';
-  ctx.fillRect(-4.6, 4, 9, 1.4);
-  ctx.fillRect(-4.6, 7.4, 6, 1.4);
+  both(ctx, offer());
   ctx.restore();
   dot(ctx, x + 26, y - 31, 1.6, 1.6, GOLD[2]);
 }
@@ -810,7 +779,7 @@ function dapple(ctx, map, s, time) {
     };
     const w = 0.045 + 0.05 * ease;
     const [p, m, q] = [on(t - w), on(t), on(t + w)];
-    ctx.strokeStyle = `rgba(190,244,226,${0.5 * ease * k})`;
+    ctx.strokeStyle = `rgba(214,232,255,${0.5 * ease * k})`;
     ctx.lineWidth = 1.2 + 1.6 * ease;
     ctx.beginPath();
     ctx.moveTo(p[0], p[1]);
@@ -821,7 +790,7 @@ function dapple(ctx, map, s, time) {
   for (let y = sy + 8, i = 0; y < -6 && i < 8; y += 14 + 15 * hash(i * 2.3 + s.n), i++) {
     const u = Math.sin(time * 1.1 + i * 1.9 + s.n * 2);
     if (u < 0.1) continue;
-    ctx.strokeStyle = `rgba(190,244,226,${0.36 * u * k})`;
+    ctx.strokeStyle = `rgba(214,232,255,${0.36 * u * k})`;
     ctx.lineWidth = 1.2 + u;
     ctx.beginPath();
     ctx.moveTo(b - 16, y + 3 * u);
@@ -859,7 +828,7 @@ function plankway(ctx, map, time) {
     dot(ctx, x, y - 34, 4.4, 4.4, INK);
     dot(ctx, x, y - 34, 3, 3, GOLD[1]);
   }
-  line(ctx, [[B.x, yAt(B.x) + 6], ...dip.map(([x, y]) => [x, y + 6]), [end, yAt(end) + 6]], '#5c3a3c', 3);
+  line(ctx, [[B.x, yAt(B.x) + 6], ...dip.map(([x, y]) => [x, y + 6]), [end, yAt(end) + 6]], '#77515e', 3);
   dip.forEach(([x, y], k) => {
     const a = k ? Math.atan2(y - dip[k - 1][1], x - dip[k - 1][0]) : 0;
     at(ctx, plank(k % 2), x, y, a);
@@ -975,9 +944,9 @@ function river(ctx, map, cam, width, time) {
   const bottom = L.H + 72;
   if (y > cam.y + 420) return;
   const g = ctx.createLinearGradient(0, y - 2, 0, bottom);
-  g.addColorStop(0, 'rgba(120,196,184,0.55)');
-  g.addColorStop(0.3, 'rgba(70,160,166,0.92)');
-  g.addColorStop(1, 'rgba(34,100,122,1)');
+  g.addColorStop(0, 'rgba(150,196,228,0.6)');
+  g.addColorStop(0.3, 'rgba(84,160,204,0.93)');
+  g.addColorStop(1, 'rgba(52,112,170,1)');
   ctx.fillStyle = g;
   ctx.fillRect(cam.x - 4, y, width + 8, bottom - y);
   // the piers in it, wobbling
@@ -986,7 +955,7 @@ function river(ctx, map, cam, width, time) {
   ctx.rect(cam.x - 4, y, width + 8, bottom - y);
   ctx.clip();
   for (const s of SPANS) for (const x of [s.x0, s.x1]) if (vis(cam, width, x - 60, x + 60)) for (let k = 0; k < 8; k++) {
-    ctx.fillStyle = `rgba(${k % 2 ? '224,182,124' : '128,98,108'},${0.34 - k * 0.035})`;
+    ctx.fillStyle = `rgba(${k % 2 ? '248,208,160' : '140,120,180'},${0.34 - k * 0.035})`;
     ctx.beginPath();
     ctx.ellipse(x + 3 * Math.sin(time * 1.3 + k * 1.1 + x), y + 6 + k * 8, 40 - k * 2, 3.4, 0, 0, TAU);
     ctx.fill();
@@ -997,7 +966,7 @@ function river(ctx, map, cam, width, time) {
     const v = hash(k * 1.7);
     const x = k * 34 + push + 24 * hash(k * 3);
     const u = 0.5 + 0.5 * Math.sin(time * (0.7 + 0.6 * hash(k)) + k * 1.9);
-    ctx.fillStyle = `rgba(${k % 3 ? '240,255,236' : '255,232,160'},${(0.2 + 0.45 * u) * (1 - 0.3 * v)})`;
+    ctx.fillStyle = `rgba(${k % 3 ? '240,252,255' : '255,232,160'},${(0.2 + 0.45 * u) * (1 - 0.3 * v)})`;
     ctx.beginPath();
     ctx.ellipse(x, y + 4 + v * 54, (10 + 22 * hash(k * 5)) * (0.7 + 0.3 * u), 0.9 + 1.2 * v, 0, 0, TAU);
     ctx.fill();
@@ -1007,7 +976,7 @@ function river(ctx, map, cam, width, time) {
     ctx.fillStyle = `rgba(22,30,92,${0.42 * map.night})`;
     ctx.fillRect(cam.x - 4, y, width + 8, bottom - y);
   }
-  line(ctx, [[cam.x - 4, y + 0.5], [cam.x + width + 4, y + 0.5]], 'rgba(240,255,240,0.6)', 1.3);
+  line(ctx, [[cam.x - 4, y + 0.5], [cam.x + width + 4, y + 0.5]], 'rgba(246,252,255,0.7)', 1.3);
   // where it parts round each pier
   for (const s of SPANS) for (const x of [s.x0, s.x1]) if (vis(cam, width, x - 70, x + 70)) for (let k = 0; k < 2; k++) {
     const u = (time * 0.4 + k / 2 + hash(x)) % 1;
