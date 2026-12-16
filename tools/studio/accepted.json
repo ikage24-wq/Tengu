@@ -245,6 +245,26 @@
       }
     }
   },
+  "shrine": {
+    "at": "2026-12-16",
+    "said": "heavily polish them make them feel alive, unique fun, fitting their own theme, and then heavily recheck them (standing order 2026-12-16; every finding looked at)",
+    "score": 30,
+    "checks": {
+      "bare-walls": {
+        "bad": 2,
+        "warn": 12,
+        "value": 0.142
+      },
+      "fight-band": {
+        "bad": 0,
+        "warn": 2
+      },
+      "tips": {
+        "bad": 23,
+        "warn": 0
+      }
+    }
+  },
   "sprout": {
     "at": "2026-12-15",
     "said": "Nice",

@@ -681,6 +681,8 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     if (u.kind === 'spray') continue;
     // (and the Sky Garden's skyward gusts their own streaks: render/bottlegarden/)
     if (u.kind === 'skyward') continue;
+    // (and the Fox Shrine Path's foxfire its own flames: render/ninegates/)
+    if (u.kind === 'foxfire' && map.look?.painted === 'ninegates') continue;
     // (and the Bramble Tunnels' spore pools their own spores: render/brambletunnels/)
     // (and the Root Gate her warm breath: render/rootgate/)
     if (u.kind === 'spores' && (map.id === 'hollow3' || map.id === 'hollow5')) continue;

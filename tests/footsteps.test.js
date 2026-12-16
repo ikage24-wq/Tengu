@@ -28,7 +28,8 @@ const WANT = {
   crag: { ledges: { shield: 'wood', horn: 'stone', dome: 'stone', fist: 'stone', file: 'stone', rung: 'stone', ingot: 'stone', chain: 'stone', rock: 'stone', guard: 'stone', pommel: 'stone', handle: 'wood', face: 'stone', crucible: 'stone', back: 'stone', wing: 'wood', joint: 'stone', tail: 'stone' }, floor: [[300, 'sand'], [1900, 'stone'], [3000, 'sand']] },
   grove: { ledges: { book: 'wood', shelf: 'wood', porch: 'wood', broom: 'wood', bough: 'wood', perch: 'wood', crest: 'wood', saucer: 'stone', brim: 'cloud', dream: 'cloud', chime: 'wood' }, floor: [[1000, 'grass']] },
   ruins: { ledges: { gatetop: 'stone', wall: 'stone', lost: 'stone', belfry: 'stone', hover: 'stone', shoulder: 'stone', crown: 'stone', cornice: 'stone', buttress: 'stone', keeptop: 'stone', keephall: 'stone', keeparms: 'stone', yard: 'stone', slab: 'stone' } },
-  shrine: { ledges: { bough: 'wood' }, floor: [[200, 'stone']] },
+  // (its leaves drift: tests/ninegates.test.js)
+  shrine: { ledges: { gatetop: 'wood', booth: 'wood', pad: 'grass', cedar: 'wood', lantern: 'wood', straw: 'grass', leaf: 'grass', eaves: 'stone' }, floor: [[200, 'stone'], [2200, 'stone'], [4000, 'stone']] },
   tea: { ledges: { summit: 'stone', pool: 'stone', rows: 'grass', ice: 'crystal' }, floor: [[200, 'grass']] },
   cave: { ledges: { ledge: 'crystal', bridge: 'wood', jetty: 'wood', floe: 'crystal' } },
   ridge: { ledges: { lintel: 'stone', hill: 'grass', tor: 'stone', peak: 'stone' }, floor: [[400, 'grass']] },

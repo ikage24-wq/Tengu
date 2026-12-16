@@ -23,6 +23,8 @@ const LOOKS = {
   morning: { light: '#ffe2ec', shade: '#9a7cc8', rays: 0.7, sun: 0.75, pool: 0.07 },
   noon: { light: '#fffbe0', shade: '#5c9a8a', rays: 0.35, sun: 0.85, pool: 0.05 },
   dusk: { light: '#ffc08a', shade: '#4a2f6a', rays: 0.6, sun: 0.2, pool: 0.15 },
+  // (the Fox Shrine Path: an old painted scroll, even light, a low red sun)
+  scroll: { light: '#fff0d4', shade: '#5c6c84', rays: 0.12, sun: 0.7, pool: 0.08, warm: '#ffe4b8', top: false },
   // (Twilight Ruins, render/duskbell/: the last of a warm sun from the east, hardly any shade laid over the sky.)
   lastlight: { light: '#ffe2dc', shade: '#8a5a86', rays: 0.2, sun: 0.64, pool: 0.1, warm: '#ffd8a0', top: false },
   shrine: { light: '#ffd6b8', shade: '#7a4a8a', rays: 0.6, sun: 0.45, pool: 0.12, warm: '#ffd8a8' },

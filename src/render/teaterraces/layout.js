@@ -1,5 +1,5 @@
 // Where everything on the painted Tanuki Tea Terraces stands, read from its map (data/maps.js tea, and any layout
-// edited in Tengu Studio laid over it), like the Fox Shrine Path's (render/shrinepath/layout.js). Nothing here is a
+// edited in Tengu Studio laid over it), like every remade map's. Nothing here is a
 // position of its own: the ground and the iced pond sunk in it are the map's terrain and water; the summit, the three
 // pool terraces down the middle and the tea rows on the flanks are its platforms (by `art`); the ice cubes and the
 // lemon slice on the pond too; the bamboo ladders are its ropes; the kettle lid is its spring; the hot pool's steam is

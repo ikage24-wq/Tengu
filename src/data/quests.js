@@ -926,7 +926,7 @@ export const QUESTS = {
   elowen_foxfire: {
     id: 'elowen_foxfire', name: 'A Fox-Fire Offering', giver: 'elowen', minLevel: 24, prereq: 'elowen_wisps', family: 'mage',
     text: "Past the Twilight Ruins, the Fox Shrine Path climbs to a little shrine on the top terrace. The foxes there grant courage, they say. Bring 10 of the little bells the Nekomata wear to hang at the shrine, and leave a prayer there for me. A long one. Use big words. I'll need it.",
-    objectives: [{ type: 'collect', item: 'nekomata_bell', count: 10 }, { type: 'visit', map: 'shrine', above: 720, place: 'the shrine on the top terrace' }],
+    objectives: [{ type: 'collect', item: 'nekomata_bell', count: 10 }, { type: 'visit', map: 'shrine', above: 1000, x0: 3560, x1: 4480, place: 'the shrine on the top terrace' }],
     rewards: { exp: 77000, gold: 1900, items: [{ id: 'white_potion', qty: 20 }] },
   },
   elowen_lid: {

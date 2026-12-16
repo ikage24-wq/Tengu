@@ -410,16 +410,16 @@ MAPS.grotto.ownLight = true;
 MAPS.glade.portals.push({ id: 'bower', x: 2612, y: 1000, to: 'bower', toPortal: 'west', label: "Sylvana's Bower", way: true, signed: true, wipe: ['#ffb8b8', '#fff2dc'], art: { kind: 'bud', light: '#fff0d8' } });
 // The way to the Clockwork Carnival (its rooms are with the dungeons above).
 // (Serpent Springs' own door to the Sugar Trail is with its map above.)
-MAPS.shrine.portals.push({ id: 'carnival', x: 3350, y: 700, to: 'carnival_gate', toPortal: 'west', label: 'Clockwork Carnival', way: true, signed: true, wipe: ['#e8786a', '#ffe8c8'], art: { kind: 'road', light: '#ffd8a0' } });
+MAPS.shrine.portals.push({ id: 'carnival', x: 4390, y: 995, to: 'carnival_gate', toPortal: 'west', label: 'Clockwork Carnival', way: true, signed: true, wipe: ['#e8786a', '#ffe8c8'], art: { kind: 'screen', peek: 'carnival' } });
 // (the Fox Shrine's own doorway on the summit, sealed with a fox charm until the story gets there)
-MAPS.shrine.portals.push({ id: 'sanctum', x: 3010, y: 700, to: 'sanctum', toPortal: 'west', label: "Tamamo's Sanctum", mouth: 29, labelAt: 150, art: { kind: 'shrine', light: '#b8d8ff' } });
+MAPS.shrine.portals.push({ id: 'sanctum', x: 4050, y: 995, to: 'sanctum', toPortal: 'west', label: "Tamamo's Sanctum", way: true, signed: true, wipe: ['#3a6ea8', '#e8f8ff'], art: { kind: 'shrine', peek: 'sanctum' } });
 // (Serpent Springs: the grotto is through the rose arch behind the waterfall, with its map above.)
 // (Twinkle, the fallen star, stands in the moon's hatch on Starfall Heights, as its temporary bulb: with its map above.)
 
 // The queens roam their regions as field bosses (from the start: the story is optional), back
 // every ten minutes or so after they fall.
 MAPS.glade.spawns.push({ mob: 'sylvana', x: 2340, y: 1000, respawn: 600 });
-MAPS.shrine.spawns.push({ mob: 'tamamo', x: 1500, y: 1160, respawn: 600 });
+MAPS.shrine.spawns.push({ mob: 'tamamo', x: 2440, y: 1370, respawn: 600 });
 // (Lilith on her own rose ledge up the cliff, off the main ways through.)
 MAPS.springs.spawns.push({ mob: 'lilith', x: 2250, y: 1080, respawn: 600 });
 // (Madame Ophidia, the Lamia clan's head, holds the Grand Bath on the roof: her staff's field boss.)

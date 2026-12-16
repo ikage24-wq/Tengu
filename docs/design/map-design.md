@@ -244,3 +244,16 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
 - Went wrong at first: six high ledges dropped too far to the next for companions to follow. **Along a line of ledges, step
   down 16 at most, or hang a rope.**
 - Went wrong at first: blue sky into gold went olive. **Put a rose between blue and gold.**
+
+**Fox Shrine Path (2026-12-16).** Nine gates, nine flames, and a tenth that's a fox.
+- Worked: something you collect by walking, that you can see behind you, with one big payoff at the top. **Let the path
+  itself be the game, and show the count on the hero.**
+- Worked: one rule breaker (gate TEN). **Once a pattern is clear, break it once, and make the break a joke you can undo.**
+- Worked: the whole sky turning to night for the festival. **A payoff should change the furthest thing, not only the
+  nearest.**
+- Went wrong at first: earth painted in slices showed its joins, since each slice measured from its own top. **Measure shade
+  and lines from the path above.**
+- Went wrong at first: a rope bridge 10 px off the roof beside it was fine going east and a fall going west. **Walk every
+  high road both ways.**
+- Went wrong at first: far mountains ended in hard edges where the mist should take them. **Let each far shape fade out by
+  itself, wider than its foot.**

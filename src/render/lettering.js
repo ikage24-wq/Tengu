@@ -76,17 +76,6 @@ export const STYLES = {
   mrSign: { font: [700, 'normal', 'Mali', 7.5], fill: '#4a3a7a', line: null, spacing: 0.4, board: 'none' },
   mrPlea: { font: [700, 'normal', 'Cherry Swash', 8.5], fill: '#e05a6e', line: '#fff6f0', spacing: 0.6, board: 'none' },
   mrRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f4ff', line: '#4a427e', spacing: 0.5, board: 'plank', b: ['#e4e0fa', '#a8a0d8', '#5e5898'] },
-  // the Fox Shrine Path: a cedar road sign in a warm italic serif, cream on weathered cedar
-  spRoad: { font: [700, 'italic', 'Lora', 8], fill: '#fff6e8', line: '#6a4a48', spacing: 0.4, board: 'none' },
-  // the lost pilgrim's hand: a round, careful print, chalked on his day stakes
-  spTag: { font: [700, 'normal', 'Mali', 6.5], fill: '#fffaf0', line: '#7a5a52', spacing: 0.6, board: 'none' },
-  // his chalk on the hill: big hopeful capitals
-  spChalk: { font: [700, 'normal', 'Mali', 11], fill: '#fffaf4', line: null, spacing: 1.4, board: 'none' },
-  // the foxes' bank: its gilt name on black lacquer in a proper banker's serif, the small print under it in a sly
-  // italic, the reserves' tag in a fussy clerk's hand
-  spBank: { font: [800, 'normal', 'Fraunces', 10], fill: '#f6d68a', line: '#5a3a2a', spacing: 2, board: 'none' },
-  spBankSmall: { font: [600, 'italic', 'Cormorant Garamond', 7.5], fill: '#fff2d8', line: null, spacing: 0.3, board: 'none' },
-  spClerk: { font: [700, 'normal', 'Mali', 6], fill: '#6a4038', line: null, spacing: 0.8, board: 'none' },
   // the Tanuki Tea Terraces: the road signs in a fresh green italic; Sencha's stall in a showman's swash with a
   // too-earnest small print under it and a doodled price; each temperature sign its own temper (HOT in heavy capitals,
   // warm in a relaxed italic, cool in a calm round hand, ICED in thin frosty capitals spaced wide)
