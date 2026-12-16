@@ -6,7 +6,7 @@
 // Once the wind is back (`map.sproutWind`) it all runs by itself, and the rest of the bunting goes up.
 //   layout.js where everything stands     ground.js shared paints, the stream, its bridge
 //   hill.js   the hill, cut open          cellars.js what's under the houses
-//   machine.js the rope and all it turns  words.js  its words, grown from seed
+//   machine.js the rope and all it turns  words.js  its words, clipped out of hedge
 //   buildings.js the houses and props     doors.js  the doorways, with a peek of where each goes
 //   back.js   the far view
 //   drawSproutBack    (scenery.js) the far view
@@ -16,16 +16,17 @@
 //   drawSproutFront   (scenery.js) the near petals
 // Everything still is painted once (bossart/kit.js pieces); only light, water, smoke and the turning parts are drawn
 // each frame.
-import { TAU, rgba, poly, ell, lin, piece, drawPiece, drawPieceRows } from '../bossart/kit.js';
-import { OUT, WOOD, PETAL, SKYW, SQ, LANE, RIVER, WATER_Y, RIVER_BED, groundY, riverBedPiece, bridgePiece } from './ground.js';
-import { GLOBE, ANVIL_AT, gachaBodyPiece, gachaGlassPiece, crankPiece, benchPiece, MILL, FOUNTAIN, TOWER, WARM, PINK, CROWN_AT, BALLOONS, blossomCrownPiece, balloonPiece, blossomTreePiece, mochiGatePiece, welcomeArchPiece, kioskPiece, roadGatePiece, farmhousePiece, bakeryPiece, stallPiece, windmillPiece, ladderPiece, stovePiece, potLidPiece, fountainPiece, workshedPiece, villainTowerPiece, boardPiece, lodgePiece, watchtowerPiece, targetPiece, rangeBitsPiece, trellisPiece, lampPiece, cushionPiece, deckPiece, planksPiece, porchPiece, MINT } from './buildings.js';
+import { TAU, cr, rgba, mixHex, poly, ell, lin, rad, ribbon, piece, drawPiece, drawPieceRows, OWN } from '../bossart/kit.js';
+import { soft } from '../sunnydock/paint.js';
+import { OUT, WOOD, GRASS, PETAL, SKYW, SQ, LANE, RIVER, WATER_Y, RIVER_BED, groundY, riverBedPiece, bridgePiece } from './ground.js';
+import { timber, GLOBE, ANVIL_AT, gachaBodyPiece, gachaGlassPiece, crankPiece, benchPiece, MILL, FOUNTAIN, TOWER, WARM, PINK, CROWN_AT, BALLOONS, blossomCrownPiece, balloonPiece, blossomTreePiece, mochiGatePiece, welcomeArchPiece, kioskPiece, roadGatePiece, farmhousePiece, bakeryPiece, stallPiece, windmillPiece, ladderPiece, stovePiece, potLidPiece, fountainPiece, workshedPiece, villainTowerPiece, boardPiece, lodgePiece, watchtowerPiece, targetPiece, rangeBitsPiece, trellisPiece, lampPiece, cushionPiece, deckPiece, planksPiece, porchPiece, MINT } from './buildings.js';
 import { PLACES, LAMPS, CUSHIONS, TARGETS, TREES, LANE_BITS, PULLEY, CELLARS, DECK, PLANKS, PORCH, HOIST, WIDTH } from './layout.js';
 import { drawDoorPeeks, drawDoorLife } from './doors.js';
 import { STRIP, STRIPS, DEEP, stripPiece, matPiece, chalkPiece } from './hill.js';
 import { drawCellar, drawSpyglass, cellarPiece } from './cellars.js';
 import { turnOf, drawFlourLine, drawEastRope, drawHoist, drawRunners, drawGear, cord } from './machine.js';
 import { tipsOf, bloom } from './words.js';
-import { drawBack } from './back.js';
+import { drawBack, AHEAD } from './back.js';
 import { drawGlobe } from '../gacha.js';
 import { puff } from '../fxkit.js';
 import { phase } from '../phase.js';
@@ -59,7 +60,7 @@ export function drawSproutBack(ctx, t, cam, width, height, time, layerY, air, ma
 
 // The big pictures, painted one a frame as soon as the map opens, out of sight, so none holds the game up later.
 const ahead = () => [...Array.from({ length: STRIPS }, (_, i) => () => stripPiece(i)), ...CELLARS.map((c) => () => cellarPiece(c.id)), deckPiece, planksPiece, porchPiece, windmillPiece, riverBedPiece, bridgePiece, watchtowerPiece, fountainPiece,
-  () => farmhousePiece(PLACES.farm), () => bakeryPiece(PLACES.bakery), () => workshedPiece(PLACES.shed), () => villainTowerPiece(PLACES.malvina), () => lodgePiece(PLACES.lodge), () => trellisPiece(PLACES.east), () => boardPiece(PLACES.board)];
+  () => farmhousePiece(PLACES.farm), () => bakeryPiece(PLACES.bakery), () => workshedPiece(PLACES.shed), () => villainTowerPiece(PLACES.malvina), () => lodgePiece(PLACES.lodge), () => trellisPiece(PLACES.east), () => boardPiece(PLACES.board), ...AHEAD];
 function paintAhead(ctx, map) {
   if (map.svAhead === true) return;
   map.svAhead ??= ahead();
@@ -78,7 +79,7 @@ const WORDS = [
   ['PALACE', PLACES.palace, 121, 12, PLACES.palace], ['SPROUT VILLAGE', PLACES.arch, 158, 10.6, 5], ['INFO', PLACES.kiosk, 111, 12, 3],
   ['COINBRIDGE', PLACES.road, 74, 8, 4], ['LULU', PLACES.lulu, 124, 12, PLACES.lulu], ['PIP', PLACES.pip, 124, 12, PLACES.pip],
   ['PARTY', PLACES.board, 119, 11, 9], ['WORKSHOP', PLACES.shed, 111, 9.6, 8], ['MARKET', PLACES.market, 121, 12, PLACES.market],
-  ['KESTREL', PLACES.lodge, 141, 11, 10], ['PETAL MEADOW', PLACES.east, 139, 8, 11],
+  ['KESTREL', PLACES.lodge, 141, 11, 10], ['PETAL MEADOW', PLACES.east, 145, 8, 11],
 ].map(([w, x, h, size, seed]) => ({ x, size, tips: tipsOf(w, x, groundY(x) - h, size, seed).filter((_, i) => i % 2 === 0) }));
 function drawWordBlooms(ctx, map, cam, width, time) {
   const you = map.svYou;
@@ -300,13 +301,14 @@ function drawFlutter(ctx, cam, width, time, night) {
 // The windmill's four sails round the hub: lattice frames with cloth, turning so slowly they barely move (the wind
 // has stopped), a creak of a nudge now and then; with the wind back, a steady sweep that gusts a little.
 function sailPiece() {
-  return piece('sv:sail', [-12, -132, 14, 4], (P) => {
-    P.add(poly([[-2.4, 0], [2.4, 0], [2.4, -128], [-2.4, -128]]), lin(-3, 0, 3, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.4 });
-    const cloth = poly([[3, -24], [12, -24], [12, -126], [3, -126]]);
-    P.add(cloth, lin(3, 0, 12, 0, [[0, '#fffaf2'], [1, '#f0e2d0']]), true, { lw: 1.2 });
-    for (let y = -34; y > -126; y -= 12) P.stroke([[3, y], [12, y]], WOOD[2], 1);
-    P.stroke([[7.5, -24], [7.5, -126]], WOOD[2], 0.8);
-  }, { out: OUT, lw: 1.4 });
+  return piece('sv:sail', [-12, -132, 18, 4], (P) => {
+    // the cloth first, bellied a little, laced to the frame; then the frame's laths over it
+    const c = poly(cr([[3, -22], [13, -23], [14.6, -72], [13.6, -126], [3, -127]], true, 5));
+    P.add(c, lin(2, 0, 15, 0, [[0, '#ffffff'], [0.5, '#fff6ee'], [1, '#f4d8dc']]), true, { lw: 1.2 });
+    for (let k = 0; k < 4; k++) P.detail(poly(ribbon([[5, -34 - k * 25], [9, -40 - k * 25], [14, -40 - k * 25]], (u) => 5 * Math.sin(Math.PI * u), { n: 4 })), 'rgba(212,160,184,0.34)', { clip: c, blur: 1.4 });
+    for (let y = -32; y > -126; y -= 15.4) timber(P, 1, y, 13.6, 2, { lw: 0.8 });
+    timber(P, -2.8, -129, 5.6, 129);
+  }, { out: OWN, lw: 1.3 });
 }
 function drawSails(ctx, time, map) {
   // (they turn with the rope: machine.js turnOf, a notch for each heave, or by themselves once the wind is back)
@@ -339,9 +341,9 @@ function drawSails(ctx, time, map) {
     const x = MILL.x + 6;
     ctx.font = '800 6.4px Nunito, "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
     const pw = Math.min(84, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 10);
-    ctx.fillStyle = '#e8c88a';
-    ctx.strokeStyle = '#8a6a3a';
-    ctx.lineWidth = 1.4;
+    ctx.fillStyle = '#fce4ac';
+    ctx.strokeStyle = '#cc9c70';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.roundRect(x - pw / 2, SQ - 82, pw, 19, 3);
     ctx.fill();
@@ -351,6 +353,12 @@ function drawSails(ctx, time, map) {
     lines.forEach((l, i) => ctx.fillText(l, x, SQ - 74 + i * 7.8, pw - 6));
   }
 }
+const reedPiece = (v) => piece(`sv:reed${v}`, [-12, -34, 12, 3], (P) => {
+  for (const [a, b, w] of [[-7, -21, 3.4], [6, -17, 3]]) P.add(poly(ribbon(cr([[0, 1], [a * 0.3, b * 0.5], [a, b]], false, 5), (u) => w * (1 - u) ** 0.7 + 0.2, { n: 2 })), lin(0, b, 0, 0, [[0, GRASS[1]], [1, GRASS[3]]]), true, { lw: 0.8 });
+  P.add(poly(ribbon(cr([[0, 1], [0.8, -14], [0, -31]], false, 5), () => 1.5, { n: 2 })), GRASS[2], true, { lw: 0.8 });
+  const h = v ? -23 : -25;
+  P.add(ell(0, h, 2.5, 5.4), lin(-2.5, 0, 2.5, 0, [[0, '#e4b494'], [0.5, '#c88c74'], [1, '#a46c64']]), true, { lw: 0.9 });
+}, { out: OWN, lw: 0.9 });
 // The river: clear water between the banks, a lit surface line, slow ripples flowing east.
 function drawRiver(ctx, time) {
   const [x0, x1] = RIVER;
@@ -385,17 +393,15 @@ function drawRiver(ctx, time) {
   for (const [lx, c, ph] of [[x0 + 34, '#ffc4da', 0], [x0 + 78, '#ffffff', 2], [x0 + 112, '#fff2a8', 4]]) {
     const x = lx + Math.sin(time * 0.35 + ph) * 5;
     const y = WATER_Y + 1 + Math.sin(time * 1.1 + ph) * 0.6;
-    ctx.fillStyle = '#6ab07a';
-    ctx.strokeStyle = '#3e7a5a';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.ellipse(x, y, 10, 2.8, 0, 0.35, TAU - 0.1);
-    ctx.lineTo(x, y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    for (const [dy, k, col] of [[0.9, 1.04, '#4c9c84'], [0, 1, '#84cc94'], [-0.5, 0.66, '#b0e4a4']]) {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.ellipse(x - (1 - k) * 4, y + dy, 10 * k, 2.8 * k, 0, 0.35, TAU - 0.1);
+      ctx.lineTo(x, y + dy);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.fillStyle = c;
-    ctx.strokeStyle = '#c86a96';
     for (let k = 0; k < 5; k++) {
       const a = (k / 5) * TAU;
       ctx.beginPath();
@@ -413,48 +419,38 @@ function drawRiver(ctx, time) {
     ctx.save();
     ctx.translate(bx, WATER_Y + 6);
     ctx.rotate(lean + (k % 2 ? 0.12 : -0.08));
-    ctx.strokeStyle = '#5e9a6a';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(1, -14, 0, -28);
-    ctx.stroke();
-    ctx.fillStyle = '#9a6a4a';
-    ctx.strokeStyle = '#5e3e3a';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.ellipse(0, -24, 2.2, 5, 0, 0, TAU);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#7ab88a';
-    ctx.beginPath();
-    ctx.moveTo(-1, 0);
-    ctx.quadraticCurveTo(-7, -10, -6, -20);
-    ctx.quadraticCurveTo(-3, -10, 1, 0);
-    ctx.fill();
+    at(ctx, reedPiece(k % 2), 0, 0);
     ctx.restore();
   }
 }
 // The mill's water wheel, turning in the river by the east bank (behind the bridge): its paddles lift water that
 // falls back in drops, rings spreading where they land.
 function wheelPiece() {
-  return piece('sv:wheel', [-54, -54, 54, 54], (P) => {
+  return piece('sv:wheel', [-56, -56, 56, 56], (P) => {
+    // spokes, then two rims with the paddles let in between them, then the hub
+    const spoke = (a, r0, r1, w) => {
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      P.add(poly(ribbon([[c * r0, s * r0], [(c * (r0 + r1)) / 2, (s * (r0 + r1)) / 2], [c * r1, s * r1]], () => w, { n: 3, caps: false })), lin(-s * -w + c * r1 * 0.5, c * -w + s * r1 * 0.5, -s * w + c * r1 * 0.5, c * w + s * r1 * 0.5, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1 });
+    };
+    for (let i = 0; i < 10; i++) spoke((i / 10) * TAU + 0.31, 6, 40, 3.2);
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * TAU;
-      const c = Math.cos(a);
-      const s = Math.sin(a);
-      P.add(poly([[c * 38 - s * 5, s * 38 + c * 5], [c * 51 - s * 5, s * 51 + c * 5], [c * 51 + s * 5, s * 51 - c * 5], [c * 38 + s * 5, s * 38 - c * 5]]), WOOD[1], true, { lw: 1.2 });
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      const q = (u, v) => [c * u - s * v, s * u + c * v];
+      const b = poly(soft([q(36, -5.4), q(52, -6.4), q(52, 6.4), q(36, 5.4)], 2));
+      P.add(b, lin(...q(44, -6), ...q(44, 6), [[0, WOOD[0]], [0.5, WOOD[1]], [1, WOOD[2]]]), true, { lw: 1.1 });
+      P.stroke([q(38, 1.4), q(50, 2)], rgba(WOOD[3], 0.45), 0.9, { clip: b });
     }
-    P.add(ell(0, 0, 42, 42), 'rgba(0,0,0,0)', true, { lw: 5, lc: WOOD[3] });
-    P.add(ell(0, 0, 42, 42), 'rgba(0,0,0,0)', true, { lw: 2.6, lc: WOOD[1] });
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI;
-      P.stroke([[-Math.cos(a) * 40, -Math.sin(a) * 40], [Math.cos(a) * 40, Math.sin(a) * 40]], WOOD[3], 3);
-    }
-    P.add(ell(0, 0, 8, 8), WOOD[2], true, { lw: 1.4 });
-    P.detail(ell(0, 0, 3, 3), '#ffd36b');
-  }, { out: OUT, lw: 1.4 });
+    const ring = [...Array(61)].map((_, i) => [Math.cos((i / 60) * TAU) * 41, Math.sin((i / 60) * TAU) * 41]);
+    P.add(poly(ribbon(ring, () => 5.4, { n: 1, caps: false })), lin(-40, -40, 40, 40, [[0, WOOD[0]], [0.5, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.2 });
+    P.add(ell(0, 0, 8.6, 8.6), rad(-2.6, -2.6, 11, [[0, WOOD[0]], [0.6, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.3 });
+    P.add(ell(0, 0, 3.4, 3.4), rad(-1, -1, 4.6, [[0, '#fff8d4'], [1, '#f4c078']]), true, { lw: 0.9 });
+  }, { out: OWN, lw: 1.3 });
 }
+const axlePiece = () => piece('sv:axle', [-8, -8, 64, 8], (P) => {
+  timber(P, 0, -3.6, 60, 7.2);
+  P.add(ell(0, 0, 4.6, 4.6), rad(-1.4, -1.4, 6, [[0, '#fff8d4'], [1, '#f4c078']]), true, { lw: 1 });
+}, { out: OWN, lw: 1.2 });
 const WHEEL = { x: 2626, y: LANE - 22 };
 function drawWheel(ctx, time) {
   ctx.save();
@@ -463,8 +459,7 @@ function drawWheel(ctx, time) {
   both(ctx, wheelPiece());
   ctx.restore();
   // its axle into the east bank
-  ctx.fillStyle = WOOD[3];
-  ctx.fillRect(WHEEL.x - 3, WHEEL.y - 3.5, 62, 7);
+  at(ctx, axlePiece(), WHEEL.x, WHEEL.y);
   for (let k = 0; k < 4; k++) {
     const u = (time * 1.4 + k * 0.25) % 1;
     const x = WHEEL.x - 34 - k * 4;
@@ -501,8 +496,8 @@ function drawPennant(ctx, [x, y, l, C], i, { beat, wind }, time) {
   g.addColorStop(0.5, C[2]);
   g.addColorStop(1, C[3]);
   ctx.fillStyle = g;
-  ctx.strokeStyle = C[4];
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = C[3];
+  ctx.lineWidth = 1.1;
   ctx.beginPath();
   ctx.moveTo(x, y);
   ctx.quadraticCurveTo(...a, ...tip);
@@ -524,6 +519,11 @@ function drawCompass(ctx, { a }) {
     ctx.stroke();
   }
 }
+const arrowPiece = (i) => piece(`sv:arrow${i}`, [-2, -13, 15, 3], (P) => {
+  const c = [PINK[2], MINT[2], '#ffe08c'][i % 3];
+  P.add(poly(ribbon([[0, 0], [5, -3.6], [9, -6.6]], () => 1.6, { n: 2 })), WOOD[2], true, { lw: 0.7 });
+  for (const s of [-1, 1]) P.add(poly(cr([[6.4, -4.8], [7.6 + s * 2.2, -5.6 + s * 2.6], [11 + s * 1.8, -8.2 + s * 2.4], [10.4, -7.8]], true, 3)), s < 0 ? mixHex(c, '#ffffff', 0.5) : c, true, { lw: 0.7 });
+}, { out: OWN, lw: 0.8 });
 // Kestrel's targets, hitched to the rope like everything else: round they go a notch, just as you've got your eye in.
 function drawTargets(ctx, map, cam, width, time) {
   const { a } = turnOf(map, time);
@@ -537,22 +537,7 @@ function drawTargets(ctx, map, cam, width, time) {
       ctx.save();
       ctx.rotate(q);
       ctx.translate(r, 0);
-      ctx.strokeStyle = WOOD[4];
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(7, -5);
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = OUT;
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
-      ctx.moveTo(6, -4);
-      ctx.lineTo(10, -9);
-      ctx.lineTo(11, -5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      at(ctx, arrowPiece(i), 0, 0);
       ctx.restore();
     }
     ctx.restore();
@@ -636,7 +621,7 @@ export function drawSproutStreet(ctx, map, cam, width, time, hero = {}) {
     both(ctx, stovePiece(sx));
     const fl = 0.75 + 0.25 * Math.sin(time * 7 + ph) * Math.sin(time * 3.1);
     glow(ctx, sx, gy - 10, 30, '#ffb35a', 0.5 * fl);
-    ctx.fillStyle = '#ffb040';
+    ctx.fillStyle = '#ffac5c';
     ctx.beginPath();
     ctx.moveTo(sx - 8, gy);
     ctx.quadraticCurveTo(sx - 9, gy - 10 * fl, sx - 2, gy - 18 * fl);
@@ -745,6 +730,18 @@ function drawFountainWater(ctx, time, beat) {
   ctx.restore();
 }
 
+// One petal in the colour set, its middle turned a little to the light.
+function petal(ctx) {
+  for (const k of [1, 0.62]) {
+    if (k < 1) ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.beginPath();
+    ctx.moveTo(0, -4 * k);
+    ctx.quadraticCurveTo(4 * k, -2 * k, 2.4 * k, 3 * k);
+    ctx.quadraticCurveTo(0, 4.4 * k, -2.4 * k, 3 * k);
+    ctx.quadraticCurveTo(-4 * k, -2 * k, 0, -4 * k);
+    ctx.fill();
+  }
+}
 // ---------- Over it all ----------
 // Lamplight as the day goes (map.night), the windows' warm glow, and a few blossom petals drifting down the lane.
 export function drawSproutLife(ctx, map, cam, width, height, time) {
@@ -775,15 +772,7 @@ export function drawSproutLife(ctx, map, cam, width, height, time) {
     ctx.rotate(time * 0.8 + k);
     ctx.scale(1, 0.5 + 0.5 * Math.abs(Math.cos(time * 1.2 + k)));
     ctx.fillStyle = k % 2 ? PETAL[1] : PETAL[0];
-    ctx.strokeStyle = rgba(PETAL[4], 0.6);
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(0, -4);
-    ctx.quadraticCurveTo(4, -2, 2.4, 3);
-    ctx.quadraticCurveTo(0, 4.4, -2.4, 3);
-    ctx.quadraticCurveTo(-4, -2, 0, -4);
-    ctx.fill();
-    ctx.stroke();
+    petal(ctx);
     ctx.restore();
   }
 }
@@ -812,15 +801,7 @@ export function drawSproutFront(ctx, map, cam, width, height, time) {
     ctx.scale(s, s * (0.45 + 0.55 * Math.abs(Math.cos(time * (0.9 + h * 0.5) + h2 * 5))));
     ctx.globalAlpha = a0;
     ctx.fillStyle = h > 0.7 ? PETAL[1] : PETAL[0];
-    ctx.strokeStyle = rgba(PETAL[3], 0.5);
-    ctx.lineWidth = 0.6;
-    ctx.beginPath();
-    ctx.moveTo(0, -4);
-    ctx.quadraticCurveTo(4, -2, 2.4, 3);
-    ctx.quadraticCurveTo(0, 4.4, -2.4, 3);
-    ctx.quadraticCurveTo(-4, -2, 0, -4);
-    ctx.fill();
-    ctx.stroke();
+    petal(ctx);
     ctx.restore();
   }
 }

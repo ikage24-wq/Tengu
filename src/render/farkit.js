@@ -2,7 +2,7 @@
 // way of painting cloud, wood, houses and the edge of turf, in each map's own colours. How a thing is painted is here;
 // what it is, where it stands and its colours stay with the map, so no two places look alike.
 // Each paints on a piece's Painter (bossart/kit.js `piece`).
-// Used by: render/dawnbeach/, render/practicefield/, render/sunnydock/ (and every painted map redone after them).
+// Used by: render/dawnbeach/, render/practicefield/, render/sunnydock/, render/sproutvillage/ (and every painted map redone after them).
 import { poly, ell, rgba, mixHex, lin, rad, ribbon, cr } from './bossart/kit.js';
 import { hash } from './canopydoor/paint.js';
 
@@ -93,6 +93,29 @@ export function softTree(P, x, y, r, tones, trunk, seed = 1) {
   all.addPath(ell(x, y - r * 1.1, r * 0.92, r * 0.5));
   P.detail(all, lin(x - r * 0.6, y - r * 2, x + r * 0.5, y - r * 0.6, [[0, tones[0]], [0.5, tones[1]], [1, tones[2]]]));
   for (let k = 0; k < 4; k++) P.detail(ell(x + (hash(seed + k) - 0.6) * r, y - r * (1.2 + 0.45 * hash(seed * 2 + k)), r * 0.3, r * 0.2), rgba(tones[0], 0.5), { clip: all, blur: r * 0.06 });
+}
+
+// A tree's crown as one soft heap round (cx, cy), `rx` by `ry`: `n` puffs of about `r` run together, light on their
+// shoulders, shade tucked under each, so it reads as one mass and never as a bunch of balls. tones [light, middle, shade];
+// `line`: its outer edge gets the piece's outline. Gives back its whole shape, to paint more inside.
+export function crown(P, cx, cy, rx, ry, n, r, tones, seed = 1, { line = false, shade = null, gloss = 0.4 } = {}) {
+  const puffs = [];
+  for (let k = 0; k < n; k++) {
+    const a = k * 2.4 + seed;
+    const d = Math.sqrt((k + 0.5) / n);
+    puffs.push([cx + Math.cos(a) * d * rx, cy + Math.sin(a) * d * ry + (Math.abs(Math.cos(a) * d) > 0.6 ? ry * 0.16 : 0), r * (0.8 + 0.5 * hash(seed * 7 + k * 3))]);
+  }
+  const all = new Path2D();
+  for (const [x, y, q] of puffs) all.addPath(ell(x, y, q * 1.1, q * 0.94));
+  P.add(all, lin(cx - rx * 0.7, cy - ry * 1.2, cx + rx * 0.6, cy + ry * 1.1, [[0, tones[0]], [0.46, tones[1]], [1, tones[2]]]), line, { lw: 1.6 });
+  const sh = shade ?? mixHex(tones[2], '#a8649c', 0.3);
+  for (const [i, [x, y, q]] of puffs.entries()) {
+    P.detail(ell(x + q * 0.35, y + q * 0.6, q * 0.9, q * 0.66), rgba(sh, 0.16), { clip: all, blur: q * 0.18 });
+    if (i % 2) P.detail(ell(x - q * 0.3, y - q * 0.42, q * 0.68, q * 0.38, -0.3), rgba(tones[0], gloss), { clip: all, blur: q * 0.12 });
+  }
+  P.detail(ell(cx - rx * 0.36, cy - ry * 0.5, rx * 0.56, ry * 0.46, -0.3), rgba('#ffffff', gloss * 0.6), { clip: all, blur: r * 0.7 });
+  P.detail(ell(cx + rx * 0.3, cy + ry * 0.86, rx * 0.9, ry * 0.42), rgba(sh, 0.3), { clip: all, blur: r * 0.6 });
+  return all;
 }
 
 // The edge of turf: a soft fringe of blades in tufts hanging over, long here and short there, from x1 back to x0 (points to

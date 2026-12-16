@@ -2,7 +2,7 @@
 // (2026-12-02, the redraw to the Manor's quality; the hill under the lane is hill.js since 2026-12-16).
 // Sprout's own look: a warm spring morning, cream and honey and blossom pink, soft greens; ink is a soft plum,
 // never near-black (CLAUDE.md, outlines).
-import { lerp, cr, poly, ell, rgba, mixHex, lin, rad, ribbon, piece } from '../bossart/kit.js';
+import { lerp, cr, poly, ell, rgba, mixHex, lin, rad, ribbon, piece, OWN } from '../bossart/kit.js';
 
 // The ground line, the stream, the bridge and the square, read from the map (layout.js).
 import { groundY, RIVER, WATER_Y, BRIDGE, WIDTH, GROUND, SQUARE } from './layout.js';
@@ -11,13 +11,13 @@ export { groundY, RIVER, WATER_Y, BRIDGE, WIDTH, GROUND, SQUARE };
 export const LANE = groundY(RIVER[0]);
 export const SQ = groundY(SQUARE[0]);
 
-export const OUT = '#52304e';
+export const OUT = '#94708c'; // (for the few thin lines drawn live; a painted piece's outline is its own colour, deeper)
 export const COB = { hi: '#fff8ee', lt: '#fbe8d2', base: '#f2d4b4', sh: '#dcb48e', deep: '#b98d68', gap: '#c99d78' };
-export const SOIL = ['#e8ac74', '#c07c50', '#a4604c', '#80485a', '#5e3656'];
-export const STONE = { hi: '#fffaff', lt: '#f2e8f6', base: '#e2d4ea', sh: '#c4b0d2', deep: '#9c86b0', gap: '#b8a4c8' };
-export const GRASS = ['#eafcac', '#a8e070', '#62be68', '#34906a', '#1e5e58'];
-export const WOOD = ['#ffe8bc', '#f0bc7c', '#cc8850', '#965440', '#5c3238'];
-export const PETAL = ['#fff6f8', '#ffd0e2', '#ff9ec4', '#ec6ca2', '#a83c78'];
+export const SOIL = ['#eebc8c', '#cc9068', '#b87860', '#9c6460', '#845464'];
+export const STONE = { hi: '#fffaff', lt: '#f2e8f6', base: '#e2d4ea', sh: '#ccbcd8', deep: '#ac98bc', gap: '#beaccc' };
+export const GRASS = ['#f0fcb8', '#bcea88', '#88d47c', '#5cb87c', '#4ca088'];
+export const WOOD = ['#ffeccc', '#f4ca98', '#d8a074', '#b07c64', '#8c6058'];
+export const PETAL = ['#fff8fa', '#ffdcea', '#ffb8d4', '#f08cb8', '#c46c9c'];
 export const SKYW = ['#d8f6ff', '#a8e4f2', '#78c8e0', '#4ea6c8', '#2e7ea6'];
 
 // A small seeded random, so every piece paints the same every time.
@@ -28,39 +28,20 @@ export function rng(seed) {
 }
 export const rect = (x, y, w, h) => poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]);
 // ---------- Shared bits ----------
-// A little flower: five round petals and a gold eye.
+// A little flower: five round petals, paler at their tips, and a gold eye.
 export function flower(P, x, y, r, c, clip = null) {
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2 - 0.3;
-    P.add(ell(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.85, r * 0.85), c, true, { lw: 0.7, lc: mixHex(c, OUT, 0.55), clip });
+  for (const [k, q] of [[1.12, mixHex(c, '#c8689c', 0.34)], [0.9, c]]) for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 - 0.3;
+    P.detail(ell(x + Math.cos(a) * r * 0.95, y + Math.sin(a) * r * 0.95, r * k * 0.8, r * k * 0.68, a), q, { clip });
   }
-  P.detail(ell(x, y, r * 0.6, r * 0.6), '#ffd86a', { clip });
+  P.detail(ell(x, y, r * 0.52, r * 0.52), '#ffcc58', { clip });
 }
-// A soft grass tuft standing on (x, y).
+// A soft grass tuft standing on (x, y): four or five blades, each bending its own way.
 export function tuft(P, x, y, h, clip = null) {
-  const t = poly(cr([[x - 4, y], [x - 3.4, y - h * 0.6], [x - 2, y - h], [x - 0.4, y - h * 0.45], [x + 1.6, y - h * 0.9], [x + 2.8, y - h * 0.35], [x + 4.4, y]], true, 3));
-  P.add(t, lin(0, y - h, 0, y, [[0, GRASS[0]], [1, GRASS[2]]]), true, { lw: 1, lc: GRASS[4], clip });
-}
-// The grass lip along the top of a stretch of ground: a soft rolled edge with tufts, clover and flowers.
-export function grassLip(P, x0, x1, seed, { gaps = [], flowers = 0.5, at = groundY } = {}) {
-  const r = rng(seed);
-  const n = Math.max(4, Math.round((x1 - x0) / 12));
-  const top = Array.from({ length: n + 1 }, (_, i) => {
-    const x = lerp(x0, x1, i / n);
-    return [x, at(x)];
-  });
-  const lip = poly(ribbon(top.map(([x, y]) => [x, y + 1]), () => 6, { caps: false }));
-  P.add(lip, lin(0, top[0][1] - 5, 0, top[0][1] + 7, [[0, GRASS[1]], [0.55, GRASS[2]], [1, GRASS[3]]]), true, { lw: 1.4, lc: GRASS[4] });
-  P.band(lip, top.map(([x, y]) => [x, y - 1.5]), 1.8, rgba(GRASS[0], 0.9));
-  const out = (x) => gaps.some(([a, b]) => x > a && x < b);
-  for (let x = x0 + 4; x < x1 - 4; x += 10 + r() * 16) {
-    if (out(x)) continue;
-    const y = at(x) + 1;
-    if (r() < 0.55) tuft(P, x, y, 4 + r() * 5);
-    if (r() < 0.32 * flowers) flower(P, x + 4, y - 3 - r() * 3, 1.5 + r() * 0.6, ['#ffffff', PETAL[1], '#fff2a8', '#e6dcff'][Math.floor(r() * 4)]);
+  for (const [dx, k, l, c] of [[-2.6, 0.62, -3.4, 2], [2.8, 0.7, 3.6, 2], [-1, 0.86, -1.4, 1], [1, 1, 1.6, 1], [0, 0.7, 0.2, 0]]) {
+    P.detail(poly(ribbon([[x + dx * 0.5, y + 0.8], [x + dx * 0.8, y - h * k * 0.5], [x + dx + l * 0.5, y - h * k]], (u) => 2.3 * (1 - u) + 0.2, { n: 4 })), lin(0, y - h, 0, y, [[0, GRASS[Math.max(0, c - 1)]], [1, GRASS[c + 1]]]), { clip });
   }
 }
-
 // ---------- The river and its banks ----------
 // The cut between the lanes: earthy banks with moss and pebbles sloping down to the riverbed (the water is drawn
 // live, in front of the bed and behind the bridge).
@@ -84,7 +65,7 @@ export function riverBedPiece() {
       const x = bx + (r() - 0.5) * 8;
       const y = by + 1 - r() * 5;
       const w = 3.4 + r() * 4.6;
-      P.add(ell(x, y, w, w * 0.64), lin(0, y - w * 0.6, 0, y + w * 0.6, [[0, STONE.hi], [0.5, STONE.base], [1, STONE.deep]]), true, { lw: 1.1, lc: SOIL[4] });
+      P.add(ell(x, y, w, w * 0.64), lin(0, y - w * 0.6, 0, y + w * 0.6, [[0, STONE.hi], [0.5, STONE.base], [1, STONE.deep]]), true, { lw: 1 });
     }
     for (const s of [-1, 1]) {
       const bx = s < 0 ? x0 : x1;
@@ -95,11 +76,11 @@ export function riverBedPiece() {
         const [fx, fy] = bank[Math.min(bank.length - 1, 2 + k * 3)];
         for (const a of [-0.9, -0.3, 0.3, 0.9]) {
           const tip = [fx + Math.sin(a) * 9, fy - Math.cos(a) * 10];
-          P.add(poly(ribbon([[fx, fy + 1], [lerp(fx, tip[0], 0.5), lerp(fy, tip[1], 0.5) - 1], tip], (u) => 2.4 * (1 - u) + 0.3, {})), GRASS[1], true, { lw: 0.8, lc: GRASS[4] });
+          P.add(poly(ribbon([[fx, fy + 1], [lerp(fx, tip[0], 0.5), lerp(fy, tip[1], 0.5) - 1], tip], (u) => 2.4 * (1 - u) + 0.3, {})), GRASS[1], true, { lw: 0.8 });
         }
       }
     }
-  }, { out: OUT, lw: 0 });
+  }, { out: OWN, lw: 0 });
   pc.plant = false;
   return pc;
 }
@@ -161,5 +142,5 @@ export function bridgePiece() {
     const lan = poly(cr([[lx - 4, ly], [lx + 4, ly], [lx + 5, ly + 6], [lx + 3, ly + 11], [lx - 3, ly + 11], [lx - 5, ly + 6]], true, 3));
     P.add(lan, rad(lx, ly + 6, 8, [[0, '#fff6d0'], [1, '#ffcf86']]), true, { lw: 1.2 });
     P.add(rect(lx - 4.5, ly - 1, 9, 2), WOOD[3], true, { lw: 1 });
-  }, { out: OUT, lw: 1.8 });
+  }, { out: OWN, lw: 1.8 });
 }

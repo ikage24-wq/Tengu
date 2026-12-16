@@ -54,7 +54,7 @@ export const RUN = [4264, 4634, 92];
 export const EAST_POSTS = [[3047, 158], [3197, 160], [3330, 156]];
 
 export const THINGS = [
-  { name: 'the Mochi gate to the palace', at: 'palace', x0: -64, x1: 64, life: "breathes like the sleeping Mochi it's made of; opens its eyes as you come" },
+  { name: 'the Mochi gate to the palace', at: 'palace', x0: -64, x1: 64, life: "breathes like the sleeping Mochi it's built to look like; its lanterns light as you come" },
   { name: 'the welcome arch', at: 'arch', x0: -82, x1: 82, life: 'its lamps brighten as you come; its name flowers' },
   { name: "Mira's kiosk", at: 'kiosk', x0: -48, x1: 48, signs: [[-24, -130, 24, -108]], life: 'its word flowers as you come' },
   { name: 'the Coinbridge road', at: 'road', x0: -60, x1: 60, signs: [[-46, -114, 46, -68]], life: 'the coin on its sign sways and spins as you come' },
@@ -69,7 +69,7 @@ export const THINGS = [
   { name: "Posy's party board", at: 'board', x0: -44, x1: 60, signs: [[-30, -138, 30, -112]], life: 'its balloons bob' },
   { name: 'the workshop', at: 'shed', x0: -72, x1: 72, signs: [[-42, -138, 42, -106]], life: 'sparks off the anvil; the last wheel of the rope turns on its roof' },
   { name: "Malvina's tower", at: 'malvina', x0: -30, x1: 66, foot: [-30, 32], doors: [[-11, -44, 11, 0]], signs: [[14, -74, 66, -52]], props: [[14, -30, 26, 0]], life: 'a purple glow breathing in the window; the star on her hat twinkles; something bubbles under it' },
-  { name: 'the Mochi Market gate', at: 'market', x0: -64, x1: 64, life: 'breathes; opens its eyes as you come' },
+  { name: 'the Mochi Market gate', at: 'market', x0: -64, x1: 64, life: 'breathes; its lanterns light as you come' },
   { name: "Kestrel's lodge", at: 'lodge', x0: -82, x1: 82, doors: [[-13, -48, 13, 0]], signs: [[-40, -164, 40, -136]], props: [[20, -44, 30, -8]], life: 'its word flowers as you come; its windows are lit at dusk' },
   { name: 'the watchtower', at: 'tower', x0: -50, x1: 50, life: 'its pennant hangs, and flies once the wind is back' },
   { name: 'the bow rack', at: 'rack', x0: -24, x1: 24, life: 'still on purpose: the bows wait their turn' },
@@ -82,11 +82,11 @@ export const THINGS = [
 // The doorways (render/sproutvillage/doors.js): each portal's opening [x0, y0, x1] from its place and the ground
 // (`arch`: how far its top bows up), the place its peek shows, the light spilling out, the wipe's colours.
 export const DOORS = [
-  { id: 'palace', at: 'palace', kind: 'mochi', open: [-29, -80, 29], peek: 'palace', light: '#ffc0e0', wipe: ['#c8b8ff', '#f6c8e6'] },
-  { id: 'dawnpalace', at: 'arch', kind: 'arch', open: [-53, -102, 53], peek: 'lawn', light: '#ffd890', wipe: ['#ffb0c8', '#ffe0a8'] },
-  { id: 'coin', at: 'road', kind: 'road', open: [-22, -64, 22], peek: 'coin', light: '#ffe0a0', wipe: ['#ffd9a8', '#fff6e4'] },
-  { id: 'garden', at: 'market', kind: 'mochi', open: [-29, -80, 29], peek: 'market', light: '#ffc8d8', wipe: ['#ffc8d8', '#fff4ec'] },
-  { id: 'east', at: 'east', kind: 'trellis', open: [-39, -100, 39], arch: 26, peek: 'meadow', light: '#ffd0e2', wipe: ['#ffc6dd', '#fff6e6'] },
+  { id: 'palace', at: 'palace', kind: 'mochi', open: [-36, -97, 36], peek: 'palace', light: '#ffc0e0', wipe: ['#c8b8ff', '#f6c8e6'] },
+  { id: 'dawnpalace', at: 'arch', kind: 'arch', open: [-57, -126, 57], peek: 'lawn', light: '#ffd890', wipe: ['#ffb0c8', '#ffe0a8'] },
+  { id: 'coin', at: 'road', kind: 'road', open: [-24, -67, 24], peek: 'coin', light: '#ffe0a0', wipe: ['#ffd9a8', '#fff6e4'] },
+  { id: 'garden', at: 'market', kind: 'mochi', open: [-36, -97, 36], peek: 'market', light: '#ffc8d8', wipe: ['#ffc8d8', '#fff4ec'] },
+  { id: 'east', at: 'east', kind: 'trellis', open: [-38, -100, 38], arch: 27, peek: 'meadow', light: '#ffd0e2', wipe: ['#ffc6dd', '#fff6e6'] },
 ];
 // The windmill team's beat (render/townlife.js heave), which the whole village moves to: a pull, then a breath.
 export const HEAVE = { period: 2.6, pull: 1 };
@@ -115,6 +115,6 @@ export const BACK = [
   { name: 'long morning clouds, pink underneath, with nowhere to be', f: 0.04 },
   { name: 'the sea, with Sunny Dock and its lighthouse on the edge of it, sailboats stuck', f: 0.05, life: "the glitter runs; the lighthouse's lamp turns; the boats bob" },
   { name: 'mountains, and the meadows with their stripes of flowers', f: 0.1 },
-  { name: "the Queen's hill and her pink palace", f: 0.15, life: 'the wind asleep in the great dome, its Zs going up; its picture shivers in the water; lit windows at night' },
+  { name: "the Queen's hill and her pink palace", f: 0.15, life: 'the wind asleep in the great dome, petals drifting up on each breath out; its picture shivers in the water; lit windows at night' },
   { name: "the far side of the village's own hill, with the rest of its houses and gardens", f: 0.6, life: 'smoke goes straight up from the chimneys (and leans once the wind is back); lit windows at night' },
 ];

@@ -129,7 +129,7 @@ const islePiece = (n = 0) => piece(`sd:back:isle${n}`, [-196, -136, 154, 20], (P
 // ---------- The becalmed ----------
 const SAILS = [['#ffffff', '#f8ece8', '#e4ccd4'], ['#fff4c8', '#ffdc94', '#eeb47c'], ['#ffe8ec', '#ffc0cc', '#ec98b0'], ['#f0fff4', '#c0ecdc', '#8cd0cc']];
 const HULLS = [['#fff0e0', '#f0ac94', '#c08490'], ['#f4f8ff', '#94b8e4', '#7c8cc0'], ['#fff0f8', '#ccaae0', '#9c84c0'], ['#fff0e0', '#f0ac94', '#c08490']];
-const boatPiece = (v) => piece(`sd:back:boat${v}`, [-32, -68, 34, 8], (P) => {
+export const boatPiece = (v) => piece(`sd:back:boat${v}`, [-32, -68, 34, 8], (P) => {
   const [C, H] = [SAILS[v], HULLS[v]];
   P.detail(poly(ribbon([[0, -4], [0, -62]], (u) => 2.4 - u, { n: 3 })), '#c8a49c');
   // both sails hanging in folds, no air in them at all
@@ -158,7 +158,7 @@ const buoyPiece = () => piece('sd:back:buoy', [-14, -38, 14, 8], (P) => {
   P.detail(ell(0, -30, 3.6, 4), rad(-1, -31, 5, [[0, '#fffce0'], [1, '#ffdc84']]));
 }, { lw: 0 });
 // a long streak of light on still water, gone to nothing at both ends
-const streakPiece = (v) => piece(`sd:back:streak${v}`, [-50, -4, 50, 4], (P) => {
+export const streakPiece = (v) => piece(`sd:back:streak${v}`, [-50, -4, 50, 4], (P) => {
   const c = v ? '40,148,188' : '255,255,255';
   P.detail(poly(ribbon([[-49, 0], [0, 0], [49, 0]], (u) => 5 * Math.sin(Math.PI * u) ** 1.4 + 0.1, { n: 20 })), lin(-49, 0, 49, 0, [[0, `rgba(${c},0)`], [0.3, `rgba(${c},0.9)`], [0.7, `rgba(${c},0.9)`], [1, `rgba(${c},0)`]]));
 }, { lw: 0 });

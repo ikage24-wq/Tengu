@@ -2,11 +2,15 @@
 // that are places, a peek of where each one goes, doors that react as you come, name tags only when you're near,
 // painted gates for every map). Each exit's opening shows a little painted view of the place it leads to (it shifts
 // a touch as you walk past, like looking through a real doorway), its light spills out onto the lane, and the gate
-// wakes as you walk up: the Mochi gates open their eyes, the trellis's roses open, the coin on the Coinbridge sign
+// wakes as you walk up: the Mochi gates light their lanterns, the trellis's roses open, the coin on the Coinbridge sign
 // spins, the welcome arch's lamps brighten. Data: layout.js DOORS; the portals are `way` (no swirl) and `signed`.
-import { TAU, lerp, cr, poly, ell, rgba, lin, rad, piece, drawPiece } from '../bossart/kit.js';
-import { OUT, PETAL, groundY, rect } from './ground.js';
+import { TAU, cr, poly, ell, rgba, mixHex, lin, rad, ribbon, piece, drawPiece, OWN } from '../bossart/kit.js';
+import { hash } from '../canopydoor/paint.js';
+import { soft } from '../sunnydock/paint.js';
+import { groundY, rect } from './ground.js';
 import { DOORS, PLACES } from './layout.js';
+import { GATE_LAMPS } from './buildings.js';
+import { cloudTower, wood, house, softTree } from '../farkit.js';
 
 const both = (ctx, pc) => {
   drawPiece(ctx, pc, 'line');
@@ -24,126 +28,147 @@ const ease = (u) => u * u * (3 - 2 * u);
 
 // ---------- The peeks ----------
 // Each painted once round the doorway's foot (0, 0), wider than the opening so it can shift: x -80..80, y -150..0.
-const sky = (P, c0, c1, c2) => P.detail(rect(-90, -160, 180, 162), lin(0, -150, 0, 0, [[0, c0], [0.6, c1], [1, c2]]));
+const sky = (P, c0, c1, c2) => P.detail(rect(-90, -160, 180, 162), lin(0, -150, 0, -20, [[0, c0], [0.6, c1], [1, c2]]));
+const cloud = (P, x, y, s, v, tones = ['#ffffff', '#fffafa', '#ffe8ee', '#f0d8ec']) => {
+  // (its foot lost in haze painted over it, never thinned away: that would rub a hole in the sky behind it too, and
+  // the village would show through the doorway)
+  cloudTower(shifted(P, x, y), [44 * s, 26 * s, [-0.4, 0.7, 0.34], [0.2, 1, 0.36]], v, { tones, shade: '220,168,208', light: '255,255,250', thin: 0, dark: 0.1, lit: 0.4 });
+  P.detail(ell(x, y + 3, 58 * s, 7 * s), 'rgba(255,232,238,0.95)', { blur: 4 });
+};
+// (the same Painter, everything put down at (x, y): for what's painted round its own foot)
+const shifted = (P, x, y) => ({ detail: (path, fill, o = {}) => {
+  const m = new Path2D();
+  m.addPath(path, new DOMMatrix([1, 0, 0, 1, x, y]));
+  const mv = (c) => { const q = new Path2D(); q.addPath(c, new DOMMatrix([1, 0, 0, 1, x, y])); return q; };
+  const f = typeof fill === 'function' ? Object.assign((ctx) => { const g = fill(movedCtx(ctx, x, y)); return g; }, { stops: fill.stops }) : fill;
+  return P.detail(m, f, { ...o, ...(o.clip ? { clip: [].concat(o.clip).map(mv) } : {}) });
+} });
+const movedCtx = (ctx, x, y) => ({ createLinearGradient: (a, b, c, d) => ctx.createLinearGradient(a + x, b + y, c + x, d + y), createRadialGradient: (a, b, r, c, d, q) => ctx.createRadialGradient(a + x, b + y, r, c + x, d + y, q) });
 const hill = (P, y, amp, c0, c1, ph = 0) => {
-  const pts = [[-90, 2]];
-  for (let x = -90; x <= 90; x += 10) pts.push([x, y + Math.sin(x * 0.04 + ph) * amp]);
-  pts.push([90, 2]);
-  P.detail(poly(pts), lin(0, y - amp, 0, 0, [[0, c0], [1, c1]]));
+  const top = [];
+  for (let x = -90; x <= 90; x += 10) top.push([x, y + Math.sin(x * 0.04 + ph) * amp]);
+  const b = poly([...top, [90, 4], [-90, 4]]);
+  P.detail(b, lin(0, y - amp, 0, 0, [[0, c0], [1, c1]]));
+  P.detail(ell(-30, y + amp + 8, 44, 7), 'rgba(255,255,214,0.4)', { clip: b, blur: 4 });
+  P.detail(ell(44, y + amp + 12, 40, 7), 'rgba(88,180,160,0.2)', { clip: b, blur: 4 });
+  return { b, at: (x) => y + Math.sin(x * 0.04 + ph) * amp };
 };
 // a path running away into the view from the doorway's foot
-const path = (P, c0, c1, w = 22, top = -34) => {
-  const p = poly(cr([[-w, 2], [-w * 0.55, top * 0.45], [-3, top], [3, top], [w * 0.5, top * 0.5], [w, 2]], true, 4));
-  P.detail(p, lin(0, top, 0, 0, [[0, rgba(c1, 0.55)], [1, rgba(c1, 0.95)]]));
-  P.band(p, [[-w + 3, 0], [-3, top + 2]], 1.4, rgba('#ffffff', 0.5));
+const path = (P, c, w = 22, top = -34, bend = 8) => P.detail(poly(ribbon(cr([[0, 4], [-bend, top * 0.4], [bend, top * 0.74], [0, top]], false, 8), (u) => w * 2 * (1 - u) ** 1.2 + 3, { n: 4, caps: false })), lin(0, top, 0, 0, [[0, rgba(c, 0.8)], [1, c]]));
+const ROSY = ['#fff2f8', '#ffccdf', '#eca4c8'];
+const LEAFY = ['#dcf4b0', '#a8dc9c', '#70b896'];
+// the Queen's palace, small, its foot at (x, y), `s` its size
+const palace = (P, x, y, s, far) => {
+  const W = far ? '#fff4f4' : '#fffafc';
+  const D = far ? ['#ffdce4', '#f8b8cc'] : ['#ffc8dc', '#f08cb4'];
+  for (const [dx, r, h] of [[-26, 5, 30], [26, 5, 31], [-14, 5.6, 44], [14, 5.6, 45], [0, 9, 62]]) {
+    P.detail(poly([[x + (dx - r * 0.8) * s, y + 4], [x + (dx - r * 0.72) * s, y - h * s], [x + (dx + r * 0.72) * s, y - h * s], [x + (dx + r * 0.8) * s, y + 4]]), lin(x + (dx - r) * s, 0, x + (dx + r) * s, 0, [[0, W], [1, '#ecd4e6']]));
+    const q = (a, b) => [x + (dx + a * r) * s, y + (-h + b * r) * s];
+    P.detail(poly(cr([q(-0.96, 0), q(-1.06, -0.6), q(-0.5, -1.2), q(0, -1.9), q(0.5, -1.2), q(1.06, -0.6), q(0.96, 0)], true, 5)), lin(x + (dx - r) * s, 0, x + (dx + r) * s, 0, [[0, D[0]], [1, D[1]]]));
+    P.detail(ell(...q(0, 1.4), 1.2 * s, 2.2 * s), '#b4c4f0');
+  }
+  P.detail(poly([[x - 30 * s, y + 4], [x - 30 * s, y - 14 * s], [x + 30 * s, y - 14 * s], [x + 30 * s, y + 4]]), lin(0, y - 14 * s, 0, y, [[0, W], [1, '#f4dcea']]));
 };
-// soft air over a peek: the distance hazes toward the sky's colour
-const haze = (P, c) => P.detail(rect(-90, -160, 180, 162), lin(0, -150, 0, 0, [[0, rgba(c, 0)], [0.55, rgba(c, 0.18)], [1, rgba(c, 0)]]));
 const PEEKS = {
   // The Queen's palace up the hill: a lilac evening, the palace's pink domes on the crest, lanterns up the path.
   palace: (P) => {
-    sky(P, '#c8b8ff', '#f6c8e6', '#ffe6ee');
-    hill(P, -70, 4, '#d6c8f6', '#c4b4ec', 1);
-    for (const [dx, r, h] of [[-16, 6, 34], [16, 6, 34], [0, 10, 46]]) {
-      P.detail(rect(dx - r * 0.7, -70 - h + 6, r * 1.4, h - 6), '#fff6fb');
-      P.detail(ell(dx, -70 - h + 6, r, r * 1.1), '#ffaacb');
-    }
-    P.detail(rect(-26, -78, 52, 10), '#fff6fb');
-    hill(P, -40, 6, '#bfe8c8', '#9fd6ae', 2);
-    haze(P, '#ffeef6');
-    path(P, '#f6e0c8', '#e6c8a6', 18, -60);
-    for (const [x, y] of [[-12, -44], [10, -30], [-16, -14]]) {
-      P.detail(rect(x - 0.6, y, 1.2, 10), '#8a6a8a');
-      P.detail(ell(x, y, 2.6, 3), '#fff0b0');
+    sky(P, '#bcb4f8', '#ecc4ec', '#ffe4ec');
+    cloud(P, 34, -86, 1, 3);
+    const a = hill(P, -46, 4, '#c4ecc4', '#a4dcb0', 1.4);
+    palace(P, 0, -48, 0.56, false);
+    wood(P, [[-70, a.at(-70) + 4], [-40, a.at(-40) + 2], [-15, a.at(-15) + 3]], 4, ROSY[0], ROSY[2], 3, { light: '#ffffff', shade: '#b868a0', foot: 4 });
+    wood(P, [[15, a.at(15) + 3], [46, a.at(46) + 2], [74, a.at(74) + 4]], 4, ROSY[0], ROSY[2], 5, { light: '#ffffff', shade: '#b868a0', foot: 4 });
+    hill(P, -24, 4, '#b4e8a8', '#8cd49c', 3);
+    path(P, '#fff4e0', 11, -45, 7);
+    for (const [x, y, s] of [[-16, -40, 0.7], [14, -28, 0.9], [-19, -12, 1.2]]) {
+      P.detail(poly(ribbon([[x, y + 2], [x, y - 11 * s]], () => 1.3 * s, { n: 2 })), '#b494b4');
+      P.detail(ell(x, y - 12 * s, 6 * s, 6 * s), rad(x, y - 12 * s, 6 * s, [[0, 'rgba(255,236,170,0.8)'], [1, 'rgba(255,236,170,0)']]));
+      P.detail(ell(x, y - 12 * s, 2.4 * s, 2.9 * s), '#fff4c0');
     }
   },
-  // The Palace Lawn at dawn: the sun just up behind the palace, a gold and pink sky, the lawn, a sakura.
+  // The Palace Lawn at dawn: the sun just up behind the palace, a gold and pink sky, the lawn, blossom trees.
   lawn: (P) => {
-    sky(P, '#c8b8f0', '#ffc8d8', '#ffe8c0');
-    P.detail(ell(14, -84, 34, 34), rad(14, -84, 34, [[0, 'rgba(255,246,214,0.9)'], [1, 'rgba(255,246,214,0)']]));
-    P.detail(ell(14, -84, 11, 11), '#fff8e0');
-    hill(P, -64, 3, '#e2d6f2', '#d6c8ec', 1.2);
-    for (const [dx, r, h] of [[-12, 4, 22], [12, 4, 22], [0, 6, 30]]) {
-      P.detail(rect(dx - r * 0.7, -64 - h + 4, r * 1.4, h - 4), '#fbf2fa');
-      P.detail(ell(dx, -64 - h + 4, r, r * 1.1), '#ffc4dc');
-    }
-    P.detail(rect(-18, -70, 36, 7), '#fbf2fa');
-    haze(P, '#fff0e6');
-    hill(P, -48, 4, '#c8ecc0', '#a8dca8', 0.5);
-    path(P, '#fff0d0', '#f2dcb8', 18, -46);
-    for (const s of [-1, 1]) {
-      P.detail(rect(s * 50 - 2, -44, 4, 44), '#b8887a');
-      P.detail(ell(s * 50, -52, 20, 14), '#ffd0e2');
-      P.detail(ell(s * 46, -56, 10, 7), '#ffe4ee');
-    }
+    sky(P, '#bcbcf8', '#ffd0dc', '#fff0d0');
+    P.detail(ell(20, -86, 44, 44), rad(20, -86, 44, [[0, 'rgba(255,250,224,0.95)'], [1, 'rgba(255,246,214,0)']]));
+    P.detail(ell(20, -86, 10, 10), '#fffbec');
+    cloud(P, -40, -78, 1.1, 5);
+    hill(P, -62, 4, '#dcdcf8', '#d4e4f0', 1.2);
+    const a = hill(P, -46, 4, '#c8f0bc', '#a8e0a4', 0.5);
+    palace(P, -2, -46, 0.62, true);
+    wood(P, [[-84, a.at(-84) + 3], [-52, a.at(-52) + 2], [-18, a.at(-18) + 3]], 4, LEAFY[0], LEAFY[2], 4, { light: '#ffffe0', shade: '#4c9c90', foot: 4 });
+    wood(P, [[14, a.at(14) + 3], [44, a.at(44) + 2], [84, a.at(84) + 3]], 4, LEAFY[0], LEAFY[2], 8, { light: '#ffffe0', shade: '#4c9c90', foot: 4 });
+    hill(P, -18, 3, '#b8ec9c', '#90d890', 2);
+    path(P, '#fff6dc', 15, -46, 7);
+    softTree(P, -44, -10, 25, ROSY, '#c09c9c', 2);
+    softTree(P, 50, -14, 22, ROSY, '#c09c9c', 5);
+    for (let k = 0; k < 9; k++) P.detail(ell(-70 + k * 17, -4 - 8 * hash(k), 1.8, 1.4), ['#ffffff', '#ffd0e2', '#fff2a8'][k % 3]);
   },
   // Coinbridge down the road (a small, low opening: all of it in the bottom 60 px): a warm afternoon, a row of
-  // canal houses with coloured roofs and a gold coin sign, the canal under a humped bridge, the road running down.
+  // canal houses with coloured roofs, the canal under a humped bridge, the road running down.
   coin: (P) => {
-    sky(P, '#ffc890', '#ffe2b8', '#fff2dc');
-    for (const [x, h, c, rc] of [[-36, 30, '#fff0dc', '#e8784a'], [-14, 38, '#ffe2c8', '#4a7ac0'], [8, 32, '#fff4e4', '#c85a80'], [30, 36, '#ffe8d4', '#4aa07a']]) {
-      P.detail(rect(x - 10, -24 - h, 20, h), lin(x - 10, 0, x + 10, 0, [[0, c], [1, '#e8c8a8']]));
-      P.detail(poly([[x - 12, -24 - h], [x, -34 - h], [x + 12, -24 - h]]), rc);
-      P.detail(rect(x - 3.5, -24 - h + 8, 7, 7), '#8ac0e8');
-      P.detail(rect(x - 3, -30, 6, 6), '#a87a5a');
-    }
-    P.detail(ell(-14, -78, 5.5, 5.5), rad(-15, -79, 6, [[0, '#fff6c0'], [1, '#e8a830']]));
-    P.detail(rect(-90, -24, 180, 9), lin(0, -24, 0, -15, [[0, '#7ac8e8'], [1, '#4a98c8']]));
-    for (let k = 0; k < 5; k++) P.detail(rect(-70 + k * 32, -21, 10, 1.2), 'rgba(255,255,255,0.7)');
-    const br = poly([[-22, -15], ...cr([[-22, -22], [0, -32], [22, -22]], false, 4), [22, -15]]);
-    P.detail(br, lin(0, -32, 0, -15, [[0, '#f4d8b0'], [1, '#d8b088']]));
-    P.detail(ell(0, -15, 12, 6), '#4a98c8');
-    P.detail(rect(-90, -15, 180, 17), lin(0, -15, 0, 0, [[0, '#e8c8a0'], [1, '#d8b088']]));
-    path(P, '#f6e2c4', '#c8a07a', 16, -16);
+    sky(P, '#a8d4f4', '#ffe4bc', '#fff4e0');
+    cloud(P, -20, -50, 0.8, 8);
+    for (const [x, w, c, side] of [[-42, 17, '#e88c78', 0], [40, 18, '#6cb498', 0], [-25, 16, '#7ca0dc', 1], [22, 16, '#e08cac', 1], [-6, 18, '#f0b068', 0], [9, 15, '#8c8cdc', 0]]) house(P, x, -25, w, c, side);
+    P.detail(rect(-90, -25, 180, 10), lin(0, -25, 0, -15, [[0, '#b4ecf4'], [1, '#68bcdc']]));
+    for (let k = 0; k < 6; k++) P.detail(poly(ribbon([[-62 + k * 23, -21 + (k % 2) * 3], [-55 + k * 23, -21 + (k % 2) * 3]], () => 0.9, { n: 3 })), 'rgba(255,255,255,0.8)');
+    const br = poly([[-27, -14], ...cr([[-27, -20], [-13, -27], [0, -29.6], [13, -27], [27, -20]], false, 5), [27, -14]]);
+    P.detail(br, lin(0, -30, 0, -14, [[0, '#fff0d4'], [1, '#e4bc98']]));
+    P.detail(poly([[-11, -13], ...cr([[-11, -15], [0, -22.4], [11, -15]], false, 6), [11, -13]]), '#5cacd0');
+    P.detail(poly(ribbon([[-26, -20.4], [-13, -27.4], [0, -30], [13, -27.4], [26, -20.4]], () => 1.6, { n: 5 })), '#fffaec');
+    P.detail(rect(-90, -15, 180, 19), lin(0, -15, 0, 2, [[0, '#f4dcb8'], [1, '#e4c098']]));
+    for (let k = 0; k < 14; k++) P.detail(ell(-40 + (k * 23) % 82, -11 + ((k * 7) % 12), 3.6, 1.6), 'rgba(255,248,228,0.7)');
   },
-  // The Mochi Market: a row of striped stalls with warm wooden fronts under a string of paper lanterns, little Mochi
-  // waiting at the counters.
+  // The Mochi Market: a lane of striped stalls heaped with things under a string of paper lanterns.
   market: (P) => {
-    sky(P, '#ffb8cc', '#ffd6e2', '#ffeee8');
-    const ln = [];
-    for (let i = 0; i <= 12; i++) ln.push([lerp(-80, 80, i / 12), -74 + Math.sin((i / 12) * Math.PI * 2) * 4]);
-    P.stroke(ln, 'rgba(120,70,100,0.7)', 0.9);
+    sky(P, '#ffbcd4', '#ffdce4', '#fff4ec');
+    wood(P, [[-88, -44], [-50, -50], [0, -46], [44, -50], [88, -44]], 9, ROSY[0], ROSY[2], 6, { light: '#ffffff', shade: '#b868a0', foot: 12 });
+    P.detail(rect(-90, -28, 180, 32), lin(0, -28, 0, 2, [[0, '#f4e0cc'], [1, '#e8c4ac']]));
+    for (const [x, c, d, g] of [[-44, '#ffb0c8', '#ec7ca4', '#ffd478'], [-14, '#a4e4c4', '#68bc9c', '#ff9c9c'], [17, '#ffd48c', '#f0a85c', '#b8a0f0'], [48, '#b4ccfc', '#7c9cdc', '#a4dc8c']]) {
+      P.detail(poly(soft([[x - 13, -48], [x + 13, -48], [x + 13, -20], [x - 13, -20]], 1)), lin(0, -48, 0, -20, [[0, '#dcb48c'], [0.4, '#f8e4c8'], [1, '#e0b48c']]));
+      for (const s of [-1, 1]) P.detail(poly(ribbon([[x + s * 13, -20], [x + s * 13, -52]], () => 2, { n: 2, caps: false })), '#c89474');
+      // (heaped goods on the counter)
+      for (let k = 0; k < 7; k++) P.detail(ell(x - 9 + (k % 4) * 6 + (k > 3 ? 3 : 0), -33 - (k > 3 ? 3.6 : 0), 3, 2.7), k % 3 ? g : mixHex(g, '#ffffff', 0.5));
+      P.detail(poly(soft([[x - 15, -31], [x + 15, -31], [x + 15, -27.6], [x - 15, -27.6]], 1)), '#fff0d8');
+      // its awning: cloth in soft stripes, a scalloped hem
+      for (let k = 0; k < 5; k++) {
+        const q = (u) => [x - 14 + u * 5.6, x - 17.5 + u * 7];
+        const [[a0, b0], [a1, b1]] = [q(k), q(k + 1)];
+        P.detail(poly([[a0, -60], [a1, -60], [b1, -50], ...cr([[b1, -49], [(b0 + b1) / 2, -45.4], [b0, -49]], false, 5)]), lin(0, -60, 0, -46, [[0, k % 2 ? '#ffffff' : c], [1, k % 2 ? '#f8e4e4' : d]]));
+      }
+    }
+    const ln = cr([[-84, -76], [-44, -67], [0, -74], [42, -66], [84, -76]], false, 8);
+    P.stroke(ln, 'rgba(176,120,140,0.8)', 0.9);
     ln.forEach(([x, y], i) => {
-      if (!(i % 2)) return;
-      P.detail(ell(x, y + 5, 3.6, 4.4), rad(x - 1, y + 4, 5, [[0, '#fffbe0'], [1, ['#ffb070', '#ff8fb0', '#8ac8ff'][i % 3]]]));
+      if (i % 5 !== 2) return;
+      P.detail(ell(x, y + 5, 8, 8), rad(x, y + 5, 8, [[0, 'rgba(255,236,170,0.7)'], [1, 'rgba(255,236,170,0)']]));
+      P.detail(ell(x, y + 5, 3.6, 4.4), rad(x - 1, y + 4, 5, [[0, '#fffbe4'], [1, ['#ffbc84', '#ffa4c0', '#a4d4ff'][i % 3]]]));
     });
-    for (const [x, c] of [[-46, '#ff7fa8'], [-16, '#5ec89a'], [14, '#ffb04a'], [44, '#7a9cff']]) {
-      P.detail(rect(x - 13, -50, 26, 26), lin(0, -50, 0, -24, [[0, '#f0c898'], [1, '#c8945e']]));
-      P.detail(rect(x - 11, -46, 22, 10), '#fff2e0');
-      P.detail(poly([[x - 15, -58], [x + 15, -58], [x + 17, -48], [x - 17, -48]]), c);
-      for (let k = 0; k < 4; k++) P.detail(ell(x - 12 + k * 8, -48, 4, 2.4), k % 2 ? '#ffffff' : c);
-    }
-    P.detail(rect(-90, -24, 180, 26), lin(0, -24, 0, 0, [[0, '#e8c8b4'], [1, '#d4ac94']]));
-    for (const [x, c] of [[-30, '#ffffff'], [6, '#ffd0e2'], [34, '#c8f0d4']]) {
-      P.detail(ell(x, -29, 7, 5.6), c);
-      P.detail(ell(x, -24, 6, 1.4), 'rgba(120,70,90,0.25)');
-      P.detail(ell(x - 2.2, -30, 0.9, 0.9), '#5a3a4e');
-      P.detail(ell(x + 2.2, -30, 0.9, 0.9), '#5a3a4e');
-      P.detail(ell(x - 4, -28, 1.4, 0.8), 'rgba(255,140,170,0.6)');
-    }
+    path(P, '#fff4e4', 14, -30, 3);
   },
-  // Petal Meadow: a pink sky over rolling flower hills, the giant flower, the great tree far off, petals in the air.
+  // Petal Meadow: a soft sky over rolling flower hills, the giant flower, the great tree far off.
   meadow: (P) => {
-    sky(P, '#ffc6dd', '#ffe3d8', '#fff6e6');
-    hill(P, -70, 8, '#f3d3e8', '#e8c0dc', 2);
-    P.detail(rect(30, -110, 4, 40), '#a8786a');
-    P.detail(ell(32, -116, 20, 14), '#ffb0cc');
-    hill(P, -46, 7, '#bfe8b8', '#a6dca0', 0.3);
-    P.detail(rect(-30, -78, 3, 32), '#6ab07a');
-    for (let k = 0; k < 6; k++) P.detail(ell(-29 + Math.cos((k / 6) * TAU) * 8, -82 + Math.sin((k / 6) * TAU) * 8, 6, 4, (k / 6) * TAU), '#ff8fb8');
-    P.detail(ell(-29, -82, 4, 4), '#ffd86a');
-    hill(P, -22, 5, '#a6dca0', '#8cc890', 1.4);
-    for (let i = 0; i < 18; i++) {
-      const x = -80 + ((i * 37) % 160);
-      const y = -6 - ((i * 13) % 40);
-      P.detail(ell(x, y, 1.6, 1.6), ['#ffffff', '#ffd0e2', '#fff2a8'][i % 3]);
+    sky(P, '#a4d4fc', '#ffdcec', '#fff8ec');
+    cloud(P, -24, -84, 1.2, 4);
+    cloud(P, 56, -96, 0.8, 6);
+    hill(P, -70, 8, '#dce8f4', '#d4f0e0', 2);
+    softTree(P, 27, -64, 25, ROSY, '#c09c9c', 3);
+    const a = hill(P, -50, 7, '#c8f0b4', '#a8e0a4', 0.3);
+    for (const [x0, k, c] of [[-84, 5, '#ff9cc4'], [-56, 14, '#ffe084'], [-10, 9, '#ffffff'], [20, 16, '#ff9cc4']]) for (let r = 0; r < 3; r++) P.detail(poly(ribbon([0, 1, 2, 3].map((i) => [x0 + i * 16 + r * 5, a.at(x0 + i * 16) + k + r * 4]), (u) => 0.4 + 2.2 * Math.sin(Math.PI * u), { n: 3 })), rgba(c, 0.8), { clip: a.b, blur: 0.4 });
+    hill(P, -22, 5, '#b4ec9c', '#88d48c', 1.4);
+    path(P, '#fff6dc', 15, -48, 8);
+    // the giant flower, its stem bending under its own weight
+    P.detail(poly(ribbon([[-30, -12], [-34, -44], [-28, -74]], (u) => 4.4 - 1.6 * u, { n: 6 })), lin(-36, 0, -26, 0, [[0, '#a4dc8c'], [1, '#68b480']]));
+    for (const s of [-1, 1]) P.detail(poly(cr([[-33, -34], [-33 + s * 9, -44], [-33 + s * 18, -40], [-33 + s * 9, -33]], true, 5)), lin(0, -44, 0, -32, [[0, '#bce894'], [1, '#78c088']]));
+    for (const [n, r, c] of [[9, 12, '#f890bc'], [9, 9.4, '#ffc0d8']]) for (let k = 0; k < n; k++) {
+      const t = (k / n) * TAU + (r > 10 ? 0.35 : 0);
+      P.detail(ell(-28 + Math.cos(t) * r * 0.72, -78 + Math.sin(t) * r * 0.72, r * 0.5, r * 0.34, t), c);
     }
-    haze(P, '#fff2f6');
-    path(P, '#f6e8cc', '#e8d4b0', 18, -40);
+    P.detail(ell(-28, -78, 4.6, 4.6), rad(-29, -79, 5, [[0, '#fff0a8'], [1, '#f8b858']]));
+    for (let i = 0; i < 16; i++) P.detail(ell(-80 + ((i * 37) % 160), -3 - ((i * 13) % 17), 1.9, 1.5), ['#ffffff', '#ffd0e2', '#fff2a8'][i % 3]);
   },
 };
 function peekPiece(kind) {
-  return piece(`sv:peek:${kind}`, [-90, -160, 90, 4], (P) => PEEKS[kind](P), { out: OUT, lw: 0 });
+  return piece(`sv:peek:${kind}`, [-90, -160, 90, 4], (P) => PEEKS[kind](P), { out: OWN, lw: 0 });
 }
 
 // ---------- Drawing ----------
@@ -165,9 +190,10 @@ function nearness(map, cam, width, time) {
 const openingPath = (d, x, y) => {
   const [x0, y0, x1] = d.open;
   const p = new Path2D();
+  // (it runs on a little way in under the frame all round, so nothing shows between the two)
   p.moveTo(x + x0, y);
-  p.lineTo(x + x0, y + y0 + (d.arch ?? 0));
-  if (d.arch) p.quadraticCurveTo(x + (x0 + x1) / 2, y + y0 - d.arch, x + x1, y + y0 + d.arch);
+  p.lineTo(x + x0, y + y0);
+  if (d.arch) p.ellipse(x + (x0 + x1) / 2, y + y0, (x1 - x0) / 2, d.arch, 0, Math.PI, TAU);
   else p.lineTo(x + x1, y + y0);
   p.lineTo(x + x1, y);
   p.closePath();
@@ -199,7 +225,7 @@ export function drawDoorPeeks(ctx, map, cam, width, time) {
     ctx.restore();
   }
 }
-// What wakes in front of the gates: the light spilling out onto the lane, the Mochi gates' eyes, the roses, the coin,
+// What wakes in front of the gates: the light spilling out onto the lane, the Mochi gates' lanterns, the roses, the coin,
 // the lamps.
 export function drawDoorLife(ctx, map, cam, width, time) {
   const near = nearness(map, cam, width, time);
@@ -215,39 +241,20 @@ export function drawDoorLife(ctx, map, cam, width, time) {
     ctx.beginPath();
     ctx.ellipse(x, y + 4, (d.open[2] - d.open[0]) * 0.6, 4.5, 0, 0, TAU);
     ctx.fill();
-    if (d.kind === 'mochi') mochiEyes(ctx, x, y, k, time);
+    if (d.kind === 'mochi') lanterns(ctx, x, y, k, time);
     if (d.kind === 'trellis') roses(ctx, x, y, k, time);
     if (d.kind === 'road') coin(ctx, x, y, k, time);
     if (d.kind === 'arch') for (const s of [-1, 1]) glow(ctx, x + s * 66, y - 128, 26 + 10 * k, '#ffe6a0', 0.25 + 0.4 * k);
   }
 }
-// The Mochi gates' faces: asleep (painted closed) until you come; then the eyes open, each growing from a flat line
-// to round (never a cross-fade), a slow blink now and then while you stay.
-function mochiEyes(ctx, x, y, k, time) {
-  if (k < 0.05) return;
-  const blink = (time % 4.3) < 0.14 ? 0.15 : 1;
-  const open = Math.min(1, k * 1.25) * blink;
-  for (const [fx, fy] of [[x - 46, y - 34], [x + 46, y - 34], [x, y - 92]]) {
-    for (const s of [-1, 1]) {
-      const ex = fx + s * 4;
-      const ey = fy + 0.6;
-      // the cheek skin over the painted closed eye, then the open eye on it
-      ctx.fillStyle = '#fbf6f2';
-      ctx.beginPath();
-      ctx.ellipse(ex, ey, 2.8, 2.4, 0, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = OUT;
-      ctx.beginPath();
-      ctx.ellipse(ex, ey, 1.5, Math.max(0.35, 2 * open), 0, 0, TAU);
-      ctx.fill();
-      if (open > 0.6) {
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(ex - 0.5, ey - 0.8, 0.55, 0, TAU);
-        ctx.fill();
-      }
-    }
-  }
+// The Mochi gates' paper lanterns: hardly a glimmer till you come, then each lights in turn and sways.
+function lanterns(ctx, x, y, k, time) {
+  GATE_LAMPS.forEach(([a, b], i) => {
+    const t = Math.max(0, Math.min(1, k * 1.5 - i * 0.22));
+    const f = 0.9 + 0.1 * Math.sin(time * 3.1 + i * 2);
+    glow(ctx, x + a, y + b, 11 + 15 * t, '#ffd48c', (0.16 + 0.6 * t) * f);
+    glow(ctx, x + a, y + b, 6, '#fffbe0', (0.2 + 0.7 * t) * f);
+  });
 }
 // The meadow trellis: as you come, roses open along the arch, each in turn, from bud to bloom.
 function roses(ctx, x, y, k, time) {
@@ -255,22 +262,21 @@ function roses(ctx, x, y, k, time) {
     const u = (i + 0.5) / 9;
     const t = Math.max(0, Math.min(1, k * 1.6 - i * 0.07));
     if (t <= 0.01) continue;
-    const rx = x + Math.cos(Math.PI * u) * 42;
-    const ry = y - 100 - Math.sin(Math.PI * u) * 30 + Math.sin(time * 1.3 + i) * 0.6;
-    const r = 1.4 + 2.4 * ease(t);
-    ctx.fillStyle = PETAL[2];
-    ctx.strokeStyle = PETAL[4];
-    ctx.lineWidth = 0.8;
-    for (let p = 0; p < 5; p++) {
-      const a = (p / 5) * TAU + i;
-      ctx.beginPath();
-      ctx.ellipse(rx + Math.cos(a) * r * 0.7, ry + Math.sin(a) * r * 0.7, r * 0.6, r * 0.6, 0, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
+    const rx = x + Math.cos(Math.PI * u) * 46;
+    const ry = y - 100 - Math.sin(Math.PI * u) * 33 + Math.sin(time * 1.3 + i) * 0.6;
+    const r = 1.4 + 3 * ease(t);
+    for (const [grow, c] of [[1.2, '#e07cac'], [1, i % 3 ? '#ffb4d0' : '#ffe0ec'], [0.6, i % 3 ? '#ffd4e4' : '#ffffff']]) {
+      ctx.fillStyle = c;
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * TAU + i + (grow < 0.7 ? 0.6 : 0);
+        ctx.beginPath();
+        ctx.ellipse(rx + Math.cos(a) * r * 0.66 * grow, ry + Math.sin(a) * r * 0.66 * grow, r * 0.62 * grow, r * 0.56 * grow, a, 0, TAU);
+        ctx.fill();
+      }
     }
     ctx.fillStyle = '#ffd86a';
     ctx.beginPath();
-    ctx.arc(rx, ry, r * 0.35, 0, TAU);
+    ctx.arc(rx, ry, r * 0.3, 0, TAU);
     ctx.fill();
   }
 }
@@ -288,16 +294,22 @@ function coin(ctx, x, y, k, time) {
   const g = ctx.createRadialGradient(-3, -3, 0, 0, 0, 11);
   g.addColorStop(0, '#fff6c0');
   g.addColorStop(0.6, '#ffd860');
-  g.addColorStop(1, '#d8a030');
+  g.addColorStop(1, '#ecb860');
   ctx.fillStyle = g;
-  ctx.strokeStyle = OUT;
-  ctx.lineWidth = 1.4 / sx;
+  ctx.strokeStyle = '#c88c50';
+  ctx.lineWidth = 1.2 / sx;
   ctx.beginPath();
   ctx.arc(0, 0, 9, 0, TAU);
   ctx.fill();
   ctx.stroke();
-  ctx.strokeStyle = '#b07a20';
-  ctx.lineWidth = 1.2 / sx;
+  // (a raised rim, then what's stamped on it)
+  ctx.strokeStyle = 'rgba(255,255,236,0.9)';
+  ctx.lineWidth = 1 / sx;
+  ctx.beginPath();
+  ctx.arc(0, 0, 7, 0, TAU);
+  ctx.stroke();
+  ctx.strokeStyle = '#cc8c4c';
+  ctx.lineWidth = 1.5 / sx;
   ctx.beginPath();
   if (spin > 0) {
     ctx.moveTo(-2, -4);

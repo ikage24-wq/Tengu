@@ -15,10 +15,24 @@ long rope by hand, and everything in town is hitched to it.**
 - **Cut open:** seven cellars under the houses (festival lanterns, a turnip too big to pull, the bakery, capsules, the
   mill's gears, the fountain's cistern, Malvina's lab with its spyglass), roots, lost things, the bones of a whale-fish.
 - **A second way through:** the bakery's hoist to the roofs, the mill's ladder, and a ride back down the flour line.
-- **Words:** planted hedges on boards of earth that flower as you come near (`words.js`). Doors keep the game's own labels.
+- **Words:** clipped out of hedge, in the village's own round hand, standing on boards; they flower as you come near (`words.js`). Doors keep the game's own labels.
 - **Far view** (`back.js`, `layout.js BACK`): Sunny Dock where you came from, the Queen's palace where the story goes,
   the meadows ahead, and the rest of the village over the hill.
 - **No animals added.**
+
+## The art pass (2026-12-16, the player: "i want all to feel from the same game")
+
+Layout, story and jokes as they were; everything painted again in the harbor's way: thin outlines in each thing's own
+deeper colour, broad soft earth, crowns and roofs with light lying over them, fewer buried things.
+
+- **The far view** is new: morning cloud, Sunny Dock's island, the palace on its hill (petals drift from it), the
+  mountains and flower fields, and the rest of the village on a near hill.
+- **No faces on things:** the Mochi gates are stacked rice cakes under icing with paper lanterns (they light as you come
+  near), the fountain's top is a stone bud, the chalk drawing is a flower.
+- **The views through the doorways** fill their doorways. A cloud in one must not be thinned with `thin` (farkit.js): it
+  rubs a hole in the sky painted behind it, and the village shows through.
+- **The cellars** are lighter and warmer, their pipes, stones and boats painted, with no dark line round them.
+- **At night** the near hill's strips are laid first and all their night sides after, or each join shows as a pale line.
 
 Checks: `tests/sproutvillage.test.js` (ground, decks, slopes, the roof route, the cellars), the far view and "every
 thing has life" lists have no old gaps left. Found on the way: scenes used to stand people at fixed heights; they now

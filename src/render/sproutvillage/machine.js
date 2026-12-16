@@ -7,14 +7,14 @@
 //   drawEastRope       the same rope running on along the square, over the festival's bunting, half of it never hung
 //   drawHoist          the rope up the side of the bakery to its flour deck
 //   drawGear           the yellow wheels
-import { TAU, cr, poly, ell, rgba, lin, rad, ribbon, piece, clamp } from '../bossart/kit.js';
+import { TAU, cr, poly, ell, rgba, lin, rad, ribbon, piece, clamp, OWN } from '../bossart/kit.js';
 import { at } from '../canopydoor/paint.js';
 import { soft } from '../sunnydock/paint.js';
-import { OUT, WOOD } from './ground.js';
+import { WOOD } from './ground.js';
 import { HEAVE, RUN, LINE, LINE_POSTS, EAST_POSTS, DECK, HOIST, PLACES, groundY } from './layout.js';
 
-export const YEL = ['#fff6b0', '#ffd23c', '#ec962c', '#9c5024', '#5c2c30'];
-export const CORD = ['#fff2cc', '#f0cc90', '#c08858', '#6c3c44'];
+export const YEL = ['#fff8d0', '#ffe080', '#f4b860', '#c48454', '#b47c64'];
+export const CORD = ['#fff6dc', '#f4d8a8', '#cca078', '#b08878'];
 const ease = (u) => u * u * (3 - 2 * u);
 
 export function turnOf(map, time) {
@@ -47,18 +47,21 @@ export const gearPiece = (r, teeth = 0) => piece(`sv:gear:${r}:${teeth}`, [-r - 
       const a = ((k + q) / teeth) * TAU;
       pts.push([Math.cos(a) * (r + d), Math.sin(a) * (r + d)]);
     }
-    P.add(poly(soft(pts, 1.4, 2)), gold, true, { lw: 1.6, lc: YEL[4] });
-  } else P.add(ell(0, 0, r, r), gold, true, { lw: 1.6, lc: YEL[4] });
+    P.add(poly(soft(pts, 1.4, 2)), gold, true, { lw: 1.6 });
+  } else P.add(ell(0, 0, r, r), gold, true, { lw: 1.6 });
   const n = r > 15 ? 6 : 4;
   for (let k = 0; k < n; k++) {
     const a = ((k + 0.5) / n) * TAU;
     const w = (TAU / n) * 0.34;
     const [q0, q1] = [r * 0.34, r * 0.76];
     P.add(poly(soft([[Math.cos(a - w) * q1, Math.sin(a - w) * q1], [Math.cos(a) * q1 * 1.05, Math.sin(a) * q1 * 1.05], [Math.cos(a + w) * q1, Math.sin(a + w) * q1], [Math.cos(a) * q0, Math.sin(a) * q0]], r * 0.1, 3)), YEL[4], false);
+    P.stroke([[Math.cos(a - w) * q1, Math.sin(a - w) * q1], [Math.cos(a) * q1 * 1.05, Math.sin(a) * q1 * 1.05], [Math.cos(a + w) * q1, Math.sin(a + w) * q1]], rgba(YEL[0], 0.8), Math.max(0.7, r * 0.06));
   }
-  P.stroke(cr(Array.from({ length: 9 }, (_, k) => [Math.cos(3.3 + k * 0.2) * r * 0.88, Math.sin(3.3 + k * 0.2) * r * 0.88]), false, 2), 'rgba(255,255,255,0.85)', Math.max(1, r * 0.1));
-  P.add(ell(0, 0, r * 0.24, r * 0.24), rad(0, 0, r * 0.26, [[0, '#ffffff'], [1, YEL[2]]], -1, -1), true, { lw: 1.2, lc: YEL[4] });
-}, { out: YEL[4], lw: 1.5 });
+  // (a raised rim, and the light soft along the top of it)
+  P.detail(ell(0, 0, r * 0.84, r * 0.84), 'rgba(255,255,255,0)', { stroke: rgba(YEL[3], 0.36), slw: Math.max(0.7, r * 0.05) });
+  P.detail(poly(ribbon(cr(Array.from({ length: 9 }, (_, k) => [Math.cos(3.3 + k * 0.2) * r * 0.9, Math.sin(3.3 + k * 0.2) * r * 0.9]), false, 2), (u) => r * 0.12 * Math.sin(Math.PI * u) + 0.2, { n: 2 })), 'rgba(255,255,255,0.8)');
+  P.add(ell(0, 0, r * 0.24, r * 0.24), rad(0, 0, r * 0.26, [[0, '#ffffff'], [1, YEL[2]]], -1, -1), true, { lw: 1.2 });
+}, { out: OWN, lw: 1.5 });
 export const drawGear = (ctx, x, y, r, a, teeth = 0) => at(ctx, gearPiece(r, teeth), x, y, a);
 
 export function cord(ctx, pts, w = 2.4) {
@@ -106,28 +109,29 @@ export const sackPiece = (v) => piece(`sv:sack:${v}`, [-16, -6, 16, 34], (P) => 
   const b = poly(cr([[-3, 4], [-9, 9], [-13, 20], [-10, 30], [0, 32], [10, 30], [13, 20], [9, 9], [3, 4]], true, 5));
   P.add(b, rad(-4, 14, 24, [[0, '#ffffff'], [0.5, '#fff0d4'], [1, '#dcac88']]), true, { lw: 1.6 });
   P.add(poly(cr([[-5, 5], [-7, -2], [-2, 0], [1, -3], [6, -1], [5, 5], [0, 6]], true, 4)), '#fff4dc', true, { lw: 1.4 });
-  P.stroke([[-5, 5], [5, 5]], '#e0546c', 2.4);
+  P.detail(poly(ribbon(cr([[-5.6, 4.6], [0, 5.8], [5.6, 4.6]], false, 4), () => 2.4, { n: 2 })), lin(-5, 0, 5, 0, [[0, '#ff9cac'], [1, '#e46c84']]));
   // an ear of wheat for a label
   P.stroke(cr([[0, 27], [0.6, 20], [0, 14]], false, 3), '#b4703c', 1.4);
   for (const [x, y, a] of [[-3, 17, 0.6], [3, 17, -0.6], [-3, 21, 0.6], [3, 21, -0.6], [0, 12.6, 1.57]]) P.detail(ell(x, y, 3, 1.4, a), '#ec9c34');
-  P.stroke(cr([[-9, 14], [-10.4, 20], [-8.6, 26]], false, 3), 'rgba(255,255,255,0.9)', 1.6);
-}, { out: OUT, lw: 1.6 });
+  P.detail(ell(-7, 17, 2.6, 6, 0.2), 'rgba(255,255,255,0.9)', { clip: b, blur: 1.2 });
+  P.detail(ell(8, 25, 5, 7), 'rgba(208,140,120,0.3)', { clip: b, blur: 2 });
+}, { out: OWN, lw: 1.6 });
 export const postPiece = (h) => piece(`sv:post:${h}`, [-15, -h - 6, 15, 4], (P) => {
   const p = poly(ribbon([[0, 3], [0.8, -h * 0.5], [0, -h]], () => 6.4, { n: 5, caps: false }));
   P.add(p, lin(-3, 0, 4, 0, [[0, WOOD[0]], [0.4, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.6 });
   for (let y = -14; y > -h + 12; y -= 26) P.stroke([[-1.6, y], [-1, y - 10]], rgba(WOOD[3], 0.6), 1, { clip: p });
   P.add(poly(soft([[-12, -h], [12, -h], [11, -h + 5], [-11, -h + 5]], 2)), WOOD[1], true, { lw: 1.4 });
   for (const s of [-1, 1]) P.add(poly([[s * 9, -h + 5], [s * 3, -h + 14], [s * 3, -h + 10], [s * 6, -h + 5]]), WOOD[2], true, { lw: 1 });
-}, { out: OUT, lw: 1.6 });
+}, { out: OWN, lw: 1.6 });
 export const handlePiece = () => piece('sv:handle', [-9, -8, 9, 12], (P) => {
-  P.add(ell(0, 0, 5, 5), lin(0, -5, 0, 5, [[0, YEL[0]], [1, YEL[2]]]), true, { lw: 1.4, lc: YEL[4] });
+  P.add(ell(0, 0, 5, 5), lin(0, -5, 0, 5, [[0, YEL[0]], [1, YEL[2]]]), true, { lw: 1.4 });
   P.stroke([[0, 3], [0, 9]], YEL[3], 2.4);
   P.add(poly(soft([[-8, 7], [8, 7], [8, 10.6], [-8, 10.6]], 1.8)), '#f0546c', true, { lw: 1.3 });
-}, { out: OUT, lw: 1.4 });
+}, { out: OWN, lw: 1.4 });
 // the mast it ends at, on the bakery's deck, its arm reaching out over the hoist
 export const mastPiece = () => piece('sv:mast', [-30, -74, 54, 4], (P) => {
   for (const [x0, y0, x1, y1, w] of [[0, 3, 0, -70, 6.4], [-20, 2, -1, -38, 4.4], [0, -56, 40, -56, 5], [2, -34, 24, -54, 4]]) P.add(poly(ribbon([[x0, y0], [(x0 + x1) / 2, (y0 + y1) / 2], [x1, y1]], () => w, { n: 3, caps: false })), lin(-3, 0, 4, 0, [[0, WOOD[0]], [0.5, WOOD[1]], [1, WOOD[3]]]), true, { lw: 1.5 });
-}, { out: OUT, lw: 1.6 });
+}, { out: OWN, lw: 1.6 });
 
 export function drawFlourLine(ctx, map, time, near) {
   const { a, beat, wind } = turnOf(map, time);
@@ -184,6 +188,11 @@ export function drawFlourLine(ctx, map, time, near) {
 }
 
 // ---------- The baker's hoist ----------
+const knotPiece = () => piece('sv:knot', [-8, -6, 8, 6], (P) => {
+  const b = poly(cr([[-4.6, -0.6], [-2.6, -3.4], [2.8, -3.2], [4.8, 0.4], [2.6, 3.4], [-2.8, 3.2]], true, 5));
+  P.add(b, rad(-1.4, -1.6, 7, [[0, CORD[0]], [0.6, CORD[1]], [1, CORD[2]]]), true, { lw: 1 });
+  P.stroke(cr([[-4, 1.4], [0, -0.4], [3.4, -2.6]], false, 4), rgba(CORD[3], 0.7), 0.9, { clip: b });
+}, { out: OWN, lw: 1 });
 export function drawHoist(ctx, map, time) {
   const { a, beat } = turnOf(map, time);
   const { x, top, bottom } = HOIST;
@@ -192,20 +201,12 @@ export function drawHoist(ctx, map, time) {
   const sway = (held ? 2.4 * Math.sin(time * 4) : 1.1 * Math.sin(time * 0.9)) * (1 + beat);
   const [y0, y1] = [top - 46, bottom - 6];
   cord(ctx, Array.from({ length: 15 }, (_, k) => [x + sway * Math.sin((k / 14) * Math.PI), y0 + ((y1 - y0) * k) / 14]), 3.2);
-  for (let y = top + 18; y < bottom - 20; y += 24) {
-    ctx.fillStyle = CORD[2];
-    ctx.strokeStyle = CORD[3];
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.ellipse(x + sway * Math.sin(((y - y0) / (y1 - y0)) * Math.PI), y, 4.4, 3.2, 0, 0, TAU);
-    ctx.fill();
-    ctx.stroke();
-  }
+  for (let y = top + 18; y < bottom - 20; y += 24) at(ctx, knotPiece(), x + sway * Math.sin(((y - y0) / (y1 - y0)) * Math.PI), y);
   drawGear(ctx, x, top - 50, 8, a * 2.2);
 }
 
 // ---------- The rope along the square, and the festival that never was ----------
-export const FLAGC = [['#ff6f9c', '#b02c68'], ['#ffd848', '#b8702c'], ['#54c8ec', '#24689c'], ['#8ce06c', '#2c7c5c'], ['#b48cf4', '#5c3ca0']];
+export const FLAGC = [['#ff94b4', '#dc6c94'], ['#ffe07c', '#e0a850'], ['#80d4f0', '#54a4cc'], ['#a8e48c', '#6cb87c'], ['#c8a8f4', '#9c7ccc']];
 const flag = (ctx, x, y, r, [c, e]) => {
   ctx.save();
   ctx.translate(x, y);
@@ -213,13 +214,23 @@ const flag = (ctx, x, y, r, [c, e]) => {
   ctx.fillStyle = c;
   ctx.strokeStyle = e;
   ctx.lineWidth = 1.3;
+  ctx.lineWidth = 0.9;
   ctx.beginPath();
-  ctx.moveTo(-6, 0);
-  ctx.lineTo(6, 0);
-  ctx.lineTo(0, 13);
+  ctx.moveTo(-6.4, 0);
+  ctx.quadraticCurveTo(0, 1.4, 6.4, 0);
+  ctx.quadraticCurveTo(4.4, 7, 1.2, 12.6);
+  ctx.quadraticCurveTo(0, 14, -1.2, 12.6);
+  ctx.quadraticCurveTo(-4.4, 7, -6.4, 0);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.beginPath();
+  ctx.moveTo(-5, 1.2);
+  ctx.quadraticCurveTo(-2.6, 1.8, -1.6, 1.6);
+  ctx.quadraticCurveTo(-1.4, 6, -0.8, 10.6);
+  ctx.quadraticCurveTo(-3.6, 6, -5, 1.2);
+  ctx.fill();
   ctx.restore();
 };
 export function drawEastRope(ctx, map, time, near) {
@@ -257,13 +268,13 @@ export function drawEastRope(ctx, map, time, near) {
 // Over the archers' range: the same rope in a loop, its wheels yellow, small wooden targets hung along it. They only
 // move when the village heaves, so you have to time your shot.
 const runnerPiece = (v) => piece(`sv:runner:${v}`, [-13, -2, 13, 30], (P) => {
-  P.stroke([[0, 0], [0, 8]], WOOD[3], 2);
+  P.add(poly(ribbon([[0, 0], [0, 9]], () => 2, { n: 2, caps: false })), WOOD[2], true, { lw: 0.8 });
   const b = v
     ? poly(cr([[-10, 24], [-11, 16], [-6, 9], [0, 7.4], [6, 9], [11, 16], [10, 24], [0, 26.4]], true, 5))
     : ell(0, 17, 10, 10);
   P.add(b, lin(-9, 8, 9, 26, [[0, WOOD[0]], [1, WOOD[2]]]), true, { lw: 1.5 });
-  for (const [r, c] of [[6.4, '#ffffff'], [4.4, '#f45058'], [1.8, '#ffffff']]) P.add(ell(0, 17.4, r, r), c, true, { lw: 0.8 });
-}, { out: OUT, lw: 1.5 });
+  for (const [r, c, d] of [[6.6, '#ffffff', '#f8e8e8'], [4.5, '#ff9c9c', '#f07c88'], [1.9, '#ffffff', '#fce8ec']]) P.detail(ell(0, 17.4, r, r), rad(-1.6, 15.6, r * 1.7, [[0, c], [1, d]]));
+}, { out: OWN, lw: 1.5 });
 export function drawRunners(ctx, map, time, near) {
   const [x0, x1, h] = RUN;
   if (!near((x0 + x1) / 2, (x1 - x0) / 2 + 40)) return;
