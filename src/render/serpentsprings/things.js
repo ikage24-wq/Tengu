@@ -1,120 +1,114 @@
-// The things that stand on the springs: signs of wet bath tiles, doors, taps, Grandma's bathhouse and everything in it.
-// Each is drawn round the middle of its own foot. Where they stand is the map's (layout.js).
-import { piece, ribbon } from '../bossart/kit.js';
-import { letterWords, lettersReady, STYLES } from '../lettering.js';
-import { C, hash, box, up, plank, poly, cr, lin, rgba, mixHex } from './paint.js';
+// The things that stand on the springs: signs, doors, taps, Grandma's bathhouse and what's in and round it. Each is
+// drawn round the middle of its own foot, lit from the upper left, outlined in its own colour. Where they stand is the
+// map's (layout.js).
+import { piece } from '../bossart/kit.js';
+import { C, INK, LW, hash, box, ell, up, round, foot, bush, soft, poly, cr, lin, rgba, mixHex, ribbon } from './paint.js';
+import { write, wide } from './letters.js';
 
 const R = C.rock;
 const W = C.wood;
-const ell = (x, y, a, b = a, r = 0) => {
-  const p = new Path2D();
-  p.ellipse(x, y, a, b, r, 0, Math.PI * 2);
-  return p;
+const WOOD = { out: INK.wood, lw: LW };
+const STONE = { out: INK.stone, lw: LW };
+const BRASS = [C.gold[0], C.gold[1], C.gold[2]];
+const loose = (pc) => {
+  pc.plant = false;
+  return pc;
 };
-const WOOD = { out: W[3], lw: 1.5 };
-const STONE = { out: R[4], lw: 1.5 };
-const write = (P, x, y, text, style, fill, maxW) => letterWords(P, x, y, text, { ...STYLES[style], ...(fill ? { fill } : {}) }, maxW);
-const K = (s) => `${s}:${lettersReady() ? 1 : 0}`; // (a piece with words is painted again once its font is here)
-// a soft shine that comes to nothing at both ends
-const shine = (P, clip, pts, w = 1.6, a = 0.75) => P.detail(poly(ribbon(pts, (u) => w * Math.sin(Math.PI * Math.min(1, u + 0.08)) + 0.2, { n: 6 })), rgba('#ffffff', a), clip ? { clip } : {});
+// a thing with feet of its own: they go down into the floor, which is painted after it
+const footed = loose;
+// a soft light along a thing, coming to nothing at both ends
+const shine = (P, clip, pts, w = 1.6, a = 0.7) => P.detail(poly(ribbon(pts, (u) => w * Math.sin(Math.PI * Math.min(1, u + 0.06)) + 0.15, { n: 6 })), rgba('#ffffff', a), clip ? { clip } : {});
+// the staves of something a cooper made, between two lines: each board a little lighter or darker than the next
+function staves(P, clip, n, x0, x1, X0, X1, y0, y1, seed) {
+  for (let k = 0; k < n; k++) {
+    const u = k / n;
+    const v = (k + 1) / n;
+    const b = poly([[x0 + (x1 - x0) * u, y0], [x0 + (x1 - x0) * v, y0], [X0 + (X1 - X0) * v, y1], [X0 + (X1 - X0) * u, y1]]);
+    P.detail(b, hash(k, seed) > 0.5 ? rgba('#ffffff', 0.05 + hash(seed, k) * 0.1) : rgba(W[3], 0.05 + hash(seed, k) * 0.1), { clip });
+    P.detail(poly(ribbon([[x0 + (x1 - x0) * v, y0], [X0 + (X1 - X0) * v, y1]], () => 0.9, { n: 2 })), rgba(W[3], 0.24), { clip });
+  }
+}
+// a brass hoop round it, bent the way a round thing bends it
+const hoop = (P, clip, x0, x1, y, h, sag) => {
+  P.detail(poly(ribbon([[x0, y], [(x0 + x1) / 2, y + sag], [x1, y]], () => h, { n: 8, caps: false })), round(x0, x1, [C.gold[0], C.gold[1], C.gold[3]]), { clip });
+  P.detail(poly(ribbon([[x0, y + h * 0.7], [(x0 + x1) / 2, y + sag + h * 0.7], [x1, y + h * 0.7]], () => h * 0.4, { n: 8, caps: false })), rgba(W[3], 0.2), { clip });
+};
 
-// ---------- signs: one letter to a tile, still wet ----------
-const T = 14.5;
-const SIGN_INK = { plain: ['#fffdf6', '#e4efec', '#2d4f74'], cave: ['#f6efff', '#cfc0f4', '#4d3d86'], peak: ['#f7fbff', '#c3d9f4', '#3a5590'], candy: ['#fff4f7', '#ffbcd2', '#a23a68'], grotto: ['#fff2f5', '#ffb0c8', '#9a2f58'] };
+// ---------- signs: one board of cypress, brushed letters ----------
+const PAINT = { plain: '#4d6699', cave: '#7a64b4', peak: '#5c7fba', candy: '#bd5f88', grotto: '#b4557a' };
+const LH = 9.4;
+const ROW = 13;
 export const signSize = (say) => {
   const rows = say.split('|');
-  return { w: Math.max(...rows.map((r) => r.length)) * T + 10, h: rows.length * T + 9 };
+  return { w: Math.round(Math.max(...rows.map((r) => wide(r, LH))) + 17), h: rows.length * ROW + 6 };
 };
-// the board alone, round its middle
-export function tileSignPiece(say, ink = 'plain') {
+export function signPiece(say, ink = 'plain') {
   const { w, h } = signSize(say);
   const rows = say.split('|');
-  const pc = piece(K(`ss:sign:${say}:${ink}`), [-w / 2 - 4, -h / 2 - 4, w / 2 + 4, h / 2 + 6], (P) => {
-    plank(P, -w / 2, -h / 2, w / 2, h / 2, { r: 3.5, seed: say.length });
-    P.detail(box(-w / 2 + 3, -h / 2 + 3, w / 2 - 3, h / 2 - 3, 2), '#8fa9ae');
-    const [a, b, c] = SIGN_INK[ink];
-    rows.forEach((row, j) => [...row].forEach((ch, i) => {
-      const x = (i - (row.length - 1) / 2) * T;
-      const y = (j - (rows.length - 1) / 2) * T;
-      const k = hash(i + j * 9, say.length);
-      P.detail(box(x - 6.8, y - 6.8, x + 6.8, y + 6.8, 2.4), rgba(c, 0.5));
-      P.detail(box(x - 6.4, y - 6.4, x + 6.4, y + 6.4, 2.2), lin(x - 5, y - 6, x + 5, y + 7, [[0, a], [1, mixHex(b, a, k * 0.5)]]));
-      write(P, x, y + 0.9, ch, 'ssTile', c);
-      P.detail(box(x - 5.2, y - 5.6, x + 4.4, y - 4.4, 0.6), rgba('#ffffff', 0.95));
-      // a bead of water on some
-      if (k > 0.45) {
-        P.detail(ell(x + 4 - k * 5, y + 3.4, 1.3, 1.7), rgba('#7fc6cf', 0.75));
-        P.detail(ell(x + 3.6 - k * 5, y + 2.7, 0.5, 0.6), '#ffffff');
-      }
-    }));
-  }, WOOD);
-  pc.plant = false;
-  return pc;
+  return loose(piece(`ss:sign:${say}:${ink}`, [-w / 2 - 4, -h / 2 - 5, w / 2 + 4, h / 2 + 5], (P) => {
+    const [a, b] = [w / 2, h / 2];
+    // (a slab cut along the log: its edges follow the tree)
+    const s = poly([...cr([[-a, -b + 2.4], [-a * 0.5, -b - 0.6], [a * 0.2, -b + 0.8], [a, -b + 1.6]], false, 6), ...cr([[a + 1.4, -b * 0.2], [a - 0.4, b - 1.8]], false, 3), ...cr([[a * 0.4, b + 0.6], [-a * 0.3, b - 0.6], [-a + 0.6, b - 1]], false, 6), [-a - 1, b * 0.2]]);
+    P.add(s, up(-b, b, ['#fbe9c8', '#f3d6a8', '#e3b98a']));
+    P.detail(poly(ribbon([[-a, -b * 0.34], [-a * 0.2, -b * 0.5], [a, -b * 0.28]], () => 1.3, { n: 8 })), rgba(W[2], 0.16), { clip: s });
+    P.detail(poly(ribbon([[-a, b * 0.62], [a * 0.1, b * 0.46], [a, b * 0.7]], () => 1.5, { n: 8 })), rgba(W[2], 0.16), { clip: s });
+    shine(P, s, [[-a + 4, -b + 3], [a * 0.3, -b + 2.6]], 1.4, 0.8);
+    rows.forEach((row, j) => write(P, 0, (j - (rows.length - 1) / 2) * ROW, row, LH, PAINT[ink]));
+    for (const x of [-a + 4, a - 4]) P.detail(ell(x, 0, 1.3), C.gold[2]);
+  }, WOOD));
 }
-// two posts with stone feet for a sign that stands on a floor, `h` up to its board's middle
-export const signPostPiece = (w, h) => piece(`ss:signpost:${w}:${h}`, [-w / 2, -h - 12, w / 2, 2], (P) => {
-  for (const s of [-1, 1]) {
-    const x = s * (w / 2 - 13);
-    plank(P, x - 3, -h - 8, x + 3, 1, { seed: 3 + s });
-    P.add(box(x - 6, -8, x + 6, 1, 2), up(-8, 1, [R[0], R[1], R[2]]), true, { lc: R[4] });
-  }
-}, WOOD);
-
-// the frame a door's sign hangs in: two cypress posts either side of the arch and a beam with turned-up ends, `h` high
-export const GATE = { half: 70, h: 176 };
-export const gatePiece = () => piece('ss:gate', [-GATE.half - 18, -GATE.h - 12, GATE.half + 18, 2], (P) => {
-  const { half, h } = GATE;
-  for (const s of [-1, 1]) {
-    plank(P, s * half - 4, -h + 6, s * half + 4, 1, { seed: 5 + s });
-    P.add(box(s * half - 7, -9, s * half + 7, 1, 2), up(-9, 1, [R[0], R[1], R[2]]), true, { lc: R[4] });
-  }
-  const beam = poly(cr([[-half - 13, -h - 7], [-half + 4, -h - 2], [0, -h - 1], [half - 4, -h - 2], [half + 13, -h - 7], [half + 13, -h + 2], [half - 4, -h + 8], [0, -h + 8.6], [-half + 4, -h + 8], [-half - 13, -h + 2]], true, 4));
-  P.add(beam, up(-h - 6, -h + 8, [W[0], W[1], W[2]]));
-  P.stroke(cr([[-half - 10, -h - 3.6], [-half + 4, -h + 1], [0, -h + 2], [half - 4, -h + 1], [half + 10, -h - 3.6]], false, 5), rgba('#ffffff', 0.5), 1.2, { clip: beam });
-}, WOOD);
+// the round post a sign stands on, `h` up to its board's middle
+export const signPostPiece = (h) => footed(piece(`ss:signpost:${h}`, [-12, -h - 26, 12, 8], (P) => {
+  const b = box(-4, -h - 19, 4, 5, 2.4);
+  P.add(b, round(-4, 4, [W[0], W[1], W[2]]));
+  P.add(box(-5.2, -h - 23, 5.2, -h - 18.4, 2), up(-h - 23, -h - 18, BRASS), true, { lc: INK.gold });
+  const s = poly(cr([[-10.6, 6], [-9.4, -4], [-4, -7.6], [4, -7.4], [9, -4.4], [10.6, 6]], true, 4));
+  P.add(s, lin(-9, -8, 8, 1, [[0, R[0]], [1, R[2]]]), true, { lc: INK.stone });
+}, WOOD));
 
 // ---------- the HOT taps ----------
-// the pipe and its enamel name, standing on the floor under the handle; the handle is its own piece and turns
-export const tapPiece = (say, h) => piece(K(`ss:tap:${say}:${h}`), [-38, -h - 4, 36, 2], (P) => {
-  const brass = [C.gold[0], C.gold[1], C.gold[2]];
-  const side = (x0, x1) => lin(x0, 0, x1, 0, [[0, brass[0]], [0.4, brass[1]], [1, C.gold[3]]]);
-  P.add(box(-13, -7, 13, 1, 2.5), up(-7, 0, brass));
-  // the spout, bent over like a little serpent
-  P.add(poly(ribbon([[4, -h + 11], [15, -h + 9], [23, -h + 13], [25, -h + 20]], () => 7.4, { n: 8 })), up(-h + 4, -h + 22, [brass[0], brass[1], C.gold[3]]));
-  P.add(box(20, -h + 18, 30, -h + 23, 1.6), up(-h + 18, -h + 23, brass));
-  P.detail(ell(20, -h + 9.4, 1.1), '#5a3a24');
-  P.add(box(-6.5, -h + 4, 6.5, -5, 2), side(-7, 7));
-  P.add(box(-9, -h + 1, 9, -h + 7, 2), up(-h + 1, -h + 7, brass));
-  shine(P, null, [[-3.6, -h + 9], [-3.6, -9]], 1.8);
-  // its red enamel name
-  P.add(box(-36, -18, -9, -5, 3.4), up(-18, -5, [C.bill[0], C.bill[1], C.bill[2]]), true, { lc: C.bill[3] });
-  write(P, -22.5, -11, say, 'ssTap', null, 23);
-  P.detail(box(-33, -16.6, -13, -15.4, 0.6), rgba('#ffffff', 0.6));
-}, { out: '#7a4a2a', lw: 1.5 });
-// the red handle you hop on, its top at 0, `f` 0..7 its turn
-export const handlePiece = (f) => {
-  const pc = piece(`ss:taphandle:${f}`, [-22, -3, 22, 14], (P) => {
-    const a = (f / 8) * Math.PI;
-    // four round knobs going about a hub, seen from a little above
-    const arms = [0, 1, 2, 3].map((k) => [Math.cos(a + k * Math.PI / 2) * 15, Math.sin(a + k * Math.PI / 2) * 2.4]).sort((p, q) => p[1] - q[1]);
-    P.add(box(-4, 6, 4, 13, 1.4), up(6, 13, [C.gold[0], C.gold[1], C.gold[2]]), true, { lc: '#7a4a2a' });
-    for (const [x, y] of arms) {
-      P.add(poly(ribbon([[0, 5], [x, 5 + y]], () => 4.6, { n: 3 })), up(2, 9, [C.bill[0], C.bill[1], C.bill[2]]));
-      P.add(ell(x, 5 + y, 4.4, 4), up(y, 10 + y, [C.bill[0], C.bill[1], C.bill[2]]));
-      P.detail(ell(x - 1.2, 3.4 + y, 1.5, 0.9), rgba('#ffffff', 0.85));
-    }
-    P.add(ell(0, 4, 6, 4), up(0, 8, [C.gold[0], C.gold[1], C.gold[2]]), true, { lc: '#7a4a2a' });
-    P.detail(ell(-1.4, 2.6, 2.4, 1), rgba('#ffffff', 0.8));
-  }, { out: C.bill[3], lw: 1.5 });
-  pc.plant = false;
-  return pc;
-};
+export const tapPiece = (say, h) => footed(piece(`ss:tap:${say}:${h}`, [-40, -h - 6, 36, 8], (P) => {
+  const c = [C.gold[0], C.gold[1], C.gold[3]];
+  // its long neck bent over, its swelling body, its foot
+  P.add(poly(cr([[3, -h + 13], [9, -h + 7], [18, -h + 7], [25.4, -h + 12], [28.4, -h + 22], [21, -h + 22], [19, -h + 16.4], [14, -h + 14.6], [5, -h + 18]], true, 5)), lin(2, -h + 5, 26, -h + 22, [[0, c[0]], [0.5, c[1]], [1, c[2]]]));
+  P.add(box(19.4, -h + 20, 30, -h + 24, 1.8), up(-h + 20, -h + 24, BRASS));
+  const b = poly(cr([[-5, -h + 6], [5, -h + 6], [5.4, -h + 11], [8.4, -h + 17], [7, -7], [-7, -7], [-8.4, -h + 17], [-5.4, -h + 11]], true, 5));
+  P.add(b, round(-8.4, 8.4, c));
+  P.add(box(-12, -7.4, 12, 6, 3), round(-12, 12, c));
+  P.add(box(-6.6, -h + 2, 6.6, -h + 7, 2), round(-6.6, 6.6, c));
+  shine(P, b, [[-4, -h + 14], [-4.6, -8]], 1.7, 0.8);
+  shine(P, null, [[8, -h + 9], [16, -h + 8.6], [23, -h + 12]], 1.4, 0.75);
+  // its name on a drop of red enamel
+  const e = box(-38, -19, -11, -5, 6.4);
+  P.add(e, lin(-38, -19, -14, -5, [[0, C.bill[0]], [0.4, C.bill[1]], [1, C.bill[2]]]), true, { lc: INK.bill });
+  write(P, -24.5, -12, say, 7.4, '#fff4e6', { fat: 1.8, max: 21 });
+  shine(P, e, [[-34, -17.2], [-20, -17.4]], 1.2, 0.6);
+}, { out: INK.gold, lw: LW }));
+// the red wheel you hop on, its top at 0, `f` 0..3 its turn (a quarter of a spoke's way each)
+export const handlePiece = (f) => loose(piece(`ss:taphandle:${f}`, [-21, -3, 21, 14], (P) => {
+  const c = [C.bill[0], C.bill[1], C.bill[2]];
+  P.add(box(-3.4, 5, 3.4, 13, 1.4), round(-3.4, 3.4, [C.gold[0], C.gold[1], C.gold[3]]), true, { lc: INK.gold });
+  // seen from a little above: four spokes to a fat round rim
+  for (let k = 0; k < 4; k++) {
+    const a = ((k + f / 4) / 4) * Math.PI * 2;
+    P.add(poly(ribbon([[0, 4.6], [Math.cos(a) * 14, 5 + Math.sin(a) * 3.2]], () => 3, { n: 2 })), up(0, 9, c));
+  }
+  const ring = new Path2D();
+  ring.ellipse(0, 5, 18.4, 6, 0, 0, Math.PI * 2);
+  ring.ellipse(0, 4.4, 12.4, 2.6, 0, 0, Math.PI * 2);
+  P.add(ring, lin(-17, 0, 14, 11, [[0, C.bill[0]], [0.45, C.bill[1]], [1, C.bill[2]]]), true, { rule: 'evenodd' });
+  shine(P, null, [[-15.4, 5.8], [-9, 8.6], [1, 9.4]], 1.5, 0.75);
+  P.add(ell(0, 3.4, 5, 3.2), lin(-5, 0, 5, 7, [[0, C.gold[0]], [0.5, C.gold[1]], [1, C.gold[2]]]), true, { lc: INK.gold });
+  P.detail(ell(-1.4, 2.3, 1.9, 0.9), rgba('#ffffff', 0.75));
+}, { out: INK.bill, lw: LW }));
 
 // ---------- doors ----------
-// an arch of stones round a doorway `w` either side and `h` high
+// an arch of big smooth stones round a doorway `w` either side and `h` high
 function arch(P, { w, h, t, stones, c, seed, inner }) {
   const hole = poly([[-w, 2], ...cr([[-w, -h * 0.5], [-w * 0.82, -h * 0.84], [0, -h], [w * 0.82, -h * 0.84], [w, -h * 0.5]], false, 8), [w, 2]]);
   P.detail(hole, inner);
+  // (it's deep: the wall's own shade inside its left and top)
+  P.detail(poly(ribbon([[-w, 2], [-w, -h * 0.5], [-w * 0.8, -h * 0.84], [0, -h], [w * 0.8, -h * 0.84]], (u) => 15 - u * 6, { n: 8 })), rgba(c[3], 0.4), { clip: hole, blur: 2 });
   const q = w + t / 2;
   const pts = cr([[-q, 2], [-q, -h * 0.5], [-q * 0.8, -h * 0.88 - t * 0.2], [0, -h - t / 2], [q * 0.8, -h * 0.88 - t * 0.2], [q, -h * 0.5], [q, 2]], false, 10);
   const len = [0];
@@ -129,548 +123,447 @@ function arch(P, { w, h, t, stones, c, seed, inner }) {
   for (let k = 0; k < stones; k++) {
     const a = (tot * k) / stones;
     const b = (tot * (k + 1)) / stones;
-    const wd = t * (0.92 + hash(seed, k) * 0.28);
-    const ln = [0, 0.5, 1].map((u) => on(a + (b - a) * u));
-    const s = poly(cr(ribbon(ln, () => wd, { n: 3, caps: false }), true, 2));
+    const wd = t * (0.94 + hash(seed, k) * 0.3);
+    const ln = [0.02, 0.5, 0.98].map((u) => on(a + (b - a) * u));
+    const q4 = ribbon(ln, () => wd, { n: 3, caps: false });
+    const m4 = q4.length / 2;
+    const s = soft([q4[0], q4[Math.floor(m4 / 2)], q4[m4 - 1], q4[m4], q4[m4 + Math.floor(m4 / 2)], q4[q4.length - 1]], 4.5);
     const [mx, my] = ln[1];
-    P.add(s, lin(mx - t * 0.4, my - t * 0.6, mx + t * 0.4, my + t * 0.6, [[0, c[0]], [0.5, mixHex(c[1], c[0], hash(k, seed) * 0.4)], [1, c[2]]]));
+    P.add(s, lin(mx - t * 0.5, my - t * 0.7, mx + t * 0.5, my + t * 0.7, [[0, c[0]], [0.5, mixHex(c[1], c[0], hash(k, seed) * 0.5)], [1, c[2]]]));
+    P.detail(ell(mx - t * 0.16, my - t * 0.24, t * 0.28, t * 0.15, -0.5), rgba('#ffffff', 0.4), { clip: s, blur: 0.8 });
   }
   return hole;
 }
+// a rose: wide outer petals, smaller ones standing up inside them, the deep heart; no lines, only light on each petal
 export function rose(P, x, y, r, s = 0) {
-  const b = ell(x, y, r, r * 0.94);
-  P.add(b, lin(x - r, y - r, x + r, y + r, [[0, C.rose[0]], [0.45, C.rose[1]], [1, C.rose[2]]]), true, { lc: C.rose[3], lw: 1.3 });
-  for (let k = 0; k < 3; k++) {
-    const a = s + k * 2.1;
-    const q = r * (0.74 - k * 0.2);
-    P.stroke(cr([[x + Math.cos(a) * q, y + Math.sin(a) * q], [x + Math.cos(a + 0.9) * q, y + Math.sin(a + 0.9) * q], [x + Math.cos(a + 1.9) * q * 0.8, y + Math.sin(a + 1.9) * q * 0.8]], false, 5), rgba(C.rose[3], 0.6), 1, { clip: b });
-  }
-  P.detail(ell(x - r * 0.3, y - r * 0.4, r * 0.3, r * 0.18, -0.5), rgba('#ffffff', 0.7));
+  const petal = (a, d, k, c0, c1) => {
+    const px = x + Math.cos(a) * d;
+    const py = y + Math.sin(a) * d * 0.9;
+    return [ell(px, py, r * k, r * k * 0.8, a + Math.PI / 2), lin(px - r * 0.5, py - r * 0.5, px + r * 0.4, py + r * 0.5, [[0, c0], [1, c1]])];
+  };
+  for (let k = 0; k < 5; k++) P.add(...petal(s + k * 1.257, r * 0.52, 0.56, mixHex(C.rose[0], C.rose[1], 0.25), C.rose[2]), true, { lc: INK.rose });
+  P.detail(ell(x, y, r * 0.62, r * 0.56), C.rose[2]);
+  for (let k = 0; k < 4; k++) P.detail(...petal(s + 0.6 + k * 1.571, r * 0.27, 0.38, C.rose[0], C.rose[1]));
+  P.detail(ell(x + r * 0.04, y + r * 0.06, r * 0.28, r * 0.25), C.rose[2]);
+  P.detail(ell(x - r * 0.05, y - r * 0.04, r * 0.2, r * 0.16, 0.6), C.rose[1]);
 }
-const leaf = (P, x, y, l, a, k = 0) => P.add(ell(x, y, l, l * 0.5, a), k % 2 ? '#7ab47c' : '#5f9a68', true, { lc: '#2f5a44', lw: 1.2 });
 const DOORS = {
   cave(P) {
-    arch(P, { w: 36, h: 84, t: 19, stones: 11, c: C.lilac, seed: 4, inner: lin(0, -84, 0, 0, [[0, '#4a3d86'], [0.6, '#6d5cb2'], [1, '#a290de']]) });
-    for (const [x, y, l, a, w] of [[-62, 0, 24, -0.42, 7], [-52, 0, 40, -0.2, 9], [62, 0, 20, 0.5, 6], [52, 0, 34, 0.24, 9], [-30, -84, 22, -0.5, 7], [28, -88, 26, 0.36, 8]]) {
+    // one cluster of crystal grows behind its left foot, a small one on its right shoulder
+    for (const [x, y, l, a, w] of [[-52, 0, 58, -0.34, 10], [-46, -56, 28, -0.6, 7], [34, -84, 34, 0.42, 8], [57, 0, 34, 0.36, 9]]) {
       const tip = [x + Math.sin(a) * l, y - Math.cos(a) * l];
       const n = [Math.cos(a) * w, Math.sin(a) * w];
       const m = (u) => [(tip[0] - x) * u, (tip[1] - y) * u];
-      // (a crystal's end is cut blunt, two faces meeting)
-      const g = poly(cr([[x - n[0], y - n[1]], [x - n[0] + m(0.72)[0], y - n[1] + m(0.72)[1]], [tip[0] - n[0] * 0.2, tip[1] - n[1] * 0.2], [tip[0] + n[0] * 0.3, tip[1] + n[1] * 0.3], [x + n[0] + m(0.64)[0], y + n[1] + m(0.64)[1]], [x + n[0], y + n[1]]], true, 2));
-      P.add(g, lin(x - w, 0, x + w, 0, [[0, '#f4ecff'], [0.45, '#c6b2f4'], [1, '#8f78d4']]));
-      P.stroke([[x, y], [x + m(0.84)[0], y + m(0.84)[1]]], rgba('#ffffff', 0.7), 1.1, { clip: g });
+      const g = poly(cr([[x - n[0], y - n[1]], [x - n[0] + m(0.74)[0], y - n[1] + m(0.74)[1]], [tip[0] - n[0] * 0.2, tip[1] - n[1] * 0.2], [tip[0] + n[0] * 0.3, tip[1] + n[1] * 0.3], [x + n[0] + m(0.66)[0], y + n[1] + m(0.66)[1]], [x + n[0], y + n[1]]], true, 2));
+      P.add(g, lin(x - w, 0, x + w, 0, [[0, '#f2eaff'], [0.5, '#cdbcf6'], [1, '#a591de']]));
+      P.detail(poly([[x + n[0] * 0.1, y], [x + m(0.8)[0] + n[0] * 0.1, y + m(0.8)[1]], [tip[0], tip[1]], [x + n[0] * 1.2 + m(0.66)[0], y + n[1] + m(0.66)[1]], [x + n[0] * 1.2, y + n[1]]]), rgba('#8e79cc', 0.3), { clip: g });
     }
+    arch(P, { w: 36, h: 84, t: 19, stones: 9, c: C.lilac, seed: 4, inner: lin(0, -84, 0, 0, [[0, '#6a58a6'], [0.6, '#8b78c6'], [1, '#b7a6e6']]) });
   },
   peak(P) {
-    const hole = arch(P, { w: 30, h: 80, t: 17, stones: 9, c: ['#f6faff', '#cfdcf2', '#9db2da'], seed: 9, inner: lin(0, -80, 0, 0, [[0, '#8fb4e8'], [0.55, '#d4e6fb'], [1, '#ffffff']]) });
+    const hole = arch(P, { w: 30, h: 80, t: 17, stones: 8, c: ['#f8fbff', '#dae5f6', '#b6c7e6', '#8ca2cc'], seed: 9, inner: lin(0, -80, 0, 0, [[0, '#a9c8ee'], [0.55, '#d9e9fb'], [1, '#ffffff']]) });
     P.detail(poly([[-32, 4], [-32, -14], ...cr([[-32, -16], [-10, -27], [8, -18], [32, -30]], false, 5), [32, 4]]), '#ffffff', { clip: hole });
-    for (const [x, y, l] of [[-18, -75, 15], [-6, -82, 20], [7, -80, 12], [17, -76, 17]]) P.add(poly(cr([[x - 2.8, y], [x - 1.3, y + l * 0.7], [x, y + l], [x + 1.3, y + l * 0.7], [x + 2.8, y]], true, 4)), up(y, y + l, ['#ffffff', '#d4ecff', '#a4ccf4']), true, { lc: C.snow[3], lw: 1.1 });
-    P.add(poly(cr([[-52, -56], [-46, -84], [-20, -103], [14, -106], [40, -92], [52, -60], [46, -55], [37, -66], [27, -72], [20, -83], [6, -80], [-4, -88], [-16, -79], [-26, -80], [-34, -64], [-44, -60]], true, 5)), up(-104, -58, [C.snow[0], C.snow[1], C.snow[2]]), true, { lc: C.snow[3] });
+    for (const [x, y, l, w] of [[-21, -72, 24, 3.8], [-13, -79, 13, 2.8]]) P.add(poly(cr([[x - w, y], [x - w * 0.5, y + l * 0.66], [x - 0.6, y + l], [x + 0.6, y + l], [x + w * 0.5, y + l * 0.66], [x + w, y]], true, 4)), lin(x - w, y, x + w, y, [[0, '#ffffff'], [1, '#bcd8f6']]), true, { lw: 1 });
+    const s = poly(cr([[-54, -54], [-50, -82], [-24, -105], [12, -109], [42, -94], [55, -60], [47, -53], [38, -66], [27, -73], [19, -84], [5, -80], [-5, -89], [-17, -79], [-27, -81], [-35, -63], [-45, -57]], true, 5));
+    P.add(s, up(-107, -56, [C.snow[0], C.snow[1], C.snow[2]]));
+    P.detail(poly(ribbon([[-44, -68], [-22, -90], [6, -93], [34, -80], [46, -62]], () => 7, { n: 6 })), rgba(C.snow[3], 0.2), { clip: s, blur: 2 });
   },
   candy(P) {
-    arch(P, { w: 32, h: 82, t: 18, stones: 9, c: C.sugar, seed: 6, inner: lin(0, -82, 0, 0, [[0, '#a0506a'], [0.5, '#e08a68'], [1, '#ffd9a0']]) });
-    for (let k = 1; k < 18; k++) {
-      const a = Math.PI * (k / 18);
-      const j = hash(k, 8) * 5 - 2.5;
-      P.detail(box(-Math.cos(a) * (42 + j) - 1.5, -Math.sin(a) * (49 + j) - 42, -Math.cos(a) * (42 + j) + 1.5, -Math.sin(a) * (49 + j) - 39, 1), '#ffffff');
-    }
-    // toffee runs out along the floor
-    P.add(poly([[-30, 2], ...cr([[-26, -5], [-8, -8], [12, -6], [28, -4], [34, 2]], false, 5)]), up(-8, 2, ['#ffd28a', '#f0a050', '#d07c3c']), true, { lc: '#a85a34' });
-    const lp = ell(60, -38, 12);
-    P.add(box(58.4, -28, 61.6, 1, 1), '#fff6f0', true, { lc: C.sugar[3] });
-    P.add(lp, '#fff6f9', true, { lc: C.sugar[3] });
-    const sw = [];
-    for (let k = 0; k <= 30; k++) sw.push([60 + Math.cos(k * 0.5) * (k * 0.38), -38 + Math.sin(k * 0.5) * (k * 0.38)]);
-    P.stroke(sw, C.sugar[2], 3, { clip: lp });
+    arch(P, { w: 32, h: 82, t: 18, stones: 8, c: C.sugar, seed: 6, inner: lin(0, -82, 0, 0, [[0, '#c8768a'], [0.5, '#eda682'], [1, '#ffe0ae']]) });
+    // sugar has settled on its back
+    const s = poly(cr([[-52, -60], [-42, -84], [-16, -102], [16, -103], [42, -86], [52, -62], [42, -70], [26, -86], [4, -92], [-18, -89], [-34, -76]], true, 5));
+    P.add(s, up(-102, -64, ['#ffffff', '#fff6f8', '#ffe2ea']));
+    const t = poly([[-31, 2], ...cr([[-27, -5], [-8, -9], [12, -6], [28, -4], [33, 2]], false, 5)]);
+    P.add(t, up(-9, 2, ['#ffdca0', '#f3b572', '#dd965c']), true, { lc: '#c98a5e' });
+    shine(P, t, [[-22, -5], [-8, -7], [4, -6]], 1.4, 0.7);
   },
   grotto(P, open) {
-    arch(P, { w: 34, h: 84, t: 20, stones: 10, c: ['#e8cdd0', '#c79ca8', '#96707f'], seed: 2, inner: lin(0, -84, 0, 0, [[0, '#8a3c62'], [0.6, '#c0608a'], [1, '#f8a4bc']]) });
-    if (!open) for (let k = 0; k < 6; k++) {
-      const s = k % 2 ? 1 : -1;
-      const y = -8 - k * 13;
-      P.add(poly(ribbon([[-38 * s, y + 8], [-12 * s, y - 8], [12 * s, y + 6], [38 * s, y - 10]], () => 4.6, { n: 8 })), up(y - 10, y + 10, ['#8fc088', '#5f9a68', '#3f7452']), true, { lc: '#2f5a44' });
-      for (const u of [0.34, 0.66]) leaf(P, -38 * s + 76 * s * u, y - 5, 5.4, s * 0.7, k);
-      rose(P, ((k % 3) - 1) * 18, y - 1, 7.4, k);
+    arch(P, { w: 34, h: 84, t: 20, stones: 9, c: ['#f4e2e2', '#dcbcc2', '#b794a2', '#8a6478'], seed: 2, inner: lin(0, -84, 0, 0, [[0, '#a45a80'], [0.6, '#d0789c'], [1, '#fab6c8']]) });
+    if (!open) {
+      for (let k = 0; k < 4; k++) {
+        const s = k % 2 ? 1 : -1;
+        const y = -12 - k * 19;
+        P.add(poly(ribbon([[-38 * s, y + 10], [-12 * s, y - 7], [12 * s, y + 7], [38 * s, y - 12]], () => 6, { n: 8 })), up(y - 10, y + 10, [C.leaf[1], C.leaf[2], C.leaf[3]]), true, { lc: INK.leaf });
+      }
+      bush(P, -18, -14, 20, 15, 3);
+      bush(P, 19, -44, 17, 14, 8);
+      rose(P, -18, -18, 9, 1);
+      rose(P, 18, -47, 8.4, 2);
+      rose(P, -4, -66, 7.4, 4);
     }
-    for (let k = 0; k < 13; k++) {
-      const a = Math.PI * (0.02 + 0.96 * (k / 12));
-      const x = -Math.cos(a) * 46;
-      const y = k === 0 || k === 12 ? -12 : -Math.sin(a) * 52 - 42;
-      leaf(P, x + 8, y + 5, 8, 0.5, k);
-      leaf(P, x - 8, y + 4, 8, -0.5, k + 1);
-      rose(P, x, y, 7 + hash(k, 3) * 3.4, k);
-    }
+    // a climbing rose: thick on its left shoulder, trailing over, a little at its right foot
+    for (const [x, y, a, b, s] of [[-53, -22, 14, 22, 2], [-51, -62, 18, 22, 4], [-28, -93, 23, 15, 6], [8, -103, 20, 11, 7], [55, -10, 13, 14, 9], [40, -86, 12, 10, 11]]) bush(P, x, y, a, b, s);
+    for (const [x, y, r, s] of [[-53, -50, 10.5, 0.4], [-34, -91, 11.5, 1.5], [-57, -20, 7.6, 2.4], [-10, -104, 8, 3], [17, -103, 6.4, 0.9], [55, -13, 8.4, 2]]) rose(P, x, y, r, s);
   },
 };
-export const doorPiece = (kind, open = true) => piece(`ss:door:${kind}:${open}`, [-76, -128, 76, 4], (P) => DOORS[kind](P, open), { out: { cave: C.lilac[3], peak: C.snow[3], candy: C.sugar[3], grotto: '#6a3a50' }[kind], lw: 1.6 });
+export const doorPiece = (kind, open = true) => piece(`ss:door:${kind}:${open}`, [-80, -128, 76, 9], (P) => DOORS[kind](P, open), { out: { cave: INK.lilac, peak: INK.snow, candy: INK.sugar, grotto: '#a58292' }[kind], lw: LW });
 
 // ---------- furniture ----------
-export const lampPiece = () => piece('ss:lamp', [-16, -54, 16, 2], (P) => {
-  P.add(box(-10, -7, 10, 1, 2), up(-7, 0, [R[0], R[1], R[2]]));
-  P.add(box(-4, -24, 4, -6, 1.5), lin(-4, 0, 4, 0, [[0, R[0]], [1, R[2]]]));
-  P.add(box(-10, -28, 10, -23, 2), up(-28, -23, [R[0], R[1], R[2]]));
-  P.add(box(-7.5, -41, 7.5, -27, 2), up(-41, -27, ['#fff4cc', '#ffd98a', '#f4b060']));
-  for (const x of [-7, 7]) P.detail(box(x - 1.4, -41, x + 1.4, -27), R[2]);
-  P.add(poly(cr([[-14, -40], [-9, -46], [0, -51], [9, -46], [14, -40], [0, -41.6]], true, 4)), up(-50, -40, [R[0], R[1], R[3]]));
-}, STONE);
-export const shoesPiece = () => piece('ss:shoes', [-46, -64, 46, 2], (P) => {
-  plank(P, -42, -56, 42, 1, { r: 2, seed: 5 });
-  for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) {
-    const x = -37 + i * 19;
-    const y = -51 + j * 17;
-    P.detail(box(x, y, x + 17, y + 14, 1.5), up(y, y + 14, ['#7a564a', '#946a56', '#a87a60']));
-    P.detail(box(x, y, x + 17, y + 3), rgba('#4a3038', 0.3));
-    P.detail(box(x + 5, y + 11.6, x + 12, y + 13.6, 0.6), rgba('#fff0d4', 0.7));
+// a little stone lantern, worn round
+export const lampPiece = () => footed(piece('ss:lamp', [-16, -56, 16, 8], (P) => {
+  const c = [R[0], R[1], R[2]];
+  P.add(poly(cr([[-11, 6], [-10.6, -2], [-8, -6], [8, -6], [10.6, -2], [11, 6]], true, 3)), round(-11, 11, c));
+  P.add(poly(cr([[-4, -5], [-3.2, -15], [-4.4, -24], [4.4, -24], [3.2, -15], [4, -5]], true, 4)), round(-4.4, 4.4, c));
+  P.add(poly(cr([[-10, -27.6], [-7, -23], [7, -23], [10, -27.6]], true, 3)), round(-10, 10, c));
+  P.add(box(-7.4, -41, 7.4, -27, 3), round(-7.4, 7.4, c));
+  P.detail(box(-4.4, -39, 4.4, -28.6, 3.4), up(-39, -28, ['#fff6d6', '#ffdf9c', '#f9bd78']));
+  const t = poly(cr([[-14.6, -40], [-10, -45], [-3.4, -49.6], [0, -53], [3.4, -49.6], [10, -45], [14.6, -40], [0, -39]], true, 5));
+  P.add(t, lin(-12, -52, 10, -38, [[0, R[0]], [0.5, R[1]], [1, R[2]]]));
+  shine(P, t, [[-11, -42.6], [-4, -47]], 1.4, 0.8);
+}, STONE));
+// the shoe shelf: eight cubbies in one thick frame, a bench you could sit on
+export const shoesPiece = () => footed(piece('ss:shoes', [-42, -44, 42, 8], (P) => {
+  const b = box(-37, -36, 37, 6, 3);
+  P.add(b, up(-36, 0, [W[0], W[1], W[2]]));
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) {
+    const [x, y] = [-33 + i * 16.8, -31 + j * 15.6];
+    const q = box(x, y, x + 14.6, y + 12.8, 2);
+    P.detail(q, up(y, y + 13, ['#a8745c', '#bd8a6c', '#cf9f7c']));
+    P.detail(box(x - 1, y - 1, x + 16, y + 4, 1), rgba('#7c4d48', 0.3), { clip: q, blur: 1.2 });
   }
-  plank(P, -45, -61, 45, -54, { r: 2, seed: 2 });
-}, WOOD);
-export const slippersPiece = () => {
-  const pc = piece('ss:slippers', [-9, -7, 9, 2], (P) => {
-    for (const x of [-4, 4]) {
-      P.add(ell(x, -1.6, 3.4, 2.6), up(-4, 1, C.rose));
-      P.detail(ell(x, -2.8, 2.2, 1), '#fff6f2');
-    }
-  }, { out: C.rose[3], lw: 1.1 });
-  pc.plant = false;
-  return pc;
-};
-export const MIRROR = { x0: -16, y0: -73, x1: 16, y1: -35 };
-export const washPiece = (n) => piece(`ss:wash:${n}`, [-38, -80, 38, 2], (P) => {
-  // the mirror's frame (its glass is drawn live), the shelf of soaps, the stool, the bucket
-  plank(P, -20, -77, 20, -31, { r: 5, seed: n });
-  P.detail(box(MIRROR.x0, MIRROR.y0, MIRROR.x1, MIRROR.y1, 3), '#a8ccd0');
-  for (const x of [-19, 15]) plank(P, x, -27, x + 4, 1, { seed: n + x });
-  plank(P, -25, -31, 25, -26, { seed: n + 4 });
-  const s = [['#ffc0d0', '#f08aa8'], ['#bfe8c8', '#7cc496'], ['#ffe6a0', '#f0b858']][n % 3];
-  P.add(box(-21, -36, -10, -30, 2.4), up(-36, -30, [s[0], s[1], s[1]]));
-  P.add(box(11, -42, 18, -30, 2), up(-42, -30, ['#e6f6ff', '#a8d4ee', '#78aed4']), true, { lc: '#4a6a90' });
-  P.add(box(12.6, -45, 16.4, -41, 1), C.gold[1], true, { lc: '#7a4a2a' });
-  for (const x of [-34, -16]) plank(P, x, -12, x + 4, 1, { seed: n + x });
-  plank(P, -37, -15, -9, -10, { r: 2, seed: n + 8 });
-  P.add(poly([[11, -18], [33, -18], [30, 1], [14, 1]]), lin(10, 0, 32, 0, [[0, W[0]], [0.5, W[1]], [1, W[2]]]));
-  for (const x of [16, 21, 26]) P.stroke([[x, -17], [x + (22 - x) * 0.1, 0]], rgba(W[3], 0.3), 0.8);
-  P.detail(poly([[11.5, -13], [32.5, -13], [32, -10.4], [12, -10.4]]), C.gold[2]);
-  P.add(ell(22, -18, 11, 2.6), C.water[1]);
-}, WOOD);
-export const kioskPiece = () => piece('ss:kiosk', [-68, -112, 68, 2], (P) => {
-  P.detail(box(-52, -86, 52, -30), up(-86, -30, ['#fff0d8', '#ffe2bc', '#f4cf9e']));
-  P.stroke([[-50, -50], [50, -50]], W[1], 2.4);
-  for (const x of [-57, 51]) plank(P, x, -86, x + 6, 1, { seed: x });
-  // the counter: a tub of ice
-  plank(P, -60, -34, 60, 1, { r: 2, seed: 4 });
-  P.add(box(-52, -27, 52, -6, 3), up(-27, -6, ['#f7fcff', '#dceefa', '#c0dcf0']), true, { lc: '#6a8ab0', lw: 1.1 });
-  for (let k = 0; k < 9; k++) P.detail(box(-48 + k * 11, -25 + hash(k) * 4, -40 + k * 11, -18 + hash(k) * 4, 2), rgba('#ffffff', 0.85));
-  // the awning, striped
-  const aw = poly([[-58, -108], [58, -108], [66, -84], [-66, -84]]);
-  for (let k = 0; k < 12; k++) P.add(ell(-60.5 + k * 11, -84, 5.4, 5), k % 2 ? '#fffaf2' : k % 4 ? '#8fd0e0' : '#ffb0c4', true, { lineClip: box(-70, -84, 70, -70) });
-  P.add(aw, '#fffaf2', true, { lineClip: box(-70, -112, 70, -83) });
-  for (let k = 0; k < 12; k += 2) P.detail(poly([[-58 + k * 9.67, -108], [-58 + (k + 1) * 9.67, -108], [-66 + (k + 1) * 11, -83.6], [-66 + k * 11, -83.6]]), k % 4 ? '#8fd0e0' : '#ffb0c4', { clip: aw });
-  P.detail(poly([[-58, -108], [58, -108], [60, -103], [-60, -103]]), rgba('#ffffff', 0.4));
-}, WOOD);
-export const bottlePiece = (k) => {
-  const pc = piece(`ss:bottle:${k}`, [-8, -28, 8, 3], (P) => {
-    const c = [['#fffdf6', '#f6e6d0'], ['#ffd4e0', '#f7a0bc'], ['#f0d8b8', '#c89468'], ['#fff0b0', '#f7cf68']][k];
-    const b = poly(cr([[-5.5, 1], [-5.5, -12], [-3, -17], [-2.6, -21], [2.6, -21], [3, -17], [5.5, -12], [5.5, 1]], true, 3));
-    P.add(b, lin(-5, 0, 5, 0, [[0, c[0]], [1, c[1]]]));
-    P.add(box(-3.4, -25, 3.4, -20, 1.4), [C.bill[1], '#5aa0c8', C.gold[1], C.jade[1]][k]);
-    P.detail(box(-4, -12, -2.4, -3, 0.8), rgba('#ffffff', 0.9));
-  }, { out: '#7a5a5e', lw: 1.2 });
-  pc.plant = false;
-  return pc;
-};
-const MINT = { lc: '#2f6a70' };
-export const scalePiece = () => piece(K('ss:scale'), [-19, -74, 19, 2], (P) => {
-  const m = ['#d4f0ea', '#8fd0c6', '#58a8a4'];
-  P.add(box(-16, -8, 16, 1, 2), up(-8, 1, m), true, MINT);
-  P.add(box(-3.4, -48, 3.4, -7, 1), lin(-3, 0, 3, 0, [[0, m[0]], [1, m[2]]]), true, MINT);
-  P.add(ell(0, -56, 15), up(-70, -42, ['#eafaf4', m[1], m[2]]), true, MINT);
-  P.detail(ell(0, -56, 11.5), '#fffdf4');
-  for (let k = 0; k < 9; k++) {
-    const a = -2.5 + k * 0.625;
-    P.stroke([[Math.sin(a) * 8.4, -56 - Math.cos(a) * 8.4], [Math.sin(a) * 10.4, -56 - Math.cos(a) * 10.4]], '#6a5a6a', 0.9);
+  P.add(box(-40, -41, 40, -34, 3), up(-41, -34, ['#fbe6c4', W[0], W[1]]));
+  shine(P, null, [[-35, -39], [20, -39]], 1.3, 0.6);
+  foot(P, b, -37, 37);
+}, WOOD));
+// the one pair of slippers: a straw sole and a fat pink band each, toes out
+export const slippersPiece = () => loose(piece('ss:slippers', [-9, -7, 9, 2], (P) => {
+  for (const x of [-3.4, 3.4]) {
+    P.add(box(x - 2.8, -2.4, x + 2.8, 0.4, 1.3), up(-2, 0, ['#ffe9bc', '#f3cf94', '#dcaa70']), true, { lc: INK.gold, lw: 0.9 });
+    P.add(poly(cr([[x - 3, -1.2], [x - 2.4, -4.6], [x, -5.8], [x + 2.4, -4.6], [x + 3, -1.2]], true, 4)), lin(x - 3, -6, x + 3, -1, [[0, C.rose[0]], [0.5, C.rose[1]], [1, C.rose[2]]]), true, { lw: 0.9 });
   }
-  write(P, 0, -49.6, 'LONG', 'ssNote', C.bill[2], 13);
-}, { out: '#2f6a70', lw: 1.5 });
-export const saunaPiece = (w, h) => piece(`ss:sauna:${w}:${h}`, [-w / 2 - 6, -h - 8, w / 2 + 6, 2], (P) => {
-  for (let k = 0; k < 7; k++) plank(P, -w / 2 + 12, -h + 10 + k * ((h - 10) / 7), w / 2 - 12, -h + 10 + (k + 1) * ((h - 10) / 7), { r: 3, seed: k });
-  P.add(box(-24, -62, 24, 1, 3), '#5a3440');
-  P.detail(box(-20, -58, 20, 1, 2), lin(0, -58, 0, 0, [[0, '#8a443c'], [1, '#f08a50']]));
-  for (const x of [-46, 46]) {
-    P.add(ell(x, -42, 10), W[3]);
-    P.detail(ell(x, -42, 7.4), '#ffd890');
-    P.stroke([[x, -50], [x, -34]], W[3], 1.4);
+}, { out: INK.rose, lw: 0.9 }));
+export const MIRROR = { x0: -15, y0: -76, x1: 15, y1: -36, r: 15 };
+const glass = (M, g = 0) => box(M.x0 - g, M.y0 - g, M.x1 + g, M.y1 + g, [M.r + g, M.r + g, 3 + g, 3 + g]);
+export const washPiece = (n) => footed(piece(`ss:wash:${n}`, [-38, -86, 40, 8], (P) => {
+  // a round-topped mirror (its glass is drawn live) on a shelf with two legs; a stool; a bucket, full
+  P.add(glass(MIRROR, 4.4), lin(-20, -80, 18, -34, [[0, W[0]], [0.5, W[1]], [1, W[2]]]));
+  P.detail(glass(MIRROR), '#b5d6d8');
+  for (const x of [-16, 12]) P.add(box(x, -29, x + 4.4, 6, 1.6), round(x, x + 4.4, [W[0], W[1], W[2]]));
+  P.add(box(-22, -34, 22, -27, 2.6), up(-34, -27, ['#fbe6c4', W[0], W[1]]));
+  const s = n % 2 ? ['#d8f3e0', '#9fdcb8', '#74bd98'] : ['#ffe0e8', '#fbb3c6', '#e58ba6'];
+  P.add(box(7, -39, 18, -33, 2.8), lin(7, -39, 18, -33, [[0, s[0]], [0.5, s[1]], [1, s[2]]]), true, { lc: mixHex(s[2], '#8a5a70', 0.3) });
+  // the stool
+  for (const x of [-34, -22.6]) P.add(box(x, -11, x + 4, 6, 1.4), round(x, x + 4, [W[0], W[1], W[2]]));
+  P.add(box(-36.4, -15, -16.2, -9.6, 2.6), up(-15, -9, ['#fbe6c4', W[0], W[1]]));
+  const b = poly([[14, -17], [36, -17], [33, 6], [17, 6]]);
+  P.add(b, round(14, 36, [W[0], W[1], W[2]]));
+  staves(P, b, 5, 14, 36, 17, 33, -17, 6, n + 4);
+  hoop(P, b, 13, 37, -9, 2.6, 1.2);
+  P.add(ell(25, -17, 11, 2.8), W[1]);
+  P.detail(ell(25, -16.6, 8.8, 1.8), C.water[1]);
+  foot(P, b, 14, 36, 0, 7);
+}, WOOD));
+// the milk stall: a wooden cart with a cloth over it, one shelf, and a zinc tub of ice
+export const kioskPiece = () => footed(piece('ss:kiosk', [-70, -116, 70, 8], (P) => {
+  const back = box(-50, -90, 50, -28);
+  P.detail(back, lin(-50, -90, 40, -30, [[0, '#f3d3ac'], [1, '#dfae84']]));
+  P.detail(box(-50, -92, 50, -66), lin(0, -84, 0, -66, [[0, rgba('#8a5560', 0.4)], [1, rgba('#8a5560', 0)]]), { clip: back });
+  P.add(box(-50, -52, 50, -48, 1.6), up(-52, -48, [W[0], W[1], W[2]]));
+  for (const x of [-55, 50]) P.add(box(x, -90, x + 5.4, 0, 2), round(x, x + 5.4, [W[0], W[1], W[2]]));
+  const b = box(-59, -31, 59, 6, 4);
+  P.add(b, up(-31, 0, [W[0], W[1], W[2]]));
+  for (const x of [-30, 0, 30]) P.detail(box(x - 0.6, -30, x + 0.6, 1), rgba(W[3], 0.22), { clip: b });
+  // the tub let into the counter, heaped with ice
+  const z = box(-50, -27, 50, -7, 5);
+  P.add(z, up(-27, -7, ['#d3e3ec', '#b3cbd9', '#93b1c5']), true, { lc: '#8aa6ba', lw: 1 });
+  for (let k = 0; k < 12; k++) P.detail(poly(cr([[-47 + k * 8, -10], [-46 + k * 8, -17 - hash(k) * 5], [-40 + k * 8, -19 - hash(k, 2) * 4], [-36 + k * 8, -10]], true, 3)), k % 2 ? '#f5fbff' : '#dcecf7', { clip: z });
+  // the cloth: one wide awning, jade and cream, sagging between its poles and scalloped along the front
+  const front = [5, 4, 3, 2, 1, 0].flatMap((k) => cr([[-67 + (k + 1) * 22.33, -82], [-67 + (k + 0.82) * 22.33, -75.6], [-67 + (k + 0.5) * 22.33, -74], [-67 + (k + 0.18) * 22.33, -75.6], [-67 + k * 22.33, -82]], false, 3));
+  const a = poly([...cr([[-55, -110], [-18, -107.6], [20, -107.8], [55, -110]], false, 6), [60, -100], ...front, [-60, -100]]);
+  P.add(a, up(-110, -75, ['#fffaf0', '#fff0dc', '#f1d8c0']), true, { lc: '#c2998a' });
+  for (const k of [0, 2, 4]) P.detail(poly([[-55 + k * 18.33, -112], [-55 + (k + 1) * 18.33, -112], [-67 + (k + 1) * 22.33, -82], [-67 + (k + 1) * 22.33, -72], [-67 + k * 22.33, -72], [-67 + k * 22.33, -82]]), up(-110, -75, ['#b6e6d4', '#8fd2bf', '#6db6a8']), { clip: a });
+  P.detail(poly(ribbon([[-64, -84], [0, -82], [64, -84]], () => 5, { n: 6 })), rgba('#7c5568', 0.15), { clip: a, blur: 1.6 });
+  P.detail(poly(ribbon([[-54, -106], [0, -103], [50, -106]], () => 3, { n: 6 })), rgba('#ffffff', 0.6), { clip: a, blur: 1 });
+  foot(P, b, -59, 59);
+}, WOOD));
+// a bottle of milk: thick glass, the milk to its shoulder, a paper cap tied on
+export const bottlePiece = (k) => loose(piece(`ss:bottle:${k}`, [-8, -30, 8, 3], (P) => {
+  const c = [['#fffefa', '#f6e8d8'], ['#ffe4ea', '#f4b2c4'], ['#f3dfc2', '#cda27c'], ['#fff3c8', '#f3d084']][k];
+  const b = poly(cr([[-5.4, 0.6], [-5.6, -11], [-4.4, -15], [-2.8, -18], [-2.8, -22], [2.8, -22], [2.8, -18], [4.4, -15], [5.6, -11], [5.4, 0.6]], true, 4));
+  P.add(b, lin(-5, 0, 5, 0, [[0, '#f2fbfb'], [1, '#c3dde0']]));
+  P.detail(poly(cr([[-4.4, -0.2], [-4.6, -11], [-3, -15.4], [3, -15.4], [4.6, -11], [4.4, -0.2]], true, 4)), lin(-5, 0, 5, 0, [[0, c[0]], [1, c[1]]]));
+  P.detail(poly(ribbon([[-3, -14], [-3.5, -8], [-3.3, -3]], () => 1.3, { n: 4 })), rgba('#ffffff', 0.85));
+  P.add(poly(cr([[-4.2, -19.6], [-3.4, -24.6], [3.4, -24.6], [4.2, -19.6], [0, -20.4]], true, 3)), up(-25, -19, ['#fff6e6', '#f6dcc0', '#dfba9c']), true, { lc: '#c2998a' });
+}, { out: '#9aa9b4', lw: 1 }));
+// the sauna hut: thick boards, a bark roof you can stand on, one small window
+export const saunaPiece = (w, h) => piece(`ss:sauna:${w}:${h}`, [-w / 2 - 6, -h - 5, w / 2 + 6, 2], (P) => {
+  const a = w / 2 - 11;
+  const b = box(-a, -h + 12, a, 1, 2);
+  P.add(b, lin(-a, 0, a, 0, [[0, W[0]], [0.4, W[1]], [1, W[2]]]));
+  for (let k = 1; k < 9; k++) {
+    const x = -a + (2 * a * k) / 9;
+    P.detail(box(x - 9, -h, x, 2), rgba(k % 2 ? '#ffffff' : W[3], 0.08), { clip: b });
+    P.detail(box(x - 0.5, -h, x + 0.5, 2), rgba(W[3], 0.26), { clip: b });
   }
-  for (const s of [-1, 1]) plank(P, s * (w / 2 - 12) - 5, -h + 4, s * (w / 2 - 12) + 5, 1, { seed: 20 + s });
-  // the roof: bark shingles, its top the ledge
-  for (let j = 1; j >= 0; j--) for (let k = 0; k < 10; k++) {
-    const q = (w + 2) / 10;
-    const x = -w / 2 - 1 + k * q;
-    const s = j ? 5 : 0;
-    P.add(box(Math.max(-w / 2 - 1, x - s), -h - 1 + j * 8, Math.min(w / 2 + 1, x + q - s), -h + 10 + j * 8, 3), up(-h, -h + 18, [mixHex(W[1], W[0], hash(k, j) * 0.5), W[1], W[2]]));
+  P.detail(box(-a, -h + 12, a, -h + 36), lin(0, -h + 16, 0, -h + 36, [[0, rgba('#7c4d58', 0.36)], [1, rgba('#7c4d58', 0)]]), { clip: b });
+  // the doorway, the heat in it
+  P.add(box(-24, -59, 24, 1, [8, 8, 1, 1]), W[2]);
+  P.detail(box(-20, -55, 20, 1, [5, 5, 0, 0]), lin(0, -55, 0, 0, [[0, '#a8604e'], [0.5, '#dc8258'], [1, '#ffbe82']]));
+  P.add(ell(47, -39, 9.4), W[2]);
+  P.detail(ell(47, -39, 6.8), lin(41, -46, 52, -32, [[0, '#fff2c4'], [1, '#fbc57c']]));
+  P.detail(box(46.2, -46, 47.8, -32), W[2]);
+  // the roof: two thick courses of bark, the top one the ledge
+  for (const [j, y, q] of [[1, -h + 7, 2], [0, -h - 1, 0]]) {
+    const r = poly([...cr([[-w / 2 + q, y], [0, y - 0.4], [w / 2 - q, y]], false, 5), ...cr([[w / 2 - q + 1, y + 8], ...[8, 7, 6, 5, 4, 3, 2, 1, 0].map((k) => [-w / 2 + (w * k) / 8, y + 11 + (k % 2) * 1.6 + j]), [-w / 2 + q - 1, y + 8]], false, 4)]);
+    P.add(r, up(y, y + 13, [mixHex(W[1], W[0], 0.6), W[1], W[2]]));
+    for (let k = 0; k < 8; k++) P.detail(box(-w / 2 + ((k + 0.5 + j * 0.5) * w) / 8, y + 2.4, -w / 2 + ((k + 0.5 + j * 0.5) * w) / 8 + 1, y + 14), rgba(W[3], 0.22), { clip: r });
   }
-  P.stroke([[-w / 2 + 3, -h + 0.6], [w / 2 - 3, -h + 0.6]], rgba(W[0], 0.9), 1.4);
+  shine(P, null, [[-w / 2 + 6, -h + 1], [w / 2 - 20, -h + 1]], 1.4, 0.6);
+  foot(P, b, -a, a);
 }, WOOD);
-export const saunaDoorPiece = () => {
-  const pc = piece('ss:saunadoor', [-3, -62, 44, 3], (P) => {
-    plank(P, 0, -59, 40, 1, { r: 2, seed: 7 });
-    P.add(ell(20, -42, 7.4), W[3]);
-    P.detail(ell(20, -42, 5.2), '#ffd890');
-    P.add(box(32, -28, 35, -18, 1.4), C.gold[1]);
-  }, WOOD);
-  return pc;
-};
-export const rollerPiece = () => piece('ss:roller', [-18, -126, 18, 2], (P) => {
-  P.add(box(-5, -122, 5, 1, 2), lin(-5, 0, 5, 0, [[0, C.gold[0]], [0.5, C.gold[1]], [1, C.gold[3]]]));
-  P.add(ell(0, -121, 7, 4.4), up(-126, -116, [C.gold[0], C.gold[1], C.gold[2]]));
-  P.add(box(-14, -8, 14, 1, 2), up(-8, 1, [C.gold[0], C.gold[1], C.gold[2]]));
-}, { out: '#7a4a2a', lw: 1.5 });
-// a brush: a fat drum of soft bristles, its stripes slide round it (`f` 0..7, an eighth of a turn each)
+export const saunaDoorPiece = () => loose(piece('ss:saunadoor', [-3, -60, 44, 3], (P) => {
+  const b = box(0, -56, 40, 1, [5, 5, 1, 1]);
+  P.add(b, lin(0, 0, 40, 0, [[0, W[0]], [0.5, W[1]], [1, W[2]]]));
+  for (const x of [13, 27]) P.detail(box(x - 0.5, -56, x + 0.5, 1), rgba(W[3], 0.28), { clip: b });
+  for (const y of [-46, -13]) P.detail(box(1, y, 39, y + 5, 1), rgba('#fbe6c4', 0.5), { clip: b });
+  P.add(box(33, -32, 36, -20, 1.5), up(-32, -20, BRASS), true, { lc: INK.gold, lw: 1 });
+}, WOOD));
+// a brush as tall as a bath: the brass spindle it turns on
+export const rollerPiece = () => footed(piece('ss:roller', [-18, -122, 18, 8], (P) => {
+  const c = [C.gold[0], C.gold[1], C.gold[3]];
+  P.add(box(-3.6, -114, 3.6, 0, 2), round(-3.6, 3.6, c));
+  P.add(ell(0, -115, 6, 4.6), lin(-5, -119, 5, -111, [[0, c[0]], [0.5, c[1]], [1, C.gold[2]]]));
+  P.detail(ell(-1.8, -116.4, 1.8, 1.1), rgba('#ffffff', 0.8));
+  P.add(poly(cr([[-15, 6], [-14, -1], [-10, -5], [-4, -6.8], [4, -6.8], [10, -5], [14, -1], [15, 6]], true, 4)), round(-15, 15, c));
+}, { out: INK.gold, lw: LW }));
+// ... and the drum of bristles on it: tufts set in rows, each row a little further round, so they run up it as it turns
+// (`f` 0..7, an eighth of a tuft's way each)
 export const BRISTLE = 8;
-export const bristlePiece = (f) => {
-  const pc = piece(`ss:bristle:${f}`, [-28, -114, 28, -9], (P) => {
-    const edge = [];
-    for (let k = 0; k <= 11; k++) edge.push([20 + (k % 2 ? 3.4 : 0) - (k === 0 || k === 11 ? 5 : 0), -106 + k * 8.4]);
-    const b = poly(cr([...edge, ...edge.map(([x, y]) => [-x, y]).reverse()], true, 4));
-    P.add(b, lin(-24, 0, 24, 0, [[0, '#bff0f0'], [0.35, '#7fd4da'], [1, '#3f9cae']]));
-    for (let k = -2; k < 6; k++) {
-      const y = -110 + (k + f / BRISTLE) * 26;
-      P.detail(poly(ribbon([[-28, y + 14], [0, y + 7], [28, y - 6]], () => 11, { n: 5 })), lin(-24, 0, 24, 0, [[0, '#ffffff'], [0.5, '#ffd0de'], [1, '#e88aa8']]), { clip: b });
+const TUFT = 18; // round the drum
+export const bristlePiece = (f) => loose(piece(`ss:bristle:${f}`, [-30, -112, 30, -7], (P) => {
+  P.add(box(-16, -106, 16, -12, 8), round(-18, 18, [C.teal[0], C.teal[0], C.teal[1]]));
+  for (let j = 8; j >= 0; j--) {
+    const y = -100 + j * 10;
+    // (fuller in the middle than at its ends)
+    const R0 = 17 + 2.6 * Math.sin(((j + 0.7) / 9.4) * Math.PI);
+    for (let k = 0; k < TUFT; k++) {
+      const a = ((k + f / BRISTLE + j * 0.42) / TUFT) * Math.PI * 2;
+      const cs = Math.cos(a);
+      if (cs < -0.05) continue;
+      const x = Math.sin(a) * R0;
+      const w = 2.2 + 2.4 * cs;
+      const s = 0.5 + 0.5 * Math.sin(a); // 0 lit .. 1 in shade
+      const e = y + 11 + hash(k, j) * 2;
+      const t = [mixHex('#a9e0d2', '#6fb9b4', s), mixHex('#d4f5ea', '#93d0c8', s), mixHex('#ffffff', '#c3e8e0', s)];
+      P.add(poly(ribbon([[x * 0.9, y - 2], [x, y + 5], [x * 1.12, e]], (u) => w * (0.8 + 0.5 * u), { n: 3, caps: 4 })), up(y - 2, e, t));
     }
-    for (let k = 0; k < 30; k++) P.stroke([[-21 + (k % 10) * 4.7, -98 + Math.floor(k / 10) * 30 + hash(k) * 9], [-21 + (k % 10) * 4.7, -92 + Math.floor(k / 10) * 30 + hash(k) * 9]], rgba('#ffffff', 0.5), 1.1, { clip: b });
-  }, { out: '#2f7a90', lw: 1.5 });
-  pc.plant = false;
-  return pc;
-};
-export const deskPiece = () => piece('ss:desk', [-50, -97, 50, 2], (P) => {
-  // the key board behind it: eight hooks, one key
-  for (const x of [-34, 2]) plank(P, x, -50, x + 5, -20, { seed: x });
-  plank(P, -40, -94, 12, -46, { r: 3, seed: 3 });
-  for (let k = 0; k < 8; k++) {
-    const x = -32 + (k % 4) * 12;
-    const y = -86 + Math.floor(k / 4) * 21;
-    P.detail(box(x - 4, y + 5, x + 4, y + 12, 1), rgba(W[3], 0.24));
-    P.detail(ell(x, y, 1.4), C.gold[1]);
   }
-  plank(P, -44, -30, 44, 1, { r: 2, seed: 6 });
-  for (const x of [-34, 6]) P.add(box(x, -24, x + 28, -6, 2), rgba(W[2], 0.55), true, { lw: 1 });
-  for (const x of [-20, 20]) P.detail(ell(x, -15, 1.6), C.gold[1]);
-  plank(P, -48, -34, 48, -28, { r: 2.4, seed: 9 });
-  // the guest book, with nobody in it
-  P.add(poly(cr([[14, -33], [14, -36.6], [27, -39], [40, -36.6], [40, -33]], true, 2)), '#fffaf0', true, { lw: 1 });
-  P.stroke([[27, -38], [27, -34]], rgba(W[3], 0.5), 0.8);
-}, WOOD);
-export const bellPiece = () => {
-  const pc = piece('ss:bell', [-9, -15, 9, 2], (P) => {
-    P.add(box(-8, -3, 8, 0, 1.2), C.gold[2]);
-    P.add(poly([[-6.6, -3], ...cr([[-6.6, -4], [-5, -9], [0, -11], [5, -9], [6.6, -4]], false, 4), [6.6, -3]]), lin(-6, 0, 6, 0, [[0, C.gold[0]], [0.5, C.gold[1]], [1, C.gold[2]]]));
-    P.add(ell(0, -12, 1.6), C.gold[1]);
-    P.detail(ell(-2.6, -7.4, 1.2, 2.2, 0.4), '#ffffff');
-  }, { out: '#7a4a2a', lw: 1.2 });
-  pc.plant = false;
-  return pc;
-};
-export const keyPiece = () => {
-  const pc = piece('ss:key', [-5, -3, 5, 16], (P) => {
-    P.add(ell(0, 2.6, 3.4), C.gold[1]);
-    P.detail(ell(0, 2.6, 1.4), W[2]);
-    P.add(box(-1.1, 5, 1.1, 14, 0.6), C.gold[1]);
-    P.add(box(0.6, 10, 3.6, 12.2, 0.6), C.gold[1]);
-  }, { out: '#7a4a2a', lw: 1 });
-  pc.plant = false;
-  return pc;
-};
-export const basketPiece = () => piece(K('ss:basket'), [-30, -34, 30, 2], (P) => {
-  const b = poly(cr([[-26, -26], [-22, 1], [22, 1], [26, -26]], true, 2));
-  P.add(b, up(-26, 0, [W[0], W[1], W[2]]));
-  for (let j = 0; j < 4; j++) for (let k = 0; k < 9; k++) P.stroke([[-24 + k * 6 + (j % 2) * 3, -21 + j * 6], [-20 + k * 6 + (j % 2) * 3, -21 + j * 6]], rgba(W[3], 0.4), 1.6, { clip: b });
-  plank(P, -28, -30, 28, -23, { r: 3, seed: 1 });
-  P.add(box(-17, -19, 17, -7, 2), '#fffaf0', true, { lw: 1.1 });
-  write(P, 0, -12.6, '100 towels', 'ssNote', null, 30);
-}, WOOD);
-export const parasolPiece = (f) => piece(`ss:parasol:${f}`, [-66, -96, 66, 2], (P) => {
-  const w = 40 + f * 4;
-  const h = 32 - f * 3;
-  plank(P, -2.4, -84, 2.4, 1, { seed: 2 });
-  const top = -92;
+}, { out: '#7fb5b2', lw: LW }));
+// Grandma's parasol: oiled paper on bamboo ribs, seen from just under its edge; `f` 0..3 how far it's open
+export const parasolPiece = (f) => footed(piece(`ss:parasol:${f}`, [-62, -104, 62, 8], (P) => {
+  const w = 42 + f * 3.4;
+  const y = -70 + f * 1.2;
+  const n = 8;
+  const q = (k) => [-w + (2 * w * k) / n, y + Math.sin((k / n) * Math.PI) * 7];
+  P.add(box(-2.2, -90, 2.2, 6, 1.6), round(-2.2, 2.2, [W[0], W[1], W[2]]));
+  // the inside of it, in its own warm shade, ribs running to the pole
+  const under = poly([[-w, y], ...cr(Array.from({ length: n + 1 }, (_, k) => q(k)), false, 3), [w, y], ...cr([[w * 0.5, y - 9], [0, y - 13], [-w * 0.5, y - 9]], false, 5)]);
+  P.add(under, up(y - 12, y + 8, ['#b8586a', '#d67a72', '#eb9a84']));
+  for (let k = 1; k < n; k++) P.detail(poly(ribbon([[0, y - 10], q(k)], () => 1.1, { n: 2 })), rgba('#ffe3c4', 0.5), { clip: under });
+  // the top
   const rim = [];
-  for (let k = 0; k <= 12; k++) rim.push([-w + (2 * w * k) / 12, top + h + (k % 2 ? 4 : 0) - Math.sin((k / 12) * Math.PI) * 3]);
-  const dome = poly([...cr([[-w, top + h], [-w * 0.62, top + h * 0.36], [0, top], [w * 0.62, top + h * 0.36], [w, top + h]], false, 8), ...cr(rim.slice().reverse(), false, 3)]);
-  P.add(dome, lin(-w, 0, w, 0, [[0, '#ff9c86'], [0.45, C.bill[1]], [1, C.bill[2]]]), true, { lc: C.bill[3] });
-  for (let k = 1; k < 6; k++) P.stroke(cr([[0, top], [(-w + (2 * w * k) / 6) * 0.62, top + h * 0.42], [-w + (2 * w * k) / 6, top + h + 4]], false, 5), rgba('#fff0d8', 0.65), 1.3, { clip: dome });
-  P.detail(poly(ribbon([[-w, top + h - 5], [0, top + h - 9], [w, top + h - 5]], () => 5, { n: 6 })), rgba('#fff0d8', 0.85), { clip: dome });
-}, { out: W[3], lw: 1.5 });
-const STACK = ['#f2f6f3', '#8fd8c0', '#ffe08a', '#f2f6f3', '#ff9a88', '#9ac8e8'];
-export const groutPiece = () => piece('ss:grout', [-48, -46, 48, 2], (P) => {
-  // a crooked stack of tiles, a bucket of grout gone hard, a trowel stood in it
-  for (let k = 0; k < 5; k++) {
-    const x = -38 + hash(k, 2) * 5;
-    P.add(box(x, -7 * (k + 1) + 1, x + 26, -7 * k + 1, 1.8), up(-7 * (k + 1), -7 * k, ['#ffffff', STACK[k], mixHex(STACK[k], '#6a7a9a', 0.26)]), true, { lc: '#5a7a88' });
-  }
-  P.add(box(19, -42, 23, -25, 1.6), W[1]);
-  P.add(poly([[6, -24], [32, -24], [29, 1], [9, 1]]), lin(6, 0, 32, 0, [[0, '#e4ecf4'], [0.5, '#b4c4d8'], [1, '#8496b4']]), true, { lc: '#4e5e80' });
-  P.add(ell(19, -24, 13, 4), '#e8ded2', true, { lc: '#4e5e80' });
-  P.detail(box(19, -32, 23, -24), W[1]);
-}, { out: W[3], lw: 1.4 });
-export const looseTilePiece = () => {
-  const pc = piece('ss:loosetile', [-15, -9, 15, 2], (P) => P.add(box(-13, -7, 13, 0, 1.8), up(-7, 0, ['#ffffff', STACK[5], '#7ba4cc'])), { out: '#5a7a88', lw: 1.4 });
-  pc.plant = false;
-  return pc;
-};
-export const trellisPiece = () => piece('ss:trellis', [-54, -116, 54, 2], (P) => {
-  const c = ['#fff4ee', '#f2d6cc', '#cfa4a0'];
-  for (let k = 0; k < 4; k++) P.add(box(-38, -18 - k * 15, 38, -15.4 - k * 15, 1), c[1], true, { lw: 1.1 });
-  for (let k = 0; k < 5; k++) P.add(box(-27 + k * 12.6, -68, -24.4 + k * 12.6, 1, 1), c[0], true, { lw: 1.1 });
-  for (const q of [10, 0]) P.add(poly(ribbon([[-39 + q * 0.4, -66], [-30 + q * 0.6, -94 + q], [0, -108 + q], [30 - q * 0.6, -94 + q], [39 - q * 0.4, -66]], () => 4.4, { n: 10 })), up(-110, -66, c));
-  for (const x of [-42, 36]) P.add(box(x, -70, x + 6, 1, 2), lin(x, 0, x + 6, 0, [[0, c[0]], [1, c[2]]]));
-  for (let k = 0; k < 17; k++) {
-    const a = hash(k, 4);
-    const x = k < 11 ? -Math.cos((k / 10) * Math.PI) * 38 : -30 + (k - 11) * 12;
-    const y = k < 11 ? -66 - Math.sin((k / 10) * Math.PI) * 38 : -22 - a * 36;
-    leaf(P, x + 7, y + 4, 7, 0.5, k);
-    leaf(P, x - 7, y + 4, 7, -0.5, k + 1);
-    rose(P, x, y, 5.4 + a * 3.4, k);
-  }
-}, { out: '#8a5a60', lw: 1.4 });
+  for (let k = n - 1; k >= 0; k--) rim.push(...cr([[-w + (2 * w * (k + 1)) / n, y], [-w + (2 * w * (k + 0.5)) / n, y - 3.4 + Math.sin(((k + 0.5) / n) * Math.PI) * 1.2], [-w + (2 * w * k) / n, y]], false, 3));
+  const top = poly([...cr([[-w, y], [-w * 0.6, y - 17], [-5, y - 24], [0, y - 26], [5, y - 24], [w * 0.6, y - 17], [w, y]], false, 7), ...rim]);
+  P.add(top, lin(-w, y - 20, w, y, [[0, C.bill[0]], [0.42, C.bill[1]], [1, C.bill[2]]]));
+  for (let k = 0; k < n; k++) P.detail(poly(cr([[0, y - 25], [(-w + (2 * w * k) / n) * 0.62, y - 16], [-w + (2 * w * k) / n, y], [-w + (2 * w * (k + 0.5)) / n, y], [(-w + (2 * w * (k + 0.5)) / n) * 0.62, y - 16]], true, 4)), rgba('#ffffff', 0.13), { clip: top });
+  P.detail(poly(ribbon([[-w, y - 5], [-w * 0.5, y - 11.4], [0, y - 13.6], [w * 0.5, y - 11.4], [w, y - 5]], () => 4.4, { n: 6 })), rgba('#fff0dc', 0.75), { clip: top });
+  P.detail(ell(-w * 0.4, y - 18, w * 0.26, 3, -0.3), rgba('#ffffff', 0.34), { clip: top, blur: 1.4 });
+  P.add(box(-3, y - 31, 3, y - 24, 2), up(y - 31, y - 24, BRASS), true, { lc: INK.gold });
+}, { out: INK.bill, lw: LW }));
+// Lilith's rose: one old bush, grown over its own weight, a few great blooms
+export const rosebushPiece = () => footed(piece('ss:rosebush', [-58, -94, 58, 10], (P) => {
+  P.add(poly(ribbon([[2, 8], [-3, -18], [4, -36], [-4, -54]], (u) => 9 - u * 4, { n: 6 })), round(-6, 8, ['#d8ac8e', '#b98a72', '#986a60']), true, { lc: '#a0766a' });
+  for (const [x, y, a, b, s] of [[26, -20, 26, 22, 3], [-28, -22, 25, 24, 5], [0, -16, 22, 18, 8], [20, -50, 27, 22, 2], [-20, -56, 29, 26, 7], [2, -74, 22, 15, 12]]) bush(P, x, y, a, b, s);
+  for (const [x, y, r, s] of [[-24, -58, 12.5, 0.3], [18, -46, 10.6, 1.8], [-34, -24, 8.8, 2.6], [4, -77, 8.6, 3.5], [32, -18, 9.6, 0.9], [-4, -32, 7, 4.4]]) rose(P, x, y, r, s);
+}, { out: INK.leaf, lw: LW }));
 
 // ---------- things you climb on ----------
-export const ladderPiece = (h) => {
-  const pc = piece(`ss:ladder:${h}`, [-13, -8, 13, h + 2], (P) => {
-    for (let y = 10; y < h - 2; y += 13) P.add(box(-9, y - 2, 9, y + 2, 1.8), up(y - 2, y + 2, [W[0], W[1], W[2]]));
-    for (const x of [-11, 7]) plank(P, x, -6, x + 4, h + 1, { seed: x + h });
-    for (let y = 10; y < h - 2; y += 13) for (const x of [-9, 9]) P.detail(box(x - 2.4, y - 1.6, x + 2.4, y + 1.6, 1), '#fff0d8');
-  }, WOOD);
-  pc.plant = false;
-  return pc;
-};
-export const stoolPiece = (w, h) => piece(`ss:stool:${w}:${h}`, [-w / 2 - 5, -h - 4, w / 2 + 5, 2], (P) => {
-  // a great bath bucket, upside down
-  const b = poly([[-w / 2 + 6, -h + 6], [w / 2 - 6, -h + 6], [w / 2, 1], [-w / 2, 1]]);
-  P.add(b, lin(-w / 2, 0, w / 2, 0, [[0, W[0]], [0.4, W[1]], [1, W[2]]]));
-  for (let k = 1; k < 8; k++) P.stroke([[-w / 2 + 6 + ((w - 12) * k) / 8, -h + 6], [-w / 2 + (w * k) / 8, 1]], rgba(W[3], 0.34), 1);
-  for (const y of [-h + 20, -18]) P.detail(box(-w / 2 - 2, y, w / 2 + 2, y + 7), up(y, y + 7, [C.gold[0], C.gold[1], C.gold[3]]), { clip: b });
-  P.add(box(-w / 2 + 1, -h - 1, w / 2 - 1, -h + 9, 4), up(-h, -h + 9, [W[0], W[1], W[2]]));
-  shine(P, b, [[-w / 2 + 14, -h + 14], [-w / 2 + 11, -8]], 4, 0.34);
+export const ladderPiece = (h) => loose(piece(`ss:ladder:${h}`, [-13, -8, 13, h + 2], (P) => {
+  for (let y = 10; y < h - 2; y += 13) {
+    P.add(box(-8, y - 2, 8, y + 2, 1.8), up(y - 2, y + 2, ['#fbe6c4', W[0], W[1]]));
+    P.detail(box(-8, y - 2, -5, y + 2), rgba(W[3], 0.28));
+  }
+  for (const x of [-11, 7]) P.add(box(x, -6, x + 4, h + 1, 2), round(x, x + 4, [W[0], W[1], W[2]]));
+}, WOOD));
+// a great bath bucket, upside down
+export const stoolPiece = (w, h) => piece(`ss:stool:${w}:${h}`, [-w / 2 - 5, -h - 4, w / 2 + 5, 3], (P) => {
+  const b = poly([[-w / 2 + 6, -h + 5], [w / 2 - 6, -h + 5], ...cr([[w / 2, 0], [0, 2.4], [-w / 2, 0]], false, 6)]);
+  P.add(b, round(-w / 2, w / 2, [W[0], W[1], W[2]]));
+  staves(P, b, 9, -w / 2 + 6, w / 2 - 6, -w / 2, w / 2, -h + 5, 2, 6);
+  hoop(P, b, -w / 2 - 1, w / 2 + 1, -h + 23, 6, 2.4);
+  hoop(P, b, -w / 2 - 1, w / 2 + 1, -16, 6, 3);
+  P.add(box(-w / 2 + 2, -h - 1, w / 2 - 2, -h + 8.4, 4), up(-h, -h + 9, ['#fbe6c4', W[0], W[1]]));
+  foot(P, b, -w / 2, w / 2, 1);
 }, WOOD);
-export const pailPiece = (w) => {
-  const pc = piece(`ss:pail:${w}`, [-w / 2 - 6, -5, w / 2 + 6, 46], (P) => {
-    const b = poly(cr([[-w / 2 + 1, 2], [-w / 2 + 9, 42], [w / 2 - 9, 42], [w / 2 - 1, 2]], true, 2));
-    P.add(b, lin(-w / 2, 0, w / 2, 0, [[0, W[0]], [0.4, W[1]], [1, W[2]]]));
-    for (let k = 1; k < 7; k++) P.stroke([[-w / 2 + (w * k) / 7, 4], [(-w / 2 + (w * k) / 7) * 0.84, 42]], rgba(W[3], 0.34), 1);
-    for (const y of [13, 31]) P.detail(box(-w / 2, y, w / 2, y + 5), up(y, y + 5, [C.gold[0], C.gold[1], C.gold[3]]), { clip: b });
-    plank(P, -w / 2 - 2, -1, w / 2 + 2, 7, { r: 3, seed: 8 });
-  }, WOOD);
-  pc.plant = false;
-  return pc;
+const vessel = (w, h, n, seed) => (P) => {
+  const b = poly([[-w / 2 + 1, 3], ...cr([[-w / 2 + 2, 4], [-w / 2 + 7, h * 0.66], [-w / 2 + 14, h - 3], [0, h + 1], [w / 2 - 14, h - 3], [w / 2 - 7, h * 0.66], [w / 2 - 2, 4]], false, 5), [w / 2 - 1, 3]]);
+  P.add(b, round(-w / 2, w / 2, [W[0], W[1], W[2]]));
+  staves(P, b, n, -w / 2, w / 2, -w / 2 + 12, w / 2 - 12, 2, h, seed);
+  hoop(P, b, -w / 2, w / 2, h * 0.7, 4.6, 2);
+  P.detail(ell(0, h + 4, w * 0.5, 10), rgba('#7c4d58', 0.24), { clip: b, blur: 2 });
+  P.add(box(-w / 2 - 2, -1, w / 2 + 2, 6.4, 3), up(-1, 6, ['#fbe6c4', W[0], W[1]]));
 };
+export const pailPiece = (w) => loose(piece(`ss:pail:${w}`, [-w / 2 - 6, -5, w / 2 + 6, 46], vessel(w, 40, 7, 8), WOOD));
+export const tubPiece = (w) => loose(piece(`ss:tub:${w}`, [-w / 2 - 6, -6, w / 2 + 6, 46], (P) => {
+  vessel(w, 40, 9, 5)(P);
+  write(P, 0, 17, 'BEST SEAT', 8.4, '#fff3da', { fat: 2, max: w - 26 });
+}, WOOD));
 // the bamboo a row of towels hangs on
-export const polePiece = (w) => {
-  const pc = piece(`ss:pole:${w}`, [-w / 2 - 5, -5, w / 2 + 5, 10], (P) => {
-    const g = box(-w / 2, -1, w / 2, 6, 3.5);
-    P.add(g, up(-1, 6, ['#f2f0b0', '#c8cc7c', '#8f9c58']));
-    for (let x = -w / 2 + 20; x < w / 2 - 8; x += 32) P.stroke([[x, -1], [x, 6]], '#8f9c58', 1.6, { clip: g });
-    P.stroke([[-w / 2 + 4, 0.8], [w / 2 - 4, 0.8]], rgba('#ffffff', 0.7), 1, { clip: g });
-  }, { out: '#5c6a42', lw: 1.4 });
-  pc.plant = false;
-  return pc;
-};
-const TOWEL = [['#ffd6df', '#f7a4b8'], ['#d6f2ea', '#93d4c4'], ['#fff0c8', '#f4cf80'], ['#dfe6ff', '#a8b8ee']];
-export const towelPiece = (w, h, k) => {
-  const pc = piece(`ss:towel:${w}:${h}:${k}`, [-w / 2 - 5, -3, w / 2 + 5, h + 6], (P) => {
-    const [a, b] = TOWEL[k % 4];
-    const q = w / 2;
-    const t = poly([[-q, -1], [q, -1], ...cr([[q, 0], [q - 0.8, h * 0.6], [q + 1, h]], false, 4), ...cr([[q + 1, h], [0, h + 2], [-q - 1, h]], false, 4), ...cr([[-q - 1, h], [-q + 0.8, h * 0.6], [-q, 0]], false, 4)]);
-    P.add(t, lin(-q, 0, q, 0, [[0, a], [0.55, '#ffffff'], [1, b]]));
-    P.detail(box(-q - 3, h - 11, q + 3, h - 6), b, { clip: t });
-    P.detail(box(-q - 3, -1, q + 3, 5), rgba(b, 0.5), { clip: t });
-  }, { out: mixHex(TOWEL[k % 4][1], '#5a4a70', 0.5), lw: 1.4 });
-  pc.plant = false;
-  return pc;
-};
-const SOAPS = [['#ffe4ec', '#ffb6ca', '#ec88a6', '#9a4a6c', 'ROSE'], ['#e6fae0', '#b2e6b0', '#7cc48a', '#3f7a5c', 'MINT'], ['#fff6cc', '#ffe08a', '#f0b85c', '#94652e', 'YUZU']];
-export const soapPiece = (w, k) => {
-  const pc = piece(K(`ss:soap:${w}:${k}`), [-w / 2 - 16, -4, w / 2 + 16, 40], (P) => {
-    // a china dish with a huge bar of soap in it
-    const [a, b, c, ink, name] = SOAPS[k % 3];
-    const bar = box(-w / 2, -1, w / 2, 24, 9);
-    P.add(bar, up(-1, 24, [a, b, c]), true, { lc: ink });
-    P.detail(box(-w / 2 + 12, 4, w / 2 - 12, 18, 5), rgba(c, 0.45), { clip: bar });
-    write(P, 0, 11.8, name, 'ssSoap', ink, w - 32);
-    shine(P, bar, [[-w / 2 + 10, 2], [w / 2 - 16, 2]], 2.2, 0.95);
-    P.add(poly(cr([[-w / 2 - 7, 18], [w / 2 + 7, 18], [w / 2 - 4, 31], [-w / 2 + 4, 31]], true, 4)), up(18, 32, ['#f4fbff', '#c8deea', '#93b0c6']));
-  }, { out: '#4e6a88', lw: 1.5 });
-  pc.plant = false;
-  return pc;
-};
-export const tubPiece = (w) => {
-  const pc = piece(K(`ss:tub:${w}`), [-w / 2 - 6, -6, w / 2 + 6, 46], (P) => {
-    const b = poly(cr([[-w / 2, 0], [-w / 2 + 4, 24], [-w / 2 + 16, 40], [w / 2 - 16, 40], [w / 2 - 4, 24], [w / 2, 0]], true, 4));
-    P.add(b, lin(-w / 2, 0, w / 2, 0, [[0, W[0]], [0.4, W[1]], [1, W[2]]]));
-    for (let k = 1; k < 10; k++) P.stroke([[-w / 2 + (w * k) / 10, 2], [(-w / 2 + (w * k) / 10) * 0.8, 40]], rgba(W[3], 0.3), 1, { clip: b });
-    P.detail(box(-w / 2, 24, w / 2, 30), up(24, 30, [C.gold[0], C.gold[1], C.gold[3]]), { clip: b });
-    plank(P, -w / 2 - 3, -2, w / 2 + 3, 7, { r: 4, seed: 6 });
-    write(P, 0, 16.4, 'BEST SEAT', 'ssSeat', null, w - 24);
-  }, WOOD);
-  pc.plant = false;
-  return pc;
-};
-export const bridgePiece = (w) => {
-  const pc = piece(`ss:bridge:${w}`, [-8, -46, w + 8, 18], (P) => {
-    for (const y of [-38, -22]) P.add(box(0, y, w, y + 4, 2), up(y, y + 4, [W[0], W[1], W[2]]));
-    for (const x of [4, w / 2, w - 4]) plank(P, x - 3, -42, x + 3, 6, { seed: x });
-    P.add(box(-4, 7, w + 4, 14, 2), up(7, 14, [W[1], W[2], W[3]]));
-    for (let x = 0, k = 0; x < w; x += 22, k++) plank(P, x, -1, Math.min(w, x + 21.4), 8, { r: 2, seed: k });
-  }, WOOD);
-  pc.plant = false;
-  return pc;
-};
+export const polePiece = (w) => loose(piece(`ss:pole:${w}`, [-w / 2 - 5, -5, w / 2 + 5, 10], (P) => {
+  const g = box(-w / 2, -1, w / 2, 6, 3.5);
+  P.add(g, up(-1, 6, ['#f4f2c4', '#d9dc9c', '#adb97c']));
+  for (let x = -w / 2 + 24; x < w / 2 - 8; x += 38) P.detail(box(x - 1, -1, x + 1, 6, 1), rgba('#97a56c', 0.6), { clip: g });
+  shine(P, g, [[-w / 2 + 4, 0.8], [w / 2 - 4, 0.8]], 1.1, 0.7);
+}, { out: '#96a271', lw: LW }));
+const TOWEL = [['#fff1f2', '#ffd9e0', '#eeb0c0', '#f7a9bd'], ['#f6fffb', '#d9f1ea', '#a9d3c9', '#8fd0c2'], ['#fffdf2', '#fff0cf', '#e6cb9c', '#f3cf86']];
+// a towel over a pole: it falls in three soft folds, a woven band near its end
+export const towelPiece = (w, h, k) => loose(piece(`ss:towel:${w}:${h}:${k % 3}`, [-w / 2 - 5, -3, w / 2 + 5, h + 7], (P) => {
+  const [a, b, c, band] = TOWEL[k % 3];
+  const q = w / 2;
+  const t = poly([[-q, -1], [q, -1], ...cr([[q, 0], [q - 1, h * 0.5], [q + 1.4, h - 1]], false, 5), ...cr([[q + 1.4, h - 1], [q * 0.6, h + 2], [q * 0.16, h - 0.4], [-q * 0.4, h + 2.4], [-q - 1.4, h]], false, 5), ...cr([[-q - 1.4, h], [-q + 1, h * 0.5], [-q, 0]], false, 5)]);
+  P.add(t, up(0, h, [a, a, b]));
+  for (const [u, s, al] of [[-0.42, 0.24, 0.5], [0.22, 0.2, 0.46], [0.86, 0.26, 0.6]]) P.detail(poly(ribbon([[q * u * 0.7, 2], [q * u * 0.86, h * 0.5], [q * u, h + 3]], (v) => w * s * (0.3 + 0.7 * v), { n: 6 })), rgba(c, al), { clip: t, blur: 1.2 });
+  P.detail(poly(ribbon([[-q - 3, h - 8], [-q * 0.4, h - 6.4], [q * 0.16, h - 8.4], [q + 3, h - 8]], () => 4.4, { n: 5 })), rgba(band, 0.9), { clip: t });
+  P.detail(box(-q - 3, -1, q + 3, 8), lin(0, 2, 0, 9, [[0, rgba(c, 0.6)], [1, rgba(c, 0)]]), { clip: t });
+}, { out: mixHex(TOWEL[k % 3][2], '#9a7088', 0.36), lw: LW }));
+const SOAPS = [['#fff0f3', '#ffc9d6', '#ec9cb4', '#b0607e', 'ROSE'], ['#f2fcea', '#c7ebc4', '#94cfa4', '#5c9a7c', 'MINT'], ['#fffae0', '#ffe9a8', '#f0c67c', '#b0844c', 'YUZU']];
+// a bar of soap on a rope, as long as you are tall: worn round, its name pressed into it
+export const soapPiece = (w, k) => loose(piece(`ss:soap:${w}:${k}`, [-w / 2 - 5, -4, w / 2 + 5, 32], (P) => {
+  const [a, b, c, ink, name] = SOAPS[k % 3];
+  const bar = soft([[-w / 2 + 1, -1], [w / 2 - 1, -1], [w / 2, 14], [w / 2 - 4, 28], [-w / 2 + 4, 28], [-w / 2, 14]], 11);
+  P.add(bar, lin(-w * 0.2, -2, w * 0.14, 29, [[0, a], [0.45, b], [1, c]]), true, { lc: mixHex(c, ink, 0.45) });
+  const dip = box(-w / 2 + 13, 5, w / 2 - 13, 22, 8);
+  P.detail(dip, up(5, 22, [c, mixHex(b, c, 0.4), a]), { clip: bar, alpha: 0.6 });
+  write(P, 0, 14.6, name, 10.4, '#ffffff', { alpha: 0.7, max: w - 34 });
+  write(P, 0, 13.8, name, 10.4, ink, { alpha: 0.85, max: w - 34 });
+  shine(P, bar, [[-w / 2 + 10, 2], [w * 0.2, 1.8]], 2.4, 0.95);
+}, { out: '#b0607e', lw: LW }));
+export const bridgePiece = (w) => loose(piece(`ss:bridge:${w}`, [-8, -48, w + 8, 18], (P) => {
+  for (const y of [-37, -20]) P.add(poly(ribbon([[0, y], [w / 2, y + 3], [w, y]], () => 4.4, { n: 8 })), up(y - 1, y + 5, ['#fbe6c4', W[0], W[1]]));
+  for (const x of [4, w / 2, w - 4]) {
+    P.add(box(x - 3, -42, x + 3, 6, 2.4), round(x - 3, x + 3, [W[0], W[1], W[2]]));
+    P.add(box(x - 4, -45, x + 4, -40.6, 1.8), up(-45, -40, BRASS), true, { lc: INK.gold });
+  }
+  P.add(box(-4, 6, w + 4, 14, 3), up(6, 14, [W[1], W[2], W[3]]));
+  P.add(box(-2, -1, w + 2, 8, 2.4), up(-1, 8, ['#fbe6c4', W[0], W[1]]));
+  for (let x = 24; x < w - 4; x += 24) P.detail(box(x - 0.5, 0, x + 0.5, 8), rgba(W[3], 0.36));
+}, WOOD));
+// a post of the washing line, or one that holds the best seat up: from (0, 0) down `h`, leaning `dx` by its foot
+export const propPiece = (h, dx = 0, w = 6) => loose(piece(`ss:prop:${h}:${dx}:${w}`, [-w - Math.abs(dx), -4, w + Math.abs(dx), h + 3], (P) => {
+  P.add(poly(ribbon([[0, 0], [dx / 2, h / 2], [dx, h]], () => w, { n: 3, caps: false })), round(Math.min(0, dx) - w / 2, Math.max(0, dx) + w / 2, [W[0], W[1], W[2]]));
+}, WOOD));
 
 // ---------- the bathhouse ----------
-export const housePiece = (w, h, open) => piece(`ss:house:${w}:${h}:${open}`, [-w / 2 - 36, -h - 8, w / 2 + 36, 2], (P) => {
+const CLAY = ['#b5dbe6', '#86b8cf', '#6596b6', '#4f7c9f']; // its roof
+export const housePiece = (w, h, open) => piece(`ss:house:${w}:${h}:${open}`, [-w / 2 - 38, -h - 6, w / 2 + 38, 3], (P) => {
   const a = -w / 2 + 14;
   const b = w / 2 - 14;
-  // walls: plaster over a cypress skirt
-  P.add(box(a, -h + 30, b, 1), up(-h + 30, 0, ['#fff6e4', '#ffecd0', '#f4d8b4']));
-  P.detail(box(a, -46, b, 1), up(-46, 0, [W[1], mixHex(W[1], W[2], 0.5), W[2]]));
-  for (let x = a + 11; x < b; x += 11) P.stroke([[x, -45], [x, 0]], rgba(W[3], 0.22), 0.9);
-  plank(P, a, -50, b, -45, { seed: 2, line: false });
-  for (const x of [a, -60, 54, b - 6]) plank(P, x, -h + 28, x + 6, 1, { seed: x });
-  // two round windows, their steam-fogged light
-  for (const x of [-110, 112]) {
-    P.add(ell(x, -84, 23), W[2]);
-    P.detail(ell(x, -84, 18.6), up(-103, -65, open ? ['#fff8d8', '#ffe39a', '#ffc070'] : ['#e6f0ee', '#cfe0e0', '#b6cfd2']));
-    P.stroke([[x, -103], [x, -65]], W[2], 2.4);
-    P.stroke([[x - 19, -84], [x + 19, -84]], W[2], 2.4);
+  // plaster over a skirt of cypress
+  const wall = box(a, -h + 30, b, 1);
+  P.add(wall, lin(a, -h, b, 0, [[0, '#fff9ec'], [0.5, '#fdeed8'], [1, '#f1d8bf']]));
+  const skirt = box(a, -44, b, 1);
+  P.detail(skirt, up(-44, 0, [W[0], W[1], W[2]]));
+  for (let x = a + 22; x < b; x += 22) {
+    P.detail(box(x - 22, -44, x, 1), rgba(hash(x, 4) > 0.5 ? '#ffffff' : W[3], 0.07), { clip: skirt });
+    P.detail(box(x - 0.5, -42, x + 0.5, 1), rgba(W[3], 0.24));
   }
-  // the doorway
-  P.detail(box(-54, -94, 54, 1), up(-94, 0, open ? ['#ffd08a', '#ffe6b4', '#fff4d8'] : ['#7a5a54', '#6a4c4c', '#5c4044']));
-  if (!open) {
-    for (const s of [-1, 1]) {
-      const x0 = s < 0 ? -52 : 1;
-      plank(P, x0, -92, x0 + 51, 1, { r: 1, seed: 11 + s });
-      P.add(box(x0 + 7, -84, x0 + 44, -44, 2), '#fff4dc', true, { lw: 1 });
-      P.stroke([[x0 + 25.5, -84], [x0 + 25.5, -44]], W[2], 1.2);
-      P.stroke([[x0 + 7, -64], [x0 + 44, -64]], W[2], 1.2);
-    }
+  P.add(box(a - 1, -48, b + 1, -42.4, 1.6), up(-48, -42, ['#fbe6c4', W[0], W[1]]));
+  for (const x of [a, b - 7]) P.add(box(x, -h + 28, x + 7, 1, 2), round(x, x + 7, [W[0], W[1], W[2]]));
+  // the roof's shade on the wall
+  P.detail(box(a, -h + 50, b, -h + 76), lin(0, -h + 54, 0, -h + 76, [[0, rgba('#8a6478', 0.4)], [1, rgba('#8a6478', 0)]]), { clip: wall });
+  // two round windows with the steam on their glass
+  for (const x of [-112, 112]) {
+    P.add(ell(x, -78, 20), lin(x - 16, -94, x + 14, -62, [[0, W[0]], [0.5, W[1]], [1, W[2]]]));
+    const g = ell(x, -78, 15.6);
+    P.detail(g, lin(x - 10, -92, x + 8, -64, open ? [[0, '#fff8de'], [0.6, '#ffe6ac'], [1, '#fccb88']] : [[0, '#f0f7f4'], [0.6, '#d3e4e2'], [1, '#b5d0d2']]));
+    P.detail(box(x - 1, -94, x + 1, -62), W[1], { clip: g });
+    P.detail(ell(x - 5, -84, 6, 3.4, -0.6), rgba('#ffffff', 0.6), { clip: g, blur: 1 });
+  }
+  // the doorway in its thick frame
+  P.add(box(-59, -99, 59, 1, 3), up(-99, 0, [W[0], W[1], W[2]]));
+  const way = box(-52, -93, 52, 1);
+  P.detail(way, up(-93, 0, open ? ['#f9c489', '#ffe0ac', '#fff4d6'] : [W[2], W[3], W[3]]));
+  if (!open) for (const s of [-1, 1]) {
+    // two sliding doors, paper above and board below
+    const x0 = s < 0 ? -51 : 1;
+    P.add(box(x0, -92, x0 + 50, 1, 2), lin(x0, -92, x0 + 50, 0, [[0, W[0]], [1, W[1]]]));
+    const p = box(x0 + 6, -86, x0 + 44, -32, 2);
+    P.detail(p, lin(x0, -86, x0 + 44, -32, [[0, '#fffaf0'], [1, '#f6e2c8']]));
+    P.detail(box(x0 + 24.2, -86, x0 + 25.8, -32), W[1], { clip: p });
+    P.detail(box(x0 + 6, -59.8, x0 + 44, -58.2), W[1], { clip: p });
   } else {
-    // a warm hall: the far counter, folded towels at last
-    plank(P, -40, -30, 40, 1, { seed: 14, line: false });
-    ['#ffb0c4', '#93d4c4', '#ffe08a', '#a8b8ee'].forEach((c, k) => P.add(box(-30 + k * 16, -40, -17 + k * 16, -30, 3), c, true, { lw: 0.9 }));
+    // a warm hall: a far counter, the towels back on it at last
+    P.detail(box(-52, -94, 52, -70), lin(0, -93, 0, -70, [[0, rgba('#a0604e', 0.5)], [1, rgba('#a0604e', 0)]]), { clip: way });
+    P.add(box(-36, -27, 36, 1, 2), up(-27, 0, [W[0], W[1], W[2]]));
+    TOWEL.forEach((c, k) => [0, 1].forEach((j) => P.add(box(-27 + k * 19, -34 - j * 6, -11 + k * 19, -27.6 - j * 6, 2.8), up(-34 - j * 6, -27 - j * 6, [c[0], c[1], c[3]]), true, { lc: mixHex(c[2], '#9a7088', 0.3), lw: 1 })));
   }
-  // the roof: glazed tiles in rolling rows, its ridge the ledge you stand on, its eaves curling up
-  const eave = poly([...cr([[-w / 2 - 32, -h + 42], [-w / 2 - 14, -h + 38], [-w / 2 + 4, -h + 18], [-w / 2 + 12, -h]], false, 6), ...cr([[w / 2 - 12, -h], [w / 2 - 4, -h + 18], [w / 2 + 14, -h + 38], [w / 2 + 32, -h + 42]], false, 6), [w / 2 + 26, -h + 53], [-w / 2 - 26, -h + 53]]);
-  P.add(eave, up(-h, -h + 52, ['#8ac4d8', '#4f94b4', '#346c94']), true, { lc: '#27486e' });
-  for (let j = 0; j < 4; j++) for (let x = -w / 2 - 34 + (j % 2) * 8; x < w / 2 + 34; x += 16) {
-    const y = -h + 8 + j * 12;
-    P.stroke(cr([[x, y], [x + 8, y + 8], [x + 16, y]], false, 4), rgba('#27486e', 0.36), 1.4, { clip: eave });
-    P.stroke(cr([[x + 3, y], [x + 8, y + 5], [x + 13, y]], false, 4), rgba('#ffffff', 0.4), 1.2, { clip: eave });
+  // the roof: one sweep of glazed clay, its eaves curling up, the ridge the ledge you stand on
+  const edge = [[-w / 2 - 33, -h + 43], [-w / 2 - 14, -h + 38], [-w / 2 + 4, -h + 19], [-w / 2 + 11, -h + 2]];
+  const roof = poly([...cr(edge, false, 6), ...cr(edge.map(([x, y]) => [-x, y]).reverse(), false, 6), ...cr([[w / 2 + 28, -h + 53], [0, -h + 55], [-w / 2 - 28, -h + 53]], false, 8)]);
+  P.add(roof, up(-h, -h + 54, [CLAY[0], CLAY[1], CLAY[2]]), true, { lc: INK.blue });
+  // its tiles run down in round ribs, fanning a little to the corners; two courses cast a soft shade
+  for (let k = -11; k <= 11; k++) {
+    const x = k * 15.4;
+    const X = x * 1.17;
+    P.detail(poly(ribbon([[x + 4, -h + 4], [x + (X - x) * 0.4 + 4, -h + 26], [X + 4, -h + 56]], () => 5, { n: 5 })), rgba(CLAY[3], 0.26), { clip: roof, blur: 0.8 });
+    P.detail(poly(ribbon([[x - 2.4, -h + 4], [x + (X - x) * 0.4 - 2.4, -h + 26], [X - 2.4, -h + 56]], () => 2.4, { n: 5 })), rgba('#ffffff', 0.34), { clip: roof, blur: 0.5 });
   }
-  P.add(box(-w / 2 - 28, -h + 48, w / 2 + 28, -h + 55, 3), up(-h + 48, -h + 55, ['#a8d8e6', '#5a9cba', '#346c94']), true, { lc: '#27486e' });
-  P.add(box(-w / 2, -h - 1, w / 2, -h + 9, 4), up(-h, -h + 9, ['#b8e2ec', '#6aaac4', '#3f7ca0']), true, { lc: '#27486e' });
-  shine(P, null, [[-w / 2 + 8, -h + 2], [w / 2 - 8, -h + 2]], 1.8, 0.8);
+  for (const y of [21, 37]) P.detail(poly(ribbon([[-w / 2 - 30, -h + y + 3], [0, -h + y], [w / 2 + 30, -h + y + 3]], () => 3, { n: 6 })), rgba(CLAY[3], 0.28), { clip: roof, blur: 0.7 });
+  P.add(poly(ribbon([[-w / 2 - 33, -h + 46], [-w / 2 - 14, -h + 51], [0, -h + 53], [w / 2 + 14, -h + 51], [w / 2 + 33, -h + 46]], () => 6.4, { n: 8 })), up(-h + 44, -h + 57, [CLAY[0], CLAY[1], CLAY[3]]), true, { lc: INK.blue });
+  P.add(box(-w / 2, -h - 1, w / 2, -h + 9, 4.6), up(-h, -h + 9, ['#d4ecf2', CLAY[0], CLAY[2]]), true, { lc: INK.blue });
+  shine(P, null, [[-w / 2 + 8, -h + 1.8], [w / 2 - 30, -h + 1.8]], 1.7, 0.8);
+  foot(P, wall, a, b);
 }, WOOD);
-// the cloth over its door, in four strips (each swings on its own)
-export const norenPiece = (k) => {
-  const pc = piece(`ss:noren:${k}`, [-15, -3, 15, 38], (P) => {
-    const b = poly([[-13, 0], [13, 0], ...cr([[12.6, 2], [13, 18], [12.6, 33]], false, 4), ...cr([[12.6, 33], [0, 34.6], [-12.6, 33]], false, 4), ...cr([[-12.6, 33], [-13, 18], [-12.6, 2]], false, 4)]);
-    P.add(b, lin(-12, 0, 12, 0, [[0, '#6a7cc0'], [0.5, '#5263aa'], [1, '#3f4d8a']]));
-    // a curl of steam each, the bathhouse's mark; the last one's a tiny serpent
-    const g = k < 3 ? [[-1, 26], [-5, 21], [3, 15], [-3, 9]] : [[-6, 23], [0, 26], [5, 21], [-3, 17], [-1, 11], [5, 10]];
-    P.stroke(cr(g, false, 8), '#fff4e0', k < 3 ? 2.6 : 3);
-    if (k === 3) P.detail(ell(6, 9.6, 2.6, 2), '#fff4e0');
-  }, { out: '#2c3768', lw: 1.3 });
-  pc.plant = false;
-  return pc;
-};
-export const noticePiece = (k) => {
-  const pc = piece(K(`ss:notice:${k}`), [-18, -2, 18, 26], (P) => {
-    P.add(box(-16, 0, 16, 23, 1), up(0, 23, ['#fffdf2', '#fff4da', '#f0dcb8']));
-    const [a, b] = [['RENT', 'please'], ['RENT?', 'i have asked'], ['RENT!', 'final notice']][k];
-    write(P, 0, 9, a, 'ssTap', C.bill[2], 28);
-    write(P, 0, 17.4, b, 'ssNote', null, 28);
-    P.detail(ell(0, 2, 1.8), C.bill[1]);
-  }, { out: W[3], lw: 1.1 });
-  pc.plant = false;
-  return pc;
-};
-export const lanternPiece = () => {
-  const pc = piece('ss:lantern', [-13, -5, 13, 34], (P) => {
-    P.add(box(-5, -3, 5, 2, 1), W[3]);
-    const b = ell(0, 14, 11, 13);
-    P.add(b, lin(-11, 0, 11, 0, [[0, '#ffc08a'], [0.4, '#ff8a68'], [1, '#d8564c']]), true, { lc: C.bill[3] });
-    for (const y of [5, 11, 17, 23]) P.stroke(cr([[-11, y], [0, y + 2], [11, y]], false, 4), rgba(C.bill[3], 0.3), 0.9, { clip: b });
-    P.stroke(cr([[-1, 21], [-4, 16], [3, 12], [-2, 6]], false, 6), '#fff4e0', 2.2, { clip: b });
-    P.add(box(-5, 26, 5, 30, 1), W[3]);
-  }, { out: W[3], lw: 1.3 });
-  pc.plant = false;
-  return pc;
-};
-export const chimneyPiece = () => piece('ss:chimney', [-26, -74, 26, 2], (P) => {
-  const b = poly([[-17, 1], [-13, -60], [13, -60], [17, 1]]);
-  P.add(b, lin(-17, 0, 17, 0, [[0, '#ffc4a4'], [0.45, '#e8957c'], [1, '#b4645c']]));
-  for (let j = 0; j < 6; j++) {
-    P.stroke([[-17, -9 - j * 9.6], [17, -9 - j * 9.6]], rgba('#8a4448', 0.35), 1, { clip: b });
-    for (const x of [-8, 4]) P.stroke([[x + (j % 2) * 5, -9 - j * 9.6], [x + (j % 2) * 5, -18.6 - j * 9.6]], rgba('#8a4448', 0.3), 1, { clip: b });
-  }
-  P.add(box(-18, -70, 18, -59, 3), up(-70, -59, [R[0], R[1], R[2]]));
-  P.detail(ell(0, -68.4, 12, 1.8), '#8a5a58');
-}, { out: '#7a4048', lw: 1.5 });
+// the cloth over its door, in four strips (each swings on its own), a curl of steam dyed across each
+export const norenPiece = (k) => loose(piece(`ss:noren:${k}`, [-15, -3, 15, 40], (P) => {
+  const b = poly([[-12.6, 0], [12.6, 0], ...cr([[12.6, 0], [12.2, 18], [13.4, 33]], false, 5), ...cr([[13.4, 33], [5, 35.4], [-4, 33.4], [-13, 35]], false, 5), ...cr([[-13, 35], [-12.2, 18], [-12.6, 0]], false, 5)]);
+  P.add(b, up(0, 35, ['#8798cf', '#7286c2', '#6274b0']));
+  P.detail(poly(ribbon([[8, 0], [7, 18], [10, 36]], (u) => 3 + u * 5, { n: 5 })), rgba('#44548e', 0.26), { clip: b, blur: 1.2 });
+  P.detail(poly(ribbon([[-8, 2], [-9, 18], [-7, 34]], () => 2.4, { n: 5 })), rgba('#ffffff', 0.2), { clip: b, blur: 0.8 });
+  const s = k % 2 ? -1 : 1;
+  P.detail(poly(ribbon([[0.6 * s, 28], [-4 * s, 22], [3.4 * s, 15], [-1.6 * s, 8]], (u) => 3.4 - 1.9 * u, { n: 8 })), rgba('#fff4e4', 0.92));
+}, { out: '#7281b4', lw: LW }));
+export const noticePiece = (k) => loose(piece(`ss:notice:${k}`, [-18, -3, 18, 22], (P) => {
+  const s = poly([[-15, 0.6], [15, 0], [15.6, 17], ...cr([[15.6, 17], [4, 18.4], [-15.4, 17.6]], false, 4)]);
+  P.add(s, lin(-12, 0, 12, 18, [[0, '#fffef6'], [1, '#f6e4c6']]));
+  write(P, 0, 9.8, ['RENT', 'RENT?', 'RENT!'][k], 8.6, '#c85f5c', { max: 25 });
+  P.detail(ell(0, 1.6, 1.7), C.bill[1]);
+  P.detail(ell(-0.5, 1.1, 0.6), '#ffffff');
+}, { out: '#c6a58c', lw: 1 }));
+// a paper lantern: ribs you can tell by the light on them, dark caps, one tassel
+export const lanternPiece = () => loose(piece('ss:lantern', [-14, -5, 14, 38], (P) => {
+  P.add(box(-1, 27, 1, 35, 1), C.gold[2], true, { lc: INK.gold, lw: 0.9 });
+  const b = poly(cr([[-5, 0], [-11, 6], [-12, 14], [-10.4, 22], [-5, 27], [5, 27], [10.4, 22], [12, 14], [11, 6], [5, 0]], true, 5));
+  P.add(b, lin(-11, 2, 11, 26, [[0, '#ffd6ae'], [0.45, '#fba284'], [1, '#dc6c66']]));
+  for (let y = 4; y < 27; y += 4.6) P.detail(poly(ribbon([[-13, y], [0, y + 1.8], [13, y]], () => 1.5, { n: 6 })), rgba('#c2545a', 0.2), { clip: b });
+  P.detail(ell(0, 14, 7, 8), lin(0, 6, 0, 22, [[0, rgba('#fff4cc', 0.6)], [1, rgba('#fff4cc', 0.1)]]), { clip: b, blur: 2 });
+  P.detail(ell(-5.6, 8.4, 2.3, 4, 0.5), rgba('#ffffff', 0.6), { clip: b, blur: 0.6 });
+  for (const y of [-3, 25.6]) P.add(box(-5, y, 5, y + 4, 1.4), round(-5, 5, [W[1], W[2], W[3]]), true, { lc: INK.wood });
+}, { out: INK.bill, lw: LW }));
+export const chimneyPiece = () => footed(piece('ss:chimney', [-24, -74, 24, 8], (P) => {
+  const b = soft([[-17.4, 6], [-12, -62], [12, -62], [17.4, 6]], 1.5);
+  P.add(b, round(-16, 16, ['#ffdcc6', '#f2b69e', '#d08c80']));
+  for (const [x, y, w] of [[-9, -14, 9], [3, -24, 10], [-6, -37, 10], [5, -48, 8], [-10, -52, 7]]) P.detail(box(x, y, x + w, y + 5, 1.6), rgba('#c27c74', 0.32), { clip: b });
+  P.add(box(-17, -70, 17, -59, 4.5), round(-17, 17, [R[0], R[1], R[2]]), true, { lc: INK.stone });
+  P.detail(ell(0, -67.6, 12, 2.2), '#b98a86');
+  foot(P, b, -16, 16);
+}, { out: '#bb8078', lw: LW }));
 
-// ---------- the mural's frame, and the duck ----------
-export const muralFramePiece = (w, h) => piece(`ss:mural:${w}:${h}`, [-w / 2 - 18, -h - 24, w / 2 + 18, 2], (P) => {
-  for (const s of [-1, 1]) {
-    const x = s * (w / 2 + 5);
-    P.add(box(x - 7, -h - 4, x + 7, 1, 3), lin(x - 7, 0, x + 7, 0, [[0, R[0]], [0.5, R[1]], [1, R[2]]]));
-    for (let k = 1; k < h / 26; k++) P.stroke([[x - 6, -k * 26], [x + 6, -k * 26]], rgba(R[3], 0.5), 1);
-    P.add(ell(x, -h - 14, 8), up(-h - 22, -h - 6, ['#c8f4dc', C.jade[1], C.jade[3]]), true, { lc: '#1d5c50' });
-    P.detail(ell(x - 2.4, -h - 17, 2.4, 1.6), rgba('#ffffff', 0.85));
-  }
-  P.add(box(-w / 2 - 14, -h - 10, w / 2 + 14, -h + 1, 4), up(-h - 10, -h, [R[0], R[1], R[2]]));
+// ---------- the frame round the tiles over the Grand Bath ----------
+export const muralFramePiece = (w, h) => piece(`ss:mural:${w}:${h}`, [-w / 2 - 14, -h - 16, w / 2 + 14, 2], (P) => {
+  const f = poly([[-w / 2, 2], [-w / 2 - 9, 2], [-w / 2 - 9, -h - 4], ...cr([[-w / 2 - 8.4, -h - 7.4], [-w / 2 - 6.4, -h - 10], [-w / 2 - 3, -h - 11.2]], false, 5), [0, -h - 13], ...cr([[w / 2 + 3, -h - 11.2], [w / 2 + 6.4, -h - 10], [w / 2 + 8.4, -h - 7.4]], false, 5), [w / 2 + 9, -h - 4], [w / 2 + 9, 2], [w / 2, 2], [w / 2, -h], [-w / 2, -h]]);
+  P.add(f, lin(-w / 2, -h, w / 2, 0, [[0, R[0]], [0.5, R[1]], [1, R[2]]]));
+  shine(P, f, [[-w / 2 - 5, -h * 0.5], [-w / 2 - 4, -h - 3], [-w / 2 + 14, -h - 9], [w * 0.1, -h - 10]], 2, 0.8);
+  P.detail(box(-w / 2 - 1, -h - 3, w / 2 + 1, -h), rgba('#9a7080', 0.26), { clip: f });
 }, STONE);
-export const duckPiece = () => {
-  const pc = piece('ss:duck', [-16, -24, 19, 4], (P) => {
-    P.add(poly(cr([[10, -15.6], [16, -14], [15.6, -12.4], [10.6, -11]], true, 3)), '#ff9a5c');
-    P.add(poly(cr([[-14, -12], [-6, -8], [2, -9], [10, -5], [9, 2], [-8, 2]], true, 5)), up(-12, 2, ['#fff4a8', '#ffdc5e', '#f2b23e']));
-    P.add(ell(5, -14, 7), up(-21, -7, ['#fff4a8', '#ffe06a', '#f6c04a']));
-    P.detail(ell(7, -15.4, 1.3, 1.7), '#4a3444');
-    P.detail(ell(7.4, -16, 0.5), '#ffffff');
-    P.detail(ell(-3, -3.6, 4.4, 2.4, -0.3), '#f2b23e');
-  }, { out: '#a0682c', lw: 1.3 });
-  pc.plant = false;
-  return pc;
-};
-export { ell };
-export const pegPiece = () => {
-  const pc = piece('ss:peg', [-4, -8, 4, 7], (P) => {
-    P.add(box(-2, -6, 2, 5, 1), up(-6, 5, [C.gold[0], C.gold[1], C.gold[2]]));
-    P.stroke([[0, -1], [0, 5]], '#7a4a2a', 0.8);
-  }, { out: '#7a4a2a', lw: 1 });
-  pc.plant = false;
-  return pc;
-};
-// a Lamia somebody made out of snow: coils, a round body, a towel for a shawl; her head is its own piece and leans
-export const snowladyPiece = () => piece('ss:snowlady', [-38, -50, 38, 2], (P) => {
-  const c = [C.snow[0], C.snow[1], C.snow[2]];
-  P.add(poly(ribbon([[14, -5], [26, -6], [33, -12], [34, -19]], (u) => 11 - u * 7, { n: 6 })), up(-20, 0, c));
-  P.add(ell(0, -8, 30, 9.6), up(-18, 2, c));
-  P.add(ell(-1, -19, 22, 8.4), up(-28, -10, c));
-  P.add(ell(0, -34, 13.4, 14), up(-48, -20, c));
-  P.stroke(cr([[-24, -7], [-8, -2], [14, -3]], false, 5), rgba(C.snow[3], 0.4), 1.4);
-  P.stroke(cr([[-17, -17], [-3, -13], [13, -15]], false, 5), rgba(C.snow[3], 0.4), 1.4);
-  for (const y of [-30, -25]) P.detail(ell(1, y, 1.3), '#5a6088');
-}, { out: C.snow[3], lw: 1.5 });
-export const snowheadPiece = (shut) => {
-  const pc = piece(`ss:snowhead:${shut}`, [-18, -30, 18, 8], (P) => {
-    P.add(ell(0, -10, 12.6, 11.6), up(-22, 2, [C.snow[0], C.snow[1], C.snow[2]]));
-    // a bun with a stick through it, as she wears hers
-    P.stroke([[-9, -27], [10, -20]], W[2], 2.2);
-    P.add(ell(0, -23, 6.4, 5), up(-28, -18, [C.snow[0], C.snow[1], C.snow[2]]));
-    for (const x of [-4.4, 4.4]) {
-      if (shut) P.stroke(cr([[x - 2.4, -10], [x, -8.8], [x + 2.4, -10]], false, 4), '#4a5078', 1.5);
-      else P.detail(ell(x, -10, 1.9, 2.3), '#4a5078');
-      P.detail(ell(x * 1.7, -5.6, 2.3, 1.4), 'rgba(255,150,176,0.65)');
-    }
-    P.stroke(cr([[-2.6, -5], [0, -3.4], [2.6, -5]], false, 4), '#4a5078', 1.3);
-  }, { out: C.snow[3], lw: 1.5 });
-  pc.plant = false;
-  return pc;
-};
+export const pegPiece = () => loose(piece('ss:peg', [-4, -7, 4, 7], (P) => {
+  P.add(poly(cr([[-1.8, -5], [1.8, -5], [2.2, 4.6], [-2.2, 4.6]], true, 3)), round(-2, 2, ['#fbe6c4', W[0], W[2]]));
+}, { out: INK.wood, lw: 0.9 }));
+// the brass mouth the soap bubbles come out of
+export const spoutPiece = () => piece('ss:spout', [-20, -24, 20, 3], (P) => {
+  const c = [C.gold[0], C.gold[1], C.gold[3]];
+  P.add(box(-10, -13, 10, 1, 1), round(-10, 10, c));
+  P.add(box(-14, -19, 14, -12, 3), round(-14, 14, c));
+  P.detail(ell(0, -17.6, 11, 1.4), '#a8794f');
+  shine(P, null, [[-9, -14.4], [2, -14.4]], 1.2, 0.7);
+}, { out: INK.gold, lw: LW });

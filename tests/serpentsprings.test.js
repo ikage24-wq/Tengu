@@ -24,7 +24,7 @@ test('the cliff is all there, ledge by ledge', () => {
   for (const p of M.platforms) assert.ok(p.bare && M.underfoot[p.art], `the ledge at ${p.x},${p.y} has no look or no sound`);
   assert.deepEqual(M.zones.map((z) => z.name), ['Hot Spring Pools', 'The Tiled Terraces', 'The Grand Bath', 'Snowmelt Top']);
   assert.deepEqual(L.BATHS.map((b) => b.name), ['wash', 'rinse', 'milk', 'long', 'scrub', 'towels', 'own', 'bubble', 'grand']);
-  for (const k of ['FOOT', 'FALLS', 'MURAL', 'SHOES', 'KIOSK', 'SCALE', 'SAUNA', 'DESK', 'BASKET', 'PARASOL', 'HOUSE', 'CHIMNEY', 'DUCK', 'GROUT', 'TRELLIS', 'SNOWLADY', 'PAIL', 'TUB', 'LIFT']) assert.ok(L[k], `${k} is gone`);
+  for (const k of ['FOOT', 'FALLS', 'MURAL', 'SHOES', 'KIOSK', 'SAUNA', 'PARASOL', 'HOUSE', 'CHIMNEY', 'ROSEBUSH', 'PAIL', 'TUB', 'LIFT']) assert.ok(L[k], `${k} is gone`);
   assert.deepEqual(L.TAPS.map((t) => t.say), ['HOT', 'HOTTER', 'TOO HOT']);
 });
 

@@ -16,7 +16,7 @@ export const wordWide = (s) => s.length * 6 - 1; // in tiles
 // ---- the design: what the tile at (cx, cy) (its middle, in the map) shows, as an index into the two palettes ----
 // 0,1,2 the glaze behind; 3 its border; 4 letters' ground; 5 letters; 6.. the serpent
 const COLD = ['#dcefe9', '#edf8f2', '#c9e4de', '#f3ead2', '#f4e6dc', '#e3cfc4', '#b7d8cb', '#c4e2d2', '#d2ecda', '#e0f3e2', '#ece9c9', '#fbf8e8', '#b9d3d6', '#f0d9cd'];
-const WARM = [C.teal[1], C.teal[0], C.teal[2], C.gold[1], C.bill[1], C.gold[0], C.jade[3], C.jade[2], C.jade[1], C.jade[0], C.gold[1], '#fff4d6', '#17384e', C.bill[0]];
+const WARM = [C.teal[1], C.teal[0], C.teal[2], C.gold[1], C.bill[1], C.gold[0], C.jade[3], C.jade[2], C.jade[1], C.jade[0], C.gold[1], '#fff4d6', '#2f6275', C.bill[0]];
 
 function nearSpine(S, x, y) {
   let best = null;
@@ -198,15 +198,16 @@ function paintTiles(g, L, S, w, x0, y0, x1, y1, warm) {
   g.beginPath();
   g.rect(0, 0, x1 - x0, y1 - y0);
   g.clip();
-  g.fillStyle = warm ? '#1b4a5e' : '#a9c9c6';
+  g.fillStyle = warm ? '#33707f' : '#d3e4df';
   g.fillRect(0, 0, x1 - x0, y1 - y0);
-  const pal = warm ? WARM : COLD;
+  // (cold, the plain glaze is nearly one colour: only the serpent and the letters show in it, faintly)
+  const pal = warm ? WARM : COLD.map((c, k) => (k === 1 || k === 2 ? mixHex(c, COLD[0], 0.62) : c));
   for (let y = y0; y < y1; y += CELL) for (let x = x0; x < x1; x += CELL) {
     const i = Math.round((x - w.x0) / CELL);
     const j = Math.round((y - w.y0) / CELL);
     const k = design(L, S, w, i, j, x + 3, y + 3, rows);
     const h = hash(Math.round(x / CELL) + 7, Math.round(y / CELL) + 3);
-    const c = mixHex(pal[k], h > 0.5 ? '#ffffff' : warm ? '#1d3a5a' : '#8fb4b0', Math.abs(h - 0.5) * (warm ? 0.26 : 0.16));
+    const c = mixHex(pal[k], h > 0.5 ? '#ffffff' : warm ? '#1d3a5a' : '#8fb4b0', Math.abs(h - 0.5) * (warm ? 0.13 : 0.07));
     const a = x - x0;
     const b = y - y0;
     g.fillStyle = c;
@@ -214,15 +215,15 @@ function paintTiles(g, L, S, w, x0, y0, x1, y1, warm) {
     g.roundRect(a + 0.35, b + 0.35, 5.3, 5.3, 1);
     g.fill();
     // its glaze: lit along the top, a little dark along the bottom
-    g.fillStyle = `rgba(255,255,255,${warm ? 0.3 : 0.6})`;
+    g.fillStyle = `rgba(255,255,255,${warm ? 0.24 : 0.3})`;
     g.fillRect(a + 1, b + 0.8, 4, 0.8);
-    g.fillStyle = warm ? 'rgba(20,40,70,0.2)' : 'rgba(90,120,135,0.16)';
+    g.fillStyle = warm ? 'rgba(40,70,100,0.14)' : 'rgba(120,150,160,0.08)';
     g.fillRect(a + 0.9, b + 4.6, 4.2, 0.8);
   }
   // the shade under a terrace's lip, and toward the bottom of the ground
   const s = g.createLinearGradient(0, w.y0 - y0, 0, w.y0 - y0 + 22);
-  s.addColorStop(0, rgba('#3a4a6a', 0.3));
-  s.addColorStop(1, rgba('#3a4a6a', 0));
+  s.addColorStop(0, rgba('#7d6f92', 0.3));
+  s.addColorStop(1, rgba('#7d6f92', 0));
   if (w.kind !== 'mural') {
     g.fillStyle = s;
     g.fillRect(0, w.y0 - y0, x1 - x0, 22);
@@ -231,7 +232,7 @@ function paintTiles(g, L, S, w, x0, y0, x1, y1, warm) {
     const q = g.createLinearGradient(0, 0, x1 - x0, 0);
     q.addColorStop(0, rgba('#ffffff', 0.16));
     q.addColorStop(0.5, rgba('#ffffff', 0));
-    q.addColorStop(1, rgba('#3a4a6a', 0.26));
+    q.addColorStop(1, rgba('#7d6f92', 0.24));
     g.fillStyle = q;
     g.fillRect(0, 0, x1 - x0, y1 - y0);
   }

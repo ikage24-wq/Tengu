@@ -14,7 +14,7 @@ export const FACE = 66;
 export const PIER = 42;
 export const BATH = { surf: -12, rim: -20 };
 export const BODY = 23; // half the serpent's thickness
-export const HALF = { sign: 34, shoes: 42, wash: 34, kiosk: 62, scale: 17, sauna: 66, roller: 24, desk: 46, basket: 26, parasol: 24, grout: 46, trellis: 46, stone: 13, chimney: 24, snowlady: 34 };
+export const HALF = { sign: 26, shoes: 42, wash: 38, kiosk: 62, sauna: 76, roller: 22, parasol: 24, rosebush: 52, stone: 13, chimney: 20 };
 
 // (every tile sits on the world's own sixes, so warmth colours whole tiles)
 export const grid = (v) => Math.ceil(v / CELL) * CELL;
@@ -47,9 +47,9 @@ function build(map) {
     LIFT: (map.updrafts ?? []).find((u) => u.kind === 'boiler') ?? null,
     DOORS: map.portals.filter((p) => p.art).map((p) => ({ id: p.id, x: p.x, y: p.y ?? GY, ...p.art })),
     FOOT: one('footbath'), FALLS: one('falls'), PIERS: all('pier'), MURAL: one('mural'), SPILLS: all('spill'), BILLS: all('bill'),
-    SIGNS: all('sign'), SHOES: one('shoes'), WASH: all('wash'), KIOSK: one('kiosk'), SCALE: one('scale'), SAUNA: one('sauna'),
-    ROLLERS: all('roller'), DESK: one('desk'), BASKET: one('basket'), PARASOL: one('parasol'), HOUSE: one('bathhouse'),
-    CHIMNEY: one('chimney'), DUCK: one('duck'), GROUT: one('grout'), TRELLIS: one('trellis'), SNOWLADY: one('snowlady'),
+    SIGNS: all('sign'), SHOES: one('shoes'), WASH: all('wash'), KIOSK: one('kiosk'), SAUNA: one('sauna'),
+    ROLLERS: all('roller'), PARASOL: one('parasol'), HOUSE: one('bathhouse'),
+    CHIMNEY: one('chimney'), ROSEBUSH: one('rosebush'),
     LAMPS: (map.lamps ?? []).filter((l) => l.art === 'stone').map((l) => ({ ...l, y: l.y + 36, glow: l.y })),
     NODES: map.nodes ?? [],
   };
@@ -82,9 +82,9 @@ function build(map) {
 export const floorsUp = (L) => [...L.BATHS, ...L.ROCKS, L.SNOW, L.BRIDGE, L.ROOF, L.HUT, ...L.POLES, ...L.SHEETS, ...L.SOAPS, L.STOOL, L.TUB].map((p) => ({ x0: p.x0, x1: p.x1, y: p.y }));
 
 const DOOR = {
-  cave: ["the Crystal Cave's tunnel", -60, 60, 'the springs\' steam is drawn into its mouth in long curls; its crystals glint; a lilac glow breathes inside'],
+  cave: ["the Crystal Cave's tunnel", -60, 60, 'the springs\' steam is drawn into its mouth in long curls; its crystals catch the light; a lilac glow breathes inside'],
   peak: ['the snowy arch up to Frozen Peak', -48, 48, 'cold daylight breathes inside it; its icicles drip; snow drifts out of it'],
-  candy: ['the pink sugar-rock arch to the Candy Volcano road', -50, 50, 'its sugar crystals twinkle in turn; a caramel glow breathes inside; pink motes rise from its mouth'],
+  candy: ['the pink sugar-rock arch to the Candy Volcano road', -50, 50, 'the sugar on it catches the light; a caramel glow breathes inside; pink motes rise from its mouth'],
   grotto: ["the rose arch behind the falls: Lilith's Rose Grotto", -52, 52, 'the falls pour in front of it; its roses breathe and drop petals; thorny roses fill it until the story opens it'],
 };
 export function thingsOf(map) {
@@ -95,20 +95,15 @@ export function thingsOf(map) {
     out.push({ x: d.x, y: d.y, name, x0, x1, life, foot: [Math.max(x0, -d.x), Math.min(x1, L.WIDTH - d.x)] });
   }
   const put = (o, half, name, life, extra = {}) => o && out.push({ x: o.x, y: o.y, name, x0: -half, x1: half, life, ...extra });
-  for (const s of L.SIGNS) put(s, HALF.sign, `a sign of wet bath tiles: ${s.say.replace('|', ' ')}`, 'drops run down its wet tiles and a shine slides over them');
+  for (const s of L.SIGNS) put(s, HALF.sign, `a cypress sign: ${s.say.replace('|', ' ')}`, 'a drop gathers along its lower edge, hangs, and falls; it rocks when you pass');
   put(L.SHOES, HALF.shoes, 'the shoe shelf (one pair of slippers, the rest empty: Lamias have no feet)', 'the slippers shuffle as you pass, hoping');
-  for (const w of L.WASH) put(w, HALF.wash, 'a washing place: mirror, stool and bucket', 'its mirror is fogged; it clears where you stand and fogs again; its tap drips');
-  put(L.KIOSK, HALF.kiosk, 'the milk stall', 'its bottles wobble in the ice as you pass; cold mist rolls off the counter; its paper lanterns breathe');
-  put(L.SCALE, HALF.scale, 'the weighing scale (it measures length)', 'its needle swings round when you step by and settles');
-  put(L.SAUNA, HALF.sauna, 'the sauna hut', 'steam pushes its door open a crack in slow breaths; its stones glow');
+  for (const w of L.WASH) put(w, HALF.wash, 'a washing place: mirror, stool and bucket', 'its mirror is fogged; it clears where you stand and fogs again; a drop runs down it');
+  put(L.KIOSK, HALF.kiosk, 'the milk stall', 'its bottles wobble in the ice as you pass; cold mist rolls off the counter');
+  put(L.SAUNA, HALF.sauna, 'the sauna hut', 'steam builds up inside, shoves its door open, and the door swings to again');
   for (const r of L.ROLLERS) put(r, HALF.roller, 'a giant scrubbing brush', 'it spins up when you run through and flings foam', { low: true });
-  put(L.DESK, HALF.desk, "Grandma's desk, with the bell and the key board", 'the bell rings itself as you pass; the keys swing');
-  put(L.BASKET, HALF.basket, 'the towel basket (it says 100 towels; there are none)', 'one tiny corner of towel pokes out, then hides');
   put(L.PARASOL, HALF.parasol, "Grandma's parasol over her own bath", 'it opens a little wider as you come and drips');
-  put(L.GROUT, HALF.grout, 'the last of the tiles, a bucket of grout and a trowel', 'a tile slides off the stack now and then and hops back');
-  put(L.TRELLIS, HALF.trellis, "Lilith's rose trellis", 'its roses breathe and drop petals straight down');
-  put(L.SNOWLADY, HALF.snowlady, 'a snow Lamia in one of the hundred towels', 'her towel lifts in the draught from the door; her coal eyes blink; she leans to look at you');
-  put(L.CHIMNEY, HALF.chimney, "the bathhouse's chimney", 'it puffs smoke rings, big ones when the hot water runs');
+  put(L.ROSEBUSH, HALF.rosebush, "Lilith's rose bush", 'it leans and settles when the springs breathe, and its petals drift off along the ledge');
+  put(L.CHIMNEY, HALF.chimney, "the bathhouse's chimney", 'its steam climbs in one plume and leans off with the air, a great one when the hot water runs');
   for (const l of L.LAMPS) put(l, HALF.stone, 'a little stone lantern', 'its flame flickers and leans away as you pass', { low: true });
   return out;
 }
@@ -128,8 +123,8 @@ export function sourcesOf(map) {
 }
 
 export const BACK = [
-  { name: 'the sky, the sun in the haze, Frozen Peak and the pink Candy Volcano', f: 0, life: 'the volcano puffs sugar rings; light breathes through the haze' },
+  { name: 'the sky, the sun in the haze, Frozen Peak and the pink Candy Volcano', f: 0, life: 'the volcano puffs pink sugar steam; light breathes through the haze' },
   { name: 'the far valley full of springs', f: 0.05, life: 'a column of steam stands over every far spring, each on its own beat' },
-  { name: 'the white terraces: basin under basin of turquoise water', f: 0.12, life: 'water runs from basin to basin and glints; big soap bubbles drift across' },
-  { name: 'the near pillars and bamboo, soft in the steam', f: 0.24, life: 'steam banks slide past them; a bamboo fountain tips and fills' },
+  { name: 'the white terraces: basin under basin of turquoise water', f: 0.12, life: 'a glint crosses each pool in its own time' },
+  { name: 'the near pillars and bamboo, soft in the steam', f: 0.24, life: 'steam banks slide past them; the bamboo leans and comes back when the springs breathe' },
 ];

@@ -3,7 +3,7 @@
 Grandma tiled the whole cliff in a glaze that only shows its colours when it's warm, and wrote the Lamias' bill on it.
 They're cold-blooded. Nobody has ever read it. You're warm: the tiles wake up round your feet wherever you stand.
 
-Drawn in `src/render/serpentsprings/` (layout, paint, tiles, heat, land, things, back, index), from scratch: nothing of
+Drawn in `src/render/serpentsprings/` (layout, paint, letters, tiles, heat, land, things, back, index), from scratch: nothing of
 the last springs is left. The map's data is laid out from the same `layout.js`.
 
 ## The one big thing: turn a tap
@@ -17,9 +17,8 @@ the last springs is left. The map's data is laid out from the same `layout.js`.
 ## From bottom to top
 - **Hot Spring Pools** (the yard): WASH FIRST, the shoe lockers, the yuzu barrel, the HOT tap, the rinse under its spill, THE
   waterfall with Lilith's roses behind it, and the plug of the whole place.
-- **The Wash and the Scrub Hall**: three mirrors with something drawn in the steam, the long rinse, the sauna hut, the barber
-  poles, the desk with its key. West of them the towel poles, the milk stand and its scale (it says LONG), and Grandma's own
-  bath, with fish in it: the quiet one, for fishing. No Lamia goes there.
+- **The Wash and the Scrub Hall**: two steamed-up mirrors, the long rinse, the sauna hut, two tall brush rollers. West of them
+  the towel poles, the milk stand, and Grandma's own bath, with fish in it: the quiet one, for fishing. No Lamia goes there.
 - **The Bubble Bath**, three soaps on chains (ROSE, MINT, YUZU), and the **Grand Bath** under the mural.
 - **Grandma's bathhouse** with three rent notes on the door, BEST SEAT on the roof, and a line of sheets you run along to the
   snow, where the road to Frozen Peak is. Down the east side the ledges she never got to: OUT OF TILES.
@@ -34,7 +33,22 @@ waterfall carries you to the Candy Volcano's ledge. Every high road goes both wa
 - `story_5_3` done: warm again, and the roses have let go of the grotto's door.
 - `marlo_spa` done: the bathhouse is open, lit, and the rent notes are gone.
 
+## The second look, the same day: one soft look for the whole map
+The player on the maps: "to much ugly dark outlines", "maps looking a bit ugly and clutterd", "keep improving look hard".
+- Everything redrawn: thin outlines in each thing's own colour, one light from the upper left, a shadow right at every foot.
+- Cut for good: the scale, the desk, the basket, the duck, the snow lady, the loose grout, the third mirror, the drips under
+  every wall, the drawings on the mirrors. The rose trellis is a rose bush.
+- Its own brushed letters (`letters.js`) on plain planks.
+- The far view repainted without outlines: the peak, the pink volcano, a misty valley, white terraces, bamboo.
+- The falls land on the rock the Rose Grotto is in and run off its shoulders.
+- One breath of steam goes through the whole place every eleven seconds; what hangs answers in turn and rests. Under it only
+  small things go on: steam off warm stone, pools and the hotter taps, bamboo nodding, towels stirring, petals drifting.
+
 ## Lessons
+- **A soft puff has to fade on every side.** A round glow inside a flat oval keeps hard edges at top and bottom, and at night a
+  row of them looks like moths. Look at steam over a dark sky, not only over a pale one.
+- **A shape that fades into the rock must have rock behind it.** Pools past the cliff's edge left grey ghosts on the night sky.
+- **A lit top painted over a ledge must stay inside the ledge's own outline,** or the corner looks nicked.
 - **Words need a wall of their own.** The first bill had letters behind the piers and the spills. A line goes where nothing
   hangs in front of it, and the waking patch is wide enough for a few letters at once.
 - **Light on tiles is whole tiles.** The shimmer was a net of wavy lines first and looked like tangled wire. Now it's patches of
@@ -49,7 +63,7 @@ waterfall carries you to the Candy Volcano's ledge. Every high road goes both wa
 - **If the pane is hidden it stutters.** The film was walked in the studio's hidden window at a quarter speed and played back at
   normal speed (`tv/studio/maptools/springs-film.html`).
 - **What `mapcheck` still says and why it's left:** open sky counted as "bare walls" (it's a tall map with a view), ladders
-  "set down" (they stand on their kerbs), kerbs and end-stones "half buried" (a bath or a ladder stands in front), the trellis
+  "set down" (they stand on their kerbs), kerbs and end-stones "half buried" (a bath or a ladder stands in front), the leaves
   and the little points between two drips "thin".
 
 Tests: `tests/serpentsprings.test.js`.

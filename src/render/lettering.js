@@ -98,13 +98,6 @@ export const STYLES = {
   ccSmall: { font: [700, 'normal', 'Bodoni Moda', 4.6], fill: '#5a3e96', line: null, spacing: 0.9, board: 'none' },
   ccNote: { font: [700, 'normal', 'Mali', 5.5], fill: '#6a46a0', line: null, spacing: 0.2, board: 'none' },
   ccRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f2ff', line: '#4a3e7a', spacing: 0.5, board: 'none' },
-  // Serpent Springs (render/serpentsprings/): Grandma's round, friendly swash, one letter to a wet bath tile; the same
-  // hand on her enamel taps, her soaps and the best seat; and her neat small writing on paper.
-  ssTile: { font: [700, 'normal', 'Cherry Swash', 11.5], fill: '#2d4f74', line: null, spacing: 0, board: 'none' },
-  ssTap: { font: [700, 'normal', 'Cherry Swash', 7.5], fill: '#fff6ea', line: null, spacing: 0, board: 'none' },
-  ssSoap: { font: [700, 'normal', 'Cherry Swash', 10], fill: '#9a4a6c', line: null, spacing: 1.6, board: 'none' },
-  ssSeat: { font: [700, 'normal', 'Cherry Swash', 8.5], fill: '#fff2d0', line: '#74483a', spacing: 0.6, board: 'none' },
-  ssNote: { font: [700, 'normal', 'Mali', 5], fill: '#6a4434', line: null, spacing: 0, board: 'none' },
   // Frozen Peak (render/frozenpeak/): the snow women's own hand, frosty blue on white boards; their summer signs in a
   // warm holiday red; the snow-cone stall's awning lettering; the summit's star sign in a thin silvery italic.
   fpSummer: { font: [700, 'normal', 'Cherry Swash', 8.5], fill: '#e0604a', line: '#fff8ee', spacing: 0.8, board: 'none' },
