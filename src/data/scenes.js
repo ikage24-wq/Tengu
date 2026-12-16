@@ -411,7 +411,7 @@ export const SIDE_SCENES = {
     { who: 'player', text: "Rowan. What is the rope actually for?" },
     { together: [{ wait: 0.6 }, { face: 'rowan', to: 1 }] },
     { who: 'rowan', text: "Every knight of the Crag stands one night's watch on the Starlit Terrace. The top of the Sky Garden. Brann did his at sixteen. Tora did hers twice, for fun.", mood: 'sad' },
-    { who: 'rowan', text: "I'm the biggest knight on the island, and I've never been higher than my own hut's roof. I get dizzy on the arena steps. I'm scared of heights. There. I said it out loud.", mood: 'sad' },
+    { who: 'rowan', text: "I'm the biggest knight on the island, and I've never been higher than my own hut's roof. I get dizzy up on the arena. I'm scared of heights. There. I said it out loud.", mood: 'sad' },
     { together: [{ face: 'rowan', to: 'player' }, { emote: 'rowan', kind: 'heart', dur: 1.2 }] },
     { who: 'rowan', text: "...You didn't laugh. Nobody's ever not laughed.", mood: 'happy' },
   ],
@@ -902,8 +902,8 @@ export const SIDE_SCENES = {
     { together: [{ fx: 'sparks', at: 'tora', n: 14 }, { shake: 1.2, dur: 0.3 }, { emote: 'player', kind: 'sparkle', dur: 1.2 }] },
     { who: null, text: "Tora sharpens everything you own, including a spoon you didn't know you had. Two of the boards she hides behind her back. Very badly." },
     { who: 'player', text: 'What are those two for?' },
-    // (Ember Crag's remake: the Great Forge stands at the east end of Forge Row, its bellows on its east side)
-    { together: [{ walk: 'player', to: 3700, speed: 80 }, { cam: { x: 4150, y: 840 }, dur: 1.4 }, { emote: 'tora', kind: 'sweat', dur: 1.4 }] },
+    // (the Great Forge lies at the east end of Forge Row, her mouth to the west, her bellows to the east)
+    { together: [{ walk: 'player', to: 3700, speed: 80 }, { cam: { x: 4200, y: 814 }, dur: 1.4 }, { emote: 'tora', kind: 'sweat', dur: 1.4 }] },
     { together: [{ face: 'player', to: 1 }, { face: 'tora', to: 1 }] },
     { who: null, text: "Next door, the Great Forge's giant bellows hang limp, like a balloon the morning after a party. It hasn't roared since the wind stopped." },
     { together: [{ cam: ['tora', 'player'], dur: 1.2 }, { face: 'tora', to: 'player' }, { face: 'player', to: 'tora' }] },
@@ -911,7 +911,7 @@ export const SIDE_SCENES = {
   ],
   tora_bellows_done: [
     { who: 'tora', text: "Wings stitched, handles on. I'll pump, {name}. You stand by the fire and look heroic. You're good at that part.", mood: 'happy' },
-    { together: [{ walk: 'tora', to: 4240, speed: 200 }, { walk: 'player', to: 4090, speed: 160 }] },
+    { together: [{ walk: 'tora', to: 4196, speed: 200 }, { walk: 'player', to: 3892, speed: 160 }] },
     { together: [{ face: 'tora', to: 'player' }, { face: 'player', to: 'tora' }, { cam: ['tora', 'player'], dur: 0.6 }] },
     { together: [{ jump: 'tora', height: 12 }, { fx: 'dust', at: 'tora', n: 8 }, { fx: 'sparks', at: 'player', n: 6 }] },
     { together: [{ jump: 'tora', height: 12 }, { fx: 'dust', at: 'tora', n: 8 }, { fx: 'sparks', at: 'player', n: 10 }, { emote: 'player', kind: '!', dur: 1 }] },
@@ -935,7 +935,7 @@ export const SIDE_SCENES = {
   ],
   cores_done: [
     { who: 'tora', text: 'Cores in the hearth. Stand by the fire, {name}. Do the face. The brave face. Perfect.', mood: 'happy' },
-    { together: [{ walk: 'tora', to: 4240, speed: 200 }, { walk: 'player', to: 4090, speed: 160 }] },
+    { together: [{ walk: 'tora', to: 4196, speed: 200 }, { walk: 'player', to: 3892, speed: 160 }] },
     { together: [{ face: 'tora', to: 'player' }, { face: 'player', to: 'tora' }, { cam: ['tora', 'player'], dur: 0.6 }] },
     { together: [{ jump: 'tora', height: 12 }, { fx: 'dust', at: 'tora', n: 8 }, { fx: 'sparks', at: 'player', n: 8 }] },
     { together: [{ shake: 4, dur: 0.7 }, { fx: 'sparks', at: 'player', n: 36 }, { fx: 'sparkle', at: 'tora', n: 12 }, { flash: '#ffd8a0' }] },
@@ -1147,7 +1147,7 @@ export const SIDE_SCENES = {
   brann_howl_done: [
     { together: [{ walk: 'player', to: 'brann', gap: 44, speed: 70 }, { fx: 'sparkle', at: 'player', n: 10 }] },
     { who: 'player', text: "Twenty-five of the pack, and it never cracked. Not once. One wolf licked it." },
-    // (Ember Crag's remake put Tora's forge at the far end of town: she comes running in from just off-screen, by Rowan's)
+    // (Tora's forge is at the far end of town: she comes running in from just off-screen, by Rowan's)
     { together: [{ emote: 'brann', kind: 'sweat', dur: 1.6 }, { wait: 0.8 }, { place: 'tora', x: 1440 }] },
     { who: 'brann', text: "Hearthguard... I left that gatehouse at dawn and never went back. I always thought I'd failed.", mood: 'sad' },
     { together: [{ walk: 'tora', to: 'brann', gap: 28, speed: 150 }, { walk: 'player', away: 'brann', by: 36, speed: 70 }] },

@@ -24,7 +24,7 @@ const WANT = {
   glade: { ledges: { balcony: 'wood', rail: 'wood', box: 'wood', billboard: 'wood' }, floor: [[1200, 'grass']] },
   // (its kite flies: tests/stonewind.test.js)
   canyon: { ledges: { wave: 'stone', cloud: 'cloud', devil: 'stone', door: 'wood', boat: 'wood', band: 'stone', bath: 'stone', bed: 'cloud', swirl: 'stone', shelf: 'stone' }, floor: [[100, 'sand']] },
-  crag: { ledges: { roof: 'stone', rock: 'stone', guard: 'stone', terrace: 'stone', chimney: 'stone' }, floor: [[1500, 'sand']] },
+  crag: { ledges: { shield: 'wood', horn: 'stone', dome: 'stone', fist: 'stone', file: 'stone', rung: 'stone', ingot: 'stone', chain: 'stone', rock: 'stone', guard: 'stone', pommel: 'stone', handle: 'wood', face: 'stone', crucible: 'stone', back: 'stone', wing: 'wood', joint: 'stone', tail: 'stone' }, floor: [[300, 'sand'], [1900, 'stone'], [3000, 'sand']] },
   grove: { ledges: { bough: 'wood', crown: 'wood', balcony: 'wood', deck: 'wood' }, floor: [[1000, 'grass']] },
   ruins: { ledges: { gatehouse: 'stone', rampart: 'stone', yard: 'stone', tower: 'stone' } },
   shrine: { ledges: { bough: 'wood' }, floor: [[200, 'stone']] },

@@ -185,3 +185,14 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
   paint does.**
 - Went wrong at first: companions couldn't find a way up to a ledge 92 high. **Player's jump 100, companions' 88: keep steps
   at 86 or less.**
+
+**Ember Crag (2026-12-16).** A giant's tools with people living in them.
+- Worked: one change of size made the whole town. Every building is one thing you know, very big, so nothing needs explaining.
+- Worked: the high road runs over the tools in the order she'd have laid them down; each one is climbed the way it's shaped.
+- Worked: heat is the thread. It creeps down the rock's cracks, along the street and through the dragon with every breath, so
+  big still things move without moving.
+- Went wrong at first: signs of hot iron went dull under the night. **What gives its own light must stay bright at night.**
+- Went wrong at first: high ledges had only pale sky to look at. **Give the far view one thing that travels across it** (a line
+  of ore buckets).
+- Went wrong at first: an edge drawn in two pieces broke where the pieces met. **Each piece needs the true ends of the shape,
+  not just the part it shows.**

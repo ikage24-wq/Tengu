@@ -51,6 +51,26 @@
       }
     }
   },
+  "crag": {
+    "at": "2026-12-16",
+    "said": "heavily polish them make them feel alive, unique fun, fitting their own theme, and then heavily recheck them (standing order 2026-12-16; every finding looked at)",
+    "score": 30,
+    "checks": {
+      "bare-walls": {
+        "bad": 0,
+        "warn": 8,
+        "value": 0.127
+      },
+      "fight-band": {
+        "bad": 0,
+        "warn": 2
+      },
+      "tips": {
+        "bad": 10,
+        "warn": 0
+      }
+    }
+  },
   "dawnbeach": {
     "at": "2026-12-15",
     "said": "otherwise this is good, and seems a bit cohesive ... this seems really nice so far",

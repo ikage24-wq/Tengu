@@ -14,7 +14,7 @@ import { drawDawnStreet } from './dawnbeach/index.js';
 import { drawFieldStreet } from './practicefield/index.js';
 import { drawDockStreet } from './sunnydock/index.js';
 import { drawStoneStreet } from './stonewind/index.js';
-import { drawCragStreet } from './embercrag/index.js';
+import { drawIronStreet } from './hotiron/index.js';
 import { drawRidgeStreet } from './moonlitridge/index.js';
 import { drawGroveStreet } from './moonleafgrove/index.js';
 import { drawRuinsStreet } from './twilightruins/index.js';
@@ -534,8 +534,8 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   if (drawCoinStreet(ctx, map, cam, width, time, hero)) return;
   // Lantern Lagoon too (render/lanternlagoon/).
   if (drawLanternStreet(ctx, map, cam, width, time, hero)) return;
-  // Ember Crag paints its own buildings, stove, bench and machine (render/embercrag/).
-  if (drawCragStreet(ctx, map, cam, width, time, hero)) return;
+  // Ember Crag paints its own buildings, stove, bench and machine (render/hotiron/).
+  if (drawIronStreet(ctx, map, cam, width, time, hero)) return;
   // Moonleaf Grove paints its own buildings, stove, bench and machine (render/moonleafgrove/).
   if (drawGroveStreet(ctx, map, cam, width, time, hero)) return;
   const ground = (wx) => snap(groundAt(map, wx) - cam.y);

@@ -1,5 +1,5 @@
 // Where everything in painted Moonleaf Grove stands, read from its map (data/maps.js grove, and any layout edited in
-// Tengu Studio laid over it), like Ember Crag's (render/embercrag/layout.js). Nothing here is a position of its own:
+// Tengu Studio laid over it), like Ember Crag's (render/hotiron/layout.js). Nothing here is a position of its own:
 // Lantern Lane, the Moon Tree's lap (the plaza, up its two great roots) and the Rune Garden are the map's terrain; the
 // Moon Tree, its homes, Nim's Spells, Yuzu's and Celeste's houses, the Mage Tower, the Starchime Tower, the moon dial,
 // Posy's board and the candle signs are its `scenery`; the boughs, the crown, the tower's balcony and deck are its
