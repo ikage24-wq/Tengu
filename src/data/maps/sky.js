@@ -1,91 +1,108 @@
 import { SPOT } from '../gathering.js';
 
-// Sky Garden (remade from scratch 2026-12-11 from the player's pick "C", Bottle Garden; docs/remakes/sky-garden.md):
-// painted (render/bottlegarden/, `painted: 'bottlegarden'`), tall, zones by height. The whole garden grows inside one
-// giant glass bottle lying on its side in the clouds, label and all ("SKY GARDEN keep UPRIGHT"). Its cork is half
-// out and cocked up in the neck; the cork's string hangs down to the cloud floor and is the climb: up the string, in
-// under the cork through the neck, down the soil bank into the garden: soil, a round hill with round trees, a pond,
-// moss ledges, its own little rain cloud raining on it, and a note on the bank: WATER ME - the garden. The Snowpuff
-// Hares live in there. The Glass Snails polish the top of the glass, wide as a beach; the skyward wind beside the bottle's
-// base lifts you up to them. A cloud caught on the bottle's shoulder carries the beach on over the neck, cloud steps
-// lead up to the Starlit Terrace cloud with Rowan's watch box, and the Comet Goldfish swim up there. On the cloud
-// floor: the way to the Crystal Cave (west), Theatre Row's stage door, the fishing gap in the east cloud, and the cloud
-// step to Frozen Peak; the way on to Starfall Heights is at the top right.
+// Sky Garden (remade from scratch 2026-12-16; docs/remakes/sky-garden.md): the garden broke out of its bottle, and it's
+// hiding very badly all over the sky. Painted (render/bottlegarden/, `painted: 'bottlegarden'`), zones by height.
+// The great glass bottle (the player's pick, 2026-12-11) lies tipped in the clouds, its neck uphill. Inside it's the scene
+// of the escape: the pond the Marimos stayed in, tally marks scratched on the glass, a decoy bush made of a broom (STILL
+// HERE), name stakes by empty holes, a spoon by the heap the garden climbed out on, and a rope of knotted leaves out of
+// the neck. Outside, on islands of cloud with their turf still on, everybody's in disguise: a hedge with cloud pinned to
+// it (JUST A CLOUD), trees in cloud wigs, sunflowers that look the other way, pots that tiptoe while nobody's near.
+// In the west, a bean in a bed marked DO NOT WATER. Step on it and it's watered: it throws you up to the Roost, and the
+// whole garden's cover is blown, every flower in the sky open at once behind you, till they've all hidden again.
+// The Marimos live on the cloud floor and in the bottle, the Glass Snails polish its top and keep the Roost, the Comet
+// Goldfish swim over the Starlit Terrace, where Rowan stands his watch. Nimbelle, the bottle's own rain cloud, sulks on the
+// cloud floor under it (data/maps.js: 700..1900 of the floor is hers).
+// Doors: Crystal Cave (the floor's west end), Theatre Row and Frozen Peak (its east), Starfall Heights (the terrace).
+const isle = (x0, x1, y, o = {}) => ({ x: x0, y, w: x1 - x0, bare: true, art: 'isle', noRope: true, ...o });
+const tuft = (x0, x1, y, o = {}) => ({ x: x0, y, w: x1 - x0, bare: true, art: 'tuft', noSpawn: true, ...o });
+const bed = (x0, x1, y) => ({ x: x0, y, w: x1 - x0, bare: true, art: 'bed', walk: false });
+
 export default {
   id: 'sky', name: 'Sky Garden', theme: 'sky', town: 'grove', world: { x: 348, y: 36 }, perSpawn: 3,
   width: 2900, height: 1680, groundY: 1580,
-  // (what's underfoot, by ledge (audio/listen.js groundOf): the garden's soil, moss and bank are earth, the bottle's
-  // top is its glass (but where the cloud lies on it), the dock is wood; the cloud floor, steps and terrace are cloud)
-  underfoot: { soil: 'grass', moss: 'grass', bank: 'grass', top: 'crystal', dock: 'wood' },
-  look: { painted: 'bottlegarden', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, clouds: false, sky: ['#8fc8ff', '#c8e4ff', '#f4fbff'], far: '#c4ddf4', mid: '#d8e8fa', midTrim: '#a8c4e4', propKeep: 0.8 },
+  // (what's underfoot, by ledge (audio/listen.js groundOf): the islands and the bottle's garden are turf, the bottle's top
+  // is its glass, the dock and the crate of twigs are wood; the cloud floor and the small steps are cloud)
+  underfoot: { isle: 'grass', garden: 'grass', leaf: 'grass', glass: 'crystal', dock: 'wood', twigs: 'wood', cork: 'wood' },
+  look: { painted: 'bottlegarden', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, clouds: false, sky: ['#7fc0f4', '#bfe4fb', '#fdf3ea'], far: '#c4ddf4', mid: '#d8e8fa', midTrim: '#a8c4e4', propKeep: 0.8 },
   // (listed bottom first, each from its height up; the sky deepens toward the terrace)
   zones: [
     { name: 'Cloud Meadows', from: Infinity, color: '#ff9ec7' },
-    { name: 'Windsock Roost', from: 700, color: '#4f95e0', look: { sky: ['#86c0fa', '#c0e0ff', '#f4f8ff'] } },
-    { name: 'Starlit Terrace', from: 450, color: '#e0b84a', look: { sky: ['#6a6ad0', '#a8a0e8', '#fff0d8'], stars: true } },
+    { name: 'Windsock Roost', from: 700, color: '#4f95e0', look: { sky: ['#6fb2f0', '#b4dafa', '#fbf1ee'] } },
+    { name: 'Starlit Terrace', from: 450, color: '#e0b84a', look: { sky: ['#6a74d4', '#a9a8ea', '#ffe9dc'], stars: true } },
   ],
   // The cloud floor; in the quiet east corner the cloud parts on the open sky below: the gap to fish.
   // (its east end the cloud step up to Frozen Peak's door)
   terrain: [[0, 1580], [2480, 1580], [2508, 1618], [2620, 1618], [2648, 1580], [2700, 1580], [2700, 1530], [2900, 1530]],
   water: [{ x1: 2480, x2: 2648, y: 1596, kind: 'cloud', noWade: true, painted: true }],
-  // The floors: the top of the bottle's glass, its east end the cloud caught on the bottle's shoulder (`cloud`: that
-  // stretch; `solid`: no dropping through the glass); inside the bottle, the soil floor (`pond`: the pond's stretch),
-  // the round hill's top, the two moss ledges, the soil bank heaped against the shoulder that runs on out through the
-  // neck as its glass floor to the lip (`neck`: where the neck starts; `solid`); the cloud steps up to the terrace (the
-  // second one drifts); the Starlit Terrace; the little dock over the fishing gap.
   platforms: [
-    { x: 376, y: 575, w: 1954, bare: true, art: 'top', cloud: [1700, 2330], solid: true },
-    // (the soil you walk on follows its round hill, up and over it (`pts`, the painted soil's own line: its test checks
-    // they agree); solid, so nothing drops through it and out of the bottle's glass floor)
-    { x: 392, y: 1160, w: 1168, bare: true, art: 'soil', pond: [900, 1150], solid: true, pts: [[392, 1139], [400, 1127], [410, 1112], [420, 1098.5], [430, 1088.7], [440, 1085], [690, 1085], [700, 1088.7], [710, 1098.5], [720, 1112], [730, 1127], [740, 1141.5], [750, 1153], [764, 1160], [1560, 1160]] },
-    // (the hill's top: where the painter draws it, not a ledge of its own, since the soil above already runs over it)
-    { x: 440, y: 1085, w: 250, bare: true, art: 'hill', walk: false },
-    { x: 600, y: 1005, w: 300, bare: true, art: 'moss' },
-    { x: 1260, y: 945, w: 360, bare: true, art: 'moss' },
-    { x: 1560, y: 1023, w: 640, bare: true, art: 'bank', neck: 1934, solid: true },
-    { x: 2240, y: 495, w: 130, bare: true, art: 'step' },
-    { x: 2400, y: 415, w: 110, bare: true, art: 'step', noSpawn: true, drift: { dx: 150, period: 10 } },
-    { x: 1640, y: 335, w: 1080, bare: true, art: 'terrace' },
+    // the bottle's garden: one run from the pond in its lowest corner up out of the neck (`pond`: its stretch), and what
+    // it tried first, over it: a bridge of plant stakes, its own biggest leaves
+    { x: 596, y: 736, w: 1610, bare: true, art: 'garden', solid: true, noRope: true, pond: [620, 792], pts: [[596, 1240], [880, 1240], [1050, 1150], [1230, 1150], [1388, 1055], [1530, 1055], [1730, 935], [1770, 935], [1990, 800], [2206, 736]] },
+    { x: 800, y: 1078, w: 240, bare: true, art: 'twigs', noRope: true },
+    { x: 1076, y: 996, w: 210, bare: true, art: 'leaf', noRope: true },
+    { x: 1322, y: 913, w: 180, bare: true, art: 'leaf', noRope: true },
+    // (its flat beds, each named at its own height for what stands on them: not ledges of their own)
+    bed(596, 880, 1240), bed(1050, 1230, 1150), bed(1388, 1530, 1055), bed(1730, 1770, 935),
+    // the bottle's top, up the body, over the shoulder and along the neck
+    { x: 512, y: 571, w: 1648, bare: true, art: 'glass', solid: true, pts: [[512, 924], [1590, 601], [1920, 643], [2160, 571]] },
+    // the garden on the run, up the east side from the cloud floor to the neck
+    tuft(1960, 2060, 1498), isle(1690, 1922, 1418), tuft(1962, 2092, 1366),
+    isle(2130, 2560, 1366), tuft(2600, 2716, 1448),
+    tuft(2594, 2686, 1282), isle(2300, 2758, 1198), isle(2076, 2262, 1116),
+    tuft(2786, 2876, 1114), tuft(2640, 2750, 1032),
+    isle(2340, 2620, 950), isle(2788, 2888, 950, { noSpawn: true, small: true }),
+    tuft(2380, 2462, 868), { x: 2242, y: 790, w: 100, bare: true, art: 'cork', noSpawn: true }, tuft(2382, 2476, 706),
+    // the Windsock Roost, either side of the bottle
+    isle(2516, 2800, 622), tuft(2826, 2890, 540), tuft(2700, 2790, 462), tuft(2800, 2870, 398),
+    isle(332, 480, 880, { noSpawn: true, small: true }),
+    tuft(740, 832, 780), tuft(640, 712, 705), isle(150, 600, 640, { hole: 250 }), isle(640, 782, 562, { noSpawn: true, small: true }), isle(822, 1082, 482), tuft(1122, 1192, 408),
+    tuft(1640, 1762, 530), tuft(1556, 1622, 458), { x: 1660, y: 396, w: 182, bare: true, art: 'hammock', noSpawn: true },
+    // the Starlit Terrace: Rowan's watch in the west, the way on to Starfall Heights in the east
+    isle(1230, 1620, 335, { star: true }), isle(1880, 2764, 335, { star: true }),
     { x: 2576, y: 1580, w: 72, bare: true, art: 'dock', walkOn: true, noSpawn: true },
   ],
-  // The glass: nothing walks, falls or dashes through the bottle's base (from the hill's top down) nor the soil bank's
-  // face (world/physics.js keepOut, world/nav.js); in and out only through the neck.
-  walls: [{ x: 388, top: 590, bottom: 1240 }, { x: 1560, top: 1023, bottom: 1240 }],
-  // The climbs: the cork's string from the cloud floor up to the neck's lip; vines down off the high moss ledge and
-  // down the soil bank's face.
+  // The glass: nothing walks out through the bottle's leaning base (world/physics.js keepOut, world/nav.js).
+  walls: [{ x: 594, top: 1172, bottom: 1372 }, { x: 576, top: 1070, bottom: 1172 }],
+  // The climbs: the first root that got out, through a hole in the glass; the rope of knotted leaves out of the neck.
   ropes: [
-    { x: 2210, top: 1023, bottom: 1580, string: true },
-    { x: 1280, top: 945, bottom: 1160, vine: true },
-    { x: 1550, top: 1023, bottom: 1160, vine: true },
+    { x: 852, top: 1240, bottom: 1580, art: 'root' },
+    { x: 2179, top: 744, bottom: 1116, art: 'knots' },
   ],
-  // The skyward wind beside the bottle's base, up to the beach on top of the glass (Up to ride it).
-  updrafts: [{ x: 340, w: 50, top: 555, bottom: 1580, kind: 'skyward' }, { x: 2280, w: 50, top: 480, bottom: 1580, kind: 'skyward' }],
-  // The painted scenery (render/bottlegarden/), each a thing the studio's Layout tool picks and drags: the bottle (its
-  // base x0, where its shoulder starts, its mouth x1; its top and bottom; its neck's top and bottom) and its cork; its
-  // label; the round trees; the rain cloud (drifting `dx` either way of x); the note; the windsock; Rowan's watch box;
-  // the signs.
+  // The bean nobody is to water (render/bottlegarden/index.js): up through the hole in its own island.
+  springs: [{ x: 250, y: 1580, up: 1000, w: 44, kind: 'painted', art: 'bean' }],
+  // The gust that fills the windsock, from the little island in the east up past the sock's (Up to ride it).
+  updrafts: [{ x: 2846, w: 50, top: 604, bottom: 950, kind: 'skyward' }],
+  // The painted scenery (render/bottlegarden/), each a thing the studio's Layout tool picks and drags. The bottle: its
+  // base's middle, how far it leans (its rise to a px along), half as thick as `r` (its neck `nr`), and how long its body,
+  // its shoulder and its neck are.
   scenery: [
-    { kind: 'bottle', x0: 380, body: 1700, x1: 2200, top: 575, bottom: 1235, neck: [775, 1035] },
-    { kind: 'cork', x: 2200, out: 118 },
-    { kind: 'label', x: 2040 },
-    { kind: 'tree', x: 600, y: 1085, big: true },
-    { kind: 'tree', x: 1400, y: 1160 },
-    { kind: 'tree', x: 1780, y: 1023 },
-    { kind: 'raincloud', x: 1000, y: 800, dx: 180 },
-    { kind: 'note', x: 1700, y: 1023 },
-    { kind: 'windsock', x: 2080, y: 575 },
-    { kind: 'watchbox', x: 1720, y: 335 },
-    { kind: 'sign', say: 'string', x: 2162 },
+    { kind: 'bottle', x: 560, y: 1150, lean: 0.3, r: 230, nr: 95, body: 1150, shoulder: 300, neck: 250 },
+    { kind: 'label', at: 760 },
+    { kind: 'tally', x: 690, y: 1130 },
+    { kind: 'decoy', x: 1190, y: 1150 },
+    { kind: 'holes', x: 1412, y: 1055 },
+    { kind: 'spoon', x: 1750, y: 935 },
+    { kind: 'hedge', x: 2268, y: 1366 },
+    { kind: 'sunflowers', x: 2652, y: 1198 },
+    { kind: 'wigs', x: 2420, y: 950 },
+    { kind: 'sock', x: 2700, y: 622 },
+    { kind: 'clocks', x: 2576, y: 622 },
+    { kind: 'pots', x: 500, y: 1580, dx: 130 },
+    { kind: 'nest', x: 712, y: 562 }, { kind: 'nest', x: 890, y: 482 }, { kind: 'nest', x: 1030, y: 482 },
+    { kind: 'melon', x: 1750, y: 396 },
+    { kind: 'watchbox', x: 1420, y: 335 },
+    { kind: 'moonflowers', x: 2300, y: 335 },
+    { kind: 'sign', say: 'bean', x: 338, y: 1580 },
+    { kind: 'sign', say: 'lawn', x: 2180, y: 1580 },
+    { kind: 'sign', say: 'cloud', x: 2392, y: 1366 },
   ],
   // Its monsters spawn by the field rule from its own floors (data/climb.js lay()): the Marimos on the cloud floor and
-  // all through the garden in the bottle (home: the pond), the Glass Snails polishing the glass and the first cloud
-  // step, the Comet Goldfish up on the Starlit Terrace. (The Marimo and the Glass Snail, the bottle's own folk, took
-  // the Snowpuff Hare's and the Windsock Albatross's places 2026-12-12; the albatross is gone from the game since
-  // 2026-12-15. In Rowan's story the Moon-Paint Ducks of Starfall nest on the Roost's ledges, away from the wet paint.)
+  // all through the bottle (home: the pond), the Glass Snails up the Roost, the Comet Goldfish over the terrace. (In
+  // Rowan's story the Moon-Paint Ducks of Starfall nest on the Roost's ledges, away from the wet paint: the nests.)
   spawnRule: {
-    monsters: 24,
-    ground: 5,
-    quiet: [[1025, 1160, 140], [2210, 1580, 90], [2160, 1023, 130], [340, 1580, 70], [2280, 1580, 60], [1550, 1160, 40], [1280, 1160, 40], [1660, 1023, 60], [2800, 1530, 200]],
+    monsters: 23,
+    ground: 4,
+    quiet: [[706, 1240, 110], [852, 1580, 80], [852, 1240, 60], [250, 1580, 260], [1750, 935, 90], [2179, 1116, 60], [2800, 1530, 200], [250, 640, 90], [1420, 335, 70]],
     zones: [
       { name: 'Cloud Meadows', mobs: ['marimo'] },
       { name: 'Windsock Roost', from: 700, mobs: ['glasssnail'] },
@@ -93,11 +110,11 @@ export default {
     ],
   },
   spawns: [],
-  // Its gathering spots (render/bottlegarden/layout.js sourcesOf): cloudberries under the round trees, wood at the
-  // tree on the soil floor, cloud cotton on the cloud floor, star anise and a night starbloom up on the terrace.
+  // Its gathering spots (render/bottlegarden/layout.js sourcesOf): cloudberries on the beds and the row of runaways, wood
+  // among the trees in wigs, cloud cotton on the cloud floor, star anise on the terrace, a night starbloom out west.
   nodes: [
-    { ...SPOT.fruit(4, 'cloudberry'), x: 480, y: 1085 }, { ...SPOT.fruit(4, 'cloudberry'), x: 1880, y: 1023 }, { ...SPOT.wood(4), x: 1470, y: 1160 },
-    { ...SPOT.fiber(4), x: 1500, y: 1580 }, { ...SPOT.herb(4, 'star_anise'), x: 2060, y: 335 }, { ...SPOT.night(4), x: 2360, y: 335 },
+    { ...SPOT.fruit(4, 'cloudberry'), x: 1490, y: 1055 }, { ...SPOT.fruit(4, 'cloudberry'), x: 2380, y: 1198 }, { ...SPOT.wood(4), x: 2560, y: 950 },
+    { ...SPOT.fiber(4), x: 2290, y: 1580 }, { ...SPOT.herb(4, 'star_anise'), x: 2060, y: 335 }, { ...SPOT.night(4), x: 400, y: 880 },
   ],
   portals: [
     { id: 'west', x: 60, y: 1580, to: 'cave', toPortal: 'east', label: 'Crystal Cave', way: true, signed: true, wipe: ['#8a7ad0', '#fff0dc'], art: { kind: 'cave', light: '#e8dcff' } },
@@ -106,13 +123,13 @@ export default {
     { id: 'starfall', x: 2640, y: 335, to: 'starfall', toPortal: 'west', label: 'Starfall Heights', way: true, signed: true, wipe: ['#4a3f8c', '#fff0d8'], art: { kind: 'starfall', light: '#fff0d8' } },
   ],
   npcs: [],
-  // The lamps: a lantern on the windsock's pole, the watch box's lamp, the stage door's bulbs, the cave mouth's glow,
-  // and a firefly jar hung in the big round tree.
+  // The lamps: the stage door's bulbs, the cave mouth's glow, the windsock's lantern, the watch box's lamp, and jars of
+  // fireflies left hanging about.
   lamps: [
-    { x: 2080, y: 520, c: '#fff0c8', art: 'pole' }, { x: 1720, y: 262, c: '#fff0c8', art: 'box' },
-    { x: 2420, y: 1470, c: '#ffe8a0', art: 'bulbs' }, { x: 60, y: 1520, c: '#e8dcff', art: 'cave' },
-    { x: 556, y: 980, c: '#e8ffb0', art: 'jar' },
+    { x: 60, y: 1520, c: '#e8dcff', art: 'cave' }, { x: 2420, y: 1470, c: '#ffe8a0', art: 'bulbs' },
+    { x: 2700, y: 566, c: '#fff0c8', art: 'pole' }, { x: 1420, y: 270, c: '#fff0c8', art: 'box' },
+    { x: 920, y: 1100, c: '#f2ffb0', art: 'jar' }, { x: 1180, y: 1022, c: '#f2ffb0', art: 'jar' }, { x: 1412, y: 939, c: '#f2ffb0', art: 'jar' },
   ],
-  spirit: { x: 1100, y: 1060 },
-  habitats: { marimo: { play: true, home: { x: 1025, y: 1160 } }, glasssnail: {}, starspirit: { naps: true } },
+  spirit: { x: 1120, y: 1100 },
+  habitats: { marimo: { play: true, home: { x: 706, y: 1240 } }, glasssnail: {}, starspirit: { naps: true } },
 };

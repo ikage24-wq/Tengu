@@ -152,7 +152,7 @@ export const bedPiece = (L, x0) => piece(`sd:back:bed${x0}`, [x0, L.GY + 30, Mat
   }
 }, { lw: 0 });
 // who swims down here: the body, its tail, its fin, each drawn by itself so they can move
-const FISH = [['#fff0b8', '#ffcc74', '#f49c5c'], ['#ffe8ec', '#ffb4c4', '#f0849c'], ['#f0fff0', '#b8ecd8', '#6cc8bc']];
+export const FISH = [['#fff0b8', '#ffcc74', '#f49c5c'], ['#ffe8ec', '#ffb4c4', '#f0849c'], ['#f0fff0', '#b8ecd8', '#6cc8bc']];
 export const fishPiece = (v) => piece(`sd:back:fish${v}`, [-11, -9, 12, 9], (P) => {
   const C = FISH[v];
   P.detail(poly(cr([[-5, -4.6], [0, -8.2], [4, -5], [0, -3]], true, 5)), C[2]);

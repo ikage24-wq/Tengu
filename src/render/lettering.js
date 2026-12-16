@@ -71,11 +71,6 @@ export const STYLES = {
   ecParty: { font: [700, 'normal', 'Cherry Swash', 8], fill: '#ffffff', line: '#c45a86', spacing: 0.6, board: 'scallop', b: ['#ffe0ec', '#ff9ec0', '#c45a86'] },
   ecRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#fff4e2', line: '#7a3428', spacing: 0.5, board: 'plank', b: ['#f0a888', '#c86a50', '#8a4030'] },
   ecNote: { font: [700, 'normal', 'Mali', 5.5], fill: '#6a3a4a', line: null, spacing: 0, board: 'none' },
-  // Moonlit Ridge (2026-12-06), the frosty night ridge: the marshmallow sign hand-painted by the pack, a careful round
-  // hand in violet with its one red plea; the road signs a frost-pale carved serif on moonlit lilac planks
-  mrSign: { font: [700, 'normal', 'Mali', 7.5], fill: '#4a3a7a', line: null, spacing: 0.4, board: 'none' },
-  mrPlea: { font: [700, 'normal', 'Cherry Swash', 8.5], fill: '#e05a6e', line: '#fff6f0', spacing: 0.6, board: 'none' },
-  mrRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f4ff', line: '#4a427e', spacing: 0.5, board: 'plank', b: ['#e4e0fa', '#a8a0d8', '#5e5898'] },
   // the Tanuki Tea Terraces: the road signs in a fresh green italic; Sencha's stall in a showman's swash with a
   // too-earnest small print under it and a doodled price; each temperature sign its own temper (HOT in heavy capitals,
   // warm in a relaxed italic, cool in a calm round hand, ICED in thin frosty capitals spaced wide)
@@ -98,43 +93,7 @@ export const STYLES = {
   ccSmall: { font: [700, 'normal', 'Bodoni Moda', 4.6], fill: '#5a3e96', line: null, spacing: 0.9, board: 'none' },
   ccNote: { font: [700, 'normal', 'Mali', 5.5], fill: '#6a46a0', line: null, spacing: 0.2, board: 'none' },
   ccRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f2ff', line: '#4a3e7a', spacing: 0.5, board: 'none' },
-  // Serpent Springs, No Rent: three hands on its signs. Marlo's rent notices in a stern rust-red slab and his own small
-  // pleading hand; Grandma's bathhouse boards in a round friendly swash and her small neat hand; and the Lamias', who
-  // answer in a looping pink script (no) and sign their own things in gold italic on plum. The road signs a warm cream
-  // serif; the scoreboard in chalk.
-  ssRent: { font: [800, 'normal', 'Fraunces', 6], fill: '#b23a2c', line: null, spacing: 0.5, board: 'none' },
-  ssMarlo: { font: [700, 'normal', 'Mali', 4.6], fill: '#6a4a3a', line: null, spacing: 0.1, board: 'none' },
-  ssNo: { font: [400, 'normal', 'Great Vibes', 10], fill: '#d2407c', line: null, spacing: 0, board: 'none' },
-  ssGran: { font: [700, 'normal', 'Cherry Swash', 7], fill: '#7a4a34', line: null, spacing: 0.4, board: 'none' },
-  ssGranSmall: { font: [700, 'normal', 'Mali', 4.8], fill: '#6a4434', line: null, spacing: 0.2, board: 'none' },
-  ssOcc: { font: [800, 'normal', 'Bodoni Moda', 5.6], fill: '#fff6ee', line: null, spacing: 1.2, board: 'none' },
-  ssLamia: { font: [700, 'italic', 'Cormorant Garamond', 8.5], fill: '#ffe08a', line: null, spacing: 1, board: 'none' },
-  ssLamiaSmall: { font: [700, 'italic', 'Cormorant Garamond', 5.4], fill: '#ffe08a', line: null, spacing: 0.3, board: 'none' },
-  ssAside: { font: [700, 'italic', 'Cormorant Garamond', 4.6], fill: '#ffc8e0', line: null, spacing: 0.1, board: 'none' },
-  ssAside2: { font: [700, 'italic', 'Cormorant Garamond', 5], fill: '#b03a70', line: null, spacing: 0.1, board: 'none' },
-  ssSauna: { font: [800, 'normal', 'Fraunces', 8], fill: '#ffe9c0', line: null, spacing: 1.6, board: 'none' },
-  ssMilk: { font: [700, 'normal', 'Cherry Swash', 5], fill: '#ffffff', line: null, spacing: 0.4, board: 'none' },
-  ssChalk: { font: [700, 'normal', 'Mali', 6], fill: '#f0fff4', line: null, spacing: 0.6, board: 'none' },
-  ssChalkBig: { font: [700, 'normal', 'Mali', 11], fill: '#f0fff4', line: null, spacing: 0, board: 'none' },
-  ssRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#fff6ee', line: '#6a4a52', spacing: 0.5, board: 'none' },
-  // Frozen Peak (render/frozenpeak/): the snow women's own hand, frosty blue on white boards; their summer signs in a
-  // warm holiday red; the snow-cone stall's awning lettering; the summit's star sign in a thin silvery italic.
-  fpSummer: { font: [700, 'normal', 'Cherry Swash', 8.5], fill: '#e0604a', line: '#fff8ee', spacing: 0.8, board: 'none' },
-  fpSmall: { font: [700, 'normal', 'Mali', 5.2], fill: '#4a5e96', line: null, spacing: 0.2, board: 'none' },
-  fpStall: { font: [800, 'normal', 'Cherry Swash', 8], fill: '#fffaf2', line: '#c4506a', spacing: 0.6, board: 'none' },
-  fpStallSmall: { font: [600, 'italic', 'Cormorant Garamond', 7], fill: '#a0485e', line: null, spacing: 0.3, board: 'none' },
-  fpStar: { font: [700, 'italic', 'Cormorant Garamond', 8.5], fill: '#f4f8ff', line: '#3e4a86', spacing: 1.2, board: 'none' },
-  fpRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f8ff', line: '#46548e', spacing: 0.5, board: 'none' },
-  fpTag: { font: [700, 'normal', 'Mali', 4.4], fill: '#c4506a', line: null, spacing: 0.2, board: 'none' },
-  // the Sky Garden's (render/bottlegarden): the bottle's printed label, the garden's hurried note, the string's sign,
-  // Rowan's name board
-  bgLabel: { font: [800, 'normal', 'Fraunces', 14], fill: '#3e7a5e', line: '#ffffff', spacing: 1.6, board: 'none' },
-  bgSmall: { font: [700, 'italic', 'Lora', 8], fill: '#c85a5a', line: null, spacing: 0.8, board: 'none' },
-  bgNote: { font: [700, 'normal', 'Mali', 6.4], fill: '#3a6ab0', line: null, spacing: 0.2, board: 'none' },
-  bgNoteSmall: { font: [600, 'normal', 'Mali', 4.6], fill: '#5a7ab8', line: null, spacing: 0, board: 'none' },
-  bgSign: { font: [700, 'normal', 'Cherry Swash', 8], fill: '#4a8a5a', line: '#ffffff', spacing: 0.8, board: 'none' },
-  bgSignSmall: { font: [700, 'normal', 'Mali', 4.4], fill: '#7a6a5a', line: null, spacing: 0.1, board: 'none' },
-  bgBooth: { font: [800, 'normal', 'Alegreya', 5.4], fill: '#4a3f8c', line: null, spacing: 0.4, board: 'none' },
+  // (Frozen Peak writes in letters of its own: render/frozenpeak/letters.js)
 };
 
 let ready = false;

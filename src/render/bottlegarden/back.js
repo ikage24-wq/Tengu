@@ -1,377 +1,279 @@
-// The Sky Garden's far view (index.js drawBottleBack; layout.js BACK lists it for the checks): the high sky and four
-// painted layers at their own depths, each with life, all drawn new for the Bottle Garden:
-//   sky   a high bright blue, deeper and bluer as you climb; the sun up in the east; tiny far islands bobbing; long
-//         high wisps drifting; a high cloud sliding across (stars and a round moon at night)
-//   far   towering white cloud mountains on the horizon, their tops billowing; Frozen Peak's white tip poking up out of
-//         them in the east, snow glitter twinkling on it; other bottle gardens far away, bobbing in the cloud sea
-//   mid   fluffy cloud clumps out in the blue, flocks of tiny far albatrosses gliding over them in long slow loops
-//   near  little cloudlets drifting right behind the floor at their own speeds, bobbing as they go
-// As you climb, the cloud country sinks below you (each layer by its depth: the near puffs fastest, the far range least).
-import { TAU, poly, ell, lin, rgba, mixHex, piece, drawPiece } from '../bossart/kit.js';
-import { rng } from '../sproutvillage/ground.js';
-import { curve } from '../curve.js';
+// The Sky Garden's far view (index.js drawBottleBack; layout.js BACK lists its layers): a very high sky, great towers of
+// cloud a long way off with Frozen Peak's tip between two of them, more of the garden on islands out there, hiding behind
+// cloud of its own, and near at hand the tops of the bank the bottle came down in.
+import { clamp, smoothU } from '../bossart/kit.js';
+import { cloudTower, softTree } from '../farkit.js';
 import { BACK } from './layout.js';
-import { FROST, aroundEll, aroundPts } from './pieces.js';
+import { blown } from './cover.js';
+import { pc, poly, ell, lin, rad, rgba, mixHex, cr, rnd, cloudHeap, both, TAU, BLOOMS } from './paint.js';
 
-const [, FAR_F, MID_F, NEAR_F] = BACK.map((b) => b.f);
-const both = (ctx, pc) => {
-  drawPiece(ctx, pc, 'line');
-  drawPiece(ctx, pc, 'fill');
-};
+const [, TOWER_F, ISLE_F, BANK_F] = BACK.map((b) => b.f);
 const pmod = (a, b) => ((a % b) + b) % b;
-export function glow(ctx, x, y, r, c, a) {
-  if (a <= 0.005 || r <= 0.5) return;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgba(c, a));
-  g.addColorStop(1, rgba(c, 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
-  ctx.fill();
-}
-// A twinkle: a soft four-point glint (round-tipped, never a spike), its glow behind it.
-export function twinkle(ctx, x, y, r, a, c = '#ffffff') {
-  if (a <= 0.01 || r <= 0.2) return;
-  glow(ctx, x, y, r * 2.4, c, a * 0.5);
-  ctx.fillStyle = rgba(c, a);
-  ctx.beginPath();
-  ctx.moveTo(x, y - r);
-  ctx.quadraticCurveTo(x + r * 0.18, y - r * 0.18, x + r, y);
-  ctx.quadraticCurveTo(x + r * 0.18, y + r * 0.18, x, y + r);
-  ctx.quadraticCurveTo(x - r * 0.18, y + r * 0.18, x - r, y);
-  ctx.quadraticCurveTo(x - r * 0.18, y - r * 0.18, x, y - r);
-  ctx.fill();
-}
-// A soft puff of cloud or mist (from a picture painted once per colour).
-const PUFFS = new Map();
-function puffOf(c) {
-  let cv = PUFFS.get(c);
-  if (!cv) {
-    cv = document.createElement('canvas');
-    cv.width = cv.height = 64;
-    const g = cv.getContext('2d');
-    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 31);
-    gr.addColorStop(0, rgba(c, 0.95));
-    gr.addColorStop(0.5, rgba(c, 0.6));
-    gr.addColorStop(1, rgba(c, 0));
-    g.fillStyle = gr;
-    g.fillRect(0, 0, 64, 64);
-    PUFFS.set(c, cv);
-  }
-  return cv;
-}
-export function puff(ctx, x, y, r, a, c = '#ffffff') {
-  if (a <= 0.01 || r <= 0.5 || typeof document === 'undefined') return;
-  const pa = ctx.globalAlpha;
-  ctx.globalAlpha = pa * Math.min(1, a);
-  ctx.drawImage(puffOf(c), x - r, y - r, r * 2, r * 2);
-  ctx.globalAlpha = pa;
-}
-
-const HORIZON = 700;
-const SKY = [
-  ['#9ccfff', '#c6e4ff', '#f2f9ff'],
-  ['#5e9ef0', '#8cc0fa', '#d4ebff'],
+const ramp = (a, b, v) => smoothU(clamp((v - a) / (b - a), 0, 1));
+// [how far up (0 the cloud floor, 1 the terrace), the sky's top, middle and foot]
+const SKIES = [
+  [0, '#68b4f2', '#a9dcfb', '#fff1e2'],
+  [0.45, '#5aa6f2', '#a3d6fb', '#ffeee2'],
+  [0.75, '#4f90ea', '#a2c4f8', '#ffe2d4'],
+  [1, '#4d56ba', '#948fdc', '#ffcfc4'],
 ];
-const NIGHT = ['#141a46', '#28327a', '#4e5a9a'];
-const skyAt = (c, k, night) => mixHex(mixHex(SKY[0][k], SKY[1][k], c), NIGHT[k], night * 0.9);
-const STARS = [];
-{
-  const r = rng(91);
-  for (let i = 0; i < 34; i++) STARS.push({ x: r(), y: r() * 0.6, s: 1 + r() * 1.7, per: 3 + r() * 4, off: r() * 9 });
-}
-
-// ---------- tiny far islands ----------
-const ISLES = [[0.08, 0.3, 0.4], [0.2, 0.16, 0.7], [0.34, 0.1, 0.45], [0.55, 0.36, 0.35], [0.7, 0.24, 0.55], [0.93, 0.42, 0.3]];
-// the long high wisps: [height (screen share), length, speed, phase]
-const WISPS = [[0.08, 340, 3, 0.1], [0.15, 260, 4.4, 0.55], [0.22, 420, 2.2, 0.3], [0.31, 220, 5, 0.8], [0.4, 300, 3.6, 0.15]];
-function islePiece() {
-  return piece('bg:back:isle', [-60, -34, 60, 70], (P) => {
-    const rock = curve([[-54, 0], [-40, 12], [-20, 40], [-4, 64], [8, 56], [24, 34], [44, 12], [56, 0], [20, -4], [-20, -4]]);
-    P.add(rock, lin(-54, 0, 56, 0, [[0, '#d8d0ec'], [1, '#a8a0cc']]), true, { lw: 1, lc: '#8a82b4' });
-    const top = curve([[-58, 2], [-40, -10], [0, -14], [40, -10], [58, 2], [0, 8]]);
-    P.add(top, lin(0, -14, 0, 8, [[0, '#dcf6c0'], [1, '#9cd488']]), true, { lw: 1, lc: '#74ac74' });
-    for (const [x, s] of [[-26, 10], [6, 13], [30, 8]]) P.add(ell(x, -12 - s * 0.6, s, s * 0.85), lin(0, -12 - s * 1.5, 0, -10, [[0, '#d0f0b8'], [1, '#86c27c']]), true, { lw: 0.8, lc: '#66a26a' });
-  }, { out: '#8a82b4', lw: 1 });
-}
-
-// ---------- the far cloud mountains ----------
-const FAR_SPAN = 2600;
-// (a row of billows, a smaller one heaped on most of them: [x, y, r, heaped])
-const farTops = [];
-{
-  const r = rng(13);
-  for (let x = 0; x < FAR_SPAN; x += 64 + r() * 60) {
-    const R = 46 + r() * 40;
-    const y = 540 - r() * 110;
-    farTops.push([x, y, R, 0]);
-    if (r() < 0.7) farTops.push([x + (r() - 0.5) * R * 0.8, y - R * 0.6, 22 + r() * 16, 1]);
+const NIGHT = ['#1b2258', '#3a3f86', '#7a74b4'];
+const skyAt = (c, k) => {
+  for (let i = 1; i < SKIES.length; i++) {
+    const [u1, ...b] = SKIES[i];
+    const [u0, ...a] = SKIES[i - 1];
+    if (c <= u1) return mixHex(a[k], b[k], (c - u0) / (u1 - u0));
   }
-}
-const farBase = farTops.filter((t) => !t[3]);
-// the rows of billows below the tops
-const farRows = [];
-{
-  const r = rng(17);
-  for (let k = 0; k < 13; k++) for (let x = -20 + r() * 40; x < FAR_SPAN + 40; x += 50 + r() * 40) farRows.push([x, 506 + k * 30 + r() * 10, 30 + r() * 24, k]);
-}
-// (Every shading and fold below is clipped to the whole cloud range, 2600 wide: each is clipped first to a box around
-// itself (pieces.js `around`). Clipped to the range alone, the first entry into the Sky Garden froze the game for 11 s.)
-// Frozen Peak's tip, poking up out of the cloud range
-export const PEAK_TIP = { u: 0.78, top: 360, w: 120 };
-function farPiece() {
-  return piece(`bg:back:far:${FAR_SPAN}`, [-40, 260, FAR_SPAN + 40, 900], (P) => {
-    const px = FAR_SPAN * PEAK_TIP.u;
-    const peak = curve([[px - PEAK_TIP.w * 1.6, 620], [px - PEAK_TIP.w * 0.4, PEAK_TIP.top + 40], [px - 10, PEAK_TIP.top], [px + 14, PEAK_TIP.top + 6], [px + PEAK_TIP.w * 0.5, PEAK_TIP.top + 56], [px + PEAK_TIP.w * 1.7, 620]]);
-    P.add(peak, lin(px - PEAK_TIP.w, 0, px + PEAK_TIP.w, 0, [[0, '#ffffff'], [0.5, FROST[1]], [1, FROST[3]]]), true, { lw: 1, lc: FROST[4] });
-    P.band(peak, [[px - 4, PEAK_TIP.top + 8], [px + 30, PEAK_TIP.top + 90], [px + 50, PEAK_TIP.top + 170]], 10, rgba(FROST[3], 0.3), { clip: peak, blur: 4 });
-    const range = new Path2D();
-    for (const [x, y, r] of farTops) {
-      range.addPath(ell(x, y + r * 0.5, r, r * 0.8));
-      if (x < 100) range.addPath(ell(x + FAR_SPAN, y + r * 0.5, r, r * 0.8));
-    }
-    // (its body's top a smooth line through the billows' middles: tucked under them, never a flat edge between them)
-    const mids = farBase.map(([x, y, r]) => [x, y + r * 0.5]);
-    range.addPath(curve([[-40, mids[0][1]], ...mids, [FAR_SPAN + 40, mids[0][1]], [FAR_SPAN + 40, 900], [-40, 900]]));
-    P.add(range, lin(0, 340, 0, 760, [[0, '#ffffff'], [0.6, '#eaf2fe'], [1, '#c8daf4']]), true, { lw: 1, lc: '#a8bce0' });
-    for (const [x, y, r] of farTops) {
-      P.detail(ell(x + r * 0.2, y + r * 0.85, r * 0.9, r * 0.3), rgba('#a8bce0', 0.4), { clip: [aroundEll(x + r * 0.2, y + r * 0.85, r * 0.9, r * 0.3, 3 * 5), range], blur: 3 });
-      P.detail(ell(x - r * 0.25, y + r * 0.05, r * 0.5, r * 0.2), rgba('#ffffff', 0.9), { clip: [aroundEll(x - r * 0.25, y + r * 0.05, r * 0.5, r * 0.2, 2.5 * 5), range], blur: 2.5 });
-      // a soft fold under each billow, where it rolls over the one below
-      const fold = [];
-      for (let t = 0.2; t <= 0.8 + 1e-9; t += 0.1) fold.push([x + Math.cos(Math.PI * t) * r * 0.92, y + r * 0.5 + Math.sin(Math.PI * t) * r * 0.74]);
-      P.band(range, fold, 1.1, rgba('#a8bce0', 0.7), { clip: [aroundPts(fold, 1.1 + 0.5 * 5 + 1), range], blur: 0.5 });
-    }
-    // deeper down, more billows rolling on below the tops, each with its lit crown and its soft blue underside, fading
-    // into the haze
-    // (each row a line of round cloud tops, the nearer rows lower down and over the ones behind: a sea of scallops)
-    for (const [x, y, r, k] of farRows) {
-      const a = 1 - k * 0.03;
-      P.add(ell(x, y, r, r * 0.6), lin(0, y - r * 0.6, 0, y + r * 0.6, [[0, '#ffffff'], [0.5, '#eef2fd'], [1, '#c8d0f0']]), false, { clip: [aroundEll(x, y, r, r * 0.6, 2), range], stroke: rgba('#94a6d8', 0.9 * a), slw: 1.1 });
-      P.detail(ell(x + r * 0.1, y + r * 0.42, r * 0.8, r * 0.16), rgba('#aab0e0', 0.6 * a), { clip: [aroundEll(x + r * 0.1, y + r * 0.42, r * 0.8, r * 0.16, 1.5 * 5), range], blur: 1.5 });
-      P.detail(ell(x - r * 0.2, y - r * 0.32, r * 0.5, r * 0.14), rgba('#ffffff', 0.95), { clip: [aroundEll(x - r * 0.2, y - r * 0.32, r * 0.5, r * 0.14, 1.5 * 5), range], blur: 1.5 });
-    }
-  }, { out: '#a8bce0', lw: 1 });
-}
-// Other bottle gardens far away, lying in the cloud sea (bobbing in drawBottleFar): a tiny bottle with
-// a green garden in it and a cork, the glass catching the sun.
-const FAR_BOTTLES = [[0.18, 0.8, 0], [0.47, 0.6, 1], [0.9, 0.7, 0]];
-function farBottlePiece(flip) {
-  return piece(`bg:back:bottle:${flip}`, [-40, -18, 40, 18], (P) => {
-    const k = flip ? -1 : 1;
-    const glass = curve([[-30 * k, -12], [8 * k, -12], [16 * k, -5], [28 * k, -5], [28 * k, 5], [16 * k, 5], [8 * k, 12], [-30 * k, 12], [-34 * k, 0]]);
-    P.add(glass, lin(0, -12, 0, 12, [[0, rgba('#e8fbff', 0.9)], [1, rgba('#9cdad8', 0.9)]]), true, { lw: 0.8, lc: '#6aa8b4' });
-    P.detail(curve([[-30 * k, 4], [-14 * k, -2], [4 * k, 2], [8 * k, 11], [-30 * k, 11]]), '#8cc878', { clip: glass });
-    P.detail(ell(-12 * k, -2, 5, 4), '#6cb064', { clip: glass });
-    P.add(poly([[28 * k, -5], [36 * k, -5.5], [36 * k, 5.5], [28 * k, 5]]), '#e0b878', true, { lw: 0.7, lc: '#a07a44' });
-    P.band(glass, [[-24 * k, -8], [4 * k, -8]], 2, rgba('#ffffff', 0.85), { clip: glass });
-  }, { out: '#6aa8b4', lw: 0.8 });
-}
-const FAR_GLINTS = [[-6, 24], [16, 52], [-24, 70], [30, 96]];
+  return SKIES.at(-1)[k + 1];
+};
+const STARS = Array.from({ length: 74 }, (_, i) => ({ x: rnd(i * 3.1), y: rnd(i * 7.3) ** 1.3, s: 0.6 + 1.2 * rnd(i * 1.9) ** 3, per: 2.6 + 3 * rnd(i * 5.1), off: 7 * rnd(i) }));
 
-// ---------- the middle cloud banks ----------
-const MID_TILE = 900;
-// (the cloud clumps out in the blue between here and the far range: each a heap of round lobes on a flat lavender
-// underside, white on top; [x, y (its underside), width, height])
-const CLUMPS = [];
-{
-  const r = rng(41);
-  for (let x = 40; x < MID_TILE - 60; x += 150 + r() * 90) CLUMPS.push([x, 720 + r() * 70, 110 + r() * 90, 34 + r() * 22]);
-}
-// A heap of round cloud lobes, the middle ones biggest, on a flattened base (x, y: its underside's west end): white on
-// top, a lavender underside, each lobe's crown catching the sun.
-function heapInto(P, x, y, w, h, n, i) {
-  const lobes = [];
-  for (let k = 0; k < n; k++) {
-    const u = (k + 0.5) / n;
-    const r = h * (0.5 + 0.5 * Math.sin(Math.PI * u)) * (0.85 + 0.15 * Math.sin(k * 2.3 + i));
-    lobes.push([x + w * u, y - r * 0.75, r]);
+// ---------- the towers ----------
+// [how wide, how tall, its towers], where along the far sky, how high its foot is, how big
+const HEAPS = [
+  [150, 210, [-0.15, 1, 0.3], [0.34, 0.66, 0.24], [-0.62, 0.42, 0.22]],
+  [190, 150, [0.3, 1, 0.32], [-0.36, 0.7, 0.3], [0.78, 0.4, 0.16]],
+  [130, 250, [0.1, 1, 0.26], [-0.4, 0.56, 0.24], [0.55, 0.5, 0.22]],
+  [220, 110, [-0.4, 1, 0.3], [0.2, 0.7, 0.3], [0.7, 0.84, 0.2]],
+];
+const TOWERS = [[0, 60, 0, 1], [3, 250, 12, 1], [2, 452, -4, 1], [1, 668, 8, 1.05], [0, 860, 14, 0.9]];
+// (its puffs stand out past its foot by as much as it's tall, not as it's wide)
+const wideOf = (v) => HEAPS[v][0] + HEAPS[v][1] * 0.25 + 6;
+const towerPiece = (v) => pc(`far:tower${v}`, [-wideOf(v), -HEAPS[v][1] * 1.22, wideOf(v), 10], (P) => {
+  cloudTower(P, HEAPS[v], v + 5, { tones: ['#fffaf6', '#ffeef0', '#dfdcf8', '#b9c6f0'], shade: '132,140,212', light: '255,250,248', thin: 0.5, dark: 0.15, lit: 0.6 });
+  // (and the puffs that stand out past where it thins, thinned the same)
+  const [W, H] = HEAPS[v];
+  for (const s of [-1, 1]) P.detail(poly([[s * W * 1.3, -H * 0.5], [s * (wideOf(v) + 4), -H * 0.5], [s * (wideOf(v) + 4), 40], [s * W * 1.3, 40]]), lin(0, -H * 0.5, 0, 0, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,1)']]), { comp: 'destination-out' });
+}, { lw: 0 });
+const peakPiece = () => pc('far:peak', [-60, -96, 60, 8], (P) => {
+  const m = poly(cr([[-56, 6], [-34, -26], [-20, -44], [-9, -74], [0, -88], [7, -78], [13, -58], [26, -40], [38, -20], [56, 6]], false, 4));
+  P.detail(m, lin(0, -88, 0, 4, [[0, '#ffffff'], [0.4, '#d3e6fb'], [1, '#a9c4ee']]));
+  P.detail(poly([[0, -88], [7, -78], [13, -58], [26, -40], [38, -20], [56, 6], [10, 6], [2, -30], [6, -54]]), 'rgba(110,142,208,0.4)', { clip: m });
+  P.detail(poly([[-60, -24], [60, -24], [60, 10], [-60, 10]]), lin(0, -26, 0, 4, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,1)']]), { comp: 'destination-out' });
+}, { lw: 0 });
+
+// ---------- the far garden ----------
+// [x, how high its turf (over the cloud floor, far layer), half its width, what's on it]
+const ISLES = [[96, 112, 58, 0], [372, 196, 34, 1], [640, 84, 66, 2], [236, 318, 44, 3], [748, 300, 52, 4]];
+const FT = ['#cfe9d6', '#abd6c6', '#8fbfc4'];
+const FTREE = ['#d3ecd4', '#a9d3c6', '#8cbcc6'];
+const cap = (P, x, y, r) => {
+  for (const [a, b, q] of [[-0.5, 0.1, 0.42], [0.05, -0.14, 0.52], [0.56, 0.14, 0.4]]) P.detail(ell(x + a * r, y + b * r, q * r * 1.15, q * r), rad(x + a * r - 2, y + b * r - 2, r, [[0, '#ffffff'], [1, '#dfe7fa']]));
+};
+const farIsle = ([, , w, i]) => pc(`far:isle${i}`, [-w - 22, -70, w + 22, w * 0.74 + 60], (P) => {
+  if (i === 0) {
+    // a wood with one long cloud pulled over the lot of them
+    for (const [x, r] of [[-34, 12], [-14, 16], [10, 14], [31, 11]]) softTree(P, x, 0, r, FTREE, '#b4a6bc', x);
+    for (const [x, y, r] of [[-38, -20, 11], [-22, -30, 14], [-2, -34, 15], [18, -28, 13], [35, -19, 10]]) P.detail(ell(x, y, r * 1.2, r), rad(x - 3, y - 4, r * 1.4, [[0, '#ffffff'], [1, '#d9e3f9']]));
+  } else if (i === 1) {
+    // one tall tree on its own, hoping
+    softTree(P, 2, 0, 24, FTREE, '#b4a6bc', 5);
+    cap(P, 2, -44, 20);
+  } else if (i === 2) {
+    // a row of something clipped, and a windsock
+    P.detail(poly(cr([[-46, 2], [-47, -12], [-30, -16], [-8, -14], [6, -17], [8, 2]], true, 5)), lin(0, -16, 0, 2, [[0, FTREE[0]], [1, FTREE[2]]]));
+    for (const x of [-38, -20, -3]) cap(P, x, -15, 9);
+    P.detail(poly([[33, 2], [34, -42], [35.6, -42], [36, 2]]), '#b4a6bc');
+    P.detail(poly(cr([[35, -42], [50, -38], [62, -33], [60, -30], [48, -32], [35, -34]], true, 4)), '#f6c4c8');
+    P.detail(poly([[42, -40], [47, -38.8], [46, -32.4], [41.6, -33.4]]), '#fffaf6');
+  } else if (i === 3) {
+    // water going over the side of it, thinning to nothing long before anywhere
+    softTree(P, -20, 0, 13, FTREE, '#b4a6bc', 8);
+    cap(P, -20, -24, 11);
+    P.detail(ell(16, 1, 15, 3), '#c9ecf6');
+  } else {
+    // one that didn't want to be out in the weather, and brought its glass bell
+    softTree(P, 0, 0, 17, FTREE, '#b4a6bc', 11);
+    const bell = poly(cr([[-25, 1], [-26, -26], [-18, -46], [0, -54], [18, -46], [26, -26], [25, 1]], false, 6));
+    P.detail(bell, lin(-25, 0, 25, 0, [[0, 'rgba(236,255,252,0.75)'], [0.3, 'rgba(214,244,244,0.3)'], [0.8, 'rgba(196,234,240,0.4)'], [1, 'rgba(160,212,226,0.8)']]));
+    P.detail(ell(0, -57, 4.4, 4), '#e4f8f6');
+    P.detail(poly(cr([[-20, -8], [-21, -26], [-14, -41], [-12, -39], [-17, -25], [-16.6, -9]], true, 5)), 'rgba(255,255,255,0.85)');
   }
-  const heap = new Path2D();
-  for (const [cx, cy, r] of lobes) heap.addPath(ell(cx, cy, r, r * 0.86));
-  heap.addPath(ell(x + w / 2, y - h * 0.28, w * 0.56, h * 0.3));
-  P.add(heap, lin(0, y - h * 1.5, 0, y + 2, [[0, '#ffffff'], [0.6, '#f2f2ff'], [1, '#d2cef0']]), true, { lw: 1, lc: '#b4bce4' });
-  P.detail(ell(x + w / 2, y - 2, w * 0.5, h * 0.16), rgba('#c0b8e6', 0.5), { clip: heap, blur: 3 });
-  for (const [cx, cy, r] of lobes) {
-    P.detail(ell(cx + r * 0.15, cy + r * 0.55, r * 0.8, r * 0.22), rgba('#c8c2ea', 0.4), { clip: heap, blur: 2 });
-    P.detail(ell(cx - r * 0.2, cy - r * 0.38, r * 0.5, r * 0.18), rgba('#ffffff', 0.95), { clip: heap, blur: 2 });
+  const puffs = [];
+  for (let k = 0; k < 9; k++) {
+    const u = -1 + (2 * k) / 8;
+    puffs.push([u * w, 9 + (1 - u * u) * w * 0.34, 9 + 7 * rnd(i * 5 + k)]);
   }
-}
-// a near cloudlet drifting by (local 0, 0: the middle of its underside)
-function cloudletPiece(i, w, h) {
-  return piece(`bg:back:cloudlet:${i}`, [-w / 2 - 10, -h * 1.8, w / 2 + 10, 12], (P) => heapInto(P, -w / 2, 0, w, h, 3 + (i % 2), i), { out: '#b4bce4', lw: 1 });
-}
-function midPiece() {
-  return piece(`bg:back:mid:${MID_TILE}`, [-10, 600, MID_TILE + 10, 840], (P) => {
-    CLUMPS.forEach(([x, y, w, h], i) => heapInto(P, x, y, w, h, 3 + (i % 3), i));
-  }, { out: '#b4bce4', lw: 1 });
-}
-// a far albatross: a soft white gull shape, its wings beating slowly (`w` from -1 to 1)
-function albatross(ctx, x, y, s, w, a) {
-  ctx.fillStyle = rgba('#ffffff', a);
-  ctx.strokeStyle = rgba('#7a8cb4', a * 0.8);
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.moveTo(x - 7 * s, y + w * 3 * s);
-  ctx.quadraticCurveTo(x - 3 * s, y - 2.6 * s + w * s, x, y);
-  ctx.quadraticCurveTo(x + 3 * s, y - 2.6 * s + w * s, x + 7 * s, y + w * 3 * s);
-  ctx.quadraticCurveTo(x + 3 * s, y - 0.6 * s, x, y + 1.2 * s);
-  ctx.quadraticCurveTo(x - 3 * s, y - 0.6 * s, x - 7 * s, y + w * 3 * s);
-  ctx.fill();
-  ctx.stroke();
-}
-const FLOCKS = [{ y: 560, per: 70, off: 0, n: 5, s: 1 }, { y: 610, per: 95, off: 0.45, n: 4, s: 0.8 }, { y: 520, per: 120, off: 0.75, n: 3, s: 0.65 }];
+  for (let k = 0; k < 4; k++) puffs.push([(-0.5 + k / 3) * w, 10 + w * 0.2, 13]);
+  cloudHeap(P, puffs, [[-w, 3], [w, 3], [w * 0.5, w * 0.42], [-w * 0.5, w * 0.42]], { line: false, tones: ['#f6faff', '#e3ecfd', '#cbdaf8', '#b4c8f2', '#8fa4de'], dark: 0.14, warm: 0.06 });
+  P.detail(poly(cr([[-w, 1], [-w * 0.5, -2.4], [0, -1.4], [w * 0.5, -2.6], [w, 1], [w * 0.8, 6], [w * 0.4, 4.6], [0, 8], [-w * 0.45, 5], [-w * 0.82, 7]], true, 6)), lin(0, -3, 0, 8, [[0, FT[0]], [0.5, FT[1]], [1, FT[2]]]));
+  if (i === 3) {
+    const foot = w * 0.74 + 56;
+    P.detail(poly(cr([[7, 1], [25, 1], [26, 12], [28, foot], [5, foot], [7, 12]], true, 4)), lin(0, 0, 0, foot, [[0, '#ffffff'], [0.3, 'rgba(206,240,252,0.95)'], [1, 'rgba(206,240,252,0)']]));
+    for (const x of [11, 17, 22]) P.detail(poly([[x, 3], [x + 1.6, 3], [x + 2.4, foot * 0.7], [x - 0.6, foot * 0.7]]), lin(0, 0, 0, foot * 0.7, [[0, 'rgba(255,255,255,0.95)'], [1, 'rgba(255,255,255,0)']]));
+  }
+  // (the air between here and there)
+  P.detail(poly([[-w - 22, -70], [w + 22, -70], [w + 22, w + 60], [-w - 22, w + 60]]), 'rgba(186,212,248,0.3)', { comp: 'source-atop' });
+}, { lw: 0 });
+// (where on each the blossom comes out: along its turf, and up in what grows there: [x, y, how far about])
+const UP = [[[-30, -14, 9], [-8, -18, 11], [14, -15, 10], [32, -12, 7]], [[2, -28, 17]], [[-38, -8, 7], [-20, -8, 9], [-3, -8, 8]], [[-20, -15, 9]], [[0, -19, 12]]];
+const farBloom = ([, , w, i]) => pc(`far:bloom${i}`, [-w - 10, -54, w + 10, 14], (P) => {
+  const one = (x, y, k) => {
+    const c = BLOOMS[(k + i) % 5];
+    P.detail(ell(x, y, 2.3, 2), mixHex(c[1], '#cfe0fa', 0.3));
+    P.detail(ell(x - 0.5, y - 0.5, 1.1, 0.9), c[0]);
+  };
+  for (let k = 0; k < w * 0.5; k++) one((2 * rnd(k * 3.3 + i) - 1) * w * 0.92, -1.6 + 4.4 * rnd(k * 2.1), k);
+  for (const [x, y, r] of UP[i]) for (let k = 0; k < r * 1.1; k++) {
+    const a = k * 2.4;
+    const q = r * Math.sqrt((k + 0.5) / (r * 1.1));
+    one(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.7, k + 2);
+  }
+}, { lw: 0 });
 
-// ---------- the near puffs ----------
-const NEAR_TILE = 760;
-const NEAR_PUFFS = [];
-{
-  const r = rng(29);
-  for (let i = 0; i < 7; i++) NEAR_PUFFS.push({ i, x: r() * NEAR_TILE, y: 790 + r() * 60, r: 26 + r() * 22, sp: 3 + r() * 6, ph: r() * TAU });
-}
+// ---------- the near bank ----------
+const BW = 480;
+const bankPiece = (i) => pc(`far:bank${i}`, [0, -120, BW, 190], (P) => {
+  // two rows of it, the back one hazier; its line and its puffs run on from one stretch to the next
+  for (const [row, [lift, r, tones, dark]] of [[70, 34, ['#eef4ff', '#dce8fc', '#c8d9f8', '#b9cdf4', '#8fa6e0'], 0.16], [18, 40, ['#e4eefe', '#d0e0fa', '#bacff4', '#a9c1ef', '#839cdc'], 0.2]].entries()) {
+    const step = 60;
+    const puffs = [];
+    for (let k = -3; k * step < BW + 170; k++) {
+      const K = pmod(i * BW + k * step, BW * 4); // (the four stretches come round again)
+      const s = K / step + row * 90;
+      const y = -lift + 16 * Math.sin((K / (BW * 4)) * TAU * 3 + row * 2) + 12 * rnd(s);
+      puffs.push([k * step + 18 * rnd(s * 3), y, r * (0.8 + 0.5 * rnd(s * 7))]);
+      puffs.push([k * step + 26, y + r * 0.9, r * 1.1]);
+    }
+    const all = new Path2D();
+    for (const [x, y, q] of puffs) all.addPath(ell(x, y, q * 1.15, q));
+    all.addPath(poly([[-90, 0], [BW + 90, 0], [BW + 90, 200], [-90, 200]]));
+    P.detail(all, lin(0, -lift - r, 0, 120, [[0, tones[0]], [0.3, tones[1]], [0.65, tones[2]], [1, tones[3]]]));
+    for (const [x, y, q] of puffs) {
+      P.detail(ell(x + q * 0.4, y + q * 0.55, q * 1.2, q), rad(x + q * 0.4, y + q * 0.55, q * 1.2, [[0, rgba(tones[4], dark)], [1, rgba(tones[4], 0)]]), { clip: all });
+      P.detail(ell(x - q * 0.2, y - q * 0.3, q, q * 0.8), rad(x - q * 0.3, y - q * 0.45, q, [[0, 'rgba(255,255,255,0.5)'], [1, 'rgba(255,255,255,0)']]), { clip: all });
+    }
+  }
+}, { lw: 0 });
 
-export function drawBottleFar(ctx, cam, width, height, time, map, L) {
-  const night = Math.max(0, Math.min(1, ((map.night ?? 0) - 0.15) / 0.5));
-  const camBottom = Math.max(1, (map.height ?? L.GY + 100) - height);
-  const c = Math.max(0, Math.min(1, 1 - cam.y / camBottom));
-  // (where each layer's horizon sits on screen, at the cloud floor and at the top: the near ones sink fastest)
-  const dyOf = (f) => (f >= NEAR_F ? height * (0.72 + c * 0.58) - 820 : f >= MID_F ? height * (0.5 + c * 0.45) - HORIZON : height * (0.3 + c * 0.32) - 430);
-  const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, skyAt(c, 0, night));
-  sky.addColorStop(0.55, skyAt(c, 1, night));
-  sky.addColorStop(1, skyAt(c, 2, night));
-  ctx.fillStyle = sky;
+const soft = (ctx, x, y, r, a, c, ry = r) => {
+  if (a <= 0.01) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, ry / r);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, `rgba(${c},${a})`);
+  g.addColorStop(0.35, `rgba(${c},${a * 0.5})`);
+  g.addColorStop(1, `rgba(${c},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(-r, -r, r * 2, r * 2);
+  ctx.restore();
+};
+
+export function drawBottleFar(ctx, cam, width, height, time, layerY, map) {
+  const bottom = Math.max(1, map.height - height);
+  const c = Math.round(clamp(1 - (cam.y - 110) / (bottom - 110), 0, 1) * 128) / 128;
+  const night = clamp(((map.night ?? 0) - 0.1) / 0.6, 0, 1);
+  const g = ctx.createLinearGradient(0, 0, 0, height);
+  [0, 1, 2].forEach((k) => g.addColorStop([0, 0.5, 0.96][k], mixHex(skyAt(c, k), NIGHT[k], Math.round(night * 58) / 64)));
+  ctx.fillStyle = g;
   ctx.fillRect(0, 0, width, height);
-  // the stars come out at night, and a little up by the terrace even by day's end
-  const starA = Math.max(night, c * 0.2 * (1 - night));
-  if (starA > 0.05) {
+  const dark = Math.max(night, 0.8 * ramp(0.72, 1, c));
+  map.fpMoon = null;
+
+  // the stars: out early up at the terrace
+  if (dark > 0.02) {
     for (const s of STARS) {
-      const u = pmod(time + s.off, s.per) / s.per;
-      twinkle(ctx, s.x * width, s.y * height, s.s * (1.4 + Math.sin(u * Math.PI)), starA * 1.1 * (0.4 + 0.6 * Math.sin(u * Math.PI)), '#f6f6ff');
+      const a = dark * (0.4 + 0.6 * Math.sin((time / s.per) * TAU + s.off) ** 2);
+      ctx.fillStyle = `rgba(255,251,232,${a})`;
+      ctx.beginPath();
+      ctx.arc(s.x * width, s.y * height * 0.8, s.s, 0, TAU);
+      ctx.fill();
+      if (s.s > 1.3) soft(ctx, s.x * width, s.y * height * 0.8, s.s * 5, a * 0.4, '255,246,220');
     }
   }
-  // the sun up in the east (a round moon at night)
-  {
-    const sx = width * 0.82;
-    const sy = height * 0.14 + (1 - c) * 22;
-    glow(ctx, sx, sy, 190 + Math.sin(time * 0.4) * 10, '#fffbe6', 0.42 * (1 - night) + 0.12 * night);
-    ctx.fillStyle = rgba(night > 0.5 ? '#f4f4ff' : '#fffdf0', 0.95);
+  // the sun, up on the left where the light comes from; at night the moon in its place
+  const [sx, sy] = [width * 0.2, 66 + 34 * c];
+  if (night < 0.98) {
+    soft(ctx, sx, sy, 190, 0.5 * (1 - night), '255,246,206');
+    ctx.fillStyle = `rgba(255,253,238,${1 - night})`;
     ctx.beginPath();
-    ctx.arc(sx, sy, 22 - night * 4, 0, TAU);
+    ctx.arc(sx, sy, 20, 0, TAU);
     ctx.fill();
   }
-  // the tiny far islands, bobbing
-  ISLES.forEach(([u, v, s], i) => {
-    const x = width * u - cam.x * 0.015 * s;
-    const y = height * v + dyOf(0) * 0.2 + Math.sin(time * (0.35 + i * 0.08) + i * 2.4) * 4 * s;
+  if (night > 0.02) {
+    soft(ctx, sx, sy, 96, 0.4 * night, '226,228,255');
     ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(s * 0.5, s * 0.5);
-    ctx.globalAlpha = 0.85 - night * 0.3;
-    both(ctx, islePiece());
+    ctx.globalAlpha = night;
+    ctx.fillStyle = '#fdf8ec';
+    ctx.beginPath();
+    ctx.arc(sx, sy, 16, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(214,206,236,0.6)';
+    for (const [a, b, r] of [[-4, -3, 3.6], [5, 4, 2.8], [-3, 7, 2]]) {
+      ctx.beginPath();
+      ctx.arc(sx + a, sy + b, r, 0, TAU);
+      ctx.fill();
+    }
     ctx.restore();
-  });
-  // the long high wisps, drifting slowly east and thinning as night comes
-  WISPS.forEach(([v, len, sp, ph]) => {
-    const x = pmod(ph * (width + len) + time * sp - cam.x * 0.01, width + len * 2) - len;
-    const y = height * v + dyOf(0) * 0.1;
-    const pa = ctx.globalAlpha;
-    ctx.globalAlpha = pa * (0.55 - night * 0.35);
-    ctx.drawImage(puffOf('#ffffff'), x, y - 7, len, 14);
-    ctx.drawImage(puffOf('#ffffff'), x + len * 0.25, y - 2, len * 0.6, 8);
-    ctx.globalAlpha = pa;
-  });
-  // a high cloud sliding across
-  {
-    const x = pmod(time * 5, width + 500) - 250;
-    const y = height * 0.26 + dyOf(0) * 0.15;
-    for (const [dx, dy, r] of [[-40, 6, 24], [-8, -6, 32], [30, 0, 26], [60, 8, 16]]) puff(ctx, x + dx, y + dy, r * 1.4, 0.6 * (1 - night * 0.6), '#ffffff');
+    map.fpMoon = [sx, sy];
   }
-  // the far cloud mountains, their tops billowing, Frozen Peak's tip glittering
-  {
-    const dy = dyOf(FAR_F);
-    const ox = -cam.x * FAR_F;
-    for (const k of [-1, 0, 1]) {
-      const bx = pmod(ox, FAR_SPAN) + k * FAR_SPAN;
-      if (bx > width || bx + FAR_SPAN < 0) continue;
+  map.skyLights = [];
+  // high thin cloud, combed out by the wind
+  for (let i = 0; i < 6; i++) {
+    const x = pmod(i * 190 + time * (2.4 + (i % 3) * 0.8) - cam.x * 0.02, width + 360) - 180;
+    const y = 34 + ((i * 53) % 130);
+    soft(ctx, x, y, 130, 0.5 - night * 0.25, '255,255,255', 5 + (i % 3) * 2);
+    soft(ctx, x + 60, y + 7, 90, 0.4 - night * 0.2, '255,255,255', 3.6);
+  }
+
+  // the towers
+  const ty = layerY(34, TOWER_F);
+  // (the screen and a whole cloud either side of it, so none ever blinks out in sight)
+  const span = width + 440;
+  both2(ctx, peakPiece(), 356 - cam.x * TOWER_F, ty - 108);
+  for (const [v, x0, dy, s] of TOWERS) {
+    const x = pmod(x0 + time * 0.5 - cam.x * TOWER_F + 216, span) - 216;
+    if (x - wideOf(v) * s > width || x + wideOf(v) * s < 0) continue;
+    ctx.save();
+    ctx.translate(x, ty + dy);
+    ctx.scale(s, s);
+    both(ctx, towerPiece(v));
+    ctx.restore();
+  }
+  soft(ctx, width * 0.5, ty + 6, width * 0.75, 0.75 - night * 0.45, '255,244,238', 44);
+  if (ty < height) {
+    // (the haze they stand in, thickening downward)
+    const z = ctx.createLinearGradient(0, ty - 46, 0, ty + 60);
+    z.addColorStop(0, 'rgba(236,240,253,0)');
+    z.addColorStop(1, `rgba(236,240,253,${0.9 - night * 0.5})`);
+    ctx.fillStyle = z;
+    ctx.fillRect(0, ty - 46, width, Math.max(0, height - ty + 46));
+  }
+
+  // the far garden, rising and sinking
+  ISLES.forEach((q, i) => {
+    const x = q[0] - cam.x * ISLE_F;
+    const y = layerY(q[1], ISLE_F) + 3.4 * Math.sin(time * 0.34 + i * 1.9);
+    if (x < -100 || x > width + 100 || y < -80 || y > height + 60) return;
+    both2(ctx, farIsle(q), x, y);
+    const b = blown(map, 0.25 * i);
+    if (b > 0.01) {
       ctx.save();
-      ctx.translate(bx, dy);
-      both(ctx, farPiece());
-      // (sunk into the night by the night sky's own colour laid over it, never by fading it: faded, the outlines under
-      // its billows would show through them as rings)
-      if (night) {
-        const sink = ctx.createLinearGradient(0, 300, 0, 900);
-        sink.addColorStop(0, rgba(skyAt(c, 2, night), 0));
-        sink.addColorStop(0.3, rgba(skyAt(c, 2, night), night * 0.35));
-        sink.addColorStop(1, rgba(skyAt(c, 2, night), night * 0.35));
-        ctx.fillStyle = sink;
-        ctx.fillRect(-40, 300, FAR_SPAN + 80, 640);
-      }
-      farTops.forEach(([x, y, r], i) => {
-        if (bx + x < -200 || bx + x > width + 200) return;
-        const b = Math.sin(time * 0.25 + i * 1.9);
-        puff(ctx, x - r * 0.1, y + r * 0.2 - b * 6, r * (0.55 + 0.06 * b), 0.55, '#ffffff');
-      });
-      FAR_BOTTLES.forEach(([u, s, flip], i) => {
-        const x = FAR_SPAN * u;
-        const t = farBase.reduce((m, q) => (Math.abs(q[0] - x) < Math.abs(m[0] - x) ? q : m));
-        const y = t[1] - t[2] * 0.2 + Math.sin(time * 0.5 + i * 2) * 2.4;
-        if (bx + x < -60 || bx + x > width + 60) return;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(Math.sin(time * 0.4 + i) * 0.05);
-        ctx.scale(s, s);
-        both(ctx, farBottlePiece(flip));
-        ctx.restore();
-        const g = pmod(time / 5 + i * 0.37, 1);
-        if (g < 0.16) twinkle(ctx, x - 8 * s, y - 8 * s, 2.6 * Math.sin((g / 0.16) * Math.PI), 0.9);
-      });
-      const px = FAR_SPAN * PEAK_TIP.u;
-      FAR_GLINTS.forEach(([gx, gy], i) => {
-        const u = pmod(time + i * 1.4, 4.6) / 4.6;
-        if (u < 0.22) twinkle(ctx, px + gx, PEAK_TIP.top + gy, 3.2 * Math.sin((u / 0.22) * Math.PI), 0.9);
-      });
+      ctx.translate(x, y);
+      ctx.scale(1, 0.4 + 0.6 * b);
+      ctx.globalAlpha = Math.min(1, b * 1.4);
+      both(ctx, farBloom(q));
       ctx.restore();
     }
-  }
-  // the middle cloud banks, the albatross flocks gliding over them in long slow loops
-  {
-    const f = MID_F;
-    const ox = -cam.x * f;
-    const dy = dyOf(f);
-    const first = Math.floor(-ox / MID_TILE) - 1;
-    for (let i = first; i < first + width / MID_TILE + 3; i++) {
-      ctx.save();
-      ctx.translate(i * MID_TILE + ox, dy);
-      both(ctx, midPiece());
-      ctx.restore();
-    }
-    for (const F of FLOCKS) {
-      const u = pmod(time / F.per + F.off, 1);
-      const cx = -200 + u * (width + 400);
-      const cy = F.y + dy + Math.sin(u * TAU * 2) * 26;
-      for (let b = 0; b < F.n; b++) {
-        const w = Math.sin(time * 1.6 + b * 1.1);
-        albatross(ctx, cx - b * 16 * F.s, cy + Math.abs(b - (F.n - 1) / 2) * 6 * F.s + (b % 2) * 4, F.s, w, 0.85 - night * 0.4);
-      }
-    }
-  }
-  // the near puffs, drifting at their own speeds and swelling as they go
-  {
-    const f = NEAR_F;
-    const ox = -cam.x * f;
-    const dy = dyOf(f);
-    const first = Math.floor(-ox / NEAR_TILE) - 1;
-    for (let i = first; i < first + width / NEAR_TILE + 3; i++) {
-      for (const p of NEAR_PUFFS) {
-        const x = i * NEAR_TILE + ox + pmod(p.x + time * p.sp, NEAR_TILE);
-        if (x < -150 || x > width + 150) continue;
-        ctx.save();
-        ctx.translate(x, p.y + dy + 20 + Math.sin(time * 0.4 + p.ph) * 3);
-        // (never faded at night, which would show its lobes' outlines through it: the night's own tint dims it)
-        both(ctx, cloudletPiece(p.i, Math.round(p.r * 2.6), Math.round(p.r * 0.9)));
-        ctx.restore();
-      }
+  });
+
+  // the near bank
+  const by = layerY(16, BANK_F);
+  if (by - 130 < height) {
+    const ox = cam.x * BANK_F - time * 1.6;
+    for (let i = Math.floor(ox / BW); i * BW < ox + width; i++) both2(ctx, bankPiece(pmod(i, 4)), Math.round((i * BW - ox) * 3) / 3, by);
+    // the gust combing a little off its top
+    for (let k = 0; k < 7; k++) {
+      const u = pmod(time * 0.11 + k / 7, 1);
+      soft(ctx, u * (width + 200) - 100, by - 92 - 8 * Math.sin(u * 9 + k), 46, 0.5 * Math.sin(Math.PI * u), '255,255,255', 8);
     }
   }
 }
+const both2 = (ctx, p, x, y) => {
+  ctx.save();
+  ctx.translate(x, y);
+  both(ctx, p);
+  ctx.restore();
+};
+export { BW, TAU };

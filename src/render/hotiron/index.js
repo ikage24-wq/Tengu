@@ -11,10 +11,10 @@ import { paintAhead } from '../bossart/kit.js';
 import { phase } from '../phase.js';
 import { drawGlobe } from '../gacha.js';
 import { driftOffset } from '../../world/physics.js';
-import { vis, live, remember, blank, toward, near, far, windy, brush, thrown, line, dot, steam, star } from '../livekit.js';
+import { vis, live, remember, blank, toward, near, far, windy, brush, thrown, line, dot, star } from '../livekit.js';
 import { layoutOf } from './layout.js';
-import { drawFar, farPieces } from './back.js';
-import { TAU, lerp, clamp, cr, rgba, INK, IRON, STEEL, HOT, BRASS, HIDE, hash, at, stand, drop, glow, cord, fire } from './paint.js';
+import { drawFar, farPieces, column } from './back.js';
+import { TAU, lerp, clamp, cr, rgba, IRON, STEEL, HOT, BRASS, HIDE, ENAMEL, hash, at, stand, drop, glow, cord, fire } from './paint.js';
 import { HALL, DOME, helmet, horn, plume, GAUNT, gauntlet, finger, file, tongs, rung, ingot, hangchain, sword, CRACKS, rock, handle, hammer, DRAGON, THROAT, BELLY, dragon, teeth, pipe, wing, eyelid } from './tools.js';
 import { veins, bed, horseshoe, calipers, gateplate, dummy, springfoot, RACK, rack, shield, ring, brazier, hearth, BOARD, board, note, THIMBLE, thimble, TANKARD, tankard, lid, SHOP, shop, pegged, rail, crucible, BENCH, bench, drill, STOVE, stove, pot, potlid, GACHA, gacha, ladder, lantern, bracket, fork, bits, washing, hearthguard, through } from './town.js';
 
@@ -65,16 +65,19 @@ function embers(ctx, x, y, time, n, w, h, seed, wind) {
     dot(ctx, x + (hash(seed + k * 5) - 0.5) * w + 6 * Math.sin(u * 7 + k) * u + wind * 70 * u * u, y - h * u, 1.5 * (1 - 0.5 * u), 1.5 * (1 - 0.5 * u), rgba(u < 0.4 ? HOT[1] : HOT[3], Math.min(1, u * 8) * (1 - u)));
   }
 }
-// a smoke ring on its way up
+// steam or smoke off something near by: the far view's soft column, small
+const steam = (ctx, x, y, time, { n = 5, rise = 40, speed = 0.4, r0 = 2, r1 = 8, a = 0.8, lean = 0, c = '#fffaf6' } = {}) => column(ctx, x, y, time, { h: rise, r0: r0 * 1.2, r1: r1 * 1.1, n: n + 5, a: a * 0.55, c, speed, wind: lean / rise });
+// a smoke ring on its way up, soft all through
 function smokering(ctx, x, y, u, r0, r1, rise, lean = 0) {
   if (u < 0 || u > 1) return;
   const r = lerp(r0, r1, u);
   const a = Math.min(1, u * 7) * (1 - u);
-  for (const [c, w, o] of [['160,132,184', 3.6, 1], ['255,248,244', 2.8, 0]]) {
-    ctx.strokeStyle = `rgba(${c},${a * (o ? 0.6 : 1)})`;
-    ctx.lineWidth = w * (1 - 0.4 * u);
+  ctx.lineCap = 'round';
+  for (const [w, k] of [[3.4, 0.2], [2.2, 0.3], [1.1, 0.5]]) {
+    ctx.strokeStyle = `rgba(255,248,242,${a * k})`;
+    ctx.lineWidth = w * (1.4 + 1.6 * u);
     ctx.beginPath();
-    ctx.ellipse(x + lean * u * u, y - rise * u + o, r, r * 0.36, 0, 0, TAU);
+    ctx.ellipse(x + lean * u * u, y - rise * u, r, r * 0.36, 0, 0, TAU);
     ctx.stroke();
   }
 }
@@ -194,25 +197,15 @@ function theHall(ctx, map, time, w) {
   gleam(ctx, DOME, x, y, time, { x0: -156, x1: 156, y0: -290, y1: -130, every: 8, lasts: 0.62, w: 44, a: 0.34 });
   // the light of the fire inside, on the steps and up the cheeks
   for (const [dx, k] of [[-30, 0], [0, 1], [30, 2]]) glow(ctx, x + dx + 7 * Math.sin(time * 1.3 + k * 2), y - 30 - 12 * k, 40, '#ffb060', 0.16 + 0.12 * Math.sin(time * (2.1 + k * 0.4) + k));
-  // somebody going about inside, past the eyes
+  // the fire inside, shining out through the eyes
   ctx.save();
   ctx.beginPath();
   for (const [ex, ey] of HALL.eyes) ctx.ellipse(x + ex, y + ey, 31, 12, 0, 0, TAU);
   ctx.clip();
-  glow(ctx, x - 60, y - 88, 46, '#ffc070', 0.4 + 0.1 * Math.sin(time * 5));
-  glow(ctx, x + 60, y - 88, 46, '#ffc070', 0.4 + 0.1 * Math.sin(time * 4.3 + 2));
-  for (const [k, s] of [[0, 17], [1, -13]]) {
-    const u = mod(time * s + k * 190, 420) - 210;
-    if (Math.abs(u) > 110) continue;
-    const bob = Math.abs(Math.sin(time * 5 + k)) * 2;
-    dot(ctx, x + u, y - 98 - bob, 8, 9, '#4a1c3a');
-    dot(ctx, x + u, y - 82 - bob, 12, 10, '#4a1c3a');
-    line(ctx, [[x + u - 9, y - 104 - bob], [x + u - 13, y - 111 - bob]], '#4a1c3a', 3);
-    line(ctx, [[x + u + 9, y - 104 - bob], [x + u + 13, y - 111 - bob]], '#4a1c3a', 3);
-  }
+  for (const [dx, f] of [[-60, 5], [60, 4.3]]) glow(ctx, x + dx + 8 * Math.sin(time * 0.9 + f), y - 88, 48, '#ffe09c', 0.55 + 0.1 * Math.sin(time * f));
   ctx.restore();
   // Hearthguard, home again
-  line(ctx, [[x, y + HALL.hook[1] - 6], [x, y + HALL.hook[1]], [x + 5, y + HALL.hook[1] + 3]], INK, 5);
+  line(ctx, [[x, y + HALL.hook[1] - 6], [x, y + HALL.hook[1]], [x + 5, y + HALL.hook[1] + 3]], BRASS[3], 4);
   line(ctx, [[x, y + HALL.hook[1] - 6], [x, y + HALL.hook[1]], [x + 5, y + HALL.hook[1] + 3]], BRASS[1], 2.4);
   if (map.live?.shield) {
     at(ctx, hearthguard(), x, y + HALL.hook[1] + 4, brush(map, 'shield', x, time, 30) * 0.14);
@@ -229,7 +222,7 @@ function theGauntlet(ctx, map, time, w) {
   const top = (u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u) + 29];
   const cordpts = Array.from({ length: 17 }, (_, i) => { const u = lerp(0.07, 0.8, i / 16); const q = top(u); return [q[0], q[1] + 9 * Math.sin(Math.PI * (i / 16))]; });
   cord(ctx, cordpts, 1.8);
-  for (const q of [cordpts[0], cordpts.at(-1)]) { line(ctx, [[q[0], q[1] - 5], q], INK, 5); line(ctx, [[q[0], q[1] - 5], q], BRASS[1], 2.4); }
+  for (const q of [cordpts[0], cordpts.at(-1)]) { line(ctx, [[q[0], q[1] - 5], q], BRASS[3], 4); line(ctx, [[q[0], q[1] - 5], q], BRASS[1], 2.4); }
   span.forEach(([u, k], i) => {
     const q = top(u);
     const s = 9 * Math.sin((Math.PI * (u - 0.07)) / 0.73);
@@ -294,7 +287,7 @@ function theSword(ctx, map, time) {
   ctx.restore();
   for (const k of [0, 1, 2]) glow(ctx, x + 26 * Math.sin(time * 0.7 + k * 2.1), R.y + 60 + 40 * k, 44, '#ff9a50', 0.16 + 0.1 * Math.sin(time * 1.7 + k * 1.4));
   // the slot it went in by, white hot
-  line(ctx, [[x - 38, R.y + 1], [x - 12, R.y + 3], [x + 14, R.y + 1.6], [x + 38, R.y + 1]], HOT[5], 5);
+  glow(ctx, x, R.y + 2, 46, '#ffd48c', 0.8, 9);
   line(ctx, [[x - 37, R.y + 1], [x - 12, R.y + 3], [x + 14, R.y + 1.6], [x + 37, R.y + 1]], HOT[b > 0.5 ? 0 : 1], 2.4);
 }
 
@@ -356,12 +349,12 @@ function theDragon(ctx, map, time, w) {
     dot(ctx, 0, 0, 16, 13, HOT[1]);
     dot(ctx, 0, 3, 14, 10, HOT[2]);
     const look = clamp(((map.live?.you?.x ?? x - 400) - (x + ex)) * 0.02, -5, 5);
-    dot(ctx, look, 0.5, 4, 9, '#3a1434');
+    dot(ctx, look, 0.5, 4, 8.4, '#7c3850');
     dot(ctx, look - 3, -4, 2.6, 2.6, '#ffffff');
     ctx.restore();
     const lidY = y + ey - 11 * open - 2;
-    line(ctx, [[x + ex - 16, lidY + 7], [x + ex - 2, lidY], [x + ex + 15, lidY + 3]], INK, 4.6);
-    line(ctx, [[x + ex - 15, lidY + 5.4], [x + ex - 2, lidY - 1.4], [x + ex + 14, lidY + 1.4]], IRON[1], 2);
+    line(ctx, [[x + ex - 16, lidY + 7], [x + ex - 2, lidY], [x + ex + 15, lidY + 3]], ENAMEL[5], 4.2);
+    line(ctx, [[x + ex - 15, lidY + 5.4], [x + ex - 2, lidY - 1.4], [x + ex + 14, lidY + 1.4]], ENAMEL[1], 2);
   } else at(ctx, eyelid(), x + ex, y + ey);
   // the wing: hanging by its root; breathing; or beating, with the wind in it
   const beat = phase(map, 'hotiron:wing', time, 1.1 + 2.4 * w);
@@ -389,8 +382,8 @@ function thePump(ctx, map, time, w, beat) {
   [...pts].reverse().forEach(([q, yy]) => ctx.lineTo(p.mid - q, yy));
   ctx.closePath();
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = HIDE[3];
+  ctx.lineWidth = 3;
   ctx.stroke();
   const gr = ctx.createLinearGradient(p.x, 0, p.x + p.w, 0);
   gr.addColorStop(0, HIDE[1]);
@@ -399,14 +392,14 @@ function thePump(ctx, map, time, w, beat) {
   gr.addColorStop(1, HIDE[3]);
   ctx.fillStyle = gr;
   ctx.fill();
-  for (let k = 0; k < pts.length; k++) line(ctx, [[p.mid - pts[k][0] + 1, pts[k][1]], [p.mid, pts[k][1] + (k % 2 ? 2 : 1)], [p.mid + pts[k][0] - 1, pts[k][1]]], rgba(k % 2 ? HIDE[0] : HIDE[3], k % 2 ? 0.8 : 0.9), k % 2 ? 1.6 : 2.6);
+  for (let k = 0; k < pts.length; k++) line(ctx, [[p.mid - pts[k][0] + 1, pts[k][1]], [p.mid, pts[k][1] + (k % 2 ? 2 : 1)], [p.mid + pts[k][0] - 1, pts[k][1]]], rgba(k % 2 ? HIDE[0] : HIDE[3], k % 2 ? 0.8 : 0.5), k % 2 ? 2 : 3);
   // the hose into her side
   const hose = cr([[p.x + 8, g - 14], [p.x - 8, g - 12], [p.x - 16, g - 26], [p.x - 34, g - 34]], false, 6);
-  line(ctx, hose, INK, 13);
+  line(ctx, hose, BRASS[3], 11);
   line(ctx, hose, BRASS[2], 8.4);
   line(ctx, hose.map(([q, v]) => [q, v - 2]), BRASS[0], 2);
   // the board you land on
-  for (const [q, c, l] of [[7, INK, 12], [7, IRON[2], 7.6], [5, IRON[0], 2.4]]) line(ctx, [[p.x + 4, top + q - 1], [p.x + p.w - 4, top + q - 1]], c, l);
+  for (const [q, c, l] of [[7, ENAMEL[4], 10.6], [7, ENAMEL[2], 7.8], [5, ENAMEL[0], 2.4]]) line(ctx, [[p.x + 4, top + q - 1], [p.x + p.w - 4, top + q - 1]], c, l);
   for (const s of [-1, 0, 1]) dot(ctx, p.mid + s * (p.w / 2 - 12), top + 7, 2.4, 2.4, BRASS[1]);
   // air blown out of the valve
   if (u < 0.5) steam(ctx, p.x + p.w + 4, g - 10, time, { n: 4, rise: 8, r0: 2, r1: 8, speed: 2.4, lean: 30, a: 0.8 * (1 - u * 2) });
@@ -448,8 +441,8 @@ function paintStreet(ctx, map, cam, width, time) {
     const hot = clamp(1 - far(map, x) / 110, 0, 1);
     const b = 0.12 + 0.08 * Math.sin(time * 0.9 + k * 1.9) + 0.6 * Math.max(0, Math.sin(x * 0.011 - time * 0.9)) ** 3 + 0.7 * hot; // (a slow wave of it goes down the street)
     const y = L.groundY(x) + d;
-    line(ctx, cr([[x - l, y - a * 10], [x - l * 0.3, y + 5 * a], [x + l * 0.2, y - 4], [x + l, y + a * 9]], false, 4), rgba(HOT[2], b), 2.2);
-    glow(ctx, x, y, 34, '#ff8a3c', b * 0.55, 20);
+    line(ctx, cr([[x - l * 0.8, y - a * 4.8], [x, y + 2 * a], [x + l * 0.8, y + a * 4]], false, 4), rgba(HOT[1], Math.min(1, b)), 1.6);
+    glow(ctx, x, y, l * 1.3, '#ff9a54', Math.min(0.8, b), 17);
   }
   for (const b of L.BITS) if (see(b.x - 44, b.x + 44)) stand(ctx, bits(b.k ?? 0), b.x, b.y);
   for (const id of ['south', 'ridge']) if (L.DOORS[id] && see(L.DOORS[id].x - 100, L.DOORS[id].x + 100)) theGate(ctx, map, L.DOORS[id], time, w);
@@ -557,7 +550,7 @@ function theDummy(ctx, map, d, k, time) {
   const top = [d.x + Math.sin(a) * 26, d.y - 6 - 24 * Math.cos(a)];
   const coil = [];
   for (let j = 0; j <= 28; j++) { const u = j / 28; coil.push([lerp(base[0], top[0], u ** 1.3) + Math.sin(j * 1.35) * 7.4, lerp(base[1], top[1], u)]); }
-  line(ctx, coil, INK, 4.8);
+  line(ctx, coil, STEEL[4], 4);
   line(ctx, coil, STEEL[2], 2.6);
   line(ctx, coil.map(([x, y]) => [x - 0.5, y - 0.7]), rgba('#ffffff', 0.7), 0.9);
   stand(ctx, springfoot(), d.x, d.y);
@@ -571,7 +564,7 @@ function theShield(ctx, map, time) {
   const d = give(u) * 9 + (near(map, p.mid, p.y, p.w / 2, 12) ? 3 : 0);
   const a = p.w / 2 - 5;
   const l = Array.from({ length: 13 }, (_, i) => { const q = (i / 12) * 2 - 1; return [p.mid + q * a, p.y + 2 + d * (1 - q * q) + (u < 1.2 ? Math.sin(q * 14 + u * 40) * 1.6 * Math.exp(-u * 4) : 0)]; });
-  line(ctx, l, INK, 7);
+  line(ctx, l, HIDE[3], 6);
   line(ctx, l, HIDE[0], 4);
   line(ctx, l.slice(2, 6).map(([x, y]) => [x, y - 1]), '#ffffff', 1.4);
   if (u < 0.5) for (const q of [0, 0.14]) { const t = (u - q) / 0.36; if (t > 0 && t < 1) { ctx.strokeStyle = `rgba(255,240,210,${1 - t})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(p.mid, p.y - 6, a * (0.5 + 0.7 * t), 5 + 9 * t, 0, Math.PI, TAU); ctx.stroke(); } }
@@ -622,7 +615,7 @@ export function drawIronLife(ctx, map, cam, width, height, time) {
       dot(ctx, x + 3 * Math.sin(u * 9 + k), y, 1.7, 1.7, rgba(u < 0.6 ? HOT[1] : HOT[3], 1 - u * 0.7));
       if (u > 0.96) glow(ctx, x, y, 9, '#ffb060', (1 - u) * 18);
     }
-    steam(ctx, L.INGOT.mid, L.INGOT.y - 2, time, { n: 4, rise: 44, speed: 0.3, r0: 2, r1: 8, a: 0.3, c: '#fff4e6', c2: '#ffe0d0', lean: 30 * w });
+    steam(ctx, L.INGOT.mid, L.INGOT.y - 2, time, { n: 4, rise: 44, speed: 0.3, r0: 2, r1: 8, a: 0.3, c: '#fff4e6', lean: 30 * w });
   }
   if (L.STOVE && see(L.STOVE.x - 40, L.STOVE.x + 40)) steam(ctx, L.STOVE.x, L.STOVE.y + STOVE.pot - 28, time, { n: 5, rise: 46, speed: 0.4, r0: 2, r1: 9, a: 0.8, lean: 40 * w });
   if (L.THIMBLE && see(L.THIMBLE.x - 60, L.THIMBLE.x + 90)) for (const k of [0, 1, 2]) smokering(ctx, L.THIMBLE.x + THIMBLE.pipe[0], L.THIMBLE.y + THIMBLE.pipe[1] - 4, mod(time * 0.2 + k / 3, 1), 4, 15, 74, 60 * w);
@@ -637,7 +630,7 @@ export function drawIronLife(ctx, map, cam, width, height, time) {
   if (L.TANKARD && see(L.TANKARD.x - 90, L.TANKARD.x + 90)) {
     const [x, y] = [L.TANKARD.x, L.TANKARD.y + TANKARD.rim];
     const a = lidUp(time) / 0.3;
-    if (a > 0.05) { ctx.save(); ctx.globalAlpha *= Math.min(1, a * 2); for (const [dx, r] of [[-44, 5], [-35, 7], [-25, 6], [-16, 4.4]]) { dot(ctx, x + dx, y - 5, r + 1.4, (r + 1.2) * 0.8, rgba(INK, 0.5)); dot(ctx, x + dx, y - 5, r, r * 0.8, '#ffffff'); } ctx.restore(); }
+    if (a > 0.05) { ctx.save(); ctx.globalAlpha *= Math.min(1, a * 2); for (const [dx, r] of [[-44, 5], [-35, 7], [-25, 6], [-16, 4.4]]) { dot(ctx, x + dx, y - 5, r + 1, (r + 0.9) * 0.8, '#b4c0e0'); dot(ctx, x + dx, y - 5, r, r * 0.8, '#ffffff'); } ctx.restore(); }
     for (let k = 0; k < 8; k++) {
       const t0 = mod(time - 0.5 - k * 0.2, 7.3);
       const u = t0 / 3.4;
@@ -657,11 +650,11 @@ export function drawIronLife(ctx, map, cam, width, height, time) {
   if (L.FORGE && see(L.FORGE.x - 460, L.FORGE.x + 360)) {
     const { x, y } = L.FORGE;
     const wake = awake(map, time);
-    steam(ctx, x + DRAGON.nose[0] - 4, y + DRAGON.nose[1] - 2, time, { n: 5, rise: 60 + 20 * wake, speed: 0.26, r0: 2, r1: 8, a: 0.75, c: '#fff6f0', c2: '#d8c8e0', lean: -14 + 70 * w });
+    steam(ctx, x + DRAGON.nose[0] - 4, y + DRAGON.nose[1] - 2, time, { n: 5, rise: 60 + 20 * wake, speed: 0.26, r0: 2, r1: 8, a: 0.75, c: '#fff6f0', lean: -14 + 70 * w });
     embers(ctx, x + DRAGON.throat[0] - 40, y - 40, time, 6 + Math.round(5 * wake), 60, 90, 21, w);
     const u = thrown(map, 'wing');
     if (u < 3) { smokering(ctx, x + DRAGON.nose[0] - 14, y + DRAGON.nose[1] - 6, u / 3, 7, 34, 130, 60 * w); if (u > 0.3) smokering(ctx, x + DRAGON.nose[0] - 10, y + DRAGON.nose[1] - 6, (u - 0.3) / 2.6, 5, 22, 100, 60 * w); burst(ctx, x - 372, y - 46, u / 0.8, 12, 60, 4); }
-    if (L.TAIL) steam(ctx, L.TAIL.mid, L.TAIL.y - 1, time, { n: 13, rise: 84, speed: 0.16, r0: 5, r1: 15, a: 0.5, c: '#f4e8f4', c2: '#b8a4cc', lean: 110 * w });
+    if (L.TAIL) steam(ctx, L.TAIL.mid, L.TAIL.y - 1, time, { n: 13, rise: 84, speed: 0.16, r0: 5, r1: 15, a: 0.5, c: '#f4e8f4', lean: 110 * w });
   }
   // glints on the sword's guard and the face of her hammer
   for (const [k, q] of [[0, L.GUARD && [L.GUARD.x + 30, L.GUARD.y + 6]], [1, L.HEAD && [L.HEAD.x + 16, L.HEAD.y + 10]], [2, L.GUARD && [L.GUARD.x + L.GUARD.w - 24, L.GUARD.y + 8]], [3, L.HELMET && [L.HELMET.x - 70, L.HELMET.y - 254]]]) {

@@ -342,7 +342,8 @@ function face(S) {
   // dark, the sheen on paint that isn't dry yet)
   for (let i = 0; i < 44; i++) {
     const wet = i % 2;
-    const k = pmod(time * (0.034 + 0.008 * rnd(i * 7.7)) + i / 44, 1);
+    const pace = 0.034 + 0.008 * rnd(i * 7.7);
+    const k = pmod(time * pace + i / 44, 1);
     const v = -0.84 + 1.68 * rnd(i * 3.9 + 1);
     const half = Math.sqrt(1 - v * v) * 0.86;
     const edge = M.edgeAt(T.lit, v, T.on ? 0.25 : 1);

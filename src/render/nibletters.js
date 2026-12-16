@@ -9,7 +9,9 @@
 //   own          letters of the area's own, in the same form as BONES, in place of these
 // Used by: render/harbor/, render/dawnbeach/, render/practicefield/ (nibShapes), render/sunnydock/ (BONES, as rope),
 // render/sproutvillage/ (BONES, as clipped hedge), render/petalmeadow/ (BONES, each stroke one long petal),
-// render/cloverhills/ (BONES, as tied straw), render/coinbridge/ (BONES, struck into coins).
+// render/cloverhills/ (BONES, as tied straw), render/coinbridge/ (BONES, struck into coins), render/lanternlagoon/ (nibShapes, a loaded ink brush),
+// render/stonewind/ (BONES, each stroke blown full like a sail), render/hotiron/ (BONES, hammered out of hot bar),
+// render/slowmoss/ (BONES, as fern shoots).
 //   nibWide(word, size, hand)                 how wide a word comes out
 //   nibShapes(word, cx, y, size, hand, seed)  its strokes as outlines { pts, ends }, centred on cx, standing on y
 import { cr } from './bossart/kit.js';

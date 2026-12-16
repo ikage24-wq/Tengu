@@ -19,7 +19,7 @@ import { layoutOf, groundY } from './layout.js';
 import { hash, at, glow, tuftPiece } from './paint.js';
 import { STRIP, SHAFT, sandPiece, logPiece, grottoPiece, headlandPiece, shelfPiece, shaftPiece, windowOf } from './land.js';
 import {
-  riggingPiece, sailPiece, hullPiece, boatSandPiece, fluffPiece, castlePiece, GATE_AT, WINDOWS, trunkPiece, frondPiece, heartPiece, cocoPiece,
+  riggingPiece, sailPiece, hullPiece, boatSandPiece, fluffPiece, castlePiece, doorway, GATE_AT, WINDOWS, trunkPiece, frondPiece, heartPiece, cocoPiece,
   hammockPiece, hearthPiece, potPiece, boardPiece, tallyPiece, rimPiece,
 } from './things.js';
 import {
@@ -27,6 +27,7 @@ import {
   archPath, peekPiece, ribsPiece, stringPiece,
 } from './heights.js';
 import { drawCrab, crabLine, drawGull, drawTurtle, drawFish, drawAnemone, reefPiece } from './folk.js';
+import { leanOff } from '../turning.js';
 import { drawBack } from './back.js';
 
 const isBeach = (map) => map?.look?.painted === 'dawnbeach';
@@ -101,6 +102,15 @@ const trunkAt = (L, p, u) => {
 };
 
 // ---------- The boat ----------
+// the fluff pushing out of her side, and the sand along her foot (drawn again in front of a crab burrowing into it)
+function burst(ctx, L, time) {
+  ctx.save();
+  ctx.translate(L.BOAT + 80, L.GY);
+  ctx.scale(1 + 0.02 * Math.sin(time * 1.1 + 1), 1 + 0.04 * Math.sin(time * 1.1 + 1));
+  plant(ctx, fluffPiece(1), 0, -9, 0, 8);
+  ctx.restore();
+  at(ctx, boatSandPiece(), L.BOAT, L.GY);
+}
 function drawBoat(ctx, map, L, time) {
   const [x, y] = [L.BOAT, L.GY];
   const sp = map.springs?.[0];
@@ -117,12 +127,7 @@ function drawBoat(ctx, map, L, time) {
   // the fluff on deck: it breathes; jumped on, it dips and wobbles back
   at(ctx, fluffPiece(0), x + 26, y - 70 + 5 * Math.max(0, boing), 0, 1 + 0.014 * br + 0.07 * boing, 1 + 0.03 * br - 0.16 * boing);
   // and more of it pushing out of her side
-  ctx.save();
-  ctx.translate(x + 80, y);
-  ctx.scale(1 + 0.02 * Math.sin(time * 1.1 + 1), 1 + 0.04 * Math.sin(time * 1.1 + 1));
-  plant(ctx, fluffPiece(1), 0, -9, 0, 8);
-  ctx.restore();
-  at(ctx, boatSandPiece(), x, y);
+  burst(ctx, L, time);
   for (const [dx, v, s] of [[-150, 3, 0.8], [-96, 2, 0.9], [148, 4, 1]]) {
     const q = S.at(`f${dx}`, x + dx, y, 26);
     at(ctx, fluffPiece(v), x + dx, y + 1 - 5 * q * Math.abs(Math.sin(time * 7 + dx)), 0.1 * q * Math.sin(time * 9), s, s * (1 + 0.03 * Math.sin(time * 1.5 + dx)));
@@ -140,14 +145,14 @@ function drawCastle(ctx, map, L, time) {
   at(ctx, fluffPiece(3), x + 4, y - 100, 0, 1.15, 1.15 * (1 + 0.03 * Math.sin(time * 1.4)));
   // its king, on the wall, crowned with a bottle top: he's not afraid of you (he is)
   const duck = smoothU(clamp(e * 1.7 - 0.45, 0, 1));
-  const peek = duck > 0.5 ? 1 : 0;
+  const peek = smoothU(clamp(duck * 2 - 0.6, 0, 1));
   ctx.save();
   ctx.beginPath();
   ctx.rect(x - 40, y - 110, 90, 110 - 28);
   ctx.clip();
   const ky = y - 29 + duck * 15;
   const you = map.dbYou;
-  drawCrab(ctx, x + 12, ky, time, { v: 1, s: 1.15, up: 1 - duck, wave: duck < 0.1 ? 1 : 0, look: you ? clamp((you.x - x) / 80, -1, 1) : 0, seed: 3, glad: duck < 0.2 });
+  drawCrab(ctx, x + 12, ky, time, { v: 1, s: 1.15, up: 1 - duck, wave: clamp(1 - duck * 6, 0, 1), look: you ? clamp((you.x - x) / 80, -1, 1) : 0, seed: 3, glad: duck < 0.2 });
   // (it sits across both his eyes: there's nowhere else on a crab to put one)
   ctx.translate(x + 12.4, ky - 24.6 - 1.2 * peek * Math.abs(Math.sin(time * 3)));
   ctx.rotate(-0.08 + 0.05 * Math.sin(time * 2.2));
@@ -244,7 +249,7 @@ function drawCamp(ctx, map, L, time, palms) {
   glow(ctx, l.x - 12, l.y + 14, 22, '#ffdc94', 0.4 + 0.5 * night + 0.06 * flicker(time, 4));
 }
 // ---------- The land, and what stands on it ----------
-const TUFTS = [[478, 0], [826, 1], [952, 2], [1020, 3], [1108, 4], [1236, 0], [1410, 2], [1494, 5], [1684, 1], [1740, 3]];
+const TUFTS = [[478, 0], [866, 1], [952, 2], [1020, 3], [1070, 4], [1236, 0], [1410, 2], [1494, 5], [1684, 1], [1740, 3]];
 const TOPTUFTS = [1812, 1852, 1990, 2034, 2100, 2156, 2270, 2384];
 // The big pictures, painted one a frame as soon as the map opens, out of sight: left to be painted as they came into
 // view, the headland held the game up for a quarter of a second the first time you walked to it.
@@ -486,21 +491,21 @@ export function drawDawnLife(ctx, map, cam, width, height, time) {
     // (the ones coming back walk behind the ones going)
     for (const i of list.map((_, k) => k).sort((a, b) => list[b].back - list[a].back)) {
       const c = list[i];
-      const x = L.ROAD[0] + c.u * len;
-      const y = groundY(L, x) - (c.back ? 1.6 : 0);
+      // At either end it really goes in, and comes out again. At the castle it walks up to the gate, getting smaller, and
+      // on into the dark of it; at the boat it burrows into the fluff.
+      const p = c.inside ? smoothU(c.inside < 0.5 ? c.inside * 2 : 2 - c.inside * 2) : 0;
+      const home = c.u > 0.5;
+      const x = L.ROAD[0] + c.u * len + (home ? L.CASTLE + GATE_AT - L.ROAD[1] : L.BOAT + 78 - L.ROAD[0]) * Math.min(1, home ? p * 1.5 : p);
+      const y = groundY(L, x) - 0.8 * (1 - c.face) - (home ? 1.4 * p : 0);
       const full = c.inside ? (c.inside < 0.5) === !c.back : !c.back;
-      // (in at the gate or the hole in her side: smaller, gone, and back)
-      const k = c.inside ? 1 - Math.sin(c.inside * Math.PI) : 1;
-      if (k < 0.12) continue;
+      if (p > 0.99) continue;
       ctx.save();
-      if (c.inside) {
-        ctx.beginPath();
-        if (c.u > 0.5) ctx.rect(x - 9, y - 22, 18, 24);
-        else ctx.rect(x - 60, y - 40, 90, 42);
-        ctx.clip();
-        ctx.globalAlpha = clamp(k * 1.6, 0, 1);
+      if (c.inside && home) {
+        // (the gate's own edges close round it as it passes them)
+        const m = 44 * (1 - smoothU(clamp((p - 0.5) / 0.3, 0, 1)));
+        ctx.clip(doorway(L.CASTLE + GATE_AT, L.GY + 0.6 + m * 0.2, 8 + m, 19.4 + m));
       }
-      const s = 0.5 + 0.5 * k;
+      const s = 1 - (home ? 0.5 : 0.3) * p;
       const lean = (groundY(L, x + 5) - groundY(L, x - 5)) / 10;
       if (c.sink > 0.04 && c.sink < 0.96) for (let q = 0; q < 6; q++) {
         ctx.fillStyle = 'rgba(243,207,152,0.95)';
@@ -508,7 +513,7 @@ export function drawDawnLife(ctx, map, cam, width, height, time) {
         ctx.arc(x - 13 + q * 5.2, y - 5 * Math.sin(c.sink * Math.PI) * (0.5 + hash(q)), 1.7, 0, TAU);
         ctx.fill();
       }
-      drawCrab(ctx, x, y, time, { v: 0, s, step: c.step, up: full ? 1 : 0, look: c.sink > 0.4 && you ? clamp((you.x - x) / 30, -1, 1) : c.back ? -0.6 : 0.6, sink: c.sink, seed: i * 1.3, lean: clamp(lean, -0.6, 0.6) * 0.6, glad: full && c.sink < 0.2 });
+      drawCrab(ctx, x, y, time, { v: 0, s, step: c.step, up: full ? 1 : 0, look: c.face + ((you ? clamp((you.x - x) / 30, -1, 1) : 0) - c.face) * smoothU(c.sink), face: c.face * (1 - c.sink), walk: c.go / 40, sink: c.sink, seed: i * 1.3, lean: clamp(lean, -0.6, 0.6) * 0.6, glad: full && c.sink < 0.2 });
       if (c.sink > 0.5) {
         ctx.fillStyle = '#fce6ba';
         ctx.strokeStyle = '#c88c68';
@@ -519,9 +524,18 @@ export function drawDawnLife(ctx, map, cam, width, height, time) {
         ctx.stroke();
       }
       if (full) at(ctx, fluffPiece(i % 2 ? 2 : 3), x + Math.sin(lean) * 10, y - 22 * s + c.sink * 13 - 0.8 * Math.abs(Math.sin(c.step / 5.2)), 0.06 * Math.sin(c.step / 9 + i), (i % 2 ? 1 : 0.72) * s);
+      if (c.inside && home && p > 0.55) {
+        const g = ctx.createLinearGradient(0, L.GY - 20, 0, L.GY);
+        g.addColorStop(0, '#64405a');
+        g.addColorStop(1, '#a06c5c');
+        ctx.globalAlpha = smoothU((p - 0.55) / 0.4);
+        ctx.fillStyle = g;
+        ctx.fill(doorway(L.CASTLE + GATE_AT, L.GY, 8.1, 19.5));
+      }
       ctx.restore();
     }
   }
+  if (map.dbCrabs?.list.some((c) => c.u * (L.ROAD[1] - L.ROAD[0]) < 45) && near(L.BOAT + 80, 60)) burst(ctx, L, time);
   // fluff drifting up off the boat, the way warm air goes
   if (near(L.BOAT + 30, 120)) for (let k = 0; k < 6; k++) {
     const u = (time * 0.055 + k / 6) % 1;
@@ -532,7 +546,7 @@ export function drawDawnLife(ctx, map, cam, width, height, time) {
   // grass: it leans off whoever goes through it
   const tuft = (x, y, v, i) => {
     const e = S.at(`t${x}`, x, y, 26);
-    const d = you ? Math.sign(x - you.x) || 1 : 1;
+    const d = you ? leanOff(x, you.x) : 1;
     plant(ctx, tuftPiece(v), x, y, 0.02 * Math.sin(time * 0.9 + i * 1.7) + 0.26 * e * d + 0.04 * e * Math.sin(time * 12));
   };
   TUFTS.forEach(([x, v], i) => near(x, 30) && tuft(x, groundY(L, x), v, i));

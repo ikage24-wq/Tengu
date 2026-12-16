@@ -56,7 +56,7 @@ export const TOWNSFOLK = {
   ],
   harbor: [
     { id: 'hb-sailor', name: 'Bosun Gill', kind: 'person', seed: 61, look: { outfitColor: '#bfe0ff' },
-      act: { type: 'stroll', a: 470, b: 1700, speed: 26, pause: 3, carry: true }, lines: ['Heave... ho...', 'Last crate. Probably.'], greet: ['Ahoy!', 'Mind your step, matey.'] },
+      act: { type: 'stroll', a: 470, b: 1680, speed: 26, pause: 3, carry: true }, lines: ['Heave... ho...', 'Last crate. Probably.'], greet: ['Ahoy!', 'Mind your step, matey.'] },
     { id: 'hb-gossip1', name: 'Nell', kind: 'person', seed: 72, look: { outfitColor: '#ffd0a8' }, act: { type: 'chat', x: 480, facing: 1 },
       lines: ['Did you hear about the cave?', 'The captain\'s lost his hat again.', 'Fresh fish, half price!'] },
     { id: 'hb-gossip2', name: 'Dory', kind: 'person', seed: 83, look: { outfitColor: '#fff3a6' }, act: { type: 'chat', x: 526, facing: -1, offset: 3 },
@@ -140,7 +140,7 @@ export const TOWNSFOLK = {
     { id: 'lg-kid1', name: 'Kai', kind: 'kid', seed: 47, act: { type: 'chase', a: 1540, b: 2040, speed: 58 }, lines: ['Last one to the lantern is a soggy sardine!', 'I saw a turtle!'] },
     { id: 'lg-kid2', name: 'Mina', kind: 'kid', seed: 58, act: { type: 'chase', a: 1540, b: 2040, speed: 58, lag: 0.9 }, lines: ['No fair, you started early!', 'Nori says she caught a whale. She did NOT.'] },
     { id: 'lg-angler', name: 'Old Hake', kind: 'person', seed: 66, look: { hairColor: '#e9ebfa', outfitColor: '#c8d8a8' },
-      act: { type: 'read', x: 290 }, lines: ['High tide at noon. Fish bite at the turn.', 'In my day the derby lasted all week.'], greet: ['The deep water off the point, that\'s where the big ones are.', 'Bait, lad. Always bait.'] },
+      act: { type: 'read', x: 331 }, lines: ['High tide at noon. Fish bite at the turn.', 'In my day the derby lasted all week.'], greet: ['The deep water off the point, that\'s where the big ones are.', 'Bait, lad. Always bait.'] },
     { id: 'lg-cat', kind: 'cat', seed: 7, act: { type: 'nap', x: 846, y: 726 } },
   ],
 };

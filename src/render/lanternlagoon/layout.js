@@ -22,7 +22,7 @@ export function layoutOf(map) {
 }
 
 const DECK = 118; // about how long one stretch of boardwalk is
-const CELL = [48, 41]; // the hollows in the rock: how far apart, along and down
+const CELL = [300, 92]; // the hollows in the rock: how far apart, along and down. Few and well apart: a crowd of holes is hard to look at
 function build(map) {
   const T = map.terrain;
   const groundY = (x) => {
@@ -65,7 +65,8 @@ function build(map) {
       for (let cx = rock.x0 + 30 + (j % 2) * (CELL[0] / 2); cx < rock.x1 - 20; cx += CELL[0]) {
         const top = Math.max(groundY(cx - 13), groundY(cx), groundY(cx + 13));
         if (y - top < 44) continue;
-        cells.push([Math.round(cx), y]);
+        const r = (n) => Math.abs(Math.sin(cx * 12.9 + j * 78.2 + n) * 437.5) % 1;
+        cells.push([Math.round(cx + 30 * (r(1) - 0.5)), Math.round(y + 12 * (r(2) - 0.5))]);
       }
     }
     for (const s of slices) s.cells = cells.filter(([cx]) => cx > s.x - 14 && cx < s.x + s.w + 14).map(([cx, y]) => [cx - s.x, y - water]);
@@ -131,7 +132,7 @@ export function sourcesOf(map) {
 // The far view (back.js), nearest last: `f` how much each layer moves with you.
 export const BACK = [
   { name: 'the sky before the lamps', f: 0.012, life: 'clouds that hardly move, till the wind is back; the stars come out' },
-  { name: 'the far islands', f: 0.05, life: 'their windows light one by one at dusk' },
-  { name: 'the lantern fleet', f: 0.13, life: 'little boats row paper fish home, oars dipping' },
-  { name: 'the fish traps', f: 0.27, life: 'their lamps bob on the poles and shiver in the water' },
+  { name: 'the sea rocks', f: 0.05, life: 'their windows light one by one at dusk' },
+  { name: 'the lantern fleet', f: 0.13, life: 'paper fish drift home on their little boats, a crease in the water behind each' },
+  { name: 'the strings of lanterns', f: 0.27, life: 'they sway on their ropes and shiver in the water' },
 ];

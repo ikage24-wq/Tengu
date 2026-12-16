@@ -1,138 +1,81 @@
-# Sky Garden remake (2026-12-11)
+# Sky Garden remake (2026-12-16; from scratch, the 2026-12-11 version is in git history)
 
-The second-to-last field map in game order, Lv 38-48, between Frozen Peak and Starfall Heights. Remade from scratch
-by "The map remake recipe" (CLAUDE.md). The only things kept are its level band, its neighbours and doors, its
-monsters, its fishing and gathering, and every quest and story line that names the place. The painter is new
-(render/bottlegarden/), and so is its test, tests/sky-garden.test.js.
+The map above Frozen Peak, Lv 38-48, on the way up to Starfall Heights. Remade whole: a new layout and all new art. Kept
+are its level band, neighbours and doors, monsters, gathering, quests and story lines, and the names other files use
+(`painted: 'bottlegarden'`, the folder and its exports). The sleeping garden in an upright bottle is gone.
 
-## What the game needs from it (keep all of it working)
+## The idea
 
-- **Level band:** 38-48. Monsters: the Snowpuff Hare (`cloudsheep`) in the Cloud Meadows, windbirds (the
-  albatrosses) in the Windsock Roost from 700 up, star spirits on the Starlit Terrace from 450 up. They are spread
-  by the field rule.
-- **Doors (four):** `west` to Crystal Cave (the cloud floor's west end), `theatre` to Theatre Row and `peak` to
-  Frozen Peak (on its cloud step) in the east, and `starfall` to Starfall Heights at the top right of the terrace.
-  All four go both ways.
-- **Quests and story:**
-  - The windbird hunt: visit above 500, "the high ledges of the Windsock Roost".
-  - Rowan: visit above 360, "the Starlit Terrace at the top of the Sky Garden, with Rowan" (Rowan's watch box).
-  - The stardust quest and the chapter story's windbird hunt: visit above 570, "the top of the Sky Garden".
-- **Fishing:** one spot (`SPOTS.sky`) at the gap in the east cloud, with a little dock. No monster walks there.
-- **Gathering:** two cloudberry bushes (on the round hill and on the bank), wood at the soil tree, cloud cotton on
-  the cloud floor, star anise and a night starbloom on the terrace.
+**The garden broke out of its bottle, and it's hiding very badly all over the sky.** The bottle lies on its side in a
+bank of cloud, and it is the scene of the escape. Everything that got out is in disguise, and believes it's working.
 
-## The design (three ideas; the player picked C, "Bottle Garden")
+- **The big event:** one little bean under a watering can, signed DO NOT WATER. Step on it and the can tips, the stalk
+  shoots you up to the Windsock Roost, and the news runs out across the sky in a wave: every disguise slips and every
+  flower opens for about twenty seconds. Then they all remember, and hide again.
 
-Concept page: tools/zz-skystar-concepts.html (`sky3`). Sheet: tv/studio/concept/sky-garden-3-concepts.png, bottom
-left.
+## What the game needs from it
 
-The giant glass bottle lies on its side in the clouds, resting on a cloud cushion, with open sky below it down to the
-cloud floor. A garden grows inside: soil, a round hill, round trees, a pond, mossy ledges, its own little rain cloud,
-a note "WATER ME - the garden", and hares. The cork is half out of the mouth, and its string hangs to the cloud floor
-as the way in. The label reads "SKY GARDEN keep UPRIGHT". Albatrosses walk the glass top. Cloud steps lead up to the
-Starlit Terrace, where Rowan's watch box stands and goldfish swim in the sky.
+- **Doors (four):** `west` to the Crystal Cave, `theatre` to Theatre Row, `peak` to Frozen Peak, `starfall` up top.
+- **Monsters:** Marimo (home in the pond), Glass Snail (its slick slide is kept), Star Spirit; Nimbelle floats over the
+  cloud floor between 700 and 1900, which stays flat for her.
+- **Quests:** visits above 570, 500 and 360 (the Roost counts, the garden in the bottle never does); Rowan's watch box is
+  on the terrace. Nests for the Ducks' daisies.
+- **Gathering and fishing:** fruit, wood, fibre, herb, one herb only at night; one fishing spot off the dock.
 
-## What was built
+## Bottom to top
 
-- **The bottle:** glass walls you can't walk, fall or dash through. The cushion it rests on has a puffy lavender
-  underside. A cloud is caught on its shoulder, and the cork's string is the climb into the neck. Inside, the
-  garden's rain is beaded on the glass under its top, and the glass's sheen is drawn over whoever walks inside.
-- **The garden:** layered soil over pebbles and charcoal, with roots under the trees. The round hill is walked up
-  and over (its floor follows the painted soil). The pond is sunk in the soil. The big tree's mossy bough is a
-  ledge, and a driftwood limb reaches over the bank. Vines run down the high moss ledge and the bank's face.
-  - The soil is solid: nothing drops through it and out of the glass.
-- **Outside:** a skyward gust beside the base takes you up to the glass top. A second gust by the neck takes you to
-  the cloud step, then on to the drifting step and the terrace. The cloud floor has the three doors, the "GARDEN"
-  sign by the string, and the fishing gap with its dock.
-- **Far view (four layers, all alive):**
-  - Sky by height, with stars and a moon at night.
-  - Wisps, floating isles and three tiny far bottle gardens.
-  - The far cloud range, with Frozen Peak's tip and a sea of billow rows below it.
-  - Scattered cloud clumps with far albatross flocks over them.
-  - Little cloudlets drifting past near the floor.
-- **Life:** the gusts' streaks, the drift step, petals, fluff and glints on the wind (outside the glass only), pollen
-  inside it, the rain cloud, the windsock, and the goldfish.
+- **The cloud floor:** the Crystal Cave's door, the bean and its can, three pots that tiptoe when nobody's near, the LOST
+  ONE LAWN notice, Theatre Row's door, a gap in the cloud with a little dock, and Frozen Peak's door on a step.
+- **The bottle:** pond in its low corner, days tallied on the glass, a broom in a pot (STILL HERE), an empty hole with its
+  label, the spoon left in the heap, two big leaves and a twig raft for floors, the label (SKY GARDEN, KEEP UPRIGHT).
+  A root goes out through a hole in the glass, and a rope of knotted leaves hangs out of the neck.
+- **East of it:** turf on clouds. A hedge with clouds pegged to it (JUST A CLOUD), trees in cloud wigs, sunflowers that
+  stare at whoever passes, the cork adrift.
+- **Windsock Roost:** the Ducks' nests in the west, the windsock and its updraft in the east.
+- **Starlit Terrace:** Rowan's watch box, a hammock with a melon between the two halves, a trellis, Starfall's door.
 
-## Changes outside the map (shared code)
+## Getting about
 
-- **physics.js:**
-  - Glass walls (`map.walls`) and `solid` ledges.
-  - A ledge can follow a line (`pts`, kept walking on like the ground's slopes).
-  - A ledge with `walk: false` is only the painter's place for something drawn.
-- **nav.js:** no drop edges off solid ledges, and no moves across the glass.
-- **maps.js:** the spawn rule takes a `pts` ledge's flat stretches and skips `walk: false` ledges.
-- **movers.js:** the `skyward` updraft is painted by the map, not by the stock updraft art.
-- **tools/studio/core/crowding.js:** the tree-crowding check only compares trees on the same floor (a crown on the
-  floor above was "blocking" a booth below).
-- **audio/listen.js** (added after the audit, 2026-12-11): footsteps follow the map's `underfoot` by ledge. Its theme is
-  still `sky` (cloud steps), so the garden's soil, moss and bank now sound like earth, the bottle's top like glass
-  (cloud where the cloud lies on it), the dock like wood.
+Two ways up that meet at the top: the root and through the garden to the neck (then the glass top and the nests), or the
+turf islands in the east. The bean is the quick way to the Roost; the updraft is the quick way up the east side. Every
+floor reaches every other, both ways, on steps a companion can take.
+
+## The story's states
+
+- `rowan_watch` done: daisies stand in the nests (scene.js tells the street `rowanDone`).
+- Night: lamps in jars, the signs still read, the moon where the sun was.
+- The cover blown: day and night both looked at.
+
+## Found while checking
+
+- **Companions went round in circles.** From inside the bottle they planned a way off the garden's west end, through the
+  glass: the wall stood 2 px inside the floor's end, so stepping off never counted as crossing it. A wall in `walls` has
+  to stand at the floor's end or just outside it (within 8 px) for the route finder to see it. tests/terrain.test.js found it, no walk did.
+- The game drew its own water over the gap in the cloud: `drawWaterFront` (render/water.js) now leaves painted cloud alone.
+- Turf fringe ran a little past the end of every island as a thin sliver; the fringe is cut at the turf's own end now.
+- The cloud under the bottle let chinks of sky through between its puffs.
+- The far clouds' loop was shorter than the screen and a cloud, so one could have blinked out in plain sight.
+
+## Lessons
+
+- A soft glow drifting over pale cloud does not read as life, to the eye or to `lifeProbe`. Drawn wisps with an edge do.
+- On a white map the props carry the outline, and the clouds you stand on need one the clouds behind them don't have.
+- Look at the tiles even when the walks were fine: all the slivers and chinks were only seen there.
+- Run tests/terrain.test.js (every floor to every floor) before the looks are finished, not after.
+
+## Shared files changed
+
+`render/scene.js` (passes `rowanDone`), `render/water.js` (above), `render/lettering.js` (this map's old fonts removed; it
+has its own drawn letters), `render/scenery.js` (a comment), `tests/movers.test.js` (its drifting ledge is the Canyon's
+kite now; this map has none).
 
 ## Checks
 
-- **tests/sky-garden.test.js** (16 tests; the 16th, the footsteps, added after the audit):
-  - The bottle and its walls, and the garden inside.
-  - The soil walked as painted.
-  - Every floor reachable.
-  - Quest heights and door rules, with every door joined both ways.
-  - What the game needs, the spawn rule, crowding, the lock and life.
-  - No positions in the art, the street hook, and everything planted.
-- **Map check:** everything passes except the studio score's "bare walls". One patch is still flagged: the far
-  clouds seen through the glass just under the bottle's top. They have structure (billow rows and rain beads), but
-  the glass's aqua tint makes them too pale for the checker. Lowering the tint further would lose the glass.
-- **A real walk with real keys:**
-  - Through all four doors and back.
-  - Both gusts, the cloud step and the drift step.
-  - Up the string into the neck.
-  - Both vines, up and down.
-  - Over the hill, onto the bough, and across the pond.
-- Day and night looked at. No story state changes this map's art.
-
-## The checklist (every line ticked before showing)
-
-Added after the build (2026-12-11, late, after the audit): a line is ticked only where it was checked then, by the
-check named on it. One line is still open.
-
-Design and drafts
-- [x] What it's for, one landmark with its own joke, one clear heart; drafts to pick from (three drafts, `sky3` on
-      tools/zz-skystar-concepts.html; the player picked C)
-- [x] Concept pictures with play-zoom close-ups, the hero at her true size (that page: each idea the whole map and two
-      close-ups at play zoom, everyone at true size)
-- [x] Roomy: groups have air; zones by purpose and height (three zones by height; the crowding test passes)
-
-Building (after the pick)
-- [x] render/bottlegarden/layout.js reads every position from the map; a sync test (the shared layouts test; the
-      soil's walk line against the painted soil)
-- [x] Painted once, all new HD props; every end a blunt round nose; everything planted (the planted test; the tips
-      check finds nothing)
-- [x] Every sign in a lettering style (every word on the map is `letterWords`; no raw canvas text in the painter)
-- [x] Solid where you stand; strips overlap with the same pixels (the cut-off check: 4 strip edges meet as meant)
-- [x] Alive: the life probe at Sprout's level or better on every screen (17 screens, the quietest 0.284, over the
-      0.28 bar)
-- [x] Far view: four painted layers, life in all four, the neighbours showing (Frozen Peak's tip in the far range)
-- [x] Field rule spawns; every gathering spot on its own kind of place (`spawnRule`; the gathering-fit test)
-- [x] A front layer in front of the walkers (the glass's sheen inside the bottle, the pond round whoever wades)
-- [x] Footsteps match what's underfoot (tests/sky-garden.test.js: earth in the garden, glass on the top, cloud
-      outside, wood on the dock)
-- [x] Every state: day and night (looked at at night in play: the bottle, the terrace, the cloud floor); no story
-      state changes its art (its street hook takes none, and none of its doors is story-locked)
-- [x] Lock, merge, plant, tips check (the shared lock and planted tests; tips: nothing found)
-- [ ] The whole map looked at tile by tile at 2x. OPEN: not done in this pass (the map check's own 2x tiles aren't
-      being saved: see Follow-ups).
-
-Self-check
-- [x] The runner's check (tools/studio/mapcheck.mjs: everything ok but the studio score, 70 C, its "bare walls" the
-      pale far clouds through the glass), the speed check (characters 4/200, canvases 0/30)
-- [x] Before & after (tv/sky-garden-before-after.jpg), the review card (put up after the audit, waiting for the
-      player under Review; they OK'd the film in chat)
-- [x] A play check with real keys: every floor (the tour reached all 11), every door both ways with Up (the Crystal
-      Cave, Theatre Row, Frozen Peak, Starfall Heights; a hero far below Starfall's level is asked to press Up again,
-      as every such door does)
-
-## Follow-ups (not done here)
-
-- The map check's 2x tiles (`studio/<map>/selfcheck/t-NN.png`) are refused by the studio server, whose outbox names
-  take at most two folders, so its "look at every tile" list points at files that don't exist.
-
-- The old painter render/skyart.js still gives landmarks.js its SKY_KINDS. Clear it out with the other old
-  painters.
+- tests/sky-garden.test.js (15): the bottle and its garden, one key from pond to neck and back, every floor up and down,
+  the quests' heights, the doors both ways, what the game needs, the spawn rule, crowding and the lock, the bean's throw,
+  the cover's wave, the daisies, its letters, one layout while the bean's in use, footsteps, the Glass Snail's slide.
+- Walked with real keys: every door, climb, the bean, the updraft, and each road both ways.
+- Map check: tests, speed and life pass (quietest screen 0.294). Left standing, each looked at: leaf tips, bud tips and
+  grass fringe read as thin points; open sky read as bare walls; joined ground strips the tool can't judge. Not stored as
+  accepted: that takes the player's word.
+- No film: the hidden pane stutters, and a stuttering film shows nothing.

@@ -16,3 +16,15 @@
   frame before. The buttons over heads are left out (`render/unmirrored.js`: call `unmirrored(x, y, w, h)` for new ones).
 - **Files:** `src/render/lanternlagoon/`, `src/data/maps/lagoon.js`, `tests/lanternlagoon.test.js`. `src/render/lagoon.js`
   now only holds the ferry trip and the steamer.
+
+## The art pass (2026-12-16, after Pastel Harbor was approved as the model)
+
+Same places, same ideas, everything drawn again. The player: "Otherwise it's perfect."
+- **A far view worth stopping for:** a shell-coloured sky, tall sea rocks with trees and stilt houses, paper animals drifting
+  home on small boats with nobody in them, strings of lanterns. All of it mirrored; each piece has its own night side.
+- **Its own light** (`look.light: 'shell'`): nothing is laid over the sky.
+- **Its letters** (`inkWord` in paint.js) are one loaded ink brush, fat down and thin across, with the painter's red seal.
+- **Soft edges, not ink:** each thing's thin outline is its own deeper colour (`SOFT`); things drawn live use `EDGE`.
+- **Kind faces:** no eyebrows on the fish; nobody behind Lark's window.
+- **The point** is great soft blocks with moss hanging over the edge. The lantern hollows are FEW AND FAR APART (`CELL` in
+  layout.js): a crowd of them is hard for the player to look at.

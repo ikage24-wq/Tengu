@@ -1,128 +1,192 @@
-// Mossy Woods' far view (layout.js BACK), far to near: light coming down through leaves you never see the top of, trunks as wide
-// as houses gone pale in the mist, nearer ones with beards of moss (one of them falling too), and the banks behind the path.
-// Everything in it is slow.
+// Mossy Woods' far view (layout.js BACK), far to near: sun coming down through leaves you never see the top of, trees as wide
+// as houses gone pale in the mist, nearer ones with beards of moss (one of them falling too, in its neighbour's arms), and
+// the mossy bank with its ferns behind the path. Everything in it is soft, slow and paler than the path, and every piece has
+// a night side (`n`). Each layer is one long painting that joins its own start.
+import { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp } from '../bossart/kit.js';
+import { crown } from '../farkit.js';
 import { phase } from '../phase.js';
 import { dot } from '../livekit.js';
-import { piece, poly, smooth, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp, hash, rect, both, glow, walk } from './paint.js';
+import { hash, rect, both, glow } from './paint.js';
 import { BACK } from './layout.js';
 
 const F = BACK.map((b) => b.f);
+const FAR = { lw: 0.01 };
 const mod = (v, n) => ((v % n) + n) % n;
-const O = { out: '#5c9c94', lw: 1.2 };
+// a line that comes round to where it began: `waves` [height, how many in `w`, where it starts]
+const roll = (w, waves) => (x) => waves.reduce((s, [a, k, p]) => s + a * Math.sin((x / w) * TAU * k + p), 0);
+const runOf = (w, f, step = 12) => Array.from({ length: Math.round((w + 48) / step) + 1 }, (_, i) => [-24 + i * step, f(-24 + i * step)]);
+// the night laid over a finished piece
+const nightfall = (P, [x0, y0, x1, y1], a, b, ka, kb) => P.detail(rect(x0, y0, x1 - x0, y1 - y0), lin(0, y0, 0, y1, [[0, rgba(a, ka)], [1, rgba(b, kb)]]), { comp: 'source-atop' });
 
-const sky = (w) => piece(`sm:sky:${w}:far`, [-4, -4, w + 4, 364], (P) => {
-  P.detail(rect(-4, -4, w + 8, 368), lin(0, 0, 0, 360, [[0, '#f6f6bc'], [0.3, '#d6f0c0'], [0.62, '#a8dec8'], [1, '#86cabc']]));
-  P.detail(ell(w * 0.62, 10, w * 0.5, 170), rad(w * 0.62, 10, w * 0.4, [[0, rgba('#fffde0', 0.9)], [1, rgba('#fffde0', 0)]]));
-}, O);
+const sky = (w) => piece(`sm:sky:${w}:far`, [0, 0, w, 360], (P) => {
+  P.detail(rect(0, 0, w, 360), lin(0, 0, 0, 360, [[0, '#fff8d2'], [0.3, '#eff5cf'], [0.62, '#cfe8d0'], [1, '#b4dccb']]));
+  P.detail(ell(w * 0.3, 0, w * 0.6, 220), rad(w * 0.3, 0, w * 0.6, [[0, rgba('#fffef0', 0.95)], [1, rgba('#fffef0', 0)]]));
+}, FAR);
+// one shaft of sun, leaning down to the right
+const beam = () => piece('sm:beam:far', [-40, -30, 260, 360], (P) => {
+  P.detail(poly([[10, -60], [52, -60], [200, 350], [104, 350]]), lin(0, -20, 0, 340, [[0, rgba('#fff9d4', 0.9)], [0.5, rgba('#fff9d4', 0.5)], [1, rgba('#fff9d4', 0)]]), { blur: 13 });
+}, FAR);
 
-// ---------- far trunks ----------
-// each tile runs from well over the top of the screen to under the floor: (0, 0) its left end at the floor
-const FW = 340;
-const FAR = ['#c2e8cc', '#a0d6c2', '#84c4b6'];
-const fartree = (k) => piece(`sm:fartree:${k}:far`, [-60, -560, FW + 60, 150], (P) => {
-  const trunk = (x, w, c, lean = 0) => {
-    const l = [[x - w * 0.8, 150], [x - w * 0.52, 20], [x - w * 0.42 + lean * 0.4, -160], [x - w * 0.4 + lean, -560]];
-    const r = [[x + w * 0.4 + lean, -560], [x + w * 0.42 + lean * 0.4, -160], [x + w * 0.54, 20], [x + w * 0.84, 150]];
-    const b = P.detail(poly([...cr(l, false, 6), ...cr(r, false, 6)]), lin(x - w / 2, 0, x + w / 2, 0, [[0, mixHex(c, '#f4fbd4', 0.4)], [0.4, c], [1, mixHex(c, '#62aca8', 0.45)]]));
-    for (let i = 0; i < 4; i++) P.stroke(cr([[x - w * 0.3 + (i * w) / 5 + lean, -560], [x - w * 0.32 + (i * w) / 5 + lean * 0.4, -160], [x - w * 0.4 + (i * w) / 4, 140]], false, 6), rgba(i % 2 ? '#f0fadc' : '#6cb4ac', 0.3), 4, { clip: b });
-    return b;
-  };
-  const T = [[[60, 70, 1, 8], [216, 108, 0, -6]], [[110, 120, 0, 10], [276, 54, 1, 0]], [[40, 52, 1, 0], [170, 84, 0, 12], [290, 60, 1, -8]]][k];
-  for (const [x, w, c, l] of T) trunk(x, w, FAR[c], l);
-  // a bough across, with its moss
-  for (const [x, y, w, d] of [[[216, -190, 130, -1]], [[110, -110, 120, 1]], [[170, -230, 140, 1], [170, -80, 80, -1]]][k]) {
-    const l = [[x, y + 14], [x + d * w * 0.5, y - 2], [x + d * w, y - 14]];
-    P.detail(poly(ribbon(l, (u) => 26 * (1 - 0.96 * u), { n: 6 })), FAR[2]);
-    for (let i = 1; i < 7; i++) { const q = x + d * w * (i / 7); const yy = y + 12 - 22 * (i / 7); const h = 14 + 26 * hash(k + i * 2.2); P.detail(poly(cr([[q - 9, yy - 8], [q + 9, yy - 8], [q + 4, yy + h * 0.5], [q, yy + h], [q - 4, yy + h * 0.5]], true, 4)), rgba('#9cd8a8', 0.9)); }
+// ---------- a tree, far off ----------
+// Its foot spreading at (x, foot), going up out of sight; light down its west side, shade down its east; no holes in it.
+function bole(P, x, w, C, { top = -400, foot = 60, lean = 0, seed = 1, ridges = 3, blur = 0 } = {}) {
+  const l = cr([[x - w * 1.5, foot + 26], [x - w * 0.86, foot - 16], [x - w * 0.58, foot - 78], [x - w * 0.47 + lean * 0.3, foot - 190], [x - w * 0.43 + lean, top]], false, 8);
+  const r = cr([[x + w * 0.43 + lean, top], [x + w * 0.48 + lean * 0.3, foot - 190], [x + w * 0.6, foot - 70], [x + w * 0.92, foot - 12], [x + w * 1.6, foot + 26]], false, 8);
+  const b = P.detail(poly([...l, ...r]), lin(x - w * 0.6, 0, x + w * 0.6, 0, [[0, C[1]], [0.24, C[0]], [0.6, C[1]], [1, C[2]]]), blur ? { blur } : {});
+  P.stroke(r, rgba(C[2], 0.5), w * 0.4, { clip: b, blur: w * 0.12 });
+  P.stroke(l.map(([a, c]) => [a + 3, c]), rgba('#fbfbdc', 0.5), 5, { clip: b, blur: 2.4 });
+  for (let i = 0; i < ridges; i++) {
+    const u = (i + 0.7) / (ridges + 0.4) - 0.5;
+    const c = cr([[x + u * w * 0.7 + lean, top], [x + u * w * 0.8 + lean * 0.3, foot - 190], [x + u * w * 1.05 + 4 * hash(seed + i), foot - 80], [x + u * w * 2.1, foot + 20]], false, 8);
+    P.stroke(c, rgba(C[2], 0.34), 7, { clip: b, blur: 3 });
+    P.stroke(c.map(([a, d]) => [a + 6, d]), rgba(C[0], 0.5), 4, { clip: b, blur: 2 });
   }
-}, O);
-
-// ---------- nearer trunks ----------
-const MW = 300;
-const MID = ['#a4dcb4', '#6cbca4', '#4ea096', '#3c8688'];
-const midtree = (k) => piece(`sm:midtree:${k}:mid`, [-70, -520, MW + 70, 190], (P) => {
-  const bark = (x0, x1) => lin(x0, 0, x1, 0, [[0, MID[1]], [0.25, MID[0]], [0.6, MID[2]], [1, MID[3]]]);
-  const moss = (pts, h, seed) => {
-    const W = walk(pts, 6);
-    const all = W.at(-1)[4];
-    const lo = W.map(([x, y, , , d]) => [x, y + h * (0.4 + 0.6 * Math.abs(Math.sin(d * 0.06 + seed))) * Math.min(1, d / 26, (all - d) / 26)]);
-    const b = P.detail(poly([...W.map(([x, y, nx, ny, d]) => { const q = 3 * Math.min(1, d / 20, (all - d) / 20); return [x + nx * q, y + ny * q]; }), ...cr(lo, false, 2).reverse()]), lin(0, -300, 0, 120, [[0, '#b8e48c'], [1, '#6cbc84']]));
-    W.forEach(([x, y], i) => { if (i % 2) P.detail(ell(x, y + h * 0.3 * hash(seed + i), 5, 3), rgba(i % 4 === 1 ? '#e8f8ac' : '#54a47c', 0.45), { clip: b }); });
-  };
-  const tree = (x, w, seed) => {
-    const l = cr([[x - w * 1.2, 190], [x - w * 0.62, 30], [x - w * 0.46, -120], [x - w * 0.42, -520]], false, 7);
-    const r = cr([[x + w * 0.42, -520], [x + w * 0.46, -120], [x + w * 0.64, 30], [x + w * 1.24, 190]], false, 7);
-    const b = P.add(poly([...l, ...r]), bark(x - w / 2, x + w / 2), true, { lw: 1.6, lc: '#357c80' });
-    for (let i = 0; i < 5; i++) P.stroke(cr([[x - w * 0.34 + i * w * 0.17, -520], [x - w * 0.36 + i * w * 0.18 + 3 * hash(i + seed), -120], [x - w * 0.7 + i * w * 0.36, 180]], false, 7), rgba(i % 2 ? '#d8f4d0' : '#2e7078', 0.3), 3, { clip: b });
-    P.detail(ell(x - w * 0.1, -70 - 60 * hash(seed), w * 0.12, w * 0.2), rgba('#24606c', 0.3), { clip: b });
-    void 0;
-    moss([[x - w * 1.1, 130], [x - w * 0.7, 60], [x - w * 0.54, 0], [x - w * 0.5, -60]].reverse(), 20, seed);
-  };
-  if (k === 0) { tree(92, 86, 1); P.add(poly(ribbon([[110, -170], [180, -200], [256, -196]], (u) => 28 * (1 - 0.92 * u), { n: 8 })), MID[2], true, { lw: 1.6, lc: '#357c80' }); moss([[120, -184], [180, -212], [258, -202]], 26, 4); }
-  if (k === 1) {
-    tree(210, 66, 2);
-    // one that's on its way down as well, leaning on the next
-    const b = P.add(poly(ribbon([[-40, 120], [90, -30], [236, -206], [420, -410]], (u) => 46 * (1 - 0.35 * u), { n: 8 })), lin(0, 100, 60, -100, [[0, MID[3]], [1, MID[1]]]), true, { lw: 1.6, lc: '#357c80' });
-    for (const d of [-9, 2, 12]) P.stroke([[-40 + d, 120 + d], [90 + d, -30 + d], [236 + d, -206 + d], [420 + d, -410 + d]], rgba(d < 0 ? '#d8f4d0' : '#2e7078', 0.32), 3, { clip: b });
-    moss([[-50, 100], [20, 24], [80, -44], [150, -128], [218, -210], [300, -302], [400, -412]], 24, 6);
-  }
-  if (k === 2) { tree(70, 50, 5); tree(230, 72, 7); P.add(poly(ribbon([[84, -110], [150, -128], [214, -112]], (u) => 20 - 6 * Math.sin(Math.PI * u), { n: 8 })), MID[2], true, { lw: 1.6, lc: '#357c80' }); moss([[82, -120], [150, -138], [216, -120]], 30, 8); }
-}, O);
-// the undersides of the crowns, way up: big soft heaps of leaves, only seen from the treetops
-const canopy = (k) => piece(`sm:canopy:${k}:far`, [-40, -150, MW + 40, 90], (P) => {
-  for (const [row, c, d] of [[0, '#58b098', 34], [1, '#78c49c', 16], [2, '#a4dca4', -6]]) {
-    const pts = [[-80, -190], [-80, d]];
-    for (let i = 0; i <= 8; i++) { const x = -60 + ((MW + 120) * i) / 8; const e = i === 0 || i === 8 || i === 1 || i === 7 ? 0.5 : hash(k * 7 + i * 2 + row); pts.push([x - 22, d + 6 + 20 * e], [x, d + 20 + 26 * e], [x + 22, d + 4 + 16 * e]); }
-    pts.push([MW + 80, d], [MW + 80, -190]);
-    P.add(poly(cr(pts, false, 5)), lin(0, d - 60, 0, d + 50, [[0, mixHex(c, '#e8f8c0', 0.2)], [1, c]]), true, { lw: 1.4, lc: '#3c8c84' });
-    for (let i = 0; i < 46; i++) { const x = -30 + (MW + 60) * hash(k * 3 + i * 1.3 + row * 9); if (x < 18 || x > MW - 18) continue; const y = d - 46 + 56 * hash(i * 2.1 + row + k); const r = 5 + 4 * hash(i + row); P.detail(smooth([[x - r, y - r * 0.4], [x, y - r * 0.7], [x + r, y - r * 0.2], [x + r * 0.2, y + r * 1.5]], 4), i % 3 ? mixHex(c, '#eefcc4', 0.34) : mixHex(c, '#2c7c80', 0.2)); }
-  }
-}, O);
-// where long beards hang from each: [x, y, length]
-const BEARDS = [[[150, -180, 74], [186, -186, 110], [226, -184, 64]], [[40, 20, 46], [112, -60, 70], [170, -126, 92]], [[106, -110, 84], [142, -118, 120], [180, -112, 70]]];
-const farbeard = (l) => piece(`sm:farbeard:${l}:mid`, [-12, -6, 12, l + 8], (P) => {
-  for (let k = 0; k < 9; k++) {
-    const u = (k * 5) % 9;
-    const x = -8 + u * 2;
-    const m = l * (1 - 0.045 * (u - 4) ** 2) * (0.74 + 0.26 * hash(k + l));
-    const s = 2.6 * Math.sin(l + k);
-    P.detail(poly(ribbon([[x, -4], [x * 0.9 + s, m * 0.4], [x * 0.4 - s * 0.5, m * 0.74], [x * 0.2, m]], (v) => 4.6 * (1 - 0.9 * v), { n: 6 })), ['#5cac80', '#8ccc8c', '#74bc86', '#b0e09c'][k % 4]);
-  }
-}, O);
-
-// ---------- the banks behind the path ----------
-const BW = 360;
-const NEAR = ['#b4e07c', '#78c27c', '#4a9e7e', '#34807a'];
-const bank = (k) => piece(`sm:bank:${k}:mid`, [-24, -110, BW + 24, 330], (P) => {
-  const t = [[[-24, 0], [0, 0], [60, -26], [130, -40], [210, -22], [280, -30], [360, 0], [384, 0]], [[-24, 0], [0, 0], [70, -12], [150, -20], [240, -50], [320, -24], [360, 0], [384, 0]], [[-24, 0], [0, 0], [50, -36], [120, -30], [190, -12], [290, -18], [360, 0], [384, 0]]][k];
-  const top = cr(t, false, 8);
-  const b = P.add(poly([[-60, 0], ...top, [BW + 60, 0], [BW + 60, 400], [-60, 400]]), lin(0, -50, 0, 130, [[0, NEAR[0]], [0.24, NEAR[1]], [0.6, NEAR[2]], [1, NEAR[3]]]), true, { lw: 1.6, lc: '#2c7470' });
-  // (the clumps at both ends are the same on every bank, so one runs into the next)
-  const lumps = [...Array.from({ length: 58 }, (_, i) => [30 + (BW - 60) * hash(k * 9 + i), hash(k * 5 + i * 1.7), i]), ...[0, BW].flatMap((e) => Array.from({ length: 16 }, (_, i) => [e - 30 + 60 * hash(i * 3.3), hash(i * 5.7) ** 0.8, i * 3 + 1]))];
-  for (const [x, u, i] of lumps) { const y = -34 + 130 * u; const s = 8 + 9 * hash(x > 29 && x < BW - 29 ? i + k * 3 : i); P.detail(ell(x, y + s * 0.4, s * 1.2, s * 0.8), rgba(NEAR[3], 0.2), { clip: b }); P.detail(ell(x, y, s * 1.15, s * 0.72), rgba(i % 3 ? NEAR[1] : NEAR[0], 0.5 * (1 - u * 0.6)), { clip: b }); P.detail(ell(x - s * 0.2, y - s * 0.24, s * 0.6, s * 0.3), rgba('#eefab8', 0.42 * (1 - u)), { clip: b }); }
-  for (const [x, y] of walk(top, 4)) { const h = hash(x * 0.7 + k); if (h > 0.3) P.stroke([[x, y + 1], [x + (h - 0.6) * 4, y - 5 * h]], rgba('#dcf49c', 0.8), 1.3); }
-  // an old stump, a stone with a hat of moss
-  if (k !== 1) { const [x, y] = k ? [236, -14] : [300, -26]; const q = P.add(poly(cr([[x - 26, y + 12], [x - 20, y - 8], [x - 18, y - 34], [x + 18, y - 34], [x + 21, y - 8], [x + 27, y + 12]], false, 5)), lin(x - 20, 0, x + 20, 0, [[0, MID[0]], [1, MID[3]]]), true, { lw: 1.6, lc: '#2c7470' }); for (const d of [-10, 0, 10]) P.stroke([[x + d, y - 30], [x + d * 1.3, y + 8]], rgba('#2c7470', 0.4), 2, { clip: q }); P.detail(poly(cr([[x - 22, y - 32], [x - 10, y - 44], [x + 8, y - 43], [x + 22, y - 32], [x + 10, y - 20], [x - 2, y - 26], [x - 14, y - 18]], true, 5)), NEAR[0]); }
-}, O);
-const fernleaf = (k) => piece(`sm:fernleaf:${k}:mid`, [-40, -74, 40, 8], (P) => {
-  const c = cr([[0, 4], [6 + k * 2, -30], [22 + k * 3, -54], [34, -56]], false, 9);
+  return b;
+}
+// an arm of one, its light on top
+function arm(P, l, w, C, o = {}) {
+  const b = P.detail(poly(ribbon(l, (u) => w * (1 - 0.8 * u), { n: 9 })), C[1], o);
+  P.stroke(cr(l, false, 9).map(([x, y]) => [x, y - w * 0.2]), rgba(C[0], 0.8), w * 0.3, { clip: b, blur: w * 0.1 });
+  P.stroke(cr(l, false, 9).map(([x, y]) => [x, y + w * 0.3]), rgba(C[2], 0.4), w * 0.3, { clip: b, blur: w * 0.12 });
+  return b;
+}
+// moss lying along one, hanging in long soft tongues
+function shawl(P, l, deep, C, seed) {
+  const c = cr(l, false, 10);
   const n = c.length - 1;
-  for (let i = 3; i <= n; i++) {
-    const u = i / n;
-    const [dx, dy] = [c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]];
-    const q = Math.hypot(dx, dy) || 1;
-    const s = 17 * Math.sin(Math.PI * (0.2 + 0.8 * u)) + 1;
-    for (const d of [-1, 1]) P.stroke([c[i], [c[i][0] + (-dy / q) * d * s + (dx / q) * s * 0.5, c[i][1] + (dx / q) * d * s + (dy / q) * s * 0.5]], d < 0 ? '#a4dc84' : '#58ac84', 3);
+  const lo = c.map(([x, y], i) => { const u = i / n; const e = Math.min(1, u * 4, (1 - u) * 4); return [x, y + deep * e * e * (3 - 2 * e) * (0.5 + 0.2 * Math.sin(u * 19 + seed) + 0.4 * Math.max(0, Math.sin(u * 11 + seed * 2)) ** 2)]; });
+  const ys = [...c, ...lo].map((p) => p[1]);
+  const b = P.detail(poly([...c.map(([x, y]) => [x, y - 2]), ...cr(lo, false, 2).reverse()]), lin(0, Math.min(...ys), 0, Math.max(...ys), [[0, C[0]], [0.5, C[1]], [1, C[2]]]));
+  P.stroke(c, rgba('#fbfbd4', 0.6), 4, { clip: b, blur: 1.6 });
+}
+// the top of an arm, from `u0` to `u1` along it
+const topOf = (l, w, u0, u1) => { const c = cr(l, false, 9); const n = c.length - 1; const out = []; for (let i = Math.round(u0 * n); i <= Math.round(u1 * n); i += 3) { const [a, b] = [c[Math.max(0, i - 1)], c[Math.min(n, i + 1)]]; const q = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; const s = b[0] > a[0] ? 1 : -1; const h = (w * (1 - 0.8 * (i / n))) / 2; out.push([c[i][0] + (s * (b[1] - a[1]) * h) / q, c[i][1] - (s * (b[0] - a[0]) * h) / q]); } return s0(out); };
+const s0 = (l) => (l[0][0] > l.at(-1)[0] ? l.reverse() : l);
+// a hump of ground all the way along, its light on top
+function ground(P, w, f, y1, C, seed) {
+  const line = runOf(w, f);
+  const g = P.detail(poly([...line, [w + 24, y1], [-24, y1]]), lin(0, -20, 0, y1, [[0, C[0]], [0.4, C[1]], [1, C[2]]]));
+  P.stroke(line.map(([x, y]) => [x, y + 2.6]), rgba('#fbfbd0', 0.55), 6, { clip: g, blur: 2 });
+  for (let k = 0; k < 2; k++) {
+    const q = roll(w, [[7, 2 + k, seed + k * 2.2], [4, 5, seed + k]]);
+    const l = runOf(w, (x) => 24 + k * 30 + q(x));
+    const b = P.detail(poly([...l, [w + 24, y1], [-24, y1]]), rgba(C[2], 0.3), { clip: g });
+    P.stroke(l.map(([x, y]) => [x, y + 2]), rgba(C[0], 0.4), 6, { clip: b, blur: 2.6 });
   }
-  P.stroke(c, '#3c8c7c', 2);
-}, O);
+  return g;
+}
+
+// ---------- the farthest trees ----------
+const FW = 2 * 480;
+const PALE = ['#e6f2d6', '#cbe5cf', '#afd5c8'];
+const FTOP = -330;
+const FLAND = roll(FW, [[6, 2, 1], [3, 5, 0.4]]);
+const farwood = (n) => piece(`sm:farwood:${n}:far`, [0, FTOP, FW, 150], (P) => {
+  for (const o of [-FW, 0, FW]) {
+    for (const [x, w, lean] of [[40, 34, -6], [262, 26, 8], [470, 38, 4], [700, 28, -8], [856, 24, 5]]) bole(P, x + o, w, PALE.map((c) => mixHex(c, '#dcefd6', 0.45)), { top: FTOP - 20, foot: 24, lean, ridges: 1, blur: 1.4 });
+    for (const [x, w, lean, s] of [[150, 66, 8, 1], [590, 78, -10, 2]]) {
+      arm(P, [[x + o, -150], [x + o + 60, -214], [x + o + 130, -250], [x + o + 190, -300]], 26, PALE, { blur: 0.8 });
+      arm(P, [[x + o, -120], [x + o - 50, -190], [x + o - 96, -240], [x + o - 120, -320]], 24, PALE, { blur: 0.8 });
+      bole(P, x + o, w, PALE, { top: FTOP - 20, foot: 34, lean, seed: s, ridges: 3, blur: 0.8 });
+    }
+    // leaves up at the top of them, all run together
+    for (const [x, y, rx, ry] of [[60, -318, 150, 26], [300, -330, 130, 22], [520, -312, 170, 30], [800, -326, 150, 24]]) crown(P, x + o, y, rx, ry, 44, 17, ['#eef6cf', '#cfe8c4', '#aed8bf'], x, { shade: '#8cc4b4', gloss: 0.3 });
+    for (const [x, rx] of [[330, 46], [760, 56], [940, 40]]) crown(P, x + o, FLAND(x) - 4, rx, 12, 11, 12, ['#e4f2cc', '#c2e2c4', '#a8d4c0'], x, { shade: '#8cc4b4', gloss: 0.3 });
+  }
+  ground(P, FW, FLAND, 150, ['#dff0cc', '#c0e0c6', '#aed8c8'], 1);
+  // (their feet in the mist)
+  P.detail(rect(-2, -90, FW + 4, 240), lin(0, -80, 0, 50, [[0, rgba('#e6f3da', 0)], [1, rgba('#e6f3da', 0.86)]]), { comp: 'source-atop' });
+  if (n) nightfall(P, [-2, FTOP, FW + 2, 150], '#24407a', '#3c7290', 0.7, 0.66);
+}, FAR);
+
+// ---------- the nearer trees ----------
+const MW = 2 * 590;
+const MTOP = -380;
+const WOOD = ['#c6dcb4', '#98c0a6', '#6f9f98'];
+const PILE = ['#dcecaa', '#aed290', '#7cb08c'];
+const MLAND = roll(MW, [[9, 2, 0.4], [5, 3, 2], [2, 7, 1]]);
+const ARMS = { west: [[170, -130], [250, -190], [340, -206], [420, -250]], hug: [[806, -70], [730, -120], [668, -116], [632, -78]], east: [[812, -180], [900, -232], [2 * 510, -236], [2 * 548, -268]] };
+const midwood = (n) => piece(`sm:midwood:${n}:mid`, [0, MTOP, MW, 190], (P) => {
+  for (const o of [-MW, 0, MW]) {
+    const X = (l) => l.map(([x, y]) => [x + o, y]);
+    for (const [x, w, lean, s] of [[430, 46, 10, 3], [2 * 548, 42, -8, 5]]) {
+      bole(P, x + o, w, WOOD.map((c) => mixHex(c, '#cfe6c8', 0.34)), { top: MTOP - 20, foot: 40, lean, seed: s, ridges: 2 });
+    }
+    // one that's on its way down as well, caught by the next
+    const fall = X([[500, 70], [590, -18], [716, -144], [850, -276], [940, -370]]);
+    const f = P.detail(poly(ribbon(fall, (u) => 50 * (1 - 0.4 * u), { n: 9 })), lin(500 + o, 90, 560 + o, 150, [[0, WOOD[0]], [1, WOOD[2]]]));
+    P.stroke(cr(fall, false, 9).map(([x, y]) => [x + 9, y + 12]), rgba(WOOD[2], 0.5), 12, { clip: f, blur: 4 });
+    P.stroke(cr(fall, false, 9).map(([x, y]) => [x - 2, y - 1]), rgba(WOOD[2], 0.3), 5, { clip: f, blur: 2 });
+    shawl(P, X([[520, 24], [578, -32], [664, -116], [740, -192], [820, -272]]), 26, PILE, 2);
+    for (const [x, w, lean, s, a] of [[160, 84, -8, 1, ARMS.west], [812, 92, 8, 2, ARMS.hug]]) {
+      arm(P, X(a), 36, WOOD);
+      shawl(P, X(topOf(a, 36, s === 1 ? 0.3 : 0.2, 0.92)), 26, PILE, s * 5);
+      if (s === 2) { arm(P, X(ARMS.east), 34, WOOD); shawl(P, X(topOf(ARMS.east, 34, 0.3, 0.92)), 26, PILE, 8); }
+      bole(P, x + o, w, WOOD, { top: MTOP - 20, foot: 46, lean, seed: s, ridges: 3 });
+      // moss lying over its roots, and up the side the rain comes from
+      shawl(P, X([[x - w * 1.3, 50], [x - w * 0.84, 22], [x - w * 0.64, -20], [x - w * 0.5, -74]]), 30, PILE, s + 3);
+    }
+    for (const [x, y, rx, ry] of [[40, -356, 190, 34], [420, -378, 200, 28], [800, -352, 220, 36], [2 * 560, -376, 170, 28]]) crown(P, x + o, y, rx, ry, 60, 19, ['#d8ecb0', '#acd4a0', '#82b898'], x, { shade: '#5c988c', gloss: 0.34 });
+    for (const [x, rx, ry] of [[296, 54, 15], [640, 46, 13], [980, 66, 17]]) crown(P, x + o, MLAND(x) + 26, rx, ry, 13, 14, ['#d0e6a8', '#a2cc98', '#7cb292'], x + 1, { shade: '#5c988c', gloss: 0.34 });
+  }
+  const l = runOf(MW, (x) => MLAND(x) + 34);
+  const g = P.detail(poly([...l, [MW + 24, 190], [-24, 190]]), lin(0, 20, 0, 150, [[0, '#bcdc9c'], [0.4, '#92c498'], [1, '#78b09a']]));
+  P.stroke(l.map(([x, y]) => [x, y + 2.6]), rgba('#fbfbd0', 0.55), 6, { clip: g, blur: 2 });
+  P.detail(rect(-2, -60, MW + 4, 250), lin(0, -40, 0, 110, [[0, rgba('#d6eccc', 0)], [1, rgba('#d6eccc', 0.6)]]), { comp: 'source-atop' });
+  if (n) nightfall(P, [-2, MTOP, MW + 2, 190], '#1e3468', '#2c5e7c', 0.74, 0.7);
+}, FAR);
+// where long beards hang from them: [x, y, length]
+const BEARDS = [[286, -200, 92], [362, -214, 66], [688, -112, 74], [944, -238, 104], [2 * 518, -240, 70]];
+const farbeard = (l, n) => piece(`sm:farbeard:${l}:${n}:mid`, [-16, -8, 16, l + 8], (P) => {
+  for (let k = 0; k < 7; k++) {
+    const u = (k * 3) % 7;
+    const x = -9 + u * 3;
+    const m = l * (1 - 0.07 * (u - 3) ** 2) * (0.8 + 0.2 * hash(k + l));
+    const s = 2.2 * Math.sin(l + k);
+    P.detail(poly(ribbon([[x, -6], [x * 0.9 + s, m * 0.4], [x * 0.5 - s * 0.5, m * 0.74], [x * 0.2, m]], (v) => 6 * (1 - 0.92 * v), { n: 7 })), lin(0, -6, 0, l, [[0, rgba('#aed290', 0)], [0.16, '#a4cc90'], [1, k % 2 ? '#c4dea0' : '#a8ce98']]), { blur: 0.4 });
+  }
+  if (n) nightfall(P, [-16, -8, 16, l + 8], '#24406e', '#2c5474', 0.74, 0.7);
+}, FAR);
+
+// ---------- the bank behind the path ----------
+const BW = 2 * 420;
+const BANK = roll(BW, [[15, 2, 0.4], [8, 3, 2.1], [3, 7, 1]]);
+const NEAR = ['#c4dc8c', '#92c084', '#68a284'];
+const bank = (n) => piece(`sm:bank:${n}:mid`, [0, -80, BW, 340], (P) => {
+  for (const [x, rx, ry] of [[120, 40, 12], [590, 34, 10], [690, 46, 13]]) crown(P, x, BANK(x) + 4, rx, ry, 13, 12, ['#d8ea9c', '#acd088', '#7cb084'], x, { shade: '#4e8c7c', gloss: 0.36 });
+  ground(P, BW, BANK, 340, NEAR, 2);
+  if (n) nightfall(P, [-2, -80, BW + 2, 340], '#143a62', '#124a64', 0.78, 0.78);
+}, FAR);
+// A clump of ferns: fronds arching out of one heart, each leaflet a soft blade. (0, 0) its foot.
+const fern = (k, n) => piece(`sm:fern:${k}:${n}:mid`, [-74, -84, 74, 12], (P) => {
+  const all = [[-0.2, 70], [0.34, 66], [-0.62, 64], [0.78, 62], [-1.04, 52], [1.16, 50]].map(([a, l], i) => [a + 0.1 * (hash(k * 5 + i) - 0.5), l * (0.9 + 0.16 * hash(k * 3 + i)), i]);
+  for (const [a, l, i] of all.reverse()) {
+    const c = cr([[0, 6], [Math.sin(a) * l * 0.5, -Math.cos(a) * l * 0.62], [Math.sin(a * 1.25) * l * 0.92, -Math.cos(a * 1.2) * l * 0.92], [Math.sin(a * 1.4 + 0.12 * Math.sign(a)) * l * 1.12, -Math.cos(a * 1.4) * l * 0.86]], false, 9);
+    const m = c.length - 1;
+    const tone = i % 2 ? ['#b8d890', '#7cb488'] : ['#cfe49a', '#90c088'];
+    for (let j = 3; j <= m; j++) {
+      const u = j / m;
+      const [dx, dy] = [c[j][0] - c[j - 1][0], c[j][1] - c[j - 1][1]];
+      const q = Math.hypot(dx, dy) || 1;
+      const s = l * 0.25 * Math.sin(Math.PI * (0.16 + 0.82 * u)) + 1.4;
+      for (const d of [-1, 1]) {
+        const e = [c[j][0] + (-dy / q) * d * s + (dx / q) * s * 0.62, c[j][1] + (dx / q) * d * s + (dy / q) * s * 0.62];
+        P.detail(poly(ribbon([c[j], [(c[j][0] + e[0]) / 2 + (dx / q) * 0.8, (c[j][1] + e[1]) / 2 + (dy / q) * 0.8], e], (v) => 4 * (1 - 0.8 * v), { n: 3 })), mixHex(d < 0 ? tone[0] : mixHex(tone[0], tone[1], 0.5), tone[1], 0.6 * (1 - u)));
+      }
+    }
+    P.stroke(c, rgba('#6ca480', 0.8), 1.6);
+  }
+  if (n) nightfall(P, [-74, -84, 74, 12], '#1e386a', '#1c4666', 0.74, 0.74);
+}, FAR);
+const FERNS = [[30, 0, 1], [232, 1, 0.86], [340, 2, 1.06], [470, 0, 0.8], [780, 1, 1.02]];
 
 const slowleaf = (k) => piece(`sm:slowleaf:${k}:mid`, [-12, -8, 12, 8], (P) => {
-  const C = [['#e8f49c', '#a8d468'], ['#ffd890', '#e8a458'], ['#c8eca0', '#78bc74']][k];
-  const b = P.add(poly(cr([[-10, 0], [-3, -5], [5, -4], [10, 0], [4, 4.6], [-4, 4.6]], true, 5)), lin(0, -5, 0, 5, [[0, C[0]], [1, C[1]]]), true, { lw: 1.4, lc: '#3c7c74' });
-  P.stroke([[-9, 0], [9, 0]], rgba('#3c7c74', 0.5), 1, { clip: b });
-}, O);
+  const C = [['#f0f6b8', '#c0dc88'], ['#ffe4a8', '#f0bc7c'], ['#d8eeb0', '#98c890']][k];
+  const b = P.detail(poly(cr([[-10, 0], [-3, -4.6], [5, -3.8], [10, 0], [4, 4.2], [-4, 4.2]], true, 5)), lin(0, -5, 0, 5, [[0, C[0]], [1, C[1]]]));
+  P.stroke([[-9, 0], [9, 0]], rgba('#fffce0', 0.6), 1, { clip: b });
+}, FAR);
 
+const MOTES = Array.from({ length: 14 }, (_, k) => [hash(k * 3.1), hash(k * 5.7), k]);
 export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
   const night = map.night ?? 0;
   const rise = L.H - height - cam.y; // how far the camera has climbed
@@ -134,97 +198,90 @@ export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
     both(ctx, pc);
     ctx.restore();
   };
-  put(sky(Math.ceil(width)), 0, 0, 1, height / 360);
-  const dark = (a) => {
-    if (night < 0.01) return;
-    ctx.fillStyle = `rgba(16,34,74,${a * night})`;
-    ctx.fillRect(0, 0, width, height);
+  // a piece by day, the same by night laid over it as the night comes on
+  const lit = (pc, ...r) => {
+    if (night < 0.98) put(pc(0), ...r);
+    if (night > 0.02) {
+      ctx.save();
+      ctx.globalAlpha *= night;
+      put(pc(1), ...r);
+      ctx.restore();
+    }
   };
+  const tiled = (w, f, go) => { for (let x = -mod(cam.x * f, w); x < width; x += w) go(x); };
+  put(sky(Math.ceil(width)), 0, 0, 1, height / 360);
+  if (night > 0.01) {
+    const g = ctx.createLinearGradient(0, 0, 0, height);
+    g.addColorStop(0, `rgba(46,84,146,${0.74 * night})`);
+    g.addColorStop(0.6, `rgba(52,108,146,${0.7 * night})`);
+    g.addColorStop(1, `rgba(56,116,140,${0.66 * night})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, width, height);
+    glow(ctx, width * 0.3, -10, 240, '#cfe4ff', 0.5 * night, 170);
+  }
   // bands of mist, going by slower than you'd walk
   const mist = (seed, y, h, a, c, speed) => {
+    const go = phase(map, `slowmoss:mist${seed}`, time, speed * (1 + 2.4 * wind));
     for (let k = 0; k < 4; k++) {
-      const w = 320 + 120 * hash(seed + k);
-      const x = mod(k * 270 + seed * 60 + phase(map, `slowmoss:mist${seed}`, time, speed * (1 + 2.4 * wind)) - cam.x * 0.08, width + w * 2) - w;
-      glow(ctx, x, y + 12 * Math.sin(time * 0.12 + k * 2), w, c, a * (1 - 0.45 * night), h);
+      const w = 300 + 120 * hash(seed + k);
+      const x = mod(k * 270 + seed * 60 + go - cam.x * 0.08, width + w * 2) - w;
+      glow(ctx, x, y + 12 * Math.sin(time * 0.12 + k * 2), w, night > 0.5 ? '#8cc0d8' : c, a * (1 - 0.6 * night), h);
     }
   };
-  dark(0.66);
-  // ---- far trunks ----
-  {
-    const go = cam.x * F[1];
-    for (let k = Math.floor((go - 60) / FW); k * FW - go < width + 60; k++) put(fartree(mod(k * 2 + 1, 3)), k * FW - go, 250 + rise * F[1]);
-    dark(0.3);
-  }
-  mist(1, 190 + rise * 0.05, 60, 0.6, '#f4fbe4', 7);
-  // the light, in beams: each comes and goes, and leans a little over the minutes
-  for (let k = 0; k < 6; k++) {
+  // ---- the farthest trees ----
+  tiled(FW, F[1], (x) => lit(farwood, x, 246 + rise * F[1]));
+  mist(1, 214 + rise * 0.05, 46, 0.5, '#fbfde6', 7);
+  // the sun, in shafts: each comes and goes, and wanders a little over the minutes
+  for (let k = 0; k < 5; k++) {
     const b = 0.5 + 0.5 * Math.sin(time * 0.21 + k * 1.9);
-    const x = mod(k * 128 + 26 * Math.sin(time * 0.07 + k) - cam.x * 0.09, width + 240) - 60;
-    const w = 26 + 34 * hash(k * 2.7);
-    const a = (0.1 + 0.3 * b) * (1 - 0.72 * night);
-    const g = ctx.createLinearGradient(0, -10, 0, height * 0.96);
-    const c = night > 0.5 ? '170,206,255' : '255,250,196';
-    g.addColorStop(0, `rgba(${c},${a})`);
-    g.addColorStop(0.6, `rgba(${c},${a * 0.5})`);
-    g.addColorStop(1, `rgba(${c},0)`);
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(x, -10);
-    ctx.lineTo(x + w, -10);
-    ctx.lineTo(x + w * 1.9 - 120, height);
-    ctx.lineTo(x - 120 - w * 0.5, height);
-    ctx.fill();
+    ctx.save();
+    ctx.globalAlpha *= (0.16 + 0.3 * b) * (1 - 0.7 * night);
+    put(beam(), mod(k * 167 + 26 * Math.sin(time * 0.07 + k) - cam.x * 0.09, width + 300) - 180, 0, 0.8 + 0.7 * hash(k * 2.7), height / 340);
+    ctx.restore();
   }
-  // ---- nearer trunks ----
+  // ---- the nearer trees ----
   {
-    const go = cam.x * F[2];
     const y = 246 + rise * F[2];
-    for (let k = Math.floor((go - 70) / MW); k * MW - go < width + 70; k++) {
-      const q = mod(k * 4 + 2, 3);
-      const x = k * MW - go;
-      put(midtree(q), x, y);
-      BEARDS[q].forEach(([bx, by, l], i) => {
+    tiled(MW, F[2], (x) => {
+      lit(midwood, x, y);
+      BEARDS.forEach(([bx, by, l], i) => {
+        if (x + bx < -60 || x + bx > width + 60) return;
         const p = phase(map, `slowmoss:far${i}`, time, 0.5 + 1.6 * wind);
-        put(farbeard(l), x + bx, y + by, 1, 1, 0.05 * Math.sin(p + k * 1.7 + i) + 0.16 * wind);
+        lit((n) => farbeard(l, n), x + bx, y + by, 1, 1, 0.045 * Math.sin(p + i * 1.7) - 0.16 * wind);
         // a bead of water off the end of it, every so often
-        const u = mod(time * 0.13 + hash(k * 3 + i), 1);
-        if (u > 0.6) { const v = (u - 0.6) / 0.4; const yy = y + by + l + 4 + (v > 0.4 ? 150 * ((v - 0.4) / 0.6) ** 2 : 0); dot(ctx, x + bx - 4 * wind, yy, 1.5, 2.2, rgba('#f0fff4', 0.9 * (1 - v * 0.6))); }
+        const u = mod(time * 0.13 + hash(i * 3), 1);
+        if (u > 0.6) { const v = (u - 0.6) / 0.4; const yy = y + by + l + 2 + (v > 0.4 ? 150 * ((v - 0.4) / 0.6) ** 2 : 0); dot(ctx, x + bx + 4 * wind, yy, 1.3, 2, rgba('#fbfff4', 0.8 * (1 - v * 0.7))); }
       });
-    }
-    // (the roof of leaves comes down into view as you climb)
-    const up = -118 + rise * 0.24;
-    if (up > -90) for (let k = Math.floor((go - 50) / MW); k * MW - go < width + 50; k++) put(canopy(mod(k, 3)), k * MW - go, up + 3 * Math.sin(time * 0.3 + k), 1, 1);
-    dark(0.24);
+    });
   }
-  mist(2, 262 + rise * 0.13, 46, 0.5, '#e4f8e4', 11);
+  mist(2, 268 + rise * 0.13, 36, 0.42, '#f2f9e0', 11);
   // big leaves coming down, in no hurry at all
-  for (let k = 0; k < 9; k++) {
-    const s = 0.018 + 0.012 * hash(k);
-    const u = mod(time * s + hash(k * 3.1), 1);
-    const x = mod(k * 97 + 46 * Math.sin(u * 13 + k) + phase(map, 'slowmoss:leaf', time, 44 * wind) - cam.x * 0.2, width + 60) - 30;
-    const a = Math.sin(u * 13 + k + 1.2) * 0.7;
-    put(slowleaf(k % 3), x, lerp(-20, height + 20, u), 0.8 + 0.3 * hash(k), (0.8 + 0.3 * hash(k)) * (0.5 + 0.5 * Math.abs(Math.cos(u * 13 + k))), a);
+  for (let k = 0; k < 6; k++) {
+    const s0 = 0.018 + 0.012 * hash(k);
+    const u = mod(time * s0 + hash(k * 3.1), 1);
+    const x = mod(k * 137 + 46 * Math.sin(u * 13 + k) + phase(map, 'slowmoss:leaf', time, 44 * wind) - cam.x * 0.2, width + 60) - 30;
+    const s = 0.7 + 0.3 * hash(k);
+    ctx.save();
+    ctx.globalAlpha *= 1 - 0.6 * night;
+    put(slowleaf(k % 3), x, lerp(-20, height + 20, u), s, s * (0.5 + 0.5 * Math.abs(Math.cos(u * 13 + k))), Math.sin(u * 13 + k + 1.2) * 0.7);
+    ctx.restore();
   }
-  // ---- the banks ----
+  // ---- the bank ----
   {
-    const go = cam.x * F[3];
-    const y = 274 + rise * F[3];
-    if (y - 110 > height) return;
-    for (let k = Math.floor((go - 30) / BW); k * BW - go < width + 30; k++) {
-      const x = k * BW - go;
-      for (const [fx, fy, d, q] of [[84, -26, 1, 0], [84, -26, -1, 1], [190, -20, 1, 1], [190, -20, -1, 0], [40, -14, -1, 1]]) put(fernleaf(q), x + fx, y + fy, d * (0.8 + 0.3 * hash(k + fx)), 0.8 + 0.3 * hash(k + fx), 0.05 * Math.sin(time * 0.7 + fx + k * 2 + d) + 0.14 * wind);
-      put(bank(mod(k, 3)), x, y);
-    }
-    dark(0.18);
+    const y = 282 + rise * F[3];
+    if (y - 90 < height) tiled(BW, F[3], (x) => {
+      for (const [fx, k, s] of FERNS) if (x + fx > -90 && x + fx < width + 90) lit((n) => fern(k, n), x + fx, y + BANK(fx) + 8, s, s, 0.03 * Math.sin(time * 0.6 + fx) + 0.12 * wind);
+      lit(bank, x, y);
+    });
   }
-  if (night > 0.02) {
-    for (let k = 0; k < 16; k++) {
-      const x = mod(k * 71 + 30 * Math.sin(time * 0.2 + k * 2) - cam.x * 0.2, width + 40) - 20;
-      const y = 60 + 210 * hash(k * 1.7) + 16 * Math.sin(time * 0.33 + k) + rise * 0.06;
-      const b = clamp(Math.sin(time * (0.7 + 0.4 * hash(k)) + k * 3), 0, 1);
-      glow(ctx, x, y, 11, '#dcff8a', 0.7 * b * night);
-      dot(ctx, x, y, 1.3, 1.3, rgba('#fbffd8', b * night));
-    }
+  // dust in the sun; after dark, fireflies
+  for (const [u, v, k] of MOTES) {
+    const x = mod(u * width * 1.4 + 30 * Math.sin(time * 0.2 + k * 2) - cam.x * 0.2, width + 40) - 20;
+    const y = 60 + 210 * v + 16 * Math.sin(time * 0.33 + k) + rise * 0.06;
+    const b = clamp(Math.sin(time * (0.7 + 0.4 * hash(k)) + k * 3), 0, 1);
+    if (night < 0.98) dot(ctx, x, y, 1.2, 1.2, rgba('#fffde0', 0.8 * b * (1 - night)));
+    if (night > 0.02) { glow(ctx, x, y, 11, '#dcff9a', 0.7 * b * night); dot(ctx, x, y, 1.3, 1.3, rgba('#fbffd8', b * night)); }
   }
 }
-export const farPieces = () => [...[0, 1, 2].flatMap((k) => [fartree(k), midtree(k), canopy(k), bank(k), slowleaf(k)]), ...BEARDS.flat().map((b) => farbeard(b[2])), fernleaf(0), fernleaf(1)];
+// what's painted before it's needed
+export const farPieces = () => [farwood(0), midwood(0), bank(0), beam(), ...[0, 1, 2].map((k) => slowleaf(k)), ...[0, 1, 2].map((k) => fern(k, 0)), ...BEARDS.map((b) => farbeard(b[2], 0))];

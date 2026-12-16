@@ -50,7 +50,7 @@ by adding rounds, sheets or checks of your own.**
   person rig dressed up). Face options (and hair or coat) drawn in its real head as a style switch.
   **STOP 1: the player picks.**
 - *Step 2, the body and the walk:* whole body, both arms showing, standing and walking in a real map at game
-  speed (`mobfilm.mjs <id> --only=rest,walk,turn`). The turn stays the base's whole-body front view.
+  speed (`mobfilm.mjs <id> --only=rest,walk,turn`). No front view is drawn for it.
   **STOP 2: no moves until the player OKs the walk.**
 - *Step 3, the moves:* its own moves, a hurt flinch and the brace, one film. **STOP 3: the player's yes.**
 - *Step 4, into the game (only after the yes):* every data field rewritten (gait, speed, size, stats; keep
@@ -290,8 +290,11 @@ until fixed. Everything else is checked by eye on strips, close-ups and a real m
   stretch is allowed when subtle and tied to real events (lift `rigid` per move, never all at once).
 - **Never stiff:** parts on their own timing, a face for every beat; acting with the whole body, expressive
   and themed to the character, judged on film.
-- **Turns go through a front view,** never an instant flip or a narrowing squeeze (rig `turn`/`turnF`,
-  `render/mobs/turnkit.js`, tests/turns.test.js on every new monster). Your own hero turns instantly.
+- **No front views for monsters** (the player, 2026-12-16: "Don't do front view for monsters"): never draw a new one, also
+  not for a monster standing in a map's scenery; a new one goes on BEFORE in tests/turns.test.js. The ones that already turn
+  through one keep it. Your own hero turns instantly.
+- **Small map animals that aren't monsters** (crabs, fish, birds) turn through a front view, never a flip; grass leans
+  through upright (`render/turning.js`, tests/no-flip.test.js).
 - **Never a moonwalk (2026-12-12):** turning round mid-walk, a monster never travels against the way it is drawn
   facing (the game holds it till its drawing faces the new way: world/mobs.js turnAndEase, m.faceDrawn), and a foot
   on the ground never slides, turning mid-walk or where it stands: feet stepped by the ground really covered, a
@@ -395,8 +398,7 @@ until fixed. Everything else is checked by eye on strips, close-ups and a real m
 - **Monster checks:** `node tools/studio/mobcheck.mjs <game id>` before each showing (about a minute: turns,
   heads, layers, walk pace, pops, clock speed, the part check and the jitter probe together); never the separate
   commands one by one. Order of work and stops: "Start here".
-- **The turn is left alone:** a monster turns through the base's whole-body front view; never redesign a turn or
-  its front view unless the player asks (2026-12-12/13: both tries were "much much much worse" and reverted).
+- **The turn is left alone:** never redesign a turn a monster already has, or its front view, unless the player asks (2026-12-12/13: both tries were "much much much worse" and reverted).
 
 **Bosses** are the showpieces, at the newest approved bosses' finish:
 1. A real body (legged unless the concept can't stand), its own height and build (`fbot`, BIGK).

@@ -86,6 +86,8 @@ export function drawWaterBack(ctx, map, cam, width, time) {
     if (w.kind === 'ice' && w.painted) continue;
     // (and the Sky Garden's fishing gap in its cloud floor: render/bottlegarden/)
     if (w.kind === 'cloud' && w.painted) continue;
+    // (and the willow's pond in the Mossy Woods: render/slowmoss/)
+    if (w.kind === 'pond' && w.painted) continue;
     if (w.kind === 'ice') {
       drawIce(ctx, w, cam, time, x0, x1);
       continue;
@@ -311,6 +313,8 @@ export function drawWaterFront(ctx, map, cam, width, time, waders = []) {
     if (x1 <= x0 || w.kind === 'ice' || w.kind === 'iced' || w.kind === 'sunlake' || w.kind === 'onsen' || w.kind === 'skylake' || w.kind === 'cloudpool' || (w.kind === 'cloud' && w.painted)) continue;
     const C = pal(w);
     const k = calm(w);
+    // (a pond its own map paints, skin and all: only its lilies and fireflies from here)
+    if (w.kind === 'pond' && w.painted) { ctx.save(); surfaceLife(ctx, map, w, C, cam, time, x0, x1, k); ctx.restore(); continue; }
     ctx.save();
     // The skin over legs: a shallow band, see-through.
     ctx.globalAlpha = 0.5;

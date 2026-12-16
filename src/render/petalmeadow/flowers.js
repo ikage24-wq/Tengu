@@ -286,15 +286,6 @@ export const hive = (h) => piece(`pm:hive:${h}`, [-58, -14, 58, h + 10], (P) => 
   P.detail(run, lin(0, h * 0.6, 0, h, [[0, '#ffb428'], [1, '#ffdf6a']]), { stroke: rgba(C[3], 0.6), slw: 0.9 });
   P.stroke([[-2.6, h * 0.56 + 13], [-2.2, h * 0.72]], rgba('#ffffff', 0.85), 1.4);
 }, SOFT);
-// a small round bee, all fuzz, its wings drawn apart so they can beat
-export const bee = () => piece('pm:bee', [-9, -7, 9, 7], (P) => {
-  const b = ell(0, 0, 6, 4.8, 0.08);
-  P.add(b, rad(-1, -2, 8, [[0, '#fff0a8'], [0.6, '#ffcf60'], [1, '#f4a850']]), true, { lw: 1.4 });
-  for (const [x, w] of [[-2.6, 1.9], [1, 2]]) P.detail(poly(ribbon([[x, -5], [x - 0.9, 0], [x, 5]], () => w, { n: 5 })), '#8c5c58', { clip: b });
-  P.detail(ell(4.4, -0.8, 0.9, 1.1), '#6c4450');
-  P.detail(ell(-1, -3, 3, 1.1), rgba('#ffffff', 0.6), { clip: b });
-}, SOFT);
-export const beeWing = () => piece('pm:beewing', [-4, -10, 4, 1], (P) => P.add(poly(cr([[0, 0], [-2.8, -4.6], [0, -8.6], [2.8, -4.6]], true, 5)), lin(0, -8, 0, 0, [[0, rgba('#ffffff', 0.95)], [1, rgba('#dcecff', 0.8)]]), true, { lw: 1, lc: '#a8b4d0' }), SOFT);
 
 // ---------- the flowers you walk under ----------
 const TULIPS = [['#fff4d0', '#ffcc8c', '#fc9064', '#e46470', '#a84a74'], ROSE];

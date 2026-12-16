@@ -87,7 +87,7 @@ test('flyers chasing you below a cliff stay out of the ground, and float home af
 
 test('a bot whose path is cleared mid-climb finishes the climb instead of hanging on the rope', () => {
   withRandom(4, () => {
-    const world = field('ridge');
+    const world = field('woods');
     const bot = partyMembers(world.bots)[0];
     for (let i = 0; i < 30; i++) step(world);
     const rope = world.map.ropes[0];
@@ -166,7 +166,7 @@ test('a hunter gives up on a flyer hovering out of reach and goes after somethin
 
 test('party members get down (and across a drifting cloud) to revive you on another floor', () => {
   // (the Peak's hero on the west door ledge: the summer room's floor is shut, 2026-12-11)
-  for (const [id, hx, hy, bx, by] of [['peak', 600, 1640, 1000, 1080], ['meadow1', 1061, 280, 886, 440]]) {
+  for (const [id, hx, hy, bx, by] of [['peak', 600, 1640, 1000, 1120], ['meadow1', 1061, 280, 886, 440]]) {
     withRandom(5, () => {
       const world = field(id);
       for (let i = 0; i < 120; i++) step(world);

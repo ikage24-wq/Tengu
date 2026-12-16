@@ -10,6 +10,7 @@ import { TAU, clamp, lerp, smoothU, paintAhead } from '../bossart/kit.js';
 import { MAPS } from '../../data/maps.js';
 import { driftOffset } from '../../world/physics.js';
 import { hash, both, at, stand, glow } from './paint.js';
+import { drawBee, leanOff } from '../turning.js';
 import { layoutOf } from './layout.js';
 import * as G from './ground.js';
 import * as H from './hill.js';
@@ -287,7 +288,7 @@ export function drawCloverStreet(ctx, map, cam, width, time, hero = {}) {
     const x = n * 58 + 40 * hash(n * 2.9);
     if (x < 20 || x > map.width - 20 || taken(map, L, x)) continue;
     const you = map.chYou;
-    const by = you && Math.abs(you.y - gy(x)) < 8 ? clamp(1 - Math.abs(you.x - x) / 20, 0, 1) * (x >= you.x ? 1 : -1) : 0;
+    const by = you && Math.abs(you.y - gy(x)) < 8 ? clamp(1 - Math.abs(you.x - x) / 20, 0, 1) * leanOff(x, you.x, 7) : 0;
     at(ctx, G.tuft(((n % 7) + 7) % 7), x, gy(x), by * 0.36 + Math.sin(time * 0.8 + x) * (0.015 + 0.07 * s.wake), 0.82 + 0.3 * hash(n));
   }
   ctx.restore();
@@ -673,7 +674,7 @@ export function drawCloverLife(ctx, map, cam, width, height, time) {
     };
     const u = (time * 0.1 + k / 2) % 1;
     const [x, y, r] = pos(u);
-    if (r > 0.12) bee(ctx, x, y, pos(u + 0.01)[0] >= x ? 1 : -1, time + k, Math.min(1, (r - 0.12) * 8));
+    if (r > 0.12) drawBee(ctx, x, y, clamp(pos(u + 0.005)[0] - pos(u - 0.005)[0], -1, 1), time + k, Math.min(1, (r - 0.12) * 8));
   }
   // chaff off your feet
   for (const k of s.chaff) {
@@ -710,32 +711,6 @@ function zip(ctx, L) {
   ctx.rotate(ride ? 0.1 : 0);
   ctx.scale(2, 2.1);
   both(ctx, F.onePeg());
-  ctx.restore();
-}
-function bee(ctx, x, y, dir, t, a) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(dir, 1);
-  ctx.globalAlpha = a;
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  for (const r of [-0.5, 0.35]) {
-    ctx.beginPath();
-    ctx.ellipse(-1, -4, 2, 4 * (0.65 + 0.35 * Math.abs(Math.sin(t * 34))), r, 0, TAU);
-    ctx.fill();
-  }
-  ctx.fillStyle = '#ffd040';
-  ctx.strokeStyle = '#b07848';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 4.6, 3.4, 0.1, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#8c5848';
-  ctx.fillRect(-1.8, -3, 1.3, 6);
-  ctx.fillRect(0.8, -3, 1.2, 6);
-  ctx.beginPath();
-  ctx.arc(3.2, -0.6, 0.7, 0, TAU);
-  ctx.fill();
   ctx.restore();
 }
 

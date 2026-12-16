@@ -22,3 +22,16 @@
 - **Companions:** `world/nav.js` now only lets go of rising air where they can still reach the ledge before falling past it.
 - **The map check's leftovers, looked at:** "plain patches" are open sky between parked clouds; "thin points" are the
   curls' own tips, chair legs, an oar; the gate's view is cut by its frame on purpose.
+
+## The art pass (2026-12-16, after Pastel Harbor was approved as the model)
+
+Same places, same ideas, everything drawn again.
+- **The far view:** smooth stone waves in lilac, pink and coral with big clouds asleep in the troughs, a sun wound up in a
+  swirl, three slow balloons. Each piece has its own night side; the clouds leave when the wind comes back.
+- **Its own light** (`look.light: 'stillday'`); no hard shafts over the sky.
+- **Its letters** (`gust` in paint.js): every stroke blown full like a sail.
+- **Soft edges, not ink:** each thing's outline is its own deeper colour; things drawn live use `EDGE`.
+- **The rock:** `lie` smooths the beds inside the body, so they never turn a corner where its edge does. The turns you walk
+  on are part of the rock.
+- **Fewer things:** the Tornado kept the boat, bath, bed, front door, an umbrella and some washing. The hollows are three,
+  far apart, with no eyes in them; nobody in the ticket window (a ticket slides out instead).

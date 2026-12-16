@@ -1,19 +1,25 @@
-// Where everything in painted Moonlit Ridge stands, read from its map (data/maps.js ridge, and any layout edited in
-// Tengu Studio laid over it), like Windy Canyon's (render/stonewind/layout.js). Nothing here is a position of its
-// own: the den hill, the tor and Howling Rock are the map's platforms (by `art`), the moon gate's lintel too; the ropes
-// are its ropes; the moonbeam through the gate is its updraft; the den, the crater, the pines, the marshmallow sign and
-// the bucket of toasting sticks are its `scenery`; the crater's warmth, the den's glow and the path lantern are its
-// lamps; the Ember Crag road and the Observatory path are its doors; the moon thyme patches and the foxfire lilies are
-// drawn where its herb spots are.
+// Where everything in the painted Moonlit Ridge stands, read from its map (data/maps/ridge.js, and any layout edited in
+// Tengu Studio laid over it). The rock itself is worked out from the same terraces (land.js).
 //   layoutOf(map)  everything the art and the checks need, worked out once per version of the map's data
 //   thingsOf(map)  the ground things for the crowding and life checks
 //   sourcesOf(map) where each kind of gathering spot may sit (tests/gathering-fit.test.js)
 //   BACK           the far view's layers (back.js paints them; tests/alive.test.js)
-import { lockAll } from '../lock.js';
 
+// half widths the painters and the checks share
+export const HALF = { tent: 74, sign: 10, arch: 74, stewpost: 20, star: 112, sulk: 72, den: 104, pine: 46, post: 4, crumbs: 54 };
+export const STRING_UP = 98; // how high over its terrace a lantern line hangs
+export const DINNER = { lid: 0.5, step: 0.16, flare: 1.5, end: 9 }; // the dinner bell, in seconds after somebody jumps on the lid
+export const DOOR_ROOM = 40;
+export const DOOR_CLEAR = 60;
+
+// the height of a run of points at x
+export const lineY = (pts, x) => {
+  if (x <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) return pts[i - 1][1] + ((pts[i][1] - pts[i - 1][1]) * (x - pts[i - 1][0])) / (pts[i][0] - pts[i - 1][0] || 1);
+  return pts[pts.length - 1][1];
+};
 const cache = new WeakMap();
-const keyOf = (map) => JSON.stringify([map.width, map.groundY, map.platforms, map.ropes, map.lamps, map.portals, map.scenery, map.nodes, map.updrafts]);
-
+const keyOf = (m) => JSON.stringify([m.width, m.height, m.groundY, m.terrain, m.platforms, m.ropes, (m.springs ?? []).map((s) => [s.x, s.y, s.up]), (m.ziplines ?? []).map((z) => [z.x1, z.y1, z.x2, z.y2, z.hang]), m.lamps, m.portals, m.scenery, m.nodes]);
 export function layoutOf(map) {
   const key = keyOf(map);
   const hit = cache.get(map);
@@ -26,128 +32,106 @@ export function layoutOf(map) {
 
 function build(map) {
   const GY = map.groundY;
-  const sc = map.scenery ?? [];
-  const one = (kind) => sc.find((s) => s.kind === kind) ?? null;
-  const plat = (art) => map.platforms.find((p) => p.art === art) ?? null;
-  const nodes = map.nodes ?? [];
-  const box = (p) => (p ? { x0: p.x, x1: p.x + p.w, top: p.y } : null);
+  const sc = (map.scenery ?? []).map((s) => ({ ...s, y: s.y ?? GY }));
+  const all = (kind) => sc.filter((s) => s.kind === kind);
+  const plat = (art) => map.platforms.filter((p) => p.art === art).map((p) => ({ ...p, x0: p.x, x1: p.x + p.w }));
+  // a terrace: its level stretch, and the stairs that carry on from its ends
+  const terraces = plat('street').map((p) => {
+    const flat = (k) => (k && p.pts[k][1] === p.pts[k - 1][1] ? p.pts[k][0] - p.pts[k - 1][0] : 0); // (the longest level stretch)
+    const i = p.pts.reduce((m, q, k) => (flat(k) > flat(m) ? k : m), 0);
+    const [a, b] = [p.pts[i - 1], p.pts[i]];
+    const stairs = p.pts.slice(1).flatMap((q, k) => (q[1] === p.pts[k][1] ? [] : [{ a: p.pts[k], b: q }]));
+    return { x0: a[0], x1: b[0], y: a[1], stairs, pts: p.pts };
+  });
+  const top = plat('top')[0];
   const L = {
     GY, WIDTH: map.width, H: map.height,
-    // the den hill (its top the shelf), the tor beside Howling Rock, Howling Rock itself (its crown the summit)
-    HILL: box(plat('hill')),
-    TOR: box(plat('tor')),
-    PEAK: box(plat('peak')),
-    // the moon gate: its lintel (a ledge you ride the moonbeam up onto) and the beam under it
-    LINTEL: box(plat('lintel')),
-    BEAM: (map.updrafts ?? []).find((u) => u.kind === 'wisplight') ?? null,
-    ROPES: (map.ropes ?? []).map((r) => [r.x, r.top, r.bottom]),
-    DEN: one('den'),
-    CRATER: one('crater'),
-    SIGN: one('sign'),
-    BUCKET: one('bucket'),
-    PINES: sc.filter((s) => s.kind === 'pine').map((s) => ({ ...s, y: s.y ?? GY })),
-    CRATER_LAMPS: (map.lamps ?? []).filter((l) => l.art === 'crater').map((l) => ({ x: l.x, y: l.y })),
-    DEN_LAMPS: (map.lamps ?? []).filter((l) => l.art === 'den').map((l) => ({ x: l.x, y: l.y })),
-    PATH_LAMPS: (map.lamps ?? []).filter((l) => l.art === 'lantern').map((l) => ({ x: l.x, y: l.y })),
+    TERRACES: [...terraces, { x0: top.x0, x1: top.x1, y: top.y, stairs: [], top: true }].sort((a, b) => b.y - a.y),
+    STAIRS: terraces.flatMap((t) => t.stairs).map(({ a, b }) => (a[1] > b[1] ? { foot: a, head: b } : { foot: b, head: a })).map(({ foot, head }) => ({ foot, head: [head[0], [...terraces, top].find((t) => Math.abs(t.y - head[1]) < 4).y] })), // (each ends 2 px proud of the floor it climbs to)
+    BRIDGE: plat('bridge')[0], CRAG: plat('crag')[0], LID: plat('lid')[0], SPRING: map.springs[0], ZIP: map.ziplines[0],
     DOORS: map.portals.filter((p) => p.art).map((p) => ({ id: p.id, x: p.x, y: p.y ?? GY, ...p.art })),
-    // each herb spot's own painted patch: moon thyme, and the foxfire lilies that open at night
-    THYME: nodes.filter((n) => n.kind === 'herb' && !n.night).map((n) => [n.x, n.y]),
-    LILIES: nodes.filter((n) => n.kind === 'herb' && n.night).map((n) => [n.x, n.y]),
+    ARCH: all('arch')[0], STALLS: all('stall'), TENTS: all('tent'), STRINGS: all('string'), SIGNS: all('sign'), RUG: all('rug')[0], CRUMBS: all('crumbs')[0],
+    POST: all('stewpost')[0], STAR: all('star')[0], SULK: all('sulk')[0], DEN: all('den')[0], PINES: all('pine'),
+    NODES: map.nodes ?? [],
   };
-  lock(L, nodes);
+  L.TOP = L.TERRACES.at(-1);
   return L;
 }
 
-// The floors props may stand on: the ground, the hill's top, the tor's top, the crown (never the lintel).
-export function floorsOf(L) {
-  return [[0, L.WIDTH, L.GY], ...[L.HILL, L.TOR, L.PEAK].filter(Boolean).map((r) => [r.x0, r.x1, r.top])];
+// Where light comes from: [x, y, reach, colour, strength]. The rock and the floors are painted with it lying on them, and
+// the same list opens the night shade (index.js).
+export function lightsOf(L, home = false) {
+  const out = [];
+  for (const s of L.STALLS) out.push([s.x, s.y - 40, 190, '#ff9a48', 0.9]);
+  for (const t of L.TENTS) out.push([t.x, t.y - 22, 150, '#ff8f44', 0.8]);
+  for (const q of L.STRINGS) for (const [x, y] of bulbs(q)) out.push([x, y + 14, 92, '#ffb056', 0.4]);
+  out.push([L.STAR.x, L.STAR.y - 46, home ? 340 : 620, '#ffa84c', home ? 0.8 : 1.05]);
+  out.push([L.DEN.x, L.DEN.y - 44, 260, '#ff8a44', 0.9]);
+  out.push([L.SULK.x, L.SULK.y - 20, 150, '#ff9a58', 0.6]);
+  out.push([L.ARCH.x, L.ARCH.y - 96, 170, '#ffb056', 0.75]);
+  for (const d of L.DOORS) out.push([d.x, d.y - 34, 150, d.light, 0.5]);
+  return out;
+}
+// where the lanterns hang on a line: [x, y] of each hook
+export const STRING_GAP = 62;
+export const stringAt = (s, u) => [s.x + (s.x2 - s.x) * u, s.y - STRING_UP + Math.sin(Math.PI * u) * Math.min(24, (s.x2 - s.x) * 0.04)];
+export function bulbs(s) {
+  const n = Math.max(2, Math.round((s.x2 - s.x) / STRING_GAP) - 1);
+  return Array.from({ length: n }, (_, i) => stringAt(s, (i + 1) / (n + 1)));
 }
 
-// The auto lock (render/lock.js): every prop stands wholly on its floor, clear of the doorways, the ropes' feet and
-// tops, the moonbeam, the gathering spots and each other. The painters draw where it says; `L.LOCKS` keeps what it did
-// for the tests.
-function lock(L, nodes) {
-  const floors = floorsOf(L);
-  const blocks = [];
-  const block = (x0, x1, y, why) => blocks.push({ x0, x1, y, why });
-  for (const d of L.DOORS) block(d.x - DOOR_CLEAR, d.x + DOOR_CLEAR, d.y, `the ${d.id} doorway`);
-  for (const [x, t, b] of L.ROPES) {
-    block(x - CLIMB_FOOT, x + CLIMB_FOOT, b, "a rope's foot");
-    block(x - CLIMB_FOOT, x + CLIMB_FOOT, t, "a rope's top");
-  }
-  if (L.BEAM) block(L.BEAM.x - L.BEAM.w / 2 - 10, L.BEAM.x + L.BEAM.w / 2 + 10, L.BEAM.bottom, 'the moonbeam');
-  for (const n of nodes) block(n.x - SPOT_HALF, n.x + SPOT_HALF, n.y, 'a gathering spot');
-  const props = [];
-  const add = (id, o, half) => o && props.push({ id, x: o.x, half, y: o.y ?? L.GY });
-  add('den', L.DEN, HALF.den);
-  add('crater', L.CRATER, HALF.crater);
-  add('sign', L.SIGN, HALF.sign);
-  add('bucket', L.BUCKET, HALF.bucket);
-  L.PINES.forEach((p, i) => add(`pine${i}`, p, HALF.pine * (p.s ?? 1)));
-  const got = Object.fromEntries(lockAll(props, floors, blocks).map((o) => [o.id, o]));
-  L.LOCKS = props.map((p) => ({ ...got[p.id], from: p.x }));
-  const x = (id, fallback) => (got[id] && !got[id].why ? got[id].x : fallback);
-  const y = (id, fallback) => got[id]?.y ?? fallback;
-  for (const k of ['DEN', 'CRATER', 'SIGN', 'BUCKET']) {
-    const id = k.toLowerCase();
-    if (L[k]) L[k] = { ...L[k], x: x(id, L[k].x), y: y(id, L[k].y ?? L.GY) };
-  }
-  L.PINES = L.PINES.map((p, i) => ({ ...p, x: x(`pine${i}`, p.x), y: y(`pine${i}`, p.y) }));
-}
-// Each prop's half footprint on its floor (its piece's own width, pieces.js), and the lock's other sizes.
-// (the crater's half is its rim and the ring of sleeping wolves round it; a pine's is its lowest boughs at s = 1)
-export const HALF = { den: 120, crater: 200, sign: 76, bucket: 20, pine: 44 };
-const CLIMB_FOOT = 16;
-const SPOT_HALF = 36;
-// where the sleeping pack lies round the crater: [dx from its middle, size, facing]; nearest the rim curl tightest
-export const PACK = [[-176, 0.95, 1], [-116, 0.85, 1], [116, 0.9, -1], [176, 1, -1]];
-
-// The ground things (on the floors), for the crowding and life checks.
+const DOOR = {
+  road: ['the way back down to Ember Crag, between two leaning stones', -58, 56, "the forges' light glows and fades beyond it, and warm sparks drift up through the gap"],
+  steps: ['the first steps up to the Star Observatory', -60, 64, 'its lamp swings in the breeze; small lights climb the stair one after another'],
+};
+const SELLS = {
+  stew: ['the stew stall', 'the lid rattles on the pot and lifts as you come by, and the ladle goes round'],
+  buns: ['the bun stall', 'the basket lids hop open one after another as you pass, and steam rolls out'],
+  lanterns: ['the lantern stall', 'each lantern lights as you go by it'],
+  blankets: ['the blanket stall', 'the patchwork lifts and falls as you run past'],
+  bows: ['the bow stall', 'every bowstring hums in turn when you brush past'],
+  charms: ['the charm stall', 'the moons and stars spin on their threads'],
+};
 export function thingsOf(map) {
   const L = layoutOf(map);
   const out = [];
+  const put = (o, half, name, life, extra = {}) => o && out.push({ x: o.x, y: o.y, name, x0: -half, x1: half, life, ...extra });
   for (const d of L.DOORS) {
-    if (d.kind === 'road') out.push({ x: d.x, y: d.y, name: 'the road down to Ember Crag', x0: -40, x1: 60, signs: [[-20, -120, 110, -84]], life: "the crag's forge glows warm far down the road; frost glitters on its sign" });
-    if (d.kind === 'path') out.push({ x: d.x, y: d.y, name: 'the path up to the Observatory', x0: -60, x1: 40, signs: [[-120, -120, 10, -84]], life: 'its lantern sways and breathes; the Observatory’s slit of light winks far above' });
+    const [name, x0, x1, life] = DOOR[d.kind];
+    out.push({ x: d.x, y: d.y, name, x0, x1, life, foot: [Math.max(x0, -d.x), Math.min(x1, L.WIDTH - d.x)] });
   }
-  if (L.LINTEL) out.push({ x: (L.LINTEL.x0 + L.LINTEL.x1) / 2, y: L.GY, name: 'the moon gate', x0: -150, x1: 150, life: 'the moonbeam rises between its stones, motes spiralling up; rime on its lintel glitters; it lifts you onto the lintel' });
-  if (L.DEN) out.push({ x: L.DEN.x, y: L.DEN.y, name: 'the wolf den', x0: -HALF.den, x1: HALF.den, life: 'empty but for one sulky wolf hugging a hot-water bottle, breathing slow, one ear flicking at you as you pass' });
-  if (L.CRATER) out.push({ x: L.CRATER.x, y: L.CRATER.y, name: "the fallen star's crater", x0: -HALF.crater, x1: HALF.crater, life: 'it glows like an oven and breathes heat; the pack sleeps curled round it, their sides rising and falling; flowers sway in its warm ring' });
-  if (L.SIGN) out.push({ x: L.SIGN.x, y: L.SIGN.y, name: 'the marshmallow sign', x0: -HALF.sign, x1: HALF.sign, signs: [[-70, -132, 70, -62]], life: 'its board creaks on its posts; frost glints on its letters' });
-  if (L.BUCKET) out.push({ x: L.BUCKET.x, y: L.BUCKET.y, name: 'the bucket of toasting sticks', x0: -HALF.bucket, x1: HALF.bucket, low: true, life: 'the sticks rattle when a wolf snores; a marshmallow on one wobbles' });
-  for (const p of L.PINES) out.push({ x: p.x, y: p.y, name: 'a frosted pine', x0: -HALF.pine * (p.s ?? 1), x1: HALF.pine * (p.s ?? 1), tree: true, life: 'its boughs sway slow; rime drifts off them and glitters; they dip as you brush past' });
+  for (const s of L.STALLS) put(s, s.w / 2, SELLS[s.sells][0], SELLS[s.sells][1]);
+  for (const t of L.TENTS) put(t, HALF.tent, 'a tent with a lamp on inside', 'the lamp glows through the cloth, the flap stirs and the pennant flies');
+  for (const s of L.SIGNS) put(s, HALF.sign, `a patched cloth sign: ${s.say.replace('|', ' ')}`, 'it swings on its two loops in the breeze, and when you brush past');
+  for (const p of L.PINES) put(p, HALF.pine * p.s, 'a snowy pine', 'it bends in the breeze and lets a little snow slide off');
+  put(L.POST, HALF.stewpost, 'the post the stew goes down the hill from', 'the next pot swings on its hook, waiting to go');
+  put(L.STAR, HALF.star, "the fallen star, the pack's campfire", 'it glows and dims like an ember, two pots steam over it, and the marshmallows on their sticks toast when you come near');
+  put(L.SULK, HALF.sulk, 'the one tent that wants nothing to do with it', 'its flap pulls shut when you come near, and opens a crack when you have gone');
+  put(L.CRUMBS, HALF.crumbs, 'crates of star crumbs', 'the crumbs rattle the lid, and lift it to look out when you come by');
+  put(L.DEN, HALF.den, "the den, and the pack's biggest stew pot in its mouth", 'the lid rattles on the steam, and throws whoever jumps on it up the street');
   return out;
 }
+// (the arch over the foot of the stair: its two posts stand wide of everyone, and the string posts are thin)
 export const xOf = (t) => t.x;
 export const treesOf = () => [];
+export const floorsOf = (L) => [[0, L.WIDTH, L.GY], ...L.TERRACES.map((t) => [t.x0, t.x1, t.y]), [L.CRAG.x0, L.CRAG.x1, L.CRAG.y], [L.LID.x0, L.LID.x1, L.LID.y]];
 
-// Where each kind of spot belongs: moon thyme and foxfire lilies on the open ground, the hill's top and the tor; wood
-// beside a pine's foot; ore in the open rock of the hill, the tor and the crown.
 export function sourcesOf(map) {
   const L = layoutOf(map);
-  const out = [];
-  out.push({ kind: 'herb', y: L.GY, x0: 40, x1: L.WIDTH - 40, name: 'a herb patch on the meadow' });
-  for (const [r, name] of [[L.HILL, "the den hill's top"], [L.TOR, "the tor's top"], [L.PEAK, "Howling Rock's crown"]]) {
-    if (!r) continue;
-    out.push({ kind: 'herb', y: r.top, x0: r.x0 + 30, x1: r.x1 - 30, name: `a herb patch on ${name}` });
-    out.push({ kind: 'ore', y: r.top, x0: r.x0 + 30, x1: r.x1 - 30, name: `a seam on ${name}` });
-  }
-  for (const p of L.PINES) {
-    const half = HALF.pine * (p.s ?? 1) + 60;
-    out.push({ kind: 'wood', y: p.y, x0: p.x - half, x1: p.x + half, name: 'a pine’s fallen boughs' });
-  }
-  return out;
+  const foot = L.STAIRS[0].foot[0];
+  return [
+    { kind: 'wood', y: L.GY, x0: 110, x1: foot - 60, name: 'the pines by the road' },
+    { kind: 'herb', y: L.GY, x0: foot + 60, x1: L.DEN.x - 200, name: 'moon thyme at the foot of the rock' },
+    { kind: 'night', y: L.GY, x0: foot + 60, x1: L.DEN.x - 200, name: 'night flowers in the shade of the rock' },
+    { kind: 'ore', y: L.GY, x0: 1500, x1: L.DEN.x - 200, name: 'a mining rock at the foot of the hill' },
+    ...L.TERRACES.filter((t) => !t.top).map((t) => ({ kind: 'ore', y: t.y, x0: t.x0 + 40, x1: t.x1 - 20, name: 'a seam in the rock behind the street' })),
+    ...L.TERRACES.filter((t) => !t.top).map((t) => ({ kind: 'herb', y: t.y, x0: t.x0 + 20, x1: t.x1 - 20, name: 'moon thyme in the heather on the terrace' })),
+  ];
 }
 
-// The far view's layers, far to near.
 export const BACK = [
-  { name: 'the night sky, its stars standing perfectly still, the big moon, and the gap where the fallen star was', f: 0, life: 'the stars twinkle in place; the moon’s halo breathes; after the star goes home a new one winks on in the gap' },
-  { name: "snowy peaks far off, Ember Crag's red mesas and its sword to the west, the Observatory's dome to the east", f: 0.05, life: "the forge's warm glow on the crag; the Observatory's slit of light and its telescope slowly turning" },
-  { name: 'middle hills of frosted pines', f: 0.13, life: 'mist drifting through the pines; frost glinting on the boughs' },
-  { name: 'the near slope behind the floors, rime grass and rocks along its foot', f: 0.27, life: 'rime motes drifting down; the grass stiff with frost swaying a little' },
+  { name: 'the night sky: the stars that stopped, the moon, and the gap where one is missing', f: 0, life: 'the stars hang still and twinkle; at the dinner bell they swing round the moon and shooting stars fall' },
+  { name: 'the far snowy range, the glow of Ember Crag at one end and the Observatory at the other', f: 0.05, life: "the forges' glow breathes; the Observatory's light turns across the sky" },
+  { name: 'the long hill everybody comes over to get here', f: 0.12, life: 'a line of small lanterns comes over it toward the market, one after another' },
+  { name: 'the near slope of pines', f: 0.24, life: 'mist climbs slowly through the trees' },
 ];
-
-// The door rules (as the canyon's): every door stands on a floor with room either side (map-edge doors need it only on
-// the inward side), nothing climbable or another door crowds its doorway. tests/moonlitridge.test.js holds them.
-export const DOOR_ROOM = 50;
-export const DOOR_CLEAR = 44;

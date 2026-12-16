@@ -98,10 +98,10 @@ export function sourcesOf(map) {
 
 // The far view (back.js), nearest last: `f` how much each layer moves with you.
 export const BACK = [
-  { name: 'the evening-warm sky and its smoke rings', f: 0.012, life: 'smoke rings widen and fade; the stars come out' },
-  { name: "the First Smith's far crags", f: 0.05, life: 'fire breathes in their cracks; smoke stands straight up' },
-  { name: 'her shelf: pots, pans and irons the far town lives in', f: 0.13, life: 'a line of ore buckets goes by behind it; the pans swing, the kettle boils over; a trip hammer throws sparks; windows come on' },
-  { name: 'the slag bank behind the street', f: 0.3, life: 'molten iron runs down its channel; embers drift up' },
+  { name: 'the warm evening sky and its tall clouds', f: 0.012, life: 'the clouds drift; the stars come out' },
+  { name: "the First Smith's far crags, one of them the anvil", f: 0.05, life: 'smoke stands straight up off her old fires' },
+  { name: 'the heather valley: a kettle, a pot with a wood in it and a flat iron, with villages round their feet', f: 0.13, life: 'the kettle steams, a warm stream glows, chimneys smoke; windows come on' },
+  { name: 'the heather bank behind the street', f: 0.3, life: 'embers drift up' },
 ];
 // The door rules: every door stands on a floor with room either side.
 export const DOOR_ROOM = 48;

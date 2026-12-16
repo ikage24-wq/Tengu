@@ -1,464 +1,690 @@
-// Moonlit Ridge (remade from scratch 2026-12-06 from the player's pick "B, Still Warm",
-// studio/concept/moonlit-ridge-concepts.png, docs/remakes/moonlit-ridge.md; data/maps.js ridge,
-// `painted: 'moonlitridge'`). A frosty blue night ridge, rime on everything, except one ring on top: the fallen star's
-// crater on Howling Rock still glows like an oven, and the whole pack has moved out of the den to sleep curled round
-// it, on green grass with flowers blooming out of season; a sign begs you not to toast marshmallows on the star, beside
-// a bucket of toasting sticks. Only one sulky wolf stayed in the den, hugging a hot-water bottle. After the star goes
-// home (Lumen's "Send It Home") the crater cools into a small star-shaped pool holding the new star's reflection, and
-// the pack goes back to the den.
-//   drawRidgeBack    the far view (back.js; scenery.js)
-//   drawRidgeGround  behind the walkers (scenery.js BEHIND_GROUND; the floor is `painted`)
-//   drawRidgeStreet  (town.js drawStreet, every frame) notes where you and the monsters are, and the story's state
-//   drawRidgeLife    behind the walkers, over the ground (scenery.js drawCritters): glows, heat, frost, breath
-// Everything still is painted once (bossart/kit.js pieces); only light, air and the moving parts are drawn each frame.
-// Every position is read from the map (layout.js), so whatever the studio moves, this draws there.
-import { TAU, lerp, rgba, drawPiece, drawPieceRows } from '../bossart/kit.js';
-import { rng } from '../sproutvillage/ground.js';
-import { layoutOf, floorsOf, HALF, PACK } from './layout.js';
-import { earthPiece, hillPiece, torPiece, peakPiece, gatePiece, denPiece, craterPiece, flowerPiece, pinePiece, signPiece, bucketPiece, mallowPiece, roadPiece, pathPiece, lanternPiece, ropePiece, thymePiece, lilyPiece, RING } from './pieces.js';
-import { drawRidgeBack as drawFarBack } from './back.js';
-import { drawWolf } from './wolves.js';
+// Moonlit Ridge (remade from scratch 2026-12-16; docs/remakes/moonlit-ridge.md; data/maps/ridge.js, `painted:
+// 'moonlitridge'`). The Wolves' Night Market: a star fell on Howling Rock and it's still warm, so the pack hung their stew
+// over it and a street of stalls grew up the hill to it.
+//   drawRidgeBack      the far view (back.js)
+//   drawRidgeGround    the rock and the street (land.js)
+//   drawRidgeStreet    everything that stands on it, and the story's state
+//   drawRidgeLife      steam, sparks and lamplight, still behind the walkers
+//   drawRidgeFront     the near rope of the bridge
+// Jump on the lid of the big pot and the dinner bell runs up the street, lamp by lamp, to the star (dinner()).
+// Everything still is painted once; every position is the map's (layout.js).
+import { paintAhead, drawPiece } from '../bossart/kit.js';
+import { remember, live, toward, near, thrown, line, dot, settle } from '../livekit.js';
+import { phase } from '../phase.js';
+import { layoutOf, lightsOf, stringAt, bulbs, lineY, DINNER } from './layout.js';
+import { C, at, fillAt, hash, rgba, drawTile, tuftPiece } from './paint.js';
+import { landTiles } from './land.js';
+import * as S from './stalls.js';
+import * as K from './camp.js';
+import { drawFar, puffPiece, moonAt } from './back.js';
 
 let L = null;
-let LKEY = null;
-let STRETCHES = [];
-let TUFTS = [];
-let FLOWERS = [];
-const isRidge = (map) => map?.look?.painted === 'moonlitridge';
-const ease = (u) => u * u * (3 - 2 * u);
-const both = (ctx, pc) => {
-  drawPiece(ctx, pc, 'line');
-  drawPiece(ctx, pc, 'fill');
-};
-const at = (ctx, pc, x, y, r = 0) => {
-  ctx.save();
-  ctx.translate(x, y);
-  if (r) ctx.rotate(r);
-  both(ctx, pc);
-  ctx.restore();
-};
-// Planted: a prop standing on a floor is cut at the floor line (`cut`, local), its body running on below it, so no
-// bottom outline ever shows (the player, 2026-12-06).
-const plant = (ctx, pc, x, y, r = 0, cut = PLANT) => {
-  ctx.save();
-  ctx.translate(x, y);
-  if (r) ctx.rotate(r);
-  drawPieceRows(ctx, pc, 'line', 0, -1e5, cut);
-  drawPieceRows(ctx, pc, 'fill', 0, -1e5, cut);
-  ctx.restore();
-};
-const vis = (cam, width, x0, x1) => x1 - cam.x > -80 && x0 - cam.x < width + 80;
-function glow(ctx, x, y, r, c, a) {
-  if (a <= 0.005) return;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgba(c, a));
-  g.addColorStop(1, rgba(c, 0));
-  ctx.fillStyle = g;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
-}
-function twinkle(ctx, x, y, r, a, col = '255,252,240') {
-  ctx.fillStyle = `rgba(${col},${a.toFixed(3)})`;
-  ctx.beginPath();
-  ctx.moveTo(x, y - r);
-  ctx.quadraticCurveTo(x + r * 0.18, y - r * 0.18, x + r, y);
-  ctx.quadraticCurveTo(x + r * 0.18, y + r * 0.18, x, y + r);
-  ctx.quadraticCurveTo(x - r * 0.18, y + r * 0.18, x - r, y);
-  ctx.quadraticCurveTo(x - r * 0.18, y - r * 0.18, x, y - r);
-  ctx.fill();
-}
-// A soft contact shadow on the floor under a prop, so nothing floats.
-function shade(ctx, x, y, rx, a = 0.2) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, 0.24);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
-  g.addColorStop(0, `rgba(40,34,90,${a})`);
-  g.addColorStop(0.55, `rgba(40,34,90,${a * 0.6})`);
-  g.addColorStop(1, 'rgba(40,34,90,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(0, 0, rx, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-}
-const MAPH = (map) => (map.height ?? L.GY + 40) + 160;
-// a planted prop shows this far below its floor line
-const PLANT = 1;
-const homeOf = (map) => Boolean(map.mrHome);
-// the frost's glints' spacing along each floor; the den's sleepers after the star goes home, heaped inside its mouth
-const GLINT_STEP = 34;
-const DEN_PACK = [[-38, 0.85, 1], [40, 0.9, -1]];
-// the sulky wolf's spot in the den's nest, and how big the wolves are drawn
-const DEN_NEST = -6;
-const WOLF_S = 1.7;
-
+let LAND = [null, null];
+let LIGHTS = [[], []];
+let LAMPS = []; // every lantern on a line, in the order the dinner bell reaches them
+let VIEWH = 360;
+const isHere = (map) => map?.look?.painted === 'moonlitridge';
 function use(map) {
-  const lay = layoutOf(map);
-  if (lay.key === LKEY) return;
-  LKEY = lay.key;
-  L = lay;
-  STRETCHES = [];
-  for (let x = -10; x < L.WIDTH + 10; x += 600) STRETCHES.push([x, Math.min(L.WIDTH + 10, x + 600)]);
-  const r = rng(61);
-  // stiff frosted grass along every floor: it parts for whoever passes (and is green in the crater's warm ring)
-  TUFTS = [];
-  const busy = (x, y) => L.DOORS.some((d) => d.y === y && Math.abs(d.x - x) < 50) || L.ROPES.some(([rx, t, b]) => (b === y || t === y) && Math.abs(rx - x) < 18) || (L.CRATER && y === L.CRATER.y && Math.abs(x - L.CRATER.x) < 120);
-  for (const [a, b, y] of floorsOf(L)) for (let x = a + 12; x < b - 12; x += (y === L.GY ? 30 : 40) + r() * 36) {
-    if (busy(x, y)) continue;
-    const warm = L.CRATER && y === L.CRATER.y && Math.abs(x - L.CRATER.x) < RING;
-    TUFTS.push({ x, y, h: 7 + r() * 8, warm });
+  const l = layoutOf(map);
+  if (l === L) return;
+  L = l;
+  LAND = [null, null];
+  LIGHTS = [lightsOf(L, false), lightsOf(L, true)];
+  // up the street: along each terrace toward its stair
+  const floors = L.TERRACES.map((t) => t.y);
+  LAMPS = L.STRINGS.flatMap((s, i) => bulbs(s).map(([x, y], k) => ({ x, y, s: i, k, floor: floors.indexOf(s.y) })));
+  LAMPS.sort((a, b) => a.floor - b.floor || (a.floor % 2 ? b.x - a.x : a.x - b.x));
+  const over = [...L.STALLS.map((s) => [s.x, s.y, s.w / 2 + 6]), ...L.TENTS.map((t) => [t.x, t.y, 30])]; // (what hides a lamp's light)
+  LAMPS.forEach((q, i) => { q.i = i; q.hid = over.some(([x, y, w]) => y === L.STRINGS[q.s].y && Math.abs(q.x - x) < w); q.at = DINNER.lid + i * DINNER.step * 0.5; });
+}
+const land = (home) => (LAND[home ? 1 : 0] ??= landTiles(L, Boolean(home)));
+
+// ---------- what the map remembers ----------
+export const ridgeState = (map) => live(map).v;
+const homeOf = (map) => (ridgeState(map).home ? 1 : 0);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const mod = (a, b) => ((a % b) + b) % b;
+const seen = (cam, x, y, w, up, dn = 10) => x + w > cam.x - 20 && x - w < cam.x + (cam.vw ?? 640) + 20 && y + dn > cam.y && y - up < cam.y + VIEWH;
+
+// One breath of wind goes over the ridge every eleven seconds, west to east and bottom to top: whatever hangs is pushed
+// over, swings back past its middle, settles, and is still till the next.
+const air = (time, x, y) => settle(mod(time, 11) - (x / L.WIDTH) * 3 - ((L.H - y) / L.H) * 1.3, { freq: 3.4, damp: 0.8 });
+// ...and whatever you run past, on your own floor, gets a shove the way you were going
+function shove(map, key, x, y, time, reach = 40) {
+  const v = live(map, time).v;
+  const q = (v[`b:${key}`] ??= { on: false, t: -9, d: 1 });
+  const on = near(map, x, y, reach, 60);
+  if (on && !q.on) {
+    q.t = time;
+    q.d = map.live.you.x < x ? -1 : 1;
   }
-  // the warm ring's flowers, in little clusters either side of the rim
-  FLOWERS = [];
-  if (L.CRATER) for (const [dx, k, t] of [[-192, 0, 18], [-184, 1, 24], [-150, 2, 15], [-52, 1, 14], [150, 1, 20], [186, 0, 26], [193, 2, 16]]) FLOWERS.push({ x: L.CRATER.x + dx, y: L.CRATER.y, k, t });
+  q.on = on;
+  const u = time - q.t;
+  return u > 5 || u < 0 ? 0 : q.d * Math.sin(u * 4.8) * Math.exp(-u * 0.9);
+}
+// since when you have been (or not been) beside something: 0..1, eased
+const beside = (map, key, x, y, time, rx = 64, speed = 2.6) => toward(map, `n:${key}`, near(map, x, y, rx, 60) ? 1 : 0, time, speed);
+// seconds since the dinner bell got to lamp i / to the top
+const dinner = (map, wait) => { const t = thrown(map, 'lid') - wait; return t < 0 || t > 60 ? 99 : t; };
+const atTop = (map) => dinner(map, DINNER.lid + LAMPS.length * DINNER.step * 0.5);
+const flare = (u) => (u > DINNER.flare * 2 ? 0 : Math.min(1, u * 8) * Math.exp(-u * 1.6));
+const ringing = (u) => (u > 5 ? 0 : Math.sin(u * 9) * Math.exp(-u * 0.9));
+
+// ---------- small drawing ----------
+const inMap = (ctx, cam, draw) => {
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+  draw();
+  ctx.restore();
+};
+const faded = (ctx, a, draw) => {
+  if (a < 0.02) return;
+  ctx.save();
+  ctx.globalAlpha *= a;
+  draw();
+  ctx.restore();
+};
+const rope = (ctx, pts, w = 2) => {
+  line(ctx, pts, '#5d5480', w);
+  line(ctx, pts.map(([x, y]) => [x, y - w * 0.22]), '#b59bb0', w * 0.5);
+};
+function steam(ctx, x, y, time, { n = 3, rise = 40, speed = 0.36, r1 = 8, a = 0.5, sway = 4, seed = 0, lean = 0 } = {}) {
+  for (let k = 0; k < n; k++) {
+    const u = mod(time * speed + k / n + seed, 1);
+    const s = (0.25 + u * 0.85) * r1 * 0.042;
+    ctx.save();
+    ctx.globalAlpha *= Math.min(1, u * 5) * (1 - u) * a * 1.5;
+    ctx.translate(x + Math.sin(u * 4.4 + k * 2 + seed * 9) * sway * (0.3 + u) + lean * u, y - u * rise);
+    ctx.rotate(mod(k * 2.1 + seed * 5 + u * 1.1, 6.283));
+    ctx.scale(s * (k % 2 ? -1 : 1), s * 1.5);
+    drawPiece(ctx, puffPiece(k % 3), 'fill');
+    ctx.restore();
+  }
+}
+const halo = (ctx, x, y, r, a, c) => a > 0.02 && faded(ctx, Math.min(1, a), () => fillAt(ctx, S.haloPiece(c), x, y, 0, r / 40));
+// sparks that drift up off something hot, each out before the next is thick
+function sparks(ctx, x, y, time, { n = 5, w = 30, rise = 70, seed = 0, a = 1 } = {}) {
+  for (let k = 0; k < n; k++) {
+    const u = mod(time * (0.17 + 0.05 * hash(k, seed)) + hash(k, seed + 1), 1);
+    const X = x + (hash(k, seed + 2) - 0.5) * w + Math.sin(u * 7 + k * 2) * 5;
+    dot(ctx, X, y - u * rise, 1.5 * (1 - u * 0.5), 1.5 * (1 - u * 0.5), `rgba(255,${200 + Math.round(30 * (1 - u))},130,${(a * Math.min(1, u * 8) * (1 - u)).toFixed(2)})`);
+  }
+}
+function pennant(ctx, x, y, time, c, key) {
+  const w = air(time, x, y);
+  const p = phase(L, `pen:${key}`, time, 1.5 + 3 * Math.abs(w));
+  const q = Array.from({ length: 5 }, (_, i) => { const u = i / 4; return [x + u * 15, y + u * 3 + Math.sin(u * 4 - p * 2) * (1 + 2.4 * Math.abs(w)) * u]; });
+  ctx.fillStyle = c;
+  ctx.strokeStyle = rgba(C.plum[2], 0.8);
+  ctx.lineWidth = 1.1;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  q.forEach(([a, b], i) => (i ? ctx.lineTo(a, b - 3.6 * (1 - i / 4)) : ctx.moveTo(a, b - 3.6)));
+  for (let i = 4; i >= 0; i--) ctx.lineTo(q[i][0], q[i][1] + 3.6 * (1 - i / 4));
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fill();
 }
 
-// How near you are to each place (0 far .. 1 at it), eased: the wolves peek at you, the den's wolf flicks an ear, the
-// doors' lights brighten.
-function nearness(map, cam, width, time) {
-  const st = (map.mrNear ??= { t: time, k: {} });
-  const dt = Math.max(0, Math.min(0.1, time - st.t));
-  st.t = time;
-  const you = map.mrYou ?? { x: cam.x + width / 2, y: L.GY };
-  const want = (id, x, y, rx = 120) => {
-    const w = Math.abs(you.x - x) < rx && Math.abs(you.y - y) < 90 ? 1 : 0;
-    const k = st.k[id] ?? 0;
-    st.k[id] = k + (w - k) * (1 - Math.exp(-dt * 3));
-  };
-  for (const d of L.DOORS) want(d.id, d.x, d.y);
-  if (L.CRATER) PACK.forEach(([dx], i) => want(`pack${i}`, L.CRATER.x + dx, L.CRATER.y, 90));
-  if (L.DEN) want('den', L.DEN.x, L.DEN.y, 110);
-  return st.k;
+// ---------- behind ----------
+export function drawRidgeBack(ctx, t, cam, width, height, time, layerY, air_, map) {
+  if (!isHere(map)) return;
+  use(map);
+  VIEWH = height;
+  drawFar(ctx, t, cam, width, height, time, map, L, { event: atTop(map), home: homeOf(map) });
 }
-// The wolves (live puppets, wolves.js): their springs live here, one per sleeper.
-const WOLVES = {};
-const wolfOf = (id, seed, dir) => (WOLVES[id] ??= { seed, dir });
-
 export function drawRidgeGround(ctx, map, cam, width, time) {
-  if (!isRidge(map)) return;
+  if (!isHere(map)) return;
   use(map);
-  const home = homeOf(map);
-  const near = nearness(map, cam, width, time);
-  const bottom = MAPH(map);
-  ctx.save();
-  ctx.translate(-cam.x, -cam.y);
-  for (const [x0, x1] of STRETCHES) if (vis(cam, width, x0, x1)) both(ctx, earthPiece(x0, x1, bottom, L.GY));
-  // the den hill, then the den in its foot (the sulky wolf in its nest; after the star goes home, the pack too)
-  if (L.HILL && vis(cam, width, L.HILL.x0 - 100, L.HILL.x1 + 100)) {
-    const h = L.GY - L.HILL.top;
-    plant(ctx, hillPiece(L.HILL.x1 - L.HILL.x0, h, 1), L.HILL.x0, L.HILL.top, 0, h + PLANT);
-  }
-  if (L.DEN && vis(cam, width, L.DEN.x - 140, L.DEN.x + 140)) {
-    const { x, y } = L.DEN;
-    plant(ctx, denPiece(), x, y);
-    // (home: the pack back in, curled up in a heap behind the sulky one, who has stopped sulking)
-    if (home) DEN_PACK.forEach(([dx, s, dir], i) => {
-      drawWolf(ctx, Object.assign(wolfOf(`denpack${i}`, 11 + i * 7, dir), { near: near.den ?? 0 }), x + dx, y + DEN_NEST - 6, time, WOLF_S * s);
-    });
-    drawWolf(ctx, Object.assign(wolfOf('den', 5, 1), { near: near.den ?? 0, bottle: !home }), x - 4, y + DEN_NEST, time, WOLF_S);
-  }
-  // the tor, then Howling Rock over its east edge
-  for (const [r, fn, seed] of [[L.TOR, torPiece, 2], [L.PEAK, peakPiece, 3]]) {
-    if (!r || !vis(cam, width, r.x0 - 80, r.x1 + 120)) continue;
-    const h = L.GY - r.top;
-    plant(ctx, fn(r.x1 - r.x0, h, seed), r.x0, r.top, 0, h + PLANT);
-  }
-  // the moon gate round its lintel
-  if (L.LINTEL && vis(cam, width, L.LINTEL.x0 - 40, L.LINTEL.x1 + 40)) {
-    const h = L.GY - L.LINTEL.top;
-    plant(ctx, gatePiece(L.LINTEL.x1 - L.LINTEL.x0, h), L.LINTEL.x0, L.LINTEL.top, 0, h + PLANT);
-  }
-  // the crater on the crown, its warm ring and flowers, and the pack curled round it (until the star goes home)
-  if (L.CRATER && vis(cam, width, L.CRATER.x - RING - 40, L.CRATER.x + RING + 40)) {
-    const { x, y } = L.CRATER;
-    plant(ctx, craterPiece(home), x, y);
-    for (const f of FLOWERS) at(ctx, flowerPiece(f.k, f.t), f.x, f.y + 2, Math.sin(time * 1.1 + f.x * 0.05) * 0.08 + (home ? 0 : Math.sin(time * 2.4 + f.x) * 0.03));
-    if (!home) PACK.forEach(([dx, s, dir], i) => drawWolf(ctx, Object.assign(wolfOf(`pack${i}`, 20 + i * 9, dir), { near: near[`pack${i}`] ?? 0 }), x + dx, y, time, WOLF_S * s));
-  }
-  // the pines (boughs swaying slow, dipping as you brush past)
-  for (const [i, p] of L.PINES.entries()) {
-    const s = p.s ?? 1;
-    if (!vis(cam, width, p.x - 60 * s, p.x + 60 * s)) continue;
-    shade(ctx, p.x, p.y + 1, 50 * s, 0.2);
-    const you = map.mrYou;
-    const brush = you && Math.abs(you.y - p.y) < 20 && Math.abs(you.x - p.x) < 40 * s ? Math.sign(p.x - you.x || 1) * (1 - Math.abs(you.x - p.x) / (40 * s)) * 0.03 : 0;
-    plant(ctx, pinePiece(s, i + 1), p.x, p.y, Math.sin(time * 0.6 + i * 1.7) * 0.012 + brush);
-  }
-  // the marshmallow sign, the bucket of sticks (they rattle when a wolf snores; the marshmallow wobbles)
-  if (L.SIGN && vis(cam, width, L.SIGN.x - 90, L.SIGN.x + 90)) {
-    shade(ctx, L.SIGN.x, L.SIGN.y + 1, 80, 0.16);
-    plant(ctx, signPiece(), L.SIGN.x, L.SIGN.y, Math.sin(time * 0.8) * 0.004);
-  }
-  if (L.BUCKET && vis(cam, width, L.BUCKET.x - 40, L.BUCKET.x + 40)) {
-    const { x, y } = L.BUCKET;
-    shade(ctx, x, y + 1, 30, 0.18);
-    plant(ctx, bucketPiece(), x, y);
-    const snore = Math.max(0, Math.sin(time * 1.25)) ** 8;
-    at(ctx, mallowPiece(), x - 2 + Math.sin(0.05) * 58, y - 12 - 58 * Math.cos(0.05) - 2, Math.sin(time * 3.2) * 0.12 * (0.4 + snore));
-  }
-  // (each rope runs on a little into its floor and is cut at the floor line: planted, its end never sitting on it)
-  for (const [x, t, b] of L.ROPES) if (vis(cam, width, x - 20, x + 20)) plant(ctx, ropePiece(b - t), x, t, Math.sin(time * 0.7 + x) * 0.004, b - t + PLANT);
-  // the doors: the road down to the crag, the path up to the Observatory (its lantern swaying)
-  for (const d of L.DOORS) {
-    if (!vis(cam, width, d.x - 140, d.x + 140)) continue;
-    if (d.kind === 'road') plant(ctx, roadPiece(), d.x, d.y);
-    if (d.kind === 'path') plant(ctx, pathPiece(), d.x, d.y);
-  }
-  for (const l of L.PATH_LAMPS) if (vis(cam, width, l.x - 30, l.x + 30)) at(ctx, lanternPiece(), l.x, l.y - 30, Math.sin(time * 1.1) * 0.06);
-  // the herb spots' patches: moon thyme, the foxfire lilies (open at night)
-  for (const [x, y] of L.THYME) if (vis(cam, width, x - 40, x + 40)) plant(ctx, thymePiece(Math.round(x)), x, y, Math.sin(time * 0.9 + x) * 0.02);
-  const night = map.night ?? 0;
-  for (const [x, y] of L.LILIES) if (vis(cam, width, x - 40, x + 40)) plant(ctx, lilyPiece(night > 0.4), x, y, Math.sin(time * 0.8 + x) * 0.02);
-  drawTufts(ctx, map, cam, width, time);
-  ctx.restore();
+  live(map, time);
+  paintAhead(ctx, map, cam, still);
+  inMap(ctx, cam, () => {
+    for (const t of land(homeOf(map))) if (t.x1 > cam.x && t.x < cam.x + width && t.y1 > cam.y && t.y < cam.y + VIEWH) drawTile(ctx, t);
+  });
 }
-// Stiff frosted grass that parts for whoever passes and springs back; green and softer in the warm ring.
-function drawTufts(ctx, map, cam, width, time) {
-  const movers = [...(map.mrYou ? [map.mrYou] : []), ...(map.mrMobs ?? [])];
-  ctx.lineCap = 'round';
-  for (const t of TUFTS) {
-    if (!vis(cam, width, t.x - 10, t.x + 10)) continue;
-    let lean = Math.sin(time * 0.7 + t.x * 0.05) * (t.warm ? 0.06 : 0.025);
-    for (const m of movers) {
-      if (Math.abs(m.y - t.y) > 6) continue;
-      const d = t.x - m.x;
-      if (Math.abs(d) < 26) lean += Math.sign(d || 1) * (1 - Math.abs(d) / 26) * 0.7;
-    }
-    ctx.save();
-    ctx.translate(t.x, t.y + 1);
-    ctx.rotate(lean);
-    ctx.beginPath();
-    ctx.moveTo(-3, 0);
-    ctx.quadraticCurveTo(-4, -t.h * 0.6, -6, -t.h);
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0.5, -t.h * 1.15);
-    ctx.moveTo(3, 0);
-    ctx.quadraticCurveTo(4, -t.h * 0.6, 6, -t.h * 0.9);
-    ctx.strokeStyle = t.warm ? rgba('#4e8670', 0.6) : rgba('#6a72b0', 0.5);
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.strokeStyle = t.warm ? '#94d09a' : '#e4ecff';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    ctx.restore();
-  }
+// everything once, for painting it ahead
+function still(ctx, cam, width, height) {
+  const keep = VIEWH;
+  VIEWH = height;
+  const c = { ...cam, vw: width };
+  const m = { springs: [], live: { t: 0, you: null, wind: false, v: {} } };
+  inMap(ctx, c, () => {
+    for (const t of land(0)) drawTile(ctx, t);
+    street(ctx, m, c, 0);
+    lights(ctx, m, c, 0);
+  });
+  VIEWH = keep;
 }
 
-// ---------- every frame, in the street pass: where you and the monsters are, and the story's state ----------
+// ---------- the street ----------
 export function drawRidgeStreet(ctx, map, cam, width, time, hero = {}) {
-  if (!isRidge(map)) return false;
+  if (!isHere(map)) return false;
   use(map);
-  ridgeState(map, hero);
-  map.mrMobs = (hero.mobs ?? []).filter((m) => m.hp > 0 && !m.def?.fly).map((m) => ({ x: m.x, y: m.y }));
-  return false;
+  const s = remember(map, time, hero, L.GY);
+  // (the first time you come, it is simply so; there is nothing to see happen up here: it happens in Lumen's scene)
+  s.v.home = Boolean(hero?.starHome);
+  GOLD = s.v.home ? 0 : 1;
+  map.skyLights = (map.night ?? 0) > 0.02 ? bright(map, cam, width) : null;
+  inMap(ctx, cam, () => street(ctx, map, { x: cam.x, y: cam.y, vw: width }, time));
+  return true;
 }
-// The story's state on the map: where you are, and whether the star has gone home (Lumen's "Send It Home" done).
-export function ridgeState(map, hero = {}) {
-  map.mrYou = hero.x != null ? { x: hero.x, y: hero.y ?? layoutOf(map).GY } : null;
-  map.mrHome = Boolean(hero.starHome);
+function street(ctx, map, cam, time) {
+  for (const p of L.PINES) pine(ctx, map, cam, p, time);
+  for (const d of L.DOORS) if (seen(cam, d.x, d.y, 74, 152)) at(ctx, d.kind === 'road' ? K.roadDoor() : K.stepsDoor(), d.x, d.y);
+  grass(ctx, map, cam, time);
+  if (seen(cam, L.CRUMBS.x, L.CRUMBS.y, 58, 96)) crumbs(ctx, map, time);
+  stewline(ctx, map, cam, time); // (it comes down behind the gate)
+  if (seen(cam, L.ARCH.x, L.ARCH.y, 94, 154)) arch(ctx, map, time);
+  L.STRINGS.forEach((s, i) => strings(ctx, map, cam, s, i, time));
+  if (seen(cam, L.DEN.x, L.DEN.y, 110, 150)) bigPot(ctx, map, time);
+  L.TENTS.forEach((t, i) => seen(cam, t.x, t.y, 82, 100) && tent(ctx, map, t, `t${i}`, time));
+  if (seen(cam, L.SULK.x, L.SULK.y, 84, 102)) sulk(ctx, map, time);
+  bridge(ctx, map, cam, time);
+  L.STALLS.forEach((s, i) => seen(cam, s.x, s.y, s.w / 2 + 14, 116) && stall(ctx, map, s, i, time));
+  if (seen(cam, L.RUG.x, L.RUG.y, L.RUG.w / 2 + 8, 20)) at(ctx, S.rugPiece(L.RUG.w), L.RUG.x, L.RUG.y);
+  if (seen(cam, L.STAR.x, L.STAR.y, 116, 160)) star(ctx, map, time);
+  L.SIGNS.forEach((s, i) => seen(cam, s.x, s.y, 50, 80) && sign(ctx, map, s, i, time));
 }
 
-// ---------- the far view ----------
-export function drawRidgeBack(ctx, t, cam, width, height, time, layerY, air, map) {
-  if (!isRidge(map)) return;
-  use(map);
-  drawFarBack(ctx, cam, width, height, time, map, L, homeOf(map));
-}
-
-// ---------- over it all (behind the walkers) ----------
-export function drawRidgeLife(ctx, map, cam, width, height, time) {
-  if (!isRidge(map)) return;
-  use(map);
-  const home = homeOf(map);
-  const near = nearness(map, cam, width, time);
+// the meadow's grass: every tuft leans with the wind, and parts for whoever runs through it
+function grass(ctx, map, cam, time) {
+  if (L.GY < cam.y - 10 || L.GY > cam.y + VIEWH + 20) return;
+  const you = map.live?.you;
+  // (cut off at the turf's own line, so no tuft shows its foot)
   ctx.save();
-  ctx.translate(-cam.x, -cam.y);
-  // the moonbeam through the gate: a soft column of moonlight breathing (its motes are the updraft's own)
-  if (L.BEAM && vis(cam, width, L.BEAM.x - 80, L.BEAM.x + 80)) {
-    const b = L.BEAM;
-    const k = 0.22 + 0.06 * Math.sin(time * 0.8);
-    const g = ctx.createLinearGradient(0, b.bottom, 0, b.top - 120);
-    g.addColorStop(0, `rgba(226,236,255,${k.toFixed(3)})`);
-    g.addColorStop(1, 'rgba(226,236,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(b.x - b.w * 0.7, b.top - 120, b.w * 1.4, b.bottom - b.top + 120);
-    glow(ctx, b.x, b.bottom - 6, 50, '#e2ecff', 0.25);
-  }
-  // the crater: glowing like an oven, its heat wavering up, warm motes rising (or, cooled, its pool's glints)
-  for (const l of L.CRATER_LAMPS) {
-    if (!vis(cam, width, l.x - 260, l.x + 260)) continue;
-    if (home) {
-      const T = (time * 0.4) % 1;
-      twinkle(ctx, l.x + 8, l.y + 21, 3 + Math.sin(T * TAU) * 1.4, 0.8);
-      glow(ctx, l.x, l.y + 22, 70, '#b8c8ff', 0.12);
-      continue;
-    }
-    const br = 0.5 + 0.08 * Math.sin(time * 1.3) + 0.05 * Math.sin(time * 3.1);
-    glow(ctx, l.x, l.y + 30, 260, '#ffb878', 0.28 * br + 0.06);
-    glow(ctx, l.x, l.y + 26, 120, '#ffe6a6', 0.5 * br);
-    ctx.lineWidth = 1.6;
-    ctx.lineCap = 'round';
-    for (let j = 0; j < 7; j++) {
-      const u = (time * 0.3 + j / 7) % 1;
-      const x0 = l.x - 84 + j * 28;
-      const yy = l.y + 20 - u * 150;
-      ctx.strokeStyle = `rgba(255,236,200,${(0.36 * Math.sin(u * Math.PI)).toFixed(3)})`;
-      ctx.beginPath();
-      for (let t = 0; t <= 8; t++) {
-        const px = x0 + Math.sin(t * 0.95 + time * 2.6 + j * 2) * 2.4;
-        const py = yy - t * 4;
-        if (t) ctx.lineTo(px, py);
-        else ctx.moveTo(px, py);
-      }
-      ctx.stroke();
-    }
-    for (let i = 0; i < 9; i++) {
-      const u = (time * 0.12 + i / 9) % 1;
-      const mx = l.x + Math.sin(i * 2.3) * 80 + Math.sin(time * 0.8 + i) * 10;
-      const my = l.y + 20 - u * 200;
-      glow(ctx, mx, my, 5, '#ffd890', 0.7 * Math.sin(u * Math.PI));
-    }
-  }
-  // the den's warm glow (the sulky wolf's lamp), the path's lantern
-  for (const l of L.DEN_LAMPS) if (vis(cam, width, l.x - 90, l.x + 90)) glow(ctx, l.x, l.y - 10, 70, '#ffd6a0', 0.22 + 0.04 * Math.sin(time * 1.6) + 0.12 * ease(near.den ?? 0));
-  for (const l of L.PATH_LAMPS) if (vis(cam, width, l.x - 60, l.x + 60)) glow(ctx, l.x, l.y - 10, 44, '#ffe8a8', 0.45 + 0.06 * Math.sin(time * 2) + 0.1 * ease(near.observatory ?? 0));
-  // the road's warmth from the crag far down it
-  for (const d of L.DOORS) if (d.kind === 'road' && vis(cam, width, d.x - 80, d.x + 80)) glow(ctx, d.x + 20, d.y - 40, 60, '#ffc89a', 0.14 + 0.06 * Math.sin(time * 1.7) + 0.2 * ease(near[d.id] ?? 0));
-  // the den wolf's breath, little cold puffs from its nose in the frost (the pack by the crater is too warm for that)
-  if (L.DEN && vis(cam, width, L.DEN.x - 80, L.DEN.x + 80)) {
-    for (let i = 0; i < 3; i++) {
-      const u = (time * 0.32 + i / 3) % 1;
-      const x = L.DEN.x + 30 + u * 14;
-      const y = L.DEN.y + DEN_NEST - 26 - u * 22;
-      glow(ctx, x, y, 5 + u * 8, '#f4f8ff', 0.4 * Math.sin(u * Math.PI));
-    }
-  }
-  // frost glinting along every floor (none in the warm ring), each a soft four-pointed twinkle
-  for (const [x0, x1, y] of floorsOf(L)) for (let x = Math.ceil((x0 + 20) / GLINT_STEP) * GLINT_STEP; x < x1 - 20; x += GLINT_STEP) {
-    if (!vis(cam, width, x - 10, x + 10)) continue;
-    if (L.CRATER && y === L.CRATER.y && Math.abs(x - L.CRATER.x) < RING && !home) continue;
-    const h = (((Math.round(x / GLINT_STEP) * 7919 + y * 13) % 89) + 89) % 89 / 89;
-    const T = (time / (1.8 + h * 1.6) + h) % 1;
-    if (T > 0.28) continue;
-    const k = Math.sin((T / 0.28) * Math.PI);
-    twinkle(ctx, x + h * 30 - 15, y + 3 + h * 7, 1.4 + k * 3.2, 0.9 * k, '240,246,255');
-  }
-  // moonlight catching the frost on the rock faces: soft twinkles coming and going across the hill, the tor and the rock
-  for (const r of [L.HILL, L.TOR, L.PEAK]) {
-    if (!r || !vis(cam, width, r.x0, r.x1)) continue;
-    for (let x = r.x0 + 30; x < r.x1 - 20; x += FACE_GLINT) for (let y = r.top + 40; y < L.GY - 30; y += FACE_GLINT) {
-      if (!vis(cam, width, x - 10, x + 10)) continue;
-      if (L.DEN && Math.abs(x - L.DEN.x) < HALF.den && y > L.DEN.y - 200) continue;
-      const h = (((Math.round(x) * 7919 + Math.round(y) * 104729) % 97) + 97) % 97 / 97;
-      const T = (time / (2.2 + h * 1.8) + h) % 1;
-      if (T > 0.4) continue;
-      const k = Math.sin((T / 0.4) * Math.PI);
-      twinkle(ctx, x + (h - 0.5) * 50, y + (h * 13 % 1 - 0.5) * 50, 1.2 + k * 2.6, 0.8 * k, '236,242,255');
-    }
-  }
-  // low mist drifting along every floor, slow soft banks in the moonlight (none in the warm ring)
-  for (const [x0, x1, y] of floorsOf(L)) for (let i = 0; i < Math.ceil((x1 - x0) / MIST_STEP); i++) {
-    const len = x1 - x0;
-    const h = ((i * 37 + y) % 23) / 23;
-    const x = x0 + ((((i * MIST_STEP + h * 200 + time * (9 + h * 6)) % len) + len) % len);
-    if (!vis(cam, width, x - 160, x + 160)) continue;
-    if (L.CRATER && y === L.CRATER.y && Math.abs(x - L.CRATER.x) < RING && !home) continue;
-    const fade = Math.min(1, (x - x0) / 120, (x1 - x) / 120);
+  ctx.beginPath();
+  ctx.rect(cam.x - 30, L.GY - 60, cam.vw + 60, 60.8);
+  ctx.clip();
+  for (let i = Math.floor((cam.x - 20) / 34); i * 34 < cam.x + cam.vw + 20; i++) {
+    if (hash(i, 61) < 0.22) continue;
+    const x = i * 34 + hash(i, 62) * 22;
+    if (x < 4 || x > L.WIDTH - 4 || L.DOORS.some((d) => Math.abs(d.x - x) < 46) || Math.abs(x - L.DEN.x) < 92 || Math.abs(x - L.CRUMBS.x) < 64) continue;
+    const d = you && Math.abs(you.y - L.GY) < 30 ? x - you.x : 99;
+    const part = Math.abs(d) < 26 ? Math.sign(d || 1) * (1 - Math.abs(d) / 26) * 0.7 : 0;
+    const lean = 0.1 + 0.16 * Math.sin(time * 1.5 - x * 0.021) + 0.07 * Math.sin(time * 2.7 + i) + air(time, x, L.GY) * 0.5 + part;
+    const z = 0.8 + 0.45 * hash(i, 63);
     ctx.save();
-    ctx.translate(x, y - 14);
-    ctx.scale(1, 0.16);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 150);
-    g.addColorStop(0, `rgba(230,236,255,${(0.3 * fade).toFixed(3)})`);
-    g.addColorStop(0.7, `rgba(220,228,255,${(0.22 * fade).toFixed(3)})`);
-    g.addColorStop(1, 'rgba(220,228,255,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, 150, 0, TAU);
-    ctx.fill();
+    ctx.translate(x, L.GY);
+    ctx.transform(z, 0, -lean * -z, z * (1 - Math.abs(lean) * 0.12), 0, 0);
+    at(ctx, tuftPiece(i & 3), 0, 0);
     ctx.restore();
-  }
-  // rime drifting down, slow soft flakes in the cold air (they melt away over the warm ring)
-  const r0 = Math.floor(cam.x / FLAKE_STEP);
-  for (let i = r0 - 1; i < r0 + width / FLAKE_STEP + 2; i++) for (let j = 0; j < 3; j++) {
-    const h = ((((i * 7919 + j * 389) % 97) + 97) % 97) / 97;
-    const u = (time * (0.03 + h * 0.02) + h + j / 3) % 1;
-    const mx = i * FLAKE_STEP + 20 + j * 13 + Math.sin(time * 0.35 + i + j * 2) * 22;
-    const my = cam.y - 20 + u * 760;
-    const warm = !home && L.CRATER && Math.abs(mx - L.CRATER.x) < RING && my > L.CRATER.y - 200 && my < L.CRATER.y + 10;
-    ctx.fillStyle = `rgba(244,248,255,${((warm ? 0.1 : 0.6) * Math.sin(u * Math.PI)).toFixed(3)})`;
-    ctx.beginPath();
-    ctx.arc(mx, my, 1.5 + h * 1.2, 0, TAU);
-    ctx.fill();
   }
   ctx.restore();
 }
-// the spacing of the rock faces' frost twinkles, the mist banks along a floor, the drifting flakes
-const FACE_GLINT = 46;
-const MIST_STEP = 420;
-const FLAKE_STEP = 36;
-export { lerp, HALF };
+// low mist lying along the meadow, always on the move
+function drift(ctx, cam, time) {
+  if (L.GY > cam.y && L.GY < cam.y + VIEWH + 40) for (let k = -1; k < 12; k++) {
+    const x = mod(k * 330 + hash(k + 2, 71) * 160 + time * 9, L.WIDTH + 400) - 200;
+    if (x < cam.x - 190 || x > cam.x + cam.vw + 190) continue;
+    ctx.save();
+    ctx.globalAlpha *= 0.26 + 0.1 * Math.sin(time * 0.5 + k * 2);
+    ctx.translate(x, L.GY - 9 - 5 * hash(k + 2, 72) + 2 * Math.sin(time * 0.4 + k));
+    ctx.scale((k & 1 ? -1 : 1) * 2.5, 0.5);
+    drawPiece(ctx, puffPiece(mod(k, 3)), 'fill');
+    ctx.restore();
+  }
+  starfall(ctx, cam, time, 0);
+}
+// The star sheds. Its dust comes down over the whole street like snow, gold where it leaves the star and paler the
+// farther it falls; once the star has gone home it is only snow. Two depths behind the walkers, a few big soft flakes before.
+const FALL = [[74, 62, 17, 1.25, 0.62, 0], [96, 84, 27, 1.9, 0.9, 40], [230, 190, 46, 4.2, 0.3, 90]];
+let GOLD = 1;
+function starfall(ctx, cam, time, front) {
+  for (const n of front ? [2] : [0, 1]) {
+    const [w, h, v, r, al, seed] = FALL[n];
+    const off = time * v;
+    for (let j = Math.floor((cam.y - off - 10) / h); j * h + off < cam.y + VIEWH + 10; j++) for (let i = Math.floor((cam.x - 30) / w); i * w < cam.x + cam.vw + 30; i++) {
+      const q = hash(i + seed, j);
+      const x = (i + 0.1 + 0.8 * q) * w + 13 * Math.sin(time * (0.7 + 0.5 * hash(i + seed, j)) + q * 20) + 8 * air(time, i * w, cam.y + 180);
+      const y = (j + 0.9 * hash(j + seed, i)) * h + off;
+      const low = Math.min(1, (L.GY - 2 - y) / 24);
+      if (low <= 0.02 || y < cam.y - 6) continue;
+      const g = GOLD * clamp(1.2 - Math.hypot(x - L.STAR.x, (y - L.STAR.y) * 1.3) / 960);
+      const a = al * low * (0.72 + 0.28 * Math.sin(time * 2.1 + q * 30));
+      ctx.fillStyle = `rgba(${Math.round(226 + 29 * g)},${Math.round(232 - 12 * g)},${Math.round(255 - 125 * g)},${a.toFixed(2)})`;
+      ctx.beginPath();
+      if (n === 2) { ctx.arc(x, y, r, 0, 6.283); ctx.globalAlpha = 0.5; ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, 6.283); } else ctx.arc(x, y, r * (0.8 + 0.4 * q), 0, 6.283);
+      ctx.fill();
+    }
+  }
+}
+// The crumbs in the crate aren't quite asleep: they rattle the lid now and then, and lift it when you come to look.
+function crumbs(ctx, map, time) {
+  const { x, y, say } = L.CRUMBS;
+  const b = beside(map, 'crumbs', x, y, time, 70, 3);
+  const t = mod(time, 5.5);
+  const peep = t < 1.1 ? Math.abs(Math.sin(t * 13)) * (1.1 - t) * 0.07 : 0;
+  const up = b * (0.62 + 0.05 * Math.sin(time * 3)) + peep;
+  if (up > 0.01) at(ctx, S.cratePiece('in'), x, y + 8 * (1 - b));
+  at(ctx, S.cratePiece('box'), x, y);
+  at(ctx, S.clothSign(say.replace(' ', '|'), { w: 44, h: 22, size: 8 }), x - 4, y - 28);
+  at(ctx, S.crateLid(), x - 34, y - 34.4, -up);
+  if (b > 0.05) for (let k = 0; k < 6; k++) {
+    const u = mod(time * 0.42 + k / 6, 1);
+    ctx.save();
+    ctx.globalAlpha *= b * Math.min(1, u * 6) * (1 - u);
+    ctx.translate(x - 22 + hash(k, 81) * 36 + 5 * Math.sin(u * 6 + k), y - 34 - u * 52);
+    ctx.rotate(u * 2 + k);
+    ctx.fillStyle = '#ffe089';
+    ctx.fill(S.starPath(0, 0, 4.4 * (1 - u * 0.5)));
+    ctx.restore();
+  }
+}
+function pine(ctx, map, cam, p, time) {
+  const s = p.s;
+  if (!seen(cam, p.x, p.y, 56 * s, 160 * s)) return;
+  const b = air(time, p.x, p.y) * 0.016 + 0.004 * Math.sin(time * 0.7 + p.x) + 0.01 * shove(map, `pine${p.x}`, p.x, p.y, time, 30);
+  const v = Math.round(p.x / 10) % 2;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.scale(s, s);
+  at(ctx, K.pineTrunk(), 0, 0);
+  K.TIERS.forEach(([, y], k) => {
+    const h = -y / 120;
+    at(ctx, K.pineTier(k, v), b * 120 * h * h * 1.4, y, b * h * 2);
+  });
+  ctx.restore();
+  // a little snow slides off when it's moved
+  const u = mod(time - p.x * 0.013, 11) - (p.x / L.WIDTH) * 3 - 1.4;
+  if (u > 0 && u < 1.5) for (let k = 0; k < 5; k++) dot(ctx, p.x + (-26 + k * 11 + u * 6) * s, p.y - (58 - 9 * k % 14) * s + u * u * 22, 1.7, 1.5, `rgba(240,244,255,${(0.8 * (1 - u / 1.5)).toFixed(2)})`);
+}
 
-// ---------- in front of everyone ----------
-// The frosty air, near: soft rime flakes drifting down past the view, nearer than the ridge (on screen, sliding a little
-// faster than it), catching the moonlight now and then. Near the fallen star's crater the air is warm: there the flakes
-// melt to drops and fade, and warm motes rise off the ring instead. Once the star has gone home the crater is cool and
-// the flakes fall on it too.
-const pmod = (a, b) => ((a % b) + b) % b;
-const NEAR = 1.4;
-export function drawRidgeFront(ctx, map, cam, width, height, time) {
-  if (!isRidge(map)) return;
+function arch(ctx, map, time) {
+  const { x, y, say } = L.ARCH;
+  at(ctx, S.archPiece(say), x, y);
+  [-54, 54].forEach((dx, i) => {
+    const r = (air(time, x + dx, y - 100) * 0.16 + shove(map, `arch${i}`, x + dx, y, time) * 0.24) * -1;
+    at(ctx, S.lanternPiece(i, ['coral', 'gold'][i]), x + dx, y - 101, r, 1.1, 1.1);
+  });
+}
+
+// how a lantern on a line is: its swing, and how brightly it burns (1 is plain; the bell takes it past that)
+function lampNow(map, q, time) {
+  const u = dinner(map, q.at);
+  const swing = air(time, q.x, q.y) * 0.2 + 0.06 * Math.sin(time * 1.25 + q.x * 0.012) + ringing(u) * 0.34;
+  const f = flare(u);
+  return { r: -swing, f, glow: 0.8 + 0.12 * Math.sin(time * 2.3 + q.i * 1.7) + 0.07 * Math.sin(time * 5.1 + q.i) + f * 0.9 };
+}
+const HUES = ['gold', 'coral', 'cream', 'gold', 'teal'];
+function strings(ctx, map, cam, s, i, time) {
+  const mid = (s.x + s.x2) / 2;
+  if (!seen(cam, mid, s.y, (s.x2 - s.x) / 2 + 24, 116)) return;
+  const mine = LAMPS.filter((q) => q.s === i);
+  const first = Math.min(...mine.map((q) => q.at));
+  at(ctx, S.postPiece(true), s.x, s.y);
+  at(ctx, S.postPiece(false), s.x2, s.y);
+  at(ctx, S.bellPiece(), s.x + 13, s.y - 84, ringing(dinner(map, first - 0.1)) * 0.7 - air(time, s.x, s.y) * 0.14);
+  const pts = Array.from({ length: 17 }, (_, k) => stringAt(s, k / 16));
+  rope(ctx, pts, 1.8);
+  for (const q of mine) {
+    const n = lampNow(map, q, time);
+    const z = 1 + 0.16 * n.f;
+    at(ctx, S.lanternPiece((q.k + i) % 3, HUES[(q.k * 2 + i) % 5]), q.x, q.y - 1, n.r, z, z);
+  }
+}
+
+// ---------- stalls ----------
+function stall(ctx, map, s, i, time) {
+  const key = `s${i}`;
+  const b = beside(map, key, s.x, s.y, time, s.w / 2 + 18);
+  const sw = air(time, s.x, s.y) * 0.5 + shove(map, key, s.x, s.y, time, s.w / 2 + 6) * 0.8 + ringing(dinner(map, DINNER.lid + (L.GY - s.y) / 120)) * 0.5;
+  at(ctx, S.stallPiece(s, 'back'), s.x, s.y);
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  WARES[s.sells](ctx, map, s, key, b, sw, time);
+  ctx.restore();
+  at(ctx, S.stallPiece(s, 'front'), s.x, s.y);
+  // the hem swings from its own top edge
+  ctx.save();
+  ctx.translate(s.x, s.y - 62);
+  ctx.transform(1, 0, -sw * 0.34, 1, 0, 0);
+  ctx.translate(0, 62);
+  at(ctx, S.stallPiece(s, 'hem'), 0, 0);
+  ctx.restore();
+  const sx = s.x - s.w * 0.3;
+  if (s.top === 'peak') at(ctx, S.signPiece(s.sells), s.x - s.w / 2 + 5, s.y - 112, sw * 0.05);
+  else at(ctx, S.signPiece(s.sells), sx, s.y - 113, sw * 0.05);
+  if (s.top === 'peak') pennant(ctx, s.x, s.y - 112, time, S.PENNANT[s.hue], key);
+}
+// a hop, `u` seconds in: up, down, and a small one after
+const hop = (u) => (u <= 0 || u > 0.7 ? 0 : u < 0.42 ? Math.sin((u / 0.42) * Math.PI) : 0.28 * Math.sin(((u - 0.42) / 0.28) * Math.PI));
+const WARES = {
+  // the lid rattles when it comes to the boil; beside you it lifts for a look and the ladle goes round
+  stew(ctx, map, s, key, b, sw, time) {
+    const boil = mod(time + s.x * 0.01, 6);
+    const rattle = boil < 1.2 ? Math.abs(Math.sin(boil * 18)) * (1.2 - boil) * 1.6 : 0;
+    const x = -s.w * 0.08;
+    const go = phase(map, `ladle${key}`, time, 0.2 + 2.6 * b);
+    at(ctx, S.ware.pot(), x, -26);
+    ctx.save();
+    ctx.translate(x + 9 + 6 * Math.cos(go), -45 + 1.4 * Math.sin(go));
+    ctx.rotate(0.22 + 0.16 * Math.cos(go));
+    at(ctx, S.ware.ladle(), 0, 0);
+    ctx.restore();
+    at(ctx, S.ware.potlid(), x - 2 - 6 * b, -50 - rattle - 9 * b, -0.04 * rattle - 0.26 * b);
+    at(ctx, S.ware.bowls(), s.w * 0.31, -26);
+    steam(ctx, x - 4, -48, time, { n: 3, rise: 46, r1: 8 + 3 * b, a: 0.34 + 0.3 * b, seed: i01(s) });
+  },
+  // the lids hop up one after another when somebody comes to look
+  buns(ctx, map, s, key, b, sw, time) {
+    const v = live(map, time).v;
+    const q = (v[`hop${key}`] ??= { on: false, t: -9 });
+    const on = b > 0.35;
+    if (on && !q.on) q.t = time;
+    q.on = on;
+    const idle = mod(time + s.x * 0.013, 7.5);
+    [-s.w * 0.22, s.w * 0.13].forEach((x, k) => {
+      const h = hop(time - q.t - k * 0.22);
+      const up = h * 12 + (idle < 0.6 && k === Math.floor(mod(time / 7.5, 2)) ? Math.abs(Math.sin(idle * 16)) * 1.5 : 0);
+      at(ctx, S.ware.basket(), x, -26);
+      at(ctx, S.ware.basketlid(), x + h * 2, -35 - up, h * 0.22 * (k ? 1 : -1));
+      steam(ctx, x, -38 - up * 0.6, time, { n: 2, rise: 30, r1: 6 + 5 * h, a: 0.26 + 0.6 * h, seed: k * 0.37 + i01(s) });
+    });
+  },
+  // each lantern lights as you go by it, and burns down again after
+  lanterns(ctx, map, s, key, b, sw, time) {
+    const n = 4;
+    for (let k = 0; k < n; k++) {
+      const x = (-0.36 + (k / (n - 1)) * 0.72) * s.w;
+      const on = toward(map, `lamp${key}${k}`, near(map, s.x + x, s.y, 26, 60) ? 1 : 0.0, time, near(map, s.x + x, s.y, 26, 60) ? 5 : 0.4);
+      const u = k === Math.floor(mod(time / 3, n)) ? Math.sin(mod(time / 3, 1) * Math.PI) * 0.6 : 0;
+      const lit = clamp(Math.max(on, u));
+      const r = -sw * 0.3;
+      at(ctx, S.lanternPiece(k % 3, ['gold', 'coral', 'teal', 'cream'][k], false), x, -60, r, 0.9, 0.9);
+      faded(ctx, lit, () => at(ctx, S.lanternPiece(k % 3, ['gold', 'coral', 'teal', 'cream'][k], true), x, -60, r, 0.9, 0.9));
+    }
+  },
+  // two blankets on the rail, lifting as you run past
+  blankets(ctx, map, s, key, b, sw, time) {
+    [-s.w * 0.25, s.w * 0.25].forEach((x, k) => {
+      const w = sw * 0.5 + 0.04 * Math.sin(time * 0.9 + k * 2 + s.x);
+      ctx.save();
+      ctx.translate(x, -59);
+      ctx.transform(1, 0, -w, 1 - Math.abs(w) * 0.16, 0, 0);
+      at(ctx, S.ware.hanging(k), 0, 0);
+      ctx.restore();
+    });
+  },
+  // bows on a rail: brush past and their strings hum, one after another
+  bows(ctx, map, s, key, b, sw, time) {
+    const q = live(map, time).v[`b:${key}`] ?? { t: -9 };
+    const idle = mod(time + s.x * 0.01, 8);
+    for (let k = 0; k < 3; k++) {
+      const x = (-0.2 + k * 0.2) * s.w - 4;
+      const y = -43;
+      const u = time - q.t - k * 0.16;
+      const hum = (u > 0 && u < 2 ? Math.exp(-u * 2.2) : 0) + (idle > k * 0.5 && idle < k * 0.5 + 1 ? 0.5 * Math.exp(-(idle - k * 0.5) * 4) : 0);
+      const r = -sw * 0.08;
+      line(ctx, [[x + 5, -62], [x + 5, y - 10]], '#8a6a62', 1.2);
+      at(ctx, S.ware.bow(k), x, y, r);
+      line(ctx, [[x - 1, y - 15.4], [x - 1 + Math.sin(u * 70) * 3 * hum, y], [x - 1, y + 15.4]], hum > 0.08 ? '#fff6dc' : '#e8d2c0', 1);
+    }
+  },
+  // moons and stars on threads, turning
+  charms(ctx, map, s, key, b, sw, time) {
+    const n = 5;
+    const p = phase(map, `spin${key}`, time, 0.5 + 3.4 * b);
+    for (let k = 0; k < n; k++) {
+      const x = (-0.34 + (k / (n - 1)) * 0.68) * s.w;
+      const l = 6 + (k % 2) * 7;
+      const X = x + sw * l * 0.3;
+      line(ctx, [[x, -62], [X, -56 + l]], '#c8b4cc', 0.9);
+      const turn = Math.cos(p + k * 1.3);
+      at(ctx, k % 2 ? S.ware.star() : S.ware.moon(), X, -57 + l, -sw * 0.14, Math.sign(turn) * Math.max(0.16, Math.abs(turn)), 1);
+      if (turn > 0.985) dot(ctx, X - 2, -50 + l, 2, 2, 'rgba(255,255,255,0.9)');
+    }
+  },
+};
+const i01 = (s) => hash(s.x, s.y);
+
+// ---------- tents ----------
+// `open` 0..1: both door cloths folded back toward their own edge (a straight slant, so a flat skew does it)
+function doorway(ctx, hue, x, y, open, sw) {
+  const [w, h] = S.DOORWAY;
+  for (const s of [-1, 1]) {
+    ctx.save();
+    ctx.translate(x, y - h);
+    const k = clamp(open + s * sw * 0.16, 0.02, 0.9);
+    ctx.transform(1 - k, 0, (s * k * w) / h, 1, 0, 0);
+    at(ctx, S.flapPiece(hue, s), 0, 0);
+    ctx.restore();
+  }
+}
+function tent(ctx, map, t, key, time) {
+  const sw = air(time, t.x, t.y) * 0.6 + shove(map, key, t.x, t.y, time, 50);
+  at(ctx, S.tentPiece(t.hue), t.x, t.y);
+  // the lamp inside burns low and up again
+  halo(ctx, t.x, t.y - 20, 30, 0.35 + 0.12 * Math.sin(time * 1.9 + t.x) + 0.06 * Math.sin(time * 4.7));
+  doorway(ctx, t.hue, t.x, t.y, 0.58 + 0.2 * beside(map, key, t.x, t.y, time, 60), sw);
+  pennant(ctx, t.x, t.y - 92, time, S.PENNANT[t.hue], key);
+}
+// The one who wants nothing to do with it: the door pulls shut as you come, and a while after you've gone opens a crack.
+function sulk(ctx, map, time) {
+  const { x, y, say } = L.SULK;
+  const shut = toward(map, 'sulk', near(map, x, y, 130, 70) ? 1 : 0, time, near(map, x, y, 130, 70) ? 4.5 : 0.5);
+  const sw = air(time, x, y) * 0.5;
+  at(ctx, S.tentPiece('plum', true), x, y);
+  halo(ctx, x, y - 20, 26, (0.3 + 0.1 * Math.sin(time * 1.6)) * (1 - 0.8 * shut));
+  const huff = shut > 0.95 ? 0.05 * Math.max(0, Math.sin(time * 2.2)) : 0;
+  doorway(ctx, 'plum', x, y, 0.46 * (1 - shut) + huff, shut > 0.9 ? 0 : sw);
+  at(ctx, S.clothSign(say, { w: 46, h: 15, size: 8 }), x, y - 64, -0.05 + sw * 0.1 + shut * 0.04 * Math.sin(time * 9) * Math.exp(-mod(time, 3)));
+}
+
+// ---------- the den ----------
+function bigPot(ctx, map, time) {
+  const { x, y } = L.DEN;
+  const P = L.LID;
+  const h = y - P.y;
+  const u = thrown(map, 'lid');
+  at(ctx, K.bigPot(h - 6, P.w - 8), x, y);
+  // it boils and rattles; jumped on, it dips, flies up, and clatters down again
+  const boil = mod(time, 4.6);
+  let up = boil < 1.5 ? Math.abs(Math.sin(boil * 15)) * (1.5 - boil) * 1.6 : 0;
+  let r = boil < 1.5 ? Math.sin(boil * 15) * 0.03 : 0;
+  if (u < 2.2) {
+    up = u < 0.9 ? 62 * Math.sin((u / 0.9) * Math.PI) : u < 1.3 ? 9 * Math.sin(((u - 0.9) / 0.4) * Math.PI) : 2.4 * Math.abs(Math.sin((u - 1.3) * 16)) * (2.2 - u);
+    r = u < 0.9 ? 0.5 * Math.sin((u / 0.9) * 6.283) : 0.05 * Math.sin(u * 20) * (2.2 - u);
+  }
+  at(ctx, K.bigLid(P.w + 4), x, P.y - up, r);
+}
+
+// ---------- the star ----------
+function star(ctx, map, time) {
+  const { x, y } = L.STAR;
+  const home = homeOf(map);
+  at(ctx, K.ringPiece(false, home), x, y);
+  if (home) {
+    at(ctx, K.logsPiece(), x, y - 5);
+    for (const [k, dx, s, f] of [[0, -17, 0.74, 2.1], [1, 18, 0.8, 2.7], [0, 1, 1.18, 1.7]]) {
+      const g = Math.sin(time * f * 2 + dx);
+      const z = s * (1 + 0.1 * g + 0.05 * Math.sin(time * 9 + dx));
+      ctx.save();
+      ctx.translate(x + dx, y - 12);
+      ctx.transform(1, 0, 0.12 * Math.sin(time * f + dx) - air(time, x, y) * 0.2, 1, 0, 0);
+      at(ctx, K.flamePiece(k), 0, 0, 0, s, z);
+      ctx.restore();
+    }
+  } else {
+    // it breathes like an ember; at the dinner bell it burns up bright, and gives a little jump in its seat
+    const u = atTop(map);
+    const f = flare(u);
+    const z = 1 + 0.012 * Math.sin(time * 1.3) + 0.06 * f;
+    at(ctx, K.starPiece(), x, y - 8 - 10 * hop(u * 0.9), 0.03 * ringing(u), z, z);
+  }
+  at(ctx, K.ringPiece(true, home), x, y);
+  // the sticks: white till somebody stands there long enough
+  [[-84, 1], [84, -1]].forEach(([dx, s], i) => {
+    const t = toward(map, `toast${i}`, near(map, x + dx, y, 70, 50) ? 1 : 0, time, near(map, x + dx, y, 70, 50) ? 0.45 : 0.2);
+    at(ctx, K.stickPiece(), x + dx, y, 0, s, 1);
+    if (!home || t > 0.02) faded(ctx, t, () => at(ctx, K.toastPiece(), x + dx, y, 0, s, 1));
+  });
+  at(ctx, K.framePiece(), x, y);
+  [-50, 56].forEach((dx, i) => {
+    const r = -(air(time, x + dx, y - 100) * 0.1 + shove(map, `pot${i}`, x + dx, y, time) * 0.16 + ringing(atTop(map)) * 0.2);
+    at(ctx, K.hangPot(), x + dx, y - 136, r, 0.92, 0.92);
+  });
+}
+
+function sign(ctx, map, s, i, time) {
+  const say = homeOf(map) && s.home ? s.home : s.say;
+  at(ctx, S.signPost(), s.x, s.y);
+  at(ctx, S.clothSign(say), s.x, s.y - 60, -(air(time, s.x, s.y) * 0.05 + shove(map, `sign${i}`, s.x, s.y, time) * 0.09));
+}
+
+// ---------- the stew line ----------
+function stewline(ctx, map, cam, time) {
+  const z = map.ziplines?.[0] ?? L.ZIP;
+  const p = L.POST;
+  if (seen(cam, p.x, p.y, 48, 126)) at(ctx, K.stewPost(p.say), p.x, p.y);
+  if (seen(cam, z.x2, z.y2 + z.hang, 28, 70)) at(ctx, K.landPost(), z.x2, z.y2 + z.hang);
+  const [ax, ay] = [p.x - 22, z.y1 - 4];
+  const ride = z.rideD != null;
+  const len = Math.hypot(z.x2 - z.x1, z.y2 - z.y1);
+  // what goes down it: you, or every so often the next pot for the meadow
+  const T = mod(time, 19);
+  const run = T > 10 && T < 14.6 ? (T - 10) / 4.6 : null;
+  const u = ride ? clamp(z.rideD / len) : run == null ? 0.004 : run * run * (3 - 2 * run);
+  const [hx, hy] = [z.x1 + (z.x2 - z.x1) * u, z.y1 + (z.y2 - z.y1) * u];
+  rope(ctx, [[ax, ay], [hx, hy], [z.x2, z.y2 - 2]], 2);
+  if (seen(cam, hx, hy, 20, 20, 50)) {
+    dot(ctx, hx, hy - 1, 4.6, 4.6, '#5a5480');
+    dot(ctx, hx - 0.6, hy - 1.6, 3, 3, '#a8a2c8');
+    at(ctx, K.pailPiece(), ride ? hx + 13 : hx, hy + 2, ride || run ? 0.24 + 0.08 * Math.sin(time * 7) : -air(time, hx, hy) * 0.2 - 0.03 * Math.sin(time * 1.2));
+  }
+}
+
+// ---------- the bridge ----------
+const RAIL = 27;
+function bridgeEnds() {
+  const B = L.BRIDGE;
+  return { B, a: [B.x0 + 3, lineY(B.pts, B.x0)], b: [B.x1 + 2, lineY(B.pts, B.x1)] };
+}
+function rail(ctx, map, time, d, front) {
+  const { B, a, b } = bridgeEnds();
+  const you = map.live?.you;
+  const pts = Array.from({ length: 21 }, (_, k) => {
+    const x = a[0] + ((b[0] - a[0]) * k) / 20;
+    const near_ = you && Math.abs(you.y - lineY(B.pts, x)) < 30 ? Math.max(0, 1 - Math.abs(you.x - x) / 70) : 0;
+    return [x, lineY(B.pts, x) - RAIL + d + 5 * Math.sin((k / 20) * Math.PI) + near_ * 3 + air(time, x, B.y) * 1.6 * Math.sin((k / 20) * Math.PI)];
+  });
+  for (let k = 2; k < 20; k += 3) line(ctx, [pts[k], [pts[k][0], lineY(B.pts, pts[k][0]) + (front ? 4 : 1)]], front ? '#8f7a9c' : '#665c8c', front ? 1.5 : 1.3);
+  rope(ctx, pts, front ? 2.6 : 2);
+  return pts;
+}
+function bridge(ctx, map, cam, time) {
+  const { B, a, b } = bridgeEnds();
+  if (!seen(cam, (B.x0 + B.x1) / 2, B.y, B.w / 2 + 12, 60, 70)) return;
+  for (const [x, y] of [a, b]) {
+    line(ctx, [[x, y + 5], [x, y - 36]], '#6d4c56', 6.4);
+    line(ctx, [[x - 0.6, y + 4], [x - 0.6, y - 35.4]], '#b98568', 4);
+  }
+  const back = rail(ctx, map, time, 0, false);
+  const you = map.live?.you;
+  const n = Math.round(B.w / 19);
+  for (let k = 0; k < n; k++) {
+    const x = B.x0 + ((k + 0.5) / n) * B.w;
+    const y = lineY(B.pts, x);
+    const r = Math.atan2(lineY(B.pts, x + 6) - lineY(B.pts, x - 6), 12);
+    // a plank tips a little as the foot beside it takes your weight
+    const d = you && Math.abs(you.y - y) < 5 ? (you.x - x) / 34 : 9;
+    const tip = Math.abs(d) < 1 ? Math.sin(d * Math.PI) * 0.1 : 0;
+    at(ctx, K.plankPiece(k % 3), x, y, r + tip + air(time, x, y) * 0.04 * Math.sin((k / n) * Math.PI));
+  }
+  [5, 14].forEach((k, i) => at(ctx, S.lanternPiece(i, ['gold', 'coral'][i]), back[k][0], back[k][1], -air(time, back[k][0], B.y) * 0.3 - shove(map, `br${i}`, back[k][0], B.y, time) * 0.3, 0.8, 0.8));
+}
+
+// ---------- light and steam, behind the walkers ----------
+export function drawRidgeLife(ctx, map, cam, width, height, time) {
+  if (!isHere(map)) return;
   use(map);
-  const home = Boolean(map.mrHome);
-  const C = L.CRATER;
-  // the crater's place on screen (at NEAR), and how warm a screen point is (1 at the ring, 0 well away)
-  const cx = C ? (C.x - cam.x) * NEAR + width * (1 - NEAR) * 0.5 : -1e4;
-  const cy = C ? C.y - cam.y : -1e4;
-  const warm = (x, y) => (home || !C ? 0 : Math.max(0, 1 - Math.hypot(x - cx, (y - cy) * 1.4) / 300));
-  const SP = 120;
-  const nx = cam.x * NEAR;
-  for (let i = Math.floor((nx - 40) / SP); i * SP < nx + width + 40; i++) {
-    const h = pmod(Math.sin(i * 63.71) * 43758.5453, 1);
-    if (h < 0.3) continue;
-    const h2 = pmod(h * 9.37 + 0.13, 1);
-    const x = i * SP + h * SP * 0.8 - nx + Math.sin(time * (0.35 + h * 0.3) + h2 * 8) * 16;
-    const y = pmod(h2 * 1e3 + time * (11 + h * 7) - cam.y * NEAR, height + 120) - 60;
-    const w = warm(x, y);
-    const r = 2 + h2 * 1.8;
-    if (w < 0.55) {
-      // a rime flake: a soft round tuft of frost, a glint when the moon catches it
-      const a = (1 - w / 0.55) * 0.7;
-      const tw = Math.max(0, Math.sin(time * (0.8 + h) + h2 * 30)) ** 6;
-      glow(ctx, x, y, r * 3.2, '#dceaff', 0.22 * a);
-      ctx.fillStyle = rgba('#f4f8ff', a);
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = rgba('#ffffff', a * (0.4 + 0.6 * tw));
-      ctx.beginPath();
-      ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.45, 0, TAU);
-      ctx.fill();
-      if (w > 0.3) {
-        // melting: a drop gathering under it
-        ctx.fillStyle = rgba('#bfe4ff', (w - 0.3) * 2.4 * a);
-        ctx.beginPath();
-        ctx.ellipse(x, y + r + 1.4, 1.1, 1.6, 0, 0, TAU);
-        ctx.fill();
-      }
+  inMap(ctx, cam, () => {
+    const c = { x: cam.x, y: cam.y, vw: width };
+    lights(ctx, map, c, time);
+    smoke(ctx, map, c, time);
+    drift(ctx, c, time);
+  });
+}
+function lights(ctx, map, cam, time) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const q of LAMPS) if (seen(cam, q.x, q.y, 40, 40, 60)) {
+    const n = lampNow(map, q, time);
+    halo(ctx, q.x - n.r * 12, q.y + 13, 34 + 18 * n.f, n.glow * (q.hid ? 0.14 : 0.62));
+    if (!q.hid) halo(ctx, q.x - n.r * 110, q.y + 20, 84, 0.34 * n.glow); // (its light on the stone behind goes the way it swings)
+  }
+  for (const s of L.STALLS) if (seen(cam, s.x, s.y, 110, 130)) halo(ctx, s.x, s.y - 46, 96, 0.3 + 0.03 * Math.sin(time * 1.7 + s.x) + 0.12 * beside(map, `s${L.STALLS.indexOf(s)}`, s.x, s.y, time, s.w / 2 + 18), '255,170,90');
+  for (const dx of [-54, 54]) if (seen(cam, L.ARCH.x + dx, L.ARCH.y, 40, 130)) halo(ctx, L.ARCH.x + dx, L.ARCH.y - 86, 36, 0.55 + 0.05 * Math.sin(time * 2.1 + dx));
+  const home = homeOf(map);
+  const S0 = L.STAR;
+  if (seen(cam, S0.x, S0.y, 260, 260, 120)) {
+    const f = home ? 0 : flare(atTop(map));
+    const breath = 0.5 + 0.5 * Math.sin(time * 1.3);
+    halo(ctx, S0.x, S0.y - 56, (home ? 120 : 176 + 14 * breath) + 80 * f, (home ? 0.46 + 0.05 * Math.sin(time * 7) : 0.36 + 0.1 * breath) + 0.4 * f, home ? '255,160,84' : '255,206,120');
+  }
+  if (seen(cam, L.CRUMBS.x, L.CRUMBS.y, 100, 130)) halo(ctx, L.CRUMBS.x - 4, L.CRUMBS.y - 44, 72, 0.16 + 0.5 * beside(map, 'crumbs', L.CRUMBS.x, L.CRUMBS.y, time, 70, 3) + 0.04 * Math.sin(time * 2));
+  const d = L.DEN;
+  if (seen(cam, d.x, d.y, 130, 160)) halo(ctx, d.x, d.y - 14, 92, 0.42 + 0.06 * Math.sin(time * 5.3) + 0.04 * Math.sin(time * 8.1), '255,140,70');
+  for (const q of L.DOORS) if (q.kind === 'road' && seen(cam, q.x, q.y, 70, 120)) halo(ctx, q.x, q.y - 12, 46, 0.34 + 0.14 * Math.sin(time * 1.1), '255,150,80');
+  ctx.restore();
+  for (const q of L.DOORS) if (q.kind === 'steps' && seen(cam, q.x, q.y, 70, 150)) {
+    // small lights climb the stair one after another
+    for (let k = 0; k < 4; k++) {
+      const u = mod(time * 0.16 + k / 4, 1);
+      const X = q.x + 4 * Math.sin(u * 5) + 13 * u;
+      halo(ctx, X, q.y - 5 - 66 * u ** 0.86, 9 * (1 - u * 0.6), 0.95 * Math.sin(u * Math.PI));
+      dot(ctx, X, q.y - 5 - 66 * u ** 0.86, 1.7 * (1 - u * 0.5), 1.7 * (1 - u * 0.5), `rgba(255,246,210,${Math.sin(u * Math.PI).toFixed(2)})`);
+    }
+  } else if (q.kind === 'road' && seen(cam, q.x, q.y, 70, 120)) sparks(ctx, q.x, q.y - 8, time, { n: 4, w: 26, rise: 44, seed: 5 });
+}
+function smoke(ctx, map, cam, time) {
+  const S0 = L.STAR;
+  if (seen(cam, S0.x, S0.y, 120, 260)) {
+    const u = atTop(map);
+    const more = u < 4 ? 1 - u / 4 : 0;
+    [-50, 56].forEach((dx, i) => steam(ctx, S0.x + dx, S0.y - 116, time, { n: 3, rise: 62 + 40 * more, r1: 10 + 8 * more, a: 0.4 + 0.5 * more, seed: i * 0.4 }));
+    sparks(ctx, S0.x, S0.y - (homeOf(map) ? 30 : 70), time, { n: 8, w: 90, rise: 110, seed: 9 });
+  }
+  const d = L.DEN;
+  if (seen(cam, d.x, d.y, 90, 760)) {
+    const top = L.LID.y;
+    const u = thrown(map, 'lid');
+    for (const s of [-1, 1]) steam(ctx, d.x + s * 34, top + 4, time, { n: 2, rise: 44, r1: 8, a: 0.42, seed: s * 0.3 + 0.5, lean: s * 14 });
+    // the throw: a tall soft column that climbs the rock behind you and thins away
+    if (u < 2.6) for (let k = 0; k < 20; k++) {
+      const q = u * 1.35 - k * 0.05;
+      if (q <= 0 || q > 1.6) continue;
+      const rise = 560 * (1 - Math.exp(-q * 2.3)) * (1 - k * 0.04);
+      const z = 0.5 + q * 0.62;
+      ctx.save();
+      ctx.globalAlpha *= Math.min(1, q * 7) * Math.max(0, 1 - q / 1.6);
+      ctx.translate(d.x + Math.sin(k * 2.4 + q * 2) * (4 + 18 * q), top - rise);
+      ctx.rotate(k * 1.3 + q * 0.5);
+      ctx.scale(z * (k % 2 ? -1 : 1), z * 1.5);
+      drawPiece(ctx, puffPiece(k % 3), 'fill');
+      ctx.restore();
     }
   }
-  // warm motes rising off the ring (only while the star is here)
-  if (!home && C && cx > -200 && cx < width + 200) {
-    for (let k = 0; k < 7; k++) {
-      const h = pmod(Math.sin(k * 21.7) * 43758.5453, 1);
-      const u = pmod(time * (0.05 + h * 0.03) + k / 7, 1);
-      const x = cx + (h - 0.5) * 380 + Math.sin(time * (0.7 + h * 0.4) + k) * 12;
-      const y = cy - 20 - u * 260;
-      const a = Math.min(1, u * 5, (1 - u) * 2) * 0.6;
-      glow(ctx, x, y, 9, '#ffd38a', 0.3 * a);
-      ctx.fillStyle = rgba('#fff0c8', a);
-      ctx.beginPath();
-      ctx.arc(x, y, 1.6 + h, 0, TAU);
-      ctx.fill();
-    }
-  }
+}
+
+// ---------- in front of the walkers ----------
+export function drawRidgeFront(ctx, map, cam, width, height, time) {
+  if (!isHere(map)) return;
+  use(map);
+  const { B } = bridgeEnds();
+  if (seen({ x: cam.x, y: cam.y, vw: width }, (B.x0 + B.x1) / 2, B.y, B.w / 2 + 12, 60, 70)) inMap(ctx, cam, () => rail(ctx, map, time, 8, true));
+  inMap(ctx, cam, () => starfall(ctx, { x: cam.x, y: cam.y, vw: width }, time, 1));
+}
+
+// Round holes in the night where something here gives light: the whole soft pool of each lamp, the lantern itself in full
+// colour, and the moon where no rock hides it.
+function bright(map, cam, width) {
+  const out = [];
+  const add = (x, y, r, hole) => x + r * 1.3 > 0 && x - r * 1.3 < width && y + r * 1.3 > 0 && y - r * 1.3 < VIEWH && out.push({ x, y, r, hole, glow: false });
+  for (const [x, y, r, , a] of LIGHTS[homeOf(map)]) if (r > 100) add(x - cam.x, y - cam.y, r * 0.62, Math.min(1, a * 1.05));
+  for (const q of LAMPS) add(q.x - cam.x, q.y + 14 - cam.y, 30, 1.15);
+  for (const dx of [-54, 54]) add(L.ARCH.x + dx - cam.x, L.ARCH.y - 86 - cam.y, 30, 1.15);
+  const [mx, my] = moonAt(width, VIEWH, cam, L.H);
+  const hid = L.TERRACES.some((t) => mx + cam.x > t.x0 - 20 && mx + cam.x < t.x1 + 20 && my + cam.y > t.y) || (mx + cam.x > L.CRAG.x0 && mx + cam.x < L.CRAG.x1 && my + cam.y > L.CRAG.y);
+  if (!hid) add(mx, my, 46, 1.1);
+  return out;
 }

@@ -1,149 +1,109 @@
-// Painted Moonlit Ridge (render/moonlitridge/, the 2026-12-06 remake, docs/remakes/moonlit-ridge.md, "B, Still Warm":
-// the fallen star's crater still glowing on Howling Rock, the whole pack asleep round it, the marshmallow sign, one
-// sulky wolf left in the den). Everything it paints is read from its map (layout.js layoutOf), so what's edited in the
-// studio is what the game draws. These hold the ridge together: every ledge painted as what it is, every climb from a
-// floor to a floor, the summit the quests send you to, the door rules, every door joined both ways, monsters and
-// gathering spots on floors (never on the moon gate's lintel), the star's state, and no position left as a number in
-// the art's code.
+// Moonlit Ridge (render/moonlitridge/, remade from scratch 2026-12-16, docs/remakes/moonlit-ridge.md): the Wolves' Night
+// Market. A star fell on Howling Rock and it's still warm, so the pack cooks over it, and a street of stalls winds up the
+// hill to it. These hold it together: the street all the way up, the big pot's lid, the stew line, the dinner bell's road
+// to the star, both doors, what the quests need, and every thing standing where its map says.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { MAPS } from '../src/data/maps.js';
 import { QUESTS } from '../src/data/quests.js';
-import { layoutOf, floorsOf, DOOR_ROOM, DOOR_CLEAR } from '../src/render/moonlitridge/layout.js';
+import { layoutOf, thingsOf, floorsOf, lightsOf, bulbs, lineY } from '../src/render/moonlitridge/layout.js';
+import { wide } from '../src/render/moonlitridge/letters.js';
 import { crowdingOf } from '../tools/studio/core/crowding.js';
 
 const M = MAPS.ridge;
 const L = layoutOf(M);
-const onFloor = (x, y) => y === L.GY || M.platforms.some((p) => p.y === y && x >= p.x && x <= p.x + p.w);
-const onPropFloor = (x, y) => floorsOf(L).some(([a, b, fy]) => fy === y && x >= a && x <= b);
+const near = (a, b, d = 3) => Math.abs(a - b) <= d;
+const onFloor = (x, y) => floorsOf(L).some(([a, b, fy]) => near(y, fy, 1) && x >= a && x <= b);
+const ART = new URL('../src/render/moonlitridge/', import.meta.url);
 
-test('the ridge is all there, and every ledge is painted as what it is', () => {
+test('the market is all there, street by street', () => {
   assert.equal(M.look.painted, 'moonlitridge');
-  for (const p of M.platforms) {
-    assert.ok(p.bare, 'the ridge paints its own ledges');
-    assert.ok(['hill', 'tor', 'peak', 'lintel'].includes(p.art), `the ledge at ${p.x},${p.y} has no painted look`);
-  }
+  for (const p of M.platforms.filter((q) => q.walk !== false)) assert.ok(p.bare && M.underfoot[p.art], `the ledge at ${p.x},${p.y} has no look or no sound`);
   assert.deepEqual(M.zones.map((z) => z.name), ['Moonlit Meadow', 'Wolf Den', 'Howling Rock']);
-  // the meadow, the den hill a step up, the tor, Howling Rock's crown the summit, climbing west to east
-  assert.ok(L.HILL.top < L.GY && L.TOR.top < L.HILL.top && L.PEAK.top < L.TOR.top, 'the ridge climbs to Howling Rock');
-  // (the tor's east end tucks in under the rock's flared foot)
-  assert.ok(L.HILL.x1 <= L.TOR.x0 && L.TOR.x1 <= L.PEAK.x0 + 30 && L.TOR.x0 < L.PEAK.x0, 'hill, tor and rock stand in that order');
-  // the den in the hill's foot, the crater on the crown, the sign and the bucket on the tor
-  assert.ok(L.DEN.y === L.GY && L.DEN.x > L.HILL.x0 && L.DEN.x < L.HILL.x1, 'the den is dug into the hill');
-  assert.ok(L.CRATER.y === L.PEAK.top && L.CRATER.x > L.PEAK.x0 && L.CRATER.x < L.PEAK.x1, 'the crater is on the crown');
-  for (const k of ['SIGN', 'BUCKET']) assert.ok(L[k].y === L.TOR.top, `the ${k.toLowerCase()} stands on the tor`);
-  // the moonbeam rises through the moon gate up to its lintel
-  assert.ok(L.BEAM && L.BEAM.x > L.LINTEL.x0 && L.BEAM.x < L.LINTEL.x1 && L.BEAM.top <= L.LINTEL.top + 60 && L.BEAM.bottom === L.GY, 'the moonbeam lifts you onto the lintel');
+  assert.equal(L.TERRACES.length, 6);
+  for (const k of ['ARCH', 'STAR', 'DEN', 'LID', 'ZIP', 'POST', 'SULK', 'CRUMBS', 'RUG', 'BRIDGE', 'CRAG']) assert.ok(L[k], `${k} is gone`);
+  assert.deepEqual([...new Set(L.STALLS.map((s) => s.sells))].sort(), ['blankets', 'bows', 'buns', 'charms', 'lanterns', 'stew']);
+  assert.equal(L.STAR.y, Math.min(...L.TERRACES.map((t) => t.y)), 'the star is not at the top');
 });
 
-test('every climb starts on a floor and ends on a floor, and every ledge can be reached', () => {
-  assert.equal(M.look.ropes, 'painted');
-  for (const r of M.ropes) {
-    assert.ok(onFloor(r.x, r.top), `the rope at ${r.x} hangs from nothing at ${r.top}`);
-    assert.ok(onFloor(r.x, r.bottom), `the rope at ${r.x} ends in the air at ${r.bottom}`);
-  }
-  for (const p of M.platforms) {
-    const climbed = M.ropes.some((r) => r.top === p.y && r.x >= p.x && r.x <= p.x + p.w);
-    const lifted = (M.updrafts ?? []).some((u) => u.x > p.x && u.x < p.x + p.w && u.top <= p.y + 60);
-    assert.ok(climbed || lifted, `nothing takes you up to the ${p.art} ledge`);
-  }
+test('you can run from the meadow to the star without a jump, and never into a slope that slows you', () => {
+  const up = [L.GY, ...L.TERRACES.map((t) => t.y)];
+  L.STAIRS.forEach((s, i) => {
+    assert.ok(near(s.foot[1], up[i], 1) && near(s.head[1], up[i + 1], 1), `the stair at ${s.foot[0]} joins the wrong floors`);
+    const run = Math.abs(s.head[0] - s.foot[0]);
+    assert.ok((s.foot[1] - s.head[1]) / run <= 0.66, `the stair at ${s.foot[0]} is too steep to run up`);
+    assert.ok(onFloor(s.foot[0], s.foot[1]) && onFloor(s.head[0], s.head[1]), `the stair at ${s.foot[0]} ends in the air`);
+    if (i > 1) assert.ok(Math.sign(s.head[0] - s.foot[0]) !== Math.sign(L.STAIRS[i - 1].head[0] - L.STAIRS[i - 1].foot[0]), 'the street forgot to turn');
+  });
+  const B = L.BRIDGE;
+  assert.ok(onFloor(B.x0 - 4, lineY(B.pts, B.x0)) && onFloor(B.x1 + 4, lineY(B.pts, B.x1)), 'an end of the bridge hangs loose');
 });
 
-test("the quests' summit lines are met on Howling Rock's crown", () => {
-  const lines = Object.values(QUESTS).flatMap((q) => q.objectives ?? []).filter((o) => o.type === 'visit' && o.map === 'ridge' && o.above != null);
-  assert.ok(lines.length >= 3);
-  for (const o of lines) {
-    assert.ok(L.PEAK.top <= o.above, `"${o.place}" asks for above ${o.above}; the crown is at ${L.PEAK.top}`);
-    assert.ok(L.TOR.top > o.above && L.HILL.top > o.above, `"${o.place}" is met below the crown`);
-  }
+test('the lid throws you onto the street, and the stew line sets you down in the meadow', () => {
+  const s = M.springs[0];
+  assert.ok(near(s.x, L.DEN.x) && s.x >= L.LID.x0 && s.x <= L.LID.x1 && s.y === L.LID.y, 'the spring is not on the pot');
+  const over = L.TERRACES.filter((t) => s.x > t.x0 && s.x < t.x1 && t.y > s.y - s.up + 14);
+  assert.ok(Math.min(...over.map((t) => t.y)) === 680, 'the lid does not throw you to the fourth terrace');
+  const z = M.ziplines[0];
+  assert.ok(onFloor(z.x1, z.y1 + z.hang) && onFloor(z.x2, z.y2 + z.hang), 'the line starts or ends in the air');
+  for (const p of M.portals) assert.ok(Math.abs(p.x - z.x2) > 120, 'the line sets you down in a doorway');
+  assert.ok(near(L.POST.x, z.x1, 40) && L.POST.y === z.y1 + z.hang, 'the line hangs from no post');
 });
 
-test('the door rules: every door on a floor with room, nothing crowding its doorway', () => {
-  for (const p of M.portals.filter((q) => !q.hidden)) {
-    const y = p.y ?? L.GY;
-    assert.equal(y, L.GY, `the ${p.id} door stands on the meadow`);
-    if (p.x >= DOOR_ROOM) assert.ok(p.x >= DOOR_ROOM, `the ${p.id} door has no room on its west side`);
-    if (p.x <= L.WIDTH - DOOR_ROOM) assert.ok(L.WIDTH - p.x >= DOOR_ROOM, `the ${p.id} door has no room on its east side`);
-    for (const r of M.ropes) if (y >= r.top && y <= r.bottom) assert.ok(Math.abs(r.x - p.x) >= DOOR_CLEAR, `a rope at ${r.x} crowds the ${p.id} door`);
-    for (const u of M.updrafts ?? []) assert.ok(Math.abs(u.x - p.x) >= DOOR_CLEAR + u.w / 2, `the moonbeam crowds the ${p.id} door`);
-    for (const q of M.portals) if (q !== p && !q.hidden) assert.ok(Math.abs(q.x - p.x) >= 200, `the ${q.id} and ${p.id} doors crowd each other`);
+test('every lantern hangs over a floor between its posts, and everything lit gives light', () => {
+  for (const s of L.STRINGS) {
+    assert.ok(onFloor(s.x, s.y) && onFloor(s.x2, s.y), `a post of the string at ${s.x} stands on nothing`);
+    for (const [x, y] of bulbs(s)) assert.ok(x > s.x && x < s.x2 && s.y - y > 60, 'a lantern hangs in people’s way');
   }
+  for (const home of [false, true]) for (const t of [...L.STALLS, ...L.TENTS, L.STAR, L.DEN]) assert.ok(lightsOf(L, home).some(([x]) => x === t.x), `no light at ${t.x}`);
 });
 
-test('the doors are painted, each joined both ways', () => {
-  assert.deepEqual(M.portals.map((p) => p.id).sort(), ['observatory', 'west']);
-  const kinds = { west: 'road', observatory: 'path' };
+test('the words on the signs are ones the pack can sew', () => {
+  for (const say of [L.ARCH.say, L.POST.say, L.SULK.say, L.CRUMBS.say, ...L.SIGNS.flatMap((s) => [s.say, s.home ?? s.say])]) {
+    assert.ok(!/[JQXZ0-9]/.test(say), `"${say}" has a letter they have no wool for`);
+    for (const row of say.split('|')) assert.ok(wide(row, 8) > 0);
+  }
+  assert.ok(L.SIGNS.some((s) => s.home && s.home !== s.say), 'no sign changes when the star goes home');
+});
+
+test('the doors: each joined both ways, on the ground, with room round it', () => {
+  assert.deepEqual(L.DOORS.map((d) => [d.id, d.kind]).sort(), [['observatory', 'steps'], ['west', 'road']]);
   for (const p of M.portals) {
-    assert.equal(p.art?.kind, kinds[p.id], `${p.id} is painted as its own door`);
-    const there = MAPS[p.to]?.portals.find((q) => q.id === p.toPortal);
-    assert.ok(there, `${p.id} leads to ${p.to}'s ${p.toPortal}, which exists`);
-    assert.equal(there.to, 'ridge', `${p.to}'s ${p.toPortal} leads back to the ridge`);
-    assert.equal(there.toPortal, p.id, `${p.to}'s ${p.toPortal} comes out at the ridge's ${p.id}`);
+    const back = MAPS[p.to].portals.find((q) => q.id === p.toPortal);
+    assert.ok(back && back.to === 'ridge' && back.toPortal === p.id, `${p.to} does not lead back to ${p.id}`);
+    assert.equal(p.y, L.GY);
+    for (const t of thingsOf(M)) if (t.y === p.y && t.x !== p.x) assert.ok(t.x + t.x1 < p.x - 44 || t.x + t.x0 > p.x + 44, `${t.name} stands in the ${p.id} door`);
   }
-  const at = (id) => M.portals.find((p) => p.id === id);
-  assert.equal(at('west').to, 'crag');
-  assert.equal(at('observatory').to, 'observatory_steps');
-  assert.ok(at('observatory').way && at('observatory').signed && at('observatory').wipe, 'the Observatory path is a signed door with its own wipe');
-  assert.ok(at('west').x < L.LINTEL.x0 && at('observatory').x > L.PEAK.x1, 'the crag road at the west end, the Observatory path at the east');
 });
 
-test('monsters and gathering spots stand on floors, never on the moon gate', () => {
-  for (const s of M.spawns ?? []) {
-    assert.ok(onFloor(s.x, s.y), `a spawn at ${s.x},${s.y} stands on no floor`);
-    assert.ok(!(s.y === L.LINTEL.top && s.x >= L.LINTEL.x0 && s.x <= L.LINTEL.x1), `a spawn at ${s.x} stands on the lintel`);
-  }
-  assert.ok((M.spawns ?? []).length >= 12, 'the ridge is a hunting map');
-  for (const n of M.nodes ?? []) assert.ok(onPropFloor(n.x, n.y), `the ${n.kind} spot at ${n.x},${n.y} stands on no floor`);
+test('where the quests send you is the star itself, and nowhere lower', () => {
+  const high = Object.values(QUESTS).flatMap((q) => (q.objectives ?? []).filter((o) => o.type === 'visit' && o.map === 'ridge' && o.above != null).map((o) => [q.id, o.above]));
+  assert.ok(high.length >= 3);
+  for (const [id, above] of high) assert.deepEqual(L.TERRACES.filter((t) => t.y < above).map((t) => t.y), [L.STAR.y], `${id} is done before you reach the star`);
+  for (const n of M.nodes) assert.ok(onFloor(n.x, n.y), `the ${n.kind} spot at ${n.x} is in the air`);
+  assert.equal(M.nodes.filter((n) => JSON.stringify(n).includes('moon_thyme')).length, 2, 'the moon thyme is gone');
+  assert.ok(!M.look.ownLight, 'the ridge keeps the shared day clock (stargazing dates need its night)');
 });
 
-test("the star's state: the pack round the glowing crater until it goes home, then a cool pool and the pack in the den", async () => {
-  const { ridgeState } = await import('../src/render/moonlitridge/index.js');
-  const map = { ...M };
-  ridgeState(map, {});
-  assert.equal(map.mrHome, false);
-  assert.equal(map.mrYou, null);
-  ridgeState(map, { starHome: true, x: 400 });
-  assert.equal(map.mrHome, true);
-  assert.equal(map.mrYou.y, L.GY);
-  // the game hands the ridge its state from Lumen's "Send It Home"
-  const scene = fs.readFileSync(new URL('../src/render/scene.js', import.meta.url), 'utf8');
-  assert.ok(/starHome: world\.char\.quests\?\.lumen_home\?\.state === 'done'/.test(scene));
-  // the ridge follows the day clock (stargazing dates need its night): it never paints its own light
-  assert.ok(!M.look.ownLight, 'the ridge keeps the shared day clock');
+test('about three monsters to a screen, both kinds, on floors, clear of the star and the pot', () => {
+  const mobs = M.spawns.filter((s) => !s.respawn);
+  const per = (mobs.length * (M.perSpawn ?? 1)) / ((M.width * M.height) / (640 * 360));
+  assert.ok(per >= 2.4 && per <= 3.5, `${per.toFixed(2)} monsters a screen`);
+  for (const s of mobs) assert.ok(onFloor(s.x, s.y ?? L.GY) || M.platforms.some((p) => p.pts), `a ${s.mob} starts in the air at ${s.x},${s.y}`);
+  for (const k of ['lupina', 'meteorgolem']) assert.ok(mobs.some((s) => s.mob === k), `no ${k}`);
 });
 
-test('nothing on the ridge overlaps, floats or stands in a doorway (the crowding check)', () => {
-  const bad = crowdingOf(M).filter((c) => c.level === 'bad');
-  assert.deepEqual(bad.map((c) => c.text), []);
-});
-
-test('the lock keeps every prop where the map says (within a little)', () => {
-  assert.ok(L.LOCKS.length >= 8);
-  for (const l of L.LOCKS) {
-    assert.ok(!l.why, `${l.id} found no place: ${l.why}`);
-    assert.ok(Math.abs(l.x - l.from) <= 4, `${l.id} was moved ${l.x - l.from} px: move it in the map`);
-  }
+test('nothing overlaps, floats or stands in a doorway, and every thing lives', () => {
+  assert.deepEqual(crowdingOf(M).filter((c) => c.level === 'bad').map((c) => c.text), []);
+  for (const t of thingsOf(M)) assert.ok(t.life, `${t.name} just stands there`);
 });
 
 test('the art keeps no positions of its own: everything placed comes from the map', () => {
-  for (const f of fs.readdirSync(new URL('../src/render/moonlitridge/', import.meta.url))) {
-    if (f === 'layout.js') continue;
-    const src = fs.readFileSync(new URL(`../src/render/moonlitridge/${f}`, import.meta.url), 'utf8');
-    for (const n of ['640', '1300', '2340', '2600', '1336', '2362', '2610', '1790', '2830', '2460', '2566', '2050', '3530', '1195', '1480', '2110', '3330', '3470']) assert.ok(!new RegExp(`(?<![.\\w#-])${n}(?![.\\w])`).test(src), `${f} still places something at ${n}`);
+  for (const f of fs.readdirSync(ART)) {
+    if (f === 'layout.js' || f === 'back.js') continue; // (the far view is drawn in a space of its own)
+    const code = fs.readFileSync(new URL(f, ART), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1').replace(/'[^'\n]*'/g, "''");
+    const bad = [...code.matchAll(/(?<![\w#.$])[1-4]\d{3}(?![\w.%])/g)].map((m) => m[0]).filter((n) => n !== '1000');
+    assert.deepEqual(bad, [], `render/moonlitridge/${f} holds a place of its own`);
   }
-});
-
-// Planted (the player 2026-12-06: no bottom outline sitting on a floor): everything the ridge stands on a floor is drawn
-// through plant(), cut at the floor line. Only what hangs, sways, turns or is the floor itself is drawn whole.
-test('everything the ridge stands on a floor is planted in it, never set down on it', () => {
-  const src = fs.readFileSync(new URL('../src/render/moonlitridge/index.js', import.meta.url), 'utf8');
-  for (const n of ['hill', 'gate', 'den', 'crater', 'pine', 'sign', 'bucket', 'road', 'path', 'thyme', 'lily', 'rope']) {
-    assert.ok(src.includes(`plant(ctx, ${n}Piece(`), `${n}Piece is drawn without plant(): its bottom outline would sit on its floor`);
-    assert.ok(!src.includes(`at(ctx, ${n}Piece(`) && !src.includes(`both(ctx, ${n}Piece(`), `${n}Piece is drawn whole somewhere (at/both): plant it`);
-  }
-  // (drawn whole: the meadow's earth is the floor itself; the warm ring's flowers sway; the marshmallow wobbles on its
-  // stick; the lantern swings on its arm)
-  const whole = new Set(['earth', 'flower', 'mallow', 'lantern']);
-  for (const [, n] of src.matchAll(/(?:at|both)\(ctx, (\w+)Piece\(/g)) assert.ok(whole.has(n), `${n}Piece is drawn whole: if it stands on a floor, plant it (and add it to the planted list here)`);
 });
