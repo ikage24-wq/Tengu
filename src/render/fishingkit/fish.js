@@ -59,6 +59,7 @@ function partsOf(f) {
   const parts = shapes.filter((s) => {
     if (s.pts.length === 14 && s.thin < 0.24 && s.long < 2.6) return false; // a scale
     if (s.area < 0.45 && s.long < 1.4 && specks[s.c] > 6) return false;
+    if (f.id === 'fish_whale' && Math.min(...s.pts.map((p) => p[1])) > 12.4) return false; // the cloud it lies on in the bag
     return true;
   });
   const big = parts.filter((s) => s.area > 1.2);
