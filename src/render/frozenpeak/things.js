@@ -257,8 +257,9 @@ export const hatPiece = () => piece('fp:held:hat', [-19, -13, 19, 7], (P) => {
   P.add(curve([[-9, 1], [-8, -8], [0, -11.4], [8, -8], [9, 1], [0, 2.6]]), '#f6d592', true, o);
   P.stroke([[-8.6, -0.8], [0, 0.8], [8.6, -0.8]], MINT, 2.2);
 });
-// the cubes': a lolly, a beach ball, a pair of flip-flops
-export const heldSmall = (kind) => piece(`fp:held:${kind}`, [-30, -28, 30, 28], (P) => {
+// the cubes': a lolly, a beach ball, a pair of flip-flops (held in the ice, off the floor: never planted in it)
+export const heldSmall = (kind) => Object.assign(heldIn(kind), { plant: false });
+const heldIn = (kind) => piece(`fp:held:${kind}`, [-30, -28, 30, 28], (P) => {
   if (kind === 'lolly') {
     P.add(box(-2.6, 8, 2.6, 25, 2), WOOD[0], true, { lc: WOODLINE, lw: 1.1 });
     const b = box(-11, -25, 11, 12, 10);

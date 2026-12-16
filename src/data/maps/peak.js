@@ -59,13 +59,13 @@ export default {
     { x: 600, y: 1204, w: 130, bare: true, art: 'ledge', noSpawn: true },
     // the afternoon: two lawns of ice, the sprinkler's arc stopped between them
     { x: 640, y: 1120, w: 600, bare: true, art: 'ledge' },
-    { x: 1240, y: 1120, w: 260, bare: true, art: 'spray', noSpawn: true, pts: [[1240, 1120], [1256, 1121], [1290, 1104], [1330, 1091], [1370, 1086], [1410, 1091], [1450, 1104], [1484, 1121], [1500, 1120]] },
+    { x: 1240, y: 1120, w: 260, bare: true, art: 'spray', noSpawn: true, pts: [[1240, 1120], [1253, 1119.2], [1266, 1116.8], [1279, 1113], [1292, 1108.3], [1305, 1103], [1318, 1097.7], [1331, 1093], [1344, 1089.2], [1357, 1086.8], [1370, 1086], [1383, 1086.8], [1396, 1089.2], [1409, 1093], [1422, 1097.7], [1435, 1103], [1448, 1108.3], [1461, 1113], [1474, 1116.8], [1487, 1119.2], [1500, 1120]] },
     { x: 1500, y: 1120, w: 640, bare: true, art: 'ledge' },
     { x: 1540, y: 1040, w: 130, bare: true, art: 'ledge', noSpawn: true },
     { x: 1490, y: 960, w: 120, bare: true, art: 'ledge', noSpawn: true },
     // the evening: the campfire, the hammock stopped mid-swing, the sunset
     { x: 860, y: 880, w: 470, bare: true, art: 'ledge' },
-    { x: 1330, y: 880, w: 310, bare: true, art: 'hammock', noSpawn: true, pts: [[1330, 880], [1370, 891], [1420, 901], [1485, 905], [1550, 901], [1600, 891], [1640, 880]] },
+    { x: 1330, y: 880, w: 310, bare: true, art: 'hammock', noSpawn: true, pts: [[1330, 880], [1345.5, 884.8], [1361, 889], [1376.5, 892.8], [1392, 896], [1407.5, 898.8], [1423, 901], [1438.5, 902.8], [1454, 904], [1469.5, 904.8], [1485, 905], [1500.5, 904.8], [1516, 904], [1531.5, 902.8], [1547, 901], [1562.5, 898.8], [1578, 896], [1593.5, 892.8], [1609, 889], [1624.5, 884.8], [1640, 880]] },
     { x: 1640, y: 880, w: 490, bare: true, art: 'ledge' },
     { x: 1900, y: 806, w: 130, bare: true, art: 'ledge', noSpawn: true },
     { x: 1820, y: 724, w: 120, bare: true, art: 'ledge', noSpawn: true },

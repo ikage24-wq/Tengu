@@ -53,9 +53,11 @@ const KEPT = {
     soft(P, c, ell(x + q * 0.94, y - q * 0.36, q * 0.2, q * 0.12), CORAL, 0.7);
   },
   boat(P, c, x, y, q) {
-    soft(P, c, curve([[x - q, y + q * 0.4], [x, y + q * 0.36], [x + q, y + q * 0.4], [x + q * 0.64, y + q * 0.78], [x - q * 0.6, y + q * 0.78]]), CORAL, 0.62);
-    soft(P, c, curve([[x - q * 0.08, y - q], [x - q * 0.1, y + q * 0.24], [x - q * 0.8, y + q * 0.24], [x - q * 0.5, y - q * 0.4]]), '#ffffff', 0.8);
-    soft(P, c, curve([[x + q * 0.1, y - q * 0.7], [x + q * 0.58, y - q * 0.16], [x + q * 0.66, y + q * 0.24], [x + q * 0.1, y + q * 0.24]]), MINT, 0.9);
+    // (its sails stand right down on its deck, on one mast)
+    soft(P, c, poly2([[x - q * 0.04, y - q * 1.1], [x - q * 0.04, y + q * 0.3], [x - q * 0.78, y + q * 0.3]]), '#ffffff', 0.85);
+    soft(P, c, poly2([[x + q * 0.06, y - q * 0.9], [x + q * 0.7, y + q * 0.3], [x + q * 0.06, y + q * 0.3]]), MINT, 0.95);
+    P.stroke([[x, y - q * 1.16], [x, y + q * 0.42]], rgba('#a98f84', 0.6), 2, { clip: c });
+    soft(P, c, poly2([[x - q, y + q * 0.38], [x + q, y + q * 0.38], [x + q * 0.66, y + q * 0.8], [x - q * 0.66, y + q * 0.8]]), CORAL, 0.62);
   },
   ball(P, c, x, y, q) {
     const b = ell(x, y, q * 0.8, q * 0.8);

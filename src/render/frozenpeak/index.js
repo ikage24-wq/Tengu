@@ -594,7 +594,7 @@ function block(S, c, b) {
     }
     line(ctx, top, 'rgba(255,255,255,0.85)', 1.6);
   } else {
-    at(ctx, T.heldSmall(c.holds), x, (b.y0 + b.y1) / 2 + 2 - 4 * Math.abs(Math.sin(q.u * TAU)), 0.12 * k + (c.holds === 'ball' ? q.u * TAU : 0.08));
+    at(ctx, T.heldSmall(c.holds), x, (b.y0 + b.y1) / 2 - 2 - 4 * Math.abs(Math.sin(q.u * TAU)), 0.12 * k + (c.holds === 'ball' ? q.u * TAU : 0.08));
   }
   // a band of light going through the block, always
   if (!ahead) {
