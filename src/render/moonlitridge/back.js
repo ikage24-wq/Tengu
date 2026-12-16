@@ -1,379 +1,294 @@
-// Moonlit Ridge's far view (index.js drawRidgeBack; layout.js BACK lists it for the checks): four painted layers at
-// their own depths, each with life, all drawn new for the ridge:
-//   sky   deep blue night, every star standing perfectly still (the sky stood still on festival night), twinkling in
-//         place; the big moon, its halo breathing; after the star goes home a new one winks on where it was missing
-//   far   snowy peaks; Ember Crag's red mesas to the west, its giant sword a sliver on top and its forge's warm glow;
-//         the Observatory's dome on its hill to the east, its slit of light, its telescope slowly turning
-//   mid   hills of frosted pines, mist drifting through them, frost glinting on their boughs
-//   near  the frosty slope right behind the floors, rocks and rime grass along its foot, rime motes drifting down
-import { TAU, lerp, poly, ell, lin, rgba, mixHex, piece, drawPiece } from '../bossart/kit.js';
-import { rng } from '../sproutvillage/ground.js';
-import { curve } from '../curve.js';
+// Behind Moonlit Ridge: the sky the night the stars stopped, and everything between here and there (layout.js BACK).
+//   drawFar      all four layers, back to front
+//   puffPiece    a soft wisp, for steam, mist and cloud
+//   MOON         where the moon hangs on the screen, as a share of it
+// Far things are soft and have no outlines, and are paler the farther off they are.
+import { C, piece, drawPiece, poly, cr, lin, rad, rgba, mixHex, box, ell, hash, flat } from './paint.js';
+import { BACK } from './layout.js';
+import { star } from '../livekit.js';
+import { phase } from '../phase.js';
+import { starPath } from './stalls.js';
 
-const LAYERS = { far: 0.05, mid: 0.13, near: 0.27 };
-const both = (ctx, pc) => {
-  drawPiece(ctx, pc, 'line');
-  drawPiece(ctx, pc, 'fill');
-};
-function glow(ctx, x, y, r, c, a) {
-  if (a <= 0.005) return;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgba(c, a));
-  g.addColorStop(1, rgba(c, 0));
-  ctx.fillStyle = g;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
-}
-function twinkle(ctx, x, y, r, a) {
-  ctx.fillStyle = `rgba(255,252,236,${a.toFixed(3)})`;
-  ctx.beginPath();
-  ctx.moveTo(x, y - r);
-  ctx.quadraticCurveTo(x + r * 0.18, y - r * 0.18, x + r, y);
-  ctx.quadraticCurveTo(x + r * 0.18, y + r * 0.18, x, y + r);
-  ctx.quadraticCurveTo(x - r * 0.18, y + r * 0.18, x - r, y);
-  ctx.quadraticCurveTo(x - r * 0.18, y - r * 0.18, x, y - r);
-  ctx.fill();
-}
-// each layer's ground line in the far view's own frame (the floor's top sits at about 760)
-const farY = (x) => 650 - Math.sin(x * 0.0026 + 0.8) * 16;
-const midY = 700;
-const nearY = 748;
-// (each far layer is as wide as the map's parallax travel plus a screen and a little)
-const SPAN_PAD = 1280;
-let SPAN = { far: 1500, mid: 1700, near: 2100 };
-
-// A snowy peak far off: a soft mountain, its snowcap in a scalloped edge, a lit ridge line; no outline (the haze).
-function peak(P, x, base, w, h, col) {
-  const top = base - h;
-  const body = curve([[x - w / 2, base + 300], [x - w * 0.2, top + h * 0.35], [x - 10, top + 4], [x, top], [x + 12, top + 6], [x + w * 0.24, top + h * 0.4], [x + w / 2, base + 300]]);
-  P.detail(body, col);
-  const cap = curve([[x - w * 0.15, top + h * 0.26], [x - 8, top + 4], [x, top], [x + 10, top + 6], [x + w * 0.17, top + h * 0.3], [x + w * 0.08, top + h * 0.22], [x + 2, top + h * 0.3], [x - w * 0.06, top + h * 0.2]]);
-  P.detail(cap, '#eef0ff');
-  P.band(body, [[x, top], [x + w * 0.2, top + h * 0.5], [x + w * 0.4, base]], 8, rgba('#262a6a', 0.18));
-}
-export function farPiece() {
-  return piece(`mr:back:far:${SPAN.far}`, [-160, 160, SPAN.far + 160, 1100], (P) => {
-    const r = rng(29);
-    // the haze line everything stands in
-    const line = [];
-    for (let x = -40; x <= SPAN.far + 40; x += 20) line.push([x, farY(x)]);
-    P.detail(poly([...line, [SPAN.far + 40, 1100], [-40, 1100]]), '#5a62ac');
-    // peaks across the middle, two rows, the back row paler
-    for (const [row, col, hh, gap] of [[0, '#7078c0', 300, 300], [1, '#636ab4', 220, 240]]) {
-      for (let x = SPAN.far * 0.16 + row * 120; x < SPAN.far * 0.82; x += gap * (0.7 + r() * 0.7)) peak(P, x, farY(x) + row * 30, 260 + r() * 200, hh * (0.6 + r() * 0.5), col);
-    }
-    // Ember Crag to the west: its red mesas stepped in tiers, gone violet-rose in the night haze, beds across them,
-    // the giant sword standing in the top tier, hilt up
-    const cx = SPAN.far * 0.07;
-    const base = farY(cx) + 60;
-    const tiers = [[-230, 190, -96, '#8a6aa6'], [-180, 150, -150, '#9a70aa'], [-120, 100, -190, '#a676ae']];
-    for (const [a, b, dy, col] of tiers) {
-      const top = base + dy;
-      const m = curve([[cx + a, base], [cx + a + 14, top + 30], [cx + a + 30, top + 4], [cx + a + 48, top], [cx + b - 40, top], [cx + b - 20, top + 6], [cx + b - 10, top + 30], [cx + b, base]]);
-      P.detail(m, col);
-      P.band(m, [[cx + a, top + 3], [cx + b, top + 3]], 3, rgba('#ffd8e8', 0.3));
-      P.band(m, [[cx + a, top + 26], [cx + b, top + 22]], 3, rgba('#5a4a8a', 0.22));
-      P.band(m, [[cx + b - 30, top], [cx + b, base]], 22, rgba('#5a4a8a', 0.2), { blur: 4 });
-    }
-    const sx = cx - 10;
-    const sy = farY(cx) + 60 - 190;
-    P.detail(curve([[sx - 4, sy + 4], [sx - 4, sy - 46], [sx + 4, sy - 46], [sx + 4, sy + 4]]), '#e4e0f8');
-    P.detail(curve([[sx - 15, sy - 50], [sx + 15, sy - 50], [sx + 15, sy - 45], [sx - 15, sy - 45]]), '#e8c88a');
-    P.detail(curve([[sx - 3, sy - 50], [sx - 3, sy - 64], [sx + 3, sy - 64], [sx + 3, sy - 50]]), '#a8788a');
-    P.detail(curve([[sx - 5, sy - 64], [sx, sy - 70], [sx + 5, sy - 64], [sx, sy - 61]]), '#e8c88a');
-    // the Observatory's hill to the east and its dome
-    const ox = SPAN.far * 0.93;
-    P.detail(curve([[ox - 260, farY(ox) + 60], [ox - 120, farY(ox) - 150], [ox, farY(ox) - 176], [ox + 120, farY(ox) - 150], [ox + 260, farY(ox) + 60]]), '#6a72bc');
-    const dy = farY(ox) - 176;
-    P.detail(curve([[ox - 44, dy + 4], [ox - 44, dy - 20], [ox - 30, dy - 46], [ox, dy - 56], [ox + 30, dy - 46], [ox + 44, dy - 20], [ox + 44, dy + 4]]), '#c8c4ec');
-    P.detail(curve([[ox - 50, dy + 8], [ox - 50, dy - 2], [ox + 50, dy - 2], [ox + 50, dy + 8]]), '#a8a2d8');
-  }, { out: '#4a4290', lw: 0 });
-}
-// The Observatory dome's slit and its telescope's root, and the crag's forge, in the far frame.
-const domeOf = () => [SPAN.far * 0.93, farY(SPAN.far * 0.93) - 176 - 40];
-const forgeOf = () => [SPAN.far * 0.07 + 50, farY(SPAN.far * 0.07) - 124];
-
-// A hill of frosted pines: a soft rounded hill, small pines on it, rime on their tips.
-export function midPiece(k) {
-  return piece(`mr:back:mid:${k}`, [-200, 380, 560, 1000], (P) => {
-    const r = rng(k * 13 + 7);
-    const w = 420 + r() * 160;
-    const h = 90 + r() * 70;
-    const hill = curve([[-160, midY + 200], [-120, midY - h * 0.4], [w * 0.25, midY - h], [w * 0.6, midY - h * 0.8], [w + 40, midY - h * 0.2], [w + 60, midY + 200]]);
-    P.detail(hill, '#5a66ae');
-    for (let x = -100 + r() * 40; x < w; x += 22 + r() * 30) {
-      const u = (x + 120) / (w + 160);
-      const base = midY - h * Math.sin(Math.PI * Math.min(1, Math.max(0, u))) * 0.92 + 8;
-      const s = 0.5 + r() * 0.5;
-      const top = base - 56 * s;
-      P.detail(curve([[x - 15 * s, base], [x - 8 * s, base - 20 * s], [x - 10 * s, base - 22 * s], [x, top], [x + 10 * s, base - 22 * s], [x + 8 * s, base - 20 * s], [x + 15 * s, base], [x, base + 4]]), r() < 0.5 ? '#4a5a9a' : '#46548e');
-      P.detail(curve([[x - 3 * s, top + 8 * s], [x, top], [x + 3 * s, top + 8 * s], [x, top + 10 * s]]), rgba('#e8f0ff', 0.7));
-    }
-  }, { out: '#4a4290', lw: 0 });
-}
-const nearTop = (X) => nearY - 140 - Math.sin(X / 110) * 16 - Math.sin(X / 41 + 1) * 6;
-export function nearPiece(k) {
-  return piece(`mr:back:near:${k}`, [-20, 440, 620, 1000], (P) => {
-    const r = rng(k * 7 + 5);
-    // the slope behind the floors in moon-shade, a rime edge along its top, rocks and stiff grass at its foot
-    const pts = [[-10, nearY + 260]];
-    for (let x = -10; x <= 610; x += 10) pts.push([x, nearTop(k * 600 + x)]);
-    pts.push([610, nearY + 260]);
-    const slope = poly(pts);
-    P.detail(slope, lin(0, nearY - 160, 0, nearY, [[0, '#6a70b8'], [1, '#5a5ea6']]));
-    P.band(slope, pts.slice(1, -1).map(([x, y]) => [x, y + 3]), 5, rgba('#e8eeff', 0.55));
-    for (let y = nearY - 100; y < nearY; y += 34) P.band(slope, [[-10, y], [300, y - 3], [610, y + 1]], 5, rgba('#ffffff', 0.06));
-    for (let x = 20 + r() * 80; x < 600; x += 120 + r() * 220) {
-      const n = 1 + Math.floor(r() * 3);
-      for (let j = 0; j < n; j++) {
-        const s = j === 0 ? 10 + r() * 12 : 5 + r() * 6;
-        const rx = x + j * (s + 10);
-        const lean = (r() - 0.5) * s;
-        const rock = curve([[rx - s * 1.5, nearY + 4], [rx - s * 1.1 + lean * 0.3, nearY - s * 0.8], [rx + lean, nearY - s * 1.3], [rx + s * 1.2, nearY - s * 0.5], [rx + s * 1.5, nearY + 4]]);
-        P.detail(rock, lin(rx, nearY - s * 1.3, rx, nearY, [[0, '#9496d4'], [1, '#7678be']]));
-        P.band(rock, [[rx - s * 1.2, nearY - s * 0.75], [rx + lean, nearY - s * 1.25], [rx + s * 1.2, nearY - s * 0.45]], s * 0.35, rgba('#f0f4ff', 0.7));
-      }
-    }
-  }, { out: '#4a4290', lw: 0 });
-}
-
-// A soft bank of mist (a flattened glow with a defined edge) centred at (x, y), `r` wide, `a` its strength.
-function mistBank(ctx, x, y, r, flat, a) {
+const big = (key, b, build) => flat(piece(`mr:b:${key}`, b, build, { lw: 0 }));
+const put = (ctx, pc, x, y, s = 1, a = 1, sy = s) => {
+  if (a < 0.01) return;
   ctx.save();
+  ctx.globalAlpha *= a;
   ctx.translate(x, y);
-  ctx.scale(1, flat);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  g.addColorStop(0, `rgba(216,224,255,${a.toFixed(3)})`);
-  g.addColorStop(0.8, `rgba(216,224,255,${(a * 0.78).toFixed(3)})`);
-  g.addColorStop(1, 'rgba(216,224,255,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, TAU);
-  ctx.fill();
+  ctx.scale(s, sy);
+  drawPiece(ctx, pc, 'fill');
   ctx.restore();
-}
-// Frost twinkles over a band of a layer (y0 .. y1 in its own frame, shifted by ox, dy), one per `step` cell, each
-// coming and going in its own time.
-function sparkles(ctx, ox, dy, width, time, y0, y1, step, a) {
-  const c0 = Math.floor(-ox / step) - 1;
-  for (let i = c0; i < c0 + width / step + 2; i++) for (let y = y0; y < y1; y += step) {
-    const h = ((((i * 7919 + y * 31) % 101) + 101) % 101) / 101;
-    const T = (time / (1.6 + h * 1.8) + h) % 1;
-    if (T > 0.4) continue;
-    const k = Math.sin((T / 0.4) * Math.PI);
-    twinkle(ctx, i * step + ox + h * step, y + dy + ((h * 7) % 1) * step, 1.2 + k * 3, a * k);
-  }
-}
-// how a drifting thing wraps round the view: its place along a loop `span` wide, starting off the west edge
-const wrapX = (v, span) => ((v % span) + span) % span - 300;
+};
+const mod = (a, b) => ((a % b) + b) % b;
+export const MOON = { x: 0.77, y: 0.2 };
+export const moonAt = (width, height, cam, H) => [width * MOON.x, height * MOON.y + (H - height - cam.y) * 0.02];
+export const GAPSTAR = [-196, -14]; // from the moon: where one is missing
 
-// The stars: fixed places across the sky, a few bigger ones as soft four-point twinkles.
-const STARS = (() => {
-  const r = rng(53);
-  return Array.from({ length: 190 }, () => ({ x: r(), y: r() * 0.66, s: r() < 0.1 ? 3 + r() * 3 : 0.9 + r() * 1.1, ph: r() * TAU, sp: 1.2 + r() * 1.8 }));
-})();
-// the night clouds: where each starts (a fraction of its loop), its height (a fraction of the view), its drift speed
-// (steady, px a second) and its puffs [dx, dy, rx, ry], long and low
-const CLOUDS = (() => {
-  const r = rng(61);
-  return Array.from({ length: 8 }, (_, i) => {
-    const n = 3 + Math.floor(r() * 3);
-    const len = 220 + r() * 260;
-    return {
-      x: i / 8 + r() * 0.06,
-      y: 0.1 + r() * 0.42,
-      sp: 9 + r() * 8,
-      a: 0.2 + r() * 0.12,
-      puffs: Array.from({ length: n }, (_, k) => [(k / (n - 1) - 0.5) * len, (r() - 0.5) * 14, 90 + r() * 70, 18 + r() * 14]),
-    };
-  });
-})();
-// the moon's soft grey seas: a few lopsided patches (never a row of round dots), traced once
-const MOON_SEAS = [[[-40, -22], 22, 14, 0.3], [[8, 4], 20, 12, -0.4], [[-14, 28], 12, 7, 0.2]].map(([[cx, cy], a, b, t]) => {
-  const out = [];
-  for (let i = 0; i < 24; i++) {
-    const u = (i / 24) * TAU;
-    const k = 1 + 0.18 * Math.sin(u * 3 + cx) + 0.1 * Math.cos(u * 5 + cy);
-    const x = Math.cos(u) * a * k;
-    const y = Math.sin(u) * b * k;
-    out.push([cx + x * Math.cos(t) - y * Math.sin(t), cy + x * Math.sin(t) + y * Math.cos(t)]);
+// ---------- the sky ----------
+const moonPiece = () => big('moon', [-120, -120, 120, 120], (P) => {
+  P.detail(ell(0, 0, 118), rad(0, 0, 118, [[0, 'rgba(206,216,255,0.5)'], [0.3, 'rgba(196,208,255,0.3)'], [0.6, 'rgba(180,194,255,0.1)'], [1, 'rgba(170,186,255,0)']]));
+  const m = P.detail(ell(0, 0, 32), rad(-9, -10, 50, [[0, '#ffffff'], [0.5, '#f1f2ff'], [1, '#c6cdf0']]));
+  // its seas; seen from the ridge they have always looked like a paw
+  for (const [x, y, a, b, t] of [[3, 8, 9.6, 7.4, 0.1], [-11.6, -3, 3.7, 4.6, -0.5], [-4, -11.4, 3.9, 5, -0.15], [6.6, -11.8, 3.9, 5, 0.2], [15, -4.4, 3.6, 4.5, 0.5]]) {
+    P.detail(ell(x, y, a, b, t), rgba('#b4bde6', 0.75), { clip: m, blur: 0.7 });
+    P.detail(ell(x + 0.8, y + b * 0.3, a * 0.8, b * 0.7, t), rgba('#d2d8f6', 0.7), { clip: m, blur: 0.8 });
   }
-  return out;
 });
-// where the fallen star was (its place in the sky, as a fraction of the view)
-const GAP = [0.62, 0.16];
+const nebula = () => big('milk', [-260, -90, 260, 90], (P) => {
+  for (let k = 0; k < 19; k++) {
+    const u = k / 18;
+    const [x, y, r] = [-190 + u * 380, 20 * Math.sin(u * 5) - 8 + u * 12, 46 + 22 * hash(k, 3)];
+    P.detail(ell(x, y, r), rad(x, y, r, [[0, rgba(k % 3 ? '#8a94e0' : '#c39ae0', 0.2)], [0.5, rgba('#8a94e0', 0.09)], [1, 'rgba(140,140,230,0)']]));
+  }
+});
+// the stars: [angle round the moon, how far, size, its own beat]
+const STARS = Array.from({ length: 130 }, (_, k) => [hash(k, 1) * 6.283, 70 + hash(k, 2) ** 0.7 * 560, 0.5 + hash(k, 3) ** 3 * 1.5, hash(k, 4) * 6.283]);
 
-export function drawRidgeBack(ctx, cam, width, height, time, map, L, home) {
-  SPAN = { far: Math.ceil(L.WIDTH * LAYERS.far + SPAN_PAD), mid: Math.ceil(L.WIDTH * LAYERS.mid + SPAN_PAD), near: Math.ceil(L.WIDTH * LAYERS.near + SPAN_PAD) };
-  const camBottom = Math.max(0, (map.height ?? L.GY + 40) - height);
-  // pinned to the floor's height: where the floor's top shows on screen, the far ridge sits behind it
-  const dyOf = (f) => (L.GY - 760) - cam.y + (cam.y - camBottom) * (1 - f) * 0.4;
-  const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, '#1c2258');
-  sky.addColorStop(0.5, '#3c4896');
-  sky.addColorStop(1, '#8a86cc');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, width, height);
-  // the stars, standing still, each twinkling in its own time
-  const shift = -cam.x * 0.008;
-  for (const s of STARS) {
-    const x = ((s.x * (width + 200) + shift) % (width + 200) + width + 200) % (width + 200) - 100;
-    const y = s.y * height - cam.y * 0.02 + 20;
-    const tw = 0.55 + 0.45 * Math.sin(time * s.sp + s.ph);
-    if (s.s > 2.5) {
-      glow(ctx, x, y, s.s * 3, '#fff8e0', 0.25 * tw);
-      twinkle(ctx, x, y, s.s * (0.8 + 0.2 * tw), 0.85 * tw + 0.15);
-    } else {
-      ctx.fillStyle = `rgba(255,252,240,${(0.35 + 0.5 * tw).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(x, y, s.s, 0, TAU);
-      ctx.fill();
-    }
+// ---------- the far range ----------
+const RW = 800;
+// One mountain, its point at (x, -h): snow from top to toe, its east side turned from the moon, dark rock showing through
+// in long wedges that run up the gullies. 
+function mountain(P, x, h, w, seed, [lit, shade, rock], base) {
+  const edge = (s) => Array.from({ length: 8 }, (_, k) => {
+    const t = (k + 1) / 8;
+    const j = hash(k + s * 3, seed) - 0.5;
+    return [x + s * w * (t ** 0.92 + j * 0.07), -h * (1 - t) ** (1.12 + 0.3 * hash(s + 4, seed)) + j * h * 0.07 * (1 - t)];
+  });
+  const [l, r] = [edge(-1), edge(1)];
+  const me = P.detail(poly([[x, -h], ...r, [x + w * 2.1, base], [x - w * 2.1, base], ...l.slice().reverse()]), lin(x - w, 0, x + w * 0.4, 0, [[0, shade], [0.5, lit], [1, lit]]));
+  // the spine wanders down from the point; everything east of it is in shade
+  const spine = Array.from({ length: 7 }, (_, k) => { const t = k / 6; return [x + w * 0.3 * t * (hash(seed, 2) - 0.2) + (k % 2 ? 1 : -1) * w * 0.05 * (1 - t * 0.3) * (k ? 1 : 0), -h + h * 1.05 * t]; });
+  P.detail(poly([...spine, [x + w * 0.4, base], [x + w * 2.1, base], ...r.slice().reverse()]), shade, { clip: me });
+  // spurs: on the lit side small shaded folds, on the shaded side lighter ones
+  for (let k = 0; k < 5; k++) {
+    const t = 0.2 + k * 0.15;
+    const s = k % 2 ? 1 : -1;
+    const a = spine[Math.min(5, 1 + k)];
+    const q = [a, [a[0] + s * w * (0.13 + 0.1 * t), a[1] + h * 0.2], [a[0] + s * w * (0.2 + 0.2 * t), a[1] + h * 0.46], [a[0] + s * w * 0.09, a[1] + h * 0.26]];
+    P.detail(poly(q), s < 0 ? rgba(shade, 0.8) : rgba(lit, 0.4), { clip: me });
   }
-  // the star that went home: a new one, a little brighter than the rest, winking (smugly)
-  if (home) {
-    const x = GAP[0] * width - cam.x * 0.008;
-    const y = GAP[1] * height - cam.y * 0.02 + 20;
-    const w = 0.7 + 0.3 * Math.sin(time * 2.2);
-    glow(ctx, x, y, 26, '#fff4c8', 0.45 * w);
-    twinkle(ctx, x, y, 7 + w * 2, 0.95);
-  }
-  // the big moon, its halo breathing, soft grey seas on its face
-  {
-    const mx = width * 0.22 - cam.x * 0.01;
-    const my = 120 - cam.y * 0.02;
-    const br = Math.sin(time * 0.5);
-    glow(ctx, mx, my, 190 + br * 8, '#e0e4ff', 0.5);
-    glow(ctx, mx, my, 90, '#ffffff', 0.35);
-    ctx.fillStyle = '#f6f4ff';
-    ctx.beginPath();
-    ctx.arc(mx, my, 62, 0, TAU);
-    ctx.fill();
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(mx, my, 62, 0, TAU);
-    ctx.clip();
-    ctx.fillStyle = 'rgba(200,198,232,0.5)';
-    for (const sea of MOON_SEAS) {
-      ctx.beginPath();
-      sea.forEach(([dx, dy], i) => (i ? ctx.lineTo(mx + dx, my + dy) : ctx.moveTo(mx + dx, my + dy)));
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-  // thin night clouds drifting slowly east across the stars, each a few soft puffs, their undersides lit by the moon
-  for (const c of CLOUDS) {
-    const span = width + 900;
-    const x = ((c.x * span + time * c.sp - cam.x * 0.02) % span + span) % span - 450;
-    const y = c.y * height - cam.y * 0.03;
-    for (const [dx, dy, rx, ry] of c.puffs) {
-      ctx.save();
-      ctx.translate(x + dx, y + dy);
-      ctx.scale(1, ry / rx);
-      const g = ctx.createRadialGradient(0, rx * 0.25, 0, 0, 0, rx);
-      g.addColorStop(0, `rgba(232,234,255,${c.a.toFixed(3)})`);
-      g.addColorStop(0.82, `rgba(206,210,250,${(c.a * 0.85).toFixed(3)})`);
-      g.addColorStop(1, 'rgba(180,186,240,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(0, 0, rx, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-  // the far layer: the crag's forge glow, the Observatory's slit of light and its telescope turning slowly
-  {
-    const f = LAYERS.far;
-    ctx.save();
-    ctx.translate(-cam.x * f, dyOf(f));
-    both(ctx, farPiece());
-    const [fx, fy] = forgeOf();
-    glow(ctx, fx, fy, 40, '#ffb070', 0.35 + 0.08 * Math.sin(time * 1.3));
-    const [ox, oy] = domeOf();
-    glow(ctx, ox + 4, oy + 10, 22, '#ffe8a0', 0.5 + 0.1 * Math.sin(time * 0.9));
-    ctx.strokeStyle = '#fff0b8';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(ox + 2, oy - 6);
-    ctx.lineTo(ox + 6, oy + 20);
-    ctx.stroke();
-    const a = -0.9 + Math.sin(time * 0.12) * 0.35;
-    ctx.strokeStyle = '#dcd8f4';
-    ctx.lineWidth = 7;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(ox + 6, oy - 2);
-    ctx.lineTo(ox + 6 + Math.cos(a) * 42, oy - 2 + Math.sin(a) * 42);
-    ctx.stroke();
-    ctx.restore();
-    // the snowcaps and the haze glittering faintly far off
-    sparkles(ctx, -cam.x * f, dyOf(f), width, time, 650 - 280, 650 - 20, 36, 0.55);
-    // mist lying round the mountains' flanks, drifting east
-    for (let k = 0; k < 4; k++) mistBank(ctx, wrapX(time * (7 + k * 3) + k * 330 - cam.x * f, width + 600), 650 - 90 - k * 34 + dyOf(f), 260, 0.14, 0.2);
-  }
-  // the pine hills, mist drifting through them, frost glinting
-  {
-    const f = LAYERS.mid;
-    const ox = -cam.x * f;
-    const dy = dyOf(f);
-    const step = 520;
-    const first = Math.floor(-ox / step) - 1;
-    for (let i = first; i < first + width / step + 3; i++) {
-      ctx.save();
-      ctx.translate(i * step + ox + ((i * 97) % 90), dy);
-      both(ctx, midPiece(((i % 4) + 4) % 4));
-      ctx.restore();
-    }
-    // the mist: long soft bands drifting slowly east through the hills
-    for (let k = 0; k < 6; k++) mistBank(ctx, wrapX(time * (10 + (k % 3) * 5) + k * 260 - cam.x * f, width + 600), midY + dy - 120 + k * 30, 300, 0.18, 0.28);
-    for (let i = 0; i < 14; i++) {
-      const T = (time / (2 + (i % 5) * 0.4) + i * 0.37) % 1;
-      if (T > 0.25) continue;
-      const x = ((i * 211 + 60 - cam.x * f) % width + width) % width;
-      const y = midY + dy - 70 - ((i * 47) % 70);
-      twinkle(ctx, x, y, 1.5 + Math.sin((T / 0.25) * Math.PI) * 3, 0.8 * Math.sin((T / 0.25) * Math.PI));
-    }
-  }
-  // the near slope, rime motes drifting down
-  {
-    const f = LAYERS.near;
-    const ox = -cam.x * f;
-    const dy = dyOf(f);
-    const step = 600;
-    const first = Math.floor(-ox / step) - 1;
-    for (let i = first; i < first + width / step + 3; i++) {
-      ctx.save();
-      ctx.translate(i * step + ox, dy);
-      both(ctx, nearPiece(i));
-      ctx.restore();
-    }
-    // the slope's stiff frosted grass along its foot, each clump swaying in its own time
-    ctx.strokeStyle = 'rgba(216,226,250,0.7)';
-    ctx.lineWidth = 1.4;
-    ctx.lineCap = 'round';
-    const g0 = Math.floor(-ox / 14) - 1;
-    for (let i = g0; i < g0 + width / 14 + 2; i++) {
-      const h = ((((i * 7919) % 53) + 53) % 53) / 53;
-      const x = i * 14 + ox + h * 8;
-      const tall = 6 + h * 9;
-      const sway = Math.sin(time * (0.9 + h * 0.6) + i * 0.7) * (2 + h * 2);
-      ctx.beginPath();
-      ctx.moveTo(x, nearY + dy + 2);
-      ctx.quadraticCurveTo(x + sway * 0.3, nearY + dy - tall * 0.5, x + sway, nearY + dy - tall);
-      ctx.stroke();
-    }
-    for (let k = 0; k < 3; k++) mistBank(ctx, wrapX(time * (12 + k * 4) + k * 420 - cam.x * f, width + 600), nearY + dy - 30 - k * 40, 280, 0.12, 0.22);
-    // frost on the slope catching the moon: soft twinkles coming and going all over it
-    sparkles(ctx, ox, dy, width, time, nearY - 120, nearY - 8, 28, 0.75);
-    for (let i = 0; i < 22; i++) {
-      const u = (time * (0.03 + (i % 4) * 0.008) + i * 0.17) % 1;
-      const mx = ((i * 173 + Math.sin(time * 0.3 + i) * 24) % (width + 40) + width + 40) % (width + 40) - 20;
-      const my = nearY + dy - 300 + u * 320;
-      ctx.fillStyle = `rgba(240,246,255,${(0.6 * Math.sin(u * Math.PI)).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(mx, my, 1.4 + (i % 3) * 0.4, 0, TAU);
-      ctx.fill();
-    }
+  // bare rock coming up from below between the snow
+  for (let k = 0; k < 9; k++) {
+    const u = -0.86 + (k / 8) * 1.72 + (hash(k, seed + 5) - 0.5) * 0.12;
+    const t = h * (0.24 + 0.3 * hash(k, seed + 6)) * (1 - Math.abs(u) * 0.75);
+    const X = x + u * w;
+    const wd = w * (0.05 + 0.05 * hash(k, seed + 7));
+    const d = -u * w * 0.2;
+    const e = h * (0.04 + 0.16 * hash(k, seed + 9)); // (each runs out again lower down: they're gullies, not pillars)
+    P.detail(poly([[X + d, -t], [X + d * 0.6 + wd * 0.5, -t * 0.62], [X + d * 0.5 + wd * 0.3, -t * 0.42], [X + wd * 1.5 - d * 0.2, e * 0.2], [X + wd * 0.5 - d * 0.6, e], [X - wd * 0.5 - d * 0.3, e * 0.1], [X + d * 0.4 - wd * 0.8, -t * 0.4], [X + d * 0.7 - wd * 0.2, -t * 0.66]]), rgba(rock, 0.55), { clip: me });
   }
 }
-export { lerp, mixHex };
+const rangePiece = () => big('range', [-30, -190, RW + 30, 150], (P) => {
+  const base = 148;
+  for (const [x, h, w] of [[10, 92, 120], [180, 112, 150], [330, 78, 130], [560, 104, 150], [735, 90, 130], [830, 110, 130]]) mountain(P, x, h, w, x + 1, ['#a6b0e6', '#8d97d8', '#828bce'], base);
+  P.detail(box(-30, -80, RW + 30, base), lin(0, -80, 0, 70, [[0, 'rgba(150,146,214,0)'], [1, 'rgba(158,148,214,0.8)']]));
+  for (const [x, h, w] of [[-30, 62, 110], [92, 96, 118], [246, 58, 120], [430, 128, 168], [640, 66, 124], [745, 102, 112], [840, 60, 90]]) mountain(P, x, h, w, x + 40, ['#c3cbf4', '#7d89d2', '#6370bc'], base);
+  // the air thickens toward their feet
+  P.detail(box(-30, -60, RW + 30, base), lin(0, -60, 0, 60, [[0, 'rgba(168,152,216,0)'], [1, 'rgba(168,152,216,0.85)']]));
+});
+// Ember Crag at the west end: one blunt dark top with its forges lit; and the glow over it
+const cragPiece = () => big('crag', [-130, -152, 130, 150], (P) => {
+  P.detail(ell(0, -50, 100), rad(0, -50, 100, [[0, 'rgba(255,150,96,0.55)'], [0.5, 'rgba(255,130,110,0.22)'], [1, 'rgba(255,130,120,0)']]));
+  const me = P.detail(poly([[-124, 150], [-96, 60], [-70, 0], [-50, -18], [-44, -46], [-22, -56], [-14, -76], [12, -80], [20, -54], [40, -44], [52, -12], [80, 6], [100, 60], [124, 150]]), lin(0, -80, 0, 64, [[0, '#7a5a9c'], [0.7, '#8a7cc0'], [1, '#a898d8']]));
+  P.detail(poly([[12, -80], [20, -54], [40, -44], [52, -12], [80, 6], [100, 60], [60, 60], [6, -20], [10, -50]]), lin(0, -60, 0, 56, [[0, rgba('#4c488c', 0.4)], [1, rgba('#4c488c', 0)]]), { clip: me });
+  for (const [x, h] of [[-32, 22], [-4, 26], [26, 20]]) P.detail(box(x - 4, -62 - h, x + 4, -40, 1), '#6a5294');
+  for (const [x, y] of [[-36, -28], [-18, -40], [2, -34], [-8, -14], [22, -30], [30, -8], [-28, -4]]) P.detail(box(x - 1.7, y - 2.4, x + 1.7, y + 2.4, 1), '#ffc274');
+});
+// the Observatory at the east end, on its own hill
+const domePiece = () => big('dome', [-150, -130, 150, 170], (P) => {
+  P.detail(poly(cr([[-146, 170], [-98, 66], [-54, 4], [-26, -18], [26, -20], [56, 2], [100, 66], [146, 170]], false, 6)), lin(0, -20, 0, 84, [[0, '#7c86cc'], [0.6, '#908fd2'], [1, '#a898d8']]));
+  P.detail(box(-20, -44, 20, -14, 1), lin(-20, 0, 20, 0, [[0, '#d8dcfa'], [1, '#8d96d6']]));
+  const d = P.detail(poly([...cr([[-22, -43], [-21, -56], [-12, -68], [0, -72], [12, -68], [21, -56], [22, -43]], false, 6)]), lin(-22, 0, 22, 0, [[0, '#eef0ff'], [0.5, '#b9c1ee'], [1, '#7f8ad0']]));
+  P.detail(poly([[-3, -74], [5, -74], [8, -43], [-4, -43]]), '#ffe6a0', { clip: d });
+  for (const x of [-12, 12]) P.detail(box(x - 2, -34, x + 2, -26, 1), '#ffd890');
+});
+// its light: one long soft wedge that turns
+const beamPiece = () => big('beam', [0, -34, 300, 34], (P) => {
+  P.detail(poly([[0, -1.6], [300, -30], [300, 30], [0, 1.6]]), lin(0, 0, 300, 0, [[0, 'rgba(255,238,180,0.5)'], [0.4, 'rgba(255,238,190,0.16)'], [1, 'rgba(255,240,200,0)']]), { blur: 2 });
+});
+
+// ---------- the long hill, and the small lanterns coming over it ----------
+const HW = 1080;
+const hillY = (x) => 34 * Math.sin(x * 0.0062 + 0.4) + 13 * Math.sin(x * 0.017 + 2);
+const hillPiece = () => big('hill', [-10, -70, HW + 10, 190], (P) => {
+  const top = Array.from({ length: 56 }, (_, k) => [-10 + k * 20, hillY(-10 + k * 20)]);
+  const me = P.detail(poly([...top, [HW + 10, 190], [-10, 190]]), lin(0, -44, 0, 150, [[0, '#7079c4'], [0.4, '#5a65b4'], [1, '#7a78c2']]));
+  P.detail(poly([...top, ...top.slice().reverse().map(([x, y]) => [x, y + 3])]), rgba('#c4ccf6', 0.75), { clip: me, blur: 0.6 });
+  // long soft drifts of snow on it, and small far woods in the hollows
+  for (let k = 0; k < 9; k++) {
+    const x = 30 + k * 122 + hash(k, 6) * 40;
+    const y = hillY(x) + 26 + hash(k, 7) * 40;
+    P.detail(poly(cr([[x - 60, y], [x - 14, y - 6], [x + 44, y - 3], [x + 74, y + 5], [x + 10, y + 9], [x - 40, y + 7]], true, 6)), rgba('#aeb8ee', 0.34), { clip: me, blur: 2 });
+  }
+  for (let k = 0; k < 15; k++) {
+    const x = 20 + k * 74 + hash(k, 16) * 30;
+    for (let i = 0; i < 4; i++) {
+      const X = x + i * 8 - 12;
+      const h = 13 + hash(k, i + 20) * 11;
+      const y = hillY(X) + 5 + hash(k, i) * 4;
+      P.detail(poly(cr([[X - h * 0.3, y], [X - h * 0.12, y - h * 0.55], [X, y - h], [X + h * 0.12, y - h * 0.55], [X + h * 0.3, y]], true, 3)), mixHex('#4a569f', '#5f6ab4', hash(k, i + 5)));
+    }
+  }
+  P.detail(box(-10, 40, HW + 10, 190), lin(0, 40, 0, 180, [[0, 'rgba(150,146,214,0)'], [1, 'rgba(150,146,214,0.6)']]));
+});
+
+// ---------- the near slope ----------
+const SW = 720;
+const slopeY = (x, v) => 22 * Math.sin((x / SW) * 6.283 + v * 2.4) + 9 * Math.sin((x / SW) * 12.566 + 1);
+const tree = (P, x, y, h, c) => {
+  const w = h * 0.27;
+  for (let k = 0; k < 5; k++) {
+    const [t, b] = [y - h * (1 - k * 0.17), y - h * (0.66 - k * 0.155)];
+    const q = w * (0.34 + k * 0.17);
+    const me = P.detail(poly(cr([[x, t], [x + q * 0.42, (t + b) / 2 + 2], [x + q, b], [x + q * 0.4, b + h * 0.028], [x, b - 1], [x - q * 0.4, b + h * 0.028], [x - q, b], [x - q * 0.42, (t + b) / 2 + 2]], true, 4)), lin(x - q, 0, x + q, 0, [[0, c[0]], [0.5, c[1]], [1, c[2]]]));
+    P.detail(poly(cr([[x, t - 1], [x - q * 0.36, (t + b) / 2], [x - q * 0.92, b - 1], [x - q * 0.5, b - h * 0.02], [x - q * 0.1, (t + b) / 2 + 2]], true, 4)), rgba('#c9d4fa', 0.5), { clip: me });
+  }
+};
+const slopePiece = (v) => big(`slope:${v}`, [-40, -190, SW + 40, 260], (P) => {
+  const top = Array.from({ length: 37 }, (_, k) => [k * 20, slopeY(k * 20, 0)]);
+  // the wood along its crest, the farther trees paler; bare stretches between, so there's something to see past
+  for (const [row, c, n, s] of [[0, ['#6672b8', '#5562aa', '#4c589e'], 9, 0.72], [1, ['#5b6ab0', '#42509a', '#37448a'], 7, 1]]) for (let k = 0; k < n; k++) {
+    const u = hash(k + row * 20, v + 30);
+    const x = ((k + 0.2 + u * 0.6) / n) * SW;
+    const clear = Math.sin((x / SW) * 6.283 * 1 + v * 3 + 0.8);
+    if (clear > 0.45) continue;
+    tree(P, x, slopeY(x, 0) + 10 + row * 8, (74 + hash(k, row + v + 31) * 70) * s, c);
+  }
+  const me = P.detail(poly([...top, [SW + 0.6, 260], [0, 260]]), lin(0, -30, 0, 200, [[0, '#4c5aa6'], [0.4, '#3d4b96'], [1, '#33408a']]));
+  P.detail(poly([...top, ...top.slice().reverse().map(([x, y]) => [x, y + 4 + 3 * Math.sin((x / SW) * 37.7)])]), rgba('#a9b6ee', 0.7), { clip: me });
+});
+
+// a soft wisp
+export const puffPiece = (k) => big(`puff:${k}`, [-70, -36, 70, 36], (P) => {
+  for (const [x0, y, a] of [[-40, 8, 22], [-26, 1, 30], [-10, -3, 33], [8, -2, 34], [24, 2, 30], [40, 7, 22], [0, 7, 28]]) {
+    const x = x0 + (hash(k, x0) - 0.5) * 12;
+    P.detail(ell(x, y, a), rad(x, y, a, [[0, 'rgba(255,255,255,0.26)'], [0.3, 'rgba(255,255,255,0.2)'], [0.6, 'rgba(255,255,255,0.09)'], [1, 'rgba(255,255,255,0)']]));
+  }
+});
+
+let SKY = null;
+// `event`: seconds since the dinner bell reached the top (99: never); `home`: the star has gone back up (0..1)
+export function drawFar(ctx, t, cam, width, height, time, map, L, { event = 99, home = 0 } = {}) {
+  const down = L.H - height - cam.y; // how far up the rock the screen is
+  ctx.save();
+  if (SKY?.h !== height) {
+    const g = ctx.createLinearGradient(0, 0, 0, height);
+    [[0, '#152152'], [0.3, '#243679'], [0.58, '#46559f'], [0.8, '#8278bc'], [1, '#b88cba']].forEach(([u, c]) => g.addColorStop(u, c));
+    SKY = { h: height, g };
+  }
+  ctx.fillStyle = SKY.g;
+  ctx.fillRect(0, 0, width, height);
+  const [mx, my] = moonAt(width, height, cam, L.H);
+  put(ctx, nebula(), width * 0.36, height * 0.26, 1.15);
+  // they swing on round the moon at the bell, get a little way, and slip back to where they stopped
+  const s = event > 0 && event < 8 ? event : 0;
+  const turn = s ? 0.5 * Math.sin(Math.min(1, s / 2.4) * 1.5708) ** 2 * (s < 3.4 ? 1 : Math.cos(Math.min(1, (s - 3.4) / 4) * 1.5708) ** 2) : 0;
+  const lit = s ? Math.min(1, s * 2) * Math.min(1, (8 - s) / 2) : 0;
+  for (const [a, r, z, b] of STARS) {
+    const [x, y] = [mx + Math.cos(a + turn) * r, my + Math.sin(a + turn) * r * 0.82];
+    if (x < -4 || x > width + 4 || y < -4 || y > height * 0.72) continue;
+    const w = 0.62 + 0.38 * Math.sin(time * 1.3 + b) * Math.sin(time * 0.47 + b * 2);
+    ctx.globalAlpha = Math.min(1, (0.34 + 0.6 * w) * (1 - (y / height) * 0.9) + lit * 0.4);
+    ctx.fillStyle = z > 1.2 ? '#fff3cf' : '#e6ebff';
+    ctx.beginPath();
+    ctx.arc(x, y, z * (1 + lit * 0.5), 0, 6.283);
+    ctx.fill();
+    if (z > 1.35) star(ctx, x, y, z * (2.6 + 1.8 * w + lit * 2), 0.6);
+  }
+  ctx.globalAlpha = 1;
+  put(ctx, moonPiece(), mx, my);
+  // the gap where one is missing: a faint ring of dust; once it's back, it sits there looking pleased with itself
+  const [gx, gy] = [mx + GAPSTAR[0], my + GAPSTAR[1]];
+  if (home < 0.5) {
+    ctx.strokeStyle = 'rgba(226,232,255,0.5)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([1.5, 3.4]);
+    ctx.stroke(starPath(gx, gy, 9, 0.1));
+    ctx.setLineDash([]);
+  } else {
+    // (every so often it preens: a tilt one way, a tilt back, and a bright glint off one point)
+    const w = mod(time, 7);
+    const p = w < 1.6 ? Math.sin((w / 1.6) * 6.283) * 0.3 * Math.sin((w / 1.6) * Math.PI) : 0;
+    ctx.save();
+    ctx.translate(gx, gy);
+    ctx.rotate(p);
+    put(ctx, newStar(), 0, 0, 1 + 0.06 * Math.sin(time * 1.7));
+    ctx.restore();
+    const g = w > 1.5 && w < 2.3 ? Math.sin(((w - 1.5) / 0.8) * Math.PI) : 0;
+    if (g > 0.02) star(ctx, gx + 7, gy - 6, 7 * g, 0.9 * g);
+  }
+  shooting(ctx, width, height, time, s);
+
+  // ---------- land ----------
+  const [, range, hill, slope] = BACK;
+  let y = height * 0.54 + down * 0.05;
+  const rx = -cam.x * range.f;
+  put(ctx, rangePiece(), rx, y);
+  put(ctx, cragPiece(), 64 + rx, y - 8, 0.9, 0.92 + 0.08 * Math.sin(time * 0.9));
+  const dx = 640 + (L.WIDTH - width) * range.f - 58 + rx;
+  put(ctx, domePiece(), dx, y - 66);
+  const a = phase(map, 'beam', time, 0.32);
+  const reach = Math.cos(a);
+  ctx.save();
+  ctx.translate(dx, y - 66 - 58);
+  ctx.rotate(reach > 0 ? -0.5 - 0.1 * Math.sin(a) : Math.PI + 0.5 + 0.1 * Math.sin(a));
+  ctx.scale(Math.max(0.05, Math.abs(reach)), 1);
+  ctx.globalAlpha = 0.25 + 0.75 * Math.abs(reach);
+  drawPiece(ctx, beamPiece(), 'fill');
+  ctx.restore();
+  y = height * 0.63 + down * 0.09;
+  const hx = -cam.x * hill.f;
+  put(ctx, hillPiece(), hx, y);
+  walkers(ctx, map, hx, y, width, time);
+  y = height * 0.72 + down * 0.15; // (less up and down than along, or the wood would drop out of sight half way up)
+  ctx.fillStyle = '#33408a';
+  if (y + 250 < height) ctx.fillRect(0, y + 250, width, height);
+  const sx = -cam.x * slope.f;
+  for (let k = Math.floor(-sx / SW) - 1; k * SW + sx < width + 60; k++) if ((k + 1) * SW + sx > -60) put(ctx, slopePiece(mod(k, 3)), k * SW + sx, y);
+  for (let k = 0; k < 4; k++) {
+    const u = mod(time * 0.011 + k * 0.27, 1);
+    put(ctx, puffPiece(k % 3), u * (width + 420) - 210, y + 26 + 12 * Math.sin(k * 2 + time * 0.1), 2.5, 0.34 * Math.sin(u * Math.PI), 0.9);
+  }
+  ctx.restore();
+  void t;
+}
+const newStar = () => big('newstar', [-40, -40, 40, 40], (P) => {
+  P.detail(ell(0, 0, 38), rad(0, 0, 38, [[0, 'rgba(255,236,168,0.75)'], [0.35, 'rgba(255,220,140,0.25)'], [1, 'rgba(255,220,140,0)']]));
+  P.detail(starPath(0, 0, 11, 0.1), rad(0, 0, 12, [[0, '#fffdf0'], [1, '#ffd876']]));
+});
+// the line of lanterns coming over the hill: some way apart, bobbing as they're carried
+function walkers(ctx, map, hx, y, width, time) {
+  const N = 13;
+  for (let k = 0; k < N; k++) {
+    const x = mod(time * 7.5 + k * (HW / N) + hash(k, 50) * 34, HW);
+    const X = x + hx;
+    if (X < -12 || X > width + 12) continue;
+    const Y = y + hillY(x) - 6 - Math.abs(Math.sin(time * 3.4 + k * 1.9)) * 1.4;
+    const a = Math.min(1, x / 60, (HW - x) / 60);
+    put(ctx, walkLight(), X, Y, 1, a);
+  }
+  void map;
+}
+const walkLight = () => big('walk', [-14, -14, 14, 14], (P) => {
+  P.detail(ell(0, 0, 13), rad(0, 0, 13, [[0, 'rgba(255,206,120,0.7)'], [0.4, 'rgba(255,190,110,0.22)'], [1, 'rgba(255,190,110,0)']]));
+  P.detail(ell(0, 0, 2, 2.4), '#fff0c0');
+});
+const streak = () => big('streak', [-92, -5, 8, 5], (P) => {
+  P.detail(poly(cr([[-90, 0], [-40, -1.2], [0, -2.6], [4, 0], [0, 2.6], [-40, 1.2]], true, 4)), lin(-90, 0, 4, 0, [[0, 'rgba(255,246,210,0)'], [0.7, 'rgba(255,240,190,0.6)'], [1, '#ffffff']]));
+});
+// at the bell they fall in a handful; the rest of the time, one every so often
+function shooting(ctx, width, height, time, s) {
+  const one = (u, k) => {
+    if (u <= 0 || u >= 1) return;
+    const x = width * (0.06 + 0.17 * k) + u * 250;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, u * 6) * (1 - u);
+    ctx.translate(x, height * (0.05 + 0.07 * ((k * 3) % 4)) + u * 96 + u * u * 24);
+    ctx.rotate(0.4 + u * 0.16);
+    drawPiece(ctx, streak(), 'fill');
+    ctx.restore();
+  };
+  if (s) for (let k = 0; k < 6; k++) one((s - 0.2 - k * 0.42) / 1.1, k);
+  else one((mod(time, 17) - 9) / 1.1, Math.floor(time / 17) % 5);
+}
+void C;

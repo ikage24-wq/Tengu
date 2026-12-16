@@ -71,11 +71,6 @@ export const STYLES = {
   ecParty: { font: [700, 'normal', 'Cherry Swash', 8], fill: '#ffffff', line: '#c45a86', spacing: 0.6, board: 'scallop', b: ['#ffe0ec', '#ff9ec0', '#c45a86'] },
   ecRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#fff4e2', line: '#7a3428', spacing: 0.5, board: 'plank', b: ['#f0a888', '#c86a50', '#8a4030'] },
   ecNote: { font: [700, 'normal', 'Mali', 5.5], fill: '#6a3a4a', line: null, spacing: 0, board: 'none' },
-  // Moonlit Ridge (2026-12-06), the frosty night ridge: the marshmallow sign hand-painted by the pack, a careful round
-  // hand in violet with its one red plea; the road signs a frost-pale carved serif on moonlit lilac planks
-  mrSign: { font: [700, 'normal', 'Mali', 7.5], fill: '#4a3a7a', line: null, spacing: 0.4, board: 'none' },
-  mrPlea: { font: [700, 'normal', 'Cherry Swash', 8.5], fill: '#e05a6e', line: '#fff6f0', spacing: 0.6, board: 'none' },
-  mrRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f4ff', line: '#4a427e', spacing: 0.5, board: 'plank', b: ['#e4e0fa', '#a8a0d8', '#5e5898'] },
   // the Tanuki Tea Terraces: the road signs in a fresh green italic; Sencha's stall in a showman's swash with a
   // too-earnest small print under it and a doodled price; each temperature sign its own temper (HOT in heavy capitals,
   // warm in a relaxed italic, cool in a calm round hand, ICED in thin frosty capitals spaced wide)

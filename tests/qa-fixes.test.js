@@ -87,7 +87,7 @@ test('flyers chasing you below a cliff stay out of the ground, and float home af
 
 test('a bot whose path is cleared mid-climb finishes the climb instead of hanging on the rope', () => {
   withRandom(4, () => {
-    const world = field('ridge');
+    const world = field('woods');
     const bot = partyMembers(world.bots)[0];
     for (let i = 0; i < 30; i++) step(world);
     const rope = world.map.ropes[0];

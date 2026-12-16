@@ -34,7 +34,7 @@ const WANT = {
   tea: { ledges: { step: 'stone', terrace: 'grass', summit: 'stone', board: 'wood', cube: 'stone', garnish: 'stone', spoon: 'stone' }, floor: [[200, 'stone'], [2500, 'stone']] },
   // (its chandelier goes up and down: tests/sunpipes.test.js)
   cave: { ledges: { shelf: 'crystal', pipe: 'crystal', slab: 'crystal', dock: 'crystal' } },
-  ridge: { ledges: { lintel: 'stone', hill: 'grass', tor: 'stone', peak: 'stone' }, floor: [[400, 'grass']] },
+  ridge: { ledges: { street: 'stone', top: 'stone', crag: 'stone', bridge: 'wood', lid: 'wood' }, floor: [[400, 'grass']] },
   springs: { ledges: { deck: 'wood', roof: 'stone', plank: 'wood', ledge: 'stone', top: 'snow', jetty: 'wood' } },
   peak: { ledges: { ledge: 'snow', summit: 'snow', cloud: 'cloud' }, floor: [[200, 'snow']], room: [[500, 'snow'], [1000, 'grass'], [2000, 'grass'], [2500, 'snow']] },
   sky: { ledges: { soil: 'grass', moss: 'grass', bank: 'grass', dock: 'wood', step: 'cloud', terrace: 'cloud' } },
