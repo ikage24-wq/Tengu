@@ -13,10 +13,11 @@ import { TAU, lerp, clamp, smoothU, mixHex, rgba, paintAhead } from '../bossart/
 import { drawGlobe } from '../gacha.js';
 import { puff } from '../fxkit.js';
 import { phase } from '../phase.js';
+import { passed, settle } from '../livekit.js';
 import { layoutOf, TIDE } from './layout.js';
 import { drawFar } from './back.js';
-import { INK, TAR, PAINTS, BRASS, RAW, ROPE, SAIL, VIOLET, hash, both, at, stand, glow, cord, ladder, wordWide } from './paint.js';
-import { DEPTH, fittings, side, stem, gun, portRing, berthview, curtain, gangplank, walk, dock, ring, rail, roperail, rock, oar } from './ships.js';
+import { INK, TAR, PAINTS, BRASS, RAW, ROPE, IRON, SAIL, VIOLET, hash, both, at, stand, glow, cord, ladder, wordWide } from './paint.js';
+import { DEPTH, fittings, side, dockend, gun, portRing, berthview, curtain, gangplank, walk, dock, ring, rail, roperail, rock, oar } from './ships.js';
 import { boathouse, paintpot, balcony, fishstall, hungFish, tag, cart, mast, tub, CLOCK, clockface, chain, padlock, yard, nest, flag, flagfly, office, pooprail, lantern, teacup, FOUNTAIN, fountain, partyboard, STOVE, stove, potlid, SHED, workshed } from './houses.js';
 import { MOTH, mothhall, mothwing, mothlamp, galleon, eel, bowsprit, bulwark, ratlines, cradle, flowerpot, nightmarket, SOMEDAY, someday, patched, warehouse, storedoor, gallery } from './fleet.js';
 import { netrack, hungnet, BISCUIT, steamer, paddles, biscuit, berthsign, LIGHT, lighthouse, lamproom, spyglass, gateview, ribgate, pierarch, HEAD, lamppost, mothhalf, DIP, dipback, dipfront, dipcrank, fishnook, loot, pennant, hanger, crate, shoe, squintkit } from './docks.js';
@@ -38,7 +39,7 @@ function use(map) {
   KEY = lay.key;
   L = lay;
   SHIPS = L.SHIPS.map((s) => {
-    const nameSize = Math.min(25, ((s.x1 - s.x0) * (s.c === 'tar' ? 0.56 : 0.6)) / wordWide(s.name, 1));
+    const nameSize = Math.min(20, ((s.x1 - s.x0) * (s.c === 'tar' ? 0.56 : 0.5)) / wordWide(s.name, 1));
     const q = { ...s, nameSize, nameWide: wordWide(s.name, nameSize) };
     return { ...q, wl: L.WATER - s.y, fit: fittings(q) };
   });
@@ -110,12 +111,17 @@ function steam(ctx, x, y, time, { n = 4, rise = 34, speed = 0.5, r0 = 2, r1 = 6,
   }
 }
 
+// The swell that goes under the whole town, west to east: every moored thing dips to it in its turn, swings and settles.
+// `k` how far it swings, `wait` how late it answers, `freq` how quick (small things quick, big things slow).
+const SWELL = { every: 9, speed: 330 };
+const sway = (x, time, k, o) => k * settle(passed(x, time, SWELL), o);
+
 // the wind, back or not (the story brings it): 0 the calm the town was stuck in, 1 a fresh breeze
 const windy = (map, time) => toward(map, 'wind', map.hb?.wind ? 1 : 0, time, 0.6);
 function colours(ctx, map, x, y, time, k = 1) {
   const w = windy(map, time);
   if (w > 0.5) at(ctx, flagfly(Math.floor(phase(map, `harbor:flag${Math.round(x)}`, time, 9)) % 8), x, y, 0, k);
-  else at(ctx, flag(), x, y, -w + Math.sin(time * 0.6 + x) * 0.012, k);
+  else at(ctx, flag(), x, y, -w + sway(x, time, 0.12, { freq: 3.2 }), k);
 }
 
 // ---------- the far view ----------
@@ -133,11 +139,7 @@ export function drawHarborGround(ctx, map, cam, width, time) {
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
   const see = (x0, x1) => vis(cam, width, x0, x1);
-  // the curled posts at each ship's ends, the rails along her back, the rope rails ashore
-  for (const s of SHIPS) {
-    if (see(s.x0 - 40, s.x0 + 40)) stand(ctx, stem(s.c, -1), s.x0 + 18, s.y);
-    if (see(s.x1 - 40, s.x1 + 40)) stand(ctx, stem(s.c, 1), s.x1 - 18, s.y);
-  }
+  // the rails along each ship's back, the rope rails ashore
   for (const r of RAILS) if (see(r.x, r.x + r.w)) stand(ctx, rail(r.w, r.c, r.n), r.x, r.y);
   // the Sea Biscuit, behind the docks
   if (L.BERTH && see(L.BERTH.x - 110, L.BERTH.x + 120)) seaBiscuit(ctx, map, L.BERTH.x + 4, L.GY - 20, time);
@@ -187,7 +189,7 @@ export function drawHarborGround(ctx, map, cam, width, time) {
     const { x, y } = L.NETRACK;
     stand(ctx, netrack(), x, y);
     const k = brush(map, `net`, x, time);
-    at(ctx, hungnet(), x, y - 55, k * 0.1, 1, 1);
+    at(ctx, hungnet(), x, y - 55, k * 0.1 + sway(x, time, 0.07, { freq: 3 }), 1, 1 + sway(x, time, 0.05, { freq: 3, wait: 0.3 }));
     for (let j = 0; j < 4; j++) {
       const u = (time * 0.42 + j * 0.27) % 1;
       if (u < 0.6) dot(ctx, x - 28 + j * 20, y - 14 + 14 * (u / 0.6) ** 2, 1, 1.7, '#8ad8f0');
@@ -241,7 +243,7 @@ function house(ctx, map, h, time) {
   const shelf = L.BALCONIES.find((b) => Math.abs(b.x + b.w / 2 - h.x) < 8);
   const px = h.x + (shelf ? 7 : h.w * 0.25);
   const line0 = h.y - h.h * 0.7;
-  const sw = Math.sin(time * 0.9 + h.x) * 0.04;
+  const sw = sway(h.x, time, 0.32, { freq: 4.4, damp: 0.7 });
   // ...off the shelf where there is one, else off a brass peg in the planks
   cordTo(ctx, px, shelf ? Math.min(shelf.y + 10, line0 - 5) : line0 - 22, px, line0 - 4);
   if (!shelf) {
@@ -261,8 +263,8 @@ function stall(ctx, map, time) {
   stand(ctx, fishstall(), x, y);
   // the catch, hung from the gunwale with its papers in order
   const row = [[-44, 0], [-27, 1], [27, 2], [45, 3]];
-  for (const [dx, n] of row) at(ctx, hungFish(n), x + dx, y - 54, brush(map, `fish${n}`, x + dx, time, 30) * 0.5 + Math.sin(time * 1.1 + n * 2) * 0.03);
-  at(ctx, tag('NOT STOLEN'), x, y - 54, brush(map, 'tag', x, time, 34) * 0.3 + Math.sin(time * 0.9) * 0.02);
+  for (const [dx, n] of row) at(ctx, hungFish(n), x + dx, y - 54, brush(map, `fish${n}`, x + dx, time, 30) * 0.5 + sway(x + dx, time, 0.45, { freq: 5.2, wait: 0.08 * n }));
+  at(ctx, tag('NOT STOLEN'), x, y - 54, brush(map, 'tag', x, time, 34) * 0.3 + sway(x, time, 0.2, { freq: 4 }));
   const k = Math.floor(time * 0.8);
   star(ctx, x - 50 + 100 * hash(k * 3.1), y - 40 + 5 * hash(k), 4 * Math.sin(((time * 0.8) % 1) * Math.PI), 0.95);
 }
@@ -329,7 +331,7 @@ function harborOffice(ctx, map, time) {
   } else steam(ctx, tx, ty - 9, time, { n: 2, rise: 12, r0: 1, r1: 2.6, a: 0.6, sway: 1 });
   if (L.POOP) {
     stand(ctx, pooprail(L.POOP.w), L.POOP.mid, L.POOP.y);
-    for (const s of [-1, 1]) at(ctx, lantern(), L.POOP.mid + (s * L.POOP.w) / 2, L.POOP.y - 38);
+    for (const s of [-1, 1]) at(ctx, lantern(), L.POOP.mid + (s * L.POOP.w) / 2, L.POOP.y - 38, sway(L.POOP.mid + s * 80, time, 0.09, { freq: 4 }));
   }
 }
 
@@ -343,15 +345,36 @@ function fountainOf(ctx, map, time) {
   const top = y + FOUNTAIN.top;
   const pool = y + FOUNTAIN.tub;
   const h = t < 0.8 ? 5 : 15 + burst * 25;
-  for (const s of [-1, 1]) for (const [w, c, lw] of [[17, '#58b4e4', 5], [17, '#c8f2ff', 3], [30, '#58b4e4', 3.6], [30, '#e8fbff', 1.8]]) {
-    ctx.strokeStyle = c;
-    ctx.lineWidth = lw;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x + s * 2, top - 2);
-    ctx.bezierCurveTo(x + s * 5, top - h * 1.2, x + s * w, top - h, x + s * (w + 6 + 8 * burst), pool - 2);
-    ctx.stroke();
-  }
+  // the water: a fat soft head over the cannon's mouth, two ropes of it curling down each side, thick where they leave it
+  // and breaking up before they land
+  const jet = (reach, up, w, c) => {
+    for (const s of [-1, 1]) {
+      const at1 = (u) => [x + s * reach * (1 - (1 - u) ** 1.7), top - up * 4 * u * (1 - u) * (1 - u * 0.3) + (pool - top) * u ** 2.3];
+      const pts = [];
+      for (let k = 0; k <= 14; k++) pts.push(at1(k / 14));
+      const L1 = [];
+      const R1 = [];
+      pts.forEach(([px, py], k) => {
+        const u = k / 14;
+        const [a, b] = [pts[Math.max(0, k - 1)], pts[Math.min(14, k + 1)]];
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const t = w * (0.55 + 0.6 * Math.sin(Math.PI * (0.15 + 0.8 * u))) * (1 + 0.16 * Math.sin(u * 11 - time * 9 + s)) * 0.5;
+        L1.push([px - ((b[1] - a[1]) / d) * t, py + ((b[0] - a[0]) / d) * t]);
+        R1.push([px + ((b[1] - a[1]) / d) * t, py - ((b[0] - a[0]) / d) * t]);
+      });
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      for (const q of [...L1, ...R1.reverse()]) ctx.lineTo(...q);
+      ctx.fill();
+    }
+  };
+  jet(36 + 8 * burst, h * 0.34, 9, 'rgba(150,214,246,0.8)');
+  jet(21 + 5 * burst, h * 0.44, 10, 'rgba(188,234,252,0.9)');
+  jet(34 + 8 * burst, h * 0.37, 3, 'rgba(255,255,255,0.9)');
+  jet(19 + 5 * burst, h * 0.48, 3, 'rgba(255,255,255,0.95)');
+  for (const [dx, r, c] of [[0, 8.4, '#bfe9fb'], [-5.5, 6, '#d8f3fd'], [5.5, 6, '#d8f3fd'], [-1.5, 5, '#ffffff']]) dot(ctx, x + dx, top - h * 0.14 - (dx ? 0 : 2) - 1.6 * Math.sin(time * 7 + dx), r, r * 0.82, c);
+  // foam where it comes down
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) dot(ctx, x + s * ([36, 21, 30, 42][k] + 6 * burst), pool - 1 - 1.2 * Math.abs(Math.sin(time * 6 + k * 2 + s)), 4.6 - k * 0.6, 2.4, 'rgba(255,255,255,0.9)');
   for (let k = 0; k < 12; k++) {
     const u = (time * 1.1 + k / 12) % 1;
     const s = k % 2 ? 1 : -1;
@@ -464,10 +487,10 @@ function maiden(ctx, map, time) {
   at(ctx, bowsprit(), x0 + g.w - 8, y + c[2] - 12);
   both1(ctx, galleon(drawn(g)), x0, y);
   // the eel at her bow looks at you from the side of her eye, and pretends she didn't
-  const bob = Math.sin(time * 0.8) * 0.02;
+  const bob = sway(x0 + g.w, time, 0.06, { freq: 2.2, damp: 0.6 });
   at(ctx, eel(), x0 + g.w + 12, y + c[2] - 26, bob);
   // the cradle over her bow, where somebody stopped for lunch
-  at(ctx, cradle(), x0 + c[0] + 84, y + c[2] + 6, Math.sin(time * 0.7) * 0.03, 0.8);
+  at(ctx, cradle(), x0 + c[0] + 84, y + c[2] + 6, sway(x0 + c[0] + 84, time, 0.13, { freq: 2.9, damp: 0.55 }), 0.8);
   // Slick's market opens after dark
   if (L.NIGHTMARKET && night > 0.05) {
     ctx.save();
@@ -624,6 +647,7 @@ function street(ctx, map, cam, width, time) {
   for (const q of LEVEL) if (q.kind === 'dock' && see(q.x, q.x + q.w)) both1(ctx, dock(q.w, q.n, DEPTH - 2, q.x > 400 ? 'e' : 'w'), q.x, L.GY);
   for (const [a, b] of L.STONE) for (let x = a + 90; x < b - 30; x += 190) if (see(x - 20, x + 20)) both1(ctx, ring(), x, L.GY + 24);
   for (const q of LEVEL) if (q.kind === 'walk' && see(q.x, q.x + q.w)) both1(ctx, walk(q.w, q.n, DEPTH - 2), q.x, L.GY);
+  for (const [a, b] of L.STONE) for (const [x, d] of [[a, -1], [b, 1]]) if (x > 4 && x < map.width - 4 && see(x - 30, x + 30)) both1(ctx, dockend(d, DEPTH - 2), x, L.GY);
   for (const q of SHIPS) if (see(q.x0 - 20, q.x1 + 20)) shipSide(ctx, map, q, time, see);
   for (const [a, b, ya, yb] of L.GANGS) if (see(a - 10, b + 10)) both1(ctx, gangplank(b - a, yb - ya, Math.round(a)), a, ya);
   water(ctx, map, cam, width, time);
@@ -719,6 +743,22 @@ function water(ctx, map, cam, width, time) {
     ctx.fill();
   }
   ctx.restore();
+  // the swell coming through: a long soft shoulder of light, with a line of foam on it where it lifts the hulls
+  {
+    const T = SWELL.every * SWELL.speed;
+    const first = (((time * SWELL.speed) % T) + T) % T;
+    for (let x = first - T; x < cam.x + width + 240; x += T) {
+      if (x < cam.x - 240) continue;
+      ctx.fillStyle = 'rgba(220,252,250,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 3, 150, 9, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.beginPath();
+      ctx.ellipse(x - 8, y - 0.4, 92, 2, 0, 0, TAU);
+      ctx.fill();
+    }
+  }
   // where it meets each hull, a thin bright lip
   line(ctx, [[cam.x - 4, y + 0.4], [cam.x + width + 4, y + 0.4]], 'rgba(226,255,250,0.5)', 1.2);
   if (L.FISHNOOK) {
@@ -791,7 +831,7 @@ function lootnet(ctx, map, time) {
   const sp = map.springs?.find((q) => q.art === 'lootnet');
   const u = sp?.firedAt == null ? 9 : (map.clock ?? 0) - sp.firedAt;
   const fx = sp?.firedX ?? N.mid;
-  const kick = u >= 0 && u < 1.8 ? Math.cos(u * 13) * Math.exp(-u * 3) : 0;
+  const kick = (u >= 0 && u < 1.8 ? Math.cos(u * 13) * Math.exp(-u * 3) : 0) + sway(N.mid, time, 0.16, { freq: 3 });
   const dip = (x) => kick * 16 * Math.exp(-(((x - fx) / 90) ** 2)) * Math.min(1, (x - N.x) / 50, (N.x + N.w - x) / 50);
   const top = (x) => yAt(x) + dip(x);
   const belly = (v) => 36 * Math.sin(Math.PI * clamp(v, 0, 1)) ** 0.7 + kick * 7 * Math.sin(Math.PI * v);
@@ -811,7 +851,7 @@ function lootnet(ctx, map, time) {
   for (const [v, n] of LOOT) {
     const x = N.x + N.w * v;
     const hop = u >= 0 && u < 1 ? Math.max(0, Math.sin(clamp((u - 0.04) / 0.5, 0, 1) * Math.PI)) * 12 * Math.exp(-(((x - fx) / 110) ** 2)) : 0;
-    at(ctx, loot(n), x, top(x) + belly(v) - 17 - hop, (hash(n + 3) - 0.5) * 0.7 + Math.sin(time * 0.8 + n * 1.7) * 0.03 + kick * 0.15 * (n % 2 ? 1 : -1), 0.94);
+    at(ctx, loot(n), x, top(x) + belly(v) - 17 - hop, (hash(n + 3) - 0.5) * 0.7 + sway(x, time, 0.26, { freq: 3.4, wait: 0.1 }) + kick * 0.15 * (n % 2 ? 1 : -1), 0.94);
   }
   // the net over them, knotted
   const mesh = (c, w) => {
@@ -871,7 +911,7 @@ function flagbridge(ctx, map, time) {
     const x = lerp(B.x, end, k / n);
     const on = you && Math.abs(you.y - yAt(you.x)) < 6 && Math.abs(you.x - x) < 60;
     const shake = toward(map, `pn:${k}`, on ? 1 : 0, time, 2.4);
-    at(ctx, pennant(k), x, yAt(x) + 8, Math.sin(time * 0.7 + k) * 0.03 + Math.sin(time * 9 + k * 2) * 0.2 * shake - blow * (0.5 + 0.22 * Math.sin(time * 4.2 + k * 1.3)));
+    at(ctx, pennant(k), x, yAt(x) + 8, sway(x, time, 0.55, { freq: 4.6, wait: 0.05 * (k % 3) }) + Math.sin(time * 9 + k * 2) * 0.2 * shake - blow * (0.5 + 0.22 * Math.sin(time * 4.2 + k * 1.3)));
   }
   const m = Math.round(B.w / 13);
   for (let k = 0; k < m; k++) {
@@ -902,7 +942,7 @@ function zip(ctx, map, time) {
   const [hx, hy] = [lerp(z.x1, z.x2, u), lerp(z.y1, z.y2, u)];
   cord(ctx, [[z.x1 - 22, z.y1 - 4], [z.x1, z.y1], [(z.x1 + hx) / 2, (z.y1 + hy) / 2], [hx, hy], [z.x2, z.y2]], 3.2);
   const spin = phase(map, 'harbor:hanger', time, ride ? 9 : 0.4);
-  at(ctx, hanger(), hx, hy, ride ? 0.1 * Math.sin(time * 5) - 0.12 : 0.03 * Math.sin(time * 0.9 + spin * 0));
+  at(ctx, hanger(), hx, hy, ride ? 0.1 * Math.sin(time * 5) - 0.12 : sway(hx, time, 0.2, { freq: 3.8 }) + spin * 0);
   if (ride) for (let k = 0; k < 3; k++) {
     const q = (time * 5 + k / 3) % 1;
     dot(ctx, hx - 4 - q * 12, hy - 2 - 5 * Math.sin(q * Math.PI) + k * 2, 1.4 * (1 - q), 1.4 * (1 - q), '#ffe070');
@@ -989,7 +1029,7 @@ function sparks(ctx, map, time) {
   line(ctx, [[0, 0], [21, 6]], RAW[1], 2.6);
   ctx.translate(22, 6.4);
   ctx.rotate(0.28);
-  ctx.fillStyle = '#1c1c3a';
+  ctx.fillStyle = IRON[3];
   ctx.fillRect(-4.6, -7, 9.2, 13);
   ctx.fillStyle = '#8a94b0';
   ctx.fillRect(-3.4, -5.8, 6.8, 10.6);

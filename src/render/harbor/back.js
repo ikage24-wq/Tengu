@@ -108,26 +108,27 @@ const sea = (w, h) => piece(`hb:sea:${w}:${h}:far`, [0, -1, w, h], (P) => {
 
 // ---------- the rest of the fleet, behind the town ----------
 // One of them, `n` her colour and how far the painters got; (0, 0) her waterline amidships
-const MOOR = { w: 262, step: 188 };
+// (few, far apart and pale: what stands behind the street is there to be looked past, 2026-12-16)
+const MOOR = { w: 262, step: 318 };
 const moored = (n) => piece(`hb:moored:${n}:mid`, [-150, -268, 150, 8], (P) => {
   const C = [PAINTS.sky, PAINTS.pink, PAINTS.tar, PAINTS.mint, PAINTS.butter, PAINTS.coral][n % 6];
-  const q = 0.5;
+  const q = 0.7;
   const D = (c) => haze(c, q);
   const T = [D(TAR[0]), D(TAR[1]), D(TAR[2]), D(TAR[3])];
   const f = n % 2 ? -1 : 1;
   const at = (p) => p.map(([x, y]) => [x * f, y]);
-  const masts = [[-70, 190 + 30 * hash(n)], [4, 238 + 24 * hash(n + 1)], [72, 178 + 30 * hash(n + 2)]];
+  const masts = n % 2 ? [[-62, 178 + 24 * hash(n)], [30, 226 + 24 * hash(n + 1)]] : [[-8, 232 + 24 * hash(n + 1)]];
   // rigging first: shrouds fanning down to her rail, a stay from mast to mast
-  for (const [x, t] of masts) for (const s of [-1, 1]) for (let k = 1; k < 4; k++) P.stroke(at([[x, -t * 0.86], [x + s * (10 + k * 7), -36]]), rgba(T[2], 0.6), 1.1);
-  for (let k = 1; k < 3; k++) P.stroke(cr(at([[masts[k - 1][0], -masts[k - 1][1]], [(masts[k - 1][0] + masts[k][0]) / 2, -Math.min(masts[k - 1][1], masts[k][1]) * 0.86], [masts[k][0], -masts[k][1] * 0.9]]), false, 6), rgba(T[2], 0.7), 1.3);
+  for (const [x, t] of masts) for (const s of [-1, 1]) P.stroke(at([[x, -t * 0.86], [x + s * 30, -40]]), rgba(T[2], 0.5), 1.2);
+  for (let k = 1; k < masts.length; k++) P.stroke(cr(at([[masts[k - 1][0], -masts[k - 1][1]], [(masts[k - 1][0] + masts[k][0]) / 2, -Math.min(masts[k - 1][1], masts[k][1]) * 0.86], [masts[k][0], -masts[k][1] * 0.9]]), false, 6), rgba(T[2], 0.7), 1.3);
   masts.forEach(([x, t], i) => {
     P.detail(poly(at([[x - 4, -30], [x - 2, -t], [x + 2, -t], [x + 4, -30]])), lin(-4, 0, 4, 0, [[0, T[1]], [1, T[2]]]));
     P.detail(ell(x * f, -t, 3, 3), D('#fcd25c'));
-    for (let j = 0; j < 2 + (i === 1 ? 1 : 0); j++) {
-      const y = -t * (0.9 - j * 0.24);
-      const w = (28 + 8 * j) * (i === 1 ? 1.16 : 1);
+    for (let j = 0; j < 2; j++) {
+      const y = -t * (0.88 - j * 0.3);
+      const w = (36 + 13 * j) * (i === 1 ? 1.1 : 1);
       // furled, mostly; one hanging loose to dry
-      if ((n + i + j) % 5 === 0) P.detail(smooth(at([[x - w * 0.9, y + 2], [x, y + 4], [x + w * 0.9, y + 2], [x + w * 0.76, y + 34], [x + w * 0.3, y + 42], [x - w * 0.2, y + 38], [x - w * 0.74, y + 43]]), 5), lin((x - w) * f, 0, (x + w) * f, 0, [[0, D('#fffaf0')], [1, D('#e4c4d0')]]));
+      if ((n + i + j) % 3 === 0) P.detail(smooth(at([[x - w * 0.9, y + 2], [x, y + 4], [x + w * 0.9, y + 2], [x + w * 0.76, y + 34], [x + w * 0.3, y + 42], [x - w * 0.2, y + 38], [x - w * 0.74, y + 43]]), 5), lin((x - w) * f, 0, (x + w) * f, 0, [[0, D('#fffaf0')], [1, D('#e4c4d0')]]));
       else {
         const l = [];
         for (let k = 0; k <= 16; k++) l.push([x - w * 0.92 + (w * 1.84 * k) / 16, y + 5 + 4.6 * Math.abs(Math.sin((k / 16) * Math.PI * 3)) * Math.min(1, k / 3, (16 - k) / 3)]);
@@ -137,7 +138,7 @@ const moored = (n) => piece(`hb:moored:${n}:mid`, [-150, -268, 150, 8], (P) => {
     }
   });
   // her hull, high stern to low waist to bow
-  const hull = poly(cr(at([[-128, -74], [-96, -70], [-84, -50], [60, -46], [78, -58], [124, -70], [136, -80], [126, -40], [106, -8], [96, 4], [-108, 4], [-122, -20]]), true, 3));
+  const hull = poly(cr(at([[-128, -74], [-96, -70], [-84, -50], [60, -46], [78, -58], [124, -70], [138, -82], [131, -44], [121, -12], [118, 6], [-120, 6], [-127, -26]]), true, 9));
   P.detail(hull, lin(0, -76, 0, 4, [[0, T[1]], [1, T[2]]]));
   const reach = [-40, 130, -140, 60, 10, 96][n % 6];
   if (reach > -130) {
@@ -149,7 +150,7 @@ const moored = (n) => piece(`hb:moored:${n}:mid`, [-150, -268, 150, 8], (P) => {
   for (const y of [-50, -38, -26, -14]) P.stroke(cr(at([[-130, y - 8], [0, y + 5], [134, y - 10]]), false, 8), rgba(T[3], 0.35), 1.2, { clip: hull });
   P.stroke(cr(at([[-129, -71], [-96, -67], [-84, -47.4], [60, -43.4], [78, -55], [124, -67], [137, -77]]), false, 4), D('#ffeecc'), 3, { clip: hull });
   for (let k = 0; k < 4; k++) P.detail(soft((-116 + k * 12) * f - 3.4, -60, 7, 8, 2), D('#ffe6a0'));
-  for (let k = 0; k < 8; k++) P.detail(rect((-70 + k * 19) * f - 4, -34, 8, 7), T[3], { clip: hull });
+  for (let k = 0; k < 4; k++) P.detail(soft((-52 + k * 32) * f - 4, -34, 8, 7, 1.6), T[2], { clip: hull });
   P.detail(rect(-150, -26, 300, 32), lin(0, -26, 0, 5, [[0, rgba(HAZE, 0)], [1, rgba('#ffe0d4', 0.5)]]), { clip: hull });
 }, { lw: 0 });
 
@@ -321,7 +322,7 @@ export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
     const x = 30 + i * MOOR.step + 16 * (hash(i * 2.3) - 0.5) - cam.x * F[4];
     if (x < -160 || x > width + 160) continue;
     const pc = moored(i % 6);
-    flip(pc, x, my0 + 3, 0.3, -0.8);
+    flip(pc, x, my0 + 3, 0.2, -0.8);
     // each rocks on her own rope, slow and a little (more once there's a breeze)
     rock(ctx, x, my0, i, time, wind, () => {
       put(pc, x, my0);

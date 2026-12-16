@@ -283,3 +283,17 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
   stretch from one height, and put its points on the world's own grid.**
 - Went wrong at first: party members went round in circles where a ledge pokes a few px past the one above. **Try every way
   between any two floors, not a dozen at random: it takes seconds.**
+
+**One game look, first done on Pastel Harbor (2026-12-16).** The player: "to much ugly dark outlines, i want all to feel
+from the same game not a cheap asset flip"; "unique font matching its own area".
+- Worked: every outline the deeper shade of its own thing (`OWN` in bossart/kit.js), thin, none far away. **The hero has the
+  strongest line on the screen; nothing else competes.**
+- Worked: cutting before drawing (half the windows, masts, plants, drips, all the barnacles). **If a thing repeats along a
+  wall, take most of them away.**
+- Worked: letters of the harbor's own (render/nibletters.js: a sign-painter's brush with blunt feet). **Each area gets its
+  own hand, drawn for it.**
+- Worked: one swell going under the town every nine seconds; flags, pots, nets and lanterns answer it in turn, overshoot
+  and come to rest (`passed`, `settle` in render/livekit.js). **One cause, many answers, then quiet.**
+- Went wrong at first: the fountain, twice (thin jets looked like legs, a sheet with an edge like a glass bell). **Water is
+  thick where it leaves and breaks up where it lands, with no line round it.**
+- Went wrong at first: posts half one colour and half another looked striped and cheap. **One colour a post.**

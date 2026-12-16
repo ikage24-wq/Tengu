@@ -133,16 +133,43 @@ export const mixHex = (a, b, t) => {
   const ch = (s) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
   return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')}`;
 };
-export const lin = (x0, y0, x1, y1, stops) => (ctx) => {
+// (a gradient remembers its colours in `stops`, for `ownLine` below)
+export const lin = (x0, y0, x1, y1, stops) => Object.assign((ctx) => {
   const g = ctx.createLinearGradient(x0, y0, x1, y1);
   for (const [o, c] of stops) g.addColorStop(o, c);
   return g;
-};
-export const rad = (x, y, r, stops, x0 = x, y0 = y) => (ctx) => {
+}, { stops });
+export const rad = (x, y, r, stops, x0 = x, y0 = y) => Object.assign((ctx) => {
   const g = ctx.createRadialGradient(x0, y0, 0, x, y, r);
   for (const [o, c] of stops) g.addColorStop(o, c);
   return g;
+}, { stops });
+
+// ---------- an outline in a thing's own colour ----------
+// The player, 2026-12-16: "to much ugly dark outlines, i want all to feel from the same game". An outline said to be
+// `OWN` is the deeper, slightly plum shade of the very fill it goes round, never near-black, and thinner: a painted map's
+// pieces say `{ out: OWN }` and leave `lc` out. The heroes and monsters in front keep the strongest lines on the screen.
+export const OWN = 'own';
+const OWN_WEIGHT = 0.7;
+const OWN_FLOOR = 84; // no outline darker than this (0..255)
+const rgbOf = (c) => {
+  if (typeof c !== 'string') return null;
+  if (c[0] === '#') return [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
+  const m = c.match(/[\d.]+/g);
+  return m && m.length >= 3 && (m[3] ?? 1) > 0.4 ? m.slice(0, 3).map(Number) : null;
 };
+const bright = ([r, g, b]) => 0.3 * r + 0.59 * g + 0.11 * b;
+export function ownLine(fill) {
+  const cols = (fill?.stops ? fill.stops.map((q) => q[1]) : [fill]).map(rgbOf).filter(Boolean);
+  if (!cols.length) return '#7f6982';
+  const m = [0, 1, 2].map((k) => cols.reduce((t, c) => t + c[k], 0) / cols.length);
+  const l = bright(m);
+  // deeper, a little stronger in colour, a touch of plum
+  let o = m.map((v, k) => (l + (v - l) * 1.3) * 0.58 + [16, 6, 24][k]);
+  const up = OWN_FLOOR - bright(o);
+  if (up > 0) o = o.map((v) => v + up);
+  return `#${o.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('')}`;
+}
 
 // ---------- The item list ----------
 // add(path, fill, outlined, { clip, alpha, stroke, slw, rule, lw, lc, blur, draw, comp })
@@ -187,8 +214,9 @@ export class Painter {
         if (!it.line) continue;
         ctx.save();
         if (it.lineClip) ctx.clip(it.lineClip);
-        ctx.lineWidth = (it.lw ?? this.lw) * this.lk;
-        ctx.strokeStyle = it.lc ?? this.out;
+        const c = it.lc ?? this.out;
+        ctx.lineWidth = (it.lw ?? this.lw) * this.lk * (c === OWN ? OWN_WEIGHT : 1);
+        ctx.strokeStyle = c === OWN ? (it.own ??= ownLine(it.fill)) : c;
         ctx.stroke(it.path);
         ctx.restore();
       }

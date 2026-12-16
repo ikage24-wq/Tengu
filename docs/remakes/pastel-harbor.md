@@ -111,3 +111,10 @@ Open (not rechecked in this pass)
 - [ ] Every state: day and night and every story state
 - [ ] Lock, merge, plant, tips check; every prop looked at close at 2x, the whole map at 1x
 - [ ] A play check with real keys: every ladder, every door, every NPC talked to; the review card
+
+One game look, 2026-12-16 (layout and ideas kept; pictures tv/harbor-art-before-after.png, film tv/harbor-art.mp4)
+- [x] Outlines in each thing's own colour, thin, none far away; signs on plain planks, the harbor's own letters
+- [x] Fewer windows, guns, plants, drips, masts; no barnacles, no curled posts; lamps, rails, gates and dock ends redrawn
+- [x] A swell goes under the town and everything hanging answers it; the fountain's water redrawn
+- [x] Looked at by day, by night and with the wind back; its own test and the shared short ones pass
+- [ ] Not run in this pass: the full map check, the speed check, the life probe

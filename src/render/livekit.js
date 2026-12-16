@@ -50,6 +50,15 @@ export function brush(map, key, x, time, reach = 46) {
   const u = time - q.t;
   return u > 5 || u < 0 ? 0 : q.d * Math.sin(u * 4.6) * Math.exp(-u * 0.85);
 }
+// One heave going through a whole place (a swell under moored ships, a gust down a street), from west to east, every
+// `every` seconds: how long ago it passed x. Everything hanging answers it in its turn, then comes to rest (the player,
+// 2026-12-16: "Animations are extremely poor": a wind-up, a move, an overshoot that settles, a rest; never a sine for ever).
+export const passed = (x, time, { every = 9, speed = 420 } = {}) => (((time - x / speed) % every) + every) % every;
+// what a hanging thing does about it, `u` seconds after: a small pull back, the swing, two or three smaller ones, still
+export const settle = (u, { freq = 3.6, damp = 0.85, wait = 0 } = {}) => {
+  const t = u - wait;
+  return t <= 0 ? 0 : -Math.sin(t * freq) * Math.exp(-t * damp) * Math.min(1, t / 0.3);
+};
 // seconds since a spring at `art` near x last threw somebody (99: never)
 export function thrown(map, art, x = null) {
   const sp = (map.springs ?? []).find((q) => q.art === art && (x == null || Math.abs(q.x - x) < 8));

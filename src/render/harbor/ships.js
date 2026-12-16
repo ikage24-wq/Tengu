@@ -1,6 +1,6 @@
 // The ground of Pastel Harbor: the decks and near sides of the moored ships, their cannons full of flowers, the gangplanks
 // between them, the boardwalk over the bay and the stone docks at either end.
-import { TAU, piece, cr, poly, ell, lin, rad, rgba, mixHex, ribbon, lerp } from '../bossart/kit.js';
+import { TAU, piece, cr, poly, ell, lin, rad, rgba, mixHex, ribbon, lerp, OWN } from '../bossart/kit.js';
 import { INK, TAR, PAINTS, BRASS, RAW, ROPE, IRON, STONE, VIOLET, hash, rect, soft, smooth, seams, enamel, brushEdge, drip, rope, brushWord, posy } from './paint.js';
 
 // How a ship's side reads from her deck down: the deck's own edge, the moulding, the painted strakes, the tar.
@@ -12,12 +12,16 @@ export function fittings(s) {
   const mid = (s.x0 + s.x1) / 2;
   const half = s.nameWide / 2 + 26;
   const out = [];
+  // (a round window either side of her name with room about it, and one pink gun on the whole of her: the joke is told
+  // once, 2026-12-16)
   let k = 0;
-  for (let x = s.x0 + 52; x < s.x1 - 40; x += 62) {
-    if (Math.abs(x - mid) < half) continue;
-    out.push([x, k++ % 2 ? 'gun' : 'port', k]);
+  for (const d of [-1, 1]) {
+    const room = (s.x1 - s.x0) / 2 - half - 44;
+    if (room < 0) continue;
+    const n = room > 90 ? 2 : 1;
+    for (let j = 0; j < n; j++) out.push([mid + d * (half + (n === 1 ? room * 0.5 : 10 + j * (room - 10))), d > 0 && j === n - 1 ? 'gun' : 'port', ++k]);
   }
-  return out;
+  return out.sort((a, b) => a[0] - b[0]);
 }
 // A moored ship's near side, her deck's edge at y 0, x in the world's own measure from s.x0.
 export const side = (s, wl) => piece(`hb:side:${s.x0}:${s.x1}:${s.c}:${s.name}:${s.y}`, [-14, -8, s.x1 - s.x0 + 14, wl + 60], (P) => {
@@ -34,21 +38,21 @@ export const side = (s, wl) => piece(`hb:side:${s.x0}:${s.x1}:${s.c}:${s.name}:$
     right.push([curve(W, y), y]);
   }
   const hull = poly([[0, 10], [W, 10], ...right, ...left.reverse()]);
-  P.add(hull, lin(0, 10, 0, deep, [[0, TAR[1]], [0.45, TAR[2]], [1, TAR[3]]]), true, { lw: 2.4, lc: TAR[4] });
+  P.add(hull, lin(0, 10, 0, deep, [[0, TAR[1]], [0.45, TAR[2]], [1, TAR[3]]]), true, { lw: 2.2, lc: '#8f7cab' });
   const strakes = [];
-  for (let y = 26; y < deep; y += 14) strakes.push([[0, y], [W * 0.5, y + 3], [W, y]]);
+  for (let y = 28; y < deep; y += 20) strakes.push([[0, y], [W * 0.5, y + 3], [W, y]]);
   const low = wl - 22;
   if (!plain) {
     const edge = brushEdge(-4, W + 4, (x) => low + 5 * Math.sin(x * 0.013 + s.x0), s.x0, { amp: 6 });
     const coat = poly([[-4, 8], [W + 4, 8], ...edge.slice().reverse()]);
     enamel(P, coat, C, [0, 10, W, low], { seed: s.x0, line: false, marks: Math.round(W / 9), clip: hull, shine: 0 });
     P.stroke(edge, rgba(C[3], 0.55), 1.6, { clip: hull });
-    for (let k = 0; k < W / 46; k++) {
+    for (let k = 0; k < W / 74; k++) {
       const i = Math.floor(hash(s.x0 + k * 2.7) * edge.length);
       drip(P, edge[i][0], edge[i][1], 8 + 15 * hash(k + s.x0), 4 + 2 * hash(k), C, { clip: hull });
     }
     // missed a bit: where the brush skipped, the black showing through
-    for (let k = 0; k < W / 120; k++) {
+    for (let k = 0; k < W / 260; k++) {
       const x = W * hash(s.x0 * 0.3 + k * 5.1);
       const y = lerp(30, low - 8, hash(k * 3.3 + s.x0));
       if (Math.abs(x - W / 2) < s.nameWide / 2 + 20) continue;
@@ -60,60 +64,42 @@ export const side = (s, wl) => piece(`hb:side:${s.x0}:${s.x1}:${s.c}:${s.name}:$
   for (const [a, b] of [[0, 46], [W, W - 46]]) P.detail(rect(Math.min(a, b) - 10, 8, 70, deep), lin(a, 0, b, 0, [[0, rgba(TAR[3], 0.55)], [1, rgba(TAR[3], 0)]]), { clip: hull });
   // the tide's mark, stuck at half for weeks: a green line with barnacles on it
   P.detail(poly(ribbon(cr([[0, wl - 6], [W * 0.3, wl - 8], [W * 0.7, wl - 5], [W, wl - 7]], false, 20), () => 5, { n: 1 })), rgba('#58b898', 0.75), { clip: hull, blur: 0.8 });
-  for (let k = 0; k < W / 17; k++) {
-    const x = W * hash(s.x0 + k * 1.9);
-    const r = 1.8 + 2 * hash(k + 4);
-    const y = wl - 5 + 6 * (hash(k * 2.3 + s.x0) - 0.5);
-    P.add(poly([[x - r, y + r * 0.8], [x - r * 0.45, y - r], [x + r * 0.45, y - r], [x + r, y + r * 0.8]]), k % 3 ? '#f0e4d8' : '#c8b8c4', true, { lw: 0.9, lc: TAR[4], clip: hull, lineClip: hull });
-    P.detail(ell(x, y - r * 0.8, r * 0.3, r * 0.2), TAR[3], { clip: hull });
-  }
   // her name
   const size = s.nameSize;
   const y = lerp(16, low, 0.5) + size * 0.5 + 2;
-  if (s.was) brushWord(P, s.was, W / 2 + 3, y + 2, size * 1.04, rgba(TAR[3], 0.16), { seed: s.x0 + 9, drips: 0, wet: false, fat: 0.2 });
-  brushWord(P, s.name, W / 2 + (plain ? 22 : 0), y, size, plain ? '#d8ccf4' : '#ffffff', { seed: s.x0, drips: plain ? 0 : 4, fat: plain ? 0.16 : 0.21, edge: plain ? rgba('#100a20', 0.7) : C[4] });
+  if (s.was) brushWord(P, s.was, W / 2 + 3, y + 2, size * 1.04, rgba(TAR[3], 0.11), { seed: s.x0 + 9, drips: 0, wet: false });
+  brushWord(P, s.name, W / 2 + (plain ? 22 : 0), y, size, plain ? '#d8ccf4' : '#ffffff', { seed: s.x0, drips: plain ? 0 : 2, edge: plain ? TAR[4] : C[3] });
   if (plain) {
     // one swipe of pink, and a dagger pinning down what she thought of that
     const x = 30;
     P.detail(poly(ribbon(cr([[x - 16, 40], [x, 37], [x + 22, 41]], false, 8), (u) => 13 * (1 - 0.35 * u * u), { n: 1 })), PAINTS.pink[1], { clip: hull });
     for (const [a, l] of [[x - 6, 13], [x + 10, 8]]) drip(P, a, 46, l, 3.6, PAINTS.pink, { clip: hull });
-    P.add(poly([[x + 1.4, 42], [x + 12, 27], [x + 14.6, 29], [x + 5, 44.6]]), lin(x, 0, x + 14, 0, [[0, IRON[1]], [1, IRON[0]]]), true, { lw: 1.2, lc: IRON[4] });
-    P.add(poly(ribbon([[x + 9, 25], [x + 17.6, 31.4]], () => 3, { n: 2 })), BRASS[1], true, { lw: 1, lc: BRASS[4] });
-    P.add(poly(ribbon([[x + 14, 27], [x + 20, 18.6]], () => 4, { n: 2 })), VIOLET[2], true, { lw: 1, lc: VIOLET[4] });
+    P.add(poly([[x + 1.4, 42], [x + 12, 27], [x + 14.6, 29], [x + 5, 44.6]]), lin(x, 0, x + 14, 0, [[0, IRON[1]], [1, IRON[0]]]), true, { lw: 1.2 });
+    P.add(poly(ribbon([[x + 9, 25], [x + 17.6, 31.4]], () => 3, { n: 2 })), BRASS[1], true, { lw: 1 });
+    P.add(poly(ribbon([[x + 14, 27], [x + 20, 18.6]], () => 4, { n: 2 })), VIOLET[2], true, { lw: 1 });
   }
   // the moulding under the deck, and the deck's own edge, sawn planks end on
-  P.add(soft(-5, 9, W + 10, 8, 3), plain ? lin(0, 9, 0, 17, [[0, VIOLET[2]], [1, VIOLET[3]]]) : lin(0, 9, 0, 17, [[0, '#ffffff'], [1, PAINTS.cream[2]]]), true, { lw: 1.7, lc: TAR[4] });
+  P.add(soft(-5, 9, W + 10, 8, 3), plain ? lin(0, 9, 0, 17, [[0, VIOLET[2]], [1, VIOLET[3]]]) : lin(0, 9, 0, 17, [[0, '#ffffff'], [1, PAINTS.cream[2]]]), true, { lw: 1.7 });
   for (let x = 12; x < W; x += 40) P.detail(ell(x, 13, 1.5, 1.5), plain ? VIOLET[4] : BRASS[2]);
   const D = plain ? TAR : RAW;
-  P.add(soft(-8, -2, W + 16, 12, 3), lin(0, -2, 0, 10, [[0, mixHex(D[1], D[0], 0.6)], [0.4, D[1]], [1, D[2]]]), true, { lw: 1.8, lc: TAR[4] });
+  P.add(soft(-8, -2, W + 16, 12, 3), lin(0, -2, 0, 10, [[0, mixHex(D[1], D[0], 0.6)], [0.4, D[1]], [1, D[2]]]), true, { lw: 1.8 });
   P.stroke([[-6, 0.4], [W + 6, 0.4]], rgba(D[0], 0.9), 1.6);
   for (let x = 4; x < W; x += 13 + 4 * hash(x + s.x0)) P.stroke([[x, 1.4], [x + 0.6, 9.4]], rgba(D[3], 0.65), 1);
   for (let k = 0; k < W / 34; k++) P.stroke([[W * hash(k + s.x0), 3.6], [W * hash(k + s.x0) + 8, 3.9]], rgba(D[3], 0.35), 0.8);
-}, { out: INK });
-
-// the tall curled post at either end of her, standing behind whoever boards; dir 1 her bow points east
-export const stem = (c, dir) => piece(`hb:stem:${c}:${dir}`, [-34, -78, 34, 8], (P) => {
-  const C = PAINTS[c];
-  const f = (p) => p.map(([x, y]) => [x * dir, y]);
-  const post = smooth(f([[-9, 6], [-6, -24], [2, -46], [14, -58], [20, -70], [10, -74], [3, -66], [-2, -54], [-12, -40], [-19, -16], [-21, 6]]), 6);
-  P.add(post, lin(0, -74, 0, 6, [[0, TAR[1]], [1, TAR[3]]]), true, { lw: 2.2, lc: TAR[4] });
-  if (c !== 'tar') enamel(P, poly([[-40, -30 + 3], [-10, -27], [0, -32], [40, -28], [40, 10], [-40, 10]]), C, [-20, -32, 20, 6], { line: false, clip: post, seed: 4 + dir, marks: 4, shine: 0 });
-  P.stroke(cr(f([[-15, 4], [-13, -18], [-5, -40], [7, -55]]), false, 6), rgba(c === 'tar' ? VIOLET[1] : '#ffffff', 0.5), 1.8, { clip: post });
-  P.add(ell(15 * dir, -66, 6.4, 6.4), rad(13 * dir, -68, 8, [[0, BRASS[0]], [0.6, BRASS[1]], [1, BRASS[2]]]), true, { lw: 1.5, lc: BRASS[4] });
-}, { out: INK });
+}, { out: OWN });
 
 // a gun port with its lid up and a pink cannon doing its best as a flower pot
 export const gun = (c, n) => piece(`hb:gun:${c}:${n}`, [-26, -38, 26, 20], (P) => {
   const C = PAINTS[c];
-  P.add(poly([[-14, -13], [14, -13], [16, -20], [-16, -20]]), c === 'tar' ? VIOLET[3] : mixHex(C[1], C[2], 0.6), true, { lw: 1.6, lc: TAR[4] });
-  P.add(soft(-14.5, -14, 29, 28, 3), c === 'tar' ? VIOLET[3] : C[2], true, { lw: 1.7, lc: TAR[4] });
-  P.add(rect(-12, -12, 24, 23), TAR[4], true, { lw: 1.8, lc: TAR[4] });
+  P.add(poly([[-14, -13], [14, -13], [16, -20], [-16, -20]]), c === 'tar' ? VIOLET[3] : mixHex(C[1], C[2], 0.6), true, { lw: 1.6 });
+  P.add(soft(-14.5, -14, 29, 28, 3), c === 'tar' ? VIOLET[3] : C[2], true, { lw: 1.7 });
+  P.add(rect(-12, -12, 24, 23), TAR[4], true, { lw: 1.8 });
   P.detail(rect(-12, -12, 24, 6), rgba('#000000', 0.35));
-  const barrel = (r, y, col) => P.add(ell(0, y, r, r * 0.96), col, true, { lw: 1.6, lc: PAINTS.pink[4] });
+  const barrel = (r, y, col) => P.add(ell(0, y, r, r * 0.96), col, true, { lw: 1.6 });
   const K = c === 'pink' ? PAINTS.lilac : PAINTS.pink;
   barrel(11.4, 1, rad(-3, -4, 15, [[0, K[0]], [0.5, K[1]], [1, K[2]]]));
   barrel(8, 1, K[2]);
-  P.add(ell(0, 1, 6.2, 5.8), '#3c2444', true, { lw: 1, lc: K[4] });
+  P.add(ell(0, 1, 6.2, 5.8), '#3c2444', true, { lw: 1 });
   P.detail(ell(0, 4, 5, 2.4), '#7c5040');
   const a = P.items.length;
   posy(P, 3 + (n % 2), 8, n);
@@ -122,21 +108,21 @@ export const gun = (c, n) => piece(`hb:gun:${c}:${n}`, [-26, -38, 26, 20], (P) =
     p.addPath(it.path, new DOMMatrix().translate(0, 2));
     it.path = p;
   }
-}, { out: INK });
+}, { out: OWN });
 // the round window's ring; what's behind it is drawn live
 export const portRing = () => piece('hb:portring', [-16, -16, 16, 16], (P) => {
   const ring = new Path2D();
   ring.arc(0, 0, 12.6, 0, TAU);
   ring.arc(0, 0, 9, 0, TAU, true);
-  P.add(ring, lin(-10, -10, 10, 10, [[0, BRASS[0]], [0.4, BRASS[1]], [1, BRASS[3]]]), true, { lw: 1.5, lc: BRASS[4] });
+  P.add(ring, lin(-10, -10, 10, 10, [[0, BRASS[0]], [0.4, BRASS[1]], [1, BRASS[3]]]), true, { lw: 1.5 });
   for (let k = 0; k < 6; k++) P.detail(ell(Math.cos(k * TAU / 6 + 0.5) * 10.8, Math.sin(k * TAU / 6 + 0.5) * 10.8, 0.9, 0.9), BRASS[4]);
-}, { out: INK });
+}, { out: OWN });
 // what you see through one before the curtain is whipped across: n 0..5
 export const berthview = (n) => piece(`hb:berth:${n}:peek`, [-10, -10, 10, 10], (P) => {
   const o = P.detail(ell(0, 0, 9.6, 9.6), rad(0, -4, 14, [[0, '#ffe49c'], [0.6, '#e89850'], [1, '#8c4448']]));
   const c = { clip: o };
   const D = '#4a2440';
-  const put = (path, fill) => P.add(path, fill, true, { ...c, lineClip: o, lw: 1, lc: D });
+  const put = (path, fill) => P.add(path, fill, true, { ...c, lineClip: o, lw: 1 });
   if (n === 0) {
     // a table of spoons being counted
     put(rect(-11, 4, 22, 8), '#a86848');
@@ -178,35 +164,35 @@ export const gangplank = (w, dy, n) => piece(`hb:gang:${w}:${dy}:${n}`, [-12, Ma
   const [c, s] = [Math.cos(a), Math.sin(a)];
   const q = (d, v) => [d * c - v * s, d * s + v * c];
   const l = Math.hypot(w, dy);
-  const b = P.add(poly([q(-8, -1.4), q(l + 8, -1.4), q(l + 7, 9), q(-7, 9)]), lin(0, Math.min(0, dy), 0, Math.max(0, dy) + 9, [[0, RAW[0]], [0.4, RAW[1]], [1, RAW[2]]]), true, { lw: 1.9, lc: INK });
+  const b = P.add(poly([q(-8, -1.4), q(l + 8, -1.4), q(l + 7, 9), q(-7, 9)]), lin(0, Math.min(0, dy), 0, Math.max(0, dy) + 9, [[0, RAW[0]], [0.4, RAW[1]], [1, RAW[2]]]), true, { lw: 1.9 });
   P.stroke([q(-6, 4), q(l + 6, 4.4)], rgba(RAW[3], 0.6), 1.1, { clip: b });
   P.stroke([q(-6, 0.4), q(l + 6, 0.4)], rgba('#ffffff', 0.7), 1.4, { clip: b });
-  for (let d = 8; d < l - 2; d += 13) P.add(poly([q(d, -3), q(d + 4.4, -3), q(d + 4.4, 9.6), q(d, 9.6)]), PAINTS.coral[1], true, { lw: 1.2, lc: PAINTS.coral[4] });
-}, { out: INK });
+  for (let d = 8; d < l - 2; d += 13) P.add(poly([q(d, -3), q(d + 4.4, -3), q(d + 4.4, 9.6), q(d, 9.6)]), PAINTS.coral[1], true, { lw: 1.2 });
+}, { out: OWN });
 
 // ---------- the boardwalk over the bay ----------
 export const walk = (w, n, deep) => piece(`hb:walk:${w}:${n}:${deep}`, [-8, -10, w + 8, deep + 6], (P) => {
   for (let x = 24; x < w; x += 72) {
-    const p = P.add(poly([[x - 6, 8], [x + 6, 8], [x + 7, deep], [x - 7, deep]]), lin(x - 7, 0, x + 7, 0, [[0, TAR[1]], [0.35, TAR[0]], [1, TAR[3]]]), true, { lw: 2, lc: TAR[4] });
+    const p = P.add(poly([[x - 6, 8], [x + 6, 8], [x + 7, deep], [x - 7, deep]]), lin(x - 7, 0, x + 7, 0, [[0, TAR[1]], [0.35, TAR[0]], [1, TAR[3]]]), true, { lw: 2 });
     for (let k = 0; k < 4; k++) P.stroke(cr([[x - 4 + k * 2.6, 14], [x - 4.4 + k * 2.8, deep * 0.5], [x - 4 + k * 2.6, deep]], false, 3), rgba(TAR[4], 0.4), 0.9, { clip: p });
-    for (let k = 0; k < 3; k++) P.add(poly(ribbon([[x - 7.6, 30 + k * 4], [x + 7.6, 32 + k * 4]], () => 3.4, { n: 2 })), ROPE[1], true, { lw: 1, lc: ROPE[4] });
+    for (let k = 0; k < 3; k++) P.add(poly(ribbon([[x - 7.6, 30 + k * 4], [x + 7.6, 32 + k * 4]], () => 3.4, { n: 2 })), ROPE[1], true, { lw: 1 });
     P.detail(rect(x - 8, 66, 16, 7), rgba('#58b898', 0.8), { clip: p, blur: 0.6 });
-    for (let k = 0; k < 5; k++) P.add(ell(x - 5 + k * 2.5, 72 + 4 * hash(x + k), 1.7, 1.5), k % 2 ? '#f0e4d8' : '#c8b8c4', true, { lw: 0.8, lc: TAR[4] });
+    for (let k = 0; k < 5; k++) P.add(ell(x - 5 + k * 2.5, 72 + 4 * hash(x + k), 1.7, 1.5), k % 2 ? '#f0e4d8' : '#c8b8c4', true, { lw: 0.8 });
   }
   for (let x = 24; x < w - 60; x += 72) P.stroke([[x + 6, 46], [x + 66, 14]], TAR[3], 5);
   for (let x = 24; x < w - 60; x += 72) P.stroke([[x + 6, 45], [x + 66, 13]], TAR[1], 2.4);
-  P.add(rect(-6, 8, w + 12, 8), lin(0, 8, 0, 16, [[0, RAW[2]], [1, RAW[3]]]), true, { lw: 1.7, lc: INK });
+  P.add(rect(-6, 8, w + 12, 8), lin(0, 8, 0, 16, [[0, RAW[2]], [1, RAW[3]]]), true, { lw: 1.7 });
   let k = 0;
   for (let x = -4; x < w + 2; k++) {
     const l = 15 + 5 * hash(n * 9 + k);
     const c = hash(n + k * 2.1);
-    const C = c > 0.86 ? PAINTS.sky : c > 0.76 ? PAINTS.pink : c < 0.1 ? PAINTS.butter : RAW;
-    P.add(soft(x, -1.6 + 0.7 * hash(k), l - 0.6, 11, 2), lin(0, -2, 0, 9, [[0, mixHex(C[1], C[0], 0.65)], [0.4, C[1]], [1, C[2]]]), true, { lw: 1.3, lc: INK });
+    const C = c > 0.93 ? PAINTS.sky : c < 0.05 ? PAINTS.pink : RAW;
+    P.add(soft(x, -1.6 + 0.7 * hash(k), l - 0.6, 11, 2), lin(0, -2, 0, 9, [[0, mixHex(C[1], C[0], 0.65)], [0.4, C[1]], [1, C[2]]]), true, { lw: 1.3 });
     P.stroke([[x + 2, 0.6], [x + l - 3, 0.6]], rgba('#ffffff', 0.6), 1);
     for (const q of [3, l - 4]) P.detail(ell(x + q, 4.6, 0.9, 0.9), C[4]);
     x += l;
   }
-}, { out: INK });
+}, { out: OWN });
 
 // ---------- the stone docks ----------
 export const dock = (w, n, deep, key = '') => piece(`hb:dock:${w}:${n}:${deep}:${key}`, [-6, -8, w + 6, deep + 4], (P) => {
@@ -223,66 +209,81 @@ export const dock = (w, n, deep, key = '') => piece(`hb:dock:${w}:${n}:${deep}:$
       const t = hash(q * 2.3 + r * 7.7);
       const c = mixHex(STONE[1], t > 0.5 ? STONE[2] : '#c8b4cc', 0.3 + 0.5 * t);
       const s = soft(x0 + 0.8, y + 0.8, x1 - x0 - 1.6, h - 1.6, 4);
-      P.add(s, lin(0, y, 0, y + h, [[0, mixHex(c, STONE[0], 0.4)], [0.5, c], [1, mixHex(c, STONE[3], 0.55)]]), true, { lw: 1.5, lc: STONE[4], clip: wall, lineClip: wall });
+      P.add(s, lin(0, y, 0, y + h, [[0, mixHex(c, STONE[0], 0.4)], [0.5, c], [1, mixHex(c, STONE[3], 0.55)]]), true, { lw: 1.5, clip: wall, lineClip: wall });
       P.stroke([[x0 + 5, y + 3.4], [x1 - 7, y + 3.4]], rgba('#ffffff', 0.5), 1.3, { clip: wall });
       for (let k = 0; k < 4; k++) P.detail(ell(lerp(x0 + 6, x1 - 6, hash(q + k * 3 + r)), y + 6 + (h - 10) * hash(q * 2 + k + r), 1.4, 1), rgba(STONE[4], 0.28), { clip: wall });
     }
     y += h;
   }
-  P.detail(rect(0, 62, w, 14), rgba('#4cae94', 0.62), { blur: 1.6, clip: wall });
-  for (let q = Math.floor((n * w) / 15); q * 15 < (n + 1) * w; q++) {
-    const x = q * 15 + 12 * hash(q) - n * w;
-    P.detail(poly(ribbon(cr([[x, 64], [x + 2, 72], [x - 1, 78 + 10 * hash(q + 3)]], false, 4), (u) => 4.4 * (1 - 0.6 * u), { n: 1 })), q % 2 ? '#3c9c88' : '#68c4a0', { clip: wall });
-  }
+  // the tide's green, soft along the foot of the wall, a tuft hanging here and there
+  const moss = [];
+  for (let x = -6; x <= w + 8; x += 7) moss.push([x, 66 + 4 * Math.sin((n * w + x) * 0.036) + 2.2 * Math.sin((n * w + x) * 0.11)]);
+  P.detail(poly([...cr(moss, false, 3), [w + 8, deep + 4], [-6, deep + 4]]), lin(0, 60, 0, deep, [[0, rgba('#7cc8a4', 0.85)], [0.5, rgba('#4ea48e', 0.8)], [1, rgba('#3c7c88', 0.85)]]), { clip: wall });
+  P.stroke(cr(moss, false, 3), rgba('#b4e8c0', 0.8), 1.5, { clip: wall });
   // the capstones, worn pale by forty years of boots
   for (let q = Math.floor((n * w) / 34) - 1; q * 34 < (n + 1) * w + 34; q++) {
     const x = q * 34 - n * w;
     const s = soft(x + 0.6, -2, 32.8, 12.5, 3);
     const clip = rect(0, -8, w, 24);
-    P.add(s, lin(0, -2, 0, 10, [[0, '#fffaf0'], [0.4, STONE[0]], [1, STONE[1]]]), true, { lw: 1.6, lc: STONE[4], clip, lineClip: clip });
+    P.add(s, lin(0, -2, 0, 10, [[0, '#fffaf0'], [0.4, STONE[0]], [1, STONE[1]]]), true, { lw: 1.6, clip, lineClip: clip });
     P.stroke([[x + 4, 0.8], [x + 29, 0.8]], '#ffffff', 1.4, { clip });
   }
-}, { out: INK });
+}, { out: OWN });
+// the end of the stone, where it stands in the water: big dressed corner blocks, the side of the wall going back in shade
+export const dockend = (dir, deep) => piece(`hb:dockend:${dir}:${deep}`, [-24, -8, 24, deep + 4], (P) => {
+  const f = (x, w) => (dir > 0 ? x : -x - w);
+  let y = 9;
+  for (let k = 0; y < deep; k++) {
+    const h = 24 + 3 * hash(k * 2.3);
+    const w = k % 2 ? 15 : 21;
+    const c = mixHex(STONE[1], STONE[2], 0.25 + 0.3 * hash(k));
+    P.add(soft(f(-w + 4, w), y, w, h - 1.4, 4), lin(0, y, 0, y + h, [[0, mixHex(c, STONE[0], 0.55)], [0.5, c], [1, mixHex(c, STONE[3], 0.5)]]), true, { lw: 1.6 });
+    P.stroke([[f(-w + 8, 0), y + 3], [f(0, 0), y + 3]], rgba('#ffffff', 0.55), 1.3);
+    y += h;
+  }
+  P.detail(soft(f(-18, 23), 66, 23, deep, 3), lin(0, 60, 0, deep, [[0, rgba('#7cc8a4', 0.7)], [1, rgba('#3c7c88', 0.85)]]));
+  P.add(soft(f(-17, 24), -3, 24, 14, 4.5), lin(0, -3, 0, 11, [[0, '#fffaf0'], [0.4, STONE[0]], [1, STONE[1]]]), true, { lw: 1.7 });
+}, { out: OWN });
 // an iron ring in the wall with a line made fast to it
 export const ring = () => piece('hb:ring', [-12, -6, 12, 24], (P) => {
-  P.add(ell(0, 0, 4, 4), IRON[1], true, { lw: 1.4, lc: IRON[4] });
+  P.add(ell(0, 0, 4, 4), IRON[1], true, { lw: 1.4 });
   const r = new Path2D();
   r.ellipse(0, 10, 8, 9, 0, 0, TAU);
   r.ellipse(0, 10, 5, 6, 0, 0, TAU, true);
-  P.add(r, lin(-8, 0, 8, 18, [[0, IRON[0]], [1, IRON[2]]]), true, { lw: 1.4, lc: IRON[4] });
-}, { out: INK });
+  P.add(r, lin(-8, 0, 8, 18, [[0, IRON[0]], [1, IRON[2]]]), true, { lw: 1.4 });
+}, { out: OWN });
 
 // ---------- the rail behind the street ----------
 // turned posts and a fat painted handrail, `w` of it
 export const rail = (w, c, n) => piece(`hb:rail:${w}:${c}:${n}`, [-6, -42, w + 6, 4], (P) => {
   const C = PAINTS[c];
   for (let x = 12; x < w; x += 22) {
-    P.add(smooth([[x - 2.4, 2], [x - 4, -8], [x - 2, -14], [x - 3.6, -22], [x - 2, -31], [x + 2, -31], [x + 3.6, -22], [x + 2, -14], [x + 4, -8], [x + 2.4, 2]], 4), lin(x - 4, 0, x + 4, 0, [[0, C[0]], [0.4, C[1]], [1, C[2]]]), true, { lw: 1.4, lc: TAR[4] });
+    P.add(smooth([[x - 2.4, 2], [x - 4, -8], [x - 2, -14], [x - 3.6, -22], [x - 2, -31], [x + 2, -31], [x + 3.6, -22], [x + 2, -14], [x + 4, -8], [x + 2.4, 2]], 4), lin(x - 4, 0, x + 4, 0, [[0, C[0]], [0.4, C[1]], [1, C[2]]]), true, { lw: 1.4 });
   }
-  P.add(soft(-3, -38, w + 6, 8, 4), c === 'tar' ? lin(0, -38, 0, -30, [[0, TAR[0]], [1, TAR[2]]]) : lin(0, -38, 0, -30, [[0, '#ffffff'], [0.5, C[0]], [1, C[1]]]), true, { lw: 1.6, lc: TAR[4] });
-  P.add(rect(-3, -4, w + 6, 5), c === 'tar' ? TAR[2] : C[2], true, { lw: 1.4, lc: TAR[4] });
-}, { out: INK });
+  P.add(soft(-3, -38, w + 6, 8, 4), c === 'tar' ? lin(0, -38, 0, -30, [[0, TAR[0]], [1, TAR[2]]]) : lin(0, -38, 0, -30, [[0, '#ffffff'], [0.5, C[0]], [1, C[1]]]), true, { lw: 1.6 });
+  P.add(rect(-3, -4, w + 6, 5), c === 'tar' ? TAR[2] : C[2], true, { lw: 1.4 });
+}, { out: OWN });
 // a rope rail along the boardwalk and the docks: posts with a line drooping between
 export const roperail = (w) => piece(`hb:roperail:${w}`, [-8, -44, w + 8, 4], (P) => {
   rope(P, [[0, -32], [w * 0.5, -20], [w, -32]], 3.4);
   for (const x of [0, w]) {
-    const p = P.add(poly([[x - 4, 2], [x - 3.6, -36], [x + 3.6, -36], [x + 4, 2]]), lin(x - 4, 0, x + 4, 0, [[0, TAR[0]], [1, TAR[2]]]), true, { lw: 1.6, lc: TAR[4] });
-    enamel(P, poly([[x - 6, -40], [x + 6, -40], [x + 6, -20], [x, -18], [x - 6, -21]]), PAINTS.pink, [x - 4, -38, x + 4, -20], { clip: p, line: false, marks: 2, shine: 0 });
-    P.add(soft(x - 5, -41, 10, 6, 2.4), '#ffffff', true, { lw: 1.4, lc: TAR[4] });
+    const p = P.add(poly([[x - 4.4, 2], [x - 3.4, -36], [x + 3.4, -36], [x + 4.4, 2]]), lin(x - 4.4, 0, x + 4.4, 0, [[0, PAINTS.cream[0]], [0.45, PAINTS.cream[1]], [1, PAINTS.cream[2]]]), true, { lw: 1.7 });
+    for (const y of [-34, -19]) P.detail(poly([[x - 6, y + 4], [x + 6, y - 1], [x + 6, y + 7], [x - 6, y + 12]]), lin(x - 4, 0, x + 4, 0, [[0, PAINTS.pink[1]], [1, PAINTS.pink[2]]]), { clip: p });
+    P.add(soft(x - 5.4, -42, 10.8, 7, 3.4), lin(0, -42, 0, -35, [[0, BRASS[0]], [1, BRASS[1]]]), true, { lw: 1.5 });
   }
-}, { out: INK });
+}, { out: OWN });
 
 // ---------- what floats under the town ----------
 // "a rock", with two oars
 export const rock = () => piece('hb:rock', [-40, -30, 40, 12], (P) => {
-  const b = P.add(smooth([[-32, 6], [-30, -6], [-20, -12], [-14, -22], [2, -25], [14, -18], [26, -12], [32, 4], [20, 8], [-20, 8]], 6), lin(0, -24, 0, 8, [[0, '#dcd4e8'], [0.5, '#a89cc0'], [1, '#6c5c8c']]), true, { lw: 2, lc: '#2c2048' });
+  const b = P.add(smooth([[-32, 6], [-30, -6], [-20, -12], [-14, -22], [2, -25], [14, -18], [26, -12], [32, 4], [20, 8], [-20, 8]], 6), lin(0, -24, 0, 8, [[0, '#dcd4e8'], [0.5, '#a89cc0'], [1, '#6c5c8c']]), true, { lw: 2 });
   for (const l of [[[-12, -20], [-8, -8], [-14, 4]], [[6, -24], [10, -10], [4, 2]], [[-28, -4], [-18, -2], [-8, -8]]]) P.stroke(cr(l, false, 5), rgba('#4c3c6c', 0.5), 1.4, { clip: b });
   P.detail(ell(-8, -18, 9, 3, -0.3), rgba('#ffffff', 0.6), { clip: b });
   // the canvas it's made of, laced up the side, and the word that explains it
   for (let k = 0; k < 4; k++) { P.stroke([[17, -13 + k * 5], [23, -11 + k * 5]], ROPE[1], 1.6, { clip: b }); P.stroke([[23, -13 + k * 5], [17, -11 + k * 5]], ROPE[1], 1.6, { clip: b }); }
   brushWord(P, 'ROCK', -5, -1, 9, '#4c3c6c', { seed: 4, drips: 0, wet: false, fat: 0.2 });
-}, { out: INK });
+}, { out: OWN });
 export const oar = () => piece('hb:oar', [-4, -4, 30, 5], (P) => {
-  P.add(poly(ribbon([[0, 0], [20, 0]], () => 2.4, { n: 2 })), RAW[1], true, { lw: 1.2, lc: RAW[4] });
-  P.add(ell(23, 0, 6, 3.2), PAINTS.mint[1], true, { lw: 1.3, lc: PAINTS.mint[4] });
-}, { out: INK });
+  P.add(poly(ribbon([[0, 0], [20, 0]], () => 2.4, { n: 2 })), RAW[1], true, { lw: 1.2 });
+  P.add(ell(23, 0, 6, 3.2), PAINTS.mint[1], true, { lw: 1.3 });
+}, { out: OWN });
