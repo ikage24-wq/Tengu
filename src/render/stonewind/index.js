@@ -14,13 +14,13 @@ import { drawMonster } from '../monsters.js';
 import { driftOffset } from '../../world/physics.js';
 import { rumbleAt } from '../../world/rumble.js';
 import { vis, live, remember, blank, toward, near, far, windy, brush, thrown, line, dot, steam, star } from '../livekit.js';
-import { leanOff, drawTurn } from '../turning.js';
+import { leanOff } from '../turning.js';
 import { layoutOf } from './layout.js';
 import { drawFar } from './back.js';
 import { ST, INK, EDGE, SOCK, WOOD, GOLD, GREEN, hash, both, at, stand, glow, cord, lie, ROPE } from './paint.js';
 import { bed, wave, WAVE, devil, tornado, lip, swirl, swirlLines, scoop, hole, cave, drift, stone } from './rock.js';
 import { gate, CHIMES, chime, beyond, booth, blind, slip, CACTUS, cactus, cactusarm, hat, cloud, ticket, peg, meter, DIAL, forecast, card, needle, JARS, JARSHELF, stall, jar, cork, stalllamp, MILL, mill, sails, millwheel, wheelstand, road, ladder } from './park.js';
-import { boat, oar, bath, duck, bed as brassbed, mattress, step, DOORAT, frontdoor, bit, MACHINE, machine, bag, plank, kite, bow, sockpole, banner, TUMBLE, tumbleweed, notice, kidBody, kidHead } from './wild.js';
+import { boat, oar, bath, duck, bed as brassbed, mattress, step, DOORAT, frontdoor, bit, MACHINE, machine, bag, plank, kite, bow, sockpole, banner, TUMBLE, tumbleweed, notice } from './wild.js';
 
 const isHere = (map) => map?.look?.painted === 'stonewind';
 const sq = (v) => v * v;
@@ -696,17 +696,8 @@ function theKite(ctx, map, time, w) {
   ctx.translate(-p.w / 2, dip * 0.5);
   both(ctx, kite(p.w));
   ctx.restore();
-  // it slows, comes round face on, and is off the other way
-  const trot = Math.abs(Math.sin(time * 9)) * clamp(Math.abs(v) / 20, 0, 1);
-  ctx.save();
-  ctx.translate(kx, ky);
-  drawTurn(ctx, clamp(v / 26, -1, 1), () => kid(ctx, RUNNER, 0, 0, time, 'walk'), (q) => {
-    ctx.scale(0.8, 0.8);
-    both(ctx, kidBody());
-    ctx.translate(q * 1.8, 0.8 - 1.2 * trot);
-    both(ctx, kidHead(Math.abs(q) > 0.6 ? 1 : 0));
-  }, 0.62);
-  ctx.restore();
+  if (Math.abs(v) > 8) RUNNER.dir = RUNNER.heading = lead;
+  kid(ctx, RUNNER, kx, ky, time, Math.abs(v) > 8 ? 'walk' : 'idle');
   // its little feet throw up sand
   if (Math.abs(v) > 40) for (let k = 0; k < 4; k++) {
     const u = mod(time * 2.4 + k / 4, 1);

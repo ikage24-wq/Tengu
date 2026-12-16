@@ -35,4 +35,3 @@ Same places, same ideas, everything drawn again.
   on are part of the rock.
 - **Fewer things:** the Tornado kept the boat, bath, bed, front door, an umbrella and some washing. The hollows are three,
   far apart, with no eyes in them; nobody in the ticket window (a ticket slides out instead).
-- **The kite Kid** comes round face on (`kidBody`, `kidHead` in wild.js) when the kite turns back.
