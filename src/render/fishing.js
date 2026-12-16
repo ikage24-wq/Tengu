@@ -15,6 +15,7 @@ import { ramp } from './propkit.js';
 import { R, E, T, F } from './pixel.js';
 import { rodTip } from './life.js';
 import { phase } from './phase.js';
+import { drawFishSign, drawFishReeds, drawFishPad } from './fishingart.js';
 
 const TAU = Math.PI * 2;
 
@@ -59,42 +60,23 @@ export function drawSpots(ctx, world, cam, time) {
         const wx = s.span[0] + (s.span[1] - s.span[0]) * ((k + 0.5) / 4) + s.face * Math.abs(s.bx - s.x);
         ripple(ctx, wx - cam.x, y + 1, (((time * 0.35 + k * 0.27 + seed) % 1) + 1) % 1, 0.8);
       } else if (!mine) for (let k = 0; k < 2; k++) ripple(ctx, x + (k ? 9 : -7), y + 1, (((time * 0.4 + k * 0.5 + seed) % 1) + 1) % 1, 0.8);
-      for (const end of s.span) if (Math.abs(end - cam.x - 320) < 400) place(ctx, signArt('water'), end - cam.x, s.y - cam.y + 1);
+      for (const end of s.span) if (Math.abs(end - cam.x - 320) < 400) drawFishSign(ctx, 'water', end - cam.x, s.y - cam.y, time);
       continue;
     }
     if (!mine) for (let k = 0; k < 2; k++) ripple(ctx, x + (k ? 9 : -7), y + 1, (((time * 0.4 + k * 0.5 + seed) % 1) + 1) % 1, 0.8);
     // (A lily pad only on a lily pond.)
     const wk = (world.map.water ?? []).find((w) => s.bx >= w.x1 && s.bx <= w.x2)?.kind;
-    if (wk === 'pond') place(ctx, padArt(), x - s.face * 16, y + 3 + Math.sin(time * 1.3 + seed) * 0.6);
+    if (wk === 'pond') drawFishPad(ctx, x - s.face * 16, y + 1 + Math.sin(time * 1.3 + seed) * 0.6);
     // A little wooden sign by where you stand, a fish painted on it, reeds at its foot (or on the
     // bank by the water, `sign`, when you stand on something afloat: no reeds grow on an ice cube).
     const sx = (s.sign?.x ?? s.x - s.face * 18) - cam.x;
     const sy = (s.sign?.y ?? s.y) - cam.y;
-    place(ctx, signArt(s.ice ? 'ice' : s.sky ? 'sky' : 'water'), sx, sy + 1);
+    drawFishSign(ctx, s.ice ? 'ice' : s.sky ? 'sky' : 'water', sx, sy, time);
     const lean = Math.sin(time * 1.1 + seed * 3) * 0.06;
-    ctx.save();
-    ctx.translate(sx + 7, sy);
-    ctx.rotate(lean);
-    place(ctx, reedArt(), 0, 1);
-    ctx.restore();
+    if (!s.ice && !s.sky) drawFishReeds(ctx, sx - 6, sy, lean);
   }
 }
 
-// The fishing sign: a post, a board with a fish painted on it (an icicle trim on the peak, a star
-// on the sky pool's).
-function signArt(kind) {
-  return art(`fish|sign|${kind}`, 24, 32, () => {
-    const wood = ramp('#d8a978');
-    const fish = ramp(kind === 'sky' ? '#b9a0f0' : '#7fc4ff');
-    return [
-      R(10.6, 10, 2.8, 22, wood.sh), F(R(10.6, 10, 1, 22, wood.base)),
-      R(2, 2, 20, 12, wood.base), F(R(2, 2, 20, 1.2, wood.hi)), F(R(2, 12.6, 20, 1.4, wood.sh)), F(R(19.6, 2, 2.4, 12, wood.sh)),
-      E(12, 8, 5, 2.8, fish.base), F(E(12.8, 8.8, 3.6, 1.6, fish.sh)), T([[7.4, 8], [4.4, 5.2], [4.4, 10.8]], fish.base), F(E(14.8, 7.2, 0.6, 0.6, '#3a2d4f')), F(E(11, 7, 1.6, 0.5, fish.hi)),
-      ...(kind === 'ice' ? [F(T([[3, 2], [5, 2], [4, 5]], '#e8f4ff')), F(T([[15, 2], [17, 2], [16, 4.4]], '#e8f4ff'))] : []),
-      ...(kind === 'sky' ? [F(T([[19, 0], [19.8, 2.4], [22, 2.6], [20.2, 3.8], [21, 6], [19, 4.6], [17, 6], [17.8, 3.8], [16, 2.6], [18.2, 2.4]], '#ffe680'))] : []),
-    ];
-  });
-}
 function iceHoleArt() {
   return art('fish|icehole', 50, 14, () => {
     const snow = ramp('#eef4ff', 0.6);
@@ -118,21 +100,6 @@ function skyPoolArt() {
 }
 function glintArt(c) {
   return art(`fish|glint|${c}`, 7, 7, () => [F(T([[3.5, 0.4], [4.1, 2.9], [6.6, 3.5], [4.1, 4.1], [3.5, 6.6], [2.9, 4.1], [0.4, 3.5], [2.9, 2.9]], c)), F(E(3.5, 3.5, 0.7, 0.7, '#ffffff'))], false);
-}
-function reedArt() {
-  return art('fish|reeds', 12, 20, () => {
-    const g = ramp('#86c878');
-    return [
-      T([[4, 19], [3.4, 6], [4.4, 19]], g.sh), T([[6, 19], [6.6, 3], [7, 19]], g.base), T([[8, 19], [9.6, 8], [8.8, 19]], g.base),
-      E(6.6, 4.4, 1, 2.6, '#b4805a'), F(E(6.3, 3.6, 0.4, 1.2, '#d8a978')),
-    ];
-  });
-}
-function padArt() {
-  return art('fish|pad', 18, 7, () => {
-    const g = ramp('#7fd08a');
-    return [T([[1, 4], [3, 1.4], [9, 0.6], [15, 1.4], [17, 4], [14, 6], [9.4, 6.4], [9, 3.6], [8.2, 6.4], [4, 6]], g.base), F(T([[9, 3.6], [15, 1.6], [17, 4], [14, 6], [9.4, 6.4]], g.sh)), F(E(5, 2.6, 2.4, 0.8, g.hi)), E(13.6, 2.2, 1.6, 1.2, '#ffc4dc'), F(E(13.4, 1.8, 0.6, 0.5, '#ffffff'))];
-  });
 }
 
 // The float: a round cork, cherry red over white, with a little antenna; it rides the ripples.

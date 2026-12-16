@@ -12,7 +12,7 @@ export default {
   width: 3100, height: 1348, groundY: 1330,
   underfoot: { floor: [[2236, 2494, 'wood'], 'grass'], carrot: 'wood', loft: 'wood', crates: 'wood', trolley: 'wood', stage: 'wood', sail: 'wood', basket: 'wood', jetty: 'wood' },
   perSpawn: 2,
-  look: { painted: 'cloverhills', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, settle: false, noAmbient: true, rainbow: 0, rabbits: 0, bees: 0, critters: [], clouds: false, noFace: true, sky: ['#2f9ee6', '#8fd4f4', '#f4f3d0'], far: '#b8e2a8', mid: '#a8d880', midTrim: '#7fc86e', light: 'noon', propKeep: 0.8 },
+  look: { painted: 'cloverhills', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, settle: false, noAmbient: true, rainbow: 0, rabbits: 0, bees: 0, critters: [], clouds: false, noFace: true, sky: ['#2f9ee6', '#8fd4f4', '#f4f3d0'], far: '#b8e2a8', mid: '#a8d880', midTrim: '#7fc86e', light: 'harvest', propKeep: 0.8 },
   zones: [
     { name: 'Root Cellar', from: Infinity, color: '#b06a3c' },
     { name: 'Farm Fields', from: 1050, color: '#4f9a3a' },
@@ -21,7 +21,7 @@ export default {
   // The field, with the cellar dug into it: its walls are real earth, its roof the field itself.
   terrain: [[0, 1000], [170, 1000], [290, 940], [470, 940], [590, 1000], [840, 1000], [840, 1330], [2160, 1330], [2160, 1000], [2520, 1000], [2620, 940], [2800, 940], [2900, 1000], [3100, 1000]],
   // The pond lies under its plank bridge (the bridge is the ground there): cut open, so you see who lives in it.
-  water: [{ x1: 2236, x2: 2494, y: 1014, kind: 'pond' }],
+  water: [{ x1: 2236, x2: 2494, y: 1014, kind: 'pond', lilies: false, reeds: false }],
   platforms: [
     // the field over the cellar: nobody drops through it, the two hatches are the ways down
     { x: 840, y: 1000, w: 1319, solid: true, bare: true, art: 'roof' },

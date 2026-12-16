@@ -228,8 +228,8 @@ export function drawCloverStreet(ctx, map, cam, width, time, hero = {}) {
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
 
-  for (let q = Math.floor(cam.x / 26) - 1; q * 26 < cam.x + width + 20; q++) {
-    const x = q * 26 + 14 * hash(q * 3.7);
+  for (let q = Math.floor(cam.x / 64) - 1; q * 64 < cam.x + width + 20; q++) {
+    const x = q * 64 + 44 * hash(q * 3.7);
     if (x < 8 || x > map.width - 8 || (L.POND && x > L.POND.x1 - 12 && x < L.POND.x2 + 12) || L.HATCHES.some((h) => Math.abs(h - x) < 38)) continue;
     at(ctx, G.turfRoot(((q % 6) + 6) % 6), x, gy(x) + 17, Math.sin(time * 0.8 + q * 0.7) * 0.13);
   }
@@ -304,7 +304,7 @@ function taken(map, L, x) {
   return spots.some((q) => Math.abs(q - x) < 30);
 }
 // a thin cord through three points
-function cord(ctx, [a, m, b], w = 1.8, c = '#fff4d8', ink = '#6c4430') {
+function cord(ctx, [a, m, b], w = 1.8, c = '#fff6e0', ink = '#b48c74') {
   for (const [k, col] of [[w + 1.6, ink], [w, c]]) {
     ctx.strokeStyle = col;
     ctx.lineWidth = k;
@@ -433,8 +433,8 @@ function mill(ctx, L, s, time, night) {
     at(ctx, M.upright(tip - Q.hub, 1), Q.x, tip, Math.PI);
     at(ctx, M.stage(b - a), a, y);
     const sway = Math.sin(time * 0.7) * 1.2 + s.wake * Math.sin(time * 5) * 1.6;
-    cord(ctx, [[Q.x - 4, tip - 4], [Q.x - 34 + sway, y - 26], [Q.x - 62, y + 2]], 2.4, '#f0cc90');
-    cord(ctx, [[Q.x + 4, tip - 4], [Q.x + 30 + sway, y - 22], [Q.x + 56, y + 2]], 2.4, '#f0cc90');
+    cord(ctx, [[Q.x - 4, tip - 4], [Q.x - 34 + sway, y - 26], [Q.x - 62, y + 2]], 2.4, '#fce0b0');
+    cord(ctx, [[Q.x + 4, tip - 4], [Q.x + 30 + sway, y - 22], [Q.x + 56, y + 2]], 2.4, '#fce0b0');
   }
   for (const [x, t, b] of L.LADDERS) if (L.STAGE && b === L.STAGE[2]) at(ctx, G.ladder(b - t), x, t);
   if (L.BASKET) at(ctx, M.upright(Q.hub - L.BASKET[2], 0), Q.x, L.BASKET[2]);
@@ -460,7 +460,7 @@ function wheel(ctx, L, time) {
   // the water: off the log's end, down the wheel's far side, out of its buckets into the pond
   const fall = (x0, y0, x1, y1, w, n) => {
     ctx.lineCap = 'round';
-    for (const [k, c] of [[w + 2.6, '#2484ac'], [w, '#74d8e8'], [w * 0.4, '#f0fffc']]) {
+    for (const [k, c] of [[w + 2.2, '#78bcd4'], [w, '#a4e8f0'], [w * 0.4, '#f0fffc']]) {
       ctx.strokeStyle = c;
       ctx.lineWidth = k;
       ctx.beginPath();
@@ -551,11 +551,11 @@ function run(ctx, a, b, along) {
     ctx.lineTo(b[0], b[1]);
     ctx.stroke();
   };
-  draw('#5c3a30', 3.6);
-  draw('#f0cc90', 2);
+  draw('#b08468', 3.6);
+  draw('#fce0b0', 2.2);
   ctx.setLineDash([3, 9]);
   ctx.lineDashOffset = -(along % 12);
-  draw('#a87848', 2);
+  draw('#d4a474', 2.2);
   ctx.setLineDash([]);
   return l;
 }
@@ -570,14 +570,14 @@ function cellar(ctx, L, s, time, seen) {
     // two slings hold it up: somebody tried to lift it once, and gave up
     for (const u of [0.2, 0.62]) {
       const x = lerp(a, b, u);
-      for (const d of [-9, 9]) cord(ctx, [[x, L.CELLAR.top - 4], [x + d * 0.4, (L.CELLAR.top + y) / 2], [x + d, y + 6]], 2.6, '#f0cc90');
+      for (const d of [-9, 9]) cord(ctx, [[x, L.CELLAR.top - 4], [x + d * 0.4, (L.CELLAR.top + y) / 2], [x + d, y + 6]], 2.6, '#fce0b0');
     }
     at(ctx, F.longCarrot(b - a), a, y);
     for (const u of [0.2, 0.62]) {
       const x = lerp(a, b, u);
       const d = lerp(58, 34, u);
-      cord(ctx, [[x - 9, y + 1], [x - 2, y + d * 0.5], [x - 5, y + d]], 2.6, '#f0cc90');
-      cord(ctx, [[x + 9, y + 1], [x + 14, y + d * 0.5], [x + 9, y + d - 1]], 2.6, '#f0cc90');
+      cord(ctx, [[x - 9, y + 1], [x - 2, y + d * 0.5], [x - 5, y + d]], 2.6, '#fce0b0');
+      cord(ctx, [[x + 9, y + 1], [x + 14, y + d * 0.5], [x + 9, y + d - 1]], 2.6, '#fce0b0');
     }
   }
   if (L.SOCKS && seen(L.SOCKS.x, 70)) {
@@ -602,7 +602,7 @@ function cellar(ctx, L, s, time, seen) {
     const y = L.CELLAR.top + 4 + 190 * u * u;
     if (y > fl - 2) continue;
     ctx.globalAlpha = Math.min(1, (1.3 - u) * 4);
-    ctx.fillStyle = q % 3 ? '#e8ac80' : '#5c2c40';
+    ctx.fillStyle = q % 3 ? '#e8b490' : '#a87078';
     for (let k = 0; k < 3; k++) {
       ctx.beginPath();
       ctx.arc(x + (hash(q + k) - 0.5) * 9, y - k * 8 * (0.5 + hash(q * 3 + k)), 1.1 + 1.1 * hash(q + k * 4), 0, TAU);
@@ -613,7 +613,7 @@ function cellar(ctx, L, s, time, seen) {
   const swing = Math.exp(-Math.max(0, T - 2.4) * 0.45) * Math.min(1, T / 1.5) * 0.11;
   for (const [x, y] of L.LANTERNS) if (seen(x, 60)) {
     const r = Math.sin(time * 1.9 + x) * (0.035 + swing);
-    cord(ctx, [[x, L.CELLAR.top - 8], [x, (L.CELLAR.top + y) / 2], [x, y]], 1.8, '#f0cc90');
+    cord(ctx, [[x, L.CELLAR.top - 8], [x, (L.CELLAR.top + y) / 2], [x, y]], 1.8, '#fce0b0');
     at(ctx, F.turnipLamp(), x, y, r, 1.08);
     glow(ctx, x - r * 24, y + 24, 22, '#fff0a0', 0.75 + 0.1 * Math.sin(time * 9 + x));
   }
@@ -634,7 +634,7 @@ function scarecrow(ctx, L, s, time) {
 function door(ctx, map, d, s, time, night) {
   const near = nearOf(s, `door:${d.id}`);
   const y = d.y;
-  const size = 12;
+  const size = 13.5;
   const words = (MAPS[map.portals.find((q) => q.id === d.id)?.to]?.name ?? '').toUpperCase().split(' ').filter(Boolean);
   glow(ctx, d.x, y - 48, 56, d.light, 0.85 + 0.15 * near, 72);
   glow(ctx, d.x, y - 38, 30, '#ffffff', 0.5 + 0.4 * near, 50);
@@ -724,13 +724,13 @@ function bee(ctx, x, y, dir, t, a) {
     ctx.fill();
   }
   ctx.fillStyle = '#ffd040';
-  ctx.strokeStyle = '#6c3418';
-  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = '#b07848';
+  ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.ellipse(0, 0, 4.6, 3.4, 0.1, 0, TAU);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#6c3418';
+  ctx.fillStyle = '#8c5848';
   ctx.fillRect(-1.8, -3, 1.3, 6);
   ctx.fillRect(0.8, -3, 1.2, 6);
   ctx.beginPath();

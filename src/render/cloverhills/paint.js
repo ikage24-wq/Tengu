@@ -1,36 +1,37 @@
 // Clover Hills' own paints: hay laid straw by straw, words tied out of straw, boards a farmer nailed up crooked, washing,
 // and vegetables far bigger than they let on.
-import { TAU, cr, poly, ell, lin, rad, rgba, mixHex, ribbon, drawPiece, drawPlanted, lerp } from '../bossart/kit.js';
-import { LETTERS } from '../canopydoor/carve.js';
+import { TAU, cr, poly, ell, lin, rad, rgba, mixHex, ribbon, drawPiece, drawPlanted, lerp, OWN } from '../bossart/kit.js';
+import { BONES } from '../nibletters.js';
 
-export const INK = '#5a2c1c';
-export const INKG = '#1c4a38';
-// [light, body, shade, deep, ink]
-export const HAY = ['#fff2a8', '#fbd35a', '#e8a432', '#b46c22', '#74401a'];
-export const CLOVER = ['#d0ee7c', '#86cc4c', '#48a044', '#23744a', '#164c40'];
-export const SOIL = ['#c07848', '#96523c', '#6c3838', '#4a2838', '#30202e'];
-export const WOOD = ['#ffd89c', '#dc9c5c', '#a8683c', '#6c4030', '#402424'];
-export const OLDWOOD = ['#f0e0c4', '#ccb090', '#98785c', '#644c44', '#3c2c34'];
-export const RED = ['#ff9070', '#e44c40', '#b82c3c', '#801c3c', '#501430'];
-export const CREAM = ['#ffffff', '#fff2d4', '#eccca0', '#b88c78', '#6c4844'];
-export const SLATE = ['#a8dcd8', '#5ca0ac', '#387488', '#244c6c', '#18304c'];
-export const IRON = ['#d4e0e8', '#8c9cac', '#566478', '#363c54', '#20243c'];
+// (every outline is the thing's own deeper colour, thin: the player, 2026-12-16, "there is to much ugly dark outlines")
+// [light, body, shade, deep, deepest]
+export const HAY = ['#fff3b4', '#ffdc74', '#f9bc4c', '#e49248', '#b86e4a'];
+export const CLOVER = ['#dcf48c', '#9cd868', '#5cb86c', '#389074', '#2c7270'];
+export const SOIL = ['#e2a06c', '#bc764e', '#985848', '#764454', '#563c5e'];
+export const WOOD = ['#ffdca0', '#e6a666', '#bc7648', '#8e5648', '#68444c'];
+export const OLDWOOD = ['#fbf2e0', '#e4d2b8', '#bea894', '#948080', '#706470'];
+export const RED = ['#ffb094', '#f4705c', '#d8505c', '#a83e5a', '#803654'];
+export const CREAM = ['#ffffff', '#fff9ea', '#f8e6cc', '#dcbcac', '#b08e90'];
+export const SLATE = ['#c8eee4', '#8eced0', '#62a8b8', '#4a84a0', '#3e6886'];
+export const IRON = ['#eef6fa', '#bccad8', '#8c9cb4', '#66728e', '#505878'];
 export const VEG = {
-  carrot: ['#ffd48c', '#ff9838', '#ec6420', '#b43c1c', '#6c2018'],
-  turnip: ['#ffffff', '#ffeef0', '#dc90c8', '#9c4890', '#54285c'],
-  beet: ['#ff9cc0', '#d43c78', '#9c1c58', '#641444', '#3c0c30'],
-  onion: ['#fff4c8', '#f8c468', '#d88c38', '#a05c28', '#603418'],
-  radish: ['#ffc0c8', '#fc4c70', '#d02450', '#901c40', '#541428'],
-  daikon: ['#ffffff', '#f8fce8', '#d4e4b4', '#98b48c', '#4c6c5c'],
+  carrot: ['#ffe2ac', '#ffb460', '#fa8a48', '#de6844', '#ac4a40'],
+  turnip: ['#ffffff', '#fff6f2', '#eeb6dc', '#c27cb8', '#8e5a9a'],
+  beet: ['#ffbcd4', '#e868a0', '#c24484', '#94346c', '#703058'],
+  onion: ['#fff9e0', '#fedc94', '#ecb264', '#ca8854', '#9c644c'],
+  radish: ['#ffd8dc', '#ff8498', '#e85874', '#bc4464', '#8c3c58'],
+  daikon: ['#ffffff', '#fbfef0', '#dff0c8', '#b0d0a6', '#7caa8e'],
 };
 export const CLOTH = [
-  ['#ffffff', '#fff8ec', '#dcd8ec', '#a4a0c4', '#54507c'],
-  ['#ffd0c0', '#fc7c6c', '#d84c58', '#98304c', '#581c38'],
-  ['#d0f0ff', '#74c0f0', '#4890d0', '#305c9c', '#1c3460'],
-  ['#fff4b0', '#fcd450', '#e0a030', '#a46824', '#603818'],
-  ['#e0ffc8', '#94d47c', '#58a860', '#34744c', '#1c4838'],
-  ['#f0d8ff', '#bc90e8', '#8c5cc4', '#5c3c8c', '#342454'],
+  ['#ffffff', '#fffaf0', '#e8e2f2', '#bcb4d4', '#8c86ac'],
+  ['#ffe0d4', '#ff9c8c', '#e87078', '#b45068', '#883e5c'],
+  ['#e0f6ff', '#98d4f4', '#68b0e0', '#4c84b8', '#3e6494'],
+  ['#fff8cc', '#ffe07c', '#f0b858', '#c88850', '#986450'],
+  ['#ecffd8', '#b4e498', '#7cc488', '#54987c', '#427470'],
+  ['#f8e8ff', '#d4b4f0', '#ac88d8', '#8064b0', '#60508c'],
 ];
+// soft outline for every piece of the farm
+export const SOFT = { out: OWN, lw: 1.8 };
 
 export const hash = (n) => {
   const s = Math.sin(n * 91.7 + 47.3) * 43758.5453;
@@ -79,74 +80,98 @@ export function glow(ctx, x, y, r, c, a, ry = r) {
 export const rect = (x, y, w, h) => poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]);
 
 // ---------- straw ----------
+// how lit a bit of hay is, 0..1, as a colour
+export const hayTone = (t) => (t > 0.6 ? mixHex(HAY[1], HAY[0], (t - 0.6) * 2.5) : t > 0.25 ? mixHex(HAY[2], HAY[1], (t - 0.25) / 0.35) : mixHex(mixHex(HAY[2], HAY[3], 0.7), HAY[2], t * 4));
 // One straw from (x, y) along `a`, `l` long, a little bent; `t` 0..1 how lit.
 export function straw(P, x, y, a, l, t, o = {}) {
   const b = (o.bend ?? 0) * l;
   const [c, s] = [Math.cos(a), Math.sin(a)];
-  const col = t > 0.66 ? mixHex(HAY[1], HAY[0], (t - 0.66) * 3) : t > 0.33 ? mixHex(HAY[2], HAY[1], (t - 0.33) * 3) : mixHex(HAY[3], HAY[2], t * 3);
-  P.stroke([[x, y], [x + c * l * 0.5 - s * b, y + s * l * 0.5 + c * b], [x + c * l, y + s * l]], o.a == null ? col : rgba(col, o.a), o.w ?? 1.3, { clip: o.clip });
+  P.stroke(cr([[x, y], [x + c * l * 0.5 - s * b, y + s * l * 0.5 + c * b], [x + c * l, y + s * l]], false, 4), o.a == null ? hayTone(t) : rgba(hayTone(t), o.a), o.w ?? 1.5, { clip: o.clip });
 }
-// Hay filling a shape: shade first, light on top, each straw lying the way `dir(x, y)` says; `light(x, y)` 0..1.
-export function hayFill(P, shape, [x0, y0, x1, y1], n, seed, { dir, light, len = 15, w = 1.4 }) {
-  for (let k = 0; k < n; k++) {
-    const x = lerp(x0, x1, hash(seed + k * 1.31));
-    const y = lerp(y0, y1, hash(seed + k * 2.17 + 5));
-    const u = k / n;
-    const t = light(x, y) * 0.7 + 0.45 * (hash(seed + k * 3.7) - 0.4) + 0.14 * u;
-    straw(P, x, y, dir(x, y) + (hash(seed + k * 4.1) - 0.5) * 1.1, len * (0.6 + 0.8 * hash(seed + k)), Math.max(0, Math.min(1, t)), { clip: shape, bend: (hash(k + seed * 3) - 0.5) * 0.3, w: w * (0.7 + 0.6 * hash(k * 1.9 + seed)) });
+// A lock of hay: many straws lying together, read as one soft tapering hank, dark where it comes out from under the next
+// one and light at its tip. Everything made of hay is laid in these, never straw by straw.
+export function lock(P, x, y, a, l, w, t, { clip, bend = 0, alpha = 1, line = false, lw = 1.3 } = {}) {
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  const q = (u, v) => [x + c * u * l - s * v, y + s * u * l + c * v];
+  const l0 = cr([q(0, 0), q(0.5, bend * l), q(1, bend * l * 0.4)], false, 6);
+  const p = poly(ribbon(l0, (u) => w * Math.min(1, 0.55 + u * 1.4) * (u > 0.42 ? (1 - ((u - 0.42) / 0.58) ** 1.5) : 1) + 0.5, { n: 1, caps: false }));
+  P.add(p, lin(...q(0, 0), ...q(1, 0), [[0, hayTone(t - 0.3)], [0.4, hayTone(t)], [1, hayTone(t + 0.16)]]), line, { clip, lineClip: undefined, alpha, lw });
+  if (w > 5) for (const [k, col, al] of w > 9 ? [[-0.22, HAY[0], 0.55], [0.02, HAY[3], 0.3], [0.24, HAY[3], 0.38]] : [[-0.12, HAY[0], 0.5]]) {
+    const in0 = l0.slice(1, Math.ceil(l0.length * (k < 0 ? 0.9 : 0.74)));
+    P.stroke(in0.map(([px, py], i) => { const h = w * k * (1 - (0.7 * i) / in0.length); return [px - s * h, py + c * h]; }), rgba(col, al * alpha), Math.min(1.6, w * 0.09 + 0.3), { clip });
+  }
+  return p;
+}
+// Hay filling a shape: soft locks laid row over row, the lower rows first, each lying the way `dir(x, y)` says; `light(x, y)` 0..1.
+export function hayFill(P, shape, [x0, y0, x1, y1], step, seed, { dir, light, len = 34, w = 11, alpha = 0.85 }) {
+  for (let y = y1 + len * 0.3, r = 0; y > y0 - len * 0.7; y -= step * 1.5, r++) for (let x = x0 - step + (r % 2) * step * 0.5; x < x1 + step; x += step) {
+    const k = seed + r * 31.3 + x * 0.77;
+    const [px, py] = [x + (hash(k) - 0.5) * step * 0.9, y + (hash(k + 1) - 0.5) * step];
+    lock(P, px, py - len * 0.5, dir(px, py) + (hash(k + 2) - 0.5) * 0.5, len * (0.75 + 0.6 * hash(k + 3)), w * (0.75 + 0.5 * hash(k + 4)), Math.max(0, Math.min(1, light(px, py) + (hash(k + 5) - 0.5) * 0.2)), { clip: shape, bend: (hash(k + 6) - 0.5) * 0.2, alpha });
   }
 }
 // Loose ends sticking out of an edge, drawn before the shape they grow from.
-export function strawEnds(P, pts, n, seed, { a = Math.PI / 2, spread = 1, len = 12, w = 2 } = {}) {
+export function strawEnds(P, pts, n, seed, { a = Math.PI / 2, spread = 1, len = 12, w = 3 } = {}) {
   const c = cr(pts, false, 6);
-  for (let k = 0; k < n; k++) {
-    const i = Math.floor(hash(seed + k * 1.7) * (c.length - 1));
+  const m = Math.max(3, Math.round(n * 0.55));
+  for (let k = 0; k < m; k++) {
+    const i = Math.floor(((k + hash(seed + k * 1.7)) / m) * (c.length - 1));
     const f = hash(seed + k * 2.9);
     const [x, y] = [lerp(c[i][0], c[i + 1][0], f), lerp(c[i][1], c[i + 1][1], f)];
     const an = (typeof a === 'function' ? a(x, y) : a) + (hash(seed + k * 5.3) - 0.5) * spread;
-    const l = len * (0.5 + 0.8 * hash(seed + k * 3.1));
-    const bx = x - Math.cos(an) * 6;
-    const by = y - Math.sin(an) * 6;
-    P.add(poly(ribbon([[bx, by], [x + Math.cos(an) * l, y + Math.sin(an) * l]], (u) => w * (1 - 0.45 * u), { n: 2 })), mixHex(HAY[1], HAY[k % 3 ? 2 : 0], 0.55), true, { lw: 1.1, lc: HAY[4] });
+    lock(P, x - Math.cos(an) * 8, y - Math.sin(an) * 8, an, 8 + len * (0.6 + 0.8 * hash(seed + k * 3.1)), Math.max(3, w * 1.5) * (0.8 + 0.5 * hash(seed + k)), 0.45 + 0.35 * hash(seed + k * 4), { line: true, bend: (hash(k + seed * 2) - 0.5) * 0.24 });
   }
 }
 // An ear of wheat at the end of a stalk: from (x, y) up along `a`.
-export function ear(P, x, y, a, l, { lw = 0.9, C = HAY } = {}) {
+export function ear(P, x, y, a, l, { lw = 1, C = HAY } = {}) {
   const [c, s] = [Math.cos(a), Math.sin(a)];
-  const n = Math.max(3, Math.round(l / 4.4));
+  const n = Math.max(3, Math.round(l / 5.4));
+  for (let k = 0; k < n; k += 2) for (const q of [-1, 1]) {
+    const u = (k + 0.6) / n;
+    const [ex, ey] = [x + c * l * u, y + s * l * u];
+    P.stroke([[ex, ey], [ex + Math.cos(a + q * 0.42) * 12, ey + Math.sin(a + q * 0.42) * 12]], rgba(C[2], 0.7), 0.8);
+  }
   for (let k = 0; k < n; k++) for (const q of [-1, 1]) {
     const u = (k + 0.4) / n;
-    const r = (1 - 0.5 * u) * 2.2;
-    const [ex, ey] = [x + c * l * u - s * q * r, y + s * l * u + c * q * r];
-    P.stroke([[ex, ey], [ex + Math.cos(a + q * 0.5) * 9, ey + Math.sin(a + q * 0.5) * 9]], rgba(C[1], 0.8), 0.6);
-    P.add(ell(ex, ey, 3, 1.7, a + q * 0.5), mixHex(C[0], C[2], 0.2 + 0.5 * (q > 0 ? 1 : 0)), true, { lw, lc: C[4] });
+    const r = (1 - 0.5 * u) * 2.5;
+    P.add(ell(x + c * l * u - s * q * r, y + s * l * u + c * q * r, 3.9, 2.2, a + q * 0.46), mixHex(C[0], C[2], 0.15 + 0.5 * (q > 0 ? 1 : 0) + 0.15 * (1 - u)), true, { lw });
   }
-  P.add(ell(x + c * l, y + s * l, 2.8, 1.5, a), C[0], true, { lw, lc: C[4] });
+  P.add(ell(x + c * l, y + s * l, 3.6, 1.9, a), C[0], true, { lw });
 }
 
 // ---------- boards ----------
 // One plank [x, y, w, h], its ends sawn a bit crooked, grain along its long side, a nail at each end.
 export function plank(P, x, y, w, h, n, { C = WOOD, lw = 1.5, nails = true, tone = 0 } = {}) {
-  const j = (k) => (hash(n * 7 + k) - 0.5) * Math.min(2.4, Math.min(w, h) * 0.12);
-  const b = poly([[x + j(1), y + j(2)], [x + w + j(3), y + j(4)], [x + w + j(5), y + h + j(6)], [x + j(7), y + h + j(8)]]);
-  const long = w >= h;
-  const t = (hash(n * 3.3) - 0.5) * 0.22 + tone;
-  const c = (a, q) => (t < 0 ? mixHex(a, q, -t) : mixHex(a, C[3], t));
-  P.add(b, long ? lin(0, y, 0, y + h, [[0, c(mixHex(C[1], C[0], 0.35), C[0])], [0.55, c(C[1], C[0])], [1, c(mixHex(C[1], C[2], 0.7), C[0])]]) : lin(x, 0, x + w, 0, [[0, c(mixHex(C[1], C[0], 0.3), C[0])], [0.5, c(C[1], C[0])], [1, c(mixHex(C[1], C[2], 0.75), C[0])]]), true, { lw, lc: C[4] });
-  for (let k = 0; k < 3; k++) {
-    const u = 0.22 + 0.28 * k + 0.1 * (hash(n + k) - 0.5);
-    const q = (k2) => (hash(n * 2 + k * 5 + k2) - 0.5) * 1.6;
-    P.stroke(long ? cr([[x + w * 0.04, y + h * u + q(1)], [x + w * 0.4, y + h * u + q(2)], [x + w * 0.96, y + h * u + q(3)]], false, 5) : cr([[x + w * u + q(1), y + h * 0.04], [x + w * u + q(2), y + h * 0.4], [x + w * u + q(3), y + h * 0.96]], false, 5), rgba(C[3], 0.35), 0.8, { clip: b });
+  const j = (k) => (hash(n * 7 + k) - 0.5) * Math.min(2, Math.min(w, h) * 0.12);
+  const r = Math.min(3, Math.min(w, h) * 0.26);
+  const q = [[x + j(1), y + j(2)], [x + w + j(3), y + j(4)], [x + w + j(5), y + h + j(6)], [x + j(7), y + h + j(8)]];
+  const pts = [];
+  for (let i = 0; i < 4; i++) {
+    const [p, a, c] = [q[i], q[(i + 3) % 4], q[(i + 1) % 4]];
+    const to = (o) => { const d = Math.hypot(o[0] - p[0], o[1] - p[1]) || 1; return [p[0] + ((o[0] - p[0]) / d) * r, p[1] + ((o[1] - p[1]) / d) * r]; };
+    const [m0, m1] = [to(a), to(c)];
+    pts.push(m0, [(m0[0] + m1[0] + p[0]) / 3, (m0[1] + m1[1] + p[1]) / 3], m1);
   }
-  P.stroke(long ? [[x + 1, y + 1.2], [x + w - 1, y + 1.2]] : [[x + 1.2, y + 1], [x + 1.2, y + h - 1]], rgba(C[0], 0.7), 1, { clip: b });
-  if (nails) for (const u of [0, 1]) P.detail(long ? ell(x + 4 + (w - 8) * u, y + h * 0.5, 1.1, 1.1) : ell(x + w * 0.5, y + 4 + (h - 8) * u, 1.1, 1.1), C[4]);
+  const b = poly(pts);
+  const long = w >= h;
+  const t = (hash(n * 3.3) - 0.5) * 0.16 + tone;
+  const c = (a, k) => (t < 0 ? mixHex(a, k, -t) : mixHex(a, C[3], t));
+  P.add(b, long ? lin(0, y, 0, y + h, [[0, c(mixHex(C[1], C[0], 0.5), C[0])], [0.5, c(C[1], C[0])], [1, c(mixHex(C[1], C[2], 0.7), C[0])]]) : lin(x, 0, x + w, 0, [[0, c(mixHex(C[1], C[0], 0.5), C[0])], [0.5, c(C[1], C[0])], [1, c(mixHex(C[1], C[2], 0.75), C[0])]]), true, { lw });
+  const thick = Math.min(w, h);
+  if (thick > 6) for (let k = 0; k < 2; k++) {
+    const u = 0.34 + 0.34 * k + 0.1 * (hash(n + k) - 0.5);
+    const [s0, s1] = [0.06 + 0.3 * hash(n * 2 + k), 0.6 + 0.34 * hash(n * 3 + k)];
+    P.detail(poly(ribbon(long ? [[x + w * s0, y + h * u], [x + w * s1, y + h * (u + 0.04)]] : [[x + w * u, y + h * s0], [x + w * (u + 0.04), y + h * s1]], (v) => Math.min(1.8, thick * 0.12) * Math.sin(Math.PI * v) + 0.2, { n: 8 })), rgba(C[3], 0.28), { clip: b });
+  }
+  P.stroke(long ? [[x + 2, y + 1.6], [x + w - 2, y + 1.6]] : [[x + 1.6, y + 2], [x + 1.6, y + h - 2]], rgba(C[0], 0.75), Math.min(1.6, thick * 0.2), { clip: b });
+  if (nails && thick > 6) for (const u of [0, 1]) P.detail(long ? ell(x + 5 + (w - 10) * u, y + h * 0.5, 1.2, 1.2) : ell(x + w * 0.5, y + 5 + (h - 10) * u, 1.2, 1.2), rgba(C[4], 0.8));
   return b;
 }
 // a rope, twisted, along points
-export function rope(P, pts, w = 3.2, C = ['#fff0c4', '#e4bc7c', '#a87848', '#6c4430'], lw = 1.3) {
+export function rope(P, pts, w = 3.2, C = ['#fff6d8', '#f4d6a0', '#d0a070', '#a87c64'], lw = 1.2) {
   const l = cr(pts, false, 10);
   const b = poly(ribbon(l, () => w, { n: 1 }));
-  P.add(b, C[1], true, { lw, lc: C[3] });
+  P.add(b, C[1], true, { lw });
   let d = 0;
   for (let i = 1; i < l.length; i++) {
     d += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]);
@@ -160,35 +185,54 @@ export function rope(P, pts, w = 3.2, C = ['#fff0c4', '#e4bc7c', '#a87848', '#6c
 }
 
 // ---------- words of straw ----------
-const GAP = 0.26;
-export const wordWide = (word, size) => ([...word].reduce((s, c) => s + LETTERS[c][0] + GAP, 0) - GAP) * size;
-// Each stroke of a letter a little bundle: three straws laid side by side and tied with red twine near its ends.
+// The farm's own letters: every stroke is a little sheaf of straw, gathered in the middle with a turn of red twine and
+// fanning out at both ends; a round letter is a sheaf bent into a loop. Nothing else in the game is lettered like it.
+const HAND = { wide: 1.1, gap: 0.3, bounce: 0.045 };
+export const wordWide = (word, size) => ([...word].reduce((s, c) => s + BONES[c][0] * HAND.wide + HAND.gap, 0) - HAND.gap) * size;
 export function strawWord(P, word, cx, y, size) {
   let px = cx - wordWide(word, size) / 2;
   const list = [];
-  for (const ch of word) {
-    const [w, strokes] = LETTERS[ch];
-    for (const [x0, y0, x1, y1] of strokes) list.push([px + x0 * size, y + y0 * size, px + x1 * size, y + y1 * size]);
-    px += (w + GAP) * size;
-  }
-  const r = size * 0.115;
-  const line = (q, off, ext) => {
-    const a = Math.atan2(q[3] - q[1], q[2] - q[0]);
-    const [c, s] = [Math.cos(a), Math.sin(a)];
-    return [[q[0] - c * ext - s * off, q[1] - s * ext + c * off], [q[2] + c * ext - s * off, q[3] + s * ext + c * off]];
-  };
-  for (const q of list) P.stroke(line(q, 0, r * 0.7), '#2c1418', r * 2 + 2.6);
-  list.forEach((q, i) => {
-    for (const [k, c] of [[1, HAY[2]], [-1, HAY[0]], [0, HAY[1]]]) P.stroke(line(q, k * r * 0.72, r * (0.5 + 0.5 * hash(i * 3 + k))), c, r * 0.86);
-  });
-  for (const q of list) {
-    const d = Math.hypot(q[2] - q[0], q[3] - q[1]);
-    if (d < size * 0.34) continue;
-    const a = Math.atan2(q[3] - q[1], q[2] - q[0]);
-    for (const u of d > size * 0.8 ? [0.2, 0.8] : [0.5]) {
-      const [x, yy] = [lerp(q[0], q[2], u), lerp(q[1], q[3], u)];
-      P.stroke([[x + Math.sin(a) * r * 1.25, yy - Math.cos(a) * r * 1.25], [x - Math.sin(a) * r * 1.25, yy + Math.cos(a) * r * 1.25]], '#d8344c', size * 0.07);
+  [...word].forEach((ch, i) => {
+    const [w, ...strokes] = BONES[ch];
+    const r = (hash(i * 3.7 + w) - 0.5) * 2 * HAND.bounce;
+    const dy = (hash(i * 5.1 + w) - 0.5) * 2 * HAND.bounce * size;
+    const q = ([a, b]) => [px + a * HAND.wide * size - b * size * r, y + dy + b * size + a * size * r];
+    for (const [kind, ...pts] of strokes) {
+      const l = pts.map(q);
+      if (kind === 'o') {
+        const ring = cr(l, true, 7);
+        const h = Math.round(ring.length / 2);
+        list.push(ring.slice(0, h + 2), [...ring.slice(h), ring[0], ring[1]]);
+      } else if (kind === '.') list.push([l[0], [l[0][0], l[0][1] + size * 0.1]]);
+      else list.push(cr(l, false, 7));
     }
+    px += (w * HAND.wide + HAND.gap) * size;
+  });
+  const long = (l) => l.reduce((d, p, i) => (i ? d + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0);
+  const r = size * 0.235;
+  const one = (l, g) => poly(ribbon(l, (u) => r * (0.82 + 0.5 * Math.abs(2 * u - 1) ** 2.4) + g * 2, { n: 1, caps: false }));
+  for (const l of list) P.detail(one(l.map(([a, b]) => [a + size * 0.03, b + size * 0.09]), size * 0.03), rgba('#2c6460', 0.36), { blur: size * 0.05 });
+  for (const l of list) P.detail(one(l, 0), '#94583c', { stroke: '#94583c', slw: size * 0.13 });
+  for (const l of list) {
+    const p = one(l, 0);
+    P.detail(p, lin(0, y - size, 0, y, [[0, '#fffce0'], [0.5, '#ffeca4'], [1, '#fcce70']]));
+    // (the straws in it, fanning with it)
+    for (const k of [-0.28, 0.24]) {
+      const side = l.map((q, i) => {
+        const [a, c] = [l[Math.max(0, i - 1)], l[Math.min(l.length - 1, i + 1)]];
+        const d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+        const h = r * k * (0.7 + 0.6 * Math.abs((2 * i) / (l.length - 1) - 1) ** 2);
+        return [q[0] + ((c[1] - a[1]) / d) * h, q[1] - ((c[0] - a[0]) / d) * h];
+      });
+      P.stroke(side, rgba('#e0a464', 0.7), size * 0.034, { clip: p });
+    }
+    const d = long(l);
+    if (d < size * 0.5) continue;
+    const i = Math.round((l.length - 1) * 0.5);
+    const [a, c] = [l[Math.max(0, i - 1)], l[Math.min(l.length - 1, i + 1)]];
+    const e = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+    const [nx, ny] = [((c[1] - a[1]) / e) * r * 0.52, (-(c[0] - a[0]) / e) * r * 0.52];
+    P.stroke([[l[i][0] - nx, l[i][1] - ny], [l[i][0] + nx, l[i][1] + ny]], '#f06c6c', size * 0.12);
   }
 }
 
@@ -201,21 +245,21 @@ export function sprout(P, kind, h) {
       const tip = [Math.sin(a) * h * l, -Math.cos(a) * h * l];
       const line = cr([[0, 2], [tip[0] * 0.35, tip[1] * 0.6], tip], false, 8);
       const wide = kind === 'daikon';
-      if (wide) P.add(poly(ribbon(line, (u) => 2 + 9 * Math.sin(Math.PI * Math.min(1, u * 0.86)) ** 1.3, { n: 1 })), lin(0, -h, 0, 0, [[0, G[0]], [0.5, G[1]], [1, G[2]]]), true, { lw: 1.3, lc: G[4] });
+      if (wide) P.add(poly(ribbon(line, (u) => 2 + 9 * Math.sin(Math.PI * Math.min(1, u * 0.86)) ** 1.3, { n: 1 })), lin(0, -h, 0, 0, [[0, G[0]], [0.5, G[1]], [1, G[2]]]), true, { lw: 1.3 });
       else for (let k = 4; k < line.length; k += 2) for (const s of [-1, 1]) {
         const r = 6.5 * (1 - 0.55 * (k / line.length));
-        P.add(ell(line[k][0] + s * r * 0.7, line[k][1] - r * 0.3, r * 0.78, r * 0.36, s * -0.7), mixHex(G[1], G[s < 0 ? 0 : 2], 0.4), true, { lw: 1, lc: G[4] });
+        P.add(ell(line[k][0] + s * r * 0.7, line[k][1] - r * 0.3, r * 0.78, r * 0.36, s * -0.7), mixHex(G[1], G[s < 0 ? 0 : 2], 0.4), true, { lw: 1 });
       }
       P.stroke(line, wide ? G[0] : G[2], wide ? 1.4 : 1.6);
     }
   } else if (kind === 'onion') {
-    for (const [a, l] of [[-0.4, 0.8], [0.44, 0.78], [-0.1, 1], [0.16, 0.92]]) P.add(poly(ribbon(cr([[0, 2], [Math.sin(a) * h * 0.3, -h * l * 0.6], [Math.sin(a) * h * l, -Math.cos(a) * h * l]], false, 6), (u) => 5 * (1 - u) + 0.8)), lin(-6, 0, 6, 0, [[0, G[0]], [1, G[2]]]), true, { lw: 1.2, lc: G[4] });
+    for (const [a, l] of [[-0.4, 0.8], [0.44, 0.78], [-0.1, 1], [0.16, 0.92]]) P.add(poly(ribbon(cr([[0, 2], [Math.sin(a) * h * 0.3, -h * l * 0.6], [Math.sin(a) * h * l, -Math.cos(a) * h * l]], false, 6), (u) => 5 * (1 - u) + 0.8)), lin(-6, 0, 6, 0, [[0, G[0]], [1, G[2]]]), true, { lw: 1.2 });
   } else {
     const rib = kind === 'beet' ? VEG.beet[1] : G[0];
     for (const [a, l] of [[-0.8, 0.74], [0.82, 0.72], [-0.3, 0.98], [0.34, 1]]) {
       const tip = [Math.sin(a) * h * l, -Math.cos(a) * h * l];
       const line = cr([[0, 2], [tip[0] * 0.4, tip[1] * 0.5], tip], false, 8);
-      P.add(poly(ribbon(line, (u) => (u < 0.28 ? 2.4 : 2.4 + 12 * Math.sin(Math.PI * ((u - 0.28) / 0.76)) ** 0.8), { n: 1 })), lin(0, -h, 0, 0, [[0, G[0]], [0.5, G[1]], [1, G[2]]]), true, { lw: 1.3, lc: G[4] });
+      P.add(poly(ribbon(line, (u) => (u < 0.28 ? 2.4 : 2.4 + 12 * Math.sin(Math.PI * ((u - 0.28) / 0.76)) ** 0.8), { n: 1 })), lin(0, -h, 0, 0, [[0, G[0]], [0.5, G[1]], [1, G[2]]]), true, { lw: 1.3 });
       P.stroke(line, rib, 1.5);
     }
   }
@@ -225,7 +269,7 @@ export const rootLong = (kind, r) => ({ carrot: r * 4.2, daikon: r * 4.6, turnip
 export function root(P, kind, r) {
   const C = VEG[kind];
   const len = rootLong(kind, r);
-  const hair = (x, y, a, l, w = 1.6) => P.add(poly(ribbon(cr([[x, y], [x + Math.cos(a) * l * 0.5 + 2, y + Math.sin(a) * l * 0.5], [x + Math.cos(a) * l, y + Math.sin(a) * l]], false, 5), (u) => w * (1 - u) + 0.4)), mixHex(C[1], C[2], 0.5), true, { lw: 1.1, lc: C[4] });
+  const hair = (x, y, a, l, w = 1.6) => P.add(poly(ribbon(cr([[x, y], [x + Math.cos(a) * l * 0.5 + 2, y + Math.sin(a) * l * 0.5], [x + Math.cos(a) * l, y + Math.sin(a) * l]], false, 5), (u) => w * (1 - u) + 0.4)), mixHex(C[1], C[2], 0.5), true, { lw: 1.1 });
   let shape;
   if (kind === 'carrot' || kind === 'daikon') {
     const w = (u) => r * 2 * (kind === 'daikon' ? (1 - u ** 3.2) ** 0.6 : (1 - u) ** 0.62 * (1 - 0.1 * u)) * (u < 0.06 ? 0.86 + u * 2.3 : 1);
@@ -246,18 +290,18 @@ export function root(P, kind, r) {
   }
   const tip = kind === 'carrot' || kind === 'daikon' ? len * 0.8 : r * 2;
   const R = kind === 'daikon' ? r * 1.5 : r;
-  if (kind === 'turnip') P.add(shape, lin(0, 0, 0, tip, [[0, C[3]], [0.22, C[2]], [0.46, mixHex(C[2], C[1], 0.7)], [0.62, C[1]], [1, '#f4e0e0']]), true, { lw: 2.4, lc: C[4] });
-  else if (kind === 'daikon') P.add(shape, lin(0, 0, 0, len, [[0, '#a8cc70'], [0.16, C[2]], [0.4, C[1]], [1, C[0]]]), true, { lw: 2.4, lc: C[4] });
-  else P.add(shape, lin(-R, 0, R, 0, [[0, mixHex(C[1], C[0], 0.25)], [0.45, C[1]], [1, C[2]]]), true, { lw: 2.4, lc: C[4] });
+  if (kind === 'turnip') P.add(shape, lin(0, 0, 0, tip, [[0, C[3]], [0.22, C[2]], [0.46, mixHex(C[2], C[1], 0.7)], [0.62, C[1]], [1, '#fbeaea']]), true, { lw: 1.9 });
+  else if (kind === 'daikon') P.add(shape, lin(0, 0, 0, len, [[0, '#c0e08c'], [0.16, C[2]], [0.4, C[1]], [1, C[0]]]), true, { lw: 1.9 });
+  else P.add(shape, lin(-R, 0, R, 0, [[0, mixHex(C[1], C[0], 0.25)], [0.45, C[1]], [1, C[2]]]), true, { lw: 1.9 });
   // round: deep down its right side, light down its left, a soft shine high up
   P.detail(poly(ribbon([[R * 0.98, 0], [R * 1.0, tip * 0.4], [R * 0.6, tip * 0.96]], () => R * 0.8, { n: 8 })), rgba(C[3], 0.5), { clip: shape, blur: R * 0.16 });
-  P.detail(poly(ribbon([[R * 1.1, tip * 0.1], [R * 1.12, tip * 0.5], [R * 0.4, tip * 1.04]], () => R * 0.4, { n: 8 })), rgba(C[4], 0.34), { clip: shape, blur: R * 0.1 });
+  P.detail(poly(ribbon([[R * 1.1, tip * 0.1], [R * 1.12, tip * 0.5], [R * 0.4, tip * 1.04]], () => R * 0.4, { n: 8 })), rgba(C[4], 0.22), { clip: shape, blur: R * 0.14 });
   if (kind === 'onion') for (let k = -3; k <= 3; k++) P.stroke(cr([[k * r * 0.06, 0], [k * r * 0.32, r * 0.9], [k * r * 0.08, r * 2]], false, 8), rgba(C[3], 0.5), 1.1, { clip: shape });
-  if (kind === 'carrot' || kind === 'daikon') for (let k = 0; k < 11; k++) {
-    const y = tip * (0.1 + k * 0.095);
+  if (kind === 'carrot' || kind === 'daikon') for (let k = 0; k < 6; k++) {
+    const y = tip * (0.12 + k * 0.15);
     const s = hash(k * 3.1 + r) > 0.5 ? 1 : -1;
     const x = s * r * (0.9 - 0.06 * k);
-    P.stroke(cr([[x, y], [x - s * r * (0.3 + 0.35 * hash(k)), y + 3], [x - s * r * (0.5 + 0.5 * hash(k)), y + 1.6]], false, 4), rgba(C[3], 0.55), 1.4, { clip: shape });
+    P.stroke(cr([[x, y], [x - s * r * (0.3 + 0.35 * hash(k)), y + 3], [x - s * r * (0.5 + 0.5 * hash(k)), y + 1.6]], false, 4), rgba(C[3], 0.4), 2, { clip: shape });
   }
   if (kind === 'beet') for (let k = 0; k < 3; k++) P.stroke(cr([[-r * 0.8, r * (0.7 + k * 0.36)], [0, r * (0.92 + k * 0.38)], [r * 0.8, r * (0.68 + k * 0.36)]], false, 8), rgba(C[4], 0.22), 1.3, { clip: shape });
   P.detail(poly(ribbon([[-R * 0.6, tip * 0.16], [-R * 0.72, tip * 0.36], [-R * 0.6, tip * 0.58]], (u) => R * 0.2 * Math.sin(Math.PI * Math.min(1, u + 0.06)) + 0.3, { n: 8 })), rgba('#ffffff', kind === 'daikon' || kind === 'turnip' ? 0.7 : 0.55), { clip: shape, blur: R * 0.03 });
@@ -275,9 +319,9 @@ export function wear(P, kind, c, n = 0) {
     for (let k = -1; k <= 1; k++) P.band(s, cr([[k * w * 0.45, 2], [k * w * 0.5 + 1.5, h * 0.5], [k * w * 0.42, h]], false, 6), w * 0.14, rgba(C[3], 0.2), { blur: 1 });
     P.band(s, [[w * 0.82, 0], [w * 0.8, h]], w * 0.3, rgba(C[3], 0.25), { blur: 1.4 });
   };
-  const add = (pts, k = 5) => P.add(poly(cr(pts, true, k)), fill, true, { lw: 1.7, lc: C[4] });
+  const add = (pts, k = 5) => P.add(poly(cr(pts, true, k)), fill, true, { lw: 1.7 });
   if (kind === 'shirt') {
-    const s = P.add(poly(cr([[-11, 0], [0, 4], [11, 0], [15, 2], [24, 17], [17, 21], [12, 15], [12.5, 41], [-12.5, 41], [-12, 15], [-17, 21], [-24, 17], [-15, 2]], true, 3)), fill, true, { lw: 1.7, lc: C[4] });
+    const s = P.add(poly(cr([[-11, 0], [0, 4], [11, 0], [15, 2], [24, 17], [17, 21], [12, 15], [12.5, 41], [-12.5, 41], [-12, 15], [-17, 21], [-24, 17], [-15, 2]], true, 3)), fill, true, { lw: 1.7 });
     folds(s);
     P.stroke(cr([[-9, 1], [0, 7], [9, 1]], false, 5), C[3], 1.3, { clip: s });
     for (const y of [13, 21, 29]) P.detail(ell(0, y, 1.3, 1.3), C[4]);
@@ -291,16 +335,16 @@ export function wear(P, kind, c, n = 0) {
     }
     folds(s);
   } else if (kind === 'sock') {
-    const s = P.add(poly(cr([[-4.5, 0], [4.5, 0], [4.8, 12], [10, 16], [10.5, 21], [5, 23.5], [-1, 22], [-4.6, 16]], true, 5)), fill, true, { lw: 1.6, lc: C[4] });
+    const s = P.add(poly(cr([[-4.5, 0], [4.5, 0], [4.8, 12], [10, 16], [10.5, 21], [5, 23.5], [-1, 22], [-4.6, 16]], true, 5)), fill, true, { lw: 1.6 });
     for (const y of [4, 9]) P.detail(rect(-7, y, 14, 2.6), C[3], { clip: s });
     P.detail(ell(9.4, 19, 4, 5), rgba(C[0], 0.9), { clip: s });
     P.detail(ell(-3.4, 19, 3.6, 4), rgba(C[0], 0.9), { clip: s });
   } else if (kind === 'apron') {
     const s = add([[-8, 0], [8, 0], [9, 11], [16, 15], [17, 34], [10, 38], [-10, 38], [-17, 34], [-16, 15], [-9, 11]], 4);
     folds(s);
-    P.add(poly(cr([[-8, 19], [8, 19], [7, 29], [-7, 29]], true, 3)), C[1], true, { lw: 1, lc: C[3] });
+    P.add(poly(cr([[-8, 19], [8, 19], [7, 29], [-7, 29]], true, 3)), C[1], true, { lw: 1 });
   } else if (kind === 'drawers') {
-    const s = P.add(poly(cr([[-14, 0], [14, 0], [16, 18], [17, 37], [5, 39], [1, 18], [-1, 18], [-5, 39], [-17, 37], [-16, 18]], true, 3)), fill, true, { lw: 1.7, lc: C[4] });
+    const s = P.add(poly(cr([[-14, 0], [14, 0], [16, 18], [17, 37], [5, 39], [1, 18], [-1, 18], [-5, 39], [-17, 37], [-16, 18]], true, 3)), fill, true, { lw: 1.7 });
     folds(s);
     for (const q of [-11, 11]) P.stroke([[q - 5, 33], [q + 5, 33]], C[3], 1.6, { clip: s });
     for (let k = 0; k < 8; k++) P.detail(ell(-11 + hash(k) * 22, 5 + hash(k + 3) * 25, 1.4, 1.4), CLOTH[1][1], { clip: s });
@@ -311,27 +355,28 @@ export function wear(P, kind, c, n = 0) {
   }
 }
 export function peg(P, x, y) {
-  P.add(poly([[x - 1.7, y - 5], [x + 1.7, y - 5], [x + 1.5, y + 4], [x - 1.5, y + 4]]), WOOD[0], true, { lw: 1, lc: WOOD[4] });
+  P.add(poly([[x - 1.7, y - 5], [x + 1.7, y - 5], [x + 1.5, y + 4], [x - 1.5, y + 4]]), WOOD[0], true, { lw: 1 });
 }
 
 // a clover leaf of three hearts, each with its pale band, on (x, y)
 export function trefoil(P, x, y, r, a, { lw = 1, C = CLOVER } = {}) {
   for (let k = 0; k < 3; k++) {
     const b = a + (k / 3) * TAU;
-    const q = (d, v) => [x + Math.cos(b) * d * r - Math.sin(b) * v * r, y + Math.sin(b) * d * r * 0.8 + Math.cos(b) * v * r * 0.8];
-    const s = poly(cr([q(0, 0), q(0.5, -0.5), q(0.98, -0.44), q(0.92, 0), q(0.98, 0.44), q(0.5, 0.5)], true, 5));
-    P.add(s, rad(x, y, r, [[0, C[2]], [1, C[1]]]), true, { lw, lc: C[4] });
-    P.stroke(cr([q(0.38, -0.42), q(0.62, 0), q(0.38, 0.42)], false, 5), rgba('#f4ffd0', 0.8), r * 0.13, { clip: s });
+    const q = (d, v) => [x + Math.cos(b) * d * r - Math.sin(b) * v * r, y + Math.sin(b) * d * r * 0.84 + Math.cos(b) * v * r * 0.84];
+    const s = poly(cr([q(0.02, 0), q(0.42, -0.5), q(0.86, -0.52), q(1.06, -0.24), q(0.94, 0), q(1.06, 0.24), q(0.86, 0.52), q(0.42, 0.5)], true, 6));
+    P.add(s, rad(x, y, r * 1.1, [[0, C[3]], [0.5, C[2]], [1, C[1]]]), true, { lw });
+    if (r > 8) P.stroke(cr([q(0.46, -0.44), q(0.7, -0.14), q(0.7, 0.14), q(0.46, 0.44)], false, 5), rgba('#f6ffd4', 0.75), r * 0.13, { clip: s });
   }
 }
-// a clover's round flower
-export function cloverHead(P, x, y, r, c = ['#fff0f4', '#fca4c4', '#dc5c98', '#6c2c54']) {
-  for (let k = 0; k < 11; k++) {
-    const a = Math.PI * (0.94 + (k / 10) * 1.12);
-    P.add(ell(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, r * 0.5, r * 0.22, a), k % 2 ? c[1] : c[2], true, { lw: 0.9, lc: c[3] });
+// a clover's round flower: one soft ball, its florets in two rings
+export function cloverHead(P, x, y, r, c = ['#fff0f6', '#ffbcd8', '#f48cbc', '#c86ca0']) {
+  for (let k = 0; k < 9; k++) {
+    const a = Math.PI * (0.96 + (k / 8) * 1.08);
+    P.add(ell(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.62, r * 0.52, r * 0.27, a), k % 2 ? c[1] : mixHex(c[1], c[2], 0.5), true, { lw: 1 });
   }
-  for (let k = 0; k < 8; k++) {
-    const a = -Math.PI * (0.06 + (k / 7) * 0.88);
-    P.detail(ell(x + Math.cos(a) * r * 0.36, y - r * 0.1 + Math.sin(a) * r * 0.4, r * 0.34, r * 0.16, a), k % 2 ? c[0] : c[1]);
+  P.detail(ell(x, y - r * 0.2, r * 0.7, r * 0.56), rad(x, y - r * 0.3, r * 0.8, [[0, c[1]], [1, rgba(c[2], 0.5)]]));
+  for (let k = 0; k < 5; k++) {
+    const a = -Math.PI * (0.1 + (k / 4) * 0.8);
+    P.detail(ell(x + Math.cos(a) * r * 0.36, y - r * 0.16 + Math.sin(a) * r * 0.4, r * 0.34, r * 0.17, a), c[0], { alpha: 0.85 });
   }
 }

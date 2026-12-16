@@ -11,7 +11,7 @@ The 2026-12-02 remake below was good craft on flat green stripes. This one start
   at the top; the pond, its giant carp and the jetty; the east door.
 - **The socks:** the Pumpkin Goblins steal only left socks (the story). Every sock on a line has a bare peg beside it, the
   scarecrow wears two, and the hoard is in the cellar.
-- **Letters:** tied straw on dark green boards.
+- **Letters:** little sheaves of straw tied with red twine, on soft green boards.
 - **It moves because of something:** stamps inside the barn jump its doors, shake crumbs off the cellar roof and set the
   turnip lamps swinging; water turns the wheel, the wheel drives the ropes; washing swings when you run past; two boots
   in the hay kick when you come close. When the story's wind is back, the washing and the wheat blow.
@@ -20,6 +20,20 @@ The 2026-12-02 remake below was good craft on flat green stripes. This one start
 - **Fixed on the way, for every map:** a map's layout check no longer counts a rope's live ride (a ride repainted the whole
   hill each frame); friends judge their jump onto a gliding ledge by the time left in the air (`world/nav.js`); a sky's
   own moon shines through the night shade (`map.skyLights`); `look.settle: false` stops the theme's falling petals.
+
+## The art pass (2026-12-16, after Pastel Harbor was approved as the model)
+
+Same places, same ideas, everything drawn again.
+- **The hay is hay.** The hill is many thin soft strands in broad light and shade, and each shelf ends in a thatched fringe
+  hanging over the edge. It was one texture of straight lines.
+- **The far view is a patchwork quilt:** puffed hills sewn together with pale thread, a small farm with trees, then one soft
+  mass of wheat. At night its colours stay under the blue and the farm's windows are lit.
+- **Its own light** (`look.light: 'harvest'`): the sun is painted in the sky, so no white veil lies over the screen.
+- **No made-up face:** the scarecrow's head is a sunflower in a straw hat. It still turns to follow you.
+- **The cellar** has soft earth and vegetables with no black lines round them.
+- **The spring** is a heap of round mossy stones with the water running down between them.
+- **For every map:** the fishing spots' sign (a wooden fish on a string), the grass at its foot and the lily pad are painted
+  (`render/fishingart.js`) in place of the pixel ones.
 
 ---
 
