@@ -6,13 +6,12 @@ import { SPOT } from '../gathering.js';
 // moonlight, the empty armour comes to attention. Then the note dies away, and it all sits down again. Painted
 // (render/duskbell/, `painted: 'duskbell'`). West to east: the gate hill and its gatehouse (Brann's nine marks by the arch);
 // the broken wall, and the one stone that can't find its place in it; the belfry; the moon temple, its dome in pieces on
-// the ground, the Acolytes' wisp-light going up through the hole; the temple's own moon, lying in the crypt where it came
-// down; the keep,
+// the ground, the Acolytes' wisp-light going up through the hole; the Moon Maiden, who keeps her head in her lap; the keep,
 // its whole front fallen off, so you can see into every room; under it all the crypt, where the guard made up beds.
 export default {
   id: 'ruins', name: 'Twilight Ruins', theme: 'ruins', town: 'grove', world: { x: 322, y: 90 }, perSpawn: 3,
   width: 3840, height: 1320, groundY: 1240,
-  look: { painted: 'duskbell', floor: 'painted', ropes: 'painted', props: [], edges: null, clouds: false, drift: false, settle: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, light: 'lastlight', sky: ['#3c6288', '#d88c90', '#ffd08a'], far: '#b87a88', mid: '#7c5470', midTrim: '#e8a890', material: 'crypt', propKeep: 0.8 },
+  look: { painted: 'duskbell', floor: 'painted', ropes: 'painted', props: [], edges: null, clouds: false, drift: false, settle: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, light: 'lastlight', sky: ['#8093d6', '#f8bfc6', '#ffe2bc'], far: '#e4aebc', mid: '#c493ac', midTrim: '#f6cdbc', material: 'crypt', propKeep: 0.8 },
   zones: [
     { name: 'Sunken Crypt', from: Infinity, color: '#5d4a78' },
     { name: 'Temple Courtyard', from: 1000, color: '#c8744e' },
@@ -57,7 +56,7 @@ export default {
     { kind: 'fountain', x: 1228 }, { kind: 'rota', x: 1352 },
     { kind: 'armour', x: 1532, y: 870, k: 2 }, { kind: 'censer', x: 2190, y: 870 }, { kind: 'cape', x: 2136, y: 380 }, { kind: 'nest', x: 2400, y: 450 },
     { kind: 'bed', x: 2160, k: 0 }, { kind: 'bed', x: 2300, k: 1 }, { kind: 'bed', x: 2440, k: 2 }, { kind: 'lightsout', x: 2610 },
-    { kind: 'moonstone', x: 2780 }, { kind: 'letters', x: 3110 },
+    { kind: 'maiden', x: 2780 }, { kind: 'letters', x: 3110 },
     { kind: 'armour', x: 3230, y: 890, k: 3 }, { kind: 'armour', x: 3310, y: 890, k: 4 }, { kind: 'rack', x: 3420, y: 890 },
     { kind: 'table', x: 3330, y: 680 }, { kind: 'chair', x: 3690, y: 680 },
   ],
