@@ -36,7 +36,7 @@ const WANT = {
   cave: { ledges: { shelf: 'crystal', pipe: 'crystal', slab: 'crystal', dock: 'crystal' } },
   ridge: { ledges: { lintel: 'stone', hill: 'grass', tor: 'stone', peak: 'stone' }, floor: [[400, 'grass']] },
   springs: { ledges: { deck: 'wood', roof: 'stone', plank: 'wood', ledge: 'stone', top: 'snow', jetty: 'wood' } },
-  peak: { ledges: { ledge: 'snow', summit: 'snow', cloud: 'cloud' }, floor: [[200, 'snow']], room: [[500, 'snow'], [1000, 'grass'], [2000, 'grass'], [2500, 'snow']] },
+  peak: { ledges: { foam: 'snow', ledge: 'snow', block: 'crystal', cube: 'crystal', roof: 'crystal', spray: 'crystal', hammock: 'wood', summit: 'snow', cloud: 'cloud' }, floor: [[200, 'sand'], [1000, 'crystal'], [2000, 'crystal']], room: [[600, 'snow'], [1000, 'grass'], [2000, 'grass'], [2350, 'snow']] },
   sky: { ledges: { soil: 'grass', moss: 'grass', bank: 'grass', dock: 'wood', step: 'cloud', terrace: 'cloud' } },
   starfall: { ledges: { deck: 'wood', board: 'wood', crown: 'stone' } },
   garden: { ledges: { bridge: 'wood', jetty: 'wood', lookout: 'grass', glide: 'wood', cloudstep: 'cloud', perch: 'cloud' }, floor: [[1500, 'grass']] },

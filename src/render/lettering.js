@@ -117,15 +117,18 @@ export const STYLES = {
   ssChalk: { font: [700, 'normal', 'Mali', 6], fill: '#f0fff4', line: null, spacing: 0.6, board: 'none' },
   ssChalkBig: { font: [700, 'normal', 'Mali', 11], fill: '#f0fff4', line: null, spacing: 0, board: 'none' },
   ssRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#fff6ee', line: '#6a4a52', spacing: 0.5, board: 'none' },
-  // Frozen Peak (render/frozenpeak/): the snow women's own hand, frosty blue on white boards; their summer signs in a
-  // warm holiday red; the snow-cone stall's awning lettering; the summit's star sign in a thin silvery italic.
-  fpSummer: { font: [700, 'normal', 'Cherry Swash', 8.5], fill: '#e0604a', line: '#fff8ee', spacing: 0.8, board: 'none' },
-  fpSmall: { font: [700, 'normal', 'Mali', 5.2], fill: '#4a5e96', line: null, spacing: 0.2, board: 'none' },
-  fpStall: { font: [800, 'normal', 'Cherry Swash', 8], fill: '#fffaf2', line: '#c4506a', spacing: 0.6, board: 'none' },
-  fpStallSmall: { font: [600, 'italic', 'Cormorant Garamond', 7], fill: '#a0485e', line: null, spacing: 0.3, board: 'none' },
-  fpStar: { font: [700, 'italic', 'Cormorant Garamond', 8.5], fill: '#f4f8ff', line: '#3e4a86', spacing: 1.2, board: 'none' },
-  fpRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f8ff', line: '#46548e', spacing: 0.5, board: 'none' },
-  fpTag: { font: [700, 'normal', 'Mali', 4.4], fill: '#c4506a', line: null, spacing: 0.2, board: 'none' },
+  // Frozen Peak (render/frozenpeak/): the holiday signs cut from ice, a warm holiday red for the big words, a photo
+  // album's small hand for the rest, the hour in a clock's serif; the carts' round-footed letters; the roads' names
+  fpSummer: { font: [700, 'normal', 'Fraunces', 12.5], fill: '#e8604e', line: '#fff6ea', spacing: 0.5, board: 'none' },
+  fpTime: { font: [700, 'normal', 'Bodoni Moda', 8.6], fill: '#3f5f9c', line: null, spacing: 0.4, board: 'none' },
+  fpBoard: { font: [700, 'normal', 'Fraunces', 8], fill: '#d4503f', line: null, spacing: 0.2, board: 'none' },
+  fpSmall: { font: [700, 'normal', 'Mali', 6], fill: '#4a5e96', line: null, spacing: 0, board: 'none' },
+  fpStall: { font: [700, 'normal', 'Fraunces', 10], fill: '#e8604e', line: '#fff6ea', spacing: 0.5, board: 'none' },
+  fpStallSmall: { font: [700, 'normal', 'Mali', 6], fill: '#8a5f86', line: null, spacing: 0.1, board: 'none' },
+  fpRoad: { font: [700, 'normal', 'Alegreya', 10.5], fill: '#2f6f8a', line: null, spacing: 0.3, board: 'none' },
+  fpSky: { font: [700, 'normal', 'Alegreya', 11.5], fill: '#5f58b4', line: null, spacing: 0.4, board: 'none' },
+  fpTag: { font: [700, 'normal', 'Mali', 5.8], fill: '#b0504e', line: null, spacing: 0.1, board: 'none' },
+  fpTagBig: { font: [700, 'normal', 'Fraunces', 7.6], fill: '#d4503f', line: null, spacing: 0.2, board: 'none' },
   // the Sky Garden's (render/bottlegarden): the bottle's printed label, the garden's hurried note, the string's sign,
   // Rowan's name board
   bgLabel: { font: [800, 'normal', 'Fraunces', 14], fill: '#3e7a5e', line: '#ffffff', spacing: 1.6, board: 'none' },
