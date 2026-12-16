@@ -13,7 +13,7 @@ export default {
   width: 3420, height: 1040, groundY: 1000,
   // (what's underfoot (audio/listen.js groundOf): moss on nearly everything; bare wood on the brackets, the twig and the jetty; cloth is soft as a cloud)
   underfoot: { bracket: 'wood', twig: 'wood', jetty: 'wood', sheet: 'cloud' },
-  look: { painted: 'slowmoss', floor: 'painted', ropes: 'painted', props: [], edges: null, clouds: false, noFace: true, drift: false, settle: false, rainbow: 0, critters: [], noAmbient: true, sky: ['#f4f7c8', '#cdeec4', '#a4dcc4'], far: '#a4d8c0', mid: '#6cb8a4', midTrim: '#4c988c', light: 'noon', propKeep: 0.8 },
+  look: { painted: 'slowmoss', floor: 'painted', ropes: 'painted', props: [], edges: null, clouds: false, noFace: true, drift: false, settle: false, rainbow: 0, critters: [], noAmbient: true, sky: ['#fff8d2', '#cfe8d0', '#b4dccb'], far: '#cbe5cf', mid: '#98c0a6', midTrim: '#6f9f98', light: 'slowlight', propKeep: 0.8 },
   zones: [
     { name: 'Forest Floor', from: Infinity, color: '#4f8f3c' },
     { name: 'Branchways', from: 900, color: '#8a5e58' },
@@ -21,7 +21,7 @@ export default {
   ],
   // The pond she's cried, shallow with soft banks; past her, a step up over the roots.
   terrain: [[0, 1000], [1580, 1000], [1650, 1028], [1930, 1028], [2000, 1000], [2236, 1000], [2328, 964], [3420, 964]],
-  water: [{ x1: 1604, x2: 1976, y: 1010, kind: 'pond', noWade: true }],
+  water: [{ x1: 1604, x2: 1976, y: 1010, kind: 'pond', noWade: true, painted: true }],
   platforms: [
     // the tree that's falling
     { x: 372, y: 622, w: 668, pts: [[372, 958], [1040, 622]], bare: true, art: 'leaner', noSpawn: true },

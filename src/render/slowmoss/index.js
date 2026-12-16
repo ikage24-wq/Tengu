@@ -13,7 +13,7 @@ import { driftOffset } from '../../world/physics.js';
 import { vis, live, remember, blank, toward, near, windy, brush, thrown, line, dot, ringAt } from '../livekit.js';
 import { layoutOf } from './layout.js';
 import { drawFar, farPieces } from './back.js';
-import { TAU, lerp, clamp, cr, rgba, INK, MOSS, FUNG, LINEN, hash, at, stand, drop, glow, wordWidth } from './paint.js';
+import { TAU, lerp, clamp, cr, rgba, mixHex, EYE, MOSS, FUNG, LINEN, hash, at, stand, drop, glow, wordWidth } from './paint.js';
 import { trunk, crown, deck, bough, bracket, leaner, rootplate, hug, bowed, limb, upperarm, forearm, hanky, strand, plait, climbmoss, twig, twigleaves, jetty, beard } from './trees.js';
 import { bed, view, gate, timber, tally, TENT, tent, feet, pot, trapstick, crate, carrot, CART, cart, backsoon, stop, shell, STAGE, stump, proscenium, lectern, stool, page, tissues, tissue, jar, cap, pegged, pad, toes } from './things.js';
 
@@ -58,7 +58,7 @@ const calmOf = (map, time) => toward(map, 'calm', map.live?.sings ? 1 : 0, time,
 
 // a curved line of something hung between two points
 const slack = (a, b, d, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) + d * 4 * u * (1 - u)]; });
-const cordline = (ctx, pts, c = '#e0b878', w = 2) => { line(ctx, pts, INK, w + 2.2); line(ctx, pts, c, w); };
+const cordline = (ctx, pts, c = '#e6c698', w = 2) => { line(ctx, pts, '#b08c70', w + 1.2); line(ctx, pts, c, w); };
 
 // ---------- the far view ----------
 export function drawSlowBack(ctx, t, cam, width, height, time, layerY, air, map) {
@@ -187,13 +187,13 @@ function theWillow(ctx, map, time, w) {
   const HX = B[0][0] - 26;
   const HY = B[0][1] + 84;
   // behind her: hair off the far side, thinning out along her arm
-  hair(12, HX - 58, B[2][0] + 46, (u) => lerp(HY - 8, B[2][1] + 66, clamp(u * 1.5, 0, 1)), (u) => lerp(water - 4, water - 92, clamp((u - 0.45) / 0.55, 0, 1)), 0, 3);
+  hair(8, HX - 58, B[2][0] + 46, (u) => lerp(HY - 8, B[2][1] + 66, clamp(u * 1.5, 0, 1)), (u) => lerp(water - 4, water - 92, clamp((u - 0.45) / 0.55, 0, 1)), 0, 3);
   const [sx, sy] = [x + B[1][0] + 46, y + B[1][1] + 70];
   const [ex, ey] = [-34, 150];
   at(ctx, upperarm(ex, ey), sx, sy + lift * 0.4, 0.01 * s.shake);
   stand(ctx, bowed(B), x, y);
   // the hair over her face
-  hair(13, HX - 50, B[1][0] + 14, (u) => HY - 60 * Math.sin(Math.PI * clamp(u * 0.86 + 0.06, 0, 1)) + 4, (u) => water - 2 - 34 * u ** 2, k, 11);
+  hair(9, HX - 50, B[1][0] + 14, (u) => HY - 60 * Math.sin(Math.PI * clamp(u * 0.86 + 0.06, 0, 1)) + 4, (u) => water - 2 - 34 * u ** 2, k, 11);
   // her arm, and the hanky: up to her eyes, and away to wring it out
   const rest = 0.2 * Math.sin(time * 0.5) * 0.3;
   const wave = calm * 0.5 * Math.max(0, Math.sin(time * 0.35)) * Math.sin(time * 2.6);
@@ -234,13 +234,10 @@ function theLine(ctx, map, time, w) {
   const low = (v) => 21 + 4 * Math.sin(v * 9 + p * 0.7) + 3 * Math.sin(v * 21) + 6 * w * Math.sin(p * 1.5 - v * 6);
   const hem = top.map(([x, y], i) => [x, y + low(i / 16)]);
   const path = () => { ctx.beginPath(); top.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); cr(hem, false, 2).reverse().forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); };
-  // lace along the bottom
-  for (let i = 0; i <= 16; i++) { const q = hem[i]; dot(ctx, q[0], q[1], 5.6, 5.6, INK); }
-  for (let i = 0; i <= 16; i++) { const q = hem[i]; dot(ctx, q[0], q[1], 3.8, 3.8, LINEN[0]); dot(ctx, q[0], q[1] + 0.6, 1.2, 1.2, LINEN[3]); }
   path();
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 4.4;
+  ctx.strokeStyle = LINEN[4];
+  ctx.lineWidth = 2.8;
   ctx.stroke();
   const g = ctx.createLinearGradient(0, S.y - 4, 0, S.y + 36);
   g.addColorStop(0, LINEN[0]);
@@ -250,11 +247,13 @@ function theLine(ctx, map, time, w) {
   ctx.fill();
   ctx.save();
   ctx.clip();
-  for (let i = 1; i < 16; i += 2) line(ctx, [[top[i][0], top[i][1] + 4], [lerp(top[i][0], S.x + S.w * px, 0.2), top[i][1] + 14], hem[i]], rgba(LINEN[3], 0.4), 2.6);
-  for (const v of [0.14, 0.86]) { const i = Math.round(v * 16); dot(ctx, top[i][0], top[i][1] + 15, 5, 5, rgba('#8ab0ea', 0.5)); dot(ctx, top[i][0], top[i][1] + 15, 2.6, 2.6, '#ffffff'); }
+  // it falls in a few long folds; a hem in blue thread, the same as hers
+  for (const i of [2, 5, 8, 11, 14]) { line(ctx, [top[i], hem[i]], rgba(LINEN[3], 0.28), 7); line(ctx, [[top[i][0] - 6, top[i][1]], [hem[i][0] - 5, hem[i][1]]], rgba('#ffffff', 0.7), 4); }
+  line(ctx, hem, '#a9c0e6', 6);
+  line(ctx, hem.map(([x, y]) => [x, y + 0.6]), LINEN[0], 3.4);
   ctx.restore();
   line(ctx, top.map(([x, y]) => [x, y + 2.4]), '#ffffff', 1.6);
-  for (const q of [C, D]) { line(ctx, [[q[0], q[1] - 6], [q[0], q[1] + 8]], INK, 6); line(ctx, [[q[0], q[1] - 5], [q[0], q[1] + 7]], '#e8b060', 3); }
+  for (const q of [C, D]) { line(ctx, [[q[0], q[1] - 5], [q[0], q[1] + 7]], '#b08c70', 4.6); line(ctx, [[q[0], q[1] - 5], [q[0], q[1] + 7]], '#f0d0a0', 3); }
 }
 
 // ---------- the snail ----------
@@ -274,10 +273,10 @@ function theVine(ctx, map, time) {
   const x = snailAt(p, map.clock ?? 0) + w / 2;
   const v = slack(a, b, 3, 26).map(([q, r]) => [q, r + 2 * Math.exp(-(((q - x) / 60) ** 2))]);
   if (D) v.unshift([a[0] - 12, D.y + 18], [a[0] - 9, foot - 14]);
-  line(ctx, v, INK, 11);
+  line(ctx, v, MOSS[5], 9.4);
   line(ctx, v, MOSS[4], 7.4);
   line(ctx, v.map(([q, r]) => [q, r - 1.2]), MOSS[3], 5);
-  for (let i = 2; i < v.length - 1; i++) for (const u of [0.1, 0.6]) { const q = [lerp(v[i][0], v[i + 1][0], u), lerp(v[i][1], v[i + 1][1], u)]; line(ctx, [[q[0] - 3, q[1] + 3], [q[0] + 1, q[1]], [q[0] + 6, q[1] - 3.4]], MOSS[1], 2.2); }
+  for (let i = 2; i < v.length - 1; i += 2) for (const u of [0.1]) { const q = [lerp(v[i][0], v[i + 1][0], u), lerp(v[i][1], v[i + 1][1], u)]; line(ctx, [[q[0] - 3, q[1] + 3], [q[0] + 1, q[1]], [q[0] + 6, q[1] - 3.4]], MOSS[1], 2.2); }
   line(ctx, v.map(([q, r]) => [q, r - 2.8]), rgba(MOSS[0], 0.6), 1.4);
   for (let i = 1; i < 26; i += 3) hangSmall(ctx, v[i][0], v[i][1] + 2, 9 + 9 * hash(i), time, i);
 }
@@ -302,26 +301,26 @@ function theSnail(ctx, map, time) {
   const hd = [x + side * (reach + 6 * out), foot - 10 - 17 * out - 3 * peep * out];
   const neck = cr([[x + side * (reach - 24), foot - 6], [x + side * (reach - 4), foot - 9 - 4 * out], hd], false, 6);
   const eyes = [-1, 1].map((d) => { const s = out * (0.8 + 0.2 * Math.sin(time * 1.1 + d)); return [[hd[0] + d * 3 + side * 2, hd[1] - 6], [hd[0] + d * 5 + side * (4 + 5 * s) - side * 6 * peep, hd[1] - 6 - 15 * s]]; });
-  for (const [c, g] of [[INK, 3.8], ['#f6dcae', 0]]) {
-    for (const e of eyes) { line(ctx, e, c, 3.4 + g); dot(ctx, e[1][0], e[1][1], 3.6 + g / 2, 3.8 + g / 2, g ? INK : '#fff6e2'); }
+  for (const [c, g] of [['#bd9478', 2.6], ['#fae6c2', 0]]) {
+    for (const e of eyes) { line(ctx, e, c, 3.4 + g); dot(ctx, e[1][0], e[1][1], 3.6 + g / 2, 3.8 + g / 2, g ? c : '#fff9ec'); }
     line(ctx, neck, c, 14 + g);
     dot(ctx, hd[0] + side * 2, hd[1], 9 + g / 2, 8 + g / 2, c);
     blob();
-    if (g) { ctx.strokeStyle = INK; ctx.lineWidth = g; ctx.lineJoin = 'round'; ctx.stroke(); }
+    if (g) { ctx.strokeStyle = c; ctx.lineWidth = g; ctx.lineJoin = 'round'; ctx.stroke(); }
     ctx.fillStyle = c;
     ctx.fill();
   }
   const blink = mod(time, 5.3) < 0.16 ? 0.15 : 1;
-  for (const e of eyes) dot(ctx, e[1][0] + side * (1 - 1.6 * peep), e[1][1], 1.7, 2 * blink, INK);
+  for (const e of eyes) dot(ctx, e[1][0] + side * (1 - 1.6 * peep), e[1][1], 1.7, 2 * blink, EYE);
   if (out > 0.3) {
     dot(ctx, hd[0] + side * 5, hd[1] + 2.4, 2.4, 1.6, rgba('#ff9a8a', 0.7));
-    line(ctx, [[hd[0] + side * 7, hd[1] + 3.6], [hd[0] + side * 9, hd[1] + 2.6]], INK, 1.4);
+    line(ctx, [[hd[0] + side * 7, hd[1] + 3.6], [hd[0] + side * 9, hd[1] + 2.6]], '#8a6a5c', 1.3);
   }
   line(ctx, body.map(([q, r]) => [q, r + 2.4]), rgba('#fffbe8', 0.7), 1.8);
   line(ctx, under.map(([q, r]) => [q, r - 2]), rgba('#d09a78', 0.6), 1.8);
   at(ctx, shell(w), x, y, 0.014 * Math.sin(ripple));
 }
-const hangSmall = (ctx, x, y, l, time, k) => { const s = 1.6 * Math.sin(time * 0.8 + k); for (const d of [-1, 1]) { ctx.save(); ctx.translate(x + d * 1.5, y); ctx.rotate(d * 0.7 + 0.1 * s); dot(ctx, 0, 5, 3.6, 6.4, INK); dot(ctx, 0, 5, 2.3, 5, d < 0 ? MOSS[2] : MOSS[3]); ctx.restore(); } line(ctx, [[x, y + 3], [x + s * 0.4, y + 4 + l * 0.5], [x + s, y + 4 + l]], MOSS[3], 1.6); dot(ctx, x + s, y + 5 + l, 1.8, 2.4, MOSS[1]); };
+const hangSmall = (ctx, x, y, l, time, k) => { const s = 1.6 * Math.sin(time * 0.8 + k); for (const d of [-1, 1]) { ctx.save(); ctx.translate(x + d * 1.5, y); ctx.rotate(d * 0.7 + 0.1 * s); dot(ctx, 0, 5, 2.9, 5.7, MOSS[4]); dot(ctx, 0, 5, 2.3, 5, d < 0 ? MOSS[2] : MOSS[3]); ctx.restore(); } line(ctx, [[x, y + 3], [x + s * 0.4, y + 4 + l * 0.5], [x + s, y + 4 + l]], MOSS[3], 1.6); dot(ctx, x + s, y + 5 + l, 1.8, 2.4, MOSS[1]); };
 
 // ---------- the poets' stage ----------
 function theStage(ctx, map, time, w) {
@@ -394,7 +393,7 @@ function paintPath(ctx, map, cam, width, time) {
     const a = -0.7 + tr;
     const at0 = (d, e) => [x - 24 + Math.cos(a) * d - Math.sin(a) * e, y + Math.sin(a) * d + Math.cos(a) * e];
     const c = at0(21, -2);
-    line(ctx, [c, [c[0], c[1] + 5]], INK, 1.6);
+    line(ctx, [c, [c[0], c[1] + 5]], '#b08c70', 1.4);
     at(ctx, carrot(), c[0], c[1] + 7, 0.3 * Math.sin(time * 1.1), 0.62 * (0.7 + 0.3 * Math.abs(Math.cos(time * 0.8))), 0.62);
     stand(ctx, trapstick(), x + 8, y);
     at(ctx, crate(), x - 24, y - 1, a);
@@ -403,8 +402,7 @@ function paintPath(ctx, map, cam, width, time) {
     stand(ctx, cart(), L.CART.x, L.CART.y);
     const [dx, dy] = CART.sign;
     at(ctx, backsoon(), L.CART.x + dx, L.CART.y + dy, 0.05 * Math.sin(time * 0.8) + 0.16 * brush(map, 'cart', L.CART.x + dx, time, 34) + 0.1 * w);
-    dot(ctx, L.CART.x + dx, L.CART.y + dy - 4, 3, 3, INK);
-    dot(ctx, L.CART.x + dx - 0.4, L.CART.y + dy - 4.6, 1.5, 1.5, '#dce6f0');
+    dot(ctx, L.CART.x + dx, L.CART.y + dy - 4, 2.2, 2.2, '#b9a8a0');
   }
   if (L.STOP && see(L.STOP.x - 50, L.STOP.x + 50)) stand(ctx, stop(), L.STOP.x, L.STOP.y, 0.02 * Math.sin(time * 0.7) + 0.04 * brush(map, 'stop', L.STOP.x, time, 26));
   if (L.TISSUES && see(L.TISSUES.x - 40, L.TISSUES.x + 40)) {
@@ -426,16 +424,26 @@ function paintPath(ctx, map, cam, width, time) {
 }
 const breath = (time, i) => { const t = mod(time * 0.24 + i * 0.4, 1); return t < 0.4 ? ease(t / 0.4) : 1 - ease((t - 0.4) / 0.5); };
 
+// the shape of the water: it runs up onto the moss at both ends and lies in a soft hollow, no corners
+function bowl(ctx, dip) {
+  const { x1, x2, y } = L.POND;
+  const b = Math.max(...L.TERRAIN.filter(([x]) => x > x1 && x < x2).map((p) => p[1])) + dip;
+  ctx.beginPath();
+  ctx.moveTo(x1, y);
+  ctx.bezierCurveTo(x1 + 34, y + 3, x1 + 36, b, x1 + 84, b);
+  ctx.lineTo(x2 - 84, b);
+  ctx.bezierCurveTo(x2 - 36, b, x2 - 34, y + 3, x2, y);
+  ctx.closePath();
+}
 function thePond(ctx, map, time) {
   const { x1, x2, y } = L.POND;
   const night = map.night ?? 0;
-  const pts = L.TERRAIN.filter(([x]) => x > x1 && x < x2);
-  const shape = () => { ctx.beginPath(); ctx.moveTo(x1, y); for (const [x, b] of pts) ctx.lineTo(x, b + 4); ctx.lineTo(x2, y); ctx.closePath(); };
-  shape();
+  bowl(ctx, 4);
   const g = ctx.createLinearGradient(0, y, 0, y + 22);
-  g.addColorStop(0, '#b8ecf4');
-  g.addColorStop(0.3, '#78c8e4');
-  g.addColorStop(1, '#3c8cba');
+  g.addColorStop(0, '#c6eff0');
+  g.addColorStop(0.3, '#92d3e2');
+  g.addColorStop(0.7, rgba('#62aecb', 0.9));
+  g.addColorStop(1, rgba('#5aa2b8', 0.1));
   ctx.fillStyle = g;
   ctx.fill();
   ctx.save();
@@ -443,10 +451,17 @@ function thePond(ctx, map, time) {
   for (let k = 0; k < 12; k++) { const u = mod(hash(k) + time * 0.008 * (k % 2 ? 1 : -1), 1); const x = lerp(x1, x2, u); const l = 10 + 18 * hash(k * 3); line(ctx, [[x - l, y + 3 + 13 * hash(k * 5)], [x + l, y + 3 + 13 * hash(k * 5)]], rgba('#ecfcff', 0.3 + 0.3 * Math.sin(time * 0.9 + k)), 1.6); }
   ctx.restore();
   line(ctx, Array.from({ length: 25 }, (_, i) => [lerp(x1 - 2, x2 + 2, i / 24), y + 0.7 * Math.sin(time * 1.1 + i * 0.9)]), '#f4ffff', 1.8);
+  // reeds at both its ends, and a bulrush or two
+  const lean = 2.4 * Math.sin(time * 0.8);
+  for (const [x, d] of [[x1 + 6, 1], [x2 - 6, -1]]) for (let i = 0; i < 6; i++) {
+    const [rx, h] = [x + d * i * 5.5, 15 + 15 * hash(x1 + i * 3 + d)];
+    const tip = [rx + lean + 3 * (hash(i * 7) - 0.5), y - h];
+    line(ctx, [[rx, y + 3], [rx + lean * 0.3, y - h * 0.5], tip], mixHex(i % 2 ? MOSS[3] : MOSS[4], '#24506a', night * 0.6), 2);
+    if (i % 3 === 1) dot(ctx, tip[0], tip[1], 1.9, 4.6, mixHex('#a8715a', '#3c3a5c', night * 0.6));
+  }
   // where her tears land
   const calm = calmOf(map, time);
   for (let k = 0; k < 6; k++) { const q = tear(k, time, calm); if (q && q.ring != null) ringAt(ctx, q.x, y + 2, q.ring, 26, 0.9); }
-  void night;
 }
 // Her tears: six of them, let go one after another while she sobs. Each falls, lands, and leaves a ring.
 export function tear(k, time, calm = 0) {
@@ -485,9 +500,9 @@ export function drawSlowLife(ctx, map, cam, width, height, time) {
         ctx.bezierCurveTo(q.x + r * 0.5, q.y - r, q.x + r, q.y - r * 0.4, q.x + r, q.y + r * 0.2);
         ctx.arc(q.x, q.y + r * 0.2, r, 0, Math.PI);
         ctx.bezierCurveTo(q.x - r, q.y - r * 0.4, q.x - r * 0.5, q.y - r, q.x, q.y - r * 2.3);
-        ctx.fillStyle = '#8ad4f8';
-        ctx.strokeStyle = '#2c6c9c';
-        ctx.lineWidth = 1.6;
+        ctx.fillStyle = '#aee0f8';
+        ctx.strokeStyle = '#6ca6cc';
+        ctx.lineWidth = 1.4;
         ctx.stroke();
         ctx.fill();
         dot(ctx, q.x - r * 0.3, q.y - r * 0.2, r * 0.3, r * 0.42, '#ffffff');
@@ -503,18 +518,18 @@ export function drawSlowLife(ctx, map, cam, width, height, time) {
       const [x, y] = [t.x + (i ? -8 : 8) + 14 * u + 4 * Math.sin(u * 6) + 40 * w * u, t.y - 66 - 34 * u];
       const a = Math.min(1, u * 5) * (1 - u);
       const z = [[x - s, y - s], [x + s, y - s], [x - s, y + s], [x + s, y + s]];
-      line(ctx, z, rgba(INK, a), 3.6);
+      line(ctx, z, rgba('#7c9494', a), 3);
       line(ctx, z, rgba('#ffffff', Math.min(1, a * 1.4)), 1.8);
     }
   });
   if (L.POT && see(L.POT.x - 30, L.POT.x + 30)) {
     const u = mod(time, 3.4) / 3.4;
     const [x, y] = [L.POT.x + (Math.floor(time / 3.4) % 2 ? 4 : -5), L.POT.y - 27];
-    if (u < 0.5) { const r = 4.6 * ease(u / 0.46); dot(ctx, x, y - r * 0.4, r + 1, r * 0.9 + 1, INK); dot(ctx, x, y - r * 0.4, r, r * 0.9, '#a4d070'); dot(ctx, x - r * 0.3, y - r * 0.7, r * 0.3, r * 0.24, '#f0ffc4'); } else if (u < 0.62) ringAt(ctx, x, y, (u - 0.5) / 0.12, 9, 0.9, '210,240,150');
+    if (u < 0.5) { const r = 4.6 * ease(u / 0.46); dot(ctx, x, y - r * 0.4, r + 0.7, r * 0.9 + 0.7, '#7ea45c'); dot(ctx, x, y - r * 0.4, r, r * 0.9, '#b8dc88'); dot(ctx, x - r * 0.3, y - r * 0.7, r * 0.3, r * 0.24, '#f0ffc4'); } else if (u < 0.62) ringAt(ctx, x, y, (u - 0.5) / 0.12, 9, 0.9, '210,240,150');
     for (let k = 0; k < 4; k++) { const v = mod(time * 0.16 + k / 4, 1); dot(ctx, L.POT.x + 5 * Math.sin(v * 6 + k) + 30 * w * v, L.POT.y - 34 - 30 * v, 2 + 4 * v, 1.8 + 3.4 * v, rgba('#f4ffe4', 0.4 * Math.min(1, v * 6) * (1 - v))); }
   }
   // crumbs of earth off the pulled-up roots; bark dust where the tree grinds on its neighbour
-  if (L.ROOTS && see(L.ROOTS.x - 80, L.ROOTS.x + 60)) for (let k = 0; k < 5; k++) { const u = mod(time * 0.22 + hash(k * 3), 1); if (u > 0.4) continue; const x = L.ROOTS.x - 62 + 84 * hash(k * 7 + Math.floor(time * 0.22 + hash(k * 3))); const v = u / 0.4; dot(ctx, x, lerp(L.ROOTS.y - 60 - 40 * hash(k), L.ROOTS.y - 2, v * v), 1.8, 1.6, rgba('#6a4650', 1 - v ** 6)); }
+  if (L.ROOTS && see(L.ROOTS.x - 80, L.ROOTS.x + 60)) for (let k = 0; k < 5; k++) { const u = mod(time * 0.22 + hash(k * 3), 1); if (u > 0.4) continue; const x = L.ROOTS.x - 62 + 84 * hash(k * 7 + Math.floor(time * 0.22 + hash(k * 3))); const v = u / 0.4; dot(ctx, x, lerp(L.ROOTS.y - 60 - 40 * hash(k), L.ROOTS.y - 2, v * v), 1.8, 1.6, rgba('#8a6a68', 1 - v ** 6)); }
   if (L.LEANER && see(L.LEANER.x + L.LEANER.w - 80, L.LEANER.x + L.LEANER.w + 60)) {
     const b = L.LEANER.pts.at(-1);
     const c = Math.max(0, Math.sin(time * 0.35)) ** 3 + toward(map, 'lean', 0, time, 0);
@@ -558,13 +573,13 @@ export function drawSlowFront(ctx, map, cam, width, height, time) {
   // the near side of the pond, over whoever's wading
   if (L.POND && see(L.POND.x1, L.POND.x2)) {
     const { x1, x2, y } = L.POND;
-    ctx.beginPath();
-    ctx.moveTo(x1, y);
-    for (const [x, b] of L.TERRAIN) if (x > x1 && x < x2) ctx.lineTo(x, b + 3);
-    ctx.lineTo(x2, y);
-    ctx.closePath();
+    bowl(ctx, 4);
     const c = [84, 178, 214].map((v, i) => Math.round(lerp(v, [26, 60, 120][i], night)));
-    ctx.fillStyle = `rgba(${c.join()},0.46)`;
+    const g = ctx.createLinearGradient(0, y, 0, y + 22);
+    g.addColorStop(0, `rgba(${c.join()},0.4)`);
+    g.addColorStop(0.6, `rgba(${c.join()},0.4)`);
+    g.addColorStop(1, `rgba(${c.join()},0.06)`);
+    ctx.fillStyle = g;
     ctx.fill();
     if (you && you.x > x1 && you.x < x2 && you.y > y) for (const o of [0, 0.5]) ringAt(ctx, you.x, y + 1.5, mod(time * 0.7 + o, 1), 24, 0.7 * (1 - 0.5 * night));
   }
@@ -625,7 +640,7 @@ export function drawSlowFront(ctx, map, cam, width, height, time) {
     ctx.translate(x, y);
     ctx.rotate(time * 1.6 + k);
     ctx.scale(1, 0.4 + 0.5 * Math.abs(Math.sin(time * 2 + k)));
-    dot(ctx, 0, 0, 5.6, 2.8, rgba('#2c7468', 0.8 * w));
+    dot(ctx, 0, 0, 5, 2.4, rgba('#5c9478', 0.7 * w));
     dot(ctx, 0, 0, 4.4, 1.9, rgba(k % 3 ? '#b8e47c' : FUNG[1], w));
     ctx.restore();
   }
