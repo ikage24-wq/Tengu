@@ -126,15 +126,6 @@ export const STYLES = {
   fpStar: { font: [700, 'italic', 'Cormorant Garamond', 8.5], fill: '#f4f8ff', line: '#3e4a86', spacing: 1.2, board: 'none' },
   fpRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f8ff', line: '#46548e', spacing: 0.5, board: 'none' },
   fpTag: { font: [700, 'normal', 'Mali', 4.4], fill: '#c4506a', line: null, spacing: 0.2, board: 'none' },
-  // the Sky Garden's (render/bottlegarden): the bottle's printed label, the garden's hurried note, the string's sign,
-  // Rowan's name board
-  bgLabel: { font: [800, 'normal', 'Fraunces', 14], fill: '#3e7a5e', line: '#ffffff', spacing: 1.6, board: 'none' },
-  bgSmall: { font: [700, 'italic', 'Lora', 8], fill: '#c85a5a', line: null, spacing: 0.8, board: 'none' },
-  bgNote: { font: [700, 'normal', 'Mali', 6.4], fill: '#3a6ab0', line: null, spacing: 0.2, board: 'none' },
-  bgNoteSmall: { font: [600, 'normal', 'Mali', 4.6], fill: '#5a7ab8', line: null, spacing: 0, board: 'none' },
-  bgSign: { font: [700, 'normal', 'Cherry Swash', 8], fill: '#4a8a5a', line: '#ffffff', spacing: 0.8, board: 'none' },
-  bgSignSmall: { font: [700, 'normal', 'Mali', 4.4], fill: '#7a6a5a', line: null, spacing: 0.1, board: 'none' },
-  bgBooth: { font: [800, 'normal', 'Alegreya', 5.4], fill: '#4a3f8c', line: null, spacing: 0.4, board: 'none' },
   // Starfall Heights (render/starfall/): the moon workshop's road signs in a warm serif on pale wood; the Moon Terrace's
   // in a moonlit italic; the paint tins' stencilled labels; the board's chalk hand; the jack's stamped brass plate; the
   // TEMPORARY BULB tag's cheery hand-lettering; the cradle's painted company name.
