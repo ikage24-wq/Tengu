@@ -1,0 +1,463 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Figure stage</title>
+<style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}canvas{display:block}</style></head><body>
+<canvas id="c"></canvas>
+<script type="module">
+// Dev tool (2026-12-14): the new figure base (src/render/figure/) on a white stage, standing, breathing and
+// turning all the way round on the spot, beside the old base it is to replace, both at one size; under
+// them the new one from the front, three-quarter, side and back, and both at the game's own size.
+// ?old=maiden (the old base beside it; old=0 for none), &zoom=11, &yaw=60 (held at one view; without it
+// the figure turns), &bones=1 (its skeleton drawn over it), &guides=0, &t=0 (frozen at that second).
+// Keys: space stops and starts the turn, left/right turn it by hand, 1 front 2 three-quarter 3 side 4 back,
+// B the skeleton, G the construction lines.
+// From outside: window.view(yaw) holds one view, window.play() turns again, window.step(secs).
+// &walk=1: the walk instead. Both walk one path at the old base's own speed (&speed=32.2): off to the
+// right, a stop, on, a stop, a turn round, and back the same way, over marks on the ground a planted
+// foot can be judged against; big, and at the game's size underneath. Space stops and starts it.
+// &follow=x,y (with &zoom=): a close look that travels with the new one, that point of it mid-page.
+import { drawMonster, ARTS } from '../src/render/monsters.js';
+import { setHd, nextFrame, gfx, footShadow } from '../src/render/pixel.js';
+import { preloadFxSprites } from '../src/render/fx-sprites.js';
+import { BLANK_ARTS, BLANK_DEFS } from '../src/render/mobs/blankrigs.js';
+import { MOBS } from '../src/data/mobs.js';
+import { BUILDS } from '../src/render/figure/build.js';
+import { makeBody } from '../src/render/figure/body.js';
+import { solve } from '../src/render/figure/skeleton.js';
+import { camera, drawFigure, drawBones } from '../src/render/figure/draw.js';
+import { idlePose } from '../src/render/figure/idle.js';
+import { makeWalker, GAITS } from '../src/render/figure/walk.js';
+import { CHANTERELLE, makeTail } from '../src/render/figure/chanterelle.js';
+
+const q = new URLSearchParams(location.search);
+Object.assign(ARTS, BLANK_ARTS);
+// (&ref=chanterelle: a finished game character in the old base's place, to judge the style against)
+// (the walk is shown alone unless &old= asks: the old base drawn this big costs more than a frame, which
+// made the whole page, and the new walk with it, stutter)
+const oldDef = q.get('ref') ? MOBS[q.get('ref')] : q.get('old') === '0' || (q.get('walk') === '1' && !q.has('old')) ? null : BLANK_DEFS[q.get('old') ?? 'maiden'];
+// (&build=chanterelle: Lady Chanterelle dressed on the new body)
+const build = q.get('build') === 'chanterelle' ? CHANTERELLE : BUILDS[q.get('build') ?? 'maiden'];
+const body = makeBody(build, true);
+// (the same body with fewer rings, as the game would draw it at its own size)
+const bodySmall = makeBody(build, false);
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let VW = 0;
+let VH = 0;
+const fit = () => {
+  VW = canvas.width = innerWidth;
+  VH = canvas.height = innerHeight;
+};
+fit();
+addEventListener('resize', fit);
+gfx.noBudget = true;
+preloadFxSprites();
+
+const m = oldDef && { def: oldDef, x: 0, y: 0, hp: oldDef.hp, dir: 1, state: 'idle', flash: 0, stagger: 0, phase: 0, age: 9, dying: 0, uid: 0, aggroUntil: 0, attackAt: -9, gloatAt: -9, windup: 0, odo: 0, spawn: { x: 0, y: 0 } };
+const small = m && { ...m, uid: 1, spawn: { x: 0, y: 0 } };
+
+// The turn: held a while at each of these views, eased from one to the next, all the way round.
+const STOPS = [[60, 2.8], [0, 1.6], [-60, 2.4], [-120, 0.9], [-180, 1.6], [-240, 0.9], [-300, 0]];
+const MOVE = (deg) => 0.7 + Math.abs(deg) / 75;
+const LOOP = STOPS.reduce((a, s, i) => a + s[1] + (i ? MOVE(s[0] - STOPS[i - 1][0]) : 0), 0);
+function yawAt(time) {
+  let at = time % LOOP;
+  for (let i = 0; i < STOPS.length; i++) {
+    const [deg, hold] = STOPS[i];
+    if (at < hold) return deg;
+    at -= hold;
+    const next = STOPS[i + 1];
+    if (!next) return deg;
+    const mv = MOVE(next[0] - deg);
+    if (at < mv) {
+      const u = at / mv;
+      return deg + (next[0] - deg) * (0.5 - 0.5 * Math.cos(Math.PI * u));
+    }
+    at -= mv;
+  }
+  return STOPS[0][0];
+}
+
+let t = Number(q.get('t') ?? 0);
+let frozen = q.has('t');
+let held = q.has('yaw') ? Number(q.get('yaw')) : null;
+let turning = true;
+let turnT = 0;
+let bones = q.get('bones') === '1';
+let guides = q.get('guides') !== '0';
+const ZOOM = Number(q.get('zoom') ?? 0);
+// (&opt={"line":0}: painter settings to try, as JSON)
+const EXTRA = q.get('opt') ? JSON.parse(q.get('opt')) : {};
+
+// The walk: where the game would have them each sixtieth of a second, the same for both.
+const WALK = q.get('walk') === '1';
+const SPEED = Number(q.get('speed') ?? oldDef?.speed ?? 32.2);
+const SPAN = 92;
+const PLAN = [['to', 8], ['wait', 1.5], ['to', SPAN], ['wait', 1.3], ['face', -1], ['wait', 0.7], ['to', -8], ['wait', 1.5], ['to', -SPAN], ['wait', 1.3], ['face', 1], ['wait', 0.7]];
+const actor = { x: -SPAN, dir: 1, i: 0, held: 0, moving: false };
+const walker = makeWalker(build);
+let walked = walker.step(0, actor.x, actor.dir);
+// (a tail, if the build has one: on springs, placed once a frame on the walk's bones)
+const tail = build.tail ? makeTail(build) : null;
+const tailStill = build.tail ? makeTail(build) : null;
+let walkF = null;
+function act(dt) {
+  const next = () => {
+    actor.i = (actor.i + 1) % PLAN.length;
+    actor.held = 0;
+  };
+  actor.moving = false;
+  if (PLAN[actor.i][0] === 'face') {
+    actor.dir = PLAN[actor.i][1];
+    next();
+  }
+  const [what, v] = PLAN[actor.i];
+  if (what === 'to') {
+    const d = v - actor.x;
+    const far = SPEED * dt;
+    actor.moving = true;
+    if (Math.abs(d) <= far) {
+      actor.x = v;
+      next();
+    } else actor.x += Math.sign(d) * far;
+  } else {
+    actor.held += dt;
+    if (actor.held >= v) next();
+  }
+  walked = walker.step(dt, actor.x, actor.dir);
+  walkF = solve(build, walked.pose);
+  tail?.place(walkF, dt, walker.st.v ?? 0);
+  for (const o of [m, small]) {
+    if (!o) continue;
+    o.x = actor.x;
+    o.dir = actor.dir;
+    o.state = actor.moving ? 'walk' : 'idle';
+  }
+}
+const FOLLOW = q.get('follow')?.split(',').map(Number);
+let paused = false;
+function walkScene() {
+  const ground = (cx, floor, z, shift = 0) => {
+    ctx.fillStyle = '#e4e6ee';
+    ctx.fillRect(0, floor + z * 0.5, VW, 2);
+    for (let k = -40; k <= 40; k++) {
+      const gx = cx + (k * 10 - shift) * z;
+      if (gx < -4 || gx > VW + 4) continue;
+      ctx.fillRect(Math.round(gx) - 1, floor + z * 0.5 + 2, 2, k % 5 === 0 ? 16 : 8);
+    }
+  };
+  const fresh = (cx, floor, z) => {
+    const F = walkF ?? tail?.place(solve(build, walked.pose), 0) ?? solve(build, walked.pose);
+    const cam = camera(walked.yaw);
+    for (const b of [body, bodySmall]) b.parts.filter((p) => p.soft).forEach((p) => p.j = walked.jiggle[p.side].map((v) => v * p.amt));
+    ctx.save();
+    ctx.translate(cx, floor);
+    ctx.scale(z, z);
+    footShadow(ctx, 0, 0.4, 9.5);
+    drawFigure(ctx, z < 5 ? bodySmall : body, F, cam, { breath: walked.pose.breath, guides, ...EXTRA });
+    if (bones) drawBones(ctx, build, F, cam);
+    ctx.restore();
+  };
+  const old = (o, cx, floor, z) => {
+    setHd(true, z);
+    ctx.save();
+    ctx.translate(cx, floor);
+    ctx.scale(z, z);
+    ctx.imageSmoothingEnabled = false;
+    drawMonster(ctx, o, o.x, 0, t, t);
+    ctx.restore();
+  };
+  if (FOLLOW) {
+    const z = ZOOM || 12;
+    const cx = VW / 2 - FOLLOW[0] * z;
+    const floor = Math.round(VH / 2 + FOLLOW[1] * z);
+    ground(cx, floor, z, actor.x);
+    fresh(cx, floor, z);
+    return;
+  }
+  const z = ZOOM || Math.max(3, Math.min(9, Math.floor((VH * 0.28) / 54)));
+  const cx = VW / 2;
+  const f1 = Math.round(VH * (m ? 0.36 : 0.5));
+  ground(cx, f1, z);
+  fresh(cx + actor.x * z, f1, z);
+  label('the new one', 110, f1 - z * 50, 18);
+  if (m) {
+    const f2 = Math.round(VH * 0.715);
+    ground(cx, f2, z);
+    old(m, cx, f2, z);
+    label(q.get('ref') ? oldDef.name : 'the old base', 110, f2 - z * 50, 18);
+  }
+  // (and at the game's own size)
+  const f3 = VH - 64;
+  const xa = Math.round(VW * (small ? 0.3 : 0.5));
+  const xb = Math.round(VW * 0.7);
+  ctx.fillStyle = '#f3f4f8';
+  ctx.fillRect(0, f3 - 130, VW, 150);
+  if (small) {
+    ground(xa, f3, 2);
+    old(small, xa, f3, 2);
+    label('at the game\'s size: the old base', xa, f3 + 44, 14);
+  }
+  ground(small ? xb : xa, f3, 2);
+  fresh((small ? xb : xa) + actor.x * 2, f3, 2);
+  label('at the game\'s size: the new one', small ? xb : xa, f3 + 44, 14);
+}
+
+function figure(x, floor, zoom, yaw, opt = {}) {
+  const F = solve(build, opt.pose ?? idlePose(t));
+  tailStill?.place(F, 0);
+  const cam = camera(yaw);
+  ctx.save();
+  ctx.translate(x, floor);
+  ctx.scale(zoom, zoom);
+  footShadow(ctx, 0, 0.4, 9.5);
+  drawFigure(ctx, zoom < 5 ? bodySmall : body, F, cam, { breath: (opt.pose ?? idlePose(t)).breath, guides, ...EXTRA });
+  if (bones && !opt.plain) drawBones(ctx, build, F, cam);
+  ctx.restore();
+}
+const label = (text, x, y, size = 17, colour = 'rgba(70,58,104,0.72)') => {
+  ctx.fillStyle = colour;
+  ctx.font = `600 ${size}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(text, x, y);
+};
+
+let ms = 0;
+function draw() {
+  const t0 = performance.now();
+  nextFrame();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, VW, VH);
+  if (WALK) {
+    walkScene();
+    ms = ms * 0.95 + (performance.now() - t0) * 0.05;
+    return;
+  }
+  const zoom = ZOOM || Math.max(4, Math.min(12, Math.floor((VH * 0.5) / 56)));
+  // (&focus=x,y: a close look, that point of the new figure, in game px from its feet, in the middle of the page)
+  const focus = q.get('focus')?.split(',').map(Number);
+  const floor = focus ? Math.round(VH / 2 + focus[1] * zoom) : Math.round(VH * 0.6);
+  // (a floor line, so both stand on one ground)
+  ctx.fillStyle = '#e9ebf1';
+  ctx.fillRect(VW * 0.06, floor + zoom * 0.5, VW * 0.88, 2);
+  const xOld = Math.round(VW * 0.27);
+  const xNew = focus ? Math.round(VW / 2 - focus[0] * zoom) : Math.round(VW * (m ? 0.66 : 0.5));
+  const yaw = held ?? yawAt(turnT);
+  if (m) {
+    setHd(true, zoom);
+    ctx.save();
+    ctx.translate(xOld, floor);
+    ctx.scale(zoom, zoom);
+    ctx.imageSmoothingEnabled = false;
+    drawMonster(ctx, m, 0, 0, t, t);
+    ctx.restore();
+    label(q.get('ref') ? oldDef.name : 'the old base', xOld, floor + zoom * 5.2);
+  }
+  figure(xNew, floor, zoom, yaw);
+  label('the new one', xNew, floor + zoom * 5.2);
+
+  if (focus) {
+    ms = ms * 0.95 + (performance.now() - t0) * 0.05;
+    return;
+  }
+  // The row underneath: the new one from four sides, then both at the game's size.
+  const z2 = Math.max(2, Math.floor(zoom * 0.42));
+  const floor2 = Math.round(VH - 54);
+  const views = [[0, 'front'], [60, 'three-quarter'], [90, 'side'], [180, 'back']];
+  const span = VW * 0.56;
+  views.forEach(([deg, name], i) => {
+    const x = Math.round(VW * 0.07 + (span * (i + 0.5)) / views.length);
+    figure(x, floor2, z2, deg, { plain: true });
+    label(name, x, floor2 + 30, 14);
+  });
+  const gx = Math.round(VW * 0.83);
+  ctx.fillStyle = '#f3f4f8';
+  ctx.fillRect(gx - 150, floor2 - 150, 300, 164);
+  if (small) {
+    setHd(true, 2);
+    ctx.save();
+    ctx.translate(gx - 62, floor2 - 8);
+    ctx.scale(2, 2);
+    ctx.imageSmoothingEnabled = false;
+    drawMonster(ctx, small, 0, 0, t, t);
+    ctx.restore();
+  }
+  figure(gx + (small ? 62 : 0), floor2 - 8, 2, yaw, { plain: true });
+  label('at the game\'s size: old, new', gx, floor2 + 30, 14);
+  ms = ms * 0.95 + (performance.now() - t0) * 0.05;
+}
+function step(secs) {
+  t += secs;
+  if (WALK) for (let i = Math.round(secs * 60); i > 0; i--) act(1 / 60);
+  else if (turning) turnT += secs;
+  draw();
+}
+window.walker = walker;
+window.walked = () => walked;
+window.actor = actor;
+window.step = step;
+window.view = (deg) => {
+  held = deg;
+  draw();
+};
+window.play = () => {
+  held = null;
+  turning = true;
+};
+window.cost = () => +ms.toFixed(2);
+addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === ' ' && WALK) paused = !paused;
+  else if (k === ' ') {
+    if (held != null) held = null;
+    else turning = !turning;
+  } else if (k === 'arrowleft') held = (held ?? yawAt(turnT)) - 10;
+  else if (k === 'arrowright') held = (held ?? yawAt(turnT)) + 10;
+  else if (k === '1') held = 0;
+  else if (k === '2') held = 60;
+  else if (k === '3') held = 90;
+  else if (k === '4') held = 180;
+  else if (k === 'b') bones = !bones;
+  else if (k === 'g') guides = !guides;
+  else return;
+  e.preventDefault();
+  if (frozen) draw();
+});
+// &walk=1&chart=1: the walk as an animator's chart instead of the picture. Left: the path each part
+// draws through one stride, seen as she is drawn but with her travel taken out (a dot every few frames:
+// wide gaps are fast, close ones slow). Right: the same over time. window.walkNumbers has the figures.
+function chart() {
+  const w = makeWalker(build);
+  const dt = 1 / 144;
+  const STRIDE = (GAITS[build.name] ?? GAITS.maiden).stride;
+  const per = Math.round(STRIDE / SPEED / dt);
+  const rec = [];
+  let x = 0;
+  let slide = 0;
+  let unreached = 0;
+  const planted = { L: null, R: null };
+  for (let i = 0; i < 260 + per; i++) {
+    x += SPEED * dt;
+    const r = w.step(dt, x, 1);
+    const F = solve(build, r.pose);
+    const cam = camera(r.yaw);
+    const P = (p) => [cam.R[0] * p[0] + cam.R[1] * p[1] + cam.R[2] * p[2], cam.R[3] * p[0] + cam.R[4] * p[1] + cam.R[5] * p[2]];
+    const tip = (f, len) => [f.p[0] - f.R[1] * len, f.p[1] - f.R[4] * len, f.p[2] - f.R[7] * len];
+    if (!F.reachedL || !F.reachedR) unreached++;
+    // (a planted foot: how far the ball of it moves on the picture while it is down)
+    w.st.feet.forEach((f) => {
+      const S = f.s > 0 ? 'L' : 'R';
+      const b = P(F[`toe${S}`].p);
+      const at = [b[0] + x, b[1]];
+      // (counted once the foot is flat: before that it is rolling down off its heel)
+      const flat = !f.sw && f.since > 0.17;
+      if (flat && planted[S]) slide = Math.max(slide, Math.hypot(at[0] - planted[S][0], at[1] - planted[S][1]));
+      if (!flat) planted[S] = null;
+      else planted[S] ??= at;
+    });
+    if (i < 260) continue;
+    const bend = (a, b2) => (Math.acos(Math.max(-1, Math.min(1, a.R[1] * b2.R[1] + a.R[4] * b2.R[4] + a.R[7] * b2.R[7]))) * 180) / Math.PI;
+    rec.push({ ph: w.st.phase, head: P(F.head.p), chest: P(F.chest.p), hip: P(F.pelvis.p), handFar: P(tip(F.handL, 1.5)), handNear: P(tip(F.handR, 1.5)), elbowFar: P(F.foreL.p), elbowNear: P(F.foreR.p), kneeFar: P(F.shinL.p), kneeNear: P(F.shinR.p), ankleFar: P(F.footL.p), ankleNear: P(F.footR.p), kneeBendFar: [0, bend(F.thighL, F.shinL)], kneeBendNear: [0, bend(F.thighR, F.shinR)], footTilt: [0, r.pose.footPitchR] });
+  }
+  const cols = { head: '#555', chest: '#999', hip: '#000', handFar: '#d33', handNear: '#f90', elbowFar: '#d9a', elbowNear: '#fc8', kneeFar: '#36c', kneeNear: '#3ac', ankleFar: '#070', ankleNear: '#5c2' };
+  const Z = Math.min(16, VW / 80);
+  const ox = VW * 0.26;
+  const oy = VH * 0.72;
+  ctx.font = '15px system-ui, sans-serif';
+  ctx.lineWidth = 1.5;
+  for (const k in cols) {
+    ctx.strokeStyle = ctx.fillStyle = cols[k];
+    ctx.beginPath();
+    rec.forEach((r, i) => (i ? ctx.lineTo(ox + r[k][0] * Z, oy - r[k][1] * Z) : ctx.moveTo(ox + r[k][0] * Z, oy - r[k][1] * Z)));
+    ctx.closePath();
+    ctx.stroke();
+    rec.forEach((r, i) => i % 4 === 0 && ctx.fillRect(ox + r[k][0] * Z - 2, oy - r[k][1] * Z - 2, 4, 4));
+    ctx.fillText(k, ox + rec[0][k][0] * Z + 8, oy - rec[0][k][1] * Z - 8);
+  }
+  const num = {};
+  const rows = [['hip height', (r) => r.hip[1], 36], ['head height', (r) => r.head[1], 36], ['head forward', (r) => r.head[0], 36], ['near hand forward', (r) => r.handNear[0], 6], ['near hand height', (r) => r.handNear[1], 12], ['near ankle forward', (r) => r.ankleNear[0], 5], ['near ankle height', (r) => r.ankleNear[1], 12], ['near knee bend (deg)', (r) => r.kneeBendNear[1], 0.9], ['far knee bend (deg)', (r) => r.kneeBendFar[1], 0.9], ['near foot tilt (deg)', (r) => r.footTilt[1], 1.4]];
+  rows.forEach(([name, f, scale], row) => {
+    const y0 = 70 + row * (VH - 90) / rows.length + 40;
+    const x0 = VW * 0.54;
+    const wd = VW * 0.43;
+    const vals = rec.map(f);
+    const lo = Math.min(...vals);
+    const hi = Math.max(...vals);
+    // (the sharpest change of pace anywhere in it: a jolt shows as a big number)
+    let jolt = 0;
+    for (let i = 2; i < vals.length; i++) jolt = Math.max(jolt, Math.abs(vals[i] - 2 * vals[i - 1] + vals[i - 2]) / dt / dt);
+    let at = 0;
+    for (let i = 2; i < vals.length; i++) if (Math.abs(vals[i] - 2 * vals[i - 1] + vals[i - 2]) / dt / dt >= jolt * 0.999) at = rec[i].ph % 1;
+    num[name] = { lo: +lo.toFixed(2), hi: +hi.toFixed(2), range: +(hi - lo).toFixed(2), jolt: Math.round(jolt), at: +at.toFixed(3) };
+    ctx.strokeStyle = '#ddd';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0 + wd, y0);
+    ctx.stroke();
+    ctx.fillStyle = '#333';
+    ctx.fillText(`${name}   ${lo.toFixed(2)} to ${hi.toFixed(2)}   jolt ${Math.round(jolt)}`, x0, y0 - 44);
+    ctx.strokeStyle = '#06c';
+    ctx.beginPath();
+    vals.forEach((v, i) => (i ? ctx.lineTo(x0 + (i / vals.length) * wd, y0 - (v - (lo + hi) / 2) * scale) : ctx.moveTo(x0, y0 - (v - (lo + hi) / 2) * scale)));
+    ctx.stroke();
+  });
+  // (the two steps of the stride against each other: a limp shows as a difference)
+  const half = Math.floor(rec.length / 2);
+  const lowOf = (from, to) => Math.min(...rec.slice(from, to).map((r) => r.hip[1]));
+  num.limp = +Math.abs(lowOf(0, half) - lowOf(half, rec.length)).toFixed(3);
+  num.slide = +slide.toFixed(3);
+  num.unreached = unreached;
+  num.stridesPerSecond = +(SPEED / STRIDE).toFixed(2);
+  window.walkNumbers = num;
+  window.walkRec = rec;
+  ctx.fillStyle = '#333';
+  ctx.fillText(`limp ${num.limp} px   planted foot moves ${num.slide} px   leg out of reach ${unreached} frames`, 30, 40);
+}
+const CHART = WALK && q.get('chart') === '1';
+if (CHART) {
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, VW, VH);
+  chart();
+}
+if (WALK && frozen && !CHART) {
+  // (frozen part way: the walk played from its start up to that moment)
+  const n = Math.round(t * 60);
+  t = 0;
+  for (let i = 0; i < n; i++) {
+    t += 1 / 60;
+    act(1 / 60);
+  }
+}
+if (!CHART) draw();
+if (!frozen && !CHART) {
+  // (plays by itself at real speed: whole 60ths of a second on any screen rate)
+  let prev = performance.now();
+  let owed = 0;
+  const tick = (now) => {
+    if (WALK) {
+      // (the walk moves on by the screen's own frame time, so it is as smooth as the screen is: stepping
+      // it in 60ths on a faster screen made every motion stutter)
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+      if (!paused && dt > 0) {
+        t += dt;
+        act(dt);
+        draw();
+      }
+      requestAnimationFrame(tick);
+      return;
+    }
+    owed += Math.min(0.1, (now - prev) / 1000);
+    prev = now;
+    const n = paused ? 0 : Math.floor(owed * 60);
+    if (paused) owed = 0;
+    if (n > 0) {
+      owed -= n / 60;
+      step(n / 60);
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+</script>
+</body></html>
