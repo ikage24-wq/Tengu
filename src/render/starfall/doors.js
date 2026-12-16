@@ -82,10 +82,11 @@ export const terracePiece = () => pc('door:terrace', [-62, -108, 62, 10], (P) =>
   ring.addPath(hole);
   P.add(ring, lin(-50, -60, 50, 0, [[0, stone[0]], [0.4, stone[1]], [1, stone[2]]]), true, { rule: 'evenodd', lw: 2 });
   // its phases, cut in the stone, one after another round it
-  for (let i = 0; i < 7; i++) {
+  // (three of them, well apart, each lying pale on the stone: no ring of dark rounds)
+  for (const i of [1, 3, 5]) {
     const a = Math.PI * (1.1 + i * 0.1333);
     const [x, y] = [Math.cos(a) * 43.4, c + Math.sin(a) * 47.6];
-    P.detail(ell(x, y, 3.6, 3.6), '#9d90d2');
+    P.detail(ell(x, y, 4, 4), '#cfc4ee');
     const ph = i / 6;
     P.detail(poly(Array.from({ length: 26 }, (_, k) => {
       const b = ((k < 13 ? k : 25 - k) / 12) * Math.PI;

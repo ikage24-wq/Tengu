@@ -75,3 +75,12 @@ old fonts removed; it has its own letters), `tests/footsteps.test.js` (its list 
 - Holes: few and far apart (the player, about another map: crowded holes trigger a phobia). The moon had 21 craters with
   smaller ones touching them and 190 hard little grains of dust that read as pits; now nine craters, well apart, and soft
   drifts of light. The same goes for dots: many small hard dots on a pale wall look like holes.
+
+## Looked over after joining the main game (2026-12-16, evening)
+
+Letters drawn again: one clean line, curves where a letter has curves, a four-pointed star only where every fourth one
+starts (they were all corners and glow, and hard to read). The chest has a few big drawers with brass crescents for
+handles instead of rows of round knobs. Twisted gold cords instead of chains with holes. The net is wide threads. Three
+moons on the terrace's arch, not seven. The old moons' lit edge thins away at the tips. Fewer crumbs in the dent.
+Looked at: the whole walk by day, fourteen places by night, every close-up, the far view alone, the moon's whole turn, the
+painter, the two polishers, the net and the whale.

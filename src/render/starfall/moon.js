@@ -319,7 +319,8 @@ export const oldPiece = (L, f, i) => {
     // the lit edge you walk on, and the light back up off the dust along its belly
     // (one band all the way along, the flat and the curves: the same line again, a little lower)
     const top = Array.from({ length: 61 }, (_, k) => [2 + ((w - 4) * k) / 60, topAt((2 + ((w - 4) * k) / 60) / w)]);
-    P.detail(poly([...top.map(([x, y]) => [x, y + 0.6]), ...top.reverse().map(([x, y]) => [x, y + 5.8])]), 'rgba(255,255,255,0.62)', { clip: path });
+    // (and it thins away to nothing at each tip, so it never ends in a square corner)
+    P.detail(poly([...top.map(([x, y]) => [x, y + 0.6]), ...top.reverse().map(([x, y]) => [x, y + 0.6 + 5.2 * Math.sqrt(Math.min(1, Math.min(x, w - x) / 16))])]), 'rgba(255,255,255,0.62)', { clip: path });
     P.detail(swell(Array.from({ length: 11 }, (_, k) => {
       const a = (0.12 + 0.05 * k) * Math.PI;
       return [m + Math.cos(a) * (m - 4), ends + Math.sin(a) * (f.deep - 2)];
@@ -343,12 +344,15 @@ export const pinPiece = () => pc('pin', [-7, -7, 7, 7], (P) => {
   P.detail(ell(0, 0, 6.4, 6.4), rad(0, 0, 6.4, [[0, 'rgba(255,248,206,0.9)'], [1, 'rgba(255,248,206,0)']]));
   P.detail(ell(0, 0, 2.5, 2.5), STARRY[0]);
 }, { lw: 0 });
-// a link of the chains you climb: a ring, then one seen edge on
+// a length of the cords you climb: gold and cream, twisted round each other. It joins on to itself
 export const LINK = 30;
-export const linkPiece = () => pc('link', [-7, -2, 7, LINK + 3], (P) => {
-  P.add(bar(-1.7, 15.6, 1.7, LINK + 1.4, 1.6), lin(-2, 0, 2, 0, [[0, BRASS[0]], [1, BRASS[2]]]), true, { lw: 1.2 });
-  const ring = new Path2D();
-  ring.addPath(soft([[-5, 4], [0, 0], [5, 4], [5.4, 10], [5, 15], [0, 19], [-5, 15], [-5.4, 10]], 6));
-  ring.addPath(soft([[-2.2, 6], [0, 4], [2.2, 6], [2.4, 10], [2.2, 13.4], [0, 15.4], [-2.2, 13.4], [-2.4, 10]], 6));
-  P.add(ring, lin(-5, 0, 5, 18, [[0, BRASS[0]], [0.5, BRASS[1]], [1, BRASS[2]]]), true, { rule: 'evenodd', lw: 1.3 });
+export const linkPiece = () => pc('link', [-7, 0, 7, LINK], (P) => {
+  const clip = poly([[-7, 0], [7, 0], [7, LINK], [-7, LINK]]);
+  const b = poly([[-3.6, -4], [3.6, -4], [3.6, LINK + 4], [-3.6, LINK + 4]]);
+  P.add(b, lin(-4, 0, 4, 0, [[0, BRASS[0]], [0.5, BRASS[1]], [1, BRASS[2]]]), true, { lw: 1.5, lineClip: clip });
+  for (let k = -1; k < 3; k++) {
+    const y = k * 15;
+    P.detail(poly(cr([[-4, y + 10], [0, y + 5.4], [4, y + 1], [4, y + 7], [0, y + 11.6], [-4, y + 16]], true, 5)), 'rgba(255,250,232,0.72)', { clip: b });
+    P.stroke(cr([[-4, y + 16], [0, y + 11.6], [4, y + 7]], false, 5), 'rgba(150,96,90,0.6)', 1.1, { clip: b });
+  }
 });

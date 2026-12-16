@@ -6,10 +6,11 @@ import { starWord } from './letters.js';
 const WOOD = ['#ffe6cc', '#e6b99c', '#bd8a84', '#8d6274'];
 
 // ---------- the chest ----------
-// its front, a stretch at a time: drawers of every size, no two rows alike; here and there one's not quite shut, and what's
-// in it shines out
+// its front, a stretch at a time: big drawers, each with a crescent to pull it by; here and there one's not quite shut, and
+// what's in it shines out
 export const CHESTSTEP = 170;
-const ROWS = [[26, [0.34, 0.33, 0.33]], [40, [0.5, 0.5]], [22, [0.2, 0.3, 0.2, 0.3]], [34, [1]], [28, [0.62, 0.38]], [44, [0.36, 0.64]], [24, [0.25, 0.25, 0.5]], [32, [0.4, 0.2, 0.4]]];
+// (three rows to a stretch, 162 high between them)
+const ROWS = [[48, [0.5, 0.5]], [66, [1]], [48, [0.62, 0.38]], [60, [0.38, 0.62]], [44, [1]], [58, [0.5, 0.5]], [44, [0.4, 0.6]], [54, [0.6, 0.4]], [64, [1]]];
 const chestH = (L, i) => Math.min(CHESTSTEP, L.CHEST.bottom - L.CHEST.top - i * CHESTSTEP);
 function slotsOf(L, i) {
   const [w, h] = [L.CHEST.x1 - L.CHEST.x0, chestH(L, i)];
@@ -26,7 +27,7 @@ function slotsOf(L, i) {
       const dw = (w - 24) * u;
       // (behind a drawer that's been pulled right out: shut, and no knob to peep out from under it)
       const under = L.DRAWERS.some((d) => !d.tray && d.x0 - L.CHEST.x0 < x + dw - 3 && d.x1 - L.CHEST.x0 > x + 3 && d.y - top < y + hh && d.y + 25 - top > y);
-      out.push({ x, y, dw, hh, under, ajar: !under && rnd(s * 1.7) > 0.86, s });
+      out.push({ x, y, dw, hh, under, ajar: !under && rnd(s * 1.7) > 0.8, s });
       x += (w - 24) * u;
     }
     y += hh;
@@ -61,8 +62,12 @@ export const chestPiece = (L, i) => pc(`chest${i}:${L.id}`, [-14, -20, L.CHEST.x
     P.detail(q, lin(x, y, x + dw * 0.5, y + hh, [[0, '#8fbcc6'], [0.5, '#76a5b8'], [1, '#5c88a8']]));
     P.detail(bar(x + 2.4, y + (ajar ? 6 : 1), x + dw - 3, y + (ajar ? 7.4 : 2.4), 0.6), 'rgba(224,246,240,0.55)');
     if (under) continue;
-    P.detail(ell(x + dw / 2, y + hh * 0.52 + 1.2, 3.2, 3), 'rgba(40,46,100,0.35)');
-    P.detail(ell(x + dw / 2, y + hh * 0.5, 2.8, 2.6), rad(x + dw / 2 - 1, y + hh * 0.5 - 1, 4, [[0, BRASS[0]], [1, BRASS[2]]]));
+    // (a panel let into its front, and a brass crescent on its back for a handle)
+    const [cx, cy] = [x + dw / 2, y + hh * 0.5 + (ajar ? 3 : 0)];
+    P.detail(bar(x + 8, y + 9 + (ajar ? 4 : 0), x + dw - 8, y + hh - 9, 4), 'rgba(52,86,134,0.16)');
+    const moon = (o) => poly([...Array.from({ length: 13 }, (_, k) => [cx - 10 * Math.cos((k / 12) * Math.PI), cy + o + 8 * Math.sin((k / 12) * Math.PI)]), ...Array.from({ length: 11 }, (_, k) => [cx + 10 * Math.cos(((k + 1) / 12) * Math.PI), cy + o + 2.6 * Math.sin(((k + 1) / 12) * Math.PI)])]);
+    P.detail(moon(-0.6), 'rgba(40,46,100,0.3)');
+    P.detail(moon(-2.4), lin(cx, cy - 4, cx, cy + 7, [[0, BRASS[0]], [0.5, BRASS[1]], [1, BRASS[2]]]));
   }
   if (i === 0) P.add(bar(-9, -14, w + 9, -4, 3), lin(0, -14, 0, -4, [[0, BRASS[0]], [0.5, BRASS[1]], [1, BRASS[2]]]), true, { lw: 1.6 });
 });
@@ -151,13 +156,13 @@ export const netPostPiece = (h) => pc(`netpost:${h}`, [-10, -h - 16, 10, 8], (P)
 // its mesh, hung from y 0: `w` wide; it's stretched and let go live
 export const meshPiece = (w) => pc(`mesh:${w}`, [-8, -5, w + 8, 46], (P) => {
   const dip = (x) => 34 * Math.sin((Math.PI * x) / w) ** 0.75;
-  const N = 15;
+  const N = 7; // (few and wide: a net that reads as threads and not as holes)
   const at = (u, v) => [u * w + (0.5 - u) * 34 * v, dip(u * w) * v];
   const bag = poly([[0, 0], ...Array.from({ length: 25 }, (_, i) => at(i / 24, 1)), [w, 0]]);
   P.detail(bag, 'rgba(214,220,255,0.2)');
   for (let i = -3; i <= N + 3; i++) for (const s of [1, -1]) {
-    const line = Array.from({ length: 7 }, (_, k) => at((i + s * (k / 6) * 3) / N, k / 6)).filter(([x]) => x >= 1 && x <= w - 1);
-    if (line.length > 1) P.stroke(line, 'rgba(236,236,255,0.8)', 1.1, { clip: bag });
+    const line = Array.from({ length: 7 }, (_, k) => at((i + s * (k / 6) * 1.5) / N, k / 6)).filter(([x]) => x >= 1 && x <= w - 1);
+    if (line.length > 1) P.stroke(line, 'rgba(236,236,255,0.55)', 1.2, { clip: bag });
   }
   P.add(poly(ribbon(Array.from({ length: 13 }, (_, i) => at(i / 12, 1)), () => 2.4, { n: 4 })), '#cfc6ee', true, { lw: 1.2 });
   P.add(bar(-5, -3, w + 5, 3, 3), lin(0, -3, 0, 3, [[0, '#fff0d8'], [0.5, '#f0c0a8'], [1, '#c98a92']]), true, { lw: 1.7 });
@@ -287,7 +292,7 @@ export const workLampPiece = () => pc('worklamp', [-22, -20, 22, 12], (P) => {
 export const cradlePiece = (w) => pc(`cradle:${w}`, [-8, -5, w + 8, 34], (P) => {
   P.add(poly(cr([[0, 0], [w, 0], [w - 4, 18], [w - 18, 25], [w / 2, 27], [18, 25], [4, 18]], true, 4)), lin(0, 0, 0, 27, [[0, PLUM[0]], [0.4, PLUM[1]], [1, PLUM[2]]]), true, { lw: 1.9 });
   P.add(bar(-3, -2, w + 3, 6, 3), lin(0, -2, 0, 6, [[0, WOOD[0]], [0.5, WOOD[1]], [1, WOOD[2]]]), true, { lw: 1.6 });
-  for (const [x, r] of [[26, 5], [38, 3], [w - 24, 4]]) P.detail(soft([[x - r, 6], [x + r, 6], [x + r * 0.6, 11 + r], [x, 13 + r], [x - r * 0.6, 10 + r]]), r === 3 ? MOON[1] : DARK[1]);
+  for (const [x, r] of [[26, 5], [38, 3]]) P.detail(soft([[x - r, 6], [x + r, 6], [x + r * 0.6, 11 + r], [x, 13 + r], [x - r * 0.6, 10 + r]]), r === 3 ? MOON[1] : DARK[1]);
   for (const x of [2, w - 2]) knob(P, x, 2, 3.4);
 });
 // a small plank for whoever's working on the moon (the painter, the two polishing it), hung on two lines

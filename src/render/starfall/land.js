@@ -98,10 +98,8 @@ export const PEGS = [-42, -15, 15, 42];
 export const dentPiece = () => pc('dent', [-60, -16, 60, 18], (P) => {
   P.detail(ell(0, 5, 52, 9), lin(0, -4, 0, 14, [[0, 'rgba(122,104,186,0.75)'], [1, 'rgba(236,228,255,0.7)']]));
   P.detail(ell(0, 5.6, 34, 5.4), 'rgba(92,76,160,0.55)');
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * TAU;
-    P.detail(ell(Math.cos(a) * (14 + 12 * rnd(i)), 5 + Math.sin(a) * 3.4, 1.3 + rnd(i * 3), 1), '#ffeeb0');
-  }
+  P.detail(ell(0, 5.6, 24, 3.6), rad(0, 5.6, 24, [[0, 'rgba(255,238,176,0.75)'], [1, 'rgba(255,238,176,0)']]));
+  for (const [x, y, r] of [[-17, 5, 3.4], [6, 7.4, 2.6], [22, 4.4, 3]]) starOn(P, x, y, r, x, undefined, false);
 });
 export const pegPiece = (i) => pc(`peg${i}`, [-5, -24, 5, 6], (P) => {
   P.add(limb([[0, 5], [0.4, -8], [0, -21]], 4.4, 3.6), lin(-2, 0, 2, 0, [[0, WOOD[0]], [1, WOOD[2]]]), true, { lw: 1.4 });
