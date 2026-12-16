@@ -21,14 +21,14 @@ test('the ruins are painted as their own place, ledge by ledge', () => {
   assert.equal(M.look.painted, 'duskbell');
   for (const p of M.platforms) assert.ok(p.bare && p.art, `the ledge at ${p.x},${p.y} has no painted look`);
   assert.deepEqual(M.zones.map((z) => z.name), ['Sunken Crypt', 'Temple Courtyard', 'The Ramparts']);
-  for (const k of ['GATE', 'LOST', 'BELFRY', 'CROWN', 'CORNICE', 'KEEPTOP', 'HALL', 'ARMS', 'YARD', 'DOME', 'BEAM', 'MAIDEN', 'ROTA', 'CENSER', 'CAPE', 'NEST']) assert.ok(L[k], `the ruins have lost their ${k}`);
+  for (const k of ['GATE', 'LOST', 'BELFRY', 'CROWN', 'CORNICE', 'KEEPTOP', 'HALL', 'ARMS', 'YARD', 'DOME', 'BEAM', 'MOON', 'ROTA', 'CENSER', 'CAPE', 'NEST']) assert.ok(L[k], `the ruins have lost their ${k}`);
 });
 
 test('the bell: it rings by itself, the castle remembers, then it all sits down again', () => {
   const far = (x) => Math.abs(x - L.BELFRY.mid);
   assert.ok(PERIOD >= 18 && PERIOD <= 34, 'often enough to see, seldom enough to be an event');
   const at = (x) => { const map = { ...M, live: { v: {} } }; for (let t = 0; t < 200; t += 0.25) tollAt(map, t); return Array.from({ length: PERIOD * 4 }, (_, i) => recallAt(map, 200 + i / 4, far(x))); };
-  for (const x of [200, L.BELFRY.mid, L.MAIDEN.x, L.KEEPTOP.mid]) {
+  for (const x of [200, L.BELFRY.mid, L.MOON.x, L.KEEPTOP.mid]) {
     const q = at(x);
     assert.ok(q.every((v) => v >= 0 && v <= 1), 'never more than whole');
     assert.ok(q.some((v) => v > 0.98) && q.some((v) => v < 0.02), `at ${x} the castle is whole at one time and fallen at another`);

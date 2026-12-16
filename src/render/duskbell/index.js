@@ -12,10 +12,10 @@ import { paintAhead, drawPlanted } from '../bossart/kit.js';
 import { driftOffset } from '../../world/physics.js';
 import { dateOf } from '../../world/calendar.js';
 import { phase } from '../phase.js';
-import { vis, live, remember, blank, toward, near, windy, brush, line, dot, steam, star, ringAt, cloth } from '../livekit.js';
+import { vis, live, remember, blank, toward, near, windy, brush, settle, line, dot, steam, star, ringAt, cloth } from '../livekit.js';
 import { layoutOf, thingsOf } from './layout.js';
 import { drawFar, farPieces, MOON, moonAt, moonClear } from './back.js';
-import { TAU, lerp, clamp, cr, rgba, hash, at, stand, drop, glow, mod, ease, INK, BLUE, CREEP, BRASS, OAK, MEM } from './paint.js';
+import { TAU, lerp, clamp, cr, rgba, hash, at, stand, drop, glow, mod, ease, INK, edge, BLUE, CREEP, BRASS, OAK, MEM } from './paint.js';
 import * as S from './stone.js';
 import * as T from './things.js';
 
@@ -49,6 +49,9 @@ export function recallAt(map, time, d) {
   return u < 0 ? 0 : u < HOLD ? ease(u / 1.1) : 1 - ease((u - HOLD) / 2.4);
 }
 const recall = (map, time, x) => recallAt(map, time, Math.abs(x - bellX()));
+// The note gives everything hanging a push as it goes by, outward from the bell: a small pull back, the swing, two or three
+// smaller ones, still (livekit.js settle). `k` how light the thing is.
+const push = (map, time, x, k = 1) => Math.sign(x - bellX() || 1) * k * settle(time - tollAt(map, time) - STRIKE - Math.abs(x - bellX()) / WAVE, { freq: 2.7, damp: 0.55 });
 const sinking = (map, time, x) => time - tollAt(map, time) - STRIKE - Math.abs(x - bellX()) / WAVE > HOLD;
 
 // something that's only remembered: it draws itself from its foot up, and shimmers
@@ -80,8 +83,8 @@ function zed(ctx, x, y, r, a) {
   const z = [[x - r, y - r], [x + r, y - r], [x - r, y + r], [x + r, y + r]];
   ctx.save();
   ctx.globalAlpha *= a;
-  line(ctx, z, INK, 3);
-  line(ctx, z, '#ffffff', 1.4);
+  line(ctx, z, INK, 2.8);
+  line(ctx, z, '#ffffff', 1.5);
   ctx.restore();
 }
 
@@ -184,7 +187,7 @@ function bright(map, cam, width, time) {
   if (L.BEAM) for (let y = L.BEAM.top - 10; y < L.BEAM.bottom; y += 46) hole(L.BEAM.x, y, 62, 0.75);
   if (L.CAPE && !map.live?.capeHome) hole(L.CAPE.x, L.CAPE.y - 50, 70, 0.8);
   if (L.BELFRY) hole(L.BELFRY.mid, L.BELFRY.y - 110, 96, 0.55);
-  if (L.MAIDEN) hole(L.MAIDEN.x, L.MAIDEN.y - 150, 150, 0.35 + 0.5 * recall(map, time, L.MAIDEN.x));
+  if (L.MOON) { const q = recall(map, time, L.MOON.x); hole(L.MOON.x, L.MOON.y + lerp(T.REST, T.HUNG, q), 104 + 50 * q, 0.4 + 0.5 * q); }
   if (L.LIGHTSOUT) hole(L.LIGHTSOUT.x + T.LIGHTS_WICK[0], L.LIGHTSOUT.y + T.LIGHTS_WICK[1], 50, 0.8);
   return out;
 }
@@ -214,6 +217,7 @@ export function drawDuskGround(ctx, map, cam, width, time) {
       if (see(a - 20, b + 20)) at(ctx, S.yard(b - a, i + 1, (i === 0 ? 1 : 0) | (i === n - 1 ? 2 : 0)), a, L.YARD.y);
     }
   }
+  theShade(ctx, map, time, see);
   theIvy(ctx, map, time, see);
   for (const r of L.ROPES) {
     if (!see(r.x - 24, r.x + 24)) continue;
@@ -223,22 +227,50 @@ export function drawDuskGround(ctx, map, cam, width, time) {
   if (L.LOST) theLost(ctx, map, time, see);
   ctx.restore();
 }
+// The low sun throws the trees' shadows on the old walls, and they stir with the trees: two boughs, one over the other, each
+// in its own time. Only ever on stone (clipped to the wall they fall on), and gone with the sun.
+function theShade(ctx, map, time, see) {
+  const day = 1 - (map.night ?? 0);
+  if (day < 0.04) return;
+  const b = windy(map, time);
+  const falls = [L.GATE, ...L.WALLS].filter(Boolean).map((p) => [p.x + 16, p.x1 - 18, p.y + 30, (x) => L.groundY(x)]);
+  if (L.BELFRY && L.YARD) falls.push([L.BELFRY.x + 34, L.BELFRY.x1 - 34, L.BELFRY.y + 34, () => L.YARD.y]);
+  for (const [x0, x1, y0, foot] of falls) {
+    if (!see(x0, x1)) continue;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y0);
+    for (let k = 0; k <= 8; k++) { const x = lerp(x1, x0, k / 8); ctx.lineTo(x, foot(x)); }
+    ctx.clip();
+    for (let x = x1 + 20, i = 0; x > x0 + 60; x -= 250, i++) for (let y = y0 - 10 + 70 * (i % 2), j = 0; y < foot(x - 100) - 60; y += 210, j++) {
+      if (!see(x - 270, x + 60)) continue;
+      const s = hash(x * 0.013 + y * 0.007) * 9;
+      for (const k of [0, 1]) {
+        const go = (0.05 + 0.09 * b) * Math.sin(time * (0.8 + 0.23 * k) + s + k * 1.4) + 0.018 * Math.sin(time * 2.1 + s * 2 + k) - 0.1 * b - push(map, time, x, 0.12);
+        ctx.globalAlpha = (k ? 0.13 : 0.17) * day;
+        at(ctx, S.shade(k), x + 12 * k, y, go);
+      }
+    }
+    ctx.restore();
+  }
+}
 // What's taken the place back, still at it: ivy let down through every ceiling, grass up through every floor, and all of it
 // stirring (more in a wind).
 function theIvy(ctx, map, time, see) {
   const b = windy(map, time);
-  const sway = (x, k) => (0.055 + 0.1 * b) * Math.sin(time * 1.25 + x * 0.021 + k) + 0.03 * Math.sin(time * 2.9 + x * 0.05) - 0.16 * b;
+  const sway = (x, k) => (0.026 + 0.1 * b) * Math.sin(time * 1.1 + x * 0.021 + k) - 0.16 * b - push(map, time, x, 0.3);
   const free = (x, y, r) => !L.ROPES.some((o) => Math.abs(o.x - x) < r && y > o.top - 20 && y < o.bottom + 4);
-  const down = (x0, x1, y, gap = 38) => {
+  const down = (x0, x1, y, gap = 52) => {
     for (let i = 0, x = x0 + 18; x < x1 - 14; i++, x = x0 + 18 + i * gap) {
       const q = hash(x * 0.37 + y);
       const px = x + 22 * hash(x * 0.71);
       // (in clumps, with bare ceiling between)
-      if (q < 0.1 || Math.sin(x * 0.0236 + y * 1.7) < -0.2 || !see(px - 60, px + 60) || L.groundY(px) - y < 150 || !free(px, y + 30, 20)) continue;
+      if (q < 0.1 || Math.sin(x * 0.0236 + y * 1.7) < 0.25 || !see(px - 60, px + 60) || L.groundY(px) - y < 150 || !free(px, y + 30, 20)) continue;
       at(ctx, S.vine(S.VINES[Math.floor(q * 97) % 3], hash(x * 0.011 + y) > 0.5 ? 1 : 0), px, y, sway(px, i));
     }
   };
-  const up = (x0, x1, y, gap = 58) => {
+  const up = (x0, x1, y, gap = 84) => {
     for (let i = 0, x = x0 + 24; x < x1 - 16; i++, x = x0 + 24 + i * gap) {
       const px = x + 30 * hash(x * 0.53 + y);
       if (hash(x * 0.91 + y) < 0.3 || !see(px - 30, px + 30) || L.groundY(px) < y - 2) continue;
@@ -265,20 +297,20 @@ function theDrape(ctx, map, x, y, time, k) {
   const [w, l] = [40, 92];
   const b = windy(map, time);
   const p = phase(map, `db:drape${k}`, time, 1.5 + 3 * b);
-  const dx = (v, u) => (1.4 + 5 * v) * (0.5 + b) * Math.sin(v * 3.6 - p + k * 2) + 1.6 * v * Math.sin(u * 5 + p * 1.4);
+  const dx = (v, u) => (1.4 + 5 * v) * (0.5 + b) * Math.sin(v * 3.6 - p + k * 2) + 1.2 * v * Math.sin(u * 5 + p * 1.4) + 15 * v * v * push(map, time, x);
   const q = (u, v) => [x + (u - 0.5) * w + dx(v, u), y + v * l];
   const hem = [[1, 0.9], [0.74, 0.9], [0.58, 1], [0.32, 0.84], [0, 0.97]];
   const path = () => { ctx.beginPath(); ctx.moveTo(...q(0, 0)); ctx.lineTo(...q(1, 0)); for (let i = 1; i <= 8; i++) ctx.lineTo(...q(1, (0.9 * i) / 8)); for (const [u, v] of hem.slice(1)) ctx.lineTo(...q(u, v)); for (let i = 8; i >= 0; i--) ctx.lineTo(...q(0, (0.97 * i) / 8)); ctx.closePath(); };
   const band = (u0, u1, c) => { ctx.beginPath(); for (let i = 0; i <= 8; i++) ctx.lineTo(...q(u0, i / 8)); for (let i = 8; i >= 0; i--) ctx.lineTo(...q(u1, i / 8)); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); };
   ctx.save();
   ctx.lineJoin = 'round';
-  path(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); ctx.fillStyle = BLUE[3]; ctx.fill(); ctx.save(); ctx.clip();
+  path(); ctx.strokeStyle = edge(BLUE[2]); ctx.lineWidth = 2.8; ctx.stroke(); ctx.fillStyle = BLUE[3]; ctx.fill(); ctx.save(); ctx.clip();
   // the folds move across it
   for (const j of [0, 1, 2]) { const u = 0.22 + 0.3 * j + 0.05 * Math.sin(p + j * 2); band(u - 0.07, u + 0.05, BLUE[2]); }
   band(0.86, 1.1, rgba(BLUE[4], 0.7)); band(0.07, 0.12, BRASS[2]); band(0.88, 0.93, BRASS[2]);
   const m = q(0.5, 0.4); dot(ctx, m[0], m[1], 10.8, 10.8, BRASS[1]); dot(ctx, m[0] + 4.8, m[1] - 2, 9.2, 9.2, BLUE[3]);
   ctx.restore();
-  line(ctx, [[x - w / 2 - 5, y], [x + w / 2 + 5, y]], INK, 5.4); line(ctx, [[x - w / 2 - 5, y], [x + w / 2 + 5, y]], BRASS[2], 2.8);
+  line(ctx, [[x - w / 2 - 5, y], [x + w / 2 + 5, y]], edge(BRASS[2]), 4.4); line(ctx, [[x - w / 2 - 5, y], [x + w / 2 + 5, y]], BRASS[2], 2.8);
   ctx.restore();
 }
 // what's holding a stone up there: grit keeps coming off it, and doesn't seem to matter
@@ -290,43 +322,6 @@ function crumbs(ctx, x, y, w, time, seed) {
   }
 }
 
-// The guard went home, or went to bed; nobody told their shadows. They still walk the rounds along the crypt's wall, four
-// at a time, behind the pillars, and can't cross the sun. When the bell goes they stop and stand up straight.
-const ROUND = 460; // how far apart the patrols are
-function theRounds(ctx, map, x0, x1, time, see) {
-  const q = recall(map, time, (x0 + x1) / 2);
-  const go = phase(map, `db:rounds${Math.round(x0)}`, time, 24 * (1 - q));
-  const from = Math.max(x0, L.TERRAIN.at(-2)[0] + 20);
-  for (let p = Math.floor((from - go) / ROUND) - 1; p * ROUND + go < x1 + 160; p++) for (let k = 0; k < 4; k++) {
-    const x = p * ROUND + go - k * 37;
-    const a = clamp((x - from) / 60, 0, 1) * clamp((x1 - 20 - x) / 60, 0, 1);
-    if (a < 0.02 || !see(x - 40, x + 40)) continue;
-    shadow(ctx, x, L.GY - 12, (go - k * 37) / 15, q, 0.62 * a, k);
-  }
-}
-function shadow(ctx, x, y, step, q, a, k) {
-  const c = rgba('#180c30', a);
-  const s = Math.sin(step + k * 0.5) * (1 - q);
-  const up = 2 * Math.abs(Math.cos(step + k * 0.5)) * (1 - q) + 3 * q;
-  ctx.save();
-  ctx.translate(x, y - up);
-  ctx.scale(1.16, 1.16);
-  ctx.beginPath();
-  // two boots, a tunic, a helmet with its feather, a spear on the shoulder: all one shadow
-  for (const d of [-1, 1]) { const f = d * s * 9; ctx.roundRect(-4.6 + f * 0.5, -24, 8, 18, 3); ctx.roundRect(-5 + f, -9 + up - 2 * Math.max(0, d * s), 12, 7, 3); }
-  ctx.moveTo(-11, -20); ctx.lineTo(-9, -44); ctx.quadraticCurveTo(0, -50, 9, -44); ctx.lineTo(11, -20); ctx.closePath();
-  ctx.moveTo(-10, -44); ctx.lineTo(-10, -58); ctx.quadraticCurveTo(-8, -69, 1, -69); ctx.quadraticCurveTo(10, -67, 11, -56); ctx.lineTo(13, -50); ctx.lineTo(10, -44); ctx.closePath();
-  const w = 2.6 * Math.sin(step * 2 + k) * (1 - q);
-  ctx.moveTo(1, -68); ctx.quadraticCurveTo(-5, -79 + w, -17, -73 + w); ctx.quadraticCurveTo(-11, -70 + w, -3, -66); ctx.closePath();
-  ctx.fillStyle = c;
-  ctx.fill('nonzero');
-  const r = 0.34 * (1 - q);
-  ctx.rotate(r);
-  ctx.beginPath();
-  ctx.rect(11, -88, 2.4, 60); ctx.moveTo(7.6, -87); ctx.lineTo(12.2, -101); ctx.lineTo(16.8, -87); ctx.closePath();
-  ctx.fill('nonzero');
-  ctx.restore();
-}
 // water finding its own way down from the courtyard
 function theDrips(ctx, x0, x1, h, time, see) {
   for (let i = 0, x = x0 + 96; x < x1 - 60; i++, x += 238) {
@@ -350,7 +345,9 @@ function theCrypt(ctx, map, time, see) {
     const n = Math.max(1, Math.round((x1 - x0) / BAY));
     const w = (x1 - x0) / n;
     for (let i = 0; i < n; i++) { const x = x0 + (i + 0.5) * w; if (see(x - w / 2 - 20, x + w / 2 + 20)) stand(ctx, S.vault(Math.round(w), h, seed + i, open, doorIn(x, w)), x, L.GY); }
-    if (!open) { theRounds(ctx, map, x0, x1, time, see); theDrips(ctx, x0, x1, h, time, see); }
+    // the candles in the niches, lit
+    for (let i = 0; i < n; i++) { const x = x0 + (i + 0.5) * w; if (see(x - 60, x + 60)) S.wicks(seed + i, doorIn(x, w)).forEach(([dx, dy], k) => { if (!k) glow(ctx, x, L.GY - 96, 62 + 5 * Math.sin(time * 4.3 + i * 2) + 3 * Math.sin(time * 7.1 + i), '#ffb868', 0.5); flame(ctx, x + dx, L.GY + dy, 3.6, time, i * 3 + k); }); }
+    if (!open) { theDrips(ctx, x0, x1, h, time, see); }
     for (let i = 0; i <= n; i++) { const x = x0 + i * w; if (see(x - 40, x + 40) && !(open && (i === 0 || i === n))) stand(ctx, S.pillar(h - 8, open ? 190 : 0), x, L.GY); }
   };
   const under = L.GY - L.YARD.y - 24;
@@ -402,11 +399,11 @@ function theKeep(ctx, map, time, see) {
 // The guard's flag, on a spear somebody tied to what was left.
 function flag(ctx, map, key, x, y, time, see) {
   if (!see(x - 20, x + 90)) return;
-  line(ctx, [[x, y], [x, y - 92]], INK, 6);
+  line(ctx, [[x, y], [x, y - 92]], edge(OAK[2]), 5);
   line(ctx, [[x, y], [x, y - 92]], OAK[2], 3.4);
-  dot(ctx, x, y - 95, 4.4, 4.4, INK);
+  dot(ctx, x, y - 95, 3.8, 3.8, edge(BRASS[1]));
   dot(ctx, x, y - 95, 2.8, 2.8, BRASS[1]);
-  cloth(ctx, map, key, x + 2, y - 88, 56, 34, time, [BLUE[2], BLUE[3], INK], { notch: 0.18, paint: (g, p) => { const c = p(0.36, 0.5); dot(g, c[0], c[1], 8.6, 8.6, BRASS[1]); dot(g, c[0] + 3.4, c[1] - 2, 7.4, 7.4, BLUE[2]); } });
+  cloth(ctx, map, key, x + 2, y - 88, 56, 34, time, [BLUE[2], BLUE[3], edge(BLUE[2])], { notch: 0.18, paint: (g, p) => { const c = p(0.36, 0.5); dot(g, c[0], c[1], 8.6, 8.6, BRASS[1]); dot(g, c[0] + 3.4, c[1] - 2, 7.4, 7.4, BLUE[2]); } });
 }
 
 function theTemple(ctx, map, time, see) {
@@ -530,7 +527,7 @@ function paintFloors(ctx, map, cam, width, time) {
       const len = Math.round(l.y - top);
       ctx.save();
       ctx.translate(l.x, top);
-      ctx.rotate(0.03 * Math.sin(time * 0.9 + l.x) + 0.06 * brush(map, `lamp${l.x}`, l.x, time, 40));
+      ctx.rotate(0.012 * Math.sin(time * 0.9 + l.x) - push(map, time, l.x, 0.26) + 0.06 * brush(map, `lamp${l.x}`, l.x, time, 40));
       at(ctx, T.chain(len - 10), 0, 0);
       glow(ctx, 0, len + 8, 58, '#ffd890', 0.55 + 0.05 * Math.sin(time * 7));
       at(ctx, T.lamp(), 0, len);
@@ -546,14 +543,14 @@ function paintFloors(ctx, map, cam, width, time) {
     [...n].forEach((c, i) => {
       const dx = (i - (n.length - 1) / 2) * 17;
       if (q > 0.02) glow(ctx, x + dx, y + T.ROTA_AT[1], 20, '#bfe4ff', 0.6 * q);
-      at(ctx, T.digit(c), x + dx, y + T.ROTA_AT[1], 0.06 * Math.sin(time * 1.3 + i * 1.1) + 0.12 * brush(map, `rota${i}`, x, time, 40));
+      at(ctx, T.digit(c), x + dx, y + T.ROTA_AT[1], 0.015 * Math.sin(time * 1.3 + i * 1.1) - push(map, time, x + i * 60, 0.3) + 0.12 * brush(map, `rota${i}`, x, time, 40));
     });
   }
   if (seen(L.FOUNTAIN, 80)) theFountain(ctx, map, time);
   if (seen(L.CENSER, 70)) { const { x, y } = L.CENSER; stand(ctx, T.censer(), x, y); glow(ctx, x, y + T.CENSER_MOUTH, 70, '#ffe8a8', 0.6 + 0.08 * Math.sin(time * 2.1), 34); }
   if (seen(L.NEST, 60)) { const { x, y } = L.NEST; stand(ctx, T.nest(), x, y); const g = mod(time * 0.5, 1); const n = Math.floor(time * 0.5); star(ctx, x - 16 + 20 * hash(n), y - 15 - 5 * hash(n + 3), 6 * Math.sin(Math.PI * g), 0.95); }
   if (seen(L.CAPE, 60) && !map.live?.capeHome) theCape(ctx, map, time);
-  if (seen(L.MAIDEN, 140)) theMaiden(ctx, map, time);
+  if (seen(L.MOON, 170)) theMoon(ctx, map, time);
   for (const b of L.BEDS) if (seen(b, 80)) theBed(ctx, map, b, time);
   if (seen(L.LIGHTSOUT, 80)) { const { x, y } = L.LIGHTSOUT; stand(ctx, T.lightsout(false), x, y); lit(ctx, T.lightsout(true), x, y, recall(map, time, x)); flame(ctx, x + T.LIGHTS_WICK[0], y + T.LIGHTS_WICK[1], 4.2, time, 3); }
   if (seen(L.LETTERS, 60)) stand(ctx, T.letterbox(), L.LETTERS.x, L.LETTERS.y);
@@ -664,8 +661,8 @@ function theCape(ctx, map, time) {
   [...cr(top, false, 3), ...cr(low, false, 3)].forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)));
   ctx.closePath();
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 4.4;
+  ctx.strokeStyle = edge(CREEP[2]);
+  ctx.lineWidth = 3;
   ctx.stroke();
   ctx.fillStyle = CREEP[2];
   ctx.fill();
@@ -676,30 +673,59 @@ function theCape(ctx, map, time) {
   const br = 1 + 0.015 * Math.sin(time * 1.6);
   stand(ctx, T.capecandle(), x, y, 0, 1 / br, br);
   // its collar, and the pin
-  for (const d of [-1, 1]) { line(ctx, [[x, y - 33.5], [x + d * 10, y - 35]], INK, 5.4); line(ctx, [[x, y - 33.5], [x + d * 10, y - 35]], CREEP[2], 2.8); }
-  dot(ctx, x, y - 33, 3.8, 3.8, INK);
+  for (const d of [-1, 1]) { line(ctx, [[x, y - 33.5], [x + d * 10, y - 35]], edge(CREEP[2]), 4.4); line(ctx, [[x, y - 33.5], [x + d * 10, y - 35]], CREEP[2], 2.8); }
+  dot(ctx, x, y - 33, 3.4, 3.4, edge(BRASS[1]));
   dot(ctx, x, y - 33, 2.5, 2.5, BRASS[1]);
   flame(ctx, x + 0.4, y + T.CAPE_WICK * br, 7.5, time, 5);
   const g = mod(time, 7);
   if (g < 0.6) star(ctx, x + 6, y - 26, 9 * Math.sin((g / 0.6) * Math.PI), 1);
 }
 
-// She lost her head in the war, and she's looked after it ever since.
-function theMaiden(ctx, map, time) {
-  const { x, y } = L.MAIDEN;
+// The temple's moon. Down, it lies in its crescent with its pieces round it. The note reaches it: the pieces fly home, it
+// goes up into the sun the courtyard lets in, and the month goes once over its face; then it comes down, and settles.
+const CHIP_DOWN = [[-112, -0.5, 13], [112, 1.2, 14], [158, 0.5, 11]]; // where each piece lies: how far off, how turned, its middle over the floor
+function theMoon(ctx, map, time) {
+  const { x, y } = L.MOON;
   const q = recall(map, time, x);
-  const e = ease(q);
-  stand(ctx, T.maiden(), x, y);
-  if (q > 0.02) glow(ctx, x, y + T.HALO, 130, '#cfeaff', 0.5 * q);
-  ghost(ctx, T.memmaiden(), x, y, q, time, [-72, -300, 72, -150]);
-  const hx = x + lerp(T.LAP[0], T.NECK[0], e);
-  const hy = y + lerp(T.LAP[1], T.NECK[1], e) - 14 * Math.sin(Math.PI * e);
-  const blink = mod(time, 3.4) < 0.14;
-  const r = lerp(0.1, 0, e) + 0.06 * Math.sin(Math.PI * e);
-  if (e > 0.5) at(ctx, T.maidenarms(), x, y);
-  at(ctx, T.maidenhead(e > 0.86 && !blink ? 1 : 0), hx, hy, r);
-  if (e <= 0.5) at(ctx, T.maidenarms(), x, y);
-  at(ctx, T.maidentails(), hx, hy, r);
+  const down = sinking(map, time, x);
+  const e = down ? q * q : ease(q);
+  const up = down ? e : ease((q - 0.25) / 0.75); // the pieces first
+  const home = down ? ease(q * 3) : ease(q / 0.5);
+  const since = time - tollAt(map, time) - STRIKE - Math.abs(x - bellX()) / WAVE - HOLD - 2.4;
+  const thud = since > 0 && since < 2 ? 3.4 * Math.sin(since * 9) * Math.exp(-since * 3.6) : 0;
+  const by = y + lerp(T.REST, T.HUNG, up) + 3 * Math.sin(time * 1.3) * up + Math.max(0, thud);
+  const turn = 0.22 * (1 - up);
+  stand(ctx, T.cradle(), x, y);
+  if (q > 0.01) glow(ctx, x, by, 210, '#cfe6ff', 0.75 * q);
+  at(ctx, T.ball(), x, by, turn);
+  for (let k = 0; k < 3; k++) {
+    const [dx, r, h] = CHIP_DOWN[k];
+    const [cx, cy] = T.CHIP_AT[k];
+    const [hx, hy] = [x + cx * Math.cos(turn) - cy * Math.sin(turn), by + cx * Math.sin(turn) + cy * Math.cos(turn)];
+    const u = clamp(home * 1.3 - k * 0.15, 0, 1);
+    const [px, py] = [lerp(x + dx, hx, u), lerp(y - h, hy, u) - 40 * Math.sin(Math.PI * u)];
+    if (u < 0.01) ctx.save(), ctx.beginPath(), ctx.rect(px - 40, py - 40, 80, y + 1 - py + 40), ctx.clip(), at(ctx, T.chip(k), px, py, r), ctx.restore();
+    else at(ctx, T.chip(k), px, py, lerp(r, turn, ease(u)));
+  }
+  const full = ease((q - 0.55) / 0.45);
+  if (full > 0.01) {
+    ctx.save();
+    ctx.globalAlpha *= full;
+    at(ctx, T.ballfull(), x, by);
+    // the month going over: a soft shadow from one side to the other, thin, half, full, and thin again
+    const m = clamp((time - tollAt(map, time) - STRIKE - Math.abs(x - bellX()) / WAVE - 1.1) / (HOLD - 1.1), 0, 1);
+    const c = Math.cos(m * TAU) * T.BALL;
+    const d = m < 0.5 ? 1 : -1;
+    ctx.beginPath();
+    ctx.arc(x, by, T.BALL + 1.4, Math.PI / 2, Math.PI * 1.5, d < 0);
+    ctx.ellipse(x, by, Math.abs(c), T.BALL + 1.4, 0, -Math.PI / 2, Math.PI / 2, d * c < 0);
+    ctx.fillStyle = rgba('#6c86cc', 0.5);
+    ctx.fill();
+    ctx.restore();
+  }
+  if (up < 0.98) at(ctx, T.cradlefront(), x, y);
+  // dust when it sits down
+  if (since > 0 && since < 0.9) for (const d of [-1, 1]) for (let k = 0; k < 3; k++) { const a = 1 - since / 0.9; dot(ctx, x + d * (50 + k * 14 + 40 * since), y - 20 - 10 * since - k * 3, 6 + 7 * since, 4 + 4 * since, rgba('#f4dcc4', 0.42 * a)); }
 }
 
 function theBed(ctx, map, b, time) {
@@ -712,7 +738,7 @@ function theBed(ctx, map, b, time) {
   ctx.scale(1, (1 + 0.06 * Math.sin(time * 1.1 + b.k * 2)) * (1 - 0.14 * q));
   at(ctx, T.blanket(b.k), 0, 0);
   ctx.restore();
-  for (let k = 0; k < 2; k++) { const e = mod(time * 0.28 + k / 2 + b.k * 0.3, 1); zed(ctx, b.x - 14 + 14 * e, b.y - 60 - 26 * e, 2 + 2.6 * e, Math.sin(Math.PI * e) * (1 - q)); }
+  for (let k = 0; k < 1; k++) { const e = mod(time * 0.2 + b.k * 0.37, 1); zed(ctx, b.x - 14 + 14 * e, b.y - 60 - 26 * e, 2 + 2.6 * e, Math.sin(Math.PI * e) * (1 - q)); }
 }
 
 // ---------- everything on the move ----------
@@ -756,7 +782,7 @@ export function drawDuskLife(ctx, map, cam, width, height, time) {
   // creeper leaves coming down; gold seeds going up
   const gap = 74;
   for (let k = Math.floor((cam.x - 30) / gap); k <= Math.ceil((cam.x + width + 30) / gap); k++) {
-    for (let j = 0; j < 2; j++) {
+    for (let j = 0; j < 1; j++) {
       const u = mod(time * (0.028 + 0.016 * hash(k * 3.1 + j)) + hash(k * 1.7 + j * 5.3), 1);
       const x = k * gap + 40 * hash(k + j * 3) + 26 * Math.sin(u * 22 + k) + 90 * windy(map, time) * u;
       const y = u * (L.H + 40) - 20;
@@ -766,12 +792,11 @@ export function drawDuskLife(ctx, map, cam, width, height, time) {
       ctx.translate(x, y);
       ctx.rotate(Math.sin(u * 22 + k));
       ctx.scale(1, 0.3 + 0.7 * Math.abs(f));
-      dot(ctx, 0, 0, 5.4, 3.8, INK);
       dot(ctx, 0, 0, 4.2, 2.7, f > 0 ? CREEP[2] : CREEP[1]);
       line(ctx, [[-6.4, 0], [3, 0]], CREEP[3], 1);
       ctx.restore();
     }
-    for (let j = 0; j < 3; j++) {
+    for (let j = 0; j < 2; j++) {
       const u = mod(time * (0.02 + 0.012 * hash(k * 2.3 + j)) + hash(k * 4.1 + j * 2.3), 1);
       const [x, y] = [k * gap + 60 * hash(k * 2 + j) + 16 * Math.sin(time * 0.5 + k + j * 2), L.H - u * (L.H + 40)];
       if (y < cam.y - 10 || y > cam.y + height + 10 || spoken(map, x, y) || y > L.groundY(x) - 2) continue;
@@ -789,8 +814,8 @@ export function drawDuskLife(ctx, map, cam, width, height, time) {
     for (let k = 0; k < 18; k++) {
       const x = x0 - 80 + mod(k * 137 + go * (0.6 + 0.8 * hash(k)), span);
       if (!see(x - 120, x + 120)) continue;
-      const a = Math.min(1, (x - x0 + 80) / 160, (x0 - 80 + span - x) / 160) * (0.22 + 0.09 * Math.sin(time * 0.7 + k * 2));
-      glow(ctx, x, L.GY - 9 - 13 * hash(k * 3) - 3 * Math.sin(time * 0.9 + k), 92 + 30 * hash(k * 7), '#cdbcf0', a, 17 + 9 * hash(k * 5));
+      const a = Math.min(1, (x - x0 + 80) / 160, (x0 - 80 + span - x) / 160) * (0.3 + 0.12 * Math.sin(time * 0.7 + k * 2));
+      glow(ctx, x, L.GY - 9 - 13 * hash(k * 3) - 3 * Math.sin(time * 0.9 + k), 92 + 30 * hash(k * 7), '#cdbcf0', a, 20 + 14 * hash(k * 5));
     }
   }
   // feathers off the nest

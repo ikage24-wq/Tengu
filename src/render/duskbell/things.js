@@ -1,9 +1,9 @@
 // What the Moon Guard left about in Twilight Ruins: their orders, their empty armour, their dinner, the beds they made up
-// on the tombs, and the statue that keeps its head in its lap. Each piece painted once (paint.js); origins are its foot
+// on the tombs, and the moon that came down off the temple. Each piece painted once (paint.js); origins are its foot
 // unless it says so.
-import { piece, poly, ell, cr, lin, rad, rgba, mixHex, lerp, hash, rect, soft, TAU, O, INK, STONE, ROOM, IVY, CREEP, BLUE, BRASS, STEEL, OAK, CLOTH, MEM, word, wordWidth, slab, growth, tuft, strand, ghostly, leaf } from './paint.js';
+import { piece, poly, ell, cr, lin, rad, rgba, mixHex, lerp, hash, rect, soft, TAU, O, INK, NIGHT, edge, STONE, ROOM, IVY, CREEP, BLUE, BRASS, STEEL, OAK, CLOTH, MEM, word, wordWidth, slab, growth, tuft, moss, ghostly } from './paint.js';
 
-const ink = (lw, o = {}) => ({ lw, lc: INK, ...o });
+const ink = (lw, o = {}) => ({ lw: lw * 0.74, ...o });
 const post = (P, x, y0, y1, w = 7) => { const b = P.add(soft(x - w / 2, y0, w, y1 - y0, 2), lin(x - w / 2, 0, x + w / 2, 0, [[0, OAK[1]], [1, OAK[3]]]), true, ink(2.1)); P.stroke([[x - w * 0.2, y0 + 3], [x - w * 0.2, y1]], rgba(OAK[0], 0.7), 1.3, { clip: b }); };
 
 // ---------- words in stone ----------
@@ -31,7 +31,7 @@ export const digit = (c) => piece(`db:digit:${c}`, [-9, -12, 9, 12], (P) => { P.
 export const lightsout = (lit) => piece(`db:lightsout:${lit}`, [-54, -134, 54, 6], (P) => {
   if (lit) { word(P, 'LIGHTS OUT', -3, -100, 10.8, { lit }); word(P, 'AT DAWN', -3, -83, 10.8, { lit }); return; }
   for (const d of [-1, 1]) P.add(poly([[d * 30 - 8, 4], [d * 28 - 7, -72], [d * 28 + 7, -72], [d * 30 + 8, 4]]), lin(d * 30 - 8, 0, d * 30 + 8, 0, [[0, STONE[2]], [1, STONE[4]]]), true, ink(2.2));
-  slab(P, 0, -98, 102, 50, { seed: 12, cut: 0.95, gap: 1 });
+  slab(P, 0, -98, 102, 50, { seed: 12, cut: 0.06, gap: 0.8 });
   word(P, 'LIGHTS OUT', -3, -100, 10.8);
   word(P, 'AT DAWN', -3, -83, 10.8);
   // its candle, on a bracket made from a spoon
@@ -54,7 +54,7 @@ export const letter = () => piece('db:letter', [-9, -7, 9, 7], (P) => { P.add(re
 // a door's name, over it: one line, or two if it's long
 export const nameLines = (s) => { const w = s.split(' '); if (s.length < 14 || w.length < 2) return [s]; let best = 1; for (let k = 1; k < w.length; k++) if (Math.abs(w.slice(0, k).join(' ').length - w.slice(k).join(' ').length) < Math.abs(w.slice(0, best).join(' ').length - w.slice(best).join(' ').length)) best = k; return [w.slice(0, best).join(' '), w.slice(best).join(' ')]; };
 export const nameHalf = (s) => Math.max(...nameLines(s).map((l) => wordWidth(l, 12))) / 2 + 12;
-export const wayname = (s) => { const lines = nameLines(s); const w = nameHalf(s); const h = lines.length * 16 + 10; return piece(`db:way:${s}`, [-w - 10, -h / 2 - 8, w + 10, h / 2 + 16], (P) => { slab(P, 0, 0, w * 2, h, { seed: s.length, cut: 0.965, gap: 0.8 }); lines.forEach((l, i) => word(P, l, -1, -h / 2 + 18.5 + i * 16, 12)); }, O); };
+export const wayname = (s) => { const lines = nameLines(s); const w = nameHalf(s); const h = lines.length * 16 + 10; return piece(`db:way:${s}`, [-w - 10, -h / 2 - 8, w + 10, h / 2 + 16], (P) => { slab(P, 0, 0, w * 2, h, { seed: s.length, cut: s.length % 2 ? 0.955 : 0.05, gap: 0.8 }); lines.forEach((l, i) => word(P, l, -1, -h / 2 + 18.5 + i * 16, 12)); }, O); };
 
 // ---------- the empty armour ----------
 // (0, 0) between its feet. The helmet (its own origin its chin) and the arm with the spear (its shoulder) go on live.
@@ -73,7 +73,7 @@ export const armour = (k) => piece(`db:armour:${k}`, [-20, -44, 20, 4], (P) => {
   if (k % 5 === 2) { growth(P, [[-12, -34], [-4, -28], [4, -32], [12, -24]], { C: CREEP, r: 3.6, seed: 5, thick: 5, gap: 5 }); } if (k % 5 === 1) growth(P, [[-11, -4], [-4, -2], [3, -4]], { r: 4, seed: 2, thick: 5 });
 }, O);
 export const armourarm = () => piece('db:armourarm', [-14, -60, 18, 42], (P) => {
-  P.stroke([[7, -34], [7, 36]], INK, 4.8); P.stroke([[7, -34], [7, 36]], OAK[2], 2.8); P.add(poly([[7, -52], [11, -40], [7, -33], [3, -40]]), STEEL[1], true, ink(1.8));
+  P.stroke([[7, -34], [7, 36]], edge(OAK[2]), 4.5); P.stroke([[7, -34], [7, 36]], OAK[2], 2.8); P.add(poly([[7, -52], [11, -40], [7, -33], [3, -40]]), STEEL[1], true, ink(1.8));
   P.add(poly(cr([[-1, -4], [4, -2], [7, 6], [8, 13], [4, 14], [0, 8], [-3, 2]], true, 4)), lin(-3, 0, 8, 0, [[0, STEEL[1]], [1, STEEL[4]]]), true, ink(2));
   P.add(ell(6.6, 12.6, 4, 3.8), STEEL[2], true, ink(1.8)); P.add(ell(0.4, -1.6, 5, 5), STEEL[1], true, ink(1.9)); P.detail(ell(-1, -3, 1.8, 1.6), '#ffffff');
 }, O);
@@ -87,7 +87,7 @@ export const helm = (k) => piece(`db:helm:${k}`, [-20, -38, 20, 8], (P) => {
 }, O);
 // spears, leaning where they were left: (0, 0) the rack's foot; each spear live (its own foot)
 export const rack = () => piece('db:rack', [-46, -50, 46, 4], (P) => { for (const d of [-1, 1]) post(P, d * 37, -44, 4, 7); P.add(rect(-43, -38, 86, 7), OAK[2], true, ink(2)); P.stroke([[-42, -36.6], [42, -36.6]], OAK[0], 1.4); P.add(rect(-43, -8, 86, 7), OAK[3], true, ink(2)); }, O);
-export const spear = (k) => piece(`db:spear:${k}`, [-8, -78, 14, 4], (P) => { P.stroke([[0, -58], [0, 2]], INK, 4.8); P.stroke([[0, -58], [0, 2]], k % 2 ? OAK[1] : OAK[2], 2.8); P.add(poly([[0, -74], [4.6, -62], [0, -54], [-4.6, -62]]), lin(-5, 0, 5, 0, [[0, STEEL[0]], [1, STEEL[3]]]), true, ink(1.9)); if (k === 2) P.add(poly(cr([[1, -54], [12, -52], [9, -46], [12, -41], [1, -43]], false, 2)), BLUE[2], true, ink(1.7)); }, O);
+export const spear = (k) => piece(`db:spear:${k}`, [-8, -78, 14, 4], (P) => { P.stroke([[0, -58], [0, 2]], edge(k % 2 ? OAK[1] : OAK[2]), 4.5); P.stroke([[0, -58], [0, 2]], k % 2 ? OAK[1] : OAK[2], 2.8); P.add(poly([[0, -74], [4.6, -62], [0, -54], [-4.6, -62]]), lin(-5, 0, 5, 0, [[0, STEEL[0]], [1, STEEL[3]]]), true, ink(1.9)); if (k === 2) P.add(poly(cr([[1, -54], [12, -52], [9, -46], [12, -41], [1, -43]], false, 2)), BLUE[2], true, ink(1.7)); }, O);
 
 // ---------- the fountain ----------
 export const fountain = () => piece('db:fountain', [-56, -92, 56, 6], (P) => {
@@ -121,21 +121,21 @@ export const capecandle = () => piece('db:capecandle', [-24, -56, 24, 4], (P) =>
   const b = P.add(poly(cr([[-12, 2], [-12.6, -20], [-11.6, -38], [-8, -44], [8, -44], [11.6, -38], [12.6, -20], [12, 2]], false, 5)), lin(-13, 0, 13, 0, [[0, '#ffffff'], [0.4, CLOTH[0]], [1, CLOTH[2]]]), true, ink(2.3));
   P.detail(poly(cr([[-13, -46], [13, -46], [13, -36], [10, -31], [7, -36], [2, -37], [-2, -33], [-6, -37], [-9, -28], [-13, -33]], true, 3)), '#ffffff', { clip: b });
   // arms of run wax, planted on its hips
-  for (const d of [-1, 1]) { const c = cr([[d * 11.6, -22], [d * 20, -17], [d * 18, -9], [d * 11, -9]], false, 5); P.stroke(c, INK, 8); P.stroke(c, d < 0 ? '#ffffff' : CLOTH[1], 4.6); }
-  for (const x of [-4.6, 4.8]) { P.detail(ell(x, -24, 1.9, 2.7), INK); P.detail(ell(x + 0.6, -25.2, 0.8, 0.9), '#ffffff'); }
-  for (const d of [-1, 1]) P.stroke([[d * 7.6, -30], [d * 2.8, -28.4]], INK, 1.7);
-  P.stroke(cr([[-2.6, -18.4], [0.6, -17], [3.6, -18.8]], false, 4), INK, 1.5);
+  for (const d of [-1, 1]) { const c = cr([[d * 11.6, -22], [d * 20, -17], [d * 18, -9], [d * 11, -9]], false, 5); P.stroke(c, edge(d < 0 ? '#ffffff' : CLOTH[1]), 6.3); P.stroke(c, d < 0 ? '#ffffff' : CLOTH[1], 4.6); }
+  for (const x of [-4.6, 4.8]) { P.detail(ell(x, -24, 1.9, 2.7), NIGHT); P.detail(ell(x + 0.6, -25.2, 0.8, 0.9), '#ffffff'); }
+  for (const d of [-1, 1]) P.stroke([[d * 7.6, -30], [d * 2.8, -28.4]], NIGHT, 1.7);
+  P.stroke(cr([[-2.6, -18.4], [0.6, -17], [3.6, -18.8]], false, 4), NIGHT, 1.5);
   // a belt, a moon for a buckle
   P.stroke([[-12.6, -8], [12.6, -8]], CREEP[3], 4.4, { clip: b }); P.add(ell(0, -8, 4, 4), BRASS[1], true, ink(1.5)); P.detail(ell(1.4, -9, 3, 3), BRASS[3]);
-  P.stroke([[0, -44], [0.4, -51]], INK, 2.2);
+  P.stroke([[0, -44], [0.4, -51]], NIGHT, 2.2);
 }, O);
 // the Gargoyle Kids' nest in the gutter, and everything shiny they ever liked; (0, 0) its foot
 export const nest = () => piece('db:nest', [-38, -78, 38, 5], (P) => {
-  P.stroke([[10, -10], [12, -40]], INK, 5); P.stroke([[10, -10], [12, -40]], OAK[2], 3);
+  P.stroke([[10, -10], [12, -40]], edge(OAK[2]), 4.7); P.stroke([[10, -10], [12, -40]], OAK[2], 3);
   slab(P, 4, -52, 56, 25, { seed: 31, cut: 0.04, gap: 0.5, moss: false }); word(P, 'OURS!', 5, -46.6, 11);
   // the hoard: a diving lamp's glass, a spoon, coins, a bell, somebody's medal
   P.add(ell(-13, -17, 9, 9), '#bfe8ec', true, ink(2)); P.detail(ell(-15, -20, 3, 2.4), '#ffffff'); P.stroke(cr([[-21, -14], [-13, -8.6], [-5, -14]], false, 4), BRASS[2], 2.4);
-  P.stroke([[13, -8], [21, -28]], INK, 4); P.stroke([[13, -8], [21, -28]], STEEL[1], 2.2); P.add(ell(22, -30, 3.6, 5, 0.3), STEEL[1], true, ink(1.6));
+  P.stroke([[13, -8], [21, -28]], edge(STEEL[1]), 3.9); P.stroke([[13, -8], [21, -28]], STEEL[1], 2.2); P.add(ell(22, -30, 3.6, 5, 0.3), STEEL[1], true, ink(1.6));
   for (const [x, y] of [[-1, -14], [6, -16], [2, -19], [10, -13]]) { P.add(ell(x, y, 4.2, 4.2), BRASS[1], true, ink(1.5)); P.detail(ell(x - 1, y - 1, 1.6, 1.6), BRASS[0]); }
   const b = P.add(poly(cr([[-28, -10], [-24, 1], [-10, 3], [12, 3], [25, 1], [29, -10], [14, -7], [0, -9], [-14, -7]], true, 4)), OAK[3], true, ink(2.3));
   for (let k = 0; k < 22; k++) { const x = -24 + k * 2.3; const y = -8 + 10 * hash(k * 2.3); P.stroke([[x, y], [x + 12 * (hash(k) > 0.5 ? 1 : -1), y + 5 * (hash(k * 3) - 0.5)]], [OAK[1], OAK[2], OAK[4], CLOTH[2]][k % 4], 1.9, { clip: b }); }
@@ -163,10 +163,10 @@ export const blanket = (k) => piece(`db:blanket:${k}`, [-32, -26, 54, 8], (P) =>
   P.add(poly(cr([[-25, -1], [-24, -12], [-17, -17], [-14, -12], [-17, -4], [-18, 3]], true, 4)), CLOTH[0], true, ink(1.9));
 }, O);
 // whoever's in it: the tips of a moon moth's feelers
-export const feeler = () => piece('db:feeler', [-5, -18, 12, 3], (P) => { const c = cr([[0, 1], [1, -7], [5, -13], [8, -15]], false, 5); P.stroke(c, INK, 3.8); P.stroke(c, CLOTH[1], 1.9); for (let k = 5; k < c.length; k += 2) P.stroke([[c[k][0] - 3, c[k][1] - 1], [c[k][0] + 2.4, c[k][1] + 2.4]], CLOTH[1], 1.3); }, O);
+export const feeler = () => piece('db:feeler', [-5, -18, 12, 3], (P) => { const c = cr([[0, 1], [1, -7], [5, -13], [8, -15]], false, 5); P.stroke(c, edge(CLOTH[1]), 3.6); P.stroke(c, CLOTH[1], 1.9); for (let k = 5; k < c.length; k += 2) P.stroke([[c[k][0] - 3, c[k][1] - 1], [c[k][0] + 2.4, c[k][1] + 2.4]], CLOTH[1], 1.3); }, O);
 export const lamp = () => piece('db:lamp', [-14, -12, 14, 22], (P) => { P.stroke(Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * TAU; return [Math.cos(a) * 4, -6 + Math.sin(a) * 4]; }), INK, 2.6); P.add(poly([[-10, 0], [-4, -5], [4, -5], [10, 0]]), BRASS[3], true, ink(2)); P.add(poly([[-8, 0], [8, 0], [6, 14], [-6, 14]]), rad(0, 8, 12, [[0, '#fffbe0'], [0.5, BRASS[1]], [1, BRASS[2]]]), true, ink(2)); P.stroke([[0, 0], [0, 14]], BRASS[4], 1.4); P.add(rect(-8, 13, 16, 4), BRASS[3], true, ink(1.8)); }, O);
 export const chain = (l) => piece(`db:chain:${l}`, [-4, -2, 4, l + 2], (P) => { P.stroke([[0, 0], [0, l]], INK, 3.4); P.stroke([[0, 0], [0, l]], STEEL[3], 1.6, { dash: [3, 2] }); }, O);
-export const torch = () => piece('db:torch', [-10, -8, 10, 26], (P) => { P.stroke([[0, 0], [0, 20]], INK, 7); P.stroke([[0, 0], [0, 20]], OAK[2], 4.4); P.add(poly([[-7, -3], [7, -3], [5, 6], [-5, 6]]), STEEL[3], true, ink(1.9)); P.add(rect(-6, 12, 12, 4), STEEL[4], true, ink(1.6)); }, O);
+export const torch = () => piece('db:torch', [-10, -8, 10, 26], (P) => { P.stroke([[0, 0], [0, 20]], edge(OAK[2]), 6.1); P.stroke([[0, 0], [0, 20]], OAK[2], 4.4); P.add(poly([[-7, -3], [7, -3], [5, 6], [-5, 6]]), STEEL[3], true, ink(1.9)); P.add(rect(-6, 12, 12, 4), STEEL[4], true, ink(1.6)); }, O);
 
 // ---------- dinner ----------
 export const TABLE_WICKS = [[-34, -53], [0, -60], [34, -53]];
@@ -176,7 +176,7 @@ export const table = () => piece('db:table', [-92, -64, 92, 5], (P) => {
   // the cloth, and the stain the captain never owned up to
   const c = P.add(poly([[-60, -36], [60, -36], [60, -18], [48, -15], [36, -19], [24, -15], [12, -19], [0, -15], [-12, -19], [-24, -15], [-36, -19], [-48, -15], [-60, -18]]), lin(-60, 0, 60, 0, [[0, CLOTH[0]], [0.6, CLOTH[1]], [1, CLOTH[2]]]), true, ink(2.1)); P.stroke([[-60, -22], [60, -22]], BLUE[2], 2, { clip: c }); P.detail(ell(29, -29, 8, 4), rgba(CREEP[3], 0.35), { clip: c });
   // the candlestick
-  P.stroke([[0, -36], [0, -52]], INK, 5); P.stroke([[0, -36], [0, -52]], BRASS[2], 3); for (const d of [-1, 1]) { const a = cr([[0, -41], [d * 18, -38], [d * 33, -44]], false, 5); P.stroke(a, INK, 5); P.stroke(a, BRASS[2], 2.8); }
+  P.stroke([[0, -36], [0, -52]], edge(BRASS[2]), 4.7); P.stroke([[0, -36], [0, -52]], BRASS[2], 3); for (const d of [-1, 1]) { const a = cr([[0, -41], [d * 18, -38], [d * 33, -44]], false, 5); P.stroke(a, edge(BRASS[2]), 4.5); P.stroke(a, BRASS[2], 2.8); }
   for (const [x, y] of TABLE_WICKS) { P.add(soft(x - 3.4, y + 1, 6.8, 11, 2), CLOTH[0], true, ink(1.7)); P.add(poly(cr([[x - 5, y + 11], [x + 5, y + 11], [x + 3, y + 15], [x - 3, y + 15]], true, 3)), BRASS[1], true, ink(1.7)); }
   // bowls, bread, a tower of plates nobody has washed
   for (const x of [-52, 50]) { P.add(poly(cr([[x - 12, -42], [x - 9, -35], [x + 9, -35], [x + 12, -42]], false, 4)), STEEL[1], true, ink(1.9)); P.detail(ell(x, -41.6, 10.6, 2), CREEP[1]); }
@@ -190,110 +190,65 @@ export const chair = () => piece('db:chair', [-22, -62, 22, 4], (P) => {
   P.add(soft(-17, -23, 34, 7, 3), CREEP[2], true, ink(2)); for (const x of [-13, 13]) P.add(rect(x - 3, -16, 6, 19), OAK[2], true, ink(2)); P.add(ell(0, -59, 4.4, 4.4), BRASS[1], true, ink(1.7));
 }, O);
 
-// ---------- the Moon Maiden ----------
-// Carved sitting down, three children high. (0, 0) her foot. Her head is its own piece, (0, 0) the cut of its neck: in her
-// lap, or where it ought to be.
-export const LAP = [2, -60];
-export const NECK = [0, -180];
-const MARBLE = ['#ffffff', '#f4f0f6', '#dad4e4', '#aea4c2', '#7e7298', '#4a3f60'];
-const shade = [[0, MARBLE[0]], [0.3, MARBLE[1]], [0.66, MARBLE[2]], [1, mixHex(MARBLE[3], MARBLE[4], 0.4)]];
-const fold = (P, clip, pts, w = 3) => { const c = cr(pts, false, 6); P.stroke(c, rgba(MARBLE[4], 0.42), w, { clip }); P.stroke(c.map(([x, y]) => [x - w * 1.1, y - 0.6]), rgba(MARBLE[0], 0.7), w * 0.6, { clip }); };
-export const maiden = () => piece('db:maiden', [-108, -204, 108, 8], (P) => {
-  // her seat: a drum of stone with the moon's whole month round it
-  const s = P.add(poly([[-90, 4], [-86, -34], [86, -34], [90, 4]]), lin(-90, 0, 90, 0, [[0, STONE[1]], [0.5, STONE[2]], [1, STONE[4]]]), true, ink(2.6));
-  for (let k = 0; k < 9; k++) { const x = -72 + k * 18; P.detail(ell(x, -15, 6.6, 6.6), STONE[4], { clip: s }); P.detail(ell(x - 0.8, -15.8, 6, 6), STONE[0], { clip: s }); if (k !== 4) P.detail(ell(x + (k < 4 ? -9 + k * 2 : 1 + (k - 4) * 2), -15.8, 6.2, 6.2), STONE[4], { clip: s }); }
-  P.add(soft(-94, -43, 188, 11, 4), STONE[1], true, ink(2.4)); P.add(rect(-96, -4, 192, 9), STONE[2], true, ink(2.2));
-  // small round shoulders and a high waist
-  const b = P.add(poly(cr([[-9, -178], [-20, -174], [-30, -164], [-33, -144], [-28, -122], [-30, -96], [30, -96], [28, -122], [33, -144], [30, -164], [20, -174], [9, -178]], true, 5)), lin(-34, 0, 34, 0, shade), true, ink(2.7));
-  fold(P, b, [[-13, -138], [-15, -122], [-14, -104]], 2.4); fold(P, b, [[11, -138], [14, -122], [14, -104]], 2.4);
-  // a big round collar, scalloped, with the moon pinned to it
-  const col = P.add(poly(cr([[-7, -176], [-20, -172], [-29, -162], [-25, -153], [-18, -156], [-13, -148], [-6, -152], [0, -145], [6, -152], [13, -148], [18, -156], [25, -153], [29, -162], [20, -172], [7, -176]], true, 4)), lin(-28, 0, 28, 0, [[0, '#ffffff'], [0.5, MARBLE[0]], [1, MARBLE[2]]]), true, ink(2)); void col;
-  P.add(ell(0, -154, 6.6, 6.6), BRASS[1], true, ink(1.8)); P.detail(ell(2.4, -155.4, 5.2, 5.2), BRASS[3]); P.detail(ell(-3, -156, 1.6, 2.2), '#ffffff');
-  // where her neck stops: a clean break, pale inside
-  const n = P.add(poly([[-7, -172], [-7, -182], [-3, -185], [0.6, -181], [4, -184.6], [7, -181], [7, -172], [0, -169]]), lin(-7, 0, 7, 0, shade), true, ink(2.2)); P.detail(poly([[-7, -182], [-3, -185], [0.6, -181], [4, -184.6], [7, -181], [2, -178], [-3, -179]]), '#ffffff', { clip: n });
-  // the robe, falling over her knees and spreading on the seat
-  const r = P.add(poly(cr([[-32, -112], [-50, -104], [-64, -86], [-70, -62], [-80, -40], [-86, -28], [-70, -25], [-54, -30], [-38, -24], [-20, -29], [0, -24], [20, -29], [38, -24], [54, -30], [70, -25], [86, -28], [80, -40], [70, -62], [64, -86], [50, -104], [32, -112], [0, -106]], true, 5)), lin(-82, 0, 82, 0, shade), true, ink(2.7));
-  P.detail(ell(-32, -88, 25, 13), rgba('#ffffff', 0.4), { clip: r }); P.detail(ell(34, -88, 22, 12), rgba(MARBLE[0], 0.35), { clip: r });
-  for (const [a, m, z] of [[-46, -60, -70], [-28, -36, -46], [-9, -12, -20], [10, 12, 20], [28, 38, 47], [46, 62, 70]]) fold(P, r, [[a, -78], [m, -52], [z, -27]]);
-  // its hem, stitched with little moons
-  for (let k = 0; k < 9; k++) { const x = -70 + k * 17.5; P.detail(ell(x, -35 + 2 * (k % 2), 3, 3), rgba(MARBLE[4], 0.7), { clip: r }); P.detail(ell(x + 1.2, -35.8 + 2 * (k % 2), 2.5, 2.5), MARBLE[1], { clip: r }); }
-  for (const d of [-1, 1]) P.add(poly(cr([[d * 10, -26], [d * 13, -35], [d * 23, -36], [d * 29, -27]], false, 4)), MARBLE[d < 0 ? 0 : 2], true, ink(2));
-  growth(P, [[-70, -66], [-80, -44], [-88, -28]], { r: 5.6, seed: 3, thick: 12 }); growth(P, [[54, -54], [74, -42], [84, -32]], { C: CREEP, r: 5.6, seed: 4, thick: 12 });
-  strand(P, 88, -34, 24, 6, CREEP); strand(P, -90, -34, 28, 4);
-}, O);
-// her arms, drawn over the head they're holding: wide sleeves, small hands under it
-export const maidenarms = () => piece('db:maidenarms', [-70, -178, 70, -38], (P) => {
-  for (const d of [-1, 1]) {
-    const G = d < 0 ? lin(-56, 0, -12, 0, [[0, '#ffffff'], [0.4, MARBLE[0]], [1, MARBLE[1]]]) : lin(12, 0, 56, 0, [[0, MARBLE[1]], [0.5, MARBLE[2]], [1, MARBLE[3]]]);
-    // a hand, cupped: the thumb up, the fingers laid under
-    const h = P.add(poly(cr([[d * 25, -70], [d * 17, -67], [d * 7, -60], [d * 4, -54], [d * 9, -50], [d * 19, -51], [d * 27, -57]], true, 5)), MARBLE[d < 0 ? 0 : 1], true, ink(2)); for (const k of [0, 1, 2]) P.stroke(cr([[d * (18 - k * 1.4), -60 + k * 2.8], [d * (11 - k), -57.4 + k * 2.6], [d * (6 + k * 1.2), -56 + k * 2.4]], false, 4), rgba(MARBLE[4], 0.6), 1.2, { clip: h });
-    P.add(poly(cr([[d * 22, -70], [d * 14, -72], [d * 11, -67], [d * 18, -63]], true, 4)), MARBLE[d < 0 ? 0 : 1], true, ink(1.8));
-    // the sleeve: from a puff at the shoulder out to a long pointed cuff on her knee
-    const b = P.add(poly(cr([[d * 22, -170], [d * 34, -167], [d * 40, -155], [d * 46, -130], [d * 55, -98], [d * 62, -66], [d * 60, -44], [d * 46, -47], [d * 27, -52], [d * 22, -63], [d * 29, -73], [d * 40, -86], [d * 37, -112], [d * 30, -138], [d * 22, -156]], true, 5)), G, true, ink(2.6));
-    P.stroke(cr([[d * 25, -158], [d * 33, -152], [d * 41, -150]], false, 4), rgba(MARBLE[4], 0.5), 2, { clip: b });
-    fold(P, b, [[d * 38, -142], [d * 46, -106], [d * 47, -62]], 2.6);
-    P.stroke(cr([[d * 21, -62], [d * 30, -55], [d * 46, -50], [d * 61, -47]], false, 5), BRASS[d < 0 ? 1 : 2], 2.6, { clip: b });
+// ---------- the temple's moon ----------
+// It hung over the dome, carved out of one white stone, and the whole month went over it. The war brought it down through
+// the courtyard; it lies in the crypt where it stopped, three pieces short, in the brass crescent that used to hold it up.
+// When the bell rings its pieces fly home and it goes up into the light (index.js theMoon). (0, 0) the ball's own middle.
+export const BALL = 58;
+export const REST = -84; // the ball's middle over the floor, lying down
+export const HUNG = -186; // and when it's up
+const MARBLE = ['#ffffff', '#fbf4f0', '#e6dce6', '#bfb2cc', '#92849f', '#5f5274'];
+const arc = (a, b, n = 10, r = BALL) => Array.from({ length: n + 1 }, (_, i) => { const q = lerp(a, b, i / n); return [Math.cos(q) * r, Math.sin(q) * r]; });
+const [A0, M1, M2, A1] = [-1.12, -0.72, -0.28, 0.16]; // the bite out of it: where the break meets its edge
+const [J0, J1, J2, K] = [[18, -30], [9, -13], [29, 0], [35, -25]];
+const CHIPS = [[...arc(A0, M1, 5), K, J0], [...arc(M1, M2, 5), J2, J1, J0, K], [...arc(M2, A1, 5), J2]];
+const mid = (q) => [q.reduce((s, e) => s + e[0], 0) / q.length, q.reduce((s, e) => s + e[1], 0) / q.length];
+export const CHIP_AT = CHIPS.map(mid);
+const SHINE = rad(-20, -24, 96, [[0, MARBLE[0]], [0.38, MARBLE[1]], [0.68, MARBLE[2]], [1, MARBLE[3]]]);
+// its seas and craters, worn smooth: each a soft hollow, dark on the side the light comes from
+const face = (P, clip) => {
+  for (const [x, y, r, q] of [[-22, -12, 19, 0.8], [-4, 16, 22, 0.7], [-32, 22, 11, 0.9], [20, 30, 12, 0.8], [26, -32, 11, 0.8]]) P.detail(poly(cr(Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * TAU; const e = 0.84 + 0.3 * hash(k + x); return [x + Math.cos(a) * r * e, y + Math.sin(a) * r * q * e]; }), true, 4)), rgba(MARBLE[3], 0.42), { clip, blur: 1.2 });
+  for (const [x, y, r] of [[-38, -20, 6], [-14, -36, 7.4], [6, -4, 5], [-20, 36, 6.6], [30, 12, 7], [-46, 6, 4], [8, 44, 5], [-6, -20, 3.4], [44, -8, 5], [14, -44, 4]]) {
+    P.detail(ell(x, y, r, r * 0.92), rgba(MARBLE[4], 0.46), { clip }); P.detail(ell(x + r * 0.2, y + r * 0.24, r * 0.82, r * 0.72), MARBLE[2], { clip });
+    P.stroke(Array.from({ length: 9 }, (_, k) => { const a = 0.1 + (k / 8) * 1.5; return [x + Math.cos(a) * r * 1.04, y + Math.sin(a) * r * 0.98]; }), '#ffffff', 1.3, { clip });
   }
+};
+export const ball = () => piece('db:ball', [-BALL - 4, -BALL - 4, BALL + 4, BALL + 4], (P) => {
+  // the break's own inside, rough and in the shade
+  const rough = P.add(poly([...arc(A0, A1, 10, BALL - 9), J2, J1, J0]), lin(8, -30, 50, 4, [[0, MARBLE[4]], [1, MARBLE[3]]]), false); for (const [a, b] of [[[20, -30], [44, -22]], [[12, -12], [46, -8]], [[29, -1], [46, 4]]]) P.stroke([a, b], rgba(MARBLE[5], 0.4), 1.4, { clip: rough });
+  const b = P.add(poly([...arc(A1, A0 + TAU, 44), J0, J1, J2]), SHINE, true, { lw: 1.5, lc: '#a495b4' });
+  face(P, b);
+  P.stroke([arc(A0, A0, 1)[0], J0, J1, J2, arc(A1, A1, 1)[0]], MARBLE[0], 2, { clip: b });
+  // where it split and held
+  P.stroke(cr([[9, -13], [-4, -2], [-10, 12], [-24, 20], [-30, 36]], false, 4), rgba(MARBLE[4], 0.7), 1.3, { clip: b });
+  P.detail(poly([...arc(0.5, 2.5, 16, BALL + 2), ...arc(0.5, 2.5, 16, BALL * 0.86).reverse()]), rgba(MARBLE[5], 0.28), { clip: b, blur: 3 });
+  growth(P, [[-54, 18], [-46, 34], [-30, 47]], { r: 5, seed: 3, thick: 10 });
+});
+export const chip = (k) => piece(`db:chip:${k}`, [-30, -30, 30, 30], (P) => {
+  const [mx, my] = CHIP_AT[k]; const S = CHIPS[k].map(([x, y]) => [x - mx, y - my]);
+  const b = P.add(poly(S), lin(-18, -18, 18, 18, [[0, MARBLE[0]], [0.5, MARBLE[1]], [1, MARBLE[3]]]), true, { lw: 1.4, lc: '#a495b4' });
+  const [x, y, r] = [[2, -2, 4], [3, 1, 5], [4, 0, 3.6]][k]; P.detail(ell(x, y, r, r), rgba(MARBLE[4], 0.4), { clip: b }); P.detail(ell(x + 0.9, y + 1, r * 0.8, r * 0.76), MARBLE[2], { clip: b });
+});
+// full of light, its break closed; laid over the stone one
+export const ballfull = () => piece('db:ballfull', [-BALL - 4, -BALL - 4, BALL + 4, BALL + 4], (P) => {
+  const b = P.detail(poly(arc(0, TAU, 48, BALL + 1.4)), rad(-8, -10, 74, [[0, '#ffffff'], [0.6, '#f2f8ff'], [1, MEM[1]]]));
+  for (const [x, y, r, q] of [[-22, -12, 19, 0.8], [-4, 16, 22, 0.7], [-32, 22, 11, 0.9], [20, 30, 12, 0.8], [26, -32, 11, 0.8]]) P.detail(poly(cr(Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * TAU; const e = 0.84 + 0.3 * hash(k + x); return [x + Math.cos(a) * r * e, y + Math.sin(a) * r * q * e]; }), true, 4)), rgba('#a8c8ee', 0.5), { clip: b, blur: 1.6 });
+  for (const [x, y, r] of [[-38, -20, 6], [-14, -36, 7.4], [30, 12, 7], [-20, 36, 6.6], [44, -8, 5], [14, -44, 4]]) P.detail(ell(x, y, r, r * 0.92), rgba('#9cbfe8', 0.5), { clip: b });
+});
+// what it lies in: a worn drum of steps and the two horns of its crescent, one behind it and one in front
+export const cradle = () => piece('db:cradle', [-104, -74, 104, 6], (P) => {
+  const horn = P.add(poly(cr([[-62, -32], [-76, -48], [-74, -70], [-68, -54], [-50, -38], [0, -26], [50, -38], [64, -51], [69, -62], [73, -47], [60, -30], [30, -14], [-30, -14]], true, 5)), lin(-76, 0, 76, 0, [[0, BRASS[1]], [0.4, BRASS[2]], [1, BRASS[4]]]), true, ink(2.2));
+  P.stroke(cr([[-72, -62], [-66, -46], [-48, -33], [0, -21], [46, -32]], false, 6), rgba(BRASS[0], 0.8), 1.6, { clip: horn });
+  for (const [r, y, h] of [[92, -10, 14], [74, -22, 14]]) { const b = P.add(soft(-r, y, r * 2, h, 4), lin(-r, 0, r, 0, [[0, STONE[1]], [0.4, STONE[2]], [1, STONE[4]]]), true, ink(2.2)); P.stroke([[-r + 4, y + 1.8], [r - 5, y + 1.8]], STONE[0], 1.7, { clip: b }); for (let x = -r + 24, k = 0; x < r - 8; x += 26 + 14 * hash(k + r), k++) P.stroke([[x, y + 3], [x + 1, y + h]], rgba(STONE[4], 0.5), 1.2, { clip: b }); }
+  moss(P, -66, -10, 34, 4); tuft(P, -84, -9, 6, IVY, 0.7); growth(P, [[62, -24], [76, -12], [90, -8]], { C: CREEP, r: 5, seed: 4, thick: 9 });
 }, O);
-// Her head: a round face, a fringe cut in five soft locks, long hair in two tails over her shoulders, the moon for a crown.
-// `awake` 0 asleep, 1 eyes open.
-export const maidenhead = (awake) => piece(`db:maidenhead:${awake}`, [-58, -92, 58, 40], (P) => {
-  const HL = lin(-40, 0, 40, 0, [[0, mixHex(MARBLE[1], MARBLE[2], 0.4)], [0.45, mixHex(MARBLE[2], MARBLE[3], 0.35)], [1, mixHex(MARBLE[3], MARBLE[4], 0.5)]]);
-  const strandline = (pts, d, clip, w = 1.7) => { const c = cr(pts, false, 6); P.stroke(c, rgba(d < 0 ? MARBLE[3] : MARBLE[5], 0.55), w, { clip }); };
-  // the back of her hair
-  const back = P.add(poly(cr([[0, -78], [-20, -75], [-34, -62], [-39, -44], [-37, -26], [-30, -14], [-18, -8], [18, -8], [30, -14], [37, -26], [39, -44], [34, -62], [20, -75]], true, 5)), HL, true, ink(2.6)); void back;
-  P.add(poly([[-6.6, 3], [-6.4, -10], [6.4, -10], [6.6, 3], [3, 1], [0, 4.6], [-3, 1.4]]), lin(-7, 0, 7, 0, [[0, MARBLE[1]], [1, MARBLE[3]]]), true, ink(2));
-  const f = P.add(poly(cr([[0, -5], [-10, -7], [-21, -14], [-27, -26], [-27, -40], [-19, -53], [0, -59], [19, -53], [27, -40], [27, -26], [21, -14], [10, -7]], true, 5)), lin(-26, -50, 26, -10, [[0, '#ffffff'], [0.55, MARBLE[0]], [1, MARBLE[1]]]), true, ink(2.3));
-  P.detail(poly(cr([[28, -44], [30, -20], [12, -4], [4, -5], [17, -14], [22, -28]], true, 4)), rgba(MARBLE[3], 0.28), { clip: f, blur: 2 });
-  P.detail(poly(cr([[-28, -52], [0, -60], [28, -52], [24, -38], [12, -41], [0, -38], [-12, -41], [-24, -38]], true, 4)), rgba(MARBLE[4], 0.3), { clip: f, blur: 1.4 });
-  // her face
-  for (const d of [-1, 1]) {
-    const x = d * 12;
-    P.stroke(cr([[x - 3.6, -38.4 - (d > 0 ? 0 : -0.4)], [x, -39.6], [x + 3.6, -38.4 - (d > 0 ? -0.4 : 0)]], false, 4), rgba(MARBLE[5], 0.65), 1.5);
-    if (awake) {
-      const e = P.detail(ell(x, -25.5, 5.4, 7.4), '#ffffff');
-      P.detail(ell(x, -24.6, 4.7, 6.6), lin(0, -32, 0, -18, [[0, BLUE[4]], [0.5, BLUE[2]], [1, MEM[1]]]), { clip: e }); P.detail(ell(x, -24.6, 2, 3), BLUE[5], { clip: e });
-      P.detail(ell(x - 1.7, -28.4, 1.9, 2.3), '#ffffff', { clip: e }); P.detail(ell(x + 1.9, -21.4, 1.1, 1.3), '#ffffff', { clip: e });
-      const l = cr([[x - 6.2, -26], [x - 4, -31.6], [x, -33.6], [x + 4, -31.6], [x + 6.2, -26]], false, 5); P.stroke(l, INK, 2.5); P.stroke([[x + d * 5.6, -28.4], [x + d * 8.6, -30.6]], INK, 1.9);
-    } else {
-      const c = cr([[x - 6.4, -26.4], [x - 3.2, -22.6], [x + 3.2, -22.6], [x + 6.4, -26.4]], false, 5); P.stroke(c, INK, 2.4);
-      for (const k of [0, 1, 2]) { const q = d < 0 ? [[-6.2, -26], [-4.6, -23.4], [-1.6, -22.2]][k] : [[6.2, -26], [4.6, -23.4], [1.6, -22.2]][k]; P.stroke([[x + q[0], q[1]], [x + q[0] + d * (2.8 - k * 0.9), q[1] + 2 + k * 0.5]], INK, 1.6); }
-    }
-    P.detail(ell(d * 18.4, -18, 4.8, 3), rgba('#d890b8', awake ? 0.5 : 0.28), { clip: f, blur: 0.8 });
-  }
-  P.detail(ell(0.3, -19.4, 1.1, 0.8), rgba(MARBLE[5], 0.65));
-  P.stroke(cr(awake ? [[-3.6, -14.6], [0, -12], [3.6, -14.6]] : [[-2.8, -14], [0, -12.6], [2.8, -14]], false, 4), '#8c4456', 1.7);
-  // the fringe: five locks, each to its own soft point, and one long lock down either side of her face
-  const locks = [
-    [[[-22, -60], [-34, -50], [-37, -34], [-33, -18], [-27, -9], [-27, -24], [-25, -38]], -1], [[[22, -60], [34, -50], [37, -34], [33, -18], [27, -9], [27, -24], [25, -38]], 1],
-    [[[-8, -72], [-27, -62], [-30, -46], [-25, -33], [-19, -44], [-8, -54]], -1], [[[8, -72], [27, -62], [30, -46], [25, -33], [19, -44], [8, -54]], 1],
-    [[[0, -72], [-16, -62], [-17, -48], [-11, -35], [-5, -46], [2, -56]], -1], [[[2, -72], [16, -62], [18, -48], [12, -36], [6, -46], [0, -56]], 1], [[[-6, -72], [-7, -54], [-2, -42], [1.6, -34], [5, -44], [7, -56], [6, -72]], 0],
-  ];
-  for (const [l, d] of locks) { const h = P.add(poly(cr([...l], true, 4)), HL, false); P.stroke(cr(l.slice(Math.abs(d) ? 1 : 1, -1), false, 4), rgba(INK, 0.5), 1.4); strandline(l.slice(1, 4).map(([x, y]) => [x * 0.9, y + 2]), d || -1, h, 1.2); }
-  // light over the top of her head
-  P.detail(poly(cr([[0, -78], [-20, -75], [-31, -64], [-18, -70], [0, -73], [18, -70], [31, -64], [20, -75]], true, 4)), HL);
-  P.stroke(cr([[-27, -62], [-20, -68], [-8, -71.6]], false, 4), '#ffffff', 2.6);
-  // a crack down one cheek, from when it came off
-  P.stroke([[25, -36], [19, -32], [20.5, -27], [16, -22.6]], rgba(MARBLE[4], awake ? 0 : 0.75), 1.4, { clip: f });
-  // her crown: the moon on its back, a star in it
-  P.add(poly(cr([[-19, -87], [-17, -76], [-8, -69], [0, -67.4], [8, -69], [17, -76], [19, -87], [13, -79], [0, -75], [-13, -79]], true, 3)), lin(-19, 0, 19, 0, [[0, BRASS[0]], [0.4, BRASS[1]], [1, BRASS[3]]]), true, ink(2.2));
-  P.add(poly(Array.from({ length: 10 }, (_, k) => { const q = (k / 10) * TAU; const l = k % 2 ? 3 : 6.4; return [Math.sin(q) * l, -83 - Math.cos(q) * l]; })), BRASS[0], true, ink(1.9));
-  if (!awake) { leaf(P, -31, -62, 5.4, 2.4, IVY); leaf(P, -35, -54, 4.6, 1.9, IVY); }
+export const cradlefront = () => piece('db:cradlefront', [-70, -52, 70, -10], (P) => {
+  const b = P.add(poly(cr([[-60, -38], [-34, -27], [0, -23], [34, -27], [60, -38], [44, -20], [0, -13], [-44, -20]], true, 5)), lin(-60, 0, 60, 0, [[0, BRASS[0]], [0.3, BRASS[1]], [0.7, BRASS[2]], [1, BRASS[3]]]), true, ink(2));
+  P.stroke(cr([[-48, -30], [0, -20], [44, -28]], false, 6), BRASS[0], 1.5, { clip: b });
 }, O);
-// her two tails, over her shoulders or over her sleeves
-export const maidentails = () => piece('db:maidentails', [-58, -30, 58, 40], (P) => {
-  const strandline = (pts, d, clip, w = 1.7) => P.stroke(cr(pts, false, 6), rgba(d < 0 ? MARBLE[3] : MARBLE[5], 0.5), w, { clip });
-  for (const d of [-1, 1]) {
-    const t = P.add(poly(cr([[d * 28, -20], [d * 36, -18], [d * 41, -8], [d * 41, 4], [d * 38, 14], [d * 40, 24], [d * 48, 30], [d * 56, 28], [d * 50, 36], [d * 40, 37], [d * 32, 30], [d * 29, 18], [d * 31, 6], [d * 30, -6]], true, 5)), d < 0 ? MARBLE[1] : MARBLE[3], true, ink(2.4));
-    strandline([[d * 33, -14], [d * 35.6, 0], [d * 33.4, 14], [d * 36, 26], [d * 46, 33]], d, t); P.stroke(cr([[d * 36.6, -14], [d * 39, -2], [d * 36.6, 11]], false, 5), rgba(MARBLE[0], d < 0 ? 0.8 : 0.35), 2.2, { clip: t });
-    const z = P.add(soft(d * 32.5 - 7, -14, 14, 7, 3), BRASS[d < 0 ? 1 : 2], true, ink(1.8)); P.stroke([[d * 32.5 - 5, -12], [d * 32.5 + 4, -12]], '#ffffff', 1.3, { clip: z });
-  }
-}, O);
-export const HALO = -226;
-export const memmaiden = () => piece('db:mem:maiden', [-72, -300, 72, -150], (P) => { ghostly(P, [Array.from({ length: 32 }, (_, k) => { const a = (k / 32) * TAU; return [Math.cos(a) * 56, HALO + Math.sin(a) * 56]; })], { fill: 0.1, w: 1.6 }); for (let k = 0; k < 16; k++) { const a = (k / 16) * TAU; const r = k % 2 ? 64 : 69; P.stroke([[Math.cos(a) * 59, HALO + Math.sin(a) * 59], [Math.cos(a) * r, HALO + Math.sin(a) * r]], rgba(MEM[1], 0.85), 1.7); } }, O);
 
 export const thingPieces = () => [
   ...[false, true].flatMap((k) => [orders(k), lightsout(k)]), rota(), ...[...'0123456789'].map((c) => digit(c)), letterbox(), letter(), ...[0, 1, 2, 3, 4].flatMap((k) => [armour(k), helm(k), spear(k)]), armourarm(), rack(), fountain(), censer(), wisp(0), wisp(1),
-  capecandle(), nest(), feather(), ...[0, 1, 2].flatMap((k) => [tomb(k), blanket(k)]), feeler(), lamp(), torch(), table(), chair(), maiden(), maidenarms(), maidenhead(0), maidenhead(1), maidentails(), memmaiden(),
+  capecandle(), nest(), feather(), ...[0, 1, 2].flatMap((k) => [tomb(k), blanket(k)]), feeler(), lamp(), torch(), table(), chair(), ball(), ballfull(), chip(0), chip(1), chip(2), cradle(), cradlefront(),
 ];
 void lerp;
