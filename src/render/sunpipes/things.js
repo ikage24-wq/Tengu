@@ -51,7 +51,7 @@ export const jarBack = (say) => piece(`cave:skyjar:${say}`, [-46, -142, 46, 4], 
 export const jarFront = () => piece('cave:skyjarfront', [-42, -142, 42, -22], (P) => {
   glass(P, jarShape(), [-35, JAR.top + 8, 35, JAR.foot], { body: 0.02 });
   P.add(soft(-10, JAR.top - 6, 20, 15, 3), lin(-10, 0, 10, 0, [[0, '#c89068'], [0.4, '#eec094'], [1, '#8c5c48']]), true, { lw: 2 });
-  for (const [x, y] of [[-4, -114], [3, -118], [5, -111]]) P.detail(ell(x, y, 1.3, 0.9), '#7c4c40');
+  P.stroke([[-6, -117], [5, -116.4]], rgba('#9c6850', 0.6), 1.3);
   P.add(poly(ribbon(cr([[-12, JAR.top + 10], [0, JAR.top + 13], [12, JAR.top + 10]], false, 5), () => 2, { n: 3 })), BRASS[1], true, { lw: 1.5 });
 }, O);
 
@@ -211,7 +211,7 @@ export const bed = () => piece('cave:bed', [-108, -160, 108, 6], (P) => {
 export const tallies = () => piece('cave:tallies', [-34, -52, 34, 6], (P) => {
   P.add(poly(ribbon([[-14, 0], [-10, -46]], () => 2, { n: 2 })), WOOD[2], true, { lw: 1.6 }); P.add(poly(ribbon([[14, 0], [10, -46]], () => 2, { n: 2 })), WOOD[2], true, { lw: 1.6 });
   P.add(soft(-27, -46, 54, 34, 3), WOOD[1], true, { lw: 2 }); const s = soft(-24, -43, 48, 28, 2); P.detail(s, '#34567c');
-  for (let r = 0; r < 2; r++) for (let g = 0; g < 4; g++) { const x = -20 + g * 11; const y = -40 + r * 13; for (let k = 0; k < 4; k++) P.stroke([[x + k * 2.1, y], [x + k * 2.1 + 0.5, y + 8.6]], '#f4fbf4', 1.1, { clip: s }); P.stroke([[x - 1.6, y + 7], [x + 8, y + 1.6]], '#f4fbf4', 1.1, { clip: s }); }
+  for (let g = 0; g < 2; g++) { const x = -17 + g * 20; const y = -37; for (let k = 0; k < 4 - g; k++) P.stroke([[x + k * 4, y + hash(k + g)], [x + k * 4 + 0.6, y + 15]], '#f4fbf4', 1.7, { clip: s }); if (!g) P.stroke([[x - 3, y + 12], [x + 15, y + 3]], '#f4fbf4', 1.7, { clip: s }); }
 }, O);
 export const mobilestar = (k) => piece(`cave:mobile:${k}`, [-9, -9, 9, 9], (P) => { const c = [GOLD, ROSE, AQUA, MINT][k]; if (k === 2) { P.add(poly(cr([[2, -7], [-5, -4], [-6, 3], [1, 7], [6, 5], [0, 2], [-1, -3]], true, 5)), c[1], true, { lw: 1.4 }); return; } P.add(poly(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 3.5 : 7.4; return [Math.sin(i * 0.628) * r, -Math.cos(i * 0.628) * r]; })), c[1], true, { lw: 1.4 }); P.detail(ell(-1.6, -1.6, 1.8, 1.2), '#ffffff'); }, O);
 
@@ -302,9 +302,9 @@ export const planter = () => piece('cave:planter', [-92, -24, 92, 6], (P) => {
 export const sunleaf = () => piece('cave:sunleaf', [-4, -12, 26, 8], (P) => { P.add(poly(cr([[0, 0], [8, -9], [22, -5], [14, 5]], true, 5)), lin(0, -9, 0, 5, [[0, MINT[2]], [1, MINT[4]]]), true, { lw: 1.5 }); P.stroke([[1, 0], [18, -4]], rgba(MINT[0], 0.7), 1.1); }, O);
 export const sunhead = () => piece('cave:sunhead', [-21, -21, 21, 21], (P) => {
   for (let r = 0; r < 2; r++) for (let k = 0; k < 13; k++) { const a = ((k + r * 0.5) / 13) * TAU; const [c, s] = [Math.cos(a), Math.sin(a)]; const l = r ? 15 : 18.5; P.add(poly(cr([[c * 7 - s * 3, s * 7 + c * 3], [c * l * 0.7 - s * 3.2, s * l * 0.7 + c * 3.2], [c * l, s * l], [c * l * 0.7 + s * 3.2, s * l * 0.7 - c * 3.2], [c * 7 + s * 3, s * 7 - c * 3]], true, 3)), r ? GOLD[1] : GOLD[2], true, { lw: 1.1, lc: GOLD[4] }); }
-  P.add(ell(0, 0, 9, 9), rad(-2, -2, 11, [[0, '#a8683c'], [0.6, '#744434'], [1, '#48283a']]), true, { lw: 1.5 });
-  // (a soft dome, the seeds only a lighter ring round it)
-  P.stroke(Array.from({ length: 25 }, (_, i) => [Math.cos(i * TAU / 24) * 6.2, Math.sin(i * TAU / 24) * 6.2]), rgba('#e0a860', 0.6), 2.2); P.detail(ell(-2, -2.4, 3.4, 2.8), rgba('#d89c64', 0.55));
+  P.add(ell(0, 0, 9, 9), rad(-2.4, -3, 13, [[0, '#dca05c'], [0.5, '#bd7c48'], [1, '#935a40']]), true, { lw: 1.3 });
+  // (a soft plush dome, no seeds to count)
+  P.detail(ell(-2.4, -3, 4, 3), rgba('#f2c68a', 0.6), { blur: 1.6 });
 }, O);
 // crates of bottles waiting to be filled
 export const empties = () => piece('cave:empties', [-70, -92, 70, 6], (P) => {

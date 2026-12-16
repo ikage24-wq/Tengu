@@ -280,9 +280,9 @@ export const ladder = (h) => piece(`cave:ladder:${h}`, [-17, -16, 17, h + 2], (P
 }, O);
 // a chain with a plug on the end of it
 export const chain = (h) => piece(`cave:chain:${h}`, [-12, -6, 12, h + 2], (P) => {
-  // (a ball chain, the kind bath plugs come on: solid beads on a wire, no holes in it)
-  P.stroke([[0, -2], [0, h - 30]], BRASS[3], 2);
-  for (let y = 2; y < h - 36; y += 8) P.add(ell(0, y, 3.5, 3.5), rad(-1.1, y - 1.2, 4.6, [[0, '#fff4cc'], [0.45, BRASS[1]], [1, BRASS[3]]]), true, { lw: 1.3 });
+  // (long brass rods hooked end to end, a cuff over each join: no beads in a row, and no holes)
+  P.add(rect(-1.9, -2, 3.8, h - 28), lin(-2, 0, 2, 0, [[0, BRASS[1]], [0.35, '#fff0c0'], [1, BRASS[3]]]), true, { lw: 1.4 });
+  for (let y = 22; y < h - 48; y += 44) { const c = P.add(soft(-3.8, y - 5, 7.6, 10, 2.6), lin(-4, 0, 4, 0, [[0, BRASS[1]], [0.3, '#fff0c0'], [1, BRASS[3]]]), true, { lw: 1.4 }); P.stroke([[-4, y], [4, y]], rgba(BRASS[4], 0.5), 1, { clip: c }); }
   P.add(ell(0, h - 30, 6, 6), rad(-2, h - 32, 8, [[0, '#fff4cc'], [0.45, BRASS[1]], [1, BRASS[3]]]), true, { lw: 1.5 });
 }, O);
 export const plug = () => piece('cave:plug', [-19, -4, 19, 24], (P) => {
@@ -309,7 +309,7 @@ export const pipeFront = (w) => piece(`cave:pipefront:${w}`, [-8, -4, w + 8, PIP
   for (let x = 20; x < w - 30; x += 64) P.stroke([[x, 7], [x + 34, 7]], rgba('#ffffff', 0.8), 2, { clip: b });
   P.stroke([[8, PIPE * 2 - 5], [w - 8, PIPE * 2 - 5]], rgba('#ffffff', 0.35), 1.4, { clip: b });
   const n = Math.max(2, Math.round(w / 118));
-  for (let i = 0; i <= n; i++) { const x = lerp(4, w - 4, i / n); brass(P, soft(x - 6, -1.4, 12, PIPE * 2 + 3, 2.4), [0, 0, 0, PIPE * 2], { lw: 2 }); for (const y of [5, PIPE * 2 - 4]) P.detail(ell(x, y, 1.5, 1.5), BRASS[4]); }
+  for (let i = 0; i <= n; i++) { const x = lerp(4, w - 4, i / n); brass(P, soft(x - 6, -1.4, 12, PIPE * 2 + 3, 2.4), [0, 0, 0, PIPE * 2], { lw: 2 }); P.stroke([[x, 3], [x, PIPE * 2 - 3]], rgba(BRASS[3], 0.7), 1.4); }
 }, O);
 
 export const rockPieces = () => [dock(112), plug(), spectrum(), tag(1), tag(2), tag(3), bloom(0), bloom(1), bloom(2), slabGlow(72)];

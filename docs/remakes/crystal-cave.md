@@ -51,3 +51,11 @@ awake they fly across and away; his night lights are little glass lamps; what sh
 Taken out: the crystal teeth round the doors, the splits in the ledges, most of the bits in the soil, the coloured dashes
 along the floors. Nothing moved: the same ledges, doors, plugs and ladders.
 Not done again after it: the walk with real keys, the scenes, the full test suite.
+
+## Looked over again (2026-12-16, evening)
+
+The sleeper in the dark is drawn in lines of light now with a worm here and there, not rows of dots. The plugs' chains and the
+chandelier's are long brass rods with cuffs: no beads, no holes. Sunflowers have plain soft hearts, the tank slow wide
+currents and half the bubbles, the corks no specks, the tally board fewer and bigger marks, the mirror ball half as many
+spots, the shadow on the wall is one flat colour. The far pipe's hangers fade out upwards.
+Looked at: the whole walk, every close-up, the far view alone, the dark with the plug out, night.
