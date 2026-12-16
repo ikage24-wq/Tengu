@@ -39,3 +39,23 @@ fishing pool, the spirit, the Sylvana rematch on the flat ground by her bud.
 
 Both roads walked with real keys both ways, every climb, the ride, the spring and the updraft; day, night, wind and all
 three story states looked at; tests; map check. Not played: the two quests' scenes start to end.
+
+## The art pass (2026-12-16)
+
+The player approved Pastel Harbor's look and asked for it on every finished map ("i want all to feel from the same game").
+Layout, ideas, words and ledges are as they were; everything in `render/hushbell/` was drawn again:
+
+- **Edges** in each thing's own deeper colour (`OWN`), no dark ink anywhere. Softer, lighter colours all through.
+- **Throats glow.** The whisperers and the flower that whispers upward had dark speckled mouths that read as holes: now
+  there is light inside and long threads standing up out of it. No flower in the far view shows its mouth at all.
+- **The floor**: soft plum earth shaded along the ground line (so no seams), one sleeping bulb every 236 px instead of rows
+  of them, no pockets and no pebbles.
+- **The fern** has separate fronds with air between; **the bells** are five petals each; **the parasols** are flowers
+  turned upside down; **the bud** is petals bending over, light at the edge and deep at the foot, its thorn vines ending
+  in tendrils; **the fairies' tree** is soft heaps of blossom with a few sprays near enough to see the flowers.
+- **Her poems** are scrunched paper with flat faces, plus one sheet she only folded: five things a side, not seventeen.
+- **The pool** paints itself (`painted: true` in the map's water): a bowl whose ends run up the bank.
+- **The letters** are the same hand, breathed: each stroke swells and thins away.
+- **The far view** is new: lilac morning light, long mist with its end wound up, trees in pairs, a wood behind; every
+  piece has its own night side. Its light look is `earlylilac` (post.js).
+- `render/orespot.js` (every map's mining rock): three lumps well apart instead of five, and shallow dents once mined.
