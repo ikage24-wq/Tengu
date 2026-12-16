@@ -44,6 +44,11 @@ The player on the maps: "to much ugly dark outlines", "maps looking a bit ugly a
 - One breath of steam goes through the whole place every eleven seconds; what hangs answers in turn and rests. Under it only
   small things go on: steam off warm stone, pools and the hotter taps, bamboo nodding, towels stirring, petals drifting.
 
+## Looked over in the main game (2026-12-16, evening)
+Looked at all 45 places by day, ten by night, close up, the far view alone day and night, and the walls with the hot water
+through them. Two things changed: the shoe shelf is one long open shelf over two sliding doors (it was a grid of dark little
+holes), and BEST SEAT is in dark brown, so you can read it on the wood.
+
 ## Lessons
 - **A soft puff has to fade on every side.** A round glow inside a flat oval keeps hard edges at top and bottom, and at night a
   row of them looks like moths. Look at steam over a dark sky, not only over a pale one.

@@ -14,8 +14,6 @@ const WRONG = [
   [/>= ?you\.x \? 1 : -1/, 'leans by which side of it you are: use leanOff'],
   [/\w+\(ctx,[^;]*(?:[<>]=? ?[\w.]+ \? -?1 : -?1), (?:v, )?time/, 'faces one way or the other with nothing between: use drawTurn'],
 ];
-// waiting: Sky Garden's goldfish (2026-12-16: its remake on branch map/sky replaces that drawing; take it off then)
-const KNOWN = new Set(['bottlegarden/index.js']);
 
 test('no small animal or tuft on a painted map flips in one frame', () => {
   const bad = [];
@@ -24,7 +22,7 @@ test('no small animal or tuft on a painted map flips in one frame', () => {
     for (const f of fs.readdirSync(new URL(`${d.name}/`, ROOT))) {
       if (!f.endsWith('.js')) continue;
       fs.readFileSync(new URL(`${d.name}/${f}`, ROOT), 'utf8').split('\n').forEach((line, i) => {
-        for (const [re, why] of WRONG) if (re.test(line) && !KNOWN.has(`${d.name}/${f}`)) bad.push(`${path.posix.join(d.name, f)}:${i + 1} ${why}`);
+        for (const [re, why] of WRONG) if (re.test(line)) bad.push(`${path.posix.join(d.name, f)}:${i + 1} ${why}`);
       });
     }
   }

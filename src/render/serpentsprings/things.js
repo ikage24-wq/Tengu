@@ -211,15 +211,17 @@ export const lampPiece = () => footed(piece('ss:lamp', [-16, -56, 16, 8], (P) =>
   P.add(t, lin(-12, -52, 10, -38, [[0, R[0]], [0.5, R[1]], [1, R[2]]]));
   shine(P, t, [[-11, -42.6], [-4, -47]], 1.4, 0.8);
 }, STONE));
-// the shoe shelf: eight cubbies in one thick frame, a bench you could sit on
+// the shoe shelf: one long open shelf with a single pair on it, two sliding doors under it, a bench you could sit on
 export const shoesPiece = () => footed(piece('ss:shoes', [-42, -44, 42, 8], (P) => {
   const b = box(-37, -36, 37, 6, 3);
   P.add(b, up(-36, 0, [W[0], W[1], W[2]]));
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) {
-    const [x, y] = [-33 + i * 16.8, -31 + j * 15.6];
-    const q = box(x, y, x + 14.6, y + 12.8, 2);
-    P.detail(q, up(y, y + 13, ['#a8745c', '#bd8a6c', '#cf9f7c']));
-    P.detail(box(x - 1, y - 1, x + 16, y + 4, 1), rgba('#7c4d48', 0.3), { clip: q, blur: 1.2 });
+  const q = box(-32.6, -31.6, 32.6, -18.2, 3);
+  P.detail(q, up(-32, -18, ['#c99a7a', '#dcb28e', '#ecc9a2']));
+  P.detail(box(-36, -34, 36, -27, 1), rgba('#7c4d48', 0.26), { clip: q, blur: 2 });
+  for (const [x0, x1, pull] of [[-32.6, -0.9, -7], [0.9, 32.6, 7]]) {
+    const d = box(x0, -14.4, x1, 1.6, 2.2);
+    P.add(d, lin(x0, -15, x1, 2, [[0, '#fdebcb'], [0.6, '#f5d8ae'], [1, '#e8c294']]), true, { lw: 0.8 });
+    P.stroke([[pull, -9.6], [pull, -3.8]], '#c08d66', 1.9);
   }
   P.add(box(-40, -41, 40, -34, 3), up(-41, -34, ['#fbe6c4', W[0], W[1]]));
   shine(P, null, [[-35, -39], [20, -39]], 1.3, 0.6);
@@ -406,7 +408,7 @@ const vessel = (w, h, n, seed) => (P) => {
 export const pailPiece = (w) => loose(piece(`ss:pail:${w}`, [-w / 2 - 6, -5, w / 2 + 6, 46], vessel(w, 40, 7, 8), WOOD));
 export const tubPiece = (w) => loose(piece(`ss:tub:${w}`, [-w / 2 - 6, -6, w / 2 + 6, 46], (P) => {
   vessel(w, 40, 9, 5)(P);
-  write(P, 0, 17, 'BEST SEAT', 8.4, '#fff3da', { fat: 2, max: w - 26 });
+  write(P, 0, 17, 'BEST SEAT', 8.4, '#85505c', { fat: 2, max: w - 26 });
 }, WOOD));
 // the bamboo a row of towels hangs on
 export const polePiece = (w) => loose(piece(`ss:pole:${w}`, [-w / 2 - 5, -5, w / 2 + 5, 10], (P) => {
