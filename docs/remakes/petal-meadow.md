@@ -1,4 +1,31 @@
-# Petal Meadow remake (2026-12-02)
+# Petal Meadow, from scratch again (2026-12-16)
+
+The first map of the standing order ("heavily polish them make them feel alive, unique fun, fitting their own theme").
+Everything older in this file is history; the map and its art were thrown away and drawn anew.
+
+**The idea.** You are as small as a bee in a forest of giant flowers, and since the wind stopped nothing rocks them, so
+they are all asleep. Everything here is one of three things: a flower sleeping, petals that fell straight down and
+piled up, or light through the mist. Bring the wind back at the story's end and the whole meadow wakes and sways.
+
+**The landmark: the Sleeper.** One great pink flower with a forked twig under her heavy chin. She snores pollen, opens
+an eye as you come close, and if you ride the thread under her nose she holds her breath and sneezes.
+
+**The way round** (gentle ground all along): three poppy cups -> her leaves -> the warm air off the beehive lifts you
+through a gap in the leaf -> the high leaf -> foxglove bells -> the twig deck and the Windy Canyon gate -> the thread
+back down to the first poppies. Two bounce blossoms and two tendrils are the short cuts.
+
+**What answers you.** Cups and leaves give under your feet, bells swing, tulips open a crack as you pass, dandelion clocks
+let seeds go, the petals on the floor kick up, the clover bush rustles. The shy Mochi (chapter 1) hides behind the real
+bush and peeks over it.
+
+**The words** are petals laid on leaves. **Animals:** none of its own besides three bees at the hive.
+
+**Where things are:** `src/data/maps/meadow1.js` holds every position (`scenery`, platforms by `art`: cup, leaf, bell,
+lookout, pad). `src/render/petalmeadow/layout.js` reads it; `flowers.js`, `ground.js`, `back.js` draw; `index.js` moves.
+`tests/petalmeadow.test.js` holds it together. Built in the studio's Build tab under Scenery.
+
+
+# Older: the 2026-12-02 remake
 
 The fifth and last of the "first 30 minutes" remakes from scratch, after Sprout Village. It follows "The map remake
 recipe" in CLAUDE.md (why Sprout came out good): design and drafts first, one layout.js read by the art and the checks,

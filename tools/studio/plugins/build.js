@@ -46,7 +46,6 @@ const CATS = [
   // (a painted map's own scenery: its trees, landmarks and the floor's marks, drawn by the map's painter from the map's
   // `scenery`; only on maps painted that way)
   { id: 'scenery', name: 'Scenery', layer: 'layout', when: (S) => S.map?.look?.painted === 'petalmeadow' },
-  { id: 'farview', name: 'Far view', layer: 'none', when: (S) => S.map?.look?.painted === 'petalmeadow' },
   { id: 'scenes', name: 'Scenes', layer: 'none' },
   { id: 'eraser', name: 'Eraser', layer: 'both' },
 ];
@@ -64,15 +63,14 @@ const LAYOUT_PARTS = {
 };
 // The meadow's painted scenery (render/petalmeadow/), each with how it stands and what it starts as.
 const SCENERY_PARTS = [
-  ['cherry', 'Cherry tree', 'a big cherry: put boughs (ledges painted as boughs) beside it to climb'],
-  ['flower', 'Giant flower', 'the giant flower: its leaves are ledges painted as leaves'],
-  ['stake', 'Stake', 'a garden cane propping a flower up'],
+  ['sleeper', 'The Sleeper', 'the great sleeping flower: her leaves are ledges painted as leaves'],
+  ['stake', 'Forked twig', 'the twig that props her neck'],
   ['hive', 'Hive', 'hangs under the ledge above it'],
-  ['bush', 'Bush', 'a soft flowering bush'],
-  ['drift', 'Petal drift', 'fallen petals piled on the grass'],
-  ['clover', 'Clover patch', 'clover in the grass'],
-  ['stone', 'Flat stone', 'a flat stone in the grass'],
-  ['path', 'Worn path', 'where everyone walks'],
+  ['foxglove', 'Foxglove', 'its bells are ledges painted as bells, its deck a ledge painted as a lookout'],
+  ['tulip', 'Giant tulip', 'asleep: it opens a crack as you pass'],
+  ['bluebell', 'Giant bluebell', 'a row of bells on an arched stem'],
+  ['clock', 'Dandelion clock', 'full of seeds that let go one by one'],
+  ['bush', 'Bush', 'a soft clover bush'],
 ];
 // The little picture for each, drawn the way the meadow paints it (shapes and colours, not a stand-in square).
 function sceneryThumb(kind) {
@@ -82,20 +80,37 @@ function sceneryThumb(kind) {
   const H = c.height;
   const blob = (x, y, rx, ry, fill, ink) => (g.beginPath(), g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2), (g.fillStyle = fill), g.fill(), (g.lineWidth = 1.5), (g.strokeStyle = ink), g.stroke());
   const gy = H - 8;
-  if (kind === 'cherry') {
-    g.fillStyle = '#a87a6c';
-    g.fillRect(W / 2 - 4, gy - 30, 8, 30);
-    for (const [dx, dy, r] of [[-12, -38, 14], [12, -40, 14], [0, -50, 15], [0, -34, 12]]) blob(W / 2 + dx, gy + dy, r, r * 0.85, '#ffc0d8', '#c8648e');
-  } else if (kind === 'flower') {
-    g.strokeStyle = '#7cc278';
+  const stalk = (x, top) => {
+    g.strokeStyle = '#6cb45c';
     g.lineWidth = 4;
     g.beginPath();
-    g.moveTo(W / 2 - 6, gy);
-    g.quadraticCurveTo(W / 2 - 10, gy - 30, W / 2 + 8, gy - 44);
+    g.moveTo(x, gy);
+    g.lineTo(x, top);
     g.stroke();
-    for (let i = 0; i < 8; i++) blob(W / 2 + 12 + Math.cos(i * 0.785) * 11, gy - 46 + Math.sin(i * 0.785) * 7, 7, 4, '#ffb0cc', '#c8648e');
-    blob(W / 2 + 12, gy - 46, 7, 5, '#ffe27a', '#a8701e');
-    blob(W / 2 - 16, gy - 20, 12, 4, '#98d888', '#4a9058');
+  };
+  if (kind === 'sleeper') {
+    stalk(W / 2 - 4, gy - 40);
+    for (let i = 0; i < 10; i++) blob(W / 2 + 4 + Math.cos(i * 0.628) * 13, gy - 42 + Math.sin(i * 0.628) * 12, 7, 5, '#fc84a0', '#742858');
+    blob(W / 2 + 4, gy - 42, 8, 7.4, '#ffd04c', '#743418');
+    blob(W / 2 - 16, gy - 14, 12, 4, '#7cbc5c', '#2f5a48');
+  } else if (kind === 'foxglove') {
+    stalk(W / 2, gy - 56);
+    for (const [s, y] of [[-1, 14], [1, 26], [-1, 38], [1, 50]]) blob(W / 2 + s * 10, gy - y, 9, 6, '#dc68c0', '#5c2464');
+  } else if (kind === 'tulip') {
+    stalk(W / 2, gy - 30);
+    for (const s of [-1, 1]) blob(W / 2 + s * 5, gy - 42, 8, 14, '#f8784c', '#702040');
+  } else if (kind === 'bluebell') {
+    g.strokeStyle = '#6cb45c';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(W / 2 - 14, gy);
+    g.quadraticCurveTo(W / 2 - 12, gy - 62, W / 2 + 18, gy - 44);
+    g.stroke();
+    for (let i = 0; i < 4; i++) blob(W / 2 - 2 + i * 7, gy - 42 + i * 2, 3.6, 6, '#7c80ec', '#2c2c70');
+  } else if (kind === 'clock') {
+    stalk(W / 2, gy - 30);
+    blob(W / 2, gy - 42, 15, 15, 'rgba(255,250,236,0.95)', '#d8b090');
+    blob(W / 2, gy - 42, 3, 3, '#a87048', '#70443c');
   } else if (kind === 'stake') {
     g.fillStyle = '#e8bf8e';
     g.fillRect(W / 2 - 2, gy - 54, 4, 54);
@@ -109,13 +124,6 @@ function sceneryThumb(kind) {
   } else if (kind === 'bush') {
     for (const [dx, dy, r] of [[-10, -10, 12], [10, -11, 12], [0, -20, 12]]) blob(W / 2 + dx, gy + dy, r, r * 0.85, '#a6e08f', '#46906a');
     for (const [dx, dy] of [[-8, -14], [6, -22], [12, -9]]) blob(W / 2 + dx, gy + dy, 2.4, 2.4, '#ffb0cc', '#c8648e');
-  } else {
-    g.fillStyle = '#86cf7a';
-    g.fillRect(4, gy - 3, W - 8, 6);
-    const col = { drift: '#ffd6e6', clover: '#62b27a', stone: '#e2d4ea', path: '#f6e2c4' }[kind];
-    if (kind === 'path') blob(W / 2, gy, 26, 3, col, '#d8b088');
-    else if (kind === 'stone') blob(W / 2, gy - 1, 14, 4, col, '#9c86b0');
-    else for (let i = 0; i < 7; i++) blob(W / 2 - 15 + i * 5, gy - 1 + (i % 2), 3.6, 1.8, col, kind === 'drift' ? '#c8648e' : '#46906a');
   }
   return c;
 }
@@ -304,23 +312,8 @@ export default {
   catPic(id) {
     const map = { ambience: 'motes', people: 'person', props: 'shelf', library: 'clay_pot', lights: 'lantern', nature: 'fern', front: 'fgdrape', kits: null, floors: 'platforms', climb: 'ladder', doors: 'portals', spots: 'nodes', scenes: null, eraser: 'eraser' };
     const k = map[id];
-    // (the painted map's own groups: a cherry for Scenery, its far hills for Far view)
-    const farPic = () => {
-      const c0 = canvasOf();
-      const g0 = c0.getContext('2d');
-      g0.fillStyle = '#ffe2ee';
-      g0.fillRect(0, 0, c0.width, c0.height);
-      for (const [y, col] of [[30, '#d4c2ee'], [44, '#cdebc4'], [56, '#a6e08f']]) {
-        g0.fillStyle = col;
-        g0.beginPath();
-        g0.moveTo(0, c0.height);
-        for (let x = 0; x <= c0.width; x += 6) g0.lineTo(x, y + Math.sin(x * 0.09 + y) * 6);
-        g0.lineTo(c0.width, c0.height);
-        g0.fill();
-      }
-      return c0;
-    };
-    const big = id === 'gadgets' ? gadgetIcon('lever') : id === 'scenery' ? sceneryThumb('cherry') : id === 'farview' ? farPic() : k && PIECE_KINDS[k] ? this.pieceThumb(k) : iconThumb(k ?? 'x');
+    // (the painted map's own group: its great flower)
+    const big = id === 'gadgets' ? gadgetIcon('lever') : id === 'scenery' ? sceneryThumb('sleeper') : k && PIECE_KINDS[k] ? this.pieceThumb(k) : iconThumb(k ?? 'x');
     const c = canvasOf(34, 28);
     c.getContext('2d').drawImage(big, 0, 0, 34, 28);
     if (id === 'scenes') {
@@ -646,23 +639,6 @@ export default {
     );
     const row = h('div', { class: 'parts' });
     if (this.cat === 'eraser') row.append(h('div', { class: 'trayempty' }, 'Click anything in the room to take it away (pieces, lights, ledges, ropes, doors, monsters). Ctrl+Z brings it back.'));
-    else if (this.cat === 'farview') {
-      // (the far view's settings, the map's `farView`: which places show far off, the colours, what lives there)
-      const lay = this.as(S, 'layout');
-      const layPl = S.plugins.find((q) => q.id === 'layout');
-      const F = { mountains: '#d4c2ee', palace: true, cliffs: true, village: true, barn: true, balloon: true, stream: true, pink: 0.65, band: true, ...(S.map.farView ?? {}) };
-      const setF = (patch, label) => (layPl.setMap(S, { farView: { ...(S.map.farView ?? {}), ...patch } }, label), this.tray(S), S.redraw());
-      const sw = (key, label) => toggle(label, () => Boolean(F[key]), (v) => setF({ [key]: v }, label));
-      const col = h('input', { type: 'color', value: F.mountains });
-      col.addEventListener('change', () => setF({ mountains: col.value }, 'Mountain colour'));
-      el.append(h('div', { class: 'farview' },
-        h('div', { class: 'fvcol' }, h('b', {}, 'Far off'), sw('palace', "The Queen's palace on a peak"), sw('cliffs', "Windy Canyon's cliffs"), h('div', { class: 'row' }, h('span', { class: 'lab' }, 'Mountains'), col)),
-        h('div', { class: 'fvcol' }, h('b', {}, 'The fields'), sw('village', "Sprout's roofs and windmill (smoke rising)"), sw('barn', "Clover Hills' barn"), sw('balloon', 'A balloon going up')),
-        h('div', { class: 'fvcol' }, h('b', {}, 'Nearer'), sw('stream', 'The stream (glinting)'), slider('Pink groves', { min: 0, max: 1, step: 0.05, get: () => F.pink, set: (v) => setF({ pink: v }, 'Pink groves'), fmt: (v) => `${Math.round(v * 100)}%` }), sw('band', 'Wildflowers behind the floor (swaying)')),
-      ));
-      void lay;
-      return;
-    }
     else if (this.cat === 'scenes') {
       // (this room's scenes as cards: click one to open it in the scene maker on the right)
       const sm = S.plugins.find((q) => q.id === 'scenemaker');
@@ -917,7 +893,7 @@ export default {
     }
     if (held.kind === 'scenery') {
       const y = S.map.groundY;
-      const start = { cherry: { s: 1.8, foot: y - 230, seed: Math.round(L.x) % 97 }, flower: { top: [L.x + 108, y - 508], head: { x: L.x + 152, y: y - 480, tilt: 0.62 } }, stake: { top: y - 420 }, hive: { top: L.y, bottom: L.y + 80 } }[held.id] ?? {};
+      const start = { sleeper: { top: [L.x + 96, y - 614], head: { x: L.x + 162, y: y - 540, tilt: 0.16 } }, stake: { top: y - 604 }, hive: { top: L.y, bottom: L.y + 76 }, tulip: { h: 196, c: 0 }, bluebell: { h: 250 }, clock: { h: 170, r: 48 } }[held.id] ?? {};
       lay.add(S, 'scenery', L.x, L.y, true);
       if (lay.sel) lay.set(S, { kind: held.id, ...start }, `Placed a ${SCENERY_PARTS.find((q) => q[0] === held.id)?.[1].toLowerCase() ?? held.id}`);
     } else if (held.kind === 'person') this.addPerson(S, L.x);
@@ -1353,18 +1329,18 @@ export default {
       const kids = [head(s.kind === 'spawns' ? MOBS[o.mob]?.name ?? 'Monster' : names[s.kind] ?? s.kind)];
       if (s.kind === 'platforms') kids.push(slider('Width', { min: 24, max: 1200, step: 4, get: () => o.w, set: (v) => lay.set(S, { w: v }, 'Width'), fmt: (v) => `${v}` }));
       if (s.kind === 'ropes') kids.push(toggle('A ladder (not a rope)', () => Boolean(o.ladder), (v) => (lay.set(S, { ladder: v || undefined }, v ? 'A ladder' : 'A rope'), this.card(S))));
-      if (s.kind === 'scenery' && o.kind === 'cherry') {
-        kids.push(slider('Size', { min: 1, max: 3, step: 0.1, get: () => o.s ?? 2, set: (v) => lay.set(S, { s: v }, 'Tree size'), fmt: (v) => v.toFixed(1) }));
-        kids.push(slider('Crown height', { min: S.map.groundY - 400, max: S.map.groundY - 120, step: 5, get: () => o.foot, set: (v) => lay.set(S, { foot: v }, 'Crown height'), fmt: (v) => `${S.map.groundY - v} up` }));
-        kids.push(button('🎲 Another look', () => lay.set(S, { seed: Math.floor(Math.random() * 97) + 1 }, 'Another look')));
+      if (s.kind === 'scenery' && ['tulip', 'bluebell', 'clock'].includes(o.kind)) {
+        kids.push(slider('Height', { min: 110, max: 320, step: 2, get: () => o.h ?? 180, set: (v) => lay.set(S, { h: v }, 'Flower height'), fmt: (v) => `${v}` }));
+        if (o.kind === 'clock') kids.push(slider('Size', { min: 24, max: 70, step: 2, get: () => o.r ?? 48, set: (v) => lay.set(S, { r: v }, 'Clock size'), fmt: (v) => `${v}` }));
+        if (o.kind === 'tulip') kids.push(button('Other colour', () => lay.set(S, { c: 1 - (o.c ?? 0) }, 'Tulip colour')));
       }
-      if (s.kind === 'scenery' && o.kind === 'flower') {
+      if (s.kind === 'scenery' && o.kind === 'sleeper') {
         kids.push(slider('Height', { min: S.map.groundY - 700, max: S.map.groundY - 200, step: 5, get: () => o.top?.[1], set: (v) => lay.set(S, { top: [o.top[0], v], head: { ...o.head, y: v + 28 } }, 'Flower height'), fmt: (v) => `${S.map.groundY - v} tall` }));
         kids.push(slider('Head droop', { min: 0, max: 1.2, step: 0.02, get: () => o.head?.tilt ?? 0.6, set: (v) => lay.set(S, { head: { ...o.head, tilt: v } }, 'Head droop'), fmt: (v) => v.toFixed(2) }));
       }
       if (s.kind === 'scenery' && o.kind === 'stake') kids.push(slider('Height', { min: S.map.groundY - 600, max: S.map.groundY - 80, step: 5, get: () => o.top, set: (v) => lay.set(S, { top: v }, 'Stake height'), fmt: (v) => `${S.map.groundY - v} tall` }));
       if (s.kind === 'platforms' && S.map.look?.painted === 'petalmeadow') {
-        const sel = h('select', {}, ...[['', '(drawn by the area)'], ['bough', 'A cherry bough'], ['leaf', 'A flower leaf'], ['lookout', 'A lookout deck'], ['jetty', 'A jetty']].map(([v, l]) => h('option', { value: v, selected: (o.art ?? '') === v }, l)));
+        const sel = h('select', {}, ...[['', '(drawn by the area)'], ['cup', 'A poppy cup'], ['leaf', 'One of her leaves'], ['bell', 'A foxglove bell'], ['lookout', 'The twig deck'], ['pad', 'A lily pad']].map(([v, l]) => h('option', { value: v, selected: (o.art ?? '') === v }, l)));
         sel.addEventListener('change', () => lay.set(S, { art: sel.value || undefined, bare: sel.value ? true : undefined }, 'Painted as'));
         kids.push(h('div', { class: 'row' }, h('span', { class: 'lab' }, 'Painted as'), sel));
       }

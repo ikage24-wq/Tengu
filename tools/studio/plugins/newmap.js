@@ -133,8 +133,8 @@ export default {
     const empty = { npcs: [], deco: [], lamps: [], springs: [], objects: [], nodes: [], water: [] };
     const map = { ...empty, ...base, ...structuredClone(d), id, name: this.o.name.trim() || 'New map', portals: d.portals, made: 'studio' };
     if (this.o.kind === 'room') map.zones = [];
-    // (a painted meadow paints its own ledges: drafted ones become cherry boughs, each held up by a young cherry)
-    if (map.look?.painted === 'petalmeadow') for (const p of map.platforms ?? []) Object.assign(p, { bare: true, art: p.art ?? 'bough' });
+    // (a painted meadow paints its own ledges: drafted ones become poppy cups, each on its own stem)
+    if (map.look?.painted === 'petalmeadow') for (const p of map.platforms ?? []) Object.assign(p, { bare: true, art: p.art ?? 'cup' });
     // (the game's own map rules, as every map gets them: nobody starts next to where you arrive, spots settled clear)
     if (!map.dungeon && map.spawns?.length) clearArrivals(map, MOBS, map.nodes);
     settleSpots(map, []);

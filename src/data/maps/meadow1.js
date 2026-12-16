@@ -1,97 +1,81 @@
-// Petal Meadow (remade from scratch 2026-12-02, docs/remakes/petal-meadow.md, the player's pick "B, the Giant
-// Flower"): painted like Sprout Village (render/petalmeadow/, `painted: 'petalmeadow'`), 2600 wide. West to east:
-// the Sprout gate, the west cherry and its two boughs, the giant flower in the middle (it drooped asleep with no
-// wind to sway it, and the villagers propped it up with a stake, string and a plaster; its leaves are the ledges),
-// the hive hanging under its big east leaf (the Queen Bee's floor beneath), the east cherry with the lookout its
-// trunk carries up out of the crown (the wind-chime gate to Windy Canyon, in open sky), the lily pond and its
-// jetty, the Clover Hills hedge arch. Three zones by height, as before.
+// Petal Meadow (remade from scratch 2026-12-16, docs/remakes/petal-meadow.md). The wind stopped, and with nothing to rock
+// them the giant flowers fell asleep. You're as small as a bee in here: their stems are tree trunks, their cups and leaves
+// the floors. In the middle sleeps the biggest of them, her heavy head propped on a forked twig; a bee hive hangs under her great
+// leaf, and the warm air humming up out of it lifts you to the next.
+// West to east: two bowing snowdrops (Sprout Village), the poppies, the Sleeper with the hive under its great leaf, the
+// foxglove you climb bell by bell to the chimes (Windy Canyon), the dandelions that can't blow away, the lily pond, the
+// clover arch (Clover Hills). Painted by render/petalmeadow/, which reads every position from here.
 export default {
   id: 'meadow1', name: 'Petal Meadow', theme: 'meadow', town: 'sprout', world: { x: 118, y: 160 },
-  width: 2600, height: 720, groundY: 640,
-  // (what's underfoot (audio/listen.js groundOf): the meadow and the Giant Flower's leaves are grass, its boughs, the lookout and the jetty wood)
-  underfoot: { bough: 'wood', lookout: 'wood', jetty: 'wood' },
+  width: 2800, height: 1030, groundY: 940,
+  underfoot: { cup: 'grass', leaf: 'grass', bell: 'grass', lookout: 'wood', pad: 'grass' },
   // One monster a spot, not two (2026-11-10: the player found the meadow crowded).
   perSpawn: 1,
-  look: { painted: 'petalmeadow', floor: 'painted', ropes: 'painted', props: [], edges: null, islands: 'planks', drift: false, rainbow: 0, rabbits: 2, rabbitsAt: [760, 1760], bees: 0, sky: ['#ffd0e0', '#ffe9d8', '#fff8e8'], far: '#f3d3e8', mid: '#cdebc4', midTrim: '#8fd39a', light: 'morning', propKeep: 0.8 },
+  look: { painted: 'petalmeadow', floor: 'painted', ropes: 'painted', props: [], edges: null, islands: 'planks', drift: false, rainbow: 0, rabbits: 0, bees: 0, critters: [], clouds: false, noFace: true, sky: ['#f6bda4', '#ffdcae', '#fff2cc'], far: '#ffd9a0', mid: '#f4b878', midTrim: '#e89a6c', light: 'morning', propKeep: 0.8 },
   zones: [
     { name: 'Petal Fields', from: Infinity, color: '#e889b4' },
-    { name: 'Beehive Banks', from: 520, color: '#e0a040', look: { sky: ['#ffd9a6', '#ffecc8', '#fff8e4'] } },
-    { name: 'Blossom Boughs', from: 380, color: '#e06fa6', look: { sky: ['#ffb0d0', '#ffd2e6', '#fff0f6'] } },
+    { name: 'Beehive Banks', from: 830, color: '#e0a040' },
+    { name: 'Blossom Boughs', from: 700, color: '#e06fa6' },
   ],
-  // The lily pond sunk into the meadow in the east corner between two low stone lips.
-  terrain: [[0, 640], [2280, 640], [2280, 632], [2312, 632], [2340, 664], [2440, 664], [2468, 632], [2500, 632], [2500, 640], [2600, 640]],
-  water: [{ x1: 2312, x2: 2468, y: 650, kind: 'pond' }],
-  // Every ledge grows out of something, painted by the meadow from these (`bare`, its look by `art`): the cherries'
-  // boughs, the giant flower's leaves (each grows from the flower's stem), the lookout on the east cherry's trunk, the
-  // jetty. Move one in the studio and its painting moves with it (render/petalmeadow/layout.js reads them).
+  // Long soft drifts of fallen petals: nothing steeper than a run. Level where the poppies, the Sleeper (the Queen Bee's
+  // floor) and the foxglove stand; the lily pond sunk at the east end.
+  terrain: [[0, 940], [330, 940], [390, 932], [470, 906], [530, 896], [970, 896], [1030, 926], [1090, 944], [1240, 944], [1300, 960], [1780, 960], [1840, 950], [1920, 914], [1980, 902], [2300, 902], [2360, 912], [2430, 942], [2480, 950], [2530, 950], [2560, 984], [2664, 984], [2694, 950], [2800, 950]],
+  water: [{ x1: 2532, x2: 2692, y: 962, kind: 'pond' }],
   platforms: [
-    // the west cherry's boughs
-    { x: 150, y: 400, w: 210, bare: true, art: 'bough' }, { x: 400, y: 360, w: 210, bare: true, art: 'bough' },
-    // the giant flower's leaves: low west, big east (the hive hangs under it), high west, high east
-    { x: 950, y: 560, w: 320, bare: true, art: 'leaf' }, { x: 1330, y: 480, w: 360, bare: true, art: 'leaf' },
-    { x: 970, y: 400, w: 300, bare: true, art: 'leaf' }, { x: 1340, y: 350, w: 300, bare: true, art: 'leaf' },
-    // the east cherry's boughs and its lookout
-    { x: 1820, y: 400, w: 210, bare: true, art: 'bough' }, { x: 2070, y: 360, w: 210, bare: true, art: 'bough' },
-    { x: 1950, y: 168, w: 190, bare: true, art: 'lookout' },
-    // the jetty out over the lily pond (the snails never cross the pond's stone lips, so you fish in peace)
-    { x: 2312, y: 632, w: 64, style: 'planks', walkOn: true, bare: true, art: 'jetty' },
+    // the poppies' cups: up one side, down the other
+    { x: 530, y: 812, w: 150, bare: true, art: 'cup' }, { x: 696, y: 728, w: 170, bare: true, art: 'cup' }, { x: 880, y: 812, w: 140, bare: true, art: 'cup' },
+    // the Sleeper's leaves: three to the west, two great ones to the east (the hive hangs under the lower)
+    { x: 1090, y: 862, w: 240, bare: true, art: 'leaf' }, { x: 1024, y: 776, w: 286, bare: true, art: 'leaf' }, { x: 1070, y: 684, w: 260, bare: true, art: 'leaf' },
+    { x: 1372, y: 800, w: 370, bare: true, art: 'leaf' }, { x: 1404, y: 560, w: 398, bare: true, art: 'leaf' },
+    // the foxglove's bells, left and right, and the deck round its tip
+    { x: 1878, y: 818, w: 134, bare: true, art: 'bell' }, { x: 2056, y: 734, w: 134, bare: true, art: 'bell' }, { x: 1878, y: 650, w: 134, bare: true, art: 'bell' },
+    { x: 2056, y: 566, w: 134, bare: true, art: 'bell' }, { x: 1878, y: 482, w: 134, bare: true, art: 'bell' },
+    { x: 1925, y: 398, w: 220, bare: true, art: 'lookout' },
+    // the great lily pad you fish from
+    { x: 2522, y: 950, w: 84, style: 'planks', walkOn: true, bare: true, art: 'pad' },
   ],
-  // The meadow's painted scenery (render/petalmeadow/), each a thing the studio's Layout tool picks, drags and tunes:
-  // the cherries (their size `s`, where the crown sits `foot`), the giant flower (where its stem ends `top`, its
-  // sleeping head), the stake propping it up, the hive under the big leaf, the bush the shy Mochi hides behind, and
-  // the floor's own marks (petal drifts, clover patches, flat stones, the worn path).
+  // What else is painted, each where it says: the Sleeper (its stem's foot, where the stem ends, its sleeping head), its
+  // stake, the hive, the bush the shy Mochi hides behind, the giant flowers standing about.
   scenery: [
-    { kind: 'cherry', x: 380, s: 2.2, foot: 410, seed: 21 },
-    { kind: 'cherry', x: 2050, s: 2.1, foot: 378, seed: 33 },
-    { kind: 'flower', x: 1300, top: [1408, 132], head: { x: 1452, y: 160, tilt: 0.62 } },
-    { kind: 'stake', x: 1276, top: 218 },
-    { kind: 'hive', x: 1560, top: 486, bottom: 566 },
+    { kind: 'sleeper', x: 1350, top: [1446, 326], head: { x: 1512, y: 400, tilt: 0.16 } },
+    { kind: 'stake', x: 1398, top: 336 },
+    { kind: 'hive', x: 1560, top: 822, bottom: 898 },
+    { kind: 'foxglove', x: 2035 },
     { kind: 'bush', x: 2250 },
-    ...[[130, 'drift'], [480, 'clover'], [470, 'stone'], [620, 'drift'], [760, 'path'], [900, 'drift'], [1060, 'clover'], [1160, 'path'], [1390, 'drift'], [1500, 'stone'], [1620, 'drift'], [1840, 'clover'], [1960, 'drift'], [2110, 'stone'], [2210, 'drift'], [2540, 'clover']].map(([x, kind]) => ({ kind, x })),
+    { kind: 'tulip', x: 196, h: 196, c: 0 }, { kind: 'bluebell', x: 304, h: 250 },
+    { kind: 'clock', x: 2290, h: 196, r: 54 }, { kind: 'clock', x: 2500, h: 148, r: 42 },
   ],
-  // The Queen Bee bursts out of the hive under the big east leaf, onto the field below.
-  nest: { mob: 'queenbee', x: 1560, y: 640, kills: 150, name: 'The giant hive', wake: 'Her Majesty is NOT amused. Everyone under the giant flower!', stirs: ['The giant hive is buzzing...', 'The giant hive is shaking! Something big is waking up.'] },
-  habitats: { snailbun: { naps: true, home: { x: 1180, y: 640 } }, bumble: { play: true }, puffle: { naps: true, play: true }, petalsprite: { naps: true } },
-  spirit: { x: 1700, y: 240 },
-  // (the three on the field are flower lamps, painted as tall tulips: `art`; the hive's glow and the lookout's light have none)
-  lamps: [{ x: 124, y: 590, art: 'tulip' }, { x: 860, y: 590, art: 'tulip' }, { x: 1730, y: 590, art: 'tulip' }, { x: 1560, y: 540, c: '#ffd970' }, { x: 2045, y: 120 }],
-  // Two bounce blossoms: one in the fields, one growing on the flower's low leaf that throws you up to the high one.
-  springs: [{ x: 780, y: 640, up: 170, kind: 'blossom' }, { x: 1110, y: 560, up: 170, kind: 'blossom' }],
+  // The Queen Bee bursts out of the hive under the great east leaf, onto the field below.
+  nest: { mob: 'queenbee', x: 1560, y: 960, kills: 150, name: 'The giant hive', wake: 'Her Majesty is NOT amused. Everyone under the giant flower!', stirs: ['The giant hive is buzzing...', 'The giant hive is shaking! Something big is waking up.'] },
+  habitats: { snailbun: { naps: true, home: { x: 1180, y: 944 } }, bumble: { play: true }, puffle: { naps: true, play: true }, petalsprite: { naps: true } },
+  spirit: { x: 1150, y: 600 },
+  // (snowdrop lamps on the ground; the hive's own glow and the deck's light have no lamp drawn)
+  lamps: [{ x: 150, y: 890, art: 'snowdrop' }, { x: 860, y: 846, art: 'snowdrop' }, { x: 1772, y: 910, art: 'snowdrop' }, { x: 2212, y: 852, art: 'snowdrop' }, { x: 1560, y: 860, c: '#ffd970' }, { x: 2035, y: 350 }],
+  // Two bounce blossoms: one under the tall poppy, one on the Sleeper's low leaf that throws you up to its third.
+  springs: [{ x: 780, y: 896, up: 180, kind: 'blossom' }, { x: 1136, y: 862, up: 190, kind: 'blossom' }],
+  // The hive's warm breath: up through the hole the bees nibbled in the great leaf, to the high one.
+  updrafts: [{ x: 1560, w: 54, top: 546, bottom: 800, kind: 'hivewarm' }],
+  // And the way back: a thread the villagers strung from the foxglove to the tall poppy, right past the sleeping face.
+  ziplines: [{ x1: 1956, y1: 352, x2: 790, y2: 682, hang: 46 }],
   ropes: [
-    // vines down from the west cherry's boughs
-    { x: 230, top: 400, bottom: 640 }, { x: 540, top: 360, bottom: 640 },
-    // up the giant flower: a twig ladder to its low leaf, vines between the leaves
-    { x: 1000, top: 560, bottom: 640, ladder: true }, { x: 1020, top: 400, bottom: 560 },
-    { x: 1660, top: 480, bottom: 640 }, { x: 1600, top: 350, bottom: 480 },
-    // the east cherry: vines from its boughs, the long ladder up through its crown to the lookout
-    { x: 1900, top: 400, bottom: 640 }, { x: 2200, top: 360, bottom: 640 },
-    { x: 1990, top: 168, bottom: 400, ladder: true },
+    { x: 1712, top: 800, bottom: 960 }, { x: 1040, top: 776, bottom: 929 },
   ],
   portals: [
-    // (each painted by the meadow, `art`: its gate, the opening [x0, y0, x1] the view of where it leads shows through,
-    // that view, the light spilling out)
-    { id: 'west', x: 40, y: 640, to: 'sprout', toPortal: 'east', way: true, signed: true, wipe: ['#bfe0ff', '#fff1df'], art: { kind: 'stile', open: [-24, -70, 24], peek: 'sprout', light: '#ffe0b0' } },
-    { id: 'east', x: 2560, y: 640, to: 'meadow2', toPortal: 'west', way: true, signed: true, wipe: ['#5ec8ff', '#e8fff2'], art: { kind: 'hedge', open: [-26, -76, 26], arch: 22, peek: 'clover', light: '#d6f2c4' } },
-    { id: 'north', x: 2045, y: 168, to: 'canyon', toPortal: 'south', way: true, signed: true, wipe: ['#ffa37e', '#ffecd2'], art: { kind: 'chimes', open: [-19, -66, 19], peek: 'canyon', light: '#ffd4b0' } },
+    { id: 'west', x: 40, y: 940, to: 'sprout', toPortal: 'east', labelAt: 62, way: true, signed: true, wipe: ['#bfe0ff', '#fff1df'], art: { kind: 'snowdrops', light: '#ffe0b0' } },
+    { id: 'east', x: 2752, y: 950, to: 'meadow2', toPortal: 'west', labelAt: 62, way: true, signed: true, wipe: ['#5ec8ff', '#e8fff2'], art: { kind: 'clovers', light: '#d6f2c4' } },
+    { id: 'north', x: 2098, y: 398, to: 'canyon', toPortal: 'south', labelAt: 62, way: true, signed: true, wipe: ['#ffa37e', '#ffecd2'], art: { kind: 'chimes', light: '#ffd4b0' } },
   ],
   npcs: [],
   deco: [],
   spawns: [
-    // Petal Fields: Bud Snails grazing the flowers.
-    ...[620, 760, 880, 1180, 1300, 1440, 1720, 2160, 2440].map((x) => ({ mob: 'snailbun', x, y: 640 })),
-    // Beehive Banks: Puffbees round the hive, on the flower's low leaves.
-    ...[990, 1060, 1240].map((x) => ({ mob: 'bumble', x, y: 560 })),
-    ...[1500, 1570, 1630].map((x) => ({ mob: 'bumble', x, y: 480 })),
-    // Blossom Boughs: the Honeypaws' playground in the cherries and up the flower.
-    ...[300, 340].map((x) => ({ mob: 'puffle', x, y: 400 })),
-    ...[560].map((x) => ({ mob: 'puffle', x, y: 360 })),
-    ...[1860, 1900].map((x) => ({ mob: 'puffle', x, y: 400 })),
-    ...[2090].map((x) => ({ mob: 'puffle', x, y: 360 })),
-    ...[1090].map((x) => ({ mob: 'puffle', x, y: 400 })),
-    // Dandelion Puffs drifting by the sleeping head (clear of the lookout's way out).
-    ...[1420, 1500, 1580].map((x) => ({ mob: 'petalsprite', x, y: 350 })),
-    ...[1120, 1220].map((x) => ({ mob: 'petalsprite', x, y: 400 })),
-    ...[440].map((x) => ({ mob: 'petalsprite', x, y: 360 })),
-    ...[2120].map((x) => ({ mob: 'petalsprite', x, y: 360 })),
+    // Petal Fields: Bud Snails grazing the petals.
+    ...[[470, 906], [590, 896], [650, 896], [710, 896], [1370, 960], [1435, 960], [1756, 960], [2110, 902], [2180, 902]].map(([x, y]) => ({ mob: 'snailbun', x, y })),
+    // Beehive Banks: Puffbees round the hive and over the low leaves.
+    ...[1200, 1245, 1290].map((x) => ({ mob: 'bumble', x, y: 862 })),
+    ...[1440, 1520, 1600].map((x) => ({ mob: 'bumble', x, y: 800 })),
+    // Blossom Boughs: the Honeypaws tumbling in the poppies and on the Sleeper's leaves.
+    ...[[580, 812], [630, 812], [750, 728], [810, 728], [930, 812], [1110, 776], [1220, 776]].map(([x, y]) => ({ mob: 'puffle', x, y })),
+    // Dandelion Puffs hanging in the still air by the sleeping head and up the foxglove.
+    ...[[1245, 684], [1300, 684], [1450, 560], [1540, 560], [1630, 560], [1740, 560]].map(([x, y]) => ({ mob: 'petalsprite', x, y })),
   ],
 };

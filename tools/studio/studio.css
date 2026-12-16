@@ -580,9 +580,6 @@ textarea.plain { font: inherit; font-weight: 600; line-height: 1.35; }
 .cw-idea { font-size: 11px; background: #fffbea; border-radius: 9px; padding: 4px 7px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; box-shadow: 0 1px 0 #f2dc9a; }
 
 /* Build's Far view group: the far view's settings in three soft columns (far off, the fields, nearer) */
-.farview { display: flex; gap: 14px; padding: 6px 10px; flex-wrap: wrap; }
-.farview .fvcol { flex: 1 1 220px; background: rgba(255, 255, 255, 0.7); border-radius: 14px; padding: 8px 12px; box-shadow: 0 2px 8px rgba(160, 120, 200, 0.15); }
-.farview .fvcol > b { display: block; margin-bottom: 4px; color: #8a5a9a; }
 
 /* the People maker's card: tall, it scrolls */
 .piececard.personcard { max-height: 78vh; overflow-y: auto; width: 360px; }

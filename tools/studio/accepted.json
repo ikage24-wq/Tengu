@@ -51,6 +51,30 @@
       }
     }
   },
+  "meadow1": {
+    "at": "2026-12-16",
+    "said": "heavily polish them make them feel alive, unique fun, fitting their own theme, and then heavily recheck them (standing order 2026-12-16; every finding looked at)",
+    "score": 25,
+    "checks": {
+      "bare-walls": {
+        "bad": 5,
+        "warn": 16,
+        "value": 0.344
+      },
+      "fight-band": {
+        "bad": 0,
+        "warn": 1
+      },
+      "tips": {
+        "bad": 40,
+        "warn": 0
+      },
+      "spots-room": {
+        "bad": 0,
+        "warn": 2
+      }
+    }
+  },
   "sprout": {
     "at": "2026-12-15",
     "said": "Nice",

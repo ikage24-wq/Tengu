@@ -110,18 +110,17 @@ export const GATHERED = [
 export const FIND_TIER = Object.fromEntries(GATHERED.map((g) => [g[0], g[5]]));
 
 export const NODES = {
-  // Petal Meadow (remade 2026-12-02): each where it belongs (render/petalmeadow/layout.js SOURCES): clover on the
-  // clover patches, ore in the old boulders by the gate, wood off a bough fallen from the west cherry, honey under the
-  // hive where it drips, cherries on the east cherry's laden bough, the moonpetal up the west cherry.
+  // Petal Meadow (remade 2026-12-16): each where it belongs (render/petalmeadow/layout.js sourcesOf): clover and stones
+  // on the level drifts, honey under the hive, a young cherry and a young oak under the Sleeper's leaves, and high on the
+  // Sleeper's top leaf a moonpetal opens at night.
   meadow1: [
-    { ...SPOT.herb(1, 'clover'), x: 480, y: 640 },
-    { ...SPOT.herb(1, 'clover'), x: 1840, y: 640 },
-    { ...SPOT.wood(1), x: 290, y: 640 },
-    { ...SPOT.ore(1), x: 175, y: 640 },
-    { ...SPOT.honey(1), x: 1560, y: 640 },
-    { ...SPOT.fruit(1, 'cherry'), x: 2250, y: 360 },
-    // High in the west cherry's bough, a moonpetal opens at night.
-    { ...SPOT.night(1), x: 170, y: 400 },
+    { ...SPOT.herb(1, 'clover'), x: 250, y: 940 },
+    { ...SPOT.herb(1, 'clover'), x: 900, y: 896 },
+    { ...SPOT.fruit(1, 'cherry'), x: 1120, y: 944 },
+    { ...SPOT.wood(1), x: 1204, y: 944 },
+    { ...SPOT.ore(1), x: 1632, y: 960 },
+    { ...SPOT.honey(1), x: 1560, y: 960 },
+    { ...SPOT.night(1), x: 1104, y: 684 },
   ],
   // The tutorial isle: kelp washed up on the dune and a tree up on the clifftop (no fishing or mining on the
   // tutorial beach, the player's call 2026-12-01); cotton and clover at the practice field's edges, an oak where its meadow starts.

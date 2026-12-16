@@ -1,18 +1,23 @@
-// Where everything in painted Petal Meadow stands, read from its map (data/maps.js meadow1, and any layout edited in
-// Tengu Studio laid over it). Nothing here is a position of its own (2026-12-02, the player: "the props and legit
-// everything needs to be controlled by the studio"): the cherries, the giant flower, its stake, the hive, the bush and
-// the floor's marks are the map's `scenery`; the boughs, leaves, lookout and jetty are its platforms (by their `art`);
-// vines and ladders are its ropes; the flower lamps are its lamps (`art: 'tulip'`); the gates are its doors (their
-// `art`); each gathering spot's place (the boulders, the fallen bough, the clover patch, the honey drip, the laden
-// bough) is drawn where the spot is. So whatever is moved in the studio is moved in the game, and the checks read the
-// same thing.
-//   layoutOf(map)  everything the art and the checks need, worked out once per version of the map's data
-//   thingsOf(map)  the ground things for the crowding and life checks (tools/studio/core/crowding.js, tests)
+// Where everything in Petal Meadow stands, read from its map (data/maps/meadow1.js, and any layout edited in Tengu
+// Studio laid over it): nothing here is a position of its own. The art (index.js), the checks and the tests read this.
+//   layoutOf(map)  everything the art needs, worked out once per version of the map's data
+//   groundOf(map)  (x) => the ground's height there
+//   thingsOf(map)  what stands about, for the crowding and life checks (tools/studio/core/crowding.js, tests)
 //   sourcesOf(map) where each kind of gathering spot may sit (tests/gathering-fit.test.js)
-//   BACK           the far view's layers (index.js paints them; tests/alive.test.js)
-const cache = new WeakMap();
-const keyOf = (map) => JSON.stringify([map.width, map.groundY, map.terrain, map.water, map.platforms, map.ropes, map.lamps, map.portals, map.scenery, map.nodes]);
+//   BACK           the far view's layers (back.js paints them; tests/alive.test.js)
+import { cr } from '../bossart/kit.js';
 
+const cache = new WeakMap();
+const keyOf = (m) => JSON.stringify([m.width, m.groundY, m.terrain, m.water, m.platforms, m.ropes, m.lamps, m.portals, m.scenery, m.nodes, m.ziplines, m.updrafts]);
+
+export const groundOf = (map) => {
+  const t = map.terrain ?? [[0, map.groundY], [map.width, map.groundY]];
+  return (x) => {
+    if (x <= t[0][0]) return t[0][1];
+    for (let i = 1; i < t.length; i++) if (x <= t[i][0]) return t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (x - t[i - 1][0])) / (t[i][0] - t[i - 1][0] || 1);
+    return t[t.length - 1][1];
+  };
+};
 export function layoutOf(map) {
   const key = keyOf(map);
   const hit = cache.get(map);
@@ -22,127 +27,92 @@ export function layoutOf(map) {
   cache.set(map, { key, L });
   return L;
 }
-
 function build(map) {
-  const GY = map.groundY;
-  const WIDTH = map.width;
+  const groundY = groundOf(map);
   const sc = map.scenery ?? [];
   const of = (kind) => sc.filter((s) => s.kind === kind);
-  // the pond: its water, the stone lips either side (where the ground steps up), its bed, the jetty over it
-  const w = (map.water ?? []).find((q) => q.kind === 'pond');
-  const T = map.terrain ?? [[0, GY], [WIDTH, GY]];
-  const jetty = map.platforms.find((p) => p.art === 'jetty');
-  const POND = w ? {
-    x1: w.x1, x2: w.x2, water: w.y,
-    lip0: Math.max(...T.filter(([x, y]) => x <= w.x1 && y === GY).map(([x]) => x).filter((x) => x < w.x1)),
-    lip1: Math.min(...T.filter(([x, y]) => x >= w.x2 && y === GY).map(([x]) => x).filter((x) => x > w.x2)),
-    bed: Math.max(...T.filter(([x]) => x > w.x1 && x < w.x2).map(([, y]) => y)),
-    jetty: jetty ? [jetty.x, jetty.x + jetty.w] : null,
-  } : null;
   const plat = (art) => map.platforms.filter((p) => p.art === art).map((p) => [p.x, p.x + p.w, p.y]);
-  const cherries = of('cherry').slice().sort((a, b) => a.x - b.x);
-  const lookoutP = map.platforms.find((p) => p.art === 'lookout');
-  const LOOKOUT = lookoutP ? [lookoutP.x, lookoutP.x + lookoutP.w, lookoutP.y] : null;
-  // the cherry carrying the lookout: the one nearest it
-  const eastTree = LOOKOUT ? cherries.reduce((b, c) => (!b || Math.abs(c.x - (LOOKOUT[0] + LOOKOUT[1]) / 2) < Math.abs(b.x - (LOOKOUT[0] + LOOKOUT[1]) / 2) ? c : b), null)?.x : null;
-  const flower = of('flower')[0] ?? null;
-  // the giant flower's stem: a curve from its foot up to its top, where the head hangs
-  const STEM = flower ? [[flower.x, GY], [flower.x - 14, GY - 170], [flower.x + 22, GY - 350], flower.top] : null;
-  const stemAt = (u) => {
-    const [a, b, c, d] = STEM;
-    const v = 1 - u;
-    return [v * v * v * a[0] + 3 * v * v * u * b[0] + 3 * v * u * u * c[0] + u * u * u * d[0], v * v * v * a[1] + 3 * v * v * u * b[1] + 3 * v * u * u * c[1] + u * u * u * d[1]];
-  };
+  const sleeper = of('sleeper')[0] ?? null;
+  // the Sleeper's stem: up from its foot, arching over at the top to the back of her heavy head
+  const gy = sleeper ? groundY(sleeper.x) : 0;
+  const top = sleeper?.top;
+  const rise = sleeper ? gy - top[1] : 0;
+  const STEM = sleeper ? cr([[sleeper.x, gy + 4], [sleeper.x - 14, gy - rise * 0.26], [sleeper.x - 10, gy - rise * 0.55], [sleeper.x + 22, gy - rise * 0.85], top, [sleeper.head.x - 16, sleeper.head.y - 44], [sleeper.head.x - 4, sleeper.head.y - 8]], false, 10) : [];
   const stemX = (y) => {
-    if (!STEM) return 0;
+    if (!STEM.length) return null;
     let best = STEM[0];
-    for (let i = 0; i <= 60; i++) {
-      const p = stemAt(i / 60);
-      if (Math.abs(p[1] - y) < Math.abs(best[1] - y)) best = p;
-    }
+    for (const p of STEM.slice(0, 41)) if (Math.abs(p[1] - y) < Math.abs(best[1] - y)) best = p;
     return best[0];
   };
-  const hive = of('hive')[0] ?? null;
-  const portal = (id) => map.portals.find((p) => p.id === id);
+  const pond = (map.water ?? []).find((q) => q.kind === 'pond');
   const nodes = map.nodes ?? [];
-  const DOORS = map.portals.filter((p) => p.art).map((p) => ({ id: p.id, x: p.x, y: p.y ?? GY, ...p.art }));
-  const L = {
-    GY, WIDTH, POND, STEM, stemAt, stemX,
-    HEAD: flower?.head ?? null,
-    LEAVES: plat('leaf'),
-    BOUGHS: plat('bough'),
-    LOOKOUT,
-    TREES: cherries.map((c) => [c.x, c.s]),
-    CROWNS: Object.fromEntries(cherries.map((c) => [c.x, { s: c.s, foot: c.foot, seed: c.seed ?? 1 }])),
-    TREE_REACH,
-    VINES: (map.ropes ?? []).filter((r) => !r.ladder).map((r) => [r.x, r.top, r.bottom]),
-    LADDERS: (map.ropes ?? []).filter((r) => r.ladder).map((r) => [r.x, r.top, r.bottom]),
-    LAMPS: (map.lamps ?? []).filter((l) => l.art === 'tulip').map((l) => l.x),
-    HIVE: hive ? { x: hive.x, top: hive.top, bottom: hive.bottom } : null,
-    DOORS,
-    FLOOR_BITS: sc.filter((s) => ['drift', 'clover', 'stone', 'path'].includes(s.kind)).map((s) => [s.x, s.kind]),
-    // each gathering spot's own painted place, where the spot is (moved with it in the studio)
-    BOULDERS: nodes.filter((n) => n.kind === 'ore').map((n) => n.x),
-    FALLEN: nodes.filter((n) => n.kind === 'wood').map((n) => n.x),
-    PLACES: {
-      west: portal('west')?.x, east: portal('east')?.x, lookout: portal('north')?.x,
-      westTree: cherries.find((c) => c.x !== eastTree)?.x, eastTree,
-      flower: flower?.x, stake: of('stake')[0]?.x, stakeTop: of('stake')[0]?.top, hive: hive?.x, bush: of('bush')[0]?.x,
-    },
+  return {
+    groundY, WIDTH: map.width, STEM, stemX,
+    HEAD: sleeper?.head ?? null, NECK: top ?? null,
+    CUPS: plat('cup'), LEAVES: plat('leaf'), BELLS: plat('bell'),
+    LOOKOUT: plat('lookout')[0] ?? null,
+    PAD: plat('pad')[0] ?? null,
+    POND: pond ? { x1: pond.x1, x2: pond.x2, water: pond.y } : null,
+    VINES: (map.ropes ?? []).map((r) => [r.x, r.top, r.bottom]),
+    LAMPS: (map.lamps ?? []).filter((l) => l.art === 'snowdrop').map((l) => l.x),
+    HIVE: of('hive')[0] ?? null,
+    STAKE: of('stake')[0] ?? null,
+    FOX: of('foxglove')[0]?.x ?? null,
+    BUSH: of('bush')[0]?.x ?? null,
+    TULIPS: of('tulip'), BLUEBELLS: of('bluebell'), CLOCKS: of('clock'),
+    WARM: (map.updrafts ?? []).find((u) => u.kind === 'hivewarm') ?? null,
+    THREAD: map.ziplines?.[0] ?? null,
+    DOORS: map.portals.filter((p) => p.art).map((p) => ({ id: p.id, x: p.x, y: p.y, ...p.art })),
+    WOOD: nodes.filter((n) => n.kind === 'wood').map((n) => [n.x, n.y]),
   };
-  return L;
 }
 
-export const TREE_REACH = 110;
-
-// The ground things, for the crowding check (things pressing together, standing on slopes, under a crown) and the
-// life check (every thing says how it lives).
 export function thingsOf(map) {
   const L = layoutOf(map);
-  const P = L.PLACES;
-  const at = (x, t) => (x == null ? [] : [{ x, ...t }]);
+  const one = (x, t) => (x == null ? [] : [{ x, ...t }]);
+  const door = (id) => map.portals.find((p) => p.id === id)?.x;
   return [
-    ...at(P.west, { name: 'the gate to Sprout Village', x0: -36, x1: 70, life: 'its lantern brightens and the light spills out as you come' }),
-    ...at(P.westTree, { name: 'the west cherry', x0: -44, x1: 44, tree: true, life: 'its crown breathes; petals let go and fall straight down' }),
-    ...at(P.flower, { name: 'the giant flower', x0: -14, x1: 30, foot: [-14, 30], life: 'the head breathes, nods, snores, peeks at you, yawns and sneezes at bees; its leaves dip under whoever stands on them' }),
-    ...at(P.stake, { name: 'its stake', x0: -6, x1: 6, low: true, life: 'it holds the flower up; the string ties creak with each nod' }),
-    ...at(P.eastTree, { name: 'the east cherry', x0: -44, x1: 44, tree: true, life: 'its crown breathes; petals fall; the lookout chimes glint as you come' }),
-    ...at(P.east, { name: 'the hedge arch to Clover Hills', x0: -44, x1: 38, life: 'it breathes; its clover flowers light up as you come' }),
-    ...at(P.bush, { name: 'the bush the shy Mochi hides behind', x0: -24, x1: 24, low: true, life: 'it rustles as you pass and breathes a little' }),
-    ...L.BOULDERS.map((x) => ({ x, name: 'the mining rock (ore)', x0: -34, x1: 34, low: true, life: 'its ore glints; grass round its foot' })),
-    ...L.FALLEN.map((x) => ({ x, name: 'the fallen cherry bough (wood)', x0: -36, x1: 36, low: true, life: 'its last petals drop off now and then' })),
-    ...L.LAMPS.map((x) => ({ x, name: 'a flower lamp', x0: -8, x1: 8, props: [[-5, -70, 5, 0]], life: 'it sways on its stem and glows at dusk' })),
+    ...one(door('west'), { name: 'the snowdrops over the way to Sprout Village', x0: -40, x1: 92, life: 'their bells light up and lift as you come' }),
+    ...L.TULIPS.map((t) => ({ x: t.x, name: 'a giant tulip', x0: -12, x1: 12, life: 'asleep: it breathes, and its petals open a crack to peek as you pass' })),
+    ...L.BLUEBELLS.map((t) => ({ x: t.x, name: 'the giant bluebell', x0: -9, x1: 9, life: 'its bells nod, one after another' })),
+    ...L.CUPS.map(([a, b]) => ({ x: (a + b) / 2, name: 'a poppy', x0: -12, x1: 12, life: 'its cup gives under your feet and springs back; light shines through its petals' })),
+    ...one(map.scenery.find((s) => s.kind === 'sleeper')?.x, { name: 'the Sleeper', x0: -18, x1: 18, life: 'she breathes, snores pollen, peeks when you come near, and sneezes when someone rides past her chin' }),
+    ...one(L.STAKE?.x, { name: "the Sleeper's stake", x0: -7, x1: 7, life: 'it gives a hair with every nod it holds up' }),
+    ...one(L.FOX, { name: 'the foxglove', x0: -12, x1: 12, life: 'its bells swing under you; the top one glows at night' }),
+    ...one(L.BUSH, { name: 'the bush the shy Mochi hides behind', x0: -26, x1: 26, low: true, life: 'it rustles as you pass' }),
+    ...L.CLOCKS.map((t) => ({ x: t.x, name: 'a dandelion clock', x0: -7, x1: 7, life: 'full, because nothing blows: a seed or two lets go and sinks straight down; they all fly once the wind is back' })),
+    ...one(door('east'), { name: 'the clover arch to Clover Hills', x0: -40, x1: 40, life: 'its leaves fold at night, and open as you come' }),
+    ...L.LAMPS.map((x) => ({ x, name: 'a snowdrop lamp', x0: -8, x1: 8, life: 'a firefly asleep in its bell: it wakes at dusk' })),
   ];
 }
 export const xOf = (t) => t.x;
-export const treesOf = (map) => layoutOf(map).TREES;
+export const TREES = [];
+export const treesOf = () => [];
 
-// Where each kind of gathering spot belongs (2026-12-02, the player: "place gathering spots, trees, ores, fishing in a
-// fitting place, not just placing them randomly"). Each spot draws its own place, so these are the rules for where that
-// place can be: ore and herbs on the open field, wood under a cherry (a bough fallen from it), honey under the hive
-// where it drips, fruit on a cherry's bough, a moonpetal up a bough, fish at the jetty's end.
 export function sourcesOf(map) {
   const L = layoutOf(map);
   const out = [];
-  const field = { y: L.GY, x0: 60, x1: (L.POND?.lip0 ?? L.WIDTH) - 20 };
-  out.push({ kind: 'ore', ...field, name: 'old boulders on the open field' });
-  out.push({ kind: 'herb', ...field, name: 'a clover patch on the field' });
-  for (const [x] of L.TREES) out.push({ kind: 'wood', y: L.GY, x0: x - 140, x1: x + 140, name: 'a bough fallen from a cherry' });
-  if (L.HIVE) out.push({ kind: 'honey', y: L.GY, x0: L.HIVE.x - 24, x1: L.HIVE.x + 24, name: 'under the hive, where the honey drips' });
-  for (const [x0, x1, y] of L.BOUGHS) {
-    out.push({ kind: 'fruit', y, x0: x0 + 8, x1: x1 - 8, name: "a cherry's laden bough" });
-    out.push({ kind: 'herb', y, x0: x0 + 8, x1: x1 - 8, name: "a moonpetal up a cherry's bough" });
+  const t = map.terrain;
+  for (let i = 1; i < t.length; i++) {
+    const [[a, y], [b, y1]] = [t[i - 1], t[i]];
+    if (y !== y1 || b - a < 60) continue;
+    out.push({ kind: 'ore', y, x0: a + 8, x1: b - 8, name: 'stones on a level drift' });
+    out.push({ kind: 'herb', y, x0: a + 8, x1: b - 8, name: 'clover on a level drift' });
+    out.push({ kind: 'fruit', y, x0: a + 8, x1: b - 8, name: 'a young cherry in the petals' });
+    out.push({ kind: 'wood', y, x0: a + 8, x1: b - 8, name: 'a young tree in the petals' });
   }
-  if (L.POND?.jetty) out.push({ kind: 'fish', y: L.GY - 8, x0: L.POND.jetty[0] + 20, x1: L.POND.jetty[1], name: "the jetty's end over the pond" });
+  if (L.HIVE) out.push({ kind: 'honey', y: L.groundY(L.HIVE.x), x0: L.HIVE.x - 24, x1: L.HIVE.x + 24, name: 'under the hive, where the honey drips' });
+  for (const [x0, x1, y] of [...L.LEAVES, ...L.CUPS]) {
+    out.push({ kind: 'herb', y, x0: x0 + 8, x1: x1 - 8, name: 'a moonpetal up among the flowers' });
+  }
+  if (L.PAD) out.push({ kind: 'fish', y: L.PAD[2], x0: L.PAD[0] + 20, x1: L.PAD[1], name: "the lily pad's edge" });
   return out;
 }
 
-// The far view's layers (index.js drawPetalBack paints them; tests/alive.test.js: a far view has depth and life),
-// far to near, `f` how much each moves with you, `life` what lives in it.
+// The far view, far to near: `f` how much each slides with you, `life` what lives in it.
 export const BACK = [
-  { name: 'sky', f: 0, life: 'soft sun rays turning slowly' },
-  { name: 'far mountains, the palace, the canyon cliffs', f: 0.05, life: null },
-  { name: 'patchwork flower fields, Sprout and Clover Hills', f: 0.12, life: 'chimney smoke rising straight up, lit windows at dusk, a balloon going up, twinkles on the flower rows' },
-  { name: 'blossom groves and the stream', f: 0.22, life: "the stream's glints running along it, fireflies' lights at night" },
-  { name: 'the wildflower band behind the field', f: 0.4, life: 'tall flowers swaying, soft bushes breathing' },
+  { name: 'a late golden sky, the sun low behind everything', f: 0, life: 'its rays turn slowly; stars and the moon at night' },
+  { name: 'giant flowers so far off they are only shapes in the glow', f: 0.1, life: null },
+  { name: 'nearer ones, the light coming through their petals', f: 0.25, life: 'they breathe in their sleep; seeds hang in the light' },
+  { name: 'the tall grass behind the path', f: 0.5, life: 'fireflies at night; it leans once the wind is back' },
 ];

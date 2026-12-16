@@ -507,11 +507,11 @@ function mouth(P, head, mz, yaw, kind, open = 1) {
 export function facePiece(yaw, name, lid = 0, grow = 1, look = null) {
   const k = yawKey(yaw);
   yaw = yawOf(k);
-  // (where it looks, on top of its face's own look: in eighths, so the drawings keep)
-  const lx = Math.round(clamp(look?.[0] ?? 0, -1, 1) * 8);
-  const ly = Math.round(clamp(look?.[1] ?? 0, -1, 1) * 8);
+  // (where it looks, on top of its face's own look: in quarters, so the drawings keep: a step is a quarter of a pixel on the field)
+  const lx = Math.round(clamp(look?.[0] ?? 0, -1, 1) * 4);
+  const ly = Math.round(clamp(look?.[1] ?? 0, -1, 1) * 4);
   const f0 = FACE[name] ?? FACE.calm;
-  const f = lx || ly ? { ...f0, look: [(f0.look?.[0] ?? 0) + lx / 8, (f0.look?.[1] ?? 0) + ly / 8] } : f0;
+  const f = lx || ly ? { ...f0, look: [(f0.look?.[0] ?? 0) + lx / 4, (f0.look?.[1] ?? 0) + ly / 4] } : f0;
   const lk = Math.round(clamp(lid, 0, 1) * 6);
   const gk = Math.round(clamp(grow, 0, 1) * 4);
   return piece(`hp:face:${EYE.style}:${name}:${k}:${lk}:${gk}:${lx}:${ly}`, [-R * 1.3, -R * 1.2, R * 1.5, R * 1.2], (P) => {

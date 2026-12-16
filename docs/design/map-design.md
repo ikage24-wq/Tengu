@@ -49,6 +49,14 @@ at the bottom, and change a principle when a map proves it wrong.
   small ones a map, each with a reason in the sentence.
 - Cause and effect across the map: what leaves one place turns up in another (fluff leaves the boat, roofs the castle).
 
+## Start fresh
+
+The player, 2026-12-16: studying the finished maps first "might make maps look the same"; the good ones came from the
+heavy polish prompt alone. So a map is designed from that prompt and from its own place and story: its own light,
+colours, shapes, ground, signs and life. Don't open another map's art for ideas and don't import its painted pieces or
+palettes (the painting kit, bossart/kit.js, is shared; what is painted with it is not). What this notebook carries from
+map to map is craft: ground that is easy to run, how to guide the eye, the faults to look for. Never a look.
+
 ## Log
 
 **Dawnlight Beach (2026-12-15/16).** The player: "seems a bit cohesive ... really nice so far."
@@ -93,3 +101,19 @@ at the bottom, and change a principle when a map proves it wrong.
 - Went wrong at first: scenes stood people at fixed heights. They now stand on the ground (`world/cast.js`).
 - Went wrong at first: flags flew with no wind. **Ask of every moving thing what moves it.**
 - Went wrong at first: the quietest end of the map had no life. The life check finds it; give it a part of the same idea.
+
+**Petal Meadow (2026-12-16).** The first map started fresh, from its own story only.
+- Worked: one feeling (asleep) decides every movement, so nothing had to be added to make it alive: breathing, snoring,
+  an eye opening, a sneeze. The story's end changes the one feeling and the whole map changes with it.
+- Worked: making the player tiny. Ordinary things (a poppy, a twig, a bluebell) become places to stand.
+- Worked: a loop with one way up, a treat at the top and a quick ride home through the landmark's best moment.
+- Went wrong at first: the landmark's face was off the screen from the ground. **Stand where the player stands and check
+  the face is in view.**
+- Went wrong at first: a ledge's end hidden behind another thing, so a bear stood on air. **Every ledge shows both ends.**
+- Went wrong at first: a leaf or a stalk drawn on top of its stem looked stuck on. **Draw what grows out of a stem before
+  the stem.**
+- Went wrong at first: heaps and tufts had a dark line underneath, like cut-outs. **The underside of anything lying on the
+  floor fades into the floor.**
+- Went wrong at first: jumps of 76 px passed by hand but party friends and pets can't make them. **44 px across at most.**
+- Went wrong: an old drawing lived on in a story moment (a plain bush over the new one). **Play each story moment on the
+  new map; the old art hides there.**

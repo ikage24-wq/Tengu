@@ -431,7 +431,11 @@ function render(pc, k) {
     }
     return c;
   };
-  return { line: mk('line'), fill: mk('fill'), flash: null, x: x0 - pad, y: y0 - pad, w: W / k, h: H / k };
+  // (Each of the two pictures is painted the first time it's asked for: a face or a glow is only ever drawn as its fill,
+  // and painting an outline nobody sees for every blink was half the cost, 2026-12-16.)
+  const made = {};
+  const once = (which) => (which in made ? made[which] : (made[which] = mk(which)));
+  return { get line() { return once('line'); }, get fill() { return once('fill'); }, flash: null, x: x0 - pad, y: y0 - pad, w: W / k, h: H / k };
 }
 // ---------- planted on their own ----------
 // The player, 2026-12-06: "stuff just seems placed there like this with its down outline looks out of place", then
@@ -560,9 +564,53 @@ function plantedArt(L, cut) {
   return P;
 }
 
+// ---------- painted ahead ----------
+// Painting a big piece for the first time takes a moment, and a map holds dozens: met one by one while you run, each was
+// a hitch (2026-12-16). So a map calls this once a frame with its own drawing: the first time, the drawing is run over
+// the whole map with nothing painted, only noting which pieces it uses and where; after that a few are painted each
+// frame, unseen, till every one is ready. `draw(ctx, cam, width, height)` draws the map as it would a screen that size.
+const AHEAD = { list: null, seen: null, base: null };
+function noteAhead(ctx, pc, mode) {
+  const key = `${pc.key}|${mode}`;
+  if (AHEAD.seen.has(key)) return;
+  AHEAD.seen.add(key);
+  AHEAD.list.push([pc, mode, AHEAD.base.multiply(ctx.getTransform())]);
+}
+export function paintAhead(ctx, map, cam, draw) {
+  if (map.painted === true || PIECE_LOG.on || AHEAD.list || typeof document === 'undefined' || typeof ctx.getTransform !== 'function') return;
+  const T = ctx.getTransform();
+  if (!Number.isFinite(T?.a) || typeof T.inverse !== 'function') return;
+  if (!map.painted) {
+    const blank = document.createElement('canvas');
+    blank.width = blank.height = 1;
+    const g = blank.getContext('2d');
+    g.setTransform(T);
+    AHEAD.list = [];
+    AHEAD.seen = new Set();
+    AHEAD.base = T.inverse();
+    try {
+      draw(g, { ...cam, x: 0, y: 0 }, map.width, map.height);
+    } finally {
+      map.painted = { list: AHEAD.list };
+      AHEAD.list = AHEAD.seen = AHEAD.base = null;
+    }
+  }
+  const from = performance.now();
+  ctx.save();
+  while (map.painted.list.length && performance.now() - from < 5) {
+    const [pc, mode, M] = map.painted.list.shift();
+    ctx.setTransform(T.translate(-cam.x, -cam.y).multiply(M));
+    ctx.globalAlpha = 0;
+    drawPiece(ctx, pc, mode);
+  }
+  ctx.restore();
+  if (!map.painted.list.length) map.painted = true;
+}
+
 // Draws a piece in the rig's pass (`mode` 'line' or 'fill'), sharp enough for the screen; `flash`
 // (0..1) whitens it as a hit does. (On a map that plants, a piece standing on a floor is drawn planted.)
 export function drawPiece(ctx, pc, mode, flash = 0) {
+  if (AHEAD.list) return void noteAhead(ctx, pc, mode);
   pc.drawn = (pc.drawn ?? 0) + 1;
   const T = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
   const s = T && Number.isFinite(T.a) ? Math.hypot(T.a, T.b) : 3;
@@ -618,6 +666,7 @@ export function drawPlanted(ctx, pc, plant = 1) {
   drawPieceRows(ctx, pc, 'fill', 0, -1e5, plant);
 }
 export function drawPieceRows(ctx, pc, mode, flash, y0, y1) {
+  if (AHEAD.list) return void noteAhead(ctx, pc, mode);
   pc.drawn = (pc.drawn ?? 0) + 1;
   const T = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
   if (PIECE_LOG.on && mode !== 'line' && T) PIECE_LOG.list.push({ pc, m: T, a: ctx.globalAlpha, rows: [y0, y1] });

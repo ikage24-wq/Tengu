@@ -35,15 +35,14 @@ const ORDER = ['portals', 'spawns', 'nodes', 'springs', 'lamps', 'scenery', 'rop
 // kind is, its numbers to tune, and how it stands. (2026-12-02, the player: "the props and legit everything needs to be
 // controlled by the studio".) `hangs`: it hangs from the ledge above it; `grows`: its top and head move with its foot.
 const SCENERY = {
-  cherry: { name: 'Cherry tree', fields: [['s', 'Size', 0.1], ['foot', 'Crown height', 5], ['seed', 'Its own look', 1]] },
-  flower: { name: 'Giant flower', grows: true, fields: [] },
-  stake: { name: 'Stake', fields: [['top', 'Top', 5]] },
+  sleeper: { name: 'The Sleeper', grows: true, fields: [] },
+  stake: { name: 'Forked twig', fields: [['top', 'Top', 5]] },
   hive: { name: 'Hive', hangs: true, fields: [] },
+  foxglove: { name: 'Foxglove', fields: [] },
+  tulip: { name: 'Giant tulip', fields: [['h', 'Height', 2], ['c', 'Colour', 1]] },
+  bluebell: { name: 'Giant bluebell', fields: [['h', 'Height', 2]] },
+  clock: { name: 'Dandelion clock', fields: [['h', 'Height', 2], ['r', 'Size', 2]] },
   bush: { name: 'Bush', fields: [] },
-  drift: { name: 'Petal drift', fields: [] },
-  clover: { name: 'Clover patch', fields: [] },
-  stone: { name: 'Flat stone', fields: [] },
-  path: { name: 'Worn path', fields: [] },
 };
 // A pond sunk into a painted meadow's ground: the ground steps up to a low stone lip either side, then dips to its bed
 // (the meadow paints the lips, the bed and the water from this). Rewrites the ground line round the pond, keeping the
@@ -464,11 +463,11 @@ export default {
             o.x1 = r(w.x1 + dx);
             o.x2 = r(w.x2 + dx);
           }
-          // (on a painted meadow the ground sinks under the pond with its stone lips, and the jetty stays at its edge)
+          // (on a painted meadow the ground sinks under the pond with its stone lips, and the lily pad stays at its edge)
           if (m.look?.painted === 'petalmeadow' && o.kind === 'pond') {
             m.terrain = copy(d.before.terrain);
             sinkPond(m, w, o);
-            const jet = (m.platforms ?? []).find((p) => p.art === 'jetty');
+            const jet = (m.platforms ?? []).find((p) => p.art === 'pad');
             if (jet) {
               jet.x = o.x1;
               jet.y = m.groundY - 8;
@@ -1010,8 +1009,8 @@ export default {
         ...def.fields.map(([key, label, step]) => n(label, key, step)),
         o.kind === 'hive' ? n('Top', 'top') : null,
         o.kind === 'hive' ? n('Bottom', 'bottom') : null,
-        o.kind === 'flower' ? num('Head droop', { get: () => o.head?.tilt ?? 0.6, set: (v) => this.set(S, { head: { ...o.head, tilt: v } }, 'Head droop'), step: 0.02 }) : null,
-        o.kind === 'flower' ? num('Stem top height', { get: () => o.top?.[1] ?? 0, set: (v) => this.set(S, { top: [o.top[0], Math.round(v)] }, 'Stem height'), step: 5 }) : null,
+        o.kind === 'sleeper' ? num('Head droop', { get: () => o.head?.tilt ?? 0.6, set: (v) => this.set(S, { head: { ...o.head, tilt: v } }, 'Head droop'), step: 0.02 }) : null,
+        o.kind === 'sleeper' ? num('Stem top height', { get: () => o.top?.[1] ?? 0, set: (v) => this.set(S, { top: [o.top[0], Math.round(v)] }, 'Stem height'), step: 5 }) : null,
       );
     } else if (s.kind === 'lamps') {
       const col = h('input', { type: 'color', value: o.c ?? '#ffe9a8' });
