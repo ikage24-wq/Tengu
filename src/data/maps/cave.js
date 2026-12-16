@@ -38,7 +38,7 @@ export default {
     // the lower works
     shelf('bed', 0, 560, 1400), slab(594, 72, 1440), shelf('works', 700, 1160, 1480), shelf('plug', 1200, 1820, 1400), slab(1856, 70, 1350), shelf('lights', 1960, 2460, 1300), slab(2492, 64, 1240), shelf('street', 2760, 3200, 1420),
     // the crystal you fish off, and the chandelier, which goes up and down
-    { x: 886, y: 1684, w: 112, bare: true, art: 'dock', noSpawn: true },
+    { x: 886, y: 1684, w: 112, bare: true, art: 'dock', walkOn: true, noSpawn: true },
     { x: 1936, y: 766, w: 130, bare: true, art: 'chandelier', noSpawn: true, lift: { dy: 314, period: 12, down: true } },
   ],
   // ladders of crystal rungs, and three chains with a plug on them (`plug`: which)

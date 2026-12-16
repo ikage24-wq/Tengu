@@ -47,7 +47,7 @@ export default {
     { x: 2066, y: 1576, w: 314, bare: true, art: 'cube' },
     step(5, 2420, 70, 1503),
     // (a teaspoon, laid out over the cold tea to fish off)
-    { x: 2976, y: 1684, w: 150, bare: true, art: 'spoon', noSpawn: true },
+    { x: 2976, y: 1684, w: 150, bare: true, art: 'spoon', walkOn: true, noSpawn: true },
     { x: 2520, y: 1430, w: 540, bare: true, art: 'terrace', tea: 'matcha' },
     step(15, 2536, 60, 1383), step(16, 2460, 60, 1336),
     { x: 1890, y: 1290, w: 554, bare: true, art: 'terrace', tea: 'bloom' },

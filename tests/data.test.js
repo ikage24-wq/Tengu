@@ -85,7 +85,9 @@ test('ropes hang from a surface and reach one below; ledges clear the ground', (
     //  A thing `afloat` on a pond, an ice cube or a lemon slice, rides the water: the ground under
     //  it is the bed you wade over, so it only has to sit on the water's skin, over the water.)
     const rides = (p) => p.afloat && (map.water || []).some((w) => p.x >= w.x1 && p.x + p.w + (p.drift?.dx || 0) <= w.x2 && w.y - p.y >= 0 && w.y - p.y <= 16);
-    for (const p of map.platforms.filter((q) => !q.walkOn)) {
+    // (A bounce pad's own step, a bath tap or the moon's pedal, is low so you can walk up and hop on it.)
+    const pad = (p) => (map.springs || []).some((q) => q.y === p.y && q.x >= p.x && q.x <= p.x + p.w);
+    for (const p of map.platforms.filter((q) => !q.walkOn && !pad(q))) {
       if (p.afloat) {
         assert.ok(rides(p), `${map.id}: afloat ledge at (${p.x}, ${p.y}) isn't on a pond's water`);
         continue;
