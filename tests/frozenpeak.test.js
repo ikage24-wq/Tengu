@@ -13,7 +13,8 @@ import { createBody, stepBody } from '../src/world/physics.js';
 import { layoutOf, floorsOf, floorsUp, groundY, thingsOf, DOOR_ROOM, DOOR_CLEAR } from '../src/render/frozenpeak/layout.js';
 import { dayOn, runAt, beat, RUN } from '../src/render/frozenpeak/day.js';
 import { FLOOR_ART } from '../src/render/frozenpeak/ice.js';
-import { SIGN_SAYS } from '../src/render/frozenpeak/things.js';
+import { SIGN_SAYS, SIGN_WORDS } from '../src/render/frozenpeak/things.js';
+import { ICE_LETTERS } from '../src/render/frozenpeak/letters.js';
 import { crowdingOf } from '../tools/studio/core/crowding.js';
 
 const M = MAPS.peak;
@@ -34,7 +35,7 @@ test('the day is climbed in order: the morning at the sea, noon, the evening, th
   assert.deepEqual([...times].sort(), [...SIGN_SAYS].sort(), 'every sign of ice stands somewhere, and has words');
   for (const p of M.platforms) assert.ok(p.bare && FLOOR_ART.includes(p.art), `the floor at ${p.x},${p.y} (${p.art}) is painted by the peak`);
   const star = L.SIGNS.find((s) => s.say === 'star');
-  assert.ok(star.y === L.SUMMIT.y && star.x < L.SUMMIT.p0, 'THE TAIL STAR (look down) stands by its pool');
+  assert.ok(star.y === L.SUMMIT.y && star.x < L.SUMMIT.p0, 'TAIL STAR, and its arrow down, stands by its pool');
 });
 
 test('jumping on the hatch throws you up to the evening and lets the day out; then it all stops where it was', () => {
@@ -149,7 +150,7 @@ test('nothing overlaps, floats or stands in a doorway; the lock leaves every pro
   }
 });
 
-test('the fox sits by her star only once she knows why her tail grew', async () => {
+test('Yuzu is by her star only once she knows why her tail grew', async () => {
   const { drawPeakStreet } = await import('../src/render/frozenpeak/index.js');
   const map = { ...M };
   drawPeakStreet(null, map, { x: 0, y: 0 }, 640, 1, { x: 300, y: L.GY });
@@ -157,6 +158,15 @@ test('the fox sits by her star only once she knows why her tail grew', async () 
   drawPeakStreet(null, map, { x: 0, y: 0 }, 640, 2, { x: 300, y: L.GY, tailHome: true });
   assert.equal(map.live.home, true);
   assert.ok(fs.readFileSync(new URL('../src/render/scene.js', import.meta.url), 'utf8').includes('tailHome: world.char.quests?.yuzu_loved'), 'the game tells the map');
+});
+
+test("the signs are written in the peak's own letters, each one drawn, and no made-up people are left on it", () => {
+  for (const [say, rows] of Object.entries(SIGN_WORDS)) for (const c of rows.join('')) assert.ok(ICE_LETTERS.includes(c), `${say}: no "${c}" in letters.js`);
+  for (const f of fs.readdirSync(new URL('../src/render/frozenpeak/', import.meta.url))) {
+    const src = fs.readFileSync(new URL(`../src/render/frozenpeak/${f}`, import.meta.url), 'utf8');
+    assert.ok(!/letterWords|fillText/.test(src), `${f} writes in a font`);
+    assert.ok(!/fp:folk|duckling|butterfly/.test(src), `${f} has a made-up somebody in it`);
+  }
 });
 
 test('a ride on the line or a jump on the hatch is the same map: nothing of it is painted again', () => {

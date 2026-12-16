@@ -6,14 +6,14 @@ export { rgba, mixHex, lin, rad, poly, ell, soft, curve, rng, ribbon, clamp };
 
 // [height, light, body, shade, ink]: the morning at the sea, noon, the evening, the night
 const DAY = [
-  [2060, '#e6fbf4', '#a9e4dd', '#66bcc6', '#3d7f96'],
-  [1700, '#e6f9fb', '#a2dcea', '#62acd0', '#3f75a0'],
-  [1420, '#eef6ff', '#b2d2f4', '#80a6e2', '#4a6cac'],
-  [1260, '#fbf0fb', '#dccbf2', '#ab9ce0', '#665da6'],
-  [1120, '#fff0e6', '#f3c9c4', '#cf95ba', '#83588f'],
-  [860, '#ffe2d8', '#dfaacf', '#a07fc8', '#604a96'],
-  [600, '#d9d4fc', '#9f97e2', '#6e68c0', '#433f8a'],
-  [320, '#cfd2ff', '#8488dc', '#5558b4', '#34357e'],
+  [2060, '#e6fbf4', '#a9e4dd', '#66bcc6', '#5b9aac'],
+  [1700, '#e6f9fb', '#a2dcea', '#62acd0', '#5c8fb6'],
+  [1420, '#eef6ff', '#b2d2f4', '#80a6e2', '#6785be'],
+  [1260, '#fbf0fb', '#dccbf2', '#ab9ce0', '#7d74b6'],
+  [1120, '#fff0e6', '#f3c9c4', '#cf95ba', '#93699f'],
+  [860, '#ffe2d8', '#dfaacf', '#a07fc8', '#735ea8'],
+  [600, '#d9d4fc', '#9f97e2', '#6e68c0', '#635fab'],
+  [320, '#cfd2ff', '#8488dc', '#5558b4', '#5f5daa'],
 ];
 // the ice's four tones at height y
 export function tone(y) {

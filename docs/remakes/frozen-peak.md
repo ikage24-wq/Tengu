@@ -11,18 +11,20 @@ the time of day each thing was stopped at.
 
 - **Stand by something and it thaws**: your own warmth starts it, and when you go it finishes its turn and stops on the
   very moment it was stopped at.
-- **Jump on the sunroof's hatch** (SUNROOF, KEEP SHUT, it gets out): the summer room's warm air throws you up past the
+- **Jump on the sunroof's hatch** (KEEP SHUT): the summer room's warm air throws you up past the
   badminton to the campfire, and for 20 seconds the whole day runs. Then a broom comes out and hooks it shut.
 
 ## From bottom to top
 - **The Morning Swim**: a beach of real sand running out under the ice of the sea, a great wave stopped as it broke (you climb
-  its foam), a swan pedalo at 10:02 and a cannonball at 10:06, each in its own block. A lifeguard: NO RUNNING, NO MOVING.
+  its foam), a swan pedalo at 10:02 and a cannonball at 10:06, each in its own block. The
+  lifeguard's chair, empty: NO RUNNING, NO MOVING, and a whistle that blows itself when you run by.
   East, the hole the snow women fish through.
 - **Summer, Kept Inside**: the shut room, the one place where the day still runs. Beside it a poured lemonade whose ice cubes
   are the way up in the west, and a garden hose gone stiff in the east. Over it the sunroof with the ice-cream cart.
-- **The Long Evening**: badminton (MATCH POINT, since last August), a sprinkler's rainbow you walk over, the paddling pool, the
-  campfire (quite safe), a hammock, and THE SUNSET (do not finish) kept in a slab.
-- **Fireworks Night**: a snowman with a lit match, rockets stopped mid-bang, and the Tail Star in its pool, which is only its
+- **The Long Evening**: two rackets at a rally without anybody (MATCH POINT), a sprinkler's rainbow you walk over, the paddling pool, the
+  campfire (quite safe), a hammock, and the sunset kept in a slab
+  (7:42, NOT YET) with two hats side by side on the bench in front of it.
+- **Fireworks Night**: a match left burning by a crate of rockets (STAND BACK), fireworks stopped mid-bang, and the Tail Star in its pool, which is only its
   reflection. The trails two rockets left are the way up. A cloud step leads on to the Sky Garden.
 
 ## Getting about
@@ -31,8 +33,20 @@ The washing line, its towels frozen like boards, takes you from the evening to t
 
 ## The story
 - `yuzu_peak` counts only on the summit and the cloud step (above 460).
-- Once `yuzu_loved` is done, the little fox with two tails sits by her own star (`map.live.home`, told by render/scene.js `tailHome`).
+- Once `yuzu_loved` is done, Yuzu herself, the game's own drawing of her with both tails, stands by her star (`map.live.home`, told by render/scene.js `tailHome`).
 - The summer room stays shut until it has its quest: doors, dashes and, since this remake, the roof (`solid`).
+
+## The art pass (the same day)
+The player, of all the remade maps: the props and the dark outlines were not good enough, everything should feel like one
+game, every area has letters of its own, and no made-up simple people.
+
+- **Nobody made up.** The snowpeople, ducklings, butterflies and notes are gone. Everybody's things are still out and nobody's
+  with them, which suits a stopped day better. The only people are real ones: Lady Fubuki, the snow women and Yuzu.
+- **Letters of its own** (`letters.js`): worn ice with a drip at the foot, drawn as shapes, used on every sign and nowhere else.
+- **Every small prop redrawn** (`props.js`): one light from the upper left, a line in the thing's own deeper colour.
+- **Less of it:** 8 lolly lamps for 15, 9 things on the washing line for 15, 6 fish for 17, shorter signs.
+- **One wind** (`gust`): it crosses the map west to east every 9 seconds. What's loose is pushed, swings back past where it hung
+  and settles.
 
 ## Found while checking
 - Down and jump on the sunroof dropped you into the shut room. The roof is solid now, and the map's test walks it.
@@ -45,10 +59,14 @@ The washing line, its towels frozen like boards, takes you from the evening to t
 - The moon shone through the mountain at night. It's only let through where the mountain isn't in front of it.
 
 ## Lessons
+- A curved line with a dot over it reads as a smiling face, even inside foam. Shade a curl with a soft patch, not a line.
+- Two flat circles on a triangle are an icon of an ice cream, however soft. Give each scoop its own lumpy edge and its own light.
+- A thing that acts needs a wind-up and a settle: the racket leans back before it whips over, the rocket shudders before it goes.
+- A kite's string is tied where its spars cross, and its tail to its foot: work both out from its lean.
 - A layout's key never takes a spring, a line or anything else the game writes on as it is: pick its places out. No check
   caught this, only counting the film's repeated frames did.
 - Whatever is painted in stretches takes its colour from the map's height, never from the stretch.
-- A coloured blur "deep in the ice" reads as a smudge. Draw a real thing softly instead (a duck, a parasol, a ball).
+- A coloured blur "deep in the ice" reads as a smudge. Draw a real thing softly instead (a hat, a parasol, a ball).
 - Two sails over a curved hull read as a smiling face. Stand them on the deck, on one mast.
 - A floor drawn as an arc needs about twenty points, or its corners show.
 - A browser pane that isn't open in a window runs at 12 frames a second: look at the frame rate before filming.

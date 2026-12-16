@@ -136,9 +136,7 @@ function deepOf(L) {
   const put = (kind, u, y, s) => ({ kind, s, y, x: sideAt(W, y) + (sideAt(E, y) - sideAt(W, y)) * u });
   return (L.DEEP = [
     put('gulls', 0.2, 1745, 1.1), put('sail', 0.47, 1745, 1.15), put('whale', 0.71, 1745, 1.15),
-    put('gulls', 0.1, 1300, 1), put('balloon', 0.5, 1245, 1.2), put('gulls', 0.8, 1250, 0.9), put('balloon', 0.86, 1010, 0.8),
-    put('swallows', 0.16, 1010, 1), put('balloon', 0.52, 1010, 0.7), put('swallows', 0.7, 1000, 1),
-    put('lanterns', 0.36, 760, 1), put('lanterns', 0.62, 730, 1), put('lanterns', 0.14, 770, 0.8), put('moon', 0.52, 535, 1),
+    put('balloon', 0.5, 1245, 1.2), put('balloon', 0.8, 1010, 0.8), put('lanterns', 0.36, 760, 1), put('lanterns', 0.62, 730, 1), put('moon', 0.52, 535, 1),
   ]);
 }
 const DEEP = {
@@ -148,22 +146,17 @@ const DEEP = {
       P.detail(curve([[x + dx - q, y + dy - q * 0.34], [x + dx - q * 0.45, y + dy - q * 0.42], [x + dx, y + dy + q * 0.06], [x + dx + q * 0.45, y + dy - q * 0.42], [x + dx + q, y + dy - q * 0.34], [x + dx + q * 0.4, y + dy - q * 0.1], [x + dx, y + dy + q * 0.36], [x + dx - q * 0.4, y + dy - q * 0.1]]), rgba(T.hi, 0.6), { clip: c, blur: 0.4 });
     }
   },
-  swallows(P, c, x, y, s, T) {
-    for (const [dx, dy, k] of [[0, 0, 1], [28, 14, 0.8], [-20, 24, 0.7]]) {
-      const q = 10 * s * k;
-      P.detail(curve([[x + dx - q * 1.3, y + dy - q * 0.8], [x + dx - q * 0.2, y + dy - q * 0.3], [x + dx + q * 0.9, y + dy - q * 0.2], [x + dx + q * 0.2, y + dy + q * 0.2], [x + dx - q * 0.3, y + dy + q * 1.1], [x + dx - q * 0.4, y + dy + q * 0.1]]), rgba(T.deep, 0.5), { clip: c, blur: 0.4 });
-    }
-  },
   sail(P, c, x, y, s, T) {
     P.detail(curve([[x - 30 * s, y + 14 * s], [x, y + 13 * s], [x + 30 * s, y + 14 * s], [x + 20 * s, y + 25 * s], [x - 18 * s, y + 25 * s]]), rgba(T.hi, 0.6), { clip: c, blur: 0.5 });
     P.detail(soft([[x - 2 * s, y - 40 * s], [x - 2 * s, y + 8 * s], [x - 26 * s, y + 8 * s]], 5), rgba(T.hi, 0.5), { clip: c, blur: 0.5 });
     P.detail(soft([[x + 3 * s, y - 32 * s], [x + 3 * s, y + 8 * s], [x + 22 * s, y + 8 * s]], 5), rgba('#ffd9c0', 0.55), { clip: c, blur: 0.5 });
   },
+  // a whale going by, a long way in: only its shadow, its flipper and its flukes
   whale(P, c, x, y, s, T) {
-    const b = curve([[x - 50 * s, y - 4 * s], [x - 34 * s, y - 24 * s], [x, y - 28 * s], [x + 34 * s, y - 14 * s], [x + 54 * s, y - 14 * s], [x + 70 * s, y - 26 * s], [x + 74 * s, y - 12 * s], [x + 64 * s, y - 2 * s], [x + 40 * s, y + 6 * s], [x + 6 * s, y + 15 * s], [x - 34 * s, y + 13 * s]]);
-    P.detail(b, rgba(T.deep, 0.42), { clip: c, blur: 0.6 });
-    P.detail(curve([[x - 46 * s, y + 2 * s], [x - 10 * s, y + 4 * s], [x + 18 * s, y + 8 * s], [x - 4 * s, y + 13 * s], [x - 32 * s, y + 11 * s]]), rgba(T.hi, 0.42), { clip: c, blur: 0.6 });
-    P.detail(ell(x - 33 * s, y - 4 * s, 1.8 * s, 2.2 * s), rgba(T.ink, 0.5), { clip: c });
+    const q = (a, b) => [x + a * s, y + b * s];
+    P.detail(curve([q(-64, -2), q(-58, -14), q(-36, -22), q(-4, -22), q(30, -13), q(58, -8), q(72, -15), q(88, -22), q(84, -11), q(76, -5), q(88, 4), q(74, 2), q(58, -1), q(30, 5), q(-2, 13), q(-38, 13), q(-57, 7)]), rgba(T.deep, 0.4), { clip: c, blur: 2 });
+    P.detail(curve([q(-22, 7), q(-12, 10), q(-4, 24), q(4, 32), q(-8, 28), q(-20, 18)]), rgba(T.deep, 0.36), { clip: c, blur: 2 });
+    P.detail(curve([q(-60, 2), q(-36, 8), q(-6, 8), q(-34, 12), q(-54, 8)]), rgba(T.hi, 0.35), { clip: c, blur: 2 });
   },
   balloon(P, c, x, y, s, T) {
     const b = ell(x, y, 26 * s, 29 * s);
@@ -302,16 +295,20 @@ function bubbles(P, c, x, y, n, r) {
 }
 // a small fish, head to the west, its middle on 0,0 (index.js swims them where they're stopped)
 export const FISH = ['#ff9d6a', '#ffd063', '#ff8fa8'];
-export const fishPiece = (k) => piece(`fp:fish:${k}`, [-13, -8, 14, 8], (P) => {
+export const fishPiece = (k) => piece(`fp:fish:${k}`, [-15, -9, 15, 9], (P) => {
   const c = FISH[k];
-  const ink = mixHex(c, '#8a3c52', 0.55);
-  P.add(curve([[5, 0], [9, -5], [12, -5.5], [11, 0], [12, 5.5], [9, 5]]), mixHex(c, '#ffffff', 0.15), true, { lc: ink, lw: 1 });
-  const b = curve([[-11, 0], [-8, -4.6], [-1, -6], [5, -3], [8, 0], [5, 3], [-1, 5.6], [-8, 4.2]]);
-  P.add(b, lin(0, -6, 0, 6, [[0, mixHex(c, '#ffffff', 0.35)], [1, c]]), true, { lc: ink, lw: 1 });
-  P.detail(ell(1, 0, 1.6, 6), rgba('#ffffff', 0.55), { clip: b });
-  P.detail(ell(-6.6, -1, 1.2, 1.4), '#4a3a5e');
-  P.detail(ell(-7, -1.5, 0.45, 0.5), '#ffffff');
-}, { out: '#8a5a62', lw: 1 });
+  const ink = mixHex(c, '#6a4a80', 0.5);
+  const dark = mixHex(c, '#8a68ac', 0.4);
+  // its fins and its tail, thin enough to see through, then its body: lit along the back, silver under
+  P.add(curve([[-3, -5], [1, -8.6], [7, -7], [6, -2.4]]), mixHex(c, '#ffffff', 0.2), true, { lc: ink, lw: 0.9 });
+  P.add(curve([[7, 0], [10, -3.4], [14.6, -6.6], [13, -0.6], [14, 5.4], [10, 3]]), lin(7, 0, 14, 0, [[0, c], [1, mixHex(c, '#ffffff', 0.45)]]), true, { lc: ink, lw: 1 });
+  const b = curve([[-13, 0.6], [-10, -3.2], [-4, -5.8], [3, -4.6], [9, -1], [9, 1], [3, 4], [-4, 5], [-10, 3.2]]);
+  P.add(b, lin(0, -6, 0, 5, [[0, dark], [0.3, c], [0.7, mixHex(c, '#ffffff', 0.5)], [1, '#fff4ec']]), true, { lc: ink, lw: 1 });
+  P.band(b, [[-7.4, -5], [-6, 0], [-7.6, 5]], () => 1, rgba(ink, 0.5));
+  for (const [x, y] of [[-2, -1.6], [1.6, -1.2], [-0.4, 0.8], [3.4, 0.6]]) P.stroke([[x, y - 1.2], [x + 1, y], [x, y + 1.2]], rgba('#ffffff', 0.7), 0.7, { clip: b });
+  P.add(curve([[-5, 1], [-1, 2], [0.6, 5], [-3.4, 4]]), mixHex(c, '#ffffff', 0.35), true, { lc: ink, lw: 0.8 });
+  P.detail(ell(-10, -0.6, 0.9, 1), '#5f4a78');
+});
 // the fishing hole's rim and water, cut in the sunk ice
 export const holePiece = (L) => piece(`fp:hole:${L.id}`, [L.ICE.x0 - 8, L.ICE.y - 30, L.ICE.x1 + 8, L.ICE.y + 34], (P) => {
   const { x0, x1, y } = L.ICE;
@@ -321,7 +318,7 @@ export const holePiece = (L) => piece(`fp:hole:${L.id}`, [L.ICE.x0 - 8, L.ICE.y 
   const h = L.HOLE ?? { x: (x0 + x1) / 2, y };
   // the snow they heaped round the hole they cut (the hole itself is the game's fishing spot)
   const c = join(...[[-31, 5.4], [-21, 7], [-9, 7.6], [4, 7.8], [16, 7.4], [27, 6.2], [34, 4.6]].map(([dx, s]) => ell(h.x + dx, y + 5.5 - Math.abs(dx) * 0.05, s * 1.3, s * 0.72)), ell(h.x, y + 2, 36, 8.4));
-  P.add(c, lin(0, y - 6, 0, y + 13, [[0, '#ffffff'], [1, '#d4eef2']]), true, { lc: '#3d7f96', lw: 1.3 });
+  P.add(c, lin(0, y - 6, 0, y + 13, [[0, '#ffffff'], [1, '#d4eef2']]), true, { lc: '#5b9aac', lw: 1.3 });
 });
 
 // ---------- the great wave ----------
@@ -404,9 +401,11 @@ export const foamPiece = (f) => piece(`fp:foam:${f.x0}:${f.x1}:${f.y}`, [f.x0 - 
   }
   for (const [x, y, s] of at) lumps.push(ell(x, y, s * 1.05, s));
   P.add(join(...lumps), lin(0, f.y, 0, f.y + 38, [[0, '#ffffff'], [0.5, '#f2fdfb'], [1, '#b4e8e2']]), true, { lc: '#4f9fb0', lw: 1.5 });
+  // every curl round: lit on its upper left, a soft shade gathered low on its right
+  const all = join(...lumps);
   for (const [x, y, s] of at) {
-    P.stroke([0, 1, 2, 3, 4, 5].map((k) => [x + Math.cos(0.5 + k * 0.42) * s * 0.66, y + Math.sin(0.5 + k * 0.42) * s * 0.66]), rgba('#7cccca', 0.62), 1.3);
-    if (r() < 0.6) P.detail(ell(x - s * 0.3, y + s * 0.2, 1.5, 1.5), rgba('#a6e2de', 0.8));
+    P.detail(ell(x + s * 0.34, y + s * 0.5, s * 0.7, s * 0.42, -0.5), rgba('#7ccfd2', 0.42), { clip: all, blur: 2.2 });
+    P.detail(ell(x - s * 0.26, y - s * 0.06, s * 0.5, s * 0.4, -0.5), rgba('#ffffff', 0.9), { clip: all, blur: 1.6 });
   }
 });
 
@@ -558,7 +557,7 @@ export const hammockHem = (f, n = 17) => Array.from({ length: n }, (_, i) => {
 
 // ---------- the top ----------
 export const summitPiece = (f) => piece(`fp:summit:${f.x0}:${f.x1}:${f.y}`, [f.x0 - 5, f.y - 7, f.x1 + 5, f.y + 86], (P) => {
-  shelf(P, f.x0, f.x1, f.y, 44, { seed: 6, melt: 22, T: { hi: '#e4e6ff', base: '#a9abec', deep: '#6f6ec8', ink: '#3f3f8c' } });
+  shelf(P, f.x0, f.x1, f.y, 44, { seed: 6, melt: 22, T: { hi: '#e4e6ff', base: '#a9abec', deep: '#6f6ec8', ink: '#6663b4' } });
 });
 // the mirror pool sunk in it: the night sky in it, whatever the hour (its stars and the Tail Star are drawn live)
 export const poolShape = (f, k = 0) => curve([[f.p0 + 2 + k, f.y - 1], [f.p0 + 30, f.y - 2], [(f.p0 + f.p1) / 2, f.y - 2.4], [f.p1 - 30, f.y - 2], [f.p1 - 2 - k, f.y - 1], [f.p1 - 8 - k, f.y + 12 - k], [f.p1 - 36, f.y + 24 - k], [(f.p0 + f.p1) / 2, f.y + 28 - k], [f.p0 + 36, f.y + 24 - k], [f.p0 + 8 + k, f.y + 12 - k]]);

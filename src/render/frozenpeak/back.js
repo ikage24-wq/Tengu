@@ -47,17 +47,17 @@ const KEPT = {
     soft(P, c, top, '#fff2e8', 0.8);
     for (const k of [-0.62, 0, 0.62]) P.detail(ell(x + k * q, y - q * 0.4, q * 0.15, q * 0.6), rgba(ROSE, 0.7), { clip: [c, top], blur: 0.6 });
   },
-  duck(P, c, x, y, q) {
-    soft(P, c, curve([[x - q * 0.9, y - q * 0.16], [x - q * 0.4, y], [x + q * 0.3, y - q * 0.1], [x + q * 0.8, y + q * 0.1], [x + q * 0.6, y + q * 0.7], [x - q * 0.3, y + q * 0.76], [x - q * 0.84, y + q * 0.4]]), LEMON, 0.85);
-    soft(P, c, ell(x + q * 0.42, y - q * 0.42, q * 0.46, q * 0.44), LEMON, 0.85);
-    soft(P, c, ell(x + q * 0.94, y - q * 0.36, q * 0.2, q * 0.12), CORAL, 0.7);
-  },
   boat(P, c, x, y, q) {
-    // (its sails stand right down on its deck, on one mast)
-    soft(P, c, poly2([[x - q * 0.04, y - q * 1.1], [x - q * 0.04, y + q * 0.3], [x - q * 0.78, y + q * 0.3]]), '#ffffff', 0.85);
-    soft(P, c, poly2([[x + q * 0.06, y - q * 0.9], [x + q * 0.7, y + q * 0.3], [x + q * 0.06, y + q * 0.3]]), MINT, 0.95);
-    P.stroke([[x, y - q * 1.16], [x, y + q * 0.42]], rgba('#a98f84', 0.6), 2, { clip: c });
-    soft(P, c, poly2([[x - q, y + q * 0.38], [x + q, y + q * 0.38], [x + q * 0.66, y + q * 0.8], [x - q * 0.66, y + q * 0.8]]), CORAL, 0.62);
+    // a little yacht leaning on a wind that isn't there: two bellied sails, a round-bowed hull
+    const at = (a, b) => [x + (a + (0.4 - b) * 0.12) * q, y + b * q];
+    P.stroke([at(0.02, -1.12), at(0.02, 0.44)], rgba('#a98f84', 0.5), 1.6, { clip: c });
+    const main = curve([at(-0.03, -1.06), at(-0.34, -0.6), at(-0.66, -0.1), at(-0.8, 0.26), at(-0.4, 0.34), at(-0.03, 0.28), at(-0.08, -0.4)]);
+    const jib = curve([at(0.07, -0.9), at(0.34, -0.5), at(0.58, 0), at(0.66, 0.24), at(0.34, 0.32), at(0.07, 0.26), at(0.13, -0.3)]);
+    P.detail(main, lin(x - q * 0.7, y - q, x, y + q * 0.3, [[0, rgba('#ffffff', 0.95)], [1, rgba('#cfe0f2', 0.7)]]), { clip: c, blur: 0.8 });
+    P.detail(jib, lin(x, y - q, x + q * 0.7, y + q * 0.3, [[0, rgba('#c9f2dc', 0.9)], [1, rgba(MINT, 0.75)]]), { clip: c, blur: 0.8 });
+    const hull = curve([at(-0.92, 0.42), at(-0.3, 0.48), at(0.4, 0.46), at(1, 0.34), at(0.78, 0.68), at(0.4, 0.86), at(-0.4, 0.86), at(-0.78, 0.72)]);
+    P.detail(hull, lin(x - q, y + q * 0.4, x + q * 0.4, y + q * 0.9, [[0, rgba('#ffd0c0', 0.85)], [0.5, rgba(CORAL, 0.62)], [1, rgba('#b07aa8', 0.5)]]), { clip: c, blur: 0.8 });
+    P.band([c, hull], [at(-0.9, 0.5), at(0, 0.56), at(0.96, 0.44)], () => q * 0.07, rgba('#ffffff', 0.7));
   },
   ball(P, c, x, y, q) {
     const b = ell(x, y, q * 0.8, q * 0.8);
@@ -65,9 +65,15 @@ const KEPT = {
     for (const [dx, col] of [[-0.6, CORAL], [0, LEMON], [0.6, '#8fc8ea']]) P.detail(ell(x + dx * q, y, q * 0.17, q * 0.8), rgba(col, 0.72), { clip: [c, b], blur: 0.6 });
   },
   cone(P, c, x, y, q) {
-    soft(P, c, curve([[x - q * 0.42, y], [x + q * 0.42, y], [x + q * 0.1, y + q * 0.94], [x - q * 0.1, y + q * 0.94]]), '#e8b98a', 0.75);
-    soft(P, c, ell(x, y - q * 0.2, q * 0.54, q * 0.46), '#cdb8f6', 0.85);
-    soft(P, c, ell(x + q * 0.04, y - q * 0.74, q * 0.4, q * 0.36), ROSE, 0.75);
+    // a cone somebody dropped in: two soft scoops slumping, the wafer lit down one side
+    const w = curve([[x - q * 0.4, y - q * 0.02], [x, y + q * 0.06], [x + q * 0.42, y - q * 0.06], [x + q * 0.26, y + q * 0.48], [x + q * 0.1, y + q * 0.98], [x, y + q * 1.02], [x - q * 0.1, y + q * 0.6]]);
+    P.detail(w, lin(x - q * 0.4, y, x + q * 0.4, y + q * 0.3, [[0, rgba('#fbe0b4', 0.85)], [1, rgba('#cf9a86', 0.65)]]), { clip: c, blur: 0.8 });
+    const scoop = (sx, sy, k, col) => {
+      const b = curve([[sx - k, sy + k * 0.3], [sx - k * 0.86, sy - k * 0.5], [sx - k * 0.2, sy - k * 0.9], [sx + k * 0.6, sy - k * 0.72], [sx + k, sy + k * 0.1], [sx + k * 0.74, sy + k * 0.6], [sx + k * 0.3, sy + k * 0.42], [sx - k * 0.1, sy + k * 0.72], [sx - k * 0.6, sy + k * 0.48]]);
+      P.detail(b, lin(sx - k, sy - k, sx + k * 0.8, sy + k, [[0, rgba(mixHex(col, '#ffffff', 0.7), 0.9)], [0.5, rgba(col, 0.82)], [1, rgba(mixHex(col, '#7a5aa8', 0.4), 0.7)]]), { clip: c, blur: 0.8 });
+    };
+    scoop(x + q * 0.02, y - q * 0.16, q * 0.52, '#cdb8f6');
+    scoop(x - q * 0.05, y - q * 0.74, q * 0.42, ROSE);
   },
   hat(P, c, x, y, q) {
     soft(P, c, ell(x, y + q * 0.3, q, q * 0.28), LEMON, 0.82);
@@ -75,24 +81,35 @@ const KEPT = {
     P.stroke([[x - q * 0.5, y + q * 0.12], [x, y + q * 0.2], [x + q * 0.5, y + q * 0.12]], rgba(CORAL, 0.66), q * 0.16, { clip: c });
   },
 };
-const IN = [null, 'parasol', 'duck', 'boat', 'ball', 'cone', 'hat'];
+const IN = [null, 'parasol', 'hat', 'boat', 'ball', 'cone', 'hat'];
 // The bergs: big smooth shapes, each with its own thing deep in it. [x, width, height, colour, seed]
 const BERGS = [[40, 170, 120, ROSE, 1], [236, 120, 78, LEMON, 2], [392, 230, 168, MINT, 3], [640, 140, 92, CORAL, 4], [800, 200, 142, '#b9a2f2', 5], [985, 130, 84, LEMON, 6]];
 const bergPiece = ([, w, h, c, s]) => piece(`fp:berg:far:${s}`, [-w / 2 - 8, -h - 8, w / 2 + 8, 34], (P) => {
   const r = rng(s * 77);
   const k = r() * 0.3 - 0.15;
   const top = curve([[-w * 0.5, 1], [-w * 0.47, -h * 0.24], [-w * 0.36, -h * 0.4], [-w * (0.26 - k), -h * 0.82], [-w * (0.08 - k), -h], [w * (0.1 + k), -h * 0.94], [w * (0.2 + k), -h * 0.66], [w * 0.34, -h * 0.58], [w * 0.44, -h * 0.26], [w * 0.5, 1], [w * 0.24, 7], [0, 9], [-w * 0.26, 7]]);
-  P.add(top, lin(0, -h, 0, 9, [[0, '#ffffff'], [0.4, '#dff3f6'], [1, '#a9dbe6']]), true, { lc: '#8fbfd4', lw: 1.2 });
+  P.add(top, lin(0, -h, 0, 9, [[0, '#ffffff'], [0.4, '#dff3f6'], [1, '#a9dbe6']]), false);
   P.glow(top, w * 0.02, -h * 0.34, w * 0.4, mixHex(c, '#ffffff', 0.55), 0.5);
   KEPT[IN[s]](P, top, w * 0.02, -h * 0.34, Math.min(w * 0.19, h * 0.26));
   P.band(top, [[-w * (0.14 - k), -h * 0.96], [-w * 0.2, -h * 0.5], [-w * 0.3, 10]], (u) => w * 0.07 * Math.sin(Math.PI * clamp(u, 0.04, 0.96)), rgba('#ffffff', 0.6), { blur: 2 });
   P.band(top, [[w * (0.12 + k), -h * 0.9], [w * 0.22, -h * 0.4], [w * 0.34, 16]], () => w * 0.09, rgba('#7fb6d2', 0.3), { blur: 5 });
   sheen(P, top, [[w * 0.02, -h * 0.7], [-w * 0.05, -h * 0.4], [-w * 0.1, -h * 0.1]], w * 0.03, rgba('#ffffff', 0.7), { blur: 0.6 });
 }, { out: '#8fbfd4', lw: 1.2 });
-const islandPiece = (k) => piece(`fp:island:far:${k}`, [-60, -40, 60, 50], (P) => {
-  P.detail(curve([[-52, 0], [-34, 10], [-18, 32], [-2, 44], [14, 30], [34, 12], [52, 0], [20, -5], [-20, -5]]), lin(0, 0, 0, 44, [[0, '#b9a6e4'], [1, '#7f6cc0']]));
-  P.detail(curve([[-54, 1], [-36, -9], [0, -13], [36, -9], [54, 1], [24, 6], [-24, 6]]), lin(0, -13, 0, 6, [[0, '#b7ecc0'], [1, '#78c4a0']]));
-  for (const [x, s] of k ? [[-16, 12], [14, 9]] : [[-24, 10], [4, 14], [26, 8]]) P.detail(ell(x, -10 - s * 0.7, s, s * 0.84), lin(0, -12 - s * 1.5, 0, -10, [[0, '#cdf5cf'], [1, '#86cfa6']]));
+// the Sky Garden's islands, far enough off to be mostly air: lit from the upper left, the rock under them fading away
+const islandPiece = (k) => piece(`fp:island:far:${k}`, [-64, -48, 64, 56], (P) => {
+  const rock = k ? curve([[-50, 0], [-40, 12], [-22, 17], [-14, 31], [-3, 36], [6, 24], [22, 20], [38, 9], [50, 0], [18, -5], [-20, -5]]) : curve([[-52, 0], [-44, 13], [-30, 18], [-22, 34], [-8, 50], [0, 38], [10, 34], [18, 20], [36, 15], [52, 0], [20, -5], [-20, -5]]);
+  P.detail(rock, lin(-20, 0, 12, 46, [[0, '#c3b4ec'], [0.5, '#9a88d2'], [1, rgba('#7f70c2', 0.25)]]));
+  P.detail(curve([[-40, 4], [-18, 8], [-12, 24], [-20, 18], [-34, 12]]), rgba('#e0d6fa', 0.5), { clip: rock, blur: 2 });
+  P.detail(curve([[10, 6], [44, 2], [30, 18], [14, 26], [4, 40], [6, 20]]), rgba('#6a5ab4', 0.4), { clip: rock, blur: 3 });
+  // the trees first, then the lawn's lip over their feet
+  const crown = (x, s, c) => {
+    const t = curve([[x - s, -10], [x - s * 1.05, -10 - s * 0.6], [x - s * 0.6, -10 - s * 1.2], [x - s * 0.05, -10 - s * 1.55], [x + s * 0.6, -10 - s * 1.25], [x + s * 1.1, -10 - s * 0.55], [x + s * 0.95, -8]]);
+    P.detail(t, lin(x - s * 0.6, -10 - s * 1.5, x + s * 0.6, -8, [[0, '#d2f2d6'], [0.5, c], [1, '#6faeb0']]));
+    P.detail(ell(x - s * 0.35, -10 - s * 0.95, s * 0.5, s * 0.34, -0.4), rgba('#f0ffe8', 0.6), { clip: t, blur: s * 0.16 });
+  };
+  for (const [x, s, c] of k ? [[16, 8, '#8fcfb0'], [-8, 12, '#9ad9b4']] : [[-28, 8, '#8fcfb0'], [26, 9, '#8fcfb0'], [12, 12, '#93d4b2'], [-8, 16, '#9ddcb6']]) crown(x, s, c);
+  const lawn = curve([[-55, 0], [-40, -8], [-10, -12], [30, -10], [55, 0], [40, 4], [28, 8], [16, 4], [-2, 7], [-16, 4], [-34, 8], [-44, 4]]);
+  P.detail(lawn, lin(-20, -12, 10, 8, [[0, '#cdf2cf'], [0.5, '#98d9b0'], [1, '#70b3a6']]));
 });
 // The near layer's drifts, a panorama in tiles: the mountain's own shoulders, then the snow drifted up behind the foot.
 const NW = 460;

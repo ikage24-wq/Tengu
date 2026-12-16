@@ -5,7 +5,7 @@
 //   drawPeakGround  behind the walkers (scenery.js BEHIND_GROUND; the floor is `painted`): the mountain, the summer room
 //                   and who's in it, the wave, the sea's ice, the blocks, the ledges, what you climb and everything that
 //                   was going on when the day was stopped
-//   drawPeakStreet  (town.js drawStreet, every frame): where you are, and whether the fox has come home
+//   drawPeakStreet  (town.js drawStreet, every frame): where you are, and whether Yuzu's tail has come home
 //   drawPeakLife    over it, still behind the walkers: the light in the ice, the sunroof's warm air, spindrift, snow
 //   drawPeakFront   in front of the walkers: the warm pond's near edge, the wave's foam at your feet, the nearest snow
 // What's stopped goes on while it's warm: when the hatch lets the day out (day.js), or when you stand by it. Everything
@@ -21,6 +21,8 @@ import * as I from './ice.js';
 import * as T from './things.js';
 import * as R from './room.js';
 import { drawPeakFar } from './back.js';
+import { drawHero } from '../hero.js';
+import { NPCS } from '../../data/npcs.js';
 import { drawResidents } from './residents.js';
 
 let VIEWH = 360;
@@ -43,6 +45,14 @@ const at = (ctx, pc, x, y, r = 0, sx = 1, sy = sx) => {
   both(ctx, pc);
   ctx.restore();
 };
+// The wind comes over the mountain one gust at a time, west to east: what's loose is pushed, swings back past where it
+// hung, and settles long before the next. (time, the thing's x) -> about -0.4 .. 0.6, 0 at rest
+const gust = (time, x) => {
+  const u = pmod(time - x / 380, 9);
+  return u > 7 ? 0 : Math.sin(u * 3.3) * Math.exp(-u * 0.85) * (1 - Math.exp(-u * 5));
+};
+// a knock `u` seconds ago: how it rings and dies away
+const ring = (u, f = 9, d = 1.6) => (u <= 0 ? 0 : Math.sin(u * f) * Math.exp(-u * d));
 // what can be seen: [x0, x1, y0, y1] in the map's frame
 const onScreen = (cam, width, x0, x1, y0, y1) => vis(cam, width, x0, x1) && y1 - cam.y > -50 && y0 - cam.y < VIEWH + 50;
 
@@ -120,7 +130,7 @@ function scene(ctx, map, L, cam, width, time, ahead) {
   for (const [kind, list] of [['hose', [L.HOSE]], ['kite', [L.KITE]], ['lights', L.LIGHTS], ['trail', L.TRAILS]]) list.forEach((r, i) => r && climb(S, kind, r, i));
   evening(S);
   ways(S);
-  for (const l of L.LOLLIES) if (S.see(l.x - 30, l.x + 30, l.foot - 70, l.foot + 6)) lolly(S, l);
+  L.LOLLIES.forEach((l, i) => S.see(l.x - 30, l.x + 30, l.foot - 70, l.foot + 6) && lolly(S, l, i % 3));
   for (const s of L.SIGNS) if (S.see(s.x - 40, s.x + 40, s.y - 60, s.y + 6)) sign(S, s);
   if (L.LINE) washing(S);
   ctx.restore();
@@ -344,15 +354,6 @@ function room(S) {
     R.SUNFLOWERS.forEach(([fx, fy, s, d], i) => at(ctx, R.flowerHead(), fx + 1.4 * Math.sin(time * 1.1 + i * 1.7), fy + Math.sin(time * 1.4 + i), 0.12 * Math.sin(time * 0.8 + i * 2) + d * 0.1, s));
     ctx.restore();
   }
-  // two butterflies about the flowers and the lawn
-  if (!ahead) for (const k of [0, 1]) {
-    const x = M.x0 + (k ? 880 : 210) + 46 * Math.sin(time * 0.31 + k * 2) + 14 * Math.sin(time * 0.9);
-    const y = M.y - 62 + 20 * Math.sin(time * 0.53 + k) + 5 * Math.sin(time * 2.3);
-    if (!S.see(x - 12, x + 12, y - 12, y + 12)) continue;
-    const f = 0.35 + 0.65 * Math.abs(Math.sin(time * 7 + k));
-    at(ctx, R.butterfly(k), x, y, -0.2, f, 1);
-    at(ctx, R.butterfly(k), x, y, 0.2, -f, 1);
-  }
   // the lanterns along its ceiling
   L.PAPERS.forEach((l, i) => {
     if (!S.see(l.x - 30, l.x + 30, M.top, l.y + 40)) return;
@@ -386,7 +387,7 @@ function drop(ctx, x, y, r, long = 1.25) {
   dot(ctx, x, y, r, r * long, '#dff5ff');
   dot(ctx, x - r * 0.3, y - r * 0.4, r * 0.35, r * 0.4, '#ffffff');
 }
-// the warm pond: rings going out, steam, the duck and the ring somebody left in it
+// the warm pond: rings going out, steam, and the swim ring somebody left in it
 function pond(S) {
   const { ctx, L, time, ahead } = S;
   const F = L.FLOOR;
@@ -405,7 +406,6 @@ function pond(S) {
   }
   const b = Math.sin(time * 1.2);
   at(ctx, T.swimRingPiece(), m + 56 + 6 * Math.sin(time * 0.3), F.y - 9 + b * 0.8, 0.04 * b, 0.86);
-  at(ctx, R.bathDuck(), m - 46 + 12 * Math.sin(time * 0.24), F.y - 9 + Math.sin(time * 1.6 + 1) * 0.9, 0.07 * Math.sin(time * 1.6));
 }
 
 // its doors: shut while the room is. (Lady Fubuki's snap, world/fubuki.js doorsOpen: while the room is open, the door the
@@ -452,7 +452,7 @@ function rdoors(S) {
 }
 
 // ---------- the sea: the wave, the ice, the blocks ----------
-const SEAFISH = [[0.06, 52, 0], [0.1, 62, 1], [0.128, 46, 0], [0.4, 58, 2], [0.43, 44, 1], [0.452, 64, 2], [0.62, 52, 0], [0.645, 60, 0], [0.72, 44, 1], [0.86, 56, 2], [0.98, 50, 1]];
+const SEAFISH = [[0.1, 56, 0], [0.43, 48, 1], [0.645, 58, 2]];
 function sea(S) {
   const { ctx, map, L, cam, width, time, ahead } = S;
   if (!S.see(0, L.WIDTH, (L.FOAM[0]?.y ?? L.GY) - 260, L.H)) return;
@@ -473,8 +473,8 @@ function sea(S) {
       }
       ctx.restore();
     }
-    // a shoal stopped in its shoulder
-    for (let k = 0; k < 6; k++) {
+    // three fish stopped in its shoulder
+    for (let k = 0; k < 3; k++) {
       const q = ahead ? { u: 0 } : beat(map, `wf${k}`, W.C.x1 - 20, L.GY - 60, 5 + k * 0.4, time, 190);
       const a = q.u * TAU;
       const x = W.C.x1 - 46 + (k % 3) * 34 + (k > 2 ? 14 : 0) + Math.sin(a) * 22;
@@ -531,7 +531,7 @@ function sea(S) {
     shade(ctx, P.castle.x, P.castle.y + 2, 32, { tone: '150,110,80' });
     plant(ctx, T.castlePiece(), P.castle.x, P.castle.y);
     const q = ahead ? { u: 0 } : beat(map, 'flag', P.castle.x, P.castle.y, 0.8, time, 70);
-    pennant(ctx, P.castle.x + T.CASTLE_FLAG[0], P.castle.y + T.CASTLE_FLAG[1], q.u * TAU, 0.6 + 0.4 * (q.w ?? 0));
+    pennant(ctx, P.castle.x + T.CASTLE_FLAG[0], P.castle.y + T.CASTLE_FLAG[1], q.u * TAU - (ahead ? 0 : 3 * gust(time, P.castle.x)), 0.6 + 0.4 * (q.w ?? 0));
   }
   if (P.lifeguard) lifeguard(S, P.lifeguard);
 }
@@ -549,8 +549,8 @@ function pennant(ctx, x, y, p, w) {
   pts.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)));
   [...pts].reverse().forEach(([a, b], i) => ctx.lineTo(a, b + 9 - (6 - i) * 0.9));
   ctx.closePath();
-  ctx.strokeStyle = '#a8444c';
-  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = '#b8606a';
+  ctx.lineWidth = 2;
   ctx.lineJoin = 'round';
   ctx.stroke();
   ctx.fillStyle = '#ff8f80';
@@ -584,13 +584,12 @@ function block(S, c, b) {
     ctx.lineTo(b.x1, b.y1);
     ctx.fill();
     if (c.holds === 'swan') {
-      at(ctx, T.swanPiece(), x - 6, sy + 5 + k * 2.4, 0.035 * k);
-      [0, 1, 2].forEach((i) => at(ctx, T.ducklingPiece(), x + 78 + i * 26, sy + 2 + Math.sin(q.u * TAU - i - 0.6) * (q.u ? 2 : 0), 0, 1 - i * 0.1));
+      at(ctx, T.swanPiece(), x + 14, sy + 5 + k * 2.4, 0.035 * k);
     } else {
       const s = 1 + 0.1 * Math.sin(q.u * TAU);
       at(ctx, T.crownPiece(), x - 14, sy + 4, 0, 1, s);
       at(ctx, T.swimRingPiece(), x - 106, sy + 1 + k * 3, 0.1 + 0.06 * k);
-      at(ctx, T.hatPiece(), x - 10 + 4 * k, b.y0 + 26 - 8 * Math.sin(q.u * Math.PI) ** 2, 0.3 + q.u * TAU);
+      at(ctx, T.hatPiece(0), x - 10 + 4 * k, b.y0 + 26 - 8 * Math.sin(q.u * Math.PI) ** 2, 0.3 + q.u * TAU);
     }
     line(ctx, top, 'rgba(255,255,255,0.85)', 1.6);
   } else {
@@ -611,24 +610,25 @@ function block(S, c, b) {
   ctx.restore();
   both(ctx, I.cubeGlaze(S.L, c));
 }
+// The lifeguard's chair, nobody in it. His whistle swings as you pass and settles; run past, and it lifts on its cord and
+// blows by itself. The cap on the post tips in the gusts and drops back.
 function lifeguard(S, o) {
   const { ctx, map, time, ahead } = S;
   if (!S.see(o.x - 50, o.x + 60, o.y - 130, o.y)) return;
   shade(ctx, o.x, o.y + 2, 40, { tone: '70,120,140' });
   plant(ctx, T.chairTowerPiece(), o.x, o.y);
   const you = map.live?.you;
-  const look = ahead ? 0 : toward(map, 'lgLook', you ? clamp((you.x - o.x) / 90, -1, 1) : 0, time, 2.6);
+  const g = ahead ? 0 : gust(time, o.x);
+  const b = ahead ? 0 : brush(map, 'lgWhistle', o.x, time, 60);
   const run = !ahead && you && Math.abs(you.x - o.x) < 190 && Math.abs(you.y - o.y) < 90 && (map.live.vx ?? 0) > 60 ? 1 : 0;
   const blow = ahead ? 0 : toward(map, 'lgBlow', run, time, 5);
-  const puff = blow * Math.max(0, Math.sin(time * 9));
-  const dir = look < -0.08 ? -1 : 1;
-  T.folk(ctx, (pc, x, y, r = 0) => at(ctx, pc, x, y, r), 'guard', o.x, o.y - 51, {
-    dir, look: Math.abs(look), lean: 0.03 * Math.sin(time * 0.8) * (ahead ? 0 : 1), nod: -puff * 1.6, head: -0.06 * blow,
-    arms: [{ side: -1, to: [-14, -7], behind: true }, { side: 1, to: [lerp(13, 12, blow), lerp(-7, -26, blow)] }],
-  });
-  if (blow > 0.3) for (let k = 0; k < 2; k++) {
-    const u = pmod(time * 1.8 + k / 2, 1);
-    dot(ctx, o.x + dir * (20 + u * 18), o.y - 82 - u * 8, 2.4 * (1 - u) + 1, 2.2 * (1 - u) + 1, `rgba(255,255,255,${0.9 * (1 - u)})`);
+  at(ctx, T.capPiece(), o.x + T.GUARD.cap[0], o.y + T.GUARD.cap[1] - 3 * Math.abs(g), 0.06 - 0.5 * Math.max(0, g) + 0.2 * Math.min(0, g));
+  const [wx, wy] = [o.x + T.GUARD.whistle[0], o.y + T.GUARD.whistle[1]];
+  const a = lerp(-0.6 * g - 0.7 * b, 1.5 + 0.12 * Math.sin(time * 31), blow);
+  at(ctx, T.whistlePiece(), wx, wy, a);
+  if (blow > 0.3) for (let k = 0; k < 3; k++) {
+    const u = pmod(time * 1.8 + k / 3, 1);
+    dot(ctx, wx - 24 - u * 18, wy - 2 - u * 9, 2.6 * (1 - u) + 0.8, 2.4 * (1 - u) + 0.8, `rgba(255,255,255,${0.9 * (1 - u) * blow})`);
   }
 }
 
@@ -704,28 +704,26 @@ function roof(S) {
     shade(ctx, x, y + 2, 62, { tone: '80,100,160' });
     plant(ctx, T.cartPiece(), x, y);
     plant(ctx, T.wheelPiece(), x + T.CART.wheel[0], y + T.CART.wheel[1] + 0.6, 0, 40);
-    at(ctx, T.conesPiece(), x + T.CART.cones[0], y + T.CART.cones[1], 0, Math.cos(q.u * TAU) || 1, 1);
-    // the jingle: its notes stopped along the tune, marching off while it runs
-    for (let k = 0; k < 6; k++) {
-      const u = (k + 0.5) / 6 + q.u / 6;
-      const a = Math.min(1, (1 - u) * 6) * Math.min(1, u * 8);
-      const nx = x + 30 + u * 92 - 46 * Math.sin(u * 2.4);
-      const ny = y - 104 - u * 52 - 11 * Math.sin(u * 9 + 0.6);
-      ctx.save();
-      ctx.globalAlpha *= clamp(a, 0, 1);
-      at(ctx, T.notePiece((k + 3 - (q.n ?? 0) % 3) % 3), nx, ny, ahead ? 0 : 0.14 * Math.sin(time * 1.3 + k * 1.4), 0.86 + 0.06 * Math.sin(time * 1.7 + k) * (ahead ? 0 : 1));
-      ctx.restore();
-    }
+    // its bell, for nobody: it swings back, rings, and hangs still again
+    const bell = ahead ? 0 : 0.75 * ring(q.u * 4, 8.5, 1.3) - 0.4 * gust(time, x) - 0.5 * brush(map, 'cartBell', x - 50, time, 40);
+    at(ctx, T.bellPiece(), x + T.CART.bell[0], y + T.CART.bell[1], bell);
   }
-  if (P.kiteflyer) {
-    const { x, y } = P.kiteflyer;
+  if (P.reel) {
+    // the kite's reel: pulled round as the kite pulls, wound back as it eases
+    const { x, y } = P.reel;
     const q = kiteAt(S);
-    const pull = 0.5 + 0.5 * Math.sin(q.u * TAU);
-    shade(ctx, x, y + 2, 20, { tone: '80,100,160' });
     const K = L.KITE;
-    const hand = [x + 8, y - 27];
-    if (K) line(ctx, Array.from({ length: 9 }, (_, i) => [lerp(hand[0], K.x - 4, i / 8), lerp(hand[1], K.bottom - 3, (i / 8) ** 2.2) + 3 * Math.sin((i / 8) * Math.PI)]), '#9a6a94', 1.6);
-    T.folk(ctx, (pc, a, b, r = 0) => at(ctx, pc, a, b, r), 'kite', x, y, { dir: 1, lean: -0.16 - 0.1 * pull * (q.u > 0 ? 1 : 0), head: -0.16, look: 0.6, arms: [{ side: -1, to: [15, -25], behind: true }, { side: 1, to: [19, -29] }] });
+    const pull = Math.sin(q.u * TAU);
+    shade(ctx, x, y + 2, 20, { tone: '80,100,160' });
+    if (K) {
+      const a = [x + 1, y + T.REEL[1] - 8.6];
+      const sag = 5 - 4 * pull;
+      const str = Array.from({ length: 11 }, (_, i) => [lerp(a[0], K.x - 4, i / 10), lerp(a[1], K.bottom - 3, i / 10) + sag * Math.sin((i / 10) * Math.PI)]);
+      line(ctx, str, '#b98aa4', 2.2);
+      line(ctx, str, '#fff8ee', 1.1);
+    }
+    plant(ctx, T.reelStand(), x, y);
+    at(ctx, T.reelPiece(), x + T.REEL[0], y + T.REEL[1], 2.4 * pull + (ahead ? 0 : 0.12 * gust(time, x)));
   }
   if (L.HATCH) hatch(S);
 }
@@ -789,34 +787,36 @@ function hatch(S) {
 }
 
 // ---------- the kite ----------
-const kiteAt = (S) => (S.kite ??= S.ahead || !S.L.P.kiteflyer ? { u: 0 } : beat(S.map, 'kite', S.L.P.kiteflyer.x, S.L.P.kiteflyer.y, 4.2, S.time, 90));
+const kiteAt = (S) => (S.kite ??= S.ahead || !S.L.P.reel ? { u: 0 } : beat(S.map, 'kite', S.L.P.reel.x, S.L.P.reel.y, 4.2, S.time, 90));
 function kite(S) {
   const { ctx, L, time, ahead } = S;
   const K = L.KITE;
-  if (!K || !L.P.kiteflyer) return;
+  if (!K || !L.P.reel) return;
   const [kx, ky] = [K.x + 214, K.top - 392];
   if (!S.see(K.x - 10, kx + 60, ky - 60, K.top)) return;
   const q = kiteAt(S);
   const x = kx + 26 * Math.sin(q.u * TAU);
   const y = ky + 13 * Math.sin(q.u * TAU * 2);
+  // (its string tied where its two spars cross, its tail to its foot)
+  const lean = 0.42 + 0.14 * Math.cos(q.u * TAU);
+  const [bx, by] = [x - 34 * Math.sin(lean), y + 34 * Math.cos(lean)];
   const str = [];
   for (let i = 0; i <= 14; i++) {
     const u = i / 14;
-    str.push([lerp(K.x, x, u ** 1.15), lerp(K.top, y + 30, u) + 16 * Math.sin(Math.PI * u)]);
+    str.push([lerp(K.x, x, u ** 1.15), lerp(K.top, y, u) + 16 * Math.sin(Math.PI * u)]);
   }
-  line(ctx, str, '#8a5f96', 2.6);
+  line(ctx, str, '#b98aa4', 2.4);
   line(ctx, str, '#fff8ee', 1.3);
   // its tail, bows on it
-  const C = ['#ff9fae', '#ffd87c', '#9fdcf0', '#c4a8f4', '#ff9fae'];
   const tail = [];
-  for (let i = 0; i <= 12; i++) tail.push([x - 4 - i * 5 + Math.sin(q.u * TAU - i * 0.7) * i * 0.8, y + 34 + i * 4 - Math.sin(i * 0.8 + q.u * TAU) * 5]);
-  line(ctx, tail, '#a8566a', 1.8);
-  C.forEach((c, i) => {
+  for (let i = 0; i <= 12; i++) tail.push([bx - i * 5 + Math.sin(q.u * TAU - i * 0.7) * i * 0.8, by + i * 4 - (Math.sin(i * 0.8 + q.u * TAU) - Math.sin(q.u * TAU)) * 5 * Math.min(1, i / 3)]);
+  line(ctx, tail, '#b98aa4', 1.8);
+  for (let i = 0; i < 5; i++) {
     const [a, b] = tail[2 + i * 2];
-    for (const d of [-1, 1]) dot(ctx, a + d * 4.4, b, 4.8, 3.2, mixHex(c, '#6a3a72', 0.5), d * 0.4);
-    for (const d of [-1, 1]) dot(ctx, a + d * 4.4, b, 3.7, 2.2, c, d * 0.4);
-  });
-  at(ctx, T.kitePiece(), x, y, 0.42 + 0.14 * Math.cos(q.u * TAU));
+    const [a1, b1] = tail[3 + i * 2 > 12 ? 12 : 3 + i * 2];
+    at(ctx, T.bowPiece(i % 4), a, b, Math.atan2(b1 - b, a1 - a) - Math.PI / 2, 0.82 - i * 0.05);
+  }
+  at(ctx, T.kitePiece(), x, y, lean);
   if (!ahead) glint(ctx, x - 8, y - 12, 20, 0.35 + 0.3 * Math.sin(time * 1.1), '255,255,255');
 }
 
@@ -848,12 +848,11 @@ const both2 = (ctx, pc, x, y) => at(ctx, pc, x, y);
 // ---------- the afternoon, the evening, the night ----------
 function evening(S) {
   const { ctx, map, L, cam, time, ahead, night } = S;
-  const draw = (pc, a, b, r = 0) => at(ctx, pc, a, b, r);
   const P = L.P;
   if (P.badminton && S.see(P.badminton.x - 100, P.badminton.x + 100, P.badminton.y - 110, P.badminton.y)) {
     const { x, y } = P.badminton;
     const q = ahead ? { u: 0 } : beat(map, 'rally', x, y, 1.9, time, 130);
-    const net = ahead ? 0 : 0.02 * Math.sin(time * 1.4);
+    const net = ahead ? 0 : 0.07 * gust(time, x) + 0.05 * brush(map, 'net', x, time, 30);
     ctx.save();
     ctx.translate(x, y);
     ctx.transform(1, 0, net, 1, 0, 0);
@@ -862,15 +861,16 @@ function evening(S) {
     const a = q.u * TAU;
     const sx = x + 46 * Math.sin(a);
     const sy = y - 34 - 42 * Math.abs(Math.cos(a)) - 6;
-    for (const [id, d, hit] of [['ace', -1, 0.75], ['dash', 1, 0.25]]) {
-      const k = bump(q.u, hit, 0.17);
-      const back = bump(q.u, hit - 0.17, 0.14);
-      const hop = 5 * k;
-      shade(ctx, x + d * 66, y + 2, 19, { tone: '130,90,140' });
-      T.folk(ctx, draw, id, x + d * 66, y - hop, {
-        dir: -d, lean: 0.14 * k - 0.1 * back, squash: -0.05 * k + 0.05 * back, look: 0.8, head: -0.1,
-        arms: [{ side: -1, to: [-13, -15 - 6 * k], behind: true }, { side: 1, to: [lerp(14, 20, k) - 6 * back, lerp(-24, -33, k) + 4 * back], hold: (g, mx, my) => T.racket(g, mx, my, lerp(0.25, 0.95, k) - 0.7 * back, id === 'ace' ? '#8fdcc8' : '#ffd06a') }],
-      });
+    // two rackets left stood in the snow, and the rally going on without anybody: each leans back, whips over to meet the
+    // shuttle, and shivers itself still
+    for (const [k, d, hit] of [[0, -1, 0.75], [1, 1, 0.25]]) {
+      const rx = x + d * 62;
+      const v = pmod(q.u - hit + 0.5, 1) - 0.5;
+      const whip = v < -0.07 ? -0.26 * smoothU(clamp((v + 0.24) / 0.17, 0, 1)) : v < 0 ? lerp(-0.26, 0.42, smoothU((v + 0.07) / 0.07)) : 0.42 * Math.cos(v * 38) * Math.exp(-v * 11);
+      const loose = ahead ? 0 : 0.1 * gust(time, rx) + 0.16 * brush(map, `rk${k}`, rx, time, 26);
+      shade(ctx, rx, y + 2, 13, { tone: '130,90,140' });
+      at(ctx, T.racketPiece(k), rx, y, d * 0.12 - d * whip * Math.min(1, (q.w ?? 0) * 3 + (q.u ? 0.3 : 0)) + loose);
+      dot(ctx, rx, y + 0.4, 8, 2.6, '#f4f6ff');
     }
     at(ctx, T.shuttlePiece(), sx, sy, (Math.cos(a) >= 0 ? -1 : 1) * 1.25 * (0.7 + 0.3 * Math.abs(Math.sin(a))));
     if (!ahead && q.u === 0) {
@@ -884,14 +884,11 @@ function evening(S) {
     const q = ahead ? { u: 0 } : beat(map, 'leap', x, y, 2.3, time, 90);
     shade(ctx, x, y + 2, 46, { tone: '130,90,140' });
     plant(ctx, T.poolToyBack(), x, y);
-    // the leap: stopped at its top (0), down in with a splash (0.28), bobs, and up again
+    // somebody's splash, and nobody: stopped at its tallest (0), it drops back in, the water dips, and up it goes again,
+    // a little too high
     const u = q.u;
-    const air = u < 0.28 ? 1 - (u / 0.28) ** 2 : u < 0.62 ? 0 : 1 - (1 - (u - 0.62) / 0.38) ** 2;
-    const bob = u >= 0.28 && u < 0.62 ? Math.sin(((u - 0.28) / 0.34) * Math.PI) * 5 : 0;
-    T.folk(ctx, draw, 'splash', x, y - 12 - 38 * air + bob, {
-      dir: 1, lean: -0.12 * air, squash: u >= 0.28 && u < 0.4 ? 0.14 : -0.05 * air, look: 0.3, head: -0.08,
-      arms: [{ side: -1, to: [-19, lerp(-18, -36, air)], behind: true }, { side: 1, to: [19, lerp(-18, -37, air)] }],
-    });
+    const up = u < 0.28 ? 1 - (u / 0.28) ** 2 : u < 0.64 ? 0 : u < 0.86 ? 1.16 * Math.sin(((u - 0.64) / 0.22) * Math.PI * 0.5) : 1 + 0.16 * Math.cos(((u - 0.86) / 0.14) * Math.PI * 0.5);
+    if (up > 0.04) at(ctx, T.plopPiece(), x, y - 11, 0, 1 + 0.3 * (1 - Math.min(1, up)), up);
     if (u > 0.26 && u < 0.6) {
       const k = (u - 0.26) / 0.34;
       for (let i = 0; i < 9; i++) {
@@ -913,29 +910,28 @@ function evening(S) {
       glint(ctx, x, y - 22, 118 + 10 * f, 0.4 + 0.14 * f + night * 0.16, '255,190,110');
       light(map, cam, x, y - 26, 118, '#ffc27a', 0.85);
     }
-    for (const [d, id] of [[-1, 'camp'], [1, 'mallow']]) {
-      const fx = x + d * 62;
-      shade(ctx, fx, y + 2, 20, { tone: '120,70,120' });
-      plant(ctx, T.stoolPiece(), fx, y);
-      const turn = q.u * TAU + (d > 0 ? 1 : 0);
-      T.folk(ctx, draw, id, fx, y - 9, {
-        dir: -d, look: 0.5, nod: q.u ? Math.sin(q.u * TAU) * 0.8 : 0, lean: 0.03,
-        arms: [{ side: -1, to: [8, -13], behind: true }, { side: 1, to: [17, -18], hold: (g, mx, my) => {
-          line(g, [[mx - 5, my + 2], [mx + 23, my - 7]], '#7a5344', 2.6);
-          line(g, [[mx - 5, my + 2], [mx + 23, my - 7]], '#d2a06c', 1.3);
-          const w = 4.6 + 0.8 * Math.sin(turn);
-          dot(g, mx + 25, my - 8, 5.6, w + 0.9, '#c48f74');
-          dot(g, mx + 25, my - 8, 4.6, w, '#fff6ec');
-          dot(g, mx + 26, my - 6.4, 2.8, 1.5, '#f2c79a');
-        } }],
-      });
+    for (const d of [-1, 1]) {
+      shade(ctx, x + d * 66, y + 2, 20, { tone: '120,70,120' });
+      plant(ctx, T.stoolPiece(d > 0 ? 1 : 0), x + d * 66, y);
     }
     shade(ctx, x, y + 2, 30, { tone: '120,70,120' });
-    for (const [k, dx, p] of [[1, -11, 1.3], [2, 12, 2.6], [0, 0, 0]]) {
-      const s = q.u * TAU;
-      at(ctx, T.flamePiece(k), x + dx, y - 6, 0.06 * Math.sin(s + p) * (q.u ? 1 : 0), 1 - 0.05 * Math.sin(s * 2 + p) * (q.u ? 1 : 0), 1 + 0.11 * Math.sin(s * 2 + p) * (q.u ? 1 : 0));
-    }
+    const lick = (p, k) => (q.u ? k * Math.sin(q.u * TAU * 2 + p) : 0);
+    at(ctx, T.flamePiece(0), x, y - 5, lick(2.6, 0.04), 1 - lick(1, 0.05), 1 + lick(1, 0.12));
+    at(ctx, T.flamePiece(1), x - 1, y - 5, lick(0, 0.05), 1 - lick(0, 0.05), 1 + lick(0, 0.11));
     plant(ctx, T.firePiece(), x, y);
+    at(ctx, T.flamePiece(2), x + 3, y - 4, lick(4, 0.06), 1, 1 + lick(4, 0.16));
+    // two sticks stuck in the snow over it, a marshmallow on each: they sag, plump up, and are done on that side
+    for (const d of [-1, 1]) {
+      const b = (q.u ? 0.025 * Math.sin(q.u * TAU + d) : 0) + (ahead ? 0 : 0.05 * gust(time, x + d * 50));
+      ctx.save();
+      ctx.translate(x + d * 51, y);
+      ctx.rotate(b);
+      ctx.scale(d * -0.8, 0.8);
+      both(ctx, T.stickPiece());
+      ctx.restore();
+      const sw = q.u ? 0.1 * Math.sin(q.u * TAU * 2 + d) : 0;
+      at(ctx, T.mallowPiece(), x + d * (51 - T.MALLOW[0] * 0.8) + 20 * b, y + T.MALLOW[1] * 0.8, d * 0.3 + sw, 0.95 + sw * 0.5, 0.95 - sw * 0.5);
+    }
     if (!ahead) {
       glint(ctx, x, y - 18, 24, 0.5 + 0.35 * f, '255,250,200');
       // the sparks over it, stopped where they were; they climb while it burns
@@ -949,13 +945,13 @@ function evening(S) {
       }
     }
   }
-  if (P.sunset && S.see(P.sunset.x - 100, P.sunset.x + 100, P.sunset.y - 150, P.sunset.y)) sunset(S, P.sunset, draw);
-  if (P.rockets && S.see(P.rockets.x - 80, P.rockets.x + 80, P.rockets.y - 220, P.rockets.y)) rockets(S, P.rockets, draw);
+  if (P.sunset && S.see(P.sunset.x - 100, P.sunset.x + 100, P.sunset.y - 150, P.sunset.y)) sunset(S, P.sunset);
+  if (P.rockets && S.see(P.rockets.x - 80, P.rockets.x + 80, P.rockets.y - 220, P.rockets.y)) rockets(S, P.rockets);
   // the hammock and its tassels
   if (L.HAMMOCK && S.see(L.HAMMOCK.x0 - 30, L.HAMMOCK.x1 + 30, L.HAMMOCK.y - 60, L.HAMMOCK.y + 70)) {
     const h = L.HAMMOCK;
     I.hammockHem(h).forEach(([x, y], i) => {
-      const b = ahead ? 0 : brush(map, `ham${i}`, x, time, 24) * 0.5 + 0.1 * Math.sin(time * 1.5 - i * 0.6);
+      const b = ahead ? 0 : brush(map, `ham${i}`, x, time, 24) * 0.5 - 0.6 * gust(time, x);
       const ex = x + Math.sin(b) * 12;
       const ey = y - 1 + Math.cos(b) * 12;
       line(ctx, [[x, y - 2], [ex, ey]], '#a8566a', 4);
@@ -977,7 +973,7 @@ function evening(S) {
     }
   }
 }
-function sunset(S, o, draw) {
+function sunset(S, o) {
   const { ctx, map, cam, time, ahead } = S;
   const { x, y } = o;
   const q = ahead ? { u: 0 } : beat(map, 'sunset', x, y, 8, time, 100);
@@ -1005,25 +1001,30 @@ function sunset(S, o, draw) {
   }
   ctx.restore();
   plant(ctx, T.slabGlaze(), x, y);
-  // the two of them on the bench, backs to us
-  const lean = 0.05 + 0.02 * Math.sin(time * 0.5) * (ahead ? 0 : 1) + 0.05 * smoothU(Math.min(1, u * 3));
-  T.folk(ctx, draw, 'sit', x - 13, y - 9, { dir: 1, lean, head: lean * 1.6 });
-  T.folk(ctx, draw, 'sat', x + 14, y - 9, { dir: 1, lean: -lean * 0.8, head: -lean });
+  // the two hats on the bench, side by side, tipped towards each other: they dip with the sun and hop when it's put back
   plant(ctx, T.benchPiece(), x, y);
+  const hop = u > 0.84 ? 4 * Math.abs(Math.sin(((u - 0.84) / 0.16) * Math.PI * 2)) * (1 - (u - 0.84) / 0.16) : 0;
+  const dip = 0.08 * smoothU(Math.min(1, u * 3)) * (u > 0.84 ? (1 - u) / 0.16 : 1);
+  const w = ahead ? 0 : 0.16 * gust(time, x) + 0.12 * brush(map, 'hats', x, time, 40);
+  at(ctx, T.hatPiece(2), x + 14, y - 28.6 - hop, -0.14 - dip + w * 0.7);
+  at(ctx, T.hatPiece(1), x - 11, y - 28.8 - hop * 0.7, 0.1 + dip + w);
 }
-function rockets(S, o, draw) {
+function rockets(S, o) {
   const { ctx, map, cam, time, ahead } = S;
   const { x, y } = o;
   const cx = x + 14;
   const q = ahead ? { u: 0, n: 0 } : beat(map, 'rocket', x, y, 5.4, time, 100);
   const u = q.u;
   shade(ctx, cx, y + 2, 36, { tone: '70,60,140' });
-  // the crate's rockets, the first of them the one that goes
-  [[-19, 1, -0.12], [17, 2, 0.1], [-1, 0, 0], [8, 3, 0.05]].forEach(([dx, k, r], i) => {
-    if (i !== 2) at(ctx, T.rocketPiece(k), cx + dx, y - 18, r);
-  });
   const fly = clamp((u - 0.5) / 0.28, 0, 1);
   const up = u < 0.5 ? 0 : u < 0.78 ? 88 * fly ** 1.6 : 0;
+  // (it shudders on its stick before it goes; the others, and the ear muffs, jump as it does)
+  const shiver = u > 0.38 && u < 0.5 ? 1.1 * Math.sin(u * 420) * ((u - 0.38) / 0.12) : 0;
+  const jolt = u > 0.5 ? ring((u - 0.5) * 5.4, 15, 3.4) : 0;
+  // the crate's rockets, the first of them the one that goes
+  [[-19, 1, -0.12], [17, 2, 0.1], [-1, 0, 0], [8, 3, 0.05]].forEach(([dx, k, r], i) => {
+    if (i !== 2) at(ctx, T.rocketPiece(k), cx + dx, y - 18 - 2 * Math.abs(jolt), r + 0.06 * jolt);
+  });
   const back = u < 0.78 ? 0 : 22 * (1 - smoothU((u - 0.78) / 0.22));
   if (u >= 0.5 && u < 0.78) {
     const pts = [];
@@ -1031,7 +1032,7 @@ function rockets(S, o, draw) {
     line(ctx, pts, 'rgba(255,240,214,0.55)', 6);
     glint(ctx, cx - 1, y - 14 - up, 16, 0.95, '255,220,140');
   }
-  if (u < 0.78 || back < 20) at(ctx, T.rocketPiece(0), cx - 1, y - 18 - up + back, 0);
+  if (u < 0.78 || back < 20) at(ctx, T.rocketPiece(0), cx - 1 + shiver, y - 18 - up + back + (shiver ? 1.4 : 0), 0);
   if (u > 0.76 && u < 0.98) {
     const k = (u - 0.76) / 0.22;
     ctx.save();
@@ -1040,12 +1041,13 @@ function rockets(S, o, draw) {
     ctx.restore();
   }
   plant(ctx, T.cratePiece(), cx, y);
-  // the fuse, from his match to the crate, its spark stopped halfway
-  const fx = x - 26;
-  const a = [fx + 17, y - 20];
-  const fuse = Array.from({ length: 9 }, (_, i) => [lerp(a[0], cx - 22, i / 8), y - 20 + 14 * Math.sin((i / 8) * Math.PI) * 0.9 + (i / 8) * 4]);
+  at(ctx, T.muffsPiece(), cx + 20, y - 26 - 9 * Math.abs(jolt), 0.1 + 0.3 * jolt + (ahead ? 0 : 0.12 * brush(map, 'muffs', cx + 20, time, 30)));
+  // the fuse, from the match left burning in the snow to the crate, its spark stopped halfway
+  const fx = x - 32;
+  const a = [fx + T.MATCH[0] + 2, y + T.MATCH[1] + 3];
+  const fuse = Array.from({ length: 9 }, (_, i) => [lerp(a[0], cx - 21, i / 8), lerp(a[1], y - 23, i / 8) + 11 * Math.sin((i / 8) * Math.PI)]);
   const s = u === 0 ? 0.45 : u < 0.45 ? 0.45 + 0.55 * (u / 0.45) : u < 0.8 ? 1 : 0.45 * ((u - 0.8) / 0.2);
-  line(ctx, fuse, '#8a7450', 2);
+  line(ctx, fuse, '#a58a78', 2.2);
   line(ctx, fuse, '#e8d4a4', 1);
   const si = s * 8;
   const i0 = Math.min(7, Math.floor(si));
@@ -1060,17 +1062,24 @@ function rockets(S, o, draw) {
     dot(ctx, sp[0], sp[1], 1.8, 1.8, '#ffffff');
     light(map, cam, sp[0], sp[1], 56, '#ffd080', 0.8);
   }
-  const duck = u > 0.44 && u < 0.86 ? 1 : 0;
-  const k = ahead ? 0 : toward(map, 'bangDuck', duck, time, 5);
-  shade(ctx, fx, y + 2, 20, { tone: '70,60,140' });
-  T.folk(ctx, draw, 'bang', fx, y, {
-    dir: 1, lean: -0.08 - 0.1 * k, squash: 0.12 * k, look: 0.6, head: -0.06 - 0.12 * k,
-    arms: [{ side: -1, to: [-15, -33] }, { side: 1, to: [lerp(17, 14, k), lerp(-20, -34, k)], hold: (g, mx, my) => {
-      if (k > 0.5) return;
-      line(g, [[mx, my], [mx + 8, my - 4]], '#d2a06c', 1.8);
-      if (!ahead) glint(g, mx + 9, my - 5, 6, 0.9, '255,190,90');
-    } }],
-  });
+  shade(ctx, fx, y + 2, 10, { tone: '70,60,140' });
+  plant(ctx, T.matchPiece(), fx, y);
+  if (!ahead) {
+    // its flame, leaning with the gusts
+    const [mx, my] = [fx + T.MATCH[0], y + T.MATCH[1]];
+    const g = 0.5 * gust(time, fx) + 0.06 * Math.sin(time * 5.3);
+    glint(ctx, mx, my - 6, 24, 0.55, '255,190,100');
+    for (const [h, w, c] of [[15, 4.4, '#ff9f62'], [10, 3, '#ffd37c'], [5.6, 1.7, '#fffbe4']]) {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(mx - w, my - 1);
+      ctx.quadraticCurveTo(mx - w * 1.1, my - h * 0.5, mx + g * h, my - h);
+      ctx.quadraticCurveTo(mx + w * 1.1, my - h * 0.5, mx + w, my - 1);
+      ctx.quadraticCurveTo(mx, my + 2, mx - w, my - 1);
+      ctx.fill();
+    }
+    light(map, cam, mx, my - 5, 46, '#ffd080', 0.7);
+  }
 }
 function top(S) {
   const { ctx, map, L, cam, time, ahead } = S;
@@ -1106,16 +1115,15 @@ function top(S) {
     ctx.restore();
     light(map, cam, m, f.y + 2, 76, null, 0.8);
   }
-  // the fox, once she's been told why her tail grew: two tails, and her own star to look at
-  const fox = L.P.fox;
-  if (fox && (ahead || map.live?.home) && S.see(fox.x - 40, fox.x + 40, fox.y - 40, fox.y)) {
-    shade(ctx, fox.x, fox.y + 2, 18, { tone: '70,60,140' });
-    const t = ahead ? 0 : time;
-    const near = ahead ? 0 : toward(map, 'foxNear', warm(map, fox.x, fox.y, time, 70) > 0.3 ? 1 : 0, time, 2);
-    for (const [k, r] of [[0, 0.62], [1, 0.16]]) at(ctx, T.foxTailPiece(), fox.x + 7, fox.y - 2, r + (0.09 + 0.1 * near) * Math.sin(t * (1.1 + 0.2 * k) + k * 1.4), 0.92);
-    at(ctx, T.foxPiece(), fox.x, fox.y, 0, 1, 1 + 0.012 * Math.sin(t * 1.9));
+  // Yuzu, once she's been told why her tail grew: the game's own drawing of her, both tails, stood by her own star
+  const home = L.P.yuzu;
+  if (home && !ahead && map.live?.home && S.see(home.x - 40, home.x + 40, home.y - 70, home.y)) {
+    shade(ctx, home.x, home.y + 2, 18, { tone: '70,60,140' });
+    const { look, gear } = NPCS.yuzu;
+    drawHero(ctx, (HOME ??= { ...look, tails: 2 }), gear, home.x, home.y, { pose: 'idle', time, seed: 5, facing: -1 });
   }
 }
+let HOME = null;
 const starPiece = () => piece('fp:tailstar', [-13, -13, 13, 13], (P) => {
   const p = new Path2D();
   for (let i = 0; i < 10; i++) {
@@ -1150,11 +1158,11 @@ function sign(S, s) {
   ctx.restore();
   light(map, cam, s.x, s.y - 24, 46, null, 0.62);
 }
-function lolly(S, l) {
+function lolly(S, l, k) {
   const { ctx, map, time, ahead, night } = S;
   shade(ctx, l.x, l.foot + 1, 13, { tone: '80,90,150' });
   if (!ahead) glint(ctx, l.x, l.foot + T.LOLLY.mid, 34, 0.32 + 0.1 * Math.sin(time * 1.2 + l.x) + night * 0.3, rgbOf(l.c));
-  plant(ctx, T.lollyPiece(l.c, l.foot), l.x, l.foot);
+  plant(ctx, T.lollyPiece(l.c, l.foot, k), l.x, l.foot);
   if (ahead) return;
   glint(ctx, l.x, l.foot + T.LOLLY.mid, 11, 0.45 + 0.25 * Math.sin(time * 1.2 + l.x), '255,255,240');
   // it drips when you stand by it
@@ -1190,7 +1198,7 @@ function washing(S) {
   line(ctx, pts, '#8a5f96', 3);
   line(ctx, pts, '#fff8ee', 1.6);
   // the washing, pegged out along it, stiff as boards: it only knocks about when somebody goes by or the day runs
-  const n = 15;
+  const n = 9;
   for (let i = 0; i < n; i++) {
     const v = 0.07 + (i / (n - 1)) * 0.85;
     const [x, y] = p(v);
@@ -1198,7 +1206,7 @@ function washing(S) {
     const near = ride ? Math.exp(-(((v - u) * len) ** 2) / 5000) : 0;
     const run = ahead ? 0 : runAt(map, x, y, time);
     const k = ahead ? 0 : toward(map, `wash${i}`, Math.max(near, run * 0.6), time, near > 0.1 ? 8 : 1.1);
-    const a = (ahead ? 0 : 0.025 * Math.sin(time * 1.2 + i * 1.3)) + k * 0.36 * Math.sin(time * 6.2 + i);
+    const a = (ahead ? 0 : -0.3 * gust(time, x)) + k * 0.36 * Math.sin(time * 6.2 + i);
     at(ctx, T.washPiece(T.WASH[i % T.WASH.length]), x, y + 1, a, 0.9);
   }
   const [tx, ty] = p(u);

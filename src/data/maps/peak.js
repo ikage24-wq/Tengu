@@ -5,8 +5,8 @@ import { SPOT } from '../gathering.js';
 // whole mountain is clear ice with one summer's day held in it, climbed from its morning to its night. At the foot the
 // sea, its great wave stopped mid-break (you walk through its barrel and up its foam); in the middle Lady Fubuki's shut
 // summer room, the only place the day still runs; over its sunroof the long evening, a campfire, a hammock, the sunset
-// kept in a slab; on top the fireworks, stopped mid-bang, over the pool that holds the Tail Star. The snowfolk they built
-// for company are stopped mid-holiday too. Whatever you stand by thaws a little and carries on; jump on the sunroof's
+// kept in a slab; on top the fireworks, stopped mid-bang, over the pool that holds the Tail Star. Everybody's things are
+// still out, and nobody's with them. Whatever you stand by thaws a little and carries on; jump on the sunroof's
 // hatch and the warm air throws you two floors up and the whole day runs on for twenty seconds. A washing line of stiff
 // towels is the quick way down. West: Serpent Springs; off the summit, a cloud step up to the Sky Garden.
 
@@ -39,7 +39,7 @@ export default {
     { x: 800, y: 1776, w: 300, bare: true, art: 'foam', crest: true },
     { x: 620, y: 1706, w: 140, bare: true, art: 'ledge', noSpawn: true },
     // the morning's two great blocks of ice (what's stopped in each: `holds`), and the cubes up to them
-    { x: 1200, y: 1924, w: 90, bare: true, art: 'cube', holds: 'lolly', noSpawn: true },
+    { x: 1200, y: 1924, w: 90, bare: true, art: 'cube', holds: 'bucket', noSpawn: true },
     { x: 1300, y: 1846, w: 340, bare: true, art: 'block', holds: 'swan' },
     { x: 1650, y: 1924, w: 100, bare: true, art: 'cube', holds: 'ball', noSpawn: true },
     { x: 1760, y: 1846, w: 340, bare: true, art: 'block', holds: 'splash' },
@@ -108,14 +108,14 @@ export default {
     { kind: 'glass', x: 622, y: 1640 },
     { kind: 'jug', x: 918, y: 1360 },
     { kind: 'cart', x: 1720, y: 1360 },
-    { kind: 'kiteflyer', x: 1990, y: 1360 },
+    { kind: 'reel', x: 1990, y: 1360 },
     { kind: 'badminton', x: 1073, y: 1120 },
     { kind: 'paddling', x: 1694, y: 1120 },
     { kind: 'campfire', x: 1080, y: 880 },
     { kind: 'sunset', x: 1730, y: 880 },
     { kind: 'rockets', x: 1490, y: 640 },
-    // (the little fox with two tails, sat by her own star once `yuzu_loved` is done: index.js)
-    { kind: 'fox', x: 1590, y: 420 },
+    // (Yuzu with her two tails, by her own star once `yuzu_loved` is done: index.js)
+    { kind: 'yuzu', x: 1590, y: 420 },
     { kind: 'sign', say: 'summer', x: 196 },
     { kind: 'sign', say: 'swan', x: 1390, y: 1846 },
     { kind: 'sign', say: 'splash', x: 2030, y: 1846 },
@@ -173,12 +173,9 @@ export default {
   lamps: [
     { x: 1040, y: 1440, c: '#ffd0a0', art: 'paper' }, { x: 1250, y: 1430, c: '#ffd0a0', art: 'paper' },
     { x: 1560, y: 1430, c: '#ffd0a0', art: 'paper' }, { x: 1800, y: 1440, c: '#ffd0a0', art: 'paper' },
-    { x: 262, y: 1966, c: '#ffb4c4', art: 'lolly' }, { x: 1192, y: 1966, c: '#ffe08a', art: 'lolly' }, { x: 2430, y: 1966, c: '#a8f0d0', art: 'lolly' }, { x: 2950, y: 1966, c: '#ffb4c4', art: 'lolly' },
-    { x: 850, y: 1606, c: '#ffe08a', art: 'lolly' }, { x: 2160, y: 1606, c: '#ffb4c4', art: 'lolly' },
-    { x: 1330, y: 1326, c: '#a8f0d0', art: 'lolly' }, { x: 1560, y: 1326, c: '#ffb4c4', art: 'lolly' },
-    { x: 830, y: 1086, c: '#ffe08a', art: 'lolly' }, { x: 1760, y: 1086, c: '#ffb4c4', art: 'lolly' },
-    { x: 960, y: 846, c: '#ffb4c4', art: 'lolly' }, { x: 2050, y: 846, c: '#ffe08a', art: 'lolly' },
-    { x: 1210, y: 606, c: '#a8f0d0', art: 'lolly' }, { x: 1240, y: 386, c: '#ffe08a', art: 'lolly' }, { x: 1720, y: 386, c: '#ffb4c4', art: 'lolly' },
+    { x: 262, y: 1966, c: '#ffb4c4', art: 'lolly' }, { x: 2430, y: 1966, c: '#ffe08a', art: 'lolly' }, { x: 2160, y: 1606, c: '#a8f0d0', art: 'lolly' },
+    { x: 1400, y: 1326, c: '#ffb4c4', art: 'lolly' }, { x: 1780, y: 1086, c: '#ffe08a', art: 'lolly' }, { x: 2050, y: 846, c: '#a8f0d0', art: 'lolly' },
+    { x: 1210, y: 606, c: '#ffb4c4', art: 'lolly' }, { x: 1720, y: 386, c: '#ffe08a', art: 'lolly' },
   ],
   spirit: { x: 1500, y: 1000 },
   habitats: { yukionna: { play: true, naps: true, home: { x: 1400, y: 1640 } }, snowgirl: { play: true }, yeticub: { naps: true }, ermine: {} },

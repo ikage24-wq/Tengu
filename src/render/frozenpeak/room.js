@@ -3,12 +3,11 @@
 // women keep in there, and its two doors. Painted once in the map's own frame (props with their foot on 0, 0);
 // index.js moves what moves.
 import { piece } from '../bossart/kit.js';
-import { letterWords, lettersReady } from '../lettering.js';
+import { iceWord } from './letters.js';
 import { ROOM, POND, HALF } from './layout.js';
 import { rgba, mixHex, lin, rad, poly, ell, soft, curve, rng, box, CORAL, LEMON, WOOD } from './paint.js';
 
-const WOODLINE = '#7a5344';
-const words = (key) => `${key}:${lettersReady() ? 1 : 0}`;
+const WOODLINE = '#946a66';
 const GRASS = ['#d8f0a0', '#a6d97c', '#6fb868', '#4a8f62'];
 
 // the cut itself, its top corners round (`d` inside it)
@@ -156,7 +155,7 @@ export const deckChair = () => piece('fp:deckchair', [-36, -48, 36, 4], (P) => {
   P.add(poly([[-30, 1], [-26.6, 1], [15, -43], [12, -45]]), WOOD[1], true, o);
   P.add(poly([[26, 1], [29.6, 1], [-12, -27], [-15, -25]]), WOOD[0], true, o);
   const c = curve([[14, -43], [18, -40], [6, -20], [-6, -13], [-24, -19], [-26, -22], [-22, -23.6], [-6, -18.6], [2, -24]]);
-  P.add(c, '#fff8ea', true, { lc: '#3f8f8c', lw: 1.3 });
+  P.add(c, '#fff8ea', true, { lc: '#5ba3a0', lw: 1.3 });
   for (const [p, q] of [[[12, -38], [7, -30]], [[2, -24], [-2, -14]], [[-12, -22], [-14, -14]]]) P.band(c, [p, [(p[0] + q[0]) / 2 + 1, (p[1] + q[1]) / 2], q], 5, '#8fd8cc');
   P.add(box(-29, -2, 30, 1.2, 1.6), WOOD[0], true, o);
 });
@@ -225,14 +224,14 @@ export const flowerHead = () => piece('fp:flowers:head', [-17, -17, 17, 17], (P)
   P.detail(ell(-2, -2.4, 2.4, 1.8), rgba('#ffe0b4', 0.5));
 });
 export const STALL_CONES = [[-30, -50, 0], [-12, -50, 1], [6, -50, 2]];
-export const stallPiece = () => piece(words('fp:stall'), [-66, -112, 66, 4], (P) => {
+export const stallPiece = () => piece('fp:stall', [-66, -112, 66, 4], (P) => {
   const o = { lc: '#8a5f52', lw: 1.5 };
   for (const x of [-52, 52]) P.add(box(x - 2.6, -90, x + 2.6, 1, 1.6), WOOD[0], true, { ...o, lw: 1.3 });
   P.add(box(-58, -38, 58, 2, 4), lin(0, -38, 0, 2, [[0, '#fff3dc'], [1, '#f2d3ac']]), true, o);
   for (const x of [-38, -19, 0, 19, 38]) P.stroke([[x, -33], [x, 0]], rgba('#c99a70', 0.45), 1.2);
   P.add(box(-62, -44, 62, -36, 3), WOOD[0], true, o);
-  letterWords(P, 0, -21, 'SNOW CONES', 'fpStall', 100);
-  letterWords(P, 0, -9, '(warm)', 'fpStallSmall', 60);
+  iceWord(P, 'SNOW CONES', 0, -17, 12, { c: '#d9604f', lip: null, max: 100 });
+  iceWord(P, 'WARM', 0, -6, 7, { c: '#8a6cb0', lip: null });
   // bottles of syrup
   for (const [x, c] of [[26, '#ff8fa0'], [35, '#ffd45e'], [44, '#8fd8cc']]) {
     P.add(curve([[x - 3.6, -44], [x - 3.6, -55], [x - 1.4, -60], [x + 1.4, -60], [x + 3.6, -55], [x + 3.6, -44]]), c, true, { lc: mixHex(c, '#7a4a52', 0.5), lw: 1 });
@@ -243,10 +242,19 @@ export const stallPiece = () => piece(words('fp:stall'), [-66, -112, 66, 4], (P)
   for (const x of [-53, -11, 32]) P.detail(ell(x, -93, 10, 20), CORAL, { clip: A });
   for (const x of [-32, 11, 53]) P.detail(ell(x, -93, 10, 20), '#ffd98a', { clip: A });
 }, { out: '#8a5f52', lw: 1.5 });
-export const snowCone = (k) => piece(`fp:stall:cone:${k}`, [-8, -14, 8, 12], (P) => {
-  const c = ['#ff9db0', '#ffdc72', '#9fe0d2'][k];
-  P.add(soft([[-5.4, -2], [5.4, -2], [0, 10]], 2), '#fff6ea', true, { lc: '#a98a70', lw: 1.1 });
-  P.add(curve([[-6.6, -1.6], [-6, -9], [0, -12.4], [6, -9], [6.6, -1.6], [0, 0]]), lin(0, -12, 0, 0, [[0, '#ffffff'], [1, c]]), true, { lc: mixHex(c, '#7a4a52', 0.5), lw: 1.1 });
+export const snowCone = (k) => piece(`fp:stall:cone:${k}`, [-9, -16, 9, 14], (P) => {
+  const c = ['#ff8da6', '#ffcf5c', '#7fd2c4'][k];
+  const e = mixHex(c, '#6a4a80', 0.45);
+  // a heap of shaved ice, its syrup soaked in from the top and run down one side
+  const h = curve([[-7.2, -1], [-7.8, -5.6], [-4.8, -10], [-1, -13.6], [3.4, -11.6], [7, -7.6], [7.4, -1], [0, 1]]);
+  P.add(h, lin(-5, -13, 5, 1, [[0, '#ffffff'], [0.6, '#f4f5ff'], [1, '#cfd3ee']]), true, { lc: e, lw: 1.1 });
+  P.detail(curve([[-8.4, -5], [-5, -11], [-1, -15], [4, -12.6], [8.6, -8], [8.6, -3], [5.6, -0.4], [4.2, -4.4], [1.4, -2.6], [-1.4, -6], [-4.4, -3.8], [-6, -6]]), lin(-5, -13, 6, 0, [[0, mixHex(c, '#ffffff', 0.35)], [1, c]]), { clip: h });
+  for (const [x, y] of [[-3.4, -8.6], [1.8, -10], [4.6, -6.4], [0, -6.8]]) P.detail(ell(x, y, 1, 0.6, -0.5), rgba('#ffffff', 0.75), { clip: h });
+  // its paper cone, rolled: the lap of it, its fold of shade
+  const p = poly([[-6.8, -1.6], [6.8, -1.6], [1.2, 12], [-0.6, 12]]);
+  P.add(p, lin(-6, 0, 6, 2, [[0, '#ffffff'], [0.5, '#fff3e4'], [1, '#e0c4c8']]), true, { lc: '#b08a86', lw: 1.1 });
+  P.detail(poly([[1.6, -2], [7, -2], [0.8, 12.4], [0.2, 12.4]]), rgba(c, 0.5), { clip: p });
+  P.detail(ell(0, -1.2, 7, 1.2), rgba('#9a6a8c', 0.2), { clip: p });
 });
 
 // ---------- its doors ----------
@@ -267,25 +275,25 @@ export const doorFrame = () => piece('fp:rdoor:frame', [-HALF.door, -92, HALF.do
   P.detail(curve([[-34, -62], [-30, -84], [0, -90], [30, -84], [34, -62], [22, -76], [0, -82], [-22, -76]]), '#ffffff');
 });
 // its leaf, hinged on x = 0 and lying out to +x (drawn narrower as it opens)
-export const doorLeaf = () => piece(words('fp:rdoor:leaf'), [-3, -DOOR.h - 2, DOOR.w + 3, 4], (P) => {
+export const doorLeaf = () => piece('fp:rdoor:leaf', [-3, -DOOR.h - 2, DOOR.w + 3, 4], (P) => {
   const w = DOOR.w;
   const d = arch(w - 3, DOOR.h - 2, w / 2);
-  P.add(d, lin(0, -72, 0, 2, [[0, '#8fd8cc'], [0.6, '#63bcb6'], [1, '#4a9fa4']]), true, { lc: '#2f6f7c', lw: 1.5 });
-  for (const x of [12, 23, 34]) P.stroke([[x, -66], [x, 0]], rgba('#2f6f7c', 0.3), 1.2, { clip: d });
+  P.add(d, lin(0, -72, 0, 2, [[0, '#8fd8cc'], [0.6, '#63bcb6'], [1, '#4a9fa4']]), true, { lc: '#4a8490', lw: 1.5 });
+  for (const x of [12, 23, 34]) P.stroke([[x, -66], [x, 0]], rgba('#4a8490', 0.3), 1.2, { clip: d });
   P.stroke([[4, -50], [5, -4]], rgba('#ffffff', 0.5), 2, { clip: d });
   // its porthole, warm
-  P.add(ell(w / 2, -54, 8.6, 8.6), rad(w / 2, -54, 9, [[0, '#fffbe0'], [1, '#ffcf7c']]), true, { lc: '#2f6f7c', lw: 1.4 });
+  P.add(ell(w / 2, -54, 8.6, 8.6), rad(w / 2, -54, 9, [[0, '#fffbe0'], [1, '#ffcf7c']]), true, { lc: '#4a8490', lw: 1.4 });
   P.stroke([[w / 2 - 8, -54], [w / 2 + 8, -54]], '#eafaf6', 1.6);
   P.stroke([[w / 2, -62], [w / 2, -46]], '#eafaf6', 1.6);
   // its board
   P.stroke([[w / 2 - 12, -40], [w / 2, -44.6], [w / 2 + 12, -40]], '#fff4dc', 1.2);
   P.add(box(5, -40, w - 5, -20, 3), '#fffaf0', true, { lc: '#b0575a', lw: 1.2 });
-  letterWords(P, w / 2, -34.6, 'MEMBERS', 'fpTag', w - 13);
-  letterWords(P, w / 2, -26, 'ONLY', 'fpTag', w - 13);
+  iceWord(P, 'MEMBERS', w / 2, -31.4, 6.6, { c: '#c0606a', lip: null, max: w - 14 });
+  iceWord(P, 'ONLY', w / 2, -22.8, 6.6, { c: '#c0606a', lip: null, max: w - 14 });
   P.add(ell(w - 8, -14, 2.6, 2.6), '#ffd86a', true, { lc: '#a8793a', lw: 1 });
   // frost grown in from its edges
   P.detail(curve([[0, 2], [0, -14], [6, -7], [14, -3], [24, -2], [34, -4], [w, -12], [w, 2]]), rgba('#ffffff', 0.9), { clip: d });
-}, { out: '#2f6f7c', lw: 1.5 });
+}, { out: '#4a8490', lw: 1.5 });
 
 // the pond's near edge, in front of whoever wades in it
 export const pondLip = (L) => piece(`fp:pond:lip:${L.id}`, [L.FLOOR.b0 - 12, L.FLOOR.y - 14, L.FLOOR.b1 + 12, L.FLOOR.y + 16], (P) => {
@@ -301,15 +309,6 @@ export const pondLip = (L) => piece(`fp:pond:lip:${L.id}`, [L.FLOOR.b0 - 12, L.F
     P.add(ell(m + Math.cos(t) * (h + 1), sy, s, s * 0.62), lin(0, sy - 6, 0, sy + 6, [[0, '#fff8ea'], [1, '#dcc7aa']]), true, { lc: '#a98a70', lw: 1.1 });
   }
 });
-export const bathDuck = () => piece('fp:pond:duck', [-11, -16, 12, 5], (P) => {
-  const o = { lc: '#b07f36', lw: 1.2 };
-  P.add(curve([[-9, -2], [-3, -6], [4, -5], [11, -8], [9, 1], [1, 3.4], [-6, 3]]), '#ffd95e', true, o);
-  P.add(ell(-4, -9, 5, 4.8), '#ffe27a', true, o);
-  P.add(curve([[-8, -9.4], [-11, -8], [-8, -6.6]]), '#ff9350', true, { ...o, lw: 0.9 });
-  P.detail(ell(-5.2, -10, 0.9, 1.1), '#5a4a3a');
-  // (its sunglasses: she lent it a pair)
-  P.stroke([[-8, -10.4], [-2.6, -10.2]], '#4a4486', 2.2);
-});
 export const sailPiece = () => piece('fp:room:sail:far', [-16, -26, 16, 7], (P) => {
   P.detail(curve([[-13, -1], [0, 0], [13, -1], [9, 4], [-8, 4]]), '#fff8ea');
   P.detail(soft([[-1, -23], [-1, -3], [-12, -3]], 3), '#ffffff');
@@ -319,14 +318,8 @@ export const puffCloud = (k) => piece(`fp:room:cloud:far:${k}`, [-40, -18, 40, 1
   const at = k ? [[-20, 3, 9], [-6, -3, 12], [10, -1, 10], [23, 4, 7]] : [[-26, 4, 8], [-12, -2, 11], [5, -6, 13], [20, 0, 10], [31, 5, 6]];
   for (const [x, y, s] of at) P.detail(ell(x, y, s * 1.16, s * 0.84), lin(0, -18, 0, 12, [[0, '#ffffff'], [1, '#eaf6f8']]));
 });
-export const butterfly = (k) => piece(`fp:room:butterfly:${k}`, [0, -8, 9, 7], (P) => {
-  // one side of it: a wing, folded live
-  const c = k ? '#ffd26a' : '#ffa6c4';
-  P.add(curve([[0.4, 0], [3, -6.6], [8, -6], [7, -1], [0.8, 0.4]]), c, true, { lc: mixHex(c, '#7a4a72', 0.5), lw: 0.9 });
-  P.add(curve([[0.4, 0.4], [6, 0.6], [6.4, 4.6], [2.6, 5.4]]), mixHex(c, '#ffffff', 0.3), true, { lc: mixHex(c, '#7a4a72', 0.5), lw: 0.9 });
-});
 
 export const roomPieces = (L) => [
   ...roomTiles(L).flatMap(([a, b]) => [viewPiece(L, a, b), lawnPiece(L, a, b), rimPiece(L, a, b)]), sunRays(), sunPiece(), ...[0, 1, 2, 3].map(paperPiece), deckChair(), chairTowel(), loungerPiece(), parasolPole(), parasolTop(), stalksPiece(), flowerHead(),
-  stallPiece(), ...[0, 1, 2].map(snowCone), doorFrame(), doorLeaf(), pondLip(L), bathDuck(), sailPiece(), puffCloud(0), puffCloud(1), butterfly(0), butterfly(1),
+  stallPiece(), ...[0, 1, 2].map(snowCone), doorFrame(), doorLeaf(), pondLip(L), sailPiece(), puffCloud(0), puffCloud(1),
 ];

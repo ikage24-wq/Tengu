@@ -50,8 +50,8 @@ export const groundY = (L, x) => lineY(L.TERRAIN, x);
 export const ROOM = { rim: 26, turf: 14, arch: 70 };
 export const POND = { back: -18, surf: -8, lip: 3 };
 export const HALF = {
-  sign: 30, castle: 26, lifeguard: 34, glass: 34, jug: 40, cart: 58, kiteflyer: 24, badminton: 86, paddling: 42, campfire: 84,
-  sunset: 70, rockets: 46, chair: 34, lounger: 66, parasol: 30, flowers: 30, stall: 62, door: 34, lolly: 9, fox: 16, post: 12, hatch: 27,
+  sign: 30, castle: 26, lifeguard: 34, glass: 34, jug: 40, cart: 62, reel: 20, badminton: 86, paddling: 42, campfire: 84,
+  sunset: 70, rockets: 46, chair: 34, lounger: 66, parasol: 30, flowers: 30, stall: 62, door: 34, lolly: 9, yuzu: 16, post: 12, hatch: 27,
 };
 const CLIMB_FOOT = 15;
 const SPOT_HALF = 36;
@@ -136,7 +136,7 @@ function build(map) {
   lock(L, map);
   return L;
 }
-const ONES = ['castle', 'lifeguard', 'glass', 'jug', 'cart', 'kiteflyer', 'badminton', 'paddling', 'campfire', 'sunset', 'rockets', 'parasol', 'flowers', 'stall', 'fox'];
+const ONES = ['castle', 'lifeguard', 'glass', 'jug', 'cart', 'reel', 'badminton', 'paddling', 'campfire', 'sunset', 'rockets', 'parasol', 'flowers', 'stall', 'yuzu'];
 
 // Every floor you stand on above the ground.
 export function floorsUp(L) {
@@ -208,23 +208,23 @@ const DOOR_THINGS = {
 };
 const PROP_THINGS = {
   castle: ['a sandcastle with its flag, stopped with the tide one wave away', 'its paper flag flaps while you stand by it and stops again as you go; the frost on its towers glints along them', { low: true }],
-  lifeguard: ['the lifeguard, a snowman in his tall chair: NO MOVING', 'his head turns to keep an eye on you wherever you go; he puffs his whistle when you run past; his cap\'s brim lifts in the wind'],
+  lifeguard: ['the lifeguard\'s tall chair, nobody in it but the snow: NO RUNNING, NO MOVING', 'his whistle swings as you pass and settles; run by and it lifts on its cord and blows itself; the cap on the post tips in the gusts'],
   glass: ['the great glass the lemonade is being poured into', 'bubbles rise through it whenever it thaws, its straw turns round the rim, and the light in it breathes gold'],
   jug: ['the lemonade jug, stopped halfway through pouring', 'the light slides through the lemonade; the pour runs again while you stand by it or the day is on'],
-  cart: ['the ice-cream cart, its jingle stopped in the air over it', 'the frozen notes turn on their spots; while the day runs they march off along the tune and its wheel of cones goes round'],
-  kiteflyer: ['a snow child flying a kite, leaning back on the string', 'the child leans and gives with the string, the scarf lifting; the kite above swings as far as the string lets it'],
-  badminton: ['two snowfolk at badminton, the shuttlecock stopped over the net', 'the net breathes in the wind; stand by them and the rally goes on, over and back, each swinging to meet it'],
-  paddling: ['a snow child stopped in mid-leap over the paddling pool', 'the pool\'s light wobbles up the child\'s side; the leap finishes with a splash, and starts again, while the day runs', { low: true }],
-  campfire: ['the campfire, its flames stopped like amber glass, two snowfolk sat well back with marshmallows', 'the light in the flames breathes; they lick up again, and the marshmallows turn, when you stand by it'],
-  sunset: ['the sunset, kept in a slab, two snowfolk on the bench in front of it', 'its light ripples slowly on its little sea; while the day runs the sun goes down, nearly, and is put back'],
-  rockets: ['a crate of rockets, a snowman with a lit match and one mitten in his ear', 'the fuse\'s spark crawls and sparkles; while the day runs it fizzes right along and a little rocket goes up'],
+  cart: ['the ice cream cart: ICES, OUT OF ICE', 'its brass bell swings as you pass and in each gust; while it\'s warm it swings back and rings, for nobody'],
+  reel: ['a kite\'s reel pegged down in the snow, its kite still up', 'the kite pulls and the reel runs round after it, then winds back'],
+  badminton: ['two rackets stood in the snow either side of their net, the shuttlecock stopped over it', 'stand by them and the rally goes on without anybody: each racket leans back, whips over to meet the shuttle and shivers still'],
+  paddling: ['a paddling pool with somebody\'s splash stopped in it, and nobody', 'the splash drops back in, the water dips, and up it goes again a little too high, while it\'s warm', { low: true }],
+  campfire: ['the campfire, its flames stopped like amber glass, two marshmallows on sticks over it and two stumps, a blanket left on one', 'the light in the flames breathes; they lick up again, and the marshmallows sag and plump, when you stand by it'],
+  sunset: ['the sunset, kept in a slab, and two hats side by side on the bench in front of it', 'its light ripples on its little sea; the sun goes down, nearly, and is put back, and the hats dip and hop with it'],
+  rockets: ['a crate of rockets, a match left burning in the snow, and the ear muffs nobody took', 'the match\'s flame leans with the gusts; the fuse\'s spark crawls; while it\'s warm it fizzes along, a rocket shudders and goes, and the ear muffs jump'],
   parasol: ['the beach parasol by the warm pond', 'its scalloped edge ripples in the warm air and its shade sways over the grass'],
   flowers: ['sunflowers turned to the paper sun', 'their heads nod, each on its own beat, and turn after the sun'],
   stall: ['the snow-cone stall: SNOW CONES (warm)', 'its awning\'s scallops sway; steam curls off the cones; syrup drips off one and melts'],
 };
 const SIGN_NAMES = {
-  summer: 'the sign at the foot: SUMMER, paused', swan: '10:02, A NICE SIT DOWN', splash: '10:06, CANNONBALL (nobody owned up)', hatch: 'SUNROOF, KEEP SHUT (it gets out)',
-  match: '3:15, MATCH POINT (since last August)', fire: '8:10, CAMPFIRE (quite safe)', sunset: '7:42, THE SUNSET (do not finish)', bang: '9:00, FIREWORKS (stand well back, stay there)', star: 'THE TAIL STAR (look down)',
+  summer: 'the sign at the foot: SUMMER, PAUSED', swan: '10:02, A NICE SIT', splash: '10:06, NOT ME', hatch: 'KEEP SHUT', match: '3:15, MATCH POINT',
+  fire: '8:10, QUITE SAFE', sunset: '7:42, NOT YET', bang: '9:00, STAND BACK', star: 'TAIL STAR, and an arrow down',
 };
 export function thingsOf(map) {
   const L = layoutOf(map);
