@@ -86,7 +86,8 @@ const mountain = (L, [x0, y0, x1, y1]) => piece(`fp:mount:${L.id}:${x0}:${y0}`, 
   const r = rng(411);
   const N = 15;
   let u0 = 0;
-  const T = tone((y0 + y1) / 2);
+  // (their colour runs with the height like the ice's own, so two stretches of it agree where they meet)
+  const hue = (key, al) => lin(0, top, 0, HOURS[0], HOURS.map((h) => [(h - top) / span, rgba(tone(h)[key], al)]).reverse());
   for (let i = 0; i < N; i++) {
     const u1 = i === N - 1 ? 1.02 : (i + 1) / N + (r() - 0.5) * 0.035;
     const k = r();
@@ -98,9 +99,9 @@ const mountain = (L, [x0, y0, x1, y1]) => piece(`fp:mount:${L.id}:${x0}:${y0}`, 
     }
     u0 = u1;
     if (!a.some(([x], q) => x < x1 + 40 && b[q][0] > x0 - 40)) continue;
-    P.detail(poly([...a, ...b.slice().reverse()]), rgba(i % 2 ? T.deep : T.hi, i % 2 ? 0.1 + k * 0.08 : 0.12 + k * 0.1), { clip: body, blur: 2 });
+    P.detail(poly([...a, ...b.slice().reverse()]), hue(i % 2 ? 'deep' : 'hi', i % 2 ? 0.1 + k * 0.08 : 0.12 + k * 0.1), { clip: body, blur: 2 });
     P.band(body, a.map(([x, y]) => [x + 5, y]), () => 7 + k * 8, rgba('#ffffff', 0.2), { blur: 3, n: 2 });
-    P.band(body, b.map(([x, y]) => [x - 10, y]), () => 12 + k * 12, rgba(T.deep, 0.22), { blur: 6, n: 2 });
+    P.band(body, b.map(([x, y]) => [x - 10, y]), () => 12 + k * 12, hue('deep', 0.22), { blur: 6, n: 2 });
   }
   // what light is in it: the summer room's warmth, and the evening's fire and sunset on the ledges in front of it
   const R = L.ROOM;
@@ -244,7 +245,8 @@ const seaFloor = (L, x0, x1) => piece(`fp:ground:${L.id}:${x0}`, [x0, L.GY - 22,
   }
   // light held in the ice: long soft slants
   for (let i = 0; i < 5; i++) {
-    const x = x0 + ((i + r()) * (x1 - x0)) / 5;
+    // (whole ones only: none runs over the strip's end)
+    const x = x0 + 32 + ((i + r()) * (x1 - x0 - 60)) / 5;
     if (x < shore + 60) continue;
     sheen(P, all, [[x + 16, GY + 8], [x, GY + 34], [x - 22, GY + 72]], 5 + r() * 5, rgba('#ffffff', 0.28), { blur: 2 });
   }

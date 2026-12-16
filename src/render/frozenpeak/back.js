@@ -38,14 +38,51 @@ const both = (ctx, pc, x, y) => {
   ctx.restore();
 };
 
-// The bergs: big smooth shapes, each with its own colour deep in it. [x, width, height, colour, seed]
+// What's stopped deep in each berg, soft through the ice: somebody else's summer, gone by. (x, y: its middle; q: its size)
+const soft = (P, c, d, fill, a = 0.62) => P.detail(d, rgba(fill, a), { clip: c, blur: 0.6 });
+const KEPT = {
+  parasol(P, c, x, y, q) {
+    P.stroke([[x, y - q * 0.5], [x + q * 0.1, y + q]], rgba('#a98f84', 0.55), 2, { clip: c });
+    const top = curve([[x - q, y - q * 0.1], [x - q * 0.66, y - q * 0.66], [x, y - q * 0.9], [x + q * 0.66, y - q * 0.66], [x + q, y - q * 0.1], [x + q * 0.5, y - q * 0.2], [x, y - q * 0.08], [x - q * 0.5, y - q * 0.2]]);
+    soft(P, c, top, '#fff2e8', 0.8);
+    for (const k of [-0.62, 0, 0.62]) P.detail(ell(x + k * q, y - q * 0.4, q * 0.15, q * 0.6), rgba(ROSE, 0.7), { clip: [c, top], blur: 0.6 });
+  },
+  duck(P, c, x, y, q) {
+    soft(P, c, curve([[x - q * 0.9, y - q * 0.16], [x - q * 0.4, y], [x + q * 0.3, y - q * 0.1], [x + q * 0.8, y + q * 0.1], [x + q * 0.6, y + q * 0.7], [x - q * 0.3, y + q * 0.76], [x - q * 0.84, y + q * 0.4]]), LEMON, 0.85);
+    soft(P, c, ell(x + q * 0.42, y - q * 0.42, q * 0.46, q * 0.44), LEMON, 0.85);
+    soft(P, c, ell(x + q * 0.94, y - q * 0.36, q * 0.2, q * 0.12), CORAL, 0.7);
+  },
+  boat(P, c, x, y, q) {
+    soft(P, c, curve([[x - q, y + q * 0.4], [x, y + q * 0.36], [x + q, y + q * 0.4], [x + q * 0.64, y + q * 0.78], [x - q * 0.6, y + q * 0.78]]), CORAL, 0.62);
+    soft(P, c, curve([[x - q * 0.08, y - q], [x - q * 0.1, y + q * 0.24], [x - q * 0.8, y + q * 0.24], [x - q * 0.5, y - q * 0.4]]), '#ffffff', 0.8);
+    soft(P, c, curve([[x + q * 0.1, y - q * 0.7], [x + q * 0.58, y - q * 0.16], [x + q * 0.66, y + q * 0.24], [x + q * 0.1, y + q * 0.24]]), MINT, 0.9);
+  },
+  ball(P, c, x, y, q) {
+    const b = ell(x, y, q * 0.8, q * 0.8);
+    soft(P, c, b, '#ffffff', 0.8);
+    for (const [dx, col] of [[-0.6, CORAL], [0, LEMON], [0.6, '#8fc8ea']]) P.detail(ell(x + dx * q, y, q * 0.17, q * 0.8), rgba(col, 0.72), { clip: [c, b], blur: 0.6 });
+  },
+  cone(P, c, x, y, q) {
+    soft(P, c, curve([[x - q * 0.42, y], [x + q * 0.42, y], [x + q * 0.1, y + q * 0.94], [x - q * 0.1, y + q * 0.94]]), '#e8b98a', 0.75);
+    soft(P, c, ell(x, y - q * 0.2, q * 0.54, q * 0.46), '#cdb8f6', 0.85);
+    soft(P, c, ell(x + q * 0.04, y - q * 0.74, q * 0.4, q * 0.36), ROSE, 0.75);
+  },
+  hat(P, c, x, y, q) {
+    soft(P, c, ell(x, y + q * 0.3, q, q * 0.28), LEMON, 0.82);
+    soft(P, c, curve([[x - q * 0.5, y + q * 0.24], [x - q * 0.4, y - q * 0.4], [x, y - q * 0.56], [x + q * 0.4, y - q * 0.4], [x + q * 0.5, y + q * 0.24]]), LEMON, 0.9);
+    P.stroke([[x - q * 0.5, y + q * 0.12], [x, y + q * 0.2], [x + q * 0.5, y + q * 0.12]], rgba(CORAL, 0.66), q * 0.16, { clip: c });
+  },
+};
+const IN = [null, 'parasol', 'duck', 'boat', 'ball', 'cone', 'hat'];
+// The bergs: big smooth shapes, each with its own thing deep in it. [x, width, height, colour, seed]
 const BERGS = [[40, 170, 120, ROSE, 1], [236, 120, 78, LEMON, 2], [392, 230, 168, MINT, 3], [640, 140, 92, CORAL, 4], [800, 200, 142, '#b9a2f2', 5], [985, 130, 84, LEMON, 6]];
 const bergPiece = ([, w, h, c, s]) => piece(`fp:berg:far:${s}`, [-w / 2 - 8, -h - 8, w / 2 + 8, 34], (P) => {
   const r = rng(s * 77);
   const k = r() * 0.3 - 0.15;
   const top = curve([[-w * 0.5, 1], [-w * 0.47, -h * 0.24], [-w * 0.36, -h * 0.4], [-w * (0.26 - k), -h * 0.82], [-w * (0.08 - k), -h], [w * (0.1 + k), -h * 0.94], [w * (0.2 + k), -h * 0.66], [w * 0.34, -h * 0.58], [w * 0.44, -h * 0.26], [w * 0.5, 1], [w * 0.24, 7], [0, 9], [-w * 0.26, 7]]);
   P.add(top, lin(0, -h, 0, 9, [[0, '#ffffff'], [0.4, '#dff3f6'], [1, '#a9dbe6']]), true, { lc: '#8fbfd4', lw: 1.2 });
-  P.glow(top, w * 0.06, -h * 0.26, w * 0.42, c, 0.72);
+  P.glow(top, w * 0.02, -h * 0.34, w * 0.4, mixHex(c, '#ffffff', 0.55), 0.5);
+  KEPT[IN[s]](P, top, w * 0.02, -h * 0.34, Math.min(w * 0.19, h * 0.26));
   P.band(top, [[-w * (0.14 - k), -h * 0.96], [-w * 0.2, -h * 0.5], [-w * 0.3, 10]], (u) => w * 0.07 * Math.sin(Math.PI * clamp(u, 0.04, 0.96)), rgba('#ffffff', 0.6), { blur: 2 });
   P.band(top, [[w * (0.12 + k), -h * 0.9], [w * 0.22, -h * 0.4], [w * 0.34, 16]], () => w * 0.09, rgba('#7fb6d2', 0.3), { blur: 5 });
   sheen(P, top, [[w * 0.02, -h * 0.7], [-w * 0.05, -h * 0.4], [-w * 0.1, -h * 0.1]], w * 0.03, rgba('#ffffff', 0.7), { blur: 0.6 });
