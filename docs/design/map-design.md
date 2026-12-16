@@ -159,6 +159,13 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
   and dark stone over water needs the light coming off it.**
 - Went wrong at first: the moon shone through a far tower. **Look at what passes in front of the moon.**
 
+**The Gilded Kettle, Coinbridge's inn (2026-12-17).** The inn is a kettle, so its room is the inside of one.
+- Worked: the outside decides the inside (the round windows, the copper dome), so the door joins two halves of one thing.
+- Worked: one pipe from the fireplace to the bar. The boil starts at one end of the room and whistles at the other.
+- Went wrong at first: cups hung straight down by their handles read as padlocks. **Hang a cup on its side, mouth showing.**
+- Went wrong at first: the room never knew it was night. **Under a roof `map.night` is always 0; a room's windows and lamps
+  go by `map.outsideNight`, and the room paints its own evening.**
+
 **Lantern Lagoon (2026-12-16).** A fishing town that built its own fish out of paper.
 - Worked: one trade, one material. Every building is a lantern fish, and one of them (the whale) is caught half made, so
   you see how the others were done.

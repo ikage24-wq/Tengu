@@ -2,7 +2,7 @@
 // node tools/ship.mjs --write (`npm version` runs it); never edit by hand.
 self.TENGU_WEBAPP = {
  "version": "0.1.11",
- "bytes": 135472448,
+ "bytes": 136283783,
  "files": [
   "assets/audio/amb/cauldron.mp3",
   "assets/audio/amb/cave.mp3",
@@ -1242,6 +1242,10 @@ self.TENGU_WEBAPP = {
   "src/render/ghostmaid/index.js",
   "src/render/ghostmaid/jellybase.js",
   "src/render/ghosts.js",
+  "src/render/gildedkettle/bar.js",
+  "src/render/gildedkettle/hearth.js",
+  "src/render/gildedkettle/index.js",
+  "src/render/gildedkettle/room.js",
   "src/render/glasssnail/gear.js",
   "src/render/glasssnail/head.js",
   "src/render/glasssnail/index.js",
