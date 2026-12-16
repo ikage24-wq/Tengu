@@ -115,17 +115,17 @@ export const TOWNSFOLK = {
   ],
   grove: [
     { id: 'gv-student1', name: 'Luma', kind: 'person', seed: 19, look: { outfitColor: '#e0cfff' }, gear: { weapon: { id: 'staff_50' } },
-      act: { type: 'cast', x: 1740, facing: 1 }, lines: ['Sparkle... sparkle...', 'I made it glow!'] },
+      act: { type: 'cast', x: 1796, facing: 1 }, lines: ['Sparkle... sparkle...', 'I made it glow! How do I make it stop?'] },
     { id: 'gv-student2', name: 'Orrin', kind: 'person', seed: 31, look: { outfitColor: '#bfe0ff' }, gear: { weapon: { id: 'staff_50' } },
-      act: { type: 'cast', x: 1865, facing: -1, offset: 1.4 }, lines: ['Was that supposed to happen?', 'The runes are warm tonight.'] },
+      act: { type: 'cast', x: 1886, facing: -1, offset: 1.4 }, lines: ['Was that supposed to happen?', 'The runes are warm tonight.'] },
     { id: 'gv-reader', name: 'Sage Ilsa', kind: 'person', seed: 44, look: { outfitColor: '#c9a6ff', hairColor: '#e9ebfa' },
-      act: { type: 'read', x: 1620, facing: -1 }, lines: ['Hmm, chapter seven...', 'The moonstones remember everything.'] },
+      act: { type: 'read', x: 604, facing: -1 }, lines: ['Hmm, chapter seven... oh. It flew off.', 'The books come back when they\'re ready.'] },
     { id: 'gv-lamp', name: 'Fen', kind: 'person', seed: 56, look: { outfitColor: '#fff3a6' },
-      act: { type: 'stroll', a: 120, b: 680, speed: 16, pause: 4 }, lines: ['Another lantern, another wish.', 'Lovely glow tonight.'], greet: ['Evening!', 'Watch the roots, traveller.'] },
-    // (asleep on the Moon Tree's west bough, beside the tree house)
-    { id: 'gv-cat', kind: 'cat', seed: 8, look: { coat: '#3b3650' }, act: { type: 'nap', x: 1560, y: 600 } },
+      act: { type: 'stroll', a: 150, b: 390, speed: 16, pause: 4 }, lines: ['Fifteen spells. No, sixteen. No...', 'I only count them. Stopping them is somebody else.'], greet: ['Evening! Mind the broom.', 'If it floats, it\'s probably fine.'] },
+    // (asleep on the Moon Tree's west bough)
+    { id: 'gv-cat', kind: 'cat', seed: 8, look: { coat: '#3b3650' }, act: { type: 'nap', x: 1800, y: 590 } },
     // Brewing a dreadful curse under the moon tree. It keeps coming out as a lullaby.
-    MALVINA({ id: 'gv-malvina', when: [18, 22], act: { type: 'gag', a: 2400, b: 2460, moves: [['vscheme', 'scheme', 2.2], ['vohoho', 'ohoho', 2.2], ['vfluster', 'fluster', 2.4]] },
+    MALVINA({ id: 'gv-malvina', when: [18, 22], act: { type: 'gag', a: 2430, b: 2490, moves: [['vscheme', 'scheme', 2.2], ['vohoho', 'ohoho', 2.2], ['vfluster', 'fluster', 2.4]] },
       lines: ['Double, double, toil and... towel and bubble? Elowen, how does it GO?', 'I have cursed this grove with ETERNAL SLEEP! ...The owls say they feel very rested.', 'Moonlight, nightshade, the tears of a— oh, it\'s chamomile again.', 'Fear the night, for Malvina walks it! ...Not too late. I like my sleep.'],
       greet: ['Ohoho! A night stroll, minion?', 'You! Fetch me an eye of newt! ...Or a grape. Similar shape.', 'Shh! The curse is nearly ready.'] }),
   ],

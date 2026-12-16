@@ -16,7 +16,7 @@ import { drawDockStreet } from './sunnydock/index.js';
 import { drawStoneStreet } from './stonewind/index.js';
 import { drawIronStreet } from './hotiron/index.js';
 import { drawRidgeStreet } from './moonlitridge/index.js';
-import { drawGroveStreet } from './moonleafgrove/index.js';
+import { drawLooseStreet } from './loosespell/index.js';
 import { drawRuinsStreet } from './twilightruins/index.js';
 import { drawShrineStreet } from './shrinepath/index.js';
 import { drawTeaStreet } from './teaterraces/index.js';
@@ -536,8 +536,8 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   if (drawLanternStreet(ctx, map, cam, width, time, hero)) return;
   // Ember Crag paints its own buildings, stove, bench and machine (render/hotiron/).
   if (drawIronStreet(ctx, map, cam, width, time, hero)) return;
-  // Moonleaf Grove paints its own buildings, stove, bench and machine (render/moonleafgrove/).
-  if (drawGroveStreet(ctx, map, cam, width, time, hero)) return;
+  // Moonleaf Grove paints its own buildings, stove, bench and machine (render/loosespell/).
+  if (drawLooseStreet(ctx, map, cam, width, time, hero)) return;
   const ground = (wx) => snap(groundAt(map, wx) - cam.y);
   const theme = map.theme;
   // Decks on posts: a town ledge standing on the street (`posts`), its timber legs and braces.

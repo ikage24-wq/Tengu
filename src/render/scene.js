@@ -23,7 +23,7 @@ import { drawSceneBack, drawSceneFront, fireflyLights, place, THEMES, setBumper,
 import { MAPS } from '../data/maps.js';
 import { roomLightHoles } from './roomsheet.js';
 import { moonTreeArt } from './townhouses.js';
-import { drawGroveTrunkOver } from './moonleafgrove/index.js';
+import { drawLooseTrunkOver } from './loosespell/index.js';
 import { drawFawnelle, keepFawnelle, talkWindowOn, forgetFawnelle } from './fawnelle/index.js';
 import { trustOf } from '../world/fawnelle.js';
 import { breezeFelt } from '../world/story.js';
@@ -963,8 +963,8 @@ function drawFawnelleBody(ctx, world, cam, time) {
     return;
   }
   drawFawnelle(ctx, n.x, gy, facing, cam.x, cam.y, time, { ...feel, alpha: c?.alpha ?? 1, lift: c?.lift ?? 0 });
-  // (the painted Grove's Moon Tree draws its own trunk over her as she hides behind it: render/moonleafgrove/)
-  if (drawGroveTrunkOver(ctx, world.map, cam, n.x)) return;
+  // (the painted Grove's Moon Tree draws its own trunk over her as she hides behind it: render/loosespell/)
+  if (drawLooseTrunkOver(ctx, world.map, cam, n.x)) return;
   const tree = world.map.townPieces?.find(([k]) => k === 'moontree')?.[1];
   if (tree != null && Math.abs(n.x - tree) < 44) {
     const tgy = groundAt(world.map, tree) - cam.y + 3;

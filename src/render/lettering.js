@@ -76,18 +76,6 @@ export const STYLES = {
   mrSign: { font: [700, 'normal', 'Mali', 7.5], fill: '#4a3a7a', line: null, spacing: 0.4, board: 'none' },
   mrPlea: { font: [700, 'normal', 'Cherry Swash', 8.5], fill: '#e05a6e', line: '#fff6f0', spacing: 0.6, board: 'none' },
   mrRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f4ff', line: '#4a427e', spacing: 0.5, board: 'plank', b: ['#e4e0fa', '#a8a0d8', '#5e5898'] },
-  // Moonleaf Grove (render/moonleafgrove/): Nim's ribbon board, Yuzu's plaque, Celeste's starry plaque, the Mage Tower's
-  // carved plaque, Posy's scalloped board, the candle crossing's warning plank, Nim's lost notice, the road signs.
-  mgNim: { font: [700, 'italic', 'Cormorant Garamond', 10], fill: '#fff6ff', line: '#7a4a8e', spacing: 0.6, board: 'ribbon', b: ['#f6c4e0', '#d08ab8', '#7a4a8e'] },
-  mgNote: { font: [700, 'normal', 'Mali', 4], fill: '#a05676', line: null, spacing: 0, board: 'none' },
-  mgYuzu: { font: [700, 'normal', 'Cherry Swash', 9], fill: '#fff4e8', line: '#8e3a2e', spacing: 0.8, board: 'plank', b: ['#ffd0b0', '#f08a6a', '#92463c'] },
-  mgCeleste: { font: [600, 'italic', 'Cormorant Garamond', 9], fill: '#fff4c0', line: '#2a2c66', spacing: 0.8, board: 'navy', b: ['#7e88d2', '#545aaa', '#2a2c66'] },
-  mgMage: { font: [900, 'normal', 'Fraunces', 8.5], fill: '#e8f6ff', line: '#2e3a78', spacing: 2, board: 'navy', b: ['#90a4e8', '#5a64c2', '#2e3a78'] },
-  mgParty: { font: [700, 'normal', 'Cherry Swash', 7.5], fill: '#ffffff', line: '#c45a86', spacing: 0.6, board: 'scallop', b: ['#ffe0ec', '#ff9ec0', '#c45a86'] },
-  mgWarn: { font: [800, 'normal', 'Fraunces', 6.5], fill: '#5a4a1a', line: null, spacing: 1, board: 'plank', b: ['#fff2b0', '#f0cc68', '#a8823a'] },
-  mgLost: { font: [700, 'normal', 'Cherry Swash', 7.5], fill: '#c0506e', line: null, spacing: 0.6, board: 'none' },
-  mgLostSmall: { font: [700, 'normal', 'Mali', 5], fill: '#6a5a8a', line: null, spacing: 0, board: 'none' },
-  mgRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f4ff', line: '#4a4280', spacing: 0.5, board: 'plank', b: ['#e0dcf8', '#a49cd8', '#5e5898'] },
   // Twilight Ruins (render/twilightruins/): the Moon Guard's stern stencilled orders (HALT!, the sentry board), the
   // politer afterthoughts in a sentry's own careful hand, the chalked tally, the road signs.
   trOrder: { font: [900, 'normal', 'Fraunces', 10], fill: '#b8424e', line: '#fff4e8', spacing: 1.6, board: 'none' },

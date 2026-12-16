@@ -222,3 +222,14 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
 - Went wrong at first: signs stood at head height and you stood in front of them. **Hang words about two heroes up.**
 - Went wrong at first: the remake took away the quiet place to fish. **List what each small job needs underfoot before the
   layout is drawn.**
+
+**Moonleaf Grove (2026-12-16).** A mage town where no spell ever quite switches off.
+- Worked: the landmark is a clock. The moon tree goes from dark to full while you're there, so the same place has eight looks.
+  **Let the biggest thing change slowly.**
+- Worked: one rule (nothing switches off) wrote every prop: each is something useful that's gone on too long. **A rule that
+  invents props is better than a list of props.**
+- Worked: two moving parts that never quite line up were hidden by a thing with its own story (a scarf). **Cover a join with
+  something somebody would have put there.**
+- Went wrong at first: the highest ledges were the quietest, since all the life was made for the street. **Give every high
+  place its own event; it's where people stop to look.**
+- Went wrong at first: things that fly about were each painted again for every copy. **A few pictures, many flyers.**

@@ -146,9 +146,9 @@ export const SWEETHEARTS = {
   },
   yuzu: {
     dateLines: { great: "Okay that was SO fun. You're not allowed to be this fun. It's my job!", good: 'Hee, not bad, human. Not bad at all. Again soon?', okay: "Pfft, you were hopeless. ...I had fun though. Don't tell anyone." },
-    id: 'yuzu', name: 'Yuzu', title: 'Playful Fox Spirit', map: 'grove', x: 580, color: '#ff7a4a',
+    id: 'yuzu', name: 'Yuzu', title: 'Playful Fox Spirit', map: 'grove', x: 732, color: '#ff7a4a',
     quests: ['yuzu_maps', 'yuzu_peak', 'yuzu_tail', 'yuzu_loved'],
-    house: 440,
+    house: 830,
     // At home late (world/goinghome.js): a friend, close, sweethearts.
     late: [
       "You came to MY house? At night? Bold. I like it. Sit on a cushion. Not that one, that's a trap.",
@@ -189,7 +189,7 @@ export const SWEETHEARTS = {
     dateLines: { great: "I didn't fall asleep once. That's how much I liked it.", good: 'Mm... that was nice. The stars seemed closer.', okay: 'That was sweet. Even the sleepy parts. Especially those.' },
     id: 'celeste', name: 'Celeste', title: 'Sleepy Stargazer', map: 'grove', x: 3350, color: '#4a4aa8',
     quests: ['celeste_pillow', 'celeste_kite', 'celeste_silk', 'celeste_dreamer'],
-    house: 3230,
+    house: 3260,
     // At home late (world/goinghome.js): a friend, close, sweethearts.
     late: [
       "Mm... oh, it's you. Come look, Saturn's up... I think. Or I dreamed it.",

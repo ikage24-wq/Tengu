@@ -1,86 +1,102 @@
-// Moonleaf Grove (remade from scratch 2026-12-06, docs/remakes/moonleaf-grove.md, the player's pick "A, Mind the
-// Candles"): painted (render/moonleafgrove/, `painted: 'moonleafgrove'`), 4000 wide. The mages' town in a moonlit wood,
-// grown round one enormous Moon Tree. Years ago Nim's floating candles got loose and nobody could catch them, so now
-// they are the town's street lights: they drift where they like and crowd under the tree's crown. West to east:
-// Lantern Lane on the woods road (the CANDLE CROSSING sign, Yuzu's house, the stove, Nim's Spells with her candle net
-// and her lost-and-found board, chanterelles at the root's foot); up the west root into the tree's lap, the Moon Tree
-// Plaza (Posy's board, the moon dial, the tree, the craft bench), homes out on its boughs and its crown a lookout; down
-// the east root to the Rune Garden (the Mage Tower, Celeste's house, the rune ring, the capsule machine, the Starchime
-// Tower whose top deck is the Observatory road), out through the root gate to the Twilight Ruins.
+// Moonleaf Grove (remade from scratch 2026-12-16, docs/remakes/moonleaf-grove.md): painted (render/loosespell/, `painted:
+// 'loosespell'`). The mages' town, where no spell ever quite switches off. Somebody's homework lifted a house and it's still
+// up there; the brooms run a bus line; the library's books fly home to their shelf by themselves; Nim's candles got loose
+// years ago and are the street lights now. The Moon Tree over the plaza has leaves that are silver on one side and dark on
+// the other, and all day long they turn over, a few at a time: new moon, half moon, full moon.
+//   The street: the woods road's terrace (how many spells are running), down to Lantern Lane (the library tree, Yuzu's, the
+//   stove, Nim's), the Moon Tree Plaza, up to the Rune Garden (the Mage Tower, the ring, Celeste's, the Starchime).
+//   The high road: up the flying books, the house that never came down, the broom line, the Moon Tree's boughs (and up onto
+//   the moon), Elowen's tea set, the brim of her tower's hat, Celeste's dreams, the Starchime to the Observatory road.
+const book = (x, y, w = 72) => ({ x, y, w, bare: true, art: 'book' });
+const saucer = (x, y, w = 86) => ({ x, y, w, bare: true, art: 'saucer' });
+const dream = (x, y, w = 90) => ({ x, y, w, bare: true, art: 'dream' });
 export default {
-  // (Its plaza's centrepiece is the moon dial, a rune stone under a floating moon crystal.)
-  id: 'grove', plaza: 1780, fountain: false, name: 'Moonleaf Grove', theme: 'grove', isTown: true, town: 'grove', job: 'mage', world: { x: 290, y: 122 },
-  // The town stove (data/cooking.js), the craft bench (data/crafting.js) under the Moon Tree, the capsule machine in the
-  // Rune Garden.
-  stove: 720,
-  bench: 2340,
-  gacha: 3520,
-  width: 4000, height: 1000, groundY: 960,
-  // (what's underfoot (audio/listen.js groundOf): the grove is grass; the tree's boughs and crown, the balcony and the deck are wood)
-  underfoot: { bough: 'wood', crown: 'wood', balcony: 'wood', deck: 'wood' },
-  look: { painted: 'moonleafgrove', floor: 'painted', ropes: 'painted', homesSigned: true, props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, faceAt: 0.32, sky: ['#5a4aa8', '#8a7ad0', '#d8ccf4'], far: '#6a62b0', mid: '#8a80c8', midTrim: '#c9b8ff', material: 'moonpath', propKeep: 0.8 },
-  // Lantern Lane, up the west root into the Moon Tree's lap (the plaza), down the east root to the Rune Garden.
-  terrain: [[0, 960], [1300, 960], [1420, 860], [2580, 860], [2700, 960], [4000, 960]],
-  // Every ledge painted as what it is (by `art`): the Moon Tree's two boughs (a home on each) and its crown (the
-  // lookout); the Starchime Tower's balcony and its top deck (the Observatory road).
+  id: 'grove', plaza: 1840, fountain: false, name: 'Moonleaf Grove', theme: 'grove', isTown: true, town: 'grove', job: 'mage', world: { x: 290, y: 122 },
+  stove: 1050,
+  bench: 2220,
+  gacha: 3484,
+  width: 4000, height: 1040, groundY: 960,
+  // (what's underfoot (audio/listen.js groundOf): moss and flagstones; books, boughs, boards and brooms are wood)
+  underfoot: { book: 'wood', shelf: 'wood', porch: 'wood', broom: 'wood', bough: 'wood', perch: 'wood', crest: 'wood', saucer: 'stone', brim: 'cloud', dream: 'cloud', chime: 'wood' },
+  look: { painted: 'loosespell', floor: 'painted', ropes: 'painted', homesSigned: true, props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, faceAt: 0.32, sky: ['#1c2560', '#3a4f9c', '#9fc0e0'], far: '#34468e', mid: '#2c3a80', midTrim: '#8fb4e0', material: 'moonpath', propKeep: 0.8 },
+  terrain: [[0, 860], [400, 860], [560, 960], [2520, 960], [2680, 860], [4000, 860]],
   platforms: [
-    { x: 1460, y: 600, w: 476, bare: true, art: 'bough' },
-    { x: 2064, y: 630, w: 476, bare: true, art: 'bough' },
-    { x: 1860, y: 360, w: 280, bare: true, art: 'crown' },
-    { x: 3590, y: 720, w: 220, bare: true, art: 'balcony' },
-    { x: 3600, y: 460, w: 200, bare: true, art: 'deck' },
+    // the library's books, on their way home to the shelf
+    book(330, 786), book(440, 712),
+    { x: 552, y: 640, w: 220, bare: true, art: 'shelf' },
+    book(812, 620),
+    // the house that went up and never came down
+    { x: 924, y: 600, w: 300, bare: true, art: 'porch' },
+    // the broom line: the house to the Moon Tree, and back
+    { x: 1264, y: 600, w: 110, bare: true, art: 'broom', noSpawn: true, drift: { dx: 310, period: 13 } },
+    // the Moon Tree: a bough either side, two perches in among its leaves, and up out of the top, the crest
+    { x: 1724, y: 590, w: 224, bare: true, art: 'bough' },
+    { x: 2052, y: 590, w: 224, bare: true, art: 'bough' },
+    { x: 1846, y: 510, w: 96, bare: true, art: 'perch' },
+    { x: 2058, y: 510, w: 96, bare: true, art: 'perch' },
+    { x: 1916, y: 430, w: 168, bare: true, art: 'perch' },
+    { x: 1920, y: 196, w: 160, bare: true, art: 'crest' },
+    // Elowen's tea set, still out
+    saucer(2316, 610), saucer(2442, 640), saucer(2568, 620),
+    // the brim of the Mage Tower's hat
+    { x: 2694, y: 600, w: 252, bare: true, art: 'brim' },
+    // what Celeste is dreaming
+    dream(2986, 620), dream(3116, 650), dream(3246, 620),
+    // the Starchime's landings, and its top: the road to the Observatory
+    { x: 3376, y: 560, w: 136, bare: true, art: 'chime' },
+    { x: 3552, y: 480, w: 136, bare: true, art: 'chime' },
+    { x: 3462, y: 400, w: 196, bare: true, art: 'chime' },
   ],
-  // The ropes hanging off the boughs and up to the crown, and the tower's ladders, each from a floor to a floor.
   ropes: [
-    { x: 1500, top: 600, bottom: 860 },
-    { x: 2500, top: 630, bottom: 860 },
-    { x: 1870, top: 360, bottom: 600 },
-    { x: 3610, top: 720, bottom: 960, ladder: true },
-    { x: 3790, top: 460, bottom: 720, ladder: true },
+    { x: 956, top: 600, bottom: 960, ladder: true },
+    { x: 1762, top: 590, bottom: 960 },
+    { x: 2000, top: 196, bottom: 430 },
+    { x: 3416, top: 560, bottom: 860 },
   ],
-  // The town's painted scenery (render/moonleafgrove/), each a thing the studio's Layout tool picks and drags.
+  // a cushion with a lifting spell still in it, under the tea set
+  springs: [{ kind: 'painted', x: 2359, y: 960, w: 46, sag: 9, up: 372, art: 'cushion' }],
+  // Each a thing the studio's Layout tool picks and drags.
   scenery: [
-    { kind: 'crossing', x: 230 },
-    { kind: 'yuzu', x: 440 },
-    { kind: 'nimshop', x: 920 },
-    { kind: 'lostfound', x: 1150 },
-    { kind: 'board', x: 1620 },
-    { kind: 'moondial', x: 1780 },
+    { kind: 'count', x: 232 },
+    { kind: 'library', x: 660 },
+    { kind: 'yuzu', x: 830 },
+    { kind: 'uphouse', x: 1076, y: 600 },
+    { kind: 'stop', x: 1186, y: 600 },
+    { kind: 'nimshop', x: 1310 },
+    { kind: 'board', x: 1630 },
+    { kind: 'moondial', x: 1840 },
     { kind: 'moontree', x: 2000 },
-    { kind: 'treehome', x: 1680, y: 600 },
-    { kind: 'caphome', x: 2320, y: 630 },
-    { kind: 'magetower', x: 2860 },
-    { kind: 'celeste', x: 3230 },
-    { kind: 'starchime', x: 3700 },
+    { kind: 'magetower', x: 2820 },
+    { kind: 'garden', x: 3150 },
+    { kind: 'celeste', x: 3260 },
+    { kind: 'starchime', x: 3560 },
+    { kind: 'rack', x: 3750 },
   ],
   portals: [
-    { id: 'start', x: 1720, y: 860, hidden: true },
-    { id: 'west', x: 60, y: 960, to: 'woods', toPortal: 'east', label: 'Mossy Woods', way: true, signed: true, wipe: ['#8ac8a0', '#e0f4e8'], art: { kind: 'woodsroad' } },
-    { id: 'east', x: 3940, y: 960, to: 'ruins', toPortal: 'west', label: 'Twilight Ruins', way: true, signed: true, wipe: ['#7a6ab0', '#d8d0f0'], art: { kind: 'rootgate' } },
-    // (The road on to the stars: under the crystal crown on the Starchime Tower's top deck, the way up to the
-    // Observatory Steps, so the canyon, the crag and the ridge come round to the Grove.)
-    { id: 'observatory', x: 3700, y: 460, to: 'observatory_steps', toPortal: 'grove', label: 'Observatory Steps', way: true, signed: true, wipe: ['#3a3a8a', '#d8e4ff'], art: { kind: 'stararch' } },
+    { id: 'start', x: 1710, y: 960, hidden: true },
+    { id: 'west', x: 76, y: 860, to: 'woods', toPortal: 'east', label: 'Mossy Woods', way: true, signed: true, wipe: ['#24306e', '#bfe0ff'], art: { kind: 'twotrees' } },
+    { id: 'east', x: 3924, y: 860, to: 'ruins', toPortal: 'west', label: 'Twilight Ruins', way: true, signed: true, wipe: ['#3a2c6e', '#d8c8f4'], art: { kind: 'twotrees' } },
+    // (the road on to the stars, off the Starchime's top)
+    { id: 'observatory', x: 3560, y: 400, to: 'observatory_steps', toPortal: 'grove', label: 'Observatory Steps', way: true, signed: true, wipe: ['#1c2560', '#fff0b0'], art: { kind: 'starring' } },
   ],
-  // (Fawnelle's place is under the Moon Tree's lanterns, just past its trunk; by day she stands behind the trunk
-  // instead: world/fawnelle.js.)
-  npcs: [{ id: 'nim', x: 1040 }, { id: 'fawnelle', x: 2120 }, { id: 'posy', x: 1690 }, { id: 'elowen', x: 2990 }],
-  // Its districts, left to right, each named as you walk in (the town rules).
+  // (Fawnelle's place is just past the Moon Tree's trunk; by day she stands behind it: world/fawnelle.js.)
+  npcs: [{ id: 'nim', x: 1424 }, { id: 'fawnelle', x: 2120 }, { id: 'posy', x: 1576 }, { id: 'elowen', x: 2926 }],
   zonesBy: 'x',
   zones: [
-    { name: 'Lantern Lane', from: 0, color: '#bfe6ff' },
-    { name: 'Moon Tree Plaza', from: 1360, color: '#c9a6ff' },
-    { name: 'Rune Garden', from: 2640, color: '#9fe0b0' },
+    { name: 'Lantern Lane', from: 0, color: '#bfe0ff' },
+    { name: 'Moon Tree Plaza', from: 1530, color: '#d8e8ff' },
+    { name: 'Rune Garden', from: 2600, color: '#a8f0dc' },
   ],
-  // Night light only where something gives it: the Moon Tree's lanterns, the moon dial's crystal, Nim's window, the
-  // Mage Tower's rune window, the Starchime Tower's crown crystal, the root gate's glowcaps. (The loose candles light
-  // themselves: render/moonleafgrove/.)
+  // Night light only where something gives it. (The loose candles light themselves: render/loosespell/.)
   lamps: [
-    { x: 893, y: 912, art: 'window' },
-    { x: 1780, y: 764, c: '#cfeaff', art: 'crystal', fire: true },
-    { x: 1890, y: 720, c: '#ffe0a0', art: 'treelantern' }, { x: 2110, y: 740, c: '#ffe0a0', art: 'treelantern' },
-    { x: 2860, y: 835, c: '#bfe6ff', art: 'window' },
-    { x: 3700, y: 360, c: '#bfe6ff', art: 'crystal', fire: true },
-    { x: 3940, y: 860, c: '#c8a8ff', art: 'glowcap', fire: true },
+    { x: 830, y: 902, c: '#ffb878', art: 'window' },
+    { x: 1076, y: 556, c: '#ffd890', art: 'window' },
+    { x: 1310, y: 896, c: '#ffd890', art: 'window' },
+    { x: 1840, y: 900, c: '#cfe4ff', art: 'dial', fire: true },
+    { x: 2000, y: 380, c: '#dceaff', art: 'moon', fire: true },
+    { x: 2820, y: 750, c: '#ffd890', art: 'window' },
+    { x: 3260, y: 806, c: '#c8c0ff', art: 'window' },
+    { x: 3560, y: 350, c: '#fff0b0', art: 'starring', fire: true },
   ],
   deco: [],
   cottages: [],

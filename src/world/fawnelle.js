@@ -14,7 +14,7 @@
 // the way she goes (n.facing).
 import { clockNight } from './daytime.js';
 import { easedPace } from './pace.js';
-import { TRUNK_HALF } from '../render/moonleafgrove/layout.js';
+import { TRUNK_HALF } from '../render/loosespell/layout.js';
 
 export const FAWNELLE_QUESTS = ['fawnelle_charms', 'fawnelle_snow', 'fawnelle_letters', 'fawnelle_evening'];
 // Behind the trunk, how far round it she stands (game px from its middle): her face and one twin
@@ -32,10 +32,10 @@ const DART = 62;
 // How far her story has gone: 0 to 4 steps done.
 export const trustOf = (char) => FAWNELLE_QUESTS.filter((q) => char.quests?.[q]?.state === 'done').length;
 
-// (the painted Grove's Moon Tree is its scenery, render/moonleafgrove/; an older town's is a town piece)
+// (the painted Grove's Moon Tree is its scenery, render/loosespell/; an older town's is a town piece)
 const treeOf = (map) => map.scenery?.find((s) => s.kind === 'moontree')?.x ?? map.townPieces?.find(([k]) => k === 'moontree')?.[1] ?? null;
 // how far round the trunk she stands to peek: the painted Moon Tree's trunk is far wider than the old one
-const peekOf = (map) => (map.look?.painted === 'moonleafgrove' ? TRUNK_HALF - 8 : PEEK);
+const peekOf = (map) => (map.look?.painted === 'loosespell' ? TRUNK_HALF - 8 : PEEK);
 
 function feel(st, name) {
   st.emote = { name, seq: st.emote.seq + 1 };

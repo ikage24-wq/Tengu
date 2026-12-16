@@ -13,7 +13,7 @@ import { FAWNELLE_QUESTS } from '../src/world/fawnelle.js';
 const idle = { held: new Set(), pressed: new Set(), locked: false };
 // (read from the map: the Moon Tree, her place under its lanterns, how far round its trunk she stands to hide)
 import { MAPS } from '../src/data/maps.js';
-import { TRUNK_HALF } from '../src/render/moonleafgrove/layout.js';
+import { TRUNK_HALF } from '../src/render/loosespell/layout.js';
 const TREE = MAPS.grove.scenery.find((s) => s.kind === 'moontree').x;
 const HOME = MAPS.grove.npcs.find((n) => n.id === 'fawnelle').x;
 const behind = (x) => Math.abs(Math.abs(x - TREE) - (TRUNK_HALF - 8)) < 14;
