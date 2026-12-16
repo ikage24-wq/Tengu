@@ -17,10 +17,11 @@ import { stirrer } from '../paintedprops.js';
 import { phase } from '../phase.js';
 import { layoutOf, groundY, WHEELS } from './layout.js';
 import { hash, at, glow, wheelPiece, stickPiece, washPiece, ROPE } from './paint.js';
-import { STRIP, bankPiece, driftPiece, bedPiece, teapotPiece, lidPiece, fishPiece, fishTailPiece, fishFinPiece, pilePiece, pileCount, deckPiece, bollardPiece, coilPiece, polePiece, postPiece, lampPiece } from './sea.js';
+import { STRIP, bankPiece, driftPiece, bedPiece, teapotPiece, lidPiece, fishPiece, fishTailPiece, fishFinPiece, FISH as COATS, pilePiece, pileCount, deckPiece, bollardPiece, coilPiece, polePiece, postPiece, lampPiece } from './sea.js';
 import { WASH_MAST, GARDEN_MAST, washBoatPiece, gardenBoatPiece, sailPiece, pennantPiece, hammockPiece, hatPiece, bridgePiece, netPiece } from './boats.js';
 import { rockPiece, towerAt, towerPiece, galleryPiece, lampRoomPiece, stepPiece, ferryPiece, paddlePiece, paddleFrontPiece, PADDLE, LAMPS, archPiece, gangwayPiece } from './light.js';
 import { gatePath, gatePiece, fieldPeek, floatPiece, ROWS, boardPiece, rowPiece, luggagePiece, sackPiece, tuftPiece } from './things.js';
+import { drawTurn, fishFront, leanOff } from '../turning.js';
 import { drawBack } from './back.js';
 
 const isDock = (map) => map?.look?.painted === 'sunnydock';
@@ -121,10 +122,12 @@ function fish(ctx, x, y, d, v, time) {
   const w = Math.sin(time * 6 + x);
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(d, 1);
-  at(ctx, fishTailPiece(v), -7, 0, 0, 0.8 + 0.2 * w, 1);
-  at(ctx, fishPiece(v), 0, 0, 0.03 * w);
-  at(ctx, fishFinPiece(v), -0.4, 1.6, 0.3 + 0.35 * w);
+  const [light, body, fin] = COATS[v];
+  drawTurn(ctx, d, () => {
+    at(ctx, fishTailPiece(v), -7, 0, 0, 0.8 + 0.2 * w, 1);
+    at(ctx, fishPiece(v), 0, 0, 0.03 * w);
+    at(ctx, fishFinPiece(v), -0.4, 1.6, 0.3 + 0.35 * w);
+  }, (q) => fishFront(ctx, 5.2, { body, light, fin, eye: '#4c5878' }, time + v, q));
   ctx.restore();
 }
 function drawUnder(ctx, map, L, cam, width, time, near) {
@@ -195,7 +198,7 @@ function drawUnder(ctx, map, L, cam, width, time, near) {
   for (const [i, [x, dy, v]] of FISH.entries()) {
     const ph = time * 0.22 + i * 1.9;
     const px = x + 90 * Math.sin(ph);
-    if (near(px, 20)) fish(ctx, px, L.SEA + dy - 14 + 5 * Math.sin(time * 0.7 + i), Math.cos(ph) < 0 ? -1 : 1, v, time);
+    if (near(px, 20)) fish(ctx, px, L.SEA + dy - 14 + 5 * Math.sin(time * 0.7 + i), clamp(Math.cos(ph) * 8, -1, 1), v, time);
   }
   for (let k = 0; k < pileCount(L); k++) {
     const p = pilePiece(L, k);
@@ -714,7 +717,7 @@ export function drawDockLife(ctx, map, cam, width, height, time) {
   TUFTS.forEach(([x, v], i) => {
     if (!near(x, 30)) return;
     const e = S.at(`t${x}`, x, groundY(L, x), 26);
-    const d = you ? Math.sign(x - you.x) || 1 : 1;
+    const d = you ? leanOff(x, you.x) : 1;
     plant(ctx, tuftPiece(v), x, groundY(L, x), 0.02 * Math.sin(time * 0.9 + i * 1.7) + 0.26 * e * d + 0.04 * e * Math.sin(time * 12));
   });
   ctx.restore();

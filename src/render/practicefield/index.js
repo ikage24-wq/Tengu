@@ -20,6 +20,7 @@ import {
   gatePath, gatePiece, tasselPiece, beachPeek, dockPeek, dojoPiece, lanternPiece, arrowPiece, targetPiece, matPiece, dummyPiece, swingPiece,
   TOWER, pilePiece, jarPiece, flagPiece, hitPiece, cratePiece, emptyPiece, dropPiece, petalColours, strawColours,
 } from './things.js';
+import { leanOff } from '../turning.js';
 import { drawBack } from './back.js';
 
 const isField = (map) => map?.look?.painted === 'practicefield';
@@ -222,7 +223,7 @@ function drawTree(ctx, map, L, time) {
   // strands hanging behind the boughs, parting round whoever goes through
   STRANDS.forEach(([dx, up, n], i) => {
     const e = S.at(`st${i}`, x + dx, y - up + n * 10, 34);
-    const d = map.pfYou ? Math.sign(x + dx - map.pfYou.x) || 1 : 1;
+    const d = map.pfYou ? leanOff(x + dx, map.pfYou.x, 12) : 1;
     at(ctx, strandPiece(n), x + dx, y - up - 8, 0.014 * Math.sin(time * 0.8 + i * 1.9) - 0.22 * e * d + 0.04 * e * Math.sin(time * 7 + i));
   });
   heaps(false);
@@ -527,7 +528,7 @@ export function drawFieldLife(ctx, map, cam, width, height, time) {
     if (!near(x, 30)) return;
     const y = groundY(L, x);
     const e = S.at(`t${x}`, x, y, 26);
-    const d = you ? Math.sign(x - you.x) || 1 : 1;
+    const d = you ? leanOff(x, you.x) : 1;
     plant(ctx, tuftPiece(v), x, y, 0.02 * Math.sin(time * 0.9 + i * 1.7) + 0.26 * e * d + 0.04 * e * Math.sin(time * 12));
   });
   ctx.restore();

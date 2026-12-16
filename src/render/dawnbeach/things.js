@@ -127,7 +127,7 @@ function tower(P, x, y, w, h, seed, n) {
   P.stroke([[x - t / 2 - 2, y - h + 8.6], [x + t / 2 + 2, y - h + 8.6]], 'rgba(255,248,224,0.8)', 1.2, { clip: b });
   for (let k = 0; k < 14; k++) P.detail(ell(x + (hash(seed + k) - 0.5) * w, y - hash(seed + k * 3) * h, 1.2, 0.9), k % 2 ? rgba(WET[3], 0.5) : 'rgba(255,250,230,0.8)', { clip: b });
 }
-const doorway = (x, y, w, h) => poly([[x - w, y + 2], [x - w, y - h + w], ...Array.from({ length: 9 }, (_, i) => [x - Math.cos((i / 8) * Math.PI) * w, y - h + w - Math.sin((i / 8) * Math.PI) * w]), [x + w, y + 2]]);
+export const doorway = (x, y, w, h) => poly([[x - w, y + 2], [x - w, y - h + w], ...Array.from({ length: 9 }, (_, i) => [x - Math.cos((i / 8) * Math.PI) * w, y - h + w - Math.sin((i / 8) * Math.PI) * w]), [x + w, y + 2]]);
 export const GATE_AT = -44; // the castle's gate, where the crabs go in
 export const WINDOWS = [[-6, -62], [14, -62], [4, -46], [50, -22], [GATE_AT, -32]];
 // (0 behind the crabs on its wall, 1 in front of them)

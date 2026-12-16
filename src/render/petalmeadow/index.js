@@ -9,6 +9,7 @@ import { layoutOf } from './layout.js';
 import * as F from './flowers.js';
 import * as G from './ground.js';
 import { MAPS } from '../../data/maps.js';
+import { drawBee, leanOff } from '../turning.js';
 import { drawHiding } from '../escort.js';
 
 export { drawPetalBack } from './back.js';
@@ -233,7 +234,7 @@ export function drawPetalStreet(ctx, map, cam, width, time, hero = {}) {
     const x = n * 92 + 60 * hash(n * 2.9);
     if (x < 70 || x > map.width - 70 || taken(map, L, x)) continue;
     const you = map.pmYou;
-    const near = you && Math.abs(you.y - gy(x)) < 8 ? clamp(1 - Math.abs(you.x - x) / 20, 0, 1) * (x >= you.x ? 1 : -1) : 0;
+    const near = you && Math.abs(you.y - gy(x)) < 8 ? clamp(1 - Math.abs(you.x - x) / 20, 0, 1) * leanOff(x, you.x, 7) : 0;
     at(ctx, hash(n + 5) > 0.62 ? G.sprig(((n % 4) + 4) % 4) : G.tuft(((n % 5) + 5) % 5), x, gy(x), near * 0.4 + sway(x, 3));
   }
   ctx.restore();
@@ -482,7 +483,7 @@ export function drawPetalLife(ctx, map, cam, width, height, time) {
     };
     const u = (time * 0.11 + k / 3) % 1;
     const [x, y, r] = pos(u);
-    if (r > 0.12) bee(ctx, x, y, pos(u + 0.01)[0] >= x ? 1 : -1, time + k, Math.min(1, (r - 0.12) * 8));
+    if (r > 0.12) drawBee(ctx, x, y, clamp(pos(u + 0.005)[0] - pos(u - 0.005)[0], -1, 1), time + k, Math.min(1, (r - 0.12) * 8));
   }
   // petals falling straight down, slowly, with nothing to blow them
   const cell = 74;
@@ -572,15 +573,6 @@ function thread(ctx, z) {
     ctx.bezierCurveTo(hx + 5, hy + 12, hx + 6, hy + 5, hx, hy);
     ctx.stroke();
   }
-}
-function bee(ctx, x, y, dir, t, a) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(dir, 1);
-  ctx.globalAlpha = a;
-  for (const [r, w] of [[-0.75, 0], [0.1, 1]]) at(ctx, F.beeWing(), -0.6 + w * 1.4, -3, r, 0.9, 0.55 + 0.45 * Math.abs(Math.sin(t * 34 + w)));
-  at(ctx, F.bee(), 0, 0, 0.06 * Math.sin(t * 3));
-  ctx.restore();
 }
 
 // Nothing of the meadow's is ever drawn over you: only the air is in front.

@@ -792,7 +792,9 @@ function aRock(ctx, map, cam, width, time, y) {
   const go = 1 - q.still;
   q.p = (q.p ?? 0) + dt * 2.2 * go;
   const pull = Math.max(0, Math.sin(q.p));
-  q.x += q.d * dt * go * (6 + 26 * pull);
+  // (it comes about: it never goes straight from one way to the other)
+  const way = toward(map, 'rockway', q.d, time, 0.9);
+  q.x += way * dt * go * (6 + 26 * pull);
   if (q.x > b) q.d = -1;
   if (q.x < a) q.d = 1;
   if (!vis(cam, width, q.x - 60, q.x + 60)) return;
@@ -801,9 +803,9 @@ function aRock(ctx, map, cam, width, time, y) {
   const swing = Math.cos(q.p) * 0.7;
   if (go > 0.04) for (const e of [-1, 1]) {
     ctx.save();
-    ctx.translate(q.x + e * 9 + q.d * 4, yy - 2);
+    ctx.translate(q.x + e * 9 + way * 4, yy - 2);
     ctx.scale(go, 1);
-    ctx.rotate(Math.PI / 2 - q.d * swing * 0.9 + (Math.sin(q.p) > 0 ? 0 : -0.25 * q.d));
+    ctx.rotate(Math.PI / 2 - way * swing * 0.9 + (Math.sin(q.p) > 0 ? 0 : -0.25 * way));
     both(ctx, oar());
     ctx.restore();
   }

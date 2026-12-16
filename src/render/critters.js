@@ -4,8 +4,9 @@
 // stay planted on the ground while the body goes over them, a spine that dips and rises with the
 // gait, and a head, ears and tail that swing on springs. Their steps come from the ground they
 // cover, never a clock; standing, they breathe, blink, look about and do what a dog or a cat does.
-// Everything is drawn facing right, standing on the box's ground line, and mirrored to face left;
-// never squashed or stretched.
+// Everything is drawn facing right, standing on the box's ground line, and mirrored to face left. Nobody is mirrored
+// from one frame to the next (the player, 2026-12-16: "I've seen some just flip"): each comes round through its own
+// front view (`turned`).
 
 import { sprite, blit, E, T, F, snap } from './pixel.js';
 import { ik, limb, pawCycle, follow, eye, rot, blinkAt, INK, ss } from './quadruped.js';
@@ -44,6 +45,22 @@ function stateOf(id, wx, time) {
 
 function place(ctx, s, x, gy, w, ground, flip) {
   blit(ctx, s, snap(x - w / 2), snap(gy - ground), { flip });
+}
+
+// Coming round: `st.face` goes from one side to the other in about a third of a second. `side` and `front` each give
+// the picture to draw; the side one draws in a little as it swings toward you.
+function turned(ctx, st, facing, x, gy, w, ground, side, front) {
+  const to = facing < 0 ? -1 : 1;
+  st.face ??= to;
+  st.face += Math.max(-st.dt * 6.4, Math.min(st.dt * 6.4, to - st.face));
+  const a = Math.abs(st.face);
+  if (a < 0.5) return place(ctx, front(), x, gy, w, ground, st.face < 0);
+  if (a >= 0.999) return place(ctx, side(), x, gy, w, ground, st.face < 0);
+  ctx.save();
+  ctx.translate(snap(x), 0);
+  ctx.scale(0.62 + 0.38 * ss((a - 0.5) / 0.5), 1);
+  place(ctx, side(), 0, gy, w, ground, st.face < 0);
+  ctx.restore();
 }
 
 // ===================================================================================== The dog
@@ -136,6 +153,36 @@ function dogShapes(P) {
   return [...back, ...body, ...head, ...front];
 }
 
+// The dog face on, for the moment it comes round.
+function dogFrontShapes(P) {
+  const c = DC;
+  const gy = DOG.gy;
+  const cx = 20;
+  const hy = 9.6 + P.bob;
+  const ear = (s) => [
+    T([[cx + s * 1.6, hy - 4], [cx + s * 5.6, hy - 2.4], [cx + s * 5.2, hy - 8.4]], c.base),
+    F(T([[cx + s * 2.8, hy - 4], [cx + s * 4.9, hy - 3.2], [cx + s * 4.8, hy - 6.6]], c.inner)),
+  ];
+  return [
+    // the curl of its tail over its back
+    ...[[0, 0, 2.6], [1.6, -2, 2.8], [1.2, -4.4, 2.4]].map(([x, y, r]) => E(cx + 4.4 + P.tail * 1.4 + x, 14.6 + P.bob + y, r, r, c.base)),
+    ...[-1, 1].flatMap((s) => [E(cx + s * 4.6, gy - 4.6, 2.4, 3.6, c.sh), F(E(cx + s * 4.8, gy - 1.2, 2, 1.1, c.creamSh))]),
+    E(cx, 18.6 + P.bob, 6, 6.2, c.base),
+    F(E(cx, 19.2 + P.bob, 3.6, 4.8, c.cream)),
+    ...[-1, 1].flatMap((s) => [E(cx + s * 2.6, gy - 4, 1.7, 3.4, c.base), E(cx + s * 2.7, gy - 1.1, 1.9, 1.2, c.cream)]),
+    E(cx, 15 + P.bob, 4.8, 1.3, c.collar),
+    E(cx, 16.4 + P.bob, 1.3, 1.3, c.bell),
+    ...ear(-1), ...ear(1),
+    E(cx, hy, 6.6, 5.4, c.base),
+    ...[-1, 1].map((s) => F(E(cx + s * 3.7, hy + 2, 2.6, 2.4, c.cream))),
+    F(E(cx, hy + 2.5, 3, 2.3, c.cream)),
+    F(E(cx, hy + 1.1, 1.2, 0.9, c.nose)),
+    P.pant ? F(E(cx, hy + 3.6, 1.2, 1.4, c.tongue)) : F(E(cx, hy + 3, 0.9, 0.35, INK)),
+    ...eye(cx - 2.9, hy - 0.4, P.eyes, 1.05), ...eye(cx + 2.9, hy - 0.4, P.eyes, 1.05),
+    ...[-1, 1].map((s) => F(E(cx + s * 4.6, hy + 1.8, 1.1, 0.6, '#ff9fb4'))),
+  ];
+}
+
 function dogPose(st, time, mode) {
   const moving = mode === 'run' && st.speed > 6;
   const ph = (st.dist / DOG.stride) % 1;
@@ -164,8 +211,9 @@ function dogPose(st, time, mode) {
 export function drawDog(ctx, id, x, gy, wx, facing, time, mode) {
   const st = stateOf(id, wx, time);
   const P = dogPose(st, time, mode);
-  const s = sprite(`critter|dog|${Object.values(P).join(',')}`, () => ({ w: DOG.w, h: DOG.h, shapes: dogShapes(P), res: 3, soft: 'cel', crisp: true, selout: true }));
-  place(ctx, s, x, gy, DOG.w, DOG.gy, facing < 0);
+  const pic = (key, shapes) => sprite(key, () => ({ w: DOG.w, h: DOG.h, shapes: shapes(), res: 3, soft: 'cel', crisp: true, selout: true }));
+  const F0 = { bob: P.bob, tail: P.tail, pant: P.pant, eyes: P.eyes };
+  turned(ctx, st, facing, x, gy, DOG.w, DOG.gy, () => pic(`critter|dog|${Object.values(P).join(',')}`, () => dogShapes(P)), () => pic(`critter|dogfront|${Object.values(F0).join(',')}`, () => dogFrontShapes(F0)));
 }
 
 // ===================================================================================== Cats
@@ -230,6 +278,32 @@ function catWalkShapes(P, col) {
   ];
   const front = [...legOf([hip[0] + 0.2, hip[1]], ph, false, true), ...legOf([sho[0] - 0.2, sho[1]], ph + 0.25, true, true)];
   return [...back, ...body, ...head, ...front];
+}
+
+// A cat face on, for the moment it comes round.
+function catFrontShapes(P, col) {
+  const c = tints(col);
+  const gy = CAT.gy;
+  const cx = 18;
+  const hy = 11.6;
+  const ear = (s) => [
+    T([[cx + s * 1, hy - 3.2], [cx + s * 4.4, hy - 1.8], [cx + s * 4, hy - 7.2]], c.base),
+    F(T([[cx + s * 2, hy - 3.2], [cx + s * 3.8, hy - 2.5], [cx + s * 3.7, hy - 5.7]], '#ffc2d0')),
+  ];
+  return [
+    ...Array.from({ length: 9 }, (_, i) => E(cx + 2.4 + Math.sin(i * 0.36) * 4.6, 16 - i * 1.6, 1.7 - i * 0.05, 1.7 - i * 0.05, c.base)),
+    ...[-1, 1].flatMap((s) => [E(cx + s * 3.4, gy - 4, 1.9, 3.2, c.sh), E(cx + s * 3.5, gy - 1, 1.7, 1, c.sh)]),
+    E(cx, 18 , 4.6, 5, c.base),
+    F(E(cx, 18.6, 2.5, 3.6, c.lt)),
+    ...[-1, 1].flatMap((s) => [E(cx + s * 1.9, gy - 3.6, 1.35, 3, c.base), E(cx + s * 1.9, gy - 1, 1.5, 1, c.lt)]),
+    ...ear(-1), ...ear(1),
+    E(cx, hy, 5.2, 4.2, c.base),
+    F(E(cx, hy + 2, 3.2, 1.7, c.lt)),
+    F(T([[cx - 0.7, hy + 0.9], [cx + 0.7, hy + 0.9], [cx, hy + 1.7]], '#ff9fb8')),
+    F(E(cx - 0.8, hy + 2.3, 0.7, 0.3, INK)), F(E(cx + 0.8, hy + 2.3, 0.7, 0.3, INK)),
+    ...eye(cx - 2.3, hy - 0.2, P.eyes, 0.95), ...eye(cx + 2.3, hy - 0.2, P.eyes, 0.95),
+    ...[-1, 1].map((s) => F(E(cx + s * 3.6, hy + 1.8, 1, 0.55, '#ffa8bf'))),
+  ];
 }
 
 function catSitShapes(P, col) {
@@ -328,6 +402,12 @@ export function drawCat(ctx, id, coat, x, gy, wx, facing, time, mode) {
     };
     build = () => catSitShapes(P, coat);
   }
-  const s = sprite(`critter|cat|${mode}|${coat}|${Object.values(P).join(',')}`, () => ({ w: CAT.w, h: CAT.h, shapes: build(), res: 3, soft: 'cel', crisp: true, selout: true }));
-  place(ctx, s, x, gy, CAT.w, CAT.gy, facing < 0);
+  const pic = (key, shapes) => sprite(key, () => ({ w: CAT.w, h: CAT.h, shapes: shapes(), res: 3, soft: 'cel', crisp: true, selout: true }));
+  const eyes = P.eyes ?? 1;
+  turned(ctx, st, facing, x, gy, CAT.w, CAT.gy, () => pic(`critter|cat|${mode}|${coat}|${Object.values(P).join(',')}`, build), () => pic(`critter|catfront|${coat}|${eyes}`, () => catFrontShapes({ eyes }, coat)));
+}
+
+// A chick: `side` and `front` are its two pictures (render/townlife.js); it only needs somewhere to keep its turn.
+export function drawChick(ctx, id, x, gy, wx, facing, time, side, front) {
+  turned(ctx, stateOf(id, wx, time), facing, x, gy, 12, 12, side, front);
 }

@@ -15,6 +15,7 @@ import { phase } from '../phase.js';
 import { driftOffset, liftOffset } from '../../world/physics.js';
 import { BISCUIT, steamer, paddles, biscuit } from '../harbor/docks.js';
 import { vis, live, remember, blank, toward, near, windy, brush, thrown, line, dot, steam, star, ringAt } from '../livekit.js';
+import { drawTurn, fishFront } from '../turning.js';
 import { layoutOf } from './layout.js';
 import { drawFar } from './back.js';
 import { keep, reflect } from './mirror.js';
@@ -466,26 +467,28 @@ function theNautilus(ctx, map, time) {
     const turn = toward(map, `tankturn:${c}`, d, time, 3.4);
     ctx.save();
     ctx.translate(fx, fy);
-    ctx.scale(k * (Math.abs(turn) < 0.2 ? 0.2 : turn), k);
+    ctx.scale(k, k);
     const t = Math.sin(time * 7 + p) * 2;
     const D = DYE[c];
-    for (const [col, g] of [[EDGE, 1.3], [D[2], 0]]) {
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.moveTo(-5, 0);
-      ctx.lineTo(-11 - g, -5 - g + t * 0.4);
-      ctx.lineTo(-10, t * 0.5);
-      ctx.lineTo(-11 - g, 5 + g + t * 0.4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 7.4 + g, 4.8 + g, 0, 0, TAU);
-      ctx.fill();
-    }
-    dot(ctx, 0.5, -1.2, 5.2, 2.6, D[1]);
-    for (const q of [-2.6, 0.8]) line(ctx, [[q, -3.6], [q, 3.6]], '#fffdf0', 1.5);
-    dot(ctx, 4.4, -0.9, 1.5, 1.5, EDGE);
-    dot(ctx, 4.8, -1.4, 0.6, 0.6, '#ffffff');
+    drawTurn(ctx, turn, () => {
+      for (const [col, g] of [[EDGE, 1.3], [D[2], 0]]) {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(-5, 0);
+        ctx.lineTo(-11 - g, -5 - g + t * 0.4);
+        ctx.lineTo(-10, t * 0.5);
+        ctx.lineTo(-11 - g, 5 + g + t * 0.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 7.4 + g, 4.8 + g, 0, 0, TAU);
+        ctx.fill();
+      }
+      dot(ctx, 0.5, -1.2, 5.2, 2.6, D[1]);
+      for (const q of [-2.6, 0.8]) line(ctx, [[q, -3.6], [q, 3.6]], '#fffdf0', 1.5);
+      dot(ctx, 4.4, -0.9, 1.5, 1.5, EDGE);
+      dot(ctx, 4.8, -1.4, 0.6, 0.6, '#ffffff');
+    }, (q) => fishFront(ctx, 4.8, { body: D[2], light: '#fffdf0', fin: D[2], eye: EDGE, line: EDGE }, time + p, q));
     ctx.restore();
   }
   for (let j = 0; j < 4; j++) {
@@ -822,17 +825,24 @@ function thePool(ctx, map, time) {
     const gy = y + 9 + Math.sin(a * 1.7) * 4;
     const dim = 0.35 + 0.65 * Math.max(0, Math.sin(time * 0.9 + k * 2.2));
     glow(ctx, gx, gy, 10, '#fff0a0', 0.85 * dim, 8);
-    const d = -Math.sin(a) > 0 ? 1 : -1;
-    ctx.fillStyle = '#ffac80';
-    ctx.beginPath();
-    ctx.ellipse(gx, gy, 3.6, 1.9, 0, 0, TAU);
-    ctx.moveTo(gx - d * 2.8, gy);
-    ctx.lineTo(gx - d * 6, gy - 1.9 + 0.8 * Math.sin(time * 8 + k));
-    ctx.lineTo(gx - d * 6, gy + 1.9 + 0.8 * Math.sin(time * 8 + k));
-    ctx.fill();
-    dot(ctx, gx - d * 0.6, gy - 0.6, 1.9, 0.7, '#ffe0b8');
-    dot(ctx, gx + d * 2, gy - 0.4, 0.6, 0.7, '#6c4c84');
-    dot(ctx, gx + d * 4.4, gy - 1.6, 1.5, 1.5, '#fffbe0');
+    ctx.save();
+    ctx.translate(gx, gy);
+    drawTurn(ctx, clamp(-Math.sin(a) * 2.6, -1, 1), () => {
+      ctx.fillStyle = '#ffac80';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 3.6, 1.9, 0, 0, TAU);
+      ctx.moveTo(-2.8, 0);
+      ctx.lineTo(-6, -1.9 + 0.8 * Math.sin(time * 8 + k));
+      ctx.lineTo(-6, 1.9 + 0.8 * Math.sin(time * 8 + k));
+      ctx.fill();
+      dot(ctx, -0.6, -0.6, 1.9, 0.7, '#ffe0b8');
+      dot(ctx, 2, -0.4, 0.6, 0.7, '#6c4c84');
+      dot(ctx, 4.4, -1.6, 1.5, 1.5, '#fffbe0');
+    }, (q) => {
+      fishFront(ctx, 2.2, { body: '#ffac80', light: '#ffe0b8', fin: '#ffac80', eye: '#6c4c84' }, time + k, q);
+      dot(ctx, q * 2, -2.6, 1.5, 1.5, '#fffbe0');
+    });
+    ctx.restore();
   }
   ringAt(ctx, x + 14 * Math.sin(Math.floor(time * 0.5) * 2.1), y + 6, (time * 0.5) % 1, 16, 0.7);
 }
@@ -858,13 +868,13 @@ function hermit(ctx, map, a, b, time) {
   const out = 1 - smoothU(q.hide);
   const st = going ? time * 9 : 0;
   const f = toward(map, 'crabface', q.d, time, 4);
-  for (let k = 0; k < 3; k++) if (out > 0.1) line(ctx, [[q.x + f * (2 + k * 2), y - 5], [q.x + f * (5 + k * 2.4) * out, y - 6 - Math.max(0, Math.sin(st + k * 2)) * 2], [q.x + f * (7 + k * 2.6) * out, y]], '#cc5c64', 1.8);
+  for (let k = 0; k < 3; k++) if (out > 0.1) line(ctx, [[q.x + f * 4 + (k - 1) * 2, y - 5], [q.x + (f * 7.4 + (k - 1) * 2.8) * out, y - 6 - Math.max(0, Math.sin(st + k * 2)) * 2], [q.x + (f * 9.6 + (k - 1) * 3.4) * out, y]], '#cc5c64', 1.8);
   if (out > 0.1) {
     dot(ctx, q.x + f * 7 * out, y - 6, 4.2, 3.4, EDGE);
     dot(ctx, q.x + f * 7 * out, y - 6, 3, 2.3, '#f47c64');
-    for (const d of [0, 3]) {
-      line(ctx, [[q.x + f * (7 + d) * out, y - 8], [q.x + f * (8 + d) * out, y - 11.6]], EDGE, 1.2);
-      dot(ctx, q.x + f * (8 + d) * out, y - 12, 1.2, 1.2, EDGE);
+    for (const d of [-1.6, 1.6]) {
+      line(ctx, [[q.x + (f * 8.4 + d) * out, y - 8], [q.x + (f * 9.4 + d * 1.1) * out, y - 11.6]], EDGE, 1.2);
+      dot(ctx, q.x + (f * 9.4 + d * 1.1) * out, y - 12, 1.2, 1.2, EDGE);
     }
   }
   const tilt = going ? 0.1 * Math.sin(st) : q.hide > 0.1 ? 0.14 * Math.sin(time * 22) * q.hide * (shy ? Math.max(0, 1 - (time % 2)) : 0) : 0;
@@ -1030,6 +1040,9 @@ function oldLumen(ctx, map, cam, width, time) {
   const tail = Math.sin(time * 1.2) * 5;
   const S = [[58, 0], [40, -12], [10, -18], [-24, -11], [-48, -3 + tail * 0.4], [-70, -14 + tail], [-64, tail], [-70, 14 + tail], [-48, 4 + tail * 0.4], [-20, 11], [14, 15], [42, 10]];
   cr(S.map(([a, c]) => [x + a * d, y + c]), true, 5).forEach(([a, c], i) => (i ? ctx.lineTo(a, c) : ctx.moveTo(a, c)));
+  // (round, when he's coming straight at you)
+  ctx.moveTo(x + 17, y);
+  ctx.ellipse(x, y, 17, 15, 0, 0, TAU, d > 0);
   ctx.fill();
   ctx.restore();
   // a row of scales as big as dinner plates, lit one after another

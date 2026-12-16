@@ -2,6 +2,7 @@
 // turtle in the grotto, a few fish. Few on purpose: the beach is the crabs' and yours. `e` is how stirred a thing
 // is by someone passing, 0..1. Everything moves off the clock or off how far it has gone, never off a speed times time.
 import { TAU, cr, poly, ell, rgba, lin, rad, ribbon, piece, clamp, smoothU, OWN } from '../bossart/kit.js';
+import { drawTurn, fishFront } from '../turning.js';
 import { CORAL, TEAL, LEAF, hash, at, fan, whelk } from './paint.js';
 
 const line = (ctx, pts, c, w) => {
@@ -36,9 +37,11 @@ const clawPiece = (v) => piece(`db:claws${v}`, [-4, -14, 13, 5], (P) => {
   P.add(poly(cr([[6, -6], [9, -8.6], [11, -11], [11.8, -7.4], [10, -3.4], [6.4, -2]], true, 6)), g, true, { lw: 1.4 });
   P.detail(ell(3.4, -8.6, 1, 2, 0.2), 'rgba(255,255,255,0.6)');
 }, { out: OWN, lw: 1.4 });
-// A crab, its feet at (x, y), always face on (it goes sideways, as crabs do). step: how far it has walked (px);
+// A crab, its feet at (x, y). It goes sideways, as crabs do, its shell turned a little the way it's off to: face -1..1
+// (through 0, face on, when it turns back: never from one side to the other at once), walk: how fast, -1..1, so it leans
+// back on its heels as it goes. step: how far it has walked (px);
 // up: claws lifted 0..1; wave: one claw waving 0..1; look: -1..1; sink: 0 stood, 1 down in the sand with its eyes out
-export function drawCrab(ctx, x, y, time, { v = 0, s = 1, step = 0, up = 0, wave = 0, look = 0, sink = 0, seed = 0, lean = 0, glad = false, tired = 0 } = {}) {
+export function drawCrab(ctx, x, y, time, { v = 0, s = 1, step = 0, up = 0, wave = 0, look = 0, sink = 0, seed = 0, lean = 0, glad = false, tired = 0, face = 0, walk = 0 } = {}) {
   const C = COATS[v];
   ctx.save();
   if (sink > 0) {
@@ -49,9 +52,10 @@ export function drawCrab(ctx, x, y, time, { v = 0, s = 1, step = 0, up = 0, wave
   ctx.translate(x, y + sink * 11 * s);
   ctx.rotate(lean);
   ctx.scale(s, s);
+  ctx.transform(1, 0, 0.16 * clamp(walk, -1, 1), 1, 0, 0);
   ctx.lineCap = ctx.lineJoin = 'round';
   const ph = step / 5.2;
-  const bob = 0.8 * Math.abs(Math.sin(ph)) * (sink ? 0 : 1) + 0.25 * Math.sin(time * 2 + seed);
+  const bob = 0.8 * Math.abs(Math.sin(ph)) * (1 - sink) + 0.25 * Math.sin(time * 2 + seed);
   const by = -6.4 - bob;
   // six legs, stepping in two sets of three
   for (const side of [-1, 1]) for (let k = 0; k < 3; k++) {
@@ -66,10 +70,10 @@ export function drawCrab(ctx, x, y, time, { v = 0, s = 1, step = 0, up = 0, wave
   // two dark shining eyes on short stalks (the last of it to go under)
   const shut = blink(time, seed * 1.7) || tired > 0.5;
   for (const side of [-1, 1]) {
-    const ex = side * 3.7 + look * 1.1;
+    const ex = side * (3.7 - 0.5 * Math.abs(face)) + look * 1.1 + face * 1.9;
     const ey = by - 12.2 - sink * 2.4 + 0.4 * Math.sin(time * 1.7 + seed + side);
-    line(ctx, [[side * 3.2, by - 7], [ex, ey + 1]], C[2], 2.8);
-    line(ctx, [[side * 3.2, by - 7], [ex, ey + 1]], C[1], 1.5);
+    line(ctx, [[side * 3.2 + face * 1.4, by - 7], [ex, ey + 1]], C[2], 2.8);
+    line(ctx, [[side * 3.2 + face * 1.4, by - 7], [ex, ey + 1]], C[1], 1.5);
     if (shut) line(ctx, [[ex - 1.7, ey], [ex, ey + 0.8], [ex + 1.7, ey]], '#5c3448', 1.2);
     else {
       ctx.fillStyle = '#42283c';
@@ -87,8 +91,10 @@ export function drawCrab(ctx, x, y, time, { v = 0, s = 1, step = 0, up = 0, wave
     const w = side > 0 ? wave : 0;
     const a = -0.25 * (1 - up) - up * 0.34 + 0.08 * Math.sin(time * 1.9 + seed + side) - w * (0.3 + 0.34 * Math.sin(time * 9 + seed));
     ctx.save();
-    ctx.translate(side * 9.4, by - 1 - up * 4 - w * 3);
-    ctx.scale(side, 1);
+    ctx.translate(side * 9.4 + face * 1.5, by - 1 - up * 4 - w * 3);
+    // (the claw it leads with is the nearer one)
+    const near = 1 + 0.14 * side * face;
+    ctx.scale(side * near, near);
     ctx.rotate(a);
     at(ctx, clawPiece(v), 0, 0);
     ctx.restore();
@@ -98,7 +104,7 @@ export function drawCrab(ctx, x, y, time, { v = 0, s = 1, step = 0, up = 0, wave
 // The line of crabs between your boat and their castle, each where it has got to: it walks on by itself, waits its turn,
 // and drops into the sand when you come near, its fluff left sitting on top. `road` [x0, x1].
 export function crabLine(map, time, road, you, n = 2) {
-  const st = (map.dbCrabs ??= { t: time, list: Array.from({ length: n }, (_, i) => ({ u: (i + 0.5) / n, back: i % 2 === 1, step: i * 7, sink: 0, go: 0, inside: 0 })) });
+  const st = (map.dbCrabs ??= { t: time, list: Array.from({ length: n }, (_, i) => ({ u: (i + 0.5) / n, back: i % 2 === 1, step: i * 7, sink: 0, go: 0, inside: 0, face: i % 2 ? -1 : 1 })) });
   const dt = clamp(time - st.t, 0, 0.1);
   st.t = time;
   const len = road[1] - road[0];
@@ -106,21 +112,26 @@ export function crabLine(map, time, road, you, n = 2) {
     const x = road[0] + c.u * len;
     const scared = you && Math.abs(you.x - x) < 46 && Math.abs(you.y - 790) < 60;
     c.sink += ((scared && !c.inside ? 1 : 0) - c.sink) * Math.min(1, dt * (scared ? 11 : 3.2));
+    // it looks where it's off to; in the dark behind the door it comes round, and is facing you as it steps out
+    const way = (c.inside > 0.46 ? !c.back : c.back) ? -1 : 1;
+    const to = c.inside > 0.16 && c.inside < 0.8 ? 0 : way;
+    c.face += (to - c.face) * Math.min(1, dt * 4.5);
     if (c.inside > 0) {
       // in at a door, and out again a moment later, its claws empty or full
       // (it waits in the dark till the doorstep is clear)
       const busy = st.list.some((o) => o !== c && !o.inside && Math.abs(o.u - c.u) * len < 40);
-      c.inside = c.inside < 0.5 ? Math.min(0.5, c.inside + dt / 1.2) : busy && c.inside < 0.52 ? 0.5 : c.inside + dt / 1.2;
+      c.inside = c.inside < 0.5 ? Math.min(0.5, c.inside + dt / 2.4) : busy && c.inside < 0.52 ? 0.5 : c.inside + dt / 2.4;
       if (c.inside >= 1) {
         c.inside = 0;
         c.back = !c.back;
       }
-      c.go = 0;
+      c.go += (0 - c.go) * Math.min(1, dt * 9);
+      c.step += dt * 26 * (c.inside === 0.5 ? 0 : 1);
       continue;
     }
     // (not into the one in front going the same way)
     const ahead = st.list.some((o) => o !== c && o.back === c.back && !o.inside && (c.back ? c.u - o.u : o.u - c.u) > 0 && Math.abs(o.u - c.u) * len < 34);
-    const want = c.sink > 0.06 || ahead ? 0 : c.back ? -46 - 6 * hash(i) : 25 + 4 * hash(i);
+    const want = c.sink > 0.06 || ahead ? 0 : (c.back ? -46 - 6 * hash(i) : 25 + 4 * hash(i)) * clamp(((c.back ? c.u : 1 - c.u) * len) / 22, 0.3, 1); // (slowing for the door)
     c.go += (want - c.go) * Math.min(1, dt * 7);
     c.u += (c.go * dt) / len;
     c.step += Math.abs(c.go * dt);
@@ -161,13 +172,13 @@ export function drawGull(ctx, x, y, time, e, { dir = 1, doze = 1, seed = 0, s = 
   const br = Math.sin(time * 1.6 + seed);
   const shuf = 4 * smoothU(e) * Math.sin(time * 7);
   // (every so often it looks round)
-  const look = Math.sin(time * 0.6 + seed) > 0.55 ? 1 : 0;
+  const look = smoothU(clamp((Math.sin(time * 0.6 + seed) - 0.4) / 0.35, 0, 1));
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(dir * s, s);
   ctx.rotate(0.05 * e * Math.sin(time * 14));
   at(ctx, gullBody(), shuf * 0.3, -2.6 + (1 - wake) * 2, 0, 1, 1 + 0.02 * br);
-  at(ctx, gullHead(wake < 0.5 || blink(time, seed)), 6 + shuf * 0.3 - (1 - wake) * 4, -15.4 + (1 - wake) * 5 - 0.5 * br, (1 - wake) * 0.34 + wake * (look ? -0.2 : 0.04 * Math.sin(time * 2)));
+  at(ctx, gullHead(wake < 0.5 || blink(time, seed)), 6 + shuf * 0.3 - (1 - wake) * 4, -15.4 + (1 - wake) * 5 - 0.5 * br, (1 - wake) * 0.34 + wake * (-0.2 * look + 0.04 * Math.sin(time * 2) * (1 - look)));
   ctx.restore();
 }
 // ---------- The old turtle ----------
@@ -226,20 +237,26 @@ export function drawTurtle(ctx, x, y, time, e) {
 }
 
 // ---------- What swims ----------
+const FISH = [['#fff0a8', '#ffb84c', '#b8643c'], ['#e0f4ff', '#7cb4f4', '#4c64a8'], ['#ffe0ec', '#ff94b4', '#a84470']];
 const fishPiece = (v) => piece(`db:fish${v}`, [-12, -8, 11, 8], (P) => {
-  const C = [['#fff0a8', '#ffb84c', '#b8643c'], ['#e0f4ff', '#7cb4f4', '#4c64a8'], ['#ffe0ec', '#ff94b4', '#a84470']][v];
+  const C = FISH[v];
   P.add(poly(cr([[-5, 0], [-11, -5], [-9, 0], [-11, 5]], true, 4)), C[1], true, { lw: 1.2 });
   const b = poly(cr([[-6, 0], [-1, -5], [5, -4], [9, 0], [5, 4], [-1, 5]], true, 5));
   P.add(b, lin(0, -5, 0, 5, [[0, C[1]], [1, C[0]]]), true, { lw: 1.3 });
   P.stroke(cr([[0, -6], [1.4, 0], [0, 6]], false, 4), 'rgba(255,255,255,0.8)', 1.8, { clip: b });
   P.detail(ell(5, -1, 1, 1.2), '#34203c');
 }, { out: OWN, lw: 1.2 });
-// a fish going round and round its own loop, its tail beating, turning through a narrow view at each end
+// a fish going round and round its own loop, its tail beating, coming round nose first at each end
 export function drawFish(ctx, x, y, rx, ry, time, v, f, ph, s = 1) {
   const a = time * f + ph;
   const c = -Math.sin(a) * Math.sign(f);
-  const face = Math.sign(c || 1) * (0.35 + 0.65 * Math.min(1, Math.abs(c) * 2.2));
-  at(ctx, fishPiece(v), x + Math.cos(a) * rx, y + Math.sin(a * 2) * ry, 0.1 * Math.sin(time * 6 + ph), s * face * (1 - 0.06 * Math.abs(Math.sin(time * 8 + ph))), s);
+  ctx.save();
+  ctx.translate(x + Math.cos(a) * rx, y + Math.sin(a * 2) * ry);
+  ctx.rotate(0.1 * Math.sin(time * 6 + ph));
+  ctx.scale(s, s);
+  const [light, body, line] = FISH[v];
+  drawTurn(ctx, clamp(c * 3, -1, 1), () => at(ctx, fishPiece(v), 0, 0, 0, 1 - 0.06 * Math.abs(Math.sin(time * 8 + ph)), 1), (q) => fishFront(ctx, 4.6, { body, light, fin: body, eye: '#34203c', line }, time + ph, q));
+  ctx.restore();
 }
 // an anemone: open, its arms wavering; shut to a bud when you're near
 export function drawAnemone(ctx, x, y, time, e, v = 0, s = 1) {

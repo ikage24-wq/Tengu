@@ -246,7 +246,10 @@ function wishing(ctx, map, time) {
   const T = 4.6;
   const u = time % T;
   const you = map.live?.you;
-  const side = (you?.x ?? x - 60) < x ? -1 : 1;
+  // (which side it's thrown from is settled as it leaves your hand: you may well cross over while it's in the air)
+  const toss = (live(map, time).wellToss ??= { n: -1, side: 1 });
+  if (toss.n !== Math.floor(time / T)) Object.assign(toss, { n: Math.floor(time / T), side: (you?.x ?? x - 60) < x ? -1 : 1 });
+  const side = toss.side;
   if (near(map, x, y, 96) && u < 0.9) {
     const q = u / 0.9;
     const cx = lerp(x + side * 46, x + side * 5, q);
@@ -454,7 +457,9 @@ function cups(ctx, map, cam, width, time) {
       const hide = t > go && back < 0;
       if (hide) continue;
       const [cx, cy] = alongWire(w, d);
-      const a = moving ? (back > 0 ? 0.24 : -0.3) * (w.pts.at(-1)[0] > w.pts[0][0] ? 1 : -1) + Math.sin(time * 11 + i) * 0.1 : Math.sin(time * 1.2 + i) * 0.05;
+      // (it tips into its run and settles out of it)
+      const tip = moving ? smoothU(clamp(Math.min(back > 0 ? back : t, back > 0 ? (d - w.len[i]) / (SPEED * 0.62) : 9) / 0.3, 0, 1)) : 0;
+      const a = lerp(Math.sin(time * 1.2 + i) * 0.05, (back > 0 ? 0.24 : -0.3) * (w.pts.at(-1)[0] > w.pts[0][0] ? 1 : -1) + Math.sin(time * 11 + i) * 0.1, tip);
       at(ctx, cashcup(), cx, cy, a);
       if (moving && back < 0) for (let k = 1; k < 4; k++) star(ctx, cx - (w.pts.at(-1)[0] > cx ? 1 : -1) * k * 9, cy + 3 + 3 * Math.sin(k * 2 + time * 9), 2.6 - k * 0.5, 0.8, '255,240,160');
     }

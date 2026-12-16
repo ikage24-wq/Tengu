@@ -291,7 +291,8 @@ until fixed. Everything else is checked by eye on strips, close-ups and a real m
 - **Never stiff:** parts on their own timing, a face for every beat; acting with the whole body, expressive
   and themed to the character, judged on film.
 - **Turns go through a front view,** never an instant flip or a narrowing squeeze (rig `turn`/`turnF`,
-  `render/mobs/turnkit.js`, tests/turns.test.js on every new monster). Your own hero turns instantly.
+  `render/mobs/turnkit.js`, tests/turns.test.js on every new monster). Your own hero turns instantly. The same for
+  every small animal on a map, and grass leans through upright (`render/turning.js`, tests/no-flip.test.js).
 - **Never a moonwalk (2026-12-12):** turning round mid-walk, a monster never travels against the way it is drawn
   facing (the game holds it till its drawing faces the new way: world/mobs.js turnAndEase, m.faceDrawn), and a foot
   on the ground never slides, turning mid-walk or where it stands: feet stepped by the ground really covered, a

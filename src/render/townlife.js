@@ -9,7 +9,7 @@ import { drawHero, noticeWave, HAIR_STYLES, PICKABLE_EYE_STYLES, OUTFIT_STYLES, 
 import { createAnim, stepAnim } from './animator.js';
 import { R, E, T, F, snap, footShadow } from './pixel.js';
 import { art, place } from './scenery.js';
-import { drawDog, drawCat } from './critters.js';
+import { drawDog, drawCat, drawChick } from './critters.js';
 import { drawBubble } from '../ui/chat.js';
 import { settings } from '../core/settings.js';
 import { groundAt, standAt } from '../world/physics.js';
@@ -67,14 +67,15 @@ export function lookFor(seed, over = {}) {
 // Each returns { x, facing, pose, progress, dur, walking, face, fx } (fx draws extras: an arrow
 // in flight, sparks, a floating book), with y from the ground unless the act puts them on a ledge.
 
-// Walking between a and b with a pause at each end.
+// Walking between a and b with a pause at each end. `next`: which way it's about to go, known a moment before it sets off,
+// so an animal turns round first and walks after.
 function stroll(a, b, speed, pause, t) {
   const walk = (b - a) / speed;
   const c = ((t % (2 * walk + 2 * pause)) + 2 * walk + 2 * pause) % (2 * walk + 2 * pause);
   if (c < walk) return { x: a + c * speed, walking: true, facing: 1 };
-  if (c < walk + pause) return { x: b, walking: false, facing: 1, paused: c - walk };
+  if (c < walk + pause) return { x: b, walking: false, facing: 1, next: c - walk > pause - 0.34 ? -1 : 1, paused: c - walk };
   if (c < 2 * walk + pause) return { x: b - (c - walk - pause) * speed, walking: true, facing: -1 };
-  return { x: a, walking: false, facing: -1, paused: c - 2 * walk - pause };
+  return { x: a, walking: false, facing: -1, next: c - 2 * walk - pause > pause - 0.34 ? 1 : -1, paused: c - 2 * walk - pause };
 }
 
 const ACTS = {
@@ -312,6 +313,9 @@ const INK = '#3a2d4f';
 // A cat: curled up asleep (breathing, `f` 0-1), or walking (`f` the step).
 function chickArt(pose) {
   return art(`tl-chick|${pose}`, 12, 12, () => {
+    // (face on, as it comes round)
+    if (pose === 'front') return [R(4, 9.6, 0.8, 2.4, '#f0a040'), R(7.2, 9.6, 0.8, 2.4, '#f0a040'), E(6, 7.4, 3.9, 3.4, '#ffe36b'), F(E(6, 8.6, 2.4, 1.6, '#fff0a8')),
+      E(6, 4, 2.9, 2.5, '#ffe36b'), F(E(4.7, 3.7, 0.5, 0.6, INK)), F(E(7.3, 3.7, 0.5, 0.6, INK)), T([[5.2, 4.4], [6.8, 4.4], [6, 5.6]], '#f0a040')];
     const down = pose === 'peck';
     return [R(4.6, 9, 0.8, 3, '#f0a040'), R(6.6, 9, 0.8, 3, '#f0a040'), E(6, 7, 4.4, 3.6, '#ffe36b'), F(E(5, 8, 2.4, 1.6, '#f5c95c')),
       E(down ? 9.4 : 8.4, down ? 7.4 : 3.8, 2.6, 2.4, '#ffe36b'), F(E(down ? 10 : 9, down ? 7 : 3.4, 0.5, 0.6, INK)),
@@ -485,10 +489,11 @@ function drawHeldRope(ctx, cam, hands) {
 
 function drawPet(ctx, p, at, x, gy, time) {
   const coat = p.look?.coat ?? '#f5c48a';
+  const facing = at.next ?? at.facing;
   if (p.kind === 'chick') {
     const hop = at.pose === 'hop' ? Math.abs(Math.sin(time * 9 + p.seed)) * 2.5 : 0;
     footShadow(ctx, x, gy, 5, 0);
-    flipped(ctx, x, at.facing, () => place(ctx, chickArt(at.pose === 'peck' ? 'peck' : 'stand'), x, gy - hop));
+    drawChick(ctx, p.id, x, gy - hop, at.x, facing, time, () => chickArt(at.pose === 'peck' ? 'peck' : 'stand'), () => chickArt('front'));
     return;
   }
   // The cats and the dog: four-legged figures that step with the ground they cover
@@ -496,22 +501,11 @@ function drawPet(ctx, p, at, x, gy, time) {
   if (p.kind === 'cat') {
     const mode = at.pose === 'nap' ? 'nap' : at.walking ? 'walk' : 'sit';
     footShadow(ctx, x, gy, mode === 'nap' ? 11 : 10, 0);
-    drawCat(ctx, p.id, coat, x, gy, at.x, at.facing, time, mode);
+    drawCat(ctx, p.id, coat, x, gy, at.x, facing, time, mode);
     return;
   }
   // The dog: running with the kids, and a play bow at each end while they cheer.
   const mode = at.pose === 'walk' || at.walking ? 'run' : at.paused != null ? 'bow' : 'stand';
   footShadow(ctx, x, gy, 12, 0);
-  drawDog(ctx, p.id, x, gy, at.x, at.facing, time, mode);
-}
-
-// Draws with the sprite turned to face `facing` (the art faces right).
-function flipped(ctx, x, facing, draw) {
-  if (facing >= 0) return draw();
-  ctx.save();
-  ctx.translate(x, 0);
-  ctx.scale(-1, 1);
-  ctx.translate(-x, 0);
-  draw();
-  ctx.restore();
+  drawDog(ctx, p.id, x, gy, at.x, facing, time, mode);
 }
