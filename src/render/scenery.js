@@ -6172,7 +6172,7 @@ BEHIND_GROUND.push(drawSunGround);
 BEHIND_GROUND.push(drawSpringsGround);
 // (Frozen Peak, the summer kept inside the mountain: render/frozenpeak/.)
 BEHIND_GROUND.push(drawPeakGround);
-// (the Sky Garden, a garden kept in a bottle lying in the clouds: render/bottlegarden/.)
+// (the Sky Garden, a garden that broke out of its bottle and is hiding all over the sky: render/bottlegarden/.)
 BEHIND_GROUND.push(drawBottleGround);
 // (The Mochi Garden, floating: render/skygarden/.)
 BEHIND_GROUND.push(drawSkyGround);
