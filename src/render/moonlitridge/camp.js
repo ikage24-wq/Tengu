@@ -227,8 +227,8 @@ export const roadDoor = () => lit('mr:door:road', [-70, -134, 70, 6], (P) => {
   rock([[30, 3], [29, -32], [19, -62], [4, -84], [6, -106], [24, -112], [44, -90], [56, -48], [56, 3]], 2);
   P.add(cr2([[-58, -62], [-50, -86], [-31, -113], [2, -123], [26, -113], [45, -90], [36, -94], [22, -104], [2, -112], [-26, -103], [-42, -80]], 5), down(-124, -62, [C.snow[0], C.snow[1], C.snow[2]]));
   // the sign, on a plank hung across
-  const b = P.add(cr2([[-42, -62], [0, -64], [42, -61], [44, -53], [42, -44], [0, -46], [-42, -45], [-44, -54]], 4), down(-64, -44, [C.wood[0], C.wood[1], C.wood[2]]));
-  write(P, 0, -54, 'EMBER CRAG', 9.5, ['#fff8dc', C.cream[0], C.wood[3]], { max: 76, clip: b });
+  const b = P.add(cr2([[-50, -66], [0, -69], [50, -65], [53, -55], [50, -44], [0, -46], [-50, -45], [-53, -56]], 4), down(-69, -44, [C.plum[1], C.plum[2], C.plum[3]]));
+  write(P, 0, -56.6, 'EMBER CRAG', 11, ['#fff8dc', C.gold[0], C.plum[3]], { max: 90, clip: b });
 }, { lamps: [[0, -14, 92, '#ffa060', 1], [0, -54, 70, '#ffc890', 0.8]], glow: (P) => {
   P.glow(box(-25, -42, 26, 4), 0, 0, 40, '#ffb05c', 0.5);
 } });
@@ -256,7 +256,8 @@ export const stepsDoor = () => lit('mr:door:steps', [-72, -150, 72, 6], (P) => {
     const ys = q.map((p) => p[1]);
     const me = P.add(poly(q), lin(0, Math.min(...ys), 0, Math.max(...ys), [[0, mixHex(c, '#ffffff', 0.4)], [0.5, c], [1, C.stone[2]]]));
     const [mx, my] = at((a + b) / 2, 7);
-    P.detail(k % 3 === 1 ? starPath(mx, my, 3.6) : k % 3 === 2 ? moonPath(mx, my, 3.2) : ell(mx, my, 1.6), rgba(C.gold[1], 0.95), { clip: me });
+    if (k % 4 === 1) P.detail(starPath(mx, my, 4), rgba(C.gold[1], 0.95), { clip: me });
+    else if (k % 4 === 3) P.detail(moonPath(mx, my, 3.8), rgba(C.gold[1], 0.95), { clip: me });
   }
   // its feet
   for (const s of [-1, 1]) {

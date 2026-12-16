@@ -197,14 +197,12 @@ export function drawFar(ctx, t, cam, width, height, time, map, L, { event = 99, 
   }
   ctx.globalAlpha = 1;
   put(ctx, moonPiece(), mx, my);
-  // the gap where one is missing: a faint ring of dust; once it's back, it sits there looking pleased with itself
+  // the gap where one is missing: its faint outline; once it's back, it sits there looking pleased with itself
   const [gx, gy] = [mx + GAPSTAR[0], my + GAPSTAR[1]];
   if (home < 0.5) {
-    ctx.strokeStyle = 'rgba(226,232,255,0.5)';
+    ctx.strokeStyle = 'rgba(226,232,255,0.42)';
     ctx.lineWidth = 1;
-    ctx.setLineDash([1.5, 3.4]);
     ctx.stroke(starPath(gx, gy, 9, 0.1));
-    ctx.setLineDash([]);
   } else {
     // (every so often it preens: a tilt one way, a tilt back, and a bright glint off one point)
     const w = mod(time, 7);

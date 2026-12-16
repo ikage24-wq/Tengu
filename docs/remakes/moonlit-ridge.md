@@ -23,7 +23,7 @@ deep blue night.
 - **Monsters:** Lupina and the Meteor Maidens, as before, spawned by the field rule. The map paints no wolf of its own: Lupina
   will be reworked, and the market has to fit whichever she is.
 - **Gathering:** wood by the gate, moon thyme twice, ore, gem ore, a night spot.
-- **After "Send It Home"** (`hero.starHome`): a plain wood fire in the ring, the star back in its dotted outline in the sky,
+- **After "Send It Home"** (`hero.starHome`): a plain wood fire in the ring, the star back in its outline in the sky,
   the sign turned to STAR GONE, STEW STAYS, and the gold dust that fell turned to plain snow.
 
 ## Lessons
@@ -41,3 +41,12 @@ deep blue night.
   sways with its lamp took every screen past 0.33.
 - **A shape that turns is not a shape that gets thinner.** The star in the sky tilts and glints; squashed, it looked broken.
 - **Look at every tile at full size.** The tool found the grass; only looking found the mountain wall and the dark shard by the pie stall.
+
+## Looked over (2026-12-16)
+
+All 34 walk spots, 24 close-ups, the far view alone, the lid and its bell, and the street after the star has gone home.
+
+- The Ember Crag sign was cream wool on pale wood and could not be read. It is now gold on plum, like the other two signs, and bigger.
+- Crowded small round things are fewer: one big paw on each stall's cloth, not seven; three carved moons, not seven; a plain
+  gold band on the rug; no nail heads on the crates; stars and moons on every other stone of the Observatory's ring and no dots.
+- The place where the star is missing from the sky is a fine thin line, not a ring of dots.

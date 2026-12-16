@@ -101,10 +101,10 @@ function seat(B, t, clip) {
   B.add([[t.x0, t.y + SLAB - 2], [t.x1, t.y + SLAB - 2], [t.x1, t.y + SLAB + 15], [t.x0, t.y + SLAB + 15]], rgba(C.stone[4], 0.62), { clip, blur: 6 });
   B.add([[t.x0 - 10, t.y - 26], [t.x1 + 10, t.y - 26], [t.x1 + 10, t.y + 2], [t.x0 - 10, t.y + 2]], lin(0, t.y - 26, 0, t.y, [[0, rgba(C.stone[4], 0)], [1, rgba(C.stone[4], 0.5)]]), { clip });
 }
-// Carved into the wall by whoever howled here first: the moon through a month, the full one worn smooth by noses.
+// Carved into the wall by whoever howled here first: a moon coming, a full one worn smooth by noses, and a moon going.
 function moons(B, x, y, clip) {
-  for (let k = 0; k < 7; k++) {
-    const r = 13 + (k === 3 ? 4 : 0);
+  for (const k of [1, 3, 5]) {
+    const r = 15 + (k === 3 ? 4 : 0);
     const cx = x + (k - 3) * 41 + Math.sign(k - 3) * 5;
     const f = k === 3 ? 1 : [0.28, 0.55, 0.8][k < 3 ? k : 6 - k];
     const d = k < 3 ? 1 : -1;

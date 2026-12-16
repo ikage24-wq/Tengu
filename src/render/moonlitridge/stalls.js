@@ -63,7 +63,7 @@ export function stallPiece(s, part) {
     }
   }, { lamps, glow: (P) => P.glow(box(-h + 8, -66, h - 8, -22), 0, -52, h * 1.05, '#ffcf80', 0.5) });
   if (part === 'front') return lit(key, [-h - 12, -112, h + 12, 5], (P) => {
-    // the counter: a thick board and a cloth with a paw on every fold
+    // the counter: a thick board and a cloth with one big paw in the middle of it
     const w = h - 1;
     const n = Math.max(4, Math.round(s.w / 24));
     const hem = [];
@@ -73,8 +73,8 @@ export function stallPiece(s, part) {
       const x = -w + 2 + (k / n) * (w * 2 - 4);
       P.band(cloth, [[x, -22], [x - 1, -12], [x, -1]], (u) => 2 + 4 * u, rgba(c[3], 0.42), { blur: 1.2 });
       P.band(cloth, [[x + 5, -22], [x + 6, -12], [x + 7, -1]], (u) => 1.5 + 2.6 * u, rgba(c[0], 0.5), { blur: 1 });
-      if (k < n) P.detail(pawPath(x + (w * 2 - 4) / n / 2, -12.5, 0.92), rgba(C.cream[0], 0.92), { clip: cloth });
     }
+    P.detail(pawPath(0, -12.8, 1.5), rgba(C.cream[0], 0.92), { clip: cloth });
     P.band(cloth, hem.map(([x, y]) => [x, y - 2.4]), () => 1.5, rgba(C.gold[0], 0.9), { n: 1 });
     P.detail(box(-w, TOP.counter + 2, w, TOP.counter + 6), rgba(c[3], 0.5), { clip: cloth, blur: 1.2 });
     const board = P.add(box(-h - 3, TOP.counter - 2, h + 3, TOP.counter + 3.4, 2), down(TOP.counter - 2, TOP.counter + 3.4, [C.wood[0], C.wood[1], C.wood[2]]));
@@ -423,7 +423,7 @@ const planks = (P, x0, y0, x1, y1) => {
   for (let k = 1; k < n; k++) P.stroke([[x0, y0 + (k * (y1 - y0)) / n], [(x0 + x1) / 2, y0 + (k * (y1 - y0)) / n + 0.7], [x1, y0 + (k * (y1 - y0)) / n]], rgba(C.wood[3], 0.5), 1, { clip: me });
   for (const x of [x0 + 4, x1 - 4]) {
     const q = P.add(box(x - 3.2, y0 - 1, x + 3.2, y1 + 1, 1), down(y0, y1, [C.wood[0], C.wood[1]]));
-    for (const y of [y0 + 4, y1 - 4]) P.detail(ell(x, y, 1), C.wood[3], { clip: q });
+    P.stroke([[x - 1.9, y0 + 1], [x - 1.9, y1 - 1]], rgba('#fff4dc', 0.5), 0.9, { clip: q });
   }
   return me;
 };
@@ -445,7 +445,7 @@ export const crateLid = () => lit('mr:cratelid', [-4, -8, 66, 5], (P) => {
 }, { lamps: [[30, 10, 60, '#ffd070', 0.7]] });
 export const rugPiece = (w) => lit(`mr:rug:${w}`, [-w / 2 - 6, -18, w / 2 + 6, 8], (P) => {
   const me = P.add(cr2([[-w / 2, 0.5], [-w / 4, -1.4], [w / 4, -1.4], [w / 2, 0.5], [w / 2 - 3, 4.6], [0, 5.6], [-w / 2 + 3, 4.6]]), down(-2, 6, [C.coral[0], C.coral[1], C.coral[2]]));
-  for (let k = 0; k < 9; k++) P.detail(ell(-w * 0.42 + k * w * 0.105, 1.6, 3, 1.3), k % 2 ? C.gold[0] : C.cream[0], { clip: me });
+  P.band(me, [[-w * 0.47, 1.7], [0, 2.2], [w * 0.47, 1.7]], () => 1.3, C.gold[0]);
   for (const [x, g, r] of [[-w * 0.3, C.teal, 15], [w * 0.02, C.gold, 14], [w * 0.31, C.plum, 15]]) {
     const q = P.add(cr2([[x - r, -1.4], [x - r * 0.94, -6], [x - r, -11.4], [x - r * 0.4, -10.8], [x, -12.2], [x + r * 0.4, -10.8], [x + r, -11.4], [x + r * 0.94, -6], [x + r, -1.4], [x, 1]]), rad(x - 4, -10, r * 1.6, [[0, g[0]], [0.5, g[1]], [1, g[2]]]));
     for (const s of [-1, 1]) {
