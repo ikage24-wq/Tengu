@@ -40,16 +40,18 @@ const TOWERS = [[0, 60, 0, 1], [3, 250, 12, 1], [2, 452, -4, 1], [1, 668, 8, 1.0
 // (its puffs stand out past its foot by as much as it's tall, not as it's wide)
 const wideOf = (v) => HEAPS[v][0] + HEAPS[v][1] * 0.25 + 6;
 const towerPiece = (v) => pc(`far:tower${v}`, [-wideOf(v), -HEAPS[v][1] * 1.22, wideOf(v), 10], (P) => {
-  cloudTower(P, HEAPS[v], v + 5, { tones: ['#fffaf6', '#ffeef0', '#dfdcf8', '#b9c6f0'], shade: '132,140,212', light: '255,250,248', thin: 0.5, dark: 0.15, lit: 0.6 });
-  // (and the puffs that stand out past where it thins, thinned the same)
-  const [W, H] = HEAPS[v];
-  for (const s of [-1, 1]) P.detail(poly([[s * W * 1.3, -H * 0.5], [s * (wideOf(v) + 4), -H * 0.5], [s * (wideOf(v) + 4), 40], [s * W * 1.3, 40]]), lin(0, -H * 0.5, 0, 0, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,1)']]), { comp: 'destination-out' });
+  cloudTower(P, HEAPS[v], v + 5, { tones: ['#fffaf6', '#ffeef0', '#dfdcf8', '#b9c6f0'], shade: '132,140,212', light: '255,250,248', thin: 0, dark: 0.15, lit: 0.6 });
+  // (solid nearly to its foot, then gone into the haze: a see-through cloud shows the rim of the one behind it as a hard arc)
+  const w = wideOf(v) + 4;
+  P.detail(poly([[-w, -80], [w, -80], [w, 12], [-w, 12]]), lin(0, -80, 0, -20, [[0, 'rgba(236,238,253,0)'], [1, 'rgba(236,238,253,0.85)']]), { comp: 'source-atop' });
+  P.detail(poly([[-w, -38], [w, -38], [w, 60], [-w, 60]]), lin(0, -38, 0, -2, [[0, 'rgba(0,0,0,0)'], [0.5, 'rgba(0,0,0,0.5)'], [1, 'rgba(0,0,0,1)']]), { comp: 'destination-out' });
 }, { lw: 0 });
-const peakPiece = () => pc('far:peak', [-60, -96, 60, 8], (P) => {
-  const m = poly(cr([[-56, 6], [-34, -26], [-20, -44], [-9, -74], [0, -88], [7, -78], [13, -58], [26, -40], [38, -20], [56, 6]], false, 4));
-  P.detail(m, lin(0, -88, 0, 4, [[0, '#ffffff'], [0.4, '#d3e6fb'], [1, '#a9c4ee']]));
-  P.detail(poly([[0, -88], [7, -78], [13, -58], [26, -40], [38, -20], [56, 6], [10, 6], [2, -30], [6, -54]]), 'rgba(110,142,208,0.4)', { clip: m });
-  P.detail(poly([[-60, -24], [60, -24], [60, 10], [-60, 10]]), lin(0, -26, 0, 4, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,1)']]), { comp: 'destination-out' });
+const peakPiece = () => pc('far:peak', [-136, -96, 136, 110], (P) => {
+  const m = poly(cr([[-56, 6], [-34, -26], [-20, -44], [-9, -74], [0, -88], [7, -78], [13, -58], [26, -40], [38, -20], [56, 6], [92, 56], [132, 108], [-132, 108], [-92, 56]], false, 4));
+  P.detail(m, lin(0, -88, 0, 108, [[0, '#ffffff'], [0.2, '#d3e6fb'], [0.5, '#a9c4ee'], [1, '#c6d5f4']]));
+  P.detail(poly([[0, -88], [7, -78], [13, -58], [26, -40], [38, -20], [56, 6], [92, 56], [132, 108], [26, 108], [10, 6], [2, -30], [6, -54]]), 'rgba(110,142,208,0.34)', { clip: m });
+  // (gone before the clouds in front of it thin)
+  P.detail(poly([[-190, 36], [190, 36], [190, 170], [-190, 170]]), lin(0, 36, 0, 60, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,1)']]), { comp: 'destination-out' });
 }, { lw: 0 });
 
 // ---------- the far garden ----------
@@ -200,7 +202,7 @@ export function drawBottleFar(ctx, cam, width, height, time, layerY, map) {
     ctx.arc(sx, sy, 16, 0, TAU);
     ctx.fill();
     ctx.fillStyle = 'rgba(214,206,236,0.6)';
-    for (const [a, b, r] of [[-4, -3, 3.6], [5, 4, 2.8], [-3, 7, 2]]) {
+    for (const [a, b, r] of [[-4, -3, 4.2], [5, 5, 2.6]]) {
       ctx.beginPath();
       ctx.arc(sx + a, sy + b, r, 0, TAU);
       ctx.fill();

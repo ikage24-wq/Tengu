@@ -39,8 +39,8 @@ export function cavePiece() {
   });
 }
 // Theatre Row's stage door
-export const BULBS = Array.from({ length: 13 }, (_, i) => {
-  const a = Math.PI * (1 + i / 12);
+export const BULBS = Array.from({ length: 7 }, (_, i) => {
+  const a = Math.PI * (1 + i / 6);
   return [Math.cos(a) * 37, -50 + Math.sin(a) * 38];
 });
 export function theatrePiece() {

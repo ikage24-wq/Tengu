@@ -124,7 +124,7 @@ export function spoonPiece() {
 export function heapPiece() {
   return pc('heap', [-34, -22, 34, 6], (P) => {
     heap(P, [[-28, 2], [-18, -7], [-7, -15], [5, -17], [14, -9], [28, 2], [0, 4]], 7);
-    crumbs(P, -32, 32, 8, 21);
+    crumbs(P, -32, 32, 3, 21);
   });
 }
 
@@ -177,11 +177,9 @@ export function sunPetalsPiece() {
 export function sunDiscPiece() {
   return pc('sundisc', [-11, -11, 11, 11], (P) => {
     P.add(ell(0, 0, 8.4, 8.4), rad(-2, -3, 11, [[0, '#c98a62'], [0.6, '#a0685a'], [1, '#7f5256']]), true, { lw: 1.6 });
-    for (let k = 1; k < 46; k++) {
-      const a = k * 2.399;
-      const r = 7.4 * Math.sqrt(k / 46);
-      P.detail(ell(Math.cos(a) * r, Math.sin(a) * r, 0.75, 0.75), k < 14 ? '#6c4650' : rgba('#ffd49a', 0.8));
-    }
+    // (one soft brown cushion, its rim lit: never a field of seeds)
+    P.detail(ell(0.8, 1.2, 4.6, 4.4), rgba('#7a4c50', 0.45), { blur: 2 });
+    P.stroke(cr([[-6, 1], [-5.4, -3.2], [-1.6, -6]], false, 6), 'rgba(255,206,156,0.4)', 1.8);
   });
 }
 export function sunLeafPiece() {

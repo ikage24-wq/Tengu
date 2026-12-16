@@ -56,6 +56,14 @@ floor reaches every other, both ways, on steps a companion can take.
 - The cloud under the bottle let chinks of sky through between its puffs.
 - The far clouds' loop was shorter than the screen and a cloud, so one could have blinked out in plain sight.
 
+## Looked over in the main game (2026-12-16, evening)
+
+- The great clouds are solid nearly to their foot. They used to thin from halfway up, and every cloud behind showed its rim
+  through the one in front as a hard arc. Frozen Peak stands down behind them instead of fading out in the open sky.
+- Sunflowers have one soft brown middle, no seeds. A few big stones under the soil instead of a band of pebbles. A smear of
+  earth on the cloud now and then, not rows of crumbs. Seven bulbs round the theatre's arch, not thirteen. Two dents in the moon.
+- The tiptoeing pots stop before they go the other way, so their feet never swap sides mid-step.
+
 ## Lessons
 
 - A soft glow drifting over pale cloud does not read as life, to the eye or to `lifeProbe`. Drawn wisps with an edge do.

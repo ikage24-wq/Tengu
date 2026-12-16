@@ -442,13 +442,15 @@ function pots(S) {
     const looked = Math.abs(d) < 330 && (map.live.look ?? 1) !== Math.sign(d);
     const want = clamp((you && Math.abs(d) < 900 ? you.x - Math.sign(d || 1) * (44 + i * 34) : A.x + (i - 1) * 74), A.x - A.dx + i * 36, A.x + A.dx - (2 - i) * 36);
     const off = want - b.x;
-    const run = !looked && Math.abs(off) > 6 ? 1 : 0;
+    // (it stops before it goes the other way, so its feet never swap sides mid-step)
+    const about = b.dir && Math.sign(off) !== b.dir && b.go > 0.06;
+    const run = !looked && !about && Math.abs(off) > 6 ? 1 : 0;
     b.go += clamp(run - b.go, -9 * dt, 3 * dt);
     if (b.go > 0.05 && Math.abs(off) > 2) {
-      const step = Math.sign(off) * 20 * b.go * dt;
+      const step = (about ? b.dir : Math.sign(off)) * 20 * b.go * dt;
       b.x += step;
       b.p += Math.abs(step) / 11;
-      b.dir = Math.sign(off);
+      if (!about) b.dir = Math.sign(off);
     }
     // caught: it drops its foot and stands very still, its leaves still going a little
     const caught = since(map, `pot${i}`, looked && Math.abs(d) < 330, time);

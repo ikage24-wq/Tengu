@@ -122,13 +122,16 @@ export function floorPiece(L, x0) {
       P.detail(bank, lin(0, y - 22, 0, y + 46, [[0, `rgba(255,255,253,${hi})`], [0.35, `rgba(244,246,255,${hi * 0.75})`], [1, 'rgba(226,232,254,0)']]), { clip: body });
     }
     P.detail(poly([...T.map(([x, y]) => [x, y - 4]), ...T.map(([x, y]) => [x, y + 7]).reverse()]), 'rgba(255,255,255,0.95)', { clip: body, blur: 2 });
-    // soft lumps on its edge, and what the garden dropped as it ran: crumbs of earth, a leaf
+    // soft lumps on its edge, and what the garden dropped as it ran: a smear of earth now and then, a leaf
     for (let k = Math.floor((x0 - 40) / 34); k * 34 < x1 + 40; k++) {
       const x = k * 34 + 24 * rnd(k * 8.3);
       const y = lineY(T, x);
       if (Math.abs(lineY(T, x - 14) - lineY(T, x + 14)) > 1) continue;
       if (rnd(k * 1.9) > 0.35) P.detail(ell(x, y + 1, 9 + 9 * rnd(k * 4.1), 2.2 + 2 * rnd(k * 6.7)), '#ffffff');
-      if (rnd(k * 7.7) > 0.72) for (let i = 0; i < 4; i++) P.detail(ell(x + i * 5 - 8 + 3 * rnd(k + i), y + 3 + 4 * rnd(k * 3 + i), 1.1 + 1.1 * rnd(k * 5 + i), 0.9 + 0.6 * rnd(k + i * 3)), i % 2 ? EARTH[0] : EARTH[1]);
+      if (rnd(k * 7.7) > 0.86) {
+        P.detail(limb([[x - 9, y + 4.4], [x - 1, y + 3], [x + 7, y + 4]], 1, 2.8), EARTH[0]);
+        P.detail(ell(x + 12, y + 4.6, 1.7, 1.1), EARTH[1]);
+      }
       if (rnd(k * 11.3) > 0.88) leafAt(P, x + 6, y + 4, -0.3 + rnd(k), 8, 4.6, LEAFY, false);
     }
   });
@@ -203,24 +206,23 @@ export function slopePiece(L, k) {
     // darker the deeper under its own top it lies
     for (const [d, a] of [[16, 0.22], [34, 0.22], [62, 0.2], [104, 0.18]]) P.detail(strip((x) => top(x) + d + 4 * Math.sin(x / 41 + d), low), rgba(EARTH[3], a), { clip: soil, blur: 3 });
     P.detail(strip((x) => top(x) - 1, (x) => top(x) + 5), rgba(EARTH[0], 0.9), { clip: soil, blur: 1 });
-    // what's in it: stones settled on the glass, a few lost halfway
+    // what's in it: a few big stones settled on the glass, one lost halfway
     P.detail(strip((x) => low(x) - 15 - 5 * Math.sin(x / 37) - 3 * Math.sin(x / 13), low), 'rgba(196,176,190,0.55)', { clip: soil, blur: 1.4 });
-    const r0 = Math.floor((x0 - 20) / 13);
-    for (let i = r0; i * 13 < x1 + 20; i++) {
-      const x = i * 13 + 9 * rnd(i * 3.1);
-      const r = 2.4 + 6.4 * rnd(i * 2.9) ** 2;
-      const y = low(x) - r * 0.8 - 9 * rnd(i * 5.3) ** 2;
-      if (rnd(i * 8.7) > 0.34 && y - r > top(x) + 8) P.detail(ell(x, y, r * 1.25, r, 0.2), lin(0, y - r, 0, y + r, [[0, '#e9e2ee'], [1, mixHex('#a99cc0', '#c3b4cc', rnd(i))]]), { clip: soil });
+    const r0 = Math.floor((x0 - 40) / 58);
+    for (let i = r0; i * 58 < x1 + 40; i++) {
+      const x = i * 58 + 26 * rnd(i * 3.1);
+      const r = 4.4 + 5.2 * rnd(i * 2.9);
+      const y = low(x) - r * 0.6;
+      if (rnd(i * 8.7) > 0.3 && y - r > top(x) + 8) P.detail(ell(x, y, r * 1.7, r, -0.2), lin(0, y - r, 0, y + r, [[0, '#e9e2ee'], [1, mixHex('#a99cc0', '#c3b4cc', rnd(i))]]), { clip: soil });
       const y2 = top(x) + 18 + 60 * rnd(i * 7.9);
-      if (rnd(i * 13.7) > 0.8 && y2 < low(x) - 22) P.detail(soft([[x - 7, y2], [x - 2, y2 - 5], [x + 6, y2 - 3], [x + 7, y2 + 3], [x - 1, y2 + 5]], 4), lin(0, y2 - 5, 0, y2 + 5, [[0, '#d9c8cc'], [1, '#a48c98']]), { clip: soil });
-      if (rnd(i * 4.3) > 0.55) P.detail(ell(x + 4, top(x) + 10 + 34 * rnd(i * 9.1), 1.8, 1.2), rgba(EARTH[0], 0.7), { clip: soil });
+      if (rnd(i * 13.7) > 0.7 && y2 < low(x) - 22) P.detail(soft([[x - 7, y2], [x - 2, y2 - 5], [x + 6, y2 - 3], [x + 7, y2 + 3], [x - 1, y2 + 5]], 4), lin(0, y2 - 5, 0, y2 + 5, [[0, '#d9c8cc'], [1, '#a48c98']]), { clip: soil });
     }
     // turf where it left any; bare earth where it dug itself out, still in clods
     for (const [a, b] of grassy(L)) if (b > x0 - 20 && a < x1 + 20) turf(P, a, b, top, Math.round(a), { blades: 21 });
     const [[, a], [b]] = grassy(L);
     for (let i = Math.floor((x0 - 20) / 17); i * 17 < x1 + 20; i++) {
       const x = i * 17 + 9 * rnd(i * 6.1);
-      if (x < a + 6 || x > b - 8 || rnd(i * 2.7) < 0.55) continue;
+      if (x < a + 6 || x > b - 8 || rnd(i * 2.7) < 0.8) continue;
       const r = 1.2 + 2.6 * rnd(i * 3.3) ** 3;
       P.detail(ell(x, top(x) + 0.4, r * 1.7, r), lin(0, top(x) - r, 0, top(x) + r, [[0, EARTH[0]], [1, EARTH[1]]]));
     }
