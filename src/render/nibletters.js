@@ -7,7 +7,7 @@
 //   serif        'slab' (a ship's name), 'flare' (strokes that widen at their ends), or null
 //   bounce       how unevenly they sit on their line, the way a hand leaves them
 //   own          letters of the area's own, in the same form as BONES, in place of these
-// Used by: render/harbor/paint.js.
+// Used by: render/harbor/, render/dawnbeach/, render/practicefield/ (nibShapes), render/sunnydock/ (BONES, as rope).
 //   nibWide(word, size, hand)                 how wide a word comes out
 //   nibShapes(word, cx, y, size, hand, seed)  its strokes as outlines { pts, ends }, centred on cx, standing on y
 import { cr } from './bossart/kit.js';

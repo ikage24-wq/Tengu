@@ -2,7 +2,7 @@
 // way of painting cloud, wood, houses and the edge of turf, in each map's own colours. How a thing is painted is here;
 // what it is, where it stands and its colours stay with the map, so no two places look alike.
 // Each paints on a piece's Painter (bossart/kit.js `piece`).
-// Used by: render/dawnbeach/, render/practicefield/ (and every painted map redone after them).
+// Used by: render/dawnbeach/, render/practicefield/, render/sunnydock/ (and every painted map redone after them).
 import { poly, ell, rgba, mixHex, lin, rad, ribbon, cr } from './bossart/kit.js';
 import { hash } from './canopydoor/paint.js';
 

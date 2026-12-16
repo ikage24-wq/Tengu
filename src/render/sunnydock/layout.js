@@ -47,7 +47,7 @@ export function thingsOf(map) {
     { x: L.GATE.x, y: L.GATE.y, name: 'the gate of oars to the Practice Field', x0: -42, x1: 42, signs: [[-28, -112, 28, -88]], life: 'the field shows through it, its sunflowers nodding; its floats swing as you pass' },
     { x: L.BOARD, y, name: 'the board of sailings', x0: -38, x1: 38, signs: [[-36, -96, 36, -18]], life: 'its boards creak on their ropes as you pass; the lamp beside NOW blinks' },
     { x: L.WASH, y, name: 'the washing boat', x0: -128, x1: 128, low: true, foot: [], life: 'soap bubbles go straight up, the stovepipe smokes, the washing swings when you cross over it' },
-    { x: L.GARDEN, y, name: 'the garden boat', x0: -118, x1: 124, low: true, foot: [], life: "a sailor snores in the hammock, boots out, hat going up and down; the tomatoes nod" },
+    { x: L.GARDEN, y, name: 'the garden boat', x0: -118, x1: 124, low: true, foot: [], life: "the hammock is still swinging from whoever got out of it, and swings harder as you run by; the straw hat swings on its post" },
     { x: L.WHEELS, y, name: "Kuro's pinwheels", x0: -110, x1: 134, low: true, foot: [], life: 'they stand dead still, and spin when you run by; once the breeze is back they all turn' },
     { x: L.LIGHT, y, name: 'the lighthouse', x0: -62, x1: 62, low: true, foot: [], life: 'its lamp turns; the great pinwheel on its roof waits for the wind' },
     { x: L.LUGGAGE, y, name: 'the luggage for the ferry', x0: -40, x1: 40, life: 'your fluff puffs out of its sack as you pass' },

@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { MAPS } from '../src/data/maps.js';
 import { layoutOf, groundY, WHEELS } from '../src/render/sunnydock/layout.js';
 import { drawDockStreet } from '../src/render/sunnydock/index.js';
-import { LETTERS } from '../src/render/canopydoor/carve.js';
+import { BONES } from '../src/render/nibletters.js';
 import { createBody, stepBody, WALK_SPEED } from '../src/world/physics.js';
 import { breezeFelt, playScene } from '../src/world/story.js';
 import { QUESTS } from '../src/data/quests.js';
@@ -103,7 +103,7 @@ test('nothing on the dock stands in anything else', () => {
   assert.deepEqual(crowdingOf(M).map((f) => f.what ?? JSON.stringify(f)), []);
 });
 test('every word on its boards has letters to be laid in rope', () => {
-  for (const c of 'FIELDLATERNOWSPROUT') assert.ok(LETTERS[c], `no "${c}"`);
+  for (const c of 'FIELDLATERNOWSPROUT') assert.ok(BONES[c], `no "${c}"`);
 });
 test('only a few animals: four fish and whoever lives in the teapot', () => {
   const art = fs.readFileSync(new URL('../src/render/sunnydock/index.js', import.meta.url), 'utf8');

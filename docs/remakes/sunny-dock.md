@@ -6,7 +6,8 @@ The story: the wind stopped weeks ago, so the sailors stuck in the bay moved in,
 
 West to east: the gate of oars from the field on its green bank; the pier over clear water, what the sailors dropped lying on the bottom; the board of sailings (LATER, LATER, LATER, NOW); the washing boat and the garden boat with a bridge of planks between their masts; Kuro among the pinwheels; the lighthouse; the luggage (your fluff from the beach, the next honey jar for the field); the ferry. Up the masts: over the cabin roof, or the net. Up the lighthouse: its steps, or the rope. Down: the line of signal flags from the gallery to the ferry.
 
-- Words (FIELD, LATER, NOW, SPROUT) are lengths of mooring rope, their ends whipped in red: `paint.js ropeWord`.
+- Words (FIELD, LATER, NOW, SPROUT) are one mooring rope laid out in round letters, the foot of each whipped in red: `paint.js ropeWord`.
+- Art pass 2026-12-16 (one soft look, no dark outlines): the whole bay redone (village, mill, isle, arch, becalmed boats, clouds, all mirrored), a planted sea floor with three dropped things instead of five, the lighthouse and its rock repainted, the bank's wet stones. The sleeping sailor (boots and a hat) is gone: the hammock is still swinging from whoever got out of it.
 - Animals: four fish and whoever lives in the teapot.
 - The far view: Sprout Village ahead, the beach's arch and the field's blossom tree behind, all of it upside down in the still sea.
 - Tests: `tests/sunnydock.test.js`.

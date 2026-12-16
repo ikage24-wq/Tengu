@@ -17,7 +17,7 @@ import { stirrer } from '../paintedprops.js';
 import { phase } from '../phase.js';
 import { layoutOf, groundY, WHEELS } from './layout.js';
 import { hash, at, glow, wheelPiece, stickPiece, washPiece, ROPE } from './paint.js';
-import { STRIP, bankPiece, driftPiece, bedPiece, teapotPiece, lidPiece, pilePiece, pileCount, deckPiece, bollardPiece, coilPiece, polePiece, postPiece, lampPiece } from './sea.js';
+import { STRIP, bankPiece, driftPiece, bedPiece, teapotPiece, lidPiece, fishPiece, fishTailPiece, fishFinPiece, pilePiece, pileCount, deckPiece, bollardPiece, coilPiece, polePiece, postPiece, lampPiece } from './sea.js';
 import { WASH_MAST, GARDEN_MAST, washBoatPiece, gardenBoatPiece, sailPiece, pennantPiece, hammockPiece, hatPiece, bridgePiece, netPiece } from './boats.js';
 import { rockPiece, towerAt, towerPiece, galleryPiece, lampRoomPiece, stepPiece, ferryPiece, paddlePiece, paddleFrontPiece, PADDLE, LAMPS, archPiece, gangwayPiece } from './light.js';
 import { gatePath, gatePiece, fieldPeek, floatPiece, ROWS, boardPiece, rowPiece, luggagePiece, sackPiece, tuftPiece } from './things.js';
@@ -118,34 +118,13 @@ function drawWheel(ctx, map, id, x, y, h, s, v, time, r = 44) {
 // ---------- Under the pier ----------
 const FISH = [[430, 40, 0], [1010, 58, 1], [1560, 44, 2], [2120, 60, 0]]; // (small, and only under the pier: they keep to its shade)
 function fish(ctx, x, y, d, v, time) {
-  const c = [['#ffd47c', '#f09a54'], ['#ffb4c4', '#e87c9c'], ['#c4f0e0', '#6cc4b8']][v];
   const w = Math.sin(time * 6 + x);
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(d, 1);
-  ctx.strokeStyle = 'rgba(44,72,108,0.75)';
-  ctx.lineWidth = 1.1;
-  ctx.fillStyle = c[1];
-  ctx.beginPath();
-  ctx.moveTo(-6, 0);
-  ctx.quadraticCurveTo(-10, -4 + w, -13, -4.4 + w * 2);
-  ctx.quadraticCurveTo(-11.4, w, -13, 4.4 + w * 2);
-  ctx.quadraticCurveTo(-10, 4 + w, -6, 0);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = c[0];
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 8, 4.6, 0, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = c[1];
-  ctx.beginPath();
-  ctx.ellipse(-0.6, 0.8, 3, 1.5, 0.5 + 0.3 * w, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = '#34405c';
-  ctx.beginPath();
-  ctx.arc(4.4, -0.9, 1.1, 0, TAU);
-  ctx.fill();
+  at(ctx, fishTailPiece(v), -7, 0, 0, 0.8 + 0.2 * w, 1);
+  at(ctx, fishPiece(v), 0, 0, 0.03 * w);
+  at(ctx, fishFinPiece(v), -0.4, 1.6, 0.3 + 0.35 * w);
   ctx.restore();
 }
 function drawUnder(ctx, map, L, cam, width, time, near) {
@@ -200,13 +179,13 @@ function drawUnder(ctx, map, L, cam, width, time, near) {
     at(ctx, teapotPiece(), tx, y);
     if (up > 0.6) for (const s of [-1, 1]) {
       ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#4c3c70';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#a494cc';
+      ctx.lineWidth = 0.8;
       ctx.beginPath();
       ctx.arc(tx + s * 3.4, y - 18.6 - up * 0.45, 2.4 * Math.min(1, up / 4), 0, TAU);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#3a2d4f';
+      ctx.fillStyle = '#5c4c80';
       ctx.beginPath();
       ctx.arc(tx + s * 3.4 + 0.8 * Math.sin(time * 0.7), y - 18.4 - up * 0.45, 1.2 * Math.min(1, up / 4), 0, TAU);
       ctx.fill();
@@ -299,25 +278,14 @@ function drawGarden(ctx, map, L, time) {
   drawSail(ctx, map, x + GARDEN_MAST + 4, y - 190, 1, time);
   at(ctx, land(gardenBoatPiece()), x, y);
   at(ctx, pennantPiece(), x + GARDEN_MAST + 1, y - 300, -b * (1.1 + 0.2 * Math.sin(time * 3 + 1)) + 0.02 * Math.sin(time + 1));
-  // the sleeper: the hammock swings a hair, and a push from you running by
-  const e = S.at('sleeper', x + 72, L.GY, 46);
-  const snore = Math.sin(time * 1.5);
+  // the hammock, still swinging from whoever got out of it; and a push from you running by
+  const e = S.at('hammock', x + 72, L.GY, 46);
   ctx.save();
   ctx.translate(x + 72, y - 82);
-  ctx.rotate(0.012 * Math.sin(time * 0.8) + 0.05 * e * Math.sin(time * 4));
-  at(ctx, hammockPiece(84), -42, 0, 0, 1, 1 + 0.03 * snore);
-  at(ctx, hatPiece(), -20, 12 - 1.9 * snore, -0.12 + 0.05 * snore);
+  ctx.rotate(0.03 * Math.sin(time * 0.9) + 0.06 * e * Math.sin(time * 4));
+  at(ctx, hammockPiece(84), -42, 0);
   ctx.restore();
-  // what they're dreaming of: a little breath of sleep, going straight up
-  for (let k = 0; k < 3; k++) {
-    const u = (time * 0.24 + k / 3) % 1;
-    const s = 2.6 + u * 4;
-    const zx = x + 50 + 5 * Math.sin(u * 5) + b * u * 20;
-    const zy = y - 84 - u * 30;
-    ctx.globalAlpha = Math.sin(u * Math.PI);
-    for (const [c, w] of [['#4c5484', 3.4], ['#ffffff', 1.6]]) line(ctx, [[zx - s, zy - s], [zx + s, zy - s], [zx - s, zy + s], [zx + s, zy + s]], c, w * (0.6 + u * 0.5));
-    ctx.globalAlpha = 1;
-  }
+  at(ctx, hatPiece(), x + 30, y - 84, 0.05 * Math.sin(time * 1.1) + 0.2 * e * Math.sin(time * 5) + b * 0.12 * Math.sin(time * 1.9));
 }
 const BRIDGE_WASH = [[24, 3], [66, 0], [102, 2], [140, 1], [176, 4], [212, 2]];
 
@@ -398,7 +366,7 @@ function drawFerry(ctx, map, L, time) {
   const tint = ['#ffe08c', '#ffb0bc', '#b4f0dc'];
   LAMPS.forEach(([[ax, ay], [cx, cy], n], i) => {
     const mid = [(ax + cx) / 2, (ay + cy) / 2 + 13];
-    line(ctx, [[x + ax, y + ay], [x + mid[0], y + mid[1]], [x + cx, y + cy]], 'rgba(84,56,74,0.85)', 1.3);
+    line(ctx, [[x + ax, y + ay], [x + mid[0], y + mid[1]], [x + cx, y + cy]], 'rgba(148,104,96,0.8)', 1.2);
     for (let k = 1; k < n; k++) {
       const u = k / n;
       bulb(x + (1 - u) ** 2 * ax + 2 * u * (1 - u) * mid[0] + u * u * cx, y + (1 - u) ** 2 * ay + 2 * u * (1 - u) * mid[1] + u * u * cy, k + i * 8);
@@ -407,7 +375,7 @@ function drawFerry(ctx, map, L, time) {
   function bulb(bx, by, k) {
     const on = 0.55 + 0.45 * Math.sin(time * 2.2 - k * 0.7);
     ctx.fillStyle = tint[k % 3];
-    ctx.strokeStyle = '#8c5468';
+    ctx.strokeStyle = '#c48c94';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(bx, by + 2, 2.8, 0, TAU);
@@ -432,7 +400,7 @@ function drawArch(ctx, map, L, time, part) {
     const y = g.y - 16 - k * 19;
     const on = Math.max(0, Math.sin(time * 3.4 - k * 0.9)) ** 3;
     ctx.fillStyle = mixHex('#f4b45c', '#fffbd8', on);
-    ctx.strokeStyle = '#8c4c44';
+    ctx.strokeStyle = '#c48468';
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.arc(g.x + s * 34, y, 3, 0, TAU);
@@ -536,7 +504,7 @@ function drawFlags(ctx, map, L, time) {
   }
   // (made fast to an iron eye in the lamp room's corner)
   ctx.fillStyle = '#5478b8';
-  ctx.strokeStyle = '#243060';
+  ctx.strokeStyle = '#54689c';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(z.x1 - 31, z.y1 + 6, 3.2, 0, TAU);
@@ -553,9 +521,12 @@ function drawFlags(ctx, map, L, time) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(r);
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = '#54384a';
-    ctx.fillStyle = c0;
+    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = mixHex(c0, '#8c5c74', 0.55);
+    const fg = ctx.createLinearGradient(-5, 0, 6, 14);
+    fg.addColorStop(0, mixHex(c0, '#ffffff', 0.3));
+    fg.addColorStop(1, c0);
+    ctx.fillStyle = fg;
     ctx.beginPath();
     if (i % 3 === 2) {
       ctx.moveTo(-6.4, 0);
@@ -586,7 +557,7 @@ function drawFlags(ctx, map, L, time) {
   // the ring you hold
   const rx = on ? you.x : z.x1;
   const ry = on ? z.y1 + slope * (you.x - z.x1) + 3 : z.y1 + 2;
-  ctx.strokeStyle = '#74203c';
+  ctx.strokeStyle = '#b04450';
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.ellipse(rx, ry + 7, 5, 6.4, on ? -0.2 : 0.06 * Math.sin(time * 1.4), 0, TAU);
