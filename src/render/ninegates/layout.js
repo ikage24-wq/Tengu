@@ -79,12 +79,12 @@ export function thingsOf(map) {
     ...(L.SEVEN ? L.SEVEN.each.map((g, k) => ({ x: g.x, name: `one of the gates called SEVEN ${k}`, x0: -6, x1: 6, foot: [-1, 1], back: true, life: 'its lantern lights as you go under' })) : []),
     ...s(L.TEN, { name: 'gate TEN', x0: -36, x1: 36, back: true, signs: [[-24, -104, 24, -66]], life: "it has a tail, and it wags; it'll have one of your flames" }),
     ...s(L.ARROW, { name: 'the signpost', x0: -8, x1: 8, signs: [[-40, -86, 40, -56]], life: 'it turns round to point the wrong way' }),
-    ...s(L.EXCHANGE, { name: 'the exchange', x0: -74, x1: 74, back: true, signs: [[-60, -134, 60, -100]], life: 'two paws stamp leaves; the scales tip' }),
+    ...s(L.EXCHANGE, { name: 'the exchange', x0: -74, x1: 74, back: true, signs: [[-60, -134, 60, -100]], life: 'a little flame stamps leaves, and hides when you come; the scales tip' }),
     ...s(L.MAPLE, { name: 'the Great Maple', x0: -92, x1: 92, back: true, life: 'money falls off it; its vault breathes open' }),
     ...s(L.RACK, { name: 'the purses', x0: -30, x1: 30, signs: [[-32, -100, 32, -78]], life: 'the purses swing; one of them hops' }),
     ...L.CEDARS.map((c) => ({ x: c.x, y: c.y, name: `sacred cedar ${c.k}`, x0: -58, x1: 58, back: true, life: 'its paper streamers sway; light comes down past it' })),
     ...L.FOXES.map((f) => ({ x: f.x, y: f.y, name: `stone fox ${f.k}`, x0: -20, x1: 20, life: 'it looks the other way when you do; nine flames make it smile' })),
-    ...s(L.SHRINE, { name: 'the forgotten shrine', x0: -124, x1: 124, back: true, life: 'nine flames light it, and somebody dances behind its paper doors' }),
+    ...s(L.SHRINE, { name: 'the forgotten shrine', x0: -124, x1: 124, back: true, life: 'nine flames light it, and dance in a ring behind its paper doors' }),
     ...s(L.CUPS, { name: 'two cups', x0: -14, x1: 14, life: 'one of them is still warm' }),
   ];
 }
@@ -112,7 +112,7 @@ export function sourcesOf(map) {
 // The far view (back.js), nearest last: `f` how much each layer moves with you.
 export const BACK = [
   { name: 'the paper sky, its red sun and its gold clouds', f: 0, life: 'the gold clouds slide past each other' },
-  { name: 'mountains in thin ink', f: 0.05, life: 'mist goes through them; cranes cross' },
+  { name: 'mountains, each a wash of one colour', f: 0.05, life: 'mist goes through them' },
   { name: 'the next hill, with its own path and its own gates', f: 0.14, life: "somebody's lantern goes up it, gate by gate" },
   { name: 'the near woods, crimson and gold', f: 0.3, life: 'the trees sway and let go of their leaves' },
 ];

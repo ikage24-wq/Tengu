@@ -1,15 +1,18 @@
 // What the Fox Shrine Path is painted with: an old scroll's colours. Vermilion lacquer, black caps, gold leaf, crimson maple,
-// cedar and moss, straw rope, paper; ink-blue earth; and foxfire. Its words are brushed on in ink: every stroke comes down
-// fat, thins as it goes, and runs dry.
-import { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp, drawPlanted } from '../bossart/kit.js';
+// cedar and moss, straw rope, paper; ink-blue earth; and foxfire. Every outline is its own thing's deeper colour (kit.js OWN).
+// Its words are brushed on in a hand of its own (`word`).
+import { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp, drawPlanted, OWN, ownLine } from '../bossart/kit.js';
 import { hash, rect, soft, both, at, glow } from '../harbor/paint.js';
-import { LETTERS } from '../duskbell/paint.js';
+import { BONES } from '../nibletters.js';
 
 export { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp, hash, rect, soft, both, at, glow };
-export const INK = '#2b2233';
+// INK: brushed words and small strokes, a warm plum; NIGHT: the darkest dark, inside doorways
+export const INK = '#4e3448';
+export const NIGHT = '#33223f';
+export const edge = ownLine;
 // [glint, lit, body, shade, deep, dark]
 export const VERM = ['#ffd9a8', '#ff9462', '#ea5838', '#bf3c36', '#862a3a', '#521d33'];
-export const CAP = ['#8c8498', '#5c5468', '#423a50', '#302a3e', '#221c30', '#181424'];
+export const CAP = ['#b9aabd', '#84748f', '#655572', '#503f5d', '#40304c', '#33263f'];
 export const GOLD = ['#fffbd6', '#ffe694', '#f3c152', '#cc8c38', '#8c5632', '#56302e'];
 export const PAPER = ['#ffffff', '#fffaec', '#f7e9cb', '#dfc8a2', '#ab8f76', '#6e5750'];
 export const MOSS = ['#f0f2a6', '#bfd074', '#84ac5c', '#508656', '#31604e', '#1f4342'];
@@ -21,7 +24,7 @@ export const FIRE = ['#ffffff', '#d4fbff', '#7ae4fa', '#3eaaea', '#2c64c0'];
 export const BARK = ['#d8ab8a', '#a87a64', '#825650', '#613f42', '#432c36', '#2c1f2a'];
 export const STRAW = ['#fff6cc', '#f2d994', '#d6ac62', '#a47a46', '#6e4e38', '#43302c'];
 export const FUR = ['#fff0d8', '#ffc88a', '#f09a52', '#c46a3c', '#824038', '#4c2830'];
-export const O = { out: INK, lw: 2.2 };
+export const O = { out: OWN, lw: 1.8 };
 export const mod = (v, n) => ((v % n) + n) % n;
 export const ease = (u) => { const q = clamp(u, 0, 1); return q * q * (3 - 2 * q); };
 
@@ -60,43 +63,86 @@ export function stroke(P, pts, w, c, seed = 1, { sweep = false, dry = 0.6, clip 
   }
   return shape;
 }
-const GAP = 0.15;
-const SPACE = 0.42;
-export const wordWidth = (s, h) => [...s].reduce((w, c) => w + (c === ' ' ? SPACE : (LETTERS[c]?.[0] ?? 0.4) + GAP), -GAP) * h;
-// `s` brushed, its middle at (x, y) (y its foot), `h` high: every letter leans a little its own way
-export function word(P, s, x, y, h, { c = INK, clip = null, seed = 1, paper, w = 0.2, dry } = {}) {
+// The hill's own hand: a temple brush. A stem comes down with a slanted head, a crossbar climbs a little and is pressed at
+// its end, a stroke falling left sharpens to a point, one falling right spreads into a foot, and a ring never quite closes.
+const GAP = 0.13;
+const SPACE = 0.4;
+const bone = (c) => BONES[c] ?? null;
+export const wordWidth = (s, h) => [...s].reduce((w, c) => w + (c === ' ' ? SPACE : (bone(c)?.[0] ?? 0.4) + GAP), -GAP) * h;
+function brushed(P, pts, w, c, o, curved) {
+  const [a, b] = [pts[0], pts.at(-1)];
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const put = (line, wd) => P.detail(poly(ribbon(line, wd, { n: 6 })), c, o);
+  const press = (x, y, k, t) => P.detail(ell(x, y, w * 0.62 * k, w * 0.42 * k, t), c, o);
+  if (curved) { put(pts, (u) => w * (0.5 + 0.5 * Math.sin(Math.PI * clamp(0.16 + u * 0.8, 0, 1)) + 0.2 * Math.exp(-u * 9))); press(a[0], a[1], 0.8, 0.7); return; }
+  const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  if (Math.abs(dx) > Math.abs(dy) * 2.2) {
+    // a crossbar
+    const up = Math.abs(dx) * 0.05;
+    const [l, r] = dx > 0 ? [a, b] : [b, a];
+    put([[l[0], l[1] + up], [m[0], m[1] - up * 0.5], [r[0], r[1] - up]], (u) => w * (0.6 + 0.2 * Math.exp(-u * 8)));
+    press(r[0] - w * 0.1, r[1] - up + w * 0.08, 0.94, 0.75);
+  } else if (Math.abs(dx) < Math.abs(dy) * 0.16) {
+    // a stem
+    put([a, [m[0] - w * 0.05, m[1]], b], (u) => w * (0.9 + 0.12 * Math.exp(-u * 8) + 0.1 * Math.exp(-(1 - u) * 8)));
+    press(a[0] - w * 0.14, a[1] + w * 0.2, 1.04, 0.62);
+  } else if (dx * dy < 0) {
+    // falling left: off to a point (whichever end it was written from)
+    const [t, e] = dy > 0 ? [a, b] : [b, a];
+    put([t, [m[0] + w * 0.16, m[1] + w * 0.12], e], (u) => w * (1.06 - 0.66 * u ** 1.5));
+    press(t[0] - w * 0.06, t[1] + w * 0.16, 0.9, 0.7);
+  } else {
+    // falling right: thin at first, then a foot
+    const [t, e] = dy > 0 ? [a, b] : [b, a];
+    put([t, [m[0] - w * 0.16, m[1] + w * 0.1], [lerp(m[0], e[0], 0.7), lerp(m[1], e[1], 0.74)], [e[0] + w * 0.3, e[1] - w * 0.1]], (u) => w * (0.52 + 0.78 * Math.sin(Math.PI * clamp(u * 0.94, 0, 1) ** 2.1)));
+  }
+}
+// `s` brushed, its middle at (x, y) (y its foot), `h` high: every letter sits a little its own way
+export function word(P, s, x, y, h, { c = INK, clip = null, seed = 1, w = 0.2 } = {}) {
   let u = x - wordWidth(s, h) / 2;
+  const o = clip ? { clip } : {};
   [...s].forEach((q, i) => {
     if (q === ' ') { u += SPACE * h; return; }
-    const g = LETTERS[q];
+    const g = bone(q);
     if (!g) { u += 0.4 * h; return; }
-    const lean = 0.05 * (hash(seed + i * 3.3) - 0.5);
+    const lean = 0.06 * (hash(seed + i * 3.3) - 0.5);
     const up = h * 0.05 * (hash(seed * 2 + i) - 0.5);
-    const p = ([a, b]) => [u + (a - b * lean) * h, y + b * h + up - a * h * 0.03];
-    g[1].forEach((k, j) => {
-      const pts = (k.c ?? [[k[0], k[1]], [k[2], k[3]]]).map(p);
-      const last = j === g[1].length - 1;
-      const dot = !k.c && Math.hypot(k[2] - k[0], k[3] - k[1]) < 0.1;
-      if (dot) { P.detail(ell(...pts[0], h * w * 0.6, h * w * 0.52, -0.4), c, clip ? { clip } : {}); return; }
-      stroke(P, pts, h * w * (0.78 + 0.28 * (k.w ?? k[4] ?? 1)), c, seed + i * 7 + j, { sweep: last && (k.c || Math.abs(k[2] - k[0]) > 0.2), clip, paper, ...(dry == null ? {} : { dry }) });
-    });
-    u += ((LETTERS[q]?.[0] ?? 0.4) + GAP) * h;
+    const p = ([a, b]) => [u + (a - b * lean) * h, y + b * h + up];
+    const t = h * w;
+    for (const [kind, ...pts] of g.slice(1)) {
+      const l = pts.map(p);
+      if (kind === '.') P.detail(ell(l[0][0], l[0][1], t * 0.6, t * 0.5, -0.4), c, o);
+      else if (kind === 'o') brushed(P, [[l[0][0] + t * 0.5, l[0][1] + t * 0.1], ...l.slice(1), [l[0][0] + t * 0.9, l[0][1] - t * 0.06]], t, c, o, true);
+      else brushed(P, l, t, c, o, kind === 'c');
+    }
+    u += (g[0] + GAP) * h;
   });
 }
 
 // ---------- leaves ----------
-// a maple leaf, its stalk at (x, y): five round-tipped fingers
+// a maple leaf, its stalk at (x, y): five pointed fingers, deep cut, the bottom two small
 export function momiji(x, y, r, a = 0) {
-  const out = [];
-  const tips = [[-2.0, 0.62], [-1.02, 0.9], [0, 1.06], [1.02, 0.9], [2.0, 0.62]];
-  const p = (q, l) => { const t = a + q; return [x + Math.sin(t) * l * r, y - Math.cos(t) * l * r - 0]; };
-  out.push(p(Math.PI - 0.25, 0.12));
+  const tips = [[-1.86, 0.66], [-0.92, 0.98], [0, 1.14], [0.92, 0.98], [1.86, 0.66]];
+  const p = (q, l) => [x + Math.sin(a + q) * l * r, y - Math.cos(a + q) * l * r];
+  const path = new Path2D();
+  path.moveTo(...p(Math.PI - 0.5, 0.16));
   tips.forEach(([q, l], i) => {
-    out.push(p(q - 0.15, l * 0.78), p(q, l), p(q + 0.15, l * 0.78));
-    if (i < 4) out.push(p(q + (tips[i + 1][0] - q) / 2, 0.34));
+    path.quadraticCurveTo(...p(q - 0.34, l * 0.58), ...p(q, l));
+    const n = tips[i + 1];
+    path.quadraticCurveTo(...p(q + 0.34, l * 0.58), ...(n ? p((q + n[0]) / 2, 0.36) : p(Math.PI + 0.5, 0.16)));
   });
-  out.push(p(Math.PI + 0.25, 0.12));
-  return poly(cr(out, true, 2));
+  path.closePath();
+  return path;
+}
+// the hill's mark: a fox's face in one colour, its eyes shut. `s` 1 is about 12 across
+export function foxmark(P, x, y, s, c, paper, o = {}) {
+  const at = (l) => l.map(([a, b]) => [x + a * s, y + b * s]);
+  const path = new Path2D();
+  const [A, B, C, D, E, F, G] = at([[-5.6, -7.4], [-2.2, -3.2], [2.2, -3.2], [5.6, -7.4], [6.2, 0.6], [0, 6.6], [-6.2, 0.6]]);
+  path.moveTo(...A); path.quadraticCurveTo(...at([[-3.4, -5.6]])[0], ...B); path.quadraticCurveTo(...at([[0, -4]])[0], ...C); path.quadraticCurveTo(...at([[3.4, -5.6]])[0], ...D);
+  path.quadraticCurveTo(...at([[6.6, -3]])[0], ...E); path.quadraticCurveTo(...at([[2.6, 3]])[0], ...F); path.quadraticCurveTo(...at([[-2.6, 3]])[0], ...G); path.quadraticCurveTo(...at([[-6.6, -3]])[0], ...A); path.closePath();
+  P.detail(path, c, o);
+  for (const d of [-1, 1]) P.stroke(cr(at([[d * 1.5, 0.9], [d * 2.7, 0.2], [d * 4.2, -0.9]]), false, 4), paper, 1 * s, o);
 }
 // a bank of foliage in the box (x0, y0)-(x1, y1), kept inside `clip`: shaded clumps, then leaves picked out on them
 export function foliage(P, clip, x0, y0, x1, y1, { C = MAPLE, seed = 1, r = 5, n = null, leaf = momiji } = {}) {
@@ -154,7 +200,7 @@ export function moss(P, pts, { r = 5, seed = 1, C = MOSS, clip = null } = {}) {
 
 // ---------- wood, lacquer, rope ----------
 // Lacquer over a post or a beam: lit down one side (`across`: a beam, lit along its top), old brushmarks under the gloss.
-export function lacquer(P, shape, [x0, y0, x1, y1], { C = VERM, across = false, seed = 1, lw = 2.2, worn = 0, lc = INK } = {}) {
+export function lacquer(P, shape, [x0, y0, x1, y1], { C = VERM, across = false, seed = 1, lw = 1.8, worn = 0, lc } = {}) {
   const g = across ? lin(0, y0, 0, y1, [[0, C[1]], [0.3, C[2]], [1, C[3]]]) : lin(x0, 0, x1, 0, [[0, C[2]], [0.22, C[1]], [0.5, C[2]], [1, C[3]]]);
   P.add(shape, g, true, { lw, lc });
   const [w, h] = [x1 - x0, y1 - y0];
@@ -163,7 +209,7 @@ export function lacquer(P, shape, [x0, y0, x1, y1], { C = VERM, across = false, 
     const v = hash(seed + k * 2.9);
     const l = (across ? w : h) * (0.06 + 0.14 * hash(seed + k * 4.1));
     const [x, y] = [x0 + w * u, y0 + h * v];
-    P.stroke(across ? [[x - l / 2, y], [x + l / 2, y + 0.4]] : [[x, y - l / 2], [x + 0.4, y + l / 2]], rgba(k % 3 ? C[3] : C[0], k % 3 ? 0.22 : 0.3), 1 + 1.2 * hash(k + seed), { clip: shape });
+    P.stroke(across ? [[x - l / 2, y], [x + l / 2, y + 0.4]] : [[x, y - l / 2], [x + 0.4, y + l / 2]], rgba(k % 3 ? C[3] : C[0], k % 3 ? 0.14 : 0.2), 1 + 1.4 * hash(k + seed), { clip: shape });
   }
   if (across) P.stroke([[x0 + 5, y0 + 2], [x1 - 5, y0 + 2]], rgba(C[0], 0.75), 1.5, { clip: shape });
   else { P.detail(rect(x0, y0, w * 0.13, h), rgba(C[4], 0.35), { clip: shape }); P.detail(rect(x1 - w * 0.24, y0, w * 0.24, h), rgba(C[4], 0.42), { clip: shape }); P.detail(rect(x0 + w * 0.26, y0, w * 0.09, h), rgba(C[0], 0.5), { clip: shape }); }
@@ -177,37 +223,35 @@ export function lacquer(P, shape, [x0, y0, x1, y1], { C = VERM, across = false, 
   }
 }
 // a twisted rope along `pts`, `w(u)` thick
-export function rope(P, pts, w, { C = STRAW, lay = null, lw = 2, red = null } = {}) {
+export function rope(P, pts, w, { C = STRAW, lay = null, lw = 1.8 } = {}) {
   const wf = typeof w === 'function' ? w : () => w;
   const shape = P.add(poly(ribbon(pts, wf, { n: 8 })), C[2], true, { lw });
   const l = cr(pts, false, 12);
   let d = 0;
   const step = lay ?? wf(0.5) * 0.62;
-  let n = 0;
   for (let i = 1; i < l.length; i++) {
     const [a, b] = [l[i - 1], l[i]];
     const q = Math.hypot(b[0] - a[0], b[1] - a[1]);
     d += q;
     if (d < step) continue;
-    d = 0; n++;
+    d = 0;
     const [tx, ty] = [(b[0] - a[0]) / (q || 1), (b[1] - a[1]) / (q || 1)];
     const h = wf(i / l.length) * 0.62;
     const p = [[b[0] - tx * h * 0.7 - ty * h, b[1] - ty * h * 0.7 + tx * h], b, [b[0] + tx * h * 0.7 + ty * h, b[1] + ty * h * 0.7 - tx * h]];
-    if (red && n % 3 === 0) P.stroke(p, red, step * 0.8, { clip: shape });
-    P.stroke(p, rgba(C[4], 0.75), 1.3, { clip: shape });
-    P.stroke(p.map(([x, y]) => [x + tx * 1.5, y + ty * 1.5]), rgba(C[0], 0.7), 1.1, { clip: shape });
+    P.stroke(p, rgba(C[3], 0.6), 1.2, { clip: shape });
+    P.stroke(p.map(([x, y]) => [x + tx * 1.5, y + ty * 1.5]), rgba(C[0], 0.5), 1.1, { clip: shape });
   }
   return shape;
 }
 // a straw tassel hanging from (x, y)
 export function tassel(P, x, y, s = 1, C = STRAW) {
   const b = P.add(poly(cr([[x - 2.6 * s, y], [x + 2.6 * s, y], [x + 5.4 * s, y + 15 * s], [x + 2 * s, y + 17 * s], [x - 2 * s, y + 16 * s], [x - 5.4 * s, y + 15 * s]], true, 4)), lin(0, y, 0, y + 17 * s, [[0, C[1]], [1, C[3]]]), true, { lw: 1.8 });
-  for (let k = -2; k <= 2; k++) P.stroke([[x + k * 0.9 * s, y + 5 * s], [x + k * 2 * s, y + 16 * s]], rgba(C[4], 0.5), 0.9, { clip: b });
+  for (let k = -2; k <= 2; k++) P.stroke([[x + k * 0.9 * s, y + 5 * s], [x + k * 2 * s, y + 16 * s]], rgba(C[3], 0.5), 0.9, { clip: b });
   P.stroke([[x - 3 * s, y + 4 * s], [x + 3 * s, y + 4 * s]], VERM[3], 1.8 * s);
 }
 // a folded paper streamer, its top at (0, 0)
 export function shide(P, x, y, s = 1) {
   const q = [[0, 0], [6, 0], [6, 7], [11, 7], [11, 14], [7, 14], [7, 21], [12, 21], [12, 29], [4, 29], [4, 22], [1, 22], [1, 14], [4.4, 14], [4.4, 8], [0, 8]].map(([a, b]) => [x + (a - 5) * s, y + b * s]);
-  P.add(poly(q), PAPER[0], true, { lw: 1.6, lc: rgba('#5c4a58', 0.9) });
+  P.add(poly(q), PAPER[0], true, { lw: 1.5 });
   for (const [a, b] of [[7.4, 1], [14.4, 4], [21.6, 5]]) P.stroke([[x + (b - 5) * s, y + a * s], [x + (b + 2) * s, y + a * s]], rgba('#b8a8b8', 0.9), 1.2 * s);
 }
