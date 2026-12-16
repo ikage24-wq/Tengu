@@ -57,6 +57,10 @@ test('snow sounds like snow: Frozen Peak and Cloud Glide have a winter wind (no 
     const w = createWorld(createCharacter('Mina', { hairStyle: 'bob' }));
     w.log = () => {};
     loadMap(w, 'peak');
+    // (its foot is a frozen beach since the 2026-12-16 remake: the walk is along the snow of its west ledge, its monsters
+    // away: they'd knock a new hero out before three steps)
+    w.mobs.length = 0;
+    Object.assign(w.body, { x: 600, y: 1640 });
     for (let t = 0; t < 3; t += 1 / 30) {
       updateWorld(w, 1 / 30, { held: new Set(t > 0.5 ? ['ArrowRight'] : []), pressed: new Set() });
       hearWorld(w, { x: w.body.x - 320, y: 0 });

@@ -233,6 +233,22 @@
       }
     }
   },
+  "peak": {
+    "at": "2026-12-16",
+    "said": "heavily polish them make them feel alive, unique fun, fitting their own theme, and then heavily recheck them (standing order 2026-12-16; every finding looked at)",
+    "score": 40,
+    "checks": {
+      "bare-walls": {
+        "bad": 8,
+        "warn": 30,
+        "value": 0.311
+      },
+      "tips": {
+        "bad": 4,
+        "warn": 0
+      }
+    }
+  },
   "ridge": {
     "at": "2026-12-16",
     "said": "heavily polish them make them feel alive, unique fun, fitting their own theme, and then heavily recheck them (standing order 2026-12-16; every finding looked at; the finished map not yet seen by the player)",

@@ -93,15 +93,7 @@ export const STYLES = {
   ccSmall: { font: [700, 'normal', 'Bodoni Moda', 4.6], fill: '#5a3e96', line: null, spacing: 0.9, board: 'none' },
   ccNote: { font: [700, 'normal', 'Mali', 5.5], fill: '#6a46a0', line: null, spacing: 0.2, board: 'none' },
   ccRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f2ff', line: '#4a3e7a', spacing: 0.5, board: 'none' },
-  // Frozen Peak (render/frozenpeak/): the snow women's own hand, frosty blue on white boards; their summer signs in a
-  // warm holiday red; the snow-cone stall's awning lettering; the summit's star sign in a thin silvery italic.
-  fpSummer: { font: [700, 'normal', 'Cherry Swash', 8.5], fill: '#e0604a', line: '#fff8ee', spacing: 0.8, board: 'none' },
-  fpSmall: { font: [700, 'normal', 'Mali', 5.2], fill: '#4a5e96', line: null, spacing: 0.2, board: 'none' },
-  fpStall: { font: [800, 'normal', 'Cherry Swash', 8], fill: '#fffaf2', line: '#c4506a', spacing: 0.6, board: 'none' },
-  fpStallSmall: { font: [600, 'italic', 'Cormorant Garamond', 7], fill: '#a0485e', line: null, spacing: 0.3, board: 'none' },
-  fpStar: { font: [700, 'italic', 'Cormorant Garamond', 8.5], fill: '#f4f8ff', line: '#3e4a86', spacing: 1.2, board: 'none' },
-  fpRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f8ff', line: '#46548e', spacing: 0.5, board: 'none' },
-  fpTag: { font: [700, 'normal', 'Mali', 4.4], fill: '#c4506a', line: null, spacing: 0.2, board: 'none' },
+  // (Frozen Peak writes in letters of its own: render/frozenpeak/letters.js)
   // Starfall Heights (render/starfall/): the moon workshop's road signs in a warm serif on pale wood; the Moon Terrace's
   // in a moonlit italic; the paint tins' stencilled labels; the board's chalk hand; the jack's stamped brass plate; the
   // TEMPORARY BULB tag's cheery hand-lettering; the cradle's painted company name.

@@ -6033,7 +6033,7 @@ export const roomLook = (map, t) => (map.indoor ? { ...t, critters: [], drift: n
 // Planted (bossart/kit.js GROUND; the player 2026-12-06: "stuff just seems placed there like this with its down outline
 // looks out of place", "do it for all the reworked maps and dungeons"): on the reworked maps every painted thing
 // standing on a floor is drawn planted in it. (A map remade later joins by its id here, or `look.plant`.)
-const PLANTS = /^(sprout|meadow1|meadow2|harbor|woods|dawnbeach|trainfield|dock|glade|canyon|crag|ridge|grove|ruins|shrine|tea|cave|manor_gate|manor\d|hollow_gate|hollow\d)$/;
+const PLANTS = /^(sprout|meadow1|meadow2|harbor|woods|dawnbeach|trainfield|dock|glade|canyon|crag|ridge|peak|grove|ruins|shrine|tea|cave|manor_gate|manor\d|hollow_gate|hollow\d)$/;
 export const plantsOn = (map) => Boolean(map && (map.look?.plant ?? PLANTS.test(map.id ?? '')));
 function grounded(ctx, map, cam, draw) {
   if (!plantsOn(map) || typeof ctx.getTransform !== 'function') return draw();
