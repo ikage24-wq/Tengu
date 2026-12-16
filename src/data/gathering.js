@@ -150,7 +150,7 @@ export const NODES = {
   // root's foot on Lantern Lane and duskcaps in the Rune Garden's rune ring at night.
   sprout: [{ ...SPOT.herb(1, 'clover'), x: 1832, y: 740 }],
   // Pastel Harbor: sea kelp washed up on the shore between the pier and the lighthouse.
-  harbor: [{ ...SPOT.herb(1, 'sea_kelp'), x: 3130, y: 480 }],
+  harbor: [{ ...SPOT.herb(1, 'sea_kelp'), x: 3504, y: 1000 }],
   crag: [{ ...SPOT.ore(1), x: 220, y: 940 }],
   // (the remade Grove, 2026-12-06: chanterelles in the moss at the west root's foot, duskcaps in the Rune Garden's rune
   // ring: render/moonleafgrove/layout.js sourcesOf)

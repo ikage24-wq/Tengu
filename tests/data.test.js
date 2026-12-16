@@ -18,6 +18,7 @@ import { countItem } from '../src/core/inventory.js';
 import { addItem } from '../src/core/inventory.js';
 import { surfacesOf, groundAt, ropeTop } from '../src/world/physics.js';
 import { navOf } from '../src/world/nav.js';
+import { crowdingOf, PAINTED_LAYOUTS } from '../tools/studio/core/crowding.js';
 
 test('every portal leads to a real map and a real portal there', () => {
   for (const map of Object.values(MAPS)) {
@@ -130,6 +131,12 @@ test('ropes hang from a surface and reach one below; ledges clear the ground', (
 
 test("town ledges stay clear of the NPCs' buildings", () => {
   for (const map of Object.values(MAPS).filter((m) => m.isTown)) {
+    // (A painted town draws its own shops, a cart under a net or a hall with a yard across its roof, at their own sizes:
+    //  there the crowding check reads what is really painted.)
+    if (PAINTED_LAYOUTS[map.look?.painted]) {
+      assert.deepEqual(crowdingOf(map).map((f) => f.what), [], map.id);
+      continue;
+    }
     // (Only those with a stall or hall behind them: Fawnelle stands under the moon tree's bough.)
     for (const n of map.npcs.filter((q) => NPCS[q.id]?.building)) {
       for (const p of map.platforms.filter((q) => !q.walkOn)) {

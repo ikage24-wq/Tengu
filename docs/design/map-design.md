@@ -132,3 +132,17 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
   per piece.**
 - Went wrong: riding the rope repainted everything each frame. **Ride every ride while watching the frame times.**
 - Went wrong at first: a 22 second wait for the trolley. **No ride makes you wait longer than about 15 seconds.**
+
+**Pastel Harbor (2026-12-16).** A town with a secret, told by what it failed to cover up.
+- Worked: one lie (we are not pirates) gives every sign, window and prop its joke, so nothing is there only to fill space.
+- Worked: one thing makes the districts. Each is its own ship with its own colour and name, so you always know where you are.
+- Worked: the unpainted top of every house points up, at the roofs you can climb.
+- Went wrong at first: the fleet behind the town stood dead still, and a third of every screen with it. **A big quiet
+  background needs one slow movement of its own** (each ship rocks on her rope).
+- Went wrong at first: curved brackets under a shelf looked like arms. **Straight braces hold; curved ones hug.**
+- Went wrong at first: at night the far land above the waterline stayed daylight-bright. **Look at the night from the
+  highest ledge, not only from the street.**
+- Went wrong at first: two door signs ran off the map's ends. **A door's sign needs its whole width inside the map.**
+- Went wrong at first: the gap in a doorway showed a nameless shape. **What shows through a gap must be known from a
+  sliver** (gold is; a vase is not).
+- Went wrong: a check said "28 pictures to look at" and had saved none. **Open the pictures a check says it made.**

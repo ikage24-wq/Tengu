@@ -51,6 +51,21 @@
       }
     }
   },
+  "harbor": {
+    "at": "2026-12-16",
+    "said": "heavily polish them make them feel alive, unique fun, fitting their own theme, and then heavily recheck them (standing order 2026-12-16; every finding looked at)",
+    "score": 60,
+    "checks": {
+      "fight-band": {
+        "bad": 0,
+        "warn": 2
+      },
+      "tips": {
+        "bad": 35,
+        "warn": 0
+      }
+    }
+  },
   "meadow1": {
     "at": "2026-12-16",
     "said": "heavily polish them make them feel alive, unique fun, fitting their own theme, and then heavily recheck them (standing order 2026-12-16; every finding looked at)",

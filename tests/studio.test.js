@@ -22,7 +22,8 @@ test('the studio saves only its own data, and only plain outbox names', () => {
   for (const bad of ['src/world/world.js', 'src/data/maps.js', 'src/data/rooms/../maps.js', '../x.js', 'src/data/rooms/x.exe', 'tools/studio/server.mjs', '/etc/passwd']) assert.equal(savable(bad), null, bad);
   assert.equal(outName('a.png'), 'a.png');
   assert.equal(outName('studio/hollow4/close-01.jpg'), 'studio/hollow4/close-01.jpg');
-  for (const bad of ['../a.png', 'a/b/c/d.png', 'a.exe', 'studio/../../x.png']) assert.equal(outName(bad), null, bad);
+  assert.equal(outName('studio/hollow4/selfcheck/t-00.png'), 'studio/hollow4/selfcheck/t-00.png');
+  for (const bad of ['../a.png', 'a/b/c/d/e.png', 'a.exe', 'studio/../../x.png']) assert.equal(outName(bad), null, bad);
   assert.equal(inside(ROOT, '../outside'), null);
 });
 

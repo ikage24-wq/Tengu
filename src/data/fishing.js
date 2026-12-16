@@ -167,7 +167,7 @@ export const SPOTS = {
   meadow2: [{ x: 2420, y: 990, face: -1, bx: 2358, by: 1018, sign: { x: 2508, y: 1000 }, tier: 1, pool: { fish_minnow: 5, fish_carp: 5, fish_trout: 2, fish_perch: 1, fish_bluegill: 4, fish_loach: 2, fish_rainbow: 3, fish_pike: 1.5, fish_firefly: 2, fish_petalking: 0.12 } }],
   // Sprout Village's duck pond in the Garden Corner.
   sprout: [{ x: 2580, y: 682, face: 1, bx: 2632, by: 693, tier: 1, pool: { fish_minnow: 6, fish_carp: 3, fish_perch: 1, fish_goldfish: 5, fish_shiner: 2, fish_firefly: 2 } }],
-  harbor: [{ x: 2440, y: 480, face: 1, bx: 2476, by: 506, tier: 1, pool: { fish_sardine: 5, fish_mackerel: 4, fish_puffer: 2, fish_starfish: 0.3, fish_bream: 4, fish_moonjelly: 2, fish_darter: 1.5, fish_flounder: 3 } }],
+  harbor: [{ x: 2714, y: 1000, face: 1, bx: 2750, by: 1050, tier: 1, pool: { fish_sardine: 5, fish_mackerel: 4, fish_puffer: 2, fish_starfish: 0.3, fish_bream: 4, fish_moonjelly: 2, fish_darter: 1.5, fish_flounder: 3 } }],
   // Tier 2: the Mossy Woods' tear pond at the weeping willow's foot (a quiet bank, 2026-12-02 remake), and the
   // glade's orchestra pit, flooded with Sylvana's tears (2026-12-06 remake).
   woods: [{ x: 1856, y: 1000, face: -1, bx: 1770, by: 1012, tier: 2, pool: { fish_mossbass: 6, fish_catfish: 3, fish_loach: 4, fish_trout: 3, fish_eel: 0.6 } }],

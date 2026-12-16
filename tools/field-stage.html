@@ -258,7 +258,7 @@ window.tipProbe = async (prefix, { max = 40, name = 'tips' } = {}) => {
     const c = T.tipsSheet(list.slice(0, max));
     if (!c) return;
     const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-    await fetch('/api/out?name=' + encodeURIComponent(file), { method: 'POST', body: blob });
+    await sent('/api/out?name=' + encodeURIComponent(file), { method: 'POST', body: blob });
   };
   await save(placed, `${name}-placed.png`);
   await save(inner, `${name}-inner.png`);
@@ -268,6 +268,13 @@ window.tipProbe = async (prefix, { max = 40, name = 'tips' } = {}) => {
 // The whole map as tiles at 2x, no hero and no monsters in the way, each posted to the outbox as `<prefix>-NN.png`:
 // the look-at-every-tile sweep before any film or picture (the player 2026-12-06 found bugs 1 s into a film the tips
 // check had passed: "how are you not able to catch it"). Returns [[file, camX, camY]]. window.tiles('zz-gl/t').
+// (a picture the server refuses stops the job: every self-check tile used to be refused for its long name while the
+// report still said "28 tiles to look at". 2026-12-16)
+async function sent(url, init) {
+  const r = await fetch(url, init);
+  if (!r.ok) throw new Error(`not saved (${r.status}): ${decodeURIComponent(url)}`);
+  return r;
+}
 window.tiles = async (prefix, { tw = 640, th = 360, t = performance.now() / 1000 } = {}) => {
   const sc = await import('../src/render/scenery.js');
   const tn = await import('../src/render/town.js');
@@ -285,7 +292,7 @@ window.tiles = async (prefix, { tw = 640, th = 360, t = performance.now() / 1000
     sc.drawSceneBack(g, map, at, tw, th, t, null, () => tn.drawStreet(g, map, at, tw, t, {}), null);
     sc.drawSceneFront(g, map, at, tw, th, t);
     const name = `${prefix}-${String(out.length).padStart(2, '0')}.png`;
-    await fetch('/api/out?name=' + encodeURIComponent(name), { method: 'POST', body: await new Promise((r) => c.toBlob(r, 'image/png')) });
+    await sent('/api/out?name=' + encodeURIComponent(name), { method: 'POST', body: await new Promise((r) => c.toBlob(r, 'image/png')) });
     out.push([name, at.x, at.y]);
   }
   return out;
@@ -426,7 +433,7 @@ window.spots = async (id, list, file, { cw = 200, ch = 130, z = 2, t = 1 } = {})
   o.height = Math.ceil(list.length / cols) * (ch * z + 6);
   const og = o.getContext('2d');
   list.forEach(([x, y], i) => og.drawImage(c, (x - cw / 2) * 2, (y - ch / 2) * 2, cw * 2, ch * 2, (i % cols) * (cw * z + 6), Math.floor(i / cols) * (ch * z + 6), cw * z, ch * z));
-  await fetch('/api/out?name=' + encodeURIComponent(file), { method: 'POST', body: await new Promise((r) => o.toBlob(r, 'image/png')) });
+  await sent('/api/out?name=' + encodeURIComponent(file), { method: 'POST', body: await new Promise((r) => o.toBlob(r, 'image/png')) });
   return file;
 };
 // A picture of where the hero stands (moved there, monsters cleared, nothing swinging), cropped, to the outbox.
@@ -441,7 +448,7 @@ window.shot = async (x, y, name, sx = 0, sy = 0, sw = null, sh = null, wait = 30
   o.height = sh ?? c.height;
   o.getContext('2d').drawImage(c, sx, sy, o.width, o.height, 0, 0, o.width, o.height);
   const blob = await new Promise((r) => o.toBlob(r, 'image/png'));
-  await fetch('/api/out?name=' + encodeURIComponent(name), { method: 'POST', body: blob });
+  await sent('/api/out?name=' + encodeURIComponent(name), { method: 'POST', body: blob });
   return { cam: [Math.round(cam.x), Math.round(cam.y)] };
 };
 window.tap = async (code) => { key('keydown', code); await frames(4); key('keyup', code); };

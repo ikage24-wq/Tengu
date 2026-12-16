@@ -228,8 +228,8 @@ export const SWEETHEARTS = {
   },
   marlowe: {
     dateLines: { great: "Now THAT'S what I call an adventure! Best crew ever!", good: 'Not bad, first mate. Not bad at all.', okay: 'Heh, rough waters today. Still the best company on the island.' },
-    id: 'marlowe', name: 'Marlowe', title: 'Cheeky Young Sailor', map: 'harbor', x: 2670, color: '#2f5fb8',
-    house: 2730,
+    id: 'marlowe', name: 'Marlowe', title: 'Cheeky Young Sailor', map: 'harbor', x: 2936, color: '#2f5fb8',
+    house: 3000,
     // At home late (world/goinghome.js): a friend, close, sweethearts.
     late: [
       "Ahoy! Welcome aboard. Well, below decks. Well, my house. Wipe your boots.",

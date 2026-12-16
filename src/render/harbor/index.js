@@ -1,869 +1,1147 @@
-// Pastel Harbor (remade from scratch 2026-12-02 from the player's pick "B, Thieves' Honest Harbour",
-// studio/concept/pastel-harbor-concepts.png, docs/remakes/pastel-harbor.md; data/maps.js harbor, `painted: 'harbor'`).
-// A thieves' port at dusk trying very hard to look honest: a padlock on the clock tower, a bench chained to the street,
-// "NOT STOLEN" tags on the fish, the great galleon in the middle of town freshly renamed THE HONEST MAIDEN (the old
-// name still shows under the paint), a warehouse "definitely empty" whose doors rattle now and then.
+// Pastel Harbor (remade from scratch 2026-12-16, docs/remakes/pastel-harbor.md; data/maps/harbor.js, `painted: 'harbor'`).
+// The town is a black pirate fleet that painted itself baby colours to look innocent, and then the wind stopped: every
+// street is a ship's deck, every house a boat stood on end, and nobody below decks wants you looking in.
 //   drawHarborBack    the far view (back.js; scenery.js)
-//   drawHarborGround  behind the walkers (scenery.js BEHIND_GROUND; the floor is `painted`): the bay's water and the
-//                     galleon, the buildings, the street and its quay wall, the boardwalk, lamps, gates
-//   drawHarborStreet  (town.js drawStreet, in place of the town's generic pieces): the stove, the bench, the capsule
-//                     machine, the fountain's water, chimney smoke
-//   drawHarborLife    over it all (scenery.js drawCritters): lamplight and lit windows at dusk, moth lanterns, drips
-// Everything still is painted once (bossart/kit.js pieces); only light, water and the moving parts are drawn each frame.
-// Every position is read from the map (layout.js), so whatever the studio moves, this draws there.
-import { TAU, cr, poly, ell, lin, rgba, piece, drawPiece } from '../bossart/kit.js';
-import { rng, rect } from '../sproutvillage/ground.js';
-import { GLOBE, ANVIL_AT, gachaBodyPiece, gachaGlassPiece, crankPiece, benchPiece, potLidPiece, PINK } from '../sproutvillage/buildings.js';
+//   drawHarborGround  behind the walkers: rails, buildings, masts, THE HONEST MAIDEN, the ways out
+//   drawHarborStreet  the floors (ship sides, gangplanks, boardwalk, docks), ledges, climbs, rides, the town's stove,
+//                     bench and lucky dip, the water under it all (town.js, in place of the town's generic pieces)
+//   drawHarborLife    the little moving things in front of everybody
+//   drawHarborFront   over the night's shade: lamplight, moths, the lighthouse's beam
+// The still parts are painted once (bossart/kit.js pieces: paint, ships, houses, fleet, docks). Every position is read
+// from the map (layout.js), so whatever the studio moves, this draws there.
+import { TAU, lerp, clamp, smoothU, mixHex, rgba, paintAhead } from '../bossart/kit.js';
 import { drawGlobe } from '../gacha.js';
 import { puff } from '../fxkit.js';
-import { layoutOf } from './layout.js';
-import { INK, CLOCK, nightMarketPiece, canalHousePiece, fishStallPiece, cartPiece, chainBenchPiece, clockTowerPiece, padlockPiece, officePiece, fishVanePiece, fountainPiece, boardPiece, stovePiece, workshedPiece, boardwalkPiece, galleonPiece, mothHallPiece, mothLanternPiece, marloweHousePiece, warehousePiece, warehouseDoorsPiece, netRackPiece, berthPiece, steamerPiece, lighthousePiece, lampPiece, gatePiece, peekPiece, openingPath } from './buildings.js';
-import { drawHarborFar } from './back.js';
 import { phase } from '../phase.js';
+import { layoutOf, TIDE } from './layout.js';
+import { drawFar } from './back.js';
+import { INK, TAR, PAINTS, BRASS, RAW, ROPE, SAIL, VIOLET, hash, both, at, stand, glow, cord, ladder, wordWide } from './paint.js';
+import { DEPTH, fittings, side, stem, gun, portRing, berthview, curtain, gangplank, walk, dock, ring, rail, roperail, rock, oar } from './ships.js';
+import { boathouse, paintpot, balcony, fishstall, hungFish, tag, cart, mast, tub, CLOCK, clockface, chain, padlock, yard, nest, flag, flagfly, office, pooprail, lantern, teacup, FOUNTAIN, fountain, partyboard, STOVE, stove, potlid, SHED, workshed } from './houses.js';
+import { MOTH, mothhall, mothwing, mothlamp, galleon, eel, bowsprit, bulwark, ratlines, cradle, flowerpot, nightmarket, SOMEDAY, someday, patched, warehouse, storedoor, gallery } from './fleet.js';
+import { netrack, hungnet, BISCUIT, steamer, paddles, biscuit, berthsign, LIGHT, lighthouse, lamproom, spyglass, gateview, ribgate, pierarch, HEAD, lamppost, mothhalf, DIP, dipback, dipfront, dipcrank, fishnook, loot, pennant, hanger, crate, shoe, squintkit } from './docks.js';
+
+const isHarbor = (map) => map?.look?.painted === 'harbor';
+const vis = (cam, width, x0, x1) => x1 - cam.x > -40 && x0 - cam.x < width + 40;
+const PLANK = 400; // how much boardwalk or dock is painted in one piece
+const DECKRAIL = 110;
 
 let L = null;
-let LKEY = null;
-let STRETCHES = [];
+let KEY = null;
+let SHIPS = [];
+let RAILS = [];
+let ROPERAILS = [];
+let LEVEL = [];
 function use(map) {
   const lay = layoutOf(map);
-  if (lay.key === LKEY) return;
-  LKEY = lay.key;
+  if (lay.key === KEY) return;
+  KEY = lay.key;
   L = lay;
-  // the street in stretches of about 650, cut round the bay
-  STRETCHES = [];
-  const cuts = L.BAY ? [[-10, L.BAY.x0], [L.BAY.x1, L.WIDTH + 10]] : [[-10, L.WIDTH + 10]];
-  for (const [a, b] of cuts) for (let x = a; x < b; x += 650) STRETCHES.push([x, Math.min(b, x + 650)]);
-}
-const isHarbor = (map) => map?.look?.painted === 'harbor';
-const ease = (u) => u * u * (3 - 2 * u);
-const both = (ctx, pc) => {
-  drawPiece(ctx, pc, 'line');
-  drawPiece(ctx, pc, 'fill');
-};
-const at = (ctx, pc, x, y, r = 0, s = 1) => {
-  ctx.save();
-  ctx.translate(x, y);
-  if (r) ctx.rotate(r);
-  if (s !== 1) ctx.scale(s, s);
-  both(ctx, pc);
-  ctx.restore();
-};
-const vis = (cam, width, x0, x1) => x1 - cam.x > -60 && x0 - cam.x < width + 60;
-function glow(ctx, x, y, r, c, a) {
-  if (a <= 0.005) return;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgba(c, a));
-  g.addColorStop(1, rgba(c, 0));
-  ctx.fillStyle = g;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
-}
-const MARKET_S = 0.72;
-const BRICK = ['#ffe4dc', '#f4c4b6', '#e4a294', '#c47e74', '#8a5656'];
-// (where the harbour's water comes up the quay wall, below the street)
-const WATER = 62;
-const QUAY = ['#efe0e6', '#d8c4cc', '#bca6b2', '#9a8292', '#6e5a6a'];
-
-// ---------- the street: rose brick paving along the top, the stone quay wall below it ----------
-function streetPiece(x0, x1, bottom) {
-  return piece(`hb:street:${x0}:${x1}:${L.GY}:${bottom}`, [x0 - 6, L.GY - 6, x1 + 6, bottom], (P) => {
-    const GY = L.GY;
-    const r = rng(x0 + 31);
-    const pave = rect(x0 - 30, GY - 2, x1 - x0 + 60, 16);
-    P.add(pave, lin(0, GY - 2, 0, GY + 14, [[0, BRICK[0]], [0.4, BRICK[1]], [1, BRICK[2]]]), false);
-    // herringbone-ish bricks, lit edge along the top
-    for (let x = x0 - 24; x < x1 + 24; x += 12) P.stroke([[x, GY + 1], [x + 6, GY + 12]], rgba(BRICK[3], 0.28), 0.8, { clip: pave });
-    P.band(pave, [[x0 - 30, GY], [x1 + 30, GY]], 1.6, rgba('#ffffff', 0.7));
-    // the quay wall: big soft stone blocks, a few with moss, darker toward the water
-    const wall = rect(x0 - 30, GY + 14, x1 - x0 + 60, bottom - GY - 14);
-    P.add(wall, lin(0, GY + 14, 0, bottom, [[0, QUAY[1]], [0.6, QUAY[2]], [1, QUAY[3]]]), false);
-    for (let row = 0, y = GY + 14; y < bottom; y += 22, row++) {
-      P.stroke([[x0 - 30, y], [x1 + 30, y]], rgba(QUAY[4], 0.3), 1, { clip: wall });
-      for (let x = x0 - 30 + (row % 2) * 24; x < x1 + 30; x += 48) P.stroke([[x, y], [x, y + 22]], rgba(QUAY[4], 0.25), 1, { clip: wall });
+  SHIPS = L.SHIPS.map((s) => {
+    const nameSize = Math.min(25, ((s.x1 - s.x0) * (s.c === 'tar' ? 0.56 : 0.6)) / wordWide(s.name, 1));
+    const q = { ...s, nameSize, nameWide: wordWide(s.name, nameSize) };
+    return { ...q, wl: L.WATER - s.y, fit: fittings(q) };
+  });
+  // a rail along the back of every deck, stopping where something stands right up against it
+  const COLS = { mint: 'cream', butter: 'sky', tar: 'tar', sky: 'pink' };
+  RAILS = L.SHIPS.flatMap((s) => {
+    const n = Math.max(1, Math.round((s.x1 - s.x0 - 24) / DECKRAIL));
+    const w = (s.x1 - s.x0 - 24) / n;
+    return Array.from({ length: n }, (_, k) => ({ x: s.x0 + 12 + k * w, y: s.y, w: Math.round(w), c: COLS[s.c] ?? 'cream', n: k % 3 }));
+  });
+  ROPERAILS = [];
+  const doors = L.DOORS.map((d) => d.x);
+  for (const [a, b] of [...(L.BAY ? [[L.BAY.x0, L.BAY.x1]] : []), ...L.STONE]) {
+    const n = Math.max(1, Math.round((b - a - 30) / 92));
+    const w = (b - a - 30) / n;
+    for (let k = 0; k < n; k++) {
+      const x = a + 15 + k * w;
+      if (doors.some((d) => x < d + 58 && x + w > d - 58)) continue;
+      ROPERAILS.push({ x, y: L.GY, w: Math.round(w) });
     }
-    for (let i = 0; i < (x1 - x0) / 220; i++) {
-      const x = x0 + r() * (x1 - x0);
-      P.detail(ell(x, GY + 20 + r() * 4, 10, 2.6), rgba('#8cc890', 0.45), { clip: wall });
-    }
-    P.band(wall, [[x0 - 30, GY + 15], [x1 + 30, GY + 15]], 3, rgba(QUAY[4], 0.3));
-    // iron mooring rings on the wall, and the dark wet line where the tide comes up
-    for (let x = Math.ceil(x0 / 260) * 260 + 60; x < x1; x += 260) {
-      P.add(ell(x, GY + 34, 4, 2), '#7a6a80', true, { lw: 0.8 });
-      P.stroke(cr([[x - 4, GY + 35], [x - 5, GY + 44], [x, GY + 47], [x + 5, GY + 44], [x + 4, GY + 35]], false, 3), '#625878', 1.6);
-    }
-    P.band(wall, [[x0 - 30, GY + WATER - 8], [x1 + 30, GY + WATER - 8]], 10, rgba('#6a8a90', 0.3));
-    for (let i = 0; i < (x1 - x0) / 90; i++) P.detail(ell(x0 + r() * (x1 - x0), GY + WATER - 4, 8, 1.6), rgba('#9ac890', 0.5), { clip: wall });
-  }, { out: INK, lw: 1.2 });
-}
-// The bay's water: behind the boardwalk (where the galleon floats, its far edge against the quay walls either side)
-// and under it, between the piles. Drawn live: a breathing surface line, glints drifting, the galleon's reflection.
-function drawBayWater(ctx, map, time, bottom, front, B = L.BAY) {
-  const top = L.GY - 40;
-  const y0 = front ? L.GY + 8 : top;
-  const g = ctx.createLinearGradient(0, y0, 0, bottom);
-  g.addColorStop(0, front ? '#7cc0e0' : '#a8daf0');
-  g.addColorStop(1, '#5a9ac8');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(B.x0, y0);
-  for (let x = B.x0; x <= B.x1; x += 8) ctx.lineTo(x, y0 + Math.sin(x * 0.05 + time * 1.4) * 1.2);
-  ctx.lineTo(B.x1, bottom);
-  ctx.lineTo(B.x0, bottom);
-  ctx.fill();
-  const night = map.night ?? 0;
-  for (let i = 0; i < 18; i++) {
-    const x = B.x0 + 10 + ((i * 73.3 + time * 9) % (B.x1 - B.x0 - 20));
-    const y = y0 + 6 + ((i * 29) % Math.max(8, (bottom - y0) - 12));
-    ctx.fillStyle = `rgba(255,255,255,${(0.35 + 0.35 * Math.sin(time * 2 + i)) * (1 - night * 0.4)})`;
-    ctx.fillRect(x, y, 7, 1.2);
   }
+  LEVEL = [...(L.BAY ? [[L.BAY.x0, L.BAY.x1, 'walk']] : []), ...L.STONE.map(([a, b]) => [a, b, 'dock'])].flatMap(([a, b, kind]) => {
+    const n = Math.max(1, Math.ceil((b - a) / PLANK));
+    const w = (b - a) / n;
+    return Array.from({ length: n }, (_, k) => ({ x: a + k * w, w, kind, n: k }));
+  });
 }
 
-// ---------- Behind the walkers ----------
-export function drawHarborGround(ctx, map, cam, width, time) {
-  if (!isHarbor(map)) return;
-  use(map);
-  const bottom = (map.height ?? L.GY + 80) + 120;
-  const night = map.night ?? 0;
-  ctx.save();
-  ctx.translate(-cam.x, -cam.y);
-  // the harbour's water behind the street (behind the docks): the steamer and the lighthouse stand in it
-  for (const w of L.BACKWATER) if (w !== L.BACKWATER[0] || !L.BAY) if (vis(cam, width, w.x0, w.x1)) drawBayWater(ctx, map, time, L.GY + 10, false, w);
-  // the lighthouse out on the breakwater, behind everything on the docks
-  if (L.LIGHTHOUSE && vis(cam, width, L.LIGHTHOUSE.x - 60, L.LIGHTHOUSE.x + 60)) at(ctx, lighthousePiece(), L.LIGHTHOUSE.x, L.GY - 34, 0, 0.62);
-  // the bay: its water behind the boardwalk, the galleon moored in it, bobbing gently on the swell
-  if (L.BAY && vis(cam, width, L.BAY.x0, L.BAY.x1)) {
-    drawBayWater(ctx, map, time, L.GY + 10, false);
-    if (L.GALLEON && L.DECKS.length >= 3) {
-      const gx = L.GALLEON.x;
-      const decks = L.DECKS.slice().sort((a, b) => b[2] - a[2]);
-      const [main, stern, nest] = [decks.find((d) => d[1] - d[0] > 150), decks.find((d) => d[1] - d[0] <= 150 && d[1] - d[0] > 60), decks.find((d) => d[1] - d[0] <= 60)];
-      const water = L.GY - 26;
-      const local = [stern, main, nest].map(([a, b, y]) => [a - gx, b - gx, y - water]);
-      const bob = Math.sin(time * 0.8) * 0.6;
-      ctx.save();
-      ctx.translate(gx, water + bob);
-      ctx.rotate(Math.sin(time * 0.5) * 0.002);
-      both(ctx, galleonPiece(L.GALLEON, local));
-      ctx.restore();
-      // her flag at the masthead, rippling
-      const fx = (nest[0] + nest[1]) / 2;
-      const fy = nest[2] - 40 + bob;
-      ctx.fillStyle = PINK[2];
-      ctx.beginPath();
-      ctx.moveTo(fx, fy);
-      for (let k = 0; k <= 6; k++) ctx.lineTo(fx + k * 4, fy + 2 + Math.sin(time * 4 - k * 0.8) * 1.6);
-      for (let k = 6; k >= 0; k--) ctx.lineTo(fx + k * 4, fy + 12 + Math.sin(time * 4 - k * 0.8) * 1.6);
-      ctx.fill();
-    }
-  }
-  // Slick's night market on the galleon's main deck, opening as the dark comes on (it folds away by day)
-  if (L.NIGHTMARKET && vis(cam, width, L.NIGHTMARKET.x - 80, L.NIGHTMARKET.x + 80)) {
-    const open = Math.max(0, Math.min(1, ((map.night ?? 0) - 0.3) / 0.3));
-    const deck = L.DECKS.filter((d) => L.NIGHTMARKET.x > d[0] && L.NIGHTMARKET.x < d[1]).sort((a, b) => a[2] - b[2]).pop();
-    if (open > 0.01 && deck) {
-      ctx.save();
-      ctx.globalAlpha = open;
-      // (at 0.72: it fits between the galleon's middle and fore masts)
-      at(ctx, nightMarketPiece(), L.NIGHTMARKET.x, deck[2] + Math.sin(time * 0.8) * 0.6, 0, MARKET_S);
-      ctx.restore();
-    }
-  }
-  // the Sea Biscuit at her berth, bobbing (behind the berth's posts)
-  if (L.BERTH && vis(cam, width, L.BERTH.x - 120, L.BERTH.x + 120)) at(ctx, steamerPiece(), L.BERTH.x - 10, L.GY - 22 + Math.sin(time * 1.1) * 0.8, Math.sin(time * 0.7) * 0.006, 0.8);
-  // the buildings along the street
-  for (const h of L.HOUSES) if (vis(cam, width, h.x - h.w, h.x + h.w)) at(ctx, canalHousePiece(h), h.x, L.GY + 1);
-  if (L.CLOCK && vis(cam, width, L.CLOCK.x - 50, L.CLOCK.x + 50)) {
-    at(ctx, clockTowerPiece(), L.CLOCK.x, L.GY + 1);
-    drawClock(ctx, L.CLOCK.x, L.GY + 1 + CLOCK.face, time);
-  }
-  if (L.OFFICE && vis(cam, width, L.OFFICE.x - 80, L.OFFICE.x + 80)) {
-    at(ctx, officePiece(), L.OFFICE.x, L.GY + 1);
-    // its fish weathervane turning a little this way and that
-    ctx.save();
-    ctx.translate(L.OFFICE.x, L.GY - 158);
-    ctx.strokeStyle = '#625878';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(0, 8);
-    ctx.lineTo(0, 0);
-    ctx.stroke();
-    ctx.scale(Math.cos(Math.sin(time * 0.3) * 1.2), 1);
-    both(ctx, fishVanePiece());
-    ctx.restore();
-  }
-  if (L.BOARD && vis(cam, width, L.BOARD.x - 60, L.BOARD.x + 70)) at(ctx, boardPiece(), L.BOARD.x, L.GY + 1);
-  if (L.BENCH != null && vis(cam, width, L.BENCH - 80, L.BENCH + 80)) at(ctx, workshedPiece(), L.BENCH, L.GY + 1);
-  if (L.MOTHHALL && vis(cam, width, L.MOTHHALL.x - 90, L.MOTHHALL.x + 90)) at(ctx, mothHallPiece(), L.MOTHHALL.x, L.GY + 1);
-  if (L.MARLOWE && vis(cam, width, L.MARLOWE.x - 70, L.MARLOWE.x + 70)) at(ctx, marloweHousePiece(), L.MARLOWE.x, L.GY + 1);
-  if (L.WAREHOUSE && vis(cam, width, L.WAREHOUSE.x - 120, L.WAREHOUSE.x + 120)) {
-    const wx = L.WAREHOUSE.x;
-    at(ctx, warehousePiece(L.GALLERY.slice().sort((a, b) => b[2] - a[2]).map(([a, b, y]) => [a - wx, b - wx, y - L.GY])), wx, L.GY + 1);
-    // the doors rattle now and then (something inside), the crane hook swings
-    const k = (time + wx * 0.01) % 7.3;
-    const rattle = k < 0.5 ? Math.sin(time * 55) * 1.1 * (1 - k / 0.5) : 0;
-    at(ctx, warehouseDoorsPiece(), wx + rattle, L.GY + 1);
-    const top = L.GALLERY.reduce((m, g) => Math.min(m, g[2]), L.GY);
-    const hx = wx + 56;
-    const sw = Math.sin(time * 0.9) * 0.12;
-    ctx.save();
-    ctx.translate(hx, top + 10);
-    ctx.rotate(sw);
-    ctx.strokeStyle = '#8a7060';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, 46);
-    ctx.stroke();
-    ctx.strokeStyle = '#625878';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.arc(0, 52, 5, -Math.PI * 0.1, Math.PI * 1.2);
-    ctx.stroke();
-    ctx.restore();
-  }
-  if (L.STALL && vis(cam, width, L.STALL.x - 70, L.STALL.x + 70)) at(ctx, fishStallPiece(), L.STALL.x, L.GY + 1);
-  if (L.PEOPLE.marlo != null && vis(cam, width, L.PEOPLE.marlo - 60, L.PEOPLE.marlo + 60)) at(ctx, cartPiece(), L.PEOPLE.marlo, L.GY + 1);
-  if (L.NETRACK && vis(cam, width, L.NETRACK.x - 60, L.NETRACK.x + 60)) at(ctx, netRackPiece(), L.NETRACK.x, L.GY + 1, Math.sin(time * 0.8) * 0.01);
-  if (L.BERTH && vis(cam, width, L.BERTH.x - 60, L.BERTH.x + 60)) at(ctx, berthPiece(), L.BERTH.x, L.GY + 1);
-  for (const x of L.BENCHES) if (vis(cam, width, x - 40, x + 40)) at(ctx, chainBenchPiece(), x, L.GY + 1);
-  // the doorways: the views first, the gates frame them
-  for (const d of L.DOORS) {
-    if (!vis(cam, width, d.x - 90, d.x + 90)) continue;
-    const shift = Math.max(-14, Math.min(14, (d.x - (cam.x + width / 2)) * 0.05));
-    ctx.save();
-    ctx.clip(openingPath(d));
-    ctx.translate(d.x + shift, d.y);
-    both(ctx, peekPiece(d.peek));
-    ctx.restore();
-    at(ctx, gatePiece(d), d.x, d.y + 1);
-  }
-  // the street and its quay wall; the bay's water under the boardwalk, the boardwalk
-  for (const [x0, x1] of STRETCHES) if (vis(cam, width, x0, x1)) both(ctx, streetPiece(x0, x1, bottom));
-  {
-    const a = Math.max(0, cam.x - 20);
-    const b = Math.min(L.WIDTH, cam.x + width + 20);
-    const wy = L.GY + WATER;
-    const g = ctx.createLinearGradient(0, wy, 0, bottom);
-    g.addColorStop(0, '#8cc8e4');
-    g.addColorStop(1, '#5a90c0');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(a, bottom);
-    for (let x = a; x <= b; x += 8) ctx.lineTo(x, wy + Math.sin(x * 0.04 + time * 1.3) * 1.6);
-    ctx.lineTo(b, bottom);
-    ctx.fill();
-    // the lap of the water against the wall, glints drifting
-    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    for (let x = a; x <= b; x += 8) ctx.lineTo(x, wy - 1 + Math.sin(x * 0.04 + time * 1.3) * 1.6);
-    ctx.stroke();
-    for (let i = 0; i < 20; i++) {
-      const gx = a + ((i * 97.7 + time * 7) % (b - a));
-      ctx.fillStyle = `rgba(255,255,255,${0.35 + 0.3 * Math.sin(time * 2 + i)})`;
-      ctx.fillRect(gx, wy + 8 + (i % 4) * 7, 7, 1.2);
-    }
-  }
-  if (L.BAY && vis(cam, width, L.BAY.x0, L.BAY.x1)) {
-    drawBayWater(ctx, map, time, bottom, true);
-    both(ctx, boardwalkPiece(L.BAY.x0, L.BAY.x1, L.GY, bottom));
-  }
-  // the joints where the ground changes kind: no hard cuts
-  for (const j of L.JOINTS) if (vis(cam, width, j.x - 40, j.x + 40)) at(ctx, jointPiece(j.kind, j.side, bottom - L.GY), j.x, L.GY);
-  // the fishing nook at the boardwalk's end
-  if (L.FISHNOOK && vis(cam, width, L.FISHNOOK.x - 40, L.FISHNOOK.x + 40)) both(ctx, fishNookPiece(L.FISHNOOK.x));
-  // the gangway and the mast line
-  for (const [x, top, bot] of L.LADDERS) if (vis(cam, width, x - 20, x + 20)) both(ctx, gangwayPiece(x, top, bot));
-  ctx.strokeStyle = '#b89070';
-  ctx.lineWidth = 2;
-  for (const [x, top, bot] of L.LINES) if (vis(cam, width, x - 10, x + 10)) {
-    ctx.beginPath();
-    ctx.moveTo(x, top);
-    ctx.quadraticCurveTo(x + Math.sin(time) * 2, (top + bot) / 2, x, bot);
-    ctx.stroke();
-  }
-  // the lamps, swaying a hair
-  for (const x of L.LAMPS) if (vis(cam, width, x - 20, x + 20)) at(ctx, lampPiece(), x, L.GY + 1, Math.sin(time * 0.9 + x) * 0.006);
-  ctx.restore();
+// What the town remembers from one frame to the next: where you are, whose curtain is shut, how far a wing has opened.
+function live(map, time) {
+  const s = (map.hb ??= { t: time, you: null, v: {} });
+  return s;
 }
-// A joint (round its place on the street line, `side` the way the water lies): for the bay, the stone pier-head column
-// standing in the water from the quay wall up to the street, its cap and bollard, the bay's side wall going back into
-// the water behind (hiding where the water starts); for the water behind the docks, a rounded stone end rising out of it.
-function jointPiece(kind, side, depth) {
-  return piece(`hb:joint:${kind}:${side}:${depth}`, [-40, -48, 40, depth], (P) => {
-    const s = side;
-    if (kind === 'bay') {
-      // the bay's side wall going back into the water behind the boardwalk (seen past the street's back edge)
-      const side = poly([[0, -2], [s * 2, -40], [s * 34, -40], [s * 30, -2]]);
-      P.add(side, lin(0, -40, 0, 0, [[0, QUAY[1]], [1, QUAY[3]]]), true, { lw: 1.1, lc: QUAY[4] });
-      for (const y of [-28, -15]) P.stroke([[s * 1, y], [s * 32, y]], rgba(QUAY[4], 0.3), 0.9, { clip: side });
-      for (const [x, y0, y1] of [[14, -40, -28], [24, -28, -15], [10, -15, -2]]) P.stroke([[s * x, y0], [s * x, y1]], rgba(QUAY[4], 0.25), 0.9, { clip: side });
-      P.add(poly([[s * 1, -40], [s * 35, -40], [s * 35, -44], [s * 1, -44]]), lin(0, -44, 0, -40, [[0, QUAY[0]], [1, QUAY[1]]]), true, { lw: 0.9, lc: QUAY[4] });
-      // the pier-head column: squared stone from the water up past the street, a cap, a bollard on it
-      const c0 = -s * 2;
-      const c1 = s * 18;
-      const [a, b] = [Math.min(c0, c1), Math.max(c0, c1)];
-      const col = poly([[a, -6], [b, -6], [b + s * 1, depth], [a - s * 1, depth]]);
-      P.add(col, lin(a, 0, b, 0, [[0, QUAY[1]], [0.6, QUAY[2]], [1, QUAY[3]]]), true, { lw: 1.2, lc: QUAY[4] });
-      for (let y = 16; y < depth; y += 22) P.stroke([[a, y], [b, y]], rgba(QUAY[4], 0.35), 1, { clip: col });
-      P.band(col, [[a + 2, -4], [a + 2, depth]], 2.4, rgba('#ffffff', 0.35));
-      P.detail(poly([[a, WATER - 10], [b, WATER - 10], [b, WATER + 2], [a, WATER + 2]]), rgba('#6a8a90', 0.35), { clip: col });
-      P.add(poly(cr([[a - 3, -6], [a - 3, -12], [b + 3, -12], [b + 3, -6]], true, 2)), lin(0, -12, 0, -6, [[0, QUAY[0]], [1, QUAY[2]]]), true, { lw: 1.1, lc: QUAY[4] });
-      const bx = (a + b) / 2;
-      P.add(poly(cr([[bx - 5, -12], [bx - 4, -22], [bx - 6, -25], [bx + 6, -25], [bx + 4, -22], [bx + 5, -12]], true, 2)), lin(bx - 5, 0, bx + 5, 0, [[0, '#9a90a8'], [1, '#5a5268']]), true, { lw: 0.9 });
-      // its rope looped to the boardwalk's rail
-      P.stroke(cr([[bx, -20], [bx + s * 14, -12], [bx + s * 30, -22]], false, 4), '#c8a070', 1.6);
-    } else {
-      // a rounded stone end where the water behind the docks begins: big soft stones stepping down into it
-      for (const [dx, dy, r] of [[0, -8, 12], [s * 12, -4, 9], [s * 22, -1, 6]]) P.add(poly(cr(Array.from({ length: 10 }, (_, i) => { const t = (i / 10) * Math.PI * 2; return [dx + Math.cos(t) * r, dy + Math.sin(t) * r * 0.7]; }), true, 2)), lin(0, dy - r, 0, dy + r, [[0, QUAY[0]], [1, QUAY[2]]]), true, { lw: 1, lc: QUAY[4] });
-      P.detail(poly([[-8, -14], [4, -16], [6, -12], [-6, -10]]), rgba('#9ac890', 0.5));
-    }
-  }, { out: INK, lw: 1.2 });
+// a value easing toward `to`, kept on the map under `key`
+function toward(map, key, to, time, speed) {
+  const v = live(map, time).v;
+  const q = v[key] ?? (v[key] = { v: to, t: time });
+  const dt = clamp(time - q.t, 0, 0.1);
+  q.t = time;
+  q.v += clamp(to - q.v, -speed * dt, speed * dt);
+  return q.v;
 }
-// The fishing nook at the boardwalk's end (round its place on the deck): a little stool, a bait bucket, a rod rest.
-function fishNookPiece(x) {
-  return piece(`hb:fishnook:${x}`, [x - 30, L.GY - 40, x + 30, L.GY + 4], (P) => {
-    const y = L.GY;
-    for (const dx of [-16, -6]) P.add(rect(x + dx - 1.5, y - 14, 3, 14), '#a8744a', true, { lw: 0.8 });
-    P.add(poly(cr([[x - 20, y - 14], [x - 2, y - 14], [x - 2, y - 18], [x - 20, y - 18]], true, 2)), '#e8bf8e', true, { lw: 1 });
-    P.add(poly(cr([[x + 4, y], [x + 3, y - 14], [x + 17, y - 14], [x + 16, y]], true, 2)), lin(x + 3, 0, x + 17, 0, [[0, '#c8d8e8'], [1, '#8aa0b8']]), true, { lw: 1 });
-    P.add(rect(x + 2, y - 16, 16, 3), '#6a80a0', true, { lw: 0.8 });
-    P.add(rect(x + 22, y - 30, 3, 30), '#a8744a', true, { lw: 0.8 });
-    P.stroke([[x + 23, y - 30], [x + 28, y - 34]], '#a8744a', 1.6);
-  }, { out: INK, lw: 1.2 });
-}
-function gangwayPiece(x, top, bot) {
-  return piece(`hb:gangway:${x}:${top}:${bot}`, [x - 14, top - 4, x + 14, bot + 4], (P) => {
-    for (const dx of [-9, 9]) P.add(rect(x + dx - 2, top, 4, bot - top), lin(0, top, 0, bot, [[0, '#e8bf8e'], [1, '#a8744a']]), true, { lw: 1 });
-    for (let y = top + 12; y < bot; y += 16) P.add(rect(x - 9, y - 2, 18, 4), '#cf9a68', true, { lw: 0.8 });
-  }, { out: INK, lw: 1.2 });
-}
-// The clock's hands (turning slowly) and the padlock hanging off the clock face, swinging a little.
-function drawClock(ctx, x, y, time) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.strokeStyle = '#5a4a5a';
+const far = (map, x) => {
+  const y = map.hb?.you;
+  return y ? Math.abs(y.x - x) : 1e4;
+};
+const line = (ctx, pts, c, w) => {
+  ctx.strokeStyle = c;
+  ctx.lineWidth = w;
   ctx.lineCap = 'round';
-  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(Math.cos(time * 0.02 - 1.2) * 9, Math.sin(time * 0.02 - 1.2) * 9);
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.stroke();
-  ctx.lineWidth = 1.3;
+};
+const dot = (ctx, x, y, rx, ry, c, a = 0) => {
+  ctx.fillStyle = c;
   ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(Math.cos(time * 0.24) * 13, Math.sin(time * 0.24) * 13);
-  ctx.stroke();
-  ctx.restore();
-  at(ctx, padlockPiece(), x + 12, y + 20, Math.sin(time * 1.3) * 0.18);
+  ctx.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), a, 0, TAU);
+  ctx.fill();
+};
+function steam(ctx, x, y, time, { n = 4, rise = 34, speed = 0.5, r0 = 2, r1 = 6, c = '#ffffff', c2 = '#ece4f6', a = 0.85, sway = 2, seed = 0, lean = 0 } = {}) {
+  for (let k = 0; k < n; k++) {
+    const u = (((time * speed + k / n + seed) % 1) + 1) % 1;
+    ctx.save();
+    ctx.globalAlpha *= Math.min(1, u * 6) * (1 - u) ** 1.2 * a;
+    puff(ctx, x + Math.sin(u * 4 + k * 2) * sway * u + lean * u ** 1.4, y - u * rise * (1 - 0.3 * Math.min(1, lean / 40)), r0 + u * (r1 - r0), c, c2, u > 0.55 ? (u - 0.55) / 0.45 : 0, k * 0.37);
+    ctx.restore();
+  }
 }
 
-// ---------- in front of the buildings (town.js drawStreet, in place of the town's generic pieces) ----------
-export function drawHarborStreet(ctx, map, cam, width, time, hero = {}) {
-  if (!isHarbor(map)) return false;
-  use(map);
-  map.hbYou = hero.x != null ? { x: hero.x, y: hero.y ?? L.GY } : null;
-  ctx.save();
-  ctx.translate(-cam.x, -cam.y);
-  const GY = L.GY;
-  // the stove: its fire, the pot's lid rattling on the boil, steam
-  if (L.STOVE != null && vis(cam, width, L.STOVE - 50, L.STOVE + 60)) {
-    const sx = L.STOVE;
-    const ph = sx * 0.017;
-    at(ctx, stovePiece(), sx, GY + 1);
-    const fl = 0.75 + 0.25 * Math.sin(time * 7 + ph) * Math.sin(time * 3.1);
-    glow(ctx, sx, GY - 26, 26, '#ffb35a', 0.55 * fl);
-    ctx.fillStyle = '#ffb040';
-    ctx.beginPath();
-    ctx.moveTo(sx - 8, GY - 12);
-    ctx.quadraticCurveTo(sx - 9, GY - 22 * fl, sx - 2, GY - 30 * fl);
-    ctx.quadraticCurveTo(sx + 1, GY - 22, sx + 4, GY - 28 * fl);
-    ctx.quadraticCurveTo(sx + 9, GY - 20, sx + 8, GY - 12);
-    ctx.fill();
-    map.stoveHeat = (map.stoveHeat ?? 0) + ((map.stoveBusy ? 1 : 0) - (map.stoveHeat ?? 0)) * 0.05;
-    const boil = Math.max(Math.max(0, Math.sin(time * 0.9 + ph)) ** 6, map.stoveHeat * (0.75 + 0.25 * Math.sin(time * 5.3 + ph)));
-    ctx.save();
-    ctx.translate(sx, GY - 64 - boil * Math.abs(Math.sin(time * 19)) * 1.4);
-    ctx.rotate(boil * Math.sin(time * 38) * 0.05);
-    both(ctx, potLidPiece());
-    ctx.restore();
-    for (let k = 0; k < 4; k++) {
-      const u = (((time * 0.6 + k / 4 + ph) % 1) + 1) % 1;
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, u * 5) * (1 - u) ** 1.4 * 0.9;
-      puff(ctx, sx - 5 + k * 3.5 + Math.sin(u * 5 + k) * (2 + u * 4), GY - 70 - u * (30 + 10 * boil), 2.2 + u * (4.5 + 2.5 * boil), '#ffffff', '#ece6fa', u > 0.55 ? (u - 0.55) / 0.45 : 0, k * 0.37);
-      ctx.restore();
-      // the chimney pipe's smoke too
-      const v = (((time * 0.4 + k / 4 + ph) % 1) + 1) % 1;
-      ctx.fillStyle = `rgba(240,236,250,${0.5 * (1 - v)})`;
-      ctx.beginPath();
-      ctx.arc(sx + 22 + v * 10, GY - 100 - v * 36, 2 + v * 4, 0, TAU);
-      ctx.fill();
-    }
-  }
-  // the craft bench in the workshop: sparks off its anvil
-  if (L.BENCH != null && vis(cam, width, L.BENCH - 60, L.BENCH + 60)) drawBench(ctx, L.BENCH, GY, time, map.benchWork ?? null);
-  // the capsule machine
-  if (L.GACHA != null && vis(cam, width, L.GACHA - 60, L.GACHA + 60)) drawGacha(ctx, map, L.GACHA, GY, time);
-  // the fountain and its water
-  if (L.FOUNTAIN && vis(cam, width, L.FOUNTAIN.x - 70, L.FOUNTAIN.x + 70)) {
-    at(ctx, fountainPiece(), L.FOUNTAIN.x, GY + 1);
-    drawFountainWater(ctx, L.FOUNTAIN.x, GY, time);
-  }
-  ctx.restore();
-  return true;
-}
-function drawFountainWater(ctx, x, gy, time) {
-  // the stream from the stone fish's mouth into the upper bowl, the spill over its rim into the pool, rings in the pool
-  ctx.strokeStyle = 'rgba(200,236,255,0.85)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(x + 8, gy - 64);
-  ctx.quadraticCurveTo(x + 18, gy - 66, x + 18, gy - 52);
-  ctx.stroke();
-  for (let k = 0; k < 6; k++) {
-    const u = ((time * 0.9 + k / 6) % 1);
-    ctx.fillStyle = `rgba(220,244,255,${0.8 * (1 - u)})`;
-    ctx.beginPath();
-    ctx.arc(x - 18 + k * 7, gy - 50 + u * 28, 1.4, 0, TAU);
-    ctx.fill();
-  }
-  for (let k = 0; k < 2; k++) {
-    const u = ((time * 0.5 + k * 0.5) % 1);
-    ctx.strokeStyle = `rgba(255,255,255,${0.6 * (1 - u)})`;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.ellipse(x + (k ? 20 : -20), gy - 20, 4 + u * 14, 1 + u * 2, 0, 0, TAU);
-    ctx.stroke();
-  }
-}
-function drawGacha(ctx, map, x, gy, time) {
-  const turn = performance.now() / 1000 - (map.gachaTurn ?? -99);
-  const pulling = turn >= 0 && turn < 0.75;
-  const shake = pulling || ((time % 6.5) < 0.3);
-  ctx.save();
-  ctx.translate(x, gy + 1);
-  glow(ctx, 0, GLOBE.y, GLOBE.r * 1.6, '#fff6c4', 0.2 + 0.1 * Math.sin(time * 1.8));
-  both(ctx, gachaGlassPiece());
-  drawGlobe(ctx, 0, GLOBE.y, GLOBE.r - 1, { theme: 'sprout', time, shake });
-  both(ctx, gachaBodyPiece());
-  ctx.save();
-  ctx.translate(23, -34);
-  ctx.rotate(pulling ? ease(turn / 0.75) * TAU * 2 : Math.sin(time * 0.6) * 0.08);
-  both(ctx, crankPiece());
-  ctx.restore();
-  const n = 14;
-  const step = Math.floor(phase(map, 'harbor:bulbs', time, pulling ? 14 : 4));
-  for (let i = 0; i < n; i++) {
-    const a = Math.PI * (1.08 + (i / (n - 1)) * 0.84);
-    const lx = Math.cos(a) * (GLOBE.r + 4);
-    const ly = GLOBE.y + Math.sin(a) * (GLOBE.r + 4);
-    const on = (i + step) % 3 === 0;
-    if (on) glow(ctx, lx, ly, 5, '#fff0a0', 0.6);
-    ctx.fillStyle = on ? '#fff6c0' : '#e0b860';
-    ctx.beginPath();
-    ctx.arc(lx, ly, 1.5, 0, TAU);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-function drawBench(ctx, x, gy, time, working) {
-  ctx.save();
-  ctx.translate(x, gy + 1);
-  both(ctx, benchPiece());
-  const [ax, ay] = ANVIL_AT;
-  const beat = working != null ? 0.55 : 3.1;
-  const k = Math.floor(time / beat);
-  const since = time - k * beat;
-  const h = (n) => Math.abs(Math.sin(n * 127.1 + 311.7) * 43758.5453) % 1;
-  if (working != null || h(k) < 0.45) {
-    for (let j = 0; j < (working != null ? 5 : 3); j++) {
-      const v = since / (0.5 + 0.2 * h(k * 3 + j));
-      if (v >= 1) continue;
-      const dir = (h(k * 7 + j * 3) - 0.5) * 2;
-      ctx.fillStyle = j % 2 ? `rgba(255,227,107,${1 - v})` : `rgba(255,179,90,${1 - v})`;
-      ctx.beginPath();
-      ctx.arc(ax + dir * 12 * v, ay - 5 - (14 + 8 * h(j + k)) * v + 26 * v * v, 1.4 * (1 - v * 0.5), 0, TAU);
-      ctx.fill();
-    }
-  }
-  ctx.restore();
+// the wind, back or not (the story brings it): 0 the calm the town was stuck in, 1 a fresh breeze
+const windy = (map, time) => toward(map, 'wind', map.hb?.wind ? 1 : 0, time, 0.6);
+function colours(ctx, map, x, y, time, k = 1) {
+  const w = windy(map, time);
+  if (w > 0.5) at(ctx, flagfly(Math.floor(phase(map, `harbor:flag${Math.round(x)}`, time, 9)) % 8), x, y, 0, k);
+  else at(ctx, flag(), x, y, -w + Math.sin(time * 0.6 + x) * 0.012, k);
 }
 
 // ---------- the far view ----------
 export function drawHarborBack(ctx, t, cam, width, height, time, layerY, air, map) {
   if (!isHarbor(map)) return;
   use(map);
-  drawHarborFar(ctx, cam, width, height, time, map, L);
+  drawFar(ctx, cam, width, height, time, map, L, windy(map, time));
 }
 
-// ---------- over it all ----------
+// ---------- behind the walkers ----------
+export function drawHarborGround(ctx, map, cam, width, time) {
+  if (!isHarbor(map)) return;
+  use(map);
+  live(map, time);
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+  const see = (x0, x1) => vis(cam, width, x0, x1);
+  // the curled posts at each ship's ends, the rails along her back, the rope rails ashore
+  for (const s of SHIPS) {
+    if (see(s.x0 - 40, s.x0 + 40)) stand(ctx, stem(s.c, -1), s.x0 + 18, s.y);
+    if (see(s.x1 - 40, s.x1 + 40)) stand(ctx, stem(s.c, 1), s.x1 - 18, s.y);
+  }
+  for (const r of RAILS) if (see(r.x, r.x + r.w)) stand(ctx, rail(r.w, r.c, r.n), r.x, r.y);
+  // the Sea Biscuit, behind the docks
+  if (L.BERTH && see(L.BERTH.x - 110, L.BERTH.x + 120)) seaBiscuit(ctx, map, L.BERTH.x + 4, L.GY - 20, time);
+  if (L.GALLEON && see(L.GALLEON.x0 - 70, L.GALLEON.x1 + 120)) maiden(ctx, map, time);
+  for (const r of ROPERAILS) if (see(r.x, r.x + r.w)) stand(ctx, roperail(r.w), r.x, r.y);
+  for (const d of L.DOORS) if (see(d.x - 80, d.x + 80)) {
+    if (d.kind === 'ribgate' || d.kind === 'pierarch') {
+      both1(ctx, gateview(d.id), d.x, d.y);
+      const k = toward(map, `gate:${d.id}`, far(map, d.x) < 120 ? 1 : 0, time, 1.6);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(d.x - 27, d.y - 77, 54, 78);
+      ctx.clip();
+      if (map.night > 0.01) {
+        ctx.fillStyle = `rgba(22,24,88,${0.62 * map.night})`;
+        ctx.fillRect(d.x - 27, d.y - 77, 54, 78);
+      }
+      glow(ctx, d.x, d.y - 34, 54, d.light, (0.3 + 0.5 * k + 0.07 * Math.sin(time * 1.6 + d.x)) * (1 - 0.5 * (map.night ?? 0)));
+      for (let j = 0; j < 6; j++) {
+        const u = (time * 0.12 + j / 6) % 1;
+        dot(ctx, d.x - 22 + 44 * hash(j * 3) + Math.sin(time + j * 2) * 3, d.y - 4 - 66 * u, 1.3, 1.3, rgba('#fffbe0', (0.35 + 0.6 * k) * Math.sin(u * Math.PI)));
+      }
+      ctx.restore();
+      stand(ctx, d.kind === 'ribgate' ? ribgate(d.c, d.word, d.id) : pierarch(d.c, d.word), d.x, d.y);
+    }
+  }
+  for (const h of L.HOUSES) if (see(h.x - 90, h.x + 90)) house(ctx, map, h, time);
+  if (L.CLOCK && see(L.CLOCK.x - 120, L.CLOCK.x + 120)) clockmast(ctx, map, time);
+  if (L.OFFICE && see(L.OFFICE.x - 120, L.OFFICE.x + 120)) harborOffice(ctx, map, time);
+  if (L.MOTHHALL && see(L.MOTHHALL.x - 190, L.MOTHHALL.x + 190)) mothHall(ctx, map, time);
+  if (L.BENCH && see(L.BENCH.x - 100, L.BENCH.x + 100)) stand(ctx, workshed(), L.BENCH.x, L.BENCH.y);
+  if (L.MARLOWE && see(L.MARLOWE.x - 110, L.MARLOWE.x + 110)) marlowes(ctx, map, time);
+  if (L.WAREHOUSE && see(L.WAREHOUSE.x - 160, L.WAREHOUSE.x + 160)) store(ctx, map, time);
+  if (L.LIGHTHOUSE && see(L.LIGHTHOUSE.x - 70, L.LIGHTHOUSE.x + 70)) lightTower(ctx, map, time);
+  if (L.STALL && see(L.STALL.x - 100, L.STALL.x + 100)) stall(ctx, map, time);
+  if (L.CART && see(L.CART.x - 80, L.CART.x + 80)) {
+    stand(ctx, cart(), L.CART.x, L.CART.y);
+    // the bottles on its shelves catch the light one after another
+    const k = Math.floor(time * 1.4) % 12;
+    const u = (time * 1.4) % 1;
+    const [x, y] = [L.CART.x - 31 + (k % 6) * 12.4, L.CART.y - (k < 6 ? 69 : 49)];
+    star(ctx, x - 1.5, y, 4.4 * Math.sin(u * Math.PI), 0.9);
+  }
+  if (L.BOARD && see(L.BOARD.x - 70, L.BOARD.x + 70)) stand(ctx, partyboard(), L.BOARD.x, L.BOARD.y);
+  if (L.FOUNTAIN && see(L.FOUNTAIN.x - 80, L.FOUNTAIN.x + 80)) fountainOf(ctx, map, time);
+  if (L.NETRACK && see(L.NETRACK.x - 70, L.NETRACK.x + 70)) {
+    const { x, y } = L.NETRACK;
+    stand(ctx, netrack(), x, y);
+    const k = brush(map, `net`, x, time);
+    at(ctx, hungnet(), x, y - 55, k * 0.1, 1, 1);
+    for (let j = 0; j < 4; j++) {
+      const u = (time * 0.42 + j * 0.27) % 1;
+      if (u < 0.6) dot(ctx, x - 28 + j * 20, y - 14 + 14 * (u / 0.6) ** 2, 1, 1.7, '#8ad8f0');
+      else ringAt(ctx, x - 28 + j * 20, y - 0.5, (u - 0.6) / 0.4, 6, 0.6);
+    }
+  }
+  if (L.BERTH && see(L.BERTH.x - 80, L.BERTH.x + 80)) stand(ctx, berthsign(), L.BERTH.x, L.BERTH.y);
+  ctx.restore();
+}
+const both1 = (ctx, pc, x, y) => {
+  ctx.save();
+  ctx.translate(x, y);
+  both(ctx, pc);
+  ctx.restore();
+};
+// how hard something hanging at x was last brushed by somebody passing: a swing that dies down
+function brush(map, key, x, time, reach = 46) {
+  const v = live(map, time).v;
+  const q = v[`b:${key}`] ?? (v[`b:${key}`] = { on: false, t: -9, d: 1 });
+  const near = far(map, x) < reach;
+  if (near && !q.on) {
+    q.t = time;
+    q.d = (map.hb.you?.x ?? 0) < x ? -1 : 1;
+  }
+  q.on = near;
+  const u = time - q.t;
+  return u > 5 || u < 0 ? 0 : q.d * Math.sin(u * 4.6) * Math.exp(-u * 0.85);
+}
+function star(ctx, x, y, r, a) {
+  if (r < 0.4) return;
+  ctx.fillStyle = `rgba(255,255,255,${a})`;
+  ctx.beginPath();
+  for (let k = 0; k < 8; k++) {
+    const q = (k / 8) * TAU;
+    const l = k % 2 ? r * 0.26 : r;
+    ctx.lineTo(x + Math.sin(q) * l, y - Math.cos(q) * l);
+  }
+  ctx.fill();
+}
+function ringAt(ctx, x, y, u, r, a, c = '255,255,255') {
+  ctx.strokeStyle = `rgba(${c},${a * (1 - u)})`;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.ellipse(x, y, 1 + r * u, 0.4 + r * 0.24 * u, 0, 0, TAU);
+  ctx.stroke();
+}
+
+function house(ctx, map, h, time) {
+  stand(ctx, boathouse(h), h.x, h.y);
+  // the painter's pot still hangs where the paint gave out
+  const shelf = L.BALCONIES.find((b) => Math.abs(b.x + b.w / 2 - h.x) < 8);
+  const px = h.x + (shelf ? 7 : h.w * 0.25);
+  const line0 = h.y - h.h * 0.7;
+  const sw = Math.sin(time * 0.9 + h.x) * 0.04;
+  // ...off the shelf where there is one, else off a brass peg in the planks
+  cordTo(ctx, px, shelf ? Math.min(shelf.y + 10, line0 - 5) : line0 - 22, px, line0 - 4);
+  if (!shelf) {
+    dot(ctx, px, line0 - 23, 3.6, 3.6, TAR[4]);
+    dot(ctx, px - 0.4, line0 - 23.5, 2.3, 2.3, BRASS[1]);
+  }
+  at(ctx, paintpot(h.c), px, line0 + 19, sw);
+  const u = (time * 0.23 + h.x * 0.13) % 1;
+  const C = PAINTS[h.c];
+  if (u < 0.5) dot(ctx, px + 5, line0 + 22 + 3 * (u / 0.5), 1.6, 1.6 + 2 * (u / 0.5), C[2]);
+  else if (u < 0.75) dot(ctx, px + 5, line0 + 26 + (((u - 0.5) / 0.25) ** 2) * (h.h * 0.7 - 30), 1.4, 3, C[2]);
+}
+const cordTo = (ctx, x0, y0, x1, y1) => line(ctx, [[x0, y0], [x1, y1]], ROPE[4], 2.6) ?? line(ctx, [[x0, y0], [x1, y1]], ROPE[1], 1.2);
+
+function stall(ctx, map, time) {
+  const { x, y } = L.STALL;
+  stand(ctx, fishstall(), x, y);
+  // the catch, hung from the gunwale with its papers in order
+  const row = [[-44, 0], [-27, 1], [27, 2], [45, 3]];
+  for (const [dx, n] of row) at(ctx, hungFish(n), x + dx, y - 54, brush(map, `fish${n}`, x + dx, time, 30) * 0.5 + Math.sin(time * 1.1 + n * 2) * 0.03);
+  at(ctx, tag('NOT STOLEN'), x, y - 54, brush(map, 'tag', x, time, 34) * 0.3 + Math.sin(time * 0.9) * 0.02);
+  const k = Math.floor(time * 0.8);
+  star(ctx, x - 50 + 100 * hash(k * 3.1), y - 40 + 5 * hash(k), 4 * Math.sin(((time * 0.8) % 1) * Math.PI), 0.95);
+}
+
+function clockmast(ctx, map, time) {
+  const { x, y } = L.CLOCK;
+  const top = L.NESTS.filter((n) => Math.abs(n.mid - x) < 60).sort((a, b) => a.y - b.y)[0];
+  const h = top ? y - top.y + 56 : 300;
+  stand(ctx, mast(h, 108), x, y);
+  if (top) colours(ctx, map, x + 4, y - h + 3, time);
+  stand(ctx, tub(), x, y);
+  at(ctx, clockface(), x, y - CLOCK.up);
+  // the hands: the long one goes by jumps, and at each the padlock hops as if somebody had tried it
+  const beat = 3;
+  const n = Math.floor(time / beat);
+  const u = (time % beat) / beat;
+  const j = clamp(u / 0.06, 0, 1);
+  const a = ((n - 1 + j + 0.12 * Math.sin(j * Math.PI)) / 12) * TAU;
+  const [cx, cy] = [x, y - CLOCK.up];
+  line(ctx, [[cx, cy], [cx + Math.sin(a / 12 + 2) * 10, cy - Math.cos(a / 12 + 2) * 10]], TAR[3], 3.4);
+  line(ctx, [[cx - Math.sin(a) * 4, cy + Math.cos(a) * 4], [cx + Math.sin(a) * 17, cy - Math.cos(a) * 17]], PAINTS.coral[3], 2.2);
+  dot(ctx, cx, cy, 2.4, 2.4, BRASS[2]);
+  at(ctx, chain(), cx, cy);
+  const t = u * beat;
+  const hop = t < 0.5 ? Math.abs(Math.sin((t / 0.25) * Math.PI)) * 4 * (1 - t / 0.5) : 0;
+  at(ctx, padlock(), cx, cy + 15 - hop, Math.sin(t * 17) * 0.24 * Math.max(0, 1 - t / 0.9));
+}
+
+function harborOffice(ctx, map, time) {
+  const { x, y } = L.OFFICE;
+  stand(ctx, office(), x, y);
+  // somebody in a large hat pacing the great cabin, thinking about tea
+  const u = (time * 0.05) % 1;
+  const px = u < 0.5 ? lerp(-76, 76, u / 0.5) : lerp(76, -76, (u - 0.5) / 0.5);
+  const dir = u < 0.5 ? 1 : -1;
+  ctx.save();
+  ctx.beginPath();
+  for (let k = 0; k < 6; k++) {
+    const gx = x - 62 + k * 24.8;
+    ctx.moveTo(gx + 8.6, y - 78);
+    ctx.arc(gx, y - 78, 8.6, 0, Math.PI, true);
+    ctx.lineTo(gx - 8.6, y - 60);
+    ctx.lineTo(gx + 8.6, y - 60);
+    ctx.closePath();
+  }
+  ctx.clip();
+  ctx.globalAlpha = 0.6;
+  const b = Math.abs(Math.sin(time * 2.4)) * 1.2;
+  dot(ctx, x + px, y - 56 - b, 7, 13, TAR[2]);
+  dot(ctx, x + px + dir, y - 72 - b, 5, 5.4, TAR[2]);
+  dot(ctx, x + px, y - 76 - b, 11, 3, TAR[2]);
+  dot(ctx, x + px - dir, y - 79 - b, 5.4, 3.6, TAR[2]);
+  ctx.restore();
+  // her tea, out on the ledge: every so often it jumps clean out of the cup and drops back in
+  const t = time % 8;
+  const jump = t < 0.9 ? Math.sin((t / 0.9) * Math.PI) : 0;
+  const tx = x + 60;
+  const ty = y - 53;
+  at(ctx, teacup(), tx, ty - jump * 2.4, t < 1.3 ? Math.sin(t * 26) * 0.12 * (1 - t / 1.3) : 0);
+  if (jump > 0.02) {
+    dot(ctx, tx, ty - 9 - jump * 15, 3.4 + jump, 3 + jump * 1.4, '#b8703c');
+    dot(ctx, tx - 1.2, ty - 10 - jump * 15.6, 1, 1.4, '#f4c890');
+    for (const q of [-1, 1]) dot(ctx, tx + q * (4 + 5 * (t / 0.9)), ty - 8 - jump * 10, 1.2, 1.6, '#b8703c');
+  } else steam(ctx, tx, ty - 9, time, { n: 2, rise: 12, r0: 1, r1: 2.6, a: 0.6, sway: 1 });
+  if (L.POOP) {
+    stand(ctx, pooprail(L.POOP.w), L.POOP.mid, L.POOP.y);
+    for (const s of [-1, 1]) at(ctx, lantern(), L.POOP.mid + (s * L.POOP.w) / 2, L.POOP.y - 38);
+  }
+}
+
+function fountainOf(ctx, map, time) {
+  const { x, y } = L.FOUNTAIN;
+  // it runs; every eleven seconds it clears its throat, gulps and lets one go
+  const t = time % 11;
+  const cough = t < 0.8 ? Math.sin(t * 22) * 0.6 * (1 - t / 0.8) : 0;
+  const burst = t > 0.8 && t < 2.2 ? Math.sin(((t - 0.8) / 1.4) * Math.PI) : 0;
+  stand(ctx, fountain(), x + cough, y);
+  const top = y + FOUNTAIN.top;
+  const pool = y + FOUNTAIN.tub;
+  const h = t < 0.8 ? 5 : 15 + burst * 25;
+  for (const s of [-1, 1]) for (const [w, c, lw] of [[17, '#58b4e4', 5], [17, '#c8f2ff', 3], [30, '#58b4e4', 3.6], [30, '#e8fbff', 1.8]]) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x + s * 2, top - 2);
+    ctx.bezierCurveTo(x + s * 5, top - h * 1.2, x + s * w, top - h, x + s * (w + 6 + 8 * burst), pool - 2);
+    ctx.stroke();
+  }
+  for (let k = 0; k < 12; k++) {
+    const u = (time * 1.1 + k / 12) % 1;
+    const s = k % 2 ? 1 : -1;
+    const w = 12 + 26 * hash(k) + 10 * burst;
+    dot(ctx, x + s * w * u, top - 4 - Math.sin(Math.min(1, u * 1.3) * Math.PI * 0.75) * h * 1.2 + u * u * 46, 1.3, 1.9, u % 0.2 > 0.1 ? '#ffffff' : '#a4e2ff');
+  }
+  if (burst) dot(ctx, x, top - h * (0.6 + 0.4 * burst), 3 + 3 * burst, 5 + 3 * burst, '#e8fbff');
+  for (let k = 0; k < 3; k++) ringAt(ctx, x + [-30, 4, 32][k], pool - 1, (time * 0.8 + k / 3) % 1, 13, 0.9);
+}
+
+function mothHall(ctx, map, time) {
+  const { x, y } = L.MOTHHALL;
+  const Y = L.MOTHYARD;
+  if (Y) {
+    stand(ctx, mast(y - Y.y + 78, 0, 19, 'moth'), x, y);
+    colours(ctx, map, x + 5, Y.y - 75, time);
+  }
+  // her sail is folded like a moth at rest; come to the door and it opens
+  const near = smoothU(toward(map, 'mothwing', far(map, x) < 150 ? 1 : 0, time, 0.9));
+  if (Y) for (const s of [-1, 1]) at(ctx, mothwing(s), x + s * 121, Y.y + 9, s * (-0.1 - 0.1 * near) - 0.1 * windy(map, time) * (1 + 0.4 * Math.sin(time * 2.6 + s)) + Math.sin(time * 0.8) * 0.012, 0.62 + 0.5 * near + 0.02 * Math.sin(time * 2.2) * near, 1);
+  stand(ctx, mothhall(), x, y);
+  // two of them dancing in the round window, over and over until it's right
+  const [wx, wy, wr] = MOTH.window;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x + wx, y + wy, wr, 0, TAU);
+  ctx.clip();
+  const spin = phase(map, 'harbor:dance', time, 1.5);
+  for (const s of [-1, 1]) {
+    const a = spin + (s > 0 ? Math.PI : 0);
+    const dx = Math.cos(a) * 10;
+    const k = 0.9 + 0.1 * Math.sin(a);
+    dancer(ctx, x + wx + dx, y + wy + wr + 2, k, a, time, s);
+  }
+  ctx.restore();
+  dot(ctx, x + wx - 12, y + wy - 13, 6, 3, 'rgba(255,255,255,0.55)', -0.7);
+  for (const [i, [lx, ly]] of MOTH.lamps.entries()) {
+    const f = Math.abs(Math.sin(time * 2.1 + i * 1.4));
+    line(ctx, [[x + lx, y + ly - 14], [x + lx, y + ly - 4]], TAR[4], 1.6);
+    at(ctx, mothlamp(), x + lx, y + ly + f * 1.2, 0, 0.82 + 0.18 * f, 1);
+  }
+}
+function dancer(ctx, x, y, k, a, time, s) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k * 1.05, k * 1.05);
+  ctx.fillStyle = ctx.strokeStyle = s > 0 ? '#3c2070' : '#54298c';
+  const sw = Math.sin(a) * 4;
+  ctx.beginPath();
+  ctx.moveTo(-2.4, -22);
+  ctx.quadraticCurveTo(-5 + sw * 0.3, -13, -10 + sw, 0);
+  ctx.lineTo(10 + sw, 0);
+  ctx.quadraticCurveTo(5 + sw * 0.3, -13, 2.4, -22);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, -26, 3.8, 0, TAU);
+  ctx.arc(-1 - sw * 0.2, -30, 2.2, 0, TAU);
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  const up = 0.5 + 0.5 * Math.sin(time * 1.5 + s);
+  for (const q of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(q * 1.6, -20);
+    ctx.quadraticCurveTo(q * 8, -22 - 4 * up, q * 11, -26 - 8 * up);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function maiden(ctx, map, time) {
+  const g = L.GALLEON;
+  const { x0, y } = g;
+  const [a, b, c] = g.decks;
+  if (!c) return;
+  const night = map.night ?? 0;
+  const masts = [a, b, c].map((d, i) => {
+    const ys = [...L.YARDS, ...L.NESTS].filter((p) => p.mid > x0 + d[0] - 20 && p.mid < x0 + d[1] + 20);
+    if (!ys.length) return null;
+    const top = Math.min(...ys.map((p) => p.y));
+    const main = L.ZIP && i === 1;
+    return { x: ys.reduce((s, p) => s + p.mid, 0) / ys.length, y: y + d[2], top: main ? L.ZIP.y1 - 8 : top - 30, main };
+  });
+  // herself in the still water behind the boardwalk
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x0 - 60, y + 18, g.w + 160, 110);
+  ctx.clip();
+  ctx.globalAlpha *= 0.42;
+  ctx.translate(x0, y + 24);
+  ctx.scale(1, -0.8);
+  ctx.translate(0, -20);
+  both(ctx, galleon(drawn(g)));
+  ctx.restore();
+  // the far side's rails, then the masts through her decks
+  for (const [i, d] of g.decks.entries()) stand(ctx, bulwark(d[1] - d[0], [1, 1, 0.3][i]), x0 + d[0], y + d[2]);
+  if (L.BOOM && masts[0]) {
+    const e = L.BOOM.x + L.BOOM.w;
+    const [mx, my] = [masts[0].x, L.BOOM.y + 22];
+    line(ctx, [[e - 4, L.BOOM.y + 5], [mx, my]], TAR[4], 11);
+    line(ctx, [[e - 4, L.BOOM.y + 5], [mx, my]], TAR[1], 7);
+    cord(ctx, [[L.BOOM.x + 4, L.BOOM.y], [lerp(L.BOOM.x, mx, 0.5), L.BOOM.y - 30], [mx, masts[0].top + 12]], 1.8);
+  }
+  if (masts[0] && masts[1]) cord(ctx, [[masts[0].x, masts[0].top + 6], [(masts[0].x + masts[1].x) / 2, masts[0].top - 6], [masts[1].x, masts[1].top + 40]], 2);
+  if (masts[1] && masts[2]) cord(ctx, [[masts[1].x, masts[1].top + 92], [(masts[1].x + masts[2].x) / 2, masts[2].top - 34], [masts[2].x, masts[2].top + 6]], 2);
+  if (masts[2]) cord(ctx, [[masts[2].x, masts[2].top + 10], [x0 + g.w + 20, y + c[2] - 70], [x0 + g.w + 84, y + c[2] - 60]], 2);
+  const paint = [70, 118, 0];
+  masts.forEach((m, i) => m && stand(ctx, mast(Math.round(m.y - m.top), paint[i], i === 1 ? 20 : 16, `g${i}`), m.x, m.y));
+  if (masts[2]) colours(ctx, map, masts[2].x + 4, masts[2].top - 1, time, 0.8);
+  at(ctx, bowsprit(), x0 + g.w - 8, y + c[2] - 12);
+  both1(ctx, galleon(drawn(g)), x0, y);
+  // the eel at her bow looks at you from the side of her eye, and pretends she didn't
+  const bob = Math.sin(time * 0.8) * 0.02;
+  at(ctx, eel(), x0 + g.w + 12, y + c[2] - 26, bob);
+  // the cradle over her bow, where somebody stopped for lunch
+  at(ctx, cradle(), x0 + c[0] + 84, y + c[2] + 6, Math.sin(time * 0.7) * 0.03, 0.8);
+  // Slick's market opens after dark
+  if (L.NIGHTMARKET && night > 0.05) {
+    ctx.save();
+    ctx.globalAlpha *= clamp(night * 1.6, 0, 1);
+    stand(ctx, nightmarket(), L.NIGHTMARKET.x, y + b[2]);
+    ctx.restore();
+  }
+}
+const drawn = (g) => ({ key: `${g.w}:${g.decks.flat().join(',')}`, w: g.w, decks: g.decks, name: g.name, was: g.was, nameX: Math.round(lerp(g.decks[1][0] + 50, g.w - 20, 0.5)) });
+
+function seaBiscuit(ctx, map, x, y, time) {
+  const bob = Math.sin(time * 1.3) * 1.1;
+  const r = Math.sin(time * 1.3 + 0.8) * 0.008;
+  const [fx, fy] = BISCUIT.funnel;
+  // her engine can't sit still: a puff for every turn
+  const u = (time * 0.7) % 1;
+  steam(ctx, x + fx, y + fy + bob, time, { n: 5, rise: 62, speed: 0.22, r0: 4, r1: 12, c: '#fff6ee', c2: '#e6d8ea', sway: 3, lean: 52 * windy(map, time) });
+  ctx.save();
+  ctx.translate(x, y + bob);
+  ctx.rotate(r);
+  both(ctx, steamer());
+  const [px, py] = BISCUIT.wheel;
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(phase(map, 'harbor:paddle', time, 0.9) + 0.14 * Math.sin(u * TAU));
+  both(ctx, paddles());
+  ctx.restore();
+  at(ctx, biscuit(), px, py);
+  ctx.restore();
+}
+
+function marlowes(ctx, map, time) {
+  const { x, y } = L.MARLOWE;
+  const mx = x + SOMEDAY.mast;
+  stand(ctx, mast(192, 0, 13, 'someday'), mx, y);
+  const b = Math.sin(time * 0.9) * 0.5 + 0.5;
+  const w = windy(map, time);
+  at(ctx, patched(), mx + 37, y - 183, 0.01 * Math.sin(time * 0.7) - 0.07 * w + 0.02 * w * Math.sin(time * 3.1), 1 + 0.07 * w * Math.sin(time * 1.9) ** 2, 1 + 0.018 * b);
+  stand(ctx, someday(), x, y);
+}
+
+function store(ctx, map, time) {
+  const { x, y } = L.WAREHOUSE;
+  stand(ctx, warehouse(), x, y);
+  // the doors hold, mostly. Then one doubloon gets out, and a hand comes after it
+  const T = 13;
+  const t = time % T;
+  const push = t < 1.6 ? Math.abs(Math.sin(t * 7.5)) * (1 - t / 1.6) : 0;
+  const open = t > 1 && t < 8.4 ? Math.min(1, (t - 1) / 0.25, (8.4 - t) / 0.3) : 0;
+  for (const s of [-1, 1]) {
+    const k = 1 - 0.035 * push - 0.16 * Math.max(0, open);
+    stand(ctx, storedoor(-s), x + s * 58, y + 0.5, s * 0.012 * push, k, 1);
+  }
+  const out = 58;
+  if (t > 1.2 && t < 8.2) {
+    const roll = clamp((t - 1.2) / 2.4, 0, 1);
+    const e = 1 - (1 - roll) ** 2.4;
+    const back = t > 6.2 ? smoothU(clamp((t - 6.2) / 1.5, 0, 1)) : 0;
+    const cx = x + 2 + e * out * (1 - back);
+    const reach = t > 4.6 ? (t < 6.2 ? smoothU(clamp((t - 4.6) / 1.1, 0, 1)) : 1 - back) : 0;
+    const cy = y - 6.5;
+    const spin = (cx - x) / 6.5;
+    if (reach > 0.02) {
+      const hx = x + 2 + (out - 5) * reach;
+      const pat = t < 5.9 && t > 5.4 ? Math.abs(Math.sin((t - 5.4) * 12)) * 2 : 0;
+      line(ctx, [[x - 2, y - 13], [lerp(x, hx, 0.5), y - 17], [hx - 4, y - 12 - pat]], '#241838', 8.4);
+      line(ctx, [[x - 2, y - 13], [lerp(x, hx, 0.5), y - 17], [hx - 4, y - 12 - pat]], PAINTS.lilac[2], 5.6);
+      dot(ctx, hx, y - 11 - pat, 5.4, 4.8, '#4c2c3c');
+      dot(ctx, hx, y - 11 - pat, 4, 3.5, '#f4c4a0');
+      for (let k = 0; k < 3; k++) line(ctx, [[hx + 2, y - 13 + k * 2.6 - pat], [hx + 6.6, y - 11.6 + k * 2.8 - pat]], '#f4c4a0', 2.2);
+    }
+    dot(ctx, cx, cy, 7.2, 7.2, BRASS[4]);
+    dot(ctx, cx, cy, 5.9, 5.9, BRASS[1]);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(spin);
+    line(ctx, [[0, -3], [0, 3]], BRASS[3], 1.6);
+    line(ctx, [[-2, -3], [2, -3]], BRASS[3], 1.3);
+    ctx.restore();
+    dot(ctx, cx - 2, cy - 2.6, 1.7, 1.2, '#ffffff');
+    if (roll >= 1 && back === 0) star(ctx, cx + 4, cy - 6, 4.4 * Math.abs(Math.sin(time * 3)), 0.95);
+  }
+  if (push > 0.3) for (let k = 0; k < 5; k++) dot(ctx, x - 40 + k * 20 + Math.sin(t * 40 + k) * 2, y - 3 - 4 * hash(k + Math.floor(t * 9)), 2, 1.4, 'rgba(255,240,224,0.6)');
+  // the pole on the keel the rope comes down to
+  if (L.ZIP) {
+    const zx = L.ZIP.x2;
+    const ky = L.KEEL?.y ?? L.ZIP.y2 + 48;
+    stand(ctx, mast(Math.round(ky - L.ZIP.y2 + 4), 30, 11, 'zip'), zx, ky);
+  }
+  if (L.KEEL) stand(ctx, squintkit(), L.KEEL.x + L.KEEL.w - 26, L.KEEL.y);
+}
+
+function lightTower(ctx, map, time) {
+  const { x, y } = L.LIGHTHOUSE;
+  stand(ctx, lighthouse(), x, y);
+  const G = L.LIGHTGALLERY;
+  if (!G) return;
+  at(ctx, lamproom(), x, G.y);
+  // the lamp goes round: wide when it faces you, thin when it doesn't
+  const a = phase(map, 'harbor:light', time, 0.8);
+  const f = Math.abs(Math.cos(a));
+  dot(ctx, x, G.y - 24, 3 + 10 * f, 11, '#fffce8');
+  dot(ctx, x, G.y - 24, 1.5 + 6 * f, 7, '#ffffff');
+  stand(ctx, spyglass(), G.x + G.w - 15, G.y);
+}
+
+// ---------- the floors, the ledges, the climbs, the rides ----------
+export function drawHarborStreet(ctx, map, cam, width, time, hero = {}) {
+  if (!isHarbor(map)) return false;
+  use(map);
+  const s = live(map, time);
+  s.wind = Boolean(hero?.wind);
+  s.you = hero?.x != null ? { x: hero.x, y: hero.y ?? L.GY } : null;
+  paintAhead(ctx, map, cam, (g, c, w, h) => {
+    const keep = map.hb;
+    map.hb = null;
+    drawHarborGround(g, { ...map, hb: null }, c, w, 0);
+    street(g, { ...map, hb: { t: 0, you: null, v: {} } }, c, w, 0);
+    drawHarborLife(g, { ...map, hb: { t: 0, you: null, v: {} } }, c, w, h, 0);
+    map.hb = keep;
+  });
+  street(ctx, map, cam, width, time);
+  return true;
+}
+function street(ctx, map, cam, width, time) {
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+  const see = (x0, x1) => vis(cam, width, x0, x1);
+  under(ctx, map, cam, width, time);
+  // ledges on things
+  for (const b of L.BALCONIES) if (see(b.x - 10, b.x + b.w + 10)) at(ctx, balcony(b.w, b.w && L.HOUSES.find((h) => Math.abs(h.x - b.mid) < 20)?.c === 'pink' ? 'sky' : 'butter'), b.mid, b.y);
+  if (L.NET && see(L.NET.x - 80, L.NET.x + L.NET.w + 80)) lootnet(ctx, map, time);
+  if (L.BRIDGE && see(L.BRIDGE.x - 10, L.BRIDGE.x + L.BRIDGE.w + 10)) flagbridge(ctx, map, time);
+  const CY = ['mint', 'lilac', 'sky', 'coral', 'butter'];
+  L.YARDS.forEach((p, i) => {
+    if (!see(p.x - 20, p.x + p.w + 20)) return;
+    at(ctx, yard(p.w, CY[i % 5], i, p.w > 130 ? 21 : 17), p.mid, p.y);
+  });
+  if (L.BOOM && see(L.BOOM.x - 20, L.BOOM.x + L.BOOM.w + 20)) at(ctx, yard(L.BOOM.w, 'pink', 8, 13), L.BOOM.mid, L.BOOM.y);
+  if (L.MOTHYARD && see(L.MOTHYARD.x - 20, L.MOTHYARD.x + L.MOTHYARD.w + 20)) at(ctx, yard(L.MOTHYARD.w, 'tar', 9, 15, [VIOLET[0], VIOLET[1], VIOLET[2], VIOLET[3], '#150c2c']), L.MOTHYARD.mid, L.MOTHYARD.y);
+  L.NESTS.forEach((p, i) => see(p.x - 20, p.x + p.w + 20) && at(ctx, nest(p.w, i ? 'pink' : 'butter'), p.mid, p.y));
+  if (L.GALLERY && see(L.GALLERY.x - 20, L.GALLERY.x + L.GALLERY.w + 20)) at(ctx, gallery(L.GALLERY.w), L.GALLERY.mid, L.GALLERY.y);
+  // climbs
+  for (const r of L.LADDERS) if (see(r.x - 30, r.x + 30)) at(ctx, r.art === 'ratlines' ? ratlines(r.bottom - r.top) : ladder(r.bottom - r.top, 20, r.art === 'ladder:sky' ? 'sky' : 'raw'), r.x, r.top);
+  if (L.ZIP && see(L.ZIP.x1 - 20, L.ZIP.x2 + 20)) zip(ctx, map, time);
+  if (L.POT && see(L.POT.x - 60, L.POT.x + 60)) pot(ctx, map, time);
+  // what stands in front: lamps, stove, the lucky dip, the fishing nook
+  for (const q of L.LAMPS) if (see(q.x - 20, q.x + 20)) stand(ctx, lamppost(), q.x, q.y);
+  if (L.STOVE && see(L.STOVE.x - 50, L.STOVE.x + 50)) galley(ctx, map, time);
+  if (L.BENCH && see(L.BENCH.x - 90, L.BENCH.x + 90)) sparks(ctx, map, time);
+  if (L.GACHA && see(L.GACHA.x - 60, L.GACHA.x + 60)) dip(ctx, map, time);
+  if (L.FISHNOOK && see(L.FISHNOOK.x - 50, L.FISHNOOK.x + 50)) stand(ctx, fishnook(), L.FISHNOOK.x, L.FISHNOOK.y);
+  // and the floors
+  for (const q of LEVEL) if (q.kind === 'dock' && see(q.x, q.x + q.w)) both1(ctx, dock(q.w, q.n, DEPTH - 2, q.x > 400 ? 'e' : 'w'), q.x, L.GY);
+  for (const [a, b] of L.STONE) for (let x = a + 90; x < b - 30; x += 190) if (see(x - 20, x + 20)) both1(ctx, ring(), x, L.GY + 24);
+  for (const q of LEVEL) if (q.kind === 'walk' && see(q.x, q.x + q.w)) both1(ctx, walk(q.w, q.n, DEPTH - 2), q.x, L.GY);
+  for (const q of SHIPS) if (see(q.x0 - 20, q.x1 + 20)) shipSide(ctx, map, q, time, see);
+  for (const [a, b, ya, yb] of L.GANGS) if (see(a - 10, b + 10)) both1(ctx, gangplank(b - a, yb - ya, Math.round(a)), a, ya);
+  water(ctx, map, cam, width, time);
+  ctx.restore();
+}
+
+// The water seen between the hulls and under the boardwalk, darker the deeper under the town it goes.
+function under(ctx, map, cam, width, time) {
+  const y = L.GY + 10;
+  const g = ctx.createLinearGradient(0, y - 4, 0, y + 110);
+  g.addColorStop(0, 'rgba(46,96,128,0)');
+  g.addColorStop(0.3, 'rgba(46,96,128,0.42)');
+  g.addColorStop(1, 'rgba(28,52,104,0.8)');
+  ctx.fillStyle = g;
+  ctx.fillRect(cam.x - 2, y - 4, width + 4, 130);
+  for (let k = Math.floor((cam.x - 40) / 46); k * 46 < cam.x + width + 40; k++) {
+    const u = 0.5 + 0.5 * Math.sin(time * (0.7 + 0.5 * hash(k)) + k * 2.4);
+    ctx.fillStyle = `rgba(214,248,255,${0.16 + 0.3 * u})`;
+    ctx.beginPath();
+    ctx.ellipse(k * 46 + 30 * hash(k * 2), y + 24 + 40 * hash(k * 3.7), 8 + 10 * hash(k), 1.2, 0, 0, TAU);
+    ctx.fill();
+  }
+}
+
+function shipSide(ctx, map, s, time, see) {
+  both1(ctx, side(s, s.wl), s.x0, s.y);
+  const COL = ['#f27c9c', '#68a8ec', '#f4c04c', '#8c68d0', '#50bc98'];
+  for (const [x, kind, n] of s.fit) {
+    if (!see(x - 30, x + 30)) continue;
+    if (kind === 'gun') {
+      at(ctx, gun(s.c, n), x, s.y + 37);
+      continue;
+    }
+    // a round window: whatever they were doing, the curtain's across before you're level with it
+    const y = s.y + 37;
+    const k = smoothU(toward(map, `c:${x}`, far(map, x) < 44 ? 1 : 0, time, far(map, x) < 44 ? 7 : 1.1));
+    const i = Math.abs(Math.round(x / 62)) % 6;
+    both1(ctx, berthview(i), x, y);
+    if (k > 0.01) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, 9.6, 0, TAU);
+      ctx.clip();
+      at(ctx, curtain(COL[i % 5]), x - 20 * (1 - k), y);
+      // ...and one eye, checking if you've gone
+      const peek = k > 0.95 ? Math.sin(time * 0.9 + x) : 0;
+      if (peek > 0.5) {
+        dot(ctx, x + 4, y - 1, 3.6, 4.4 * Math.min(1, (peek - 0.5) * 5), '#3c1c3c');
+        dot(ctx, x + 4, y - 1, 2.4, 2.8 * Math.min(1, (peek - 0.5) * 5), '#ffffff');
+        dot(ctx, x + 4 + clamp(((map.hb?.you?.x ?? x) - x) * 0.05, -1, 1), y - 1, 1.1, 1.5 * Math.min(1, (peek - 0.5) * 5), '#2c1c38');
+      }
+      ctx.restore();
+    }
+    both1(ctx, portRing(), x, y);
+  }
+}
+
+// the still water in front, with the fleet in it upside down; the ROCK; the fishing float
+function water(ctx, map, cam, width, time) {
+  const y = L.WATER;
+  const bottom = L.H + 72;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(cam.x - 4, y, width + 8, bottom - y);
+  ctx.clip();
+  const g = ctx.createLinearGradient(0, y, 0, bottom);
+  g.addColorStop(0, '#5cb4bc');
+  g.addColorStop(0.4, '#3c94ac');
+  g.addColorStop(1, '#24688e');
+  ctx.fillStyle = g;
+  ctx.fillRect(cam.x - 4, y, width + 8, bottom - y);
+  ctx.globalAlpha *= 0.5;
+  const mirror = (pc, x, top) => {
+    ctx.save();
+    ctx.translate(x, y + (y - top) * 0.62);
+    ctx.scale(1, -0.62);
+    both(ctx, pc);
+    ctx.restore();
+  };
+  for (const s of SHIPS) if (vis(cam, width, s.x0, s.x1)) mirror(side(s, s.wl), s.x0, s.y);
+  for (const q of LEVEL) if (vis(cam, width, q.x, q.x + q.w)) mirror(q.kind === 'dock' ? dock(q.w, q.n, DEPTH - 2, q.x > 400 ? 'e' : 'w') : walk(q.w, q.n, DEPTH - 2), q.x, L.GY);
+  ctx.globalAlpha /= 0.5;
+  // long lines of light lying on it, sliding a little
+  const blow = windy(map, time);
+  for (let k = Math.floor((cam.x - 80) / 34); k * 34 < cam.x + width + 80; k++) {
+    const v = hash(k * 1.7);
+    const yy = y + 5 + v * 42;
+    const u = 0.5 + 0.5 * Math.sin(time * (0.6 + 0.6 * hash(k)) + k * 1.9);
+    ctx.fillStyle = `rgba(${k % 4 ? '232,255,252' : '255,206,214'},${(0.16 + 0.4 * u) * (1 - 0.3 * v)})`;
+    ctx.beginPath();
+    ctx.ellipse(k * 34 + 24 * hash(k * 3) + (3 + 9 * blow) * Math.sin(time * (0.4 + blow) + k), yy + 2 * blow * Math.sin(time * 2.2 + k * 1.7), (9 + 22 * hash(k * 5)) * (0.7 + 0.3 * u), 0.8 + 1.2 * v, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+  // where it meets each hull, a thin bright lip
+  line(ctx, [[cam.x - 4, y + 0.4], [cam.x + width + 4, y + 0.4]], 'rgba(226,255,250,0.5)', 1.2);
+  if (L.FISHNOOK) {
+    const fx = L.FISHNOOK.x + 41;
+    const fy = y + 7 + Math.sin(time * 1.2) * 0.7;
+    if (vis(cam, width, fx - 60, fx + 40)) {
+      for (let k = 0; k < 2; k++) ringAt(ctx, fx, y + 8, (time * 0.35 + k / 2) % 1, 22, 0.9);
+      line(ctx, [[L.FISHNOOK.x + 42, L.GY - 33], [L.FISHNOOK.x + 41, L.GY + 20], [fx, fy - 5]], 'rgba(255,255,255,0.75)', 0.8);
+      dot(ctx, fx, fy, 3.4, 4.2, '#5c2038');
+      dot(ctx, fx, fy, 2.4, 3.2, '#ffffff');
+      dot(ctx, fx, fy - 1.5, 2.4, 1.8, '#f05060');
+    }
+  }
+  aRock(ctx, map, cam, width, time, y);
+}
+// A rock, on its way somewhere. When anybody looks, it is a rock.
+function aRock(ctx, map, cam, width, time, y) {
+  const a = 260;
+  const b = L.BAY ? L.BAY.x1 - 40 : 2600;
+  const s = live(map, time);
+  const q = (s.rock ??= { x: 420, d: 1, t: time, still: 0 });
+  const dt = clamp(time - q.t, 0, 0.1);
+  q.t = time;
+  const you = s.you;
+  // it stops while you're on the street right above it, and goes again once you've walked on (or got bored)
+  const seen = you && Math.abs(you.x - q.x) < 74 && you.y > L.GY - 60;
+  q.watch = seen ? (q.watch ?? 0) + dt : 0;
+  const hold = seen && q.watch < 7;
+  q.still += clamp((hold ? 1 : 0) - q.still, -dt * 1.5, dt * 5);
+  const go = 1 - q.still;
+  q.p = (q.p ?? 0) + dt * 2.2 * go;
+  const pull = Math.max(0, Math.sin(q.p));
+  q.x += q.d * dt * go * (6 + 26 * pull);
+  if (q.x > b) q.d = -1;
+  if (q.x < a) q.d = 1;
+  if (!vis(cam, width, q.x - 60, q.x + 60)) return;
+  const yy = y + 12 + Math.sin(time * 1.1) * 0.6 + q.still * 1.6;
+  for (let k = 0; k < 2; k++) ringAt(ctx, q.x, y + 17, (time * 0.4 + k / 2) % 1, 46, 0.5 * go + 0.2);
+  const swing = Math.cos(q.p) * 0.7;
+  if (go > 0.04) for (const e of [-1, 1]) {
+    ctx.save();
+    ctx.translate(q.x + e * 9 + q.d * 4, yy - 2);
+    ctx.scale(go, 1);
+    ctx.rotate(Math.PI / 2 - q.d * swing * 0.9 + (Math.sin(q.p) > 0 ? 0 : -0.25 * q.d));
+    both(ctx, oar());
+    ctx.restore();
+  }
+  at(ctx, rock(), q.x, yy, Math.sin(q.p) * 0.03 * go, q.d < 0 ? 1 : 1);
+  // eyes in the slit, watching you back
+  if (q.still > 0.3) {
+    const d = clamp(((you?.x ?? q.x) - q.x) * 0.05, -1.6, 1.6);
+    const bl = Math.sin(time * 0.9) > 0.97 ? 0.1 : 1;
+    dot(ctx, q.x - 3, yy - 16, 8, 3.4 * q.still, '#2c2048');
+    for (const e of [-6, 0]) {
+      dot(ctx, q.x + e, yy - 16, 2.1, 2.1 * q.still * bl, '#ffffff');
+      dot(ctx, q.x + e + d, yy - 16, 1, 1.2 * q.still * bl, '#2c1c38');
+    }
+  }
+}
+
+// What's in the net is only borrowed. It sags where it's landed on, and throws you back.
+const LOOT = [[0.17, 0], [0.32, 1], [0.46, 5], [0.59, 2], [0.72, 3], [0.85, 4]];
+function lootnet(ctx, map, time) {
+  const N = L.NET;
+  const pts = N.pts;
+  const yAt = (x) => {
+    for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) return lerp(pts[i - 1][1], pts[i][1], (x - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]));
+    return pts.at(-1)[1];
+  };
+  const sp = map.springs?.find((q) => q.art === 'lootnet');
+  const u = sp?.firedAt == null ? 9 : (map.clock ?? 0) - sp.firedAt;
+  const fx = sp?.firedX ?? N.mid;
+  const kick = u >= 0 && u < 1.8 ? Math.cos(u * 13) * Math.exp(-u * 3) : 0;
+  const dip = (x) => kick * 16 * Math.exp(-(((x - fx) / 90) ** 2)) * Math.min(1, (x - N.x) / 50, (N.x + N.w - x) / 50);
+  const top = (x) => yAt(x) + dip(x);
+  const belly = (v) => 36 * Math.sin(Math.PI * clamp(v, 0, 1)) ** 0.7 + kick * 7 * Math.sin(Math.PI * v);
+  // made fast: to the pink house on one side, to the clock's yard on the other
+  const house = L.BALCONIES.filter((h) => h.x + h.w < N.x).sort((p, q) => q.x - p.x)[0];
+  const spar = L.YARDS.filter((p) => p.x > N.x + N.w - 40).sort((p, q) => p.x - q.x)[0];
+  if (house) for (const d of [-22, 3]) cord(ctx, [[N.x + 2, N.pts[0][1] + 1], [(N.x + house.x + house.w) / 2, N.pts[0][1] + d * 0.5 + 5], [house.x + house.w - 5, house.y + d]], 2.6);
+  if (spar) cord(ctx, [[N.x + N.w - 2, pts.at(-1)[1]], [N.x + N.w + 10, (pts.at(-1)[1] + spar.y) / 2 + 10], [spar.x + 4, spar.y + 6]], 3);
+  // its back, in shade
+  const edge = [];
+  for (let k = 0; k <= 24; k++) edge.push([N.x + (N.w * k) / 24, top(N.x + (N.w * k) / 24) + belly(k / 24)]);
+  ctx.fillStyle = 'rgba(70,44,72,0.2)';
+  ctx.beginPath();
+  for (let k = 0; k <= 24; k++) ctx.lineTo(N.x + (N.w * k) / 24, top(N.x + (N.w * k) / 24));
+  for (const p of edge.slice().reverse()) ctx.lineTo(...p);
+  ctx.fill();
+  for (const [v, n] of LOOT) {
+    const x = N.x + N.w * v;
+    const hop = u >= 0 && u < 1 ? Math.max(0, Math.sin(clamp((u - 0.04) / 0.5, 0, 1) * Math.PI)) * 12 * Math.exp(-(((x - fx) / 110) ** 2)) : 0;
+    at(ctx, loot(n), x, top(x) + belly(v) - 17 - hop, (hash(n + 3) - 0.5) * 0.7 + Math.sin(time * 0.8 + n * 1.7) * 0.03 + kick * 0.15 * (n % 2 ? 1 : -1), 0.94);
+  }
+  // the net over them, knotted
+  const mesh = (c, w) => {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    for (const s of [-1, 1]) for (let k = -3; k < 26; k++) {
+      let on = false;
+      for (let j = 0; j <= 4; j++) {
+        const v = (k + (s > 0 ? j : 3 - j) * 0.75) / 24;
+        if (v < 0 || v > 1) { on = false; continue; }
+        const x = N.x + N.w * v;
+        const yy = top(x) + (belly(v) * j) / 4;
+        if (on) ctx.lineTo(x, yy);
+        else ctx.moveTo(x, yy);
+        on = true;
+      }
+    }
+    ctx.stroke();
+  };
+  mesh(rgba(ROPE[4], 0.75), 2.2);
+  mesh(ROPE[1], 1);
+  cord(ctx, edge, 2.4);
+  const lip = [];
+  for (let k = 0; k <= 20; k++) lip.push([N.x + (N.w * k) / 20, top(N.x + (N.w * k) / 20) + 2]);
+  cord(ctx, lip, 4.4);
+  for (const e of [N.x, N.x + N.w]) {
+    dot(ctx, e, yAt(e) + 2, 5, 5, BRASS[4]);
+    dot(ctx, e, yAt(e) + 2, 3.6, 3.6, BRASS[1]);
+  }
+}
+
+// A rope bridge between the Harbor Office and the workshop, hung with every signal flag they own.
+function flagbridge(ctx, map, time) {
+  const B = L.BRIDGE;
+  const pts = B.pts;
+  const yAt = (x) => {
+    for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) return lerp(pts[i - 1][1], pts[i][1], (x - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]));
+    return pts.at(-1)[1];
+  };
+  const end = B.x + B.w;
+  // the hand line behind, and its uprights
+  const hand = [];
+  for (let k = 0; k <= 16; k++) hand.push([lerp(B.x, end, k / 16), yAt(lerp(B.x, end, k / 16)) - 24 + 5 * Math.sin((k / 16) * Math.PI)]);
+  for (let k = 1; k < 16; k++) line(ctx, [hand[k], [hand[k][0], yAt(hand[k][0])]], ROPE[3], 1.3);
+  cord(ctx, hand, 2.4);
+  for (const [x, s] of [[B.x, 1], [end, -1]]) {
+    line(ctx, [[x + s * 2, yAt(x) + 4], [x + s * 2, yAt(x) - 30]], TAR[4], 7);
+    line(ctx, [[x + s * 2, yAt(x) + 4], [x + s * 2, yAt(x) - 30]], PAINTS.coral[1], 4);
+    dot(ctx, x + s * 2, yAt(x) - 32, 4.4, 4.4, TAR[4]);
+    dot(ctx, x + s * 2, yAt(x) - 32, 3, 3, BRASS[1]);
+  }
+  const n = Math.round(B.w / 27);
+  const blow = windy(map, time);
+  const you = map.hb?.you;
+  for (let k = 1; k < n; k++) {
+    const x = lerp(B.x, end, k / n);
+    const on = you && Math.abs(you.y - yAt(you.x)) < 6 && Math.abs(you.x - x) < 60;
+    const shake = toward(map, `pn:${k}`, on ? 1 : 0, time, 2.4);
+    at(ctx, pennant(k), x, yAt(x) + 8, Math.sin(time * 0.7 + k) * 0.03 + Math.sin(time * 9 + k * 2) * 0.2 * shake - blow * (0.5 + 0.22 * Math.sin(time * 4.2 + k * 1.3)));
+  }
+  const m = Math.round(B.w / 13);
+  for (let k = 0; k < m; k++) {
+    const x = lerp(B.x, end, (k + 0.5) / m);
+    const sl = Math.atan2(yAt(x + 5) - yAt(x - 5), 10);
+    ctx.save();
+    ctx.translate(x, yAt(x));
+    ctx.rotate(sl);
+    ctx.fillStyle = RAW[4];
+    ctx.beginPath();
+    ctx.roundRect(-6.3, -2, 12.6, 9.4, 2);
+    ctx.fill();
+    ctx.fillStyle = [RAW[1], mixHex(RAW[1], RAW[0], 0.5), mixHex(RAW[1], RAW[2], 0.35)][k % 3];
+    ctx.beginPath();
+    ctx.roundRect(-5.2, -0.8, 10.4, 7, 1.4);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.fillRect(-4.4, -0.6, 8.8, 1.3);
+    ctx.restore();
+  }
+}
+
+function zip(ctx, map, time) {
+  const z = map.ziplines?.[0] ?? L.ZIP;
+  const len = Math.hypot(z.x2 - z.x1, z.y2 - z.y1);
+  const ride = z.rideD != null;
+  const u = ride ? clamp(z.rideD / len, 0, 1) : 0.02;
+  const [hx, hy] = [lerp(z.x1, z.x2, u), lerp(z.y1, z.y2, u)];
+  cord(ctx, [[z.x1 - 22, z.y1 - 4], [z.x1, z.y1], [(z.x1 + hx) / 2, (z.y1 + hy) / 2], [hx, hy], [z.x2, z.y2]], 3.2);
+  const spin = phase(map, 'harbor:hanger', time, ride ? 9 : 0.4);
+  at(ctx, hanger(), hx, hy, ride ? 0.1 * Math.sin(time * 5) - 0.12 : 0.03 * Math.sin(time * 0.9 + spin * 0));
+  if (ride) for (let k = 0; k < 3; k++) {
+    const q = (time * 5 + k / 3) % 1;
+    dot(ctx, hx - 4 - q * 12, hy - 2 - 5 * Math.sin(q * Math.PI) + k * 2, 1.4 * (1 - q), 1.4 * (1 - q), '#ffe070');
+  }
+}
+
+// The flower pot: a fuse that fizzes when you come near, a kick, a cloud of petals, no comment.
+const PETAL = ['#ffffff', '#ffb6c6', '#ffe48c', '#d8bfff', '#ff8ca4'];
+function pot(ctx, map, time) {
+  const { x, y } = L.POT;
+  const sp = map.springs?.find((q) => q.art === 'cannon');
+  const u = sp?.firedAt == null ? 99 : (map.clock ?? 0) - sp.firedAt;
+  const k = u < 0.6 ? Math.sin(Math.min(1, u / 0.12) * Math.PI * 0.5) * Math.exp(-Math.max(0, u - 0.1) * 6) : 0;
+  stand(ctx, flowerpot(), x, y, 0, 1 + 0.16 * k, 1 - 0.2 * k);
+  if (u > 0.5 && far(map, x) < 70) {
+    glow(ctx, x + 20, y - 38, 12, '#ffc860', 0.7);
+    for (let j = 0; j < 4; j++) {
+      const q = (time * 2.6 + j / 4) % 1;
+      const a = hash(j + Math.floor(time * 2.6 + j / 4) * 3) * TAU;
+      dot(ctx, x + 20 + Math.cos(a) * 9 * q, y - 38 + Math.sin(a) * 7 * q, 1.3 * (1 - q), 1.3 * (1 - q), j % 2 ? '#ffffff' : '#ffc040');
+    }
+  }
+  if (u < 2.6) {
+    for (let j = 0; j < 7; j++) {
+      const q = clamp(u / 0.9, 0, 1);
+      if (q >= 1) break;
+      const a = -Math.PI / 2 + (j - 3) * 0.34;
+      const r = 8 + 40 * (1 - (1 - q) ** 2.4);
+      ctx.save();
+      ctx.globalAlpha *= 1 - q;
+      puff(ctx, x + Math.cos(a) * r, y - 26 + Math.sin(a) * r, 11 * (1 - 0.4 * q), '#fff4f8', '#f4bcd4', q > 0.4 ? (q - 0.4) / 0.6 : 0, j * 0.31);
+      ctx.restore();
+    }
+    for (let j = 0; j < 22; j++) {
+      const q = u / 2.6;
+      const a = -Math.PI / 2 + (hash(j * 3) - 0.5) * 1.7;
+      const v = 120 + 130 * hash(j * 5);
+      const t = Math.min(u, 2.6);
+      const px = x + Math.cos(a) * v * (1 - Math.exp(-t * 2.2)) * 0.5 + Math.sin(t * 3 + j) * 6 * t;
+      const py = y - 26 + Math.sin(a) * v * (1 - Math.exp(-t * 2.6)) * 0.62 + 24 * t * t;
+      ctx.save();
+      ctx.globalAlpha *= Math.min(1, (1 - q) * 3);
+      dot(ctx, px, py, 3.2, 1.9 + Math.sin(t * 8 + j) * 0.9, PETAL[j % 5], t * 3 + j);
+      ctx.restore();
+    }
+  }
+}
+
+function galley(ctx, map, time) {
+  const { x, y } = L.STOVE;
+  stand(ctx, stove(), x, y);
+  const fl = 0.75 + 0.25 * Math.sin(time * 7.1) * Math.sin(time * 3.1);
+  glow(ctx, x, y - 12, 30, '#ffb35a', 0.5 * fl);
+  for (const [c, k] of [['#ff8040', 1], ['#ffc04c', 0.7], ['#fff0b0', 0.38]]) {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(x - 9 * k, y);
+    ctx.bezierCurveTo(x - 11 * k, y - 9 * k, x - 3 * k, y - 12 * k * fl, x - 3 * k + Math.sin(time * 5) * 1.4, y - 20 * k * fl);
+    ctx.bezierCurveTo(x + 3 * k, y - 13 * k, x + 3 * k, y - 10 * k, x + 4 * k + Math.sin(time * 6.3) * 1.2, y - 16 * k * fl);
+    ctx.bezierCurveTo(x + 11 * k, y - 9 * k, x + 9 * k, y - 3, x + 9 * k, y);
+    ctx.fill();
+  }
+  for (const q of [-7, 0, 7]) line(ctx, [[x + q, y], [x + q, y - 5]], TAR[3], 2);
+  map.stoveHeat = (map.stoveHeat ?? 0) + ((map.stoveBusy ? 1 : 0) - (map.stoveHeat ?? 0)) * 0.05;
+  const boil = Math.max(Math.max(0, Math.sin(time * 0.9)) ** 6, map.stoveHeat * (0.75 + 0.25 * Math.sin(time * 5.3)));
+  at(ctx, potlid(), x, y + STOVE.pot - boil * Math.abs(Math.sin(time * 19)) * 2.6, boil * Math.sin(time * 31) * 0.07);
+  steam(ctx, x - 6, y + STOVE.pot - 7, time, { n: 4, rise: 22 + 14 * boil, speed: 0.6, r0: 2, r1: 5 + 2 * boil });
+  steam(ctx, x + STOVE.flue[0], y + STOVE.flue[1], time, { n: 4, rise: 40, speed: 0.32, r0: 2.6, r1: 7, c: '#f6f0fa', c2: '#d4c8e0', a: 0.7, seed: 0.4, sway: 1, lean: 34 * windy(map, time) });
+}
+function sparks(ctx, map, time) {
+  const { x, y } = L.BENCH;
+  const [ax, ay] = SHED.anvil;
+  const working = map.benchWork ?? null;
+  const beat = working != null ? 0.55 : 2.6;
+  const k = Math.floor(time / beat);
+  const t = time - k * beat;
+  const strike = t < 0.2 ? t / 0.2 : 1;
+  // a hammer nobody is holding on purpose: it hangs from a line and knocks
+  const a = working != null ? -0.9 + 0.9 * strike ** 3 : -0.5 + 0.5 * (t < beat - 0.5 ? Math.min(1, strike) ** 3 : 1 - smoothU((t - beat + 0.5) / 0.5));
+  ctx.save();
+  ctx.translate(x + ax - 24, y + ay - 12);
+  ctx.rotate(a);
+  line(ctx, [[0, 0], [21, 6]], RAW[4], 4.6);
+  line(ctx, [[0, 0], [21, 6]], RAW[1], 2.6);
+  ctx.translate(22, 6.4);
+  ctx.rotate(0.28);
+  ctx.fillStyle = '#1c1c3a';
+  ctx.fillRect(-4.6, -7, 9.2, 13);
+  ctx.fillStyle = '#8a94b0';
+  ctx.fillRect(-3.4, -5.8, 6.8, 10.6);
+  ctx.fillStyle = '#d2dcec';
+  ctx.fillRect(-3.4, -5.8, 2.4, 10.6);
+  ctx.restore();
+  const n = working != null ? 7 : 5;
+  for (let j = 0; j < n; j++) {
+    const v = (t - 0.18) / (0.45 + 0.25 * hash(k * 3 + j));
+    if (v < 0 || v >= 1) continue;
+    const dir = (hash(k * 7 + j * 3) - 0.5) * 2;
+    dot(ctx, x + ax + dir * 22 * v, y + ay - 2 - (18 + 12 * hash(j + k)) * v + 34 * v * v, 1.7 * (1 - v * 0.5), 1.7 * (1 - v * 0.5), j % 2 ? '#fff0a0' : '#ffb35a');
+  }
+  if (t > 0.16 && t < 0.4) glow(ctx, x + ax, y + ay, 20, '#ffd070', 0.9 * (1 - (t - 0.16) / 0.24));
+}
+function dip(ctx, map, time) {
+  const { x, y } = L.GACHA;
+  const turn = performance.now() / 1000 - (map.gachaTurn ?? -99);
+  const pulling = turn >= 0 && turn < 0.75;
+  const shake = pulling || time % 6.5 < 0.3;
+  const jig = pulling ? Math.sin(turn * 60) * 1 : 0;
+  stand(ctx, dipback(), x + jig, y);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x + jig, y + DIP.y, DIP.r, 0, TAU);
+  ctx.clip();
+  drawGlobe(ctx, x + jig, y + DIP.y, DIP.r, { time, shake });
+  ctx.restore();
+  stand(ctx, dipfront(), x + jig, y);
+  at(ctx, dipcrank(), x + DIP.crank[0] + jig, y + DIP.crank[1], pulling ? smoothU(turn / 0.75) * TAU * 2 : Math.sin(time * 0.6) * 0.12);
+  // bubbles out of the top of the helmet, as if somebody were still in it
+  for (let k = 0; k < 4; k++) {
+    const u = (time * 0.4 + k / 4) % 1;
+    const bx = x - 22 + Math.sin(u * 7 + k * 2) * 3;
+    const by = y - 92 - u * 26;
+    ctx.strokeStyle = `rgba(255,255,255,${0.9 * (1 - u)})`;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(bx, by, 1.4 + 2 * u, 0, TAU);
+    ctx.stroke();
+  }
+}
+
+// ---------- in front of everybody ----------
 export function drawHarborLife(ctx, map, cam, width, height, time) {
   if (!isHarbor(map)) return;
   use(map);
-  const night = map.night ?? 0;
-  const dusk = Math.max(0.35, night);
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
-  // lit windows breathing warm light (it's dusk: always a little, more at night)
-  for (const h of L.HOUSES) if (vis(cam, width, h.x - 80, h.x + 80)) glow(ctx, h.x, L.GY - h.h * 0.55, h.w * 0.7, '#ffe9a6', (0.08 + 0.05 * Math.sin(time * 1.3 + h.seed)) * dusk * 1.6);
-  // bunting strung from gable to gable along the canal houses (and out to the gate), each flag swinging on its own
-  {
-    const hs = L.HOUSES.slice().sort((p, q) => p.x - q.x);
-    const ends = [];
-    if (L.PLACES.west != null && hs.length && hs[0].x - L.PLACES.west < 260) ends.push([[L.PLACES.west + 30, L.GY - 96], [hs[0].x - hs[0].w * 0.3, L.GY - hs[0].h + 18]]);
-    for (let i = 1; i < hs.length; i++) if (hs[i].x - hs[i - 1].x < 220) ends.push([[hs[i - 1].x + hs[i - 1].w * 0.3, L.GY - hs[i - 1].h + 18], [hs[i].x - hs[i].w * 0.3, L.GY - hs[i].h + 18]]);
-    const COLS = ['#ffb0cc', '#bfe4ff', '#fff2a0', '#c8f0d8', '#e0ccff'];
-    for (const [[ax, ay], [bx, by]] of ends) {
-      if (!vis(cam, width, ax, bx)) continue;
-      const sag = 18 + Math.sin(time * 0.7 + ax) * 1.5;
-      const at2 = (u) => [ax + (bx - ax) * u, ay + (by - ay) * u + Math.sin(u * Math.PI) * sag];
-      ctx.strokeStyle = 'rgba(120,100,110,0.8)';
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
-      for (let k = 0; k <= 12; k++) { const [x, y] = at2(k / 12); if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
-      ctx.stroke();
-      const n = Math.max(3, Math.floor((bx - ax) / 16));
-      for (let k = 1; k < n; k++) {
-        const [x, y] = at2(k / n);
-        const sw = Math.sin(time * 2.2 + k * 0.9 + ax * 0.01) * 0.3;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(sw);
-        ctx.fillStyle = COLS[(k + Math.round(ax)) % COLS.length];
-        ctx.beginPath();
-        ctx.moveTo(-5, 0);
-        ctx.lineTo(5, 0);
-        ctx.lineTo(0, 11);
-        ctx.fill();
-        ctx.restore();
-      }
+  // a crate that is just a crate. It moves when you aren't looking at it
+  if (L.CART) {
+    const s = live(map, time);
+    const a = L.CART.x + 64;
+    const q = (s.crate ??= { x: a, t: time, h: 0, d: 1 });
+    const dt = clamp(time - q.t, 0, 0.1);
+    q.t = time;
+    const near = s.you && Math.abs(s.you.x - q.x) < 84;
+    q.h += clamp((near ? 0 : 1) - q.h, -dt * 6, dt * 2);
+    if (q.h > 0.95) {
+      q.p = (q.p ?? 0) + dt;
+      const go = q.p % 4.4 < 1.5;
+      if (go) q.x += q.d * dt * 17;
+      q.go = go;
+    } else q.go = false;
+    const [lo, hi] = [L.CART.x - 34, L.CART.x + 64];
+    if (q.x > hi) q.d = -1;
+    if (q.x < lo) q.d = 1;
+    q.x = clamp(q.x, lo - 1, hi + 1);
+    if (vis(cam, width, q.x - 30, q.x + 30)) {
+      const y = L.groundY(q.x);
+      const up = q.h * 5;
+      const st = q.go ? Math.sin(time * 15) : 0;
+      if (up > 0.5) for (const [e, k] of [[-5, 1], [5, -1]]) at(ctx, shoe(), q.x + e, y - 1 - Math.max(0, st * k) * 2.4, 0, q.d * 0.9, 0.9);
+      at(ctx, crate(), q.x, y - up - (q.go ? Math.abs(st) * 1.2 : 0), q.go ? st * 0.03 : 0);
     }
-  }
-  // now and then a curtain drawn across a lit window, and drawn back (someone at home)
-  for (const h of L.HOUSES) {
-    if (!vis(cam, width, h.x - 80, h.x + 80)) continue;
-    const fTop = -h.h + 14;
-    const floors = Math.max(1, Math.floor((-62 - fTop - 10) / 52));
-    const fh = (-62 - fTop - 10) / floors;
-    const ww = h.w * 0.17;
-    const xs = h.w > 100 ? [-h.w * 0.36, -ww / 2, h.w * 0.36 - ww] : [-h.w * 0.3, h.w * 0.3 - ww];
-    for (let f = 0; f < floors; f++) for (const [k, wx] of xs.entries()) {
-      // each lit window's own candle-light, breathing on its own beat
-      const wy0 = L.GY + fTop + f * fh + 10;
-      const fl = 0.5 + 0.5 * Math.sin(time * (1.1 + k * 0.37 + f * 0.21) + h.seed + k * 2.1);
-      glow(ctx, h.x + wx + ww / 2, wy0 + 12, 22, '#ffe2a0', (0.12 + 0.34 * fl) * dusk);
-      const u = ((time * 0.11 + h.seed * 0.37 + f * 0.29 + k * 0.53) % 1);
-      if (u > 0.3) continue;
-      const cover = Math.sin((u / 0.3) * Math.PI);
-      const wy = L.GY + fTop + f * fh + 10;
-      const wh = Math.min(30, fh - 20);
-      ctx.fillStyle = 'rgba(255,214,226,0.85)';
-      ctx.fillRect(h.x + wx + 1, wy + 1, (ww - 2) * cover * 0.5, wh - 2);
-      ctx.fillRect(h.x + wx + ww - 1 - (ww - 2) * cover * 0.5, wy + 1, (ww - 2) * cover * 0.5, wh - 2);
-    }
-    // the flowers in the top floor's boxes, nodding each on its own beat
-    {
-      const f = floors - 1;
-      const wy = L.GY + fTop + f * fh + 10 + Math.min(30, fh - 20) + 1;
-      for (const [k, wx] of xs.entries()) for (let j = 0; j < 4; j++) {
-        const fx = h.x + wx + 1 + j * (ww / 3.4);
-        const a = Math.sin(time * 1.7 + j * 1.3 + k + h.seed) * 0.35;
-        ctx.save();
-        ctx.translate(fx, wy);
-        ctx.rotate(a);
-        ctx.strokeStyle = '#6cbc72';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(0, -6);
-        ctx.stroke();
-        ctx.fillStyle = ['#ff9ec0', '#fff2a0', '#ffffff', '#c8a8ff'][(j + k) % 4];
-        ctx.beginPath();
-        ctx.arc(0, -7, 2.2, 0, TAU);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-    // a little shop sign hanging off its bracket by the door, swinging
-    {
-      const sx = h.x - h.w * 0.12;
-      const sy = L.GY - 74;
-      ctx.strokeStyle = '#625878';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(sx - 12, sy);
-      ctx.lineTo(sx + 12, sy);
-      ctx.stroke();
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(Math.sin(time * 1.1 + h.seed) * 0.12);
-      ctx.strokeStyle = '#8a7a8a';
-      ctx.lineWidth = 0.7;
-      ctx.beginPath();
-      ctx.moveTo(-6, 0);
-      ctx.lineTo(-6, 5);
-      ctx.moveTo(6, 0);
-      ctx.lineTo(6, 5);
-      ctx.stroke();
-      ctx.fillStyle = '#fff6ea';
-      ctx.fillRect(-9, 5, 18, 12);
-      ctx.strokeStyle = '#a08a7a';
-      ctx.strokeRect(-9, 5, 18, 12);
-      ctx.fillStyle = ['#ff9ec0', '#7cc8e8', '#ffd06a'][Math.abs(Math.round(h.seed)) % 3];
-      ctx.beginPath();
-      ctx.arc(0, 11, 3.4, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-  // the night market's lanterns strung along its awning, each breathing warm, its jars glowing
-  if (L.NIGHTMARKET && night > 0.3 && vis(cam, width, L.NIGHTMARKET.x - 90, L.NIGHTMARKET.x + 90)) {
-    const open = Math.min(1, (night - 0.3) / 0.3);
-    const deck = L.DECKS.filter((d) => L.NIGHTMARKET.x > d[0] && L.NIGHTMARKET.x < d[1]).sort((a, b) => a[2] - b[2]).pop();
-    if (deck) {
-      const mx = L.NIGHTMARKET.x;
-      const my = deck[2];
-      for (let k = 0; k < 4; k++) {
-        const lx = mx + (-48 + k * 32) * MARKET_S;
-        const ly = my - 84 * MARKET_S + Math.sin(k * 1.3) * 2 + Math.sin(time * 1.2 + k) * 0.8;
-        const b = 0.8 + 0.2 * Math.sin(time * 2.6 + k * 1.7);
-        glow(ctx, lx, ly, 26, '#ffcf80', 0.4 * b * open);
-        ctx.fillStyle = rgba(['#ffb0cc', '#fff2a0', '#a8f4ea', '#d8c4ff'][k], 0.95 * open);
-        ctx.beginPath();
-        ctx.ellipse(lx, ly, 4, 5, 0, 0, TAU);
-        ctx.fill();
-      }
-      for (const [dx, c] of [[-40, '#a8f4ea'], [-30, '#ffd0f0'], [-20, '#fff2a0']]) glow(ctx, mx + dx * MARKET_S, my - 36 * MARKET_S, 10, c, (0.4 + 0.2 * Math.sin(time * 1.9 + dx)) * open);
-    }
-  }
-  // the lamps' light
-  for (const [i, x] of L.LAMPS.entries()) if (vis(cam, width, x - 80, x + 80)) {
-    const b = (0.85 + 0.15 * Math.sin(time * 2.1 + i)) * dusk;
-    glow(ctx, x, L.GY - 98, 60, '#ffd99a', 0.35 * b);
-    glow(ctx, x, L.GY - 98, 12, '#fff6dc', 0.8 * b);
-  }
-  // the moth lanterns by the Moth Hall's door: wings opening and closing, a violet glow
-  if (L.MOTHHALL && vis(cam, width, L.MOTHHALL.x - 90, L.MOTHHALL.x + 90)) {
-    const mx = L.MOTHHALL.x;
-    glow(ctx, mx, L.GY - 110, 50, '#d8b8ff', (0.18 + 0.08 * Math.sin(time * 1.6)) * (0.6 + dusk));
-    for (const [k, dx] of [[0, -34], [1, 34]]) {
-      const lx = mx + dx;
-      const ly = L.GY - 78;
-      // its iron bracket out from the wall beside the door, a scroll under it
-      const out = dx < 0 ? 1 : -1;
-      ctx.strokeStyle = '#3a2e52';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(lx + out * 14, ly - 6);
-      ctx.lineTo(lx, ly - 6);
-      ctx.lineTo(lx, ly - 2);
-      ctx.moveTo(lx + out * 14, ly + 4);
-      ctx.quadraticCurveTo(lx + out * 6, ly + 2, lx + out * 3, ly - 6);
-      ctx.stroke();
-      ctx.save();
-      ctx.translate(lx, ly + Math.sin(time * 1.3 + k) * 1.5);
-      both(ctx, mothLanternPiece());
-      const flap = 0.4 + 0.6 * Math.abs(Math.sin(time * 3.2 + k * 1.4));
-      ctx.fillStyle = 'rgba(232,216,255,0.9)';
-      for (const s of [-1, 1]) {
-        ctx.beginPath();
-        ctx.ellipse(s * 9 * flap, 10, 7 * flap, 5, s * 0.5, 0, TAU);
-        ctx.fill();
-      }
-      ctx.restore();
-      glow(ctx, lx, ly + 10, 18, '#ffe8a0', 0.4 * (0.5 + dusk));
-    }
-  }
-  // the ship in Marlowe's round window bobbing
-  if (L.MARLOWE && vis(cam, width, L.MARLOWE.x - 70, L.MARLOWE.x + 70)) {
-    const sx = L.MARLOWE.x;
-    const sy = L.GY - 170 + Math.sin(time * 1.6) * 1.2;
-    ctx.fillStyle = '#ff9ec0';
-    ctx.beginPath();
-    ctx.moveTo(sx - 5, sy);
-    ctx.lineTo(sx + 5, sy);
-    ctx.lineTo(sx + 3, sy + 3);
-    ctx.lineTo(sx - 3, sy + 3);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(sx - 0.5, sy - 7, 4, 6);
-  }
-  // the Sea Biscuit's funnel puffing
-  if (L.BERTH && vis(cam, width, L.BERTH.x - 100, L.BERTH.x + 100)) for (let k = 0; k < 4; k++) {
-    const u = ((time * 0.35 + k / 4) % 1);
-    ctx.fillStyle = `rgba(255,255,255,${0.55 * (1 - u)})`;
-    ctx.beginPath();
-    ctx.arc(L.BERTH.x + 3 + u * 14 + Math.sin(u * 5 + k) * 3, L.GY - 22 - 88 - u * 44, 3 + u * 6, 0, TAU);
-    ctx.fill();
-  }
-  // drips off the net rack's kelp, landing in little splashes
-  if (L.NETRACK && vis(cam, width, L.NETRACK.x - 60, L.NETRACK.x + 60)) for (const [k, dx] of [[0, -20], [1, 4], [2, 26]]) {
-    const u = ((time * 0.6 + k * 0.37) % 1);
-    ctx.fillStyle = 'rgba(190,230,250,0.85)';
-    ctx.beginPath();
-    ctx.ellipse(L.NETRACK.x + dx, L.GY - 40 + u * u * 38, 1.2, 2, 0, 0, TAU);
-    ctx.fill();
-  }
-  // the lighthouse's lamp, its beam sweeping at dusk
-  if (L.LIGHTHOUSE && vis(cam, width, L.LIGHTHOUSE.x - 200, L.LIGHTHOUSE.x + 200)) {
-    const lx = L.LIGHTHOUSE.x;
-    const ly = L.GY - 34 - 245 * 0.62;
-    glow(ctx, lx, ly, 40, '#fff2a0', 0.4 + 0.4 * dusk);
-    ctx.save();
-    ctx.globalAlpha = 0.18 * dusk;
-    ctx.translate(lx, ly);
-    ctx.rotate(Math.sin(time * 0.4) * 1.1 + Math.PI);
-    ctx.fillStyle = '#fff6c0';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(260, -26);
-    ctx.lineTo(260, 26);
-    ctx.fill();
-    ctx.restore();
-  }
-  // the gates' light, brighter as you come
-  for (const d of L.DOORS) if (vis(cam, width, d.x - 80, d.x + 80)) {
-    const you = map.hbYou ?? { x: cam.x + width / 2 };
-    const k = ease(Math.max(0, 1 - Math.abs(you.x - d.x) / 140));
-    glow(ctx, d.x, d.y - 40, 46, d.light, 0.08 + 0.18 * k + 0.1 * dusk);
   }
   ctx.restore();
 }
-// ---------- in front of everyone ----------
-// The harbour water in front of the quay wall (below the street, so no one's feet or name): a near swell rolling along
-// it, the lamps' warm light wobbling in it at dusk, and a few honest-looking things bobbing past (a crate with its
-// "NOT STOLEN" tag hanging off it, a bottle with a note in it), drifting slowly with the tide.
-const pmod = (a, b) => ((a % b) + b) % b;
-const CRATE = ['#f2dcc0', '#d8b48e', '#b48c6a', '#8a6650', '#5e4438'];
+
+// ---------- over the night's shade ----------
 export function drawHarborFront(ctx, map, cam, width, height, time) {
   if (!isHarbor(map)) return;
   use(map);
-  const wy = L.GY + WATER;
-  if (wy - cam.y > height + 10) return;
   const night = map.night ?? 0;
-  const dusk = Math.min(1, 0.35 + night);
-  const a = Math.max(0, cam.x - 20);
-  const b = Math.min(L.WIDTH, cam.x + width + 20);
-  const bottom = cam.y + height + 20;
+  if (night < 0.02) return;
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
-  // the lamps in the water: a warm wobbling column under each, broken into short strokes
-  for (const [i, x] of L.LAMPS.entries()) {
-    if (x < a - 40 || x > b + 40) continue;
-    for (let k = 0; k < 7; k++) {
-      const y = wy + 5 + k * 6;
-      const w = (9 - k) * (0.8 + 0.4 * Math.sin(time * 2.3 + k * 1.7 + i));
-      const dx = Math.sin(time * 1.6 + k * 0.9 + i * 2) * 3;
-      ctx.fillStyle = rgba(k % 2 ? '#ffe2a8' : '#fff2d0', (0.5 - k * 0.05) * dusk);
-      ctx.fillRect(x + dx - w, y, w * 2, 1.6);
+  const see = (x0, x1) => vis(cam, width, x0, x1);
+  const br = (p) => 0.86 + 0.14 * Math.sin(time * 1.7 + p);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const q of L.LAMPS) if (see(q.x - 80, q.x + 80)) {
+    glow(ctx, q.x, q.y + HEAD, 64, '#c88a4c', 0.62 * night * br(q.x));
+    glow(ctx, q.x, q.y + HEAD, 20, '#ffe0a0', 0.9 * night);
+    glow(ctx, q.x, q.y, 62, '#a8683c', 0.42 * night, 12);
+  }
+  const win = (x, y, r, c = '#ffb850', k = 0.7) => see(x - 60, x + 60) && glow(ctx, x, y, r, c, k * night * br(x + y));
+  for (const h of L.HOUSES) if (h.side === 'keel') {
+    win(h.x + h.w * 0.25, h.y - 44, 26);
+    win(h.x + h.w * 0.22, h.y - h.h * 0.42, 26);
+    win(h.x - h.w * 0.23, h.y - 35, 16);
+  } else win(h.x, h.y - 35, 18);
+  if (L.OFFICE) {
+    for (let k = 0; k < 6; k++) win(L.OFFICE.x - 62 + k * 24.8, L.OFFICE.y - 74, 24, '#f0a048', 0.6);
+    win(L.OFFICE.x + 52, L.OFFICE.y - 24, 24);
+  }
+  if (L.POOP) for (const s of [-1, 1]) win(L.POOP.mid + (s * L.POOP.w) / 2, L.POOP.y - 46, 40, '#e8a050', 0.8);
+  if (L.MOTHHALL) {
+    win(L.MOTHHALL.x, L.MOTHHALL.y + MOTH.window[1], 62, '#8850d0', 0.75);
+    for (const [lx, ly] of MOTH.lamps) win(L.MOTHHALL.x + lx, L.MOTHHALL.y + ly + 2, 34, '#f0b868', 0.8);
+  }
+  if (L.GALLEON) for (let k = 0; k < 4; k++) win(L.GALLEON.x0 + L.GALLEON.decks[0][0] + 22 + k * 32, L.GY + L.GALLEON.decks[0][2] + 24, 22, '#f0a048', 0.65);
+  if (L.NIGHTMARKET && L.GALLEON) win(L.NIGHTMARKET.x, L.GY + L.GALLEON.decks[1][2] - 34, 58, '#a868e0', 0.7);
+  if (L.MARLOWE) win(L.MARLOWE.x - 18, L.MARLOWE.y - 70, 26);
+  if (L.STOVE) win(L.STOVE.x, L.STOVE.y - 12, 46, '#f08040', 0.6);
+  if (L.BENCH) win(L.BENCH.x + 8, L.BENCH.y - 44, 70, '#c87838', 0.42);
+  if (L.BERTH) win(L.BERTH.x + 38, L.BERTH.y - 85, 28);
+  for (const s of SHIPS) for (const [x, kind] of s.fit) if (kind === 'port') win(x, s.y + 37, 19, '#f0a048', 0.5);
+  // the lighthouse, sweeping the town
+  if (L.LIGHTGALLERY) {
+    const [x, y] = [L.LIGHTHOUSE.x, L.LIGHTGALLERY.y - 24];
+    const a = phase(map, 'harbor:light', time, 0.8);
+    win(x, y - 8, 44, '#f0d080', 0.42);
+    for (const s of [0, Math.PI]) {
+      const c = Math.cos(a + s);
+      const l = 620 * c;
+      if (Math.abs(c) < 0.05 || !see(Math.min(x, x + l), Math.max(x, x + l))) continue;
+      const g = ctx.createLinearGradient(x, 0, x + l, 0);
+      g.addColorStop(0, `rgba(255,236,170,${0.34 * night})`);
+      g.addColorStop(1, 'rgba(255,236,170,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 5);
+      ctx.lineTo(x + l, y - 30 - 26 * Math.abs(c));
+      ctx.lineTo(x + l, y + 34 + 26 * Math.abs(c));
+      ctx.lineTo(x, y + 5);
+      ctx.fill();
     }
   }
-  // the near swell: a soft crest rolling along the wall's foot, its foam, the deeper water in front of it
-  const crest = (x) => wy + 7 + Math.sin(x * 0.027 - time * 0.9) * 2.2 + Math.sin(x * 0.061 + time * 1.4) * 1.1;
-  ctx.beginPath();
-  ctx.moveTo(a, bottom);
-  for (let x = a; x <= b; x += 6) ctx.lineTo(x, crest(x));
-  ctx.lineTo(b, bottom);
-  ctx.closePath();
-  const g = ctx.createLinearGradient(0, wy + 4, 0, wy + 70);
-  g.addColorStop(0, rgba('#7cbce0', 0.5 - 0.15 * night));
-  g.addColorStop(1, rgba('#4a7cb4', 0.72 - 0.15 * night));
-  ctx.fillStyle = g;
-  ctx.fill();
-  ctx.strokeStyle = rgba('#ffffff', 0.62 - 0.25 * night);
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  for (let x = a; x <= b; x += 6) {
-    const on = Math.sin(x * 0.05 - time * 0.9) > -0.3;
-    if (on) {
-      ctx.moveTo(x, crest(x) + 0.3);
-      ctx.lineTo(x + 6, crest(x + 6) + 0.3);
-    }
-  }
-  ctx.stroke();
-  // the flotsam, each riding the swell where it is (a slow drift east with the tide, round the harbour's length)
-  const SPAN = L.WIDTH + 400;
-  for (let k = 0; k < 4; k++) {
-    const x = pmod(300 + k * 937 + time * (4 + k * 1.3), SPAN) - 200;
-    if (x < a - 40 || x > b + 40) continue;
-    const y = crest(x) + 3;
-    const tilt = Math.sin(time * 1.2 + k * 2) * 0.12;
+  ctx.globalCompositeOperation = 'source-over';
+  // moths come out to every lamp: each goes round it its own way
+  for (const q of L.LAMPS) if (see(q.x - 60, q.x + 60)) for (let k = 0; k < 3; k++) {
+    const p = time * (0.8 + 0.3 * hash(k + q.x)) + k * 2.1 + q.x;
+    const r = 17 + 9 * Math.sin(p * 0.7 + k);
+    const [mx, my] = [q.x + Math.cos(p) * r, q.y + HEAD + Math.sin(p * 1.3) * r * 0.62];
+    const f = 0.35 + 0.65 * Math.abs(Math.sin(time * 11 + k * 2 + q.x));
     ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(tilt);
-    if (k % 2 === 0) {
-      // a crate, low in the water, its tag on a string, flapping a little
-      ctx.fillStyle = CRATE[1];
-      ctx.strokeStyle = CRATE[4];
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.roundRect(-11, -9, 22, 13, 2.5);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = CRATE[3];
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(-11, -3.5);
-      ctx.lineTo(11, -3.5);
-      ctx.moveTo(-5, -9);
-      ctx.lineTo(-5, -3.5);
-      ctx.moveTo(4, -3.5);
-      ctx.lineTo(4, 4);
-      ctx.stroke();
-      const f = Math.sin(time * 2.4 + k) * 0.2;
-      ctx.strokeStyle = rgba(CRATE[4], 0.8);
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(9, -8);
-      ctx.quadraticCurveTo(13, -9, 15, -6 + f * 4);
-      ctx.stroke();
-      ctx.save();
-      ctx.translate(15, -6 + f * 4);
-      ctx.rotate(0.3 + f);
-      ctx.fillStyle = '#fff4e8';
-      ctx.strokeStyle = INK;
-      ctx.beginPath();
-      ctx.moveTo(0, -2);
-      ctx.lineTo(6, -2.6);
-      ctx.lineTo(7.4, 0);
-      ctx.lineTo(6, 2.6);
-      ctx.lineTo(0, 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#e05a6a';
-      ctx.fillRect(1.6, -0.6, 3.4, 1.2);
-      ctx.restore();
-    } else {
-      // a bottle lying in the water, its note rolled inside, a glint on the glass
-      ctx.fillStyle = rgba('#a8e0c8', 0.85);
-      ctx.strokeStyle = '#4a8a7a';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.ellipse(0, -2, 8, 3.4, 0, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.roundRect(7, -3.6, 6, 3.2, 1.4);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#c89a6a';
-      ctx.beginPath();
-      ctx.roundRect(12, -3.4, 2.6, 2.8, 1);
-      ctx.fill();
-      ctx.fillStyle = '#fff4e0';
-      ctx.fillRect(-4, -3.2, 7, 2.2);
-      ctx.fillStyle = rgba('#ffffff', 0.8);
-      ctx.fillRect(-5, -4.6, 5, 0.9);
-    }
+    ctx.globalAlpha *= night * 0.95;
+    ctx.translate(mx, my);
+    ctx.rotate(Math.cos(p) * 0.5);
+    for (const s of [-1, 1]) at(ctx, mothhalf(k), 0, 0, 0, s * f * 0.72, 0.72);
+    dot(ctx, 0, 0, 0.9, 2.6, INK);
     ctx.restore();
-    // the water lapping over its lower half
-    ctx.fillStyle = rgba('#6aa8d4', 0.55 - 0.15 * night);
-    ctx.beginPath();
-    ctx.ellipse(x, y + 2.5, 14, 2.6, 0, 0, TAU);
-    ctx.fill();
   }
   ctx.restore();
 }
-export { L as HARBOR_LAYOUT };
+void [TIDE, SAIL, VIOLET, LIGHT];

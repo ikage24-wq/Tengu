@@ -87,7 +87,8 @@ export function libPath(rel) {
 // A file name for the outbox: a plain name, in up to two plain folders (studio/hollow4/close-01.jpg).
 export function outName(name) {
   const clean = String(name ?? '').replace(/\\/g, '/');
-  return /^([\w-]+\/){0,2}[\w.() -]+\.(png|jpg|jpeg|webp|mp4|webm|json|txt|md|html)$/i.test(clean) && !clean.includes('..') ? clean : null;
+  // (three folders deep: studio/<map>/selfcheck/<tile>)
+  return /^([\w-]+\/){0,3}[\w.() -]+\.(png|jpg|jpeg|webp|mp4|webm|json|txt|md|html)$/i.test(clean) && !clean.includes('..') ? clean : null;
 }
 
 // The game's source files (src/), read once and kept while they don't change, for /api/find.

@@ -1,3 +1,30 @@
+# Pastel Harbor, remade from scratch (2026-12-16)
+
+The older remake below was a pretty street in front of the sea. This one starts from what the town is hiding.
+
+- **The idea:** a black pirate fleet painted itself baby colours to look innocent, and then the wind died. Nobody could
+  sail away, so the town lives on the moored ships. The paint stops raggedly where the ladder was too short, and the old
+  names show through the new ones (the WAREHOUSE was called PLUNDER).
+- **Every district is a ship:** The Fair Trade (the fish market), The Good Deed (Rook's harbor office, the fountain, the
+  party board, the workshop), Light Fingers (Vex's Moth Hall, never painted at all), The Honest Maiden (the galleon with
+  a sea eel in a wig on her bow), The Clean Hands (Marlowe's house, the warehouse), and the stone dock with the Sea
+  Biscuit, the pier and the lighthouse. Houses are rowing boats stood on end.
+- **The high road:** the fish stall's roof, two balconies, the net of "lost property" that throws you back up, the chained
+  clock's mast, the office roof, the bridge of signal flags, the Moth Hall's yard, the galleon's yards; then either the
+  rope ladder or the flower pot (it is a cannon) up to the crow's nest, and the hook all the way down to the warehouse.
+- **Everybody is nearly caught:** curtains snap shut when you pass, ROCK rows along until you look at it, a crate walks,
+  a hand comes out of the warehouse after its gold coin, a tea cup jumps with every BOOM, NOT STOLEN hangs on the fish.
+- **Letters:** brushed in dripping house paint.
+- **The wind:** while it is gone the flags hang limp and smoke goes straight up. When the story brings it back, the flags
+  fly, the bunting streams, the smoke leans and the ships on the horizon sail.
+- **Files:** `src/render/harbor/` (index, ships, houses, fleet, docks, back, paint, layout), `src/data/maps/harbor.js`,
+  `tests/harbor.test.js`.
+- **Fixed on the way, for every map:** the map check's close-up tiles were refused by the studio's server (their folder is
+  three deep, it allowed two) and nothing said so, so there was nothing to look at. They save now, and a refused picture
+  stops the job. The test that keeps ledges off the old shared shop buildings now uses the crowding check on painted towns.
+
+---
+
 # Pastel Harbor remake (2026-12-02)
 
 The next map in game order after Clover Hills, and the second town remade after Sprout Village. It follows "The map
