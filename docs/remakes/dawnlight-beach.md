@@ -4,11 +4,20 @@ The player: "we need to do this to the first maps. same prompt as the one I sent
 
 West to east: the broken jetty; your boat, burst open with pink fluff (its deck heap throws you up to the crow's nest); the dune; the crabs' castle, roofed with your fluff; the tide pool; Kuro's camp; the headland with a glowing grotto through its foot. Two ways up: the rope and two shelves, or the net out of the grotto's skylight. On top the lookout, the limp windsock, the signpost and the whale-rib arch.
 
-- Words (OURS, NO WIND, LOOK, FIELD) are laid in shells: `paint.js shellWord`.
+- Words (OURS, NO WIND, LOOK, FIELD) are the beach's own letters, mother-of-pearl let into driftwood: `paint.js shellWord`.
 - No wind: sail, windsock and flags hang straight down. The life is sea, light, fire, steam and things that stir as you pass.
 - Few animals, on purpose ("need to chill on the added monsters/animals/critters"): two crabs carrying fluff, their king, one gull, the old turtle, three fish.
 - The big pictures are painted one a frame as the map opens (`index.js paintAhead`), so walking to the headland never stalls.
 - Tests: `tests/dawnbeach.test.js`.
+
+## Art pass (2026-12-16)
+
+The player: "there is to much ugly dark outlines, i want all to feel from the same game not a cheap asset flip" and "did you also check background?". Layout, jokes and story kept; the painting redone:
+
+- Every outline is the thing's own deeper colour (`OWN`), thin.
+- Far view: cloud towers in place of ball clouds, soft light in place of sun wedges, a real village with its mill and lighthouse, feathered palms, a turfed arch.
+- Anything heaped (fluff, blossom) is one soft body: `paint.js heaped`. Palms are long feathers with a shaded back row.
+- Buried things lie in a few small drifts; the cave has families of dripstone, vines and one soft shaft of light (`shaftPiece`), which falls past the window and not across it (`windowOf`).
 
 ---
 

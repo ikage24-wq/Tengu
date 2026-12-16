@@ -17,7 +17,7 @@ import { stirrer } from '../paintedprops.js';
 import { WATER_BED } from '../water.js';
 import { layoutOf, groundY } from './layout.js';
 import { hash, at, glow, tuftPiece } from './paint.js';
-import { STRIP, SHAFT, sandPiece, logPiece, grottoPiece, headlandPiece, shelfPiece } from './land.js';
+import { STRIP, SHAFT, sandPiece, logPiece, grottoPiece, headlandPiece, shelfPiece, shaftPiece, windowOf } from './land.js';
 import {
   riggingPiece, sailPiece, hullPiece, boatSandPiece, fluffPiece, castlePiece, GATE_AT, WINDOWS, trunkPiece, frondPiece, heartPiece, cocoPiece,
   hammockPiece, hearthPiece, potPiece, boardPiece, tallyPiece, rimPiece,
@@ -67,7 +67,8 @@ export function drawDawnBack(ctx, t, cam, width, height, time, layerY, air, map)
 }
 
 // ---------- The palms ----------
-const FRONDS = [[-2.86, 2], [0.28, 2], [-2.42, 0], [-0.2, 0], [-1.98, 1], [-0.72, 1], [-1.36, 2]];
+// (the first three stand at the back of the crown, in its shade)
+const FRONDS = [[-1.9, 5], [-1.12, 3], [-1.5, 5], [-2.96, 2], [0.3, 2], [-2.5, 0], [-0.24, 0], [-2.1, 1], [-0.8, 1]];
 function drawPalm(ctx, L, p, time) {
   const y = groundY(L, p.x);
   const e = S.at(`palm${p.x}`, p.x, y, 34);
@@ -147,10 +148,10 @@ function drawCastle(ctx, map, L, time) {
   const ky = y - 29 + duck * 15;
   const you = map.dbYou;
   drawCrab(ctx, x + 12, ky, time, { v: 1, s: 1.15, up: 1 - duck, wave: duck < 0.1 ? 1 : 0, look: you ? clamp((you.x - x) / 80, -1, 1) : 0, seed: 3, glad: duck < 0.2 });
-  // (worn on one eye: there's nowhere else on a crab to put one)
-  ctx.translate(x + 16.6, ky - 27.4 - 1.2 * peek * Math.abs(Math.sin(time * 3)));
-  ctx.rotate(0.16 + 0.06 * Math.sin(time * 2.2));
-  ctx.scale(0.72, 0.72);
+  // (it sits across both his eyes: there's nowhere else on a crab to put one)
+  ctx.translate(x + 12.4, ky - 24.6 - 1.2 * peek * Math.abs(Math.sin(time * 3)));
+  ctx.rotate(-0.08 + 0.05 * Math.sin(time * 2.2));
+  ctx.scale(0.95, 0.95);
   crown(ctx);
   ctx.restore();
   at(ctx, castlePiece(1), x, y);
@@ -252,10 +253,10 @@ const land = (pc) => {
   return pc;
 };
 const ahead = (L) => [
-  () => land(headlandPiece(L)), () => land(grottoPiece(L)),
+  () => land(headlandPiece(L)), () => land(grottoPiece(L)), () => shaftPiece(L),
   ...Array.from({ length: Math.ceil((L.TOP.x + 60) / STRIP) }, (_, i) => () => land(sandPiece(L, i * STRIP))),
   () => castlePiece(1), () => castlePiece(0), () => hullPiece(), () => ribsPiece(), () => peekPiece(), () => lookoutPiece(L.LOOKOUT.w, L.TOP.y - L.LOOKOUT.y),
-  ...[0, 1, 2].map((v) => () => frondPiece(v)), () => tallyPiece(), () => netPiece(L.NET.bottom - L.NET.top), () => sailPiece(),
+  ...[0, 1, 2, 3, 5].map((v) => () => frondPiece(v)), () => tallyPiece(), () => netPiece(L.NET.bottom - L.NET.top), () => sailPiece(),
 ];
 function paintAhead(ctx, map, L) {
   if (map.dbAhead === true) return;
@@ -326,8 +327,9 @@ export function drawDawnGround(ctx, map, cam, width, time) {
 }
 function drawGrotto(ctx, map, L, time) {
   const px = (L.POOL.x1 + L.POOL.x2) / 2;
-  const [s0, s1] = SHAFT(L);
+  const [, s1] = SHAFT(L);
   const day = 1 - 0.7 * (map.night ?? 0);
+  const win = windowOf(L);
   // its light on the rock: nets of it, sliding over each other
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -337,6 +339,7 @@ function drawGrotto(ctx, map, L, time) {
     const x = L.TOP.x + 60 + u * 490;
     const y = L.GY - 60 - 96 * hash(k * 3);
     const d = Math.abs(x - px) / 280;
+    if (Math.abs(x - win.at[0]) < 84 && y > win.at[1] - 66 && y < win.at[1] + 50) continue; // (not across the view)
     const a = 0.3 * (1 - d * 0.7) * (0.5 + 0.5 * Math.sin(time * 1.1 + k * 2.3));
     if (a < 0.02) continue;
     ctx.strokeStyle = rgba('#8cf8e4', a);
@@ -347,17 +350,14 @@ function drawGrotto(ctx, map, L, time) {
     ctx.stroke();
   }
   // the morning, down the skylight and across on to the pool
-  const g = ctx.createLinearGradient(s1, L.TOP.y, px, L.GY);
-  g.addColorStop(0, rgba('#ffeeb8', 0.62 * day));
-  g.addColorStop(0.55, rgba('#ffe8c0', 0.24 * day));
-  g.addColorStop(1, rgba('#c8fff0', 0.05));
-  ctx.fillStyle = g;
+  // (falling past the hole in the wall, not through it)
   ctx.beginPath();
-  ctx.moveTo(s0 + 4, L.TOP.y + 4);
-  ctx.lineTo(s1 - 4, L.TOP.y + 4);
-  ctx.lineTo(px + 70, L.GY + 6);
-  ctx.lineTo(px - 66, L.GY + 6);
-  ctx.fill();
+  ctx.rect(L.TOP.x - 80, L.TOP.y - 10, 800, L.GY - L.TOP.y + 40);
+  win.pts.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)));
+  ctx.closePath();
+  ctx.clip('evenodd');
+  ctx.globalAlpha = day * (0.9 + 0.1 * Math.sin(time * 0.4));
+  at(ctx, shaftPiece(L), 0, 0);
   ctx.restore();
   for (let k = 0; k < 22; k++) {
     const u = (time * (0.03 + 0.02 * hash(k)) + hash(k * 3)) % 1;
@@ -424,15 +424,7 @@ function drawTop(ctx, map, L, time, near) {
     ctx.save();
     ctx.clip(archPath());
     at(ctx, peekPiece(), clamp(((map.dbYou?.x ?? g.x) - g.x) * -0.02, -3, 3), 0);
-    for (let i = 0; i < 7; i++) {
-      const bx = -24 + i * 8;
-      ctx.strokeStyle = i % 2 ? '#3c9c60' : '#7ccc70';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(bx, 2);
-      ctx.quadraticCurveTo(bx, -5, bx + 2.4 * Math.sin(time * 1.4 + i), -9 - 3 * hash(i));
-      ctx.stroke();
-    }
+    for (const [bx, v] of [[-23, 1], [-14, 4], [15, 2], [24, 0]]) at(ctx, tuftPiece(v), bx, 3, 0.05 * Math.sin(time * 1.4 + bx), 0.5);
     glow(ctx, 0, -40, 60, '#fffbe0', 0.22 + 0.3 * e + 0.05 * Math.sin(time * 1.6));
     ctx.restore();
     plant(ctx, ribsPiece(), 0, 0);
@@ -533,9 +525,9 @@ export function drawDawnLife(ctx, map, cam, width, height, time) {
   // fluff drifting up off the boat, the way warm air goes
   if (near(L.BOAT + 30, 120)) for (let k = 0; k < 6; k++) {
     const u = (time * 0.055 + k / 6) % 1;
-    ctx.globalAlpha = Math.min(1, u * 6, (1 - u) * 3);
-    at(ctx, fluffPiece(4), L.BOAT - 14 + hash(k * 3) * 96 + 10 * Math.sin(time * 0.6 + k * 2), L.GY - 84 - u * 150, 0.3 * Math.sin(time * 0.8 + k), 0.44 + 0.3 * hash(k));
-    ctx.globalAlpha = 1;
+    // (it puffs up out of the heap and dwindles away: never half see-through, or its inside shows)
+    const k1 = Math.min(1, u * 7, (1 - u) * 2.6);
+    if (k1 > 0.06) at(ctx, fluffPiece(4), L.BOAT - 14 + hash(k * 3) * 96 + 10 * Math.sin(time * 0.6 + k * 2), L.GY - 84 - u * 150, 0.3 * Math.sin(time * 0.8 + k), (0.44 + 0.3 * hash(k)) * k1);
   }
   // grass: it leans off whoever goes through it
   const tuft = (x, y, v, i) => {

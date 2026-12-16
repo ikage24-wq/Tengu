@@ -1,7 +1,7 @@
 // Who lives on Dawnlight Beach (render/dawnbeach/): the crabs who have found your fluff, a gull asleep on your boom, the old
 // turtle in the grotto, a few fish. Few on purpose: the beach is the crabs' and yours. `e` is how stirred a thing
 // is by someone passing, 0..1. Everything moves off the clock or off how far it has gone, never off a speed times time.
-import { TAU, cr, poly, ell, rgba, lin, rad, ribbon, piece, clamp, smoothU } from '../bossart/kit.js';
+import { TAU, cr, poly, ell, rgba, lin, rad, ribbon, piece, clamp, smoothU, OWN } from '../bossart/kit.js';
 import { CORAL, TEAL, LEAF, hash, at, fan, whelk } from './paint.js';
 
 const line = (ctx, pts, c, w) => {
@@ -14,23 +14,28 @@ const line = (ctx, pts, c, w) => {
 const blink = (time, ph) => (time + ph) % 3.9 < 0.13;
 
 // ---------- The crabs ----------
-const COATS = [['#ffc8a4', '#ff8a68', '#e0564c', '#8c2c40'], ['#ffd8b0', '#ffa05c', '#e07038', '#8c3c30']];
-const crabBody = (v, glad) => piece(`db:crab${v}${glad ? 'g' : ''}`, [-14, -14, 14, 6], (P) => {
+const COATS = [['#ffd4b8', '#ff9a7c', '#ec6c5c', '#b04c54'], ['#ffdcc4', '#ff9878', '#ee6a58', '#b04c50']];
+const crabBody = (v, glad) => piece(`db:crabs${v}${glad ? 'g' : ''}`, [-16, -15, 16, 6], (P) => {
   const C = COATS[v];
-  const b = poly(cr([[-11, -4], [-8.6, -9.6], [0, -11.4], [8.6, -9.6], [11, -4], [7.6, 1.4], [0, 2.8], [-7.6, 1.4]], true, 6));
-  P.add(b, rad(-3, -8, 16, [[0, C[0]], [0.4, C[1]], [1, C[2]]]), true, { lw: 1.5, lc: C[3] });
-  P.detail(ell(0, 1.2, 6.6, 2), 'rgba(255,240,220,0.65)', { clip: b });
-  for (const [x, y, r] of [[-5, -8, 1.1], [5.6, -7.4, 1.3], [1, -9.4, 0.9]]) P.detail(ell(x, y, r, r * 0.8), 'rgba(255,255,255,0.6)', { clip: b });
-  for (const s of [-1, 1]) P.detail(ell(s * 6.6, -2.6, 2, 1.2), 'rgba(255,120,130,0.55)', { clip: b });
-  if (glad) P.detail(poly(cr([[-2.4, -3.2], [2.4, -3.2], [1.6, -0.4], [0, 0.4], [-1.6, -0.4]], true, 4)), '#8c2c40');
-  else P.stroke(cr([[-2.2, -2.8], [0, -1.5], [2.2, -2.8]], false, 4), C[3], 1.1);
-}, { out: '#8c2c40', lw: 1.5 });
-const clawPiece = (v) => piece(`db:claw${v}`, [-4, -12, 10, 5], (P) => {
+  // a smooth wide shell, pale under its lip
+  const b = poly(cr([[-12.6, -5], [-10, -10], [-4, -12.4], [4, -12.4], [10, -10], [12.6, -5], [9, 1], [0, 2.8], [-9, 1]], true, 7));
+  P.add(b, rad(-4, -10, 19, [[0, C[0]], [0.36, C[1]], [1, C[2]]]), true, { lw: 1.5 });
+  P.detail(poly(cr([[-9, -2.2], [0, -0.6], [9, -2.2], [8, 2], [0, 4], [-8, 2]], true, 6)), rgba('#ffecd4', 0.75), { clip: b, blur: 0.5 });
+  P.detail(ell(-4, -10, 5, 1.5, -0.2), 'rgba(255,255,255,0.6)', { clip: b, blur: 0.5 });
+  for (const [x, y, r] of [[4.6, -9.6, 1.1], [7.6, -7.4, 0.8], [1.6, -10.6, 0.7]]) P.detail(ell(x, y, r, r * 0.8), rgba(C[0], 0.9), { clip: b });
+  for (const s of [-1, 1]) P.detail(ell(s * 7.4, -3.4, 2.2, 1.3), 'rgba(255,110,126,0.5)', { clip: b, blur: 0.4 });
+  if (glad) P.detail(poly(cr([[-2, -3.8], [2, -3.8], [1.2, -1.6], [0, -1.1], [-1.2, -1.6]], true, 4)), '#a8404c');
+  else P.stroke(cr([[-1.8, -3.4], [0, -2.5], [1.8, -3.4]], false, 4), C[3], 1);
+}, { out: OWN, lw: 1.5 });
+const clawPiece = (v) => piece(`db:claws${v}`, [-4, -14, 13, 5], (P) => {
   const C = COATS[v];
-  P.stroke([[0, 0], [3, -3]], C[3], 4.6);
-  P.stroke([[0, 0], [3, -3]], C[1], 2.4);
-  P.add(poly(cr([[1, -3], [1.4, -8], [5, -11], [7.4, -9.4], [5, -6.8], [8.8, -6.6], [8, -3], [4.4, -1.2]], true, 5)), rad(4, -8, 8, [[0, C[0]], [1, C[1]]]), true, { lw: 1.4, lc: C[3] });
-}, { out: '#8c2c40', lw: 1.4 });
+  P.add(poly(ribbon([[-1, 1], [2, -1], [4, -3.4]], () => 3.4, { n: 4 })), C[1], true, { lw: 1.4 });
+  // the palm of it, the big finger, and the small one that shuts against it
+  const g = rad(4, -9, 10, [[0, C[0]], [0.7, C[1]], [1, C[2]]]);
+  P.add(poly(cr([[2.4, -2.4], [1, -7], [3, -11.4], [7, -13], [6.6, -10], [6.4, -7.6], [8, -5], [6, -2]], true, 6)), g, true, { lw: 1.4 });
+  P.add(poly(cr([[6, -6], [9, -8.6], [11, -11], [11.8, -7.4], [10, -3.4], [6.4, -2]], true, 6)), g, true, { lw: 1.4 });
+  P.detail(ell(3.4, -8.6, 1, 2, 0.2), 'rgba(255,255,255,0.6)');
+}, { out: OWN, lw: 1.4 });
 // A crab, its feet at (x, y), always face on (it goes sideways, as crabs do). step: how far it has walked (px);
 // up: claws lifted 0..1; wave: one claw waving 0..1; look: -1..1; sink: 0 stood, 1 down in the sand with its eyes out
 export function drawCrab(ctx, x, y, time, { v = 0, s = 1, step = 0, up = 0, wave = 0, look = 0, sink = 0, seed = 0, lean = 0, glad = false, tired = 0 } = {}) {
@@ -55,32 +60,26 @@ export function drawCrab(ctx, x, y, time, { v = 0, s = 1, step = 0, up = 0, wave
     const lift = Math.max(0, Math.sin(p)) * 2.6 * (step ? 1 : 0);
     const fx = side * (9 + k * 2.4) + swing;
     const l = [[side * (6 + k * 0.8), by + 0.6], [side * (9.6 + k * 2) + swing * 0.5, by - 2.6 + k * 1.4 - lift * 0.5], [fx, -0.4 - lift]];
-    line(ctx, l, C[3], 3.4);
+    line(ctx, l, C[3], 2.9);
     line(ctx, l, C[1], 1.7);
   }
-  // eyes on their stalks (the last of it to go under)
+  // two dark shining eyes on short stalks (the last of it to go under)
   const shut = blink(time, seed * 1.7) || tired > 0.5;
   for (const side of [-1, 1]) {
-    const ex = side * 3.6 + look * 1.2;
-    const ey = by - 14.6 - sink * 1.4 + 0.5 * Math.sin(time * 1.7 + seed + side);
-    line(ctx, [[side * 3, by - 8], [ex, ey + 1.6]], C[3], 2.8);
-    line(ctx, [[side * 3, by - 8], [ex, ey + 1.6]], C[1], 1.3);
-    ctx.fillStyle = C[3];
-    ctx.beginPath();
-    ctx.arc(ex, ey, 3.5, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = shut ? C[1] : '#fffdf6';
-    ctx.beginPath();
-    ctx.arc(ex, ey, 2.6, 0, TAU);
-    ctx.fill();
-    if (shut) line(ctx, [[ex - 2, ey + 0.2], [ex, ey + 0.9], [ex + 2, ey + 0.2]], C[3], 1);
+    const ex = side * 3.7 + look * 1.1;
+    const ey = by - 12.2 - sink * 2.4 + 0.4 * Math.sin(time * 1.7 + seed + side);
+    line(ctx, [[side * 3.2, by - 7], [ex, ey + 1]], C[2], 2.8);
+    line(ctx, [[side * 3.2, by - 7], [ex, ey + 1]], C[1], 1.5);
+    if (shut) line(ctx, [[ex - 1.7, ey], [ex, ey + 0.8], [ex + 1.7, ey]], '#5c3448', 1.2);
     else {
-      ctx.fillStyle = '#34203c';
+      ctx.fillStyle = '#42283c';
       ctx.beginPath();
-      ctx.arc(ex + look * 0.9, ey + 0.1, 1.5, 0, TAU);
+      ctx.ellipse(ex, ey, 1.9, 2.4, 0, 0, TAU);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(ex + look * 0.9 - 1, ey - 1, 0.9, 0.9);
+      ctx.beginPath();
+      ctx.ellipse(ex - 0.6 + look * 0.4, ey - 0.9, 0.75, 0.85, 0, 0, TAU);
+      ctx.fill();
     }
   }
   at(ctx, crabBody(v, glad), 0, by + 3.4, 0.05 * Math.sin(ph));
@@ -139,23 +138,23 @@ const gullBody = () => piece('db:gull', [-18, -20, 16, 6], (P) => {
     P.stroke([[x, -3], [x, 3]], '#e08c3c', 1.7);
     P.stroke([[x - 1, 3], [x + 3, 3]], '#e08c3c', 1.6);
   }
-  P.add(poly(cr([[-10, -7], [-17, -6], [-15.4, -3.4], [-8, -3]], true, 4)), '#6c7494', true, { lw: 1.3, lc: '#4c5478' });
+  P.add(poly(cr([[-10, -7], [-17, -6], [-15.4, -3.4], [-8, -3]], true, 4)), '#6c7494', true, { lw: 1.3 });
   const b = poly(cr([[9, -9], [7, -3.4], [0, -1.4], [-8, -3], [-12, -7], [-6, -12], [2, -14]], true, 6));
-  P.add(b, lin(0, -14, 0, -1, [[0, '#ffffff'], [1, '#e4e4f4']]), true, { lw: 1.5, lc: '#4c5478' });
-  P.add(poly(cr([[3, -11], [2, -6], [-6, -4.4], [-14, -5.6], [-9, -10.4], [-2, -12.6]], true, 5)), lin(0, -12, 0, -4, [[0, '#c4cce8'], [1, '#98a4cc']]), true, { lw: 1.2, lc: '#4c5478' });
-  P.stroke(cr([[0, -7], [-5, -6.2], [-11, -6.8]], false, 4), 'rgba(76,84,120,0.6)', 1);
-}, { out: '#4c5478', lw: 1.5 });
+  P.add(b, lin(0, -14, 0, -1, [[0, '#ffffff'], [1, '#e4e4f4']]), true, { lw: 1.5 });
+  P.add(poly(cr([[3, -11], [2, -6], [-6, -4.4], [-14, -5.6], [-9, -10.4], [-2, -12.6]], true, 5)), lin(0, -12, 0, -4, [[0, '#c4cce8'], [1, '#98a4cc']]), true, { lw: 1.2 });
+  P.stroke(cr([[0, -7], [-5, -6.2], [-11, -6.8]], false, 4), 'rgba(120,128,168,0.6)', 1);
+}, { out: OWN, lw: 1.5 });
 const gullHead = (shut) => piece(`db:gullhead${shut ? 1 : 0}`, [-8, -14, 16, 6], (P) => {
-  P.add(poly(cr([[5, -5.6], [12.6, -3.4], [13.4, -1.6], [5, -1.4]], true, 4)), '#ffb84c', true, { lw: 1.2, lc: '#8c4c34' });
+  P.add(poly(cr([[5, -5.6], [12.6, -3.4], [13.4, -1.6], [5, -1.4]], true, 4)), '#ffb84c', true, { lw: 1.2 });
   P.detail(ell(10.6, -2, 1.2, 0.9), '#e8604c');
-  P.add(poly(cr([[-5, 4], [-6, -4], [-1, -9.6], [5, -8], [7, -3.6], [4.4, 0.6], [3.6, 4]], true, 5)), rad(-1, -6, 11, [[0, '#ffffff'], [1, '#eaeaf8']]), true, { lw: 1.5, lc: '#4c5478' });
+  P.add(poly(cr([[-5, 4], [-6, -4], [-1, -9.6], [5, -8], [7, -3.6], [4.4, 0.6], [3.6, 4]], true, 5)), rad(-1, -6, 11, [[0, '#ffffff'], [1, '#eaeaf8']]), true, { lw: 1.5 });
   P.detail(ell(0, 3, 6, 3), '#f4f4fc');
   if (shut) P.stroke(cr([[0.4, -4.6], [2.4, -3.6], [4.4, -4.6]], false, 4), '#34304c', 1.2);
   else {
     P.detail(ell(2.6, -4.6, 1.5, 1.8), '#34304c');
     P.detail(ell(2.2, -5.3, 0.6, 0.6), '#ffffff');
   }
-}, { out: '#4c5478', lw: 1.5 });
+}, { out: OWN, lw: 1.5 });
 // doze: 1 asleep, its head drawn down; it wakes and shuffles as `e` rises
 export function drawGull(ctx, x, y, time, e, { dir = 1, doze = 1, seed = 0, s = 1 } = {}) {
   const wake = Math.max(1 - doze, smoothU(clamp(e * 2, 0, 1)));
@@ -172,26 +171,26 @@ export function drawGull(ctx, x, y, time, e, { dir = 1, doze = 1, seed = 0, s = 
   ctx.restore();
 }
 // ---------- The old turtle ----------
-const SHELL = ['#c8ecb8', '#7cc09c', '#4c8c88', '#2c4c68', '#1e2c4c'];
+const SHELL = ['#d0f0bc', '#8cd0a8', '#5ca49c', '#447c8c', '#3c6480'];
 const turtleShell = () => piece('db:tshell', [-44, -48, 44, 6], (P) => {
   const b = poly(cr([[-38, 0], [-37, -16], [-24, -34], [0, -42], [24, -36], [37, -18], [39, 0], [0, 4]], true, 7));
-  P.add(b, rad(-10, -32, 62, [[0, SHELL[0]], [0.4, SHELL[1]], [0.8, SHELL[2]], [1, SHELL[3]]]), true, { lw: 1.9, lc: SHELL[4] });
+  P.add(b, rad(-10, -32, 62, [[0, SHELL[0]], [0.4, SHELL[1]], [0.8, SHELL[2]], [1, SHELL[3]]]), true, { lw: 1.9 });
   for (const pts of [[[-13, -39], [-9, -25], [10, -25], [14, -39]], [[-9, -25], [-18, -10], [-12, 2]], [[10, -25], [19, -11], [14, 2]], [[-18, -10], [-38, -13]], [[19, -11], [38, -15]], [[-18, -10], [0, -8], [19, -11]]]) {
     P.stroke(cr(pts, false, 5), rgba(SHELL[4], 0.6), 2, { clip: b });
     P.stroke(cr(pts.map(([x, y]) => [x, y + 1.8]), false, 5), 'rgba(224,255,224,0.35)', 1.1, { clip: b });
   }
   const rim = cr([[-40, -2], [-20, 1], [0, 2], [20, 1], [41, -2]], false, 6);
   const hem = poly(ribbon(rim, (u) => 6.4 + 1.2 * Math.sin(u * Math.PI), { n: 1 }));
-  P.add(hem, lin(0, -4, 0, 5, [[0, '#c4e8b4'], [1, '#78b49c']]), true, { lw: 1.6, lc: SHELL[4] });
+  P.add(hem, lin(0, -4, 0, 5, [[0, '#c4e8b4'], [1, '#78b49c']]), true, { lw: 1.6 });
   for (let k = 0; k < 9; k++) P.stroke([[-34 + k * 8.5, -4], [-33 + k * 8.4, 6]], rgba(SHELL[4], 0.45), 1.2, { clip: hem });
   // what's grown on it in a hundred years: moss, a shell or two, a small reef
   P.detail(poly(cr([[-26, -33], [-14, -40], [4, -42], [10, -36], [0, -32], [-8, -34], [-18, -27]], true, 5)), LEAF[1], { clip: b, stroke: rgba(LEAF[3], 0.8), slw: 1 });
   whelk(P, 20, -36, 4.4, 1, 1.1);
   fan(P, 12, -40, 4.4, 0.2, 0, 1.1);
-}, { out: SHELL[4], lw: 1.9 });
+}, { out: OWN, lw: 1.9 });
 const turtleHead = (open) => piece(`db:thead${open}`, [-26, -20, 16, 10], (P) => {
   const b = poly(cr([[12, -9], [2, -12], [-8, -16], [-18, -13], [-22, -5], [-18, 2], [-6, 5], [12, 5]], true, 6));
-  P.add(b, rad(-12, -10, 30, [[0, '#d8f0b8'], [0.6, '#94c89c'], [1, '#4c8c88']]), true, { lw: 1.7, lc: SHELL[4] });
+  P.add(b, rad(-12, -10, 30, [[0, '#d8f0b8'], [0.6, '#94c89c'], [1, '#4c8c88']]), true, { lw: 1.7 });
   for (const [x, y, r] of [[-6, -11, 2], [0, -8, 1.7], [6, -6, 1.8], [2, -2, 1.4]]) P.detail(ell(x, y, r, r * 0.8), 'rgba(60,124,120,0.5)', { clip: b });
   if (open) {
     P.detail(ell(-12, -6, 3.2, 3.4), '#fffdf0', { stroke: SHELL[4], slw: 1.3 });
@@ -201,11 +200,11 @@ const turtleHead = (open) => piece(`db:thead${open}`, [-26, -20, 16, 10], (P) =>
   } else P.stroke(cr([[-15.6, -6], [-12, -3.8], [-8.4, -6]], false, 4), SHELL[4], 1.6);
   P.stroke(cr([[-21, -1], [-15, 1], [-9, -0.6]], false, 4), rgba(SHELL[4], 0.85), 1.3);
   P.detail(ell(-8, -1, 2.6, 1.5), 'rgba(255,140,140,0.45)', { clip: b });
-}, { out: SHELL[4], lw: 1.7 });
+}, { out: OWN, lw: 1.7 });
 const flipperPiece = () => piece('db:flip', [-22, -9, 8, 8], (P) => {
-  P.add(poly(cr([[5, -6], [-6, -6], [-18, -1], [-20, 4], [-8, 5], [5, 4]], true, 5)), lin(0, -6, 0, 5, [[0, '#c0e4b0'], [1, '#5c9c94']]), true, { lw: 1.6, lc: SHELL[4] });
+  P.add(poly(cr([[5, -6], [-6, -6], [-18, -1], [-20, 4], [-8, 5], [5, 4]], true, 5)), lin(0, -6, 0, 5, [[0, '#c0e4b0'], [1, '#5c9c94']]), true, { lw: 1.6 });
   for (const [x, y] of [[-12, 0], [-7, -2.6], [-5, 2], [0, -1]]) P.detail(ell(x, y, 1.8, 1.4), 'rgba(60,124,120,0.5)');
-}, { out: SHELL[4], lw: 1.6 });
+}, { out: OWN, lw: 1.6 });
 export function drawTurtle(ctx, x, y, time, e) {
   const br = Math.sin(time * 0.9);
   const wake = e > 0.35;
@@ -229,12 +228,12 @@ export function drawTurtle(ctx, x, y, time, e) {
 // ---------- What swims ----------
 const fishPiece = (v) => piece(`db:fish${v}`, [-12, -8, 11, 8], (P) => {
   const C = [['#fff0a8', '#ffb84c', '#b8643c'], ['#e0f4ff', '#7cb4f4', '#4c64a8'], ['#ffe0ec', '#ff94b4', '#a84470']][v];
-  P.add(poly(cr([[-5, 0], [-11, -5], [-9, 0], [-11, 5]], true, 4)), C[1], true, { lw: 1.2, lc: C[2] });
+  P.add(poly(cr([[-5, 0], [-11, -5], [-9, 0], [-11, 5]], true, 4)), C[1], true, { lw: 1.2 });
   const b = poly(cr([[-6, 0], [-1, -5], [5, -4], [9, 0], [5, 4], [-1, 5]], true, 5));
-  P.add(b, lin(0, -5, 0, 5, [[0, C[1]], [1, C[0]]]), true, { lw: 1.3, lc: C[2] });
+  P.add(b, lin(0, -5, 0, 5, [[0, C[1]], [1, C[0]]]), true, { lw: 1.3 });
   P.stroke(cr([[0, -6], [1.4, 0], [0, 6]], false, 4), 'rgba(255,255,255,0.8)', 1.8, { clip: b });
   P.detail(ell(5, -1, 1, 1.2), '#34203c');
-}, { lw: 1.2 });
+}, { out: OWN, lw: 1.2 });
 // a fish going round and round its own loop, its tail beating, turning through a narrow view at each end
 export function drawFish(ctx, x, y, rx, ry, time, v, f, ph, s = 1) {
   const a = time * f + ph;
@@ -276,7 +275,7 @@ export function drawAnemone(ctx, x, y, time, e, v = 0, s = 1) {
 export const reefPiece = (v) => piece(`db:reef${v}`, [-34, -40, 34, 8], (P) => {
   const branch = (x, y, a, l, n, c, w) => {
     const t = [x + Math.sin(a) * l, y - Math.cos(a) * l];
-    P.add(poly(ribbon([[x, y], [(x + t[0]) / 2 + 1, (y + t[1]) / 2], t], (u) => w * (1 - 0.3 * u), { n: 5 })), c[1], true, { lw: 1.3, lc: c[3] });
+    P.add(poly(ribbon([[x, y], [(x + t[0]) / 2 + 1, (y + t[1]) / 2], t], (u) => w * (1 - 0.3 * u), { n: 5 })), c[1], true, { lw: 1.3 });
     if (n > 0) for (const s of [-1, 1]) branch(t[0], t[1], a + s * (0.45 + 0.2 * hash(x + l)), l * 0.72, n - 1, c, w * 0.78);
   };
   const A = v ? CORAL : ['#ffe0b0', '#ffc068', '#e09040', '#94582c'];
@@ -285,7 +284,7 @@ export const reefPiece = (v) => piece(`db:reef${v}`, [-34, -40, 34, 8], (P) => {
   branch(14, 5, 0.14, 10, 2, B, 5.4);
   for (const [x, r] of [[0, 8], [-25, 7], [26, 6]]) {
     const b = ell(x, 2, r, r * 0.8);
-    P.add(b, rad(x - 2, -2, r * 1.4, [[0, TEAL[0]], [1, TEAL[2]]]), true, { lw: 1.3, lc: TEAL[4] });
+    P.add(b, rad(x - 2, -2, r * 1.4, [[0, TEAL[0]], [1, TEAL[2]]]), true, { lw: 1.3 });
     for (let k = 0; k < 4; k++) P.stroke(cr([[x - r, 2 - r * 0.6 + k * r * 0.42], [x, 2 - r * 0.8 + k * r * 0.42], [x + r, 2 - r * 0.5 + k * r * 0.42]], false, 4), 'rgba(28,74,108,0.4)', 1, { clip: b });
   }
-}, { lw: 1.3 });
+}, { out: OWN, lw: 1.3 });
