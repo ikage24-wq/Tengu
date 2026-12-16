@@ -32,7 +32,7 @@ const LOOKS = {
   // (the Fox Shrine Path: an old painted scroll, even light, a low red sun)
   scroll: { light: '#fff0d4', shade: '#5c6c84', rays: 0.12, sun: 0.7, pool: 0.08, warm: '#ffe4b8', top: false },
   // (Twilight Ruins, render/duskbell/: the last of a warm sun from the east, hardly any shade laid over the sky.)
-  lastlight: { light: '#ffe2dc', shade: '#8a5a86', rays: 0.2, sun: 0.64, pool: 0.1, warm: '#ffd8a0', top: false },
+  lastlight: { light: '#ffece0', shade: '#a47cac', rays: 0.14, sun: 0.64, pool: 0.1, warm: '#ffe4bc', top: false },
   shrine: { light: '#ffd6b8', shade: '#7a4a8a', rays: 0.6, sun: 0.45, pool: 0.12, warm: '#ffd8a8' },
   tea: { light: '#fff2cc', shade: '#4a6a5a', rays: 0.55, sun: 0.6, pool: 0.1, warm: '#ffe6b0' },
   porcelain: { light: '#fff6dc', shade: '#4a6488', rays: 0.22, sun: 0.34, pool: 0.08, warm: '#fff0cc', top: false },
@@ -68,8 +68,8 @@ const LOOKS = {
   canopydoor: { light: '#ffe2b0', shade: '#2e1a10', rays: 0, sun: 0.4, pool: 0.2, warm: '#ffd290' },
   // (Manor Hill at night, render/manorgate/: moonlight from up right, warm lamplight, hardly any rays.)
   manorhill: { light: '#e6dcff', shade: '#2c2260', rays: 0.1, sun: 0.6, pool: 0.18, warm: '#ffdcae' },
-  // (the Crystal Cave, render/sunpipes/: milky piped-in daylight, painted; the dark is its own business.)
-  sunpipes: { light: '#fff8e0', shade: '#7c88c4', rays: 0, sun: 0.4, pool: 0.07, warm: '#ffecc8', top: false },
+  // (the Crystal Cave, render/sunpipes/: lamps of every colour, and the dark is its own business.)
+  sunpipes: { light: '#fff0c8', shade: '#1c3c5e', rays: 0, sun: 0.5, pool: 0.14, warm: '#ffe2b0' },
   throne: { light: '#c9b6ff', shade: '#1f1846', rays: 0, sun: 0.5, pool: 0.22, warm: '#e6dcff' },
   // (The Mochi Show's hall, world/mochi-show.js: a theatre - no daylight, darker toward its edges.)
   showhall: { light: '#ffe2c8', shade: '#160a1e', rays: 0, sun: 0.5, pool: 0, top: false },

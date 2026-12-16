@@ -1,6 +1,8 @@
 // Fox Shrine Path (remade from scratch 2026-12-16, docs/remakes/fox-shrine-path.md; data/maps/shrine.js, `painted:
 // 'ninegates'`). A foxfire lives in every gate on the hill. Walk under one and it comes along; they stand behind you like
 // tails. Bring all nine to the shrine, and it's festival night again for a little while. The tenth gate is nobody's gate.
+// And something runs the whole hill, foot to top and back, that nobody's ever seen (`ran`): all there is of it is its prints,
+// and everything it goes by, stirring.
 //   drawGatesBack     the far view (back.js; scenery.js)
 //   drawGatesGround   the trees, the gates, every ledge and every way up
 //   drawGatesStreet   the things on the floors, the shrine, your tails, the floor (town.js drawStreet)
@@ -11,7 +13,7 @@
 import { paintAhead } from '../bossart/kit.js';
 import { driftOffset } from '../../world/physics.js';
 import { phase } from '../phase.js';
-import { vis, live, remember, blank, toward, near, windy, brush, line, dot, steam, star, ringAt } from '../livekit.js';
+import { vis, live, remember, blank, toward, near, windy, brush, settle, line, dot, steam, ringAt } from '../livekit.js';
 import { layoutOf, thingsOf, PLAQUE } from './layout.js';
 import { drawFar, farPieces, MOON, moonAt } from './back.js';
 import { TAU, lerp, clamp, rgba, hash, at, stand, drop, glow, mod, ease, FIRE, GOLD, MAPLE, GINKGO } from './paint.js';
@@ -23,6 +25,23 @@ import * as S from './shrine.js';
 const isHere = (map) => map?.look?.painted === 'ninegates';
 let L = null;
 const use = (map) => { L = layoutOf(map); };
+
+// ---------- what runs the hill ----------
+// Up the path in `CROSS` seconds, a rest, and back down it. `ran`: how long since it last went by x, and which way it was
+// going; `push` the swing it leaves behind in anything hanging there; `flare` what it does to a flame.
+const CROSS = 9;
+const LEG = CROSS + 2;
+export function ran(x, time) {
+  const t = Math.max(0, time) + LEG;
+  for (let n = Math.floor(t / LEG); ; n--) {
+    const dir = n % 2 ? 1 : -1;
+    const age = t - n * LEG - CROSS * (dir > 0 ? x / L.WIDTH : 1 - x / L.WIDTH);
+    if (age >= 0) return { age, dir };
+    if (n < 0) return { age: 99, dir };
+  }
+}
+const push = (x, time, k = 1) => { const { age, dir } = ran(x, time); return age > 8 ? 0 : -dir * k * settle(age, { freq: 3.1, damp: 0.6 }); };
+const flare = (x, time) => { const { age } = ran(x, time); return age > 6 ? 0 : Math.min(1, age * 6) * Math.exp(-age * 0.9); };
 
 // ---------- the nine flames ----------
 // Which gates' flames are with you, in the order you picked them up; the one the tenth gate's had off you; and when the
@@ -79,25 +98,38 @@ const tailPlace = (you, q, i, n, time) => {
   return [you.x - q.dir * 9 + Math.sin(a) * r, you.y - 16 - Math.cos(a) * r];
 };
 
-// one foxfire: a soft blue drop with a white heart
+// one foxfire: a tongue of blue flame, its tip curling over, a smaller one licking up its side, and a white heart
+const LICKS = [[1.16, FIRE[3], 0.34], [1, FIRE[3], 1], [0.76, FIRE[2], 1], [0.46, FIRE[1], 1], [0.27, FIRE[0], 1]];
 function foxfire(ctx, x, y, r, time, seed = 0, a = 1) {
   if (a < 0.01) return;
-  const f = 1 + 0.12 * Math.sin(time * 7 + seed * 3) + 0.06 * Math.sin(time * 11.3 + seed);
-  const tip = r * 0.34 * Math.sin(time * 4.2 + seed);
-  ctx.save();
-  ctx.globalAlpha *= a;
-  glow(ctx, x, y - r * 0.4, r * 4.4, '#7ce4ff', 0.42);
-  for (const [k, c] of [[1.2, rgba(FIRE[4], 0.5)], [1, FIRE[3]], [0.74, FIRE[2]], [0.44, FIRE[0]]]) {
+  const f = 1 + 0.13 * Math.sin(time * 6.1 + seed * 3) + 0.06 * Math.sin(time * 10.3 + seed);
+  const tip = 0.5 * Math.sin(time * 3.7 + seed) + 0.16 * Math.sin(time * 8.3 + seed * 2);
+  const lick = 0.5 + 0.5 * Math.sin(time * 5.1 + seed * 1.7);
+  const s = Math.sin(seed * 5.3) > 0 ? 1 : -1;
+  const was = ctx.globalAlpha;
+  ctx.globalAlpha = was * a;
+  glow(ctx, x, y - r * 0.5, r * 4.4, '#7ce4ff', 0.4);
+  for (const [k, c, al] of LICKS) {
     const q = r * k;
+    const b = y + r * 0.78 * (1 - k) + r * 0.1;
+    const X = (u) => x + s * u * q;
+    ctx.globalAlpha = was * a * al;
     ctx.fillStyle = c;
     ctx.beginPath();
-    ctx.moveTo(x + tip * k, y - q * 2.1 * f);
-    ctx.bezierCurveTo(x + q * 0.35, y - q * 1.2, x + q, y - q * 0.5, x + q * 0.94, y + q * 0.2);
-    ctx.bezierCurveTo(x + q * 0.8, y + q * 1.06, x - q * 0.8, y + q * 1.06, x - q * 0.94, y + q * 0.2);
-    ctx.bezierCurveTo(x - q, y - q * 0.5, x - q * 0.5, y - q * 1.1, x + tip * k, y - q * 2.1 * f);
+    ctx.moveTo(X(0), b + q * 0.86);
+    ctx.bezierCurveTo(X(0.66), b + q * 0.86, X(1.06), b + q * 0.24, X(0.92), b - q * 0.42);
+    ctx.quadraticCurveTo(X(0.94), b - q * (0.9 + 0.2 * lick), X(1.02 + 0.2 * tip), b - q * (1.16 + 0.5 * lick));
+    ctx.quadraticCurveTo(X(0.5), b - q * (1.1 + 0.2 * lick), X(0.44), b - q * 0.86);
+    ctx.quadraticCurveTo(X(0.42 + tip * 0.3), b - q * 1.7 * f, X(-0.12 + tip), b - q * 2.5 * f);
+    ctx.bezierCurveTo(X(0.06), b - q * 1.5 * f, X(-1.02), b - q * 1.12, X(-0.98), b - q * 0.12);
+    ctx.bezierCurveTo(X(-0.95), b + q * 0.46, X(-0.6), b + q * 0.86, X(0), b + q * 0.86);
     ctx.fill();
   }
-  ctx.restore();
+  // a spark, let go off the top of it
+  const u = mod(time * 0.8 + seed * 0.37, 1);
+  ctx.globalAlpha = was * a * 0.8 * Math.sin(Math.PI * u);
+  dot(ctx, x + s * r * (tip + 0.7 * Math.sin(u * 5 + seed)), y - r * (2.1 + 2 * u), r * 0.17 * (1.3 - u), r * 0.17 * (1.3 - u), FIRE[1]);
+  ctx.globalAlpha = was;
 }
 // your tails: each flame on the end of a ribbon of its own light
 function theTails(ctx, map, time) {
@@ -183,26 +215,26 @@ export function drawGatesGround(ctx, map, cam, width, time) {
   if (L.TEN && see(L.TEN.x - 80, L.TEN.x + 80)) theTen(ctx, map, time);
   if (L.STRAW && see(L.STRAW.x - 20, L.STRAW.x1 + 20)) { at(ctx, W.straw(L.STRAW.w), L.STRAW.mid, L.STRAW.y); for (const u of [-0.42, 0, 0.42]) paper(ctx, map, L.STRAW.mid + u * L.STRAW.w, L.STRAW.y + 20, 1, time); }
   for (const [i, p] of L.LEAVES.entries()) theRaft(ctx, map, p, i, time, see);
-  for (const r of L.ROPES) if (see(r.x - 20, r.x + 20)) { ctx.save(); ctx.translate(r.x, r.top + 1); ctx.rotate(0.006 * Math.sin(time * 0.9 + r.x) + (r.bottom - r.top < 200 ? 0.02 : 0.008) * brush(map, `r${r.x}`, r.x, time, 22)); at(ctx, W.bellrope(r.bottom - r.top), 0, 0); ctx.restore(); }
+  for (const r of L.ROPES) if (see(r.x - 20, r.x + 20)) { ctx.save(); ctx.translate(r.x, r.top + 1); ctx.rotate(0.006 * Math.sin(time * 0.9 + r.x) + (r.bottom - r.top < 200 ? 0.02 : 0.008) * brush(map, `r${r.x}`, r.x, time, 22) + (r.bottom - r.top < 200 ? 0.03 : 0.012) * push(r.x, time)); at(ctx, W.bellrope(r.bottom - r.top), 0, 0); ctx.restore(); }
   theGrass(ctx, map, time, see);
   ctx.restore();
 }
 // a folded paper streamer, stirring
 function paper(ctx, map, x, y, s, time) {
   const w = windy(map, time);
-  at(ctx, G.streamer(), x, y, 0.07 * Math.sin(phase(map, 'ng:paper', time, 1.1 + 4 * w) + x * 0.05) - 0.5 * w + 0.16 * brush(map, `p${Math.round(x)}`, x, time, 30), s);
+  at(ctx, G.streamer(), x, y, 0.07 * Math.sin(phase(map, 'ng:paper', time, 1.1 + 4 * w) + x * 0.05) - 0.5 * w + 0.16 * brush(map, `p${Math.round(x)}`, x, time, 30) + 0.42 * push(x, time), s);
 }
 function theGate(ctx, map, g, time) {
   drop(ctx, G.anyGate(g), g.x, g.y - g.h, g.h);
   for (const [dx, dy, s] of G.STREAMERS(g)) paper(ctx, map, g.x + dx, g.y - g.h + dy, s, time);
-  if (g.n === 3) G.STICK_BELLS.forEach(([dx, dy], i) => at(ctx, G.bell(), g.x + dx, g.y - g.h + dy, 0.14 * Math.sin(time * 1.4 + i * 2) + 0.5 * brush(map, 'g3', g.x, time, 40)));
+  if (g.n === 3) G.STICK_BELLS.forEach(([dx, dy], i) => at(ctx, G.bell(), g.x + dx, g.y - g.h + dy, 0.14 * Math.sin(time * 1.4 + i * 2) + 0.5 * brush(map, 'g3', g.x, time, 40) + 0.7 * push(g.x + dx, time)));
   const [x, y] = flameHome(g);
   const home = atHome(map, g.n, time);
-  const sway = 0.05 * Math.sin(time * 1.1 + g.n) + 0.2 * brush(map, `gate${g.n}`, g.x, time, 30);
+  const sway = 0.05 * Math.sin(time * 1.1 + g.n) + 0.2 * brush(map, `gate${g.n}`, g.x, time, 30) + 0.34 * push(g.x, time);
   ctx.save();
   ctx.translate(x, y - 14);
   ctx.rotate(sway);
-  if (home > 0.01) foxfire(ctx, 0, 14, 4.8 * (0.5 + 0.5 * home), time, g.n, home);
+  if (home > 0.01) foxfire(ctx, 0, 14, 4.8 * (0.5 + 0.5 * home) * (1 + 0.4 * flare(g.x, time)), time, g.n, home);
   at(ctx, G.cage(), 0, 14);
   ctx.restore();
 }
@@ -221,7 +253,8 @@ function theSeven(ctx, map, time) {
     drop(ctx, G.seven(g.h, k % 3), p.x, p.y - g.h, g.h + 8);
     // its lantern lights as you go under it, and takes its time going out
     const q = toward(map, `s7:${k}`, near(map, p.x, p.y, 30, 44) ? 1 : 0, time, near(map, p.x, p.y, 30, 44) ? 5 : 0.7);
-    if (q > 0.02) foxfire(ctx, p.x, p.y - g.h + 36, 3.6, time, k, q * 0.9);
+    const e = Math.max(q, flare(p.x, time));
+    if (e > 0.02) foxfire(ctx, p.x, p.y - g.h + 36, 3.6, time, k, e * 0.9);
     if (k === 4) {
       at(ctx, G.sevenMark(), p.x + 1, p.y - g.h + 16, 0.02 * Math.sin(time));
       if (home > 0.01) foxfire(ctx, p.x, p.y - g.h + 16 + PLAQUE[1] + 12, 4.8, time, 7, home);
@@ -290,7 +323,7 @@ function theRaft(ctx, map, p, i, time, see) {
   const low = toward(map, `raft${i}`, on ? 1 : 0, time, 4);
   [-0.3, 0.02, 0.32].forEach((u, k) => foxfire(ctx, x + u * p.w + 2 * Math.sin(time * 1.4 + k * 2), p.y + 36 + 3 * Math.sin(time * 2 + k * 1.7) - 3 * low, 5.4 + 1.4 * low, time, i * 3 + k));
   at(ctx, W.raft(p.w, i), x, p.y);
-  for (let k = 0; k < 3; k++) { const u = mod(time * 0.6 + k / 3 + i * 0.2, 1); star(ctx, x + (hash(k + i) - 0.5) * p.w * 0.9, p.y + 44 + 26 * u, 3 * (1 - u), 0.7 * (1 - u), '190,244,255'); }
+  for (let k = 0; k < 3; k++) { const u = mod(time * 0.6 + k / 3 + i * 0.2, 1); const e = 1.5 * (1 - u); dot(ctx, x + (hash(k + i) - 0.5) * p.w * 0.9, p.y + 46 + 26 * u, e, e, rgba(FIRE[1], 0.8 * (1 - u))); }
 }
 // pampas and tufts, wherever there's nothing else
 let GRASS = { key: null, list: [] };
@@ -317,7 +350,7 @@ function theGrass(ctx, map, time, see) {
   for (const g of grassOf(map)) {
     if (!see(g.x - 40, g.x + 40)) continue;
     if (!g.tall) { at(ctx, W.tufts(g.v), g.x, g.y + 1, 0, g.s); continue; }
-    const a = 0.075 * Math.sin(p - g.x * 0.013) + 0.03 * Math.sin(p * 1.7 + g.k) + 0.26 * w + 0.2 * brush(map, `gr${g.k}`, g.x, time, 18);
+    const a = 0.075 * Math.sin(p - g.x * 0.013) + 0.03 * Math.sin(p * 1.7 + g.k) + 0.26 * w + 0.2 * brush(map, `gr${g.k}`, g.x, time, 18) + 0.4 * push(g.x, time);
     at(ctx, W.pampas(g.v), g.x, g.y + 2, a, g.s * g.f, g.s);
   }
 }
@@ -363,7 +396,7 @@ function paintFloors(ctx, map, cam, width, time) {
   if (seen(L.BOARD, 70)) {
     const { x, y } = L.BOARD;
     stand(ctx, T.board(), x, y);
-    for (let k = 0; k < 5; k++) at(ctx, T.tag(k % 3), x - 30 + k * 15, y - 37, 0.1 * Math.sin(time * 1.3 + k * 1.7) + 0.4 * brush(map, `tag${k}`, x - 30 + k * 15, time, 16));
+    for (let k = 0; k < 5; k++) at(ctx, T.tag(k % 3), x - 30 + k * 15, y - 37, 0.1 * Math.sin(time * 1.3 + k * 1.7) + 0.4 * brush(map, `tag${k}`, x - 30 + k * 15, time, 16) + 0.5 * push(x - 30 + k * 15, time));
     const u = mod(time * 0.16, 1);
     foxfire(ctx, x - 40 + 80 * u, y - 78 + 2 * Math.sin(time * 3), 3, time, 1, 0.9 * Math.sin(Math.PI * u));
   }
@@ -386,7 +419,7 @@ function paintFloors(ctx, map, cam, width, time) {
     T.PURSES.forEach(([dx, dy], k) => {
       // (one of them wants to go home)
       const hop = k === 2 ? Math.max(0, Math.sin(mod(time, 4.6) * 7)) * (mod(time, 4.6) < 1.8 ? 1 : 0) : 0;
-      at(ctx, T.purse(k), x + dx, y - 66 + dy - hop * 5, 0.07 * Math.sin(time * 1.2 + k * 1.4) + 0.4 * brush(map, `pu${k}`, x + dx, time, 14) + hop * 0.14 * Math.sin(time * 19));
+      at(ctx, T.purse(k), x + dx, y - 66 + dy - hop * 5, 0.07 * Math.sin(time * 1.2 + k * 1.4) + 0.4 * brush(map, `pu${k}`, x + dx, time, 14) + 0.4 * push(x + dx, time) + hop * 0.14 * Math.sin(time * 19));
     });
   }
   if (L.SHRINE && see(L.SHRINE.x - 210, L.SHRINE.x + 210)) theShrine(ctx, map, time);
@@ -424,7 +457,7 @@ function paintFloors(ctx, map, cam, width, time) {
     at(ctx, W.ground(a, prof, b - a, Math.min(...here), L.H - y0 + 48, w), a, y0);
   }
   for (const d of dens()) if (d.next && see(d.x, d.next.x)) theTunnel(ctx, d, time);
-  for (const d of dens()) if (see(d.x - 70, d.x + 70)) theDen(ctx, map, d, time);
+  for (const d of dens()) if (see(d.x - 74, d.x + 74)) theDen(ctx, d, time);
   for (const d of dens()) if (d.next && see(d.x - 60, d.next.x + 60)) theCourier(ctx, d, time);
   if (wet && see(wet[0], wet[1])) theStream(ctx, map, wet, time, see);
   theTails(ctx, map, time);
@@ -439,40 +472,37 @@ function theDoor(ctx, map, d, time) {
     const [x, y] = [d.x - 30 + 60 * hash(k * 3) + 16 * Math.sin(u * 5 + k), d.y - 12 - 86 * hash(k * 5) - 12 * u];
     if (d.peek === 'carnival') dot(ctx, x, y, 2.2, 2.2, rgba(['#ffe694', '#ff9c8c', '#9ce4e0'][k % 3], 0.95 * Math.sin(Math.PI * u))); else dot(ctx, x, y, 2.8, 1.6, rgba(k % 2 ? '#e85c48' : '#fff0b8', 0.95 * Math.sin(Math.PI * u)), u * 8);
   }
-  at(ctx, T.banner(d.label.toUpperCase()), d.x, d.y - T.WAY_UP, 0.012 * Math.sin(time * 1.1));
+  at(ctx, T.banner(d.label.toUpperCase()), d.x, d.y - T.WAY_UP, 0.012 * Math.sin(time * 1.1) + 0.03 * push(d.x, time));
 }
 function theExchange(ctx, map, time) {
   const { x, y } = L.EXCHANGE;
   const h = y - L.ROOF.y;
   const shy = toward(map, 'shy', near(map, x, y, 90) ? 1 : 0, time, 2.6);
-  for (let k = 0; k < 5; k++) at(ctx, T.noren(k === 2 ? 1 : 0), x - 50 + k * 25, y - h + 46, 0.05 * Math.sin(time * 1.2 + k * 0.8) + 0.2 * brush(map, `nor${k}`, x - 50 + k * 25, time, 18));
-  // somebody's working: up over the counter to look at you, then down again
-  at(ctx, T.ears(), x - 4, y - 34 - 11 * ease(shy) - 1.4 * Math.abs(Math.sin(time * 2.6)) * (1 - shy));
+  for (let k = 0; k < 5; k++) at(ctx, T.noren(k === 2 ? 1 : 0), x - 50 + k * 25, y - h + 46, 0.05 * Math.sin(time * 1.2 + k * 0.8) + 0.2 * brush(map, `nor${k}`, x - 50 + k * 25, time, 18) + 0.26 * push(x - 50 + k * 25, time));
   stand(ctx, T.counter(), x, y);
-  // stamp. stamp. stamp.
+  // stamp. stamp. stamp. A little flame's doing it; it goes out, and the stamp sits there, the moment there's somebody to see
   const b = mod(time * 0.62, 1);
   const up = shy > 0.5 ? 0.2 : b < 0.62 ? 1 : b < 0.72 ? 1 - (b - 0.62) * 10 : 0;
   const lift = shy > 0.5 ? 0 : 13 * ease(up);
   at(ctx, W.note(Math.floor(time * 0.62) % 3), x - 4 + (b > 0.86 ? (b - 0.86) * 330 : 0), y - 45, 0, 0.9, 0.5);
   at(ctx, T.stamp(), x - 2, y - 44 - lift);
-  at(ctx, T.paw(), x - 2, y - 58 - lift, 0, 0.9);
-  at(ctx, T.paw(), x - T.EX.paw - 12, y - 47);
+  foxfire(ctx, x - 2, y - 65 - lift, 4.2, time, 2, 1 - ease(shy));
   if (b > 0.72 && b < 0.9 && shy < 0.5) { const e = (b - 0.72) / 0.18; for (const s of [-1, 1]) dot(ctx, x - 2 + s * (7 + 9 * e), y - 45 - 2 * e, 2.6 * (1 - e) + 1, 1.8 * (1 - e) + 0.6, rgba('#fff4dc', 0.9 * (1 - e))); }
   // the scales: leaves on one side, gold on the other, and they do balance, nearly
   const a = 0.16 * Math.sin(time * 0.9) + 0.05 * Math.sin(time * 2.3);
   const [sx, sy] = [x + T.EX.scale[0], y + T.EX.scale[1]];
   at(ctx, T.scales(), sx, sy);
   const arm = [[-14 * Math.cos(a), -14 * Math.sin(a)], [14 * Math.cos(a), 14 * Math.sin(a)]].map(([p, q]) => [sx + p, sy - 24 + q]);
-  line(ctx, arm, '#4c2c34', 3.4);
+  line(ctx, arm, GOLD[4], 2.6);
   line(ctx, arm, GOLD[2], 1.6);
   arm.forEach(([px, py], k) => {
-    for (const d of [-5, 5]) line(ctx, [[px, py], [px + d, py + 10]], '#6c4440', 1);
-    dot(ctx, px, py + 10.6, 6.6, 2.4, '#4c2c34');
+    for (const d of [-5, 5]) line(ctx, [[px, py], [px + d, py + 10]], GOLD[4], 0.9);
+    dot(ctx, px, py + 10.6, 6.2, 2.2, GOLD[4]);
     dot(ctx, px, py + 10, 5.6, 1.6, GOLD[1]);
     if (k) for (const d of [-2.4, 2, 0]) { dot(ctx, px + d, py + (d ? 8.4 : 6), 2.3, 1.5, '#6c4030'); dot(ctx, px + d, py + (d ? 8 : 5.6), 1.7, 1, GOLD[0]); } else at(ctx, W.note(0), px, py + 7.4, 0.2, 0.5, 0.36);
   });
   // its lamp
-  for (const l of L.LAMPS) if (l.art === 'booth') { glow(ctx, l.x, l.y + 3, 46, '#ffd080', 0.5 + 0.05 * Math.sin(time * 6)); ctx.save(); ctx.translate(l.x, l.y - 26); ctx.rotate(0.05 * Math.sin(time * 1.1) + 0.2 * brush(map, 'exl', l.x, time, 30)); at(ctx, S.hanglamp(), 0, 26); ctx.restore(); }
+  for (const l of L.LAMPS) if (l.art === 'booth') { glow(ctx, l.x, l.y + 3, 46, '#ffd080', 0.5 + 0.05 * Math.sin(time * 6)); ctx.save(); ctx.translate(l.x, l.y - 26); ctx.rotate(0.05 * Math.sin(time * 1.1) + 0.2 * brush(map, 'exl', l.x, time, 30) + 0.24 * push(l.x, time)); at(ctx, S.hanglamp(), 0, 26); ctx.restore(); }
 }
 function theFox(ctx, map, f, time) {
   stand(ctx, T.foxbody(f.k), f.x, f.y, 0, f.k ? -1 : 1, 1);
@@ -493,7 +523,7 @@ function theShrine(ctx, map, time) {
   const fs = fest(map, time);
   const s = Math.max(fs, lit ? 0.62 : 0);
   stand(ctx, S.shrine(y - L.EAVES.y, L.EAVES.w), x, y);
-  // the paper doors, lit from inside, and whoever it is
+  // the paper doors, lit from inside, and the nine of them going round behind
   if (s > 0.01) {
     ctx.save();
     ctx.translate(x, y);
@@ -508,8 +538,7 @@ function theShrine(ctx, map, time) {
       for (const k of [-1, 1]) ctx.rect(x + Math.min(k * p0, k * p1), y + q0, p1 - p0, q1 - q0);
       ctx.clip();
       ctx.globalAlpha *= d;
-      const go = Math.sin(time * 0.62);
-      dancer(ctx, x + go * 72, y - 16, time, Math.cos(time * 0.62) >= 0 ? 1 : -1);
+      ringDance(ctx, x, y - 12, time);
       ctx.restore();
     }
     at(ctx, S.frames(), x, y);
@@ -526,9 +555,9 @@ function theShrine(ctx, map, time) {
     ctx.restore();
   } else {
     glow(ctx, x, y - 34, 34, '#7c9cf0', 0.28 + 0.1 * Math.sin(time * 1.2), 40);
-    at(ctx, S.charm(), x, y - 36, 0.03 * Math.sin(time * 1.4) + 0.2 * brush(map, 'charm', x, time, 40));
+    at(ctx, S.charm(), x, y - 36, 0.03 * Math.sin(time * 1.4) + 0.2 * brush(map, 'charm', x, time, 40) + 0.14 * push(x, time));
   }
-  if (bells) for (const [k, dx] of [-84, -52, 52, 84].entries()) at(ctx, G.bell(), x + dx, y - 70 + (k % 3 ? 2 : -4), 0.16 * Math.sin(phase(map, 'ng:bells', time, 1.3 + 3.7 * fs) + k * 1.4), 1);
+  if (bells) for (const [k, dx] of [-84, -52, 52, 84].entries()) at(ctx, G.bell(), x + dx, y - 70 + (k % 3 ? 2 : -4), 0.16 * Math.sin(phase(map, 'ng:bells', time, 1.3 + 3.7 * fs) + k * 1.4) + 0.5 * push(x + dx, time), 1);
   // the nine lanterns (and how many of them you've brought a flame for, when you come up to it)
   const n = tailsOf(map, time).has.length;
   const here = toward(map, 'count', near(map, x, y, 240, 60) ? 1 : 0, time, 1.6);
@@ -538,80 +567,56 @@ function theShrine(ctx, map, time) {
     const q = Math.max(came, lit ? 0.8 : 0, k < n && u == null ? 0.55 * here * (0.8 + 0.2 * Math.sin(time * 3 + k)) : 0);
     ctx.save();
     ctx.translate(x + dx, y + dy);
-    ctx.rotate(0.06 * Math.sin(time * 1.2 + k * 0.9) + 0.14 * brush(map, `la${k}`, x + dx, time, 22));
+    ctx.rotate(0.06 * Math.sin(time * 1.2 + k * 0.9) + 0.14 * brush(map, `la${k}`, x + dx, time, 22) + 0.24 * push(x + dx, time));
     at(ctx, S.lantern(false), 0, 0);
     if (q > 0.01) { glow(ctx, 0, 10, 34, '#8ce8ff', 0.6 * q); ctx.globalAlpha *= q; at(ctx, S.lantern(true), 0, 0); }
     ctx.restore();
   }
 }
-// a shadow with nine tails, dancing by itself
-function dancer(ctx, x, y, time, dir) {
-  const b = Math.abs(Math.sin(time * 2.4));
-  ctx.save();
-  ctx.translate(x, y - 2.5 * b);
-  ctx.scale(dir, 1);
-  ctx.rotate(0.08 * Math.sin(time * 2.4));
-  for (let k = 0; k < 9; k++) at(ctx, S.shadowtail(), -2, 6, ((k - 4) / 4) * (1.3 + 0.16 * Math.sin(time * 1.2)) + 0.09 * Math.sin(time * 2.4 + k * 0.7), 1, 1.02);
-  ctx.scale(1.12, 1.12);
-  at(ctx, S.shadowself(), 0, 0);
-  at(ctx, S.shadowsleeve(), 5, -13, -0.5 + 0.55 * Math.sin(time * 1.2));
-  ctx.save();
-  ctx.scale(-1, 1);
-  at(ctx, S.shadowsleeve(), 5, -13, 0.25 + 0.5 * Math.sin(time * 1.2 + 2));
-  ctx.restore();
-  ctx.restore();
+// the nine flames behind the paper, tall as tails, going round in a ring: two steps and a hop, all together
+function ringDance(ctx, x, y, time) {
+  const ring = Array.from({ length: 9 }, (_, k) => time * 0.5 + (k / 9) * TAU).map((a, k) => [Math.sin(a), Math.cos(a), k]).sort((p, q) => p[1] - q[1]);
+  const b = time * 2.4;
+  const hop = 7 * Math.max(0, Math.sin(b * 2)) ** 2;
+  for (const [p, z, k] of ring) {
+    ctx.save();
+    ctx.translate(x + p * 104, y + 3 * z - hop);
+    ctx.rotate(0.2 * Math.sin(b));
+    ctx.scale(1, 1.35);
+    foxfire(ctx, 0, -8, 10 + 1.4 * z, time, k);
+    ctx.restore();
+  }
 }
-function theDen(ctx, map, d, time) {
+function theDen(ctx, d, time) {
   const { x, y, k } = d;
   at(ctx, W.den(k), x, y);
-  const near1 = near(map, x, y - 66, 60, 20);
+  const b = 0.06 * Math.sin(time * 5.3 + k) + 0.25 * flare(x, time);
   if (k === 0) {
-    glow(ctx, x + 38, y + 4, 26, '#fff0b0', 0.5 + 0.08 * Math.sin(time * 7));
+    glow(ctx, x + 42, y + 8, 30, '#fff0b0', 0.5 + b);
     // another one for the pile
     const u = mod(time * 0.34, 1);
-    if (u < 0.6) at(ctx, W.note(0), x - 6 + 5 * Math.sin(u * 12), y - 18 + 22 * ease(u / 0.6), u * 4, 0.6, 0.4);
-  } else if (k === 1) {
-    at(ctx, G.tail(), x + 18, y + 9, near1 ? 0.5 : 0.75 + 0.12 * Math.sin(time * 1.1), 0.6);
-    if (!near1) for (let i = 0; i < 2; i++) { const u = mod(time * 0.3 + i / 2, 1); zed(ctx, x - 30 + 10 * u, y - 4 - 14 * u, 1.6 + 1.4 * u, Math.sin(Math.PI * u)); }
-  } else {
-    glow(ctx, x, y + 12, 30, '#ff9c50', 0.45 + 0.1 * Math.sin(time * 5.3));
-    steam(ctx, x + 12, y - 4, time, { n: 3, rise: 18, speed: 0.5, r0: 1.4, r1: 3.6, a: 0.7, sway: 3 });
-    at(ctx, G.tail(), x - 40, y + 11, 0.3 + 0.16 * Math.sin(time * 1.5), -0.5, 0.5);
+    if (u < 0.6) at(ctx, W.note(0), x - 5 + 5 * Math.sin(u * 12), y - 20 + 16 * ease(u / 0.6), u * 4, 0.6, 0.4);
+  } else if (k === 1) foxfire(ctx, x + 46, y - 2 + 1.4 * Math.sin(time * 1.3), 3.2, time, d.x, 0.9);
+  else {
+    glow(ctx, x, y + 12, 32, '#ffa45c', 0.4 + b);
+    steam(ctx, x + 18, y - 4, time, { n: 3, rise: 18, speed: 0.5, r0: 1.4, r1: 3.6, a: 0.7, sway: 3 });
   }
 }
 function theTunnel(ctx, d, time) {
   at(ctx, W.tunnel(d.k % 2), d.x, d.y);
   for (const u of [0.32, 0.68]) foxfire(ctx, d.x + u * W.RUN, d.y + W.runY(u) - 20, 2.6, time, u * 9, 0.9);
 }
-// one of them, off next door with a leaf for the pile, and back without it
+// a flame off next door with a leaf for the pile, and back without it
 function theCourier(ctx, d, time) {
   const u = mod(time / 13 + d.k * 0.4, 1);
-  const go = (a) => clamp((u - a) / 0.26, 0, 1);
+  const go = (a) => ease((u - a) / 0.3);
   const out = u < 0.5;
-  const s = out ? go(0.06) : go(0.56);
-  const running = s > 0 && s < 1;
-  const v = 0.07 + 0.86 * (out ? s : 1 - s);
-  const [x, y] = [d.x + v * W.RUN, d.y + W.runY(v)];
-  const p = time * 15;
-  const dir = out ? 1 : -1;
-  const hop = running ? 1.6 * Math.abs(Math.sin(p)) : 0;
-  ctx.save();
-  ctx.translate(x, y - 5 - hop);
-  ctx.scale(running ? dir : -dir, 1);
-  ctx.rotate(running ? 0.1 * Math.sin(p * 2) : 0);
-  for (const [lx, q] of [[-6, 0], [-3.4, 0.9], [4, 2.4], [6.4, 3.2]]) { const a = running ? 4.4 * Math.sin(p + q) : 0; line(ctx, [[lx, -3], [lx + a * 0.6, 1.4], [lx + a, 4.6 + hop * 0.4]], '#2c1828', 3.6); line(ctx, [[lx, -3], [lx + a * 0.6, 1.4], [lx + a, 4.2 + hop * 0.4]], '#5c3440', 1.9); }
-  at(ctx, W.courier(), 0, 0);
-  if (out || (!running && u < 0.56)) at(ctx, W.note(d.k % 3), 22, -5, 0.6 + 0.2 * Math.sin(p), 0.72);
-  ctx.restore();
-  if (running) for (let k = 0; k < 3; k++) { const e = mod(time * 3 + k / 3, 1); dot(ctx, x - dir * (12 + 12 * e), y - 1 - 4 * e, 1 + 2 * (1 - e), 0.8 + 1.4 * (1 - e), rgba('#ffdca8', 0.5 * (1 - e))); }
-}
-function zed(ctx, x, y, r, a) {
-  const z = [[x - r, y - r], [x + r, y - r], [x - r, y + r], [x + r, y + r]];
-  ctx.save();
-  ctx.globalAlpha *= a;
-  line(ctx, z, '#2c1c28', 2.6);
-  line(ctx, z, '#ffffff', 1.2);
-  ctx.restore();
+  const s = out ? go(0.06) : 1 - go(0.56);
+  const v = 0.1 + 0.8 * s;
+  const [x, y] = [d.x + v * W.RUN, d.y + W.runY(v) - 11 + 2 * Math.sin(time * 3.4 + d.k)];
+  const gone = Math.min(1, u / 0.06, (1 - u) / 0.06);
+  if (out) at(ctx, W.note(d.k % 3), x + 2, y + 8, 0.5 * Math.sin(time * 2.6), 0.72);
+  foxfire(ctx, x, y - 2, 4, time, d.k + 4, gone);
 }
 function theStream(ctx, map, [a, b, y], time, see) {
   const go = phase(map, 'ng:stream', time, 16);
@@ -678,23 +683,18 @@ export function drawGatesLife(ctx, map, cam, width, height, time) {
     const t = Math.sin(time * 1.7 + k * 2);
     dot(ctx, x + 9 * t, y, 3.4, 1.4 + 1.4 * Math.abs(t), [MAPLE[2], GINKGO[2], MAPLE[1], MAPLE[3]][k % 4], t * 0.9 + k);
   }
-  // paw prints: they come on one at a time, up the path, round, and back down it again
-  for (const [i, [a, b, y]] of L.FLATS.entries()) {
-    if ((wet && a === wet[0]) || !see(a, b)) continue;
-    const m = (a + b) / 2;
-    const n = 26;
-    const s = mod(time * 2.6 + i * 9, n * 2 + 12);
-    for (let k = 0; k < n * 2; k++) {
-      const old = s - k;
-      if (old < 0 || old > 11) continue;
-      const u = k < n ? k / n : 2 - k / n;
-      const x = m - 120 + 240 * u;
-      if (x < a + 20 || x > b - 20) continue;
-      const q = (1 - old / 11) * Math.min(1, old * 3);
-      const py = y + 3 + (k % 2) * 2.6;
-      dot(ctx, x, py, 3, 1.8, rgba(FIRE[3], 0.75 * q));
-      for (const d of [-2.4, 0, 2.4]) dot(ctx, x + d + (k < n ? 2.6 : -2.6), py - 1.4 + Math.abs(d) * 0.2, 1, 0.8, rgba(FIRE[2], 0.9 * q));
-    }
+  // what runs the hill: a print lit up under every step of it, going out one by one behind it, and leaves thrown up as it goes
+  const PACE = 24;
+  for (let k = Math.max(1, Math.floor((cam.x - 20) / PACE)); k * PACE < Math.min(L.WIDTH, cam.x + width + 20); k++) {
+    const x = k * PACE;
+    const { age, dir } = ran(x, time);
+    if (age > 4.5 || (wet && x > wet[0] && x < wet[1])) continue;
+    const q = Math.min(1, age * 8) * (1 - age / 4.5);
+    const y = L.groundY(x);
+    const py = y + 3 + (k % 2) * 2.6;
+    dot(ctx, x, py, 3.1, 1.9, rgba(FIRE[3], 0.85 * q));
+    for (const d of [-2.4, 0, 2.4]) dot(ctx, x + d + dir * 2.6, py - 1.4 + Math.abs(d) * 0.2, 1.1, 0.85, rgba(FIRE[2], 0.95 * q));
+    if (k % 2 && age < 1.7) { const u = age / 1.7; const c = hash(k); at(ctx, W.note(k % 3), x + dir * (10 + 34 * c) * u, y - 3 - (22 + 26 * c) * Math.sin(Math.PI * Math.min(1, u * 1.06)), u * 9 * dir + k, 0.8 * Math.min(1, (1 - u) * 6), 0.8 * Math.min(1, (1 - u) * 6) * (0.4 + 0.6 * Math.abs(Math.cos(u * 8 + k)))); }
   }
   // festival night: gold leaves off the roof, and a hundred little flames up out of the grass
   const f = fest(map, time);

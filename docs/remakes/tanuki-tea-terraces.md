@@ -19,7 +19,10 @@ three little clay animals turn gold and hold up marks. From the top it's 10, 10,
 - Bubble tea with a pearl you bounce on; five kettles that boil in turn, one blowing a steam ride; a lemon tree that turns
   the blue flower tea pink; the pickers' strike (TEA BREAK); a whisk that goes round a matcha bowl and leaves a picture in
   the froth; three pots whose flowers open as you come near; a tower of cups filling each other; a sand timer that turns
-  itself over; steamers with buns looking out; a bamboo arm dunking a tea bag; ants making off with the sugar.
+  itself over; steamers with buns in them; a bamboo arm dunking a tea bag; a wall of sugar with
+  tea running down it.
+- About every fifteen seconds the pot hiccups in its sleep: its hat jumps, a gulp of tea goes down the whole mountain, and
+  every lid, cup, string and sign it passes rattles and settles.
 - A teacup on a line carries you from one hill to the other.
 - When the Grand Kettle is awake the hat is off and the lamp in the pot is lit.
 
@@ -40,3 +43,12 @@ the cup both ways, the lemon, the pearl, the steam. Looked at by day, night, in 
 
 The tea quests still talk about kettle lids, lanterns and tanuki pickers, from before the monsters changed to Whisk
 Spiders, Merkids and goats. The story was left as it is.
+
+## Art pass (2026-12-16, later the same day)
+
+Outlines thin and in each thing's own deeper colour; words and numbers painted in wet cobalt, the place's own hand; the
+hills as long clipped runs of tea with a breeze crossing them; stone ledges; a calm path of mended china; the far view one
+blue-and-white painting in washes, with a night of its own (white on cobalt); steam in brushstrokes; the falls smooth.
+Taken out: the ants, the two painted birds, the three painted people, the cracks in the sky, the broken bits in the soil,
+most of the ferns. Nothing moved: the same ledges, doors and ropes.
+Not done again after it: the walk with real keys, the scenes, the full test suite.

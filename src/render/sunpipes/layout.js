@@ -108,10 +108,10 @@ export function sourcesOf(map) {
 
 // The far view (back.js), nearest last: `f` how much each layer moves with you.
 export const BACK = [
-  { name: 'the inside of the hill, with the light coming through it', f: 0, life: 'soft bars of sun wander across it; in the dark, a sleeper made of glow-worms breathes' },
-  { name: 'a hall of pale pillars with great crystals in it', f: 0.07, life: 'a glint runs up one after another' },
-  { name: 'one long pipe of his, with lamps on it', f: 0.16, life: 'light goes along it' },
-  { name: 'the nearest pillar, thick as a tower', f: 0.32, life: 'dust of light comes down between them' },
+  { name: 'the inside of the hill, with the light coming through it', f: 0, life: 'it brightens when the sun comes round; in the dark, a sleeper made of glow-worms breathes, and light runs along its fur' },
+  { name: 'great crystals, far off', f: 0.07, life: 'a glint runs up one after another, and shafts of daylight wander over them' },
+  { name: 'more of his pipes, slung from the roof', f: 0.16, life: 'light goes along them, and a lamp here and there swings' },
+  { name: 'crystals and columns', f: 0.32, life: 'they are wet, and light slides down their folds, and dust of it comes down between' },
 ];
 // The door rules: every door stands on a floor with room either side.
 export const DOOR_ROOM = 70;
