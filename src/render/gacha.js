@@ -27,7 +27,7 @@ const SPROUT = { id: 'sprout', base: '#7fd17a', trim: '#ffd23f', lid: '#ff9ec0',
 // Pastel Harbor's: lighthouse red with gold, white and navy, its capsules the colours of the set.
 const HARBOR = { id: 'harbor', base: '#e86a6a', trim: '#ffd23f', lid: '#ffffff', gem: '#2e4a7a', capsules: ['#e8484a', '#ffffff', '#2e4a7a', '#ffd23f', '#8fd3ff', '#ffb38a'] };
 // Ember Crag's: obsidian with gold, glowing lava gems, capsules in molten colours.
-const CRAG = { id: 'crag', base: '#3a2e44', trim: '#ffcf4a', lid: '#ff7a2a', gem: '#ff5a1a', capsules: ['#ff5a1a', '#ffcf4a', '#2a2232', '#ff9a3a', '#fff0a0', '#c83a2a'] };
+const CRAG = { id: 'crag', base: '#3a2e44', trim: '#ffcf4a', lid: '#ff7a2a', gem: '#ff5a1a', capsules: ['#ff7a4a', '#ffd46a', '#9c6cae', '#ffa65a', '#fff0b0', '#e05c5c'] };
 // Coinbridge's: road-worn wood and brass for the wandering peddler, capsules like wares and coins.
 const COINBRIDGE = { id: 'coinbridge', base: '#8a5a3a', trim: '#ffcf4a', lid: '#5a7a5a', gem: '#c8502a', capsules: ['#ffcf4a', '#c8502a', '#5a7a5a', '#e0c070', '#fff0c0', '#8a5a3a'] };
 // Moonleaf Grove's: midnight blue and silver with cyan moonlight, capsules like the night sky.

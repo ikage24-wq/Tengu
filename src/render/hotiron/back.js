@@ -1,119 +1,239 @@
-// Ember Crag's far view (layout.js BACK), far to near: a warm sky with smoke rings going up it, the crags she worked among, the
-// shelf where the rest of her kitchen stands with people living in it, and the slag bank behind the street.
+// Behind Ember Crag: a warm evening with no wind in it. Far off the crags she worked among, one of them the anvil she began
+// on; then the heather valley where the rest of her kitchen stands, so big that villages have grown up round its feet; then
+// the heather bank behind the street. Smoke goes straight up and spreads out soft. All of it is softer and paler than the
+// street, and every piece has a night side (`n`). Layers and how much each moves with you: layout.js BACK.
+import { TAU, piece, poly, ell, cr, lin, rad, rgba, mixHex, ribbon, lerp, clamp } from '../bossart/kit.js';
+import { cloudTower, softTree, crown, house } from '../farkit.js';
 import { phase } from '../phase.js';
-import { line, dot } from '../livekit.js';
-import { TAU, piece, poly, ell, cr, lin, rad, rgba, mixHex, lerp, clamp, HOT, hash, rect, smooth, rounded, both, glow } from './paint.js';
+import { HOT, hash, rect, soft, both, glow } from './paint.js';
 import { BACK } from './layout.js';
 
 const F = BACK.map((b) => b.f);
+const FAR = { lw: 0.01 };
 const mod = (v, n) => ((v % n) + n) % n;
-const O = { out: '#8f7fb4', lw: 1.2 };
+// a line that comes round to where it began: `waves` [height, how many in `w`, where it starts]
+const roll = (w, waves) => (x) => waves.reduce((s, [a, k, p]) => s + a * Math.sin((x / w) * TAU * k + p), 0);
+const runOf = (w, f, step = 12) => Array.from({ length: Math.round((w + 48) / step) + 1 }, (_, i) => [-24 + i * step, f(-24 + i * step)]);
+// the night laid over a finished piece, its lights left out
+const nightfall = (P, [x0, y0, x1, y1], a, b, ka, kb) => P.detail(rect(x0, y0, x1 - x0, y1 - y0), lin(0, y0, 0, y1, [[0, rgba(a, ka)], [1, rgba(b, kb)]]), { comp: 'source-atop' });
 
-const sky = (w) => piece(`hi:sky:${w}:far`, [-4, -4, w + 4, 364], (P) => {
-  P.detail(rect(-4, -4, w + 8, 368), lin(0, 0, 0, 360, [[0, '#8fa0e4'], [0.28, '#c0b0e4'], [0.5, '#f4c4d0'], [0.68, '#ffdcb4'], [1, '#ffeac8']]));
-}, O);
-const sun = () => piece('hi:sun:far', [-130, -130, 130, 130], (P) => {
-  P.detail(ell(0, 0, 128, 128), rad(0, 0, 128, [[0, rgba('#fff6d0', 0.95)], [0.24, rgba('#ffe6ac', 0.6)], [1, rgba('#ffd8a0', 0)]]));
-  P.detail(ell(0, 0, 30, 30), '#fffbe6');
-}, O);
+const sky = (w) => piece(`hi:sky:${w}:far`, [0, 0, w, 360], (P) => {
+  P.detail(rect(0, 0, w, 360), lin(0, 0, 0, 360, [[0, '#8cb0ee'], [0.2, '#b0bcf2'], [0.38, '#dcc2ec'], [0.54, '#ffc8cc'], [0.68, '#ffd8b0'], [1, '#ffe8bc']]));
+}, FAR);
+const sun = () => piece('hi:sun:far', [-200, -200, 200, 200], (P) => {
+  P.detail(ell(0, 0, 198, 198), rad(0, 0, 198, [[0, rgba('#fff4c4', 0.9)], [0.2, rgba('#ffe09c', 0.5)], [0.55, rgba('#ffcf9c', 0.2)], [1, rgba('#ffc8a8', 0)]]));
+  P.detail(ell(0, 0, 25, 25), rad(0, -6, 34, [[0, '#fffdee'], [0.7, '#fff3c4'], [1, '#ffe29c']]));
+}, FAR);
 
-// ---------- her crags ----------
-// 0 an anvil of a mountain, 1 stacked blocks, 2 a crag with tongs left leaning on it, 3 low saddle
-const CW = 380;
-const FAR = ['#b6a4d8', '#a491cc', '#917cbc'];
-export const crag = (k) => piece(`hi:crag:${k}:far`, [-40, -190, CW + 40, 330], (P) => {
-  const fill = lin(0, -170, 0, 60, [[0, FAR[2]], [0.5, FAR[1]], [1, mixHex(FAR[0], '#ffd8c4', 0.5)]]);
-  const top = [
-    [[-40, 10], [10, -30], [46, -40], [52, -96], [20, -116], [-6, -140], [60, -150], [250, -150], [300, -126], [250, -100], [244, -50], [300, -34], [360, 4], [420, 14]],
-    [[-40, 14], [20, -20], [30, -74], [84, -80], [90, -128], [166, -134], [172, -70], [226, -66], [236, -104], [300, -100], [312, -24], [372, 0], [420, 10]],
-    [[-40, 14], [40, -10], [70, -60], [120, -70], [132, -118], [214, -124], [230, -60], [284, -44], [340, -6], [420, 14]],
-    [[-40, 10], [50, -20], [104, -50], [180, -56], [260, -30], [330, -36], [420, 10]],
-  ][k];
-  if (k === 2) for (const l of [[[150, -60], [196, -150], [236, -186]], [[250, -50], [206, -140], [186, -188]]]) P.stroke(cr(l, false, 8), FAR[2], 9);
-  const b = P.add(poly([...rounded(top, 14), [420, 330], [-40, 330]]), fill, true, { lw: 1.4, lc: '#8672b4' });
-  for (let i = 0; i < 9; i++) { const [x, y] = [20 + 340 * hash(k * 9 + i), -20 - 90 * hash(k * 5 + i * 2)]; P.stroke([[x, y], [x + 8, y + 26], [x + 2, y + 60]], rgba('#7c68ac', 0.35), 3, { clip: b }); }
-  P.stroke(rounded(top, 14).map(([x, y]) => [x + 1, y + 4]), rgba('#ffe4dc', 0.55), 4, { clip: b });
-}, O);
-// where the fire shows in each: [x, y, size]
-const VENTS = [[[150, -62, 16], [96, -30, 9]], [[130, -96, 12], [268, -70, 9]], [[174, -86, 13]], [[140, -30, 10]]];
+// ---------- the clouds ----------
+const HEAPS = [
+  [150, 60, [-0.5, 0.6, 0.3], [0, 1, 0.32], [0.5, 0.66, 0.3]],
+  [112, 40, [-0.36, 1, 0.36], [0.36, 0.66, 0.34]],
+  [84, 20, [-0.4, 0.6, 0.34], [0.2, 1, 0.4]],
+];
+const heap = (k, n) => piece(`hi:heap:${k}:${n}:far`, [-HEAPS[k][0] * 1.3, -HEAPS[k][1] * 1.26, HEAPS[k][0] * 1.3, 16], (P) => {
+  if (n) cloudTower(P, HEAPS[k], k + 5, { tones: ['#8c8cd4', '#7470be', '#5c56a2', '#4e4890'], shade: '44,36,108', light: '214,198,255', thin: 0.4, dark: 0.18, lit: 0.3 });
+  else cloudTower(P, HEAPS[k], k + 5, { tones: ['#fffaf0', '#ffe8dc', '#fcc8cc', '#e6b4dc'], shade: '190,130,200', light: '255,244,216', thin: 0.4, dark: 0.08, lit: 0.58 });
+}, FAR);
+// [which, along, how high, size]
+const CLOUDS = [[0, 250, 176, 1.15], [1, 620, 120, 0.9], [2, 60, 74, 1], [0, 2 * 490, 190, 0.95], [2, 830, 60, 0.8]];
+const CLOUDW = 2 * 600;
 
-// ---------- her shelf ----------
-// 0 kettle, 1 pans on hooks, 2 flat iron, 3 pot with a lid, 4 the trip hammer's mill, 5 a jug and a grater
-const SW = 250;
-const S = { hi: '#f8dce0', a: ['#d8909c', '#b86c88', '#965278'], b: ['#8f9ad0', '#6f78b8', '#545a9c'], c: ['#f0bc88', '#d0906c', '#a86a64'], d: ['#8cc0c4', '#6498ac', '#4c7494'], lc: '#584480', rock: ['#b494c4', '#9474b0', '#7c5e9e'] };
-export const WIN = [[[-22, -56], [4, -60], [26, -52]], [[-62, -34], [60, -30]], [[-34, -30], [-6, -32], [22, -34]], [[-30, -44], [0, -46], [30, -42], [-16, -22], [16, -22]], [[-36, -50], [-12, -50]], [[-38, -62], [-38, -36], [32, -66], [44, -48], [32, -30]]];
-export const ware = (k) => piece(`hi:ware:${k}:mid`, [-SW / 2 - 30, -190, SW / 2 + 30, 340], (P) => {
-  // the ledge it stands on, steps down it
-  const e = [[-SW / 2 - 26, 2], [-SW / 2, -2], [-60, 1], [0, -2], [64, 1], [SW / 2, -2], [SW / 2 + 26, 2]];
-  const r = P.add(poly([...e, [SW / 2 + 26, 340], [-SW / 2 - 26, 340]]), lin(0, 0, 0, 240, [[0, S.rock[0]], [0.35, S.rock[1]], [1, S.rock[2]]]), false);
-  for (let i = 0; i < 16; i++) { const [x, y] = [-130 + 260 * hash(k * 11 + i), 24 + 200 * hash(k * 7 + i * 3)]; P.detail(poly(rounded([[x - 26, y], [x + 24, y - 4], [x + 28, y + 24], [x - 22, y + 26]], 8)), rgba(i % 2 ? S.hi : S.rock[2], 0.17), { clip: r }); }
-  P.stroke(e.map(([x, y]) => [x, y + 2]), rgba(S.hi, 0.9), 5, { clip: r });
-  const shade = (C, x0, x1) => lin(x0, 0, x1, 0, [[0, C[0]], [0.3, mixHex(C[0], S.hi, 0.35)], [0.6, C[1]], [1, C[2]]]);
-  const add = (pts, C, x0 = -50, x1 = 50, q = 8) => P.add(poly(rounded(pts, q)), shade(C, x0, x1), true, { lw: 2, lc: S.lc });
-  const tube = (l, C, w) => { P.stroke(cr(l, false, 8), S.lc, w + 4); P.stroke(cr(l, false, 8), C[1], w); P.stroke(cr(l, false, 8).map(([x, y]) => [x - 1, y - w * 0.22]), C[0], w * 0.3); };
-  if (k === 0) { tube([[-34, -86], [-30, -126], [30, -126], [34, -86]], S.b, 8); tube([[44, -34], [70, -46], [78, -80], [94, -88]], S.a, 13); add([[-54, 4], [-60, -40], [-40, -84], [40, -84], [60, -40], [54, 4]], S.a, -60, 60, 18);  }
-  if (k === 1) { P.stroke([[-96, 0], [-96, -118], [96, -118], [96, 0]], S.lc, 10); P.stroke([[-96, 0], [-96, -118], [96, -118], [96, 0]], S.c[1], 6);  }
-  if (k === 2) { tube([[-40, -52], [-34, -88], [34, -88], [40, -52]], S.c, 11); add([[-62, 4], [-62, -14], [-50, -50], [44, -50], [88, -12], [88, 4]], S.b, -62, 88, 9); P.stroke([[-62, -8], [88, -8]], rgba(S.hi, 0.7), 3); }
-  if (k === 3) { for (const s of [-1, 1]) tube([[s * 52, -48], [s * 70, -46], [s * 70, -30], [s * 52, -28]], S.c, 7); add([[-54, 4], [-56, -62], [56, -62], [54, 4]], S.c, -56, 56, 12); add([[-60, -60], [-46, -78], [46, -78], [60, -60]], S.a, -60, 60, 8); add([[-8, -78], [8, -78], [8, -90], [-8, -90]], S.b, -8, 8, 5); }
-  if (k === 4) { add([[-60, 4], [-60, -72], [4, -72], [4, 4]], S.d, -60, 4, 5); add([[-72, -68], [-28, -104], [16, -68]], S.a, -72, 16, 5); add([[46, 4], [46, -12], [92, -12], [92, 4]], S.b, 46, 92, 4); P.stroke([[20, 2], [20, -50]], S.lc, 11); P.stroke([[20, 2], [20, -50]], S.c[1], 7); }
-  if (k === 5) { tube([[-14, -82], [10, -76], [10, -40], [-14, -32]], S.d, 8); add([[-60, 4], [-64, -40], [-50, -76], [-56, -100], [-10, -100], [-18, -76], [-8, -40], [-12, 4]], S.d, -64, -8, 10); add([[18, 4], [26, -88], [62, -88], [72, 4]], S.b, 18, 72, 5); tube([[32, -88], [34, -108], [54, -108], [56, -88]], S.c, 5); for (let y = -76; y < -8; y += 10) for (const x of [38, 50]) P.detail(ell(x, y, 2.4, 1.8), rgba(S.b[2], 0.8)); }
-  if (k !== 1) for (const [x, y] of WIN[k]) { P.add(poly(rounded([[x - 4.6, y + 6], [x - 4.6, y - 6], [x + 4.6, y - 6], [x + 4.6, y + 6]], 2)), '#ffeab0', true, { lw: 1.6, lc: S.lc }); P.stroke([[x, y - 6], [x, y + 6]], S.lc, 1); }
-  // a way up from the ledge below, and a line of washing to next door
-  P.stroke([[-100, 0], [-94, 60]], S.lc, 1.4); P.stroke([[-90, 0], [-84, 60]], S.lc, 1.4); for (let y = 6; y < 60; y += 8) P.stroke([[-99 + y * 0.1, y], [-89 + y * 0.1, y]], S.lc, 1.2);
-}, O);
-// what moves on them: the pans on their hooks (from the hook at (0, 0)), the kettle's lid (its rim at (0, 0)), a bucket on the line
-const PANS = [[-62, 30, 'b'], [2, 22, 'c'], [60, 33, 'a']];
-const pan = (i) => piece(`hi:pan:${i}:mid`, [-40, -6, 40, 122], (P) => {
-  const [, R, q] = PANS[i];
-  const C = S[q];
-  P.stroke([[0, 0], [0, 78 - R]], S.lc, 9); P.stroke([[0, 0], [0, 78 - R]], C[1], 5);
-  P.add(ell(0, 80, R, R), lin(-R, 0, R, 0, [[0, C[0]], [0.3, mixHex(C[0], S.hi, 0.35)], [0.6, C[1]], [1, C[2]]]), true, { lw: 2, lc: S.lc }); P.detail(ell(0, 80, R * 0.74, R * 0.74), rgba(C[2], 0.45));
-  if (i !== 1) { P.add(poly(rounded([[-4.6, 86], [-4.6, 74], [4.6, 74], [4.6, 86]], 2)), '#ffeab0', true, { lw: 1.6, lc: S.lc }); P.stroke([[0, 74], [0, 86]], S.lc, 1); }
-}, O);
-const kettlelid = () => piece('hi:kettlelid:mid', [-40, -32, 40, 8], (P) => {
-  P.add(poly(rounded([[-30, 4], [30, 4], [20, -10], [-20, -10]], 6)), lin(-30, 0, 30, 0, [[0, S.a[0]], [0.3, mixHex(S.a[0], S.hi, 0.35)], [0.6, S.a[1]], [1, S.a[2]]]), true, { lw: 2, lc: S.lc });
-  P.add(poly(rounded([[-7, -8], [7, -8], [7, -20], [-7, -20]], 5)), S.c[1], true, { lw: 2, lc: S.lc });
-}, O);
-const bucket = (i) => piece(`hi:bucket:${i}:mid`, [-16, -4, 16, 32], (P) => {
-  P.stroke([[0, 0], [0, 7]], S.lc, 2.4); P.stroke([[-8, 14], [0, 6], [8, 14]], S.lc, 2);
-  P.add(smooth([[-7, 13], [-3, 10], [3, 9], [7, 13], [4, 16], [-4, 16]], 4), i ? '#ffcf8a' : S.rock[2], true, { lw: 1.4, lc: S.lc });
-  P.add(poly(rounded([[-10, 14], [10, 14], [7, 27], [-7, 27]], 3)), lin(-10, 0, 10, 0, [[0, S.b[0]], [1, S.b[2]]]), true, { lw: 1.8, lc: S.lc });
-}, O);
-const ham = () => piece('hi:triphammer:mid', [-60, -16, 60, 22], (P) => {
-  P.stroke([[-46, 0], [40, 0]], S.lc, 11); P.stroke([[-46, 0], [40, 0]], S.c[1], 7);
-  P.add(poly(rounded([[32, -10], [54, -10], [54, 18], [32, 18]], 4)), lin(32, 0, 54, 0, [[0, S.b[0]], [1, S.b[2]]]), true, { lw: 2, lc: S.lc });
-}, O);
-
-// ---------- the slag bank ----------
-const BW = 420;
-const M = ['#8a70b0', '#6f5699', '#563f80', '#432f6a'];
-export const bank = (k) => piece(`hi:bank:${k}:mid`, [-24, -86, BW + 24, 320], (P) => {
-  const t = [[[-24, 0], [0, 0], [50, -16], [110, -34], [180, -22], [250, -6], [330, -18], [390, -3], [420, 0], [444, 0]], [[-24, 0], [0, 0], [60, -8], [120, -24], [220, -50], [300, -36], [370, -10], [420, 0], [444, 0]], [[-24, 0], [0, 0], [56, -24], [130, -14], [210, -8], [300, -30], [374, -16], [420, 0], [444, 0]]][k];
-  const top = cr(t, false, 8);
-  // what's stuck in it: a nail, a spoon, a hoop
-  const st = (l, w, c) => { P.stroke(l, '#33235a', w + 4); P.stroke(l, c, w); P.stroke(l.map(([x, y]) => [x - w * 0.2, y - 1]), rgba('#e4d4f4', 0.5), w * 0.24); };
-  if (k === 0) { st([[128, 6], [150, -62]], 9, M[1]); st([[138, -66], [164, -58]], 8, M[1]); }
-  if (k === 1) { st([[96, 10], [78, -44]], 6, M[1]); P.add(ell(73, -58, 13, 19, -0.3), M[1], true, { lw: 2, lc: '#33235a' }); P.detail(ell(71, -60, 8, 13, -0.3), rgba(M[3], 0.6)); }
-  if (k === 2) st(Array.from({ length: 16 }, (_, i) => [300 + Math.cos(Math.PI + i * 0.21) * 34, -14 + Math.sin(Math.PI + i * 0.21) * 40]), 8, M[1]);
-  const b = P.add(poly([...top, [BW + 24, 320], [-24, 320]]), lin(0, -50, 0, 150, [[0, M[0]], [0.4, M[1]], [1, M[2]]]), false);
-  for (let i = 0; i < 34; i++) {
-    const x = -10 + BW * hash(k * 13 + i);
-    const y = 6 + 150 * hash(k * 3 + i * 1.7);
-    const s = 9 + 12 * hash(i + k * 2);
-    const c = P.detail(smooth(Array.from({ length: 7 }, (_, j) => [x + Math.cos(j * 0.9) * s * (0.8 + 0.4 * hash(i + j)) * 1.2, y + Math.sin(j * 0.9) * s * 0.8]), 4), rgba(i % 3 ? M[0] : M[3], 0.4), { clip: b });
-    P.stroke([[x - s, y - s * 0.4], [x, y - s * 0.7], [x + s, y - s * 0.3]], rgba('#e0c8ec', 0.35), 2, { clip: c });
+// ---------- the crags ----------
+const CW = 2 * 480;
+// one crag: its outline, lit along its shoulders by the low sun, going down into the evening's mist
+function crag(P, pts, c0, c1, seed, q = 6) {
+  const o = cr(pts, false, q);
+  const ys = o.map((p) => p[1]);
+  const [x0, x1, y0] = [o[0][0], o.at(-1)[0], Math.min(...ys)];
+  const b = P.detail(poly([...o, [x1, 170], [x0, 170]]), lin(0, y0, 0, 60, [[0, c0], [1, c1]]));
+  // folds going down it, and the light on every shoulder that faces the sun
+  for (let k = 0; k < 7; k++) {
+    const i = Math.floor(o.length * (0.12 + 0.76 * ((k + hash(seed + k) * 0.8) / 7)));
+    const [x, y] = o[i];
+    const l = 34 + 60 * hash(seed + k * 3);
+    P.detail(poly(ribbon([[x, y - 4], [x - 8 + 14 * hash(k + seed), y + l * 0.5], [x - 14 + 34 * hash(k * 5 + seed), y + l]], (u) => 22 * (1 - u) + 3, { n: 5 })), rgba(k % 2 ? '#ffe4cc' : '#8468b4', k % 2 ? 0.2 : 0.16), { clip: b, blur: 4.5 });
   }
-  P.stroke(top.map(([x, y]) => [x, y + 2]), rgba('#f4d4dc', 0.75), 4.4, { clip: b });
-}, O);
-// the channel the melt runs down, in each bank: from its lip to the street
-const RUN = [[[204, 14], [199, 32], [222, 52], [214, 90]], [[298, -10], [287, 14], [306, 46], [292, 96]], [[152, 10], [163, 32], [146, 60], [156, 100]]].map((l) => cr(l, false, 8));
+  P.stroke(o.map(([x, y]) => [x, y + 2]), rgba('#ffeccc', 0.5), 7, { clip: b, blur: 2.4 });
+  return b;
+}
+const crags = (n) => piece(`hi:crags:${n}:far`, [0, -190, CW, 170], (P) => {
+  for (const o of [-CW, 0, CW]) {
+    const at = (l) => l.map(([x, y]) => [x + o, y]);
+    crag(P, at([[-60, 40], [30, 4], [110, -34], [160, -62], [214, -30], [300, -10], [420, -22], [500, -56], [548, -78], [604, -44], [700, -8], [800, -40], [850, -50], [900, -20], [2 * 505, 40]]), '#dcb4dc', '#ffd8d0', 3 + o);
+  }
+  for (const o of [-CW, 0, CW]) {
+    const at = (l) => l.map(([x, y]) => [x + o, y]);
+    // the anvil: horn to the east, heel to the west, a waist, broad feet going out into the hills; its beds lie level in it
+    const av = at([[120, 64], [186, 34], [222, 14], [238, -12], [240, -36], [226, -50], [204, -58], [196, -72], [198, -92], [208, -98], [300, -100], [366, -99], [404, -92], [436, -80], [448, -70], [436, -62], [396, -54], [368, -45], [356, -30], [364, -6], [394, 16], [440, 38], [500, 64]]);
+    const b = crag(P, av, '#c0a0da', '#f6c4cc', 11 + o);
+    for (const [y, c, a] of [[-82, '#8c70bc', 0.2], [-66, '#ffe4d0', 0.24], [-50, '#8c70bc', 0.18], [-26, '#ffe4d0', 0.22], [-6, '#8c70bc', 0.14]]) P.stroke(cr([[190 + o, y + 2], [260 + o, y - 1], [340 + o, y + 2], [440 + o, y - 2]], false, 5), rgba(c, a), 8, { clip: b, blur: 2.4 });
+    P.stroke([[206 + o, -97], [300 + o, -99], [400 + o, -92]], rgba('#fff4dc', 0.8), 5, { clip: b, blur: 1.6 });
+    crag(P, at([[560, 70], [640, 30], [690, -28], [722, -84], [744, -98], [772, -86], [800, -40], [842, -14], [880, -34], [904, -42], [940, -18], [2 * 500, 34], [2 * 530, 70]]), '#b692d4', '#f6c4cc', 17 + o);
+  }
+  P.detail(rect(-2, -60, CW + 4, 240), lin(0, -50, 0, 60, [[0, rgba('#ffe0cc', 0)], [1, rgba('#ffe0cc', 0.9)]]), { comp: 'source-atop' });
+  if (n) nightfall(P, [-2, -190, CW + 2, 170], '#34307c', '#544a98', 0.66, 0.74);
+}, FAR);
+// where the smoke of her old fires still goes up: [x, y, how big the light is]
+const VENTS = [[290, -98, 13], [746, -92, 12]];
 
-const STARS = Array.from({ length: 44 }, (_, k) => [hash(k * 3.1), hash(k * 5.7), 0.6 + 0.8 * hash(k * 7), k * 1.7]);
+// ---------- the valley her kitchen stands in ----------
+const VW = 2 * 600;
+const VALLEY = roll(VW, [[7, 2, 0.6], [4, 5, 2], [2, 9, 0.3]]);
+const AIR = '#f4c4cc';
+const air = (c, k = 0.36) => mixHex(c, AIR, k);
+// something as big as a hill, smooth and round and far away: light on its west shoulder, shade in the east, mist at its foot
+function big(P, pts, C, [x0, x1], { round = true, q = 7, rim = true } = {}) {
+  const o = cr(pts, round, q);
+  const b = P.detail(poly(o), lin(x0, 0, x1, 0, [[0, air(C[1])], [0.28, air(C[0])], [0.62, air(C[1])], [1, air(C[2])]]));
+  P.stroke([...o, o[0]].map(([x, y]) => [x - 9, y - 3]), rgba(C[2], 0.34), 22, { clip: b, blur: 8 });
+  if (rim) P.stroke([...o, o[0]].map(([x, y]) => [x + 4, y + 4]), rgba('#fff0d8', 0.6), 5, { clip: b, blur: 2.6 });
+  return b;
+}
+const tube = (P, l, C, w) => {
+  const b = P.detail(poly(ribbon(l, () => w, { n: 8 })), air(C[1]));
+  P.stroke(cr(l, false, 8).map(([x, y]) => [x - w * 0.12, y - w * 0.2]), rgba(air(C[0], 0.1), 0.9), w * 0.36, { clip: b, blur: w * 0.1 });
+  P.stroke(cr(l, false, 8).map(([x, y]) => [x + w * 0.16, y + w * 0.3]), rgba(C[2], 0.4), w * 0.3, { clip: b, blur: w * 0.12 });
+};
+const COPPER = ['#ffd0b4', '#ec9c94', '#b0688e'];
+const SLATE = ['#d0d0f4', '#9c9cd2', '#6f68ac'];
+const SEAGREEN = ['#d4f2e4', '#8cc4c4', '#5c88a8'];
+const GILT = ['#ffeec0', '#f0c088', '#b87c84'];
+// a little wood: single round trees, the tall ones behind, standing along `line(x)`
+function grove(P, x0, x1, line, r, seed, k = 0) {
+  const n = Math.max(3, Math.round((x1 - x0) / (r * 1.15)));
+  const T = [['#ffdcb4', '#f4aa94', '#c07c9c'], ['#ffd4c4', '#e898a4', '#b070a0'], ['#ffe6b8', '#f2b88c', '#c88490']];
+  for (const back of [1, 0]) for (let i = back; i < n; i += 2) {
+    const x = lerp(x0, x1, (i + 0.5) / n) + r * 0.4 * (hash(seed + i) - 0.5);
+    const q = r * (back ? 1.1 : 0.86) * (0.84 + 0.4 * hash(seed * 3 + i));
+    softTree(P, x, line(x) + (back ? -1 : 2), q, T[Math.floor(hash(seed + i * 5) * 3)].map((c) => air(c, k)), air('#a8688c', k), seed + i);
+  }
+}
+// its way in and its windows: round-topped, with a warm light inside
+const lights = (P, list) => { for (const [x, y, w = 4] of list) P.detail(soft(x - w / 2, y - w * 0.8, w, w * 1.6, w * 0.5), '#ffe4a0'); };
+const GIANTS = {
+  kettle: [214, (P) => {
+    tube(P, [[-44, -92], [-46, -126], [-30, -146], [0, -152], [30, -146], [46, -126], [44, -92]], GILT, 9);
+    const sp = P.detail(poly(ribbon([[52, -34], [78, -46], [86, -74], [100, -92], [114, -96]], (u) => 27 - 13 * u, { n: 8, caps: false })), lin(60, -60, 96, -40, [[0, air(COPPER[0])], [0.5, air(COPPER[1])], [1, air(COPPER[2])]]));
+    P.stroke([[56, -44], [74, -54], [80, -78], [96, -98], [112, -102]], rgba('#fff0d8', 0.5), 3, { clip: sp, blur: 1.4 });
+    big(P, [[-60, 10], [-74, -24], [-66, -62], [-40, -90], [0, -98], [40, -90], [66, -62], [74, -24], [60, 10]], COPPER, [-74, 74]);
+    big(P, [[-34, -90], [-22, -103], [0, -108], [22, -103], [34, -90], [0, -84]], COPPER, [-34, 34]);
+    big(P, [[-7, -108], [-6, -118], [0, -121], [6, -118], [7, -108]], GILT, [-7, 7], { rim: false });
+  }],
+  cauldron: [640, (P) => {
+    // a wood has seeded itself in it
+    grove(P, -70, 70, () => -92, 13, 4, 0.2);
+    for (const x of [-46, 44]) tube(P, [[x, -20], [x * 1.12, 8]], SLATE, 15);
+    big(P, [[-72, -92], [-82, -56], [-64, -16], [-24, -1], [24, -1], [64, -16], [82, -56], [72, -92], [0, -98]], SLATE, [-82, 82]);
+    P.detail(soft(-86, -101, 172, 14, 6.5), lin(-86, 0, 86, 0, [[0, air(SLATE[1])], [0.28, air(SLATE[0], 0.2)], [0.62, air(SLATE[1])], [1, air(SLATE[2])]]));
+    P.stroke([[-80, -98], [80, -98]], rgba('#fff0e4', 0.6), 3, { blur: 1 });
+    P.stroke([[-72, -85], [72, -85]], rgba(SLATE[2], 0.4), 5, { blur: 2 });
+    for (const s of [-1, 1]) tube(P, [[s * 78, -70], [s * 95, -72], [s * 98, -54], [s * 84, -46]], GILT, 6);
+  }],
+  iron: [2 * 510, (P) => {
+    tube(P, [[-42, -52], [-38, -88], [-20, -98], [34, -94], [46, -82], [44, -50]], GILT, 11);
+    big(P, [[-76, 8], [-76, -12], [-66, -44], [-48, -57], [30, -56], [64, -36], [98, -6], [104, 8]], SEAGREEN, [-76, 100], { q: 5 });
+    P.stroke([[-80, -5], [108, -5]], rgba(air(SEAGREEN[2]), 0.5), 5, { blur: 0.6 });
+  }],
+};
+const VILLAGE = [ // [x, y over the line, size, roof, side on]
+  [96, 12, 17, 0, 1], [118, 18, 15, 1, 0], [138, 9, 16, 2, 1], [298, 14, 16, 1, 0], [320, 9, 18, 0, 1], [344, 18, 15, 2, 0], [300, 30, 15, 2, 1],
+  [520, 12, 17, 2, 1], [544, 20, 15, 0, 0], [742, 10, 18, 1, 1], [768, 17, 16, 0, 0], [792, 8, 15, 2, 1], [750, 30, 15, 2, 0],
+  [2 * 455, 12, 16, 0, 0], [2 * 467, 20, 17, 1, 1], [2 * 563, 10, 17, 2, 0], [2 * 575, 18, 15, 0, 1],
+];
+const ROOFS = ['#e8847c', '#b480b4', '#f0a878'];
+// (a door to one side and two windows up a stair from it: never a row over a door, which looks back at you like a face)
+const LAMPS = { kettle: [[-8, -30], [12, -50], [-34, -7, 8]], cauldron: [[2, -34], [26, -54], [-26, -11, 8]], iron: [[-6, -22], [14, -36], [-38, -5, 7]] };
+// the melt she left running, a thin warm stream down out of the crags
+const MELT = cr([[448, -2], [462, 8], [438, 18], [452, 30], [486, 42], [470, 60], [440, 84], [452, 124]], false, 8);
+const valley = (n) => piece(`hi:valley:${n}:far`, [0, -170, VW, 150], (P) => {
+  const line = runOf(VW, VALLEY);
+  const g = P.detail(poly([...line, [VW + 24, 150], [-24, 150]]), lin(0, -14, 0, 130, [[0, '#f4b8c0'], [0.3, '#dc9cc0'], [1, '#b884bc']]));
+  P.stroke(line.map(([x, y]) => [x, y + 2]), rgba('#fff0d4', 0.5), 5, { clip: g, blur: 2 });
+  // fields of heather lying over it, one behind another
+  for (let k = 0; k < 4; k++) {
+    const f = roll(VW, [[6, 2 + k, k * 1.9], [3, 5 + k, k]]);
+    const l = runOf(VW, (x) => 18 + k * 24 + f(x));
+    const b = P.detail(poly([...l, [VW + 24, 150], [-24, 150]]), lin(0, 10 + k * 24, 0, 70 + k * 24, [[0, rgba(['#ecaac0', '#d490bc', '#c484b8', '#b478b4'][k], 0.8)], [1, rgba('#a878b8', 0.5)]]), { clip: g });
+    P.stroke(l.map(([x, y]) => [x, y + 1.6]), rgba('#ffe4d0', 0.22), 5, { clip: b, blur: 2.4 });
+  }
+  // the stream, in its own light
+  for (const [w, c, a, bl] of [[15, HOT[3], 0.3, 5], [5.4, HOT[3], 0.8, 1], [2.6, HOT[1], 1, 0.5]]) P.detail(poly(ribbon(MELT, (u) => w * (0.4 + 0.9 * u), { n: 1 })), rgba(c, a), { clip: g, blur: bl });
+  for (const [a, b, s] of [[30, 84, 7], [356, 420, 8], [2 * 412, 2 * 448, 8], [2 * 580, 2 * 598, 7]]) grove(P, a, b, (x) => VALLEY(x) + 5, s + 1, a);
+  for (const [k, [x, put]] of Object.entries(GIANTS)) {
+    const y = VALLEY(x) + 12;
+    P.detail(ell(x + 20, y + 4, 104, 10), rgba('#8c5c9c', 0.3), { clip: g, blur: 5 });
+    const Q = moved(P, x, y);
+    put(Q);
+    lights(Q, LAMPS[k]);
+  }
+  for (const [x, up, w, c, side] of VILLAGE) house(P, x, VALLEY(x) + up, w, ROOFS[c], side);
+  // mist lying along the feet of everything
+  P.detail(rect(-2, -60, VW + 4, 210), lin(0, -20, 0, 150, [[0, rgba('#ffdcd0', 0)], [0.3, rgba('#ffdcd0', 0.2)], [1, rgba('#ecc0d8', 0.5)]]), { comp: 'source-atop' });
+  if (!n) return;
+  nightfall(P, [-2, -170, VW + 2, 150], '#2e2c74', '#463e8c', 0.66, 0.72);
+  for (const [w, c, a, bl] of [[20, HOT[3], 0.36, 7], [5, HOT[3], 0.9, 1], [2.4, HOT[1], 1, 0.5]]) P.detail(poly(ribbon(MELT, (u) => w * (0.4 + 0.9 * u), { n: 1 })), rgba(c, a), { blur: bl });
+  for (const [k, [x]] of Object.entries(GIANTS)) lights(moved(P, x, VALLEY(x) + 12), LAMPS[k]);
+  for (const [x, up, w] of VILLAGE) P.detail(rect(x + w * 0.12, VALLEY(x) + up - w * 0.4, w * 0.2, w * 0.21), '#ffdf94');
+}, FAR);
+// a Painter that paints the same things (dx, dy) further on
+function moved(P, dx, dy) {
+  const wrap = (o) => (o.clip ? { ...o, clip: undefined, within: o.clip } : o);
+  const draw = (item) => P.detail(null, null, { draw: (g) => item(g) });
+  const go = (path, fill, o) => {
+    const { within, blur, alpha, dash, sw, comp } = { ...o };
+    draw((g) => {
+      const k = Math.hypot(g.getTransform().a, g.getTransform().b) || 1;
+      g.translate(dx, dy);
+      for (const c of [].concat(within ?? [])) if (c) g.clip(c);
+      if (alpha != null) g.globalAlpha *= alpha;
+      if (comp) g.globalCompositeOperation = comp;
+      if (blur) g.filter = `blur(${(blur * k).toFixed(2)}px)`;
+      if (sw) { g.lineCap = g.lineJoin = 'round'; if (dash) g.setLineDash(dash); g.strokeStyle = fill; g.lineWidth = sw; g.stroke(path); } else { g.fillStyle = typeof fill === 'function' ? fill(g) : fill; g.fill(path); }
+    });
+    return path;
+  };
+  return {
+    detail: (path, fill, o = {}) => go(path, fill, wrap(o)),
+    stroke: (pts, c, w, o = {}) => {
+      const p = new Path2D();
+      pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
+      return go(p, c, { ...wrap(o), sw: w });
+    },
+  };
+}
+
+// ---------- the heather bank ----------
+const BW = 2 * 420;
+const BANK = roll(BW, [[16, 2, 0.4], [9, 3, 2.1], [4, 7, 1]]);
+const bank = (n) => piece(`hi:bank:${n}:mid`, [0, -70, BW, 120], (P) => {
+  const line = runOf(BW, BANK);
+  // clumps of it along the top, against the light
+  for (let k = 0; k < 5; k++) { const x = 60 + k * 170 + 60 * hash(k * 3); crown(P, x, BANK(x) + 5, 34 + 12 * hash(k), 10 + 4 * hash(k * 5), 12, 10, ['#f4acbc', '#d884b0', '#a868a4'], k + 2, { shade: '#8c5498', gloss: 0.3 }); }
+  const g = P.detail(poly([...line, [BW + 24, 120], [-24, 120]]), lin(0, -26, 0, 110, [[0, '#c47cac'], [0.4, '#a468a4'], [1, '#845698']]));
+  P.stroke(line.map(([x, y]) => [x, y + 2.4]), rgba('#ffd8d0', 0.6), 6, { clip: g, blur: 1.8 });
+  for (let k = 0; k < 3; k++) {
+    const f = roll(BW, [[8, 2 + k, 1 + k * 2.2], [4, 5, k]]);
+    const l = runOf(BW, (x) => 22 + k * 28 + f(x));
+    const b = P.detail(poly([...l, [BW + 24, 120], [-24, 120]]), lin(0, 14 + k * 28, 0, 74 + k * 28, [[0, rgba(['#b874ac', '#a066a4', '#8c5c9c'][k], 0.9)], [1, rgba('#7c5294', 0.6)]]), { clip: g });
+    P.stroke(l.map(([x, y]) => [x, y + 1.8]), rgba('#f8bccc', 0.26), 6, { clip: b, blur: 2.6 });
+  }
+  if (n) nightfall(P, [-2, -70, BW + 2, 120], '#28245e', '#2e2866', 0.66, 0.72);
+}, FAR);
+
+const STARS = Array.from({ length: 60 }, (_, k) => [hash(k * 3.1), hash(k * 5.7), 0.5 + 0.8 * hash(k * 7), k * 1.7]);
+// Smoke, or steam: a column going up, spreading and thinning as it goes; the wind lays it over. Soft all through.
+export function column(ctx, x, y, time, { h = 120, r0 = 5, r1 = 22, n = 13, a = 0.4, c = '#fff2ea', speed = 0.05, wind = 0, seed = 0 } = {}) {
+  for (let k = 0; k < n; k++) {
+    const u = mod(time * speed + k / n + seed, 1);
+    const r = lerp(r0, r1, u ** 0.8);
+    glow(ctx, x + Math.sin(u * 5 - time * 0.35 + seed * 9) * r1 * 0.34 * u + wind * u ** 1.5 * h, y - h * u * (1 - 0.35 * wind), r * 1.5, c, a * Math.min(1, u * 7) * (1 - u) ** 0.8);
+  }
+}
 
 export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
   const night = map.night ?? 0;
   const rise = L.H - height - cam.y; // how far the camera has climbed
-  const W = Math.ceil(width);
   const put = (pc, x, y, s = 1, sy = s) => {
     ctx.save();
     ctx.translate(x, y);
@@ -121,8 +241,19 @@ export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
     both(ctx, pc);
     ctx.restore();
   };
-  put(sky(W), 0, 0, 1, height / 360);
-  const [sx, sy] = [width * 0.68 - cam.x * F[0], 132 + rise * F[0]];
+  // a piece by day, the same by night laid over it as the night comes on
+  const lit = (pc, x, y, s = 1) => {
+    if (night < 0.98) put(pc(0), x, y, s);
+    if (night > 0.02) {
+      ctx.save();
+      ctx.globalAlpha *= night;
+      put(pc(1), x, y, s);
+      ctx.restore();
+    }
+  };
+  const tiled = (w, f, go) => { for (let x = -mod(cam.x * f, w); x < width; x += w) go(x); };
+  put(sky(Math.ceil(width)), 0, 0, 1, height / 360);
+  const [sx, sy] = [width * 0.7 - cam.x * F[0], 148 + rise * F[0]];
   if (night < 0.98) {
     ctx.save();
     ctx.globalAlpha *= 1 - night;
@@ -131,9 +262,9 @@ export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
   }
   if (night > 0.01) {
     const g = ctx.createLinearGradient(0, 0, 0, height);
-    g.addColorStop(0, `rgba(24,20,84,${0.82 * night})`);
-    g.addColorStop(0.6, `rgba(70,34,104,${0.66 * night})`);
-    g.addColorStop(1, `rgba(150,60,90,${0.4 * night})`);
+    g.addColorStop(0, `rgba(28,26,92,${0.82 * night})`);
+    g.addColorStop(0.6, `rgba(64,44,120,${0.72 * night})`);
+    g.addColorStop(1, `rgba(140,68,116,${0.5 * night})`);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, width, height);
     for (const [u, v, r, p] of STARS) {
@@ -143,166 +274,52 @@ export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
       ctx.fill();
     }
   }
-  // smoke rings off the far town, one after another, widening as they go; a wind leans them all one way
-  const lean = phase(map, 'hotiron:rings', time, 14 * wind);
-  for (let k = 0; k < 7; k++) {
-    const u = mod(time * 0.028 + k / 7, 1);
-    const x = mod(k * 151 + 40 - cam.x * F[0] * 2 + lean * (0.5 + 0.5 * hash(k)), width + 120) - 60;
-    const y = lerp(190, 26, u) + rise * F[0];
-    const a = Math.min(1, u * 6) * (1 - u) ** 0.8 * (1 - 0.5 * night);
-    const r = 7 + 22 * u;
-    for (const [c, w, o] of [['190,160,206', 5 * (1 - 0.4 * u), 1.4], ['255,246,238', 4 * (1 - 0.4 * u), 0]]) {
-      ctx.strokeStyle = `rgba(${c},${a * (o ? 0.5 : 0.95)})`;
-      ctx.lineWidth = w;
-      ctx.beginPath();
-      ctx.ellipse(x, y + o, r, r * (0.3 + 0.1 * Math.sin(time * 0.6 + k)), -0.06 + 0.2 * wind, 0, TAU);
-      ctx.stroke();
-    }
+  // clouds, hardly moving; the wind takes them off in one long stream
+  const drift = phase(map, 'hotiron:clouds', time, 1.4 + 24 * wind);
+  for (const [k, hx, hy, s] of CLOUDS) {
+    const span = Math.max(CLOUDW, width + 460);
+    lit((n) => heap(k, n), mod(hx - cam.x * F[0] * 2 + drift * (0.7 + 0.3 * s), span) - 230, hy + rise * F[0] * 1.6, s);
   }
-  const haze = (a) => {
-    if (night < 0.01) return;
-    ctx.fillStyle = `rgba(34,22,84,${a * night})`;
-    ctx.fillRect(0, 0, width, height);
-  };
-  // ---- her crags ----
+  const smoke = night > 0.5 ? '#c4b0e0' : '#fff0e6';
+  // ---- the crags ----
   {
-    const go = cam.x * F[1];
-    const y = 214 + rise * F[1];
-    for (let k = Math.floor((go - 60) / CW); k * CW - go < width + 60; k++) {
-      const q = mod(k * 3 + 1, 4);
-      const x = k * CW - go;
-      put(crag(q), x, y);
-      VENTS[q].forEach(([vx, vy, r], i) => {
-        const b = 0.6 + 0.4 * Math.sin(time * 0.9 + k * 2 + i * 1.7);
-        glow(ctx, x + vx, y + vy, r * 2.4, '#ff9a5c', (0.4 + 0.35 * night) * b);
-        // (a hearth's mouth, small and round-topped)
-        const s = r * 0.42;
-        ctx.beginPath();
-        ctx.moveTo(x + vx - s, y + vy + s);
-        ctx.lineTo(x + vx - s, y + vy);
-        ctx.arc(x + vx, y + vy, s, Math.PI, TAU);
-        ctx.lineTo(x + vx + s, y + vy + s);
-        ctx.closePath();
-        ctx.fillStyle = mixHex('#ff9a5c', '#fff0b0', b);
-        ctx.fill();
-        ctx.strokeStyle = '#7a62a8';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        // its smoke, straight up as a post; bent over once there's wind
-        for (let j = 0; j < 15; j++) {
-          const u = mod(time * 0.05 + j / 15 + i * 0.4 + hash(k) * 0.5, 1);
-          const yy = y + vy - 46 - u * 110;
-          dot(ctx, x + vx + Math.sin(u * 7 + k - time * 0.5) * (2 + 7 * u) + wind * u * u * 90, yy, 4 + 9 * u, 4 + 8 * u, rgba(night > 0.5 ? '#b49cd4' : '#fff0f0', 0.5 * Math.min(1, u * 8) * (1 - u)));
-        }
-      });
-    }
-    haze(0.4);
+    const y = 206 + rise * F[1];
+    tiled(CW, F[1], (x) => {
+      for (const [vx, vy] of VENTS) column(ctx, x + vx, y + vy + 4, time, { h: 130, r0: 5, r1: 24, a: 0.3, c: smoke, wind, seed: vx * 0.01, speed: 0.034 });
+      lit(crags, x, y);
+      VENTS.forEach(([vx, vy, r], i) => glow(ctx, x + vx, y + vy + 4, r * 2.2, '#ffb47c', (0.4 + 0.4 * night) * (0.7 + 0.3 * Math.sin(time * 0.9 + i * 1.7)), r));
+    });
   }
-  // ---- her shelf ----
+  // ---- her kitchen ----
   {
-    const go = cam.x * F[2];
-    const y = 238 + rise * F[2];
-    // the bucket line: ore up from the pits, all day and all night, from post to post behind the houses
-    const top = (k) => y - 148 + (mod(k, 2) ? 10 : -6);
-    const hang = (gx) => { const k = Math.floor(gx / SW); const u = gx / SW - k; return lerp(top(k), top(k + 1), u) + 13 * 4 * u * (1 - u); };
-    for (let k = Math.floor(go / SW) - 1; k * SW - go < width + SW; k++) {
-      const x = k * SW - go;
-      line(ctx, [[x, top(k) - 8], [x, y + 20]], S.lc, 5.6);
-      line(ctx, [[x, top(k) - 7], [x, y + 20]], S.c[1], 2.8);
-      line(ctx, [[x - 11, top(k)], [x + 11, top(k)]], S.lc, 5);
-      line(ctx, [[x - 10, top(k)], [x + 10, top(k)]], S.c[0], 2.2);
-      line(ctx, Array.from({ length: 13 }, (_, i) => [x + (SW * i) / 12, hang(k * SW + (SW * i) / 12)]), S.lc, 1.5);
-    }
-    const run = phase(map, 'hotiron:buckets', time, 15 + 16 * wind);
-    for (let j = Math.floor((go - 40 - run) / 84); j * 84 + run - go < width + 40; j++) {
-      const gx = j * 84 + run;
-      ctx.save();
-      ctx.translate(gx - go, hang(gx));
-      ctx.rotate(0.1 * Math.sin(time * 1.5 + j * 1.9) + 0.22 * wind);
-      both(ctx, bucket(mod(j, 3) ? 0 : 1));
-      ctx.restore();
-    }
-    for (let k = Math.floor((go - 180) / SW); k * SW - go < width + 180; k++) {
-      const q = mod(k * 5 + 2, 6);
-      const x = k * SW - go + SW / 2;
-      const yy = y + (mod(k, 3) - 1) * 12;
-      if (q === 4) {
-        // the trip hammer: up it goes, slowly; down it comes
-        const u = mod(time * 0.55 + hash(k), 1);
-        const a = u < 0.76 ? -0.5 * (u / 0.76) ** 1.4 : u < 0.84 ? -0.5 * (1 - ((u - 0.76) / 0.08) ** 2) : 0.03 * Math.sin((u - 0.84) * 60) * Math.exp(-(u - 0.84) * 24);
-        put(ware(q), x, yy);
-        ctx.save();
-        ctx.translate(x + 26, yy - 34);
-        ctx.rotate(a);
-        both(ctx, ham());
-        ctx.restore();
-        const h = u - 0.84;
-        if (h > 0 && h < 0.13) {
-          glow(ctx, x + 69, yy - 14, 26, '#ffc070', 0.8 * (1 - h / 0.13));
-          for (let j = 0; j < 9; j++) { const t = h / 0.13; const w = -Math.PI * (0.08 + 0.84 * (j / 8)); dot(ctx, x + 69 + Math.cos(w) * 30 * t, yy - 14 + Math.sin(w) * 24 * t + 20 * t * t, 1.5, 1.5, rgba('#fff0b0', 1 - t)); }
-        }
-      } else put(ware(q), x, yy);
-      if (q === 1) PANS.forEach(([dx], i) => { ctx.save(); ctx.translate(x + dx, yy - 116); ctx.rotate(0.075 * Math.sin((i === 1 ? time * 1.4 : time * 1.15) + i * 1.3 + k) + 0.1 * wind); both(ctx, pan(i)); ctx.restore(); });
-      if (q === 0) { const boil = Math.max(0, Math.sin(time * 0.8 + k)) ** 2; ctx.save(); ctx.translate(x, yy - 84 - 4 * boil * Math.abs(Math.sin(time * 10))); ctx.rotate(0.07 * boil * Math.sin(time * 13)); both(ctx, kettlelid()); ctx.restore(); }
-      // steam out of the kettle, smoke off the rest
-      const [px, py] = [[94, -94], [0, -126], [30, -98], [0, -96], [-30, -108], [44, -114]][q];
-      for (let j = 0; j < 6; j++) {
-        const u = mod((q ? time * 0.09 : time * 0.2) + j / 6 + hash(k * 3), 1);
-        dot(ctx, x + px + (q ? 0 : 10 * u) + Math.sin(u * 7 + j) * 2 + wind * 60 * u * u, yy + py - 56 * u, 2.6 + 6 * u, 2.4 + 5 * u, rgba('#fff4f2', 0.6 * Math.min(1, u * 8) * (1 - u) * (1 - 0.5 * night)));
+    const y = 240 + rise * F[2];
+    tiled(VW, F[2], (x) => {
+      const K = [x + GIANTS.kettle[0], y + VALLEY(GIANTS.kettle[0]) + 12];
+      lit(valley, x, y);
+      column(ctx, K[0] + 118, K[1] - 98, time, { h: 84, r0: 4, r1: 18, n: 12, a: 0.5, c: smoke, wind, speed: 0.09 });
+      for (const [vx, up, w] of VILLAGE) if (hash(vx) > 0.55) column(ctx, x + vx - w * 0.2, y + VALLEY(vx) + up - w * 1.1, time, { h: 34, r0: 1.6, r1: 6, n: 7, a: 0.4, c: smoke, wind, speed: 0.08, seed: hash(vx * 3) });
+      // brighter places going down the stream
+      for (let j = 0; j < 4; j++) {
+        const q = mod(time * 0.045 + j / 4, 1);
+        const [mx, my] = MELT[Math.round(q * (MELT.length - 1))];
+        glow(ctx, x + mx, y + my, 12 + 8 * q, '#ffe49c', 0.7 * Math.sin(Math.PI * q));
       }
-    }
-    // the air between her kitchen and the street
-    if (night < 0.98) {
-      const g = ctx.createLinearGradient(0, y - 150, 0, y + 60);
-      g.addColorStop(0, `rgba(216,192,236,${0.26 * (1 - night)})`);
-      g.addColorStop(1, `rgba(255,222,206,${0.46 * (1 - night)})`);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, width, height);
-    }
-    haze(0.3);
-    if (night > 0.02) for (let k = Math.floor((go - 180) / SW); k * SW - go < width + 180; k++) {
-      const q = mod(k * 5 + 2, 6);
-      WIN[q].forEach(([wx, wy], i) => {
-        const on = Math.sin(time * 0.13 + k * 2.1 + i * 1.3) > -0.75;
-        if (!on) return;
-        const [x, yy] = [k * SW - go + SW / 2 + wx, y + (mod(k, 3) - 1) * 12 + wy];
-        glow(ctx, x, yy, 15, '#ffd080', 0.6 * night);
-        ctx.fillStyle = rgba('#fff0b4', night);
-        ctx.fillRect(x - 3.4, yy - 4.8, 6.8, 9.6);
-      });
-    }
+      if (night > 0.02) for (const [k, [gx]] of Object.entries(GIANTS)) for (const [lx, ly, w = 4] of LAMPS[k]) glow(ctx, x + gx + lx, y + VALLEY(gx) + 12 + ly, w * 3.4, '#ffd080', 0.6 * night);
+    });
   }
-  // ---- the slag bank ----
+  // ---- the heather bank ----
   {
-    const go = cam.x * F[3];
-    const y = 270 + rise * F[3];
-    if (y - 90 > height) return;
-    for (let k = Math.floor((go - 30) / BW); k * BW - go < width + 30; k++) put(bank(mod(k, 3)), k * BW - go, y);
-    haze(0.22);
-    for (let k = Math.floor((go - 30) / BW); k * BW - go < width + 30; k++) {
-      const l = RUN[mod(k, 3)].map(([a, b]) => [k * BW - go + a, y + b]);
-      for (let i = 0; i < l.length; i += 8) glow(ctx, l[i][0], l[i][1], 28, '#ff8a4c', 0.3 + 0.2 * night);
-      line(ctx, l, '#3a2060', 9);
-      line(ctx, l, HOT[4], 6);
-      line(ctx, l, HOT[2], 3.4);
-      // brighter lumps going down it
-      for (let j = 0; j < 5; j++) {
-        const q = mod(time * 0.14 + j / 5 + hash(k), 1) * (l.length - 1);
-        const i = Math.min(l.length - 2, Math.floor(q));
-        dot(ctx, lerp(l[i][0], l[i + 1][0], q - i), lerp(l[i][1], l[i + 1][1], q - i), 2.6, 3.4, HOT[0]);
-      }
-      // the hole in the slag it comes out of
-      const [px, py] = l[0];
-      for (const [c, rx, ry] of [['#2c1a50', 12, 10], [HOT[5], 8, 6.6], [HOT[3], 5.6, 4.8]]) dot(ctx, px, py - 2 + (10 - ry) * 0.5, rx, ry, c);
-      dot(ctx, px + Math.sin(time * 0.9 + k), py + 1, 3, 2.4, HOT[1]);
-    }
-    // embers off it, going straight up
-    for (let k = 0; k < 14; k++) {
-      const u = mod(time * (0.05 + 0.04 * hash(k)) + hash(k * 3), 1);
-      const x = mod(k * 83 - go + 10 * Math.sin(u * 6 + k) + wind * 120 * u, width + 40) - 20;
-      dot(ctx, x, y + 20 - 190 * u, 1.5, 1.5, rgba(k % 2 ? '#ffb060' : '#fff0b0', 0.9 * Math.sin(Math.PI * clamp(u, 0, 1))));
+    const y = 282 + rise * F[3];
+    if (y - 70 > height) return;
+    tiled(BW, F[3], (x) => lit(bank, x, y));
+    for (let k = 0; k < 10; k++) {
+      const u = mod(time * (0.04 + 0.03 * hash(k)) + hash(k * 3), 1);
+      const x = mod(k * 83 - cam.x * F[3] + 12 * Math.sin(u * 6 + k) + wind * 120 * u, width + 40) - 20;
+      const a = 0.85 * Math.sin(Math.PI * clamp(u, 0, 1));
+      glow(ctx, x, y + 10 - 170 * u, 5, k % 2 ? '#ffb468' : '#ffeca8', a);
+      glow(ctx, x, y + 10 - 170 * u, 2, '#fff6d0', a);
     }
   }
 }
 // what's painted before it's needed
-export const farPieces = () => [...[0, 1, 2, 3].map(crag), ...[0, 1, 2, 3, 4, 5].map(ware), ...[0, 1, 2].map(bank), sun(), ham(), kettlelid(), ...[0, 1, 2].map(pan), bucket(0), bucket(1)];
+export const farPieces = () => [crags(0), valley(0), bank(0), sun(), ...[0, 1, 2].map((k) => heap(k, 0))];

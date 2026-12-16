@@ -15,7 +15,7 @@ import { vis, live, remember, blank, toward, near, windy, brush, thrown, line, d
 import { layoutOf, threadY } from './layout.js';
 import { gossip, ROUND, tales } from './gossip.js';
 import { drawFar, farPieces } from './back.js';
-import { TAU, lerp, clamp, cr, rgba, INK, GREEN, BLUE, CREAM, ROSE, GOLD, APRI, LILAC, hash, at, stand, drop, glow } from './paint.js';
+import { TAU, lerp, clamp, cr, rgba, mixHex, own, GREEN, BLUE, CREAM, ROSE, GOLD, APRI, LILAC, hash, at, stand, drop, glow } from './paint.js';
 import { SPRIGS, sprig, tuft, KIND, neckOf, teller, horn, said, upbase, uphorn, fern, ferntip, stalk, bigbell, HANG, ear, earstem, gohead, goleaf, gofoot, hushleaf, parasol, runner, briar, lootrope, coilpad, keeperbody, keeperhead, keepersign, plantPieces } from './plants.js';
 import { bed, poolside, pad, crown, trunk, bough, nest, heap, notstolen, hung, lantern, DOORWAY, budtip, bud, bloomback, heart, doorway, thorns, budname, ball, dart, drift, notice, gate, gatename, woodsview, signpost, signface, puddle, plank, boots, thingPieces } from './things.js';
 
@@ -224,10 +224,10 @@ function theGoBetween(ctx, map, time) {
   const lean = (x - fx) / 135;
   // one long stem, bending like somebody leaning over a wall
   const c = cr([[fx, fy], [fx - lean * 26, lerp(fy, y, 0.36)], [fx + lean * 34, lerp(fy, y, 0.74)], [x - lean * 8, y + 26]], false, 12);
-  line(ctx, c, INK, 13);
-  line(ctx, c, GREEN[4], 9.4);
-  line(ctx, c.map(([q, r]) => [q - 1.2, r]), GREEN[3], 6.4);
-  line(ctx, c.map(([q, r]) => [q - 2.6, r]), GREEN[1], 1.8);
+  line(ctx, c, own(GREEN[3]), 12.4);
+  line(ctx, c, GREEN[3], 10.4);
+  line(ctx, c.map(([q, r]) => [q - 1.2, r]), GREEN[2], 6.6);
+  line(ctx, c.map(([q, r]) => [q - 2.4, r]), GREEN[1], 3);
   for (const [u, s, k] of [[0.3, 1, 0], [0.46, -1, 1], [0.62, 1, 1]]) {
     const [q, r] = c[Math.round(u * (c.length - 1))];
     at(ctx, goleaf(k), q, r, s > 0 ? -0.5 + 0.08 * Math.sin(time + u * 9) - lean * 0.2 : 0.5 + 0.08 * Math.sin(time + u * 9) - lean * 0.2, s, 1);
@@ -279,7 +279,6 @@ function paintPath(ctx, map, cam, width, time) {
   }
   if (L.KEEPER && see(L.KEEPER.x - 60, L.KEEPER.x + 60)) theKeeper(ctx, map, time);
   if (L.COIL && see(L.COIL.x - 50, L.COIL.x + 50)) theCoil(ctx, map, time);
-  const sky = Math.min(...L.TERRAIN.map((t) => t[1]));
   for (const [a, b] of L.SLICES) {
     if (!see(a - 20, b + 20)) continue;
     const y0 = Math.round(L.groundY(a));
@@ -287,7 +286,7 @@ function paintPath(ctx, map, cam, width, time) {
     const [p, q] = [a - 420, b + 420];
     const prof = [[p, L.groundY(p)], ...L.TERRAIN.filter(([x]) => x > p && x < q && x !== a && x !== b), [a, L.groundY(a)], [b, L.groundY(b)], [q, L.groundY(q)]].sort((m, n) => m[0] - n[0]).map(([x, y]) => [x - a, Math.round((y - y0) * 10) / 10]);
     const here = prof.filter(([x]) => x >= 0 && x <= b - a).map((e) => e[1]);
-    at(ctx, bed(a, prof, b - a, Math.min(...here), L.H - y0 + 48, sky - y0), a, y0);
+    at(ctx, bed(a, prof, b - a, Math.min(...here), L.H - y0 + 48), a, y0);
   }
   theThread(ctx, map, cam, width, time, runs);
   if (L.POOL && see(L.POOL.x1 - 60, L.POOL.x2 + 60)) thePool(ctx, map, time, runs);
@@ -336,7 +335,7 @@ function theKeeper(ctx, map, time) {
   const r = 0.03 * Math.sin(time * 0.8) + 0.03 * full * Math.sin(time * 21) - 0.2 * nigh * Math.sign((map.live?.you?.x ?? x) - x);
   stand(ctx, keeperbody(), x, y);
   // the gulp going down
-  if (gulp > 0 && gulp < 1) { const gy = y - 56 + 48 * gulp; dot(ctx, x + 2, gy, 7.2, 8, INK); dot(ctx, x + 2, gy, 5.2, 6, GREEN[2]); }
+  if (gulp > 0 && gulp < 1) { const gy = y - 56 + 48 * gulp; dot(ctx, x + 2, gy, 6.2, 7, own(GREEN[2])); dot(ctx, x + 2, gy, 5.2, 6, GREEN[2]); }
   at(ctx, keepersign(), x - 2, y - 36, 0.05 * Math.sin(time * 1.1) + 0.2 * brush(map, 'keepsign', x, time, 34));
   at(ctx, keeperhead(), x, y - 56, r, 1 + 0.17 * full, 1 + 0.06 * full - 0.12 * Math.sin(Math.PI * clamp((t - 5) / 0.6, 0, 1)));
 }
@@ -348,9 +347,9 @@ function theCoil(ctx, map, time) {
   const up = u < 1.6 ? 46 * Math.exp(-u * 3.2) * Math.cos(u * 13) : 0;
   const h = Math.max(7, 25 + up + 0.8 * Math.sin(time * 1.6));
   const pts = Array.from({ length: 61 }, (_, i) => { const q = i / 60; return [x + (13 - 2 * q) * Math.cos(q * TAU * 3.5), y + 1 - h * q + 2.6 * Math.sin(q * TAU * 3.5)]; });
-  line(ctx, pts, INK, 7.2);
-  line(ctx, pts, GREEN[4], 4.6);
-  line(ctx, pts.map(([a, b]) => [a, b - 0.8]), GREEN[2], 2.6);
+  line(ctx, pts, own(GREEN[3]), 6.6);
+  line(ctx, pts, GREEN[3], 5);
+  line(ctx, pts.map(([a, b]) => [a, b - 0.8]), GREEN[1], 2.4);
   at(ctx, coilpad(), x, y - h - 2, 0.04 * Math.sin(time * 1.3));
 }
 
@@ -360,13 +359,14 @@ function theThread(ctx, map, cam, width, time, runs) {
   const X1 = Math.min(L.BUD?.x ?? L.WIDTH, cam.x + width + 20);
   const first = Math.min(...L.TELLERS.map((t) => t.x), L.WIDTH);
   let run = [];
-  const ink = () => { if (run.length > 1) { line(ctx, run, rgba('#221636', 0.6), 4.4); line(ctx, run, '#b08cc0', 2.2); line(ctx, run.map(([x, y]) => [x, y - 0.6]), rgba('#f0d8ec', 0.8), 0.9); } run = []; };
+  const root = (c) => { line(ctx, c, rgba('#5c4868', 0.45), 4.4); line(ctx, c, '#d8bcd6', 2.4); };
+  const ink = () => { if (run.length > 1) { root(run); line(ctx, run.map(([x, y]) => [x, y - 0.6]), rgba('#fff2f6', 0.8), 0.9); } run = []; };
   for (let x = Math.max(first, Math.floor(X0 / 10) * 10); x <= X1; x += 10) { if (L.POOL && x > L.POOL.x1 - 14 && x < L.POOL.x2 + 14) ink(); else run.push([x, threadY(L, x)]); }
   ink();
   // at the pool it dives, and comes up the other side
-  for (const [x, d] of L.POOL ? [[L.POOL.x1 - 10, 1], [L.POOL.x2 + 10, -1]] : []) if (x > X0 - 30 && x < X1 + 30) { const e = x - d * 10; const c = cr([[e, threadY(L, e)], [x, threadY(L, x) + 1], [x + d * 10, L.H - 4], [x + d * 14, L.H + 10]], false, 6); line(ctx, c, rgba('#221636', 0.6), 4); line(ctx, c, '#b08cc0', 2); }
-  if (L.BUD && L.BUD.x < X1 + 10) { const { x, y } = L.BUD; const c = cr([[x - 2, threadY(L, x)], [x + 12, threadY(L, x) - 5], [x + 16, y + 4]], false, 6); line(ctx, c, rgba('#221636', 0.6), 4); line(ctx, c, '#b08cc0', 2); }
-  for (const t of L.TELLERS) if (t.x > X0 - 10 && t.x < X1 + 10) { const c = cr([[t.x, t.y + 6], [t.x + 3, t.y + 18], [t.x - 1, threadY(L, t.x)]], false, 5); line(ctx, c, rgba('#221636', 0.6), 4); line(ctx, c, '#b08cc0', 2); }
+  for (const [x, d] of L.POOL ? [[L.POOL.x1 - 10, 1], [L.POOL.x2 + 10, -1]] : []) if (x > X0 - 30 && x < X1 + 30) { const e = x - d * 10; const c = cr([[e, threadY(L, e)], [x, threadY(L, x) + 1], [x + d * 10, L.H - 4], [x + d * 14, L.H + 10]], false, 6); root(c); }
+  if (L.BUD && L.BUD.x < X1 + 10) { const { x, y } = L.BUD; const c = cr([[x - 2, threadY(L, x)], [x + 12, threadY(L, x) - 5], [x + 16, y + 4]], false, 6); root(c); }
+  for (const t of L.TELLERS) if (t.x > X0 - 10 && t.x < X1 + 10) { const c = cr([[t.x, t.y + 6], [t.x + 3, t.y + 18], [t.x - 1, threadY(L, t.x)]], false, 5); root(c); }
   const tint = map.live?.sings ? '#ffe89c' : '#d8ccff';
   for (const r of runs) {
     const d = Math.sign(r.to - r.from);
@@ -375,28 +375,43 @@ function theThread(ctx, map, cam, width, time, runs) {
   }
 }
 
-function poolShape(ctx) {
+// Its water, in a bowl whose ends run up the bank (`dip` how far past the bottom): never a straight slope of water.
+function poolShape(ctx, dip = 5) {
   const { x1, x2, y } = L.POOL;
+  const b = Math.max(...L.TERRAIN.filter(([x]) => x > x1 && x < x2).map((p) => p[1])) + dip;
   ctx.beginPath();
-  ctx.moveTo(x1, y);
-  for (const [x, b] of L.TERRAIN.filter(([q]) => q > x1 && q < x2)) ctx.lineTo(x, b + 5);
-  ctx.lineTo(x2, y);
+  ctx.moveTo(x1 - 8, y);
+  ctx.bezierCurveTo(x1 + 10, y + 1, x1 + 14, b, x1 + 54, b);
+  ctx.lineTo(x2 - 54, b);
+  ctx.bezierCurveTo(x2 - 14, b, x2 - 10, y + 1, x2 + 8, y);
   ctx.closePath();
 }
 // what drops in it: from the Go-Between's petals, one at a time
 const DROP = 2.6;
 function thePool(ctx, map, time, runs) {
   const { x1, x2, y } = L.POOL;
+  // (the bank goes on down under the water)
+  ctx.beginPath();
+  ctx.moveTo(x1 - 6, L.groundY(x1 - 6) + 2);
+  for (const [x, b] of L.TERRAIN.filter(([q]) => q > x1 && q < x2)) ctx.lineTo(x, b + 3);
+  ctx.lineTo(x2 + 6, L.groundY(x2 + 6) + 2);
+  ctx.lineTo(x2 - 4, y + 1);
+  ctx.lineTo(x1 + 4, y + 1);
+  ctx.closePath();
+  const m = ctx.createLinearGradient(0, y, 0, y + 28);
+  for (const [u, c] of [[0, GREEN[1]], [0.4, GREEN[2]], [1, mixHex(GREEN[2], GREEN[3], 0.5)]]) m.addColorStop(u, c);
+  ctx.fillStyle = m;
+  ctx.fill();
   poolShape(ctx);
-  const g = ctx.createLinearGradient(0, y, 0, y + 26);
-  for (const [u, c] of [[0, '#e4dcff'], [0.25, '#a8a8f8'], [1, '#5a54c0']]) g.addColorStop(u, c);
+  const g = ctx.createLinearGradient(0, y, 0, y + 30);
+  for (const [u, c] of [[0, '#eee8ff'], [0.22, '#c8c8fc'], [0.62, '#a0a0ec'], [0.96, rgba('#90a4d4', 0)]]) g.addColorStop(u, c);
   ctx.fillStyle = g;
   ctx.fill();
   ctx.save();
   ctx.clip();
   for (let k = 0; k < 12; k++) { const u = mod(hash(k) + time * 0.008 * (k % 2 ? 1 : -1), 1); const x = lerp(x1, x2, u); const l = 10 + 20 * hash(k * 3); line(ctx, [[x - l, y + 3 + 15 * hash(k * 5)], [x + l, y + 3 + 15 * hash(k * 5)]], rgba('#ffffff', 0.16 + 0.2 * Math.sin(Math.PI * u)), 1.5); }
   ctx.restore();
-  line(ctx, Array.from({ length: 25 }, (_, i) => [lerp(x1 - 1, x2 + 1, i / 24), y + 0.7 * Math.sin(time * 1.1 + i * 0.9)]), '#fbf8ff', 1.8);
+  line(ctx, Array.from({ length: 25 }, (_, i) => [lerp(x1 - 7, x2 + 7, i / 24), y + 0.7 * Math.sin(time * 1.1 + i * 0.9)]), '#fbf8ff', 1.8);
   for (const [k, u] of [[0, 0.16], [1, 0.74], [0, 0.88]]) at(ctx, pad(k), lerp(x1, x2, u), y + 2 + 0.9 * Math.sin(time * 1.1 + u * 9), 0.02 * Math.sin(time * 0.9 + u * 5));
   if (L.GO) at(ctx, gofoot(), (x1 + x2) / 2, L.GY + 22);
   // the drops, each heard all over: rings that go right to the bank
@@ -409,7 +424,7 @@ function thePool(ctx, map, time, runs) {
   for (const r of runs) if (inPool(r.x)) { for (const d of [0, 10, 20]) { const x = r.x + d * Math.sign(r.from - r.to); if (inPool(x)) ringAt(ctx, x, y + 2, 0.3 + d / 40, 24, 1); } glow(ctx, r.x, y + 2, 34, '#f4ecff', 0.8, 12); }
   for (const [d, x] of [[-1, x1], [1, x2]]) at(ctx, poolside(-d), x, y - 4);
   // (it dips at the far end when you stand there: only its shadow says so)
-  if (L.LEAF) { const f = L.LEAF; dot(ctx, f.mid + 22, y + 4, f.w * 0.36, 2.6, rgba('#4a44a8', 0.35)); at(ctx, hushleaf(f.w), f.x, f.y); }
+  if (L.LEAF) { const f = L.LEAF; dot(ctx, f.mid + 22, y + 4, f.w * 0.36, 2.6, rgba('#6c68b8', 0.3)); at(ctx, hushleaf(f.w), f.x, f.y); }
 }
 
 // the puddle kids' puddle: a board from a ship comes up, has a look, and goes back down
@@ -455,7 +470,7 @@ export function drawHushLife(ctx, map, cam, width, height, time) {
       const dx = Math.sin(u * 9 + k * 2 + time * 0.4) * 9;
       const d = k % 2 ? 1 : -1;
       const c = Array.from({ length: 17 }, (_, i) => { const q = i / 16; const b = d * q * TAU * 1.2 + Math.PI / 2; return [x + dx + d * r + Math.cos(b) * r * (1 - 0.62 * q) * -d, y + Math.sin(b) * r * (1 - 0.62 * q)]; });
-      line(ctx, c, rgba('#8a7cd0', a * 0.45), 4);
+      line(ctx, c, rgba('#b0a4e4', a * 0.4), 4);
       line(ctx, c, rgba(sings ? '#fff4c8' : '#ffffff', a), 2.2);
     }
   }
@@ -552,8 +567,11 @@ export function drawHushFront(ctx, map, cam, width, height, time) {
     ctx.save();
     poolShape(ctx);
     ctx.clip();
-    ctx.fillStyle = `rgba(${night > 0.5 ? '70,66,160' : '140,140,236'},0.42)`;
-    ctx.fillRect(L.POOL.x1, y + 2, L.POOL.x2 - L.POOL.x1, 40);
+    const c = [150, 150, 238].map((v, i) => Math.round(lerp(v, [76, 74, 166][i], night))).join();
+    const g = ctx.createLinearGradient(0, y, 0, y + 30);
+    for (const [u, a] of [[0, 0.4], [0.62, 0.42], [0.96, 0]]) g.addColorStop(u, `rgba(${c},${a})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(L.POOL.x1 - 10, y + 1, L.POOL.x2 - L.POOL.x1 + 20, 40);
     ctx.restore();
     const you = map.live?.you;
     if (you && inPool(you.x) && you.y > y) for (let k = 0; k < 2; k++) ringAt(ctx, you.x, y + 2, mod(time * 0.8 + k / 2, 1), 26, 0.9);
@@ -594,7 +612,7 @@ export function drawHushFront(ctx, map, cam, width, height, time) {
     ctx.translate(x, y);
     ctx.rotate(time * 1.4 + k);
     ctx.scale(1, 0.4 + 0.5 * Math.abs(Math.sin(time * 2 + k)));
-    dot(ctx, 0.6, 0.8, 4.8, 2.7, rgba('#8a5aa0', 0.6 * w));
+    dot(ctx, 0.6, 0.8, 4.8, 2.7, rgba('#b88cc4', 0.5 * w));
     dot(ctx, 0, 0, 4.3, 2.2, rgba([APRI[1], LILAC[1], ROSE[1], GOLD[0]][k % 4], w));
     ctx.restore();
   }

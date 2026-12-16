@@ -18,7 +18,7 @@ export default {
   width: 4000, height: 1040, groundY: 960,
   // (what's underfoot (audio/listen.js groundOf): moss and flagstones; books, boughs, boards and brooms are wood)
   underfoot: { book: 'wood', shelf: 'wood', porch: 'wood', broom: 'wood', bough: 'wood', perch: 'wood', crest: 'wood', saucer: 'stone', brim: 'cloud', dream: 'cloud', chime: 'wood' },
-  look: { painted: 'loosespell', floor: 'painted', ropes: 'painted', homesSigned: true, props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, faceAt: 0.32, sky: ['#1c2560', '#3a4f9c', '#9fc0e0'], far: '#34468e', mid: '#2c3a80', midTrim: '#8fb4e0', material: 'moonpath', propKeep: 0.8 },
+  look: { painted: 'loosespell', floor: 'painted', ropes: 'painted', homesSigned: true, props: [], edges: null, drift: false, settle: false, clouds: false, noFace: true, rainbow: 0, critters: [], noAmbient: true, light: 'moonrise', faceAt: 0.32, sky: ['#a3aae8', '#cfe6f2', '#f2f7e2'], far: '#c2d6f0', mid: '#b9c2ee', midTrim: '#8f99d2', material: 'moonpath', propKeep: 0.8 },
   terrain: [[0, 860], [400, 860], [560, 960], [2520, 960], [2680, 860], [4000, 860]],
   platforms: [
     // the library's books, on their way home to the shelf
@@ -74,8 +74,8 @@ export default {
   ],
   portals: [
     { id: 'start', x: 1710, y: 960, hidden: true },
-    { id: 'west', x: 76, y: 860, to: 'woods', toPortal: 'east', label: 'Mossy Woods', way: true, signed: true, wipe: ['#24306e', '#bfe0ff'], art: { kind: 'twotrees' } },
-    { id: 'east', x: 3924, y: 860, to: 'ruins', toPortal: 'west', label: 'Twilight Ruins', way: true, signed: true, wipe: ['#3a2c6e', '#d8c8f4'], art: { kind: 'twotrees' } },
+    { id: 'west', x: 76, y: 860, to: 'woods', toPortal: 'east', label: 'Mossy Woods', way: true, signed: true, wipe: ['#a3aae8', '#e8f8ee'], art: { kind: 'twotrees' } },
+    { id: 'east', x: 3924, y: 860, to: 'ruins', toPortal: 'west', label: 'Twilight Ruins', way: true, signed: true, wipe: ['#b4a0e0', '#f4e4f4'], art: { kind: 'twotrees' } },
     // (the road on to the stars, off the Starchime's top)
     { id: 'observatory', x: 3560, y: 400, to: 'observatory_steps', toPortal: 'grove', label: 'Observatory Steps', way: true, signed: true, wipe: ['#1c2560', '#fff0b0'], art: { kind: 'starring' } },
   ],

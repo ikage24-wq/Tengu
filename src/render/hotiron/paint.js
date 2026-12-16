@@ -1,10 +1,12 @@
-// What Ember Crag is made of: the First Smith's iron (cool indigo, thick, round-shouldered, warm along its under edge from all
-// the fires), iron that's still hot, her brass, brick, wood gone dark with smoke, red cloth; and letters bent out of hot bar.
-import { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp } from '../bossart/kit.js';
-import { drawPlanted } from '../bossart/kit.js';
+// What Ember Crag is made of, in evening light: the First Smith's iron (blue steel, round-shouldered, warm along its under
+// edge from all the fires), iron that's still hot, her brass, enamel, brick, wood and red cloth; and letters hammered out of
+// hot bar. Each thing's outline is its own colour, deeper (bossart/kit.js OWN).
+import { TAU, OWN, piece as anyPiece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp, drawPlanted } from '../bossart/kit.js';
 import { hash, rect, soft, smooth, both, at, stand, glow, cord } from '../harbor/paint.js';
+import { BONES } from '../nibletters.js';
 
-export { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp, hash, rect, soft, smooth, both, at, stand, glow, cord };
+export { TAU, OWN, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp, hash, rect, soft, smooth, both, at, stand, glow, cord };
+export const piece = (key, box, build, o = {}) => anyPiece(key, box, build, { out: OWN, lw: 2, ...o });
 // something hung from its own top that stands on a floor `h` down: cut off just under that floor
 export const drop = (ctx, pc, x, y, h) => {
   ctx.save();
@@ -12,32 +14,38 @@ export const drop = (ctx, pc, x, y, h) => {
   drawPlanted(ctx, pc, h + 1.5);
   ctx.restore();
 };
-export const INK = '#1f1a38';
-export const IRON = ['#e4ecfa', '#a3aecb', '#68719b', '#434973', '#282a50', '#191838'];
-export const STEEL = ['#ffffff', '#dbe6f2', '#aab8d4', '#7482ac', '#454f80', '#23264e'];
-export const HOT = ['#fffde4', '#ffe98a', '#ffc04a', '#ff8434', '#ea4a34', '#8c2440'];
-export const BRASS = ['#fffbd4', '#ffdc74', '#eaa83e', '#a8662e', '#5c3030'];
-export const BRICK = ['#ffd2b8', '#ea9c84', '#c87468', '#8e4a56', '#54304a'];
-export const OAK = ['#ffe2ba', '#d8a678', '#a87452', '#70463f', '#3c2436'];
-export const RED = ['#ffd8c0', '#f4705a', '#cc4048', '#862a48', '#3e1832'];
-export const CREAM = ['#ffffff', '#fff6e6', '#f0dcca', '#c8a8a8', '#6a4c62'];
-export const ASH = ['#fffaf4', '#f2e2dc', '#d4bcc0', '#9c829a', '#564468'];
-export const LEAF = ['#f0ffc8', '#aada84', '#68b47c', '#347868', '#1c4450'];
-export const HIDE = ['#ffe0b4', '#d89a62', '#a86846', '#70403c', '#3a2034'];
+// INK is only for what's written or struck, never an outline.
+export const INK = '#5e4878';
+export const IRON = ['#f0f4ff', '#bac6e8', '#8c98c8', '#6a70a4', '#565688', '#4a4474'];
+export const STEEL = ['#ffffff', '#ecf2fc', '#c8d4ec', '#9caad2', '#7680b2', '#5c5e90'];
+export const HOT = ['#fffde6', '#ffeca4', '#ffc864', '#ff984e', '#f2664c', '#b4485c'];
+export const BRASS = ['#fffbdc', '#ffe492', '#f4bc5a', '#c8844c', '#965c50'];
+export const BRICK = ['#ffe0cc', '#f4b49a', '#de8e7c', '#b46a72', '#865470'];
+export const OAK = ['#ffecce', '#ecc294', '#c8946c', '#96665c', '#74505c'];
+export const RED = ['#ffe0d0', '#fc9078', '#e66664', '#b24c66', '#804060'];
+export const CREAM = ['#ffffff', '#fffaee', '#f8e8d8', '#dcc0ba', '#9c7c90'];
+export const ASH = ['#fffcf6', '#fbece0', '#e8d0ca', '#c0a2b0', '#8a7694'];
+export const LEAF = ['#f4ffd4', '#c0e89c', '#84ca94', '#549c8a', '#447874'];
+export const HIDE = ['#ffecca', '#ecb884', '#cc9068', '#966460', '#70505c'];
+// what the Great Forge is enamelled in
+export const ENAMEL = ['#f0fff8', '#b4e8da', '#74c6c0', '#4a9ca6', '#3e7c98', '#3c6484'];
 
 // Fills: iron lit from the upper left, its far side taking the fires' glow.
-export const iron = (x0, x1, y0 = 0, y1 = 0, C = IRON) => lin(x0, y0, x1, y1, [[0, C[2]], [0.16, mixHex(C[1], C[0], 0.25)], [0.36, C[2]], [0.74, C[3]], [0.94, C[4]], [1, mixHex(C[4], HOT[4], 0.28)]]);
+export const iron = (x0, x1, y0 = 0, y1 = 0, C = IRON) => lin(x0, y0, x1, y1, [[0, mixHex(C[2], C[1], 0.4)], [0.18, mixHex(C[1], C[0], 0.4)], [0.42, mixHex(C[1], C[2], 0.5)], [0.72, mixHex(C[2], C[3], 0.6)], [0.92, mixHex(C[3], C[4], 0.6)], [1, mixHex(C[4], HOT[3], 0.3)]]);
 // hot at one end and cold at the other
 export const hot = (x0, y0, x1, y1, k = 1) => lin(x0, y0, x1, y1, [[0, HOT[0]], [0.14 * k, HOT[1]], [0.3 * k, HOT[2]], [0.48 * k, HOT[3]], [0.66 * k, HOT[4]], [0.82 * k, HOT[5]], [Math.min(1, 0.98 * k), IRON[4]], [1, IRON[3]]]);
 
-// The round-shouldered look of anything cast: a pale edge inside its upper left, a warm one inside its lower right.
+// The round-shouldered look of anything cast, all of it soft: light lying inside its upper left, shade gathering toward its
+// lower right and, at the very edge there, the glow of the fires; `dents` broad places where the hammer left it flatter.
 export function cast(P, shape, pts, { C = IRON, w = 3, warm = 0.5, dents = 0, seed = 1, box = null } = {}) {
-  P.stroke(pts.map(([x, y]) => [x + w * 0.62, y + w * 0.62]), rgba(C[0], 0.6), w * 0.7, { clip: shape });
-  P.stroke([...pts, pts[0]].map(([x, y]) => [x - w * 0.5, y - w * 0.5]), rgba(HOT[3], warm * 0.5), w * 0.5, { clip: shape });
-  if (dents && box) for (let k = 0; k < dents; k++) {
-    const [x, y, r] = [lerp(box[0], box[2], hash(seed + k * 1.7)), lerp(box[1], box[3], hash(seed + k * 3.1)), 2.4 + 4 * hash(seed + k)];
-    P.detail(ell(x, y, r, r * 0.8, hash(k) * 2), rgba(C[4], 0.2), { clip: shape });
-    P.stroke(Array.from({ length: 7 }, (_, i) => [x + Math.cos(0.3 + i * 0.28) * r, y + Math.sin(0.3 + i * 0.28) * r * 0.8]), rgba(C[0], 0.34), 1, { clip: shape });
+  const ring = [...pts, pts[0]];
+  P.stroke(ring.map(([x, y]) => [x - w * 1.6, y - w * 1.6]), rgba(C[4], 0.3), w * 4, { clip: shape, blur: w * 1.1 });
+  if (warm) P.stroke(ring.map(([x, y]) => [x - w * 0.2, y - w * 0.2]), rgba(HOT[3], warm * 0.55), w * 1.2, { clip: shape, blur: w * 0.4 });
+  P.stroke(pts.map(([x, y]) => [x + w * 1.1, y + w * 1.1]), rgba(C[0], 0.62), w * 1.5, { clip: shape, blur: w * 0.5 });
+  if (dents && box) for (let k = 0; k < Math.min(3, Math.ceil(dents / 3)); k++) {
+    const [x, y] = [lerp(box[0], box[2], (k + 0.3 + 0.5 * hash(seed + k * 1.7)) / 3), lerp(box[1], box[3], hash(seed + k * 3.1))];
+    const r = (box[2] - box[0]) * (0.12 + 0.06 * hash(seed + k));
+    P.detail(ell(x, y, r, r * 0.6, -0.4), rgba(C[0], 0.16), { clip: shape, blur: r * 0.3 });
   }
 }
 // A closed outline with softened corners: `pts` the corners, `r` how round.
@@ -59,7 +67,7 @@ export const rounded = (pts, r = 5) => {
   return out;
 };
 // a cast plate with soft corners, shaded and edged. Returns its path.
-export function plate(P, pts, { r = 5, C = IRON, fill = null, lw = 2.6, w = 3, warm = 0.5, dents = 0, seed = 1, lc = INK } = {}) {
+export function plate(P, pts, { r = 5, C = IRON, fill = null, lw = 2.6, w = 3, warm = 0.5, dents = 0, seed = 1, lc } = {}) {
   const o = rounded(pts, r);
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
@@ -70,11 +78,11 @@ export function plate(P, pts, { r = 5, C = IRON, fill = null, lw = 2.6, w = 3, w
 }
 export function rivet(P, x, y, r = 3, C = BRASS, clip = null) {
   const o = clip ? { clip } : {};
-  P.detail(ell(x + r * 0.2, y + r * 0.5, r * 1.2, r * 1.15), rgba(INK, 0.5), o);
-  P.detail(ell(x, y, r, r), rad(x - r * 0.4, y - r * 0.5, r * 1.7, [[0, C[0]], [0.4, C[1]], [1, C[3] ?? C[2]]]), o);
+  P.detail(ell(x + r * 0.3, y + r * 0.6, r * 1.2, r * 1.1), rgba(INK, 0.28), { ...o, blur: r * 0.24 });
+  P.detail(ell(x, y, r, r), rad(x - r * 0.4, y - r * 0.5, r * 1.8, [[0, C[0]], [0.45, C[1]], [1, C[2]]]), o);
 }
 // a round bar along a line: dark edge, body, shine
-export function bar(P, pts, w, { C = IRON, n = 8, lw = 2.4, lc = INK, hotEnd = 0, caps = true, widths = null } = {}) {
+export function bar(P, pts, w, { C = IRON, n = 8, lw = 2.4, lc, hotEnd = 0, caps = true, widths = null } = {}) {
   const wf = widths ?? (() => w);
   const b = P.add(poly(ribbon(pts, wf, { n, caps })), C[2], true, { lw, lc });
   const l = cr(pts, false, n);
@@ -87,10 +95,11 @@ export function bar(P, pts, w, { C = IRON, n = 8, lw = 2.4, lc = INK, hotEnd = 0
     const h = wf(i / N) * k * clamp(-(nx + ny * 1.4) * 2.4, -1, 1);
     return [x + nx * h, y + ny * h];
   });
-  P.stroke(off(-0.3), rgba(C[4] ?? C[3], 0.75), w * 0.46, { clip: b });
-  P.stroke(off(-0.46), rgba(HOT[3], 0.3), w * 0.12, { clip: b });
-  P.stroke(off(0.2), rgba(C[1], 0.9), w * 0.24, { clip: b });
-  P.stroke(off(0.26), rgba(C[0], 0.85), w * 0.1, { clip: b });
+  const melt = w > 5 ? { clip: b, blur: w * 0.07 } : { clip: b };
+  P.stroke(off(-0.34), rgba(C[3], 0.85), w * 0.42, melt);
+  P.stroke(off(-0.46), rgba(HOT[3], 0.3), w * 0.12, melt);
+  P.stroke(off(0.18), rgba(C[1], 0.9), w * 0.3, melt);
+  P.stroke(off(0.25), rgba(C[0], 0.85), w * 0.12, w > 9 ? { clip: b, blur: w * 0.03 } : { clip: b });
   if (hotEnd) {
     const cut = Math.round(N * (1 - Math.abs(hotEnd)));
     const seg = hotEnd > 0 ? l.slice(cut) : l.slice(0, N - cut).reverse();
@@ -125,147 +134,149 @@ export function chain(P, pts, r, { C = IRON, lw = 1.8, start = 0 } = {}) {
         const t = (i / 16) * TAU + 0.4;
         return q(Math.cos(t) * r * 0.82 + Math.sign(Math.cos(t)) * r * 0.1, Math.sin(t) * r * 0.5);
       });
-      P.stroke(ring, INK, r * 0.34 + lw * 2);
+      P.stroke(ring, C[4], r * 0.34 + lw * 1.3);
       P.stroke(ring, C[2], r * 0.34);
       P.stroke(ring.map(([px, py]) => [px - r * 0.06, py - r * 0.07]), rgba(C[0], 0.75), r * 0.1);
     }
   }
 }
 // Courses of brick filling a shape, some lighter, some burnt.
-export function bricks(P, clip, [x0, y0, x1, y1], { C = BRICK, w = 22, h = 10, seed = 1, worn = 0.2 } = {}) {
-  P.detail(rect(x0, y0, x1 - x0, y1 - y0), C[3], { clip });
+export function bricks(P, clip, [x0, y0, x1, y1], { C = BRICK, w = 22, h = 10, seed = 1 } = {}) {
+  P.detail(rect(x0, y0, x1 - x0, y1 - y0), mixHex(C[2], C[3], 0.7), { clip });
   for (let r = 0, y = y0; y < y1; y += h, r++) {
     for (let x = x0 - (r % 2) * w * 0.5 - 3; x < x1; x += w) {
       const k = hash(seed + r * 7.1 + Math.round(x) * 0.37);
-      const c = k < 0.16 ? mixHex(C[2], C[3], 0.45) : k > 0.8 ? mixHex(C[1], C[0], 0.4) : mixHex(C[1], C[2], k);
+      const c = k < 0.16 ? mixHex(C[2], C[3], 0.3) : k > 0.8 ? mixHex(C[1], C[0], 0.3) : mixHex(C[1], C[2], k);
       P.detail(soft(x + 0.8, y + 0.8, w - 1.6, h - 1.6, 2.2), c, { clip });
       P.stroke([[x + 3, y + 2], [x + w - 4, y + 2]], rgba(C[0], 0.5), 1, { clip });
-      if (k < worn) P.detail(ell(x + w * 0.7, y + h * 0.6, 3, 2), rgba(C[4], 0.25), { clip });
     }
   }
 }
 
-// ---------- letters bent out of hot bar ----------
-// Each letter: [width, strokes], each stroke a run of points 0..width across and -1..0 down.
-const G = {
-  A: [0.74, [[0, 0], [0.37, -1], [0.74, 0]], [[0.14, -0.34], [0.6, -0.34]]],
-  B: [0.62, [[0.06, 0], [0.06, -1]], [[0.06, -1], [0.44, -0.98], [0.54, -0.78], [0.42, -0.56], [0.08, -0.54]], [[0.3, -0.54], [0.54, -0.46], [0.6, -0.24], [0.46, -0.02], [0.06, 0]]],
-  C: [0.64, [[0.62, -0.84], [0.4, -1], [0.14, -0.86], [0.04, -0.5], [0.14, -0.14], [0.4, 0], [0.62, -0.16]]],
-  D: [0.68, [[0.06, 0], [0.06, -1]], [[0.06, -1], [0.4, -0.96], [0.62, -0.7], [0.62, -0.3], [0.4, -0.04], [0.06, 0]]],
-  E: [0.54, [[0.52, -1], [0.06, -1], [0.06, 0], [0.54, 0]], [[0.06, -0.52], [0.42, -0.52]]],
-  F: [0.52, [[0.52, -1], [0.06, -1], [0.06, 0]], [[0.06, -0.5], [0.42, -0.5]]],
-  G: [0.68, [[0.62, -0.84], [0.4, -1], [0.14, -0.86], [0.04, -0.5], [0.14, -0.14], [0.4, 0], [0.64, -0.14], [0.64, -0.42], [0.4, -0.42]]],
-  H: [0.66, [[0.06, 0], [0.06, -1]], [[0.6, 0], [0.6, -1]], [[0.06, -0.5], [0.6, -0.5]]],
-  I: [0.16, [[0.08, 0], [0.08, -1]]],
-  K: [0.62, [[0.06, 0], [0.06, -1]], [[0.58, -1], [0.1, -0.46]], [[0.24, -0.6], [0.6, 0]]],
-  L: [0.52, [[0.06, -1], [0.06, 0], [0.54, 0]]],
-  M: [0.86, [[0.04, 0], [0.1, -1], [0.43, -0.3], [0.76, -1], [0.82, 0]]],
-  N: [0.68, [[0.06, 0], [0.06, -1], [0.62, 0], [0.62, -1]]],
-  O: [0.74, [[0.37, -1], [0.1, -0.84], [0.03, -0.5], [0.1, -0.16], [0.37, 0], [0.64, -0.16], [0.71, -0.5], [0.64, -0.84], [0.37, -1]]],
-  P: [0.58, [[0.06, 0], [0.06, -1]], [[0.06, -1], [0.42, -0.97], [0.56, -0.74], [0.42, -0.48], [0.06, -0.44]]],
-  R: [0.62, [[0.06, 0], [0.06, -1]], [[0.06, -1], [0.42, -0.97], [0.54, -0.76], [0.42, -0.52], [0.06, -0.48]], [[0.28, -0.48], [0.62, 0]]],
-  S: [0.58, [[0.54, -0.84], [0.34, -1], [0.08, -0.88], [0.08, -0.64], [0.3, -0.52], [0.52, -0.38], [0.52, -0.12], [0.28, 0], [0.04, -0.14]]],
-  T: [0.6, [[0, -1], [0.6, -1]], [[0.3, -1], [0.3, 0]]],
-  U: [0.66, [[0.06, -1], [0.06, -0.26], [0.2, -0.02], [0.46, -0.02], [0.6, -0.26], [0.6, -1]]],
-  V: [0.68, [[0, -1], [0.34, 0], [0.68, -1]]],
-  W: [0.96, [[0, -1], [0.22, 0], [0.48, -0.74], [0.74, 0], [0.96, -1]]],
-  Y: [0.66, [[0, -1], [0.33, -0.46], [0.66, -1]], [[0.33, -0.46], [0.33, 0]]],
-  "'": [0.14, [[0.08, -1], [0.04, -0.76]]],
-  '!': [0.16, [[0.08, -1], [0.08, -0.32]], [[0.08, -0.06], [0.08, -0.02]]],
-  '-': [0.4, [[0.04, -0.5], [0.36, -0.5]]],
-};
-const ROUND = new Set(['B', 'C', 'D', 'G', 'O', 'P', 'R', 'S', 'U']);
-const GAP = 0.2;
-const wide = (c) => (c === ' ' ? 0.36 : G[c]?.[0] ?? 0.5);
+// ---------- letters hammered out of hot bar ----------
+// The crag's own hand: every stroke a length of bar drawn out thin in its waist and beaten wide at both ends, each letter
+// struck a little higher or lower than the last. The bones are render/nibletters.js; how they're forged is here.
+const wide = (c) => (c === ' ' ? 0.34 : (BONES[c] ?? BONES['?'])[0]);
+const GAP = 0.13;
 export const wordWide = (word, size) => ([...word].reduce((s, c) => s + wide(c) + GAP, 0) - GAP) * size;
-// `mode` 'hot' glowing bar on a dark plate; 'cut' struck into cold metal with a punch; 'iron' cold bar on a pale ground.
-export function forged(P, word, cx, y, size, { mode = 'hot', fat = 0.17, clip = null, seed = 1, a = 0, gap = 0 } = {}) {
+const beaten = (w) => (u) => w * (0.8 + 0.66 * Math.abs(2 * u - 1) ** 3.4);
+// `mode` 'hot': glowing, paler where it's hottest (its top), red at its foot; 'cut': struck into cold metal with a punch.
+export function forged(P, word, cx, y, size, { mode = 'hot', fat = 0.19, clip = null, seed = 1, a = 0, gap = 0, c = INK, lip = IRON[0] } = {}) {
   const o = clip ? { clip } : {};
   const [ca, sa] = [Math.cos(a), Math.sin(a)];
+  const w = size * fat;
   let px = -(wordWide(word, size) + gap * (word.length - 1)) / 2;
-  const list = [];
+  const shapes = [];
+  const spines = [];
   [...word].forEach((ch, i) => {
-    const jig = (hash(seed + i * 2.7) - 0.5) * size * 0.05;
-    for (const st of (G[ch] ?? [0]).slice(1)) {
-      let l = st;
-      if (ROUND.has(ch) && st.length > 3) l = cr(st, false, 5);
-      list.push(l.map(([x, yy]) => {
-        const [u, v] = [px + x * size, yy * size + jig];
-        return [cx + u * ca - v * sa, y + u * sa + v * ca];
-      }));
+    if (ch !== ' ') {
+      const jig = (hash(seed + i * 2.7) - 0.5) * size * 0.07;
+      const tilt = (hash(seed * 3 + i * 1.9) - 0.5) * 0.06;
+      const put = ([x, v]) => {
+        const [u, q] = [px + (x + v * tilt) * size, v * size + jig];
+        return [cx + u * ca - q * sa, y + u * sa + q * ca];
+      };
+      for (const [kind, ...st] of (BONES[ch] ?? BONES['?']).slice(1)) {
+        const l = st.map(put);
+        if (kind === '.') { shapes.push(ell(...l[0], w * 0.62, w * 0.62)); continue; }
+        const curved = kind === 'c' || kind === 'o';
+        const spine = kind === 'o' ? cr([...l, l[0], l[1]], false, 8).slice(0, l.length * 8 + 1) : curved ? cr(l, false, 8) : [l[0], ...[0.25, 0.5, 0.75].map((u) => [lerp(l[0][0], l[1][0], u), lerp(l[0][1], l[1][1], u)]), l[1]];
+        const pts = ribbon(spine, kind === 'o' ? () => w * 0.92 : beaten(w), { n: curved ? 1 : 4, caps: false });
+        shapes.push(poly(pts));
+        spines.push([spine, kind === 'o']);
+      }
     }
     px += (wide(ch) + GAP) * size + gap;
   });
-  const w = size * fat;
-  // a bar's cut ends are splayed a little, as a hammered end is
-  const feet = (l, k) => {
-    const ends = [];
-    for (const [p, q] of [[l[0], l[1]], [l.at(-1), l.at(-2)]]) {
-      const d = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1;
-      const [dx, dy] = [(p[0] - q[0]) / d, (p[1] - q[1]) / d];
-      ends.push([[p[0] - dy * k - dx * w * 0.1, p[1] + dx * k - dy * w * 0.1], [p[0] + dy * k - dx * w * 0.1, p[1] - dx * k - dy * w * 0.1]]);
-    }
-    return ends;
-  };
   if (mode === 'cut') {
-    for (const l of list) { P.stroke(l.map(([x, yy]) => [x + w * 0.26, yy + w * 0.34]), rgba(IRON[0], 0.75), w, o); for (const e of feet(l, w * 0.6)) P.stroke(e.map(([x, yy]) => [x + w * 0.26, yy + w * 0.34]), rgba(IRON[0], 0.75), w * 0.7, o); }
-    for (const l of list) { P.stroke(l, '#1e1c3c', w, o); for (const e of feet(l, w * 0.6)) P.stroke(e, '#1e1c3c', w * 0.7, o); }
+    const all = new Path2D();
+    for (const q of shapes) all.addPath(q);
+    P.detail(null, null, { ...o, draw: (g) => { g.save(); g.translate(w * 0.2, w * 0.3); g.fillStyle = rgba(lip, 0.8); g.fill(all); g.restore(); g.fillStyle = c; g.fill(all); } });
     return;
   }
-  const C = mode === 'hot' ? ['#4c1430', HOT[4], HOT[3], HOT[2], HOT[0]] : [INK, IRON[3], IRON[3], IRON[2], IRON[0]];
-  if (mode === 'hot') for (const l of list) P.stroke(l, rgba(HOT[3], 0.2), w * 3, o);
-  for (const l of list) { P.stroke(l, C[0], w + Math.max(2, size * 0.14), o); for (const e of feet(l, w * 0.62)) P.stroke(e, C[0], w * 0.6 + Math.max(2, size * 0.14), o); }
-  for (const l of list) { P.stroke(l, C[2], w, o); for (const e of feet(l, w * 0.62)) P.stroke(e, C[1], w * 0.6, o); }
-  for (const l of list) P.stroke(l.map(([x, yy]) => [x - w * 0.1, yy - w * 0.12]), C[3], w * 0.56, o);
-  for (const l of list) P.stroke(l.map(([x, yy]) => [x - w * 0.16, yy - w * 0.2]), rgba(C[4], mode === 'hot' ? 1 : 0.8), w * 0.22, o);
+  const all = new Path2D();
+  for (const q of shapes) all.addPath(q);
+  const ramp = lin(cx, y - size * 1.02, cx, y + size * 0.04, [[0, HOT[0]], [0.34, HOT[1]], [0.66, HOT[2]], [1, HOT[3]]]);
+  P.detail(null, null, {
+    ...o, draw: (g) => {
+      g.lineJoin = 'round';
+      g.strokeStyle = rgba(HOT[3], 0.16);
+      for (const q of [1.9, 1.1]) { g.lineWidth = w * q; g.stroke(all); }
+      g.strokeStyle = rgba('#b8404c', 0.85);
+      g.lineWidth = Math.max(1.6, size * 0.1);
+      g.stroke(all);
+      g.fillStyle = ramp(g);
+      g.fill(all);
+    },
+  });
+  // where the hammer's face caught the light
+  for (const [l, round] of spines) if (!round && size > 11) P.stroke(l.slice(0, Math.ceil(l.length * 0.5)).map(([x, v]) => [x - w * 0.16, v - w * 0.1]), rgba('#ffffff', 0.6), w * 0.2, o);
 }
-// A dark plate with a word on it, hung by whatever the caller draws. Centre (cx, cy).
-export function nameplate(P, word, cx, cy, size, { pad = 9, seed = 1, h = null, mode = 'hot', C = IRON, skew = 0 } = {}) {
-  const w = wordWide(word, size) + pad * 2 + size * 0.5;
+// A plate of plum-dark iron in a brass edge, with a word on it, hung by whatever the caller draws. Centre (cx, cy).
+export const PLATE = ['#9a78a8', '#80608e', '#6c4e7c', '#5e4470'];
+export function nameplate(P, word, cx, cy, size, { pad = 9, seed = 1, h = null, mode = 'hot', skew = 0 } = {}) {
+  const w = wordWide(word, size) + pad * 2 + size * 0.6;
   const H = h ?? size + pad * 1.5;
   const [x, y] = [cx - w / 2, cy - H / 2];
-  const j = (k) => (hash(seed * 2.3 + k) - 0.5) * 2;
-  const b = plate(P, [[x + j(1), y + j(2) + skew], [x + w + j(3), y + j(4) - skew], [x + w + j(5), y + H + j(6) - skew], [x + j(7), y + H + j(8) + skew]], { r: 5, fill: lin(0, y, 0, y + H, [[0, mixHex(C[4], C[3], 0.5)], [0.5, C[4]], [1, C[5] ?? INK]]), w: 2, lw: 2.4, dents: 3, seed });
-  for (const s of [-1, 1]) rivet(P, cx + s * (w / 2 - 5.5), cy - s * skew * 0.8, 2.2);
+  const out = (g) => [[x - g, y - g + skew], [x + w + g, y - g - skew], [x + w + g, y + H + g - skew], [x - g, y + H + g + skew]];
+  const rim = rounded(out(2.6), 7);
+  const r = P.add(poly(rim), lin(0, y - 3, 0, y + H + 3, [[0, BRASS[0]], [0.3, BRASS[1]], [0.75, BRASS[2]], [1, BRASS[3]]]), true, { lw: 2 });
+  const inner = rounded(out(0), 5);
+  const b = P.add(poly(inner), lin(0, y, 0, y + H, [[0, PLATE[2]], [0.5, PLATE[1]], [1, PLATE[2]]]), false, { clip: r });
+  P.stroke([...inner, inner[0]].map(([u, v]) => [u + 0.6, v + 1]), rgba(PLATE[3], 0.7), 2.6, { clip: b, blur: 1 });
+  void seed;
   forged(P, word, cx, cy + size * 0.5, size, { mode, clip: b, seed, a: -Math.atan2(skew * 2, w) });
   return b;
 }
 // a dark round-shouldered pole of oak
 export function pole(P, x0, y0, x1, y1, w, C = OAK, lw = 2) {
-  return bar(P, [[x0, y0], [(x0 + x1) / 2, (y0 + y1) / 2], [x1, y1]], w, { C: [...C, INK], n: 2, lw, lc: INK });
+  return bar(P, [[x0, y0], [(x0 + x1) / 2, (y0 + y1) / 2], [x1, y1]], w, { C, n: 2, lw });
 }
-// Soft flame shapes drawn live. (x, y) the middle of its foot.
-export function fire(ctx, x, y, w, h, time, { k = 1, seed = 0, lean = 0, C = [HOT[4], HOT[3], HOT[2], HOT[0]] } = {}) {
+// Fire, drawn live: one body of flame with a few long soft tongues, three deep, each clear at its tips and brightest at its
+// heart, in its own light. (x, y) the middle of its foot.
+export function fire(ctx, x, y, w, h, time, { k = 1, seed = 0, lean = 0 } = {}) {
   if (k <= 0.02) return;
-  const n = Math.max(3, Math.round(w / 15));
-  C.forEach((c, r) => {
-    const s = [1, 0.82, 0.58, 0.3][r];
-    ctx.fillStyle = c;
+  const n = Math.max(2, Math.round(w / 24));
+  glow(ctx, x, y - h * 0.4 * k, Math.max(w, h) * 0.9, '#ffae58', 0.4 * Math.min(1, k), h * 0.9);
+  [[1, '255,132,84', 0.9], [0.74, '255,186,96', 0.95], [0.44, '255,246,196', 1]].forEach(([s, c, a], r) => {
+    const half = (w / 2) * (1 - r * 0.2);
+    const pts = [[x - half, y + 1]];
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n;
-      const beat = 0.72 + 0.28 * Math.sin(time * (3.1 + hash(i + seed) * 1.6) + i * 2.3 + seed);
-      const fh = h * k * s * beat * (0.5 + 0.5 * Math.sin(Math.PI * u));
-      const fw = (w / n) * (0.56 + 0.3 * s);
-      const fx = x + (u - 0.5) * w * (0.94 - r * 0.07);
-      const sw = Math.sin(time * 2.6 + i * 1.7 + seed) * fw * 0.36 + lean * fh * 0.6;
-      ctx.beginPath();
-      ctx.moveTo(fx - fw, y + 1);
-      ctx.bezierCurveTo(fx - fw * 1.1, y - fh * 0.42, fx - fw * 0.1 + sw * 0.4, y - fh * 0.5, fx + sw, y - fh);
-      ctx.bezierCurveTo(fx + fw * 0.4 + sw * 0.5, y - fh * 0.62, fx + fw * 1.15, y - fh * 0.4, fx + fw, y + 1);
-      ctx.fill();
+      const beat = 0.76 + 0.17 * Math.sin(time * (2.3 + hash(i + seed) * 1.1) + i * 2.3 + seed + r * 0.5) + 0.07 * Math.sin(time * 5.3 + i * 4 + seed);
+      const fh = h * k * s * beat * (0.55 + 0.45 * Math.sin(Math.PI * u));
+      const fx = x - half + u * half * 2;
+      const sw = Math.sin(time * 2.1 + i * 1.7 + seed - r * 0.4) * half * 0.16 + lean * fh * 0.6;
+      const b = half / n;
+      pts.push([fx - b * 0.96 + sw * 0.1, y - fh * 0.3], [fx - b * 0.62 + sw * 0.4, y - fh * 0.62], [fx - b * 0.16 + sw * 0.86, y - fh * 0.92], [fx + b * 0.06 + sw * 1.1, y - fh], [fx + b * 0.2 + sw * 0.84, y - fh * 0.88], [fx + b * 0.5 + sw * 0.3, y - fh * 0.56]);
+      if (i < n - 1) pts.push([fx + b * 0.98 + sw * 0.1, y - fh * 0.34]);
     }
+    pts.push([x + half + lean * 2, y - h * k * s * 0.2], [x + half, y + 1]);
+    const g = ctx.createLinearGradient(0, y, 0, y - h * k * s);
+    g.addColorStop(0, `rgba(${c},${a})`);
+    g.addColorStop(0.5, `rgba(${c},${a * 0.9})`);
+    g.addColorStop(1, `rgba(${c},${a * 0.3})`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    cr(pts, false, 5).forEach(([q, v], i) => (i ? ctx.lineTo(q, v) : ctx.moveTo(q, v)));
+    ctx.closePath();
+    ctx.fill();
   });
 }
-// coals in a heap, glowing in turn. Painted once; the glow over it is live.
+// Coals in a heap: one glowing bank, its lumps only just showing in it, crusted cooler along the top. Painted once.
 export function coals(P, x0, x1, y, h, { seed = 1, clip = null } = {}) {
   const o = clip ? { clip } : {};
-  const n = Math.round((x1 - x0) / 7);
-  for (let r = 0; r < 3; r++) for (let k = 0; k <= n; k++) {
-    const u = k / n;
-    const x = lerp(x0, x1, u) + 4 * hash(seed + k + r * 9);
-    const yy = y - h * Math.sin(Math.PI * clamp(u, 0.06, 0.94)) * (1 - r * 0.36) + 2;
-    const q = 4 + 3 * hash(seed + k * 3 + r);
-    P.add(ell(x, yy, q, q * 0.8, hash(k) * 2), [HOT[5], HOT[4], '#4a2444', HOT[3]][Math.floor(hash(seed + k * 5 + r * 3) * 4)], true, { lw: 1.4, lc: '#3a1434', ...o });
-    P.stroke([[x - q * 0.4, yy - q * 0.4], [x + q * 0.3, yy - q * 0.5]], HOT[2], 1.2, o);
+  const n = Math.max(3, Math.round((x1 - x0) / 9));
+  const mid = (x0 + x1) / 2;
+  const top = [[x0 - 3, y + 4]];
+  for (let k = 0; k <= n; k++) top.push([lerp(x0, x1, k / n), y - h * Math.sin(Math.PI * clamp(k / n, 0.08, 0.92)) * (0.86 + 0.28 * hash(seed + k))]);
+  top.push([x1 + 3, y + 4]);
+  const b = P.detail(poly([...cr(top, false, 5), [x1 + 3, y + 8], [x0 - 3, y + 8]]), lin(0, y - h, 0, y + 6, [[0, HOT[4]], [0.45, HOT[3]], [1, HOT[2]]]), o);
+  const c = clip ? [clip, b] : b;
+  for (let k = 0; k < n; k++) {
+    const x = lerp(x0, x1, (k + 0.5) / n);
+    const q = 4.4 + 2 * hash(seed + k * 3);
+    P.detail(ell(x, y - h * 0.4 * Math.sin((Math.PI * (k + 0.5)) / n) + 1, q, q * 0.7, hash(k) - 0.5), rgba(k % 2 ? HOT[5] : HOT[1], k % 2 ? 0.34 : 0.5), { clip: c, blur: 1 });
   }
+  P.glow(c, mid, y + 2, (x1 - x0) * 0.42, HOT[0], 0.55);
 }

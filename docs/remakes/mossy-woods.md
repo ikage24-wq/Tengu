@@ -26,7 +26,21 @@ these woods stays put, or goes very slowly.
 - **The last great tree:** the way to the Glade, and the gecko's twig.
 - **You, too:** stand still for a while and moss grows over your toes.
 
-The words are moss grown into letters on dark bark. Code: `src/render/slowmoss/`, test `tests/slowmoss.test.js`.
+The words are fern shoots grown into letters on pale boards. Code: `src/render/slowmoss/`, test `tests/slowmoss.test.js`.
+
+## The art pass (2026-12-16, after Pastel Harbor was approved as the model)
+
+Same places, same ideas, everything drawn again.
+- **The far view:** tall pale trunks in a warm green mist, one of them asleep in its neighbour's arm, fern banks in front.
+  Soft and cool behind, rich in front, so you always see where you can stand.
+- **Its own light** (`look.light: 'slowlight'`), used by this map only.
+- **Its letters** (`word` in paint.js): fern shoots, every stroke ending in a curl.
+- **Soft edges, not ink:** each thing's outline is its own deeper colour. No knots and no holes in the bark.
+- **The moss is one thick pile** with long slow tongues; up a trunk it comes in patches with a furry edge.
+- **Boughs melt into their trunk** (`destination-out` at the root end): no plug to see.
+- **The pulled-up root plate** has its roots going out like spokes. Stones and crossing roots in it made a face.
+- **The pond is painted here**, all of it (`painted: true` on the water, see render/water.js), with ends that run up the bank.
+- The ground (`bed`) is marked `plant = false`, and is shaded along its own line, so stretches at different heights meet.
 
 ## Notes for the next change
 

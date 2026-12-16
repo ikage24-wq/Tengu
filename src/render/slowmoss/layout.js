@@ -107,8 +107,8 @@ export function sourcesOf(map) {
 export const BACK = [
   { name: 'light coming down through the leaves', f: 0, life: 'the beams drift, brighten and fade' },
   { name: 'trunks as wide as houses, gone pale in the mist', f: 0.05, life: 'mist goes by between them' },
-  { name: 'nearer trunks with beards of moss, one of them falling too', f: 0.13, life: 'the beards sway; big leaves come down, in no hurry' },
-  { name: 'the mossy banks behind the path', f: 0.3, life: 'ferns nod; water beads drop off the fronds' },
+  { name: 'nearer trunks with beards of moss, one of them asleep in its neighbour\'s arm', f: 0.13, life: 'the beards sway; big leaves come down, in no hurry' },
+  { name: 'the fern banks behind the path', f: 0.3, life: 'ferns nod; water beads drop off the fronds' },
 ];
 // The door rules: every door stands on a floor with room either side.
 export const DOOR_ROOM = 76;

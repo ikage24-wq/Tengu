@@ -31,7 +31,8 @@ function put(ctx, pc, x, y, a = 0, k = 1) {
   ctx.restore();
 }
 // Where the lumps sit: x, y, size, turn.
-const SOCKETS = [[-3, -23, 1.15, -0.2], [-19, -9, 0.9, 0.3], [9, -30, 0.82, 0.5], [20, -8, 0.84, -0.4], [9, -14, 0.8, 0.1]];
+// (Three, well apart, and never deep: crowded round holes turn the player's stomach, 2026-12-16.)
+const SOCKETS = [[-3, -24, 1.3, -0.2], [-20, -8, 1, 0.3], [19, -8, 1, -0.4]];
 
 // one stone: its outline, then broad planes of light and shade melting into each other
 function stone(P, pts, S) {
@@ -60,7 +61,7 @@ const rock = (t) => P0(`rock:${t}`, [-36, -44, 36, 5], (P) => {
   for (const [x, y, k, a] of SOCKETS) {
     const hollow = (r) => poly(cr([[-5.6, 1.4], [-5, -3], [-1, -4.2], [3, -4.6], [5.8, -1.4], [4.6, 2.8], [0.6, 4.4], [-3.6, 3.8]].map(([u, v]) => [x + (u * Math.cos(a) - v * Math.sin(a)) * k * r, y + (u * Math.sin(a) + v * Math.cos(a)) * k * r]), true, 4));
     P.detail(hollow(1.14), rgba('#ffffff', 0.55), { blur: 0.5 });
-    P.detail(hollow(1), lin(x, y - 5 * k, x, y + 5 * k, [[0, mixHex(S[3], '#604c80', 0.12)], [1, mixHex(S[2], S[1], 0.3)]]));
+    P.detail(hollow(1), lin(x, y - 5 * k, x, y + 5 * k, [[0, mixHex(S[2], S[3], 0.4)], [1, mixHex(S[2], S[1], 0.6)]]), { blur: 0.4 });
   }
 });
 const rubble = (t) => P0(`rubble:${t}`, [-40, -8, 40, 4], (P) => {
