@@ -30,7 +30,7 @@ const disc = () => piece('shrine:b:sun', [-60, -60, 60, 60], (P) => {
 export const moon = () => piece('shrine:b:moon', [-70, -70, 70, 70], (P) => {
   P.detail(ell(0, 0, 66, 66), rad(0, 0, 66, [[0, rgba('#e8f4ff', 0.5)], [0.5, rgba('#bcdcf4', 0.3)], [1, rgba('#bcdcf4', 0)]]));
   const s = P.detail(ell(0, 0, 32, 32), lin(-20, -30, 20, 30, [[0, '#ffffff'], [1, '#dfe6e0']]));
-  for (const [x, y, r] of [[-9, -8, 8], [9, 6, 10], [-12, 13, 5], [12, -15, 4]]) P.detail(ell(x, y, r, r * 0.8), rgba('#a8bcc4', 0.34), { clip: s, blur: 1 });
+  for (const [x, y, r] of [[-9, -8, 8], [9, 6, 10], [-12, 13, 5], [12, -15, 4]]) P.detail(ell(x, y, r, r * 0.8), rgba('#a8bcc4', 0.34), { clip: s, blur: 4 });
 });
 // a bank of gold cloud: one long body with fingers reaching out of both its ends
 const FINGERS = [
@@ -190,7 +190,7 @@ export function drawFar(ctx, cam, width, height, time, map, L, feast = 0) {
   if (night > 0.01) { ctx.fillStyle = rgba(NIGHTFALL, 0.9 * night); ctx.fillRect(0, 0, width, height); }
   if (night > 0.02) for (let k = 0; k < 50; k++) dot(ctx, mod(k * 83.7 - cam.x * 0.015, width), 4 + 190 * hash(k * 2.9), 0.7 + hash(k * 5), 0.7 + hash(k * 5), rgba('#fff8e0', night * (0.3 + 0.6 * Math.abs(Math.sin(time * 0.8 + k)))));
   if (night > 0.02) { ctx.save(); ctx.globalAlpha *= night; put(moon(), width * MOON, moonAt(rise)); ctx.restore(); }
-  ctx.save(); ctx.globalAlpha *= 1 - night; put(disc(), width * SUN, 92 + rise * 0.05, 1 + 0.02 * Math.sin(time * 0.4)); ctx.restore();
+  ctx.save(); ctx.globalAlpha *= 1 - n; put(disc(), width * SUN, 52 + rise * 0.03, 1 + 0.02 * Math.sin(time * 0.4)); ctx.restore();
   // ---- the mountains, and the mist between them ----
   const blow = map.live?.wind ? 1 : 0;
   const mist = (y, n, r, c, a, sp, key) => { const go = phase(map, `ng:mist${key}`, time, sp * (1 + 5 * blow)); for (let k = 0; k < n; k++) { const x = mod(k * (width + 2 * r) / n + 60 * hash(k + y) + go, width + 2 * r) - r; glow(ctx, x, y + 8 * Math.sin(time * 0.3 + k * 2), r, c, a, r * 0.2); } };

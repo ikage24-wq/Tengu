@@ -43,4 +43,7 @@ Outlines thin and in each thing's own deeper colour, none far away; signs in the
 leaves and banks; calm ground; the far view painted again (mountains with light and shade, gold clouds, maple woods, a
 hedge), with a night of its own. Taken out: the shadow dancer, the tails behind the paper, the courier fox, the ears and
 paws at the exchange, the cranes, the webs. Nothing moved: the same ground, doors and ropes.
+Looked over once more when it joined the main game: moss in one soft pile (not beads), grass in the path's joins instead of
+dark gaps, gate four's arch in real leaves, quieter knots in the maple, the sun high enough to stay whole and gone for good
+during the festival. Looked at by day, night, the festival and gate ten.
 Not done again after it: the walk with real keys, the two scenes, the full test suite.

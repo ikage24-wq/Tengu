@@ -38,7 +38,7 @@ export const maple = (pads, key) => piece(`shrine:maple:${key}`, [-250, -490, 26
     P.stroke(run, rgba(BARK[4], 0.6), 2, { clip: body });
     P.stroke(run.map(([x, y]) => [x + 2, y]), rgba(BARK[0], s < 0.1 ? 0.5 : 0.2), 1.3, { clip: body });
   }
-  for (const [x, y, r] of [[22, -262, 8], [-28, -150, 9], [30, -120, 6]]) { P.detail(ell(x, y, r, r * 1.2), BARK[4], { clip: body }); P.detail(ell(x, y + 1, r * 0.6, r * 0.75), BARK[5], { clip: body }); P.stroke(cr([[x - r, y + r], [x, y + r * 1.5], [x + r, y + r]], false, 4), rgba(BARK[0], 0.6), 1.5, { clip: body }); }
+  for (const [x, y, r] of [[22, -262, 8], [-28, -150, 9], [30, -120, 6]]) { P.detail(ell(x, y, r, r * 1.2), mixHex(BARK[3], BARK[2], 0.4), { clip: body }); P.detail(ell(x + r * 0.12, y + r * 0.16, r * 0.62, r * 0.8), mixHex(BARK[3], BARK[4], 0.4), { clip: body, blur: 1 }); P.stroke(cr([[x - r, y + r], [x, y + r * 1.5], [x + r, y + r]], false, 4), rgba(BARK[0], 0.6), 1.5, { clip: body }); }
   // the rope round it: it's a holy tree as well as a bank
   rope(P, [[-61, -126], [-20, -112], [22, -113], [44, -124]], (u) => 10 + 5 * Math.sin(Math.PI * u), { lay: 6 });
   for (const x of [-34, 28]) tassel(P, x, -108, 1.1);
@@ -97,7 +97,6 @@ export const cedar = (h, x0, x1, k) => piece(`shrine:cedar${k}:${h}:${x0}:${x1}`
     P.stroke(cr([[x, h * v], [x + 2 * (hash(i) - 0.5), h * v + len * 0.5], [x * 1.04, h * v + len]], false, 4), rgba(BARK[4], 0.62), 2, { clip: body });
     P.stroke([[x + 2, h * v + 4], [x + 2, h * v + len * 0.8]], rgba(BARK[0], u < 0.55 ? 0.42 : 0.14), 1.5, { clip: body });
   }
-  moss(P, [[-36, h * 0.82], [-28, h * 0.9], [-36, h * 0.97]], { r: 7, seed: k + 3, clip: body });
   moss(P, [[-46, h], [-20, h - 5], [8, h]], { r: 5, seed: k + 9 });
   // boughs, drooping, darker the lower they are
   const fan = (x, y, w, d, s, q) => {
@@ -195,6 +194,8 @@ export const pampas = (k) => piece(`shrine:pampas${k}`, [-18, -66, 36, 6], (P) =
 export const tufts = (k) => piece(`shrine:tuft${k}`, [-16, -20, 16, 5], (P) => { tuft(P, -4, 0, k * 3 + 1); tuft(P, 5, 0.4, k * 5 + 2, MOSS, 0.8); if (k === 2) P.add(momiji(8, -2, 5, 1), MAPLE[2], true, { lw: 1.3 }); }, O);
 
 // ---------- the ground ----------
+// what the stones are bedded in: earth gone green
+const JOIN = mixHex(EARTH[1], MOSS[3], 0.42);
 // One stretch of the hill: `prof` its line (relative to (a, y0)), `w` long, `depth` down to the bottom of the map. `wet`:
 // the gully, where the stream lies in it.
 export const ground = (a, prof, w, top, depth, wet) => piece(`shrine:ground:${a}:${w}:${depth}:${wet ? wet.join(',') : 0}:${prof.map((q) => q.join(',')).join(';')}`, [-3, top - 12, w + 3, depth], (P) => {
@@ -243,8 +244,8 @@ export const ground = (a, prof, w, top, depth, wet) => piece(`shrine:ground:${a}
   }
   const inWater = (x) => wet && x > wet[0] && x < wet[1];
   // the path on top: long flat stones on the level, a stair up the hillsides, moss between
-  if (!wet) P.stroke(prof.map(([x, y]) => [x, y + 7]), EARTH[4], 13, { clip: body });
-  else for (const [u, v] of [[p, wet[0]], [wet[1], q]]) { const l = [[u, at(u)], ...prof.filter(([x]) => x > u && x < v), [v, at(v)]]; P.stroke(l.map(([x, y]) => [x, y + 7]), EARTH[4], 13, { clip: body }); }
+  if (!wet) P.stroke(prof.map(([x, y]) => [x, y + 7]), JOIN, 13, { clip: body });
+  else for (const [u, v] of [[p, wet[0]], [wet[1], q]]) { const l = [[u, at(u)], ...prof.filter(([x]) => x > u && x < v), [v, at(v)]]; P.stroke(l.map(([x, y]) => [x, y + 7]), JOIN, 13, { clip: body }); }
   for (let k = Math.floor((a - 60) / 42) - 1; k * 42 < a + w + 60; k++) {
     let x0 = k * 42 + 7 * (hash(k * 2.1) - 0.5) - a;
     let x1 = (k + 1) * 42 + 7 * (hash((k + 1) * 2.1) - 0.5) - a;
@@ -259,8 +260,9 @@ export const ground = (a, prof, w, top, depth, wet) => piece(`shrine:ground:${a}
     P.stroke([[x0 + 5, y + 1.6], [x1 - 5, y + 1.6]], STONE[0], 1.9, { clip: s });
     if (c > 0.7) P.stroke(cr([[m - 6, y + 2], [m - 2, y + 7], [m + 1, y + d]], false, 4), rgba(STONE[5], 0.5), 1.1, { clip: s });
     if (inWater(m)) continue;
-    P.detail(ell(x0, y + 3, 3.4, 3), MOSS[3]);
-    P.detail(ell(x0 - 0.4, y + 1.4, 2.6, 1.7), MOSS[1]);
+    // moss grown up through the join, level with the stones
+    for (const [e, t] of [[-2.6, 5], [0.4, 7.4], [2.8, 4.6]]) P.detail(poly([[x0 + e - 1.5, y + 3], [x0 + e * 1.5, y - t * 0.44], [x0 + e + 1.5, y + 3]]), e ? MOSS[2] : MOSS[1]);
+    P.detail(poly(cr([[x0 - 4.4, y + 1.4], [x0, y + 0.3], [x0 + 4.4, y + 1.4], [x0 + 2.2, y + 7], [x0, y + 12], [x0 - 2.2, y + 7]], true, 4)), lin(0, y, 0, y + 12, [[0, MOSS[1]], [0.4, MOSS[2]], [1, JOIN]]));
   }
   // each step a block of its own, let into the slope
   for (let k = Math.floor((a - 40) / 17) - 1; k * 17 < a + w + 40; k++) {
