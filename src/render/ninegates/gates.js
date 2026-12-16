@@ -2,7 +2,7 @@
 // bank's with its gold, the kittens' out of sticks, the one the maple grew, the one that stands in the stream, the great one,
 // the nine that are all called SEVEN, the old stone one, the one before the shrine that nobody's painted in years; and the
 // tenth, which isn't a gate. Each is painted from its top down (`h` to its foot), its ledge level with y 0.
-import { TAU, piece, poly, ell, cr, ribbon, lin, rgba, mixHex, hash, rect, soft, O, edge, VERM, CAP, GOLD, PAPER, MOSS, STONE, MAPLE, BARK, STRAW, FUR, word, lacquer, rope, tassel, shide, moss, momiji, foliage } from './paint.js';
+import { TAU, piece, poly, ell, cr, ribbon, lin, rgba, mixHex, hash, rect, soft, O, edge, VERM, CAP, GOLD, PAPER, MOSS, STONE, MAPLE, BARK, STRAW, FUR, word, lacquer, rope, tassel, shide, moss, momiji } from './paint.js';
 import { PLAQUE } from './layout.js';
 
 // its number, brushed on paper in a lacquer frame; `lit`: the paper glowing
@@ -152,8 +152,8 @@ export const grown = (g) => piece(`shrine:gate4:${g.h}`, [-62, -22, 62, g.h + 8]
   limb([[-leg - 20, -8], [-leg, 5], [0, 8], [leg, 5], [leg + 20, -9]], (u) => 5 + 5 * Math.sin(Math.PI * u));
   limb([[-leg - 11, 32], [0, 35], [leg + 11, 31]], (u) => 3.4 + 2.4 * Math.sin(Math.PI * u));
   for (const [x, y, r, k] of [[-leg - 18, -9, 13, 1], [-leg - 4, -6, 12, 4], [leg + 18, -10, 13, 7], [leg + 4, -5, 12, 9], [-14, 1, 9, 12], [16, 1, 9, 15]]) {
-    const c = P.add(poly(cr(Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * TAU; const q = r * (0.86 + 0.26 * hash(k + i)); return [x + Math.cos(a) * q, y + Math.sin(a) * q * 0.74]; }), true, 4)), lin(0, y - r, 0, y + r, [[0, MAPLE[1]], [1, MAPLE[3]]]), true, { lw: 1.7 });
-    foliage(P, c, x - r, y - r * 0.8, x + r, y + r * 0.8, { seed: k, r: 4.4, n: 9 });
+    // a spray of real leaves, the dark ones at the back
+    for (let i = 0; i < 11; i++) { const a = i * 2.4 + k; const d = r * 0.86 * Math.sqrt(i / 11) * (i < 5 ? 1.5 : 1); P.add(momiji(x + Math.cos(a) * d * 1.2, y + 3 + Math.sin(a) * d * 0.62, r * (0.5 + 0.16 * hash(k + i)), a + 1.2 * (hash(i * 3 + k) - 0.5)), i < 4 ? MAPLE[3] : i < 8 ? MAPLE[2] : MAPLE[1], i < 8, { lw: 1.3 }); }
   }
   for (const s of [-1, 1]) moss(P, [[s * leg + s * 1 - 7, h], [s * leg + s * 8, h - 2]], { r: 3.4, seed: 4 + s });
   // the number's grown too: in a ring of bark

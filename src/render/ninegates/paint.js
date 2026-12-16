@@ -193,9 +193,30 @@ export function tuft(P, x, y, seed = 1, C = MOSS, s = 1) {
   }
 }
 export function moss(P, pts, { r = 5, seed = 1, C = MOSS, clip = null } = {}) {
-  const l = cr(pts, false, 6);
+  // one pile, thin at both its ends, its edge all small sprigs; never a row of balls
+  const l = cr(pts, false, 14);
+  const on = [];
+  for (let i = 0; i < l.length; i++) {
+    const u = i / (l.length - 1);
+    on.push([l[i][0], l[i][1], r * (0.4 + 0.6 * Math.sin(Math.PI * clamp(u, 0.02, 0.98)) ** 0.6) * (0.9 + 0.16 * Math.sin(i * 0.31 + seed * 2.3))]);
+  }
   const o = clip ? { clip } : {};
-  for (const [k, dx, dy, c] of [[1, 0, 1.4, C[4]], [1, 0, 0, C[2]], [0.62, -0.8, -1, C[1]]]) for (let i = 0; i < l.length; i += 1) { const q = r * k * (0.7 + 0.6 * hash(seed + i * 1.3)); P.detail(ell(l[i][0] + dx, l[i][1] + dy, q * 1.2, q * 0.8), c, o); }
+  const all = new Path2D();
+  for (const [x, y, q] of on) all.addPath(ell(x, y, q * 1.1, q * 0.8));
+  const ys = on.map((q) => q[1]);
+  const [y0, y1] = [Math.min(...ys) - r, Math.max(...ys) + r];
+  const sprig = (x, y, a, h, c) => P.detail(poly([[x - Math.cos(a) * h * 0.4, y - Math.sin(a) * h * 0.4], [x + Math.sin(a) * h, y - Math.cos(a) * h], [x + Math.cos(a) * h * 0.4, y + Math.sin(a) * h * 0.4]]), c, o);
+  let d = 0;
+  for (let i = 1; i < on.length; i++) {
+    const [x, y, q] = on[i];
+    d += Math.hypot(x - on[i - 1][0], y - on[i - 1][1]);
+    if (d < r * 0.3) continue;
+    d = 0;
+    for (const a of [-1.9, -0.6, 0.6, 1.9]) { const b = a + 0.9 * (hash(seed + i * 1.7 + a) - 0.5); sprig(x + Math.sin(b) * q * 0.92, y - Math.cos(b) * q * 0.66, b, q * (0.34 + 0.26 * hash(seed * 3 + i + a)), Math.abs(a) > 1 ? C[3] : C[2]); }
+  }
+  P.detail(all, y1 - y0 > r * 5 ? lin(Math.min(...on.map((q) => q[0])) - r, 0, Math.max(...on.map((q) => q[0])) + r, 0, [[0, C[1]], [0.5, C[2]], [1, C[3]]]) : lin(0, y0, 0, y1, [[0, C[1]], [0.55, C[2]], [1, C[3]]]), o);
+  const inside = clip ? [].concat(clip, all) : all;
+  for (let i = 4; i < on.length; i += 9) { const [x, y, q] = on[i]; P.detail(ell(x + q * 0.3, y + q * 0.4, q * 0.9, q * 0.36), rgba(C[4], 0.22), { clip: inside, blur: q * 0.22 }); P.detail(ell(x - q * 0.3, y - q * 0.36, q * 0.8, q * 0.26), rgba(C[0], 0.5), { clip: inside, blur: q * 0.16 }); }
 }
 
 // ---------- wood, lacquer, rope ----------

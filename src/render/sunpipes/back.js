@@ -51,7 +51,7 @@ export const midCrystals = () => piece('cave:far:pipes', [0, 0, WIDE, tall(F[2])
   for (const q of SLUNG) {
     const l = slung(q, -24, WIDE + 24);
     P.stroke(l, '#86bccb', 7.6); P.stroke(l, mixHex(LIGHT[q[0]][2], '#8cc4cc', 0.34), 5); P.stroke(l, mixHex(LIGHT[q[0]][1], '#c4e4dc', 0.3), 2.4); P.stroke(l.map(([x, y]) => [x, y - 2.5]), rgba('#f8fffc', 0.7), 1.1);
-    for (const [a, b] of hooks(q)) for (const x of [a - WIDE, a, a + WIDE]) { P.stroke([[x, b - 900], [x, b]], '#7cb0bc', 1.4); P.detail(poly([[x - 6, b - 5], [x + 6, b - 5], [x + 5, b + 6], [x - 5, b + 6]]), mixHex(BRASS[2], '#6ca4b8', 0.44)); P.detail(rect(x - 5, b - 4, 10, 2), rgba('#fff6d0', 0.5)); }
+    for (const [a, b] of hooks(q)) for (const x of [a - WIDE, a, a + WIDE]) { P.detail(rect(x - 0.8, b - 74, 1.6, 74), lin(0, b - 74, 0, b, [[0, rgba('#7cb0bc', 0)], [1, '#7cb0bc']])); P.detail(poly([[x - 6, b - 5], [x + 6, b - 5], [x + 5, b + 6], [x - 5, b + 6]]), mixHex(BRASS[2], '#6ca4b8', 0.44)); P.detail(rect(x - 5, b - 4, 10, 2), rgba('#fff6d0', 0.5)); }
     for (const [a, b] of lows(q)) { P.stroke([[a, b + 3], [a, b + 17]], mixHex(BRASS[3], '#5c94b4', 0.5), 1.4); P.detail(poly(cr([[a - 3, b + 16], [a - 6, b + 23], [a, b + 31], [a + 6, b + 23], [a + 3, b + 16]], true, 5)), mixHex(LIGHT[q[0]][1], '#ffffff', 0.3)); }
   }
 }, NONE);
@@ -84,7 +84,7 @@ const nearPaint = (neon) => (P) => {
 export const nearColumns = () => piece('cave:far:columns', [0, 0, WIDE, tall(F[3])], nearPaint(false), NONE);
 export const nearGlow = () => piece('cave:far:glow:columns', [0, 0, WIDE, tall(F[3])], nearPaint(true), NONE);
 
-// the sleeper: lines of glow-worms, its middle at (0, 0)
+// the sleeper: drawn in the light of glow-worms, its middle at (0, 0)
 const SLEEPER = [
   cr([[-130, 36], [-142, -4], [-119, -54], [-62, -89], [4, -95], [60, -79], [97, -46]], false, 8), // its back
   cr([[97, -46], [95, -74], [101, -87], [110, -76], [117, -61], [126, -63], [135, -57]], false, 5), // an ear, and the top of its head
@@ -94,7 +94,7 @@ const SLEEPER = [
   cr([[-44, 62], [-90, 40], [-96, -2], [-62, -32], [-20, -24], [4, 8], [2, 34]], false, 7), // a haunch
   cr([[40, 46], [56, 36], [78, 36], [92, 46]], false, 5), // a paw, tucked in
 ];
-// the fur along it, every hair a worm or two
+// the fur along it, a few strokes
 const FUR = [[-112, -22, 0.9], [-88, -50, 0.6], [-52, -66, 0.3], [-12, -74, 0.1], [28, -68, -0.2], [58, -52, -0.5], [20, -36, -0.1], [52, -20, -0.5], [-70, 8, 1], [-44, -8, 0.4], [-20, 14, -0.1], [36, 8, -0.3], [-60, 58, 0.3], [0, 62, 0], [64, 60, -0.15], [-118, 14, 1.2]].map(([x, y, a], i) => Array.from({ length: 4 }, (_, k) => [x + Math.cos(a) * k * 5, y + Math.sin(a) * k * 5 + 1.2 * Math.sin(k + i)]));
 const EYES = [cr([[105, -14], [112, -8], [121, -13]], false, 4), cr([[133, -15], [141, -9], [149, -16]], false, 4)];
 function sleeper(ctx, x, y, time, a) {
@@ -104,10 +104,11 @@ function sleeper(ctx, x, y, time, a) {
   ctx.scale(1, b);
   glow(ctx, 0, 0, 230, '#5cc8ff', 0.3 * a, 140);
   glow(ctx, 124, -14, 70, '#8ce0ff', 0.34 * a); glow(ctx, -50, 6, 90, '#5cc8ff', 0.24 * a);
-  for (const l of SLEEPER) line(ctx, l, rgba('#8ce0ff', 0.2 * a), 1.2);
-  for (const [k, l] of SLEEPER.entries()) for (let i = 0; i < l.length; i += 2) { const q = 0.5 + 0.5 * Math.sin(time * 1.7 + i * 1.9 + l.length); const r = (k < 5 ? 1.5 : 1.1) + 1.1 * q * hash(i * 1.3 + k); dot(ctx, l[i][0], l[i][1], r, r, rgba(i % 6 ? '#b4f4ff' : '#fff6c0', a * (0.55 + 0.45 * q) * (k < 5 ? 1 : 0.7))); if (i % 10 === 0) line(ctx, [[l[i][0], l[i][1]], [l[i][0] + 2 * Math.sin(time * 0.7 + i), l[i][1] + 7 + 6 * hash(i)]], rgba('#b4f4ff', 0.3 * a), 0.8); }
+  // its outline, drawn in their light: a soft wide stroke, a fine bright one, and here and there a worm you can make out
+  for (const [k, l] of SLEEPER.entries()) { const m = k < 5 ? 1 : 0.66; line(ctx, l, rgba('#5cc8ff', 0.2 * a * m), 7); line(ctx, l, rgba('#8ce0ff', 0.34 * a * m), 3.4); line(ctx, l, rgba('#d8fbff', 0.8 * a * m), 1.3); }
+  for (const [k, l] of SLEEPER.entries()) for (let i = 5; i < l.length; i += 14) { const q = 0.5 + 0.5 * Math.sin(time * 1.7 + i * 1.9 + l.length); const r = 1.6 + 1.2 * q; dot(ctx, l[i][0], l[i][1], r * 2.4, r * 2.4, rgba('#fff0a8', a * 0.16 * (0.4 + q))); dot(ctx, l[i][0], l[i][1], r, r, rgba(k % 2 ? '#fff6c0' : '#ffffff', a * (0.6 + 0.4 * q))); }
   // (a ripple of light goes along the fur as it breathes)
-  for (const [k, l] of FUR.entries()) for (const [i, [p, q]] of l.entries()) { const b2 = 0.5 + 0.5 * Math.sin(time * 0.9 - l[0][0] * 0.03 + i * 0.5); const r = 0.7 + 0.7 * b2; dot(ctx, p, q, r, r, rgba(k % 4 ? '#a8ecff' : '#d4c8ff', a * (0.2 + 0.6 * b2))); }
+  for (const [k, l] of FUR.entries()) { const b2 = 0.5 + 0.5 * Math.sin(time * 0.9 - l[0][0] * 0.03); line(ctx, l, rgba(k % 4 ? '#a8ecff' : '#d4c8ff', a * (0.16 + 0.5 * b2)), 1.6); }
   dot(ctx, 128, 2, 2.6, 1.8, rgba('#ffc8dc', a)); for (const [p, q] of [[1, -2], [1, 4]]) { line(ctx, [[142, 5], [160, 5 + q + p], [176, 4 + q * 2.4]], rgba('#d8fbff', 0.5 * a), 0.9); line(ctx, [[112, 6], [96, 7 + q], [82, 8 + q * 2.2]], rgba('#d8fbff', 0.4 * a), 0.9); }
   for (const e of EYES) line(ctx, e, rgba('#fff6c0', a), 2.8);
   // what it dreams of goes up in bubbles

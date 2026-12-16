@@ -18,11 +18,17 @@ export const glaze = (w) => piece(`tea:far:glaze:${w}`, [0, 0, w, 360], (P) => {
   P.detail(poly(cr([[w * 0.08, -20], [w * 0.2, -20], [w * 0.15, 130], [w * 0.17, 300], [w * 0.09, 300], [w * 0.05, 130]], true, 8)), rgba('#ffffff', 0.4), { blur: 14 });
   P.detail(poly(cr([[w * 0.235, -20], [w * 0.255, -20], [w * 0.21, 130], [w * 0.225, 260], [w * 0.21, 260], [w * 0.19, 130]], true, 8)), rgba('#ffffff', 0.34), { blur: 5 });
 }, NONE);
-export const rim = (w) => piece(`tea:far:rim:${w}`, [0, -90, w, 34], (P) => {
-  P.detail(rect(0, -90, w, 92), lin(0, -90, 0, 0, [[0, '#ffffff'], [1, '#eaf4fb']]));
-  P.detail(rect(0, -2, w, 10), lin(0, -2, 0, 8, [[0, GOLD[0]], [0.35, GOLD[1]], [0.7, GOLD[2]], [1, GOLD[3]]]));
-  P.detail(rect(0, 8, w, 20), lin(0, 8, 0, 28, [[0, rgba('#5c84a0', 0.34)], [1, rgba('#5c84a0', 0)]]));
+const RIM = 34;
+export const rim = (w) => piece(`tea:far:rim:${w}`, [0, -90, w, 76], (P) => {
+  // (round, the way a cup's mouth is from inside it: highest in the middle)
+  const at = (y) => Array.from({ length: 41 }, (_, i) => { const u = i / 40; return [w * u, y + RIM * (2 * u - 1) ** 2]; });
+  const band = (y0, y1) => poly([...at(y0), ...at(y1).reverse()]);
+  P.detail(band(22, -2), rgba('#5c84a0', 0.2), { blur: 8 });
+  P.detail(poly([[0, -90], [w, -90], ...at(0).reverse()]), lin(0, -60, 0, RIM, [[0, '#ffffff'], [1, '#e6f1fa']]));
+  P.detail(band(-25, -23.4), '#5c82d0'); P.detail(band(-19, -13), '#5c82d0');
+  P.detail(band(-2, 1.4), GOLD[0]); P.detail(band(1.2, 5), GOLD[2]); P.detail(band(5, 7), GOLD[3]);
 }, NONE);
+const rimNight = (w) => piece(`tea:far:rimnight:${w}`, [0, -90, w, 76], (P) => { P.detail(poly([[0, -90], [w, -90], ...Array.from({ length: 41 }, (_, i) => { const u = 1 - i / 40; return [w * u, 7 + RIM * (2 * u - 1) ** 2]; })]), rgba('#18245c', 0.62)); }, NONE);
 
 // ---------- the painting ----------
 // one shape of colour, laid on wet: pale in the middle, the colour gathered along its top edge, gone at its foot
@@ -92,10 +98,11 @@ export const willow = (n) => piece(`tea:far:willow:${n}`, [-96, -150, 104, 8], (
   // a fall of it: from a branch, over, and down to a point, drawn in one stroke that thins as it goes
   const hang = (x, y, out, l, w, t, seed) => {
     const bend = 5 * (hash(seed * 2.7) - 0.5);
-    P.detail(poly(ribbon([[x, y], [x + out * 0.6, y + 2], [x + out, y + l * 0.3], [x + out * 1.06 + bend, y + l * 0.68], [x + out + bend * 1.6, y + l]], (u) => w * Math.sin(Math.PI * Math.min(0.985, 0.2 + 0.78 * u)) ** 0.8 + 0.3, { n: 9 })), lin(0, y, 0, y + l, [[0, wash(n, t)], [0.6, wash(n, t * 0.9)], [1, rgba(wash(n, t * 0.7), 0.5)]]));
+    P.detail(poly(ribbon([[x, y], [x + out * 0.6, y + 2], [x + out, y + l * 0.3], [x + out * 1.06 + bend, y + l * 0.68], [x + out + bend * 1.6, y + l]], (u) => w * Math.sin(Math.PI * (u < 0.3 ? 0.04 + 1.4 * u : 0.46 + 0.525 * ((u - 0.3) / 0.7))) ** 0.9 + 0.2, { n: 10 })), lin(0, y, 0, y + l, [[0, wash(n, t)], [0.6, wash(n, t * 0.9)], [1, rgba(wash(n, t * 0.7), 0.5)]]));
   };
   const crown = (u) => -100 - 30 * Math.sin(u * Math.PI) ** 0.8;
-  // the far side of its head, then the branches, then the near side
+  // the round of its head, in one wash; the far side of it, then the branches, then the near side
+  P.detail(poly([...cr([[-72, -78], [-71, -97], [-59, -111], [-46, -114], [-34, -126], [-14, -128], [2, -135], [22, -130], [36, -129], [50, -117], [66, -112], [79, -97], [82, -78]], false, 8), ...cr([[80, -78], [64, -92], [44, -84], [26, -98], [6, -92], [-16, -99], [-34, -86], [-54, -93], [-70, -78]], false, 6)]), lin(0, -137, 0, -78, [[0, wash(n, 0.3)], [0.55, wash(n, 0.36)], [1, rgba(wash(n, 0.3), 0.5)]]));
   for (let k = 0; k < 22; k++) { const u = k / 21; const d = (u - 0.5) * 2; hang(d * 62 + 6, crown(u) + 8 * hash(k), d * 24, 46 + 34 * hash(k * 2.3) + 14 * Math.abs(d), 8, 0.22 + 0.1 * hash(k), k + 40); }
   limb([[4, 4], [-4, -36], [10, -72], [0, -104]], 15, 6); limb([[4, -60], [28, -90], [56, -98], [72, -94]], 7, 1.6); limb([[2, -80], [-22, -108], [-50, -108], [-64, -98]], 6, 1.6); limb([[2, -94], [14, -116], [32, -120]], 5, 1.6);
   for (let k = 0; k < 24; k++) { const u = (k + 0.5 * hash(k * 5.1)) / 24; const d = (u - 0.5) * 2; const gap = Math.abs(d + 0.06) < 0.2; hang(d * 60 + 5, crown(u) - 3 + 14 * hash(k * 3.1), d * 26, gap ? 20 + 10 * hash(k) : 50 + 44 * hash(k * 1.7), gap ? 6 : 5 + 3 * hash(k * 4.4), 0.36 + 0.22 * hash(k * 2.9), k); }
@@ -119,7 +126,7 @@ export const jade = (k, n = 0) => piece(`tea:far:jade${k}:${n}`, [0, -190, HW, 3
   }
   P.detail(poly([...xs.map((x) => [x, top(x)]), ...xs.slice().reverse().map((x) => [x, top(x) + 5])]), rgba(lit, k ? 0.5 : 0.7), { clip: s });
   // groves in the folds of it
-  if (k) for (const [u, z, m] of [[0.13, 1.1, 5], [0.46, 0.7, 3], [0.8, 0.9, 4]]) for (let i = 0; i < m; i++) { const x = u * HW + (i - (m - 1) / 2) * 17 * z; const y = top(x) + 8; const h = (17 + 13 * hash(u * 9 + i * 2.1)) * z; const w = (8 + 4 * hash(u * 7 + i)) * z; const t = cr([[x - w * 0.5, y], [x - w, y - h * 0.36], [x - w * 0.62, y - h * 0.8], [x, y - h], [x + w * 0.7, y - h * 0.74], [x + w, y - h * 0.32], [x + w * 0.5, y]], true, 6); P.detail(poly(t), lin(x - w, 0, x + w, 0, n ? [[0, '#4c8494'], [0.5, '#316478'], [1, '#234e66']] : [[0, '#a4d09c'], [0.5, '#82b996'], [1, '#68a08a']])); }
+  if (k) for (const [u, z, m] of [[0.13, 1.1, 5], [0.46, 0.7, 3], [0.8, 0.9, 4]]) for (let i = 0; i < m; i++) { const x = u * HW + (i - (m - 1) / 2) * 17 * z; const y = top(x) + 8; const h = (17 + 13 * hash(u * 9 + i * 2.1)) * z; const w = (8 + 4 * hash(u * 7 + i)) * z; const H = h * 1.35; const tier = (v, q) => [[x - w * q, y - H * v + 4], [x - w * q * 0.5, y - H * v - H * 0.13], [x - w * q * 0.16, y - H * v - H * 0.25]]; const side = [...tier(0.1, 0.98), ...tier(0.34, 0.76), ...tier(0.58, 0.5)]; const t = poly([...side, [x, y - H], ...side.slice().reverse().map(([a, b]) => [2 * x - a, b])]); P.detail(rect(x - 1.4, y - 5, 2.8, 9), n ? '#234e66' : '#6f9a86'); const g = P.detail(t, lin(x - w, 0, x + w, 0, n ? [[0, '#4c8494'], [0.5, '#316478'], [1, '#234e66']] : [[0, '#a4d09c'], [0.5, '#82b996'], [1, '#68a08a']])); for (const [v, q] of [[0.1, 0.9], [0.34, 0.7], [0.58, 0.46]]) P.stroke([[x - w * q, y - H * v + 3], [x - w * q * 0.45, y - H * v - H * 0.12]], n ? rgba('#8cc4cc', 0.5) : rgba('#e4f4c0', 0.75), 1.6, { clip: g }); }
 }, NONE);
 export const sunny = (n) => piece(`tea:far:disc:${n}`, [-80, -80, 80, 80], (P) => {
   if (n) { P.detail(ell(0, 0, 78, 78), rad(0, 0, 78, [[0, rgba('#e8f0ff', 0.46)], [0.5, rgba('#c4d6ff', 0.2)], [1, rgba('#c4d6ff', 0)]])); const s = P.detail(ell(0, 0, 31, 31), lin(-20, -26, 20, 28, [[0, '#ffffff'], [1, '#d6e2fa']])); for (const [x, y, r] of [[-9, -8, 8], [10, 4, 10], [-6, 14, 5]]) P.detail(ell(x, y, r, r * 0.82), rgba('#a8bdea', 0.34), { clip: s, blur: 1.6 }); return; }
@@ -144,10 +151,13 @@ export function drawFar(ctx, cam, width, height, time, map, L) {
   ctx.save(); ctx.scale(1, height / 360); drawPiece(ctx, glaze(W), 'fill'); ctx.restore();
   if (night > 0.01) { const g = ctx.createLinearGradient(0, 0, 0, height); g.addColorStop(0, `rgba(22,34,92,${0.97 * m})`); g.addColorStop(0.6, `rgba(38,62,142,${0.95 * m})`); g.addColorStop(1, `rgba(72,106,180,${0.92 * m})`); ctx.fillStyle = g; ctx.fillRect(0, 0, width, height); }
   if (night > 0.02) for (let k = 0; k < 40; k++) { const [x, y] = [mod(k * 83.7, width), 8 + 190 * hash(k * 2.9)]; const r = 0.7 + 0.7 * hash(k * 5); dot(ctx, x, y, r, r, rgba('#ffffff', night * (0.35 + 0.55 * Math.abs(Math.sin(time * 0.7 + k))))); }
+  // how far the rim of the cup has come down into view (from the top of the hill)
+  const ry = Math.min(30, -311 + rise * 0.3);
+  const under = Math.max(0, ry + 44);
   put(sunny(0), width * 0.72, 84 + rise * 0.03, 1, 1 - m); put(sunny(1), width * MOON, moonAt(rise), 1, m);
   // painted clouds, going round the cup
   const blow = map.live?.wind ? 3 : 1;
-  for (let k = 0; k < 5; k++) { const go = phase(map, `tea:cloud${k}`, time, (3 + 2 * hash(k)) * blow); const x = mod(k * 271 + go, width + 320) - 270; both((n) => cloud(k % 3, n), x, [46, 118, 26, 164, 84][k] + rise * 0.02, 0.6 + 0.4 * hash(k * 3 + 1)); }
+  for (let k = 0; k < 5; k++) { const go = phase(map, `tea:cloud${k}`, time, (3 + 2 * hash(k)) * blow); const x = mod(k * 271 + go, width + 320) - 270; both((n) => cloud(k % 3, n), x, [46, 118, 26, 164, 84][k] + rise * 0.02 + under, 0.6 + 0.4 * hash(k * 3 + 1)); }
   // painted mountains, and a painted boat along the foot of them
   {
     const go = cam.x * F[1]; const y = 206 + rise * 0.045;
@@ -173,6 +183,5 @@ export function drawFar(ctx, cam, width, height, time, map, L) {
     if (night < 0.6) for (let n = 0; n < 6; n++) { const u = mod(time * 0.35 + hash(n * 3 + k), 1); const x = mod(hash(n * 7 + k) * width * 2 - go, width); star(ctx, x, y - 22 + 64 * hash(n * 5 + Math.floor(time * 0.35 + hash(n * 3 + k))), 3.4 * Math.sin(u * Math.PI), 0.7 * (1 - night)); }
   }
   // and over all of it, when you're high enough up to see it, the rim of the cup
-  const ry = -70 + rise * 0.062;
-  if (ry > -32) { ctx.save(); ctx.translate(0, ry); drawPiece(ctx, rim(W), 'fill'); if (night > 0.01) { ctx.fillStyle = `rgba(24,36,96,${0.72 * night})`; ctx.fillRect(0, -90, width, 88); ctx.fillStyle = `rgba(24,36,96,${0.35 * night})`; ctx.fillRect(0, -2, width, 12); } ctx.restore(); }
+  if (ry > -44) { put(rim(W), 0, ry); if (m > 0.01) put(rimNight(W), 0, ry, 1, m); }
 }

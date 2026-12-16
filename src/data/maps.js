@@ -427,8 +427,8 @@ MAPS.springs.spawns.push({ mob: 'ophidia', x: 950, y: 760, respawn: 600 });
 // (Lady Fubuki owns the summer room on Frozen Peak, the field boss of the Peak: while the room is shut (`peak.shut`) she
 // lounges in it, out of reach, and her field spawn waits for the quest that opens it: { mob: 'fubuki', x: 1660, y: 1640,
 // respawn: 600, x1: 980, x2: 2020 }, never in the warm pond, 1270..1530)
-// (Selene walks the workshop floor under the moon in for repairs, east of the jacks.)
-MAPS.starfall.spawns.push({ mob: 'selene', x: 2300, y: 2000, respawn: 600 });
+// (Selene walks the moondust under the moon in for repairs, where it's open overhead.)
+MAPS.starfall.spawns.push({ mob: 'selene', x: 1640, y: 1960, respawn: 600 });
 // (Nimbelle, the bottle's rain cloud, sulks on the Sky Garden's cloud floor under her umbrella, well clear of both doors:
 // her fight wants a flat floor about 1100 px wide.)
 MAPS.sky.spawns.push({ mob: 'nimbelle', x: 1200, y: 1580, respawn: 600, x1: 700, x2: 1900 });

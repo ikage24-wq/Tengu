@@ -1,6 +1,6 @@
 // The big china: the sleeping teapot and its cosy, the big glass at the bottom of the hill, the cups you come in and go out
 // by, the great matcha bowl, the pots that bloom, the tower of cups.
-import { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, hash, rect, soft, INK, edge, CHINA, COBALT, LEAF, TEA, MATCHA, STONE, BAMBOO, WOOD, GOLD, KNIT, PINK, O, aLeaf, china, flower, spray, curl, tile, word, wordWidth, hoop, pole } from './paint.js';
+import { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp, hash, rect, soft, INK, edge, CHINA, COBALT, LEAF, TEA, MATCHA, STONE, BAMBOO, WOOD, GOLD, KNIT, PINK, O, aLeaf, china, flower, spray, curl, tile, word, wordWidth, hoop, pole } from './paint.js';
 import { GLASS } from './layout.js';
 
 // ---------- the sleeping teapot ----------
@@ -103,7 +103,7 @@ export const glassfront = () => piece('tea:glassfront', [-G.top - 14, -G.h - 6, 
   P.stroke(Array.from({ length: 31 }, (_, i) => { const a = (i / 30) * Math.PI; return [Math.cos(a) * G.top, -G.h + Math.sin(a) * 15]; }), '#7fa2ba', 2.2);
   P.stroke(Array.from({ length: 31 }, (_, i) => { const a = (i / 30) * Math.PI; return [Math.cos(a) * (G.top - 2), -G.h + 3 + Math.sin(a) * 15]; }), rgba('#ffffff', 0.95), 3);
   // cold enough to sweat
-  for (let k = 0; k < 46; k++) { const y = -40 - 330 * hash(k * 1.9); const x = (hash(k * 2.7) * 2 - 1) * wallAt(y) * 0.93; const r = 1 + 2 * hash(k * 5.1); P.detail(ell(x, y, r, r * 1.25), rgba('#ffffff', 0.5)); P.detail(ell(x + 0.4, y + 0.6, r * 0.5, r * 0.6), rgba('#7ab4c4', 0.45)); }
+  for (let k = 0; k < 18; k++) { const y = -40 - 330 * hash(k * 1.9); const x = (hash(k * 2.7) * 2 - 1) * wallAt(y) * 0.93; const r = 1 + 2 * hash(k * 5.1); P.detail(ell(x, y, r, r * 1.25), rgba('#ffffff', 0.5)); P.detail(ell(x + 0.4, y + 0.6, r * 0.5, r * 0.6), rgba('#7ab4c4', 0.45)); }
 }, { ...O });
 export const ice = (k) => piece(`tea:ice${k}`, [-34, -34, 34, 34], (P) => {
   const q = [[-24, -20], [-4, -27], [22, -21], [26, 4], [18, 23], [-8, 26], [-25, 18], [-28, -2]].map(([x, y], i) => [x * (1 + 0.1 * (hash(k * 3 + i) - 0.5)), y * (1 + 0.1 * (hash(k * 7 + i) - 0.5))]);
@@ -127,7 +127,9 @@ export const petal = (c) => piece(`tea:petal${c}`, [-13, -40, 13, 4], (P) => {
 }, { ...O });
 export const heart = (c) => piece(`tea:heart${c}`, [-12, -12, 12, 12], (P) => {
   const s = P.add(ell(0, 0, 8.6, 8), ['#ffe46c', '#fff0a0', '#ffd45c'][c], true, { lw: 1.8 });
-  for (let k = 0; k < 18; k++) { const a = k * 2.4; const r = 1.7 * Math.sqrt(k); P.detail(ell(Math.cos(a) * r, Math.sin(a) * r, 1, 1), k % 2 ? '#d08830' : '#ffffff', { clip: s }); }
+  P.detail(ell(0.6, 2.4, 7, 5), rgba('#e09a3c', 0.55), { clip: s, blur: 2 });
+  for (let k = 0; k < 9; k++) { const a = (k / 9) * TAU; P.stroke([[Math.cos(a) * 3.6, Math.sin(a) * 3.4], [Math.cos(a) * 7, Math.sin(a) * 6.6]], rgba('#d08830', 0.7), 1.2, { clip: s }); }
+  P.detail(ell(-2, -2.6, 2.6, 1.9), rgba('#ffffff', 0.85), { clip: s });
 }, { ...O });
 // the glass pot it's in: behind it, and in front
 const GLOBE = [[-20, 0], [-30, -10], [-33, -34], [-24, -56], [-13, -64], [13, -64], [24, -56], [33, -34], [30, -10], [20, 0]];
@@ -151,7 +153,8 @@ export const BOWL = { w: 104, h: 94, y: -92, r: 15 };
 export const bowlback = () => piece('tea:bowlback', [-112, -114, 112, -70], (P) => {
   const s = P.add(ell(0, BOWL.y, BOWL.w + 3, BOWL.r + 3), '#54707c', true, { lw: 2.6 });
   P.detail(ell(0, BOWL.y + 3, BOWL.w - 5, BOWL.r - 2), lin(0, BOWL.y - 12, 0, BOWL.y + 16, [[0, MATCHA[3]], [0.4, MATCHA[2]], [1, MATCHA[1]]]), { clip: s });
-  for (let k = 0; k < 90; k++) { const a = hash(k * 1.3) * TAU; const r = Math.sqrt(hash(k * 2.9)); const q = 1 + 2 * hash(k * 4.1); P.detail(ell(Math.cos(a) * r * 94, BOWL.y + 3 + Math.sin(a) * r * 11.6, q, q * 0.5), rgba(k % 3 ? MATCHA[0] : MATCHA[3], 0.7), { clip: s }); }
+  // froth, in the long curls the whisk leaves
+  for (const [r, a0, a1, t] of [[0.9, 0.3, 2.5, 2.2], [0.86, 3.5, 5.6, 2], [0.66, 1.7, 4, 1.8], [0.62, 4.8, 6.9, 1.8], [0.4, 0.2, 2.2, 1.6], [0.36, 3.2, 5, 1.5]]) P.detail(poly(ribbon(Array.from({ length: 12 }, (_, i) => { const a = lerp(a0, a1, i / 11); return [Math.cos(a) * r * 94, BOWL.y + 3 + Math.sin(a) * r * 11.6]; }), (u) => t * Math.sin(Math.PI * clamp(u, 0.03, 0.97)), { n: 4 })), rgba(MATCHA[0], 0.7), { clip: s });
 }, { ...O });
 export const bowlfront = () => piece('tea:bowlfront', [-114, -100, 114, 4], (P) => {
   const rim = Array.from({ length: 31 }, (_, i) => { const a = Math.PI - (i / 30) * Math.PI; return [Math.cos(a) * (BOWL.w + 3), BOWL.y + Math.sin(a) * (BOWL.r + 3)]; });

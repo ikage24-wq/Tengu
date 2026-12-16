@@ -51,4 +51,6 @@ hills as long clipped runs of tea with a breeze crossing them; stone ledges; a c
 blue-and-white painting in washes, with a night of its own (white on cobalt); steam in brushstrokes; the falls smooth.
 Taken out: the ants, the two painted birds, the three painted people, the cracks in the sky, the broken bits in the soil,
 most of the ferns. Nothing moved: the same ledges, doors and ropes.
+Looked over once more when it joined the main game: no rows of dots anywhere (kettles, matcha, biscuit, flower hearts), real
+knots in the strings, a fuller willow, pointed trees on the far hills, and the cup's rim curves over the top of the hill.
 Not done again after it: the walk with real keys, the scenes, the full test suite.

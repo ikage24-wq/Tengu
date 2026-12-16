@@ -1,134 +1,85 @@
-// The moon's repair crew (render/starfall/index.js, with the map's life). Not monsters you can reach or hit: the
-// workshop's own life, drawn with their real art and their own moves.
-//   the painter  a Bell-Cap Monk up the painter's ladder on the dark side, a long paint brush in his near hand, laying
-//                wet paint on in slow strokes up and down the moon (the brush pivots in his hand; it is drawn behind
-//                him, so his arm lies over its handle)
-//   the polishers two Airbloom Lambs in the cleaner's cradle on the bright side, polishing it with their bloom fleece:
-//                rubbing side to side, the cradle riding slowly up and down its ropes
-//   the frogs     two Harp Frogs sitting in the puddle of moon paint under the moon, facing each other, enjoying it
+// The moon's repair crew (index.js draws them with the map). Not monsters you can reach or hit: people at work, drawn with
+// the real monsters' art and their own moves.
+//   the painter    a Bell-Cap Monk on a plank at the edge of the dark, laying the night on with a long brush: a stroke down,
+//                  a lift, a stroke back up, and a stop to look at it. While the moon's going round he just holds on.
+//   the polishers  two Airbloom Lambs on another, rubbing the bright side with their fleece
 import { MOBS } from '../../data/mobs.js';
 import { drawMonster } from '../monsters.js';
-import { rgba } from '../bossart/kit.js';
-import { WOOD, PAINT } from './pieces.js';
+import { phase } from '../phase.js';
+import { pc, at, bar, lin, limb, soft, smoothU, clamp, BRASS, DARK } from './paint.js';
+import { perchPiece, WOOD } from './office.js';
 
-// Where the monk's near hand is, from his feet, facing west (measured on his drawing); the brush's handle and head.
-export const BRUSH = { hand: [-8, -15], len: 74, head: 20 };
-// How high up his ladder he stands (from the board at its foot); the polishers' places in the cradle.
-export const PAINTER_UP = 150;
-const LAMB_XS = [-30, 26];
-const FROG_XS = [-46, 52];
-
+const HAND = [-8, -15]; // the monk's near hand, from his feet, facing west
+const REACH = 62;
+const PERCH = { painter: 66, polish: 92 };
 let UID = 990000;
 const CREW = new WeakMap();
-function mob(id, x, y, dir) {
+function mob(id, dir) {
   const def = MOBS[id];
-  if (!def) return null;
-  return {
-    def, x, y, hp: def.hp, dir, state: 'idle', flash: 0, stagger: 0, phase: 0, age: 9, dying: 0, uid: UID++,
-    aggroUntil: -99, attackAt: -9, gloatAt: -9, windup: 0, odo: 0, spawn: { x, y },
+  return def && {
+    def, x: 0, y: 0, hp: def.hp, dir, state: 'idle', flash: 0, stagger: 0, phase: 0, age: 9, dying: 0, uid: UID++,
+    aggroUntil: -99, attackAt: -9, gloatAt: -9, windup: 0, odo: 0, spawn: { x: 0, y: 0 },
   };
 }
-function crewOf(map, L) {
+const crewOf = (map) => {
   let c = CREW.get(map);
-  if (c?.key === L.key) return c;
-  const ladder = L.LADDERS.find((l) => l[3]);
-  c = {
-    key: L.key,
-    painter: ladder ? { m: mob('monk', ladder[0] + 2, ladder[2] - PAINTER_UP, -1), x: ladder[0] + 2, y: ladder[2] - PAINTER_UP } : null,
-    lambs: L.CRADLE ? LAMB_XS.map((dx, i) => ({ m: mob('shepherdess', L.CRADLE.x + dx, 0, i ? -1 : 1), dx })) : [],
-    frogs: L.PUDDLE ? FROG_XS.map((dx, i) => ({ m: mob('harpist', L.PUDDLE.x + dx, L.PUDDLE.y, i ? -1 : 1), dx })) : [],
-  };
-  c.lambs = c.lambs.filter((l) => l.m);
-  c.frogs = c.frogs.filter((f) => f.m);
-  if (c.painter && !c.painter.m) c.painter = null;
-  CREW.set(map, c);
+  if (!c) CREW.set(map, (c = { monk: mob('monk', -1), lambs: [mob('shepherdess', 1), mob('shepherdess', -1)].filter(Boolean) }));
   return c;
+};
+const brushPiece = () => pc('longbrush', [-12, -12, REACH + 22, 12], (P) => {
+  P.add(limb([[-9, 0], [REACH * 0.5, 0.6], [REACH, 0]], 4, 3.4), lin(0, -2, 0, 2, [[0, WOOD[0]], [1, WOOD[2]]]), true, { lw: 1.4 });
+  P.add(bar(REACH - 2, -6, REACH + 6, 6, 1.6), lin(0, -6, 0, 6, [[0, BRASS[0]], [1, BRASS[2]]]), true, { lw: 1.3 });
+  P.add(soft([[REACH + 5, -7], [REACH + 14, -8], [REACH + 19, -3], [REACH + 19, 4], [REACH + 14, 8], [REACH + 5, 7]]), lin(0, -8, 0, 8, [[0, DARK[0]], [1, DARK[2]]]), true, { lw: 1.3 });
+});
+// how high the brush is held (radians over level), `p` through a stroke
+function strokeAt(p) {
+  const u = ((p % 1) + 1) % 1;
+  const k = u < 0.36 ? u / 0.36 : u < 0.48 ? 1 : u < 0.8 ? 1 - (u - 0.48) / 0.32 : 0;
+  return 0.75 - 1.05 * smoothU(clamp(k, 0, 1));
 }
-
-// The cradle's floor at a time: easing up and down its ropes between its `top` and `bottom` (a slow trip each way, a
-// rest at each end).
-export function cradleY(C, time) {
-  const per = 46;
-  const u = (((time / per) % 1) + 1) % 1;
-  const k = u < 0.4 ? u / 0.4 : u < 0.5 ? 1 : u < 0.9 ? 1 - (u - 0.5) / 0.4 : 0;
-  const e = k * k * (3 - 2 * k);
-  return C.top + (C.bottom - C.top) * e;
-}
-
-// The brush's swing at a time: a slow stroke down, a lift, a stroke back up, a pause to look (radians off level).
-export function brushAngle(time) {
-  const per = 4.8;
-  const u = (((time / per) % 1) + 1) % 1;
-  const k = u < 0.42 ? u / 0.42 : u < 0.5 ? 1 : u < 0.92 ? 1 - (u - 0.5) / 0.42 : 0;
-  const e = k * k * (3 - 2 * k);
-  return -0.9 + e * 0.75;
-}
-
-// The painter's brush: the handle from his hand out to the bristles laid on the moon, wet paint on them.
-function drawBrush(ctx, hx, hy, a) {
-  const { len, head } = BRUSH;
+// Gives back where the brush's bristles are.
+export function drawCrew(S, T) {
+  const { ctx, map, L, time, ahead } = S;
+  const c = crewOf(map);
+  const hang = (x, y, w, top) => {
+    ctx.strokeStyle = 'rgba(214,190,206,0.9)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (const s of [3, w - 3]) {
+      ctx.moveTo(x - w / 2 + s, y);
+      ctx.lineTo(x - w / 2 + s, top(x - w / 2 + s));
+    }
+    ctx.stroke();
+    at(ctx, perchPiece(w), x - w / 2, y);
+  };
+  const rim = (x) => L.MOON.y - Math.sqrt(Math.max(0, (L.MOON.r + 22) ** 2 - (x - L.MOON.x) ** 2));
+  const held = T.on ? 0 : 1;
+  const Q = L.POLISH;
+  if (Q && (ahead || S.see(Q.x - 90, Q.x + 90, Q.y - 70, Q.y + 20))) {
+    hang(Q.x, Q.y, PERCH.polish, rim);
+    if (!ahead) c.lambs.forEach((m, i) => {
+      // (a rub, a rub, a rest)
+      const p = phase(map, `rub${i}`, time, held * (1.1 + i * 0.16)) + i * 0.4;
+      const u = ((p % 5) + 5) % 5;
+      m.x = Q.x + (i ? 22 : -22) + (u < 3 ? Math.sin(u * Math.PI * 2) * 5 * Math.sin((u / 3) * Math.PI) : 0);
+      m.y = Q.y;
+      drawMonster(ctx, m, m.x, m.y, time, time);
+    });
+  }
+  const W = L.PAINTER;
+  if (!W || !(ahead || S.see(W.x - 120, W.x + 60, W.y - 110, W.y + 30))) return null;
+  hang(W.x, W.y, PERCH.painter, rim);
+  const a = strokeAt(phase(map, 'paint', time, held / 5.2));
+  const [hx, hy] = [W.x + HAND[0], W.y + HAND[1]];
   ctx.save();
   ctx.translate(hx, hy);
-  ctx.rotate(Math.PI - a);
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = WOOD[5];
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(-8, 0);
-  ctx.lineTo(len, 0);
-  ctx.stroke();
-  ctx.strokeStyle = WOOD[2];
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  // the ferrule and the bristles, fat with wet paint, a blunt round end
-  ctx.fillStyle = '#c4cae0';
-  ctx.strokeStyle = '#7c84a6';
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.roundRect(len - 2, -6, 10, 12, 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = PAINT[3];
-  ctx.strokeStyle = PAINT[5];
-  ctx.beginPath();
-  ctx.roundRect(len + 7, -head / 2, 16, head, 6);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = rgba('#d8d2ff', 0.6);
-  ctx.beginPath();
-  ctx.ellipse(len + 12, -head / 4, 4, 2, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.scale(-1, 1);
+  at(ctx, brushPiece(), 0, 0, -a);
   ctx.restore();
-}
-// Where the brush's bristles are (for the wet trail and the drips, index.js).
-export function brushTip(hx, hy, a) {
-  const d = BRUSH.len + 15;
-  return [hx + Math.cos(Math.PI - a) * d, hy + Math.sin(Math.PI - a) * d];
-}
-
-// The cradle and the lambs in it are drawn here (index.js gives the cradle's piece and its ropes); the painter.
-export function drawCrew(ctx, map, L, time, onScreen, drawCradle) {
-  const c = crewOf(map, L);
-  if (L.CRADLE && onScreen(L.CRADLE.x - 90, L.CRADLE.x + 90)) {
-    const y = cradleY(L.CRADLE, time);
-    // the lambs rub their fleece on the moon, side to side, each on its own beat (facing each other, never flipping
-    // round); the cradle in front of their feet
-    c.lambs.forEach((l, i) => {
-      l.m.x = L.CRADLE.x + l.dx + Math.sin(time * (1.6 + i * 0.3) + i * 2) * 6;
-      l.m.y = y;
-      drawMonster(ctx, l.m, l.m.x, y, time, time);
-    });
-    drawCradle(y);
+  if (c.monk && !ahead) {
+    c.monk.x = W.x;
+    c.monk.y = W.y;
+    drawMonster(ctx, c.monk, W.x, W.y, time, time);
   }
-  // the frogs in the puddle (sitting still but for their own idle; the puddle's rings are index.js's)
-  if (L.PUDDLE && onScreen(L.PUDDLE.x - 120, L.PUDDLE.x + 120)) for (const f of c.frogs) drawMonster(ctx, f.m, f.m.x, f.m.y, time, time);
-  const P = c.painter;
-  if (P && onScreen(P.x - 120, P.x + 60)) {
-    const a = brushAngle(time);
-    const [hx, hy] = [P.x + BRUSH.hand[0], P.y + BRUSH.hand[1]];
-    drawBrush(ctx, hx, hy, a);
-    drawMonster(ctx, P.m, P.x, P.y, time, time);
-    return { hand: [hx, hy], a };
-  }
-  return null;
+  return [hx - Math.cos(a) * (REACH + 14), hy - Math.sin(a) * (REACH + 14)];
 }
