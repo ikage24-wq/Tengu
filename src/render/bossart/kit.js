@@ -635,6 +635,8 @@ export function paintAhead(ctx, map, cam, draw) {
   if (!map.painted.list.length) map.painted = true;
 }
 
+// Has the piece any outline at all? (asked once it's built)
+const outlined = (pc) => (pc.outlined ??= pc.P.items.some((it) => it.line));
 // Draws a piece in the rig's pass (`mode` 'line' or 'fill'), sharp enough for the screen; `flash`
 // (0..1) whitens it as a hit does. (On a map that plants, a piece standing on a floor is drawn planted.)
 export function drawPiece(ctx, pc, mode, flash = 0) {
@@ -648,7 +650,11 @@ export function drawPiece(ctx, pc, mode, flash = 0) {
     L = render(pc, k);
     pc.lods.set(k, L);
   }
-  const cut = T && GROUND.on ? plantCut(pc, L, T) : null;
+  // (nothing outlined: there's no outline to lay down, and nothing to read a bottom off. A far view's big sheets were
+  // each given an empty one, read through pixel by pixel as you walked in: half of a 1.3 s wait, 2026-12-16)
+  const bare = !outlined(pc);
+  if (bare && mode === 'line') return;
+  const cut = !bare && T && GROUND.on ? plantCut(pc, L, T) : null;
   if (PIECE_LOG.on && mode !== 'line' && T) PIECE_LOG.list.push({ pc, m: T, a: ctx.globalAlpha, ...(cut != null ? { rows: [-1e5, cut], planted: true } : {}) });
   if (cut != null) {
     const P = plantedArt(L, cut);
