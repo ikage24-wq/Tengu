@@ -12,7 +12,7 @@ import { plantsOn } from '../src/render/scenery.js';
 import { PLANT_SKIP } from '../src/render/bossart/kit.js';
 import { NOT_PLACED } from '../tools/studio/core/tips.js';
 
-const REWORKED = ['sprout', 'meadow1', 'meadow2', 'harbor', 'woods', 'dawnbeach', 'trainfield', 'dock', 'glade', 'grove', 'ruins', 'shrine', ...Object.keys(MAPS).filter((id) => /^(manor|hollow)/.test(id))];
+const REWORKED = ['sprout', 'meadow1', 'meadow2', 'harbor', 'woods', 'dawnbeach', 'trainfield', 'dock', 'glade', 'grove', 'ruins', 'shrine', 'tea', ...Object.keys(MAPS).filter((id) => /^(manor|hollow)/.test(id))];
 
 test('every reworked map and dungeon room plants its props', () => {
   for (const id of REWORKED) assert.ok(MAPS[id], `${id} is a map`), assert.ok(plantsOn(MAPS[id]), `${id} sets its props down instead of planting them`);

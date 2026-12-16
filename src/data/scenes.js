@@ -882,7 +882,7 @@ export const SIDE_SCENES = {
     { together: [{ emote: 'sencha', kind: 'sweat', dur: 1.4 }, { wait: 0.8 }] },
     { who: 'sencha', text: "'Four. Wake the old master.' ...The Grand Kettle. He taught me everything. The real ceremony is one step: you make one pot, and everybody drinks.", mood: 'sad' },
     { who: 'player', text: 'Where is he now?' },
-    { together: [{ cam: { x: 1520, y: 290 }, dur: 1.6 }, { wait: 1 }] },
+    { together: [{ cam: { x: 2040, y: 470 }, dur: 1.6 }, { wait: 1 }] },
     { who: null, text: "Up on the summit, the giant teapot hut lets out a long, sleepy puff of steam, and the tea pouring from its spout wobbles." },
     { together: [{ cam: ['sencha', 'player'], dur: 1.2 }] },
     { who: 'sencha', text: "Asleep since I took over. He'll wake for a racket. Make one. Then calm him down. Gently. He's very round and very old and he bites.", mood: 'idle' },

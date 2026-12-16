@@ -1,5 +1,5 @@
 // Where everything in the painted Crystal Cave stands, read from its map (data/maps.js cave, and any layout edited in
-// Tengu Studio laid over it), like the Tea Terraces' (render/teaterraces/layout.js). Nothing here is a position of its
+// Tengu Studio laid over it), like the other painted maps. Nothing here is a position of its
 // own: the ground and the turtles' lake sunk in it are the map's terrain and water; the rock ledges growing out of the
 // walls, the clear crystal bridges across the middle, the jetty and the crystal floe are its platforms (by `art`); the
 // crystal ladders are its ropes; the draught is its updraft; the prism in the crack, the three mirrors, Prismaris's

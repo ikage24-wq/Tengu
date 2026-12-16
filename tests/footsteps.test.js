@@ -30,7 +30,8 @@ const WANT = {
   ruins: { ledges: { gatetop: 'stone', wall: 'stone', lost: 'stone', belfry: 'stone', hover: 'stone', shoulder: 'stone', crown: 'stone', cornice: 'stone', buttress: 'stone', keeptop: 'stone', keephall: 'stone', keeparms: 'stone', yard: 'stone', slab: 'stone' } },
   // (its leaves drift: tests/ninegates.test.js)
   shrine: { ledges: { gatetop: 'wood', booth: 'wood', pad: 'grass', cedar: 'wood', lantern: 'wood', straw: 'grass', leaf: 'grass', eaves: 'stone' }, floor: [[200, 'stone'], [2200, 'stone'], [4000, 'stone']] },
-  tea: { ledges: { summit: 'stone', pool: 'stone', rows: 'grass', ice: 'crystal' }, floor: [[200, 'grass']] },
+  // (its lemon goes up and down and its cup goes across: tests/onepot.test.js)
+  tea: { ledges: { step: 'stone', terrace: 'grass', summit: 'stone', board: 'wood', cube: 'stone', garnish: 'stone', spoon: 'stone' }, floor: [[200, 'stone'], [2500, 'stone']] },
   cave: { ledges: { ledge: 'crystal', bridge: 'wood', jetty: 'wood', floe: 'crystal' } },
   ridge: { ledges: { lintel: 'stone', hill: 'grass', tor: 'stone', peak: 'stone' }, floor: [[400, 'grass']] },
   springs: { ledges: { deck: 'wood', roof: 'stone', plank: 'wood', ledge: 'stone', top: 'snow', jetty: 'wood' } },

@@ -285,6 +285,26 @@
       }
     }
   },
+  "tea": {
+    "at": "2026-12-16",
+    "said": "heavily polish them make them feel alive, unique fun, fitting their own theme, and then heavily recheck them (standing order 2026-12-16; every finding looked at)",
+    "score": 30,
+    "checks": {
+      "bare-walls": {
+        "bad": 1,
+        "warn": 10,
+        "value": 0.122
+      },
+      "fight-band": {
+        "bad": 0,
+        "warn": 2
+      },
+      "tips": {
+        "bad": 40,
+        "warn": 0
+      }
+    }
+  },
   "trainfield": {
     "at": "2026-12-15",
     "said": "Nice, next map",

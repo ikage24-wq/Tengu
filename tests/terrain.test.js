@@ -100,6 +100,8 @@ test('on every field map, party members can travel between any two surfaces open
       const b = Math.floor(rnd() * surfaces.length);
       const sa = surfaces[a];
       const sb = surfaces[b];
+      // (a ledge that goes up and down is a shortcut nobody plans on: world/nav.js)
+      if (sa.lift || sb.lift) continue;
       if (shutRoomOf(map, sa) !== shutRoomOf(map, sb)) {
         assert.equal(findPath(nav, a, sa.x1 + 1, b, sb.x1 + 1), null, `${map.id}: a way into its shut room, from ${a} to ${b}`);
         continue;

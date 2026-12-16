@@ -29,6 +29,7 @@ const LOOKS = {
   lastlight: { light: '#ffe2dc', shade: '#8a5a86', rays: 0.2, sun: 0.64, pool: 0.1, warm: '#ffd8a0', top: false },
   shrine: { light: '#ffd6b8', shade: '#7a4a8a', rays: 0.6, sun: 0.45, pool: 0.12, warm: '#ffd8a8' },
   tea: { light: '#fff2cc', shade: '#4a6a5a', rays: 0.55, sun: 0.6, pool: 0.1, warm: '#ffe6b0' },
+  porcelain: { light: '#fff6dc', shade: '#4a6488', rays: 0.22, sun: 0.34, pool: 0.08, warm: '#fff0cc', top: false },
   // (Windy Canyon: the sun high in the west, so the rock is lit down its west sides; a few soft rays.)
   canyon: { light: '#ffe8c8', shade: '#7a4a6a', rays: 0.22, sun: 0.22, pool: 0.07 },
   ridge: { light: '#d4dcff', shade: '#262a6a', rays: 0.2, sun: 0.6, pool: 0.2, warm: '#ffe2b0' },

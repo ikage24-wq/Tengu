@@ -671,7 +671,7 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     if (u.kind === 'hivewarm') continue;
     // (and Windy Canyon's horn its own puff: render/stonewind/)
     if (u.kind === 'bellows') continue;
-    // (and the Tea Terraces' hot pool its steam: render/teaterraces/)
+    // (and the Tea Terraces' kettle its steam: render/onepot/)
     if (u.kind === 'steam') continue;
     // (and the Crystal Cave's warm draught its own glitter: render/crystalcave/)
     if (u.kind === 'draught') continue;
@@ -696,8 +696,8 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     // past: worked out backwards it turned the pads inside out, a mushroom's cap to a negative size.)
     const ago = s.firedAt == null ? 9 : (map.clock ?? 0) - s.firedAt;
     const since = ago < 0 ? 9 : ago;
-    // (the Tea Terraces' kettle lid paints itself: render/teaterraces/)
-    if (s.kind === 'lid') continue;
+    // (the Tea Terraces' biggest pearl paints itself: render/onepot/)
+    if (s.kind === 'pearl') continue;
     // (and the Mochi Garden's net its own bounce: render/skygarden/)
     if (s.kind === 'net') continue;
     // (and Dawnlight Beach's heap of fluff its own: render/dawnbeach/)

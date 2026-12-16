@@ -174,9 +174,8 @@ export const SPOTS = {
   glade: [{ x: 1696, y: 1000, face: 1, bx: 1756, by: 1012, sign: { x: 1612, y: 1000 }, tier: 2, pool: { fish_mossbass: 5, fish_trout: 4, fish_catfish: 3, fish_koi: 1.2, fish_eel: 0.8, fish_sylphfin: 0.6, fish_dace: 4, fish_guppy: 4, fish_betta: 2, fish_wisptetra: 2.5, fish_mistgar: 1.5, fish_raincarp: 2.5, fish_sturgeon: 0.6, fish_arowana: 0.12 } }],
   // Tier 3: the glowing pool by the Crystal Throne's gate, and the serpent's hot spring.
   cave: [{ x: 812, y: 1900, face: 1, bx: 900, by: 1920, sign: { x: 700, y: 1900 }, tier: 3, pool: { fish_cavefish: 6, fish_eel: 2, fish_char: 1, fish_blindfish: 5, fish_crystaltetra: 3, fish_geode: 2, fish_spiritfish: 1.5 } }],
-  // (the Tea Terraces' iced pond, from its east bank: fishing in iced tea)
-  // (Off the east ice cube afloat on the iced pond, casting into the open water; the sign stands on the bank.)
-  tea: [{ x: 1420, y: 1994, face: 1, bx: 1500, by: 2012, sign: { x: 1580, y: 2000 }, tier: 3, pool: { fish_koi: 3, fish_char: 3, fish_eel: 2, fish_loach: 4, fish_carp: 4 } }],
+  // (the Tea Terraces' pool of spilt tea, gone cold, off the teaspoon laid out over it)
+  tea: [{ x: 3104, y: 1684, face: 1, bx: 3150, by: 1718, sign: { x: 2920, y: 1700 }, tier: 3, pool: { fish_koi: 3, fish_char: 3, fish_eel: 2, fish_loach: 4, fish_carp: 4 } }],
   springs: [{ x: 1468, y: 2040, face: 1, bx: 1548, by: 2060, sign: { x: 1366, y: 2040 }, tier: 3, pool: { fish_hotfish: 6, fish_char: 2, fish_koi: 1.5, fish_eel: 1.5, fish_dragonkoi: 0.3, fish_onsengoby: 4, fish_snapper: 2.5, fish_embereel: 1.5, fish_jadeserpent: 0.1 } }],
   // Tier 4: ice fishing on the frozen lake, the open sky through the gap in the Sky Garden's cloud floor (off its little
   // dock), and the star pool at Starfall.

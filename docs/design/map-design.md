@@ -257,3 +257,15 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
   high road both ways.**
 - Went wrong at first: far mountains ended in hard edges where the mist should take them. **Let each far shape fade out by
   itself, wider than its foot.**
+
+**Tanuki Tea Terraces (2026-12-16).** One pot, everybody drinks: a mountain laid out as a tea set, inside a painted cup.
+- Worked: one line from top to bottom (spout, fall, glass, plank). **Tie the top of a tall map to its bottom, then let the
+  player jump down it.**
+- Worked: judges with score cards. **A stunt needs somebody watching it.**
+- Worked: the painted tea on the hills running slowly. **When a screen is quiet, move something already painted there before
+  adding another thing.**
+- Went wrong at first: hills as wide as their ledges filled the screen and hid the painted sky. **If the sky is the idea,
+  narrow the ground so it shows.**
+- Went wrong at first: two lines of ants passing each other read as dirt. **Small things need space round each one.**
+- Went wrong at first: the dive scored nothing on a fast screen, which draws each moment twice. **Never read "hasn't moved
+  since the last drawing" as "has stopped".**

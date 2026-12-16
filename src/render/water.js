@@ -74,7 +74,7 @@ export function drawWaterBack(ctx, map, cam, width, time) {
   for (const w of map.water ?? []) {
     const [x0, x1] = span(w, cam, width);
     if (x1 <= x0) continue;
-    // (the Tea Terraces' iced pond paints itself: render/teaterraces/)
+    // (the Tea Terraces' iced pond paints itself: render/onepot/)
     if (w.kind === 'iced') continue;
     // (and the Crystal Cave's sunlit lake: render/crystalcave/)
     if (w.kind === 'sunlake') continue;

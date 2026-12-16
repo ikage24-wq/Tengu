@@ -19,7 +19,7 @@ import { drawRidgeStreet } from './moonlitridge/index.js';
 import { drawLooseStreet } from './loosespell/index.js';
 import { drawDuskStreet } from './duskbell/index.js';
 import { drawGatesStreet } from './ninegates/index.js';
-import { drawTeaStreet } from './teaterraces/index.js';
+import { drawPotStreet } from './onepot/index.js';
 import { drawCaveStreet } from './crystalcave/index.js';
 import { drawSpringsStreet } from './serpentsprings/index.js';
 import { drawPeakStreet } from './frozenpeak/index.js';
@@ -515,7 +515,7 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   drawRidgeStreet(ctx, map, cam, width, time, hero);
   drawDuskStreet(ctx, map, cam, width, time, hero);
   drawGatesStreet(ctx, map, cam, width, time, hero);
-  drawTeaStreet(ctx, map, cam, width, time, hero);
+  drawPotStreet(ctx, map, cam, width, time, hero);
   drawCaveStreet(ctx, map, cam, width, time, hero);
   drawSpringsStreet(ctx, map, cam, width, time, hero);
   drawPeakStreet(ctx, map, cam, width, time, hero);
