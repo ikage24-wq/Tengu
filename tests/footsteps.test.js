@@ -39,7 +39,7 @@ const WANT = {
   springs: { ledges: { bath: 'stone', stool: 'wood', pole: 'wood', hut: 'wood', bridge: 'wood', tub: 'wood', sheet: 'cloud', soap: 'stone', rock: 'stone', roof: 'stone', snow: 'snow', tap: 'stone' }, floor: [[500, 'stone']] },
   peak: { ledges: { foam: 'snow', ledge: 'snow', block: 'crystal', cube: 'crystal', roof: 'crystal', spray: 'crystal', hammock: 'wood', summit: 'snow', cloud: 'cloud' }, floor: [[200, 'sand'], [1000, 'crystal'], [2000, 'crystal']], room: [[600, 'snow'], [1000, 'grass'], [2000, 'grass'], [2350, 'snow']] },
   sky: { ledges: { soil: 'grass', moss: 'grass', bank: 'grass', dock: 'wood', step: 'cloud', terrace: 'cloud' } },
-  starfall: { ledges: { deck: 'wood', board: 'wood', crown: 'stone' } },
+  starfall: { ledges: { half: 'stone', boat: 'stone', dome: 'stone', sliver: 'stone', ring: 'wood', arc: 'stone', shelf: 'wood', drawer: 'wood', cabinet: 'wood', pedal: 'wood', deck: 'wood', board: 'wood' }, floor: [[200, 'sand'], [2300, 'sand']] },
   garden: { ledges: { bridge: 'wood', jetty: 'wood', lookout: 'grass', glide: 'wood', cloudstep: 'cloud', perch: 'cloud' }, floor: [[1500, 'grass']] },
 };
 

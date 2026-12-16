@@ -1,10 +1,8 @@
-// Where everything in the painted Starfall Heights stands, read from its map (data/maps.js starfall, and any layout
-// edited in Tengu Studio laid over it), like Frozen Peak's (render/frozenpeak/layout.js). Nothing here is a position of
-// its own: the workshop's cloud floor is the map's ground; the moon is its `moon` scenery (its middle and radius), up
-// on its `jack`s; the scaffold decks are its `deck` platforms, the boards across the moon's face its `board`s, the
-// moon's flattened top its `crown`; the ladders are its ropes (the painter's ladder is `painter`); the hatch, the paint
-// pots, the moon-paint puddle, the board, the net hook, the star lantern, the timber stack, the lambs' cradle and the
-// Sky Whale's way over are its `scenery`; the ways out its portals; the work lamps its lamps.
+// Where everything in the painted Starfall Heights stands, read from its map (data/maps/starfall.js, and any layout edited
+// in Tengu Studio laid over it). Nothing here is a position of its own: a platform's `art` says what it is (an old moon:
+// `half`, `boat`, `dome`, `sliver`; the stand's `ring` and the `arc` over the moon; the sorting office's `cabinet`,
+// `shelf`, `drawer`; the `deck`, the `net`, the `board` over the pool, the painter's `cradle`); the chains are its ropes,
+// the pedal and the net its springs; what stands about is its `scenery`.
 //   layoutOf(map)  everything the art and the checks need, worked out once per version of the map's data
 //   thingsOf(map)  the ground things for the crowding and life checks
 //   sourcesOf(map) where each kind of gathering spot may sit (tests/gathering-fit.test.js)
@@ -13,7 +11,9 @@ import { lockAll } from '../lock.js';
 import { SPOTS } from '../../data/fishing.js';
 
 const cache = new WeakMap();
-const keyOf = (map) => JSON.stringify([map.width, map.height, map.groundY, map.terrain, map.platforms, map.ropes, map.lamps, map.portals, map.scenery, map.nodes]);
+// (never what the game notes on the pedal while it's used: it's the same map with somebody on it)
+const still = (list, keys) => (list ?? []).map((o) => keys.map((k) => o[k]));
+const keyOf = (map) => JSON.stringify([map.width, map.height, map.groundY, map.terrain, map.water, map.platforms, map.ropes, still(map.springs, ['x', 'y', 'up', 'w', 'art']), map.lamps, map.portals, map.scenery, map.nodes]);
 
 export function layoutOf(map) {
   const key = keyOf(map);
@@ -21,229 +21,227 @@ export function layoutOf(map) {
   if (hit?.key === key) return hit.L;
   const L = build(map);
   L.key = key;
+  // (a short name for this version of it, for the pieces painted from it)
+  let h = 7;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  L.id = h.toString(36);
   cache.set(map, { key, L });
   return L;
 }
 
-// The sizes the layout plans round. A deck's planks and the beam under them; a board's; the hatch's opening (over its
-// sill, the board it opens onto); the props' half widths.
-export const DECK = { plank: 12, beam: 10 };
-export const HATCH = { w: 150, h: 132, frame: 14 };
-export const HALF = { pots: 112, puddle: 128, board: 70, hook: 16, lantern: 16, timber: 70, jack: 74, door: 40 };
-const CLIMB_FOOT = 16;
-const SPOT_HALF = 36;
-
-// The moon's rim at height y: [west x, east x] (null above or below it).
-export function moonAt(L, y) {
-  const M = L.MOON;
-  if (!M) return null;
-  const d = y - M.y;
-  if (Math.abs(d) >= M.r) return null;
-  const w = Math.sqrt(M.r * M.r - d * d);
-  return [M.x - w, M.x + w];
+// A line's height at x (the ground's terrain, or a floor's `pts`).
+export function lineY(T, x) {
+  if (x <= T[0][0]) return T[0][1];
+  for (let i = 1; i < T.length; i++) {
+    const [x1, y1] = T[i];
+    if (x <= x1) {
+      const [x0, y0] = T[i - 1];
+      return x1 === x0 ? Math.min(y0, y1) : y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+    }
+  }
+  return T[T.length - 1][1];
 }
-// The moon's surface under x, its lower half (where a jack's saddle meets it).
-export const moonUnder = (L, x) => L.MOON.y + Math.sqrt(Math.max(0, L.MOON.r * L.MOON.r - (x - L.MOON.x) ** 2));
+export const groundY = (L, x) => lineY(L.TERRAIN, x);
+
+// The props' half widths, as the layout plans round them.
+export const HALF = {
+  sign: 30, hatch: 46, dent: 46, buckets: 30, puddle: 56, tickets: 32, desk: 40, jars: 42, scope: 26, hook: 15, lantern: 13,
+  foot: 120, pedal: 34,
+};
+// How far outside the moon's rim the stand's ring of brass runs (its outer edge is the arc you walk).
+export const BAND = { out: 40, thick: 20 };
+const CLIMB_FOOT = 15;
+const SPOT_HALF = 36;
+const ONES = ['dent', 'buckets', 'puddle', 'tickets', 'desk', 'jars', 'scope', 'hook', 'lantern'];
 
 function build(map) {
   const GY = map.groundY;
   const sc = map.scenery ?? [];
   const all = (kind) => sc.filter((s) => s.kind === kind).map((s) => ({ ...s }));
   const one = (kind) => all(kind)[0] ?? null;
-  const nodes = map.nodes ?? [];
-  const plat = (art) => map.platforms.filter((p) => p.art === art);
-  const span = (p) => ({ x0: p.x, x1: p.x + p.w, y: p.y });
-  const moon = one('moon');
+  const T = map.terrain ?? [[0, GY], [map.width, GY]];
+  const span = (p) => ({ x0: p.x, x1: p.x + p.w, y: p.y, art: p.art, ...(p.pts && { pts: p.pts }) });
+  const plat = (...arts) => map.platforms.filter((p) => arts.includes(p.art)).map(span);
+  const lamps = (art) => (map.lamps ?? []).filter((l) => l.art === art).map((l) => ({ x: l.x, y: l.y, c: l.c }));
+  const spring = (art) => (map.springs ?? []).filter((s) => s.art === art).map((s) => ({ x: s.x, y: s.y, up: s.up, w: s.w }))[0] ?? null;
+  const w = (map.water ?? [])[0] ?? null;
+  const cradle = map.platforms.find((p) => p.art === 'cradle') ?? null;
   const L = {
-    GY, WIDTH: map.width, H: map.height ?? GY + 80,
-    // the cloud floor's line, and its flat stretches (the basin by the pier sunk a step below the rest)
-    TERRAIN: map.terrain ?? [[0, GY], [map.width, GY]],
+    GY, WIDTH: map.width, H: map.height ?? GY + 100,
+    TERRAIN: T,
     FLATS: [],
-    MOON: moon ? { x: moon.x, y: moon.y, r: moon.r, paint: moon.paint ?? 0.5 } : null,
-    // the scaffold decks (each standing on its posts, down to the floor under its ends), the boards across the
-    // moon's face, the crown
-    DECKS: plat('deck').map(span),
-    BOARDS: plat('board').map(span),
-    CROWN: plat('crown').map(span)[0] ?? null,
-    LADDERS: (map.ropes ?? []).map((r) => [r.x, r.top, r.bottom, Boolean(r.painter)]),
-    DOORS: map.portals.filter((p) => p.art).map((p) => ({ id: p.id, x: p.x, y: p.y ?? GY, ...p.art })),
-    JACKS: all('jack'),
+    POOL: w ? { x0: w.x1, x1: w.x2, y: w.y } : null,
+    FISH: (SPOTS[map.id] ?? []).map((f) => ({ x: f.x, y: f.y, bx: f.bx }))[0] ?? null,
+    MOON: one('moon'),
+    FOOT: one('foot'),
     HATCH: one('hatch'),
-    POTS: one('pots'),
-    PUDDLE: one('puddle'),
-    BOARD: one('board'),
-    HOOK: one('hook'),
-    LANTERN: one('lantern'),
-    TIMBER: one('timber'),
-    CRADLE: one('cradle'),
     WHALE: one('whale'),
-    LAMPS: (map.lamps ?? []).filter((l) => l.art === 'bulb').map((l) => ({ x: l.x, y: l.y })),
+    PAINTER: one('painter'),
+    POLISH: one('polish'),
+    OLD: plat('half', 'boat', 'dome', 'sliver'),
+    RING: plat('ring')[0] ?? null,
+    ARC: plat('arc')[0] ?? null,
+    SHELVES: plat('shelf'),
+    DRAWERS: plat('drawer'),
+    CABINET: plat('cabinet')[0] ?? null,
+    DECK: plat('deck')[0] ?? null,
+    NET: plat('net')[0] ?? null,
+    BOARD: plat('board')[0] ?? null,
+    CRADLE: cradle ? { ...span(cradle), lift: cradle.lift, p: cradle } : null,
+    LADDERS: (map.ropes ?? []).map((r) => [r.x, r.top, r.bottom]),
+    PEDAL: ((q) => q && { ...q, y: map.groundY, top: q.y })(spring('pedal')),
+    DOORS: map.portals.filter((p) => p.art).map((p) => ({ id: p.id, x: p.x, y: p.y ?? GY, ...p.art })),
+    SIGNS: all('sign'),
+    WORKLAMPS: lamps('work'),
+    LITTLE: lamps('lamp'),
+    P: {},
   };
-  for (let i = 1; i < L.TERRAIN.length; i++) {
-    const [x0, y0] = L.TERRAIN[i - 1];
-    const [x1, y1] = L.TERRAIN[i];
-    if (x1 !== x0 && y0 === y1) L.FLATS.push([x0, x1, y0]);
-  }
-  // (the basin: the deepest flat, not one of the little steps down into it)
-  const sunk = L.FLATS.filter((f) => f[2] > GY).sort((a, b) => b[2] - a[2] || b[1] - b[0] - (a[1] - a[0]))[0];
-  L.BASIN = sunk ? { x0: sunk[0], x1: sunk[1], y: sunk[2] } : null;
-  // the hatch stands open on the board at its height, over the moon's face
-  if (L.HATCH) {
-    const b = L.BOARDS.find((f) => L.HATCH.x > f.x0 && L.HATCH.x < f.x1 && (L.HATCH.y == null || f.y === L.HATCH.y)) ?? L.BOARDS[0];
-    L.HATCH = b ? { ...L.HATCH, y: b.y } : null;
-  }
-  // the jacks stand on the floor, their saddles up under the moon
-  if (L.MOON) L.JACKS = L.JACKS.map((j) => ({ ...j, y: GY, top: Math.round(moonUnder(L, j.x)) }));
-  else L.JACKS = [];
-  // the cradle hangs off the board over it, on two ropes, riding between its `top` and `bottom`
-  if (L.CRADLE) {
-    const over = L.BOARDS.filter((f) => f.y < L.CRADLE.top && L.CRADLE.x > f.x0 && L.CRADLE.x < f.x1).sort((a, b) => b.y - a.y)[0];
-    L.CRADLE = over ? { ...L.CRADLE, from: over.y } : null;
+  for (const k of ONES) L.P[k] = one(k);
+  for (let i = 1; i < T.length; i++) {
+    const [x0, y0] = T[i - 1];
+    const [x1, y1] = T[i];
+    if (x1 === x0 || y0 !== y1) continue;
+    L.FLATS.push([x0, x1, y0]);
   }
   L.TOP = Math.min(...floorsUp(L).map((f) => f.y), GY);
-  for (const o of [L.POTS, L.PUDDLE, L.BOARD, L.TIMBER]) if (o) o.y = o.y ?? GY;
-  for (const o of [L.HOOK, L.LANTERN]) if (o) o.y = o.y ?? L.CROWN?.y ?? GY;
-  lock(L, nodes, map);
+  const on = (o) => o && (o.y = o.y ?? groundY(L, o.x));
+  for (const o of [...Object.values(L.P), ...L.SIGNS, L.FOOT, L.HATCH]) on(o);
+  // each old moon hangs as deep as a real one that wide, or as there's room for over the next floor down; one that's come
+  // down lies half sunk in the dust
+  for (const f of L.OLD) {
+    const below = floorBelow(L, (f.x0 + f.x1) / 2, f.y + 40, f);
+    const half = (f.x1 - f.x0) / 2;
+    f.sunk = f.art === 'half' && below === GY && GY - f.y < 120;
+    f.deep = f.art === 'sliver' ? 24 : f.sunk ? half : Math.max(54, Math.min(half * (f.art === 'half' ? 1 : 0.5), below - f.y - 66));
+  }
+  // the chest of drawers: the wall the shelves and the pulled-out drawers come out of, between the two rows of shelves
+  const west = L.SHELVES.filter((s) => L.SHELVES.some((q) => q.x0 > s.x1));
+  const east = L.SHELVES.filter((s) => !west.includes(s));
+  L.CHEST = west.length && east.length ? { x0: Math.max(...west.map((s) => s.x1)) - 14, x1: Math.min(...east.map((s) => s.x0)) + 44, top: L.DECK ? L.DECK.y + 40 : L.TOP, bottom: GY } : null;
+  for (const d of L.DRAWERS) d.tray = !(L.CHEST && d.x1 > L.CHEST.x0 && d.x0 < L.CHEST.x1);
+  lock(L, map);
   return L;
 }
 
-// Every floor you stand on above the ground, top surfaces only.
+// Every floor you stand on above the ground.
 export function floorsUp(L) {
-  return [...L.DECKS, ...L.BOARDS, ...(L.CROWN ? [L.CROWN] : [])];
+  return [...L.OLD, ...L.SHELVES, ...L.DRAWERS, ...[L.RING, L.ARC, L.CABINET, L.DECK, L.NET, L.BOARD, L.CRADLE].filter(Boolean)];
 }
-
 // The floor right under (x, y), at or below it.
-export function floorBelow(L, x, y) {
-  let best = L.GY;
-  for (const f of floorsUp(L)) if (x >= f.x0 && x <= f.x1 && f.y >= y && f.y < best) best = f.y;
+export function floorBelow(L, x, y, but = null) {
+  let best = groundY(L, x);
+  for (const f of floorsUp(L)) {
+    if (f === but) continue;
+    const fy = f.pts ? lineY(f.pts, x) : f.y;
+    if (x >= f.x0 && x <= f.x1 && fy >= y && fy < best) best = fy;
+  }
   return best;
 }
+// The moon's rim at a height: [west, east], or null over or under it.
+export function moonAt(L, y, out = 0) {
+  const O = L.MOON;
+  const r = O ? O.r + out : 0;
+  if (!O || Math.abs(y - O.y) >= r) return null;
+  const h = Math.sqrt(r * r - (y - O.y) ** 2);
+  return [O.x - h, O.x + h];
+}
 
-// The floors props may stand on: the cloud floor, the decks, the boards, the crown.
+// The floors props may stand on (a floor that follows a line lends its flat stretches).
 export function floorsOf(L) {
-  return [...L.FLATS, ...floorsUp(L).map((f) => [f.x0, f.x1, f.y])];
+  const flat = (f) => (f.pts ? f.pts.slice(1).flatMap(([x, y], i) => (y === f.pts[i][1] ? [[f.pts[i][0], x, y]] : [])) : [[f.x0, f.x1, f.y]]);
+  return [...L.FLATS.filter(([, , y]) => y <= L.GY + 30), ...floorsUp(L).filter((f) => f !== L.CRADLE).flatMap(flat)];
 }
 
-// A deck's or a board's posts: down from each end to the floor under it (a board's middle hangs off the moon on
-// brackets instead). [x, top, bottom] each.
-export const POST_IN = 16;
-// (each moved in toward the floor's middle, a little at a time, until it is clear of every ladder beside it and of the
-// doorways on the floor it stands on: a post hidden behind a ladder's rail, or standing in a doorway, is out of place)
-const POST_CLEAR = 30;
-export function postsOf(L, f) {
-  return [[f.x0 + POST_IN, 1], [f.x1 - POST_IN, -1]].map(([x0, s]) => {
-    for (let x = x0; s > 0 ? x < f.x0 + (f.x1 - f.x0) / 2 : x > f.x0 + (f.x1 - f.x0) / 2; x += s * 6) {
-      const b = floorBelow(L, x, f.y + 1);
-      const ladder = L.LADDERS.some(([lx, t, lb]) => Math.abs(lx - x) < POST_CLEAR && t < b && lb > f.y);
-      const door = L.DOORS.some((d) => d.y === b && Math.abs(d.x - x) < DOOR_CLEAR + 20);
-      if (!ladder && !door) return [x, f.y, b];
-    }
-    return [x0, f.y, floorBelow(L, x0, f.y + 1)];
-  });
-}
-// A board's brackets: where it crosses the moon's face, bolted to it every so often.
-export function bracketsOf(L, f) {
-  const m = moonAt(L, f.y + 30);
-  if (!m) return [];
-  const out = [];
-  const a = Math.max(f.x0 + 80, m[0] + 60);
-  const b = Math.min(f.x1 - 80, m[1] - 60);
-  const n = Math.max(1, Math.round((b - a) / 260));
-  for (let i = 0; i <= n; i++) out.push(Math.round(a + ((b - a) * i) / n));
-  // (none behind a ladder that stands on it or leans on it)
-  return out.filter((x) => !L.LADDERS.some(([lx, t, bt]) => (t === f.y || bt === f.y) && Math.abs(lx - x) < 40));
-}
-
-// The auto lock (render/lock.js): every prop stands wholly on its floor, clear of the ways out, the ladders' feet and
-// tops, the jacks, the gathering spots, the fishing spot and each other. The painters draw where it says; `L.LOCKS`
+// The auto lock (render/lock.js): every prop stands wholly on its floor, clear of the ways out, the climbs' feet and tops,
+// the pedal, the lamp house, the gathering spots, the pool and each other. The painters draw where it says; `L.LOCKS`
 // keeps what it did for the tests.
-function lock(L, nodes, map) {
+function lock(L, map) {
   const floors = floorsOf(L);
   const blocks = [];
   const block = (x0, x1, y, why) => blocks.push({ x0, x1, y, why });
   for (const d of L.DOORS) block(d.x - DOOR_CLEAR, d.x + DOOR_CLEAR, d.y, `the ${d.id} way out`);
   for (const [x, t, b] of L.LADDERS) {
-    block(x - CLIMB_FOOT, x + CLIMB_FOOT, b, "a ladder's foot");
-    block(x - CLIMB_FOOT, x + CLIMB_FOOT, t, "a ladder's top");
+    block(x - CLIMB_FOOT, x + CLIMB_FOOT, b, "a climb's foot");
+    block(x - CLIMB_FOOT, x + CLIMB_FOOT, t, "a climb's top");
   }
-  for (const j of L.JACKS) block(j.x - HALF.jack, j.x + HALF.jack, j.y, 'a jack');
-  for (const n of nodes) block(n.x - SPOT_HALF, n.x + SPOT_HALF, n.y, 'a gathering spot');
-  for (const f of SPOTS[map.id] ?? []) block(Math.min(f.x, f.bx) - 24, Math.max(f.x, f.bx) + 24, f.y, 'the fishing spot');
-  if (L.HATCH) block(L.HATCH.x - HATCH.w / 2 - 10, L.HATCH.x + HATCH.w / 2 + 10, L.HATCH.y, 'the hatch');
+  if (L.PEDAL) block(L.PEDAL.x - HALF.pedal, L.PEDAL.x + HALF.pedal, L.PEDAL.y, 'the pedal');
+  if (L.HATCH) block(L.HATCH.x - HALF.hatch, L.HATCH.x + HALF.hatch, L.HATCH.y, 'the lamp house');
+  if (L.FOOT) block(L.FOOT.x - HALF.foot, L.FOOT.x + HALF.foot, L.FOOT.y, "the stand's foot");
+  for (const n of map.nodes ?? []) block(n.x - SPOT_HALF, n.x + SPOT_HALF, n.y, 'a gathering spot');
+  if (L.POOL) block(L.POOL.x0 - 10, L.POOL.x1 + 10, L.GY, 'the pool');
   const props = [];
-  const add = (id, o, half) => o && props.push({ id, x: o.x, half, y: o.y });
-  add('puddle', L.PUDDLE, HALF.puddle);
-  add('pots', L.POTS, HALF.pots);
-  add('board', L.BOARD, HALF.board);
-  add('timber', L.TIMBER, HALF.timber);
-  add('hook', L.HOOK, HALF.hook);
-  add('lantern', L.LANTERN, HALF.lantern);
+  const add = (id, o, half) => o && props.push({ id, x: o.x, half, y: o.y, pad: 2 });
+  for (const k of ONES) add(k, L.P[k], HALF[k]);
+  L.SIGNS.forEach((s, i) => add(`sign${i}`, s, HALF.sign));
   const got = Object.fromEntries(lockAll(props, floors, blocks).map((o) => [o.id, o]));
   L.LOCKS = props.map((p) => ({ ...got[p.id], from: p.x }));
   const fix = (id, o) => {
-    if (!o) return o;
-    const g = got[id];
+    const g = o && got[id];
     return g ? { ...o, x: g.why ? o.x : g.x, y: g.y ?? o.y } : o;
   };
-  for (const [k, id] of [['PUDDLE', 'puddle'], ['POTS', 'pots'], ['BOARD', 'board'], ['TIMBER', 'timber'], ['HOOK', 'hook'], ['LANTERN', 'lantern']]) L[k] = fix(id, L[k]);
+  for (const k of ONES) L.P[k] = fix(k, L.P[k]);
+  L.SIGNS = L.SIGNS.map((s, i) => fix(`sign${i}`, s));
 }
 
-// The ground things (on the floors), for the crowding and life checks.
+// The ground things (on the floors), for the crowding and life checks: what each does, and when the moon's turned.
 const DOOR_THINGS = {
-  garden: { name: 'the cloud stair down to the Sky Garden', x0: -40, x1: 90, signs: [[34, -104, 150, -78]], life: 'garden petals blow up the stair out of the Sky Garden and drift off over the floor; its lamp glows; the cloud steps breathe in and out' },
-  pier: { name: 'the cloud gangway out to Cloudcatch Pier', x0: -90, x1: 40, signs: [[-150, -104, -34, -78]], life: 'its rope rails sway and creak; a little pier lamp at its post swings; a gull feather rocks past now and then on the sea air coming up it' },
-  terrace: { name: "the moonlight stair up to the Moon Terrace", x0: -60, x1: 60, signs: [[-140, -104, -30, -78]], life: 'its moonlight steps shimmer upward one after another; until the terrace opens, soft bars of moonlight across it hum and pulse; then they are gone and the steps glow warm' },
+  garden: { name: "the way back to the Sky Garden, an arch the garden's bindweed has got to first", x0: -50, x1: 50, signs: [[-50, -126, 50, -98]], life: 'its flowers turn to the moon and open wide when it comes round to full' },
+  pier: { name: "the way on to Cloudcatch Pier, a gangway under a boat's lantern", x0: -50, x1: 52, signs: [[-50, -126, 50, -98]], life: 'its lantern swings with the swell and the rope creaks and slackens' },
+  terrace: { name: 'the gate of the Moon Terrace, a ring of pale stone', x0: -48, x1: 48, signs: [[-50, -126, 50, -98]], life: 'bars of moonlight cross it till the terrace opens; then its light only breathes' },
 };
+const PROP_THINGS = {
+  dent: ['the dent Twinkle left, with a ribbon round it', 'its ribbon lifts in the wind and the last of the sparkle in it glows and fades'],
+  buckets: ['pots of moon paint, LIGHT and DARK', 'a drop runs down a pot and hangs; the brushes rock when you pass'],
+  puddle: ['a puddle of spilt night under the moon', 'drops fall into it off the wet side and rings go out; the stars in it wink'],
+  tickets: ["tonight's board: what the moon's supposed to be", 'its card flips over when the moon comes round to full, and back'],
+  desk: ['the sorting desk, its scales out', 'the scales tip one way and the other as a new star goes in the pan'],
+  jars: ['stars in jars, sorted by how bright', 'each one hops now and then to see out; all of them glow when the moon is full'],
+  scope: ['the telescope they check the sky against', 'it follows you a little way, then swings back to the moon'],
+  hook: ["the hook on the crown, where Celeste's dream net goes", 'its ring swings in the wind, and the net breathes once it is hung'],
+  lantern: ['a lantern on the crown', 'it swings in the wind and its flame leans'],
+};
+const SIGN_NAMES = { repairs: 'MOON CLOSED, REPAIRS', pedal: 'TURNS MOON', landing: 'STARS LAND HERE', half: 'OLD MOONS', drop: 'STARS ONLY' };
 export function thingsOf(map) {
   const L = layoutOf(map);
   const out = [];
   for (const d of L.DOORS) {
     const t = DOOR_THINGS[d.kind];
-    // (a door at the map's edge runs on into the wall there: it stands on the floor from the edge in)
     if (t) out.push({ x: d.x, y: d.y, ...t, foot: [Math.max(t.x0, -d.x), Math.min(t.x1, L.WIDTH - d.x)] });
   }
   const put = (o, half, name, life, extra = {}) => o && out.push({ x: o.x, y: o.y, name, x0: -half, x1: half, life, ...extra });
-  for (const j of L.JACKS) put(j, HALF.jack, 'a red bottle jack holding the moon up', 'its chrome ram glints; now and then it lets out a little hiss of air and settles a hair; its pump handle rocks in its socket when you pass');
-  put(L.POTS, HALF.pots, 'the phase paint: pots of FULL, HALF, CRESCENT and NEW', 'the paint in each pot shines and slowly swirls; a drip runs down the side of NEW and gets wiped back; their lids rattle when you pass', { low: true });
-  put(L.PUDDLE, HALF.puddle, 'a puddle of spilt moon paint', 'it glows softly and ripples when anything steps near; slow rings cross it; a drop falls into it now and then off the moon high above', { low: true });
-  put(L.BOARD, HALF.board, 'the board: MOON: IN FOR REPAIRS. back by full. sorry about the dark nights', 'it rocks a little on its legs; its chalk words glow faintly at night; a corner of its notice flutters in the high air', { low: true });
-  put(L.TIMBER, HALF.timber, 'the stack of scaffold timber', 'its loose top plank rocks when you pass; a rope round it sways; sawdust puffs off it now and then', { low: true });
-  put(L.HOOK, HALF.hook, 'the net hook on the moon\'s crown (for the dream net)', 'its loop of rope swings in the high wind; a few dream motes drift up past it and catch on it for a moment', { low: true });
-  put(L.LANTERN, HALF.lantern, 'the star lantern\'s post on the moon\'s crown', 'its little flame flickers and breathes; it glows warm at night; it turns a touch on its hook in the wind', { low: true });
-  if (L.HATCH) put(L.HATCH, HATCH.w / 2, 'the moon\'s hatch, standing open: TEMPORARY BULB', 'its door rocks on its hinge; Twinkle\'s light breathes out of it over the board; the TEMPORARY BULB board under it swings on its strings', { low: true });
+  for (const [k, [name, life]] of Object.entries(PROP_THINGS)) put(L.P[k], HALF[k], name, life, ['dent', 'puddle'].includes(k) ? { low: true } : {});
+  for (const s of L.SIGNS) put(s, HALF.sign, `a board lettered in starlight: ${SIGN_NAMES[s.say]}`, 'it swings on its hooks when you brush by; its letters light one star at a time');
+  put(L.HATCH, HALF.hatch, 'the lamp house the moon is lit from, its door open and Twinkle in it', "Twinkle's light breathes out of it over the moon; it blazes when the moon comes round to full");
+  put(L.FOOT, HALF.foot, "the foot of the moon's stand, its great wheel on it", 'its wheel turns when the pedal is trodden, and ticks back a tooth at a time');
+  put(L.PEDAL, HALF.pedal, 'the pedal that turns the moon', 'it goes down under you and throws you up to the ring, and the whole moon rolls round through every phase', { low: true });
   return out;
 }
-// (no trees here)
-export const TREE_REACH = 0;
+export const TREE_REACH = 34;
 export const xOf = (t) => t.x;
 export const treesOf = () => [];
 
-// Where each kind of spot belongs: moon rock knocked off in the repairs, lying on the floor under the moon; wood at
-// the timber stack; star anise sprouting where the phase paint spilled by its pots; cloud cotton grown out of the
-// cloud floor by the garden's stair; fishing in the little pool of night sky in the basin by the pier's gangway.
+// Where each kind of spot belongs: cotton and wood out on the moondust; moon rock off the old moons; star anise on the
+// sorting office's shelves, among the jars; fishing in the pool of night sky, off its board.
 export function sourcesOf(map) {
   const L = layoutOf(map);
   const out = [];
-  if (L.MOON) out.push({ kind: 'ore', y: L.GY, x0: L.MOON.x - L.MOON.r, x1: L.MOON.x + L.MOON.r, name: 'moon rock knocked off in the repairs, on the floor under the moon' });
-  if (L.TIMBER) out.push({ kind: 'wood', y: L.TIMBER.y, x0: L.TIMBER.x - 160, x1: L.TIMBER.x + 160, name: 'off-cuts by the stack of scaffold timber' });
-  if (L.POTS) out.push({ kind: 'herb', y: L.POTS.y, x0: L.POTS.x - 300, x1: L.POTS.x + 300, name: 'star anise sprouting where the phase paint spilled' });
-  const garden = L.DOORS.find((d) => d.kind === 'garden');
-  if (garden) out.push({ kind: 'fiber', y: garden.y, x0: garden.x + 100, x1: garden.x + 360, name: 'cloud cotton grown out of the floor by the garden stair' });
-  const pier = L.DOORS.find((d) => d.kind === 'pier');
-  if (L.BASIN) out.push({ kind: 'fish', y: L.BASIN.y, x0: L.BASIN.x0, x1: L.BASIN.x1, name: 'the pool of night sky in the floor by the pier gangway' });
+  for (const [x0, x1, y] of L.FLATS) if (y === L.GY) for (const kind of ['fiber', 'wood']) out.push({ kind, y, x0, x1, name: 'the moondust' });
+  for (const f of L.OLD) if (f.art !== 'sliver') out.push({ kind: 'ore', y: f.pts ? Math.min(...f.pts.map((p) => p[1])) : f.y, x0: f.x0 + 20, x1: f.x1 - 20, name: 'an old moon, all rock' });
+  for (const f of L.SHELVES) out.push({ kind: 'herb', y: f.y, x0: f.x0 + 20, x1: f.x1 - 20, name: "a shelf of the sorting office, the anise drying on it" });
+  if (L.BOARD) out.push({ kind: 'fish', y: L.BOARD.y, x0: L.BOARD.x0, x1: L.BOARD.x1, name: 'the board out over the pool of night sky' });
   return out;
 }
 
 // The far view's layers, far to near.
 export const BACK = [
-  { name: 'the sky: deep night blue, stars all over it, the Moon Terrace a little bright terrace floating high up in the east', f: 0, life: 'the stars twinkle each on its own beat; now and then one falls in a soft streak; the terrace\'s light breathes' },
-  { name: 'the far sea of clouds, the Sky Garden\'s islands floating in the west, the star yard on it (spare stars hung out on lines, a crane holding a spare crescent)', f: 0.05, life: 'the cloud sea rolls slowly; the islands bob on their own beats; their little waterfalls glint; the hung stars swing on their strings and glow; the crescent turns on its hook' },
-  { name: 'the middle cloud banks, Cloudcatch Pier\'s posts and its lighthouse in the east', f: 0.12, life: 'the lighthouse lamp turns and sweeps; the banks drift; pier lamps wink' },
-  { name: 'the near cloud drifts behind the workshop floor, spare parts stacked on them: crates of stars, a coil of moon rope', f: 0.26, life: 'the drifts breathe and roll; a star in an open crate blinks awake and settles; wisps blow off the crests' },
+  { name: 'the sky: rose at the foot, deep blue over the crown, the stars out', f: 0, life: 'the stars wink; one lets go now and then and falls slowly, its light trailing; all of it pales when the moon is full' },
+  { name: 'the great river of stars, right across it', f: 0.02, life: 'its light runs slowly along it' },
+  { name: 'older moons, years of them, hanging off into the distance', f: 0.06, life: 'each turns a little on its thread; they all brighten when the moon is full' },
+  { name: 'the neighbours: the Sky Garden in its bottle and Cloudcatch Pier\'s light, a long way off over the cloud', f: 0.08, life: "they ride up and down on the air; the pier's light comes round" },
+  { name: 'the far moondust: dunes and old craters, stars lying where they fell', f: 0.2, life: 'the fallen stars glow and dim one after another; the dunes turn silver when the moon is full' },
 ];
 
-// The door rules (as the peak's): every way out stands on a floor with room either side (map-edge doors need it only
-// on the inward side), nothing climbable or another door on its floor crowds its doorway. tests/starfall.test.js holds
-// them.
+// The door rules: every way out stands on a floor with room either side (map-edge doors need it only on the inward side),
+// nothing climbable or another door on its floor crowds its doorway. tests/starfall.test.js holds them.
 export const DOOR_ROOM = 50;
 export const DOOR_CLEAR = 44;
