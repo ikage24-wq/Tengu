@@ -4,45 +4,20 @@
 // the waves rolling in one behind another.
 import { TAU, cr, poly, ell, rgba, mixHex, lin, rad, ribbon, piece, clamp } from '../bossart/kit.js';
 import { hash, at, glow } from '../canopydoor/paint.js';
+import { cloudTower, wood, house, lighthouse } from '../farkit.js';
 import { BACK } from './layout.js';
 
 const [, FAR, SEA, MID, NEAR] = BACK.map((b) => b.f);
 const pmod = (a, b) => ((a % b) + b) % b;
 
 // ---------- Clouds: morning towers, heaped, their tops in the light, their bellies in the blue, the sun warming their feet ----------
-// the edge is many puffs run together; inside it light and shade melt into each other, so no puff ever reads as a ball
 const TOWERS = [
   // [how wide, how tall, [where a tower stands -1..1, how tall of it, how broad]...]
   [104, 92, [-0.5, 0.5, 0.3], [0.08, 1, 0.34], [0.56, 0.62, 0.28]],
   [108, 54, [-0.62, 0.6, 0.26], [-0.12, 1, 0.34], [0.5, 0.74, 0.3]],
   [58, 42, [-0.24, 1, 0.44], [0.46, 0.6, 0.34]],
 ];
-const cloudPiece = (v) => piece(`db:back:tower${v}`, [-126, -108, 126, 8], (P) => {
-  const [W, H, ...tops] = TOWERS[v];
-  const puffs = [];
-  const high = (u) => H * Math.max(...tops.map(([c, k, b]) => k * Math.max(0, 1 - Math.abs((u - c) / (b * 1.9)) ** 2.2)), 0.14 * (1 - u * u));
-  for (let k = 0; k < 64; k++) {
-    const u = -1 + (2 * (k + 0.5)) / 64;
-    const r = H * (0.1 + 0.1 * hash(k * 3.7 + v)) * (1 - 0.35 * Math.abs(u)) + 3;
-    puffs.push([u * W, -Math.max(2, high(u) - r * (0.7 + 0.5 * hash(k * 7.1))), r]);
-  }
-  for (let k = 0; k < 46; k++) {
-    const u = (hash(k * 5.3 + v) * 2 - 1) * 0.9;
-    const t = high(u) * (0.15 + 0.6 * hash(k * 2.9 + v));
-    puffs.push([u * W, -t, H * (0.12 + 0.1 * hash(k * 9.1))]);
-  }
-  puffs.sort((a, b) => a[1] - b[1]);
-  const all = new Path2D();
-  for (const [x, y, r] of puffs) all.addPath(ell(x, y, r * 1.1, r));
-  all.addPath(poly(Array.from({ length: 41 }, (_, i) => [(-1 + i / 20) * W, -high(-1 + i / 20) * 0.8]).concat([[W, 0], [-W, 0]])));
-  P.detail(all, lin(0, -H, 0, 2, [[0, '#fff8ee'], [0.34, '#ffe6da'], [0.66, '#f6cad0'], [1, '#e4b0cc']]));
-  for (const [x, y, r] of puffs) {
-    P.detail(ell(x + r * 0.5, y + r * 0.62, r * 1.3, r * 1.1), rad(x + r * 0.5, y + r * 0.62, r * 1.3, [[0, 'rgba(214,160,196,0.2)'], [1, 'rgba(214,160,196,0)']]), { clip: all });
-    P.detail(ell(x - r * 0.2, y - r * 0.24, r, r * 0.9), rad(x - r * 0.3, y - r * 0.4, r, [[0, 'rgba(255,252,242,0.62)'], [1, 'rgba(255,246,232,0)']]), { clip: all });
-  }
-  // (thinning away underneath into the warm air)
-  P.detail(poly([[-130, -H * 0.42], [130, -H * 0.42], [130, 40], [-130, 40]]), lin(0, -H * 0.42, 0, 0, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,1)']]), { comp: 'destination-out' });
-}, { lw: 0 });
+const cloudPiece = (v) => piece(`db:back:tower${v}`, [-126, -108, 126, 8], (P) => cloudTower(P, TOWERS[v], v, { tones: ['#fff8ee', '#ffe6da', '#f6cad0', '#e4b0cc'], shade: '214,160,196' }), { lw: 0 });
 // the sun's light fanned up through the haze: two sets of soft beams, breathing one against the other
 const beamsPiece = (v) => piece(`db:back:beams${v}`, [-330, -330, 330, 10], (P) => {
   for (let k = 0; k < 6; k++) {
@@ -64,34 +39,6 @@ const deepPiece = (c) => piece(`db:back:deep${c}`, [-112, -14, 112, 14], (P) => 
 // ---------- The mainland ----------
 const AIR = '#f0ccd0';
 const haze = (c, k) => mixHex(c, AIR, k);
-// a wood seen from the sea: its crowns run together along a line, lit on the sun's side
-const wood = (P, line, size, c0, c1, seed) => {
-  const top = [];
-  for (let i = 1; i < line.length; i++) {
-    const [a, b] = [line[i - 1], line[i]];
-    for (let x = a[0]; x < b[0]; x += size * (0.8 + 0.5 * hash(seed + x))) top.push([x, a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]), size * (0.75 + 0.6 * hash(seed + x * 1.7))]);
-  }
-  const all = new Path2D();
-  for (const [x, y, r] of top) all.addPath(ell(x, y - r * 0.3, r, r * 0.86));
-  all.addPath(poly([...line, [line.at(-1)[0], 6], [line[0][0], 6]]));
-  const y0 = Math.min(...line.map((q) => q[1])) - size;
-  P.detail(all, lin(0, y0, 0, 4, [[0, c0], [1, c1]]));
-  for (const [x, y, r] of top) {
-    P.detail(ell(x + r * 0.3, y - r * 0.5, r * 0.6, r * 0.42), rgba('#fff2cc', 0.3), { clip: all, blur: 0.8 });
-    P.detail(ell(x - r * 0.4, y + r * 0.3, r * 0.6, r * 0.5), rgba('#6c7ca0', 0.16), { clip: all, blur: 0.8 });
-  }
-};
-// a house: its gable or its long side to the sea, wall, shade, roof, a lit window
-const house = (P, x, y, w, c, side) => {
-  const h = w * 0.62;
-  const r = w * 0.56;
-  P.detail(poly([[x - w / 2, y - h], [x + w / 2, y - h], [x + w / 2, y + 2], [x - w / 2, y + 2]]), lin(x - w / 2, 0, x + w / 2, 0, [[0, '#e8ccd2'], [0.45, '#fff0e0'], [1, '#fff8ec']]));
-  const roof = side ? poly([[x - w * 0.62, y - h + 0.6], [x - w * 0.4, y - h - r], [x + w * 0.4, y - h - r], [x + w * 0.62, y - h + 0.6]]) : poly([[x - w * 0.62, y - h + 0.6], [x, y - h - r * 1.25], [x + w * 0.62, y - h + 0.6]]);
-  P.detail(roof, lin(x - w * 0.6, 0, x + w * 0.6, 0, [[0, mixHex(c, '#8c6c94', 0.3)], [1, mixHex(c, '#ffe8c8', 0.24)]]));
-  // (a door, and one window with the lamp still on)
-  P.detail(poly([[x - w * 0.26, y + 2], [x - w * 0.26, y - h * 0.5], [x - w * 0.04, y - h * 0.5], [x - w * 0.04, y + 2]]), '#c8949c');
-  P.detail(poly([[x + w * 0.12, y - h * 0.3], [x + w * 0.12, y - h * 0.64], [x + w * 0.32, y - h * 0.64], [x + w * 0.32, y - h * 0.3]]), '#ffd48c');
-};
 const mainlandPiece = () => piece('db:back:mainland2', [-230, -86, 232, 8], (P) => {
   const ridge = (pts, c0, c1) => {
     const l = cr(pts, false, 8);
@@ -129,13 +76,7 @@ const mainlandPiece = () => piece('db:back:mainland2', [-230, -86, 232, 8], (P) 
   for (let x = 98; x < 196; x += 12) P.stroke([[x, -2], [x, 5]], haze('#a07c94', 0.2), 1.5);
   house(P, 116, -4, 12, haze('#90a8dc', 0.16), 1);
   house(P, 134, -4, 9, haze('#f0b468', 0.16), 0);
-  P.detail(poly(cr([[164, 4], [167, -5], [176, -8], [188, -5], [192, 4]], true, 4)), haze('#b498a8', 0.2));
-  const tower = poly([[170.4, -6], [173, -38], [181, -38], [183.6, -6]]);
-  P.detail(tower, lin(170, 0, 184, 0, [[0, '#e0c0cc'], [0.5, '#fff6ec'], [1, '#fffaf2']]));
-  for (const [a, b] of [[-14, -21], [-29, -35]]) P.detail(poly(cr([[166, a], [177, a + 1], [188, a], [188, b], [177, b + 1], [166, b]], true, 2)), lin(170, 0, 184, 0, [[0, '#d07c88'], [1, '#f8a094']]), { clip: tower });
-  P.detail(poly([[170.6, -38], [183.4, -38], [183.4, -39.8], [170.6, -39.8]]), haze('#a47c90', 0.1));
-  P.detail(poly([[173.4, -39.8], [180.6, -39.8], [180.6, -45.6], [173.4, -45.6]]), '#fff0b4');
-  P.detail(poly(cr([[171.8, -45.4], [174, -49], [177, -51], [180, -49], [182.2, -45.4]], false, 5)), '#d8808c');
+  lighthouse(P, 177, -6, 1, AIR);
   // the haze it all stands in
   P.detail(poly([[-230, -14], [232, -14], [232, 8], [-230, 8]]), lin(0, -14, 0, 4, [[0, rgba('#ffe8cc', 0)], [1, rgba('#ffe8cc', 0.62)]]), { comp: 'source-atop' });
 }, { lw: 0 });

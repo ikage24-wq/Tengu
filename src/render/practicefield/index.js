@@ -153,7 +153,7 @@ function drawLine(ctx, map, L, time) {
   ctx.strokeStyle = STRAW[4];
   ctx.lineWidth = 1.6;
   // (the stake at its foot)
-  ctx.strokeStyle = '#3c5834';
+  ctx.strokeStyle = '#84a054';
   ctx.lineWidth = 7.6;
   ctx.beginPath();
   ctx.moveTo(z.x2 - 10, L.GY + 1);
@@ -176,7 +176,7 @@ function drawLine(ctx, map, L, time) {
   // the ring you hold
   const rx = on ? mx : z.x1 - 4;
   const ry = on ? my : z.y1 + 3;
-  ctx.strokeStyle = '#6c1c34';
+  ctx.strokeStyle = '#b04450';
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.ellipse(rx, ry + 7, 5, 6.4, on ? 0.2 : 0.06 * Math.sin(time * 1.4), 0, TAU);
@@ -502,7 +502,7 @@ export function drawFieldLife(ctx, map, cam, width, height, time) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(0.3 * Math.cos(time * 0.31 + i * 2));
-    ctx.strokeStyle = '#6c4468';
+    ctx.strokeStyle = '#b48ca0';
     ctx.lineWidth = 1;
     for (const s of [-1, 1]) {
       ctx.fillStyle = i ? '#ffffff' : '#ffe07c';

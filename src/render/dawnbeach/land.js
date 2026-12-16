@@ -2,6 +2,7 @@
 // castle, the headland and the grotto through its foot, its shelves.
 import { TAU, cr, poly, ell, rgba, lin, rad, ribbon, join, piece, OWN } from '../bossart/kit.js';
 import { SAND, ROCK, LEAF, hash, fan, whelk, drift } from './paint.js';
+import { fringe } from '../farkit.js';
 import { groundY } from './layout.js';
 
 export const STRIP = 600;
@@ -113,17 +114,6 @@ function ammonite(P, cx, cy, r, [hi, mid, lo], clip, alpha = 1) {
       P.stroke([q(0.56, 0), q(0.76, 0.05), q(1, 0.16)], rgba(lo, 0.5 * alpha), 1.1, { clip: body });
     }
   }
-}
-// turf's edge: a soft fringe of blades in tufts, hanging over, long here and short there (right to left)
-function fringe(x1, x0, y, deep, seed, short = () => false) {
-  const out = [];
-  for (let lx = x1, k = 0; lx > x0; k++) {
-    const w = 9 + 10 * hash(k * 3 + seed);
-    const d = short(lx) ? 5 : deep * (0.4 + 0.6 * hash(k * 7 + seed) ** 1.6);
-    out.push([lx - w * 0.16, y + d * 0.62], [lx - w * 0.3, y + d * 0.5], [lx - w * 0.48, y + d], [lx - w * 0.62, y + d * 0.52], [lx - w * 0.8, y + d * 0.7], [lx - w, y + 3.4]);
-    lx -= w;
-  }
-  return out;
 }
 // the line of the rock's underside, from its face down round the mouth and along the grotto's roof to the map's end
 export const faceLine = (L) => {

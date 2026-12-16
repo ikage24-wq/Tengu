@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import { MAPS } from '../src/data/maps.js';
 import { NODES } from '../src/data/gathering.js';
 import { layoutOf, groundY } from '../src/render/practicefield/layout.js';
-import { LETTERS } from '../src/render/canopydoor/carve.js';
+import { BONES } from '../src/render/nibletters.js';
 import { createBody, stepBody, WALK_SPEED } from '../src/world/physics.js';
 import { crowdingOf } from '../tools/studio/core/crowding.js';
 
@@ -69,8 +69,8 @@ test('you run the whole field both ways at full speed, no jump needed', () => {
 test('nothing on the field stands in anything else', () => {
   assert.deepEqual(crowdingOf(M).map((f) => f.what ?? JSON.stringify(f)), []);
 });
-test('every word on its boards has letters to be tied from', () => {
-  for (const c of 'BEACHDOCKDOJONO HITS') assert.ok(LETTERS[c], `no "${c}"`);
+test('every word on its boards has letters to be split from bamboo', () => {
+  for (const c of 'BEACHDOCKDOJONO HITS') assert.ok(BONES[c], `no "${c}"`);
 });
 test('only a few animals: the cubs and two butterflies', () => {
   const art = fs.readFileSync(new URL('../src/render/practicefield/index.js', import.meta.url), 'utf8');

@@ -1,7 +1,8 @@
 // The great blossom tree: its trunk with Kuro's straw rope round it, its boughs (each a ledge), Kuro's roost built in it,
 // its crown heaped up out of blossom, and the long strands that hang from it.
-import { cr, poly, ell, rgba, lin, rad, ribbon, piece } from '../bossart/kit.js';
-import { BARK, BLOOM, STRAW, RED, WOOD, HONEY, GRASS, hash, bamboo, lash, plank, bloom, flower, paw } from './paint.js';
+import { cr, poly, ell, rgba, lin, rad, ribbon, piece, OWN } from '../bossart/kit.js';
+import { BARK, BLOOM, STRAW, WOOD, HONEY, GRASS, hash, bamboo, lash, plank, bloom, flower, paw } from './paint.js';
+import { fringe } from '../farkit.js';
 
 // a limb of bark along a line, its strands twisting, lit from the upper left
 function limb(P, line, w, seed, { lw = 2 } = {}) {
@@ -13,7 +14,7 @@ function limb(P, line, w, seed, { lw = 2 } = {}) {
   const m = w(0.4) / 2;
   P.add(b, tall
     ? lin(Math.min(...xs) - m, 0, Math.max(...xs) + m, 0, [[0, BARK[0]], [0.34, BARK[1]], [0.72, BARK[2]], [1, BARK[3]]])
-    : lin(0, Math.min(...ys) - m, 0, Math.max(...ys) + m, [[0, BARK[0]], [0.35, BARK[1]], [1, BARK[3]]]), true, { lw, lc: BARK[4] });
+    : lin(0, Math.min(...ys) - m, 0, Math.max(...ys) + m, [[0, BARK[0]], [0.35, BARK[1]], [1, BARK[3]]]), true, { lw });
   const pts = cr(line, false, 14);
   for (let k = 0; k < 9; k++) {
     P.stroke(pts.map((p, i) => {
@@ -23,7 +24,7 @@ function limb(P, line, w, seed, { lw = 2 } = {}) {
       const l = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1;
       const h = (w(u) / 2) * (-0.9 + k * 0.225 + 0.26 * Math.sin(u * 5 + k * 1.3 + seed));
       return [p[0] - ((q[1] - a[1]) / l) * h, p[1] + ((q[0] - a[0]) / l) * h];
-    }), k % 2 ? rgba(BARK[0], 0.34) : rgba(BARK[4], 0.4), k % 2 ? 1.8 : 2.4, { clip: b });
+    }), k % 2 ? rgba(BARK[0], 0.3) : rgba(BARK[3], 0.3), k % 2 ? 1.8 : 2.4, { clip: b });
   }
   return b;
 }
@@ -53,9 +54,9 @@ export const trunkPiece = (h) => piece(`pf:trunk${h}`, [-120, -h - 30, 150, 14],
   }
   for (const x of [-18, 2, 21]) {
     const y = ry + 8;
-    P.add(poly([[x - 3, y], [x + 3, y], [x + 3, y + 6], [x + 6.4, y + 6], [x + 3.4, y + 13], [x + 6, y + 13], [x - 0.6, y + 22], [x - 4, y + 14], [x - 1, y + 14], [x - 4.4, y + 7]]), lin(x - 4, 0, x + 6, 0, [[0, '#ffffff'], [1, '#e8d8ec']]), true, { lw: 1.2, lc: '#8c6c8c' });
+    P.add(poly([[x - 3, y], [x + 3, y], [x + 3, y + 6], [x + 6.4, y + 6], [x + 3.4, y + 13], [x + 6, y + 13], [x - 0.6, y + 22], [x - 4, y + 14], [x - 1, y + 14], [x - 4.4, y + 7]]), lin(x - 4, 0, x + 6, 0, [[0, '#ffffff'], [1, '#e8d8ec']]), true, { lw: 1.2 });
   }
-}, { out: BARK[4], lw: 2.1 });
+}, { out: OWN, lw: 2.1 });
 
 // A bough you can stand on: its top at y 0, from x 0 to w; `from`: which end grows out of the trunk (-1 its left end)
 export const boughPiece = (w, from, v) => piece(`pf:bough${w},${from},${v}`, [-40, -26, w + 40, 64], (P) => {
@@ -63,22 +64,13 @@ export const boughPiece = (w, from, v) => piece(`pf:bough${w},${from},${v}`, [-4
   limb(P, [[-34, 46], [-12, 30], [w * 0.16, 15], [w * 0.5, 10], [w * 0.8, 9.5], [w + 8, 5]].map(([x, y]) => [m(x), y]), (u) => 27 - 13 * u, v);
   limb(P, [[w * 0.68, 12], [w * 0.8, 24], [w * 0.88, 31]].map(([x, y]) => [m(x), y]), (u) => 9 - 5 * u, v + 3, { lw: 1.6 });
   // moss worn flat along the top, where everybody walks
-  const hem = [];
-  let x = w + 6;
-  let k = 0;
-  while (x > 4) {
-    const s = 12 + hash(v * 5 + k) * 18;
-    const d = 5 + 8 * hash(v + k * 3);
-    hem.push([x, 4], [x - s * 0.3, d], [x - s * 0.7, d * 0.94]);
-    x -= s;
-    k++;
-  }
-  P.add(poly([...cr([[-6, 3], [4, -0.6], [w * 0.5, -1], [w, -0.4], [w + 8, 4]], false, 6), ...cr([...hem, [-6, 5]], false, 4)]), lin(0, -2, 0, 14, [[0, GRASS[0]], [0.35, GRASS[1]], [1, GRASS[3]]]), true, { lw: 1.5, lc: GRASS[4] });
+  const hem = fringe(w + 6, -2, 3, 13, v * 5);
+  P.add(poly([...cr([[-6, 3], [4, -0.6], [w * 0.5, -1], [w, -0.4], [w + 8, 4]], false, 6), ...cr([...hem, [-6, 5]], false, 3)]), lin(0, -2, 0, 14, [[0, GRASS[0]], [0.35, GRASS[1]], [1, GRASS[3]]]), true, { lw: 1.5 });
   // blossom at its tip
   const tip = m(w * 0.9);
   bloom(P, [[tip - 12, 36, 15], [tip + 10, 40, 16], [tip, 30, 14]], v * 3, { flowers: 3, dabs: 26, lw: 1.6 });
   flower(P, m(w * 0.3), 10, 5.6, v);
-}, { out: BARK[4], lw: 2 });
+}, { out: OWN, lw: 2 });
 
 // Kuro's roost: a deck of planks on two limbs, the post their line runs from, a little house like a nest box
 export const roostPiece = (w) => piece(`pf:roost${w}`, [-16, -92, w + 16, 78], (P) => {
@@ -103,19 +95,19 @@ export const roostPiece = (w) => piece(`pf:roost${w}`, [-16, -92, w + 16, 78], (
   P.detail(door, lin(0, -35, 0, 0, [[0, '#3c2448'], [1, '#7c4048']]), { stroke: WOOD[4], slw: 1.8 });
   P.glow(door, cx, -8, 20, '#ffc860', 0.8);
   // its cloth: two halves, a feather painted on
-  for (const s of [-1, 1]) P.detail(poly(cr([[cx + s * 0.8, -34], [cx + s * 14, -27], [cx + s * 15.6, -14], [cx + s * 8, -12], [cx + s * 1.4, -13.6]], true, 4)), lin(0, -34, 0, -12, [[0, '#5c74c8'], [1, '#3c4c98']]), { clip: door, stroke: '#282c5c', slw: 1.2 });
+  for (const s of [-1, 1]) P.detail(poly(cr([[cx + s * 0.8, -34], [cx + s * 14, -27], [cx + s * 15.6, -14], [cx + s * 8, -12], [cx + s * 1.4, -13.6]], true, 4)), lin(0, -34, 0, -12, [[0, '#5c74c8'], [1, '#3c4c98']]), { clip: door, stroke: '#5c6cb0', slw: 1.2 });
   P.stroke(cr([[cx - 4, -17], [cx + 1, -23], [cx + 6, -29]], false, 5), '#ffffff', 2.4, { clip: door });
   // straw thatch, thick and shaggy
   const roof = poly(cr([[cx - 46, -36], [cx - 34, -54], [cx - 12, -74], [cx, -80], [cx + 12, -74], [cx + 34, -54], [cx + 46, -36], [cx + 30, -38], [cx + 14, -35], [cx, -38], [cx - 15, -35], [cx - 30, -38]], true, 5));
-  P.add(roof, lin(cx - 40, -70, cx + 40, -36, [[0, STRAW[0]], [0.4, STRAW[1]], [1, STRAW[2]]]), true, { lw: 1.9, lc: STRAW[4] });
+  P.add(roof, lin(cx - 40, -70, cx + 40, -36, [[0, STRAW[0]], [0.4, STRAW[1]], [1, STRAW[2]]]), true, { lw: 1.9 });
   for (let k = 0; k < 26; k++) {
     const u = (k / 25) * 2 - 1;
     P.stroke(cr([[cx + u * 8, -76 + Math.abs(u) * 3], [cx + u * 25, -58], [cx + u * 43, -38 - hash(k) * 4]], false, 5), k % 3 ? rgba(STRAW[3], 0.45) : rgba('#fffbe0', 0.7), 1.3, { clip: roof });
   }
   lash(P, cx, -76, 15, 3, 0, 2.4);
   // a cushion by the door
-  P.add(poly(cr([[w - 36, 1], [w - 37, -5], [w - 27, -8], [w - 16, -5.4], [w - 16, 1]], true, 5)), lin(0, -8, 0, 0, [[0, '#f08c84'], [1, '#b04058']]), true, { lw: 1.4, lc: RED[3] });
-}, { out: WOOD[4], lw: 1.9 });
+  P.add(poly(cr([[w - 36, 1], [w - 37, -5], [w - 27, -8], [w - 16, -5.4], [w - 16, 1]], true, 5)), lin(0, -8, 0, 0, [[0, '#f08c84'], [1, '#b04058']]), true, { lw: 1.4 });
+}, { out: OWN, lw: 1.9 });
 
 // The top: a few planks tied into the last fork
 export const topPiece = (w) => piece(`pf:top${w}`, [-14, -8, w + 14, 60], (P) => {
@@ -126,7 +118,7 @@ export const topPiece = (w) => piece(`pf:top${w}`, [-14, -8, w + 14, 60], (P) =>
   for (let k = 0; k < 5; k++) plank(P, (k * w) / 5 + 0.6, 0, ((k + 1) * w) / 5 - 0.6, 10 + 2 * hash(k + 9), k + 31);
   P.stroke([[1, 1.4], [w - 1, 1.4]], 'rgba(255,246,216,0.9)', 2);
   for (const x of [16, w - 18]) lash(P, x, 8, 13, 3, Math.PI / 2, 2.2);
-}, { out: WOOD[4], lw: 1.8 });
+}, { out: OWN, lw: 1.8 });
 
 // ---------- The crown ----------
 const HEAPS = [
@@ -134,7 +126,7 @@ const HEAPS = [
   [[-60, 16, 17], [60, 14, 17], [-42, -4, 21], [42, -8, 22], [-16, -24, 23], [18, -26, 22], [-30, 22, 18], [28, 24, 18], [0, 4, 26]],
   [[-32, 10, 17], [32, 12, 16], [-14, -10, 20], [14, -12, 19], [0, 12, 20]],
 ];
-export const heapPiece = (v, dim) => piece(`pf:heap${v}${dim ? 'd' : ''}`, [-82, -62, 84, 58], (P) => bloom(P, HEAPS[v], v * 17 + 3, { dim, flowers: 6, dabs: 170, lw: 2 }), { out: dim ? '#8c3c74' : '#a84880', lw: 2 });
+export const heapPiece = (v, dim) => piece(`pf:heap${v}${dim ? 'd' : ''}`, [-82, -62, 84, 58], (P) => bloom(P, HEAPS[v], v * 17 + 3, { dim, flowers: 6, dabs: 170, lw: 2 }), { out: OWN, lw: 2 });
 // [from the trunk, over the ground, which heap, its size, dim]: back to front
 export const CROWN = [
   [-150, 300, 1, 1.3, 1], [140, 296, 1, 1.3, 1], [-50, 330, 1, 1.5, 1], [60, 340, 1, 1.5, 1], [0, 270, 1, 1.4, 1], [-110, 250, 0, 1.2, 1], [130, 240, 0, 1.2, 1], [20, 390, 0, 1.4, 1],
@@ -150,9 +142,9 @@ export const strandPiece = (n) => piece(`pf:strand${n}`, [-13, -4, 13, n * 11 + 
     const y = 3 + k * 5.5;
     for (const [a, c] of [[2.5, 2], [0.64, 1], [1.57, 0]]) {
       const t = a + (hash(k * 3 + a) - 0.5) * 0.6;
-      P.add(ell(Math.cos(t) * r * 0.8, y + Math.sin(t) * r * 0.5, r * 0.86, r * 0.54, t), c === 2 ? BLOOM[3] : lin(0, y - r, 0, y + r, [[0, BLOOM[c]], [1, BLOOM[c + 1]]]), true, { lw: 1.1, lc: '#a84880' });
+      P.add(ell(Math.cos(t) * r * 0.8, y + Math.sin(t) * r * 0.5, r * 0.86, r * 0.54, t), c === 2 ? BLOOM[3] : lin(0, y - r, 0, y + r, [[0, BLOOM[c]], [1, BLOOM[c + 1]]]), true, { lw: 1.1 });
     }
   }
   flower(P, 0.6, 4, 5.2, 0.4, 0.5);
   flower(P, -0.6, n * 5.2, 4.4, 1, 0.5);
-}, { out: '#a84880', lw: 1.1 });
+}, { out: OWN, lw: 1.1 });

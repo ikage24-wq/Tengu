@@ -1,26 +1,26 @@
 // The Practice Field's own paints: colours, bamboo, honey, blossom, and words lashed together out of bamboo sticks with
-// red cord (no font: what Kuro builds everything here from, as the beach's words are laid in shells).
-import { cr, poly, ell, rgba, lin, rad, ribbon, piece } from '../bossart/kit.js';
+// red cord (no font: what Kuro builds everything here from).
+import { cr, poly, ell, rgba, lin, rad, ribbon, piece, OWN } from '../bossart/kit.js';
 import { hash } from '../canopydoor/paint.js';
-import { LETTERS } from '../canopydoor/carve.js';
+import { nibShapes, nibWide } from '../nibletters.js';
 
 export { hash, at, glow } from '../canopydoor/paint.js';
-export const GRASS = ['#f0f8a0', '#b8e070', '#74c460', '#3c9458', '#24604c'];
+export const GRASS = ['#f0f8a0', '#b8e070', '#74c460', '#3c9458', '#4c9c68'];
 export const SOIL = ['#e8bc88', '#cc9468', '#a46c54', '#7c4c4c', '#543444'];
 export const YARD = ['#fff6dc', '#f6e2b8', '#e4c490', '#bc906c'];
-export const BAMBOO = ['#fdf8c8', '#dce68c', '#a4c45c', '#688c44', '#3c5834'];
-export const STRAW = ['#fff4c4', '#f4d888', '#d8a854', '#a06c38', '#603c2c'];
-export const BARK = ['#dcac94', '#b07c74', '#845464', '#5c3854', '#3c2440'];
+export const BAMBOO = ['#fdf8c8', '#dce68c', '#a4c45c', '#688c44', '#7c9c50'];
+export const STRAW = ['#fff4c4', '#f4d888', '#d8a854', '#a06c38', '#b4844c'];
+export const BARK = ['#dcac94', '#b07c74', '#845464', '#6c4860', '#845c6c'];
 export const BLOOM = ['#fff8fa', '#ffdce8', '#ffb4d0', '#ec82ae', '#b45088', '#7c3468'];
-export const HONEY = ['#fff6c0', '#ffd95c', '#f8ac28', '#cc741c', '#7c3c18'];
-export const RED = ['#ff9c84', '#e8504c', '#b02c40', '#6c1c34'];
-export const WOOD = ['#f4d8ac', '#d8a878', '#ac7458', '#784848', '#482c38'];
+export const HONEY = ['#fff6c0', '#ffd95c', '#f8ac28', '#cc741c', '#bc7430'];
+export const RED = ['#ff9c84', '#e8504c', '#b02c40', '#a43c4c'];
+export const WOOD = ['#f4d8ac', '#d8a878', '#ac7458', '#8c5c54', '#946860'];
 
 // A straight or bent stick of bamboo along a line: lit down one side, its joints at uneven steps.
 export function bamboo(P, line, w, seed = 1, { c = BAMBOO, lw = 1.4, joints = 24 } = {}) {
   const W = typeof w === 'function' ? w : () => w;
   const b = poly(ribbon(line, W, { n: 10, caps: true }));
-  P.add(b, c[2], true, { lw, lc: c[4] });
+  P.add(b, c[2], true, { lw });
   const pts = cr(line, false, 10);
   const off = (k) => pts.map((p, i) => {
     const a = pts[Math.max(0, i - 1)];
@@ -63,7 +63,7 @@ export function plank(P, x0, y0, x1, y1, seed, { c = WOOD, lw = 1.5 } = {}) {
   const j = (k, a) => (hash(seed + k) - 0.5) * a;
   const b = poly(cr([[x0 + j(1, 2), y0 + 1], [x0 + 3, y0], [(x0 + x1) / 2, y0 + j(2, 1.6)], [x1 - 3, y0], [x1 + j(3, 2), y0 + 1], [x1 + j(4, 2), y1 - 1], [x1 - 3, y1], [(x0 + x1) / 2, y1 + j(5, 1.6)], [x0 + 3, y1], [x0 + j(6, 2), y1 - 1]], true, 4));
   const flat = x1 - x0 > y1 - y0;
-  P.add(b, flat ? lin(0, y0, 0, y1, [[0, c[0]], [0.3, c[1]], [1, c[2]]]) : lin(x0, 0, x1, 0, [[0, c[0]], [0.4, c[1]], [1, c[2]]]), true, { lw, lc: c[4] });
+  P.add(b, flat ? lin(0, y0, 0, y1, [[0, c[0]], [0.3, c[1]], [1, c[2]]]) : lin(x0, 0, x1, 0, [[0, c[0]], [0.4, c[1]], [1, c[2]]]), true, { lw });
   for (let k = 1; k < 4; k++) {
     const u = k / 4 + j(k + 6, 0.1);
     const g = flat ? [[x0 + 2, y0 + (y1 - y0) * u], [(x0 + x1) / 2, y0 + (y1 - y0) * u + j(k, 2)], [x1 - 2, y0 + (y1 - y0) * u]] : [[x0 + (x1 - x0) * u, y0 + 2], [x0 + (x1 - x0) * u + j(k, 2), (y0 + y1) / 2], [x0 + (x1 - x0) * u, y1 - 2]];
@@ -83,7 +83,7 @@ export function honeyRun(P, x0, x1, y, drops, { lw = 1.3 } = {}) {
     edge.push([x - w * 1.25, y + 2.4], [x - w, y + l * 0.7], [x, y + l], [x + w, y + l * 0.7], [x + w * 1.25, y + 2.4]);
   });
   const b = poly(cr([...edge, [x1, y - 1.5], [(x0 + x1) / 2, y - 3.6]], true, 5));
-  P.add(b, lin(0, y - 4, 0, y + Math.max(...drops), [[0, HONEY[1]], [0.5, HONEY[2]], [1, HONEY[3]]]), true, { lw, lc: HONEY[4] });
+  P.add(b, lin(0, y - 4, 0, y + Math.max(...drops), [[0, HONEY[1]], [0.5, HONEY[2]], [1, HONEY[3]]]), true, { lw });
   P.stroke([[x0 + 2, y - 0.6], [x1 - 2, y - 0.6]], rgba(HONEY[0], 0.9), 1.3, { clip: b });
   drops.forEach((l, i) => l > 6 && P.stroke([[x0 + ((i + 0.5) / n) * (x1 - x0) - 1, y + 2], [x0 + ((i + 0.5) / n) * (x1 - x0) - 1, y + l * 0.62]], rgba(HONEY[0], 0.75), 1.1, { clip: b }));
 }
@@ -121,12 +121,11 @@ const lump = (x, y, r, seed) => {
   return poly(cr(pts, true, 3));
 };
 export function bloom(P, lumps, seed, { dim = 0, flowers = 3, dabs = 46, lw = 1.8 } = {}) {
-  const C = dim ? ['#ec90b8', '#d8709f', '#bc5890', '#9c4880'] : [BLOOM[0], BLOOM[1], BLOOM[2], '#e276a6'];
+  const C = dim ? ['#f4a8c8', '#e490b6', '#d07cac', '#b46ca0'] : [BLOOM[0], BLOOM[1], BLOOM[2], '#e484b0'];
   const ys = lumps.flatMap(([, y, r]) => [y - r, y + r]);
   const [t, b] = [Math.min(...ys), Math.max(...ys)];
-  const lc = dim ? '#8c3c74' : '#a84880';
   const paths = lumps.map(([x, y, r], i) => lump(x, y, r, seed + i * 7));
-  paths.forEach((p) => P.add(p, C[2], true, { lw, lc }));
+  paths.forEach((p) => P.add(p, C[2], true, { lw }));
   // (a solid heart behind them: no sky between one lump and the next)
   if (lumps.length > 4) {
     const w = Math.max(...lumps.map(([x]) => Math.abs(x)));
@@ -143,7 +142,7 @@ export function bloom(P, lumps, seed, { dim = 0, flowers = 3, dabs = 46, lw = 1.
       const d = Math.sqrt(hash(seed + k * 7.7 + y)) * r * 0.92;
       const [px, py] = [x + Math.cos(a) * d, y + Math.sin(a) * d * 0.88];
       const lit = (-(px - x) * 0.5 - (py - y)) / r + 0.16 * (1 - (2 * (py - t)) / (b - t));
-      const c = lit > 0.05 ? rgba(dim ? C[0] : '#ffffff', dim ? 0.34 : 0.72) : rgba(C[3], dim ? 0.34 : 0.42);
+      const c = lit > 0.05 ? rgba(dim ? C[0] : '#fffafc', dim ? 0.3 : 0.6) : rgba(C[3], dim ? 0.26 : 0.3);
       const u = hash(k * 5 + seed) * 6.3;
       const q = 2.1 + 1.3 * hash(k + seed);
       for (const v of [-0.9, 0, 0.9]) P.detail(ell(px + Math.cos(u + v) * q * 1.1, py + Math.sin(u + v) * q * 1.1, q, q * 0.58, u + v), c, { clip: l });
@@ -156,28 +155,32 @@ export function bloom(P, lumps, seed, { dim = 0, flowers = 3, dabs = 46, lw = 1.
 }
 
 // ---------- Words of bamboo ----------
-export const wordWide = (word, size) => ([...word].reduce((s, c) => s + LETTERS[c][0] + 0.24, 0) - 0.24) * size;
+// The field's own hand (the player, 2026-12-16: "unique font matching its own area"): letters split out of golden bamboo,
+// every stroke widening to its cut ends, a joint across each tall one, pegged to a dark board.
+const HAND = { thick: 0.23, thin: 0.18, serif: 'flare', blunt: 0.22, gap: 0.14, bounce: 0.045, wide: 1.02 };
+export const wordWide = (word, size) => nibWide(word, size, HAND);
 export function stickWord(P, word, cx, y, size, seed = 1) {
-  let px = cx - wordWide(word, size) / 2;
-  const cuts = [];
-  [...word].forEach((c, i) => {
-    const [w, list] = LETTERS[c];
-    const r = (hash(seed + i * 3.1) - 0.5) * 0.1;
-    const dy = (hash(seed + i * 5.7) - 0.5) * 0.06 * size;
-    for (const [x0, y0, x1, y1] of list) cuts.push([[x0, y0], [x1, y1]].map(([a, b]) => [px + a * size - b * size * r, y + dy + b * size + (a - w / 2) * size * r]));
-    px += (w + 0.24) * size;
-  });
-  for (const c of cuts) P.stroke(c, '#3c2030', size * 0.36);
-  cuts.forEach(([a, b], k) => {
-    P.stroke([a, b], k % 3 === 1 ? '#f0dc90' : '#fbeeb0', size * 0.2);
-    P.stroke([a, b].map(([u, v]) => [u + size * 0.04, v + size * 0.05]), 'rgba(160,120,60,0.55)', size * 0.07);
-    if (Math.hypot(a[0] - b[0], a[1] - b[1]) > size * 0.5) {
-      const u = 0.44 + 0.16 * hash(k);
-      P.detail(ell(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, size * 0.12, size * 0.05, Math.atan2(b[1] - a[1], b[0] - a[0]) + 1.57), 'rgba(150,110,50,0.75)');
+  const { shapes } = nibShapes(word, cx, y, size, HAND, seed);
+  const path = (s) => {
+    const p = new Path2D();
+    for (const pts of s.inner ? [s.pts, s.inner] : [s.pts]) {
+      pts.forEach(([a, b], i) => (i ? p.lineTo(a, b) : p.moveTo(a, b)));
+      p.closePath();
     }
-  });
-  // (a knot of cord at every third stick)
-  cuts.forEach(([a], k) => k % 3 === 0 && P.detail(ell(a[0], a[1], size * 0.115, size * 0.1), RED[1], { stroke: RED[3], slw: size * 0.05 }));
+    return p;
+  };
+  const ps = shapes.map((s) => [path(s), s.inner ? 'evenodd' : 'nonzero', s]);
+  for (const [p] of ps) P.detail(p, 'rgba(0,0,0,0)', { stroke: 'rgba(84,44,48,0.75)', slw: size * 0.15 });
+  for (const [p, rule] of ps) P.detail(p, lin(0, y - size, 0, y, [[0, '#fffbe0'], [0.45, '#f8e8a4'], [1, '#e4c46c']]), { rule });
+  for (const [p, , s] of ps) {
+    const ys = s.pts.map((q) => q[1]);
+    const xs = s.pts.map((q) => q[0]);
+    const [t, b, l, r] = [Math.min(...ys), Math.max(...ys), Math.min(...xs), Math.max(...xs)];
+    if (b - t < size * 0.6 || s.inner || r - l > size * 0.5) continue;
+    const m = t + (b - t) * (0.42 + 0.16 * hash(seed + l));
+    P.stroke([[l, m], [r, m]], '#b48c44', size * 0.05, { clip: p });
+    P.stroke([[l, m + size * 0.055], [r, m + size * 0.055]], '#fffdf0', size * 0.04, { clip: p });
+  }
 }
 
 // ---------- Grass ----------
@@ -186,7 +189,7 @@ export const tuftPiece = (v) => piece(`pf:tuft${v}`, [-20, -28, 20, 4], (P) => {
   for (let k = 0; k < n; k++) {
     const u = k / (n - 1) - 0.5;
     const h = (12 + 9 * hash(v * 9 + k)) * (1 - Math.abs(u) * 0.5);
-    P.add(poly(ribbon([[u * 7, 2], [u * 10, -h * 0.5], [u * 25 + (hash(v + k * 3) - 0.5) * 6, -h]], (q) => 2.8 * (1 - q * 0.72), { n: 6 })), lin(0, 0, 0, -h, [[0, GRASS[3]], [0.5, GRASS[2]], [1, k % 2 ? GRASS[0] : GRASS[1]]]), true, { lw: 1, lc: GRASS[4] });
+    P.add(poly(ribbon([[u * 7, 2], [u * 10, -h * 0.5], [u * 25 + (hash(v + k * 3) - 0.5) * 6, -h]], (q) => 2.8 * (1 - q * 0.72), { n: 6 })), lin(0, 0, 0, -h, [[0, GRASS[3]], [0.5, GRASS[2]], [1, k % 2 ? GRASS[0] : GRASS[1]]]), true, { lw: 1 });
   }
   if (v > 2) {
     const c = v === 3 ? ['#fff6d0', '#ffd24c'] : v === 4 ? ['#ffffff', '#ffd8ec'] : ['#ffc860', '#f09030'];
@@ -196,4 +199,4 @@ export const tuftPiece = (v) => piece(`pf:tuft${v}`, [-20, -28, 20, 4], (P) => {
       P.detail(ell(x, y, 1.4, 1.4), c[1]);
     }
   }
-}, { out: GRASS[4], lw: 1 });
+}, { out: OWN, lw: 1 });

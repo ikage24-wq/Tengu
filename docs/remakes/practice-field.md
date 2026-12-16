@@ -6,7 +6,8 @@ The story: Kuro hung the dojo's honey jar high in the great blossom tree, out of
 
 West to east: the bamboo gate from the beach; Kuro's raked yard (dojo gate, the target nobody has hit, the crash mat, the pot-helmet dummy, all kept from the first remake's pick); the blossom tree on its rise with the swing; the cubs' tower under the jar; their meadow and their den in a hollow log; the crate the next jar came in, already emptied; the bamboo gate to Sunny Dock. Up the tree: two boughs (or the rope) to Kuro's roost, one more to the top, where the one target Kuro did hit stands. Down: Kuro's line from the roost to the mat.
 
-- Words (BEACH, DOJO, NO HITS, DOCK) are bamboo sticks tied with red cord: `paint.js stickWord`.
+- Words (BEACH, DOJO, NO HITS, DOCK) are the field's own letters, split out of golden bamboo: `paint.js stickWord`.
+- Art pass 2026-12-16 (one soft look, no dark outlines): the whole far view redone (hanging bamboo, orchards on the downs, the lighthouse on its cape, a sunflower field going back over the bank), comb hanging in hollows under the cubs' meadow, tone-on-tone roots, fringed turf. The far view's ways of painting are shared: `render/farkit.js`.
 - Six cubs (they were eight), kept to their own side (`x1`, `x2` on their spawns): Kuro's yard and both gates stay calm. The other animals are two butterflies.
 - 2560 wide, so six cubs fit with the safe distance from the dock gate; shorter, the map rules quietly drop some (data/climb.js clearArrivals).
 - The big pictures are painted one a frame as the map opens (`index.js paintAhead`).
