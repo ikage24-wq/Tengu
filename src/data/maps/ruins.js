@@ -11,7 +11,7 @@ import { SPOT } from '../gathering.js';
 export default {
   id: 'ruins', name: 'Twilight Ruins', theme: 'ruins', town: 'grove', world: { x: 322, y: 90 }, perSpawn: 3,
   width: 3840, height: 1320, groundY: 1240,
-  look: { painted: 'duskbell', floor: 'painted', ropes: 'painted', props: [], edges: null, clouds: false, drift: false, settle: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, light: 'lastlight', sky: ['#3c6288', '#d88c90', '#ffd08a'], far: '#b87a88', mid: '#7c5470', midTrim: '#e8a890', material: 'crypt', propKeep: 0.8 },
+  look: { painted: 'duskbell', floor: 'painted', ropes: 'painted', props: [], edges: null, clouds: false, drift: false, settle: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, light: 'lastlight', sky: ['#8093d6', '#f8bfc6', '#ffe2bc'], far: '#e4aebc', mid: '#c493ac', midTrim: '#f6cdbc', material: 'crypt', propKeep: 0.8 },
   zones: [
     { name: 'Sunken Crypt', from: Infinity, color: '#5d4a78' },
     { name: 'Temple Courtyard', from: 1000, color: '#c8744e' },

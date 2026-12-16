@@ -61,7 +61,7 @@ export function thingsOf(map) {
   const s = (o, t) => (o ? [{ x: o.x, y: o.y, ...t }] : []);
   return [
     ...s(L.ORDERS, { name: "the watch's orders", x0: -58, x1: 58, signs: [[-62, -116, 62, -48]], life: 'its crack closes when the bell rings, and its words light up' }),
-    ...L.ARMOUR.map((a) => ({ x: a.x, y: a.y, name: `empty armour ${a.k}`, x0: -15, x1: 15, life: 'it nods off; its helmet turns as you pass; the bell brings it to attention' })),
+    ...L.ARMOUR.map((a) => ({ x: a.x, y: a.y, name: `empty armour ${a.k}`, x0: -15, x1: 15, life: 'it nods off; its visor follows you past; the bell brings it to attention' })),
     ...s(L.FOUNTAIN, { name: 'the dry fountain', x0: -46, x1: 46, life: 'when the bell rings it remembers the water' }),
     ...s(L.ROTA, { name: 'the rota', x0: -36, x1: 36, signs: [[-44, -112, 44, -50]], life: 'its slate swings; the bell lights it up' }),
     ...s(L.CENSER, { name: 'the great censer', x0: -34, x1: 34, back: true, life: 'wisp-light goes up out of it, through the roof' }),
@@ -69,7 +69,7 @@ export function thingsOf(map) {
     ...s(L.NEST, { name: "the Gargoyle Kids' nest", x0: -24, x1: 24, back: true, signs: [[-30, -70, 30, -24]], life: 'the letter in it flaps; feathers come off it' }),
     ...L.BEDS.map((b) => ({ x: b.x, y: b.y, name: `tomb ${b.k}, made up as a bed`, x0: -46, x1: 46, back: true, life: 'its blanket rises and falls; the bell makes the bed' })),
     ...s(L.LIGHTSOUT, { name: 'the LIGHTS OUT AT DAWN slab', x0: -38, x1: 38, back: true, signs: [[-48, -126, 48, -70]], life: 'its candle gutters' }),
-    ...s(L.MAIDEN, { name: 'the Moon Maiden', x0: -92, x1: 92, back: true, life: 'the bell gives her her head back, and she opens her eyes' }),
+    ...s(L.MAIDEN, { name: 'the Moon Maiden', x0: -92, x1: 92, back: true, life: 'the bell gives her her head back, and a light comes on behind her veil' }),
     ...s(L.LETTERS, { name: "the guard's letterbox", x0: -22, x1: 22, signs: [[-30, -88, 30, -64]], life: 'another letter drops out of it, now and then' }),
     ...s(L.RACK, { name: 'the spear rack', x0: -40, x1: 40, back: true, life: 'the spears lean; the bell stands them straight' }),
     ...s(L.TABLE, { name: 'the dinner table', x0: -84, x1: 84, back: true, life: 'its candles burn, the soup is still hot' }),

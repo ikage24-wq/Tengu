@@ -15,7 +15,7 @@ import { phase } from '../phase.js';
 import { vis, live, remember, blank, toward, near, windy, brush, line, dot, steam, star, ringAt, cloth } from '../livekit.js';
 import { layoutOf, thingsOf } from './layout.js';
 import { drawFar, farPieces, MOON, moonAt, moonClear } from './back.js';
-import { TAU, lerp, clamp, cr, rgba, hash, at, stand, drop, glow, mod, ease, INK, BLUE, CREEP, BRASS, OAK, MEM } from './paint.js';
+import { TAU, lerp, clamp, cr, rgba, hash, at, stand, drop, glow, mod, ease, own, crescent, INK, BLUE, CREEP, BRASS, OAK, MEM } from './paint.js';
 import * as S from './stone.js';
 import * as T from './things.js';
 
@@ -65,7 +65,7 @@ function flame(ctx, x, y, r, time, seed) {
   const f = 1 + 0.14 * Math.sin(time * 10 + seed * 3) + 0.08 * Math.sin(time * 16.1 + seed);
   const tip = 0.8 * Math.sin(time * 6 + seed);
   glow(ctx, x, y - r, r * 6, '#ffc878', 0.45);
-  for (const [k, c] of [[1.24, rgba('#b84a44', 0.8)], [1, BRASS[2]], [0.6, BRASS[0]]]) {
+  for (const [k, c] of [[1.22, rgba('#f0907c', 0.8)], [1, '#ffcf7c'], [0.6, '#fffbe0']]) {
     ctx.fillStyle = c;
     ctx.beginPath();
     ctx.moveTo(x + tip, y - r * 2.6 * f * k);
@@ -81,7 +81,7 @@ function zed(ctx, x, y, r, a) {
   ctx.save();
   ctx.globalAlpha *= a;
   line(ctx, z, INK, 3);
-  line(ctx, z, '#ffffff', 1.4);
+  line(ctx, z, '#ffffff', 1.6);
   ctx.restore();
 }
 
@@ -260,6 +260,8 @@ function theIvy(ctx, map, time, see) {
   if (L.GATE) down(L.GATE.x - 30, L.GATE.x1, L.GATE.y + S.COURSE + 8);
   if (L.FOUNTAIN) up(L.FOUNTAIN.x - 150, L.ROTA ? L.ROTA.x + 40 : L.FOUNTAIN.x + 120, L.FOUNTAIN.y, 34);
 }
+// the guard's crescent, on cloth that's moving
+function moonOn(ctx, x, y, r) { ctx.beginPath(); crescent(x, y, r).forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q))); ctx.closePath(); ctx.fillStyle = BRASS[1]; ctx.fill(); }
 // One of the guard's drapes: it hangs from its rail, and the draught goes down it.
 function theDrape(ctx, map, x, y, time, k) {
   const [w, l] = [40, 92];
@@ -272,13 +274,13 @@ function theDrape(ctx, map, x, y, time, k) {
   const band = (u0, u1, c) => { ctx.beginPath(); for (let i = 0; i <= 8; i++) ctx.lineTo(...q(u0, i / 8)); for (let i = 8; i >= 0; i--) ctx.lineTo(...q(u1, i / 8)); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); };
   ctx.save();
   ctx.lineJoin = 'round';
-  path(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); ctx.fillStyle = BLUE[3]; ctx.fill(); ctx.save(); ctx.clip();
+  path(); ctx.strokeStyle = own(BLUE[3]); ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = BLUE[2]; ctx.fill(); ctx.save(); ctx.clip();
   // the folds move across it
-  for (const j of [0, 1, 2]) { const u = 0.22 + 0.3 * j + 0.05 * Math.sin(p + j * 2); band(u - 0.07, u + 0.05, BLUE[2]); }
-  band(0.86, 1.1, rgba(BLUE[4], 0.7)); band(0.07, 0.12, BRASS[2]); band(0.88, 0.93, BRASS[2]);
-  const m = q(0.5, 0.4); dot(ctx, m[0], m[1], 10.8, 10.8, BRASS[1]); dot(ctx, m[0] + 4.8, m[1] - 2, 9.2, 9.2, BLUE[3]);
+  for (const j of [0, 1, 2]) { const u = 0.22 + 0.3 * j + 0.05 * Math.sin(p + j * 2); band(u - 0.07, u + 0.05, BLUE[1]); }
+  band(0.86, 1.1, rgba(BLUE[3], 0.7)); band(0.07, 0.12, BRASS[1]); band(0.88, 0.93, BRASS[2]);
+  moonOn(ctx, ...q(0.5, 0.4), 11);
   ctx.restore();
-  line(ctx, [[x - w / 2 - 5, y], [x + w / 2 + 5, y]], INK, 5.4); line(ctx, [[x - w / 2 - 5, y], [x + w / 2 + 5, y]], BRASS[2], 2.8);
+  line(ctx, [[x - w / 2 - 5, y], [x + w / 2 + 5, y]], own(BRASS[2]), 4.8); line(ctx, [[x - w / 2 - 5, y], [x + w / 2 + 5, y]], BRASS[2], 3.2);
   ctx.restore();
 }
 // what's holding a stone up there: grit keeps coming off it, and doesn't seem to matter
@@ -290,42 +292,28 @@ function crumbs(ctx, x, y, w, time, seed) {
   }
 }
 
-// The guard went home, or went to bed; nobody told their shadows. They still walk the rounds along the crypt's wall, four
-// at a time, behind the pillars, and can't cross the sun. When the bell goes they stop and stand up straight.
-const ROUND = 460; // how far apart the patrols are
+// The guard went home, or went to bed; nobody told their lanterns. They still walk the rounds along the crypt's wall, three
+// to a patrol, a step and a swing at a time, with nobody under them. When the bell goes they stop, stand up straight and
+// burn blue.
+const ROUND = 520; // how far apart the patrols are
 function theRounds(ctx, map, x0, x1, time, see) {
   const q = recall(map, time, (x0 + x1) / 2);
   const go = phase(map, `db:rounds${Math.round(x0)}`, time, 24 * (1 - q));
   const from = Math.max(x0, L.TERRAIN.at(-2)[0] + 20);
-  for (let p = Math.floor((from - go) / ROUND) - 1; p * ROUND + go < x1 + 160; p++) for (let k = 0; k < 4; k++) {
-    const x = p * ROUND + go - k * 37;
+  for (let p = Math.floor((from - go) / ROUND) - 1; p * ROUND + go < x1 + 160; p++) for (let k = 0; k < 3; k++) {
+    const x = p * ROUND + go - k * 46;
     const a = clamp((x - from) / 60, 0, 1) * clamp((x1 - 20 - x) / 60, 0, 1);
-    if (a < 0.02 || !see(x - 40, x + 40)) continue;
-    shadow(ctx, x, L.GY - 12, (go - k * 37) / 15, q, 0.62 * a, k);
+    if (a < 0.02 || !see(x - 60, x + 60)) continue;
+    const step = (go - k * 46) / 15;
+    const y = L.GY - 62 - (2.4 * Math.abs(Math.cos(step)) + 1) * (1 - q) - 5 * q;
+    ctx.save();
+    ctx.globalAlpha *= a;
+    glow(ctx, x, y + 9, 40, '#ffd690', 0.6 * (1 - q));
+    glow(ctx, x, y + 9, 46, '#bfe6ff', 0.8 * q);
+    at(ctx, T.lantern(0), x, y, 0.2 * Math.sin(step) * (1 - q));
+    if (q > 0.02) { ctx.globalAlpha *= q; at(ctx, T.lantern(1), x, y, 0.2 * Math.sin(step) * (1 - q)); }
+    ctx.restore();
   }
-}
-function shadow(ctx, x, y, step, q, a, k) {
-  const c = rgba('#180c30', a);
-  const s = Math.sin(step + k * 0.5) * (1 - q);
-  const up = 2 * Math.abs(Math.cos(step + k * 0.5)) * (1 - q) + 3 * q;
-  ctx.save();
-  ctx.translate(x, y - up);
-  ctx.scale(1.16, 1.16);
-  ctx.beginPath();
-  // two boots, a tunic, a helmet with its feather, a spear on the shoulder: all one shadow
-  for (const d of [-1, 1]) { const f = d * s * 9; ctx.roundRect(-4.6 + f * 0.5, -24, 8, 18, 3); ctx.roundRect(-5 + f, -9 + up - 2 * Math.max(0, d * s), 12, 7, 3); }
-  ctx.moveTo(-11, -20); ctx.lineTo(-9, -44); ctx.quadraticCurveTo(0, -50, 9, -44); ctx.lineTo(11, -20); ctx.closePath();
-  ctx.moveTo(-10, -44); ctx.lineTo(-10, -58); ctx.quadraticCurveTo(-8, -69, 1, -69); ctx.quadraticCurveTo(10, -67, 11, -56); ctx.lineTo(13, -50); ctx.lineTo(10, -44); ctx.closePath();
-  const w = 2.6 * Math.sin(step * 2 + k) * (1 - q);
-  ctx.moveTo(1, -68); ctx.quadraticCurveTo(-5, -79 + w, -17, -73 + w); ctx.quadraticCurveTo(-11, -70 + w, -3, -66); ctx.closePath();
-  ctx.fillStyle = c;
-  ctx.fill('nonzero');
-  const r = 0.34 * (1 - q);
-  ctx.rotate(r);
-  ctx.beginPath();
-  ctx.rect(11, -88, 2.4, 60); ctx.moveTo(7.6, -87); ctx.lineTo(12.2, -101); ctx.lineTo(16.8, -87); ctx.closePath();
-  ctx.fill('nonzero');
-  ctx.restore();
 }
 // water finding its own way down from the courtyard
 function theDrips(ctx, x0, x1, h, time, see) {
@@ -349,9 +337,9 @@ function theCrypt(ctx, map, time, see) {
   const bays = (x0, x1, h, open, seed) => {
     const n = Math.max(1, Math.round((x1 - x0) / BAY));
     const w = (x1 - x0) / n;
-    for (let i = 0; i < n; i++) { const x = x0 + (i + 0.5) * w; if (see(x - w / 2 - 20, x + w / 2 + 20)) stand(ctx, S.vault(Math.round(w), h, seed + i, open, doorIn(x, w)), x, L.GY); }
+    for (let i = 0; i < n; i++) { const x = x0 + (i + 0.5) * w; if (see(x - w / 2 - 20, x + w / 2 + 20)) { const k = seed + i; const bare = doorIn(x, w); stand(ctx, S.vault(Math.round(w), h, k, open, bare), x, L.GY); if (S.nicheLit(k, open, bare)) S.NICHE_WICKS.forEach(([dx, dy], j) => flame(ctx, x + dx, L.GY + dy + 2, 3.6, time, k + j * 2)); } }
     if (!open) { theRounds(ctx, map, x0, x1, time, see); theDrips(ctx, x0, x1, h, time, see); }
-    for (let i = 0; i <= n; i++) { const x = x0 + i * w; if (see(x - 40, x + 40) && !(open && (i === 0 || i === n))) stand(ctx, S.pillar(h - 8, open ? 190 : 0), x, L.GY); }
+    for (let i = 0; i <= n; i++) { const x = x0 + i * w; if (see(x - 40, x + 40) && !(open && (i === 0 || i === n))) stand(ctx, i === 0 && x0 === L.YARD.x ? S.wallend(h) : S.pillar(h - 8, open ? 190 : 0), x, L.GY); }
   };
   const under = L.GY - L.YARD.y - 24;
   const pitEnd = L.ARMS?.x ?? L.WIDTH;
@@ -364,16 +352,21 @@ function theCrypt(ctx, map, time, see) {
     const day = 1 - 0.8 * (map.night ?? 0);
     for (let k = 0; k < 3; k++) {
       const x = lerp(a, b, (k + 0.5) / 3);
-      const g = ctx.createLinearGradient(x, L.YARD.y, x - 90, L.GY);
-      g.addColorStop(0, rgba('#ffe4a8', (0.32 + 0.08 * Math.sin(time * 0.5 + k * 2)) * day));
-      g.addColorStop(1, rgba('#ffd8a0', 0.06 * day));
+      // (from nothing at the top to nothing at the floor, and soft down its sides: three widths of it, one in the other)
+      const top = L.YARD.y - 40;
+      const g = ctx.createLinearGradient(0, top, 0, L.GY);
+      g.addColorStop(0, rgba('#ffe8b8', 0));
+      g.addColorStop(0.3, rgba('#ffe8b8', (0.11 + 0.03 * Math.sin(time * 0.5 + k * 2)) * day));
+      g.addColorStop(1, rgba('#ffdcae', 0.02 * day));
       ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(x - 40, L.YARD.y);
-      ctx.lineTo(x + 40, L.YARD.y);
-      ctx.lineTo(x - 20, L.GY);
-      ctx.lineTo(x - 150, L.GY);
-      ctx.fill();
+      for (const w of [1, 0.74, 0.48]) {
+        ctx.beginPath();
+        ctx.moveTo(x - 44 * w, top);
+        ctx.lineTo(x + 44 * w, top);
+        ctx.lineTo(x - 85 + 68 * w, L.GY);
+        ctx.lineTo(x - 85 - 68 * w, L.GY);
+        ctx.fill();
+      }
     }
   }
 }
@@ -402,11 +395,12 @@ function theKeep(ctx, map, time, see) {
 // The guard's flag, on a spear somebody tied to what was left.
 function flag(ctx, map, key, x, y, time, see) {
   if (!see(x - 20, x + 90)) return;
-  line(ctx, [[x, y], [x, y - 92]], INK, 6);
-  line(ctx, [[x, y], [x, y - 92]], OAK[2], 3.4);
-  dot(ctx, x, y - 95, 4.4, 4.4, INK);
-  dot(ctx, x, y - 95, 2.8, 2.8, BRASS[1]);
-  cloth(ctx, map, key, x + 2, y - 88, 56, 34, time, [BLUE[2], BLUE[3], INK], { notch: 0.18, paint: (g, p) => { const c = p(0.36, 0.5); dot(g, c[0], c[1], 8.6, 8.6, BRASS[1]); dot(g, c[0] + 3.4, c[1] - 2, 7.4, 7.4, BLUE[2]); } });
+  line(ctx, [[x, y], [x, y - 92]], own(OAK[2]), 5.4);
+  line(ctx, [[x, y], [x, y - 92]], OAK[2], 3.8);
+  line(ctx, [[x - 0.8, y - 2], [x - 0.8, y - 90]], OAK[0], 1.1);
+  dot(ctx, x, y - 95, 4.4, 4.4, own(BRASS[2]));
+  dot(ctx, x, y - 95, 3.4, 3.4, BRASS[1]);
+  cloth(ctx, map, key, x + 2, y - 88, 56, 34, time, [BLUE[2], BLUE[3], own(BLUE[3])], { notch: 0.18, paint: (g, p) => moonOn(g, ...p(0.36, 0.5), 9) });
 }
 
 function theTemple(ctx, map, time, see) {
@@ -591,7 +585,7 @@ function paintFloors(ctx, map, cam, width, time) {
     const [p, q] = [a - 420, b + 420];
     const prof = [[p, L.groundY(p)], ...L.TERRAIN.filter(([x]) => x > p && x < q && x !== a && x !== b), [a, L.groundY(a)], [b, L.groundY(b)], [q, L.groundY(q)]].sort((m, n) => m[0] - n[0]).map(([x, y]) => [x - a, Math.round((y - y0) * 10) / 10]);
     const here = prof.filter(([x]) => x >= 0 && x <= b - a).map((e) => e[1]);
-    at(ctx, S.ground(a, prof, b - a, Math.min(...here), L.H - y0 + 48, sky - y0, L.groundY((a + b) / 2) > L.GY - 60), a, y0);
+    at(ctx, S.ground(a, prof, b - a, Math.min(...here), L.H - y0 + 48, sky - y0), a, y0);
   }
   ctx.restore();
 }
@@ -610,7 +604,7 @@ function theArmour(ctx, map, a, time) {
   const you = map.live?.you;
   const close = near(map, a.x, a.y, 130, 60);
   const w = toward(map, `aw${a.k}`, close && q < 0.4 ? 1 : 0, time, 2.2);
-  const side = toward(map, `as${a.k}`, close && you.x < a.x ? -1 : 1, time, 5);
+  const side = toward(map, `as${a.k}`, close ? clamp((you.x - a.x) / 50, -1, 1) : 0, time, 5);
   // nodding: down, down, and a jerk back up
   const u = mod(time * 0.16 + a.k * 0.31, 1);
   const nod = (u < 0.8 ? 0.42 * ease(u / 0.8) : 0.42 * (1 - ease((u - 0.8) / 0.06))) * (1 - w) * (1 - q);
@@ -619,7 +613,9 @@ function theArmour(ctx, map, a, time) {
   if (q > 0.02) glow(ctx, a.x, a.y - 30, 46, '#bfe4ff', 0.5 * q);
   stand(ctx, T.armour(a.k), a.x, a.y, 0, 1 + 0.03 * nod, s);
   at(ctx, T.armourarm(), a.x + T.ARM_AT[0], a.y + T.ARM_AT[1] * s, (1 - q) * 0.1 + slump);
-  at(ctx, T.helm(a.k), a.x + T.HELM_AT[0] + 3 * nod, a.y + T.HELM_AT[1] * s + 2.4 * nod, nod + slump - 0.08 * w, Math.abs(side) < 0.25 ? (side < 0 ? -0.25 : 0.25) : side, 1);
+  at(ctx, T.helm(a.k), a.x + T.HELM_AT[0] + 3 * nod, a.y + T.HELM_AT[1] * s + 2.4 * nod, nod + slump - 0.08 * w);
+  // (its visor slides round after you)
+  at(ctx, T.helmvisor(), a.x + T.HELM_AT[0] + 3 * nod + 3.6 * side, a.y + T.HELM_AT[1] * s + 2.4 * nod, nod + slump - 0.08 * w);
   if (nod > 0.2) for (let k = 0; k < 2; k++) { const e = mod(time * 0.4 + k / 2 + a.k * 0.3, 1); zed(ctx, a.x + 12 + 9 * e, a.y - 58 - 22 * e, 2 + 2.4 * e, Math.sin(Math.PI * e) * Math.min(1, (nod - 0.2) * 8)); }
 }
 
@@ -664,8 +660,8 @@ function theCape(ctx, map, time) {
   [...cr(top, false, 3), ...cr(low, false, 3)].forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)));
   ctx.closePath();
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 4.4;
+  ctx.strokeStyle = own(CREEP[3]);
+  ctx.lineWidth = 3.4;
   ctx.stroke();
   ctx.fillStyle = CREEP[2];
   ctx.fill();
@@ -676,8 +672,8 @@ function theCape(ctx, map, time) {
   const br = 1 + 0.015 * Math.sin(time * 1.6);
   stand(ctx, T.capecandle(), x, y, 0, 1 / br, br);
   // its collar, and the pin
-  for (const d of [-1, 1]) { line(ctx, [[x, y - 33.5], [x + d * 10, y - 35]], INK, 5.4); line(ctx, [[x, y - 33.5], [x + d * 10, y - 35]], CREEP[2], 2.8); }
-  dot(ctx, x, y - 33, 3.8, 3.8, INK);
+  for (const d of [-1, 1]) { line(ctx, [[x, y - 33.5], [x + d * 10, y - 35]], own(CREEP[2]), 4.8); line(ctx, [[x, y - 33.5], [x + d * 10, y - 35]], CREEP[2], 3.2); }
+  dot(ctx, x, y - 33, 3.6, 3.6, own(BRASS[2]));
   dot(ctx, x, y - 33, 2.5, 2.5, BRASS[1]);
   flame(ctx, x + 0.4, y + T.CAPE_WICK * br, 7.5, time, 5);
   const g = mod(time, 7);
@@ -766,9 +762,10 @@ export function drawDuskLife(ctx, map, cam, width, height, time) {
       ctx.translate(x, y);
       ctx.rotate(Math.sin(u * 22 + k));
       ctx.scale(1, 0.3 + 0.7 * Math.abs(f));
-      dot(ctx, 0, 0, 5.4, 3.8, INK);
-      dot(ctx, 0, 0, 4.2, 2.7, f > 0 ? CREEP[2] : CREEP[1]);
-      line(ctx, [[-6.4, 0], [3, 0]], CREEP[3], 1);
+      ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(-2, -5, 6.4, 0); ctx.quadraticCurveTo(-2, 5, -6, 0);
+      ctx.fillStyle = f > 0 ? CREEP[2] : CREEP[1]; ctx.fill();
+      ctx.strokeStyle = own(CREEP[2]); ctx.lineWidth = 0.9; ctx.stroke();
+      line(ctx, [[-6, 0], [3, 0]], CREEP[0], 0.9);
       ctx.restore();
     }
     for (let j = 0; j < 3; j++) {
