@@ -42,6 +42,10 @@ const LOOKS = {
   emberglow: { light: '#ffe8c4', shade: '#8c5c94', rays: 0.12, sun: 0.3, pool: 0.07, warm: '#ffd8a0', top: false },
   // (Mossy Woods: sun through deep leaves; its shafts are painted, the corners a soft moss green.)
   slowlight: { light: '#fff8d8', shade: '#6c9c8c', rays: 0.14, sun: 0.4, pool: 0.06, warm: '#ffecc0', top: false },
+  // (Whispering Glade: a lilac morning, its petals lit from behind; corners a soft violet.)
+  earlylilac: { light: '#fff0f0', shade: '#9a8cc8', rays: 0.12, sun: 0.6, pool: 0.06, warm: '#ffe6d4', top: false },
+  // (Moonleaf Grove: the moon just up, its sky and its shafts painted; corners a soft periwinkle, the candles warm.)
+  moonrise: { light: '#fff6e0', shade: '#8488cc', rays: 0.1, sun: 0.56, pool: 0.08, warm: '#ffe6b8', top: false },
   ridge: { light: '#d4dcff', shade: '#262a6a', rays: 0.2, sun: 0.6, pool: 0.2, warm: '#ffe2b0' },
   // (Moonlit Ridge, render/moonlitridge/: always night, lit by its own lamps, so no daylight wash and no sunbeams.)
   nightmarket: { light: '#d4dcff', shade: '#1c2058', rays: 0, sun: 0.77, pool: 0.1, warm: '#ffe2b0', top: false },

@@ -11,7 +11,7 @@ export default {
   id: 'glade', name: 'Whispering Glade', theme: 'forest', town: 'harbor', world: { x: 278, y: 160 }, perSpawn: 3,
   width: 3440, height: 1040, groundY: 1000,
   underfoot: { loot: 'wood', bough: 'wood' },
-  look: { painted: 'hushbell', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, settle: false, clouds: false, noFace: true, rainbow: 0, critters: [], noAmbient: true, sky: ['#fbf0d8', '#e6d8f4', '#b8b4ec'], far: '#c8c0ee', mid: '#a4a0e0', midTrim: '#7a78cc', light: 'morning', propKeep: 0.8 },
+  look: { painted: 'hushbell', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, settle: false, clouds: false, noFace: true, rainbow: 0, critters: [], noAmbient: true, sky: ['#fbeee6', '#e8dff8', '#d6d4f8'], far: '#cdc8f6', mid: '#aeaaf0', midTrim: '#8488d0', light: 'earlylilac', propKeep: 0.8 },
   zones: [
     { name: 'The Bluebells', from: Infinity, color: '#7f7ae8' },
     { name: 'Within Earshot', from: 700, color: '#e88aa8' },
@@ -22,7 +22,7 @@ export default {
     [1686, 1036], [1894, 1036], [1930, 1000], [2980, 1000], [3180, 920], [3440, 920],
   ],
   // the pool: every drop that falls in it is heard
-  water: [{ x1: 1660, x2: 1920, y: 1012, kind: 'pond', noWade: true, colour: 'hush', lilies: false, reeds: false }],
+  water: [{ x1: 1660, x2: 1920, y: 1012, kind: 'pond', noWade: true, colour: 'hush', lilies: false, reeds: false, painted: true }],
   platforms: [
     // the great fern, uncurling out from the rim
     { x: 372, y: 622, w: 428, pts: [[372, 690], [480, 642], [600, 622], [720, 638], [800, 676]], bare: true, art: 'fern' },

@@ -10,11 +10,10 @@
 // whatever the studio moves, this draws there.
 import { paintAhead, drawPlanted } from '../bossart/kit.js';
 import { driftOffset } from '../../world/physics.js';
-import { drawGlobe } from '../gacha.js';
 import { vis, live, remember, blank, toward, near, windy, brush, thrown, line, dot, steam, star, ringAt } from '../livekit.js';
 import { layoutOf, thingsOf, ringOf, TRUNK_HALF } from './layout.js';
 import { drawFar, farPieces } from './back.js';
-import { TAU, lerp, clamp, cr, rgba, hash, at, stand, drop, glow, INK, ownLine, LIT, GOLD, CREAM, TEAL } from './paint.js';
+import { TAU, lerp, clamp, cr, rgba, hash, at, stand, drop, glow, own, LIT, DARK, SOIL, MOSS, GOLD, PLUM, ROSE, CREAM, TEAL } from './paint.js';
 import { STREAM, ground, CROWN_R, CROWN_LEAVES, crown, turning, fallen, moontrunk, carving, HOLLOW, bough, LIMB_FOOT, limbs, scarf, scarfend, LOST, lost, perch, crest, lantern, library, row, bookstep, page, flier, broom, stop, saucer, teacup, SPOUT, teapot, cushion, dream, mobile, starchime, landing, chime, ladder, vine, beam, cord, candle, WICK, net, besom, wing, woodPieces } from './wood.js';
 import { COUNT_AT, countboard, countnum, YUZU_DOORS, YUZU_TAIL, yuzuhouse, yuzudoor, foxtail, namesign, NIM_WICK, nimshop, nimsign, clump, uphouse, stillup, peg, partyboard, note, DIAL_MOON, dial, rune, stove, spoon, bench, tool, GLOBE, capsule, TOWER_WINDOW, magetower, towername, HAT_TIP, hat, hattip, brim, bed, can, runestone, CELESTE_CHIMNEY, celestehouse, quilt, scope, rack, WAY_NAME, twotrees, through, wayname, starring, townPieces } from './town.js';
 
@@ -64,7 +63,7 @@ function candleHomes(map) {
   const list = [];
   for (let x = 170; x < L.WIDTH - 150; x += 12) {
     if (solid.some((s) => Math.abs(s - x) < CLEAR + (s === L.SHOP?.x || s === L.YUZU?.x || s === L.TOWER?.x ? 34 : 0)) || L.ROPES.some((r) => Math.abs(r.x - x) < 24)) continue;
-    if (list.length && x - list.at(-1).x < 230 + 70 * hash(list.length * 2.3)) continue;
+    if (list.length && x - list.at(-1).x < 190 + 60 * hash(list.length * 2.3)) continue;
     const k = list.length;
     list.push({ x, y: L.groundY(x) - 74 - 34 * hash(k * 3.1), k });
   }
@@ -105,7 +104,7 @@ function flame(ctx, x, y, r, time, seed, lean = 0) {
   const tip = clamp(-lean * 0.05, -r * 1.4, r * 1.4) + 0.7 * Math.sin(time * 7 + seed);
   const drop1 = (k, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x + tip, y - r * 2.7 * f * k); ctx.bezierCurveTo(x + tip * 0.5 + r * 0.7 * k, y - r * 1.4 * k, x + r * k, y - r * 0.9 * k, x + r * 0.8 * k, y - r * 0.25 * k); ctx.bezierCurveTo(x + r * 0.5 * k, y + r * 0.4 * k, x - r * 0.5 * k, y + r * 0.4 * k, x - r * 0.8 * k, y - r * 0.25 * k); ctx.bezierCurveTo(x - r * k, y - r * 0.9 * k, x + tip * 0.5 - r * 0.7 * k, y - r * 1.4 * k, x + tip, y - r * 2.7 * f * k); ctx.fill(); };
   glow(ctx, x, y - r, r * 6.4, '#ffcf80', 0.5);
-  drop1(1.22, rgba('#c8584c', 0.75));
+  drop1(1.2, rgba('#f0906c', 0.8));
   drop1(1, GOLD[2]);
   drop1(0.62, GOLD[0]);
 }
@@ -213,9 +212,7 @@ function theFliers(ctx, map, time) {
     const f = ease(u) * (c.length - 1.001);
     const i = Math.floor(f);
     const [x, y] = [lerp(c[i][0], c[i + 1][0], f - i), lerp(c[i][1], c[i + 1][1], f - i)];
-    // which way it leans: eased over the stretch of path around it, so a turn never jerks it across in one frame
-    const lean = (j) => Math.max(-1, Math.min(1, (c[Math.min(c.length - 1, j + 7)][0] - c[Math.max(0, j - 7)][0]) / 90));
-    const dir = lerp(lean(i), lean(i + 1), f - i);
+    const dir = c[i + 1][0] >= c[i][0] ? 1 : -1;
     const beat = Math.abs(Math.sin(time * 8 + k * 2)) * Math.min(1, Math.sin(Math.PI * u) * 5);
     const bob = 3 * Math.sin(time * 8 + k * 2 + 1.2) * Math.min(1, Math.sin(Math.PI * u) * 5);
     ctx.save();
@@ -238,15 +235,15 @@ function theUphouse(ctx, map, time) {
     const top = y + 38;
     const sag = 7 * Math.sin(time * 0.7 + dx) + 10 * tug;
     const c = cr([[x + dx, top], [x + (dx + px) / 2 + sag * 0.6, (top + gy) / 2 - 40], [x + (dx + px) / 2 + 4 + sag, (top + gy) / 2 + 50], [gx, gy - 8]], false, 8);
-    line(ctx, c, ownLine(CREAM[3]), 3.9); line(ctx, c, CREAM[3], 2.2); line(ctx, c.map(([a, b]) => [a - 0.6, b]), CREAM[0], 0.8);
+    line(ctx, c, own(CREAM[3]), 3.8); line(ctx, c, CREAM[3], 2.2); line(ctx, c.map(([a, b]) => [a - 0.6, b]), CREAM[0], 0.8);
     stand(ctx, peg(), gx, gy);
   }
   // crumbs of the hill, going round with it
-  for (let k = 0; k < 5; k++) { const a = time * 0.16 + (k / 5) * TAU; const z = Math.sin(a); if (z > 0) continue; const [bx, by] = [P.mid + Math.cos(a) * (P.w * 0.56), y + 50 + z * 10 + 4 * Math.sin(time + k)]; dot(ctx, bx, by, 4.4 + k % 3, 3.6 + k % 2, '#7470b4'); dot(ctx, bx, by, 3.2 + k % 3, 2.4 + k % 2, '#9490cc'); }
+  for (let k = 0; k < 5; k++) { const a = time * 0.16 + (k / 5) * TAU; const z = Math.sin(a); if (z > 0) continue; const [bx, by] = [P.mid + Math.cos(a) * (P.w * 0.56), y + 50 + z * 10 + 4 * Math.sin(time + k)]; dot(ctx, bx, by, 4 + k % 3, 3.2 + k % 2, own(SOIL[0])); dot(ctx, bx, by, 3 + k % 3, 2.2 + k % 2, SOIL[0]); }
   stand(ctx, uphouse(), x, y);
   steam(ctx, x + 33, y - 110, time, { n: 5, rise: 46, speed: 0.22, r0: 3, r1: 9, a: 0.75, sway: 7 });
   at(ctx, clump(P.w), P.mid, y);
-  for (let k = 0; k < 5; k++) { const a = time * 0.16 + (k / 5) * TAU; const z = Math.sin(a); if (z <= 0) continue; const [bx, by] = [P.mid + Math.cos(a) * (P.w * 0.56), y + 50 + z * 10 + 4 * Math.sin(time + k)]; dot(ctx, bx, by, 5 + k % 3, 4 + k % 2, '#7470b4'); dot(ctx, bx, by, 3.8 + k % 3, 2.8 + k % 2, '#a09cd6'); dot(ctx, bx - 1, by - 1.6, 1.8, 0.9, '#9cf0d0'); }
+  for (let k = 0; k < 5; k++) { const a = time * 0.16 + (k / 5) * TAU; const z = Math.sin(a); if (z <= 0) continue; const [bx, by] = [P.mid + Math.cos(a) * (P.w * 0.56), y + 50 + z * 10 + 4 * Math.sin(time + k)]; dot(ctx, bx, by, 4.6 + k % 3, 3.6 + k % 2, own(SOIL[1])); dot(ctx, bx, by, 3.6 + k % 3, 2.6 + k % 2, SOIL[1]); dot(ctx, bx - 1, by - 1.6, 1.8, 0.9, MOSS[1]); }
   at(ctx, stillup(), x, y + 70, 0.05 * Math.sin(time * 0.9) + 0.06 * tug);
   sparks(ctx, P.mid, y + 72, P.w * 0.6, time, 9, 8);
   if (L.STOP) stand(ctx, stop(), L.STOP.x, L.STOP.y, 0.02 * tug);
@@ -261,14 +258,13 @@ function theMoonTree(ctx, map, time) {
   const top = cy + CROWN_R - 34;
   const h = Math.round(y - top);
   const w = windy(map, time);
-  // its moonlight belongs to the night: by day it would only bleach the leaves
-  glow(ctx, x, cy, 330, '#cfe4ff', (0.12 + 0.34 * k) * (0.1 + 0.9 * (map.night ?? 0)));
+  glow(ctx, x, cy, 330, '#cfe4ff', 0.12 + 0.34 * k);
   orbit(ctx, time, -1);
   const arms = L.BOUGHS.map((b) => { const d = b.mid < x ? -1 : 1; return [bough(b.w, d, Math.round(d > 0 ? b.x - x - 4 : x - b.x - b.w - 4)), b.x + b.w / 2, b.y]; });
   for (const b of arms) at(ctx, ...b);
   drop(ctx, moontrunk(h), x, top, h);
   // the eight moons carved up it: the one it is now is lit
-  { const now = mod(Math.round((a / TAU) * 8), 8); for (let i = 0; i < 8; i++) { const [rx, ry] = [x + 4 + 24 * Math.sin(i * 0.9 + 0.4), y - 170 - i * 17]; if (i === now) glow(ctx, rx, ry, 24, '#fff0b0', 0.6 + 0.12 * Math.sin(time * 2)); at(ctx, carving(i, i === now), rx, ry); } }
+  carvings(ctx, time);
   // one of Nim's candles lives in the hollow
   { const [hx, hy] = [x + HOLLOW[0], top + h * HOLLOW[1] + 9]; ctx.save(); ctx.translate(hx, hy); ctx.scale(0.62, 0.62); flame(ctx, 0, WICK[1], 4.4, time, 2); at(ctx, candle(1), 0, 0); ctx.restore(); }
   for (const b of L.BOUGHS) for (const [i, u] of [0.2, 0.52, 0.8].entries()) { const lx = b.x + u * b.w; if (L.ROPES.some((r) => Math.abs(r.x - lx) < 26)) continue; const d = Math.abs(lx - x) / 260; at(ctx, lantern([16, 26, 12][i]), lx, b.y + lerp(34, 8, d), 0.07 * Math.sin(time * 1.1 + lx) + 0.3 * brush(map, `lan${b.x}${i}`, lx, time, 22) + 0.2 * w * Math.sin(time * 2.4 + i)); }
@@ -286,15 +282,16 @@ function theMoonTree(ctx, map, time) {
     ctx.restore();
   }
   // the ones turning over just now
-  if (k > 0.004 && k < 0.996) for (const [lx, ly, s, la] of CROWN_LEAVES) {
+  if (k > 0.004 && k < 0.996) for (const [n, [lx, ly, s, la]] of CROWN_LEAVES.entries()) {
+    if (n % 2) continue;
     const [gx, gy] = [lx + Math.cos(la) * s * 0.9, ly + Math.sin(la) * s * 0.9];
     const e = edgesAt(a, clamp(gy / R, -1, 1))[a <= Math.PI ? 0 : 1] * R;
-    const d = clamp((gx - e) / 62, -1, 1);
+    const d = clamp((gx - e) / 34, -1, 1);
     if (Math.abs(d) === 1) continue;
-    at(ctx, turning(a <= Math.PI ? d > 0 : d < 0), gx, gy, la - Math.PI / 2, (Math.max(0.1, Math.sin((Math.abs(d) * Math.PI) / 2)) * s) / 22, s / 22);
+    at(ctx, turning(a <= Math.PI ? d > 0 : d < 0), gx, gy, la - Math.PI / 2, (Math.max(0.1, Math.sin((Math.abs(d) * Math.PI) / 2)) * s) / 12, s / 12);
   }
   // and a glint runs over whichever are silver, like the light on water
-  for (let i = 0; i < CROWN_LEAVES.length; i += 3) {
+  for (let i = 0; i < CROWN_LEAVES.length; i += 4) {
     const [lx, ly] = CROWN_LEAVES[i];
     const [e0, e1] = edgesAt(a, clamp(ly / R, -1, 1));
     const g = Math.max(0, Math.sin(time * 1.5 - lx * 0.024 - ly * 0.016 + hash(i) * 1.4)) ** 6;
@@ -334,7 +331,7 @@ function fizz(ctx, x, y, r, time, seed) {
   if (a < 0.02) return;
   glow(ctx, x, cy, r * 1.5, hex, 0.3 * open);
   if (open < 0.1) { for (let k = 0; k < 6; k++) dot(ctx, x + 2 * Math.sin(time * 9 + k), cy + (u < 0.5 ? 1 : -1) * k * 5, 2.8 - k * 0.4, 2.8 - k * 0.4, `rgba(${c},${a * (1 - k / 6)})`); return; }
-  for (const [n, d, w] of [[4, 0.4, 2], [7, 0.72, 2.4], [10, 1, 2.8]]) for (let k = 0; k < n; k++) {
+  for (const [n, d, w] of [[5, 0.42, 2], [9, 1, 3]]) for (let k = 0; k < n; k++) {
     const q = (k / n) * TAU + d * 2 + seed + 0.5 * (1 - open);
     const fall = 9 * open * d * ease((u - 0.36) / 0.3);
     const [px, py] = [x + Math.cos(q) * r * d * open, cy + Math.sin(q) * r * d * open + fall];
@@ -489,7 +486,7 @@ function paintLane(ctx, map, cam, width, time) {
   }
   theRing(ctx, map, time, see, night);
   if (seen(L.CELESTE, 110)) theCelestes(ctx, map, time);
-  if (seen(L.GACHA, 60)) { const { x, y } = L.GACHA; stand(ctx, capsule(), x, y); drawGlobe(ctx, x + GLOBE[0], y + GLOBE[1], GLOBE[2], { time, theme: 'grove' }); }
+  if (seen(L.GACHA, 60)) { const { x, y } = L.GACHA; stand(ctx, capsule(), x, y); globe(ctx, x + GLOBE[0], y + GLOBE[1], GLOBE[2], time); }
   if (seen(L.RACK, 80)) {
     const { x, y } = L.RACK;
     // asleep, breathing in turns; every so often one dreams it's flying
@@ -550,7 +547,7 @@ function theShop(ctx, map, time) {
   { const u = mod(time / 11, 1); if (u < 0.5) { const e = u / 0.5; const [cx, cy] = [x - 26 - 70 * e * e, y - 22 - 130 * ease(e) + 5 * Math.sin(time * 3)]; ctx.save(); ctx.globalAlpha *= Math.min(1, e * 8, (1 - e) * 5); ctx.translate(cx, cy); ctx.scale(0.8, 0.8); flame(ctx, 0, WICK[0], 4, time, 8, -40); at(ctx, candle(0), 0, 0, -0.12); ctx.restore(); } }
   at(ctx, nimsign(), x, y - 100, 0.01 * Math.sin(time * 0.9));
   // the bottles bubble
-  for (let k = 0; k < 5; k++) { const u = mod(time * 0.6 + k / 5, 1); dot(ctx, x + [15, 40, 17, 42, 15][k], y - 38 + (k === 2 || k === 3 ? 16 : 0) - 8 * u, 1.1, 1.1, rgba('#ffffff', 0.9 * Math.sin(Math.PI * u))); }
+  for (let k = 0; k < 5; k++) { const u = mod(time * 0.6 + k / 5, 1); dot(ctx, x + [10, 22, 35, 46, 27][k], y - 38 - (k === 4 ? -16 : 0) - 8 * u, 1.1, 1.1, rgba('#ffffff', 0.9 * Math.sin(Math.PI * u))); }
   // a drip of wax on its way down (past the end of the sign)
   { const u = mod(time * 0.1, 1); const s = Math.floor(mod(time * 0.1, 2)) ? 1 : -1; const q = ease(u); if (u < 0.96) { dot(ctx, x + s * (70 + 2 * q), y - 112 + 106 * q * q, 3.4, 5.4, rgba(CREAM[4], 0.6)); dot(ctx, x + s * (69.4 + 2 * q), y - 112 + 106 * q * q, 2.7, 4.6, '#ffffff'); } }
 }
@@ -567,7 +564,7 @@ function theDial(ctx, time) {
   const c = ctx.createLinearGradient(x, y - 44, x, my);
   c.addColorStop(0, 'rgba(216,236,255,0.5)'); c.addColorStop(1, 'rgba(216,236,255,0)');
   ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - 17, y - 40); ctx.lineTo(x - 9, my); ctx.lineTo(x + 9, my); ctx.lineTo(x + 17, y - 40); ctx.fill();
-  dot(ctx, mx, my, 14.2, 14.2, ownLine(LIT[3])); dot(ctx, mx, my, 12.8, 12.8, '#7c88cc');
+  dot(ctx, mx, my, 14, 14, own(DARK[1])); dot(ctx, mx, my, 12.8, 12.8, DARK[2]);
   ctx.save(); ctx.translate(mx, my); litPath(ctx, a, 12.8, () => 0); ctx.fillStyle = LIT[1]; ctx.fill(); ctx.clip(); dot(ctx, -4, -4, 3.6, 3, LIT[2]); dot(ctx, 4, 3, 4, 2.8, LIT[2]); dot(ctx, -5, 5, 2.4, 2, LIT[2]); ctx.restore();
 }
 
@@ -625,14 +622,14 @@ export function drawLooseLife(ctx, map, cam, width, height, time) {
     ctx.save(); ctx.globalAlpha *= Math.min(1, u * 12, (1 - u) * 14); at(ctx, fallen(f > 0 ? 0 : 1), x, y, Math.sin(u * 13 + k) * 0.8, 1, Math.max(0.2, Math.abs(f))); ctx.restore();
   }
   // what leaks out of a town full of spells: it goes up through the trees, winking, and out over the top
-  { const gap = 46; const span = L.H + 60; const off = words(map); for (let k = Math.floor((cam.x - 30) / gap); k <= Math.ceil((cam.x + width + 30) / gap); k++) for (let j = 0; j < 3; j++) {
+  { const gap = 92; const span = L.H + 60; const off = words(map); for (let k = Math.floor((cam.x - 30) / gap); k <= Math.ceil((cam.x + width + 30) / gap); k++) for (let j = 0; j < 2; j++) {
     const u = mod(time * (0.016 + 0.01 * hash(k * 3.1 + j)) + hash(k * 1.7 + j * 5.3), 1);
     const y = L.H - 80 - u * span;
     if (y < cam.y - 10 || y > cam.y + height + 10) continue;
     const g = 0.5 + 0.5 * Math.sin(time * 2.2 + k * 2 + j * 4);
     const x = k * gap + 22 * Math.sin(time * 0.6 + k + j * 2) + 30 * hash(k + j);
     if (off.some(([x0, y0, x1, y1]) => x > x0 - 4 && x < x1 + 4 && y > y0 - 4 && y < y1 + 4)) continue;
-    star(ctx, x, y, 2.6 + 3 * g, 0.25 + 0.65 * g, ['255,232,150', '170,240,232', '240,190,240'][mod(k + j, 3)]);
+    star(ctx, x, y, 2.6 + 3 * g, 0.25 + 0.65 * g, ['255,244,190', '255,255,255', '255,220,244'][mod(k + j, 3)]);
   } }
   theSweeper(ctx, map, time, see);
   theTeapot(ctx, time, see);
@@ -648,7 +645,7 @@ export function drawLooseLife(ctx, map, cam, width, height, time) {
     const a = time * (0.23 + 0.05 * k) + k * 2.1;
     const [mx, my] = [L.TREE.x + Math.cos(a) * (150 + 40 * Math.sin(a * 1.7)), crownY() + CROWN_R + 30 + 46 * Math.sin(a * 1.9 + k)];
     const b = 0.35 + 0.65 * Math.abs(Math.sin(time * 9 + k * 2));
-    line(ctx, [[mx, my - 3], [mx, my + 4]], INK, 2.4);
+    line(ctx, [[mx, my - 3], [mx, my + 4]], own(LIT[3]), 2);
     at(ctx, wing(), mx, my, 0.1, b, 1); at(ctx, wing(), mx, my, -0.1, -b, 1);
   }
   candlesNow(map).forEach((p, i) => {
@@ -706,7 +703,7 @@ function theTeapot(ctx, time, see) {
   const [cx, cy] = [lerp(a[0], b[0], m), lerp(a[1], b[1], m) - 30 * Math.sin(Math.PI * m)];
   const [sx, sy] = [SPOUT[0] * Math.cos(tip) - SPOUT[1] * Math.sin(tip), SPOUT[0] * Math.sin(tip) + SPOUT[1] * Math.cos(tip)];
   const [px, py] = [cx - 24, cy - 62 + 2 * Math.sin(time * 1.6)];
-  if (tip > 0.5) { const c = cr([[px + sx, py + sy], [px + sx + 4, py + sy + 8], [cx, cy - 8], [cx, cy + 1]], false, 5); line(ctx, c, rgba('#8c5850', 0.8), 4); line(ctx, c, '#eab888', 2.4); ringAt(ctx, cx, cy + 1, mod(time * 2, 1), 8, 0.9); }
+  if (tip > 0.5) { const c = cr([[px + sx, py + sy], [px + sx + 4, py + sy + 8], [cx, cy - 8], [cx, cy + 1]], false, 5); line(ctx, c, rgba('#b6847a', 0.8), 3.6); line(ctx, c, '#f5d3b0', 2.4); ringAt(ctx, cx, cy + 1, mod(time * 2, 1), 8, 0.9); }
   at(ctx, teapot(), px, py, tip);
   sparks(ctx, px, py + 18, 30, time, 12);
 }
@@ -728,6 +725,28 @@ export function drawLooseFront(ctx, map, cam, width, height, time) {
 }
 
 // Fawnelle is behind the trunk: draw it again over her (only as wide as the trunk is)
+// six big sweets of capsules in the machine's glass (never a crowd of little balls); now and then one hops
+const SWEETS = [[-9, 7, ROSE], [2, 10.4, GOLD], [11, 5.6, PLUM], [-4, -1.6, LIT], [6.4, -3, TEAL], [-12, -3.4, GOLD]];
+function globe(ctx, x, y, r, time) {
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, y, r - 1, 0, TAU); ctx.clip();
+  for (const [i, [dx, dy, C]] of SWEETS.entries()) {
+    const u = mod(time + i * 2.6, 15.6);
+    const hop = u < 0.7 ? 6 * Math.sin((u / 0.7) * Math.PI) : 0;
+    const [a, b] = [x + dx, y + dy - (i > 2 ? hop : 0)];
+    dot(ctx, a, b, 6.4, 6.4, own(C[2])); dot(ctx, a, b, 5.6, 5.6, C[1]); dot(ctx, a + 0.8, b + 1.8, 4.2, 3.2, C[2]); dot(ctx, a - 1.8, b - 2.2, 1.9, 1.3, '#ffffff', -0.6);
+  }
+  ctx.restore();
+  ctx.strokeStyle = rgba('#ffffff', 0.75); ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(x, y, r - 4.4, Math.PI * 1.08, Math.PI * 1.4); ctx.stroke();
+}
+let NOW = 0;
+function carvings(ctx, time) {
+  NOW = time;
+  const { x, y } = L.TREE;
+  const now = mod(Math.round((moonAt(time) / TAU) * 8), 8);
+  for (let i = 0; i < 8; i++) { const [rx, ry] = [x + 4 + 24 * Math.sin(i * 0.9 + 0.4), y - 84 - i * 23]; if (i === now) glow(ctx, rx, ry, 24, '#fff0b0', 0.6 + 0.12 * Math.sin(time * 2)); at(ctx, carving(i, i === now), rx, ry); }
+}
 export function drawLooseTrunkOver(ctx, map, cam, nx) {
   if (!isHere(map)) return false;
   use(map);
@@ -740,8 +759,11 @@ export function drawLooseTrunkOver(ctx, map, cam, nx) {
   ctx.beginPath();
   ctx.rect(x - TRUNK_HALF, y - 150, TRUNK_HALF * 2, 152);
   ctx.clip();
+  ctx.save();
   ctx.translate(x, top);
   drawPlanted(ctx, moontrunk(h), h + 1.5);
+  ctx.restore();
+  carvings(ctx, NOW);
   ctx.restore();
   return true;
 }

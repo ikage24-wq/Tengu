@@ -34,15 +34,23 @@ flutter when stood on; the hung things swing as you pass; wind rocks the crown; 
 Every ledge walked with real keys, both roads both ways, all climbs, the broom, the cushion; ch6_sky and ch6_stars played;
 day, night; every close-up looked at. Not played: the two sweethearts' scenes, Fawnelle's quests start to end (her tests pass).
 
-## The art pass (2026-12-16, after Pastel Harbor was approved as the model)
+## The art pass (2026-12-16)
 
-Same places, same ideas, everything drawn again.
-- **The far view:** pale birches in a lilac and mint mist, two small homes up in them and one rope way with three lanterns.
-  Each home has one window and a door: two windows side by side under that hat made a face. No people in it.
-- **Soft edges, not ink:** each thing's outline is its own deeper colour. The hero keeps the strongest line.
-- **The Moon Tree's crown is great heaps of leaf** (`crown` in farkit.js), shade falling on the one below, a few single leaves.
-- **The ground is calm:** soft earth, the stream, few roots. No stones, cellars or litter in it: they read as holes.
-- **Fewer, better:** floating candles 230 apart, fewer sparks in a firework, one moon on the teapot instead of four dots.
-- **The carved moons** start above Fawnelle's overlay (y - 170, 17 apart), so all eight can be seen.
-- **At night** the far windows and lanterns stay lit over the dark.
-- The flying books lean into a turn over a stretch of path; they used to jerk across in one frame.
+The player approved Pastel Harbor's look and asked for it on every finished map ("i want all to feel from the same game").
+Layout, ideas, words and ledges are as they were; everything in `render/loosespell/` was drawn again:
+
+- **Edges** in each thing's own deeper colour (`OWN`), no navy ink anywhere. The dusk is luminous now: lilac going to
+  seafoam, with the candles still the warmest thing in it.
+- **The Moon Tree** was hundreds of round leaves side by side, which read as scales. Now it's one soft heap of foliage with
+  real leaves standing out round its rim and a few lying in the light; half as many turn over along the edge, each bigger.
+  Every other tree follows it (`leaves` in paint.js). The vine has a leaf every 33 px, not a string of beads.
+- **The ground**: soft plum earth shaded along the ground line (so no seams), no dark ovals, a pair of silver roots here and
+  there, and one lit cellar every 620 px: jam, lost spells, a book gone to bed.
+- **The moons up the trunk** are moonlight in the wood, not rings cut in it (and the trunk drawn over Fawnelle shows them too).
+- **The letters** are the same crescent hand with a point at either end of each stroke; the leaf signs have soft folds.
+- **Roofs** are broad soft tiles; **the capsule machine** holds six big pastel capsules instead of a crowd of small balls.
+- **The far view** is new: pale trunks, small houses round them, a bridge between. Nobody made up: the student is gone and
+  the broom practises by itself, in a scarf. One window to a house, never two side by side over a curved gallery (a face);
+  a window with nobody in is pale, never dark. Its own night side, with the moon behind the leaves; light look `moonrise`.
+- `steam` in `render/livekit.js` (every painted map's smoke): one soft thread, the way Pastel Harbor's goes up. It used to be
+  round puffs with a dark rim that broke up into holes.
