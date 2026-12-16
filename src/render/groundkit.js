@@ -51,6 +51,7 @@ export function surfaces(map) {
   }
   // (platforms, and the spans inside them of another kind)
   for (const p of map.platforms ?? []) {
+    if (p.walk === false) continue; // (only the painter's: the floor you walk already runs over it)
     const kind = p.art ?? p.kind ?? 'platform';
     const inner = Object.entries(p).filter(([k, v]) => Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number') && v[0] >= p.x && v[1] <= p.x + p.w && v[1] > v[0]);
     let cuts = [[p.x, p.x + p.w, kind]];
@@ -126,6 +127,11 @@ export function dressing(map, s, { seed = 1, kinds = [{ kind: 'patch', w: 30, we
   // (nor a steep run: a mat or a puddle lies on level ground; on a gentle one, it follows the slope)
   const slope = s.slope ?? 0;
   if (Math.abs(slope) > 0.12) return [];
+  // (a ledge whose top follows a line, `pts`: each stretch of it on its own, at its own height)
+  const line = s.plat?.pts;
+  const run = (x) => { const i = Math.max(1, line.findIndex((q) => q[0] >= x)); return [line[i - 1], line[i]]; };
+  const flat = (a, b) => !line || line.every((q, i) => !i || q[0] <= a || line[i - 1][0] >= b || Math.abs((q[1] - line[i - 1][1]) / (q[0] - line[i - 1][0] || 1)) <= 0.12);
+  const yAt = (x) => { if (!line) return (s.y0 ?? s.y) + (x - s.x0) * slope; const [a, b] = run(x); return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0] || 1); };
   const R = rng(Math.abs(Math.round(seed * 7919 + s.x0 * 31 + s.y * 17)) + 1);
   const C = [...clearOf(map, s, pad), ...clear];
   const total = kinds.reduce((t, k) => t + (k.weight ?? 1), 0);
@@ -137,8 +143,8 @@ export function dressing(map, s, { seed = 1, kinds = [{ kind: 'patch', w: 30, we
     const half = k.w / 2;
     const a = x - half;
     const b = x + half;
-    const free = a >= s.x0 + edge && b <= s.x1 - edge && !C.some(([c0, c1]) => b > c0 && a < c1) && !out.some((o) => b + pad > o.x - o.w / 2 && a - pad < o.x + o.w / 2);
-    if (free) out.push({ x, y: (s.y0 ?? s.y) + (x - s.x0) * slope, kind: k.kind, w: k.w, on: s.kind });
+    const free = flat(a, b) && a >= s.x0 + edge && b <= s.x1 - edge && !C.some(([c0, c1]) => b > c0 && a < c1) && !out.some((o) => b + pad > o.x - o.w / 2 && a - pad < o.x + o.w / 2);
+    if (free) out.push({ x, y: yAt(x), kind: k.kind, w: k.w, on: s.kind });
     x += every * (0.5 + R());
   }
   return out;

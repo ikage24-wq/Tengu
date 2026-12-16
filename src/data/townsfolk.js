@@ -37,7 +37,7 @@ export const TOWNSFOLK = {
       act: { type: 'life', id: 'alder', x: 4345 }, lines: ['My arm hurts.', 'One more quiver, then lunch!'] },
     { id: 'sp-kid1', name: 'Pippa', kind: 'kid', seed: 37, act: { type: 'life', id: 'pippa', x: 495 }, lines: ["Can't catch me!", 'Tag, you\'re it!'] },
     { id: 'sp-kid2', name: 'Tobi', kind: 'kid', seed: 41, act: { type: 'life', id: 'tobi', x: 520 }, lines: ['Wait for meee!', 'No fair!'] },
-    { id: 'sp-dog', kind: 'dog', seed: 3, act: { type: 'chase', a: 2530, b: 3070, speed: 62, lag: 1.5 } },
+    { id: 'sp-dog', kind: 'dog', seed: 3, act: { type: 'chase', a: 2560, b: 3070, speed: 62, lag: 1.5 } },
     { id: 'sp-elder', name: 'Old Fennel', kind: 'person', seed: 52, look: { hairColor: '#e9ebfa', outfitColor: '#e0cfff' },
       act: { type: 'life', id: 'fennel', x: 1215 }, lines: ['The well water is sweetest at dawn.', 'In my day, we shot with sticks!'], greet: ['Ah, a new face!', 'Mind the chickens, dear.'] },
     { id: 'sp-chick1', kind: 'chick', seed: 5, act: { type: 'peck', a: 1076, b: 1112 } },

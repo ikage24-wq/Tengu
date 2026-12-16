@@ -6455,7 +6455,8 @@ export function moveAt(kind, progress, dur = 0.35, feel = null) {
 // drawing's own moment each wind-up ends (0-1 of the drawing).
 // (The wake-up roll's pose, `way` 1 forward, -1 back: render/moves.js wrroll.)
 function wakeRollPose(p, way) {
-  const t = ease(seg(p, 0, 0.8));
+  // (into it softly: at full speed from its first frame, rolling back threw her 36 px in one, tests/pops.test.js)
+  const t = soft(seg(p, 0, 0.84));
   const up = soft(seg(p, 0.75, 1));
   return {
     weapon: lerp(-30, WR_W, up), arm: lerp(140, WR_A, up), tilt: way * t * Math.PI * 2, air: 1, lift: 5 * Math.sin(Math.PI * t),

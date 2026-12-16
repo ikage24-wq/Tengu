@@ -8,14 +8,14 @@ import { surfaces, joinsOf, dressing } from '../src/render/groundkit.js';
 
 const has = (J, type, x, y) => J.some((j) => j.type === type && Math.abs(j.x - x) < 2 && Math.abs(j.y - y) < 30);
 
-test("the Frozen Peak: its pond's banks, the warm pond's rims, its mirror pool, its ledges' tips and walls, its ladders", () => {
+test("the Frozen Peak: its pond's banks, the warm pond's rims, its mirror pool, its ledges' tips, its ladders", () => {
   const J = joinsOf(MAPS.peak);
   assert.ok(has(J, 'step', 2716, 2000) && has(J, 'step', 2884, 2000), 'the frozen pond banks');
   assert.ok(has(J, 'meet', 1270, 1640) && has(J, 'meet', 1530, 1640), "the warm pond's rims");
-  assert.ok(has(J, 'meet', 1420, 400) && has(J, 'meet', 1580, 400), "the mirror pool's rims");
-  // (a ledge on the west face has the mountain to its east: its east end is a wall, its west end its tip)
-  assert.ok(has(J, 'end', 480, 1360) && has(J, 'wall', 860, 1360), 'the lowest west ledge');
-  assert.ok(has(J, 'wall', 2140, 1360) && has(J, 'end', 2520, 1360), 'the lowest east ledge');
+  assert.ok(has(J, 'meet', 1400, 420) && has(J, 'meet', 1560, 420), "the mirror pool's rims");
+  // (its ice floors since the 2026-12-16 remake stand clear of any wall: a tip at both ends)
+  assert.ok(has(J, 'end', 560, 1640) && has(J, 'end', 2400, 1640), 'the morning floor');
+  assert.ok(has(J, 'end', 860, 1360) && has(J, 'end', 2140, 1360), 'the floor over it');
   for (const r of MAPS.peak.ropes) assert.ok(has(J, 'foot', r.x, r.bottom) && has(J, 'top', r.x, r.top), `the ladder at ${r.x}`);
 });
 

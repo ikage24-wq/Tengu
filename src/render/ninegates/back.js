@@ -174,7 +174,7 @@ const woods = (q, n = 0) => sheet(`shrine:b:woods${q}`, n, [-80, -200, WW + 80, 
     // a maple: a trunk that forks, and its leaves in flat banks, the way they grow
     const w = 46 + 24 * hash(i * 5 + q);
     const s = hash(i * 9 + q) > 0.5 ? 1 : -1;
-    for (const [tx, ty, t] of [[s * w * 0.06, -h * 0.98, 10], [-s * w * 0.6, -h * 0.66, 6], [s * w * 0.62, -h * 0.78, 6], [-s * w * 0.3, -h * 1.18, 5], [s * w * 0.26, -h * 1.34, 5]]) P.detail(poly(ribbon([[x, 12], [x + s * 3, -h * 0.26], [x + tx * 0.4, -h * 0.5], [x + tx, ty]], (u) => t * (1 - u * 0.7) + 1.4, { n: 6 })), C[3]);
+    for (const [tx, ty, thick] of [[s * w * 0.06, -h * 0.98, 10], [-s * w * 0.6, -h * 0.66, 6], [s * w * 0.62, -h * 0.78, 6], [-s * w * 0.3, -h * 1.18, 5], [s * w * 0.26, -h * 1.34, 5]]) P.detail(poly(ribbon([[x, 12], [x + s * 3, -h * 0.26], [x + tx * 0.4, -h * 0.5], [x + tx, ty]], (u) => thick * (1 - u * 0.7) + 1.4, { n: 6 })), C[3]);
     for (const [dx, dy, k, e] of [[-s * 0.7, -0.62, 0.95, 1], [s * 0.74, -0.76, 1, 2], [s * 0.06, -0.94, 1.36, 3], [-s * 0.32, -1.14, 0.96, 4], [s * 0.26, -1.32, 0.8, 5]]) bank(P, x + dx * w, dy * h + 2, w * k * 1.06, i * 7 + e + q * 3, C);
   }
   // the undergrowth they stand in, and more of it going away downhill
