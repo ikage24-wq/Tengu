@@ -196,3 +196,15 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
   of ore buckets).
 - Went wrong at first: an edge drawn in two pieces broke where the pieces met. **Each piece needs the true ends of the shape,
   not just the part it shows.**
+
+**Mossy Woods (2026-12-16).** A forest where nothing is in a hurry.
+- Worked: one sentence about the place ("moss only grows on what stays put") decided every thing in it, jokes included.
+- Worked: the same idea reaches the player (moss on your toes). **A theme you can feel on yourself beats one more prop.**
+- Worked: every way up is a different kind of thing: a leaning trunk, shelves, plaits, a snail, a thrown sheet.
+- Went wrong at first: tufts of moss grew over the letters. **Nothing sticks up in front of words, not even their own stuff.**
+- Went wrong at first: two pieces of one tree met with a line between them (elbow, neck, roots). **A join needs its grain
+  drawn straight through it.**
+- Went wrong at first: the treetops had empty sky above them. **Look at the sky from the highest ledge; let something come
+  down into view as you climb.**
+- Went wrong at first: something that grows with time went giant when the clock went back. **Anything that counts from a
+  remembered moment starts again if the clock is earlier than that moment.**

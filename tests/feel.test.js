@@ -26,6 +26,7 @@ function arena(mobs = [360]) {
   c.equipment.weapon = makeEquip('sword_0', {});
   const w = createWorld(c);
   loadMap(w, 'woods', 'west');
+  w.map = { ...w.map, platforms: [] }; // (a bare floor: these are about her moves, not what the map has built over it)
   w.god = true;
   w.spawner.slots = [];
   w.mobs = [];

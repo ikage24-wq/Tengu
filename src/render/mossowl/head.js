@@ -28,7 +28,7 @@ export const T = {
   DISC: { hi: '#ffffff', lt: '#f9f7f4', base: '#ece8e4', sh: '#dcd6d6', rim: '#b6b0ba', deep: '#948ca0' },
   BEAK: { hi: '#fff2e2', lt: '#ffdfc0', base: '#f4c296', sh: '#d99c74', deep: '#a8705a' },
   BLUSH: '#ff98b0',
-  // (the woods' own moss and willow greens, render/woods/pieces.js MOSS and WILL, so it belongs there)
+  // (the woods' own moss and willow greens, so it belongs there)
   MOSS: { hi: '#e8f8c4', lt: '#bce48e', base: '#90cc6e', sh1: '#66aa5e', sh2: '#4a8650', deep: '#3c7046', out: '#5a8a5c' },
   WILL: ['#f2fbe4', '#d2ecb6', '#aedc9e', '#84c496', '#5e9e86'],
 };

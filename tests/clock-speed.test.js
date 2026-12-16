@@ -1,7 +1,7 @@
 // Never multiply the clock by a speed that changes (2026-12-02, Mossy Woods' weeping willow: its tears fell at
 // `time * (0.35 + sob * 0.4)`; the clock is a big number, so each little change in the sob moved every tear by a long
 // way, and they jumped about). Something whose speed changes carries its own phase forward instead:
-// `phase += dt * speed` (render/woods/index.js willowStep). A speed fixed per item (an index, a hash, a seed) is fine.
+// `phase += dt * speed` (render/phase.js). A speed fixed per item (an index, a hash, a seed) is fine.
 // This scans every drawing for `time * ( ... )` and fails on any name in the speed that isn't one of those.
 // KNOWN lists the places found that day, waiting to be fixed: fix one, take it off; nothing new may join it.
 import { test } from 'node:test';

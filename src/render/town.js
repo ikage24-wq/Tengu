@@ -8,7 +8,7 @@ import { drawCloverStreet } from './cloverhills/index.js';
 import { drawHarborStreet } from './harbor/index.js';
 import { drawCoinStreet } from './coinbridge/index.js';
 import { drawLanternStreet } from './lanternlagoon/index.js';
-import { drawWoodsStreet } from './woods/index.js';
+import { drawSlowStreet } from './slowmoss/index.js';
 import { drawGladeStreet } from './glade/index.js';
 import { drawDawnStreet } from './dawnbeach/index.js';
 import { drawFieldStreet } from './practicefield/index.js';
@@ -506,7 +506,7 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   // (Petal Meadow notes where you are and whether the wind is back: render/petalmeadow/.)
   drawPetalStreet(ctx, map, cam, width, time, hero);
   drawCloverStreet(ctx, map, cam, width, time, hero);
-  drawWoodsStreet(ctx, map, cam, width, time, hero);
+  drawSlowStreet(ctx, map, cam, width, time, hero);
   drawGladeStreet(ctx, map, cam, width, time, hero);
   drawDawnStreet(ctx, map, cam, width, time, hero);
   drawFieldStreet(ctx, map, cam, width, time, hero);

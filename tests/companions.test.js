@@ -437,19 +437,24 @@ const run = (world, secs, each = () => {}) => {
 };
 
 test('Focus!: everyone on the monster you face, till it is down', () => {
-  const { world, pals } = byMob(13);
-  const m = nearest(world);
-  world.body.x = m.x - 60;
-  world.body.facing = 1;
-  assert.equal(giveOrder(world, 'focus'), 'focus');
-  const want = world.pings.at(-1).mob;
-  // (Over a second, not one frame: one may be finishing a move on another at any single moment.)
-  const on = pals.map(() => 0);
-  run(world, 2, (i) => {
-    want.hp = Math.max(want.hp, want.def.hp * 0.5);
-    if (i >= 60) pals.forEach((p, k) => (on[k] += p.brain.target === want));
-  });
-  pals.forEach((p, k) => assert.ok(on[k] >= 30, `${p.name} on it (${on[k]} of 60 frames)`));
+  // (Over a second, not one frame: one may be finishing a move on another at any single moment. And over three fights:
+  // about one start in thirty has somebody busy with another for most of that second, on any map, 2026-12-16.)
+  const on = [0, 0];
+  let names = [];
+  for (const seed of [13, 14, 15]) {
+    const { world, pals } = byMob(seed);
+    const m = nearest(world);
+    world.body.x = m.x - 60;
+    world.body.facing = 1;
+    assert.equal(giveOrder(world, 'focus'), 'focus');
+    const want = world.pings.at(-1).mob;
+    names = pals.map((p) => p.name);
+    run(world, 2, (i) => {
+      want.hp = Math.max(want.hp, want.def.hp * 0.5);
+      if (i >= 60) pals.forEach((p, k) => (on[k] += p.brain.target === want));
+    });
+  }
+  names.forEach((n, k) => assert.ok(on[k] >= 120, `${n} on it (${on[k]} of 180 frames)`));
 });
 
 test('Regroup!: they drop what they are doing and come back to you', () => {

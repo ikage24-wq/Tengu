@@ -1,5 +1,5 @@
 // Where everything in painted Whispering Glade stands, read from its map (data/maps.js glade, and any layout edited in
-// Tengu Studio laid over it), like Mossy Woods' (render/woods/layout.js). Nothing here is a position of its own: the
+// Tengu Studio laid over it), like Mossy Woods' (render/slowmoss/layout.js). Nothing here is a position of its own: the
 // seat rows, the stalls, the orchestra pit and the stage are the map's terrain; the stage tree, the box office, the
 // billboard, the tissue boxes and the lawn's flowers are its `scenery`; the dress circle, the curtain catwalk, the royal
 // box and the billboard's top are its platforms (by `art`); the bell-pull, the curtain cords, the sandbag rope and the

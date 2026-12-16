@@ -168,9 +168,9 @@ export const SPOTS = {
   // Sprout Village's duck pond in the Garden Corner.
   sprout: [{ x: 2580, y: 682, face: 1, bx: 2632, by: 693, tier: 1, pool: { fish_minnow: 6, fish_carp: 3, fish_perch: 1, fish_goldfish: 5, fish_shiner: 2, fish_firefly: 2 } }],
   harbor: [{ x: 2714, y: 1000, face: 1, bx: 2750, by: 1050, tier: 1, pool: { fish_sardine: 5, fish_mackerel: 4, fish_puffer: 2, fish_starfish: 0.3, fish_bream: 4, fish_moonjelly: 2, fish_darter: 1.5, fish_flounder: 3 } }],
-  // Tier 2: the Mossy Woods' tear pond at the weeping willow's foot (a quiet bank, 2026-12-02 remake), and the
+  // Tier 2: the pond the Mossy Woods' willow has cried (off a root on its west bank, 2026-12-16 remake), and the
   // glade's orchestra pit, flooded with Sylvana's tears (2026-12-06 remake).
-  woods: [{ x: 1856, y: 1000, face: -1, bx: 1770, by: 1012, tier: 2, pool: { fish_mossbass: 6, fish_catfish: 3, fish_loach: 4, fish_trout: 3, fish_eel: 0.6 } }],
+  woods: [{ x: 1632, y: 1000, face: 1, bx: 1716, by: 1012, sign: { x: 1548, y: 1000 }, tier: 2, pool: { fish_mossbass: 6, fish_catfish: 3, fish_loach: 4, fish_trout: 3, fish_eel: 0.6 } }],
   glade: [{ x: 1590, y: 1000, face: 1, bx: 1720, by: 1012, tier: 2, pool: { fish_mossbass: 5, fish_trout: 4, fish_catfish: 3, fish_koi: 1.2, fish_eel: 0.8, fish_sylphfin: 0.6, fish_dace: 4, fish_guppy: 4, fish_betta: 2, fish_wisptetra: 2.5, fish_mistgar: 1.5, fish_raincarp: 2.5, fish_sturgeon: 0.6, fish_arowana: 0.12 } }],
   // Tier 3: the glowing pool by the Crystal Throne's gate, and the serpent's hot spring.
   cave: [{ x: 812, y: 1900, face: 1, bx: 900, by: 1920, sign: { x: 700, y: 1900 }, tier: 3, pool: { fish_cavefish: 6, fish_eel: 2, fish_char: 1, fish_blindfish: 5, fish_crystaltetra: 3, fish_geode: 2, fish_spiritfish: 1.5 } }],
