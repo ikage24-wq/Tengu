@@ -16,7 +16,7 @@ export default {
   gacha: 3658,
   width: 4100, height: 1010, groundY: 840,
   underfoot: { floor: [[0, 250, 'wood'], [250, 760, 'sand'], [760, 2720, 'wood'], [4030, 4100, 'wood'], 'stone'], conch: 'stone', netloft: 'wood', angler: 'cloud', ray: 'cloud', whale: 'cloud', rib: 'wood', fluke: 'cloud', puffer: 'cloud', tray: 'wood', octopus: 'cloud', hammock: 'cloud', nautilus: 'cloud', jelly: 'wood', lampline: 'wood', balcony: 'stone', gallery: 'stone' },
-  look: { painted: 'lanternlagoon', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, settle: false, noAmbient: true, rainbow: 0, critters: [], clouds: false, noFace: true, homesSigned: true, sky: ['#8fc8d8', '#f4c8d0', '#ffe8d0'], far: '#b8b8dc', mid: '#e8b8c8', midTrim: '#c890b0', light: 'morning', propKeep: 1 },
+  look: { painted: 'lanternlagoon', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, settle: false, noAmbient: true, rainbow: 0, critters: [], clouds: false, noFace: true, homesSigned: true, sky: ['#7cb8ec', '#ffd0d8', '#ffecca'], far: '#c8b8e8', mid: '#e8c0d0', midTrim: '#c890b0', light: 'shell', propKeep: 1 },
   // the jetty, the cove with its tide pool, the boardwalk, the moon bridge, the boardwalk again, up the rock and down to the
   // deep water (`water`: the height of the still lagoon, everywhere)
   terrain: [[0, 840], [250, 840], [320, 846], [386, 846], [400, 858], [524, 858], [538, 843], [606, 843], [760, 840], [1230, 840], [1250, 830], [1270, 821], [1290, 813], [1310, 806], [1330, 800], [1350, 797], [1370, 796], [1390, 797], [1410, 800], [1430, 806], [1450, 813], [1470, 821], [1490, 830], [1510, 840], [2720, 840], [2870, 762], [2950, 762], [3126, 660], [3730, 660], [3948, 780], [4100, 780]],

@@ -18,7 +18,7 @@ import { vis, live, remember, blank, toward, near, windy, brush, thrown, line, d
 import { layoutOf } from './layout.js';
 import { drawFar } from './back.js';
 import { keep, reflect } from './mirror.js';
-import { INK, DYE, BAMBOO, ROPE, WARM, hash, both, at, stand, glow, cord, slats, ladder } from './paint.js';
+import { INK, EDGE, DYE, BAMBOO, ROPE, WARM, hash, both, at, stand, glow, cord, slats, ladder } from './paint.js';
 import { ANGLER, angler, lure, anglertail, anglerfin, WHALE, whalehead, hoop, spine, fluke, workbench, PUFFER, pufferstand, puffer, OCTOPUS, octohead, noodlestall, noodlesign, NAUTILUS, nautilus, raybody, raywing, trolley, JELLY, jellybell, jellybasket, GACHA, carpback, carpfront, carpcrank } from './fish.js';
 import { deckrun, deckend, moonbridge, MOONRAIL, plum, LAMP, lamppost, lantern, netloft, net, beach, tidepool, CONCH, conch, CLAM, clambase, clamlid, PALM, palm, STOVE, stove, grillpan, mast, CARP, carp } from './shore.js';
 import { rock, rockend, boatlight, lavender, LIGHT, tower, walk, greatlamp, cage, LARK, larkhouse, POEMS, poemposts, page, lampline } from './point.js';
@@ -148,7 +148,7 @@ function thePalm(ctx, map, time) {
   stand(ctx, palm(), 0, 0);
   PALM.hang.forEach(([hx, hy], k) => {
     const a = Math.sin(time * 1.1 + k * 2) * 0.05 + b * 0.35 * Math.cos(k);
-    line(ctx, [[hx, hy - 12], [hx, hy]], INK, 1.6);
+    line(ctx, [[hx, hy - 12], [hx, hy]], EDGE, 1.6);
     at(ctx, plum(k + 1), hx, hy, a);
     bloom(ctx, hx, hy + 9, 15, lit(map, 'palm', x, y, time), '#ffe0a0');
   });
@@ -194,7 +194,7 @@ function theAngler(ctx, map, time) {
   // the lamp in its mouth, on a short chain
   const [mx, my] = ANGLER.lamp;
   glow(ctx, x + mx, y + my + 10, 38, WARM, 0.42 + 0.3 * k + 0.05 * br);
-  dot(ctx, x + mx, y + my + 5, 4.6, 5, INK);
+  dot(ctx, x + mx, y + my + 5, 4.6, 5, EDGE);
   dot(ctx, x + mx, y + my + 5, 3.2, 3.6, '#fff4c0');
   at(ctx, anglerfin(), x + ANGLER.fin[0], y + ANGLER.fin[1], 0.16 * Math.sin(time * 1.3) - 0.05);
   // the lure: always a little ahead of you
@@ -219,7 +219,7 @@ function carps(ctx, map, time) {
     const s = 1 - k * 0.12;
     const p = phase(map, `lagoon:carp${k}`, time, 1.2 + 6.5 * w);
     let [px, py] = [x + 4, y - h + 14 + k * 30 * (1 - 0.1 * k) + (1 - w) * k * 12];
-    line(ctx, [[x, py], [px, py]], INK, 2);
+    line(ctx, [[x, py], [px, py]], EDGE, 2);
     for (let i = 0; i < N; i++) {
       const u = i / N;
       const a = lerp(1.42 + 0.05 * Math.sin(p + k), 0.05 + 0.3 * Math.sin(p - u * 4.4 + k) * (0.3 + u), smoothU(w));
@@ -250,8 +250,8 @@ function theWhale(ctx, map, time) {
     // a string of bare bulbs along its backbone, coming on one after another as you walk through
     L.RIBS.forEach((r, k) => {
       const on = lit(map, `rib${k}`, r.mid, y, time, 60, 170);
-      line(ctx, [[r.mid - 6, r.y + 12], [r.mid - 6, r.y + 24]], INK, 1.6);
-      dot(ctx, r.mid - 6, r.y + 27, 4.4, 5, INK);
+      line(ctx, [[r.mid - 6, r.y + 12], [r.mid - 6, r.y + 24]], EDGE, 1.6);
+      dot(ctx, r.mid - 6, r.y + 27, 4.4, 5, EDGE);
       dot(ctx, r.mid - 6, r.y + 27, 3.1, 3.7, on > 0.4 ? '#fffbe0' : '#f0c890');
       glow(ctx, r.mid - 6, r.y + 27, 34, '#ffe098', 0.12 + 0.62 * on);
     });
@@ -296,7 +296,7 @@ function theWhale(ctx, map, time) {
     ctx.translate(sx, sy);
     ctx.rotate(Math.sin(fall * 2.3 + j) * 0.9 + j);
     ctx.scale(1, 0.45 + 0.55 * Math.abs(Math.cos(fall * 2 + j + u * 3)));
-    ctx.fillStyle = INK;
+    ctx.fillStyle = EDGE;
     ctx.fillRect(-3.4, -2.7, 6.8, 5.4);
     ctx.fillStyle = [DYE.indigo[1], '#fffdf0', DYE.red[1], DYE.gold[1]][j % 4];
     ctx.fillRect(-2.5, -1.8, 5, 3.6);
@@ -315,7 +315,7 @@ function thePuffer(ctx, map, time) {
   const fill = on ? 1 : clamp(map.derbyFill ?? 0.55, 0, 1);
   const u = thrown(map, 'puffer');
   const hit = u < 1.6 ? Math.cos(u * 13) * Math.exp(-u * 3) : 0;
-  const s = lerp(0.66, 1.06, fill) * (1 + 0.025 * Math.sin(time * 1.5) + (on ? 0.02 * Math.sin(time * 17) : 0));
+  const s = lerp(0.58, 0.9, fill) * (1 + 0.025 * Math.sin(time * 1.5) + (on ? 0.02 * Math.sin(time * 17) : 0));
   const [sx, sy] = [s * (1 + 0.2 * hit), s * (1 - 0.26 * hit)];
   const cy = ty + 7 + 26 * sy;
   for (const q of [-1, 1]) line(ctx, [[x + q * 20, ty + 3], [x + q * 13 * sx, cy - 20 * sy]], ROPE[4], 2.4);
@@ -358,13 +358,13 @@ function arm(ctx, pts, w0, w1, s = 1) {
     b.push([x - nx * w, y - ny * w]);
     mid.push([x + nx * w * 0.5 * s, y + ny * w * 0.5 * s, w]);
   });
-  dot(ctx, ...c[n], w1 / 2 + 2.1, w1 / 2 + 2.1, INK);
+  dot(ctx, ...c[n], w1 / 2 + 1.2, w1 / 2 + 1.2, '#e87468');
   ctx.beginPath();
   [...a, ...b.reverse()].forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 4.4;
+  ctx.strokeStyle = '#e87468';
+  ctx.lineWidth = 2.4;
   ctx.stroke();
   const g = ctx.createLinearGradient(...c[0], ...c[n]);
   g.addColorStop(0, DYE.red[2]);
@@ -396,7 +396,7 @@ function theOctopus(ctx, map, time) {
   const a = time * 2.1;
   const [p0, p1] = OCTOPUS.pots;
   const hand = [p0[0] - 4 + 7 * Math.cos(a), p0[1] - 21 + 1.6 * Math.sin(a)];
-  line(ctx, [[x + hand[0], y + hand[1]], [x + p0[0] + 6 * Math.cos(a), y + p0[1] - 2]], INK, 4);
+  line(ctx, [[x + hand[0], y + hand[1]], [x + p0[0] + 6 * Math.cos(a), y + p0[1] - 2]], EDGE, 4);
   line(ctx, [[x + hand[0], y + hand[1]], [x + p0[0] + 6 * Math.cos(a), y + p0[1] - 2]], BAMBOO[1], 2);
   arm(ctx, P([R[1], [-56, -70], [-58, -57], hand]), 13, 6.4, -1);
   // the right one is lifted, looked at, and dropped back in
@@ -404,7 +404,7 @@ function theOctopus(ctx, map, time) {
   const up = q < 0.4 ? smoothU(q / 0.4) : q < 0.7 ? 1 : 1 - smoothU((q - 0.7) / 0.3);
   const h2 = [p1[0] + 5, p1[1] - 16 - 13 * up];
   ctx.lineCap = 'round';
-  for (const [c, w] of [['#b8803c', 2.8], ['#fff4c8', 1.6]]) for (let j = -2; j <= 2; j++) {
+  for (const [c, w] of [['#d8a054', 2.8], ['#fff4c8', 1.6]]) for (let j = -2; j <= 2; j++) {
     ctx.strokeStyle = c;
     ctx.lineWidth = w;
     ctx.beginPath();
@@ -419,7 +419,7 @@ function theOctopus(ctx, map, time) {
   const tip = arm(ctx, P([R[3], [64, -74], [86, -66], lerp2([84, -46], [98 + 5 * w, -52 - 6 * w], come)]), 15, 6.4);
   if (come > 0.5) {
     ctx.globalAlpha = (come - 0.5) * 2;
-    dot(ctx, tip[0] + 1, tip[1] - 5, 8.4, 4.6, INK);
+    dot(ctx, tip[0] + 1, tip[1] - 5, 8.4, 4.6, EDGE);
     dot(ctx, tip[0] + 1, tip[1] - 5, 7, 3.4, DYE.teal[1]);
     dot(ctx, tip[0] + 1, tip[1] - 7, 5.8, 2.2, '#ffe8a8');
     ctx.globalAlpha = 1;
@@ -451,8 +451,8 @@ function theNautilus(ctx, map, time) {
   ctx.beginPath();
   ctx.ellipse(cx, cy + r, r, 11, 0, 0, TAU);
   ctx.fill();
-  dot(ctx, cx + 13, cy + r - 9, 4.4, 2, INK);
-  line(ctx, [[cx + 13, cy + r - 10], [cx + 13, cy + r - 21]], INK, 7);
+  dot(ctx, cx + 13, cy + r - 9, 4.4, 2, EDGE);
+  line(ctx, [[cx + 13, cy + r - 10], [cx + 13, cy + r - 21]], EDGE, 7);
   line(ctx, [[cx + 13, cy + r - 10], [cx + 13, cy + r - 20]], '#ffffff', 4.4);
   line(ctx, [[cx + 13, cy + r - 14.4], [cx + 13, cy + r - 16]], DYE.red[2], 4.4);
   dot(ctx, cx + 13, cy + r - 23, 2.6, 2.6, '#ffe070');
@@ -469,7 +469,7 @@ function theNautilus(ctx, map, time) {
     ctx.scale(k * (Math.abs(turn) < 0.2 ? 0.2 : turn), k);
     const t = Math.sin(time * 7 + p) * 2;
     const D = DYE[c];
-    for (const [col, g] of [[INK, 1.3], [D[2], 0]]) {
+    for (const [col, g] of [[EDGE, 1.3], [D[2], 0]]) {
       ctx.fillStyle = col;
       ctx.beginPath();
       ctx.moveTo(-5, 0);
@@ -484,7 +484,7 @@ function theNautilus(ctx, map, time) {
     }
     dot(ctx, 0.5, -1.2, 5.2, 2.6, D[1]);
     for (const q of [-2.6, 0.8]) line(ctx, [[q, -3.6], [q, 3.6]], '#fffdf0', 1.5);
-    dot(ctx, 4.4, -0.9, 1.5, 1.5, INK);
+    dot(ctx, 4.4, -0.9, 1.5, 1.5, EDGE);
     dot(ctx, 4.8, -1.4, 0.6, 0.6, '#ffffff');
     ctx.restore();
   }
@@ -527,7 +527,7 @@ function theHammock(ctx, map, time) {
   [...top, ...low.reverse()].forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = EDGE;
   ctx.lineWidth = 4;
   ctx.stroke();
   ctx.fillStyle = DYE.teal[1];
@@ -568,7 +568,7 @@ function theRay(ctx, map, time) {
   const f = Math.sin(time * 1.9);
   // the far wing lifts behind you, the near one sinks in front of the line of its back
   at(ctx, raywing(), x, r.y + 3, 0, 1, -(0.42 + 0.22 * f));
-  for (const s of [-1, 1]) line(ctx, [[x + s * 5, y + 4], [x + s * (r.w / 2 - 4), r.y + 1]], INK, 2.4);
+  for (const s of [-1, 1]) line(ctx, [[x + s * 5, y + 4], [x + s * (r.w / 2 - 4), r.y + 1]], EDGE, 2.4);
   for (const s of [-1, 1]) line(ctx, [[x + s * 5, y + 4], [x + s * (r.w / 2 - 4), r.y + 1]], ROPE[1], 1);
   at(ctx, trolley(), x, y);
   at(ctx, raybody(Math.round(r.w)), x, r.y);
@@ -590,17 +590,27 @@ function theJelly(ctx, map, time) {
     const tx = x - 22 + i * 11;
     const l = Math.min(room, 34 + 12 * hash(i));
     if (l < 5) continue;
-    const pts = [0, 1, 2, 3, 4].map((q) => [tx + Math.sin(time * 1.5 - q * 0.9 + i) * q * 1.3, y + 14 + (l * q) / 4]);
-    line(ctx, pts, INK, 4.4);
-    line(ctx, pts, i % 2 ? DYE.rose[1] : DYE.violet[1], 2.4);
+    const pts = cr([0, 1, 2, 3, 4].map((q) => [tx + Math.sin(time * 1.5 - q * 0.9 + i) * q * 1.5, y + 13 + (l * q) / 4]), false, 5);
+    const C = i % 2 ? DYE.rose : DYE.violet;
+    for (const [c, o] of [[C[2], 0.9], [C[1], 0]]) {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      const n = pts.length - 1;
+      const half = (q) => 2.9 * (1 - 0.82 * (q / n)) * (1 + 0.2 * Math.sin(q * 1.3 + time * 2)) + o;
+      for (let q = 0; q <= n; q++) ctx.lineTo(pts[q][0] - half(q), pts[q][1]);
+      ctx.arc(pts[n][0], pts[n][1], half(n), Math.PI, 0, true);
+      for (let q = n; q >= 0; q--) ctx.lineTo(pts[q][0] + half(q), pts[q][1]);
+      ctx.fill();
+    }
+    line(ctx, pts.slice(0, -3).map(([a, b]) => [a - 0.9, b]), 'rgba(255,255,255,0.6)', 0.9);
   }
   for (const s of [-1, 1]) for (const [a, b] of [[34, j.w / 2 - 2], [13, j.w / 2 - 12]]) {
-    line(ctx, [[x + s * a, ry + 3], [x + s * b, y + 1]], INK, 2.3);
+    line(ctx, [[x + s * a, ry + 3], [x + s * b, y + 1]], EDGE, 2.3);
     line(ctx, [[x + s * a, ry + 3], [x + s * b, y + 1]], ROPE[1], 1);
   }
   // the little fire that does the lifting
   const fl = 0.7 + 0.3 * Math.sin(time * 9) * Math.sin(time * 4.3);
-  dot(ctx, x, ry + 17, 6.4, 3.4, INK);
+  dot(ctx, x, ry + 17, 6.4, 3.4, EDGE);
   dot(ctx, x, ry + 16.4, 5, 2.2, '#ecb450');
   for (const [c, r] of [['#ff9048', 1], ['#ffd060', 0.66], ['#fff8d0', 0.34]]) {
     ctx.fillStyle = c;
@@ -610,7 +620,7 @@ function theJelly(ctx, map, time) {
     ctx.quadraticCurveTo(x + 5 * r, ry + 8, x + 4.6 * r, ry + 14.6);
     ctx.fill();
   }
-  for (const s of [-1, 1]) line(ctx, [[x + s * 6, ry + 16], [x + s * 20, ry + 2]], INK, 1.4);
+  for (const s of [-1, 1]) line(ctx, [[x + s * 6, ry + 16], [x + s * 20, ry + 2]], EDGE, 1.4);
   at(ctx, jellybell(), x, ry, 0.012 * Math.sin(time * 0.9), 1 + 0.035 * beat, 1 - 0.045 * beat);
   bloom(ctx, x, ry - 14, 46, 0.3 + 0.7 * k, '#fff0d8');
   at(ctx, jellybasket(Math.round(j.w)), x, y);
@@ -660,7 +670,7 @@ function theLighthouse(ctx, map, time) {
   for (const [wx, wy] of LIGHT.windows) glow(ctx, x + wx, y + wy, 18, WARM, 0.25 + 0.1 * Math.sin(time * 1.3 + wy));
   // the keeper's kettle, on the upper sill
   const [kx, ky] = LIGHT.windows[1];
-  dot(ctx, x + kx + 4, y + ky + 5.4, 4.6, 4, INK);
+  dot(ctx, x + kx + 4, y + ky + 5.4, 4.6, 4, EDGE);
   dot(ctx, x + kx + 4, y + ky + 5.4, 3.3, 2.8, DYE.teal[2]);
   steam(ctx, x + kx + 8, y + ky + 2, time, { n: 3, rise: 18, r0: 0.9, r1: 3, a: 0.75, speed: 0.35, lean: 14 * windy(map, time) });
   if (L.BALCONY) at(ctx, walk(Math.round(L.BALCONY.w), 34, 11), L.BALCONY.mid, L.BALCONY.y);
@@ -679,20 +689,6 @@ function larks(ctx, map, time) {
   const { x, y } = L.LARKHOUSE;
   stand(ctx, larkhouse(), x, y);
   const [wx, wy] = LARK.window;
-  // somebody is looking out; then nobody is
-  const t = time % 11;
-  const peek = t > 4 && t < 7 ? Math.min(1, (t - 4) / 0.5, (7 - t) / 0.16) : 0;
-  const n = near(map, x, y, 130, 50);
-  if (peek > 0.02 && !n) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x + wx, y + wy, 10.4, 0, TAU);
-    ctx.clip();
-    dot(ctx, x + wx + 2.4 * peek, y + wy + 3, 5, 6, '#3c4a78');
-    dot(ctx, x + wx + 3.2 * peek, y + wy + 4, 3.8, 4.2, '#ffe8d8');
-    dot(ctx, x + wx + 4.6 * peek, y + wy + 4, 0.9, 1.3, INK);
-    ctx.restore();
-  }
   glow(ctx, x + wx, y + wy, 22, WARM, 0.3 + 0.5 * (map.night ?? 0));
   // a page slips out under the sash and comes down the long way, there being no wind to hurry it
   const u = ((time + 6) % PAGE) / 6.4;
@@ -779,6 +775,7 @@ function street(ctx, map, cam, width, time) {
   ctx.rect(cam.x - 10, L.WATER - 0.5, width + 20, 60);
   ctx.clip();
   groundwork();
+  if (L.POOL && see(L.POOL.x - 90, L.POOL.x + 110)) thePool(ctx, map, time);
   ctx.restore();
   onTheWater(ctx, map, cam, width, time, wind);
   ctx.restore();
@@ -789,9 +786,9 @@ function theTray(ctx, time) {
   at(ctx, slats(Math.round(p.w), 'red', 3), p.x, p.y);
   // an empty bowl somebody left on it
   const x = p.x + p.w - 9;
-  dot(ctx, x, p.y - 4, 6.6, 4.4, INK);
+  dot(ctx, x, p.y - 4, 6.6, 4.4, EDGE);
   dot(ctx, x, p.y - 4, 5.2, 3.2, DYE.gold[1]);
-  dot(ctx, x, p.y - 6, 5.2, 1.6, '#8c4454');
+  dot(ctx, x, p.y - 6, 5.2, 1.6, '#c07078');
   line(ctx, [[x - 2, p.y - 7], [x + 8, p.y - 11 + 0.3 * Math.sin(time)]], BAMBOO[4], 1.6);
 }
 
@@ -826,8 +823,15 @@ function thePool(ctx, map, time) {
     const dim = 0.35 + 0.65 * Math.max(0, Math.sin(time * 0.9 + k * 2.2));
     glow(ctx, gx, gy, 10, '#fff0a0', 0.85 * dim, 8);
     const d = -Math.sin(a) > 0 ? 1 : -1;
-    line(ctx, [[gx - d * 4, gy], [gx + d * 3, gy]], '#7c5470', 3.4);
-    line(ctx, [[gx - d * 3.4, gy], [gx + d * 2.6, gy]], '#ffb888', 2);
+    ctx.fillStyle = '#ffac80';
+    ctx.beginPath();
+    ctx.ellipse(gx, gy, 3.6, 1.9, 0, 0, TAU);
+    ctx.moveTo(gx - d * 2.8, gy);
+    ctx.lineTo(gx - d * 6, gy - 1.9 + 0.8 * Math.sin(time * 8 + k));
+    ctx.lineTo(gx - d * 6, gy + 1.9 + 0.8 * Math.sin(time * 8 + k));
+    ctx.fill();
+    dot(ctx, gx - d * 0.6, gy - 0.6, 1.9, 0.7, '#ffe0b8');
+    dot(ctx, gx + d * 2, gy - 0.4, 0.6, 0.7, '#6c4c84');
     dot(ctx, gx + d * 4.4, gy - 1.6, 1.5, 1.5, '#fffbe0');
   }
   ringAt(ctx, x + 14 * Math.sin(Math.floor(time * 0.5) * 2.1), y + 6, (time * 0.5) % 1, 16, 0.7);
@@ -854,13 +858,13 @@ function hermit(ctx, map, a, b, time) {
   const out = 1 - smoothU(q.hide);
   const st = going ? time * 9 : 0;
   const f = toward(map, 'crabface', q.d, time, 4);
-  for (let k = 0; k < 3; k++) if (out > 0.1) line(ctx, [[q.x + f * (2 + k * 2), y - 5], [q.x + f * (5 + k * 2.4) * out, y - 6 - Math.max(0, Math.sin(st + k * 2)) * 2], [q.x + f * (7 + k * 2.6) * out, y]], '#b03c4c', 1.8);
+  for (let k = 0; k < 3; k++) if (out > 0.1) line(ctx, [[q.x + f * (2 + k * 2), y - 5], [q.x + f * (5 + k * 2.4) * out, y - 6 - Math.max(0, Math.sin(st + k * 2)) * 2], [q.x + f * (7 + k * 2.6) * out, y]], '#cc5c64', 1.8);
   if (out > 0.1) {
-    dot(ctx, q.x + f * 7 * out, y - 6, 4.2, 3.4, INK);
+    dot(ctx, q.x + f * 7 * out, y - 6, 4.2, 3.4, EDGE);
     dot(ctx, q.x + f * 7 * out, y - 6, 3, 2.3, '#f47c64');
     for (const d of [0, 3]) {
-      line(ctx, [[q.x + f * (7 + d) * out, y - 8], [q.x + f * (8 + d) * out, y - 11.6]], INK, 1.2);
-      dot(ctx, q.x + f * (8 + d) * out, y - 12, 1.2, 1.2, INK);
+      line(ctx, [[q.x + f * (7 + d) * out, y - 8], [q.x + f * (8 + d) * out, y - 11.6]], EDGE, 1.2);
+      dot(ctx, q.x + f * (8 + d) * out, y - 12, 1.2, 1.2, EDGE);
     }
   }
   const tilt = going ? 0.1 * Math.sin(st) : q.hide > 0.1 ? 0.14 * Math.sin(time * 22) * q.hide * (shy ? Math.max(0, 1 - (time % 2)) : 0) : 0;
@@ -945,10 +949,10 @@ function theStove(ctx, map, time) {
     ctx.save();
     ctx.translate(sx, sy);
     ctx.rotate(q < 0.8 ? (q / 0.8) * TAU * s : 0);
-    dot(ctx, 0, 0, 6.2, 2.7, INK);
+    dot(ctx, 0, 0, 6.2, 2.7, EDGE);
     dot(ctx, 0, 0, 4.9, 1.7, s > 0 ? '#f4a868' : '#f8c888');
-    line(ctx, [[-5, 0], [-8, -2]], INK, 1.8);
-    line(ctx, [[-5, 0], [-8, 2]], INK, 1.8);
+    line(ctx, [[-5, 0], [-8, -2]], EDGE, 1.8);
+    line(ctx, [[-5, 0], [-8, 2]], EDGE, 1.8);
     ctx.restore();
   }
   steam(ctx, px, py - 10, time, { n: 4, rise: 22 + 14 * hot, speed: 0.6, r0: 1.6, r1: 5 + 2 * hot, lean: 16 * windy(map, time) });
@@ -976,16 +980,12 @@ function onTheWater(ctx, map, cam, width, time, wind) {
   const W = L.WATER;
   const see = (x0, x1) => vis(cam, width, x0, x1);
   // the waterline: a bright thread, broken here and there, that never stops moving
-  ctx.lineWidth = 1.3;
   for (let x = Math.floor((cam.x - 20) / 46) * 46; x < cam.x + width + 30; x += 46) {
     const k = hash(x * 0.37);
     const a = 0.35 + 0.45 * Math.sin(time * (0.8 + k) + x);
     if (a < 0.05) continue;
-    ctx.strokeStyle = `rgba(255,255,255,${a})`;
-    ctx.beginPath();
-    ctx.moveTo(x + 8 * k, W + 1 + 12 * (L.BEACH && x > L.BEACH.x0 - 20 && x < L.BEACH.x1 ? 1.1 : 0));
-    ctx.lineTo(x + 18 + 22 * k, W + 1 + 12 * (L.BEACH && x > L.BEACH.x0 - 20 && x < L.BEACH.x1 ? 1.1 : 0));
-    ctx.stroke();
+    const y = W + 1 + (L.BEACH && x > L.BEACH.x0 - 20 && x < L.BEACH.x1 ? 13 : 0);
+    dot(ctx, x + 13 + 15 * k, y, (7 + 13 * k) * (0.7 + 0.3 * a), 0.9, `rgba(255,255,255,${a * 0.8})`);
   }
   // long slow glints farther out, more of them when there's a breeze
   const slide = phase(map, 'lagoon:glints', time, 3 + 14 * wind);
@@ -993,7 +993,7 @@ function onTheWater(ctx, map, cam, width, time, wind) {
     const u = hash(k * 3.1);
     const x = cam.x + ((((hash(k * 7.7) * 900 - cam.x * 0.2 + slide) % (width + 80)) + width + 80) % (width + 80)) - 40;
     const a = Math.max(0, Math.sin(time * 0.6 + k * 2.4)) * (0.28 + 0.4 * wind);
-    line(ctx, [[x, W + 18 + u * 120], [x + 14 + 30 * u, W + 18 + u * 120]], `rgba(240,255,255,${a})`, 1.2);
+    dot(ctx, x + 10 + 15 * u, W + 18 + u * 120, 9 + 17 * u, 0.8 + 0.4 * u, `rgba(240,255,255,${a})`);
   }
   // a fish is rare enough now that one ring gets looked at
   for (let k = 0; k < 2; k++) {
@@ -1053,7 +1053,7 @@ function paperBoat(ctx, map, f, time, wind) {
       pts.forEach((p, i) => (i ? ctx.lineTo(...P(...p)) : ctx.moveTo(...P(...p))));
       ctx.closePath();
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = INK;
+      ctx.strokeStyle = EDGE;
       ctx.lineWidth = 2.2;
       ctx.stroke();
       ctx.fillStyle = fill;
