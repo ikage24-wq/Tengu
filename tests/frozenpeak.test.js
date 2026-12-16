@@ -158,3 +158,18 @@ test('the fox sits by her star only once she knows why her tail grew', async () 
   assert.equal(map.live.home, true);
   assert.ok(fs.readFileSync(new URL('../src/render/scene.js', import.meta.url), 'utf8').includes('tailHome: world.char.quests?.yuzu_loved'), 'the game tells the map');
 });
+
+test('a ride on the line or a jump on the hatch is the same map: nothing of it is painted again', () => {
+  const map = { ...M, springs: M.springs.map((s) => ({ ...s })), ziplines: M.ziplines.map((z) => ({ ...z })) };
+  const was = layoutOf(map);
+  const b = createBody(map.ziplines[0].x1, map.ziplines[0].y1 + map.ziplines[0].hang);
+  for (let i = 0; i < 300; i++) {
+    stepBody(b, map, { left: false, right: false, up: i === 5, down: false, jump: false, jumpHeld: false }, 1 / 60);
+    assert.equal(layoutOf(map), was, `the line's ride made it another map at step ${i}`);
+  }
+  Object.assign(map.springs[0], { firedAt: 3, firedX: 1180 });
+  Object.assign(map.ziplines[0], { usedAt: 3, at: 0.4 });
+  assert.equal(layoutOf(map), was);
+  map.springs[0].x += 10;
+  assert.notEqual(layoutOf(map), was, 'moved in the studio, it is');
+});

@@ -139,7 +139,7 @@ export function drawPeakFar(ctx, t, cam, width, height, time, layerY, map) {
   const sx = width * (0.24 + c * 0.78);
   const sy = seaY - 34 - 96 * Math.sin(Math.PI * clamp(c / 0.66, 0, 1));
   if (day > 0.01) {
-    const warm = mixHex('#fff2bc', '#ff9a76', ramp(0.3, 0.6, c));
+    const warm = mixHex('#fff2bc', '#ff9a76', Math.round(ramp(0.3, 0.6, c) * 6) / 6); // (a few steps, so its soft light is remembered)
     ctx.save();
     ctx.globalAlpha = day;
     glint(ctx, sx, sy, 150, 0.5, rgbOf(warm));

@@ -39,9 +39,14 @@ The washing line, its towels frozen like boards, takes you from the evening to t
 - The ice showed a straight line across where two stretches met: its folds were coloured by each stretch's own middle.
 - The beach ball in its cube looked like a light bulb: the kit plants whatever stands near a floor, so it pulled the ball's
   bottom down. What's held in the ice has `plant: false`.
+- Riding the washing line dragged: the game notes the ride on the map's own line (and a jump on the hatch), the layout took
+  that for an edited map, and the whole mountain was painted again every frame and kept (1.3 GB a ride). The layout's key
+  (`keyOf`) reads only where they are now, and the map's test rides the line.
 - The moon shone through the mountain at night. It's only let through where the mountain isn't in front of it.
 
 ## Lessons
+- A layout's key never takes a spring, a line or anything else the game writes on as it is: pick its places out. No check
+  caught this, only counting the film's repeated frames did.
 - Whatever is painted in stretches takes its colour from the map's height, never from the stretch.
 - A coloured blur "deep in the ice" reads as a smudge. Draw a real thing softly instead (a duck, a parasol, a ball).
 - Two sails over a curved hull read as a smiling face. Stand them on the deck, on one mast.

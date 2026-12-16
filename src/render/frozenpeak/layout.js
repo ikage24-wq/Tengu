@@ -12,7 +12,10 @@ import { lockAll } from '../lock.js';
 import { SPOTS } from '../../data/fishing.js';
 
 const cache = new WeakMap();
-const keyOf = (map) => JSON.stringify([map.width, map.height, map.groundY, map.terrain, map.water, map.platforms, map.ropes, map.springs, map.ziplines, map.lamps, map.portals, map.scenery, map.nodes]);
+// (where the hatch and the washing line are, never what the game notes on them while they're used: it's the same map
+// with somebody on the line, and a new version of it paints the whole mountain again)
+const still = (list, keys) => (list ?? []).map((o) => keys.map((k) => o[k]));
+const keyOf = (map) => JSON.stringify([map.width, map.height, map.groundY, map.terrain, map.water, map.platforms, map.ropes, still(map.springs, ['x', 'y', 'up', 'w', 'art']), still(map.ziplines, ['x1', 'y1', 'x2', 'y2', 'hang']), map.lamps, map.portals, map.scenery, map.nodes]);
 
 export function layoutOf(map) {
   const key = keyOf(map);
