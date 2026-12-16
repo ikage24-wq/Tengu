@@ -76,14 +76,6 @@ export const STYLES = {
   mrSign: { font: [700, 'normal', 'Mali', 7.5], fill: '#4a3a7a', line: null, spacing: 0.4, board: 'none' },
   mrPlea: { font: [700, 'normal', 'Cherry Swash', 8.5], fill: '#e05a6e', line: '#fff6f0', spacing: 0.6, board: 'none' },
   mrRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f4ff', line: '#4a427e', spacing: 0.5, board: 'plank', b: ['#e4e0fa', '#a8a0d8', '#5e5898'] },
-  // Twilight Ruins (render/twilightruins/): the Moon Guard's stern stencilled orders (HALT!, the sentry board), the
-  // politer afterthoughts in a sentry's own careful hand, the chalked tally, the road signs.
-  trOrder: { font: [900, 'normal', 'Fraunces', 10], fill: '#b8424e', line: '#fff4e8', spacing: 1.6, board: 'none' },
-  trOrderSmall: { font: [800, 'normal', 'Fraunces', 6.5], fill: '#6a3a4e', line: null, spacing: 1.2, board: 'none' },
-  trPlease: { font: [700, 'normal', 'Mali', 6], fill: '#5a4a8a', line: null, spacing: 0.2, board: 'none' },
-  trBoard: { font: [800, 'normal', 'Fraunces', 6.5], fill: '#f4eeff', line: null, spacing: 1.2, board: 'none' },
-  trChalk: { font: [700, 'normal', 'Cherry Swash', 12], fill: '#fff6e8', line: null, spacing: 0.6, board: 'none' },
-  trRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f2ff', line: '#4a3a7a', spacing: 0.5, board: 'plank', b: ['#e2d8f6', '#a898d4', '#5e4e96'] },
   // the Fox Shrine Path: a cedar road sign in a warm italic serif, cream on weathered cedar
   spRoad: { font: [700, 'italic', 'Lora', 8], fill: '#fff6e8', line: '#6a4a48', spacing: 0.4, board: 'none' },
   // the lost pilgrim's hand: a round, careful print, chalked on his day stakes

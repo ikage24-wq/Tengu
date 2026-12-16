@@ -52,7 +52,7 @@ export function tickDaytime(world, dt) {
   // (Between the once-a-second readings it runs on, so a clock's hands move smoothly: a real second
   // is a fifth of a game minute.)
   world.map.clockMin = ((world.clockBase ?? 0) + (world.dayT * 1440) / (DAY_MINUTES * 60)) % 1440;
-  // (The real time the day is read from, for a map that counts the days: Twilight Ruins' sentry board.)
+  // (The real time the day is read from, for a map that counts the days: Twilight Ruins' rota.)
   world.map.dayMs = world.dayMs;
   // (A map set at dusk whatever the clock, `map.dusk`, is never lighter than that: the Grand Mochi
   // Course's summer festival.)

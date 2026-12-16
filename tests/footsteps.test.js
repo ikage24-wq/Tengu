@@ -27,7 +27,7 @@ const WANT = {
   canyon: { ledges: { wave: 'stone', cloud: 'cloud', devil: 'stone', door: 'wood', boat: 'wood', band: 'stone', bath: 'stone', bed: 'cloud', swirl: 'stone', shelf: 'stone' }, floor: [[100, 'sand']] },
   crag: { ledges: { shield: 'wood', horn: 'stone', dome: 'stone', fist: 'stone', file: 'stone', rung: 'stone', ingot: 'stone', chain: 'stone', rock: 'stone', guard: 'stone', pommel: 'stone', handle: 'wood', face: 'stone', crucible: 'stone', back: 'stone', wing: 'wood', joint: 'stone', tail: 'stone' }, floor: [[300, 'sand'], [1900, 'stone'], [3000, 'sand']] },
   grove: { ledges: { book: 'wood', shelf: 'wood', porch: 'wood', broom: 'wood', bough: 'wood', perch: 'wood', crest: 'wood', saucer: 'stone', brim: 'cloud', dream: 'cloud', chime: 'wood' }, floor: [[1000, 'grass']] },
-  ruins: { ledges: { gatehouse: 'stone', rampart: 'stone', yard: 'stone', tower: 'stone' } },
+  ruins: { ledges: { gatetop: 'stone', wall: 'stone', lost: 'stone', belfry: 'stone', hover: 'stone', shoulder: 'stone', crown: 'stone', cornice: 'stone', buttress: 'stone', keeptop: 'stone', keephall: 'stone', keeparms: 'stone', yard: 'stone', slab: 'stone' } },
   shrine: { ledges: { bough: 'wood' }, floor: [[200, 'stone']] },
   tea: { ledges: { summit: 'stone', pool: 'stone', rows: 'grass', ice: 'crystal' }, floor: [[200, 'grass']] },
   cave: { ledges: { ledge: 'crystal', bridge: 'wood', jetty: 'wood', floe: 'crystal' } },

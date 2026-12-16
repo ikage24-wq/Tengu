@@ -17,7 +17,7 @@ import { drawStoneStreet } from './stonewind/index.js';
 import { drawIronStreet } from './hotiron/index.js';
 import { drawRidgeStreet } from './moonlitridge/index.js';
 import { drawLooseStreet } from './loosespell/index.js';
-import { drawRuinsStreet } from './twilightruins/index.js';
+import { drawDuskStreet } from './duskbell/index.js';
 import { drawShrineStreet } from './shrinepath/index.js';
 import { drawTeaStreet } from './teaterraces/index.js';
 import { drawCaveStreet } from './crystalcave/index.js';
@@ -513,7 +513,7 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   drawDockStreet(ctx, map, cam, width, time, hero);
   drawStoneStreet(ctx, map, cam, width, time, hero);
   drawRidgeStreet(ctx, map, cam, width, time, hero);
-  drawRuinsStreet(ctx, map, cam, width, time, hero);
+  drawDuskStreet(ctx, map, cam, width, time, hero);
   drawShrineStreet(ctx, map, cam, width, time, hero);
   drawTeaStreet(ctx, map, cam, width, time, hero);
   drawCaveStreet(ctx, map, cam, width, time, hero);

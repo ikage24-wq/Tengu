@@ -233,3 +233,14 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
 - Went wrong at first: the highest ledges were the quietest, since all the life was made for the street. **Give every high
   place its own event; it's where people stop to look.**
 - Went wrong at first: things that fly about were each painted again for every copy. **A few pictures, many flyers.**
+
+**Twilight Ruins (2026-12-16).** A castle that remembers it was one, for as long as a bell rings.
+- Worked: one event changes the whole map at once, and you can set it off yourself. **Give the place one big thing that
+  happens to everything in it, and put the cause in the player's hands.**
+- Worked: the ruin and the whole castle are both drawn, so the joke needs no words. **Show what's missing, now and then.**
+- Worked: the statue in pale marble, not the walls' stone. **The thing people come to see gets a colour of its own.**
+- Went wrong at first: rooms indoors were still between one bell and the next. Ivy, curtains, mist and a patrol of shadows
+  fixed it. **A big event needs small life round it, or the waiting shows.**
+- Went wrong at first: six high ledges dropped too far to the next for companions to follow. **Along a line of ledges, step
+  down 16 at most, or hang a rope.**
+- Went wrong at first: blue sky into gold went olive. **Put a rose between blue and gold.**
