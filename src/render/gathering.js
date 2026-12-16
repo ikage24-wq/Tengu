@@ -11,6 +11,7 @@
 // shows what's left once it's used, and grows back through a few stages, each easing into the next.
 // The "▲ Gather" hint shows over the one you're at, and the finds pop out of it when you're done.
 
+import { unmirrored } from './unmirrored.js';
 import { R, E, T, F, mix, snap, blit } from './pixel.js';
 import { art, place } from './scenery.js';
 import { ramp, foliage, bark, crystal, hash, lean } from './propkit.js';
@@ -1134,6 +1135,7 @@ function hint(ctx, x, y, label, on) {
   ctx.font = '800 8px Nunito, "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
   const w = ctx.measureText(label).width + 12;
   ctx.globalAlpha = on ? 1 : 0.7;
+  unmirrored(x - w / 2, y, w, 12);
   box(ctx, x - w / 2, y, w, 12, { fill: '#ffffff', edge: on ? COLORS.accent : COLORS.muted, r: 6 });
   text(ctx, label, x, y + 9, { size: 8, bold: true, align: 'center', color: on ? COLORS.accent : COLORS.muted });
   ctx.globalAlpha = 1;

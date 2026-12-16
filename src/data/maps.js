@@ -142,13 +142,8 @@ Object.assign(MAPS, {
 // ---------- Lantern Lagoon: the fishing town you sail to from Pastel Harbor ----------
 // Off the world map, across the sea: you get there on Captain Bobbin's little paddle steamer, the
 // Sea Biscuit (world/voyage.js), which runs on steam, not wind, so it still sails. A cozy island
-// village with no monsters at all, only fishing. Left to right and low to high: Shell Cove, a
-// sandy beach where the steamer moors in the surf, with rock pools to fish; stairs up to the Stilt
-// Village, a lantern-strung boardwalk over the turquoise lagoon (the water and the stilts show
-// beneath its planks: render/lagoon.js), with Mister Brine's tackle shop, Lantern Square and
-// Nori's derby board, a bridge and net lofts overhead, and the twins' noodle stall; then a ladder
-// up the cliff to Lighthouse Point, where Granny Kelp keeps the light (its gallery you can climb)
-// and the deep water off the point holds the biggest fish.
+// village with no monsters at all, only fishing. When the wind stopped the fish swam off, so the town built its own out of
+// bamboo and paper, as big as houses, over water as still as a mirror (render/lanternlagoon/, docs/remakes/lantern-lagoon.md).
 Object.assign(MAPS, {
   lagoon,
   ...voyages,

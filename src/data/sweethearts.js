@@ -65,8 +65,8 @@ export const SWEETHEARTS = {
   },
   lark: {
     dateLines: { great: "I'm going to write about today. All of it. Every second.", good: 'That was... really lovely. Thank you for asking me.', okay: 'It was nice just being out with you, even like that.' },
-    id: 'lark', name: 'Lark', title: 'Lighthouse Poet', map: 'lagoon', x: 1954, color: '#8fc8c8',
-    house: 2178,
+    id: 'lark', name: 'Lark', title: 'Lighthouse Poet', map: 'lagoon', x: 3592, color: '#8fc8c8',
+    house: 3516,
     // At home late (world/goinghome.js): a friend, close, sweethearts.
     late: [
       "...You found my house. Um. Please don't read the papers on the desk.",

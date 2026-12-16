@@ -7,6 +7,7 @@ import { drawPetalStreet } from './petalmeadow/index.js';
 import { drawCloverStreet } from './cloverhills/index.js';
 import { drawHarborStreet } from './harbor/index.js';
 import { drawCoinStreet } from './coinbridge/index.js';
+import { drawLanternStreet } from './lanternlagoon/index.js';
 import { drawWoodsStreet } from './woods/index.js';
 import { drawGladeStreet } from './glade/index.js';
 import { drawDawnStreet } from './dawnbeach/index.js';
@@ -56,7 +57,7 @@ import { drawCraftBench } from './craftbench.js';
 import { botLifePose, holdFind } from './life.js';
 import { drawFriendFishing } from './fishing.js';
 import { drawQuayBack, drawQuayFront } from './quay.js';
-import { drawLagoonGround, drawLagoonPiece, drawLagoonOverhead, drawVoyage, drawVoyageDeck } from './lagoon.js';
+import { drawVoyage, drawVoyageDeck } from './lagoon.js';
 import { drawCoinPiece } from './coinbridge.js';
 import { drawProloguePiece } from './prologue.js';
 import { phase } from './phase.js';
@@ -531,13 +532,13 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   if (drawHarborStreet(ctx, map, cam, width, time, hero)) return;
   // Coinbridge too (render/coinbridge/).
   if (drawCoinStreet(ctx, map, cam, width, time, hero)) return;
+  // Lantern Lagoon too (render/lanternlagoon/).
+  if (drawLanternStreet(ctx, map, cam, width, time, hero)) return;
   // Ember Crag paints its own buildings, stove, bench and machine (render/embercrag/).
   if (drawCragStreet(ctx, map, cam, width, time, hero)) return;
   // Moonleaf Grove paints its own buildings, stove, bench and machine (render/moonleafgrove/).
   if (drawGroveStreet(ctx, map, cam, width, time, hero)) return;
   const ground = (wx) => snap(groundAt(map, wx) - cam.y);
-  // Lantern Lagoon: the water under the boardwalk, the surf, the point's rock (render/lagoon.js).
-  if (map.lagoon) drawLagoonGround(ctx, map, cam, width, 360, time);
   const theme = map.theme;
   // Decks on posts: a town ledge standing on the street (`posts`), its timber legs and braces.
   for (const p of map.platforms) {
@@ -644,8 +645,6 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
   for (const [kind, wx, extra] of map.townPieces ?? []) {
     // (Your hut's rooms went first, behind its stove: above.)
     if (kind === 'hutroom') continue;
-    // Lantern Lagoon's own buildings, and the harbor's quay for the Sea Biscuit (render/lagoon.js).
-    if (drawLagoonPiece(ctx, map, kind, wx, extra, cam, width, time)) continue;
     // The prologue's rooms: Hayate's flat and the Queen's Bedchamber (render/prologue.js).
     if (drawProloguePiece(ctx, map, kind, wx, extra, cam, width, time)) continue;
     // Inside Coinbridge's inn (render/coinbridge.js).
@@ -796,8 +795,6 @@ export function drawStreet(ctx, map, cam, width, time, hero = {}) {
       }
     }
   }
-  // The lagoon's lantern strings over the boardwalk.
-  drawLagoonOverhead(ctx, map, cam, width, time);
   // Houses fill the gaps between NPCs, portals, and the plaza (in towns not yet laid out with
   // cottages of their own).
   const kinds = map.cottages ? [] : STREET[theme] ?? [];

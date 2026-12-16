@@ -101,6 +101,9 @@ export function tickDerby(world) {
   // The board on Lantern Square.
   const lagoon = world.map.id === 'lagoon' ? world.map : null;
   if (lagoon) {
+    // (Nori's paper puffer swells up all hour long, and it's full when the derby starts: render/lanternlagoon/.)
+    lagoon.derbyOn = secs < len;
+    lagoon.derbyFill = secs < len ? 1 : (secs - len) / (3600 - len);
     const live = d && !d.done ? standings(d, secs).slice(0, 3) : null;
     lagoon.derbyLines = live?.length ? live.map((r, i) => `${i + 1}. ${r.name} ${r.size}cm`) : d?.done && d.results ? ['Last winner:', d.results[0]?.name ?? '-', `${d.results[0]?.size ?? 0} cm`, 'Next: on the hour!'] : null;
   }

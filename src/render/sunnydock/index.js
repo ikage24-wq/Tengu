@@ -14,6 +14,7 @@
 //   drawDockLife   (scenery.js drawCritters) what moves in front
 import { TAU, rgba, mixHex, clamp, drawPiece, drawPieceRows } from '../bossart/kit.js';
 import { stirrer } from '../paintedprops.js';
+import { phase } from '../phase.js';
 import { layoutOf, groundY, WHEELS } from './layout.js';
 import { hash, at, glow, wheelPiece, stickPiece, washPiece, ROPE } from './paint.js';
 import { STRIP, bankPiece, driftPiece, bedPiece, teapotPiece, lidPiece, pilePiece, pileCount, deckPiece, bollardPiece, coilPiece, polePiece, postPiece, lampPiece } from './sea.js';
@@ -598,7 +599,7 @@ function drawFlags(ctx, map, L, time) {
 // the rope up the lighthouse
 function drawRope(ctx, map, r, time) {
   const on = map.sdYou?.rope && Math.abs(map.sdYou.x - r.x) < 10;
-  const sway = 3 * Math.sin(time * (on ? 4 : 0.8)) * (on ? 1 : 0.4);
+  const sway = 3 * Math.sin(phase(map, 'sd:rope', time, on ? 4 : 0.8)) * (on ? 1 : 0.4);
   cord(ctx, [[r.x, r.top + 1], [r.x + sway, (r.top + r.bottom) / 2], [r.x, r.bottom]], 3.4);
   for (const dy of [-1, 3, 7]) cord(ctx, [[r.x - 6, r.top + dy + 1], [r.x + 6, r.top + dy - 1]], 2.8);
   for (let y = r.top + 26; y < r.bottom - 6; y += 22) {

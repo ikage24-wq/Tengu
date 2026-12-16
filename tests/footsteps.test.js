@@ -18,6 +18,8 @@ const WANT = {
   harbor: { ledges: { boatroof: 'wood', balcony: 'wood', lootnet: 'wood', yard: 'wood', nest: 'wood', poop: 'wood', flagbridge: 'wood', shedroof: 'wood', mothyard: 'wood', boom: 'wood', deck: 'wood', gallery: 'wood', keel: 'wood', lightgallery: 'stone' }, floor: [[100, 'stone'], [600, 'wood'], [2400, 'wood'], [3700, 'stone']] },
   // (its pans go up and down: tests/coinbridge.test.js)
   coinbridge: { ledges: { gatetop: 'stone', awning: 'grass', shoproof: 'wood', tilltop: 'stone', gallery: 'wood', towertop: 'stone', teasign: 'wood', kettlelid: 'crystal', bunshelf: 'wood', benchroof: 'wood', plankway: 'wood', guildtop: 'stone', scaffold: 'wood', deck: 'stone' }, floor: [[300, 'stone'], [2200, 'wood'], [3500, 'stone'], [3950, 'grass']] },
+  // (its ray swims and its jellyfish rises: tests/lanternlagoon.test.js)
+  lagoon: { ledges: { conch: 'stone', netloft: 'wood', angler: 'cloud', whale: 'cloud', rib: 'wood', fluke: 'cloud', tray: 'wood', octopus: 'cloud', hammock: 'cloud', nautilus: 'cloud', balcony: 'stone', gallery: 'stone' }, floor: [[100, 'wood'], [400, 'sand'], [1000, 'wood'], [3300, 'stone'], [4060, 'wood']] },
   woods: { ledges: { branch: 'wood', canopy: 'wood', willowtop: 'grass', limb: 'wood', bridge: 'wood', twig: 'wood', dock: 'wood' }, floor: [[300, 'grass']] },
   glade: { ledges: { balcony: 'wood', rail: 'wood', box: 'wood', billboard: 'wood' }, floor: [[1200, 'grass']] },
   canyon: { ledges: { butte: 'stone', bridge: 'wood', shelf: 'stone', spire: 'stone', arch: 'stone' }, floor: [[100, 'sand']] },

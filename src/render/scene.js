@@ -68,6 +68,8 @@ import { selfOn } from '../world/gadgets.js';
 import { drawReel, drawDuelFoe } from './duel.js';
 import { drawTeamOverlay } from './team-fx.js';
 import { drawSpots, drawFishing } from './fishing.js';
+import { drawLanternOver } from './lanternlagoon/index.js';
+import { unmirrored } from './unmirrored.js';
 import { drawNodes, drawNodesFront } from './gathering.js';
 import { lifePose, lifeFind, holdFind, lifeBeats, botLifeBeats, onRodTip, clearRodTip, LIFE_POSES } from './life.js';
 import { drawSpirit, drawSoured } from './spirit.js';
@@ -986,6 +988,7 @@ function talkPrompt(ctx, skin, x, y, words) {
   ctx.save();
   ctx.font = fontOf(skin, 7.5, 'body');
   const w = Math.ceil(ctx.measureText(words).width + 12);
+  unmirrored(x - w / 2, y, w, 12);
   box(ctx, x - w / 2, y, w, 12, { fill: '#fffdf8', edge: th.dark, r: 6 });
   ctx.fillStyle = th.ink;
   ctx.textAlign = 'center';
@@ -1689,6 +1692,8 @@ function drawWorldLayers(ctx, world, cam, time, b, zoom = 1) {
   drawSupport(ctx, buffs, hx, hy, time, world.now);
   // ...and its skin over the legs of anyone in it, with ripples round them.
   if (world.map.water) drawWaterFront(ctx, world.map, cam, VIEW_W, time, [b, ...bodiedIn(world.bots, world.map.id).map((x) => x.body).filter(Boolean)]);
+  // Lantern Lagoon: the near side of the whale's ribs, and its still water's look at everybody (render/lanternlagoon/).
+  drawLanternOver(ctx, world.map, cam, viewW, time);
   // Your own name tag, like everyone else's; click it (or you) to see your profile.
   // (Not on a duel's film, where the bars name them both: `noTag`, tools/zz-duel.html.)
   // (Gone with her while she's hidden: a vanish, a blink.)

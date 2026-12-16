@@ -3,6 +3,7 @@
 // line curving down to the bobber, the bobber bobbing, then dipping with a "!" when a fish bites,
 // and the catch leaping out in a sparkle. Plus the "▲ Fish" and "▲ Cook" hints.
 
+import { unmirrored } from './unmirrored.js';
 import { SPOTS } from '../data/fishing.js';
 import { itemIcon } from './icons.js';
 import { blit } from './pixel.js';
@@ -20,6 +21,7 @@ const TAU = Math.PI * 2;
 function hint(ctx, x, y, label) {
   ctx.font = '800 8px Nunito, "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
   const w = ctx.measureText(label).width + 12;
+  unmirrored(x - w / 2, y, w, 12);
   box(ctx, x - w / 2, y, w, 12, { fill: '#ffffff', edge: COLORS.accent, r: 6 });
   text(ctx, label, x, y + 9, { size: 8, bold: true, align: 'center', color: COLORS.accent });
 }
@@ -278,6 +280,7 @@ export function drawFishing(ctx, world, cam, time, hx, hy) {
     }
     ctx.restore();
   }
+  if (f.phase === 'wait') unmirrored(hx - 70, hy - 75, 140, 13);
   if (f.phase === 'wait') text(ctx, 'Wait for the bite... (Z to hook)', hx, hy - 66, { size: 7, bold: true, align: 'center', color: '#ffffff', outline: 'rgba(58,45,79,0.7)' });
 }
 
@@ -341,5 +344,6 @@ function drawReel(ctx, f, tip, bx0, by0, hx, hy, time) {
   ctx.fillStyle = t > 0.8 ? '#ff5a6a' : t > 0.55 ? '#ffd36b' : '#8fe0a0';
   ctx.fillRect(x + shake, y + 9, W * t, 5);
   const say = run && r.holding ? "It's running! Let go!" : run ? 'Wait it out...' : r.holding ? 'Reeling...' : 'Hold Z to reel!';
+  unmirrored(hx - 70, y - 15, 140, 13);
   text(ctx, say, hx, y - 6, { size: 7, bold: true, align: 'center', color: run ? '#ffd36b' : '#ffffff', outline: 'rgba(58,45,79,0.8)' });
 }

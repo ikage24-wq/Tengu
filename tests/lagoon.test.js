@@ -138,8 +138,8 @@ test('the boardwalk is fishable end to end, off whichever side you face, but not
   const { spotHere } = await import('../src/world/fishing.js');
   const w = createWorld(createCharacter('Edge', {}));
   loadMap(w, 'lagoon', 'start');
-  const put = (x, facing) => Object.assign(w.body, { x, y: 620, onGround: true, facing });
-  for (const x of [700, 1000, 1300, 1800]) {
+  const put = (x, facing) => Object.assign(w.body, { x, y: MAPS.lagoon.groundY, onGround: true, facing });
+  for (const x of [880, 1100, 1600, 2600]) {
     put(x, 1);
     const s = spotHere(w);
     assert.ok(s, `fish at ${x}`);

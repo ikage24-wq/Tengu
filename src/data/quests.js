@@ -352,7 +352,7 @@ export const QUESTS = {
     text: "Big glowing scales... it's Old Lumen, then. He's lived under the point since I was a girl, and he's never been restless. First, my light: it burns angler oil. Catch me two Lantern Anglers off the boardwalk, then climb up to the gallery and see how dark the sea's gone.",
     objectives: [
       { type: 'collect', item: 'fish_angler', count: 2 },
-      { type: 'visit', map: 'lagoon', above: 300, place: 'the lighthouse gallery' },
+      { type: 'visit', map: 'lagoon', above: 470, place: 'the lighthouse gallery' },
     ],
     rewards: { exp: 500, gold: 200, items: [{ id: 'rod_oak', qty: 1 }] },
   },

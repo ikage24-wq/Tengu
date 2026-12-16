@@ -39,9 +39,6 @@ test('a full set of mouth shapes: the Mochi act with at least six', () => {
 // (Pieces that are one of a set by design: lanterns along a road, fruit trees in an orchard, lily
 // pads and reeds round a pond. Each of these takes a variant, and two the same must not stand close.)
 const STAMP_NEAR = 360;
-// (Drawn differently for each place they stand: Lantern Lagoon's stilt houses take their colours and
-// height from their spot, render/lagoon.js.)
-const BY_PLACE = new Set(['stilthouse']);
 // (To check and fix: the same race-course piece twice close together.)
 const KNOWN_STAMPS = new Set(['mrace_climb:mr_pound@556/836', 'mrace_climb:mr_pound@836/1116', 'mrace_glide:mr_toro@180/430']);
 test('no stamped copies: the same prop, drawn the same, never stands twice within a short walk on a map', () => {
@@ -51,7 +48,7 @@ test('no stamped copies: the same prop, drawn the same, never stands twice withi
     for (let i = 0; i < pieces.length; i++) {
       for (let j = i + 1; j < pieces.length; j++) {
         const [a, b] = [pieces[i], pieces[j]];
-        if (a.key !== b.key || BY_PLACE.has(a.kind) || Math.abs(a.x - b.x) >= STAMP_NEAR) continue;
+        if (a.key !== b.key || Math.abs(a.x - b.x) >= STAMP_NEAR) continue;
         const id = `${map.id}:${a.kind}@${a.x}/${b.x}`;
         if (!KNOWN_STAMPS.has(id)) bad.push(id);
       }

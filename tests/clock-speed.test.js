@@ -13,7 +13,9 @@ const ROOT = new URL('../src/render/', import.meta.url);
 // names that are fixed per item in every place they're used (checked by hand 2026-12-02)
 const STEADY = new Set(['i', 'j', 'k', 'h', 'f', 'r', 'row', 'hs', 'par', 'seed', 'rarity', 't', 's_index']);
 // file:name pairs fixed per item where a short name could mean either (checked by hand)
-const STEADY_AT = new Set(['courseart.js:s', 'lagoon.js:t', 'assets/index.js:a.fps', 'garden-weather.js:near']);
+const STEADY_AT = new Set(['courseart.js:s', 'lagoon.js:t', 'assets/index.js:a.fps', 'garden-weather.js:near',
+  // (each gleam's, wave row's or cloud's own place in its list: checked 2026-12-16)
+  'coinbridge/back.js:a', 'harbor/back.js:a', 'dawnbeach/back.js:d', 'sunnydock/back.js:d']);
 // (2026-12-13, engine upgrade 24: the rest now carry their phase forward, render/phase.js. These two wait because
 // their drawing has nothing steady to keep its phase on: the cheer squad's flag is drawn through the pose with no
 // one's name, and a cage is drawn by scene.js with a clock shifted per cage.)

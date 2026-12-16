@@ -11,6 +11,7 @@
 //   drawFieldLife   (scenery.js drawCritters) what falls and stirs in front of it
 import { TAU, rgba, clamp, drawPiece, drawPieceRows } from '../bossart/kit.js';
 import { stirrer } from '../paintedprops.js';
+import { phase } from '../phase.js';
 import { layoutOf, groundY } from './layout.js';
 import { hash, at, glow, tuftPiece, STRAW, HONEY } from './paint.js';
 import { STRIP, groundPiece, denPiece } from './land.js';
@@ -389,7 +390,7 @@ export function drawFieldGround(ctx, map, cam, width, time) {
   const r = L.ROPE;
   if (near(r.x, 30)) {
     const on = map.pfYou?.rope && Math.abs(map.pfYou.x - r.x) < 10;
-    const sway = 3 * Math.sin(time * (on ? 4 : 0.8)) * (on ? 1 : 0.5);
+    const sway = 3 * Math.sin(phase(map, 'pf:rope', time, on ? 4 : 0.8)) * (on ? 1 : 0.5);
     for (const [c, w] of [[STRAW[4], 5.4], [STRAW[1], 3.4]]) {
       ctx.strokeStyle = c;
       ctx.lineWidth = w;

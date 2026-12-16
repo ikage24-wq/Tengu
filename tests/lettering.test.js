@@ -9,7 +9,7 @@ import { STYLES, SIGN_FONTS } from '../src/render/lettering.js';
 
 // Painted maps made before this rule, whose signs still need their lettering (a follow-up; may only shrink).
 const NOT_YET = ['sproutvillage'];
-const PAINTED = ['coinbridge', 'harbor', 'cloverhills', 'petalmeadow', 'sproutvillage', 'woods', 'glade'];
+const PAINTED = ['lanternlagoon', 'coinbridge', 'harbor', 'cloverhills', 'petalmeadow', 'sproutvillage', 'woods', 'glade'];
 
 test('no painted map writes in the plain UI font', () => {
   for (const dir of PAINTED) {

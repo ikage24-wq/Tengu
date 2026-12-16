@@ -187,13 +187,13 @@ export const SPOTS = {
   // lagoon, and the deep water off Lighthouse Point.
   lagoon: [
     // The cove's tide pool, sunk in the sand between its rocks.
-    { x: 330, y: 700, face: 1, bx: 405, by: 705, sea: true, tier: 1, pool: { fish_goby: 6, fish_clown: 3, fish_seapony: 1, fish_starfish: 0.2, fish_lanternjelly: 2.5, fish_seadragon: 1 } },
+    { x: 384, y: 846, face: 1, bx: 440, by: 863, sea: true, tier: 1, pool: { fish_goby: 6, fish_clown: 3, fish_seapony: 1, fish_starfish: 0.2, fish_lanternjelly: 2.5, fish_seadragon: 1 } },
     // The boardwalk, end to end: the west half over the shallows, the east half over the deeper
     // lagoon (a line off the edge, either side).
-    { x: 965, y: 620, span: [650, 1150], anyFace: true, face: 1, bx: 1011, by: 664, sea: true, tier: 1, pool: { fish_goby: 5, fish_clown: 3, fish_sardine: 3, fish_mackerel: 2, fish_seapony: 0.8, fish_tang: 4, fish_coralsnapper: 3, fish_lanternjelly: 1.5 } },
-    { x: 1700, y: 620, span: [1240, 1850], anyFace: true, face: 1, bx: 1746, by: 664, sea: true, tier: 2, pool: { fish_parrot: 6, fish_grouper: 3, fish_lagoonray: 2, fish_angler: 0.8, fish_clown: 2, fish_butterfly: 3, fish_lionfish: 1.5, fish_moray: 1.5 } },
+    { x: 1152, y: 840, span: [838, 1184], anyFace: true, face: 1, bx: 1198, by: 890, sea: true, tier: 1, pool: { fish_goby: 5, fish_clown: 3, fish_sardine: 3, fish_mackerel: 2, fish_seapony: 0.8, fish_tang: 4, fish_coralsnapper: 3, fish_lanternjelly: 1.5 } },
+    { x: 2120, y: 840, span: [1560, 2680], anyFace: true, face: 1, bx: 2166, by: 890, sea: true, tier: 2, pool: { fish_parrot: 6, fish_grouper: 3, fish_lagoonray: 2, fish_angler: 0.8, fish_clown: 2, fish_butterfly: 3, fish_lionfish: 1.5, fish_moray: 1.5 } },
     // Off the cliff at the point, down into the deep water.
-    { x: 2350, y: 440, span: [2270, 2392], fixed: true, face: 1, bx: 2385, by: 548, sea: true, deep: true, tier: 3, pool: { fish_tuna: 6, fish_mola: 2, fish_oarfish: 1.2, fish_marlin: 0.35, fish_grouper: 2, fish_shark: 1, fish_manta: 0.12 } },
+    { x: 4056, y: 780, span: [4000, 4092], fixed: true, face: 1, bx: 4086, by: 888, sea: true, deep: true, tier: 3, pool: { fish_tuna: 6, fish_mola: 2, fish_oarfish: 1.2, fish_marlin: 0.35, fish_grouper: 2, fish_shark: 1, fish_manta: 0.12 } },
   ],
   // The Sea Biscuit's stern and bow, both ways: the open sea.
   ...Object.fromEntries(['voyage_out', 'voyage_home', 'voyage_isle'].map((id) => [id, [

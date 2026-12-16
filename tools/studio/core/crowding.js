@@ -16,6 +16,7 @@ import * as MEADOW from '../../../src/render/petalmeadow/layout.js';
 import * as CLOVER from '../../../src/render/cloverhills/layout.js';
 import * as HARBOR from '../../../src/render/harbor/layout.js';
 import * as COINBRIDGE from '../../../src/render/coinbridge/layout.js';
+import * as LAGOON from '../../../src/render/lanternlagoon/layout.js';
 import * as WOODS from '../../../src/render/woods/layout.js';
 import * as GLADE from '../../../src/render/glade/layout.js';
 import * as CANYON from '../../../src/render/windycanyon/layout.js';
@@ -37,7 +38,7 @@ import * as SKYGARDEN from '../../../src/render/skygarden/layout.js';
 import { gardenMap } from '../../../src/world/garden.js';
 
 // A painted town's own layout (data only): its buildings' widths, signs, doors and small props (render/<town>/layout.js).
-export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER, harbor: HARBOR, coinbridge: COINBRIDGE, woods: WOODS, glade: GLADE, windycanyon: CANYON, embercrag: CRAG, moonlitridge: RIDGE, moonleafgrove: GROVE, twilightruins: RUINS, shrinepath: SHRINEPATH, teaterraces: TEATERRACES, crystalcave: CRYSTALCAVE, serpentsprings: SERPENTSPRINGS, frozenpeak: FROZENPEAK, bottlegarden: BOTTLEGARDEN, skygarden: SKYGARDEN, starfall: STARFALL, dawnbeach: DAWNBEACH, practicefield: PRACTICEFIELD, sunnydock: SUNNYDOCK };
+export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER, harbor: HARBOR, coinbridge: COINBRIDGE, lanternlagoon: LAGOON, woods: WOODS, glade: GLADE, windycanyon: CANYON, embercrag: CRAG, moonlitridge: RIDGE, moonleafgrove: GROVE, twilightruins: RUINS, shrinepath: SHRINEPATH, teaterraces: TEATERRACES, crystalcave: CRYSTALCAVE, serpentsprings: SERPENTSPRINGS, frozenpeak: FROZENPEAK, bottlegarden: BOTTLEGARDEN, skygarden: SKYGARDEN, starfall: STARFALL, dawnbeach: DAWNBEACH, practicefield: PRACTICEFIELD, sunnydock: SUNNYDOCK };
 // The painted map of a painting (the Mochi Garden is built per player, world/garden.js, not in MAPS).
 export const paintedMap = (paint) => Object.values(MAPS).find((m) => m.look?.painted === paint) ?? (paint === 'skygarden' ? gardenMap() : undefined);
 // How far apart two painted things stand at least (px), so no two press into each other (the stove into the fountain).

@@ -708,13 +708,14 @@ function water(ctx, map, cam, width, time) {
   ctx.globalAlpha /= 0.5;
   // long lines of light lying on it, sliding a little
   const blow = windy(map, time);
+  const roll = phase(map, 'hb:roll', time, 0.4 + blow);
   for (let k = Math.floor((cam.x - 80) / 34); k * 34 < cam.x + width + 80; k++) {
     const v = hash(k * 1.7);
     const yy = y + 5 + v * 42;
     const u = 0.5 + 0.5 * Math.sin(time * (0.6 + 0.6 * hash(k)) + k * 1.9);
     ctx.fillStyle = `rgba(${k % 4 ? '232,255,252' : '255,206,214'},${(0.16 + 0.4 * u) * (1 - 0.3 * v)})`;
     ctx.beginPath();
-    ctx.ellipse(k * 34 + 24 * hash(k * 3) + (3 + 9 * blow) * Math.sin(time * (0.4 + blow) + k), yy + 2 * blow * Math.sin(time * 2.2 + k * 1.7), (9 + 22 * hash(k * 5)) * (0.7 + 0.3 * u), 0.8 + 1.2 * v, 0, 0, TAU);
+    ctx.ellipse(k * 34 + 24 * hash(k * 3) + (3 + 9 * blow) * Math.sin(roll + k), yy + 2 * blow * Math.sin(time * 2.2 + k * 1.7), (9 + 22 * hash(k * 5)) * (0.7 + 0.3 * u), 0.8 + 1.2 * v, 0, 0, TAU);
     ctx.fill();
   }
   ctx.restore();

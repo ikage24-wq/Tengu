@@ -158,3 +158,15 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
 - Went wrong at first: the water under the arches was a flat colour, a third of every screen. **Near water needs ripples,
   and dark stone over water needs the light coming off it.**
 - Went wrong at first: the moon shone through a far tower. **Look at what passes in front of the moon.**
+
+**Lantern Lagoon (2026-12-16).** A fishing town that built its own fish out of paper.
+- Worked: one trade, one material. Every building is a lantern fish, and one of them (the whale) is caught half made, so
+  you see how the others were done.
+- Worked: the bottom third of the screen, usually dirt, is a mirror. **Let the theme own the ground too.**
+- Worked: the bridge is only half a circle; the water draws the rest.
+- Went wrong at first: ledges as narrow as 34 with small gaps were jumped two at a time. **A full running jump carries about
+  105; space the steps for it.**
+- Went wrong at first: lights painted over white paper went to plain white at night. **Dim lights on pale things.**
+- Went wrong at first: the water also mirrored the "Fish" button. **A mirror shows the place, never the player's buttons.**
+- Went wrong at first: a ride that waits at each end felt broken when you arrived a moment late. **No ride waits over 15
+  seconds, and it can be boarded from where you naturally stand.**

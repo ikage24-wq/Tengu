@@ -25,6 +25,7 @@ const KNOWN = new Map([
   ['sproutvillage/index.js', 'gacha turn stamped in ui/gacha.js'],
   ['harbor/index.js', 'gacha turn stamped in ui/gacha.js'],
   ['coinbridge/index.js', 'gacha turn stamped in ui/gacha.js'],
+  ['lanternlagoon/index.js', 'gacha turn stamped in ui/gacha.js'],
   ['gacha.js', 'default only: every caller passes its time'],
   ['furniture.js', 'set-down hop stamped where a piece is placed'],
   ['prologue.js', 'star cue stamped by the prologue'],

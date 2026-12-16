@@ -28,6 +28,7 @@ import { drawPetalBack, drawPetalGround, drawPetalLife, drawPetalFront } from '.
 import { drawCloverBack, drawCloverGround, drawCloverLife, drawCloverFront } from './cloverhills/index.js';
 import { drawHarborBack, drawHarborGround, drawHarborLife, drawHarborFront } from './harbor/index.js';
 import { drawCoinBack, drawCoinGround, drawCoinLife, drawCoinFront } from './coinbridge/index.js';
+import { drawLanternBack, drawLanternGround, drawLanternFront } from './lanternlagoon/index.js';
 import { drawWoodsBack, drawWoodsGround, drawWoodsLife, drawWoodsFront } from './woods/index.js';
 import { drawGladeBack, drawGladeGround, drawGladeLife, drawGladeFront } from './glade/index.js';
 import { drawWindyBack, drawWindyGround, drawWindyLife, drawWindyFront } from './windycanyon/index.js';
@@ -1574,7 +1575,6 @@ function drawFar(ctx, t, cam, width, y0, time) {
       });
       break;
     case 'sea':
-    case 'lagoon':
     case 'opensea': {
       ctx.fillRect(0, y0 - 30, width, 300);
       if (t.face === 'moon') {
@@ -4742,39 +4742,6 @@ function drawMid(ctx, t, theme, cam, width, y0, time) {
         else if (s < 0.75) place(ctx, treeArt(hash(i), hash(i + 1) > 0.7, undefined, leanFrame(time, x + cam.x, 5, 0.1, i)), x + 65, y0 + 4);
       });
       break;
-    // Lantern Lagoon's sea (render/lagoon.js): low islands with palms, and sailboats at anchor.
-    case 'lagoon':
-      repeat(cam.x, 0.45, 260, width, (i, x) => {
-        const s = hash(i + 11);
-        const cx = x + 130;
-        if (s < 0.55) {
-          const w = 50 + hash(i + 3) * 60;
-          ctx.fillStyle = mix(t.far, '#7fc8a0', 0.45);
-          ctx.beginPath();
-          ctx.ellipse(snap(cx), snap(y0 + 4), w, 12 + hash(i) * 6, 0, Math.PI, 0);
-          ctx.fill();
-          ctx.fillStyle = mix(t.far, '#fff0c8', 0.5);
-          ctx.fillRect(snap(cx - w), snap(y0 + 1), w * 2, 3);
-          for (let k = 0; k < 1 + Math.floor(hash(i + 7) * 3); k++) {
-            const px = cx - w * 0.5 + k * w * 0.45;
-            const lean = 3 + k * 2 + Math.sin(time * 0.8 + i + k) * 1.2;
-            ctx.strokeStyle = mix(t.far, '#8a6a52', 0.5);
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(px, y0 - 6);
-            ctx.quadraticCurveTo(px + lean * 0.5, y0 - 20, px + lean, y0 - 32);
-            ctx.stroke();
-            ctx.fillStyle = mix(t.far, '#4fa878', 0.55);
-            for (let f = 0; f < 5; f++) {
-              const a = -Math.PI / 2 + (f - 2) * 0.7 + Math.sin(time + f + i) * 0.05;
-              ctx.beginPath();
-              ctx.ellipse(px + lean + Math.cos(a) * 7, y0 - 32 + Math.sin(a) * 3 + 3, 8, 2.2, a, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          }
-        } else if (s < 0.85) place(ctx, boatArt(pick(['#ff9ec0', '#9fb8ff', '#ffe36b', '#9fe8d0'], hash(i + 2))), cx, y0 - 8 + Math.sin(time * 1.6 + i) * 2);
-      });
-      break;
     case 'opensea':
       break;
     case 'sea':
@@ -6102,6 +6069,7 @@ function drawSceneFrontRaw(ctx, map, cam, width, height, time) {
   if (t.painted === 'cloverhills') drawCloverFront(ctx, map, cam, width, height, time);
   if (t.painted === 'harbor') drawHarborFront(ctx, map, cam, width, height, time);
   if (t.painted === 'coinbridge') drawCoinFront(ctx, map, cam, width, height, time);
+  if (t.painted === 'lanternlagoon') drawLanternFront(ctx, map, cam, width, height, time);
   if (t.painted === 'embercrag') drawCragFront(ctx, map, cam, width, height, time);
   if (t.painted === 'shrinepath') drawShrineFront(ctx, map, cam, width, height, time);
   if (t.painted === 'moonlitridge') drawRidgeFront(ctx, map, cam, width, height, time);
@@ -6189,6 +6157,7 @@ BEHIND_GROUND.push(drawPetalGround);
 BEHIND_GROUND.push(drawCloverGround);
 BEHIND_GROUND.push(drawHarborGround);
 BEHIND_GROUND.push(drawCoinGround);
+BEHIND_GROUND.push(drawLanternGround);
 BEHIND_GROUND.push(drawWoodsGround);
 BEHIND_GROUND.push(drawGladeGround);
 BEHIND_GROUND.push(drawWindyGround);
@@ -6306,6 +6275,7 @@ function drawSceneBackRaw(ctx, map, cam, width, height, time, nearPortalId, stre
     else if (t.painted === 'cloverhills') drawCloverBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'harbor') drawHarborBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'coinbridge') drawCoinBack(g, t, cam, width, height, time, layerY, air, map);
+    else if (t.painted === 'lanternlagoon') drawLanternBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'woods') drawWoodsBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'glade') drawGladeBack(g, t, cam, width, height, time, layerY, air, map);
     else if (t.painted === 'windycanyon') drawWindyBack(g, t, cam, width, height, time, layerY, air, map);
@@ -6371,7 +6341,7 @@ function drawSceneBackRaw(ctx, map, cam, width, height, time, nearPortalId, stre
       veil = null;
     }
     // (A painted backdrop lays its own haze at each plane's foot.)
-    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'petalmeadow' && t.painted !== 'cloverhills' && t.painted !== 'harbor' && t.painted !== 'coinbridge' && t.painted !== 'woods' && t.painted !== 'glade' && t.painted !== 'windycanyon' && t.painted !== 'embercrag' && t.painted !== 'moonlitridge' && t.painted !== 'moonleafgrove' && t.painted !== 'twilightruins' && t.painted !== 'shrinepath' && t.painted !== 'teaterraces' && t.painted !== 'crystalcave' && t.painted !== 'serpentsprings' && t.painted !== 'frozenpeak' && t.painted !== 'bottlegarden' && t.painted !== 'skygarden' && t.painted !== 'starfall' && t.painted !== 'dawnbeach' && t.painted !== 'practicefield' && t.painted !== 'sunnydock' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
+    if (t.painted !== 'forest' && t.painted !== 'meadow' && t.painted !== 'canyon' && t.painted !== 'hollowgate' && t.painted !== 'hollowtrunk' && t.painted !== 'rootroom' && t.painted !== 'manorgate' && t.painted !== 'sprout' && t.painted !== 'petalmeadow' && t.painted !== 'cloverhills' && t.painted !== 'harbor' && t.painted !== 'coinbridge' && t.painted !== 'lanternlagoon' && t.painted !== 'woods' && t.painted !== 'glade' && t.painted !== 'windycanyon' && t.painted !== 'embercrag' && t.painted !== 'moonlitridge' && t.painted !== 'moonleafgrove' && t.painted !== 'twilightruins' && t.painted !== 'shrinepath' && t.painted !== 'teaterraces' && t.painted !== 'crystalcave' && t.painted !== 'serpentsprings' && t.painted !== 'frozenpeak' && t.painted !== 'bottlegarden' && t.painted !== 'skygarden' && t.painted !== 'starfall' && t.painted !== 'dawnbeach' && t.painted !== 'practicefield' && t.painted !== 'sunnydock' && t.painted !== 'moongarden' && t.painted !== 'gallery' && t.painted !== 'library' && t.painted !== 'canopydoor' && t.painted !== 'brambletunnels' && t.painted !== 'rootgate' && t.painted !== 'kitchengarden' && t.painted !== 'watchloft' && t.painted !== 'alderheart' && t.painted !== 'hallway' && t.painted !== 'manorroof' && !['aquagate', 'aquakelp', 'aquahall', 'aquaabyss'].includes(t.painted)) drawHaze(g, t, width, map.groundY - cam.y);
   };
   backdrop(ctx);
   drawDrift(ctx, t, cam, width, height, time, 'back');
