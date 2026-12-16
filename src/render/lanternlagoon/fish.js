@@ -217,10 +217,8 @@ export const octohead = () => piece('ll:octohead', [-64, -156, 64, -64], (P) => 
   const cl = { clip: s };
   hoops(P, s, [[[-30, -152], [-42, -112], [-32, -70]], [[0, -154], [0, -112], [0, -68]], [[30, -152], [42, -112], [32, -70]]], C, { a: 0.4 });
   P.detail(ell(0, -154, 64, 16), rgba(C[3], 0.42), { ...cl, blur: 4 });
-  for (const [x, y, r] of [[-40, -134, 5], [-27, -141, 3], [-12, -134, 4], [8, -142, 3], [24, -134, 5], [40, -138, 3.4], [-48, -120, 2.6], [48, -121, 3], [0, -125, 2.2]]) {
-    P.detail(ell(x, y, r, r * 0.9), '#fffbe8', cl);
-    P.detail(ell(x, y, r * 0.5, r * 0.45), rgba(C[2], 0.8), cl);
-  }
+  // (freckles: few, plain and well apart)
+  for (const [x, y, r] of [[-38, -132, 5], [-6, -137, 4], [30, -133, 5]]) P.detail(ell(x, y, r, r * 0.86), rgba('#fffbe8', 0.75), { ...cl, blur: 0.5 });
   for (const [x, y] of OCTOPUS.eyes) {
     eye(P, x, y, 9.4, DYE.gold, { look: [0, 2.4], lw: 1.8 });
   }
@@ -342,10 +340,8 @@ export const jellybell = () => piece('ll:jellybell', [-46, -58, 46, 16], (P) => 
   paper(P, s, C, [-40, -50, 40, 9], { light: [0, -8, 52], lw: 1.8, seed: 19, fibres: 12 });
   hoops(P, s, [[[-30, 3], [-31, -20], [-12, -50]], [[-11, 4], [-13, -22], [-3, -52]], [[11, 4], [13, -22], [3, -52]], [[30, 3], [31, -20], [12, -50]]], C, { a: 0.5, w: 1.3 });
   P.detail(poly(cr([[-42, 0], [0, 4], [42, 0], [42, 18], [-42, 18]], true, 5)), rgba(DYE.rose[2], 0.6), { clip: s, blur: 2.4 });
-  for (const [x, y, r] of [[-18, -33, 4], [0, -39, 4.6], [18, -33, 4], [-9, -24, 2.4], [9, -24, 2.4], [-27, -18, 3], [27, -18, 3]]) {
-    P.detail(ell(x, y, r, r * 0.86), '#fffdf2', { clip: s });
-    P.detail(ell(x, y, r * 0.5, r * 0.42), C[2], { clip: s });
-  }
+  // (a few plain pale spots, well apart: never ringed, they read as a crowd of holes)
+  for (const [x, y, r] of [[-20, -31, 4], [2, -38, 4.6], [22, -27, 3.6]]) P.detail(ell(x, y, r, r * 0.86), rgba('#fffdf2', 0.85), { clip: s, blur: 0.5 });
 }, SOFT);
 export const jellybasket = (w) => piece(`ll:jellybasket:${w}`, [-w / 2 - 8, -5, w / 2 + 8, 22], (P) => {
   const h = w / 2;
