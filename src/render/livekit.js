@@ -1,8 +1,7 @@
 // Small things every painted map needs to feel alive (plumbing only: no look of its own): what a map remembers from one
 // frame to the next, values that ease, things that swing when somebody brushes past, and a few marks drawn live.
 // Each map keeps its memory on `map.live`:  { t, you: {x, y} | null, wind: bool, v: {} }.
-import { TAU, clamp } from './bossart/kit.js';
-import { puff } from './fxkit.js';
+import { TAU, clamp, rgba, mixHex } from './bossart/kit.js';
 import { phase } from './phase.js';
 
 export const vis = (cam, width, x0, x1) => x1 - cam.x > -40 && x0 - cam.x < width + 40;
@@ -80,14 +79,25 @@ export const dot = (ctx, x, y, rx, ry, c, a = 0) => {
   ctx.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), a, 0, TAU);
   ctx.fill();
 };
+// One breath of smoke: light in the middle, its edge melting into the air (no rim, no holes: the player, 2026-12-16).
+function waft(ctx, x, y, r, c, c2) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, c); g.addColorStop(0.4, rgba(mixHex(c, c2, 0.4), 0.62)); g.addColorStop(1, rgba(c2, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+}
+// smoke or steam going up in one soft thread that widens and leans as it climbs (never a row of round bubbles)
 export function steam(ctx, x, y, time, { n = 4, rise = 34, speed = 0.5, r0 = 2, r1 = 6, c = '#ffffff', c2 = '#ece4f6', a = 0.85, sway = 2, seed = 0, lean = 0 } = {}) {
-  for (let k = 0; k < n; k++) {
-    const u = (((time * speed + k / n + seed) % 1) + 1) % 1;
-    ctx.save();
-    ctx.globalAlpha *= Math.min(1, u * 6) * (1 - u) ** 1.2 * a;
-    puff(ctx, x + Math.sin(u * 4 + k * 2) * sway * u + lean * u ** 1.4, y - u * rise * (1 - 0.3 * Math.min(1, lean / 40)), r0 + u * (r1 - r0), c, c2, u > 0.55 ? (u - 0.55) / 0.45 : 0, k * 0.37);
-    ctx.restore();
+  const m = n * 4;
+  ctx.save();
+  const A = ctx.globalAlpha;
+  for (let k = 0; k < m; k++) {
+    const u = (((time * speed + k / m + seed) % 1) + 1) % 1;
+    const w = Math.sin(u * 5 - time * speed * 3 + seed * 9) * sway * u * 1.6 + ((((k * 0.618 + seed) % 1) + 1) % 1 - 0.5) * r1 * 0.9 * u;
+    ctx.globalAlpha = A * 0.62 * Math.min(1, u * 7) * (1 - u) ** 1.1 * a;
+    waft(ctx, x + w + lean * u ** 1.4, y - u * rise * (1 - 0.3 * Math.min(1, lean / 40)), (r0 + u * (r1 - r0)) * 1.75, c, c2);
   }
+  ctx.restore();
 }
 // a four-pointed glint
 export function star(ctx, x, y, r, a, c = '255,255,255') {
