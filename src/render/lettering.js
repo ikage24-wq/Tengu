@@ -98,25 +98,13 @@ export const STYLES = {
   ccSmall: { font: [700, 'normal', 'Bodoni Moda', 4.6], fill: '#5a3e96', line: null, spacing: 0.9, board: 'none' },
   ccNote: { font: [700, 'normal', 'Mali', 5.5], fill: '#6a46a0', line: null, spacing: 0.2, board: 'none' },
   ccRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#f6f2ff', line: '#4a3e7a', spacing: 0.5, board: 'none' },
-  // Serpent Springs, No Rent: three hands on its signs. Marlo's rent notices in a stern rust-red slab and his own small
-  // pleading hand; Grandma's bathhouse boards in a round friendly swash and her small neat hand; and the Lamias', who
-  // answer in a looping pink script (no) and sign their own things in gold italic on plum. The road signs a warm cream
-  // serif; the scoreboard in chalk.
-  ssRent: { font: [800, 'normal', 'Fraunces', 6], fill: '#b23a2c', line: null, spacing: 0.5, board: 'none' },
-  ssMarlo: { font: [700, 'normal', 'Mali', 4.6], fill: '#6a4a3a', line: null, spacing: 0.1, board: 'none' },
-  ssNo: { font: [400, 'normal', 'Great Vibes', 10], fill: '#d2407c', line: null, spacing: 0, board: 'none' },
-  ssGran: { font: [700, 'normal', 'Cherry Swash', 7], fill: '#7a4a34', line: null, spacing: 0.4, board: 'none' },
-  ssGranSmall: { font: [700, 'normal', 'Mali', 4.8], fill: '#6a4434', line: null, spacing: 0.2, board: 'none' },
-  ssOcc: { font: [800, 'normal', 'Bodoni Moda', 5.6], fill: '#fff6ee', line: null, spacing: 1.2, board: 'none' },
-  ssLamia: { font: [700, 'italic', 'Cormorant Garamond', 8.5], fill: '#ffe08a', line: null, spacing: 1, board: 'none' },
-  ssLamiaSmall: { font: [700, 'italic', 'Cormorant Garamond', 5.4], fill: '#ffe08a', line: null, spacing: 0.3, board: 'none' },
-  ssAside: { font: [700, 'italic', 'Cormorant Garamond', 4.6], fill: '#ffc8e0', line: null, spacing: 0.1, board: 'none' },
-  ssAside2: { font: [700, 'italic', 'Cormorant Garamond', 5], fill: '#b03a70', line: null, spacing: 0.1, board: 'none' },
-  ssSauna: { font: [800, 'normal', 'Fraunces', 8], fill: '#ffe9c0', line: null, spacing: 1.6, board: 'none' },
-  ssMilk: { font: [700, 'normal', 'Cherry Swash', 5], fill: '#ffffff', line: null, spacing: 0.4, board: 'none' },
-  ssChalk: { font: [700, 'normal', 'Mali', 6], fill: '#f0fff4', line: null, spacing: 0.6, board: 'none' },
-  ssChalkBig: { font: [700, 'normal', 'Mali', 11], fill: '#f0fff4', line: null, spacing: 0, board: 'none' },
-  ssRoad: { font: [700, 'normal', 'Alegreya', 8], fill: '#fff6ee', line: '#6a4a52', spacing: 0.5, board: 'none' },
+  // Serpent Springs (render/serpentsprings/): Grandma's round, friendly swash, one letter to a wet bath tile; the same
+  // hand on her enamel taps, her soaps and the best seat; and her neat small writing on paper.
+  ssTile: { font: [700, 'normal', 'Cherry Swash', 11.5], fill: '#2d4f74', line: null, spacing: 0, board: 'none' },
+  ssTap: { font: [700, 'normal', 'Cherry Swash', 7.5], fill: '#fff6ea', line: null, spacing: 0, board: 'none' },
+  ssSoap: { font: [700, 'normal', 'Cherry Swash', 10], fill: '#9a4a6c', line: null, spacing: 1.6, board: 'none' },
+  ssSeat: { font: [700, 'normal', 'Cherry Swash', 8.5], fill: '#fff2d0', line: '#74483a', spacing: 0.6, board: 'none' },
+  ssNote: { font: [700, 'normal', 'Mali', 5], fill: '#6a4434', line: null, spacing: 0, board: 'none' },
   // Frozen Peak (render/frozenpeak/): the snow women's own hand, frosty blue on white boards; their summer signs in a
   // warm holiday red; the snow-cone stall's awning lettering; the summit's star sign in a thin silvery italic.
   fpSummer: { font: [700, 'normal', 'Cherry Swash', 8.5], fill: '#e0604a', line: '#fff8ee', spacing: 0.8, board: 'none' },

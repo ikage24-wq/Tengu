@@ -1,1160 +1,1177 @@
-// Serpent Springs (remade from scratch 2026-12-07 from the player's pick "B", No Rent; docs/remakes/serpent-springs.md;
-// data/maps.js springs, `painted: 'serpentsprings'`). Grandma's bathhouse is the whole map: a tower of bath floors by
-// the waterfall, fed by one jade serpent of a standpipe. The Lamias moved in and don't pay rent (Marlo has asked).
-// Every tub is OCCUPIED. Their answer, pinned over his notices: no.
-//   drawSpringsBack    the far view (back.js; scenery.js)
-//   drawSpringsGround  behind the walkers (scenery.js BEHIND_GROUND; the floor is `painted`): the cliff, the falls'
-//                      sheet, the rooms' walls, the floors and eaves, the roof and the Grand Bath, the ledges, the
-//                      bridge, the yard and the pool, the doors, the standpipe, the ladders, and everything in the rooms
-//   drawSpringsStreet  (town.js drawStreet, every frame): where you and the monsters are, and the story's state
-//   drawSpringsLife    over it (scenery.js drawCritters, still behind the walkers): steam rising straight up from
-//                      every hot thing, the falls' running water, the tap, the lanterns, and what stirs when you pass
-//   drawSpringsFront   in front of the walkers (scenery.js drawSceneFront): the pool's and the Grand Bath's water round
-//                      whoever is in it, the falls' veil over whoever walks behind it
-// Everything still is painted once (bossart/kit.js pieces); only the steam, the water and the moving parts are drawn
-// each frame. Every position is read from the map (layout.js), so whatever the studio moves, this draws there. No wind
-// blows on the island: steam rises straight up and nothing sways by itself; things stir when someone passes.
-import { TAU, rgba, mixHex, drawPiece, drawPieceRows } from '../bossart/kit.js';
-import { rng } from '../sproutvillage/ground.js';
-import { layoutOf, floorBelow, groundY, ledgeDeep, pipeAt, pipeNeck, DECK, BATH, PIPE } from './layout.js';
-import {
-  groundPiece, poolPiece, cliffPiece, cliffAt, TILE, ledgePiece, nubsOf, caveDoorPiece, TUNNEL, roomWallPiece, windowsOf,
-  deckPiece, balconyPiece, bathBackPiece, pipePiece, pipeHeadPiece, PIPE_TILE, collarsOf, ladderPiece, plankPiece,
-  jettyPiece, fallsPiece, fallsMid, fallsHalf, FALLS_TILE, rillPiece, peakDoorPiece, candyDoorPiece, grottoPiece, GROTTO,
-  STRIP, WATER, ROSE, CANDY,
-} from './pieces.js';
-import {
-  frontDoorPiece, deskPiece, DESK_BELL, pricesPiece, shopPiece, tubPiece, TUB, occupiedPiece, basketPiece, linePiece,
-  lineY, LINE, veilPiece, VEILS, bucketsPiece, BUCKET_TOP, cubbiesPiece, pingpongPiece, TABLE, staffPiece, STAFF,
-  staffCardPiece, scalePiece, SCALE, saunaPiece, SAUNA, milkPiece, MILK, chimneyPiece, CHIMNEY, trayPiece, trellisPiece,
-  TRELLIS_ROSES, signPiece, paperLanternPiece, stoneLanternPiece,
-} from './props.js';
-import { drawSpringsFar, glow, twinkle, puff, mote, bubble, flake } from './back.js';
+// Serpent Springs (remade from scratch 2026-12-16; docs/remakes/serpent-springs.md; data/maps/springs.js, `painted:
+// 'serpentsprings'`). Grandma tiled the cliff in a glaze that only shows its colours when it's warm, and wrote the
+// Lamias' bill on it. They're cold-blooded, so nobody ever read it. Your warmth wakes the tiles beside you; a HOT tap
+// wakes them all, and the serpent in them.
+//   drawSpringsBack    the far view (back.js)
+//   drawSpringsGround  the cliff behind, the falls, the piers' tiles
+//   drawSpringsStreet  everything you walk past and stand on; the story's state
+//   drawSpringsLife    running water, steam, what stirs when you pass (still behind the walkers)
+//   drawSpringsFront   the near rims and the water round whoever is in it; the falls' curtain; the glow at night
+// Everything still is painted once (bossart/kit.js pieces). Every position is the map's (layout.js).
+import { paintAhead, drawPiece } from '../bossart/kit.js';
+import { remember, live, toward, near, brush, line, dot, star, ringAt } from '../livekit.js';
+import { phase } from '../phase.js';
+import { liftOffset } from '../../world/physics.js';
+import { layoutOf, LIP, FACE, PIER, BATH } from './layout.js';
+import { C, at, fillAt, hash, rgba } from './paint.js';
+import { wallPieces, drawWalls, spineOf, onSpine, EYE } from './tiles.js';
+import { warmUp, clipWarm, steaming } from './heat.js';
+import { cliffPieces, basinsOf, kerbPiece, sillPiece, quoinPiece, rockPiece, rimPiece, frontRimPiece, FILL } from './land.js';
+import * as T from './things.js';
+import { drawFar, bubble, puffPiece } from './back.js';
 
 let L = null;
-let LKEY = null;
-let STRETCHES = [];
-let STEAM = [];
-let DRIPS = [];
-let STREAKS = [];
-let FLAKES = [];
-let BANK = [];
-let SHAFTS = [];
-let MIST = [];
-let BUBBLES = [];
-let SNOW = [];
-let TRICKLES = [];
-let PAPERS = [];
-let HANG = [];
+let WALLS = [];
+let CLIFF = [];
+let THREADS = [];
 let VIEWH = 360;
-const isSprings = (map) => map?.look?.painted === 'serpentsprings';
-const both = (ctx, pc) => {
-  drawPiece(ctx, pc, 'line');
-  drawPiece(ctx, pc, 'fill');
-};
-const at = (ctx, pc, x, y, r = 0) => {
-  ctx.save();
-  ctx.translate(x, y);
-  if (r) ctx.rotate(r);
-  both(ctx, pc);
-  ctx.restore();
-};
-// Planted: a prop standing on a floor is cut at the floor line (`cut`, local), its body running on below it, so no
-// bottom outline ever shows (the player, 2026-12-06).
-const plant = (ctx, pc, x, y, r = 0, cut = 1) => {
-  ctx.save();
-  ctx.translate(x, y);
-  if (r) ctx.rotate(r);
-  drawPieceRows(ctx, pc, 'line', 0, -1e5, cut);
-  drawPieceRows(ctx, pc, 'fill', 0, -1e5, cut);
-  ctx.restore();
-};
-const vis = (cam, width, x0, x1) => x1 - cam.x > -80 && x0 - cam.x < width + 80;
-const visY = (cam, y0, y1) => y1 - cam.y > -80 && y0 - cam.y < VIEWH + 80;
-const pmod = (a, b) => ((a % b) + b) % b;
-const clamp01 = (u) => Math.max(0, Math.min(1, u));
-const ease = (u) => u * u * (3 - 2 * u);
-const nightOf = (map) => clamp01(((map.night ?? 0) - 0.15) / 0.5);
-// how much steam there is: thin while the springs' warmth is stolen (Chapter 8)
-const warmOf = (map) => (map.spCold ? 0.36 : 1);
-
-// What stirs when someone passes: each thing keeps a little energy, kicked up by whoever is near its floor spot and
-// dying away after they've gone (a swing that damps, a rattle that settles).
-const STIR = new Map();
-let MOVERS = [];
-let LAST = 0;
-let DT = 0;
-function stir(id, x, y, r = 48) {
-  let near = 0;
-  for (const m of MOVERS) {
-    if (Math.abs(m.y - y) > 44) continue;
-    near = Math.max(near, 1 - Math.abs(m.x - x) / r);
-  }
-  const e = Math.max((STIR.get(id) ?? 0) * Math.exp(-DT * 1.5), near);
-  STIR.set(id, e);
-  return e;
-}
-
+const isHere = (map) => map?.look?.painted === 'serpentsprings';
 function use(map) {
-  const lay = layoutOf(map);
-  if (lay.key === LKEY) return;
-  LKEY = lay.key;
-  L = lay;
-  STIR.clear();
-  STRETCHES = [];
-  for (let x = -10; x < L.WIDTH + 10; x += STRIP) STRETCHES.push([x, Math.min(L.WIDTH + 10, x + STRIP)]);
-  const r = rng(53);
-  // ---- where steam rises: { x, y, w (spread), h (how high), s (puff size), per, n, a } ----
-  STEAM = [];
-  const steam = (x, y, w, h, s, o = {}) => STEAM.push({ x, y, w, h, s, per: o.per ?? 4 + r() * 2, n: o.n ?? 3, a: o.a ?? 0.5, off: r() * 9, hot: o.hot ?? true, front: Boolean(o.front) });
-  if (L.POOL) for (let x = L.POOL.x0 + 24; x < L.POOL.x1 - 10; x += 46) steam(x, L.POOL.y - 2, 14, 74, 15, { a: 0.4 });
-  if (L.ROOF) for (let x = L.ROOF.b0 + 30; x < L.ROOF.b1 - 16; x += 58) steam(x, L.ROOF.y + BATH.surf - 2, 18, 96, 17, { a: 0.46 });
-  for (const t of L.TUBS) for (const dx of [-18, 16]) steam(t.x + dx, t.y + TUB.top - 4, 10, 66, 13, { a: 0.5 });
-  if (L.CHIMNEY) steam(L.CHIMNEY.x + CHIMNEY.top[0], L.CHIMNEY.y + CHIMNEY.top[1] - 8, 4, 130, 22, { a: 0.6, n: 4, per: 4.4 });
-  if (L.SAUNA) steam(L.SAUNA.x + SAUNA.door[0] + SAUNA.door[2] / 2, L.SAUNA.y - 100, 20, 50, 11, { a: 0.42 });
-  if (L.FRONTDOOR) steam(L.FRONTDOOR.x, L.FRONTDOOR.y - 76, 22, 44, 9, { a: 0.34, n: 2 });
-  if (L.SHOP) steam(L.SHOP.x - 20, L.SHOP.y - 112, 30, 40, 9, { a: 0.3, n: 2 });
-  if (L.FALLS) {
-    // the mist where the falls land (it is cold water: it stays whatever the springs do)
-    for (const dx of [-0.7, -0.25, 0.25, 0.7]) steam(L.FALLS.x + dx * L.FALLS.w * 0.6, L.FALLS.foot - 8, 16, 60, 22, { a: 0.42, per: 3.4, hot: false });
-    for (const dx of [-0.5, 0.5]) steam(L.FALLS.x + dx * L.FALLS.w * 0.7, L.FALLS.foot - 4, 14, 40, 20, { a: 0.34, per: 3, hot: false, front: true });
-  }
-  // the leaky valve, on the pipe's lowest collar
-  if (L.PIPE) {
-    const cy = collarsOf(L)[0];
-    steam(pipeAt(L, cy) - PIPE.r - 13, cy - 10, 3, 70, 10, { a: 0.6, n: 4, per: 2.2 });
-  }
-  // ---- vents: thin columns of steam off the yard's hot crust and the cliff's warm ledges (never the snowy top) ----
-  const vents = (x0, x1, y) => {
-    for (let x = x0 + 40 + r() * 50; x < x1 - 40; x += (y === L.GY ? 84 : 78) + r() * 56) {
-      if (L.TOWER && y === L.GY && x > L.TOWER.x0 - 30 && x < L.TOWER.x1 + 30) continue;
-      if (L.FALLS && x > L.FALLS.x0 - 30 && x < L.FALLS.x1 + 30) continue;
-      if (L.POOL && y === L.GY && x > L.POOL.x0 - 20 && x < L.POOL.x1 + 20) continue;
-      steam(x, y - 2, 12, 120 + r() * 60, 13, { per: 6.5 + r() * 3, n: 4, a: 0.56 });
-    }
-  };
-  for (const [a, b, y] of L.FLATS) if (y === L.GY) vents(a, b, y);
-  for (const f of L.LEDGES) vents(f.x0, f.x1, f.y);
-  // (inside the bathhouse the steam shows by its cool shade against the pale walls; outside it has only a touch)
-  for (const s of STEAM) s.shade = L.TOWER && s.x > L.TOWER.x0 && s.x < L.TOWER.x1 && s.y > L.TOWER.top && s.y <= L.GY ? 0.8 : 0.3;
-  // ---- the rooms: steam gathered under every ceiling, creeping out along it and thinning; a sunbeam through every
-  // round window with motes of steam turning gold in it; low mist over the wet floors of the bath rooms ----
-  BANK = [];
-  SHAFTS = [];
-  MIST = [];
-  BUBBLES = [];
-  for (const [i, R] of L.ROOMS.entries()) {
-    const w = R.x1 - R.x0;
-    const n = Math.round(w / 46);
-    for (let j = 0; j < n; j++) BANK.push({ room: i, x: R.x0 + 24 + ((w - 48) * (j + r())) / n, y: R.top + DECK.deep + 15 + r() * 24, dir: j % 2 ? 1 : -1, reach: 60 + r() * 70, per: 6.5 + r() * 4.5, off: r(), s: 17 + r() * 10 });
-    for (const q of windowsOf(R.room, w)) {
-      const motes = [];
-      for (let k = 0; k < 17; k++) motes.push({ t: 0.12 + r() * 0.8, s: r() * 1.3 - 0.65, per: 5 + r() * 5, off: r(), size: 3.4 + r() * 2.2 });
-      SHAFTS.push({ room: i, x: R.x0 + q.x, y: R.y + q.y, r: q.r, floor: R.y, motes });
-    }
-    for (let x = R.x0 + 40 + r() * 30; x < R.x1 - 40; x += 58 + r() * 36) MIST.push({ room: i, x, y: R.y, per: 6 + r() * 5, off: r(), s: 26 + r() * 14 });
-    // (the tenants use all the soap too: bath bubbles wander up through every room and pop under the ceiling)
-    const tall = R.y - R.top - DECK.deep;
-    for (let j = Math.round(w / (R.room === 'hall' ? 20 : 26)); j > 0; j--) {
-      const h = 80 + r() * (tall - 140);
-      BUBBLES.push({ room: i, x: R.x0 + 30 + r() * (w - 60), y: R.y - 10 - r() * 50, h, per: h / (11 + r() * 8), off: r(), sw: 3 + r() * 2.5, s: 3.6 + r() * 3.6 });
-    }
-  }
-  // (every tub is a bubble bath)
-  for (const t of L.TUBS) {
-    const i = L.ROOMS.findIndex((R) => t.x > R.x0 && t.x < R.x1 && t.y <= R.y && t.y > R.top);
-    if (i < 0) continue;
-    const top = t.y + TUB.top - 6;
-    const room = top - (L.ROOMS[i].top + DECK.deep) - 30;
-    for (let j = 0; j < 9; j++) {
-      const h = 50 + r() * (room - 50);
-      BUBBLES.push({ room: i, x: t.x + (r() - 0.5) * 64, y: top, h, per: h / (11 + r() * 8), off: r(), sw: 3 + r() * 2.5, s: 3.4 + r() * 3.4 });
-    }
-  }
-  // (and the leaky valve blows them too: bubbles race up the steam lift, so its pull reads)
-  if (L.LIFT) {
-    const d = L.LIFT;
-    const h = d.bottom - d.top - 30;
-    for (let j = Math.round(h / 34); j > 0; j--) BUBBLES.push({ room: -2, x: d.x + (r() - 0.5) * d.w * 0.6, y: d.bottom - 10, h, per: h / (54 + r() * 26), off: r(), sw: 2 + r() * 1.5, s: 3.2 + r() * 3 });
-  }
-  // ---- the hot ground: mist rising a little way off the yard's crust and the cliff's warm ledges (never off the snowy
-  // top, never in the falls or the pool) ----
-  const mist = (x0, x1, y) => {
-    for (let x = x0 + 26 + r() * 30; x < x1 - 26; x += 58 + r() * 40) {
-      if (L.TOWER && y === L.GY && x > L.TOWER.x0 - 10 && x < L.TOWER.x1 + 10) continue;
-      if (L.FALLS && y === L.GY && x > L.FALLS.x0 - 20 && x < L.FALLS.x1 + 20) continue;
-      MIST.push({ room: -1, x, y, per: 6 + r() * 5, off: r(), s: 26 + r() * 14 });
-    }
-  };
-  for (const [a, b, y] of L.FLATS) if (y === L.GY) mist(a, b, y);
-  for (const f of L.LEDGES) mist(f.x0, f.x1, f.y);
-  // ---- the Grand Bath is one big bubble bath: bubbles rise off it into the open air ----
-  if (L.ROOF) for (let j = Math.round((L.ROOF.b1 - L.ROOF.b0) / 20); j > 0; j--) {
-    const h = 70 + r() * 170;
-    BUBBLES.push({ room: -1, x: L.ROOF.b0 + 24 + r() * (L.ROOF.b1 - L.ROOF.b0 - 48), y: L.ROOF.y - 8, h, per: h / (11 + r() * 8), off: r(), sw: 3 + r() * 2.5, s: 3.6 + r() * 3.6 });
-  }
-  // ---- snow in the valley's air, behind everything built: straight down from the cold top of the sky, and gone in
-  // a hiss of steam a little above the hot ground (when the springs go cold it lands) ----
-  SNOW = [];
-  for (let j = Math.round((L.WIDTH * L.GY) / 6200); j > 0; j--) SNOW.push({ x: r() * L.WIDTH, per: (L.GY + 20) / (28 + r() * 16), off: r(), s: 1.7 + r() * 1.3, melt: 46 + r() * 60 });
-  // ---- drips: off the ledges' dripstone nubs, down to the floor below ----
-  DRIPS = [];
-  for (const f of [...L.LEDGES, ...(L.TOPL ? [L.TOPL] : [])]) {
-    for (const nb of nubsOf(f)) {
-      const x = f.x0 + nb.x;
-      const y0 = f.y + ledgeDeep(f, x) + nb.l;
-      const y1 = floorBelow(L, x, y0 + 4);
-      if (y1 - y0 > 30) DRIPS.push({ x, y0, y1, per: 3.2 + r() * 3.6, off: r() * 9 });
-    }
-  }
-  // ---- snowmelt: here and there a nub's drip is a steady thread of meltwater down to the floor below (clear of the
-  // ladders, the doors and the rose trellis) ----
-  TRICKLES = [];
-  const free = (d) => !L.LADDERS.some(([x, top, bottom]) => Math.abs(x - d.x) < 30 && top < d.y1 && bottom > d.y0) && !L.DOORS.some((p) => p.y === d.y1 && Math.abs(p.x - d.x) < 90) && !(L.TRELLIS && L.TRELLIS.y === d.y1 && Math.abs(L.TRELLIS.x - d.x) < 90) && !(L.FALLS && d.x > L.FALLS.x0 - 30 && d.x < L.FALLS.x1 + 30) && !L.STONE.some((s) => s.foot === d.y1 && Math.abs(s.x - d.x) < 40) && !L.SIGNS.some((s) => Math.abs(s.x - d.x) < 50 && Math.abs((s.y ?? d.y1) - d.y1) < 80);
-  for (const d of DRIPS) {
-    if (d.y1 - d.y0 < 150 || !free(d) || TRICKLES.some((t) => Math.abs(t.x - d.x) < 150 && Math.abs(t.y0 - d.y0) < 60)) continue;
-    const gap = 24 + r() * 8;
-    TRICKLES.push({ x: d.x, y0: d.y0, y1: d.y1, gap, per: gap / (60 + r() * 30), off: r() });
-  }
-  DRIPS = DRIPS.filter((d) => !TRICKLES.some((t) => t.x === d.x && t.y0 === d.y0));
-  // ---- the falls' running streaks (q across their width, each at its own speed and place) ----
-  STREAKS = [];
-  if (L.FALLS) {
-    const h = L.FALLS.foot - L.FALLS.top;
-    const n = Math.round(h / 34);
-    for (let i = 0; i < n; i++) STREAKS.push({ q: -0.86 + r() * 1.72, len: 34 + r() * 60, sp: 300 + r() * 160, off: r() * h, w: 1.2 + r() * 2, front: i % 3 === 0 });
-  }
-  // ---- snow glitter over the snowy top (falling straight down, melting as it nears the warm rock) ----
-  FLAKES = [];
-  if (L.TOPL) for (let i = 0; i < 38; i++) FLAKES.push({ x: L.TOPL.x0 + 20 + r() * (L.TOPL.x1 - L.TOPL.x0 - 30), h: 120 + r() * 200, per: 6 + r() * 6, off: r() * 12, s: 1.2 + r() * 1.2 });
-  // ---- the paper lanterns: each hangs from the ceiling over it ----
-  const floors = [...L.DECKS, ...(L.ROOF ? [L.ROOF] : [])];
-  PAPERS = L.PAPER.map((l) => {
-    const ceil = Math.max(...floors.filter((f) => f.y < l.y && l.x >= f.x0 && l.x <= f.x1).map((f) => f.y), l.y - 96);
-    return { ...l, up: Math.round(l.y - ceil - DECK.deep) };
-  });
-  // ---- what hangs on the washing line (dx along it, which veil) ----
-  HANG = [];
-  if (L.LINE) {
-    const r2 = rng(Math.round(L.LINE.x) + 3);
-    for (let dx = -LINE.half + 30; dx < LINE.half - 20; dx += 34 + r2() * 30) {
-      // (nothing hangs right over a tub's curtain ring: it would tangle)
-      if (L.TUBS.some((t) => Math.abs(t.x - (L.LINE.x + dx)) < 44)) continue;
-      HANG.push({ dx, kind: Math.floor(r2() * VEILS.length), ph: r2() * 6 });
-    }
-  }
+  const l = layoutOf(map);
+  if (l === L) return;
+  L = l;
+  WALLS = wallPieces(L);
+  CLIFF = cliffPieces(L);
+  THREADS = basinsOf(L);
 }
-// ---------- behind the walkers ----------
-export function drawSpringsGround(ctx, map, cam, width, time) {
-  if (!isSprings(map)) return;
-  use(map);
-  const open = Boolean(map.spaOpen);
-  ctx.save();
-  ctx.translate(-cam.x, -cam.y);
-  // the east cliff
-  if (vis(cam, width, L.WIDTH - 60, L.WIDTH + 60)) {
-    for (let ty = Math.floor((cam.y - 40) / TILE); ty * TILE < cam.y + VIEWH + 40; ty++) {
-      if (ty * TILE > L.H + 80) break;
-      both(ctx, cliffPiece(L, ty));
-    }
-  }
-  // the falls' sheet, from the snowy top's tip down to the ground
-  const A = L.FALLS;
-  if (A && vis(cam, width, A.x0 - 10, A.x1 + 10)) {
-    const h = A.foot - A.top;
-    const lip = L.TOPL.x0 - A.x;
-    // (each stretch is cut exactly at its rows: the water is see-through, so two stretches must never overlap)
-    for (let ty = Math.max(0, Math.floor((cam.y - A.top - 20) / FALLS_TILE)); ty * FALLS_TILE < Math.min(h, cam.y + VIEWH - A.top + 20); ty++) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(A.x0 - 40, A.top + ty * FALLS_TILE, A.w + 80, Math.min(h, (ty + 1) * FALLS_TILE) - ty * FALLS_TILE);
-      ctx.clip();
-      at(ctx, fallsPiece(A.w, h, ty, lip), A.x, A.top);
-      ctx.restore();
-    }
-  }
-  // the tower: each room's back wall, and what hangs on it
-  const T = L.TOWER;
-  if (T && vis(cam, width, T.x0 - 80, T.x1 + 80)) {
-    for (const R of L.ROOMS) {
-      if (!visY(cam, R.top, R.y)) continue;
-      const half = Math.ceil(T.w / 2);
-      for (const [a, b] of [[0, half], [half, T.w]]) if (vis(cam, width, T.x0 + a, T.x0 + b)) at(ctx, roomWallPiece(R.room, T.w, R.y - R.top, a, b), T.x0, R.y);
-    }
-    if (L.PRICES && visY(cam, L.PRICES.y - 200, L.PRICES.y)) at(ctx, pricesPiece(), L.PRICES.x, L.PRICES.y);
-    if (L.LINE && visY(cam, L.LINE.y - 240, L.LINE.y)) at(ctx, linePiece(), L.LINE.x, L.LINE.y);
-    for (const l of PAPERS) if (vis(cam, width, l.x - 20, l.x + 20) && visY(cam, l.y - l.up, l.y + 30)) at(ctx, paperLanternPiece(l.up), l.x, l.y);
-    // the floors' slabs and eaves; the roof with its valve balcony and the Grand Bath's back
-    for (const d of L.DECKS) if (visY(cam, d.y - 10, d.y + 60)) at(ctx, deckPiece(d.x1 - d.x0), d.x0, d.y);
-    const R = L.ROOF;
-    if (R && visY(cam, R.y - 70, R.y + 90)) {
-      plant(ctx, bathBackPiece(R.b0 - R.x0, R.b1 - R.x0, T.x0 - R.x0 + 8, R.x1 - R.x0 - 4), R.x0, R.y);
-      at(ctx, deckPiece(T.w, R.x0 >= T.x0, !L.PLANKS.some((p) => p.y === R.y && Math.abs(p.x0 - T.x1) < 4)), T.x0, R.y);
-    }
-  }
-  // the cliff's ledges and the snowy top
-  for (const f of L.LEDGES) {
-    if (!vis(cam, width, f.x0 - 20, f.x1 + 20) || !visY(cam, f.y - 30, f.y + 260)) continue;
-    at(ctx, ledgePiece(f, -18, f.x1 - f.x0 + 6), f.x0, f.y);
-  }
-  if (L.TOPL && vis(cam, width, L.TOPL.x0 - 20, L.TOPL.x1 + 20) && visY(cam, L.TOPL.y - 30, L.TOPL.y + 260)) {
-    const f = L.TOPL;
-    at(ctx, ledgePiece(f, -18, f.x1 - f.x0 + 6, { snow: true, brook: brookLen(f) }), f.x0, f.y);
-  }
-  // the plank bridge behind the falls
-  for (const p of L.PLANKS) {
-    if (!vis(cam, width, p.x0, p.x1) || !visY(cam, p.y - 60, p.y + 40)) continue;
-    const len = p.x1 - p.x0;
-    const wet = A ? [A.x0 - p.x0 - 10, A.x1 - p.x0 + 10] : null;
-    const half = Math.round(len / 26) * 13;
-    for (const [a, b] of [[0, half], [half, len]]) at(ctx, plankPiece(len, a, b, wet), p.x0, p.y);
-  }
-  // the yard, the pool's basin, the falls' landing and its rill
-  if (visY(cam, L.GY - 40, L.H + 200)) {
-    const bottom = L.H + 160;
-    for (const [x0, x1] of STRETCHES) if (vis(cam, width, x0, x1)) both(ctx, groundPiece(L, x0, x1, bottom));
-    if (A && vis(cam, width, (L.POOL?.x1 ?? A.x0) - 10, A.x1 + 40)) both(ctx, rillPiece(L));
-  }
-  // the doors
-  for (const d of L.DOORS) {
-    if (!vis(cam, width, d.x - 180, d.x + 180) || !visY(cam, d.y - 460, d.y + 20)) continue;
-    if (d.kind === 'cave') plant(ctx, caveDoorPiece(420, d.x), d.x, d.y);
-    else if (d.kind === 'peak') plant(ctx, peakDoorPiece(), d.x, d.y);
-    else if (d.kind === 'candy') plant(ctx, candyDoorPiece(), d.x, d.y);
-    else if (d.kind === 'grotto') plant(ctx, grottoPiece(Boolean(map.grottoOpen)), d.x, d.y);
-  }
-  // the serpent standpipe up the west wall, its neck and head over the roof
-  // (it goes up behind the valve balcony's planks and comes up through them in a brass flange, planted on them)
-  const pipeSeen = L.PIPE && vis(cam, width, L.PIPE.x - 60, L.PIPE.pour + 40);
-  if (pipeSeen) {
-    for (let ty = Math.floor((Math.max(cam.y - 40, L.ROOF.y - 10)) / PIPE_TILE); ty * PIPE_TILE < Math.min(cam.y + VIEWH + 40, L.PIPE.foot + 14); ty++) {
-      const pc = pipePiece(L, ty);
-      drawPieceRows(ctx, pc, 'line', 0, -1e5, L.PIPE.foot + 1);
-      drawPieceRows(ctx, pc, 'fill', 0, -1e5, L.PIPE.foot + 1);
-    }
-  }
-  if (L.ROOF && T && L.ROOF.x0 < T.x0 && visY(cam, L.ROOF.y - 70, L.ROOF.y + 90) && vis(cam, width, L.ROOF.x0 - 20, T.x0 + 20)) at(ctx, balconyPiece(T.x0 - L.ROOF.x0), L.ROOF.x0, L.ROOF.y);
-  if (pipeSeen && visY(cam, L.PIPE.top - 30, L.ROOF.y + 10)) {
-    const pc = pipeHeadPiece(L);
-    drawPieceRows(ctx, pc, 'line', 0, -1e5, L.ROOF.y + 1);
-    drawPieceRows(ctx, pc, 'fill', 0, -1e5, L.ROOF.y + 1);
-  }
-  // the bamboo ladders
-  for (const [x, top, bottom] of L.LADDERS) if (vis(cam, width, x - 20, x + 20) && visY(cam, top - 20, bottom + 10)) plant(ctx, ladderPiece(bottom - top), x, top, 0, bottom - top + 1);
-  // the jetty over the pool
-  if (L.JETTY && L.POOL && vis(cam, width, L.JETTY.x0 - 20, L.JETTY.x1 + 20) && visY(cam, L.JETTY.y - 30, L.POOL.bed + 10)) {
-    const deep = L.POOL.bed - L.JETTY.y;
-    plant(ctx, jettyPiece(L.JETTY.x1 - L.JETTY.x0, deep, Math.max(8, L.POOL.x0 - L.JETTY.x0 + 26)), L.JETTY.x0, L.JETTY.y, 0, deep + 1);
-  }
-  // what stands in the rooms and the yards
-  const put = (o, half, tall, fn) => o && vis(cam, width, o.x - half, o.x + half) && visY(cam, o.y - tall, o.y + 12) && fn(o);
-  put(L.FRONTDOOR, 60, 156, (o) => plant(ctx, frontDoorPiece(open), o.x, o.y));
-  put(L.SHOP, 82, 150, (o) => plant(ctx, shopPiece(open), o.x, o.y));
-  put(L.DESK, 52, 78, (o) => plant(ctx, deskPiece(), o.x, o.y));
-  put(L.STAFF, 42, 132, (o) => plant(ctx, staffPiece(), o.x, o.y));
-  put(L.CUBBIES, 48, 90, (o) => plant(ctx, cubbiesPiece(), o.x, o.y));
-  put(L.SAUNA, 88, 154, (o) => plant(ctx, saunaPiece(), o.x, o.y));
-  put(L.MILK, 36, 104, (o) => plant(ctx, milkPiece(), o.x, o.y));
-  put(L.SCALE, 28, 82, (o) => plant(ctx, scalePiece(), o.x, o.y));
-  put(L.PINGPONG, 64, 62, (o) => plant(ctx, pingpongPiece(), o.x, o.y));
-  for (const t of L.TUBS) put(t, 60, 128, (o) => plant(ctx, tubPiece(o.n ?? 0), o.x, o.y));
-  put(L.BASKET, 30, 38, (o) => plant(ctx, basketPiece(), o.x, o.y));
-  put(L.BUCKETS, 30, 52, (o) => plant(ctx, bucketsPiece(), o.x, o.y));
-  put(L.CHIMNEY, 38, 168, (o) => plant(ctx, chimneyPiece(), o.x, o.y));
-  put(L.TRELLIS, 52, 132, (o) => plant(ctx, trellisPiece(), o.x, o.y));
-  for (const s of L.SIGNS) put(s, 36, 96, (o) => plant(ctx, signPiece(o.say), o.x, o.y));
-  for (const s of L.STONE) if (vis(cam, width, s.x - 20, s.x + 20) && visY(cam, s.foot - 60, s.foot + 12)) plant(ctx, stoneLanternPiece(), s.x, s.foot);
-  ctx.restore();
-}
-// how far along the snowy top its brook runs (from its tip in): to just short of the first thing standing on it
-const brookLen = (f) => Math.round(Math.min(f.x1 - f.x0 - 60, Math.max(40, Math.min(...L.LADDERS.filter(([, t]) => t === f.y).map(([x]) => x - f.x0 - 40), ...L.STONE.filter((s) => s.foot === f.y).map((s) => s.x - f.x0 - 30), 220))));
-
-export function drawSpringsStreet(ctx, map, cam, width, time, hero = {}) {
-  if (!isSprings(map)) return false;
-  use(map);
-  springsState(map, hero);
-  map.spMobs = (hero.mobs ?? []).filter((m) => m.hp > 0 && !m.def?.fly).map((m) => ({ x: m.x, y: m.y }));
-  return false;
-}
-// The story's state at the springs: where you are; whether their warmth is stolen (Chapter 8, from the moment the
-// springs go cold until Lilith's fight is won: thin steam, the tap a sad drip, the warmth running rose-pink to her
-// grotto); whether the bathhouse is open again (after Marlo's Spa Day: the front door open, the gift shop open); whether
-// the rose arch behind the falls is open (the story opens it).
-export function springsState(map, hero = {}) {
-  map.spYou = hero.x != null ? { x: hero.x, y: hero.y ?? layoutOf(map).GY } : null;
-  map.spCold = Boolean(hero.springsCold);
-  map.spaOpen = Boolean(hero.spaOpen);
-  map.grottoOpen = Boolean(hero.grottoOpen);
-}
-
-// ---------- the far view ----------
-export function drawSpringsBack(ctx, t, cam, width, height, time, layerY, air, map) {
-  if (!isSprings(map)) return;
-  use(map);
-  VIEWH = height;
-  drawSpringsFar(ctx, cam, width, height, time, map, L);
-  snowAt(ctx, cam, width, time, map);
-}
-
-// ---------- over it all (behind the walkers) ----------
-// One column of steam: soft puffs rising straight up, growing and thinning as they go.
-function steamAt(ctx, s, time, k) {
-  const n = s.n + 2;
-  for (let j = 0; j < n; j++) {
-    const u = pmod(time / s.per + j / n + s.off, 1);
-    const e = 1 - (1 - u) * (1 - u);
-    const dx = (((j * 7 + Math.floor(s.off * 10)) % 5) / 4 - 0.5) * s.w;
-    puff(ctx, s.x + dx, s.y - e * s.h, s.s * (0.7 + 1.1 * u), s.a * k * 0.8 * Math.sin(u * Math.PI), s.shade ?? 0);
-  }
-}
-// A bath bubble on its way up: fading in off the suds, wobbling a little, swelling and gone where it pops.
-function bubbleAt(ctx, b, time) {
-  const u = pmod(time / b.per + b.off, 1);
-  const pop = clamp01((u - 0.95) / 0.05);
-  bubble(ctx, b.x + 5 * Math.sin(TAU * (time / b.sw + b.off)), b.y - u * b.h, b.s * (0.7 + 0.3 * Math.min(1, u * 6)) * (1 + 0.5 * pop), Math.min(1, u * 12) * (1 - pop));
-}
-// The valley's snow (drawn on the screen, behind everything built).
-function snowAt(ctx, cam, width, time, map) {
-  const cold = Boolean(map.spCold);
-  const k = 1 - 0.35 * nightOf(map);
-  for (const f of SNOW) {
-    if (!vis(cam, width, f.x - 12, f.x + 12)) continue;
-    const y = (L.GY + 20) * pmod(time / f.per + f.off, 1) - 20;
-    if (!visY(cam, y - 80, y + 30)) continue;
-    const end = cold ? L.GY - 3 : L.GY - f.melt;
-    const d = end - y;
-    if (d > 0) flake(ctx, f.x - cam.x, y - cam.y, f.s, k * Math.min(1, d / (cold ? 8 : 36)));
-    else if (!cold) {
-      const dt = (-d * f.per) / (L.GY + 20);
-      if (dt < 2.4) puff(ctx, f.x - cam.x, end - cam.y - dt * 10, 4 + dt * 3.4, 0.6 * (1 - dt / 2.4), 0.36);
-    }
-  }
-}
-// A low flat puff of mist (a puff drawn wide), rising a little and widening as it thins.
-function mistAt(ctx, m, time, k, shade) {
-  const u = pmod(time / m.per + m.off, 1);
-  const ry = 8 + u * 6;
-  ctx.save();
-  ctx.translate(m.x, m.y - 6 - u * 17);
-  ctx.scale((m.s * (0.8 + 0.7 * u)) / ry, 1);
-  puff(ctx, 0, 0, ry, 0.5 * k * Math.sin(u * Math.PI), shade);
-  ctx.restore();
-}
-
-// A long soft wisp of steam (a puff drawn tall and thin).
-function wisp(ctx, x, y, rx, ry, a) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(rx / ry, 1);
-  puff(ctx, 0, 0, ry, a);
-  ctx.restore();
-}
-function drop(ctx, x, y, s, a, c = '#e8fbff') {
-  if (a <= 0.01) return;
-  ctx.fillStyle = rgba(c, a);
-  ctx.beginPath();
-  ctx.ellipse(x, y, s, s * 1.5, 0, 0, TAU);
-  ctx.fill();
-}
-function ring(ctx, x, y, r, t, c, a = 0.55) {
-  for (let k = 0; k < 2; k++) {
-    const u = pmod(t / 1.8 + k / 2, 1);
-    ctx.strokeStyle = rgba(c, a * (1 - u));
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.ellipse(x, y, r + u * 16, 1.4 + u * 2.4, 0, 0, TAU);
-    ctx.stroke();
-  }
-}
-// The falls' running streaks (in the falls' own frame): soft pale strokes sliding down its fan.
-function fallStreaks(ctx, A, lip, time, cam, front) {
-  const h = A.foot - A.top;
-  const v0 = cam.y - A.top - 100;
-  const v1 = cam.y + VIEWH - A.top + 20;
-  ctx.lineCap = 'round';
-  for (const s of STREAKS) {
-    if (s.front !== front) continue;
-    const y = pmod(s.off + time * s.sp, h + s.len) - s.len;
-    if (y > v1 || y + s.len < v0) continue;
-    const ya = Math.max(0, y);
-    const yb = Math.min(h, y + s.len);
-    if (yb - ya < 6) continue;
-    const xa = fallsMid(lip, ya) + s.q * fallsHalf(A.w, ya);
-    const ym = (ya + yb) / 2;
-    const xm = fallsMid(lip, ym) + s.q * fallsHalf(A.w, ym);
-    const xb = fallsMid(lip, yb) + s.q * fallsHalf(A.w, yb);
-    ctx.strokeStyle = rgba('#ffffff', front ? 0.4 : 0.5);
-    ctx.lineWidth = s.w + 0.6;
-    ctx.beginPath();
-    ctx.moveTo(xa, ya);
-    ctx.quadraticCurveTo(xm * 2 - (xa + xb) / 2, ym, xb, yb);
-    ctx.stroke();
-  }
-}
-
-export function drawSpringsLife(ctx, map, cam, width, height, time) {
-  if (!isSprings(map)) return;
-  use(map);
-  VIEWH = height;
-  DT = Math.max(0, Math.min(0.1, time - LAST));
-  LAST = time;
-  MOVERS = [...(map.spYou ? [map.spYou] : []), ...(map.spMobs ?? [])];
-  const night = nightOf(map);
-  const warm = warmOf(map);
-  const open = Boolean(map.spaOpen);
-  const A = L.FALLS;
-  const T = L.TOWER;
-  ctx.save();
-  ctx.translate(-cam.x, -cam.y);
-  const seen = (x, y, rx = 80, up = 160, dn = 40) => vis(cam, width, x - rx, x + rx) && visY(cam, y - up, y + dn);
-
-  // ---- the windows at night: deep blue glass ----
-  if (T && night > 0.02) {
-    for (const R of L.ROOMS) {
-      if (!visY(cam, R.top, R.y)) continue;
-      for (const q of windowsOf(R.room, T.w)) {
-        ctx.fillStyle = rgba('#22366a', night * 0.72);
-        ctx.beginPath();
-        ctx.arc(T.x0 + q.x, R.y + q.y, q.r, 0, TAU);
-        ctx.fill();
-      }
-    }
-  }
-  // ---- inside the bathhouse, room by room (kept inside its walls): the sunbeams and their gold motes, the steam
-  // under the ceiling, the mist over the wet floors ----
-  if (T && vis(cam, width, T.x0, T.x1)) {
-    for (const [i, R] of L.ROOMS.entries()) {
-      if (!visY(cam, R.top, R.y)) continue;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(R.x0 + DECK.post, R.top + DECK.deep, R.x1 - R.x0 - DECK.post * 2, R.y - R.top - DECK.deep);
-      ctx.clip();
-      const day = 1 - night;
-      for (const sh of SHAFTS) {
-        if (sh.room !== i || day < 0.05 || !vis(cam, width, sh.x - 40, sh.x + 140)) continue;
-        // (the sun is in the west: the beam slants down to the east, widening a little, thinning toward the floor)
-        const len = sh.floor - sh.y - 4;
-        const [dx, dy] = [len * 0.56, len];
-        const [nx, ny] = [0.87, -0.49];
-        for (const [wd, al] of [[1, 0.07], [0.78, 0.07], [0.5, 0.08]]) {
-          const g = ctx.createLinearGradient(sh.x, sh.y, sh.x + dx, sh.y + dy);
-          g.addColorStop(0, rgba('#fff2b4', al * 1.5 * day));
-          g.addColorStop(1, rgba('#fff2b4', al * 0.4 * day));
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.moveTo(sh.x - nx * sh.r * wd, sh.y - ny * sh.r * wd);
-          ctx.lineTo(sh.x + nx * sh.r * wd, sh.y + ny * sh.r * wd);
-          ctx.lineTo(sh.x + dx + nx * sh.r * wd * 1.25, sh.y + dy + ny * sh.r * wd * 1.25);
-          ctx.lineTo(sh.x + dx - nx * sh.r * wd * 1.25, sh.y + dy - ny * sh.r * wd * 1.25);
-          ctx.closePath();
-          ctx.fill();
-        }
-        for (const m of sh.motes) {
-          const u = pmod(time / m.per + m.off, 1);
-          const x = sh.x + dx * m.t + nx * sh.r * m.s;
-          const y = sh.y + dy * m.t + ny * sh.r * m.s - u * 30;
-          mote(ctx, x, y, m.size * (0.8 + 0.4 * Math.sin(u * Math.PI)), 0.85 * day * warm ** 0.5 * Math.sin(u * Math.PI));
-        }
-      }
-      for (const b of BANK) {
-        if (b.room !== i || !vis(cam, width, b.x - 160, b.x + 160)) continue;
-        const u = pmod(time / b.per + b.off, 1);
-        puff(ctx, b.x + b.dir * u * b.reach, b.y - 3 * Math.sin(u * Math.PI), b.s * (0.75 + 0.7 * u), 0.7 * warm * Math.sin(u * Math.PI), 0.62);
-      }
-      for (const m of MIST) if (m.room === i && vis(cam, width, m.x - 70, m.x + 70)) mistAt(ctx, m, time, warm * 0.9, 0.5);
-      for (const b of BUBBLES) if (b.room === i && vis(cam, width, b.x - 20, b.x + 20)) bubbleAt(ctx, b, time);
-      ctx.restore();
-    }
-  }
-  // ---- the hot ground's mist ----
-  for (const m of MIST) if (m.room < 0 && vis(cam, width, m.x - 70, m.x + 70) && visY(cam, m.y - 60, m.y + 10)) mistAt(ctx, m, time, warm, 0.3);
-  if (!map.spCold) for (const b of BUBBLES) if (b.room < 0 && vis(cam, width, b.x - 20, b.x + 20) && visY(cam, b.y - b.h - 20, b.y + 10)) bubbleAt(ctx, b, time);
-  // ---- the falls: their running water, the brook over the tip, the foam where they land ----
-  if (A && vis(cam, width, A.x0 - 40, A.x1 + 40)) {
-    const lip = L.TOPL.x0 - A.x;
+const mod = (a, n) => ((a % n) + n) % n;
+const ease = (u) => u * u * (3 - 2 * u);
+const clamp01 = (u) => Math.max(0, Math.min(1, u));
+const state = (map) => live(map).v;
+// is any of this box on screen?
+const sees = (cam, width) => (x0, y0, x1, y1) => x1 > cam.x - 30 && x0 < cam.x + width + 30 && y1 > cam.y - 30 && y0 < cam.y + VIEWH + 30;
+const walkers = (map) => [...(map.live.you ? [map.live.you] : []), ...(state(map).mobs ?? [])];
+// steam: soft banks that swell and thin as they climb, each on its own way up
+function steam(ctx, x, y, time, { n = 4, rise = 40, speed = 0.4, r1 = 8, a = 0.8, sway = 4, seed = 0, lean = 0 } = {}) {
+  for (let k = 0; k < n; k++) {
+    const u = mod(time * speed + k / n + seed, 1);
+    const s = (0.25 + u * 0.85) * r1 * 0.042;
     ctx.save();
-    ctx.translate(A.x, A.top);
-    fallStreaks(ctx, A, lip, time, cam, false);
+    ctx.globalAlpha *= Math.min(1, u * 5) * (1 - u) * a * 1.5;
+    ctx.translate(x + Math.sin(u * 4.4 + k * 2 + seed * 9) * sway * (0.3 + u) + lean * u, y - u * rise);
+    ctx.scale(s * (k % 2 ? -1 : 1), s * 1.15);
+    drawPiece(ctx, puffPiece(k % 3), 'fill');
     ctx.restore();
-    if (visY(cam, A.top - 20, A.top + 30)) {
-      // the brook's glints running to the tip
-      const f = L.TOPL;
-      const len = brookLen(f);
-      for (let q = 0; q < 4; q++) {
-        const u = pmod(time * 0.5 + q / 4, 1);
-        drop(ctx, f.x0 + len * (1 - u), f.y + 0.6, 2.4, 0.8 * Math.sin(u * Math.PI), '#ffffff');
+  }
+}
+const inMap = (ctx, cam, draw) => {
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+  draw();
+  ctx.restore();
+};
+const faded = (ctx, a, draw) => {
+  if (a < 0.02) return;
+  ctx.save();
+  ctx.globalAlpha *= a;
+  draw();
+  ctx.restore();
+};
+
+export function drawSpringsBack(ctx, t, cam, width, height, time, layerY, air, map) {
+  if (!isHere(map)) return;
+  use(map);
+  VIEWH = height;
+  drawFar(ctx, t, cam, width, height, time, map, L);
+}
+
+// ---------- behind: the cliff, the falls, the piers ----------
+export function drawSpringsGround(ctx, map, cam, width, time) {
+  if (!isHere(map)) return;
+  use(map);
+  live(map, time);
+  paintAhead(ctx, map, cam, still);
+  inMap(ctx, cam, () => {
+    const see = sees(cam, width);
+    for (const c of CLIFF) if (see(c.x, c.y, c.x1, c.y1)) fillAt(ctx, c.pc, c.x, c.y);
+    const cold = state(map).cold;
+    for (const b of THREADS) {
+      if (!see(b.x - b.w / 2, b.y - 8, b.x + b.w / 2, b.y + b.h)) continue;
+      for (let k = 0; k < (cold ? 1 : 3); k++) {
+        const u = mod(time * 0.5 + hash(b.s, k), 1);
+        const x = b.x + (hash(k, b.s) - 0.5) * b.w * 0.7;
+        line(ctx, [[x, b.y + 7 + u * b.h * 0.4], [x, b.y + 13 + u * b.h * 0.5]], `rgba(255,255,255,${0.8 * Math.sin(u * Math.PI)})`, 2);
       }
+      const v = mod(time * 0.12 + hash(b.s, 8), 1);
+      dot(ctx, b.x + (v - 0.5) * b.w * 0.7, b.y - 0.6, 9, 1, `rgba(255,255,255,${0.8 * Math.sin(v * Math.PI)})`);
     }
-    if (visY(cam, A.foot - 80, A.foot + 20)) {
-      // foam: soft white heaps breathing along the pan, droplets hopping out of it in round arcs
-      for (let q = 0; q < 6; q++) {
-        const x = A.x0 + 6 + ((A.w - 12) * q) / 5;
-        const b = 0.5 + 0.5 * Math.sin(time * 5 + q * 1.9);
-        puff(ctx, x, A.foot - 3 - b * 3, 11 + b * 5, 0.8);
-      }
-      for (let q = 0; q < 5; q++) {
-        const per = 0.9 + q * 0.13;
-        const u = pmod(time + q * 0.37, per) / per;
-        const dir = q % 2 ? 1 : -1;
-        drop(ctx, A.x + dir * (20 + q * 9) + dir * u * 22, A.foot - 4 - Math.sin(u * Math.PI) * (16 + q * 3), 1.7, 0.9 * (1 - u * u));
-      }
-      // the rill running west to the pool: glints sliding along it
-      if (L.POOL) {
-        const x0 = L.POOL.x1;
-        const x1 = A.x0 - 12;
-        for (let q = 0; q < 4; q++) {
-          const u = pmod(time * 0.45 + q / 4, 1);
-          drop(ctx, x1 + (x0 - x1) * u, L.GY + 2.4, 1.3, 0.85 * Math.sin(u * Math.PI), '#ffffff');
-        }
-      }
-    }
-  }
-  // ---- the tap: the serpent's head pouring into the Grand Bath (a sad drip while the springs are cold) ----
-  if (L.PIPE && L.ROOF) {
-    const neck = pipeNeck(L);
-    const [hx, hy] = neck[neck.length - 1];
-    const sy = L.ROOF.y + BATH.surf;
-    if (seen(hx, sy, 60, 120)) {
-      const x = hx + 1;
-      const y0 = hy + 19;
-      if (map.spCold) {
-        const u = pmod(time, 1.7) / 1.7;
-        if (u < 0.45) drop(ctx, x, y0 + 1, 1 + u * 2.4, 0.9, WATER[1]);
-        else {
-          const v = (u - 0.45) / 0.55;
-          drop(ctx, x, y0 + 2 + v * v * (sy - y0 - 2), 1.9, 0.9, WATER[1]);
-        }
-      } else {
-        const g = ctx.createLinearGradient(x - 4, 0, x + 4, 0);
-        g.addColorStop(0, rgba(WATER[2], 0.85));
-        g.addColorStop(0.45, rgba('#ffffff', 0.95));
-        g.addColorStop(1, rgba(WATER[2], 0.85));
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.moveTo(x - 3.2, y0);
-        ctx.quadraticCurveTo(x - 4.2, (y0 + sy) / 2, x - 3.6 + Math.sin(time * 9) * 0.5, sy);
-        ctx.lineTo(x + 3.6 + Math.sin(time * 9 + 1) * 0.5, sy);
-        ctx.quadraticCurveTo(x + 4.2, (y0 + sy) / 2, x + 3.2, y0);
-        ctx.closePath();
-        ctx.fill();
-        for (let q = 0; q < 3; q++) {
-          const u = pmod(time * 2.2 + q / 3, 1);
-          drop(ctx, x + (q - 1) * 1.4, y0 + u * (sy - y0), 0.9, 0.8 * Math.sin(u * Math.PI), '#ffffff');
-        }
-        puff(ctx, x, sy - 2, 9 + Math.sin(time * 6) * 1.5, 0.8);
-      }
+    theFalls(ctx, map, time, see);
+  });
+}
+// the snowmelt: a sheet of water in long soft strands, parting round the rose arch at its foot
+const PART = 206;
+function theFalls(ctx, map, time, see) {
+  const F = L.FALLS;
+  const x0 = F.x - F.w / 2;
+  const top = L.SNOW.y - 2;
+  const foot = L.GY - PART;
+  if (!see(x0 - 40, top, x0 + F.w + 40, L.GY)) return;
+  const cy = { a: Math.max(top, -1e4), b: foot };
+  const g = ctx.createLinearGradient(x0, 0, x0 + F.w, 0);
+  g.addColorStop(0, '#bfe9ee');
+  g.addColorStop(0.3, '#eafaf8');
+  g.addColorStop(0.6, '#c8eff0');
+  g.addColorStop(1, '#9cd6e2');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x0 + 8, cy.a);
+  ctx.lineTo(x0 + F.w - 6, cy.a);
+  ctx.quadraticCurveTo(x0 + F.w + 4, cy.a + 60, x0 + F.w, cy.a + 160);
+  ctx.lineTo(x0 + F.w, cy.b);
+  ctx.lineTo(x0, cy.b);
+  ctx.lineTo(x0, cy.a + 160);
+  ctx.quadraticCurveTo(x0 - 2, cy.a + 60, x0 + 8, cy.a);
+  ctx.fill();
+  strands(ctx, x0 + 4, F.w - 8, cy.a, cy.b, time, 15, 1);
+}
+// falling water: strands of white and blue, each its own speed and length, easing in and out
+function strands(ctx, x0, w, y0, y1, time, n, seed, a = 1) {
+  const top = Math.max(y0, (VIEWH ? -1e5 : 0));
+  for (let k = 0; k < n; k++) {
+    const x = x0 + ((k + 0.5) / n) * w + (hash(k, seed) - 0.5) * (w / n);
+    const gap = 130 + hash(seed, k) * 120;
+    const l = 50 + hash(k, seed + 2) * 70;
+    const off = mod(time * (230 + hash(k, seed + 1) * 110) + hash(k, seed + 4) * gap, gap);
+    for (let y = top - gap + off; y < y1; y += gap) {
+      const a0 = Math.max(y0, y);
+      const b0 = Math.min(y1, y + l);
+      if (b0 - a0 < 3) continue;
+      line(ctx, [[x, a0], [x, b0]], k % 3 ? `rgba(255,255,255,${0.75 * a})` : `rgba(112,196,214,${0.5 * a})`, 1.6 + hash(k, seed + 3) * 2);
     }
   }
-  // ---- steam, straight up, from every hot thing ----
-  for (const s of STEAM) {
-    if (s.front || !vis(cam, width, s.x - 40, s.x + 40) || !visY(cam, s.y - s.h - 30, s.y + 20)) continue;
-    steamAt(ctx, s, time, s.hot ? warm : 1);
+}
+
+// ---------- everything still, in its order ----------
+function still(ctx, cam, width, height) {
+  const see = sees(cam, width);
+  inMap(ctx, cam, () => {
+    for (const c of CLIFF) if (see(c.x, c.y, c.x1, c.y1)) fillAt(ctx, c.pc, c.x, c.y);
+    drawWalls(ctx, WALLS, false, cam, width, height);
+    drawWalls(ctx, WALLS, true, cam, width, height);
+    for (const p of floors()) floor(ctx, p);
+  });
+}
+const floors = () => [...L.BATHS, ...L.ROCKS, { ...L.SNOW, snow: true }];
+function floor(ctx, p) {
+  if (p.art !== 'bath') return at(ctx, rockPiece(p.w, p.y % 97, p.art === 'snow'), p.x0, p.y);
+  const tiled = L.WALLS.find((w) => w.kind === 'face' && w.name === p.name);
+  const y = tiled.y0;
+  at(ctx, sillPiece(p.w, p.y % 91), p.x0, y + FACE);
+  at(ctx, quoinPiece(FACE, p.y % 89), p.x0 + 5, y);
+  if (p.x1 < L.WIDTH) at(ctx, quoinPiece(FACE, p.y % 83), p.x1 - 5, y);
+  const n = Math.max(1, Math.round(p.w / 300));
+  for (let i = 0; i < n; i++) {
+    const a = Math.round((p.w * i) / n);
+    const b = Math.round((p.w * (i + 1)) / n);
+    at(ctx, kerbPiece(b - a, LIP + 2, (p.y % 79) + i, 0), p.x0 + a, p.y);
   }
-  // the steam lift off the leaky valve's vent: a steady tall column, its puffs racing up (you ride it)
-  if (L.LIFT && vis(cam, width, L.LIFT.x - 60, L.LIFT.x + 60)) {
-    for (const b of BUBBLES) {
-      if (b.room !== -2) continue;
-      const yb = b.y - pmod(time / b.per + b.off, 1) * b.h;
-      if (yb > cam.y - 30 && yb < cam.y + VIEWH + 30) bubbleAt(ctx, b, time);
-    }
-    const d = L.LIFT;
-    const h = d.bottom - d.top;
-    const n = Math.round(h / 46);
-    for (let j = 0; j < n; j++) {
-      const u = pmod(time * 0.5 + j / n, 1);
-      const y = d.bottom - u * h;
-      if (y < cam.y - 40 || y > cam.y + VIEWH + 40) continue;
-      const fade = Math.min(1, u * 8, (1 - u) * 5);
-      puff(ctx, d.x + Math.sin(j * 2.4) * d.w * 0.2, y, d.w * (0.34 + 0.12 * Math.sin(j * 1.3)), 0.5 * fade * (0.6 + 0.4 * warm));
-    }
-    // long soft wisps racing up in it, so its pull reads
-    for (let j = 0; j < 9; j++) {
-      const u = pmod(time * 0.8 + j / 9, 1);
-      const y = d.bottom - u * h;
-      if (y < cam.y - 60 || y > cam.y + VIEWH + 60) continue;
-      const x = d.x + ((j * 37) % 9 - 4) * d.w * 0.07;
-      wisp(ctx, x, y, 5, 26, 0.55 * Math.min(1, u * 8, (1 - u) * 5));
-    }
-    // the vent it comes from: a round brass grate in the yard, and its landing's wet shine
-    if (visY(cam, d.bottom - 20, d.bottom + 10)) puff(ctx, d.x, d.bottom - 6, d.w * 0.5 + Math.sin(time * 7) * 2, 0.7);
-  }
-  // ---- drips off the ledges ----
-  for (const d of DRIPS) {
-    if (!vis(cam, width, d.x - 10, d.x + 10) || !visY(cam, d.y0, d.y1)) continue;
-    const u = pmod(time + d.off, d.per) / d.per;
-    if (u < 0.5) drop(ctx, d.x, d.y0 + 1 + u * 2, 0.9 + u * 1.6, 0.85);
-    else if (u < 0.86) {
-      const v = (u - 0.5) / 0.36;
-      drop(ctx, d.x, d.y0 + 2 + v * v * (d.y1 - d.y0 - 4), 1.6, 0.85);
-    } else {
-      const v = (u - 0.86) / 0.14;
-      ctx.strokeStyle = rgba('#e8fbff', 0.7 * (1 - v));
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.ellipse(d.x, d.y1 - 0.5, 2 + v * 8, 0.8 + v * 1.4, 0, 0, TAU);
-      ctx.stroke();
-    }
-  }
-  // ---- the threads of snowmelt: a thin run of water, glints sliding down it, a ring and a breath of steam where it
-  // lands on the warm rock ----
-  for (const t of TRICKLES) {
-    if (!vis(cam, width, t.x - 14, t.x + 14) || !visY(cam, t.y0, t.y1)) continue;
-    ctx.strokeStyle = rgba('#dff6ff', 0.36);
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(t.x, t.y0);
-    ctx.lineTo(t.x, t.y1 - 1);
-    ctx.stroke();
-    ctx.fillStyle = rgba('#ffffff', 0.85);
-    for (let y = pmod(time / t.per + t.off, 1) * t.gap; y < t.y1 - t.y0 - 4; y += t.gap) {
-      ctx.beginPath();
-      ctx.ellipse(t.x, t.y0 + y, 1.3, 4.4, 0, 0, TAU);
-      ctx.fill();
-    }
-    const v = pmod(time / 1.1 + t.off, 1);
-    ctx.strokeStyle = rgba('#e8fbff', 0.6 * (1 - v));
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.ellipse(t.x, t.y1 - 0.5, 2 + v * 9, 0.8 + v * 1.5, 0, 0, TAU);
-    ctx.stroke();
-    puff(ctx, t.x, t.y1 - 6 - v * 12, 5 + v * 6, 0.4 * warm * Math.sin(v * Math.PI), 0.3);
-  }
-  // ---- snow glitter over the snowy top: straight down, melting as it nears the warm rock ----
-  if (L.TOPL && visY(cam, L.TOPL.y - 340, L.TOPL.y)) {
-    for (const f of FLAKES) {
-      if (!vis(cam, width, f.x - 10, f.x + 10)) continue;
-      const u = pmod(time + f.off, f.per) / f.per;
-      const y = L.TOPL.y - 8 - f.h * (1 - u);
-      const a = Math.min(1, u * 5) * (1 - clamp01((u - 0.8) / 0.2));
-      twinkle(ctx, f.x, y, f.s * (1.3 + 0.5 * Math.sin(time * 3 + f.off)), 0.85 * a);
-    }
-  }
-  // ---- the lanterns: paper ones flicker under the ceilings, stone ones in the yards; all warmer at night ----
-  for (const [i, l] of PAPERS.entries()) {
-    if (!seen(l.x, l.y, 80, 80, 80)) continue;
-    const fl = 0.85 + 0.1 * Math.sin(time * 7.3 + i * 2.1) + 0.05 * Math.sin(time * 13.1 + i);
-    glow(ctx, l.x, l.y + 1, 30 + night * 34, '#ffd890', (0.2 + night * 0.34) * fl * (open ? 1 : 0.8));
-    glow(ctx, l.x, l.y + 1, 9, '#fff6d8', 0.5 * fl);
-  }
-  for (const [i, s] of L.STONE.entries()) {
-    if (!seen(s.x, s.foot, 70, 90, 30)) continue;
-    const fl = 0.8 + 0.14 * Math.sin(time * 6.1 + i * 1.7) + 0.06 * Math.sin(time * 11.7 + i * 3);
-    glow(ctx, s.x, s.foot - 24, 22 + night * 30, '#ffe0a0', (0.22 + night * 0.36) * fl);
-    glow(ctx, s.x, s.foot - 24, 5, '#fffbe4', 0.75 * fl);
-  }
-  // ---- the hall ----
-  const o1 = L.FRONTDOOR;
-  if (o1 && seen(o1.x, o1.y)) {
-    const e = stir('door', o1.x, o1.y, 60);
-    if (!open) {
-      // one more notice slides down the door to the heap now and then, rocking as it goes (sooner when you pass)
-      const per = 8.5;
-      const u = pmod(time + e * 0.0, per) / per;
-      if (u < 0.3) {
-        const v = u / 0.3;
-        const y = o1.y - 58 + ease(v) * 58;
-        const an = Math.sin(v * 9) * 0.34 * (1 - v);
+  return undefined;
+}
+
+// ---------- the street: all you walk past and on ----------
+export function drawSpringsStreet(ctx, map, cam, width, time, hero = {}) {
+  if (!isHere(map)) return false;
+  use(map);
+  remember(map, time, hero, L.GY);
+  const v = state(map);
+  v.mobs = (hero.mobs ?? []).filter((m) => m.hp > 0 && !m.def?.fly).map((m) => ({ x: m.x, y: m.y }));
+  v.cold = Boolean(hero.springsCold);
+  v.open = Boolean(hero.spaOpen);
+  v.rose = Boolean(hero.grottoOpen);
+  const H = warmUp(map, L, time, v.cold);
+  map.skyLights = (map.night ?? 0) > 0.02 ? bright(map, cam, width) : null;
+  inMap(ctx, cam, () => {
+    const see = sees(cam, width);
+    const warm = (kinds) => {
+      drawWalls(ctx, WALLS, false, cam, width, VIEWH, kinds);
+      for (const [grow, a] of [[14, 0.4], [0, 1]]) {
         ctx.save();
-        ctx.translate(o1.x + 18 + Math.sin(v * 9) * 5 + v * 10, y);
-        ctx.rotate(an);
-        ctx.fillStyle = '#fffbf2';
-        ctx.strokeStyle = rgba('#84503e', 0.6);
-        ctx.lineWidth = 0.6;
-        ctx.beginPath();
-        ctx.roundRect(-10, -3.4, 20, 6.8, 1.6);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = rgba('#d45642', 0.7);
-        ctx.fillRect(-6.5, -0.7, 13, 1.4);
+        if (clipWarm(ctx, map, L, time, cam, width, VIEWH, grow)) {
+          ctx.globalAlpha *= a;
+          drawWalls(ctx, WALLS, true, cam, width, VIEWH, kinds);
+        }
         ctx.restore();
       }
-      // the pinned ones lift at their corners as you pass: little pale flickers of paper catching the light
-      if (e > 0.04) for (const [dx, dy, q] of [[-15, -60, 0], [17, -66, 1], [-8, -40, 2], [6, -22, 3], [13, -47, 4]]) twinkle(ctx, o1.x + dx + 14, o1.y + dy + 6, 3 * e * Math.abs(Math.sin(time * 6 + q * 1.3)), 0.8 * e);
-    } else {
-      // open: the warm hall light breathing in the doorway
-      glow(ctx, o1.x, o1.y - 56, 52, '#ffe6b0', 0.2 + 0.06 * Math.sin(time * 1.3));
+    };
+    // the piers stand at the back, with Grandma's wall and her bathhouse
+    warm(['pier']);
+    for (const p of L.PIERS) if (see(p.x - 60, p.top, p.x + 60, p.bottom)) for (const s of [-1, 1]) at(ctx, quoinPiece(p.bottom - p.top - LIP, (p.x + s) % 71), p.x + s * (PIER - 1), p.top + LIP);
+    const M = L.MURAL;
+    if (see(M.x - M.w / 2 - 20, M.y - M.h - 30, M.x + M.w / 2 + 20, M.y)) {
+      warm(['mural']);
+      at(ctx, T.muralFramePiece(M.w, M.h), M.x, M.y);
+      theEye(ctx, map, time, H);
     }
+    theHouse(ctx, map, time, see);
+    // each bath's back rim, and the water's top
+    for (const b of L.BASINS) if (see(b.x0, b.y - 30, b.x1, b.y + 10)) bathBack(ctx, map, b, time);
+    for (const d of L.DOORS) if (see(d.x - 90, d.y - 190, d.x + 90, d.y)) theDoor(ctx, map, d, time);
+    theThings(ctx, map, time, see, H);
+    for (const l of L.LADDERS) if (see(l.x - 14, l.top, l.x + 14, l.bottom)) at(ctx, T.ladderPiece(l.bottom - l.top), l.x, l.top);
+    // the walls under the floors, over the piers' heads
+    warm(['face', 'ground']);
+    for (const p of floors()) if (see(p.x0 - 20, p.y - 14, p.x1 + 20, p.y + 130)) floor(ctx, p);
+    if (see(0, L.GY - 10, L.WIDTH, L.GY + 20)) for (let x = Math.floor(cam.x / 260) * 260; x < Math.min(L.WIDTH, cam.x + width + 20); x += 260) if (x >= 0) at(ctx, kerbPiece(260, LIP + 2, x / 260, 1), x, L.GY);
+    steps(ctx, map, time, see);
+    shimmer(ctx, map, time, H, see);
+  });
+  return true;
+}
+
+// light that shows through the night shade: signs, lamps, doors, windows
+function bright(map, cam, width) {
+  const out = [];
+  const hole = (x, y, r, k = 0.8) => {
+    if (x + r > cam.x && x - r < cam.x + width && y + r > cam.y && y - r < cam.y + VIEWH) out.push({ x: x - cam.x, y: y - cam.y, r, hole: k, glow: false });
+  };
+  const board = (say, x, y) => {
+    const { w } = T.signSize(say);
+    for (let q = -w / 2 + 14; q <= w / 2 - 10; q += 20) hole(x + q, y, 25, 0.72);
+  };
+  for (const s of L.SIGNS) board(s.say, s.x, s.y - SIGNH);
+  for (const d of L.DOORS) {
+    board(d.say, d.x, d.y - DOORSIGN);
+    hole(d.x, d.y - 42, 46, 0.6);
   }
-  const o2 = L.DESK;
-  if (o2 && seen(o2.x, o2.y)) {
-    // the bell rings itself when you pass: two little ring arcs pop off it, a glint on its dome
-    const e = stir('desk', o2.x, o2.y, 50);
-    const [bx, by] = [o2.x + DESK_BELL[0], o2.y + DESK_BELL[1]];
-    if (e > 0.03) {
-      const sh = Math.sin(time * 34) * 1.2 * e;
-      ctx.strokeStyle = rgba('#d0a44c', 0.9 * e);
-      ctx.lineWidth = 1.2;
-      ctx.lineCap = 'round';
-      for (const s of [-1, 1]) for (const k of [0, 1]) {
-        const rr = 11 + k * 5 + (1 - e) * 6;
-        ctx.beginPath();
-        ctx.arc(bx + sh, by + 5, rr, s < 0 ? Math.PI * 1.08 : Math.PI * 1.68, s < 0 ? Math.PI * 1.32 : Math.PI * 1.92);
-        ctx.stroke();
-      }
-    }
-    const g = pmod(time, 5.2) / 5.2;
-    if (g < 0.2) twinkle(ctx, bx - 3, by + 4, 3.4 * Math.sin((g / 0.2) * Math.PI), 0.9);
+  for (const l of L.LAMPS) hole(l.x, l.glow + 2, 26, 0.85);
+  const h = L.HOUSE;
+  if (h) {
+    for (const x of [-110, 112]) hole(h.x + x, h.y - 84, 30, 0.6);
+    if (state(map).open) hole(h.x, h.y - 46, 62, 0.75);
+    for (const x of [-72, 72]) hole(h.x + x, h.y - 96, 28, 0.7);
   }
-  const o3 = L.SHOP;
-  if (o3 && seen(o3.x, o3.y)) {
-    if (open) {
-      glow(ctx, o3.x, o3.y - 78, 60, '#ffe6b0', 0.2 + 0.05 * Math.sin(time * 1.1));
-      for (let q = 0; q < 4; q++) {
-        const u = pmod(time + q * 1.1, 4.4) / 4.4;
-        if (u < 0.22) twinkle(ctx, o3.x - 46 + q * 30, o3.y - 100 + (q % 2) * 24, 3 * Math.sin((u / 0.22) * Math.PI), 0.9);
-      }
-    } else {
-      // its shutter rattles a touch as you pass: pale lines shiver along its slats
-      const e = stir('shop', o3.x, o3.y, 70);
-      if (e > 0.04) {
-        ctx.strokeStyle = rgba('#fff2d8', 0.6 * e);
-        ctx.lineWidth = 0.8;
-        for (let k = 0; k < 4; k++) {
-          const y = o3.y - 98 + k * 14 + Math.sin(time * 30 + k) * 0.8 * e;
-          ctx.beginPath();
-          ctx.moveTo(o3.x - 54, y);
-          ctx.lineTo(o3.x + 54, y);
-          ctx.stroke();
-        }
-      }
-    }
-  }
-  // ---- the small baths' floor ----
-  for (const [i, t] of L.TUBS.entries()) {
-    if (!seen(t.x, t.y)) continue;
-    const e = stir(`tub${i}`, t.x, t.y, 60);
-    at(ctx, occupiedPiece(), t.x + TUB.hook[0], t.y + TUB.hook[1], Math.sin(time * 6.4 + i) * 0.34 * e);
-    // soap bubbles drift up over the curtain and pop; a splash leaps over the rim now and then
-    for (let q = 0; q < 3; q++) {
-      const per = 4.6 + q * 0.9 + i * 0.4;
-      const u = pmod(time + q * 1.7 + i * 2.3, per) / per;
-      const bx = t.x - 22 + q * 22 + Math.sin(u * 5 + q) * 3;
-      const by = t.y + TUB.top - 4 - u * 60;
-      if (u < 0.9) {
-        ctx.strokeStyle = rgba('#ffffff', 0.85 * Math.min(1, u * 6));
-        ctx.lineWidth = 0.9;
-        ctx.beginPath();
-        ctx.arc(bx, by, 2.4 + q * 0.7, 0, TAU);
-        ctx.stroke();
-        ctx.fillStyle = rgba('#ffffff', 0.7);
-        ctx.beginPath();
-        ctx.arc(bx - 0.9, by - 0.9, 0.7, 0, TAU);
-        ctx.fill();
-      } else twinkle(ctx, bx, by, 4 * Math.sin(((u - 0.9) / 0.1) * Math.PI), 0.8);
-    }
-    const su = pmod(time + i * 3.1, 6.2) / 6.2;
-    if (su < 0.12) {
-      const v = su / 0.12;
-      for (const s of [-1, 0, 1]) drop(ctx, t.x - 30 + i * 14 + s * (3 + v * 7), t.y + TUB.rim - 2 - Math.sin(v * Math.PI) * (12 - Math.abs(s) * 4), 1.7, 0.9 * (1 - v * v), WATER[0]);
-    }
-  }
-  if (L.LINE && visY(cam, L.LINE.y - 240, L.LINE.y)) {
-    // the veils on the washing line: still, until someone passes under them
-    for (const [i, hg] of HANG.entries()) {
-      const x = L.LINE.x + hg.dx;
-      if (!vis(cam, width, x - 30, x + 30)) continue;
-      const e = stir(`veil${i}`, x, L.LINE.y, 40);
-      at(ctx, veilPiece(hg.kind), x, L.LINE.y + lineY(hg.dx), Math.sin(time * 4.6 + hg.ph) * 0.2 * e);
-    }
-  }
-  if (L.BASKET && seen(L.BASKET.x, L.BASKET.y)) {
-    const u = pmod(time, 3.8) / 3.8;
-    if (u < 0.2) twinkle(ctx, L.BASKET.x - 10 + (Math.floor(time / 3.8) % 2) * 3, L.BASKET.y - 17, 2.8 * Math.sin((u / 0.2) * Math.PI), 0.95);
-  }
-  if (L.BUCKETS && seen(L.BUCKETS.x, L.BUCKETS.y)) {
-    // a drip from the top bucket into the one below, ringing
-    const o = L.BUCKETS;
-    const u = pmod(time, 2.9) / 2.9;
-    const x = o.x + BUCKET_TOP[0] + 11;
-    const y = o.y + BUCKET_TOP[1];
-    if (u < 0.4) drop(ctx, x, y + 3 + u * 2, 0.8 + u * 1.6, 0.9, WATER[1]);
-    else if (u < 0.6) drop(ctx, x, y + 4 + ((u - 0.4) / 0.2) ** 2 * 13, 1.4, 0.9, WATER[1]);
-    else {
-      const v = (u - 0.6) / 0.4;
-      ctx.strokeStyle = rgba(WATER[0], 0.8 * (1 - v));
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
-      ctx.ellipse(x, y + 19.5, 1.6 + v * 4, 0.6 + v * 0.7, 0, 0, TAU);
-      ctx.stroke();
-    }
-  }
-  // ---- the games floor ----
-  if (L.PINGPONG && seen(L.PINGPONG.x, L.PINGPONG.y)) {
-    // the ball plays on by itself: over the net and back, a bounce on each side (livelier when you pass)
-    const o = L.PINGPONG;
-    const e = stir('pingpong', o.x, o.y, 70);
-    const per = 1.9;
-    const u = pmod(time, per) / per;
-    const side = u < 0.5 ? 1 : -1;
-    const v = u < 0.5 ? u * 2 : (u - 0.5) * 2;
-    const bx = o.x + side * (-38 + 76 * v);
-    // (one flat arc over the net landing three quarters across, then a short hop to the end)
-    const hgt = v < 0.72 ? Math.sin((v / 0.72) * Math.PI) * (17 + e * 8) : Math.sin(((v - 0.72) / 0.28) * Math.PI) * 6;
-    const by = o.y + TABLE.top - 2.6 - hgt;
-    ctx.fillStyle = rgba('#3a2440', 0.14);
+  if (L.KIOSK) for (const x of [-40, 0, 40]) hole(L.KIOSK.x + x, L.KIOSK.y - 60, 30, 0.55);
+  if (L.SAUNA) hole(L.SAUNA.x, L.SAUNA.y - 34, 46, 0.6);
+  for (const t of L.TAPS) hole(t.x, t.floor - 16, 32, 0.6);
+  // (his wall gives off its own light while it's hot)
+  const hot = state(map).heat?.hot ?? 0;
+  if (hot > 0.15) for (let k = 0; k < 4; k++) hole(L.MURAL.x - L.MURAL.w / 2 + 54 + k * 104, L.MURAL.y - 112, 88, 0.62 * hot);
+  return out;
+}
+
+// his eye on the mural: shut while the tiles are cold, then open, looking at you
+function theEye(ctx, map, time, H) {
+  const x = L.HEAD.x + EYE.x;
+  const y = L.HEAD.y + EYE.y;
+  const w = ease(clamp01(H.wake));
+  const warm = H.hot > 0.3 || near(map, x, L.MURAL.y, 110, 60);
+  const ink = warm ? '#17384e' : '#8fa6ae';
+  // (he blinks slowly)
+  const b = mod(time, 5.2);
+  const lid = w * (b < 0.22 ? Math.abs(b - 0.11) / 0.11 : 1);
+  if (lid > 0.06) {
+    ctx.save();
     ctx.beginPath();
-    ctx.ellipse(bx, o.y + TABLE.top + 0.6, 2.6, 0.8, 0, 0, TAU);
+    ctx.ellipse(x, y, 13, 11 * lid, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff6d8';
     ctx.fill();
-    ctx.fillStyle = '#fff8ea';
-    ctx.strokeStyle = '#c8a878';
-    ctx.lineWidth = 0.6;
+    ctx.clip();
+    const you = map.live.you;
+    const dx = you ? Math.max(-1, Math.min(1, (you.x - x) / 160)) : 0;
+    const dy = you ? Math.max(-1, Math.min(1, (you.y - 20 - y) / 120)) : 0;
+    const ex = toward(map, 'eyex', dx * 5, time, 14);
+    const ey = toward(map, 'eyey', dy * 3.4, time, 10);
+    dot(ctx, x + ex, y + ey, 8.4, 8.8, '#f0ac48');
+    dot(ctx, x + ex, y + ey + 2, 6.4, 5.6, '#ffd66e');
+    dot(ctx, x + ex, y + ey, 2.7, 7.2, '#2a3a5c');
+    dot(ctx, x + ex - 2.6, y + ey - 3.6, 2.5, 2.3, '#ffffff');
+    dot(ctx, x + ex + 2.8, y + ey + 3.6, 1.3, 1.2, 'rgba(255,255,255,0.8)');
+    ctx.restore();
+    ctx.strokeStyle = '#17384e';
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.arc(bx, by, 2.4, 0, TAU);
-    ctx.fill();
+    ctx.ellipse(x, y, 13, 11 * lid, 0, 0, Math.PI * 2);
     ctx.stroke();
-  }
-  if (L.STAFF && seen(L.STAFF.x, L.STAFF.y)) {
-    const o = L.STAFF;
-    const e = stir('staff', o.x, o.y, 44);
-    // light breathing in its little window; the Lamias' card swinging when you pass
-    glow(ctx, o.x + STAFF.win[0], o.y + STAFF.win[1], 20, '#ffe6b0', 0.3 + 0.12 * Math.sin(time * 1.6));
-    at(ctx, staffCardPiece(), o.x + STAFF.card[0], o.y + STAFF.card[1], Math.sin(time * 5.8) * 0.3 * e);
-  }
-  if (L.CUBBIES && seen(L.CUBBIES.x, L.CUBBIES.y)) {
-    const g = pmod(time, 6.4) / 6.4;
-    if (g < 0.16) twinkle(ctx, L.CUBBIES.x - 8, L.CUBBIES.y - 79, 3 * Math.sin((g / 0.16) * Math.PI), 0.9);
-  }
-  // ---- the sauna floor ----
-  if (L.SCALE && seen(L.SCALE.x, L.SCALE.y)) {
-    // its needle: swings round and wobbles when you step by, then settles back
-    const o = L.SCALE;
-    const e = stir('scale', o.x, o.y, 34);
-    const an = -Math.PI * 0.72 + e * (1.5 + Math.sin(time * 9) * 0.4 * e);
-    const [cx, cy] = [o.x + SCALE.dial[0], o.y + SCALE.dial[1]];
-    ctx.strokeStyle = '#d45642';
-    ctx.lineWidth = 1.3;
+  } else {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.8;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + Math.cos(an) * (SCALE.r - 3), cy + Math.sin(an) * (SCALE.r - 3));
+    ctx.moveTo(x - 13, y);
+    ctx.quadraticCurveTo(x, y + 9, x + 13, y - 1);
     ctx.stroke();
-    ctx.fillStyle = '#9c7434';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 1.7, 0, TAU);
-    ctx.fill();
+    // asleep: a bubble at his nose, slow as his breath
+    const r = 3 + 5 * (0.5 + 0.5 * Math.sin(time * 1.1));
+    bubble(ctx, L.HEAD.x + 79 + r * 0.5, L.HEAD.y - 106 - r * 0.4, r, 0.9);
   }
-  if (L.SAUNA && seen(L.SAUNA.x, L.SAUNA.y)) {
-    const o = L.SAUNA;
-    // its little window fogs and clears; its coals glow, breathing (steam seeps out over its door: the steam list)
-    const fog = 0.5 + 0.5 * Math.sin(time * 0.7);
-    ctx.fillStyle = rgba('#ffffff', 0.5 * fog * warm);
-    ctx.beginPath();
-    ctx.roundRect(o.x + SAUNA.win[0] - 8.4, o.y + SAUNA.win[1] - 11.4, 16.8, 22.8, 3.4);
-    ctx.fill();
-    glow(ctx, o.x + SAUNA.coal[0], o.y + SAUNA.coal[1], 20, '#ffa860', (0.3 + 0.2 * Math.sin(time * 1.9)) * (0.5 + 0.5 * warm));
-  }
-  if (L.MILK && seen(L.MILK.x, L.MILK.y)) {
-    const o = L.MILK;
-    // its light hums (a soft flicker); the caps glint in turn; cold mist rolls off its foot
-    const [gx, gy, gw, gh] = MILK.glass;
-    const hum = 0.2 + 0.05 * Math.sin(time * 23) + 0.05 * Math.sin(time * 3.1);
-    glow(ctx, o.x + gx + gw / 2, o.y + gy + gh / 2, 40, '#e8fbff', hum + night * 0.16);
-    const k = Math.floor(time / 0.9) % 12;
-    const u = pmod(time, 0.9) / 0.9;
-    twinkle(ctx, o.x + gx + 6 + (k % 4) * 8.8, o.y + gy + 4 + Math.floor(k / 4) * 15, 2.4 * Math.sin(u * Math.PI), 0.9);
-    for (let q = 0; q < 3; q++) {
-      const v = pmod(time * 0.22 + q / 3, 1);
-      puff(ctx, o.x - 20 + q * 20 + (q - 1) * v * 16, o.y - 3, 7 + v * 7, 0.4 * Math.sin(v * Math.PI));
+}
+// light running up him from tail to head: a faint glint when he's cold, a wide one when the hot water runs
+function shimmer(ctx, map, time, H, see) {
+  const S = spineOf(L);
+  const n = H.hot > 0.1 ? 5 : 3;
+  const p = phase(map, 'shimmer', time, H.hot > 0.1 ? 260 : 110);
+  for (let i = 0; i < n; i++) {
+    const s = mod(p + (i * S.total) / n, S.total);
+    for (let k = 0; k < 7; k++) {
+      const q = s - k * 9;
+      if (q < 40) continue;
+      const [x, y] = onSpine(S, q);
+      if (!see(x - 10, y - 10, x + 10, y + 10)) continue;
+      const a = Math.sin(((k + 0.5) / 7) * Math.PI) * (H.hot > 0.1 ? 0.85 : 0.6);
+      for (const d of [-9, 0]) star(ctx, Math.round(x / 6) * 6 + 3, Math.round((y + d) / 6) * 6 + 3, 4.6 * a + 1, a);
     }
   }
-  // ---- the roof ----
-  if (L.CHIMNEY && seen(L.CHIMNEY.x, L.CHIMNEY.y, 60, 180)) {
-    const o = L.CHIMNEY;
-    glow(ctx, o.x + CHIMNEY.fire[0], o.y + CHIMNEY.fire[1], 18, '#ffa860', 0.3 + 0.16 * Math.sin(time * 2.3));
-    if (night > 0.05) glow(ctx, o.x + CHIMNEY.top[0], o.y + CHIMNEY.top[1], 20, '#ffc890', night * 0.3);
+}
+
+// ---------- a bath: what's behind whoever's in it, and what's in front ----------
+function bathBack(ctx, map, b, time) {
+  const w = b.x1 - b.x0;
+  at(ctx, rimPiece(w, b.y % 41), b.x0, b.y);
+  const cold = state(map).cold;
+  const c = FILL[b.fill];
+  const g = ctx.createLinearGradient(0, b.y + BATH.surf - 5, 0, b.y);
+  g.addColorStop(0, cold ? '#e8f4f4' : c[0]);
+  g.addColorStop(0.5, cold ? '#c6dfe4' : c[1]);
+  g.addColorStop(1, cold ? '#a3c8d2' : c[2]);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.roundRect(b.x0 + 1, b.y + BATH.surf - 5, w - 2, 18, 4);
+  ctx.fill();
+  // light sliding over it
+  for (let i = 0; i < w / 44; i++) {
+    const u = mod(time * (0.14 + hash(i, b.y) * 0.1) + hash(b.y, i), 1);
+    const x = b.x0 + 14 + hash(i, b.y + 2) * (w - 28) + Math.sin(time * 0.6 + i) * 5;
+    dot(ctx, x, b.y + BATH.surf - 1.5 + hash(i, 5) * 6, 10 * Math.sin(u * Math.PI), 1, `rgba(255,255,255,${0.85 * Math.sin(u * Math.PI)})`);
   }
-  if (L.TRAY && L.ROOF && seen(L.TRAY.x, L.ROOF.y, 40, 60)) {
-    // the tray afloat on the bath: bobbing a little, turning a little
-    const b = Math.sin(time * 1.3);
-    at(ctx, trayPiece(), L.TRAY.x + Math.sin(time * 0.23) * 9, L.ROOF.y + BATH.surf + 0.6 + b * 0.8, Math.sin(time * 0.9) * 0.03);
+}
+function bathFront(ctx, map, b, time, H, hot) {
+  const w = b.x1 - b.x0;
+  const cold = state(map).cold;
+  const c = FILL[b.fill];
+  const y = b.y;
+  // see-through water in front of their legs, its top edge rippling
+  ctx.beginPath();
+  ctx.moveTo(b.x0 + 2, y + 2);
+  for (let x = b.x0 + 2; x <= b.x1 - 2; x += 8) ctx.lineTo(x, y + BATH.surf + 5 + Math.sin(x * 0.07 + time * 1.7) * 0.9 + Math.sin(x * 0.031 - time * 1.1) * 0.8);
+  ctx.lineTo(b.x1 - 2, y + 2);
+  ctx.closePath();
+  ctx.fillStyle = rgba(cold ? '#b9d6de' : c[1], 0.62);
+  ctx.fill();
+  const l = [];
+  for (let x = b.x0 + 4; x <= b.x1 - 4; x += 8) l.push([x, y + BATH.surf + 5 + Math.sin(x * 0.07 + time * 1.7) * 0.9 + Math.sin(x * 0.031 - time * 1.1) * 0.8]);
+  line(ctx, l, 'rgba(255,255,255,0.8)', 1.2);
+  // rings round whoever wades
+  for (const q of walkers(map)) {
+    if (Math.abs(q.y - y) > 6 || q.x < b.x0 || q.x > b.x1) continue;
+    for (let k = 0; k < 2; k++) ringAt(ctx, q.x, y + BATH.surf + 6, mod(time * 0.9 + k / 2 + q.x * 0.001, 1), 22, 0.9);
   }
-  for (const [i, s] of L.SIGNS.entries()) {
-    if (!seen(s.x, s.y, 40, 100)) continue;
-    // steam beads on it: a drop runs down its board now and then; a glint on it
-    const per = 5 + i * 1.3;
-    const u = pmod(time + i * 2, per) / per;
-    if (u < 0.3) drop(ctx, s.x - 14 + i * 9, s.y - 76 + ease(u / 0.3) * 26, 1.1, 0.8 * (1 - u / 0.3));
-    else if (u > 0.8) twinkle(ctx, s.x + 12, s.y - 74, 3 * Math.sin(((u - 0.8) / 0.2) * Math.PI), 0.85);
-  }
-  // ---- Lilith's rose trellis: its roses breathe rose-pink and shed petals straight down ----
-  if (L.TRELLIS && seen(L.TRELLIS.x, L.TRELLIS.y, 70, 140)) {
-    const o = L.TRELLIS;
-    glow(ctx, o.x, o.y - 66, 70, ROSE[1], 0.12 + 0.06 * Math.sin(time * 0.9) + night * 0.12);
-    TRELLIS_ROSES.forEach(([dx, dy], q) => {
-      if (q % 2) return;
-      const per = 5.5 + q * 0.8;
-      const u = pmod(time + q * 1.3, per) / per;
-      petal(ctx, o.x + dx + Math.sin(u * 7 + q) * 3, o.y + dy + 4 + u * u * (-dy - 6), u * 5 + q, 0.9 * (1 - clamp01((u - 0.85) / 0.15)));
-    });
-  }
-  // ---- the doors ----
-  for (const d of L.DOORS) {
-    if (!seen(d.x, d.y, 180, 160)) continue;
-    if (d.kind === 'cave') {
-      // the springs' steam drawn into its mouth in long curls; a cool lilac glow breathing inside; its crystals glinting
-      glow(ctx, d.x - 8, d.y - TUNNEL.h * 0.45, 46, '#c8b0ff', 0.2 + 0.08 * Math.sin(time * 1.1));
-      for (let q = 0; q < 4; q++) {
-        const u = pmod(time * 0.22 + q / 4, 1);
-        const x = d.x + 150 - ease(u) * 150;
-        const y = d.y - 26 - q * 13 - Math.sin(u * Math.PI) * 8 - u * 6;
-        puff(ctx, x, y, 12 - u * 7, 0.42 * warm * Math.sin(u * Math.PI));
-      }
-      for (const [q, [gx, gy]] of [[TUNNEL.w + 12, -TUNNEL.h * 0.72], [TUNNEL.w, -TUNNEL.h - 12], [-TUNNEL.w - 9, -TUNNEL.h * 0.84]].entries()) {
-        const u = pmod(time + q * 1.5, 4.1) / 4.1;
-        if (u < 0.22) twinkle(ctx, d.x + gx, d.y + gy, 3.6 * Math.sin((u / 0.22) * Math.PI), 0.9);
-      }
-    } else if (d.kind === 'peak') {
-      // cold daylight breathing inside; its icicles drip; its little pine sheds a pat of snow when you pass
-      glow(ctx, d.x + 6, d.y - 40, 44, '#eef6ff', 0.2 + 0.08 * Math.sin(time * 0.9));
-      for (const [q, [ix, il]] of [[-118, 8], [-70, 9]].entries()) {
-        const u = pmod(time + q * 1.9, 3.3) / 3.3;
-        if (u < 0.5) drop(ctx, d.x + ix, d.y - 74 + il + 1, 0.8 + u * 1.4, 0.85);
-        else drop(ctx, d.x + ix, d.y - 73 + il + ((u - 0.5) / 0.5) ** 2 * (66 - il), 1.4, 0.85 * (1 - (u - 0.5) * 1.6));
-      }
-      const e = stir('pine', d.x - 132, d.y, 30);
-      if (e > 0.5) puff(ctx, d.x - 132, d.y - 40 + (1 - e) * 60, 8, e - 0.4);
-    } else if (d.kind === 'candy') {
-      // a warm caramel glow breathing inside; its sugar crystals twinkling in turn
-      glow(ctx, d.x + 8, d.y - 36, 44, '#ffd0a0', 0.22 + 0.08 * Math.sin(time * 1.2));
-      const k = Math.floor(time / 0.8) % 6;
-      const u = pmod(time, 0.8) / 0.8;
-      const [gx, gy] = [[-60, -96], [-20, -118], [34, -124], [70, -92], [-70, -40], [84, -44]][k];
-      twinkle(ctx, d.x + gx, d.y + gy, 3.8 * Math.sin(u * Math.PI), 0.95, CANDY[0]);
-      // the sweet warm air of the road beyond leaks out: soft sugar-pink motes rising from its mouth
-      for (let j = 0; j < 10; j++) {
-        const v = pmod(time / (5 + (j % 4)) + j * 0.37, 1);
-        mote(ctx, d.x + 8 + (((j * 37) % 60) - 30) * (0.5 + 0.7 * v), d.y - 18 - v * (90 + (j % 3) * 26), 3.6 + (j % 3) * 0.9, 0.75 * Math.sin(v * Math.PI), j % 2 ? '#ff9ec4' : '#ffd9a8');
-      }
-    } else if (d.kind === 'grotto') {
-      // its roses glow and breathe; petals drift straight down from its wreath
-      glow(ctx, d.x, d.y - GROTTO.h * 0.5, 70, ROSE[1], 0.16 + 0.07 * Math.sin(time * 0.8) + night * 0.1 + (map.spCold ? 0.14 : 0));
-      for (let q = 0; q < 4; q++) {
-        const per = 5 + q * 0.9;
-        const u = pmod(time + q * 1.6, per) / per;
-        petal(ctx, d.x - 34 + q * 23 + Math.sin(u * 6 + q) * 3, d.y - GROTTO.h - 4 + u * u * (GROTTO.h - 2), u * 5 + q, 0.9 * (1 - clamp01((u - 0.85) / 0.15)));
-      }
+  if (b.fill === 'foam') foam(ctx, map, b, time, cold);
+  at(ctx, frontRimPiece(w, cold ? 'cold' : 'warm'), b.x0, y);
+  // bubbles coming up and popping: more of them when the hot water runs
+  if (!cold && b.fill !== 'deep') {
+    const n = Math.round((w / 60) * (hot ? 2.2 : 1));
+    for (let i = 0; i < n; i++) {
+      const u = mod(time * (0.35 + hash(i, b.y) * 0.3) + hash(b.y, i + 4), 1);
+      const x = b.x0 + 12 + hash(i, b.y + 9) * (w - 24);
+      if (u < 0.8) dot(ctx, x, y + BATH.surf + 6 - (u > 0.4 ? (u - 0.4) * 5 : 0), 1 + u * 2, 1 + u * 1.8, 'rgba(255,255,255,0.75)');
+      else ringAt(ctx, x, y + BATH.surf + 4, (u - 0.8) * 5, 7, 0.9);
     }
   }
-  // ---- while the springs are cold: their stolen warmth runs along the yard to the grotto, rose-pink ----
-  if (map.spCold && L.GROTTO && T && visY(cam, L.GY - 60, L.GY + 20)) {
-    const x0 = T.x1 + 10;
-    const x1 = L.GROTTO.x;
-    for (let q = 0; q < 12; q++) {
-      const u = pmod(time * 0.11 + q / 12, 1);
-      const x = x0 + (x1 - x0) * u;
-      if (x < cam.x - 20 || x > cam.x + width + 20) continue;
-      const y = Math.min(groundY(L, x), L.POOL && x > L.POOL.x0 && x < L.POOL.x1 ? L.POOL.y : 1e9) - 5 - Math.sin(u * 40 + q) * 2;
-      glow(ctx, x, y, 7, ROSE[1], 0.6 * Math.min(1, u * 8, (1 - u) * 8));
-      glow(ctx, x, y, 2.4, '#ffffff', 0.7 * Math.min(1, u * 8, (1 - u) * 8));
+}
+// the bubble bath: heaps of foam that part round you and creep back
+function foam(ctx, map, b, time, cold) {
+  if (cold) return;
+  const all = walkers(map).filter((q) => Math.abs(q.y - b.y) < 30);
+  const v = (state(map).foam ??= []);
+  for (let i = 0, x = b.x0 + 12; x < b.x1 - 8; x += 15, i++) {
+    const d = Math.min(99, ...all.map((q) => Math.abs(q.x - x)));
+    const to = d < 26 ? 0.25 : 1;
+    v[i] = (v[i] ?? 1) + ((to - (v[i] ?? 1)) * (to < 1 ? 0.2 : 0.02));
+    const h = (9 + hash(i, 3) * 13) * v[i];
+    const s = Math.sin(time * 0.9 + i * 1.7) * 0.8;
+    dot(ctx, x, b.y - 7, 11, 5 + h * 0.4, '#e6dcf6');
+    dot(ctx, x + s, b.y - 8 - h * 0.36, 10.5, 4 + h * 0.5, '#ffffff');
+    dot(ctx, x - 4 + s, b.y - 8 - h * 0.7, 6.4, 3 + h * 0.2, '#fffaff');
+    if (i % 3 === 0) bubble(ctx, x + 5, b.y - 11 - h * 0.8, 3 + hash(i, 6) * 2.6, 0.95);
+  }
+}
+
+// ---------- doors ----------
+const DOORSIGN = 148;
+const GLOW = { cave: '196,176,255', peak: '236,246,255', candy: '255,214,150', grotto: '255,170,196' };
+function theDoor(ctx, map, d, time) {
+  const open = d.kind !== 'grotto' || state(map).rose;
+  at(ctx, T.gatePiece(), d.x, d.y);
+  at(ctx, T.doorPiece(d.kind, open), d.x, d.y);
+  // its light breathes
+  const a = (open ? 0.34 : 0.12) * (0.75 + 0.25 * Math.sin(time * 1.3 + d.x));
+  const g = ctx.createRadialGradient(d.x, d.y - 34, 2, d.x, d.y - 34, 44);
+  g.addColorStop(0, `rgba(${GLOW[d.kind]},${a * 1.6})`);
+  g.addColorStop(1, `rgba(${GLOW[d.kind]},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(d.x - 44, d.y - 80, 88, 80);
+  tileSign(ctx, map, d.say, d.x, d.y - DOORSIGN, d.kind, time, true);
+}
+// a sign of wet tiles, with drops running down it and a shine sliding over; `hung`: on two ropes from the wall
+function tileSign(ctx, map, say, x, y, ink, time, hung) {
+  const { w, h } = T.signSize(say);
+  const sw = brush(map, `sign${x}`, x, time) * (hung ? 0.035 : 0);
+  ctx.save();
+  ctx.translate(x, y - h / 2 - 12);
+  ctx.rotate(sw);
+  ctx.translate(0, h / 2 + 12);
+  if (hung) {
+    for (const s of [-1, 1]) {
+      line(ctx, [[s * (w / 2 - 12), -h / 2], [s * (w / 2 - 20), -h / 2 - 11]], '#74483a', 2.4);
+      line(ctx, [[s * (w / 2 - 12), -h / 2], [s * (w / 2 - 20), -h / 2 - 11]], '#e0b482', 1.1);
     }
+  }
+  at(ctx, T.tileSignPiece(say, ink), 0, 0);
+  ctx.beginPath();
+  ctx.rect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
+  ctx.save();
+  ctx.clip();
+  const u = mod(time * 0.22 + x * 0.013, 1.6);
+  if (u < 1) line(ctx, [[-w / 2 - 12 + (w + 24) * u - 5, h / 2], [-w / 2 - 12 + (w + 24) * u + 5, -h / 2]], 'rgba(255,255,255,0.42)', 7);
+  ctx.restore();
+  for (let k = 0; k < 4; k++) {
+    const q = mod(time * (0.24 + hash(k, x) * 0.14) + hash(x, k), 1);
+    const dx = (hash(k, x + 3) - 0.5) * (w - 16);
+    const dy = -h / 2 + 4 + ease(q) * (h + 8);
+    dot(ctx, dx, dy, 1.2, 1.9, `rgba(140,214,222,${0.95 * Math.min(1, (1 - q) * 5)})`);
+    dot(ctx, dx - 0.3, dy - 0.6, 0.5, 0.6, 'rgba(255,255,255,0.95)');
   }
   ctx.restore();
 }
-// A rose petal falling: a small blunt petal, turning as it goes.
-function petal(ctx, x, y, an, a) {
-  if (a <= 0.01) return;
+
+// ---------- Grandma's bathhouse: shut under Marlo's notices until his spa day ----------
+function theHouse(ctx, map, time, see) {
+  const h = L.HOUSE;
+  if (!h || !see(h.x - h.w / 2 - 40, h.y - h.h - 80, h.x + h.w / 2 + 40, h.y)) return;
+  const open = state(map).open;
+  at(ctx, T.chimneyPiece(), L.CHIMNEY.x, L.CHIMNEY.y);
+  at(ctx, T.housePiece(h.w, h.h, open), h.x, h.y);
+  for (const [i, x] of [-72, 72].entries()) {
+    const s = brush(map, `lan${i}`, h.x + x, time) * 0.2 + Math.sin(time * 1.1 + i * 2) * 0.025;
+    at(ctx, T.lanternPiece(), h.x + x, h.y - 112, s);
+  }
+  if (open) {
+    for (let k = 0; k < 4; k++) {
+      const x = h.x - 40 + k * 26.6;
+      at(ctx, T.norenPiece(k), x, h.y - 95, brush(map, `nor${k}`, x, time, 20) * 0.34 + Math.sin(time * 1.2 + k * 0.8) * 0.035);
+    }
+  } else {
+    // three notices on the doors, the corners lifting when somebody runs by
+    [[-27, -78, -0.06], [24, -74, 0.07], [-2, -48, -0.03]].forEach(([x, y, r], k) => at(ctx, T.noticePiece(k), h.x + x, h.y + y, r + brush(map, `not${k}`, h.x + x, time, 30) * 0.16 + Math.sin(time * 0.9 + k * 2) * 0.02));
+  }
+}
+
+// ---------- the rest, each with what it does ----------
+const SIGNH = 62;
+function theThings(ctx, map, time, see, H) {
+  const v = state(map);
+  for (const s of L.SIGNS) if (see(s.x - 60, s.y - 90, s.x + 60, s.y)) {
+    at(ctx, T.signPostPiece(T.signSize(s.say).w, SIGNH), s.x, s.y);
+    tileSign(ctx, map, s.say, s.x, s.y - SIGNH, 'plain', time, false);
+  }
+  const S = L.SHOES;
+  if (S && see(S.x - 50, S.y - 66, S.x + 50, S.y)) {
+    at(ctx, T.shoesPiece(), S.x, S.y);
+    const b = brush(map, 'shoes', S.x, time, 60);
+    at(ctx, T.slippersPiece(), S.x + 1 + b * 2.4, S.y - 23.4 - Math.abs(b) * 1.6, b * 0.1);
+  }
+  L.WASH.forEach((w, i) => { if (see(w.x - 40, w.y - 82, w.x + 40, w.y)) mirror(ctx, map, w, i, time); });
+  const K = L.KIOSK;
+  if (K && see(K.x - 70, K.y - 114, K.x + 70, K.y)) {
+    at(ctx, T.kioskPiece(), K.x, K.y);
+    for (let k = 0; k < 9; k++) {
+      const x = K.x - 44 + k * 11;
+      at(ctx, T.bottlePiece((k * 3 + 1) % 4), x, K.y - 9, brush(map, `bot${k}`, x, time, 24) * 0.16);
+    }
+    for (let k = 0; k < 4; k++) at(ctx, T.bottlePiece(k), K.x - 34 + k * 22, K.y - 51.6);
+    // cold mist rolling off the ice
+    for (let k = 0; k < 5; k++) {
+      const u = mod(time * 0.16 + k / 5, 1);
+      dot(ctx, K.x - 50 + hash(k, 2) * 100 + Math.sin(u * 4 + k) * 6, K.y - 6 + u * 7, 10 + u * 8, 2.4, `rgba(240,250,255,${0.7 * Math.sin(u * Math.PI)})`);
+    }
+  }
+  const Q = L.SCALE;
+  if (Q && see(Q.x - 20, Q.y - 74, Q.x + 20, Q.y)) {
+    at(ctx, T.scalePiece(), Q.x, Q.y);
+    const on = near(map, Q.x, Q.y, 22, 20);
+    const a = toward(map, 'scale', on ? 2.3 : -2.5, time, 5) + (on ? Math.sin(time * 7) * 0.09 : Math.sin(time * 1.4) * 0.07) + brush(map, 'scale', Q.x, time) * 0.4;
+    line(ctx, [[Q.x, Q.y - 56], [Q.x + Math.sin(a) * 8, Q.y - 56 - Math.cos(a) * 8]], '#c94a44', 1.8);
+    dot(ctx, Q.x, Q.y - 56, 1.8, 1.8, '#8e3440');
+  }
+  const A = L.SAUNA;
+  if (A && L.HUT && see(A.x - 90, A.y - 100, A.x + 90, A.y)) {
+    at(ctx, T.saunaPiece(L.HUT.w, A.y - L.HUT.y), A.x, A.y);
+    // (its door breathes open on its own steam, and opens wider for you)
+    const o = 0.12 + 0.16 * (0.5 + 0.5 * Math.sin(time * 0.8)) + toward(map, 'sauna', near(map, A.x, A.y, 46, 30) ? 0.5 : 0, time, 1.4);
+    const g = v.cold ? 0.3 : 0.75 + 0.25 * Math.sin(time * 2.1);
+    for (let k = 0; k < 4; k++) dot(ctx, A.x - 11 + k * 7, A.y - 4 - (k % 2) * 4, 5, 4, `rgba(255,${150 + k * 14},90,${g})`);
+    ctx.save();
+    ctx.translate(A.x - 20, A.y);
+    ctx.scale(1 - o, 1);
+    at(ctx, T.saunaDoorPiece(), 0, 0);
+    ctx.restore();
+  }
+  L.ROLLERS.forEach((r, i) => {
+    if (!see(r.x - 30, r.y - 126, r.x + 30, r.y)) return;
+    const on = walkers(map).some((q) => Math.abs(q.x - r.x) < 46 && Math.abs(q.y - r.y) < 40);
+    const spin = toward(map, `rol${i}`, on ? 15 : 1.1, time, on ? 40 : 7);
+    const f = phase(map, `rol${i}`, time, spin) * (i ? -1 : 1);
+    at(ctx, T.rollerPiece(), r.x, r.y);
+    at(ctx, T.bristlePiece(mod(Math.floor(f), T.BRISTLE)), r.x, r.y, Math.sin(time * 1.3 + i) * 0.012);
+    v[`spin${i}`] = spin;
+  });
+  const D = L.DESK;
+  if (D && see(D.x - 54, D.y - 98, D.x + 54, D.y)) {
+    at(ctx, T.deskPiece(), D.x, D.y);
+    const b = brush(map, 'bell', D.x - 24, time, 40);
+    at(ctx, T.bellPiece(), D.x - 24, D.y - 34, b * 0.16);
+    const ago = time - (v['b:bell']?.t ?? -9);
+    if (ago < 1.3) for (let k = 0; k < 2; k++) ringAt(ctx, D.x - 24, D.y - 43, clamp01(ago / 1.1 - k * 0.2), 17, 0.95);
+    at(ctx, T.keyPiece(), D.x + 4, D.y - 65, brush(map, 'key', D.x + 4, time) * 0.5 + Math.sin(time * 1.4) * 0.05);
+  }
+  const B = L.BASKET;
+  if (B && see(B.x - 30, B.y - 40, B.x + 30, B.y)) {
+    // one corner of towel, which hides when it's looked at
+    const peek = toward(map, 'towel', near(map, B.x, B.y, 70, 60) ? 0 : 1, time, 3);
+    ctx.fillStyle = '#ffb6ca';
+    ctx.beginPath();
+    ctx.moveTo(B.x + 4, B.y - 24);
+    ctx.quadraticCurveTo(B.x + 8, B.y - 30 - peek * 10 + Math.sin(time * 1.7) * peek, B.x + 14, B.y - 30 - peek * 7);
+    ctx.quadraticCurveTo(B.x + 19, B.y - 27, B.x + 21, B.y - 24);
+    ctx.closePath();
+    ctx.strokeStyle = '#a0486c';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.fill();
+    at(ctx, T.basketPiece(), B.x, B.y);
+  }
+  const P = L.PARASOL;
+  if (P && see(P.x - 70, P.y - 100, P.x + 70, P.y)) {
+    const o = toward(map, 'para', near(map, P.x, P.y, 110, 50) ? 3 : 0, time, 4);
+    at(ctx, T.parasolPiece(Math.round(o)), P.x, P.y, Math.sin(time * 0.6) * 0.012 + brush(map, 'para', P.x, time) * 0.03);
+    for (let k = 0; k < 3; k++) {
+      const u = mod(time * 0.45 + k / 3, 1);
+      if (u > 0.4) dot(ctx, P.x - 38 + k * 37, P.y - 58 + ((u - 0.4) / 0.6) ** 2 * 56, 1.2, 2, 'rgba(160,226,230,0.95)');
+    }
+  }
+  const G = L.GROUT;
+  if (G && see(G.x - 50, G.y - 50, G.x + 50, G.y)) {
+    at(ctx, T.groutPiece(), G.x, G.y);
+    // the top tile slides off, thinks about it, hops back
+    const u = mod(time / 7, 1);
+    const off = u < 0.5 ? 0 : u < 0.62 ? ease((u - 0.5) / 0.12) : u < 0.8 ? 1 : u < 0.88 ? 1 - ease((u - 0.8) / 0.08) : 0;
+    const hop = u > 0.8 && u < 0.88 ? Math.sin(((u - 0.8) / 0.08) * Math.PI) * 14 : 0;
+    at(ctx, T.looseTilePiece(), G.x - 23 - off * 15, G.y - 34 + Math.max(0, off - 0.6) * 12 - hop, -off * 0.5);
+  }
+  const N = L.SNOWLADY;
+  if (N && see(N.x - 46, N.y - 80, N.x + 46, N.y)) {
+    at(ctx, T.snowladyPiece(), N.x, N.y);
+    const you = map.live.you;
+    const a = toward(map, 'snow', you && near(map, N.x, N.y, 130, 40) ? Math.max(-1, Math.min(1, (you.x - N.x) / 60)) : 0, time, 2.2);
+    at(ctx, T.snowheadPiece(mod(time, 4.3) < 0.16 ? 1 : 0), N.x + a * 4, N.y - 45, a * 0.16);
+    // the towel round her shoulders, its end lifting
+    const f = Math.sin(time * 1.7) * 2.4 + Math.sin(time * 2.9) * 1.2;
+    const end = [[N.x - 10, N.y - 40], [N.x - 18, N.y - 35 + f * 0.3], [N.x - 27, N.y - 34 + f], [N.x - 36, N.y - 31 + f * 1.5]];
+    for (const [c, w] of [['#a0486c', 11], ['#ffb6ca', 8.4]]) {
+      line(ctx, [[N.x - 11, N.y - 43], [N.x - 4, N.y - 39.5], [N.x + 5, N.y - 39.5], [N.x + 11, N.y - 43]], c, w);
+      line(ctx, end, c, w);
+    }
+    line(ctx, [[end[3][0] + 5, end[3][1] - 5.4], [end[3][0] + 5, end[3][1] + 4.4]], '#fff4f6', 2);
+  }
+  const R = L.TRELLIS;
+  if (R && see(R.x - 60, R.y - 120, R.x + 60, R.y)) at(ctx, T.trellisPiece(), R.x, R.y, Math.sin(time * 0.7) * 0.006);
+  L.LAMPS.forEach((l, i) => {
+    if (!see(l.x - 20, l.y - 56, l.x + 20, l.y)) return;
+    at(ctx, T.lampPiece(), l.x, l.y);
+    const b = brush(map, `lamp${i}`, l.x, time);
+    const f = 1 + Math.sin(time * 9 + i * 3) * 0.1 + Math.sin(time * 5.3 + i) * 0.08;
+    dot(ctx, l.x + b * 2, l.glow + 3, 2.7, 4.8 * f, '#ff9c4a', b * 0.5);
+    dot(ctx, l.x + b * 1.4, l.glow + 4.4, 1.5, 2.8 * f, '#fffbe0', b * 0.4);
+  });
+  for (const t of L.TAPS) if (see(t.x - 40, t.floor - 40, t.x + 40, t.floor)) theTap(ctx, map, t, time);
+}
+// a fogged mirror: the fog draws back round where you stand, and you see your warm shape in it
+function mirror(ctx, map, w, i, time) {
+  at(ctx, T.washPiece(i), w.x, w.y);
+  const M = T.MIRROR;
+  const c = toward(map, `fog${i}`, near(map, w.x, w.y, 34, 30) ? 1 : 0, time, 1.6);
   ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(an);
-  ctx.fillStyle = rgba(ROSE[1], a);
   ctx.beginPath();
-  ctx.ellipse(0, 0, 3, 1.7, 0, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = rgba(ROSE[0], a * 0.8);
+  ctx.roundRect(w.x + M.x0, w.y + M.y0, M.x1 - M.x0, M.y1 - M.y0, 3);
+  ctx.clip();
+  const g = ctx.createLinearGradient(w.x + M.x0, w.y + M.y0, w.x + M.x1, w.y + M.y1);
+  g.addColorStop(0, '#d9f2f2');
+  g.addColorStop(1, '#8cc6d0');
+  ctx.fillStyle = g;
+  ctx.fillRect(w.x + M.x0, w.y + M.y0, 32, 38);
+  line(ctx, [[w.x - 12, w.y - 44], [w.x - 2, w.y - 68]], 'rgba(255,255,255,0.7)', 3.4);
+  line(ctx, [[w.x - 4, w.y - 42], [w.x + 4, w.y - 62]], 'rgba(255,255,255,0.5)', 1.6);
+  // the fog, and the smile somebody drew in it
+  ctx.globalAlpha *= 0.92 * (1 - c * 0.94);
+  ctx.fillStyle = '#f1f8f7';
+  ctx.fillRect(w.x + M.x0, w.y + M.y0, 32, 38);
+  ctx.strokeStyle = '#a6cdd4';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.ellipse(-0.8, -0.4, 1.3, 0.6, 0, 0, TAU);
-  ctx.fill();
+  if (i === 0) {
+    ctx.arc(w.x, w.y - 55, 7, 0.3, Math.PI - 0.3);
+    ctx.moveTo(w.x - 4, w.y - 60);
+    ctx.lineTo(w.x - 4, w.y - 59);
+    ctx.moveTo(w.x + 4, w.y - 60);
+    ctx.lineTo(w.x + 4, w.y - 59);
+  } else if (i === 1) {
+    ctx.moveTo(w.x, w.y - 47);
+    ctx.bezierCurveTo(w.x - 13, w.y - 56, w.x - 7, w.y - 65, w.x, w.y - 58);
+    ctx.bezierCurveTo(w.x + 7, w.y - 65, w.x + 13, w.y - 56, w.x, w.y - 47);
+  } else {
+    ctx.moveTo(w.x - 10, w.y - 48);
+    ctx.bezierCurveTo(w.x - 2, w.y - 42, w.x + 12, w.y - 50, w.x, w.y - 54);
+    ctx.bezierCurveTo(w.x - 10, w.y - 58, w.x - 4, w.y - 68, w.x + 6, w.y - 63);
+  }
+  ctx.stroke();
   ctx.restore();
+  // a drop running down it, and one off the tap into the bucket
+  const u = mod(time * 0.2 + i * 0.37, 1);
+  dot(ctx, w.x - 9 + hash(i, 3) * 18, w.y + M.y0 + 4 + ease(u) * 32, 1, 1.8, `rgba(255,255,255,${0.9 * Math.sin(u * Math.PI)})`);
+  const q = mod(time * 0.6 + i * 0.3, 1);
+  if (q < 0.5) dot(ctx, w.x + 22, w.y - 28 + (q * 2) ** 2 * 9, 1.1, 1.7, 'rgba(120,206,216,0.95)');
+  else ringAt(ctx, w.x + 22, w.y - 18, (q - 0.5) * 2, 9, 0.9);
+}
+// seconds since this tap last threw somebody
+const ago = (map, t) => {
+  const s = (map.springs ?? []).find((q) => q.art === 'tap' && q.x === t.x && q.y === t.y);
+  return s?.firedAt == null ? 99 : Math.max(0, (map.clock ?? 0) - s.firedAt);
+};
+function theTap(ctx, map, t, time) {
+  const a = ago(map, t);
+  at(ctx, T.tapPiece(t.say, t.floor - t.y), t.x, t.floor);
+  // the handle spins under you and winds down, and dips as you land
+  const turn = a < 2 ? 26 * (1 - (1 - a / 2) ** 3) : 26;
+  const dip = a < 0.4 ? Math.sin((a / 0.4) * Math.PI) * 4 : 0;
+  const idle = near(map, t.x, t.floor, 60, 50) ? Math.sin(time * 5) * 0.6 : 0;
+  at(ctx, T.handlePiece(mod(Math.round(turn + idle), 4)), t.x, t.y + dip);
+  // it drips; it gushes while it runs
+  const sx = t.x + 25;
+  const sy = t.y + 23;
+  if (a < (state(map).cold ? 4 : 17)) {
+    line(ctx, [[sx, sy], [sx + 0.6, t.floor - 1]], 'rgba(120,220,214,0.95)', 5 + Math.sin(time * 13) * 0.7);
+    line(ctx, [[sx - 0.8, sy], [sx - 0.4, t.floor - 1]], 'rgba(255,255,255,0.95)', 1.8);
+    ringAt(ctx, sx, t.floor - 1, mod(time * 2, 1), 15, 1);
+  } else {
+    const u = mod(time * 0.7 + t.x, 1);
+    if (u < 0.7) dot(ctx, sx, sy + (u / 0.7) ** 2 * (t.floor - sy), 1.5, 2.2, 'rgba(130,220,220,0.95)');
+    else ringAt(ctx, sx, t.floor - 1, (u - 0.7) / 0.3, 9, 0.9);
+  }
+}
+
+// ---------- the small steps: stool, towel poles, soap, pail, sheets, the tub, the bridge ----------
+function steps(ctx, map, time, see) {
+  const S = L.STOOL;
+  if (S && see(S.x0, S.y, S.x1, L.GY)) at(ctx, T.stoolPiece(S.w, L.GY - S.y), (S.x0 + S.x1) / 2, L.GY);
+  L.POLES.forEach((p, i) => {
+    if (!see(p.x0 - 20, p.y - 60, p.x1 + 20, p.y + 60)) return;
+    const mid = (p.x0 + p.x1) / 2;
+    for (const s of [-1, 1]) {
+      const x = mid + s * (p.w / 2 - 6);
+      const up = Math.max(p.y - 300, hangs(x, p.y));
+      line(ctx, [[x, up], [x, p.y]], '#8a6a4a', 2.4);
+      line(ctx, [[x, up], [x, p.y]], '#e6c690', 1.1);
+    }
+    for (let x = p.x0 + 14, k = 0; x < p.x1 - 18; k++) {
+      const w = 20 + Math.round(hash(i, k) * 2) * 6;
+      if (x + w > p.x1 - 8) break;
+      at(ctx, T.towelPiece(w, 28 + Math.round(hash(k, i) * 3) * 6, i + k), x + w / 2, p.y + 3, Math.sin(time * 1.1 + x * 0.05) * 0.02 - brush(map, `tow${i}${k}`, x + w / 2, time, 18) * 0.2);
+      x += w + 6;
+    }
+    at(ctx, T.polePiece(p.w), mid, p.y);
+  });
+  L.SOAPS.forEach((p, i) => {
+    if (!see(p.x0 - 20, p.y - 20, p.x1 + 20, p.y + 60)) return;
+    const mid = (p.x0 + p.x1) / 2;
+    // (soap on a rope, off the Grand Bath's sill)
+    const up = Math.min(hangs(mid, p.y), p.y - 66);
+    for (const [c, w] of [['#8a6a4a', 3.4], ['#f0d6a0', 1.8]]) {
+      line(ctx, [[mid - p.w / 2 - 4, p.y + 20], [mid, p.y - 52], [mid + p.w / 2 + 4, p.y + 20]], c, w);
+      line(ctx, [[mid, p.y - 52], [mid, up]], c, w);
+    }
+    for (const [x, y, r] of [[mid, p.y - 52, 3.4], [mid, up, 4.4]]) {
+      dot(ctx, x, y, r, r, '#7a4a2a');
+      dot(ctx, x, y, r - 1.3, r - 1.3, '#ffd66e');
+    }
+    at(ctx, T.soapPiece(p.w, i), mid, p.y);
+  });
+  if (L.PAIL) {
+    const p = L.PAIL;
+    const y = p.y + liftOffset(p, map.clock ?? 0);
+    const mid = (p.x0 + p.x1) / 2;
+    const top = Math.min(p.y, p.y + p.lift.dy, p.y - p.lift.dy) - 40;
+    if (see(p.x0 - 20, top, p.x1 + 20, y + 60)) {
+      const a = L.LONG ?? L.BATHS.find((b) => b.name === 'long');
+      const up = a.y + LIP + FACE + 4;
+      line(ctx, [[mid, up], [mid, y - 34]], '#8a6a4a', 2.8);
+      line(ctx, [[mid, up], [mid, y - 34]], '#e6c690', 1.4);
+      for (const s of [-1, 1]) {
+        line(ctx, [[mid, y - 34], [mid + s * (p.w / 2 - 4), y]], '#8a6a4a', 2.4);
+        line(ctx, [[mid, y - 34], [mid + s * (p.w / 2 - 4), y]], '#e6c690', 1.1);
+      }
+      dot(ctx, mid, up, 7, 7, '#7a4a2a');
+      dot(ctx, mid, up, 5.2, 5.2, '#ffd66e');
+      dot(ctx, mid, up, 1.8, 1.8, '#7a4a2a');
+      at(ctx, T.pailPiece(p.w), mid, y);
+      const u = mod(time * 0.8, 1);
+      dot(ctx, mid + 12, y + 44 + u * u * 60, 1.2, 2.2, `rgba(130,214,222,${1 - u})`);
+    }
+  }
+  theLine(ctx, map, time, see);
+  if (L.BRIDGE && see(L.BRIDGE.x0, L.BRIDGE.y - 50, L.BRIDGE.x1, L.BRIDGE.y + 20)) at(ctx, T.bridgePiece(L.BRIDGE.w), L.BRIDGE.x0, L.BRIDGE.y);
+}
+// the first floor over x above y (what a rope hangs from), or the first one below it
+function hangs(x, y, below = false) {
+  const all = [...L.BATHS, ...L.ROCKS].filter((b) => x >= b.x0 && x <= b.x1 && (below ? b.y > y : b.y < y - 20)).map((b) => b.y);
+  if (below) return Math.min(L.GY, ...all);
+  return all.length ? Math.max(...all) + LIP + FACE : y - 300;
+}
+// the washing line from the tub to the snow, hung with every bath sheet they borrowed
+function theLine(ctx, map, time, see) {
+  if (!L.TUB || !L.SHEETS.length) return;
+  const tub = (L.TUB.x0 + L.TUB.x1) / 2;
+  const far = L.SNOW.x0 + 40;
+  if (!see(L.TUB.x0 - 20, L.TOP - 70, far, L.TUB.y + 220)) return;
+  if (see(L.TUB.x0 - 10, L.TUB.y - 20, L.TUB.x1 + 10, L.ROOF.y)) {
+    // two posts hold the best seat up off the roof
+    for (const s of [-1, 1]) {
+      const x = tub + s * 34;
+      line(ctx, [[x + s * 8, L.ROOF.y], [x, L.TUB.y + 34]], '#74483a', 8);
+      line(ctx, [[x + s * 8, L.ROOF.y], [x, L.TUB.y + 34]], '#d9a26c', 5);
+    }
+    line(ctx, [[tub - 39, L.ROOF.y - 70], [tub + 39, L.ROOF.y - 70]], '#74483a', 6);
+    line(ctx, [[tub - 39, L.ROOF.y - 70], [tub + 39, L.ROOF.y - 70]], '#d9a26c', 3.4);
+    at(ctx, T.tubPiece(L.TUB.w), tub, L.TUB.y);
+  }
+  // the line: a post at each end, dipping to each sheet
+  const pts = [[L.TUB.x1 - 4, L.TUB.y - 30], ...L.SHEETS.flatMap((s) => [[s.x0, s.y], [s.x1, s.y]]), [L.SNOW.x0 + 26, L.SNOW.y - 34]];
+  for (const [x, y, b] of [[pts[0][0], pts[0][1] - 6, L.TUB.y + 2], [pts[pts.length - 1][0], pts[pts.length - 1][1] - 6, L.SNOW.y + 2]]) {
+    line(ctx, [[x, y], [x, b]], '#74483a', 5.4);
+    line(ctx, [[x, y], [x, b]], '#d9a26c', 3.2);
+  }
+  L.SHEETS.forEach((s, i) => { if (see(s.x0 - 10, s.y - 10, s.x1 + 10, s.y + 100)) theSheet(ctx, map, s, i, time); });
+  line(ctx, pts, '#7a5a5a', 2.6);
+  line(ctx, pts, '#f0dcc0', 1.2);
+  for (const s of L.SHEETS) for (const x of [s.x0 + 8, s.x0 + s.w / 2, s.x1 - 8]) if (see(x - 5, s.y - 10, x + 5, s.y + 10)) at(ctx, T.pegPiece(), x, s.y);
+}
+const CLOTH = [['#ffffff', '#f6dfe6', '#ffb0c4'], ['#f4fffb', '#cfeae4', '#84cfc2'], ['#fffdf2', '#f4e6c2', '#f4c46c'], ['#fbfaff', '#dcdcf4', '#9aa8e8'], ['#ffffff', '#f2dcea', '#e08ab0']];
+function theSheet(ctx, map, s, i, time) {
+  const [a, b, c] = CLOTH[i % CLOTH.length];
+  const h = 74;
+  const you = walkers(map).find((q) => Math.abs(q.y - s.y) < 6 && q.x > s.x0 - 6 && q.x < s.x1 + 6);
+  const sag = toward(map, `sag${i}`, you ? 1 : 0, time, 4);
+  const k = brush(map, `sheet${i}`, (s.x0 + s.x1) / 2, time, 90);
+  const N = 14;
+  const low = [];
+  for (let j = 0; j <= N; j++) {
+    const u = j / N;
+    const x = s.x0 + s.w * u;
+    const under = you ? Math.exp(-(((x - you.x) / 26) ** 2)) * 7 * sag : 0;
+    low.push([x + Math.sin(time * 0.9 + u * 3 + i) * 3 + k * 7, s.y + h + Math.sin(u * 9 + time * 1.4 + i * 2) * 2.6 + under]);
+  }
+  ctx.beginPath();
+  ctx.moveTo(s.x0, s.y - 1);
+  ctx.lineTo(s.x1, s.y - 1);
+  for (let j = N; j >= 0; j--) ctx.lineTo(...low[j]);
+  ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#8c86a8';
+  ctx.lineWidth = 2.8;
+  ctx.stroke();
+  const g = ctx.createLinearGradient(0, s.y, 0, s.y + h);
+  g.addColorStop(0, a);
+  g.addColorStop(1, b);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  // its folds, and the bathhouse's stripe
+  for (let j = 0; j < 7; j++) {
+    const u = (j + 0.5) / 7;
+    const x = s.x0 + s.w * u;
+    const q = low[Math.round(u * N)][0] - x;
+    line(ctx, [[x, s.y], [x + q * 0.4 + Math.sin(time + j) * 1.4, s.y + h * 0.5], [x + q, s.y + h + 6]], rgba(b, 0.95), 5);
+    line(ctx, [[x + 6, s.y], [x + 6 + q, s.y + h + 6]], 'rgba(255,255,255,0.75)', 2.4);
+  }
+  ctx.beginPath();
+  low.forEach(([x, y], j) => (j ? ctx.lineTo(x, y - 14) : ctx.moveTo(x, y - 14)));
+  ctx.strokeStyle = c;
+  ctx.lineWidth = 7;
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- over it all, still behind the walkers ----------
+export function drawSpringsLife(ctx, map, cam, width, height, time) {
+  if (!isHere(map)) return;
+  use(map);
+  VIEWH = height;
+  const v = state(map);
+  const H = v.heat ?? { hot: 0, taps: [], run: 99 };
+  const cold = v.cold;
+  const thin = cold ? 0.3 : 1;
+  inMap(ctx, cam, () => {
+    const see = sees(cam, width);
+    // hot water spilling from bath to bath, wider while a tap runs
+    for (const s of L.SPILLS) if (see(s.x - 30, s.y0 - 14, s.x + 30, s.y1)) spill(ctx, map, s, time, H, cold, 1);
+    // steam off every bath
+    for (const b of L.BASINS) {
+      if (!see(b.x0, b.y - 90, b.x1, b.y)) continue;
+      const n = Math.ceil((b.x1 - b.x0) / 70);
+      for (let i = 0; i < n; i++) {
+        const x = b.x0 + ((i + 0.5) / n) * (b.x1 - b.x0);
+        if (x < cam.x - 40 || x > cam.x + width + 40) continue;
+        faded(ctx, thin * (0.5 + H.hot * 0.3), () => steam(ctx, x, b.y - 12, time, { n: 4, rise: 62 + H.hot * 34, speed: 0.22, r0: 4, r1: 13 + H.hot * 5, a: 0.62, sway: 7, seed: hash(i, b.y) }));
+      }
+    }
+    // and off the walls themselves while the hot water's in them
+    if (H.hot > 0.12 && !cold) for (const b of L.BATHS) {
+      if (!see(b.x0, b.y - 40, b.x1, b.y + 60)) continue;
+      for (let x = b.x0 + 34, i = 0; x < b.x1 - 20; x += 92, i++) if (x > cam.x - 30 && x < cam.x + width + 30) faded(ctx, H.hot * 0.5, () => steam(ctx, x, b.y - 1, time, { n: 3, rise: 30, speed: 0.4, r0: 2, r1: 7, a: 0.6, sway: 4, seed: hash(i, b.y + 1) }));
+    }
+    jets(ctx, map, time, see);
+    theSmoke(ctx, map, time, see, H, cold);
+    theLift(ctx, map, time, see, cold);
+    fallsFoot(ctx, time, see);
+    doorLife(ctx, map, time, see, v);
+    // foam flung off the brushes
+    L.ROLLERS.forEach((r, i) => {
+      const s = (v[`spin${i}`] ?? 1) / 15;
+      if (!see(r.x - 60, r.y - 130, r.x + 60, r.y)) return;
+      for (let k = 0; k < 10; k++) {
+        const u = mod(time * 1.4 + k / 10, 1);
+        const d = k % 2 ? 1 : -1;
+        faded(ctx, clamp01(s * 1.4 - 0.2) * (1 - u), () => dot(ctx, r.x + d * (20 + u * 34), r.y - 20 - hash(k, i) * 76 + u * u * 30, 4 - u * 1.6, 3.6 - u * 1.4, '#ffffff'));
+      }
+      for (let k = 0; k < 2; k++) {
+        const u = mod(time * 0.2 + k / 2 + i * 0.3, 1);
+        bubble(ctx, r.x + Math.sin(u * 7 + k) * 12 + 18, r.y - 60 - u * 70, 3 + k * 1.4, Math.sin(u * Math.PI));
+      }
+    });
+    const A = L.SAUNA;
+    if (A && see(A.x - 60, A.y - 140, A.x + 60, A.y)) {
+      const b = 0.5 + 0.5 * Math.sin(time * 0.8);
+      faded(ctx, thin * (0.4 + b * 0.4), () => steam(ctx, A.x + 22, A.y - 44, time, { n: 4, rise: 50, speed: 0.4, r0: 3, r1: 9, sway: 5, lean: 12 }));
+    }
+    const R = L.TRELLIS;
+    if (R && see(R.x - 60, R.y - 120, R.x + 60, R.y)) petals(ctx, R.x, R.y - 92, 44, R.y, time, 6, 3);
+    const K = L.DUCK;
+    if (K && see(K.x - 70, K.y - 40, K.x + 70, K.y)) {
+      // it bobs about, and paddles off when you come close
+      const you = map.live.you;
+      const shy = you && Math.abs(you.y - K.y) < 20 && Math.abs(you.x - K.x) < 70 ? Math.sign(K.x - you.x || 1) * 30 : 0;
+      const x = K.x + toward(map, 'duck', shy, time, 34) + Math.sin(time * 0.35) * 14;
+      at(ctx, T.duckPiece(), x, K.y - 13 + Math.sin(time * 1.6) * 1.2, Math.sin(time * 1.6 + 0.6) * 0.07, Math.cos(time * 0.35) + shy * 0.1 > 0 ? 1 : -1);
+      ringAt(ctx, x, K.y - 11, mod(time * 0.5, 1), 22, 0.9);
+    }
+    // the cold story: the springs' warmth being drawn off along the yard to the grotto, rose-pink
+    if (cold && see(L.DOORS[0].x, L.GY - 40, L.FALLS.x, L.GY + 10)) {
+      const x0 = Math.max(250, Math.floor(cam.x / 12) * 12 - 12);
+      const x1 = Math.min(L.FALLS.x - 4, cam.x + width + 24);
+      const up = (x, q) => L.GY - 15 - q * 7 - Math.sin(x * 0.021 - time * 1.5 + q * 2.2) * (5 + q) - Math.sin(x * 0.047 - time * 2.1 + q) * 2;
+      for (const [q, c, w] of [[0, 'rgba(255,170,198,0.4)', 8], [1, 'rgba(255,186,208,0.45)', 5], [0, 'rgba(255,120,164,0.75)', 3], [1, 'rgba(255,236,242,0.85)', 1.6]]) {
+        const pts = [];
+        for (let x = x0; x <= x1; x += 12) pts.push([x, up(x, q)]);
+        if (pts.length > 1) line(ctx, pts, c, w);
+      }
+      for (let k = 0; k < 40; k++) {
+        const x = 260 + mod(time * 0.09 + k / 40, 1) * (L.FALLS.x - 270);
+        if (x > x0 && x < x1) dot(ctx, x, up(x, k % 2) - Math.sin(time * 3 + k) * 5, 1.6 + (k % 3) * 0.6, 1.6 + (k % 3) * 0.6, 'rgba(255,214,228,0.95)');
+      }
+    }
+  });
+}
+// a spill: a smooth tongue of water, its strands, and the splash it lands in (or makes on whoever runs through)
+function spill(ctx, map, s, time, H, cold, a) {
+  const w = s.w * (cold ? 0.3 : 1 + 0.5 * H.hot);
+  const by = walkers(map).find((q) => Math.abs(q.x - s.x) < w / 2 + 8 && q.y > s.y0 + 20 && q.y <= s.y1 + 2);
+  const end = by ? Math.min(s.y1, by.y - 36) : s.y1;
+  const y0 = s.y0 - 2;
+  const run = (b0, b1) => {
+    const g = ctx.createLinearGradient(0, b0, 0, b1);
+    g.addColorStop(0, `rgba(190,246,236,${0.95 * a})`);
+    g.addColorStop(0.5, `rgba(132,226,216,${0.8 * a})`);
+    g.addColorStop(1, `rgba(196,246,240,${0.72 * a})`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(s.x - w / 2 - (b0 === y0 ? 4 : 0), b0);
+    ctx.quadraticCurveTo(s.x - w / 2 + 1, b0 + 16, s.x - w / 2, b0 + 34);
+    for (let y = b0 + 34; y <= b1; y += 22) ctx.lineTo(s.x - w / 2 + Math.sin(y * 0.06 - time * 6) * 1.1, Math.min(b1, y));
+    ctx.lineTo(s.x - w / 2, b1);
+    ctx.lineTo(s.x + w / 2, b1);
+    for (let y = b1; y >= b0 + 34; y -= 22) ctx.lineTo(s.x + w / 2 + Math.sin(y * 0.06 - time * 6 + 2) * 1.1, y);
+    ctx.quadraticCurveTo(s.x + w / 2 - 1, b0 + 16, s.x + w / 2 + (b0 === y0 ? 4 : 0), b0);
+    ctx.fill();
+    strands(ctx, s.x - w / 2 + 2, w - 4, b0 + 2, b1, time, Math.max(2, Math.round(w / 5)), s.x % 13, a);
+  };
+  run(y0, end);
+  // where it lands
+  const ly = end - (by ? 0 : 1);
+  for (let k = 0; k < 7; k++) {
+    const u = mod(time * 1.7 + k / 7, 1);
+    const d = (k % 2 ? 1 : -1) * (w * 0.3 + u * (by ? 20 : 15));
+    dot(ctx, s.x + d, ly - Math.sin(u * Math.PI) * (7 + hash(k, 1) * 7) + (by ? u * 12 : 0), 2.4 - u, 2.4 - u, `rgba(255,255,255,${(1 - u) * a})`);
+  }
+  for (let k = 0; k < 2; k++) ringAt(ctx, s.x, s.y1 - 2, mod(time * 1.1 + k / 2, 1), w * 1.2 + 6, 0.9 * a);
+  if (!cold) for (let k = 0; k < 3; k++) dot(ctx, s.x + (k - 1) * w * 0.42, ly - 1 + Math.sin(time * 5 + k) * 0.8, w * 0.28, 3.4, `rgba(255,255,255,${0.85 * a})`);
+}
+// the hot water that throws you: a column under your feet that breaks into drops and steam
+function jets(ctx, map, time, see) {
+  for (const t of L.TAPS) {
+    const a = ago(map, t);
+    if (a > 1.5 || !see(t.x - 60, t.y - t.up - 40, t.x + 60, t.floor)) continue;
+    const h = t.up * 0.8 * Math.sin(Math.min(1, a / 0.9) * Math.PI * 0.62) * (a > 0.9 ? Math.max(0, 1 - (a - 0.9) / 0.5) : 1);
+    const w = 15 * (1 - a / 1.6);
+    if (h > 6) {
+      const g = ctx.createLinearGradient(0, t.y - h, 0, t.y);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(0.4, 'rgba(160,236,226,0.85)');
+      g.addColorStop(1, 'rgba(110,214,208,0.9)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(t.x - w, t.y);
+      ctx.bezierCurveTo(t.x - w * 0.7, t.y - h * 0.4, t.x - w * 0.8, t.y - h * 0.8, t.x - w * 1.1, t.y - h + 8);
+      ctx.quadraticCurveTo(t.x, t.y - h - 12, t.x + w * 1.1, t.y - h + 8);
+      ctx.bezierCurveTo(t.x + w * 0.8, t.y - h * 0.8, t.x + w * 0.7, t.y - h * 0.4, t.x + w, t.y);
+      ctx.fill();
+      strands(ctx, t.x - w * 0.6, w * 1.2, t.y - h + 10, t.y, -time * 1.6 + 900, 3, 5);
+    }
+    for (let k = 0; k < 14; k++) {
+      const u = clamp01((a - hash(k, 3) * 0.3) / 1.1);
+      if (u <= 0 || u >= 1) continue;
+      const d = (hash(k, 1) - 0.5) * 2;
+      dot(ctx, t.x + d * 46 * u, t.y - h * (0.5 + hash(k, 2) * 0.5) - Math.sin(u * Math.PI) * 22 + u * u * 40, 3 * (1 - u) + 0.8, 3.4 * (1 - u) + 0.8, `rgba(255,255,255,${1 - u})`);
+    }
+    for (let k = 0; k < 6; k++) {
+      const u = clamp01(a / 1.5);
+      dot(ctx, t.x + (k - 2.5) * 13 * (0.6 + u), t.floor - 6 - u * 20 - (k % 2) * 6, 11 * Math.sin(u * Math.PI) + 2, 8 * Math.sin(u * Math.PI) + 1, `rgba(255,255,255,${0.6 * (1 - u)})`);
+    }
+  }
+}
+// the bathhouse chimney's smoke rings: one for each breath, great ones while the hot water runs
+function theSmoke(ctx, map, time, see, H, cold) {
+  const c = L.CHIMNEY;
+  if (!c || !see(c.x - 70, c.y - 240, c.x + 70, c.y)) return;
+  const p = phase(map, 'smoke', time, 0.2 + H.hot * 0.2);
+  for (let k = 0; k < 4; k++) {
+    const u = mod(p + k / 4, 1);
+    const r = (6 + u * 18) * (1 + H.hot * 0.7) * (cold ? 0.5 : 1);
+    ctx.strokeStyle = `rgba(255,255,255,${0.85 * Math.sin(Math.min(1, u * 1.1) * Math.PI)})`;
+    ctx.lineWidth = (5 - u * 3) * (1 + H.hot * 0.4);
+    ctx.beginPath();
+    ctx.ellipse(c.x + Math.sin(u * 4 + k) * 7, c.y - 76 - u * 130, r, r * 0.34, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+// the soap bubbles you ride up: they swell as they rise; a ring of them carries you
+function theLift(ctx, map, time, see, cold) {
+  const U = L.LIFT;
+  if (!U || !see(U.x - 60, U.top - 30, U.x + 60, U.bottom)) return;
+  const h = U.bottom - U.top;
+  // the leaky pipe they come out of
+  for (const [c, w] of [['#7a4a2a', 20], ['#f0ac48', 16.6], ['#ffe9a8', 5]]) line(ctx, [[U.x - (w === 5 ? 4 : 0), U.bottom - 2], [U.x - (w === 5 ? 4 : 0), U.bottom - 15]], c, w);
+  line(ctx, [[U.x - 12, U.bottom - 18], [U.x + 12, U.bottom - 18]], '#7a4a2a', 9);
+  line(ctx, [[U.x - 12, U.bottom - 18], [U.x + 12, U.bottom - 18]], '#ffd66e', 5.8);
+  const g = ctx.createLinearGradient(U.x - 30, 0, U.x + 30, 0);
+  g.addColorStop(0, 'rgba(255,255,255,0)');
+  g.addColorStop(0.5, 'rgba(255,255,255,0.22)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(U.x - 30, U.top, 60, h - 18);
+  const n = cold ? 14 : 30;
+  for (let k = 0; k < n; k++) {
+    const u = mod(time * 0.14 + k / n, 1);
+    const r = (4 + hash(k, 3) * 9) * (0.45 + 0.55 * Math.min(1, u * 5));
+    const y = U.bottom - 24 - u * (h - 20);
+    if (!see(U.x - 30, y - 14, U.x + 30, y + 14)) continue;
+    bubble(ctx, U.x + Math.sin(u * 14 + k * 2.4) * (6 + hash(k, 5) * 14), y, r, Math.min(1, (1 - u) * 14, u * 14));
+    if (u > 0.965) ringAt(ctx, U.x + Math.sin(u * 14 + k * 2.4) * 10, y, (u - 0.965) / 0.035, 18, 0.9);
+  }
+  const you = map.live.you;
+  if (you && Math.abs(you.x - U.x) < U.w / 2 + 4 && you.y < U.bottom - 8 && you.y > U.top - 30) for (let k = 0; k < 7; k++) {
+    const a = (k / 7) * Math.PI * 2 + time * 0.8;
+    bubble(ctx, you.x + Math.cos(a) * 22, you.y + 5 + Math.sin(a) * 5, 8 + (k % 3) * 2, 0.95);
+  }
+}
+// mist where the falls land
+function fallsFoot(ctx, time, see) {
+  const F = L.FALLS;
+  if (!see(F.x - 130, L.GY - 220, F.x + 130, L.GY)) return;
+  for (let k = 0; k < 9; k++) {
+    const u = mod(time * 0.3 + k / 9, 1);
+    const d = (k % 2 ? 1 : -1) * (76 + u * 40);
+    dot(ctx, F.x + d, L.GY - 9 - Math.sin(u * 3) * 9 - hash(k, 2) * 8, 9 + u * 15, 6 + u * 7, `rgba(255,255,255,${0.6 * Math.sin(u * Math.PI)})`);
+  }
+}
+function petals(ctx, x, y, w, floor, time, n, seed) {
+  for (let k = 0; k < n; k++) {
+    const u = mod(time * (0.1 + hash(k, seed) * 0.05) + hash(seed, k), 1);
+    const px = x + (hash(k, seed + 2) - 0.5) * 2 * w + Math.sin(u * 9 + k) * 6;
+    dot(ctx, px, y + u * (floor - y - 1), 2.9, 1.7, `rgba(255,${140 + (k % 3) * 26},180,${Math.min(1, (1 - u) * 6, u * 8)})`, Math.sin(u * 11 + k));
+  }
+}
+function doorLife(ctx, map, time, see, v) {
+  for (const d of L.DOORS) {
+    if (!see(d.x - 80, d.y - 170, d.x + 80, d.y)) continue;
+    if (d.kind === 'cave') {
+      // the springs' steam drawn into its mouth in long curls
+      for (let k = 0; k < 5; k++) {
+        const u = mod(time * 0.16 + k / 5, 1);
+        const x = d.x + 100 * (1 - u) ** 1.4 + 2;
+        const y = d.y - 22 - hash(k, 1) * 30 - Math.sin(u * 5 + k) * 7;
+        const s = 0.26 * (1 - u * 0.7);
+        ctx.save();
+        ctx.globalAlpha *= 0.9 * Math.sin(u * Math.PI);
+        ctx.translate(x, y);
+        ctx.scale(s * 1.3, s);
+        drawPiece(ctx, puffPiece(k % 3), 'fill');
+        ctx.restore();
+      }
+      for (let k = 0; k < 6; k++) star(ctx, d.x + [-58, -46, 60, 56, -40, 40][k], d.y - [18, 34, 14, 28, 100, 106][k], 4.4 * Math.max(0, Math.sin(time * 1.5 + k * 1.9)), 0.95);
+    } else if (d.kind === 'peak') {
+      for (let k = 0; k < 12; k++) {
+        const u = mod(time * 0.14 + k / 12, 1);
+        dot(ctx, d.x - u * 130 + Math.sin(u * 7 + k) * 5, d.y - 66 + hash(k, 1) * 40 + u * 34, 2 - u * 0.7, 2 - u * 0.7, `rgba(255,255,255,${Math.min(1, (1 - u) * 3, u * 6)})`);
+      }
+      const u = mod(time * 0.5, 1);
+      dot(ctx, d.x - 6, d.y - 60 + u * u * 58, 1.2, 2, `rgba(200,230,255,${1 - u * 0.3})`);
+    } else if (d.kind === 'candy') {
+      for (let k = 0; k < 7; k++) {
+        const u = mod(time * 0.17 + k / 7, 1);
+        dot(ctx, d.x + (hash(k, 2) - 0.5) * 48 + Math.sin(u * 5 + k) * 4, d.y - 10 - u * 92, 2.3 * (1 - u) + 0.6, 2.3 * (1 - u) + 0.6, `rgba(255,150,190,${Math.sin(u * Math.PI)})`);
+      }
+      for (let k = 0; k < 6; k++) {
+        const a = Math.PI * ((k + 0.7) / 6.4);
+        star(ctx, d.x - Math.cos(a) * 43, d.y - 42 - Math.sin(a) * 50, 4.6 * Math.max(0, Math.sin(time * 1.7 + k * 2.2)), 0.95);
+      }
+    } else {
+      if (v.rose) for (let k = 0; k < 5; k++) {
+        const u = mod(time * 0.2 + k / 5, 1);
+        dot(ctx, d.x + (hash(k, 2) - 0.5) * 40, d.y - 8 - u * 60, 2.2 * (1 - u) + 0.5, 2.2 * (1 - u) + 0.5, `rgba(255,220,232,${Math.sin(u * Math.PI)})`);
+      }
+      petals(ctx, d.x, d.y - 84, 50, d.y, time, 5, 8);
+    }
+  }
 }
 
 // ---------- in front of the walkers ----------
-function ripple(ctx, x0, x1, y, time, c, a) {
-  ctx.strokeStyle = rgba(c, a);
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  for (let x = x0; x <= x1; x += 6) {
-    const yy = y + 0.8 + Math.sin(x * 0.06 - time * 1.4) * 0.7 + Math.sin(x * 0.021 + time * 0.9) * 0.5;
-    if (x === x0) ctx.moveTo(x, yy);
-    else ctx.lineTo(x, yy);
-  }
-  ctx.stroke();
-}
 export function drawSpringsFront(ctx, map, cam, width, height, time) {
-  if (!isSprings(map)) return;
+  if (!isHere(map)) return;
   use(map);
   VIEWH = height;
-  const movers = [...(map.spYou ? [map.spYou] : []), ...(map.spMobs ?? [])];
-  const cold = Boolean(map.spCold);
-  ctx.save();
-  ctx.translate(-cam.x, -cam.y);
-  // the quiet hot pool: its water, see-through, its surface rippling, a ring round the jetty's post
-  const K = L.POOL;
-  if (K && vis(cam, width, K.x0, K.x1) && visY(cam, K.y - 20, K.bed + 10)) {
-    ctx.save();
-    ctx.globalAlpha = 0.82;
-    both(ctx, poolPiece(L));
-    ctx.restore();
-    if (cold) {
-      ctx.fillStyle = rgba('#a8c4f0', 0.16);
-      ctx.fillRect(K.x0, K.y, K.x1 - K.x0, K.bed - K.y);
-    }
-    ripple(ctx, Math.max(K.x0 + 4, cam.x - 10), Math.min(K.x1 - 4, cam.x + width + 10), K.y, time, WATER[0], 0.75);
-    if (L.JETTY) ring(ctx, L.JETTY.x1 - 12, K.y + 1, 5, time + 0.6, WATER[0]);
-    // slow glints on it
-    for (let q = 0; q < 3; q++) {
-      const u = pmod(time + q * 1.7, 4.4) / 4.4;
-      if (u < 0.25) twinkle(ctx, K.x0 + (K.x1 - K.x0) * (0.24 + q * 0.26), K.y + 3, 3 * Math.sin((u / 0.25) * Math.PI), 0.85);
-    }
-  }
-  // the Grand Bath: its water over whoever wades in it, rings round them, its front lip
-  const R = L.ROOF;
-  if (R && vis(cam, width, R.b0 - 10, R.b1 + 10) && visY(cam, R.y - 40, R.y + 20)) {
-    const y0 = R.y + BATH.surf;
-    const y1 = R.y + BATH.lip;
-    const g = ctx.createLinearGradient(0, y0, 0, y1);
-    g.addColorStop(0, rgba(cold ? mixHex(WATER[1], '#c4d8f4', 0.5) : WATER[1], 0.6));
-    g.addColorStop(1, rgba(cold ? mixHex(WATER[3], '#7a9ad0', 0.4) : WATER[3], 0.78));
-    ctx.fillStyle = g;
-    ctx.fillRect(R.b0, y0, R.b1 - R.b0, y1 - y0);
-    ripple(ctx, Math.max(R.b0 + 3, cam.x - 10), Math.min(R.b1 - 3, cam.x + width + 10), y0, time, WATER[0], 0.85);
-    for (const m of movers) if (m.x > R.b0 && m.x < R.b1 && Math.abs(m.y - R.y) < 6) ring(ctx, m.x, y0 + 1, 13, time + m.x * 0.03, WATER[0], 0.7);
-    if (L.PIPE && !cold) ring(ctx, L.PIPE.pour + 1, y0 + 1, 6, time * 1.6, '#ffffff', 0.7);
-    if (L.TRAY) ring(ctx, L.TRAY.x + Math.sin(time * 0.23) * 9, y0 + 1, 20, time * 0.7, WATER[0], 0.4);
-  }
-  // the falls' veil over whoever walks behind them: thin, see-through, its own streaks; spray where it meets the
-  // bridge; mist rolling at its foot
-  const A = L.FALLS;
-  if (A && vis(cam, width, A.x0 - 30, A.x1 + 30)) {
-    const lip = L.TOPL.x0 - A.x;
-    const h = A.foot - A.top;
-    const ya = Math.max(0, cam.y - A.top - 30);
-    const yb = Math.min(h, cam.y + VIEWH - A.top + 30);
-    if (yb > ya) {
-      ctx.save();
-      ctx.translate(A.x, A.top);
-      ctx.beginPath();
-      for (let y = ya; y <= yb; y += 16) ctx.lineTo(fallsMid(lip, y) - fallsHalf(A.w, y), y);
-      ctx.lineTo(fallsMid(lip, yb) - fallsHalf(A.w, yb), yb);
-      ctx.lineTo(fallsMid(lip, yb) + fallsHalf(A.w, yb), yb);
-      for (let y = yb; y >= ya; y -= 16) ctx.lineTo(fallsMid(lip, y) + fallsHalf(A.w, y), y);
-      ctx.closePath();
-      // (its edges thin away to nothing: mist, never a ruled line)
-      const vg = ctx.createLinearGradient(-A.w / 2, 0, A.w / 2, 0);
-      for (const [u, a] of [[0, 0], [0.22, 0.2], [0.5, 0.3], [0.78, 0.2], [1, 0]]) vg.addColorStop(u, rgba('#e8fcff', a));
-      ctx.fillStyle = vg;
-      ctx.fill();
-      fallStreaks(ctx, A, lip, time, cam, true);
-      ctx.restore();
-    }
-    for (const p of L.PLANKS) {
-      if (p.x0 > A.x1 || p.x1 < A.x0 || !visY(cam, p.y - 40, p.y + 20)) continue;
-      for (let q = 0; q < 4; q++) {
-        const b = 0.5 + 0.5 * Math.sin(time * 5.4 + q * 1.7);
-        puff(ctx, A.x0 + 12 + ((A.w - 24) * q) / 3, p.y - 2 - b * 3, 9 + b * 4, 0.6);
+  const v = state(map);
+  const H = v.heat ?? { hot: 0, taps: [], run: 99, bath: -99, trail: [] };
+  const night = map.night ?? 0;
+  inMap(ctx, cam, () => {
+    const see = sees(cam, width);
+    const dim = 1 - 0.34 * night;
+    for (const b of L.BASINS) if (see(b.x0 - 10, b.y - 30, b.x1 + 10, b.y + 14)) {
+      bathFront(ctx, map, b, time, H, H.hot > 0.2);
+      // (the night lies on the water in front too)
+      if (night > 0.05) {
+        ctx.fillStyle = `rgba(40,44,92,${0.36 * night})`;
+        ctx.fillRect(b.x0 - 6, b.y + BATH.surf + 5, b.x1 - b.x0 + 12, -BATH.surf + 3);
       }
     }
-    for (const s of STEAM) if (s.front && visY(cam, s.y - s.h - 30, s.y + 20)) steamAt(ctx, s, time, 1);
-  }
-  ctx.restore();
+    if (see(L.OWN.b0, L.OWN.y, L.OWN.b1, L.OWN.y + LIP + FACE)) deepBath(ctx, map, time);
+    for (const s of L.SPILLS) if (see(s.x - 30, s.y0 - 14, s.x + 30, s.y1) && walkers(map).some((q) => Math.abs(q.x - s.x) < 60 && q.y > s.y0 && q.y <= s.y1 + 4)) faded(ctx, 0.5 * dim, () => spill(ctx, map, s, time, H, v.cold, 0.6));
+    // the falls part round the arch: two curtains and the spray between them
+    const F = L.FALLS;
+    if (see(F.x - 110, L.GY - PART - 40, F.x + 110, L.GY)) faded(ctx, dim, () => {
+      for (const s of [-1, 1]) {
+        const x = F.x + s * 88;
+        ctx.fillStyle = 'rgba(206,242,242,0.6)';
+        ctx.beginPath();
+        ctx.moveTo(F.x, L.GY - PART - 14);
+        ctx.quadraticCurveTo(F.x + s * 74, L.GY - PART - 8, x - s * 7, L.GY - PART + 60);
+        ctx.lineTo(x - s * 7, L.GY - 2);
+        ctx.lineTo(x + s * 11, L.GY - 2);
+        ctx.lineTo(x + s * 10, L.GY - PART + 30);
+        ctx.quadraticCurveTo(F.x + s * 80, L.GY - PART - 28, F.x + s * 34, L.GY - PART - 36);
+        ctx.lineTo(F.x, L.GY - PART - 36);
+        ctx.fill();
+        strands(ctx, x - 7, 16, L.GY - PART + 34, L.GY - 2, time, 3, 7 + s, 0.9);
+        for (let k = 0; k < 5; k++) {
+          const u = mod(time * 1.2 + k / 5, 1);
+          dot(ctx, F.x + s * u * 86, L.GY - PART - 22 + (u * 1.06) ** 3 * 58, 5 - u, 3.4, `rgba(255,255,255,${0.75 * Math.sin(u * Math.PI)})`);
+        }
+      }
+    });
+    // steam off you, fresh from a bath
+    const you = map.live.you;
+    const s = you ? steaming(H, time) : 0;
+    if (s > 0.05) faded(ctx, s * 0.6, () => steam(ctx, you.x, you.y - 30, time, { n: 4, rise: 26, speed: 0.6, r0: 1.5, r1: 4.6, sway: 4 }));
+    // at night the warm tiles give off their own light
+    if (night > 0.1) {
+      ctx.save();
+      if (clipWarm(ctx, map, L, time, cam, width, height)) {
+        ctx.globalAlpha *= 0.55 * night;
+        drawWalls(ctx, WALLS, true, cam, width, height, ['face', 'ground']);
+      }
+      ctx.restore();
+    }
+  });
 }
-export { ease, groundY, cliffAt };
+// Grandma's own bath, deep: the wall is cut away so you see down into it, and who lives there
+function deepBath(ctx, map, time) {
+  const b = L.OWN;
+  const x0 = b.b0 + 4;
+  const w = b.b1 - b.b0 - 8;
+  const y0 = b.y - 1;
+  const h = LIP + FACE - 5;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x0, y0, w, h, [0, 0, 16, 16]);
+  ctx.strokeStyle = '#8a635c';
+  ctx.lineWidth = 7;
+  ctx.stroke();
+  ctx.strokeStyle = '#f3dfca';
+  ctx.lineWidth = 4.4;
+  ctx.stroke();
+  const g = ctx.createLinearGradient(0, y0, 0, y0 + h);
+  g.addColorStop(0, '#9fe6dc');
+  g.addColorStop(0.4, '#5cc0bf');
+  g.addColorStop(1, '#3a8ea4');
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.clip();
+  // light reaching down in slow bars
+  for (let k = 0; k < 4; k++) {
+    const x = x0 + ((k + 0.5) / 4) * w + Math.sin(time * 0.4 + k) * 8;
+    ctx.fillStyle = `rgba(255,255,255,${0.12 + 0.06 * Math.sin(time * 0.7 + k * 2)})`;
+    ctx.beginPath();
+    ctx.moveTo(x - 6, y0);
+    ctx.lineTo(x + 6, y0);
+    ctx.lineTo(x - 10, y0 + h);
+    ctx.lineTo(x - 28, y0 + h);
+    ctx.fill();
+  }
+  // two round gold fish, who have lived here longer than anybody
+  for (let k = 0; k < 2; k++) {
+    const a = time * (0.28 + k * 0.07) + k * 3;
+    const x = x0 + w / 2 + Math.cos(a) * (w * 0.32);
+    const y = y0 + 30 + k * 15 + Math.sin(a * 2.1) * 4;
+    const d = Math.sin(a) > 0 ? -1 : 1;
+    const t = Math.sin(time * 6 + k) * 2;
+    ctx.fillStyle = k ? '#ffb0a0' : '#ffd27a';
+    ctx.beginPath();
+    ctx.moveTo(x - d * 6, y);
+    ctx.quadraticCurveTo(x - d * 12, y - 6 + t, x - d * 14, y - 4 + t);
+    ctx.quadraticCurveTo(x - d * 12, y, x - d * 14, y + 5 + t);
+    ctx.quadraticCurveTo(x - d * 11, y + 5, x - d * 6, y);
+    ctx.fill();
+    dot(ctx, x, y, 8.4, 5.6, k ? '#ff9a88' : '#ffc45e');
+    dot(ctx, x + d, y - 1.8, 5.6, 2.6, 'rgba(255,255,255,0.5)');
+    dot(ctx, x + d * 5, y - 0.8, 1.1, 1.3, '#4a3444');
+  }
+  for (let k = 0; k < 7; k++) {
+    const u = mod(time * 0.24 + k / 7, 1);
+    dot(ctx, x0 + 14 + hash(k, 2) * (w - 28) + Math.sin(u * 8 + k) * 2, y0 + h - u * h, 1 + u * 1.4, 1 + u * 1.4, 'rgba(255,255,255,0.65)');
+  }
+  // the warm stones on the bottom
+  for (let k = 0; k < 8; k++) dot(ctx, x0 + 8 + k * (w / 7.4), y0 + h - 1, 12, 6 + hash(k, 4) * 4, k % 2 ? '#5f9aa4' : '#7ab4b6');
+  ctx.restore();
+  // its edge, over the cut
+  at(ctx, frontRimPiece(b.b1 - b.b0, state(map).cold ? 'cold' : 'warm'), b.b0, b.y);
+}

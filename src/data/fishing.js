@@ -176,7 +176,7 @@ export const SPOTS = {
   cave: [{ x: 972, y: 1684, face: 1, bx: 1048, by: 1718, sign: { x: 856, y: 1700 }, tier: 3, pool: { fish_cavefish: 6, fish_eel: 2, fish_char: 1, fish_blindfish: 5, fish_crystaltetra: 3, fish_geode: 2, fish_spiritfish: 1.5 } }],
   // (the Tea Terraces' pool of spilt tea, gone cold, off the teaspoon laid out over it)
   tea: [{ x: 3104, y: 1684, face: 1, bx: 3150, by: 1718, sign: { x: 2920, y: 1700 }, tier: 3, pool: { fish_koi: 3, fish_char: 3, fish_eel: 2, fish_loach: 4, fish_carp: 4 } }],
-  springs: [{ x: 1468, y: 2040, face: 1, bx: 1548, by: 2060, sign: { x: 1366, y: 2040 }, tier: 3, pool: { fish_hotfish: 6, fish_char: 2, fish_koi: 1.5, fish_eel: 1.5, fish_dragonkoi: 0.3, fish_onsengoby: 4, fish_snapper: 2.5, fish_embereel: 1.5, fish_jadeserpent: 0.1 } }],
+  springs: [{ x: 136, y: 1204, face: 1, bx: 214, by: 1202, sign: { x: 40, y: 1204 }, tier: 3, pool: { fish_hotfish: 6, fish_char: 2, fish_koi: 1.5, fish_eel: 1.5, fish_dragonkoi: 0.3, fish_onsengoby: 4, fish_snapper: 2.5, fish_embereel: 1.5, fish_jadeserpent: 0.1 } }],
   // Tier 4: ice fishing on the frozen lake, the open sky through the gap in the Sky Garden's cloud floor (off its little
   // dock), and the star pool at Starfall.
   peak: [{ x: 2740, y: 2024, face: 1, bx: 2830, by: 2024, ice: true, tier: 4, pool: { fish_icefish: 6, fish_auroratrout: 4, fish_trout: 1, fish_seraph: 0.4, fish_smelt: 5, fish_glacierpike: 1.5, fish_cod: 3, fish_aurorajelly: 1.2 } }],

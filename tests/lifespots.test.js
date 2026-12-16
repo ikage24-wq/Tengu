@@ -93,7 +93,8 @@ test('fishing spots are only by water, quiet nooks no monster reaches, each with
     const m = MAPS[id];
     for (const s of spots) {
       // Water: a pond or pool by the bobber, the sea (a harbor's, the sky's or the Sky Whale's cloud sea), or a hole in the lake ice.
-      const wet = s.ice || s.sky || ['harbor', 'sky', 'skywhale'].includes(m.theme) || (m.water ?? []).some((w) => s.bx >= w.x1 && s.bx <= w.x2) || (m.quay && s.bx >= m.quay.x1 && s.bx <= m.quay.x2) || (m.deco ?? []).some((d) => WATER.includes(d[0]) && Math.abs(d[1] - s.bx) < 120);
+      // (or the bath sunk in a tiled terrace, Serpent Springs: `basin`, the stretch of the ledge that's water)
+      const wet = (m.platforms ?? []).some((p) => p.basin && p.y === s.y && s.bx > p.basin[0] && s.bx < p.basin[1]) || s.ice || s.sky || ['harbor', 'sky', 'skywhale'].includes(m.theme) || (m.water ?? []).some((w) => s.bx >= w.x1 && s.bx <= w.x2) || (m.quay && s.bx >= m.quay.x1 && s.bx <= m.quay.x2) || (m.deco ?? []).some((d) => WATER.includes(d[0]) && Math.abs(d[1] - s.bx) < 120);
       assert.ok(wet, `${id}: the fishing spot is by water`);
       // (A spot with a level of its own, out past the regions, keeps its own tier.)
       if (!s.sea && !s.lv) assert.equal(s.tier, MAP_TIER[id], `${id}: the fishing spot is its region's tier`);
