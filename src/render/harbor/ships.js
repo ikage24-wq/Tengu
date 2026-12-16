@@ -117,40 +117,6 @@ export const portRing = () => piece('hb:portring', [-16, -16, 16, 16], (P) => {
   P.add(ring, lin(-10, -10, 10, 10, [[0, BRASS[0]], [0.4, BRASS[1]], [1, BRASS[3]]]), true, { lw: 1.5 });
   for (let k = 0; k < 6; k++) P.detail(ell(Math.cos(k * TAU / 6 + 0.5) * 10.8, Math.sin(k * TAU / 6 + 0.5) * 10.8, 0.9, 0.9), BRASS[4]);
 }, { out: OWN });
-// what you see through one before the curtain is whipped across: n 0..5
-export const berthview = (n) => piece(`hb:berth:${n}:peek`, [-10, -10, 10, 10], (P) => {
-  const o = P.detail(ell(0, 0, 9.6, 9.6), rad(0, -4, 14, [[0, '#ffe49c'], [0.6, '#e89850'], [1, '#8c4448']]));
-  const c = { clip: o };
-  const D = '#4a2440';
-  const put = (path, fill) => P.add(path, fill, true, { ...c, lineClip: o, lw: 1 });
-  if (n === 0) {
-    // a table of spoons being counted
-    put(rect(-11, 4, 22, 8), '#a86848');
-    for (let k = 0; k < 5; k++) { put(ell(-6 + k * 3, 1, 1.3, 1.8), '#f4f4ff'); P.stroke([[-6 + k * 3, 2], [-6 + k * 3, 5]], '#c8cce4', 1, c); }
-  } else if (n === 1) {
-    // a very famous crown on a very plain hook
-    P.stroke([[0, -10], [0, -5]], D, 1.2, c);
-    put(poly([[-6, 4], [-7, -4], [-3, 0], [0, -6], [3, 0], [7, -4], [6, 4]]), BRASS[1]);
-    for (const x of [-4, 0, 4]) P.detail(ell(x, 2, 0.9, 0.9), '#f04c70', c);
-  } else if (n === 2) {
-    // a candle in a bottle
-    put(rect(-10, 6, 20, 6), '#8c5448');
-    put(smooth([[-3, 6], [-3, 1], [-1.2, -1], [1.2, -1], [3, 1], [3, 6]], 4), '#5cb488');
-    put(rect(-1, -5, 2, 4), '#fff4dc');
-    P.detail(ell(0, -7, 1.4, 2.4), '#fff8c0', c);
-  } else if (n === 3) {
-    // a hammock with a toe out of it
-    put(smooth([[-10, -3], [-4, 2], [4, 3], [10, -3], [5, 6], [-5, 6]], 5), '#78b8ec');
-    put(ell(6, -1.6, 1.5, 2), '#f0b48c');
-    put(ell(-5, 0, 3, 2.4), '#a86c50');
-  } else if (n === 4) {
-    // three paintings of the same lady
-    for (const [x, y, r] of [[-5, -2, 0.1], [2, 0, -0.06], [6.6, -3, 0.1]]) { put(rect(x - 3, y - 4, 6, 8), BRASS[1]); P.detail(rect(x - 2, y - 3, 4, 6), '#6c8cb8', c); P.detail(ell(x, y - 0.6, 1.2, 1.5), '#f8d0b0', c); P.detail(ell(x, y + 2.4, 1.8, 1.4), '#c84c70', c); void r; }
-  } else {
-    // pots of pink paint, ready for next week
-    for (const [x, y, q] of [[-5, 5, 1], [4, 5, 1.1], [-0.6, -1.4, 0.9]]) { put(rect(x - 4 * q, y - 5 * q, 8 * q, 6.4 * q), '#e8ecf4'); put(ell(x, y - 5 * q, 4 * q, 1.5 * q), PAINTS.pink[1]); }
-  }
-}, { lw: 1 });
 export const curtain = (c) => piece(`hb:curtain:${c}`, [-12, -11, 12, 11], (P) => {
   const o = ell(0, 0, 9.6, 9.6);
   P.detail(o, lin(-10, 0, 10, 0, [[0, c], [1, mixHex(c, '#4a2454', 0.35)]]));

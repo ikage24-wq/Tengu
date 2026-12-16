@@ -282,21 +282,6 @@ export const nest = (w, c) => piece(`hb:nest:${w}:${c}`, [-w / 2 - 14, -10, w / 
   P.add(poly([[-w / 2 + 2, 17], [w / 2 - 2, 17], [w / 2 - 4, 22], [-w / 2 + 4, 22]]), BRASS[2], true, { lw: 1.3 });
   P.add(soft(-w / 2 - 7, -1.6, w + 14, 9, 3.4), lin(0, -2, 0, 7, [[0, '#ffffff'], [1, PAINTS.cream[2]]]), true, { lw: 1.9 });
 }, { out: OWN });
-// the fleet's flag, hanging straight down for want of wind: black, with a daisy where the skull was
-export const flag = () => piece('hb:flag', [-8, -6, 40, 62], (P) => {
-  const f = P.add(poly(cr([[0, 0], [10, 3], [22, 2], [30, 8], [27, 24], [31, 42], [25, 56], [18, 50], [12, 55], [5, 47], [2, 30], [4, 14]], true, 4)), lin(0, 0, 32, 0, [[0, TAR[2]], [0.3, TAR[1]], [0.55, TAR[3]], [0.8, TAR[1]], [1, TAR[3]]]), true, { lw: 1.9 });
-  daisy(P, 16, 24, 11, { peek: true, clip: f, seed: 0.7 });
-  for (const x of [9, 21]) P.stroke(cr([[x, 2], [x + 2, 26], [x - 1, 50]], false, 5), rgba(TAR[4], 0.45), 2.2, { clip: f });
-}, { out: OWN });
-
-// ...and the same one once the wind is back, flying; n 0..7 round one ripple
-export const flagfly = (n) => piece(`hb:flagfly:${n}`, [-8, -16, 56, 44], (P) => {
-  const w = (u) => Math.sin(u * 5.4 - (n / 8) * TAU) * 5.4 * Math.min(1, u * 1.8);
-  const row = (v) => Array.from({ length: 11 }, (_, k) => [(k / 10) * 48, v + w(k / 10) + 3 * (k / 10)]);
-  const f = P.add(poly([...row(0), ...row(27).reverse()]), lin(0, 0, 48, 0, [[0, TAR[2]], [0.3, TAR[1]], [0.6, TAR[3]], [1, TAR[1]]]), true, { lw: 1.9 });
-  daisy(P, 23, 14.5 + w(0.48), 10, { peek: true, clip: f, seed: 0.7 });
-  for (let k = 2; k < 10; k += 3) P.stroke([[k * 4.8, 1 + w(k / 10)], [k * 4.8 + 1.4, 26 + w(k / 10 + 0.03)]], rgba(TAR[4], 0.4), 2, { clip: f });
-}, { out: OWN });
 
 // ---------- the Harbor Office: a galleon's stern, sawn off and set down ----------
 export const OFFICE = { door: -34 };

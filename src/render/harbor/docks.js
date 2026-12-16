@@ -239,14 +239,6 @@ export const lamppost = () => piece('hb:lamppost', [-20, -120, 20, SNUG], (P) =>
   P.add(soft(-10, -82, 20, 5, 2), BRASS[1], true, { lw: 1.4 });
   P.add(ell(0, -114, 2.6, 2.6), BRASS[0], true, { lw: 1.2 });
 }, { out: OWN });
-// one wing of a moth; the other is its mirror
-export const mothhalf = (n) => piece(`hb:mothhalf:${n}`, [-2, -9, 12, 9], (P) => {
-  const C = [['#ffffff', '#e8d4ff', '#7c54b0'], ['#fff4d8', '#ffd8a0', '#a8683c'], ['#e4f8ff', '#a8dcf8', '#3c74a8']][n % 3];
-  P.add(smooth([[0, -1], [6, -8], [11, -5], [8, 0], [2, 1]], 5), lin(0, -8, 10, 0, [[0, C[0]], [1, C[1]]]), true, { lw: 1.1 });
-  P.add(smooth([[1, 1], [7, 1], [7, 6], [3, 7]], 5), C[1], true, { lw: 1.1 });
-  P.detail(ell(6.6, -4, 1.4, 1.4), C[2]);
-}, { out: OWN });
-
 // ---------- the lucky dip ----------
 // a diver's helmet on a capstan, capsules tumbling where the diver's face was
 export const DIP = { y: -67, r: 20, crank: [35, -58] };
@@ -308,61 +300,6 @@ export const fishnook = () => piece('hb:fishnook', [-46, -62, 46, SNUG], (P) => 
 }, { out: OWN });
 
 // ---------- what hangs over the street ----------
-// Things in the loot net that nobody has stolen; each about its own middle.
-export const loot = (n) => piece(`hb:loot:${n}`, [-24, -24, 24, 24], (P) => {
-  if (n === 0) {
-    // a garden gnome's hat and beard
-    P.add(smooth([[-10, 14], [-11, 2], [10, 2], [11, 14]], 4), PAINTS.sky[2], true, { lw: 1.6 });
-    P.add(smooth([[-9, -2], [9, -2], [6, 8], [0, 13], [-6, 8]], 5), '#ffffff', true, { lw: 1.5 });
-    P.add(ell(0, -3, 6, 5), '#f8c8a4', true, { lw: 1.3 });
-    P.add(ell(0, -1.6, 2, 1.7), '#f09484', true, { lw: 1 });
-    P.add(poly(cr([[-10, -5], [-5, -14], [3, -22], [6, -12], [10, -5]], true, 4)), PAINTS.coral[2], true, { lw: 1.6 });
-  } else if (n === 1) {
-    // a kitchen chair, upside down
-    for (const x of [-10, 10]) P.add(rect(x - 2, -18, 4, 20), PAINTS.mint[1], true, { lw: 1.5 });
-    P.add(rect(-13, 0, 26, 5), PAINTS.mint[0], true, { lw: 1.6 });
-    for (const x of [-11, 0, 11]) P.add(rect(x - 1.8, 5, 3.6, 14), PAINTS.mint[1], true, { lw: 1.4 });
-  } else if (n === 2) {
-    // a portrait of somebody's aunt
-    P.add(rect(-13, -15, 26, 30), BRASS[1], true, { lw: 1.8 });
-    const c = P.add(rect(-9, -11, 18, 22), '#5878a8', true, { lw: 1.2 });
-    P.detail(ell(0, 10, 9, 7), '#b84878', { clip: c });
-    P.detail(ell(0, -7, 6.4, 5), '#b8a4d0', { clip: c });
-    P.detail(ell(0, -2, 4.6, 5.4), '#f8d4b4', { clip: c });
-    for (const x of [-1.8, 1.8]) P.detail(ell(x, -2.4, 0.7, 0.9), '#2c1c38');
-    P.stroke([[-1.6, 1], [1.6, 0.6]], '#a83c5c', 1.1);
-  } else if (n === 3) {
-    // a gramophone
-    P.add(rect(-12, 4, 22, 11), RAW[1], true, { lw: 1.6 });
-    P.stroke(cr([[4, 5], [6, -2], [0, -4]], false, 4), BRASS[3], 3);
-    P.add(smooth([[0, -2], [-7, -10], [-14, -20], [3, -22], [14, -14], [7, -6]], 6), lin(-12, -20, 8, 0, [[0, BRASS[0]], [1, BRASS[2]]]), true, { lw: 1.7 });
-    P.add(ell(-1, -18, 12, 4, 0.36), BRASS[3], true, { lw: 1.4 });
-  } else if (n === 4) {
-    // a signpost, pointing here
-    P.add(rect(-2.4, -18, 4.8, 36), RAW[2], true, { lw: 1.5 });
-    P.add(poly([[-16, -15], [10, -15], [17, -9], [10, -3], [-16, -3]]), PAINTS.cream[0], true, { lw: 1.6 });
-    P.stroke([[-12, -9], [8, -9]], PAINTS.coral[2], 2.2);
-  } else {
-    // a fat rubber duck, ransom unpaid
-    P.add(smooth([[-15, 2], [-12, 12], [8, 13], [16, 4], [17, -4], [8, 0], [2, -2], [-8, -2]], 6), BRASS[1], true, { lw: 1.7 });
-    P.add(ell(-6, -8, 8, 7.4), BRASS[1], true, { lw: 1.7 });
-    P.add(smooth([[-13, -8], [-21, -6], [-20, -3], [-12, -4]], 4), PAINTS.coral[1], true, { lw: 1.4 });
-    P.detail(ell(-8.6, -10, 1.3, 1.7), '#2c1c38');
-    P.detail(ell(-3, -13, 3, 1.6), rgba('#ffffff', 0.8));
-  }
-}, { out: OWN });
-// a signal flag, hung by its top corners: between them they spell a message nobody sober has read
-export const pennant = (n) => piece(`hb:pennant:${n}`, [-13, -4, 13, 26], (P) => {
-  const a = [PAINTS.coral, PAINTS.sky, PAINTS.butter, PAINTS.mint, PAINTS.lilac][n % 5];
-  const b = [PAINTS.cream, PAINTS.butter, PAINTS.pink, PAINTS.cream, PAINTS.butter][n % 5];
-  const s = P.add(poly(cr([[-10, 0], [0, 1.4], [10, 0], [9.4, 11], [10.4, 21], [0, 19.6], [-10.4, 21.4], [-9.6, 11]], true, 4)), a[1], true, { lw: 1.6 });
-  const c = { clip: s };
-  if (n % 5 === 0) P.detail(rect(-12, 7, 24, 7), b[1], c);
-  else if (n % 5 === 1) P.detail(ell(0, 10.6, 5.4, 5.4), b[1], c);
-  else if (n % 5 === 2) P.detail(poly([[-12, -2], [12, 23], [12, -2]]), b[1], c);
-  else if (n % 5 === 3) { P.detail(rect(-12, -2, 12, 12.6), b[1], c); P.detail(rect(0, 10.6, 12, 14), b[1], c); } else { P.stroke([[-11, 0], [11, 22]], b[1], 5, c); P.stroke([[11, 0], [-11, 22]], b[1], 5, c); }
-  for (const x of [-4, 5]) P.stroke(cr([[x, 1], [x + 1.4, 11], [x - 0.6, 21]], false, 4), rgba(a[4], 0.26), 1.6, c);
-}, { out: OWN });
 // the coat hanger you ride the rope on
 export const hanger = () => piece('hb:hanger', [-24, -8, 24, 44], (P) => {
   P.add(ell(0, 0, 6, 6), lin(0, -6, 0, 6, [[0, IRON[0]], [1, IRON[2]]]), true, { lw: 1.7 });
@@ -381,11 +318,4 @@ export const crate = () => piece('hb:crate', [-19, -32, 19, 4], (P) => {
 export const shoe = () => piece('hb:shoe', [-7, -8, 8, 3], (P) => {
   P.add(rect(-3, -8, 4.4, 7), '#5a5878', true, { lw: 1.1 });
   P.add(smooth([[-4, -2], [1, -4], [6, -1], [6, 1.4], [-4, 1.4]], 4), '#8c5440', true, { lw: 1.2 });
-}, { out: OWN });
-// Squint the lookout's things on the warehouse's keel
-export const squintkit = () => piece('hb:squintkit', [-20, -22, 20, 6], (P) => {
-  P.add(poly([[-15, 2], [-13, -11], [7, -11], [9, 2]]), PAINTS.sky[1], true, { lw: 1.6 });
-  P.add(smooth([[-17, -11], [-10, -17], [4, -17], [11, -11]], 4), PAINTS.sky[0], true, { lw: 1.6 });
-  P.add(poly([[11, 2], [12, -8], [18, -8], [19, 2]]), '#ffffff', true, { lw: 1.4 });
-  void lerp;
 }, { out: OWN });

@@ -13,7 +13,7 @@ The older remake below was a pretty street in front of the sea. This one starts 
   clock's mast, the office roof, the bridge of signal flags, the Moth Hall's yard, the galleon's yards; then either the
   rope ladder or the flower pot (it is a cannon) up to the crow's nest, and the hook all the way down to the warehouse.
 - **Everybody is nearly caught:** curtains snap shut when you pass, ROCK rows along until you look at it, a crate walks,
-  a hand comes out of the warehouse after its gold coin, a tea cup jumps with every BOOM, NOT STOLEN hangs on the fish.
+  a boat hook comes out of the warehouse after its gold coin, a tea cup jumps with every BOOM, NOT STOLEN hangs on the fish.
 - **Letters:** brushed in dripping house paint.
 - **The wind:** while it is gone the flags hang limp and smoke goes straight up. When the story brings it back, the flags
   fly, the bunting streams, the smoke leans and the ships on the horizon sail.
@@ -112,9 +112,12 @@ Open (not rechecked in this pass)
 - [ ] Lock, merge, plant, tips check; every prop looked at close at 2x, the whole map at 1x
 - [ ] A play check with real keys: every ladder, every door, every NPC talked to; the review card
 
-One game look, 2026-12-16 (layout and ideas kept; pictures tv/harbor-art-before-after.png, film tv/harbor-art.mp4)
+One game look, 2026-12-16 (layout and ideas kept; pictures tv/harbor-art-before-after.png, film tv/harbor-art-2.mp4)
 - [x] Outlines in each thing's own colour, thin, none far away; signs on plain planks, the harbor's own letters
 - [x] Fewer windows, guns, plants, drips, masts; no barnacles, no curled posts; lamps, rails, gates and dock ends redrawn
 - [x] A swell goes under the town and everything hanging answers it; the fountain's water redrawn
 - [x] Looked at by day, by night and with the wind back; its own test and the shared short ones pass
 - [ ] Not run in this pass: the full map check, the speed check, the life probe
+- [x] Every small and moving prop redrawn (the serpent figurehead, the moth sails, lamps and moths, the loot, the ports, the
+      flags, the crown, the rolled sails); no made-up people left: the dancers, the clerk in the office and the portrait in the
+      net (Madame Ledger) are the game's own characters (render/harbor/loot.js, moths.js, serpent.js)

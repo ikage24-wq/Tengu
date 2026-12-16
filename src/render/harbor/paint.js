@@ -276,23 +276,26 @@ export function posy(P, n, r, seed = 1, cols = ['#ffffff', '#ff8ca4', '#ffe070',
 }
 // a furled sail on its yard from x0 to x1 at y: plump canvas, tied every so often; `C` its cloth
 export function furled(P, x0, x1, y, h, C = SAIL, seed = 1, ties = ROPE) {
-  const n = Math.max(2, Math.round((x1 - x0) / 26));
+  const n = Math.max(2, Math.round((x1 - x0) / 30));
+  const M = 14;
   const top = [];
   const bot = [];
-  for (let k = 0; k <= n * 4; k++) {
-    const u = k / (n * 4);
-    const s = Math.abs(Math.sin(u * n * Math.PI));
-    const e = Math.min(1, u * 9, (1 - u) * 9);
+  for (let k = 0; k <= n * M; k++) {
+    const u = k / (n * M);
+    const s = Math.abs(Math.sin(u * n * Math.PI)) ** 0.75;
+    const e = Math.sqrt(Math.min(1, u * 7, (1 - u) * 7));
+    const r = Math.min(n - 1, Math.floor(u * n));
     top.push([lerp(x0, x1, u), y + 1]);
-    bot.push([lerp(x0, x1, u), y + (h * 0.5 + h * 0.5 * s * (0.8 + 0.3 * hash(seed + Math.floor(u * n)))) * (0.35 + 0.65 * e)]);
+    bot.push([lerp(x0, x1, u), y + h * (0.46 + 0.5 * s * (0.86 + 0.26 * hash(seed + r))) * (0.3 + 0.7 * e)]);
   }
-  const s = poly([...top, ...bot.reverse()]);
-  P.add(s, lin(0, y, 0, y + h, [[0, mixHex(C[1], C[2], 0.5)], [0.35, C[1]], [0.7, C[1]], [1, C[2]]]), true, { lw: 1.8 });
+  const s = poly([...top, ...bot.slice().reverse()]);
+  P.add(s, lin(0, y, 0, y + h, [[0, mixHex(C[1], C[2], 0.6)], [0.3, C[0]], [0.65, C[1]], [1, C[2]]]), true, { lw: 1.8 });
+  // each roll gathered in at its ties, the cloth running from one to the next in soft swags
   for (let k = 0; k < n; k++) {
-    const x = lerp(x0, x1, (k + 0.5) / n);
-    P.stroke(cr([[x - 6, y + 3], [x - 2, y + h * 0.5], [x - 5, y + h * 0.9]], false, 4), rgba(C[3], 0.5), 1.2, { clip: s });
-    P.stroke(cr([[x + 6, y + 3], [x + 3, y + h * 0.45], [x + 7, y + h * 0.75]], false, 4), rgba(C[3], 0.4), 1, { clip: s });
-    P.detail(ell(x - 1, y + h * 0.42, 5, h * 0.16), rgba(C[0], 0.8), { clip: s, blur: 0.8 });
+    const [a, b] = [lerp(x0, x1, k / n), lerp(x0, x1, (k + 1) / n)];
+    const m = (a + b) / 2;
+    for (const [v, w, q] of [[0.34, 1.8, 0.34], [0.62, 2.2, 0.28]]) P.detail(poly(ribbon([[a + 1, y + h * 0.26], [a + (b - a) * 0.22, y + h * v * 0.95], [m, y + h * (v + 0.08)], [b - (b - a) * 0.22, y + h * v * 0.95], [b - 1, y + h * 0.26]], (u) => w * Math.sin(Math.PI * u) + 0.1, { n: 7 })), rgba(C[3], q), { clip: s });
+    P.detail(poly(ribbon([[a + 5, y + h * 0.3], [m, y + h * 0.28], [b - 5, y + h * 0.3]], (u) => 2.6 * Math.sin(Math.PI * u) + 0.1, { n: 6 })), rgba('#ffffff', 0.6), { clip: s, blur: 0.6 });
   }
   for (let k = 1; k < n; k++) {
     const x = lerp(x0, x1, k / n);

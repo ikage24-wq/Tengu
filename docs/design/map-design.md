@@ -297,3 +297,10 @@ from the same game not a cheap asset flip"; "unique font matching its own area".
 - Went wrong at first: the fountain, twice (thin jets looked like legs, a sheet with an edge like a glass bell). **Water is
   thick where it leaves and breaks up where it lands, with no line round it.**
 - Went wrong at first: posts half one colour and half another looked striped and cheap. **One colour a post.**
+- Went wrong at first: small and moving props drawn as clip-art (a serpent with a round eye, blob wings, a stick dancer, a
+  simple portrait). The player on that portrait: "This is the thing i hate the most, ugly simple portraits that match
+  nothing in the game, and look like no game character". **Never make up a little person. Anybody in a picture, a window, a
+  doorway or the distance is one of the game's own, drawn by the game (`drawHero` with a real look and real clothes), or
+  there is nobody: an empty hammock, a spyglass, a boat hook tells the same joke.** No loose eyes or hands either.
+- Worked: putting every small prop big on one sheet, side by side. **Whatever looks like an icon there is redrawn with a
+  real shape, one light from the upper left, its own shading.**

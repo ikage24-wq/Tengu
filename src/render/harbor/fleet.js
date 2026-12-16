@@ -1,6 +1,8 @@
 // The rest of the fleet: the Moth Hall in the one ship that never would be painted, THE HONEST MAIDEN half painted over,
 // the boat Marlowe lives in and is always about to finish, and a very large hull turned over on something.
 import { TAU, piece, cr, poly, ell, lin, rad, rgba, mixHex, ribbon, lerp, OWN } from '../bossart/kit.js';
+import { inlay } from './moths.js';
+import { crown } from './loot.js';
 import { INK, TAR, PAINTS, BRASS, RAW, ROPE, IRON, SAIL, VIOLET, hash, rect, soft, smooth, seams, enamel, brushEdge, drip, board, rope, brushWord, sign, porthole, daisy, posy } from './paint.js';
 
 const SNUG = 30;
@@ -15,7 +17,7 @@ const arch = (x, r, top, bot) => {
 };
 
 // ---------- the Moth Hall: a black ship's bow, seen from right in front ----------
-export const MOTH = { window: [0, -124, 27], lamps: [[-41, -46], [41, -46]], wing: 126 };
+export const MOTH = { window: [0, -124, 27], lamps: [[-43, -66], [43, -66]] };
 export const mothhall = () => piece('hb:mothhall', [-118, -226, 118, SNUG], (P) => {
   const half = [[58, SNUG], [60, 0], [66, -44], [78, -96], [92, -150], [100, -196]];
   const b = poly([...half.map(([x, y]) => [-x, y]), [-62, -190], [-26, -198], [0, -212], [26, -198], [62, -190], ...half.slice().reverse()]);
@@ -30,8 +32,6 @@ export const mothhall = () => piece('hb:mothhall', [-118, -226, 118, SNUG], (P) 
   P.detail(poly(ribbon([[-54, 10], [-70, -80], [-90, -186]], (u) => 12 * Math.sin(Math.PI * Math.min(1, u + 0.08)), { n: 8 })), rgba(VIOLET[0], 0.2), { clip: b, blur: 3 });
   // the rail along her head, silver and violet
   for (const s of [-1, 1]) P.add(poly(ribbon(cr([[0, -213], [s * 26, -199], [s * 62, -191], [s * 103, -198]], false, 8), () => 7, { n: 1 })), lin(0, -214, 0, -190, [[0, VIOLET[0]], [1, VIOLET[2]]]), true, { lw: 1.8 });
-  // the stem, and on it a moth with its wings flat: her figurehead
-  P.add(poly([[-5, -96], [5, -96], [6, -62], [-6, -62]]), lin(-6, 0, 6, 0, [[0, TAR[0]], [1, TAR[3]]]), true, { lw: 1.6 });
   // the round window, lit violet from inside; who dances in it is index.js's
   const [wx, wy, wr] = MOTH.window;
   P.add(ell(wx, wy, wr + 7, wr + 7), lin(-30, -150, 30, -100, [[0, '#ffffff'], [0.4, VIOLET[0]], [1, VIOLET[2]]]), true, { lw: 2.1 });
@@ -40,39 +40,14 @@ export const mothhall = () => piece('hb:mothhall', [-118, -226, 118, SNUG], (P) 
   // the door: two leaves, a wing on each
   P.add(arch(0, 23, -62, SNUG), lin(0, -62, 0, 0, [[0, VIOLET[1]], [1, VIOLET[3]]]), true, { lw: 2 });
   const d = P.add(arch(0, 18, -56, SNUG), lin(0, -56, 0, 0, [[0, VIOLET[3]], [1, VIOLET[4]]]), true, { lw: 1.6 });
-  for (const s of [-1, 1]) {
-    P.add(smooth([[s * 2, -22], [s * 6, -38], [s * 15, -42], [s * 14, -28], [s * 9, -20], [s * 13, -12], [s * 6, -7], [s * 2, -14]], 5), lin(0, -42, 0, -6, [[0, VIOLET[0]], [1, VIOLET[1]]]), true, { lw: 1.2, clip: d });
-    P.add(ell(s * 10, -33, 2.4, 2.6), BRASS[1], true, { lw: 1 });
-  }
-  P.stroke([[0, -54], [0, SNUG]], '#0e0820', 1.8, { clip: d });
+  inlay(P, 0, -34, d);
+  P.stroke([[0, -54], [0, SNUG]], rgba('#2c1c58', 0.8), 1.2, { clip: d });
+  for (const s of [-1, 1]) P.add(ell(s * 3.4, -14, 1.3, 1.7), BRASS[1], true, { lw: 0.9 });
   // her own name for the place, done once, slowly, by somebody good at it
   const w = 126;
   P.add(smooth([[-w / 2, -91], [-w / 2 + 12, -97], [0, -100], [w / 2 - 12, -97], [w / 2, -91], [w / 2 - 12, -78], [0, -75], [-w / 2 + 12, -78]], 5), lin(0, -100, 0, -75, [[0, VIOLET[2]], [1, VIOLET[3]]]), true, { lw: 2.2 });
   brushWord(P, 'MOTH HALL', 0, -80.4, 14.5, '#fff4d8', { seed: 2, drips: 0, fat: 0.19, edge: VIOLET[4], hi: '#ffffff' });
 }, { out: OWN });
-// one half of her great violet sail, folded like a moth's wing under the yard; hangs from (0, 0); s its side
-export const mothwing = (s) => piece(`hb:mothwing:${s}`, [-40, -6, 40, 138], (P) => {
-  const f = (p) => p.map(([x, y]) => [x * s, y]);
-  const a = P.add(smooth(f([[-30, 0], [0, 4], [28, 0], [34, 30], [30, 70], [16, 104], [4, 128], [-4, 104], [-16, 72], [-28, 36]]), 7), lin(0, 0, 0, 128, [[0, VIOLET[3]], [0.5, VIOLET[2]], [1, VIOLET[1]]]), true, { lw: 2.3 });
-  for (const [x0, x1] of [[-20, -2], [-8, 1], [6, 4], [20, 9]]) P.stroke(cr(f([[x0, 2], [(x0 + x1) / 2 + 3, 60], [x1, 122]]), false, 7), rgba(VIOLET[4], 0.5), 2, { clip: a });
-  for (const [x0, x1] of [[-14, 0], [13, 6]]) P.stroke(cr(f([[x0, 4], [(x0 + x1) / 2 + 3, 60], [x1, 112]]), false, 7), rgba(VIOLET[0], 0.45), 2.4, { clip: a });
-  for (const [y, w] of [[96, 24], [110, 16]]) P.stroke(cr(f([[-w, y - 12], [2, y], [w, y - 16]]), false, 6), rgba('#ffe8b0', 0.75), 2, { clip: a });
-  // the eye on the wing
-  P.add(ell(8 * s, 50, 12, 14), VIOLET[4], true, { lw: 1.4, clip: a });
-  P.add(ell(8 * s, 50, 8.4, 10), rad(6 * s, 47, 11, [[0, '#fff8d8'], [0.6, BRASS[1]], [1, BRASS[2]]]), true, { lw: 1.2 });
-  P.detail(ell(8 * s, 51, 3.8, 4.8), VIOLET[4]);
-  P.detail(ell(6.4 * s, 48.6, 1.5, 1.8), '#ffffff');
-}, { out: OWN });
-// a lantern with two paper wings
-export const mothlamp = () => piece('hb:mothlamp', [-22, -16, 22, 20], (P) => {
-  for (const s of [-1, 1]) {
-    P.add(smooth([[s * 3, -4], [s * 11, -14], [s * 19, -9], [s * 15, 1], [s * 5, 3]], 5), lin(0, -14, 0, 2, [[0, '#ffffff'], [1, VIOLET[0]]]), true, { lw: 1.4 });
-    P.add(smooth([[s * 3, 2], [s * 12, 4], [s * 11, 13], [s * 4, 10]], 5), VIOLET[0], true, { lw: 1.4 });
-  }
-  P.add(ell(0, 2, 6, 9), rad(0, 0, 9, [[0, '#ffffff'], [0.5, '#fff0b0'], [1, '#ffbe60']]), true, { lw: 1.6 });
-  P.add(soft(-4, -9, 8, 4, 1.6), BRASS[1], true, { lw: 1.2 });
-}, { out: OWN });
-
 // ---------- THE HONEST MAIDEN ----------
 // Her near side, from her own x 0 (stern) to `g.w` (bow); `decks` [[x0, x1, y]] stern, main, fore, on the street's floor.
 export const galleon = (g) => piece(`hb:galleon:${g.key}`, [-34, -190, g.w + 70, 24], (P) => {
@@ -126,18 +101,6 @@ export const galleon = (g) => piece(`hb:galleon:${g.key}`, [-34, -190, g.w + 70,
   }
   porthole(P, c[0] + 26, c[2] + 27, 8.4, {});
   mended(P, a[0], b[2]);
-  // the skull on her bow nobody has got to yet
-  daisy(P, W - 34, c[2] + 30, 0.01, { peek: false });
-  const [sx, sy, r] = [W - 26, c[2] + 34, 12];
-  P.detail(smooth([[sx - r, sy - r * 0.3], [sx - r * 0.62, sy - r], [sx + r * 0.62, sy - r], [sx + r, sy - r * 0.3], [sx + r * 0.6, sy + r * 0.4], [sx + r * 0.44, sy + r], [sx - r * 0.44, sy + r], [sx - r * 0.6, sy + r * 0.4]]), '#fff6e4', { clip: hull });
-  for (const q of [-1, 1]) {
-    P.stroke([[sx - q * r * 1.5, sy + r * 0.8], [sx + q * r * 1.5, sy + r * 1.9]], '#fff6e4', 3.4, { clip: hull });
-    P.detail(ell(sx + q * r * 0.4, sy - r * 0.12, r * 0.27, r * 0.32), TAR[3], { clip: hull });
-  }
-  P.detail(poly([[sx - 1.6, sy + r * 0.44], [sx, sy + r * 0.16], [sx + 1.6, sy + r * 0.44]]), TAR[3], { clip: hull });
-  // ...but somebody has started: a bow on top of it
-  for (const q of [-1, 1]) P.add(smooth([[sx, sy - r], [sx + q * 8, sy - r - 6], [sx + q * 9, sy - r + 3]], 5), K[1], true, { lw: 1.2 });
-  P.add(ell(sx, sy - r, 2.4, 2.2), K[2], true, { lw: 1 });
   // her name, over her name
   brushWord(P, g.was, g.nameX + 4, -41, 24, rgba(TAR[3], 0.22), { seed: 8, drips: 0, wet: false, clip: hull });
   brushWord(P, g.name, g.nameX, -44, 23, '#ffffff', { seed: 31, drips: 5, fat: 0.21, edge: K[4], clip: hull });
@@ -162,28 +125,6 @@ function mended(P, x0, y0) {
   P.add(h, lin(0, y - 14, 0, y + 17, [[0, PAINTS.butter[0]], [0.4, PAINTS.butter[1]], [1, PAINTS.butter[2]]]), true, { lw: 1.9 });
   for (const [dx, dy] of [[-13, -6], [13, -6], [0, 10], [-7, 4], [7, 4], [0, -4]]) P.detail(ell(x + dx, y + dy, 1.2, 1.2), PAINTS.butter[4]);
 }
-// the sneaky eel she was named for, at her bow, in a wig: honest lady, one
-export const eel = () => piece('hb:eel', [-30, -50, 40, 34], (P) => {
-  const E = ['#d8fff0', '#74d4b8', '#3c9c94', '#206474', '#123c50'];
-  const body = P.add(poly(ribbon(cr([[-24, 26], [-12, 14], [-6, -2], [2, -16], [14, -24]], false, 8), (u) => 17 - 3 * u, { n: 1 })), lin(-16, 0, 16, 0, [[0, E[1]], [1, E[2]]]), true, { lw: 2.1 });
-  P.detail(poly(ribbon(cr([[-18, 26], [-5, 14], [2, -2], [10, -14]], false, 6), () => 5, { n: 1 })), E[0], { clip: body });
-  // the wig, all ringlets
-  const G = ['#fff8c8', '#ffdc70', '#eca838', '#a8642c', '#5c3028'];
-  for (const [x, y, q] of [[-4, -16, 6], [-7, -7, 6], [-7, 3, 5.4], [-2, -27, 7]]) P.add(ell(x, y, q + 1, q), lin(0, y - q, 0, y + q, [[0, G[0]], [0.5, G[1]], [1, G[2]]]), true, { lw: 1.6 });
-  const h = P.add(smooth([[0, -26], [6, -36], [18, -36], [28, -28], [35, -20], [28, -14], [14, -13], [3, -17]], 6), lin(0, -36, 0, -13, [[0, E[1]], [1, E[2]]]), true, { lw: 2.1 });
-  P.detail(smooth([[8, -18], [22, -18], [33, -19], [26, -13], [12, -12]], 5), E[0], { clip: h });
-  for (const [x, y, q] of [[3, -35, 7], [12, -40, 7.4], [20, -38, 5.4]]) P.add(ell(x, y, q + 1, q), lin(0, y - q, 0, y + q, [[0, G[0]], [0.5, G[1]], [1, G[2]]]), true, { lw: 1.6 });
-  // one eye, sliding sideways; the lips somebody painted on
-  P.add(ell(19, -27, 4.4, 4), '#ffffff', true, { lw: 1.3 });
-  P.detail(ell(21, -26.6, 2, 2.6), '#2c1c38');
-  P.stroke(cr([[13.6, -31], [19, -32.6], [24.6, -30]], false, 4), E[4], 2.4);
-  for (const x of [13, 16]) P.stroke([[x, -30.6], [x - 2.6, -34]], E[4], 1.2);
-  P.add(smooth([[29, -19], [32, -21.6], [36, -20], [34, -15.6], [30, -15.6]], 4), '#f0406c', true, { lw: 1.3 });
-  P.detail(ell(20, -19.6, 3.4, 2.2), rgba('#ff80a0', 0.7), { clip: h });
-  // a bow under her chin
-  for (const s of [-1, 1]) P.add(smooth([[6, -9], [6 + s * 9, -15], [6 + s * 10, -3]], 5), PAINTS.pink[1], true, { lw: 1.4 });
-  P.add(ell(6, -9, 2.8, 2.6), PAINTS.pink[2], true, { lw: 1.2 });
-}, { out: OWN });
 export const bowsprit = () => piece('hb:bowsprit', [-20, -70, 110, 14], (P) => {
   P.add(poly([[-16, 6], [-12, -4], [98, -56], [101, -50]]), lin(0, -50, 20, 0, [[0, TAR[0]], [1, TAR[2]]]), true, { lw: 2 });
   for (const u of [0.3, 0.62, 0.9]) P.add(ell(lerp(-14, 99, u), lerp(1, -53, u), 3.6, 6 - 3 * u, 0.5), ROPE[1], true, { lw: 1.4 });
@@ -320,10 +261,7 @@ export const warehouse = () => piece('hb:warehouse', [-146, -172, 146, SNUG], (P
   P.stroke([[94, -124], [124, -136]], TAR[4], 6);
   P.stroke([[94, -124], [124, -136]], RAW[1], 3);
   const cn = (p) => p.map(([x, y]) => [116 + x * 0.96 + y * 0.26, -134 + y * 0.96 - x * 0.26]);
-  P.add(poly(cn([[-14, 8], [-17, -12], [-8, -2], [0, -17], [8, -2], [17, -12], [14, 8]])), lin(102, 0, 132, 0, [[0, BRASS[0]], [0.5, BRASS[1]], [1, BRASS[2]]]), true, { lw: 1.9 });
-  P.add(poly(cn([[-14.6, 4], [14.6, 4], [14, 10], [-14, 10]])), BRASS[2], true, { lw: 1.5 });
-  for (const [x, c] of [[-8, '#f05070'], [0, '#58b4f0'], [8, '#f05070']]) P.add(ell(...cn([[x, 7]])[0], 2, 2), c, true, { lw: 1 });
-  for (const [x, y] of [[-17, -13], [0, -18], [17, -13]]) P.add(ell(...cn([[x, y]])[0], 2.6, 2.6), BRASS[0], true, { lw: 1.2 });
+  crown(P, cn);
   sign(P, 'WAREHOUSE', 0, -128, 17, { C: PAINTS.cream, c: C[4], seed: 40, was: 'PLUNDER', pad: 10, drips: 3 });
   // the doorway: dark, and not at all crowded
   const d = P.add(rect(-58, STORE.doors, 116, 100), lin(0, -70, 0, 0, [[0, '#1c1230'], [1, '#3c2444']]), true, { lw: 2.6 });
@@ -335,7 +273,10 @@ export const warehouse = () => piece('hb:warehouse', [-146, -172, 146, SNUG], (P
     const top = 40 * Math.max(0, 1 - Math.abs(x) / 52);
     gold(x, 1 - top * (1 - (Math.floor(k / 8) / 8)), 3.6);
   }
-  P.add(poly(cr([[-7, -62], [-6, -52], [-1.6, -47], [-1.6, -41], [-5, -38], [5, -38], [1.6, -41], [1.6, -47], [6, -52], [7, -62]], false, 3)), lin(-7, 0, 7, 0, [[0, PAINTS.coral[0]], [0.4, PAINTS.coral[1]], [1, PAINTS.coral[2]]]), true, { lw: 1.6, clip: d });
+  P.add(poly(cr([[-7, -62], [-6, -52], [-1.6, -47], [-1.6, -41], [-5, -38], [5, -38], [1.6, -41], [1.6, -47], [6, -52], [7, -62]], false, 3)), lin(-7, 0, 7, 0, [[0, '#ffffff'], [0.35, '#dcdcf4'], [1, '#9c94c8']]), true, { lw: 1.6, clip: d });
+  P.add(ell(0, -62, 7, 1.9), '#7c4c78', true, { lw: 1.2, clip: d });
+  P.add(poly(cr([[-6.6, -57.6], [0, -56], [6.6, -57.6], [6.2, -54.6], [0, -53], [-6.2, -54.6]], true, 4)), BRASS[1], true, { lw: 1, clip: d });
+  for (const [x, q] of [[-3.6, '#f4708c'], [0, '#70c0f0'], [3.6, '#f4708c']]) P.detail(ell(x, -55.4 + Math.abs(x) * -0.12, 0.9, 0.9), q);
   P.add(rect(-66, -78, 132, 9), PAINTS.cream[0], true, { lw: 1.8 });
   // the keel along the top, planed flat by people lying on it to keep watch
   P.add(soft(-90, -163, 180, 11, 4), lin(0, -163, 0, -152, [[0, '#ffffff'], [1, PAINTS.cream[2]]]), true, { lw: 2 });

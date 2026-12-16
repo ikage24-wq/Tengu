@@ -110,7 +110,7 @@ export function thingsOf(map) {
     ...s(L.GACHA, { name: 'the lucky dip', x0: -34, x1: 34, signs: [[-48, -125, 48, -103]], life: 'its capsules tumble where the diver’s face was' }),
     ...s(L.FISHNOOK, { name: 'the fishing nook', x0: -36, x1: 36, low: true, life: 'rings spread from the float' }),
     ...s(L.MARLOWE, { name: "Marlowe's boat, the Someday", x0: -62, x1: 62, doors: [[-14, -48, 14, 0]], life: 'its patched sail breathes; a lit porthole at dusk' }),
-    ...s(L.WAREHOUSE, { name: 'the "definitely empty" warehouse', x0: -112, x1: 112, life: 'its doors bulge and a doubloon rolls out; a hand takes it back' }),
+    ...s(L.WAREHOUSE, { name: 'the "definitely empty" warehouse', x0: -112, x1: 112, life: 'its doors bulge and a doubloon rolls out; a boat hook fetches it back' }),
     ...s(L.NETRACK, { name: 'the net rack (sea kelp)', x0: -50, x1: 50, low: true, life: 'the net swings as you pass; drips fall' }),
     ...s(L.BERTH, { name: "Captain Bobbin's berth", x0: -56, x1: 56, signs: [[-62, -111, 62, -91]], life: 'the Sea Biscuit rocks on her own engine, her wheel turns, her funnel puffs' }),
     ...door('pier', { name: 'the ship’s wheel over the way to Tidepool Pier', x0: -44, x1: 44, signs: [[-62, -111, 62, -89]], life: 'the sea light in it brightens as you come' }),

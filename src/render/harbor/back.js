@@ -143,9 +143,9 @@ const moored = (n) => piece(`hb:moored:${n}:mid`, [-150, -268, 150, 8], (P) => {
   const reach = [-40, 130, -140, 60, 10, 96][n % 6];
   if (reach > -130) {
     const e = [];
-    for (let k = 0; k <= 16; k++) e.push([reach + 10 * Math.sin(k * 0.7 + n) + (k % 2 ? 5 : -5) * hash(k + n), -90 + k * 6]);
+    for (let k = 0; k <= 16; k++) e.push([reach + 9 * Math.sin(k * 0.5 + n) + 4 * Math.sin(k * 1.3 + n * 2), -90 + k * 6]);
     const low = brushEdge(-140, reach + 14, -14, n * 3 + 1, { amp: 3 });
-    P.detail(poly(at([[-150, -92], ...e.filter(([, y]) => y < -15), ...low.slice().reverse(), [-150, -14]])), lin(0, -80, 0, -10, [[0, D(C[1])], [1, D(C[2])]]), { clip: hull });
+    P.detail(poly(at([[-150, -92], ...cr(e.filter(([, y]) => y < -15), false, 4), ...low.slice().reverse(), [-150, -14]])), lin(0, -80, 0, -10, [[0, D(C[1])], [1, D(C[2])]]), { clip: hull });
   }
   for (const y of [-50, -38, -26, -14]) P.stroke(cr(at([[-130, y - 8], [0, y + 5], [134, y - 10]]), false, 8), rgba(T[3], 0.35), 1.2, { clip: hull });
   P.stroke(cr(at([[-129, -71], [-96, -67], [-84, -47.4], [60, -43.4], [78, -55], [124, -67], [137, -77]]), false, 4), D('#ffeecc'), 3, { clip: hull });
@@ -326,7 +326,6 @@ export function drawFar(ctx, cam, width, height, time, map, L, wind = 0) {
     // each rocks on her own rope, slow and a little (more once there's a breeze)
     rock(ctx, x, my0, i, time, wind, () => {
       put(pc, x, my0);
-      if (i % 4 === 1) painter(ctx, x + (i % 2 ? -1 : 1) * 66, my0 - 46, time + i);
     });
   }
   if (night > 0.02) {
@@ -349,51 +348,5 @@ function rock(ctx, x, y, i, time, wind, draw) {
   ctx.rotate((0.011 + 0.006 * wind) * Math.sin(time * 0.62 + i * 1.9));
   ctx.translate(-x, -y);
   draw();
-  ctx.restore();
-}
-// somebody on a plank, painting: one long stroke, a look at it, another
-function painter(ctx, x, y, time) {
-  const u = (time * 0.35) % 1;
-  const a = u < 0.7 ? Math.sin((u / 0.7) * TAU * 2) * 0.7 : 0.2;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = haze(TAR[1], 0.2);
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(-9, -8);
-  ctx.lineTo(-9, 14);
-  ctx.moveTo(9, -8);
-  ctx.lineTo(9, 14);
-  ctx.stroke();
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.moveTo(-11, 14);
-  ctx.lineTo(11, 14);
-  ctx.stroke();
-  ctx.fillStyle = haze('#5878b8', 0.24);
-  ctx.beginPath();
-  ctx.ellipse(-2, 9, 3.4, 4.6, 0, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = haze('#f0b898', 0.2);
-  ctx.beginPath();
-  ctx.arc(-2 + (u > 0.7 ? -0.8 : 0), 2, 2.6, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = haze('#f05c64', 0.2);
-  ctx.beginPath();
-  ctx.arc(-2 + (u > 0.7 ? -0.8 : 0), 1.2, 2.8, Math.PI, TAU);
-  ctx.fill();
-  ctx.strokeStyle = haze('#f0b898', 0.2);
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(0, 7);
-  ctx.lineTo(6, 5 + a * 4);
-  ctx.stroke();
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.moveTo(6, 5 + a * 4);
-  ctx.lineTo(8.6, 3.6 + a * 4);
-  ctx.stroke();
   ctx.restore();
 }

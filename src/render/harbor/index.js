@@ -14,13 +14,19 @@ import { drawGlobe } from '../gacha.js';
 import { puff } from '../fxkit.js';
 import { phase } from '../phase.js';
 import { passed, settle } from '../livekit.js';
+import { WING, sailfore, sailhind, mothhalf, mothbody, cocoon, arm, bar } from './moths.js';
+import { loot, berthview, pennant, flag, flagfly, boathook, periscope, spylens, SITTER, doubloon, squintkit } from './loot.js';
+import { drawHero } from '../hero.js';
+import { createAnim } from '../animator.js';
+import { NPCS } from '../../data/npcs.js';
+import { NAPE, serpentneck, serpenthead } from './serpent.js';
 import { layoutOf, TIDE } from './layout.js';
 import { drawFar } from './back.js';
 import { INK, TAR, PAINTS, BRASS, RAW, ROPE, IRON, SAIL, VIOLET, hash, both, at, stand, glow, cord, ladder, wordWide } from './paint.js';
-import { DEPTH, fittings, side, dockend, gun, portRing, berthview, curtain, gangplank, walk, dock, ring, rail, roperail, rock, oar } from './ships.js';
-import { boathouse, paintpot, balcony, fishstall, hungFish, tag, cart, mast, tub, CLOCK, clockface, chain, padlock, yard, nest, flag, flagfly, office, pooprail, lantern, teacup, FOUNTAIN, fountain, partyboard, STOVE, stove, potlid, SHED, workshed } from './houses.js';
-import { MOTH, mothhall, mothwing, mothlamp, galleon, eel, bowsprit, bulwark, ratlines, cradle, flowerpot, nightmarket, SOMEDAY, someday, patched, warehouse, storedoor, gallery } from './fleet.js';
-import { netrack, hungnet, BISCUIT, steamer, paddles, biscuit, berthsign, LIGHT, lighthouse, lamproom, spyglass, gateview, ribgate, pierarch, HEAD, lamppost, mothhalf, DIP, dipback, dipfront, dipcrank, fishnook, loot, pennant, hanger, crate, shoe, squintkit } from './docks.js';
+import { DEPTH, fittings, side, dockend, gun, portRing, curtain, gangplank, walk, dock, ring, rail, roperail, rock, oar } from './ships.js';
+import { boathouse, paintpot, balcony, fishstall, hungFish, tag, cart, mast, tub, CLOCK, clockface, chain, padlock, yard, nest, office, pooprail, lantern, teacup, FOUNTAIN, fountain, partyboard, STOVE, stove, potlid, SHED, workshed } from './houses.js';
+import { MOTH, mothhall, galleon, bowsprit, bulwark, ratlines, cradle, flowerpot, nightmarket, SOMEDAY, someday, patched, warehouse, storedoor, gallery } from './fleet.js';
+import { netrack, hungnet, BISCUIT, steamer, paddles, biscuit, berthsign, LIGHT, lighthouse, lamproom, spyglass, gateview, ribgate, pierarch, HEAD, lamppost, DIP, dipback, dipfront, dipcrank, fishnook, hanger, crate, shoe } from './docks.js';
 
 const isHarbor = (map) => map?.look?.painted === 'harbor';
 const vis = (cam, width, x0, x1) => x1 - cam.x > -40 && x0 - cam.x < width + 40;
@@ -293,13 +299,32 @@ function clockmast(ctx, map, time) {
   at(ctx, padlock(), cx, cy + 15 - hop, Math.sin(t * 17) * 0.24 * Math.max(0, 1 - t / 0.9));
 }
 
+// ---------- the people in windows and pictures ----------
+// All of them the game's own, drawn by the game: a made-up little figure never looks like it belongs (2026-12-16).
+const CLERK = { hairStyle: 'wolf', hairColor: '#7a5238', skinTone: '#fbd9bf', eyeColor: '#4fcfb8', outfitColor: '#8fb8e8', eyeStyle: 'round', face: 'shy' };
+const dressed = (key, ...more) => Object.fromEntries(['top', 'bottom', 'shoes', 'gloves', ...more].map((slot) => [slot, { id: `look_costume_${key}_${slot}`, variant: null }]));
+const DANCERS = [
+  { look: { hairStyle: 'swoop', hairColor: '#3b3650', skinTone: '#c98e66', eyeColor: '#e8a23c', outfit: 'school', outfitColor: '#5d5285', eyeStyle: 'round', face: 'smile' }, gear: dressed('tuxedo') },
+  { look: { hairStyle: 'hime', hairColor: '#b9a7ff', skinTone: '#fff0e6', eyeColor: '#4fcfb8', outfitColor: '#c9b8ff', eyeStyle: 'round', face: 'smile' }, gear: dressed('snow', 'hat') },
+];
+const ANIMS = { clerk: createAnim(), dance: [createAnim(), createAnim()] };
+// Somebody's portrait: whoever sits for it, from the shoulders up, in a window w by h about (0, 0)
+function sitter(ctx, npc, { w, h }) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-w / 2, -h / 2, w, h);
+  ctx.clip();
+  drawHero(ctx, npc.look, npc.gear ?? null, 0, 27, { pose: 'idle', time: 0.4, seed: 2, facing: 1 });
+  ctx.restore();
+}
+
 function harborOffice(ctx, map, time) {
   const { x, y } = L.OFFICE;
   stand(ctx, office(), x, y);
-  // somebody in a large hat pacing the great cabin, thinking about tea
-  const u = (time * 0.05) % 1;
-  const px = u < 0.5 ? lerp(-76, 76, u / 0.5) : lerp(76, -76, (u - 0.5) / 0.5);
-  const dir = u < 0.5 ? 1 : -1;
+  // her clerk pacing the great cabin with the kettle on his mind, past one window after another
+  const w = 2 * ((time * 0.034) % 1);
+  const away = w < 1;
+  const px = lerp(-96, 96, away ? w : 2 - w);
   ctx.save();
   ctx.beginPath();
   for (let k = 0; k < 6; k++) {
@@ -311,12 +336,7 @@ function harborOffice(ctx, map, time) {
     ctx.closePath();
   }
   ctx.clip();
-  ctx.globalAlpha = 0.6;
-  const b = Math.abs(Math.sin(time * 2.4)) * 1.2;
-  dot(ctx, x + px, y - 56 - b, 7, 13, TAR[2]);
-  dot(ctx, x + px + dir, y - 72 - b, 5, 5.4, TAR[2]);
-  dot(ctx, x + px, y - 76 - b, 11, 3, TAR[2]);
-  dot(ctx, x + px - dir, y - 79 - b, 5.4, 3.6, TAR[2]);
+  drawHero(ctx, CLERK, null, x + px, y - 47, { pose: 'walk', time, seed: 4, facing: away ? 1 : -1 }, ANIMS.clerk);
   ctx.restore();
   // her tea, out on the ledge: every so often it jumps clean out of the cup and drops back in
   const t = time % 8;
@@ -392,56 +412,73 @@ function mothHall(ctx, map, time) {
     stand(ctx, mast(y - Y.y + 78, 0, 19, 'moth'), x, y);
     colours(ctx, map, x + 5, Y.y - 75, time);
   }
-  // her sail is folded like a moth at rest; come to the door and it opens
-  const near = smoothU(toward(map, 'mothwing', far(map, x) < 150 ? 1 : 0, time, 0.9));
-  if (Y) for (const s of [-1, 1]) at(ctx, mothwing(s), x + s * 121, Y.y + 9, s * (-0.1 - 0.1 * near) - 0.1 * windy(map, time) * (1 + 0.4 * Math.sin(time * 2.6 + s)) + Math.sin(time * 0.8) * 0.012, 0.62 + 0.5 * near + 0.02 * Math.sin(time * 2.2) * near, 1);
+  // her sail is folded like a moth at rest. Come to the door and it opens: the near half first, the other after it, a
+  // little too far, and back. Left alone it stirs as the swell goes under her, then is still.
+  const open = (late) => {
+    const v = live(map, time);
+    const here = far(map, x) < 150 ? 1 : 0;
+    if (v.wing !== here) [v.wing, v.wingT] = [here, time];
+    const u = Math.max(0, time - (v.wingT ?? -99) - late);
+    const k = 1 - Math.exp(-u * 3.1) * (Math.cos(u * 4.4) + 0.5 * Math.sin(u * 4.4));
+    return here ? k : 1 - smoothU(clamp(u / 1.6, 0, 1));
+  };
+  if (Y) for (const s of [-1, 1]) {
+    const air = sway(x + s * 130, time, 0.16, { freq: 3 }) + windy(map, time) * (0.12 + 0.06 * Math.sin(time * 3.1 + s));
+    const [f, h] = [open(0), open(0.16)];
+    at(ctx, sailhind(s), x + s * (WING.out - 6), Y.y + 10, s * (0.3 - 0.24 * h) + air * 1.3, 0.66 + 0.34 * h + 0.2 * air, 1);
+    at(ctx, sailfore(s), x + s * (WING.out - 8), Y.y + 12, s * (0.42 - 0.34 * f) + air * 0.7, 0.7 + 0.3 * f + 0.12 * air, 1);
+  }
   stand(ctx, mothhall(), x, y);
-  // two of them dancing in the round window, over and over until it's right
+  // two of Vex's dancers in the round window, over and over until it's right
   const [wx, wy, wr] = MOTH.window;
   ctx.save();
   ctx.beginPath();
   ctx.arc(x + wx, y + wy, wr, 0, TAU);
   ctx.clip();
-  const spin = phase(map, 'harbor:dance', time, 1.5);
-  for (const s of [-1, 1]) {
-    const a = spin + (s > 0 ? Math.PI : 0);
-    const dx = Math.cos(a) * 10;
-    const k = 0.9 + 0.1 * Math.sin(a);
-    dancer(ctx, x + wx + dx, y + wy + wr + 2, k, a, time, s);
+  const b = bar(phase(map, 'harbor:dance', time, 2.1));
+  glow(ctx, x + wx, y + wy - 20, 26, '#fff0d0', 0.75);
+  for (let k = 0; k < 7; k++) {
+    const u = (time * 0.07 + hash(k * 3.3)) % 1;
+    dot(ctx, x + wx + (hash(k * 5.1) - 0.5) * 46 + 4 * Math.sin(time * 0.5 + k), y + wy + 24 - 52 * u, 0.8, 0.8, `rgba(255,244,214,${0.8 * Math.sin(Math.PI * u)})`);
+  }
+  // round each other, the far one a little back, up on their toes between the beats
+  const pair = DANCERS.map((d, n) => ({ ...d, n, a: b.a + n * Math.PI })).sort((p, q) => Math.sin(p.a) - Math.sin(q.a));
+  for (const p of pair) {
+    const z = Math.sin(p.a);
+    ctx.save();
+    ctx.translate(x + wx + Math.cos(p.a) * 10.5, y + wy + wr - 2.5 + z * 2 - b.rise * 2);
+    ctx.rotate(b.lean * 0.07);
+    ctx.scale(0.94 + z * 0.05, 0.94 + z * 0.05);
+    drawHero(ctx, p.look, p.gear, 0, 0, { pose: 'walk', time, seed: 7 + p.n, facing: Math.cos(p.a) > 0 ? -1 : 1 }, ANIMS.dance[p.n]);
+    ctx.restore();
   }
   ctx.restore();
-  dot(ctx, x + wx - 12, y + wy - 13, 6, 3, 'rgba(255,255,255,0.55)', -0.7);
+  line(ctx, [[x + wx - 19, y + wy - 8], [x + wx - 15, y + wy - 15], [x + wx - 8, y + wy - 20]], 'rgba(255,255,255,0.6)', 2.4);
   for (const [i, [lx, ly]] of MOTH.lamps.entries()) {
-    const f = Math.abs(Math.sin(time * 2.1 + i * 1.4));
-    line(ctx, [[x + lx, y + ly - 14], [x + lx, y + ly - 4]], TAR[4], 1.6);
-    at(ctx, mothlamp(), x + lx, y + ly + f * 1.2, 0, 0.82 + 0.18 * f, 1);
+    const s = Math.sign(lx);
+    const a = sway(x + lx, time, 0.24, { freq: 3.8 }) + brush(map, `moth:${i}`, x + lx, time) * 0.16;
+    at(ctx, arm(), x + lx, y + ly, 0, s, 1);
+    glow(ctx, x + lx - Math.sin(a) * 25, y + ly + 23, 24, '#ffdc9c', 0.5);
+    at(ctx, cocoon(), x + lx, y + ly - 4, a);
+    lampmoth(ctx, x + lx - Math.sin(a) * 22, y + ly + 18, time + i * 4.7, i * 2, s);
   }
 }
-function dancer(ctx, x, y, k, a, time, s) {
+// The moth that belongs to a lamp: it sits on the paper, opening and shutting its wings as slowly as breathing; every so
+// often it goes up, once round the light, and comes down on the same spot.
+function lampmoth(ctx, x, y, time, n, s) {
+  const t = ((time % 9.4) + 9.4) % 9.4;
+  const fly = clamp((t - 6.2) / 2.6, 0, 1);
+  const e = smoothU(fly);
+  const a = e * TAU;
+  const out = Math.sin(Math.PI * fly);
+  const [mx, my] = [x + s * Math.sin(a) * 21 * out ** 0.6, y - (1 - Math.cos(a)) * 11 - 3 * out];
+  const crouch = t > 5.9 && t < 6.2 ? Math.sin(((t - 5.9) / 0.3) * Math.PI) : 0;
+  const beat = fly > 0 && fly < 1 ? 0.3 + 0.7 * Math.abs(Math.sin(t * 15)) : 0.62 + 0.36 * Math.cos(t * 1.35) - 0.4 * crouch;
   ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(k * 1.05, k * 1.05);
-  ctx.fillStyle = ctx.strokeStyle = s > 0 ? '#3c2070' : '#54298c';
-  const sw = Math.sin(a) * 4;
-  ctx.beginPath();
-  ctx.moveTo(-2.4, -22);
-  ctx.quadraticCurveTo(-5 + sw * 0.3, -13, -10 + sw, 0);
-  ctx.lineTo(10 + sw, 0);
-  ctx.quadraticCurveTo(5 + sw * 0.3, -13, 2.4, -22);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(0, -26, 3.8, 0, TAU);
-  ctx.arc(-1 - sw * 0.2, -30, 2.2, 0, TAU);
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.lineCap = 'round';
-  const up = 0.5 + 0.5 * Math.sin(time * 1.5 + s);
-  for (const q of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(q * 1.6, -20);
-    ctx.quadraticCurveTo(q * 8, -22 - 4 * up, q * 11, -26 - 8 * up);
-    ctx.stroke();
-  }
+  ctx.translate(mx, my + crouch * 0.8);
+  ctx.rotate(s * Math.cos(a) * 0.5 * out);
+  for (const q of [-1, 1]) at(ctx, mothhalf(n), 0, 0, 0, q * beat, 1);
+  at(ctx, mothbody(n), 0, 0);
   ctx.restore();
 }
 
@@ -486,9 +523,15 @@ function maiden(ctx, map, time) {
   if (masts[2]) colours(ctx, map, masts[2].x + 4, masts[2].top - 1, time, 0.8);
   at(ctx, bowsprit(), x0 + g.w - 8, y + c[2] - 12);
   both1(ctx, galleon(drawn(g)), x0, y);
-  // the eel at her bow looks at you from the side of her eye, and pretends she didn't
-  const bob = sway(x0 + g.w, time, 0.06, { freq: 2.2, damp: 0.6 });
-  at(ctx, eel(), x0 + g.w + 12, y + c[2] - 26, bob);
+  // her figurehead nods to the swell, slow and heavy. It has a look at you while you're a way off; come close and it's wood
+  {
+    const [ex, ey] = [x0 + g.w + 8, y + c[2] + 4];
+    const d = far(map, ex);
+    const look = toward(map, 'serpent', d > 95 && d < 330 && time % 7 > 1.2 ? 1 : 0, time, d < 95 ? 9 : 2.2);
+    const nod = sway(ex, time, 0.15, { freq: 2, damp: 0.5 });
+    both1(ctx, serpentneck(), ex, ey);
+    at(ctx, serpenthead(look > 0.75 ? 2 : look > 0.25 ? 1 : 0), ex + NAPE[0], ey + NAPE[1], nod + 0.12 - 0.07 * smoothU(look));
+  }
   // the cradle over her bow, where somebody stopped for lunch
   at(ctx, cradle(), x0 + c[0] + 84, y + c[2] + 6, sway(x0 + c[0] + 84, time, 0.13, { freq: 2.9, damp: 0.55 }), 0.8);
   // Slick's market opens after dark
@@ -535,7 +578,7 @@ function marlowes(ctx, map, time) {
 function store(ctx, map, time) {
   const { x, y } = L.WAREHOUSE;
   stand(ctx, warehouse(), x, y);
-  // the doors hold, mostly. Then one doubloon gets out, and a hand comes after it
+  // the doors hold, mostly. Then one doubloon gets out, and a boat hook comes after it
   const T = 13;
   const t = time % T;
   const push = t < 1.6 ? Math.abs(Math.sin(t * 7.5)) * (1 - t / 1.6) : 0;
@@ -554,23 +597,17 @@ function store(ctx, map, time) {
     const cy = y - 6.5;
     const spin = (cx - x) / 6.5;
     if (reach > 0.02) {
-      const hx = x + 2 + (out - 5) * reach;
-      const pat = t < 5.9 && t > 5.4 ? Math.abs(Math.sin((t - 5.4) * 12)) * 2 : 0;
-      line(ctx, [[x - 2, y - 13], [lerp(x, hx, 0.5), y - 17], [hx - 4, y - 12 - pat]], '#241838', 8.4);
-      line(ctx, [[x - 2, y - 13], [lerp(x, hx, 0.5), y - 17], [hx - 4, y - 12 - pat]], PAINTS.lilac[2], 5.6);
-      dot(ctx, hx, y - 11 - pat, 5.4, 4.8, '#4c2c3c');
-      dot(ctx, hx, y - 11 - pat, 4, 3.5, '#f4c4a0');
-      for (let k = 0; k < 3; k++) line(ctx, [[hx + 2, y - 13 + k * 2.6 - pat], [hx + 6.6, y - 11.6 + k * 2.8 - pat]], '#f4c4a0', 2.2);
+      // over the top of it, down behind, and home
+      const down = smoothU(clamp((t - 5.6) / 0.4, 0, 1));
+      const hx = back > 0 ? cx + 7.5 : x - 20 + (out + 29.5) * reach;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x - 8, y - 60, 120, 62);
+      ctx.clip();
+      at(ctx, boathook(), hx, y - 16 + 9.5 * down, 0.16);
+      ctx.restore();
     }
-    dot(ctx, cx, cy, 7.2, 7.2, BRASS[4]);
-    dot(ctx, cx, cy, 5.9, 5.9, BRASS[1]);
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(spin);
-    line(ctx, [[0, -3], [0, 3]], BRASS[3], 1.6);
-    line(ctx, [[-2, -3], [2, -3]], BRASS[3], 1.3);
-    ctx.restore();
-    dot(ctx, cx - 2, cy - 2.6, 1.7, 1.2, '#ffffff');
+    at(ctx, doubloon(), cx, cy, spin);
     if (roll >= 1 && back === 0) star(ctx, cx + 4, cy - 6, 4.4 * Math.abs(Math.sin(time * 3)), 0.95);
   }
   if (push > 0.3) for (let k = 0; k < 5; k++) dot(ctx, x - 40 + k * 20 + Math.sin(t * 40 + k) * 2, y - 3 - 4 * hash(k + Math.floor(t * 9)), 2, 1.4, 'rgba(255,240,224,0.6)');
@@ -692,12 +729,12 @@ function shipSide(ctx, map, s, time, see) {
       ctx.arc(x, y, 9.6, 0, TAU);
       ctx.clip();
       at(ctx, curtain(COL[i % 5]), x - 20 * (1 - k), y);
-      // ...and one eye, checking if you've gone
-      const peek = k > 0.95 ? Math.sin(time * 0.9 + x) : 0;
-      if (peek > 0.5) {
-        dot(ctx, x + 4, y - 1, 3.6, 4.4 * Math.min(1, (peek - 0.5) * 5), '#3c1c3c');
-        dot(ctx, x + 4, y - 1, 2.4, 2.8 * Math.min(1, (peek - 0.5) * 5), '#ffffff');
-        dot(ctx, x + 4 + clamp(((map.hb?.you?.x ?? x) - x) * 0.05, -1, 1), y - 1, 1.1, 1.5 * Math.min(1, (peek - 0.5) * 5), '#2c1c38');
+      // ...and a spyglass through the gap, checking if you've gone
+      const peek = k > 0.95 ? smoothU(clamp((Math.sin(time * 0.9 + x) - 0.3) * 3, 0, 1)) : 0;
+      if (peek > 0.02) {
+        const look = clamp(((map.hb?.you?.x ?? x) - x) * 0.05, -1, 1);
+        at(ctx, spylens(), x + 3 + look * 1.6, y + 1, 0, 0.5 + 0.5 * peek);
+        dot(ctx, x + 2 + look * 2.4, y - 0.6, 1.1 * peek, 1.1 * peek, '#ffffff');
       }
       ctx.restore();
     }
@@ -806,17 +843,15 @@ function aRock(ctx, map, cam, width, time, y) {
     both(ctx, oar());
     ctx.restore();
   }
-  at(ctx, rock(), q.x, yy, Math.sin(q.p) * 0.03 * go, q.d < 0 ? 1 : 1);
-  // eyes in the slit, watching you back
-  if (q.still > 0.3) {
-    const d = clamp(((you?.x ?? q.x) - q.x) * 0.05, -1.6, 1.6);
-    const bl = Math.sin(time * 0.9) > 0.97 ? 0.1 : 1;
-    dot(ctx, q.x - 3, yy - 16, 8, 3.4 * q.still, '#2c2048');
-    for (const e of [-6, 0]) {
-      dot(ctx, q.x + e, yy - 16, 2.1, 2.1 * q.still * bl, '#ffffff');
-      dot(ctx, q.x + e + d, yy - 16, 1, 1.2 * q.still * bl, '#2c1c38');
-    }
+  // stopped, it puts up a periscope and has a long look at whoever's looking
+  if (q.still > 0.02) {
+    const want = (you?.x ?? q.x) < q.x ? -1 : 1;
+    q.look = (q.look ?? want) + clamp(want - (q.look ?? want), -dt * 5, dt * 5);
+    const up = smoothU(q.still);
+    const turn = Math.abs(q.look) < 0.16 ? 0.16 * (Math.sign(q.look) || 1) : q.look;
+    at(ctx, periscope(), q.x + 2, yy + 8 - 30 * up, 0, turn, 1);
   }
+  at(ctx, rock(), q.x, yy, Math.sin(q.p) * 0.03 * go);
 }
 
 // What's in the net is only borrowed. It sags where it's landed on, and throws you back.
@@ -851,7 +886,13 @@ function lootnet(ctx, map, time) {
   for (const [v, n] of LOOT) {
     const x = N.x + N.w * v;
     const hop = u >= 0 && u < 1 ? Math.max(0, Math.sin(clamp((u - 0.04) / 0.5, 0, 1) * Math.PI)) * 12 * Math.exp(-(((x - fx) / 110) ** 2)) : 0;
-    at(ctx, loot(n), x, top(x) + belly(v) - 17 - hop, (hash(n + 3) - 0.5) * 0.7 + sway(x, time, 0.26, { freq: 3.4, wait: 0.1 }) + kick * 0.15 * (n % 2 ? 1 : -1), 0.94);
+    ctx.save();
+    ctx.translate(x, top(x) + belly(v) - 17 - hop);
+    ctx.rotate((hash(n + 3) - 0.5) * 0.7 + sway(x, time, 0.26, { freq: 3.4, wait: 0.1 }) + kick * 0.15 * (n % 2 ? 1 : -1));
+    ctx.scale(0.94, 0.94);
+    both(ctx, loot(n));
+    if (n === 2) sitter(ctx, NPCS.ledger, SITTER); // (Coinbridge's auctioneer: she'd pay well to have it back)
+    ctx.restore();
   }
   // the net over them, knotted
   const mesh = (c, w) => {
@@ -1179,8 +1220,8 @@ export function drawHarborFront(ctx, map, cam, width, height, time) {
     ctx.globalAlpha *= night * 0.95;
     ctx.translate(mx, my);
     ctx.rotate(Math.cos(p) * 0.5);
-    for (const s of [-1, 1]) at(ctx, mothhalf(k), 0, 0, 0, s * f * 0.72, 0.72);
-    dot(ctx, 0, 0, 0.9, 2.6, INK);
+    for (const s of [-1, 1]) at(ctx, mothhalf(k), 0, 0, 0, s * f * 0.62, 0.62);
+    at(ctx, mothbody(k), 0, 0, 0, 0.62);
     ctx.restore();
   }
   ctx.restore();
