@@ -68,6 +68,7 @@ function build(map) {
     { x0: 0, x1: grid(L.WIDTH), y0: grid(GY + LIP), y1: grid(L.H + 60), kind: 'ground', y: GY },
     { x0: grid(L.MURAL.x - L.MURAL.w / 2), x1: grid(L.MURAL.x + L.MURAL.w / 2), y0: grid(L.MURAL.y - L.MURAL.h), y1: L.MURAL.y, kind: 'mural' },
   ];
+  L.YARD = L.WALLS.find((w) => w.kind === 'ground');
   // his body: along the faces and up the piers, tail in the yard, up to the mural where his head is. It turns in the
   // middle of a face under the middle of a pier.
   const mid = (b) => b.y + LIP + FACE / 2;

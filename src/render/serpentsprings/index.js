@@ -14,7 +14,7 @@ import { phase } from '../phase.js';
 import { liftOffset } from '../../world/physics.js';
 import { layoutOf, LIP, FACE, PIER, BATH } from './layout.js';
 import { C, at, fillAt, hash, rgba } from './paint.js';
-import { wallPieces, drawWalls, spineOf, onSpine, EYE } from './tiles.js';
+import { wallPieces, drawWalls, spineOf, onSpine, EYE, drawLight } from './tiles.js';
 import { warmUp, clipWarm, steaming } from './heat.js';
 import { cliffPieces, basinsOf, kerbPiece, sillPiece, quoinPiece, rockPiece, rimPiece, frontRimPiece, FILL } from './land.js';
 import * as T from './things.js';
@@ -160,10 +160,11 @@ function floor(ctx, p) {
   at(ctx, quoinPiece(FACE, p.y % 89), p.x0 + 5, y);
   if (p.x1 < L.WIDTH) at(ctx, quoinPiece(FACE, p.y % 83), p.x1 - 5, y);
   const n = Math.max(1, Math.round(p.w / 300));
+  const deep = y - p.y + 1; // (down to the first row of tiles, so no sky shows under it)
   for (let i = 0; i < n; i++) {
     const a = Math.round((p.w * i) / n);
     const b = Math.round((p.w * (i + 1)) / n);
-    at(ctx, kerbPiece(b - a, LIP + 2, (p.y % 79) + i, 0), p.x0 + a, p.y);
+    at(ctx, kerbPiece(b - a, deep, (p.y % 79) + i, 0), p.x0 + a, p.y);
   }
   return undefined;
 }
@@ -184,6 +185,8 @@ export function drawSpringsStreet(ctx, map, cam, width, time, hero = {}) {
     const see = sees(cam, width);
     const warm = (kinds) => {
       drawWalls(ctx, WALLS, false, cam, width, VIEWH, kinds);
+      // (the light lies on the cold glaze; the colours you wake come up through it, with only a glimmer of their own)
+      if (H.hot < 0.95) drawLight(ctx, L, time, cam, width, VIEWH, kinds, v.cold ? 0.4 : 0.8);
       for (const [grow, a] of [[14, 0.4], [0, 1]]) {
         ctx.save();
         if (clipWarm(ctx, map, L, time, cam, width, VIEWH, grow)) {
@@ -192,6 +195,7 @@ export function drawSpringsStreet(ctx, map, cam, width, time, hero = {}) {
         }
         ctx.restore();
       }
+      if (H.hot > 0.05) drawLight(ctx, L, time, cam, width, VIEWH, kinds, 0.3 * H.hot);
     };
     // the piers stand at the back, with Grandma's wall and her bathhouse
     warm(['pier']);
@@ -211,7 +215,7 @@ export function drawSpringsStreet(ctx, map, cam, width, time, hero = {}) {
     // the walls under the floors, over the piers' heads
     warm(['face', 'ground']);
     for (const p of floors()) if (see(p.x0 - 20, p.y - 14, p.x1 + 20, p.y + 130)) floor(ctx, p);
-    if (see(0, L.GY - 10, L.WIDTH, L.GY + 20)) for (let x = Math.floor(cam.x / 260) * 260; x < Math.min(L.WIDTH, cam.x + width + 20); x += 260) if (x >= 0) at(ctx, kerbPiece(260, LIP + 2, x / 260, 1), x, L.GY);
+    if (see(0, L.GY - 10, L.WIDTH, L.GY + 20)) for (let x = Math.floor(cam.x / 260) * 260; x < Math.min(L.WIDTH, cam.x + width + 20); x += 260) if (x >= 0) at(ctx, kerbPiece(260, L.YARD.y0 - L.GY + 1, x / 260, 1), x, L.GY);
     steps(ctx, map, time, see);
     shimmer(ctx, map, time, H, see);
   });
@@ -302,13 +306,18 @@ function shimmer(ctx, map, time, H, see) {
   const p = phase(map, 'shimmer', time, H.hot > 0.1 ? 260 : 110);
   for (let i = 0; i < n; i++) {
     const s = mod(p + (i * S.total) / n, S.total);
-    for (let k = 0; k < 7; k++) {
-      const q = s - k * 9;
-      if (q < 40) continue;
-      const [x, y] = onSpine(S, q);
-      if (!see(x - 10, y - 10, x + 10, y + 10)) continue;
-      const a = Math.sin(((k + 0.5) / 7) * Math.PI) * (H.hot > 0.1 ? 0.85 : 0.6);
-      for (const d of [-9, 0]) star(ctx, Math.round(x / 6) * 6 + 3, Math.round((y + d) / 6) * 6 + 3, 4.6 * a + 1, a);
+    // (a sheen across his scales: whole tiles, brightest in the middle, gone at its edges)
+    const [x, y] = onSpine(S, s);
+    if (s < 40 || !see(x - 50, y - 50, x + 50, y + 50)) continue;
+    for (let u = -36; u <= 36; u += 6) for (let v = -36; v <= 36; v += 6) {
+      const r = Math.hypot(u, v * 1.15) / 34;
+      if (r >= 1) continue;
+      const tx = Math.floor((x + u) / 6) * 6;
+      const ty = Math.floor((y + v) / 6) * 6;
+      const on = Math.hypot(tx + 3 - x, (ty + 3 - y) * 1.15) / 34;
+      if (on >= 1) continue;
+      ctx.fillStyle = `rgba(255,255,246,${(1 - on) * (1 - on) * (H.hot > 0.1 ? 0.8 : 0.6)})`;
+      ctx.fillRect(tx + 0.5, ty + 0.5, 5, 5);
     }
   }
 }
@@ -849,6 +858,7 @@ export function drawSpringsLife(ctx, map, cam, width, height, time) {
         bubble(ctx, r.x + Math.sin(u * 7 + k) * 12 + 18, r.y - 60 - u * 70, 3 + k * 1.4, Math.sin(u * Math.PI));
       }
     });
+    snowfall(ctx, cam, width, height, time);
     const A = L.SAUNA;
     if (A && see(A.x - 60, A.y - 140, A.x + 60, A.y)) {
       const b = 0.5 + 0.5 * Math.sin(time * 0.8);
@@ -949,18 +959,35 @@ function jets(ctx, map, time, see) {
     }
   }
 }
+// a little snow off the top comes down the bare cliff and melts in the steam before it gets to the terraces
+function snowfall(ctx, cam, width, height, time) {
+  const S = L.SNOW;
+  const x0 = L.BRIDGE.x0;
+  const y0 = S.y - 250;
+  const y1 = L.BRIDGE.y + 60;
+  if (cam.x + width < x0 || cam.y > y1) return;
+  const w = L.WIDTH - x0;
+  for (let k = 0; k < 110; k++) {
+    const u = mod(time * (0.034 + hash(k, 2) * 0.018) + hash(k, 1), 1);
+    const x = x0 + mod(hash(k, 3) * w - u * 90, w) + Math.sin(time * (0.7 + hash(k, 4)) + k) * 9;
+    const y = y0 + u * (y1 - y0);
+    if (x < cam.x - 6 || x > cam.x + width + 6 || y < cam.y - 6 || y > cam.y + height + 6) continue;
+    const r = 1.3 + hash(k, 5) * 1.5;
+    dot(ctx, x, y, r, r, `rgba(255,255,255,${0.95 * Math.min(1, u * 8, (1 - u) * 4, (x - x0) / 60)})`);
+  }
+}
 // the bathhouse chimney's smoke rings: one for each breath, great ones while the hot water runs
 function theSmoke(ctx, map, time, see, H, cold) {
   const c = L.CHIMNEY;
   if (!c || !see(c.x - 70, c.y - 240, c.x + 70, c.y)) return;
   const p = phase(map, 'smoke', time, 0.2 + H.hot * 0.2);
-  for (let k = 0; k < 4; k++) {
-    const u = mod(p + k / 4, 1);
+  for (let k = 0; k < 7; k++) {
+    const u = mod(p + k / 7, 1);
     const r = (6 + u * 18) * (1 + H.hot * 0.7) * (cold ? 0.5 : 1);
     ctx.strokeStyle = `rgba(255,255,255,${0.85 * Math.sin(Math.min(1, u * 1.1) * Math.PI)})`;
     ctx.lineWidth = (5 - u * 3) * (1 + H.hot * 0.4);
     ctx.beginPath();
-    ctx.ellipse(c.x + Math.sin(u * 4 + k) * 7, c.y - 76 - u * 130, r, r * 0.34, 0, 0, Math.PI * 2);
+    ctx.ellipse(c.x + Math.sin(u * 4 + k) * 7, c.y - 76 - u * 170, r, r * 0.34, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
 }

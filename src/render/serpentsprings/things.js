@@ -488,7 +488,7 @@ export const towelPiece = (w, h, k) => {
 };
 const SOAPS = [['#ffe4ec', '#ffb6ca', '#ec88a6', '#9a4a6c', 'ROSE'], ['#e6fae0', '#b2e6b0', '#7cc48a', '#3f7a5c', 'MINT'], ['#fff6cc', '#ffe08a', '#f0b85c', '#94652e', 'YUZU']];
 export const soapPiece = (w, k) => {
-  const pc = piece(K(`ss:soap:${w}:${k}`), [-w / 2 - 10, -4, w / 2 + 10, 40], (P) => {
+  const pc = piece(K(`ss:soap:${w}:${k}`), [-w / 2 - 16, -4, w / 2 + 16, 40], (P) => {
     // a china dish with a huge bar of soap in it
     const [a, b, c, ink, name] = SOAPS[k % 3];
     const bar = box(-w / 2, -1, w / 2, 24, 9);

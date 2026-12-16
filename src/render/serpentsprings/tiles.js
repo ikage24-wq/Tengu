@@ -237,6 +237,57 @@ function paintTiles(g, L, S, w, x0, y0, x1, y1, warm) {
   }
   g.restore();
 }
+// the light off the baths on the glaze: patches of whole tiles catching it, drifting along the wall. A pattern that
+// repeats every NET px, moved a tile at a time with one step fading into the next, so it never slides over the grout.
+const NET = 240;
+const glintPiece = (k) => {
+  const pc = piece(`ss:glint:${k}`, [0, 0, NET, NET], (P) => P.items.push({ draw: (g) => {
+    const T = (Math.PI * 2) / NET;
+    for (let y = 0; y < NET; y += CELL) for (let x = 0; x < NET; x += CELL) {
+      const f = Math.sin(T * (2 * x + 3 * y) + k * 2 + 1.3 * Math.sin(T * (y * 2 - x))) + Math.sin(T * ((3 + k) * x - 2 * y) + 1.1 * Math.sin(T * x * 2));
+      const v = Math.min(1, Math.max(0, (f - 0.75) / 0.9)) * (0.72 + 0.28 * hash(x, y + k));
+      if (v < 0.06) continue;
+      g.fillStyle = `rgba(255,255,250,${v.toFixed(3)})`;
+      g.beginPath();
+      g.roundRect(x + 0.35, y + 0.35, 5.3, 5.3, 1);
+      g.fill();
+    }
+  } }), { lw: 0 });
+  pc.plant = false;
+  return pc;
+};
+export function drawLight(ctx, L, time, cam, width, height, kinds, a) {
+  ctx.save();
+  ctx.beginPath();
+  let any = false;
+  for (const w of L.WALLS) {
+    if (!kinds.includes(w.kind) || w.x1 < cam.x || w.x0 > cam.x + width || w.y1 < cam.y || w.y0 > cam.y + height) continue;
+    ctx.rect(w.x0, w.y0, w.x1 - w.x0, w.y1 - w.y0);
+    any = true;
+  }
+  if (any) {
+    ctx.clip();
+    for (const [k, rate, dir] of [[0, 1.7, 1], [1, 1.3, -1]]) {
+      const t = time * rate + k * 0.5;
+      const n = Math.floor(t);
+      for (const [q, f] of [[n, 1 - (t - n)], [n + 1, t - n]]) {
+        if (f < 0.02) continue;
+        const ox = (((q * dir * CELL) % NET) + NET) % NET;
+        const oy = (Math.floor(q / 3) * CELL) % NET;
+        ctx.save();
+        ctx.globalAlpha *= a * f;
+        for (let x = Math.floor((cam.x - ox) / NET) * NET + ox; x < cam.x + width; x += NET) for (let y = Math.floor((cam.y - oy) / NET) * NET + oy; y < cam.y + height; y += NET) {
+          ctx.save();
+          ctx.translate(x, y);
+          drawPiece(ctx, glintPiece(k), 'fill');
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+    }
+  }
+  ctx.restore();
+}
 export function drawWalls(ctx, list, warm, cam, width, height, kinds) {
   for (const t of list) {
     if (kinds && !kinds.includes(t.kind)) continue;

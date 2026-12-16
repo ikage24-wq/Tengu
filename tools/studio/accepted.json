@@ -273,6 +273,26 @@
       }
     }
   },
+  "springs": {
+    "at": "2026-12-16",
+    "said": "heavily polish them make them feel alive, unique fun, fitting their own theme, and then heavily recheck them (standing order 2026-12-16; every finding looked at)",
+    "score": 35,
+    "checks": {
+      "bare-walls": {
+        "bad": 15,
+        "warn": 11,
+        "value": 0.464
+      },
+      "fight-band": {
+        "bad": 0,
+        "warn": 1
+      },
+      "tips": {
+        "bad": 54,
+        "warn": 0
+      }
+    }
+  },
   "sprout": {
     "at": "2026-12-15",
     "said": "Nice",

@@ -28,7 +28,7 @@ const peakPiece = () => big('ss:far:peak', [-170, -190, 170, 70], (P) => {
   P.detail(poly([[2, -166], [20, -150], [36, -122], [76, -64], [60, -62], [30, -96], [10, -130]]), rgba('#a6b9e4', 0.5), { clip: snow });
 });
 const VOLC = { x: 452, y: 196 };
-const volcanoPiece = () => big('ss:far:volcano', [-120, -100, 120, 60], (P) => {
+const volcanoPiece = () => big('ss:far:volcano', [-132, -100, 132, 70], (P) => {
   const b = poly(cr([[-118, 60], [-70, 22], [-40, -24], [-24, -62], [-14, -70], [14, -70], [24, -62], [42, -22], [72, 24], [118, 60]], true, 5));
   P.detail(b, lin(0, -70, 0, 60, [[0, far('#ff9ec0', 0.2)], [0.5, far('#f7b6cc', 0.36)], [1, far('#f4ccd6', 0.8)]]));
   P.detail(poly([[-26, -60], ...cr([[-14, -71], [0, -67], [14, -71]], false, 4), [26, -60], ...cr([[22, -40], [14, -52], [8, -26], [-2, -50], [-10, -32], [-18, -50], [-24, -42]], false, 5)]), far('#fff2d0', 0.12));
@@ -39,7 +39,7 @@ const volcanoPiece = () => big('ss:far:volcano', [-120, -100, 120, 60], (P) => {
 const VW = 760;
 // (where its springs steam)
 const VENTS = [[60, 34], [176, 12], [268, 44], [392, 22], [498, 48], [590, 16], [704, 38]];
-const valleyPiece = () => big('ss:far:valley', [0, -60, VW, 420], (P) => {
+const valleyPiece = () => big('ss:far:valley', [-34, -60, VW + 90, 426], (P) => {
   for (let j = 0; j < 4; j++) {
     const c = far(['#a9d4c8', '#9accb8', '#8ec4a8', '#86bda0'][j], 0.62 - j * 0.1);
     const pts = [];
@@ -78,7 +78,7 @@ HILLS.forEach(([hx, top, n], h) => {
     }
   }
 });
-const terracePiece = () => big('ss:far:terraces', [-30, -40, TW + 30, 560], (P) => {
+const terracePiece = () => big('ss:far:terraces', [-150, -40, TW + 240, 626], (P) => {
   for (const [hx, top, n] of HILLS) {
     const l = [];
     for (let j = 0; j <= n + 3; j++) l.push([hx - 30 - j * 27 + Math.sin(j * 2 + hx) * 8, top + j * STEP]);
@@ -100,7 +100,7 @@ const terracePiece = () => big('ss:far:terraces', [-30, -40, TW + 30, 560], (P) 
 const NW = 1130;
 const PILLARS = [[70, 60, 46], [330, 150, 36], [640, 30, 54], [900, 130, 40], [1080, 70, 48]];
 const FOUNT = { x: 212, y: 214 };
-const nearPiece = () => big('ss:far:near', [-40, -60, NW + 40, 820], (P) => {
+const nearPiece = () => big('ss:far:near', [-40, -60, NW + 40, 846], (P) => {
   const c = (h, k = 0.4) => far(h, k);
   // bamboo stands behind the pillars
   for (let k = 0; k < 26; k++) {
