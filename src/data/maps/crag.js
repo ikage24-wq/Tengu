@@ -15,7 +15,7 @@ export default {
   width: 4720, height: 1010, groundY: 940,
   // (what's underfoot (audio/listen.js groundOf): the street is cinder, the arena iron; everything up on her tools is hard as stone)
   underfoot: { floor: [[1540, 2310, 'stone'], 'sand'], ledge: 'stone', shield: 'wood', horn: 'stone', dome: 'stone', fist: 'stone', file: 'stone', rung: 'stone', ingot: 'stone', chain: 'stone', rock: 'stone', guard: 'stone', pommel: 'stone', handle: 'wood', face: 'stone', crucible: 'stone', back: 'stone', wing: 'wood', tail: 'stone', joint: 'stone' },
-  look: { painted: 'hotiron', floor: 'painted', ropes: 'painted', homesSigned: true, props: [], edges: null, clouds: false, noFace: true, drift: false, settle: false, rainbow: 0, critters: [], noAmbient: true, light: 'canyon', faceAt: 0.32, sky: ['#9fb0e8', '#e8c8dc', '#ffd2a4'], far: '#b8a8d8', mid: '#a890c0', midTrim: '#7a6898', material: 'canyon', propKeep: 0.8 },
+  look: { painted: 'hotiron', floor: 'painted', ropes: 'painted', homesSigned: true, props: [], edges: null, clouds: false, noFace: true, drift: false, settle: false, rainbow: 0, critters: [], noAmbient: true, light: 'emberglow', faceAt: 0.32, sky: ['#8cb0ee', '#ffc8cc', '#ffe8bc'], far: '#dcb4dc', mid: '#dc9cc0', midTrim: '#b884bc', material: 'canyon', propKeep: 0.8 },
   // The street; up the anvil's horn onto its face; down its heel to the square; a step up to Forge Row.
   terrain: [[0, 940], [1470, 940], [1600, 868], [2250, 868], [2370, 940], [2990, 940], [3040, 914], [4720, 914]],
   platforms: [

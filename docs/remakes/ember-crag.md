@@ -18,3 +18,20 @@
 - **Files:** `src/render/hotiron/`, `src/data/maps/crag.js`, `tests/hotiron.test.js`. The old `src/render/embercrag/` is gone.
 - **The map check's leftovers, looked at:** "plain patches" are evening sky; "thin points" are the horn's tip, a rail post and
   notes on the board; "cut off" props are cut at the floor on purpose.
+
+## The art pass (2026-12-16, after Pastel Harbor was approved as the model)
+
+Same places, same ideas, everything drawn again.
+- **The far view:** a warm evening. Her crags stand far off, one of them the anvil; in the heather valley stand three
+  giant things people moved into: a kettle, a pot with a wood grown in it, a flat iron, with villages round their feet and
+  one thin warm stream. The bucket line, pans, jug, grater and trip hammer are gone: too much at once. Lit windows on a
+  giant thing are never a row over a door (it looks like a face).
+- **Its own light** (`look.light: 'emberglow'`), used by this map only.
+- **Its letters** (`forged` in paint.js): each stroke hammered out of hot bar, thin in the waist and beaten wide at both
+  ends, glowing on a plum plate in a brass rim; cut into the metal where a thing carries its own name.
+- **Soft edges, not ink:** each thing's outline is its own deeper colour.
+- **The dragon is enamel now**, teal with brass bands, so it is the one thing of that colour on the street.
+- **No dents, no dimples:** the hammered marks came in crowds and looked like holes. Metal is told by its light instead.
+- **Nobody behind the helmet's eyes:** only firelight.
+- The street (`bed`) is marked `plant = false`: the planting step took the anvil's flat face for a thing stood on the
+  ground and cut a stretch of it away.
